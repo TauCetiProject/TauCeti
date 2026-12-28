@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.Basic
 /-!
 # Density API for the real Gaussian distribution
 
@@ -18,7 +20,8 @@ two Gaussian densities of a common variance is a multiple of a Gaussian density
 (`gaussianPDFReal_rpow_mul_rpow_one_sub`, `gaussianPDF_rpow_mul_rpow_one_sub`), as is the geometric
 mean of two Gaussian densities of arbitrary variances (`sqrt_gaussianPDFReal_mul_gaussianPDFReal`).
 The product `p_v(a, x) p_w(x, b)` of two transition densities is `p_{v+w}(a, b)` times a Gaussian
-density in `x` (`gaussianPDFReal_mul_gaussianPDFReal`).
+density in `x` (`gaussianPDFReal_mul_gaussianPDFReal`). In particular the square of a density is a
+multiple of the density of half the variance (`sq_gaussianPDFReal`).
 For `w ≠ 0` it also shows that the law `N(m, v)` weighted by `p_w(x, y) / p_{v+w}(m, y)`, with
 `p_t(x, y)` the Gaussian density of mean `x` and variance `t` at `y`, is the Gaussian law of mean
 `(w m + v y) / (v + w)` and variance `v w / (v + w)`
@@ -176,6 +179,22 @@ theorem gaussianPDFReal_mul_gaussianPDFReal (a b x : ℝ) (v w : ℝ≥0) :
     field_simp
     ring
   rw [mul_mul_mul_comm, hconst, hexp, mul_mul_mul_comm]
+
+/-- The square of a Gaussian density is a multiple of the density of half the variance:
+`p_v(a, x)² = (2 √(π v))⁻¹ p_{v/2}(a, x)`. For `v = 0` both sides are `0`. -/
+theorem sq_gaussianPDFReal (a x : ℝ) (v : ℝ≥0) :
+    gaussianPDFReal a v x ^ 2 = (2 * √(π * v))⁻¹ * gaussianPDFReal a (v / 2) x := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hmean : ((v : ℝ) * a + v * a) / (v + v) = a := by field_simp
+  have hvar : v * v / (v + v) = v / 2 := by field_simp; norm_num
+  have hsqrt : √(2 * π * ((v + v : ℝ≥0) : ℝ)) = 2 * √(π * v) := by
+    rw [show 2 * π * ((v + v : ℝ≥0) : ℝ) = 2 ^ 2 * (π * v) by push_cast; ring, Real.sqrt_sq_mul,
+      abs_two]
+  calc gaussianPDFReal a v x ^ 2 = gaussianPDFReal a v x * gaussianPDFReal x v a := by
+        rw [sq, gaussianPDFReal_comm x v a]
+    _ = _ := by
+        rw [gaussianPDFReal_mul_gaussianPDFReal, gaussianPDFReal_self, hmean, hvar, hsqrt]
 
 /-- **Completing the square for Gaussian laws.** For `w ≠ 0`, the Gaussian law `N(m, v)` with
 density `x ↦ p_w(x, y) / p_{v+w}(m, y)` is `N((w m + v y) / (v + w), v w / (v + w))`, where

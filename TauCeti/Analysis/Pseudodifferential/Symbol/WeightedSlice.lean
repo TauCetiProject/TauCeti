@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Laplacian
+public import TauCeti.Analysis.Pseudodifferential.Symbol.UniformFamily
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.CoordinateDeriv.ParametricIntegral
@@ -23,8 +24,9 @@ For a uniform symbol `b` (`IsUniform`) without compact spatial support, integrat
 `2(n + 1)` times in frequency trades `(1 + ‖y - x‖²) ^ (n + 1)` against `(1 - Δ_ξ) ^ (n + 1)`
 (`oneSubFrequencyLaplacian`). This file defines `TauCeti.Symbol.weightedSlice`:
 `z ↦ (1 + ‖z‖²) ^ (-(n + 1)) • b(x + z, ξ)`, proving uniform rapid decay of its Fourier transform
-(`IsUniform.exists_norm_fourier_weightedSlice_le`), joint continuity, and differentiation under the
-integral in `(x, ξ)`.
+(`IsUniform.exists_norm_fourier_weightedSlice_le`), with constants common to every uniform family
+(`IsUniformFamily.exists_norm_fourier_weightedSlice_le`), joint continuity, and differentiation
+under the integral in `(x, ξ)`.
 
 ## References
 
@@ -90,15 +92,39 @@ theorem weightedSlice_congr {m₁ m₂ : ℝ} {b₁ : Symbol n V W m₁} {b₂ :
     (h : b₁.coefficient = b₂.coefficient) (x ξ : CoordinateSpace n) :
     weightedSlice b₁ x ξ = weightedSlice b₂ x ξ := funext fun _ ↦ by simp [h]
 
-private lemma IsUniform.exists_norm_iteratedFDeriv_slice_le {b : Symbol n V W m} (hb : b.IsUniform)
-    (i : ℕ) : ∃ C, 0 ≤ C ∧ ∀ y ξ : CoordinateSpace n,
-      ‖iteratedFDeriv ℝ i (fun y ↦ b.coefficient (y, ξ)) y‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  choose C hC0 hC using fun r : Fin i → Fin n ↦ isUniform_iff.mp hb (List.ofFn r) []
-  exact ⟨∑ r : Fin i → Fin n, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun y ξ ↦ by
+private lemma IsUniformFamily.exists_norm_iteratedFDeriv_slice_le {ι : Type*}
+    {b : ι → Symbol n V W m} (hb : IsUniformFamily b) (i : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (l : ι) (y ξ : CoordinateSpace n),
+      ‖iteratedFDeriv ℝ i (fun y ↦ (b l).coefficient (y, ξ)) y‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  choose C hC0 hC using fun r : Fin i → Fin n ↦ hb.exists_nonneg_norm_mixedDeriv_le (List.ofFn r) []
+  exact ⟨∑ r : Fin i → Fin n, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun l y ξ ↦ by
     rw [Finset.sum_mul]
     exact (norm_iteratedFDeriv_le_sum_coordinateDeriv
-      ((b.contDiff_coefficient_slice ξ).of_le (mod_cast le_top)).contDiffAt).trans
-      (Finset.sum_le_sum fun r _ ↦ by simpa [mixedDeriv_def, coordinateDeriv_nil] using hC r y ξ)⟩
+      (((b l).contDiff_coefficient_slice ξ).of_le (mod_cast le_top)).contDiffAt).trans
+      (Finset.sum_le_sum fun r _ ↦ by
+        simpa [mixedDeriv_def, coordinateDeriv_nil] using hC r l y ξ)⟩
+
+/-- Every `z`-derivative of `weightedSlice (b l) x ξ` is bounded by `C ⟨ξ⟩ ^ m ⟨z⟩ ^ (-(n + 1))`,
+uniformly in `x`, `ξ`, `z` and the member `b l` of a uniform family. -/
+theorem IsUniformFamily.exists_norm_iteratedFDeriv_weightedSlice_le {ι : Type*}
+    {b : ι → Symbol n V W m} (hb : IsUniformFamily b) (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (l : ι) (x ξ z : CoordinateSpace n),
+      ‖iteratedFDeriv ℝ k (weightedSlice (b l) x ξ) z‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖z‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
+  choose A hA0 hA using fun i ↦ exists_norm_iteratedFDeriv_displacementWeight_le (n := n) i
+  choose B hB0 hB using fun i ↦ hb.exists_norm_iteratedFDeriv_slice_le i
+  refine ⟨∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * A i * B (k - i),
+    Finset.sum_nonneg fun i _ ↦ mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hA0 i)) (hB0 _),
+    fun l x ξ z ↦ ?_⟩
+  have hbsmooth : ContDiff ℝ ∞ fun z ↦ (b l).coefficient (x + z, ξ) :=
+    ((b l).contDiff_coefficient_slice ξ).comp (contDiff_const.add contDiff_id)
+  refine (norm_iteratedFDeriv_smul_le contDiff_displacementWeight hbsmooth z
+    (mod_cast le_top)).trans ?_
+  rw [Finset.sum_mul, Finset.sum_mul]
+  exact Finset.sum_le_sum fun i _ ↦ by
+    rw [iteratedFDeriv_comp_add_left (f := fun y ↦ (b l).coefficient (y, ξ))]; have := hA0 i
+    exact (mul_le_mul (mul_le_mul_of_nonneg_left (hA i z) (Nat.cast_nonneg _))
+      (hB (k - i) l (x + z) ξ) (norm_nonneg _) (by positivity)).trans_eq (by ring)
 
 /-- Every `z`-derivative of `weightedSlice b x ξ` is bounded by `C ⟨ξ⟩ ^ m ⟨z⟩ ^ (-(n + 1))`,
 uniformly in `x`, `ξ` and `z`. -/
@@ -106,21 +132,10 @@ theorem IsUniform.exists_norm_iteratedFDeriv_weightedSlice_le {b : Symbol n V W 
     (hb : b.IsUniform) (k : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ x ξ z : CoordinateSpace n,
       ‖iteratedFDeriv ℝ k (weightedSlice b x ξ) z‖ ≤
-        C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖z‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
-  choose A hA0 hA using fun i ↦ exists_norm_iteratedFDeriv_displacementWeight_le (n := n) i
-  choose B hB0 hB using fun i ↦ hb.exists_norm_iteratedFDeriv_slice_le i
-  refine ⟨∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * A i * B (k - i),
-    Finset.sum_nonneg fun i _ ↦ mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hA0 i)) (hB0 _),
-    fun x ξ z ↦ ?_⟩
-  have hbsmooth : ContDiff ℝ ∞ fun z ↦ b.coefficient (x + z, ξ) :=
-    (b.contDiff_coefficient_slice ξ).comp (contDiff_const.add contDiff_id)
-  refine (norm_iteratedFDeriv_smul_le contDiff_displacementWeight hbsmooth z
-    (mod_cast le_top)).trans ?_
-  rw [Finset.sum_mul, Finset.sum_mul]
-  exact Finset.sum_le_sum fun i _ ↦ by
-    rw [iteratedFDeriv_comp_add_left (f := fun y ↦ b.coefficient (y, ξ))]; have := hA0 i
-    exact (mul_le_mul (mul_le_mul_of_nonneg_left (hA i z) (Nat.cast_nonneg _))
-      (hB (k - i) (x + z) ξ) (norm_nonneg _) (by positivity)).trans_eq (by ring)
+        C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖z‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) :=
+  let ⟨C, hC0, hC⟩ :=
+    (hb.isUniformFamily_const (ι := Unit)).exists_norm_iteratedFDeriv_weightedSlice_le k
+  ⟨C, hC0, hC ()⟩
 
 theorem IsUniform.integrable_iteratedFDeriv_weightedSlice {b : Symbol n V W m}
     (hb : b.IsUniform) (k : ℕ) (x ξ : CoordinateSpace n) :
@@ -137,36 +152,38 @@ theorem IsUniform.integrable_weightedSlice {b : Symbol n V W m} (hb : b.IsUnifor
     (contDiff_weightedSlice b x ξ).continuous.aestronglyMeasurable
     (.of_forall fun z ↦ by rw [norm_iteratedFDeriv_zero])
 
-private lemma IsUniform.exists_integral_norm_iteratedFDeriv_weightedSlice_le {b : Symbol n V W m}
-    (hb : b.IsUniform) (k : ℕ) :
-    ∃ C, 0 ≤ C ∧ ∀ x ξ : CoordinateSpace n,
-      ∫ z, ‖iteratedFDeriv ℝ k (weightedSlice b x ξ) z‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+private lemma IsUniformFamily.exists_integral_norm_iteratedFDeriv_weightedSlice_le {ι : Type*}
+    {b : ι → Symbol n V W m} (hb : IsUniformFamily b) (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (l : ι) (x ξ : CoordinateSpace n),
+      ∫ z, ‖iteratedFDeriv ℝ k (weightedSlice (b l) x ξ) z‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   obtain ⟨C, hC0, hC⟩ := hb.exists_norm_iteratedFDeriv_weightedSlice_le k
   exact ⟨C * ∫ z : CoordinateSpace n, (1 + ‖z‖ ^ 2) ^ (-((n : ℝ) + 1) / 2),
-    mul_nonneg hC0 (integral_nonneg fun _ ↦ by positivity), fun x ξ ↦
-    (integral_mono (hb.integrable_iteratedFDeriv_weightedSlice k x ξ).norm
-      (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul _) (hC x ξ)).trans_eq
+    mul_nonneg hC0 (integral_nonneg fun _ ↦ by positivity), fun l x ξ ↦
+    (integral_mono ((hb.isUniform l).integrable_iteratedFDeriv_weightedSlice k x ξ).norm
+      (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul _) (hC l x ξ)).trans_eq
       (by rw [integral_const_mul]; ring)⟩
 
-/-- **Rapid decay of the Fourier transform of the weighted position slice.** For a uniform symbol
-`b` of order `m`, `(1 + ‖η‖) ^ N ‖𝓕 (weightedSlice b x ξ) η‖ ≤ C ⟨ξ⟩ ^ m` uniformly in `x, ξ, η`. -/
-theorem IsUniform.exists_one_add_norm_pow_mul_norm_fourier_weightedSlice_le
-    {b : Symbol n V W m} (hb : b.IsUniform) (N : ℕ) :
-    ∃ C, 0 ≤ C ∧ ∀ x ξ η : CoordinateSpace n,
-      (1 + ‖η‖) ^ N * ‖𝓕 (weightedSlice b x ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+/-- **Rapid decay of the Fourier transform of the weighted position slice.** For a uniform family
+`b` of symbols of order `m`, `(1 + ‖η‖) ^ N ‖𝓕 (weightedSlice (b l) x ξ) η‖ ≤ C ⟨ξ⟩ ^ m` uniformly
+in `l, x, ξ, η`. -/
+theorem IsUniformFamily.exists_one_add_norm_pow_mul_norm_fourier_weightedSlice_le {ι : Type*}
+    {b : ι → Symbol n V W m} (hb : IsUniformFamily b) (N : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (l : ι) (x ξ η : CoordinateSpace n),
+      (1 + ‖η‖) ^ N * ‖𝓕 (weightedSlice (b l) x ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   obtain ⟨C₀, hC₀0, hC₀⟩ := hb.exists_integral_norm_iteratedFDeriv_weightedSlice_le 0
   obtain ⟨C₁, hC₁0, hC₁⟩ := hb.exists_integral_norm_iteratedFDeriv_weightedSlice_le N
-  refine ⟨2 ^ N * (C₀ + C₁), by positivity, fun x ξ η ↦ ?_⟩
+  refine ⟨2 ^ N * (C₀ + C₁), by positivity, fun l x ξ η ↦ ?_⟩
   rcases le_total ‖η‖ 1 with hη | hη
   · exact (mul_le_mul (by gcongr; linarith : (1 + ‖η‖) ^ N ≤ 2 ^ N)
       (((Real.norm_fourier_le_integral_norm _ _).trans
-        (by simpa [norm_iteratedFDeriv_zero] using hC₀ x ξ)).trans
+        (by simpa [norm_iteratedFDeriv_zero] using hC₀ l x ξ)).trans
         (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hC₁0) (by positivity)))
       (norm_nonneg _) (by positivity)).trans_eq (by ring)
   · have hN := ((pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv
-      (fun i _ ↦ (contDiff_weightedSlice b x ξ).differentiable_iteratedFDeriv
+      (fun i _ ↦ (contDiff_weightedSlice (b l) x ξ).differentiable_iteratedFDeriv
         (ENat.natCast_lt_of_coe_top_le_withTop le_rfl i))
-      (fun i _ ↦ hb.integrable_iteratedFDeriv_weightedSlice i x ξ) η).trans (hC₁ x ξ)).trans
+      (fun i _ ↦ (hb.isUniform l).integrable_iteratedFDeriv_weightedSlice i x ξ) η).trans
+        (hC₁ l x ξ)).trans
       (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hC₀0) (by positivity))
     refine (mul_le_mul_of_nonneg_right (by gcongr; linarith : (1 + ‖η‖) ^ N ≤ (2 * ‖η‖) ^ N)
       (norm_nonneg _)).trans ?_; rw [mul_pow, mul_assoc]
@@ -174,18 +191,28 @@ theorem IsUniform.exists_one_add_norm_pow_mul_norm_fourier_weightedSlice_le
       (by gcongr; nlinarith [Real.two_le_pi] : ‖η‖ ^ N ≤ (2 * π * ‖η‖) ^ N) (norm_nonneg _)).trans
       hN) (by positivity)).trans_eq (by ring)
 
-/-- For every real `r`, `‖𝓕 (weightedSlice b x ξ) η‖ ≤ C ⟨ξ⟩ ^ m ⟨η⟩ ^ (-r)` uniformly. -/
-theorem IsUniform.exists_norm_fourier_weightedSlice_le {b : Symbol n V W m}
-    (hb : b.IsUniform) (r : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ x ξ η : CoordinateSpace n,
-      ‖𝓕 (weightedSlice b x ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
+/-- For every real `r`, `‖𝓕 (weightedSlice (b l) x ξ) η‖ ≤ C ⟨ξ⟩ ^ m ⟨η⟩ ^ (-r)` uniformly, also in
+the member `b l` of a uniform family. -/
+theorem IsUniformFamily.exists_norm_fourier_weightedSlice_le {ι : Type*}
+    {b : ι → Symbol n V W m} (hb : IsUniformFamily b) (r : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (l : ι) (x ξ η : CoordinateSpace n),
+      ‖𝓕 (weightedSlice (b l) x ξ) η‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
   obtain ⟨C, hC0, hC⟩ := hb.exists_one_add_norm_pow_mul_norm_fourier_weightedSlice_le ⌈r⌉₊
-  refine ⟨C, hC0, fun x ξ η ↦ ?_⟩
+  refine ⟨C, hC0, fun l x ξ η ↦ ?_⟩
   have hw : (1 + ‖η‖ ^ 2) ^ (r / 2) ≤ (1 + ‖η‖) ^ ⌈r⌉₊ :=
     (Real.rpow_le_rpow_of_exponent_le (by nlinarith [sq_nonneg ‖η‖])
       (by linarith [Nat.le_ceil r])).trans (one_add_norm_sq_rpow_le_one_add_norm_pow η ⌈r⌉₊)
   rw [neg_div, Real.rpow_neg (by positivity), ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
-  exact (mul_le_mul_of_nonneg_left hw (norm_nonneg _)).trans (by rw [mul_comm]; exact hC x ξ η)
+  exact (mul_le_mul_of_nonneg_left hw (norm_nonneg _)).trans (by rw [mul_comm]; exact hC l x ξ η)
+
+/-- For every real `r`, `‖𝓕 (weightedSlice b x ξ) η‖ ≤ C ⟨ξ⟩ ^ m ⟨η⟩ ^ (-r)` uniformly. -/
+theorem IsUniform.exists_norm_fourier_weightedSlice_le {b : Symbol n V W m}
+    (hb : b.IsUniform) (r : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ x ξ η : CoordinateSpace n,
+      ‖𝓕 (weightedSlice b x ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) :=
+  let ⟨C, hC0, hC⟩ := (hb.isUniformFamily_const (ι := Unit)).exists_norm_fourier_weightedSlice_le r
+  ⟨C, hC0, hC ()⟩
 
 /-- The Fourier transform `(p, η) ↦ 𝓕 (weightedSlice b p.1 p.2) η` is jointly continuous. -/
 theorem IsUniform.continuous_fourier_weightedSlice {b : Symbol n V W m} (hb : b.IsUniform) :

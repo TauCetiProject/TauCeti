@@ -44,6 +44,9 @@ single steps have to be inspected, and the lengths of the stretches never have t
   `f` is a left inverse of `g`.
 * `Function.LeftInverse.iterate_iterate_of_ge`: `f^[n] (g^[j] x) = f^[n - j] x` for `j ≤ n` when
   `f` is a left inverse of `g`.
+* `Function.Injective.of_iterate`, `Function.Surjective.of_iterate`,
+  `Function.Bijective.of_iterate`: a self-map with an injective, surjective or bijective positive
+  iterate is injective, surjective or bijective.
 * `Function.iterate_comp_right_apply`: the iterates of precomposition with `f` are precomposition
   with the iterates of `f`.
 * `Function.setOf_mem_and_apply_eq_of_iterate`: a fixed point of `f` that is the only point of `s`
@@ -77,6 +80,23 @@ namespace Function
 /-- The second iterate of a self-map is its composite with itself. -/
 theorem iterate_two {α : Type*} (f : α → α) : f^[2] = f ∘ f := by
   rw [iterate_succ, iterate_one]
+
+/-- A self-map with an injective positive iterate is injective. -/
+theorem Injective.of_iterate {α : Type*} {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Injective f^[n]) :
+    Injective f := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact .of_comp (iterate_succ f n ▸ h)
+
+/-- A self-map with a surjective positive iterate is surjective. -/
+theorem Surjective.of_iterate {α : Type*} {f : α → α} {n : ℕ} (hn : n ≠ 0)
+    (h : Surjective f^[n]) : Surjective f := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact .of_comp (iterate_succ' f n ▸ h)
+
+/-- A self-map with a bijective positive iterate is bijective. -/
+theorem Bijective.of_iterate {α : Type*} {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective f^[n]) :
+    Bijective f :=
+  ⟨h.injective.of_iterate hn, h.surjective.of_iterate hn⟩
 
 /-- If `f` is a left inverse of `g`, then `j` steps of `f` undo `j` of the `n ≥ j` steps of `g`. -/
 theorem LeftInverse.iterate_iterate_of_le {α : Type*} {f g : α → α} (h : LeftInverse f g)

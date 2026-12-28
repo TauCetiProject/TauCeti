@@ -165,6 +165,28 @@ theorem existsUnique_comp_costandardι_iff (g : M ⟶ E i) :
   rw [← cotraceι_eq_costandardι, ← Module.range_le_cotraceFamily_iff_existsUnique,
     Module.range_le_cotraceFamily_iff_comp_eq_zero, Subtype.forall]
 
+/-- A monomorphism with costandard image identifies its source with the costandard. -/
+noncomputable def costandardIsoOfRangeEq {N : ModuleCat.{v} R} (u : N ⟶ E i) [Mono u]
+    (h : LinearMap.range u.hom =
+      Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i)) :
+    N ≅ costandard E i :=
+  ((LinearEquiv.ofInjective u.hom ((ModuleCat.mono_iff_injective u).mp inferInstance)).trans
+    (LinearEquiv.ofEq _ _ h)).toModuleIso
+
+/-- The recognition isomorphism recovers the original embedding. -/
+@[reassoc (attr := simp)]
+theorem costandardIsoOfRangeEq_hom_ι {N : ModuleCat.{v} R} (u : N ⟶ E i) [Mono u]
+    (h : LinearMap.range u.hom =
+      Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i)) :
+    (costandardIsoOfRangeEq E i u h).hom ≫ costandardι E i = u := by
+  apply ModuleCat.hom_ext
+  rw [ModuleCat.hom_comp, costandardι_hom, costandardIsoOfRangeEq,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
+
 variable {E} {E' : I → ModuleCat.{v} R}
 
 /-- Transport costandards along pointwise isomorphisms of the ambient modules. -/

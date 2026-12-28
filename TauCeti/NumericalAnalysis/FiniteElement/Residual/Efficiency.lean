@@ -128,7 +128,7 @@ omit [NeZero d] in
 private theorem memLp_two_cellResidual (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ)
     (q : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells) :
     MemLp (cellResidual D q f i) 2 (volume.restrict (M.cell i).closedInterior) :=
-  (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp f) i).add
+  ((Lp.memLp f).mono_measure (M.restrict_closedInterior_le i)).add
     (memLp_two_of_continuous i (contDiff_polynomialEvalₗ (n := 0) _).continuous)
 
 /-- **Testing the residual.** Against a Lagrange function `v` that vanishes on the frontier and
@@ -161,7 +161,7 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
     ← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ ?_]
   · refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
     refine abs_setIntegral_le_mul_sqrt (M.cell j).isCompact_closedInterior.measure_lt_top.ne
-      (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp (W1p.gradient (u - uh))) j) ?_
+      ((Lp.memLp (W1p.gradient (u - uh))).mono_measure (M.restrict_closedInterior_le j)) ?_
     filter_upwards [hgw j, ae_restrict_mem (M.cell j).isClosed_closedInterior.measurableSet]
       with x hx hxK
     rw [real_inner_comm, Matrix.inner_toEuclideanCLM, hx]
@@ -236,7 +236,7 @@ private theorem exists_setting_test_cell (d : ℕ) [NeZero d] (k : ℕ) (σ : �
   -- The oscillation part of the residual is bounded by Cauchy–Schwarz.
   have hpc : Continuous p := (contDiff_of_mem_polynomialsDegLE (n := 0) hp).continuous
   have hfp : MemLp (fun x ↦ f x - p x) 2 (volume.restrict K.closedInterior) :=
-    (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp f) i).sub (memLp_two_of_continuous i hpc)
+    ((Lp.memLp f).mono_measure (M.restrict_closedInterior_le i)).sub (memLp_two_of_continuous i hpc)
   have hosc := abs_setIntegral_mul_le i hfp (hvB i)
   have hvK : MemLp v 2 (volume.restrict K.closedInterior) :=
     M.memLp_closedInterior_of_mem_lagrangeSpace _ hv i 2
@@ -298,7 +298,7 @@ private theorem exists_setting_cellResidual_le (d : ℕ) [NeZero d] (k : ℕ) (�
   set K := M.cell i
   have hpc : Continuous p := (contDiff_of_mem_polynomialsDegLE (n := 0) hp).continuous
   have hfp : MemLp (fun x ↦ f x - p x) 2 (volume.restrict K.closedInterior) :=
-    (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp f) i).sub (memLp_two_of_continuous i hpc)
+    ((Lp.memLp f).mono_measure (M.restrict_closedInterior_le i)).sub (memLp_two_of_continuous i hpc)
   have hr2 : Integrable (fun x ↦ (p x + polynomialEvalₗ (Fin d) (fluxDivergence D q i) x) ^ 2)
       (volume.restrict K.closedInterior) :=
     (memLp_two_of_continuous i (hpc.add (contDiff_polynomialEvalₗ (n := 0)

@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
+import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.MeasureTheory.Integral.Exp.TruncatedIntegrand
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.TruncatedIntegral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -37,6 +40,10 @@ small jumps needs a further limit `ε → 0`.
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_cexp_integral`: the characteristic
   functional `𝔼 exp (i ∫ f dN) = exp (∫ (exp (i f) - 1) dΛ)`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.charFun_map_integral`: the characteristic function
+  of `∫ f dN`, for `f` with `∫ min (|f|, 1) dΛ < ∞`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.charFun_map_setIntegral`: the characteristic function
+  of the integral `∫_S f dN` over a set `S` with `Λ S < ∞`, for any measurable `f`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_cexp_integral_sub_integral`: the
   compensated form `𝔼 exp (i (∫ f dN - ∫ f dΛ)) = exp (∫ (exp (i f) - 1 - i f) dΛ)`, for `f`
   integrable against `Λ`.
@@ -115,8 +122,7 @@ theorem IsPoissonRandomMeasure.integral_cexp_integral (h : IsPoissonRandomMeasur
     (lintegral_congr_ae (hfg.mono fun x (hx : f x = g x) ↦ by simp only [hx])).symm.trans_lt hfin
   -- Almost surely `f` and its strongly measurable modification `g` agree `N ω`-almost
   -- everywhere, as `Λ` is the intensity of `N`.
-  have hN : ∀ᵐ ω ∂P, ∫ x, f x ∂N ω = ∫ x, g x ∂N ω :=
-    (h.ae_eq_zero (ae_iff.mp hfg)).mono fun ω hω ↦ integral_congr_ae (ae_iff.mpr hω)
+  have hN : ∀ᵐ ω ∂P, ∫ x, f x ∂N ω = ∫ x, g x ∂N ω := h.ae_integral_eq_of_ae_eq hfg
   calc ∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P = ∫ ω, cexp (I * ∫ x, g x ∂N ω) ∂P :=
         integral_congr_ae (hN.mono fun ω hω ↦ by simp only [hω])
     _ = cexp (∫ x, (cexp (I * g x) - 1) ∂Λ) :=
@@ -124,6 +130,43 @@ theorem IsPoissonRandomMeasure.integral_cexp_integral (h : IsPoissonRandomMeasur
     _ = cexp (∫ x, (cexp (I * f x) - 1) ∂Λ) := by
         congr 1
         exact integral_congr_ae (hfg.mono fun x (hx : f x = g x) ↦ by simp only [hx])
+
+/-- **The characteristic function of a Poisson integral.** For a Poisson random measure `N` with
+intensity `Λ` and an almost everywhere strongly measurable `f : X → ℝ` with
+`∫ min (‖f‖, 1) dΛ < ∞`, the characteristic function of `∫ f dN` at `u` is
+`exp (∫ (exp (i u f) - 1) dΛ)`. -/
+theorem IsPoissonRandomMeasure.charFun_map_integral (h : IsPoissonRandomMeasure P N Λ)
+    (hf : AEStronglyMeasurable f Λ) (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞) (u : ℝ) :
+    charFun (P.map fun ω ↦ ∫ x, f x ∂N ω) u =
+      cexp (∫ x, (cexp ((u * f x : ℝ) * I) - 1) ∂Λ) := by
+  -- `∫ f dN` is almost surely the integral of a strongly measurable modification of `f`.
+  have hY : AEMeasurable (fun ω ↦ ∫ x, f x ∂N ω) P :=
+    ⟨fun ω ↦ ∫ x, hf.mk f x ∂N ω,
+      (hf.stronglyMeasurable_mk.integral_measure.comp_measurable h.measurable).measurable,
+      h.ae_integral_eq_of_ae_eq hf.ae_eq_mk⟩
+  -- The truncated integral of `u f` is at most `max |u| 1` times that of `f`.
+  have hfin' : ∫⁻ x, min ‖u * f x‖ₑ 1 ∂Λ < ∞ := by
+    refine (lintegral_mono fun x ↦ ?_).trans_lt
+      ((lintegral_const_mul' (max ‖u‖ₑ 1) _ (by simp)).trans_lt
+        (ENNReal.mul_lt_top (by simp) hfin))
+    rw [eNorm_mul, mul_min, mul_one]
+    exact min_le_min (by gcongr; exact le_max_left _ _) (le_max_right _ _)
+  have key := h.integral_cexp_integral (hf.const_mul u) hfin'
+  rw [charFun_apply_real, integral_map hY (by fun_prop)]
+  simp only [integral_const_mul, mul_comm I, ofReal_mul] at key ⊢
+  exact key
+
+/-- **The characteristic function of a Poisson integral over a set of finite intensity.** For a
+Poisson random measure `N` with intensity `Λ`, a measurable set `S` with `Λ S < ∞` and a function
+`f : X → ℝ` almost everywhere strongly measurable on `S`, the characteristic function of
+`∫_S f dN` at `u` is `exp (∫_S (exp (i u f) - 1) dΛ)`. No integrability of `f` is needed. -/
+theorem IsPoissonRandomMeasure.charFun_map_setIntegral (h : IsPoissonRandomMeasure P N Λ)
+    {S : Set X} (hf : AEStronglyMeasurable f (Λ.restrict S)) (hS : MeasurableSet S)
+    (hΛ : Λ S < ∞) (u : ℝ) :
+    charFun (P.map fun ω ↦ ∫ x in S, f x ∂N ω) u =
+      cexp (∫ x in S, (cexp ((u * f x : ℝ) * I) - 1) ∂Λ) :=
+  (h.restrict hS).charFun_map_integral hf
+    ((lintegral_mono fun _ ↦ min_le_right _ _).trans_lt (by simpa using hΛ)) u
 
 /-- **The compensated characteristic functional.** For a Poisson random measure `N` with
 intensity `Λ` and `f` integrable against `Λ`,

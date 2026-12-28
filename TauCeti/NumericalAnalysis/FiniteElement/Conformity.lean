@@ -95,7 +95,7 @@ theorem integrableOn_value_closedInterior (u : W1p volume M.domainOpens p) (i : 
     IntegrableOn (W1p.value u) (M.cell i).closedInterior :=
   have : IsFiniteMeasure (volume.restrict (M.cell i).closedInterior) :=
     isFiniteMeasure_restrict.2 (M.cell i).isCompact_closedInterior.measure_lt_top.ne
-  (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp (W1p.value u)) i).integrable Fact.out
+  ((Lp.memLp (W1p.value u)).mono_measure (M.restrict_closedInterior_le i)).integrable Fact.out
 
 /-- **Conformity in `W^{1,p}`.** A function that is `K`-Lipschitz on each closed cell of a mesh is
 the value of an element of `W^{1,p}` of the open mesh domain, for every `1 ≤ p ≤ ∞`, and its weak

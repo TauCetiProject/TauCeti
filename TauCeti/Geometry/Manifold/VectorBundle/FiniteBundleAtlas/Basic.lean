@@ -81,6 +81,9 @@ closed upper half-plane are read in `ℂ` in
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`,
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet₂`: existence of atlases subordinate
   to given neighbourhoods, and of joint atlases of two and of three bundles.
+* `TauCeti.FiniteBundleAtlas.exists_image_eq_ball` and
+  `TauCeti.FiniteBundleAtlas.exists_forall_convex_image`: over a proper model space, existence of
+  atlases whose chart images are balls, respectively convex.
 * `TauCeti.FiniteBundleAtlas.compactSpace`: a manifold with a finite bundle atlas is compact.
 * `TauCeti.FiniteBundleAtlas.t2Space`: if the model is Hausdorff, so is the manifold.
 * `TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`: the chart domains of a finite
@@ -94,6 +97,9 @@ closed upper half-plane are read in `ℂ` in
   (`TauCeti.FiniteBundleAtlas.continuousOn_coord`).
 * `TauCeti.FiniteBundleAtlas.eq_of_forall_eqOn_coord`: a section is determined by its chart
   expressions on the chart images.
+* `TauCeti.FiniteBundleAtlas.coord_eq_continuousLinearMapAt` and
+  `TauCeti.FiniteBundleAtlas.coord_chart_eq_continuousLinearMapAt`: the reading of a section is the
+  trivialization applied to its value.
 * `TauCeti.FiniteBundleAtlas.coord_eq_coordChange`: coordinates in two charts differ by the
   coordinate change of the bundle; `TauCeti.FiniteBundleAtlas.coord_eq_coordChangeL_coord` and
   `TauCeti.FiniteBundleAtlas.coord_chart_eq_coordChangeL_coord_chart` are the same for charts of
@@ -899,6 +905,16 @@ theorem exists_image_eq_ball [ProperSpace E] [CompactSpace M] [T2Space M] :
     rw [mem_preimage, (A.chart i).right_inv hyt]
     exact hy
 
+/-- **Atlases with convex chart images.** A compact Hausdorff manifold modelled on a proper normed
+space has a finite bundle atlas whose chart images are convex. Statements about sections which do
+not depend on the atlas may therefore be proved for atlases with convex chart images. -/
+theorem exists_forall_convex_image [ProperSpace E] [CompactSpace M] [T2Space M] :
+    ∃ A : FiniteBundleAtlas E M F V, ∀ i, Convex ℝ (A.image i : Set E) := by
+  obtain ⟨A, hA⟩ := exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
+  refine ⟨A, fun i ↦ ?_⟩
+  obtain ⟨r, hr⟩ := hA i
+  exact hr ▸ convex_ball _ _
+
 variable (A : FiniteBundleAtlas E M F V)
 
 omit [NormedSpace ℝ E] in
@@ -1085,6 +1101,14 @@ theorem coord_eq_continuousLinearMapAt {i : Fin A.n} {y : E}
     A.coord i s y = (A.triv i).continuousLinearMapAt ℝ ((A.chart i).symm y)
       (s ((A.chart i).symm y)) := by
   rw [coord_def, (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) hb]
+
+/-- The reading of a section in chart `i` at the chart point of `x ∈ A.dom i` is its coordinate in
+the trivialization of chart `i`. -/
+theorem coord_chart_eq_continuousLinearMapAt {i : Fin A.n} (s : ∀ x, V x) {x : M}
+    (hx : x ∈ A.dom i) :
+    A.coord i s (A.chart i x) = (A.triv i).continuousLinearMapAt ℝ x (s x) := by
+  rw [A.coord_chart s hx, (A.triv i).continuousLinearMapAt_apply_of_mem
+    (R := ℝ) (A.dom_subset_baseSet i hx)]
 
 /-- At the points read from the base set of bundle chart `i`, the section given by a constant
 vector in the trivialization reads as that vector. -/

@@ -44,6 +44,11 @@ zero, the category of conflations is not balanced, so it is not abelian.
   `0 ⟶ Z ⟶ Z`.
 * `TauCeti.ExactStructure.ConflationCategory.biprodShortComplexFunctor`: the split-sequence
   functor `C × C ⥤ E.ConflationCategory`.
+* `TauCeti.ExactStructure.ConflationCategory.cobaseChange` and
+  `TauCeti.ExactStructure.ConflationCategory.baseChange`: the cobase change and the base change of a
+  conflation as objects of the category of conflations, with the morphisms
+  `TauCeti.ExactStructure.ConflationCategory.toCobaseChange` and
+  `TauCeti.ExactStructure.ConflationCategory.fromBaseChange` comparing them with the conflation.
 
 ## Main results
 
@@ -52,7 +57,9 @@ zero, the category of conflations is not balanced, so it is not abelian.
 * `TauCeti.ExactStructure.conflationCategory_conflation_iff`,
   `TauCeti.ExactStructure.conflationCategory_isInflation_iff` and
   `TauCeti.ExactStructure.conflationCategory_isDeflation_iff`: conflations, inflations and
-  deflations of conflations are detected componentwise.
+  deflations of conflations are detected componentwise. For inflations and deflations the subobject
+  and quotient components suffice (`conflationCategory_isInflation_iff_τ₁_τ₃` and
+  `conflationCategory_isDeflation_iff_τ₁_τ₃`).
 * `TauCeti.ExactStructure.isConflationExact_π₁_conflationCategory` and its two siblings: the
   subobject, total object and quotient functors are exact.
 * `TauCeti.ExactStructure.ConflationCategory.conflation_idZero_zeroId`: a conflation
@@ -65,11 +72,26 @@ zero, the category of conflations is not balanced, so it is not abelian.
   exact exactly when its subobject and quotient components are, with
   `TauCeti.ExactStructure.ConflationCategory.isConflationExact_lift` for the functor
   `TauCeti.ConflationClass.ConflationCategory.lift` given by a short complex of functors.
+* `TauCeti.ExactStructure.isConflationExact_X₂_of_X₁_of_X₃` and
+  `TauCeti.ExactStructure.isConflationExact_X₁_of_X₂_of_X₃`: exactness of the middle term, and of
+  the subobject, in a pointwise conflation of functors.
+* `TauCeti.ExactStructure.isConflationExact_of_filtration` and
+  `TauCeti.ExactStructure.isConflationExact_of_resolution`: exactness of the functors of a finite
+  admissible filtration with exact quotients, and of the kernels of a bounded resolution by exact
+  functors.
+* `TauCeti.ExactStructure.existsUnique_comp_eq_of_isIso_τ₁` and
+  `TauCeti.ExactStructure.existsUnique_comp_eq_of_isIso_τ₃`: unique liftings along a morphism of
+  conflations which is an isomorphism on subobjects, and unique extensions along one which is an
+  isomorphism on quotients.
 * `TauCeti.ExactStructure.ConflationCategory.isConflationExact_biprodShortComplexFunctor`,
   `TauCeti.ExactStructure.ConflationCategory.biprodShortComplexFunctor_comp_prod'` and
   `TauCeti.ExactStructure.ConflationCategory.biprodShortComplexFunctorCompπ₂Iso`: the
   split-sequence functor is exact, is a section of `(π₁, π₃)`, and composed with `π₂` it is the
   biproduct of the two projections `C × C ⥤ C`.
+* `TauCeti.ExactStructure.ConflationCategory.isConflationExact_prod'_comp_biprodShortComplexFunctor`
+  and `TauCeti.ExactStructure.ConflationCategory.prod'CompBiprodShortComplexFunctorCompπ₂Iso`: the
+  split conflation `F₁ ⟶ F₁ ⊞ F₃ ⟶ F₃` of two exact functors is an exact functor to conflations,
+  and its total object is the biproduct of `F₁` and `F₃`.
 * `TauCeti.ExactStructure.not_balanced_conflationCategory` and
   `TauCeti.ExactStructure.isEmpty_abelian_conflationCategory`: if `C` has a nonzero object, the
   category of conflations is not balanced, and carries no abelian structure.
@@ -79,8 +101,8 @@ zero, the category of conflations is not balanced, so it is not abelian.
 `biprodShortComplexFunctor` is `@[expose]`d, like `TauCeti.ConflationClass.ConflationCategory.lift`,
 so that the conflation it assigns to an object is definitionally the expected short complex.
 Without that, the components of its values on morphisms could not be stated with the expected
-types. For the same reason the split conflations `idZero` and `zeroId` are abbreviations, like
-`TauCeti.biprodShortComplex`.
+types. For the same reason `cobaseChange` and `baseChange` are `@[expose]`d, and the split
+conflations `idZero` and `zeroId` are abbreviations, like `TauCeti.biprodShortComplex`.
 
 ## References
 
@@ -177,6 +199,137 @@ theorem conflationCategory_isDeflation_iff {S T : E.ConflationCategory} (φ : S 
     exact ⟨⟨X, hX⟩, ObjectProperty.homMk i, ObjectProperty.hom_ext _ (by simpa using zero),
       (fullSubcategory_conflation_iff _ _).2 hD⟩
 
+/-- A morphism of conflations is an inflation as soon as its subobject and quotient components are
+inflations. -/
+theorem conflationCategory_isInflation_iff_τ₁_τ₃ {S T : E.ConflationCategory} (φ : S ⟶ T) :
+    E.conflationCategory.IsInflation φ ↔ E.IsInflation φ.hom.τ₁ ∧ E.IsInflation φ.hom.τ₃ :=
+  (conflationCategory_isInflation_iff φ).trans ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1,
+    isInflation_τ₂_of_isInflation_τ₁_of_isInflation_τ₃ φ.hom S.property T.property h.1 h.2, h.2⟩⟩
+
+/-- A morphism of conflations is a deflation as soon as its subobject and quotient components are
+deflations. -/
+theorem conflationCategory_isDeflation_iff_τ₁_τ₃ {S T : E.ConflationCategory} (φ : S ⟶ T) :
+    E.conflationCategory.IsDeflation φ ↔ E.IsDeflation φ.hom.τ₁ ∧ E.IsDeflation φ.hom.τ₃ :=
+  (conflationCategory_isDeflation_iff φ).trans ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1,
+    isDeflation_τ₂_of_isDeflation_τ₁_of_isDeflation_τ₃ φ.hom S.property T.property h.1 h.2, h.2⟩⟩
+
+namespace ConflationCategory
+
+section CobaseChange
+
+variable (S : E.ConflationCategory) {X' Q : C} {u : S.obj.X₁ ⟶ X'} {v : S.obj.X₂ ⟶ Q} {w : X' ⟶ Q}
+  (sq : IsPushout S.obj.f u v w)
+
+/-- The cobase change `X' ⟶ Q ⟶ X₃` of a conflation `X₁ ⟶ X₂ ⟶ X₃` along a morphism
+`u : X₁ ⟶ X'`, as an object of the category of conflations. -/
+-- Exposed, like `biprodShortComplexFunctor`, so that the terms of the cobase change reduce to `X'`,
+-- `Q` and `S.obj.X₃`: the statements below about its arrows, and about the components of
+-- `toCobaseChange`, need this to elaborate.
+@[expose] noncomputable def cobaseChange : E.ConflationCategory :=
+  ⟨.mk w (cobaseChangeπ S.obj sq) (by simp),
+    TauCeti.cobaseChange_def S.obj sq ▸ E.conflation_cobaseChange S.property sq⟩
+
+@[simp] theorem cobaseChange_obj_X₁ : (cobaseChange S sq).obj.X₁ = X' := (rfl)
+@[simp] theorem cobaseChange_obj_X₂ : (cobaseChange S sq).obj.X₂ = Q := (rfl)
+@[simp] theorem cobaseChange_obj_X₃ : (cobaseChange S sq).obj.X₃ = S.obj.X₃ := (rfl)
+@[simp] theorem cobaseChange_obj_f : (cobaseChange S sq).obj.f = w := (rfl)
+@[simp] theorem cobaseChange_obj_g : (cobaseChange S sq).obj.g = cobaseChangeπ S.obj sq := (rfl)
+
+/-- The morphism from a conflation to its cobase change, which is the identity on quotients. -/
+noncomputable def toCobaseChange : S ⟶ cobaseChange S sq :=
+  homMk u v (𝟙 _) sq.w.symm ((inl_cobaseChangeπ S.obj sq).trans (Category.comp_id _).symm)
+
+@[simp]
+theorem toCobaseChange_hom_τ₁ : (toCobaseChange S sq).hom.τ₁ = u :=
+  homMk_hom_τ₁ _ _ _ _ _
+
+@[simp]
+theorem toCobaseChange_hom_τ₂ : (toCobaseChange S sq).hom.τ₂ = v :=
+  homMk_hom_τ₂ _ _ _ _ _
+
+@[simp]
+theorem toCobaseChange_hom_τ₃ : (toCobaseChange S sq).hom.τ₃ = 𝟙 S.obj.X₃ :=
+  homMk_hom_τ₃ _ _ _ _ _
+
+end CobaseChange
+
+section BaseChange
+
+variable (S : E.ConflationCategory) {Z' Q : C} {u : Z' ⟶ S.obj.X₃} {v : Q ⟶ S.obj.X₂} {w : Q ⟶ Z'}
+  (sq : IsPullback v w S.obj.g u)
+
+/-- The base change `X₁ ⟶ Q ⟶ Z'` of a conflation `X₁ ⟶ X₂ ⟶ X₃` along a morphism
+`u : Z' ⟶ X₃`, as an object of the category of conflations. -/
+-- Exposed for the same reason as `cobaseChange`.
+@[expose] noncomputable def baseChange : E.ConflationCategory :=
+  ⟨.mk (baseChangeι S.obj sq) w (by simp),
+    TauCeti.baseChange_def S.obj sq ▸ E.conflation_baseChange S.property sq⟩
+
+@[simp] theorem baseChange_obj_X₁ : (baseChange S sq).obj.X₁ = S.obj.X₁ := (rfl)
+@[simp] theorem baseChange_obj_X₂ : (baseChange S sq).obj.X₂ = Q := (rfl)
+@[simp] theorem baseChange_obj_X₃ : (baseChange S sq).obj.X₃ = Z' := (rfl)
+@[simp] theorem baseChange_obj_f : (baseChange S sq).obj.f = baseChangeι S.obj sq := (rfl)
+@[simp] theorem baseChange_obj_g : (baseChange S sq).obj.g = w := (rfl)
+
+/-- The morphism from the base change of a conflation to the conflation, which is the identity on
+subobjects. -/
+noncomputable def fromBaseChange : baseChange S sq ⟶ S :=
+  homMk (𝟙 _) v u ((Category.id_comp _).trans (baseChangeι_fst S.obj sq).symm) sq.w
+
+@[simp]
+theorem fromBaseChange_hom_τ₁ : (fromBaseChange S sq).hom.τ₁ = 𝟙 S.obj.X₁ :=
+  homMk_hom_τ₁ _ _ _ _ _
+
+@[simp]
+theorem fromBaseChange_hom_τ₂ : (fromBaseChange S sq).hom.τ₂ = v :=
+  homMk_hom_τ₂ _ _ _ _ _
+
+@[simp]
+theorem fromBaseChange_hom_τ₃ : (fromBaseChange S sq).hom.τ₃ = u :=
+  homMk_hom_τ₃ _ _ _ _ _
+
+end BaseChange
+
+end ConflationCategory
+
+/-- **Lifting along a morphism of conflations with invertible subobject component.** Let `π : S ⟶ T`
+be a morphism of conflations whose component on subobjects is an isomorphism, so that its right
+square is a pullback. Then a morphism `a : U ⟶ T` lifts along `π` uniquely, once compatible lifts
+`c₁` and `c₃` of its components on subobjects and quotients are given. -/
+theorem existsUnique_comp_eq_of_isIso_τ₁ {S T U : E.ConflationCategory} (π : S ⟶ T)
+    [IsIso π.hom.τ₁] (a : U ⟶ T) {c₁ : U.obj.X₁ ⟶ S.obj.X₁} {c₃ : U.obj.X₃ ⟶ S.obj.X₃}
+    (h₁ : c₁ ≫ π.hom.τ₁ = a.hom.τ₁) (h₃ : c₃ ≫ π.hom.τ₃ = a.hom.τ₃) :
+    ∃! c : U ⟶ S, c.hom.τ₁ = c₁ ∧ c.hom.τ₃ = c₃ ∧ c ≫ π = a := by
+  have sq := E.isPullback_of_conflation_of_isIso₁ π.hom S.property T.property
+  have w : a.hom.τ₂ ≫ T.obj.g = (U.obj.g ≫ c₃) ≫ π.hom.τ₃ := by
+    rw [a.hom.comm₂₃, Category.assoc, h₃]
+  refine ⟨homMk c₁ (sq.lift a.hom.τ₂ (U.obj.g ≫ c₃) w) c₃
+    (sq.hom_ext (by simp [← π.hom.comm₁₂, reassoc_of% h₁, a.hom.comm₁₂]) (by simp)) (by simp),
+    ⟨by simp, by simp, ?_⟩, fun c ⟨hc₁, hc₃, hc⟩ ↦ ?_⟩
+  · exact ObjectProperty.hom_ext _ (ShortComplex.hom_ext _ _ (by simpa) (by simp) (by simpa))
+  · subst hc
+    refine ObjectProperty.hom_ext _ (ShortComplex.hom_ext _ _ (by simpa) ?_ (by simpa))
+    exact sq.hom_ext (by simp) (by simp [c.hom.comm₂₃, hc₃])
+
+/-- **Extending along a morphism of conflations with invertible quotient component.** Let
+`ι : S ⟶ T` be a morphism of conflations whose component on quotients is an isomorphism, so that its
+left square is a pushout. Then a morphism `a : S ⟶ U` extends along `ι` uniquely, once compatible
+extensions `c₁` and `c₃` of its components on subobjects and quotients are given. -/
+theorem existsUnique_comp_eq_of_isIso_τ₃ {S T U : E.ConflationCategory} (ι : S ⟶ T)
+    [IsIso ι.hom.τ₃] (a : S ⟶ U) {c₁ : T.obj.X₁ ⟶ U.obj.X₁} {c₃ : T.obj.X₃ ⟶ U.obj.X₃}
+    (h₁ : ι.hom.τ₁ ≫ c₁ = a.hom.τ₁) (h₃ : ι.hom.τ₃ ≫ c₃ = a.hom.τ₃) :
+    ∃! c : T ⟶ U, c.hom.τ₁ = c₁ ∧ c.hom.τ₃ = c₃ ∧ ι ≫ c = a := by
+  have sq := E.isPushout_of_conflation_of_isIso₃ ι.hom S.property T.property
+  have w : S.obj.f ≫ a.hom.τ₂ = ι.hom.τ₁ ≫ c₁ ≫ U.obj.f := by
+    rw [← a.hom.comm₁₂, reassoc_of% h₁]
+  refine ⟨homMk c₁ (sq.desc a.hom.τ₂ (c₁ ≫ U.obj.f) w) c₃ (by simp)
+    (sq.hom_ext (by simp [ι.hom.comm₂₃_assoc, h₃, a.hom.comm₂₃]) (by simp)),
+    ⟨by simp, by simp, ?_⟩, fun c ⟨hc₁, hc₃, hc⟩ ↦ ?_⟩
+  · exact ObjectProperty.hom_ext _ (ShortComplex.hom_ext _ _ (by simpa) (by simp) (by simpa))
+  · subst hc
+    refine ObjectProperty.hom_ext _ (ShortComplex.hom_ext _ _ (by simpa) ?_ (by simpa))
+    exact sq.hom_ext (by simp) (by simp [← c.hom.comm₁₂, hc₁])
+
 variable (E)
 
 /-- The subobject functor from conflations is exact. -/
@@ -226,6 +379,53 @@ theorem isConflationExact_conflationCategory_iff (F : B ⥤ E.ConflationCategory
     E.conflation_map_π₂_of_conflation_map_π₁_of_conflation_map_π₃
       (D := (D.map F).map (ι E.toConflationClass)) (F.obj D.X₁).property
       (F.obj D.X₂).property (F.obj D.X₃).property c₁ c₃, c₃⟩
+
+/-- In a pointwise conflation `F₁ ⟶ F₂ ⟶ F₃` of additive functors, if `F₁` and `F₃` are exact, then
+so is `F₂`. -/
+theorem isConflationExact_X₂_of_X₁_of_X₃ (S : ShortComplex (B ⥤ C))
+    (hS : ∀ X, E.Conflation (S.map ((evaluation B C).obj X))) [S.X₁.Additive] [S.X₂.Additive]
+    [S.X₃.Additive] (h₁ : E'.IsConflationExact E S.X₁) (h₃ : E'.IsConflationExact E S.X₃) :
+    E'.IsConflationExact E S.X₂ :=
+  -- The three components of `lift S hS` are the `S.Xᵢ` by definition (`lift_comp_π₁`,
+  -- `lift_comp_π₂`, `lift_comp_π₃`).
+  ((isConflationExact_conflationCategory_iff (lift S hS)).2 ⟨h₁, h₃⟩).comp
+    (isConflationExact_π₂_conflationCategory E)
+
+/-- In a pointwise conflation `F₁ ⟶ F₂ ⟶ F₃` of additive functors, if `F₂` and `F₃` are exact, then
+so is `F₁`. -/
+theorem isConflationExact_X₁_of_X₂_of_X₃ (S : ShortComplex (B ⥤ C))
+    (hS : ∀ X, E.Conflation (S.map ((evaluation B C).obj X))) [S.X₁.Additive] [S.X₂.Additive]
+    [S.X₃.Additive] (h₂ : E'.IsConflationExact E S.X₂) (h₃ : E'.IsConflationExact E S.X₃) :
+    E'.IsConflationExact E S.X₁ where
+  -- The `3 × 3` diagram with rows `D.map S.Xᵢ` has the values of `S` as its columns.
+  map_conflation {D} hD := E.conflation_X₁_of_conflation_X₃
+    (D := .mk (D.mapNatTrans S.f) (D.mapNatTrans S.g) (by ext <;> simp [← NatTrans.comp_app]))
+    (hS D.X₁) (hS D.X₂) (hS D.X₃) (h₃.map_conflation hD) (h₂.map_conflation hD)
+
+/-- The functors `F i` of an admissible filtration of additive functors which starts at zero are
+exact, if the quotients `G i` of `F i ⟶ F (i + 1)` are. -/
+theorem isConflationExact_of_filtration {m : ℕ} (F : Fin (m + 1) → B ⥤ C) (G : Fin m → B ⥤ C)
+    [∀ i, (F i).Additive] [∀ i, (G i).Additive] (ι : ∀ i, F i.castSucc ⟶ F i.succ)
+    (π : ∀ i, F i.succ ⟶ G i) (w : ∀ i, ι i ≫ π i = 0)
+    (hS : ∀ i X, E.Conflation ((ShortComplex.mk (ι i) (π i) (w i)).map ((evaluation B C).obj X)))
+    (h₀ : ∀ X, IsZero ((F 0).obj X)) (hG : ∀ i, E'.IsConflationExact E (G i))
+    (i : Fin (m + 1)) : E'.IsConflationExact E (F i) := by
+  induction i using Fin.induction with
+  | zero => exact isConflationExact_of_isZero h₀
+  | succ i ih => exact isConflationExact_X₂_of_X₁_of_X₃ (.mk (ι i) (π i) (w i)) (hS i) ih (hG i)
+
+/-- Let `Z 0 ⟶ F 0 ⟶ F 1 ⟶ ⋯ ⟶ F (m - 1) ⟶ 0` be an admissibly exact sequence of additive functors:
+it is spliced from pointwise conflations `Z i ⟶ F i ⟶ Z (i + 1)`, and `Z m = 0`. If the `F i` are
+exact, then so are the `Z i`. -/
+theorem isConflationExact_of_resolution {m : ℕ} (Z : Fin (m + 1) → B ⥤ C) (F : Fin m → B ⥤ C)
+    [∀ i, (Z i).Additive] [∀ i, (F i).Additive] (ι : ∀ i, Z i.castSucc ⟶ F i)
+    (π : ∀ i, F i ⟶ Z i.succ) (w : ∀ i, ι i ≫ π i = 0)
+    (hS : ∀ i X, E.Conflation ((ShortComplex.mk (ι i) (π i) (w i)).map ((evaluation B C).obj X)))
+    (hm : ∀ X, IsZero ((Z (Fin.last m)).obj X)) (hF : ∀ i, E'.IsConflationExact E (F i))
+    (i : Fin (m + 1)) : E'.IsConflationExact E (Z i) := by
+  induction i using Fin.reverseInduction with
+  | last => exact isConflationExact_of_isZero hm
+  | cast i ih => exact isConflationExact_X₁_of_X₂_of_X₃ (.mk (ι i) (π i) (w i)) (hS i) (hF i) ih
 
 namespace ConflationCategory
 
@@ -337,6 +537,37 @@ theorem biprodShortComplexFunctorCompπ₂Iso_inv :
       biprod.desc (pointwiseBinaryBicone (CategoryTheory.Prod.fst C C)
         (CategoryTheory.Prod.snd C C)).inl (pointwiseBinaryBicone _ _).inr :=
   (rfl)
+
+/-- The functor to conflations given by the split conflation `F₁ ⟶ F₁ ⊞ F₃ ⟶ F₃` of two exact
+functors is exact. -/
+theorem isConflationExact_prod'_comp_biprodShortComplexFunctor {F₁ F₃ : B ⥤ C} [F₁.Additive]
+    [F₃.Additive] (h₁ : E'.IsConflationExact E F₁) (h₃ : E'.IsConflationExact E F₃) :
+    E'.IsConflationExact E.conflationCategory (F₁.prod' F₃ ⋙ biprodShortComplexFunctor E) :=
+  (h₁.prod' h₃).comp (isConflationExact_biprodShortComplexFunctor E)
+
+section
+
+variable {A : Type u'} [Category.{v'} A] (F₁ F₃ : A ⥤ C)
+
+/-- The total object of the split conflation `F₁ ⟶ F₁ ⊞ F₃ ⟶ F₃` of two functors, which is their
+pointwise biproduct (`lift_comp_π₂`), is isomorphic to their biproduct in the functor category. -/
+noncomputable def prod'CompBiprodShortComplexFunctorCompπ₂Iso :
+    (F₁.prod' F₃ ⋙ biprodShortComplexFunctor E) ⋙ π₂ E.toConflationClass ≅ F₁ ⊞ F₃ :=
+  biprod.uniqueUpToIso _ _ (pointwiseBinaryBicone.isBilimit F₁ F₃)
+
+@[simp]
+theorem prod'CompBiprodShortComplexFunctorCompπ₂Iso_hom :
+    (prod'CompBiprodShortComplexFunctorCompπ₂Iso E F₁ F₃).hom =
+      biprod.lift (pointwiseBinaryBicone F₁ F₃).fst (pointwiseBinaryBicone F₁ F₃).snd :=
+  (rfl)
+
+@[simp]
+theorem prod'CompBiprodShortComplexFunctorCompπ₂Iso_inv :
+    (prod'CompBiprodShortComplexFunctorCompπ₂Iso E F₁ F₃).inv =
+      biprod.desc (pointwiseBinaryBicone F₁ F₃).inl (pointwiseBinaryBicone F₁ F₃).inr :=
+  (rfl)
+
+end
 
 end ConflationCategory
 

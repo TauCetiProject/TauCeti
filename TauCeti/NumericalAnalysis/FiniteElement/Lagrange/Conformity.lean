@@ -144,6 +144,20 @@ theorem mem_lagrangeSubmoduleW1p0_iff {u : W1p0 volume Ω p} :
       (u : W1p volume Ω p) ∈ M.lagrangeSubmoduleW1p k Ω p :=
   Iff.rfl
 
+/-- An inclusion of Lagrange spaces, possibly of different meshes and degrees, gives an inclusion of
+the spaces of Sobolev functions that they represent. -/
+theorem lagrangeSubmoduleW1p_le_of_lagrangeSpace_le {M' : SimplicialMesh d} {l : ℕ}
+    (h : M.lagrangeSpace k ≤ M'.lagrangeSpace l) :
+    M.lagrangeSubmoduleW1p k Ω p ≤ M'.lagrangeSubmoduleW1p l Ω p :=
+  fun _ ⟨v, hv, huv⟩ ↦ ⟨v, h hv, huv⟩
+
+/-- An inclusion of Lagrange spaces, possibly of different meshes and degrees, gives an inclusion of
+the zero-boundary finite element spaces. -/
+theorem lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le {M' : SimplicialMesh d} {l : ℕ}
+    (h : M.lagrangeSpace k ≤ M'.lagrangeSpace l) :
+    M.lagrangeSubmoduleW1p0 k Ω p ≤ M'.lagrangeSubmoduleW1p0 l Ω p :=
+  Submodule.comap_mono (M.lagrangeSubmoduleW1p_le_of_lagrangeSpace_le h)
+
 /-- The Lagrange finite element functions in `W^{1,p}(Ω)` form a finite-dimensional space, for
 every open set `Ω`. -/
 instance finiteDimensional_lagrangeSubmoduleW1p :
@@ -407,12 +421,7 @@ theorem setIntegral_inner_gradient_mul_eq_zero
       rw [hx, inner_gradient_left, show fderiv ℝ s x e = c from congrFun hc x]
     rw [integral_congr_ae hcongr, integral_const_mul, h0 i, mul_zero]
   have hzero : ∫ x in M.domainOpens, ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x = 0 := by
-    -- The types of `r` and `w` mention the mesh domain, so abstract the integrand before rewriting
-    -- the measure as the sum over the cells.
-    generalize (fun x ↦ ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x) = F at hint hcell ⊢
-    have hμ := M.restrict_domainOpens.trans M.restrict_domain
-    rw [hμ] at hint ⊢
-    rw [integral_sum_measure hint, tsum_fintype, Finset.sum_eq_zero fun i _ ↦ hcell i]
+    rw [M.setIntegral_domainOpens_eq_sum hint, Finset.sum_eq_zero fun i _ ↦ hcell i]
   rw [hzero, zero_eq_neg] at hparts
   rw [← hparts]
   refine integral_congr_ae ?_
@@ -431,8 +440,8 @@ theorem setIntegral_inner_gradient_mul_eq_of_setIntegral_eq
     ∫ x in M.domainOpens, ⟪W1p.gradient (v : W1p volume M.domainOpens p) x, e⟫_ℝ * f x =
       ∫ x in M.domainOpens, ⟪W1p.gradient (u : W1p volume M.domainOpens p) x, e⟫_ℝ * f x := by
   have h := M.setIntegral_inner_gradient_mul_eq_zero (w := v - u) (fun i ↦ by
-    have hle := M.restrict_closedInterior_le_restrict_domainOpens i
-    rw [Submodule.coe_sub, integral_congr_ae (ae_mono hle (W1p.value_sub_ae _ _))]
+    rw [Submodule.coe_sub,
+      integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) (W1p.value_sub_ae _ _))]
     simp only [Pi.sub_apply]
     rw [integral_sub (M.integrableOn_value_closedInterior _ i)
       (M.integrableOn_value_closedInterior _ i), huv i, sub_self]) hf e

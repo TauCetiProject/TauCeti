@@ -91,6 +91,12 @@ def sTrees (S : Set ℕ) (n m : ℕ) : Set (PlaneTree Unit) :=
     t ∈ sTrees S n m ↔ t.IsSTree S ∧ t.size = n ∧ t.leafCount = m := by
   rw [sTrees, Set.mem_ofPred_eq]
 
+/-- Allowing zero as an outdegree leaves the set of trees unchanged. -/
+@[simp↓] theorem sTrees_insert_zero (S : Set ℕ) (n m : ℕ) :
+    sTrees (insert 0 S) n m = sTrees S n m := by
+  ext t
+  simp
+
 /-- There are finitely many unlabelled plane `S`-trees with `n` vertices and `m` leaves. -/
 theorem finite_sTrees (S : Set ℕ) (n m : ℕ) : (sTrees S n m).Finite := by
   have h : {t : PlaneTree Unit | t.size = n}.Finite := Set.finite_coe_iff.1 (finite_size_eq n)

@@ -93,21 +93,23 @@ theorem exists_mem_sup_bubbleSpace_setIntegral_eq (hp : p ≠ ∞) (σ : ℝ) :
   refine ⟨u₁ + b, ⟨_, Submodule.add_mem_sup hf₁ (M.bubbleCorrection_mem_bubbleSpace _), hvb⟩,
     fun i ↦ ?_, fun i hi ↦ ?_⟩
   · -- On each closed cell `v = u₁ + b` with `∫_K b = ∫_K (u - u₁)`.
-    have hle := M.restrict_closedInterior_le_restrict_domainOpens i
     have hbw : ∫ x in (M.cell i).closedInterior, W1p.value (b : W1p volume M.domainOpens p) x =
         ∫ x in (M.cell i).closedInterior, W1p.value w x := by
-      rw [integral_congr_ae (ae_mono hle hb), M.setIntegral_bubbleCorrection]
+      rw [integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) hb),
+        M.setIntegral_bubbleCorrection]
     have hint (g : W1p volume M.domainOpens p) := M.integrableOn_value_closedInterior g i
-    rw [Submodule.coe_add, integral_congr_ae (ae_mono hle (W1p.value_add_ae _ _))]
+    rw [Submodule.coe_add,
+      integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) (W1p.value_add_ae _ _))]
     simp only [Pi.add_apply]
-    rw [integral_add (hint _) (hint _), hbw, integral_congr_ae (ae_mono hle (W1p.value_sub_ae _ _))]
+    rw [integral_add (hint _) (hint _), hbw,
+      integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) (W1p.value_sub_ae _ _))]
     simp only [Pi.sub_apply]
     rw [integral_sub (hint _) (hint _), add_sub_cancel]
   · have hμ := ((M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume).symm
     rw [← Affine.Simplex.coe_cellOpen] at hμ
     have hwi := W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) w
     have hw : MemLp (W1p.value w) p (volume.restrict (M.cell i).closedInterior) :=
-      M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp (W1p.value w)) i
+      (Lp.memLp (W1p.value w)).mono_measure (M.restrict_closedInterior_le i)
     have hnorm : ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) w)‖ =
         lpNorm (W1p.value w) p (volume.restrict (M.cell i).closedInterior) := by
       rw [Lp.norm_def, eLpNorm_congr_ae hwi, hμ, toReal_eLpNorm]
