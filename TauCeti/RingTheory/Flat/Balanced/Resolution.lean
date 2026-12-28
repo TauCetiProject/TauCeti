@@ -26,7 +26,7 @@ This is an instance of
 `CategoryTheory.Functor.leftDerivedObjIsoOfFlatResolution` for the balanced tensor product. Its
 hypotheses are that `- ⊗_A F` is exact for a flat left module `F`
 (`TauCeti.BalancedTensorProduct.preservesHomology_functor_flip_obj`) and that `P ⊗_A -` is exact
-for a projective right module `P`
+for a projective right module `P`, which is flat
 (`TauCeti.BalancedTensorProduct.preservesHomology_functor_obj`).
 
 ## Main definitions
@@ -69,6 +69,7 @@ private theorem preservesHomology_flip_of_projective (Y : ModuleCat.{v} A)
 
 private theorem preservesHomology_of_projective (X : ModuleCat.{v} Aᵐᵒᵖ) (_ : Projective X) :
     ((BalancedTensorProduct.functor R A).obj X).PreservesHomology :=
+  have : Module.Projective Aᵐᵒᵖ X := (IsProjective.iff_projective X).mpr ‹_›
   inferInstance
 
 omit [Small.{v} A] in
