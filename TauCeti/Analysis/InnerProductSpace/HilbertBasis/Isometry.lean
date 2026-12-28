@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import Mathlib.Analysis.InnerProductSpace.Completion
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
 /-!
 # Linear isometries out of a Hilbert basis
@@ -18,7 +20,8 @@ values on the basis, and its range is the closed linear span of `v`.
 Taking for `v` a second Hilbert basis `c` reindexed along an injection `f` of the index types
 gives the isometries `b i ↦ c (f i)`, such as the unilateral shift `b n ↦ b (n + 1)` of a Hilbert
 basis indexed by `ℕ`. The range of such an isometry is the orthogonal complement of the vectors
-`c j` with `j` outside the range of `f`.
+`c j` with `j` outside the range of `f`. In particular, every infinite-dimensional Hilbert space,
+separable or not, has a linear isometry into the orthogonal complement of a nonzero vector.
 
 A family `v`, orthonormal or not, has dense span when Parseval's identity holds in `v` for the
 vectors of some Hilbert basis of `F`; for orthonormal `v` the isometry `b i ↦ v i` is then onto.
@@ -31,9 +34,13 @@ vectors of some Hilbert basis of `F`; for orthonormal `v` the isometry `b i ↦ 
 * `HilbertBasis.range_linearIsometryOfOrthonormal`: its range is the closed span of `v`.
 * `HilbertBasis.range_linearIsometryOfOrthonormal_comp`: the range of `b i ↦ c (f i)` is the
   orthogonal complement of the basis vectors `c j` with `j ∉ Set.range f`.
+* `Orthonormal.exists_linearIsometry_apply_eq`: for orthonormal families `v : ι → E` and
+  `w : ι ⊕ ℕ → F`, an isometry `v i ↦ w (.inl i)` of the whole separable space `E`.
 * `HilbertBasis.top_le_topologicalClosure_span_of_hasSum`: a family `v` has dense span when
   Parseval's identity
   `∑ₖ ⟪c i, v k⟫ ⟪v k, c j⟫ = ⟪c i, c j⟫` holds for a Hilbert basis `c`.
+* `TauCeti.exists_linearIsometry_forall_inner_eq_zero`: an infinite-dimensional Hilbert space has a
+  linear isometry into the orthogonal complement of a nonzero vector.
 -/
 
 public section
@@ -97,6 +104,37 @@ theorem range_linearIsometryOfOrthonormal_comp {κ : Type*} (c : HilbertBasis κ
       (Submodule.span 𝕜 (c '' (Set.range f)ᶜ))ᗮ := by
   rw [range_linearIsometryOfOrthonormal, orthogonal_span_image, compl_compl, Set.range_comp]
 
+/-- **Isometries with prescribed values on an orthonormal family.** Let `v : ι → E` be an
+orthonormal family in a separable inner product space, complete or not, and `w : ι ⊕ ℕ → F` one in
+a complete space. Some linear isometry `E → F` maps `v i` to `w (.inl i)` for all `i`. The
+infinitely many vectors `w (.inr n)` make room for the orthogonal complement of `v`. -/
+theorem _root_.Orthonormal.exists_linearIsometry_apply_eq
+    [TopologicalSpace.SeparableSpace E] {v : ι → E} (hv : Orthonormal 𝕜 v) {w : ι ⊕ ℕ → F}
+    (hw : Orthonormal 𝕜 w) : ∃ U : E →ₗᵢ[𝕜] F, ∀ i, U (v i) = w (.inl i) := by
+  classical
+  -- Extend the image of `v` in the completion of `E` to a Hilbert basis.
+  let c : E →ₗᵢ[𝕜] UniformSpace.Completion E := UniformSpace.Completion.toComplₗᵢ
+  have hcv : Orthonormal 𝕜 (c ∘ v) := hv.comp_linearIsometry c
+  obtain ⟨u, b, hu, hb⟩ := hcv.toSubtypeRange.exists_hilbertBasis_extension
+  have : Countable u := b.orthonormal.countable_of_separableSpace
+  obtain ⟨f, hf⟩ := exists_injective_nat u
+  -- Number the basis vectors: `v i` gets the number `.inl i`, the others get distinct `.inr n`.
+  let σ (x : u) : ι ⊕ ℕ := if hx : ∃ i, c (v i) = x then .inl hx.choose else .inr (f x)
+  have hσ : Function.Injective σ := by
+    intro x y hxy
+    simp only [σ] at hxy
+    split_ifs at hxy with hx hy hy
+    · exact Subtype.ext (hx.choose_spec.symm.trans
+        ((congrArg (c ∘ v) (Sum.inl_injective hxy)).trans hy.choose_spec))
+    · exact hf (Sum.inr_injective hxy)
+  refine ⟨(b.linearIsometryOfOrthonormal (hw.comp σ hσ)).comp c, fun i ↦ ?_⟩
+  obtain ⟨x, hx, hσx⟩ : ∃ x, b x = c (v i) ∧ σ x = .inl i := by
+    have h : ∃ j, c (v j) = c (v i) := ⟨i, rfl⟩
+    refine ⟨⟨c (v i), hu ⟨i, rfl⟩⟩, congrFun hb _, ?_⟩
+    simp only [σ, h, dite_true, hcv.linearIndependent.injective h.choose_spec]
+  rw [LinearIsometry.coe_comp, Function.comp_apply, ← hx, ← hσx]
+  rw [linearIsometryOfOrthonormal_apply_self, Function.comp_apply]
+
 omit [CompleteSpace F] in
 /-- **Completeness from Parseval's identity.** A family `v` in `F` has dense span as soon as
 Parseval's identity `∑ₖ ⟪c i, v k⟫ ⟪v k, c j⟫ = ⟪c i, c j⟫` holds for the vectors of a Hilbert
@@ -132,3 +170,22 @@ theorem top_le_topologicalClosure_span_of_hasSum {κ : Type*} (c : HilbertBasis 
       hx, FunLike.coe_zero, Pi.zero_apply]
 
 end HilbertBasis
+
+/-- An infinite-dimensional Hilbert space, separable or not, has a linear isometry into the
+orthogonal complement of a nonzero vector. In particular this isometry is not surjective. -/
+theorem TauCeti.exists_linearIsometry_forall_inner_eq_zero {𝕜 F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    (hF : ¬ FiniteDimensional 𝕜 F) :
+    ∃ (S : F →ₗᵢ[𝕜] F) (e : F), e ≠ 0 ∧ ∀ v, ⟪e, S v⟫_𝕜 = 0 := by
+  obtain ⟨w, b, -⟩ := exists_hilbertBasis 𝕜 F
+  have : Infinite w := b.infinite_iff_not_finiteDimensional.2 hF
+  -- Renumber the basis `b` by `w` and one further index `none`, and leave out `b (f none)`.
+  obtain ⟨f⟩ : Nonempty (Option w ≃ w) :=
+    Cardinal.eq.1 (Cardinal.mk_option.trans Cardinal.mk_add_one_eq)
+  have hf : Function.Injective fun i ↦ f (some i) := f.injective.comp (Option.some_injective w)
+  let S := b.linearIsometryOfOrthonormal (b.orthonormal.comp _ hf)
+  refine ⟨S, b (f none), b.orthonormal.ne_zero _, fun v ↦ ?_⟩
+  have hv := LinearMap.mem_range_self S.toLinearMap v
+  rw [b.range_linearIsometryOfOrthonormal_comp b hf] at hv
+  exact Submodule.inner_right_of_mem_orthogonal
+    (Submodule.subset_span (Set.mem_image_of_mem _ (by simp))) hv

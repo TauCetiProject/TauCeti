@@ -65,6 +65,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsOpticalFunctionOn.isGeodesicOn_of_isMIntegralCurveOn` and
   `IsOpticalFunctionOn.eq_of_isMIntegralCurveOn`: the integral curves of `-grad u` are geodesics in
   the levels of `u`.
+* `IsOpticalFunctionOn.isPregeodesicOn_of_isMIntegralCurveOn_smul` and
+  `IsOpticalFunctionOn.eq_of_isMIntegralCurveOn_smul`: the integral curves of `-f grad u`, `f ≠ 0`,
+  are pregeodesics in the levels of `u`.
 
 ## References
 
@@ -269,6 +272,15 @@ theorem alongMap_neg_gradient_eq_zero (hu : g.IsOpticalFunctionOn u U)
 
 variable {γ : ℝ → M} {s : Set ℝ}
 
+/-- The null normal `-grad u` of an optical function `u` of class `C²` for a `C¹` metric is `C¹`. -/
+private theorem contMDiffAt_neg_gradient (hu : g.IsOpticalFunctionOn u U) (hk : 1 ≤ k)
+    (hu2 : ContMDiffOn I 𝓘(ℝ) 2 u U) {x : M} (hx : x ∈ U) :
+    ContMDiffAt I I.tangent 1 (T% fun x ↦ -g.gradient u x) x := by
+  have h2 : ContMDiffAt I 𝓘(ℝ) (1 + 1) (-u) x := by
+    rw [one_add_one_eq_two]
+    exact (hu2.contMDiffAt (hu.isOpen.mem_nhds hx)).neg
+  simpa only [gradient_neg] using g.contMDiffAt_gradient hk h2
+
 /-- **Null generators of the levels of an optical function.** For an optical function `u` of class
 `C²` for a `C¹` nondegenerate metric, the integral curves of `-grad u` in the domain of `u`, on
 parameter sets with unique derivatives, are geodesics. -/
@@ -277,22 +289,55 @@ theorem isGeodesicOn_of_isMIntegralCurveOn (hu : g.IsOpticalFunctionOn u U)
     (hγ : IsMIntegralCurveOn γ (fun x ↦ -g.gradient u x) s) (hs : UniqueDiffOn ℝ s)
     (hγU : MapsTo γ s U) : cov.IsGeodesicOn γ s := by
   have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-  refine CovariantDerivative.isGeodesicOn_of_isMIntegralCurveOn hγ hs (fun t ht ↦ ?_)
+  refine CovariantDerivative.isGeodesicOn_of_isMIntegralCurveOn hγ hs
+    (fun t ht ↦ hu.contMDiffAt_neg_gradient hk hu2 (hγU ht))
     fun t ht ↦ hu.cov_neg_gradient_eq_zero hcov hk hu2 (hγU ht)
-  have h2 : ContMDiffAt I 𝓘(ℝ) (1 + 1) (-u) (γ t) := by
-    rw [one_add_one_eq_two]
-    exact (hu2.contMDiffAt (hu.isOpen.mem_nhds (hγU ht))).neg
-  simpa only [gradient_neg] using g.contMDiffAt_gradient hk h2
+
+/-- **Null generators with an arbitrary parameter.** For an optical function `u` of class `C²` for a
+`C¹` nondegenerate metric and a `C¹` function `f` without zeros on the domain of `u`, the integral
+curves of `-f grad u` in the domain of `u`, on parameter sets with unique derivatives, are
+pregeodesics. For `f = 1` they are geodesics, by `isGeodesicOn_of_isMIntegralCurveOn`. -/
+theorem isPregeodesicOn_of_isMIntegralCurveOn_smul (hu : g.IsOpticalFunctionOn u U)
+    (hcov : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hu2 : ContMDiffOn I 𝓘(ℝ) 2 u U)
+    {f : M → ℝ} (hf : ContMDiffOn I 𝓘(ℝ) 1 f U) (hf0 : ∀ x ∈ U, f x ≠ 0)
+    (hγ : IsMIntegralCurveOn γ (fun x ↦ f x • -g.gradient u x) s) (hs : UniqueDiffOn ℝ s)
+    (hγU : MapsTo γ s U) : cov.IsPregeodesicOn γ s := by
+  have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+  have hN (t : ℝ) (ht : t ∈ s) : ContMDiffAt I I.tangent 1 (T% fun x ↦ -g.gradient u x) (γ t) :=
+    hu.contMDiffAt_neg_gradient hk hu2 (hγU ht)
+  have hf1 (t : ℝ) (ht : t ∈ s) : ContMDiffAt I 𝓘(ℝ) 1 f (γ t) :=
+    hf.contMDiffAt (hu.isOpen.mem_nhds (hγU ht))
+  refine CovariantDerivative.isPregeodesicOn_of_isMIntegralCurveOn hγ hs
+    (fun t ht ↦ (hf1 t ht).smul_section (hN t ht))
+    (fun t ht ↦ smul_ne_zero (hf0 _ (hγU ht))
+      (neg_ne_zero.mpr (hu.isNull_gradient (hγU ht)).ne_zero))
+    (κ := fun x ↦ g x (g.gradient f x) (-g.gradient u x)) (fun t ht ↦ ?_) fun t ht ↦ ?_
+  · exact (g.continuousAt_apply (g.continuousAt_gradient (hf1 t ht))
+      (hN t ht).continuousAt).comp_continuousWithinAt (hγ t ht).continuousWithinAt
+  · have h := cov.isCovariantDerivativeOnUniv.leibniz_apply
+      ((hN t ht).mdifferentiableAt one_ne_zero) ((hf1 t ht).mdifferentiableAt one_ne_zero)
+      (f (γ t) • -g.gradient u (γ t))
+    refine h.trans ?_
+    rw [map_smul, hu.cov_neg_gradient_eq_zero hcov hk hu2 (hγU ht), map_smul, apply_gradient_left]
+    simp only [smul_zero, zero_add, smul_smul, smul_eq_mul, mul_comm]
+
+/-- An optical function is constant along the integral curves of every multiple `-f grad u` of its
+null normal in its domain, with preconnected parameter set, so these stay in a level. -/
+theorem eq_of_isMIntegralCurveOn_smul (hu : g.IsOpticalFunctionOn u U) {f : M → ℝ}
+    (hγ : IsMIntegralCurveOn γ (fun x ↦ f x • -g.gradient u x) s) (hs : IsPreconnected s)
+    (hγU : MapsTo γ s U) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) : u (γ a) = u (γ b) := by
+  refine IsPreconnected.eq_of_hasDerivWithinAt_zero (f := u ∘ γ) hs (fun t ht ↦ ?_) ha hb
+  have h := hasDerivWithinAt_comp_curve
+    ((hu.contMDiffAt (hγU ht)).mdifferentiableAt one_ne_zero) (hγ t ht)
+  rwa [map_smul, map_neg, ← apply_gradient_left, hu.eikonal _ (hγU ht), neg_zero, smul_zero] at h
 
 /-- An optical function is constant along the integral curves of `-grad u` in its domain with
 preconnected parameter set, so these stay in a level. -/
 theorem eq_of_isMIntegralCurveOn (hu : g.IsOpticalFunctionOn u U)
     (hγ : IsMIntegralCurveOn γ (fun x ↦ -g.gradient u x) s) (hs : IsPreconnected s)
-    (hγU : MapsTo γ s U) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) : u (γ a) = u (γ b) := by
-  refine IsPreconnected.eq_of_hasDerivWithinAt_zero (f := u ∘ γ) hs (fun t ht ↦ ?_) ha hb
-  have h := hasDerivWithinAt_comp_curve
-    ((hu.contMDiffAt (hγU ht)).mdifferentiableAt one_ne_zero) (hγ t ht)
-  rwa [map_neg, ← apply_gradient_left, hu.eikonal _ (hγU ht), neg_zero] at h
+    (hγU : MapsTo γ s U) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) : u (γ a) = u (γ b) :=
+  hu.eq_of_isMIntegralCurveOn_smul (f := fun _ ↦ 1) (by simpa only [one_smul] using hγ) hs
+    hγU ha hb
 
 end IsOpticalFunctionOn
 

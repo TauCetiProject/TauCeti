@@ -10,9 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
-import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Quadratic
-import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
 # The quadratic estimate for Floer pairs of pants
@@ -63,31 +62,11 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
 
-omit [FiniteDimensional ℝ V] in
-/-- The angular derivative of `ξ ∘ φ'_r` at a point `ζ` of the end chart is at most `20 π` times the
-conformal jet of `ξ` over `√ρ`, at the image point. -/
-private theorem norm_fderiv_comp_positiveEndChart_stdComplexLineImag_le {r : Puncture}
-    {ξ : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1)
-    (hξ : DifferentiableAt ℝ ξ (positiveEndChart r ζ)) :
-    ‖fderiv ℝ (ξ ∘ positiveEndChart r) ζ stdComplexLineImag‖ ≤
-      20 * Real.pi * ((√(cylindricalWeight (positiveEndChart r ζ)))⁻¹ *
-        ‖jet cylindricalWeight ξ (positiveEndChart r ζ)‖) := by
-  set z := positiveEndChart r ζ
-  have h₁ := norm_fderiv_comp_positiveEndChart_le r hζ hξ
-    (B := (√(cylindricalWeight z))⁻¹ * (2 * ‖jet cylindricalWeight ξ z‖)) (by
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
-      gcongr
-      exact norm_fderiv_le_two_mul_norm_jet _ ξ z)
-  refine ((ContinuousLinearMap.le_opNorm_of_le _ (c := 1) ?_).trans_eq (mul_one _)).trans
-    (h₁.trans_eq (by ring))
-  simp [stdComplexLineImag_eq]
-
-/-- **From the end chart back to the plane.** Let `z = φ'_r(ζ)` lie at height at least `T₀` and `2`
-on the end `r`, let `v` solve the Floer equation at `z`, and let `ξ` be differentiable there. If
-`D'` is the linearized operator of the end datum along `v ∘ φ'_r`, then a bound
-`‖D' (ξ ∘ φ'_r)(ζ)‖ ≤ A ‖ξ(z)‖ (‖∂t (ξ ∘ φ'_r)(ζ)‖ + ‖ξ(z)‖)` gives a bound of `‖D_v ξ(z)‖` by
-the conformal jet, since the conformal scale of the chart is comparable to `ρ^(-1/2)`. -/
-private theorem norm_floerLinearization_le_of_comp_positiveEndChart {r : Puncture}
+/-- **The linearized operator in an end chart.** Let `ζ` lie at height at least `T₀` and `2`, let
+`v` solve the Floer equation at `φ'_r(ζ)`, and let `ξ` be differentiable there. Then the linearized
+operator of the end datum along `v ∘ φ'_r` sends `ξ ∘ φ'_r` to `a D_v ξ - b J D_v ξ` at `ζ`, for
+`(a, b) = dφ'_r(ζ)(1, 0)`. -/
+private theorem floerLinearization_comp_positiveEndChart_eq_sub {r : Puncture}
     {Je : ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
       K w x = H r (r.endCoord w).im x • r.endAngularForm w)
@@ -99,71 +78,48 @@ private theorem norm_floerLinearization_le_of_comp_positiveEndChart {r : Punctur
       (J (positiveEndChart r ζ) (v (positiveEndChart r ζ)))
       (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v (positiveEndChart r ζ) :
-          ℝ × ℝ →ₗ[ℝ] V)) {A C : ℝ} (hA : 0 ≤ A)
-    (hC : ‖(Je ζ.2 (v (positiveEndChart r ζ))).toLinearMap.toContinuousLinearMap‖ ≤ C)
-    (h : ‖ω.floerLinearization (fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap)
+          ℝ × ℝ →ₗ[ℝ] V)) :
+    ω.floerLinearization (fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun ζ ↦ positiveEndHamiltonian H r ζ.2) (v ∘ positiveEndChart r)
-        (ξ ∘ positiveEndChart r) ζ‖ ≤ A * ‖ξ (positiveEndChart r ζ)‖ *
-          (‖fderiv ℝ (ξ ∘ positiveEndChart r) ζ stdComplexLineImag‖ +
-            ‖ξ (positiveEndChart r ζ)‖)) :
-    ‖ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v ξ (positiveEndChart r ζ)‖ ≤
-      (1 + C) * (A * (20 * Real.pi + 1)) * ‖ξ (positiveEndChart r ζ)‖ *
-        ‖jet cylindricalWeight ξ (positiveEndChart r ζ)‖ := by
-  have hζ₀ : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ
-  have hζ₂ : 2 ≤ ζ.1 := (le_max_right _ _).trans hζ
+        (ξ ∘ positiveEndChart r) ζ =
+      (fderiv ℝ (positiveEndChart r) ζ stdComplexLineReal).1 •
+          ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v ξ
+            (positiveEndChart r ζ) -
+        (fderiv ℝ (positiveEndChart r) ζ stdComplexLineReal).2 •
+          Je ζ.2 (v (positiveEndChart r ζ))
+            (ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v ξ
+              (positiveEndChart r ζ)) := by
+  have hJζ := hJeq ζ ((le_max_left _ _).trans hζ)
   have hKz : K (Complex.equivRealProdCLM.symm (positiveEndChart r ζ)) =
       pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart r ζ)) :=
     eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm hKH
       (by rwa [fst_positiveEndCoord_positiveEndChart])
-  set z := positiveEndChart r ζ with hz
-  have hρ : 0 < √(cylindricalWeight z) := sqrt_cylindricalWeight_positiveEndChart_pos r ζ
-  -- The end operator on `ξ ∘ φ'_r` is `a D ξ - b J D ξ`, for `(a, b) = dφ'_r (1, 0)`.
-  have hD := ω.floerLinearization_comp_positiveEndChart hH hHs (J := J) hζ₂ hv hξ (by
-    rw [ω.perturbedFDeriv_congr v (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (by rw [← hz, hKz]) (by rw [← hz, hKz])]
-    exact hfl)
-  rw [ω.floerLinearization_congr_data (J' := fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap)
-    (Ks' := fun _ _ ↦ 0) (Kt' := fun ζ ↦ positiveEndHamiltonian H r ζ.2) _ _
-    (by rw [hJeq ζ hζ₀]) rfl rfl] at hD
-  rw [ω.floerLinearization_congr_data v ξ
-    (J' := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
-    (by rw [hKz]) (by rw [hKz])]
-  set D := ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v ξ z
-  rw [hD] at h
-  have hr := positiveEndChartScale_pos r ζ
-  have hinv := (J z (v z)).mul_norm_le_mul_norm_smul_sub_smul
-    (sq_positiveEndChartScale_eq_sq_add_sq r ζ).symm hr D
-  rw [← stdComplexLineReal_eq, hz, hJeq ζ hζ₀, ← hz] at hinv
-  rw [← hz, hJeq ζ hζ₀] at h
-  have hdt := norm_fderiv_comp_positiveEndChart_stdComplexLineImag_le (by linarith) hξ
-  have h0 := norm_le_inv_sqrt_mul_norm_jet (Real.sqrt_pos.1 hρ) ξ
-  -- The conformal scale is at least `ρ^(-1/2)`.
-  have hscale : 1 ≤ positiveEndChartScale r ζ * √(cylindricalWeight z) := by
-    simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
-      one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight r ζ
-  have hrD : positiveEndChartScale r ζ * ‖D‖ ≤ (1 + C) * (A * ‖ξ z‖ *
-      ((20 * Real.pi + 1) * ((√(cylindricalWeight z))⁻¹ * ‖jet cylindricalWeight ξ z‖))) := by
-    have hC₀ : 0 ≤ C := (norm_nonneg _).trans hC
-    refine hinv.trans (mul_le_mul (by linarith) (h.trans ?_) (norm_nonneg _) (by linarith))
-    gcongr
-    linarith
-  calc ‖D‖ ≤ (positiveEndChartScale r ζ * √(cylindricalWeight z)) * ‖D‖ :=
-        le_mul_of_one_le_left (norm_nonneg _) hscale
-    _ = √(cylindricalWeight z) * (positiveEndChartScale r ζ * ‖D‖) := by ring
-    _ ≤ √(cylindricalWeight z) * _ := mul_le_mul_of_nonneg_left hrD hρ.le
-    _ = _ := by field_simp
+  have hD := ω.floerLinearization_comp_positiveEndChart hH hHs (J := J)
+    ((le_max_right _ _).trans hζ) hv hξ (by
+      rw [ω.perturbedFDeriv_congr v (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (by simp only [hKz]) (by simp only [hKz])]
+      exact hfl)
+  rwa [ω.floerLinearization_congr_data
+      (J' := fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap)
+      (Ks' := fun _ _ ↦ 0) (Kt' := fun ζ ↦ positiveEndHamiltonian H r ζ.2) _ _
+      (by simp only [hJζ]) rfl rfl,
+    ω.floerLinearization_congr_data v ξ
+      (J' := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
+      (by simp only [hKz]) (by simp only [hKz]), hJζ] at hD
 
 /-- **The quadratic estimate on an end.** Beyond the heights `T₀` and `2` of the end `r`, and for
 the angular coordinate in `[0, 1]`, the error of the linearized operator at a solution `v` with
 bounded derivative in the cylindrical metric is quadratic, uniformly along the end and over all
-solutions `w`, whatever their energy and actions. -/
+solutions `w`, whatever their energy and actions. This is
+`TauCeti.SymplecticForm.exists_pos_forall_norm_le_mul_norm_mul_norm_jet_of_floerOperator_eq_zero`
+for the end chart. -/
 private theorem exists_pos_forall_positiveEndChart_norm_floerLinearization_le {r : Puncture}
     {Je : ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
@@ -180,28 +136,14 @@ private theorem exists_pos_forall_positiveEndChart_norm_floerLinearization_le {r
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v (w - v)
           (positiveEndChart r ζ)‖ ≤ A * ‖(w - v) (positiveEndChart r ζ)‖ *
             ‖jet cylindricalWeight (w - v) (positiveEndChart r ζ)‖ := by
-  have hHe := contDiff_uncurry_positiveEndHamiltonian hHs
-  have hL : IsCompact (Icc (0 : ℝ) 1 ×ˢ B) := isCompact_Icc.prod hB
   have hHt (t : ℝ) : ContDiff ℝ 2 (H r t) :=
     (hHs.of_le (by norm_num)).comp (contDiff_const.prodMk contDiff_id)
-  -- The end structure and the end vector field are bounded on `[0, 1] × B`.
-  obtain ⟨CJ, hCJ⟩ := hL.exists_bound_of_continuousOn hJe.continuous.continuousOn
-  have hXc : Continuous fun p : ℝ × V ↦
-      ω.hamiltonianVectorField (positiveEndHamiltonian H r p.1) p.2 :=
-    continuous_iff_continuousAt.2 fun p ↦ (ω.contDiffAt_hamiltonianVectorField_uncurry (n := 2)
-      (hHe.of_le (by norm_num)).contDiffAt).continuousAt
-  obtain ⟨CX, hCX⟩ := hL.exists_bound_of_continuousOn hXc.continuousOn
   obtain ⟨δ, hδ, A, hA, h⟩ :=
-    ω.exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero
-    hL (J := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0)
-    (Kt := positiveEndHamiltonian H r) (fun _ _ ↦ hJe.contDiffAt) (fun _ _ ↦ contDiffAt_const)
-    (fun _ _ ↦ hHe.contDiffAt) (10 * Real.pi * C + CX)
-  refine ⟨δ, hδ, (1 + |CJ|) * (A * (20 * Real.pi + 1)), by positivity,
-    fun E' b w hw ζ hζ hζt hξ ↦ ?_⟩
-  have hζ₀ : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ
+    ω.exists_pos_forall_norm_le_mul_norm_mul_norm_jet_of_floerOperator_eq_zero hB hJe
+      (contDiff_uncurry_positiveEndHamiltonian hHs) C (5 * Real.pi)
+  refine ⟨δ, hδ, A, hA, fun E' b w hw ζ hζ hζt hξ ↦ ?_⟩
   have hζ₂ : 0 < ζ.1 := two_pos.trans_le ((le_max_right _ _).trans hζ)
   have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := r) hζ₂
-  have hφ := (contDiff_positiveEndChart r 1).differentiable one_ne_zero ζ
   have hd {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPairsOfPants K J H B E a) :
       DifferentiableAt ℝ f (positiveEndChart r ζ) :=
     ((contDiffOn_one_of_mem_floerPairsOfPants hf).contDiffAt
@@ -210,23 +152,15 @@ private theorem exists_pos_forall_positiveEndChart_norm_floerLinearization_le {r
   have hF {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPairsOfPants K J H B E a) :=
     (ω.floerOperator_eq_zero_iff (fun ζ ↦ Je ζ.2) _ _ _ ζ).2
       (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants hKH (hH r)
-        (fun t ↦ (hHt t).differentiable (by norm_num)) hJeq hf hζ₀ hζ₂)
-  have hvB : (ζ.2, (v ∘ positiveEndChart r) ζ) ∈ Icc (0 : ℝ) 1 ×ˢ B :=
-    ⟨hζt, mapsTo_of_mem_floerPairsOfPants hv hz⟩
-  refine norm_floerLinearization_le_of_comp_positiveEndChart hKH hH hHt hJeq hζ (hd hv)
-    ((hd hw).sub (hd hv)) (isComplexLinearMap_of_mem_floerPairsOfPants hv hz) hA.le
-    ((hCJ _ hvB).trans (le_abs_self _)) ?_
-  refine h Prod.snd (v ∘ positiveEndChart r) ((w - v) ∘ positiveEndChart r) ζ
-    ((hd hv).comp ζ hφ) (((hd hw).sub (hd hv)).comp ζ hφ) hvB ?_ hξ (hF hv) ?_
-  · refine (norm_sub_le _ _).trans (add_le_add ?_ (hCX _ hvB))
-    refine ((ContinuousLinearMap.le_opNorm_of_le _ (c := 1) ?_).trans_eq (mul_one _)).trans
-      (norm_fderiv_comp_positiveEndChart_le r hζ₂.le (hd hv) (hC _ hz))
-    simp [stdComplexLineImag_eq]
-  · have hsum : v ∘ positiveEndChart r + (w - v) ∘ positiveEndChart r = w ∘ positiveEndChart r := by
-      funext ζ'
-      simp
-    rw [hsum]
-    exact hF hw
+        (fun t ↦ (hHt t).differentiable (by norm_num)) hJeq hf ((le_max_left _ _).trans hζ) hζ₂)
+  have h1 := one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight r ζ
+  have h2 := positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi r hζ₂.le
+  have h := fun D ↦ h (positiveEndBandChart r) (ρ := cylindricalWeight) (v := v) (w := w) (D := D)
+    hζt h1 h2
+  rw [positiveEndBandChart_chart] at h
+  exact h _ (hd hv) (hd hw) (mapsTo_of_mem_floerPairsOfPants hv hz) (hC _ hz) hξ (hF hv) (hF hw)
+    (floerLinearization_comp_positiveEndChart_eq_sub hKH hH hHt hJeq hζ (hd hv)
+      ((hd hw).sub (hd hv)) (isComplexLinearMap_of_mem_floerPairsOfPants hv hz))
 
 /-- **The quadratic estimate for Floer pairs of pants.** Let `K` be equal to `H_q(t) dt` beyond `T₀`
 on each end `q`, for `1`-periodic Hamiltonians `H_q`, let the perturbation be `C³` and `J(z, x)` be

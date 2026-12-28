@@ -1223,14 +1223,37 @@ theorem pathAlgebraBasis_repr_mul_ofArrow_toPath_comp {i j t : Q} (a : i ⟶ j)
       intro he
       exact h (congrArg (fun x : Quiver.TotalPath Q => x.1) he).symm
 
-/-- The simp-normal form of `TauCeti.PathAlgebra.pathAlgebraBasis_repr_mul_ofArrow_toPath_comp`, in
-which `TauCeti.PathAlgebra.ofArrow_eq_ofPath` has written the arrow as its length-one path. -/
+/-- Left multiplication by a path appends it to the path indexing a coefficient. -/
 @[simp]
-theorem pathAlgebraBasis_repr_mul_ofPath_toPath_toPath_comp {i j t : Q} (a : i ⟶ j)
-    (q : _root_.Quiver.Path j t) (f : pathAlgebra k Q) :
-    (pathAlgebraBasis k Q).repr (f * ofPath ⟨i, j, a.toPath⟩) ⟨i, t, a.toPath.comp q⟩ =
-      (pathAlgebraBasis k Q).repr f ⟨j, t, q⟩ :=
-  pathAlgebraBasis_repr_mul_ofArrow_toPath_comp a q f
+theorem _root_.Quiver.Path.pathAlgebraBasis_repr_ofPath_mul_comp
+    {a b c : Q} (r : _root_.Quiver.Path b c)
+    (p : _root_.Quiver.Path a b) (f : pathAlgebra k Q) :
+    (pathAlgebraBasis k Q).repr (ofPath ⟨b, c, r⟩ * f) ⟨a, c, p.comp r⟩ =
+      (pathAlgebraBasis k Q).repr f ⟨a, b, p⟩ := by
+  classical
+  induction r with
+  | nil =>
+    rw [← vertexIdempotent_eq_ofPath, Path.comp_nil,
+      pathAlgebraBasis_repr_vertexIdempotent_mul, ite_eq_left rfl]
+  | cons r e ih =>
+    rw [← ofArrow_mul_ofPath, mul_assoc, Path.comp_cons,
+      pathAlgebraBasis_repr_ofArrow_mul_cons, ih]
+
+/-- Right multiplication by a path prepends it to the path indexing a coefficient. -/
+@[simp]
+theorem _root_.Quiver.Path.pathAlgebraBasis_repr_mul_ofPath_comp
+    {a b c : Q} (l : _root_.Quiver.Path a b)
+    (p : _root_.Quiver.Path b c) (f : pathAlgebra k Q) :
+    (pathAlgebraBasis k Q).repr (f * ofPath ⟨a, b, l⟩) ⟨a, c, l.comp p⟩ =
+      (pathAlgebraBasis k Q).repr f ⟨b, c, p⟩ := by
+  classical
+  induction l generalizing f with
+  | nil =>
+    rw [← vertexIdempotent_eq_ofPath, Path.nil_comp, pathAlgebraBasis_repr_mul_vertexIdempotent,
+      ite_eq_left rfl]
+  | cons l e ih =>
+    rw [← ofArrow_mul_ofPath, ← mul_assoc, ← Path.comp_toPath_eq_cons, Path.comp_assoc,
+      ih, pathAlgebraBasis_repr_mul_ofArrow_toPath_comp]
 
 /-- A path beginning with the arrow `a` has coordinate zero in `f a'` for every other arrow `a'`
 with the same source. -/
