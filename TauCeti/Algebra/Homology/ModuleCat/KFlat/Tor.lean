@@ -75,7 +75,7 @@ def homologyDerivedExtendScalarsSingleIso (n : ℕ) :
       (derivedExtendScalarsSingleIsoResolution f M (projectiveResolution M)) ≪≫
     (DerivedCategory.homologyFunctorFactors _ _).app _ ≪≫
     -- `cochainComplex` is by definition the extension by zero of `complex`
-    HomologicalComplex.homologyMapExtendIso (ModuleCat.extendScalars.{u, u, u} f)
+    HomologicalComplex.mapExtendHomologyIso (ModuleCat.extendScalars.{u, u, u} f)
       (projectiveResolution M).complex ComplexShape.embeddingDownNat (j := n) (by simp) ≪≫
     ((projectiveResolution M).isoLeftDerivedObj _ n).symm
 

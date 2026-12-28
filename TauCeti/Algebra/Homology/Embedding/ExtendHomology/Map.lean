@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Homology.Embedding.MapExtend
 
 Let `e : c.Embedding c'` be an embedding of complex shapes, `K` a complex of shape `c` and `F` a
 functor which preserves zero morphisms. The homology of `F(K.extend e)` in a degree `e.f j` is the
-homology of `F(K)` in degree `j` (`HomologicalComplex.homologyMapExtendIso`), naturally in `F` and
+homology of `F(K)` in degree `j` (`HomologicalComplex.mapExtendHomologyIso`), naturally in `F` and
 in `K`: `F` commutes with the extension (`HomologicalComplex.mapExtendIso`), and the extension by
 zero does not change the homology in degrees in the image of `e`
 (`HomologicalComplex.extendHomologyIso`).
@@ -38,39 +38,39 @@ variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
 
 /-- In a degree `j'` of the image of `e`, the homology of `F` applied to the extension of `K` along
 `e` is the homology of `F` applied to `K` in the corresponding degree `j`. -/
-def homologyMapExtendIso :
+def mapExtendHomologyIso :
     ((F.mapHomologicalComplex c').obj (K.extend e)).homology j' ≅
       ((F.mapHomologicalComplex c).obj K).homology j :=
   homologyMapIso (mapExtendIso F K e) j' ≪≫ extendHomologyIso _ e hj'
 
-/-- The isomorphism `homologyMapExtendIso` commutes `F` with the extension, and then computes the
+/-- The isomorphism `mapExtendHomologyIso` commutes `F` with the extension, and then computes the
 homology of an extension. -/
-lemma homologyMapExtendIso_hom :
-    (homologyMapExtendIso F K e hj').hom =
+lemma mapExtendHomologyIso_hom :
+    (mapExtendHomologyIso F K e hj').hom =
       homologyMap (mapExtendIso F K e).hom j' ≫ (extendHomologyIso _ e hj').hom :=
   (rfl)
 
 variable {K} in
-/-- The isomorphism `homologyMapExtendIso` is natural in the complex. -/
+/-- The isomorphism `mapExtendHomologyIso` is natural in the complex. -/
 @[reassoc]
-lemma homologyMapExtendIso_hom_naturality {L : HomologicalComplex C c} (φ : K ⟶ L) :
+lemma mapExtendHomologyIso_hom_naturality {L : HomologicalComplex C c} (φ : K ⟶ L) :
     homologyMap ((F.mapHomologicalComplex c').map (extendMap φ e)) j' ≫
-        (homologyMapExtendIso F L e hj').hom =
-      (homologyMapExtendIso F K e hj').hom ≫
+        (mapExtendHomologyIso F L e hj').hom =
+      (mapExtendHomologyIso F K e hj').hom ≫
         homologyMap ((F.mapHomologicalComplex c).map φ) j := by
-  rw [homologyMapExtendIso_hom, homologyMapExtendIso_hom, ← homologyMap_comp_assoc,
+  rw [mapExtendHomologyIso_hom, mapExtendHomologyIso_hom, ← homologyMap_comp_assoc,
     mapExtendIso_hom_naturality, homologyMap_comp_assoc, extendHomologyIso_hom_naturality,
     Category.assoc]
 
 variable {F} in
-/-- The isomorphism `homologyMapExtendIso` is natural in the functor. -/
+/-- The isomorphism `mapExtendHomologyIso` is natural in the functor. -/
 @[reassoc]
-lemma homologyMapExtendIso_hom_natTrans {G : C ⥤ D} [G.PreservesZeroMorphisms] (τ : F ⟶ G) :
+lemma mapExtendHomologyIso_hom_natTrans {G : C ⥤ D} [G.PreservesZeroMorphisms] (τ : F ⟶ G) :
     homologyMap ((NatTrans.mapHomologicalComplex τ c').app (K.extend e)) j' ≫
-        (homologyMapExtendIso G K e hj').hom =
-      (homologyMapExtendIso F K e hj').hom ≫
+        (mapExtendHomologyIso G K e hj').hom =
+      (mapExtendHomologyIso F K e hj').hom ≫
         homologyMap ((NatTrans.mapHomologicalComplex τ c).app K) j := by
-  rw [homologyMapExtendIso_hom, homologyMapExtendIso_hom, ← homologyMap_comp_assoc,
+  rw [mapExtendHomologyIso_hom, mapExtendHomologyIso_hom, ← homologyMap_comp_assoc,
     mapExtendIso_hom_natTrans, homologyMap_comp_assoc, extendHomologyIso_hom_naturality,
     Category.assoc]
 

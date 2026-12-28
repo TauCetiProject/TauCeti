@@ -61,7 +61,7 @@ def derivedTorIso (Y : C) (n : ℕ) :
       (((MonoidalCategory.tensorRight Y).mapHomologicalComplex _).obj P.complex).homology n :=
   -- `P.cochainComplex` is by definition the extension by zero of `P.complex`
   P.cochainComplex.homologyDerivedTensorSingleIso P.π' Y (-n) ≪≫
-    HomologicalComplex.homologyMapExtendIso (MonoidalCategory.tensorRight Y) P.complex
+    HomologicalComplex.mapExtendHomologyIso (MonoidalCategory.tensorRight Y) P.complex
       ComplexShape.embeddingDownNat (j := n) (by simp)
 
 /-- The isomorphism `Tor_n(X, Y) ≅ Hₙ(P ⊗ Y)` is the comparison of `X ⊗ᴸ Y` with the cochain complex
@@ -69,7 +69,7 @@ def derivedTorIso (Y : C) (n : ℕ) :
 lemma derivedTorIso_hom (Y : C) (n : ℕ) :
     (P.derivedTorIso Y n).hom =
       (P.cochainComplex.homologyDerivedTensorSingleIso P.π' Y (-n)).hom ≫
-        (HomologicalComplex.homologyMapExtendIso (MonoidalCategory.tensorRight Y) P.complex
+        (HomologicalComplex.mapExtendHomologyIso (MonoidalCategory.tensorRight Y) P.complex
           ComplexShape.embeddingDownNat (j := n) (by simp)).hom :=
   (rfl)
 
@@ -85,7 +85,7 @@ lemma derivedTorIso_hom_naturality_right {Y Y' : C} (g : Y ⟶ Y') (n : ℕ) :
   -- `P.cochainComplex` is by definition the extension by zero of `P.complex`
   exact ((CommSq.mk
     (P.cochainComplex.homologyDerivedTensorSingleIso_hom_naturality_right P.π' g _)).vert_comp
-      ⟨HomologicalComplex.homologyMapExtendIso_hom_natTrans P.complex
+      ⟨HomologicalComplex.mapExtendHomologyIso_hom_natTrans P.complex
         ComplexShape.embeddingDownNat _ ((MonoidalCategory.tensoringRight C).map g)⟩).w
 
 variable {P P'} in
@@ -100,7 +100,7 @@ lemma derivedTorIso_hom_naturality_left {f : X ⟶ X'} (φ : Hom P P' f) (Y : C)
   -- `φ.hom'` is by definition the extension by zero of `φ.hom`
   exact ((CommSq.mk (P.cochainComplex.homologyDerivedTensorSingleIso_hom_naturality_left
       P.π' P'.cochainComplex P'.π' f φ.hom' φ.hom'_comp_π' Y _)).vert_comp
-    ⟨HomologicalComplex.homologyMapExtendIso_hom_naturality (MonoidalCategory.tensorRight Y)
+    ⟨HomologicalComplex.mapExtendHomologyIso_hom_naturality (MonoidalCategory.tensorRight Y)
       ComplexShape.embeddingDownNat _ φ.hom⟩).w
 
 end CategoryTheory.ProjectiveResolution

@@ -22,7 +22,7 @@ germ of their tensor product.
 ## Main declarations
 
 * `SheafOfModules.openSectionsFunctorLaxBraided`: sections over `U` are a lax braided functor,
-  computed by `SheafOfModules.openSectionsFunctor_ε` and
+  computed by `SheafOfModules.openSectionsFunctor_ε_apply` and
   `SheafOfModules.openSectionsFunctor_μ_tmul`.
 * `SheafOfModules.stalkFunctorMonoidal`, `SheafOfModules.stalkFunctorBraided`: stalks at `x` are a
   braided monoidal functor.
@@ -61,7 +61,7 @@ instance openSectionsFunctorLaxBraided (U : Opens X) : (openSectionsFunctor R U)
 variable {R} {x : X} {U : Opens X} {M N : SheafOfModules.{u} (ringCatSheaf R)}
 
 /-- The unit morphism of the sections functor is the identity of `R(U)`. -/
-theorem openSectionsFunctor_ε (r : R.obj.obj (op U)) : ε (openSectionsFunctor R U) r = r :=
+theorem openSectionsFunctor_ε_apply (r : R.obj.obj (op U)) : ε (openSectionsFunctor R U) r = r :=
   congr(($(forget_ε R)).app (op U) r)
 
 /-- The tensor product of two sections over `U` is given by the comparison between the tensor
@@ -109,7 +109,7 @@ private theorem stalkFunctorμIso_hom_germ (hx : x ∈ U) (m : (openSectionsFunc
 private theorem stalkFunctorεIso_hom_germ (hx : x ∈ U) (r : R.obj.obj (op U)) :
     (stalkFunctorεIso R x).hom (TopCat.Presheaf.germ (C := CommRingCat.{u}) R.obj U x hx r) =
       (𝟙_ (SheafOfModules.{u} (ringCatSheaf R))).germ hx (ε (openSectionsFunctor R U) r) := by
-  rw [germ_apply, openSectionsFunctor_ε]
+  rw [germ_apply, openSectionsFunctor_ε_apply]
   exact PresheafOfModules.unitStalkLinearEquivCommRing_germ x R.obj U hx r
 
 private theorem stalkFunctorμIso_hom_associativity (M N P : SheafOfModules.{u} (ringCatSheaf R)) :
