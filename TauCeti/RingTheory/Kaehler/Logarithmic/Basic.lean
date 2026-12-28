@@ -339,12 +339,6 @@ theorem ofKaehlerDifferential_D (s : S) :
     ofKaehlerDifferential R β T (KaehlerDifferential.D R S s) = D R β T s :=
   (D R β T).liftKaehlerDifferential_comp_D s
 
-/-- The relation `d (β n) = β n • dlog n`, for the ordinary differential of `β n`. -/
-theorem ofKaehlerDifferential_D_apply_eq_smul_dlog (n : N) :
-    ofKaehlerDifferential R β T (KaehlerDifferential.D R S (β n)) =
-      β n • dlog R β T (.ofMul n) := by
-  rw [ofKaehlerDifferential_D, D_apply_eq_smul_dlog]
-
 end LogKaehlerDifferential
 
 namespace LogDerivation
@@ -473,7 +467,7 @@ theorem map_ofKaehlerDifferential (ω : Ω[S⁄R]) :
   exact congr($h ω)
 
 @[simp]
-theorem map_id : map R R (.id N) (fun _ ↦ rfl) T.comap_id.ge =
+theorem map_id : map R R (.id N) (fun _ ↦ by simp) T.comap_id.ge =
     (.id : LogKaehlerDifferential R β T →ₗ[S] LogKaehlerDifferential R β T) :=
   linearMap_ext (fun s ↦ by simp) fun n ↦ by simp
 

@@ -7,13 +7,9 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerBasis
-public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import TauCeti.RingTheory.Kaehler.Logarithmic.DiscreteValuationRing
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 import TauCeti.RingTheory.Kaehler.Hypersurface
-import TauCeti.RingTheory.LocalRing.Basic
-import TauCeti.RingTheory.WittVector.Complete
-import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Logarithmic differentials of a totally ramified extension
@@ -30,9 +26,8 @@ Since `φ` is an Eisenstein polynomial `X ^ e + ϖ θ`, the element `π φ'(π)`
 `ϖ (π θ'(π) - e θ(π))`, with `θ(π)` a unit. So the annihilator of `ω¹` is contained in `ϖ A`, and
 it equals `ϖ A` exactly when `e` is a unit in `A`, that is, when `A` is tamely ramified over `R`.
 
-The main case is the coefficient ring `R = W(k)` of a discrete valuation ring of mixed
-characteristic `(0, p)` with perfect residue field `k`, where `ϖ = p`: the annihilator of `ω¹` is
-contained in `p A`, with equality exactly when `p` does not divide the absolute ramification index.
+The case `R = W(k)` of the ring of Witt vectors of a perfect field is in
+`TauCeti.RingTheory.WittVector.LogKaehlerDifferential`.
 
 ## Main definitions
 
@@ -49,8 +44,6 @@ contained in `p A`, with equality exactly when `p` does not divide the absolute 
   `(π φ'(π))`.
 * `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential_eq_span_iff`: it is `ϖ A`
   exactly when `e` is a unit in `A`.
-* `TauCeti.WittVector.annihilator_logKaehlerDifferential_eq_span_iff`: over `W(k)`, it is `p A`
-  exactly when `p` does not divide `e`.
 
 ## References
 
@@ -115,8 +108,10 @@ def logKaehlerDifferentialEquiv :
 @[simp]
 theorem logKaehlerDifferentialEquiv_symm_mk (a : A) :
     (logKaehlerDifferentialEquiv hres hb).symm (Ideal.Quotient.mk _ a) =
-      a • dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul b) :=
-  (rfl)
+      a • dlog R (nonZeroDivisors A).subtype ⊥ (.ofMul b) := by
+  rw [logKaehlerDifferentialEquiv, LinearEquiv.symm_symm, ← Ideal.Quotient.mk_eq_mk]
+  simp only [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    Ideal.quotTorsionOfEquivSpanSingleton_apply_mk, LinearEquiv.ofTop_apply, Submodule.coe_smul]
 
 @[simp]
 theorem logKaehlerDifferentialEquiv_dlog :
@@ -163,45 +158,3 @@ theorem annihilator_logKaehlerDifferential_eq_span_iff {ϖ : R} (hϖ : Irreducib
 end Complete
 
 end TauCeti.IsDiscreteValuationRing
-
-namespace TauCeti.WittVector
-
-variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
-  {A : Type*} [CommRing A] [Algebra (WittVector p k) A] [IsDomain A]
-  [_root_.IsDiscreteValuationRing A] [IsLocalHom (algebraMap (WittVector p k) A)]
-  (hp : (p : A) ≠ 0)
-  (hres : Function.Surjective (algebraMap (ResidueField (WittVector p k)) (ResidueField A)))
-
-include hp hres
-
-/-- Let `A` be a discrete valuation ring in which `p ≠ 0`, and let `W(k)` map onto its residue
-field. Then the annihilator of the logarithmic differentials of `A` over `W(k)` is contained in
-`p A`. -/
-theorem annihilator_logKaehlerDifferential_le :
-    Module.annihilator A (LogKaehlerDifferential (WittVector p k) (nonZeroDivisors A).subtype ⊥) ≤
-      Ideal.span {(p : A)} := by
-  have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
-  simpa using IsDiscreteValuationRing.annihilator_logKaehlerDifferential_le hres
-    (_root_.WittVector.irreducible p)
-
-/-- **Tame ramification over `W(k)`.** Let `A` be a discrete valuation ring in which `p ≠ 0`, and
-let `W(k)` map onto its residue field. Then the annihilator of the logarithmic differentials of `A`
-over `W(k)` equals `p A` exactly when `p` does not divide the ramification index of `A` over
-`W(k)`. -/
-theorem annihilator_logKaehlerDifferential_eq_span_iff :
-    Module.annihilator A (LogKaehlerDifferential (WittVector p k) (nonZeroDivisors A).subtype ⊥) =
-      Ideal.span {(p : A)} ↔ ¬ p ∣ (maximalIdeal A).ramificationIdx (WittVector p k) := by
-  have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
-  have hpA : ¬ IsUnit (p : A) := by
-    rw [← map_natCast (algebraMap (WittVector p k) A), isUnit_map_iff]
-    exact (_root_.WittVector.irreducible p).not_isUnit
-  have h := IsDiscreteValuationRing.annihilator_logKaehlerDifferential_eq_span_iff hres
-    (_root_.WittVector.irreducible p)
-  rw [map_natCast] at h
-  rw [h]
-  refine ⟨fun he ⟨n, hn⟩ ↦ hpA ?_, fun he ↦
-    (((Fact.out : p.Prime).coprime_iff_not_dvd.mpr he).symm).isUnit_natCast hpA⟩
-  rw [hn, Nat.cast_mul] at he
-  exact isUnit_of_mul_isUnit_left he
-
-end TauCeti.WittVector

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 import Mathlib.RingTheory.AdicCompletion.Functoriality
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Ring.Units
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.LocalRing.Monogenic
@@ -79,19 +80,6 @@ the spanning statement.
 public section
 
 open IsLocalRing Polynomial
-
-/-- If `x` is a root of `f = X ^ e + r θ`, then `x f'(x) = r (x θ'(x) - e θ(x))`. -/
-theorem Polynomial.mul_aeval_derivative_X_pow_add_C_mul {R A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] {e : ℕ} {r : R} {θ : R[X]} {x : A} (hx : aeval x (X ^ e + C r * θ) = 0) :
-    x * aeval x (derivative (X ^ e + C r * θ)) =
-      algebraMap R A r * (x * aeval x (derivative θ) - e * aeval x θ) := by
-  have h : x ^ e = -(algebraMap R A r * aeval x θ) := by
-    simpa [eq_neg_iff_add_eq_zero] using hx
-  have h' : x * (e * x ^ (e - 1)) = e * x ^ e := by
-    cases e <;> simp [pow_succ]; ring
-  simp only [derivative_X_pow, derivative_C_mul, map_add, map_mul, map_natCast, aeval_X, aeval_C,
-    map_pow, mul_add, h', h]
-  ring
 
 namespace TauCeti.IsDiscreteValuationRing
 
@@ -359,7 +347,7 @@ private theorem exists_mul_aeval_derivative_minpoly_eq {π : A} (hπ : Irreducib
       algebraMap R A ϖ * (π * x - (maximalIdeal A).ramificationIdx R * u) := by
   obtain ⟨θ, hθ, -, -, ⟨u, hu⟩, -⟩ := exists_minpoly_eq_X_pow_add_C_mul hres hπ hϖ
   refine ⟨aeval π (derivative θ), u, ?_⟩
-  rw [hθ, mul_aeval_derivative_X_pow_add_C_mul (hθ ▸ minpoly.aeval R π), hu]
+  rw [hθ, mul_aeval_derivative_X_pow_add_C_mul θ (hθ ▸ minpoly.aeval R π), hu]
 
 /-- If `R` is complete and `A` has the residue field of `R`, let `π` be a uniformizer of `A`, `ϖ`
 one of `R`, and `φ` the minimal polynomial of `π`. Then `ϖ` divides `π φ'(π)`. -/
