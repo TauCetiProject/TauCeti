@@ -211,7 +211,7 @@ def trans (T : S.Homotopy S') (T' : S'.Homotopy S'')
   homotopy x y := by
     have hprod (w z : P) :
         (ind w - ind x).negOnePow * (ind z - ind w).negOnePow = (ind z - ind x).negOnePow :=
-      negOnePow_mul_negOnePow_of_even ⟨0, by ring⟩
+      (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨0, by ring⟩
     -- Three double sums appear with their indices in both orders.
     have hA : ∑ w, ∑ z, cubicalChainSumPairing R (ι x z y) (S.chain x z)
         (cubicalChainSumPairing R (ι z w y) (T.chain z w) (T'.chain w y)) =
@@ -294,9 +294,9 @@ theorem cubicalChainDifferential_sub_add_continuationChainSum (S S' : TwistingCh
         0 := by
   -- The error terms `s - s'` of the continuation equation contribute `-∂ s + ∂ s'`.
   have hσ (z : P) : (ind z - ind x + 1).negOnePow = -(ind x - ind z).negOnePow :=
-    Int.negOnePow_eq_neg_of_odd_sub ⟨ind z - ind x, by ring⟩
+    (Int.negOnePow_eq_neg_iff ..).2 ⟨ind z - ind x, by ring⟩
   have hε (z : P) : (ind x - ind z - 1).negOnePow = -(ind x - ind z).negOnePow :=
-    Int.negOnePow_eq_neg_of_odd_sub ⟨-1, by ring⟩
+    (Int.negOnePow_eq_neg_iff ..).2 ⟨-1, by ring⟩
   rw [map_add, map_sub, S.twisting, S'.twisting,
     cubicalChainDifferential_continuationChainSum_of_eq_add S S'
       (e := fun x y ↦ S.chain x y - S'.chain x y) hh

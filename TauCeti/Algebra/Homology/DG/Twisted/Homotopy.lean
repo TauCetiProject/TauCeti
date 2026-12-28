@@ -476,7 +476,7 @@ def compRight (η : ParametrizedCocycle ν₀ ν₁) (μ : ContinuationCocycle m
         -(Matrix.of η.h).signTwist ind indQ := by
       ext x y
       rw [Matrix.signTwist_apply, Matrix.neg_apply, Matrix.signTwist_apply,
-        Int.negOnePow_eq_neg_of_odd_sub (b := indQ y - ind x) ⟨-1, by ring⟩, Units.neg_smul]
+        (Int.negOnePow_eq_neg_iff _ (indQ y - ind x)).2 ⟨-1, by ring⟩, Units.neg_smul]
     rw [hA.map_mul_matrix_of_mem (f := fun x ↦ ind x + 1) (g := indQ)
         (fun x y ↦ by rw [← sub_sub]; exact η.mem_graded x y), η.map_eq,
       (continuation_iff_map (Matrix.of μ.ν) (Matrix.of mQ.m) (Matrix.of mS.m)).1 μ.continuation,

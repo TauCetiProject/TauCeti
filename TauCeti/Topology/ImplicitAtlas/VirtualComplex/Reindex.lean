@@ -161,7 +161,7 @@ theorem virtualComplexReindexIso_hom_app_f (B : Finset A) {d d' : ℤ} (n : ℤ)
         (IntervalDiagram.totalMap ((𝒜.partialVirtualChainDiagramIso k hΓ d' d B).hom.app K)).f i ≫
           (((𝒜.partialVirtualChainDiagram k hΓ d B).obj K).total.extendXIso _ hq').inv) := by
   have hsign : (n * (q - d')).negOnePow = (n * d').negOnePow * (q * -n).negOnePow :=
-    (negOnePow_mul_negOnePow_of_even ⟨n * d' - n * q, by ring⟩).symm
+    ((Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨n * d' - n * q, by ring⟩).symm
   rw [virtualComplexReindexIso_hom_app, HomologicalComplex.units_smul_f_apply,
     HomologicalComplex.comp_f, HomologicalComplex.extendMap_f _ _ hq,
     CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift_hom_app_f _ _ _ _ hq hq', hsign,
