@@ -203,28 +203,6 @@ section Symmetric
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [SymmetricCategory C]
 
-/-- Reversing the braiding of a symmetric category is again symmetric. -/
-instance : SymmetricCategory (ReverseBraided C) := by
-  let source : SymmetricCategory C := inferInstance
-  letI : BraidedCategory C := source.toBraidedCategory
-  let b (X Y : C) : X ⊗ Y ≅ Y ⊗ X :=
-    @braiding C _ _ source.toBraidedCategory X Y
-  let rev : BraidedCategory C := reverseBraiding C
-  let reverse : BraidedCategory (ReverseBraided C) := {
-    braiding X Y := rev.braiding (X : C) (Y : C)
-    braiding_naturality_right X {_ _} f := rev.braiding_naturality_right (X : C) f
-    braiding_naturality_left {_ _} f Z := rev.braiding_naturality_left f (Z : C)
-    hexagon_forward X Y Z := rev.hexagon_forward (X : C) (Y : C) (Z : C)
-    hexagon_reverse X Y Z := rev.hexagon_reverse (X : C) (Y : C) (Z : C) }
-  have reverseSymmetry (X Y : ReverseBraided C) :
-      (reverse.braiding X Y).hom ≫ (reverse.braiding Y X).hom = 𝟙 (X ⊗ Y) := by
-    change (b (Y : C) (X : C)).inv ≫ (b (X : C) (Y : C)).inv = 𝟙 _
-    have h : (b (X : C) (Y : C)).inv = (b (Y : C) (X : C)).hom :=
-      (Iso.inv_ext' (source.symmetry (X : C) (Y : C))).symm
-    exact (congrArg (fun f ↦ (b (Y : C) (X : C)).inv ≫ f) h).trans
-      (b (Y : C) (X : C)).inv_hom_id
-  exact { toBraidedCategory := reverse, symmetry := reverseSymmetry }
-
 /-- When `C` is symmetric, the identity functor `C ⥤ ReverseBraided C` is braided. -/
 instance : (toRev C).Braided where
   -- `toRev C`, its monoidal structure and the target braiding are definitionally the
@@ -239,6 +217,10 @@ instance : (ofRev C).Braided where
     have h := (SymmetricCategory.braiding_swap_eq_inv_braiding
       ((ofRev C).obj Y) ((ofRev C).obj X)).symm
     exact (Category.id_comp _).trans (h.trans (Category.comp_id _).symm)
+
+/-- Reversing the braiding of a symmetric category is again symmetric. -/
+instance : SymmetricCategory (ReverseBraided C) :=
+  SymmetricCategory.ofFaithful (ofRev C)
 
 end Symmetric
 
@@ -326,17 +308,29 @@ instance : (toRev C ⋙ toRev (ReverseBraided C)).Braided where
     have hμ (A B : C) : Functor.LaxMonoidal.μ (toRev C ⋙ toRev (ReverseBraided C)) A B =
         𝟙 _ := by
       rw [Functor.LaxMonoidal.comp_μ, toRev_μ, toRev_μ]
-      -- Both forward functors are identity on morphisms of the unchanged tensor category.
+      -- The tensor objects and the maps on identity morphisms are unchanged by the synonym.
       change 𝟙 _ ≫ 𝟙 _ = 𝟙 _
       exact Category.id_comp _
     rw [hμ, hμ]
-    -- The two component braiding formulas and functor composition compute this braiding.
+    simp only [Functor.comp_obj, Functor.comp_map, braiding_toRev_hom, braiding_toRev_inv]
     exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 variable (C) in
 /-- Two applications of the inverse reverse functor preserve the original braiding. -/
 instance : (ofRev (ReverseBraided C) ⋙ ofRev C).Braided where
-  braided := Functor.LaxBraided.braided (F := toRev C ⋙ toRev (ReverseBraided C))
+  braided X Y := by
+    have hμ (A B : ReverseBraided (ReverseBraided C)) :
+        Functor.LaxMonoidal.μ (ofRev (ReverseBraided C) ⋙ ofRev C) A B = 𝟙 _ := by
+      rw [Functor.LaxMonoidal.comp_μ, ofRev_μ, ofRev_μ]
+      -- Both inverse functors retain tensor objects and act as the identity on morphisms.
+      change 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+      exact Category.id_comp _
+    rw [hμ, hμ]
+    have hbraiding := (congrArg (ofRev C).map
+      (ofRev_map_braiding_hom (C := ReverseBraided C) X Y)).trans
+        (ofRev_map_braiding_inv (C := C) ((ofRev (ReverseBraided C)).obj Y)
+          ((ofRev (ReverseBraided C)).obj X))
+    exact (Category.id_comp _).trans (hbraiding.trans (Category.comp_id _).symm)
 
 end Involutive
 
