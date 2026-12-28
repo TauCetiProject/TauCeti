@@ -183,6 +183,15 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
     (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
     pullbackOpenHom g hle ((pullback (ι U)).map f) = (pullback (ι V)).map ((pullback g).map f) := by
   exact NatIso.naturality_2 (pullbackOpenIso g hle) f
+
+/-- If the restriction of `f : E ⟶ F` to `U` is an isomorphism, then the inverse of the pullback of
+its inverse is the restriction to `V` of the pullback of `f`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.inv_pullbackOpenHom_inv_map (hle : V ≤ g ⁻¹ᵁ U)
+    (f : E ⟶ F) [IsIso ((pullback (ι U)).map f)] :
+    inv (pullbackOpenHom g hle (inv ((pullback (ι U)).map f))) =
+      (pullback (ι V)).map ((pullback g).map f) := by
+  simp
+
 -- Push the transports from the finite locally free pullback through a second comparison.
 private lemma conjugate_toModuleHom_pullbackOpenHom {Z : Scheme.{u}} (k : Z ⟶ (V : Scheme.{u}))
     {G : X'.Modules ⥤ Z.Modules} (c : Scheme.Modules.pullback (ι V) ⋙

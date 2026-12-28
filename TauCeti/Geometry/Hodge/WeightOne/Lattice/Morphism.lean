@@ -113,6 +113,16 @@ theorem isComplexLinearMap_baseChange_comp {J : AlmostComplexStructure (Hodge.Re
   rw [LinearMap.baseChange_comp]
   exact hg.comp hf
 
+/-- If the real extension of an isomorphism of integral modules is complex linear, so is the real
+extension of its inverse. -/
+theorem isComplexLinearMap_baseChange_symm {J : AlmostComplexStructure (Hodge.Realification V)}
+    {J' : AlmostComplexStructure (Hodge.Realification V')} {e : V ≃ₗ[ℤ] V'}
+    (h : IsComplexLinearMap J J' (e.toLinearMap.baseChange ℝ)) :
+    IsComplexLinearMap J' J (e.symm.toLinearMap.baseChange ℝ) := by
+  refine .of_comp_of_surjective ?_ h (e.baseChange ℤ ℝ V V').surjective
+  rw [← LinearMap.baseChange_comp, LinearEquiv.symm_comp]
+  exact isComplexLinearMap_baseChange_id J
+
 /-- The identity of `V` is the identity Hodge morphism of `latticeHodgeStructure J`. -/
 @[simp]
 theorem latticeHodgeHom_id (J : AlmostComplexStructure (Hodge.Realification V))

@@ -30,7 +30,7 @@ real inner-product space `E`, establishes equivalence with `IsPreBrownianVector`
 in finite orthonormal bases (and projections onto arbitrary orthonormal families), shows that
 unit-norm coordinate combinations of an `IsPreBrownianVector` are scalar pre-Brownian, derives
 Gaussian laws of projections and increments and the real moments of the distance between two
-values of the path, proves invariance under `E ≃ₗᵢ[ℝ] F`, and treats
+values of the path and of the norm of one value, proves invariance under `E ≃ₗᵢ[ℝ] F`, and treats
 `ξ + W`.
 
 ## References
@@ -592,6 +592,17 @@ theorem lintegral_edist_rpow (hW : IsPreBrownian W P) (s t : ℝ≥0) (q : ℝ) 
           ← ENNReal.ofReal_rpow_of_nonneg NNReal.zero_le_coe (by norm_num), ← ENNReal.rpow_mul]
         ring_nf
     _ = _ := lintegral_const_mul _ hmeas
+
+/-- **Real moments at a fixed time.** For every real `q` the expectation of `‖W t‖ₑ ^ q` is
+`t ^ (q / 2)` times the corresponding moment `∫⁻ x, ‖x‖ₑ ^ q` of a standard Gaussian vector, both
+sides possibly infinite. -/
+theorem lintegral_enorm_rpow (hW : IsPreBrownian W P) (t : ℝ≥0) (q : ℝ) :
+    ∫⁻ ω, ‖W t ω‖ₑ ^ q ∂P = (t : ENNReal) ^ (q / 2) * ∫⁻ x, ‖x‖ₑ ^ q ∂stdGaussian E := by
+  have ht : edist t 0 = (t : ENNReal) := by simp [eDist_nnDist]
+  rw [← ht, ← hW.lintegral_edist_rpow 0 t q]
+  refine lintegral_congr_ae ?_
+  filter_upwards [hW.eval_zero_ae_eq_zero] with ω hω
+  simp [hω]
 
 end IsPreBrownian
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Order
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset

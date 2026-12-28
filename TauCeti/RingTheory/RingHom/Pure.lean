@@ -36,6 +36,7 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `RingHom.IsPure.algebraMap_tensorProduct`: purity is stable under base change.
 * `RingHom.IsPure.comap_map_eq_self`: along a pure map, every ideal is contracted from its
   extension.
+* `RingHom.IsPure.isNoetherianRing`: a ring with a pure map to a Noetherian ring is Noetherian.
 * `RingHom.IsPure.comap_le_iInf_pow_of_isIdempotentElem`: along a pure map, an idempotent ideal
   contained in the extension of `J` contracts into every power of `J`.
 * `RingHom.IsPure.exists_isPrime_le_of_not_isUnit`: for a pure map `f` out of a domain and a
@@ -205,6 +206,15 @@ theorem comap_map_eq_self {f : R →+* S} (hf : f.IsPure) (I : Ideal R) : (I.map
   apply hf.injective_tensorProduct_mk (R ⧸ I)
   rw [map_zero, ← (quotIdealMapEquivTensorQuot S I).symm.map_eq_zero_iff]
   simp [← Algebra.algebraMap_eq_smul_one, hx]
+
+/-- A ring admitting a pure homomorphism to a Noetherian ring is Noetherian: extension of ideals
+along a pure map is an order embedding, by `RingHom.IsPure.comap_map_eq_self`. -/
+theorem isNoetherianRing {f : R →+* S} (hf : f.IsPure) [IsNoetherianRing S] :
+    IsNoetherianRing R := by
+  rw [isNoetherianRing_iff, isNoetherian_iff]
+  exact (OrderEmbedding.ofMapLEIff (Ideal.map f) fun I J ↦
+    ⟨fun h ↦ by simpa only [hf.comap_map_eq_self] using Ideal.comap_mono (f := f) h,
+      Ideal.map_mono⟩).wellFoundedGT
 
 /-- Let `f : R →+* S` be a pure ring homomorphism and `K` an idempotent ideal of `S` contained in
 the extension of an ideal `J` of `R`. Then the contraction of `K` lies in every power of `J`. -/

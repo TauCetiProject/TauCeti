@@ -81,6 +81,15 @@ abbrev normedSpaceOneFormToTwoForm : NormedSpace ℝ ((E →L[ℝ] F) →L[ℝ] 
 
 end Norm
 
+/-- Addition of continuous linear maps is continuous. This is the standard instance; as a local
+instance it shortcuts the search for the module structure on fibrewise bilinear maps, such as the
+quadratic terms built from `TauCeti.SmoothBundleForm.wedgeOneSection`, which otherwise exceeds its
+limit. -/
+theorem continuousAddContinuousLinearMap {V W : Type*} [AddCommGroup V] [Module ℝ V]
+    [TopologicalSpace V] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] : ContinuousAdd (V →L[ℝ] W) :=
+  IsTopologicalAddGroup.toContinuousAdd
+
 attribute [local instance] normedAddCommGroupOneFormToTwoForm normedSpaceOneFormToTwoForm
 
 variable (μ : Cₛ^∞⟮I; F₁ →L[ℝ] F₂ →L[ℝ] F₃, fun x : M ↦ V₁ x →L[ℝ] V₂ x →L[ℝ] V₃ x⟯)

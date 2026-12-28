@@ -64,10 +64,8 @@ def unramifiedWeilParameter (t : H) : WeilGroup K →* H ⋊[μ] Field.absoluteG
         (μ.comp (weilToAbsolute K)) (fun _ h ↦ MonoidHom.mem_ker.mp (hμ h)) hw rfl
       rw [← MonoidHom.comp_apply μ (weilToAbsolute K) w, h, GaloisRep.weilUnramifiedHom_apply,
         map_inv, map_inv, inv_zpow', map_zpow]
-    have hr (x : H ⋊[μ] Field.absoluteGaloisGroup K) (n : ℤ) :
-        (x ^ n).right = x.right ^ n := map_zpow (rightHom (φ := μ)) x n
     apply SemidirectProduct.ext
-    · simp only [map_mul, toAdd_mul, neg_add, zpow_add, mul_left, hr, ha]
+    · simp only [map_mul, toAdd_mul, neg_add, zpow_add, mul_left, zpow_right, ha]
     · exact map_mul _ _ _
 
 variable (t : H)
@@ -89,6 +87,12 @@ theorem unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv {w : WeilGroup
     rw [← toAdd_inv, ← map_inv, weilDegree_eq_ofAdd_one_iff.mpr (by rwa [map_inv]), toAdd_ofAdd]
   refine SemidirectProduct.ext ?_ rfl
   rw [unramifiedWeilParameter_left, hd, zpow_one]
+
+/-- Evaluate the parameter at its chosen geometric Frobenius lift. -/
+@[simp]
+theorem unramifiedWeilParameter_apply_geometricFrobenius :
+    unramifiedWeilParameter hμ hF t F = ⟨t, weilToAbsolute K F⟩ :=
+  unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF
 
 /-- The parameter restricted to inertia is the canonical inclusion. -/
 @[simp]
@@ -118,22 +122,18 @@ theorem eq_unramifiedWeilParameter_iff (s : WeilGroup K →* H ⋊[μ] Field.abs
   constructor
   · rintro rfl
     exact ⟨unramifiedWeilParameter_inertiaToWeil hμ hF t,
-      unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF⟩
+      unramifiedWeilParameter_apply_geometricFrobenius hμ hF t⟩
   · rintro ⟨hi, ht⟩
     have hw : IsArithFrobeniusLift K (weilToAbsolute K F⁻¹) := by rwa [map_inv]
     refine weilGroup_monoidHom_ext hw (MonoidHom.ext fun σ ↦ ?_) ?_
     · rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hi, unramifiedWeilParameter_inertiaToWeil]
-    · rw [map_inv, map_inv, ht,
-        unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF]
+    · rw [map_inv, map_inv, ht, unramifiedWeilParameter_apply_geometricFrobenius]
 
 /-- Evaluating at the chosen Frobenius recovers the prescribing point. -/
 theorem unramifiedWeilParameter_injective :
     Function.Injective (unramifiedWeilParameter hμ hF) := by
   intro a b h
-  have he := DFunLike.congr_fun h F
-  rw [unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF a hF,
-    unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF b hF] at he
-  exact congrArg SemidirectProduct.left he
+  simpa using congrArg SemidirectProduct.left (DFunLike.congr_fun h F)
 
 /-- Twisting the point over geometric Frobenius conjugates the entire Weil parameter. -/
 theorem unramifiedWeilParameter_twist (y : H) (w : WeilGroup K) :
@@ -149,7 +149,7 @@ theorem unramifiedWeilParameter_twist (y : H) (w : WeilGroup K) :
         MulAut.conj_apply, mul_inv_eq_iff_eq_mul, inr_mul_inl, MonoidHom.mem_ker.mp (hμ σ.property)]
       rfl
     · rw [MonoidHom.comp_apply,
-        unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF,
+        unramifiedWeilParameter_apply_geometricFrobenius hμ hF t,
         MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mk_eq_inl_mul_inr, mk_eq_inl_mul_inr,
         inl_mul_inl_mul_inr_mul_inv]
   exact DFunLike.congr_fun he.symm w
@@ -184,7 +184,7 @@ theorem map_unramifiedWeilParameter {J : Type*} [Group J]
   constructor
   · intro σ
     simp
-  · rw [MonoidHom.comp_apply, unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF]
+  · rw [MonoidHom.comp_apply, unramifiedWeilParameter_apply_geometricFrobenius hμ hF t]
     rfl
 
 variable (c : CrossedCocycle μ)
