@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PrimaryRay.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
+import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 
@@ -72,23 +72,6 @@ theorem isUnramifiedAt_primaryRayClassField_one
     (u : HeightOneSpectrum (𝓞 (primaryRayClassField (Modulus.one K) p))) :
     Algebra.IsUnramifiedAt (𝓞 K) u.asIdeal :=
   (isAdmissibleModulus_one_iff.1 (isAdmissibleModulus_primaryRayClassField _ p)).1 u
-
-variable {𝔫 p} in
-/-- Let `w` be a prime of `K(𝔫)` above a prime `v` of `K`. The fixed field of the inertia group
-of `w` in `Gal(K(𝔫)/K)` is unramified over `K` at every prime above `v`, because all primes of
-`K(𝔫)` above `v` share the inertia group of `w`, the Galois group being commutative. -/
-private theorem isUnramifiedIn_fixedField_inertia {v : HeightOneSpectrum (𝓞 K)}
-    (w : Ideal (𝓞 (primaryRayClassField 𝔫 p))) [w.IsPrime] [w.LiesOver v.asIdeal] :
-    Algebra.IsUnramifiedIn (𝓞 (fixedField (w.inertia Gal(primaryRayClassField 𝔫 p/K))))
-      v.asIdeal := by
-  intro P _ _
-  have : P.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal P v.asIdeal
-  obtain ⟨Q, hQ, hQP⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
-    (S := 𝓞 (primaryRayClassField 𝔫 p)) P
-  have : Q.LiesOver v.asIdeal := Ideal.LiesOver.trans Q P v.asIdeal
-  rw [← Ideal.ramificationIdx_eq_one_iff, Ideal.over_def Q P,
-    Ideal.ramificationIdx_under_fixedField_eq_one_iff,
-    Ideal.inertia_eq_of_liesOver v.asIdeal w Q Gal(primaryRayClassField 𝔫 p/K)]
 
 /-- **`K(𝔫)/M` is unramified outside the support of `𝔫`.** Let `M` be a field between `K` and the
 primary ray class field `K(𝔫)`, for instance `K(𝔪)`. A prime of `K(𝔫)` that does not lie above a
@@ -157,7 +140,14 @@ private theorem exists_algebraMap_eq_of_mem_fixedField_inertia {v : HeightOneSpe
   have hc : abelianConductor K F ∣ 𝔪 := by
     obtain ⟨hcf, hci⟩ := Modulus.dvd_iff.1 ((isAdmissibleModulus_iff_abelianConductor_dvd (L := F)
       𝔫).1 (isAdmissibleModulus_primaryRayClassField 𝔫 p).tower_bot)
-    have hv := notMem_support_abelianConductor_iff.2 (isUnramifiedIn_fixedField_inertia (v := v) w)
+    -- `F` is unramified above `v`: all primes of `K(𝔫)` above `v` share the inertia group of
+    -- `w`, the Galois group being commutative.
+    have hv := notMem_support_abelianConductor_iff.2 <|
+      (Ideal.isUnramifiedIn_iff_forall_inertia_le v.asIdeal F).2 fun Q hQ ↦ by
+        have := hQ.1
+        have := hQ.2
+        rw [IntermediateField.fixingSubgroup_fixedField,
+          Ideal.inertia_eq_of_liesOver v.asIdeal w Q Gal(primaryRayClassField 𝔫 p/K)]
     rw [Modulus.mem_support_iff] at hv
     have hcop : IsCoprime (abelianConductor K F).finitePart (v.asIdeal ^ n) := by
       refine (Ideal.isCoprime_iff_sup_eq.2 (by_contra fun h ↦ hv ?_)).pow_right
