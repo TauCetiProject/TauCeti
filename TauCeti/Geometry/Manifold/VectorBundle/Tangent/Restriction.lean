@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import Mathlib.Geometry.Manifold.VectorBundle.Hom
 
@@ -404,23 +406,12 @@ theorem _root_.IsOpen.contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω}
     {t₀ : P} (ht₀ : t₀ ∈ T) {x₀ : M} (hx₀ : x₀ ∈ U) :
     ContMDiffAt (J.prod I) I.tangent n
       (fun p : P × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (t₀, x₀) := by
-  -- On the open set `T × U`, the field `X` is `Y` pushed forward to `M`.
-  let W : Opens (P × M) := ⟨T ×ˢ U, hT.prod U.isOpen⟩
-  let e : W → P × U := fun q ↦ (q.val.1, ⟨q.val.2, q.property.2⟩)
-  have he : ContMDiff (J.prod I) (J.prod I) n e :=
-    (contMDiff_fst.comp contMDiff_subtypeVal).prodMk
-      ((TauCeti.ContMDiff.subtypeVal_comp_iff U (fun q : W ↦ (⟨q.val.2, q.property.2⟩ : U))).1
-        (contMDiff_snd.comp contMDiff_subtypeVal))
-  have heq : (fun q : W ↦ (⟨q.val.2, X q.val.1 q.val.2⟩ : TangentBundle I M)) =
-      tangentMap I I (Subtype.val : U → M) ∘
-        (fun q : P × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) ∘ e := by
-    funext q
-    simp only [Function.comp_apply, tangentMap, e]
-    rw [hXY _ q.property.1 ⟨q.val.2, q.property.2⟩]
-  refine contMDiffAt_subtype_iff (U := W) (x := ⟨(t₀, x₀), ht₀, hx₀⟩) |>.1 ?_
-  rw [heq]
-  exact (((contMDiff_subtypeVal (n := ω)).contMDiff_tangentMap le_top).contMDiffAt).comp _
-    ((hY.contMDiffAt (x := e ⟨(t₀, x₀), ht₀, hx₀⟩)
-      (prod_mem_nhds (hT.mem_nhds ht₀) univ_mem)).comp _ he.contMDiffAt)
+  have hi := isLocalDiffeomorph_subtype_val (I := I) (n := n) (U := U) ⟨x₀, hx₀⟩
+  refine (hi.contMDiffAt_comp_prodMap_iff le_rfl).1 ?_
+  refine Manifold.contMDiffAt_tangentBundle_opens_iff.1 ?_
+  refine (hY.congr ?_).contMDiffAt (prod_mem_nhds (hT.mem_nhds ht₀) univ_mem)
+  intro q hq
+  exact congrArg (fun v : E ↦ (⟨q.2, v⟩ : TangentBundle I U))
+    ((hXY q.1 hq.1 q.2).trans (Manifold.mfderiv_subtype_val_apply q.2 _))
 
 end TauCeti
