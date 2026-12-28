@@ -186,6 +186,38 @@ private theorem differentiable_fourierInv_and_norm_fderiv_le (ht : 0 < t) (hf : 
       show (8 : ℝ) = 2 * 4 by norm_num, mul_pow]
     ring
 
+/-- The bounds for the kernel of a band-limited symbol and for its derivative at `z`, in terms of
+the weight at a point `y` with `‖y‖ ≤ 2 ‖z‖`. -/
+private theorem norm_fourierInv_le_and_norm_fderiv_le_of_norm_le (ht : 0 < t) (hf : ContDiff ℝ N f)
+    (hft : tsupport f ⊆ closedBall 0 t)
+    (hA : ∀ p ≤ N, ∀ ξ, ‖iteratedFDeriv ℝ p f ξ‖ ≤ A / t ^ p) {y z : V} (hz : ‖y‖ ≤ 2 * ‖z‖) :
+    ‖𝓕⁻ f z‖ ≤ 16 ^ N * (2 * π) * (volume.real (closedBall (0 : V) 1) * A * t ^ finrank ℝ V *
+        ((1 + t * ‖y‖) ^ N)⁻¹) ∧
+      ‖fderiv ℝ (𝓕⁻ f) z‖ ≤ 16 ^ N * (4 * π) * (volume.real (closedBall (0 : V) 1) * A *
+        t ^ (finrank ℝ V + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by
+  have hA0 : 0 ≤ A := by simpa using (norm_nonneg _).trans (hA 0 (Nat.zero_le _) 0)
+  set v := volume.real (closedBall (0 : V) 1)
+  set n := finrank ℝ V
+  have : 0 ≤ v := measureReal_nonneg
+  have hweight : ((1 + t * ‖z‖) ^ N)⁻¹ ≤ 2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹ := by
+    simpa using inv_one_add_pow_le_pow_mul_inv_one_add_pow_mul N one_le_two le_rfl
+      (r := t * ‖z‖) (d := t * ‖y‖) (by positivity) (by positivity) (by nlinarith)
+  constructor
+  · refine (norm_fourierInv_le_of_tsupport_subset_closedBall ht hf hft hA z).trans ?_
+    rw [div_eq_mul_inv]
+    calc _ ≤ 4 ^ N * v * A * t ^ n * (2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹) := by gcongr
+      _ = (4 * 2) ^ N * 1 * (v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹) := by rw [mul_pow]; ring
+      _ ≤ _ := by
+          gcongr
+          · norm_num
+          · linarith [two_le_pi]
+  · refine ((differentiable_fourierInv_and_norm_fderiv_le ht hf hft hA).2 z).trans ?_
+    rw [div_eq_mul_inv]
+    calc _ ≤ 8 ^ N * (2 * π) * v * A * t ^ (n + 1) * (2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹) := by gcongr
+      _ = (8 * 2) ^ N * (2 * π) * (v * A * t ^ (n + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by
+          rw [mul_pow]; ring
+      _ ≤ _ := by gcongr <;> norm_num
+
 /-- **The Hölder estimate for the kernel of a band-limited symbol.** If `f` is of class `C^N` on the
 `n`-dimensional space `V`, is supported in `closedBall 0 t` and satisfies `‖D^p f ξ‖ ≤ A / t ^ p`
 for `p ≤ N`, then for `0 ≤ δ ≤ 1` and `2 ‖x - y‖ ≤ ‖y‖`
@@ -212,41 +244,20 @@ theorem norm_fourierInv_sub_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : 
   have hx : x ∈ closedBall y (‖y‖ / 2) := by
     rw [mem_closedBall, dist_eq_norm]
     linarith
-  have hweight {z : V} (hz : ‖y‖ ≤ 2 * ‖z‖) :
-      ((1 + t * ‖z‖) ^ N)⁻¹ ≤ 2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹ := by
-    simpa using inv_one_add_pow_le_pow_mul_inv_one_add_pow_mul N one_le_two le_rfl
-      (r := t * ‖z‖) (d := t * ‖y‖) (by positivity) (by positivity) (by nlinarith)
   set B : ℝ := 16 ^ N * (4 * π) * v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹
-  have hsize {z : V} (hz : ‖y‖ ≤ 2 * ‖z‖) : ‖𝓕⁻ f z‖ ≤ B / 2 := by
-    refine (norm_fourierInv_le_of_tsupport_subset_closedBall ht hf hft hA z).trans ?_
-    rw [div_eq_mul_inv]
-    calc _ ≤ 4 ^ N * v * A * t ^ n * (2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹) := by
-          gcongr
-          exact hweight hz
-      _ = (4 * 2) ^ N * 1 * (v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹) := by rw [mul_pow]; ring
-      _ ≤ 16 ^ N * (2 * π) * (v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹) := by
-          gcongr
-          · norm_num
-          · linarith [two_le_pi]
-      _ = B / 2 := by simp only [B]; ring
-  obtain ⟨hdiff, hfderiv⟩ := differentiable_fourierInv_and_norm_fderiv_le ht hf hft hA
-  have hderiv {z : V} (hz : z ∈ closedBall y (‖y‖ / 2)) : ‖fderiv ℝ (𝓕⁻ f) z‖ ≤ B * t := by
-    refine (hfderiv z).trans ?_
-    rw [div_eq_mul_inv]
-    calc _ ≤ 8 ^ N * (2 * π) * v * A * t ^ (n + 1) * (2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹) := by
-          gcongr
-          exact hweight (hball hz)
-      _ = (8 * 2) ^ N * (2 * π) * (v * A * t ^ (n + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by
-          rw [mul_pow]; ring
-      _ ≤ 16 ^ N * (4 * π) * (v * A * t ^ (n + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by
-          gcongr <;> norm_num
-      _ = B * t := by simp only [B]; ring
+  have hsize {z : V} (hz : ‖y‖ ≤ 2 * ‖z‖) : ‖𝓕⁻ f z‖ ≤ B / 2 :=
+    (norm_fourierInv_le_and_norm_fderiv_le_of_norm_le ht hf hft hA hz).1.trans_eq
+      (by simp only [B]; ring)
+  have hderiv {z : V} (hz : z ∈ closedBall y (‖y‖ / 2)) : ‖fderiv ℝ (𝓕⁻ f) z‖ ≤ B * t :=
+    (norm_fourierInv_le_and_norm_fderiv_le_of_norm_le ht hf hft hA (hball hz)).2.trans_eq
+      (by simp only [B]; ring)
   have h₁ : ‖𝓕⁻ f x - 𝓕⁻ f y‖ ≤ B * 1 := by
     rw [mul_one]
     exact (norm_sub_le _ _).trans ((add_le_add (hsize (hball hx))
       (hsize (by linarith [norm_nonneg y]))).trans_eq (add_halves B))
   have h₂ : ‖𝓕⁻ f x - 𝓕⁻ f y‖ ≤ B * (t * ‖x - y‖) :=
-    ((convex_closedBall y (‖y‖ / 2)).norm_image_sub_le_of_norm_fderiv_le (fun z _ ↦ hdiff z)
+    ((convex_closedBall y (‖y‖ / 2)).norm_image_sub_le_of_norm_fderiv_le (fun z _ ↦
+      (differentiable_fourierInv_and_norm_fderiv_le ht hf hft hA).1 z)
       (fun z hz ↦ hderiv hz) (mem_closedBall_self (by positivity)) hx).trans_eq (mul_assoc _ _ _)
   -- Interpolate between the two bounds: `B (t ‖x - y‖) ^ δ = (B t ‖x - y‖) ^ δ B ^ (1 - δ)`.
   refine (Real.le_rpow_mul_rpow_of_le_of_le (norm_nonneg _) h₂ h₁ hδ₀ hδ₁).trans_eq ?_
