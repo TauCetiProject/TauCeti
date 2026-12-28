@@ -25,6 +25,7 @@ permute the representations of `G'(k)`.
 
 ## Main definitions
 
+* `TauCeti.PureInnerTwist.pointsContinuousEquiv`: the continuous equivalence on points.
 * `TauCeti.PureInnerTwist.pointsEquiv`: the isomorphism `₍z₎G(L) ≃* G'(L)` given by `ψ`.
 * `TauCeti.PureInnerTwist.autEquiv`: the isomorphism `Aut (G', ψ, z) ≃* G'(k)`.
 
@@ -86,6 +87,39 @@ theorem pointsEquiv_smul (σ : L ≃ₐ[k] L) (g : NonabelianH1.Twist P.cocycle)
   rw [pointsEquiv_apply, pointsEquiv_apply, smul_mapOver, P.scalarConj_iso,
     _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp, mapOver_conjIso_hom,
     NonabelianH1.Twist.toOriginal_smul]
+
+/-- The equivariant identification of the twisted points with the points of the inner form. -/
+noncomputable def pointsContinuousEquiv :
+    NonabelianH1.Twist P.cocycle ≃ₜ* GaloisPoints k P.form L where
+  toMulEquiv := P.pointsEquiv
+  continuous_toFun := by
+    refine (continuous_of_discreteTopology (f := mapOver P.iso.hom)).comp
+      NonabelianH1.Twist.continuous_toOriginal |>.congr fun x ↦ ?_
+    exact (P.pointsEquiv_apply x).symm
+  continuous_invFun := continuous_of_discreteTopology
+
+/-- The bundled equivalence acts by the original map on points. -/
+@[simp]
+theorem pointsContinuousEquiv_apply (x : NonabelianH1.Twist P.cocycle) :
+    P.pointsContinuousEquiv x = P.pointsEquiv x :=
+  (rfl)
+
+/-- The inverse bundled equivalence acts by the inverse point map. -/
+@[simp]
+theorem pointsContinuousEquiv_symm_apply (x : GaloisPoints k P.form L) :
+    P.pointsContinuousEquiv.symm x = P.pointsEquiv.symm x :=
+  (rfl)
+
+/-- The inverse `ψ⁻¹ : G'(L) → G(L)` carries the Galois action on `G'(L)` to the twisted Galois
+action `σ ⋆ g = z(σ) σ(g) z(σ)⁻¹` on `G(L)`. -/
+-- Leave this expansion out of simp, since it introduces two extra cocycle factors.
+theorem mapOver_iso_inv_smul (σ : L ≃ₐ[k] L) (x : GaloisPoints k P.form L) :
+    mapOver P.iso.inv (σ • x) =
+      P.cocycle σ * σ • mapOver P.iso.inv x * (P.cocycle σ)⁻¹ := by
+  have h : P.pointsEquiv.symm (σ • x) = σ • P.pointsEquiv.symm x := by
+    rw [MulEquiv.symm_apply_eq, pointsEquiv_smul, MulEquiv.apply_symm_apply]
+  simpa only [NonabelianH1.Twist.toOriginal_smul, toOriginal_pointsEquiv_symm] using
+    congrArg NonabelianH1.Twist.toOriginal h
 
 /-- The points `g` of the automorphisms `(f, g)` of `(G', ψ, z)` are those fixed by the twisted
 Galois action, that is, those for which `ψ(g)` is fixed by the Galois group. -/

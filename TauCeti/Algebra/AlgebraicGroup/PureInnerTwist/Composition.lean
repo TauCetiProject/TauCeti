@@ -24,7 +24,6 @@ pure inner twists of `G` and of any of its pure inner forms are the same. No Gal
 
 ## Main definitions
 
-* `TauCeti.PureInnerTwist.pointsContinuousEquiv`: the continuous equivalence on points.
 * `TauCeti.PureInnerTwist.trans`: the composite of two pure inner twists.
 * `TauCeti.PureInnerTwist.symm`: the inverse of a pure inner twist.
 * `TauCeti.PureInnerTwist.transFunctor`: composition with `P` on objects and morphisms.
@@ -54,28 +53,6 @@ open TauCeti.CommHopfAlgCat GaloisPoints
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [Field L]
   [Algebra k L] (P : PureInnerTwist H L)
-
-/-- The equivariant identification of the twisted points with the points of the inner form. -/
-noncomputable def pointsContinuousEquiv :
-    NonabelianH1.Twist P.cocycle ≃ₜ* GaloisPoints k P.form L where
-  toMulEquiv := P.pointsEquiv
-  continuous_toFun := by
-    refine (continuous_of_discreteTopology (f := mapOver P.iso.hom)).comp
-      NonabelianH1.Twist.continuous_toOriginal |>.congr fun x ↦ ?_
-    exact (P.pointsEquiv_apply x).symm
-  continuous_invFun := continuous_of_discreteTopology
-
-/-- The bundled equivalence acts by the original map on points. -/
-@[simp]
-theorem pointsContinuousEquiv_apply (x : NonabelianH1.Twist P.cocycle) :
-    P.pointsContinuousEquiv x = P.pointsEquiv x :=
-  (rfl)
-
-/-- The inverse bundled equivalence acts by the inverse point map. -/
-@[simp]
-theorem pointsContinuousEquiv_symm_apply (x : GaloisPoints k P.form L) :
-    P.pointsContinuousEquiv.symm x = P.pointsEquiv.symm x :=
-  (rfl)
 
 /-- The composite of a pure inner twist `(G', ψ, z)` of `G` and a pure inner twist `(G'', χ, w)`
 of `G'`: the pure inner twist `(G'', χ ∘ ψ, σ ↦ ψ⁻¹(w σ) z σ)` of `G`. -/
