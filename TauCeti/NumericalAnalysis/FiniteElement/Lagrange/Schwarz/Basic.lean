@@ -30,6 +30,9 @@ bounds `N + 1` and `[0, N + 1]`. These are the upper spectral estimates for the 
 additive Schwarz method. They require neither shape regularity nor a stable decomposition;
 the latter is needed for a positive lower spectral bound.
 
+The same construction for a whole finite element space, of the same or of a coarser mesh, is
+`TauCeti.SimplicialMesh.lagrangeGradientSpace`; it supplies the coarse spaces of two-level methods.
+
 The operators act on the ambient space of square-integrable vector fields. For any input field
 their action is exactly the gradient of the sum of the corresponding local variational solves.
 The ambient spectrum can contain zero, including on the orthogonal complement of all the local
@@ -53,6 +56,59 @@ open scoped InnerProductSpace ENNReal NNReal
 namespace TauCeti.SimplicialMesh
 
 variable {d k : ℕ} (M : SimplicialMesh d)
+
+/-- The weak gradients of the Lagrange functions of degree `k` in `W^{1,2}_0(Ω)`, viewed as a
+subspace of the square-integrable vector fields on `Ω`: the finite element space with the Poisson
+energy as inner product. The open set `Ω` is a separate argument, so that the spaces of two meshes
+of the same domain are subspaces of one Hilbert space. -/
+def lagrangeGradientSpace (k : ℕ) (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d))) :
+    Submodule ℝ (Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) :=
+  (M.lagrangeSubmoduleW1p0 k Ω 2).map
+    (W1p.gradient.toLinearMap.comp (W1p0 volume Ω 2).subtype)
+
+/-- The gradient space is the image of the zero-boundary Lagrange space. -/
+theorem lagrangeGradientSpace_def (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d))) :
+    M.lagrangeGradientSpace k Ω = (M.lagrangeSubmoduleW1p0 k Ω 2).map
+      (W1p.gradient.toLinearMap.comp (W1p0 volume Ω 2).subtype) := (rfl)
+
+/-- A vector field lies in the gradient space exactly when it is the gradient of a zero-boundary
+finite element function. -/
+@[simp]
+theorem mem_lagrangeGradientSpace_iff {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d))}
+    {g : Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))} :
+    g ∈ M.lagrangeGradientSpace k Ω ↔
+      ∃ u ∈ M.lagrangeSubmoduleW1p0 k Ω 2, W1p.gradient u = g := by
+  simp [lagrangeGradientSpace, Submodule.mem_map]
+
+/-- An inclusion of Lagrange spaces, possibly of different meshes and degrees, gives an inclusion of
+their gradient spaces. -/
+theorem lagrangeGradientSpace_le_of_lagrangeSpace_le {M' : SimplicialMesh d} {l : ℕ}
+    (h : M.lagrangeSpace k ≤ M'.lagrangeSpace l)
+    (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d))) :
+    M.lagrangeGradientSpace k Ω ≤ M'.lagrangeGradientSpace l Ω :=
+  Submodule.map_mono (M.lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le h)
+
+/-- The gradient spaces are finite-dimensional, so their orthogonal projections exist. -/
+instance finiteDimensional_lagrangeGradientSpace
+    (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d))) :
+    FiniteDimensional ℝ (M.lagrangeGradientSpace k Ω) := by
+  unfold lagrangeGradientSpace
+  infer_instance
+
+/-- A variational solve in the zero-boundary Lagrange space has gradient equal to the energy
+projection of its data. For a coarse mesh this is the exact coarse solve. -/
+theorem isPivotProjection_lagrangeSubmoduleW1p0_iff
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d))}
+    {g : Lp (EuclideanSpace ℝ (Fin d)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))}
+    {w : W1p0 volume Ω 2} :
+    PDE.IsPivotProjection (W1p.gradient.toLinearMap.comp (W1p0 volume Ω 2).subtype)
+      (M.lagrangeSubmoduleW1p0 k Ω 2) g w ↔
+      w ∈ M.lagrangeSubmoduleW1p0 k Ω 2 ∧
+        W1p.gradient w = (M.lagrangeGradientSpace k Ω).starProjection g := by
+  simp only [lagrangeGradientSpace_def]
+  exact PDE.isPivotProjection_iff
 
 /-- The weak gradients of the local Lagrange functions supported on the cells in `S`, viewed
 as a subspace of the square-integrable vector fields on the mesh domain. -/
@@ -81,6 +137,17 @@ theorem mem_localLagrangeGradientSpace_iff {S : Set (Fin M.numCells)}
 /-- Enlarging the set of allowed mesh cells enlarges its local gradient space. -/
 theorem localLagrangeGradientSpace_mono : Monotone (M.localLagrangeGradientSpace k) :=
   fun _ _ h ↦ Submodule.map_mono (M.localLagrangeSubmoduleW1p0_mono h)
+
+/-- The local gradient space of the subdomain of all cells is the gradient space of the mesh. -/
+@[simp]
+theorem localLagrangeGradientSpace_univ :
+    M.localLagrangeGradientSpace k univ = M.lagrangeGradientSpace k M.domainOpens := by
+  rw [localLagrangeGradientSpace_def, lagrangeGradientSpace_def, localLagrangeSubmoduleW1p0_univ]
+
+/-- The local gradient spaces lie in the gradient space of the mesh. -/
+theorem localLagrangeGradientSpace_le (S : Set (Fin M.numCells)) :
+    M.localLagrangeGradientSpace k S ≤ M.lagrangeGradientSpace k M.domainOpens :=
+  Submodule.map_mono (M.localLagrangeSubmoduleW1p0_le S)
 
 /-- The local gradient spaces are finite-dimensional, so their orthogonal projections exist. -/
 instance finiteDimensional_localLagrangeGradientSpace (S : Set (Fin M.numCells)) :
@@ -149,9 +216,9 @@ theorem lagrangeAdditiveSchwarz_apply_mem {ι : Type*} [Fintype ι]
     (S : ι → Set (Fin M.numCells))
     (g : Lp (EuclideanSpace ℝ (Fin d)) 2
       (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))) :
-    M.lagrangeAdditiveSchwarz k S g ∈ M.localLagrangeGradientSpace k univ := by
+    M.lagrangeAdditiveSchwarz k S g ∈ M.lagrangeGradientSpace k M.domainOpens := by
   rw [lagrangeAdditiveSchwarz_apply]
-  exact Submodule.sum_mem _ fun j _ ↦ M.localLagrangeGradientSpace_mono (subset_univ _)
+  exact Submodule.sum_mem _ fun j _ ↦ M.localLagrangeGradientSpace_le _
     ((M.localLagrangeGradientSpace k (S j)).starProjection_apply_mem g)
 
 /-- The additive Schwarz operator is positive, and therefore self-adjoint. -/
