@@ -22,6 +22,8 @@ condition checked at the points of `K^σ` gives an identity in `k[X_σ]`.
 
 * `MvPolynomial.zeroLocus_radical`: an ideal of `k[X_σ]` and its radical have the same zeros in
   `K^σ`.
+* `MvPolynomial.mem_zeroLocus_iff_le_ker_aeval`, `MvPolynomial.mem_zeroLocus_iff_le_ker_eval`: a
+  point is a zero of an ideal exactly when the ideal lies in the kernel of evaluation at it.
 * `MvPolynomial.zeroLocus_eq_empty_iff`: an ideal of `k[X_σ]` has no zero in `K^σ` exactly when it
   is the unit ideal.
 * `MvPolynomial.span_eq_top_iff_forall_exists_aeval_ne_zero`: a set of polynomials generates the
@@ -143,6 +145,19 @@ theorem zeroLocus_radical {k K σ : Type*} [Field k] [Field K] [Algebra k K]
     (I : Ideal (MvPolynomial σ k)) : zeroLocus K I.radical = zeroLocus K I :=
   (zeroLocus_anti_mono Ideal.le_radical).antisymm fun _ hx _ ⟨n, hn⟩ ↦
     IsNilpotent.eq_zero ⟨n, by rw [← map_pow]; exact hx _ hn⟩
+
+/-- A point lies in the zero locus of an ideal exactly when the ideal lies in the kernel of
+evaluation at the point. -/
+theorem mem_zeroLocus_iff_le_ker_aeval {k K σ : Type*} [Field k] [Field K] [Algebra k K]
+    {I : Ideal (MvPolynomial σ k)} {x : σ → K} :
+    x ∈ zeroLocus K I ↔ I ≤ RingHom.ker (aeval (R := k) x : MvPolynomial σ k →+* K) :=
+  Iff.rfl
+
+/-- A point of `K^σ` lies in the zero locus of an ideal of `K[X_σ]` exactly when the ideal lies in
+the kernel of evaluation at the point. -/
+theorem mem_zeroLocus_iff_le_ker_eval {K σ : Type*} [Field K] {I : Ideal (MvPolynomial σ K)}
+    {x : σ → K} : x ∈ zeroLocus K I ↔ I ≤ RingHom.ker (eval x) := by
+  rw [mem_zeroLocus_iff_le_ker_aeval, coe_aeval_eq_eval]
 
 variable {k K σ : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K] [Finite σ]
 

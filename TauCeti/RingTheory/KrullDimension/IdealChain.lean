@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
@@ -27,14 +28,16 @@ and such that some prime `q ⊇ I_N` satisfies `P q`. Then there are `r < N` and
 `I_{r+1}` would have smaller dimension than some such prime over `Iᵣ`, so the dimensions of the
 primes over `Iᵣ` would be smaller than `N - r`, and there would be no prime over `I_N` at all.
 Geometrically, for an increasing chain, `V(p)` is an irreducible component of largest dimension of
-`V(Iᵣ) ∩ D(f)` which lies in `V(I_{r+1})`. A prime of largest dimension among the primes `q ⊇ I`
-with `P q`, when this dimension is finite, is a minimal prime of `I`
-(`Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`).
+`V(Iᵣ) ∩ D(f)` which lies in `V(I_{r+1})`. A prime `p ⊇ I` of finite dimension that is at least
+that of every prime `q` with `I ⊆ q ⊆ p` is a minimal prime of `I`
+(`Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`); this applies in particular to a
+prime of largest dimension among the primes `q ⊇ I` with `P q`, when `P` passes to smaller
+primes.
 
 ## Main results
 
-* `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime of largest finite
-  dimension among the primes `q ⊇ I` with `P q` is a minimal prime of `I`.
+* `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime `p ⊇ I` of finite
+  dimension at least that of every prime between `I` and `p` is a minimal prime of `I`.
 * `Ideal.exists_isPrime_forall_ringKrullDim_quotient_le`: along a sequence of ideals, some prime
   `p ⊇ I_{r+1}` with `P p` has dimension at least that of every prime `q ⊇ Iᵣ` with `P q`. For an
   increasing chain of finite dimension, `p` is then a minimal prime of `Iᵣ`, so that `V(I_{r+1})`
@@ -50,29 +53,25 @@ with `P q`, when this dimension is finite, is a minimal prime of `I`
 
 public section
 
+open TauCeti
+
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
 
-/-- The dimension of the quotient by a prime ideal is not `⊥`. -/
-private theorem exists_ringKrullDim_quotient_eq (p : Ideal R) [p.IsPrime] :
-    ∃ k : ℕ∞, ringKrullDim (R ⧸ p) = k :=
-  (WithBot.ne_bot_iff_exists.mp
-    ((WithBot.bot_lt_coe 0).trans_le ringKrullDim_nonneg_of_nontrivial).ne').imp fun _ h ↦ h.symm
-
-/-- A prime ideal `p ⊇ I` with `P p` whose finite dimension is at least that of every prime
-`q ⊇ I` with `P q` is a minimal prime of `I`, provided `P` passes to smaller primes. -/
-theorem mem_minimalPrimes_of_forall_ringKrullDim_quotient_le {P : Ideal R → Prop}
-    (hP : ∀ ⦃q p : Ideal R⦄, q ≤ p → P p → P q) {I p : Ideal R} [p.IsPrime] (hIp : I ≤ p)
-    (hPp : P p) (hfin : ringKrullDim (R ⧸ p) ≠ ⊤)
-    (hmax : ∀ q : Ideal R, q.IsPrime → P q → I ≤ q → ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ p)) :
+/-- A prime ideal `p ⊇ I` whose finite dimension is at least that of every prime `q` with
+`I ≤ q ≤ p` is a minimal prime of `I`: a prime `q ⊊ p` would have larger dimension. -/
+theorem mem_minimalPrimes_of_forall_ringKrullDim_quotient_le {I p : Ideal R} [p.IsPrime]
+    (hIp : I ≤ p) (hfin : ringKrullDim (R ⧸ p) ≠ ⊤)
+    (hmax : ∀ q : Ideal R, q.IsPrime → I ≤ q → q ≤ p →
+      ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ p)) :
     p ∈ I.minimalPrimes := by
   refine ⟨⟨inferInstance, hIp⟩, fun q ⟨hq, hIq⟩ hqp ↦ ?_⟩
   by_contra hpq
   have hlt := TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hpq)
-  have hle := hmax q hq (hP hqp hPp) hIq
-  obtain ⟨k, hk⟩ := exists_ringKrullDim_quotient_eq p
-  rw [hk] at hlt hle hfin
+  have hle := hmax q hq hIq hqp
+  obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot_of_nontrivial (R ⧸ p))
+  rw [← hk] at hlt hle hfin
   induction k using ENat.recTopCoe with
   | top => exact hfin rfl
   | coe k =>
@@ -102,10 +101,10 @@ theorem exists_isPrime_forall_ringKrullDim_quotient_le {P : Ideal R → Prop}
       intro hr p hp hPp hIp
       obtain ⟨q, hq, hPq, hIq, hlt⟩ := H r (by omega) p hp hPp hIp
       have hq' := ih (by omega) q hq hPq hIq
-      obtain ⟨k, hk⟩ := exists_ringKrullDim_quotient_eq q
-      obtain ⟨l, hl⟩ := exists_ringKrullDim_quotient_eq p
-      rw [hk] at hq' hlt
-      rw [hl] at hlt ⊢
+      obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot_of_nontrivial (R ⧸ q))
+      obtain ⟨l, hl⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot_of_nontrivial (R ⧸ p))
+      rw [← hk] at hq' hlt
+      rw [← hl] at hlt ⊢
       induction k using ENat.recTopCoe with
       | top => simp at hq'
       | coe k =>
@@ -116,8 +115,8 @@ theorem exists_isPrime_forall_ringKrullDim_quotient_le {P : Ideal R → Prop}
           omega
   obtain ⟨q, hq, hPq, hIq⟩ := hN
   have := key N le_rfl q hq hPq hIq
-  obtain ⟨k, hk⟩ := exists_ringKrullDim_quotient_eq q
-  rw [hk] at this
+  obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot_of_nontrivial (R ⧸ q))
+  rw [← hk] at this
   induction k using ENat.recTopCoe with
   | top => simp at this
   | coe k =>

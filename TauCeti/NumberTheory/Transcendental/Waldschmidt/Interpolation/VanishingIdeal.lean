@@ -45,11 +45,6 @@ ideal is the preimage of the ideal `(Y^N - a^N)` of `K[x₁, …, xₑ, Y]` unde
   (`Submodule.isRadical_waldschmidtCosetIdeal`): `X^N - a^N` is then a separable polynomial over
   `K[x₁, …, xₑ]`, hence squarefree in the unique factorization domain `K[x₁, …, xₑ, Y]`.
 
-As the substitution is onto, the quotient by the coset ideal is `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`,
-of dimension at most `e + 1` for `N = 0` and at most `e` for `N ≥ 1`, where `Y^N - a^N` is nonzero
-and lowers the dimension (`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal_le`): at most the
-dimension of `U × μ_N`.
-
 Under either of these two hypotheses, over an algebraically closed field the Nullstellensatz
 identifies the coset ideal with the vanishing ideal of its zero locus
 (`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`). Likewise, over such a field, if
@@ -65,14 +60,20 @@ component `U × {1}`.
 The hypotheses cannot be dropped: for `N ≥ 2` the ideal `(Y^N)` is not radical, and in
 characteristic `p` neither is `(Y^p - a^p) = ((Y - a)^p)`.
 
+As the ring map of this change of coordinates is onto, the quotient by the coset ideal is
+`K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`, over any field. It has the dimension of `U × μ_N`
+(`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal`): `e + 1` for `N = 0`, where
+`Y^0 - a^0 = 0`, and `e` for `N ≥ 1`, where `Y^N - a^N` is nonzero and lowers the dimension, while
+setting `Y = a` maps the quotient onto `K[x₁, …, xₑ]`.
+
 ## Main results
 
 * `Submodule.zeroLocus_waldschmidtCosetIdeal`: the zero locus of a coset ideal.
 * `Submodule.isPrime_waldschmidtCosetIdeal`: for `N ≤ 1` the coset ideal is prime.
 * `Submodule.isRadical_waldschmidtCosetIdeal`: for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the
   coset ideal is radical.
-* `Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal_le`: the quotient by the coset ideal of
-  `U × μ_N` has dimension at most `dim U + 1` if `N = 0` and `dim U` otherwise.
+* `Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal`: the quotient by the coset ideal of
+  `U × μ_N` has dimension `dim U + 1` if `N = 0` and `dim U` otherwise.
 * `Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`: over an algebraically closed field,
   for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the coset ideal is the vanishing ideal of its zero
   locus.
@@ -125,11 +126,6 @@ theorem isPrime_waldschmidtCosetIdeal (hN : N ≤ 1) : (U.waldschmidtCosetIdeal 
     ((MulEquiv.prime_iff (optionEquivLeft K (Fin (finrank K U)))).1 ?_)
   simpa [optionEquivLeft_X_none, optionEquivLeft_C] using Polynomial.prime_X_sub_C (C a)
 
-/-- In `K[x₁, …, xₑ, Y] ≃ K[x₁, …, xₑ][X]`, the polynomial `Y^N - c` is `X^N - c`. -/
-private theorem optionEquivLeft_X_none_pow_sub_C {e : ℕ} (c : K) :
-    optionEquivLeft K (Fin e) (X none ^ N - C c) = Polynomial.X ^ N - Polynomial.C (C c) := by
-  simp [optionEquivLeft_X_none, optionEquivLeft_C]
-
 /-- **The coset ideals are radical.** If `N ≤ 1`, or `N` is invertible in `K` and `a ≠ 0`, the
 coset ideal of `U × μ_N` at `(u, a)` is radical. -/
 theorem isRadical_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ a ≠ 0) :
@@ -150,15 +146,16 @@ theorem isRadical_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ a ≠
     optionEquivLeft_X_none_pow_sub_C]
   exact hsep.squarefree
 
-/-- **The dimension of a coset.** The quotient by the coset ideal of `U × μ_N` has dimension at
-most that of `U × μ_N`: `dim U + 1` if `N = 0`, and `dim U` otherwise. -/
-theorem ringKrullDim_quotient_waldschmidtCosetIdeal_le (U : Submodule K (Fin (n + 1) → K))
+/-- **The dimension of a coset.** The quotient by the coset ideal of `U × μ_N` has the dimension
+of `U × μ_N`: `dim U + 1` if `N = 0`, and `dim U` otherwise. -/
+theorem ringKrullDim_quotient_waldschmidtCosetIdeal (U : Submodule K (Fin (n + 1) → K))
     (N : ℕ) (u : Fin (n + 1) → K) (a : K) :
-    ringKrullDim (MvPolynomial (Option (Fin (n + 1))) K ⧸ U.waldschmidtCosetIdeal N u a) ≤
+    ringKrullDim (MvPolynomial (Option (Fin (n + 1))) K ⧸ U.waldschmidtCosetIdeal N u a) =
       ((Module.finrank K U + if N = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) := by
   obtain ⟨Ψ, hΨ, hJ⟩ := TauCeti.exists_waldschmidtCosetIdeal_eq_comap U N u a
   set S := MvPolynomial (Option (Fin (Module.finrank K U))) K
-  -- The substitution `Ψ` is onto, so the quotient is `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`.
+  -- The ring map `Ψ` of the change of coordinates is onto, so the quotient is
+  -- `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`.
   have hsurj : Function.Surjective Ψ := fun f ↦ by
     obtain ⟨D, hD⟩ := f.exists_mem_multiWeightFiltration (TauCeti.waldschmidtWeight _)
     rw [← hΨ D] at hD
@@ -177,7 +174,9 @@ theorem ringKrullDim_quotient_waldschmidtCosetIdeal_le (U : Submodule K (Fin (n 
     rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
       zero_add, Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_fin]
   split_ifs with hN
-  · exact (ringKrullDim_quotient_le I).trans hS.le
+  · -- For `N = 0` the polynomial `Y^0 - a^0` is zero.
+    have hI : I = ⊥ := by simp [I, hN]
+    rw [hI, ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot S), hS]
   -- For `N ≥ 1` the polynomial `Y^N - a^N` is nonzero, so it lowers the dimension.
   have hne : (X none ^ N - C (a ^ N) : S) ≠ 0 := by
     rw [← (optionEquivLeft K _).injective.ne_iff, optionEquivLeft_X_none_pow_sub_C, map_zero]
@@ -185,7 +184,23 @@ theorem ringKrullDim_quotient_waldschmidtCosetIdeal_le (U : Submodule K (Fin (n 
   have hlt := MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot
     (mt Ideal.span_singleton_eq_bot.mp hne : I ≠ ⊥)
   rw [Finite.card_option, Nat.card_fin, Nat.cast_add_one, ENat.WithBot.lt_add_one_iff] at hlt
-  rwa [add_zero]
+  rw [add_zero]
+  refine le_antisymm hlt ?_
+  -- Setting `Y = a` maps the quotient onto `K[x₁, …, xₑ]`, as `Y - a` divides `Y^N - a^N`.
+  let φ : S →+* MvPolynomial (Fin (Module.finrank K U)) K :=
+    (Polynomial.evalRingHom (C a)).comp (optionEquivLeft K (Fin (Module.finrank K U))).toRingHom
+  have hφ : Function.Surjective φ := fun f ↦
+    ⟨(optionEquivLeft K _).symm (Polynomial.C f), by simp [φ]⟩
+  have hφI (P : S) (hP : P ∈ I) : φ P = 0 := by
+    obtain ⟨Q, rfl⟩ := Ideal.mem_span_singleton'.mp hP
+    refine (map_mul φ _ _).trans (mul_eq_zero_of_right _ ?_)
+    change Polynomial.eval (C a) (optionEquivLeft K _ (X none ^ N - C (a ^ N))) = 0
+    rw [optionEquivLeft_X_none_pow_sub_C]
+    simp
+  have hdim :=
+    ringKrullDim_le_of_surjective _ (Ideal.Quotient.lift_surjective_of_surjective I hφI hφ)
+  rwa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+    zero_add, Nat.card_eq_fintype_card, Fintype.card_fin] at hdim
 
 variable [IsAlgClosed K]
 
