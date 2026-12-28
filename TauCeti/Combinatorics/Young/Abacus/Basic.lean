@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RimHook
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Int.CardIntervalMod
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Range
@@ -65,6 +66,146 @@ def runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) : Finset ℕ :=
     obtain ⟨hdiv, hmod⟩ := (Nat.div_mod_unique (d := x) (Nat.zero_lt_of_lt i.isLt)).mpr
       ⟨rfl, i.isLt⟩
     exact ⟨_, ⟨hx, hmod⟩, hdiv⟩
+
+/-- On adding one bead, each runner except the last shifts to the next runner at the same levels. -/
+theorem runnerLevels_add_one_succ (hμ : μ.colLen 0 ≤ r) (i : Fin p) :
+    μ.runnerLevels (r + 1) i.succ = μ.runnerLevels r i.castSucc := by
+  ext x
+  simp only [mem_runnerLevels, betaSet_add hμ, mem_union, mem_range, mem_image, Fin.val_succ,
+    Fin.val_castSucc]
+  have hpos : i.val + 1 + (p + 1) * x = (i.val + (p + 1) * x) + 1 := by omega
+  rw [hpos]
+  simp
+
+/-- On adding one bead, the last runner moves to runner zero, with its levels shifted up by one
+and a new bead at level zero. -/
+theorem runnerLevels_add_one_zero (hμ : μ.colLen 0 ≤ r) :
+    μ.runnerLevels (r + 1) (0 : Fin (p + 1)) =
+      insert 0 ((μ.runnerLevels r (Fin.last p)).image (· + 1)) := by
+  ext x
+  cases x with
+  | zero => simp [mem_runnerLevels, betaSet_add hμ]
+  | succ x =>
+    simp only [mem_runnerLevels, betaSet_add hμ, mem_union, mem_range, mem_insert, mem_image,
+      Fin.val_zero, Fin.val_last, zero_add]
+    have hpos : (p + 1) * (x + 1) = (p + (p + 1) * x) + 1 := by
+      rw [Nat.mul_succ]
+      omega
+    rw [hpos]
+    simp
+
+/-- Adding `p * k` beads shifts levels on each runner by `k` and fills the first `k` levels. -/
+theorem runnerLevels_add_mul (hμ : μ.colLen 0 ≤ r) (k : ℕ) (i : Fin p) :
+    μ.runnerLevels (r + p * k) i = range k ∪ (μ.runnerLevels r i).image (· + k) := by
+  ext x
+  have hlt : i.val + p * x < p * k ↔ x < k := by
+    constructor
+    · intro h
+      by_contra! h'
+      have := Nat.mul_le_mul_left p h'
+      omega
+    · intro h
+      have := Nat.mul_le_mul_left p h
+      rw [Nat.mul_succ] at this
+      have := i.isLt
+      omega
+  by_cases hx : x < k
+  · have hb := hlt.mpr hx
+    simp [mem_runnerLevels, betaSet_add hμ, hx, hb]
+  · obtain ⟨y, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_gt hx)
+    have hpos : i.val + p * (k + y) = (i.val + p * y) + p * k := by
+      rw [Nat.mul_add]
+      ac_rfl
+    simp only [mem_runnerLevels, betaSet_add hμ, mem_union, mem_range, hx, false_or,
+      mem_image, hpos, Nat.add_right_cancel_iff]
+    simp [Nat.add_comm k y]
+
+/-- Padding an abacus by `p * k` beads adds `k` beads to each runner. -/
+theorem card_runnerLevels_add_mul (hμ : μ.colLen 0 ≤ r) (k : ℕ) (i : Fin p) :
+    (μ.runnerLevels (r + p * k) i).card = (μ.runnerLevels r i).card + k := by
+  rw [runnerLevels_add_mul hμ, card_union_of_disjoint, card_range,
+    card_image_of_injective _ (fun _ _ h ↦ Nat.add_right_cancel h), Nat.add_comm]
+  exact disjoint_left.mpr fun x hx hy ↦ by
+    obtain ⟨y, _, rfl⟩ := mem_image.mp hy
+    exact (Nat.not_lt_of_ge (Nat.le_add_left k y)) (mem_range.mp hx)
+
+private def runnerPosition (i : Fin p) : ℕ ↪ ℕ where
+  toFun x := i.val + p * x
+  inj' _ _ h := Nat.eq_of_mul_eq_mul_left (Nat.zero_lt_of_lt i.isLt) (Nat.add_left_cancel h)
+
+private theorem runnerPosition_apply (i : Fin p) (x : ℕ) :
+    runnerPosition i x = i.val + p * x := rfl
+
+private theorem runnerPosition_eq_iff {i j : Fin p} {x y : ℕ} :
+    runnerPosition i x = runnerPosition j y ↔ i = j ∧ x = y := by
+  constructor
+  · intro h
+    have compute (i : Fin p) (x : ℕ) :
+        (i.val + p * x) / p = x ∧ (i.val + p * x) % p = i.val :=
+      (Nat.div_mod_unique (Nat.zero_lt_of_lt i.isLt)).mpr ⟨rfl, i.isLt⟩
+    obtain ⟨hxi, hii⟩ := compute i x
+    obtain ⟨hyj, hjj⟩ := compute j y
+    have h' : i.val + p * x = j.val + p * y := h
+    rw [h'] at hxi hii
+    exact ⟨Fin.ext (hii.symm.trans hjj), hxi.symm.trans hyj⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+private def betaSetOfRunnerLevels (levels : Fin p → Finset ℕ) : Finset ℕ :=
+  univ.biUnion fun i ↦ (levels i).map (runnerPosition i)
+
+private theorem mem_betaSetOfRunnerLevels_iff (levels : Fin p → Finset ℕ) (i : Fin p) (x : ℕ) :
+    i.val + p * x ∈ betaSetOfRunnerLevels levels ↔ x ∈ levels i := by
+  simp only [betaSetOfRunnerLevels, mem_biUnion, mem_univ, true_and, mem_map]
+  rw [← runnerPosition_apply]
+  simp [runnerPosition_eq_iff]
+
+private theorem pairwiseDisjoint_runnerPositions (levels : Fin p → Finset ℕ) :
+    (↑(univ : Finset (Fin p)) : Set (Fin p)).PairwiseDisjoint
+      fun i ↦ (levels i).map (runnerPosition i) := by
+  intro i _ j _ hij
+  refine disjoint_left.mpr fun b hi hj ↦ ?_
+  obtain ⟨x, _, rfl⟩ := mem_map.mp hi
+  obtain ⟨y, _, h⟩ := mem_map.mp hj
+  exact hij (runnerPosition_eq_iff.mp h).1.symm
+
+private theorem card_betaSetOfRunnerLevels (levels : Fin p → Finset ℕ) :
+    (betaSetOfRunnerLevels levels).card = ∑ i, (levels i).card := by
+  rw [betaSetOfRunnerLevels, card_biUnion (pairwiseDisjoint_runnerPositions levels)]
+  simp
+
+private theorem betaSet_eq_betaSetOfRunnerLevels (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
+    μ.betaSet r = betaSetOfRunnerLevels (μ.runnerLevels r : Fin p → Finset ℕ) := by
+  ext x
+  let i : Fin p := ⟨x % p, Nat.mod_lt _ hp⟩
+  have hx : i.val + p * (x / p) = x := Nat.mod_add_div _ _
+  rw [← hx, mem_betaSetOfRunnerLevels_iff, mem_runnerLevels]
+
+/-- A family of levels on the runners of an abacus with `r` beads encodes a diagram
+with at most `r` rows. -/
+theorem exists_runnerLevels_eq (levels : Fin p → Finset ℕ) (hr : ∑ i, (levels i).card = r) :
+    ∃ μ : YoungDiagram, μ.colLen 0 ≤ r ∧ ∀ i, μ.runnerLevels r i = levels i := by
+  let s := betaSetOfRunnerLevels levels
+  have hs : s.card = r := (card_betaSetOfRunnerLevels levels).trans hr
+  refine ⟨ofBetaSet s, hs ▸ colLen_zero_ofBetaSet_le s, fun i ↦ ?_⟩
+  ext x
+  rw [← hs, mem_runnerLevels, betaSet_ofBetaSet, mem_betaSetOfRunnerLevels_iff]
+
+/-- Summing the bead positions is equivalent to summing their residue and level contributions
+runner by runner. -/
+theorem sum_betaSet_eq_sum_runnerLevels (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
+    ∑ b ∈ μ.betaSet r, b =
+      ∑ i : Fin p, ((μ.runnerLevels r i).card * i.val + p * ∑ x ∈ μ.runnerLevels r i, x) := by
+  rw [betaSet_eq_betaSetOfRunnerLevels hp, betaSetOfRunnerLevels,
+    sum_biUnion (pairwiseDisjoint_runnerPositions _)]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [sum_map]
+  simp [runnerPosition_apply, sum_add_distrib, mul_sum]
+
+/-- For a positive number of runners, their bead counts sum to the display's bead count. -/
+theorem sum_card_runnerLevels (hp : 0 < p) (μ : YoungDiagram) (r : ℕ) :
+    ∑ i : Fin p, (μ.runnerLevels r i).card = r := by
+  rw [← card_betaSetOfRunnerLevels, ← betaSet_eq_betaSetOfRunnerLevels hp, card_betaSet]
 
 /-- The number of levels on a runner counts the beta-numbers of that residue. -/
 theorem card_runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) :

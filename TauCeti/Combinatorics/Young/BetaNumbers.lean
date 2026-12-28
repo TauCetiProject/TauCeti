@@ -189,6 +189,24 @@ theorem betaSet_def (μ : YoungDiagram) (r : ℕ) :
   · intro hx
     exact ⟨⟨r - 1 - x, by omega⟩, by simp only; omega⟩
 
+/-- Padding a display by `k` beads shifts its positions by `k` and fills the first `k` positions. -/
+theorem betaSet_add (hμ : μ.colLen 0 ≤ r) (k : ℕ) :
+    μ.betaSet (r + k) = range k ∪ (μ.betaSet r).image (· + k) := by
+  ext x
+  simp only [mem_union, mem_range, mem_image, mem_betaSet, betaNumber_def]
+  constructor
+  · rintro ⟨i, rfl⟩
+    by_cases hi : (i : ℕ) < r
+    · exact Or.inr ⟨_, ⟨⟨i, hi⟩, rfl⟩, by simp only; omega⟩
+    · rw [rowLen_eq_zero_iff.mpr (by omega)]
+      exact Or.inl (by omega)
+  · rintro (hx | ⟨_, ⟨i, rfl⟩, rfl⟩)
+    · refine ⟨⟨r + k - 1 - x, by omega⟩, ?_⟩
+      simp only
+      rw [rowLen_eq_zero_iff.mpr (by omega)]
+      omega
+    · exact ⟨⟨i, by omega⟩, by simp only; omega⟩
+
 /-- Sorting the occupied positions in increasing order reads the first `r` rows in reverse. -/
 @[simp] theorem orderEmbOfFin_betaSet (μ : YoungDiagram) (r : ℕ) (i : Fin r) :
     (μ.betaSet r).orderEmbOfFin (card_betaSet μ r) i = μ.betaNumber r i.rev := by
@@ -214,6 +232,25 @@ theorem _root_.Finset.exists_youngDiagram_betaSet_eq (s : Finset ℕ) :
   rw [betaSet, funext h, ← image_image, image_univ_of_surjective Fin.rev_involutive.surjective,
     image_orderEmbOfFin_univ]
 
+/-- The Young diagram encoded by a finite set of beta-numbers. Its rows are the elements
+in decreasing order with the staircase subtracted. -/
+noncomputable def ofBetaSet (s : Finset ℕ) : YoungDiagram :=
+  s.exists_youngDiagram_betaSet_eq.choose
+
+/-- The diagram of a beta-set has at most as many rows as the set has beads. -/
+theorem colLen_zero_ofBetaSet_le (s : Finset ℕ) : (ofBetaSet s).colLen 0 ≤ s.card :=
+  s.exists_youngDiagram_betaSet_eq.choose_spec.1
+
+/-- Reading a reconstructed diagram with the original bead count recovers the set. -/
+@[simp] theorem betaSet_ofBetaSet (s : Finset ℕ) : (ofBetaSet s).betaSet s.card = s :=
+  s.exists_youngDiagram_betaSet_eq.choose_spec.2
+
+/-- Reconstruction from a display covering every row recovers the original diagram. -/
+@[simp] theorem ofBetaSet_betaSet (hμ : μ.colLen 0 ≤ r) : ofBetaSet (μ.betaSet r) = μ := by
+  apply eq_of_betaSet_eq (r := (μ.betaSet r).card) (colLen_zero_ofBetaSet_le _)
+  · simpa using hμ
+  · rw [betaSet_ofBetaSet, card_betaSet]
+
 /-- **The beta-numbers of a diagram total its size plus the staircase.**  For a diagram with at most
 `r` rows the row lengths add up to the number of cells, and the shifts add up separately. -/
 theorem sum_betaNumber (μ : YoungDiagram) {r : ℕ} (hμ : μ.colLen 0 ≤ r) :
@@ -221,6 +258,15 @@ theorem sum_betaNumber (μ : YoungDiagram) {r : ℕ} (hμ : μ.colLen 0 ≤ r) :
   simp only [betaNumber_def]
   rw [Finset.sum_add_distrib, card_eq_sum_range_rowLen μ hμ,
     Fin.sum_univ_eq_sum_range (fun i => μ.rowLen i) r]
+
+/-- The sum of the bead positions exceeds that of a packed display by the diagram's size. -/
+theorem sum_betaSet (hμ : μ.colLen 0 ≤ r) :
+    ∑ x ∈ μ.betaSet r, x = μ.card + ∑ x ∈ range r, x := by
+  have hsum (ν : YoungDiagram) : ∑ x ∈ ν.betaSet r, x = ∑ i : Fin r, ν.betaNumber r i := by
+    rw [betaSet_def, sum_image]
+    exact fun _ _ _ _ h ↦ (ν.strictAnti_betaNumber r).injective h
+  rw [← betaSet_bot, hsum, hsum, sum_betaNumber μ hμ]
+  simp only [betaNumber_bot]
 
 /-- The Vandermonde-style product of the differences of the beta-numbers is computed by the same
 formula over `ℤ`, the differences being nonnegative. -/
