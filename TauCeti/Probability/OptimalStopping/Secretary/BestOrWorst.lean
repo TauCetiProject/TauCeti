@@ -225,15 +225,21 @@ private theorem sum_max_bestOrWorstProb (hn : 2 ≤ n) (hi : i + 1 < n) :
       Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_ofNat,
       inv_mul_cancel_left₀ hi0]
   · -- Only the ranks `0` and `i + 1` are worth more than the continuation value.
-    have h0 := bestOrWorstValue_nonneg hn (show i + 1 + 1 ≤ n by omega)
+    have hends (r : ℕ) (hr : r = 0 ∨ r = i + 1) :
+        max (bestOrWorstProb n (i + 1) r) (bestOrWorstValue n (i + 1 + 1)) =
+          ((i + 1 : ℕ) + 1) / n := by
+      rw [max_eq_left (bestOrWorstValue_le_bestOrWorstProb hn h hr),
+        bestOrWorstProb_of_eq (by omega) hr]
+    have hmid : ∑ r ∈ Finset.range i,
+        max (bestOrWorstProb n (i + 1) (r + 1)) (bestOrWorstValue n (i + 1 + 1)) =
+          i * bestOrWorstValue n (i + 1 + 1) := by
+      refine (Finset.sum_congr rfl fun r hr ↦ ?_).trans (by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul])
+      have hri := Finset.mem_range.1 hr
+      rw [bestOrWorstProb_of_ne (by omega) (by omega)]
+      exact max_eq_right (bestOrWorstValue_nonneg hn (by omega))
     rw [max_eq_left (by omega : n / 2 ≤ i + 1 + 1), max_eq_left h, Finset.sum_range_succ,
-      Finset.sum_range_succ', Finset.sum_congr rfl fun r hr ↦ (by
-        rw [bestOrWorstProb_of_ne (by omega) (by have := Finset.mem_range.1 hr; omega),
-          max_eq_right h0] : _ = bestOrWorstValue n (i + 1 + 1)),
-      Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-      max_eq_left (bestOrWorstValue_le_bestOrWorstProb hn h (.inl rfl)),
-      max_eq_left (bestOrWorstValue_le_bestOrWorstProb hn h (.inr rfl)),
-      bestOrWorstProb_of_eq (by omega) (.inl rfl), bestOrWorstProb_of_eq (by omega) (.inr rfl)]
+      Finset.sum_range_succ', hmid, hends 0 (.inl rfl), hends (i + 1) (.inr rfl)]
     have h1 : (n : ℝ) ≠ 0 := by positivity
     have h2 : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast (by omega : n ≠ 1))
     simp only [bestOrWorstValue]

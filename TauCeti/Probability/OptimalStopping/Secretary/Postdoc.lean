@@ -343,8 +343,11 @@ private theorem stoppedValue_postdocReward_countAbove_ae_eq
     stoppedValue (postdocReward n fun j ↦ countAbove X (Finset.range j) j) τ =ᵐ[μ]
       stoppedValue (fun i ω ↦ if i < n ∧ countAbove X (Finset.range n) i ω = 1 then (1 : ℝ) else 0)
         τ := by
-  simpa [Filter.EventuallyEq, stoppedValue, Set.indicator_apply] using
-    stoppedValue_finalRankReward_countAbove_ae_eq hind hid hcont {1} τ
+  classical
+  refine (stoppedValue_finalRankReward_countAbove_ae_eq hind hid hcont {1} τ).trans
+    (ae_of_all _ fun ω ↦ ?_)
+  simp only [stoppedValue, Set.indicator_apply, Set.mem_ofPred_eq, Set.mem_singleton_iff,
+    Pi.one_apply]
 
 /-- **The value of the postdoc problem.** Let `X 0, …, X (n - 1)`, with `n ≥ 2`, be measurable,
 independent, identically distributed qualities whose law has no atoms, observed through their

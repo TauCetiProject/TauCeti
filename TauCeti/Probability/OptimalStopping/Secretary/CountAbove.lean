@@ -125,18 +125,16 @@ theorem countAbove_le_countAbove_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i
 theorem countAbove_eq_card_sub_one_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i : ℕ} {ω : Ω}
     (hi : i ∈ s) (hne : ∀ j ∈ s, j ≠ i → X i ω ≠ X j ω) :
     countAbove X s i ω = #s - 1 ↔ ∀ j ∈ s, X i ω ≤ X j ω := by
-  have hsub : {j ∈ s | X i ω < X j ω} ⊆ s.erase i := fun j hj ↦ by
-    obtain ⟨hjs, hj⟩ := mem_filter.1 hj
-    exact mem_erase.2 ⟨fun h ↦ (h ▸ hj).false, hjs⟩
-  rw [countAbove_def, ← card_erase_of_mem hi]
-  refine ⟨fun h j hj ↦ ?_, fun h ↦ congrArg card (hsub.antisymm fun j hj ↦ ?_)⟩
+  -- The index `i` is not above itself, so the count runs over `s.erase i`.
+  have hi' : i ∉ {j ∈ s | X i ω < X j ω} := by simp
+  rw [countAbove_def, ← card_erase_of_mem hi, ← erase_eq_of_notMem hi', ← filter_erase,
+    card_filter_eq_iff]
+  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
   · rcases eq_or_ne j i with rfl | hji
     · exact le_rfl
-    · have hmem := mem_erase.2 ⟨hji, hj⟩
-      rw [← eq_of_subset_of_card_le hsub h.ge] at hmem
-      exact (mem_filter.1 hmem).2.le
+    · exact (h j (mem_erase.2 ⟨hji, hj⟩)).le
   · obtain ⟨hji, hj⟩ := mem_erase.1 hj
-    exact mem_filter.2 ⟨hj, (h j hj).lt_of_ne (hne j hj hji)⟩
+    exact (h j hj).lt_of_ne (hne j hj hji)
 
 /-- The relative rank of candidate `i` is at most `i`. -/
 theorem countAbove_range_le (X : ℕ → Ω → α) (i : ℕ) (ω : Ω) :
