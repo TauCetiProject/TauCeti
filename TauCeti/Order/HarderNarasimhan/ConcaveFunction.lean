@@ -39,6 +39,9 @@ direct sum is the polygon of the sum of the multisets.
 
 ## Main results
 
+The two adjacent-slope bounds and the interpolation theorem use strict multiplicative
+monotonicity. The other multiset results only need weak monotonicity.
+
 * `Multiset.isLeast_hnPolygon`: the Legendre transform formula.
 * For nonnegative ranks and slopes in decreasing order across the split,
   `Multiset.hnPolygon_add_cons_sum_fst_add`: the polygon is affine of slope `μ` on the segment of a
@@ -75,41 +78,45 @@ public section
 
 namespace Multiset
 
-variable {𝕜 : Type*} [CommRing 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+variable {𝕜 : Type*} [CommRing 𝕜] [LinearOrder 𝕜]
 
 variable {M N A B : Multiset (𝕜 × 𝕜)}
+
+section
+
+variable [IsOrderedRing 𝕜]
 
 /-- The excess of the pieces `(r, μ)` of `M` over the slope `t`: the sum `∑ r * max (μ - t) 0`. -/
 def hnExcess (M : Multiset (𝕜 × 𝕜)) (t : 𝕜) : 𝕜 :=
   (M.map fun p ↦ p.1 * max (p.2 - t) 0).sum
 
-omit [IsStrictOrderedRing 𝕜] in
+omit [IsOrderedRing 𝕜] in
 /-- The defining sum of `hnExcess`. -/
 theorem hnExcess_def (M : Multiset (𝕜 × 𝕜)) (t : 𝕜) :
     hnExcess M t = (M.map fun p ↦ p.1 * max (p.2 - t) 0).sum :=
   (rfl)
 
-omit [IsStrictOrderedRing 𝕜] in
+omit [IsOrderedRing 𝕜] in
 /-- The empty list has excess `0`. -/
 @[simp]
 theorem hnExcess_zero (t : 𝕜) : hnExcess (0 : Multiset (𝕜 × 𝕜)) t = 0 := by
   simp [hnExcess_def]
 
-omit [IsStrictOrderedRing 𝕜] in
+omit [IsOrderedRing 𝕜] in
 /-- A single piece contributes its rank times the positive part of its slope minus `t`. -/
 @[simp]
 theorem hnExcess_singleton (p : 𝕜 × 𝕜) (t : 𝕜) :
     hnExcess {p} t = p.1 * max (p.2 - t) 0 := by
   simp [hnExcess_def]
 
-omit [IsStrictOrderedRing 𝕜] in
+omit [IsOrderedRing 𝕜] in
 /-- Adding a piece adds its own excess. -/
 @[simp]
 theorem hnExcess_cons (p : 𝕜 × 𝕜) (M : Multiset (𝕜 × 𝕜)) (t : 𝕜) :
     hnExcess (p ::ₘ M) t = p.1 * max (p.2 - t) 0 + hnExcess M t := by
   simp [hnExcess_def]
 
-omit [IsStrictOrderedRing 𝕜] in
+omit [IsOrderedRing 𝕜] in
 /-- The excess is additive in the list of pieces. -/
 @[simp]
 theorem hnExcess_add (M N : Multiset (𝕜 × 𝕜)) (t : 𝕜) :
@@ -130,20 +137,20 @@ def hnPolygon (M : Multiset (𝕜 × 𝕜)) (x : 𝕜) : 𝕜 :=
   (insert 0 (M.map Prod.snd).toFinset).inf' (Finset.insert_nonempty _ _)
     fun t ↦ t * max 0 (min x (M.map Prod.fst).sum) + hnExcess M t
 
-omit [IsStrictOrderedRing 𝕜] in
+omit [IsOrderedRing 𝕜] in
 /-- The defining minimum of `hnPolygon`. -/
 theorem hnPolygon_def (M : Multiset (𝕜 × 𝕜)) (x : 𝕜) :
     hnPolygon M x = (insert 0 (M.map Prod.snd).toFinset).inf' (Finset.insert_nonempty _ _)
       fun t ↦ t * max 0 (min x (M.map Prod.fst).sum) + hnExcess M t :=
   (rfl)
 
-omit [IsStrictOrderedRing 𝕜] in
+omit [IsOrderedRing 𝕜] in
 /-- The polygon of the empty list is `0`. -/
 @[simp]
 theorem hnPolygon_zero (x : 𝕜) : hnPolygon (0 : Multiset (𝕜 × 𝕜)) x = 0 := by
   simp [hnPolygon_def]
 
-omit [IsStrictOrderedRing 𝕜] in
+omit [IsOrderedRing 𝕜] in
 /-- For total rank `R`, the polygon at `x` equals its value at `max 0 (min x R)`.
 This argument is `0` when `R < 0`. -/
 @[simp]
@@ -193,11 +200,12 @@ private theorem segment_bounds {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ p.1)
   · rintro _ ⟨t, rfl⟩
     have h₁ := sum_mul_sub_le_hnExcess hA t
     have h₂ : c * (μ - t) ≤ r * max (μ - t) 0 :=
-      (mul_le_mul_of_nonneg_left (le_max_left _ _) hc).trans
-        (mul_le_mul_of_nonneg_right hcr (le_max_right _ _))
+      mul_le_mul_of_nonneg hcr (le_max_left _ _) hc (le_max_right _ _)
     have h₃ := hnExcess_nonneg hB t
     simp only [hnExcess_add, hnExcess_cons]
-    linarith
+    apply sub_le_iff_le_add'.mp
+    refine le_trans (le_of_eq ?_) (add_le_add h₁ (h₂.trans (le_add_of_nonneg_right h₃)))
+    ring
 
 /-- If `s` lies between the slopes of `B` and those of `A`, then `s * x + hnExcess (A + B) s` is
 given by a formula that is affine in `s`. -/
@@ -250,6 +258,12 @@ theorem isLeast_hnPolygon {x : 𝕜} (hx : 0 ≤ x) (hxM : x ≤ (M.map Prod.fst
     obtain ⟨p, hp, hpt⟩ := exists_mem_slope_le hM hx hxM t
     exact (Finset.inf'_le _ (Finset.mem_insert_of_mem
       (Multiset.mem_toFinset.2 (Multiset.mem_map_of_mem _ hp)))).trans hpt
+
+end
+
+section
+
+variable [IsStrictOrderedRing 𝕜]
 
 /-- If the minimum occurs at `μ`, all slopes of `A` exceed `μ` and all slopes of `B` are at most
 `μ`, then `x` is at least the total rank of `A`. -/
@@ -339,6 +353,10 @@ theorem exists_hnPolygon_eq_add_mul (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
   rw [hsplit, mul_add_hnExcess_add x hA' (Multiset.forall_mem_cons.2 ⟨le_rfl, hB'⟩)]
   linear_combination q.2 * hx'
 
+end
+
+variable [IsOrderedRing 𝕜]
+
 /-- **The segments of the polygon.** Suppose the ranks in `A` and `B` are nonnegative, the
 slopes in `A` are at least `μ` and those in `B` are at most `μ`. For `0 ≤ c ≤ r`, the value at
 the total rank of `A` plus `c` is the total degree of `A` plus `c * μ`. -/
@@ -351,7 +369,7 @@ theorem hnPolygon_add_cons_sum_fst_add {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ 
     (add_nonneg (sum_map_nonneg hA) hc)
     (by
       simp only [Multiset.map_add, Multiset.sum_add, Multiset.map_cons, Multiset.sum_cons]
-      linarith [sum_map_nonneg hB])
+      exact add_le_add le_rfl (hcr.trans (le_add_of_nonneg_right (sum_map_nonneg hB))))
   exact h.unique (segment_bounds hA hB hAμ hBμ hc hcr)
 
 /-- **The vertices of the polygon.** If the ranks in `A` and `B` are nonnegative and every slope
@@ -367,7 +385,7 @@ theorem hnPolygon_add_sum_fst (hA : ∀ p ∈ A, 0 ≤ p.1) (hB : ∀ p ∈ B, 0
   have h := isLeast_hnPolygon (M := A + B) (x := (A.map Prod.fst).sum) (sum_map_nonneg hA)
     (by
       simp only [Multiset.map_add, Multiset.sum_add]
-      linarith [sum_map_nonneg hB])
+      exact le_add_of_nonneg_right (sum_map_nonneg hB))
   apply h.unique
   simpa only [add_zero, zero_mul, hnExcess_add, hnExcess_cons, zero_add] using
     segment_bounds (r := 0) (c := 0) hA hB htA htB le_rfl le_rfl
@@ -420,13 +438,14 @@ theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
     have hB0 (p) (hp : p ∈ B) : 0 ≤ p.1 := hM p (Multiset.mem_add.2 (.inr hp))
     have hAN : (A.map Prod.fst).sum ≤ (N.map Prod.fst).sum := by
       rw [← h, Multiset.map_add, Multiset.sum_add]
-      linarith [sum_map_nonneg hB0]
+      exact le_add_of_nonneg_right (sum_map_nonneg hB0)
     have h₁ := hnPolygon_add_sum_fst hA0 hB0 fun a ha b hb ↦ (hB b hb).trans (hA a ha).le
     have h₂ := (isLeast_hnPolygon (sum_map_nonneg hA0) hAN).2 ⟨t, rfl⟩
     have h₃ := hle (A.map Prod.fst).sum
     dsimp only at h₂
     rw [hnExcess_add, hnExcess_of_forall_le fun a ha ↦ (hA a ha).le, hnExcess_of_forall_ge hB]
-    linarith
+    rw [add_zero, sub_le_iff_le_add', ← h₁]
+    exact h₃.trans h₂
   · intro hle x
     have hx : 0 ≤ max 0 (min x (M.map Prod.fst).sum) := le_max_left _ _
     have hxM : max 0 (min x (M.map Prod.fst).sum) ≤ (M.map Prod.fst).sum :=

@@ -252,10 +252,7 @@ theorem sum_filter_castSucc_lt_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n
     ∑ i : Fin n with i.castSucc < j, (f i.succ - f i.castSucc) = f j - f 0 := by
   refine cases ?_ (fun k ↦ ?_) j
   · simp
-  · have hk : (Finset.univ.filter fun i : Fin n ↦ i.castSucc < k.succ) = Finset.Iic k := by
-      ext i
-      simp [castSucc_lt_succ_iff]
-    rw [hk, sum_Iic_sub]
+  · simpa only [castSucc_lt_succ_iff, ← Finset.filter_ge_eq_Iic] using sum_Iic_sub k f
 
 /-- Reversed successive differences telescope to the reversed endpoint difference. -/
 theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
