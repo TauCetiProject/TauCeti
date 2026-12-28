@@ -18,9 +18,11 @@ For a time-dependent field `f : ℝ → X → F`, `PeriodicAveraging.averagedFie
 averaging compares solutions of the fast equation `x′ = f (t / ε) x` with solutions of the
 autonomous averaged equation `z′ = averagedField P f z`.
 
-This file proves the bounds that make the averaged equation well posed and comparable with the
+This file proves the properties that make the averaged equation well posed and comparable with the
 original one:
 
+* `PeriodicAveraging.averagedField_add_const`: adding a time-independent field to the original
+  field adds it to the averaged field;
 * `PeriodicAveraging.norm_averagedField_le`: a uniform bound `‖f t x‖ ≤ M` bounds the averaged
   field by `M`;
 * `PeriodicAveraging.lipschitzWith_averagedField`: if every `f t` is `K`-Lipschitz, so is the
@@ -77,6 +79,15 @@ theorem averagedField_const [CompleteSpace F] {P : ℝ} (hP : P ≠ 0) (g : X �
     averagedField P (fun _ => g) = g := by
   funext x
   rw [averagedField_def, mean_const hP]
+
+/-- Adding a time-independent field `g` to a field integrable over a nonzero period adds `g` to the
+averaged field. -/
+theorem averagedField_add_const [CompleteSpace F] {P : ℝ} (hP : P ≠ 0) {f : ℝ → X → F}
+    (hint : ∀ x, IntervalIntegrable (fun t => f t x) volume 0 P) (g : X → F) :
+    averagedField P (fun t x => f t x + g x) = fun x => averagedField P f x + g x := by
+  funext x
+  rw [averagedField_def, averagedField_def, ← Pi.add_def,
+    mean_add (hint x) intervalIntegrable_const, mean_const hP]
 
 /-- Changing the initial phase of a time-periodic field preserves its averaged field. -/
 theorem _root_.Function.Periodic.averagedField_comp_add_left {P : ℝ} {f : ℝ → X → F}
