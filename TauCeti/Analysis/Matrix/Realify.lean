@@ -49,7 +49,8 @@ theorem posSemidef_realify_iff {A : Matrix n n 𝕜} :
   · -- Compare the finite principal blocks of `A` with the blocks of its realification.
     rw [posSemidef_iff_submatrix_finset (M := A),
       posSemidef_iff_submatrix_of_forall_finset
-        (fun t : Finset n ↦ Sum.map ((↑) : t → n) ((↑) : t → n)) Finset.exists_subset_range_sumMap_val]
+        (fun t : Finset n ↦ Sum.map ((↑) : t → n) ((↑) : t → n))
+        Finset.exists_subset_range_sumMap_val]
     refine forall_congr' fun t ↦ ?_
     rw [← realify_submatrix]
     exact this inferInstance
