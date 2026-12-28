@@ -25,8 +25,7 @@ the topology of a pullback: a map into it is continuous exactly when its base pr
 image under the canonical lift `pullbackLift` to the total space of `A` are continuous
 (`continuous_totalSpace_pullback_iff`, `continuous_mk_pullback_iff`).
 
-Bundle maps over a product `X × Z` between atlases pulled back from `X` restrict to the slices
-`X × {z}` (`sliceHom`). Bundle maps pull back fibrewise (`pullbackMap`), giving the additive functor
+Bundle maps pull back fibrewise (`pullbackMap`), giving the additive functor
 `pullbackFunctor f : FiniteRankAtlas 𝕜 Y ⥤ FiniteRankAtlas 𝕜 X`. Being additive it preserves the
 zero atlas and Whitney sums, which are the biproducts of the atlas category. Pullback along a
 composite is literally the iterated pullback (`pullback_comp`, `pullbackFunctor_comp`), pullback
@@ -41,6 +40,10 @@ the inclusion of a retract, every atlas is a pullback up to isomorphism
 (`essSurj_pullbackFunctor_of_leftInverse`).
 These are the bundle-level inputs for the contravariant functoriality of the Grothendieck group of
 finite-rank bundles.
+
+A bundle map over `X × T` between pullbacks of bundles over `X` restricts to a bundle map over each
+slice `X × {t}` (`sliceHom`), and an isomorphism restricts to an isomorphism (`sliceIso`). Clutching
+over `X × T` and homotopies of bundle isomorphisms use this restriction.
 -/
 
 public section
@@ -198,31 +201,6 @@ original map at `f x`. -/
     pullbackMap f (c • g) = c.comp f • pullbackMap f g := (rfl)
 
 end PullbackMap
-
-section Slice
-
-variable {Z : Type*} [TopologicalSpace Z] {A D : FiniteRankAtlas 𝕜 X}
-
-/-- The restriction to `X × {z}` of bundle maps over `X × Z` between atlases pulled back from
-`X`, as an additive map. -/
-def sliceHom (z : Z) :
-    (A.pullback (ContinuousMap.fst : C(X × Z, X)) ⟶ D.pullback .fst) →+ (A ⟶ D) :=
-  AddMonoidHom.mk' (fun g ↦
-    { fiberMap x := g.fiberMap (x, z)
-      continuous_totalSpaceMap := (D.continuous_pullbackLift _).comp <|
-        g.continuous_totalSpaceMap.comp <| (A.continuous_mk_pullback_iff .fst
-          (b := fun p : TotalSpace Unit A.Fiber ↦ (p.proj, z)) (by fun_prop) fun p ↦ p.snd).2
-            continuous_id }) fun g h ↦ hom_ext fun x ↦ fiberMap_add g h (x, z)
-
-@[simp] theorem fiberMap_sliceHom (z : Z)
-    (g : A.pullback (ContinuousMap.fst : C(X × Z, X)) ⟶ D.pullback .fst) (x : X) :
-    (sliceHom z g).fiberMap x = g.fiberMap (x, z) := (rfl)
-
-/-- A bundle map pulled back from `X` restricts to itself on every slice. -/
-@[simp] theorem sliceHom_pullbackMap (z : Z) (g : A ⟶ D) :
-    sliceHom z (pullbackMap .fst g) = g := (rfl)
-
-end Slice
 
 variable (𝕜) in
 /-- Pullback of variable-rank atlases and their bundle maps along a continuous map. -/
@@ -436,6 +414,105 @@ theorem essSurj_pullbackFunctor_of_leftInverse (h : r.comp i = .id X) :
   mem_essImage A := ⟨A.pullback r, ⟨(pullbackFunctorCompIsoOfLeftInverse 𝕜 h).app A⟩⟩
 
 end Section
+
+section Slice
+
+variable {T : Type*} [TopologicalSpace T] {E F G : FiniteRankAtlas 𝕜 X}
+
+/-- The restriction to `X × {t}` of bundle maps over `X × T` between atlases pulled back from
+`X`, as an additive map. -/
+def sliceHom (t : T) :
+    (E.pullback (ContinuousMap.fst : C(X × T, X)) ⟶ F.pullback .fst) →+ (E ⟶ F) :=
+  AddMonoidHom.mk' (fun g ↦
+    { fiberMap x := g.fiberMap (x, t)
+      continuous_totalSpaceMap := (F.continuous_pullbackLift _).comp <|
+        g.continuous_totalSpaceMap.comp <| (E.continuous_mk_pullback_iff .fst
+          (b := fun p : TotalSpace Unit E.Fiber ↦ (p.proj, t)) (by fun_prop) fun p ↦ p.snd).2
+            continuous_id }) fun g h ↦ hom_ext fun x ↦ fiberMap_add g h (x, t)
+
+@[simp] theorem fiberMap_sliceHom (t : T)
+    (g : E.pullback (ContinuousMap.fst : C(X × T, X)) ⟶ F.pullback .fst) (x : X) :
+    (sliceHom t g).fiberMap x = g.fiberMap (x, t) := (rfl)
+
+/-- A bundle map pulled back from `X` restricts to itself on every slice. -/
+@[simp] theorem sliceHom_pullbackMap (t : T) (g : E ⟶ F) :
+    sliceHom t (pullbackMap .fst g) = g := (rfl)
+
+/-- The restriction of the identity to a slice is the identity. -/
+@[simp] theorem sliceHom_id (E : FiniteRankAtlas 𝕜 X) (t : T) :
+    sliceHom t (𝟙 (E.pullback (ContinuousMap.fst : C(X × T, X)))) = 𝟙 E := (rfl)
+
+/-- Restriction to a slice commutes with composition. -/
+@[simp] theorem sliceHom_comp (t : T)
+    (g : E.pullback (ContinuousMap.fst : C(X × T, X)) ⟶ F.pullback .fst)
+    (h : F.pullback (ContinuousMap.fst : C(X × T, X)) ⟶ G.pullback .fst) :
+    sliceHom t (g ≫ h) = sliceHom t g ≫ sliceHom t h := (rfl)
+
+/-- The restriction to the slice `X × {t}` of an isomorphism over `X × T` between the pullbacks of
+two bundles over `X`, as an isomorphism of the two bundles. -/
+def sliceIso (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst)
+    (t : T) : E ≅ F where
+  hom := sliceHom t φ.hom
+  inv := sliceHom t φ.inv
+  hom_inv_id := by rw [← sliceHom_comp, φ.hom_inv_id, sliceHom_id]
+  inv_hom_id := by rw [← sliceHom_comp, φ.inv_hom_id, sliceHom_id]
+
+@[simp] theorem sliceIso_hom
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst) (t : T) :
+    (sliceIso φ t).hom = sliceHom t φ.hom := (rfl)
+
+@[simp] theorem sliceIso_inv
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst) (t : T) :
+    (sliceIso φ t).inv = sliceHom t φ.inv := (rfl)
+
+theorem fiberMap_sliceIso_hom
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst) (t : T)
+    (x : X) : (sliceIso φ t).hom.fiberMap x = φ.hom.fiberMap (x, t) := by
+  rw [sliceIso_hom, fiberMap_sliceHom]
+
+theorem fiberMap_sliceIso_inv
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst) (t : T)
+    (x : X) : (sliceIso φ t).inv.fiberMap x = φ.inv.fiberMap (x, t) := by
+  rw [sliceIso_inv, fiberMap_sliceHom]
+
+/-- Restriction to a slice commutes with taking inverses. -/
+@[simp] theorem sliceIso_symm
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst) (t : T) :
+    sliceIso φ.symm t = (sliceIso φ t).symm := (rfl)
+
+/-- The restriction of the identity to a slice is the identity. -/
+@[simp] theorem sliceIso_refl (E : FiniteRankAtlas 𝕜 X) (t : T) :
+    sliceIso (Iso.refl (E.pullback (ContinuousMap.fst : C(X × T, X)))) t = Iso.refl E :=
+  Iso.ext (sliceHom_id E t)
+
+/-- Restriction to a slice commutes with composition. -/
+@[simp] theorem sliceIso_trans
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst)
+    (ψ : F.pullback (ContinuousMap.fst : C(X × T, X)) ≅ G.pullback ContinuousMap.fst) (t : T) :
+    sliceIso (φ ≪≫ ψ) t = sliceIso φ t ≪≫ sliceIso ψ t :=
+  Iso.ext (sliceHom_comp t φ.hom ψ.hom)
+
+/-- The restriction to a slice of an isomorphism pulled back from `X` is that isomorphism. -/
+@[simp] theorem sliceIso_mapIso (e : E ≅ F) (t : T) :
+    sliceIso ((pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × T, X))).mapIso e) t = e :=
+  -- `mapIso e` is an isomorphism of `E.pullback fst` and `F.pullback fst` only by unfolding
+  -- `pullbackFunctor`, so the two lemmas are applied by unification.
+  Iso.ext <| hom_ext fun x ↦ (fiberMap_sliceIso_hom _ t x).trans <|
+    fiberMap_pullbackMap (ContinuousMap.fst : C(X × T, X)) e.hom (x, t)
+
+/-- The pullback along `b : Z → X` of the restriction of `φ` to the slice at `t` is the pullback of
+`φ` along `z ↦ (b z, t)`. -/
+theorem mapIso_sliceIso
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst)
+    (t : T) (b : C(Z, X)) : (pullbackFunctor 𝕜 b).mapIso (sliceIso φ t) =
+      (pullbackFunctor 𝕜 (b.prodMk (.const Z t))).mapIso φ := by
+  refine Iso.ext <| hom_ext fun z ↦ ?_
+  simp only [Functor.mapIso_hom, pullbackFunctor_map, fiberMap_pullbackMap, fiberMap_sliceIso_hom]
+  -- Both sides are now the fibre map of `φ` at `(b z, t)`. Their fibres are fibres of different
+  -- pullbacks of `E` and `F`, which agree by unfolding `pullback`.
+  rfl
+
+end Slice
 
 section Restrict
 

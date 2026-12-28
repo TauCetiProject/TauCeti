@@ -315,6 +315,13 @@ theorem edist_graph_transport (d d' : D') :
       M.graph.edist (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d')) := by
   simpa using (M.transportGraphIso e).edist_eq (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d'))
 
+/-- Transport preserves the distances from a root dart: the distance from `ρ` to `d` in the
+transported map is that between their preimages. -/
+@[simp]
+theorem rootDist_transport (ρ d : D') :
+    (M.transport e).rootDist ρ d = M.rootDist (e.symm ρ) (e.symm d) := by
+  rw [rootDist_def, edist_graph_transport, rootDist_def]
+
 /-- **Transport preserves distances**: the graph distance between the vertices of two darts of the
 transported map is that between the vertices of their preimages. -/
 @[simp]

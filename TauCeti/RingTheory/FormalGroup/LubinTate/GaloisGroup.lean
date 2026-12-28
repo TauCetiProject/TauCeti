@@ -43,6 +43,8 @@ as well as to finite extensions of `ℚ_p`.
 * `TauCeti.IsLubinTatePolynomial.isGalois_adjoin`,
   `TauCeti.IsLubinTatePolynomial.isAbelianGalois_adjoin`: `K(t)/K` is an abelian Galois
   extension.
+* `TauCeti.IsLubinTatePolynomial.isAbelianGalois_divisionField`: the division fields in any
+  extension of `K` are abelian Galois extensions of `K`.
 * `TauCeti.IsLubinTatePolynomial.coe_autAdjoinEquivUnits_eq_mk_iff`: `σ` corresponds to the class
   of `a` exactly when `σ(t) = [a]_f(t)`.
 * `TauCeti.IsLubinTatePolynomial.autAdjoinEquivUnits_symm_apply`: the automorphism attached to the
@@ -117,29 +119,6 @@ private theorem aeval_gen_iterate_ne_zero :
     aeval (AdjoinSimple.gen K t) (f.comp^[m - 1] X) ≠ 0 := fun h ↦ ht' <| by
   rw [← AdjoinSimple.coe_gen K t, IntermediateField.aeval_coe, h, ZeroMemClass.coe_zero]
 
-omit ht ht' in
-/-- An `O`-algebra homomorphism `ψ` commutes with `[a]_f`: `ψ([a]_f(s)) = [a]_f(ψ(s))`. -/
-private theorem map_aevalRoot_act {B C : Type*} [CommRing B] [Algebra O B] [CommRing C]
-    [Algebra O C] (ψ : B →ₐ[O] C) {s : B} (hs : aeval s (f.comp^[m] X) = 0)
-    (a : O) :
-    ψ ((hf.isDistinguishedAt_iterate m).aevalRoot hs
-        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries) =
-      (hf.isDistinguishedAt_iterate m).aevalRoot (s := ψ s)
-        (by rw [aeval_algHom_apply ψ, hs, map_zero])
-        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
-  (hf.isDistinguishedAt_iterate m).map_aevalRoot hs ψ _
-
-omit ht ht' in
-/-- An automorphism `σ` of `K(t)/K` commutes with `[a]_f`: `σ([a]_f(s)) = [a]_f(σ(s))`. -/
-private theorem algEquiv_apply_aevalRoot_act (σ : Gal(K⟮t⟯/K)) {s : K⟮t⟯}
-    (hs : aeval s (f.comp^[m] X) = 0) (a : O) :
-    σ ((hf.isDistinguishedAt_iterate m).aevalRoot hs
-        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries) =
-      (hf.isDistinguishedAt_iterate m).aevalRoot (s := σ s)
-        (by rw [aeval_algEquiv_apply, hs, map_zero])
-        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
-  map_aevalRoot_act hπ hf (σ.toAlgHom.restrictScalars O) hs a
-
 omit ht' in
 /-- Values of `[a]_f` at the generator of `K(t)` are computed in `L`. -/
 private theorem coe_aevalRoot_act_gen (a : O) :
@@ -147,9 +126,9 @@ private theorem coe_aevalRoot_act_gen (a : O) :
       ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries : L) =
         (hf.isDistinguishedAt_iterate m).aevalRoot ht
           ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
-  (map_aevalRoot_act hπ hf (K⟮t⟯.val.restrictScalars O) (aeval_gen_iterate_eq_zero K ht)
-    a).trans ((hf.isDistinguishedAt_iterate m).aevalRoot_congr _ ht (AdjoinSimple.coe_gen K t)
-      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries)
+  ((hf.isDistinguishedAt_iterate m).map_aevalRoot (aeval_gen_iterate_eq_zero K ht)
+    (K⟮t⟯.val.restrictScalars O) _).trans
+      ((hf.isDistinguishedAt_iterate m).aevalRoot_congr _ _ ht (AdjoinSimple.coe_gen K t) _)
 
 omit [IsDomain O] [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O] hπ hf ht' in
 /-- The image of the generator under an automorphism is a root of the iterate. -/
@@ -177,16 +156,9 @@ private theorem apply_eq_aevalRoot_act (σ : Gal(K⟮t⟯/K)) {a : O}
       ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries = σ (AdjoinSimple.gen K t))
     {s : K⟮t⟯} (hs : aeval s (f.comp^[m] X) = 0) :
     σ s = (hf.isDistinguishedAt_iterate m).aevalRoot hs
-      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries := by
-  have hgen := aeval_gen_iterate_eq_zero K ht
-  -- Write `s = [b]_f(t)`; then `σ(s) = [b]_f(σ t) = [b]_f([a]_f(t)) = [a]_f([b]_f(t))`.
-  obtain ⟨b, rfl⟩ := exists_aevalRoot_formalModule_act_eq hπ hf hgen
-    (aeval_gen_iterate_ne_zero K ht') hs
-  have hσ := aeval_algEquiv_gen_iterate_eq_zero K ht σ
-  rw [algEquiv_apply_aevalRoot_act K hπ hf σ hgen b,
-    (hf.isDistinguishedAt_iterate m).aevalRoot_congr hσ
-      (aeval_aevalRoot_formalModule_act hπ hf hgen a) ha.symm,
-    ← aevalRoot_formalModule_act_mul hπ hf, mul_comm, aevalRoot_formalModule_act_mul hπ hf]
+      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
+  algHom_apply_eq_aevalRoot_formalModule_act hπ hf (aeval_gen_iterate_eq_zero K ht)
+    (aeval_gen_iterate_ne_zero K ht') (σ.toAlgHom.restrictScalars O) ha.symm hs
 
 /-- The class modulo `𝔪 ^ m` of the exponent of an automorphism, as a monoid homomorphism. -/
 private def autAdjoinToQuotient : Gal(K⟮t⟯/K) →* O ⧸ maximalIdeal O ^ m where
@@ -207,7 +179,7 @@ private def autAdjoinToQuotient : Gal(K⟮t⟯/K) →* O ⧸ maximalIdeal O ^ m 
     have hτ' := aeval_algEquiv_gen_iterate_eq_zero K ht τ
     rw [aevalRoot_act_exponent, AlgEquiv.mul_apply,
       apply_eq_aevalRoot_act K hπ hf ht ht' σ (aevalRoot_act_exponent K hπ hf ht ht' σ) hτ',
-      (hf.isDistinguishedAt_iterate m).aevalRoot_congr hτ'
+      (hf.isDistinguishedAt_iterate m).aevalRoot_congr hτ' _
         (aeval_aevalRoot_formalModule_act hπ hf hgen _) hτ.symm,
       aevalRoot_formalModule_act_mul hπ hf]
 
@@ -222,16 +194,37 @@ private theorem autAdjoinToQuotient_injective :
 
 /-- **A Lubin–Tate division field is Galois.** If `t` is a root of the `m`-th iterate of a
 Lubin–Tate polynomial but not of the `(m - 1)`-st, then `K(t)/K` is Galois. -/
-theorem isGalois_adjoin [FaithfulSMul O K] : IsGalois K K⟮t⟯ :=
+theorem isGalois_adjoin : IsGalois K K⟮t⟯ :=
+  have : FaithfulSMul O L := hf.faithfulSMul_of_aeval_iterate_ne_zero ht ht'
+  have : FaithfulSMul O K := .tower_bot O K L
   have := isSplittingField_adjoin K hπ hf ht ht'
   IsGalois.of_separable_splitting_field (separable_map_iterate (m := m) hπ hf K)
 
 /-- **A Lubin–Tate division field is abelian.** If `t` is a root of the `m`-th iterate of a
 Lubin–Tate polynomial but not of the `(m - 1)`-st, then `K(t)/K` is an abelian Galois extension. -/
-theorem isAbelianGalois_adjoin [FaithfulSMul O K] : IsAbelianGalois K K⟮t⟯ where
+theorem isAbelianGalois_adjoin : IsAbelianGalois K K⟮t⟯ where
   toIsGalois := isGalois_adjoin K hπ hf ht ht'
   is_comm := ⟨fun σ τ ↦ autAdjoinToQuotient_injective K hπ hf ht ht' <| by
     rw [map_mul, map_mul, mul_comm]⟩
+
+omit ht ht' in
+/-- Each division field `TauCeti.LubinTate.divisionField` of a Lubin–Tate polynomial, in any
+extension `L/K`, is an abelian Galois extension of `K`. -/
+theorem isAbelianGalois_divisionField (m : ℕ) :
+    IsAbelianGalois K (LubinTate.divisionField K L f m) := by
+  induction m with
+  | zero =>
+    rw [LubinTate.divisionField_zero]
+    infer_instance
+  | succ m ih =>
+    by_cases h : ∃ t : L, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0
+    · obtain ⟨t, ht, ht'⟩ := h
+      rw [divisionField_eq_adjoin_simple K hπ hf ht ht']
+      exact isAbelianGalois_adjoin K hπ hf ht ht'
+    · -- Without a root of exact level `m + 1` in `L`, the division field is the preceding one.
+      push Not at h
+      rwa [(LubinTate.divisionField_le_iff.mpr fun s hs ↦
+        LubinTate.mem_divisionField (h s hs)).antisymm (monotone_divisionField K L hf m.le_succ)]
 
 variable [IsFractionRing O K]
 

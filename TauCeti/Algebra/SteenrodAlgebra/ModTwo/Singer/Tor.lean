@@ -9,11 +9,8 @@ public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Coinvariants
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.BalancedTor.LongExact
-import TauCeti.Algebra.Module.SnakeLemma
 import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Flat
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Cyclic
-import TauCeti.RingTheory.Flat.Balanced.Closure
-import TauCeti.RingTheory.Flat.Balanced.Dimension
+import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Functor
 import TauCeti.RingTheory.Flat.Balanced.Projective
 
 /-!
@@ -30,8 +27,6 @@ condition is imposed on `M`, and no grading is used.
 
 ## Main results
 
-* `TauCeti.SingerModule.ModTwo.isZero_balancedTor_ker_augmentation`: `Tor_n^A(K, ker ε)` vanishes
-  for all `n`.
 * `TauCeti.SingerModule.ModTwo.isIso_balancedTor_map_augmentation`: `ε` induces an isomorphism on
   `Tor_n^A(K, -)` for all `n`.
 * `TauCeti.SingerModule.ModTwo.isIso_balancedTor_map_augmentation_restrictScalars_counit`: the case
@@ -39,12 +34,11 @@ condition is imposed on `M`, and no grading is used.
 
 ## The proof
 
-By the long exact sequence, it suffices that `Tor_n^A(K, ker ε)` vanishes for all `n`. For `n = 0`
-this follows from `I • ker ε = ker ε`. If `M` is free, then `ε` is a surjection between flat
-modules, so that `ker ε` is flat and the claim holds for all `n`. In general, let
-`0 → Z → F → M → 0` be exact with `F` free. As `R₊` is exact, the kernels of the augmentations form
-an exact sequence `0 → ker ε_Z → ker ε_F → ker ε_M → 0`, and the claim for `M` in degree `n + 1`
-follows from the claim for `Z` in degree `n`.
+The Singer construction is an exact functor, and `ε` is a natural transformation from it to the
+identity functor. So the statement is a case of `TauCeti.isIso_balancedTor_map_app`, where the
+dimension shift is carried out. Its hypotheses are that `R₊(P)` is flat for `P` projective, which is
+`TauCeti.SingerModule.ModTwo.balancedFlat`, and that `ε` is injective modulo `I`, which follows from
+`I • ker ε = ker ε`.
 
 ## References
 
@@ -58,7 +52,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits MulOpposite
+open CategoryTheory MulOpposite
 
 universe v t
 
@@ -72,49 +66,6 @@ variable (R : Type t) [CommRing R] [Algebra R ModTwoSteenrodAlgebra]
 
 include hK
 
-/-- Let `K` be a right module over the mod 2 Steenrod algebra `A` which is killed by the
-augmentation ideal, and let `ε : R₊(M) → M` be the augmentation of the Singer construction. Then
-`Tor_n^A(K, ker ε)` vanishes for all `n`. -/
-theorem isZero_balancedTor_ker_augmentation (M : Type v) [AddCommGroup M]
-    [Module ModTwoSteenrodAlgebra M] (n : ℕ) :
-    IsZero (((BalancedTor.{v} R ModTwoSteenrodAlgebra n).obj K).obj
-      (.of ModTwoSteenrodAlgebra (LinearMap.ker (augmentation (M := M))))) := by
-  let C (M : Type v) [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] :
-      ModuleCat.{v} ModTwoSteenrodAlgebra := .of _ (LinearMap.ker (augmentation (M := M)))
-  induction n generalizing M with
-  | zero =>
-    refine IsZero.of_iso ?_
-      (((asIso (fromBalancedTorZero.{v} R ModTwoSteenrodAlgebra)).app K).app (C M))
-    rw [BalancedTensorProduct.functor_obj_obj, ModuleCat.isZero_iff_subsingleton]
-    let := BalancedTensorProduct.moduleRight R K
-    let := BalancedTensorProduct.moduleLeft R (C M)
-    refine BalancedTensorProduct.subsingleton_of_smul_top_eq_top R hK ?_
-    refine Submodule.map_injective_of_injective
-      (LinearMap.ker (augmentation (M := M))).injective_subtype ?_
-    rw [Submodule.map_smul'', Submodule.map_subtype_top, augmentationIdeal_smul_ker_augmentation]
-  | succ n ih =>
-    -- Choose a surjection `p` from a free module, and compare the kernels of the augmentations.
-    let p := Finsupp.linearCombination ModTwoSteenrodAlgebra (id : M → M)
-    have hp : Function.Surjective p := Finsupp.linearCombination_id_surjective _ M
-    have hi := (LinearMap.ker p).injective_subtype
-    have hip : Function.Exact (LinearMap.ker p).subtype p := LinearMap.exact_subtype_ker_map p
-    have hi' := (augmentation_comp_map (M := LinearMap.ker p) (LinearMap.ker p).subtype).symm
-    have hp' := (augmentation_comp_map p).symm
-    have h := (map_exact hip).restrict_ker (N₁ := LinearMap.ker p) hi hi' hp'
-    have hS := ModuleCat.shortComplex_shortExact
-      (ModuleCat.shortComplexOfCompEqZero _ _ h.linearMap_comp_eq_zero) h
-      (LinearMap.injective_restrict (map_injective hi)
-        fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _ hi') fun v ↦
-        have ⟨w, hw, hwv⟩ := exists_mem_ker_augmentation_map_eq hp v.property
-        ⟨⟨w, hw⟩, Subtype.ext ((LinearMap.coe_restrict_apply
-          (hf := fun _ ↦ LinearMap.map_mem_ker_of_comp_eq _ hp') _).trans hwv)⟩
-    have : Module.BalancedFlat ModTwoSteenrodAlgebra (C (M →₀ ModTwoSteenrodAlgebra)) :=
-      (Module.balancedFlat_iff_of_exact (Submodule.injective_subtype _) augmentation_surjective
-        (LinearMap.exact_subtype_ker_map _)).1 inferInstance
-    exact hS.isZero_balancedTor_succ_X₃
-      (HasFlatDimensionLT.isZero_balancedTor R (M := C (M →₀ ModTwoSteenrodAlgebra)) (n := 1)
-        (Nat.le_add_left 1 n) K) (ih (LinearMap.ker p))
-
 /-- **The Singer augmentation is a `Tor`-equivalence.** Let `K` be a right module over the mod 2
 Steenrod algebra `A` which is killed by the augmentation ideal, for example `𝔽₂`. Then, for every
 `A`-module `M`, the augmentation `R₊(M) → M` of the Singer construction induces an isomorphism from
@@ -122,13 +73,11 @@ Steenrod algebra `A` which is killed by the augmentation ideal, for example `�
 theorem isIso_balancedTor_map_augmentation (M : Type v) [AddCommGroup M]
     [Module ModTwoSteenrodAlgebra M] (n : ℕ) :
     IsIso (((BalancedTor.{v} R ModTwoSteenrodAlgebra n).obj K).map
-      (ModuleCat.ofHom (augmentation (M := M)))) := by
-  have h : Function.Exact (LinearMap.ker (augmentation (M := M))).subtype augmentation :=
-    LinearMap.exact_subtype_ker_map _
-  exact (ModuleCat.shortComplex_shortExact
-    (ModuleCat.shortComplexOfCompEqZero _ _ h.linearMap_comp_eq_zero) h
-    (Submodule.injective_subtype _) augmentation_surjective).isIso_balancedTor_map_g
-      fun k _ _ ↦ isZero_balancedTor_ker_augmentation R hK M k
+      (ModuleCat.ofHom (augmentation (M := M)))) :=
+  isIso_balancedTor_map_app R augmentationNatTrans hK (fun _ _ ↦ inferInstance)
+    (fun P _ ↦ inferInstanceAs (Module.BalancedFlat _ (SingerModule P)))
+    (fun _ _ ↦ augmentationIdeal_smul_ker_augmentation.ge.trans (Submodule.smul_mono le_rfl le_top))
+    (.of _ M) n
 
 omit hK in
 /-- Let `V` be a vector space over `𝔽₂`, regarded as a right module over the mod 2 Steenrod algebra
