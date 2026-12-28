@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FlatObject
 import TauCeti.AlgebraicGeometry.Descent.Morphism
-import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -34,10 +33,10 @@ properties.
   Hence `𝒬` is represented over `X` by the base change of `F V` (`ofFamilyOverFlatRepresentableBy`),
   and over a flat object `V` by `F V` itself (`ofFamilyOverFlatRepIso`).
 * `𝒬` satisfies fpqc descent (`satisfiesFpqcDescent_ofFamilyOverFlat`).
-* If the schemes `F V` are affine over the bases, then `𝒬` is relatively representable and affine
-  over `Ell/B` (`exists_relRepData_ofFamilyOverFlat`). This follows by descent of affine schemes,
-  since every object of `Ell/B` has an fpqc cover by an object with an arrow to a flat object
-  (`exists_hom_isFlat`).
+
+If the schemes `F V` are affine over the bases, then `𝒬` is relatively representable and affine over
+`Ell/B`. This is proved in `TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence`, since it
+uses that every object of `Ell/B` has an fpqc cover by an object with an arrow to a flat object.
 
 Katz and Mazur construct quotients of moduli problems by descent from the objects representing a
 rigidifying moduli problem. Here all flat objects are used at once, so that the definition of `𝒬`
@@ -445,31 +444,5 @@ theorem satisfiesFpqcDescent_ofFamilyOverFlat : (ofFamilyOverFlat F π).Satisfie
       refine hdu _ _ _ _ hV _ fun Z k l hkl ↦ ?_
       rw [← FamilyOverFlatSection.app_comp, hkl, ← ht', ofFamilyOverFlatEquiv_map,
         FamilyOverFlatSection.pullback_app]
-
-section RelRepData
-
-variable (hF : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [Flat f.base],
-    IsPullback (F.map f) (π X) (π Y) f.base)
-  (hπ : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y), F.map f ≫ π Y = π X ≫ f.base)
-
-include hF hπ in
-/-- **Relative representability of the moduli problem of a family.** Let `π` be natural and
-let `F` be cartesian along flat arrows, with `F V` affine over the base of `V` for every flat object
-`V`. Then the moduli problem of the family is relatively representable, by schemes affine over the
-bases. -/
-theorem exists_relRepData_ofFamilyOverFlat (haff : ∀ V, V.IsFlat → IsAffineHom (π V)) :
-    ∃ D : (ofFamilyOverFlat F π).RelRepData, D.HasProperty @IsAffineHom := by
-  have h (X : EllObj B) : ∃ Z : Over X.base, IsAffineHom Z.hom ∧
-      Nonempty (((ofFamilyOverFlat F π).fibre X).RepresentableBy Z) := by
-    obtain ⟨X', V, f, a, hV, _, _, _⟩ := exists_hom_isFlat X
-    have hsq := IsPullback.of_hasPullback (π V) a.base
-    have : IsAffineHom (Over.mk (pullback.snd (π V) a.base)).hom :=
-      MorphismProperty.of_isPullback hsq (haff V hV)
-    exact satisfiesFpqcDescent_ofFamilyOverFlat.exists_representableBy_fibre f
-      (ofFamilyOverFlatRepresentableBy hF hπ hV (Z := Over.mk (pullback.snd (π V) a.base)) hsq)
-  choose Z hZ e using h
-  exact ⟨⟨Z, fun X ↦ (e X).some⟩, (RelRepData.hasProperty_iff _).mpr hZ⟩
-
-end RelRepData
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

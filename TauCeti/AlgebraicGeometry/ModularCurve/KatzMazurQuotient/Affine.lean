@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FamilyOverFlat
+import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FlatBaseChange
 
 /-!
