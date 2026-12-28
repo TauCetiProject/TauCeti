@@ -111,10 +111,10 @@ private theorem nonempty_lazardDelineation_of_coeff_zero_ne_zero
       multiplicity := fun _ i ↦
         (q.lazardEval (Polynomial.C ∘ φ a)).rootMultiplicity (t i a)
       rootMultiplicity_root := fun _ i y ↦ by
-        rw [hswap, ← hφψ y]
+        rw [lazardFiber, hswap, ← hφψ y]
         exact hmult (ψ y) (ψ y).property i
       exists_root_eq := fun _ y _ z hz ↦ by
-        rw [hswap, ← hφψ y] at hz
+        rw [lazardFiber, hswap, ← hφψ y] at hz
         exact (hroots (ψ y) (ψ y).property z).1 hz
       exists_multiplicity_pos := fun i ↦ ⟨(), hpos i⟩ }
   exact ⟨U, hU, ⟨hxe, haV⟩, by simpa only [F] using Nonempty.intro D⟩
