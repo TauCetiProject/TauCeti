@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Cohomology
 import TauCeti.AlgebraicGeometry.AbelianScheme.Inertia
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.FiniteLevel
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.Rigidity.GroupScheme
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 import TauCeti.NumberTheory.LocalField.GaloisAction
@@ -89,7 +90,7 @@ theorem HasGoodModel.exists_injective_monoidHom (h : A.HasGoodModel R) :
   let i : A.toOver ⟶ G.X := e.inv
   have : Mono i := inferInstanceAs (Mono e.inv)
   have : IsSeparated G.X.hom :=
-    inferInstanceAs (IsSeparated ((Over.pullback s).obj 𝒜.toOver).hom)
+    inferInstanceAs (IsSeparated (Limits.pullback.snd 𝒜.toOver.hom s))
   -- the translate `g` of `i` that preserves the unit is a homomorphism
   obtain ⟨g, ⟨_, hgi⟩, -⟩ := existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat
     (fun V ↦ A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral V) i
@@ -138,7 +139,7 @@ theorem HasGoodModel.map_eq_self_of_zsmul_map_eq (h : A.HasGoodModel R) {n : ℤ
     rw [← hΦσ, ← map_div, ← map_zpow, hP', map_one]
   refine Additive.toMul.injective ?_
   rw [Points.toMul_map]
-  exact hΦ ((hΦσ _).trans key)
+  exact hΦ ((hΦσ _ _).trans key)
 
 end ValuationRing
 

@@ -45,4 +45,8 @@ example (hA : A.dim = 0) : Finite (numberFieldSelmerGroup (mulBy A 0)) :=
 example {φ : A ⟶ trivial K} (hφ : IsIsogeny φ) : Finite A.classicalSha :=
   hφ.finite_classicalSha_iff.2 inferInstance
 
+/-- The same for the group defined with the coefficients `A(Kˢ)` at every place. -/
+example {φ : A ⟶ trivial K} (hφ : IsIsogeny φ) : Finite A.sha :=
+  hφ.finite_sha_iff.2 inferInstance
+
 end TauCeti.Examples.AbelianVarietySelmerFinite

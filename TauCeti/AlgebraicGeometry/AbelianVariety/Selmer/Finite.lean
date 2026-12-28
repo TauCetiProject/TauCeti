@@ -46,12 +46,14 @@ Tate–Shafarevich group is invariant under isogeny.
   finite.
 * `AbelianVariety.finite_torsionBy_classicalSha` and `AbelianVariety.finite_torsionBy_sha`: the
   `n`-torsion of the Tate–Shafarevich group is finite, for `n ≠ 0`.
-* `AbelianVariety.finite_ker_classicalShaMap_of_comp_eq_mulBy` and
-  `AbelianVariety.IsIsogeny.finite_ker_classicalShaMap`: the map of Tate–Shafarevich groups of an
-  isogeny has finite kernel.
-* `AbelianVariety.IsIsogeny.finite_classicalSha_iff` and
-  `AbelianVariety.IsIsogeny.infinite_classicalSha_iff`: finiteness of the Tate–Shafarevich group is
-  invariant under isogeny.
+* `AbelianVariety.IsIsogeny.finite_ker_classicalShaMap` and
+  `AbelianVariety.IsIsogeny.finite_ker_shaMap`: the map of Tate–Shafarevich groups of an isogeny has
+  finite kernel.
+* `AbelianVariety.IsIsogeny.finite_classicalSha_iff` and `AbelianVariety.IsIsogeny.finite_sha_iff`:
+  finiteness of the Tate–Shafarevich group is invariant under isogeny.
+
+The statements are proved for both forms of the Tate–Shafarevich group: `classicalSha`,
+with the local coefficients `A(K_vˢ)`, and `sha`, with the coefficients `A(Kˢ)` at every place.
 
 ## References
 
@@ -168,6 +170,17 @@ theorem IsIsogeny.finite_ker_classicalShaMap (hφ : IsIsogeny φ) :
   obtain ⟨ψ, h, -⟩ := hφ.exists_comp_eq_mulBy_deg
   exact finite_ker_classicalShaMap_of_comp_eq_mulBy (Nat.cast_ne_zero.2 (deg_pos hφ).ne') h
 
+/-- **If `φ ≫ ψ = [n]` with `n ≠ 0`, the map `φ_*` of the groups `sha` has finite kernel.** -/
+theorem finite_ker_shaMap_of_comp_eq_mulBy {n : ℤ} (hn : n ≠ 0) (h : φ ≫ ψ = mulBy A n) :
+    Finite (shaMap φ).ker :=
+  have := A.finite_torsionBy_sha hn
+  Finite.of_injective _ (AddSubgroup.inclusion_injective (ker_shaMap_le_torsionBy h))
+
+/-- **The map `A.sha → B.sha` of an isogeny has finite kernel.** -/
+theorem IsIsogeny.finite_ker_shaMap (hφ : IsIsogeny φ) : Finite (shaMap φ).ker := by
+  obtain ⟨ψ, h, -⟩ := hφ.exists_comp_eq_mulBy_deg
+  exact finite_ker_shaMap_of_comp_eq_mulBy (Nat.cast_ne_zero.2 (deg_pos hφ).ne') h
+
 /-- If `φ ≫ ψ = [n]` with `n ≠ 0` and the classical Tate–Shafarevich group of `B` is finite, so is
 that of `A`. -/
 theorem finite_classicalSha_of_comp_eq_mulBy {n : ℤ} (hn : n ≠ 0) (h : φ ≫ ψ = mulBy A n)
@@ -188,5 +201,21 @@ is. -/
 theorem IsIsogeny.infinite_classicalSha_iff (hφ : IsIsogeny φ) :
     Infinite A.classicalSha ↔ Infinite B.classicalSha := by
   rw [← not_finite_iff_infinite, ← not_finite_iff_infinite, hφ.finite_classicalSha_iff]
+
+/-- If `φ ≫ ψ = [n]` with `n ≠ 0` and `B.sha` is finite, so is `A.sha`. -/
+theorem finite_sha_of_comp_eq_mulBy {n : ℤ} (hn : n ≠ 0) (h : φ ≫ ψ = mulBy A n)
+    [Finite B.sha] : Finite A.sha :=
+  (shaMap φ).finite_iff_finite_ker_range.2
+    ⟨finite_ker_shaMap_of_comp_eq_mulBy hn h, inferInstance⟩
+
+/-- **Finiteness of `A.sha` is invariant under isogeny.** -/
+theorem IsIsogeny.finite_sha_iff (hφ : IsIsogeny φ) : Finite A.sha ↔ Finite B.sha := by
+  obtain ⟨ψ, hA, hB⟩ := hφ.exists_comp_eq_mulBy_deg
+  have hn : ((deg φ : ℕ) : ℤ) ≠ 0 := Nat.cast_ne_zero.2 (deg_pos hφ).ne'
+  exact ⟨fun _ ↦ finite_sha_of_comp_eq_mulBy hn hB, fun _ ↦ finite_sha_of_comp_eq_mulBy hn hA⟩
+
+/-- `A.sha` is infinite exactly when the group of an isogenous abelian variety is. -/
+theorem IsIsogeny.infinite_sha_iff (hφ : IsIsogeny φ) : Infinite A.sha ↔ Infinite B.sha := by
+  rw [← not_finite_iff_infinite, ← not_finite_iff_infinite, hφ.finite_sha_iff]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
