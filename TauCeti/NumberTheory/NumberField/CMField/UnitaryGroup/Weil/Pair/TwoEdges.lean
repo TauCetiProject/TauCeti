@@ -357,7 +357,7 @@ variable [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ} (hc
 def arrowFinitePartEquiv :
     W.finitePart (pairSigns s' s) ⊗[ℂ] W.finitePart (pairSigns s'' s') ≃ₗ[ℂ]
       W.finitePart (pairSigns (Sum.elim (-s) s'') s') :=
-  (TensorProduct.congr (W.pairFlip hc s s').finitePartEquiv (LinearEquiv.refl ℂ _)).trans
+  (LinearEquiv.rTensor _ (W.pairFlip hc s s').finitePartEquiv).trans
     (W.finitePartTensorEquiv
       (pairSigns_comp_sumProdDistrib (ε := Sum.elim (-s) s'') (e := Equiv.refl _) rfl s'))
 
@@ -370,9 +370,8 @@ theorem coe_arrowFinitePartEquiv_tmul (f : W.finitePart (pairSigns s' s))
     (W.arrowFinitePartEquiv hc s s' s'' (f ⊗ₜ f') :
         W.spaceOfData (pairSigns (Sum.elim (-s) s'') s')) =
       W.arrowProduct hc s s' s'' f f' := by
-  rw [arrowFinitePartEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
-    coe_finitePartTensorEquiv_tmul, CoordChange.coe_finitePartEquiv_apply, LinearEquiv.refl_apply,
-    arrowProduct_apply]
+  rw [arrowFinitePartEquiv, LinearEquiv.trans_apply, LinearEquiv.rTensor_tmul,
+    coe_finitePartTensorEquiv_tmul, CoordChange.coe_finitePartEquiv_apply, arrowProduct_apply]
 
 end FinitePart
 
@@ -401,22 +400,21 @@ private def onTwoEdgesHom :
   ContinuousMonoidHom.prod
     ((ContinuousMonoidHom.fst _ _).comp (ContinuousMonoidHom.snd _ _))
     (ContinuousMonoidHom.comp ⟨sumHom E (-s) s'', continuous_sumHom⟩
-      (ContinuousMonoidHom.prod
-        ((negEquiv E s).toContinuousMonoidHom.comp (ContinuousMonoidHom.fst _ _))
-        ((ContinuousMonoidHom.snd _ _).comp (ContinuousMonoidHom.snd _ _))))
+      (ContinuousMonoidHom.prodMap (negEquiv E s).toContinuousMonoidHom
+        (ContinuousMonoidHom.snd _ _)))
 
 /-- The **character of two joined edges**:
 `(g, g′, g'') ↦ χ_{a₁,a₂}(g, g′) · χ_{b₁,b₂}(g′, g'') · χ_{υ₁^{|n′|}, υ₁^{|n|}}(g′, g⁻)`. -/
 def tripleCharacter :
     adelicUnitaryGroup E s × adelicUnitaryGroup E s' × adelicUnitaryGroup E s'' →ₜ* ℂˣ :=
   ((pairCharacter s s' a₁ a₂).comp
-      (ContinuousMonoidHom.prod (ContinuousMonoidHom.fst _ _)
-        ((ContinuousMonoidHom.fst _ _).comp (ContinuousMonoidHom.snd _ _)))) *
+      (ContinuousMonoidHom.prodMap (ContinuousMonoidHom.id _) (ContinuousMonoidHom.fst _ _))) *
     ((pairCharacter s' s'' b₁ b₂).comp (ContinuousMonoidHom.snd _ _)) *
     ((pairCharacter s' (-s) (normOneAutomorphicRestriction W.υ ^ Fintype.card n')
         (normOneAutomorphicRestriction W.υ ^ Fintype.card n)).comp
-      (ContinuousMonoidHom.prod ((ContinuousMonoidHom.fst _ _).comp (ContinuousMonoidHom.snd _ _))
-        ((negEquiv E s).toContinuousMonoidHom.comp (ContinuousMonoidHom.fst _ _))))
+      ((ContinuousMonoidHom.swap _ _).comp
+        (ContinuousMonoidHom.prodMap (negEquiv E s).toContinuousMonoidHom
+          (ContinuousMonoidHom.fst _ _))))
 
 variable {s s' s''} in
 /-- The value of `tripleCharacter` at `(g, g′, g'')`. -/

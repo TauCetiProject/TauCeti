@@ -107,9 +107,8 @@ theorem map_nonsing_inv (f : F) [IsLocalHom f] (A : Matrix n n R) :
 matrix. For a local homomorphism invertibility is not needed (`Matrix.map_nonsing_inv`). -/
 theorem map_nonsing_inv_of_isUnit (f : F) {A : Matrix n n R} (hA : IsUnit A) :
     A⁻¹.map f = (A.map f)⁻¹ := by
-  refine (inv_eq_left_inv ?_).symm
-  rw [← Matrix.map_mul, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).1 hA),
-    Matrix.map_one _ (map_zero f) (map_one f)]
+  simpa only [← nonsing_inv_eq_ringInverse, RingHom.mapMatrix_apply, RingHom.coe_coe] using
+    hA.map_ringInverse (f : R →+* S).mapMatrix
 
 /-- The determinant of the entrywise image under a local ring homomorphism is a unit
 if and only if the original determinant is a unit. -/
