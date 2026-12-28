@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Group.WordMetric.Space
-public import TauCeti.GroupTheory.Finiteness
 public import TauCeti.Topology.MetricSpace.AsymptoticDimension.CoarseEmbedding
 public import TauCeti.Topology.MetricSpace.AsymptoticDimension.Product
 public import Mathlib.GroupTheory.Schreier
