@@ -52,13 +52,16 @@ topology on `S`.
   algebra whose coordinates form the generic tuple.
 * `TauCeti.CurrentAlgebra.evalFirstOrder`: evaluation at the first-order deformation
   `d + (A + ε B) dt`.
+* `TauCeti.CurrentAlgebra.hamiltonianMap`: the substitution `H_x ↦ H_(q x) + ℓ(x₋₁)` for a linear
+  map `q : L → L'` and a linear form `ℓ` on `L`.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.affinePoisson_hamiltonian_hamiltonian`,
   `TauCeti.CurrentAlgebra.continuous_affinePoisson`, `TauCeti.CurrentAlgebra.eq_affinePoisson`:
   the bracket of linear functions, and its characterization of the affine Poisson bracket.
-* `TauCeti.CurrentAlgebra.affinePoisson_coord_coord`: the brackets of the coordinates.
+* `TauCeti.CurrentAlgebra.affinePoisson_coord_coord`: the brackets of the coordinates, and
+  `TauCeti.CurrentAlgebra.affinePoisson_coord_coord_of_isLieAbelian`: the Heisenberg brackets.
 * `TauCeti.CurrentAlgebra.evalConnection_hamiltonian`: `H_x(A) = Res κ(A, x) dt`.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_hamiltonian_hamiltonian`: the bracket at a
   connection.
@@ -76,6 +79,10 @@ topology on `S`.
 * `TauCeti.CurrentAlgebra.ext_of_forall_evalConnection_eq`: over an infinite domain, and if `κ`
   identifies `L` with its dual, functions on the space of connections are determined by their
   values.
+* `TauCeti.CurrentAlgebra.evalConnection_hamiltonianMap`: the substitution is the pullback of
+  functions along an affine linear map of connections.
+* `TauCeti.CurrentAlgebra.isPoissonHom_hamiltonianMap`: the substitution is a Poisson homomorphism
+  if `q` is a homomorphism of Lie algebras which preserves the forms and `ℓ` is a character.
 
 ## References
 
@@ -320,6 +327,13 @@ theorem affinePoisson_coord_coord (i i' : ι) (j j' : ℤ) :
   congr 2
   split_ifs <;> first | omega | (push_cast; ring)
 
+/-- **The Heisenberg brackets.** For an abelian Lie algebra, the coordinates have the constant
+brackets `{q_(i,j), q_(i',j')} = δ_(j+j',-2) (1 + j') κ(b i, b i')`. -/
+theorem affinePoisson_coord_coord_of_isLieAbelian [IsLieAbelian L] (i i' : ι) (j j' : ℤ) :
+    affinePoisson b hκ hκs (coord i j) (coord i' j') =
+      algebraMap k _ (if j + j' = -2 then ((1 + j' : ℤ) : k) * κ (b i) (b i') else 0) := by
+  rw [affinePoisson_coord_coord, trivial_lie_zero, TensorProduct.tmul_zero, map_zero, zero_add]
+
 /-- The affine Poisson bracket is the only Poisson bracket with
 `{H_x, H_y} = H_[x,y] - Res κ(x dy)` which is continuous in each variable. -/
 theorem eq_affinePoisson {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
@@ -350,6 +364,12 @@ def connectionCoordinates : S⸨X⸩ ⊗[k] L →ₗ[S⸨X⸩] ι → S⸨X⸩ :
 theorem connectionCoordinates_tmul (f : S⸨X⸩) (x : L) (i : ι) :
     connectionCoordinates b κ (f ⊗ₜ x) i = κ x (b i) • f := by
   simp [connectionCoordinates, LinearMap.BilinForm.baseChange_tmul]
+
+/-- The coordinate `q_i` of `d + A dt` is the pairing of `A` with the constant current `b i`, for
+the extension of `κ` to the currents. -/
+theorem connectionCoordinates_apply (A : S⸨X⸩ ⊗[k] L) (i : ι) :
+    connectionCoordinates b κ A i = LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ b i) :=
+  (rfl)
 
 @[simp]
 theorem coeff_connectionCoordinates (A : currentAlgebra k L) (i : ι) (j : ℤ) :
@@ -617,5 +637,169 @@ theorem evalFirstOrder_vectorFieldDerivation_add_lie (A x : currentAlgebra k L)
     one_mul, sub_sub_cancel]
 
 end Connection
+
+/-! ### Functoriality -/
+
+section Functoriality
+
+variable {ι' ι'' L' L'' : Type*} [LieRing L] [LieAlgebra k L] [LieRing L'] [LieAlgebra k L']
+  [LieRing L''] [LieAlgebra k L''] (b : Basis ι k L) (b' : Basis ι' k L') (b'' : Basis ι'' k L'')
+  (q : L →ₗ[k] L') (ℓ : Dual k L)
+
+/-- The images of the coordinates of high pole order under `H_x ↦ H_(q x) + ℓ(x₋₁)` are small. -/
+private theorem exists_hamiltonian_add_mem :
+    ∀ U ∈ 𝓝 (0 : LaurentCoordinateAlgebra ι' k), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ),
+      hamiltonian b' (HahnSeries.single (-1 - j) 1 ⊗ₜ q (b i)) +
+        algebraMap k _ (if j = 0 then ℓ (b i) else 0) ∈ U := by
+  intro U hU
+  obtain ⟨N, -, hN⟩ := LaurentCoordinateAlgebra.hasBasis_nhds_zero.mem_iff.1 hU
+  refine ⟨N, fun i j hj ↦ hN ?_⟩
+  rw [Set.mem_ofPred_eq, ite_eq_right (by omega), map_zero, add_zero]
+  exact proj_hamiltonian_eq_zero b' (single_tmul_mem_orderSubmodule k L' (by omega) 1 _)
+
+/-- **Affine linear substitutions of connections.** For a linear map `q : L → L'` and a linear form
+`ℓ` on `L`, this is the continuous homomorphism from the functions on the connections for `L` to
+those for `L'` with `H_x ↦ H_(q x) + ℓ(x₋₁)`, where `x₋₁` is the coefficient of `t⁻¹` in `x`
+(`TauCeti.CurrentAlgebra.hamiltonianMap_hamiltonian`).
+
+If `u : L' → L` is adjoint to `q` for bilinear forms `κ` and `κ'`, and `ℓ = κ(f, ·)`, then it is the
+pullback of functions along the map `d + A dt ↦ d + (f + u(A)) dt` of connections
+(`TauCeti.CurrentAlgebra.evalConnection_hamiltonianMap`). -/
+def hamiltonianMap : LaurentCoordinateAlgebra ι k →ₐ[k] LaurentCoordinateAlgebra ι' k :=
+  lift _ (exists_hamiltonian_add_mem b b' q ℓ)
+
+/-- The substitution is continuous. -/
+theorem continuous_hamiltonianMap : Continuous (hamiltonianMap b b' q ℓ) :=
+  continuous_lift _
+
+/-- The images of the coordinates under the substitution. This is not a simp lemma, because the
+image is better expressed by `TauCeti.CurrentAlgebra.hamiltonianMap_hamiltonian`. -/
+theorem hamiltonianMap_coord (i : ι) (j : ℤ) :
+    hamiltonianMap b b' q ℓ (coord i j) =
+      hamiltonian b' (HahnSeries.single (-1 - j) 1 ⊗ₜ q (b i)) +
+        algebraMap k _ (if j = 0 then ℓ (b i) else 0) :=
+  lift_coord _ i j
+
+/-- **The substitution on linear functions**: `H_x ↦ H_(q x) + ℓ(x₋₁)`. -/
+@[simp]
+theorem hamiltonianMap_hamiltonian (x : currentAlgebra k L) :
+    hamiltonianMap b b' q ℓ (hamiltonian b x) =
+      hamiltonian b' (q.baseChange k⸨X⸩ x) + algebraMap k _ (ℓ (coeff k L (-1) x)) := by
+  -- Both sides are linear and continuous in `x`, and they agree on the modes.
+  have hloop : (hamiltonianMap b b' q ℓ).toLinearMap ∘ₗ hamiltonian b ∘ₗ
+      (ofLoop k L : LieAlgebra.loopAlgebra k ℤ L →ₗ[k] currentAlgebra k L) =
+      (hamiltonian b' ∘ₗ (q.baseChange k⸨X⸩).restrictScalars k +
+        Algebra.linearMap k _ ∘ₗ ℓ ∘ₗ coeff k L (-1)) ∘ₗ
+        (ofLoop k L : LieAlgebra.loopAlgebra k ℤ L →ₗ[k] currentAlgebra k L) := by
+    refine (modeBasis b).ext fun ⟨i, j⟩ ↦ ?_
+    have h : ofLoop k L (modeBasis b (i, j)) = HahnSeries.single (-1 - j) 1 ⊗ₜ b i := by
+      simp [modeBasis_apply]
+    have hj : (-1 = -1 - j) ↔ j = 0 := by omega
+    simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, h, hamiltonian_single_tmul,
+      AlgHom.toLinearMap_apply, hamiltonianMap_coord, LinearMap.add_apply,
+      LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, coeff_tmul,
+      HahnSeries.coeff_single, hj, ite_smul, one_smul, zero_smul, apply_ite ℓ, map_zero,
+      Algebra.linearMap_apply]
+  exact congrFun ((denseRange_ofLoop k L).equalizer
+    ((continuous_hamiltonianMap b b' q ℓ).comp (continuous_hamiltonian b))
+    (((continuous_hamiltonian b').comp (continuous_baseChange q)).add
+      ((isLocallyConstant_coeff k L (-1)).comp fun y ↦ algebraMap k _ (ℓ y)).continuous)
+    (funext fun u ↦ LinearMap.congr_fun hloop u)) x
+
+/-- Continuous homomorphisms on the functions on connections are determined by their values on the
+linear functions `H_x`. -/
+theorem algHom_ext_of_forall_hamiltonian {S : Type*} [Semiring S] [Algebra k S] [TopologicalSpace S]
+    [T2Space S] {φ ψ : LaurentCoordinateAlgebra ι k →ₐ[k] S} (hφ : Continuous φ)
+    (hψ : Continuous ψ) (h : ∀ x, φ (hamiltonian b x) = ψ (hamiltonian b x)) : φ = ψ :=
+  algHom_ext_of_continuous hφ hψ fun i j ↦ by
+    rw [← hamiltonian_single_tmul b, h]
+
+/-- The substitution for the identity and the zero form is the identity. -/
+@[simp]
+theorem hamiltonianMap_id_zero : hamiltonianMap b b LinearMap.id 0 = AlgHom.id k _ :=
+  algHom_ext_of_forall_hamiltonian b (continuous_hamiltonianMap ..) continuous_id fun x ↦ by simp
+
+/-- **Composites of substitutions.** -/
+theorem hamiltonianMap_comp (q' : L' →ₗ[k] L'') (ℓ' : Dual k L') :
+    (hamiltonianMap b' b'' q' ℓ').comp (hamiltonianMap b b' q ℓ) =
+      hamiltonianMap b b'' (q' ∘ₗ q) (ℓ + ℓ' ∘ₗ q) :=
+  algHom_ext_of_forall_hamiltonian b
+    ((continuous_hamiltonianMap ..).comp (continuous_hamiltonianMap ..))
+    (continuous_hamiltonianMap ..) fun x ↦ by
+      simp [LinearMap.baseChange_comp, coeff_baseChange, add_assoc, add_comm]
+
+/-- The value of the linear function of the mode `t^(-1-j) ⊗ x` at a connection `d + A dt` over a
+commutative `k`-algebra is the coefficient of order `j` of `κ(A, x)`. -/
+theorem evalConnection_hamiltonian_single_tmul (κ : LinearMap.BilinForm k L) {S : Type*}
+    [CommRing S] [Algebra k S] (A : S⸨X⸩ ⊗[k] L) (j : ℤ) (x : L) :
+    evalConnection b κ A (hamiltonian b (HahnSeries.single (-1 - j) 1 ⊗ₜ x)) =
+      (LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ x)).coeff j := by
+  have h : (evalConnection b κ A).toLinearMap ∘ₗ hamiltonian b ∘ₗ
+      TensorProduct.mk k k⸨X⸩ L (HahnSeries.single (-1 - j) 1) =
+      HahnSeries.coeff.linearMap j ∘ₗ
+        (LinearMap.BilinForm.baseChange S⸨X⸩ κ A).restrictScalars k ∘ₗ
+          TensorProduct.mk k S⸨X⸩ L 1 := b.ext fun i ↦ by
+    simp [hamiltonian_single_tmul, connectionCoordinates_apply]
+  exact LinearMap.congr_fun h x
+
+variable {κ : LinearMap.BilinForm k L} {κ' : LinearMap.BilinForm k L'}
+
+/-- **The substitution as a pullback of functions.** Let `u : L' → L` be adjoint to `q`, so that
+`κ(u y, x) = κ'(y, q x)`, and let `f ∈ L`. The value at `d + A dt` of the image of a function `g`
+under the substitution for `q` and `κ(f, ·)` is the value of `g` at `d + (f + u(A)) dt`. -/
+theorem evalConnection_hamiltonianMap {q : L →ₗ[k] L'} {u : L' →ₗ[k] L}
+    (hu : ∀ y x, κ (u y) x = κ' y (q x)) (f : L) {S : Type*} [CommRing S] [Algebra k S]
+    (A : S⸨X⸩ ⊗[k] L') (g : LaurentCoordinateAlgebra ι k) :
+    evalConnection b' κ' A (hamiltonianMap b b' q (κ f) g) =
+      evalConnection b κ (1 ⊗ₜ f + u.baseChange S⸨X⸩ A) g := by
+  have hA (x : L) : LinearMap.BilinForm.baseChange S⸨X⸩ κ (u.baseChange S⸨X⸩ A) (1 ⊗ₜ x) =
+      LinearMap.BilinForm.baseChange S⸨X⸩ κ' A (1 ⊗ₜ q x) := by
+    induction A using TensorProduct.inductionOn with
+    | add A A' h h' => simp only [map_add, LinearMap.add_apply, h, h']
+    | tmul s y => simp [LinearMap.BilinForm.baseChange_tmul, hu]
+  let _ : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
+  refine AlgHom.congr_fun (algHom_ext_of_continuous (φ := (evalConnection b' κ' A).comp _)
+    ((continuous_evalConnection b' κ' A).comp (continuous_hamiltonianMap ..))
+    (continuous_evalConnection b κ _) fun i j ↦ ?_) g
+  rw [AlgHom.comp_apply, hamiltonianMap_coord, map_add, evalConnection_hamiltonian_single_tmul,
+    AlgHom.commutes, evalConnection_coord, connectionCoordinates_apply, map_add,
+    LinearMap.add_apply, hA, HahnSeries.coeff_add, add_comm]
+  by_cases hj : j = 0 <;>
+    simp [LinearMap.BilinForm.baseChange_tmul, HahnSeries.coeff_one, hj,
+      Algebra.algebraMap_eq_smul_one]
+
+/-- The substitution `H_x ↦ H_(q x) + ℓ(x₋₁)` preserves the bracket of the linear functions of the
+currents `s ⊗ x` and `s' ⊗ y`, if `q` is compatible with the Lie bracket and with the forms at `x`
+and `y`, and `ℓ` vanishes on `[x, y]`. -/
+theorem hamiltonianMap_affinePoisson_hamiltonian_tmul_tmul (hκ : κ.lieInvariant L)
+    (hκs : κ.IsSymm) (hκ' : κ'.lieInvariant L') (hκs' : κ'.IsSymm) {x y : L}
+    (hq : q ⁅x, y⁆ = ⁅q x, q y⁆) (hqκ : κ' (q x) (q y) = κ x y) (hℓ : ℓ ⁅x, y⁆ = 0)
+    (s s' : k⸨X⸩) :
+    hamiltonianMap b b' q ℓ
+        (affinePoisson b hκ hκs (hamiltonian b (s ⊗ₜ x)) (hamiltonian b (s' ⊗ₜ y))) =
+      affinePoisson b' hκ' hκs' (hamiltonianMap b b' q ℓ (hamiltonian b (s ⊗ₜ x)))
+        (hamiltonianMap b b' q ℓ (hamiltonian b (s' ⊗ₜ y))) := by
+  rw [affinePoisson_hamiltonian_hamiltonian, map_sub, AlgHom.commutes]
+  simp [LieAlgebra.ExtendScalars.bracket_tmul, hq, hqκ, hℓ]
+
+/-- **Functoriality of the affine Poisson bracket.** The substitution `H_x ↦ H_(q x) + ℓ(x₋₁)` is a
+Poisson homomorphism if `q` is a homomorphism of Lie algebras with `κ'(q x, q y) = κ(x, y)`, and `ℓ`
+is a character of `L`. -/
+theorem isPoissonHom_hamiltonianMap (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
+    (hκ' : κ'.lieInvariant L') (hκs' : κ'.IsSymm) (hq : ∀ x y : L, q ⁅x, y⁆ = ⁅q x, q y⁆)
+    (hqκ : ∀ x y, κ' (q x) (q y) = κ x y) (hℓ : ∀ x y : L, ℓ ⁅x, y⁆ = 0) :
+    PoissonBracket.IsPoissonHom (affinePoisson b hκ hκs) (affinePoisson b' hκ' hκs')
+      (hamiltonianMap b b' q ℓ) := by
+  refine PoissonBracket.isPoissonHom_of_dense_adjoin dense_adjoin_range_coord
+    (continuous_hamiltonianMap ..)
+    (fun g ↦ (continuous_affinePoisson b hκ hκs).comp (.prodMk_right g))
+    (fun g ↦ (continuous_affinePoisson b' hκ' hκs').comp (.prodMk_right g)) ?_
+  rintro _ ⟨⟨i, j⟩, rfl⟩ _ ⟨⟨i', j'⟩, rfl⟩
+  simp only [← hamiltonian_single_tmul b]
+  exact hamiltonianMap_affinePoisson_hamiltonian_tmul_tmul b b' q ℓ hκ hκs hκ' hκs' (hq _ _)
+    (hqκ _ _) (hℓ _ _) _ _
+
+end Functoriality
 
 end TauCeti.CurrentAlgebra

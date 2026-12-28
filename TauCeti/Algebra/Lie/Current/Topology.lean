@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Lie.Current.Basic
 
 /-!
@@ -44,6 +45,9 @@ of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor p
   currents which shift orders by a bounded amount are continuous.
 * `TauCeti.CurrentAlgebra.continuous_linearMap`: maps of currents linear over the Laurent series are
   continuous when the source has finitely generated coefficients.
+* `TauCeti.CurrentAlgebra.continuous_baseChange`, `TauCeti.CurrentAlgebra.isLocallyConstant_coeff`:
+  the maps of currents induced by linear maps of coefficients are continuous, and the coefficients
+  are locally constant.
 * `TauCeti.CurrentAlgebra.continuous_lie`: the bracket of formal currents is continuous.
 * `TauCeti.CurrentAlgebra.instT2Space`, `TauCeti.CurrentAlgebra.instCompleteSpace`: the topology is
   Hausdorff over a projective coefficient module, and complete over a finitely generated one.
@@ -198,6 +202,20 @@ source is finitely generated. -/
 theorem continuous_linearMap [Module.Finite R L] {L' : Type*} [AddCommGroup L'] [Module R L']
     (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') : Continuous F :=
   continuous_of_exists_forall_map_mem_orderSubmodule F (exists_forall_map_mem_orderSubmodule F)
+
+variable {R L} in
+/-- The extension of scalars of a linear map of coefficient modules is continuous on formal
+currents. -/
+theorem continuous_baseChange {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V) :
+    Continuous (f.baseChange R⸨X⸩ : currentAlgebra R L → currentAlgebra R V) :=
+  continuous_of_exists_forall_map_mem_orderSubmodule (f.baseChange R⸨X⸩)
+    ⟨0, fun N _ hu ↦ by rw [zero_add]; exact baseChange_mem_orderSubmodule f hu⟩
+
+/-- The coefficients of a formal current are locally constant functions of the current. -/
+theorem isLocallyConstant_coeff (n : ℤ) : IsLocallyConstant (coeff R L n) := by
+  refine (IsLocallyConstant.iff_eventually_eq _).2 fun u ↦ ?_
+  filter_upwards [(hasBasis_nhds R L u).mem_of_mem (i := n + 1) trivial] with v hv
+  rw [← sub_eq_zero, ← map_sub, coeff_eq_zero_of_mem_orderSubmodule R L hv (by omega)]
 
 /-- The order topology is Hausdorff over a projective coefficient module. -/
 instance instT2Space [Module.Projective R L] : T2Space (currentAlgebra R L) := by

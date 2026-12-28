@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.Weights.InvariantForm
 public import TauCeti.Algebra.Lie.Weights.Projection
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
@@ -57,6 +58,9 @@ functions on the weights `H*`, the restriction evaluates a polynomial on `L*` at
 * `TauCeti.killingCartanProjection_eq_zero_of_mem_negativeNilradical` and
   `TauCeti.killingCartanProjection_eq_zero_of_mem_positiveNilradical`: for a base `b` of the root
   system, the projection vanishes on both nilradicals.
+* `LinearMap.BilinForm.lieInvariant.apply_killingCartanProjection`: `Φ(h, π x) = Φ(h, x)` for every
+  invariant form `Φ` and `h ∈ H`, and `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: a
+  nondegenerate invariant form is nondegenerate on `H`.
 * `TauCeti.lieCartanRestriction_ι_cartan` and `TauCeti.lieCartanRestriction_ι_root`: the same for
   the restriction map on generators.
 * `TauCeti.coe_killingCartanProjection`: the projection is the projection
@@ -167,16 +171,22 @@ theorem killingExtend_eq_comp_killingCartanProjection (lam : Dual K H) :
     traceForm_comm]
 
 variable {H} in
-/-- **The projection vanishes on the nonzero root spaces**: a vector in the root space of a nonzero
-`χ` is Killing-orthogonal to `H`, the root space of `0`. -/
-theorem killingCartanProjection_eq_zero_of_mem_rootSpace {χ : H → K}
-    (hχ : χ ≠ 0) {x : L} (hx : x ∈ rootSpace H χ) : killingCartanProjection H x = 0 := by
-  have hmem : x ∈ posFittingComp K H L :=
-    LieModule.genWeightSpace_le_posFittingComp_of_ne_zero hχ hx
+/-- The projection vanishes on the Fitting complement of `H` in `L`, which is Killing-orthogonal
+to `H`. -/
+theorem killingCartanProjection_eq_zero_of_mem_posFittingComp {x : L}
+    (hx : x ∈ posFittingComp K H L) : killingCartanProjection H x = 0 := by
   refine ((eq_killingCartanProjection_iff H).mpr fun h ↦ ?_).symm
   rw [ZeroMemClass.coe_zero, map_zero, LinearMap.zero_apply, traceForm_comm]
   exact (killingForm_eq_zero_of_mem_zeroRoot_mem_posFitting K L H
-    (le_zeroRootSubalgebra K L H h.property) hmem).symm
+    (le_zeroRootSubalgebra K L H h.property) hx).symm
+
+variable {H} in
+/-- **The projection vanishes on the nonzero root spaces**: a vector in the root space of a nonzero
+`χ` is Killing-orthogonal to `H`, the root space of `0`. -/
+theorem killingCartanProjection_eq_zero_of_mem_rootSpace {χ : H → K}
+    (hχ : χ ≠ 0) {x : L} (hx : x ∈ rootSpace H χ) : killingCartanProjection H x = 0 :=
+  killingCartanProjection_eq_zero_of_mem_posFittingComp
+    (LieModule.genWeightSpace_le_posFittingComp_of_ne_zero hχ hx)
 
 variable {H} in
 /-- **The projection is the root-space projection at the zero weight**: when `H` splits `L`, `π` is
@@ -189,6 +199,38 @@ theorem coe_killingCartanProjection [IsTriangularizable K H L] [Nontrivial H] (x
   refine (eq_killingCartanProjection_iff H).mpr fun h ↦ ?_
   rw [killingForm_genWeightSpaceProjection, genWeightSpaceProjection_apply_of_mem]
   simp
+
+variable {H} in
+/-- **Every invariant form is computed on the Cartan subalgebra by the projection**: for an
+invariant bilinear form `Φ`, not only for the Killing form, `Φ(h, π x) = Φ(h, x)` for `h ∈ H`. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.apply_killingCartanProjection
+    {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) (h : H) (x : L) :
+    Φ h (killingCartanProjection H x) = Φ h x := by
+  -- `x - π x` lies in the Fitting complement of `H`, to which `H` is orthogonal.
+  have hH {y : L} : y ∈ genWeightSpace L (0 : H → K) ↔ y ∈ H := by
+    rw [← LieSubalgebra.mem_toLieSubmodule, ← rootSpace_zero_eq K L H]
+  obtain ⟨u, hu, m, hm, rfl⟩ := (LieSubmodule.mem_sup _ _ _).1 <|
+    (isCompl_genWeightSpace_zero_posFittingComp K H L).sup_eq_top ▸ LieSubmodule.mem_top x
+  have horth : Φ h m = 0 :=
+    eq_zero_of_mem_genWeightSpace_mem_posFitting K H L (hΦ.lieSubalgebra H) (hH.2 h.property) hm
+  have hπu : (killingCartanProjection H u : L) = u :=
+    congrArg Subtype.val (killingCartanProjection_coe H ⟨u, hH.1 hu⟩)
+  rw [map_add, map_add, horth, killingCartanProjection_eq_zero_of_mem_posFittingComp hm,
+    add_zero, add_zero, hπu]
+
+variable {H} in
+/-- **Nondegenerate invariant forms are nondegenerate on the Cartan subalgebra**: if an invariant
+form identifies `L` with its dual, then its restriction identifies `H` with its dual. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl
+    {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) (hb : Function.Bijective Φ) :
+    Function.Bijective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
+  have hinj : Function.Injective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
+    refine (injective_iff_map_eq_zero _).2 fun h hh ↦ Subtype.ext <|
+      (injective_iff_map_eq_zero _).1 hb.injective _ <| LinearMap.ext fun x ↦ ?_
+    rw [← hΦ.apply_killingCartanProjection]
+    exact LinearMap.congr_fun hh _
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).1 hinj⟩
 
 /-! ### The projection on the nilradicals -/
 
