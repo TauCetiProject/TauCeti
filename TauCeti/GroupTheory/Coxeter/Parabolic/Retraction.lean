@@ -21,7 +21,8 @@ of `f` to `1` respects the relations of `N`, so it defines a homomorphism
 and its kernel is the normal closure of the generators outside the range of `f`. So `W` is the
 semidirect product of that normal closure by `W'`.
 
-The map `f` is injective, since `M i j = 1` only for `i = j`.
+The map `f` is injective (`CoxeterMatrix.injective_of_forall_eq`), since `M i j = 1` only for
+`i = j`.
 
 ## Main definitions
 
@@ -43,13 +44,6 @@ variable {B B' W W' : Type*} [Group W] [Group W'] {M : CoxeterMatrix B} {N : Cox
   (cs : CoxeterSystem N W) (cs' : CoxeterSystem M W') {f : B → B'}
   (hf : ∀ i j, M i j = N (f i) (f j)) (heven : ∀ i, ∀ j ∉ Set.range f, Even (N j (f i)))
 
-include hf in
-/-- A map of index types along which the Coxeter matrices agree is injective. -/
-private theorem injective_of_forall_eq : Function.Injective f := by
-  intro i j h
-  by_contra hne
-  exact M.off_diagonal i j hne (by rw [hf, h, N.diagonal])
-
 /-- The images of the simple reflections under the retraction: `sᵢ` at `f i`, and `1` outside the
 range of `f`. -/
 private noncomputable def retractionFun (f : B → B') : B' → W' :=
@@ -57,7 +51,7 @@ private noncomputable def retractionFun (f : B → B') : B' → W' :=
 
 include hf in
 private theorem retractionFun_apply (i : B) : retractionFun cs' f (f i) = cs'.simple i :=
-  (injective_of_forall_eq hf).extend_apply _ _ i
+  (CoxeterMatrix.injective_of_forall_eq hf).extend_apply _ _ i
 
 private theorem retractionFun_of_notMem {j : B'} (hj : j ∉ Set.range f) :
     retractionFun cs' f j = 1 :=
