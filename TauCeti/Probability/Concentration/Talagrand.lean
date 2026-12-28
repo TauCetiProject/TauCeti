@@ -248,8 +248,8 @@ private theorem integral_expSqInfDist_cons_le_of_projection {n : ℕ} {μ : Fin 
     apply Real.exp_le_exp.mpr
     have hx := infDist_cons_sq_le_of_projection hline (WithLp.toLp 2 x)
     exact div_le_div_of_nonneg_right (by linarith only [hx]) (by norm_num)
-  have he : Real.exp (1 / 4 : ℝ) ≤ 2 := by
-    simpa using Real.exp_mul_rpow_neg_max_le le_rfl zero_le_one
+  have he : Real.exp (1 / 4 : ℝ) ≤ 2 :=
+    (Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)).trans (by norm_num)
   calc
     (∫ x, H x ∂Measure.pi μ) ≤ ∫ x, Real.exp (1 / 4) * G x ∂Measure.pi μ :=
       integral_mono hH (hG.const_mul _) hle

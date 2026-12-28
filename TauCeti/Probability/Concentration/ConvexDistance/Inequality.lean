@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.TwoSub
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
+import TauCeti.MeasureTheory.Measure.Prod.EssentialProjection
 
 /-!
 # Talagrand's convex distance inequality
@@ -94,8 +94,8 @@ private theorem expSq_anti {A B : Set (∀ i, α i)} (h : A ⊆ B) (x : ∀ i, �
 
 private theorem exp_coe_mul_div (c : ℝ≥0) (t : ℝ≥0∞) :
     EReal.exp ((c * t / 4 : ℝ≥0∞) : EReal) = EReal.exp ((t / 4 : ℝ≥0∞) : EReal) ^ (c : ℝ) := by
-  rw [← EReal.exp_mul, mul_div_assoc, EReal.coe_ennreal_mul, mul_comm]
-  rfl
+  rw [← EReal.exp_mul, mul_div_assoc, EReal.coe_ennreal_mul, mul_comm,
+    EReal.coe_nnreal_eq_coe_real]
 
 /-- The factor `exp (η ^ 2 / 4) * F ^ θ * G ^ η` of the induction step, with `η = 1 - θ`. -/
 private noncomputable def interp (θ : ℝ≥0) (F G : ℝ≥0∞) : ℝ≥0∞ :=
@@ -125,9 +125,8 @@ private theorem expSq_cons_le {n : ℕ} {α : Fin (n + 1) → Type*} {A : Set (�
   have hη : (((1 - θ : ℝ≥0) ^ 2 / 4 : ℝ) : EReal) =
       (((1 - θ : ℝ≥0) ^ 2 / 4 : ℝ≥0∞) : EReal) := by
     rw [show ((1 - θ : ℝ≥0) ^ 2 / 4 : ℝ≥0∞) = ((1 - θ : ℝ≥0) ^ 2 / 4 : ℝ≥0) by
-      push_cast; norm_num, EReal.coe_nnreal_eq_coe_real]
-    push_cast
-    rfl
+      push_cast; norm_num, EReal.coe_nnreal_eq_coe_real, NNReal.coe_div, NNReal.coe_pow,
+      NNReal.coe_ofNat]
   rw [hη, ← EReal.coe_ennreal_add, ← EReal.coe_ennreal_add, EReal.coe_ennreal_le_coe_ennreal_iff,
     ← ENNReal.add_div, ← ENNReal.add_div, ← add_assoc]
   gcongr
@@ -200,58 +199,22 @@ private theorem lintegral_interp_le {X : Type*} [MeasurableSpace X] {Q : Measure
   exact ENNReal.lintegral_mul_norm_pow_le hF.aemeasurable hG.aemeasurable θ.coe_nonneg
     (NNReal.coe_nonneg _) (by rw [← NNReal.coe_add, add_tsub_cancel_of_le hθ, NNReal.coe_one])
 
+/-- The numerical step that closes the induction. -/
+private theorem mul_two_sub_le_one {m : ℝ≥0∞} (hm : m ≤ 1) : m * (2 - m) ≤ 1 := by
+  lift m to ℝ≥0 using (hm.trans_lt ENNReal.one_lt_top).ne
+  have hm' : m ≤ 1 := by exact_mod_cast hm
+  have h : m * (2 - m) ≤ 1 := by
+    rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_sub (hm'.trans one_le_two)]
+    push_cast
+    nlinarith [sq_nonneg ((m : ℝ) - 1)]
+  exact_mod_cast h
+
 /-! ### Splitting off a coordinate -/
 
 section Split
 
 variable {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
   (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)]
-
-/-- Integrate over a product space first over the tail and then over the first coordinate. -/
-private theorem lintegral_pi_succ_le (F : (∀ i, α i) → ℝ≥0∞) :
-    ∫⁻ x, F x ∂Measure.pi P ≤
-      ∫⁻ w, ∫⁻ y, F (Fin.cons w y) ∂Measure.pi (fun i : Fin n ↦ P i.succ) ∂P 0 := by
-  rw [← (Measure.measurePreserving_finCons_succ P).lintegral_comp_emb
-    TauCeti.MeasureTheory.measurableEmbedding_finCons]
-  exact lintegral_prod_le _
-
-/-- The first coordinates completing a point of the essential projection of `A` have positive
-probability. The essential projection contains almost every point of almost every section of `A`,
-and it is null only if `A` is. -/
-private theorem measure_section_le_and_ne_zero {A : Set (∀ i, α i)} (hA : MeasurableSet A)
-    {B : Set (∀ i : Fin n, α i.succ)} (hB : B = {y | P 0 {w | Fin.cons w y ∈ A} ≠ 0}) :
-    (∀ᵐ w ∂P 0, Measure.pi (fun i : Fin n ↦ P i.succ) {y | Fin.cons w y ∈ A} ≤
-      Measure.pi (fun i : Fin n ↦ P i.succ) B) ∧
-    (Measure.pi P A ≠ 0 → Measure.pi (fun i : Fin n ↦ P i.succ) B ≠ 0) := by
-  set Q := Measure.pi fun i : Fin n ↦ P i.succ
-  set A' := (fun z : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons z.1 z.2 : ∀ i, α i)) ⁻¹' A
-  have hpres := Measure.measurePreserving_finCons_succ P
-  have hA' : MeasurableSet A' := hpres.measurable hA
-  have hBm : MeasurableSet B := by
-    rw [hB]
-    exact (measurable_measure_prodMk_right hA') (measurableSet_singleton 0).compl
-  constructor
-  · have hnull : (P 0).prod Q (A' \ Prod.snd ⁻¹' B) = 0 := by
-      rw [Measure.prod_apply_symm (hA'.diff (measurable_snd hBm)), lintegral_eq_zero_iff
-        (measurable_measure_prodMk_right (hA'.diff (measurable_snd hBm)))]
-      refine .of_forall fun y ↦ ?_
-      by_cases hy : y ∈ B
-      · refine measure_mono_null (t := ∅) (fun w hw ↦ hw.2 hy) measure_empty
-      · refine measure_mono_null (t := {w | Fin.cons w y ∈ A}) (fun w hw ↦ hw.1) ?_
-        simpa [hB] using hy
-    filter_upwards [Measure.measure_ae_null_of_prod_null hnull] with w hw
-    refine (measure_mono fun y hy ↦ ?_).trans
-      ((measure_union_le B (Prod.mk w ⁻¹' (A' \ Prod.snd ⁻¹' B))).trans_eq (by
-        simpa using hw))
-    by_cases hyB : y ∈ B
-    · exact .inl hyB
-    · exact .inr ⟨hy, hyB⟩
-  · refine fun h hB₀ ↦ h ?_
-    rw [← hpres.measure_preimage hA.nullMeasurableSet, Measure.prod_apply_symm hA',
-      lintegral_eq_zero_iff (measurable_measure_prodMk_right hA')]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hB₀] with y hy
-    rw [hB, mem_ofPred_eq, not_not] at hy
-    exact hy
 
 /-- The integral estimate of the induction step. The set `B` is the essential projection of `A`,
 and `F` and `G` bound the exponentials for the sections and for `B`. -/
@@ -269,12 +232,20 @@ private theorem measure_mul_lintegral_interp_le {A : Set (∀ i, α i)} (hA : Me
       ∂Measure.pi P ≤ 1 := by
   obtain hA₀ | hA₀ := eq_or_ne (Measure.pi P A) 0
   · simp [hA₀]
-  obtain ⟨hsec, hproj⟩ := measure_section_le_and_ne_zero P hA hB
   set Q := Measure.pi fun i : Fin n ↦ P i.succ
-  have hp := hproj hA₀
+  have hpres := Measure.measurePreserving_finCons_succ P
+  have hsec : ∀ᵐ w ∂P 0, Q {y | Fin.cons w y ∈ A} ≤ Q B := by
+    simpa only [hB, mem_preimage] using
+      ae_measure_prodMk_left_le_measure_setOf_ne_zero (ν := Q) (hpres.measurable hA)
+  have hp : Q B ≠ 0 := by
+    have h := measure_setOf_measure_prodMk_right_ne_zero_eq_zero_iff (μ := P 0) (ν := Q)
+      (hpres.measurable hA)
+    rw [hpres.measure_preimage hA.nullMeasurableSet] at h
+    simp only [mem_preimage] at h
+    rw [hB]
+    exact h.not.2 hA₀
   have hp' : Q B ≠ ∞ := measure_ne_top _ _
   set u : α 0 → ℝ≥0∞ := fun w ↦ Q {y | Fin.cons w y ∈ A} / Q B with hu
-  have hpres := Measure.measurePreserving_finCons_succ P
   have hq : Measurable fun w ↦ Q {y | Fin.cons w y ∈ A} :=
     measurable_measure_prodMk_left (hpres.measurable hA)
   have hum : Measurable u := hq.div_const _
@@ -286,11 +257,11 @@ private theorem measure_mul_lintegral_interp_le {A : Set (∀ i, α i)} (hA : Me
     simp only [hu, div_eq_mul_inv]
     rw [lintegral_mul_const _ hq, ← hpres.measure_preimage hA.nullMeasurableSet,
       Measure.prod_apply (hpres.measurable hA)]
-    rfl
+    simp only [preimage, mem_ofPred_eq, Q]
   have hm₁ : ∫⁻ w, u w ∂P 0 ≤ 1 := (lintegral_mono_ae hu₁).trans_eq (by simp)
   have hint : ∫⁻ x, interp (talagrandExponent (u (x 0))) (F (x 0) (Fin.tail x)) (G (Fin.tail x))
       ∂Measure.pi P ≤ (2 - ∫⁻ w, u w ∂P 0) * (Q B)⁻¹ := by
-    refine (lintegral_pi_succ_le P _).trans ?_
+    refine (Measure.lintegral_pi_le_lintegral_finCons P _).trans ?_
     calc
       _ ≤ ∫⁻ w, (2 - u w) * (Q B)⁻¹ ∂P 0 := by
         refine lintegral_mono_ae ?_
@@ -304,15 +275,7 @@ private theorem measure_mul_lintegral_interp_le {A : Set (∀ i, α i)} (hA : Me
   calc
     _ ≤ Measure.pi P A * ((2 - ∫⁻ w, u w ∂P 0) * (Q B)⁻¹) := by gcongr
     _ = (∫⁻ w, u w ∂P 0) * (2 - ∫⁻ w, u w ∂P 0) := by rw [hm]; ring
-    _ ≤ 1 := by
-      generalize ∫⁻ w, u w ∂P 0 = m at hm₁
-      lift m to ℝ≥0 using (hm₁.trans_lt ENNReal.one_lt_top).ne
-      have hm₁' : m ≤ 1 := by exact_mod_cast hm₁
-      have h : m * (2 - m) ≤ 1 := by
-        rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_sub (hm₁'.trans one_le_two)]
-        push_cast
-        nlinarith [sq_nonneg ((m : ℝ) - 1)]
-      exact_mod_cast h
+    _ ≤ 1 := mul_two_sub_le_one hm₁
 
 end Split
 
@@ -361,11 +324,11 @@ private theorem exists_measurable_family (n : ℕ) :
     have hC : MeasurableSet C := hcons hA
     set B : Set (Ω × ∀ i : Fin n, α i.succ) := {z | P 0 {w | (z.1, Fin.cons w z.2) ∈ A} ≠ 0}
     have hB : MeasurableSet B := by
-      have h : Measurable fun z : (Ω × ∀ i : Fin n, α i.succ) × α 0 ↦
-          (z.1.1, (Fin.cons z.2 z.1.2 : ∀ i, α i)) :=
-        hcons.comp (((measurable_fst.comp measurable_fst).prodMk measurable_snd).prodMk
-          (measurable_snd.comp measurable_fst))
-      exact (measurable_measure_prodMk_left (h hA)) (measurableSet_singleton 0).compl
+      have h : Measurable fun z : α 0 × (Ω × ∀ i : Fin n, α i.succ) ↦
+          (z.2.1, (Fin.cons z.1 z.2.2 : ∀ i, α i)) :=
+        hcons.comp (((measurable_fst.comp measurable_snd).prodMk measurable_fst).prodMk
+          (measurable_snd.comp measurable_snd))
+      exact measurableSet_setOf_measure_prodMk_right_ne_zero (h hA)
     obtain ⟨F, hF, hFC, hF₁⟩ := ih (fun i ↦ P i.succ) hC
     obtain ⟨G, hG, hGB, hG₁⟩ := ih (fun i ↦ P i.succ) hB
     have htail : Measurable (Fin.tail : (∀ i, α i) → ∀ i : Fin n, α i.succ) :=
@@ -412,8 +375,9 @@ private theorem exists_measurable_expSq_le {A : Set (∀ i, α i)} (hA : Measura
     have h : convexDistance (f ⁻¹' A) (f.symm x) = convexDistance A (f (f.symm x)) :=
       convexDistance_preimage_piCongrLeft e A (f.symm x)
     rw [f.apply_symm_apply] at h
-    rw [expSq, ← h]
-    rfl
+    have hA' : Prod.mk PUnit.unit ⁻¹' (Prod.snd ⁻¹' (f ⁻¹' A)) = f ⁻¹' A := by
+      ext; simp only [mem_preimage]
+    rw [expSq, expSq, hA', ← h]
   · rw [← hf.lintegral_comp_emb f.measurableEmbedding, ← hf.measure_preimage hA.nullMeasurableSet]
     simp only [f.symm_apply_apply]
     exact hH₁ .unit

@@ -46,8 +46,7 @@ theorem exp_mul_rpow_neg_max_le {u : ℝ} (hu₀ : 0 ≤ u) (hu₁ : u ≤ 1) :
   obtain h | h := le_total u (1 / 2)
   · have hexp : exp (1 / 4 : ℝ) ≤ 4 / 3 :=
       (exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)).trans_eq (by norm_num)
-    rw [max_eq_left (by linarith)]
-    norm_num
+    rw [max_eq_left (by linarith), sub_zero, one_pow, neg_zero, rpow_zero, mul_one]
     linarith
   have hu : 0 < u := by linarith
   -- With `b = 1 - θ`, bound `exp (b ^ 2 / 4)` by a rational function and `u ^ (-θ)` by the

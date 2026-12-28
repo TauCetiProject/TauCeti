@@ -317,7 +317,9 @@ theorem convexDistance_cons_sq_le {n : ℕ} {α : Fin (n + 1) → Type*} (A : Se
   suffices hsqrt : convexDistance A (Fin.cons w x) ≤ NNReal.sqrt R by
     calc
       _ ≤ (NNReal.sqrt R : ℝ≥0∞) ^ 2 := by gcongr
-      _ = _ := by rw [← ENNReal.coe_pow, NNReal.sq_sqrt, hR]; push_cast; rfl
+      _ = _ := by
+        rw [← ENNReal.coe_pow, NNReal.sq_sqrt, hR]
+        simp only [ENNReal.coe_add, ENNReal.coe_mul, ENNReal.coe_pow]
   rw [convexDistance_def]
   refine iSup₂_le fun a ha ↦ ?_
   set I := ⨅ y ∈ A, ∑ i, if (Fin.cons w x : ∀ i, α i) i = y i then 0 else (a i : ℝ≥0∞)
