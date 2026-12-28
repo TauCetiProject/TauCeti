@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Maps
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Orientation.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Equiv
 
 import Mathlib.Tactic.TypeStar
 import TauCeti.GroupTheory.Perm.Basic
