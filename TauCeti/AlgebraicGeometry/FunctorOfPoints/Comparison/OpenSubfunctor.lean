@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 public import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
@@ -381,41 +382,30 @@ theorem openSubfunctor_eq_preimage_openPoints (A : CommAlgCat.{u} R) (I : Ideal 
 
 /-! ### Open immersions -/
 
-variable (X) in
-/-- The open `U` of `X`, as an LRS-scheme over `Spec R`, with its inclusion into `X`. -/
-noncomputable abbrev openOverι (U : X.left.Opens) : Over.mk (U.ι ≫ X.hom) ⟶ X :=
-  Over.homMk U.ι
-
-instance (U : X.left.Opens) : IsOpenImmersion (openOverι X U).left :=
-  inferInstanceAs (IsOpenImmersion U.ι)
-
-instance (U : X.left.Opens) : Mono (openOverι X U) :=
-  (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono U.ι))
-
 /-- A morphism `f : Y ⟶ X` all of whose points land in an open `U` factors on points through `U`. -/
 private noncomputable def pointsLiftToOpen {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
     (U : X.left.Opens) (h : ∀ (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (y : ((pointsFunctor R).obj Y).obj A),
-      Set.range (y ≫ f).left ⊆ Set.range (openOverι X U).left) :
-    (pointsFunctor R).obj Y ⟶ (pointsFunctor R).obj (Over.mk (U.ι ≫ X.hom)) where
+      Set.range (y ≫ f).left ⊆ Set.range (Scheme.overOpensι X U).left) :
+    (pointsFunctor R).obj Y ⟶ (pointsFunctor R).obj (Scheme.overOpens X U) where
   app A := TypeCat.ofHom fun y ↦
-    (overHomEquivOfIsOpenImmersion (openOverι X U)).symm ⟨y ≫ f, h A y⟩
+    (overHomEquivOfIsOpenImmersion (Scheme.overOpensι X U)).symm ⟨y ≫ f, h A y⟩
   naturality A B g := by
     ext y
-    refine (cancel_mono (openOverι X U)).1 ?_
+    refine (cancel_mono (Scheme.overOpensι X U)).1 ?_
     -- Unfold both sides to composites in `Over (Spec R)`: the values of the points functor are
     -- hom types only up to unfolding, so `pointsFunctor_obj_map_apply` does not rewrite here.
-    change (overHomEquivOfIsOpenImmersion (openOverι X U)).symm
-        ⟨((algSpec (CommRingCat.of R)).map g.unop ≫ y) ≫ f, h B _⟩ ≫ openOverι X U =
+    change (overHomEquivOfIsOpenImmersion (Scheme.overOpensι X U)).symm
+        ⟨((algSpec (CommRingCat.of R)).map g.unop ≫ y) ≫ f, h B _⟩ ≫ Scheme.overOpensι X U =
       ((algSpec (CommRingCat.of R)).map g.unop ≫
-        (overHomEquivOfIsOpenImmersion (openOverι X U)).symm ⟨y ≫ f, h A y⟩) ≫
-          openOverι X U
+        (overHomEquivOfIsOpenImmersion (Scheme.overOpensι X U)).symm ⟨y ≫ f, h A y⟩) ≫
+          Scheme.overOpensι X U
     rw [overHomEquivOfIsOpenImmersion_symm_comp, Category.assoc,
       overHomEquivOfIsOpenImmersion_symm_comp]
     exact Category.assoc _ _ _
 
 private theorem pointsLiftToOpen_app_comp {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
     (U : X.left.Opens) (h) (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (y : ((pointsFunctor R).obj Y).obj A) :
-    (pointsLiftToOpen f U h).app A y ≫ openOverι X U = y ≫ f :=
+    (pointsLiftToOpen f U h).app A y ≫ Scheme.overOpensι X U = y ≫ f :=
   overHomEquivOfIsOpenImmersion_symm_comp _ _
 
 /-- If the points of `f : Y ⟶ X` factor bijectively through an open `U`, then `f` is an open
@@ -428,7 +418,7 @@ private theorem isOpenImmersion_of_isIso_pointsLiftToOpen {Y : Over (Spec (CommR
     rw [Functor.FullyFaithful.map_preimage]
     infer_instance
   have : IsIso m := (fullyFaithfulPointsFunctor R).isIso_of_isIso_map m
-  have hm : m ≫ openOverι X U = f := (fullyFaithfulPointsFunctor R).map_injective (by
+  have hm : m ≫ Scheme.overOpensι X U = f := (fullyFaithfulPointsFunctor R).map_injective (by
     rw [Functor.map_comp, Functor.FullyFaithful.map_preimage]
     ext A y
     exact pointsLiftToOpen_app_comp f U h A y)
@@ -461,7 +451,7 @@ theorem isOpenImmersion_iff_pointsFunctor {Y : Over (Spec (CommRingCat.of R))} (
         ((pointsFunctor R).map f).app A y = G.ι.app A (e.hom.app A y) := by
       rw [he, NatTrans.comp_app, ConcreteCategory.comp_apply]
     have hmem (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (y : ((pointsFunctor R).obj Y).obj A) :
-        Set.range (y ≫ f).left ⊆ Set.range (openOverι X U).left := by
+        Set.range (y ≫ f).left ⊆ Set.range (Scheme.overOpensι X U).left := by
       have h : ((pointsFunctor R).map f).app A y ∈ (openPoints X U).obj A := by
         rw [openPoints_opens hG, hpt]
         exact (e.hom.app A y).property
@@ -471,17 +461,18 @@ theorem isOpenImmersion_iff_pointsFunctor {Y : Over (Spec (CommRingCat.of R))} (
       intro A
       rw [isIso_iff_bijective]
       refine ⟨fun y y' hyy ↦ ?_, fun z ↦ ?_⟩
-      · have h := congrArg (· ≫ openOverι X U) hyy
+      · have h := congrArg (· ≫ Scheme.overOpensι X U) hyy
         simp only [pointsLiftToOpen_app_comp] at h
         -- Fold `y ≫ f` back to `(pointsFunctor R).map f` applied to `y`: rewriting with
         -- `pointsFunctor_map_app_apply` fails, `y` being a hom only up to unfolding.
         change ((pointsFunctor R).map f).app A y = ((pointsFunctor R).map f).app A y' at h
         rw [hpt, hpt] at h
         exact (isIso_iff_bijective (e.hom.app A)).1 inferInstance |>.1 (Subtype.val_injective h)
-      · have hz : z ≫ openOverι X U ∈ G.obj A := by
+      · have hz : z ≫ Scheme.overOpensι X U ∈ G.obj A := by
           rw [← openPoints_opens hG]
           exact (Scheme.Hom.range_comp_subset_range z.left _).trans (Scheme.Opens.range_ι U).le
-        refine ⟨e.inv.app A ⟨z ≫ openOverι X U, hz⟩, (cancel_mono (openOverι X U)).1 ?_⟩
+        refine ⟨e.inv.app A ⟨z ≫ Scheme.overOpensι X U, hz⟩,
+          (cancel_mono (Scheme.overOpensι X U)).1 ?_⟩
         rw [pointsLiftToOpen_app_comp]
         -- Fold `_ ≫ f` back to `(pointsFunctor R).map f`, as in the injectivity half.
         change ((pointsFunctor R).map f).app A _ = _

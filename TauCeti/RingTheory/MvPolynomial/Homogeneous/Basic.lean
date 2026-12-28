@@ -205,6 +205,16 @@ theorem eval_smul_ne_zero_iff {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
     _root_.MvPolynomial.eval (s • x) p ≠ 0 ↔ _root_.MvPolynomial.eval x p ≠ 0 := by
   rw [hp.eval_smul, mul_ne_zero_iff, and_iff_right (pow_ne_zero _ hs)]
 
+/-- A nonzero linear form has a nonzero coefficient at some variable. -/
+theorem exists_coeff_single_ne_zero {σ R : Type*} [CommSemiring R] {l : MvPolynomial σ R}
+    (hl : l.IsHomogeneous 1) (hl0 : l ≠ 0) : ∃ j : σ, l.coeff (Finsupp.single j 1) ≠ 0 := by
+  obtain ⟨d, hd⟩ := _root_.MvPolynomial.exists_coeff_ne_zero hl0
+  have he : d.degree = 1 := by
+    rw [Finsupp.degree_eq_weight_one]
+    exact hl hd
+  obtain ⟨j, rfl⟩ := (Finsupp.range_single_one ▸ he : d ∈ Set.range fun j ↦ Finsupp.single j 1)
+  exact ⟨j, hd⟩
+
 /-- The coefficient of `X_j ^ n` in a homogeneous polynomial of degree `n` is its value at the
 `j`-th basis vector: every other monomial involves a variable other than `X_j`. -/
 theorem coeff_single_eq_eval {σ R : Type*} [CommSemiring R] [DecidableEq σ]

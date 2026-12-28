@@ -29,6 +29,9 @@ cocharacter `l`. Its value at a uniformizer `π` of `E` is the central element `
 * `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom A b`: the homomorphism `D(A) → J_b(A)`.
 * `TauCeti.MaxUnramifiedCompletion.cocharacterCentralizerHom A b hl`: the homomorphism
   `Aˣ → J_b(A)` given by a cocharacter `l = r ν_b`.
+* `TauCeti.MaxUnramifiedCompletion.newtonCentralizerNatTrans` and
+  `TauCeti.MaxUnramifiedCompletion.cocharacterCentralizerNatTrans`: these homomorphisms as natural
+  transformations of functors of `A`.
 
 ## Main results
 
@@ -36,7 +39,8 @@ cocharacter `l`. Its value at a uniformizer `π` of `E` is the central element `
 * `TauCeti.MaxUnramifiedCompletion.mapValue_map_newtonCentralizerHom`: it is natural in `A`.
 * `TauCeti.MaxUnramifiedCompletion.mapValue_productMap_newtonCentralizerHom`: it descends `ν_b`.
 * `TauCeti.MaxUnramifiedCompletion.mapDomain_newtonCentralizerHom`: it is functorial in `G`.
-* `TauCeti.MaxUnramifiedCompletion.fixedSubgroupConjEquiv_newtonCentralizerHom`: it is compatible
+* `TauCeti.MaxUnramifiedCompletion.twistedCentralizerBaseChangeCongr_newtonCentralizerHom`:
+  it is compatible
   with the isomorphism `J_b ≃ J_{g b σ(g)⁻¹}`.
 * `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom_one`: it is trivial for `b = 1`.
 * The same results for `cocharacterCentralizerHom`, and
@@ -64,25 +68,13 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 
 namespace MaxUnramifiedCompletion
 
-/-- The map from `G(Breve E)` to the points with values in `A ⊗[E] Breve E`. -/
-local notation "incl[" E ", " A "]" =>
-  mapValue (R := E) (H := H) (includeRight : Breve E →ₐ[E] A ⊗[E] Breve E)
-
-/-- The action of the Frobenius on the points with values in `A ⊗[E] Breve E`. -/
-local notation "frob[" E ", " A "]" =>
-  mapValue (R := E) (H := H) (map (AlgHom.id E A) (frobenius E : Breve E →ₐ[E] Breve E))
-
-/-- The group of points with values in `A` of the `σ`-centralizer of `b`: the points `g` of `G` with
-values in `A ⊗[E] Breve E` such that `b σ(g) = g b`. -/
-local notation "J[" E ", " b ", " A "]" =>
-  fixedSubgroup (MonoidHom.comp (MulAut.conj (incl[E, A] b) : _ →* _) frob[E, A])
-
 variable (A) in
 /-- **The central Newton morphism of the `σ`-centralizer** of `b ∈ G(Breve E)`, on points: the
 homomorphism `D(A) → J_b(A)` given by the Newton morphism `ν_b`, for a commutative `E`-algebra `A`.
 Here `J_b(A) = {g ∈ G(A ⊗[E] Breve E) | b σ(g) = g b}`. -/
 noncomputable def newtonCentralizerHom (b : WithConv (H →ₐ[E] Breve E)) :
-    WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A) →* J[E, b, A] :=
+    WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A) →* AlgHom.twistedCentralizerBaseChange
+      (frobenius E : Breve E →ₐ[E] Breve E) A b :=
   haveI hπ := (IsDiscreteValuationRing.exists_irreducible 𝒪[E]).choose_spec
   SlopeProtorus.newtonCentralizerHom (L := Breve E) A hπ.algebraMap_breve_ne_zero
     (AlgHomClass.commutes _ _)
@@ -124,7 +116,9 @@ theorem endOfPoint_newtonCentralizerHom {π : 𝒪[E]} (hπ : Irreducible π) {V
 /-- **The image of `D(A) → J_b(A)` is central**: the values of `ν_b` commute with `J_b(A)`. -/
 theorem newtonCentralizerHom_mem_center
     (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
-    newtonCentralizerHom A b z ∈ Subgroup.center J[E, b, A] :=
+    newtonCentralizerHom A b z ∈
+      Subgroup.center (AlgHom.twistedCentralizerBaseChange
+        (frobenius E : Breve E →ₐ[E] Breve E) A b) :=
   SlopeProtorus.newtonCentralizerHom_mem_center (L := Breve E) _ _ _ z
 
 /-- **Naturality in `A`** of the homomorphism `D(A) → J_b(A)`. -/
@@ -164,13 +158,14 @@ theorem mapDomain_newtonCentralizerHom {H' : Type*} [CommSemiring H'] [HopfAlgeb
 conjugation with `g ∈ G(Breve E)` carries the homomorphism `D(A) → J_b(A)` to the one for
 `g b σ(g)⁻¹`. So the homomorphism `D → J_b` depends only on the class of `b` in Kottwitz's set
 `B(G)`, up to these isomorphisms. -/
-theorem fixedSubgroupConjEquiv_newtonCentralizerHom (g : WithConv (H →ₐ[E] Breve E))
+theorem twistedCentralizerBaseChangeCongr_newtonCentralizerHom (g : WithConv (H →ₐ[E] Breve E))
     (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
-    (frob[E, A].fixedSubgroupConjEquiv (incl[E, A] b) (incl[E, A] g)
+    (AlgHom.twistedCentralizerBaseChangeCongr (frobenius E : Breve E →ₐ[E] Breve E) A g rfl
         (newtonCentralizerHom A b z) : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
       newtonCentralizerHom A
         (g * b * (mapValue (frobenius E : Breve E →ₐ[E] Breve E) g)⁻¹) z :=
-  SlopeProtorus.fixedSubgroupConjEquiv_newtonCentralizerHom (L := Breve E) _ _ _ g _ z
+  SlopeProtorus.twistedCentralizerBaseChangeCongr_newtonCentralizerHom
+    (L := Breve E) _ _ _ g _ z
 
 /-- For `b = 1` the homomorphism `D → J_b` is trivial. -/
 @[simp]
@@ -189,7 +184,8 @@ variable (A) in
 /-- **The homomorphism to the `σ`-centralizer given by a cocharacter `l = r ν_b`**, on points: for
 `b ∈ G(Breve E)` and a cocharacter `l` of `G` over `Breve E` which is a multiple `r ν_b`, this is
 the homomorphism `Aˣ → J_b(A)` which sends `u` to `l(u)`, for a commutative `E`-algebra `A`. -/
-noncomputable def cocharacterCentralizerHom : Aˣ →* J[E, b, A] :=
+noncomputable def cocharacterCentralizerHom : Aˣ →* AlgHom.twistedCentralizerBaseChange
+      (frobenius E : Breve E →ₐ[E] Breve E) A b :=
   haveI hπ := (IsDiscreteValuationRing.exists_irreducible 𝒪[E]).choose_spec
   SlopeProtorus.cocharacterCentralizerHom (L := Breve E) A hπ.algebraMap_breve_ne_zero
     (AlgHomClass.commutes _ _) (isInternal_slopeSpace_semilinearEndOfPoint hπ H b)
@@ -225,7 +221,9 @@ theorem endOfPoint_cocharacterCentralizerHom {V : Type*} [AddCommMonoid V] [Modu
 /-- **The values of the homomorphism `Aˣ → J_b(A)` given by `l = r ν_b` are central.** For `A = E`
 and a uniformizer `π` of `E` this says that `(r ν_b)(π)` is central in `J_b(E)`. -/
 theorem cocharacterCentralizerHom_mem_center (u : Aˣ) :
-    cocharacterCentralizerHom A hl u ∈ Subgroup.center J[E, b, A] :=
+    cocharacterCentralizerHom A hl u ∈
+      Subgroup.center (AlgHom.twistedCentralizerBaseChange
+        (frobenius E : Breve E →ₐ[E] Breve E) A b) :=
   SlopeProtorus.cocharacterCentralizerHom_mem_center (L := Breve E) _ _ _ _ u
 
 /-- **Naturality in `A`** of the homomorphism `Aˣ → J_b(A)`. -/
@@ -245,6 +243,15 @@ theorem mapValue_cocharacterCentralizerHom {B : Type*} [CommSemiring B] [Algebra
       (AlgHom.baseChangePointsMulEquiv (K := Breve E)).symm (Cocharacter.pointsHom B l
         (Units.map (ψ.comp (includeLeft : A →ₐ[E] A ⊗[E] Breve E)).toMonoidHom u)) :=
   SlopeProtorus.mapValue_cocharacterCentralizerHom (L := Breve E) _ _ _ _ ψ hψ u
+
+/-- If `r ν_b` is the base change of a cocharacter `l₀` of `G` over `E`, then the homomorphism
+`Aˣ → J_b(A) ⊆ G(A ⊗[E] Breve E)` sends `u` to the image of `l₀(u) ∈ G(A)`. -/
+theorem coe_cocharacterCentralizerHom_baseChangeCocharacter {l₀ : H →ₐc[E] LaurentPolynomial E}
+    (hl₀ : (character (Breve E) 1).comp (l₀.baseChangeCocharacter (Breve E)) =
+      (scale (Breve E) r).comp (newtonHom b)) (u : Aˣ) :
+    (cocharacterCentralizerHom A hl₀ u : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      mapValue (includeLeft : A →ₐ[E] A ⊗[E] Breve E) (Cocharacter.pointsHom A l₀ u) :=
+  SlopeProtorus.coe_cocharacterCentralizerHom_baseChangeCocharacter (L := Breve E) _ _ _ _ u
 
 /-- For `b = 1` the homomorphism `𝔾ₘ → J_b` given by `l = r ν_b` is trivial. -/
 @[simp]
@@ -269,14 +276,24 @@ theorem mapDomain_cocharacterCentralizerHom {H' : Type*} [CommSemiring H'] [Hopf
 /-- **Transport under `σ`-conjugation**: the isomorphism `J_b(A) ≃ J_{b'}(A)` given by conjugation
 with `g ∈ G(Breve E)`, for `b' = g b σ(g)⁻¹`, carries the homomorphism `Aˣ → J_b(A)` given by
 `l = r ν_b` to the one given by the cocharacter `l' = r ν_{b'}`. -/
-theorem fixedSubgroupConjEquiv_cocharacterCentralizerHom (g : WithConv (H →ₐ[E] Breve E))
+theorem twistedCentralizerBaseChangeCongr_cocharacterCentralizerHom (g : WithConv (H →ₐ[E] Breve E))
     {l' : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
     (hl' : (character (Breve E) 1).comp l' = (scale (Breve E) r).comp
       (newtonHom (g * b * (mapValue (frobenius E : Breve E →ₐ[E] Breve E) g)⁻¹))) (u : Aˣ) :
-    (frob[E, A].fixedSubgroupConjEquiv (incl[E, A] b) (incl[E, A] g)
+    (AlgHom.twistedCentralizerBaseChangeCongr (frobenius E : Breve E →ₐ[E] Breve E) A g rfl
         (cocharacterCentralizerHom A hl u) : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
       cocharacterCentralizerHom A hl' u :=
-  SlopeProtorus.fixedSubgroupConjEquiv_cocharacterCentralizerHom (L := Breve E) _ _ _ _ g _ _ u
+  SlopeProtorus.twistedCentralizerBaseChangeCongr_cocharacterCentralizerHom
+    (L := Breve E) _ _ _ _ g _ _ u
+
+/-- **Comparison of `ν_b` and `r ν_b` in `J_b`.** Let `l = r ν_b` for a rational number `r`. The
+value of `D(A) → J_b(A)` at the multiple `r z` of `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
+image of `z` under the character of `D` of slope `1`. -/
+theorem newtonCentralizerHom_mapDomain_scale
+    (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
+    newtonCentralizerHom A b (BialgHom.mapDomain (scale E r) z) = cocharacterCentralizerHom A hl
+      (DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1)) :=
+  SlopeProtorus.newtonCentralizerHom_mapDomain_scale (L := Breve E) _ _ _ _ z
 
 /-- **Comparison of `ν_b` and `n ν_b` in `J_b`.** Let `l = n ν_b` for a natural number `n`. The
 `n`-th power of the value of `D(A) → J_b(A)` at `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
@@ -293,3 +310,55 @@ end Cocharacter
 end MaxUnramifiedCompletion
 
 end TauCeti
+
+/-! ### The natural transformations to `J_b` -/
+
+namespace TauCeti.MaxUnramifiedCompletion
+
+open CategoryTheory
+open _root_.AlgHom (twistedCentralizerFunctor twistedCentralizerFunctor_naturality)
+open SlopeProtorus (character scale)
+
+universe u w
+
+variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [CommSemiring H] [HopfAlgebra E H]
+
+/-- The homomorphisms `D(A) → J_b(A)` given by `ν_b`, as a natural transformation of functors on
+commutative `E`-algebras `A`. -/
+noncomputable def newtonCentralizerNatTrans (b : WithConv (H →ₐ[E] Breve E)) :
+    HopfAlgebra.pointsFunctor (R := E) (H := SlopeProtorus.CoordinateRing E) ⟶
+      twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E) b where
+  app A := GrpCat.ofHom (newtonCentralizerHom A b)
+  naturality _ _ φ := twistedCentralizerFunctor_naturality _ φ _ _ fun z ↦
+    (mapValue_map_newtonCentralizerHom b φ.hom z).symm
+
+/-- The component of `newtonCentralizerNatTrans` at `A` is `newtonCentralizerHom A b`. -/
+@[simp]
+theorem newtonCentralizerNatTrans_app (b : WithConv (H →ₐ[E] Breve E)) (A : CommAlgCat.{w} E) :
+    (newtonCentralizerNatTrans b).app A = GrpCat.ofHom (newtonCentralizerHom A b) := (rfl)
+
+variable {b : WithConv (H →ₐ[E] Breve E)} {r : ℚ}
+  {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
+  (hl : (character (Breve E) 1).comp l = (scale (Breve E) r).comp (newtonHom b))
+
+/-- The homomorphisms `Aˣ → J_b(A)` given by a cocharacter `l = r ν_b`, as a natural transformation
+of functors on commutative `E`-algebras `A`. -/
+noncomputable def cocharacterCentralizerNatTrans :
+    HopfAlgebra.pointsFunctor (R := E) (H := LaurentPolynomial E) ⟶
+      twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E) b where
+  app A := GrpCat.ofHom ((cocharacterCentralizerHom A hl).comp
+    (MultiplicativeGroup.pointsMulEquiv (R := E) (A := A)).toMonoidHom)
+  naturality _ B φ := twistedCentralizerFunctor_naturality _ φ _ _ fun z ↦
+    (congrArg (fun u ↦ (cocharacterCentralizerHom B hl u).val)
+      (MultiplicativeGroup.pointsMulEquiv_mapValue φ.hom z)).trans
+        (mapValue_map_cocharacterCentralizerHom hl φ.hom _).symm
+
+/-- The component of `cocharacterCentralizerNatTrans` at `A` is `cocharacterCentralizerHom A hl`,
+for the identification of the `A`-points of `𝔾ₘ` with `Aˣ`. -/
+@[simp]
+theorem cocharacterCentralizerNatTrans_app (A : CommAlgCat.{w} E) :
+    (cocharacterCentralizerNatTrans hl).app A = GrpCat.ofHom ((cocharacterCentralizerHom A hl).comp
+      (MultiplicativeGroup.pointsMulEquiv (R := E) (A := A)).toMonoidHom) := (rfl)
+
+end TauCeti.MaxUnramifiedCompletion

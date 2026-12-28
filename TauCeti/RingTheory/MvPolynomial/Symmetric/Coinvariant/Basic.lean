@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Polynomial.Vieta
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.Jacobson.Module.Largest
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 
@@ -593,14 +594,7 @@ theorem isCoatom_jacobson_of_forall_mk_X_mul_mem :
     have h1 : (1 : PolynomialCoinvariant K σ) ∈ J := by simp [h]
     have hz := hle h1
     simp at hz
-  have ha : IsCoatom J := isCoatom_iff_ge_of_le.2
-    ⟨hJ, fun N hN _ => le_sSup hN⟩
-  have heq : Module.jacobson A (PolynomialCoinvariant K σ) = J := by
-    apply le_antisymm (sInf_le ha)
-    apply le_sInf
-    intro N hN
-    exact le_of_eq ((hN.le_iff_eq hJ).1 (le_sSup hN.ne_top))
-  exact heq.symm ▸ ha
+  exact isCoatom_jacobson_of_forall_ne_top_le hJ fun N hN => le_sSup hN
 
 /-- A submodule of a compatible action with variable-stable submodules is proper exactly when it
 lies in the radical. -/

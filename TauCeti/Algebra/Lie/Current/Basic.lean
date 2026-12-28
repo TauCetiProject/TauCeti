@@ -256,6 +256,21 @@ theorem smul_mem_orderSubmodule {M N : ℤ} {f : R⸨X⸩} {u : currentAlgebra R
   | smul r u _ hu => simpa only [smul_comm f r] using Submodule.smul_mem _ r hu
 
 variable {R L} in
+/-- The extension of scalars of a linear map of coefficient modules preserves the orders of
+currents. -/
+theorem baseChange_mem_orderSubmodule {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V)
+    {N : ℤ} {u : currentAlgebra R L} (hu : u ∈ orderSubmodule R L N) :
+    f.baseChange R⸨X⸩ u ∈ orderSubmodule R V N := by
+  induction hu using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨g, x, hg, rfl⟩ := hu
+    rw [LinearMap.baseChange_tmul]
+    exact tmul_mem_orderSubmodule R V N hg _
+  | zero => simp
+  | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
+  | smul r u _ hu => simpa only [LinearMap.map_smul_of_tower] using Submodule.smul_mem _ r hu
+
+variable {R L} in
 /-- **Laurent-linear maps of currents shift orders by a bounded amount.** If the coefficient module
 is finitely generated, an `R⸨X⸩`-linear map between formal currents carries the currents of order at
 least `N` to currents of order at least `M + N`, for one `M` and every `N`. -/
@@ -676,6 +691,23 @@ theorem isCompl_truncSubmodule_orderSubmodule (N : ℤ) :
     rw [← add_sub_cancel (ofLoop R L (trunc R L N u)) u]
     exact Submodule.add_mem_sup (ofLoop_trunc_mem_truncSubmodule R L N u)
       (sub_ofLoop_trunc_mem_orderSubmodule R L N u)
+
+variable {R L} in
+/-- Two linear maps from the currents modulo those of order at least `N` agree as soon as they
+agree on the modes `tᵐ ⊗ x` with `m < N`. -/
+theorem quotient_orderSubmodule_hom_ext {N : ℤ} {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : (currentAlgebra R L ⧸ orderSubmodule R L N) →ₗ[R] M}
+    (h : ∀ m < N, ∀ x : L, f ((orderSubmodule R L N).mkQ (HahnSeries.single m (1 : R) ⊗ₜ[R] x)) =
+      g ((orderSubmodule R L N).mkQ (HahnSeries.single m (1 : R) ⊗ₜ[R] x))) : f = g := by
+  suffices h' : LinearMap.eqLocus (f ∘ₗ (orderSubmodule R L N).mkQ)
+      (g ∘ₗ (orderSubmodule R L N).mkQ) = ⊤ from
+    LinearMap.ext ((orderSubmodule R L N).mkQ_surjective.forall.2
+      (LinearMap.congr_fun (LinearMap.eqLocus_eq_top.1 h')))
+  rw [eq_top_iff, ← (isCompl_truncSubmodule_orderSubmodule R L N).sup_eq_top, truncSubmodule_def]
+  refine sup_le (Submodule.span_le.2 ?_) fun u hu ↦ ?_
+  · rintro _ ⟨m, hm, x, rfl⟩
+    exact h m hm x
+  · simp [(Submodule.Quotient.mk_eq_zero _).2 hu]
 
 /-- **The polynomial currents with orders in a window.** A polynomial current of order below `N`
 and at least `P` is a combination of the modes `t^m ⊗ x` with `P ≤ m < N`. -/

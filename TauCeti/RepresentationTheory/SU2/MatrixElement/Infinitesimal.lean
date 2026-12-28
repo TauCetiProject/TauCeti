@@ -51,6 +51,9 @@ with the diagonal torus, since `exp(itJ_x) = exp(i(π/2)J_z) exp(itJ_y) exp(-i(�
   `TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul`: along the one-parameter
   subgroup `eulerMiddle t = exp(itJ_y)` the matrix elements solve `D' = D (i J_y) = (i J_y) D`
   at every `t`.
+* `TauCeti.SU2.hasDerivAt_repMatrix_eulerMiddle_apply`,
+  `TauCeti.SU2.hasDerivAt_repMatrix_eulerMiddle_neg_apply`: the same in matrix form, for
+  `D(eulerMiddle t)` and `D(eulerMiddle (-t))`.
 
 ## References
 
@@ -462,6 +465,23 @@ theorem hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul (i k : Fin (d + 
   convert HasDerivAt.comp_const_add (-s) s (by rwa [neg_add_cancel]) using 3
   rw [add_neg_cancel_left]
 
+/-- **The matrix `D(eulerMiddle t)` solves `D' = D (i J_y)`**, entrywise. -/
+theorem hasDerivAt_repMatrix_eulerMiddle_apply (i k : Fin (d + 1)) (s : ℝ) :
+    HasDerivAt (fun t ↦ repMatrix d (eulerMiddle t) i k)
+      ((repMatrix d (eulerMiddle s) * lieMatrixY d) i k) s := by
+  simpa only [repMatrix_apply, Matrix.mul_apply] using
+    hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY d i k s
+
+/-- **The matrix `D(eulerMiddle (-t))` solves `D' = -(i J_y) D`**, entrywise. -/
+theorem hasDerivAt_repMatrix_eulerMiddle_neg_apply (i k : Fin (d + 1)) (s : ℝ) :
+    HasDerivAt (fun t ↦ repMatrix d (eulerMiddle (-t)) i k)
+      ((-(lieMatrixY d * repMatrix d (eulerMiddle (-s)))) i k) s := by
+  convert (hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul d i k (-s)).scomp s
+    (hasDerivAt_neg s) using 1
+  · ext t
+    simp only [Function.comp_apply, repMatrix_apply]
+  · simp only [Matrix.neg_apply, Matrix.mul_apply, repMatrix_apply, neg_one_smul]
+
 /-! ### Sums against the ladder matrices -/
 
 /-- Row sums against the raising matrix: `Σ_j (J₊)_{kj} X_j = √(k (d + 1 - k)) X_{k-1}`, for a
@@ -493,6 +513,42 @@ theorem sum_mul_raisingMatrix (X : ℕ → ℂ) (i : Fin (d + 1)) :
   · rw [Nat.sub_eq_zero_of_le hi]
     refine (Finset.sum_eq_zero fun j _ ↦ ?_).trans (by simp)
     rw [raisingMatrix_apply, ite_eq_right fun h ↦ absurd h (by omega), mul_zero]
+
+/-- Column sums against the lowering matrix: `Σ_k X_k (J₋)_{ki} = √(i (d + 1 - i)) X_{i-1}`,
+for a sequence `X` indexed by natural numbers; both sides are `0` at `i = 0`. -/
+theorem sum_mul_loweringMatrix (X : ℕ → ℂ) (i : Fin (d + 1)) :
+    ∑ k : Fin (d + 1), X k * loweringMatrix d k i =
+      Real.sqrt (((i : ℕ) * (d + 1 - i) : ℕ) : ℝ) * X (i - 1) := by
+  obtain ⟨_ | i, hi⟩ := i
+  · refine (Finset.sum_eq_zero fun k _ ↦ ?_).trans (by simp)
+    rw [loweringMatrix_apply, ite_eq_right fun h ↦ absurd h (by simp), mul_zero]
+  · rw [Fintype.sum_eq_single ⟨i, by omega⟩ fun k hk ↦ ?_]
+    · simp only [loweringMatrix_apply, ite_true, Nat.add_sub_cancel,
+        show d - (i + 1) + 1 = d + 1 - (i + 1) by omega]
+      push_cast
+      ring_nf
+    · rw [loweringMatrix_apply,
+        ite_eq_right fun h ↦ (hk (Fin.ext (Nat.add_right_cancel h))).elim, mul_zero]
+
+/-- Column sums against the matrix of `i J_x`:
+`Σ_μ X_μ (i J_x)_{μk} = (i / 2) (√(k (d + 1 - k)) X_{k-1} + √((k + 1) (d - k)) X_{k+1})`. -/
+theorem sum_mul_lieMatrixX (X : ℕ → ℂ) (k : Fin (d + 1)) :
+    ∑ μ : Fin (d + 1), X μ * lieMatrixX d μ k =
+      I / 2 * (Real.sqrt (((k : ℕ) * (d + 1 - k) : ℕ) : ℝ) * X (k - 1) +
+        Real.sqrt ((((k : ℕ) + 1) * (d - k) : ℕ) : ℝ) * X (k + 1)) := by
+  simp only [lieMatrixX_eq, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul, mul_add,
+    Finset.sum_add_distrib, mul_left_comm (X _) (I / 2), ← Finset.mul_sum,
+    sum_mul_loweringMatrix, sum_mul_raisingMatrix]
+
+/-- Column sums against the matrix of `i J_y`:
+`Σ_μ X_μ (i J_y)_{μk} = (1 / 2) (√((k + 1) (d - k)) X_{k+1} - √(k (d + 1 - k)) X_{k-1})`. -/
+theorem sum_mul_lieMatrixY (X : ℕ → ℂ) (k : Fin (d + 1)) :
+    ∑ μ : Fin (d + 1), X μ * lieMatrixY d μ k =
+      1 / 2 * (Real.sqrt ((((k : ℕ) + 1) * (d - k) : ℕ) : ℝ) * X (k + 1) -
+        Real.sqrt (((k : ℕ) * (d + 1 - k) : ℕ) : ℝ) * X (k - 1)) := by
+  simp only [lieMatrixY_eq, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul, mul_sub,
+    Finset.sum_sub_distrib, mul_left_comm (X _) (1 / 2 : ℂ), ← Finset.mul_sum,
+    sum_mul_loweringMatrix, sum_mul_raisingMatrix]
 
 /-- The lowering matrix is the raising matrix with the order of the basis reversed. -/
 theorem loweringMatrix_eq_submatrix :
