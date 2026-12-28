@@ -241,7 +241,7 @@ theorem indexEquiv_piComponentCycleEquiv_apply
 the summands to the base of the fold. -/
 @[simp]
 theorem map_piComponentCycleEquiv_base :
-    (Base.pi _ fun k ↦ (G k).base).map (F.piComponentCycleEquiv G hC) = F.base := by
+    (Base.pi fun k ↦ (G k).base).map (F.piComponentCycleEquiv G hC) = F.base := by
   classical
   refine Base.ext (Finset.ext fun v ↦ ?_)
   obtain ⟨u, rfl⟩ := (F.piComponentCycleEquiv G hC).indexEquiv.surjective v
