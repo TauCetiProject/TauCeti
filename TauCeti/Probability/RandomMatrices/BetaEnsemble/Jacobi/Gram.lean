@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.MeasureTheory.Measure.Prod.Map
+import TauCeti.Probability.Distributions.MatrixBeta.Basic
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Eigenvalues
 import TauCeti.Probability.RandomMatrices.Ginibre.Gram
 import TauCeti.Topology.Order.FiniteFamily
@@ -32,25 +32,20 @@ form a Jacobi ensemble on `(0, 1)`. In the real case `β = 1` and the parameters
 `m₁ - p` and `m₂ - p`. The ordered eigenvalues have an explicit density, normalized by Gamma
 functions in the real case and by factorials in the complex case. Moreover the ratio has the law of
 the diagonal matrix of its decreasing eigenvalues conjugated by an independent orthogonal or unitary
-matrix with Haar law, and the ratio is independent of the sum `A + B`.
+matrix with Haar law.
 
-The Gram matrices have matrix Gamma laws with the same rate, and the change of variables
-`TauCeti.SelfAdjointMatrix.map_betaRatio_add_prod_detExpMeasure` turns their product into the
-product of a matrix Beta law and a matrix Gamma law. The matrix Beta law is a function of the
-eigenvalues, so its eigenvalues form a beta ensemble. These steps are the same over `ℝ` and `ℂ` and
-are proved for both, with `β = finrank ℝ 𝕜`, for arbitrary matrix Gamma laws with parameters above
-the critical value.
+The ratio has a matrix Beta law, since the Gram matrices have matrix Gamma laws with the same rate
+(`ProbabilityTheory.HasLaw.exists_hasLaw_betaRatio_smul_detBetaMeasure`). The density of this law is
+a function of the eigenvalues, so they form a beta ensemble. These steps are proved over `ℝ` and `ℂ`
+together, with `β = finrank ℝ 𝕜`, for matrix Gamma laws with parameters above the critical value.
 
 ## Main results
 
-* `ProbabilityTheory.HasLaw.indepFun_betaRatio_add`,
-  `ProbabilityTheory.HasLaw.exists_hasLaw_betaRatio_smul_detBetaMeasure`,
-  `TauCeti.Probability.hasLaw_betaRatio_map_prod_haarProb` and
-  `TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio`: the ratio of two independent matrix
-  Gamma variables, its independence of the sum, its law and its eigenvalues.
-* `TauCeti.Probability.indepFun_betaRatio_rowGram_add_ginibreReal` and
-  `TauCeti.Probability.hasLaw_betaRatio_rowGram_ginibreReal`: the ratio of real Gaussian Gram
-  matrices is independent of their sum, and its law.
+* `TauCeti.Probability.hasLaw_betaRatio_map_prod_haarProb` and
+  `TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio`: the law of the ratio of two independent
+  matrix Gamma variables and of its eigenvalues.
+* `TauCeti.Probability.hasLaw_betaRatio_rowGram_ginibreReal`: the law of the ratio of real Gaussian
+  Gram matrices.
 * `TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreReal` and
   `TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreReal_withDensity`: the law
   of its ordered eigenvalues and their density.
@@ -143,59 +138,6 @@ section Ratio
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {A B : Ω → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)} {a b θ : ℝ} {c₁ c₂ : ℝ≥0∞}
 
-/-- The joint law of the ratio and the sum of two independent positive definite matrices whose laws
-are multiples of `detExpMeasure 𝕜 n a θ` and `detExpMeasure 𝕜 n b θ`. -/
-private theorem map_betaRatio_prodMk_add_eq_smul_prod
-    (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P) (hB : HasLaw B (c₂ • detExpMeasure 𝕜 n b θ) P)
-    (hAB : IndepFun A B P) :
-    P.map (fun ω ↦ (betaRatio (A ω) (B ω), A ω + B ω)) =
-      (c₁ * c₂) • (detBetaMeasure 𝕜 n a b).prod (detExpMeasure 𝕜 n (a + b) θ) := by
-  have hφ : Measurable fun p : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) ×
-      selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) ↦ (betaRatio p.1 p.2, p.1 + p.2) :=
-    measurable_betaRatio.prodMk (measurable_fst.add measurable_snd)
-  have h := AEMeasurable.map_map_of_aemeasurable (μ := P) hφ.aemeasurable
-    (hA.aemeasurable.prodMk hB.aemeasurable)
-  rw [(indepFun_iff_map_prod_eq_prod_map_map hA.aemeasurable hB.aemeasurable).1 hAB, hA.map_eq,
-    hB.map_eq, Measure.prod_smul_left, Measure.prod_smul_right, smul_smul,
-    Measure.map_smul _ hφ.aemeasurable, map_betaRatio_add_prod_detExpMeasure] at h
-  exact h.symm
-
-/-- **The ratio is independent of the sum.** Let `A` and `B` be independent random positive definite
-matrices over `ℝ` or `ℂ` whose laws are proportional to `(det A) ^ a * exp (-θ tr A) d_* A` and
-`(det B) ^ b * exp (-θ tr B) d_* B`, with the same `θ`. Then
-`(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is independent of `A + B`. -/
-theorem _root_.ProbabilityTheory.HasLaw.indepFun_betaRatio_add
-    (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P)
-    (hB : HasLaw B (c₂ • detExpMeasure 𝕜 n b θ) P) (hAB : IndepFun A B P) :
-    IndepFun (fun ω ↦ betaRatio (A ω) (B ω)) (fun ω ↦ A ω + B ω) P := by
-  have hR : AEMeasurable (fun ω ↦ betaRatio (A ω) (B ω)) P :=
-    measurable_betaRatio.comp_aemeasurable (hA.aemeasurable.prodMk hB.aemeasurable)
-  have hS : AEMeasurable (fun ω ↦ A ω + B ω) P := hA.aemeasurable.add hB.aemeasurable
-  have : IsProbabilityMeasure (P.map fun ω ↦ (betaRatio (A ω) (B ω), A ω + B ω)) :=
-    (Measure.isProbabilityMeasure_map_iff (hR.prodMk hS)).2 inferInstance
-  have h := Measure.eq_prod_map_fst_map_snd_of_eq_smul_prod
-    (map_betaRatio_prodMk_add_eq_smul_prod hA hB hAB)
-  rw [← Measure.fst, ← Measure.snd, Measure.fst_map_prodMk₀ hR hS,
-    Measure.snd_map_prodMk₀ hR hS] at h
-  exact (indepFun_iff_map_prod_eq_prod_map_map hR hS).2 h
-
-/-- **The matrix Beta law of the ratio, up to normalization.** Let `A` and `B` be independent random
-positive definite matrices over `ℝ` or `ℂ` whose laws are proportional to
-`(det A) ^ a * exp (-θ tr A) d_* A` and `(det B) ^ b * exp (-θ tr B) d_* B`, with the same `θ`. Then
-the law of `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is a multiple of
-`(det U) ^ (a - h) * (det (1 - U)) ^ (b - h) dU` on `0 < U < 1`, where `h = dimDivRank 𝕜 n`. -/
-theorem _root_.ProbabilityTheory.HasLaw.exists_hasLaw_betaRatio_smul_detBetaMeasure
-    (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P)
-    (hB : HasLaw B (c₂ • detExpMeasure 𝕜 n b θ) P) (hAB : IndepFun A B P) :
-    ∃ c : ℝ≥0∞, HasLaw (fun ω ↦ betaRatio (A ω) (B ω)) (c • detBetaMeasure 𝕜 n a b) P := by
-  have hR : AEMeasurable (fun ω ↦ betaRatio (A ω) (B ω)) P :=
-    measurable_betaRatio.comp_aemeasurable (hA.aemeasurable.prodMk hB.aemeasurable)
-  have hS : AEMeasurable (fun ω ↦ A ω + B ω) P := hA.aemeasurable.add hB.aemeasurable
-  have hfst := Measure.fst_map_prodMk₀ hR hS
-  rw [map_betaRatio_prodMk_add_eq_smul_prod hA hB hAB, Measure.fst,
-    Measure.map_smul _ measurable_fst.aemeasurable, Measure.map_fst_prod, smul_smul] at hfst
-  exact ⟨_, hR, hfst.symm⟩
-
 /-- **Eigenvalues and eigenvectors of the ratio.** Let `A` and `B` be independent random positive
 definite `n × n` matrices over `ℝ` or `ℂ` whose laws are proportional to
 `(det A) ^ a * exp (-θ tr A) d_* A` and `(det B) ^ b * exp (-θ tr B) d_* B`, with the same `θ` and
@@ -258,20 +200,6 @@ private theorem dimDivRank_real_sub_one_lt {m : ℕ} (h : p ≤ m) :
   have h' : (p : ℝ) ≤ m := by exact_mod_cast h
   rw [dimDivRank_real]
   linarith
-
-/-- **The ratio of real Gaussian Gram matrices is independent of their sum.** Let `p ≤ m₁` and
-`p ≤ m₂`, let `X` and `Y` be independent `p × m₁` and `p × m₂` matrices with independent standard
-Gaussian entries, and put `A = X * Xᵀ` and `B = Y * Yᵀ`. Then
-`(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is independent of `A + B`. -/
-theorem indepFun_betaRatio_rowGram_add_ginibreReal (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
-    (hX : HasLaw X (ginibreReal p m₁) P) (hY : HasLaw Y (ginibreReal p m₂) P)
-    (hXY : IndepFun X Y P) :
-    IndepFun (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
-      (fun ω ↦ rowGram (X ω) + rowGram (Y ω)) P := by
-  have := hX.isProbabilityMeasure
-  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
-  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
-  exact hA.indepFun_betaRatio_add hB (hXY.comp measurable_rowGram measurable_rowGram)
 
 /-- **Eigenvalues and eigenvectors of the ratio of real Gaussian Gram matrices.** Let `p ≤ m₁` and
 `p ≤ m₂`, let `X` and `Y` be independent `p × m₁` and `p × m₂` matrices with independent standard
@@ -369,11 +297,10 @@ theorem hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreReal_one
   have h := hasLaw_comp_orderedEigenvalues_betaRatio_rowGram_ginibreReal h₁ h₂ hX hY hXY
     (measurable_pi_apply 0) fun σ x ↦ by
       rw [Subsingleton.elim σ 1, Equiv.Perm.coe_one, Function.comp_id]
-  rw [jacobiBetaEnsemble_one_map_eval_zero _ (by rw [Nat.cast_one]; linarith)
+  rwa [jacobiBetaEnsemble_one_map_eval_zero _ (by rw [Nat.cast_one]; linarith)
     (by rw [Nat.cast_one]; linarith), Nat.cast_one,
     show ((m₁ : ℝ) - 1 - 1) / 2 + 1 = m₁ / 2 by ring,
     show ((m₂ : ℝ) - 1 - 1) / 2 + 1 = m₂ / 2 by ring] at h
-  exact h
 
 end Real
 
@@ -388,20 +315,6 @@ private theorem dimDivRank_complex_sub_one_lt {m : ℕ} (h : p ≤ m) :
   have h' : (p : ℝ) ≤ m := by exact_mod_cast h
   rw [dimDivRank_complex]
   linarith
-
-/-- **The ratio of complex Gaussian Gram matrices is independent of their sum.** Let `p ≤ m₁` and
-`p ≤ m₂`, let `X` and `Y` be independent `p × m₁` and `p × m₂` matrices with independent standard
-complex Gaussian entries, and put `A = X * Xᴴ` and `B = Y * Yᴴ`. Then
-`(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is independent of `A + B`. -/
-theorem indepFun_betaRatio_rowGram_add_ginibreComplex (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
-    (hX : HasLaw X (ginibreComplex p m₁) P) (hY : HasLaw Y (ginibreComplex p m₂) P)
-    (hXY : IndepFun X Y P) :
-    IndepFun (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
-      (fun ω ↦ rowGram (X ω) + rowGram (Y ω)) P := by
-  have := hX.isProbabilityMeasure
-  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
-  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
-  exact hA.indepFun_betaRatio_add hB (hXY.comp measurable_rowGram measurable_rowGram)
 
 /-- **Eigenvalues and eigenvectors of the ratio of complex Gaussian Gram matrices.** Let `p ≤ m₁`
 and `p ≤ m₂`, let `X` and `Y` be independent `p × m₁` and `p × m₂` matrices with independent

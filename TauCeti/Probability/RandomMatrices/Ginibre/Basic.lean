@@ -174,7 +174,7 @@ theorem map_columns_ginibreReal (m n : ℕ) :
     simp)
 
 /-- The Gram sum of the columns of `X`, as a symmetric matrix, is `X Xᵀ`. -/
-theorem coe_wishartGram_columns {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
+theorem coe_wishartGram_columns {κ : Type*} [Fintype κ] {m : ℕ} (X : Matrix (Fin m) κ ℝ) :
     ((wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :
         selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) : Matrix (Fin m) (Fin m) ℝ) =
       X * Xᵀ := by
@@ -183,7 +183,8 @@ theorem coe_wishartGram_columns {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
     Matrix.vecMulVec_apply]
 
 /-- The Gram sum of the columns of a real matrix `X` is `X Xᵀ`, the Gram matrix of its rows. -/
-theorem _root_.Matrix.wishartGram_columns_eq_rowGram {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
+theorem _root_.Matrix.wishartGram_columns_eq_rowGram {κ : Type*} [Fintype κ] {m : ℕ}
+    (X : Matrix (Fin m) κ ℝ) :
     (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) = X.rowGram :=
   Subtype.ext <| by
     rw [coe_wishartGram_columns, Matrix.coe_rowGram, Matrix.conjTranspose_eq_transpose_of_trivial]

@@ -125,12 +125,14 @@ theorem lintegral_inv_enorm_det_pow_mul_comp_matrix_mul_mul {ι : Type*} [Fintyp
   conv_rhs => rw [lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul
     hP hQ, ← lintegral_const_mul' _ _ (ENNReal.mul_ne_top (htop P) (htop Q))]
   refine lintegral_congr fun g ↦ ?_
-  rw [Matrix.det_mul, Matrix.det_mul, eNorm_mul, eNorm_mul, mul_pow, mul_pow,
-    ENNReal.mul_inv (.inr (htop Q)) (.inr (hne hQ)),
-    ENNReal.mul_inv (.inl (hne hP)) (.inl (htop P)), ← mul_assoc]
-  congr 1
-  rw [mul_right_comm (‖P.det‖ₑ ^ (finrank ℝ 𝕜 * card ι))⁻¹, ← mul_assoc, mul_mul_mul_comm,
-    ENNReal.mul_inv_cancel (hne hP) (htop P), ENNReal.mul_inv_cancel (hne hQ) (htop Q), one_mul,
-    one_mul]
+  have hp := ENNReal.mul_inv_cancel (hne hP) (htop P)
+  have hq := ENNReal.mul_inv_cancel (hne hQ) (htop Q)
+  simp only [Matrix.det_mul, eNorm_mul, mul_pow, ENNReal.mul_inv (.inr (htop Q)) (.inr (hne hQ)),
+    ENNReal.mul_inv (.inl (hne hP)) (.inl (htop P))]
+  set p := ‖P.det‖ₑ ^ (finrank ℝ 𝕜 * card ι)
+  set q := ‖Q.det‖ₑ ^ (finrank ℝ 𝕜 * card ι)
+  set r := (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * card ι))⁻¹
+  calc _ = p * p⁻¹ * (q * q⁻¹) * (r * F (P * g * Q)) := by simp only [hp, hq, one_mul]
+    _ = p * q * (p⁻¹ * r * q⁻¹ * F (P * g * Q)) := by ac_rfl
 
 end MeasureTheory

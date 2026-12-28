@@ -38,6 +38,7 @@ matrix of its square root.
   matrices `X` with `Xᴴ J X ∈ S`.
 * `Matrix.IsHermitian.gram_mul`: `hJ.gram (g * X) = hJ.gram X` if `star g * J * g = J`.
 * `Matrix.hermitianGram Y`: the Gram matrix `Yᴴ Y`, as a Hermitian matrix.
+* `Matrix.IsHermitian.gram_one`: the Gram map of the form `1` is `Matrix.hermitianGram`.
 * `Matrix.hermitianGram_unitary_mul`: `hermitianGram (u * Y) = hermitianGram Y` for `u` unitary.
 * `Matrix.rowGram X`: the Gram matrix `X Xᴴ` of the rows of `X`, as a Hermitian matrix.
 * `Matrix.rowGram_mul_unitary`: `rowGram (X * u) = rowGram X` for `u` unitary.
@@ -96,32 +97,34 @@ theorem gram_mul {g : Matrix l l 𝕜} (hg : star g * J * g = J) (X : Matrix l m
 
 end IsHermitian
 
-variable [DecidableEq l]
-
-/-- The Gram matrix `Yᴴ Y` of the columns of a matrix `Y`, as a Hermitian matrix: the Gram map
-`IsHermitian.gram` of the form `1`. -/
+/-- The Gram matrix `Yᴴ Y` of the columns of a matrix `Y`, as a Hermitian matrix. -/
 def hermitianGram (Y : Matrix l m 𝕜) : selfAdjoint.submodule ℝ (Matrix m m 𝕜) :=
-  isHermitian_one.gram Y
+  ⟨Yᴴ * Y, isHermitian_conjTranspose_mul_self Y⟩
 
 /-- The underlying matrix of `hermitianGram Y` is `Yᴴ * Y`. -/
 @[simp] theorem coe_hermitianGram (Y : Matrix l m 𝕜) :
-    (hermitianGram Y : Matrix m m 𝕜) = Yᴴ * Y := by
-  rw [hermitianGram, IsHermitian.coe_gram, Matrix.mul_one]
+    (hermitianGram Y : Matrix m m 𝕜) = Yᴴ * Y := (rfl)
+
+/-- The Gram map of the form `1` is `hermitianGram`. -/
+@[simp] theorem IsHermitian.gram_one [DecidableEq l] (h : (1 : Matrix l l 𝕜).IsHermitian) :
+    (h.gram : Matrix l m 𝕜 → _) = hermitianGram :=
+  funext fun Y ↦ Subtype.ext <| by rw [coe_gram, Matrix.mul_one, coe_hermitianGram]
 
 /-- The Gram map is invariant under left multiplication by a unitary matrix. -/
-theorem hermitianGram_unitary_mul {u : Matrix l l 𝕜} (hu : u ∈ unitaryGroup l 𝕜)
-    (Y : Matrix l m 𝕜) : hermitianGram (u * Y) = hermitianGram Y :=
-  isHermitian_one.gram_mul (by rw [Matrix.mul_one, mem_unitaryGroup_iff'.1 hu]) Y
+theorem hermitianGram_unitary_mul [DecidableEq l] {u : Matrix l l 𝕜} (hu : u ∈ unitaryGroup l 𝕜)
+    (Y : Matrix l m 𝕜) : hermitianGram (u * Y) = hermitianGram Y := by
+  rw [← isHermitian_one.gram_one,
+    isHermitian_one.gram_mul (by rw [Matrix.mul_one, mem_unitaryGroup_iff'.1 hu])]
 
 /-- The Gram map is continuous. -/
 @[fun_prop] theorem continuous_hermitianGram :
-    Continuous (hermitianGram : Matrix l m 𝕜 → _) :=
-  isHermitian_one.continuous_gram
+    Continuous (hermitianGram : Matrix l m 𝕜 → _) := by
+  classical exact (isHermitian_one (n := l) (α := 𝕜)).gram_one ▸ isHermitian_one.continuous_gram
 
 /-- The Gram map is measurable. -/
 @[fun_prop] theorem measurable_hermitianGram [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
-    Measurable (hermitianGram : Matrix l m 𝕜 → _) :=
-  isHermitian_one.measurable_gram
+    Measurable (hermitianGram : Matrix l m 𝕜 → _) := by
+  classical exact (isHermitian_one (n := l) (α := 𝕜)).gram_one ▸ isHermitian_one.measurable_gram
 
 /-- The Gram matrix `X Xᴴ` of the rows of a matrix `X`, as a Hermitian matrix: the Gram matrix
 `Matrix.hermitianGram Xᴴ` of the columns of `Xᴴ`. -/
@@ -140,8 +143,8 @@ theorem rowGram_def (X : Matrix m l 𝕜) : rowGram X = hermitianGram Xᴴ := (r
   rw [rowGram_def, coe_hermitianGram, conjTranspose_conjTranspose]
 
 /-- The Gram map of the rows is invariant under right multiplication by a unitary matrix. -/
-theorem rowGram_mul_unitary {u : Matrix l l 𝕜} (hu : u ∈ unitaryGroup l 𝕜) (X : Matrix m l 𝕜) :
-    rowGram (X * u) = rowGram X := by
+theorem rowGram_mul_unitary [DecidableEq l] {u : Matrix l l 𝕜} (hu : u ∈ unitaryGroup l 𝕜)
+    (X : Matrix m l 𝕜) : rowGram (X * u) = rowGram X := by
   rw [rowGram_def, conjTranspose_mul, ← star_eq_conjTranspose u,
     hermitianGram_unitary_mul (Unitary.star_mem hu), ← rowGram_def]
 
@@ -171,12 +174,12 @@ theorem posDef_rowGram {X : Matrix m l 𝕜} (hX : X.rank = Fintype.card m) :
   exact PosDef.mul_conjTranspose_self X ((rank_eq_card_iff_vecMul_injective X).1 hX)
 
 /-- The determinant of the row Gram matrix of a square matrix `X` is `‖det X‖ ^ 2`. -/
-theorem re_det_coe_rowGram (X : Matrix l l 𝕜) :
+theorem re_det_coe_rowGram [DecidableEq l] (X : Matrix l l 𝕜) :
     RCLike.re (rowGram X : Matrix l l 𝕜).det = ‖X.det‖ ^ 2 := by
   rw [coe_rowGram, det_mul, det_conjTranspose, RCLike.star_def, RCLike.mul_conj,
     ← RCLike.ofReal_pow, RCLike.ofReal_re]
 
-open scoped ComplexOrder MatrixOrder in
+open scoped Classical ComplexOrder MatrixOrder in
 /-- A positive semidefinite matrix is the row Gram matrix of its square root. -/
 theorem PosSemidef.rowGram_sqrt {A : selfAdjoint.submodule ℝ (Matrix l l 𝕜)}
     (hA : (A : Matrix l l 𝕜).PosSemidef) : rowGram (CFC.sqrt (A : Matrix l l 𝕜)) = A :=

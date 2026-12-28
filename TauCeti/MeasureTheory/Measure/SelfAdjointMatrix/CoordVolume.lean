@@ -45,9 +45,8 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 * `TauCeti.SelfAdjointMatrix.invMeasure`,
   `TauCeti.SelfAdjointMatrix.map_selfAdjointConjugate_invMeasure`: the invariant measure of the
   cone and its invariance under congruence.
-* `TauCeti.SelfAdjointMatrix.ae_posDef_invMeasure` and the instance
-  `TauCeti.SelfAdjointMatrix.neZero_invMeasure`: the invariant measure is carried by the cone and is
-  not zero.
+* `TauCeti.SelfAdjointMatrix.ae_posDef_invMeasure`, `TauCeti.SelfAdjointMatrix.neZero_invMeasure`:
+  the invariant measure is carried by the cone and is not zero.
 
 The determinant of the congruence and its change of variables for a general additive Haar measure
 are in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence`.
@@ -210,19 +209,15 @@ theorem ae_posDef_invMeasure :
 
 /-- The invariant measure is not zero. -/
 instance neZero_invMeasure : NeZero (invMeasure 𝕜 m) := by
-  refine ⟨fun h ↦ ?_⟩
-  have hm : Measurable fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-      ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m)) :=
-    (RCLike.continuous_re.comp continuous_subtypeVal.matrix_det).measurable.pow_const
-      _ |>.ennreal_ofReal
-  rw [invMeasure_def, withDensity_eq_zero_iff hm.aemeasurable] at h
   have hP : IsOpen {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
       (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} := Matrix.isOpen_setOfPred_posDef_selfAdjoint
-  refine (hP.measure_pos (coordVolume 𝕜 m) ⟨⟨1, IsSelfAdjoint.one _⟩, Matrix.PosDef.one⟩).ne' ?_
-  refine measure_mono_null (fun X hX ↦ ?_) (ae_iff.1 ((ae_restrict_iff' hP.measurableSet).1 h))
-  rw [Set.mem_ofPred_eq, Classical.not_imp]
-  exact ⟨hX, (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
-    (RCLike.pos_iff.1 (Matrix.PosDef.det_pos hX)).1 _)).ne'⟩
+  refine ⟨fun h ↦ (hP.measure_pos (coordVolume 𝕜 m)
+    ⟨⟨1, IsSelfAdjoint.one _⟩, Matrix.PosDef.one⟩).ne' (Measure.restrict_eq_zero.1 ?_)⟩
+  rw [← Measure.absolutelyContinuous_zero_iff, ← h, invMeasure_def]
+  refine withDensity_absolutelyContinuous' (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem hP.measurableSet] with X hX
+  exact (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
+    (RCLike.pos_iff.1 (Matrix.PosDef.det_pos hX)).1 _)).ne'
 
 /-- **Invariance of `d_* X` under congruence.** For an invertible matrix `C`, the invariant
 measure of the cone is preserved by the congruence `X ↦ C * X * Cᴴ`. -/

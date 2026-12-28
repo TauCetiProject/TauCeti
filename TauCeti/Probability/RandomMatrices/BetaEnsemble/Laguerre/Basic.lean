@@ -331,10 +331,8 @@ theorem integral_laguerreBetaEnsemble_eq_integral_smul {E : Type*} [NormedAddCom
 /-- The particles of the Laguerre beta ensemble are almost surely positive. -/
 theorem ae_forall_pos_laguerreBetaEnsemble (β α : ℝ) (n : ℕ) :
     ∀ᵐ x ∂laguerreBetaEnsemble β α n, ∀ i, 0 < x i := by
-  have h : Measurable fun t : ℝ ↦ t ^ α * rexp (-(β / 2) * t) := by fun_prop
   rw [laguerreBetaEnsemble_eq_oneBodyBetaEnsemble]
-  exact ae_forall_mem_oneBodyBetaEnsemble (h.indicator measurableSet_Ioi) fun _ ht ↦
-    indicator_of_notMem ht _
+  exact ae_forall_mem_oneBodyBetaEnsemble fun _ ht ↦ indicator_of_notMem ht _
 
 /-- The particles of the Laguerre beta ensemble are almost surely distinct, since the ensemble
 has a density with respect to Lebesgue measure. -/

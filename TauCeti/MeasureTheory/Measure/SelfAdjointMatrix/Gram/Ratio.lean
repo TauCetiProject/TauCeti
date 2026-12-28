@@ -5,39 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Sqrt
+public import TauCeti.Analysis.Matrix.PosDef.Ratio
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Basic
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.Analysis.Matrix.Sqrt.Measurable
-import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
+import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
-# The ratio of two positive definite matrices
+# The ratio and the sum of two matrix Gamma variables
 
-For two positive definite matrices `A` and `B` over `ℝ` or `ℂ`, the ratio
-`U = (A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` satisfies `0 < U < 1`, and `(A, B)` is determined by
-`U` and the sum `S = A + B`. This file computes the image of a product of two matrix Gamma laws
-under the change of variables `(A, B) ↦ (U, S)`. The image is a product again, of the measure
+This file computes the image of a product of two matrix Gamma laws on the positive definite matrices
+over `ℝ` or `ℂ` under the change of variables `(A, B) ↦ (U, S)`, where `S = A + B` and
+`U = (A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is the ratio `TauCeti.SelfAdjointMatrix.betaRatio`.
+The image is a product again, of the measure
 `(det U) ^ (a - h) * (det (1 - U)) ^ (b - h) dU` on `0 < U < 1` with a matrix Gamma law, where
 `h = TauCeti.SelfAdjointMatrix.dimDivRank 𝕜 m`; the measures are not normalized.
 
 The proof substitutes `S = A + B` for `B`, exchanges the two integrals, and for fixed `S` uses the
 Jacobian of the congruence `U ↦ S ^ (1/2) * U * S ^ (1/2)`.
 
-## Main definitions
+## Main definition
 
-* `TauCeti.SelfAdjointMatrix.betaRatio`: the ratio `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)`.
 * `TauCeti.SelfAdjointMatrix.detBetaMeasure`: the unnormalized matrix Beta law on `0 < U < 1`.
 
-## Main results
+## Main result
 
-* `Matrix.PosDef.posDef_betaRatio`, `Matrix.PosDef.one_sub_coe_betaRatio`: for positive definite `A`
-  and `B` the ratio `U` is positive definite, and `1 - U` is the ratio of `B` and `A`.
-* `Matrix.PosDef.betaRatio_selfAdjointConjugate_sqrt`: the ratio of `S ^ (1/2) * U * S ^ (1/2)` to
-  the sum `S` is `U`.
-* `TauCeti.SelfAdjointMatrix.measurable_betaRatio`: the ratio is jointly measurable.
 * `TauCeti.SelfAdjointMatrix.map_betaRatio_add_prod_detExpMeasure`: the image of a product of matrix
   Gamma laws under `(A, B) ↦ (U, S)`.
 
@@ -59,81 +52,67 @@ open scoped ENNReal ComplexOrder Matrix MatrixOrder TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
 
-variable {𝕜 : Type*} [RCLike 𝕜]
+variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
-/-! ### The ratio -/
+/-- The identity matrix, as a self-adjoint matrix. -/
+private def oneCoe : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) :=
+  ⟨1, selfAdjoint.mem_iff.2 (star_one _)⟩
 
-section Ratio
+private theorem coe_oneCoe :
+    ((oneCoe : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : Matrix (Fin m) (Fin m) 𝕜) =
+      1 := rfl
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+private theorem coe_oneCoe_sub (U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    ((oneCoe - U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+      Matrix (Fin m) (Fin m) 𝕜) = 1 - U := by
+  rw [Submodule.coe_sub, coe_oneCoe]
 
-/-- The **ratio** `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` of two self-adjoint matrices, as a
-self-adjoint matrix. The inverse square root is Lean's totalized one, which is `0` when `A + B` is
-not positive definite. -/
-def betaRatio (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
-    selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) :=
-  Matrix.selfAdjointConjugate ℝ
-    (CFC.sqrt ((A + B : selfAdjoint.submodule ℝ _) : Matrix ι ι 𝕜))⁻¹ A
+open scoped Classical in
+/-- The density of the power `(det A) ^ a d_* A` with respect to the coordinate measure. -/
+private def coneDensity (a : ℝ) (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ≥0∞ :=
+  if (A : Matrix (Fin m) (Fin m) 𝕜).PosDef then
+    ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ (a - dimDivRank 𝕜 m)) else 0
 
-/-- The defining formula of `betaRatio`, as a congruence. -/
-theorem betaRatio_def (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
-    betaRatio A B = Matrix.selfAdjointConjugate ℝ
-      (CFC.sqrt ((A + B : selfAdjoint.submodule ℝ _) : Matrix ι ι 𝕜))⁻¹ A :=
-  (rfl)
+/-- The exponential factor `exp (-θ tr A)`. -/
+private def expTrace (θ : ℝ) (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ≥0∞ :=
+  ENNReal.ofReal (Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace)))
 
-/-- The underlying matrix of `betaRatio A B` is `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)`. -/
-@[simp]
-theorem coe_betaRatio (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
-    (betaRatio A B : Matrix ι ι 𝕜) =
-      (CFC.sqrt (A + B : Matrix ι ι 𝕜))⁻¹ * A * (CFC.sqrt (A + B : Matrix ι ι 𝕜))⁻¹ := by
-  rw [betaRatio_def, Matrix.coe_selfAdjointConjugate_apply, (Matrix.isHermitian_inv_sqrt _).eq,
-    Submodule.coe_add]
+private theorem expTrace_mul_expTrace_sub (θ : ℝ)
+    (A S : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    expTrace θ A * expTrace θ (S - A) = expTrace θ S := by
+  rw [expTrace, expTrace, expTrace, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add,
+    Submodule.coe_sub, Matrix.trace_sub, map_sub]
+  ring_nf
 
-/-- If `A` and `A + B` are positive definite, then the ratio of `A` and `B` is positive definite. -/
-theorem _root_.Matrix.PosDef.posDef_betaRatio {A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
-    (hA : (A : Matrix ι ι 𝕜).PosDef) (hAB : (A + B : Matrix ι ι 𝕜).PosDef) :
-    (betaRatio A B : Matrix ι ι 𝕜).PosDef := by
-  rw [coe_betaRatio]
-  exact hAB.posDef_inv_sqrt_mul_mul_inv_sqrt hA
+/-- The cone density is homogeneous under the congruence by an invertible matrix `C`: it gains the
+factor `(‖det C‖ ^ 2) ^ (e - h)`. -/
+private theorem coneDensity_selfAdjointConjugate {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0)
+    (e : ℝ) (U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    coneDensity e (Matrix.selfAdjointConjugate ℝ C U) =
+      ENNReal.ofReal ((‖C.det‖ ^ 2) ^ (e - dimDivRank 𝕜 m)) * coneDensity e U := by
+  have hiff : (Matrix.selfAdjointConjugate ℝ C U : Matrix (Fin m) (Fin m) 𝕜).PosDef ↔
+      (U : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
+    rw [Matrix.coe_selfAdjointConjugate_apply, ← Matrix.star_eq_conjTranspose]
+    exact Matrix.IsUnit.posDef_star_right_conjugate_iff
+      ((Matrix.isUnit_iff_isUnit_det C).2 hC.isUnit)
+  by_cases hU : (U : Matrix (Fin m) (Fin m) 𝕜).PosDef
+  · rw [coneDensity, coneDensity, ite_eq_left (hiff.2 hU), ite_eq_left hU,
+      ← ENNReal.ofReal_mul (by positivity), Matrix.re_det_coe_selfAdjointConjugate_apply,
+      Real.mul_rpow (sq_nonneg _) hU.posSemidef.re_det_nonneg]
+  · rw [coneDensity, coneDensity, ite_eq_right (mt hiff.1 hU), ite_eq_right hU, mul_zero]
 
-/-- Exchanging the two matrices replaces the ratio `U` by `1 - U`. With
-`Matrix.PosDef.posDef_betaRatio` this gives `U < 1` for positive definite `A` and `B`. -/
-theorem _root_.Matrix.PosDef.one_sub_coe_betaRatio {A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
-    (hAB : (A + B : Matrix ι ι 𝕜).PosDef) :
-    (1 - betaRatio A B : Matrix ι ι 𝕜) = betaRatio B A := by
-  rw [coe_betaRatio, coe_betaRatio, add_comm (B : Matrix ι ι 𝕜), sub_eq_iff_eq_add',
-    ← Matrix.add_mul, ← Matrix.mul_add]
-  exact ((hAB.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff _).2 rfl).symm
+/-- If `S` is not positive definite, then `A` and `S - A` are not both positive definite. -/
+private theorem coneDensity_mul_coneDensity_sub_eq_zero (a b : ℝ)
+    {S : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
+    (hS : ¬(S : Matrix (Fin m) (Fin m) 𝕜).PosDef)
+    (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    coneDensity a A * coneDensity b (S - A) = 0 := by
+  by_cases hA : (A : Matrix (Fin m) (Fin m) 𝕜).PosDef
+  · have hSA : ¬(S - A : Matrix (Fin m) (Fin m) 𝕜).PosDef := fun h ↦ hS (by simpa using hA.add h)
+    simp [coneDensity, hSA]
+  · simp [coneDensity, hA]
 
-/-- If the sum `S` is positive definite, the ratio of `S ^ (1/2) * U * S ^ (1/2)` to `S` is `U`. -/
-theorem _root_.Matrix.PosDef.betaRatio_selfAdjointConjugate_sqrt
-    {S : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)} (hS : (S : Matrix ι ι 𝕜).PosDef)
-    (U : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
-    betaRatio (Matrix.selfAdjointConjugate ℝ (CFC.sqrt (S : Matrix ι ι 𝕜)) U)
-      (S - Matrix.selfAdjointConjugate ℝ (CFC.sqrt (S : Matrix ι ι 𝕜)) U) = U := by
-  refine Subtype.ext ?_
-  rw [betaRatio_def, add_sub_cancel, Matrix.coe_selfAdjointConjugate_apply,
-    Matrix.coe_selfAdjointConjugate_apply, Matrix.conjTranspose_nonsing_inv,
-    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg _)).isHermitian.eq, Matrix.mul_assoc (CFC.sqrt _),
-    Matrix.nonsing_inv_mul_cancel_left _ _ hS.isUnit_det_sqrt,
-    Matrix.mul_nonsing_inv_cancel_right _ _ hS.isUnit_det_sqrt]
-
-/-- The ratio is jointly measurable. -/
-@[fun_prop]
-theorem measurable_betaRatio [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
-    Measurable fun p : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ×
-      selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦ betaRatio p.1 p.2 :=
-  Matrix.continuous_selfAdjointConjugate_apply.measurable.comp
-    ((Matrix.measurable_inv_sqrt.comp
-      (measurable_subtypeVal.comp (measurable_fst.add measurable_snd))).prodMk measurable_fst)
-
-end Ratio
-
-section Measure
-
-variable {m : ℕ} [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-
-/-! ### The unnormalized matrix Beta law -/
+variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
 
 variable (𝕜 m) in
 /-- The measure `(det U) ^ (a - h) * (det (1 - U)) ^ (b - h) dU` on the self-adjoint matrices with
@@ -159,49 +138,15 @@ instance sigmaFinite_detBetaMeasure (a b : ℝ) : SigmaFinite (detBetaMeasure �
   rw [detBetaMeasure_def]
   infer_instance
 
-/-- The identity matrix, as a self-adjoint matrix. -/
-private def oneCoe : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) :=
-  ⟨1, selfAdjoint.mem_iff.2 (star_one _)⟩
-
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-private theorem coe_oneCoe :
-    ((oneCoe : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : Matrix (Fin m) (Fin m) 𝕜) =
-      1 := rfl
-
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-private theorem coe_oneCoe_sub (U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    ((oneCoe - U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-      Matrix (Fin m) (Fin m) 𝕜) = 1 - U := by
-  rw [Submodule.coe_sub, coe_oneCoe]
-
-/-- The density of the power `(det A) ^ a d_* A` with respect to the coordinate measure. -/
-private def coneDensity (a : ℝ) (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ≥0∞ :=
-  {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-    (A : Matrix (Fin m) (Fin m) 𝕜).PosDef}.indicator
-    (fun A ↦ ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
-      (a - dimDivRank 𝕜 m))) A
-
 @[fun_prop]
 private theorem measurable_coneDensity (a : ℝ) :
     Measurable (coneDensity a : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :=
-  Measurable.indicator (by fun_prop) measurableSet_setOf_posDef_selfAdjoint
-
-/-- The exponential factor `exp (-θ tr A)`. -/
-private def expTrace (θ : ℝ) (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ≥0∞ :=
-  ENNReal.ofReal (Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace)))
+  Measurable.ite measurableSet_setOf_posDef_selfAdjoint (by fun_prop) measurable_const
 
 @[fun_prop]
 private theorem measurable_expTrace (θ : ℝ) :
     Measurable (expTrace θ : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :=
   Measurable.ennreal_ofReal <| Continuous.measurable <| by fun_prop
-
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-private theorem expTrace_mul_expTrace_sub (θ : ℝ)
-    (A S : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    expTrace θ A * expTrace θ (S - A) = expTrace θ S := by
-  rw [expTrace, expTrace, expTrace, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add,
-    Submodule.coe_sub, Matrix.trace_sub, map_sub]
-  ring_nf
 
 private theorem lintegral_detExpMeasure (a θ : ℝ)
     {f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞} (hf : Measurable f) :
@@ -214,10 +159,9 @@ private theorem lintegral_detExpMeasure (a θ : ℝ)
             Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace)))) A =
         coneDensity a A * expTrace θ A := by
     by_cases hA : (A : Matrix (Fin m) (Fin m) 𝕜).PosDef
-    · rw [indicator_of_mem (by exact hA), coneDensity, indicator_of_mem (by exact hA), expTrace,
+    · simp [coneDensity, expTrace, hA,
         ENNReal.ofReal_mul (Real.rpow_nonneg hA.posSemidef.re_det_nonneg _)]
-    · rw [indicator_of_notMem (by exact hA), coneDensity, indicator_of_notMem (by exact hA),
-        zero_mul]
+    · simp [coneDensity, hA]
   rw [detExpMeasure_eq_withDensity_coordVolume,
     ← withDensity_indicator measurableSet_setOf_posDef_selfAdjoint, funext hmul,
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf]
@@ -236,46 +180,10 @@ private theorem lintegral_detBetaMeasure (a b : ℝ)
   congr 1
   by_cases hU : (U : Matrix (Fin m) (Fin m) 𝕜).PosDef
   · by_cases hU' : (1 - U : Matrix (Fin m) (Fin m) 𝕜).PosDef
-    · rw [indicator_of_mem (by exact ⟨hU, hU'⟩), coneDensity, indicator_of_mem (by exact hU),
-        coneDensity, indicator_of_mem (by rwa [mem_ofPred, coe_oneCoe_sub]), coe_oneCoe_sub,
+    · simp [coneDensity, coe_oneCoe, hU, hU',
         ENNReal.ofReal_mul (Real.rpow_nonneg hU.posSemidef.re_det_nonneg _)]
-    · rw [indicator_of_notMem (by exact fun h ↦ hU' h.2), coneDensity.eq_def b,
-        indicator_of_notMem (by rwa [mem_ofPred, coe_oneCoe_sub]), mul_zero]
-  · rw [indicator_of_notMem (by exact fun h ↦ hU h.1), coneDensity,
-      indicator_of_notMem (by exact hU), zero_mul]
-
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-/-- The cone density is homogeneous under the congruence by an invertible matrix `C`: it gains the
-factor `(‖det C‖ ^ 2) ^ (e - h)`. -/
-private theorem coneDensity_selfAdjointConjugate {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0)
-    (e : ℝ) (U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    coneDensity e (Matrix.selfAdjointConjugate ℝ C U) =
-      ENNReal.ofReal ((‖C.det‖ ^ 2) ^ (e - dimDivRank 𝕜 m)) * coneDensity e U := by
-  have hiff : (Matrix.selfAdjointConjugate ℝ C U : Matrix (Fin m) (Fin m) 𝕜).PosDef ↔
-      (U : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
-    rw [Matrix.coe_selfAdjointConjugate_apply, ← Matrix.star_eq_conjTranspose]
-    exact Matrix.IsUnit.posDef_star_right_conjugate_iff
-      ((Matrix.isUnit_iff_isUnit_det C).2 hC.isUnit)
-  by_cases hU : (U : Matrix (Fin m) (Fin m) 𝕜).PosDef
-  · rw [coneDensity, coneDensity, indicator_of_mem (by exact hiff.2 hU),
-      indicator_of_mem (by exact hU), ← ENNReal.ofReal_mul (by positivity),
-      Matrix.re_det_coe_selfAdjointConjugate_apply,
-      Real.mul_rpow (sq_nonneg _) hU.posSemidef.re_det_nonneg]
-  · rw [coneDensity, coneDensity, indicator_of_notMem (by exact mt hiff.1 hU),
-      indicator_of_notMem (by exact hU), mul_zero]
-
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-/-- If `S` is not positive definite, then `A` and `S - A` are not both positive definite. -/
-private theorem coneDensity_mul_coneDensity_sub_eq_zero (a b : ℝ)
-    {S : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
-    (hS : ¬(S : Matrix (Fin m) (Fin m) 𝕜).PosDef)
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    coneDensity a A * coneDensity b (S - A) = 0 := by
-  by_cases hA : (A : Matrix (Fin m) (Fin m) 𝕜).PosDef
-  · have hSA : ¬((S - A : selfAdjoint.submodule ℝ _) : Matrix (Fin m) (Fin m) 𝕜).PosDef :=
-      fun h ↦ hS (by simpa using hA.add h)
-    rw [coneDensity, coneDensity, indicator_of_notMem (a := S - A) (by exact hSA), mul_zero]
-  · rw [coneDensity, indicator_of_notMem (by exact hA), zero_mul]
+    · simp [coneDensity, coe_oneCoe, hU']
+  · simp [coneDensity, hU]
 
 /-- For a fixed value `S` of the sum, the substitution `A = S ^ (1/2) * U * S ^ (1/2)` turns the
 ratio into `U`. -/
@@ -306,9 +214,7 @@ private theorem lintegral_ratio_mul_eq (a b θ : ℝ)
     have hexp : ENNReal.ofReal ((‖C.det‖ ^ 2) ^ h) * ENNReal.ofReal ((‖C.det‖ ^ 2) ^ (a - h)) *
         ENNReal.ofReal ((‖C.det‖ ^ 2) ^ (b - h)) = coneDensity (a + b) S := by
       have h1 : coneDensity (a + b) (oneCoe : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) =
-          1 := by
-        rw [coneDensity, indicator_of_mem (by exact Matrix.PosDef.one), coe_oneCoe,
-          Matrix.det_one, RCLike.one_re, Real.one_rpow, ENNReal.ofReal_one]
+          1 := by simp [coneDensity, coe_oneCoe, Matrix.PosDef.one]
       rw [← hone, coneDensity_selfAdjointConjugate hCdet, h1, mul_one, ← hh,
         ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
         ← Real.rpow_add hr, ← Real.rpow_add hr]
@@ -322,9 +228,9 @@ private theorem lintegral_ratio_mul_eq (a b θ : ℝ)
       coneDensity_selfAdjointConjugate hCdet, coneDensity_selfAdjointConjugate hCdet]
     ring
   · refine lintegral_congr fun A ↦ ?_
-    have hS' : coneDensity (a + b) S = 0 := indicator_of_notMem (by exact hS) _
-    rw [hS', zero_mul, zero_mul, mul_zero, mul_mul_mul_comm, ← mul_assoc (coneDensity a A),
-      coneDensity_mul_coneDensity_sub_eq_zero a b hS, zero_mul, zero_mul]
+    rw [coneDensity.eq_def (a + b), ite_eq_right hS, zero_mul, zero_mul, mul_zero, mul_mul_mul_comm,
+      ← mul_assoc (coneDensity a A), coneDensity_mul_coneDensity_sub_eq_zero a b hS, zero_mul,
+      zero_mul]
 
 /-- **The ratio and the sum.** Under the change of variables from two positive definite matrices
 `(A, B)` to their ratio `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` and their sum `A + B`, the product
@@ -369,7 +275,5 @@ theorem map_betaRatio_add_prod_detExpMeasure (a b θ : ℝ) :
     _ = _ := by
         refine lintegral_congr fun U ↦ ?_
         rw [lintegral_const_mul _ (by fun_prop), lintegral_detExpMeasure _ _ (by fun_prop)]
-
-end Measure
 
 end TauCeti.SelfAdjointMatrix

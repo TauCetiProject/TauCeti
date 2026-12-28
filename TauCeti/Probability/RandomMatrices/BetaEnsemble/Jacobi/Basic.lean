@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Integral.Selberg.Basic
 
 /-!
@@ -19,19 +20,13 @@ to the weight
 `∏ᵢ 1_{0 < xᵢ < 1} xᵢ ^ a (1 - xᵢ) ^ b ∏_{i<j} |xᵢ - xⱼ| ^ β`
 
 (Forrester, *Log-Gases and Random Matrices*, Chapter 3). Its partition function is Selberg's
-integral, a product of Gamma functions
-(`TauCeti.Probability.jacobiBetaPartition_eq_prod_Gamma`), so the ensemble is a probability measure
-with an explicit density.
+integral, a product of Gamma functions (`TauCeti.Probability.jacobiBetaPartition_eq_prod_Gamma`), so
+the ensemble is a probability measure with an explicit density.
 
-For special parameters it is an eigenvalue law of Gaussian matrices. Let `m₁, m₂ ≥ n`, let `X` and
-`Y` be independent `n × m₁` and `n × m₂` matrices with independent standard Gaussian entries, and
-put `A = X Xᴴ` and `B = Y Yᴴ`. Then the decreasing eigenvalue vector of the ratio
-`(A + B) ^ (-1/2) A (A + B) ^ (-1/2)` has as its law `n!` times the restriction of the ensemble to
-the strictly decreasing chamber, with `β = 1`, `a = (m₁ - n - 1) / 2` and `b = (m₂ - n - 1) / 2` for
-real entries and with `β = 2`, `a = m₁ - n` and `b = m₂ - n` for complex entries
-(`TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreReal` and
-`TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreComplex`). For `n = 1` the
-ensemble is the Beta law `ProbabilityTheory.betaMeasure (a + 1) (b + 1)`.
+For `β = 1, 2` and special `a, b` it is the law of the eigenvalues of a ratio of Gram matrices of
+real or complex Gaussian matrices, as proved in
+`TauCeti.Probability.RandomMatrices.BetaEnsemble.Jacobi.Gram`. For `n = 1` the ensemble is the Beta
+law `ProbabilityTheory.betaMeasure (a + 1) (b + 1)`.
 
 The permutation invariance, the mass `1 / n!` of the strictly decreasing chamber and the laws of
 symmetric statistics are those of the ensembles with a general one-particle weight, in
@@ -120,15 +115,13 @@ theorem jacobiBetaPartition_eq_prod_Gamma (hβ : 0 ≤ β) (ha : -1 < a) (hb : -
       Real.Gamma (a + 1 + j * (β / 2)) * Real.Gamma (b + 1 + j * (β / 2)) *
         Real.Gamma (1 + (j + 1) * (β / 2)) /
           (Real.Gamma (a + b + 2 + (n + j - 1) * (β / 2)) * Real.Gamma (1 + β / 2)) := by
-  have hs : MeasurableSet (Set.univ.pi fun _ : Fin n ↦ Ioo (0 : ℝ) 1) :=
-    MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo
   have h := integral_selberg (neg_lt_iff_pos_add.1 ha) (neg_lt_iff_pos_add.1 hb)
     (div_nonneg hβ zero_le_two) n
   rw [show a + 1 + (b + 1) = a + b + 2 by ring] at h
   rw [← h, jacobiBetaPartition_def, oneBodyBetaPartition_def,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero
       (s := Set.univ.pi fun _ : Fin n ↦ Ioo (0 : ℝ) 1) fun x hx ↦ ?_]
-  · refine setIntegral_congr_fun hs fun x hx ↦ ?_
+  · refine setIntegral_congr_fun (.univ_pi fun _ ↦ measurableSet_Ioo) fun x hx ↦ ?_
     simp only [oneBodyBetaWeight_def, add_sub_cancel_right,
       jacobiOneBodyWeight_of_mem (hx _ trivial)]
     rw [mul_div_cancel₀ _ two_ne_zero]
@@ -151,9 +144,8 @@ theorem jacobiBetaPartition_pos (hβ : 0 ≤ β) (ha : -1 < a) (hb : -1 < b) (n 
   have g3 := Real.Gamma_pos_of_pos (s := a + b + 2 + (n + j - 1) * (β / 2)) (by linarith)
   positivity
 
-/-- **The normalization of the real Jacobi eigenvalue density.** For real degrees
-`ν₁, ν₂ > p - 1` the partition function at `β = 1` with parameters `(ν₁ - p - 1) / 2` and
-`(ν₂ - p - 1) / 2` is
+/-- **The normalization of the real Jacobi eigenvalue density.** For real degrees `ν₁, ν₂ > p - 1`
+the partition function at `β = 1` with parameters `(ν₁ - p - 1) / 2` and `(ν₂ - p - 1) / 2` is
 `∏_{j<p} Γ((ν₁ - j) / 2) Γ((ν₂ - j) / 2) Γ(1 + (j + 1) / 2) / (Γ((ν₁ + ν₂ - j) / 2) Γ(3 / 2))`. -/
 theorem jacobiBetaPartition_beta_one_eq_prod_Gamma {p : ℕ} {ν₁ ν₂ : ℝ} (h₁ : (p : ℝ) - 1 < ν₁)
     (h₂ : (p : ℝ) - 1 < ν₂) :
@@ -166,18 +158,11 @@ theorem jacobiBetaPartition_beta_one_eq_prod_Gamma {p : ℕ} {ν₁ ν₂ : ℝ}
   rw [← Finset.prod_range_reflect (fun j : ℕ ↦ Real.Gamma ((ν₁ - j) / 2)),
     ← Finset.prod_range_reflect (fun j : ℕ ↦ Real.Gamma ((ν₂ - j) / 2)),
     ← Finset.prod_range_reflect (fun j : ℕ ↦ Real.Gamma ((ν₁ + ν₂ - j) / 2))]
-  have hcast {j : ℕ} (hj : j ∈ Finset.range p) : ((p - 1 - j : ℕ) : ℝ) = p - 1 - j := by
-    rw [Finset.mem_range] at hj
-    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]
-  congr 1
-  · congr 1
-    · congr 1
-      · exact Finset.prod_congr rfl fun j hj ↦ by rw [hcast hj]; ring_nf
-      · exact Finset.prod_congr rfl fun j hj ↦ by rw [hcast hj]; ring_nf
-    · exact Finset.prod_congr rfl fun j _ ↦ by ring_nf
-  · congr 1
-    · exact Finset.prod_congr rfl fun j hj ↦ by rw [hcast hj]; ring_nf
-    · exact Finset.prod_congr rfl fun j _ ↦ by norm_num
+  simp only [← Finset.prod_div_distrib, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun j hj ↦ ?_
+  rw [Finset.mem_range] at hj
+  rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]
+  ring_nf
 
 /-- **The normalization of the complex Jacobi eigenvalue density.** For natural numbers
 `p ≤ ν₁, ν₂` the partition function at `β = 2` with parameters `ν₁ - p` and `ν₂ - p` is
@@ -191,16 +176,11 @@ theorem jacobiBetaPartition_beta_two_eq_prod_factorial {p ν₁ ν₂ : ℕ} (h�
   rw [jacobiBetaPartition_eq_prod_Gamma zero_le_two (by linarith) (by linarith),
     div_self two_ne_zero]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have e₁ : (ν₁ : ℝ) - p + 1 + j * 1 = ((ν₁ - p + j : ℕ) : ℝ) + 1 := by
-    rw [Nat.cast_add, Nat.cast_sub h₁]
-    ring
-  have e₂ : (ν₂ : ℝ) - p + 1 + j * 1 = ((ν₂ - p + j : ℕ) : ℝ) + 1 := by
-    rw [Nat.cast_add, Nat.cast_sub h₂]
-    ring
+  have e₁ : (ν₁ : ℝ) - p + 1 + j * 1 = ((ν₁ - p + j : ℕ) : ℝ) + 1 := by push_cast [h₁]; ring
+  have e₂ : (ν₂ : ℝ) - p + 1 + j * 1 = ((ν₂ - p + j : ℕ) : ℝ) + 1 := by push_cast [h₂]; ring
   have e₃ : (1 : ℝ) + (j + 1) * 1 = ((j + 1 : ℕ) : ℝ) + 1 := by push_cast; ring
   have e₄ : (ν₁ : ℝ) - p + (ν₂ - p) + 2 + (p + j - 1) * 1 = ((ν₁ + ν₂ - p + j : ℕ) : ℝ) + 1 := by
-    rw [Nat.cast_add, Nat.cast_sub (h₁.trans (Nat.le_add_right _ _)), Nat.cast_add]
-    ring
+    push_cast [h₁.trans (Nat.le_add_right _ _)]; ring
   rw [e₁, e₂, e₃, e₄]
   simp only [Real.Gamma_nat_eq_factorial]
   rw [one_add_one_eq_two, Real.Gamma_two, mul_one]
@@ -226,8 +206,7 @@ theorem isProbabilityMeasure_jacobiBetaEnsemble (hβ : 0 ≤ β) (ha : -1 < a) (
 /-- The particles of the Jacobi beta ensemble almost surely lie in the open unit interval. -/
 theorem ae_forall_mem_Ioo_jacobiBetaEnsemble (β a b : ℝ) (n : ℕ) :
     ∀ᵐ x ∂jacobiBetaEnsemble β a b n, ∀ i, x i ∈ Ioo (0 : ℝ) 1 :=
-  ae_forall_mem_oneBodyBetaEnsemble (measurable_jacobiOneBodyWeight a b) fun _ ht ↦
-    jacobiOneBodyWeight_of_notMem ht
+  ae_forall_mem_oneBodyBetaEnsemble fun _ ht ↦ jacobiOneBodyWeight_of_notMem ht
 
 /-- The particles of the Jacobi beta ensemble are almost surely distinct. -/
 theorem ae_injective_jacobiBetaEnsemble (β a b : ℝ) (n : ℕ) :
@@ -276,11 +255,10 @@ is `betaMeasure (a + 1) (b + 1)`, for every `β`. -/
 theorem jacobiBetaEnsemble_one_map_eval_zero (β : ℝ) (ha : -1 < a) (hb : -1 < b) :
     (jacobiBetaEnsemble β a b 1).map (fun x ↦ x 0) = betaMeasure (a + 1) (b + 1) := by
   have hZ : ∫ t, jacobiOneBodyWeight a b t = beta (a + 1) (b + 1) := by
-    have h := jacobiBetaPartition_eq_prod_Gamma le_rfl ha hb 1
-    rw [jacobiBetaPartition_def, oneBodyBetaPartition_one] at h
-    rw [h, beta]
-    norm_num
-    ring_nf
+    have h := integral_rpow_mul_one_sub_rpow (a := a + 1) (b := b + 1) (by linarith) (by linarith)
+    rwa [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
+      add_sub_cancel_right, add_sub_cancel_right, ← integral_indicator measurableSet_Ioo,
+      ← jacobiOneBodyWeight_def] at h
   rw [jacobiBetaEnsemble_def, oneBodyBetaEnsemble_one_map_eval_zero, hZ, betaMeasure]
   refine congrArg _ (funext fun t ↦ ?_)
   rw [betaPDF, betaPDFReal]

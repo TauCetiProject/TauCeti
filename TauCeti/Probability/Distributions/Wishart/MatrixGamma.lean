@@ -49,9 +49,12 @@ theorem nonsingularWishartMeasure_one_eq_smul_detExpMeasure {ν : ℝ} (hν : (p
   rw [Pi.smul_apply, smul_eq_mul, nonsingularWishartPDF_def]
   by_cases hA : (A : Matrix (Fin p) (Fin p) ℝ).PosDef
   · rw [indicator_of_mem (by exact hA), ← ENNReal.ofReal_mul (by positivity),
-      nonsingularWishartPDFReal_of_posDef _ _ hA, inv_one, one_mul, det_one, one_rpow, mul_one,
-      dimDivRank_real, div_eq_inv_mul, RCLike.re_to_real, RCLike.re_to_real,
-      show (ν - p - 1) / 2 = ν / 2 - ((p : ℝ) + 1) / 2 by ring, neg_div, one_div_mul_eq_div]
+      nonsingularWishartPDFReal_of_posDef _ _ hA]
+    simp only [inv_one, one_mul, det_one, one_rpow, mul_one, dimDivRank_real, RCLike.re_to_real]
+    have he : (ν - p - 1) / 2 = ν / 2 - ((p : ℝ) + 1) / 2 := by ring
+    have ht : -(A : Matrix (Fin p) (Fin p) ℝ).trace / 2 =
+        -(1 / 2 * (A : Matrix (Fin p) (Fin p) ℝ).trace) := by ring
+    rw [he, ht, div_eq_inv_mul]
   · rw [indicator_of_notMem (by exact hA), nonsingularWishartPDFReal_of_not_posDef _ _ hA,
       ENNReal.ofReal_zero, mul_zero]
 

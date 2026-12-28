@@ -114,8 +114,7 @@ theorem eq_map_prod_haarProb_laguerreBetaEnsemble {a : ℝ} (ha : dimDivRank �
       {x | StrictAnti x}).prod (haarProb (unitaryGroup (Fin n) 𝕜))).map
         fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1) := by
   have hd : (0 : ℝ) < finrank ℝ 𝕜 := by exact_mod_cast finrank_pos
-  have hα : -1 < a - dimDivRank 𝕜 n := by linarith
-  have hZ := laguerreBetaPartition_pos hd hα n
+  have hZ := laguerreBetaPartition_pos hd (by linarith : -1 < a - dimDivRank 𝕜 n) n
   rw [laguerreBetaPartition_eq_oneBodyBetaPartition] at hZ
   rw [laguerreBetaEnsemble_eq_oneBodyBetaEnsemble]
   refine eq_map_prod_haarProb_oneBodyBetaEnsemble (c := c) ?_ ?_ hZ ?_

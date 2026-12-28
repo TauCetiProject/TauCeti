@@ -27,16 +27,14 @@ measure on `Fin n → ℝ` whose density with respect to Lebesgue measure is the
 
 `∏ᵢ w(xᵢ) ∏_{i<j} |xᵢ - xⱼ| ^ β`
 
-divided by its integral, the partition function. For a weight `w` that takes negative values the
-density is the positive part of this quotient, since a measure has a nonnegative density.
+divided by its integral `Z`, the partition function. Write `W` for the weight. For a one-particle
+weight `w` that takes negative values the density is `max (W(x) / Z) 0`, since a measure has a
+nonnegative density.
 
 The Laguerre ensemble has `w(t) = 1_{t > 0} t ^ α e^{-β t / 2}`
 (`TauCeti.Probability.laguerreBetaEnsemble`) and the Jacobi ensemble has
-`w(t) = 1_{0 < t < 1} t ^ a (1 - t) ^ b` (`TauCeti.Probability.jacobiBetaEnsemble`). What the two
-have in common does not depend on the weight: the measure is invariant under permutations of the
-coordinates and charges no collision, so when it is a probability measure the strictly decreasing
-chamber has mass `1 / n!`, and a statistic that does not depend on the order of the particles has
-the same law under the ensemble and under `n!` times its restriction to the chamber.
+`w(t) = 1_{0 < t < 1} t ^ a (1 - t) ^ b` (`TauCeti.Probability.jacobiBetaEnsemble`). This file
+proves the results that do not depend on the choice of the weight.
 
 For a nonnegative `w` the measure is a probability measure as soon as the partition function is
 positive (`TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`).
@@ -45,8 +43,7 @@ positive (`TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`).
 
 * `TauCeti.Probability.oneBodyBetaWeight`: the unnormalized weight.
 * `TauCeti.Probability.oneBodyBetaPartition`: its integral, the partition function.
-* `TauCeti.Probability.oneBodyBetaEnsemble`: the measure whose density is the positive part of the
-  weight divided by the partition function.
+* `TauCeti.Probability.oneBodyBetaEnsemble`: the measure with density `max (W(x) / Z) 0`.
 
 ## Main results
 
@@ -58,8 +55,8 @@ positive (`TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`).
   `TauCeti.Probability.smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_indicator_eq_withDensity`:
   the density of `n!` times the restriction to the chamber, for a general weight and for a weight
   supported on a given set.
-* `TauCeti.Probability.oneBodyBetaEnsemble_one_map_eval_zero`: for `n = 1` the ensemble has as its
-  density the positive part of `w` divided by its integral.
+* `TauCeti.Probability.oneBodyBetaEnsemble_one_map_eval_zero`: for `n = 1` the ensemble has
+  the density `max (w(t) / ∫ w) 0`.
 
 ## References
 
@@ -146,10 +143,15 @@ theorem isProbabilityMeasure_oneBodyBetaEnsemble (hw : ∀ t, 0 ≤ w t)
 
 /-- If the one-particle weight vanishes off a set `s`, then the particles almost surely lie in
 `s`. -/
-theorem ae_forall_mem_oneBodyBetaEnsemble (hw : Measurable w) {s : Set ℝ}
-    (hs : ∀ t ∉ s, w t = 0) : ∀ᵐ x ∂oneBodyBetaEnsemble β w n, ∀ i, x i ∈ s := by
-  rw [oneBodyBetaEnsemble_def, ae_withDensity_iff
-    ((measurable_oneBodyBetaWeight hw).const_mul _).ennreal_ofReal]
+theorem ae_forall_mem_oneBodyBetaEnsemble {s : Set ℝ} (hs : ∀ t ∉ s, w t = 0) :
+    ∀ᵐ x ∂oneBodyBetaEnsemble β w n, ∀ i, x i ∈ s := by
+  -- If the weight is not integrable, then the partition function and the density are zero.
+  have h : AEMeasurable (fun x : Fin n → ℝ ↦
+      ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x)) := by
+    by_cases hW : Integrable (oneBodyBetaWeight β w n)
+    · exact (hW.aemeasurable.const_mul _).ennreal_ofReal
+    · simp [oneBodyBetaPartition_def, integral_undef hW]
+  rw [oneBodyBetaEnsemble_def, ae_withDensity_iff' h]
   refine .of_forall fun x hx i ↦ by_contra fun hi ↦ hx ?_
   rw [oneBodyBetaWeight_def, Finset.prod_eq_zero (Finset.mem_univ i) (hs _ hi), zero_mul, mul_zero,
     ENNReal.ofReal_zero]
@@ -203,17 +205,12 @@ theorem smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_eq_withDensity (β : 
         ENNReal.ofReal (n.factorial / oneBodyBetaPartition β w n * (∏ i, w (x i)) *
           ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β)) := by
   rw [oneBodyBetaEnsemble_def, restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
-    ← withDensity_indicator isOpen_setOf_strictAnti.measurableSet,
-    ← withDensity_smul' _ _ (ENNReal.natCast_ne_top _)]
-  refine withDensity_congr_ae (ae_of_all _ fun x ↦ ?_)
-  rw [Pi.smul_apply, smul_eq_mul]
-  by_cases hx : x ∈ {x : Fin n → ℝ | StrictAnti x}
-  · rw [indicator_of_mem hx, indicator_of_mem hx, oneBodyBetaWeight_def,
-      abs_det_vandermonde_rpow_eq_prod, ← ENNReal.ofReal_natCast,
-      ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-    congr 1
-    ring
-  · rw [indicator_of_notMem hx, indicator_of_notMem hx, mul_zero]
+    ← withDensity_smul' _ _ (ENNReal.natCast_ne_top _),
+    withDensity_indicator isOpen_setOf_strictAnti.measurableSet]
+  refine congrArg _ (funext fun x ↦ ?_)
+  rw [Pi.smul_apply, smul_eq_mul, oneBodyBetaWeight_def, abs_det_vandermonde_rpow_eq_prod,
+    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+  ring_nf
 
 /-- **The ordered density for a weight supported on a set `s`.** If the one-particle weight is `w`
 on `s` and zero off `s`, then `n!` times the beta ensemble on the strictly decreasing chamber has as
@@ -247,23 +244,20 @@ theorem oneBodyBetaWeight_one (β : ℝ) (w : ℝ → ℝ) (x : Fin 1 → ℝ) :
 weight. -/
 theorem oneBodyBetaPartition_one (β : ℝ) (w : ℝ → ℝ) : oneBodyBetaPartition β w 1 = ∫ t, w t := by
   simp only [oneBodyBetaPartition_def, oneBodyBetaWeight_one]
-  exact (volume_preserving_funUnique (Fin 1) ℝ).integral_comp' (g := w)
+  have hvol : MeasurePreserving (MeasurableEquiv.funUnique (Fin 1) ℝ) volume volume :=
+    volume_preserving_funUnique (Fin 1) ℝ
+  simpa only [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero] using hvol.integral_comp' w
 
-/-- The particle of the one-point beta ensemble has as its density the positive part of `w` divided
-by the integral of `w`. -/
+/-- The particle of the one-point beta ensemble has the density `max (w(t) / ∫ w) 0`. -/
 theorem oneBodyBetaEnsemble_one_map_eval_zero (β : ℝ) (w : ℝ → ℝ) :
     (oneBodyBetaEnsemble β w 1).map (fun x ↦ x 0) =
       volume.withDensity fun t ↦ ENNReal.ofReal ((∫ s, w s)⁻¹ * w t) := by
-  let e := MeasurableEquiv.funUnique (Fin 1) ℝ
-  have he : ⇑e = fun x ↦ x 0 := by
-    rw [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero]
-  have hvol : MeasurePreserving e volume volume := volume_preserving_funUnique (Fin 1) ℝ
-  have hpdf : (fun x : Fin 1 → ℝ ↦
-      ENNReal.ofReal ((oneBodyBetaPartition β w 1)⁻¹ * oneBodyBetaWeight β w 1 x)) =
-      (fun t ↦ ENNReal.ofReal ((∫ s, w s)⁻¹ * w t)) ∘ e := by
-    funext x
-    simp only [oneBodyBetaPartition_one, oneBodyBetaWeight_one, he, Function.comp_apply]
-  rw [← he, oneBodyBetaEnsemble_def, hpdf, e.measurableEmbedding.map_withDensity_comp,
-    hvol.map_eq]
+  have hvol : MeasurePreserving (MeasurableEquiv.funUnique (Fin 1) ℝ) volume volume :=
+    volume_preserving_funUnique (Fin 1) ℝ
+  have h := (MeasurableEquiv.funUnique (Fin 1) ℝ).measurableEmbedding.map_withDensity_comp
+    (μ := volume) fun t ↦ ENNReal.ofReal ((∫ s, w s)⁻¹ * w t)
+  rw [hvol.map_eq] at h
+  simpa only [oneBodyBetaEnsemble_def, oneBodyBetaPartition_one, oneBodyBetaWeight_one,
+    Function.comp_def, MeasurableEquiv.funUnique_apply, Fin.default_eq_zero] using h
 
 end TauCeti.Probability

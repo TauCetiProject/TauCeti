@@ -9,11 +9,15 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 
 /-!
-# Invertible hermitian matrices are congruent to unitary matrices
+# Congruence of hermitian matrices over `ℝ` and `ℂ`
+
+The congruence `C * X * Cᴴ` is jointly continuous in `C` and in the self-adjoint matrix `X`.
 
 An invertible hermitian matrix `B` over `ℝ` or `ℂ` is congruent to a unitary matrix: for the
 positive definite matrix `a = √|B⁻¹|`, built by the continuous functional calculus, `aᴴ B a` is the
@@ -22,7 +26,8 @@ basis whose Gram matrix lies in one fixed compact set, whatever the signature of
 
 ## Main results
 
-* `Matrix.IsHermitian.exists_star_mul_mul_mem_unitaryGroup`: the congruence.
+* `Matrix.continuous_selfAdjointConjugate_apply`: the joint continuity of the congruence.
+* `Matrix.IsHermitian.exists_star_mul_mul_mem_unitaryGroup`: the congruence to a unitary matrix.
 
 ## References
 
@@ -38,7 +43,17 @@ open Matrix
 
 namespace Matrix
 
-variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
+
+/-- The congruence `C * X * Cᴴ` is jointly continuous in `C` and in the self-adjoint matrix `X`. -/
+theorem continuous_selfAdjointConjugate_apply :
+    Continuous fun q : Matrix n n 𝕜 × selfAdjoint.submodule ℝ (Matrix n n 𝕜) ↦
+      selfAdjointConjugate ℝ q.1 q.2 := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, coe_selfAdjointConjugate_apply]
+  fun_prop
+
+variable [DecidableEq n]
 
 /-- **An invertible hermitian matrix is congruent to a unitary one**: if `B ∈ GL_n(𝕜)` is hermitian,
 then `a* B a` is unitary for some `a ∈ GL_n(𝕜)`. -/
