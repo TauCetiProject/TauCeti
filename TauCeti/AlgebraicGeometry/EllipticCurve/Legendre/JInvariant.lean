@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Card
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Parameters
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -49,35 +49,43 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] {l m : K}
 
+/-- If the Legendre curve with parameter `l` is elliptic, then `2 ≠ 0` and `l ≠ 0, 1`. -/
+private theorem ne_zero_and_ne_one_of_isElliptic_legendre (l : K) [(legendre l).IsElliptic] :
+    (2 : K) ≠ 0 ∧ l ≠ 0 ∧ l ≠ 1 := by
+  simpa [sub_eq_zero, and_assoc] using (isElliptic_legendre_iff l).mp ‹_›
+
 /-- The Legendre `j`-invariant vanishes exactly at the roots of `λ² - λ + 1`. -/
-theorem legendre_j_eq_zero_iff (h2 : (2 : K) ≠ 0) (h₀ : l ≠ 0) (h₁ : l ≠ 1) :
-    256 * (l ^ 2 - l + 1) ^ 3 / (l ^ 2 * (1 - l) ^ 2) = 0 ↔ l ^ 2 - l + 1 = 0 := by
+theorem legendre_j_eq_zero_iff [(legendre l).IsElliptic] :
+    (legendre l).j = 0 ↔ l ^ 2 - l + 1 = 0 := by
+  obtain ⟨h2, h₀, h₁⟩ := ne_zero_and_ne_one_of_isElliptic_legendre l
   have h256 : (256 : K) ≠ 0 := by
     rw [show (256 : K) = 2 ^ 8 by norm_num]
     exact pow_ne_zero _ h2
   simp [h₀, sub_ne_zero.mpr h₁.symm, h256]
 
 /-- The Legendre `j`-invariant is `1728` exactly at the parameters `-1`, `2` and `1 / 2`. -/
-theorem legendre_j_eq_1728_iff (h2 : (2 : K) ≠ 0) (h₀ : l ≠ 0) (h₁ : l ≠ 1) :
-    256 * (l ^ 2 - l + 1) ^ 3 / (l ^ 2 * (1 - l) ^ 2) = 1728 ↔ l = -1 ∨ l = 2 ∨ l = 2⁻¹ := by
+theorem legendre_j_eq_1728_iff [(legendre l).IsElliptic] :
+    (legendre l).j = 1728 ↔ l = -1 ∨ l = 2 ∨ l = 2⁻¹ := by
+  obtain ⟨h2, h₀, h₁⟩ := ne_zero_and_ne_one_of_isElliptic_legendre l
   have h₁' : 1 - l ≠ 0 := sub_ne_zero.mpr h₁.symm
   have h64 : (64 : K) ≠ 0 := by
     rw [show (64 : K) = 2 ^ 6 by norm_num]
     exact pow_ne_zero _ h2
   -- `256 (l² - l + 1)³ - 1728 l² (1 - l)² = 64 ((l + 1) (l - 2) (2 l - 1))²`
-  rw [div_eq_iff (mul_ne_zero (pow_ne_zero 2 h₀) (pow_ne_zero 2 h₁')), ← sub_eq_zero,
+  rw [legendre_j, div_eq_iff (mul_ne_zero (pow_ne_zero 2 h₀) (pow_ne_zero 2 h₁')), ← sub_eq_zero,
     show 256 * (l ^ 2 - l + 1) ^ 3 - 1728 * (l ^ 2 * (1 - l) ^ 2) =
       64 * ((l + 1) * ((l - 2) * (2 * l - 1))) ^ 2 by ring, mul_eq_zero, or_iff_right h64,
     sq_eq_zero_iff, mul_eq_zero, mul_eq_zero, add_eq_zero_iff_eq_neg, sub_eq_zero, sub_eq_zero,
     mul_comm, mul_eq_one_iff_eq_inv₀ h2]
 
-/-- **The fibres of the Legendre `j`-invariant.** Two parameters `l, m ≠ 0, 1` have the same
-`j`-invariant exactly when `m` is one of the six Legendre parameters attached to `l`. -/
-theorem legendre_j_eq_iff_mem_range_legendreParameters (h2 : (2 : K) ≠ 0)
-    (hl₀ : l ≠ 0) (hl₁ : l ≠ 1) (hm₀ : m ≠ 0) (hm₁ : m ≠ 1) :
-    256 * (m ^ 2 - m + 1) ^ 3 / (m ^ 2 * (1 - m) ^ 2) =
-        256 * (l ^ 2 - l + 1) ^ 3 / (l ^ 2 * (1 - l) ^ 2) ↔
-      m ∈ Set.range (legendreParameters l) := by
+/-- **The fibres of the Legendre `j`-invariant.** Two elliptic Legendre curves, with parameters `l`
+and `m`, have the same `j`-invariant exactly when `m` is one of the six Legendre parameters attached
+to `l`. -/
+theorem legendre_j_eq_iff_mem_range_legendreParameters [(legendre l).IsElliptic]
+    [(legendre m).IsElliptic] :
+    (legendre m).j = (legendre l).j ↔ m ∈ Set.range (legendreParameters l) := by
+  obtain ⟨h2, hl₀, hl₁⟩ := ne_zero_and_ne_one_of_isElliptic_legendre l
+  obtain ⟨-, hm₀, hm₁⟩ := ne_zero_and_ne_one_of_isElliptic_legendre m
   have hl₁' : 1 - l ≠ 0 := sub_ne_zero.mpr hl₁.symm
   have hl₁'' : l - 1 ≠ 0 := sub_ne_zero.mpr hl₁
   have hm₁' : 1 - m ≠ 0 := sub_ne_zero.mpr hm₁.symm
@@ -90,7 +98,7 @@ theorem legendre_j_eq_iff_mem_range_legendreParameters (h2 : (2 : K) ≠ 0)
       256 * ((l - m) * ((m * l - 1) * ((m - (1 - l)) * ((m * (1 - l) - 1) *
         ((m * (l - 1) - l) * (m * l - (l - 1))))))) := by
     ring
-  rw [div_eq_div_iff (mul_ne_zero (pow_ne_zero 2 hm₀) (pow_ne_zero 2 hm₁'))
+  rw [legendre_j, legendre_j, div_eq_div_iff (mul_ne_zero (pow_ne_zero 2 hm₀) (pow_ne_zero 2 hm₁'))
     (mul_ne_zero (pow_ne_zero 2 hl₀) (pow_ne_zero 2 hl₁')), ← sub_eq_zero, hfactor]
   simp only [mul_eq_zero, h256, false_or, sub_eq_zero, Set.mem_range, Fin.exists_fin_succ,
     legendreParameters_def]
@@ -116,81 +124,53 @@ theorem range_legendreParameters_of_sq_sub_self_add_one_eq_zero (hl : l ^ 2 - l 
 theorem range_legendreParameters_of_eq_neg_one_or (h2 : (2 : K) ≠ 0)
     (hl : l = -1 ∨ l = 2 ∨ l = 2⁻¹) :
     Set.range (legendreParameters l) = {-1, 2, 2⁻¹} := by
-  have e₁ : (1 : K) - 2⁻¹ = 2⁻¹ := by field_simp; norm_num
-  have e₂ : (2 : K)⁻¹ - 1 = -2⁻¹ := by field_simp; norm_num
-  have e₃ : (-1 : K) - 1 = -2 := by norm_num
-  have e₄ : (1 : K) - 2 = -1 := by norm_num
-  have e₅ : (2 : K) - 1 = 1 := by norm_num
-  have e₆ : (1 : K) - -1 = 2 := by norm_num
-  ext m
-  rcases hl with rfl | rfl | rfl <;>
-  · simp only [legendreParameters_def, e₁, e₂, e₃, e₄, e₅, e₆, Matrix.range_cons,
-      Matrix.range_empty, Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff,
-      Set.mem_empty_iff_false, one_div, div_one, inv_inv, inv_neg, inv_one,
-      div_neg, neg_neg, neg_div, div_self (inv_ne_zero h2)]
-    tauto
+  refine subset_antisymm ?_ ?_
+  · rintro _ ⟨i, rfl⟩
+    fin_cases i <;> simp <;> grind
+  · -- the labels at which `-1`, `2` and `1 / 2` occur
+    simp only [Set.insert_subset_iff, Set.singleton_subset_iff]
+    rcases hl with rfl | rfl | rfl
+    · exact ⟨⟨0, by simp⟩, ⟨2, by simp; norm_num⟩, ⟨3, by simp; norm_num⟩⟩
+    · exact ⟨⟨2, by simp; norm_num⟩, ⟨0, by simp⟩, ⟨1, by simp⟩⟩
+    · exact ⟨⟨5, by simp; grind⟩, ⟨1, by simp⟩, ⟨0, by simp⟩⟩
 
 /-- Away from the parameters above `0` and `1728`, the six Legendre parameters are distinct. -/
-theorem injective_legendreParameters (h₀ : l ≠ 0) (h₁ : l ≠ 1) (hl : l ^ 2 - l + 1 ≠ 0)
+theorem legendreParameters_injective (h₀ : l ≠ 0) (h₁ : l ≠ 1) (hl : l ^ 2 - l + 1 ≠ 0)
     (hl' : ¬(l = -1 ∨ l = 2 ∨ l = 2⁻¹)) : Function.Injective (legendreParameters l) := by
-  obtain ⟨ha, hb, hc⟩ := not_or.mp hl' |>.imp_right not_or.mp
-  have h₁' : 1 - l ≠ 0 := sub_ne_zero.mpr h₁.symm
-  have h₁'' : l - 1 ≠ 0 := sub_ne_zero.mpr h₁
-  have hc' : 2 * l - 1 ≠ 0 := fun h ↦ hc (eq_inv_of_mul_eq_one_right (sub_eq_zero.mp h))
-  have ha' : (l - 1) * (l + 1) ≠ 0 :=
-    mul_ne_zero h₁'' fun h ↦ ha (eq_neg_of_add_eq_zero_left h)
-  have hb' : l - 2 ≠ 0 := sub_ne_zero.mpr hb
-  have hb'' : l * (l - 2) ≠ 0 := mul_ne_zero h₀ hb'
   refine .of_lt_imp_ne fun i j hij h ↦ ?_
-  -- after clearing denominators, each of the fifteen differences is one of these products
-  fin_cases i <;> fin_cases j <;> try exact absurd hij (by decide)
-  all_goals
-    simp only [legendreParameters_def, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.zero_eta, Fin.mk_one,
-      Fin.isValue, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-      ne_eq, h₀, h₁', h₁'', not_false_eq_true, eq_div_iff, div_eq_iff, div_mul_eq_mul_div,
-      inv_eq_iff_eq_inv, ← mul_eq_one_iff_eq_inv₀, inv_mul_eq_iff_eq_mul₀] at h
-    first
-    | refine hl ?_; linear_combination h
-    | refine hl ?_; linear_combination -h
-    | refine ha' ?_; linear_combination h
-    | refine ha' ?_; linear_combination -h
-    | refine hb' ?_; linear_combination h
-    | refine hb' ?_; linear_combination -h
-    | refine hb'' ?_; linear_combination h
-    | refine hb'' ?_; linear_combination -h
-    | refine hc' ?_; linear_combination h
-    | refine hc' ?_; linear_combination -h
+  -- the numerator of each of the fifteen differences is, up to sign, a product of the nonzero
+  -- factors `l`, `l - 1`, `l + 1`, `l - 2`, `2 l - 1` and `l ^ 2 - l + 1`
+  fin_cases i <;> fin_cases j <;> simp at hij h <;> grind
 
 /-- **The Legendre `j`-invariant is six-to-one, except above `0` and `1728`.** In characteristic
-different from `2` and `3`, the number of parameters `m ≠ 0, 1` with the same `j`-invariant as `l`
-is `2` when the `j`-invariant is `0`, `3` when it is `1728`, and `6` otherwise. -/
-theorem ncard_setOf_legendre_j_eq [DecidableEq K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0)
-    (h₀ : l ≠ 0) (h₁ : l ≠ 1) {j : K}
-    (hj : 256 * (l ^ 2 - l + 1) ^ 3 / (l ^ 2 * (1 - l) ^ 2) = j) :
-    {m : K | m ≠ 0 ∧ m ≠ 1 ∧
-      256 * (m ^ 2 - m + 1) ^ 3 / (m ^ 2 * (1 - m) ^ 2) = j}.ncard =
-        if j = 0 then 2 else if j = 1728 then 3 else 6 := by
-  have hset : {m : K | m ≠ 0 ∧ m ≠ 1 ∧
-      256 * (m ^ 2 - m + 1) ^ 3 / (m ^ 2 * (1 - m) ^ 2) = j} =
-        Set.range (legendreParameters l) := by
+different from `2` and `3`, the number of parameters `m` whose Legendre curve is elliptic with the
+same `j`-invariant `j` as that of `l` is `2` when `j = 0`, `3` when `j = 1728`, and `6` otherwise.
+Characteristic `2` is excluded by the ellipticity of the curve at `l`. -/
+theorem ncard_setOf_legendre_j_eq [DecidableEq K] (h3 : (3 : K) ≠ 0) [(legendre l).IsElliptic]
+    {j : K} (hj : (legendre l).j = j) :
+    {m : K | ∃ _ : (legendre m).IsElliptic, (legendre m).j = j}.ncard =
+      if j = 0 then 2 else if j = 1728 then 3 else 6 := by
+  obtain ⟨h2, h₀, h₁⟩ := ne_zero_and_ne_one_of_isElliptic_legendre l
+  have hset : {m : K | ∃ _ : (legendre m).IsElliptic, (legendre m).j = j} =
+      Set.range (legendreParameters l) := by
     ext m
     constructor
-    · rintro ⟨hm₀, hm₁, hm⟩
-      exact (legendre_j_eq_iff_mem_range_legendreParameters h2 h₀ h₁ hm₀ hm₁).mp (hm.trans hj.symm)
+    · rintro ⟨_, hm⟩
+      exact legendre_j_eq_iff_mem_range_legendreParameters.mp (hm.trans hj.symm)
     · intro hm
       obtain ⟨i, rfl⟩ := id hm
-      have hm₀ := legendreParameters_ne_zero h₀ h₁ i
-      have hm₁ := legendreParameters_ne_one h₀ h₁ i
-      exact ⟨hm₀, hm₁,
-        ((legendre_j_eq_iff_mem_range_legendreParameters h2 h₀ h₁ hm₀ hm₁).mpr hm).trans hj⟩
+      have : (legendre (legendreParameters l i)).IsElliptic :=
+        (isElliptic_legendre_iff_ne_zero _ h2).mpr
+          ⟨legendreParameters_ne_zero h₀ h₁ i, legendreParameters_ne_one h₀ h₁ i⟩
+      exact ⟨this, (legendre_j_eq_iff_mem_range_legendreParameters.mpr hm).trans hj⟩
   rw [hset]
   split_ifs with hj₀ hj₁
   · -- above `0`
-    have hl := (legendre_j_eq_zero_iff h2 h₀ h₁).mp (hj.trans hj₀)
+    have hl := legendre_j_eq_zero_iff.mp (hj.trans hj₀)
     rw [range_legendreParameters_of_sq_sub_self_add_one_eq_zero hl, Set.ncard_pair]
     exact fun h ↦ h3 (by linear_combination 4 * hl - (2 * l - 1) * h)
   · -- above `1728`
-    have hl := (legendre_j_eq_1728_iff h2 h₀ h₁).mp (hj.trans hj₁)
+    have hl := legendre_j_eq_1728_iff.mp (hj.trans hj₁)
     rw [range_legendreParameters_of_eq_neg_one_or h2 hl, Set.ncard_eq_three]
     refine ⟨-1, 2, 2⁻¹, fun h ↦ h3 (by linear_combination -h), fun h ↦ h3 ?_, fun h ↦ h3 ?_, rfl⟩
     · rw [← mul_eq_one_iff_eq_inv₀ h2] at h
@@ -198,8 +178,8 @@ theorem ncard_setOf_legendre_j_eq [DecidableEq K] (h2 : (2 : K) ≠ 0) (h3 : (3 
     · rw [← mul_eq_one_iff_eq_inv₀ h2] at h
       linear_combination h
   · -- the general fibre
-    rw [Set.ncard_range_of_injective (injective_legendreParameters h₀ h₁
-      (fun h ↦ hj₀ (hj.symm.trans ((legendre_j_eq_zero_iff h2 h₀ h₁).mpr h)))
-      (fun h ↦ hj₁ (hj.symm.trans ((legendre_j_eq_1728_iff h2 h₀ h₁).mpr h)))), Nat.card_fin]
+    rw [Set.ncard_range_of_injective (legendreParameters_injective h₀ h₁
+      (fun h ↦ hj₀ (hj.symm.trans (legendre_j_eq_zero_iff.mpr h)))
+      (fun h ↦ hj₁ (hj.symm.trans (legendre_j_eq_1728_iff.mpr h)))), Nat.card_fin]
 
 end TauCeti

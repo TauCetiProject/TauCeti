@@ -72,7 +72,6 @@ def supersingularJInvariants (p : ℕ) : Set K :=
 variable {K} in
 /-- A j-invariant belongs to the locus at `p` exactly when it is realized by an elliptic
 curve over `K` that is supersingular at `p`. -/
-@[simp]
 theorem mem_supersingularJInvariants {p : ℕ} {j : K} :
     j ∈ supersingularJInvariants K p ↔
       ∃ (W : WeierstrassCurve K) (_ : W.IsElliptic), W.IsSupersingular p ∧ W.j = j :=
@@ -198,6 +197,7 @@ theorem mapsTo_algebraMap_supersingularJInvariants (L : Type*) [Field L] [Algebr
 variable {K} in
 /-- Whether an element of `K` is a supersingular j-invariant may be tested over any field
 extension. -/
+@[simp]
 theorem algebraMap_mem_supersingularJInvariants_iff (L : Type*) [Field L] [Algebra K L] {p : ℕ}
     {j : K} :
     algebraMap K L j ∈ supersingularJInvariants L p ↔ j ∈ supersingularJInvariants K p := by

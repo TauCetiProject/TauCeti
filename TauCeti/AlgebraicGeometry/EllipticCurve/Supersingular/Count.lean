@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Supersingular.JInvariant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.JInvariant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Supersingular
+import TauCeti.Data.Set.Card
 import TauCeti.NumberTheory.LegendreSymbol.Three
 import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Basic
 
@@ -32,15 +33,15 @@ number of supersingular `j`-invariants is `⌊p / 12⌋`, `⌊p / 12⌋ + 1` or 
 
 ## Main results
 
-* `TauCeti.sub_one_eq_ncard_supersingularJInvariants`: the equation above.
+* `TauCeti.sub_one_eq_twelve_mul_ncard_supersingularJInvariants_sdiff_add`: the equation above.
 * `TauCeti.zero_mem_supersingularJInvariants_iff` and
   `TauCeti.ofNat_1728_mem_supersingularJInvariants_iff`: when `0` and `1728` are supersingular,
   with the forms `WeierstrassCurve.isSupersingular_iff_of_j_eq_zero` and
   `WeierstrassCurve.isSupersingular_iff_of_j_eq_1728` for a given curve.
 * `TauCeti.ncard_supersingularJInvariants`: the number of supersingular `j`-invariants in terms of
-  `p` modulo `12`.
+  `p` modulo `12`, for every prime `p`.
 * `TauCeti.twelve_mul_ncard_supersingularJInvariants`: the same number in terms of the Legendre
-  symbols of `-3` and `-1` modulo `p`.
+  symbols of `-3` and `-1` modulo `p`, for every odd prime `p`.
 
 ## References
 
@@ -57,15 +58,6 @@ public section
 open Polynomial WeierstrassCurve
 
 namespace TauCeti
-
-open scoped Classical in
-/-- Removing two distinct elements from a finite set. -/
-private theorem ncard_eq_ncard_sdiff_pair_add {α : Type*} {S : Set α} (hS : S.Finite) {a b : α}
-    (hab : a ≠ b) :
-    S.ncard = (S \ {a, b}).ncard + (if a ∈ S then 1 else 0) + (if b ∈ S then 1 else 0) := by
-  rw [← Set.ncard_inter_add_ncard_sdiff_eq_ncard S {a, b} hS, add_comm, add_assoc]
-  congr 1
-  split_ifs <;> simp [*, Set.inter_insert_of_mem, Set.inter_insert_of_notMem]
 
 variable (K : Type*) [Field K] {p : ℕ} [hp : Fact p.Prime] [CharP K p]
 
@@ -122,18 +114,26 @@ private theorem half_sub_one_eq_sum [IsSepClosed K] [DecidableEq K] (hp5 : 5 ≤
   -- the fibre above a supersingular `j` consists of roots
   obtain ⟨l, hl, hlj⟩ := (supersingularJInvariants_eq_image_legendreHassePolynomial K hp2).subset hj
   obtain ⟨h₀, h₁⟩ := ne_zero_and_ne_one_of_eval_legendreHassePolynomial_eq_zero hl
-  rw [← ncard_setOf_legendre_j_eq h2 h3 h₀ h₁ hlj, ← Set.ncard_coe_finset]
+  have : (legendre l).IsElliptic := (isElliptic_legendre_iff_ne_zero l h2).mpr ⟨h₀, h₁⟩
+  rw [← ncard_setOf_legendre_j_eq h3 ((legendre_j l).trans hlj), ← Set.ncard_coe_finset]
   congr 1
   ext m
   rw [Finset.mem_coe, Finset.mem_filter, hmem, eval_legendreHassePolynomial_eq_zero_iff K hp2]
-  exact ⟨fun ⟨⟨hm₀, hm₁, _⟩, hm⟩ ↦ ⟨hm₀, hm₁, hm⟩,
-    fun ⟨hm₀, hm₁, hm⟩ ↦ ⟨⟨hm₀, hm₁, hm ▸ hj⟩, hm⟩⟩
+  constructor
+  · rintro ⟨⟨hm₀, hm₁, _⟩, hm⟩
+    have : (legendre m).IsElliptic := (isElliptic_legendre_iff_ne_zero m h2).mpr ⟨hm₀, hm₁⟩
+    exact ⟨this, (legendre_j m).trans hm⟩
+  · rintro ⟨hm, hmj⟩
+    obtain ⟨hm₀, hm₁⟩ := (isElliptic_legendre_iff_ne_zero m h2).mp hm
+    rw [legendre_j] at hmj
+    exact ⟨⟨hm₀, hm₁, hmj ▸ hj⟩, hmj⟩
 
 open scoped Classical in
 /-- **Counting supersingular `j`-invariants.** Over a separably closed field of characteristic
 `p ≥ 5`, let `d` and `e` be `1` or `0` according to whether `0` and `1728` are supersingular
 `j`-invariants, and let `n` be the number of the other ones. Then `p - 1 = 12 n + 4 d + 6 e`. -/
-theorem sub_one_eq_ncard_supersingularJInvariants [IsSepClosed K] (hp5 : 5 ≤ p) :
+theorem sub_one_eq_twelve_mul_ncard_supersingularJInvariants_sdiff_add [IsSepClosed K]
+    (hp5 : 5 ≤ p) :
     p - 1 = 12 * (supersingularJInvariants K p \ {0, 1728}).ncard +
       4 * (if (0 : K) ∈ supersingularJInvariants K p then 1 else 0) +
       6 * (if (1728 : K) ∈ supersingularJInvariants K p then 1 else 0) := by
@@ -167,10 +167,10 @@ theorem zero_mem_supersingularJInvariants_iff (hp3 : p ≠ 3) :
     (0 : K) ∈ supersingularJInvariants K p ↔ p % 3 = 2 := by
   by_cases hp2 : p = 2
   · subst hp2
-    simp [supersingularJInvariants_eq_singleton_of_char_two, -mem_supersingularJInvariants]
+    simp [supersingularJInvariants_eq_singleton_of_char_two]
   have hp5 : 5 ≤ p := hp.out.five_le_of_ne_two_of_ne_three hp2 hp3
   rw [← algebraMap_mem_supersingularJInvariants_iff (AlgebraicClosure K), map_zero]
-  have h := sub_one_eq_ncard_supersingularJInvariants (AlgebraicClosure K) hp5
+  have h := sub_one_eq_twelve_mul_ncard_supersingularJInvariants_sdiff_add (AlgebraicClosure K) hp5
   split_ifs at h <;> simp only [*, true_iff, false_iff] <;> omega
 
 variable {K} in
@@ -181,10 +181,10 @@ theorem ofNat_1728_mem_supersingularJInvariants_iff (hp2 : p ≠ 2) :
   by_cases hp3 : p = 3
   · subst hp3
     have : (1728 : K) = 0 := by exact_mod_cast (CharP.cast_eq_zero_iff K 3 1728).mpr (by decide)
-    simp [supersingularJInvariants_eq_singleton_of_char_three, this, -mem_supersingularJInvariants]
+    simp [supersingularJInvariants_eq_singleton_of_char_three, this]
   have hp5 : 5 ≤ p := hp.out.five_le_of_ne_two_of_ne_three hp2 hp3
   rw [← algebraMap_mem_supersingularJInvariants_iff (AlgebraicClosure K), map_ofNat]
-  have h := sub_one_eq_ncard_supersingularJInvariants (AlgebraicClosure K) hp5
+  have h := sub_one_eq_twelve_mul_ncard_supersingularJInvariants_sdiff_add (AlgebraicClosure K) hp5
   have hmod := Nat.odd_iff.mp (hp.out.odd_of_ne_two hp2)
   split_ifs at h <;> simp only [*, true_iff, false_iff] <;> omega
 
@@ -205,31 +205,46 @@ theorem _root_.WeierstrassCurve.isSupersingular_iff_of_j_eq_1728 {W : Weierstras
     ofNat_1728_mem_supersingularJInvariants_iff hp2]
 
 /-- **The number of supersingular `j`-invariants** (Silverman V.4.1(c)). Over a separably closed
-field of characteristic `p ≥ 5` it is `⌊p / 12⌋` if `p ≡ 1`, `⌊p / 12⌋ + 2` if `p ≡ 11`, and
-`⌊p / 12⌋ + 1` if `p ≡ 5` or `p ≡ 7` modulo `12`. -/
-theorem ncard_supersingularJInvariants [IsSepClosed K] (hp5 : 5 ≤ p) :
+field of prime characteristic `p` it is `⌊p / 12⌋` if `p ≡ 1`, `⌊p / 12⌋ + 2` if `p ≡ 11`, and
+`⌊p / 12⌋ + 1` otherwise, that is if `p` is `2` or `3` or if `p ≡ 5` or `p ≡ 7` modulo `12`. -/
+theorem ncard_supersingularJInvariants [IsSepClosed K] :
     (supersingularJInvariants K p).ncard =
       p / 12 + if p % 12 = 1 then 0 else if p % 12 = 11 then 2 else 1 := by
+  classical
+  by_cases hp2 : p = 2
+  · subst hp2
+    simp [supersingularJInvariants_eq_singleton_of_char_two]
+  by_cases hp3 : p = 3
+  · subst hp3
+    simp [supersingularJInvariants_eq_singleton_of_char_three]
+  have hp5 : 5 ≤ p := hp.out.five_le_of_ne_two_of_ne_three hp2 hp3
   obtain ⟨-, -, h1728⟩ := two_ne_zero_and_three_ne_zero_and_1728_ne_zero K hp5
-  have h := sub_one_eq_ncard_supersingularJInvariants K hp5
-  rw [ncard_eq_ncard_sdiff_pair_add (finite_supersingularJInvariants K) h1728.symm]
-  simp only [zero_mem_supersingularJInvariants_iff (K := K) (show p ≠ 3 by omega),
-    ofNat_1728_mem_supersingularJInvariants_iff (K := K) (show p ≠ 2 by omega)] at h ⊢
+  have h := sub_one_eq_twelve_mul_ncard_supersingularJInvariants_sdiff_add K hp5
+  rw [Set.ncard_eq_ncard_sdiff_pair_add h1728.symm (finite_supersingularJInvariants K)]
+  simp only [zero_mem_supersingularJInvariants_iff (K := K) hp3,
+    ofNat_1728_mem_supersingularJInvariants_iff (K := K) hp2] at h ⊢
   split_ifs at h ⊢ <;> omega
 
 /-- **The number of supersingular `j`-invariants, by Legendre symbols.** Over a separably closed
-field of characteristic `p ≥ 5` it is `(p + 6 - 4 (-3 / p) - 3 (-1 / p)) / 12`. -/
-theorem twelve_mul_ncard_supersingularJInvariants [IsSepClosed K] (hp5 : 5 ≤ p) :
+field of odd characteristic `p` it is `(p + 6 - 4 (-3 / p) - 3 (-1 / p)) / 12`. In characteristic
+`2` the formula fails: there is one supersingular `j`-invariant, and the symbols are both `1`. -/
+theorem twelve_mul_ncard_supersingularJInvariants [IsSepClosed K] (hp2 : p ≠ 2) :
     12 * ((supersingularJInvariants K p).ncard : ℤ) =
       p + 6 - 4 * legendreSym p (-3) - 3 * legendreSym p (-1) := by
-  have hp2 : p ≠ 2 := by omega
+  by_cases hp3 : p = 3
+  · subst hp3
+    have h0 : legendreSym 3 (-3) = 0 := by
+      rw [legendreSym.eq_zero_iff, ZMod.intCast_zmod_eq_zero_iff_dvd]
+      norm_num
+    have h1 : legendreSym 3 (-1) = -1 := by rw [legendreSym.at_neg_one hp2]; decide
+    simp [supersingularJInvariants_eq_singleton_of_char_three, h0, h1]
   have h3 : legendreSym p (-3) = legendreSym 3 p := by
     simpa using Multiquadratic.legendreSym_oddPrimeDiscriminant_eq_legendreSym (p := 3) (q := p)
       (by norm_num) hp2
   have hodd := Nat.odd_iff.mp (hp.out.odd_of_ne_two hp2)
-  have hmod : p % 3 ≠ 0 := fun h ↦ absurd ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hp.out).mp
-    (Nat.dvd_of_mod_eq_zero h)) (by omega)
-  rw [ncard_supersingularJInvariants K hp5, h3, legendreSym_three_natCast,
+  have hmod : p % 3 ≠ 0 := fun h ↦ hp3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hp.out).mp
+    (Nat.dvd_of_mod_eq_zero h)).symm
+  rw [ncard_supersingularJInvariants K, h3, legendreSym_three_natCast,
     legendreSym.at_neg_one hp2, ZMod.χ₄_nat_eq_if_mod_four]
   push_cast
   split_ifs <;> omega
