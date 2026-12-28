@@ -64,8 +64,10 @@ theorem mapRationalPoints_mem_levelArithmetic (f : D ⟶ E) {K : Subgroup D.Fini
     (hγ : γ ∈ AdelicPoints.levelArithmetic a K) :
     f.mapRationalPoints γ ∈ AdelicPoints.levelArithmetic (f.mapFiniteAdelicPoints a)
       (K.map (f.mapFiniteAdelicPoints : D.FiniteAdelicPoints →* E.FiniteAdelicPoints)) := by
-  rw [AdelicPoints.mem_levelArithmetic_iff] at hγ ⊢
-  exact ⟨_, hγ, by simp⟩
+  have h : (f.mapFiniteAdelicPoints : D.FiniteAdelicPoints →* E.FiniteAdelicPoints) =
+      BialgHom.mapDomain f.comap.hom := MonoidHom.ext f.mapFiniteAdelicPoints_apply
+  rw [mapRationalPoints_apply, mapFiniteAdelicPoints_apply, h]
+  exact AdelicPoints.mapDomain_mem_levelArithmetic f.comap.hom hγ
 
 end PureDatum.Hom
 

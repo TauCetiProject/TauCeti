@@ -86,20 +86,14 @@ discontinuously on `X`, although the kernel of the action of `G` may be infinite
 theorem properlyDiscontinuousSMul_quotientKerToPermHom {N Y : Type*} [Group N] [TopologicalSpace Y]
     [SMul N Y] [ProperlyDiscontinuousSMul N Y] (φ : G →* N) (f : X →ₑ[φ] Y) (hf : Continuous f)
     (hφ : φ.ker ≤ (toPermHom G X).ker) :
-    ProperlyDiscontinuousSMul (G ⧸ (toPermHom G X).ker) X where
-  finite_disjoint_inter_image {K L} hK hL := by
-    have hfac : Function.FactorsThrough
-        (QuotientGroup.mk : G → G ⧸ (toPermHom G X).ker) φ := fun a b hab ↦
-      QuotientGroup.eq.2 (hφ (by rw [MonoidHom.mem_ker, map_mul, map_inv, hab, inv_mul_cancel]))
-    have hfin := ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := N) (hK.image hf)
-      (hL.image hf)
-    refine (hfin.image (Function.extend φ QuotientGroup.mk fun _ ↦ QuotientGroup.mk 1)).subset ?_
-    intro q
-    refine QuotientGroup.induction_on q fun g ↦ ?_
-    rintro ⟨_, ⟨x, hx, rfl⟩, hxL⟩
-    replace hxL : g • x ∈ L := by simpa only [quotientKerToPermHom_mk_smul] using hxL
-    exact ⟨φ g, ⟨f (g • x), ⟨f x, ⟨x, hx, rfl⟩, (map_smulₛₗ f g x).symm⟩, ⟨g • x, hxL, rfl⟩⟩,
-      hfac.extend_apply _ g⟩
+    ProperlyDiscontinuousSMul (G ⧸ (toPermHom G X).ker) X := by
+  -- Choose representatives: `q ↦ φ q.out` is injective, and `f` is equivariant along it.
+  have hinj : Function.Injective fun q : G ⧸ (toPermHom G X).ker ↦ φ q.out := fun p q h ↦ by
+    rw [← p.out_eq', ← q.out_eq']
+    exact QuotientGroup.eq.2 (hφ (φ.eq_iff.1 h.symm))
+  refine MulActionHom.properlyDiscontinuousSMul hinj ⟨f, fun q x ↦ ?_⟩ hf
+  rw [← map_smulₛₗ f]
+  conv_lhs => rw [← QuotientGroup.out_eq' q, quotientKerToPermHom_mk_smul]
 
 section TopologicalGroup
 

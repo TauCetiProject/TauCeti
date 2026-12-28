@@ -72,9 +72,8 @@ instance instContinuousSMulOrbit : ContinuousSMul (WithConv (H →ₐ[ℝ] ℝ))
 instance instT2SpaceOrbit : T2Space X.orbit := by
   obtain ⟨h⟩ := X.nonempty_orbit.to_subtype
   refine t2Space_orbitTopology (G := WithConv (H →ₐ[ℝ] ℝ)) h ?_
-  convert h.val.isClosed_stabilizer using 1
-  ext g
-  exact Subtype.ext_iff
+  rw [stabilizer_orbit_coe]
+  exact h.val.isClosed_stabilizer
 
 /-- A conjugacy class in a group of finite type is locally compact, as an open quotient of the
 locally compact group of real points. -/

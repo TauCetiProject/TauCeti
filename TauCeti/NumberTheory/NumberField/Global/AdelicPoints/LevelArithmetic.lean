@@ -49,6 +49,8 @@ facts about compact open subgroups of `G(𝔸_{K,f})`.
 * `TauCeti.AdelicPoints.levelArithmetic_mul_of_mem`,
   `TauCeti.AdelicPoints.levelArithmetic_finiteDiagonal_mul`: dependence on the double coset.
 * `TauCeti.AdelicPoints.levelArithmetic_map_conj`: conjugating the level.
+* `TauCeti.AdelicPoints.mapDomain_mem_levelArithmetic`: a homomorphism `G' → G` carries `Γ_{x,U}`
+  into the arithmetic group of the images of `x` and `U`.
 * `TauCeti.AdelicPoints.levelArithmetic_top`, `TauCeti.AdelicPoints.levelArithmetic_bot`: the
   whole level gives all rational points; the trivial level gives only the identity.
 * `TauCeti.AdelicPoints.relIndex_levelArithmetic_ne_zero`: an open level cuts out a subgroup of
@@ -148,6 +150,18 @@ theorem levelArithmetic_map_conj (x y : FiniteAdelicPoints R K H)
       levelArithmetic (x * y) U := by
   ext γ
   simp [Subgroup.map_equiv_eq_comap_symm, mul_assoc]
+
+/-- **Functoriality in the group.** The homomorphism of affine groups `G' → G` with comorphism
+`φ : H → H'` carries the arithmetic group `Γ_{x,U}` of `G'` into the arithmetic group of the images
+of `x` and `U` in `G`. -/
+theorem mapDomain_mem_levelArithmetic {H' : Type*} [Semiring H'] [HopfAlgebra K H']
+    (φ : H →ₐc[K] H') {x : FiniteAdelicPoints R K H'} {U : Subgroup (FiniteAdelicPoints R K H')}
+    {γ : WithConv (H' →ₐ[K] K)} (hγ : γ ∈ levelArithmetic x U) :
+    BialgHom.mapDomain φ γ ∈
+      levelArithmetic (BialgHom.mapDomain φ x)
+        (U.map (BialgHom.mapDomain φ : FiniteAdelicPoints R K H' →* FiniteAdelicPoints R K H)) := by
+  rw [mem_levelArithmetic_iff] at hγ ⊢
+  exact ⟨_, hγ, by rw [map_mul, map_mul, map_inv, mapDomain_finiteDiagonal]⟩
 
 /-- **Finite index between levels.** If `U'` is open and `U` is compact, then `Γ_{x,U'}` meets
 `Γ_{x,U}` in a subgroup of finite index in `Γ_{x,U}`. No containment `U' ≤ U` is assumed. -/

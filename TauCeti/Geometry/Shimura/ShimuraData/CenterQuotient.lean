@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 
@@ -38,8 +37,7 @@ homomorphism, for instance by a central isogeny, therefore have the same adjoint
 * `TauCeti.Shimura.PureDatum.isIso_toAdjoint_iff`: the projection is an isomorphism exactly when
   the group has trivial center.
 * `TauCeti.Shimura.PureDatum.toAdjoint_mapRationalPoints_eq_one_iff`: the rational points killed by
-  the projection are the central ones. These act trivially on `X`
-  (`TauCeti.Shimura.PureDatum.smul_of_isCentralPoint`).
+  the projection are the central ones.
 * `TauCeti.Shimura.PureDatum.adjointLift`: the universal property of the projection.
 * `TauCeti.Shimura.PureDatum.adjointMap`: functoriality for surjective homomorphisms.
 * `TauCeti.Shimura.PureDatum.isIso_adjointMap`: a homomorphism with central kernel induces an
@@ -133,12 +131,6 @@ theorem toAdjoint_mapRationalPoints_eq_one_iff {γ : D.RationalPoints} :
     D.toAdjoint.mapRationalPoints γ = 1 ↔ HopfAlgebra.IsCentralPoint γ := by
   rw [Hom.mapRationalPoints_apply]
   exact D.G.obj.mapDomain_centerQuotientι_eq_one_iff (A := ℚ)
-
-variable {D} in
-/-- **Central rational points act trivially** on the conjugacy class of a datum. -/
-theorem smul_of_isCentralPoint {γ : D.RationalPoints} (hγ : HopfAlgebra.IsCentralPoint γ)
-    (x : D.Point) : γ • x = x :=
-  Subtype.ext ((hγ.pointsBaseChange ℝ).smul_hom x.val)
 
 /-- The projection to the adjoint datum is an epimorphism. -/
 instance : Epi D.toAdjoint :=

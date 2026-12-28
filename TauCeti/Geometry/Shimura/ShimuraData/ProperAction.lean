@@ -61,9 +61,8 @@ theorem isCompact_stabilizer [IsIso D.toAdjoint] (x : D.Point) :
     IsCompact (MulAction.stabilizer
       (WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)) x :
         Set (WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ))) := by
-  convert (isCartanInvolutionAtI x).isCompact_stabilizer using 1
-  ext g
-  exact Subtype.ext_iff
+  rw [ShimuraData.ConjugacyClass.stabilizer_orbit_coe]
+  exact (isCartanInvolutionAtI x).isCompact_stabilizer
 
 /-- **The real points of a group with trivial center act properly on `X`.** This applies to every
 adjoint datum. -/

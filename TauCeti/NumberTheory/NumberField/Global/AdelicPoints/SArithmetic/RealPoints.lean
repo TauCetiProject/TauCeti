@@ -74,6 +74,21 @@ theorem IsSArithmetic.inf_comap_connectedComponentOfOne {R : Type*} [CommRing R]
     (inferInstance : Γ.IsFiniteRelIndex Γ).inf Subgroup.isFiniteRelIndex_of_finiteIndex
   exact hΓ.of_le inf_le_left
 
+/-- **Discreteness in the real points of the base change.** Let `K` be a field embedded in `ℝ`. The
+groups `G(ℝ)` and `G_ℝ(ℝ)` are homeomorphic, so a subgroup of `G(K)` is discrete in one exactly when
+it is discrete in the other. -/
+theorem discreteTopology_map_pointsBaseChange_iff {K H : Type*} [Field K] [Algebra K ℝ] [Semiring H]
+    [HopfAlgebra K H] {Γ : Subgroup (WithConv (H →ₐ[K] K))} :
+    DiscreteTopology (Γ.map (AlgHom.pointsBaseChange ℝ) :
+        Subgroup (WithConv (ℝ ⊗[K] H →ₐ[ℝ] ℝ))) ↔
+      DiscreteTopology (Γ.map (rationalToReal K H)) := by
+  let e := baseChangePointsContinuousMulEquiv (k := K) (K := ℝ) (A := H) (R := ℝ)
+  have h : (Γ.map (rationalToReal K H)).map (e : _ →* WithConv (ℝ ⊗[K] H →ₐ[ℝ] ℝ)) =
+      Γ.map (AlgHom.pointsBaseChange ℝ) := by
+    ext g
+    simp [e, AlgHom.pointsBaseChange_def, rationalToReal_def]
+  exact (e.ofSubgroups _ _ h).toHomeomorph.discreteTopology_iff.symm
+
 variable {H : Type} [CommRing H] [HopfAlgebra ℚ H]
 
 /-- The global integral points of a model over `ℤ` form a discrete subgroup of the real points. -/
@@ -133,22 +148,5 @@ theorem discreteTopology_map_rationalToReal_levelArithmetic [Algebra.FiniteType 
     Subgroup.IsFiniteRelIndex.map r ⟨(Subgroup.inf_relIndex_left _ _).trans_ne <|
       relIndex_levelArithmetic_ne_zero x (U' := V') V.isOpen hU⟩
   exact (Subgroup.discreteTopology_iff_of_isFiniteRelIndex (Subgroup.map_mono inf_le_left)).1 hUV
-
-/-- **Discreteness in the real points of the base change.** The groups `G(ℝ)` and `G_ℝ(ℝ)` are
-homeomorphic, so a subgroup of `G(ℚ)` is discrete in one exactly when it is discrete in the
-other. -/
-theorem discreteTopology_map_pointsBaseChange_iff {Γ : Subgroup (WithConv (H →ₐ[ℚ] ℚ))} :
-    DiscreteTopology (Γ.map (AlgHom.pointsBaseChange ℝ) :
-        Subgroup (WithConv (ℝ ⊗[ℚ] H →ₐ[ℝ] ℝ))) ↔
-      DiscreteTopology (Γ.map (rationalToReal ℚ H)) := by
-  let e := baseChangePointsContinuousMulEquiv (k := ℚ) (K := ℝ) (A := H) (R := ℝ)
-  have h : ((Γ.map (AlgHom.pointsBaseChange ℝ) : Subgroup (WithConv (ℝ ⊗[ℚ] H →ₐ[ℝ] ℝ))) :
-      Set (WithConv (ℝ ⊗[ℚ] H →ₐ[ℝ] ℝ))) = e '' (Γ.map (rationalToReal ℚ H)) := by
-    ext g
-    simp [e, AlgHom.pointsBaseChange_def, rationalToReal_def]
-  rw [← SetLike.isDiscrete_iff_discreteTopology, ← SetLike.isDiscrete_iff_discreteTopology, h]
-  refine ⟨fun hs ↦ ?_, fun hs ↦ hs.image (f := e) e.toHomeomorph.isInducing⟩
-  rw [← Set.preimage_image_eq (Γ.map (rationalToReal ℚ H) : Set _) e.injective]
-  exact hs.preimage (f := e) e.continuous_toFun.continuousOn e.injective
 
 end TauCeti.AdelicPoints

@@ -29,9 +29,8 @@ stabilizer of the point is finite. -/
 theorem ProperlyDiscontinuousSMul.isOfFinOrder_of_smul_eq {G X : Type*} [Group G]
     [TopologicalSpace X] [MulAction G X] [ProperlyDiscontinuousSMul G X] {g : G} {x : X}
     (h : g • x = x) : IsOfFinOrder g :=
-  have := (ProperlyDiscontinuousSMul.finite_stabilizer (Γ := G) x).to_subtype
   (MulAction.stabilizer G x).subtype.isOfFinOrder
-    (isOfFinOrder_of_finite (⟨g, h⟩ : MulAction.stabilizer G x))
+    (isOfFinOrder_of_finite (⟨g, MulAction.mem_stabilizer_iff.2 h⟩ : MulAction.stabilizer G x))
 
 /-- If a subgroup `Γ` of `G` acts properly discontinuously, then the elements of `Γ` with a fixed
 point have finite order in `G`. -/
@@ -39,7 +38,7 @@ theorem Subgroup.isOfFinOrder_of_mem_of_smul_eq {G X : Type*} [Group G] [Topolog
     [MulAction G X] (Γ : Subgroup G) [ProperlyDiscontinuousSMul Γ X] {g : G} (hg : g ∈ Γ) {x : X}
     (h : g • x = x) : IsOfFinOrder g :=
   Γ.subtype.isOfFinOrder <|
-    ProperlyDiscontinuousSMul.isOfFinOrder_of_smul_eq (g := (⟨g, hg⟩ : Γ)) (x := x) h
+    ProperlyDiscontinuousSMul.isOfFinOrder_of_smul_eq ((Γ.mk_smul g hg x).trans h)
 
 /-- A torsion-free group acting properly discontinuously acts freely. This is not a global
 instance: its conclusion `IsCancelSMul G X` matches every freeness search, and the resulting

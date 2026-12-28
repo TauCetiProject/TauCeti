@@ -164,7 +164,7 @@ variable {R : Type*} {K H : Type u} [CommRing R] [IsDedekindDomain R] [Field K] 
 /-- **Images of the arithmetic groups of a neat level are torsion free**, elementwise: over an
 algebraically closed field of characteristic zero, if a homomorphism of affine groups sends an
 element of some `Γ_{x,U}` to an element of finite order, then it sends it to the identity. The
-target has to be of finite type, but the source does not. -/
+target is assumed to be of finite type, but the source is not. -/
 theorem IsNeatLevel.mapDomain_eq_one_of_isOfFinOrder {H' : Type u} [CommRing H']
     [HopfAlgebra K H'] {U : Subgroup (FiniteAdelicPoints R K H')} (hU : IsNeatLevel L U)
     (φ : H →ₐc[K] H') {x : FiniteAdelicPoints R K H'} {γ : WithConv (H' →ₐ[K] K)}

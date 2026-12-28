@@ -92,13 +92,10 @@ theorem properlyDiscontinuousSMul_levelArithmetic [IsIso D.toAdjoint]
     (discreteTopology_map_rationalToReal_levelArithmetic a hK)
   have : ProperlyDiscontinuousSMul Λ D.Point :=
     Λ.properlyDiscontinuousSMul_iff_discreteTopology.2 this
-  have hr : Function.Injective r := fun γ γ' h ↦
-    WithConv.ofConv_injective <| AlgHom.ext fun f ↦ (algebraMap ℚ ℝ).injective <| by
-      simpa [r] using DFunLike.congr_fun (congrArg WithConv.ofConv h) (1 ⊗ₜ[ℚ] f)
   exact Function.Injective.properlyDiscontinuousSMul
     (f := fun γ : levelArithmetic a K ↦ (⟨r γ.val, γ.val, γ.property, rfl⟩ : Λ))
-    (fun γ γ' h ↦ Subtype.ext (hr (congrArg Subtype.val h)))
-    fun γ x ↦ (rational_smul_def γ.val x).symm
+    (fun γ γ' h ↦ Subtype.ext (AlgHom.pointsBaseChange_injective ℝ (congrArg Subtype.val h)))
+    fun γ x ↦ by rw [Subgroup.mk_smul, Subgroup.smul_def, rational_smul_def]
 
 /-- If `G` has trivial center and `K` is compact, then an element of `Γ_a` with a fixed point in `X`
 has finite order. -/
@@ -126,10 +123,12 @@ theorem properlyDiscontinuousSMul_effective
     (π.mapRationalPoints.comp (levelArithmetic a K).subtype).codRestrict Δ fun γ ↦
       π.mapRationalPoints_mem_levelArithmetic γ.property
   refine properlyDiscontinuousSMul_quotientKerToPermHom φ
-    ⟨π.mapPoint, fun γ x ↦ π.mapPoint_smul γ.val x⟩ π.continuous_mapPoint fun γ hγ ↦ ?_
-  rw [mem_ker_toPermHom_iff]
+    ⟨π.mapPoint, fun γ x ↦ by simp only [φ, Subgroup.smul_def, π.mapPoint_smul,
+      MonoidHom.codRestrict_apply, MonoidHom.comp_apply, Subgroup.subtype_apply]⟩
+    π.continuous_mapPoint fun γ hγ ↦ ?_
+  simp only [mem_ker_toPermHom_iff, Subgroup.smul_def]
   exact smul_of_isCentralPoint
-    (D.toAdjoint_mapRationalPoints_eq_one_iff.1 (congrArg Subtype.val hγ))
+    (D.toAdjoint_mapRationalPoints_eq_one_iff.1 (congrArg Subtype.val (MonoidHom.mem_ker.1 hγ)))
 
 /-- For compact `K` the space `Γ_a\X` is Hausdorff. -/
 theorem t2Space_orbitRelQuotient_levelArithmetic (hK : IsCompact (K : Set D.FiniteAdelicPoints))
@@ -166,7 +165,7 @@ elements. -/
 theorem mem_ker_toPermHom_levelArithmetic_iff (hK : IsCompact (K : Set D.FiniteAdelicPoints))
     (hL : IsNeatLevel L K) {a : D.FiniteAdelicPoints} {γ : levelArithmetic a K} :
     γ ∈ (toPermHom (levelArithmetic a K) D.Point).ker ↔ HopfAlgebra.IsCentralPoint γ.val := by
-  rw [mem_ker_toPermHom_iff]
+  simp only [mem_ker_toPermHom_iff, Subgroup.smul_def]
   obtain ⟨x⟩ := (inferInstance : Nonempty D.Point)
   exact ⟨fun h ↦ (smul_eq_iff_isCentralPoint hK hL γ.property).1 (h x), smul_of_isCentralPoint⟩
 
@@ -175,9 +174,9 @@ theorem mem_ker_toPermHom_levelArithmetic_iff (hK : IsCompact (K : Set D.FiniteA
 theorem isCancelSMul_effective (hK : IsCompact (K : Set D.FiniteAdelicPoints))
     (hL : IsNeatLevel L K) (a : D.FiniteAdelicPoints) :
     IsCancelSMul (levelArithmetic a K ⧸ (toPermHom (levelArithmetic a K) D.Point).ker) D.Point :=
-  isCancelSMul_quotientKerToPermHom_iff.2 fun _ ↦ Subgroup.ext fun γ ↦
-    (smul_eq_iff_isCentralPoint hK hL γ.property).trans
-      (mem_ker_toPermHom_levelArithmetic_iff hK hL).symm
+  isCancelSMul_quotientKerToPermHom_iff.2 fun _ ↦ Subgroup.ext fun γ ↦ by
+    rw [mem_stabilizer_iff, Subgroup.smul_def, smul_eq_iff_isCentralPoint hK hL γ.property,
+      mem_ker_toPermHom_levelArithmetic_iff hK hL]
 
 /-- **The uniformization at a neat level.** For compact neat `K`, the projection `X → Γ_a\X` is a
 covering map with group `Γ_a^eff`. -/
