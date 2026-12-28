@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.MihlinHormander.Kernel
 public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
 public import Mathlib.Basic.Real.Sign
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.Uniqueness
 
@@ -44,9 +43,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **The kernel of the Riesz symbol is the Riesz kernel**: away from the origin, the
 Littlewood–Paley series of `-i ⟪ξ, v⟫ / ‖ξ‖` sums to `c_n ⟪x, v⟫ / ‖x‖ ^ (n + 1)`. -/
-theorem _root_.ContDiffBump.multiplierKernel_rieszSymbol [Nontrivial E] (φ : ContDiffBump (0 : E))
-    (v : E) {x : E} (hx : x ≠ 0) :
+theorem _root_.ContDiffBump.multiplierKernel_rieszSymbol (φ : ContDiffBump (0 : E)) (v : E)
+    {x : E} (hx : x ≠ 0) :
     φ.multiplierKernel (rieszSymbol v) x = (rieszKernel v x : ℂ) := by
+  have : Nontrivial E := ⟨x, 0, hx⟩
   obtain ⟨N, hN⟩ := exists_nat_gt ((finrank ℝ E : ℝ) + 1)
   obtain ⟨C, hC⟩ := φ.exists_hasStandardKernel_fourierMultiplierCLM_of_smul_eq ℂ one_pos le_rfl hN
     ((contDiffOn_rieszSymbol v).of_le (by exact_mod_cast le_top))

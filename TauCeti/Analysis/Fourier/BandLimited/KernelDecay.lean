@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.CompactSupport
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Pointwise bounds for the kernels of band-limited symbols
@@ -57,17 +59,6 @@ variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E] {f : V → E}
   {N : ℕ} {t A : ℝ}
 
-omit [NormedSpace ℂ E] in
-/-- All moments of a continuous function with compact support are integrable. -/
-private theorem integrable_pow_mul_norm (hf : Continuous f) (hfc : HasCompactSupport f) (i : ℕ) :
-    Integrable fun v ↦ ‖v‖ ^ i * ‖f v‖ :=
-  ((continuous_norm.pow i).mul hf.norm).integrable_of_hasCompactSupport hfc.norm.mul_left
-
-/-- The Fourier transform of a continuous function with compact support is smooth. -/
-private theorem contDiff_fourier_of_hasCompactSupport (hf : Continuous f)
-    (hfc : HasCompactSupport f) (k : ℕ) : ContDiff ℝ k (𝓕 f) :=
-  Real.contDiff_fourier (N := k) fun i _ ↦ integrable_pow_mul_norm hf hfc i
-
 /-- The decay of the derivatives of `𝓕 f` at the unit scale: `D^k (𝓕 f)` is the Fourier transform of
 `v ↦ (-2πi) ^ k ⟪v, ·⟫ ^ k f v`, whose derivatives are bounded on the unit ball by those of `f`. -/
 private theorem norm_iteratedFDeriv_fourier_le_of_tsupport_subset_closedBall_one
@@ -79,7 +70,8 @@ private theorem norm_iteratedFDeriv_fourier_le_of_tsupport_subset_closedBall_one
   have hfc : HasCompactSupport f := HasCompactSupport.of_support_subset_isCompact
     (isCompact_closedBall 0 1) ((subset_tsupport f).trans hfS)
   set g : V → V [×k]→L[ℝ] E := fun v ↦ fourierPowSMulRight (innerSL ℝ) f v k
-  rw [Real.iteratedFDeriv_fourier (N := ⊤) (fun i _ ↦ integrable_pow_mul_norm hf.continuous hfc i)
+  rw [Real.iteratedFDeriv_fourier (N := ⊤)
+    (fun i _ ↦ hf.continuous.integrable_pow_mul_norm_of_hasCompactSupport hfc i)
     hf.continuous.aestronglyMeasurable le_top]
   have hgS : tsupport g ⊆ closedBall 0 1 := by
     refine (closure_mono fun v hv ↦ ?_).trans hfS
@@ -139,7 +131,7 @@ theorem norm_iteratedFDeriv_fourier_le_of_tsupport_subset_closedBall (ht : 0 < t
     have hgc : HasCompactSupport g := HasCompactSupport.of_support_subset_isCompact
       (isCompact_closedBall 0 1) ((subset_tsupport g).trans hgS)
     have hsmooth : ContDiff ℝ k fun w ↦ 𝓕 g (t • w) :=
-      (contDiff_fourier_of_hasCompactSupport hg.continuous hgc k).comp (contDiff_const_smul t)
+      (hg.continuous.contDiff_fourier_of_hasCompactSupport hgc k).comp (contDiff_const_smul t)
     rw [hgf, iteratedFDeriv_const_smul_apply' hsmooth.contDiffAt, norm_smul,
       norm_iteratedFDeriv_comp_const_smul, Real.norm_of_nonneg ht.le,
       Real.norm_of_nonneg (by positivity), pow_add, mul_assoc]
@@ -161,15 +153,6 @@ theorem norm_fourierInv_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : Cont
   rw [norm_iteratedFDeriv_zero, norm_neg, ← fourierInv_eq_fourier_neg] at h
   refine h.trans_eq ?_
   norm_num [← mul_pow]
-
-/-- For `0 ≤ δ ≤ 1` and `u ≥ 0`, `min 1 u ≤ u ^ δ`, stated for a quantity bounded by both `B` and
-`B u`. -/
-private theorem le_mul_rpow_of_le_of_le_mul {a B u δ : ℝ} (hB : 0 ≤ B) (hu : 0 ≤ u) (hδ₀ : 0 ≤ δ)
-    (hδ₁ : δ ≤ 1) (h₁ : a ≤ B) (h₂ : a ≤ B * u) : a ≤ B * u ^ δ := by
-  rcases le_total u 1 with h | h
-  · refine h₂.trans (mul_le_mul_of_nonneg_left ?_ hB)
-    simpa using Real.rpow_le_rpow_of_exponent_ge' hu h hδ₀ hδ₁
-  · exact h₁.trans (le_mul_of_one_le_right hB (Real.one_le_rpow h hδ₀))
 
 /-- If `b ≤ 2 a`, the weight `(1 + t a) ^ (-N)` is at most `2 ^ N` times `(1 + t b) ^ (-N)`. -/
 private theorem inv_one_add_mul_pow_le (ht : 0 < t) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
@@ -193,7 +176,7 @@ private theorem differentiable_fourierInv_and_norm_fderiv_le (ht : 0 < t) (hf : 
     rw [fourierInv_eq_fourier_neg, neg_one_smul]
   refine ⟨?_, fun z ↦ ?_⟩
   · rw [hneg]
-    exact ((contDiff_fourier_of_hasCompactSupport hf.continuous hfc 1).comp
+    exact ((hf.continuous.contDiff_fourier_of_hasCompactSupport hfc 1).comp
       (contDiff_const_smul (-1 : ℝ))).differentiable (by simp)
   · have h := norm_iteratedFDeriv_fourier_le_of_tsupport_subset_closedBall ht hf hft hA 1 (-z)
     have hnorm : ‖fderiv ℝ (𝓕⁻ f) z‖ = ‖iteratedFDeriv ℝ 1 (𝓕 f) (-z)‖ := by
@@ -210,16 +193,16 @@ private theorem differentiable_fourierInv_and_norm_fderiv_le (ht : 0 < t) (hf : 
 for `p ≤ N`, then for `0 ≤ δ ≤ 1` and `2 ‖x - y‖ ≤ ‖y‖`
 
 `‖𝓕⁻ f x - 𝓕⁻ f y‖ ≤ C A ‖x - y‖ ^ δ t ^ (n + δ) / (1 + t ‖y‖) ^ N`, `C = 16 ^ N 4π |B(0, 1)|`.
-
-On the segment from `y` to `x` the weight `1 + t ‖·‖` is at least half its value at `y`, so the
-decay of `𝓕⁻ f` and that of its derivative bound the difference by the two extreme cases `δ = 0`
-and `δ = 1`. -/
+-/
 theorem norm_fourierInv_sub_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : ContDiff ℝ N f)
     (hft : tsupport f ⊆ closedBall 0 t)
     (hA : ∀ p ≤ N, ∀ ξ, ‖iteratedFDeriv ℝ p f ξ‖ ≤ A / t ^ p) {δ : ℝ} (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ 1)
     {x y : V} (hxy : 2 * ‖x - y‖ ≤ ‖y‖) :
     ‖𝓕⁻ f x - 𝓕⁻ f y‖ ≤ 16 ^ N * (4 * π) * volume.real (closedBall (0 : V) 1) * A *
       ‖x - y‖ ^ δ * t ^ (finrank ℝ V + δ) / (1 + t * ‖y‖) ^ N := by
+  -- On the segment from `y` to `x` the weight `1 + t ‖·‖` is at least half its value at `y`, so
+  -- the decay of `𝓕⁻ f` and that of its derivative bound the difference by the two extreme cases
+  -- `δ = 0` and `δ = 1`.
   have hA0 : 0 ≤ A := by simpa using (norm_nonneg _).trans (hA 0 (Nat.zero_le _) 0)
   set v := volume.real (closedBall (0 : V) 1)
   set n := finrank ℝ V
@@ -232,7 +215,6 @@ theorem norm_fourierInv_sub_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : 
     rw [mem_closedBall, dist_eq_norm]
     linarith
   set B : ℝ := 16 ^ N * (4 * π) * v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹
-  have hB : 0 ≤ B := by positivity
   have hsize {z : V} (hz : ‖y‖ ≤ 2 * ‖z‖) : ‖𝓕⁻ f z‖ ≤ B / 2 := by
     refine (norm_fourierInv_le_of_tsupport_subset_closedBall ht hf hft hA z).trans ?_
     rw [div_eq_mul_inv]
@@ -257,7 +239,7 @@ theorem norm_fourierInv_sub_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : 
       _ ≤ 16 ^ N * (4 * π) * (v * A * t ^ (n + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           gcongr <;> norm_num
       _ = B * t := by simp only [B]; ring
-  have key := le_mul_rpow_of_le_of_le_mul hB (by positivity : 0 ≤ t * ‖x - y‖) hδ₀ hδ₁
+  have key := Real.le_mul_rpow_of_le_of_le_mul (by positivity : 0 ≤ t * ‖x - y‖) hδ₀ hδ₁
     ((norm_sub_le _ _).trans ((add_le_add (hsize (hball hx)) (hsize (by linarith [norm_nonneg y]))
       ).trans_eq (add_halves B)))
     (((convex_closedBall y (‖y‖ / 2)).norm_image_sub_le_of_norm_fderiv_le (fun z _ ↦ hdiff z)

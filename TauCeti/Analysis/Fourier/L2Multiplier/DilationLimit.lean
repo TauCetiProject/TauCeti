@@ -95,25 +95,27 @@ theorem eLpNorm_fourierMultiplierCLM_le_of_tendsto {M : ℕ → Lp ℂ ∞ (volu
     (Lp.aestronglyMeasurable _) hae).trans ?_
   exact liminf_le_of_frequently_le' (.of_forall fun n ↦ hC (ns n))
 
-/-- **Weak type bounds pass to almost everywhere limits of symbols.** Let the symbols `M n` be
-eventually bounded in `L^∞` and converge almost everywhere to `m₀`. If the superlevel sets of the
-multipliers with symbols `M n` satisfy `s * |{s < ‖T_{M n} f‖}| ≤ C`, then so do those of the
-multiplier with symbol `m₀`, with the same constant: the multipliers converge strongly on `L²`, and
-the measure of a superlevel set is lower semicontinuous on `L²`. -/
-theorem mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto
-    {M : ℕ → Lp ℂ ∞ (volume : Measure E)} {m₀ : Lp ℂ ∞ (volume : Measure E)} {B : ℝ}
-    (hB : ∀ᶠ n in atTop, ‖M n‖ ≤ B)
-    (hlim : ∀ᵐ ξ ∂volume, Tendsto (fun n ↦ M n ξ) atTop (𝓝 (m₀ ξ)))
+/-- **Weak type bounds pass to almost everywhere limits of symbols.** Let the symbols `M i` be
+eventually bounded in `L^∞` and converge almost everywhere to `m₀` along a countably generated
+filter. If the superlevel sets of the multipliers with symbols `M i` eventually satisfy
+`s * |{s < ‖T_{M i} f‖}| ≤ C`, then so do those of the multiplier with symbol `m₀`, with the same
+constant. -/
+theorem mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto {ι : Type*} {l : Filter ι}
+    [l.NeBot] [l.IsCountablyGenerated] {M : ι → Lp ℂ ∞ (volume : Measure E)}
+    {m₀ : Lp ℂ ∞ (volume : Measure E)} {B : ℝ} (hB : ∀ᶠ i in l, ‖M i‖ ≤ B)
+    (hlim : ∀ᵐ ξ ∂volume, Tendsto (fun i ↦ M i ξ) l (𝓝 (m₀ ξ)))
     (f : Lp F 2 (volume : Measure E)) {s C : ℝ≥0∞}
-    (hC : ∀ n, s * volume {x | s < ‖fourierMultiplierCLM F (M n) f x‖ₑ} ≤ C) :
+    (hC : ∀ᶠ i in l, s * volume {x | s < ‖fourierMultiplierCLM F (M i) f x‖ₑ} ≤ C) :
     s * volume {x | s < ‖fourierMultiplierCLM F m₀ f x‖ₑ} ≤ C := by
   rcases eq_or_ne s 0 with rfl | hs0
   · simp
   rcases eq_or_ne s ∞ with rfl | hs
   · simp
+  -- The multipliers converge strongly on `L²`, and the measure of a superlevel set is lower
+  -- semicontinuous on `L²`.
   simp only [mul_comm s, ← ENNReal.le_div_iff_mul_le (.inl hs0) (.inl hs)] at hC ⊢
   exact ((lowerSemicontinuous_measure_setOf_lt_enorm s).isClosed_preimage (C / s)).mem_of_tendsto
-    (tendsto_fourierMultiplierCLM_apply hB hlim f) (.of_forall hC)
+    (tendsto_fourierMultiplierCLM_apply hB hlim f) hC
 
 /-- **`Lᵠ` bounds pass to dilation limits of the symbol.** Let `m = ψ` almost everywhere, and let
 the dilated symbols `ψ (c n • ·)`, `c n > 0`, converge almost everywhere to `m₀`. If the

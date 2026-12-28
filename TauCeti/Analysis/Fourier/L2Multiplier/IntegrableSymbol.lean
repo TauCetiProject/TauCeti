@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.LpSpace
 
@@ -27,11 +28,12 @@ differs from that of another by an integrable function differs from it, on `L¹ 
 operator from `L¹` to `L^∞`. Both are instances of the bound `‖T_m f‖_∞ ≤ ‖ψ • 𝓕 f‖₁`
 (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_integrable`).
 
-If the symbol is continuous and integrable and its kernel `𝓕⁻ m` is integrable, then `T_m` is
-convolution with that kernel on all of `L²`,
+If the symbol is integrable and its kernel `𝓕⁻ m` is integrable, then `T_m` is convolution with
+that kernel on all of `L²`,
 `T_m f x = ∫ 𝓕⁻ m (x - y) • f y dy` for almost every `x`
 (`MeasureTheory.Lp.ae_fourierMultiplierCLM_eq_integral_fourierInv`). For a Schwartz symbol this is
-`SchwartzMap.coeFn_fourierMultiplierCLM_toLp`; here finitely many derivatives of the symbol suffice.
+`SchwartzMap.coeFn_fourierMultiplierCLM_toLp`; here the symbol need not be Schwartz, only integrable
+with integrable kernel.
 -/
 
 public section
@@ -81,16 +83,14 @@ theorem eLpNorm_fourierMultiplierCLM_top_le_of_memLp_one {m : Lp ℂ ∞ (volume
     (memLp_one_iff_integrable.1 hg₁)).trans hgψ
 
 /-- **The kernel of a multiplier with integrable symbol and integrable kernel.** If the bounded
-symbol `m` agrees almost everywhere with a continuous integrable `ψ` whose inverse Fourier transform
-is integrable, then `T_m` is convolution with `𝓕⁻ ψ` on `L²`. -/
+symbol `m` agrees almost everywhere with an integrable `ψ` whose inverse Fourier transform is
+integrable, then `T_m` is convolution with `𝓕⁻ ψ` on `L²`. -/
 theorem ae_fourierMultiplierCLM_eq_integral_fourierInv {m : Lp ℂ ∞ (volume : Measure E)}
-    {ψ : E → ℂ} (hm : m =ᵐ[volume] ψ) (hψc : Continuous ψ) (hψ : Integrable ψ)
-    (hψ' : Integrable (𝓕⁻ ψ)) (f : Lp F 2 (volume : Measure E)) :
+    {ψ : E → ℂ} (hm : m =ᵐ[volume] ψ) (hψ : Integrable ψ) (hψ' : Integrable (𝓕⁻ ψ))
+    (f : Lp F 2 (volume : Measure E)) :
     ∀ᵐ x, fourierMultiplierCLM F m f x = ∫ y, 𝓕⁻ ψ (x - y) • f y := by
-  have hψ𝓕 : Integrable (𝓕 ψ) :=
-    hψ'.comp_neg.congr (.of_forall fun x ↦ by simp only [Real.fourierInv_eq_fourier_neg, neg_neg])
   have hT := TauCeti.addConvolutionL_toL1_eq_fourierMultiplierCLM (F := F) hψ'
-    (hm.trans (.of_eq (hψc.fourier_fourierInv_eq hψ hψ𝓕).symm))
+    (hm.trans (hψ.fourier_fourierInv_ae_eq hψ').symm)
   have h := coeFn_addConvolutionL_toL1_toLp hψ' (Lp.memLp f)
   rw [Lp.toLp_coeFn, hT] at h
   filter_upwards [h] with x hx

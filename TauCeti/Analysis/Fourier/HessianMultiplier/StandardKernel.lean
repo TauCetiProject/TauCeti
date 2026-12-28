@@ -17,7 +17,7 @@ After a linear change of variables `e` the symbol is `m_{v,w} ∘ e`; the symbol
 `⟪ξ, v⟫ ⟪ξ, w⟫ / ξᵀ A ξ` of the second derivatives of solutions of constant-coefficient elliptic
 equations `A : D² u = f` have this form. These symbols satisfy Mihlin's condition with a constant
 that depends on `e` only through its condition number, so the multipliers have standard kernels
-(`TauCeti.exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbol_comp`), uniformly over a
+(`ContDiffBump.exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbol_comp`), uniformly over a
 class of equations with given ellipticity constants. The method of freezing the coefficients needs
 this uniformity for equations with coefficients of vanishing mean oscillation.
 
@@ -52,7 +52,7 @@ following property. Let `e` be a linear automorphism of `E` with `c ‖ξ‖ ≤
 `‖e‖ ≤ κ c`. Then for all `v, w` the Fourier multiplier on `L²(E, F)` with symbol
 `ξ ↦ ⟪e ξ, v⟫ ⟪e ξ, w⟫ / ‖e ξ‖²` has a standard kernel with constant `C ‖v‖ ‖w‖` and
 exponent `1`, the kernel `φ.multiplierKernel` of the symbol. -/
-theorem exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbol_comp
+theorem _root_.ContDiffBump.exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbol_comp
     (φ : ContDiffBump (0 : E)) (κ : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ (e : E ≃L[ℝ] E) (v w : E) {c : ℝ}, 0 < c → (∀ ξ, c * ‖ξ‖ ≤ ‖e ξ‖) →
       ‖(e : E →L[ℝ] E)‖ ≤ κ * c →
@@ -82,10 +82,11 @@ theorem exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbol_comp
 /-- **The operators `∂_v ∂_w Δ⁻¹` are Calderón–Zygmund operators in every dimension `n ≥ 1`**: the
 Fourier multiplier on `L²(E, F)` with symbol `⟪ξ, v⟫ ⟪ξ, w⟫ / ‖ξ‖²` has a standard kernel with
 constant `C ‖v‖ ‖w‖` and exponent `1`, with `C` independent of `v` and `w`. -/
-theorem exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbolLp (φ : ContDiffBump (0 : E)) :
+theorem _root_.ContDiffBump.exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbolLp
+    (φ : ContDiffBump (0 : E)) :
     ∃ C : ℝ≥0, ∀ v w : E, HasStandardKernel (Lp.fourierMultiplierCLM F (hessianSymbolLp v w))
       (fun x y ↦ φ.multiplierKernel (hessianSymbol v w) (x - y)) (C * (‖v‖₊ * ‖w‖₊)) 1 := by
-  obtain ⟨C, hC⟩ := exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbol_comp F φ 1
+  obtain ⟨C, hC⟩ := φ.exists_hasStandardKernel_fourierMultiplierCLM_hessianSymbol_comp F 1
   refine ⟨C, fun v w ↦ ?_⟩
   exact hC (.refl ℝ E) v w one_pos (fun ξ ↦ by simp)
     (by simp) _ (coeFn_hessianSymbolLp v w)

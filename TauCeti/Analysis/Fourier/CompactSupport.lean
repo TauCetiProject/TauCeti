@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Analytic.ExponentialIntegral
@@ -26,6 +27,9 @@ By the identity theorem on complex lines, the Fourier transform of such an `f` c
 nonempty open set unless `f = 0` almost everywhere. In particular, in positive dimension a nonzero
 integrable function and its Fourier transform are not both compactly supported.
 
+On a finite-dimensional real inner product space, all moments of a continuous function with compact
+support are integrable, so its Fourier transform is smooth.
+
 ## Main results
 
 * `MeasureTheory.Integrable.differentiable_integral_cexp_smul_of_hasCompactSupport`: for `f`
@@ -38,6 +42,8 @@ integrable function and its Fourier transform are not both compactly supported.
   compact support whose Fourier transform vanishes near one point is zero almost everywhere.
 * `TauCeti.ae_eq_zero_of_hasCompactSupport_fourier`: in positive dimension, an integrable function
   is zero almost everywhere if it and its Fourier transform have compact support.
+* `Continuous.contDiff_fourier_of_hasCompactSupport`: the Fourier transform of a continuous function
+  with compact support is smooth.
 
 ## References
 
@@ -153,5 +159,23 @@ theorem ae_eq_zero_of_hasCompactSupport_fourier [Nontrivial V] (hf : Integrable 
   exact hf.ae_eq_zero_of_fourier_eventuallyEq_zero hc (notMem_tsupport_iff_eventuallyEq.1 hξ₀)
 
 end Support
+
+section Smooth
+
+variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] {f : V → E}
+
+/-- All moments `‖v‖ ^ i ‖f v‖` of a continuous function with compact support are integrable. -/
+theorem _root_.Continuous.integrable_pow_mul_norm_of_hasCompactSupport (hf : Continuous f)
+    (hfc : HasCompactSupport f) (i : ℕ) : Integrable fun v ↦ ‖v‖ ^ i * ‖f v‖ :=
+  ((continuous_norm.pow i).mul hf.norm).integrable_of_hasCompactSupport hfc.norm.mul_left
+
+/-- **The Fourier transform of a continuous function with compact support is smooth**: it is of
+class `C^k` for every `k`. -/
+theorem _root_.Continuous.contDiff_fourier_of_hasCompactSupport [NormedSpace ℂ E]
+    (hf : Continuous f) (hfc : HasCompactSupport f) (k : ℕ) : ContDiff ℝ k (𝓕 f) :=
+  Real.contDiff_fourier (N := k) fun i _ ↦ hf.integrable_pow_mul_norm_of_hasCompactSupport hfc i
+
+end Smooth
 
 end TauCeti

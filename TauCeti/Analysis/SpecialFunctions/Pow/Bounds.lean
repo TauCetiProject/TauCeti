@@ -831,6 +831,22 @@ theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
   linarith
 
+/-- **Interpolating between two bounds.** If `a ≤ B` and `a ≤ B u` with `u ≥ 0`, then
+`a ≤ B u ^ δ` for every `0 ≤ δ ≤ 1`, since `u ^ δ` lies between `1` and `u`. -/
+theorem le_mul_rpow_of_le_of_le_mul {a B u δ : ℝ} (hu : 0 ≤ u) (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ 1)
+    (h₁ : a ≤ B) (h₂ : a ≤ B * u) : a ≤ B * u ^ δ := by
+  rcases le_total u 1 with h | h
+  · have hl : u ≤ u ^ δ := by simpa using Real.rpow_le_rpow_of_exponent_ge' hu h hδ₀ hδ₁
+    have hr : u ^ δ ≤ 1 := Real.rpow_le_one hu h hδ₀
+    rcases le_total 0 B with hB | hB
+    · exact h₂.trans (mul_le_mul_of_nonneg_left hl hB)
+    · nlinarith
+  · have hl : 1 ≤ u ^ δ := Real.one_le_rpow h hδ₀
+    have hr : u ^ δ ≤ u := by simpa using Real.rpow_le_rpow_of_exponent_le h hδ₁
+    rcases le_total 0 B with hB | hB
+    · exact h₁.trans (le_mul_of_one_le_right hB hl)
+    · nlinarith
+
 end Real
 
 namespace TauCeti

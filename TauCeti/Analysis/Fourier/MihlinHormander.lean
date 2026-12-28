@@ -74,7 +74,11 @@ The weak type bound follows the same steps, from the weak type bound under Hörm
 (`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`) and the passage of weak type bounds to
 limits of symbols (`MeasureTheory.Lp.mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto`).
 
-The proof first treats symbols with Mihlin constant `1` and then rescales.
+The proof first treats symbols with Mihlin constant `1` and then rescales
+(`TauCeti.exists_fourierMultiplierCLM_eq_smul`). A symbol satisfying Mihlin's condition with
+constant `A` is essentially bounded by `A` (`TauCeti.memLp_top_of_norm_iteratedFDeriv_le`), so its
+multiplier has norm at most `A` on `L²`
+(`TauCeti.norm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`).
 
 On Schwartz functions the theorem reads `‖𝓕⁻ (m • 𝓕 φ)‖_p ≤ C A ‖φ‖_p`
 (`SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`). It extends to
@@ -307,6 +311,25 @@ private theorem norm_toLp_mihlinTrunc_le {N : ℕ} {m : V → ℂ} (hm : ContDif
   SchwartzMap.norm_toLp_top_le.trans (SchwartzMap.seminorm_le_bound ℝ 0 0 _ zero_le_one fun ξ ↦ by
     simpa using norm_mihlinTrunc_le hm hmA zero_le_one n ξ)
 
+/-- The truncations of a symbol bounded by `1` give real-linear multipliers of norm at most `1`. -/
+private theorem enorm_restrictScalars_fourierMultiplierCLM_mihlinTrunc_le {N : ℕ} {m : V → ℂ}
+    (hm : ContDiffOn ℝ N m {0}ᶜ) (hmA : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1) (n : ℕ) :
+    ‖(Lp.fourierMultiplierCLM F ((mihlinTrunc hm n).toLp ∞ (volume : Measure V))).restrictScalars
+      ℝ‖ₑ ≤ 1 := by
+  rw [← ofReal_norm, norm_restrictScalars, ← ENNReal.ofReal_one]
+  exact ENNReal.ofReal_le_ofReal
+    ((Lp.norm_fourierMultiplierCLM_le _).trans (norm_toLp_mihlinTrunc_le hm hmA n))
+
+/-- The truncated symbols converge almost everywhere to the symbol. -/
+private theorem ae_tendsto_toLp_mihlinTrunc [Nontrivial V] {N : ℕ} {m : V → ℂ}
+    (hm : ContDiffOn ℝ N m {0}ᶜ) {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m) :
+    ∀ᵐ ξ ∂volume, Tendsto (fun n ↦ (mihlinTrunc hm n).toLp ∞ (volume : Measure V) ξ) atTop
+      (𝓝 (m' ξ)) := by
+  filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ENNReal.top_ne_zero
+      (volume : Measure V), hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
+  simp only [h₁, h₂]
+  exact tendsto_mihlinTrunc hm h₃
+
 /-- Complex conjugation of the truncated symbol truncates the conjugate symbol. -/
 private theorem star_toLp_mihlinTrunc {N : ℕ} {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ)
     (hm' : ContDiffOn ℝ N (fun ξ ↦ (starRingEnd ℂ) (m ξ)) {0}ᶜ) (n : ℕ) :
@@ -350,10 +373,7 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_mihlinTrunc_le {N : ℕ}
       (Lp.fourierMultiplierCLM F (σ'.toLp ∞ (volume : Measure V))).restrictScalars ℝ := by
     rw [L2.adjoint_restrictScalars, Lp.adjoint_fourierMultiplierCLM,
       star_toLp_mihlinTrunc hm hm']
-  have hTn : ‖T‖ₑ ≤ 1 := by
-    rw [← ofReal_norm, norm_restrictScalars, ← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal
-      ((Lp.norm_fourierMultiplierCLM_le _).trans (norm_toLp_mihlinTrunc_le hm hm0 n))
+  have hTn : ‖T‖ₑ ≤ 1 := enorm_restrictScalars_fourierMultiplierCLM_mihlinTrunc_le hm hm0 n
   refine hC T (mihlinKernel σ) (mihlinKernel σ') hTn (stronglyMeasurable_mihlinKernel σ)
     (stronglyMeasurable_mihlinKernel σ') (setLIntegral_enorm_sub_le_of_norm_sub_le (𝓕⁻ σ).integrable
       (norm_mihlinKernel_sub_le σ) (hB hm hmA n))
@@ -381,10 +401,7 @@ private theorem exists_mul_volume_lt_enorm_fourierMultiplierCLM_mihlinTrunc_le {
   have hm0 : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA 0 (Nat.zero_le _) ξ hξ
   set σ := mihlinTrunc hm n
   set T := (Lp.fourierMultiplierCLM F (σ.toLp ∞ (volume : Measure V))).restrictScalars ℝ
-  have hTn : ‖T‖ₑ ≤ 1 := by
-    rw [← ofReal_norm, norm_restrictScalars, ← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal
-      ((Lp.norm_fourierMultiplierCLM_le _).trans (norm_toLp_mihlinTrunc_le hm hm0 n))
+  have hTn : ‖T‖ₑ ≤ 1 := enorm_restrictScalars_fourierMultiplierCLM_mihlinTrunc_le hm hm0 n
   rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f)]
   exact hC T (mihlinKernel σ) hTn (stronglyMeasurable_mihlinKernel σ)
     (setLIntegral_enorm_sub_le_of_norm_sub_le (𝓕⁻ σ).integrable (norm_mihlinKernel_sub_le σ)
@@ -405,15 +422,34 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
   refine ⟨C, fun {m} hm hmA m' hm' f ↦ ?_⟩
   have hm0 : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA 0 (Nat.zero_le _) ξ hξ
   refine Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto (B := 1)
-    (.of_forall (norm_toLp_mihlinTrunc_le hm hm0)) ?_ f fun n ↦ hC hm hmA n f
-  filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ENNReal.top_ne_zero
-      (volume : Measure V), hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
-  simp only [h₁, h₂]
-  exact tendsto_mihlinTrunc hm h₃
+    (.of_forall (norm_toLp_mihlinTrunc_le hm hm0)) (ae_tendsto_toLp_mihlinTrunc hm hm') f
+    fun n ↦ hC hm hmA n f
+
+/-- A symbol satisfying Mihlin's condition of order `N` with constant `A` is essentially bounded,
+by `A`. This provides the element of `L^∞` almost everywhere equal to the symbol that the theorems
+on Mihlin multipliers quantify over. -/
+theorem memLp_top_of_norm_iteratedFDeriv_le [Nontrivial V] {N : ℕ} {m : V → ℂ}
+    (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
+    (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) :
+    MemLp m ∞ (volume : Measure V) := by
+  refine memLp_top_of_bound
+    (measurable_of_continuousOn_compl_singleton 0 hm.continuousOn).aestronglyMeasurable A ?_
+  filter_upwards [Measure.ae_ne volume 0] with ξ hξ
+  simpa using hA 0 (Nat.zero_le _) ξ hξ
+
+/-- The norm of a multiplier on `L²` is at most the Mihlin constant of its symbol. -/
+theorem norm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le [Nontrivial V] {N : ℕ}
+    {m : V → ℂ} {A : ℝ≥0} (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k)
+    {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m) :
+    ‖Lp.fourierMultiplierCLM F m'‖ ≤ A := by
+  refine (Lp.norm_fourierMultiplierCLM_le _).trans (Lp.norm_le_of_ae_bound_top A.coe_nonneg ?_)
+  filter_upwards [hm', Measure.ae_ne volume 0] with ξ h hξ
+  rw [h]
+  simpa using hA 0 (Nat.zero_le _) ξ hξ
 
 /-- **Rescaling the symbol.** A multiplier whose symbol satisfies Mihlin's condition with
 constant `A` is `A` times a multiplier whose symbol satisfies the condition with constant `1`. -/
-private theorem exists_fourierMultiplierCLM_eq_smul [Nontrivial V] {N : ℕ} {m : V → ℂ}
+theorem exists_fourierMultiplierCLM_eq_smul [Nontrivial V] {N : ℕ} {m : V → ℂ}
     (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
     (hmA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k)
     {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m) :
@@ -512,12 +548,9 @@ theorem exists_mul_volume_lt_enorm_fourierMultiplierCLM_le_of_norm_iteratedFDeri
   have hm0 : ∀ ξ ≠ 0, ‖m₁ ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA₁ 0 (Nat.zero_le _) ξ hξ
   have key : t / A * volume {x | t / A < ‖Lp.fourierMultiplierCLM F m₁' f x‖ₑ} ≤
       C * eLpNorm f 1 volume := by
-    refine Lp.mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto (B := 1)
-      (.of_forall (norm_toLp_mihlinTrunc_le hm₁ hm0)) ?_ f fun n ↦ hC hm₁ hmA₁ n f _
-    filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm₁ n).coeFn_toLp ENNReal.top_ne_zero
-        (volume : Measure V), hm₁', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
-    simp only [h₁, h₂]
-    exact tendsto_mihlinTrunc hm₁ h₃
+    exact Lp.mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto (B := 1)
+      (.of_forall (norm_toLp_mihlinTrunc_le hm₁ hm0)) (ae_tendsto_toLp_mihlinTrunc hm₁ hm₁') f
+      (.of_forall fun n ↦ hC hm₁ hmA₁ n f _)
   simp only [ENNReal.div_lt_iff (.inl hA0) (.inl ENNReal.coe_ne_top), mul_comm _ (A : ℝ≥0∞)]
     at key
   calc t * volume {x | t < A * ‖Lp.fourierMultiplierCLM F m₁' f x‖ₑ}

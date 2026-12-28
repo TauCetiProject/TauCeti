@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
@@ -17,7 +18,10 @@ import TauCeti.Analysis.Fourier.BandLimited.KernelDecay
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L2Multiplier.IntegrableSymbol
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
+import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.SpecificLimits.DyadicSum
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.ScaleSum
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.Uniqueness
 
@@ -58,8 +62,8 @@ Let `ψⱼ` be the Littlewood–Paley cutoffs of a bump function `φ`, and let
   multipliers converge to `T_m f` in `L²`, and off the support of `f` the kernel integrals converge
   by dominated convergence, which identifies the kernel of `T_m`.
 
-The kernel does not depend on `φ`, since a Calderón–Zygmund operator determines its kernel off the
-diagonal.
+Away from the origin the kernel does not depend on `φ`, since a Calderón–Zygmund operator
+determines its kernel off the diagonal.
 
 ## Main declarations
 
@@ -70,7 +74,12 @@ diagonal.
   support of the argument.
 * `ContDiffBump.exists_hasStandardKernel_fourierMultiplierCLM`: Mihlin multipliers are
   Calderón–Zygmund operators.
-* `ContDiffBump.multiplierKernel_eq_multiplierKernel`: the kernel does not depend on `φ`.
+* `ContDiffBump.multiplierKernel_eq_multiplierKernel`: away from the origin the kernel does not
+  depend on `φ`.
+* `ContDiffBump.multiplierKernel_const_smul`, `ContDiffBump.multiplierKernel_neg`,
+  `ContDiffBump.multiplierKernel_add`, `ContDiffBump.multiplierKernel_sub`,
+  `ContDiffBump.multiplierKernel_continuousLinearMap_comp`: the kernel is linear in the symbol and
+  commutes with continuous linear maps applied to the values of the symbol.
 * `ContDiffBump.exists_hasStandardKernel_fourierMultiplierCLM_of_smul_eq`,
   `ContDiffBump.multiplierKernel_smul_of_smul_eq`: if `m` is homogeneous of degree `0`, then `T_m`
   is a Calderón–Zygmund operator and its kernel is homogeneous of degree `-n`.
@@ -97,9 +106,9 @@ variable {V E F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
 
 /-- The **kernel of the Fourier multiplier** with symbol `m`, assembled from the Littlewood–Paley
 cutoffs `ψⱼ` of the bump function `φ`: `k x = ∑ⱼ 𝓕⁻ (ψⱼ • m) x`, the sum over `j ∈ ℤ`. For a symbol
-satisfying Mihlin's condition of order `N > dim V` the series converges absolutely at every `x ≠ 0`
-(`ContDiffBump.hasSum_multiplierKernel`), and the sum does not depend on `φ`
-(`ContDiffBump.multiplierKernel_eq_multiplierKernel`). -/
+with values in a complete space `E` satisfying Mihlin's condition of order `N > dim V`, the series
+converges unconditionally at every `x ≠ 0` (`ContDiffBump.hasSum_multiplierKernel`), and its sum at
+`x ≠ 0` does not depend on `φ` (`ContDiffBump.multiplierKernel_eq_multiplierKernel`). -/
 def _root_.ContDiffBump.multiplierKernel (φ : ContDiffBump (0 : V)) (m : V → E) (x : V) : E :=
   ∑' j : ℤ, 𝓕⁻ (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) x
 
@@ -203,12 +212,13 @@ theorem _root_.ContDiffBump.exists_norm_fourierInv_littlewoodPaley_smul_sub_le (
   simp only [c]
   ring
 
-/-- For a symbol satisfying Mihlin's condition of order `N > dim V`, the series defining the kernel
-converges absolutely away from the origin. -/
-theorem _root_.ContDiffBump.hasSum_multiplierKernel [CompleteSpace E] [Nontrivial V] {N : ℕ}
+/-- For a symbol with values in a complete space satisfying Mihlin's condition of order
+`N > dim V`, the series defining the kernel converges unconditionally away from the origin. -/
+theorem _root_.ContDiffBump.hasSum_multiplierKernel [CompleteSpace E] {N : ℕ}
     (hN : finrank ℝ V < N) {m : V → E} (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
     (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) {x : V} (hx : x ≠ 0) :
     HasSum (fun j : ℤ ↦ 𝓕⁻ (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) x) (φ.multiplierKernel m x) := by
+  have : Nontrivial V := ⟨x, 0, hx⟩
   obtain ⟨C, hC⟩ := φ.exists_norm_fourierInv_littlewoodPaley_smul_le (E := E) N
   obtain ⟨_, -, h⟩ := exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le
     (by exact_mod_cast finrank_pos : (0 : ℝ) < finrank ℝ V) (by exact_mod_cast hN : _ < (N : ℝ))
@@ -251,6 +261,65 @@ theorem _root_.ContDiffBump.exists_isStandardKernel_multiplierKernel [CompleteSp
     gcongr
     exact le_max_right _ _
 
+/-- The pieces `ψⱼ • m` of a symbol of class `C^N` away from the origin are integrable. -/
+private theorem integrable_littlewoodPaley_smul {N : ℕ} {m : V → E} (hm : ContDiffOn ℝ N m {0}ᶜ)
+    (j : ℤ) : Integrable (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) (volume : Measure V) :=
+  (φ.contDiff_littlewoodPaley_smul (n := N) hm j).continuous.integrable_of_hasCompactSupport
+    (φ.hasCompactSupport_littlewoodPaley j).smul_right
+
+/-- The kernel of `c • m` is `c` times the kernel of `m`. -/
+theorem _root_.ContDiffBump.multiplierKernel_const_smul (c : ℂ) (m : V → E) (x : V) :
+    φ.multiplierKernel (fun ξ ↦ c • m ξ) x = c • φ.multiplierKernel m x := by
+  simp only [ContDiffBump.multiplierKernel_apply, ← tsum_const_smul'']
+  refine tsum_congr fun j ↦ ?_
+  simp_rw [smul_comm _ c]
+  exact congrFun (Real.fourierInv_const_smul c fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) x
+
+/-- The kernel of `-m` is minus the kernel of `m`. -/
+theorem _root_.ContDiffBump.multiplierKernel_neg (m : V → E) (x : V) :
+    φ.multiplierKernel (fun ξ ↦ -m ξ) x = -φ.multiplierKernel m x := by
+  simpa using φ.multiplierKernel_const_smul (-1) m x
+
+/-- Away from the origin, the kernel of `m₁ + m₂` is the sum of the kernels, for symbols satisfying
+Mihlin's condition of order `N > dim V`. -/
+theorem _root_.ContDiffBump.multiplierKernel_add [CompleteSpace E] {N : ℕ} (hN : finrank ℝ V < N)
+    {m₁ m₂ : V → E} (hm₁ : ContDiffOn ℝ N m₁ {0}ᶜ) (hm₂ : ContDiffOn ℝ N m₂ {0}ᶜ) {A₁ A₂ : ℝ≥0}
+    (hA₁ : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m₁ ξ‖ ≤ A₁ / ‖ξ‖ ^ k)
+    (hA₂ : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m₂ ξ‖ ≤ A₂ / ‖ξ‖ ^ k) {x : V} (hx : x ≠ 0) :
+    φ.multiplierKernel (fun ξ ↦ m₁ ξ + m₂ ξ) x =
+      φ.multiplierKernel m₁ x + φ.multiplierKernel m₂ x := by
+  refine (((φ.hasSum_multiplierKernel hN hm₁ hA₁ hx).add
+    (φ.hasSum_multiplierKernel hN hm₂ hA₂ hx)).congr_fun fun j ↦ ?_).tsum_eq
+  simp_rw [smul_add]
+  exact congrFun ((integrable_littlewoodPaley_smul φ hm₁ j).fourierInv_add
+    (integrable_littlewoodPaley_smul φ hm₂ j)) x
+
+/-- Away from the origin, the kernel of `m₁ - m₂` is the difference of the kernels, for symbols
+satisfying Mihlin's condition of order `N > dim V`. -/
+theorem _root_.ContDiffBump.multiplierKernel_sub [CompleteSpace E] {N : ℕ} (hN : finrank ℝ V < N)
+    {m₁ m₂ : V → E} (hm₁ : ContDiffOn ℝ N m₁ {0}ᶜ) (hm₂ : ContDiffOn ℝ N m₂ {0}ᶜ) {A₁ A₂ : ℝ≥0}
+    (hA₁ : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m₁ ξ‖ ≤ A₁ / ‖ξ‖ ^ k)
+    (hA₂ : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m₂ ξ‖ ≤ A₂ / ‖ξ‖ ^ k) {x : V} (hx : x ≠ 0) :
+    φ.multiplierKernel (fun ξ ↦ m₁ ξ - m₂ ξ) x =
+      φ.multiplierKernel m₁ x - φ.multiplierKernel m₂ x := by
+  refine (((φ.hasSum_multiplierKernel hN hm₁ hA₁ hx).sub
+    (φ.hasSum_multiplierKernel hN hm₂ hA₂ hx)).congr_fun fun j ↦ ?_).tsum_eq
+  simp_rw [smul_sub]
+  exact congrFun ((integrable_littlewoodPaley_smul φ hm₁ j).fourierInv_sub
+    (integrable_littlewoodPaley_smul φ hm₂ j)) x
+
+/-- **The kernel commutes with continuous linear maps.** Away from the origin, for a symbol
+satisfying Mihlin's condition of order `N > dim V`, the kernel of `L ∘ m` is `L` applied to the
+kernel of `m`. -/
+theorem _root_.ContDiffBump.multiplierKernel_continuousLinearMap_comp {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace E] [CompleteSpace G] (L : E →L[ℂ] G)
+    {N : ℕ} (hN : finrank ℝ V < N) {m : V → E} (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
+    (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) {x : V} (hx : x ≠ 0) :
+    φ.multiplierKernel (fun ξ ↦ L (m ξ)) x = L (φ.multiplierKernel m x) := by
+  refine (((φ.hasSum_multiplierKernel hN hm hA hx).mapL L).congr_fun fun j ↦ ?_).tsum_eq
+  simp_rw [← L.map_smul_of_tower]
+  exact L.fourierInv_comp (integrable_littlewoodPaley_smul φ hm j) x
+
 end Pieces
 
 /-! ### The kernel representation -/
@@ -259,7 +328,7 @@ section Representation
 
 variable [CompleteSpace F] (φ : ContDiffBump (0 : V)) {m : V → ℂ} {N : ℕ} {A : ℝ≥0}
 
-/-- The piece `ψⱼ • m` is essentially bounded: it is continuous with compact support. -/
+/-- The piece `ψⱼ • m` is in `Lᵖ` for every `p`: it is continuous with compact support. -/
 private theorem memLp_littlewoodPaley_smul (hm : ContDiffOn ℝ N m {0}ᶜ) (j : ℤ) (p : ℝ≥0∞) :
     MemLp (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) p (volume : Measure V) :=
   (φ.contDiff_littlewoodPaley_smul (n := N) hm j).continuous.memLp_of_hasCompactSupport
@@ -272,8 +341,7 @@ private theorem ae_fourierMultiplierCLM_littlewoodPaley_smul (hN : finrank ℝ V
     ∀ᵐ x, Lp.fourierMultiplierCLM F ((memLp_littlewoodPaley_smul φ hm j ∞).toLp _) f x =
       ∫ y, 𝓕⁻ (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) (x - y) • f y := by
   have hσ := memLp_one_iff_integrable.1 (memLp_littlewoodPaley_smul φ hm j 1)
-  refine Lp.ae_fourierMultiplierCLM_eq_integral_fourierInv (MemLp.coeFn_toLp _)
-    (φ.contDiff_littlewoodPaley_smul (n := N) hm j).continuous hσ ?_ f
+  refine Lp.ae_fourierMultiplierCLM_eq_integral_fourierInv (MemLp.coeFn_toLp _) hσ ?_ f
   -- The kernel is integrable, since it decays to the order `N > dim V` at the scale `2 ^ (-j)`.
   obtain ⟨C, hC⟩ := φ.exists_norm_fourierInv_littlewoodPaley_smul_le (E := ℂ) N
   have hdecay := (integrable_comp_smul_iff volume (fun x : V ↦ (1 + ‖x‖) ^ (-(N : ℝ)))
@@ -283,37 +351,26 @@ private theorem ae_fourierMultiplierCLM_littlewoodPaley_smul (hN : finrank ℝ V
   rw [norm_smul, Real.norm_of_nonneg (by positivity)]
   exact hC hm hA j x
 
-/-- The truncations `∑_{-n < j ≤ n} T_{ψⱼ • m} f` converge to `T_m f` in `L²`. -/
+/-- The truncations `∑_{-n < j ≤ n} T_{ψⱼ • m} f` converge to `T_m f` in `L²`: they are the
+Littlewood–Paley partial sums of `T_m f`. -/
 private theorem tendsto_sum_fourierMultiplierCLM_littlewoodPaley_smul (hm : ContDiffOn ℝ N m {0}ᶜ)
-    (hA : ∀ ξ ≠ 0, ‖m ξ‖ ≤ A) [Nontrivial V] {m' : Lp ℂ ∞ (volume : Measure V)}
-    (hm' : m' =ᵐ[volume] m) (f : Lp F 2 (volume : Measure V)) :
+    [Nontrivial V] {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m)
+    (f : Lp F 2 (volume : Measure V)) :
     Tendsto (fun n : ℕ ↦ ∑ j ∈ Finset.Ioc (-(n : ℤ)) n,
         Lp.fourierMultiplierCLM F ((memLp_littlewoodPaley_smul φ hm j ∞).toLp _) f)
       atTop (𝓝 (Lp.fourierMultiplierCLM F m' f)) := by
-  set M : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦ (memLp_littlewoodPaley_smul φ hm j ∞).toLp _
-  have hM : ∀ᵐ ξ, ∀ n : ℕ, (∑ j ∈ Finset.Ioc (-(n : ℤ)) n, M j : Lp ℂ ∞ (volume : Measure V)) ξ =
-      (∑ j ∈ Finset.Ioc (-(n : ℤ)) n, φ.littlewoodPaley j ξ) • m ξ := by
-    refine ae_all_iff.2 fun n ↦ ?_
-    filter_upwards [Lp.coeFn_fun_finsetSum (Finset.Ioc (-(n : ℤ)) n) M,
-      ae_all_iff.2 fun j ↦ (memLp_littlewoodPaley_smul φ hm j ∞).coeFn_toLp] with ξ h₁ h₂
-    rw [h₁, Finset.sum_smul]
-    exact Finset.sum_congr rfl fun j _ ↦ h₂ j
-  have key := Lp.tendsto_fourierMultiplierCLM_apply (F := F) (l := atTop) (m₀ := m') (C := A)
-    (m := fun n : ℕ ↦ ∑ j ∈ Finset.Ioc (-(n : ℤ)) n, M j) (.of_forall fun n ↦ ?_) ?_ f
-  · refine key.congr fun n ↦ ?_
-    rw [Lp.fourierMultiplierCLM_sum, sum_apply]
-  · -- The partial sums of the cutoffs are differences of two values of `φ` in `[0, 1]`.
-    refine Lp.norm_le_of_ae_bound_top A.coe_nonneg ?_
-    filter_upwards [hM, Measure.ae_ne volume 0] with ξ h hξ
-    rw [h n, φ.sum_littlewoodPaley_Ioc (by omega), norm_smul, Real.norm_eq_abs]
-    refine (mul_le_mul (abs_sub_le_iff.2 ⟨?_, ?_⟩) (hA ξ hξ) (norm_nonneg _) zero_le_one).trans_eq
-      (one_mul _)
-    · exact (sub_le_self _ φ.nonneg).trans φ.le_one
-    · exact (sub_le_self _ φ.nonneg).trans φ.le_one
-  · filter_upwards [hM, hm', Measure.ae_ne volume 0] with ξ h₁ h₂ hξ
-    simp only [h₁, h₂]
-    simpa using ((φ.hasSum_littlewoodPaley hξ).comp (Finset.tendsto_Ioc_neg (R := ℤ))).smul_const
-      (m ξ)
+  have hψ (j : ℤ) : MemLp (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) ∞ (volume : Measure V) :=
+    (Complex.continuous_ofReal.comp (φ.contDiff_littlewoodPaley (n := 0) j).continuous
+      ).memLp_of_hasCompactSupport ((φ.hasCompactSupport_littlewoodPaley j).comp_left
+        Complex.ofReal_zero)
+  refine (φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley (fun j ↦ (hψ j).coeFn_toLp)
+    (Lp.fourierMultiplierCLM F m' f)).congr fun n ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply]
+  congr 2
+  refine Lp.ext ?_
+  filter_upwards [Lp.coeFn_lpSMul (r := ∞) ((hψ j).toLp _) m', (hψ j).coeFn_toLp,
+    (memLp_littlewoodPaley_smul φ hm j ∞).coeFn_toLp, hm'] with ξ h₁ h₂ h₃ h₄
+  rw [h₁, h₃, Pi.smul_apply', h₂, h₄, smul_eq_mul, Complex.real_smul]
 
 omit [CompleteSpace F] in
 /-- Off a compact set `s` carrying `f`, the kernel integrals of the pieces sum to the integral
@@ -336,14 +393,8 @@ private theorem hasSum_integral_fourierInv_littlewoodPaley_smul [Nontrivial V]
   set B : ℤ → ℝ := fun j ↦
     (C * A : ℝ≥0) * (((2 : ℝ) ^ j) ^ (finrank ℝ V : ℝ) * (1 + 2 ^ j * d) ^ (-(N : ℝ)))
   have hB : Summable B := (hsum d hd).1.mul_left _
-  have hfi : Integrable f := by
-    have : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.2 hs.measure_lt_top.ne
-    refine (integrable_indicator_iff hs.measurableSet).2
-      (((Lp.memLp f).restrict s).integrable one_le_two) |>.congr ?_
-    filter_upwards [hf] with y hy
-    by_cases h : y ∈ s
-    · simp [h]
-    · simp [h, hy h]
+  have hfi : Integrable f :=
+    (Lp.memLp f).integrable_of_ae_notMem_eq_zero one_le_two hs.measure_lt_top.ne hf
   refine hasSum_integral_of_dominated_convergence (fun j y ↦ B j * ‖f y‖) (fun j ↦ ?_) (fun j ↦ ?_)
     (.of_forall fun y ↦ hB.mul_right _) ?_ ?_
   · have hc := (memLp_one_iff_integrable.1
@@ -378,9 +429,8 @@ theorem _root_.ContDiffBump.ae_fourierMultiplierCLM_eq_integral_multiplierKernel
     {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m) (f : Lp F 2 (volume : Measure V))
     {s : Set V} (hs : IsCompact s) (hf : ∀ᵐ x, x ∉ s → f x = 0) :
     ∀ᵐ x, x ∉ s → Lp.fourierMultiplierCLM F m' f x = ∫ y, φ.multiplierKernel m (x - y) • f y := by
-  have hA0 : ∀ ξ ≠ 0, ‖m ξ‖ ≤ A := fun ξ hξ ↦ by simpa using hA 0 (Nat.zero_le _) ξ hξ
   obtain ⟨ns, hns, hlim⟩ := (tendstoInMeasure_of_tendsto_Lp
-    (tendsto_sum_fourierMultiplierCLM_littlewoodPaley_smul φ hm hA0 hm' f)).exists_seq_tendsto_ae
+    (tendsto_sum_fourierMultiplierCLM_littlewoodPaley_smul φ hm hm' f)).exists_seq_tendsto_ae
   filter_upwards [hlim, ae_all_iff.2 (ae_fourierMultiplierCLM_littlewoodPaley_smul φ hN hm hA f),
     ae_all_iff.2 fun n : ℕ ↦ Lp.coeFn_fun_finsetSum (Finset.Ioc (-(n : ℤ)) n) fun j ↦
       Lp.fourierMultiplierCLM F ((memLp_littlewoodPaley_smul φ hm j ∞).toLp _) f]
@@ -419,24 +469,12 @@ theorem _root_.ContDiffBump.exists_hasStandardKernel_fourierMultiplierCLM [Nontr
   exact ⟨C, fun {m} hm {A} hA m' hm' ↦ ⟨hC hm hA, fun f s hs hf ↦
     φ.ae_fourierMultiplierCLM_eq_integral_multiplierKernel hN' hm hA hm' f hs hf⟩⟩
 
-/-- A symbol satisfying Mihlin's condition of order `N` is essentially bounded. -/
-private theorem memLp_top_of_norm_iteratedFDeriv_le [Nontrivial V] {N : ℕ} {m : V → ℂ}
-    (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
-    (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) :
-    MemLp m ∞ (volume : Measure V) := by
-  refine memLp_top_of_bound
-    (measurable_of_continuousOn_compl_singleton 0 hm.continuousOn).aestronglyMeasurable A ?_
-  filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-  simpa using hA 0 (Nat.zero_le _) ξ hξ
-
-/-- **The kernel does not depend on the Littlewood–Paley partition.** For a symbol satisfying
-Mihlin's condition of order `N > dim V`, two bump functions give the same kernel away from the
-origin, since a Calderón–Zygmund operator determines its kernel off the diagonal. -/
-theorem _root_.ContDiffBump.multiplierKernel_eq_multiplierKernel [Nontrivial V]
-    (φ φ' : ContDiffBump (0 : V)) {N : ℕ} (hN : finrank ℝ V < N) {m : V → ℂ}
-    (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
+/-- For scalar symbols, two bump functions give the same kernel away from the origin. -/
+private theorem multiplierKernel_eq_multiplierKernel_of_complex (φ φ' : ContDiffBump (0 : V))
+    {N : ℕ} (hN : finrank ℝ V < N) {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
     (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) {x : V} (hx : x ≠ 0) :
     φ.multiplierKernel m x = φ'.multiplierKernel m x := by
+  have : Nontrivial V := ⟨x, 0, hx⟩
   have hN' : (finrank ℝ V : ℝ) + 1 / 2 < N := by
     have : (finrank ℝ V : ℝ) + 1 ≤ N := by exact_mod_cast hN
     linarith
@@ -447,6 +485,29 @@ theorem _root_.ContDiffBump.multiplierKernel_eq_multiplierKernel [Nontrivial V]
   have hmem := memLp_top_of_norm_iteratedFDeriv_le hm hA
   simpa using (h hm hA (hmem.toLp m) hmem.coeFn_toLp).unique
     (h' hm hA (hmem.toLp m) hmem.coeFn_toLp) hx
+
+/-- **The kernel does not depend on the Littlewood–Paley partition.** For a symbol with values in a
+complete space satisfying Mihlin's condition of order `N > dim V`, two bump functions give the same
+kernel away from the origin. -/
+theorem _root_.ContDiffBump.multiplierKernel_eq_multiplierKernel [CompleteSpace E]
+    (φ φ' : ContDiffBump (0 : V)) {N : ℕ} (hN : finrank ℝ V < N) {m : V → E}
+    (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
+    (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) {x : V} (hx : x ≠ 0) :
+    φ.multiplierKernel m x = φ'.multiplierKernel m x := by
+  -- A scalar Calderón–Zygmund operator determines its kernel off the diagonal; apply this to the
+  -- symbols `g ∘ m` for the continuous linear functionals `g`, which separate the points of `E`.
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun g ↦ ?_
+  have hgm : ContDiffOn ℝ N (fun ξ ↦ g (m ξ)) {0}ᶜ :=
+    (g.restrictScalars ℝ).contDiff.comp_contDiffOn hm
+  have hgA : ∀ k ≤ N, ∀ ξ ≠ 0,
+      ‖iteratedFDeriv ℝ k (fun ξ ↦ g (m ξ)) ξ‖ ≤ (‖g‖₊ * A : ℝ≥0) / ‖ξ‖ ^ k := fun k hk ξ hξ ↦ by
+    refine ((g.restrictScalars ℝ).norm_iteratedFDeriv_comp_left
+      (hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ)) (mod_cast hk)).trans ?_
+    rw [ContinuousLinearMap.norm_restrictScalars, NNReal.coe_mul, coe_nnNorm, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left (hA k hk ξ hξ) (norm_nonneg g)
+  rw [← φ.multiplierKernel_continuousLinearMap_comp g hN hm hA hx,
+    ← φ'.multiplierKernel_continuousLinearMap_comp g hN hm hA hx]
+  exact multiplierKernel_eq_multiplierKernel_of_complex φ φ' hN hgm hgA hx
 
 variable (F) in
 /-- **Homogeneous multipliers of degree zero are Calderón–Zygmund operators.** Let `V` have
@@ -465,10 +526,10 @@ theorem _root_.ContDiffBump.exists_hasStandardKernel_fourierMultiplierCLM_of_smu
   exact ⟨C * A, hC hm hA m' hm'⟩
 
 /-- **The kernel of a homogeneous multiplier of degree zero is homogeneous of degree `-n`**: if
-`m : V → ℂ` is of class `C^N` away from the origin, `N > n = dim V ≥ 1`, and `m (t • ξ) = m ξ` for
-every `t > 0`, then `k (t • x) = t ^ (-n) k x` for `t > 0` and `x ≠ 0`. -/
-theorem _root_.ContDiffBump.multiplierKernel_smul_of_smul_eq [Nontrivial V]
-    (φ : ContDiffBump (0 : V)) {N : ℕ} (hN : finrank ℝ V < N) {m : V → ℂ}
+`m : V → E`, with `E` complete, is of class `C^N` away from the origin, `N > n = dim V`, and
+`m (t • ξ) = m ξ` for every `t > 0`, then `k (t • x) = t ^ (-n) k x` for `t > 0` and `x ≠ 0`. -/
+theorem _root_.ContDiffBump.multiplierKernel_smul_of_smul_eq [CompleteSpace E]
+    (φ : ContDiffBump (0 : V)) {N : ℕ} (hN : finrank ℝ V < N) {m : V → E}
     (hm : ContDiffOn ℝ N m {0}ᶜ) (hhom : ∀ t : ℝ, 0 < t → ∀ ξ, m (t • ξ) = m ξ) {t : ℝ}
     (ht : 0 < t) {x : V} (hx : x ≠ 0) :
     φ.multiplierKernel m (t • x) = (t ^ finrank ℝ V)⁻¹ • φ.multiplierKernel m x := by
