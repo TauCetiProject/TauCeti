@@ -428,8 +428,13 @@ theorem analyticAt_of_isUnit_det_solutionMatrix {ι : Type*} [Fintype ι] [Decid
     rw [show (B z₀).toLinearMap = Mz.mulVecLin by
       apply LinearMap.ext
       intro x
-      funext i
-      simp [B, e, Matrix.mulVec, dotProduct, Mz, mul_comm]]
+      change B z₀ x = Mz *ᵥ x
+      rw [show B z₀ x = ∑ j, x j • vF j z₀ by
+        simp [B, e]]
+      rw [← Matrix.vecMul_transpose, Matrix.vecMul_eq_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      rfl]
     exact Matrix.isUnit_mulVecLin_iff.2 ((Matrix.isUnit_iff_isUnit_det _).2 <| by
       simpa [Mz] using hdet)
   have hBinv : AnalyticAt ℂ (fun z ↦ Ring.inverse (B z)) z₀ :=
@@ -442,7 +447,8 @@ theorem analyticAt_of_isUnit_det_solutionMatrix {ι : Type*} [Fintype ι] [Decid
 /-- Every holomorphic solution of a complex linear system on an open preconnected domain
 is a unique constant linear combination of a fundamental family whose solution matrix has unit
 determinant at the base point. The initial-vector equation determines the coefficients.
-Analyticity of the arbitrary coefficient operator is derived from the fundamental family. -/
+Analyticity of the arbitrary coefficient operator at the base point is derived from the
+fundamental family. -/
 theorem existsUnique_eq_sum_of_isUnit_det_solutionMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : ℂ → (ι → ℂ) →L[ℂ] ι → ℂ}
     {v : ℂ → ι → ℂ} {vF : ι → ℂ → ι → ℂ}
@@ -455,19 +461,16 @@ theorem existsUnique_eq_sum_of_isUnit_det_solutionMatrix {ι : Type*} [Fintype �
       (Matrix.of fun i j ↦ vF j z₀ i) *ᵥ c = v z₀ ∧
         ∀ z ∈ U, v z = ∑ j, c j • vF j z := by
   let M : Matrix ι ι ℂ := Matrix.of fun i j ↦ vF j z₀ i
-  let c : ι → ℂ := M⁻¹ *ᵥ v z₀
+  have hM : IsUnit M := (Matrix.isUnit_iff_isUnit_det M).2 <| by
+    simpa [M] using hdet
+  obtain ⟨c, hc⟩ := Matrix.mulVec_surjective_iff_isUnit.2 hM (v z₀)
   let w : ℂ → ι → ℂ := fun z ↦ ∑ j, c j • vF j z
-  have hc : M *ᵥ c = v z₀ := by
-    dsimp [c]
-    calc
-      M *ᵥ (M⁻¹ *ᵥ v z₀) = (M * M⁻¹) *ᵥ v z₀ := Matrix.mulVec_mulVec _ _ _
-      _ = (1 : Matrix ι ι ℂ) *ᵥ v z₀ := by
-        rw [Matrix.mul_nonsing_inv M hdet]
-      _ = v z₀ := Matrix.one_mulVec _
   have hw₀ : w z₀ = v z₀ := by
-    ext i
-    have hi := congrFun hc i
-    simpa [w, M, Matrix.mulVec, dotProduct, smul_eq_mul, mul_comm] using hi
+    change (∑ j, c j • vF j z₀) = v z₀
+    rw [← hc, ← Matrix.vecMul_transpose, Matrix.vecMul_eq_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    rfl
   have hwode (z : ℂ) (hz : z ∈ U) : HasDerivAt w (A z (w z)) z := by
     have hsum : HasDerivAt (fun x ↦ ∑ j, c j • vF j x)
         (∑ j, c j • A z (vF j z)) z :=
@@ -487,8 +490,7 @@ theorem existsUnique_eq_sum_of_isUnit_det_solutionMatrix {ι : Type*} [Fintype �
   refine ⟨c, ⟨by simpa [M] using hc, fun z hz ↦ ?_⟩, fun d hd ↦ ?_⟩
   · exact heq hz
   · have hMinj : Function.Injective M.mulVec :=
-      Matrix.mulVec_injective_of_isUnit ((Matrix.isUnit_iff_isUnit_det M).2 <| by
-        simpa [M] using hdet)
+      Matrix.mulVec_injective_of_isUnit hM
     apply hMinj
     have hdM : M *ᵥ d = v z₀ := by simpa [M] using hd.1
     exact hdM.trans hc.symm
