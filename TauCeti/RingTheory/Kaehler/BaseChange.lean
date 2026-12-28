@@ -39,8 +39,8 @@ map `Ω[B⁄R] → Ω[B⁄S]` sending `d_R b` to `d_S b`.
 For a formally unramified algebra `B` over `S`, the images of algebra generators of `S`
 over `A` give differentials spanning `Ω[B⁄A]`. For `S = A ⊗[R] C` one can use `1 ⊗ c`.
 
-The theorem `TauCeti.KaehlerDifferential.formallyUnramified_of_span_eq_top` adapts the criterion in the
-GromovWitten contributors' [`GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean` at pinned
+The theorem `TauCeti.KaehlerDifferential.formallyUnramified_of_span_eq_top` adapts the criterion
+in the GromovWitten contributors' [`GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean` at pinned
 revision `f27f369076556f42df6f09bb02cdd802fc0bfa2f`](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean)
 (Apache 2.0). Its proof uses the existing Kähler base-change map,
 `Submodule.span_image_eq_top_of_surjective` and `Submodule.subsingleton_iff` to reduce the spanning
