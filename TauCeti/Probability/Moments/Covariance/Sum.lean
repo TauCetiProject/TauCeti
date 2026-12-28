@@ -8,26 +8,36 @@ module
 public import Mathlib.Probability.Moments.Variance
 
 /-!
-# The variance of a sum with few correlated pairs
+# Bounds between covariances and variances, and covariances of sums
 
 For square-integrable `X` and `Y` under a finite measure, `|cov[X, Y]| ≤ (Var X + Var Y) / 2`,
 since both `Var (X + Y)` and `Var (X - Y)` are nonnegative. Rescaling `X` gives the weighted form
 `2 |cov[X, Y]| ≤ Var X / r + r Var Y` for `r > 0`. It also gives
 `Var (X - Y) ≤ 2 (Var X + Var Y)`, whatever the correlation of `X` and `Y`.
+Subtracting from `Y` a suitable multiple of `X` gives the Cauchy–Schwarz bound
+`cov[X, Y]² / (v + Var X) ≤ Var Y` for `v ≥ 0`.
 
-Consequently, if a finite family `(Y k)_{k ∈ s}` is such that `Y k` is uncorrelated with every
-`Y l` with `l ∉ t k`, then `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`: expanding the variance into
-covariances, each pair `(k, l)` with nonzero covariance has `l ∈ t k` and `k ∈ t l`, and its
-covariance is charged half to `Y k` and half to `Y l`. This is the variance bound behind normal
-approximation under local dependence, where `t k` is a neighbourhood of `k` outside of which the
-variables are independent of `Y k`.
+The first bound has the following consequence. If a finite family `(Y k)_{k ∈ s}` is such that
+`Y k` is uncorrelated with every `Y l` with `l ∉ t k`, then `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`:
+expanding the variance into covariances, each pair `(k, l)` with nonzero covariance has `l ∈ t k`
+and `k ∈ t l`, and its covariance is charged half to `Y k` and half to `Y l`. This is the variance
+bound behind normal approximation under local dependence, where `t k` is a neighbourhood of `k`
+outside of which the variables are independent of `Y k`.
+
+If the variables `X i` are square-integrable and pairwise uncorrelated, the covariance of two
+weighted sums of them has only diagonal terms:
+`cov[∑ᵢ aᵢ Xᵢ, ∑ᵢ bᵢ Xᵢ] = ∑ᵢ aᵢ bᵢ Var Xᵢ`.
 
 ## Main results
 
 * `TauCeti.abs_covariance_le_add_variance`: `|cov[X, Y]| ≤ (Var X + Var Y) / 2`;
 * `TauCeti.two_mul_abs_covariance_le`: `2 |cov[X, Y]| ≤ Var X / r + r Var Y` for `r > 0`;
 * `TauCeti.variance_sub_le_two_mul_add`: `Var (X - Y) ≤ 2 (Var X + Var Y)`;
-* `TauCeti.variance_sum_le_sum_card_mul_variance`: the bound `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`.
+* `TauCeti.variance_sub_sq_covariance_div_nonneg`: `0 ≤ Var Y - cov[X, Y]² / (v + Var X)` for
+  `v ≥ 0`;
+* `TauCeti.variance_sum_le_sum_card_mul_variance`: the bound `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`;
+* `TauCeti.Probability.covariance_weighted_coordinate_sum_of_covariance_eq_zero`: the covariance of
+  two weighted sums of pairwise uncorrelated variables.
 -/
 
 public section
@@ -66,6 +76,26 @@ theorem variance_sub_le_two_mul_add [IsFiniteMeasure μ] {X Y : Ω → ℝ} (hX 
     (hY : MemLp Y 2 μ) : Var[X - Y; μ] ≤ 2 * (Var[X; μ] + Var[Y; μ]) := by
   rw [variance_sub hX hY]
   linarith [neg_le_of_abs_le (abs_covariance_le_add_variance hX hY)]
+
+/-- The variance `Var Y - cov(X, Y)² / (v + Var X)` left in `Y` after regression on `X` plus an
+uncorrelated noise of variance `v ≥ 0` is nonnegative. For `v = 0` this is the Cauchy–Schwarz
+inequality for the covariance. -/
+theorem variance_sub_sq_covariance_div_nonneg [IsFiniteMeasure μ] {X Y : Ω → ℝ} (hX : MemLp X 2 μ)
+    (hY : MemLp Y 2 μ) {v : ℝ} (hv : 0 ≤ v) :
+    0 ≤ Var[Y; μ] - cov[X, Y; μ] ^ 2 / (v + Var[X; μ]) := by
+  have hXnn := variance_nonneg X μ
+  obtain hw | hw := (add_nonneg hv hXnn).eq_or_lt'
+  · simp [hw, variance_nonneg]
+  -- The variance of `Y - r X` is nonnegative for `r = cov(X, Y) / (v + Var X)`.
+  set r := cov[X, Y; μ] / (v + Var[X; μ]) with hr
+  have hvar := variance_nonneg (fun ω ↦ Y ω + -r * X ω) μ
+  rw [variance_fun_add hY (hX.const_mul _), covariance_const_mul_right, variance_const_mul,
+    covariance_comm Y X] at hvar
+  have hcov : cov[X, Y; μ] = r * (v + Var[X; μ]) := (div_mul_cancel₀ _ hw.ne').symm
+  have hsq : cov[X, Y; μ] ^ 2 / (v + Var[X; μ]) = r * cov[X, Y; μ] := by rw [hr]; ring
+  rw [hsq]
+  rw [hcov] at hvar ⊢
+  nlinarith [mul_nonneg (sq_nonneg r) hv]
 
 /-- **The variance of a sum with few correlated pairs.** If `Y k` is uncorrelated with `Y l`
 whenever `k, l ∈ s` and `l ∉ t k`, then `Var (∑_{k ∈ s} Y k) ≤ ∑_{k ∈ s} |t k| Var (Y k)`. -/
@@ -107,5 +137,22 @@ theorem variance_sum_le_sum_card_mul_variance [IsFiniteMeasure μ] {κ : Type*} 
     _ = ∑ k ∈ s, ((t k).card : ℝ) * Var[Y k; μ] := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- The covariance of two weighted sums of pairwise uncorrelated square-integrable variables on a
+finite measure space. -/
+theorem Probability.covariance_weighted_coordinate_sum_of_covariance_eq_zero {ι : Type*}
+    [IsFiniteMeasure μ] {X : ι → Ω → ℝ} {s : Finset ι} (a b : ι → ℝ)
+    (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
+    (hcov : (s : Set ι).Pairwise fun i j ↦ cov[X i, X j; μ] = 0) :
+    cov[fun ω ↦ ∑ i ∈ s, a i * X i ω, fun ω ↦ ∑ i ∈ s, b i * X i ω; μ] =
+      ∑ i ∈ s, a i * b i * Var[X i; μ] := by
+  rw [covariance_fun_sum_fun_sum' (fun i hi ↦ (hX i hi).const_mul (a i))
+    fun i hi ↦ (hX i hi).const_mul (b i)]
+  simp only [covariance_const_mul_left, covariance_const_mul_right]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by
+      rw [hcov hi hj hji.symm, mul_zero, mul_zero],
+    covariance_self (hX i hi).aemeasurable]
+  ring
 
 end TauCeti

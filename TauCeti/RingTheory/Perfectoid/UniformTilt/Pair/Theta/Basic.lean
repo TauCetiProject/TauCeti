@@ -82,7 +82,9 @@ theorem tiltTheta_eq_zero_iff {S : Subring B} (hS : IsRingOfIntegralElements S) 
     P.tiltTheta p x = 0 ↔ uniformTilt.theta p hS y = 0 := by
   subst e
   have h : WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom x = y :=
-    WittVector.ext fun n ↦ Subtype.ext (hxy n)
+    WittVector.ext fun n ↦ Subtype.ext <| by
+      rw [WittVector.map_coeff, RingEquiv.coe_toRingHom, RingEquiv.coe_subringCongr_apply]
+      exact hxy n
   rw [tiltTheta_def, RingHom.comp_apply, h]
 
 omit [Fact p.Prime] [IsUniformAddGroup B] [CompleteSpace B] [IsUniform B]

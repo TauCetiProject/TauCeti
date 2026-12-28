@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Difference
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 
 /-!
 # The linearized Cauchy–Riemann operator through a torsion-free connection
@@ -183,9 +184,7 @@ theorem covariantCauchyRiemannLinearization_const_apply (c : M') (ξ : M → Tan
       (2⁻¹ : ℝ) • (mvfderiv I ζ x v + T (mvfderiv I ζ x (j x v))) := by
   let ζ : M → E' := ξ
   have hcoord : sectionCoord ℝ (F := E') (V := (TangentSpace I' : M' → Type _)) (fun _ : M ↦ c)
-      ξ c = ζ :=
-    funext fun y ↦ (sectionCoord_apply (𝕜 := ℝ) (F := E') _ _ _ _).trans
-      (continuousLinearMapAt_trivializationAt_self c (ξ y))
+      ξ c = ζ := sectionCoord_const_self c ξ
   have hmap (w : TangentSpace I x) :
       cov.alongMap I (fun _ ↦ c) ξ x w = mvfderiv I ζ x w := by
     rw [CovariantDerivative.alongMap_apply, mfderiv_const, _root_.zero_apply, map_zero, add_zero,

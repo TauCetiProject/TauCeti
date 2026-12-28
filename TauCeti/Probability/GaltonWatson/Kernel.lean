@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
@@ -125,6 +125,11 @@ theorem offspringMean_eq_zero_iff : ν.offspringMean = 0 ↔ ν {0}ᶜ = 0 := by
 /-- The mean of an offspring law is the sum of its masses weighted by the number of offspring. -/
 theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : ℕ, k * ν {k} := by
   rw [offspringMean_def, lintegral_countable']
+
+/-- The zero measure has mean `0`. -/
+@[simp]
+theorem offspringMean_zero : (0 : Measure ℕ).offspringMean = 0 := by
+  rw [offspringMean_def, lintegral_zero_measure]
 
 /-- The point mass at `n` has mean `n`. -/
 @[simp]

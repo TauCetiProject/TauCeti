@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Transform.Boundedness
 import TauCeti.Probability.Martingale.Transform.OperatorField.IntervalSum
-import TauCeti.Probability.Martingale.Transform.OperatorField.LpExtension
+import TauCeti.Probability.Martingale.Transform.OperatorField.Lp.Extension
 import TauCeti.Probability.Martingale.Transform.OperatorField.OrderedLimits
 
 /-!

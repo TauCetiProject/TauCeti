@@ -339,7 +339,7 @@ theorem mem_primitiveIdeal_iff (X : MarkedUntilt p P) (w : WittVector p P.plus) 
       (X.marking.inv.hom.toRingHom.restrict _ _ X.marking.inv.hom.map_mem_plus) w) = 0 := by
   rw [primitiveIdeal_def, Ideal.mem_comap, RingHom.mem_ker]
 
-/-- The marking, restricted to the rings of integral elements. -/
+/-- The inverse of the marking, restricted to the rings of integral elements. -/
 private noncomputable def plusEquivOfMarking (X : MarkedUntilt p P) :
     P.plus ≃+* (X.pair.tilt (p := p)).plus :=
   { X.marking.inv.hom.toRingHom.restrict _ _ X.marking.inv.hom.map_mem_plus with
@@ -437,11 +437,12 @@ theorem primitiveIdeal_ofPrimitive (ξ : WittVector p P.plus) [hξ : Fact ξ.IsP
   rw [mem_primitiveIdeal_iff, RingHom.mem_ker, RingHom.comp_apply]
   -- The plus ring of `untilt.pair` is `untiltPlus`, so both sides are the same map `θ`.
   refine Pair.tiltTheta_eq_zero_iff _ _ (untilt.pair_plus hξ.out) _ _ fun n ↦ ?_
+  rw [WittVector.map_coeff, WittVector.map_coeff, RingHom.coe_restrict_apply,
+    RingEquiv.coe_toRingHom]
   refine Eq.trans ?_ (untilt.coe_tiltPlusEquiv_symm (p := p) (P := P) (ξ := ξ) (w.coeff n)).symm
   refine (congrArg (fun φ ↦ φ.toRingHom (w.coeff n : R)) h).trans ?_
   rw [untilt.toRingHom_tiltPairHomSymm]
-  -- The coercion of `RingEquiv.toRingHom` applies the equivalence itself.
-  rfl
+  rw [RingEquiv.coe_toRingHom]
 
 variable (p P) in
 /-- **Isomorphism classes of marked untilts are primitive ideals of degree one**: taking the

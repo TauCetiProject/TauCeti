@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Normed.Module.Basic
@@ -325,6 +326,18 @@ theorem tendsto_eLpNorm_restrict_of_ae_eventually_notMem {α ι F : Type*} [Meas
   refine hrpow.congr' (hs.mono fun i hi ↦ ?_)
   dsimp only
   rw [heq _ hi, lintegral_indicator₀ hi]
+
+/-- For a finite exponent, truncations of an `Lᵖ` function to eventually null-measurable sets
+converge in `Lᵖ` if almost every point eventually belongs to the sets. -/
+theorem tendsto_eLpNorm_indicator_sub_of_ae_eventually_mem {α ι F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup F] {l : Filter ι} [l.IsCountablyGenerated]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {g : α → F} (hg : MemLp g p μ) {s : ι → Set α}
+    (hs : ∀ᶠ i in l, NullMeasurableSet (s i) μ) (hmem : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ s i) :
+    Tendsto (fun i ↦ eLpNorm ((s i).indicator g - g) p μ) l (𝓝 0) := by
+  refine (tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp hg (s := fun i ↦ (s i)ᶜ)
+    (hs.mono fun _ hi ↦ hi.compl) (by simpa only [Set.notMem_compl_iff] using hmem)).congr' ?_
+  filter_upwards [hs] with i hi
+  rw [← eLpNorm_indicator_eq_eLpNorm_restrict hi.compl, Set.indicator_compl, eLpNorm_sub_comm]
 
 /-- For a finite exponent `q`, the `Lᵖ` norm of a function on the unit interval `(t, t + 1)`
 tends to zero as `t` tends to infinity in either direction. -/

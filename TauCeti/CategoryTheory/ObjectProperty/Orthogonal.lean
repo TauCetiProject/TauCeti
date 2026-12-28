@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.CategoryTheory.ObjectProperty.Shift
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Orthogonals of families and shift closures
@@ -44,7 +45,8 @@ only carries `P` into some class `Q`, then `G` carries the right orthogonal of `
 (`CategoryTheory.Adjunction.rightOrthogonal_le_inverseImage`), and dually for left orthogonals
 (`CategoryTheory.Adjunction.leftOrthogonal_le_inverseImage`). If only zero objects are right
 orthogonal to `P`, then the same holds for the image of `P` if and only if `G` detects zero objects
-(`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`). If `F` commutes with the shifts,
+(`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`), for instance if `G` is faithful
+(`CategoryTheory.Adjunction.rightOrthogonal_map_eq_isZero`). If `F` commutes with the shifts,
 the same criterion holds for the shifts of `P`
 (`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff`).
 
@@ -196,6 +198,18 @@ theorem ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_if
     rw [zero_hom, ← cancel_epi ((P.ι.commShiftIso a).inv.app X), comp_zero]
     exact h _
 
+/-- If shifts of `X` detect zero objects among objects satisfying `P` in the ambient category,
+their right orthogonal in the full subcategory consists exactly of zero objects. -/
+theorem ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_eq_isZero
+    {A : Type*} [AddMonoid A] [HasShift C A] {P : ObjectProperty C}
+    [P.IsStableUnderShift A] (X : P.FullSubcategory)
+    (hgen : ∀ Y, P Y → (∀ (a : A) (f : X.obj⟦a⟧ ⟶ Y), f = 0) → IsZero Y) :
+    ((singleton X).shiftClosure A).rightOrthogonal = IsZero := by
+  ext Y
+  rw [rightOrthogonal_shiftClosure_singleton_iff]
+  exact ⟨fun h ↦ IsZero.of_full_of_faithful_of_isZero P.ι Y (hgen Y.obj Y.property h),
+    fun h a f ↦ (P.ι.map_isZero h).eq_of_tgt f 0⟩
+
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
 
 include adj in
@@ -243,6 +257,16 @@ theorem Adjunction.rightOrthogonal_map_le_isZero_iff {P : ObjectProperty C}
     (P.map F).rightOrthogonal ≤ IsZero ↔ ∀ Y : D, IsZero (G.obj Y) → IsZero Y := by
   rw [adj.rightOrthogonal_map]
   exact ⟨fun h Y hY ↦ h Y fun X f _ ↦ hY.eq_of_tgt f 0, fun h Y hY ↦ h Y (hP _ hY)⟩
+
+include adj in
+/-- Let `F : C ⥤ D` be a functor with a faithful right adjoint. If the objects of `C` that are right
+orthogonal to `P` are the zero objects, then the objects of `D` that are right orthogonal to the
+image of `P` are the zero objects. -/
+theorem Adjunction.rightOrthogonal_map_eq_isZero [G.Faithful] {P : ObjectProperty C}
+    (hP : P.rightOrthogonal = IsZero) : (P.map F).rightOrthogonal = IsZero :=
+  le_antisymm
+    ((adj.rightOrthogonal_map_le_isZero_iff hP.le).2 fun _ hY ↦ G.isZero_of_isZero_obj hY)
+    fun _ hY _ f _ ↦ hY.eq_of_tgt f 0
 
 include adj in
 /-- **Weak generators and adjoint functors.** Let `P` be a property of objects of `C` such that only

@@ -276,6 +276,12 @@ theorem symplecticSliceMomentMap_apply
         2 := by
   rw [symplecticSliceMomentMap, LinearMap.comp_apply, SymplecticForm.linearMomentMap_apply]
 
+/-- **The slice moment map is homogeneous of degree two:** `μ_V(c v) = c² μ_V(v)`. -/
+theorem symplecticSliceMomentMap_smul (c : ℝ)
+    (v : hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) p) :
+    hσ.symplecticSliceMomentMap hσG (c • v) = c ^ 2 • hσ.symplecticSliceMomentMap hσG v :=
+  LinearMap.ext fun _ ↦ SymplecticForm.linearMomentMap_smul _ c v _
+
 /-- **The moment equation of the slice moment map.** The derivative of `μ_V^ξ` at `v` in the
 direction `w` is `ω_V(ξ v, w)`, that is, `dμ_V^ξ = ι_(ξ v) ω_V`. -/
 theorem hasDerivAt_symplecticSliceMomentMap_add_smul
