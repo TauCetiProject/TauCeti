@@ -10,7 +10,6 @@ public import TauCeti.Probability.Malliavin.OrnsteinUhlenbeck
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.ContinuousTest
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.EuclideanComp
 import TauCeti.MeasureTheory.Function.Lp.PiLp
@@ -38,8 +37,6 @@ and the conditional nonnegativity `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` of the ra
   `E⟪DΦ, −DL⁻¹G⟫ = E[G Φ] − E G · E Φ` for `Φ ∈ 𝔻^{1,2}` and `G ∈ L²(P)`.
 * `TauCeti.IsIsonormal.integral_mul_comp_euclidean`: the integration-by-parts formula above, and
   `TauCeti.IsIsonormal.integral_mul_comp`, its case `m = 1`.
-* `TauCeti.IsIsonormal.integral_comp_mul_inner_nonneg`: `E[g(F) ⟪DF, −DL⁻¹F⟫] ≥ 0` for every
-  nonnegative bounded continuous `g`.
 * `TauCeti.IsIsonormal.condExp_inner_nonneg`: `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` almost surely.
 
 No centring is needed anywhere, since `D` and `L⁻¹` do not see constants, and `G` need not be a
@@ -181,20 +178,6 @@ theorem condExp_inner_nonneg (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
   · apply condExp_nonneg
     filter_upwards [Lp.coeFn_zero (E := H) (p := 2) (μ := P)] with ω hω
     simp only [malliavinDeriv_of_notMem hF, hω, Pi.zero_apply, inner_zero_left, le_refl]
-
-/-- For an isonormal process on a complete `H`, `F ∈ L²(P)` and a nonnegative bounded
-continuous `g : ℝ → ℝ`, `E[g(F) ⟪DF, −DL⁻¹F⟫] ≥ 0`. For `F ∉ 𝔻^{1,2}` the integral is `0`, as
-then `DF = 0`. -/
-theorem integral_comp_mul_inner_nonneg (hW : IsIsonormal W P) (F : Lp ℝ 2 P)
-    {g : BoundedContinuousFunction ℝ ℝ} (hg : ∀ x, 0 ≤ g x) :
-    0 ≤ ∫ ω, g (F ω) *
-      ⟪malliavinDeriv W P F ω, -malliavinDeriv W P (ouPseudoInverse W P F) ω⟫ ∂P := by
-  have := hW.isProbabilityMeasure
-  have hT : Integrable (fun ω ↦ ⟪malliavinDeriv W P F ω,
-      -malliavinDeriv W P (ouPseudoInverse W P F) ω⟫) P := by
-    simpa only [inner_neg_right, Pi.neg_def] using (L2.integrable_inner (𝕜 := ℝ) _ _).neg
-  exact (hT.condExp_comap_nonneg_iff (Lp.stronglyMeasurable F).measurable).1
-    (hW.condExp_inner_nonneg F) g hg
 
 end IsIsonormal
 
