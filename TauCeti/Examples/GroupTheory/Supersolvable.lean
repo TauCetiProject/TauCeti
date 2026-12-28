@@ -49,7 +49,7 @@ example : IsSupersolvable (DihedralGroup 4) := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have : Group.IsNilpotent (DihedralGroup 4) :=
     (IsPGroup.of_card (p := 2) (n := 3) (by rw [DihedralGroup.nat_card]; rfl)).isNilpotent
-  exact .of_isNilpotent
+  infer_instance
 
 /-- The quaternion group of order eight is supersolvable, being a finite `2`-group. -/
 example : IsSupersolvable (QuaternionGroup 2) := by
@@ -57,7 +57,7 @@ example : IsSupersolvable (QuaternionGroup 2) := by
   have : Group.IsNilpotent (QuaternionGroup 2) :=
     (IsPGroup.of_card (p := 2) (n := 3)
       (by simp [Nat.card_eq_fintype_card, QuaternionGroup.card])).isNilpotent
-  exact .of_isNilpotent
+  infer_instance
 
 /-- The alternating group on four letters is not supersolvable: it has no nontrivial cyclic normal
 subgroup. -/
@@ -94,7 +94,7 @@ example : ∃ N : Subgroup (alternatingGroup (Fin 4)), ∃ _ : N.Normal, IsSuper
   have : Group.IsNilpotent V := (IsPGroup.of_card (p := 2) (n := 2) hV).isNilpotent
   have : IsCyclic (alternatingGroup (Fin 4) ⧸ V) :=
     isCyclic_of_prime_card (hp := ⟨Nat.prime_three⟩) hq
-  exact ⟨V, hVn, .of_isNilpotent, inferInstance, not_isSupersolvable_alternatingGroup_fin_four⟩
+  exact ⟨V, hVn, inferInstance, inferInstance, not_isSupersolvable_alternatingGroup_fin_four⟩
 
 /-- By Huppert's criterion, the alternating group on four letters has a maximal subgroup whose index
 is not prime. -/

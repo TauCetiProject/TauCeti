@@ -10,14 +10,11 @@ public import Mathlib.GroupTheory.Sylow
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.CoprimeAction.FixedPoints
-import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.NormalSubgroup.FinitePower
 import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 import TauCeti.GroupTheory.NormalSubgroup.PrimeOrder
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Normal
 import TauCeti.GroupTheory.Subgroup.CyclicExtension
-import Mathlib.GroupTheory.IndexNormal
-import Mathlib.GroupTheory.QuotientGroup.Simple
 import Mathlib.GroupTheory.SchurZassenhaus
 
 /-!
@@ -71,69 +68,13 @@ variable {G : Type*} [Group G]
 
 /-! ### Maximal subgroups of supersolvable groups -/
 
-/-- A maximal subgroup has the same index in a normal subgroup that it does not contain as in the
-whole group. -/
-private theorem relIndex_eq_index_of_isCoatom_of_not_le {M C : Subgroup G} (hM : IsCoatom M)
-    [C.Normal] (hCM : ¬ C ≤ M) : M.relIndex C = M.index :=
-  relIndex_eq_index_of_mul_eq_univ (by
-    rw [← normal_mul, (hM.not_le_iff_codisjoint.mp hCM).symm.eq_top, coe_top])
-
-/-- A maximal subgroup complements every nilpotent minimal normal subgroup that it does not contain,
-so its index is the order of that subgroup. -/
-private theorem natCard_eq_index_of_isCoatom_of_not_le {M N : Subgroup G} (hN : N.IsMinimalNormal)
-    [Group.IsNilpotent N] (hM : IsCoatom M) (hNM : ¬ N ≤ M) : Nat.card N = M.index := by
-  have := hN.normal
-  -- `N` is commutative, so `N ⊓ M` is normalized by `N` and by `M`.
-  have hbot : N ⊓ M = ⊥ := by
-    refine (hN.eq_bot_or_eq ⟨fun x hx g ↦ ?_⟩ inf_le_left).resolve_right
-      fun h ↦ hNM (inf_eq_left.mp h)
-    obtain ⟨m, hm, y, hy, rfl⟩ := mem_sup_of_normal_right.mp
-      ((hM.not_le_iff_codisjoint.mp hNM).eq_top ▸ mem_top g)
-    have hcomm := mem_centralizer_iff.mp (hN.le_centralizer_of_isNilpotent hy) _ (mem_inf.mp hx).1
-    rw [mul_inv_rev, show m * y * x * (y⁻¹ * m⁻¹) = m * x * m⁻¹ by
-      rw [mul_assoc m y x, ← hcomm]; group]
-    exact mem_inf.mpr ⟨hN.normal.conj_mem x (mem_inf.mp hx).1 m,
-      mul_mem (mul_mem hm (mem_inf.mp hx).2) (inv_mem hm)⟩
-  rw [← relIndex_eq_index_of_isCoatom_of_not_le hM hNM, ← inf_relIndex_right, inf_comm, hbot,
-    relIndex_bot_left]
-
-/-- A maximal subgroup that does not contain a given cyclic normal subgroup has prime index. -/
-private theorem prime_index_of_isCoatom_of_not_le {M C : Subgroup G} (hM : IsCoatom M) [C.Normal]
-    [IsCyclic C] (hCM : ¬ C ≤ M) : M.index.Prime := by
-  have hind := relIndex_eq_index_of_isCoatom_of_not_le hM hCM
-  -- A subgroup of `C` that strictly contains `C ⊓ M` is all of `C`.
-  have hcoatom : IsCoatom (M.subgroupOf C) := by
-    refine ⟨fun h ↦ hCM (subgroupOf_eq_top.mp h), fun L hL ↦ ?_⟩
-    have hLC : L.map C.subtype ≤ C := map_subtype_le L
-    have : (L.map C.subtype).Normal := normal_of_le_of_isCyclic hLC
-    have hLM : ¬ L.map C.subtype ≤ M := fun h ↦ hL.not_ge fun x hx ↦
-      mem_subgroupOf.mpr (h (mem_map_of_mem _ hx))
-    refine eq_top_iff.mpr fun x _ ↦ ?_
-    obtain ⟨m, hm, l, hl, hml⟩ := mem_sup_of_normal_right.mp
-      ((hM.not_le_iff_codisjoint.mp hLM).eq_top ▸ mem_top (x : G))
-    obtain ⟨l', hl', rfl⟩ := mem_map.mp hl
-    have hmC : m ∈ C := by
-      rw [eq_mul_inv_of_mul_eq hml]
-      exact mul_mem x.property (inv_mem l'.property)
-    have hx : x = ⟨m, hmC⟩ * l' := Subtype.ext hml.symm
-    rw [hx]
-    exact mul_mem (hL.le (mem_subgroupOf.mpr hm)) hl'
-  have := Group.isSimpleGroup_of_isCoatom hcoatom
-  rw [← hind, relIndex, index_eq_card]
-  exact Group.is_simple_iff_prime_card.mp this
-
 /-- Maximal subgroups of a supersolvable group, finite or not, have prime index. -/
 theorem IsSupersolvable.prime_index_of_isCoatom [IsSupersolvable G] {M : Subgroup G}
     (hM : IsCoatom M) : M.index.Prime := by
-  classical
-  obtain ⟨n, N, hN, h0, hn, hgen⟩ := isSupersolvable_iff_exists_sup_zpowers.mp ‹IsSupersolvable G›
-  have hex : ∃ i, ¬ N i ≤ M := ⟨n, fun h ↦ hM.1 (top_le_iff.mp (hn ▸ h))⟩
-  obtain ⟨i, hi⟩ : ∃ i, Nat.find hex = i + 1 :=
-    Nat.exists_eq_succ_of_ne_zero fun h ↦ Nat.find_spec hex (by rw [h, h0]; exact bot_le)
-  have hle : N i ≤ M := not_not.mp (Nat.find_min hex (hi ▸ i.lt_succ_self))
-  have hnle : ¬ N (i + 1) ≤ M := hi ▸ Nat.find_spec hex
-  -- Divide by `N i`: the image of `N (i + 1)` is cyclic and not contained in that of `M`.
-  let π := QuotientGroup.mk' (N i)
+  obtain ⟨A, B, c, hA, hB, hc, hle, hnle⟩ :=
+    exists_normal_eq_sup_zpowers_of_not_top (p := (· ≤ M)) bot_le fun h ↦ hM.1 (top_le_iff.mp h)
+  -- Divide by `A`: the image of `B` is cyclic and not contained in that of `M`.
+  let π := QuotientGroup.mk' A
   have hπ : Function.Surjective π := QuotientGroup.mk'_surjective _
   have hcomap : (M.map π).comap π = M := by
     rw [comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.mpr hle]
@@ -142,11 +83,9 @@ theorem IsSupersolvable.prime_index_of_isCoatom [IsSupersolvable G] {M : Subgrou
     have hlt := (comap_lt_comap_of_surjective hπ).mpr hL
     rw [hcomap] at hlt
     rw [hM.2 _ hlt, comap_top]
-  obtain ⟨c, hc⟩ := hgen i
-  have hmap := map_mk'_eq_zpowers_of_eq_sup_zpowers hc
-  have := (hN (i + 1)).map π hπ
-  have : IsCyclic ((N (i + 1)).map π) := hmap ▸ inferInstance
-  have := prime_index_of_isCoatom_of_not_le hMπ (C := (N (i + 1)).map π) fun h ↦
+  have := hB.map π hπ
+  have := isCyclic_map_mk'_of_eq_sup_zpowers hc
+  have := prime_index_of_isCoatom_of_not_le_of_isCyclic hMπ (C := B.map π) fun h ↦
     hnle (hcomap ▸ map_le_iff_le_comap.mp h)
   rwa [← index_comap_of_surjective _ hπ, hcomap] at this
 
@@ -394,7 +333,7 @@ private theorem isSupersolvable_of_forall_isCoatom [Finite G]
     push Not at hmax
     obtain ⟨M, hM, hNM⟩ := hmax
     have : Group.IsNilpotent N := (P.isPGroup.to_le hNP).isNilpotent
-    exact natCard_eq_index_of_isCoatom_of_not_le hN hM hNM ▸ h M hM
+    exact hN.natCard_eq_index_of_isCoatom_of_not_le hM hNM ▸ h M hM
   have : IsCyclic N := isCyclic_of_prime_card (hp := ⟨hprime⟩) rfl
   exact .of_isCyclic_normal N
 

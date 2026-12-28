@@ -7,10 +7,8 @@ module
 
 public import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 public import Mathlib.GroupTheory.Abelianization.Defs
+import TauCeti.GroupTheory.ExponentPrime.Eigenvector
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import Mathlib.Algebra.Module.ZMod
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
 /-!
 # Minimal normal subgroups of prime order
@@ -23,39 +21,12 @@ and the operators commute, so `N` is one-dimensional, that is, of order `p`.
 
 ## Main results
 
-* `TauCeti.exists_ne_one_apply_eq_pow_of_iterate_eq`: an endomorphism `φ` of a nontrivial finite
-  commutative group of exponent `p` with `φ^[p] = φ` maps some `x ≠ 1` to a power of itself.
 * `Subgroup.IsMinimalNormal.natCard_eq_prime_of_le_centralizer`: if all commutators and all
   `(p - 1)`-st powers of `G` centralize the minimal normal `p`-subgroup `N`, then `N` has order
   `p`.
 -/
 
 public section
-
-open Polynomial in
-/-- An endomorphism `φ` of a nontrivial finite commutative group killed by a prime `p` that
-satisfies `φ^[p] = φ` has an eigenvector over `ZMod p`: some `x ≠ 1` is mapped to a power of
-itself. -/
-theorem TauCeti.exists_ne_one_apply_eq_pow_of_iterate_eq {V : Type*} [CommGroup V] [Finite V]
-    [Nontrivial V] {p : ℕ} [Fact p.Prime] (hV : ∀ x : V, x ^ p = 1) (φ : V →* V)
-    (hφ : ∀ x, φ^[p] x = φ x) : ∃ x ≠ 1, ∃ m : ℕ, φ x = x ^ m := by
-  let _ : Module (ZMod p) (Additive V) := AddCommGroup.zmodModule (n := p) fun x ↦ hV x.toMul
-  let T : Module.End (ZMod p) (Additive V) := (MonoidHom.toAdditive φ).toZModLinearMap p
-  have hT : T ^ p = T := by
-    ext x
-    rw [pow_apply_eq_iterate]
-    exact hφ x.toMul
-  -- The minimal polynomial of `T` divides `X ^ p - X`, so it splits and has a root.
-  have hdvd : minpoly (ZMod p) T ∣ X ^ p - X := minpoly.dvd _ _ (by simp [hT])
-  have hne : (X ^ p - X : (ZMod p)[X]) ≠ 0 :=
-    X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt
-  obtain ⟨μ, hμ⟩ := ((splits_X_pow_char_sub_X (ZMod p) p).of_dvd hne hdvd).exists_eval_eq_zero
-    (minpoly.degree_pos (IsIntegral.of_finite (ZMod p) T)).ne'
-  obtain ⟨v, hv⟩ := (Module.End.hasEigenvalue_of_isRoot hμ).exists_hasEigenvector
-  refine ⟨v.toMul, fun h ↦ hv.2 (congrArg Additive.ofMul h), μ.val, ?_⟩
-  have h : T v = μ.val • v := by
-    rw [hv.apply_eq_smul, ← Nat.cast_smul_eq_nsmul (ZMod p), ZMod.natCast_zmod_val]
-  exact congrArg Additive.toMul h
 
 namespace Subgroup.IsMinimalNormal
 
@@ -118,9 +89,8 @@ theorem natCard_eq_prime_of_le_centralizer (hN : N.IsMinimalNormal) [Finite N]
           induction n with
           | zero => simp
           | succ n ih => rw [Function.iterate_succ_apply', ih, pow_succ', map_mul, MulAut.mul_apply]
-        refine (h2 p).trans ?_
-        rw [← Nat.sub_add_cancel hp.out.one_le, pow_succ, map_mul, h1, one_mul]
-        rfl
+        rw [MulEquiv.coe_toMonoidHom, h2, ← Nat.sub_add_cancel hp.out.one_le, pow_succ, map_mul, h1,
+          one_mul]
     have hyN : y ∈ N := zpowers_le.mpr hx hy
     have hz' : g * z * g⁻¹ = (z : G) ^ m :=
       (MulAut.conjNormal_apply g z).symm.trans congr(($hz : G))

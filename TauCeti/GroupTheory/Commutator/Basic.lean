@@ -141,10 +141,10 @@ open scoped commutatorElement Pointwise
 variable {G : Type*} [Group G] {X Y : Set G} {N : Subgroup G}
 
 /-- If `a` commutes with `⁅a, b⁆` and the orders of `a` and `⁅a, b⁆` are coprime, then `a` commutes
-with `b`: the powers of `⁅a, b⁆` are the commutators `⁅a ^ n, b⁆`, so its order divides that
-of `a`. -/
+with `b`. -/
 theorem _root_.Commute.of_commute_commutatorElement_of_coprime {a b : G} (h : Commute a ⁅a, b⁆)
     (hcop : (orderOf a).Coprime (orderOf ⁅a, b⁆)) : Commute a b := by
+  -- The powers of `⁅a, b⁆` are the commutators `⁅a ^ n, b⁆`, so its order divides that of `a`.
   have hpow : ⁅a, b⁆ ^ orderOf a = 1 := by
     rw [h.commutatorElement_pow_left, pow_orderOf_eq_one, commutatorElement_one_left]
   have hone := Nat.eq_one_of_dvd_coprimes hcop (orderOf_dvd_of_pow_eq_one hpow) dvd_rfl

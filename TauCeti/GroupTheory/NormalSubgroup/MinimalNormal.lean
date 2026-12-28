@@ -16,6 +16,7 @@ public import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
 public import TauCeti.Order.Atoms
 public import TauCeti.Order.SupIndep
+import TauCeti.GroupTheory.Index.Coatom
 
 /-!
 # Minimal normal subgroups
@@ -58,6 +59,8 @@ in `N`.
   exponent `p`.
 * `Subgroup.IsMinimalNormal.le_centralizer_of_isNilpotent`: a nilpotent normal subgroup centralizes
   every minimal normal subgroup.
+* `Subgroup.IsMinimalNormal.natCard_eq_index_of_isCoatom_of_not_le`: the order of a nilpotent
+  minimal normal subgroup is the index of every maximal subgroup that does not contain it.
 * `Subgroup.IsMinimalNormal.isMulCommutative`: a solvable minimal normal subgroup is commutative.
 * `Subgroup.exists_isPGroup_le_le_normalizer`: a nontrivial finite solvable subgroup normalizes a
   nontrivial `p`-subgroup of itself.
@@ -248,11 +251,11 @@ theorem exponent_eq_of_isPGroup [Finite N] {p : ℕ} [hp : Fact p.Prime] (hN : N
   exact (Nat.prime_dvd_prime_iff_eq hN.prime_exponent hp.out).mp
     (hN.prime_exponent.dvd_of_dvd_pow (hn ▸ Group.exponent_dvd_nat_card))
 
-/-- A nilpotent normal subgroup `K` centralizes every minimal normal subgroup `N`: if `K` contains
-`N`, then `N` meets the centre of `K`, which is normal in `G`, so `N` lies in it. -/
+/-- A nilpotent normal subgroup `K` centralizes every minimal normal subgroup `N`. -/
 theorem le_centralizer_of_isNilpotent {K : Subgroup G} [K.Normal] [Group.IsNilpotent K]
     (hN : N.IsMinimalNormal) : K ≤ centralizer (N : Set G) := by
   refine (hN.le_or_le_centralizer ‹K.Normal›).elim (fun hNK ↦ ?_) id
+  -- `N` meets the centre of `K`, which is normal in `G`, so `N` lies in it.
   have := hN.normal
   have hbot : N.subgroupOf K ⊓ center K ≠ ⊥ :=
     Group.IsNilpotent.inf_center_ne_bot_of_normal fun h ↦
@@ -264,6 +267,25 @@ theorem le_centralizer_of_isNilpotent {K : Subgroup G} [K.Normal] [Group.IsNilpo
   refine fun x hx ↦ mem_centralizer_iff.mpr fun y hy ↦ ?_
   obtain ⟨z, hz, rfl⟩ := mem_map.mp (hle hy)
   exact congr(($(mem_center_iff.mp hz ⟨x, hx⟩) : G)).symm
+
+/-- A maximal subgroup complements every nilpotent minimal normal subgroup that it does not contain,
+so its index is the order of that subgroup. -/
+theorem natCard_eq_index_of_isCoatom_of_not_le [Group.IsNilpotent N] (hN : N.IsMinimalNormal)
+    {M : Subgroup G} (hM : IsCoatom M) (hNM : ¬ N ≤ M) : Nat.card N = M.index := by
+  have := hN.normal
+  -- `N` is commutative, so `N ⊓ M` is normalized by `N` and by `M`.
+  have hbot : N ⊓ M = ⊥ := by
+    refine (hN.eq_bot_or_eq ⟨fun x hx g ↦ ?_⟩ inf_le_left).resolve_right
+      fun h ↦ hNM (inf_eq_left.mp h)
+    obtain ⟨m, hm, y, hy, rfl⟩ := mem_sup_of_normal_right.mp
+      ((hM.not_le_iff_codisjoint.mp hNM).eq_top ▸ mem_top g)
+    have hcomm := mem_centralizer_iff.mp (hN.le_centralizer_of_isNilpotent hy) _ (mem_inf.mp hx).1
+    rw [mul_inv_rev, show m * y * x * (y⁻¹ * m⁻¹) = m * x * m⁻¹ by
+      rw [mul_assoc m y x, ← hcomm]; group]
+    exact mem_inf.mpr ⟨hN.normal.conj_mem x (mem_inf.mp hx).1 m,
+      mul_mem (mul_mem hm (mem_inf.mp hx).2) (inv_mem hm)⟩
+  rw [← relIndex_eq_index_of_isCoatom_of_not_le hM hNM, ← inf_relIndex_right, inf_comm, hbot,
+    relIndex_bot_left]
 
 end Subgroup.IsMinimalNormal
 

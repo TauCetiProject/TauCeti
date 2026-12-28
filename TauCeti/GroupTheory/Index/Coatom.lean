@@ -7,9 +7,10 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.Order.Atoms
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
-# Maximal subgroups above a subgroup of finite index
+# Maximal subgroups and the index
 
 Every proper subgroup of finite index lies in a maximal subgroup. Finite index cannot be dropped:
 the additive group `ℚ` has no maximal subgroup at all.
@@ -17,10 +18,15 @@ the additive group `ℚ` has no maximal subgroup at all.
 This is the algebraic input for maximal open subgroups of a topological group: a maximal subgroup
 above an open subgroup is open.
 
+A maximal subgroup `M` and a normal subgroup `C` that it does not contain generate the group, so
+`M` has the same index in `C` as in the whole group.
+
 ## Main results
 
 * `Subgroup.exists_isCoatom_le_of_finiteIndex`: a proper subgroup of finite index lies in a
   maximal subgroup, with additive form `AddSubgroup.exists_isCoatom_le_of_finiteIndex`.
+* `Subgroup.relIndex_eq_index_of_isCoatom_of_not_le`: a maximal subgroup has the same index in a
+  normal subgroup that it does not contain as in the whole group.
 -/
 
 public section
@@ -41,5 +47,14 @@ theorem exists_isCoatom_le_of_finiteIndex {K : Subgroup G} [K.FiniteIndex] (hK :
   have : M.FiniteIndex := finiteIndex_of_le hM.1.1
   refine ⟨M, ⟨hM.1.2, fun N hMN ↦ by_contra fun hN ↦ ?_⟩, hM.1.1⟩
   exact hM.not_lt ⟨hM.1.1.trans hMN.le, hN⟩ (index_strictAnti hMN)
+
+/-- A maximal subgroup has the same index in a normal subgroup that it does not contain as in the
+whole group. -/
+@[to_additive /-- A maximal additive subgroup has the same index in a normal additive subgroup that
+it does not contain as in the whole group. -/]
+theorem relIndex_eq_index_of_isCoatom_of_not_le {M C : Subgroup G} (hM : IsCoatom M)
+    [C.Normal] (hCM : ¬ C ≤ M) : M.relIndex C = M.index :=
+  relIndex_eq_index_of_mul_eq_univ (by
+    rw [← normal_mul, (hM.not_le_iff_codisjoint.mp hCM).symm.eq_top, coe_top])
 
 end Subgroup
