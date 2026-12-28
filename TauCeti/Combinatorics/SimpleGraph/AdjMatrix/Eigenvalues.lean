@@ -75,6 +75,9 @@ eigenvalue is at least `c`. The spectrum of an induced subgraph interlaces the f
 by Cauchy interlacing for principal submatrices; in particular an induced subgraph has largest
 eigenvalue at most that of the ambient graph.
 `SimpleGraph.IsRamanujan` is the Ramanujan property: `|λ| ≤ 2 √q` unless `|λ| = q + 1`.
+The vertices with `|λ_v| ≠ q + 1`, on which it constrains the spectrum, number `n - κ - β`, where
+`κ` and `β` count the vertices with `λ_v = q + 1` and `λ_v = -(q + 1)`
+(`SimpleGraph.card_abs_eigenvalues_ne`).
 
 ## References
 
@@ -576,7 +579,8 @@ theorem abs_eigenvalues_eq_one_of_isRegularOfDegree_one (hG : G.IsRegularOfDegre
     (G.isHermitian_adjMatrix ℝ).eigenvalues₀_sq_eq_of_mul_self_eq_smul_one hsq, Real.sqrt_one]
 
 /-- **The Ramanujan property** for the parameter `q` (Terras, Definition 4): every adjacency
-eigenvalue `λ` with `|λ| ≠ q + 1` (so both `±(q + 1)` are exempt) satisfies `|λ| ≤ 2 √q`. -/
+eigenvalue `λ` with `|λ| ≠ q + 1` (so both `±(q + 1)` are exempt) satisfies `|λ| ≤ 2 √q`. Only the
+spectral bound is required: a Ramanujan graph is moreover connected and `(q + 1)`-regular. -/
 def IsRamanujan (q : ℕ) : Prop :=
   ∀ v, |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q
@@ -596,6 +600,29 @@ theorem isRamanujan_iff_adjEigenvalues (q : ℕ) : G.IsRamanujan q ↔ ∀ i,
     exact h _
   · rw [← (G.isHermitian_adjMatrix ℝ).eigenvalues₀_equivOfCardEq_symm]
     exact h _
+
+/-- A sum over the vertices splits according to whether the adjacency eigenvalue `λ_v` is
+`q + 1`, is `-(q + 1)`, or has `|λ_v| ≠ q + 1`. -/
+theorem sum_eq_sum_eigenvalues_eq_add_sum_eigenvalues_eq_neg_add_sum (q : ℕ) (f : V → ℝ) :
+    ∑ v, f v = ∑ v with (G.isHermitian_adjMatrix ℝ).eigenvalues v = q + 1, f v +
+      ∑ v with (G.isHermitian_adjMatrix ℝ).eigenvalues v = -(q + 1), f v +
+      ∑ v with |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1, f v := by
+  have hq : (0 : ℝ) < q + 1 := by positivity
+  rw [sum_filter, sum_filter, sum_filter, ← sum_add_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun v _ ↦ ?_
+  simp only [ne_eq, abs_eq hq.le]
+  split_ifs <;> first | (exfalso; linarith) | (exfalso; tauto) | ring
+
+/-- The number of vertices whose adjacency eigenvalue `λ_v` has `|λ_v| ≠ q + 1` is `n - κ - β`,
+where `n` is the number of vertices and `κ`, `β` count the vertices with `λ_v = q + 1`,
+`λ_v = -(q + 1)`. -/
+theorem card_abs_eigenvalues_ne (q : ℕ) :
+    (#{v | |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1} : ℝ) =
+      Fintype.card V - #{v | (G.isHermitian_adjMatrix ℝ).eigenvalues v = q + 1} -
+        #{v | (G.isHermitian_adjMatrix ℝ).eigenvalues v = -(q + 1)} := by
+  have h := G.sum_eq_sum_eigenvalues_eq_add_sum_eigenvalues_eq_neg_add_sum q fun _ ↦ (1 : ℝ)
+  simp only [sum_const, card_univ, nsmul_eq_mul, mul_one] at h
+  linarith
 
 variable {G} in
 /-- A `1`-regular graph is Ramanujan for the parameter `0`. -/

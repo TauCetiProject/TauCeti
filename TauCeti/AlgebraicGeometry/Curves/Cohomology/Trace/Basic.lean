@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Trace.Connected
 public import TauCeti.AlgebraicGeometry.Cohomology.ConnectedComponents.Differentials
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Restrict
+public import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
 import TauCeti.LinearAlgebra.Dual.Pi
 

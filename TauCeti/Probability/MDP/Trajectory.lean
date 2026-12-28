@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MDP.HistoryPolicy
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.ProbabilityMassFunction.Integrals

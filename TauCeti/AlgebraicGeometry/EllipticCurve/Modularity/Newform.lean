@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.LFunction
+public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
+import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
 
 /-!
@@ -24,7 +27,10 @@ an attached newform exists.
 Strong multiplicity one across levels (Miyake, Theorem 4.6.19, for two trivial nebentypes)
 makes an attached newform unique: two newforms attached to the same curve have the same level
 and the same underlying function, hence the same Fourier coefficient at every index, and at a
-fixed level they are equal. The predicate only sees `a_ℓ(E)` at almost all primes, so curves
+fixed level they are equal. Since the coefficients of `E` are integers, a Galois conjugate of an
+attached newform is again attached, so by uniqueness it is the newform itself: every Fourier
+coefficient of an attached newform is fixed by every automorphism of `ℂ`, hence is an integer,
+and its coefficient field is `ℚ`. The predicate only sees `a_ℓ(E)` at almost all primes, so curves
 whose coefficients agree at almost all primes (for instance isogenous curves) have the same
 attached newforms; conversely, curves sharing an attached newform have the same coefficients at
 almost all primes.
@@ -44,6 +50,12 @@ almost all primes.
 * `WeierstrassCurve.IsNewformOf.qExpansion_coeff_eq`: two attached newforms have the same Fourier
   coefficient at every index.
 * `WeierstrassCurve.IsNewformOf.eq`: two attached newforms of the same level are equal.
+* `WeierstrassCurve.IsNewformOf.smul`, `WeierstrassCurve.IsNewformOf.smul_eq_self`: a Galois
+  conjugate of an attached newform is attached, hence equal to it.
+* `WeierstrassCurve.IsNewformOf.exists_qExpansion_coeff_eq_intCast`: every Fourier coefficient
+  of an attached newform is an integer.
+* `WeierstrassCurve.IsNewformOf.coefficientField_eq_bot`: the coefficient field of an attached
+  newform is `ℚ`.
 * `WeierstrassCurve.isNewformOf_congr`: curves whose coefficients agree at almost all primes have
   the same attached newforms.
 
@@ -166,6 +178,37 @@ theorem eventually_LFunction_eq {E' : WeierstrassCurve ℚ} (h : E.IsNewformOf F
   filter_upwards [h.eventually_qExpansion_coeff_eq, h'.eventually_qExpansion_coeff_eq]
     with ℓ hℓ hℓ' hp
   exact_mod_cast (hℓ hp).symm.trans (hℓ' hp)
+
+/-- **A Galois conjugate of an attached newform is attached**: for every automorphism `σ` of `ℂ`,
+the conjugate newform `σ • F` is attached to the same curve as `F`. -/
+theorem smul {K : Type*} [CommSemiring K] [Algebra K ℂ] (h : E.IsNewformOf F) (σ : ℂ ≃ₐ[K] ℂ) :
+    E.IsNewformOf (σ • F) := by
+  -- `σ • F` has nebentypus `σ ∘ χ_F = 1` and coefficients `σ (a_ℓ(E)) = a_ℓ(E)`, as `a_ℓ(E) ∈ ℤ`
+  refine isNewformOf_iff.mpr ⟨by rw [Newform.χ_smul, h.χ_eq_one, MonoidHom.comp_one], ?_⟩
+  filter_upwards [h.eventually_qExpansion_coeff_eq] with ℓ hℓ hp
+  rw [Newform.qExpansion_coeff_smul, hℓ hp, map_intCast]
+
+/-- **An attached newform is Galois invariant**: every automorphism of `ℂ` fixes it. -/
+theorem smul_eq_self {K : Type*} [CommSemiring K] [Algebra K ℂ] (h : E.IsNewformOf F)
+    (σ : ℂ ≃ₐ[K] ℂ) : σ • F = F :=
+  (h.smul σ).eq h
+
+/-- **The Fourier coefficients of an attached newform are integers** (Serre, §4.6), at every
+index, the indices dividing the level included. -/
+theorem exists_qExpansion_coeff_eq_intCast (h : E.IsNewformOf F) (n : ℕ) :
+    ∃ z : ℤ, (qExpansion 1 F.toCuspForm).coeff n = z :=
+  -- every automorphism of `ℂ` fixes `F`, hence its coefficients
+  TauCeti.IsAlgClosed.exists_eq_intCast_of_isIntegral_of_forall_algEquiv_apply_eq
+    (F.isIntegral_qExpansion_coeff n) fun σ ↦ by
+      rw [← Newform.qExpansion_coeff_smul, h.smul_eq_self]
+
+/-- **The coefficient field of an attached newform is `ℚ`**: the field generated over `ℚ` by its
+Fourier coefficients is `ℚ` itself. -/
+theorem coefficientField_eq_bot (h : E.IsNewformOf F) : TauCeti.CoefficientField F = ⊥ :=
+  eq_bot_iff.mpr <| (TauCeti.CoefficientField_le_iff F ⊥).mpr fun n ↦ by
+    obtain ⟨z, hz⟩ := h.exists_qExpansion_coeff_eq_intCast n
+    rw [hz]
+    exact IntermediateField.intCast_mem ⊥ z
 
 end IsNewformOf
 

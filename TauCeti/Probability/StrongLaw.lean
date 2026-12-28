@@ -13,9 +13,11 @@ public import TauCeti.Analysis.Convex.FiniteMean
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.Probability.Independence.Integrable
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Data.Nat.Pairing.Square
 
 /-!
@@ -43,6 +45,9 @@ For variables with no moment assumptions, the fraction of coordinates whose norm
 threshold tending to infinity still tends almost surely to zero. The event is simultaneous for
 all diverging thresholds; this is useful for removing large entries by rank bounds.
 
+For a square-integrable sequence with the normalization `1 / √n` of the central limit theorem, the
+sums of squares up to `⌊n t⌋` converge in probability to `t` times the second moment.
+
 For an array indexed by the strictly increasing pairs of natural numbers, the strictly upper
 entries of an `n × n` corner form an initial segment of length `n.choose 2` in column order. For an
 array indexed by `ℕ × ℕ`, the entries of the square corner `Fin n × Fin n` form the initial
@@ -51,6 +56,8 @@ law then controls the averages over these corners.
 
 ## Main results
 
+* `TauCeti.ae_tendsto_sampleMean_of_hasLaw` — the strong law for a statistic of pairwise independent
+  samples of a common law.
 * `TauCeti.ae_tendsto_sampleMean_of_iid` and `TauCeti.tendstoInMeasure_sampleMean_of_iid` —
   the strong and weak laws for statistics of an i.i.d. sequence.
 * `TauCeti.tendsto_finiteMean_ae` — the sample means of a pairwise independent, identically
@@ -58,6 +65,8 @@ law then controls the averages over these corners.
 * `TauCeti.tendsto_eLpNorm_inv_smul_sum_range` — for `0 < r < ∞`, the `L^r` norms of the sample
   means of a pairwise independent, identically distributed `L^{max r 1}` sequence converge to the
   norm of the mean.
+* `MeasureTheory.MemLp.tendstoInMeasure_sum_range_floor_inv_sqrt_mul_sq` — the sums of squares of
+  `X j / √n` over `j < ⌊n t⌋` converge in probability to `t` times the second moment of `X 0`.
 * `TauCeti.Probability.strong_law_ae_infinitePi` — for `f` integrable against `Q`, the averages
   `n⁻¹ • ∑_{i < n} f (xᵢ)` converge `Q^{⊗ℕ}`-almost everywhere to `∫ f dQ`.
 * `TauCeti.Probability.ae_tendsto_card_filter_mem_div` — the fraction of the first `n`
@@ -119,7 +128,7 @@ noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory
 
-open scoped Topology ENNReal
+open scoped Topology ENNReal NNReal
 
 namespace TauCeti
 
@@ -180,9 +189,59 @@ theorem tendsto_eLpNorm_inv_smul_sum_range {Ω : Type*} {mΩ : MeasurableSpace �
           simp
       _ = _ := by rw [hconst q (zero_lt_one.trans_le hq).ne']
 
+/-- **The law of large numbers for the squares, in the normalization of the central limit theorem.**
+For a pairwise independent, identically distributed sequence of square-integrable real random
+variables, the sums `∑_{j < ⌊n t⌋} (X j / √n) ^ 2` converge in probability to `t 𝔼[(X 0) ^ 2]`, for
+every `t ≥ 0`. -/
+theorem _root_.MeasureTheory.MemLp.tendstoInMeasure_sum_range_floor_inv_sqrt_mul_sq {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ℕ → Ω → ℝ} (hX : MemLp (X 0) 2 μ)
+    (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[μ] X j) (hident : ∀ i, IdentDistrib (X i) (X 0) μ μ)
+    (t : ℝ≥0) :
+    TendstoInMeasure μ
+      (fun (n : ℕ) ω ↦ ∑ j ∈ Finset.range ⌊(n : ℝ≥0) * t⌋₊, ((√n)⁻¹ * X j ω) ^ 2) atTop
+      fun _ ↦ (∫ ω, X 0 ω ^ 2 ∂μ) * t := by
+  by_cases h0 : X 0 =ᵐ[μ] 0
+  · -- All the variables vanish almost everywhere. Here `μ` may be infinite.
+    have hzero : ∀ᵐ ω ∂μ, ∀ j, X j ω = 0 :=
+      ae_all_iff.2 fun j ↦ (hident j).symm.ae_snd (measurableSet_singleton (0 : ℝ)) h0
+    have hint : ∫ ω, X 0 ω ^ 2 ∂μ = 0 :=
+      integral_eq_zero_of_ae (h0.mono fun ω hω ↦ by simp [hω])
+    refine TendstoInMeasure.congr (f := fun _ _ ↦ 0) (g := fun _ ↦ 0) (fun n ↦ ?_)
+      (.of_forall fun _ ↦ by simp [hint]) fun ε hε ↦ by simp [hε.not_ge]
+    filter_upwards [hzero] with ω hω
+    simp [hω]
+  have : IsProbabilityMeasure μ :=
+    MemLp.isProbabilityMeasure_of_indepFun (X 0) (X 1) two_ne_zero ENNReal.ofNat_ne_top hX h0
+      (hindep zero_ne_one)
+  have hsq : Measurable fun x : ℝ ↦ x ^ 2 := by fun_prop
+  refine tendstoInMeasure_of_tendsto_ae (fun n ↦ Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
+    (((hident j).aemeasurable_fst.const_mul _).pow_const 2).aestronglyMeasurable) ?_
+  have hslln := strong_law_ae_real (fun j ω ↦ X j ω ^ 2) hX.integrable_sq
+    (fun i j hij ↦ (hindep hij).comp hsq hsq) fun j ↦ (hident j).comp hsq
+  simp only [div_eq_inv_mul] at hslln
+  filter_upwards [hslln] with ω hω using hω.sum_range_floor_mul_inv_sqrt_mul_sq t
+
 section IID
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
+
+/-- **The strong law for pairwise independent samples of a common law**. The sample mean of a
+`P`-integrable Banach-valued statistic `s` converges almost surely to `∫ s dP`. -/
+theorem ae_tendsto_sampleMean_of_hasLaw {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] {μ : Measure Ω} {P : Measure E} {X : ℕ → Ω → E}
+    (hX : ∀ i, HasLaw (X i) P μ) (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[μ] X j) {s : E → G}
+    (hint : Integrable s P) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
+      (𝓝 (∫ x, s x ∂P)) := by
+  borelize G
+  have hs (i : ℕ) : AEMeasurable s (μ.map (X i)) := by
+    rw [(hX i).map_eq]
+    exact hint.1.aemeasurable
+  rw [← (hX 0).integral_comp hint.1]
+  simpa only [Function.comp_apply] using
+    strong_law_ae (fun i ↦ s ∘ X i) ((hX 0).integrable_comp hint)
+      (fun i j hij ↦ (hindep hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hs i) (hs j))
+      (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hs i))
 
 /-- **The strong law for an i.i.d. sequence**. The sample mean of a `P`-integrable Banach-valued
 statistic `s` converges almost surely to `∫ s dP`. -/
@@ -190,17 +249,8 @@ theorem ae_tendsto_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedS
     [CompleteSpace G] {μ : Measure Ω} {P : Measure E} {X : ℕ → Ω → E}
     (hiid : IsIndependentIdenticallyDistributed μ X P) {s : E → G} (hint : Integrable s P) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
-      (𝓝 (∫ x, s x ∂P)) := by
-  borelize G
-  have hs (i : ℕ) : AEMeasurable s (μ.map (X i)) := by
-    rw [hiid.map_eq]
-    exact hint.1.aemeasurable
-  have hind := hiid.iIndepFun.comp₀ (fun _ ↦ s) (fun i ↦ (hiid.measurable i).aemeasurable) hs
-  rw [← (hiid.hasLaw 0).integral_comp hint.1]
-  simpa only [Function.comp_apply] using
-    strong_law_ae (fun i ↦ s ∘ X i) ((hiid.hasLaw 0).integrable_comp hint)
-      (fun _ _ hij ↦ hind.indepFun hij)
-      (fun i ↦ (hiid.identDistrib i 0).comp_of_aemeasurable (hs i))
+      (𝓝 (∫ x, s x ∂P)) :=
+  ae_tendsto_sampleMean_of_hasLaw hiid.hasLaw (fun _ _ hij ↦ hiid.iIndepFun.indepFun hij) hint
 
 /-- **The weak law of large numbers**: the sample mean `n⁻¹ ∑_{i<n} s (X i)` of an integrable
 statistic `s` of an i.i.d. sequence converges in probability to `∫ s dP`. -/

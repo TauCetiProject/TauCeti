@@ -17,9 +17,9 @@ import TauCeti.Geometry.Manifold.Riemannian.Surface.Revolution.Metric
 # The first integral of a minimal revolution profile
 
 The minimal-profile ODE `g' (f'² + g'²) + f (f' g'' - g' f'') = 0` is the
-minimal-surface (`H = 0`) equation for the surface of revolution of the profile `(f, g)`
-where the radius and speed are positive. In an arbitrary regular parameter it has the first
-integral `f g' / sqrt (f'² + g'²)`. Its vanishing gives a horizontal planar profile; a nonzero
+minimal-surface (`H = 0`) equation for the surface of revolution of the profile `(f, g)` where `f`
+and `g` are `C²` and the radius and speed are positive. In an arbitrary regular parameter it has the
+first integral `f g' / sqrt (f'² + g'²)`. Its vanishing gives a horizontal planar profile; a nonzero
 flux gives a catenoid profile. No arclength or height parametrization is assumed.
 -/
 
@@ -30,8 +30,8 @@ open scoped ContDiff
 
 namespace TauCeti.SurfaceOfRevolution
 
-/-- The minimal-surface ODE for a revolution profile at a parameter value.
-For positive radius and speed this is the zero mean-curvature equation. -/
+/-- The minimal-surface ODE for a revolution profile at a parameter value. For `f` and `g` of class
+`C²` at `v`, with positive radius and speed, this is the zero mean-curvature equation. -/
 def IsMinimalProfileAt (f g : ℝ → ℝ) (v : ℝ) : Prop :=
   deriv g v * profileSpeedSq f g v +
     f v * (deriv f v * deriv (deriv g) v - deriv g v * deriv (deriv f) v) = 0
@@ -67,7 +67,8 @@ theorem abs_profileFlux {f g : ℝ → ℝ} {v : ℝ} (hr : 0 ≤ f v) :
   rw [profileFlux_def, abs_div, abs_mul, abs_of_nonneg hr,
     abs_of_nonneg (Real.sqrt_nonneg _)]
 
-/-- The vertical flux is constant to first order at a regular minimal-profile point. -/
+/-- The vertical flux of a `C²` profile is constant to first order at a regular minimal-profile
+point. -/
 theorem hasDerivAt_profileFlux_eq_zero {f g : ℝ → ℝ} {v : ℝ}
     (hf : ContDiffAt ℝ 2 f v) (hg : ContDiffAt ℝ 2 g v)
     (hs : 0 < profileSpeedSq f g v)
@@ -93,7 +94,8 @@ theorem hasDerivAt_profileFlux_eq_zero {f g : ℝ → ℝ} {v : ℝ}
   linear_combination
     (deriv f v * deriv g v + f v * deriv (deriv g) v) * hsq + deriv f v * heq
 
-/-- The vertical flux is constant on a preconnected set of regular minimal-profile parameters. -/
+/-- The vertical flux of a `C²` profile is constant on a preconnected set of regular minimal-profile
+parameters. -/
 theorem profileFlux_eq {f g : ℝ → ℝ} {s : Set ℝ}
     (hc : IsPreconnected s)
     (hf : ∀ v ∈ s, ContDiffAt ℝ 2 f v) (hg : ∀ v ∈ s, ContDiffAt ℝ 2 g v)
@@ -143,8 +145,8 @@ private theorem hasDerivAt_profileCenter_eq_zero {f g : ℝ → ℝ} {v a : ℝ}
   rw [isMinimalProfileAt_iff] at heq
   linear_combination deriv g v ^ 2 * heq
 
-/-- A positive-radius regular profile that satisfies the minimality ODE on a preconnected
-set has constant height or satisfies the catenoid profile equation. -/
+/-- A positive-radius regular `C²` profile that satisfies the minimality ODE on a preconnected set
+has constant height or satisfies the catenoid profile equation. -/
 theorem profile_plane_or_catenoid {f g : ℝ → ℝ} {s : Set ℝ}
     (hc : IsPreconnected s)
     (hf : ∀ v ∈ s, ContDiffAt ℝ 2 f v) (hg : ∀ v ∈ s, ContDiffAt ℝ 2 g v)

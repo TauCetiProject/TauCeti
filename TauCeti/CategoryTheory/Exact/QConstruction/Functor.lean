@@ -59,6 +59,8 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   objects, on inflations and on reversed deflations are equal.
 * `TauCeti.ExactStructure.QConstruction.map_id` and
   `TauCeti.ExactStructure.QConstruction.map_comp`: the induced functors are strictly functorial.
+* `TauCeti.ExactStructure.QConstruction.faithful_map`: a faithful conflation-exact functor induces
+  a faithful functor.
 
 ## Implementation notes
 
@@ -380,6 +382,20 @@ theorem map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObjec
     (hG : E'.IsConflationExact E'' G) : map (hF.comp hG) = map hF ⋙ map hG :=
   Functor.ext_of_iso (mkNatIso (fun X => Iso.refl (mk E'' (G.obj (F.obj X)))) (by simp) (by simp))
     (fun _ => rfl) fun _ => rfl
+
+/-- A faithful conflation-exact functor induces a faithful functor on Q-constructions. -/
+instance faithful_map [F.Faithful] : (map hF).Faithful where
+  map_injective {X Y f g} h := by
+    obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) f
+    obtain ⟨N, q, hq, j, hj, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) g
+    obtain ⟨e, h₁, h₂⟩ := homMk_eq_homMk_iff.1
+      ((map_map_homMk hF p hp i hi).symm.trans (h.trans (map_map_homMk hF q hq j hj)))
+    obtain ⟨u, hu, hui⟩ := hF.exists_map_eq_of_comp_map_eq hj h₂
+    obtain ⟨v, -, hvj⟩ := hF.exists_map_eq_of_comp_map_eq (i := j) hi (e := e.inv) (by simp [← h₂])
+    have := hi.mono
+    have := hj.mono
+    exact homMk_eq_homMk_iff.2 ⟨⟨u, v, (cancel_mono i).1 (by simp [hvj, hui]),
+      (cancel_mono j).1 (by simp [hvj, hui])⟩, F.map_injective (by simp [hu, h₁]), hui⟩
 
 variable {G : C ⥤ D} [G.Additive] (hG : E.IsConflationExact E' G) (e : F ≅ G)
 

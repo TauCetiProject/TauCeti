@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.DirectSum
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # Uniform type and cotype of iterated mixed norms

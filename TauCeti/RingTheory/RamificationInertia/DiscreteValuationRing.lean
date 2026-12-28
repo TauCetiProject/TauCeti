@@ -20,7 +20,7 @@ Let `S → T` be a local homomorphism from a local ring to a discrete valuation 
 maximal ideal `𝔪_S` of `S` does not map to zero. Then `𝔪_S T` is a nonzero ideal of `T`, hence a
 power `𝔪_T ^ e` of the maximal ideal of `T`, and `e` is Mathlib's ramification index
 `(maximalIdeal T).ramificationIdx S`, the length of `T ⧸ 𝔪_S T`. For an extension of discrete
-valuation rings this is the ramification index of Stacks, Definition 15.113.1 (09E4): the
+valuation rings this is the ramification index of Stacks, Definition 15.114.1 (09E4): the
 exponent `e` with `π_S = u π_T ^ e` for uniformizers `π_S`, `π_T` and a unit `u`.
 
 ## Main results
@@ -48,7 +48,7 @@ exponent `e` with `π_S = u π_T ^ e` for uniformizers `π_S`, `π_T` and a unit
 
 ## References
 
-* [Stacks Project, Definition 15.113.1](https://stacks.math.columbia.edu/tag/09E4).
+* [Stacks Project, Definition 15.114.1](https://stacks.math.columbia.edu/tag/09E4).
 * Ported from T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
   `9a20b3f351446d64e6015d704198bc71c7002008` (Apache-2.0), `lean/Pcf/Bounding/Divisors.lean`:
@@ -114,7 +114,7 @@ variable {S T : Type*} [CommRing S] [CommRing T] [IsLocalRing S] [IsDomain T]
   [_root_.IsDiscreteValuationRing T] [Algebra S T] [IsLocalHom (algebraMap S T)]
 
 /-- For a local homomorphism to a DVR, the exponent in a maximal-ideal power identity is the
-ramification index. This is the exponent characterization of Stacks, Definition 15.113.1 (09E4),
+ramification index. This is the exponent characterization of Stacks, Definition 15.114.1 (09E4),
 with no DVR assumption on the base ring. -/
 @[stacks 09E4 "exponent characterization with arbitrary local base ring"]
 theorem ramificationIdx_eq_of_map_maximalIdeal_eq_pow {exponent : ℕ}
