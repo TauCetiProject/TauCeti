@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic

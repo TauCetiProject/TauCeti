@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.RingTheory.Iwasawa.Char.Ideal
 import TauCeti.Algebra.Module.LocalizedModule.Pi
 import TauCeti.RingTheory.Finiteness.Basic
@@ -26,6 +27,11 @@ determines which formula applies.
   ideal of the product module over the product ring with `charIdealProduct R M`.
 * If all rings are the same ring `A` and each module is torsion, `charIdeal_pi` computes the
   characteristic ideal for the diagonal action of `A` as the product of the component ideals.
+
+A finite complete orthogonal family of idempotents splits a module into the images of its
+members. For a finitely generated torsion module over a noetherian commutative ring `S` on which
+the idempotents act `S`-linearly, `CompleteOrthogonalIdempotents.charIdeal_eq_prod_smul_top`
+multiplies the characteristic ideals of these images.
 
 The componentwise convention for split characters follows J. Rodrigues Jacinto and C. Williams,
 *An introduction to p-adic L-functions*, Lemma 13.4 and Definition 13.5, p. 190.
@@ -135,3 +141,17 @@ theorem charIdeal_pi [Fintype ι] (hM : ∀ i, Module.IsTorsion A (M i)) :
   rw [Finsupp.prod_finsetSum_index (fun _ ↦ pow_zero _) fun _ ↦ pow_add _]
 
 end TauCeti.Iwasawa
+
+open TauCeti.Iwasawa
+open scoped Pointwise
+
+/-- For a finitely generated torsion module over a noetherian commutative ring `S`, the
+characteristic ideal is the product of the ideals of the images `e i • M` of a finite complete
+orthogonal family of idempotents `e` in a semiring acting on `M` by `S`-linear maps. -/
+theorem CompleteOrthogonalIdempotents.charIdeal_eq_prod_smul_top {R S M ι : Type*} [Semiring R]
+    [CommRing S] [IsNoetherianRing S] [AddCommGroup M] [Module S M] [Module.Finite S M]
+    [Module R M] [SMulCommClass R S M] [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (hM : Module.IsTorsion S M) :
+    charIdeal S M = ∏ i, charIdeal S ↥(e i • (⊤ : Submodule S M)) := by
+  rw [(he.smulTopPiEquiv (S := S) (M := M)).charIdeal_eq]
+  exact charIdeal_pi fun i ↦ hM.of_injective (e i • (⊤ : Submodule S M)).subtype_injective

@@ -169,7 +169,7 @@ theorem Scheme.Hom.pointsEquivAlgHom_symm_apply_left (f : X ⟶ Spec (.of R)) [I
     Over.eqToHom_left, eqToHom_refl, Category.id_comp, specPointsEquivAlgHom_symm_apply_left]
 
 /-- The spectrum of `R` as an `R`-algebra is the unit of the schemes over `Spec R`. -/
-instance isIso_toUnit_algSpec_self :
+instance _root_.TauCeti.AlgebraicGeometry.isIso_toUnit_algSpec_self :
     IsIso (toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R)))) := by
   have : IsIso ((Over.forget _).map
       (toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))))) := by

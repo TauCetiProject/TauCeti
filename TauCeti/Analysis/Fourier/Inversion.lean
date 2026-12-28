@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.Fourier.Continuous
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
@@ -195,29 +195,10 @@ theorem MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral
       apply integral_congr_ae
       filter_upwards with y
       congr 1
-      have heq : (fun t : ℝ ↦ Complex.exp (((2 * π * t * (x - y) : ℝ) : ℂ) * I)) =
-          (fun t : ℝ ↦ Complex.exp (((t * (2 * π * (x - y)) : ℝ) : ℂ) * I)) := by
-        ext t
-        apply congrArg Complex.exp
-        apply congrArg (fun r : ℝ ↦ (r : ℂ) * I)
+      convert Real.integral_exp_mul_mul_I_eq_sinc (2 * π * (x - y)) T using 4
+      · push_cast
         ring
-      rw [heq]
-      -- Factor out T so the zero-frequency phase is expressed in terms of ha.
-      by_cases ha : 2 * π * (x - y) = 0
-      · simp [ha, show 2 * π * T * (x - y) = T * (2 * π * (x - y)) by ring]
-        ring
-      · rw [intervalIntegral.integral_comp_mul_right
-          (fun t : ℝ ↦ Complex.exp ((t : ℂ) * I)) ha,
-          neg_mul, integral_exp_mul_I_eq_sinc]
-        -- Match the endpoint times frequency returned by the scaled integral formula.
-        rw [show 2 * π * T * (x - y) = T * (2 * π * (x - y)) by ring]
-        simp only [Complex.real_smul]
-        push_cast
-        have hxy : x - y ≠ 0 := by
-          intro h
-          simp [h] at ha
-        have hxyc : (x : ℂ) - (y : ℂ) ≠ 0 := by exact_mod_cast hxy
-        field_simp [hxyc]
+      · ring
     _ = _ := by
       rw [← integral_sub_left_eq_self
         (fun y : ℝ ↦ (2 * T * Real.sinc (2 * π * T * (x - y)) : ℂ) • f y) volume x]

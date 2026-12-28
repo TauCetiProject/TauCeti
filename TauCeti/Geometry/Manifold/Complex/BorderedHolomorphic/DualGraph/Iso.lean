@@ -20,8 +20,10 @@ nodes and the collapsed circles, which carries the unordered pair of components 
 branches of each node (`TauCeti.BorderedDualGraph.ends`, `TauCeti.BorderedDualGraph.boundaryEnds`)
 to that of its image, carries the component of each collapsed circle to the component of its image,
 preserves the genus and the number of boundary circles of every component, and preserves the
-components carrying every interior and boundary special point. Both branch flags of each node are
-retained by the data; an isomorphism may exchange them. The labels of the special points, which
+components carrying every interior and boundary special point. A dual graph lists the components of
+the two branches of a node in an order, which an isomorphism need not respect. An isomorphism
+records no bijection between the branches: exchanging the two branches of a node that joins a
+component to itself induces the identity isomorphism. The labels of the special points, which
 record for instance the original and auxiliary marks and the signs of the ends, are preserved
 individually. The definition and its basic API extend the closed-curve `TauCeti.DualGraph.Iso` to
 boundary nodes, collapsed circles and boundary special points.

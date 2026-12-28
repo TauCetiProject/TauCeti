@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The lattice `M_ℓ` as the radical of a pairing at a root of unity
@@ -118,6 +119,12 @@ namespace IsSymmetrizer
 
 variable [CharZero R] {P d ℓ} [P.IsCrystallographic] (hd : P.IsSymmetrizer d)
 include hd
+
+/-- **The lattice `M_ℓ` of a symmetrizer is stable under the Weyl group.** -/
+theorem smul_mem_levelLattice (w : P.weylGroup) (x : M) (hx : x ∈ P.levelLattice d ℓ) :
+    w • x ∈ P.levelLattice d ℓ :=
+  (weylGroup.smul_mem_iff_of_forall_mapsTo (S := P.levelLattice d ℓ)
+    (fun i _ ↦ P.reflection_mem_levelLattice (hd.rootLevel_reflectionPerm ℓ i)) w).mpr hx
 
 /-- **The lattice `M_ℓ` is spanned by the multiples `ℓ_i α_i` of the simple roots.** -/
 theorem levelLattice_eq_closure_support [Finite ι] [IsDomain R] [P.IsReduced]

@@ -22,8 +22,9 @@ Consumers activate it where they need it with
 `ℚ`-algebra such as a universal enveloping algebra, so that `Ring.choose` elaborates there.
 
 Over a semiring that is a `ℚ`-module, scaling by `(n : ℚ)⁻¹` undoes multiplication by a nonzero
-natural number `n`. More generally, multiplication by a nonzero integer is bijective on any module
-over a division ring of characteristic zero.
+natural number `n`. More generally, in a module over any division ring `K`, multiplication by an
+integer `n` undoes scaling by `(n : K)⁻¹` when `(n : K) ≠ 0`, and multiplication by a nonzero
+integer is bijective when `K` has characteristic zero.
 
 ## Main definitions
 
@@ -34,6 +35,8 @@ over a division ring of characteristic zero.
 * `TauCeti.inv_natCast_smul_nsmul`: `(n : ℚ)⁻¹ • (n • x) = x` for `n ≠ 0`.
 * `TauCeti.inv_natCast_smul_natCast_mul`: `(n : ℚ)⁻¹ • (n * x) = x` for `n ≠ 0`.
 * `TauCeti.inv_natCast_mul_smul_nsmul`: `((n * m : ℕ) : ℚ)⁻¹ • (n • x) = (m : ℚ)⁻¹ • x` for `n ≠ 0`.
+* `TauCeti.zsmul_inv_intCast_smul`: `n • ((n : K)⁻¹ • x) = x` in a module over a division ring `K`,
+  for an integer `n` with `(n : K) ≠ 0`.
 * `TauCeti.bijective_zsmul_of_ne_zero`: multiplication by a nonzero integer is bijective on a module
   over a division ring of characteristic zero.
 * `LinearMap.rat_to_int_eq_zero`: every `ℤ`-linear map `ℚ → ℤ` is zero.
@@ -67,6 +70,13 @@ theorem inv_natCast_smul_natCast_mul {A : Type*} [Semiring A] [Module ℚ A] {n 
 theorem inv_natCast_mul_smul_nsmul {A : Type*} [AddCommMonoid A] [Module ℚ A] {n m : ℕ}
     (hn : n ≠ 0) (x : A) : ((n * m : ℕ) : ℚ)⁻¹ • (n • x) = (m : ℚ)⁻¹ • x := by
   rw [Nat.cast_mul, mul_inv_rev, mul_smul, inv_natCast_smul_nsmul hn]
+
+/-- In a module over a division ring `K`, multiplication by an integer `n` undoes the scalar
+`(n : K)⁻¹`, provided `n` is nonzero in `K`. -/
+@[simp]
+theorem zsmul_inv_intCast_smul {K M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] {n : ℤ}
+    (hn : (n : K) ≠ 0) (x : M) : n • (n : K)⁻¹ • x = x := by
+  rw [← Int.cast_smul_eq_zsmul K, smul_inv_smul₀ hn]
 
 /-- Multiplication by a nonzero integer is bijective on a module over a division ring of
 characteristic zero. -/

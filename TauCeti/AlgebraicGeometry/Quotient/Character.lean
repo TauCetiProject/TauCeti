@@ -6,15 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
-public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
-import TauCeti.AlgebraicGeometry.GroupAction.LocallyClosed
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit
@@ -176,7 +170,7 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
     (fun i ↦ 𝐗[k, A i]) fun i ↦ (q i).toSection
   refine ⟨i, q i, hq i, hqψ i, fun j f hf hψ ↦ ?_⟩
   have : IsModHom 𝐆[k, H] ((algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom f).op) :=
-    specModObj_isModHom f (AlgHom.ext fun b ↦ by simpa using hf b)
+    (f.specModObj_isModHom_iff (H := H)).mpr (AlgHom.ext fun b ↦ by simpa using hf b)
   -- The closed orbit of `q i` lies in the closure of the orbit of the restriction of `q j`.
   have hmem : (q i).toSection.left a ∈ SchemeAction.orbitClosure 𝐆[k, H]
       ((q j).toSection ≫ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom f).op) := by
