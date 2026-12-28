@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplicialComplex.Basic
 public import Mathlib.Data.Set.Card
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Basic
 
 /-!
 # The ridge condition of a pseudomanifold

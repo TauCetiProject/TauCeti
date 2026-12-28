@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Order.WithBot
 import TauCeti.Order.Chain.Maximal
+import TauCeti.Order.Interval.Set.Card
 
 /-!
 # Maximal chains after adjoining a least or a greatest element
@@ -55,16 +56,6 @@ theorem isMaxChain_iff {D : Set (WithBot α)} :
     | bot => exact hbot
     | coe x => exact (isMaxChain_le_iff_forall.mp hC).2 x fun y hy => by simpa using hx y hy
 
-omit [Preorder α] in
-private theorem ncard_eq {D : Set (WithBot α)} (hD : ⊥ ∈ D)
-    (hfin : ((↑) ⁻¹' D : Set α).Finite) : D.ncard = ((↑) ⁻¹' D : Set α).ncard + 1 := by
-  have h : D = insert ⊥ ((↑) '' ((↑) ⁻¹' D : Set α)) := by
-    ext x
-    cases x <;> simp [hD]
-  conv_lhs => rw [h]
-  rw [ncard_insert_of_notMem (by simp) (hfin.image _),
-    ncard_image_of_injective _ WithBot.coe_injective]
-
 /-- All maximal chains of `WithBot α` have `n + 2` elements if and only if all maximal chains of `α`
 have `n + 1` elements. -/
 theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
@@ -77,11 +68,12 @@ theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
     have hcard := h (insert ⊥ ((↑) '' C)) (isMaxChain_iff.mpr ⟨mem_insert _ _, hpre.symm ▸ hC⟩)
     have hfin := (finite_of_ncard_ne_zero (hcard.trans_ne (by omega))).preimage
       WithBot.coe_injective.injOn
-    rw [ncard_eq (mem_insert _ _) hfin, hpre] at hcard
+    rw [ncard_eq_ncard_preimage_coe_add_one (mem_insert _ _) hfin, hpre] at hcard
     omega
   · obtain ⟨hbot, hC⟩ := isMaxChain_iff.mp hD
     have hcard := h _ hC
-    rw [ncard_eq hbot (finite_of_ncard_ne_zero (hcard.trans_ne (by omega))), hcard]
+    have hfin := finite_of_ncard_ne_zero (hcard.trans_ne (by omega))
+    rw [ncard_eq_ncard_preimage_coe_add_one hbot hfin, hcard]
 
 end WithBot
 
@@ -110,16 +102,6 @@ theorem isMaxChain_iff {D : Set (WithTop α)} :
     | top => exact htop
     | coe x => exact (isMaxChain_le_iff_forall.mp hC).2 x fun y hy => by simpa using hx y hy
 
-omit [Preorder α] in
-private theorem ncard_eq {D : Set (WithTop α)} (hD : ⊤ ∈ D)
-    (hfin : ((↑) ⁻¹' D : Set α).Finite) : D.ncard = ((↑) ⁻¹' D : Set α).ncard + 1 := by
-  have h : D = insert ⊤ ((↑) '' ((↑) ⁻¹' D : Set α)) := by
-    ext x
-    cases x <;> simp [hD]
-  conv_lhs => rw [h]
-  rw [ncard_insert_of_notMem (by simp) (hfin.image _),
-    ncard_image_of_injective _ WithTop.coe_injective]
-
 /-- All maximal chains of `WithTop α` have `n + 2` elements if and only if all maximal chains of `α`
 have `n + 1` elements. -/
 theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
@@ -132,10 +114,11 @@ theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
     have hcard := h (insert ⊤ ((↑) '' C)) (isMaxChain_iff.mpr ⟨mem_insert _ _, hpre.symm ▸ hC⟩)
     have hfin := (finite_of_ncard_ne_zero (hcard.trans_ne (by omega))).preimage
       WithTop.coe_injective.injOn
-    rw [ncard_eq (mem_insert _ _) hfin, hpre] at hcard
+    rw [ncard_eq_ncard_preimage_coe_add_one (mem_insert _ _) hfin, hpre] at hcard
     omega
   · obtain ⟨htop, hC⟩ := isMaxChain_iff.mp hD
     have hcard := h _ hC
-    rw [ncard_eq htop (finite_of_ncard_ne_zero (hcard.trans_ne (by omega))), hcard]
+    have hfin := finite_of_ncard_ne_zero (hcard.trans_ne (by omega))
+    rw [ncard_eq_ncard_preimage_coe_add_one htop hfin, hcard]
 
 end WithTop

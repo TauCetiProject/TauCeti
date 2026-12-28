@@ -14,8 +14,8 @@ import Mathlib.Data.Fintype.Powerset
 
 * `TauCeti.CircleFace` is the face poset of the circle with two vertices and two edges, in which
   each edge lies above both vertices. With a least and a greatest element adjoined it is thin
-  (`isThin_circleFace`). Its order complex is a `4`-cycle, in which every vertex lies in two edges
-  (`isPseudomanifoldOfDim_circleFace`).
+  (`isThin_withBot_withTop_circleFace`). Its order complex is a `4`-cycle, in which every vertex
+  lies in two edges (`isPseudomanifoldOfDim_orderComplex_circleFace`).
 * The two-element chain is thin, but it is not thin after a least and a greatest element are
   adjoined (`isThin_fin_two`, `not_isThin_withBot_withTop_fin_two`). Its order complex is an edge,
   whose two ends lie in one edge each. So thinness of a poset itself does not give the ridge
@@ -66,7 +66,7 @@ theorem isPure_orderComplex_circleFace :
 
 /-- **The face poset of the two-cell circle is thin** once a least and a greatest element are
 adjoined. -/
-theorem isThin_circleFace : IsThin (WithBot (WithTop CircleFace)) := by
+theorem isThin_withBot_withTop_circleFace : IsThin (WithBot (WithTop CircleFace)) := by
   rw [isThin_withBot_withTop_iff_of_isPure isPure_orderComplex_circleFace le_rfl]
   refine ⟨isThin_iff.mpr fun x y z hxy hyz => ?_, fun y hy _ => ?_, fun x hx _ => ?_⟩
   · have : ∀ x y z : CircleFace, x < y → ¬ y < z := by decide
@@ -86,10 +86,10 @@ theorem isThin_circleFace : IsThin (WithBot (WithTop CircleFace)) := by
 
 /-- In the order complex of the face poset of the two-cell circle, which is a `4`-cycle, every
 vertex lies in exactly two edges. -/
-theorem isPseudomanifoldOfDim_circleFace :
+theorem isPseudomanifoldOfDim_orderComplex_circleFace :
     IsPseudomanifoldOfDim (orderComplex CircleFace).toPreAbstractSimplicialComplex 1 :=
   (isThin_withBot_withTop_iff_isPseudomanifoldOfDim isPure_orderComplex_circleFace).mp
-    isThin_circleFace
+    isThin_withBot_withTop_circleFace
 
 /-- The two-element chain has no interval of rank two, so it is thin. -/
 theorem isThin_fin_two : IsThin (Fin 2) :=
@@ -108,6 +108,6 @@ theorem not_isThin_withBot_withTop_fin_two : ¬ IsThin (WithBot (WithTop (Fin 2)
     ext x
     rw [Set.mem_Iio, Set.mem_singleton_iff]
     omega
-  simpa [hIio] using h isMin_bot hcov
+  simpa [hIio] using h (fun x _ => Fin.zero_le x) hcov
 
 end TauCeti

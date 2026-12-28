@@ -12,7 +12,7 @@ public import Mathlib.Order.WithBot
 import Mathlib.Data.Finset.Grade
 import Mathlib.Data.Finset.Interval
 import Mathlib.Order.Interval.Set.OrderIso
-import Mathlib.Order.Interval.Set.WithBotTop
+import TauCeti.Order.Interval.Set.Card
 
 /-!
 # Thin posets
@@ -64,23 +64,17 @@ theorem isThin_iff :
     IsThin Q ↔ ∀ ⦃x y z : Q⦄, x ⋖ y → y ⋖ z → (Icc x z).ncard = 4 :=
   Iff.rfl
 
-private theorem ncard_Icc_eq_four_iff {x z : Q} (h : x < z) :
-    (Icc x z).ncard = 4 ↔ (Ioo x z).ncard = 2 := by
-  rw [← insert_right_Ico h.le, ← insert_left_Ioo h]
-  by_cases hfin : (Ioo x z).Finite
-  · rw [ncard_insert_of_notMem (by simp [h.ne']) (hfin.insert x),
-      ncard_insert_of_notMem (by simp) hfin]
-    omega
-  · have hinf : (insert z (insert x (Ioo x z))).Infinite :=
-      fun hf => hfin (hf.subset ((subset_insert _ _).trans (subset_insert _ _)))
-    rw [hinf.ncard, Set.Infinite.ncard hfin]
-    omega
-
 /-- A partial order is thin if and only if there are exactly two elements strictly between `x` and
 `z` whenever `x ⋖ y ⋖ z` for some `y`. -/
 theorem isThin_iff_ncard_Ioo :
     IsThin Q ↔ ∀ ⦃x y z : Q⦄, x ⋖ y → y ⋖ z → (Ioo x z).ncard = 2 :=
-  forall₅_congr fun _ _ _ hxy hyz => ncard_Icc_eq_four_iff (hxy.lt.trans hyz.lt)
+  forall₅_congr fun x y z hxy hyz => by
+    by_cases hfin : (Ioo x z).Finite
+    · rw [ncard_Icc_eq_ncard_Ioo_add_two (hxy.lt.trans hyz.lt) hfin]
+      omega
+    · have hinf : (Icc x z).Infinite := fun h => hfin (h.subset Ioo_subset_Icc_self)
+      rw [hinf.ncard, Set.Infinite.ncard hfin]
+      omega
 
 private theorem IsThin.dual (h : IsThin Q) : IsThin Qᵒᵈ := fun x y z hxy hyz => by
   have hIcc : Icc x z = OrderDual.toDual '' Icc (OrderDual.ofDual z) (OrderDual.ofDual x) := by
@@ -104,31 +98,6 @@ private theorem IsThin.of_orderIso (h : IsThin Q) (e : P ≃o Q) : IsThin P :=
 theorem _root_.OrderIso.isThin_iff (e : P ≃o Q) : IsThin P ↔ IsThin Q :=
   ⟨fun h => h.of_orderIso e.symm, fun h => h.of_orderIso e⟩
 
-omit [PartialOrder P] in
-private theorem injective_coe_coe :
-    Function.Injective fun p : P => ((p : WithTop P) : WithBot (WithTop P)) :=
-  WithBot.coe_injective.comp WithTop.coe_injective
-
-private theorem ncard_Ioo_coe_coe (a b : P) :
-    (Ioo ((a : WithTop P) : WithBot (WithTop P)) ((b : WithTop P) : WithBot (WithTop P))).ncard =
-      (Ioo a b).ncard := by
-  rw [← ncard_image_of_injective _ (injective_coe_coe (P := P)), ← WithBot.image_coe_Ioo,
-    ← WithTop.image_coe_Ioo, image_image]
-
-private theorem ncard_Ioo_bot_coe (b : P) :
-    (Ioo ⊥ ((b : WithTop P) : WithBot (WithTop P))).ncard = (Iio b).ncard := by
-  rw [← ncard_image_of_injective _ (injective_coe_coe (P := P)), ← WithBot.image_coe_Iio,
-    ← WithTop.image_coe_Iio, image_image]
-
-private theorem ncard_Ioo_coe_top (a : P) :
-    (Ioo ((a : WithTop P) : WithBot (WithTop P)) ⊤).ncard = (Ioi a).ncard := by
-  rw [← ncard_image_of_injective _ (injective_coe_coe (P := P)), ← WithBot.coe_top,
-    ← WithBot.image_coe_Ioo, ← WithTop.image_coe_Ioi, image_image]
-
-private theorem ncard_Ioo_bot_top : (Ioo ⊥ (⊤ : WithBot (WithTop P))).ncard = Nat.card P := by
-  rw [← ncard_univ, ← ncard_image_of_injective _ (injective_coe_coe (P := P)), ← WithBot.coe_top,
-    ← WithBot.image_coe_Iio, ← WithTop.range_coe, ← image_univ, image_image]
-
 /-- **Thinness after adjoining a least and a greatest element.** `WithBot (WithTop P)` is thin if
 and only if `P` is thin, every element that covers a minimal element is above exactly two elements,
 every element covered by a maximal element is below exactly two elements, and `P` has exactly two
@@ -144,13 +113,20 @@ theorem isThin_withBot_withTop_iff :
     rw [← WithBot.coe_top, WithBot.coe_covBy_coe, WithTop.coe_covBy_top]
   have hcov {a b : P} : ((a : WithTop P) : WithBot (WithTop P)) ⋖ ((b : WithTop P) :) ↔ a ⋖ b := by
     rw [WithBot.coe_covBy_coe, WithTop.coe_covBy_coe]
+  have hcoe (a b : P) : (Ioo ((a : WithTop P) : WithBot (WithTop P)) ((b : WithTop P) :)).ncard =
+      (Ioo a b).ncard := by
+    simp
+  have hbot (b : P) : (Ioo ⊥ ((b : WithTop P) : WithBot (WithTop P))).ncard = (Iio b).ncard := by
+    simp
+  have htop (a : P) : (Ioo ((a : WithTop P) : WithBot (WithTop P)) ⊤).ncard = (Ioi a).ncard := by
+    rw [← WithBot.coe_top, WithBot.ncard_Ioo_coe_coe, WithTop.ncard_Ioo_coe_top]
   rw [isThin_iff_ncard_Ioo, isThin_iff_ncard_Ioo]
   refine ⟨fun h => ⟨fun x y z hxy hyz => ?_, fun x y hx hxy => ?_, fun x y hxy hy => ?_,
     fun x hx hx' => ?_⟩, fun ⟨hP, hb, ht, hbt⟩ x y z hxy hyz => ?_⟩
-  · exact (ncard_Ioo_coe_coe x z).symm.trans (h (hcov.mpr hxy) (hcov.mpr hyz))
-  · exact (ncard_Ioo_bot_coe y).symm.trans (h (hmin.mpr hx) (hcov.mpr hxy))
-  · exact (ncard_Ioo_coe_top x).symm.trans (h (hcov.mpr hxy) (hmax.mpr hy))
-  · exact ncard_Ioo_bot_top.symm.trans (h (hmin.mpr hx) (hmax.mpr hx'))
+  · exact (hcoe x z).symm.trans (h (hcov.mpr hxy) (hcov.mpr hyz))
+  · exact (hbot y).symm.trans (h (hmin.mpr hx) (hcov.mpr hxy))
+  · exact (htop x).symm.trans (h (hcov.mpr hxy) (hmax.mpr hy))
+  · exact WithBotTop.ncard_Ioo_bot_top.symm.trans (h (hmin.mpr hx) (hmax.mpr hx'))
   · obtain ⟨p, rfl⟩ : ∃ p : P, y = ((p : WithTop P) : WithBot (WithTop P)) := by
       obtain ⟨y', rfl⟩ := WithBot.ne_bot_iff_exists.mp (bot_le.trans_lt hxy.lt).ne'
       obtain ⟨p, rfl⟩ := WithTop.ne_top_iff_exists.mp
@@ -162,8 +138,8 @@ theorem isThin_withBot_withTop_iff :
       | bot => exact absurd hyz.lt not_lt_bot
       | coe z =>
         induction z with
-        | top => exact ncard_Ioo_bot_top.trans (hbt (hmin.mp hxy) (hmax.mp hyz))
-        | coe z => exact (ncard_Ioo_bot_coe z).trans (hb (hmin.mp hxy) (hcov.mp hyz))
+        | top => exact WithBotTop.ncard_Ioo_bot_top.trans (hbt (hmin.mp hxy) (hmax.mp hyz))
+        | coe z => exact (hbot z).trans (hb (hmin.mp hxy) (hcov.mp hyz))
     | coe x =>
       induction x with
       | top => exact absurd hxy.lt (by simp)
@@ -172,8 +148,8 @@ theorem isThin_withBot_withTop_iff :
         | bot => exact absurd hyz.lt not_lt_bot
         | coe z =>
           induction z with
-          | top => exact (ncard_Ioo_coe_top x).trans (ht (hcov.mp hxy) (hmax.mp hyz))
-          | coe z => exact (ncard_Ioo_coe_coe x z).trans (hP (hcov.mp hxy) (hcov.mp hyz))
+          | top => exact (htop x).trans (ht (hcov.mp hxy) (hmax.mp hyz))
+          | coe z => exact (hcoe x z).trans (hP (hcov.mp hxy) (hcov.mp hyz))
 
 /-- Adjoining a least and a greatest element to a nonempty antichain gives a thin partial order if
 and only if the antichain has exactly two elements. -/
