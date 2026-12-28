@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Algebra.Ring.Int.Units
+public import TauCeti.Geometry.Diffeomorphism.Discrete
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.Topology.Algebra.GroupAction.CleanNeighbourhood
+public import TauCeti.Topology.Covering.BalancedProduct.Basic
 public import TauCeti.Topology.Covering.Quotient
 
 /-!
@@ -56,30 +60,10 @@ namespace FreeInvolution
 
 variable {I M} (σ : FreeInvolution I M)
 
-/-- The specified action of the two integer units. -/
-def act (g : ℤˣ) (x : M) : M :=
-  if g = 1 then x else σ.map x
-
 /-- The group action whose nonidentity element is the specified involution. -/
 @[instance_reducible]
-def mulAction : MulAction ℤˣ M where
-  smul := σ.act
-  one_smul x := by
-    change σ.act 1 x = x
-    simp [act]
-  mul_smul g h x := by
-    change σ.act (g * h) x = σ.act g (σ.act h x)
-    obtain rfl | rfl := Int.units_eq_one_or g
-    <;> obtain rfl | rfl := Int.units_eq_one_or h
-    · simp [act]
-    · simp [act]
-    · simp [act]
-    · simpa [act] using (σ.involutive x).symm
-
-/-- The nonidentity element acts by the input self-diffeomorphism. -/
-@[simp]
-theorem act_neg_one (x : M) : σ.act (-1) x = σ.map x := by
-  simp [act]
+def mulAction : MulAction ℤˣ M :=
+  MulAction.compHom M σ.involutive.toPermHom
 
 /-- Every element of the specified action is analytic. -/
 theorem contMDiffConstSMul : letI := σ.mulAction; ContMDiffConstSMul I ω ℤˣ M := by
@@ -87,23 +71,17 @@ theorem contMDiffConstSMul : letI := σ.mulAction; ContMDiffConstSMul I ω ℤˣ
   constructor
   intro g
   obtain rfl | rfl := Int.units_eq_one_or g
-  · change ContMDiff I I ω (fun x : M ↦ σ.act 1 x)
-    exact (contMDiff_id : ContMDiff I I ω (id : M → M)).congr (fun x ↦ by simp [act])
-  · change ContMDiff I I ω (fun x : M ↦ σ.act (-1) x)
-    simpa only [act_neg_one] using σ.map.contMDiff
+  · change ContMDiff I I ω (fun x : M ↦ σ.involutive.toPermHom 1 x)
+    exact (contMDiff_id : ContMDiff I I ω (id : M → M)).congr fun x ↦ by simp
+  · change ContMDiff I I ω (fun x : M ↦ σ.involutive.toPermHom (-1) x)
+    exact σ.map.contMDiff.congr fun x ↦ by simp [Function.Involutive.toPermHom_apply]
 
 /-- Freeness of the specified action follows from absence of fixed points. -/
 theorem isCancelSMul : letI := σ.mulAction; IsCancelSMul ℤˣ M := by
   let := σ.mulAction
   constructor
   intro g h x heq
-  change σ.act g x = σ.act h x at heq
-  obtain rfl | rfl := Int.units_eq_one_or g
-  <;> obtain rfl | rfl := Int.units_eq_one_or h
-  · rfl
-  · exact False.elim (σ.ne_self x (by simpa [act] using heq.symm))
-  · exact False.elim (σ.ne_self x (by simpa [act] using heq))
-  · rfl
+  exact σ.involutive.toPermHom_apply_left_injective x (σ.ne_self x) heq
 
 /-- The native orbit space of the specified action. -/
 abbrev Quotient :=
@@ -119,7 +97,9 @@ def proj (x : M) : σ.Quotient :=
 @[simp]
 theorem proj_map (x : M) : σ.proj (σ.map x) = σ.proj x := by
   let := σ.mulAction
-  exact Quotient.sound ⟨(-1 : ℤˣ), σ.act_neg_one x⟩
+  exact Quotient.sound ⟨(-1 : ℤˣ), by
+    change σ.involutive.toPermHom (-1) x = σ.map x
+    simp [Function.Involutive.toPermHom_apply]⟩
 
 /-- Two points have the same projection precisely when they agree or are exchanged. -/
 theorem proj_eq_iff (x y : M) : σ.proj x = σ.proj y ↔ y = x ∨ y = σ.map x := by
@@ -127,10 +107,10 @@ theorem proj_eq_iff (x y : M) : σ.proj x = σ.proj y ↔ y = x ∨ y = σ.map x
   constructor
   · intro h
     obtain ⟨g, hg⟩ := Quotient.exact h.symm
-    change σ.act g x = y at hg
+    change σ.involutive.toPermHom g x = y at hg
     obtain rfl | rfl := Int.units_eq_one_or g
-    · exact .inl (by simpa [act] using hg.symm)
-    · exact .inr (by simpa [act] using hg.symm)
+    · exact .inl (by simpa [Function.Involutive.toPermHom_apply] using hg.symm)
+    · exact .inr (by simpa [Function.Involutive.toPermHom_apply] using hg.symm)
   · rintro (rfl | rfl)
     · rfl
     · exact (σ.proj_map x).symm
@@ -143,17 +123,13 @@ theorem quotientCovering : letI := σ.mulAction; IsQuotientCoveringMap σ.proj �
   let := σ.contMDiffConstSMul
   let := ContMDiffConstSMul.continuousConstSMul (I := I) (Γ := ℤˣ) (M := M) ω
   let := σ.isCancelSMul
-  refine
-    { toIsQuotientMap := isQuotientMap_quot_mk
-      continuous_const_smul := continuous_const_smul
-      apply_eq_iff_mem_orbit := Quotient.eq
-      disjoint := ?_ }
+  apply TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint
   intro x
   obtain ⟨U, _, hU⟩ := TauCeti.MulAction.exists_isGClean (G := ℤˣ) x univ Filter.univ_mem
   refine ⟨U, hU.isOpen.mem_nhds hU.mem, ?_⟩
   rintro g ⟨_, ⟨y, hy, rfl⟩, hgy⟩
   have hfix : g • x = x := (hU.smul_mem_iff hy).mp hgy
-  exact IsCancelSMul.right_cancel g 1 x (hfix.trans (one_smul ℤˣ x).symm)
+  exact IsCancelSMul.eq_one_of_smul hfix
 
 /-- A continuous section of the specified orbit projection over a set of the base. -/
 structure LocalBranch (U : Set σ.Quotient) where
@@ -204,22 +180,23 @@ theorem transition_apply (s : σ.LocalBranch U) (t : σ.LocalBranch V) (y : ↥(
 
 /-- The transition acts on the first branch to give the second at every overlap point. -/
 theorem transition_act (s : σ.LocalBranch U) (t : σ.LocalBranch V) (y : ↥(U ∩ V)) :
-    σ.act (s.transition t y) (s y) = t y := by
+    σ.involutive.toPermHom (s.transition t y) (s y) = t y := by
   classical
   rw [transition_apply]
   split_ifs with h
-  · simpa [act] using h
+  · simpa using h
   · have hq := (s.proj_eq y y.property.1).trans (t.proj_eq y y.property.2).symm
-    simpa only [act_neg_one] using
+    simpa [Function.Involutive.toPermHom_apply] using
       (((σ.proj_eq_iff (s y) (t y)).mp hq).resolve_left (Ne.symm h)).symm
 
 /-- Freeness gives uniqueness of the integer unit relating two branches. -/
 theorem transition_unique (s : σ.LocalBranch U) (t : σ.LocalBranch V) (y : ↥(U ∩ V))
-    (g : ℤˣ) (hg : σ.act g (s y) = t y) : g = s.transition t y := by
+    (g : ℤˣ) (hg : σ.involutive.toPermHom g (s y) = t y) : g = s.transition t y := by
   let := σ.mulAction
   let := σ.isCancelSMul
   apply IsCancelSMul.right_cancel g (s.transition t y) (s y)
-  change σ.act g (s y) = σ.act (s.transition t y) (s y)
+  change σ.involutive.toPermHom g (s y) =
+    σ.involutive.toPermHom (s.transition t y) (s y)
   exact hg.trans (s.transition_act t y).symm
 
 /-- Sheet changes compose on the full triple overlap, without connectedness assumptions. -/
@@ -233,7 +210,7 @@ theorem transition_comp (s : σ.LocalBranch U) (t : σ.LocalBranch V)
   change (t.transition r ⟨y, y.property.1.2, y.property.2⟩ *
     s.transition t ⟨y, y.property.1⟩) • s y = r y
   rw [mul_smul]
-  change σ.act _ (σ.act _ (s y)) = r y
+  change σ.involutive.toPermHom _ (σ.involutive.toPermHom _ (s y)) = r y
   rw [s.transition_act t ⟨y, y.property.1⟩]
   exact t.transition_act r ⟨y, y.property.1.2, y.property.2⟩
 
@@ -251,10 +228,8 @@ theorem sign_apply (s : σ.LocalBranch U) (t : σ.LocalBranch V) (y : ↥(U ∩ 
 
 /-- Every transition sign has square one. -/
 theorem sign_sq (s : σ.LocalBranch U) (t : σ.LocalBranch V) (y : ↥(U ∩ V)) :
-    (s.sign t y) ^ 2 = 1 := by
-  classical
-  rw [sign_apply]
-  split_ifs <;> norm_num
+    (s.sign t y) ^ 2 = 1 :=
+  Int.cast_units_sq (R := ℂ) (s.transition t y)
 
 /-- The complex signs satisfy the cocycle law on the full triple overlap. -/
 theorem sign_comp (s : σ.LocalBranch U) (t : σ.LocalBranch V)
@@ -476,36 +451,31 @@ local instance : ChartedSpace (Fin 0 → ℂ) (Fin 2) := ChartedSpace.ofDiscrete
 /-- The native discrete charts on the labels are analytic. -/
 local instance : IsManifold 𝓘(ℂ, Fin 0 → ℂ) ω (Fin 2) := IsManifold.of_discreteTopology ω
 
-private def labelSwap : Diffeomorph 𝓘(ℂ, Fin 0 → ℂ) 𝓘(ℂ, Fin 0 → ℂ) (Fin 2) (Fin 2) ω where
-  toEquiv := Equiv.swap 0 1
-  contMDiff_toFun := contMDiff_of_discreteTopology
-  contMDiff_invFun := contMDiff_of_discreteTopology
-
 /-- The analytic involution exchanging the two copies of the complex two-plane. -/
 def involution : FreeInvolution (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 0 → ℂ))
     ((Fin 2 → ℂ) × Fin 2) where
-  map := (Diffeomorph.refl 𝓘(ℂ, Fin 2 → ℂ) (Fin 2 → ℂ) ω).prodCongr labelSwap
+  map := (Diffeomorph.refl 𝓘(ℂ, Fin 2 → ℂ) (Fin 2 → ℂ) ω).prodCongr
+    (Diffeomorph.ofDiscreteTopology 𝓘(ℂ, Fin 0 → ℂ) 𝓘(ℂ, Fin 0 → ℂ) ω
+      (Equiv.swap (0 : Fin 2) 1))
   involutive := by
     rintro ⟨z, i⟩
-    change (z, Equiv.swap 0 1 (Equiv.swap 0 1 i)) = (z, i)
-    simp only [Equiv.swap_apply_self]
+    simp [Diffeomorph.coe_prodCongr]
   ne_self := by
     rintro ⟨z, i⟩ h
     have hi := congrArg Prod.snd h
-    change Equiv.swap 0 1 i = i at hi
+    simp only [Diffeomorph.coe_prodCongr, Diffeomorph.coe_ofDiscreteTopology,
+      Diffeomorph.coe_refl, Prod.map_apply, id_eq] at hi
     fin_cases i <;> simp at hi
 
 /-- The nontrivial action sends the zero label to the one label. -/
 @[simp]
 theorem map_zero (z : Fin 2 → ℂ) : involution.map (z, 0) = (z, 1) := by
-  change (z, Equiv.swap 0 1 0) = (z, 1)
-  simp
+  simp [involution, Diffeomorph.coe_prodCongr]
 
 /-- The nontrivial action sends the one label to the zero label. -/
 @[simp]
 theorem map_one (z : Fin 2 → ℂ) : involution.map (z, 1) = (z, 0) := by
-  change (z, Equiv.swap 0 1 1) = (z, 0)
-  simp
+  simp [involution, Diffeomorph.coe_prodCongr]
 
 /-- Both labels give the same point of the native analytic quotient. -/
 theorem proj_zero_eq_one (z : Fin 2 → ℂ) : involution.proj (z, 0) = involution.proj (z, 1) := by
@@ -523,7 +493,7 @@ theorem second_center (z : Fin 2 → ℂ) (i : Fin 2) :
     (involution.markedBranches (z, i)).second (involution.proj (z, i)) =
       (z, Equiv.swap 0 1 i) := by
   rw [(involution.markedBranches (z, i)).second_center]
-  rfl
+  simp [involution, Diffeomorph.coe_prodCongr]
 
 /-- The sign of the marked first branch with itself is one at both labels. -/
 theorem sign_first (z : Fin 2 → ℂ) (i : Fin 2) :
@@ -535,11 +505,7 @@ theorem sign_first (z : Fin 2 → ℂ) (i : Fin 2) :
 theorem sign_second (z : Fin 2 → ℂ) (i : Fin 2) :
     let m := involution.markedBranches (z, i)
     m.first.sign m.second ⟨involution.proj (z, i), m.mem_base, m.mem_base⟩ = -1 := by
-  dsimp only
-  rw [LocalBranch.sign_apply, ite_eq_right]
-  rw [(involution.markedBranches (z, i)).first_center,
-    (involution.markedBranches (z, i)).second_center]
-  exact Ne.symm (involution.ne_self (z, i))
+  exact (involution.markedBranches (z, i)).sign_second _
 
 end ComplexPlaneSwap
 
