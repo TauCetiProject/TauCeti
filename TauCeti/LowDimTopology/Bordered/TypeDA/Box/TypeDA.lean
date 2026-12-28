@@ -70,14 +70,15 @@ which preserve `idemC`; and the last input `cₙ` lies in one block, which the e
 connect to the target `z'`, so `cₙ` only enters through `cₙ * ιC (idemC z')`.
 
 If the operations of `Q` vanish from some arity on as well, so do those of `P ⊠ Q`
-(`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`), so that it can be paired again. For a
-type `D` structure `N` over `C`, bounded or not, the box tensor differential of `M ⊠ (P ⊠ Q)` with
-`N` is that of `(M ⊠ P) ⊠ Q` with `N`
+(`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`), so that it can be paired again. If `P`
+and `Q` are both left bounded, so is `P ⊠ Q` (`TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA`).
+For a type `D` structure `N` over `C`, bounded or not, the box tensor differential of `M ⊠ (P ⊠ Q)`
+with `N` is that of `(M ⊠ P) ⊠ Q` with `N`
 (`TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA`). When `N` is bounded or the
-operations of `Q` vanish from some arity on, the type `D` structures `(P ⊠ Q) ⊠ N` and
-`P ⊠ (Q ⊠ N)` therefore have the same coefficients (`TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`):
-both are read off the box tensor differential of `B` with them, which is the box tensor differential
-of `(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
+operations of `Q` vanish from some arity on, the type `D` structures `(P ⊠ Q) ⊠ N` and `P ⊠ (Q ⊠ N)`
+therefore have the same coefficients (`TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`): both are read
+off the box tensor differential of `B` with them, which is the box tensor differential of
+`(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
 
 ## Main definitions
 
@@ -94,6 +95,9 @@ of `(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
   `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)` with differential modules.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`: the operations of `P ⊠ Q` vanish
   from some arity on when those of `P` and `Q` do.
+* `TauCeti.TypeDAStructure.toTypeD_boxTypeDA` and
+  `TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA`: the type `D` structure underlying `P ⊠ Q`, and
+  the left boundedness of `P ⊠ Q` for left bounded `P` and `Q`.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt` and
   `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`: `P ⊠ Q` does not lower a
   level that `Q` does not lower, and its coefficients on an interval of levels of `Q`.
@@ -638,6 +642,31 @@ theorem typeABoxModule_boxModule_act_apply (hdB : IsUngradedDGAlgebra dB)
 
 end Bimodule
 
+/-! ### Left boundedness of `P ⊠ Q` -/
+
+/-- **The type `D` structure underlying `P ⊠ Q`** is the box tensor product of `P` with the type
+`D` structure underlying `Q`: with no inputs, `P ⊠ Q` only sees empty blocks. -/
+theorem toTypeD_boxTypeDA (hdB : IsUngradedDGAlgebra dB) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (P.boxTypeDA Q hdB hP).toTypeD = P.boxTypeD Q.toTypeD hdB (Or.inr hP) := by
+  obtain ⟨K, hK⟩ := id hP
+  refine TypeDStructure.ext (funext fun p => by simp) (Matrix.ext fun p q => ?_)
+  rw [toTypeD_coeff, boxTypeDA_coeff, P.boxTypeDACoeff_eq_sum Q hdB hK, boxTypeD_coeff,
+    P.boxCoeff_eq_sum_pathCoeff Q.toTypeD (J := K) fun k hk => P.pathCoeff_eq_zero _ (hK k hk)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  -- There is only one path in `{0}`, and all its steps are empty blocks.
+  rw [Fintype.sum_eq_single (fun _ => 0) fun x hx =>
+      absurd (funext fun t => Fin.fin_one_eq_zero (x t)) hx,
+    pathCoeff_apply, Matrix.sum_apply, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  simp only [Fin.last_zero, true_and, Q.blockMatrix_self]
+
+/-- **The box tensor product of left bounded type `DA` bimodules is left bounded.** -/
+theorem IsLeftBounded.boxTypeDA {P : TypeDAStructure dA dB ιB Y} {Q : TypeDAStructure dC dA ιA Z}
+    (hPl : P.IsLeftBounded) (hQl : Q.IsLeftBounded) (hdB : IsUngradedDGAlgebra dB)
+    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) : (P.boxTypeDA Q hdB hP).IsLeftBounded := by
+  rw [isLeftBounded_iff, toTypeD_boxTypeDA]
+  exact hPl.isBounded_boxTypeD (Q.isLeftBounded_iff.mp hQl) hdB _
+
 /-! ### Associativity with type `D` structures -/
 
 section TypeDAssociativity
@@ -708,7 +737,8 @@ theorem boxCoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlg
     (Q.boxTypeD N hdA hQN) hdB (Or.inr hP) (y, (z, x))) (z', x')) y'
   rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB hP,
     Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA
-      (P.exists_forall_ge_boxModule_act_eq_zero hB hP) hQN]
+      (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hB hP)) hQN
+      (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hB hP))]
   -- The two unit rows agree once the generators are regrouped.
   have he : (fun (q : Z × X) (u : Y) =>
       Pi.single (M := fun _ : (Y × Z) × X => B) ((y, z), x) 1 ((u, q.1), q.2)) =

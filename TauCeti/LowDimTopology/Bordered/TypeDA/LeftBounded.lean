@@ -38,6 +38,8 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_of_lt`: a bimodule whose operation `δ¹₁` strictly
   increases a height is left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_identity`: the identity bimodule is left bounded.
+* `TauCeti.TypeDAStructure.IsLeftBounded.restrict`: a restriction of a left bounded bimodule to a
+  set of generators closed under the operations is left bounded.
 * `TauCeti.TypeDAHom.isLeftBounded_cone_iff`: the mapping cone of a homomorphism is left bounded
   exactly when its source and target are.
 
@@ -80,6 +82,14 @@ theorem toTypeD_idem : P.toTypeD.idem = P.idem :=
 theorem toTypeD_coeff : P.toTypeD.coeff = P.coeff 0 Fin.elim0 :=
   (rfl)
 
+/-- The type `D` structure underlying the restriction of a type `DA` bimodule to a set of generators
+is the restriction of the underlying type `D` structure. -/
+theorem toTypeD_restrict {p : Y → Prop} [DecidablePred p]
+    (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
+    (P.restrict p hp).toTypeD = P.toTypeD.restrict p fun y y' hy hy' => by
+      rw [toTypeD_coeff, hp 0 _ y y' hy hy'] :=
+  TypeDStructure.ext (funext fun y => by simp) (Matrix.ext fun y y' => by simp)
+
 variable [DecidableEq Y]
 
 /-- A type `DA` bimodule is **left bounded** when its underlying type `D` structure is bounded:
@@ -99,6 +109,13 @@ theorem isLeftBounded_of_lt (g : Y → ℕ) (hg : ∀ a y y', P.coeff 0 a y y' �
 /-- A type `DA` bimodule with `δ¹₁ = 0` is left bounded. -/
 theorem isLeftBounded_of_coeff_zero_eq_zero (h : P.coeff 0 = 0) : P.IsLeftBounded :=
   P.isLeftBounded_of_lt 0 fun _ _ _ hne => absurd (by rw [h]; rfl) hne
+
+/-- **A restriction of a left bounded type `DA` bimodule is left bounded.** -/
+theorem IsLeftBounded.restrict {P : TypeDAStructure dA dB ιB Y} (hP : P.IsLeftBounded)
+    {p : Y → Prop} [DecidablePred p] (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
+    (P.restrict p hp).IsLeftBounded := by
+  rw [isLeftBounded_iff, toTypeD_restrict]
+  exact (P.isLeftBounded_iff.mp hP).restrict _
 
 /-- **The identity bimodule is left bounded**: its only operation has one algebra input. -/
 theorem isLeftBounded_identity {d : A →ₗ[R] A} {ι : S → A} [Fintype S] [DecidableEq S] [CharP R 2]
