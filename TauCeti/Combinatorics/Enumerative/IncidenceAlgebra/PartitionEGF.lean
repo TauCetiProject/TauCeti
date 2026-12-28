@@ -11,6 +11,9 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.LowerIntervalSum
 public import TauCeti.RingTheory.PowerSeries.Coordinate.FormalSubstitution
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Setoid
+import TauCeti.Data.Setoid.Finite
+import TauCeti.Order.Partition.Setoid
 
 /-!
 # Exponential generating functions of multiplicative sequences
@@ -30,8 +33,10 @@ invertible, onto the opposite of the group of formal coordinates.
 
 The identity has `E_δ = X`, the zeta functions have `E_ζ = exp X - 1`, and so the Möbius functions,
 whose sequence is the inverse of that of the zeta functions, have the compositional inverse
-`E_μ = log (1 + X)`. Over a `ℚ`-algebra the lower-interval sums of a multiplicative `F` are the
-entries of the Bell matrix `[1, E_F]`.
+`E_μ = log (1 + X)`. Its coefficients, times `n!`, are the values
+`μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!` of the Möbius function of the partition lattice. Over a
+`ℚ`-algebra the lower-interval sums of a multiplicative `F` are the entries of the Bell matrix
+`[1, E_F]`.
 
 ## Main definitions
 
@@ -55,6 +60,9 @@ entries of the Bell matrix `[1, E_F]`.
   `E_μ = log (1 + X)`.
 * `TauCeti.PartitionIncidence.IsMultiplicative.lowerIntervalSum_eq_expRiordanArray`: the
   lower-interval sums of a multiplicative `F` are the entries of the Bell matrix `[1, E_F]`.
+* `TauCeti.Finpartition.mu_bot_top` and `TauCeti.Finpartition.mu_bot_top_fin`: on the lattice of
+  set partitions of a finite set `s`, `μ(⊥, ⊤) = (-1) ^ (#s - 1) (#s - 1)!`; for `s = Fin n` these
+  values are `n!` times the coefficients of `E_μ = log (1 + X)`.
 
 ## References
 
@@ -290,37 +298,31 @@ theorem multiplicativeEGF_mu :
 
 end CommRing
 
-/-- **The Möbius function of the partition lattice.** On the lattice of set partitions of `Fin n`,
-the Möbius function takes the value `μ(⊥, ⊤) = (-1)ⁿ⁻¹ (n - 1)!`, read off from the coefficients of
-`E_μ = log (1 + X)`. For `n = 0` both sides are `1`. The lattice of equivalence relations has the
-same value, `Setoid.mu_bot_top`. -/
-theorem mu_bot_top {R : Type*} [Ring R] (n : ℕ) :
+end PartitionIncidence
+
+namespace Finpartition
+
+/-- **The Möbius function of the partition lattice.** On the lattice of set partitions of a finite
+set `s`, the Möbius function takes the value `μ(⊥, ⊤) = (-1) ^ (#s - 1) (#s - 1)!`. For `s = ∅`
+both sides are `1`. This is the value `Setoid.mu_bot_top` for the lattice of equivalence relations,
+transported along `Finpartition.equivSetoidCoe`. For `s = univ : Finset (Fin n)` it is `n!` times
+the coefficient of `Xⁿ` in `E_μ = log (1 + X)`, `TauCeti.PartitionIncidence.multiplicativeEGF_mu`
+(for `n ≥ 1`). -/
+theorem mu_bot_top {α R : Type*} [DecidableEq α] [Ring R] (s : Finset α) :
+    IncidenceAlgebra.mu R (⊥ : Finpartition s) ⊤ = (-1) ^ (#s - 1) * (#s - 1)! := by
+  classical
+  let _ := Fintype.ofFinite (Setoid s)
+  let _ : LocallyFiniteOrder (Setoid s) := .ofFiniteIcc fun _ _ ↦ Set.toFinite _
+  rw [← (Finpartition.equivSetoidCoe s).mu_map, map_bot, map_top, Setoid.mu_bot_top,
+    Nat.card_eq_finsetCard]
+
+/-- **The Möbius function of `Π_n`.** On the lattice of set partitions of `Fin n`, the Möbius
+function takes the value `μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!`. -/
+theorem mu_bot_top_fin {R : Type*} [Ring R] (n : ℕ) :
     IncidenceAlgebra.mu R (⊥ : Finpartition (univ : Finset (Fin n))) ⊤ =
       (-1) ^ (n - 1) * (n - 1)! := by
-  obtain _ | n := n
-  · -- The empty set has a single partition.
-    have hbt : (⊥ : Finpartition (univ : Finset (Fin 0))) = ⊤ := Finpartition.ext <| by
-      rw [(Finpartition.parts_eq_empty_iff (P := ⊥)).2 univ_eq_empty,
-        (Finpartition.parts_eq_empty_iff (P := ⊤)).2 univ_eq_empty]
-    rw [hbt, IncidenceAlgebra.mu_self]
-    simp
-  rw [Nat.add_sub_cancel]
-  -- The case `R = ℚ` is the coefficient of `Xⁿ⁺¹` in `log (1 + X)`.
-  have hℚ : IncidenceAlgebra.mu ℚ (⊥ : Finpartition (univ : Finset (Fin (n + 1)))) ⊤ =
-      (-1) ^ n * n ! := by
-    rw [← factorial_mul_coeff_multiplicativeEGF (fun _ ↦ IncidenceAlgebra.mu ℚ) n.succ_ne_zero,
-      multiplicativeEGF_mu, coeff_log, ite_eq_right n.succ_ne_zero, Algebra.algebraMap_self,
-      RingHom.id_apply, Nat.factorial_succ, Nat.cast_mul, pow_succ, pow_succ]
-    field_simp
-  -- Both sides are images of integers, and `ℤ` embeds into `ℚ`.
-  have hℤ : IncidenceAlgebra.mu ℤ (⊥ : Finpartition (univ : Finset (Fin (n + 1)))) ⊤ =
-      (-1) ^ n * n ! := by
-    refine Int.cast_injective (α := ℚ) ?_
-    rw [← Int.coe_castAddHom, IncidenceAlgebra.map_mu (Int.castAddHom ℚ) Int.cast_one, hℚ]
-    simp
-  rw [← IncidenceAlgebra.map_mu (Int.castAddHom R) Int.cast_one, hℤ]
-  simp
+  rw [mu_bot_top, card_univ, Fintype.card_fin]
 
-end PartitionIncidence
+end Finpartition
 
 end TauCeti
