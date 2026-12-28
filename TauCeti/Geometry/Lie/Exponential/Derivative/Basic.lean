@@ -43,8 +43,8 @@ calculation supplies reusable chain rules for functions along translated exponen
   at `0`.
 * `forall_mulInvariantExp_smul_eq_one_iff`: an exponential line is constant exactly when its
   generator vanishes.
-* `TauCeti.eq_zero_of_forall_mulInvariantExp_smul_mem`: an exponential line in a totally disconnected
-  set has zero generator.
+* `TauCeti.eq_zero_of_forall_mulInvariantExp_smul_mem`: an exponential line in a totally
+  disconnected set has zero generator.
 * `hasMFDerivAt_mulInvariantExp_smul`: at every time, an exponential line's velocity is its
   generating left-invariant vector field at the current point.
 * `HasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero` and
