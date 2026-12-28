@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.ReesAlgebra.Extended
 public import TauCeti.RingTheory.ReesAlgebra.Map
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
@@ -167,5 +168,55 @@ theorem map_surjective (f : R →+* S) (h : I ≤ J.comap f) (hf : Function.Surj
   intro n _
   apply Subtype.ext
   simp only [coe_map, z, ← single_eq_C_mul_T, AddMonoidAlgebra.mapRingHom_single, (ha n).2]
+
+/-- The homomorphism of special-fibre coordinate rings induced by a coefficient map. -/
+noncomputable def specialFiberMap (f : R →+* S) (h : I ≤ J.comap f) :
+    specialFiberRing I →+* specialFiberRing J :=
+  Ideal.quotientMap (Ideal.span {tInv J}) (map f h) (by
+    rw [← map_tInv f h]
+    exact Ideal.span_singleton_le_comap_span_singleton (map f h) (tInv I))
+
+@[simp]
+theorem specialFiberMap_mk (f : R →+* S) (h : I ≤ J.comap f) (x : I.extendedReesAlgebra) :
+    specialFiberMap f h (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (map f h x) :=
+  Ideal.quotientMap_mk
+
+@[simp]
+theorem specialFiberMap_id (h : I ≤ I.comap (RingHom.id R)) :
+    specialFiberMap (RingHom.id R) h = RingHom.id (specialFiberRing I) := by
+  apply Ideal.Quotient.ringHom_ext
+  refine RingHom.ext fun x ↦ ?_
+  simp only [RingHom.comp_apply]
+  rw [specialFiberMap_mk, map_id, RingHom.id_apply, RingHom.id_apply]
+
+/-- The special-fibre comparison respects composition of coefficient maps. -/
+theorem specialFiberMap_comp {U : Type*} [CommRing U] {K : Ideal U}
+    (g : S →+* U) (f : R →+* S) (hJK : J ≤ K.comap g) (hIJ : I ≤ J.comap f) :
+    (specialFiberMap g hJK).comp (specialFiberMap f hIJ) =
+      specialFiberMap (g.comp f) (by
+        rw [← Ideal.comap_comap]
+        exact hIJ.trans (Ideal.comap_mono hJK)) := by
+  apply Ideal.Quotient.ringHom_ext
+  refine RingHom.ext fun x ↦ ?_
+  simp only [RingHom.comp_apply]
+  rw [specialFiberMap_mk (g.comp f) _, specialFiberMap_mk f hIJ, specialFiberMap_mk g hJK,
+    ← map_comp g f hJK hIJ, RingHom.comp_apply]
+
+/-- Under the symbol isomorphisms the special-fibre map is the associated graded map. -/
+@[simp]
+theorem quotientEquivAssociatedGraded_specialFiberMap (f : R →+* S) (h : I ≤ J.comap f)
+    (x : specialFiberRing I) :
+    quotientEquivAssociatedGraded J (specialFiberMap f h x) =
+      AssociatedGraded.map f h (quotientEquivAssociatedGraded I x) := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [specialFiberMap_mk, quotientEquivAssociatedGraded_mk, quotientEquivAssociatedGraded_mk,
+    toAssociatedGraded_map]
+
+/-- A surjective coefficient comparison induces a surjection on special-fibre rings when the
+target ideal is the image of the source ideal. -/
+theorem specialFiberMap_surjective (f : R →+* S) (h : I ≤ J.comap f)
+    (hf : Function.Surjective f) (hJ : J ≤ I.map f) :
+    Function.Surjective (specialFiberMap f h) :=
+  Ideal.quotientMap_surjective (map_surjective f h hf hJ)
 
 end Ideal.extendedReesAlgebra

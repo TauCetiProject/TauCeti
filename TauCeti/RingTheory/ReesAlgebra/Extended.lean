@@ -515,10 +515,13 @@ theorem ker_toAssociatedGraded :
   refine forall_congr' fun n ↦ ?_
   rw [toAssociatedGraded_apply, DirectSum.zero_apply, gradedPiece_mk_eq_zero_iff]
 
+/-- The coordinate ring of the zero fibre of the affine deformation for `I`. -/
+abbrev specialFiberRing := I.extendedReesAlgebra ⧸ Ideal.span {tInv I}
+
 /-- **The special fibre of the extended Rees algebra is the associated graded ring.** The quotient
 of `R[It, t⁻¹]` by `t⁻¹` is isomorphic to `gr_I R` through the symbol map. -/
 noncomputable def quotientEquivAssociatedGraded :
-    (I.extendedReesAlgebra ⧸ Ideal.span {tInv I}) ≃ₐ[R] I.AssociatedGraded :=
+    specialFiberRing I ≃ₐ[R] I.AssociatedGraded :=
   (Ideal.quotientEquivAlgOfEq R (ker_toAssociatedGraded I).symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (toAssociatedGraded_surjective I))
 
