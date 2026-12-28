@@ -115,7 +115,7 @@ noncomputable def restrictScalarsFunctorIso (hσ : Function.Surjective σ)
   letI : Algebra R R' := σ.toAlgebra
   letI : Module R M := Module.compHom M σ
   haveI : IsScalarTower R R' M := .of_compHom R R' M
-  functorIsoOfIsBaseChange (.toLinearMapOfCompHom (ψ := ψ) hσ hψ hker.le) k
+  functorIsoOfIsBaseChange (LinearMap.isBaseChange_toLinearMapOfCompHom (f := ψ) hσ hψ hker.le) k
 
 /-- The isomorphism `restrictScalarsFunctorIso` in terms of kernels: the kernel in `A ⊗[R] Q` of a
 point is the preimage of the kernel in `A ⊗[R'] M` of the corresponding point. -/
@@ -132,6 +132,7 @@ theorem restrictScalarsTensorMap_mem_iff {hσ : Function.Surjective σ}
   let : Module R M := Module.compHom M σ
   have : IsScalarTower R R' M := .of_compHom R R' M
   rw [restrictScalarsFunctorIso]
-  exact mem_functorIsoOfIsBaseChange_iff (f := ψ) (.toLinearMapOfCompHom hσ hψ hker.le)
+  exact mem_functorIsoOfIsBaseChange_iff (f := ψ)
+    (LinearMap.isBaseChange_toLinearMapOfCompHom hσ hψ hker.le)
 
 end TauCeti.Grassmannian
