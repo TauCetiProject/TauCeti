@@ -115,6 +115,21 @@ theorem homotopyCategoryEquivalence_functor_obj_obj
   DGFullSubcategory.homotopyCategoryEquivalence_functor_obj_obj
     (DGTwistedObject.oneSided_of_iff (R := R) (C := C)) X
 
+/-- The comparison sends a closed degree-zero morphism class to its class in the homotopy
+category of all twisted complexes. -/
+@[simp]
+theorem homotopyCategoryEquivalence_functor_map_homOf_hom {X Y : DGPretriangulatedEnvelope R C}
+    (f : DGHom R 0 X Y) (hf : f ∈ dgCycles R X Y) :
+    ((homotopyCategoryEquivalence R C).functor.map (DGHomotopyCategory.homOf R f hf)).hom =
+      eqToHom (by simp only [homotopyCategoryEquivalence_functor_obj_obj,
+        DGHomotopyCategory.underlying_of]) ≫
+        DGHomotopyCategory.homOf R (X := X.obj) (Y := Y.obj) f
+          (DGFullSubcategory.mem_dgCycles_iff.1 hf) ≫
+          eqToHom (by simp only [homotopyCategoryEquivalence_functor_obj_obj,
+            DGHomotopyCategory.underlying_of]) :=
+  DGFullSubcategory.homotopyCategoryEquivalence_functor_map_homOf_hom
+    (DGTwistedObject.oneSided_of_iff (R := R) (C := C)) f hf
+
 /-- The equivalence on homotopy categories is compatible with the inclusions into the
 homotopy category of all twisted complexes. -/
 def homotopyCategoryEquivalenceCompInclusionIso :

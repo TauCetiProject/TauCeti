@@ -332,6 +332,18 @@ theorem homotopyCategoryEquivalence_functor_obj_obj
   exact congrArg (DGHomotopyCategory.of R)
     (inclusion_obj R (DGHomotopyCategory.underlying R X))
 
+/-- The comparison sends the class of a closed degree-zero morphism to its ambient class. -/
+@[simp]
+theorem homotopyCategoryEquivalence_functor_map_homOf_hom {X Y : DGFullSubcategory P}
+    (f : DGHom R 0 X Y) (hf : f ∈ dgCycles R X Y) :
+    ((homotopyCategoryEquivalence h).functor.map (DGHomotopyCategory.homOf R f hf)).hom =
+      eqToHom (by simp only [homotopyCategoryEquivalence_functor_obj_obj,
+        DGHomotopyCategory.underlying_of]) ≫
+        DGHomotopyCategory.homOf R (X := X.obj) (Y := Y.obj) f (mem_dgCycles_iff.1 hf) ≫
+          eqToHom (by simp only [homotopyCategoryEquivalence_functor_obj_obj,
+            DGHomotopyCategory.underlying_of]) := by
+  exact mapDGHomotopyCategory_inclusion_map_homOf f hf
+
 /-- The homotopy-category comparison commutes with inclusion into the ambient homotopy
 category. -/
 def homotopyCategoryEquivalenceCompInclusionIso :
