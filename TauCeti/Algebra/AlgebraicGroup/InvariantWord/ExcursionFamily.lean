@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Algebra.Pi
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
 public import TauCeti.GroupTheory.FreeGroup.Substitution.Induction
-import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
@@ -27,8 +26,8 @@ the invariant functions on `(N ⋊ Q)ⁿ` to the functions `Γⁿ → A`, for al
 * the family is compatible with the multiplication of the last two coordinates.
 
 These conditions use only the multiplication and the unit of `Γ`, so excursion families are defined
-for `Γ` with these two operations. The results on words and on the invariant word algebra are for a
-group `Γ`.
+for `Γ` with these two operations. The family of a crossed cocycle is defined for a monoid `Γ`. The
+results on words and on the invariant word algebra are for a group `Γ`.
 
 The algebra homomorphisms from the invariant word algebra to a `k`-algebra `A` are in bijection with
 the excursion families with values in `A`. For a reductive group `N` with an action
@@ -113,6 +112,9 @@ structure ExcursionFamily (q : Γ →* Q) (A : Type*) [Semiring A] [Algebra k A]
 namespace ExcursionFamily
 
 attribute [simp] toAlgHom_componentFunctions toAlgHom_reindex
+
+-- For a group `Γ` the lemma `toAlgHom_substitute` on all words has priority.
+attribute [simp low] toAlgHom_substitute_mulLast
 
 variable {N φ hφ} {q : Γ →* Q} {m n : ℕ}
 
@@ -328,7 +330,7 @@ def map (ψ : A →ₐ[k] B) (Θ : ExcursionFamily N φ hφ q A) : ExcursionFami
   toAlgHom n := (ψ.compLeft (Fin n → Γ)).comp (Θ.toAlgHom n)
   toAlgHom_componentFunctions g γ := by simp
   toAlgHom_reindex ζ f γ := by simp
-  toAlgHom_substitute_mulLast f γ := by simp [toAlgHom_substitute_mulLast]
+  toAlgHom_substitute_mulLast f γ := by simp
 
 @[simp]
 theorem map_apply (ψ : A →ₐ[k] B) (Θ : ExcursionFamily N φ hφ q A) (f : invariants N φ hφ n)
@@ -356,7 +358,7 @@ def comap (g : Γ →* Γ') (hg : q'.comp g = q) (Θ : ExcursionFamily N φ hφ 
   toAlgHom_componentFunctions h γ := by simp [← hg, Function.comp_assoc]
   toAlgHom_reindex ζ f γ := by simp [Function.comp_assoc]
   toAlgHom_substitute_mulLast f γ := by
-    simp [toAlgHom_substitute_mulLast, Fin.comp_contractNth (· * ·) (· * ·) (_root_.map_mul g)]
+    simp [Fin.comp_contractNth (· * ·) (· * ·) (_root_.map_mul g)]
 
 @[simp]
 theorem comap_apply (g : Γ →* Γ') (hg : q'.comp g = q) (Θ : ExcursionFamily N φ hφ q' A)
@@ -496,46 +498,68 @@ end HomEquiv
 
 section Cocycle
 
-variable {Γ : Type w} [Group Γ] {q : Γ →* Q}
+variable {Γ : Type w} [Monoid Γ] {q : Γ →* Q}
 variable {R S : CommAlgCat.{a} k}
 
 /-- The excursion family of a crossed cocycle `c` with values in `N(R)`. The value of `f` at `γ` is
 the value of `f` at the tuple of the elements `(c (γ i), q (γ i))` of `N(R) ⋊ Q`. -/
-def ofCocycle (c : CrossedCocycle ((φ R).comp q)) : ExcursionFamily N φ hφ q R :=
-  homEquiv (evalCocycle c)
+def ofCocycle (c : CrossedCocycle ((φ R).comp q)) : ExcursionFamily N φ hφ q R where
+  toAlgHom n := AlgHom.pi fun γ ↦
+    ((Pi.evalAlgHom k (fun _ : Fin n → (points N φ hφ).obj R ↦ (R : Type _))
+      (c.toSemidirectHom ∘ γ)).comp (Pi.evalAlgHom k _ R)).comp (invariants N φ hφ n).val
+  toAlgHom_componentFunctions g γ := (componentFunctions_apply N φ hφ g R _).trans <|
+    congrArg (fun s ↦ algebraMap k R (g s)) (funext fun i ↦ c.right_toSemidirectHom (γ i))
+  toAlgHom_reindex ζ f _ := reindex_apply N φ hφ ζ f R _
+  toAlgHom_substitute_mulLast f γ := (substitute_apply N φ hφ _ f R _).trans <|
+    congrArg (f.val R) <| (FreeGroup.lift_comp_mulLast _).trans
+      (Fin.comp_contractNth (· * ·) (· * ·) (_root_.map_mul c.toSemidirectHom) _ γ).symm
 
 @[simp]
 theorem ofCocycle_apply (c : CrossedCocycle ((φ R).comp q)) (f : invariants N φ hφ n)
     (γ : Fin n → Γ) :
-    (ofCocycle (hφ := hφ) c).toAlgHom n f γ = f.val R (c.toSemidirectHom ∘ γ) := by
-  rw [ofCocycle, homEquiv_toAlgHom_apply, evalCocycle_ι]
-
-/-- The homomorphism of the excursion family of `c` is the evaluation at `c`. -/
-@[simp]
-theorem homEquiv_symm_ofCocycle (c : CrossedCocycle ((φ R).comp q)) :
-    homEquiv.symm (ofCocycle (hφ := hφ) c) = evalCocycle c :=
-  homEquiv.symm_apply_apply _
+    (ofCocycle (hφ := hφ) c).toAlgHom n f γ = f.val R (c.toSemidirectHom ∘ γ) :=
+  (rfl)
 
 /-- Gauge equivalent crossed cocycles have the same excursion family. -/
 @[simp]
 theorem ofCocycle_smul (g : N.obj R) (c : CrossedCocycle ((φ R).comp q)) :
-    ofCocycle (hφ := hφ) (g • c) = ofCocycle c := by
-  rw [ofCocycle, evalCocycle_smul, ofCocycle]
+    ofCocycle (hφ := hφ) (g • c) = ofCocycle c :=
+  ext_apply fun _ f γ ↦ by
+    rw [ofCocycle_apply, ofCocycle_apply]
+    exact (congrArg (f.val R) (funext fun i ↦ c.toSemidirectHom_smul g (γ i))).trans
+      ((mem_invariants.mp f.property).2 R g _)
 
 /-- Change of coefficients of the excursion family of a crossed cocycle. -/
 @[simp]
 theorem ofCocycle_map (f : R ⟶ S) (c : CrossedCocycle ((φ R).comp q)) :
     ofCocycle (hφ := hφ) (c.map (N.map f).hom fun γ n ↦ hφ f (q γ) n) =
-      (ofCocycle c).map f.hom := by
-  rw [ofCocycle, evalCocycle_map, homEquiv_comp, ofCocycle]
+      (ofCocycle c).map f.hom :=
+  ext_apply fun _ h γ ↦ by
+    rw [map_apply, ofCocycle_apply, ofCocycle_apply, (mem_invariants.mp h.property).1 f]
+    have e (δ : Γ) : (c.map (N.map f).hom fun γ n ↦ hφ f (q γ) n).toSemidirectHom δ =
+        (points N φ hφ).map f (c.toSemidirectHom δ) :=
+      SemidirectProduct.ext (by simp) (by simp)
+    exact congrArg (h.val S) (funext fun i ↦ e (γ i))
 
 /-- Restriction of the excursion family of a crossed cocycle. -/
 @[simp]
-theorem comap_ofCocycle {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
+theorem comap_ofCocycle {Γ' : Type*} [Monoid Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
     (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) :
     (ofCocycle (hφ := hφ) c).comap g hg =
-      ofCocycle (c.comapOfEq g (by rw [MonoidHom.comp_assoc, hg])) := by
-  rw [ofCocycle, ← homEquiv_comp_map, evalCocycle_comp_map, ofCocycle]
+      ofCocycle (c.comapOfEq g (by rw [MonoidHom.comp_assoc, hg])) :=
+  ext_apply fun _ f γ ↦ by
+    rw [comap_apply, ofCocycle_apply, ofCocycle_apply]
+    have e (δ : Γ) : c.toSemidirectHom (g δ) =
+        (c.comapOfEq g (by rw [MonoidHom.comp_assoc, hg])).toSemidirectHom δ :=
+      SemidirectProduct.ext (by simp) (by simp [← hg])
+    exact congrArg (f.val R) (funext fun i ↦ e (γ i))
+
+/-- The homomorphism of the excursion family of `c` is the evaluation at `c`. -/
+@[simp]
+theorem homEquiv_symm_ofCocycle {Γ : Type w} [Group Γ] {q : Γ →* Q}
+    (c : CrossedCocycle ((φ R).comp q)) :
+    homEquiv.symm (ofCocycle (hφ := hφ) c) = evalCocycle c :=
+  hom_ext fun γ f ↦ by rw [homEquiv_symm_ι, ofCocycle_apply, evalCocycle_ι]
 
 end Cocycle
 

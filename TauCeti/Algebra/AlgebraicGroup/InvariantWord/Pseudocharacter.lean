@@ -92,7 +92,7 @@ def excursionFamilyEquiv {Γ A : Type*} [MulOne Γ] [Semiring A] [Algebra O A] :
   toFun Θ :=
     { toAlgHom n := (Θ.toAlgHom n).comp toPointInvariants
       toAlgHom_reindexInvariants ζ f γ := by simp
-      toAlgHom_mergeInvariants f γ := by simp [Θ.toAlgHom_substitute_mulLast] }
+      toAlgHom_mergeInvariants f γ := by simp }
   invFun Θ :=
     { toAlgHom n := (Θ.toAlgHom n).comp (ofPointInvariants 1)
       toAlgHom_componentFunctions g γ := by

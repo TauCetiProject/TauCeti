@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Pseudocharacter
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
-import TauCeti.RingTheory.PiTensorProduct.Equiv
 
 /-!
 # The word algebra of an infinite cyclic group for the multiplicative group
