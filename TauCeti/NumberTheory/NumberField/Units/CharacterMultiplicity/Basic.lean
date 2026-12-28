@@ -9,9 +9,9 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.CharacterMultiplicity
 public import TauCeti.NumberTheory.NumberField.Units.Log.BaseChange
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.LinearAlgebra.FreeModule.PID
 import TauCeti.NumberTheory.NumberField.Units.TensorProduct
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
@@ -66,8 +66,9 @@ totally real, then `R ⊗[ℤ] (𝓞 L)ˣ` is free, and so is its `χ`-eigenspac
   in the units is the unit rank of `F`.
 * `TauCeti.NumberField.Units.finrank_charEigenspace_units_eq_card_infinitePlace`: the multiplicity
   of a nontrivial even character in the units is the number of infinite places of `F`.
-* `TauCeti.NumberField.Units.free_charEigenspace_units`: over a principal ideal domain in which
-  the number of roots of unity of `L` is a unit, the eigenspaces of the units are free.
+* `TauCeti.NumberField.Units.free_charEigenspace_units`: over a principal ideal ring without zero
+  divisors in which the number of roots of unity of `L` is a unit, the eigenspaces of the units are
+  free.
 * `TauCeti.NumberField.Units.nonempty_charEigenspace_units_linearEquiv`: the eigenspace of the
   units for a nontrivial even character is then free on the infinite places of `F`, and
   `TauCeti.NumberField.Units.nonempty_charEigenspace_units_linearEquiv_rat`: free of rank one for
@@ -190,17 +191,16 @@ theorem finrank_charEigenspace_units_eq_card_infinitePlace [IsGalois F L] {χ : 
   rw [finrank_charEigenspace_units χ hχ,
     finrank_charEigenspace_ofMulAction_infinitePlace_eq_card heven]
 
-omit [CharZero R] in
-/-- **The eigenspaces of the units are free** over a principal ideal domain `R` in which the number
-of roots of unity of `L` is a unit, for instance over `ℤ_p` for an odd prime `p` when `L` has a real
-place: then `R ⊗[ℤ] (𝓞 L)ˣ` is free of finite rank (`TauCeti.NumberField.Units.free_tensorProduct`),
-and so is each of its submodules. -/
-theorem free_charEigenspace_units [IsPrincipalIdealRing R] (h : IsUnit (torsionOrder L : R))
-    (χ : (L ≃ₐ[K] L) →* Rˣ) :
+omit [IsDomain R] [CharZero R] in
+/-- **The eigenspaces of the units are free** over a principal ideal ring `R` without zero divisors
+in which the number of roots of unity of `L` is a unit, for instance over `ℤ_p` for an odd prime `p`
+when `L` has a real place: then `R ⊗[ℤ] (𝓞 L)ˣ` is free
+(`TauCeti.NumberField.Units.free_tensorProduct`), and so is each of its submodules. -/
+theorem free_charEigenspace_units [NoZeroDivisors R] [IsPrincipalIdealRing R]
+    (h : IsUnit (torsionOrder L : R)) (χ : (L ≃ₐ[K] L) →* Rˣ) :
     Module.Free R (((ofMulDistribMulAction (L ≃ₐ[K] L) (𝓞 L)ˣ).baseChange R).charEigenspace χ) := by
   have := free_tensorProduct L R h
-  -- a submodule of a free module of finite rank over a principal ideal domain is free
-  exact .of_basis (Submodule.basisOfPid (Free.chooseBasis R (R ⊗[ℤ] Additive (𝓞 L)ˣ)) _).2
+  exact Submodule.free_of_isPrincipalIdealRing _
 
 /-- **The `χ`-part of the units is free.** Let `L/F` be a finite Galois extension of number fields
 and `R` a principal ideal domain of characteristic zero in which the number of roots of unity of `L`
