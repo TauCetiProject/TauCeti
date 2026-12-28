@@ -10,6 +10,7 @@ public import TauCeti.Algebra.SteenrodAlgebra.Admissible.Bockstein
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.BigOperators.Group.List.Filter
 import TauCeti.Algebra.HopfAlgebra.Milnor.ReducedPower
 import TauCeti.Algebra.SteenrodAlgebra.OddPrime.MilnorExterior
@@ -236,20 +237,12 @@ theorem span_bocksteinProd :
       (insert bockstein (Set.range reducedPower) : Set (OddPrimeSteenrodAlgebra p)) := by
     rw [adjoin_insert_bockstein_range_reducedPower]
     exact Algebra.mem_top
-  suffices ∀ u ∈ U, a * u ∈ U by
-    simpa using this 1 (Submodule.subset_span ⟨⟨(0, []), by simp⟩, by simp⟩)
-  induction ha using Algebra.adjoin_induction with
-  | mem a ha =>
-    refine fun u hu ↦ hmul a (fun e l hl ↦ ?_) hu
-    obtain rfl | ⟨i, rfl⟩ := ha
-    · exact hle _ (bockstein_mul_mem (bocksteinProd_mem_admissibleSpan hl rfl))
-    · exact hle _ (reducedPower_mul_mem _ i _ (bocksteinProd_mem_admissibleSpan hl rfl))
-  | algebraMap r =>
-    intro u hu
-    rw [← Algebra.smul_def]
-    exact U.smul_mem r hu
-  | add a b _ _ ha hb => exact fun u hu ↦ by rw [add_mul]; exact add_mem (ha u hu) (hb u hu)
-  | mul a b _ _ ha hb => exact fun u hu ↦ by rw [mul_assoc]; exact ha _ (hb u hu)
+  have h₁ : 1 ∈ U := Submodule.subset_span ⟨⟨(0, []), by simp⟩, by simp⟩
+  suffices a • 1 ∈ U by simpa using this
+  refine U.smul_mem_of_mem_adjoin ?_ ha h₁
+  rintro _ (rfl | ⟨i, rfl⟩) u hu <;> rw [smul_eq_mul] <;> refine hmul _ (fun e l hl ↦ ?_) hu
+  · exact hle _ (bockstein_mul_mem (bocksteinProd_mem_admissibleSpan hl rfl))
+  · exact hle _ (reducedPower_mul_mem _ i _ (bocksteinProd_mem_admissibleSpan hl rfl))
 
 /-! ### The leading term of the action of an admissible product -/
 
