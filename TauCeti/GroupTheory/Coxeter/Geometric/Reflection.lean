@@ -474,13 +474,7 @@ theorem geometricRepresentation_simple_mem_posGeometricRoots {β : I →₀ ℝ}
 theorem geometricRepresentation_simple_ne_single {β : I →₀ ℝ} (hβ : 0 ≤ β) {i : I} :
     cs.geometricRepresentation (cs.simple i) β ≠ Finsupp.single i 1 := by
   rw [geometricRepresentation_simple]
-  intro h
-  have hinv : M.geometricReflection i (M.geometricReflection i β) = β :=
-    LinearMap.congr_fun (M.geometricReflection_mul_self i) β
-  rw [h, M.geometricReflection_apply_single_self] at hinv
-  have hβi := hβ i
-  rw [← hinv] at hβi
-  norm_num at hβi
+  exact M.geometricReflection_ne_single hβ
 
 /-- **A simple root is not a positive combination of another positive root and a nonnegative
 vector**: if `αᵢ = a α + b β` with `a > 0`, `b ≥ 0`, `α` a positive root and `β ≥ 0`, then

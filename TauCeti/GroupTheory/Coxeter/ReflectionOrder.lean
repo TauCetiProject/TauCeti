@@ -120,10 +120,7 @@ variable {cs}
 /-- The **reverse** `t ≺' t' ↔ t' ≺ t` of a reflection order is a reflection order. -/
 def reverse (o : cs.ReflectionOrder) : cs.ReflectionOrder where
   lt t t' := o.lt t' t
-  isStrictTotalOrder :=
-    { trichotomous a b h₁ h₂ := Std.Trichotomous.trichotomous a b h₂ h₁
-      irrefl a := Std.Irrefl.irrefl (r := o.lt) a
-      trans _ _ _ h₁ h₂ := _root_.trans h₂ h₁ }
+  isStrictTotalOrder := inferInstanceAs (IsStrictTotalOrder _ (Function.swap o.lt))
   lt_and_lt_of_eq_smul_add_smul hα hβ hγ _ _ ha hb hγab h :=
     (o.lt_and_lt_of_eq_smul_add_smul hβ hα hγ hb ha (by rw [hγab, add_comm]) h).symm
 
@@ -172,14 +169,6 @@ private theorem normRoot_injective : Function.Injective (normRoot (cs := cs)) :=
   exact Subtype.ext (eq_of_degree_inv_smul_eq (cs.posGeometricRootsEquiv.symm t).property
     (cs.posGeometricRootsEquiv.symm t').property h)
 
-private theorem isStrictTotalOrder_lex [LinearOrder I] :
-    IsStrictTotalOrder {t : W | cs.IsReflection t}
-      (fun t t' ↦ toLex (normRoot t) < toLex (normRoot t')) where
-  trichotomous _ _ h₁ h₂ := normRoot_injective (toLex.injective (not_lt.1 h₂ |>.antisymm
-    (not_lt.1 h₁)))
-  irrefl _ := lt_irrefl _
-  trans _ _ _ := lt_trans
-
 private theorem lt_and_lt_lex [LinearOrder I] {α β γ : I →₀ ℝ} (hα : α ∈ cs.posGeometricRoots)
     (hβ : β ∈ cs.posGeometricRoots) (hγ : γ ∈ cs.posGeometricRoots) {a b : ℝ} (ha : 0 < a)
     (hb : 0 < b) (hγab : γ = a • α + b • β)
@@ -209,7 +198,8 @@ through the lexicographic order (`Finsupp.Lex`) of their normalised positive roo
 where the height `ht β = Σᵢ βᵢ` is `Finsupp.degree β`. -/
 noncomputable def lex [LinearOrder I] : cs.ReflectionOrder where
   lt t t' := toLex (normRoot t) < toLex (normRoot t')
-  isStrictTotalOrder := isStrictTotalOrder_lex
+  isStrictTotalOrder :=
+    InvImage.isStrictTotalOrder (r := (· < ·)) (toLex.injective.comp normRoot_injective)
   lt_and_lt_of_eq_smul_add_smul hα hβ hγ _ _ ha hb hγab h := by
     simpa only [normRoot_posGeometricRootsEquiv] using
       lt_and_lt_lex hα hβ hγ ha hb hγab (by simpa only [normRoot_posGeometricRootsEquiv] using h)
@@ -372,7 +362,7 @@ theorem upperConj_lt_simple
       o.lt ⟨cs.simple i, cs.isReflection_simple i⟩ t)
     {t : {t : W | cs.IsReflection t}} (ht : (t : W) ≠ cs.simple i) :
     (o.upperConj i h).lt t ⟨cs.simple i, cs.isReflection_simple i⟩ :=
-  ⟨ht, Or.inl rfl⟩
+  (o.upperConj_lt_iff i h _ _).2 ⟨ht, Or.inl rfl⟩
 
 /-- The simple reflection `sᵢ` is the least element of
 `CoxeterSystem.ReflectionOrder.lowerConj`. -/
@@ -381,7 +371,7 @@ theorem lowerConj_simple_lt
       o.lt t ⟨cs.simple i, cs.isReflection_simple i⟩)
     {t : {t : W | cs.IsReflection t}} (ht : (t : W) ≠ cs.simple i) :
     (o.lowerConj i h).lt ⟨cs.simple i, cs.isReflection_simple i⟩ t :=
-  ⟨ht, Or.inl rfl⟩
+  (o.lowerConj_lt_iff i h _ _).2 ⟨ht, Or.inl rfl⟩
 
 /-- **Lowering undoes raising**: `CoxeterSystem.ReflectionOrder.lowerConj` is inverse to
 `CoxeterSystem.ReflectionOrder.upperConj`. -/

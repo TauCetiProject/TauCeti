@@ -35,7 +35,8 @@ The file also records the elementary properties of the set of roots, the orbit o
 it is stable under `W` and under negation, its vectors are nonzero of norm one for the canonical
 form (which need not be positive definite), so the only roots proportional to a root `β` are `±β`,
 each of them is positive or negative, the only positive root supported at `i` is the simple root
-`αᵢ`, and a simple reflection permutes the positive roots other than its own simple root.
+`αᵢ`, and a simple reflection `sᵢ` sends no nonnegative vector to `αᵢ` and permutes the positive
+roots other than `αᵢ`.
 
 ## Main definitions
 
@@ -56,6 +57,23 @@ each of them is positive or negative, the only positive root supported at `i` is
 -/
 
 public section
+
+namespace CoxeterMatrix
+
+variable {I : Type*} (M : CoxeterMatrix I)
+
+/-- A simple reflection `sᵢ` sends no nonnegative vector to `αᵢ`, since `sᵢ αᵢ = -αᵢ`. -/
+theorem geometricReflection_ne_single {v : I →₀ ℝ} (hv : 0 ≤ v) {i : I} :
+    M.geometricReflection i v ≠ Finsupp.single i 1 := by
+  intro h
+  have hinv : M.geometricReflection i (M.geometricReflection i v) = v :=
+    LinearMap.congr_fun (M.geometricReflection_mul_self i) v
+  rw [h, M.geometricReflection_apply_single_self] at hinv
+  have hvi := hv i
+  rw [← hinv] at hvi
+  norm_num at hvi
+
+end CoxeterMatrix
 
 namespace CoxeterSystem
 
@@ -240,12 +258,9 @@ theorem bijOn_geometricReflection_geometricRoots (i : I) :
       {v | v ∈ cs.geometricRoots ∧ 0 < v ∧ v ≠ Finsupp.single i 1}
       {v | v ∈ cs.geometricRoots ∧ 0 < v ∧ v ≠ Finsupp.single i 1} := by
     rintro v ⟨hv, hpos, hne⟩
-    refine ⟨(cs.geometricReflection_apply_mem_geometricRoots_iff i).mpr hv,
-      cs.geometricReflection_pos_of_mem_geometricRoots hv hpos hne, fun h ↦ ?_⟩
-    have hv' : v = -Finsupp.single i 1 := by
-      rw [← hinv v, h, M.geometricReflection_apply_single_self]
-    rw [hv', neg_pos] at hpos
-    exact (Finsupp.single_nonneg.mpr zero_le_one).not_gt hpos
+    exact ⟨(cs.geometricReflection_apply_mem_geometricRoots_iff i).mpr hv,
+      cs.geometricReflection_pos_of_mem_geometricRoots hv hpos hne,
+      M.geometricReflection_ne_single hpos.le⟩
   exact Set.InvOn.bijOn ⟨fun v _ ↦ hinv v, fun v _ ↦ hinv v⟩ hmaps hmaps
 
 end CoxeterSystem
