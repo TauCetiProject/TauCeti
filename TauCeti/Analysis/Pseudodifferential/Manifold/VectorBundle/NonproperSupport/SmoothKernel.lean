@@ -292,7 +292,8 @@ theorem
     { toFun s := ContMDiffSection.trivialConst _ M ∞ (∫ y, (s y : ℂ) ∂μ)
       map_add' s t := by
         rw [← map_add]
-        exact congrArg _ (integral_add (hint s) (hint t))
+        exact congrArg _ ((integral_congr_ae (.of_forall fun y ↦ BundleTest.add_apply s t y)).trans
+          (integral_add (hint s) (hint t)))
       map_smul' c s := ContMDiffSection.ext fun x ↦ by
         simpa using integral_const_mul c fun y ↦ (s y : ℂ) }
   have hA (s x) : A s x = ∫ y, (s y : ℂ) ∂μ := ContMDiffSection.trivialConst_apply _ x

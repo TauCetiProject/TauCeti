@@ -475,9 +475,11 @@ theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [No
       comp_mem_sectionClassicalPseudodifferentialOperators (P := P) (R := R) hR hP) :
     sectionPseudodifferentialCLM (R ∘ₗ P) hRP =
       (sectionPseudodifferentialCLM R hR).comp (sectionPseudodifferentialCLM P hP) :=
-  ContinuousLinearMap.ext fun s ↦ LinearMap.congr_fun
-    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hR).1.testLinearMap_comp
-      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1) s
+  ContinuousLinearMap.ext fun s ↦ by
+    simp only [ContinuousLinearMap.comp_apply, sectionPseudodifferentialCLM_eq_testLinearMap]
+    exact LinearMap.congr_fun
+      ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hR).1.testLinearMap_comp
+        (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1) s
 
 /-- **Pseudodifferential operators have compactly supported outputs.** For every compact `L ⊆ M`
 there is a compact `L' ⊆ M` containing the supports of the `P t` for all bundle tests `t` of `E`

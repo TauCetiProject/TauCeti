@@ -95,8 +95,8 @@ private theorem smul_sub_locallyFiniteSum_comp_toSection_comp_cutoff (hS : Local
     (hγ : HasCompactSupport γ) (hγh : ∀ i, HasCompactSupport ⇑((1 - h i) * γ)) :
     f • ((A - ContMDiffSection.locallyFiniteSum
         (fun i ↦ g i • (A ∘ₗ BundleTest.cutoff V E (h i) (hh i)))
-        (locallyFinite_smul_apply_ne_zero (hS.subset hgS) _) ∘ₗ BundleTest.toSection ℂ _ V E) ∘ₗ
-          BundleTest.cutoff V E γ hγ) =
+        (ContMDiffSection.locallyFinite_smul_apply_ne_zero (hS.subset hgS) _) ∘ₗ
+          BundleTest.toSection ℂ _ V E) ∘ₗ BundleTest.cutoff V E γ hγ) =
       ∑ i ∈ (hS.finite_nonempty_inter_compact hf.isCompact).toFinset,
         (f * g i) • (A ∘ₗ BundleTest.cutoff V E ((1 - h i) * γ) (hγh i)) := by
   refine LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_
@@ -168,7 +168,7 @@ theorem IsTestSectionProperlySupported.existsUnique_comp_toSection_eq [SigmaComp
       𝓘(ℝ, CoordinateSpace n)
   set T := fun i ↦ A ∘ₗ BundleTest.cutoff V E (χ i) (hχ i)
   set P := ContMDiffSection.locallyFiniteSum (fun i ↦ g i • T i)
-    (locallyFinite_smul_apply_ne_zero (hS.subset hgS) T)
+    (ContMDiffSection.locallyFinite_smul_apply_ne_zero (hS.subset hgS) T)
   have hP (s x) : P s x = ∑ᶠ i, g i x • A (BundleTest.cutoff V E (χ i) (hχ i) s) x := by
     simp [P, T]
   have hPA : P ∘ₗ BundleTest.toSection ℂ _ V E = A := by
@@ -223,7 +223,7 @@ theorem exists_mem_sub_comp_toSection_mem_testSectionSmoothingPseudodifferential
   -- The properly supported part is `∑ᵢ gᵢ A hᵢ`.
   set T := fun i ↦ A ∘ₗ BundleTest.cutoff V E (h i) (hhc i)
   set P := ContMDiffSection.locallyFiniteSum (fun i ↦ g i • T i)
-    (locallyFinite_smul_apply_ne_zero (hS.subset hgS) T)
+    (ContMDiffSection.locallyFinite_smul_apply_ne_zero (hS.subset hgS) T)
   have hsupp (i s) : ((g i • T i) s).tsupport ⊆ S i :=
     (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
       (inter_subset_left.trans (hgS i))
