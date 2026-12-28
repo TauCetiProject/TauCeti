@@ -67,22 +67,8 @@ section Linear
 
 open scoped ModuleCat.Algebra
 
-variable (R : Type*) [CommRing R] [Algebra R A]
-
-/-- For an algebra over a commutative ring `R`, the functor `M ↦ eM` is `R`-linear. -/
-instance linear_cornerFunctor : (he.cornerFunctor.{v}).Linear R where
-  map_smul {M N} f r := by
-    ext x
-    have hx : e • f.hom x.val = f.hom x.val := by
-      rw [← map_smul, he.smul_eq_self_of_mem_smul_top x.property]
-    refine Subtype.ext ((he.coe_cornerFunctor_map_hom_apply (r • f) x).trans
-      (.trans ?_ (congrArg ((r • e) • ·) (he.coe_cornerFunctor_map_hom_apply f x).symm)))
-    -- on `eN`, a scalar `r` acts as the element `r • e` of the corner
-    change algebraMap R A r • f.hom x.val = (r • e) • f.hom x.val
-    rw [Algebra.smul_def, mul_smul, hx]
-
 /-- Over an `R`-algebra identified with the corner algebra, the functor `M ↦ eM` is `R`-linear. -/
-theorem linear_restrictScalars_corner {R} [CommRing R] [Algebra R A] [Algebra R B]
+theorem linear_restrictScalars_corner {R : Type*} [CommRing R] [Algebra R A] [Algebra R B]
     (φ : B ≃ₐ[R] he.Corner) :
     (he.cornerFunctor.{v} ⋙ ModuleCat.restrictScalars φ.toRingEquiv.toRingHom).Linear R :=
   have : (ModuleCat.restrictScalars.{v} φ.toRingEquiv.toRingHom).Linear R :=
@@ -144,11 +130,7 @@ theorem finite_corner_smul_top (R : Type*) [CommRing R] [Algebra R A] [Module.Fi
   let : Module R M := Module.compHom M (algebraMap R A)
   have : IsScalarTower R A M := .of_compHom R A M
   have : Module.Finite R M := .trans A M
-  -- over `R`, the piece `eM` is the image of `M` under `m ↦ e • m`
-  have : Module.Finite R ↥(e • (⊤ : Submodule R M)) :=
-    .of_surjective (TauCeti.smulTopRetraction e) fun x ↦
-      ⟨x.val, Subtype.ext <| (TauCeti.coe_smulTopRetraction_apply e x.val).trans
-        (he.smul_eq_self_of_mem_smul_top x.property)⟩
+  have : Module.Finite R ↥(e • (⊤ : Submodule R M)) := Submodule.finite_smul_top e
   have : Module.Finite he.Corner ↥(e • (⊤ : Submodule R M)) := .of_restrictScalars_finite R _ _
   -- the pieces formed with `R`-submodules and with additive subgroups agree
   let f : ↥(e • (⊤ : Submodule R M)) →ₗ[he.Corner] ↥(e • (⊤ : Submodule ℤ M)) :=
