@@ -160,7 +160,8 @@ private theorem mul_eq_toConv_mul'_rTensor {f g : WithConv ((H ⊗[k] H) ⊗[k] 
   simp only [Repr.tmul_index, Repr.tmul_left, Repr.tmul_right, Finset.sum_product, hf, hg]
   rw [Finset.sum_comm_cycle]
   simpa [ρ.r_mul_tmul x y (ℛ k z)] using Finset.sum_congr rfl fun l _ ↦
-    sum_counit_mul_counit (ℛ k x) (ℛ k y) (ρ.r ∘ₗ (TensorProduct.mk k H H).flip ((ℛ k z).left l))
+    sum_counit_mul_map_mul_counit_mul_map (ℛ k x) (ℛ k y)
+      (ρ.r ∘ₗ (TensorProduct.mk k H H).flip ((ℛ k z).left l))
       (ρ.r ∘ₗ (TensorProduct.mk k H H).flip ((ℛ k z).right l))
 
 /-- The product `r₂₃ * r₁₃` is the pullback of `r` along `μᵒᵖ ⊗ id`. -/

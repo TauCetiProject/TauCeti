@@ -127,7 +127,8 @@ theorem comul_eq_lTensor_lift_lTensor_comul (a : A) :
     LinearMap.id_apply]
 
 /-- `Σ ε(y₁) p(x₁) ε(x₂) q(y₂) = p(x) q(y)`. -/
-theorem sum_counit_mul_counit {B κ : Type*} [AddCommMonoid B] [Module R B] [Coalgebra R B]
+theorem sum_counit_mul_map_mul_counit_mul_map {B κ : Type*}
+    [AddCommMonoid B] [Module R B] [Coalgebra R B]
     {x : A} {y : B} (rx : Repr R x ι) (ry : Repr R y κ)
     (p : A →ₗ[R] R) (q : B →ₗ[R] R) :
     ∑ i ∈ rx.index, ∑ j ∈ ry.index, counit (R := R) (ry.left j) * p (rx.left i) *

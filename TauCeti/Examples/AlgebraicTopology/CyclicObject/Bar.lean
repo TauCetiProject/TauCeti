@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.CyclicObject.Bar.CoordinateAxes
+public import TauCeti.AlgebraicTopology.CyclicObject.Bar.CoordinateAxes.Basic
 import Mathlib.Tactic.DeriveFintype
 import Mathlib.Tactic.FinCases
 

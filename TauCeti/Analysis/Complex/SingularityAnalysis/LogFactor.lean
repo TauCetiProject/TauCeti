@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The logarithmic factor and the standard functions of singularity analysis
@@ -211,10 +212,7 @@ theorem exists_one_lt_re_logFactor_pos :
   · exact re_logFactor_pos_of_re_lt_one h
   refine re_logFactor_pos_of_norm_one_sub_le hz ?_
   -- `‖1 - z‖ ^ 2 = 1 - 2 re z + ‖z‖ ^ 2 ≤ 1 - 2 + (1 + 1 / 100) ^ 2 ≤ (1 / 6) ^ 2`
-  have hsq : ‖1 - z‖ ^ 2 = 1 - 2 * z.re + ‖z‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, sub_re, sub_im, one_re,
-      one_im]
-    ring
+  have hsq : ‖1 - z‖ ^ 2 = 1 - 2 * z.re + ‖z‖ ^ 2 := RCLike.norm_one_sub_sq z
   have hzR2 : ‖z‖ ^ 2 ≤ (1 + 1 / 100) ^ 2 := pow_le_pow_left₀ (norm_nonneg z) hzR.le 2
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num) two_ne_zero).1 ?_
   linarith
