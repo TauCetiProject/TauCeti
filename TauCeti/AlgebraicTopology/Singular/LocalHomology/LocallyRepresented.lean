@@ -124,9 +124,11 @@ theorem eventually_eq [T2Space M] (h : IsLocallyRepresentedAt N p k α y₀)
     ∀ᶠ y in 𝓝 y₀, α y = α' y := by
   obtain ⟨U, hU, β, hβ⟩ := h
   obtain ⟨V, hV, γ, hγ⟩ := h'
+  rw [← nhdsSet_singleton] at hU hV
   obtain ⟨W, hW, hWU, hWV, hβγ⟩ :=
-    exists_mem_nhds_localHomologyRestriction_eq_localHomologyRestriction hU hV β γ
+    exists_mem_nhdsSet_localHomologyRestriction_eq_localHomologyRestriction hU hV β γ
       (hβ.self_of_nhds.2.trans (h₀.trans hγ.self_of_nhds.2.symm))
+  rw [nhdsSet_singleton] at hW
   filter_upwards [hβ, hγ, hp.eventually_mem hW] with y ⟨_, hy⟩ ⟨_, hy'⟩ hyW
   rw [← hy, ← hy', ← localHomologyRestriction_comp_apply N (singleton_subset_iff.2 hyW) hWU, hβγ,
     localHomologyRestriction_comp_apply]
@@ -252,13 +254,15 @@ theorem localHomologyIso {M' : Type w} [TopologicalSpace M'] [T2Space M] [T1Spac
     (hφ.injective.preimage_image V).subset
   have hjV₀ : j '' V ∈ 𝓝 (p y₀) := (hj.isOpenMap V hV).mem_nhds ⟨s₀, hs₀, rfl⟩
   -- The image in `M` agrees with the class representing `α` at `p y₀`, hence near `p y₀`.
+  rw [← nhdsSet_singleton] at hU hjV₀
   obtain ⟨W, hW, hWU, hWV, hWeq⟩ :=
-    exists_mem_nhds_localHomologyRestriction_eq_localHomologyRestriction hU hjV₀ βU
+    exists_mem_nhdsSet_localHomologyRestriction_eq_localHomologyRestriction hU hjV₀ βU
       (localHomologyMap N j hjV k β) (by
         rw [hβU.self_of_nhds.2, ← ha, hβ]
         simp only [← ConcreteCategory.comp_apply, localHomologyMap_comp_localHomologyRestriction,
           localHomologyRestriction_comp_localHomologyMap]
         exact congr($(localHomologyRestriction_comp_localHomologyMap N j _ hjs k) β'))
+  rw [nhdsSet_singleton] at hW
   refine ⟨Φ.sourceRestrict '' V, (hφ.isOpenMap V hV).mem_nhds
     ⟨s₀, hs₀, (Φ.sourceRestrict_apply s₀).trans hy₀'⟩, localHomologyMap N _ hφV k β, ?_⟩
   filter_upwards [hα', hβU, hp.eventually_mem hW] with y ⟨hy, hy', hyα⟩ ⟨hyU, hyβ⟩ hyW

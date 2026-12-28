@@ -32,8 +32,8 @@ two things:
 In a Hausdorff space compact sets are closed, so the neighbourhoods of any set `A` form such a
 family (`TauCeti.exists_mem_nhdsSet_localHomologyRestriction_eq` and
 `TauCeti.exists_mem_nhdsSet_localHomologyRestriction_eq_zero`), two classes along neighbourhoods
-of a point which agree at the point agree along a smaller neighbourhood
-(`TauCeti.exists_mem_nhds_localHomologyRestriction_eq_localHomologyRestriction`), and local
+of `A` which agree along `A` agree along a smaller neighbourhood
+(`TauCeti.exists_mem_nhdsSet_localHomologyRestriction_eq_localHomologyRestriction`), and local
 homology along `A` vanishes once it vanishes along sets between `A` and any of its neighbourhoods
 (`TauCeti.isZero_localHomology_of_forall_mem_nhdsSet`).  For a compact subset `A` of a
 manifold this is the compactness step in the computation of `Hₖ(M, M ∖ A)`: it reduces statements
@@ -176,21 +176,20 @@ theorem exists_mem_nhdsSet_localHomologyRestriction_eq_zero {U : Set M} (hU : U 
   exact ⟨_, (OrderDual.ofDual V).property, hUV, hV⟩
 
 variable {N k} in
-/-- **Two classes which agree at a point agree near it.** In a Hausdorff space, classes of
-`Hₖ(M, M ∖ U)` and `Hₖ(M, M ∖ V)`, for neighbourhoods `U` and `V` of `x`, with the same restriction
-to `x` have the same restriction to some neighbourhood of `x`. -/
-theorem exists_mem_nhds_localHomologyRestriction_eq_localHomologyRestriction {x : M}
-    {U V : Set M} (hU : U ∈ 𝓝 x) (hV : V ∈ 𝓝 x) (β : (localHomology N U k : ModuleCat.{w} Λ))
+/-- **Two classes which agree along a set agree near it.** In a Hausdorff space, classes of
+`Hₖ(M, M ∖ U)` and `Hₖ(M, M ∖ V)`, for neighbourhoods `U` and `V` of `A`, with the same restriction
+to `A` have the same restriction to some neighbourhood of `A`. -/
+theorem exists_mem_nhdsSet_localHomologyRestriction_eq_localHomologyRestriction
+    {U V : Set M} (hU : U ∈ 𝓝ˢ A) (hV : V ∈ 𝓝ˢ A) (β : (localHomology N U k : ModuleCat.{w} Λ))
     (γ : (localHomology N V k : ModuleCat.{w} Λ))
-    (h : localHomologyRestriction N (singleton_subset_iff.2 (mem_of_mem_nhds hU)) k β =
-      localHomologyRestriction N (singleton_subset_iff.2 (mem_of_mem_nhds hV)) k γ) :
-    ∃ W ∈ 𝓝 x, ∃ (hWU : W ⊆ U) (hWV : W ⊆ V),
+    (h : localHomologyRestriction N (subset_of_mem_nhdsSet hU) k β =
+      localHomologyRestriction N (subset_of_mem_nhdsSet hV) k γ) :
+    ∃ W ∈ 𝓝ˢ A, ∃ (hWU : W ⊆ U) (hWV : W ⊆ V),
       localHomologyRestriction N hWU k β = localHomologyRestriction N hWV k γ := by
-  obtain ⟨W, hW, hWUV, h0⟩ := exists_mem_nhdsSet_localHomologyRestriction_eq_zero N k (A := {x})
-    (by rw [nhdsSet_singleton]; exact Filter.inter_mem hU hV)
+  obtain ⟨W, hW, hWUV, h0⟩ := exists_mem_nhdsSet_localHomologyRestriction_eq_zero N k
+    (Filter.inter_mem hU hV)
     (localHomologyRestriction N inter_subset_left k β -
       localHomologyRestriction N inter_subset_right k γ) (by simpa [sub_eq_zero] using h)
-  rw [nhdsSet_singleton] at hW
   exact ⟨W, hW, hWUV.trans inter_subset_left,
     hWUV.trans inter_subset_right, by simpa [sub_eq_zero] using h0⟩
 
