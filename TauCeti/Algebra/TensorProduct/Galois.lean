@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
@@ -67,6 +68,9 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   contraction.
 * `Ideal.map_comap_includeLeft_eq_of_forall_map_mem`: the same for the tensor product with the
   algebra as the left factor.
+* `Algebra.IsPushout.mem_range_algebraMap_iff_forall_apply_eq` and
+  `Ideal.map_comap_algebraMap_eq_of_forall_apply_mem`: the descriptions of fixed elements and of
+  stable ideals for any pushout `B` of `A` and `L` over `k`, in place of the tensor product.
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
   extension are exactly the stable ones, and each arises from a unique subspace.
 * `LinearMap.existsUnique_baseChange_eq_iff`: a linear map between scalar extensions descends
@@ -161,6 +165,62 @@ theorem tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq (x : L ⊗[k] A)
     tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (L ≃ₐ[k] L) x
 
 end TauCeti.GaloisDescent
+
+namespace Algebra.IsPushout
+
+section Semiring
+
+variable (k L A B : Type*) [CommSemiring k] [CommSemiring L] [CommSemiring A] [CommSemiring B]
+  [Algebra k L] [Algebra k A] [Algebra k B] [Algebra L B] [Algebra A B]
+  [IsScalarTower k L B] [IsScalarTower k A B] {G : Type*} [Monoid G] [MulSemiringAction G L]
+
+/-- Let `B` be an algebra over `L` and over `A`, compatibly with algebra structures over `k`, with
+`L` acting faithfully on `B`. If the action of every `g ∈ G` on `L` extends to an endomorphism of
+`B` which is the identity on `A`, then `G` acts on `L` over `k`. -/
+theorem smulCommClass_of_forall_apply_eq [FaithfulSMul L B] {φ : G → B →+* B}
+    (hA : ∀ g a, φ g (algebraMap A B a) = algebraMap A B a)
+    (hL : ∀ g l, φ g (algebraMap L B l) = algebraMap L B (g • l)) : SMulCommClass G k L where
+  smul_comm g c l := by
+    have h : g • algebraMap k L c = algebraMap k L c := FaithfulSMul.algebraMap_injective L B <| by
+      rw [← hL, ← IsScalarTower.algebraMap_apply k L B, IsScalarTower.algebraMap_apply k A B, hA]
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', h]
+
+/-- Let `B` be the pushout of `L` and `A` over `k`, and let `g` act on `L` over `k`. Under the
+identification of `B` with `L ⊗[k] A`, the action of `g` on the scalar factor is the endomorphism
+of `B` which is the identity on `A` and `g` on `L`. -/
+theorem equiv_smul [Algebra.IsPushout k L A B] [SMulCommClass k G L] {g : G} {φ : B →+* B}
+    (hA : ∀ a, φ (algebraMap A B a) = algebraMap A B a)
+    (hL : ∀ l, φ (algebraMap L B l) = algebraMap L B (g • l)) (x : L ⊗[k] A) :
+    equiv k L A B (g • x) = φ (equiv k L A B x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul l a => simp [TensorProduct.smul_tmul', equiv_tmul, hA, hL]
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+end Semiring
+
+/-- Let a group `G` act on `L` with ring of invariants `k`, and let `B` be the pushout of `L` and a
+free `k`-algebra `A` over `k`. An element of `B` comes from `A` exactly when it is fixed by the
+endomorphisms `φ g` of `B` which are the identity on `A` and the action of `g` on `L`. -/
+theorem mem_range_algebraMap_iff_forall_apply_eq (k L : Type*) {A B : Type*} [CommRing k]
+    [CommRing L] [CommRing A] [CommRing B] [Algebra k L] [Algebra k A] [Algebra k B] [Algebra L B]
+    [Algebra A B] [IsScalarTower k L B] [IsScalarTower k A B] [Algebra.IsPushout k L A B]
+    {G : Type*} [Group G] [MulSemiringAction G L] [Algebra.IsInvariant k L G] [Module.Free k A]
+    {φ : G → B →+* B} (hA : ∀ g a, φ g (algebraMap A B a) = algebraMap A B a)
+    (hL : ∀ g l, φ g (algebraMap L B l) = algebraMap L B (g • l)) {b : B} :
+    b ∈ Set.range (algebraMap A B) ↔ ∀ g, φ g b = b := by
+  refine ⟨by rintro ⟨a, rfl⟩ g; exact hA g a, fun h ↦ ?_⟩
+  cases subsingleton_or_nontrivial B
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  have : Module.Free L B := .of_equiv (equiv k L A B).toLinearEquiv
+  have := smulCommClass_of_forall_apply_eq k L A B hA hL
+  have : SMulCommClass k G L := .symm _ _ _
+  obtain ⟨x, rfl⟩ := (equiv k L A B).surjective b
+  obtain ⟨a, rfl⟩ := (TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq
+    G x).mp fun g ↦ (equiv k L A B).injective
+      ((equiv_smul k L A B (hA g) (hL g) x).trans (h g))
+  exact ⟨a, by simp [equiv_tmul]⟩
+
+end Algebra.IsPushout
 
 namespace Submodule
 
@@ -342,6 +402,33 @@ theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
   have h := map_comap_includeRight_eq_of_forall_smul_mem G (I.comap f) hstable
   replace h := congrArg (Ideal.map f) h
   rwa [Ideal.map_map, Ideal.comap_comap, hf, Ideal.map_comap_of_surjective f hsurj] at h
+
+/-- Let a group `G` act on the field `L` with fixed field `k`, and let `B` be the pushout
+of `L` and a `k`-algebra `A` over `k`. An ideal of `B` stable under the endomorphisms `φ g` of `B`
+which are the identity on `A` and the action of `g` on `L` is extended from its contraction to
+`A`. -/
+theorem map_comap_algebraMap_eq_of_forall_apply_mem (k L : Type*) {A B : Type*} [Field k] [Field L]
+    [CommRing A] [CommRing B] [Algebra k L] [Algebra k A] [Algebra k B] [Algebra L B] [Algebra A B]
+    [IsScalarTower k L B] [IsScalarTower k A B] [Algebra.IsPushout k L A B]
+    {G : Type*} [Group G] [MulSemiringAction G L] [Algebra.IsInvariant k L G]
+    {φ : G → B →+* B} (hA : ∀ g a, φ g (algebraMap A B a) = algebraMap A B a)
+    (hL : ∀ g l, φ g (algebraMap L B l) = algebraMap L B (g • l)) (I : Ideal B)
+    (hI : ∀ g, ∀ b ∈ I, φ g b ∈ I) :
+    (I.comap (algebraMap A B)).map (algebraMap A B) = I := by
+  cases subsingleton_or_nontrivial B
+  · exact Subsingleton.elim _ _
+  have := Algebra.IsPushout.smulCommClass_of_forall_apply_eq k L A B hA hL
+  have : SMulCommClass k G L := .symm _ _ _
+  let e : L ⊗[k] A →+* B := (Algebra.IsPushout.equiv k L A B : L ⊗[k] A →+* B)
+  have he (x) : e x = Algebra.IsPushout.equiv k L A B x := rfl
+  have hsurj : Function.Surjective e := (Algebra.IsPushout.equiv k L A B).surjective
+  have hinc : e.comp (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom =
+      algebraMap A B := RingHom.ext fun a ↦ by simp [he, Algebra.IsPushout.equiv_tmul]
+  have h := congrArg (Ideal.map e) (map_comap_includeRight_eq_of_forall_smul_mem G (I.comap e)
+    fun g x hx ↦ by
+      rw [mem_comap, he, Algebra.IsPushout.equiv_smul k L A B (hA g) (hL g)]
+      exact hI g _ hx)
+  rwa [map_map, comap_comap, hinc, map_comap_of_surjective e hsurj] at h
 
 end Ideal
 
