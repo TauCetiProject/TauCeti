@@ -10,7 +10,6 @@ import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.SpectralGap
-import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 
 /-!
 # The adjoint of the compressed inverse of the frozen normal model
@@ -27,8 +26,7 @@ At a vortex, let `Π` project onto the values of the kernel of `L`. The compress
 on the fast complement an explicit Sobolev solution without dividing by the frequency.
 The distinction matters near zero, where the full inverse can diverge.
 
-Testing also on the kernel recovers the full adjoint domain. For the compressed adjoint,
-even a bound on the pairing against fast tests suffices. We use
+For the compressed adjoint, even a bound on the pairing against fast tests suffices. We use
 `LinearMap.exists_comp_eq_of_norm_le` and the Riesz representation theorem to recover
 the datum, then apply the uniform vortex spectral gap of
 `TauCeti.Vortex.exists_pos_forall_mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint`.
@@ -57,26 +55,6 @@ local notation "Y" => WithLp 2 (L² × L²)
 local notation "S" => LinearIsometryEquiv.withLpProdComm 2 ℝ L² L²
 
 variable {a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {x : ℂ → EuclideanSpace ℝ (Fin 4)}
-
-/-- **Sobolev adjoint identity.** For any continuous field with bounded class `a`, the formal
-adjoint of `T_ξ` acts by `T_(conj ξ)` with the two slots interchanged in source and target. -/
-theorem inner_sobolevFrequencyNormalModel_sobolevPairValues (hx : Continuous x)
-    (hax : a =ᵐ[μ⊤] x) (ξ : ℂ) (y z : H¹ × H¹) :
-    ⟪sobolevFrequencyNormalModel a ξ y, S (sobolevPairValues z)⟫ =
-      ⟪sobolevPairValues y, S (sobolevFrequencyNormalModel a (conj ξ) z)⟫ := by
-  simp only [LinearIsometryEquiv.withLpProdComm_apply, WithLp.prod_inner_apply,
-    WithLp.ofLp_fst, WithLp.ofLp_snd,
-    WithLp.toLp_fst, WithLp.toLp_snd, sobolevPairValues_apply,
-    fst_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel,
-    inner_sub_left, inner_add_left, inner_sub_right, inner_add_right]
-  rw [Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues hx hax,
-    real_inner_comm _ (Vortex.sobolevGaugeFixedAdjoint a y.2),
-    ← Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues hx hax z.1 y.2,
-    real_inner_comm _ (Vortex.sobolevGaugeFixedOperator a z.1),
-    ← adjoint_inner_right ((normalFrequencyCoupling ξ).compLpL 2 μ⊤),
-    ← adjoint_inner_right ((pairedFrequencyCoupling ξ).compLpL 2 μ⊤)]
-  simp only [adjoint_compLpL, adjoint_normalFrequencyCoupling, adjoint_pairedFrequencyCoupling]
-  abel
 
 variable (hx : ContDiff ℝ 1 x) (hsol : ∀ z, Vortex.equation x z = 0)
   (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
@@ -126,7 +104,7 @@ theorem adjoint_sobolevPairValues_comp_sobolevNormalModelCompressedInverse (ξ :
   have hflip := (S).inner_map_eq_flip
   rw [LinearIsometryEquiv.withLpProdComm_symm] at hflip
   rw [real_inner_comm, ← inner_model_compressedInverse hx hsol hlim hcov hax ξ (conj ξ),
-    inner_sobolevFrequencyNormalModel_sobolevPairValues hx.continuous hax,
+    inner_sobolevFrequencyNormalModel_sobolevPairValues,
     ← hflip, real_inner_comm, inner_model_compressedInverse hx hsol hlim hcov hax,
     LinearIsometryEquiv.inner_map_map]
 
@@ -161,64 +139,6 @@ theorem forall_inner_sobolevFrequencyNormalModel_eq_iff_of_fastProjection
       sobolevNormalModelCompressedInverse_sobolevFrequencyNormalModel hx hsol hlim hcov hax,
       hy] at ht
     exact ht
-
-omit hx hsol hlim hcov hax in
-/-- **The slow adjoint equation.** For every bounded coefficient with kernel projection `Π`,
-a weak solution satisfies `Π f₁ = b_P(conj ξ) (Π g₂)`. At frequency zero this forces
-the first slot of the datum to be orthogonal to the kernel values. -/
-theorem starProjection_fst_eq_of_forall_inner_sobolevFrequencyNormalModel_eq
-    [((Vortex.sobolevGaugeFixedOperator a).ker.map
-      Vortex.sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
-    {ξ : ℂ} {f g : Y}
-    (h : ∀ y : H¹ × H¹, ⟪sobolevFrequencyNormalModel a ξ y, g⟫ = ⟪sobolevPairValues y, f⟫) :
-    ((Vortex.sobolevGaugeFixedOperator a).ker.map
-      Vortex.sobolevFieldValues.toLinearMap).starProjection f.fst =
-      (pairedFrequencyCoupling (conj ξ)).compLpL 2 μ⊤
-        (((Vortex.sobolevGaugeFixedOperator a).ker.map
-          Vortex.sobolevFieldValues.toLinearMap).starProjection g.snd) := by
-  set K := (Vortex.sobolevGaugeFixedOperator a).ker.map Vortex.sobolevFieldValues.toLinearMap
-  refine ext_inner_left ℝ fun u ↦ ?_
-  obtain ⟨k, hk, hku⟩ := K.starProjection_apply_mem u
-  simp only [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hk hku
-  have ht := h (k, 0)
-  simp only [WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd,
-    fst_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel,
-    sobolevPairValues_apply, hk, map_zero,
-    sub_zero, zero_add, inner_zero_left, add_zero, hku] at ht
-  rw [← starProjection_pairedFrequencyCoupling_compLpL,
-    ← Submodule.inner_starProjection_left_eq_right,
-    ← Submodule.inner_starProjection_left_eq_right, ← ht,
-    ← adjoint_inner_right, adjoint_compLpL, adjoint_pairedFrequencyCoupling]
-
-/-- **The maximal adjoint domain of the frozen model at a vortex.** If an `L²` pair `g`
-satisfies the adjoint equation weakly with an `L²` datum `f`, its components in reverse order
-are Sobolev fields solving the model at the conjugate frequency, and conversely. -/
-theorem forall_inner_sobolevFrequencyNormalModel_eq_iff (ξ : ℂ) (f g : Y) :
-    (∀ y : H¹ × H¹, ⟪sobolevFrequencyNormalModel a ξ y, g⟫ = ⟪sobolevPairValues y, f⟫) ↔
-      ∃ z : H¹ × H¹, S (sobolevPairValues z) = g ∧
-        S (sobolevFrequencyNormalModel a (conj ξ) z) = f := by
-  constructor
-  · intro h
-    have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
-    set K := (Vortex.sobolevGaugeFixedOperator a).ker.map Vortex.sobolevFieldValues.toLinearMap
-    obtain ⟨k, hk, hkg⟩ := K.starProjection_apply_mem g.snd
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hk hkg
-    have hfast := (forall_inner_sobolevFrequencyNormalModel_eq_iff_of_fastProjection
-      hx hsol hlim hcov hax ξ f g).1 (fun y _ ↦ h y)
-    have hslow := starProjection_fst_eq_of_forall_inner_sobolevFrequencyNormalModel_eq h
-    refine ⟨sobolevNormalModelCompressedInverse a (conj ξ) (S f) + (k, 0), ?_, ?_⟩
-    · rw [map_add, map_add, ← hfast, sobolevPairValues_apply]
-      refine (WithLp.ext_iff _).2 (Prod.ext ?_ ?_) <;>
-        simp [LinearIsometryEquiv.withLpProdComm_apply, hkg, K]
-    · rw [map_add, map_add,
-        sobolevFrequencyNormalModel_sobolevNormalModelCompressedInverse hx hsol hlim hcov hax]
-      refine (WithLp.ext_iff _).2 (Prod.ext ?_ ?_) <;>
-        simp only [LinearIsometryEquiv.withLpProdComm_apply, WithLp.ofLp_fst, WithLp.ofLp_snd,
-          WithLp.add_fst, WithLp.add_snd, WithLp.toLp_fst, WithLp.toLp_snd,
-          fst_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel, hk, hkg, K, hslow,
-          map_zero, sub_zero, add_zero, zero_add, sub_add_cancel]
-  · rintro ⟨z, rfl, rfl⟩ y
-    exact inner_sobolevFrequencyNormalModel_sobolevPairValues hx.continuous hax ξ y z
 
 /-! ### Estimates from a bound on the weak pairing -/
 
