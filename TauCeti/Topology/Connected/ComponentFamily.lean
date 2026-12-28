@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Clopen
 public import TauCeti.Topology.ConnectedComponents
-import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.Connected.Clopen
 
 /-!
 # Indexed families of connected components
@@ -132,24 +132,14 @@ theorem _root_.LocallyFinite.isComponentFamily_iUnion {U : ι → Set X} (hf : L
     IsComponentFamily (⋃ a, U a) U where
   nonempty a := (hc a).nonempty
   eq_connectedComponentIn a x hx := by
+    -- Near a point `y` of `U a`, only sets of the family containing `y` occur, and by disjointness
+    -- `U a` is the only one of these.
     refine ((hc a).isPreconnected.subset_connectedComponentIn hx (subset_iUnion U a)).antisymm
-      fun y hy ↦ ?_
-    set C := connectedComponentIn (⋃ a, U a) x
-    have hC : ⋃ b, U b ∩ C = C := by
-      rw [← iUnion_inter, inter_eq_right]
-      exact connectedComponentIn_subset _ _
-    have hxC : x ∈ C := mem_connectedComponentIn (mem_iUnion_of_mem a hx)
-    obtain ⟨b, hyb, -⟩ := mem_iUnion.1 (hC.symm ▸ hy)
-    -- The traces of the sets on the component `C` are linked by a chain of meeting traces, but
-    -- distinct traces do not meet.
-    have hchain := IsPreconnected.transGen_of_iUnion_of_isClosed
-      (hf.subset fun b ↦ inter_subset_left (t := C))
-      (hC.symm ▸ isPreconnected_connectedComponentIn)
-      (fun b ↦ (hU b).inter (hf.isClosed_iUnion hU).connectedComponentIn) a b
-      ⟨x, hx, hxC⟩ ⟨y, hyb, hy⟩
-    have hab : a = b := Relation.transGen_minimal
-      (fun _ _ ⟨z, hk, hl⟩ ↦ hdisj.eq (not_disjoint_iff.2 ⟨z, hk.1, hl.1⟩)) a b hchain
-    exact hab ▸ hyb
+      ((hU a).connectedComponentIn_subset_of_mem_nhdsWithin (fun y hy ↦ ?_) hx)
+    filter_upwards [nhdsWithin_le_nhds (hf.eventually_subset hU y), self_mem_nhdsWithin]
+      with z hz hzU
+    obtain ⟨b, hb⟩ := mem_iUnion.1 hzU
+    exact hdisj.eq (not_disjoint_iff.2 ⟨y, hy.2, hz hb⟩) ▸ hb
   injective a b hab := hdisj.eq fun h ↦ by
     rw [onFun, hab, disjoint_self] at h
     exact (hc b).nonempty.ne_empty h
