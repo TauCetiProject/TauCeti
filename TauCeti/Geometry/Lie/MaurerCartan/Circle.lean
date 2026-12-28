@@ -34,6 +34,9 @@ gauge transformations with values in the circle, or in a central circle of a lar
 * `ContMDiffMap.mpullback_leftMaurerCartanForm_circle`: as forms, `w^* θ = λ_w ξ` for the
   generator `ξ = d(exp)_0 (1)`, that is `λ_w` read in the Lie algebra through
   `TauCeti.circleGroupLieAlgebraEquiv`.
+* `TauCeti.realToCircleLieAlgebra_eq_coe_circleGroupLieAlgebraEquiv_symm`: the real line read in
+  the Lie algebra, `t ↦ t ξ`, is the inverse of the coordinate
+  `TauCeti.circleGroupLieAlgebraEquiv`.
 * `TauCeti.imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv`: the coordinates `Im (ι_* ξ)`
   and `TauCeti.circleGroupLieAlgebraEquiv ξ` of the Lie algebra of the circle agree.
 * `TauCeti.fundamentalLinearMap_circle_apply_eq_smul`: an element `ξ` of the Lie algebra of the
@@ -144,6 +147,16 @@ theorem leftMaurerCartanForm_apply_mfderiv_mul_circleExp {φ : ℝ → ℝ} {u :
   rw [sub_self] at hx
   subst hx
   exact congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (NormedSpace.fromTangentSpace_symm_apply _ _)
+
+/-- The two spellings of `ℝ ≅ u(1)` agree: the real line read in the Lie algebra of the circle,
+`TauCeti.realToCircleLieAlgebra`, is the inverse of the coordinate
+`TauCeti.circleGroupLieAlgebraEquiv`. Both send `t` to `t ξ` for the generator `ξ` of
+`t ↦ exp (t i)`. -/
+theorem realToCircleLieAlgebra_eq_coe_circleGroupLieAlgebraEquiv_symm :
+    realToCircleLieAlgebra =
+      (circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) :=
+  ContinuousLinearMap.ext fun t ↦
+    (realToCircleLieAlgebra_apply t).trans (circleGroupLieAlgebraEquiv_symm_apply t).symm
 
 /-- The two coordinates of the Lie algebra of the circle agree: the imaginary part
 `Im (ι_* ξ)` of the image of `ξ` in `ℂ` (`TauCeti.imCircleLieAlgebra`) is its coordinate

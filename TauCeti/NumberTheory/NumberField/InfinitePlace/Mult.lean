@@ -46,7 +46,8 @@ The same grouping applies to the complex embeddings of a single number field: an
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
 * `NumberField.InfinitePlace.sum_mult_eq_mult_mul_finrank`: `∑_{w ∣ v} m_w = m_v [L : K]`.
 * `NumberField.InfinitePlace.prod_comap_pow_mult`:
-  `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`.
+  `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`, with the additive form
+  `NumberField.InfinitePlace.sum_comap_nsmul_mult`.
 * `NumberField.InfinitePlace.prod_placesAbove_pow_mult`: the same grouping over the places
   `NumberField.InfinitePlace.placesAbove L S` of `L` above a finite set `S` of places of `K`.
 * `NumberField.InfinitePlace.prod_comp_mk`: `∏_φ g(w_φ) = ∏_w g(w) ^ m_w` over the complex
@@ -127,11 +128,12 @@ theorem prod_placesOver_pow_mult_eq_apply_norm [FiniteDimensional K L] (v : Infi
     ← finprod_mem_congr rfl fun w _ ↦ finprod_mem_setOf_mk_eq_norm_apply w y,
     ← finprod_mem_biUnion (t := fun w ↦ {τ : L →+* ℂ | mk τ = w})
       (Set.pairwiseDisjoint_fiber mk _) (finite_placesOver v) fun w _ ↦
-        setOf_mk_eq w ▸ Set.toFinite _,
+        Set.finite_coe_iff.mp (instFiniteEmbeddingAt w),
     ← setOf_mk_comp_algebraMap_eq, ← finprod_mem_setOf_mk_eq_norm_apply v,
     ← finprod_mem_congr rfl fun σ _ ↦ hnorm σ,
     ← finprod_mem_biUnion (t := fun σ ↦ {τ : L →+* ℂ | τ.comp (algebraMap K L) = σ})
-      (Set.pairwiseDisjoint_fiber _ _) (setOf_mk_eq v ▸ Set.toFinite _) fun σ _ ↦ hfin σ]
+      (Set.pairwiseDisjoint_fiber _ _)
+        (Set.finite_coe_iff.mp (instFiniteEmbeddingAt v)) fun σ _ ↦ hfin σ]
   congr 1
   ext τ
   simp
@@ -157,6 +159,9 @@ variable [NumberField K] [NumberField L]
 /-- Grouping the infinite places of `L` by their restriction to `K`: a product over the infinite
 places `w` of `L` of `g (w|_K) ^ m_w` is the product over the infinite places `v` of `K` of
 `g v ^ (m_v [L : K])`. -/
+@[to_additive /-- Grouping the infinite places of `L` by their restriction to `K`: a sum over the
+infinite places `w` of `L` of `m_w • g (w|_K)` is the sum over the infinite places `v` of `K` of
+`(m_v [L : K]) • g v`. -/]
 theorem prod_comap_pow_mult {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
     ∏ w : InfinitePlace L, g (w.comap (algebraMap K L)) ^ w.mult =
       ∏ v : InfinitePlace K, g v ^ (v.mult * finrank K L) := by

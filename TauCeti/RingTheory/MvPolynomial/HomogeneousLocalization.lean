@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Evaluation
 
 /-!
 # Normalized coordinates on polynomial projective charts
@@ -94,46 +95,10 @@ theorem aeval_awayXRatio {n : ℕ} {p : MvPolynomial σ R}
     MvPolynomial.aeval (awayXRatio (R := R) i) p =
       Away.mk _ ((mem_homogeneousSubmodule _ _).mpr (isHomogeneous_X R i)) n p (by simpa using
         hp) := by
-  apply HomogeneousLocalization.val_injective
-  let L := Localization.Away (X i : MvPolynomial σ R)
-  let φ : MvPolynomial σ R →+* L := algebraMap _ _
-  let c : L := IsLocalization.Away.invSelf (X i : MvPolynomial σ R)
-  have hcomp :
-      (algebraMap (Away (homogeneousSubmodule σ R) (X i)) L).comp
-          (MvPolynomial.aeval (awayXRatio (R := R) i)).toRingHom =
-        MvPolynomial.eval₂Hom (φ.comp (C : R →+* MvPolynomial σ R)) (fun j ↦ c * φ (X j)) := by
-    apply ringHom_ext
-    · intro r
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        aeval_C, eval₂Hom_C]
-      rw [HomogeneousLocalization.algebraMap_apply]
-      exact (HomogeneousLocalization.val_algebraMap (homogeneousSubmodule σ R)
-        (Submonoid.powers (X i)) r).trans
-          (IsScalarTower.algebraMap_apply R (MvPolynomial σ R) L r)
-    · intro j
-      simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        aeval_X, eval₂Hom_X'] using val_awayXRatio (R := R) i j
-  have heval : MvPolynomial.eval₂Hom (φ.comp (C : R →+* MvPolynomial σ R))
-      (fun j : σ ↦ φ (X j)) = φ := by
-    apply ringHom_ext <;> simp
-  -- Express evaluation as composition before applying the polynomial homomorphism identity.
-  change ((algebraMap (Away (homogeneousSubmodule σ R) (X i)) L).comp
-    (MvPolynomial.aeval (awayXRatio (R := R) i)).toRingHom) p = _
-  rw [hcomp]
-  -- The homogeneous scaling law is stated for eval₂ rather than its bundled homomorphism.
-  change MvPolynomial.eval₂ (φ.comp C) (fun j ↦ c * φ (X j)) p = _
-  rw [hp.eval₂_const_mul]
-  -- Bundle the remaining evaluation so that the homomorphism identity heval applies.
-  change c ^ n * MvPolynomial.eval₂Hom (φ.comp C) (fun j ↦ φ (X j)) p = _
-  rw [heval]
-  dsimp only [c, φ, L]
-  rw [IsLocalization.Away.invSelf, ← Localization.mk_eq_mk',
-    ← Localization.mk_one_eq_algebraMap, Localization.mk_pow, Localization.mk_mul]
-  simp only [one_pow, one_mul]
-  -- Both denominators have the same value; only their subtype membership proofs differ.
-  change Localization.mk p _ = Localization.mk p _
-  congr 1
-  exact Subtype.ext (by simp)
+  -- The case `f = Xᵢ`, `x = X` of evaluation at fractions with a common denominator.
+  have h := hp.aeval_awayMk (X_mem_homogeneousSubmodule i) X_mem_homogeneousSubmodule
+  simp only [aeval_X_left_apply] at h
+  exact h
 
 end MvPolynomial.IsHomogeneous
 
