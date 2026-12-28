@@ -17,7 +17,9 @@ Let `e : X → V` be an open partial homeomorphism from a Hausdorff space to a p
 space, such as a finite-dimensional one, with `e b = 0` at a point `b` of its source, and let the
 closed ball of radius `r` about `0` lie in its target. Then the complement of `b` deforms,
 relative to the points outside the chart ball of radius `r`, into those points
-(`OpenPartialHomeomorph.exists_homotopyRel_compl_singleton`). Inside the chart, read through `e`,
+(`OpenPartialHomeomorph.exists_homotopyRel_compl_singleton`). The time-one map
+(`OpenPartialHomeomorph.puncturedChartPushEndpoint`) has a pointwise chart equation
+(`OpenPartialHomeomorph.puncturedChartPushEndpoint_apply_chart`). Inside the chart, read through `e`,
 a point `y ≠ 0` with `‖y‖ < r` moves along its ray by the push `TauCeti.puncturedBallPush r` until
 it reaches the sphere of radius `r`; every other point stays fixed.
 
@@ -142,6 +144,37 @@ private lemma continuous_chartPush (hr : closedBall 0 r ⊆ e.target) :
       ((hK.isOpen_compl.preimage continuous_subtypeVal).mem_nhds hxK)] with q hq
     exact (chartPush_of_notMem_image q.1 hq.2).symm
 
+private noncomputable def puncturedChartPush (hr : closedBall 0 r ⊆ e.target) :
+    C(I × ({b}ᶜ : Set X), ({b}ᶜ : Set X)) :=
+  ⟨fun q ↦ ⟨chartPush e r (q.1, q.2),
+    chartPush_ne hb heb hr q.1 (mem_compl_singleton_iff.1 q.2.property)⟩,
+    (continuous_chartPush hb heb hr).subtype_mk _⟩
+
+/-- The time-one map of the radial chart push on the punctured space. -/
+noncomputable def puncturedChartPushEndpoint (hr : closedBall 0 r ⊆ e.target) :
+    C(({b}ᶜ : Set X), ({b}ᶜ : Set X)) :=
+  (puncturedChartPush hb heb hr).curry 1
+
+/-- In chart coordinates, the endpoint is the time-one radial push. -/
+theorem puncturedChartPushEndpoint_apply_chart (hr : closedBall 0 r ⊆ e.target)
+    (x : ({b}ᶜ : Set X)) (hx : (x : X) ∈ e.source) :
+    e (puncturedChartPushEndpoint hb heb hr x : X) = TauCeti.puncturedBallPush r 1 (e x) := by
+  -- The endpoint is evaluation of the bundled push at time one.
+  change e (chartPush e r (1, x)) = _
+  rw [chartPush_of_mem e hx, e.right_inv (puncturedBallPush_mem_target hr 1 hx)]
+
+/-- The chart-push endpoint fixes every point outside the open chart ball. -/
+theorem coe_puncturedChartPushEndpoint_of_le_norm (hr : closedBall 0 r ⊆ e.target)
+    (x : ({b}ᶜ : Set X)) (hx : (x : X) ∈ e.source → r ≤ ‖e x‖) :
+    (puncturedChartPushEndpoint hb heb hr x : X) = x :=
+  chartPush_of_le_norm e 1 hx
+
+/-- The chart-push endpoint takes its values outside the open chart ball. -/
+theorem le_norm_puncturedChartPushEndpoint (hr : closedBall 0 r ⊆ e.target)
+    (x : ({b}ᶜ : Set X)) (hx : (puncturedChartPushEndpoint hb heb hr x : X) ∈ e.source) :
+    r ≤ ‖e (puncturedChartPushEndpoint hb heb hr x)‖ :=
+  le_norm_chartPush_one hb heb hr (mem_compl_singleton_iff.1 x.property) hx
+
 /-- **The complement of a point deforms through a chart ball off the point.** Let `e : X → V` be an
 open partial homeomorphism from a Hausdorff space to a proper real normed space, such as a
 finite-dimensional one, with `e b = 0` at a point `b` of its source, and let the closed ball of
@@ -155,12 +188,10 @@ theorem exists_homotopyRel_compl_singleton (hr : closedBall 0 r ⊆ e.target) :
       (_ : (ContinuousMap.id _).HomotopyRel g
         (Subtype.val ⁻¹' {x | x ∈ e.source → r ≤ ‖e x‖})),
       ∀ x, (g x : X) ∈ e.source → r ≤ ‖e (g x)‖ := by
-  let H : C(I × ({b}ᶜ : Set X), ({b}ᶜ : Set X)) :=
-    ⟨fun q ↦ ⟨chartPush e r (q.1, q.2),
-      chartPush_ne hb heb hr q.1 (mem_compl_singleton_iff.1 q.2.property)⟩,
-      (continuous_chartPush hb heb hr).subtype_mk _⟩
-  refine ⟨H.curry 1, ⟨⟨H, fun x ↦ Subtype.ext ?_, fun _ ↦ rfl⟩, fun t x hx ↦ Subtype.ext ?_⟩,
-    fun x ↦ le_norm_chartPush_one hb heb hr (mem_compl_singleton_iff.1 x.property)⟩
+  let H := puncturedChartPush hb heb hr
+  refine ⟨puncturedChartPushEndpoint hb heb hr,
+    ⟨⟨H, fun x ↦ Subtype.ext ?_, fun _ ↦ rfl⟩, fun t x hx ↦ Subtype.ext ?_⟩,
+    le_norm_puncturedChartPushEndpoint hb heb hr⟩
   · by_cases hxs : (x : X) ∈ e.source
     · exact (chartPush_of_mem e hxs).trans
         (by rw [TauCeti.puncturedBallPush_zero, e.left_inv hxs, ContinuousMap.id_apply])

@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.EulerCharacteristic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.EuclideanNeighborhoodRetract
+public import TauCeti.Topology.ContinuousMap.CodRestrict
 public import TauCeti.Topology.Homotopy.DeformationRetract
 public import TauCeti.Topology.Homotopy.Punctured.Chart
+public import TauCeti.Topology.OpenPartialHomeomorph.Ball
 
 /-!
 # CW type from homotopy domination
@@ -18,6 +20,16 @@ A space homotopy dominated by a space of CW type has CW type. More precisely, it
 sigma-CW approximation map is the forward map of a homotopy equivalence. Compact Euclidean
 neighborhood retracts therefore have CW type through their strict retractions from finite
 polyhedra.
+
+## Main declarations
+
+* `sigmaCWApproximationHomotopyEquivOfDomination`: the homotopy equivalence with the native
+  approximation map as its forward map.
+* `cwType_of_homotopyDomination` and `cwType_of_compact_isEuclideanNeighborhoodRetract`: the
+  CW-type consequences.
+* `chartBallComplementRetraction` and `chartBallComplementRetraction_apply_chart`: the time-one
+  chart push with codomain restricted to the chart-ball complement, and its radial equation.
+* `cwType_chartBallComplement`: the CW type of the literal chart-ball complement.
 
 ## References
 
@@ -29,14 +41,14 @@ public section
 
 open AbstractSimplicialComplex Metric Set Topology
 
-universe u
+universe u v
 
 namespace TauCeti
 
 /-- The native sigma-CW approximation of a space homotopy dominated by a space of CW type is a
 homotopy equivalence, with the approximation map itself as forward map. -/
 noncomputable def sigmaCWApproximationHomotopyEquivOfDomination
-    (X K : TopCat.{u}) [CWType K] (i : C(X, K)) (r : C(K, X))
+    (X : TopCat.{u}) (K : TopCat.{v}) [CWType K] (i : C(X, K)) (r : C(K, X))
     (hri : (r.comp i).Homotopic (ContinuousMap.id X)) :
     ContinuousMap.HomotopyEquiv (sigmaCWApproximation X) X := by
   let q : C(sigmaCWApproximation X, X) := (sigmaCWApproximationMap X).hom
@@ -59,7 +71,7 @@ noncomputable def sigmaCWApproximationHomotopyEquivOfDomination
 
 @[simp]
 theorem sigmaCWApproximationHomotopyEquivOfDomination_toFun
-    (X K : TopCat.{u}) [CWType K] (i : C(X, K)) (r : C(K, X))
+    (X : TopCat.{u}) (K : TopCat.{v}) [CWType K] (i : C(X, K)) (r : C(K, X))
     (hri : (r.comp i).Homotopic (ContinuousMap.id X)) :
     (sigmaCWApproximationHomotopyEquivOfDomination X K i r hri).toFun =
       (sigmaCWApproximationMap X).hom :=
@@ -67,7 +79,7 @@ theorem sigmaCWApproximationHomotopyEquivOfDomination_toFun
 
 /-- A space homotopy dominated by a space of CW type has CW type. No connectedness or
 nonemptiness hypothesis is needed. -/
-theorem cwType_of_homotopyDomination (X K : TopCat.{u}) [CWType K]
+theorem cwType_of_homotopyDomination (X : TopCat.{u}) (K : TopCat.{v}) [CWType K]
     (i : C(X, K)) (r : C(K, X))
     (hri : (r.comp i).Homotopic (ContinuousMap.id X)) : CWType X :=
   (sigmaCWApproximationHomotopyEquivOfDomination X K i r hri).symm.cwType
@@ -82,85 +94,71 @@ theorem cwType_of_compact_isEuclideanNeighborhoodRetract (X : Type u) [Topologic
   apply cwType_of_homotopyDomination (TopCat.of X) (TopCat.of (Realization L)) i r
   rw [hri]
 
+/-- A positive-radius chart ball centred at a point in the chart contains that point. Its
+complement therefore lies in the punctured space. -/
+theorem chartBallComplement_subset_compl_singleton {X : Type u} {V : Type v}
+    [TopologicalSpace X] [PseudoMetricSpace V] {e : OpenPartialHomeomorph X V} {b : X}
+    {r : ℝ} (hb : b ∈ e.source) (hr : 0 < r) :
+    (e.chartBall b r)ᶜ ⊆ ({b}ᶜ : Set X) :=
+  fun _ hx hxb ↦ hx (hxb ▸ e.mem_chartBall_self hb hr)
+
 section ChartBall
 
-variable {X V : Type u} [TopologicalSpace X] [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {X : Type u} {V : Type v} [TopologicalSpace X] [NormedAddCommGroup V] [NormedSpace ℝ V]
   [ProperSpace V]
-
-/-- The literal complement of the image of an open chart ball. -/
-def chartBallComplement (e : OpenPartialHomeomorph X V) (r : ℝ) : Set X :=
-  (e.symm '' Metric.ball 0 r)ᶜ
-
-omit [NormedSpace ℝ V] [ProperSpace V] in
-theorem mem_chartBallComplement_iff {e : OpenPartialHomeomorph X V} {r : ℝ}
-    (hr : Metric.closedBall 0 r ⊆ e.target) {x : X} :
-    x ∈ chartBallComplement e r ↔ (x ∈ e.source → r ≤ ‖e x‖) := by
-  constructor
-  · intro hx hxs
-    apply not_lt.mp
-    intro hnorm
-    exact hx ⟨e x, (mem_ball_zero_iff.2 hnorm), e.left_inv hxs⟩
-  · intro hx
-    rintro ⟨y, hy, hxy⟩
-    have hyt : y ∈ e.target := hr (Metric.ball_subset_closedBall hy)
-    have hxs : x ∈ e.source := hxy ▸ e.map_target hyt
-    have hexy : e x = y := by rw [← hxy, e.right_inv hyt]
-    apply (not_lt_of_ge (hx hxs))
-    rw [hexy]
-    exact mem_ball_zero_iff.1 hy
-
-omit [NormedSpace ℝ V] [ProperSpace V] in
-theorem chartBallComplement_subset_compl_singleton {e : OpenPartialHomeomorph X V} {b : X}
-    {r : ℝ} (hb : b ∈ e.source) (heb : e b = 0) (hr : 0 < r) :
-    chartBallComplement e r ⊆ ({b}ᶜ : Set X) := by
-  intro x hx
-  rw [Set.mem_compl_iff, Set.mem_singleton_iff]
-  intro hxb
-  subst x
-  apply hx
-  refine ⟨e b, ?_, e.left_inv hb⟩
-  simpa [heb, mem_ball_zero_iff] using hr
-
-omit [NormedSpace ℝ V] [ProperSpace V] in
-/-- The actual inclusion of the chart-ball complement into the punctured space. -/
-def chartBallComplementInclusion {e : OpenPartialHomeomorph X V} {b : X} {r : ℝ}
-    (hb : b ∈ e.source) (heb : e b = 0) (hr : 0 < r) :
-    C(chartBallComplement e r, ({b}ᶜ : Set X)) where
-  toFun x := ⟨x, chartBallComplement_subset_compl_singleton hb heb hr x.property⟩
-  continuous_toFun := continuous_subtypeVal.subtype_mk _
 
 /-- The endpoint of the chart push, corestricted to the literal chart-ball complement. -/
 noncomputable def chartBallComplementRetraction [T2Space X]
     {e : OpenPartialHomeomorph X V} {b : X} {r : ℝ} (hb : b ∈ e.source) (heb : e b = 0)
     (hr : Metric.closedBall 0 r ⊆ e.target) :
-    C(({b}ᶜ : Set X), chartBallComplement e r) := by
-  let g := (e.exists_homotopyRel_compl_singleton hb heb hr).choose
-  exact
-    { toFun := fun x ↦ ⟨g x, (mem_chartBallComplement_iff hr).2
-          ((e.exists_homotopyRel_compl_singleton hb heb hr).choose_spec.2 x)⟩
-      continuous_toFun := (continuous_subtypeVal.comp g.continuous).subtype_mk _ }
+    C(({b}ᶜ : Set X), ↥((e.chartBall b r)ᶜ)) :=
+  ((ContinuousMap.subtypeVal _).comp (e.puncturedChartPushEndpoint hb heb hr)).codRestrict
+    ((e.chartBall b r)ᶜ) fun x ↦ by
+      change (e.puncturedChartPushEndpoint hb heb hr x : X) ∈ (e.chartBall b r)ᶜ
+      simpa only [Set.mem_compl_iff, e.mem_chartBall, heb, mem_ball_zero_iff, not_and, not_lt] using
+        e.le_norm_puncturedChartPushEndpoint hb heb hr x
+
+/-- At time one the retraction reads in chart coordinates as the radial push. -/
+theorem chartBallComplementRetraction_apply_chart [T2Space X]
+    {e : OpenPartialHomeomorph X V} {b : X} {r : ℝ} (hb : b ∈ e.source) (heb : e b = 0)
+    (hr : Metric.closedBall 0 r ⊆ e.target) (x : ({b}ᶜ : Set X)) (hx : (x : X) ∈ e.source) :
+    e (chartBallComplementRetraction hb heb hr x : X) = puncturedBallPush r 1 (e x) := by
+  simpa only [chartBallComplementRetraction, ContinuousMap.coe_codRestrict_apply,
+    ContinuousMap.comp_apply, ContinuousMap.subtypeVal_apply] using
+    e.puncturedChartPushEndpoint_apply_chart hb heb hr x hx
 
 /-- The chart-ball retraction is a strict left inverse to the actual inclusion. -/
 @[simp]
 theorem chartBallComplementRetraction_inclusion [T2Space X]
     {e : OpenPartialHomeomorph X V} {b : X} {r : ℝ} (hb : b ∈ e.source) (heb : e b = 0)
-    (hr0 : 0 < r) (hr : Metric.closedBall 0 r ⊆ e.target) (x : chartBallComplement e r) :
-    chartBallComplementRetraction hb heb hr (chartBallComplementInclusion hb heb hr0 x) = x := by
+    (hr0 : 0 < r) (hr : Metric.closedBall 0 r ⊆ e.target) (x : ↥((e.chartBall b r)ᶜ)) :
+    chartBallComplementRetraction hb heb hr
+      (ContinuousMap.inclusion (chartBallComplement_subset_compl_singleton hb hr0) x) = x := by
+  have hx : (x : X) ∈ e.source → r ≤ ‖e x‖ := by
+    simpa only [Set.mem_compl_iff, e.mem_chartBall, heb, mem_ball_zero_iff, not_and, not_lt]
+      using x.property
+  have hcoe : (ContinuousMap.inclusion (chartBallComplement_subset_compl_singleton hb hr0) x : X) =
+      x := by
+    simpa only [ContinuousMap.comp_apply, ContinuousMap.subtypeVal_apply] using
+      congrArg (fun f : C(↥((e.chartBall b r)ᶜ), X) ↦ f x)
+        (ContinuousMap.subtypeVal_comp_inclusion (chartBallComplement_subset_compl_singleton hb hr0))
   apply Subtype.ext
-  simpa [chartBallComplementRetraction, chartBallComplementInclusion] using congrArg Subtype.val
-    ((e.exists_homotopyRel_compl_singleton hb heb hr).choose_spec.choose.fst_eq_snd
-      ((mem_chartBallComplement_iff hr).1 x.property)).symm
+  simpa only [chartBallComplementRetraction, ContinuousMap.coe_codRestrict_apply,
+    ContinuousMap.comp_apply, ContinuousMap.subtypeVal_apply, hcoe] using
+    e.coe_puncturedChartPushEndpoint_of_le_norm hb heb hr
+      (ContinuousMap.inclusion (chartBallComplement_subset_compl_singleton hb hr0) x) hx
 
 /-- The literal chart-ball complement is a Euclidean neighborhood retract. -/
 theorem isEuclideanNeighborhoodRetract_chartBallComplement [IsEuclideanNeighborhoodRetract X]
     {e : OpenPartialHomeomorph X V} {b : X} {r : ℝ} (hb : b ∈ e.source) (heb : e b = 0)
     (hr0 : 0 < r) (hr : Metric.closedBall 0 r ⊆ e.target) :
-    IsEuclideanNeighborhoodRetract (chartBallComplement e r) := by
+    IsEuclideanNeighborhoodRetract ↥((e.chartBall b r)ᶜ) := by
   let : IsEuclideanNeighborhoodRetract ({b}ᶜ : Set X) :=
     show IsEuclideanNeighborhoodRetract
       (⟨({b}ᶜ : Set X), isClosed_singleton.isOpen_compl⟩ : TopologicalSpace.Opens X) from
         inferInstance
-  exact IsEuclideanNeighborhoodRetract.of_retract (chartBallComplementInclusion hb heb hr0)
+  exact IsEuclideanNeighborhoodRetract.of_retract
+    (ContinuousMap.inclusion (chartBallComplement_subset_compl_singleton hb hr0))
     (chartBallComplementRetraction hb heb hr)
     (chartBallComplementRetraction_inclusion hb heb hr0 hr)
 
@@ -168,11 +166,10 @@ theorem isEuclideanNeighborhoodRetract_chartBallComplement [IsEuclideanNeighborh
 theorem cwType_chartBallComplement [CompactSpace X] [IsEuclideanNeighborhoodRetract X]
     {e : OpenPartialHomeomorph X V} {b : X} {r : ℝ} (hb : b ∈ e.source) (heb : e b = 0)
     (hr0 : 0 < r) (hr : Metric.closedBall 0 r ⊆ e.target) :
-    CWType (chartBallComplement e r) := by
-  let : CompactSpace (chartBallComplement e r) := isCompact_iff_compactSpace.1
-    (e.isOpen_image_symm_of_subset_target Metric.isOpen_ball
-      (Metric.ball_subset_closedBall.trans hr)).isClosed_compl.isCompact
-  let : IsEuclideanNeighborhoodRetract (chartBallComplement e r) :=
+    CWType ↥((e.chartBall b r)ᶜ) := by
+  let : CompactSpace ↥((e.chartBall b r)ᶜ) := isCompact_iff_compactSpace.1
+    (e.isOpen_chartBall b r).isClosed_compl.isCompact
+  let : IsEuclideanNeighborhoodRetract ↥((e.chartBall b r)ᶜ) :=
     isEuclideanNeighborhoodRetract_chartBallComplement hb heb hr0 hr
   exact cwType_of_compact_isEuclideanNeighborhoodRetract _
 
