@@ -140,6 +140,7 @@ theorem HasClosedOrbit.exists_pointAct_eq (hH : Coalgebra.IsLinearlyReductive.{u
       ((AlgHom.projection_toSection_left_apply_eq_iff q r a).2 h)
   obtain ⟨y, hy⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] _ _ a).1
     (hO ▸ SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a)
+  -- The underlying scheme of `𝐆[k, H]` is `𝐗[k, H]` by definition, so `y` is a section.
   obtain ⟨g, rfl⟩ := AlgHom.toSection_bijective (R := k) (A := H).2 y
   exact ⟨(toConv g)⁻¹, AlgHom.toSection_bijective.1
     ((WithConv.toSection_smul_toSection (toConv g) q).symm.trans hy)⟩
@@ -206,6 +207,8 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
     · exact AlgHom.toSection_bijective.1 (huniq _
         ⟨(AlgHom.toSection_comp r' f).symm.trans (by rw [hrf']), htrans r' hr' hrψ'⟩)
   · obtain ⟨g', hg'⟩ := htrans r hr hrψ
+    -- The underlying scheme of `𝐆[k, H]` is `𝐗[k, H]` by definition, so this section
+    -- is a point of the group scheme.
     have h := hstab g' (by rw [hg', ← AlgHom.toSection_comp, hrf]) (g⁻¹.ofConv.toSection)
       ((WithConv.toSection_smul_toSection g⁻¹ (q i)).trans (by rw [inv_inv, hg]))
     rw [hg'] at h
