@@ -33,8 +33,8 @@ these trees from this alternative.
 
 * `TauCeti.LocallyFiniteTree.infinite_rootCluster_iff_exists_child`: the open cluster of the root
   is infinite exactly when it is infinite below some open child of the root.
-* `TauCeti.LocallyFiniteTree.map_percolationLaw_child`: percolation on `T`, read below a child
-  `[j]` of the root, is percolation on the subtree at `[j]`.
+* `TauCeti.LocallyFiniteTree.map_percolationLaw_child`: percolation on `T`, read below `[j]`,
+  is percolation on the subtree at `[j]`.
 * `TauCeti.LocallyFiniteTree.percolationProb_eq_one_sub_prod`: the recursion.
 * `TauCeti.LocallyFiniteTree.percolationProb_eq_zero_iff_forall_child`: `θ_T(p)` vanishes exactly
   when `θ_{T_j}(p)` vanishes for every child `[j]` of the root.
@@ -56,6 +56,23 @@ namespace TauCeti.LocallyFiniteTree
 
 variable {T : LocallyFiniteTree} {ω : Set (List ℕ)}
 
+/-- The vertex `j :: x` lies in the open cluster of the root exactly when `[j]` is a child of the
+root, the edge to `[j]` is open, and `x` lies in the open cluster of the subtree at `[j]`. -/
+private theorem cons_mem_rootCluster {j : ℕ} {x : List ℕ} :
+    j :: x ∈ T.rootCluster ω ↔ j ∈ Finset.Icc 1 T.rootDegree ∧ [j] ∈ ω ∧
+      x ∈ (T.child j).rootCluster ((j :: ·) ⁻¹' ω) := by
+  -- The non-root prefixes of `j :: x` are `[j]` and `j :: y` for the non-root prefixes `y` of `x`.
+  have hpre : (∀ y, y <+: j :: x → y ≠ [] → y ∈ ω) ↔
+      [j] ∈ ω ∧ ∀ y, y <+: x → y ≠ [] → j :: y ∈ ω := by
+    refine ⟨fun h ↦ ⟨h _ (by simp) (by simp), fun y hy _ ↦ h _ (by simpa using hy) (by simp)⟩,
+      fun ⟨hj, h⟩ y hy hne ↦ ?_⟩
+    obtain rfl | ⟨z, rfl, hz⟩ := List.prefix_cons_iff.1 hy
+    · exact (hne rfl).elim
+    · rcases eq_or_ne z [] with rfl | hz0
+      exacts [hj, h z hz hz0]
+  simp only [mem_rootCluster, isVertex_cons, hpre, Finset.mem_Icc, Set.mem_preimage]
+  tauto
+
 /-- The open cluster of the root is infinite exactly when, for some child `[j]` of the root, the
 edge to `[j]` is open and the open cluster of `[j]` in the subtree at `[j]` is infinite. The
 configuration on that subtree is `ω` read below `[j]`. -/
@@ -70,22 +87,7 @@ theorem infinite_rootCluster_iff_exists_child :
     cases x with
     | nil => simp
     | cons j x =>
-      have hpre : (∀ y, y <+: j :: x → y ≠ [] → y ∈ ω) ↔
-          [j] ∈ ω ∧ ∀ y, y <+: x → y ≠ [] → j :: y ∈ ω := by
-        refine ⟨fun h ↦ ⟨h _ (by simp) (by simp), fun y hy _ ↦ h _ (by simpa using hy) (by simp)⟩,
-          fun ⟨hj, h⟩ y hy hne ↦ ?_⟩
-        obtain rfl | ⟨z, rfl, hz⟩ := List.prefix_cons_iff.1 hy
-        · exact (hne rfl).elim
-        · rcases eq_or_ne z [] with rfl | hz0
-          exacts [hj, h z hz hz0]
-      simp only [mem_rootCluster, isVertex_cons, hpre, Set.singleton_union, Set.mem_insert_iff,
-        reduceCtorEq, false_or, Set.mem_iUnion, Set.mem_image, List.cons.injEq, Finset.mem_Icc,
-        Set.mem_ofPred_eq, Set.mem_preimage, exists_prop]
-      constructor
-      · rintro ⟨⟨h1, h2, hx⟩, hj, h⟩
-        exact ⟨j, ⟨⟨h1, h2⟩, hj⟩, x, ⟨hx, h⟩, rfl, rfl⟩
-      · rintro ⟨j, ⟨⟨h1, h2⟩, hj⟩, x, ⟨hx, h⟩, rfl, rfl⟩
-        exact ⟨⟨h1, h2, hx⟩, hj, h⟩
+      simp [cons_mem_rootCluster, -mem_rootCluster, and_comm, and_left_comm, and_assoc]
   have hfin : {j | j ∈ Finset.Icc 1 T.rootDegree ∧ [j] ∈ ω}.Finite :=
     (Finset.finite_toSet _).subset fun _ hj ↦ hj.1
   rw [hdecomp]
@@ -104,9 +106,10 @@ private theorem measurable_setOf_cons_mem (j : ℕ) :
   measurable_set_iff.2 fun y ↦ measurable_const.and (measurable_set_mem (j :: y))
 
 variable (T) in
-/-- The configuration of Bernoulli(`p`) percolation on `T`, read on the edges below a child `[j]` of
-the root, is Bernoulli(`p`) percolation on the subtree at `[j]`. -/
-theorem map_percolationLaw_child (p : I) {j : ℕ} (hj : j ∈ Finset.Icc 1 T.rootDegree) :
+/-- For every `j`, the configuration of Bernoulli(`p`) percolation on `T`, read on the edges below
+`[j]`, is Bernoulli(`p`) percolation on the subtree at `[j]`. If `[j]` is not a child of the root,
+that subtree has a single vertex, and both sides are the law of the empty configuration. -/
+theorem map_percolationLaw_child (p : I) (j : ℕ) :
     (T.percolationLaw p).map (fun ω ↦ {y | y ≠ [] ∧ j :: y ∈ ω}) =
       (T.child j).percolationLaw p := by
   let e : List ℕ ↪ List ℕ := ⟨(j :: ·), List.cons_injective⟩
@@ -115,8 +118,14 @@ theorem map_percolationLaw_child (p : I) {j : ℕ} (hj : j ∈ Finset.Icc 1 T.ro
   have hV : e ⁻¹' {x | T.IsVertex x ∧ x ≠ []} ∩ {[]}ᶜ =
       {x | (T.child j).IsVertex x ∧ x ≠ []} := by
     ext x
-    obtain ⟨h1, h2⟩ := Finset.mem_Icc.1 hj
-    simp [e, h1, h2]
+    cases x with
+    | nil => simp
+    | cons k x =>
+      -- A child `[j, k]` of `[j]` makes the degree of `[j]` positive, so `[j]` is a vertex.
+      have hj (h1 : 1 ≤ k) (h2 : k ≤ T.val [j]) : 1 ≤ j ∧ j ≤ T.rootDegree :=
+        isVertex_singleton.1 <| isVertex_of_val_ne_zero (by omega)
+      simp [e]
+      tauto
   have hcomp : (fun ω : Set (List ℕ) ↦ {y | y ≠ [] ∧ j :: y ∈ ω}) =
       (· ∩ {[]}ᶜ) ∘ fun ω ↦ e ⁻¹' ω := by
     funext ω
@@ -150,9 +159,10 @@ private theorem percolationLaw_real_setOf_infinite_child (p : I) {j : ℕ}
   have hopen : MeasurableSet {ω : Set (List ℕ) | [j] ∈ ω} := measurableSet_mem _
   have hreadE : E = (· ∩ D) ⁻¹' E := by
     ext ω
-    simp only [E, Set.mem_ofPred_eq, Set.mem_preimage]
-    rw [rootCluster_congr]
-    simp +contextual [D]
+    have h : (T.child j).rootCluster ((j :: ·) ⁻¹' ω) =
+        (T.child j).rootCluster ((j :: ·) ⁻¹' (ω ∩ D)) :=
+      rootCluster_congr fun y _ hy ↦ by simp [D, hy]
+    simp only [E, Set.mem_ofPred_eq, Set.mem_preimage, h]
   have hreadj : {ω : Set (List ℕ) | [j] ∈ ω} = (· ∩ {[j]}) ⁻¹' {ω | [j] ∈ ω} := by
     ext ω
     simp
@@ -166,12 +176,12 @@ private theorem percolationLaw_real_setOf_infinite_child (p : I) {j : ℕ}
         (T.child j).rootCluster {y | y ≠ [] ∧ j :: y ∈ ω} :=
       rootCluster_congr fun y _ hy ↦ by simp [hy]
     simp only [E, hroot]
-    rw [percolationProb_def, ← map_percolationLaw_child T p hj, map_measureReal_apply
+    rw [percolationProb_def, ← map_percolationLaw_child T p j, map_measureReal_apply
       (measurable_setOf_cons_mem j) (T.child j).measurableSet_setOf_infinite_rootCluster]
     rfl
-  rw [← hprobj, ← hprobE, Set.ofPred_and, hreadj]
-  change (T.percolationLaw p).real (_ ∩ E) = _
-  rw [hreadE, measureReal_def, percolationLaw_def,
+  have hinter : {ω | [j] ∈ ω ∧ ((T.child j).rootCluster ((j :: ·) ⁻¹' ω)).Infinite} =
+      {ω | [j] ∈ ω} ∩ E := Set.ofPred_and
+  rw [← hprobj, ← hprobE, hinter, hreadj, hreadE, measureReal_def, percolationLaw_def,
     (indepFun_inter_setBernoulli hdisj p).measure_inter_preimage_eq_mul _ _ hopen hE,
     ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def]
 
@@ -229,8 +239,9 @@ theorem percolationProb_eq_zero_iff_forall_child {p : I} :
   refine ⟨fun h j hj ↦ ?_, fun h ↦ Finset.prod_eq_one fun j hj ↦ by simp [h j hj]⟩
   -- A product of factors in `[0, 1]` is at most each of its factors.
   have h1 : 1 ≤ 1 - p * (T.child j).percolationProb p :=
-    (h.symm.trans (Finset.mul_prod_erase _ _ hj).symm).trans_le <|
-      mul_le_of_le_one_right (hnn j) (Finset.prod_le_one₀ (fun i _ ↦ hnn i) fun i _ ↦ hle i)
+    h.symm.trans_le <| by
+      simpa only [Finset.prod_singleton] using Finset.prod_le_prod_of_subset_of_le_one₀
+        (Finset.singleton_subset_iff.2 hj) (fun i _ ↦ hnn i) fun i _ _ ↦ hle i
   have h0 : p * (T.child j).percolationProb p = 0 := by linarith [hle j]
   exact (mul_eq_zero.1 h0).resolve_left hp0
 

@@ -29,9 +29,8 @@ open LocallyFiniteTree
 theorem percolationProb_prune_const_eq (b : ℕ) (p : I) :
     (prune fun _ ↦ b).percolationProb p =
       1 - (1 - p * (prune fun _ ↦ b).percolationProb p) ^ b := by
-  conv_lhs => rw [percolationProb_eq_one_sub_prod]
-  rw [Finset.prod_congr rfl fun j hj ↦ by
-    rw [child_prune (d := fun _ ↦ b) (by simpa using hj)]]
+  conv_lhs => rw [percolationProb_eq_one_sub_prod, rootDegree_prune,
+    Finset.prod_congr rfl fun j hj ↦ by rw [child_prune_const (Finset.mem_Icc.1 hj)]]
   simp
 
 /-- On the one-vertex tree the product is empty and there is no percolation. -/
@@ -45,10 +44,8 @@ example {p : I} (hp : p ≠ 1) : (prune fun _ ↦ 1).percolationProb p = 0 := by
   exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 fun h ↦ hp (Subtype.ext h.symm))
 
 /-- On the infinite path every vertex is joined to the root when `p = 1`. -/
-example : (prune fun _ ↦ 1).percolationProb 1 = 1 := by
-  refine percolationProb_one_of_not_isFinite fun h ↦ ?_
-  obtain ⟨n, hn⟩ := isFinite_iff_exists_generationSize_eq_zero.1 h
-  simp at hn
+example : (prune fun _ ↦ 1).percolationProb 1 = 1 :=
+  percolationProb_one_of_not_isFinite (isFinite_prune_const_iff.not.2 one_ne_zero)
 
 /-- On the binary tree at `p = 2 / 3` the recursion leaves only the values `0` and `3 / 4`. -/
 example {p : I} (hp : (p : ℝ) = 2 / 3) :

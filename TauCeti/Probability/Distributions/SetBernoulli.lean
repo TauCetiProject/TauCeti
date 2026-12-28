@@ -166,7 +166,7 @@ theorem iIndepFun_inter_setBernoulli {κ : Type*} {D : κ → Set ι}
       ext s
       simp only [Set.mem_iInter, Set.mem_preimage]
       refine forall₂_congr fun i hi ↦ ?_
-      rw [Set.inter_assoc, Set.inter_eq_self_of_subset_right 
+      rw [Set.inter_assoc, Set.inter_eq_self_of_subset_right
         (Set.subset_iUnion₂ (s := fun i _ ↦ D i) i hi)]
     have hdisj : Disjoint (D k) (⋃ i ∈ S, D i) :=
       Set.disjoint_iUnion₂_right.2 fun i hi ↦ hD (ne_of_mem_of_not_mem hi hk).symm
