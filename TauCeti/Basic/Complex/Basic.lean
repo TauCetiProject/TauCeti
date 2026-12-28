@@ -149,16 +149,16 @@ theorem im_comp_smul {α : Type*} (c : ℂ) (u : α → ℂ) :
     (fun y ↦ ((c • u) y).im) = c.re • (fun y ↦ (u y).im) + c.im • fun y ↦ (u y).re := by
   funext y; simp
 
+end Complex
+
+namespace TauCeti
+
 /-- A complex number times its conjugate cannot be negative one. -/
-theorem not_exists_mul_conj_eq_neg_one : ¬ ∃ z : ℂ, z * star z = -1 := by
+theorem not_exists_complex_mul_conj_eq_neg_one : ¬ ∃ z : ℂ, z * star z = -1 := by
   rintro ⟨z, hz⟩
   rw [Complex.star_def, Complex.mul_conj, ← Complex.ofReal_one, ← Complex.ofReal_neg,
     Complex.ofReal_inj] at hz
   exact (not_lt_of_ge (Complex.normSq_nonneg z)) (hz.trans_lt neg_one_lt_zero)
-
-end Complex
-
-namespace TauCeti
 
 /-- A real number cast to `ℂ` is self-adjoint. This supplies the `Fact (IsSelfAdjoint _)`
 hypothesis of star structures with a parameter, such as the analytic adjoint on Temperley–Lieb
