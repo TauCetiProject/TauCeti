@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.CoordTensor.Crossing.ExactResolution
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fin.VecNotation
 
 /-!
