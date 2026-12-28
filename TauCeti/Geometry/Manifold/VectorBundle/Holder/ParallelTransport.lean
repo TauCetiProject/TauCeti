@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Geometry.Manifold.Riemannian.ShortCurve
-import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.MetricSpace.Holder.BoundedIncrement
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 /-!
@@ -322,32 +322,6 @@ theorem exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE :
       (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 (hC₃ i)) (norm_nonneg v))
   exact_mod_cast h
 
-omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- A function bounded by `B` whose increments at distance `d ≤ δ` are at most
-`C (κ d ^ α + d ‖f y‖)` is `α`-Hölder: at small scales the bound on the increments applies, and at
-large scales the bound on the values suffices. -/
-private theorem holderOnWith_of_norm_sub_le {X : Type*} [PseudoMetricSpace X] {α : ℝ≥0}
-    (hα : α ≤ 1) {f : X → F} {s : Set X} {C κ B : ℝ≥0} {δ : ℝ} (hδ : 0 < δ)
-    (hB : ∀ y ∈ s, ‖f y‖ ≤ B)
-    (h : ∀ y ∈ s, ∀ z ∈ s, dist y z ≤ δ →
-      ‖f y - f z‖ ≤ C * (κ * dist y z ^ (α : ℝ) + dist y z * ‖f y‖)) :
-    HolderOnWith (C * (κ + B) + 2 * B * (min δ 1).toNNReal ^ (-(α : ℝ))) α f s := by
-  have hr : ((min δ 1).toNNReal : ℝ) = min δ 1 := Real.coe_toNNReal _ (by positivity)
-  refine HolderOnWith.of_dist_lt_of_dist_le (Real.toNNReal_pos.2 (lt_min hδ one_pos))
-    (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_
-  · rw [hr] at hyz
-    have hpow := Real.self_le_rpow_of_le_one dist_nonneg (hyz.le.trans (min_le_right _ _))
-      (NNReal.coe_le_one.2 hα)
-    rw [dist_eq_norm]
-    refine (h y hy z hz (hyz.le.trans (min_le_left _ _))).trans ?_
-    push_cast
-    rw [mul_assoc, add_mul, mul_comm (B : ℝ)]
-    have := hB y hy
-    gcongr
-  · rw [dist_eq_norm]
-    push_cast
-    exact (norm_sub_le _ _).trans (by linarith [hB y hy, hB z hz])
-
 /-- The readings of a section with `α`-Hölder parallel increments are bounded. -/
 theorem exists_norm_coord_le_of_hasParallelIncrementLE {α : ℝ≥0} (hα : α ≤ 1) {u : ∀ x, V x}
     {κ δ : ℝ} (hδ : 0 < δ) (hu : cov.HasParallelIncrementLE α κ δ u) (i : Fin A.n) :
@@ -382,7 +356,7 @@ theorem exists_holderOnWith_coord_of_hasParallelIncrementLE {α : ℝ≥0} (hα 
   obtain ⟨B, hB0, hB⟩ := A.exists_norm_coord_le_of_hasParallelIncrementLE cov hα hδ hu i
   lift B to ℝ≥0 using hB0
   -- Enlarge `κ` to a nonnegative constant.
-  exact ⟨_, holderOnWith_of_norm_sub_le hα hδ' hB
+  exact ⟨_, HolderOnWith.of_norm_le_of_norm_sub_le hα hδ' hB
     (h α hα u κ.toNNReal κ.toNNReal.coe_nonneg (hu.mono (Real.le_coe_toNNReal κ) le_rfl) i)⟩
 
 /-- **Parallel increments are bounded by the norm of `C^{0,α}(V)`.** For `α ≤ 1` there are `C` and
@@ -433,7 +407,8 @@ theorem exists_forall_norm_le_of_norm_toSection_le_of_hasParallelIncrementLE {α
     exact ((hc _ i x hx).1).trans (by gcongr; exact hS x)
   have hH : HolderOnWith (C * (κ + c * S) + 2 * (c * S) * R) α
       (A.coord i (HolderSection.toSection w)) (A.image i) :=
-    holderOnWith_of_norm_sub_le hα hδ' (by exact_mod_cast hB) (h α hα _ κ κ.coe_nonneg hκ i)
+    HolderOnWith.of_norm_le_of_norm_sub_le hα hδ' (by exact_mod_cast hB)
+      (h α hα _ κ κ.coe_nonneg hκ i)
   rw [← CkHolderSpaceOn.zeroEquivHolderSpace.norm_map]
   refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := c * S) (by positivity) (fun y ↦ ?_)
     (K := C * (κ + c * S) + 2 * (c * S) * R) fun y z ↦ ?_).trans ?_
