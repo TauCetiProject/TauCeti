@@ -174,7 +174,10 @@ theorem laurentQExpansion_coeff_slash_eq_zero_of_conj_T_pow_mem
       rw [← hT, ← SlashAction.slash_mul,
         show g * ModularGroup.T ^ h = g * ModularGroup.T ^ h * g⁻¹ * g by group,
         SlashAction.slash_mul, hf.slash_eq _ hΓ]
-  rw [laurentQExpansion_pnat_mul hper ((hf.slash g).meromorphicAt_cuspFunction hper) (2 : ℕ+)]
+  have hexp := laurentQExpansion_pnat_mul hper
+    ((hf.slash g).meromorphicAt_cuspFunction hper) (2 : ℕ+)
+  norm_num only [PNat.val_ofNat, Nat.cast_ofNat] at hexp
+  rw [hexp]
   exact TauCeti.LaurentSeries.coeff_expand_of_not_dvd (2 : ℕ+) _
     (by simpa only [even_iff_two_dvd] using hn)
 
