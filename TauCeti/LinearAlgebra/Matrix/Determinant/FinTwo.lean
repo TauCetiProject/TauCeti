@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The determinant of two rows in the plane
@@ -34,6 +35,9 @@ entries of `adj N` vanishes.
 
 * `Matrix.det_of_smul_smul`: rescaling the rows to `s v` and `t w` multiplies the determinant by
   `s t`.
+* `Matrix.det_of_swap`, `Matrix.det_of_mul_det_of_sub`: antisymmetry and the three-term Plücker
+  relation.
+* `Matrix.det_of_ne_zero_or`: a nonzero vector is not proportional to both of two independent ones.
 * `Matrix.det_of_mulVec_mulVec`: applying a matrix `A` to both rows multiplies the determinant by
   `det A`.
 * `Matrix.transpose_mulVec_quarterTurn_mulVec`: the transpose of a matrix `A` sends the quarter turn
@@ -55,6 +59,30 @@ theorem det_of_smul_smul (s t : R) (v w : Fin 2 → R) :
     (of ![s • v, t • w]).det = s * t * (of ![v, w]).det := by
   simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one, Pi.smul_apply, smul_eq_mul]
   ring
+
+/-- Exchanging two rows of the plane changes the sign of their determinant. -/
+theorem det_of_swap (v w : Fin 2 → R) : (of ![w, v]).det = -(of ![v, w]).det := by
+  simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one]
+  ring
+
+/-- The three-term Plücker relation between the determinants of four vectors of the plane. -/
+theorem det_of_mul_det_of_sub (u v w z : Fin 2 → R) :
+    (of ![z, v]).det * (of ![w, u]).det - (of ![z, u]).det * (of ![w, v]).det =
+      (of ![z, w]).det * (of ![v, u]).det := by
+  simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one]
+  ring
+
+/-- A nonzero vector of the plane has nonzero determinant with one of two independent vectors. -/
+theorem det_of_ne_zero_or [NoZeroDivisors R] {u v z : Fin 2 → R} (huv : (of ![u, v]).det ≠ 0)
+    (hz : z ≠ 0) : (of ![z, u]).det ≠ 0 ∨ (of ![z, v]).det ≠ 0 := by
+  by_contra! h
+  simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one] at h huv
+  refine hz (funext fun i ↦ (mul_eq_zero.1 ?_).resolve_left huv)
+  fin_cases i
+  · simp only [Fin.zero_eta]
+    linear_combination u 0 * h.2 - v 0 * h.1
+  · simp only [Fin.mk_one]
+    linear_combination u 1 * h.2 - v 1 * h.1
 
 open scoped Matrix in
 /-- The determinant of the images of two rows under a matrix `A` is their determinant times

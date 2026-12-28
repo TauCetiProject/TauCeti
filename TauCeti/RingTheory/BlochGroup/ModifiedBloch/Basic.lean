@@ -472,6 +472,20 @@ theorem three_nsmul_mk_of_zero : 3 • mk F (of ((0 : F) : OnePoint F)) = 0 := b
     (isProjFiveTermAdmissible_iff.2 (by simp))
   simpa [projFiveTerm, succ_nsmul] using h
 
+/-- The extended five-term element of every pair other than `(∞, ∞)` has class zero. For the pairs
+`(0, 0)` and `(1, 1)`, which are not admissible, this uses the value `∞` of `OnePoint.projDiv` at
+indeterminate quotients. The element of `(∞, ∞)` is `2 [∞] - [1]`, of class `[0]`. -/
+theorem mk_projFiveTerm_of_ne_infty {X Y : OnePoint F} (h : X ≠ ∞ ∨ Y ≠ ∞) :
+    mk F (projFiveTerm X Y) = 0 := by
+  by_cases hXY : IsProjFiveTermAdmissible X Y
+  · exact mk_projFiveTerm hXY
+  rw [isProjFiveTermAdmissible_iff, Classical.not_imp] at hXY
+  obtain ⟨rfl, hX⟩ := hXY
+  rcases eq_or_ne X ((0 : F) : OnePoint F) with rfl | h0
+  · simp [projFiveTerm]
+  · obtain rfl : X = ((1 : F) : OnePoint F) := by simpa [h0, h.elim id id] using hX
+    simp [projFiveTerm]
+
 /-- The symbols of `x` and `x⁻¹` are opposite for `x ≠ 0`, by the extended five-term element of the
 pair `(x, 1)`. For `x = 0` the symbol of the projective inverse `∞` is
 `TauCeti.extendedPreBloch.mk_of_infty`. -/

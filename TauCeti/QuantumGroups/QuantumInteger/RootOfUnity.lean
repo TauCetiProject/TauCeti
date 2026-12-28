@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 
@@ -29,6 +30,8 @@ This file derives from it the dictionary between the vanishing of quantum intege
   `u^(2n) = 1`.
 * `TauCeti.qInt_add_inv_eq_zero_iff`: without zero divisors, for a unit `u ≠ ±1`, `[n] = 0` at
   `δ = u + u⁻¹` iff `u^(2n) = 1`.
+* `IsPrimitiveRoot.qInt_add_inv_eq_zero_iff`: for a primitive `n`-th root of unity `ζ` with
+  `n > 2`, `[k] = 0` at `δ = ζ + ζ⁻¹` iff `n ∣ 2 k`.
 * `TauCeti.exists_qInt_eq_zero_iff`: over an algebraically closed field of characteristic zero,
   some `[n]` with `n ≥ 1` vanishes iff `δ = ζ + ζ⁻¹` for a root of unity `ζ ≠ ±1`.
 
@@ -79,6 +82,15 @@ theorem qInt_add_inv_eq_zero_iff_orderOf_sq_dvd [NoZeroDivisors R] {u : Rˣ}
     (hu₁ : u ≠ 1) (hu₂ : u ≠ -1) (n : ℕ) :
     qInt R (u + ↑u⁻¹) n = 0 ↔ orderOf (u ^ 2) ∣ n := by
   rw [qInt_add_inv_eq_zero_iff hu₁ hu₂, orderOf_dvd_iff_pow_eq_one, ← pow_mul]
+
+/-- For a primitive `n`-th root of unity `ζ` with `n > 2`, the quantum integer `[k]` at
+`δ = ζ + ζ⁻¹` vanishes exactly when `n` divides `2 k`. In particular `[n] = 0`. -/
+theorem _root_.IsPrimitiveRoot.qInt_add_inv_eq_zero_iff [NoZeroDivisors R] {ζ : Rˣ} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) (k : ℕ) :
+    qInt R (ζ + ↑ζ⁻¹) k = 0 ↔ n ∣ 2 * k := by
+  have h₁ : ζ ≠ 1 := fun h ↦ hζ.ne_one (by omega) h
+  have h₂ : ζ ≠ -1 := fun h ↦ hζ.pow_ne_one_of_pos_of_lt two_ne_zero hn (by simp [h])
+  rw [TauCeti.qInt_add_inv_eq_zero_iff h₁ h₂, hζ.pow_eq_one_iff_dvd]
 
 end Units
 
