@@ -18,7 +18,7 @@ import TauCeti.Probability.Independence.Map
 /-!
 # Isotropic Gaussian vectors
 
-A vector with scalar covariance matrix is obtained by scaling and translating a standard
+A Gaussian vector with scalar covariance matrix is obtained by scaling and translating a standard
 Gaussian. A nonzero scale allows standardization, and the squared length of a centered
 projection divided by the variance has chi-squared law with degrees of freedom equal to the
 dimension of the subspace. Projections onto two orthogonal subspaces are independent even

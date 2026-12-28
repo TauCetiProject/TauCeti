@@ -193,8 +193,7 @@ the action is, hence open by `LinearMap.isOpenMap_of_isTateRing`.
 
 Openness is the content. It is what turns "every element of `N` is a combination of the `gᵢ`" into
 "every *small* element is a combination with *small* coefficients", and that quantitative form is
-what the Banach-theorem arguments over a Tate ring consume. It is the open presentation used by
-the BGR §3.7.2/1 density argument, `TauCeti.Huber.eq_top_of_dense_of_module_finite`.
+what the Banach-theorem arguments over a Tate ring consume.
 
 The target is `T₀` and Baire, and `g` spans. The source of
 `LinearMap.isOpenMap_of_isTateRing` is instantiated at `ι → A`, where the `Pi` instances transfer

@@ -71,6 +71,8 @@ the weight parts of `φ` to be such a grading.
 * `TauCeti.IsGradedPure.eq_biSup_weightPart`: an increasing filtration running from `0` to
   everything on whose graded pieces `φ` is pure of weight `w` is
   `a ↦ ⨆_{k ≤ w + a} weightPart q k φ`.
+* `TauCeti.IsGradedPure.eq_bot_and_eq_top_of_isPure`: if in this situation `φ` is itself pure, then
+  the filtration has only one step.
 * `TauCeti.IsGradedPure.eq_weightFiltration`: if the generalized eigenspaces span, for instance over
   an algebraically closed field, then an increasing filtration running from `0` to everything with
   pure graded pieces is the filtration by the weights of the generalized eigenspaces.
@@ -326,6 +328,19 @@ theorem IsGradedPure.eq_biSup_weightPart (h : IsGradedPure q w F φ) (hF : Monot
         have := h.weightPart_le_sub_one (by omega) hn
         rwa [Nat.cast_succ, ← add_assoc, add_sub_cancel_right] at this
     exact key (b₀ - b).toNat (le_top.trans (hb₀.ge.trans (hF (by omega))))
+
+/-- **A graded-pure filtration of a pure endomorphism has one step.** Let `φ` be pure of weight `w`
+on the graded pieces of an increasing filtration `F` running from `0` to `V`. If `φ` is itself pure
+of weight `w + c`, then `F` jumps from `0` to `V` at the step `c`. This is the converse of
+`TauCeti.isGradedPure_iff_isPure_of_eq_bot_of_eq_top`. -/
+theorem IsGradedPure.eq_bot_and_eq_top_of_isPure (h : IsGradedPure q w F φ) (hF : Monotone F)
+    {a₀ b₀ c : ℤ} (ha₀ : F a₀ = ⊥) (hb₀ : F b₀ = ⊤) (hφ : IsPure q (w + c) φ) :
+    (∀ a < c, F a = ⊥) ∧ ∀ a, c ≤ a → F a = ⊤ := by
+  refine ⟨fun a ha ↦ ?_, fun a ha ↦ eq_top_iff.mpr ?_⟩
+  · rw [h.eq_biSup_weightPart hF ha₀ hb₀]
+    exact iSup₂_eq_bot.mpr fun k hk ↦ weightPart_eq_bot_of_isPure hφ (by omega)
+  · rw [h.eq_biSup_weightPart hF ha₀ hb₀, ← weightPart_eq_top_iff.mpr hφ]
+    exact le_iSup₂ (f := fun k (_ : k ≤ w + a) ↦ weightPart q k φ) (w + c) (by omega)
 
 end WeightPart
 

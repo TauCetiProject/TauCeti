@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.WordFiltration.Domain
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Injective
+import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 
 /-!
 # Enveloping algebras over domains have no zero divisors
