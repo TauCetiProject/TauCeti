@@ -37,13 +37,15 @@ measure of intensity `ds ⊗ ν`
 `X_t = G_t + M_t + L_t`,
 
 where `L_t` is the sum of the jumps of size larger than `1` up to time `t`, `M_t` is the compensated
-sum of the jumps of size at most `1`, and `G` is a Lévy process with continuous paths, independent
-of `N`, with `G_t ∼ N(b t, σ² t)`. So `G` is a Brownian motion with drift `b` and variance `σ²`.
+sum of the jumps of size at most `1`, and `G` is a Lévy process with almost surely continuous paths,
+independent of `N`, with `G_t ∼ N(b t, σ² t)`. So `G` is a Brownian motion with drift `b` and
+variance `σ²`.
 
 The process `G`, `TauCeti.levyGaussianPart X ν`, is defined as `X - M - L`. The threshold `1`, with
 the jumps of size exactly `1` in the compensated part, matches the truncation `x 1_{|x| ≤ 1}` of the
 triplet; another convention would change the drift of `G`. For instance, a Poisson process of rate
-`1` has the triplet `(1, 0, δ₁)`, and its decomposition is `M_t = X_t - t`, `L = 0`, `G_t = t`.
+`1` with càdlàg paths has the triplet `(1, 0, δ₁)`, and almost surely its decomposition is
+`M_t = X_t - t`, `L_t = 0`, `G_t = t` for all `t`.
 
 ## Main definitions and results
 

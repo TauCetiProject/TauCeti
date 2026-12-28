@@ -15,9 +15,13 @@ import TauCeti.Probability.LevyProcesses.Jump.Poisson
 Worked instances of the Lévy–Itô decomposition `X = G + M + L` of `TauCeti.levyGaussianPart`.
 
 * A process with continuous paths, such as Brownian motion with drift, is its own Gaussian part.
-* The Gaussian part of a Poisson process of rate `α` is the drift `t ↦ α t`: the jumps, of size
-  `1`, are compensated.
-* The compensated sum of the small jumps of a Poisson process `N` of rate `α` is `N t - α t`.
+* The Gaussian part of a Poisson process of rate `α` with càdlàg paths is almost surely the drift
+  `α t` at all times `t`: the jumps, of size `1`, are compensated.
+* The compensated sum of the small jumps of a Poisson process `N` of rate `α` with càdlàg paths is
+  almost surely `N t - α t` at all times `t`.
+
+The definition of a Poisson process, `TauCeti.Probability.IsFilteredPoissonProcess`, does not
+constrain its paths, so their regularity is a separate hypothesis.
 -/
 
 public section
@@ -38,15 +42,16 @@ section Poisson
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {α : ℝ≥0}
   {N : ℝ≥0 → Ω → ℝ}
 
--- The Gaussian part of a Poisson process of rate `α` is `t ↦ α t`.
+-- The Gaussian part of a Poisson process of rate `α` with càdlàg paths is almost surely `α t` at
+-- all times `t`.
 example (hN : IsFilteredPoissonProcess ℱ α N P) (hc : ∀ ω, IsCadlag (N · ω)) :
     ∀ᵐ ω ∂P, ∀ t : ℝ≥0, levyGaussianPart N (α • Measure.dirac 1) t ω = α * t := by
   have hX : IsLevyProcess N P := ⟨hN.isLevyProcessInLaw, ae_of_all _ hc⟩
   have hT : HasLevyTriplet (P.map (N 1)) (.poisson α) := by simpa using hN.hasLevyTriplet_map_eval 1
   simpa using hX.ae_forall_levyGaussianPart_eq_drift_mul hc hT (by simp)
 
--- Its Lévy measure `α δ₁` does not charge `{|r| > 1}`, so almost surely it has no large jumps, and
--- the compensated sum of its small jumps is `N t - α t`.
+-- The Lévy measure `α δ₁` of such a process does not charge `{|r| > 1}`. So almost surely it has no
+-- large jumps, and the compensated sum of its small jumps is `N t - α t` at all times `t`.
 example (hN : IsFilteredPoissonProcess ℱ α N P) (hc : ∀ ω, IsCadlag (N · ω)) :
     ∀ᵐ ω ∂P, ∀ t : ℝ≥0,
       compensatedSmallJumps (levyJumpMeasure N) (α • Measure.dirac 1) t ω = N t ω - α * t := by
