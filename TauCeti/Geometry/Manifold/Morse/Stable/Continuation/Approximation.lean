@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 public import Mathlib.Topology.Homotopy.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Generic
 import TauCeti.Geometry.Manifold.Sard.Transversality.Relative.Homotopy
 
@@ -88,7 +89,8 @@ theorem exists_isMorseSmaleMap_homotopy (φ : C(M, M')) {D : Set (M' × M')}
     (hr.comp_contMDiff hG fun p ↦ hO p.1 p.2 p.2.property) le_top fun x s ↦ ?_).dense_compl using 1
   · ext s
     simp
-  · exact surjective_mfderiv_retractFamily_slice (hrs _ (hO x s s.property)) (hβC x)
+  · exact Manifold.surjective_mfderiv_comp_const_add_smul_subtype_val
+      (hrs _ (hO x s s.property)) (hβC x)
 
 include hf₀ hf₁ in
 /-- **Every map is homotopic to a Morse–Smale map, preserving a sublevel.** Let `f₀` and `f₁` be
