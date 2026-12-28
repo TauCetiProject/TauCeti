@@ -64,12 +64,17 @@ four-point condition satisfied by real trees.
   embedded spaces.
 * `TauCeti.FourPointCondition.dist_le_max_of_mem_treeSegment`: under the four-point condition, a
   point of `[[a, b]]` is at most as far from any point `y` as the farther of `a` and `b` is.
+* `TauCeti.FourPointCondition.dist_eq_abs_sub_of_mem_treeSegment` and
+  `TauCeti.FourPointCondition.eq_of_mem_treeSegment`: under the four-point condition, the distance
+  between two points of `[[a, b]]` is the difference of their distances to `a`, so points at the
+  same distance from `a` coincide.
+* `TauCeti.FourPointCondition.exists_mem_treeSegment_dist_eq_of_isPreconnected`: under the
+  four-point condition, a preconnected set containing `a` and `b` contains, for every
+  `r ∈ [0, d(a, b)]`, a point of `[[a, b]]` at distance `r` from `a`.
 * `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: under the four-point
   condition, a preconnected set containing `a` and `b` contains `[[a, b]]`.
 * `TauCeti.IsRealTree.fourPointCondition`: real trees satisfy the four-point condition. Hence a
-  preconnected subset of a real tree contains the segments between its points, and
-  `TauCeti.IsRealTree.subtype`: a nonempty preconnected subset is a real tree, with
-  `TauCeti.IsRealTree.subtype_of_isClosed` for compact real trees.
+  preconnected subset of a real tree contains the segments between its points.
 
 ## Implementation notes
 
@@ -82,19 +87,27 @@ still agree. For `a ≠ c` and `c ≠ b`, two segments `[[a, c]]` and `[[c, b]]`
 at `c` concatenate into an injective path from `a` to `b` with range `[[a, b]]`. The union equality
 also holds for singleton segments and yields the distance formula.
 Rooted at `x`, the Gromov product `(u | v)_x` is the distance from `x` to the most recent common
-ancestor of `u` and `v`, which gives the four-point condition. Under the four-point condition, a
-preconnected set containing `a` and `b` contains every interior point `c` of `[[a, b]]`, since
-otherwise the open sets `{x | c ∈ [[a, x]], x ≠ c}` and `{x | c ∉ [[a, x]]}` would separate it
-(Le Gall, proof of Theorem 2.2).
+ancestor of `u` and `v`, which gives the four-point condition.
+
+Let `S` be a preconnected set containing `a` and `b`, and `0 < r < d(a, b)`. In a real tree, let `c`
+be the point of `[[a, b]]` at distance `r` from `a`. If `c ∉ S`, then `S` is separated by two open
+sets: the points `x` whose projection to `[[a, b]]` is closer to `a` than `c` is, and the other
+points, `c` excluded (Le Gall, proof of Theorem 2.2). Both sets can be written with the distances to
+`a` and `b` only, without `c`: they are `{x | d(a, x) - d(x, b) < 2 r - d(a, b)}` and
+`{x | 2 r - d(a, b) ≤ d(a, x) - d(x, b), r < d(a, x)}`. Under the four-point condition the second
+set is open, whether or not there is a point `c`. So the separation argument proves that `S` has a
+point at distance `r` from `a` on `[[a, b]]`, and not only that `S` contains the points of
+`[[a, b]]`.
 
 ## References
 
 * J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   module `BGW.ContinuumTrees.RealTree`, theorem `mem_image_of_isSegment`: an earlier
-  formalization of the separation argument behind
-  `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`, for segments given as images
-  of paths on `[0, 1]`. The proof here follows Le Gall.
+  formalization of the separation argument, for segments given as images of paths on `[0, 1]`. Here
+  the argument is in
+  `TauCeti.FourPointCondition.exists_mem_treeSegment_dist_eq_of_isPreconnected`. It uses the open
+  sets of Le Gall's proof, written without the point `c`.
 -/
 
 public section
@@ -342,15 +355,23 @@ theorem of_isometry {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 variable (h : FourPointCondition T)
 include h
 
-/-- Under the four-point condition, if `c ∈ [[a, x]]` and `d(x, y) < d(c, x)`, then
-`c ∈ [[a, y]]`. -/
-private theorem mem_treeSegment_of_dist_lt {a x y c : T} (hc : c ∈ treeSegment a x)
-    (hxy : dist x y < dist c x) : c ∈ treeSegment a y := by
-  have h4 := h.dist_add_dist_le_max c y a x
-  rw [mem_treeSegment] at hc ⊢
+/-- Under the four-point condition, the distance between two points of `treeSegment a b` is the
+difference of their distances to `a`. -/
+theorem dist_eq_abs_sub_of_mem_treeSegment {a b x y : T} (hx : x ∈ treeSegment a b)
+    (hy : y ∈ treeSegment a b) : dist x y = |dist a x - dist a y| := by
+  refine le_antisymm ?_ (by simpa only [dist_comm a] using abs_dist_sub_le x y a)
+  have h4 := h.dist_add_dist_le_max x y a b
+  rw [mem_treeSegment] at hx hy
+  rw [le_abs]
   rcases le_max_iff.1 h4 with h' | h'
-  · linarith [dist_nonneg (x := c) (y := y), dist_comm x y, dist_comm a c]
-  · linarith [dist_triangle a c y, dist_comm a c, dist_comm a y]
+  · left; linarith [dist_comm x a]
+  · right; linarith [dist_comm y a]
+
+/-- Under the four-point condition, two points of `treeSegment a b` at the same distance from `a`
+coincide. -/
+theorem eq_of_mem_treeSegment {a b x y : T} (hx : x ∈ treeSegment a b)
+    (hy : y ∈ treeSegment a b) (hxy : dist a x = dist a y) : x = y := by
+  rw [← dist_eq_zero, h.dist_eq_abs_sub_of_mem_treeSegment hx hy, hxy, sub_self, abs_zero]
 
 /-- Under the four-point condition, a point `x` of `[[a, b]]` is at most as far from any point `y`
 as the farther of `a` and `b` is. -/
@@ -360,33 +381,42 @@ theorem dist_le_max_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) 
   rw [mem_treeSegment] at hx
   grind [dist_comm, dist_nonneg]
 
+/-- **Connected sets have points at all intermediate distances.** Under the four-point condition, a
+preconnected set that contains `a` and `b` contains, for every `r ∈ [0, d(a, b)]`, a point of
+`treeSegment a b` at distance `r` from `a`. No completeness is needed. -/
+theorem exists_mem_treeSegment_dist_eq_of_isPreconnected {S : Set T} (hS : IsPreconnected S)
+    {a b : T} (ha : a ∈ S) (hb : b ∈ S) {r : ℝ} (hr : r ∈ Icc 0 (dist a b)) :
+    ∃ c ∈ S, c ∈ treeSegment a b ∧ dist a c = r := by
+  by_contra! hc
+  -- if the point `c` at distance `r` from `a` is missing, these two open sets separate `a` from `b`
+  have hU : IsOpen {x | dist a x - dist x b < 2 * r - dist a b} :=
+    isOpen_lt (by fun_prop) (by fun_prop)
+  have hV : IsOpen {x | 2 * r - dist a b ≤ dist a x - dist x b ∧ r < dist a x} := by
+    refine Metric.isOpen_iff.2 fun x ⟨hx, hxr⟩ ↦ ⟨dist a x - r, sub_pos.2 hxr, fun y hy ↦ ?_⟩
+    have h4 := h.dist_add_dist_le_max a x b y
+    rw [mem_ball, dist_comm] at hy
+    refine ⟨not_lt.1 fun hlt ↦ ?_, by linarith [dist_triangle a y x, dist_comm x y]⟩
+    rcases le_max_iff.1 h4 with h' | h' <;>
+      linarith [dist_triangle a y x, dist_comm x y, dist_comm b y]
+  have hr0 : 0 < r := hr.1.lt_of_ne fun h0 ↦
+    hc a ha (left_mem_treeSegment a b) (by rw [dist_self, h0])
+  have hrb : r < dist a b := hr.2.lt_of_ne fun h1 ↦ hc b hb (right_mem_treeSegment a b) h1.symm
+  obtain ⟨x, -, hxU, hxV⟩ := hS _ _ hU hV (fun x hx ↦ or_iff_not_imp_left.2 fun hxU ↦ by
+      rw [mem_ofPred_eq, not_lt] at hxU
+      refine ⟨hxU, not_le.1 fun hxr ↦ hc x hx (mem_treeSegment.2 ?_) ?_⟩ <;>
+        linarith [dist_triangle a x b])
+    ⟨a, ha, by simpa using hr0⟩ ⟨b, hb, by rw [dist_self]; linarith, hrb⟩
+  exact hxV.1.not_gt hxU
+
 /-- Under the four-point condition, a preconnected set that contains `a` and `b` contains
 `[[a, b]]`. In particular this holds in a real tree
 (`TauCeti.IsRealTree.fourPointCondition`). -/
 theorem treeSegment_subset_of_isPreconnected {S : Set T} (hS : IsPreconnected S) {a b : T}
     (ha : a ∈ S) (hb : b ∈ S) : treeSegment a b ⊆ S := by
-  intro c hc
-  by_contra hcS
-  have hca : c ≠ a := fun h => hcS (h ▸ ha)
-  have hcb : c ≠ b := fun h => hcS (h ▸ hb)
-  -- removing `c` separates `a` from `b`
-  have hU : IsOpen {x | c ∈ treeSegment a x ∧ x ≠ c} := by
-    refine Metric.isOpen_iff.2 fun x hx => ⟨dist c x, dist_pos.2 hx.2.symm, fun y hy =>
-      ⟨h.mem_treeSegment_of_dist_lt hx.1 (by rwa [mem_ball, dist_comm] at hy), ?_⟩⟩
-    rintro rfl
-    rw [mem_ball, dist_comm] at hy
-    exact lt_irrefl _ hy
-  have hV : IsOpen {x | c ∉ treeSegment a x} := by
-    refine Metric.isOpen_iff.2 fun x hx => ?_
-    have hxc : x ≠ c := fun h => hx (h ▸ right_mem_treeSegment a x)
-    refine ⟨dist c x / 2, half_pos (dist_pos.2 hxc.symm), fun y hy hcy => hx ?_⟩
-    rw [mem_ball] at hy
-    refine h.mem_treeSegment_of_dist_lt hcy ?_
-    linarith [dist_triangle c y x, dist_comm x y]
-  obtain ⟨x, -, hxU, hxV⟩ := hS _ _ hU hV
-    (fun x hx => (em (c ∈ treeSegment a x)).imp (fun h => ⟨h, fun hxc => hcS (hxc ▸ hx)⟩) id)
-    ⟨b, hb, hc, hcb.symm⟩ ⟨a, ha, by rwa [mem_ofPred_eq, treeSegment_self, mem_singleton_iff]⟩
-  exact hxV hxU.1
+  intro x hx
+  obtain ⟨c, hcS, hc, hd⟩ := h.exists_mem_treeSegment_dist_eq_of_isPreconnected hS ha hb
+    ⟨dist_nonneg, dist_le_of_mem_treeSegment hx⟩
+  exact h.eq_of_mem_treeSegment hc hx hd ▸ hcS
 
 end FourPointCondition
 
@@ -695,36 +725,6 @@ theorem fourPointCondition : FourPointCondition T where
         (hT.mem_treeSegment_of_dist_le m₁.1 m₂.1 h)⟩
       have := dist_le_of_mem_treeSegment hc
       exact le_max_of_le_right (by linarith)
-
-/-! ### Connected subsets -/
-
-/-- **Subtrees.** A nonempty preconnected subset of a real tree, with the restricted metric, is a
-real tree. -/
-theorem subtype {S : Set T} (hS : IsPreconnected S) (hne : S.Nonempty) : IsRealTree S where
-  nonempty := hne.to_subtype
-  existsUnique_isometry a b := by
-    obtain ⟨f, hf, huniq⟩ := hT.existsUnique_isometry a b
-    have hrange : ∀ s, f s ∈ S := fun s =>
-      hT.fourPointCondition.treeSegment_subset_of_isPreconnected hS a.property b.property
-        (hT.range_eq_treeSegment hf.1 hf.2.1 hf.2.2 ▸ mem_range_self s)
-    refine ⟨fun s => ⟨f s, hrange s⟩, ⟨Isometry.of_dist_eq fun s t => by
-      rw [Subtype.dist_eq]
-      exact hf.1.dist_eq s t,
-      Subtype.ext hf.2.1, Subtype.ext hf.2.2⟩, fun g hg => funext fun s => Subtype.ext ?_⟩
-    exact congrFun (huniq (fun s => (g s : T)) ⟨isometry_subtypeVal.comp hg.1,
-      congrArg Subtype.val hg.2.1, congrArg Subtype.val hg.2.2⟩) s
-  range_eq_of_injective a b q hq f hf hf0 hf1 := by
-    have h := hT.range_eq_of_injective a b (q.map continuous_subtypeVal)
-      (Subtype.val_injective.comp hq) (Subtype.val ∘ f)
-      (isometry_subtypeVal.comp hf) (congrArg Subtype.val hf0)
-      (congrArg Subtype.val hf1)
-    rw [Path.map_coe, range_comp, range_comp] at h
-    exact Subtype.val_injective.image_injective h
-
-/-- A nonempty closed connected subset of a compact real tree is a compact real tree. -/
-theorem subtype_of_isClosed [CompactSpace T] {S : Set T} (hS : IsClosed S)
-    (hconn : IsConnected S) : IsRealTree S ∧ CompactSpace S :=
-  ⟨hT.subtype hconn.isPreconnected hconn.nonempty, isCompact_iff_compactSpace.1 hS.isCompact⟩
 
 end IsRealTree
 
