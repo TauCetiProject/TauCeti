@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Basic
+import TauCeti.Data.Set.Image
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 
 /-!
@@ -200,8 +201,7 @@ private theorem ncard_atEnd_add [DecidableEq D] (hr : M.faceOf r = M.faceOf (M.�
     simp
   next h =>
     let x : ({r, M.α r}ᶜ : Set D) := ⟨M.σ a, σ_mem_compl_pair_of_faceOf_eq hr ha h⟩
-    have hf := preimage_image_eq {x} Subtype.val_injective
-    rw [image_singleton] at hf
+    have hf := Function.Injective.preimage_singleton Subtype.val_injective x
     rw [hf, image_singleton, ncard_singleton, add_zero]
 
 /-- If both sides lie in one face, deletion changes the number of components by zero

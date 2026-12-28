@@ -423,10 +423,8 @@ theorem faceDegree_deleteEdge_of_ne {d : ({r, M.α r}ᶜ : Set D)} (h : M.faceOf
 omit [Finite D] in
 /-- A dart outside the component of the edge survives deletion. -/
 theorem mem_compl_pair_of_componentOf_ne {d : D}
-    (h : M.componentOf d ≠ M.componentOf r) : d ∈ ({r, M.α r}ᶜ : Set D) := by
-  rintro (he | he)
-  · exact h (congrArg _ he)
-  · exact h ((congrArg M.componentOf he).trans (M.componentOf_α r))
+    (h : M.componentOf d ≠ M.componentOf r) : d ∈ ({r, M.α r}ᶜ : Set D) :=
+  fun hd ↦ h (M.componentOf_eq_of_edgeOf_eq (M.edgeOf_eq_edgeOf_iff.mpr hd)).symm
 
 omit [Finite D] in
 /-- A dart outside the faces of `r` and `α r` is a remaining dart. -/
