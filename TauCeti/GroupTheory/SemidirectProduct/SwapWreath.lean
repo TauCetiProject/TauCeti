@@ -11,7 +11,8 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.Data.ZMod.Two
 public import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
-import TauCeti.Algebra.Group.Subgroup.Prod
+import Mathlib.GroupTheory.NoncommCoprod
+import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -202,13 +203,9 @@ theorem second_injective : Function.Injective (second G) := by
 /-- The two factor images together give exactly the kernel of the projection to `C₂`. -/
 theorem range_first_sup_range_second :
     (first G).range ⊔ (second G).range = (rightHom : SwapWreath G →* _).ker := by
-  calc
-    _ = ((MonoidHom.inl G G).range ⊔ (MonoidHom.inr G G).range).map inl := by
-      simp only [first, second, MonoidHom.range_comp, Subgroup.map_sup]
-    _ = (inl : G × G →* SwapWreath G).range := by
-      rw [MonoidHom.range_inl, MonoidHom.range_inr, Subgroup.prod_bot_sup_bot_prod,
-        Subgroup.top_prod_top, Subgroup.map_top]
-    _ = _ := range_inl_eq_ker_rightHom
+  unfold first second
+  rw [← MonoidHom.noncommCoprod_range _ _ (fun a b ↦ (MonoidHom.commute_inl_inr a b).map inl),
+    MonoidHom.noncommCoprod_unique, range_inl_eq_ker_rightHom]
 
 @[simp]
 theorem left_swap : (swap G).left = 1 := by simp [swap_def]
@@ -241,8 +238,8 @@ theorem closure_insert_swap_image_first {s : Set G} (hs : Subgroup.closure s = �
   let H := Subgroup.closure (insert (swap G) (first G '' s))
   have hσ : swap G ∈ H := Subgroup.subset_closure (Set.mem_insert _ _)
   have h₁ : (first G).range ≤ H := by
-    rw [MonoidHom.range_eq_map, ← hs, MonoidHom.map_closure]
-    exact Subgroup.closure_mono (Set.subset_insert _ _)
+    rw [MonoidHom.range_le_iff_of_closure_eq_top hs]
+    exact fun x hx ↦ Subgroup.subset_closure (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hx))
   have h₂ : (second G).range ≤ H := by
     rintro _ ⟨x, rfl⟩
     have hx : first G x ∈ H := h₁ ⟨x, rfl⟩
@@ -251,10 +248,9 @@ theorem closure_insert_swap_image_first {s : Set G} (hs : Subgroup.closure s = �
   rw [← ker_rightHom_sup_range_inr (φ := swapAction G), ← range_first_sup_range_second]
   refine sup_le (sup_le h₁ h₂) ?_
   rintro _ ⟨t, rfl⟩
-  rcases t.eq_one_or_eq_ofAdd_one with rfl | rfl
-  · rw [map_one]
-    exact H.one_mem
-  · rwa [← swap_def]
+  obtain ⟨n, rfl⟩ := t.mem_zpowers_ofAdd_one
+  rw [map_zpow, ← swap_def]
+  exact H.zpow_mem hσ n
 
 variable {G} in
 /-- The centralizer of the swap consists of elements with diagonal base coordinate,
