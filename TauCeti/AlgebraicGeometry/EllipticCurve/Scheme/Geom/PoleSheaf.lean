@@ -10,16 +10,15 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section.LineBundle
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Fpqc
-import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Pushforward
 import TauCeti.AlgebraicGeometry.Curves.Genus.One.SectionPowers
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.EtaleImage.Fiber
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
@@ -200,33 +199,28 @@ private theorem two_mul_genus_sub_two_lt_eulerDegree_fiber_poleSheaf (hn : 0 < n
   rw [hg, hd]
   omega
 
-open InvertibleSheaf in
 /-- The dimension of the cohomology of the pole sheaf `𝒪_E(n[0])`, `n > 0`, on the fibres of
 `π`: `n` in degree zero and `0` in every positive degree. -/
+@[simp]
 theorem fiberCohomologyFinrank_poleSheaf (hn : 0 < n) (q : ℕ) (s : S) :
     fiberCohomologyFinrank (E.poleSheaf n).obj E.structureMap q s = if q = 0 then n else 0 := by
-  have h :=
-    subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
-      (E.poleSheaf n) s (E.two_mul_genus_sub_two_lt_eulerDegree_fiber_poleSheaf hn s)
+  let := E.structureMap.fiberOverSpecResidueField s
+  have H : IsPullback (E.structureMap.fiberι s)
+      (E.structureMap.fiber s ↘ Spec (.of (S.residueField s))) E.structureMap
+      (S.fromSpecResidueField s) :=
+    IsPullback.of_hasPullback E.structureMap (S.fromSpecResidueField s)
+  rw [fiberCohomologyFinrank_def]
   split_ifs with hq
   · subst hq
-    obtain ⟨hg, hd⟩ := E.finrank_cohomology_one_and_eulerDegree_fiber_poleSheaf (n := n) s
-    have h₂ := h.2
-    rw [hg, hd] at h₂
-    omega
-  · let := E.structureMap.fiberOverSpecResidueField s
-    rw [fiberCohomologyFinrank_def]
-    -- A curve has no cohomology above degree one.
+    exact E.finrank_cohomology_zero_pullback_poleSheaf hn _ H
+  · -- A curve has no cohomology above degree one.
     have : Subsingleton (Cohomology
         ((Scheme.Modules.pullback (E.structureMap.fiberι s)).obj (E.poleSheaf n).obj) q) := by
       rcases (Nat.succ_le_of_lt (Nat.pos_of_ne_zero hq)).eq_or_lt with hq | hq
       · rw [← hq]
-        exact h.1
-      · have : IsProper (E.structureMap.fiber s ↘ Spec (S.residueField s)) :=
-          E.structureMap.isProper_fiberToSpecResidueField s
-        have : SmoothOfRelativeDimension 1 (E.structureMap.fiber s ↘ Spec (S.residueField s)) :=
-          E.structureMap.smoothOfRelativeDimension_fiberToSpecResidueField 1 s
-        exact subsingleton_cohomology_of_two_le_of_smooth (S.residueField s) _ q hq
+        exact E.subsingleton_cohomology_one_pullback_poleSheaf hn _ H
+      · exact E.structureMap.subsingleton_cohomology_fiber_of_two_le_of_relativeDimensionLE_one s
+          _ q hq
     exact finrank_zero_of_subsingleton
 
 /-! ### Cohomology and base change -/
@@ -302,25 +296,17 @@ private theorem poleSheafCohomology_projModelOver {R : Type u} [CommRing R]
     (W : WeierstrassCurve R) [W.IsElliptic] (hn : 0 < n) :
     PoleSheafCohomology W.projModelOver
       (sectionDivisorLineBundle W.projModelZero_projModelOver n).obj n := by
-  obtain ⟨R₀, _, _, _, W₀, _, f, hf⟩ := W.exists_map_eq_of_isElliptic
-  have hf' : (1 : WeierstrassCurve.VariableChange R) • W₀.map f = W := by rw [one_smul, hf]
+  obtain ⟨R₀, _, _, _, W₀, _, f, rfl⟩ := W.exists_map_eq_of_isElliptic
   let E₀ := W₀.toEllipticCurveGeom
-  let i := W₀.toEllipticCurveGeomIso
-  -- The projective model of `W₀` is the curve `E₀`, through `i`.
-  have hF : IsPullback i.inv W₀.projModelOver E₀.structureMap (𝟙 _) :=
-    .of_horiz_isIso ⟨by
-      rw [Iso.inv_comp_eq, Category.comp_id,
-        WeierstrassCurve.toEllipticCurveGeomIso_hom_projModelOver]⟩
-  have H := (WeierstrassCurve.isPullback_projModelHom f 1 hf').paste_horiz hF
-  rw [Category.comp_id] at H
-  have hz : W.projModelZero ≫ WeierstrassCurve.projModelHom f 1 hf' ≫ i.inv =
+  have hz : (W₀.map f).projModelZero ≫ W₀.projModelBaseChange f ≫ W₀.toEllipticCurveGeomIso.inv =
       Spec.map (CommRingCat.ofHom f) ≫ E₀.zero := by
-    rw [WeierstrassCurve.projModelZero_projModelHom_assoc]
+    rw [WeierstrassCurve.projModelZero_projModelBaseChange_assoc]
     congr 1
     rw [Iso.comp_inv_eq, WeierstrassCurve.zero_toEllipticCurveGeomIso_hom]
+  have H := W₀.isPullback_projModelBaseChange_comp_toEllipticCurveGeomIso_inv f
   exact ((E₀.poleSheafCohomology_of_isReduced hn).of_isPullback H).of_iso
     ((ObjectProperty.ι _).mapIso (pullbackSectionDivisorLineBundleIso E₀.zero_comp n H
-      W.projModelZero_projModelOver hz))
+      (W₀.map f).projModelZero_projModelOver hz))
 
 /-- The three conclusions hold for every elliptic curve: they can be checked on the flat cover of
 the base by the bases of the charts of a pointed Weierstrass atlas, over each of which the curve is
@@ -331,11 +317,9 @@ private theorem poleSheafCohomology (hn : 0 < n) :
   let c := A.chart
   -- The bases of the charts, as spectra of their coefficient rings, cover `S`.
   let g (i : A.index) : Spec (c i).ring ⟶ S := (c i).baseIso.inv ≫ (c i).baseMap
-  have hg (s : S) : ∃ i, s ∈ Set.range (g i) := by
-    obtain ⟨i, x, rfl⟩ := A.covers s
-    refine ⟨i, (c i).baseIso.hom x, ?_⟩
-    rw [← Scheme.Hom.comp_apply, Iso.hom_inv_id_assoc]
-  let 𝒰 : S.OpenCover := .mkOfCovers A.index (fun i ↦ Spec (c i).ring) g hg
+  let 𝒰 : S.OpenCover := A.openCover.copy A.index (fun i ↦ Spec (c i).ring) g (Equiv.refl _)
+    (fun i ↦ (c i).baseIso.symm) fun _ ↦ rfl
+  have hg (s : S) : ∃ i, s ∈ Set.range (g i) := 𝒰.exists_eq s
   have hfpqc : Sieve.ofArrows _ g ∈ Scheme.fpqcTopology S :=
     Scheme.zariskiTopology_le_fpqcTopology _ 𝒰.mem_grothendieckTopology
   have H (i : A.index) := (c i).isPullback_modelIso_inv_toTotal
