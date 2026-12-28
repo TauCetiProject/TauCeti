@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Multiplication
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
@@ -60,6 +64,9 @@ the theorems of Nagata and Haboush instead.
   algebra.
 * `TauCeti.ComoduleAlgebra.finiteType_coinvariants`: **the invariants of a finitely generated
   comodule algebra form a finitely generated algebra.**
+* `TauCeti.ComoduleAlgebra.exists_mem_coinvariants_forall_apply_eq`: on the fiber of an equivariant
+  map over a point with a closed orbit, each function agrees with an invariant function at the
+  points that are fixed by the stabilizer.
 
 ## References
 
@@ -195,6 +202,62 @@ theorem finiteType_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k 
     (coinvariantsMap_surjective hH hφ ((AlgHom.range_eq_top φ).mp hrange))
 
 end FiniteType
+
+section Evaluation
+
+variable {k : Type u} {H : Type v} {A M : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+  [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] [CommRing M] [Algebra k M]
+  [ComoduleAlgebra k H M]
+
+attribute [local instance] Comodule.tensor in
+/-- **Functions on the fiber over a closed orbit are invariants.** Let `G = Spec H` be linearly
+reductive, and let `r` be an equivariant map `Y → X` from `Y = Spec M` to `X = Spec A`. Let `q` be
+a rational point of `X` such that `H` is faithfully flat over the image of the orbit map `A → H` of
+`q`. This is the case if the orbit is closed and `H` is geometrically reduced and of finite type.
+Then for each function `m` on `Y` there is an invariant function `t` on `Y` that agrees with `m` at
+each rational point `p` over `q` that is fixed by the stabilizer of `q`. The stabilizers are group
+schemes, so the last condition is about the points of `G` with values in all `k`-algebras `T`. -/
+theorem exists_mem_coinvariants_forall_apply_eq
+    (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) (r : A →ₐ[k] M)
+    (hr : ∀ a, Comodule.coact (R := k) (C := H) (r a) =
+      Algebra.TensorProduct.map r (.id k H) (Comodule.coact (R := k) (C := H) a))
+    (q : A →ₐ[k] k) [Module.FaithfullyFlat (orbitAlgHom H q).range H] (m : M) :
+    ∃ t ∈ coinvariants k H M, ∀ p : M →ₐ[k] k, p.comp r = q →
+      (∀ (T : Type v) [CommRing T] [Algebra k T] (g : WithConv (H →ₐ[k] T)),
+        ((Algebra.ofId k T).comp q).pointAct g = (Algebra.ofId k T).comp q →
+          ((Algebra.ofId k T).comp p).pointAct g = (Algebra.ofId k T).comp p) →
+      p t = p m := by
+  have hB : (orbitAlgHom H q).range.toSubmodule =
+      LinearMap.range (Comodule.matrixCoefficientLinear (R := k) (C := H) q.toLinearMap) := by
+    ext x
+    simp [orbitAlgHom_apply]
+  obtain ⟨t, ht, h⟩ := Comodule.exists_mem_fixedSubcomodule_forall_apply_eq hH q.toLinearMap hB m
+  -- Restrict the invariant function `t` on `Y × X` to the graph of the equivariant map `Y → X`.
+  let w : M ⊗[k] A →ₗ[k] M := LinearMap.mul' k M ∘ₗ TensorProduct.map .id r.toLinearMap
+  have hw (z : M ⊗[k] A) : Comodule.coact (R := k) (C := H) (w z) =
+      w.rTensor H (Comodule.coact (R := k) (C := H) z) := by
+    have hr' : (toComoduleHom r hr).toLinearMap = r.toLinearMap :=
+      LinearMap.ext (toComoduleHom_apply r hr)
+    have h₁ := Comodule.Hom.map_coact_apply (mulHom k H M) (TensorProduct.map .id r.toLinearMap z)
+    have h₂ := LinearMap.congr_fun
+      (Comodule.tensorCoact_natural (Comodule.Hom.id k H M) (toComoduleHom r hr)) z
+    rw [hr', Comodule.Hom.id_toLinearMap] at h₂
+    have hw' : w = (mulHom k H M).toLinearMap ∘ₗ TensorProduct.map .id r.toLinearMap := by
+      rw [mulHom_toLinearMap]
+    rw [hw', LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap, ← h₁, Comodule.tensor_coact,
+      ← LinearMap.comp_apply (Comodule.tensorCoact) (TensorProduct.map .id r.toLinearMap), ← h₂,
+      Comodule.tensor_coact, LinearMap.rTensor_def, LinearMap.comp_apply, ← LinearMap.comp_apply,
+      ← TensorProduct.map_comp, LinearMap.id_comp]
+  refine ⟨w t, ?_, fun p hp hstab ↦ ?_⟩
+  · rw [mem_coinvariants, hw, Comodule.mem_fixedSubcomodule.1 ht, LinearMap.rTensor_tmul]
+  · have hpw : p.toLinearMap ∘ₗ w = (TensorProduct.rid k k).toLinearMap ∘ₗ
+        TensorProduct.map p.toLinearMap q.toLinearMap :=
+      TensorProduct.ext' fun m a ↦ by simp [w, ← hp, mul_comm]
+    refine (LinearMap.congr_fun hpw t).trans (h p.toLinearMap fun T _ _ c hc ↦ ?_)
+    rw [baseChange_comp_endOfPoint_eq_iff] at hc ⊢
+    exact hstab T _ hc
+
+end Evaluation
 
 end ComoduleAlgebra
 

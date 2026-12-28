@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
@@ -14,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Flatness of scheme-theoretic images over a base with valuation ring stalks
@@ -37,8 +39,13 @@ flatness passes from a flat scheme over `S` to the target of any scheme-theoreti
 morphism out of it; for instance, from the complement of an effective Cartier divisor to the whole
 scheme. Over Dedekind schemes, this flatness criterion is Liu, Proposition 4.3.9.
 
+For a morphism `Spec B ⟶ Spec A` over any affine base, the file also has a criterion for `B` to be
+faithfully flat over the image of `A`: the morphism factors through a closed subscheme of `Spec A`
+by a flat surjective morphism.
+
 ## Main results
 
+* `AlgHom.faithfullyFlat_range_of_comp_eq`: the criterion for faithful flatness over the image.
 * `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_valuationRing`: over an integral scheme `S`
   whose stalks are valuation rings, the scheme-theoretic image of a quasi-compact morphism from a
   scheme over `Spec K(S)` is flat over `S`.
@@ -60,6 +67,29 @@ scheme. Over Dedekind schemes, this flatness criterion is Liu, Proposition 4.3.9
 public section
 
 open CategoryTheory Limits AlgebraicGeometry
+
+/-- Let the morphism `Spec B ⟶ Spec A` of an algebra homomorphism `f : A →ₐ[R] B` factor as a flat
+surjective morphism `g`, followed by a closed immersion `i`. Then `B` is faithfully flat over the
+image of `f`. -/
+theorem AlgHom.faithfullyFlat_range_of_comp_eq.{u} {R : Type*} {A B : Type u} [CommRing R]
+    [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] {f : A →ₐ[R] B} {Z : Scheme.{u}}
+    (g : Spec (.of B) ⟶ Z) (i : Z ⟶ Spec (.of A)) [Flat g] [Surjective g] [IsClosedImmersion i]
+    (h : g ≫ i = Spec.map (CommRingCat.ofHom (f : A →+* B))) : Module.FaithfullyFlat f.range B := by
+  -- The closed subscheme `Z` is `Spec (A ⧸ I)`, and `f` factors through a homomorphism `p`.
+  obtain ⟨I, e, rfl⟩ := IsClosedImmersion.Spec_iff.1 ‹IsClosedImmersion i›
+  obtain ⟨p, hp⟩ := Spec.map_surjective (g ≫ e.hom)
+  have hpf : p.hom.comp (Ideal.Quotient.mk I) = f := by
+    rw [← Category.assoc, ← hp, ← Spec.map_comp] at h
+    exact congrArg CommRingCat.Hom.hom (Spec.map_injective h)
+  let p' : A ⧸ I →ₐ[R] B :=
+    { p.hom with commutes' r := (RingHom.congr_fun hpf (algebraMap R A r)).trans (f.commutes r) }
+  have hr : f.range = p'.range := by
+    have hp' : p'.comp (Ideal.Quotient.mkₐ R I) = f := AlgHom.ext (RingHom.congr_fun hpf)
+    rw [← hp', AlgHom.range_comp, (AlgHom.range_eq_top _).2 (Ideal.Quotient.mkₐ_surjective R I),
+      Algebra.map_top]
+  rw [hr]
+  exact RingHom.FaithfullyFlat.range (f := p')
+    ((flat_and_surjective_SpecMap_iff p).1 (hp ▸ ⟨inferInstance, inferInstance⟩))
 
 namespace AlgebraicGeometry.Scheme.Hom
 

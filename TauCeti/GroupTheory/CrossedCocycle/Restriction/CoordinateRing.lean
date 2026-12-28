@@ -24,6 +24,8 @@ commutes with the gauge action.
 
 ## Main results
 
+* `TauCeti.crossedCocycleFunctor.homEquiv_symm_hom_homEquiv_id_apply`: the point of a crossed
+  cocycle on the coordinates of the universal crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.comapHom_hom_homEquiv_id_apply`: the restriction along a
   homomorphism on the coordinates of the universal crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.surjective_of_homEquiv_apply_eq`: the restriction along a
@@ -69,6 +71,22 @@ variable {k : Type u} [CommRing k] {H : Type a} [Semiring H] [_root_.HopfAlgebra
   (E' : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
     hφ).CorepresentableBy D')
   (f : Δ →* Γ) (h : ∀ R, (φ R).comp f = ψ R)
+
+/-- The point of a crossed cocycle `c` with values in `R` sends the coordinate `x` of the universal
+crossed cocycle at `δ` to the coordinate `x` of `c δ`. -/
+@[simp]
+theorem homEquiv_symm_hom_homEquiv_id_apply {R : CommAlgCat.{b} k} (c : CrossedCocycle (ψ R))
+    (δ : Δ) (x : H) :
+    ((E.homEquiv (Y := R)).symm c).hom (WithConv.ofConv (A := H →ₐ[k] D)
+        (DFunLike.coe (F := CrossedCocycle (ψ D)) (E.homEquiv (𝟙 D)) δ) x) =
+      WithConv.ofConv (A := H →ₐ[k] R) (c δ) x := by
+  obtain ⟨p, rfl⟩ := (E.homEquiv (Y := R)).surjective c
+  rw [Equiv.symm_apply_apply]
+  refine (HopfAlgebra.pointsFunctor_map_apply_apply p _ x).symm.trans ?_
+  refine congrArg (fun y : WithConv (H →ₐ[k] R) ↦ y.ofConv x) ?_
+  -- The functor of crossed cocycles maps by change of coefficients along the map of points.
+  exact ((congrArg (fun z : CrossedCocycle (ψ R) ↦ z δ) (E.homEquiv_eq p)).trans
+    (CrossedCocycle.map_apply _ (hψ p) _ δ)).symm
 
 /-- Restriction along `f` sends the coordinate `x` of the universal crossed cocycle of `Δ` at `δ` to
 the coordinate `x` of the universal crossed cocycle of `Γ` at `f δ`. -/
