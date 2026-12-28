@@ -269,6 +269,13 @@ def toGraphIFS : GraphIFS Unit ι X where
 theorem toIFS_toGraphIFS : F.toGraphIFS.toIFS = F :=
   (rfl)
 
+/-- Every list of indices is a path from the one vertex of `F.toGraphIFS`. -/
+@[simp]
+theorem isPathFrom_toGraphIFS (σ : List ι) : F.toGraphIFS.IsPathFrom () σ := by
+  induction σ with
+  | nil => exact F.toGraphIFS.isPathFrom_nil ()
+  | cons i σ ih => exact (F.toGraphIFS.isPathFrom_cons () i σ).2 ⟨rfl, ih⟩
+
 /-- A set `K` is an attractor of `F` exactly when the constant family `K` is an attractor of the
 one-vertex system `F.toGraphIFS`. -/
 @[simp]
