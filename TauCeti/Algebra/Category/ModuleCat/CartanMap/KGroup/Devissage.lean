@@ -99,7 +99,7 @@ theorem finiteModulesSmallKGroupDevissageEquiv_symm_map (hker : IsNilpotent (Rin
     (f.finiteModulesSmallKGroupDevissageEquiv hs hker n).symm (SmallKGroup.map
       (f.isConflationExact_finiteModulesRestrictScalars
         (f.finite_toModule_of_surjective hs)) n x) = x :=
-  (f.finiteModulesSmallKGroupDevissageEquiv hs hker n).symm_apply_apply x
+  (MulEquiv.symm_apply_eq _).2 (f.finiteModulesSmallKGroupDevissageEquiv_apply hs hker n x).symm
 
 section PowTorsion
 
@@ -151,7 +151,7 @@ theorem finiteModulesSmallKGroupPowTorsionEquiv_symm_map (n : ℕ)
     (f.finiteModulesSmallKGroupPowTorsionEquiv hs n).symm
       (SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars
         (f.finite_toModule_of_surjective hs)) n x) = x :=
-  (f.finiteModulesSmallKGroupPowTorsionEquiv hs n).symm_apply_apply x
+  (MulEquiv.symm_apply_eq _).2 (f.finiteModulesSmallKGroupPowTorsionEquiv_apply hs n x).symm
 
 end PowTorsion
 

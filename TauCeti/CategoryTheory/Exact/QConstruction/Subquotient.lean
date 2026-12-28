@@ -152,7 +152,7 @@ theorem subquotientPresentationEquiv_apply (S : SubquotientPresentation M N) :
 theorem subquotientPresentationEquiv_symm_ofSubquotientPresentation
     (S : SubquotientPresentation M N) :
     (subquotientPresentationEquiv M N).symm (ofSubquotientPresentation S) = S :=
-  (subquotientPresentationEquiv M N).symm_apply_apply S
+  (Equiv.symm_apply_eq _).2 (subquotientPresentationEquiv_apply S).symm
 
 /-- The presentation attached to the Q-morphism of a span `N ↞ L ↣ M` is the one by the image of `L`
 in `M` and the image of the kernel of `L ↠ N`. -/
@@ -170,7 +170,7 @@ theorem subquotientPresentationEquiv_symm_homMk {L : A} (p : L ⟶ N)
 theorem ofSubquotientPresentation_subquotientPresentationEquiv_symm
     (f : mk (abelian A) N ⟶ mk (abelian A) M) :
     ofSubquotientPresentation ((subquotientPresentationEquiv M N).symm f) = f :=
-  (subquotientPresentationEquiv M N).apply_symm_apply f
+  (subquotientPresentationEquiv_apply _).symm.trans (Equiv.apply_symm_apply _ f)
 
 /-- If the subobjects of `M` presenting `N` lie between those presenting `N'`, then the Q-morphism
 `N ⟶ M` factors uniquely through the Q-morphism `N' ⟶ M`. -/

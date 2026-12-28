@@ -93,7 +93,7 @@ theorem KGroup.devissageEquiv_apply (n : ℕ) (x : (abelian B).KGroup n) :
 @[simp]
 theorem KGroup.devissageEquiv_symm_map (n : ℕ) (x : (abelian B).KGroup n) :
     (KGroup.devissageEquiv hF h n).symm (KGroup.map hF n x) = x :=
-  (KGroup.devissageEquiv hF h n).symm_apply_apply x
+  (MulEquiv.symm_apply_eq _).2 (KGroup.devissageEquiv_apply hF h n x).symm
 
 end KGroup
 
@@ -117,6 +117,7 @@ private theorem weakEquivalence_nerveMap_qMap_of_abelian {A₁ B₁ : Type w} [S
     WeakEquivalence (nerveMap (e'.qMap e hF)) := by
   obtain rfl := e.eq_abelian
   obtain rfl := e'.eq_abelian
+  rw [ExactEquiv.qMap]
   refine QConstruction.weakEquivalence_nerveMap_map_of_hasFiniteFlag _ fun X ↦ ?_
   rw [Functor.essImage_comp_of_essSurj]
   refine ObjectProperty.prop_of_iso _ (e.equiv.counitIso.app X)
@@ -159,10 +160,8 @@ theorem smallDevissageHomotopyEquiv_toFun :
     (smallDevissageHomotopyEquiv.{w} hF h).toFun =
       ((SmallExactModel.ofEssentiallySmall.{w} (abelian B)).exactEquiv.qMap
         (SmallExactModel.ofEssentiallySmall.{w} (abelian A)).exactEquiv
-          hF).classifyingSpaceMap.hom :=
-  have := weakEquivalence_nerveMap_qMap_of_hasFiniteFlag.{w} hF h (.ofEssentiallySmall _)
-    (.ofEssentiallySmall _)
-  toTopHomotopyEquivOfWeakEquivalence_toFun _
+          hF).classifyingSpaceMap.hom := by
+  rw [smallDevissageHomotopyEquiv, toTopHomotopyEquivOfWeakEquivalence_toFun]
 
 namespace SmallKGroup
 
@@ -171,9 +170,12 @@ include h in
 faithful exact functor. If every object of `A` has a finite filtration with factors in the essential
 image of `F`, then `K_n(B) → K_n(A)` is bijective. -/
 theorem map_bijective_of_hasFiniteFlag (n : ℕ) : Function.Bijective (map.{w} hF n) := by
+  have hw := weakEquivalence_nerveMap_qMap_of_hasFiniteFlag.{w} hF h (.ofEssentiallySmall _)
+    (.ofEssentiallySmall _)
+  rw [ExactEquiv.qMap] at hw
   rw [map_def, ExactEquiv.kGroupMap_def, KGroup.map_def]
   exact Functor.classifyingSpaceHomotopyGroupHom_bijective_of_isWeakHomotopyEquivalence
-    ((weakEquivalence_iff _).1 (weakEquivalence_nerveMap_qMap_of_hasFiniteFlag hF h _ _)) _
+    ((weakEquivalence_iff _).1 hw) _
 
 /-- **The dévissage isomorphism** `K_n(B) ≃* K_n(A)` for essentially small abelian categories,
 induced by a fully faithful exact functor `F : B ⥤ A`, when every object of `A` has a finite
@@ -192,7 +194,7 @@ theorem devissageEquiv_apply (n : ℕ) (x : (abelian B).SmallKGroup.{w} n) :
 @[simp]
 theorem devissageEquiv_symm_map (n : ℕ) (x : (abelian B).SmallKGroup.{w} n) :
     (devissageEquiv hF h n).symm (map hF n x) = x :=
-  (devissageEquiv hF h n).symm_apply_apply x
+  (MulEquiv.symm_apply_eq _).2 (devissageEquiv_apply hF h n x).symm
 
 end SmallKGroup
 
@@ -251,7 +253,7 @@ induced by `F`. -/
 theorem devissageEquivFullSubcategory_symm_map (n : ℕ) (x : (abelian B).SmallKGroup.{w} n) :
     (devissageEquivFullSubcategory F Q hF hQ n).symm
       (map (isConflationExact_abelian (Q.lift F hF)) n x) = x :=
-  (devissageEquivFullSubcategory F Q hF hQ n).symm_apply_apply x
+  (MulEquiv.symm_apply_eq _).2 (devissageEquivFullSubcategory_apply F Q hF hQ n x).symm
 
 end FullSubcategory
 

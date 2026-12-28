@@ -152,7 +152,7 @@ noncomputable def devissageHomotopyEquiv :
 /-- The homotopy equivalence of the dévissage theorem is the map induced by `F`. -/
 @[simp]
 theorem devissageHomotopyEquiv_toFun :
-    (devissageHomotopyEquiv hF h).toFun = (map hF).classifyingSpaceMap.hom :=
-  Functor.classifyingSpaceHomotopyEquivOfCostructuredArrow_toFun (map hF) _
+    (devissageHomotopyEquiv hF h).toFun = (map hF).classifyingSpaceMap.hom := by
+  rw [devissageHomotopyEquiv, Functor.classifyingSpaceHomotopyEquivOfCostructuredArrow_toFun]
 
 end TauCeti.ExactStructure.QConstruction
