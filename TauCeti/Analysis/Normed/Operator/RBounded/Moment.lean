@@ -87,14 +87,20 @@ theorem familyBound_le_mul_of_momentBound (hr : B ≠ 0 ∨ eLpNorm id r ν ≠ 
     _ ≤ A * (familyBound ν s r S * (B * lawNorm ν q x)) := by gcongr; exact hin' k x
     _ = (A : ℝ≥0∞) * familyBound ν s r S * B * lawNorm ν q x := by ac_rfl
 
+omit [OpensMeasurableSpace 𝕜] in
 /-- Changing only the output moment from `s` to `p` costs the moment-comparison factor `A` of the
 output space. All moments and the family bound may be infinite. -/
 theorem familyBound_le_mul_familyBound_of_momentBound (hout : MomentBound ν Y p s A) :
     familyBound ν p q S ≤ A * familyBound ν s q S := by
-  have hin : MomentBound ν X q q 1 :=
-    momentBound_iff.2 fun n x ↦ by rw [ENNReal.coe_one, one_mul]
-  simpa only [ENNReal.coe_one, mul_one] using
-    familyBound_le_mul_of_momentBound (S := S) (.inl one_ne_zero) hout hin
+  rw [familyBound_def]
+  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  calc
+    lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x
+        ≤ A * lawNorm ν s (fun i ↦ T i (x i)) / lawNorm ν q x :=
+      ENNReal.div_le_div_right
+        (by simpa only [lawNorm_def] using momentBound_iff.1 hout k fun i ↦ T i (x i)) _
+    _ = A * (lawNorm ν s (fun i ↦ T i (x i)) / lawNorm ν q x) := mul_div_assoc ..
+    _ ≤ A * familyBound ν s q S := by gcongr; exact div_le_familyBound hT x
 
 end MomentBound
 
