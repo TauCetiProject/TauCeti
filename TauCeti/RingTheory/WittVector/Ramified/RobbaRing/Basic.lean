@@ -129,6 +129,10 @@ variable (hpow hπ hc) in
 noncomputable def of (hr : 0 < r) : D r →ₐ[Wᵇ] R :=
   DirectLimit.Algebra.of _ (extendedRobbaTransition hpow hπ hc) (toDual ⟨r, hr⟩)
 
+/-- The inclusion `B_(0,r] → ℛ` is the canonical map into the direct limit that defines `ℛ`. -/
+theorem of_def (hr : 0 < r) : of hpow hπ hc hr =
+    DirectLimit.Algebra.of _ (extendedRobbaTransition hpow hπ hc) (toDual ⟨r, hr⟩) := (rfl)
+
 /-- The inclusions are compatible with restriction. -/
 @[simp]
 theorem of_puncturedDiscRestrict {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) (x : D r) :

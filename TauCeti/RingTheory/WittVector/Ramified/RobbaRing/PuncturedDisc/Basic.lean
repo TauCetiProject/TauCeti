@@ -11,10 +11,10 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 # The ring of functions on a punctured relative period disc
 
 Let `B_[s,r]` be the ring of functions on the relative period annulus with exponents in `[s, r]`
-(`TauCeti.RamifiedWittVector.IntervalRing`). The exponent `ρ` is the radius `c ^ (1 / ρ)`, where `c`
-is the value of `π`, so the annuli with exponents in `[s, r]`, for `0 < s ≤ r`, exhaust the
-*punctured disc* around the locus `π = 0`, with exponents in `(0, r]`. This file defines its ring of
-functions as the inverse limit
+(`TauCeti.RamifiedWittVector.IntervalRing`). The exponent `ρ` corresponds to the geometric radius
+`c ^ (1 / ρ)`, where `c` is the value of `π`, so the annuli with exponents in `[s, r]`, for
+`0 < s ≤ r`, exhaust the *punctured disc* around the locus `π = 0`, with exponents in `(0, r]`. This
+file defines its ring of functions as the inverse limit
 
 ```text
 B_(0,r] = lim_{s → 0} B_[s,r]
@@ -49,7 +49,7 @@ converge on a punctured disc: there is no variable here.
   of inner exponents `u i` arbitrarily close to `0`.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval_injective`: restriction to a single annulus is
   injective.
-* `TauCeti.RamifiedWittVector.mem_nhds_zero_puncturedPeriodDiscRing_iff`: the norms of the
+* `TauCeti.RamifiedWittVector.hasBasis_nhds_zero_puncturedPeriodDiscRing`: the norms of the
   restrictions define the topology.
 * `TauCeti.RamifiedWittVector.dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing`: bounded
   vectors are dense after inverting `π`.
@@ -171,7 +171,9 @@ private theorem puncturedDiscToInterval_apply (hs : 0 < s) (hst : s ≤ t) (htr 
     puncturedDiscToInterval hs hst htr x =
       intervalRingRestrict hpow hπ hc hs _ le_rfl hst htr (x.val ⟨s, hs, hst.trans htr⟩) := rfl
 
-private theorem puncturedDiscToInterval_eq (hs : 0 < s) (hsr : s ≤ r) (x : D r) :
+/-- The restriction of a function on the punctured disc to the annulus with exponents in `[s, r]` is
+the member with index `s` of the compatible family that defines the function. -/
+theorem puncturedDiscToInterval_eq_val (hs : 0 < s) (hsr : s ≤ r) (x : D r) :
     puncturedDiscToInterval hs hsr le_rfl x = x.val ⟨s, hs, hsr⟩ := by
   rw [puncturedDiscToInterval_apply, intervalRingRestrict_self, AlgHom.id_apply]
 
@@ -196,7 +198,7 @@ theorem continuous_puncturedDiscToInterval (hs : 0 < s) (hst : s ≤ t) (htr : t
 theorem puncturedPeriodDiscRing_ext {x y : D r} (h : ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r),
     puncturedDiscToInterval hs hsr le_rfl x = puncturedDiscToInterval hs hsr le_rfl y) : x = y :=
   Subtype.ext <| funext fun s ↦ by
-    simpa only [puncturedDiscToInterval_eq] using h s.val s.property.1 s.property.2
+    simpa only [puncturedDiscToInterval_eq_val] using h s.val s.property.1 s.property.2
 
 /-- **Restriction from the punctured disc to a single annulus is injective.** The annulus can be a
 circle. -/
@@ -240,7 +242,7 @@ private theorem isUniformInducing_puncturedDiscToInterval_all :
       puncturedDiscToInterval s.property.1 s.property.2 le_rfl x := by
   have : (fun (x : D r) (s : Ioc (0 : ℝ) r) ↦
       puncturedDiscToInterval s.property.1 s.property.2 le_rfl x) = Subtype.val :=
-    funext fun x ↦ funext fun s ↦ puncturedDiscToInterval_eq ..
+    funext fun x ↦ funext fun s ↦ puncturedDiscToInterval_eq_val ..
   rw [this]
   exact ⟨rfl⟩
 
@@ -288,7 +290,7 @@ theorem existsUnique_puncturedDiscToInterval_eq
       rw [intervalRingRestrict_intervalRingRestrict]
       exact key _ _ t.property.2⟩
   have hx (j : ι) : puncturedDiscToInterval (hu0 j) (hur j) le_rfl x = y j := by
-    rw [puncturedDiscToInterval_eq]
+    rw [puncturedDiscToInterval_eq_val]
     exact (key (hi _ (hu0 j) (hur j)) le_rfl (hur j)).trans
       (by rw [intervalRingRestrict_self, AlgHom.id_apply])
   refine ⟨x, hx, fun x' hx' ↦ puncturedPeriodDiscRing_ext fun s hs hsr ↦ ?_⟩
@@ -310,21 +312,15 @@ theorem continuous_puncturedPeriodDiscRing_iff {X : Type*} [TopologicalSpace X] 
 theorem subsingleton_puncturedPeriodDiscRing (hr : r ≤ 0) : Subsingleton (D r) :=
   ⟨fun _ _ ↦ puncturedPeriodDiscRing_ext fun _ hs hsr ↦ (hs.not_ge (hsr.trans hr)).elim⟩
 
-/-- The uniform structure is countably generated: the inner exponents `r / (n + 1)` suffice. -/
+/-- The uniform structure is countably generated: a sequence of inner exponents that tends to `0`
+suffices. -/
 instance : IsCountablyGenerated (𝓤 (D r)) := by
   rcases le_or_gt r 0 with hr | hr
-  · rw [← (isUniformInducing_puncturedDiscToInterval (r := r) (u := (Empty.elim : Empty → ℝ))
-      (fun i ↦ i.elim) (fun i ↦ i.elim)
-      fun s hs hsr ↦ (hs.not_ge (hsr.trans hr)).elim).comap_uniformity]
-    infer_instance
-  · have h := isUniformInducing_puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc)
-      (r := r) (u := fun n : ℕ ↦ r / (n + 1)) (fun n ↦ by positivity)
-      (fun n ↦ div_le_self hr.le (by simp)) fun s hs _ ↦ by
-        obtain ⟨n, hn⟩ := exists_nat_ge (r / s)
-        refine ⟨n, (div_le_iff₀ (by positivity)).2 ?_⟩
-        rw [div_le_iff₀ hs] at hn
-        nlinarith
-    rw [← h.comap_uniformity]
+  · have := subsingleton_puncturedPeriodDiscRing (hpow := hpow) (hπ := hπ) (hc := hc) hr
+    exact Filter.Subsingleton.of_subsingleton.isCountablyGenerated
+  · obtain ⟨u, -, hur, hu⟩ := exists_seq_strictAnti_tendsto' hr
+    rw [← (isUniformInducing_puncturedDiscToInterval (fun n ↦ (hur n).1) (fun n ↦ (hur n).2.le)
+      fun s hs _ ↦ (hu.eventually_le_const hs).exists).comap_uniformity]
     infer_instance
 
 /-- The norms of the restrictions to `[s, r]` increase if `s` decreases. -/
@@ -347,32 +343,16 @@ private theorem nhds_zero_puncturedPeriodDiscRing : 𝓝 (0 : D r) = ⨅ s : Ioc
   rw [nhds_pi, Filter.pi, comap_iInf] at h
   simpa only [comap_comap, Function.comp_def, map_zero] using h
 
-/-- **The norms of the restrictions define the topology of `B_(0,r]`**: a set is a neighbourhood of
-zero if and only if it contains the functions of norm less than `ε` on some annulus with exponents
-in `[s, r]`, for some `ε > 0`. -/
-theorem mem_nhds_zero_puncturedPeriodDiscRing_iff (hr : 0 < r) {t : Set (D r)} :
-    t ∈ 𝓝 0 ↔ ∃ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r), ∃ ε > 0,
-      ∀ x, ‖puncturedDiscToInterval hs hsr le_rfl x‖ < ε → x ∈ t := by
+/-- **The norms of the restrictions define the topology of `B_(0,r]`**: the sets of functions of
+norm less than `ε` on the annulus with exponents in `[s, r]`, for `0 < s ≤ r` and `ε > 0`, are a
+basis of the neighbourhoods of zero. -/
+theorem hasBasis_nhds_zero_puncturedPeriodDiscRing (hr : 0 < r) :
+    (𝓝 (0 : D r)).HasBasis (fun p : Ioc (0 : ℝ) r × ℝ ↦ 0 < p.2) fun p ↦
+      {x | ‖puncturedDiscToInterval p.1.property.1 p.1.property.2 le_rfl x‖ < p.2} := by
   have : Nonempty (Ioc (0 : ℝ) r) := ⟨⟨r, hr, le_rfl⟩⟩
-  have h (s : Ioc (0 : ℝ) r) := (NormedAddGroup.nhds_zero_basis_norm_lt.comap
-    (puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc) s.property.1 s.property.2
-      le_rfl)).mem_iff (t := t)
-  rw [nhds_zero_puncturedPeriodDiscRing,
-    mem_iInf_of_directed monotone_comap_puncturedDiscToInterval.directed_ge]
-  simp only [h]
-  exact ⟨fun ⟨s, ε, hε, ht⟩ ↦ ⟨s, s.property.1, s.property.2, ε, hε, fun _ hx ↦ ht hx⟩,
-    fun ⟨s, hs, hsr, ε, hε, ht⟩ ↦ ⟨⟨s, hs, hsr⟩, ε, hε, fun _ hx ↦ ht _ hx⟩⟩
-
-private theorem mem_closure_puncturedPeriodDiscRing_iff (hr : 0 < r) {S : Set (D r)} {x : D r} :
-    x ∈ closure S ↔ ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r) (ε : ℝ), 0 < ε → ∃ y ∈ S,
-      ‖puncturedDiscToInterval hs hsr le_rfl (y - x)‖ < ε := by
-  rw [mem_closure_iff_nhds_zero]
-  refine ⟨fun h s hs hsr ε hε ↦ h {z | ‖puncturedDiscToInterval hs hsr le_rfl z‖ < ε}
-    ((mem_nhds_zero_puncturedPeriodDiscRing_iff hr).2 ⟨s, hs, hsr, ε, hε, fun _ ↦ id⟩),
-    fun h U hU ↦ ?_⟩
-  obtain ⟨s, hs, hsr, ε, hε, ht⟩ := (mem_nhds_zero_puncturedPeriodDiscRing_iff hr).1 hU
-  obtain ⟨y, hy, hyx⟩ := h s hs hsr ε hε
-  exact ⟨y, hy, ht _ hyx⟩
+  rw [nhds_zero_puncturedPeriodDiscRing]
+  exact hasBasis_iInf_of_directed _ _ (fun _ ↦ NormedAddGroup.nhds_zero_basis_norm_lt.comap _)
+    monotone_comap_puncturedDiscToInterval.directed_ge
 
 /-! ### Bounded vectors -/
 
@@ -409,7 +389,9 @@ theorem dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing :
   rcases le_or_gt r 0 with hr | hr
   · have := subsingleton_puncturedPeriodDiscRing (hpow := hpow) (hπ := hπ) (hc := hc) hr
     exact subset_closure ⟨0, 0, Subsingleton.elim _ _⟩
-  refine (mem_closure_puncturedPeriodDiscRing_iff hr).2 fun s hs hsr ε hε ↦ ?_
+  refine (mem_closure_iff_nhds_basis
+    ((hasBasis_nhds_zero_puncturedPeriodDiscRing hr).nhds_of_zero x)).2 ?_
+  rintro ⟨⟨s, hs, hsr⟩, ε⟩ hε
   obtain ⟨y, hy⟩ := Metric.denseRange_iff.1 Completion.denseRange_coe
     (puncturedDiscToInterval hs hsr le_rfl x) ε hε
   refine ⟨ofLocalization hpow hπ hc r ((IsLocalization.algEquiv
@@ -420,8 +402,8 @@ theorem dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing :
     refine ⟨n, w, ?_⟩
     rw [IsScalarTower.algebraMap_apply O Wᵇ, ← ofLocalization_algebraMap,
       ← ofLocalization_algebraMap, ← hw, map_mul, map_pow, mul_comm]
-  · rwa [map_sub, puncturedDiscToInterval_ofLocalization, AlgEquiv.apply_symm_apply,
-      norm_sub_rev, ← dist_eq_norm]
+  · rwa [mem_ofPred_eq, mem_ofPred_eq, map_sub, puncturedDiscToInterval_ofLocalization,
+      AlgEquiv.apply_symm_apply, norm_sub_rev, ← dist_eq_norm]
 
 /-- **`π` is a unit** in the ring of functions on the punctured disc. -/
 theorem isUnit_algebraMap_self_puncturedPeriodDiscRing : IsUnit (algebraMap O (D r) π) := by
