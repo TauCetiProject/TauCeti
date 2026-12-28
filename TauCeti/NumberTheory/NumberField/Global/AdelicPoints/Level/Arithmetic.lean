@@ -190,12 +190,12 @@ theorem rational_smul_def (γ : WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoint
     γ • x = finiteDiagonal R K H γ * x :=
   (rfl)
 
-/-- The action of the rational points descends to the level quotient `G(𝔸_{K,f}) ⧸ U`. -/
+/-- The action of the rational points descends to the coset space `G(𝔸_{K,f}) ⧸ U`. -/
 instance (U : Subgroup (FiniteAdelicPoints R K H)) :
     MulAction.QuotientAction (WithConv (H →ₐ[K] K)) U :=
   ⟨fun γ a a' h ↦ by simpa [rational_smul_def, mul_assoc] using h⟩
 
-/-- On the level quotient a rational point sends the coset `x U` to `γ x U`. -/
+/-- On the coset space `G(𝔸_{K,f}) ⧸ U` a rational point sends the coset `x U` to `γ x U`. -/
 theorem rational_smul_mk (U : Subgroup (FiniteAdelicPoints R K H)) (γ : WithConv (H →ₐ[K] K))
     (x : FiniteAdelicPoints R K H) :
     γ • (x : FiniteAdelicPoints R K H ⧸ U) =
@@ -209,8 +209,8 @@ instance (U : Subgroup (FiniteAdelicPoints R K H)) :
     ContinuousConstSMul (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H ⧸ U) :=
   ⟨fun γ ↦ continuous_const_smul (finiteDiagonal R K H γ)⟩
 
-/-- **The arithmetic groups are the stabilizers of the level quotient**: the rational points fixing
-the coset `x U` form `Γ_{x,U}`. -/
+/-- **The arithmetic groups are the stabilizers of the coset space `G(𝔸_{K,f}) ⧸ U`**: the
+rational points fixing the coset `x U` form `Γ_{x,U}`. -/
 @[simp]
 theorem stabilizer_mk (x : FiniteAdelicPoints R K H) (U : Subgroup (FiniteAdelicPoints R K H)) :
     MulAction.stabilizer (WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoints R K H ⧸ U) =
@@ -220,7 +220,7 @@ theorem stabilizer_mk (x : FiniteAdelicPoints R K H) (U : Subgroup (FiniteAdelic
 
 variable (U : Subgroup (FiniteAdelicPoints R K H))
 
-/-- The orbits of `G(K)` on the level quotient `G(𝔸_{K,f}) ⧸ U` are the double cosets
+/-- The orbits of `G(K)` on the coset space `G(𝔸_{K,f}) ⧸ U` are the double cosets
 `G(K)\G(𝔸_{K,f})/U`. -/
 noncomputable def doubleCosetEquivOrbitRelQuotient :
     DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U ≃
