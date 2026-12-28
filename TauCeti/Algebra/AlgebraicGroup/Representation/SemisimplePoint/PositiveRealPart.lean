@@ -15,10 +15,12 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Ring.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Split
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -77,21 +79,12 @@ theorem IsPositiveRealPart.eigenspace_le (hr : IsPositiveRealPart s r)
     (Comodule.basePointsRepresentation M s).eigenspace μ ≤
       (Comodule.basePointsRepresentation M r).eigenspace (‖μ‖ : ℂ) := by
   let : Small.{0} M := Module.Finite.small ℂ M
-  let f := Comodule.toShrink ℂ H M
-  have hcomm (g : WithConv (H →ₐ[ℂ] ℂ)) (x : M) :
-      f (Comodule.basePointsRepresentation M g x) =
-        Comodule.basePointsRepresentation (Shrink.{0} M) g (f x) := by
-    rw [Comodule.basePointsRepresentation_apply_eq_tensorComponent,
-      Comodule.basePointsRepresentation_apply_eq_tensorComponent,
-      ← Comodule.coactComponent_apply, ← Comodule.coactComponent_apply]
-    exact f.map_coactComponent _ _
-  intro x hx
-  have hx' : f x ∈ (Comodule.basePointsRepresentation (Shrink.{0} M) s).eigenspace μ := by
-    rw [End.mem_eigenspace_iff, ← hcomm, End.mem_eigenspace_iff.mp hx, map_smul]
-  apply End.mem_eigenspace_iff.mpr
-  apply (Comodule.toShrink_bijective ℂ H M).injective
-  rw [hcomm, map_smul]
-  exact hr (Shrink.{0} M) μ (f x) hx'
+  let f : Comodule.Hom ℂ H M (Shrink.{0} M) := Comodule.toShrink ℂ H M
+  have hf : Function.Injective f.toLinearMap := (Comodule.toShrink_bijective ℂ H M).injective
+  simp only [End.eigenspace,
+    genEigenspace_eq_comap_of_intertwine hf (f.map_basePointsRepresentation s) μ 1,
+    genEigenspace_eq_comap_of_intertwine hf (f.map_basePointsRepresentation r) (‖μ‖ : ℂ) 1]
+  exact Submodule.comap_mono (isPositiveRealPart_iff.mp hr (Shrink.{0} M) μ)
 
 /-- A positive real part acts on the sum of the eigenspaces at eigenvalues of norm `c` by
 the scalar `c`. -/
@@ -354,7 +347,7 @@ theorem positiveRealPart_apply_single {X : Type} [CommGroup X]
     (q := 2) zero_lt_two (by norm_num)
   have he : (DiagonalizableGroup.isSemisimplePoint t).positiveRealPart =
       toConv (point (R := ℂ) (realPoint 2 (realPart (.id ℂ) 2 (charOfPoint t.ofConv)))) := by
-    simpa [BialgHom.mapDomain_apply] using h
+    simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply] using h
   rw [he, ofConv_toConv, point_single_one, coe_realPoint_apply zero_lt_two,
     ← charOfPoint_apply_coe]
   exact congrArg Complex.ofReal
