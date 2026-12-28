@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.CharP.LocalRing
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Basic
 public import TauCeti.RingTheory.Henselian.IntegrallyClosed
-public import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Reduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # The Weil pairing commutes with good reduction
@@ -86,12 +87,12 @@ private theorem residue_weilPairing_of_reducesTo (N : ℕ) [NeZero N] (hN : (N :
       weilPairingDivisor (W_κ) hψ' (W.torsionReduction v N T))
     (hred : Affine.ReducesTo v W.toAffine g g') :
     residue O ⟨((weilPairing W N
-        (v.natCast_ne_zero_of_natCast_ne_zero_residueField hN) S T).toMul : Fˣ),
+        (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hN) S T).toMul : Fˣ),
       coe_weilPairing_mem_valuationSubring v W N
-        (v.natCast_ne_zero_of_natCast_ne_zero_residueField hN) S T⟩ =
+        (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hN) S T⟩ =
       ((weilPairing (W_κ) N hN (W.torsionReduction v N S) (W.torsionReduction v N T)).toMul :
         κˣ) := by
-  have hN' := v.natCast_ne_zero_of_natCast_ne_zero_residueField hN
+  have hN' : (N : F) ≠ 0 := IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hN
   have := (ValuationRing.isStrictlyHenselianLocalRing (V := O) F).toHenselianLocalRing
   rw [reducesTo_iff] at hred
   -- evaluate at a point `P` whose reduction is generic
@@ -114,12 +115,12 @@ reduced curve at the reductions of `S` and `T`. -/
 theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
     (S T : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)) :
     residue O ⟨((weilPairing W N
-        (v.natCast_ne_zero_of_natCast_ne_zero_residueField hN) S T).toMul : Fˣ),
+        (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hN) S T).toMul : Fˣ),
       coe_weilPairing_mem_valuationSubring v W N
-        (v.natCast_ne_zero_of_natCast_ne_zero_residueField hN) S T⟩ =
+        (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hN) S T⟩ =
       ((weilPairing (W_κ) N hN (W.torsionReduction v N S) (W.torsionReduction v N T)).toMul :
         κˣ) := by
-  have hN' := v.natCast_ne_zero_of_natCast_ne_zero_residueField hN
+  have hN' : (N : F) ≠ 0 := IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hN
   have hNF : ((N : ℤ) : F) ≠ 0 := by simpa using hN'
   have hNκ : ((N : ℤ) : κ) ≠ 0 := by simpa using hN
   have hT := (Submodule.mem_torsionBy_iff _ _).mp T.property
@@ -150,9 +151,9 @@ theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
       rw [← map_zsmul, hP, map_zero]
     · simp only [hs₀, Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hP hQ
       exact Point.injOn_reductionHom_torsionBy_of_valuation_eq_one v
-        (by simpa using v.map_natCast_eq_one_of_natCast_ne_zero_residueField hN) hP hQ hPQ
+        (v.map_intCast_eq_one_of_intCast_ne_zero_residueField hNκ) hP hQ hPQ
     · simp only [Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hP'
-      obtain ⟨P, hP⟩ := (W.torsionReduction_bijective v hN).2
+      obtain ⟨P, hP⟩ := (W.torsionReduction_bijective v hNκ).2
         ⟨P', (Submodule.mem_torsionBy_iff _ _).mpr hP'⟩
       exact ⟨P, by
         rw [Set.Finite.coe_toFinset]; exact (Submodule.mem_torsionBy_iff _ _).mp P.property,

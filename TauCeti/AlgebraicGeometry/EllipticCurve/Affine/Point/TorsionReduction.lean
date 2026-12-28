@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Torsion.
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Division
 import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.RingTheory.Henselian.Basic
-import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 -- Proof-only: carrying points of `W` to the completion.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
@@ -25,6 +24,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 -- Proof-only: over a separably closed field there are `n²` points of order dividing `n`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
+import TauCeti.RingTheory.Valuation.Integral.Basic
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
@@ -154,9 +154,8 @@ theorem valuation_xCoord_le_one_of_zsmul_eq_zero {n : ℤ} (hn : v n = 1)
   rcases P with _ | ⟨x, y, hxy⟩
   · simp [← zero_def]
   have hunit : IsUnit (n : v.valuationSubring) :=
-    (Valuation.integer.integers v).isUnit_of_one' (by simpa using hn)
-  have := (isIntegrallyClosed_iff_isIntegrallyClosedIn (R := v.valuationSubring) F).mp
-    (Valuation.integer.integers v).isIntegrallyClosed
+    (Valuation.valuationSubring.integers v).isUnit_of_one' (by simpa using hn)
+  have := (Valuation.valuationSubring.integers v).isIntegrallyClosedIn
   have hroot : (((integralModel v.valuationSubring W).baseChange F).ΨSq n).eval x = 0 := by
     rw [baseChange_integralModel_eq, eval_ΨSq_eq_zero_iff_zsmul_eq_zero W hxy,
       zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero, h]
@@ -206,14 +205,13 @@ variable (W) in
 /-- **Reduction is a bijection on the `n`-torsion** over a separably closed field, at good
 reduction and for `n` nonzero in the residue field (Silverman AEC VII.3.1): it is injective, and
 both groups have `n²` elements. -/
-theorem _root_.WeierstrassCurve.torsionReduction_bijective [IsSepClosed F] {n : ℕ}
+theorem _root_.WeierstrassCurve.torsionReduction_bijective [IsSepClosed F] {n : ℤ}
     (hn : (n : ResidueField v.valuationSubring) ≠ 0) :
     Function.Bijective (W.torsionReduction v n) := by
   -- good reduction makes `W` itself elliptic
   have : W.IsElliptic := baseChange_integralModel_eq v.valuationSubring W ▸ inferInstance
-  have hv : v ((n : ℤ) : F) = 1 := by
-    simpa using v.map_natCast_eq_one_of_natCast_ne_zero_residueField hn
-  have hn₀ : (n : ℤ) ≠ 0 := fun h ↦ hn (by simp [Int.natCast_eq_zero.mp h])
+  have hv := v.map_intCast_eq_one_of_intCast_ne_zero_residueField hn
+  have hn₀ : n ≠ 0 := fun h ↦ hn (by simp [h])
   have := ((integralModel v.valuationSubring W).map
     (residue v.valuationSubring)).finite_torsionBy hn₀
   refine Function.Injective.bijective_of_nat_card_le (fun P Q hPQ ↦ Subtype.ext ?_)

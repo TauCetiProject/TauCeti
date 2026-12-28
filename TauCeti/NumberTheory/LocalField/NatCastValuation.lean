@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.NumberTheory.Padics.PadicVal.Nat
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -100,8 +99,7 @@ over the field, such as an algebraic closure: a prime different from the residue
 stays invertible there. -/
 theorem natCast_ne_zero_of_residueField_natCast_ne_zero {A : Type*} [Semiring A] [Nontrivial A]
     [Algebra K A] {n : ℕ} (hn : (n : 𝓀[K]) ≠ 0) : (n : A) ≠ 0 :=
-  IsUnit.natCast_ne_zero_of_algebra (K := K) (natCast_ne_zero_of_isUnit
-    ((IsLocalRing.residue_ne_zero_iff_isUnit _).1 (by rwa [map_natCast]))).isUnit
+  IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero (R := 𝒪[K]) hn
 
 /-- A natural number that is nonzero in the residue field of `K` has valuation `1` in every
 valuative extension `L` of `K`, being a unit of `𝒪[K]`. So it lies outside the maximal ideal of
