@@ -36,6 +36,8 @@ exterior algebra functor (`f.hodgePairRestrictScalarsExteriorAlgIso`, forgetting
 * `RingHom.whiskerLeft_hodgePairRestrictScalars_exteriorAction` and
   `RingHom.whiskerRight_scaleEnd_hodgePairRestrictScalars`: compatibility with `exteriorAction` and
   `scaleEnd`.
+* `TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_of_eq_id`: a map of Hodge pairs that is the
+  identity on both components induces the identity on `exteriorAddCommGrp`.
 
 ## Provenance
 
@@ -79,7 +81,7 @@ private noncomputable def isoOfBaseAlgIso {k : Type u} [CommRing k]
 
 /-- If a morphism of Hodge pairs on the same underlying ring and index set acts as the identity on
 both components, then `exteriorAddCommGrp.map` acts as the identity. -/
-private theorem exteriorAddCommGrp_map_of_eq_id {k : Type u} [CommRing k]
+theorem exteriorAddCommGrp_map_of_eq_id {k : Type u} [CommRing k]
     {R : Type u} [CommRing R] {alg₁ alg₂ : Algebra k R}
     {ι : Type u} [Fintype ι] [LinearOrder ι]
     (φ : ({ baseAlg := @_root_.CommAlgCat.of k _ R _ alg₁, Index := ι } : HodgePair.{u} k) ⟶

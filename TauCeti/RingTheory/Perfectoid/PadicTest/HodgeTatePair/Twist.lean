@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.FunctorCocycle
 public import TauCeti.Algebra.Homology.Ext.YonedaPower
-public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Comparison
+public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.ContractionPow
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Twist
 
 /-!
@@ -20,7 +21,8 @@ generic ring `T = S[1/p]`, the free module `T^r`, and the generic-ring homomorph
 the exterior algebra functor `exteriorAlg p R` is naturally isomorphic to its twist via
 `twistExteriorAlgIso g`, and `(contractionCocycle p R).whiskerLeft (twistFunctor g)` is intertwined
 with `contractionCocycle p R` by `(twistExteriorAlgIso g).inv`. Consequently, every projected
-Yoneda power `(contractionCocycle p R).totalExtClass ^ h ∘ mk₀ π₀` is invariant under twisting.
+Yoneda power `(contractionCocycle p R).totalExtClass ^ h ∘ mk₀ π₀` is invariant under twisting. In
+particular the class `κ_h = contractionPow p R h` is.
 
 ## Main definitions and results
 
@@ -44,6 +46,10 @@ Yoneda power `(contractionCocycle p R).totalExtClass ^ h ∘ mk₀ π₀` is inv
   `eH : twistFunctor g ⋙ H ⟶ H`, restricting `(contractionCocycle p R).totalExtClass ^ h ∘ mk₀ π₀`
   along `twistFunctor g` and composing with `(twistExteriorAlgIso g).inv` and `eH` recovers
   `(contractionCocycle p R).totalExtClass ^ h ∘ mk₀ π₀`.
+* `TauCeti.PadicTest.HodgeTatePair.twistGenericAddCommGrpIso`: the coefficients `T` do not change
+  under twisting.
+* `TauCeti.PadicTest.HodgeTatePair.totalExtComparison_twistFunctor_contractionPow`: `κ_h`,
+  restricted along `twistFunctor g`, is `κ_h` again.
 
 ## Provenance
 
@@ -308,5 +314,56 @@ theorem contractionCocycle_totalExtClass_pow_comp_mk₀_twistFunctor
     rw [TotalExt.map_mk₀, TotalExt.mk₀_comp_mk₀, TotalExt.mk₀_comp_mk₀]
     exact congrArg TotalExt.mk₀ hπ₀
   exact TotalExt.comp_map_comp_pow_eq W hα hπ h
+
+/-- Twisting leaves the coefficient functor `genericAddCommGrp p R` naturally isomorphic to
+itself: the abelian group `T = S[1/p]` does not change. -/
+noncomputable def twistGenericAddCommGrpIso (g : R →+* R) :
+    twistFunctor (p := p) g ⋙ genericAddCommGrp p R ≅ genericAddCommGrp p R :=
+  -- `twist_genericRing` is definitional, so `Iso.refl _` gives the component isomorphisms.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {P Q} f ↦ by
+    refine AddCommGrpCat.ext fun x ↦ ?_
+    have h := genericAddCommGrp_map_apply p R (twistHom g f) x
+    rw [twistHom_testHom] at h
+    exact h.trans <| (RingHom.congr_fun (PadicTest.genericRingMap_twistHom g f.testHom) x).trans
+      (genericAddCommGrp_map_apply p R f x).symm
+
+@[simp]
+theorem twistGenericAddCommGrpIso_hom_app_apply (g : R →+* R) (P : HodgeTatePair p R)
+    (x : P.GenericRing) :
+    ConcreteCategory.hom (X := (genericAddCommGrp p R).obj (P.twist g))
+        ((twistGenericAddCommGrpIso (p := p) g).hom.app P) x = x :=
+  (rfl)
+
+@[simp]
+theorem twistGenericAddCommGrpIso_inv_app_apply (g : R →+* R) (P : HodgeTatePair p R)
+    (x : P.GenericRing) :
+    ConcreteCategory.hom (Y := (genericAddCommGrp p R).obj (P.twist g))
+        ((twistGenericAddCommGrpIso (p := p) g).inv.app P) x = x :=
+  (rfl)
+
+/-- The degree-zero projection `⋀_T M → T` does not change under twisting. -/
+theorem twistExteriorAlgIso_inv_comp_whiskerLeft_exteriorProj (g : R →+* R) :
+    (twistExteriorAlgIso (p := p) g).inv ≫
+        Functor.whiskerLeft (twistFunctor g) (exteriorProj p R) ≫
+          (twistGenericAddCommGrpIso g).hom =
+      exteriorProj p R := by
+  refine NatTrans.ext <| funext fun P ↦ AddCommGrpCat.ext fun x ↦ ?_
+  rw [NatTrans.comp_app, NatTrans.comp_app, AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply]
+  refine (congrArg _ (congrArg _ (twistExteriorAlgIso_inv_app_apply g P x))).trans ?_
+  refine (twistGenericAddCommGrpIso_hom_app_apply g P _).trans ?_
+  exact (exteriorProj_app_apply p R (P.twist g) x).trans (exteriorProj_app_apply p R P x).symm
+
+/-- **Twist invariance of `κ_h`.** The class `contractionPow p R h`, restricted along
+`twistFunctor g` and composed with the identifications of `⋀_T M` and of the coefficients `T` with
+their twists, is `contractionPow p R h` again. -/
+theorem totalExtComparison_twistFunctor_contractionPow
+    [HasExt.{w} (HodgeTatePair p R ⥤ AddCommGrpCat.{u})] (g : R →+* R) (h : ℕ) :
+    Functor.totalExtComparison (twistFunctor g) (twistGenericAddCommGrpIso g).hom
+        (twistExteriorAlgIso g).inv (contractionPow.{w} p R h) =
+      contractionPow p R h := by
+  rw [Functor.totalExtComparison_apply, contractionPow_def]
+  exact contractionCocycle_totalExtClass_pow_comp_mk₀_twistFunctor g (exteriorProj p R)
+    (twistGenericAddCommGrpIso g).hom
+    (twistExteriorAlgIso_inv_comp_whiskerLeft_exteriorProj g) h
 
 end TauCeti.PadicTest.HodgeTatePair
