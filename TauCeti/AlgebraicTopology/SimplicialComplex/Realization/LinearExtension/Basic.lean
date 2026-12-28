@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.AffineSpace.Basis
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -46,6 +47,10 @@ such as the canonical homeomorphism of a subdivision.
 * `AbstractSimplicialComplex.injOn_linearCombination_space`,
   `AbstractSimplicialComplex.injective_of_injective_linearExtension`: injectivity of the extension
   passes to the linear combination of `p` on the standard geometric complex and to `p` itself.
+* `AbstractSimplicialComplex.linearExtension_eq_sum`: on a finite vertex type the extension is
+  the combination `∑ v, x v • p v` over all vertices.
+* `AffineBasis.coord_linearExtension`: the linear extension of an affine basis preserves
+  barycentric coordinates.
 * `AbstractSimplicialComplex.linearExtension_faceInclusion`: on a closed simplex the extension is
   the combination of the values of `p` at its vertices.
 * `AbstractSimplicialComplex.range_linearExtension_comp_faceInclusion`: the image of a closed
@@ -136,6 +141,27 @@ theorem linearExtension_eq_sum_of_support_subset (p : ι → E) {σ : Finset ι}
     (hx : x.val.support ⊆ σ) : K.linearExtension p x = ∑ a : σ, x.val a • p a := by
   rw [linearExtension_apply, Finsupp.linearCombination_apply_of_mem_supported ℝ hx]
   exact (Finset.sum_coe_sort σ fun a => x.val a • p a).symm
+
+/-- On a finite vertex type, the linear extension is the combination of the values of `p` at all
+vertices, weighted by the barycentric coordinates. -/
+theorem linearExtension_eq_sum [Fintype ι] (p : ι → E) (x : Realization K) :
+    K.linearExtension p x = ∑ j, x.val j • p j := by
+  rw [linearExtension_apply, Finsupp.linearCombination_apply_of_mem_supported ℝ (s := .univ)
+    (by simp)]
+
+/-- The linear extension of an affine basis `b` sends a point to the point whose barycentric
+coordinates with respect to `b` are those of the point. -/
+@[simp]
+theorem _root_.AffineBasis.coord_linearExtension {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (b : AffineBasis ι ℝ V) (x : Realization K) (i : ι) :
+    b.coord i (K.linearExtension b x) = x.val i := by
+  classical
+  have hsum := Realization.sum_eq_one_of_support_subset K x subset_rfl
+  rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.sum,
+    ← Finset.affineCombination_eq_linear_combination _ _ _ hsum]
+  by_cases hi : i ∈ x.val.support
+  · exact b.coord_apply_combination_of_mem hi hsum
+  · rw [b.coord_apply_combination_of_notMem hi hsum, Finsupp.notMem_support_iff.mp hi]
 
 /-- On a closed simplex `σ`, the linear extension is the combination of the values of `p` at the
 vertices of `σ`, weighted by the barycentric coordinates. -/
