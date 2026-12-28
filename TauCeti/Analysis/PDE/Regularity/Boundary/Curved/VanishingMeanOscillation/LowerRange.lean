@@ -16,8 +16,8 @@ import TauCeti.Topology.MetricSpace.Bounded
 Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary (`Set.HasC1GraphBoundary`), and let
 `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither
 symmetric nor continuous, whose operators `a(x)` have vanishing mean oscillation. Let `1 < p ≤ 2`,
-and let `q ≥ 2` be the conjugate exponent. This file proves the `W^{1,p}` estimate, existence and
-uniqueness for the Dirichlet problem
+and let `q ≥ 2` be the conjugate exponent. This file proves the `W^{1,p}` estimate and existence for
+the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`,
 
@@ -49,15 +49,14 @@ with `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable.
   holds for solutions tested against `W^{1,q}_0(Ω)`
   (`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_memVMO_of_contDiff_graph`, in the
   `TauCeti.PDE` namespace).
-* **Existence.** For every `F ∈ Lᵖ(Ω; ℝ^{n+1})` there is `u ∈ W^{1,p}_0(Ω)` with
-  `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` and `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`
-  (`exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_memVMO_of_contDiff_graph`, in
-  the `TauCeti.PDE` namespace).
-* **Well-posedness.** Two such solutions with the same datum are equal
-  (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph`), so the
-  problem has exactly one solution in `W^{1,p}_0(Ω)`
-  (`existsUnique_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph`, in the
-  `TauCeti.PDE` namespace).
+
+Existence and uniqueness for one coefficient field of vanishing mean oscillation, at every exponent
+`1 < p < ∞`, are proved in
+`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.FullRange`
+(`TauCeti.PDE.existsUnique_forall_testFunction_eq_divergence_of_memVMO_of_contDiff_graph`), for
+solutions tested against `C_c^∞(Ω)`; by
+`TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction` these are
+the solutions tested against `W^{1,q}_0(Ω)`.
 
 Together with global `W^{1,p}` regularity for `2 < p < ∞`
 (`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`), this gives
@@ -71,9 +70,7 @@ coefficients continuous up to the boundary these are the theorems of
 
 All these statements are those on Reifenberg-flat domains, as above. For one coefficient field the
 VMO modulus falls below `δ` at some scale `r₀` (`TauCeti.memVMO_iff`), and the factor
-`1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)` is folded into the constant. Uniqueness follows from the
-estimate with datum `0`
-(`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`).
+`1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)` is folded into the constant.
 
 ## References
 
@@ -195,7 +192,8 @@ whose operators `a(x)` have VMO modulus at most `δ` at the scale `r₀`, and ev
 `‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)) ‖F‖_{Lᵖ(Ω)}`.
 
 For a coefficient field of vanishing mean oscillation it is the only solution
-(`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph`). -/
+(`TauCeti.PDE.existsUnique_forall_testFunction_eq_divergence_of_memVMO_of_contDiff_graph`, read
+through `TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction`). -/
 theorem
     exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph
     {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
@@ -295,94 +293,6 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_memVMO_of_
   refine ⟨C', fun u F hu => ?_⟩
   rw [hC']
   exact hest hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell hη u F hu
-
-/-- **The Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data and coefficients of
-vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let
-`Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary (`Set.HasC1GraphBoundary`). Let `a` be
-a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither symmetric nor
-continuous, whose operators `a(x)` have vanishing mean oscillation. There is a constant `C` such
-that for every `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable, the problem
-`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has a solution `u ∈ W^{1,p}_0(Ω)` in the sense that
-`a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`, with
-
-`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`. -/
-theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_memVMO_of_contDiff_graph
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
-    {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {lam Lam : ℝ}
-    (hell : UniformlyEllipticOn univ a lam Lam) :
-    ∃ C : ℝ≥0, ∀ F : E → E, MemLp F p (volume.restrict Ω) →
-      ∃ u : W1p0 volume Ω p,
-        (∀ v : W1p0 volume Ω q, energyFormIntegral (volume.restrict Ω) a 0 0
-            (jetField (u : W1p volume Ω p)) (jetField (v : W1p volume Ω q)) =
-          -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) ∧
-        eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
-          C * eLpNorm F p (volume.restrict Ω) := by
-  obtain ⟨C, δ, hδ, hunif⟩ :=
-    exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph
-      (n := n) (q := q) hp hp2 lam Lam
-  obtain ⟨R, hR, hest⟩ := hunif hΩ hbdry
-  -- The VMO modulus of `a` falls below `δ` at some scale `r₀`.
-  obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hvmo).2 (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
-  obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
-  refine ⟨C', fun F hF => ?_⟩
-  rw [hC']
-  exact hest hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell hη F hF
-
-/-- **Uniqueness for the Dirichlet problem on a bounded `C¹` domain with divergence data and
-coefficients of vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent
-`q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary
-(`Set.HasC1GraphBoundary`). Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic,
-whose operators `a(x)` have vanishing mean oscillation. If `u₁, u₂ ∈ W^{1,p}_0(Ω)` both solve
-`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the sense that `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`, then
-`u₁ = u₂`. -/
-theorem eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
-    {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {lam Lam : ℝ}
-    (hell : UniformlyEllipticOn univ a lam Lam) {F : E → E} {u₁ u₂ : W1p0 volume Ω p}
-    (hu₁ : ∀ v : W1p0 volume Ω q, energyFormIntegral (volume.restrict Ω) a 0 0
-        (jetField (u₁ : W1p volume Ω p)) (jetField (v : W1p volume Ω q)) =
-      -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ)
-    (hu₂ : ∀ v : W1p0 volume Ω q, energyFormIntegral (volume.restrict Ω) a 0 0
-        (jetField (u₂ : W1p volume Ω p)) (jetField (v : W1p volume Ω q)) =
-      -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) :
-    u₁ = u₂ := by
-  obtain ⟨C, hC⟩ :=
-    exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_memVMO_of_contDiff_graph (q := q)
-      hp hp2 hΩ hbdry hvmo hell
-  exact eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
-    (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2) (hell.mono_set (subset_univ _))
-    (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO).restrict hC hu₁ hu₂
-
-/-- **Well-posedness of the Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data
-and coefficients of vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate
-exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary
-(`Set.HasC1GraphBoundary`). Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic,
-neither symmetric nor continuous, whose operators `a(x)` have vanishing mean oscillation. For every
-`F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable, the problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in
-`Ω`, `u = 0` on `∂Ω`, has exactly one solution `u ∈ W^{1,p}_0(Ω)` in the sense that
-`a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`. It obeys the estimate
-`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_memVMO_of_contDiff_graph`, in the
-`TauCeti.PDE` namespace. -/
-theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
-    {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {lam Lam : ℝ}
-    (hell : UniformlyEllipticOn univ a lam Lam) {F : E → E} (hF : MemLp F p (volume.restrict Ω)) :
-    ∃! u : W1p0 volume Ω p, ∀ v : W1p0 volume Ω q, energyFormIntegral (volume.restrict Ω) a 0 0
-        (jetField (u : W1p volume Ω p)) (jetField (v : W1p volume Ω q)) =
-      -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ := by
-  obtain ⟨_, hex⟩ :=
-    exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_memVMO_of_contDiff_graph
-      (q := q) hp hp2 hΩ hbdry hvmo hell
-  obtain ⟨u, hu, -⟩ := hex F hF
-  exact ⟨u, hu, fun w hw =>
-    eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph hp hp2 hΩ hbdry hvmo
-      hell hw hu⟩
 
 end PDE
 

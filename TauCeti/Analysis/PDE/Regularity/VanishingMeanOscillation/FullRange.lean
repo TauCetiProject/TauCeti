@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.LowerRange
 import TauCeti.Analysis.PDE.EnergyForm.HolderConjugate
 import TauCeti.Analysis.Sobolev.W1p.Hardy
-import TauCeti.Data.ENNReal.Holder
 
 /-!
 # The `W^{1,p}` Dirichlet problem on Reifenberg-flat domains, `1 < p < ∞`
@@ -82,26 +81,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- **Lowering the exponent of a weak solution.** On a set of finite measure, a weak solution
-`u ∈ W^{1,p}_0(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, tested against `C_c^∞(Ω)`, is for `s ≤ p` a solution
-in `W^{1,s}_0(Ω)`, tested against `W^{1,t}_0(Ω)` for the exponent `t` conjugate to `s`. -/
-private theorem forall_energyFormIntegral_ofExponentLEL_eq {Omega : Opens E}
-    [IsFiniteMeasure (volume.restrict (Omega : Set E))] {p s t : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ s)] [Fact (1 ≤ t)] [s.HolderConjugate t] (hsp : s ≤ p)
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
-    (ham : AEStronglyMeasurable a (volume.restrict (Omega : Set E))) {F : E → E}
-    (hF : MemLp F s (volume.restrict (Omega : Set E))) {u : W1p0 volume Omega p}
-    (hu : ∀ φ : 𝓓(Omega, ℝ), ∫ x in Omega, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
-      (W1p.gradient (u : W1p volume Omega p) x) = -∫ x in Omega, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ)
-    (v : W1p0 volume Omega t) :
-    energyFormIntegral (volume.restrict (Omega : Set E)) a 0 0
-        (jetField (W1p0.ofExponentLEL hsp u : W1p volume Omega s))
-        (jetField (v : W1p volume Omega t)) =
-      -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p volume Omega t) x⟫_ℝ :=
-  (ha.forall_energyFormIntegral_eq_iff_forall_testFunction ham hF _).2 (fun φ => by
-    rw [W1p0.coe_ofExponentLEL, W1p.coeFn_gradient_ofExponentLE, hu φ]) v
-
 /-- **Weak solutions at different exponents agree.** Let `1 < p, r ≤ ∞` and fix `ratio`. There is
 `δ > 0` such that, on a bounded `(δ, R₀)`-Reifenberg flat set and for coefficients with ellipticity
 constants `λ ≤ Λ ≤ ratio · λ` and mean oscillation at most `δ λ` on balls of radius at most `R₀`,
@@ -146,8 +125,8 @@ private theorem exists_forall_value_ae_eq_and_gradient_ae_eq {p r : ℝ≥0∞} 
       W1p.ofExponentLE hsp (u : W1p volume Omega p) := by
     simpa only [W1p0.coe_ofExponentLEL] using congrArg Subtype.val
       (huniq hb ha hratio ham hR₀ hflat hosc
-        (forall_energyFormIntegral_ofExponentLEL_eq hsr ha ham hFs hw)
-        (forall_energyFormIntegral_ofExponentLEL_eq hsp ha ham hFs hu))
+        (ha.forall_energyFormIntegral_ofExponentLEL_eq hsr ham hFs hw)
+        (ha.forall_energyFormIntegral_ofExponentLEL_eq hsp ham hFs hu))
   constructor
   · rw [← W1p.coeFn_value_ofExponentLE hsr, heq, W1p.coeFn_value_ofExponentLE]
   · rw [← W1p.coeFn_gradient_ofExponentLE hsr, heq, W1p.coeFn_gradient_ofExponentLE]
