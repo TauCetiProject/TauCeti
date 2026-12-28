@@ -20,8 +20,8 @@ A linearly dependent orbit of a nonzero vector under a map `F : V → V` has a l
 independent initial segment. This segment spans the next iterate. Finite dimensionality
 of `V` guarantees the required dependence. No linearity of `F` is assumed.
 
-If `F` is semilinear and some iterate multiplies the vector by a nonzero scalar, then every shift of
-this segment along the orbit is independent as well, and its span is stable under `F`.
+If `F` is semilinear and some positive iterate multiplies the vector by a nonzero scalar, then every
+shift of this segment along the orbit is independent as well, and its span is stable under `F`.
 
 ## Main results
 
@@ -109,7 +109,7 @@ theorem LinearMap.exists_linearIndependent_iterate_add {K V : Type*} [DivisionRi
     · exact subset_span ⟨⟨t + 1, ht⟩, rfl⟩
     · rwa [ht]
   let b : Basis (Fin (n + 1)) K W := Basis.span hli
-  have hb (t) : (b t : V) = φ^[t] x := congrArg Subtype.val (Basis.span_apply hli t)
+  have hb (t) : (b t : V) = φ^[t] x := Basis.coe_span_apply hli t
   have hiter (m : ℕ) (y : W) : ((φ.restrict hW)^[m] y : V) = φ^[m] y :=
     (semiconj_subtype_restrict hW).iterate_right m y
   -- `φ ^ s` acts on the basis `x, …, φⁿ x` of `W` by nonzero scalars, so `φ ^ j` carries this basis

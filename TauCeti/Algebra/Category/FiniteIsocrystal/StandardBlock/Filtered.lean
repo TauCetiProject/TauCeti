@@ -13,9 +13,9 @@ import Mathlib.RingTheory.TensorProduct.Finite
 /-!
 # Filtered morphisms out of a standard Frobenius block
 
-Let `L` be a field with an automorphism `σ`, a `σ`-invariant discrete valuation and a `σ`-invariant
-element `π` of additive valuation `1`. Let `D` be a finite isocrystal over `L` with a decreasing,
-exhaustive, separated and weakly admissible filtration of `K ⊗ D`, for a field extension `K / L`.
+Let `L` be a field with an automorphism `σ`, a `σ`-invariant discrete valuation and an element `π`
+of additive valuation `1`. Let `D` be a finite isocrystal over `L` with a decreasing, exhaustive,
+separated and weakly admissible filtration of `K ⊗ D`, for a field extension `K / L`.
 Morphisms from the standard block `D(s, r)` to `D` correspond to the vectors `x` of `D` with
 `Φ ^ r x = π ^ s • x`, through the image `x` of `e_0`. This file determines which of them are
 filtered for the filtration of `K ⊗ D(s, r)` with the jumps `d_0, …, d_(r-1)`, where `∑ i, d_i = s`:
@@ -63,12 +63,12 @@ variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L] {σ : L �
   {d : Fin r → ℤ}
 
 /-- **Filtered morphisms out of a standard block.** Let `σ` preserve the valuation `v` and let `π`
-be fixed by `σ` and have additive valuation `1`. Let the filtration of `K ⊗ D` be decreasing,
-exhaustive, separated and weakly admissible, and let `∑ i, d i = s`. A nonzero morphism `f` from
-`D(s, r)`, with the filtration of jumps `d`, to `D` is filtered if and only if `Φ ^ i (f e_0)` has
-the jump `d i` for every `i < r`. -/
+have additive valuation `1`. Let the filtration of `K ⊗ D` be decreasing, exhaustive, separated and
+weakly admissible, and let `∑ i, d i = s`. A nonzero morphism `f` from `D(s, r)`, with the
+filtration of jumps `d`, to `D` is filtered if and only if `Φ ^ i (f e_0)` has the jump `d i` for
+every `i < r`. -/
 theorem standardBlockFiltration_le_comap_iff (hv : ∀ x, v (σ x) = v x)
-    (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π) (h : D.frobenius.IsWeaklyAdmissible v Fil)
+    (hvπ : v π = WithZero.exp (-1)) (h : D.frobenius.IsWeaklyAdmissible v Fil)
     (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤) (hbot : ⨅ i, Fil i = ⊥) (hd : ∑ i, d i = s)
     {f : standardBlock σ hπ s r ⟶ D} (hf : f ≠ 0) :
     (∀ i, standardBlockFiltration K d i ≤ (Fil i).comap (f.hom.baseChange K)) ↔
@@ -81,7 +81,7 @@ theorem standardBlockFiltration_le_comap_iff (hv : ∀ x, v (σ x) = v x)
       simpa only [← Module.Basis.jumpFiltration_def] using
         ((Pi.basisFun L (Fin r)).baseChange K).hasFiltrationType_span d
     refine (h.filtrationJump_iterate_apply_eq (Φ := standardBlockFrobenius σ.toRingEquiv π s r)
-      hv hvπ hσπ hFil htop hbot hdFil.antitone hdFil.iSup_eq_top
+      hv hvπ hFil htop hbot hdFil.antitone hdFil.iSup_eq_top
       f.hom_frobenius hfil (single_zero_mem_newtonHodgeVectors_standardBlockFrobenius K hd) hx
       i.isLt).trans ?_
     simp only [standardBlockFrobenius_iterate_single_zero, filtrationJump_tensorTraceFiltration,
@@ -97,7 +97,7 @@ theorem standardBlockFiltration_le_comap_iff (hv : ∀ x, v (σ x) = v x)
 /-- A morphism out of `D(s, r)` is nonzero and filtered exactly when the image of `e_0` satisfies
 the Newton and Hodge equations and its iterates have the prescribed jumps. -/
 private theorem ne_zero_and_filtered_iff
-    (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π)
+    (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))
     (h : D.frobenius.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
     (hbot : ⨅ i, Fil i = ⊥) (hd : ∑ i, d i = s) (f : standardBlock σ hπ s r ⟶ D) :
     (f ≠ 0 ∧ ∀ i, standardBlockFiltration K d i ≤ (Fil i).comap (f.hom.baseChange K)) ↔
@@ -106,7 +106,7 @@ private theorem ne_zero_and_filtered_iff
           (D.frobenius^[i] (f.hom (Pi.single 0 1))) = d i := by
   constructor
   · rintro ⟨hf, hfil⟩
-    have hjump := (standardBlockFiltration_le_comap_iff hv hvπ hσπ h hFil htop hbot hd hf).1 hfil
+    have hjump := (standardBlockFiltration_le_comap_iff hv hvπ h hFil htop hbot hd hf).1 hfil
     refine ⟨LinearMap.mem_newtonHodgeVectors.2
       ⟨fun h0 ↦ hf (standardBlock_hom_ext (by simpa using h0)),
       standardBlock_frobenius_iterate_rank_hom_single_zero f, ?_⟩, hjump⟩
@@ -116,16 +116,16 @@ private theorem ne_zero_and_filtered_iff
     have hf : f ≠ 0 := by
       rintro rfl
       exact (LinearMap.mem_newtonHodgeVectors.1 hx).1 (by simp)
-    exact ⟨hf, (standardBlockFiltration_le_comap_iff hv hvπ hσπ h hFil htop hbot hd hf).2 hjump⟩
+    exact ⟨hf, (standardBlockFiltration_le_comap_iff hv hvπ h hFil htop hbot hd hf).2 hjump⟩
 
 /-- **Newton and Hodge equations through filtered morphisms.** Let `σ` preserve the valuation `v`
-and let `π` be fixed by `σ` and have additive valuation `1`. Let the filtration of `K ⊗ D` be
-decreasing, exhaustive, separated and weakly admissible, and let `∑ i, d i = s`. The nonzero
-filtered morphisms from `D(s, r)`, with the filtration of jumps `d`, to `D` correspond, through the
-image `x` of `e_0`, to the vectors `x` satisfying the Newton and Hodge equations for the period `r`
-and the integer `s` such that `Φ ^ i x` has the jump `d i` for every `i < r`. -/
+and let `π` have additive valuation `1`. Let the filtration of `K ⊗ D` be decreasing, exhaustive,
+separated and weakly admissible, and let `∑ i, d i = s`. The nonzero filtered morphisms from
+`D(s, r)`, with the filtration of jumps `d`, to `D` correspond, through the image `x` of `e_0`, to
+the vectors `x` satisfying the Newton and Hodge equations for the period `r` and the integer `s`
+such that `Φ ^ i x` has the jump `d i` for every `i < r`. -/
 noncomputable def standardBlockFilteredHomEquiv (hπ : π ≠ 0) (hv : ∀ x, v (σ x) = v x)
-    (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π) (h : D.frobenius.IsWeaklyAdmissible v Fil)
+    (hvπ : v π = WithZero.exp (-1)) (h : D.frobenius.IsWeaklyAdmissible v Fil)
     (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤) (hbot : ⨅ i, Fil i = ⊥) (hd : ∑ i, d i = s) :
     {f : standardBlock σ hπ s r ⟶ D // f ≠ 0 ∧
       ∀ i, standardBlockFiltration K d i ≤ (Fil i).comap (f.hom.baseChange K)} ≃
@@ -133,13 +133,13 @@ noncomputable def standardBlockFilteredHomEquiv (hπ : π ≠ 0) (hv : ∀ x, v 
       ∀ i : Fin r, filtrationJump (tensorTraceFiltration L Fil) (D.frobenius^[i] x) = d i} :=
   ((standardBlockHomEquiv σ hπ s r D).subtypeEquiv fun f ↦ by
     simpa only [standardBlockHomEquiv_apply_coe] using
-      ne_zero_and_filtered_iff hv hvπ hσπ h hFil htop hbot hd f).trans
+      ne_zero_and_filtered_iff hv hvπ h hFil htop hbot hd f).trans
     (Equiv.subtypeSubtypeEquivSubtype
       (q := fun x : D ↦ x ∈ D.frobenius.newtonHodgeVectors (tensorTraceFiltration L Fil) π r s ∧
         ∀ i : Fin r, filtrationJump (tensorTraceFiltration L Fil) (D.frobenius^[i] x) = d i)
       fun hx ↦ (LinearMap.mem_newtonHodgeVectors.1 hx.1).2.1)
 
-variable (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π)
+variable (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))
   (h : D.frobenius.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
   (hbot : ⨅ i, Fil i = ⊥) (hd : ∑ i, d i = s)
 
@@ -148,7 +148,7 @@ variable (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1)) (hσπ :
 theorem standardBlockFilteredHomEquiv_apply_coe
     (f : {f : standardBlock σ hπ s r ⟶ D // f ≠ 0 ∧
       ∀ i, standardBlockFiltration K d i ≤ (Fil i).comap (f.hom.baseChange K)}) :
-    (standardBlockFilteredHomEquiv hπ hv hvπ hσπ h hFil htop hbot hd f : D) =
+    (standardBlockFilteredHomEquiv hπ hv hvπ h hFil htop hbot hd f : D) =
       f.val.hom (Pi.single 0 1) :=
   standardBlockHomEquiv_apply_coe f.val
 
@@ -157,7 +157,7 @@ theorem standardBlockFilteredHomEquiv_apply_coe
 theorem standardBlockFilteredHomEquiv_symm_apply_coe
     (x : {x : D // x ∈ D.frobenius.newtonHodgeVectors (tensorTraceFiltration L Fil) π r s ∧
       ∀ i : Fin r, filtrationJump (tensorTraceFiltration L Fil) (D.frobenius^[i] x) = d i}) :
-    ((standardBlockFilteredHomEquiv hπ hv hvπ hσπ h hFil htop hbot hd).symm x).val =
+    ((standardBlockFilteredHomEquiv hπ hv hvπ h hFil htop hbot hd).symm x).val =
       standardBlockLift x.val (LinearMap.mem_newtonHodgeVectors.1 x.property.1).2.1 :=
   standardBlockHomEquiv_symm_apply _
 
@@ -166,7 +166,7 @@ theorem standardBlockFilteredHomEquiv_symm_hom_single
     (x : {x : D // x ∈ D.frobenius.newtonHodgeVectors (tensorTraceFiltration L Fil) π r s ∧
       ∀ i : Fin r, filtrationJump (tensorTraceFiltration L Fil) (D.frobenius^[i] x) = d i})
     (i : Fin r) :
-    ((standardBlockFilteredHomEquiv hπ hv hvπ hσπ h hFil htop hbot hd).symm x).val.hom
+    ((standardBlockFilteredHomEquiv hπ hv hvπ h hFil htop hbot hd).symm x).val.hom
       (Pi.single i 1) = D.frobenius^[i] (x : D) := by
   rw [standardBlockFilteredHomEquiv_symm_apply_coe, standardBlockLift_hom_single]
 

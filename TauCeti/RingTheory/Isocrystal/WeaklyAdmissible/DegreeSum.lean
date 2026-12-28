@@ -20,17 +20,19 @@ import TauCeti.RingTheory.Valuation.ZPow
 /-!
 # Degree sums in weakly admissible filtered isocrystals
 
-Let `L` be a field with an endomorphism `σ`, a `σ`-invariant discrete valuation and a `σ`-invariant
-element `π` of additive valuation `1`, let `Φ` be a `σ`-semilinear map on a finite-dimensional space
-`N`, and let `Fil` be a decreasing, exhaustive and separated filtration of `K ⊗ N`, for a field
-extension `K / L`. Write `deg x` for the jump of `1 ⊗ x`.
+Let `L` be a field with an endomorphism `σ` and a `σ`-invariant discrete valuation, let `Φ` be a
+`σ`-semilinear map on a finite-dimensional space `N`, and let `Fil` be a decreasing, exhaustive and
+separated filtration of `K ⊗ N`, for a field extension `K / L`. Write `deg x` for the jump of
+`1 ⊗ x`.
 
-Suppose that `Fil` is weakly admissible and that a nonzero vector `x` satisfies
-`Φ ^ s x = π ^ k • x`. The main result is that the degree sum over a period is at most the Newton
-exponent, `∑_{i < s} deg (Φ ^ i x) ≤ k`. The proof applies weak admissibility to the span `W` of
-the orbit of `x`: if `x, Φ x, …, Φⁿ x` is a basis of `W`, so is each shift
-`Φʲ x, …, Φʲ⁺ⁿ x`, and averaging the inequalities `∑_{t ≤ n} deg (Φʲ⁺ᵗ x) ≤ t_H(W) ≤ t_N(W)`
-over one period gives the claim, since `t_N(W) = (n + 1) k / s`.
+Suppose that `Fil` is weakly admissible and that a nonzero vector `x` satisfies `Φ ^ s x = c • x`
+for a nonzero scalar `c` of additive valuation `k`. The main result is that the degree sum over a
+period is at most `k`, `∑_{i < s} deg (Φ ^ i x) ≤ k`. For `s = 0` the equation forces `c = 1`, and
+both sides are `0`. For `s > 0` the proof applies weak admissibility to the span `W` of the orbit of
+`x`: if `x, Φ x, …, Φⁿ x` is a basis of `W`, so is each shift `Φʲ x, …, Φʲ⁺ⁿ x`, and averaging the
+inequalities `∑_{t ≤ n} deg (Φʲ⁺ᵗ x) ≤ t_H(W) ≤ t_N(W)` over one period gives the claim, since
+`s * t_N(W) = (n + 1) * k`. For an element `π` of additive valuation `1` and `c = π ^ k`, the
+integer `k` is the exponent in the Newton equation `Φ ^ s x = π ^ k • x`.
 
 Consequently the vectors satisfying the Newton and Hodge equations
 (`LinearMap.newtonHodgeVectors`) behave well under morphisms: a morphism of filtered isocrystals
@@ -42,7 +44,7 @@ admissibility, since a morphism can increase the jump of a vector; there is an e
 ## Main results
 
 * `LinearMap.IsWeaklyAdmissible.birkhoffSum_filtrationJump_le`: the degree sum over a period is at
-  most the Newton exponent.
+  most the additive valuation of the eigenvalue.
 * `LinearMap.IsWeaklyAdmissible.apply_mem_newtonHodgeVectors`: morphisms to a weakly admissible
   object preserve the Newton and Hodge equations.
 * `LinearMap.IsWeaklyAdmissible.filtrationJump_iterate_apply_eq`: they preserve the jumps of the
@@ -69,24 +71,23 @@ variable {L N N' : Type*} [Field L] [AddCommGroup N] [Module L N] [AddCommGroup 
   {Fil' : ℤ → Submodule K (K ⊗[L] N')} {s : ℕ} {k : ℤ} {x : N}
 
 /-- Weak admissibility bounds the degrees of a linearly independent family of eigenvectors of
-`Φ ^ s` with eigenvalue `π ^ k` and `Φ`-stable span: their average is at most `k / s`. -/
+`Φ ^ s` with nonzero eigenvalues `c t` and `Φ`-stable span: `s` times the sum of the degrees is at
+most the sum of the additive valuations of the `c t`. -/
 private theorem IsWeaklyAdmissible.mul_sum_filtrationJump_le [FiniteDimensional L N]
-    (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))
+    (hv : ∀ x, v (σ x) = v x)
     (h : Φ.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
-    (hbot : ⨅ i, Fil i = ⊥) {κ : Type*} [Fintype κ] {b : κ → N}
+    (hbot : ⨅ i, Fil i = ⊥) {κ : Type*} [Fintype κ] {b : κ → N} {c : κ → L}
     (hb : LinearIndependent L b) (hW : ∀ y ∈ Submodule.span L (Set.range b),
-      Φ y ∈ Submodule.span L (Set.range b)) (hbs : ∀ t, Φ^[s] (b t) = π ^ k • b t) :
-    s * ∑ t, filtrationJump Fil ((1 : K) ⊗ₜ[L] b t) ≤ Fintype.card κ * k := by
+      Φ y ∈ Submodule.span L (Set.range b)) (hc : ∀ t, c t ≠ 0)
+    (hbs : ∀ t, Φ^[s] (b t) = c t • b t) :
+    s * ∑ t, filtrationJump Fil ((1 : K) ⊗ₜ[L] b t) ≤ ∑ t, -WithZero.log (v (c t)) := by
   let B := Basis.span hb
-  have hB (t : κ) : (B t : N) = b t := congrArg Subtype.val (Basis.span_apply hb t)
-  -- The Newton number of the span is `card κ * k / s`.
-  have hN := mul_newtonNumber_eq_sum (Φ := Φ.restrict hW) (e := B) (r := s) hv
-    (fun _ ↦ zpow_ne_zero k (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)))
+  have hB (t : κ) : (B t : N) = b t := Basis.coe_span_apply hb t
+  -- `s` times the Newton number of the span is the sum of the additive valuations of the `c t`.
+  have hN := mul_newtonNumber_eq_sum (Φ := Φ.restrict hW) (e := B) (r := s) hv hc
     fun t ↦ Subtype.ext <| by
       rw [Submodule.coe_smul, hB, ← hbs, ← hB]
       exact (semiconj_subtype_restrict hW).iterate_right s (B t)
-  simp only [v.map_zpow_of_eq_exp_neg_one hvπ, WithZero.log_exp, neg_neg, sum_const, card_univ,
-    nsmul_eq_mul] at hN
   -- Its Hodge number is at least the sum of the degrees.
   have hinj : Injective ((Submodule.span L (Set.range b)).subtype.baseChange K) :=
     (baseChange_injective_iff L _).2 (Submodule.injective_subtype _)
@@ -103,33 +104,33 @@ private theorem IsWeaklyAdmissible.mul_sum_filtrationJump_le [FiniteDimensional 
   rw [← hN]
   exact mul_le_mul_of_nonneg_left (hH.trans (h.hodgeNumber_comap_le _ hW)) (by positivity)
 
-/-- **The degree sum is at most the Newton exponent.** Let `Fil` be a weakly admissible filtration
-which is decreasing, exhaustive and separated, and let `x` be a nonzero vector with
-`Φ ^ s x = π ^ k • x`. Then the sum of the jumps of `1 ⊗ Φ ^ i x` for `i < s` is at most `k`. -/
+/-- **The degree sum is at most the valuation of the eigenvalue.** Let `σ` preserve the valuation
+`v`, let `Fil` be a weakly admissible filtration which is decreasing, exhaustive and separated, and
+let `x` be a nonzero vector with `Φ ^ s x = c • x`, where `c ≠ 0`. Then the sum of the jumps of
+`1 ⊗ Φ ^ i x` for `i < s` is at most the additive valuation of `c`. -/
 theorem IsWeaklyAdmissible.birkhoffSum_filtrationJump_le [FiniteDimensional L N]
-    (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π)
-    (h : Φ.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
-    (hbot : ⨅ i, Fil i = ⊥) (hx : x ≠ 0) (hΦ : Φ^[s] x = π ^ k • x) :
-    birkhoffSum Φ (filtrationJump (tensorTraceFiltration L Fil)) s x ≤ k := by
-  have hπ : π ≠ 0 := v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)
-  have hσk (i : ℕ) : σ^[i] (π ^ k) = π ^ k := iterate_fixed (by rw [map_zpow₀, hσπ]) i
+    (hv : ∀ x, v (σ x) = v x) (h : Φ.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil)
+    (htop : ⨆ i, Fil i = ⊤) (hbot : ⨅ i, Fil i = ⊥) (hx : x ≠ 0) {c : L} (hc : c ≠ 0)
+    (hΦ : Φ^[s] x = c • x) :
+    birkhoffSum Φ (filtrationJump (tensorTraceFiltration L Fil)) s x ≤ -WithZero.log (v c) := by
+  have hvc (i : ℕ) : v (σ^[i] c) = v c := congrFun (iterate_invariant (funext hv) i) c
+  have hσc (i : ℕ) : σ^[i] c ≠ 0 := v.ne_zero_iff.1 (hvc i ▸ v.ne_zero_iff.2 hc)
   rcases s.eq_zero_or_pos with rfl | hs
-  · -- For the period zero, `π ^ k = 1` and hence `k = 0`.
-    have h1 : π ^ k = 1 := smul_left_injective L hx (by simpa using hΦ.symm)
-    have hk := congrArg (fun y ↦ WithZero.log (v y)) h1
-    simp only [v.map_zpow_of_eq_exp_neg_one hvπ, WithZero.log_exp, map_one, WithZero.log_one] at hk
-    simp only [birkhoffSum_zero_apply]
-    omega
-  obtain ⟨n, hn⟩ := Φ.exists_linearIndependent_iterate_add hs (zpow_ne_zero k hπ) hx hΦ
+  · -- For the period zero, `c = 1`.
+    have h1 : c = 1 := smul_left_injective L hx (by simpa using hΦ.symm)
+    simp [h1]
+  obtain ⟨n, hn⟩ := Φ.exists_linearIndependent_iterate_add hs hc hx hΦ
   let f (i : ℕ) : ℤ := filtrationJump (tensorTraceFiltration L Fil) (Φ^[i] x)
   have hf : Function.Periodic f s := fun i ↦ by
     simp only [f]
-    rw [iterate_add_apply, hΦ, iterate_map_smulₛₗ, hσk, filtrationJump_smul (zpow_ne_zero k hπ)]
+    rw [iterate_add_apply, hΦ, iterate_map_smulₛₗ, filtrationJump_smul (hσc i)]
   -- Average the inequalities for the shifted bases over one period.
-  have hj (j : ℕ) : (s : ℤ) * ∑ t : Fin (n + 1), f (t + j) ≤ (n + 1 : ℕ) * k := by
-    have := h.mul_sum_filtrationJump_le hv hvπ hFil htop hbot (hn j).1 (hn j).2 fun t ↦ by
-      rw [← iterate_add_apply, add_comm, iterate_add_apply, hΦ, iterate_map_smulₛₗ, hσk]
-    simpa [f] using this
+  have hj (j : ℕ) : (s : ℤ) * ∑ t : Fin (n + 1), f (t + j) ≤
+      (n + 1 : ℕ) * -WithZero.log (v c) := by
+    have := h.mul_sum_filtrationJump_le hv hFil htop hbot (hn j).1 (hn j).2
+      (fun t ↦ hσc (t + j)) fun t ↦ by
+        rw [← iterate_add_apply, add_comm, iterate_add_apply, hΦ, iterate_map_smulₛₗ]
+    simpa [f, hvc] using this
   have hsum : ∑ j ∈ Finset.range s, ∑ t : Fin (n + 1), f (t + j) =
       (n + 1 : ℕ) * ∑ i ∈ Finset.range s, f i := by
     rw [sum_comm]
@@ -146,12 +147,12 @@ theorem IsWeaklyAdmissible.birkhoffSum_filtrationJump_le [FiniteDimensional L N]
 section Morphisms
 
 variable [FiniteDimensional L N'] (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))
-  (hσπ : σ π = π) (h : Ψ.IsWeaklyAdmissible v Fil') (hFil' : Antitone Fil')
+  (h : Ψ.IsWeaklyAdmissible v Fil') (hFil' : Antitone Fil')
   (htop' : ⨆ i, Fil' i = ⊤) (hbot' : ⨅ i, Fil' i = ⊥) (hFil : Antitone Fil)
   (htop : ⨆ i, Fil i = ⊤) {f : N →ₗ[L] N'} (hf : Semiconj f Φ Ψ)
   (hfil : ∀ i, Fil i ≤ (Fil' i).comap (f.baseChange K))
   (hx : x ∈ Φ.newtonHodgeVectors (tensorTraceFiltration L Fil) π s k) (hfx : f x ≠ 0)
-include hv hvπ hσπ h hFil' htop' hbot' hFil htop hf hfil hx hfx
+include hv hvπ h hFil' htop' hbot' hFil htop hf hfil hx hfx
 
 /-- **Morphisms to a weakly admissible object preserve jumps.** Let `f` be a
 morphism of filtered isocrystals whose target is weakly admissible, and let `x` satisfy the Newton
@@ -176,8 +177,11 @@ theorem IsWeaklyAdmissible.filtrationJump_iterate_apply_eq {i : ℕ} (hi : i < s
     exact hasFiltrationJump_filtrationJump hFil' htop' hbot' (by simpa using hj')
   have hsum : ∑ j ∈ Finset.range s, filtrationJump (tensorTraceFiltration L Fil) (Φ^[j] x) =
       ∑ j ∈ Finset.range s, filtrationJump (tensorTraceFiltration L Fil') (Ψ^[j] (f x)) :=
-    le_antisymm (sum_le_sum hle) <|
-      (h.birkhoffSum_filtrationJump_le hv hvπ hσπ hFil' htop' hbot' hfx hN').trans hH.ge
+    le_antisymm (sum_le_sum hle) <| by
+      have hle' := h.birkhoffSum_filtrationJump_le hv hFil' htop' hbot' hfx
+        (zpow_ne_zero k hπ) hN'
+      rw [v.map_zpow_of_eq_exp_neg_one hvπ, WithZero.log_exp, neg_neg] at hle'
+      exact hle'.trans hH.ge
   exact ((sum_eq_sum_iff_of_le hle).1 hsum i (Finset.mem_range.2 hi)).symm
 
 /-- **Morphisms to a weakly admissible object preserve the Newton and Hodge equations.** Let `f` be
@@ -188,7 +192,7 @@ theorem IsWeaklyAdmissible.apply_mem_newtonHodgeVectors :
   obtain ⟨-, hN, hH⟩ := mem_newtonHodgeVectors.1 hx
   refine mem_newtonHodgeVectors.2 ⟨hfx, by rw [← hf.iterate_right s, hN, map_smul], ?_⟩
   rw [← hH]
-  exact sum_congr rfl fun i hi ↦ h.filtrationJump_iterate_apply_eq hv hvπ hσπ hFil' htop' hbot'
+  exact sum_congr rfl fun i hi ↦ h.filtrationJump_iterate_apply_eq hv hvπ hFil' htop' hbot'
     hFil htop hf hfil hx hfx (Finset.mem_range.1 hi)
 
 end Morphisms

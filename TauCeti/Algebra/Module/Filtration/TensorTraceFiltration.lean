@@ -81,9 +81,9 @@ theorem iSup_tensorTraceFiltration_eq_top (hFil : Antitone Fil) (htop : ⨆ i, F
 trace of a separated filtration is separated. -/
 theorem iInf_tensorTraceFiltration_eq_bot (hinj : Function.Injective (TensorProduct.mk L K N 1))
     (hbot : ⨅ i, Fil i = ⊥) : ⨅ i, tensorTraceFiltration L Fil i = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ hinj ?_
-  have h : (1 : K) ⊗ₜ[L] x ∈ ⨅ i, Fil i := by simpa [Submodule.mem_iInf] using hx
-  simpa [hbot] using h
+  simp only [tensorTraceFiltration_def]
+  rw [← Submodule.comap_iInf, hbot, Submodule.comap_bot]
+  exact LinearMap.ker_eq_bot_of_injective fun _ _ h ↦ hinj (by simpa using h)
 
 /-- A vector `x` has the jump `d` for the trace of a filtration of `K ⊗[L] N` exactly when `1 ⊗ x`
 has the jump `d`. -/
