@@ -16,6 +16,7 @@ import TauCeti.Analysis.Fourier.BooleanCube.Noise.Erasure
 import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Module.TypeCotype.CommutingProjections
 import TauCeti.Analysis.Semigroups.Resolvent.SectorBound
+import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
 # The Walsh resolvent on spaces of nontrivial type
@@ -119,21 +120,22 @@ theorem cubeNorm_norm_le_mul_cubeNorm_norm_add_cubeNoise (hp : 1 < p) (hpr : p �
 
 /-- If the real type constant vanishes, every function on the cube has zero uniform
 `Lʳ` norm. -/
-theorem cubeNorm_norm_eq_zero_of_tau_le_zero (hp : 1 < p) (hpr : p ≤ r)
+theorem cubeNorm_norm_eq_zero_of_tau_le_zero (hp : 0 < p) (hr : 0 < r)
     (hT : tau E rademacherMeasure (.ofReal p) (.ofReal r) ≤ (0 : ℝ≥0)) (g : (ι → ZMod 2) → E) :
     cubeNorm r (fun x ↦ ‖g x‖) = 0 := by
-  have h := cubeNorm_norm_le_mul_cubeNorm_norm_add_cubeNoise hp hpr hT zero_le_one le_rfl g
-  rw [NNReal.coe_zero, mul_zero,
-    Real.zero_rpow (Real.HolderConjugate.conjExponent hp).symm.ne_zero, mul_zero, zero_mul] at h
-  exact le_antisymm h (cubeNorm_nonneg _ _)
+  cases subsingleton_or_nontrivial E
+  · simp [cubeNorm_def, Subsingleton.elim (g _) 0, Real.zero_rpow, hr.ne']
+  · have h := (eLpNorm_le_tau (E := E) (ENNReal.ofReal_pos.2 hp).ne').trans hT
+    rw [MeasureTheory.Measure.isUnitLaw_rademacherMeasure.eLpNorm_id
+      (ENNReal.ofReal_pos.2 hr).ne', ENNReal.coe_zero] at h
+    exact (one_pos.not_ge h).elim
 
 /-- If the real type constant vanishes, every function on the cube has zero counting
 `ℓʳ` norm. -/
-theorem norm_toLp_eq_zero_of_tau_le_zero (hp : 1 < p) (hpr : p ≤ r)
+theorem norm_toLp_eq_zero_of_tau_le_zero (hp : 0 < p) (hr : 0 < r)
     (hT : tau E rademacherMeasure (.ofReal p) (.ofReal r) ≤ (0 : ℝ≥0)) (g : (ι → ZMod 2) → E) :
     ‖WithLp.toLp (.ofReal r) g‖ = 0 := by
-  rw [norm_toLp_eq_rpow_mul_cubeNorm (one_pos.trans_le (hp.le.trans hpr)),
-    cubeNorm_norm_eq_zero_of_tau_le_zero hp hpr hT, mul_zero]
+  rw [norm_toLp_eq_rpow_mul_cubeNorm hr, cubeNorm_norm_eq_zero_of_tau_le_zero hp hr hT, mul_zero]
 
 end Gap
 
@@ -243,8 +245,9 @@ theorem cubeNorm_norm_walshMultiplier_inv_sub_card_le (hp : 1 < p) (hpr : p ≤ 
     cubeNorm r (fun x ↦ ‖walshMultiplier (fun S ↦ (z - #S : ℂ)⁻¹) f x‖) ≤
       2 * resolventConstant p T / (Real.sin (Real.arctan (2 * resolventConstant p T)) * ‖z‖) *
         cubeNorm r (fun x ↦ ‖f x‖) := by
+  have hr₀ : 0 < r := one_pos.trans_le (hp.le.trans hpr)
   rcases eq_zero_or_pos T with rfl | hT₀
-  · simp only [cubeNorm_norm_eq_zero_of_tau_le_zero hp hpr hT, mul_zero, le_refl]
+  · simp only [cubeNorm_norm_eq_zero_of_tau_le_zero (one_pos.trans hp) hr₀ hT, mul_zero, le_refl]
   have hL : 0 < resolventConstant p T := resolventConstant_pos p (NNReal.coe_pos.2 hT₀)
   have hθ : 0 < Real.arctan (2 * resolventConstant p T) := Real.arctan_pos.2 (by positivity)
   have hz₀ : z ≠ 0 := by
@@ -260,7 +263,7 @@ theorem cubeNorm_norm_walshMultiplier_inv_sub_card_le (hp : 1 < p) (hpr : p ≤ 
   have h := (norm_toLp_le_of_tau_le hp hpr hT
     (walshMultiplier (fun S ↦ (z - #S : ℂ)⁻¹) f)).2 z hz
   rw [smul_sub_walshMultiplier_walshMultiplier_inv (a := fun S ↦ (#S : ℂ)) (fun S ↦ hzn #S)] at h
-  refine (norm_toLp_le_mul_norm_toLp_iff (one_pos.trans_le (hp.le.trans hpr))).1 ?_
+  refine (norm_toLp_le_mul_norm_toLp_iff hr₀).1 ?_
   rwa [div_mul_eq_mul_div, le_div_iff₀' (mul_pos hsin (norm_pos_iff.2 hz₀))]
 
 /-- For `L = resolventConstant p T` and `|arg w| ≥ arctan (2 L)`, the squared Walsh resolvent
@@ -271,9 +274,9 @@ theorem sq_mul_norm_toLp_walshMultiplier_inv_sq_le (hp : 1 < p) (hpr : p ≤ r)
     ‖w‖ ^ 2 * ‖WithLp.toLp (.ofReal r)
         (walshMultiplier (fun S ↦ ((w - #S : ℂ) ^ 2)⁻¹) f)‖ ≤
       (4 * resolventConstant p T ^ 2 + 1) * ‖WithLp.toLp (.ofReal r) f‖ := by
-  rcases eq_zero_or_pos T with rfl | hT₀
-  · simp only [norm_toLp_eq_zero_of_tau_le_zero hp hpr hT, mul_zero, le_refl]
   have hr₀ : 0 < r := one_pos.trans_le (hp.le.trans hpr)
+  rcases eq_zero_or_pos T with rfl | hT₀
+  · simp only [norm_toLp_eq_zero_of_tau_le_zero (one_pos.trans hp) hr₀ hT, mul_zero, le_refl]
   have hL : 0 < resolventConstant p T := resolventConstant_pos p (NNReal.coe_pos.2 hT₀)
   set L := resolventConstant p T
   have hθ : 0 < Real.arctan (2 * L) := Real.arctan_pos.2 (by positivity)

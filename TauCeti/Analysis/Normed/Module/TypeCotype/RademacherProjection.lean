@@ -78,7 +78,7 @@ theorem cubeNorm_norm_walshMultiplier_exp_neg_mul_card_le (hp : 1 < p) (hpr : p 
   have : Fact (1 ≤ ENNReal.ofReal r) := ⟨ENNReal.one_le_ofReal.2 hr⟩
   refine (norm_toLp_le_mul_norm_toLp_iff (one_pos.trans_le hr)).1 ?_
   rcases eq_zero_or_pos T with rfl | hT₀
-  · rw [norm_toLp_eq_zero_of_tau_le_zero hp hpr hT]
+  · rw [norm_toLp_eq_zero_of_tau_le_zero (one_pos.trans hp) (one_pos.trans_le hr) hT]
     positivity
   let v (S : Finset ι) := WithLp.toLp (.ofReal r) (fun x ↦ walsh S x • walshCoeff f S)
   have hL : 0 < resolventConstant p T := resolventConstant_pos p (NNReal.coe_pos.2 hT₀)
@@ -143,7 +143,7 @@ private theorem norm_toLp_rademacherProjection_le (hp : 1 < p) (hpr : p ≤ r)
   have hr : 1 ≤ r := hp.le.trans hpr
   have : Fact (1 ≤ ENNReal.ofReal r) := ⟨ENNReal.one_le_ofReal.2 hr⟩
   rcases eq_zero_or_pos T with rfl | hT₀
-  · rw [norm_toLp_eq_zero_of_tau_le_zero hp hpr hT]
+  · rw [norm_toLp_eq_zero_of_tau_le_zero (one_pos.trans hp) (one_pos.trans_le hr) hT]
     positivity
   let v (S : Finset ι) := WithLp.toLp (.ofReal r) (fun x ↦ walsh S x • walshCoeff f S)
   -- The projection is the derivative at zero of the polynomial `w ↦ ∑ S, w ^ #S • v S`.
