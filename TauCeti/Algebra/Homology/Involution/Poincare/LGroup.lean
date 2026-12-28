@@ -21,7 +21,7 @@ boundary map in commutative monoids. Two Poincaré complexes `X` and `Y` have th
 and only if `X ⊕ ∂P` and `Y ⊕ ∂Q` are isometric for some pairs `P` and `Q`.
 
 The quotient is a group, because `X ⊕ (-X)` is a boundary: the class of `-X` is the negative of that
-of `X`. Two Poincaré complexes related by a homotopy equivalence that carries one symmetric
+of `X`. Two Poincaré complexes related by a quasi-isomorphism that carries one symmetric
 structure to the other have the same class.
 
 The symmetric structures are pairings on the dual `DC` of a complex `C`, with values in `DDC`, so
@@ -52,8 +52,8 @@ assumed: if `X` and `Y` are isometric, then `X ⊕ (-Y)` and `Y ⊕ (-Y)` are bo
   the same class.
 * `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_zero_iff`: when the class of a Poincaré
   complex vanishes.
-* `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_mk_of_homotopyEquiv`: Poincaré complexes
-  related by a homotopy equivalence that carries one symmetric structure to the other have the same
+* `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_mk_of_quasiIso`: Poincaré complexes
+  related by a quasi-isomorphism that carries one symmetric structure to the other have the same
   class.
 
 ## References
@@ -277,16 +277,16 @@ open SymmetricPoincareComplex
 /-! ### The short symmetric L-groups -/
 
 /-- An additive invariant of Poincaré complexes that vanishes on boundaries takes the same value on
-`X` and `Y` if a homotopy equivalence carries the symmetric structure of `X` to that of `Y`:
+`X` and `Y` if a quasi-isomorphism carries the symmetric structure of `X` to that of `Y`:
 `X ⊕ (-Y)` and `Y ⊕ (-Y)` are both boundaries. -/
-private lemma eq_of_homotopyEquiv {A : Type*} [AddCommMonoid A]
+private lemma eq_of_quasiIso {A : Type*} [AddCommMonoid A]
     (f : J.SymmetricPoincareComplex n → A)
     (hf : ∀ X Y, f (X.orthogonalSum Y) = f X + f Y)
     (hf₀ : ∀ P : J.SymmetricPoincarePair n, f P.boundary = 0)
-    {X Y : J.SymmetricPoincareComplex n} (e : HomotopyEquiv X.complex Y.complex)
-    (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
+    {X Y : J.SymmetricPoincareComplex n} (φ : X.complex ⟶ Y.complex) [QuasiIso φ]
+    (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom X.form =
       Y.form) : f X = f Y := by
-  obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg e he
+  obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg φ hφ
   obtain ⟨Q, hQ⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self Y
   have hX : f X + f (-Y) = 0 := by rw [← hf, ← hP, hf₀]
   have hY : f (-Y) + f Y = 0 := by rw [add_comm, ← hf, ← hQ, hf₀]
@@ -400,15 +400,15 @@ theorem mk_neg (X : J.SymmetricPoincareComplex n) : mk (-X) = -mk X := by
   obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
   exact eq_neg_of_add_eq_zero_right (by rw [← mk_orthogonalSum, ← hP, mk_boundary])
 
-/-- **Homotopy invariance.** If a homotopy equivalence `C ≃ C'` carries the symmetric structure of
+/-- **Homotopy invariance.** If a quasi-isomorphism `C ⟶ C'` carries the symmetric structure of
 `(C, q)` to that of `(C', q')`, then the two Poincaré complexes have the same class in the short
 symmetric L-group. -/
-theorem mk_eq_mk_of_homotopyEquiv {X Y : J.SymmetricPoincareComplex n}
-    (e : HomotopyEquiv X.complex Y.complex)
-    (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
+theorem mk_eq_mk_of_quasiIso {X Y : J.SymmetricPoincareComplex n}
+    (φ : X.complex ⟶ Y.complex) [QuasiIso φ]
+    (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom X.form =
       Y.form) :
     mk X = mk Y :=
-  eq_of_homotopyEquiv mk mk_orthogonalSum mk_boundary e he
+  eq_of_quasiIso mk mk_orthogonalSum mk_boundary φ hφ
 
 section Lift
 
@@ -422,7 +422,7 @@ def lift (f : J.SymmetricPoincareComplex n → A)
     (hf₀ : ∀ P : J.SymmetricPoincarePair n, f P.boundary = 0) :
     J.ShortSymmetricLGroup n →+ A :=
   let φ : IsometryClass J n →+ A :=
-    { toFun := IsometryClass.lift f fun _ _ ⟨e, he⟩ ↦ eq_of_homotopyEquiv f hf hf₀ (.ofIso e) he
+    { toFun := IsometryClass.lift f fun _ _ ⟨e, he⟩ ↦ eq_of_quasiIso f hf hf₀ e.hom he
       map_zero' := by
         rw [← IsometryClass.mk_zero, IsometryClass.lift_mk, ← SymmetricPoincarePair.zero_boundary,
           hf₀]

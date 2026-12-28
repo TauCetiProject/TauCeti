@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.Basic
 public import TauCeti.Algebra.Homology.Involution.RelativeDuality
+import Mathlib.Algebra.Category.ModuleCat.Projective
+import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.ModuleCat.Biprod
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.CategoryTheory.Preadditive.Comma
@@ -31,9 +33,9 @@ As for symmetric Poincaré complexes, the symmetric structures are pairings on `
 `C' ⟶ DDC'` are isomorphisms, these are the structures on `C` itself and the pairs are those of
 Ranicki.
 
-Pairs have negatives and orthogonal sums, compatible with those of their boundaries. If a homotopy
-equivalence `e : C ⟶ C'` carries the symmetric structure of a Poincaré complex `(C, q)` to that of
-`(C', q')`, then `(C, q) ⊕ (C', -q')` is the boundary of a pair on `(e, 𝟙) : C ⊞ C' ⟶ C'`
+Pairs have negatives and orthogonal sums, compatible with those of their boundaries. If a
+quasi-isomorphism `φ : C ⟶ C'` carries the symmetric structure of a Poincaré complex `(C, q)` to
+that of `(C', q')`, then `(C, q) ⊕ (C', -q')` is the boundary of a pair on `(φ, 𝟙) : C ⊞ C' ⟶ C'`
 (`TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg`): the
 two complexes are cobordant.
 
@@ -56,8 +58,8 @@ nonsingular pairing of `Q` with `DC'`
 * `TauCeti.ModuleWithInvolution.isRelativePoincare_relativeOrthogonalSum_iff`: an orthogonal sum
   satisfies the relative Poincaré condition if and only if both summands do.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg`:
-  symmetric Poincaré complexes related by a homotopy equivalence that carries one symmetric
-  structure to the other are cobordant.
+  symmetric Poincaré complexes related by a quasi-isomorphism that carries one symmetric structure
+  to the other are cobordant.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self`:
   `X ⊕ (-X)` is a boundary.
 
@@ -369,23 +371,26 @@ private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex
   simpa using (isNonsingularPairing_homologyMap_iff (.refl _) (e.formDualComplex J) _).2
     ((isPoincare_iff _).1 X.isPoincare)
 
-/-- **Homotopy equivalences preserving the symmetric structures give cobordisms.** If a homotopy
-equivalence `C ≃ C'` carries the symmetric structure of `(C, q)` to that of `(C', q')`, then
-`(C, q) ⊕ (C', -q')` is the boundary of a Poincaré pair. -/
+/-- **Quasi-isomorphisms preserving the symmetric structures give cobordisms.** If a
+quasi-isomorphism `φ : C ⟶ C'` carries the symmetric structure of `(C, q)` to that of `(C', q')`,
+then `(C, q) ⊕ (C', -q')` is the boundary of a Poincaré pair. -/
 theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.SymmetricPoincareComplex n}
-    (e : HomotopyEquiv X.complex Y.complex)
-    (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
+    (φ : X.complex ⟶ Y.complex) [QuasiIso φ]
+    (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom X.form =
       Y.form) :
-    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-Y) :=
+    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-Y) := by
+  -- Both complexes are bounded below and projective, so `φ` is a homotopy equivalence.
+  obtain ⟨e, rfl⟩ := (ChainComplex.quasiIso_iff_homotopyEquivalences_of_projective
+    (fun i hi ↦ X.isZero_X i (.inl hi)) (fun i hi ↦ Y.isZero_X i (.inl hi)) φ).1 ‹_›
   -- Negation does not change the underlying complex, so `e` is also an equivalence to that of `-Y`.
-  exists_boundary_eq_orthogonalSum (Y := -Y) e (by
-    rw [SymmetricPoincareComplex.neg_form, neg_neg]; exact he)
+  exact exists_boundary_eq_orthogonalSum (Y := -Y) e (by
+    rw [SymmetricPoincareComplex.neg_form, neg_neg]; exact hφ)
 
 /-- For every symmetric Poincaré complex `X`, the orthogonal sum `X ⊕ (-X)` is the boundary of a
 Poincaré pair. -/
 theorem exists_boundary_eq_orthogonalSum_neg_self (X : J.SymmetricPoincareComplex n) :
     ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-X) :=
-  exists_boundary_eq_orthogonalSum_neg (.refl X.complex) (by simp)
+  exists_boundary_eq_orthogonalSum_neg (𝟙 X.complex) (by simp)
 
 end SymmetricPoincarePair
 

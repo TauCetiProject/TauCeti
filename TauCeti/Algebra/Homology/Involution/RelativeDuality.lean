@@ -193,7 +193,8 @@ theorem pairingConeMap_f_fstX_apply (g : K' ⟶ K) {m n p q r : ℤ} (hmn : (dow
   rfl
 
 /-- Restricting the pairing of the cone of `g` given by `(φ, ψ)` to `K` gives `φ`. -/
-private lemma pairingConeMap_comp_mapArrowHom_inr (g : K' ⟶ K)
+@[reassoc]
+theorem pairingConeMap_comp_mapArrowHom_inr (g : K' ⟶ K)
     (L : ChainComplex (ModuleCat.{v} R) ℤ) :
     J.pairingConeMap g L ≫ homotopyCofiber.mapArrowHom
         (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0) (0 : J.pairingComplex K L ⟶ 0)
@@ -216,8 +217,10 @@ private lemma pairingConeMap_comp_mapArrowHom_inr (g : K' ⟶ K)
     J.pairingConeMap_f_fstX_apply g (r := p - 1) hmn η h (by simp)]
   simp
 
-/-- **Naturality of the pairings of a mapping cone.** -/
-private lemma pairingConeMap_comp_mapArrowHom {g : K' ⟶ K} {g₁ : K₁' ⟶ K₁} (a : K₁' ⟶ K')
+/-- **Naturality of the pairings of a mapping cone.** The map `pairingConeMap` is natural in the
+morphism `g : K' ⟶ K` and in `L`. -/
+@[reassoc]
+theorem pairingConeMap_comp_mapArrowHom {g : K' ⟶ K} {g₁ : K₁' ⟶ K₁} (a : K₁' ⟶ K')
     (b : K₁ ⟶ K) (w : a ≫ g = g₁ ≫ b) (ψ : L' ⟶ L) :
     J.pairingConeMap g L ≫ homotopyCofiber.mapArrowHom
         (0 : J.pairingComplex (homotopyCofiber g) L ⟶ 0)
