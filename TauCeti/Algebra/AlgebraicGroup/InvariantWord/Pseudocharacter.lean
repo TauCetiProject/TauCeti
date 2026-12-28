@@ -103,11 +103,11 @@ def excursionFamilyEquiv {Γ A : Type*} [MulOne Γ] [Semiring A] [Algebra O A] :
       toAlgHom_reindex ζ f γ := by simp
       toAlgHom_substitute_mulLast f γ := by
         rw [AlgHom.comp_apply, ofPointInvariants_substitute, substituteInvariants_mulLast,
-          toAlgHom_mergeInvariants, AlgHom.comp_apply]
+          RelativePseudocharacter.toAlgHom_mergeInvariants, AlgHom.comp_apply]
         -- The two sides use different names for the element of `Fin (n + 1) → Unit`.
         exact congrArg (fun s ↦ Θ.toAlgHom _ (ofPointInvariants s f) _) (Subsingleton.elim _ _) }
   left_inv Θ := InvariantWordAlgebra.ExcursionFamily.ext_apply fun _ f γ ↦ by simp
-  right_inv Θ := ext_apply fun _ f γ ↦ by simp
+  right_inv Θ := RelativePseudocharacter.ext_apply fun _ f γ ↦ by simp
 
 @[simp]
 theorem excursionFamilyEquiv_toAlgHom_apply {Γ A : Type*} [MulOne Γ] [Semiring A]
@@ -182,14 +182,14 @@ def wordAlgebraHomEquiv : (WordAlgebra O C Γ →ₐ[O] A) ≃ Pseudocharacter O
 /-- The pseudocharacter of a homomorphism `ψ` is the image of the universal one under `ψ`. -/
 theorem wordAlgebraHomEquiv_apply (ψ : WordAlgebra O C Γ →ₐ[O] A) :
     wordAlgebraHomEquiv ψ = (universal O C Γ).map ψ :=
-  ext_apply fun _ f γ ↦ by simp [wordAlgebraHomEquiv, universal]
+  RelativePseudocharacter.ext_apply fun _ f γ ↦ by simp [wordAlgebraHomEquiv, universal]
 
 /-- The value of the pseudocharacter of `ψ` is the value of `ψ` at the universal evaluation. -/
 @[simp]
 theorem wordAlgebraHomEquiv_toAlgHom_apply (ψ : WordAlgebra O C Γ →ₐ[O] A)
     (f : tupleInvariants O C (Fin n)) (γ : Fin n → Γ) :
     (wordAlgebraHomEquiv ψ).toAlgHom n f γ = ψ ((universal O C Γ).toAlgHom n f γ) := by
-  rw [wordAlgebraHomEquiv_apply, map_apply]
+  rw [wordAlgebraHomEquiv_apply, RelativePseudocharacter.map_apply]
 
 /-- The homomorphism of `Θ` sends the universal evaluations to the values of `Θ`. -/
 @[simp]
@@ -211,13 +211,13 @@ theorem wordAlgebraHomEquiv_symm_ι (Θ : Pseudocharacter O C Γ A) (γ : Fin n 
 @[simp]
 theorem wordAlgebraHomEquiv_id :
     wordAlgebraHomEquiv (AlgHom.id O (WordAlgebra O C Γ)) = universal O C Γ := by
-  rw [wordAlgebraHomEquiv_apply, map_id]
+  rw [wordAlgebraHomEquiv_apply, RelativePseudocharacter.map_id]
 
 /-- The representing bijection is natural in the coefficient algebra. -/
 @[simp]
 theorem wordAlgebraHomEquiv_comp (φ : A →ₐ[O] B) (ψ : WordAlgebra O C Γ →ₐ[O] A) :
     wordAlgebraHomEquiv (φ.comp ψ) = (wordAlgebraHomEquiv ψ).map φ := by
-  rw [wordAlgebraHomEquiv_apply, wordAlgebraHomEquiv_apply, map_map]
+  rw [wordAlgebraHomEquiv_apply, wordAlgebraHomEquiv_apply, RelativePseudocharacter.map_map]
 
 /-- The inverse of the representing bijection is natural in the coefficient algebra. -/
 @[simp]
@@ -231,8 +231,9 @@ the universal pseudocharacter of `Γ'` along `g`. -/
 theorem wordAlgebraHomEquiv_invariantWordAlgebraMap (g : Γ →* Γ') :
     wordAlgebraHomEquiv (InvariantWordAlgebra.map _ _ _ g (MonoidHom.one_comp g)) =
       (universal O C Γ').comap g :=
-  ext_apply fun _ f γ ↦ by
-    rw [comap_apply, wordAlgebraHomEquiv_toAlgHom_apply, invariantWordAlgebraMap_universal]
+  RelativePseudocharacter.ext_apply fun _ f γ ↦ by
+    rw [RelativePseudocharacter.comap_apply, wordAlgebraHomEquiv_toAlgHom_apply,
+      invariantWordAlgebraMap_universal]
 
 /-- The representing bijection is natural in the group: the composite with the homomorphism of word
 algebras that `g : Γ →* Γ'` induces corresponds to the restriction of pseudocharacters along `g`. -/
@@ -240,7 +241,8 @@ theorem wordAlgebraHomEquiv_comp_invariantWordAlgebraMap (g : Γ →* Γ')
     (ψ : WordAlgebra O C Γ' →ₐ[O] A) :
     wordAlgebraHomEquiv (ψ.comp (InvariantWordAlgebra.map _ _ _ g (MonoidHom.one_comp g))) =
       (wordAlgebraHomEquiv ψ).comap g := by
-  rw [wordAlgebraHomEquiv_comp, wordAlgebraHomEquiv_invariantWordAlgebraMap, map_comap,
+  rw [wordAlgebraHomEquiv_comp, wordAlgebraHomEquiv_invariantWordAlgebraMap,
+    RelativePseudocharacter.map_comap,
     wordAlgebraHomEquiv_apply]
 
 /-- The inverse of the representing bijection is natural in the group. -/
@@ -265,7 +267,7 @@ def wordAlgebraFreeGroupEquiv :
   .ofAlgHom (wordAlgebraHomEquiv.symm (freeGroup O C (Fin n)))
     (freeGroupEquiv.symm (universal O C (FreeGroup (Fin n))))
     (AlgHom.ext fun f ↦ by simp)
-    (wordAlgebraHomEquiv.injective <| ext_apply fun _ f t ↦ by
+    (wordAlgebraHomEquiv.injective <| RelativePseudocharacter.ext_apply fun _ f t ↦ by
       simp [FreeGroup.lift_of_eq_id])
 
 variable {O C n}

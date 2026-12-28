@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Data.Finsupp.Multiset
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.Data.ZMod.Basic
 
+import Mathlib.Algebra.Algebra.RestrictScalars
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
@@ -52,7 +54,8 @@ algebra is graded as soon as it sends each generator into the piece of the gener
 * `TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom`: the word spans form an internal direct sum
   as soon as an algebra map to their direct sum places each generator in its summand.
 * `TauCeti.GradedAlgebra.gradedSMul_wordSpan`: an action is graded for the word spans as soon as the
-  generators act with their degrees.
+  generators act with their degrees; `gradedSMul_wordSpan_zmod` is the version for algebras over
+  `ℤ/n`, where the homogeneous parts of the module only have to be additive submonoids.
 * `TauCeti.GradedAlgebra.wordSpan_eq_bot_of_not_nonneg`,
   `TauCeti.GradedAlgebra.wordSpan_zero_eq_span_one`: when all generators have nonnegative degree,
   the word spans vanish outside the nonnegative degrees, and the degree-zero word span is `R ∙ 1` if
@@ -227,6 +230,20 @@ theorem gradedSMul_wordSpan {ι M σ : Type*} [AddCommMonoid M] [Module R M] [Mo
     | zero => simp [zero_mem]
     | add a b _ _ ha hb => simpa only [add_smul] using add_mem ha hb
     | smul r a _ ha => simpa only [smul_assoc] using SMulMemClass.smul_mem r ha
+
+/-- If each generator `e s` of a `ℤ/n`-algebra raises degrees in a module by `deg s`, then the
+module is graded over the word spans. Here the homogeneous parts of the module only have to be
+additive submonoids. -/
+theorem gradedSMul_wordSpan_zmod {n : ℕ} [NeZero n] [Algebra (ZMod n) A] {ι M σ : Type*}
+    [AddCommMonoid M] [Module A M] [AddAction Γ ι] [SetLike σ M] [AddSubmonoidClass σ M]
+    {e : S → A} {deg : S → Γ} {ℳ : ι → σ} (h : ∀ s i, ∀ x ∈ ℳ i, e s • x ∈ ℳ (deg s +ᵥ i)) :
+    SetLike.GradedSMul (wordSpan (ZMod n) e deg) ℳ :=
+  letI : Module (ZMod n) M := Module.restrictScalars (ZMod n) A M
+  haveI : IsScalarTower (ZMod n) A M := .restrictScalars (ZMod n) A M
+  haveI : SMulMemClass σ (ZMod n) M := ⟨fun c _ hx ↦ by
+    rw [← ZMod.natCast_zmod_val c, Nat.cast_smul_eq_nsmul]
+    exact nsmul_mem hx _⟩
+  gradedSMul_wordSpan h
 
 /-- An `R`-algebra homomorphism carrying each generator `e s` into `ℬ (σ (deg s))` carries
 `wordSpan R e deg c` into `ℬ (σ c)`. -/

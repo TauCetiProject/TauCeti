@@ -33,7 +33,8 @@ variable (k : Type*) [CommRing k]
 def wordAlgebraMultiplicativeGroupEquiv :
     WordAlgebra k k[T;T⁻¹] (FreeGroup (Fin 1)) ≃ₐ[k] k[T;T⁻¹] :=
   (wordAlgebraFreeGroupEquiv k k[T;T⁻¹] 1).trans <|
-    (Subalgebra.equivOfEq _ _ (tupleInvariants_eq_top k k[T;T⁻¹] (Fin 1))).trans <|
+    (Subalgebra.equivOfEq _ _ <|
+      (BialgHom.id k k[T;T⁻¹]).tupleInvariantsAlong_eq_top (Fin 1)).trans <|
       Subalgebra.topEquiv.trans (PiTensorProduct.subsingletonAlgEquiv 0 fun _ ↦ k[T;T⁻¹])
 
 /-- A Laurent polynomial `f` is the class at the letter of the function `f` on `𝔾ₘ`. -/

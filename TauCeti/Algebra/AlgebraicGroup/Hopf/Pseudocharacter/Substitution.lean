@@ -79,7 +79,8 @@ def freeGroupEquiv :
   toFun ψ := (freeGroup O C (Fin n)).map ψ
   invFun Θ := (Pi.evalAlgHom O _ FreeGroup.of).comp (Θ.toAlgHom n)
   left_inv ψ := AlgHom.ext fun f ↦ by simp
-  right_inv Θ := ext_apply fun _ f t ↦ by simp [FreeGroup.lift_of_eq_id]
+  right_inv Θ := RelativePseudocharacter.ext_apply fun _ f t ↦ by
+    simp [FreeGroup.lift_of_eq_id]
 
 /-- The pseudocharacter of `ψ` is the image of the generic one under `ψ`. -/
 theorem freeGroupEquiv_apply (ψ : tupleInvariants O C (Fin n) →ₐ[O] A) :
@@ -92,7 +93,7 @@ pullback along these words. -/
 theorem freeGroupEquiv_toAlgHom_apply (ψ : tupleInvariants O C (Fin n) →ₐ[O] A) {m : ℕ}
     (f : tupleInvariants O C (Fin m)) (t : Fin m → FreeGroup (Fin n)) :
     (freeGroupEquiv ψ).toAlgHom m f t = ψ (substituteInvariants t f) := by
-  rw [freeGroupEquiv_apply, map_apply, freeGroup_apply]
+  rw [freeGroupEquiv_apply, RelativePseudocharacter.map_apply, freeGroup_apply]
 
 /-- The homomorphism of `Θ` gives the values of `Θ` at the tuple of the letters. -/
 @[simp]
