@@ -31,10 +31,10 @@ example {ζ : L} (hζ : IsPrimitiveRoot ζ 1) :
   rw [zero_apply, ← one_nsmul (finiteRegulator _ _ _ z), ZModModule.char_nsmul_eq_zero]
 
 /-- The finite regulator at `ζ⁻¹`, written as `ζ ^ (n - 1)`, is the negative of that at `ζ`. -/
-example {n : ℕ} [NeZero n] (hn : Odd n) {ζ : L} (hζ : IsPrimitiveRoot ζ n)
+example {n : ℕ} (hn : Odd n) {ζ : L} (hζ : IsPrimitiveRoot ζ n)
     (hF : ∀ a : F, a ^ n = 1 → a = 1) (z : projExteriorBoundaryDvd F n) :
     finiteRegulator hn hζ.inv hF z = -finiteRegulator hn hζ hF z := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.pos.ne'
   have hab : m * m ≡ 1 [MOD m + 1] := (ZMod.natCast_eq_natCast_iff _ _ _).1 <| by
     have h : (m : ZMod (m + 1)) = -1 := eq_neg_of_add_eq_zero_left (by simp)
     rw [Nat.cast_mul, h, neg_one_mul, neg_neg, Nat.cast_one]

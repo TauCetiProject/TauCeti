@@ -113,6 +113,7 @@ private theorem kummerField_universalKummerField :
 
 variable [IsAbelianGalois F L]
 
+omit [NeZero n] in
 /-- The **finite regulator** at an odd order `n`. Let `F` be a field in which `1` is the only `n`-th
 root of unity and `L` an abelian extension of `F` containing a primitive `n`-th root of unity `ζ`,
 for instance `L = F(ζ)`. The regulator sends an element `z` of the extended pre-Bloch group of `F`
@@ -122,6 +123,7 @@ after adjoining the `n`-th roots of the elements of `Fˣ` (`TauCeti.eq_finiteReg
 noncomputable def finiteRegulator (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     (hF : ∀ a : F, a ^ n = 1 → a = 1) :
     projExteriorBoundaryDvd F n →+ Additive (powerClassQuotient Lˣ n) :=
+  have : NeZero n := ⟨hn.pos.ne'⟩
   have h (z : projExteriorBoundaryDvd F n) :=
     existsUnique_mem_charEigenspace_powerClassMap_eq_kummerHom hn hζ hF
       exists_pow_eq_universalKummerField kummerField_universalKummerField z.property
@@ -152,6 +154,7 @@ section Extension
 
 variable {E : Type*} [Field E] [Algebra F E] [Algebra L E] [IsScalarTower F L E]
 
+omit [NeZero n] in
 /-- **The finite regulator restricts to the Kummer values.** In any extension `E` of `L` containing
 an `n`-th root of every nonzero element of `F`, the class of the finite regulator at `z` is the
 value of the Kummer homomorphism at `z`. -/
@@ -162,6 +165,7 @@ theorem powerClassMap_finiteRegulator (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive
         (finiteRegulator hn hζ hF z) =
       kummerHom hn (hζ.map_of_injective (algebraMap L E).injective).pow_eq_one hE z := by
+  have : NeZero n := ⟨hn.pos.ne'⟩
   have : HasEnoughRootsOfUnity E n :=
     ⟨⟨_, hζ.map_of_injective (algebraMap L E).injective⟩, inferInstance⟩
   obtain ⟨φ⟩ := nonempty_kummerField_algHom (E := E) (n := n) (M := AlgebraicClosure L)
@@ -203,6 +207,7 @@ theorem eq_finiteRegulator_iff (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
 
 end Extension
 
+omit [NeZero n] in
 /-- **Changing the root of unity.** For `a * b ≡ 1 [MOD n]`, the finite regulator at `ζ ^ a` is `b`
 times the finite regulator at `ζ`; multiplicatively, it is its `b`-th power. -/
 theorem finiteRegulator_pow_eq_nsmul_of_mul_modEq_one (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
@@ -210,6 +215,7 @@ theorem finiteRegulator_pow_eq_nsmul_of_mul_modEq_one (hn : Odd n) (hζ : IsPrim
     (z : projExteriorBoundaryDvd F n) :
     finiteRegulator hn (hζ.pow_of_coprime a (Nat.coprime_of_mul_modEq_one b hab)) hF z =
       b • finiteRegulator hn hζ hF z := by
+  have : NeZero n := ⟨hn.pos.ne'⟩
   have hζa := hζ.pow_of_coprime a (Nat.coprime_of_mul_modEq_one b hab)
   refine ((eq_finiteRegulator_iff hn hζa hF exists_pow_eq_universalKummerField
     kummerField_universalKummerField).2 ⟨?_, ?_⟩).symm
@@ -222,6 +228,7 @@ theorem finiteRegulator_pow_eq_nsmul_of_mul_modEq_one (hn : Odd n) (hζ : IsPrim
     simp only [map_pow]
     exact (kummerHom_pow_eq_nsmul_of_mul_modEq_one hn _ _ hab _).symm
 
+omit [NeZero n] in
 /-- **Naturality of the finite regulator.** For a commutative square of fields formed by
 `f : F →+* F'` and `g : L →+* L'`, the map of power classes induced by `g` carries the finite
 regulator at `z` to the finite regulator at the image of `z`, computed with the root of unity
@@ -236,6 +243,7 @@ theorem powerClassMap_finiteRegulator_eq_finiteRegulator_map {F' L' : Type*} [Fi
     (powerClassMap n (Units.map (g : L →* L'))).toAdditive (finiteRegulator hn hζ hF z) =
       finiteRegulator hn (hζ.map_of_injective g.injective) hF'
         ⟨extendedPreBloch.map f z, map_mem_projExteriorBoundaryDvd f z.property⟩ := by
+  have : NeZero n := ⟨hn.pos.ne'⟩
   let _ : Algebra L L' := g.toAlgebra
   let _ : Algebra F F' := f.toAlgebra
   let _ : Algebra F L' := (g.comp (algebraMap F L)).toAlgebra

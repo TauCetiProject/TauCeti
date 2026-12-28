@@ -65,8 +65,6 @@ theorem existsUnique_mem_charEigenspace_powerClassMap_eq [IsAbelianGalois F L]
     ∃! y, y ∈ (powerClassRepresentation (K := F) (L := L) n).charEigenspace (hζ.autToPow F)⁻¹ ∧
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive y = x := by
   have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, hζ⟩, inferInstance⟩
-  have : HasEnoughRootsOfUnity E n :=
-    ⟨⟨_, hζ.map_of_injective (algebraMap L E).injective⟩, inferInstance⟩
   have hspan : Ideal.span (Set.range fun σ : Gal(L/F) ↦
       (((hζ.autToPow F)⁻¹ σ : (ZMod n)ˣ) : ZMod n) - 1) = ⊤ := by
     rw [← hζ.span_range_autToPow_sub_one_eq_top hF, ← (Equiv.inv Gal(L/F)).surjective.range_comp]
@@ -74,7 +72,7 @@ theorem existsUnique_mem_charEigenspace_powerClassMap_eq [IsAbelianGalois F L]
   obtain ⟨y, hy⟩ := hx
   obtain rfl : (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive (ofMul y) = x :=
     toMul.injective hy
-  refine existsUnique_mem_charEigenspace_apply_eq_of_ker_le_invariants
+  refine existsUnique_mem_charEigenspace_apply_eq_of_ker_apply_eq_self
     (powerClassRepresentation n) (hζ.autToPow F)⁻¹ hspan
     (fun σ τ ↦ by rw [commute_iff_eq, ← map_mul, ← map_mul, mul_comm' σ τ])
     (f := (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive.toZModLinearMap n)
@@ -88,7 +86,8 @@ theorem existsUnique_mem_charEigenspace_powerClassMap_eq [IsAbelianGalois F L]
     obtain ⟨c, hc0, hc⟩ := exists_apply_eq_pow_mul_of_kummerField_map_eq_top htop hx σ
     have hσu : Units.map (σ : L →* L) u = Units.mk0 c hc0 ^ n * u := Units.ext (by simpa using hc)
     simp [hσu]
-  · obtain ⟨τ, hτ⟩ := exists_algHom_apply_algebraMap_of_kummerField_map_eq_top htop σ
+  · obtain ⟨τ, hτ⟩ := exists_algHom_apply_algebraMap_of_kummerField_map_eq_top
+      (hζ.map_of_injective (algebraMap L E).injective) htop σ
     have hcomp : (Units.map (algebraMap L E : L →* E)).comp (Units.map (σ : L →* L)) =
         (Units.map (τ : E →* E)).comp (Units.map (algebraMap L E : L →* E)) :=
       MonoidHom.ext fun u ↦ Units.ext (by simp [hτ])

@@ -32,7 +32,7 @@ quotient of `⋀² Fˣ` by the image of `d` is `K₂(F)` up to `2`-torsion.
   `TauCeti.nsmul_mem_projExteriorBoundaryDvd`: it contains `B_old(F)` and the `n`-fold multiples.
 * `TauCeti.projExteriorBoundaryDvd_zero`, `TauCeti.projExteriorBoundaryDvd_one`: it is
   `B_old(F)` for `n = 0` and everything for `n = 1`.
-* `TauCeti.projExteriorBoundaryDvd_anti`: it shrinks when `n` is replaced by a multiple.
+* `TauCeti.projExteriorBoundaryDvd_le_of_dvd`: it shrinks when `n` is replaced by a multiple.
 * `TauCeti.map_mem_projExteriorBoundaryDvd`: functoriality in the field.
 
 ## References
@@ -83,7 +83,7 @@ theorem projExteriorBoundaryDvd_one : projExteriorBoundaryDvd F 1 = ⊤ :=
     exact mk_mem_projExteriorBoundaryDvd (one_nsmul _).symm
 
 /-- If the boundary is divisible by `n`, it is divisible by the divisors of `n`. -/
-theorem projExteriorBoundaryDvd_anti (h : m ∣ n) :
+theorem projExteriorBoundaryDvd_le_of_dvd (h : m ∣ n) :
     projExteriorBoundaryDvd F n ≤ projExteriorBoundaryDvd F m := fun w hw ↦ by
   obtain ⟨α, ⟨ω, hα⟩, rfl⟩ := mem_projExteriorBoundaryDvd.1 hw
   obtain ⟨k, rfl⟩ := h
@@ -94,7 +94,7 @@ variable (F n) in
 divisible by `n`. -/
 theorem projExteriorBlochGroup_le_projExteriorBoundaryDvd :
     projExteriorBlochGroup F ≤ projExteriorBoundaryDvd F n :=
-  projExteriorBoundaryDvd_zero.ge.trans (projExteriorBoundaryDvd_anti (dvd_zero n))
+  projExteriorBoundaryDvd_zero.ge.trans (projExteriorBoundaryDvd_le_of_dvd (dvd_zero n))
 
 /-- The boundary of an `n`-fold multiple is divisible by `n`. -/
 theorem nsmul_mem_projExteriorBoundaryDvd (w : extendedPreBloch F) :

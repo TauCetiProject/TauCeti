@@ -79,13 +79,14 @@ theorem exists_kummerField_ringHom_comp_algebraMap_eq {N : Type*} [Field N]
   exact ⟨φ, φ.comp_algebraMap⟩
 
 /-- **Extending automorphisms to a Kummer extension.** Let `E = L(Δ^{1/n})` for a subgroup `Δ` of
-`Fˣ`. If `E` contains the `n`-th roots of unity, every automorphism `σ` of `L/F` extends to an
-endomorphism of `E`. Here `L/F` need not be normal: `E` embeds over `L` in `E` with `L` acting
+`Fˣ`. If `E` contains a primitive `n`-th root of unity, every automorphism `σ` of `L/F` extends to
+an endomorphism of `E`. Here `L/F` need not be normal: `E` embeds over `L` in `E` with `L` acting
 through `σ`, which fixes the elements of `Δ`. -/
 theorem exists_algHom_apply_algebraMap_of_kummerField_map_eq_top [Algebra F E]
-    [IsScalarTower F L E] [HasEnoughRootsOfUnity E n] {Δ : Subgroup Fˣ}
+    [IsScalarTower F L E] {ζ : E} (hζ : IsPrimitiveRoot ζ n) {Δ : Subgroup Fˣ}
     (htop : kummerField E n (Δ.map (Units.map (algebraMap F L : F →* L))) = ⊤) (σ : L ≃ₐ[F] L) :
     ∃ s : E →ₐ[F] E, ∀ z, s (algebraMap L E z) = algebraMap L E (σ z) := by
+  have : HasEnoughRootsOfUnity E n := ⟨⟨ζ, hζ⟩, inferInstance⟩
   set Δ' := Δ.map (Units.map (algebraMap F L : F →* L))
   obtain ⟨φ, hφ⟩ := exists_kummerField_ringHom_comp_algebraMap_eq (M := E) (n := n) (Δ := Δ')
     ((algebraMap L E).comp (σ : L →+* L)) (by
@@ -125,6 +126,7 @@ theorem apply_apply_eq_apply_pow_apply_of_kummerField_map_eq_top {Δ : Subgroup 
   | inv _ _ hx => simp only [map_inv₀, hx]
   | mul _ _ _ _ hx hy => simp only [map_mul, hx, hy]
 
+omit [NeZero n] in
 /-- **Invariance of the classes that become trivial in a Kummer extension.** Let `L` contain the
 `n`-th roots of unity and let `E = L(Δ^{1/n})` for a subgroup `Δ` of `Fˣ`. If `v ∈ L` is an `n`-th
 power in `E`, every automorphism `σ` of `L/F` changes `v` by the `n`-th power of a nonzero element
@@ -133,15 +135,18 @@ theorem exists_apply_eq_pow_mul_of_kummerField_map_eq_top [Algebra F E] [IsScala
     {Δ : Subgroup Fˣ}
     (htop : kummerField E n (Δ.map (Units.map (algebraMap F L : F →* L))) = ⊤) {v : L} {x : E}
     (hx : x ^ n = algebraMap L E v) (σ : L ≃ₐ[F] L) : ∃ c : L, c ≠ 0 ∧ σ v = c ^ n * v := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have hv : v = 1 := (algebraMap L E).injective <| by rw [← hx, pow_zero, map_one]
+    exact ⟨1, one_ne_zero, by simp [hv]⟩
+  have : NeZero n := ⟨hn⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L n
   rcases eq_or_ne x 0 with rfl | hx0
   · have hv : v = 0 := (algebraMap L E).injective <| by
       rw [← hx, zero_pow (NeZero.ne n), map_zero]
     exact ⟨1, one_ne_zero, by simp [hv]⟩
-  have : HasEnoughRootsOfUnity E n :=
-    ⟨⟨_, hζ.map_of_injective (algebraMap L E).injective⟩, inferInstance⟩
   have : IsGalois L E := isGalois_iff_isGalois_top.1 (htop ▸ inferInstance)
-  obtain ⟨s, hs⟩ := exists_algHom_apply_algebraMap_of_kummerField_map_eq_top htop σ
+  obtain ⟨s, hs⟩ := exists_algHom_apply_algebraMap_of_kummerField_map_eq_top
+    (hζ.map_of_injective (algebraMap L E).injective) htop σ
   obtain ⟨m, -, hm⟩ := hζ.eq_pow_of_pow_eq_one (ξ := σ.symm ζ)
     (by rw [← map_pow, hζ.pow_eq_one, map_one])
   have hroot (w : L) (hw : w ^ n = 1) : σ (w ^ m) = w := by
