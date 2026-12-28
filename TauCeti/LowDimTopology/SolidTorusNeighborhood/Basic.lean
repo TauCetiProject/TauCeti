@@ -63,6 +63,9 @@ lets the orientation of a solid torus neighbourhood be read off its derivative a
 
 * `TauCeti.SolidTorus.extendsDisjointOpens_boundaryInclusion`: the inclusion of the boundary torus
   into the solid torus extends disjoint open sets, through open collars.
+* `TauCeti.SolidTorus.preimage_twist_range_boundaryInclusion`,
+  `TauCeti.SolidTorus.preimage_conjDisc_range_boundaryInclusion`: the twist and the reflection
+  preserve the boundary torus.
 * `TauCeti.IsSolidTorusNeighborhood.frontier_image`: the frontier of the image of the open solid
   torus, which is also the frontier of the knot exterior, is the image of the boundary torus
   when the ambient space is Hausdorff.
@@ -218,6 +221,12 @@ theorem SolidTorus.twist_symm (n : ℤ) : (twist n).symm = twist (-n) := by
 theorem SolidTorus.twist_boundaryInclusion (n : ℤ) (q : Circle × Circle) :
     twist n (boundaryInclusion q) = boundaryInclusion (q.1 * q.2 ^ n, q.2) := by
   exact Prod.ext (Subtype.ext (by simp [boundaryInclusion])) rfl
+
+/-- The twist `(w, z) ↦ (w zⁿ, z)` preserves the boundary torus. -/
+theorem SolidTorus.preimage_twist_range_boundaryInclusion (n : ℤ) :
+    twist n ⁻¹' range boundaryInclusion = range boundaryInclusion := by
+  ext x
+  simp [range_boundaryInclusion]
 
 /-- The open solid torus is dense in the closed solid torus. -/
 theorem SolidTorus.closure_setOf_norm_lt_one :
@@ -442,6 +451,12 @@ theorem conjDisc_conjDisc (p : SolidTorus) : conjDisc (conjDisc p) = p :=
 @[simp]
 theorem conjDisc_zero (z : Circle) : conjDisc (0, z) = (0, z) :=
   Prod.ext (Subtype.ext (by simp)) (by simp)
+
+/-- The reflection `(u, w) ↦ (conj u, w)` preserves the boundary torus. -/
+theorem preimage_conjDisc_range_boundaryInclusion :
+    conjDisc ⁻¹' range boundaryInclusion = range boundaryInclusion := by
+  ext x
+  simp [range_boundaryInclusion]
 
 end SolidTorus
 
