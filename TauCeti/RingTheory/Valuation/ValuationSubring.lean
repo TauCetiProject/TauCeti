@@ -115,6 +115,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
   `K` have the same restriction to `K`.
+* `ValuationSubring.valuation_comap_le_iff`, `ValuationSubring.valuation_comap_eq_one_iff`: values
+  for the pullback `A.comap f` compare as the values for `A` of the images under `f`.
 * `ValuationSubring.valuation_algebraMap_le_iff`: values of elements of `K` compare in a
   prolongation `W` of `V` to `L` as they do in `V`.
 * `ValuationSubring.valuationSubringValuationEquiv`: the valuation subring of `A.valuation` is
@@ -806,16 +808,35 @@ theorem valuation_pointwise_smul_smul_eq_iff (A : ValuationSubring L) (g : G) {a
 
 end Pointwise
 
+section Comap
+
+variable {K L : Type*} [Field K] [Field L] (A : ValuationSubring L) (f : K →+* L)
+
+/-- Values for the pullback `A.comap f` compare as the values for `A` of the images under `f`. -/
+theorem valuation_comap_le_iff (a b : K) :
+    (A.comap f).valuation a ≤ (A.comap f).valuation b ↔ A.valuation (f a) ≤ A.valuation (f b) := by
+  have : (A.valuation.comap f).IsEquiv (A.comap f).valuation := by
+    rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
+      valuationSubring_valuation, valuationSubring_valuation]
+  exact (this a b).symm
+
+/-- An element has value `1` for the pullback `A.comap f` exactly when its image under `f` has value
+`1` for `A`. -/
+theorem valuation_comap_eq_one_iff (a : K) :
+    (A.comap f).valuation a = 1 ↔ A.valuation (f a) = 1 := by
+  simpa only [le_antisymm_iff, map_one] using
+    and_congr (A.valuation_comap_le_iff f a 1) (A.valuation_comap_le_iff f 1 a)
+
+end Comap
+
 /-- Values of elements of `K` compare in a prolongation `W` of `V` to `L` as they do in `V`. -/
 theorem valuation_algebraMap_le_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
     {V : ValuationSubring K} {W : ValuationSubring L} (hVW : W.comap (algebraMap K L) = V)
     (a b : K) :
     W.valuation (algebraMap K L a) ≤ W.valuation (algebraMap K L b) ↔
       V.valuation a ≤ V.valuation b := by
-  have : (W.valuation.comap (algebraMap K L)).IsEquiv V.valuation := by
-    rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
-      W.valuationSubring_valuation, V.valuationSubring_valuation, hVW]
-  exact this a b
+  subst hVW
+  exact (W.valuation_comap_le_iff (algebraMap K L) a b).symm
 
 end ValuationSubring
 

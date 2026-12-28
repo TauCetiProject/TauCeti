@@ -26,6 +26,10 @@ and `E' = E`, where `c` is an automorphism of `Ω` that maps `E` to itself.
 
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal_comap`: the homomorphism from the decomposition group
   of `c⁻¹(A)` to `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` given by `L ∘ c` is that of `L` after `φ`.
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.range_toGal_comp_decompositionSubgroupComap_mem_nhds` and
+  `TauCeti.GaloisRep.PadicPlaceEmbedding.nhds_one_eq_comap_toGal_comp_decompositionSubgroupComap`:
+  the image of that homomorphism is a neighbourhood of `1` if `E'` is a number field, and the
+  neighbourhoods of `1` in the decomposition group of `c⁻¹(A)` are pulled back along it.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.range_decompositionSubgroupComap_mem_comap`: if `E'` is a
   number field, `φ` maps the decomposition group of `c⁻¹(A)` onto a neighbourhood of `1` in that of
   `A`.
@@ -77,13 +81,26 @@ theorem PadicPlaceEmbedding.toGal_comap :
   rw [toGal_apply, MonoidHom.comp_apply, toGal_apply]
   exact PadicAlgCl.decompositionSubgroupEquiv_comp_ringEquiv E E' e c hφ ⟨g, _⟩
 
+/-- For a number field `E'`, the image in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` of the decomposition group of `c⁻¹(A)`,
+under `φ` followed by the map of a local datum at `A`, is a neighbourhood of `1`. -/
+theorem PadicPlaceEmbedding.range_toGal_comp_decompositionSubgroupComap_mem_nhds [NumberField E'] :
+    Set.range ((L.toGal E).comp (A.decompositionSubgroupComap c φ hφ)) ∈ 𝓝 1 := by
+  rw [← L.toGal_comap c hφ]
+  exact ((L.comap (c : Ω' →+* Ω)).isOpenEmbedding_toGal E').isOpen_range.mem_nhds ⟨1, map_one _⟩
+
+/-- The neighbourhoods of `1` in the decomposition group of `c⁻¹(A)` are pulled back from
+`Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` along `φ` followed by the map of a local datum at `A`. -/
+theorem PadicPlaceEmbedding.nhds_one_eq_comap_toGal_comp_decompositionSubgroupComap :
+    𝓝 (1 : (A.comap (c : Ω' →+* Ω)).decompositionSubgroup E') =
+      (𝓝 1).comap ((L.toGal E).comp (A.decompositionSubgroupComap c φ hφ)) := by
+  rw [← L.toGal_comap c hφ, (L.comap (c : Ω' →+* Ω)).nhds_one_eq_comap_toGal E']
+
 /-- For a number field `E'`, the image under `φ` of the decomposition group of `c⁻¹(A)` contains all
 elements of the decomposition group of `A` whose image under a local datum at `A` is near `1`. -/
 theorem PadicPlaceEmbedding.range_decompositionSubgroupComap_mem_comap [NumberField E'] :
     Set.range (A.decompositionSubgroupComap c φ hφ) ∈ (𝓝 1).comap (L.toGal E) := by
-  have h := ((L.comap (c : Ω' →+* Ω)).isOpenEmbedding_toGal E').isOpen_range.mem_nhds
-    ⟨1, map_one _⟩
-  rw [L.toGal_comap c hφ, MonoidHom.coe_comp, Set.range_comp] at h
+  have h := L.range_toGal_comp_decompositionSubgroupComap_mem_nhds c hφ
+  rw [MonoidHom.coe_comp, Set.range_comp] at h
   exact ⟨_, h, (Set.preimage_image_eq _ (L.toGal_injective E)).le⟩
 
 variable {V V' : Type*} [AddCommMonoid V] [Module (PadicAlgCl ℓ) V] [AddCommMonoid V']
@@ -95,8 +112,8 @@ include hφ in
 compatible with `c`, and let `e : V ≃ V'` be a linear equivalence that intertwines `ρ ∘ φ` and `ρ'`
 near `1` in the decomposition group of `c⁻¹(A)`. If the jumps of `ρ'` at `c⁻¹(A)` are related by `R`
 to the multisets `J (σ ∘ i)`, for `σ : E' → ℂ`, then the jumps of `ρ` at `A` are related by `R` to
-`J`. With `R` equality these are the exact jumps, and with `R m n = (n ≠ 0 → m ≠ 0)` the statement
-is that every member of `J` occurs. -/
+`J`. With `R` equality these are the exact jumps, and with `R = OccursIn`, that is
+`R m n = (m ≠ 0 → n ≠ 0)`, the statement is that every member of `J` occurs. -/
 theorem JumpsRelAt.of_comap_equiv [NumberField E'] {ι : ℂ ≃+* PadicAlgCl ℓ} {R : ℕ → ℕ → Prop}
     {J : (E →+* ℂ) → Multiset ℤ} {i : E →+* E'}
     (hi : ∀ x, c (algebraMap E' Ω' (i x)) = algebraMap E Ω x)
@@ -107,9 +124,8 @@ theorem JumpsRelAt.of_comap_equiv [NumberField E'] {ι : ℂ ≃+* PadicAlgCl �
     JumpsRelAt E ρ A ι R J := by
   refine jumpsRelAt_iff.2 fun L g u ↦ ?_
   have hL := jumpsRelAt_iff.1 h (L.comap (c : Ω' →+* Ω)) g u
-  simp only [(L.comap (c : Ω' →+* Ω)).nhds_one_eq_comap_toGal E'] at he
-  rw [L.complexEmbedding_comap_comp c hi] at hL
-  rw [L.toGal_comap c hφ] at hL he
+  simp only [L.nhds_one_eq_comap_toGal_comp_decompositionSubgroupComap c hφ] at he
+  rw [L.complexEmbedding_comap_comp c hi, L.toGal_comap c hφ] at hL
   have hjump := PadicComplex.hodgeTateJump_of_linearEquiv
     (γ := (algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp (g : PadicAlgCl ℓ →+* PadicAlgCl ℓ))
     (ρ' := (decompRep E ρ A).comp (A.decompositionSubgroupComap c φ hφ))

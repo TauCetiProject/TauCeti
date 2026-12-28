@@ -57,17 +57,6 @@ open Polynomial Topology
 
 namespace TauCeti.GaloisRep
 
-/-- If the natural number `n` is a unit at `A`, it is a unit at the place `f⁻¹(A)`. -/
-private theorem valuation_comap_natCast_eq_one {F F' : Type*} [Field F] [Field F']
-    {A : ValuationSubring F} (f : F' →+* F) {n : ℕ} (h : A.valuation (n : F) = 1) :
-    (A.comap f).valuation (n : F') = 1 := by
-  let _ := f.toAlgebra
-  have key := ValuationSubring.valuation_algebraMap_le_iff (W := A) (V := A.comap f) rfl
-  have h₁ := key n 1
-  have h₂ := key 1 n
-  simp only [map_natCast, map_one, h, le_refl, true_iff] at h₁ h₂
-  exact le_antisymm h₁ h₂
-
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Ω Ω' : Type*} [Field Ω] [Field Ω'] {A : ValuationSubring Ω}
   {E E' : Type*} [Field E] [Field E'] [NumberField E'] [Algebra E Ω] [Algebra E' Ω']
   [Normal E Ω] [IsAlgClosed Ω] [Normal E' Ω'] [IsAlgClosed Ω']
@@ -97,7 +86,7 @@ theorem IsFiniteTypeAt.of_comap_injective
     have : Algebra.IsAlgebraic ℚ E := .tower_bot ℚ E Ω
     have hopen := AlgEquiv.isOpenEmbedding_of_apply_apply_eq c.toRatAlgEquiv φ hφ
     have h' := h.eventually_eq_one_of_mem_inertiaGroup
-      (valuation_comap_natCast_eq_one (c : Ω' →+* Ω) hℓ)
+      ((A.valuation_comap_eq_one_iff _ _).2 (by rwa [map_natCast]))
     rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hf
     rw [← map_one φ, ← hopen.map_nhds_eq, Filter.eventually_map]
     filter_upwards [h', hf] with g hg hfg hI
@@ -108,14 +97,14 @@ theorem IsFiniteTypeAt.of_comap_injective
       rw [ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup]
       exact Subgroup.mem_map_of_mem _ hgI
     exact LinearMap.ext fun v ↦ hinj (by simpa [hg1] using hfg g rfl v)
-  · rw [(L.comap (c : Ω' →+* Ω)).nhds_one_eq_comap_toGal E', L.toGal_comap c hφ] at hf
+  · rw [L.nhds_one_eq_comap_toGal_comp_decompositionSubgroupComap c hφ] at hf
     have h' := h.isPotentiallyMaxAdmissible (L.comap (c : Ω' →+* Ω))
-    have hj := ((L.comap (c : Ω' →+* Ω)).isOpenEmbedding_toGal E').isOpen_range.mem_nhds
-      ⟨1, map_one _⟩
-    rw [L.toGal_comap c hφ] at h' hj
+    rw [L.toGal_comap c hφ] at h'
     refine (isPotentiallyMaxAdmissible_comp_iff
       (L.range_decompositionSubgroupComap_mem_comap c hφ)).1
-        (h'.of_injective (f := f.restrictScalars ℤ_[ℓ]) hj (hf.mono fun g hg v ↦ ?_) hinj)
+        (h'.of_injective (f := f.restrictScalars ℤ_[ℓ])
+          (L.range_toGal_comp_decompositionSubgroupComap_mem_nhds c hφ)
+          (hf.mono fun g hg v ↦ ?_) hinj)
     simpa [Representation.restrictScalars_apply] using hg v
 
 /-- **Killing polynomials pass to retracts.** Let `E'` be a number field, and let `f : V → V'` be an
@@ -125,23 +114,22 @@ theorem PolyKillsAt.of_comap_injective {s : Ω' ≃ₐ[E'] Ω'} {P : (PadicAlgCl
     (hs : ∀ v, f (ρ (φ s) v) = ρ' s (f v))
     (h : PolyKillsAt E' ρ' (A.comap (c : Ω' →+* Ω)) s P) : PolyKillsAt E ρ A (φ s) P := by
   refine polyKillsAt_iff.2 ⟨fun hℓ ↦ ?_, fun L hsA k hk ↦ ?_⟩
-  · have h' := h.aeval_eq_zero (valuation_comap_natCast_eq_one (c : Ω' →+* Ω) hℓ)
+  · have h' := h.aeval_eq_zero ((A.valuation_comap_eq_one_iff _ _).2 (by rwa [map_natCast]))
     have key := Module.End.aeval_comp_of_comp_eq (f := f) (g := ρ (φ s)) (g₂ := ρ' s)
       (LinearMap.ext fun v ↦ (hs v).symm) P
     rw [h', LinearMap.zero_comp] at key
     exact LinearMap.ext fun v ↦ hinj (by simpa using (LinearMap.congr_fun key v).symm)
-  · rw [(L.comap (c : Ω' →+* Ω)).nhds_one_eq_comap_toGal E', L.toGal_comap c hφ] at hf
+  · rw [L.nhds_one_eq_comap_toGal_comp_decompositionSubgroupComap c hφ] at hf
     have hsA' := (A.mem_decompositionSubgroup_comap_iff c (hφ s)).1 hsA
     have hsφ : A.decompositionSubgroupComap c φ hφ ⟨s, hsA'⟩ = ⟨φ s, hsA⟩ := Subtype.ext (by simp)
     rw [← hsφ] at hk ⊢
-    have hj := ((L.comap (c : Ω' →+* Ω)).isOpenEmbedding_toGal E').isOpen_range.mem_nhds
-      ⟨1, map_one _⟩
     have h' := (polyKillsAt_iff.1 h).2 (L.comap (c : Ω' →+* Ω)) hsA' k
-    rw [L.toGal_comap c hφ] at h' hj
+    rw [L.toGal_comap c hφ] at h'
     refine (isKilledBy_comp_iff (φ := A.decompositionSubgroupComap c φ hφ) (s := ⟨s, hsA'⟩)
       (L.range_decompositionSubgroupComap_mem_comap c hφ)).1
         ((h' hk).of_injective (f := f.restrictScalars ℤ_[ℓ]) (hf.mono fun g hg v ↦ ?_)
-          (fun v ↦ ?_) (fun a v ↦ f.map_smul a v) hinj hj)
+          (fun v ↦ ?_) (fun a v ↦ f.map_smul a v) hinj
+          (L.range_toGal_comp_decompositionSubgroupComap_mem_nhds c hφ))
     · simpa [Representation.restrictScalars_apply] using hg v
     · simpa [Representation.restrictScalars_apply] using hs v
 

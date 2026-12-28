@@ -76,6 +76,8 @@ filtration.
 * `TauCeti.normalizedValuation_algebraMap_irreducible` and
   `TauCeti.valuation_algebraMap_irreducible`: a uniformizer of `K` has normalized valuation `e`
   in `L`, that is, its valuation is the `e`-th power of that of a uniformizer of `L`.
+* `TauCeti.associated_algebraMap_pow_ramificationIndex`: a uniformizer of `K` is a unit of `𝒪[L]`
+  times the `e(L/K)`-th power of a uniformizer of `L`.
 * `TauCeti.map_maximalIdeal_eq_maximalIdeal_pow`: the maximal ideal of `𝒪[K]` generates
   `𝓂[L] ^ e(L/K)`.
 * `TauCeti.ramificationIndex_eq_ramificationIdx`: the intrinsic ramification index agrees with
@@ -410,6 +412,18 @@ theorem valuation_algebraMap_irreducible {πK : 𝒪[K]} (hπK : Irreducible πK
   rw [h₁, map_pow, h₂, ← WithZero.exp_nsmul]
   simp
 
+/-- A uniformizer of `K` is associated in `𝒪[L]` to the `e(L/K)`-th power of a uniformizer
+of `L`. -/
+theorem associated_algebraMap_pow_ramificationIndex {πK : 𝒪[K]} (hπK : Irreducible πK) {πL : 𝒪[L]}
+    (hπL : Irreducible πL) :
+    Associated (algebraMap 𝒪[K] 𝒪[L] πK) (πL ^ ramificationIndex K L) := by
+  have hv : valuation L ((algebraMap 𝒪[K] 𝒪[L] πK : 𝒪[L]) : L) =
+      valuation L ((πL ^ ramificationIndex K L : 𝒪[L]) : L) := by
+    push_cast
+    rw [valuation_algebraMap_irreducible hπK hπL, map_pow]
+  have hint := Valuation.integer.integers (valuation L)
+  exact associated_of_dvd_dvd (hint.dvd_iff_le.2 hv.ge) (hint.dvd_iff_le.2 hv.le)
+
 variable (K L) in
 /-- The maximal ideal of `𝒪[K]` generates the `e(L/K)`-th power of the maximal ideal of `𝒪[L]`.
 This is the ideal-theoretic form of the characteristic property of the ramification index. -/
@@ -417,17 +431,10 @@ theorem map_maximalIdeal_eq_maximalIdeal_pow :
     𝓂[K].map (algebraMap 𝒪[K] 𝒪[L]) = 𝓂[L] ^ ramificationIndex K L := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[L]
-  have hv : valuation L ((algebraMap 𝒪[K] 𝒪[L] π : 𝒪[L]) : L) =
-      valuation L ((ϖ ^ ramificationIndex K L : 𝒪[L]) : L) := by
-    push_cast
-    rw [valuation_algebraMap_irreducible hπ hϖ, map_pow]
-  have hint := Valuation.integer.integers (valuation L)
-  have hass : Associated (algebraMap 𝒪[K] 𝒪[L] π) (ϖ ^ ramificationIndex K L) :=
-    associated_of_dvd_dvd (hint.dvd_iff_le.2 hv.ge) (hint.dvd_iff_le.2 hv.le)
   rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer π).1 hπ,
     (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).1 hϖ, Ideal.map_span,
     Set.image_singleton, Ideal.span_singleton_pow, Ideal.span_singleton_eq_span_singleton]
-  exact hass
+  exact associated_algebraMap_pow_ramificationIndex hπ hϖ
 
 variable (K L) in
 /-- **The intrinsic ramification index is the ideal-theoretic one**: the index of the image of the

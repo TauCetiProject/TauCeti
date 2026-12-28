@@ -16,6 +16,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.LocalField.Teichmuller
+import TauCeti.NumberTheory.Padics.Complex.IntegerRing
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Chart.Existence
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
@@ -30,17 +31,17 @@ import TauCeti.RingTheory.WittVector.FiniteField
 Let `K / ℚ_[p]` be a finite extension inside `PadicAlgCl p`, with ramification index `e`, residue
 degree `f` and a uniformizer `π`. Write `Λ = W(𝔽_{p^f})` and `-p = π ^ e v` with a unit `v` of the
 ring of integers `𝒪[K]`. A series over `Λ` can be evaluated at a system `π♭` of `p`-power roots of
-`π`, and `θ` carries `Λ⟦X⟧` onto `𝒪[K]`: modulo `π`, every element of `𝒪[K]` is `0` or a
-Teichmüller representative, and one concludes by successive approximation. In particular `v` is the
-value of a unit series `A`, and `E = [π♭] ^ e A([π♭]) + p` defines a chart
-(`TauCeti.Perfectoid.Chart`) with `θ(z) = π` whose ring `S` is carried onto `𝒪[K]`.
+`π`, and the image of `Λ⟦X⟧` under `θ` contains `𝒪[K]`: modulo `π`, every element of `𝒪[K]` is `0`
+or a Teichmüller representative, and one concludes by successive approximation. In particular `v` is
+the value of a unit series `A`, and `E = [π♭] ^ e A([π♭]) + p` defines a chart
+(`TauCeti.Perfectoid.Chart`) with `θ(z) = π` such that the image under `θ` of its ring `S` contains
+`𝒪[K]`.
 
 Applied to `K = ℚ_p(α)`, this shows that every `α ∈ PadicAlgCl p` is, up to a power of `p`, the
 value of `θ` at an element of the ring `S` of a chart.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.coe_algebraMap_mem_of_mem_integerRing`: `𝒪[K]` lies in `𝓞_ℂ_[p]`.
 * `TauCeti.PadicComplexInt.exists_chart_of_irreducible`: the chart of a uniformizer.
 * `TauCeti.PadicComplexInt.exists_chart_fontaineTheta_eq_pow_mul`: every algebraic number is seen
   by a chart.
@@ -75,10 +76,12 @@ include hk hπ hX
 /-- A unit of `𝒪[K]` is a Teichmüller representative modulo `π`. -/
 private theorem exists_eq_teichmuller_add {y : 𝒪[K]} (hy : IsUnit y) :
     ∃ (x : kˣ) (z : 𝒪[K]), j y = ψ (C (_root_.WittVector.teichmuller p (x : k))) + ψ X * j z := by
+  have hy' : residue 𝒪[K] y ^ (Nat.card 𝓀[K] - 1) = 1 := by
+    have := Fintype.ofFinite 𝓀[K]
+    rw [Nat.card_eq_fintype_card]
+    exact FiniteField.pow_card_sub_one_eq_one _ ((residue_ne_zero_iff_isUnit y).mpr hy)
   have h : j (teichmullerLift K (residue 𝒪[K] y)) ^ (Nat.card k - 1) = 1 := by
-    rw [← hk, ← map_pow, ← map_pow, ← Units.val_mk0 ((residue_ne_zero_iff_isUnit y).mpr hy),
-      ← Units.val_pow_eq_pow_val, ← Nat.card_units, pow_card_eq_one', Units.val_one, map_one,
-      map_one]
+    simp [← map_pow, ← hk, hy']
   obtain ⟨x, hx⟩ := ((ψ.comp C).pow_natCard_sub_one_eq_one_iff_exists_teichmuller _).mp h
   obtain ⟨z, hz⟩ : π ∣ y - teichmullerLift K (residue 𝒪[K] y) := by
     rw [← mem_span_singleton, ← hπ.maximalIdeal_eq, ← residue_eq_zero_iff, map_sub,
@@ -113,40 +116,7 @@ section LocalField
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K]
-
-/-- If `π` is a uniformizer of `K` and `e` the ramification index, `-p = π ^ e v` for a unit `v`. -/
-private theorem exists_units_pow_mul_eq_neg {π : 𝒪[K]} (hπ : Irreducible π) :
-    ∃ v : 𝒪[K]ˣ, π ^ ramificationIndex ℚ_[p] K * v = -(p : 𝒪[K]) := by
-  have h := map_maximalIdeal_eq_maximalIdeal_pow ℚ_[p] K
-  rw [(Padic.irreducible_natCast_self p).maximalIdeal_eq, hπ.maximalIdeal_eq, Ideal.map_span,
-    Set.image_singleton, map_natCast, Ideal.span_singleton_pow,
-    Ideal.span_singleton_eq_span_singleton] at h
-  exact h.symm.neg_right
-
-variable [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-
-/-- The ring of integers of a finite `p`-adic field inside `PadicAlgCl p` maps to `𝓞_ℂ_[p]`. -/
-theorem coe_algebraMap_mem_of_mem_integerRing {y : K} (hy : y ∈ 𝒪[K]) :
-    ((algebraMap K (PadicAlgCl p) y : PadicAlgCl p) : ℂ_[p]) ∈ 𝓞_ℂ_[p] := by
-  obtain ⟨P, hP, hPy⟩ : IsIntegral 𝒪[ℚ_[p]] (⟨y, hy⟩ : 𝒪[K]) := Algebra.IsIntegral.isIntegral _
-  let φ : 𝒪[ℚ_[p]] →+* 𝓞_ℂ_[p] :=
-    (PadicComplex.integralCoefficientMap p).comp (Padic.integerRingEquiv p : 𝒪[ℚ_[p]] →+* ℤ_[p])
-  have hint : IsIntegral 𝓞_ℂ_[p] ((algebraMap K (PadicAlgCl p) y : PadicAlgCl p) : ℂ_[p]) := by
-    refine ⟨P.map φ, hP.map φ, ?_⟩
-    have h := congrArg (((algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))).comp
-      (algebraMap 𝒪[K] K)) hPy
-    rw [Polynomial.hom_eval₂, map_zero] at h
-    rw [Polynomial.eval₂_map]
-    refine .trans ?_ h
-    congr 1
-    ext x
-    have hx : algebraMap 𝒪[K] K (algebraMap 𝒪[ℚ_[p]] 𝒪[K] x) = algebraMap ℚ_[p] K x := rfl
-    change _ = algebraMap (PadicAlgCl p) ℂ_[p] (algebraMap K (PadicAlgCl p) _)
-    rw [hx, ← IsScalarTower.algebraMap_apply ℚ_[p] K (PadicAlgCl p),
-      ← IsScalarTower.algebraMap_apply]
-    simp [φ]
-  obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  exact hz ▸ z.property
+  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
 
 /-- **The chart of a uniformizer.** Let `K` be a finite extension of `ℚ_p` inside `PadicAlgCl p`
 and `π` a uniformizer of `K`. Then there is a chart whose residue degree and ramification index are
@@ -163,10 +133,14 @@ theorem exists_chart_of_irreducible {π : 𝒪[K]} (hπ : Irreducible π) :
   have hf : f ≠ 0 := (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne'
   let j : 𝒪[K] →+* 𝓞_ℂ_[p] :=
     (((algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))).comp
-      (𝒪[K]).subtype).codRestrict (𝓞_ℂ_[p]).toSubring
+      (𝒪[K]).subtype).codRestrict 𝓞_ℂ_[p]
         fun y ↦ coe_algebraMap_mem_of_mem_integerRing (K := K) y.property
+  -- the value of `j`, by unfolding `codRestrict` and the coercion `PadicAlgCl p → ℂ_[p]`
+  -- (`RingHom.codRestrict_apply` does not fire on the elements of `𝓞_ℂ_[p]`)
+  have hj (y : 𝒪[K]) : (j y : ℂ_[p]) = (algebraMap K (PadicAlgCl p) (y : K) : PadicAlgCl p) := rfl
   -- `-p = π ^ e v` in `𝓞_ℂ_[p]`, which gives the chart once `v` is the value of a unit series
-  obtain ⟨v, hv⟩ := exists_units_pow_mul_eq_neg (p := p) hπ
+  obtain ⟨v, hv⟩ := (associated_algebraMap_pow_ramificationIndex (L := K)
+    (Padic.irreducible_natCast_self p) hπ).symm.neg_right
   have hpow : j π ^ ramificationIndex ℚ_[p] K * (v.map (j : 𝒪[K] →* 𝓞_ℂ_[p])) =
       -(p : 𝓞_ℂ_[p]) := by
     simpa using congrArg j hv
@@ -187,11 +161,9 @@ theorem exists_chart_of_irreducible {π : 𝒪[K]} (hπ : Irreducible π) :
       IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring p hf]
   obtain ⟨A, hA⟩ := exists_units_map_eq hk hπ hX v
   obtain ⟨c, rfl, hz, he, -⟩ := hchart A hA
-  refine ⟨c, he, ?_, fun y ↦ ?_⟩
-  · rw [c.fontaineTheta_z, hz]
-    rfl
-  · obtain ⟨g, hg⟩ := range_subset_range hk hπ hX ⟨y, rfl⟩
-    exact ⟨c.seriesMap g, c.seriesMap_mem_S g, congrArg _ hg⟩
+  refine ⟨c, he, by rw [c.fontaineTheta_z, hz, hj], fun y ↦ ?_⟩
+  obtain ⟨g, hg⟩ := range_subset_range hk hπ hX ⟨y, rfl⟩
+  exact ⟨c.seriesMap g, c.seriesMap_mem_S g, (congrArg _ hg).trans (hj y)⟩
 
 end LocalField
 
@@ -219,16 +191,14 @@ theorem exists_chart_fontaineTheta_eq_pow_mul (α : PadicAlgCl p) :
     (Padic.irreducible_natCast_self p)
   have hmem : (p : K) ^ n * a ∈ 𝒪[K] := by
     have h : (p : K) ^ n * a = algebraMap 𝒪[ℚ_[p]] 𝒪[K] d * (algebraMap ℚ_[p] K b * a) := by
-      have h : (algebraMap 𝒪[ℚ_[p]] 𝒪[K] d : K) = algebraMap ℚ_[p] K d := rfl
-      rw [h, ← mul_assoc, ← map_mul, mul_comm (d.val : ℚ_[p]), ← Subring.coe_mul, hd]
+      rw [Valuation.HasExtension.val_algebraMap, ← mul_assoc, ← map_mul, mul_comm (d.val : ℚ_[p]),
+        ← Subring.coe_mul, hd]
       simp
     exact h ▸ mul_mem (SetLike.coe_mem _) hba
   obtain ⟨s, hs, hsα⟩ := hc ⟨_, hmem⟩
   refine ⟨_, c, n, s, hs, hsα.trans ?_⟩
   have h : algebraMap K (PadicAlgCl p) ((p : K) ^ n * a) = (p : PadicAlgCl p) ^ n * α := by
     simp [a]
-  change algebraMap (PadicAlgCl p) ℂ_[p] (algebraMap K (PadicAlgCl p) ((p : K) ^ n * a)) = _
-  rw [h, map_mul, map_pow, map_natCast]
-  rfl
+  rw [h, PadicComplex.coe_eq, map_mul, map_pow, map_natCast, ← PadicComplex.coe_eq]
 
 end TauCeti.PadicComplexInt
