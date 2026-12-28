@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Symplectic.Annulus.PlaneIsotopy
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Topology.Instances.AddCircle.Lift
 
@@ -169,9 +170,9 @@ theorem isInvertible_mfderivWithin_stripToAnnulus {p : ℝ × ℝ} (hp : p ∈ u
         (hasFDerivWithinAt_fst (𝕜 := ℝ) (E := ℝ) (F := ℝ)).hasMFDerivWithinAt)
     exact Prod.ext h1 h2
   -- The tangent spaces are the model spaces by definition; both have dimension two.
-  let L' : ℝ × ℝ →ₗ[ℝ] EuclideanSpace ℝ (Fin 1) × ℝ := L.toLinearMap
-  have hL' : Injective L' := (injective_iff_map_eq_zero L').2 hinj
-  exact ⟨(LinearEquiv.ofInjectiveOfFinrankEq L' hL' (by simp)).toContinuousLinearEquiv, rfl⟩
+  let L' : ℝ × ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) × ℝ := L
+  exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq (A := L') (by simp)).2
+    ((injective_iff_map_eq_zero L').2 hinj)
 
 /-! ### Descending isotopies of the strip -/
 

@@ -89,27 +89,20 @@ theorem exists_diffeotopy_annulus_final_eq_or_final_eq_comp_neg
     exact ⟨Φ, .inl hΦ⟩
   -- The composite of `F` with the reflection `R (x, y) = (-x, y)` commutes with the deck
   -- translation, and lifts the composite of `f` with the reflection.
-  let R : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ := (ContinuousLinearEquiv.neg ℝ).prodCongr (.refl ℝ ℝ)
-  have hR (p : ℝ × ℝ) : R p = (-p.1, p.2) := by simp [R]
-  have hRS : R ⁻¹' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1 := by ext p; simp [hR]
-  have hRm : MapsTo R (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := fun p hp ↦ by simpa [hR] using hp
+  let R := stripReflection ℝ
+  have hRm : MapsTo R (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := mapsTo_stripReflection
   suffices h : ∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) ∞ Annulus,
       ⇑Φ.final = f ∘ Prod.map id Neg.neg from h.imp fun _ ↦ .inr
   refine exists_diffeotopy_of_lift (F := F ∘ R) (fun θ ↦ h₀ _) (fun θ ↦ h₁ _)
-    (hF.comp R.contDiff.contDiffOn hRm) (hFS.comp hRm)
+    (hF.comp (coe_stripReflectionCLE ▸ stripReflectionCLE.contDiff.contDiffOn) hRm) (hFS.comp hRm)
     (hinj.comp R.injective.injOn hRm) (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun p hp ↦ ?_
-  · have hS : UniqueDiffWithinAt ℝ (R ⁻¹' (univ ×ˢ Icc 0 1)) p := by
-      rw [hRS]
-      exact (uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp
-    have h := R.comp_right_fderivWithin (f := F) hS
-    rw [hRS] at h
-    rw [h]
+  · rw [fderivWithin_comp_stripReflection]
     exact (hinv _ (hRm hp)).comp ContinuousLinearMap.isInvertible_equiv
   · rw [comp_apply, hFf _ (hRm hp)]
-    exact congrArg f (by ext1 <;> simp [hR])
+    exact congrArg f (by ext1 <;> simp [R])
   · -- Apply the deck relation at the point `R (p + (1, 0)) = R p - (1, 0)`.
     have h := hd (R (p + (1, 0))) (hRm (by simpa using hp))
-    have hRp : R (p + (1, 0)) + (1, 0) = R p := by ext <;> simp [hR]
+    have hRp : R (p + (1, 0)) + (1, 0) = R p := by ext <;> simp [R]
     rw [hRp] at h
     rw [comp_apply, comp_apply, h, add_assoc]
     simp
