@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Ideal.Span.Pair
+import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
@@ -162,12 +163,11 @@ theorem exists_forall_natCast_pow_mul_mem_range_of_mulVec_eq {l d : Type*} [Fini
       (∀ i, y i ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range) →
       ∀ i, (p : BMaxPlus p ε) ^ k * w i ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range := by
   -- `p ^ m` clears the denominators of `U`, and removing `e ^ n` costs a further `p ^ (2 n)`
-  obtain ⟨⟨_, m, rfl⟩, hm⟩ := IsLocalization.exist_integer_multiples_of_finite
-    (Submonoid.powers (p : AMax p ε)) fun ij : l × d ↦ U ij.1 ij.2
+  obtain ⟨⟨_, m, rfl⟩, N, hN⟩ :=
+    TauCeti.IsLocalization.exists_matrix_map_eq_smul (.powers (p : AMax p ε)) U
   have hU (i : l) (j : d) :
-      (p : BMaxPlus p ε) ^ m * U i j ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range := by
-    obtain ⟨a, ha⟩ := hm (i, j)
-    exact ⟨a, by simpa [Algebra.smul_def] using ha⟩
+      (p : BMaxPlus p ε) ^ m * U i j ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range :=
+    ⟨N i j, by simpa [Algebra.smul_def] using congrFun₂ hN i j⟩
   refine ⟨2 * n + m, fun {y w} h hy i ↦ ?_⟩
   rw [pow_add, mul_assoc]
   refine natCast_pow_mul_mem_range_of_dvd_mu p ε hξ he ?_
