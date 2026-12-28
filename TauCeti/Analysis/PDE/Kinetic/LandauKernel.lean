@@ -120,14 +120,10 @@ complement of `z`. -/
 theorem toEuclideanLin_landauKernel (α : ℝ → ℝ) (z : EuclideanSpace ℝ ι) :
     toEuclideanLin (landauKernel α z) =
       (α ‖z‖ * ‖z‖ ^ 2) • ((ℝ ∙ z)ᗮ.starProjection : EuclideanSpace ℝ ι →ₗ[ℝ] _) := by
-  refine LinearMap.ext fun w ↦ ?_
-  have h := Submodule.smul_starProjection_singleton ℝ (v := z) w
-  simp only [RCLike.ofReal_real_eq_id, id_eq] at h
-  rw [LinearMap.smul_apply, ContinuousLinearMap.coe_coe, Submodule.starProjection_orthogonal_val,
-    mul_smul, smul_sub, h, toLpLin_apply, landauKernel_mulVec,
-    EuclideanSpace.ofLp_dotProduct_ofLp]
-  ext i
-  simp
+  refine LinearMap.ext fun w ↦ WithLp.ofLp_injective 2 ?_
+  have h : ‖z‖ ^ 2 • (ℝ ∙ z).starProjection w = ⟪z, w⟫ • z := by
+    simpa using Submodule.smul_starProjection_singleton ℝ (v := z) w
+  simp [h, landauKernel_mulVec, mul_smul, smul_sub, EuclideanSpace.ofLp_dotProduct_ofLp]
 
 /-- The Landau kernel is positive semidefinite where `α` is nonnegative. -/
 theorem posSemidef_landauKernel {α : ℝ → ℝ} {z : EuclideanSpace ℝ ι} (hα : 0 ≤ α ‖z‖) :
@@ -176,9 +172,11 @@ theorem landauKernel_rpow_smul (γ : ℝ) {c : ℝ} (hc : 0 < c) (z : EuclideanS
 theorem landauKernel_toLp_mulVec (α : ℝ → ℝ) {R : Matrix ι ι ℝ} (hR : R ∈ orthogonalGroup ι ℝ)
     (z : EuclideanSpace ℝ ι) :
     landauKernel α (WithLp.toLp 2 (R *ᵥ z)) = R * landauKernel α z * Rᵀ := by
+  have hmul : R * Rᵀ = 1 := (mem_orthogonalGroup_iff ι ℝ).1 hR
+  have hmul' : Rᴴ * R = 1 := by
+    rw [conjTranspose_eq_transpose_of_trivial, (mem_orthogonalGroup_iff' ι ℝ).1 hR]
   have hnorm : ‖WithLp.toLp 2 (R *ᵥ z)‖ = ‖z‖ :=
-    norm_toLp_mulVec_of_conjTranspose_mul_self (mem_unitaryGroup_iff'.1 hR) z
-  have hmul : R * Rᵀ = 1 := mem_unitaryGroup_iff.1 hR
+    norm_toLp_mulVec_of_conjTranspose_mul_self hmul' z
   simp [landauKernel_def, hnorm, mul_sub, sub_mul, hmul, mul_vecMulVec, vecMulVec_mul,
     vecMul_transpose]
 
