@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.SupIndep
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -358,8 +359,7 @@ private theorem exists_iterate_eq_smul_of_dvd (hv : ∀ x, v (σ x) = v x) (hπ 
   | succ m ih =>
     obtain ⟨c, d, hc, hd, h⟩ := ih
     refine ⟨a + c, σ^[r * m] (π ^ a) * d, by push_cast at hc ⊢; rw [hc, ha]; ring, ?_, ?_⟩
-    · have hvσ : v (σ^[r * m] (π ^ a)) = v (π ^ a) :=
-        congrFun (iterate_invariant (funext hv) _) _
+    · have hvσ : v (σ^[r * m] (π ^ a)) = v (π ^ a) := v.map_iterate_eq_of_forall_map_eq hv _ _
       rw [map_mul, hvσ, hd, map_zpow₀, zpow_add₀ ((map_ne_zero v).2 hπ)]
     · rw [Nat.mul_succ, iterate_add_apply, hx, TauCeti.iterate_map_smulₛₗ, h, smul_smul]
 
@@ -395,7 +395,7 @@ private theorem mem_span_image_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ :
   refine Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
     (Submodule.subset_span ⟨i, ?_, rfl⟩)
   have h := sub_eq_zero.1 (linearIndependent_iff'.1 hli _ _ hsum i hi)
-  have hvσ : v (σ^[N] (c i)) = v (c i) := congrFun (iterate_invariant (funext hv) _) _
+  have hvσ : v (σ^[N] (c i)) = v (c i) := v.map_iterate_eq_of_forall_map_eq hv _ _
   have heA : e i = A := v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ
     (Finsupp.mem_support_iff.1 hi) hvσ (hd i hi) hD h
   exact mul_left_cancel₀ hN (by rw [← he i hi, heA, hA])
