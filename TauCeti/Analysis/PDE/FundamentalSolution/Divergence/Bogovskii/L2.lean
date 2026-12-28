@@ -542,14 +542,24 @@ private theorem hasCompactSupport_ofRealSchwartzMulCoord {d : ℕ} {w : Coordina
     HasCompactSupport (ofRealSchwartzMulCoord hw hwc j) :=
   hwc.mul_right.hasCompactSupport_ofRealSchwartzMap _
 
+private abbrev bogovskiiQuantize₀ {d : ℕ} {w f : CoordinateSpace d → ℝ}
+    (hw : ContDiff ℝ ∞ w) (hwc : HasCompactSupport w)
+    (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) : CoordinateSpace d → ℂ :=
+  bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
+    (hwc.ofRealSchwartzMap hw) (hfc.ofRealSchwartzMap hf)
+
+private abbrev bogovskiiQuantize₁ {d : ℕ} {w f : CoordinateSpace d → ℝ}
+    (hw : ContDiff ℝ ∞ w) (hwc : HasCompactSupport w)
+    (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (j : Fin d) : CoordinateSpace d → ℂ :=
+  bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
+    (ofRealSchwartzMulCoord hw hwc j) (hfc.ofRealSchwartzMap hf)
+
 private theorem bogovskiiNearField_coord_eq_sub_quantize {d : ℕ}
     {w f : CoordinateSpace d → ℝ} (hw : ContDiff ℝ ∞ w) (hwc : HasCompactSupport w)
     (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (j : Fin d) (x : CoordinateSpace d) :
     ((bogovskiiNearField w f x) j : ℂ) =
-      (x j : ℝ) • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-          (hwc.ofRealSchwartzMap hw) (hfc.ofRealSchwartzMap hf) x -
-        bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-          (ofRealSchwartzMulCoord hw hwc j) (hfc.ofRealSchwartzMap hf) x := by
+      (x j : ℝ) • bogovskiiQuantize₀ hw hwc hf hfc x -
+        bogovskiiQuantize₁ hw hwc hf hfc j x := by
   let g : ℝ → ℝ := fun t ↦ (1 + t) ^ (d - 1)
   let w₀ := hwc.ofRealSchwartzMap hw
   let w₁ := ofRealSchwartzMulCoord hw hwc j
@@ -557,7 +567,8 @@ private theorem bogovskiiNearField_coord_eq_sub_quantize {d : ℕ}
   have hg : Continuous g := by fun_prop
   have hw₀c : HasCompactSupport w₀ := hwc.hasCompactSupport_ofRealSchwartzMap hw
   have hw₁c : HasCompactSupport w₁ := hasCompactSupport_ofRealSchwartzMulCoord hw hwc j
-  rw [quantizeSchwartzValue_bogovskiiCoeff g hg w₀ u x,
+  rw [bogovskiiQuantize₀, bogovskiiQuantize₁,
+    quantizeSchwartzValue_bogovskiiCoeff g hg w₀ u x,
     quantizeSchwartzValue_bogovskiiCoeff g hg w₁ u x,
     integral_bogovskiiNearField_coord_shift hw hwc hf j x]
   have hcw₀ := (Complex.continuous_ofReal.comp hg).mul (continuous_integral_mul_comp w₀ u hw₀c x)
@@ -599,64 +610,54 @@ private theorem fderiv_bogovskiiNearField_coord_eq_sub {d : ℕ}
     (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
     {R : ℝ} (b : ContDiffBump (0 : CoordinateSpace d)) (hb : b.rIn = R + 1)
     (j k : Fin d) {x : CoordinateSpace d} (hx : x ∈ closedBall 0 R) :
-    fderiv ℝ (fun y ↦ (b y * y j) • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-        (hwc.ofRealSchwartzMap hw) (hfc.ofRealSchwartzMap hf) y) x (EuclideanSpace.single k 1) -
-      fderiv ℝ (fun y ↦ b y • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-        (ofRealSchwartzMulCoord hw hwc j) (hfc.ofRealSchwartzMap hf) y) x
+    fderiv ℝ (fun y ↦ (b y * y j) • bogovskiiQuantize₀ hw hwc hf hfc y) x
+        (EuclideanSpace.single k 1) -
+      fderiv ℝ (fun y ↦ b y • bogovskiiQuantize₁ hw hwc hf hfc j y) x
         (EuclideanSpace.single k 1) =
       ((fderiv ℝ (fun y ↦ bogovskiiNearField w f y volume) x
         (EuclideanSpace.single k 1)) j : ℂ) := by
   have hg : Continuous fun t : ℝ ↦ (1 + t) ^ (d - 1) := by fun_prop
-  have hsq₀ := contDiff_bogovskiiQuantize hg (hwc.ofRealSchwartzMap hw) (hfc.ofRealSchwartzMap hf)
-    (hwc.hasCompactSupport_ofRealSchwartzMap hw)
-  have hsq₁ := contDiff_bogovskiiQuantize hg (ofRealSchwartzMulCoord hw hwc j)
-    (hfc.ofRealSchwartzMap hf) (hasCompactSupport_ofRealSchwartzMulCoord hw hwc j)
+  have hsq₀ : ContDiff ℝ ∞ (bogovskiiQuantize₀ hw hwc hf hfc) :=
+    contDiff_bogovskiiQuantize hg _ _ (hwc.hasCompactSupport_ofRealSchwartzMap hw)
+  have hsq₁ : ContDiff ℝ ∞ (bogovskiiQuantize₁ hw hwc hf hfc j) :=
+    contDiff_bogovskiiQuantize hg _ _ (hasCompactSupport_ofRealSchwartzMulCoord hw hwc j)
+  have hproj : ContDiff ℝ ∞ fun y : CoordinateSpace d ↦ y j := by
+    exact (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff
   have hsub := fderiv_fun_sub
-    (f := fun y ↦ (b y * y j) • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-      (hwc.ofRealSchwartzMap hw) (hfc.ofRealSchwartzMap hf) y)
-    (g := fun y ↦ b y • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-      (ofRealSchwartzMulCoord hw hwc j) (hfc.ofRealSchwartzMap hf) y)
-    (((b.contDiff.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff).smul hsq₀).differentiable
-      (by simp) x)
-    ((b.contDiff.smul hsq₁).differentiable (by simp) x)
+    (((b.contDiff.mul hproj).fun_smul hsq₀).differentiable (by simp) x)
+    ((b.contDiff.fun_smul hsq₁).differentiable (by simp) x)
   have hsub_app := congrArg (fun L ↦ L (EuclideanSpace.single k 1)) hsub
   rw [_root_.sub_apply] at hsub_app
   rw [← hsub_app]
-  have hev : (fun y ↦ (b y * y j) • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-          (hwc.ofRealSchwartzMap hw) (hfc.ofRealSchwartzMap hf) y -
-        b y • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-          (ofRealSchwartzMulCoord hw hwc j) (hfc.ofRealSchwartzMap hf) y) =ᶠ[𝓝 x]
-      fun y ↦ ((bogovskiiNearField w f y volume) j : ℂ) := by
+  trans fderiv ℝ (fun y ↦ ((bogovskiiNearField w f y volume) j : ℂ)) x
+      (EuclideanSpace.single k 1)
+  · refine congrArg (fun L : CoordinateSpace d →L[ℝ] ℂ ↦ L (EuclideanSpace.single k 1))
+      (Filter.EventuallyEq.fderiv_eq ?_)
     filter_upwards [isOpen_ball.mem_nhds (closedBall_subset_ball (ε₂ := b.rIn) (by linarith) hx)]
       with y hy
     rw [show b y = 1 from b.one_of_mem_closedBall (ball_subset_closedBall hy), one_mul, one_smul]
     exact (bogovskiiNearField_coord_eq_sub_quantize hw hwc hf hfc j y).symm
-  rw [hev.fderiv_eq]
-  have hfn : (fun y ↦ ((bogovskiiNearField w f y volume) j : ℂ)) =
-      ⇑Complex.ofRealCLM ∘ ⇑(EuclideanSpace.proj (𝕜 := ℝ) j) ∘
-        fun y ↦ bogovskiiNearField w f y volume := by
-    funext y
-    rw [Function.comp_apply, Function.comp_apply, Complex.ofRealCLM_apply, PiLp.proj_apply]
-  have hd := (hasFDerivAt_bogovskiiNearField (μ := volume)
-    hw.continuous hwc (hf.of_le (by simp)) x).differentiableAt.hasFDerivAt
-  rw [hfn, (Complex.ofRealCLM.hasFDerivAt.comp x
-      ((EuclideanSpace.proj (𝕜 := ℝ) j).hasFDerivAt.comp x hd)).fderiv,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply,
-    PiLp.proj_apply]
+  · have hfn : (fun y ↦ ((bogovskiiNearField w f y volume) j : ℂ)) =
+        ⇑Complex.ofRealCLM ∘ ⇑(EuclideanSpace.proj (𝕜 := ℝ) j) ∘
+          fun y ↦ bogovskiiNearField w f y volume := by
+      funext y
+      rw [Function.comp_apply, Function.comp_apply, Complex.ofRealCLM_apply, PiLp.proj_apply]
+    have hd := (hasFDerivAt_bogovskiiNearField (μ := volume)
+      hw.continuous hwc (hf.of_le (by simp)) x).differentiableAt.hasFDerivAt
+    rw [hfn, (Complex.ofRealCLM.hasFDerivAt.comp x
+        ((EuclideanSpace.proj (𝕜 := ℝ) j).hasFDerivAt.comp x hd)).fderiv,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply,
+      PiLp.proj_apply]
 
 private theorem eLpNorm_fderiv_bogovskiiNearField_right_coord_le {d : ℕ}
     {w f : CoordinateSpace d → ℝ} (hw : ContDiff ℝ ∞ w) (hwc : HasCompactSupport w)
     (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
     {R C₁ C₂ : ℝ} (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
     (b : ContDiffBump (0 : CoordinateSpace d)) (hb : b.rIn = R + 1) (j k : Fin d)
-    (hb₁ : eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ (b y * y j) •
-        bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-          (hwc.ofRealSchwartzMap hw) (hfc.ofRealSchwartzMap hf) y) x
+    (hb₁ : eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ (b y * y j) • bogovskiiQuantize₀ hw hwc hf hfc y) x
         (EuclideanSpace.single k 1)) 2 volume ≤
       ENNReal.ofReal C₁ * eLpNorm f 2 volume)
-    (hb₂ : eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ b y •
-        bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-          (ofRealSchwartzMulCoord hw hwc j) (hfc.ofRealSchwartzMap hf) y) x
+    (hb₂ : eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ b y • bogovskiiQuantize₁ hw hwc hf hfc j y) x
         (EuclideanSpace.single k 1)) 2 volume ≤
       ENNReal.ofReal C₂ * eLpNorm f 2 volume) :
     eLpNorm (fun x ↦ (fderiv ℝ (fun y ↦ bogovskiiNearField w f y volume) x
@@ -667,19 +668,13 @@ private theorem eLpNorm_fderiv_bogovskiiNearField_right_coord_le {d : ℕ}
       (volume.restrict (closedBall 0 R)) :=
     ((measurable_fderiv ℝ _).stronglyMeasurable.aestronglyMeasurable.apply_continuousLinearMap
       (EuclideanSpace.single k 1)).eval_piLp j
-  refine ((eLpNorm_mono_ae
-    (g := fun x ↦ fderiv ℝ (fun y ↦ (b y * y j) • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-        (hwc.ofRealSchwartzMap hw) (hfc.ofRealSchwartzMap hf) y) x (EuclideanSpace.single k 1) -
-      fderiv ℝ (fun y ↦ b y • bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
-        (ofRealSchwartzMulCoord hw hwc j) (hfc.ofRealSchwartzMap hf) y) x
-        (EuclideanSpace.single k 1))
-    hm_jk ?_).trans
-    (eLpNorm_mono_measure _ Measure.restrict_le_self)).trans ?_
-  · filter_upwards [ae_restrict_mem measurableSet_closedBall] with x hx
-    rw [← Complex.norm_real,
-      ← fderiv_bogovskiiNearField_coord_eq_sub hw hwc hf hfc b hb j k hx]
-  · rw [ENNReal.ofReal_add hC₁ hC₂, add_mul]
-    exact (eLpNorm_sub_le (by norm_num)).trans (add_le_add hb₁ hb₂)
+  refine ((eLpNorm_mono_ae hm_jk ?_).trans
+    (eLpNorm_mono_measure _ Measure.restrict_le_self)).trans
+    (((eLpNorm_sub_le (by norm_num)).trans (add_le_add hb₁ hb₂)).trans_eq
+      (by rw [← add_mul, ← ENNReal.ofReal_add hC₁ hC₂]))
+  filter_upwards [ae_restrict_mem measurableSet_closedBall] with x hx
+  rw [Pi.sub_apply, ← Complex.norm_real,
+    ← fderiv_bogovskiiNearField_coord_eq_sub hw hwc hf hfc b hb j k hx]
 
 private theorem eLpNorm_fderiv_bogovskiiNearField_right_le {d : ℕ}
     {w : CoordinateSpace d → ℝ} (hw : ContDiff ℝ ∞ w) (hwc : HasCompactSupport w)
