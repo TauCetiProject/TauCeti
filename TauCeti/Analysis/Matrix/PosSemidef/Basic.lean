@@ -27,6 +27,8 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
   number `re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`.
 * `Matrix.PosSemidef.normSq_le` and `Matrix.PosSemidef.normSq_star_dotProduct_mulVec_le`:
   scalar and vector Cauchy--Schwarz.
+* `Matrix.PosSemidef.dotProduct_mulVec_pos_iff`: the form `star x ⬝ᵥ A *ᵥ x` is positive exactly
+  where `A *ᵥ x ≠ 0`.
 * `Matrix.PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one`: operator norm bound
   for an adjoint-scaling pair `G₂ * C = Tᴴ * G₁`, `T * C = c • 1`.
 * `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_left` and
@@ -243,6 +245,12 @@ theorem PosSemidef.normSq_star_dotProduct_mulVec_le
   have hK := (hG.conjTranspose_mul_mul_same V).normSq_le 0 1
   simpa only [Matrix.conjTranspose_mul_mul_apply, hcol, Matrix.cons_val_zero,
     Matrix.cons_val_one] using hK
+
+/-- The form of a positive-semidefinite matrix `A` is positive exactly at the vectors that `A` does
+not annihilate. -/
+theorem PosSemidef.dotProduct_mulVec_pos_iff {A : Matrix n n 𝕜} (hA : A.PosSemidef) {x : n → 𝕜} :
+    0 < star x ⬝ᵥ A *ᵥ x ↔ A *ᵥ x ≠ 0 := by
+  rw [(hA.dotProduct_mulVec_nonneg x).lt_iff_ne', ne_eq, hA.dotProduct_mulVec_zero_iff]
 
 /-- **Operator norm bound for positive-semidefinite forms when `G₂ * C = Tᴴ * G₁` and
 `T * C = c • 1`.** For any matrix `G₁`, positive-semidefinite `G₂`, and
