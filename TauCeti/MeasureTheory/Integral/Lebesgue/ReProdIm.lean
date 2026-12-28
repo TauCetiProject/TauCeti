@@ -54,9 +54,16 @@ periodic functions on half-strips.
   (`TauCeti.setLIntegral_reProdIm_Icc_comp_add`), and for `g` of period one in `t` the integral
   over the rectangle `(-2, 2) × (-1, 2)` is at most three times that over the window
   `(c - 2, c + 2) × [0, 1]` (`TauCeti.setLIntegral_reProdIm_Ioo_comp_add_le`).
-* **Tonelli on a band.** If `∫_s f(x + iy) dx ≤ C` for every `y ∈ t`, then the integral of `f`
-  over `s ×ℂ t` is at most `volume t * C` (`TauCeti.setLIntegral_reProdIm_le`). No measurability
-  is assumed.
+* **Tonelli on a band.** The integral of `f` over `s ×ℂ t` is that of `(x, y) ↦ f(x + iy)`
+  against the product of Lebesgue measure on `s` and on `t`
+  (`TauCeti.setLIntegral_reProdIm_eq_lintegral_prod`). If `∫_s f(x + iy) dx ≤ C` for every
+  `y ∈ t`, then the integral of `f` over `s ×ℂ t` is at most `volume t * C`
+  (`TauCeti.setLIntegral_reProdIm_le`); no measurability is assumed. Conversely, for measurable
+  `f`, a lower bound `C` for every horizontal slice integral gives the lower bound `volume t * C`
+  (`TauCeti.le_setLIntegral_reProdIm_of_le_horizontal`), and a lower bound for every vertical
+  slice integral gives `volume s * C` (`TauCeti.le_setLIntegral_reProdIm_of_le_vertical`). These
+  lower bounds are how slice-by-slice Cauchy–Schwarz estimates, as in the computation of the
+  modulus of a rectangle, add up to bounds for planar integrals.
 -/
 
 public section
@@ -259,6 +266,17 @@ theorem tendsto_setLIntegral_reProdIm_Ioi_atTop {t : Set ℝ} {a : ℝ}
   exact ⟨⟨(le_max_left _ _).trans_lt h₁, hp.2⟩,
     ((le_max_right _ _).trans h₁.le).trans (le_abs_self _)⟩
 
+/-- The integral of `f` over a band `s ×ℂ t` is the integral of `(x, y) ↦ f(x + iy)` over
+`ℝ × ℝ` against the product of the restrictions of Lebesgue measure to `s` and `t`. -/
+theorem setLIntegral_reProdIm_eq_lintegral_prod (s t : Set ℝ) :
+    ∫⁻ z in s ×ℂ t, f z =
+      ∫⁻ p, f (p.1 + p.2 * I) ∂(volume.restrict s).prod (volume.restrict t) := by
+  have h : ∫⁻ z in s ×ℂ t, f z = ∫⁻ p in s ×ˢ t, f (measurableEquivRealProd.symm p) :=
+    (volume_preserving_equiv_real_prod.symm.setLIntegral_comp_preimage_emb
+      measurableEquivRealProd.symm.measurableEmbedding f (s ×ℂ t)).symm
+  rw [h, Measure.volume_eq_prod, ← Measure.prod_restrict]
+  simp only [measurableEquivRealProd_symm_apply, mk_eq_add_mul_I]
+
 /-- **Tonelli on a band.** If `∫_s f(x + iy) dx ≤ C` for every `y ∈ t`, then the integral of `f`
 over the band `s ×ℂ t` is at most `volume t * C`. No measurability of `f`, `s` or `t` is
 assumed. -/
@@ -266,14 +284,31 @@ theorem setLIntegral_reProdIm_le {s t : Set ℝ} {C : ℝ≥0∞}
     (hC : ∀ y ∈ t, ∫⁻ x in s, f (x + y * I) ≤ C) :
     ∫⁻ z in s ×ℂ t, f z ≤ volume t * C := by
   -- Transport to `ℝ × ℝ`, integrate over `y` last, and bound each horizontal slice.
-  have h : ∫⁻ z in s ×ℂ t, f z = ∫⁻ p in s ×ˢ t, f (measurableEquivRealProd.symm p) :=
-    (volume_preserving_equiv_real_prod.symm.setLIntegral_comp_preimage_emb
-      measurableEquivRealProd.symm.measurableEmbedding f (s ×ℂ t)).symm
-  rw [h, Measure.volume_eq_prod, ← Measure.prod_restrict, ← lintegral_prod_swap]
+  rw [setLIntegral_reProdIm_eq_lintegral_prod, ← lintegral_prod_swap]
   refine (lintegral_prod_le _).trans ?_
-  simp only [Prod.swap_prod_mk, measurableEquivRealProd_symm_apply, mk_eq_add_mul_I]
+  simp only [Prod.swap_prod_mk]
   calc ∫⁻ y in t, ∫⁻ x in s, f (x + y * I) ≤ ∫⁻ _ in t, C :=
         setLIntegral_mono_ae aemeasurable_const (.of_forall hC)
     _ = volume t * C := by rw [setLIntegral_const, mul_comm]
+
+/-- **Tonelli on a band**, lower bound by horizontal slices: if `C ≤ ∫_s f(x + iy) dx` for every
+`y ∈ t`, then `volume t * C` is at most the integral of a measurable `f` over `s ×ℂ t`. -/
+theorem le_setLIntegral_reProdIm_of_le_horizontal (hf : Measurable f) {s t : Set ℝ} {C : ℝ≥0∞}
+    (hC : ∀ y ∈ t, C ≤ ∫⁻ x in s, f (x + y * I)) :
+    volume t * C ≤ ∫⁻ z in s ×ℂ t, f z := by
+  have hF : Measurable fun p : ℝ × ℝ => f (p.1 + p.2 * I) := hf.comp (by fun_prop)
+  rw [setLIntegral_reProdIm_eq_lintegral_prod, lintegral_prod_symm _ hF.aemeasurable, mul_comm,
+    ← setLIntegral_const]
+  exact setLIntegral_mono hF.lintegral_prod_left' hC
+
+/-- **Tonelli on a band**, lower bound by vertical slices: if `C ≤ ∫_t f(x + iy) dy` for every
+`x ∈ s`, then `volume s * C` is at most the integral of a measurable `f` over `s ×ℂ t`. -/
+theorem le_setLIntegral_reProdIm_of_le_vertical (hf : Measurable f) {s t : Set ℝ} {C : ℝ≥0∞}
+    (hC : ∀ x ∈ s, C ≤ ∫⁻ y in t, f (x + y * I)) :
+    volume s * C ≤ ∫⁻ z in s ×ℂ t, f z := by
+  have hF : Measurable fun p : ℝ × ℝ => f (p.1 + p.2 * I) := hf.comp (by fun_prop)
+  rw [setLIntegral_reProdIm_eq_lintegral_prod, lintegral_prod _ hF.aemeasurable, mul_comm,
+    ← setLIntegral_const]
+  exact setLIntegral_mono hF.lintegral_prod_right' hC
 
 end TauCeti
