@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.Data.Nat.Cast.Order.Field
 import TauCeti.Combinatorics.Enumerative.RandomOrder
+import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Choose.Monotone
 import TauCeti.LinearAlgebra.AffineSpace.Transverse
 import TauCeti.RingTheory.MvPolynomial.Bezout.LineIntersection
 import TauCeti.RingTheory.MvPolynomial.VanishingOnFinset
@@ -41,11 +43,11 @@ Guth and Katz choose a random subset of the lines, use the polynomial for the su
 argument for the lines on which it does not vanish. Here all the lines are treated at once, in a
 suitable order. Take the lines from the last to the first. When the turn of a line comes, the
 polynomial already vanishes where the line meets later ones, so for a line with `d` points on later
-lines, `b + 1 - d` further points suffice in degree `b`. In a uniformly random order, `d` takes at
-least `a + 1` values with equal probability for a line with at least `a` points on other lines, so
-the mean number of further points on a line is at most `(b + 1) (b + 2) / (2 (a + 1))`
-(`Numbering.exists_sum_sub_card_filter_lt_le`). This gives an explicit constant and holds over every
-field, finite fields included.
+lines, `b + 1 - d` further points suffice in degree `b`. If the line has at least `a` points on
+other lines, then in a uniformly random order `d` is at least a variable uniformly distributed on
+`{0, …, a'}` for some `a' ≥ a`, so the mean number of further points on the line is at most
+`(b + 1) (b + 2) / (2 (a + 1))` (`Numbering.exists_sum_sub_card_filter_lt_le`). This gives an
+explicit constant and holds over every field, finite fields included.
 
 Together, three pairwise disjoint lines of `Kⁿ`, `n ≥ 3`, lie in the zero set of a nonzero
 polynomial of total degree at most two, and that zero set contains every line meeting all three.
@@ -233,19 +235,6 @@ theorem exists_ne_zero_totalDegree_le_lines_subset_zeroLocus_of_le_card [Fintype
       · simpa [zeroLocus_span] using hQR x (mem_biUnion.2 ⟨_, mem_univ _, hx⟩)
   exact ⟨Q, hQ, hQb, fun i ↦ f.symm_apply_apply i ▸ key (f i)⟩
 
-/-- For `n ≥ 3`, `(b + 1) (b + 2) (b + 3) / 6` is at most `(b + n choose n)`. -/
-private theorem mul_le_six_mul_choose {n : ℕ} (hn : 3 ≤ n) (b : ℕ) :
-    (b + 1) * (b + 2) * (b + 3) ≤ 6 * (b + n).choose n := by
-  have h : (b + 3).choose 3 ≤ (b + n).choose n := by
-    rw [← Nat.choose_symm_add, ← Nat.choose_symm_add]
-    exact Nat.choose_le_choose b (by omega)
-  calc (b + 1) * (b + 2) * (b + 3) = (b + 3).descFactorial 3 := by
-        simp only [Nat.descFactorial, Nat.add_one_sub_one, Nat.sub_zero,
-          show b + 3 - 2 = b + 1 by omega]
-        ring
-    _ = 6 * (b + 3).choose 3 := Nat.descFactorial_eq_factorial_mul_choose _ _
-    _ ≤ 6 * (b + n).choose n := Nat.mul_le_mul_left 6 h
-
 /-- For `n = card σ ≥ 3`, any `L` lines of `Kⁿ` lie in the zero set of a nonzero polynomial of total
 degree at most `√(6 L)`, which is at most `4 √L`. The field `K` is arbitrary. -/
 theorem exists_ne_zero_totalDegree_le_sqrt_lines_subset_zeroLocus [Fintype σ]
@@ -256,7 +245,9 @@ theorem exists_ne_zero_totalDegree_le_sqrt_lines_subset_zeroLocus [Fintype σ]
   obtain ⟨Q, hQ, hQb, hQℓ⟩ := exists_ne_zero_totalDegree_le_lines_subset_zeroLocus ℓ hℓ
     (Nat.sqrt (6 * Fintype.card ι)) (by
       have h := Nat.lt_succ_sqrt (6 * Fintype.card ι)
-      have h' := mul_le_six_mul_choose hσ (Nat.sqrt (6 * Fintype.card ι))
+      have h3 := Nat.six_mul_choose_three (Nat.sqrt (6 * Fintype.card ι))
+      have hle := Nat.choose_add_le_choose_add hσ (le_refl (Nat.sqrt (6 * Fintype.card ι)))
+      rw [Nat.add_comm 3, Nat.add_comm (Fintype.card σ)] at hle
       rw [Nat.succ_eq_add_one] at h
       nlinarith)
   refine ⟨Q, hQ, ?_, hQℓ⟩
@@ -281,7 +272,8 @@ theorem exists_ne_zero_totalDegree_le_div_lines_subset_zeroLocus [Fintype σ]
       have hc : (b + 2).choose 2 * 2 = (b + 1) * (b + 2) := by
         rw [Nat.choose_two_right, Nat.div_mul_cancel (Nat.even_mul_pred_self _).two_dvd]
         simp [Nat.mul_comm]
-      have h6 := mul_le_six_mul_choose hσ b
+      have hle := Nat.choose_add_le_choose_add hσ (le_refl b)
+      rw [Nat.add_comm 3, Nat.add_comm (Fintype.card σ)] at hle
       refine lt_of_mul_lt_mul_left (a := 6) ?_ (Nat.zero_le 6)
       calc 6 * (L * (b + 2).choose 2) = 3 * L * ((b + 1) * (b + 2)) := by rw [← hc]; ring
         _ < (⌈A⌉₊ + 1) * (b + 1) * ((b + 1) * (b + 2)) := by gcongr
@@ -289,6 +281,7 @@ theorem exists_ne_zero_totalDegree_le_div_lines_subset_zeroLocus [Fintype σ]
           rw [mul_assoc, mul_comm (b + 1) ((b + 1) * (b + 2))]
           gcongr
           omega
+        _ = (⌈A⌉₊ + 1) * (6 * (b + 3).choose 3) := by rw [Nat.six_mul_choose_three]; ring
         _ ≤ (⌈A⌉₊ + 1) * (6 * (b + Fintype.card σ).choose (Fintype.card σ)) := by gcongr
         _ = _ := by ring)
   refine ⟨Q, hQ, (Nat.cast_le.2 hQb).trans ?_, hQℓ⟩

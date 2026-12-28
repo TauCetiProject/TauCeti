@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.KatonaCircle
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Positions in a uniformly random order
@@ -43,20 +43,6 @@ open Finset Fintype
 namespace Numbering
 
 variable {X : Type*} [Fintype X]
-
-/-- The sum `m + (m - 1) + ⋯` with any number of terms, truncated at `0`, is at most
-`m (m + 1) / 2`. -/
-private theorem sum_range_sub_le_choose_two (n m : ℕ) :
-    ∑ j ∈ range n, (m - j) ≤ (m + 1).choose 2 := by
-  induction n generalizing m with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_range_succ']
-    cases m with
-    | zero => simp
-    | succ m =>
-      rw [Nat.choose_succ_succ' (m + 1) 1, Nat.choose_one_right, Nat.add_comm]
-      simpa using ih m
 
 /-- **The position of an element in a random order is uniform.** For `x ∈ s`, among all numberings
 `f` of `X` the number of elements of `s` that come after `x` takes each of the values `0, …, #s - 1`
@@ -103,7 +89,7 @@ theorem exists_sum_sub_card_filter_lt_le {N : X → Finset X} {a : ℕ} (hN : �
       Nat.nsmul_eq_mul] at h
     calc _ ≤ (#(N x) + 1) * ∑ f : Numbering X, (m - #{y ∈ N x | f x < f y}) :=
           Nat.mul_le_mul_right _ (Nat.succ_le_succ (ha x))
-      _ ≤ _ := h.trans_le (Nat.mul_le_mul_left _ (sum_range_sub_le_choose_two _ m))
+      _ ≤ _ := h.trans_le (Nat.mul_le_mul_left _ (Nat.sum_range_sub_le_choose_two _ m))
   -- The mean over all numberings is small, so some numbering is good.
   have : Nonempty (Numbering X) := ⟨equivFin X⟩
   obtain ⟨f, -, hf⟩ := exists_le_of_sum_le (s := univ)
