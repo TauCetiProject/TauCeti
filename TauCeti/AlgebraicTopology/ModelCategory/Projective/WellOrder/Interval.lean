@@ -1,0 +1,262 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.ModelCategory.Projective.WellOrder.Latching
+public import Mathlib.CategoryTheory.SmallObject.Iteration.FunctorOfCocone
+public import Mathlib.CategoryTheory.SmallObject.WellOrderInductionData
+
+/-!
+# Extending natural transformations to a last vertex
+
+`SmallObject.SuccStruct.ofCocone` appends a last vertex to a diagram on `Set.Iio j`.
+This file records when compatible natural transformations extend along that construction.
+The two directions are used for the two maps in a factorization and for diagonal lifts.
+-/
+
+-- Later map statements compute objects of these diagram functors and cocones.
+@[expose] public section
+
+open CategoryTheory Limits MorphismProperty
+
+universe w v u
+
+namespace HomotopicalAlgebra.Projective.WellOrder
+
+open SmallObject SuccStruct
+
+variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
+
+/-- Restrict an ambient diagram to `Set.Iic j`. -/
+abbrev iicDiagram (X : J ⥤ C) (j : J) : Set.Iic j ⥤ C :=
+  (Set.initialSegIic j).monotone.functor ⋙ X
+
+/-- Restrict a natural transformation to `Set.Iic j`. -/
+abbrev iicMap {X Y : J ⥤ C} (φ : X ⟶ Y) (j : J) : iicDiagram X j ⟶ iicDiagram Y j :=
+  Functor.whiskerLeft _ φ
+
+namespace ToLast
+
+variable {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : restriction X j ⟶ Z)
+  (c : Cocone Z) (top : X.obj j ⟶ c.pt)
+
+/-- The components of a natural transformation into an appended cocone. -/
+def app (i : J) (hi : i ≤ j) : X.obj i ⟶ (ofCocone c).obj ⟨i, hi⟩ :=
+  if h : i < j then
+    τ.app ⟨i, h⟩ ≫ (ofCoconeObjIso c i h).inv
+  else
+    have h' : i = j := le_antisymm hi (by simpa using h)
+    eqToHom (by rw [h']) ≫ top ≫ (ofCoconeObjIsoPt c).inv ≫
+      eqToHom (by subst h'; rfl)
+
+/-- Compatibility needed at the appended vertex. -/
+def Compatible : Prop := ∀ (i : J) (hi : i < j),
+  X.map (homOfLE hi.le) ≫ top = τ.app ⟨i, hi⟩ ≫ c.ι.app ⟨i, hi⟩
+
+lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤ i₂) (hi₂ : i₂ ≤ j) :
+    X.map (homOfLE f) ≫ app τ c top i₂ hi₂ =
+      app τ c top i₁ (f.trans hi₂) ≫
+        (ofCocone c).map (homOfLE f : (⟨i₁, f.trans hi₂⟩ : Set.Iic j) ⟶ ⟨i₂, hi₂⟩) := by
+  by_cases h₂ : i₂ < j
+  · rw [app, app, dite_eq_left h₂, dite_eq_left (lt_of_le_of_lt f h₂),
+      ofCocone_map c i₁ i₂ f h₂]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    convert congrArg (fun q ↦ q ≫ (ofCoconeObjIso c i₂ h₂).inv)
+      (τ.naturality (homOfLE f :
+        (⟨i₁, lt_of_le_of_lt f h₂⟩ : Set.Iio j) ⟶ ⟨i₂, h₂⟩)) using 1 <;>
+      simp
+  · have h₂' : i₂ = j := le_antisymm hi₂ (by simpa using h₂)
+    by_cases h₁ : i₁ < j
+    · subst h₂'
+      rw [app, app, dite_eq_right (by simp), dite_eq_left h₁, ofCocone_map_to_top]
+      simpa [Category.assoc] using
+        congrArg (fun q ↦ q ≫ (ofCoconeObjIsoPt c).inv) (h i₁ h₁)
+    · have h₁' : i₁ = j := le_antisymm (f.trans hi₂) (by simpa using h₁)
+      subst h₁'
+      subst h₂'
+      simp [app]
+
+end ToLast
+
+/-- Extend a natural transformation into an appended cocone. -/
+def toLast {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : restriction X j ⟶ Z)
+    (c : Cocone Z) (top : X.obj j ⟶ c.pt) (h : ToLast.Compatible τ c top) :
+    iicDiagram X j ⟶ ofCocone c where
+  app i := ToLast.app τ c top i.val i.property
+  naturality {_i₁ i₂} f := ToLast.naturality τ c top h (leOfHom f) i₂.property
+
+namespace FromLast
+
+variable {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ restriction Y j)
+  (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
+
+/-- The components of a natural transformation out of an appended cocone. -/
+def app (i : J) (hi : i ≤ j) : (ofCocone c).obj ⟨i, hi⟩ ⟶ Y.obj i :=
+  if h : i < j then
+    (ofCoconeObjIso c i h).hom ≫ τ.app ⟨i, h⟩
+  else
+    have h' : i = j := le_antisymm hi (by simpa using h)
+    eqToHom (by subst h'; rfl) ≫ (ofCoconeObjIsoPt c).hom ≫ top ≫
+      eqToHom (by rw [← h'])
+
+/-- Compatibility needed at the appended vertex. -/
+def Compatible : Prop := ∀ (i : J) (hi : i < j),
+  c.ι.app ⟨i, hi⟩ ≫ top = τ.app ⟨i, hi⟩ ≫ Y.map (homOfLE hi.le)
+
+lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤ i₂) (hi₂ : i₂ ≤ j) :
+    (ofCocone c).map (homOfLE f : (⟨i₁, f.trans hi₂⟩ : Set.Iic j) ⟶ ⟨i₂, hi₂⟩) ≫
+      app τ c top i₂ hi₂ = app τ c top i₁ (f.trans hi₂) ≫ Y.map (homOfLE f) := by
+  by_cases h₂ : i₂ < j
+  · rw [app, app, dite_eq_left h₂, dite_eq_left (lt_of_le_of_lt f h₂),
+      ofCocone_map c i₁ i₂ f h₂]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    convert congrArg (fun q ↦ (ofCoconeObjIso c i₁ (lt_of_le_of_lt f h₂)).hom ≫ q)
+      (τ.naturality (homOfLE f :
+        (⟨i₁, lt_of_le_of_lt f h₂⟩ : Set.Iio j) ⟶ ⟨i₂, h₂⟩)) using 1 <;>
+      simp
+  · have h₂' : i₂ = j := le_antisymm hi₂ (by simpa using h₂)
+    by_cases h₁ : i₁ < j
+    · subst h₂'
+      rw [app, app, dite_eq_right (by simp), dite_eq_left h₁, ofCocone_map_to_top]
+      simpa [Category.assoc] using
+        congrArg (fun q ↦ (ofCoconeObjIso c i₁ h₁).hom ≫ q) (h i₁ h₁)
+    · have h₁' : i₁ = j := le_antisymm (f.trans hi₂) (by simpa using h₁)
+      subst h₁'
+      subst h₂'
+      simp [app]
+
+end FromLast
+
+/-- Extend a natural transformation out of an appended cocone. -/
+def fromLast {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ restriction Y j)
+    (c : Cocone Z) (top : c.pt ⟶ Y.obj j) (h : FromLast.Compatible τ c top) :
+    ofCocone c ⟶ iicDiagram Y j where
+  app i := FromLast.app τ c top i.val i.property
+  naturality {_i₁ i₂} f := FromLast.naturality τ c top h (leOfHom f) i₂.property
+
+end HomotopicalAlgebra.Projective.WellOrder
+
+namespace HomotopicalAlgebra.Projective.WellOrder
+
+open SmallObject SuccStruct
+
+variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
+
+@[simp]
+lemma toLast_app_of_lt {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
+    (τ : restriction X j ⟶ Z) (c : Cocone Z) (top : X.obj j ⟶ c.pt)
+    (h : ToLast.Compatible τ c top) (i : J) (hi : i < j) :
+    (toLast τ c top h).app ⟨i, hi.le⟩ = τ.app ⟨i, hi⟩ ≫ (ofCoconeObjIso c i hi).inv := by
+  dsimp [toLast, ToLast.app]
+  rw [dite_eq_left hi]
+
+@[simp]
+lemma toLast_app_top {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
+    (τ : restriction X j ⟶ Z) (c : Cocone Z) (top : X.obj j ⟶ c.pt)
+    (h : ToLast.Compatible τ c top) :
+    (toLast τ c top h).app ⟨j, by simp⟩ = top ≫ (ofCoconeObjIsoPt c).inv := by
+  dsimp [toLast, ToLast.app]
+  rw [dite_eq_right (by simp)]
+  simp
+
+@[simp]
+lemma fromLast_app_of_lt {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
+    (τ : Z ⟶ restriction Y j) (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
+    (h : FromLast.Compatible τ c top) (i : J) (hi : i < j) :
+    (fromLast τ c top h).app ⟨i, hi.le⟩ = (ofCoconeObjIso c i hi).hom ≫ τ.app ⟨i, hi⟩ := by
+  dsimp [fromLast, FromLast.app]
+  rw [dite_eq_left hi]
+
+@[simp]
+lemma fromLast_app_top {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
+    (τ : Z ⟶ restriction Y j) (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
+    (h : FromLast.Compatible τ c top) :
+    (fromLast τ c top h).app ⟨j, by simp⟩ = (ofCoconeObjIsoPt c).hom ≫ top := by
+  dsimp [fromLast, FromLast.app]
+  rw [dite_eq_right (by simp)]
+  simp
+
+end HomotopicalAlgebra.Projective.WellOrder
+
+namespace HomotopicalAlgebra.Projective.WellOrder
+
+open SmallObject SuccStruct
+
+variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
+
+/-- The canonical cocone with last vertex `X.obj j`. -/
+@[implicit_reducible]
+def fixedCocone (X : J ⥤ C) (j : J) : Cocone (restriction X j) :=
+  (Set.principalSegIio j).cocone X
+
+/-- Comparison from an appended fixed diagram to the diagram on the closed interval. -/
+def ofCoconeFixedIso (X : J ⥤ C) (j : J) : ofCocone (fixedCocone X j) ≅ iicDiagram X j where
+  hom := fromLast (𝟙 _) (fixedCocone X j) (𝟙 _) (by
+    intro i hi
+    simp [fixedCocone])
+  inv := toLast (𝟙 _) (fixedCocone X j) (𝟙 _) (by
+    intro i hi
+    simp [fixedCocone])
+  hom_inv_id := by
+    apply NatTrans.ext
+    funext ⟨i, hi⟩
+    by_cases h : i < j
+    · rw [NatTrans.comp_app, fromLast_app_of_lt _ _ _ _ i h,
+        toLast_app_of_lt _ _ _ _ i h]
+      simp
+    · obtain rfl : i = j := le_antisymm hi (by simpa using h)
+      simp
+  inv_hom_id := by
+    apply NatTrans.ext
+    funext ⟨i, hi⟩
+    by_cases h : i < j
+    · rw [NatTrans.comp_app, toLast_app_of_lt _ _ _ _ i h,
+        fromLast_app_of_lt _ _ _ _ i h]
+      simp
+    · obtain rfl : i = j := le_antisymm hi (by simpa using h)
+      simp
+
+@[simp]
+lemma ofCoconeFixedIso_hom_app_of_lt (X : J ⥤ C) (j i : J) (hi : i < j) :
+    (ofCoconeFixedIso X j).hom.app ⟨i, hi.le⟩ =
+      (ofCoconeObjIso (fixedCocone X j) i hi).hom := by
+  dsimp only [ofCoconeFixedIso]
+  rw [fromLast_app_of_lt _ _ _ _ i hi]
+  simp
+
+@[simp]
+lemma ofCoconeFixedIso_hom_app_top (X : J ⥤ C) (j : J) :
+    (ofCoconeFixedIso X j).hom.app ⟨j, by simp⟩ =
+      (ofCoconeObjIsoPt (fixedCocone X j)).hom := by
+  dsimp only [ofCoconeFixedIso]
+  rw [fromLast_app_top]
+  simp
+
+/-- Append a natural transformation between fixed diagrams, without changing its old components. -/
+def toLastFixed {j : J} {T X : J ⥤ C} (τ : restriction T j ⟶ restriction X j)
+    (top : T.obj j ⟶ X.obj j) (h : ToLast.Compatible τ (fixedCocone X j) top) :
+    iicDiagram T j ⟶ iicDiagram X j :=
+  toLast τ (fixedCocone X j) top h ≫ (ofCoconeFixedIso X j).hom
+
+@[simp]
+lemma toLastFixed_app_of_lt {j : J} {T X : J ⥤ C}
+    (τ : restriction T j ⟶ restriction X j) (top : T.obj j ⟶ X.obj j)
+    (h : ToLast.Compatible τ (fixedCocone X j) top) (i : J) (hi : i < j) :
+    (toLastFixed τ top h).app ⟨i, hi.le⟩ = τ.app ⟨i, hi⟩ := by
+  rw [toLastFixed, NatTrans.comp_app,
+    toLast_app_of_lt τ (fixedCocone X j) top h i hi,
+    ofCoconeFixedIso_hom_app_of_lt X j i hi]
+  simp
+
+@[simp]
+lemma toLastFixed_app_top {j : J} {T X : J ⥤ C}
+    (τ : restriction T j ⟶ restriction X j) (top : T.obj j ⟶ X.obj j)
+    (h : ToLast.Compatible τ (fixedCocone X j) top) :
+    (toLastFixed τ top h).app ⟨j, by simp⟩ = top := by
+  rw [toLastFixed, NatTrans.comp_app, toLast_app_top, ofCoconeFixedIso_hom_app_top]
+  simp
+
+end HomotopicalAlgebra.Projective.WellOrder
