@@ -104,6 +104,17 @@ theorem isotypicHighest_subset (l : Λ) : isotypicHighest E β wt u L B l ⊆ B 
 
 variable [DecidableEq Λ]
 
+/-- Let `β_λ` be a raising basis of `V_λ` with distinguished member `u_λ`. Then `u_λ ⊗ h` lies in
+`isotypicHighest` if and only if it lies in `B`: it has the weight of `u_λ`, and the raising
+operators kill it. -/
+theorem IsRaisingBasis.isotypicIncl_mem_isotypicHighest_iff {l : Λ}
+    (hβ : IsRaisingBasis O (F l) (E l) shift (β l) (wt l) (u l)) {h : H l} :
+    isotypicIncl β l (u l) h ∈ isotypicHighest E β wt u L B l ↔ isotypicIncl β l (u l) h ∈ B := by
+  refine mem_isotypicHighest_iff.trans <| and_iff_left
+    ⟨isotypicIncl_mem_isotypicWeightSpace β wt l (u l) h, fun k => ?_⟩
+  rw [isotypicMap_isotypicIncl, hβ.raising_apply_eq_zero, TensorProduct.zero_tmul, map_zero]
+  exact zero_mem _
+
 /-- Two elements of `T_λ` have the same class in `T_λ / 𝔪 T_λ` if and only if their difference lies
 in `𝔪 T_λ`. -/
 private theorem mk_eq_mk_iff {l : Λ} {x y : multiplicityLattice β u L l} :
@@ -527,14 +538,11 @@ private theorem exists_forall_residueCoord_eq_single (l : Λ) (j : ι l)
     (isotypicIncl β l j (isotypicCoord β l (u l) (b : ⨁ l, V l ⊗[K] H l)))
   refine exists_residueCoord_eq_single hβ hwt h b n j _
     (isotypicIncl_mem (hβ l).mem_span h.F_mem j hbT)
-    (mem_isotypicWeightSpace_iff.mpr fun l' j' hj' => ?_) hn fun h0 => ?_
-  · rcases eq_or_ne l l' with rfl | hl
-    · exact isotypicCoord_isotypicIncl_of_ne β (fun hjj => hj' (congrArg (wt l) hjj)) _
-    · exact isotypicCoord_isotypicIncl_of_index_ne β hl j j' _
-  · rw [isotypicCoord_isotypicIncl_self] at h0
-    refine (h.multiplicityResidueBasis hβ hwt l).ne_zero b ?_
-    rwa [h.multiplicityResidueBasis_apply, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_smul_top_iff]
+    (isotypicIncl_mem_isotypicWeightSpace β wt l j _) hn fun h0 => ?_
+  rw [isotypicCoord_isotypicIncl_self] at h0
+  refine (h.multiplicityResidueBasis hβ hwt l).ne_zero b ?_
+  rwa [h.multiplicityResidueBasis_apply, Submodule.Quotient.mk_eq_zero,
+    Submodule.mem_smul_top_iff]
 
 /-- Let `t_b ∈ T_λ` be congruent modulo `𝔪 T_λ` to the coefficients at `u_λ` of the highest members
 `b`. Then the `c ⊗ t_b` for `c` in `β_λ` are the members of `B`, modulo `𝔪 L`. -/
