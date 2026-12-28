@@ -11,6 +11,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 
 import Mathlib.Algebra.Polynomial.Derivation
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.Expand.Basic
@@ -151,6 +152,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 * `MvPolynomial.eq_zero_of_mem_of_forall_pderiv_mem`: over a commutative ring with `HasUniqueDiv`,
   a set of polynomials stable under partial derivatives and without nonzero constants contains no
   nonzero polynomial.
+* `MvPolynomial.exists_not_dvd_pderiv`: over a domain of characteristic zero, a nonconstant
+  polynomial does not divide all its partial derivatives.
 * `MvPolynomial.eval_pderiv_eq_zero_of_forall_eval_add_smul_single`: over an infinite domain, a
   polynomial vanishing on the line through `a` along `Xᵢ` has `∂p/∂Xᵢ` vanishing at `a`.
 * `MvPolynomial.eval_iterate_pderiv_eq_zero_of_forall_mem`: a polynomial vanishing on a submodule
@@ -862,6 +865,19 @@ theorem eq_zero_of_mem_of_forall_pderiv_mem {S : Set (MvPolynomial σ R)}
     rw [h, hC (constantCoeff p) (by rwa [← h]), C_0]
 
 end UniqueDiv
+
+/-- Over a domain of characteristic zero, a nonconstant polynomial does not divide all its partial
+derivatives. -/
+theorem exists_not_dvd_pderiv {R σ : Type*} [CommRing R] [IsDomain R] [CharZero R]
+    {P : MvPolynomial σ R} (hP : P.totalDegree ≠ 0) : ∃ i, ¬ P ∣ pderiv i P := by
+  -- Some partial derivative is nonzero, and it has smaller total degree than `P`.
+  contrapose! hP
+  refine totalDegree_eq_zero_iff_eq_C.2 (eq_C_constantCoeff_of_forall_pderiv_eq_zero fun i ↦ ?_)
+  by_contra hi
+  have hle := totalDegree_le_of_dvd_of_isDomain (hP i) hi
+  have hlt := totalDegree_pderiv_le i P
+  have h0 : P.totalDegree = 0 := by omega
+  exact hi (by rw [totalDegree_eq_zero_iff_eq_C.1 h0, pderiv_C])
 
 section InfiniteDomain
 
