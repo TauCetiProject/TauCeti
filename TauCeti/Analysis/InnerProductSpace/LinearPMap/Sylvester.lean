@@ -128,7 +128,7 @@ private theorem mul_norm_proj_inter_Icc_apply_le
   set Xₙ : V →L[ℂ] U := U.orthogonalProjectionOnto ∘L X ∘L V.subtypeL
   set Cₙ : V →L[ℂ] U := U.orthogonalProjectionOnto ∘L C ∘L V.subtypeL
   have hbd := ContinuousLinearMap.mul_norm_le_pi_div_two_mul_norm_sylvester_apply hAₙ_sa hBₙ_sa
-    (spectrum_separated_of_toPMap_top_eq_restrict hA hB hsn htn
+    (SpectralSetsSeparated.le_norm_sub_of_toPMap_top_eq_restrict hA hB hsn htn
       Set.inter_subset_left Set.inter_subset_left hsep hAₙ hBₙ) Xₙ
   rw [sylvester_compress_bounded hA hB hEq hsn htn hAₙ_sa hAₙ hBₙ] at hbd
   have hCn := (A.spectralPVM hA).norm_orthogonalProjectionOnto_comp_comp_subtypeL_le_of_subset
@@ -169,7 +169,7 @@ theorem SylvesterEquation.mul_norm_spectralPVM_proj_comp_comp_le_pi_div_two_mul_
   rw [div_mul_eq_mul_div, le_div_iff₀ hδ, mul_comm]
   have hmem_iff (u : Set ℝ) (r : ℝ) :
       ∀ᶠ n : ℕ in atTop, r ∈ u ∩ Set.Icc (-(n : ℝ)) n ↔ r ∈ u :=
-    (eventually_mem_Icc_neg_nat r).mono fun _ hmem ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, hmem⟩⟩
+    (eventually_mem_Icc_neg_natCast r).mono fun _ hmem ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, hmem⟩⟩
   have hlim := (A.spectralPVM hA).tendsto_proj_comp_apply_of_eventually_mem_iff (B.spectralPVM hB)
     (fun n : ℕ ↦ hs.inter measurableSet_Icc) hs
     (fun n : ℕ ↦ ht.inter measurableSet_Icc) ht X y
@@ -282,12 +282,12 @@ private theorem weak_sylvester_cutoff
     hsn (Metric.isBounded_Icc _ _)
   set Cₙ : V →L[ℂ] U := U.orthogonalProjectionOnto ∘L C ∘L V.subtypeL
   have hsyl := ContinuousLinearMap.sylvester_integral_reciprocalKernel hAₙ_sa hBₙ_sa Cₙ hδ
-    (spectrum_separated_of_toPMap_top_eq_restrict hA hB hsn hsn
+    (SpectralSetsSeparated.le_norm_sub_of_toPMap_top_eq_restrict hA hB hsn hsn
       (Set.subset_univ _) (Set.subset_univ _) hsep hAₙ hBₙ)
   set xn : U := U.orthogonalProjectionOnto x
   set yn : V := V.orthogonalProjectionOnto y
   have hbridge (u : U) (v : V) :=
-    (ContinuousLinearMap.inner_integral_reciprocalKernel_smul_exp_comp_apply
+    (ContinuousLinearMap.inner_integral_reciprocalKernel_smul_exp_comp_comp_exp_apply
       hAₙ_sa hBₙ_sa Cₙ δ u v).trans
       (integral_ofBoundedExp_eq_inner_weakIntegralSylvester hA hB C δ
         (hA.coe_ofBoundedExp_eq_expGroup_apply (hA.isReducing_range_spectralPVM_proj _ hsn) hAₙ)
@@ -320,11 +320,11 @@ private theorem sylvesterEquation_weakIntegralSylvester
   have hP (z : E) : Tendsto (fun n : ℕ ↦
       (A.spectralPVM hA).proj (Set.Icc (-(n : ℝ)) n) measurableSet_Icc z) atTop (𝓝 z) :=
     (A.spectralPVM hA).tendsto_proj_apply (fun _ ↦ measurableSet_Icc) z
-      (Eventually.of_forall eventually_mem_Icc_neg_nat)
+      (Eventually.of_forall eventually_mem_Icc_neg_natCast)
   have hQ (w : F) : Tendsto (fun n : ℕ ↦
       (B.spectralPVM hB).proj (Set.Icc (-(n : ℝ)) n) measurableSet_Icc w) atTop (𝓝 w) :=
     (B.spectralPVM hB).tendsto_proj_apply (fun _ ↦ measurableSet_Icc) w
-      (Eventually.of_forall eventually_mem_Icc_neg_nat)
+      (Eventually.of_forall eventually_mem_Icc_neg_natCast)
   have hL := ((hP (A x)).inner (𝕜 := ℂ) ((X.continuous.tendsto _).comp (hQ y))).sub
     ((hP x).inner (𝕜 := ℂ) ((X.continuous.tendsto _).comp (hQ (B y))))
   have hR := (hP x).inner (𝕜 := ℂ) ((C.continuous.tendsto _).comp (hQ y))

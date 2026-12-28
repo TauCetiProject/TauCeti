@@ -29,7 +29,7 @@ spectra are pairwise separated by at least `δ > 0`. This file shows that the Bo
 
 where `k` is the Haagerup–Zsidó kernel (`TauCeti.HaagerupZsido.reciprocalKernel`), converges for
 every bounded `C : F →L[ℂ] E` and every `δ : ℝ`
-(`ContinuousLinearMap.integrable_reciprocalKernel_smul_exp_comp`), and solves the Sylvester equation
+(`ContinuousLinearMap.integrable_reciprocalKernel_smul_exp_comp_comp_exp`), and solves the Sylvester equation
 `A X - X B = C` when the spectra are `δ`-separated
 (`ContinuousLinearMap.sylvester_integral_reciprocalKernel`).
 
@@ -80,14 +80,14 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [Complet
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
 /-- Pointwise bound on the Haagerup–Zsidó Sylvester integrand for self-adjoint operators. -/
-private theorem norm_reciprocalKernel_smul_exp_comp_le {A : E →L[ℂ] E} {B : F →L[ℂ] F}
+private theorem norm_reciprocalKernel_smul_exp_comp_comp_exp_le {A : E →L[ℂ] E} {B : F →L[ℂ] F}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (C : F →L[ℂ] E) (δ t : ℝ) :
     ‖reciprocalKernel (δ * t) •
         (NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∘L C ∘L
           NormedSpace.exp (-(t : ℂ) • (Complex.I • B)))‖ ≤
       ‖reciprocalKernel (δ * t)‖ * ‖C‖ := by
   rw [norm_smul]
-  have hbd := norm_exp_comp_le hA hB C t (-t)
+  have hbd := norm_exp_comp_comp_exp_le hA hB C t (-t)
   rw [Complex.ofReal_neg] at hbd
   exact mul_le_mul_of_nonneg_left hbd (norm_nonneg _)
 
@@ -202,7 +202,7 @@ private theorem sylvester_integral_reciprocalKernel_sum_smul {ι κ : Type*}
     smul_smul, ← Complex.ofReal_mul, inv_mul_cancel₀ hδ.ne', Complex.ofReal_one, one_smul]
 
 /-- Bochner integrability of the Haagerup–Zsidó Sylvester integrand for self-adjoint operators. -/
-theorem integrable_reciprocalKernel_smul_exp_comp {A : E →L[ℂ] E} {B : F →L[ℂ] F}
+theorem integrable_reciprocalKernel_smul_exp_comp_comp_exp {A : E →L[ℂ] E} {B : F →L[ℂ] F}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (C : F →L[ℂ] E) (δ : ℝ) :
     Integrable fun t : ℝ ↦ reciprocalKernel (δ * t) •
       (NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∘L C ∘L
@@ -215,11 +215,11 @@ theorem integrable_reciprocalKernel_smul_exp_comp {A : E →L[ℂ] E} {B : F →
     fun_prop
   exact integrable_reciprocalKernel_mul_smul δ hcont.aestronglyMeasurable
     (.of_forall fun t ↦ by
-      simpa only [Complex.ofReal_neg] using norm_exp_comp_le hA hB C t (-t))
+      simpa only [Complex.ofReal_neg] using norm_exp_comp_comp_exp_le hA hB C t (-t))
 
 /-- Weak matrix-element form of the bounded Haagerup–Zsidó integral:
 `⟪u, (∫ k(δ t) • e^{i t A} ∘L C ∘L e^{-i t B}) v⟫ = ∫ k(δ t) ⟪U(-t) u, C (V(-t) v)⟫`. -/
-theorem inner_integral_reciprocalKernel_smul_exp_comp_apply
+theorem inner_integral_reciprocalKernel_smul_exp_comp_comp_exp_apply
     {A : E →L[ℂ] E} {B : F →L[ℂ] F} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
     (C : F →L[ℂ] E) (δ : ℝ) (u : E) (v : F) :
     ⟪u, (∫ t : ℝ, reciprocalKernel (δ * t) •
@@ -228,7 +228,7 @@ theorem inner_integral_reciprocalKernel_smul_exp_comp_apply
       ∫ t : ℝ, reciprocalKernel (δ * t) *
         ⟪Semigroups.StronglyContinuousGroup.ofBoundedExp A (-t) u,
           C (Semigroups.StronglyContinuousGroup.ofBoundedExp B (-t) v)⟫_ℂ := by
-  have hint := integrable_reciprocalKernel_smul_exp_comp hA hB C δ
+  have hint := integrable_reciprocalKernel_smul_exp_comp_comp_exp hA hB C δ
   have hcomm := (((innerSL ℂ u).comp (ContinuousLinearMap.apply ℂ E v)).integral_comp_comm
     hint).symm
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, innerSL_apply_apply]
@@ -255,7 +255,7 @@ theorem inner_integral_reciprocalKernel_smul_exp_comp_apply
 
 /-- Dominated convergence for the Haagerup–Zsidó Sylvester integral along norm-convergent
 sequences of self-adjoint operators. -/
-private theorem tendsto_integral_reciprocalKernel_smul_exp_comp
+private theorem tendsto_integral_reciprocalKernel_smul_exp_comp_comp_exp
     {An : ℕ → E →L[ℂ] E} {Bn : ℕ → F →L[ℂ] F} {A : E →L[ℂ] E} {B : F →L[ℂ] F}
     (hAn : ∀ n, IsSelfAdjoint (An n)) (hBn : ∀ n, IsSelfAdjoint (Bn n))
     (hA' : Tendsto An atTop (𝓝 A)) (hB' : Tendsto Bn atTop (𝓝 B))
@@ -270,9 +270,9 @@ private theorem tendsto_integral_reciprocalKernel_smul_exp_comp
   let +nondep : NormedAlgebra ℚ (F →L[ℂ] F) := .restrictScalars ℚ ℂ _
   refine tendsto_integral_of_dominated_convergence
     (fun t : ℝ ↦ ‖reciprocalKernel (δ * t)‖ * ‖C‖)
-    (fun n ↦ (integrable_reciprocalKernel_smul_exp_comp (hAn n) (hBn n) C δ).aestronglyMeasurable)
+    (fun n ↦ (integrable_reciprocalKernel_smul_exp_comp_comp_exp (hAn n) (hBn n) C δ).aestronglyMeasurable)
     ((integrable_reciprocalKernel.comp_mul_left' hδ.ne').norm.mul_const ‖C‖)
-    (fun n ↦ .of_forall fun t ↦ norm_reciprocalKernel_smul_exp_comp_le (hAn n) (hBn n) C δ t)
+    (fun n ↦ .of_forall fun t ↦ norm_reciprocalKernel_smul_exp_comp_comp_exp_le (hAn n) (hBn n) C δ t)
     (.of_forall fun t ↦ ?_)
   have h1 : Tendsto (fun n ↦ NormedSpace.exp ((t : ℂ) • (Complex.I • An n))) atTop
       (𝓝 (NormedSpace.exp ((t : ℂ) • (Complex.I • A)))) :=
@@ -289,7 +289,7 @@ private theorem tendsto_integral_reciprocalKernel_smul_exp_comp
 bounded self-adjoint operators on complex Hilbert spaces whose spectra are pairwise separated by
 at least `δ > 0`. Then `∫ k(δ t) • (e^{i t A} ∘L C ∘L e^{-i t B}) dt` solves `A X - X B = C`.
 Integrability of the integrand holds without spectral separation; see
-`integrable_reciprocalKernel_smul_exp_comp`. -/
+`integrable_reciprocalKernel_smul_exp_comp_comp_exp`. -/
 theorem sylvester_integral_reciprocalKernel {A : E →L[ℂ] E} {B : F →L[ℂ] F}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (C : F →L[ℂ] E) {δ : ℝ} (hδ : 0 < δ)
     (h : ∀ z ∈ spectrum ℂ A, ∀ w ∈ spectrum ℂ B, δ ≤ ‖z - w‖) :
@@ -310,7 +310,7 @@ theorem sylvester_integral_reciprocalKernel {A : E →L[ℂ] E} {B : F →L[ℂ]
     simpa only [cfc_id' ℝ A, id, ← Complex.coe_smul] using hPA id continuousOn_id
   have hB' : Tendsto Bn atTop (𝓝 B) := by
     simpa only [cfc_id' ℝ B, id, ← Complex.coe_smul] using hQB id continuousOn_id
-  have hlim_X := tendsto_integral_reciprocalKernel_smul_exp_comp hAn_sa hBn_sa hA' hB' C hδ
+  have hlim_X := tendsto_integral_reciprocalKernel_smul_exp_comp_comp_exp hAn_sa hBn_sa hA' hB' C hδ
   have hlim_syl : Tendsto (fun n ↦ (An n).sylvester (Bn n)
       (∫ t : ℝ, reciprocalKernel (δ * t) •
         (NormedSpace.exp ((t : ℂ) • (Complex.I • An n)) ∘L C ∘L

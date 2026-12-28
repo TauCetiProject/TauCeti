@@ -80,7 +80,7 @@ theorem isUnitary_ofBoundedExp (A : H →L[ℂ] H) (hA : IsSelfAdjoint A) :
 
 /-- Uniform bound `‖exp(i s A) C exp(i r B)‖ ≤ ‖C‖` for bounded self-adjoint operators `A` and
 `B` on complex Hilbert spaces and independent real times `s, r`. -/
-theorem _root_.ContinuousLinearMap.norm_exp_comp_le
+theorem _root_.ContinuousLinearMap.norm_exp_comp_comp_exp_le
     {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
     {A : E →L[ℂ] E} {B : F →L[ℂ] F}

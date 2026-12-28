@@ -59,7 +59,7 @@ numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large 
 Archimedean ordered semiring, truncating a finite `WithTop` element at natural casts eventually
 stabilizes (`WithTop.eventually_min_natCast_eq`). For any integer `m`, `min 0 (m - n)` tends to
 `-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`), and every real `r` eventually
-lies in `Set.Icc (-(n : ℝ)) n` (`TauCeti.eventually_mem_Icc_neg_nat`).
+lies in `Set.Icc (-(n : ℝ)) n` (`TauCeti.eventually_mem_Icc_neg_natCast`).
 
 An eventual right inverse of a map monotone on a final interval tends to `atTop`
 (`MonotoneOn.tendsto_atTop_of_eventually_apply_eq`).
@@ -316,7 +316,7 @@ theorem tendsto_min_zero_sub_nat (m : ℤ) :
 
 /-- Every element `r` of an archimedean partially ordered ring eventually lies in the symmetric
 interval `[-n, n]`. -/
-theorem eventually_mem_Icc_neg_nat {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α]
+theorem eventually_mem_Icc_neg_natCast {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α]
     [Archimedean α] (r : α) :
     ∀ᶠ n : ℕ in atTop, r ∈ Set.Icc (-(n : α)) n := by
   filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (-r),

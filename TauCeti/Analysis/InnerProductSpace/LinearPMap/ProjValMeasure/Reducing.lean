@@ -167,7 +167,7 @@ theorem _root_.IsSelfAdjoint.spectrum_restrict_range_spectralPVM_proj_subset
 for self-adjoint operators `A, B` and `A₀, B₀` are everywhere-defined bounded operators agreeing
 with the restrictions of `A, B` to spectral subspaces for measurable subsets `s₀ ⊆ s` and
 `t₀ ⊆ t`, then the spectra of `A₀` and `B₀` are separated by `δ`. -/
-theorem spectrum_separated_of_toPMap_top_eq_restrict
+theorem SpectralSetsSeparated.le_norm_sub_of_toPMap_top_eq_restrict
     {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
     {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
