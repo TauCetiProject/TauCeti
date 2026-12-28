@@ -212,9 +212,12 @@ theorem convex_convexBodySumSq (ξ : InfinitePlace K → ℝ) (t : ℝ) :
   rcases lt_or_ge t 0 with ht | ht
   · rw [convexBodySumSq_eq_empty_of_neg ht]
     exact convex_empty
-  · rw [convexBodySumSq_eq_preimage ht]
-    exact ((convex_closedBall _ _).linear_preimage
-      (euclidean.toMixed K).symm.toLinearMap).linear_preimage (LinearMap.mulLeft ℝ _)
+  · -- both maps of `convexBodySumSq_eq_preimage` are linear
+    have hmul (c : mixedSpace K) : (c * ·) = ⇑(LinearMap.mulLeft ℝ c) :=
+      funext fun x ↦ (LinearMap.mulLeft_apply (R := ℝ) c x).symm
+    rw [convexBodySumSq_eq_preimage ht, hmul, ← (euclidean.toMixed K).symm.coe_toLinearEquiv,
+      ← LinearEquiv.coe_toLinearMap]
+    exact ((convex_closedBall _ _).linear_preimage _).linear_preimage _
 
 /-- The stretched balls are compact. -/
 theorem isCompact_convexBodySumSq (hξ : ∀ w, ξ w ≠ 0) (t : ℝ) :
@@ -229,7 +232,11 @@ theorem isCompact_convexBodySumSq (hξ : ∀ w, ξ w ≠ 0) (t : ℝ) :
       have := prod_pow_mult_ne_zero_iff.2 hξ
       positivity
     obtain ⟨u, hu⟩ := isUnit_iff_norm_ne_zero.2 hc
-    rw [convexBodySumSq_eq_preimage ht, ← hu]
+    -- multiplication by `u` is the action of the unit `u`, a homeomorphism
+    have hmul : ((u : mixedSpace K) * ·) = ⇑(Homeomorph.smul u : mixedSpace K ≃ₜ mixedSpace K) :=
+      funext fun x ↦ by rw [Homeomorph.smul_apply, Units.smul_def, smul_eq_mul]
+    rw [convexBodySumSq_eq_preimage ht, ← hu, hmul,
+      ← (euclidean.toMixed K).symm.coe_toHomeomorph]
     exact (Homeomorph.smul u).isCompact_preimage.2
       ((euclidean.toMixed K).symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _))
 
