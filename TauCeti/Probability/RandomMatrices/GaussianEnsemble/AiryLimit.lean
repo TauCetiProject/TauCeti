@@ -60,24 +60,6 @@ open scoped Topology
 
 namespace TauCeti.Probability
 
-/-- `(2^{-1/4})² = 1/√2`. -/
-private theorem two_rpow_neg_quarter_mul_self :
-    (2 : ℝ) ^ (-(1 / 4 : ℝ)) * 2 ^ (-(1 / 4 : ℝ)) = (√2)⁻¹ := by
-  rw [← Real.rpow_add two_pos, Real.sqrt_eq_rpow, ← Real.rpow_neg zero_le_two]
-  norm_num
-
-/-- `√(2n) = √2 r³` for `r⁶ = n`. -/
-private theorem sqrt_two_mul_eq_of_pow_six {n : ℕ} {r : ℝ} (hr : 0 ≤ r) (h6 : r ^ 6 = n) :
-    √(2 * (n : ℝ)) = √2 * r ^ 3 := by
-  rw [Real.sqrt_mul zero_le_two, ← h6, show r ^ 6 = (r ^ 3) ^ 2 by ring,
-    Real.sqrt_sq (by positivity)]
-
-/-- `√(n/2) = r³/√2` for `r⁶ = n`. -/
-private theorem sqrt_div_two_eq_of_pow_six {n : ℕ} {r : ℝ} (hr : 0 ≤ r) (h6 : r ^ 6 = n) :
-    √((n : ℝ) / 2) = r ^ 3 / √2 := by
-  rw [Real.sqrt_div' _ zero_le_two, ← h6, show r ^ 6 = (r ^ 3) ^ 2 by ring,
-    Real.sqrt_sq (by positivity)]
-
 /-- At the edge points `2 + σ r⁻⁴` (with `r⁶ = n`), the Hermite kernel is `√(n/2) ∑ ψₖ ψₖ` at the
 points `√(2n) + σ / (√2 r)` of the variable of `TauCeti.hermiteFunction`. -/
 private theorem hermiteKernel_edge_eq_sum {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n)
@@ -88,7 +70,7 @@ private theorem hermiteKernel_edge_eq_sum {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 :
   have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
   have hu (t : ℝ) : √((n : ℝ) / 2) * (2 + t * (r ^ 4)⁻¹) = √(2 * n) + t / (√2 * r) := by
-    rw [sqrt_div_two_eq_of_pow_six hr.le h6, sqrt_two_mul_eq_of_pow_six hr.le h6]
+    rw [← h6, sqrt_pow_six_div_two hr.le, sqrt_two_mul_pow_six hr.le]
     field_simp
     linear_combination (-(r ^ 4)) * hs
   rw [hermiteKernel_eq_sum, Finset.mul_sum]
@@ -105,8 +87,8 @@ private theorem edge_const_eq {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n) 
   have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
   have hr2 : √r * √r = r := Real.mul_self_sqrt hr.le
   have h2' : (2 : ℝ) ^ (-(1 / 4 : ℝ)) * 2 ^ (-(1 / 4 : ℝ)) * √2 = 1 := by
-    rw [two_rpow_neg_quarter_mul_self, inv_mul_cancel₀ hs0]
-  rw [sqrt_div_two_eq_of_pow_six hr.le h6]
+    rw [← sq, two_rpow_neg_one_div_four_sq, inv_mul_cancel₀ hs0]
+  rw [← h6, sqrt_pow_six_div_two hr.le]
   generalize (2 : ℝ) ^ (-(1 / 4 : ℝ)) = a at h2'
   generalize √r = q at hr2
   field_simp
@@ -124,15 +106,9 @@ private theorem edge_kernel_eq {n : ℕ} (hn : n ≠ 0) (σ σ' : ℝ) :
         edgeHermiteFunction n n (σ + ζ) * edgeHermiteFunction (n - 1) n (σ' + ζ)) := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
   have hr : 0 < (n : ℝ) ^ ((1 : ℝ) / 6) := Real.rpow_pos_of_pos hn0 _
-  have h6 : ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 6 = n := by
-    simpa [one_div] using Real.rpow_inv_natCast_pow hn0.le (by norm_num : (6 : ℕ) ≠ 0)
-  have h23 : (n : ℝ) ^ (-(2 / 3 : ℝ)) = (((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 4)⁻¹ := by
-    rw [Real.rpow_neg hn0.le, ← Real.rpow_natCast, ← Real.rpow_mul hn0.le]
-    norm_num
-  have h12 : (n : ℝ) ^ ((1 : ℝ) / 12) = √((n : ℝ) ^ ((1 : ℝ) / 6)) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hn0.le]
-    norm_num
-  simp only [edgeHermiteFunction_def, h12, h23]
+  have h6 := rpow_one_div_six_pow_six hn0.le
+  simp only [edgeHermiteFunction_def, rpow_one_div_twelve_eq_sqrt hn0.le, Real.rpow_neg hn0.le,
+    rpow_two_div_three_eq_pow_four hn0.le]
   generalize (n : ℝ) ^ ((1 : ℝ) / 6) = r at hr h6 ⊢
   rw [hermiteKernel_edge_eq_sum hr h6, sum_hermiteFunction_mul_eq_integral_Ioi]
   -- the substitution `z = ζ / (√2 r)`
@@ -213,8 +189,8 @@ private theorem tendsto_edgeIntegrand (σ₀ σ₀' ζ : ℝ) :
       (atTop ×ˢ 𝓝 (σ₀' + ζ)) :=
     tendsto_fst.prodMk (((continuous_snd.tendsto _).comp tendsto_snd).add_const ζ)
   have e₁ := (tendsto_edgeHermiteFunction_pred (σ₀ + ζ)).comp h₁
-  have e₂ := (tendsto_edgeHermiteFunction_self (σ₀' + ζ)).comp h₂
-  have e₃ := (tendsto_edgeHermiteFunction_self (σ₀ + ζ)).comp h₁
+  have e₂ := (tendsto_hermiteFunction_edge (σ₀' + ζ)).comp h₂
+  have e₃ := (tendsto_hermiteFunction_edge (σ₀ + ζ)).comp h₁
   have e₄ := (tendsto_edgeHermiteFunction_pred (σ₀' + ζ)).comp h₂
   simp only [Function.comp_def] at e₁ e₂ e₃ e₄
   exact (e₁.mul e₂).add (e₃.mul e₄)

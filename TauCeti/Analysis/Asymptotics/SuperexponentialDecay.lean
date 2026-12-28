@@ -118,12 +118,9 @@ superexponentially decaying one decays superexponentially. -/
 theorem clm_apply₂ {𝕜 V G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V]
     [NormedSpace 𝕜 V] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace 𝕜 E]
     (hf : SuperexponentialDecay f) (B : V →L[𝕜] E →L[𝕜] G) {v : ℝ → V} (hv : Continuous v)
-    (hO : v =O[atTop] fun _ ↦ (1 : ℝ)) : SuperexponentialDecay fun x ↦ B (v x) (f x) := by
-  refine hf.of_isBigO ((B.continuous.comp hv).clm_apply hf.continuous) ?_
-  obtain ⟨C, hC⟩ := hO.bound
-  refine .of_bound (‖B‖ * C) (hC.mono fun x hx ↦ ?_)
-  rw [norm_one, mul_one] at hx
-  exact (B.le_opNorm₂ _ _).trans (by gcongr)
+    (hO : v =O[atTop] fun _ ↦ (1 : ℝ)) : SuperexponentialDecay fun x ↦ B (v x) (f x) :=
+  .intro ((B.continuous.comp hv).clm_apply hf.continuous) fun k ↦ by
+    simpa using ((B.isBigO_comp v atTop).trans hO).clm_apply (hf.isBigO k)
 
 /-- Multiplication by the coordinate preserves superexponential decay. -/
 theorem id_smul [NormedSpace ℝ E] (hf : SuperexponentialDecay f) :

@@ -38,6 +38,8 @@ the partition function of an orthogonal random matrix ensemble into a Pfaffian.
 
 * `MeasureTheory.integrable_det_fromCols_interleave`: the determinant is integrable.
 * `MeasureTheory.integral_det_fromCols_interleave`: de Bruijn's formula for paired columns.
+* `MeasureTheory.transpose_of_integral_mul_mul`: the matrix of the double integrals is
+  skew-symmetric.
 * `MeasureTheory.integral_det_mul_pfaffian`: de Bruijn's formula for a determinant times a
   Pfaffian.
 
@@ -147,6 +149,19 @@ private theorem two_pow_mul_det_mul_pfaffian (φ : Fin (2 * N) → E → 𝕜) {
   simp only [submatrix_apply, of_apply, id]
   ring
 
+/-- For an antisymmetric kernel `S`, the matrix of the integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`
+is skew-symmetric. -/
+theorem transpose_of_integral_mul_mul {ι : Type*} (φ : ι → E → 𝕜) {S : E → E → 𝕜}
+    (hS : ∀ x y, S y x = -S x y) :
+    (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ)ᵀ =
+      -of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ := by
+  ext i k
+  simp only [transpose_apply, Matrix.neg_apply, of_apply]
+  rw [← integral_prod_swap, ← integral_neg]
+  refine integral_congr_ae (.of_forall fun p ↦ ?_)
+  simp only [Prod.fst_swap, Prod.snd_swap, hS p.1 p.2]
+  ring
+
 /-- **De Bruijn's formula for a determinant times a Pfaffian.** Let `S` be antisymmetric and let
 the products `φ i x * S x y * φ k y` be integrable. Then the integral over `x : Fin (2 * N) → E` of
 `det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 * N)!` times the Pfaffian of the matrix of the
@@ -158,14 +173,8 @@ theorem integral_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x = 
       (2 * N).factorial *
         (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ).pfaffian := by
   set A : Matrix (Fin (2 * N)) (Fin (2 * N)) 𝕜 :=
-    of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ with hA
-  have hAt : Aᵀ = -A := by
-    ext i k
-    simp only [hA, transpose_apply, Matrix.neg_apply, of_apply]
-    rw [← integral_prod_swap, ← integral_neg]
-    refine integral_congr_ae (.of_forall fun p ↦ ?_)
-    simp only [Prod.fst_swap, Prod.snd_swap, hS p.1 p.2]
-    ring
+    of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ
+  have hAt : Aᵀ = -A := transpose_of_integral_mul_mul φ hS
   let F (τ : Equiv.Perm (Fin (2 * N))) (y : Fin N → E × E) : 𝕜 :=
     ∏ j, (φ (τ (finSumFinInterleaveEquiv N (.inl j))) (y j).1 * S (y j).1 (y j).2 *
       φ (τ (finSumFinInterleaveEquiv N (.inr j))) (y j).2)

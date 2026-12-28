@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The resolvent of a Gram matrix
@@ -41,12 +42,9 @@ variable {𝕜 ι κ E : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] [Fin
 theorem one_sub_gram_mul_one_add_inner_resolvent (e : ι → E)
     (hK : IsUnit (1 - ∑ i, rankOne 𝕜 (e i) (e i))) :
     (1 - gram 𝕜 e) * (1 + of fun i j ↦ ⟪e i, (1 - ∑ i, rankOne 𝕜 (e i) (e i))⁻¹ʳ (e j)⟫_𝕜) = 1 := by
-  set ρ := (1 - ∑ i, rankOne 𝕜 (e i) (e i))⁻¹ʳ with hρ
+  set ρ := (1 - ∑ i, rankOne 𝕜 (e i) (e i))⁻¹ʳ
   have h (x : E) : ρ x = x + ∑ i, ⟪e i, ρ x⟫_𝕜 • e i := by
-    have h1 := congr($(Ring.mul_inverse_cancel _ hK) x)
-    simp only [mul_apply_eq_comp, sub_apply, one_apply_eq_self, sum_apply, rankOne_apply,
-      ← hρ] at h1
-    exact sub_eq_iff_eq_add.1 h1
+    simpa [sum_apply, rankOne_apply] using congr($(Ring.inverse_one_sub_eq hK) x)
   have hR : (of fun i j ↦ ⟪e i, ρ (e j)⟫_𝕜) =
       gram 𝕜 e + gram 𝕜 e * of fun i j ↦ ⟪e i, ρ (e j)⟫_𝕜 := by
     ext i j

@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Translates of superexponentially decaying functions in `L²(0, ∞)`
@@ -32,8 +33,9 @@ this curve, and the differential equation of `f` becomes one for the curve.
 
 * `TauCeti.tailTranslate_of_memLp`, `TauCeti.tailTranslate_of_not_memLp`: `tailTranslate f t` is
   the class of `x ↦ f (x + t)` if this function is square-integrable on `(0, ∞)`, and `0` otherwise.
-* `TauCeti.SuperexponentialDecay.inner_tailTranslate_tailTranslate`: the inner product of two
-  translates is `∫₀^∞ f (x + s) g (x + t) dx`.
+* `TauCeti.SuperexponentialDecay.inner_tailTranslate_tailTranslate`,
+  `TauCeti.SuperexponentialDecay.inner_tailTranslate_tailTranslate_self`: the inner product of two
+  translates is `∫₀^∞ f (x + s) g (x + t) dx`, which is `∫ₜ^∞ f g` for `s = t`.
 * `TauCeti.SuperexponentialDecay.tailTranslate`: the curve `t ↦ f(· + t)` in `L²(0, ∞)` decays
   superexponentially. In particular it is continuous, is square-integrable on every half-line and
   tends to `0` at `∞`.
@@ -122,6 +124,13 @@ theorem inner_tailTranslate_tailTranslate (hf : SuperexponentialDecay f)
     ⟪tailTranslate f s, tailTranslate g t⟫ = ∫ x in Ioi 0, f (x + s) * g (x + t) := by
   rw [hf.inner_tailTranslate]
   exact integral_congr_ae ((hg.coeFn_tailTranslate t).mono fun x hx ↦ by simp only [hx])
+
+/-- The inner product of two translates by the same `t` is the integral of `f g` over `(t, ∞)`. -/
+theorem inner_tailTranslate_tailTranslate_self (hf : SuperexponentialDecay f)
+    (hg : SuperexponentialDecay g) (t : ℝ) :
+    ⟪tailTranslate f t, tailTranslate g t⟫ = ∫ x in Ioi t, f x * g x := by
+  rw [hf.inner_tailTranslate_tailTranslate hg, integral_comp_add_right_Ioi (fun x ↦ f x * g x),
+    zero_add]
 
 /-- On a half-line `t ≥ s` the translates `x ↦ f (x + t)` have a common square-integrable majorant
 on `(0, ∞)`, up to the factor `e^{-kt}`. -/

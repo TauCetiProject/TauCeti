@@ -167,14 +167,10 @@ private theorem EdgeLimit.integral_Ioi {f : ℕ → ℝ → ℝ} {f₀ : ℝ →
     refine (norm_integral_le_of_norm_le (integrableOn_edgeMajorant C t)
       (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦
         hn x (ht.trans (le_of_lt hx)))).trans_eq ?_
-    have h := integral_exp_mul_Ioi (a := -(1 / 2)) (by norm_num) t
-    rw [integral_const_mul, mul_assoc]
-    congr 1
-    calc ∫ x in Ioi t, Real.exp (-(x / 2)) = ∫ x in Ioi t, Real.exp (-(1 / 2) * x) :=
-          integral_congr_ae (.of_forall fun x ↦ by ring_nf)
-      _ = 2 * Real.exp (-(t / 2)) := by
-          rw [h]
-          ring_nf
+    have h (x : ℝ) : Real.exp (-(x / 2)) = Real.exp (-(1 / 2) * x) := by ring_nf
+    simp only [h]
+    rw [integral_const_mul, integral_exp_mul_Ioi (by norm_num)]
+    ring
 
 /-- The translates in `L²(0, ∞)` of convergent curves converge. -/
 private theorem EdgeLimit.tailTranslate {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ} (hf : EdgeLimit f f₀ s)
@@ -342,21 +338,13 @@ private theorem sum_eq_edgePair [CompleteSpace F] (B : V →L[ℝ] W →L[ℝ] F
 
 end LadderSum
 
-/-- The rank-one operators on `L²(0, ∞)` as a bilinear map. -/
-private def rankOneBilin : L2₊ →L[ℝ] L2₊ →L[ℝ] L2₊ →L[ℝ] L2₊ :=
-  (LinearMap.mk₂ ℝ (fun x y : L2₊ ↦ rankOne ℝ x y) (fun x y z ↦ by simp)
-    (fun c x y ↦ by simp) (fun x y z ↦ by simp) (fun c x y ↦ by simp)).mkContinuous₂ 1
-      fun x y ↦ by simp
-
-private theorem rankOneBilin_apply (x y : L2₊) : rankOneBilin x y = rankOne ℝ x y := (rfl)
-
 /-! ### The formula at finite size -/
 
 /-- The determinant `edgeDet` for the paired integrals of two functions `f` and `g` on the half-line
 `(s, ∞)`. In the edge scaling, `f` and `g` are the Hermite functions of index `n` and `n - 1`. -/
 private def edgeDetOf (f g : ℝ → ℝ) (γ s : ℝ) : ℝ :=
   edgeDet
-    (edgePair rankOneBilin (tailTranslate g) (tailTranslate f) (tailTranslate g)
+    (edgePair (rankOne ℝ) (tailTranslate g) (tailTranslate f) (tailTranslate g)
       (tailTranslate f) s)
     (edgePair (.lsmul ℝ ℝ) g f (tailTranslate g) (tailTranslate f) s)
     (edgePair (.lsmul ℝ ℝ) (fun t ↦ -∫ x in Ioi t, g x) (fun t ↦ 2 * γ - ∫ x in Ioi t, f x)
@@ -374,8 +362,9 @@ variable {c b κ s t : ℝ} {m : ℕ}
 
 private theorem setIntegral_Iic_dilatedHermiteFunction (c t : ℝ) (k : ℕ) :
     ∫ x in Iic t, dilatedHermiteFunction c k x =
-      (∫ x, dilatedHermiteFunction c k x) - ∫ x in Ioi t, dilatedHermiteFunction c k x := by
-  rw [← compl_Ioi, setIntegral_compl measurableSet_Ioi (integrable_dilatedHermiteFunction c k)]
+      (∫ x, dilatedHermiteFunction c k x) - ∫ x in Ioi t, dilatedHermiteFunction c k x :=
+  have hi := integrable_dilatedHermiteFunction c k
+  eq_sub_of_add_eq (intervalIntegral.integral_Iic_add_Ioi hi.integrableOn hi.integrableOn)
 
 /-- The ladder relation of the cumulative integrals `t ↦ ∫_{-∞}^t φₖ`. -/
 private theorem hasDerivAt_setIntegral_Iic_dilatedHermiteFunction (hc : 0 < c) (k : ℕ) (t : ℝ) :
@@ -454,7 +443,7 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
     (hκ : κ ^ 2 = 2 * (c * √m)) (ht : √m * t = c * (s + b)) {f g : ℝ → ℝ}
     (hf : ∀ x, f x = κ * dilatedHermiteFunction c (2 * m) (x + b))
     (hg : ∀ x, g x = κ * dilatedHermiteFunction c (2 * m - 1) (x + b))
-    (hu : IsUnit (1 - edgePair rankOneBilin (tailTranslate g) (tailTranslate f) (tailTranslate g)
+    (hu : IsUnit (1 - edgePair (rankOne ℝ) (tailTranslate g) (tailTranslate f) (tailTranslate g)
       (tailTranslate f) s)) :
     (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, x i ≤ t} ^ 2 =
       (1 - gram ℝ fun i : Fin (2 * m) ↦ tailTranslate (dilatedHermiteFunction c i) (s + b)).det *
@@ -488,7 +477,7 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
     rw [hfL, hd, setIntegral_Iic_dilatedHermiteFunction, smul_eq_mul]
     ring
   have hOT := fun k ↦ hO (hsT k)
-  have hK := sum_eq_edgePair rankOneBilin (s := s) hT hT hOT hsT hκ' hgT hfT hgT hfT
+  have hK := sum_eq_edgePair (rankOne ℝ) (s := s) hT hT hOT hsT hκ' hgT hfT hgT hfT
   have hX := sum_eq_edgePair (.lsmul ℝ ℝ) (s := s) hφ hT (fun k ↦ hO (hs k)) hsT hκ' hg hf hgT hfT
   have hW := sum_eq_edgePair (.lsmul ℝ ℝ) (s := s) hA hT (isBigO_one_setIntegral_Iic hc) hsT hκ'
     hAg hAf hgT hfT
@@ -502,7 +491,6 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
       (fun x ↦ ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y) (s + b) := by
     rw [funext hfL, ((hs _).integral_Ioi.comp_add_const b).tailTranslate_const_mul,
       tailTranslate_comp_add_const (fun t ↦ ∫ x in Ioi t, dilatedHermiteFunction c (2 * m) x)]
-  simp only [rankOneBilin_apply] at hK
   simp only [ContinuousLinearMap.lsmul_apply, ContinuousLinearMap.mul_apply'] at hX hW hZ hp hq
   rw [← hK] at hu
   rw [edgeDetOf, ← hK, ← hX, ← hW, ← hZ, ← hp, ← hq, hJ, hgT, hd, hfL, hgL,
@@ -512,12 +500,11 @@ end FiniteSize
 
 /-! ### The value of the determinant for the Airy function -/
 
-private theorem edgePair_rankOneBilin_airyAi (s : ℝ) :
-    edgePair rankOneBilin (tailTranslate Real.airyAi) (tailTranslate Real.airyAi)
+private theorem edgePair_rankOne_airyAi (s : ℝ) :
+    edgePair (rankOne ℝ) (tailTranslate Real.airyAi) (tailTranslate Real.airyAi)
       (tailTranslate Real.airyAi) (tailTranslate Real.airyAi) s = airyGram s := by
-  simp only [edgePair, ← two_smul ℝ (rankOneBilin _ _)]
+  simp only [edgePair, ← two_smul ℝ]
   rw [integral_smul, inv_smul_smul₀ two_ne_zero, airyGram_def]
-  rfl
 
 private theorem edgeDetOf_airyAi (s : ℝ) :
     edgeDetOf Real.airyAi Real.airyAi 1 s = Real.exp (-∫ x in Ioi s, hastingsMcLeod x) := by
@@ -553,7 +540,7 @@ private theorem edgeDetOf_airyAi (s : ℝ) :
       (fun t ↦ ∫ x in Ioi t, Real.airyAi x) Real.airyAi Real.airyAi s =
       ∫ t in Ioi s, (∫ x in Ioi t, Real.airyAi x) * Real.airyAi t :=
     half fun t ↦ (two_smul ℝ _).symm
-  rw [edgeDetOf, edgePair_rankOneBilin_airyAi, hX, hW, hZ, hp, hq]
+  rw [edgeDetOf, edgePair_rankOne_airyAi, hX, hW, hZ, hp, hq]
   refine edgeDet_eq (isUnit_one_sub_airyGram s) ?_ ?_
     (exp_neg_integral_hastingsMcLeod_eq_add_inner s)
     (exp_neg_integral_hastingsMcLeod_eq_sub_inner s)
@@ -569,20 +556,6 @@ section Scaling
 
 variable {ρ : ℝ} {m : ℕ}
 
-/-- The number `ρ = (2m)^{1/6}` satisfies `ρ⁶ = 2m`. -/
-private theorem rpow_one_div_six_pow_six (m : ℕ) :
-    (((2 * m : ℕ) : ℝ) ^ ((1 : ℝ) / 6)) ^ 6 = (2 * m : ℕ) := by
-  simpa [one_div] using
-    Real.rpow_inv_natCast_pow (2 * m : ℕ).cast_nonneg (by norm_num : (6 : ℕ) ≠ 0)
-
-private theorem sqrt_eq_of_pow_six (hρ : 0 < ρ) (h6 : ρ ^ 6 = (2 * m : ℕ)) :
-    √(m : ℝ) = ρ ^ 3 / √2 := by
-  have h : (m : ℝ) = (ρ ^ 3 / √2) ^ 2 := by
-    rw [div_pow, Real.sq_sqrt zero_le_two, ← pow_mul, h6]
-    push_cast
-    ring
-  rw [h, Real.sqrt_sq (by positivity)]
-
 /-- In the edge scaling, the rescaled Hermite functions are scaled translates of the dilated Hermite
 functions with dilation `(√2 ρ)⁻¹`, translated by `2 ρ⁴`, where `ρ = (2m)^{1/6}`. -/
 private theorem edgeHermiteFunction_eq (hρ : 0 < ρ) (h6 : ρ ^ 6 = (2 * m : ℕ)) (k : ℕ) (x : ℝ) :
@@ -592,21 +565,17 @@ private theorem edgeHermiteFunction_eq (hρ : 0 < ρ) (h6 : ρ ^ 6 = (2 * m : �
   have hr : ((2 * m : ℕ) : ℝ) ^ ((1 : ℝ) / 6) = ρ := by
     rw [← h6, one_div, show (6 : ℝ) = ((6 : ℕ) : ℝ) by norm_num,
       Real.pow_rpow_inv_natCast hρ.le (by norm_num)]
-  have hr' : ((2 * m : ℕ) : ℝ) ^ ((1 : ℝ) / 12) = √ρ := by
-    rw [Real.sqrt_eq_rpow, ← hr, ← Real.rpow_mul (Nat.cast_nonneg _)]
-    norm_num
   have harg : √(2 * ((2 * m : ℕ) : ℝ)) + x / (√2 * ρ) = (√2 * ρ)⁻¹ * (x + 2 * ρ ^ 4) := by
-    have h : 2 * ((2 * m : ℕ) : ℝ) = (√2 * ρ ^ 3) ^ 2 := by rw [← h6, mul_pow, h2]; ring
-    rw [h, Real.sqrt_sq (by positivity)]
+    rw [← h6, sqrt_two_mul_pow_six hρ.le]
     field_simp
     linear_combination ρ ^ 4 * h2
   have hcoef : (2 : ℝ) ^ (-(1 / 4 : ℝ)) * √ρ = ρ * √(√2 * ρ)⁻¹ := by
     refine (sq_eq_sq₀ (by positivity) (by positivity)).1 ?_
-    rw [mul_pow, mul_pow, Real.sq_sqrt hρ.le, Real.sq_sqrt (by positivity), ← Real.rpow_natCast,
-      ← Real.rpow_mul zero_le_two, show -(1 / 4 : ℝ) * ((2 : ℕ) : ℝ) = -(1 / 2) by norm_num,
-      Real.rpow_neg zero_le_two, ← Real.sqrt_eq_rpow]
+    rw [mul_pow, mul_pow, Real.sq_sqrt hρ.le, Real.sq_sqrt (by positivity),
+      two_rpow_neg_one_div_four_sq]
     field_simp
-  rw [edgeHermiteFunction_def, hr, hr', harg, hcoef, dilatedHermiteFunction_def]
+  rw [edgeHermiteFunction_def, rpow_one_div_twelve_eq_sqrt (Nat.cast_nonneg _), hr, harg, hcoef,
+    dilatedHermiteFunction_def]
   ring
 
 /-- The determinant of `1 - G` is the distribution function of the largest eigenvalue of the GUE at
@@ -619,9 +588,7 @@ private theorem det_one_sub_gram_eq (hρ : 0 < ρ) (h6 : ρ ^ 6 = (2 * m : ℕ))
   set c := (√2 * ρ)⁻¹ with hc
   have hc0 : 0 < c := by positivity
   have hs := superexponentialDecay_dilatedHermiteFunction hc0
-  have hm : √(((2 * m : ℕ) : ℝ) / 2) = ρ ^ 3 / √2 := by
-    rw [Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero,
-      sqrt_eq_of_pow_six hρ h6]
+  have hm : √(((2 * m : ℕ) : ℝ) / 2) = ρ ^ 3 / √2 := by rw [← h6, sqrt_pow_six_div_two hρ.le]
   have harg (y : ℝ) : ρ ^ 3 / √2 * (2 + (ρ ^ 4)⁻¹ * y) = c * (y + 2 * ρ ^ 4) := by
     rw [hc]
     field_simp
@@ -645,16 +612,14 @@ private theorem det_one_sub_gram_eq (hρ : 0 < ρ) (h6 : ρ ^ 6 = (2 * m : ℕ))
       (((hs i).mul (hs j)).comp_add_const (2 * ρ ^ 4)).integrableOn_Ioi s]
   congr 2
   ext i j
-  rw [gram_apply, of_apply, (hs i).inner_tailTranslate_tailTranslate (hs j)]
-  simp only [← add_assoc]
-  rw [integral_comp_add_right_Ioi (fun x ↦ dilatedHermiteFunction c i (x + 2 * ρ ^ 4) *
-    dilatedHermiteFunction c j (x + 2 * ρ ^ 4)) 0 s, zero_add]
+  rw [gram_apply, of_apply, ← tailTranslate_comp_add_const, ← tailTranslate_comp_add_const,
+    ((hs i).comp_add_const _).inner_tailTranslate_tailTranslate_self ((hs j).comp_add_const _)]
 
 /-- **The distribution function at `β = 1` in terms of the one at `β = 2`**, at the edge scale for
 the even size `2m`, with `ρ = (2m)^{1/6}`. -/
 private theorem sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (hm : m ≠ 0) (hρ : 0 < ρ)
     (h6 : ρ ^ 6 = (2 * m : ℕ)) {s : ℝ}
-    (hu : IsUnit (1 - edgePair rankOneBilin
+    (hu : IsUnit (1 - edgePair (rankOne ℝ)
       (tailTranslate (edgeHermiteFunction (2 * m - 1) (2 * m)))
       (tailTranslate (edgeHermiteFunction (2 * m) (2 * m)))
       (tailTranslate (edgeHermiteFunction (2 * m - 1) (2 * m)))
@@ -664,6 +629,9 @@ private theorem sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (hm : m ≠ 
         edgeDetOf (edgeHermiteFunction (2 * m) (2 * m)) (edgeHermiteFunction (2 * m - 1) (2 * m))
           ((∫ x, edgeHermiteFunction (2 * m) (2 * m) x) / 2) s := by
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  have hm' : √(m : ℝ) = ρ ^ 3 / √2 := by
+    rw [← sqrt_pow_six_div_two hρ.le, h6, Nat.cast_mul, Nat.cast_ofNat,
+      mul_div_cancel_left₀ _ two_ne_zero]
   have hset : {x : Fin (2 * m) → ℝ | ∀ i, ρ ^ 4 * (x i - 2) ≤ s} =
       {x | ∀ i, x i ≤ 2 + s / ρ ^ 4} := by
     ext x
@@ -672,10 +640,10 @@ private theorem sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (hm : m ≠ 
   rw [hset, ← det_one_sub_gram_eq hρ h6]
   refine sq_measureReal_eq_mul_edgeDetOf hm (by positivity) (κ := ρ) (b := 2 * ρ ^ 4) ?_ ?_
     (edgeHermiteFunction_eq hρ h6 _) (edgeHermiteFunction_eq hρ h6 _) hu
-  · rw [sqrt_eq_of_pow_six hρ h6]
+  · rw [hm']
     field_simp
     linear_combination h2
-  · rw [sqrt_eq_of_pow_six hρ h6]
+  · rw [hm']
     field_simp
     ring
 
@@ -683,7 +651,7 @@ private theorem superexponentialDecay_edgeHermiteFunction (hm : m ≠ 0) (k : �
     SuperexponentialDecay (edgeHermiteFunction k (2 * m)) := by
   have h0 : (0 : ℝ) < (2 * m : ℕ) := by positivity
   have hρ : (0 : ℝ) < ((2 * m : ℕ) : ℝ) ^ ((1 : ℝ) / 6) := Real.rpow_pos_of_pos h0 _
-  rw [funext (edgeHermiteFunction_eq hρ (rpow_one_div_six_pow_six m) k)]
+  rw [funext (edgeHermiteFunction_eq hρ (rpow_one_div_six_pow_six h0.le) k)]
   exact ((superexponentialDecay_dilatedHermiteFunction (by positivity) k).comp_add_const
     _).const_smul (((2 * m : ℕ) : ℝ) ^ ((1 : ℝ) / 6))
 
@@ -701,14 +669,14 @@ private theorem edgeLimit_edgeHermiteFunction (s : ℝ) :
   obtain ⟨C, N, hC⟩ := exists_abs_edgeHermiteFunction_le s
   have hC' := hN.eventually (eventually_ge_atTop N)
   exact ⟨⟨fun _ ↦ continuous_edgeHermiteFunction _ _,
-      fun t _ ↦ (tendsto_edgeHermiteFunction_self t).comp (hp t),
+      fun t _ ↦ (tendsto_hermiteFunction_edge t).comp (hp t),
       C, hC'.mono fun k hk t ht ↦ (hC _ hk t ht).1⟩,
     ⟨fun _ ↦ continuous_edgeHermiteFunction _ _,
       fun t _ ↦ (tendsto_edgeHermiteFunction_pred t).comp (hp t),
       C, hC'.mono fun k hk t ht ↦ (hC _ hk t ht).2⟩⟩
 
 private theorem tendsto_edgeDetOf_edgeHermiteFunction (s : ℝ) :
-    (∀ᶠ k : ℕ in atTop, IsUnit (1 - edgePair rankOneBilin
+    (∀ᶠ k : ℕ in atTop, IsUnit (1 - edgePair (rankOne ℝ)
       (tailTranslate (edgeHermiteFunction (2 * (k + 1) - 1) (2 * (k + 1))))
       (tailTranslate (edgeHermiteFunction (2 * (k + 1)) (2 * (k + 1))))
       (tailTranslate (edgeHermiteFunction (2 * (k + 1) - 1) (2 * (k + 1))))
@@ -752,10 +720,10 @@ private theorem tendsto_edgeDetOf_edgeHermiteFunction (s : ℝ) :
     rw [Real.dist_eq, abs_lt] at hk'
     rw [Real.norm_eq_abs, abs_le]
     exact ⟨by linarith [hk'.1], by linarith [hk'.2]⟩
-  have hK := tendsto_edgePair rankOneBilin hgT.edgeBounded hfT.edgeBounded hgT hfT
-  have hu : IsUnit (1 - edgePair rankOneBilin (tailTranslate Real.airyAi)
+  have hK := tendsto_edgePair (rankOne ℝ) hgT.edgeBounded hfT.edgeBounded hgT hfT
+  have hu : IsUnit (1 - edgePair (rankOne ℝ) (tailTranslate Real.airyAi)
       (tailTranslate Real.airyAi) (tailTranslate Real.airyAi) (tailTranslate Real.airyAi) s) := by
-    rw [edgePair_rankOneBilin_airyAi]
+    rw [edgePair_rankOne_airyAi]
     exact isUnit_one_sub_airyGram s
   refine ⟨(hK.const_sub 1).eventually (Units.isOpen.mem_nhds hu), ?_⟩
   exact tendsto_edgeDet hu hK (tendsto_edgePair _ hg.edgeBounded hf.edgeBounded hgT hfT)
@@ -781,16 +749,10 @@ theorem tendsto_sq_measureReal_hermiteBetaEnsemble_one_even_forall_mul_sub_le (s
     (tendsto_measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomTwo s).comp hn
   refine (hgue.mul hdet).congr' (hu.mono fun k hk ↦ ?_)
   have h0 : (0 : ℝ) < (2 * (k + 1) : ℕ) := by positivity
-  have h4 : ((2 * (k + 1) : ℕ) : ℝ) ^ (2 / 3 : ℝ) =
-      (((2 * (k + 1) : ℕ) : ℝ) ^ ((1 : ℝ) / 6)) ^ 4 := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul h0.le]
-    norm_num
-  have h1 : ((2 * k + 1 : ℕ) : ℝ) + 1 = (2 * (k + 1) : ℕ) := by
-    push_cast
-    ring
-  simp only [Function.comp_apply, h1, h4]
+  have h1 : ((2 * k + 1 : ℕ) : ℝ) + 1 = (2 * (k + 1) : ℕ) := by push_cast; ring
+  simp only [Function.comp_apply, h1, rpow_two_div_three_eq_pow_four h0.le]
   rw [sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction k.succ_ne_zero
-    (Real.rpow_pos_of_pos h0 _) (rpow_one_div_six_pow_six _) hk]
+    (Real.rpow_pos_of_pos h0 _) (rpow_one_div_six_pow_six h0.le) hk]
   rfl
 
 end TauCeti.Probability

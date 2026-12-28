@@ -12,7 +12,6 @@ import Mathlib.Algebra.Order.Field.Pointwise
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Determinant.DeBruijn
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Pfaffian
 
 /-!
@@ -329,24 +328,12 @@ private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
   have hi := integrable_dilatedHermiteFunction c
   have hs := superexponentialDecay_dilatedHermiteFunction hc
   have hIic {f : ℝ → ℝ} (hf : Integrable f) (t : ℝ) :
-      ∫ x in Iic t, f x = (∫ x, f x) - ∫ x in Ioi t, f x := by
-    rw [← compl_Ioi, setIntegral_compl measurableSet_Ioi hf]
+      ∫ x in Iic t, f x = (∫ x, f x) - ∫ x in Ioi t, f x :=
+    eq_sub_of_add_eq (intervalIntegral.integral_Iic_add_Ioi hf.integrableOn hf.integrableOn)
   rw [← skewGram_Iic_mul_ladderMatrix hc]
   ext i k
   have h2 : Integrable fun x ↦ dilatedHermiteFunction c i x * dilatedHermiteFunction c k x :=
     (memLp_two_dilatedHermiteFunction c i).integrable_mul (memLp_two_dilatedHermiteFunction c k)
-  have hgram : ⟪tailTranslate (dilatedHermiteFunction c i) τ,
-      tailTranslate (dilatedHermiteFunction c k) τ⟫ =
-      ∫ x in Ioi τ, dilatedHermiteFunction c i x * dilatedHermiteFunction c k x := by
-    rw [(hs i).inner_tailTranslate_tailTranslate (hs k), integral_comp_add_right_Ioi
-      (fun x ↦ dilatedHermiteFunction c i x * dilatedHermiteFunction c k x), zero_add]
-  have htail : ⟪tailTranslate (dilatedHermiteFunction c i) τ,
-      tailTranslate (fun x ↦ ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y) τ⟫ =
-      ∫ x in Ioi τ, dilatedHermiteFunction c i x *
-        ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y := by
-    rw [(hs i).inner_tailTranslate_tailTranslate (hs _).integral_Ioi, integral_comp_add_right_Ioi
-      (fun x ↦ dilatedHermiteFunction c i x *
-        ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y), zero_add]
   have h3 : ∫ x in Iic τ, dilatedHermiteFunction c i x *
       ∫ y in Iic x, dilatedHermiteFunction c (2 * m) y =
       (∫ x, dilatedHermiteFunction c i x) * (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 -
@@ -360,10 +347,11 @@ private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
       (((hs i).mul (hs (2 * m)).integral_Ioi).integrableOn_Ioi τ), integral_mul_const]
   have horth := integral_dilatedHermiteFunction_mul_dilatedHermiteFunction hc i k
   simp only [← Fin.ext_iff] at horth
-  rw [skewGram_Iic_mul_ladderMatrix_apply, hIic h2, horth, h3, ← hgram, ← htail,
-    Matrix.add_apply, Matrix.sub_apply, gram_apply, Matrix.one_apply, Matrix.mul_apply,
-    Fin.sum_univ_two, hIic (hi (2 * m)) τ,
-    eq_add_of_sub_eq' (hIic (hi i) τ).symm]
+  rw [skewGram_Iic_mul_ladderMatrix_apply, hIic h2, horth, h3,
+    ← (hs i).inner_tailTranslate_tailTranslate_self (hs k),
+    ← (hs i).inner_tailTranslate_tailTranslate_self (hs _).integral_Ioi, Matrix.add_apply,
+    Matrix.sub_apply, gram_apply, Matrix.one_apply, Matrix.mul_apply, Fin.sum_univ_two,
+    hIic (hi (2 * m)) τ, eq_add_of_sub_eq' (hIic (hi i) τ).symm]
   simp only [halfLineLeft, halfLineRight, of_apply, transpose_apply, cons_val_zero, cons_val_one]
   generalize (if i = k then (1 : ℝ) else 0) = z
   split_ifs <;> ring
@@ -378,23 +366,17 @@ private theorem exists_measureReal_forall_mem_eq (m : ℕ) :
         κ * (skewGram √((2 * m : ℕ) / 2) m B).pfaffian := by
   obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq √((2 * m : ℕ) / 2) m
   have hf : ((2 * m).factorial : ℝ) ≠ 0 := by exact_mod_cast (2 * m).factorial_ne_zero
-  refine ⟨a * (-2) ^ m, fun B hB ↦ ?_⟩
-  have hsign (x : Fin (2 * m) → ℝ) : (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)).pfaffian =
-      (-2) ^ m * (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2).pfaffian := by
-    have h : (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)) =
-        (-2 : ℝ) • of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2 := by
-      ext i j
-      simp only [of_apply, Matrix.smul_apply, smul_eq_mul]
-      linear_combination 2 * sign_sub_div_two_swap (x i) (x j)
-    rw [h, pfaffian_smul, Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
+  refine ⟨a / (-1 / 2) ^ m, fun B hB ↦ ?_⟩
+  have hq : (-1 / 2 : ℝ) ^ m ≠ 0 := pow_ne_zero _ (by norm_num)
   have hpdf (x : Fin (2 * m) → ℝ) : hermiteBetaPDFReal 1 (2 * m) x =
-      ((2 * m).factorial : ℝ)⁻¹ * (a * (-2) ^ m) *
+      ((2 * m).factorial : ℝ)⁻¹ * (a / (-1 / 2) ^ m) *
         ((of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction √((2 * m : ℕ) / 2) i (x j)).det *
           (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2).pfaffian) := by
     have h := ha x
-    rw [← goeKernel_def, kernelPfaffian_goeKernel, hsign] at h
-    rw [(eq_inv_mul_iff_mul_eq₀ hf).2 h]
-    ring
+    rw [← goeKernel_def, kernelPfaffian_goeKernel] at h
+    rw [(eq_inv_mul_iff_mul_eq₀ hf).2 h, pfaffian_of_sign_sub_div_two]
+    generalize (-1 / 2 : ℝ) ^ m = q at hq
+    field_simp
   have hset : {x : Fin (2 * m) → ℝ | ∀ i, x i ∈ B} = univ.pi fun _ ↦ B := by
     ext x
     simp
@@ -406,20 +388,15 @@ private theorem exists_measureReal_forall_mem_eq (m : ℕ) :
     Measure.restrict_pi_pi]
   simp only [hpdf]
   rw [integral_const_mul, integral_det_mul_pfaffian (fun x y ↦ sign_sub_div_two_swap x y)
-    fun i j ↦ integrable_skewGram _ B i j, skewGram, mul_comm _ (a * _), mul_assoc,
+    fun i j ↦ integrable_skewGram _ B i j, skewGram, mul_comm _ (a / _), mul_assoc,
     inv_mul_cancel_left₀ hf]
 
 /-- The square of the Pfaffian of the skew Gram matrix is its determinant. -/
 private theorem pfaffian_skewGram_sq (c : ℝ) (m : ℕ) (B : Set ℝ) :
     (skewGram c m B).pfaffian ^ 2 = (skewGram c m B).det := by
-  have h : (skewGram c m B)ᵀ = -skewGram c m B := by
-    ext i j
-    rw [transpose_apply, Matrix.neg_apply, skewGram, of_apply, of_apply, ← integral_neg,
-      ← integral_prod_swap]
-    refine integral_congr_ae (.of_forall fun p ↦ ?_)
-    simp only [Prod.fst_swap, Prod.snd_swap]
-    rw [sign_sub_div_two_swap p.1 p.2]
-    ring
+  have h : (skewGram c m B)ᵀ = -skewGram c m B :=
+    transpose_of_integral_mul_mul (fun i : Fin (2 * m) ↦ dilatedHermiteFunction c i)
+      fun x y ↦ sign_sub_div_two_swap x y
   refine pfaffian_sq _ h fun i ↦ ?_
   have := congr_fun₂ h i i
   rw [transpose_apply, Matrix.neg_apply] at this
