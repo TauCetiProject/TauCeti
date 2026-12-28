@@ -9,12 +9,12 @@ public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Order.Compact
 
 /-!
-# Proper maps: locally compact domains and compact sublevel sets
+# Proper maps: behaviour at infinity, locally compact domains and compact sublevel sets
 
 The preimage of a compact neighbourhood under a proper map is a compact neighbourhood, so weak local
 compactness passes from the codomain of a proper map to its domain. When the codomain is a preorder
 whose closed intervals are compact, such as `ℝ`, a proper map which is bounded below has compact
-sublevel sets.
+sublevel sets. A proper map tends to infinity at infinity.
 
 ## Main results
 
@@ -22,11 +22,12 @@ sublevel sets.
   space is weakly locally compact.
 * `IsProperMap.isCompact_preimage_Iic`: the sublevel sets of a proper map which is bounded below are
   compact.
+* `IsProperMap.tendsto_cocompact`: a proper map tends to `cocompact` along `cocompact`.
 -/
 
 public section
 
-open Set Topology
+open Filter Set Topology
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
 
@@ -48,3 +49,9 @@ theorem IsProperMap.isCompact_preimage_Iic [Preorder Y] [CompactIccSpace Y] (hf 
   have hIcc : f ⁻¹' Iic c = f ⁻¹' Icc b c :=
     ext fun x ↦ (and_iff_right (hb (mem_range_self x))).symm
   exact hIcc ▸ hf.isCompact_preimage isCompact_Icc
+
+/-- A proper map leaves every compact set outside a compact set. No separation or local compactness
+is needed for this half of Mathlib's `isProperMap_iff_tendsto_cocompact`. -/
+theorem IsProperMap.tendsto_cocompact (hf : IsProperMap f) :
+    Tendsto f (cocompact X) (cocompact Y) :=
+  hasBasis_cocompact.tendsto_right_iff.2 fun _ hK ↦ (hf.isCompact_preimage hK).compl_mem_cocompact
