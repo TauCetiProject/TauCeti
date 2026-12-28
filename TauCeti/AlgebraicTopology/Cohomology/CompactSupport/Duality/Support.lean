@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
+import TauCeti.Topology.Homotopy.Product
 
 /-!
 # Poincaré duals of classes carried by a subset
@@ -50,11 +51,12 @@ cycles have intersection number zero.
   images, for instance two disjoint embedded closed pseudoholomorphic curves, have intersection
   number zero
   (`TauCeti.HomologicalOrientation.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint`).
-* **Products.** In a closed oriented product four-manifold `A × B`, two surfaces whose components in
-  `B` are null-homotopic can be moved to disjoint slices `A × {b}` and `A × {b'}`, so their
-  intersection number is zero (`TauCeti.HomologicalOrientation.`
-  `intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd`), and likewise for the
-  components in `A` (`TauCeti.HomologicalOrientation.`
+* **Products.** In a closed oriented product four-manifold `A × B` with `B` path connected and not a
+  single point, two surfaces whose components in `B` are null-homotopic can be moved to disjoint
+  slices `A × {b}` and `A × {b'}`, so their intersection number is zero
+  (`TauCeti.HomologicalOrientation.`
+  `intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd`). Likewise for the components
+  in `A`, when `A` is path connected and not a single point (`TauCeti.HomologicalOrientation.`
   `intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst`).
 
 ## References
@@ -272,19 +274,6 @@ section Maps
 variable {P G : Type} [TopologicalSpace P] [T2Space P] [CompactSpace P] [NormedAddCommGroup G]
   [NormedSpace ℝ G] [FiniteDimensional ℝ G] [ChartedSpace G P]
 
-/-- **The image of the fundamental class is carried by the image of the map**: `f_*[P]` is the
-image of a class of `H_k(f(P); ℤ)` under the inclusion, since `f` factors through its image. -/
-theorem mapFundamentalClass_mem_range {X : Type} [TopologicalSpace X] {k : ℕ}
-    (oP : HomologicalOrientation P G k) (hG : finrank ℝ G = k) (f : C(P, X)) :
-    oP.mapFundamentalClass hG f ∈ Set.range
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
-        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
-          TopCat.of (Set.range f) ⟶ TopCat.of X)).hom := by
-  let g : C(P, Set.range f) := ⟨Set.rangeFactorization f, f.continuous.subtype_mk _⟩
-  have hg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(Set.range f, X)).comp g = f :=
-    ContinuousMap.ext fun _ ↦ rfl
-  exact ⟨oP.mapFundamentalClass hG g, by rw [← mapFundamentalClass_comp, hg]⟩
-
 variable {A B : Type} [TopologicalSpace A] [TopologicalSpace B] [T2Space A] [T2Space B]
   [CompactSpace A] [CompactSpace B] [ChartedSpace E (A × B)]
   (oAB : HomologicalOrientation (A × B) E n)
@@ -302,26 +291,6 @@ theorem intersectionForm_mapFundamentalClass_eq_zero_of_disjoint (h : 2 + 2 = n)
   o.intersectionForm_eq_zero_of_isClosed hn h (isCompact_range f.continuous).isClosed hd
     (oP.mapFundamentalClass_mem_range hG f) (oP'.mapFundamentalClass_mem_range hG' f')
 
-omit [CompactSpace P] [T2Space P] [T2Space A] [T2Space B] [CompactSpace A] [CompactSpace B] in
-/-- A map into `A × B` with null-homotopic second component is homotopic to a map into any given
-slice `A × {b}`, for `B` path connected. -/
-private theorem homotopic_prodMk_const_of_nullhomotopic_snd [PathConnectedSpace B] {f : C(P, A × B)}
-    (hf : (ContinuousMap.snd.comp f).Nullhomotopic) (b : B) :
-    f.Homotopic ((ContinuousMap.fst.comp f).prodMk (.const P b)) := by
-  obtain ⟨c, hc⟩ := hf
-  exact (ContinuousMap.Homotopic.refl (ContinuousMap.fst.comp f)).prodMk
-    (hc.trans ⟨(PathConnectedSpace.somePath c b).toHomotopyConst⟩)
-
-omit [CompactSpace P] [T2Space P] [T2Space A] [T2Space B] [CompactSpace A] [CompactSpace B] in
-/-- A map into `A × B` with null-homotopic first component is homotopic to a map into any given
-slice `{a} × B`, for `A` path connected. -/
-private theorem homotopic_const_prodMk_of_nullhomotopic_fst [PathConnectedSpace A] {f : C(P, A × B)}
-    (hf : (ContinuousMap.fst.comp f).Nullhomotopic) (a : A) :
-    f.Homotopic ((ContinuousMap.const P a).prodMk (ContinuousMap.snd.comp f)) := by
-  obtain ⟨c, hc⟩ := hf
-  exact (hc.trans ⟨(PathConnectedSpace.somePath c a).toHomotopyConst⟩).prodMk
-    (ContinuousMap.Homotopic.refl (ContinuousMap.snd.comp f))
-
 /-- **Surfaces with null-homotopic second components have intersection number zero** in a closed
 oriented product four-manifold `A × B`, for `B` path connected with more than one point: they are
 homotopic to surfaces in disjoint slices `A × {b}` and `A × {b'}`. In particular the class of such a
@@ -333,9 +302,10 @@ theorem intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd [PathC
     oAB.intersectionForm hn h (oP.mapFundamentalClass hG f) (oP'.mapFundamentalClass hG' f') =
       0 := by
   obtain ⟨b, b', hb⟩ := exists_pair_ne B
-  rw [oP.mapFundamentalClass_eq_of_homotopic hG (homotopic_prodMk_const_of_nullhomotopic_snd hf b),
+  rw [oP.mapFundamentalClass_eq_of_homotopic hG
+      (ContinuousMap.homotopic_prodMk_const_of_nullhomotopic_snd hf b),
     oP'.mapFundamentalClass_eq_of_homotopic hG'
-      (homotopic_prodMk_const_of_nullhomotopic_snd hf' b')]
+      (ContinuousMap.homotopic_prodMk_const_of_nullhomotopic_snd hf' b')]
   refine oAB.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint hn oP oP' hG hG' h ?_
   rw [Set.disjoint_left]
   rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
@@ -352,9 +322,10 @@ theorem intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst [PathC
     oAB.intersectionForm hn h (oP.mapFundamentalClass hG f) (oP'.mapFundamentalClass hG' f') =
       0 := by
   obtain ⟨a, a', ha⟩ := exists_pair_ne A
-  rw [oP.mapFundamentalClass_eq_of_homotopic hG (homotopic_const_prodMk_of_nullhomotopic_fst hf a),
+  rw [oP.mapFundamentalClass_eq_of_homotopic hG
+      (ContinuousMap.homotopic_const_prodMk_of_nullhomotopic_fst hf a),
     oP'.mapFundamentalClass_eq_of_homotopic hG'
-      (homotopic_const_prodMk_of_nullhomotopic_fst hf' a')]
+      (ContinuousMap.homotopic_const_prodMk_of_nullhomotopic_fst hf' a')]
   refine oAB.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint hn oP oP' hG hG' h ?_
   rw [Set.disjoint_left]
   rintro _ ⟨x, rfl⟩ ⟨y, hy⟩

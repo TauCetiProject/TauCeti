@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.Singular.MinimalGenus
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
-import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Support
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars

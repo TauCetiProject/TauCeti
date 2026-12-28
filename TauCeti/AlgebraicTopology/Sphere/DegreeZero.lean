@@ -101,13 +101,10 @@ theorem degree_eq_zero_iff_nullhomotopic_of_homeomorph {M N E F : Type}
   obtain ⟨oS⟩ := nonempty_of_simplyConnectedSpace
     (M := sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1)
     (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n + 2))
-  let i : C(M, sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1) := ⟨e, e.continuous⟩
-  let i' : C(N, sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1) := ⟨e', e'.continuous⟩
-  let j : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1, M) := ⟨e.symm, e.symm.continuous⟩
-  let j' : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1, N) :=
-    ⟨e'.symm, e'.symm.continuous⟩
-  have hij : j.comp i = ContinuousMap.id M := ContinuousMap.ext e.symm_apply_apply
-  have hij' : j'.comp i' = ContinuousMap.id N := ContinuousMap.ext e'.symm_apply_apply
+  let i := e.toContinuousMap
+  let i' := e'.toContinuousMap
+  let j := e.symm.toContinuousMap
+  let j' := e'.symm.toContinuousMap
   have hu : u = j'.comp ((i'.comp (u.comp j)).comp i) := by
     ext x
     simp [i, i', j, j']
@@ -118,16 +115,16 @@ theorem degree_eq_zero_iff_nullhomotopic_of_homeomorph {M N E F : Type}
         (oS.degree oS finrank_euclideanSpace_fin (i'.comp (u.comp j)) *
           o.degree oS hE i) := by
     conv_lhs => rw [hu]
-    rw [o.degree_comp oS o' hE finrank_euclideanSpace_fin hF j'.continuous.isProperMap
+    rw [o.degree_comp oS o' hE finrank_euclideanSpace_fin hF e'.symm.isProperMap
         (ContinuousMap.continuous _).isProperMap,
       o.degree_comp oS oS hE finrank_euclideanSpace_fin finrank_euclideanSpace_fin
-        (ContinuousMap.continuous _).isProperMap i.continuous.isProperMap]
+        (ContinuousMap.continuous _).isProperMap e.isProperMap]
   have hi : o.degree oS hE i ≠ 0 := right_ne_zero_of_mul_eq_one <| by
-    rw [← o.degree_comp oS o hE finrank_euclideanSpace_fin hE j.continuous.isProperMap
-      i.continuous.isProperMap, hij, o.degree_id]
+    rw [← o.degree_comp oS o hE finrank_euclideanSpace_fin hE (g := j) (f := i)
+      e.symm.isProperMap e.isProperMap, e.symm_comp_toContinuousMap, o.degree_id]
   have hj' : oS.degree o' finrank_euclideanSpace_fin j' ≠ 0 := left_ne_zero_of_mul_eq_one <| by
-    rw [← o'.degree_comp oS o' hF finrank_euclideanSpace_fin hF j'.continuous.isProperMap
-      i'.continuous.isProperMap, hij', o'.degree_id]
+    rw [← o'.degree_comp oS o' hF finrank_euclideanSpace_fin hF (g := j') (f := i')
+      e'.symm.isProperMap e'.isProperMap, e'.symm_comp_toContinuousMap, o'.degree_id]
   rw [hdeg, mul_eq_zero, mul_eq_zero, or_iff_right hj', or_iff_left hi,
     oS.degree_eq_zero_iff_nullhomotopic]
   refine ⟨fun h ↦ ?_, fun h ↦ (h.comp_left j).comp_right i'⟩

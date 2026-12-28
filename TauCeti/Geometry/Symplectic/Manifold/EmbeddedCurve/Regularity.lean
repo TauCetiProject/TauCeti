@@ -14,32 +14,35 @@ import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
 # Automatic regularity of embedded pseudoholomorphic spheres from their self-intersection
 
 Let `X` be a closed four-manifold with an almost complex structure `J`, oriented by `J`, and let
-`C` be an embedded `J`-holomorphic sphere in the class `A ∈ H₂(X; ℤ)`. The normal Chern number of
-`C` is the self-intersection `A · A`
+`f : S → X` be a `J`-holomorphic embedding of a compact connected Riemann surface, in the class
+`A ∈ H₂(X; ℤ)`. The normal Chern number of `f` is the self-intersection `A · A`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber`),
-so the regularity of `C`, with the complex structure of its domain fixed, is decided by its homology
-class alone, for every `J`.
+so for a sphere the regularity of `f`, with the complex structure of its domain fixed, is decided by
+its homology class alone, for every `J`.
 
-* If `A · A ≥ -1`, the linearized operator `D_u` of the parametrization `u` of `C` is onto, on
-  smooth sections and as an operator `W^{1,p} → Lᵖ`, `1 < p < ∞`, and its kernel has real dimension
-  `8 + 2 A · A`.
-* If `A · A ≥ 0`, the linearization `(ξ, v) ↦ ξ y + du_y v` of the one-marked evaluation map
-  (`TauCeti.markedEvaluationLinearization`) is onto. If `A · A ≤ 0`, its kernel is the space of
-  infinitesimal reparametrizations `(du · a, -a y)`, for an embedded curve of any genus. So for
-  `A · A = 0` it is an isomorphism modulo reparametrizations.
+* If `S` is a sphere and `A · A ≥ -1`, the linearized operator `D_f` is onto, on smooth sections and
+  as an operator `W^{1,p} → Lᵖ`, `1 < p < ∞`, and its kernel has real dimension `8 + 2 A · A`.
+* If `S` is a sphere and `A · A ≥ 0`, the linearization `(ξ, v) ↦ ξ y + df_y v` of the one-marked
+  evaluation map (`TauCeti.markedEvaluationLinearization`) is onto. If `A · A ≤ 0`, its kernel is
+  the space of infinitesimal reparametrizations `(df · a, -a y)`, for `S` of any genus. So for a
+  sphere with `A · A = 0` it is an isomorphism modulo reparametrizations.
+
+The class `A` is that of the embedded curve
+`TauCeti.EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf`. Every embedded curve `C` is of this
+form, for `f = C.toSmoothEmbedding`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding_toSmoothEmbedding`).
 
 ## Main results
 
-* `TauCeti.EmbeddedPseudoholomorphicCurve.`
-  `linearizedCauchyRiemannSmoothL_surjective_of_genus_eq_zero` and
-  `TauCeti.EmbeddedPseudoholomorphicCurve.`
+* `TauCeti.SmoothEmbedding.linearizedCauchyRiemannSmoothL_surjective_of_genus_eq_zero` and
+  `TauCeti.SmoothEmbedding.`
   `sobolevL_linearizedCauchyRiemannOperator_surjective_of_genus_eq_zero`: automatic regularity.
-* `TauCeti.EmbeddedPseudoholomorphicCurve.`
-  `finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_genus_eq_zero`: the dimension of the kernel.
-* `TauCeti.EmbeddedPseudoholomorphicCurve.`
-  `markedEvaluationLinearization_surjective_of_genus_eq_zero` and
-  `TauCeti.EmbeddedPseudoholomorphicCurve.`
-  `exact_markedReparametrization_markedEvaluationLinearization`: the linearized evaluation map.
+* `TauCeti.SmoothEmbedding.finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_genus_eq_zero`: the
+  dimension of the kernel.
+* `TauCeti.SmoothEmbedding.markedEvaluationLinearization_surjective_of_genus_eq_zero` and
+  `TauCeti.SmoothEmbedding.`
+  `exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_intersection_nonpos`:
+  the linearized evaluation map.
 
 ## References
 
@@ -56,120 +59,117 @@ noncomputable section
 open Bundle Function Module MeasureTheory TauCeti.SmoothAlmostComplexStructure
 open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
 
-namespace TauCeti.EmbeddedPseudoholomorphicCurve
+namespace TauCeti.SmoothEmbedding
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
   [CompactSpace X] [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
+  {S : Type} [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+  [CompactSpace S] [ConnectedSpace S]
   (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ E = 2 * finrank ℂ G')]
-  (C : EmbeddedPseudoholomorphicCurve J) (hE : finrank ℝ E = 4)
+  (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X) (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+  (hE : finrank ℝ E = 4)
 
-/-- The complex structure `x ↦ J (u x)` on the pullback of the tangent bundle of `X` along the
-parametrization `u` of the curve. -/
-local notation "Ju" =>
-  (SmoothAlmostComplexStructure.pullbackComplexStructure J C.toSmoothEmbedding.toContMDiffMap)
+/-- The complex structure `x ↦ J (f x)` on the pullback of the tangent bundle of `X` along `f`. -/
+local notation "Jf" => (SmoothAlmostComplexStructure.pullbackComplexStructure J f.toContMDiffMap)
 
-/-- The intersection form of `X` for its orientation by `J`. -/
-local notation "BJ" => HomologicalOrientation.intersectionForm
+/-- The self-intersection `A · A` of the class `A` of `f`, for the orientation of `X` by `J`. -/
+local notation "AA" => HomologicalOrientation.intersectionForm
   (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
     (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
+  (EmbeddedPseudoholomorphicCurve.homologyClass
+    (EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf))
+  (EmbeddedPseudoholomorphicCurve.homologyClass
+    (EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf))
 
-/-- `u^*(TX, J)` as a real vector bundle, by restriction of scalars. -/
+/-- `f^*(TX, J)` as a real vector bundle, by restriction of scalars. -/
 local instance instVectorBundleRealPullbackEmbeddedCurveRegularity :
-    VectorBundle ℝ G' (Ju).Fiber :=
-  VectorBundle.restrictScalars ℝ ℂ G' (Ju).Fiber
+    VectorBundle ℝ G' (Jf).Fiber :=
+  VectorBundle.restrictScalars ℝ ℂ G' (Jf).Fiber
 
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
 local instance instFactFinrankComplexEmbeddedCurveRegularity :
     Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) :=
   ⟨by simp⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [CompactSpace X] in
-/-- An embedded pseudoholomorphic sphere has Euler characteristic `2`. -/
-private theorem eulerChar_eq_two (hg : RiemannSurface.genus C.carrier = 0) :
-    eulerChar C.carrier = 2 := by
-  have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
-  rw [RiemannSurface.eulerChar_eq_two_sub_two_mul_genus, hg]
-  simp
+/-- The Riemann surface `S` as a `C¹` complex manifold, as its genus and Euler characteristic
+require. -/
+local instance instIsManifoldOneEmbeddedCurveRegularity : IsManifold 𝓘(ℂ) 1 S :=
+  .of_le (n := ∞) (by simp)
 
 /-- **Automatic regularity of embedded spheres.** In a closed four-manifold oriented by an almost
-complex structure `J`, let `C` be an embedded pseudoholomorphic sphere with `[C] · [C] ≥ -1`. Then
-the linearized operator of its parametrization is onto on smooth sections, for every `J`. -/
+complex structure `J`, let `f` be a pseudoholomorphic embedding of a sphere, in a class `A` with
+`A · A ≥ -1`. Then the linearized operator of `f` is onto on smooth sections, for every `J`. -/
 theorem linearizedCauchyRiemannSmoothL_surjective_of_genus_eq_zero
-    (hg : RiemannSurface.genus C.carrier = 0) (hC : -1 ≤ BJ C.homologyClass C.homologyClass) :
-    Surjective (linearizedCauchyRiemannSmoothL G' (f := C.toSmoothEmbedding.toContMDiffMap)
-      C.isPseudoholomorphic_toSmoothEmbedding) := by
-  rw [C.intersectionForm_homologyClass_self_eq_normalChernNumber hE, normalChernNumber_def] at hC
-  have hχ := C.eulerChar_eq_two hg
-  exact C.toSmoothEmbedding
-    |>.linearizedCauchyRiemannSmoothL_surjective_of_evalFundamentalClass_add_eulerChar_pos
-      G' (P := ℂ) (by simp) (by simp [hE]) (C.mapsTo_tangentRange_toSmoothEmbedding (by simp))
-      C.isPseudoholomorphic_toSmoothEmbedding (by omega) (by omega)
+    (hg : RiemannSurface.genus S = 0) (hA : -1 ≤ AA) :
+    Surjective (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf) := by
+  rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
+    EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at hA
+  have hχ := RiemannSurface.eulerChar_eq_two_of_genus_eq_zero hg
+  exact f.linearizedCauchyRiemannSmoothL_surjective_of_evalFundamentalClass_add_eulerChar_pos G'
+    (P := ℂ) (by simp) (by simp [hE]) _ hf (by omega) (by omega)
 
 /-- **Automatic regularity of embedded spheres in Sobolev spaces.** In a closed four-manifold
-oriented by an almost complex structure `J`, let `C` be an embedded pseudoholomorphic sphere, with
-parametrization `u` and `[C] · [C] ≥ -1`. Then the realization
-`W^{1,p}(S, u^*TX) → Lᵖ(S, Λ^{0,1} ⊗ u^*TX)`, `1 < p < ∞`, of the linearized operator is onto, for
+oriented by an almost complex structure `J`, let `f` be a pseudoholomorphic embedding of a sphere
+`S`, in a class `A` with `A · A ≥ -1`. Then the realization
+`W^{1,p}(S, f^*TX) → Lᵖ(S, Λ^{0,1} ⊗ f^*TX)`, `1 < p < ∞`, of the linearized operator is onto, for
 every `J`. -/
 theorem sobolevL_linearizedCauchyRiemannOperator_surjective_of_genus_eq_zero
-    (hg : RiemannSurface.genus C.carrier = 0) (hC : -1 ≤ BJ C.homologyClass C.homologyClass)
-    (A : FiniteBundleAtlas ℂ C.carrier G' (Ju).Fiber) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
+    (hg : RiemannSurface.genus S = 0) (hA : -1 ≤ AA)
+    (A : FiniteBundleAtlas ℂ S G' (Jf).Fiber) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
     (hp_top : p ≠ ⊤) :
-    Surjective ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator
-        C.toSmoothEmbedding.toContMDiffMap J G' C.isPseudoholomorphic_toSmoothEmbedding).sobolevL A
-      (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator
-        C.toSmoothEmbedding.toContMDiffMap J G' C.isPseudoholomorphic_toSmoothEmbedding)
+    Surjective ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f.toContMDiffMap J G'
+        hf).sobolevL A
+      (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f.toContMDiffMap J G' hf)
       volume p) := by
-  rw [C.intersectionForm_homologyClass_self_eq_normalChernNumber hE, normalChernNumber_def] at hC
-  have hχ := C.eulerChar_eq_two hg
-  exact C.toSmoothEmbedding
+  rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
+    EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at hA
+  have hχ := RiemannSurface.eulerChar_eq_two_of_genus_eq_zero hg
+  exact f
     |>.sobolevL_linearizedCauchyRiemannOperator_surjective_of_evalFundamentalClass_add_eulerChar_pos
-      G' (P := ℂ) (by simp) (by simp [hE]) (C.mapsTo_tangentRange_toSmoothEmbedding (by simp))
-      C.isPseudoholomorphic_toSmoothEmbedding (by omega) (by omega) A hp hp_top
+      G' (P := ℂ) (by simp) (by simp [hE]) _ hf (by omega) (by omega) A hp hp_top
 
 /-- **The deformations of an embedded sphere.** In a closed four-manifold oriented by an almost
-complex structure `J`, let `C` be an embedded pseudoholomorphic sphere with `[C] · [C] ≥ -1`. Then
-the kernel of the linearized operator of its parametrization has real dimension
-`8 + 2 [C] · [C]`. -/
+complex structure `J`, let `f` be a pseudoholomorphic embedding of a sphere, in a class `A` with
+`A · A ≥ -1`. Then the kernel of the linearized operator of `f` has real dimension
+`8 + 2 A · A`. -/
 theorem finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_genus_eq_zero
-    (hg : RiemannSurface.genus C.carrier = 0) (hC : -1 ≤ BJ C.homologyClass C.homologyClass) :
-    (finrank ℝ (LinearMap.ker (linearizedCauchyRiemannSmoothL G'
-        (f := C.toSmoothEmbedding.toContMDiffMap) C.isPseudoholomorphic_toSmoothEmbedding)) : ℤ) =
-      8 + 2 * BJ C.homologyClass C.homologyClass := by
-  rw [C.intersectionForm_homologyClass_self_eq_normalChernNumber hE, normalChernNumber_def] at hC ⊢
-  have hχ := C.eulerChar_eq_two hg
-  rw [C.toSmoothEmbedding
-    |>.finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_evalFundamentalClass_add_eulerChar_pos
-      G' (P := ℂ) (by simp) (by simp [hE]) (C.mapsTo_tangentRange_toSmoothEmbedding (by simp))
-      C.isPseudoholomorphic_toSmoothEmbedding (by omega) (by omega), hχ]
+    (hg : RiemannSurface.genus S = 0) (hA : -1 ≤ AA) :
+    (finrank ℝ (LinearMap.ker (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf)) : ℤ) =
+      8 + 2 * AA := by
+  rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
+    EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at hA ⊢
+  have hχ := RiemannSurface.eulerChar_eq_two_of_genus_eq_zero hg
+  rw [f.finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_evalFundamentalClass_add_eulerChar_pos
+    G' (P := ℂ) (by simp) (by simp [hE]) _ hf (by omega) (by omega), hχ]
   norm_num
 
 /-- **Evaluation at a marked point of an embedded sphere is a submersion**, to first order: in a
 closed four-manifold oriented by an almost complex structure `J`, the linearized one-marked
-evaluation map of an embedded pseudoholomorphic sphere with `[C] · [C] ≥ 0` is onto. -/
+evaluation map of a pseudoholomorphic embedding of a sphere, in a class `A` with `A · A ≥ 0`, is
+onto. -/
 theorem markedEvaluationLinearization_surjective_of_genus_eq_zero
-    (hg : RiemannSurface.genus C.carrier = 0) (hC : 0 ≤ BJ C.homologyClass C.homologyClass)
-    (y : C.carrier) :
-    Surjective (markedEvaluationLinearization G' (f := C.toSmoothEmbedding.toContMDiffMap)
-      C.isPseudoholomorphic_toSmoothEmbedding y) := by
-  rw [C.intersectionForm_homologyClass_self_eq_normalChernNumber hE, normalChernNumber_def] at hC
-  exact C.toSmoothEmbedding.markedEvaluationLinearization_surjective G' (P := ℂ) (by simp)
-    (by simp [hE]) (C.mapsTo_tangentRange_toSmoothEmbedding (by simp)) _ (C.eulerChar_eq_two hg)
-    hC y
+    (hg : RiemannSurface.genus S = 0) (hA : 0 ≤ AA) (y : S) :
+    Surjective (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := by
+  rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
+    EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at hA
+  exact f.markedEvaluationLinearization_surjective G' (P := ℂ) (by simp) (by simp [hE]) _ hf
+    (RiemannSurface.eulerChar_eq_two_of_genus_eq_zero hg) hA y
 
 /-- **Deformations of a marked embedded curve fixing the image of the marked point.** In a closed
-four-manifold oriented by an almost complex structure `J`, let `C` be an embedded pseudoholomorphic
-curve, of any genus, with `[C] · [C] ≤ 0`. Then the kernel of its linearized one-marked evaluation
-map is the space of infinitesimal reparametrizations. -/
-theorem exact_markedReparametrization_markedEvaluationLinearization
-    (hC : BJ C.homologyClass C.homologyClass ≤ 0) (y : C.carrier) :
-    Exact (markedReparametrization G' (f := C.toSmoothEmbedding.toContMDiffMap)
-        C.isPseudoholomorphic_toSmoothEmbedding y)
-      (markedEvaluationLinearization G' (f := C.toSmoothEmbedding.toContMDiffMap)
-        C.isPseudoholomorphic_toSmoothEmbedding y) := by
-  rw [C.intersectionForm_homologyClass_self_eq_normalChernNumber hE, normalChernNumber_def] at hC
-  exact C.toSmoothEmbedding.exact_markedReparametrization_markedEvaluationLinearization G' (P := ℂ)
-    (by simp) (by simp [hE]) (C.mapsTo_tangentRange_toSmoothEmbedding (by simp)) _ hC y
+four-manifold oriented by an almost complex structure `J`, let `f` be a pseudoholomorphic embedding
+of a compact connected Riemann surface, of any genus, in a class `A` with `A · A ≤ 0`. Then the
+kernel of its linearized one-marked evaluation map is the space of infinitesimal
+reparametrizations. -/
+theorem
+    exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_intersection_nonpos
+    (hA : AA ≤ 0) (y : S) :
+    Exact (markedInfinitesimalReparametrization G' (f := f.toContMDiffMap) hf y)
+      (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := by
+  rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
+    EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at hA
+  exact f.exact_markedInfinitesimalReparametrization_markedEvaluationLinearization G'
+    (P := ℂ) (by simp) (by simp [hE]) _ hf hA y
 
-end TauCeti.EmbeddedPseudoholomorphicCurve
+end TauCeti.SmoothEmbedding

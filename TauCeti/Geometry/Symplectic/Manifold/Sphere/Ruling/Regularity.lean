@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Euclidean.Finrank
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.MarkedEvaluation
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MarkedEvaluation
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.SelfIntersection
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Moduli
 import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Support
-import TauCeti.AlgebraicTopology.Sphere.DegreeZero
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
-import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
-import TauCeti.Geometry.Manifold.Degree.Homological
 import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
+import TauCeti.Geometry.Manifold.Instances.OnePoint.Degree
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Regularity
 
 /-!
 # Automatic regularity of the ruling spheres of `S² × S²`
@@ -26,15 +26,15 @@ Let `S² = OnePoint ℂ` be the Riemann sphere and let `J` be any almost complex
 `B = [pt × S²]`, is regular.
 
 **Square zero.** If `m n = 0`, one component of `f` has degree zero, so it is null-homotopic by
-Hopf's theorem
-(`TauCeti.HomologicalOrientation.degree_eq_zero_iff_nullhomotopic_of_homeomorph`). Moving that
+Hopf's theorem (`TauCeti.degree_onePoint_eq_zero_iff_nullhomotopic`). Moving that
 component to two different constants makes `f` disjoint from itself, so the class of `f` has square
 zero (`TauCeti.SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero`),
 and the complex normal line bundle of `f` has degree zero
 (`TauCeti.SmoothEmbedding.normalChernNumber_eq_zero_of_degree_mul_eq_zero`).
 
-**Regularity.** By automatic regularity in dimension four, the linearized operator `D_f` is then
-onto, with a kernel of real dimension `8`, for every `J`: no genericity is needed. Six of these
+**Regularity.** By automatic regularity of embedded spheres in four-manifolds
+(`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Regularity`), the linearized operator `D_f` is
+then onto, with a kernel of real dimension `8`, for every `J`: no genericity is needed. Six of these
 dimensions are the infinitesimal automorphisms of `S²`. The remaining two are transverse to the
 sphere: the linearization `(ξ, v) ↦ ξ y + df_y v` of the one-marked evaluation map is onto, and its
 kernel is the space of infinitesimal reparametrizations. This is the linear statement behind the
@@ -44,8 +44,6 @@ given a smooth structure here.
 
 ## Main results
 
-* `TauCeti.degree_onePoint_eq_zero_iff_nullhomotopic`: a `C¹` self-map of the Riemann sphere has
-  degree zero exactly when it is null-homotopic.
 * `TauCeti.SmoothEmbedding.normalChernNumber_eq_zero_of_degree_mul_eq_zero`: the normal bundle has
   degree zero.
 * `TauCeti.SmoothEmbedding.linearizedCauchyRiemannSmoothL_surjective_of_degree_mul_eq_zero` and
@@ -56,8 +54,9 @@ given a smooth structure here.
   `finrank_ker_linearizedCauchyRiemannSmoothL_eq_eight_of_degree_mul_eq_zero`: the kernel of `D_f`
   has dimension `8`.
 * `TauCeti.SmoothEmbedding.markedEvaluationLinearization_surjective_of_degree_mul_eq_zero` and
-  `TauCeti.SmoothEmbedding.exact_markedEvaluationLinearization_of_degree_mul_eq_zero`: the
-  linearized one-marked evaluation map.
+  `TauCeti.SmoothEmbedding.`
+  `exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_degree_mul_eq_zero`:
+  the linearized one-marked evaluation map.
 * `TauCeti.exists_smoothEmbedding_regular_of_mem_bidegreeMarkedSphereModuli`: these conclusions for
   a point `[u, z]` of the moduli space of bidegree `(m, n)`, `m n = 0`, with `u` an embedding.
 
@@ -99,17 +98,6 @@ local notation "oS" => (Manifold.Orientation.reindex
   (complexManifoldOrientation ℂ (OnePoint ℂ)))
 
 /-! ### Spheres of bidegree `(m, n)` with `m n = 0` have square zero -/
-
-/-- **Hopf's theorem in degree zero on the Riemann sphere.** A `C¹` self-map of the Riemann sphere
-has mapping degree zero exactly when it is null-homotopic. -/
-theorem degree_onePoint_eq_zero_iff_nullhomotopic {u : C(OnePoint ℂ, OnePoint ℂ)}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 u) : degree oS oS u = 0 ↔ u.Nullhomotopic := by
-  have : IsManifold 𝓘(ℝ, ℂ) 1 (OnePoint ℂ) := .of_le (n := ∞) (by simp)
-  let e := onePointEquivSphereOfFinrankEq (ι := Fin (0 + 2 + 1)) (V := ℂ) (by simp)
-  rw [← Manifold.Orientation.degree_toHomologicalOrientation_eq_degree (n := 1)
-    Complex.finrank_real_complex _ _ hu u.continuous.isProperMap]
-  exact HomologicalOrientation.degree_eq_zero_iff_nullhomotopic_of_homeomorph (n := 0) _ _
-    Complex.finrank_real_complex Complex.finrank_real_complex e e u
 
 variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
   (f : SmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ))
@@ -161,25 +149,16 @@ local notation "Jf" => (SmoothAlmostComplexStructure.pullbackComplexStructure J 
 local instance instVectorBundleRealPullbackRulingRegularity : VectorBundle ℝ G' (Jf).Fiber :=
   VectorBundle.restrictScalars ℝ ℂ G' (Jf).Fiber
 
-/-- The complex line `ℂ` is the model fibre of the normal bundle of a sphere. -/
-local instance instFactFinrankComplexRulingRegularity : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) :=
-  ⟨by simp⟩
-
-/-- The Riemann sphere has Euler characteristic `2`. -/
-private theorem eulerChar_onePoint_complex : eulerChar (OnePoint ℂ) = 2 := by
-  rw [eulerChar_onePoint, Complex.finrank_real_complex]; norm_num
-
 include hdeg in
 /-- **The ruling spheres are regular for every `J`.** The linearized operator of an embedded
 `J`-holomorphic sphere of bidegree `(m, n)` with `m n = 0` in `S² × S²` is onto on smooth
 sections. -/
 theorem SmoothEmbedding.linearizedCauchyRiemannSmoothL_surjective_of_degree_mul_eq_zero :
     Surjective (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf) := by
-  have h := f.normalChernNumber_eq_zero_of_degree_mul_eq_zero hf hdeg
-  rw [EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at h
-  exact f.linearizedCauchyRiemannSmoothL_surjective_of_evalFundamentalClass_add_eulerChar_pos G'
-    (P := ℂ) (by simp) (by simp) _ hf (by simp)
-    (by rw [h, eulerChar_onePoint_complex]; norm_num)
+  have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
+    ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
+  exact f.linearizedCauchyRiemannSmoothL_surjective_of_genus_eq_zero G' hf
+    finrank_real_complex_prod RiemannSurface.genus_onePoint_complex (by rw [h]; norm_num)
 
 include hdeg in
 /-- **The ruling spheres are regular in Sobolev spaces for every `J`.** The realization
@@ -192,12 +171,11 @@ theorem SmoothEmbedding.sobolevL_linearizedCauchyRiemannOperator_surjective_of_d
         hf).sobolevL A
       (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f.toContMDiffMap J G' hf)
       volume p) := by
-  have h := f.normalChernNumber_eq_zero_of_degree_mul_eq_zero hf hdeg
-  rw [EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at h
-  exact f
-    |>.sobolevL_linearizedCauchyRiemannOperator_surjective_of_evalFundamentalClass_add_eulerChar_pos
-      G' (P := ℂ) (by simp) (by simp) _ hf (by simp)
-      (by rw [h, eulerChar_onePoint_complex]; norm_num) A hp hp_top
+  have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
+    ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
+  exact f.sobolevL_linearizedCauchyRiemannOperator_surjective_of_genus_eq_zero G' hf
+    finrank_real_complex_prod RiemannSurface.genus_onePoint_complex (by rw [h]; norm_num) A hp
+    hp_top
 
 include hdeg in
 /-- **The ruling spheres have an eight-dimensional space of deformations** for every `J`: the kernel
@@ -207,13 +185,11 @@ for the normal deformations. -/
 theorem SmoothEmbedding.finrank_ker_linearizedCauchyRiemannSmoothL_eq_eight_of_degree_mul_eq_zero :
     finrank ℝ (LinearMap.ker (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf)) =
       8 := by
-  have h := f.normalChernNumber_eq_zero_of_degree_mul_eq_zero hf hdeg
-  rw [EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at h
-  have hk := f
-    |>.finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_evalFundamentalClass_add_eulerChar_pos
-      G' (P := ℂ) (by simp) (by simp) _ hf (by simp)
-      (by rw [h, eulerChar_onePoint_complex]; norm_num)
-  rw [h, eulerChar_onePoint_complex] at hk
+  have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
+    ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
+  have hk := f.finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_genus_eq_zero G' hf
+    finrank_real_complex_prod RiemannSurface.genus_onePoint_complex (by rw [h]; norm_num)
+  rw [h] at hk
   exact_mod_cast hk
 
 include hdeg in
@@ -223,25 +199,32 @@ is onto. -/
 theorem SmoothEmbedding.markedEvaluationLinearization_surjective_of_degree_mul_eq_zero
     (y : OnePoint ℂ) :
     Surjective (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := by
-  have h := f.normalChernNumber_eq_zero_of_degree_mul_eq_zero hf hdeg
-  rw [EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at h
-  exact f.markedEvaluationLinearization_surjective G' (P := ℂ) (by simp) (by simp) _ hf
-    eulerChar_onePoint_complex h.ge y
+  have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
+    ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
+  exact f.markedEvaluationLinearization_surjective_of_genus_eq_zero G' hf
+    finrank_real_complex_prod RiemannSurface.genus_onePoint_complex h.ge y
+
+namespace SmoothEmbedding
 
 include hdeg in
 /-- **The one-marked evaluation of the ruling spheres is injective to first order, modulo
 reparametrization**: for an embedded `J`-holomorphic sphere of bidegree `(m, n)` with `m n = 0` in
 `S² × S²`, the kernel of the linearized one-marked evaluation map is the space of infinitesimal
 reparametrizations. -/
-theorem SmoothEmbedding.exact_markedEvaluationLinearization_of_degree_mul_eq_zero
+theorem
+    exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_degree_mul_eq_zero
     (y : OnePoint ℂ) :
-    Exact (markedReparametrization G' (f := f.toContMDiffMap) hf y)
+    Exact (markedInfinitesimalReparametrization G' (f := f.toContMDiffMap) hf y)
       (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := by
-  have h := f.normalChernNumber_eq_zero_of_degree_mul_eq_zero hf hdeg
-  rw [EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at h
-  exact f.exact_markedReparametrization_markedEvaluationLinearization G' (P := ℂ) (by simp)
-    (by simp) _ hf h.le y
+  have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
+    ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
+  exact
+    exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_intersection_nonpos
+      G' f hf finrank_real_complex_prod h.le y
 
+end SmoothEmbedding
+
+open SmoothEmbedding in
 /-- **Regularity at the embedded points of the one-marked moduli space.** Let `[u, z]` be a point of
 the moduli space of `J`-holomorphic spheres of bidegree `(m, n)` in `S² × S²` with `m n = 0`, for
 instance in a ruling class, and let `u` be an injective immersion. Then `u` is a smooth embedding,
@@ -256,19 +239,20 @@ theorem exists_smoothEmbedding_regular_of_mem_bidegreeMarkedSphereModuli {m n : 
       (hf : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J f), ⇑f = u ∧
         Surjective (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf) ∧
         Surjective (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf z) ∧
-        Exact (markedReparametrization G' (f := f.toContMDiffMap) hf z)
+        Exact (markedInfinitesimalReparametrization G' (f := f.toContMDiffMap) hf z)
           (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf z) := by
   obtain ⟨hsm, hhol, hm, hn⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hu
   let f : SmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (OnePoint ℂ)
       (OnePoint ℂ × OnePoint ℂ) :=
     { toContMDiffMap := ⟨u, hsm⟩
-      isSmoothEmbedding_toFun := ⟨hsm.isImmersion_of_injective_mfderiv (by simp) himm,
-        (hsm.continuous.isClosedEmbedding hinj).isEmbedding⟩ }
+      isSmoothEmbedding_toFun := (hsm.isImmersion_of_injective_mfderiv (by simp)
+        himm).isSmoothEmbedding_of_isProperMap hinj hsm.continuous.isProperMap }
   have hdeg : degree oS oS (Prod.fst ∘ f) * degree oS oS (Prod.snd ∘ f) = 0 :=
     (congrArg₂ _ hm hn).trans hmn
   exact ⟨f, hhol, rfl,
     f.linearizedCauchyRiemannSmoothL_surjective_of_degree_mul_eq_zero hhol hdeg G',
     f.markedEvaluationLinearization_surjective_of_degree_mul_eq_zero hhol hdeg G' z,
-    f.exact_markedEvaluationLinearization_of_degree_mul_eq_zero hhol hdeg G' z⟩
+    exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_degree_mul_eq_zero
+      f hhol hdeg G' z⟩
 
 end TauCeti
