@@ -63,7 +63,7 @@ universe v u
 
 namespace CategoryTheory.ObjectProperty
 
-variable {C : Type u} [Category.{v} C] [Abelian C] (P : ObjectProperty C) {X Y : C}
+variable {C : Type u} [Category.{v} C] [Abelian C] (P : ObjectProperty C) {X Y N : C}
 
 /-- The *layers* of `X` with respect to `P`: the pairs of subobjects `X₀ ≤ X₁` of `X` whose quotient
 `X₁ / X₀` has `P`, with `(X₀, X₁) ≤ (X₀', X₁')` when `X₀' ≤ X₀` and `X₁ ≤ X₁'`. -/
@@ -96,39 +96,37 @@ lemma prop_cokernel_ofLE_of_comp_eq_zero_iff [P.IsClosedUnderSubobjects]
       ← pullback_factors_iff]
     exact Subobject.factors_self _
 
-/-- If `P` is closed under subobjects and `K / I` has `P`, then `f⁻¹ K / f⁻¹ I` has `P`. -/
-lemma prop_cokernel_ofLE_pullback [P.IsClosedUnderSubobjects] (f : X ⟶ Y) {I K : Subobject Y}
-    {hIK : I ≤ K} (h : P (cokernel (Subobject.ofLE I K hIK)))
-    (h' : (Subobject.pullback f).obj I ≤ (Subobject.pullback f).obj K) :
-    P (cokernel (Subobject.ofLE _ _ h')) :=
-  prop_cokernel_ofLE_of_comp_eq_zero_iff h'
-    (Subobject.pullbackπ f K ≫ cokernel.π (Subobject.ofLE I K hIK)) (fun T t ↦ by
-      rw [← Category.assoc, Subobject.comp_cokernel_π_ofLE_eq_zero_iff, pullback_factors_iff,
-        Category.assoc, Category.assoc, (Subobject.isPullback f K).w]) h
+/-- Let `P` be closed under subobjects, and let `N` be presented as a subquotient `K / I` of `Y`. If
+`N` has `P`, then `f⁻¹ K / f⁻¹ I` has `P`. -/
+lemma prop_cokernel_ofLE_pullback [P.IsClosedUnderSubobjects] (f : X ⟶ Y)
+    (S : SubquotientPresentation Y N) (hN : P N)
+    (h : (Subobject.pullback f).obj S.B ≤ (Subobject.pullback f).obj S.Z) :
+    P (cokernel (Subobject.ofLE _ _ h)) :=
+  prop_cokernel_ofLE_of_comp_eq_zero_iff h (Subobject.pullbackπ f S.Z ≫ S.π) (fun T t ↦ by
+    rw [← Category.assoc, ← S.factors_B_iff, pullback_factors_iff, Category.assoc, Category.assoc,
+      (Subobject.isPullback f S.Z).w]) hN
 
-/-- If `P` is closed under isomorphisms, `f` is a monomorphism and `K / I` has `P`, then
-`f K / f I` has `P`. -/
-lemma prop_cokernel_ofLE_map [P.IsClosedUnderIsomorphisms] (f : X ⟶ Y) [Mono f] {I K : Subobject X}
-    {hIK : I ≤ K} (h : P (cokernel (Subobject.ofLE I K hIK)))
-    (h' : (Subobject.map f).obj I ≤ (Subobject.map f).obj K) :
-    P (cokernel (Subobject.ofLE _ _ h')) :=
-  (prop_cokernel_ofLE_iff ((SubquotientPresentation.ofMono f).subquotient I K hIK) h'
-    (by simp) (by simp)).2 h
+/-- Let `P` be closed under isomorphisms, `f` a monomorphism, and `N` presented as a subquotient
+`K / I` of `X`. If `N` has `P`, then `f K / f I` has `P`. -/
+lemma prop_cokernel_ofLE_map [P.IsClosedUnderIsomorphisms] (f : X ⟶ Y) [Mono f]
+    (S : SubquotientPresentation X N) (hN : P N)
+    (h : (Subobject.map f).obj S.B ≤ (Subobject.map f).obj S.Z) :
+    P (cokernel (Subobject.ofLE _ _ h)) :=
+  (prop_cokernel_ofLE_iff ((SubquotientPresentation.ofMono f).trans S) h
+    (by simp) (by simp)).2 hN
 
-/-- Let `P` be closed under subobjects and binary products. If `K / I` has `P`, and `g` is a
-morphism to an object with `P`, then `K / (I ⊓ ker g)` has `P`. -/
+/-- Let `P` be closed under subobjects and binary products, and let `N` be presented as a
+subquotient `K / I` of `X`. If `N` has `P`, and `g` is a morphism to an object with `P`, then
+`K / (I ⊓ ker g)` has `P`. -/
 lemma prop_cokernel_ofLE_inf_kernelSubobject [P.IsClosedUnderSubobjects]
-    [P.IsClosedUnderBinaryProducts] {I K : Subobject X} {hIK : I ≤ K}
-    (h : P (cokernel (Subobject.ofLE I K hIK))) (g : X ⟶ Y) (hY : P Y)
-    (h' : I ⊓ kernelSubobject g ≤ K) : P (cokernel (Subobject.ofLE _ _ h')) :=
-  prop_cokernel_ofLE_of_comp_eq_zero_iff h'
-    (biprod.lift (cokernel.π (Subobject.ofLE I K hIK)) (K.arrow ≫ g)) (fun T t ↦ by
-      rw [Subobject.inf_factors, kernelSubobject_factors_iff,
-        ← Subobject.comp_cokernel_π_ofLE_eq_zero_iff hIK, Category.assoc]
+    [P.IsClosedUnderBinaryProducts] (S : SubquotientPresentation X N) (hN : P N) (g : X ⟶ Y)
+    (hY : P Y) (h : S.B ⊓ kernelSubobject g ≤ S.Z) : P (cokernel (Subobject.ofLE _ _ h)) :=
+  prop_cokernel_ofLE_of_comp_eq_zero_iff h (biprod.lift S.π (S.Z.arrow ≫ g)) (fun T t ↦ by
+      rw [Subobject.inf_factors, kernelSubobject_factors_iff, S.factors_B_iff, Category.assoc]
       refine ⟨fun h₀ ↦ ⟨by simpa using h₀ =≫ biprod.fst, by simpa using h₀ =≫ biprod.snd⟩,
         fun ⟨h₁, h₂⟩ ↦ ?_⟩
       apply biprod.hom_ext <;> simpa)
-    (P.prop_biprod_of_isClosedUnderBinaryProducts h hY)
+    (P.prop_biprod_of_isClosedUnderBinaryProducts hN hY)
 
 namespace Layer
 
@@ -164,7 +162,7 @@ variable [P.IsClosedUnderSubobjects] (f : X ⟶ Y)
 /-- The preimage `(f⁻¹ Y₀, f⁻¹ Y₁)` of a layer `(Y₀, Y₁)` of `Y` under a morphism `f : X ⟶ Y`. -/
 noncomputable def comap : P.Layer Y →o P.Layer X where
   toFun I := ⟨I.val.map (Subobject.pullback f).toOrderHom,
-    prop_cokernel_ofLE_pullback f I.property _⟩
+    prop_cokernel_ofLE_pullback f (.quotient _ _ I.val.fst_le_snd) I.property _⟩
   monotone' _ _ h :=
     le_iff.2 ⟨(Subobject.pullback f).monotone (le_iff.1 h).1,
       (Subobject.pullback f).monotone (le_iff.1 h).2⟩
@@ -185,7 +183,8 @@ variable [P.IsClosedUnderIsomorphisms] (f : X ⟶ Y) [Mono f]
 
 /-- The image `(f X₀, f X₁)` of a layer `(X₀, X₁)` of `X` under a monomorphism `f : X ⟶ Y`. -/
 noncomputable def map : P.Layer X →o P.Layer Y where
-  toFun I := ⟨I.val.map (Subobject.map f).toOrderHom, prop_cokernel_ofLE_map f I.property _⟩
+  toFun I := ⟨I.val.map (Subobject.map f).toOrderHom,
+    prop_cokernel_ofLE_map f (.quotient _ _ I.val.fst_le_snd) I.property _⟩
   monotone' _ _ h :=
     le_iff.2 ⟨(Subobject.map f).monotone (le_iff.1 h).1, (Subobject.map f).monotone (le_iff.1 h).2⟩
 
@@ -205,7 +204,7 @@ variable [P.IsClosedUnderSubobjects] [P.IsClosedUnderBinaryProducts] (g : X ⟶ 
 to an object with `P`. -/
 noncomputable def infKernel : P.Layer X →o P.Layer X where
   toFun I := ⟨⟨(I.val.fst ⊓ kernelSubobject g, I.val.snd), inf_le_left.trans I.val.fst_le_snd⟩,
-    prop_cokernel_ofLE_inf_kernelSubobject I.property g hY _⟩
+    prop_cokernel_ofLE_inf_kernelSubobject (.quotient _ _ I.val.fst_le_snd) I.property g hY _⟩
   monotone' _ _ h :=
     le_iff.2 ⟨inf_le_inf_right _ (le_iff.1 h).1, (le_iff.1 h).2⟩
 

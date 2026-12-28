@@ -472,17 +472,6 @@ lemma preimageπ_ofLE {K L : Subobject X} (h : K ≤ L) :
   rw [← cancel_mono L.arrow]
   simp [ofLE_comp_ofLE_assoc]
 
-instance (K : Subobject X) : Epi (P.preimageπ K) := by
-  rw [epi_iff_surjective_up_to_refinements]
-  intro W b
-  obtain ⟨W', π', _, x, hx⟩ := surjective_up_to_refinements_of_epi P.π (b ≫ K.arrow)
-  have hx' : (P.preimage K).Factors (x ≫ P.Z.arrow) :=
-    (P.factors_preimage_iff K x).2 (by rw [← hx, ← Category.assoc]; exact factors_comp_arrow _)
-  refine ⟨W', π', inferInstance, (P.preimage K).factorThru _ hx', ?_⟩
-  have hy : (P.preimage K).factorThru _ hx' ≫ ofLE _ _ (P.preimage_le_Z K) = x := by
-    rw [← cancel_mono P.Z.arrow, Category.assoc, ofLE_arrow, factorThru_arrow]
-  rw [← cancel_mono K.arrow, Category.assoc, Category.assoc, preimageπ_arrow, reassoc_of% hy, hx]
-
 /-- The restricted projection `P.preimageπ K` and the inclusion of the preimage of `K` exhibit it as
 the pullback of the inclusion of `K` along the projection. -/
 lemma isPullback_preimageπ (K : Subobject X) :
@@ -497,6 +486,9 @@ lemma isPullback_preimageπ (K : Subobject X) :
       simpa only [CommSq.cone_fst, Category.assoc, preimageπ_arrow, reassoc_of% hs] using
         s.condition.symm)
   · exact (cancel_mono (ofLE _ _ (P.preimage_le_Z K))).1 (hm.trans hs.symm)
+
+instance (K : Subobject X) : Epi (P.preimageπ K) :=
+  Abelian.epi_fst_of_isLimit _ _ (P.isPullback_preimageπ K).isLimit
 
 /-- Seen inside the preimage of `K`, the preimage of `L` is the pullback along the restricted
 projection of `L` seen inside `K`. -/
