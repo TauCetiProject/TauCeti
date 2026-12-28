@@ -101,10 +101,15 @@ private theorem eventually_norm_partitionGenFun_div_exp_neg_le :
   -- On the real axis the quotient is at most `2 e^{π² / (12t)}`.
   have hreal : ‖partitionGenFun (Real.exp (-t)) / partitionGenFun ((Real.exp (-t) : ℂ) ^ 2)‖ ≤
       2 * Real.exp (π ^ 2 / (12 * t)) := by
-    have he : cexp (π ^ 2 / (12 * t)) = (Real.exp (π ^ 2 / (12 * t)) : ℂ) := by push_cast; rfl
-    rw [Function.comp_apply, he, ← ofReal_neg, ← ofReal_exp, ← ofReal_mul, norm_div,
-      Complex.norm_of_nonneg (by positivity), div_lt_iff₀ (by positivity)] at ht
-    refine ht.le.trans (mul_le_mul_of_nonneg_left (mul_le_of_le_one_left (Real.exp_nonneg _) ?_)
+    -- The denominator in `ht` is the cast of a positive real number.
+    have hcast : ((√2)⁻¹ : ℝ) * cexp (π ^ 2 / (12 * t)) =
+        ((√2)⁻¹ * Real.exp (π ^ 2 / (12 * t)) : ℝ) := by simp
+    have hpos : 0 < (√2)⁻¹ * Real.exp (π ^ 2 / (12 * t)) := by positivity
+    have ht' : ‖partitionGenFun (Real.exp (-t)) / partitionGenFun ((Real.exp (-t) : ℂ) ^ 2)‖ <
+        2 * ((√2)⁻¹ * Real.exp (π ^ 2 / (12 * t))) := by
+      rw [← div_lt_iff₀ hpos, ← Complex.norm_of_nonneg hpos.le, ← norm_div, ← hcast]
+      simpa using ht
+    refine ht'.le.trans (mul_le_mul_of_nonneg_left (mul_le_of_le_one_left (Real.exp_nonneg _) ?_)
       zero_le_two)
     exact inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 one_le_two)
   refine (norm_partitionGenFun_div_exp_neg_le_of_le_abs hθ1 hθ2).trans
@@ -126,16 +131,24 @@ private theorem distincts_const (n : ℕ) :
     rw [show π ^ 2 / 12 * n = (π / 2) ^ 2 * (n / 3) by ring, Real.sqrt_mul (sq_nonneg _),
       Real.sqrt_sq (by positivity)]
     ring
-  have hroot : (π ^ 2 / 12) ^ (1 / 4 : ℝ) = √π / √2 / 3 ^ (1 / 4 : ℝ) := by
-    rw [show π ^ 2 / 12 = (π / 2) ^ 2 / 3 by ring, Real.div_rpow (by positivity) (by positivity),
-      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity), ← Real.sqrt_div Real.pi_nonneg,
-      Real.sqrt_eq_rpow]
-    norm_num
-  rw [hexp, zero_div, zero_add, zero_add, hroot]
-  have h2 : √2 ^ 2 = (2 : ℝ) := Real.sq_sqrt zero_le_two
-  field_simp
-  rw [h2]
-  norm_num
+  -- Both sides are nonnegative, so it is enough to compare their fourth powers.
+  have hroot : (√2)⁻¹ * (π ^ 2 / 12) ^ (1 / 4 : ℝ) = √π / (2 * 3 ^ (1 / 4 : ℝ)) := by
+    have hrpow {x : ℝ} (hx : 0 ≤ x) : (x ^ (1 / 4 : ℝ)) ^ 4 = x := by
+      simpa using Real.rpow_inv_natCast_pow hx four_ne_zero
+    have hsqrt {x : ℝ} (hx : 0 ≤ x) : √x ^ 4 = x ^ 2 := by
+      rw [show √x ^ 4 = (√x ^ 2) ^ 2 by ring, Real.sq_sqrt hx]
+    refine (pow_left_inj₀ (by positivity) (by positivity) four_ne_zero).1 ?_
+    simp only [mul_pow, div_pow, inv_pow, hsqrt zero_le_two, hsqrt Real.pi_nonneg,
+      hrpow zero_le_three, hrpow (by positivity : 0 ≤ π ^ 2 / 12)]
+    ring
+  rw [hexp, zero_div, zero_add, zero_add]
+  calc
+    _ = (√2)⁻¹ * (π ^ 2 / 12) ^ (1 / 4 : ℝ) * Real.exp (π * √(n / 3)) /
+        (2 * √π * (n : ℝ) ^ (3 / 4 : ℝ)) := by ring
+    _ = _ := by
+      rw [hroot]
+      field_simp
+      norm_num
 
 /-- **The number of partitions into distinct parts**: the number `Q(n)` of partitions of `n` into
 distinct parts satisfies `Q(n) ∼ e^{π √(n/3)} / (4 · 3^{1/4} n^{3/4})`. -/
