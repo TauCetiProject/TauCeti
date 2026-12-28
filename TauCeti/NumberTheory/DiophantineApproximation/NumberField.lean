@@ -68,7 +68,8 @@ theorem exists_house_mul_sub_le : ∃ B : ℝ, 1 ≤ B ∧ ∀ (x : K) {Q : ℝ}
     have h₁ := congrFun (Algebra.leftMulMatrix_mulVec_repr b x (∑ i, (y i : ℚ) • b i)) i
     have h₂ : ⇑(b.repr (∑ i, (y i : ℚ) • b i)) = fun i ↦ (y i : ℚ) := by
       ext i; rw [b.repr_sum_self]
-    rw [mul_comm, ← h₁, h₂, b.repr_sum_self, Matrix.mulVec, dotProduct]
+    rw [h₂, Matrix.mulVec_apply_eq_sum] at h₁
+    rw [mul_comm _ x, ← h₁, b.repr_sum_self]
   refine ⟨∑ i, u i • e i, ∑ i, y i • e i, fun h0 ↦ hy ?_, ?_, ?_⟩
   · exact funext (Fintype.linearIndependent_iff.1 e.linearIndependent y h0)
   · rw [he]

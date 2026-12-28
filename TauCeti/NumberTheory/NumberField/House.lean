@@ -131,7 +131,8 @@ theorem house_sum_rat_smul_le {ι : Type*} {s : Finset ι} {c : ι → ℚ} (x :
   rw [Finset.sum_mul]
   refine (house_sum_le_sum_house _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
   refine house_le_of_forall_norm_embedding_le fun σ ↦ ?_
-  rw [Rat.smul_def, map_mul, map_ratCast, norm_mul, Complex.norm_ratCast, mul_comm]
+  rw [Rat.smul_def, map_mul, map_ratCast, norm_mul, Complex.norm_ratCast,
+    mul_comm |(c i : ℝ)|]
   exact mul_le_mul (norm_embedding_le_house _ σ) (hc i hi) (abs_nonneg _) (house_nonneg _)
 
 /-- Bounds on the houses of two factors bound the house of their product. -/
