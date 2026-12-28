@@ -143,7 +143,7 @@ root of unity. For even `i ≠ 0`, the `2`-primary part of `W_i(F)` has order `2
 theorem natCard_primary_two_of_isExceptional (hF : IsExceptional F)
     (hζ : IsPrimitiveRoot ζ (2 ^ a)) (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1)))
     (hi : i ≠ 0) (h2 : Even i) : Nat.card (primary F K i 2) = 2 ^ (a + padicValInt 2 i) := by
-  have hv : 1 ≤ padicValInt 2 i := one_le_padicValInt_of_dvd (by norm_num) hi h2.two_dvd
+  have hv : padicValInt 2 i ≠ 0 := by simp [hi, h2.two_dvd]
   refine natCard_primary_eq_pow_add_padicValInt hi fun m hm ↦ ?_
   rw [torsionBy_two_pow_le_iff_of_isExceptional E hF hζ hmax (by omega), Nat.add_sub_cancel_left]
 
@@ -157,7 +157,7 @@ theorem natCard_primary_two_of_not_isExceptional (hF : ¬ IsExceptional F)
     (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1))) (hi : i ≠ 0) (h2 : Even i) :
     Nat.card (primary F K i 2) = 2 ^ (a + padicValInt 2 i - 1) := by
   have ha := IsCyclotomicExtension.two_le_of_forall_not_isPrimitiveRoot F hmax
-  have hv : 1 ≤ padicValInt 2 i := one_le_padicValInt_of_dvd (by norm_num) hi h2.two_dvd
+  have hv : padicValInt 2 i ≠ 0 := by simp [hi, h2.two_dvd]
   rw [show a + padicValInt 2 i - 1 = a - 1 + padicValInt 2 i by omega]
   refine natCard_primary_eq_pow_add_padicValInt hi fun m hm ↦ ?_
   rw [torsionBy_two_pow_le_iff_of_not_isExceptional E hF hζ hmax (by omega),

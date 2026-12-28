@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
+import TauCeti.RingTheory.RootsOfUnity.PPower
 
 /-!
 # The numbers `w_i(ℚ)`
@@ -44,22 +45,17 @@ public section
 
 namespace TauCeti
 
-/-- A field with all roots of unity has those of order `ℓ ^ n`, in the form that the theorems on
-primary parts ask for. -/
-private theorem hasEnoughRootsOfUnity_pow (K : Type*) [Field K]
-    [∀ n : ℕ+, HasEnoughRootsOfUnity K n] {ℓ : ℕ} (hℓ : 0 < ℓ) (n : ℕ) :
-    HasEnoughRootsOfUnity K (ℓ ^ n) := by
-  simpa using ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨ℓ ^ n, pow_pos hℓ n⟩
-
 variable (K : Type*) [Field K] [Algebra ℚ K] [Normal ℚ K] [∀ n : ℕ+, HasEnoughRootsOfUnity K n]
   {i : ℤ}
 
-/-- For an odd prime `ℓ` such that `ℓ - 1` does not divide `i ≠ 0`, the `ℓ`-primary part of `W_i(ℚ)`
-is trivial. -/
-private theorem primary_rat_eq_bot {ℓ : ℕ} (hp : ℓ.Prime) (h2 : ℓ ≠ 2) (hi : i ≠ 0)
-    (h : ¬ ((ℓ - 1 : ℕ) : ℤ) ∣ i) : WInvariant.primary ℚ K i ℓ = ⊥ := by
+/-- For a prime `ℓ` such that `ℓ - 1` does not divide `i`, the `ℓ`-primary part of `W_i(ℚ)` is
+trivial. The condition implies that `ℓ` is odd and `i ≠ 0`. -/
+private theorem primary_rat_eq_bot {ℓ : ℕ} (hp : ℓ.Prime) (h : ¬ ((ℓ - 1 : ℕ) : ℤ) ∣ i) :
+    WInvariant.primary ℚ K i ℓ = ⊥ := by
+  have h2 : ℓ ≠ 2 := by rintro rfl; simp at h
+  have hi : i ≠ 0 := by rintro rfl; simp at h
   have : Fact ℓ.Prime := ⟨hp⟩
-  have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := hasEnoughRootsOfUnity_pow K hp.pos n
+  have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := .pow_of_forall_pnat K hp.ne_zero n
   have hcard := WInvariant.natCard_primary_rat K h2 hi
   rw [ite_eq_right h] at hcard
   exact Submodule.subsingleton_iff_eq_bot.1 (Nat.card_eq_one_iff_unique.1 hcard).1
@@ -68,12 +64,12 @@ private theorem primary_rat_eq_bot {ℓ : ℕ} (hp : ℓ.Prime) (h2 : ℓ ≠ 2)
 theorem wInvariant_rat_of_odd (hi : Odd i) : wInvariant ℚ K i = 2 := by
   have hi0 : i ≠ 0 := by rintro rfl; simp at hi
   have := WInvariant.finite_of_numberField ℚ K hi0
-  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) := hasEnoughRootsOfUnity_pow K two_pos n
+  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) := .pow_of_forall_pnat K two_ne_zero n
   rw [wInvariant_eq_prod_primary_of_forall_notMem (S := {2}) (by simp [Nat.prime_two]),
     Finset.prod_singleton, WInvariant.natCard_primary_two_rat K hi0, ite_eq_left hi]
   intro ℓ hp h2
   rw [Finset.mem_singleton] at h2
-  refine primary_rat_eq_bot K hp h2 hi0 fun h ↦ Int.not_even_iff_odd.2 hi ?_
+  refine primary_rat_eq_bot K hp fun h ↦ Int.not_even_iff_odd.2 hi ?_
   exact ((Int.even_natCast _).2 (hp.even_sub_one h2)).trans_dvd h
 
 /-- **The numbers `w_i(ℚ)` for even `i ≠ 0`.** The number `w_i(ℚ)` is the product of
@@ -84,7 +80,7 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
       ∏ ℓ ∈ Finset.range (i.natAbs + 2) with ℓ.Prime ∧ ℓ ≠ 2 ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i,
         ℓ ^ (1 + padicValInt ℓ i) := by
   have := WInvariant.finite_of_numberField ℚ K hi
-  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) := hasEnoughRootsOfUnity_pow K two_pos n
+  have (n : ℕ) : HasEnoughRootsOfUnity K (2 ^ n) := .pow_of_forall_pnat K two_ne_zero n
   rw [wInvariant_eq_prod_primary_of_forall_notMem (S := insert 2 (Finset.filter
     (fun ℓ : ℕ ↦ ℓ.Prime ∧ ℓ ≠ 2 ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i) (Finset.range (i.natAbs + 2)))),
     Finset.prod_insert (by simp), WInvariant.natCard_primary_two_rat K hi,
@@ -93,14 +89,14 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
     refine Finset.prod_congr rfl fun ℓ hℓ ↦ ?_
     obtain ⟨-, hp, hℓ2, hdvd⟩ := Finset.mem_filter.1 hℓ
     have : Fact ℓ.Prime := ⟨hp⟩
-    have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := hasEnoughRootsOfUnity_pow K hp.pos n
+    have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := .pow_of_forall_pnat K hp.ne_zero n
     rw [WInvariant.natCard_primary_rat K hℓ2 hi, ite_eq_left hdvd]
   · intro ℓ hℓ
     rcases Finset.mem_insert.1 hℓ with rfl | hℓ
     exacts [Nat.prime_two, (Finset.mem_filter.1 hℓ).2.1]
   · intro ℓ hp hℓ
     simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_range, not_or, not_and] at hℓ
-    refine primary_rat_eq_bot K hp hℓ.1 hi fun hdvd ↦ hℓ.2 ?_ hp hℓ.1 hdvd
+    refine primary_rat_eq_bot K hp fun hdvd ↦ hℓ.2 ?_ hp hℓ.1 hdvd
     have := Nat.le_of_dvd (Int.natAbs_pos.2 hi) (Int.natCast_dvd.1 hdvd)
     omega
 

@@ -10,6 +10,9 @@ public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
+import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
+import TauCeti.RingTheory.RootsOfUnity.Eighth
 
 /-!
 # Checks for exceptional fields
@@ -38,9 +41,7 @@ example : IsExceptional ℚ := .rat
 example : ¬ IsExceptional (CyclotomicField 4 ℚ) := by
   have : IsCyclotomicExtension {4} ℚ (CyclotomicField 4 ℚ) :=
     CyclotomicField.isCyclotomicExtension 4 ℚ
-  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ (CyclotomicField 4 ℚ)
-  refine IsExceptional.not_of_sqrt_neg_one_mem ⟨IsCyclotomicExtension.zeta 4 ℚ _, ?_⟩
-  exact (hζ.pow (by norm_num) (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right.symm.trans (sq _)
+  exact IsExceptional.not_of_sqrt_neg_one_mem (IsCyclotomicExtension.isSquare_neg_one ℚ _)
 
 section SqrtNegSeven
 
@@ -68,19 +69,15 @@ local instance factNotIsSquareNegTwo : Fact (¬ IsSquare (-2 : ℚ)) :=
 example : IsTotallyComplex (QuadraticAlgebra ℚ (-2) 0) :=
   QuadraticAlgebra.isTotallyComplex_iff.2 (by norm_num)
 
-example : ¬ IsSquare (-1 : QuadraticAlgebra ℚ (-2) 0) := by
-  rintro ⟨x, hx⟩
-  -- `(a + b √-2) ^ 2 = -1` forces `a b = 0`, and then `a ^ 2 = -1` or `2 b ^ 2 = 1`.
-  have h1 : -1 = x.re * x.re + -(2 * x.im * x.im) := by
-    simpa [QuadraticAlgebra.re_one] using congrArg QuadraticAlgebra.re hx
-  have h2 : 0 = x.re * x.im + x.im * x.re := by
-    simpa [QuadraticAlgebra.im_one] using congrArg QuadraticAlgebra.im hx
-  rcases mul_eq_zero.1 (by linarith : x.re * x.im = 0) with h | h
-  · rw [h] at h1
-    have h3 : IsSquare ((2 : ℕ) : ℚ) := ⟨2 * x.im, by push_cast; linear_combination (-2) * h1⟩
-    exact Nat.prime_two.prime.not_isSquare (Rat.isSquare_natCast_iff.1 h3)
-  · rw [h] at h1
-    nlinarith [sq_nonneg x.re]
+/-- A square root of `-1` would give a primitive eighth root of unity, of degree `4` over `ℚ`. -/
+example : ¬ IsSquare (-1 : QuadraticAlgebra ℚ (-2) 0) := fun h ↦ by
+  obtain ⟨x, hx⟩ := h.exists_sq
+  have hs : (QuadraticAlgebra.omega : QuadraticAlgebra ℚ (-2) 0) ^ 2 = -2 := by
+    rw [sq, QuadraticAlgebra.omega_mul_omega_eq_algebraMap]; simp
+  have hζ := isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs
+  have h := hζ.lcm_totient_le_finrank_rat hζ
+  rw [QuadraticAlgebra.finrank_eq_two] at h
+  exact absurd h (by decide)
 
 example : ¬ IsExceptional (QuadraticAlgebra ℚ (-2) 0) :=
   IsExceptional.not_of_sqrt_neg_two_mem

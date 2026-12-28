@@ -260,7 +260,8 @@ theorem finrank_four_eq_one_iff (F E : Type*) [Field F] [Field E] [Algebra F E]
 theorem finrank_four_eq_two {F : Type*} [Field F] (h : ¬ IsSquare (-1 : F)) (E : Type*) [Field E]
     [Algebra F E] [IsCyclotomicExtension {4} F E] : Module.finrank F E = 2 := by
   have : FiniteDimensional F E := finiteDimensional {4} F E
-  have hle : Module.finrank F E ≤ 2 := finrank_le_totient (n := 4) F E
+  have hle : Module.finrank F E ≤ 2 :=
+    (finrank_le_totient (n := 4) F E).trans_eq (by decide)
   have hpos : 0 < Module.finrank F E := Module.finrank_pos
   have hne := mt (finrank_four_eq_one_iff F E).1 h
   omega
