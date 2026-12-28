@@ -46,15 +46,16 @@ variable (A : AbelianScheme (Spec (.of ℂ))) [IsCommMonObj A.toOver]
 zero**: an endomorphism acts through its tangent map. -/
 noncomputable def tangentEnd :
     CategoryTheory.End (CommGrp.mk A.toOver) →+* Module.End ℂ A.toAbelianVariety.TangentSpace :=
-  (AbelianVariety.End.tangentSpaceRingHom A.toAbelianVariety).comp A.toAbelianVarietyEnd
+  (AbelianVariety.End.tangentSpaceRingHom A.toAbelianVariety).comp
+    (A.toAbelianVarietyEnd : _ →+* AbelianVariety.End A.toAbelianVariety)
 
 /-- An endomorphism acts on the tangent space through its tangent map. -/
 theorem tangentEnd_apply (e : CategoryTheory.End (CommGrp.mk A.toOver)) :
     A.tangentEnd e =
       AbelianVariety.tangentSpaceMap
         (toAbelianVarietyHom ((homEquivCommGrp A A).symm e.asHom)) := by
-  rw [tangentEnd, RingHom.comp_apply, AbelianVariety.End.tangentSpaceRingHom_apply,
-    toHom_toAbelianVarietyEnd]
+  rw [tangentEnd, RingHom.comp_apply, RingHom.coe_coe,
+    AbelianVariety.End.tangentSpaceRingHom_apply, toHom_toAbelianVarietyEnd]
 
 /-- **The exponential map commutes with endomorphisms**: `exp (e v) = e (exp v)`. -/
 @[simp]
@@ -89,15 +90,6 @@ variable {A} {O : Type*} [NonAssocSemiring O]
 noncomputable abbrev tangentAction (ρ : O →+* CategoryTheory.End (CommGrp.mk A.toOver)) :
     O →+* Module.End ℂ A.toAbelianVariety.TangentSpace :=
   A.tangentEnd.comp ρ
-
-/-- The exponential map commutes with a ring action. Not a simp lemma: `simp` proves it from
-`tangentExp_tangentEnd`. -/
-theorem tangentExp_tangentAction (ρ : O →+* CategoryTheory.End (CommGrp.mk A.toOver)) (a : O)
-    (v : A.toAbelianVariety.TangentSpace) :
-    A.tangentExp (tangentAction ρ a v) =
-      .ofMul (map (ρ a).asHom.hom.hom.hom.left (Over.w (ρ a).asHom.hom.hom.hom)
-        (A.tangentExp v).toMul) :=
-  A.tangentExp_tangentEnd (ρ a) v
 
 /-- The period lattice is stable under a ring action. -/
 theorem tangentAction_mem_tangentPeriodLattice

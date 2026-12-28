@@ -35,7 +35,8 @@ The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
   type are those that occur in `T₀A`, and each occurs once.
 * `exists_isUniformization_tangentCMType`: the uniformisation by `ℂ^Φ`.
 * `exists_quotientEquiv_tangentCMType`: the isomorphism of topological groups `ℂ^Φ / 𝔟 ≃ A(ℂ)`.
-* `exists_firstHomology_linearEquiv`: `ℚ ⊗ H₁(A(ℂ); ℤ) ≃ L`, compatibly with the actions of `𝓞 L`.
+* `exists_rational_firstHomology_linearEquiv`: `ℚ ⊗ H₁(A(ℂ); ℤ) ≃ L`, compatibly with the
+  actions of `𝓞 L`.
 
 ## References
 
@@ -74,7 +75,7 @@ theorem action_injective (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ)
       exact Nat.pos_of_ne_zero hA
   have h : Function.Injective (A.tangentEnd ∘ ρ) := by
     rw [← RingHom.coe_comp]
-    exact CMType.action_injective (tangentAction ρ)
+    exact (tangentAction ρ).action_injective
   exact h.of_comp
 
 variable (hL : finrank ℚ L = 2 * A.relativeDimension (IsLocalRing.closedPoint ℂ))
@@ -95,7 +96,7 @@ include hL in
 private theorem exists_span_range_tangentAction_eq_top :
     ∃ v : A.toAbelianVariety.TangentSpace,
       Submodule.span ℝ (Set.range fun a : 𝓞 L ↦ tangentAction ρ a v) = ⊤ :=
-  CMType.exists_span_range_action_eq_top (ρ := tangentAction ρ)
+  TauCeti.NumberField.exists_span_range_action_eq_top (ρ := tangentAction ρ)
     (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv) A.span_tangentPeriodLattice
     (finrank_tangentPeriodLattice_eq hL)
 
@@ -111,15 +112,16 @@ def tangentCMType : CMType L :=
 variable {ρ hL}
 
 /-- The embeddings in the CM type are those that occur in the tangent space. -/
+@[simp]
 theorem mem_tangentCMType {σ : L →+* ℂ} :
-    σ ∈ tangentCMType ρ hL ↔ CMType.actionEigenspace (tangentAction ρ) σ ≠ ⊥ :=
+    σ ∈ tangentCMType ρ hL ↔ (tangentAction ρ).actionEigenspace σ ≠ ⊥ :=
   CMType.mem_ofAction
 
 /-- **Every embedding in the CM type occurs exactly once** in the tangent space. -/
 theorem finrank_actionEigenspace_of_mem_tangentCMType {σ : L →+* ℂ}
     (hσ : σ ∈ tangentCMType ρ hL) :
-    finrank ℂ (CMType.actionEigenspace (tangentAction ρ) σ) = 1 :=
-  CMType.finrank_actionEigenspace (exists_span_range_tangentAction_eq_top ρ hL)
+    finrank ℂ ((tangentAction ρ).actionEigenspace σ) = 1 :=
+  RingHom.finrank_actionEigenspace (exists_span_range_tangentAction_eq_top ρ hL)
     (mem_tangentCMType.1 hσ)
 
 variable (ρ hL)
@@ -154,12 +156,14 @@ theorem exists_isUniformization_tangentCMType [Fintype (tangentCMType ρ hL)] :
   let G := (F.trans E.symm).toContinuousLinearEquiv
   let e := A.uniformization.comp G.toLinearEquiv.toAddMonoidHom
   have he (z : tangentCMType ρ hL → ℂ) : e z = A.tangentExp (F z) := by
-    have h : E (G z) = F z := E.apply_symm_apply (F z)
-    rw [← h]
-    exact (tangentExp_toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization _).symm
+    -- Both facts hold by definition of the composites `e` and `G`.
+    have he' : e z = A.uniformization (G z) := rfl
+    have hG : G z = E.symm (F z) := rfl
+    rw [he', ← tangentExp_toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization, hG,
+      E.apply_symm_apply]
   refine ⟨e, 𝔟, A.isUniformization_uniformization.comp_continuousLinearEquiv G, h𝔟,
     fun a z ↦ ?_, fun z ↦ ?_⟩
-  · rw [he, he, hF, tangentExp_tangentAction]
+  · rw [he, he, hF, RingHom.comp_apply, tangentExp_tangentEnd]
   · rw [he, ← mem_tangentPeriodLattice_iff]
     exact hmem z
 
@@ -182,8 +186,8 @@ theorem exists_quotientEquiv_tangentCMType :
   have hK : e.ker = (𝔟 : Submodule (𝓞 L) L).toAddSubgroup.map
       (tangentCMType ρ hL).evaluation.toAddMonoidHom :=
     AddSubgroup.ext fun z ↦ by
-      rw [AddMonoidHom.mem_ker, hker, AddSubgroup.mem_map]
-      exact Iff.rfl
+      simp only [AddMonoidHom.mem_ker, hker, AddSubgroup.mem_map, Submodule.mem_toAddSubgroup,
+        FractionalIdeal.mem_coeToSubmodule, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
   refine ⟨𝔟, h𝔟, ?_⟩
   rw [← hK]
   exact ⟨he.quotientKerEquiv, fun a z ↦ by
@@ -195,13 +199,20 @@ include hL in
 /-- **The rational period lattice is one-dimensional over `L`**: there is an isomorphism
 `ℚ ⊗ Λ ≃ L`, for the period lattice `Λ` in the tangent space, that takes the action of `a : 𝓞 L` to
 multiplication by `a`. -/
-theorem exists_tangentPeriodLattice_linearEquiv :
+theorem exists_rational_tangentPeriodLattice_linearEquiv :
     ∃ J : ℚ ⊗[ℤ] A.tangentPeriodLattice ≃ₗ[ℚ] L, ∀ (a : 𝓞 L) (x : A.tangentPeriodLattice),
       J (1 ⊗ₜ ⟨tangentAction ρ a x, tangentAction_mem_tangentPeriodLattice ρ a x.property⟩) =
-        a * J (1 ⊗ₜ x) :=
-  CMType.exists_rational_linearEquiv (ρ := tangentAction ρ)
-    (fun a _ hv ↦ tangentAction_mem_tangentPeriodLattice ρ a hv)
-    (finrank_tangentPeriodLattice_eq hL)
+        a * J (1 ⊗ₜ x) := by
+  -- The `𝓞 L`-module structure on the period lattice given by the action.
+  let _ : Module (𝓞 L) A.tangentPeriodLattice :=
+    { smul a x := ⟨tangentAction ρ a x, tangentAction_mem_tangentPeriodLattice ρ a x.property⟩
+      one_smul x := Subtype.ext (LinearMap.congr_fun (map_one (tangentAction ρ)) x.val)
+      mul_smul a b x := Subtype.ext (LinearMap.congr_fun (map_mul (tangentAction ρ) a b) x.val)
+      smul_zero a := Subtype.ext (map_zero (tangentAction ρ a))
+      smul_add a x y := Subtype.ext (map_add (tangentAction ρ a) x.val y.val)
+      add_smul a b x := Subtype.ext (LinearMap.congr_fun (map_add (tangentAction ρ) a b) x.val)
+      zero_smul x := Subtype.ext (LinearMap.congr_fun (map_zero (tangentAction ρ)) x.val) }
+  exact TauCeti.NumberField.exists_rational_linearEquiv (finrank_tangentPeriodLattice_eq hL)
 
 omit [IsCommMonObj A.toOver] in
 /-- `firstHomologyEquivPeriodLattice_singularHomologyMap` for a morphism `g` over `Spec ℂ` that is
@@ -219,7 +230,7 @@ include hL in
 /-- **The rational first homology is one-dimensional over `L`**: there is an isomorphism
 `ℚ ⊗ H₁(A(ℂ); ℤ) ≃ L` that takes the map induced by the endomorphism `ρ a` of `A`, for `a : 𝓞 L`,
 to multiplication by `a`. -/
-theorem exists_firstHomology_linearEquiv :
+theorem exists_rational_firstHomology_linearEquiv :
     ∃ J : ℚ ⊗[ℤ]
         (((singularChains ℤ).obj (TopCat.of (Points (R := ℂ) A.toOver.hom))).homology 1) ≃ₗ[ℚ] L,
       ∀ (a : 𝓞 L)
@@ -227,7 +238,7 @@ theorem exists_firstHomology_linearEquiv :
         J (1 ⊗ₜ ContinuousMap.singularHomologyMap ℤ 1
           ⟨map (R := ℂ) (ρ a).asHom.hom.hom.hom.left (Over.w (ρ a).asHom.hom.hom.hom),
             continuous_map _ _⟩ c) = a * J (1 ⊗ₜ c) := by
-  obtain ⟨J, hJ⟩ := exists_tangentPeriodLattice_linearEquiv ρ hL
+  obtain ⟨J, hJ⟩ := exists_rational_tangentPeriodLattice_linearEquiv ρ hL
   let P := A.firstHomologyEquivPeriodLattice.trans A.periodLatticeEquiv
   have hPc (c) : P c = A.periodLatticeEquiv (A.firstHomologyEquivPeriodLattice c) := rfl
   refine ⟨(TensorProduct.AlgebraTensorModule.congr (.refl ℚ ℚ) P).trans J, fun a c ↦ ?_⟩
@@ -238,8 +249,8 @@ theorem exists_firstHomology_linearEquiv :
     refine Subtype.ext ?_
     rw [hPc, firstHomologyEquivPeriodLattice_singularHomologyMap_of_eq
         (toOverHom_homEquivCommGrp_symm_apply (ρ a).asHom),
-      coe_periodLatticeEquiv_periodLatticeMap, ← tangentEnd_apply]
-    exact rfl
+      coe_periodLatticeEquiv_periodLatticeMap, ← tangentEnd_apply, ← hPc,
+      ← RingHom.comp_apply A.tangentEnd ρ a]
   rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     TensorProduct.AlgebraTensorModule.congr_tmul, TensorProduct.AlgebraTensorModule.congr_tmul, hP]
   exact hJ a (P c)
