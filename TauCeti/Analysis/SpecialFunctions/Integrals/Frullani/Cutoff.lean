@@ -21,14 +21,14 @@ a cutoff.
 
 Integrating along rays in polar coordinates gives the version in a real normed space `E` of
 dimension `d`: if `w` is a cutoff on `E` equal to one near the origin and `f` is homogeneous of
-degree `-d`, then `∫ (w x - w (r x)) f x dx = log r ∫ f dσ`, where `σ` is the measure on the unit
-sphere.
+degree `-d`, then `∫ (w x - w (r x)) f x dx = log r ∫ f dσ`, provided that `(w x - w (r x)) f x` is
+integrable. Here `σ` is the measure on the unit sphere.
 
 ## Main results
 
 * `TauCeti.integral_Ioi_inv_mul_sub_comp_mul_eq_log`: `∫₀^∞ (g ρ - g (r ρ)) dρ / ρ = log r`.
 * `TauCeti.integral_sub_comp_smul_smul_eq_log_smul`: the integral `∫ (w x - w (r x)) f x dx` is
-  `log r ∫ f dσ`.
+  `log r ∫ f dσ`, provided that its integrand is integrable.
 -/
 
 public section
@@ -77,7 +77,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **The logarithm in the scaling of a function of critical homogeneity.** Let `f` be homogeneous
 of degree `-d` on a space of dimension `d`, and let `w` be a cutoff equal to one near the origin.
-Then `∫ (w x - w (r x)) f x dx = log r ∫ f dσ`, the last integral being over the unit sphere. -/
+Then `∫ (w x - w (r x)) f x dx = log r ∫ f dσ`, provided that `(w x - w (r x)) f x` is integrable.
+The last integral is over the unit sphere. -/
 theorem integral_sub_comp_smul_smul_eq_log_smul (hw : Continuous w) (hwc : HasCompactSupport w)
     (hw1 : ∀ᶠ x in 𝓝 0, w x = 1)
     (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ (-finrank ℝ E : ℝ) • f x) {r : ℝ} (hr : 0 < r)
