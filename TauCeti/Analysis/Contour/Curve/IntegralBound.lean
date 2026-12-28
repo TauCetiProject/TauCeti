@@ -23,6 +23,7 @@ to raw curves whose derivative is only interval-integrable.
 ## Main results
 
 * `TauCeti.Contour.norm_integral_inv_sub_smul_le` — the `(∫ ‖g‖ ∂μ) / (‖w‖ - R)` decay bound.
+* `TauCeti.Contour.tendsto_integral_inv_sub_smul_cobounded` — vanishing at infinity.
 
 ## Provenance
 
@@ -35,9 +36,9 @@ oriented interval with an arbitrary interval-integrable weight `g`, and bounding
 
 public section
 
-open MeasureTheory Set
+open Bornology Filter MeasureTheory Set
 
-open scoped Interval
+open scoped Interval Topology
 
 namespace TauCeti.Contour
 
@@ -57,5 +58,17 @@ theorem norm_integral_inv_sub_smul_le {γ : ℝ → 𝕜} {g : ℝ → E} {μ : 
   rw [norm_smul, norm_inv, inv_mul_eq_div]
   gcongr
   linarith [hR t ht, norm_sub_norm_le w (γ t), norm_sub_rev w (γ t)]
+
+/-- For a bounded curve and an interval-integrable weight, the Cauchy-type integral tends to
+zero as the evaluation point escapes every bounded set. -/
+theorem tendsto_integral_inv_sub_smul_cobounded {γ : ℝ → 𝕜} {g : ℝ → E} {μ : Measure ℝ}
+    {a b R : ℝ} (hg : IntervalIntegrable g μ a b) (hR : ∀ t ∈ Ι a b, ‖γ t‖ ≤ R) :
+    Tendsto (fun w ↦ ∫ t in a..b, (γ t - w)⁻¹ • g t ∂μ) (cobounded 𝕜) (𝓝 0) := by
+  have hlim : Tendsto (fun w : 𝕜 ↦ ‖w‖ - R) (cobounded 𝕜) atTop := by
+    simpa only [sub_eq_add_neg] using
+      tendsto_atTop_add_const_right _ (-R) (tendsto_norm_cobounded_atTop (E := 𝕜))
+  refine squeeze_zero_norm' ?_ (hlim.const_div_atTop (∫ t in Ι a b, ‖g t‖ ∂μ))
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop R] with w hw
+  exact norm_integral_inv_sub_smul_le hg hR hw
 
 end TauCeti.Contour

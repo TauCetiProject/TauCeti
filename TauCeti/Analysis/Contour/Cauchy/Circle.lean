@@ -183,18 +183,12 @@ If `f` is not circle integrable, the integral is `0` for every `s`. -/
 theorem tendsto_circleIntegral_sub_inv_smul_left_cobounded (f : ℂ → E) (c : ℂ) (r : ℝ) :
     Tendsto (fun s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w) (cobounded ℂ) (𝓝 0) := by
   by_cases hf : CircleIntegrable f c r
-  · let R := ‖c‖ + |r|
-    have hlim : Tendsto (fun s : ℂ ↦ ‖s‖ - R) (cobounded ℂ) atTop := by
-      simpa only [sub_eq_add_neg] using
-        tendsto_atTop_add_const_right _ (-R) (tendsto_norm_cobounded_atTop (E := ℂ))
-    refine squeeze_zero_norm' ?_ (hlim.const_div_atTop
-      (∫ θ in uIoc 0 (2 * π), ‖deriv (circleMap c r) θ • f (circleMap c r θ)‖))
-    filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop R] with s hs
-    rw [circleIntegral_sub_inv_smul_eq_neg, norm_neg, circleIntegral]
-    simp_rw [smul_comm (deriv (circleMap c r) _)]
-    exact norm_integral_inv_sub_smul_le (γ := circleMap c r) hf.out
-      (fun θ _ ↦ norm_le_of_mem_closedBall (sphere_subset_closedBall
-        (circleMap_mem_sphere' c r θ))) hs
+  · simp_rw [circleIntegral_sub_inv_smul_eq_neg, circleIntegral,
+      smul_comm (deriv (circleMap c r) _)]
+    simpa only [neg_zero] using
+      (tendsto_integral_inv_sub_smul_cobounded (γ := circleMap c r) (R := ‖c‖ + |r|) hf.out
+        (fun θ _ ↦ norm_le_of_mem_closedBall (sphere_subset_closedBall
+          (circleMap_mem_sphere' c r θ)))).neg
   · simpa only [circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable hf] using
       tendsto_const_nhds
 

@@ -78,7 +78,7 @@ theorem dixonH2_norm_le {R M : ℝ}
 
 /-- **A `C / (‖w‖ - R)` bound forces decay along `cocompact`.** If `‖F w‖ ≤ C / (‖w‖ - R)` for every
 `w` with `R < ‖w‖`, then `F` tends to `0` along `cocompact ℂ`: outside a large closed ball the bound
-drops below any `ε > 0`. Shared scaffolding for the uniform and `L¹` decay lemmas below. -/
+drops below any `ε > 0`. -/
 private theorem tendsto_zero_cocompact_of_norm_le_div {F : ℂ → ℂ} {R C : ℝ}
     (hbound : ∀ w : ℂ, R < ‖w‖ → ‖F w‖ ≤ C / (‖w‖ - R)) :
     Tendsto F (cocompact ℂ) (nhds 0) := by
@@ -122,14 +122,15 @@ theorem dixonH2_norm_le_of_integrable {R : ℝ} (hR : ∀ t ∈ Ι a b, ‖γ t�
   rw [dixonH2_def, hcongr]
   exact norm_integral_inv_sub_smul_le hg hR hw
 
-/-- **`dixonH2 f γ a b` tends to `0` along `cocompact ℂ` (`L¹` form).** The `L¹` norm bound
-`dixonH2_norm_le_of_integrable` is already of the form `C / (‖w‖ - R)`, so
-`tendsto_zero_cocompact_of_norm_le_div` applies; the interval-integrable weight replaces the uniform
-bound of `dixonH2_tendsto_zero`. -/
+/-- **`dixonH2 f γ a b` tends to `0` along `cocompact ℂ` (`L¹` form).** Apply the
+bounded-curve decay theorem with weight `f (γ ·) * deriv γ`. -/
 theorem dixonH2_tendsto_zero_of_integrable {R : ℝ} (hR : ∀ t ∈ Ι a b, ‖γ t‖ ≤ R)
     (hg : IntervalIntegrable (fun t ↦ f (γ t) * deriv γ t) volume a b) :
-    Tendsto (dixonH2 f γ a b) (cocompact ℂ) (nhds 0) :=
-  tendsto_zero_cocompact_of_norm_le_div fun _ hw ↦ dixonH2_norm_le_of_integrable hR hg hw
+    Tendsto (dixonH2 f γ a b) (cocompact ℂ) (nhds 0) := by
+  rw [← Metric.cobounded_eq_cocompact]
+  refine (tendsto_integral_inv_sub_smul_cobounded hg hR).congr fun w ↦ ?_
+  rw [dixonH2_def]
+  exact intervalIntegral.integral_congr fun t _ ↦ by rw [smul_eq_mul]; ring
 
 /-- **`dixonH2 f γ a b` tends to `0` along `cocompact ℂ` for a continuous curve.** For every
 `f : ℂ → ℂ` and every curve `γ` continuous on `uIcc a b`, `dixonH2 f γ a b w → 0` as `w → ∞`. -/
