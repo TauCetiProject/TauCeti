@@ -81,12 +81,6 @@ private theorem trunc_four_of_mul_eq {Z : ℚ⟦X⟧} {a b c e : ℚ}
       Polynomial.coeff_C_mul_X, Polynomial.coeff_one] <;>
     simp [h₀, h₁, h₂, h₃]
 
-/-- The coefficients of `1 - c X + e X²` vanish from `X³` on. -/
-private theorem coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le {c e : ℚ} {n : ℕ} (hn : 3 ≤ n) :
-    coeff n (1 - C c * X + C e * X ^ 2 : ℚ⟦X⟧) = 0 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp [coeff_one, coeff_X_pow]
-
 /-- If `Z (1 - 3 X + X²) = 1 - c X + X²`, then `zₙ = (3 - c) F₂ₙ` for `n ≠ 0`, where `F` is the
 sequence of Fibonacci numbers. -/
 private theorem coeff_eq_mul_fib {Z : ℚ⟦X⟧} {c : ℚ}

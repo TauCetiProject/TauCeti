@@ -27,6 +27,8 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
   degree less than `d` if and only if `f` satisfies the recurrence.
 * `PowerSeries.exists_coe_mul_mk_eq_iff`: `Q * ∑ f(n) Xⁿ` is a polynomial of degree less than `d` if
   and only if `f` satisfies the recurrence.
+* `PowerSeries.coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le`: over a ring, the coefficients of
+  `1 - a X + b X²` vanish from `X ^ 3` on.
 * `PowerSeries.coeff_add_two_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq`: over a commutative ring,
   if `Z (1 - a X + b X²) = P`, then `zₙ₊₂ = a zₙ₊₁ - b zₙ + pₙ₊₂`.
 * `PowerSeries.coeff_eq_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq`: if moreover the coefficients
@@ -94,6 +96,18 @@ theorem exists_coe_mul_mk_eq_iff {Q : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ d) (
 end Semiring
 
 /-! ### Recurrences of order two -/
+
+section Ring
+
+variable [Ring R] {a b : R}
+
+/-- The coefficients of `1 - a X + b X²` vanish from `X³` on. -/
+theorem coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le {n : ℕ} (hn : 3 ≤ n) :
+    coeff n (1 - C a * X + C b * X ^ 2) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp [coeff_one, coeff_X_pow]
+
+end Ring
 
 section CommRing
 
