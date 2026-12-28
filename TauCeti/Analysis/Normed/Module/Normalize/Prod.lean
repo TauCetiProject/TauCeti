@@ -70,7 +70,7 @@ private theorem exists_prodDirection_eq_smul (x : E) (y : F) (r : ℝ) :
   exact (normalize_smul_of_pos hc _).trans (normalize_smul_of_pos (exp_pos r) y)
 
 /-- On nonzero inputs the relative scale translates the log ratio of the radii. -/
-@[simp] theorem log_norm_div_prodDirection {x : E} {y : F}
+@[simp] theorem log_norm_snd_div_norm_fst_prodDirection {x : E} {y : F}
     (hx : x ≠ 0) (hy : y ≠ 0) (r : ℝ) :
     log (‖(prodDirection (x, y, r)).2‖ / ‖(prodDirection (x, y, r)).1‖) =
       r + log (‖y‖ / ‖x‖) := by
