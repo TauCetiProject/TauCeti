@@ -264,6 +264,20 @@ theorem quantumInteger_natCast_succ {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     quantumInteger q (n + 1) = q⁻¹ * quantumInteger q n + q ^ n := by
   rw [quantumInteger_add, quantumInteger_one hq, zpow_neg_one, zpow_natCast, mul_one, add_comm]
 
+/-- The normalised recurrence `[n + 1]_q q^(-n) - [n]_q q^(-(n+1)) = 1`.
+
+This is the identity behind the coefficients of the power-commutator formulas of a rank-one
+quantum group: passing from `E F^n` to `E F^(n+1)` adds one defining commutator, and the two
+quantum-integer coefficients differ by exactly that. Substituting `q⁻¹` for `q` gives the
+companion form with positive powers, which is the coefficient recurrence for the inverse
+group-like generator. -/
+theorem quantumInteger_succ_mul_inv_pow_sub {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
+    quantumInteger q (n + 1) * q⁻¹ ^ n - quantumInteger q n * q⁻¹ ^ (n + 1) = 1 := by
+  have hq0 := ne_zero_of_sub_inv_ne_zero hq
+  have hpow : q ^ n * q⁻¹ ^ n = 1 := by rw [← mul_pow, mul_inv_cancel₀ hq0, one_pow]
+  rw [quantumInteger_natCast_succ hq n, pow_succ]
+  linear_combination hpow
+
 /-- `[m + 2]_q q^(m+1) = [m + 1]_q q^m + q^(2(m+1))`. -/
 theorem quantumInteger_succ_mul_zpow {q : K} (hq1 : q - q⁻¹ ≠ 0) (m : ℕ) :
     quantumInteger q ((m + 1 : ℕ) + 1) * q ^ ((m + 1 : ℕ) : ℤ) =
