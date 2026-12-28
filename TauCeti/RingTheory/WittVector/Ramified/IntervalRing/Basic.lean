@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
 
 /-!
@@ -86,7 +87,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing UniformSpace TauCeti.Huber
+open _root_.IsLocalRing UniformSpace TauCeti.Huber
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -308,11 +309,7 @@ theorem algebraMap_intervalRing_eq_zero_or_isUnit (a : O) :
     algebraMap O B a = 0 ∨ IsUnit (algebraMap O B a) := by
   by_cases h : FiniteMultiplicity π a
   · obtain ⟨x, hx, hπx⟩ := h.exists_eq_pow_mul_and_not_dvd
-    have hx' : IsUnit x := by
-      by_contra hu
-      rw [← mem_nonunits_iff, ← mem_maximalIdeal, (Fact.out : maximalIdeal O = Ideal.span {π}),
-        Ideal.mem_span_singleton] at hu
-      exact hπx hu
+    have hx' : IsUnit x := (TauCeti.IsLocalRing.isUnit_iff_not_dvd Fact.out).2 hπx
     rw [hx, map_mul, map_pow]
     exact .inr (((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow
       _).mul (hx'.map _))
