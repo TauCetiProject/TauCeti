@@ -91,6 +91,13 @@ theorem doubleTwistPhi_two_mul_add_one (j : ℤ) :
   have h : (2 * j + 1) / 2 = j := by omega
   simp [doubleTwistPhi, h]
 
+/-- The polynomials `Φ_k` have integer coefficients: evaluating the integral polynomial at `x`
+evaluates `Φ_k` over the ring of `x`. -/
+@[simp]
+theorem aeval_doubleTwistPhi {S : Type*} [CommRing S] [Algebra R S] (x : S) (k : ℤ) :
+    aeval x (doubleTwistPhi R k) = (doubleTwistPhi S k).eval x := by
+  obtain ⟨j, rfl | rfl⟩ := Int.even_or_odd' k <;> simp [Chebyshev.aeval_S]
+
 end TauCeti
 
 namespace Matrix.SpecialLinearGroup
