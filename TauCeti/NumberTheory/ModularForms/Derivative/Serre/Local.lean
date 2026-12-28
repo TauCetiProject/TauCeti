@@ -245,7 +245,7 @@ theorem serreIter_slash_eqOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
     simpa only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
       Matrix.SpecialLinearGroup.mapGL_smul] using
       (mdifferentiable_smul (g := (γ : GL (Fin 2) ℝ))
-        (by rw [hdet]; norm_num)).continuous
+        (by rw [Matrix.GeneralLinearGroup.val_det_apply, hdet]; norm_num)).continuous
   intro j
   induction j with
   | zero =>
