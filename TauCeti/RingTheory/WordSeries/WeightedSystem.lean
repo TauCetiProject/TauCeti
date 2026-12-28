@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RingTheory.WordSeries.Algebraic
 public import TauCeti.RingTheory.WordSeries.Schutzenberger
-public import Mathlib.Data.Matrix.Basic
-import TauCeti.RingTheory.WordSeries.Matrix
+public import TauCeti.RingTheory.WordSeries.WeightMatrix
 
 /-!
 # Hadamard products of rational and algebraic series
@@ -17,21 +16,18 @@ The Hadamard product of a rational and an algebraic series in noncommuting lette
 over every commutative ring and every alphabet. More generally, over a commutative semiring the
 Hadamard product of a recognizable and an algebraic series is algebraic.
 
-Let `μ` be a multiplicative family of square matrices `μ(w)`, indexed by the words `w`. Weighting
-the coefficients of a series `f` by `μ` gives the matrix of series whose entry `(s, t)` has the
-coefficient `μ(w) s t * ⟨f, w⟩` at `w`. This is an algebra homomorphism in `f`. An algebraic system
-is weighted by replacing each letter `x` by the matrix `μ(x) x` and each unknown `z` by a matrix of
-new unknowns `z^(s, t)`. The weighted system of a proper system is proper, and its solution consists
-of the entries of the weighted solution. So the weighted series of an algebraic series are
-algebraic, and the Hadamard product with the series of a linear representation `(μ, λ, γ)` is a
-linear combination of them.
+Let `μ` be a multiplicative family of square matrices `μ(w)`, indexed by the words `w`. The algebra
+homomorphism `TauCeti.WordSeries.weightMatrix` weights the coefficients of a series by `μ`. An
+algebraic system is weighted by replacing each letter `x` by the matrix `μ(x) x` and each unknown
+`z` by a matrix of new unknowns `z^(s, t)`. The weighted system of a proper system is proper, and
+its solution consists of the entries of the weighted solution. So the weighted series of an
+algebraic series are algebraic, and the Hadamard product with the series of a linear representation
+`(μ, λ, γ)` is a linear combination of them.
 
 ## Main definitions
 
-* `TauCeti.WordSeries.weightMatrix`: the matrix of series obtained by weighting the coefficients of
-  a series by a multiplicative family of matrices.
-* `TauCeti.WordSeries.systemWeightMatrix`: the corresponding substitution of matrices for the
-  letters and unknowns of the right sides of an algebraic system.
+* `TauCeti.WordSeries.systemWeightMatrix`: the substitution of matrices for the letters and unknowns
+  of the right sides of an algebraic system that corresponds to `TauCeti.WordSeries.weightMatrix`.
 
 ## Main results
 
@@ -50,11 +46,11 @@ linear combination of them.
   Proposition 6.6.12 and its proof, over a field and a finite alphabet.
 * A. Salomaa, M. Soittola, *Automata-Theoretic Aspects of Formal Power Series*, Springer, 1978,
   Chapter IV.
-* The definitions and the proof are adapted from the Axiom formalization of Stanley's book,
+* The definition and the proof are adapted from the Axiom formalization of Stanley's book,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, by Colin Defant (Apache-2.0):
-  `NCPowerSeries.weightMatrixAlgHom`, `matrixSystemLetter`, `matrixSystem`,
-  `IsProperAlgebraicSystem.matrixSystem`, `mapMatrix_substNC_comp_lift_matrixSystemLetter`,
+  `matrixSystemLetter`, `matrixSystem`, `IsProperAlgebraicSystem.matrixSystem`,
+  `mapMatrix_substNC_comp_lift_matrixSystemLetter`,
   `isProperAlgebraicSystem_matrixSystem_and_isAlgSystemSolution` and `isAlgebraicNC_hadamard` in
   `EnumerativeCombinatorics/NoncommutativeSeries/Hadamard.lean`. Properness is proved here with the
   affine part of a polynomial instead of the grading by word length.
@@ -71,63 +67,6 @@ variable {ι κ σ R : Type*} [Fintype σ] [DecidableEq σ]
 section CommSemiring
 
 variable [CommSemiring R] (μ : FreeMonoid ι →* Matrix σ σ R)
-
-/-- The linear map underlying `TauCeti.WordSeries.weightMatrix`. -/
-private def weightLinearMap : WordSeries ι R →ₗ[R] Matrix σ σ (WordSeries ι R) :=
-  (Matrix.ofLinearEquiv R).toLinearMap ∘ₗ
-    .pi fun s => .pi fun t => hadamardBilin (mk fun w => μ w s t)
-
-/-- Under `TauCeti.WordSeries.matrixEquiv`, weighting multiplies the coefficient at `w` by the
-matrix `μ w`. -/
-private theorem coeff_matrixEquiv_weightLinearMap (f : WordSeries ι R) (w : FreeMonoid ι) :
-    coeff w (matrixEquiv (weightLinearMap μ f)) = coeff w f • μ w := by
-  ext s t
-  simp [weightLinearMap, mul_comm]
-
-/-- The matrix of series obtained by weighting the coefficients of a series by a multiplicative
-family `μ` of matrices, as an `R`-algebra homomorphism: the entry `(s, t)` of the image of `f` has
-the coefficient `μ w s t * coeff w f` at the word `w`. -/
-def weightMatrix : WordSeries ι R →ₐ[R] Matrix σ σ (WordSeries ι R) :=
-  AlgHom.ofLinearMap (weightLinearMap μ)
-    (matrixEquiv.injective <| by
-      ext w : 1
-      rw [coeff_matrixEquiv_weightLinearMap, map_one]
-      rcases eq_or_ne w 1 with rfl | hw <;> simp [*])
-    fun f g => matrixEquiv.injective <| by
-      ext w : 1
-      rw [map_mul matrixEquiv, coeff_mul]
-      simp only [coeff_matrixEquiv_weightLinearMap, coeff_mul, Finset.sum_smul,
-        smul_mul_smul_comm, ← map_mul μ]
-      exact Finset.sum_congr rfl fun p hp => by rw [Finset.mem_mulAntidiagonal.1 hp]
-
-/-- The entries of the weighted matrix of `f` are Hadamard products with `f`. -/
-theorem weightMatrix_apply (f : WordSeries ι R) (s t : σ) :
-    weightMatrix μ f s t = hadamard (mk fun w => μ w s t) f := by
-  simp [weightMatrix, weightLinearMap]
-
-@[simp] theorem coeff_weightMatrix (f : WordSeries ι R) (s t : σ) (w : FreeMonoid ι) :
-    coeff w (weightMatrix μ f s t) = μ w s t * coeff w f := by
-  simp [weightMatrix_apply]
-
-@[simp] theorem constantCoeff_weightMatrix (f : WordSeries ι R) (s t : σ) :
-    constantCoeff (weightMatrix μ f s t) = (1 : Matrix σ σ R) s t * constantCoeff f := by
-  simp [constantCoeff_apply]
-
-/-- The weighted matrix of a constant is the scalar matrix of this constant. -/
-@[simp] theorem weightMatrix_C (r : R) : weightMatrix μ (C r) = Matrix.diagonal fun _ => C r := by
-  simpa only [algebraMap_eq_C, Matrix.algebraMap_eq_diagonal, Pi.algebraMap_def] using
-    (weightMatrix μ).commutes r
-
-/-- The weighted matrix of a multiple `r w` of a word is `r μ(w) w`. -/
-@[simp] theorem weightMatrix_monomial (w : FreeMonoid ι) (r : R) (s t : σ) :
-    weightMatrix μ (monomial w r) s t = monomial w (μ w s t * r) := by
-  simp [weightMatrix_apply]
-
-/-- The weighted matrix of a letter `x` is `μ(x) x`. -/
-@[simp] theorem weightMatrix_X (i : ι) (s t : σ) :
-    weightMatrix μ (X i) s t = μ (.of i) s t • X i := by
-  ext w
-  by_cases hw : w = .of i <;> simp [hw]
 
 /-- The substitution that weights the right sides of an algebraic system by a multiplicative family
 `μ` of matrices: the `R`-algebra homomorphism that sends each letter `xᵢ = Sum.inl i` to the matrix
@@ -211,15 +150,6 @@ theorem IsAlgebraicSeries.weightMatrix (hf : IsAlgebraicSeries f) (s t : σ) :
   refine (isAlgebraicSeries_congr fun w hw => ?_).1 h
   rw [coeff_weightMatrix, coeff_weightMatrix, ← hf]
   simp [hw]
-
-/-- The Hadamard product with the series of a linear representation `(μ, λ, γ)` is the linear
-combination of the entries of the weighted matrix with the coefficients `λ s * γ t`. -/
-theorem LinearRepresentation.toSeries_hadamard (L : LinearRepresentation ι R σ)
-    (g : WordSeries ι R) :
-    hadamard L.toSeries g = ∑ s, ∑ t, (L.row s * L.col t) • WordSeries.weightMatrix L.μ g s t := by
-  ext w
-  simp [dotProduct, Matrix.mulVec_apply_eq_sum, Finset.mul_sum, Finset.sum_mul, mul_assoc,
-    mul_left_comm]
 
 /-- The Hadamard product of a recognizable and an algebraic series is algebraic. -/
 theorem IsRecognizable.isAlgebraicSeries_hadamard (hf : IsRecognizable f)
