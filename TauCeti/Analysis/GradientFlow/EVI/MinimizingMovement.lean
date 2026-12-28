@@ -45,7 +45,7 @@ regularization estimates which characterize `EVI_m` solutions
 
 Convergence of the interpolants is a hypothesis of
 `TauCeti.isEVISolution_of_forall_mem_moreauYosidaResolvent`, and so is continuity of the limit
-curve. For a generalized minimizing movement of a coercive energy
+curve. For a generalized minimizing movement of an energy that never takes the value `⊥`
 (`TauCeti.IsGeneralizedMinimizingMovement`, for the metric convergence) the limit is absolutely
 continuous, so it is an `EVI_m` solution (`TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`).
 By uniqueness of `EVI_m` solutions, all generalized minimizing movements from one point agree.
@@ -78,7 +78,7 @@ hypotheses automatically whenever the effective domain is nonempty.
   piecewise constant interpolants of minimizing movements of a penalized convex energy is an
   `EVI_m` solution.
 * `TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`: generalized minimizing movements of
-  coercive penalized convex energies are `EVI_m` solutions.
+  penalized convex energies that never take the value `⊥` are `EVI_m` solutions.
 * `TauCeti.IsGeneralizedMinimizingMovement.eqOn`: two such generalized minimizing movements from
   the same point agree on `[0, ∞)`.
 * `TauCeti.exists_isEVISolution`: existence of the `EVI_m` flow from every point of finite energy
@@ -176,7 +176,7 @@ private theorem apply_le_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicon
       exact apply_ne_top_of_mem_moreauYosidaResolvent (hU k j)
         (moreauYosida_ne_top (hτ k) (edist_ne_top _ y) hy)
     have := apply_le_of_penalizedConvexAt (U := fun n ↦ U k (M k + n)) (fun n _ ↦ hk _ (hfin n))
-      (hτ k) hmτk (fun n _ ↦ hU k (M k + n)) hy hLk
+      (v := y) (hτ k) hmτk (fun n _ ↦ hU k (M k + n)) hLk
     simpa only [add_zero, L, Nat.add_sub_cancel' (hMN k)] using this
   calc φ (u t)
       ≤ liminf (fun k ↦ φ (U k (N k))) atTop :=
@@ -207,22 +207,25 @@ theorem isEVISolution_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicontin
     apply_le_of_forall_mem_moreauYosidaResolvent hφ hτ hτ0 hconv hU hlim hy hs hst
 
 /-- **Generalized minimizing movements are `EVI_m` solutions.** Let `φ` be lower semicontinuous,
-coercive, `φ_{τ₀}(x₁) > -∞` for some `τ₀ > 0`, and, for all small positive time steps, penalized
-convex with parameter `m` at every base point `w` with `φ w ≠ ⊤`. Then every generalized minimizing
-movement of `φ` for the metric convergence is an `EVI_m` solution for `φ`. -/
-theorem IsGeneralizedMinimizingMovement.isEVISolution {x₀ x₁ : X} {τ₀ : ℝ≥0}
+never equal to `⊥`, and, for all small positive time steps, penalized convex with parameter `m` at
+every base point `w` with `φ w ≠ ⊤`. Then every generalized minimizing movement of `φ` for the
+metric convergence is an `EVI_m` solution for `φ`. Coercivity need not be assumed: a resolvent step
+of finite energy attains `φ_τ(x)`, which is therefore not `-∞`. -/
+theorem IsGeneralizedMinimizingMovement.isEVISolution {x₀ : X}
     (hφ : LowerSemicontinuous φ)
     (hconv : ∀ᶠ τ in 𝓝[>] 0, ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m τ φ w)
-    (hτ₀ : 0 < τ₀) (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥)
-    (h : IsGeneralizedMinimizingMovement 𝓝 φ x₀ u) : IsEVISolution m φ u := by
+    (hbot : ∀ z, φ z ≠ ⊥) (h : IsGeneralizedMinimizingMovement 𝓝 φ x₀ u) : IsEVISolution m φ u := by
   obtain ⟨τ, U, hτ, hτ0, hU, -, ⟨S, hS⟩, hlim⟩ := isGeneralizedMinimizingMovement_iff.1 h
-  have hcont := h.continuousOn (fun _ _ _ _ hv hw ↦ (hv.edist hw).liminf_eq.ge) hτ₀ h₀
+  have h₀ : moreauYosida φ (τ 0) (U 0 0) ≠ ⊥ := by
+    rw [← (mem_moreauYosidaResolvent_iff_eq_moreauYosida.1 (hU 0 0)).2]
+    exact EReal.add_ne_bot_iff.2 ⟨hbot _, EReal.coe_ennreal_ne_bot _⟩
+  have hcont := h.continuousOn (fun _ _ _ _ hv hw ↦ (hv.edist hw).liminf_eq.ge) (hτ 0) h₀
   have hconv' : ∀ᶠ k in atTop, ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m (τ k) φ w :=
     (tendsto_nhdsWithin_iff.2 ⟨hτ0, Eventually.of_forall hτ⟩).eventually hconv
   exact isEVISolution_of_forall_mem_moreauYosidaResolvent hφ hτ hτ0
     (hconv'.mono fun _ h _ ↦ h _) hU (fun t ht ↦ hlim t ht.le) hcont
     ⟨U 0 0, ne_top_of_le_ne_top (EReal.coe_ne_top S) (hS 0)⟩
-    fun t _ ↦ apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top _ _) h₀
+    fun t _ ↦ hbot (u t)
 
 end PseudoMetricSpace
 
@@ -235,10 +238,10 @@ variable {X : Type*} [MetricSpace X] {m : ℝ} {φ : X → EReal} {u v : ℝ →
 `TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`, two generalized minimizing movements of
 `φ` from the same point, for the metric convergence, agree on `[0, ∞)`. -/
 theorem IsGeneralizedMinimizingMovement.eqOn (hφ : LowerSemicontinuous φ)
-    (hconv : ∀ᶠ τ in 𝓝[>] 0, ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m τ φ w) (hτ₀ : 0 < τ₀)
-    (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) (hu : IsGeneralizedMinimizingMovement 𝓝 φ x₀ u)
+    (hconv : ∀ᶠ τ in 𝓝[>] 0, ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m τ φ w)
+    (hbot : ∀ z, φ z ≠ ⊥) (hu : IsGeneralizedMinimizingMovement 𝓝 φ x₀ u)
     (hv : IsGeneralizedMinimizingMovement 𝓝 φ x₀ v) : EqOn u v (Ici 0) :=
-  (hu.isEVISolution hφ hconv hτ₀ h₀).eqOn (hv.isEVISolution hφ hconv hτ₀ h₀) hφ
+  (hu.isEVISolution hφ hconv hbot).eqOn (hv.isEVISolution hφ hconv hbot) hφ
     ((hu.apply_zero pure_le_nhds (fun _ _ _ _ ha hb ↦ (ha.edist hb).liminf_eq.ge)).trans
       (hv.apply_zero pure_le_nhds (fun _ _ _ _ ha hb ↦ (ha.edist hb).liminf_eq.ge)).symm)
 
@@ -264,7 +267,8 @@ theorem exists_isEVISolution (hφ : LowerSemicontinuous φ)
     (fun _ _ _ _ hv hw ↦ (hv.edist hw).liminf_eq.ge)
     (fun _ _ _ hv ↦ (hφ.le_liminf _).trans (liminf_le_liminf_of_le hv)) hseq hτ₀ h₀
     (edist_ne_top _ _) hx₀
-  exact ⟨u, hu.isEVISolution hφ hconv hτ₀ h₀, hu0⟩
+  exact ⟨u, hu.isEVISolution hφ hconv fun z ↦
+    apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ z) h₀, hu0⟩
 
 end MetricSpace
 
@@ -341,10 +345,10 @@ private theorem discrete_comparison_step {τ σ : ℝ≥0}
     (hVtop : ∀ k, φ (V k) ≠ ⊤) (hVbot : ∀ k, φ (V k) ≠ ⊥) (n k : ℕ) :
     ((σ : ℝ) * (1 + m * τ) + τ * (1 + m * σ)) * dist (U (n + 1)) (V (k + 1)) ^ 2 ≤
       σ * dist (U n) (V (k + 1)) ^ 2 + τ * dist (U (n + 1)) (V k) ^ 2 := by
-  have h1 := (hPenτ _ (hUtop n)).apply_add_le_of_mem_moreauYosidaResolvent hτ (hU n)
-    (hVtop (k + 1))
-  have h2 := (hPenσ _ (hVtop k)).apply_add_le_of_mem_moreauYosidaResolvent hσ (hV k)
-    (hUtop (n + 1))
+  have h1 := (hPenτ _ (hUtop n)).apply_add_le_of_mem_moreauYosidaResolvent
+    (v := V (k + 1)) hτ (hU n)
+  have h2 := (hPenσ _ (hVtop k)).apply_add_le_of_mem_moreauYosidaResolvent
+    (v := U (n + 1)) hσ (hV k)
   have ha : φ (U (n + 1)) = (φ (U (n + 1))).toReal :=
     (EReal.coe_toReal (hUtop (n + 1)) (hUbot (n + 1))).symm
   have hb : φ (V (k + 1)) = (φ (V (k + 1))).toReal :=
@@ -799,7 +803,7 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex [CompleteSpac
   choose Jc hJc0 hJc using fun j ↦
     have hconvj := hconv (τc j) (hτc j) ((hτc_le j).trans_lt hτ'τ₁)
     exists_forall_mem_moreauYosidaResolvent_of_penalizedConvexAt
-      hφ (hconvj x₀ hx₀) hconvj (hτc j) (hlamτc j) ((hτc_le j).trans_lt hτ'τ₀) h₀
+      hφ (hconvj x₀ hx₀) hconvj (hlamτc j) ((hτc_le j).trans_lt hτ'τ₀) h₀
   let Fc : ℕ → ℝ → X := fun j t ↦ Jc j ⌈t / (τc j : ℝ)⌉₊
   have huc : ∀ T ≥ (0 : ℝ), UniformCauchySeqOn Fc atTop (Icc 0 T) := fun T hT ↦ by
     set K : ℝ := cauchyK lam T τ' A E

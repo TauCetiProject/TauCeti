@@ -35,8 +35,7 @@ enough in general, because the squared distance from a point need not be convex 
 
 If `φ` is penalized convex at the base point `x`, then a resolvent step `y ∈ J_τ x` satisfies the
 *discrete variational inequality*
-(`TauCeti.PenalizedConvexAt.apply_add_le_of_mem_moreauYosidaResolvent`): for every `v` with
-`φ v ≠ ⊤`,
+(`TauCeti.PenalizedConvexAt.apply_add_le_of_mem_moreauYosidaResolvent`): for every `v`,
 
 `φ y + d(x, y)² / (2τ) + d(y, v)² / (2τ) + (m / 2) d(y, v)² ≤ φ v + d(x, v)² / (2τ)`.
 
@@ -215,17 +214,19 @@ theorem GeodesicallyConvex.penalizedConvex [IsCATZeroSpace X] (h : GeodesicallyC
     ring
 
 /-- **The discrete variational inequality.** If `φ` is penalized convex at the base point `x`
-with parameter `m` and time step `τ > 0`, then a resolvent step `y ∈ J_τ x` satisfies, for every `v`
-with `φ v ≠ ⊤`,
+with parameter `m` and time step `τ > 0`, then a resolvent step `y ∈ J_τ x` satisfies, for every
+`v`,
 
 `φ y + d(x, y)² / (2τ) + d(y, v)² / (2τ) + (m / 2) d(y, v)² ≤ φ v + d(x, v)² / (2τ)`.
 
 This is the implicit Euler form of the evolution variational inequality `EVI_m`. -/
 theorem PenalizedConvexAt.apply_add_le_of_mem_moreauYosidaResolvent
-    (h : PenalizedConvexAt m τ φ x) (hτ : 0 < τ) (hy : y ∈ moreauYosidaResolvent φ τ x)
-    (hv : φ v ≠ ⊤) :
+    (h : PenalizedConvexAt m τ φ x) (hτ : 0 < τ) (hy : y ∈ moreauYosidaResolvent φ τ x) :
     φ y + ((dist x y ^ 2 / (2 * τ) + dist y v ^ 2 / (2 * τ) + m / 2 * dist y v ^ 2 : ℝ) : EReal) ≤
       φ v + ((dist x v ^ 2 / (2 * τ) : ℝ) : EReal) := by
+  rcases eq_or_ne (φ v) ⊤ with hv | hv
+  · rw [hv, EReal.top_add_of_ne_bot (EReal.coe_ne_bot _)]
+    exact le_top
   have hmin := apply_add_le_apply_add_of_mem_moreauYosidaResolvent hτ hy
   have hy' : φ y ≠ ⊤ := apply_ne_top_of_mem_moreauYosidaResolvent hy
     (moreauYosida_ne_top hτ (edist_ne_top x v) hv)
@@ -254,11 +255,7 @@ theorem PenalizedConvexAt.eq_of_mem_moreauYosidaResolvent (h : PenalizedConvexAt
     (hy' : y' ∈ moreauYosidaResolvent φ τ x) (htop : φ y ≠ ⊤) (hbot : φ y ≠ ⊥) : y = y' := by
   have heq := le_antisymm (apply_add_le_apply_add_of_mem_moreauYosidaResolvent hτ hy y')
     (apply_add_le_apply_add_of_mem_moreauYosidaResolvent hτ hy' y)
-  have hy't : φ y' ≠ ⊤ := by
-    intro h'
-    rw [h', EReal.top_add_of_ne_bot (EReal.coe_ne_bot _)] at heq
-    exact htop (by simpa using heq)
-  have hvi := h.apply_add_le_of_mem_moreauYosidaResolvent hτ hy hy't
+  have hvi := h.apply_add_le_of_mem_moreauYosidaResolvent (v := y') hτ hy
   rw [← heq] at hvi
   lift φ y to ℝ using ⟨htop, hbot⟩ with a
   rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at hvi
@@ -296,7 +293,7 @@ private theorem PenalizedConvexAt.mul_dist_sq_sub_le {n : ℕ} (h : PenalizedCon
     (hτ : 0 < τ) {N : ℕ} (hU : ∀ n < N, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
     (hv : φ v ≠ ⊤) (hN : φ (U N) ≠ ⊥) {c : ℝ} (hc : φ v - φ (U N) ≤ c) (hn : n < N) :
     (1 + m * τ) * dist (U (n + 1)) v ^ 2 - dist (U n) v ^ 2 ≤ 2 * τ * c := by
-  have hvi := h.apply_add_le_of_mem_moreauYosidaResolvent hτ (hU n hn) hv
+  have hvi := h.apply_add_le_of_mem_moreauYosidaResolvent (v := v) hτ (hU n hn)
   have hmono : φ (U N) ≤ φ (U (n + 1)) :=
     Nat.decreasingInduction' (motive := fun k ↦ φ (U N) ≤ φ (U k))
       (fun k hk _ ih ↦ ih.trans (apply_le_of_mem_moreauYosidaResolvent (hU k hk))) hn le_rfl
@@ -349,8 +346,8 @@ theorem pow_mul_dist_sq_sub_le_of_penalizedConvexAt {N : ℕ}
 
 /-- **The discrete energy regularization estimate.** Let `τ > 0`, `N ≥ 1`, and let
 `U (n + 1) ∈ J_τ (U n)` for `n < N` be `N` steps of a minimizing movement sequence. Let `φ` be
-penalized convex with parameter `m`, `1 + m τ ≥ 0`, at the base points `U n` for `n < N`. For a
-point `v` with `φ v ≠ ⊤`, with `r = 1 + m τ`,
+penalized convex with parameter `m`, `1 + m τ ≥ 0`, at the base points `U n` for `n < N`. For every
+point `v`, with `r = 1 + m τ`,
 
 `φ (U N) ≤ φ v + (d(U 0, v)² - r ^ N d(U N, v)²) / (2τ ∑_{n < N} r ^ n)`.
 
@@ -358,12 +355,15 @@ For `m = 0` this is `φ (U N) ≤ φ v + (d(U 0, v)² - d(U N, v)²) / (2 N τ)`
 form of `TauCeti.IsEVISolution.apply_le`. -/
 theorem apply_le_of_penalizedConvexAt {N : ℕ} (h : ∀ n < N, PenalizedConvexAt m τ φ (U n))
     (hτ : 0 < τ) (hmτ : 0 ≤ 1 + m * τ)
-    (hU : ∀ n < N, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n)) (hv : φ v ≠ ⊤) (hN : 0 < N) :
+    (hU : ∀ n < N, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n)) (hN : 0 < N) :
     φ (U N) ≤ φ v + (((dist (U 0) v ^ 2 - (1 + m * τ) ^ N * dist (U N) v ^ 2) /
       (2 * τ * ∑ n ∈ range N, (1 + m * τ) ^ n) : ℝ) : EReal) := by
+  rcases eq_or_ne (φ v) ⊤ with hv | hv
+  · rw [hv, EReal.top_add_of_ne_bot (EReal.coe_ne_bot _)]
+    exact le_top
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hN.ne'
   have hy := hU k k.lt_succ_self
-  have hvi := (h k k.lt_succ_self).apply_add_le_of_mem_moreauYosidaResolvent hτ hy hv
+  have hvi := (h k k.lt_succ_self).apply_add_le_of_mem_moreauYosidaResolvent (v := v) hτ hy
   induction hp : φ (U (k + 1)) using EReal.rec with
   | bot => exact bot_le
   | top =>
@@ -457,12 +457,13 @@ private lemma cauchySeq_of_penalizedConvexAt {v : ℕ → X} {M : ℝ}
 
 /-- **Existence of resolvent steps under penalized convexity** (Ambrosio–Gigli–Savaré, Theorem
 4.1.2). In a complete pseudometric space, if `φ` is lower semicontinuous and penalized convex at the
-base point `x` with parameter `m` and time step `τ > 0` satisfying `1 + m τ > 0`, and if
+base point `x` with parameter `m` and time step `τ ≥ 0` satisfying `1 + m τ > 0`, and if
 `φ_τ(x) ≠ ⊥`, then the resolvent `J_τ x` is nonempty. No compactness of sublevels is needed. -/
 theorem PenalizedConvexAt.moreauYosidaResolvent_nonempty [CompleteSpace X]
-    (hφ : LowerSemicontinuous φ) (h : PenalizedConvexAt m τ φ x) (hτ : 0 < τ)
-    (hmτ : 0 < 1 + m * τ) (hbot : moreauYosida φ τ x ≠ ⊥) :
-    (moreauYosidaResolvent φ τ x).Nonempty := by
+    (hφ : LowerSemicontinuous φ) (h : PenalizedConvexAt m τ φ x) (hmτ : 0 < 1 + m * τ)
+    (hbot : moreauYosida φ τ x ≠ ⊥) : (moreauYosidaResolvent φ τ x).Nonempty := by
+  rcases eq_zero_or_pos τ with rfl | hτ
+  · exact ⟨x, self_mem_moreauYosidaResolvent_zero (hφ x) hbot⟩
   rcases eq_or_ne (moreauYosida φ τ x) ⊤ with htop | htop
   · exact ⟨x, self_mem_moreauYosidaResolvent_of_eq_top htop⟩
   set M : ℝ := (moreauYosida φ τ x).toReal
@@ -497,23 +498,23 @@ theorem PenalizedConvexAt.existsUnique_mem_moreauYosidaResolvent {X : Type*} [Me
     ∃! y, y ∈ moreauYosidaResolvent φ τ x := by
   have hbot : ∀ z, φ z ≠ ⊥ := fun z ↦
     apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x z) hmoreau
-  obtain ⟨y, hy⟩ := h.moreauYosidaResolvent_nonempty hφ hτ hmτ hmoreau
+  obtain ⟨y, hy⟩ := h.moreauYosidaResolvent_nonempty hφ hmτ hmoreau
   exact ⟨y, hy, fun y' hy' ↦ h.subsingleton_moreauYosidaResolvent hτ hmτ hbot hdom hy' hy⟩
 
 /-- **Existence of minimizing movement sequences under penalized convexity.** In a complete
 pseudometric space, let `φ` be lower semicontinuous and coercive (`φ_{τ₀}(x₀) ≠ ⊥`) at a time step
-`τ₀ > τ > 0`, and let `1 + m τ > 0`. If `φ` is penalized convex with parameter `m` and time step `τ`
+`τ₀ > τ ≥ 0`, and let `1 + m τ > 0`. If `φ` is penalized convex with parameter `m` and time step `τ`
 at the base point `x` and at every base point `w` with `φ w ≠ ⊤`, then `x` starts a minimizing
 movement sequence `u` with `u 0 = x` and `u (n + 1) ∈ J_τ (u n)` for all `n`. -/
 theorem exists_forall_mem_moreauYosidaResolvent_of_penalizedConvexAt [CompleteSpace X]
     (hφ : LowerSemicontinuous φ) (hx : PenalizedConvexAt m τ φ x)
-    (h : ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m τ φ w) (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ)
+    (h : ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m τ φ w) (hmτ : 0 < 1 + m * τ)
     (hττ₀ : τ < τ₀) (h₀ : moreauYosida φ τ₀ x₀ ≠ ⊥) :
     ∃ u : ℕ → X, u 0 = x ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) :=
   exists_forall_mem_moreauYosidaResolvent_of_nonempty
-    (hx.moreauYosidaResolvent_nonempty hφ hτ hmτ
+    (hx.moreauYosidaResolvent_nonempty hφ hmτ
       (moreauYosida_ne_bot_of_lt hττ₀ (edist_ne_top x x₀) h₀))
-    fun w hw ↦ (h w hw).moreauYosidaResolvent_nonempty hφ hτ hmτ
+    fun w hw ↦ (h w hw).moreauYosidaResolvent_nonempty hφ hmτ
       (moreauYosida_ne_bot_of_lt hττ₀ (edist_ne_top w x₀) h₀)
 
 /-- **Coercivity of `φ_τ` from local lower semicontinuity and penalized `(m + 1 / σ)`-convex
@@ -596,13 +597,12 @@ theorem GeodesicallyConvex.exists_moreauYosida_ne_bot (h : GeodesicallyConvex m 
 
 /-- **Existence of resolvent steps for geodesically convex energies on CAT(0) spaces.** In a
 complete CAT(0) pseudometric space, if `φ` is lower semicontinuous, `m`-geodesically convex, and
-never takes the value `⊥`, then for every time step `τ > 0` with `1 + m τ > 0` and every `x : X`,
+never takes the value `⊥`, then for every time step `τ ≥ 0` with `1 + m τ > 0` and every `x : X`,
 the resolvent `J_τ x` is nonempty. -/
 theorem GeodesicallyConvex.moreauYosidaResolvent_nonempty [CompleteSpace X] [IsCATZeroSpace X]
     (hφ : LowerSemicontinuous φ) (h : GeodesicallyConvex m φ) (hbot : ∀ z, φ z ≠ ⊥)
-    (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ) (x : X) :
-    (moreauYosidaResolvent φ τ x).Nonempty := by
-  refine (h.penalizedConvex.penalizedConvexAt x).moreauYosidaResolvent_nonempty hφ hτ hmτ ?_
+    (hmτ : 0 < 1 + m * τ) (x : X) : (moreauYosidaResolvent φ τ x).Nonempty := by
+  refine (h.penalizedConvex.penalizedConvexAt x).moreauYosidaResolvent_nonempty hφ hmτ ?_
   by_cases hdom : ∃ x₀, φ x₀ ≠ ⊤
   · obtain ⟨x₀, hx₀top⟩ := hdom
     exact h.moreauYosida_ne_bot (hφ.lowerSemicontinuousAt x₀) hx₀top (hbot x₀) hmτ x
@@ -623,13 +623,13 @@ theorem GeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent {X : Type*} [M
 
 /-- **Existence of minimizing movement sequences for geodesically convex energies on CAT(0)
 spaces.** In a complete CAT(0) pseudometric space, if `φ` is lower semicontinuous, `m`-geodesically
-convex, and never takes the value `⊥`, then for every time step `τ > 0` with `1 + m τ > 0` and
+convex, and never takes the value `⊥`, then for every time step `τ ≥ 0` with `1 + m τ > 0` and
 every `x : X`, there is a minimizing movement sequence starting at `x`. -/
 theorem GeodesicallyConvex.exists_forall_mem_moreauYosidaResolvent [CompleteSpace X]
     [IsCATZeroSpace X] (hφ : LowerSemicontinuous φ) (h : GeodesicallyConvex m φ)
-    (hbot : ∀ z, φ z ≠ ⊥) (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ) (x : X) :
+    (hbot : ∀ z, φ z ≠ ⊥) (hmτ : 0 < 1 + m * τ) (x : X) :
     ∃ u : ℕ → X, u 0 = x ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) :=
-  have hne := h.moreauYosidaResolvent_nonempty hφ hbot hτ hmτ
+  have hne := h.moreauYosidaResolvent_nonempty hφ hbot hmτ
   exists_forall_mem_moreauYosidaResolvent_of_nonempty (hne x) fun w _ ↦ hne w
 
 end Existence

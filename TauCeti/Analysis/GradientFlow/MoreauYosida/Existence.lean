@@ -59,6 +59,8 @@ limit of a subsequence is a resolvent step.
 * `TauCeti.exists_forall_mem_moreauYosidaResolvent`: under the same hypotheses, every point at
   finite distance from `x₀` starts a minimizing movement sequence, in which each term is a
   resolvent step from the previous one.
+* `TauCeti.self_mem_moreauYosidaResolvent_zero`: at the time step `0`, `x ∈ J_0 x` when `φ` is lower
+  semicontinuous at `x` and `φ_0(x) ≠ ⊥`.
 * `TauCeti.exists_forall_mem_moreauYosidaResolvent_of_nonempty`: a minimizing movement sequence
   starts at `x` when the resolvents at `x` and at every `w` with `φ w ≠ ⊤` are nonempty.
 
@@ -182,6 +184,19 @@ end WeakPseudoEMetricSpace
 section PseudoEMetricSpace
 
 variable {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal} {τ τ' τ₀ : ℝ≥0} {x x₀ : X}
+
+/-- **The resolvent step at time step `0`.** If `φ` is lower semicontinuous at `x` and
+`φ_0(x) ≠ ⊥`, then `x` lies in the resolvent `J_0 x`: the penalty is infinite at every point at
+positive distance from `x`, and `φ x ≤ φ z` for the points `z` at distance `0`. -/
+theorem self_mem_moreauYosidaResolvent_zero (hφ : LowerSemicontinuousAt φ x)
+    (h : moreauYosida φ 0 x ≠ ⊥) : x ∈ moreauYosidaResolvent φ 0 x := by
+  refine mem_moreauYosidaResolvent_iff.2 ⟨by simp, fun z hz ↦ ?_⟩
+  rcases eq_or_ne (edist x z) 0 with h0 | h0
+  · have hxz : Inseparable x z := EMetric.inseparable_iff.2 h0
+    simpa [h0] using le_of_forall_lt fun c hc ↦ (hxz ▸ hφ c hc : ∀ᶠ y in 𝓝 z, c < φ y).self_of_nhds
+  · rw [ENNReal.coe_zero, mul_zero, ENNReal.div_zero (pow_ne_zero 2 h0), EReal.coe_ennreal_top,
+      EReal.add_top_of_ne_bot (apply_ne_bot_of_moreauYosida_ne_bot hz h)]
+    exact le_top
 
 /-- **Propagation of coercivity**, quantitatively (Ambrosio–Gigli–Savaré, Lemma 2.2.1). For time
 steps `τ < τ₀` and a point `x` at finite distance from `x₀`,

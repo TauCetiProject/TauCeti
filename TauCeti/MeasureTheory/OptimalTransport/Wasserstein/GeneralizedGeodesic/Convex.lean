@@ -390,14 +390,15 @@ theorem GeneralizedGeodesicallyConvex.moreauYosida_ne_bot_of_forall_ne_bot
     exact top_ne_bot
 
 /-- **Existence of the JKO step without compactness.** Let `φ` be lower semicontinuous on `P₂(E)`,
-never equal to `⊥`, and `m`-convex along generalized geodesics based at `μ`. If `τ > 0` satisfies
+never equal to `⊥`, and `m`-convex along generalized geodesics based at `μ`. If `τ ≥ 0` satisfies
 `1 + m τ > 0`, then the JKO resolvent `J_τ μ` is nonempty. -/
 theorem GeneralizedGeodesicallyConvex.moreauYosidaResolvent_nonempty
     (hφ : LowerSemicontinuous φ) (h : GeneralizedGeodesicallyConvex m φ μ)
-    (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ) (hbot : ∀ ν, φ ν ≠ ⊥) :
-    (moreauYosidaResolvent φ τ μ).Nonempty :=
-  (h.penalizedConvexAt hτ hmτ.le).moreauYosidaResolvent_nonempty hφ hτ hmτ
-    (h.moreauYosida_ne_bot_of_forall_ne_bot hφ hbot hmτ μ)
+    (hmτ : 0 < 1 + m * τ) (hbot : ∀ ν, φ ν ≠ ⊥) : (moreauYosidaResolvent φ τ μ).Nonempty := by
+  have hmoreau := h.moreauYosida_ne_bot_of_forall_ne_bot hφ hbot hmτ μ
+  rcases eq_zero_or_pos τ with rfl | hτ
+  · exact ⟨μ, self_mem_moreauYosidaResolvent_zero (hφ μ) hmoreau⟩
+  · exact (h.penalizedConvexAt hτ hmτ.le).moreauYosidaResolvent_nonempty hφ hmτ hmoreau
 
 /-- **Existence and uniqueness of the JKO step.** Let `φ` be lower semicontinuous on `P₂(E)`,
 finite at some law `ν₀` (`φ ν₀ ≠ ⊤` and `φ ν₀ ≠ ⊥`), and `m`-convex along generalized geodesics
@@ -410,23 +411,23 @@ theorem GeneralizedGeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent
   have hmoreau := h.moreauYosida_ne_bot (hφ.lowerSemicontinuousAt ν₀) hν₀top hν₀bot hmτ μ
   have hbot : ∀ z, φ z ≠ ⊥ := fun z ↦
     apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top μ z) hmoreau
-  obtain ⟨ν, hν⟩ := h.moreauYosidaResolvent_nonempty hφ hτ hmτ hbot
+  obtain ⟨ν, hν⟩ := h.moreauYosidaResolvent_nonempty hφ hmτ hbot
   exact ⟨ν, hν,
     fun ν' hν' ↦ h.subsingleton_moreauYosidaResolvent hτ hmτ hbot ⟨ν₀, hν₀top⟩ hν' hν⟩
 
 /-- **Existence of JKO sequences without compactness.** Let `φ` be lower semicontinuous on `P₂(E)`,
 never equal to `⊥`, and `m`-convex along generalized geodesics based at the initial law `μ` and at
-every law `ν` with `φ ν ≠ ⊤`. Then for every time step `τ > 0` with `1 + m τ > 0` there is a JKO
+every law `ν` with `φ ν ≠ ⊤`. Then for every time step `τ ≥ 0` with `1 + m τ > 0` there is a JKO
 sequence `u` with `u 0 = μ` and `u (n + 1) ∈ J_τ (u n)` for all `n`. -/
 theorem exists_forall_mem_moreauYosidaResolvent_of_generalizedGeodesicallyConvex
     (hφ : LowerSemicontinuous φ) (hμ : GeneralizedGeodesicallyConvex m φ μ)
     (hconv : ∀ ν, φ ν ≠ ⊤ → GeneralizedGeodesicallyConvex m φ ν)
-    (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ) (hbot : ∀ ν, φ ν ≠ ⊥) :
+    (hmτ : 0 < 1 + m * τ) (hbot : ∀ ν, φ ν ≠ ⊥) :
     ∃ u : ℕ → WassersteinSpace 2 E,
       u 0 = μ ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) :=
   exists_forall_mem_moreauYosidaResolvent_of_nonempty
-    (hμ.moreauYosidaResolvent_nonempty hφ hτ hmτ hbot)
-    fun ν hν ↦ (hconv ν hν).moreauYosidaResolvent_nonempty hφ hτ hmτ hbot
+    (hμ.moreauYosidaResolvent_nonempty hφ hmτ hbot)
+    fun ν hν ↦ (hconv ν hν).moreauYosidaResolvent_nonempty hφ hmτ hbot
 
 end Hilbert
 
