@@ -45,10 +45,7 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
   `ObjectProperty.prop_mappingCone`;
 * `isStrictlyPerfect_stupidTrunc_embeddingUpIntGE`: the brutal truncation in degrees `≥ m` of a
   bounded above complex with finite locally free terms in degrees `≥ m` is strictly perfect;
-* `isFiniteLocallyFree_cycles_of_exactAt`: if a bounded above complex is exact in degrees `> n` and
-  has finite locally free terms in degrees `≥ n`, its cycles in degrees `≥ n` are finite locally
-  free;
-* `isStrictlyPerfect_truncLE`: so the canonical truncation in degrees `≤ n` of a strictly perfect
+* `isStrictlyPerfect_truncLE`: the canonical truncation in degrees `≤ n` of a strictly perfect
   complex which is exact in degrees `> n` is strictly perfect;
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
 * `exists_restrict_free_of_isStrictlyPerfect`: near each point, a strictly perfect complex has
@@ -225,23 +222,6 @@ theorem isStrictlyPerfect_stupidTrunc_embeddingUpIntGE {E : CochainComplex X.Mod
   · exact (isFiniteLocallyFree X).prop_of_isZero
       (E.isZero_stupidTrunc_X _ i fun k hk ↦ by dsimp at hk; omega)
 
-/-- If a bounded above complex `E` is exact in degrees `> n` and its terms in degrees `≥ n` are
-finite locally free, then its cycles in every degree `≥ n` are finite locally free. -/
-theorem isFiniteLocallyFree_cycles_of_exactAt {E : CochainComplex X.Modules ℤ} (b : ℤ)
-    [E.IsStrictlyLE b] {n : ℤ} (hE : ∀ i, n ≤ i → isFiniteLocallyFree X (E.X i))
-    (hn : ∀ i, n < i → E.ExactAt i) {i : ℤ} (hi : n ≤ i) :
-    isFiniteLocallyFree X (E.cycles i) := by
-  -- Descend from the degrees above the last term, where the cycles vanish.
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, b < i + k := ⟨(b - i + 1).toNat, by lia⟩
-  induction k generalizing i with
-  | zero =>
-    exact (isFiniteLocallyFree X).prop_of_isZero
-      ((E.isZero_of_isStrictlyLE b i (by simpa using hk)).of_mono (E.iCycles i))
-  | succ k ih =>
-    have hS := E.cyclesShortComplex_shortExact_of_iso (j := i + 1) rfl (hn _ (by lia))
-      (Iso.refl _) (Iso.refl _)
-    exact hS.isFiniteLocallyFree_X₁ (hE i hi) (ih (by lia) (by push_cast at hk; lia))
-
 /-- If a strictly perfect complex is exact in degrees `> n`, its canonical truncation in degrees
 `≤ n` is strictly perfect. -/
 theorem isStrictlyPerfect_truncLE {E : CochainComplex X.Modules ℤ} (hE : isStrictlyPerfect X E)
@@ -253,7 +233,8 @@ theorem isStrictlyPerfect_truncLE {E : CochainComplex X.Modules ℤ} (hE : isStr
   obtain hi | rfl | hi := lt_trichotomy i n
   · exact (isFiniteLocallyFree X).prop_of_iso (E.truncLEXIso n i).symm (hfl i)
   · exact (isFiniteLocallyFree X).prop_of_iso (E.truncLEXIsoCycles i).symm
-      (isFiniteLocallyFree_cycles_of_exactAt b (fun i _ ↦ hfl i) hn le_rfl)
+      (E.prop_cycles_of_exactAt (fun _ hS ↦ hS.isFiniteLocallyFree_X₁) b (fun i _ ↦ hfl i) hn
+        le_rfl)
   · exact (isFiniteLocallyFree X).prop_of_isZero ((E.truncLE n).isZero_of_isStrictlyLE n i)
 
 end Closure

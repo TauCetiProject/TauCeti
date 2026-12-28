@@ -14,7 +14,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
-import TauCeti.CategoryTheory.Abelian.Exact
 import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
@@ -347,12 +346,8 @@ theorem _root_.ModuleCat.flat_of_preservesFiniteLimits_tensorLeft_tilde {R : Com
   have : PreservesFiniteLimits (tensorLeft M ⋙ tilde.functor R) :=
     preservesFiniteLimits_of_natIso (F := tilde.functor R ⋙ tensorLeft ((tilde.functor R).obj M))
       (Functor.Monoidal.commTensorLeft (tilde.functor R) M)
-  have := this.preservesFiniteLimits WalkingCospan
-  have := preservesMonomorphisms_of_preservesLimitsOfShape (tensorLeft M ⋙ tilde.functor R)
-  have : (tensorLeft M).PreservesMonomorphisms := ⟨fun f _ ↦
-    (tilde.functor R).mono_of_mono_map ((tensorLeft M ⋙ tilde.functor R).map_mono f)⟩
   exact (Module.Flat.iff_preservesFiniteLimits_tensorLeft M).2
-    (Functor.preservesFiniteLimits_of_preservesMonomorphisms _)
+    (preservesFiniteLimits_of_reflects_of_preserves _ (tilde.functor R))
 
 end AlgebraicGeometry
 
