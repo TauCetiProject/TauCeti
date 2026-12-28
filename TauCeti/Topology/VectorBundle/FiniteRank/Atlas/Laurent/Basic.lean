@@ -81,7 +81,7 @@ theorem laurentHom_apply (a : ℤ →₀ (A ⟶ D)) :
 
 /-- Multiplying the coefficients of a Laurent polynomial by a function on `X` multiplies the Laurent
 polynomial by this function. -/
-theorem laurentHom_smul (c : C(X, ℂ)) (a : ℤ →₀ (A ⟶ D)) :
+@[simp] theorem laurentHom_smul (c : C(X, ℂ)) (a : ℤ →₀ (A ⟶ D)) :
     laurentHom (c • a) = c.comp (ContinuousMap.fst : C(X × Circle, X)) • laurentHom a := by
   let P (f : A ⟶ D) := pullbackMap (ContinuousMap.fst : C(X × Circle, X)) f
   have h₀ (k : ℤ) : circlePow X k • pullbackMap (ContinuousMap.fst : C(X × Circle, X))

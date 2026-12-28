@@ -463,6 +463,12 @@ def sliceHom (t : T) :
     (g : E.pullback (ContinuousMap.fst : C(X × T, X)) ⟶ F.pullback .fst) :
     sliceHom t (c • g) = c.comp ((ContinuousMap.id X).prodMk (.const X t)) • sliceHom t g := (rfl)
 
+/-- The pullback along `b : Z → X` of the restriction of `g` to the slice at `t` is the pullback of
+`g` along `z ↦ (b z, t)`. -/
+@[simp] theorem pullbackMap_sliceHom (t : T) (b : C(Z, X))
+    (g : E.pullback (ContinuousMap.fst : C(X × T, X)) ⟶ F.pullback .fst) :
+    pullbackMap b (sliceHom t g) = pullbackMap (b.prodMk (.const Z t)) g := (rfl)
+
 /-- The restriction to the slice `X × {t}` of an isomorphism over `X × T` between the pullbacks of
 two bundles over `X`, as an isomorphism of the two bundles. -/
 def sliceIso (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst)
@@ -509,13 +515,9 @@ def sliceIso (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback 
 theorem mapIso_sliceIso
     (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst)
     (t : T) (b : C(Z, X)) : (pullbackFunctor 𝕜 b).mapIso (sliceIso φ t) =
-      (pullbackFunctor 𝕜 (b.prodMk (.const Z t))).mapIso φ := by
-  refine Iso.ext <| hom_ext fun z ↦ ?_
-  simp only [Functor.mapIso_hom, pullbackFunctor_map, fiberMap_pullbackMap, sliceIso_hom,
-    fiberMap_sliceHom]
-  -- Both sides are now the fibre map of `φ` at `(b z, t)`. Their fibres are fibres of different
-  -- pullbacks of `E` and `F`, which agree by unfolding `pullback`.
-  rfl
+      (pullbackFunctor 𝕜 (b.prodMk (.const Z t))).mapIso φ :=
+  -- As in `sliceIso_mapIso`, the lemma is applied by unification.
+  Iso.ext (pullbackMap_sliceHom t b φ.hom)
 
 end Slice
 
