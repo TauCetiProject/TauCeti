@@ -82,6 +82,9 @@ The all-pairs product `List.pairProd c xs` multiplies `c x y` over all ordered p
 in `xs` with `x` preceding `y`, and is permutation-invariant when `c` is symmetric into a
 commutative monoid.
 
+A list of natural numbers with no entry equal to `1` has at most half as many nonzero entries as
+its sum (`List.two_mul_countP_ne_zero_le_sum`).
+
 The row and column inductions adapt `Mei/GroupTheory/Grid.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -141,6 +144,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   positions in a list, and its invariance under permutations when `c` is symmetric.
 * `TauCeti.map_list_pairProd`: a monoid homomorphism maps `List.pairProd c` to the pair product of
   the images.
+* `List.two_mul_countP_ne_zero_le_sum`: a list of natural numbers with no entry equal to `1`
+  has at most half as many nonzero entries as its sum.
 * `Units.val_list_prod_map`: the value of a product of units along a list is the product of their
   values.
 -/
@@ -745,6 +750,18 @@ theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
     simp only [mul_assoc]
 
 end PairProd
+
+/-- If no entry of a list of natural numbers is `1`, its nonzero entries are at least `2`, so their
+number is at most half the sum of the list. -/
+theorem two_mul_countP_ne_zero_le_sum {w : List ℕ} (h : ∀ k ∈ w, k ≠ 1) :
+    2 * w.countP (· ≠ 0) ≤ w.sum := by
+  induction w with
+  | nil => simp
+  | cons a w ih =>
+    rw [forall_mem_cons] at h
+    have := ih h.2
+    rw [countP_cons, sum_cons]
+    split_ifs with ha <;> grind
 
 end List
 

@@ -39,6 +39,9 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
   with size functions that are not bundled as classes.
 * `TauCeti.CombinatorialClass.ogf_sum_and_ogf_prod`: for classes with finite sizes, the sum and
   the product have finite sizes, and `(A + B)(x) = A(x) + B(x)`, `(A × B)(x) = A(x) B(x)`.
+* `TauCeti.CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard`: for a weight with
+  finitely many elements of each weight, the lists of `k` elements are finite in each total weight
+  and counted by the `k`-th power of the series counting the elements by weight.
 * `TauCeti.CombinatorialClass.ogf_seq`: if `A` has finite sizes and no object of size `0`, then
   `SEQ(A)` has finite sizes and `(1 - A(x)) · SEQ(A)(x) = 1` over every ring; over a semiring
   this is `SEQ(A)(x) = 1 + A(x) · SEQ(A)(x)` (`TauCeti.CombinatorialClass.ogf_seq_eq`).
@@ -400,6 +403,80 @@ theorem ogf_seq (R : Type*) [Ring R] (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
     A.seq.FiniteSizes ∧ (1 - A.ogf R) * A.seq.ogf R = 1 := by
   refine ⟨hA.seq h0, ?_⟩
   rw [sub_mul, one_mul, sub_eq_iff_eq_add, ← ogf_seq_eq R hA h0]
+
+/-! ### Lists of a fixed length -/
+
+section ListPow
+
+variable {α : Type u} (p : α → Prop) (w : α → ℕ)
+
+/-- The lists of `k + 1` elements satisfying `p` with total weight `n` are the pairs, of size `n`,
+of such an element and such a list of `k` elements, an element weighing `w` and a list the sum of
+the weights of its entries. -/
+private def listSuccEquiv (k n : ℕ) :
+    {l : List α // l.length = k + 1 ∧ (∀ a ∈ l, p a) ∧ (l.map w).sum = n} ≃
+      {x : ((CombinatorialClass.mk {a // p a} fun a => w a).prod
+          (CombinatorialClass.mk {l : List α // l.length = k ∧ ∀ a ∈ l, p a}
+            fun l => (l.val.map w).sum)).Carrier //
+        CombinatorialClass.size _ x = n} where
+  toFun
+    | ⟨[], h⟩ => absurd h.1 (by simp)
+    | ⟨a :: l, h⟩ => ⟨(⟨a, h.2.1 a List.mem_cons_self⟩,
+        ⟨l, by simpa using h.1, fun b hb => h.2.1 b (List.mem_cons_of_mem a hb)⟩),
+        by rw [size_prod]; simpa using h.2.2⟩
+  invFun x := ⟨x.val.1.val :: x.val.2.val, by simp [x.val.2.property.1],
+    List.forall_mem_cons.2 ⟨x.val.1.property, x.val.2.property.2⟩,
+    by simpa using (size_prod _ _ x.val).symm.trans x.property⟩
+  left_inv := by
+    rintro ⟨_ | ⟨a, l⟩, h⟩
+    · simp at h
+    · rfl
+  right_inv _ := rfl
+
+/-- **Lists of a fixed length.** If finitely many elements satisfying `p` have each weight, then
+finitely many lists of `k` such elements have total weight `n`, and they are counted by the
+coefficient of `xⁿ` in the `k`-th power of the series `∑ᵢ #{a | p a ∧ w a = i} xⁱ`. -/
+theorem finite_and_coeff_pow_powerSeriesMk_natCard (h : ∀ i, Finite {a // p a ∧ w a = i})
+    (R : Type*) [Semiring R] (k n : ℕ) :
+    Finite {l : List α // l.length = k ∧ (∀ a ∈ l, p a) ∧ (l.map w).sum = n} ∧
+      coeff n ((PowerSeries.mk fun i => (Nat.card {a // p a ∧ w a = i} : R)) ^ k) =
+        Nat.card {l : List α // l.length = k ∧ (∀ a ∈ l, p a) ∧ (l.map w).sum = n} := by
+  induction k generalizing n with
+  | zero =>
+    let e : {l : List α // l.length = 0 ∧ (∀ a ∈ l, p a) ∧ (l.map w).sum = n} ≃
+        {_u : Unit // n = 0} :=
+      { toFun l := ⟨(), by obtain ⟨l, hl, -, rfl⟩ := l; simp [List.length_eq_zero_iff.1 hl]⟩
+        invFun u := ⟨[], by simp [u.property]⟩
+        left_inv := by rintro ⟨l, hl, -⟩; simp [List.length_eq_zero_iff.1 hl]
+        right_inv _ := rfl }
+    refine ⟨Finite.of_equiv _ e.symm, ?_⟩
+    rw [Nat.card_congr e, pow_zero, coeff_one]
+    split_ifs with hn <;> simp [hn]
+  | succ k ih =>
+    let eA (i : ℕ) : {a : {a // p a} // w a = i} ≃ {a // p a ∧ w a = i} :=
+      Equiv.subtypeSubtypeEquivSubtypeInter p (w · = i)
+    let eB (j : ℕ) :
+        {l : {l : List α // l.length = k ∧ ∀ a ∈ l, p a} // (l.val.map w).sum = j} ≃
+          {l : List α // l.length = k ∧ (∀ a ∈ l, p a) ∧ (l.map w).sum = j} :=
+      (Equiv.subtypeSubtypeEquivSubtypeInter _ (fun l : List α => (l.map w).sum = j)).trans
+        (Equiv.subtypeEquivRight fun _ => and_assoc)
+    obtain ⟨hfin, hcard⟩ := finite_and_count_prod
+      (A := CombinatorialClass.mk {a // p a} fun a => w a)
+      (B := CombinatorialClass.mk {l : List α // l.length = k ∧ ∀ a ∈ l, p a}
+        fun l => (l.val.map w).sum) n fun q _ =>
+      have := h q.1
+      have := (ih q.2).1
+      have := Finite.of_equiv _ (eA q.1).symm
+      have := Finite.of_equiv _ (eB q.2).symm
+      inferInstance
+    refine ⟨Finite.of_equiv _ (listSuccEquiv p w k n).symm, ?_⟩
+    rw [Nat.card_congr (listSuccEquiv p w k n), ← count_def, hcard, pow_succ', coeff_mul]
+    push_cast
+    refine sum_congr rfl fun q _ => ?_
+    rw [coeff_mk, (ih q.2).2, count_def, count_def, Nat.card_congr (eA q.1),
+      Nat.card_congr (eB q.2)]
+
+end ListPow
 
 end CombinatorialClass
 
