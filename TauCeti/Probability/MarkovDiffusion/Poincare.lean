@@ -73,9 +73,9 @@ theorem poincareInequality_iff_closedDirichletForm :
   · intro h u
     obtain ⟨f, hfu, hf⟩ := mem_domain_closedDirichletForm_iff.mp u.property
     have hdist : Tendsto (fun n ↦ eLpNorm ((f n : E → ℝ) - (u : E → ℝ)) 2 T.μ)
-        atTop (𝓝 0) := by
-      have hd := tendsto_iff_edist_tendsto_0.mp hfu
-      simpa only [Lp.edist_def, eLpNorm_congr_ae ((coeFn_toL2 _).sub EventuallyEq.rfl)] using hd
+        atTop (𝓝 0) :=
+      (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun n ↦ memLp_two_of_mem (f n).property) _
+        (Lp.memLp (u : Lp ℝ 2 T.μ))).mp (by simpa only [Lp.toLp_coeFn, toL2_apply] using hfu)
     have hvar := tendsto_variance_of_tendsto_eLpNorm_sub (Lp.memLp (u : Lp ℝ 2 T.μ))
       (fun n ↦ memLp_two_of_mem (f n).property) hdist
     have hform := tendsto_dirichletForm_closedDirichletForm_form hfu hf hfu hf
@@ -95,6 +95,6 @@ theorem poincareInequality_iff_spectralGap (hC : 0 < C) :
           T.closedDirichletForm.form u u := by
   rw [poincareInequality_iff_closedDirichletForm]
   refine forall_congr' fun u ↦ ?_
-  rw [variance_eq_norm_sub_const_sq, ← div_eq_inv_mul, div_le_iff₀ hC, mul_comm]
+  rw [variance_eq_norm_sub_const_sq, inv_mul_le_iff₀ hC]
 
 end TauCeti.DiffusionTriple
