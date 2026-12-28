@@ -86,16 +86,6 @@ end Place
 variable {k F : Type*} [Field k] [CharZero k] [Field F] [Algebra k F] [Algebra (RatFunc k) F]
   [IsScalarTower k (RatFunc k) F]
 
-omit [CharZero k] [Algebra k F] [IsScalarTower k (RatFunc k) F] in
-/-- The exponent of a radical equation `y ^ n = u` is nonzero if `n` is coprime to the order of
-`u` at some place of `k(t)`. -/
-theorem ne_zero_of_pow_eq_of_gcd_ord_eq_one {y : F} {n : ℕ} {u : RatFunc k}
-    (hy : y ^ n = algebraMap (RatFunc k) F u) (P : Place k (RatFunc k))
-    (hP : Int.gcd n (P.ord u) = 1) : n ≠ 0 := by
-  rintro rfl
-  have hu : u = 1 := (algebraMap (RatFunc k) F).injective (by rw [← hy, pow_zero, map_one])
-  simp [hu] at hP
-
 namespace IsAlgebraicBelyiPair
 
 /-- **A radical extension unramified outside `0`, `1` and `∞` is a Belyi pair**: if
@@ -124,14 +114,11 @@ theorem of_pow_eq_of_gcd_ord_eq_one {y : F} {n : ℕ} {u : RatFunc k}
     (hdvd : ∀ P ∉ Place.zeroOneInfty k, (n : ℤ) ∣ P.ord u)
     (P : Place k (RatFunc k)) (hP : Int.gcd n (P.ord u) = 1) :
     letI := finiteDimensional_of_pow_eq_of_adjoin_eq_top
-      (ne_zero_of_pow_eq_of_gcd_ord_eq_one hy P hP) hy hgen
+      (P.valuation.ne_zero_of_pow_eq_of_gcd_ord_eq_one hy (by rwa [Place.ord_valuation])) hy hgen
     IsAlgebraicBelyiPair k F := by
-  have := finiteDimensional_of_pow_eq_of_adjoin_eq_top
-    (ne_zero_of_pow_eq_of_gcd_ord_eq_one hy P hP) hy hgen
-  -- The exponent is the degree of the extension, hence positive.
-  have hfr : Module.finrank (RatFunc k) F = n :=
-    P.valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one hgen hy (by rwa [Place.ord_valuation])
-  have hn : n ≠ 0 := hfr ▸ (Module.finrank_pos (R := RatFunc k) (M := F)).ne'
+  have hn : n ≠ 0 :=
+    P.valuation.ne_zero_of_pow_eq_of_gcd_ord_eq_one hy (by rwa [Place.ord_valuation])
+  have := finiteDimensional_of_pow_eq_of_adjoin_eq_top hn hy hgen
   exact of_pow_eq (isIntegrallyClosedIn_of_pow_eq_of_gcd_ord_eq_one (IsFunctionField.ratFunc k)
     isIntegrallyClosedIn_ratFunc hgen hy (Nat.cast_ne_zero.mpr hn) P hP) hgen hy hn hdvd
 
@@ -144,9 +131,11 @@ theorem of_pow_eq_X_zpow_mul_X_sub_one_zpow {y : F} {n : ℕ} {c : k} {a b : ℤ
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b))
     (hc : c ≠ 0) (hcop : Int.gcd n a = 1 ∨ Int.gcd n b = 1 ∨ Int.gcd n (a + b) = 1) :
     letI := finiteDimensional_of_pow_eq_of_adjoin_eq_top
-      (ne_zero_of_pow_eq_of_gcd_ord_eq_one hy _
-        (Place.exists_gcd_ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow_eq_one
-          hc hcop).choose_spec) hy hgen
+      ((Place.exists_gcd_ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow_eq_one
+          hc hcop).choose.valuation.ne_zero_of_pow_eq_of_gcd_ord_eq_one hy
+        (by rw [Place.ord_valuation]
+            exact (Place.exists_gcd_ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow_eq_one
+              hc hcop).choose_spec)) hy hgen
     IsAlgebraicBelyiPair k F := by
   have hdvd : ∀ P ∉ Place.zeroOneInfty k, (n : ℤ) ∣
       P.ord (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) := fun P hP ↦ by
