@@ -17,8 +17,9 @@ the composite of `ν i, …, ν (j - 1)`. No condition on the `ν n` is needed. 
 cohomology of the twisted complexes along the maps induced by the `ν n` is then the direct limit of
 this system.
 
-This is the form in which the finite-dimensional approximations of a space, one for each natural
-number, are assembled into a complex for the space itself.
+This is the form in which the twisted complexes of the finite-dimensional approximations of a space,
+one for each natural number, are assembled: the direct limit of their cohomologies defines the
+homology of the space itself.
 
 ## Main definitions
 

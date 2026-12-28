@@ -51,8 +51,9 @@ region lies on the energy level of the cut-off, so no critical point lies on it 
 a regular value. The direct maps along `ιⁿ` between the DG Morse complexes of these regions replace
 `ιⁿ` by a homotopic Morse–Smale map, and the evaluation map of the target by a homotopic one sending
 the critical points and their images under that Morse–Smale map to `γ₀`. They are constructed,
-with the direct limit of the DG Morse complexes along them, only for coefficients in a ring whose
-only unit is `1`, in `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit`.
+with the direct limit of the homologies of the DG Morse complexes along them, only for coefficients
+in a ring whose only unit is `1`, in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit`.
 
 Separately, for coefficients in any ring, this file supplies:
 
