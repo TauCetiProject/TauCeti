@@ -197,21 +197,18 @@ namespace ContinuousMonoidHom
 open TauCeti
 
 /-- **The real weight of a character is invariant under the adjoint action**: for a continuous
-character `χ : G → U(1)` of a finite-dimensional Lie group, `ξ ↦ Im (ι_* (dχ ξ))` is unchanged by
-`Ad_g`. This weight is `ContinuousMonoidHom.lieWeight χ` read on `T₁G`
-(`ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`), so this is the counterpart on
-`T₁G` of `ContinuousMonoidHom.lieWeight_Ad`; it is proved here from the infinitesimal action on the
-line of `χ`. -/
+character `χ : G → U(1)` of a Lie group, `ξ ↦ Im (ι_* (dχ ξ))` is unchanged by `Ad_g`, because the
+adjoint action of the circle is trivial. This weight is `ContinuousMonoidHom.lieWeight χ` read on
+`T₁G` (`ContinuousMonoidHom.groupLieAlgebraWeight_apply_eq_lieWeight`), so this is the counterpart
+on `T₁G` of `ContinuousMonoidHom.lieWeight_Ad`. -/
 @[simp]
-theorem groupLieAlgebraWeight_adjointContinuousLinearMap [FiniteDimensional ℝ EG]
-    [LieGroup IG ∞ G] (χ : G →ₜ* Circle) (g : G) (ξ : EG) :
+theorem groupLieAlgebraWeight_adjointContinuousLinearMap {G : Type*} [TopologicalSpace G]
+    [ChartedSpace HG G] [Group G] [LieGroup IG 1 G] (χ : G →ₜ* Circle) (g : G) (ξ : EG) :
     χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
-      χ.groupLieAlgebraWeight IG ξ :=
-  -- The line of `χ` is acted on infinitesimally by multiples of `i`, which commutes with `G`.
-  haveI : Nontrivial (CharacterLine χ) := (CharacterLine.toComplex χ).toEquiv.nontrivial
-  apply_adjointContinuousLinearMap_eq_of_fundamentalLinearMap_eq_smul (I := IG)
-    (V := CharacterLine χ) (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
-    (fun g w ↦ (smul_comm g Complex.I w).symm) (fun w ↦ by simp [smul_smul])
-    (fun ξ w ↦ fundamentalLinearMap_characterLine_apply ξ w) g ξ
+      χ.groupLieAlgebraWeight IG ξ := by
+  rw [groupLieAlgebraWeight_apply, groupLieAlgebraWeight_apply]
+  exact congrArg imCircleLieAlgebra
+    (((χ : G →* Circle).groupLieAlgebraMap_adjointContinuousLinearMap (I := 𝓡 1) g ξ).trans
+      (Lie.adjointContinuousLinearMap_apply_of_isMulCommutative _ _))
 
 end ContinuousMonoidHom

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial.Characteristic
-public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Whitney
 import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Geometry.Lie.AutomaticSmoothness
@@ -207,12 +207,11 @@ theorem mapCoeff_ofReal_realChernCharacterForm (hA : IsConnectionForm A) {ρ : G
 /-- **Pontryagin and Chern forms**: for a real representation `ρ` with complexification `ρ'`, the
 Pontryagin form `p_k` of `ρ`, viewed as a complex-valued form, is `(-1) ^ k c_{2k}` of `ρ'`. -/
 theorem mapCoeff_ofReal_pontryaginForm (hA : IsConnectionForm A) {ρ : G →* Matrix n n ℝ}
-    (hρ : MDifferentiableAt IG 𝓘(ℝ, Matrix n n ℝ) ρ 1) {ρ' : G →* Matrix n n ℂ}
-    (hρ' : ∀ g, ρ' g = (ρ g).map Complex.ofReal) (k : ℕ) :
+    {ρ' : G →* Matrix n n ℂ} (hρ' : ∀ g, ρ' g = (ρ g).map Complex.ofReal) (k : ℕ) :
     SmoothForm.mapCoeff Complex.ofRealCLM (hA.pontryaginForm hβ ρ k) =
       (-1 : ℝ) ^ k • hA.chernForm hβ ρ' (2 * k) := by
   rw [← chernWeilForm_invariantPolynomialMapCoeff,
-    Lie.invariantPolynomialMapCoeff_ofReal_pontryaginInvariantPolynomial hρ hρ', map_smul]
+    Lie.invariantPolynomialMapCoeff_ofReal_pontryaginInvariantPolynomial hρ', map_smul]
 
 /-- **The square of the Euler form** of a representation of size `2 k` is the Pontryagin form `p_k`,
 with the degree `2 k + 2 k` of `e ∧ e` transported to `2 * (2 * k)`. -/
@@ -235,10 +234,9 @@ representation by `1 × 1` matrices with entry `χ`. Then the first Chern form o
 `a ↦ -a / 2π`. -/
 theorem realChernForm_one_eq_smul_curvaturePairing [Unique n] (hA : IsConnectionForm A)
     {χ : G →ₜ* Circle} {ρ : G →* Matrix n n ℂ}
-    (hρ : ∀ g, ρ g = Matrix.of fun _ _ ↦ (χ g : ℂ))
-    (hL : ∀ (g : G) (X : EG), χ.groupLieAlgebraWeight IG
-      (Lie.adjointContinuousLinearMap (I := IG) g X) = χ.groupLieAlgebraWeight IG X) :
-    hA.realChernForm hβ ρ 1 = (-(1 / (2 * π))) • hA.curvaturePairing hβ hL := by
+    (hρ : ∀ g, ρ g = Matrix.of fun _ _ ↦ (χ g : ℂ)) :
+    hA.realChernForm hβ ρ 1 = (-(1 / (2 * π))) • hA.curvaturePairing hβ
+      (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)) := by
   have hχ : MDifferentiableAt IG (𝓡 1) χ 1 :=
     (Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ)).mdifferentiableAt (by simp)
   have := finrank_real_complex_fact'
@@ -262,7 +260,8 @@ theorem realChernForm_one_eq_smul_curvaturePairing [Unique n] (hA : IsConnection
     rw [hJ, Matrix.trace, Fintype.sum_unique, Matrix.diag_apply, Matrix.of_apply,
       Complex.real_smul]
   have hc : -(1 / (2 * π)) ≠ 0 := by simp [Real.pi_ne_zero]
-  rw [hA.curvaturePairing_eq_chernWeilForm hL
+  rw [hA.curvaturePairing_eq_chernWeilForm
+    (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG))
     ((-(1 / (2 * π)))⁻¹ • Lie.realChernInvariantPolynomial ρ 1) fun v ↦ ?_,
     map_smul, smul_inv_smul₀ hc]
   rw [Submodule.coe_smul, smul_apply, Lie.realChernInvariantPolynomial_apply,
@@ -310,8 +309,6 @@ theorem chernForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnection
     (hΦC : SmoothForm.mpullback _ hΦ C = SmoothForm.mapCoeff (F := EG × EH) (G := EK)
       (φ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK) (FiberProd.prodForm A A'))
     (hρ : MDifferentiableAt IK 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
-    (hρ₁ : MDifferentiableAt IG 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt IH 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)) (k : ℕ) :
     hC.chernForm hβK ρ k = ∑ p : antidiagonal k,
       LinearEquiv.cast (R := ℝ) (M := fun d : ℕ ↦ SmoothForm IB B ℂ d)
@@ -323,7 +320,7 @@ theorem chernForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnection
     (fun p ↦ Lie.chernInvariantPolynomial ρ₁ p.val.1)
     (fun p ↦ Lie.chernInvariantPolynomial ρ₂ p.val.2) fun X ↦
       (Lie.chernInvariantPolynomial_apply_groupLieAlgebraMap
-        (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ k X).trans
+        (φ.mdifferentiableAt (by simp) 1) hρ hφρ k X).trans
           (sum_coe_sort (antidiagonal k) fun p ↦
             (Lie.chernInvariantPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
               (Lie.chernInvariantPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
@@ -336,8 +333,6 @@ theorem realChernForm_eq_sum_wedge (hA : IsConnectionForm A) (hA' : IsConnection
     (hΦC : SmoothForm.mpullback _ hΦ C = SmoothForm.mapCoeff (F := EG × EH) (G := EK)
       (φ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK) (FiberProd.prodForm A A'))
     (hρ : MDifferentiableAt IK 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
-    (hρ₁ : MDifferentiableAt IG 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt IH 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2))
     (hρ₁U : ∀ g, ρ₁ g ∈ Matrix.unitaryGroup n ℂ) (k : ℕ) :
     hC.realChernForm hβK ρ k = ∑ p : antidiagonal k,
@@ -350,7 +345,7 @@ theorem realChernForm_eq_sum_wedge (hA : IsConnectionForm A) (hA' : IsConnection
     (fun p ↦ Lie.realChernInvariantPolynomial ρ₁ p.val.1)
     (fun p ↦ Lie.realChernInvariantPolynomial ρ₂ p.val.2) fun X ↦
       (Lie.realChernInvariantPolynomial_apply_groupLieAlgebraMap
-        (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ hρ₁U k X).trans
+        (φ.mdifferentiableAt (by simp) 1) hρ hφρ hρ₁U k X).trans
           (sum_coe_sort (antidiagonal k) fun p ↦
             (Lie.realChernInvariantPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
               (Lie.realChernInvariantPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
@@ -362,14 +357,12 @@ theorem chernCharacterForm_eq_add (hA : IsConnectionForm A) (hA' : IsConnectionF
     (hΦC : SmoothForm.mpullback _ hΦ C = SmoothForm.mapCoeff (F := EG × EH) (G := EK)
       (φ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK) (FiberProd.prodForm A A'))
     (hρ : MDifferentiableAt IK 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
-    (hρ₁ : MDifferentiableAt IG 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt IH 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)) (k : ℕ) :
     hC.chernCharacterForm hβK ρ k =
       hA.chernCharacterForm hβ ρ₁ k + hA'.chernCharacterForm hβ' ρ₂ k :=
   hA.chernWeilForm_eq_add hA' hC hΦC _ _ _
     (Lie.chernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
-      (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ k)
+      (φ.mdifferentiableAt (by simp) 1) hρ hφρ k)
 
 /-- **Additivity of the real Chern character forms**, under the hypotheses of
 `TauCeti.PrincipalBundle.IsConnectionForm.chernForm_eq_sum_wedgeWith`. -/
@@ -378,14 +371,12 @@ theorem realChernCharacterForm_eq_add (hA : IsConnectionForm A) (hA' : IsConnect
     (hΦC : SmoothForm.mpullback _ hΦ C = SmoothForm.mapCoeff (F := EG × EH) (G := EK)
       (φ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK) (FiberProd.prodForm A A'))
     (hρ : MDifferentiableAt IK 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
-    (hρ₁ : MDifferentiableAt IG 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt IH 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)) (k : ℕ) :
     hC.realChernCharacterForm hβK ρ k =
       hA.realChernCharacterForm hβ ρ₁ k + hA'.realChernCharacterForm hβ' ρ₂ k :=
   hA.chernWeilForm_eq_add hA' hC hΦC _ _ _
     (Lie.realChernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
-      (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ k)
+      (φ.mdifferentiableAt (by simp) 1) hρ hφρ k)
 
 end Complex
 
@@ -400,8 +391,6 @@ theorem pontryaginForm_eq_sum_wedge {ρ : K →* Matrix (n ⊕ m) (n ⊕ m) ℝ}
     (hΦC : SmoothForm.mpullback _ hΦ C = SmoothForm.mapCoeff (F := EG × EH) (G := EK)
       (φ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK) (FiberProd.prodForm A A'))
     (hρ : MDifferentiableAt IK 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℝ) ρ 1)
-    (hρ₁ : MDifferentiableAt IG 𝓘(ℝ, Matrix n n ℝ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt IH 𝓘(ℝ, Matrix m m ℝ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2))
     (hρ₁O : ∀ g, ρ₁ g ∈ Matrix.orthogonalGroup n ℝ) (k : ℕ) :
     hC.pontryaginForm hβK ρ k = ∑ p : antidiagonal k,
@@ -417,7 +406,7 @@ theorem pontryaginForm_eq_sum_wedge {ρ : K →* Matrix (n ⊕ m) (n ⊕ m) ℝ}
     (fun p ↦ Lie.pontryaginInvariantPolynomial ρ₁ p.val.1)
     (fun p ↦ Lie.pontryaginInvariantPolynomial ρ₂ p.val.2) fun X ↦
       (Lie.pontryaginInvariantPolynomial_apply_groupLieAlgebraMap
-        (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ hρ₁O k X).trans
+        (φ.mdifferentiableAt (by simp) 1) hρ hφρ hρ₁O k X).trans
           (sum_coe_sort (antidiagonal k) fun p ↦
             (Lie.pontryaginInvariantPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
               (Lie.pontryaginInvariantPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
@@ -434,9 +423,7 @@ theorem eulerForm_eq_wedge {α₁ α₂ : Type*} [Fintype α₁] [LinearOrder α
       (φ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK) (FiberProd.prodForm A A'))
     (hρ : MDifferentiableAt IK 𝓘(ℝ, Matrix (α₁ ⊕ₗ α₂) (α₁ ⊕ₗ α₂) ℝ) ρ 1)
     (hρS : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup (α₁ ⊕ₗ α₂) ℝ)
-    (hρ₁ : MDifferentiableAt IG 𝓘(ℝ, Matrix α₁ α₁ ℝ) ρ₁ 1)
     (hρ₁S : ∀ g, ρ₁ g ∈ Matrix.specialOrthogonalGroup α₁ ℝ)
-    (hρ₂ : MDifferentiableAt IH 𝓘(ℝ, Matrix α₂ α₂ ℝ) ρ₂ 1)
     (hρ₂S : ∀ g, ρ₂ g ∈ Matrix.specialOrthogonalGroup α₂ ℝ)
     (hφρ : ∀ g, ρ (φ g) = (Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)).submatrix ofLex ofLex)
     (h : Fintype.card (α₁ ⊕ₗ α₂) = 2 * k) (h₁ : Fintype.card α₁ = 2 * k₁)
@@ -454,7 +441,7 @@ theorem eulerForm_eq_wedge {α₁ α₂ : Type*} [Fintype α₁] [LinearOrder α
     (fun _ ↦ Lie.eulerInvariantPolynomial ρ₂ hρ₂S h₂) fun X ↦ ?_).trans (Fintype.sum_unique _)
   rw [Fintype.sum_unique]
   exact Lie.eulerInvariantPolynomial_apply_groupLieAlgebraMap
-    (φ.mdifferentiableAt (by simp) 1) hρ hρS hρ₁ hρ₁S hρ₂ hρ₂S hφρ h h₁ h₂ X
+    (φ.mdifferentiableAt (by simp) 1) hρ hρS hρ₁S hρ₂S hφρ h h₁ h₂ X
 
 end Whitney
 

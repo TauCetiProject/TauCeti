@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial.Matrix
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Geometry.Lie.Tangent.BlockDiagonal
 import TauCeti.Geometry.Lie.Tangent.Unitary
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
+import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Topology.Instances.Matrix.Block.Basic
 import TauCeti.Topology.Instances.Matrix.Trace
 
@@ -315,10 +318,19 @@ theorem invariantPolynomialMapCoeff_ofReal_realChernCharacterInvariantPolynomial
 /-- **Pontryagin and Chern polynomials**: for a real representation `ρ` with complexification `ρ'`,
 the Pontryagin polynomial `p_k` of `ρ` is `(-1) ^ k c_{2k}` of `ρ'`. -/
 theorem invariantPolynomialMapCoeff_ofReal_pontryaginInvariantPolynomial {ρ : G →* Matrix n n ℝ}
-    (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix n n ℝ) ρ 1) {ρ' : G →* Matrix n n ℂ}
-    (hρ' : ∀ g, ρ' g = (ρ g).map Complex.ofReal) (k : ℕ) :
+    {ρ' : G →* Matrix n n ℂ} (hρ' : ∀ g, ρ' g = (ρ g).map Complex.ofReal) (k : ℕ) :
     invariantPolynomialMapCoeff Complex.ofRealCLM (pontryaginInvariantPolynomial (I := I) ρ k) =
       (-1 : ℝ) ^ k • chernInvariantPolynomial ρ' (2 * k) := by
+  -- `ρ` is the entrywise real part of `ρ'`, so it is differentiable when `ρ'` is.
+  have hρ (h : MDifferentiableAt I 𝓘(ℝ, Matrix n n ℂ) ρ' 1) :
+      MDifferentiableAt I 𝓘(ℝ, Matrix n n ℝ) ρ 1 := by
+    let L : Matrix n n ℂ →L[ℝ] Matrix n n ℝ := Complex.reCLM.mapMatrix
+    have hL : (ρ : G → Matrix n n ℝ) = L ∘ ρ' := _root_.funext fun g ↦ by
+      refine Eq.trans ?_ (Complex.reCLM.mapMatrix_apply (ρ' g)).symm
+      ext i j
+      simp [hρ']
+    rw [hL]
+    exact L.mdifferentiableAt.comp 1 h
   -- The continuous algebra homomorphism `ℝ → ℂ` has the values and the underlying linear map of the
   -- coercion by definition.
   have h : detInvariantPolynomial (I := I) ρ' ((1 / (2 * π) : ℝ) : ℂ) (2 * k) =
@@ -418,21 +430,17 @@ variable {ρ : G →* Matrix (n ⊕ m) (n ⊕ m) ℂ} {ρ₁ : G₁ →* Matrix 
 theorem chernInvariantPolynomial_apply_groupLieAlgebraMap
     (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1)
     (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
-    (hρ₁ : MDifferentiableAt I₁ 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt I₂ 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)) (k : ℕ) (X : E₁ × E₂) :
     (chernInvariantPolynomial (I := I) ρ k).val (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
       ∑ p ∈ antidiagonal k, (chernInvariantPolynomial (I := I₁) ρ₁ p.1).val (fun _ ↦ X.1) *
         (chernInvariantPolynomial (I := I₂) ρ₂ p.2).val fun _ ↦ X.2 :=
-  detInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρ₁ hρ₂ hφρ _ k X
+  detInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hφρ _ k X
 
 /-- **The Chern character polynomials of a direct sum**: if `ρ(φ(g, h)) = ρ₁(g) ⊕ ρ₂(h)`, then
 `ch_k(dφ(X, Y)) = ch_k(X) + ch_k(Y)`. -/
 theorem chernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
     (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1)
     (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
-    (hρ₁ : MDifferentiableAt I₁ 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt I₂ 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)) (k : ℕ) (X : E₁ × E₂) :
     (chernCharacterInvariantPolynomial (I := I) ρ k).val
         (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
@@ -442,6 +450,8 @@ theorem chernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
     Matrix.fromBlocksContinuousAlgHom ℝ n m ℂ
   have hj (p : Matrix n n ℂ × Matrix m m ℂ) : j p = Matrix.fromBlocks p.1 0 0 p.2 :=
     Matrix.fromBlocksContinuousAlgHom_apply p
+  obtain ⟨hρ₁, hρ₂⟩ := MonoidHom.mdifferentiableAt_of_eq_fromBlocks_submatrix hφ hρ
+    (Equiv.refl _) hφρ
   exact traceInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρ₁ hρ₂ j
     (fun g ↦ (hφρ g).trans (hj (ρ₁ g.1, ρ₂ g.2)).symm) _ _ _
     (fun a ↦ by
@@ -455,8 +465,6 @@ product of the real parts; nothing is assumed on `ρ₂`. -/
 theorem realChernInvariantPolynomial_apply_groupLieAlgebraMap
     (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1)
     (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
-    (hρ₁ : MDifferentiableAt I₁ 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt I₂ 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2))
     (hρ₁U : ∀ g, ρ₁ g ∈ Matrix.unitaryGroup n ℂ) (k : ℕ) (X : E₁ × E₂) :
     (realChernInvariantPolynomial (I := I) ρ k).val
@@ -468,15 +476,13 @@ theorem realChernInvariantPolynomial_apply_groupLieAlgebraMap
     rw [← invariantPolynomialMapCoeff_ofReal_realChernInvariantPolynomial hρ₁U]
     exact invariantPolynomialMapCoeff_apply _ _ _
   refine ((realChernInvariantPolynomial_apply ρ k _).trans (congrArg Complex.re
-    (chernInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρ₁ hρ₂ hφρ k X))).trans ?_
+    (chernInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hφρ k X))).trans ?_
   simp only [h₁, Complex.re_sum, Complex.re_ofReal_mul, realChernInvariantPolynomial_apply ρ₂]
 
 /-- The real Chern character polynomials of a direct sum are additive. -/
 theorem realChernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
     (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1)
     (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
-    (hρ₁ : MDifferentiableAt I₁ 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt I₂ 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)) (k : ℕ) (X : E₁ × E₂) :
     (realChernCharacterInvariantPolynomial (I := I) ρ k).val
         (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
@@ -484,7 +490,7 @@ theorem realChernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
         (realChernCharacterInvariantPolynomial (I := I₂) ρ₂ k).val fun _ ↦ X.2 := by
   rw [realChernCharacterInvariantPolynomial_apply, realChernCharacterInvariantPolynomial_apply,
     ← Complex.add_re,
-    ← chernCharacterInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρ₁ hρ₂ hφρ k X]
+    ← chernCharacterInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hφρ k X]
   exact realChernCharacterInvariantPolynomial_apply ρ k _
 
 end Complex
@@ -497,15 +503,13 @@ theorem pontryaginInvariantPolynomial_apply_groupLieAlgebraMap
     {ρ : G →* Matrix (n ⊕ m) (n ⊕ m) ℝ} {ρ₁ : G₁ →* Matrix n n ℝ} {ρ₂ : G₂ →* Matrix m m ℝ}
     (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1)
     (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℝ) ρ 1)
-    (hρ₁ : MDifferentiableAt I₁ 𝓘(ℝ, Matrix n n ℝ) ρ₁ 1)
-    (hρ₂ : MDifferentiableAt I₂ 𝓘(ℝ, Matrix m m ℝ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2))
     (hρ₁O : ∀ g, ρ₁ g ∈ Matrix.orthogonalGroup n ℝ) (k : ℕ) (X : E₁ × E₂) :
     (pontryaginInvariantPolynomial (I := I) ρ k).val
         (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
       ∑ p ∈ antidiagonal k, (pontryaginInvariantPolynomial (I := I₁) ρ₁ p.1).val (fun _ ↦ X.1) *
         (pontryaginInvariantPolynomial (I := I₂) ρ₂ p.2).val fun _ ↦ X.2 := by
-  refine (detInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρ₁ hρ₂ hφρ _ (2 * k) X).trans ?_
+  refine (detInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hφρ _ (2 * k) X).trans ?_
   -- Only the pairs `(2 i, 2 j)` contribute.
   refine Finset.Nat.sum_antidiagonal_mul two_ne_zero k fun p _ hp ↦ ?_
   have hodd : Odd p.1 := Nat.not_even_iff_odd.1 fun h ↦ hp h.two_dvd
@@ -519,10 +523,8 @@ theorem eulerInvariantPolynomial_apply_groupLieAlgebraMap {α β : Type*} [Finty
     {ρ : G →* Matrix (α ⊕ₗ β) (α ⊕ₗ β) ℝ}
     (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix (α ⊕ₗ β) (α ⊕ₗ β) ℝ) ρ 1)
     (hρS : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup (α ⊕ₗ β) ℝ)
-    {ρ₁ : G₁ →* Matrix α α ℝ} (hρ₁ : MDifferentiableAt I₁ 𝓘(ℝ, Matrix α α ℝ) ρ₁ 1)
-    (hρ₁S : ∀ g, ρ₁ g ∈ Matrix.specialOrthogonalGroup α ℝ)
-    {ρ₂ : G₂ →* Matrix β β ℝ} (hρ₂ : MDifferentiableAt I₂ 𝓘(ℝ, Matrix β β ℝ) ρ₂ 1)
-    (hρ₂S : ∀ g, ρ₂ g ∈ Matrix.specialOrthogonalGroup β ℝ)
+    {ρ₁ : G₁ →* Matrix α α ℝ} (hρ₁S : ∀ g, ρ₁ g ∈ Matrix.specialOrthogonalGroup α ℝ)
+    {ρ₂ : G₂ →* Matrix β β ℝ} (hρ₂S : ∀ g, ρ₂ g ∈ Matrix.specialOrthogonalGroup β ℝ)
     (hφρ : ∀ g, ρ (φ g) = (Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)).submatrix ofLex ofLex)
     (h : Fintype.card (α ⊕ₗ β) = 2 * k) (h₁ : Fintype.card α = 2 * k₁)
     (h₂ : Fintype.card β = 2 * k₂) (X : E₁ × E₂) :
@@ -530,7 +532,7 @@ theorem eulerInvariantPolynomial_apply_groupLieAlgebraMap {α β : Type*} [Finty
         (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
       (eulerInvariantPolynomial (I := I₁) ρ₁ hρ₁S h₁).val (fun _ ↦ X.1) *
         (eulerInvariantPolynomial (I := I₂) ρ₂ hρ₂S h₂).val fun _ ↦ X.2 :=
-  pfaffianInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρS hρ₁ hρ₁S hρ₂ hρ₂S hφρ _ h h₁ h₂ X
+  pfaffianInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρS hρ₁S hρ₂S hφρ _ h h₁ h₂ X
 
 end BlockDiagonal
 

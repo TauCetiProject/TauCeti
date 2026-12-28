@@ -232,20 +232,29 @@ theorem invariantPolynomialComap_detInvariantPolynomial {E' : Type*} [NormedAddC
 
 /-- **Change of coefficients**: if `ρ'` is `ρ` with a continuous algebra homomorphism `f : K → K'`
 applied to the matrix entries, for instance the complexification of a real representation, then the
-determinant polynomials of `ρ'` are the values under `f` of those of `ρ`. -/
+determinant polynomials of `ρ'` are the values under `f` of those of `ρ`. The representation `ρ`
+need only be differentiable at the identity when `ρ'` is: otherwise both differentials are zero. -/
 theorem detInvariantPolynomial_eq_invariantPolynomialMapCoeff {K' : Type*} [NormedCommRing K']
     [NormedAlgebra 𝕜 K'] (f : K →A[𝕜] K') {ρ : G →* Matrix n n K}
-    (hρ : MDifferentiableAt I 𝓘(𝕜, Matrix n n K) ρ 1) {ρ' : G →* Matrix n n K'}
+    {ρ' : G →* Matrix n n K'}
+    (hρ : MDifferentiableAt I 𝓘(𝕜, Matrix n n K') ρ' 1 →
+      MDifferentiableAt I 𝓘(𝕜, Matrix n n K) ρ 1)
     (hρ' : ∀ g, ρ' g = (ρ g).map f) (c : K) (k : ℕ) :
     detInvariantPolynomial (I := I) ρ' (f c) k =
       invariantPolynomialMapCoeff f.toContinuousLinearMap
         (detInvariantPolynomial (I := I) ρ c k) := by
   let L : Matrix n n K →L[𝕜] Matrix n n K' := f.toContinuousLinearMap.mapMatrix
   have hd (X : E) : mvfderiv I ρ' 1 X = (mvfderiv I ρ 1 X).map f := by
+    by_cases hρ₀ : MDifferentiableAt I 𝓘(𝕜, Matrix n n K) ρ 1
+    swap
+    · simp only [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hρ₀,
+        mfderiv_zero_of_not_mdifferentiableAt (mt hρ hρ₀), ContinuousLinearMap.comp_zero,
+        zero_apply]
+      exact (Matrix.map_zero f (map_zero f)).symm
     have h : (ρ' : G → Matrix n n K') = L ∘ ρ := _root_.funext fun g ↦
       (hρ' g).trans (f.toContinuousLinearMap.mapMatrix_apply (ρ g)).symm
     rw [h]
-    exact (L.mvfderiv_comp_apply hρ X).trans (f.toContinuousLinearMap.mapMatrix_apply _)
+    exact (L.mvfderiv_comp_apply hρ₀ X).trans (f.toContinuousLinearMap.mapMatrix_apply _)
   refine invariantPolynomials_ext fun X ↦ ?_
   rw [invariantPolynomialMapCoeff_apply, detInvariantPolynomial_apply_const,
     detInvariantPolynomial_apply_const, hd]
@@ -394,14 +403,15 @@ determinant polynomials `d` of `ρ`, `ρ₁` and `ρ₂`. -/
 theorem detInvariantPolynomial_apply_groupLieAlgebraMap {m : Type*} [Fintype m] [DecidableEq m]
     (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1) {ρ : G →* Matrix (n ⊕ m) (n ⊕ m) K}
     (hρ : MDifferentiableAt I 𝓘(𝕜, Matrix (n ⊕ m) (n ⊕ m) K) ρ 1)
-    {ρ₁ : G₁ →* Matrix n n K} (hρ₁ : MDifferentiableAt I₁ 𝓘(𝕜, Matrix n n K) ρ₁ 1)
-    {ρ₂ : G₂ →* Matrix m m K} (hρ₂ : MDifferentiableAt I₂ 𝓘(𝕜, Matrix m m K) ρ₂ 1)
+    {ρ₁ : G₁ →* Matrix n n K} {ρ₂ : G₂ →* Matrix m m K}
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)) (c : K) (k : ℕ)
     (X : E₁ × E₂) :
     (detInvariantPolynomial (I := I) ρ c k).val
         (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
       ∑ p ∈ antidiagonal k, (detInvariantPolynomial (I := I₁) ρ₁ c p.1).val (fun _ ↦ X.1) *
         (detInvariantPolynomial (I := I₂) ρ₂ c p.2).val fun _ ↦ X.2 := by
+  obtain ⟨hρ₁, hρ₂⟩ := MonoidHom.mdifferentiableAt_of_eq_fromBlocks_submatrix hφ hρ
+    (Equiv.refl _) hφρ
   let j : Matrix n n K × Matrix m m K →L[𝕜] Matrix (n ⊕ m) (n ⊕ m) K :=
     (Matrix.fromBlocksContinuousAlgHom 𝕜 n m K).toContinuousLinearMap
   have hj (p : Matrix n n K × Matrix m m K) : j p = Matrix.fromBlocks p.1 0 0 p.2 :=
@@ -421,10 +431,8 @@ theorem pfaffianInvariantPolynomial_apply_groupLieAlgebraMap {α β : Type*} [Fi
     (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1) {ρ : G →* Matrix (α ⊕ₗ β) (α ⊕ₗ β) K}
     (hρ : MDifferentiableAt I 𝓘(𝕜, Matrix (α ⊕ₗ β) (α ⊕ₗ β) K) ρ 1)
     (hρS : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup (α ⊕ₗ β) K)
-    {ρ₁ : G₁ →* Matrix α α K} (hρ₁ : MDifferentiableAt I₁ 𝓘(𝕜, Matrix α α K) ρ₁ 1)
-    (hρ₁S : ∀ g, ρ₁ g ∈ Matrix.specialOrthogonalGroup α K)
-    {ρ₂ : G₂ →* Matrix β β K} (hρ₂ : MDifferentiableAt I₂ 𝓘(𝕜, Matrix β β K) ρ₂ 1)
-    (hρ₂S : ∀ g, ρ₂ g ∈ Matrix.specialOrthogonalGroup β K)
+    {ρ₁ : G₁ →* Matrix α α K} (hρ₁S : ∀ g, ρ₁ g ∈ Matrix.specialOrthogonalGroup α K)
+    {ρ₂ : G₂ →* Matrix β β K} (hρ₂S : ∀ g, ρ₂ g ∈ Matrix.specialOrthogonalGroup β K)
     (hφρ : ∀ g, ρ (φ g) = (Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)).submatrix ofLex ofLex) (c : K)
     (h : Fintype.card (α ⊕ₗ β) = 2 * k) (h₁ : Fintype.card α = 2 * k₁)
     (h₂ : Fintype.card β = 2 * k₂) (X : E₁ × E₂) :
@@ -432,6 +440,7 @@ theorem pfaffianInvariantPolynomial_apply_groupLieAlgebraMap {α β : Type*} [Fi
         (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
       (pfaffianInvariantPolynomial (I := I₁) ρ₁ hρ₁S c h₁).val (fun _ ↦ X.1) *
         (pfaffianInvariantPolynomial (I := I₂) ρ₂ hρ₂S c h₂).val fun _ ↦ X.2 := by
+  obtain ⟨hρ₁, hρ₂⟩ := MonoidHom.mdifferentiableAt_of_eq_fromBlocks_submatrix hφ hρ ofLex hφρ
   let j : Matrix α α K × Matrix β β K →L[𝕜] Matrix (α ⊕ₗ β) (α ⊕ₗ β) K :=
     ContinuousLinearMap.comp
       ⟨(Matrix.reindexLinearEquiv 𝕜 K toLex toLex).toLinearMap, continuous_id.matrix_submatrix _ _⟩
