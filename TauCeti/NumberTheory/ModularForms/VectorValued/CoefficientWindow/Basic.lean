@@ -11,8 +11,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.ValueSpan
 
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
-import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.QuasiPeriodic.ShiftedSeries
 
 /-!
 # Finite coefficient windows for weak vector-valued modular forms
@@ -40,7 +39,7 @@ structure RealCuspExpansionData (d : ℕ) where
   cuspBasis : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)
   /-- The real shift of each component. -/
   shift : Fin d → ℝ
-  /-- The first integer exponent allowed in each component. -/
+  /-- The least integer index `n` allowed in component `i`; its exponent is `n + shift i`. -/
   lower : Fin d → ℤ
 namespace RealCuspExpansionData
 
@@ -116,7 +115,7 @@ def componentWindow (k : ℤ) (i : Fin d) : Finset ℤ :=
 theorem mem_componentWindow {k : ℤ} {i : Fin d} {n : ℤ} :
     n ∈ D.componentWindow k i ↔ D.lower i ≤ n ∧ n ≤ D.upper k i := by
   simp [componentWindow]
-/-- The dependent finite type of all retained component/exponent pairs. -/
+/-- The dependent finite type of all retained component/index pairs. -/
 abbrev WindowIndex (k : ℤ) :=
   Σ i : Fin d, D.componentWindow k i
 /-- The finite coefficient target for the uniform window. -/
@@ -150,13 +149,11 @@ theorem norm_mul_exp_exponent (F : HolomorphicWeakVectorForm D k) (i : Fin d) (n
     (τ : ℍ) :
     ‖F.coeff i n * Complex.exp (2 * Real.pi * Complex.I * D.exponent i n * (τ : ℂ))‖ =
       ‖F.coeff i n‖ * Real.exp (-2 * Real.pi * D.exponent i n * τ.im) := by
-  rw [norm_mul, mul_assoc (2 * Real.pi * Complex.I), Complex.norm_exp_two_pi_mul_I_mul]
-  congr 2
-  simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-    UpperHalfPlane.coe_im]
-  ring
+  simpa only [RealCuspExpansionData.exponent_def, Complex.ofReal_add,
+    Complex.ofReal_intCast, UpperHalfPlane.coe_im, neg_mul] using
+    (norm_mul_cexp (a := F.coeff i) (r := D.shift i) n (τ : ℂ))
 
-/-- Absolute summability at each positive height follows from pointwise cusp reconstruction. -/
+/-- The norms of the terms of the cusp expansion are summable at each positive height `y₀`. -/
 theorem summable_norm_coeff_mul_exp (F : HolomorphicWeakVectorForm D k) (i : Fin d)
     (y₀ : ℝ) (hy₀ : 0 < y₀) :
     Summable fun n : ℤ ↦ ‖F.coeff i n‖ * Real.exp (-2 * Real.pi * D.exponent i n * y₀) := by
@@ -254,34 +251,22 @@ private theorem toFun_eq_of_coeff_eq (F G : HolomorphicWeakVectorForm D k)
 private theorem coeff_eq_of_toFun_eq (F G : HolomorphicWeakVectorForm D k)
     (hfun : F.toFun = G.toFun) : F.coeff = G.coeff := by
   funext i n
-  let c (H : HolomorphicWeakVectorForm D k) (m : ℤ) :=
-    H.coeff i m * Complex.exp (-2 * Real.pi * D.exponent i m)
-  let μ : ℂ := 2 * Real.pi * Complex.I * D.shift i
-  have hc (H : HolomorphicWeakVectorForm D k) : Summable fun m ↦ ‖c H m‖ := by
-    refine (H.summable_norm_coeff_mul_exp i 1 one_pos).congr fun m ↦ ?_
-    simp only [c, norm_mul, Complex.norm_exp, mul_one]
-    congr 2
-    norm_num
-  have hseries (H : HolomorphicWeakVectorForm D k) (t : ℝ) :
-      (∑' m : ℤ, c H m *
-        Complex.exp ((μ + m * (2 * Real.pi * Complex.I / (1 : ℝ))) * t)) =
-        D.cuspBasis (H.toFun ⟨t + Complex.I, by simp⟩) i := by
-    rw [← (H.hasSum_expansion i ⟨t + Complex.I, by simp⟩).tsum_eq]
-    refine tsum_congr fun m ↦ ?_
-    rw [show c H m = H.coeff i m * Complex.exp (-2 * Real.pi * D.exponent i m) from rfl,
-      mul_assoc, ← Complex.exp_add]
-    congr 2
-    simp only [μ, RealCuspExpansionData.exponent_def, Complex.ofReal_one, div_one]
-    push_cast
-    linear_combination -(2 * (Real.pi : ℂ) * (m + D.shift i)) * Complex.I_sq
-  have h := fun H : HolomorphicWeakVectorForm D k ↦
-    fourierCoeffOn_tsum_mul_cexp one_pos (hc H) μ n
-  suffices hcEq : c F n = c G n by
-    exact mul_right_cancel₀ (Complex.exp_ne_zero _) hcEq
-  rw [← h F, ← h G]
-  congr 2
-  funext t
-  rw [hseries F, hseries G, hfun]
+  apply sub_eq_zero.mp
+  apply norm_eq_zero.mp
+  apply le_antisymm
+  · simpa using norm_le_mul_exp_of_hasSum_mul_cexp
+      (a := fun m ↦ F.coeff i m - G.coeff i m) (r := D.shift i)
+      (f := 0) (y := 1) (M := 0) (c := 0) (fun x ↦ by
+        let τ : ℍ := ⟨x + Complex.I, by simp⟩
+        have hsum := (F.hasSum_expansion i τ).sub (G.hasSum_expansion i τ)
+        have hvalue : D.cuspBasis (F.toFun τ) i - D.cuspBasis (G.toFun τ) i = 0 := by
+          rw [hfun]
+          exact sub_self _
+        rw [hvalue] at hsum
+        simpa only [Pi.zero_apply, RealCuspExpansionData.exponent_def, Complex.ofReal_add,
+          Complex.ofReal_intCast, Complex.ofReal_one, one_mul, sub_mul, τ] using hsum)
+      (by simp) n
+  · exact norm_nonneg _
 
 /-- Actual forms are determined as bundled objects by their actual coefficient arrays. -/
 @[ext]
@@ -314,16 +299,6 @@ theorem hasSum_expansion_coe (F : HolomorphicWeakVectorForm D k) (i : Fin d) (τ
     HasSum (fun n : ℤ ↦ F.coeff i n *
       Complex.exp (2 * Real.pi * Complex.I * D.exponent i n * (τ : ℂ))) (D.cuspBasis (F τ) i) :=
   F.hasSum_expansion i τ
-
-/-- Equality of every Laurent coefficient recovers the vector-valued function. -/
-theorem coe_eq_of_coeff_eq (F G : HolomorphicWeakVectorForm D k)
-    (hcoeff : ∀ i n, F.coeff i n = G.coeff i n) : ⇑F = ⇑G :=
-  toFun_eq_of_coeff_eq F G hcoeff
-
-/-- The vector-valued function determines its Laurent coefficients. -/
-theorem coeff_eq_of_coe_eq (F G : HolomorphicWeakVectorForm D k)
-    (hfun : ⇑F = ⇑G) : F.coeff = G.coeff :=
-  coeff_eq_of_toFun_eq F G hfun
 
 @[simp] theorem coe_zero : ⇑(0 : HolomorphicWeakVectorForm D k) = 0 := by rfl
 @[simp] theorem coe_add (F G : HolomorphicWeakVectorForm D k) : ⇑(F + G) = ⇑F + ⇑G := by rfl
@@ -372,7 +347,7 @@ instance : Module ℂ (HolomorphicWeakVectorForm D k) := by
   rw [← coe_zero]
   exact DFunLike.coe_injective.eq_iff
 
-/-- Actual pointwise covariance in vector form, extracted from the componentwise slash law. -/
+/-- `ρ(γ) F(τ) = (cτ + d)⁻ᵏ F(γτ)`. -/
 theorem act_value_eq_smul (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) (τ : ℍ) :
     D.ρ γ (F τ) = denom γ τ ^ (-k) • F (γ • τ) := by
   apply D.cuspBasis.injective
@@ -459,7 +434,7 @@ theorem exists_scalarCoordinate_eq_linearMap (F : HolomorphicWeakVectorForm D k)
       ∀ τ, F.scalarCoordinate j τ = L (F τ) :=
   ⟨F.scalarCoordinateExtension j, F.scalarCoordinate_eq_extension j⟩
 
-/-- Each scalar coordinate is holomorphic, derived from the actual componentwise holomorphy. -/
+/-- Each scalar coordinate is holomorphic on `ℍ`. -/
 theorem mdifferentiable_scalarCoordinate (F : HolomorphicWeakVectorForm D k)
     (i : Fin F.effectiveRank) : MDiff (F.scalarCoordinate i) := by
   let L : (Fin d → ℂ) →L[ℂ] ℂ :=
@@ -512,18 +487,18 @@ theorem scalarCoordinate_slash (F : HolomorphicWeakVectorForm D k) (γ : SL(2, �
 theorem restrictedMatrix_det (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) :
     (F.restrictedMatrix γ).det = (F.determinantCharacter γ : ℂ) := by
   rw [restrictedMatrix, LinearMap.det_toMatrix, determinantCharacter_apply]
-/-- The scalar coordinate functions are linearly independent because the actual values
-generate their ambient span. -/
+/-- The scalar coordinate functions are linearly independent over `ℂ`. -/
 theorem linearIndependent_scalarCoordinate (F : HolomorphicWeakVectorForm D k) :
     LinearIndependent ℂ F.scalarCoordinate := by
   exact TauCeti.linearIndependent_coord_toValueSpan (⇑F) F.valueBasis
-/-- The real first-coefficient threshold strengthened by the actual effective rank. -/
+/-- The real number `(k + s - 1) / 12`, where `s` is the effective rank of `F`. -/
 def effectiveCoefficientBound (F : HolomorphicWeakVectorForm D k) : ℝ :=
   ((k : ℝ) + F.effectiveRank - 1) / 12
 theorem effectiveCoefficientBound_def (F : HolomorphicWeakVectorForm D k) :
     F.effectiveCoefficientBound = ((k : ℝ) + F.effectiveRank - 1) / 12 := by rfl
 
-/-- A coefficient witnessing the effective-rank threshold. -/
+/-- The proposition that some nonzero coefficient of `F` has exponent at most
+`F.effectiveCoefficientBound`. -/
 def HasEffectiveBoundedCoefficient (F : HolomorphicWeakVectorForm D k) : Prop :=
   ∃ i n, F.coeff i n ≠ 0 ∧ D.exponent i n ≤ F.effectiveCoefficientBound
 theorem hasEffectiveBoundedCoefficient_iff (F : HolomorphicWeakVectorForm D k) :
@@ -568,7 +543,7 @@ def windowLinearMap : HolomorphicWeakVectorForm D k →ₗ[ℂ] D.WindowCoeffici
 @[simp]
 theorem windowLinearMap_apply (F : HolomorphicWeakVectorForm D k) :
     windowLinearMap F = F.window := by rfl
-/-- Equality of the finite windows means equality at every retained component/exponent pair. -/
+/-- Equality of the finite windows means equality at every retained component/index pair. -/
 theorem window_eq_iff (F G : HolomorphicWeakVectorForm D k) :
     F.window = G.window ↔
       ∀ i n, n ∈ D.componentWindow k i → F.coeff i n = G.coeff i n := by
@@ -579,7 +554,6 @@ theorem window_eq_iff (F G : HolomorphicWeakVectorForm D k) :
     funext a
     exact h a.1 a.2 a.2.property
 end HolomorphicWeakVectorForm
-
 
 end
 end TauCeti

@@ -73,16 +73,15 @@ theorem modularWronskian_scalarCoordinate_pow_twelve_slash
     (modularWronskian k F.scalarCoordinate ^ (12 : ℕ))
         ∣[12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1))] γ =
       modularWronskian k F.scalarCoordinate ^ (12 : ℕ) := by
-  rw [show 12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)) =
-      ((12 : ℕ) : ℤ) * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)) by norm_num,
-    ModularForm.pow_slash_SL2 12 (((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1))) γ
-      (modularWronskian k F.scalarCoordinate), F.modularWronskian_scalarCoordinate_slash γ]
-  funext τ
-  simp only [Pi.pow_apply, mul_pow]
+  apply modularWronskian_pow_twelve_slash (A := F.restrictedMatrix γ)
+    F.mdifferentiable_scalarCoordinate
+    (fun i ↦ by
+      rw [F.scalarCoordinate_slash γ i]
+      funext τ
+      simp [Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul])
   have hχ := congrArg Units.val
     (TauCeti.ModularGroup.apply_pow_twelve_eq_one F.determinantCharacter γ)
-  simpa only [Units.val_pow_eq_pow_val, Units.val_one, one_mul] using
-    congrArg (fun z : ℂ ↦ z * modularWronskian k F.scalarCoordinate τ ^ (12 : ℕ)) hχ
+  simpa only [F.restrictedMatrix_det, Units.val_pow_eq_pow_val, Units.val_one] using hχ
 /-- The actual invariant Wronskian power has the cusp growth required of a weak form. -/
 theorem exists_modularWronskian_scalarCoordinate_pow_twelve_isBigO_exp
     {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
@@ -118,14 +117,16 @@ private theorem isWeakForm_modularWronskian_scalarCoordinate_pow_twelve_of_isBig
     refine ⟨C, ?_⟩
     rw [F.modularWronskian_scalarCoordinate_pow_twelve_slash γ]
     exact hgrowth
-/-- The invariant Wronskian power is unconditionally an actual scalar weak form. -/
+/-- The twelfth power of the value-span Wronskian is a weak form of weight
+`12 s (k + s - 1)` on `SL(2, ℤ)`. -/
 theorem isWeakForm_modularWronskian_scalarCoordinate_pow_twelve
     {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
     TauCeti.IsWeakForm ⊤ (12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)))
       (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) := by
   obtain ⟨C, hC⟩ := F.exists_modularWronskian_scalarCoordinate_pow_twelve_isBigO_exp
   exact F.isWeakForm_modularWronskian_scalarCoordinate_pow_twelve_of_isBigO hC
-/-- Native pole clearing for the actual invariant Wronskian power. -/
+/-- For some natural `m`, the twelfth Wronskian power times `Δ^m` is a level-one modular form of
+weight `12 s (k + s - 1) + 12 m`. -/
 theorem exists_modularForm_coe_eq_modularWronskian_scalarCoordinate_pow_mul_discriminant_pow
     {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
     ∃ m : ℕ, ∃ G : ModularForm (⊤ : Subgroup SL(2, ℤ))

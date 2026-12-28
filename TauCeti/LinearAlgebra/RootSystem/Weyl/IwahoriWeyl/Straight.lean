@@ -64,6 +64,8 @@ This file is about the Iwahori–Weyl group only. The statements on `I` and `φ`
   point, only the elements of length zero are straight.
 * `RootPairing.Base.isStraight_weylGroupToExtendedAffine_iff`: the only straight element of the
   finite Weyl group is `1`, if `σ` maps the finite Weyl group into itself.
+* `RootPairing.Base.isStraight_cocharacterTranslation`: the translations by dominant cocharacters
+  are straight.
 
 ## References
 
@@ -113,12 +115,6 @@ theorem alcoveShift_twistedNorm_of_isNormTranslation (b : P.Base)
 variable [Module.Free ℤ N] [Module.Finite ℤ N]
 
 local notation "ν" => P.extendedAffineWeylGroup.subtype.newtonPoint σ w
-
-private theorem root'_newtonPoint_nonneg_iff
-    (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
-    0 ≤ (P.baseChange ℚ).root' j ν ↔ 0 ≤ P.root' j x := by
-  have hn : (0 : ℚ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero h.ne_zero)
-  rw [root'_newtonPoint h, le_div_iff₀ hn, zero_mul, Int.cast_nonneg_iff]
 
 /-- **Contraction.** The twisted norms of `w` shift the fundamental alcove arbitrarily far along
 every root which is positive on the Newton point of `w`. -/
@@ -306,6 +302,47 @@ theorem isStraight_weylGroupToExtendedAffine_iff
     omega
   · rw [hv, map_one]
     exact MonoidHom.isStraight_one b.iwahoriWeylLength_one
+
+/-- **The translations by dominant cocharacters are straight.** -/
+theorem isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) {x : N}
+    (hx : x ∈ dominantChamber P.flip b.flip) :
+    σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) := by
+  -- The twisted norms are translations by dominant cocharacters, on which the length is additive.
+  suffices h : ∀ n, ∃ y ∈ dominantChamber P.flip b.flip,
+      σ.twistedNorm n (P.cocharacterTranslation (.ofAdd x)) = P.cocharacterTranslation (.ofAdd y) ∧
+        b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd y)) =
+          n * b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) by
+    refine MonoidHom.isStraight_iff.mpr fun n ↦ ?_
+    obtain ⟨y, -, hy, hl⟩ := h n
+    rw [hy, hl]
+  intro n
+  induction n with
+  | zero => exact ⟨0, zero_mem_dominantChamber _ _, by simp⟩
+  | succ n ih =>
+    obtain ⟨y, hy, hn, hl⟩ := ih
+    have hy' : δ.coweightEquiv.symm y ∈ dominantChamber P.flip b.flip := by
+      rwa [← coweightEquiv_apply_mem_dominantChamber_flip_iff hδ, LinearEquiv.apply_symm_apply]
+    have hyσ : σ (P.cocharacterTranslation (.ofAdd y)) =
+        P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm y)) :=
+      Subtype.ext (by simp [hσ])
+    have hadd := P.flip.add_mem_dominantChamber b.flip hx hy'
+    refine ⟨x + δ.coweightEquiv.symm y, hadd, ?_, ?_⟩
+    · rw [MonoidHom.twistedNorm_succ, hn, hyσ, ofAdd_add, map_mul]
+    · have hly : b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm y))) =
+          b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd y)) := by
+        rw [← hyσ, hσ, b.iwahoriWeylLength_conjExtendedAffineWeylGroup hδ]
+      have h : (b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd
+          (x + δ.coweightEquiv.symm y))) : ℤ) = b.iwahoriWeylLength (P.cocharacterTranslation
+            (.ofAdd x)) + b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd y)) := by
+        rw [← hly, b.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber hadd,
+          b.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber hx,
+          b.iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber hy', map_add]
+      rw [hl] at h
+      zify
+      rw [h]
+      push_cast
+      ring
 
 /-! ### The length and the Newton point -/
 

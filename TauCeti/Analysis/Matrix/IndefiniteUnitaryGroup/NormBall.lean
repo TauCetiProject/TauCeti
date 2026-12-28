@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.MeasureTheory.Group.NormBall
-public import TauCeti.MeasureTheory.Integral.Lebesgue.SublevelGrowth
+public import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel.Growth
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Topology.Algebra.Group.Units
 

@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
 public import Mathlib.Logic.Function.DependsOn
 import Mathlib.Algebra.BigOperators.Pi
+public import TauCeti.Data.Bool.Sign
 public import TauCeti.Data.ZMod.IntUnitsPower
+public import TauCeti.Data.ZMod.Two
 public import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -45,6 +47,8 @@ reconstruction specialize `CommGroup.sum_inv_mul_monoidHom_apply_eq_ite` and
 * `TauCeti.walsh_signCubeEquiv`, `TauCeti.sum_prod_units_mul_prod_units`: on the sign vectors
   `ι → ℤˣ` the Walsh characters are the products of signs over the finite sets of coordinates, and
   their orthogonality as a sum over the sign vectors.
+* `TauCeti.walsh_boolEquivZModTwo`: on the configurations `ι → Bool` the Walsh characters are the
+  products of the signs `TauCeti.boolSign` of the bits.
 * `TauCeti.sum_walsh_mul_walsh`: the character kernel is the cube cardinality on the
   diagonal and zero off it.
 * `TauCeti.sum_walsh_smul_walshCoeff`: the Walsh expansion
@@ -101,6 +105,15 @@ coordinates. -/
     walsh S (signCubeEquiv ι ε) = ∏ i ∈ S, ((ε i : ℤ) : ℝ) := by
   rw [walsh_def]
   exact prod_congr rfl fun i _ ↦ by rw [← walsh_singleton, walsh_singleton_signCubeEquiv]
+
+/-- On the configurations `ι → Bool`, read as points of the cube by `boolEquivZModTwo` in every
+coordinate, a Walsh character is the product of the signs of the bits over its set of
+coordinates. -/
+theorem walsh_boolEquivZModTwo (S : Finset ι) (x : ι → Bool) :
+    walsh S (fun i ↦ boolEquivZModTwo (x i)) = ∏ i ∈ S, boolSign (x i) := by
+  rw [walsh_def]
+  refine prod_congr rfl fun i _ ↦ ?_
+  cases x i <;> simp [ZMod.val_one]
 
 /-- A singleton Walsh scalar action becomes the corresponding unit-sign action. -/
 theorem walsh_singleton_signCubeEquiv_smul {E : Type*}

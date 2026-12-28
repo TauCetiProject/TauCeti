@@ -79,7 +79,9 @@ radii about a point is locally uniform convergence on `s`
 
 On an open set on which the limit is continuous, locally uniform convergence is the same as
 continuous convergence at every point of the set
-(`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`). In a topological additive
+(`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`), and with values in a
+uniform additive group it is joint convergence of the differences to zero, for any limit
+(`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub`). In a topological additive
 group it therefore survives translations of the domain that converge, to the translated limit on the
 translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`, and
 `TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), and more generally
@@ -168,6 +170,17 @@ theorem IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn {ι 
     ((hf.continuousAt (hs.mem_nhds hx)).tendsto).comp tendsto_snd
   refine ⟨fun h ↦ hfx.congr_uniformity h, fun h ↦ ?_⟩
   exact (hfx.prodMk_nhds h).mono_right (nhds_le_uniformity (f x))
+
+/-- On an open set, locally uniform convergence in a uniform additive group is convergence of the
+differences to zero as the index and the point tend jointly to the limit and to a point of the set.
+No continuity of the limit is needed. -/
+theorem IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub {ι α β : Type*}
+    [TopologicalSpace α] [AddGroup β] [UniformSpace β] [IsUniformAddGroup β] {F : ι → α → β}
+    {f : α → β} {l : Filter ι} {s : Set α} (hs : IsOpen s) :
+    TendstoLocallyUniformlyOn F f l s ↔
+      ∀ x ∈ s, Tendsto (fun p : ι × α ↦ F p.1 p.2 - f p.2) (l ×ˢ 𝓝 x) (𝓝 0) := by
+  simp only [hs.tendstoLocallyUniformlyOn_iff_forall_tendsto, uniformity_eq_comap_nhds_zero β,
+    tendsto_comap_iff, Function.comp_def]
 
 /-- **Locally uniform convergence along converging reparametrizations.** If `Fᵢ → f` locally
 uniformly on an open set `s`, with `f` continuous on `s`, and maps `gᵢ` converge to `g` jointly in
@@ -437,10 +450,8 @@ theorem tendstoLocallyUniformlyOn_pi {κ : Type*} {γ : κ → Type*} [∀ i, Un
     {F : ι → α → ∀ i, γ i} {f : α → ∀ i, γ i}
     (h : ∀ i, TendstoLocallyUniformlyOn (fun k x ↦ F k x i) (fun x ↦ f x i) l s) :
     TendstoLocallyUniformlyOn F f l s := by
-  simp_rw [tendstoLocallyUniformlyOn_iff_filter, tendstoUniformlyOnFilter_iff_tendsto] at h ⊢
-  intro x hx
-  rw [Pi.uniformity, tendsto_iInf]
-  exact fun i ↦ tendsto_comap_iff.2 (h i x hx)
+  simp_rw [tendstoLocallyUniformlyOn_iff_filter] at h ⊢
+  exact fun x hx ↦ tendstoUniformlyOnFilter_pi_iff.2 fun i ↦ h i x hx
 
 /-- Locally uniform convergence along the image `map g q` of a filter is locally uniform
 convergence of the reindexed family `F ∘ g` along `q`. -/

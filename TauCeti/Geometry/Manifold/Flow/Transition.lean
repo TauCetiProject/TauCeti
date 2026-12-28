@@ -383,9 +383,9 @@ variable {w : (x : M) → TangentSpace I x} {U : Set M} {T₁ T₂ : ℝ}
   (hgv : mvfderiv I g (flowOf v T₂ q) (v (flowOf v T₂ q)) ≠ 0)
 include hw hU hvw hT₁ hq hT₂ hTU hg hgv
 
-/-- **A transition whose last leg runs where the fields agree.** Let the flow of `w` carry `p` to
-`q` at time `T₁`, and let `w` agree with `v` on an open set containing the trajectory of `q`
-under `v` from time `0` to time `T₂`. Then near `p` the transition of `w` at time `T₁ + T₂` to a
+/-- **A transition whose last leg runs where the fields agree.** Let `v` and `w` be `C¹` fields.
+Let `w` carry `p` to `q` at time `T₁` and agree with `v` on an open set containing the trajectory
+of `q` under `v` from `0` to `T₂`. Then near `p` the transition of `w` at time `T₁ + T₂` to a
 section through `flowOf v T₂ q` is the transition of `w` for any level at `q` followed by the
 transition of `v` from there.
 
@@ -396,7 +396,7 @@ from `p` to `q`, disjoint from a neighbourhood of the arc from `q` back to `p` (
 followed by the unchanged transition of `v` back to the section through `p`. -/
 theorem flowTransition_eventuallyEq_comp_of_eqOn :
     flowTransition w g (T₁ + T₂) p =ᶠ[𝓝 p] flowTransition v g T₂ q ∘ flowTransition w g' T₁ p := by
-  obtain ⟨hT₂w, hrw⟩ := flowOf_eq_of_eqOn hv hw hU hvw hT₂ hTU
+  obtain ⟨hT₂w, hrw⟩ := hv.contMDiffOn.flowOf_eq_of_eqOn hU hvw hT₂ hTU
   have hwr : w (flowOf v T₂ q) = v (flowOf v T₂ q) := hvw (hTU right_mem_uIcc)
   have hh : Tendsto (flowTransition w g' T₁ p) (𝓝 p) (𝓝 q) := by
     simpa only [flowTransition_self, hq] using

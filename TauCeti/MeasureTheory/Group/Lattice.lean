@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.Algebra.Group.Subgroup.MulOpposite
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 public import TauCeti.MeasureTheory.Group.ProperlyDiscontinuous
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -51,6 +52,9 @@ formula (`QuotientGroup.lintegral_eq_lintegral_automorphize`), and `G ⧸ Γ` is
 * `Subgroup.isLattice_of_isFundamentalDomain_measure_lt_top`: for an inversion invariant Haar
   measure, a discrete subgroup whose left action has a fundamental domain of finite measure is a
   lattice.
+* `Subgroup.isLattice_iff_discreteTopology_and_exists_isFundamentalDomain_measure_lt_top`: for a
+  right invariant Haar measure, `Γ` is a lattice exactly when it is discrete and its left action has
+  a fundamental domain of finite measure.
 * `Subgroup.IsLattice.isFiniteMeasure_quotient`: the quotient measure on `G ⧸ Γ` of a lattice is
   finite.
 * `Subgroup.IsUniformLattice.compactSpace`: the quotient by a uniform lattice is compact.
@@ -110,6 +114,9 @@ structure IsUniformLattice [TopologicalSpace G] (Γ : Subgroup G) (μ : Measure 
 
 /-- For an inversion invariant measure, inversion turns a fundamental domain of the left action of
 `Γ` on `G`, `g ↦ γ g`, into a fundamental domain of its right action `g ↦ g γ`. -/
+@[to_additive /-- For a negation invariant measure, negation turns an additive fundamental domain of
+the left additive action of `Γ` on `G`, `g ↦ γ + g`, into an additive fundamental domain of its
+right additive action `g ↦ g + γ`. -/]
 theorem _root_.MeasureTheory.IsFundamentalDomain.preimage_inv_op [MeasurableInv G]
     {Γ : Subgroup G} {μ : Measure G} [μ.IsInvInvariant] {s : Set G}
     (hs : IsFundamentalDomain Γ s μ) : IsFundamentalDomain Γ.op (Inv.inv ⁻¹' s) μ := by
@@ -120,6 +127,16 @@ theorem _root_.MeasureTheory.IsFundamentalDomain.preimage_inv_op [MeasurableInv 
     simpa using congrArg (fun x : Γ.op ↦ (x : Gᵐᵒᵖ).unop⁻¹) h
   · exact ⟨⟨γ.val.unop⁻¹, inv_mem (mem_op.mp γ.property)⟩, by ext; simp⟩
   · simp [Subgroup.smul_def, mul_inv_rev]
+
+/-- For an inversion invariant measure, inversion turns a fundamental domain of the right action of
+`Γ` on `G`, `g ↦ g γ`, into a fundamental domain of its left action `g ↦ γ g`. -/
+theorem _root_.MeasureTheory.IsFundamentalDomain.preimage_inv_of_op [MeasurableInv G]
+    {Γ : Subgroup G} {μ : Measure G} [μ.IsInvInvariant] {s : Set G}
+    (hs : IsFundamentalDomain Γ.op s μ) : IsFundamentalDomain Γ (Inv.inv ⁻¹' s) μ :=
+  hs.preimage_of_equiv (Measure.measurePreserving_inv μ).quasiMeasurePreserving
+    (e := fun γ : Γ.op ↦ (Γ.equivOp.symm γ)⁻¹)
+    ((Equiv.inv Γ).bijective.comp Γ.equivOp.symm.bijective) fun γ x ↦ by
+      simp [Subgroup.smul_def, mul_inv_rev]
 
 /-- For an inversion invariant measure, the left and right actions of a countable subgroup with a
 fundamental domain have the same covolume: inversion exchanges their fundamental domains. -/
@@ -198,6 +215,20 @@ theorem isLattice_of_isFundamentalDomain_measure_lt_top [MeasurableMul G] [Measu
   -- a left invariant measure that is invariant under inversion is right invariant
   ⟨inferInstance, μ.inv_eq_self ▸ inferInstance, inferInstance, _, hs.preimage_inv_op,
     by rwa [Measure.measure_preimage_inv]⟩
+
+omit [IsTopologicalGroup G] in
+/-- **Lattices by left multiplication**: for a right invariant Haar measure, a subgroup is a lattice
+exactly when it is discrete and its left action `g ↦ γ g` has a fundamental domain of finite
+measure. -/
+theorem isLattice_iff_discreteTopology_and_exists_isFundamentalDomain_measure_lt_top
+    [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsHaarMeasure] [μ.IsMulRightInvariant] :
+    Γ.IsLattice μ ↔
+      DiscreteTopology Γ ∧ ∃ s : Set G, IsFundamentalDomain Γ s μ ∧ μ s < ∞ := by
+  have := Measure.isInvInvariant_of_isMulRightInvariant μ
+  refine ⟨fun h ↦ ⟨h.discreteTopology, ?_⟩, fun ⟨_, _, hs, hμs⟩ ↦
+    isLattice_of_isFundamentalDomain_measure_lt_top hs hμs⟩
+  obtain ⟨s, hs, hμs⟩ := h.exists_isFundamentalDomain_measure_lt_top
+  exact ⟨_, hs.preimage_inv_of_op, by rwa [Measure.measure_preimage_inv]⟩
 
 omit [IsTopologicalGroup G] in
 /-- The quotient measure on `G ⧸ Γ` of a lattice `Γ` is finite. -/

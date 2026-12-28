@@ -19,7 +19,11 @@ import TauCeti.NumberTheory.HeckeStacks.ADLV.StratumNonempty
 Let `K` be a field with an additive valuation `v : K → ℤ ∪ {∞}`, valuation ring `O` and an element
 `ϖ` of valuation `1`, and let `σ` be an automorphism of `K` preserving `v`. The superbasic element
 `b = TauCeti.ADLV.superbasicElement m ϖ` of `GL_h(K)` sends `e_i` to `e_{i+m}`, where
-`e_{i+h} = ϖ e_i`, so that `x ↦ b σ(x)` is `TauCeti.ADLV.superbasicFrobenius m σ ϖ`.
+`e_{i+h} = ϖ e_i`, so that `x ↦ b σ(x)` is `TauCeti.ADLV.superbasicFrobenius m σ ϖ`. The
+element `b` and its algebraic properties (its action on vectors, its entries, its images under ring
+homomorphisms, the relations between the `b_m` and the valuation of `det b`) are treated over any
+commutative ring `K` with a unit `ϖ`, for instance `W(A)[1/p]` with `ϖ = p`. That `K` is a field is
+only used from the section on the points of the locus onward.
 
 A coset `g GL_h(O)` is the lattice `M = g O^h`. The lattice `M` has Hodge type `μ` exactly when
 `g⁻¹ b σ(g)` lies in the double coset `GL_h(O) ϖ^μ GL_h(O)`, that is, when the coset lies in the
@@ -47,7 +51,8 @@ sum `m` up to order, the locus of `ϖ^μ` meets the determinant-zero component e
 * `TauCeti.ADLV.superbasicElement_add`: the superbasic elements form a commuting family,
   `b_{m+n} = b_m b_n`; and `TauCeti.ADLV.superbasicElement_mul_eq_scalar`: `b_{n h}` is the
   scalar `ϖ ^ n`.
-* `TauCeti.ADLV.map_superbasicElement`: `σ(b_n) = b_n` when `σ` fixes `ϖ`.
+* `TauCeti.ADLV.superbasicElement_apply`: the entries of `b_n`.
+* `TauCeti.ADLV.map_superbasicElement`: `σ(b_n)` is the superbasic element for `σ(ϖ)`.
 * `TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem`: the extended semi-module of a point of
   the determinant-zero component.
 * `TauCeti.ADLV.sum_eq_of_mem_affineDeligneLusztigPoints`: for any `m` and `h`, a point of the
@@ -71,16 +76,20 @@ namespace TauCeti.ADLV
 open Matrix
 open scoped MatrixGroups
 
-variable {K : Type*} [Field K] {h : ℕ}
+variable {h : ℕ}
 
 /-! ### The superbasic element -/
+
+section SuperbasicElement
+
+variable {K : Type*} [CommRing K]
 
 /-- The *superbasic element* `b` of `GL_h(K)` of slope `m / h` ([Vie06, §2]): `b e_i = e_{i+m}`,
 where `e_{i+h} = ϖ e_i`. -/
 noncomputable def superbasicElement [NeZero h] (m : ℕ) (ϖ : Kˣ) : GL (Fin h) K :=
   (Pi.basisFun K (Fin h)).toGL
     (LinearEquiv.ofBijective (superbasicFrobenius m (RingHom.id K) (ϖ : K))
-      (superbasicFrobenius_bijective Function.surjective_id ϖ.ne_zero))
+      (superbasicFrobenius_bijective Function.bijective_id ϖ.isUnit))
 
 /-- `b σ(x)` is the superbasic Frobenius of `x`. -/
 theorem superbasicElement_mulVec [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : Kˣ) (x : Fin h → K) :
@@ -146,21 +155,22 @@ theorem superbasicElement_mul_comm [NeZero h] (m n : ℕ) (ϖ : Kˣ) :
       superbasicElement n ϖ * superbasicElement m ϖ := by
   rw [← superbasicElement_add, ← superbasicElement_add, add_comm]
 
-/-- A ring endomorphism `σ` fixing `ϖ` fixes the superbasic element `b_n`. -/
+/-- The entry `(i, j)` of `b_n` is the coordinate `i` of `b_n e_j`. -/
+theorem superbasicElement_apply [NeZero h] (n : ℕ) (ϖ : Kˣ) (i j : Fin h) :
+    (superbasicElement n ϖ : GL (Fin h) K) i j =
+      superbasicFrobenius n (RingHom.id K) (ϖ : K) (Pi.single j 1) i := by
+  rw [← mulVecLin_superbasicElement, Matrix.mulVecLin_apply, Matrix.mulVec_single_one,
+    Matrix.col_apply]
+
+/-- A ring homomorphism `σ` carries the superbasic element `b_n` for `ϖ` to that for `σ ϖ`. In
+particular an endomorphism fixing `ϖ` fixes `b_n`. -/
 @[simp]
-theorem map_superbasicElement [NeZero h] {σ : K →+* K} {ϖ : Kˣ} (hfix : σ ϖ = ϖ) (n : ℕ) :
-    GeneralLinearGroup.map σ (superbasicElement (h := h) n ϖ) = superbasicElement n ϖ := by
+theorem map_superbasicElement [NeZero h] {L : Type*} [CommRing L] (σ : K →+* L) (ϖ : Kˣ) (n : ℕ) :
+    GeneralLinearGroup.map σ (superbasicElement (h := h) n ϖ) =
+      superbasicElement n (Units.map (σ : K →* L) ϖ) := by
   refine Units.ext (Matrix.ext fun i j => ?_)
-  -- The entry `(i, j)` of `b_n` is the coordinate `i` of `b_n e_j`.
-  have he (k : Fin h) : (superbasicElement n ϖ : GL (Fin h) K).val k j =
-      superbasicFrobenius n (RingHom.id K) (ϖ : K) (Pi.single j 1) k := by
-    rw [← mulVecLin_superbasicElement, Matrix.mulVecLin_apply, Matrix.mulVec_single_one,
-      Matrix.col_apply]
-  have hσ : σ ((superbasicElement n ϖ : GL (Fin h) K).val i j) =
-      (superbasicElement n ϖ : GL (Fin h) K).val i j := by
-    rw [he]
-    simp [hfix, Pi.single_apply, apply_ite σ]
-  exact (GeneralLinearGroup.map_apply σ i j _).trans hσ
+  rw [GeneralLinearGroup.map_apply, superbasicElement_apply, superbasicElement_apply]
+  simp [Pi.single_apply, apply_ite σ]
 
 /-- The superbasic element of slope `0` is the identity. -/
 @[simp]
@@ -187,9 +197,12 @@ theorem superbasicElement_mul_eq_scalar [NeZero h] (n : ℕ) (ϖ : Kˣ) :
   ext k
   simp [Matrix.scalar_apply, Matrix.diagonal_pow, Matrix.mulVec_diagonal]
 
+end SuperbasicElement
+
 /-! ### Points of the locus -/
 
-variable [NeZero h] {v : AddValuation K (WithTop ℤ)} {m : ℕ} {σ : K →+* K} {ϖ : Kˣ}
+variable {K : Type*} [Field K] [NeZero h] {v : AddValuation K (WithTop ℤ)} {m : ℕ} {σ : K →+* K}
+  {ϖ : Kˣ}
   {μ : Fin h → ℕ}
 
 /-- **The extended semi-module of a point of the superbasic locus** ([Vie06, §4]). Let `σ` be

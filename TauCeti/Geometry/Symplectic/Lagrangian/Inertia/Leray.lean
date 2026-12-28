@@ -90,6 +90,23 @@ theorem inertiaIndex_eq_signature_lerayGraphForm (h₁ : σ.IsIsotropic L₁)
   push_cast
   ring
 
+/-- A positive vertical displacement from the horizontal space to the test graph gives
+the minimum inertia index. Positivity is measured by pairing the displacement first. -/
+theorem inertiaIndex_eq_neg_finrank_of_lerayGraphMap_pos {σ : SymplecticForm V}
+    {F H T : Submodule ℝ V} (hF : σ.IsIsotropic F)
+    (hT : σ.IsIsotropic T) (h : IsCompl F T)
+    (hp : ∀ y : H, y ≠ 0 → 0 < σ (lerayGraphMap h H y) y) :
+    σ.inertiaIndex F H T = -(Module.finrank ℝ H : ℤ) := by
+  let Q := σ.toBilinForm.lerayGraphForm h H
+  have hQ : (-Q).PosDef := by
+    intro y hy
+    simp only [Q, _root_.neg_apply, LinearMap.BilinForm.lerayGraphForm_apply]
+    rw [← σ.isAlt.neg_eq, mul_neg, neg_neg]
+    exact mul_pos (by norm_num) (hp y hy)
+  have he := (QuadraticForm.posDef_iff_sigPos_sub_sigNeg_eq_finrank (-Q)).mp hQ
+  rw [sigPos_neg, sigNeg_neg] at he
+  rw [σ.inertiaIndex_eq_signature_lerayGraphForm hF hT h, ← he, neg_sub]
+
 /-- For complementary outer Lagrangians and an isotropic middle subspace, the inertia index
 is the signature of the Leray form on the reduced middle subspace. -/
 theorem inertiaIndex_eq_signature_lerayForm (h₁ : σ.orthogonal L₁ = L₁)

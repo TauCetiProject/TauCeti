@@ -96,12 +96,9 @@ theorem isCompactOperator_integralOperatorLp_sum_indicator {ι : Type*} [Fintype
         ∑ i, indicatorConstLp p (hPm i) (hμP i) (∫ y, L i y (u y) ∂ν) := by
       simp [Λ, ind]
     rw [hΛ]
-    filter_upwards [Lp.coeFn_finsetSum (μ := μ) (p := p) Finset.univ
-        fun i ↦ indicatorConstLp p (hPm i) (hμP i) (∫ y, L i y (u y) ∂ν),
-      ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hPm i) (hμs := hμP i)
-        (c := ∫ y, L i y (u y) ∂ν)] with x hx hind
-    rw [hx, Finset.sum_apply]
-    simp only [hind]
+    filter_upwards [coeFn_finsetSum_indicatorConstLp (p := p) Finset.univ hPm hμP
+      fun i ↦ ∫ y, L i y (u y) ∂ν] with x hx
+    rw [hx]
     by_cases hxP : ∃ i, x ∈ P i
     · obtain ⟨i, hi⟩ := hxP
       simp only [Finset.sum_indicator_apply_of_mem (hPd.set_pairwise _) (Finset.mem_univ i) hi]

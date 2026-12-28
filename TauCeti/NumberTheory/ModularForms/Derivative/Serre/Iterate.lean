@@ -7,8 +7,6 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
 
-import Mathlib.Analysis.Complex.Liouville
-
 /-!
 # Iterated Serre derivatives with changing weights
 

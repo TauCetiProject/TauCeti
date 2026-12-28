@@ -26,7 +26,9 @@ Carleson-measure, and tent-space theory.
 ## Main results
 
 * `MeasureTheory.Measure.upperHalfSpaceMeasure_prod`,
-  `MeasureTheory.Measure.upperHalfSpaceMeasure_prod_Ioo`: measure of `s ×ˢ t` and `s ×ˢ Ioo a b`.
+  `MeasureTheory.Measure.upperHalfSpaceMeasure_prod_Ioo`,
+  `MeasureTheory.Measure.upperHalfSpaceMeasure_prod_Ioo_mul`: measure of `s ×ˢ t`, `s ×ˢ Ioo a b`
+  and `s ×ˢ Ioo a (c * a)`.
 * `MeasureTheory.Measure.ae_snd_pos_upperHalfSpaceMeasure`: `μ.upperHalfSpaceMeasure`-a.e. point
   has `0 < p.2`.
 * `MeasureTheory.Measure.lintegral_upperHalfSpaceMeasure`,
@@ -100,6 +102,15 @@ theorem upperHalfSpaceMeasure_prod_Ioo (μ : Measure X) (s : Set X) {a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) :
     μ.upperHalfSpaceMeasure (s ×ˢ Ioo a b) = μ s * ENNReal.ofReal (Real.log b - Real.log a) := by
   rw [upperHalfSpaceMeasure_prod, multHaar_Ioo ha hb]
+
+/-- Measure of a horizontal strip `s ×ˢ Ioo a (c * a)` under
+`MeasureTheory.Measure.upperHalfSpaceMeasure` for `0 < a` and `0 < c`: it does not depend on the
+height `a`. -/
+theorem upperHalfSpaceMeasure_prod_Ioo_mul (μ : Measure X) (s : Set X) {a c : ℝ}
+    (ha : 0 < a) (hc : 0 < c) :
+    μ.upperHalfSpaceMeasure (s ×ˢ Ioo a (c * a)) = μ s * ENNReal.ofReal (Real.log c) := by
+  rw [upperHalfSpaceMeasure_prod_Ioo μ s ha (mul_pos hc ha), Real.log_mul hc.ne' ha.ne',
+    add_sub_cancel_right]
 
 /-- Tonelli formula for `MeasureTheory.Measure.upperHalfSpaceMeasure` on an a.e. measurable
 function. -/

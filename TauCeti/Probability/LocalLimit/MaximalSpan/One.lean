@@ -108,10 +108,8 @@ theorem HasMaximalSpanOne.ne_zero (hμ : μ.HasMaximalSpanOne) : μ ≠ 0 :=
 /-- A measure of maximal span one is not a point mass: it gives positive mass to the complement
 of every singleton. -/
 theorem HasMaximalSpanOne.measure_compl_singleton_ne_zero (hμ : μ.HasMaximalSpanOne) (b : ℤ) :
-    μ {b}ᶜ ≠ 0 := by
-  refine fun h0 ↦ hμ b 2 le_rfl (measure_mono_null (fun k hk ↦ ?_) h0)
-  rintro rfl
-  simp at hk
+    μ {b}ᶜ ≠ 0 :=
+  ((hasMaximalSpan_one_iff (c := 0)).2 hμ).measure_compl_singleton_ne_zero b
 
 /-- A point mass on `ℤ` does not have maximal span one. -/
 @[simp]

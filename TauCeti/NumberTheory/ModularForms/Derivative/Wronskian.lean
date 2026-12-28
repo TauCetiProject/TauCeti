@@ -49,6 +49,8 @@ whose columns are all iterates up to order `s` with one omitted.
 * `TauCeti.mdifferentiable_modularWronskian`: the modular Wronskian is holomorphic.
 * `TauCeti.modularWronskian_slash`: the modular Wronskian has weight `s (k + s - 1)` and
   multiplier `det A`, where `A` is the matrix of the slash action on `F`.
+* `TauCeti.modularWronskian_pow_twelve_slash`: if `(det A)¹² = 1`, the twelfth power of the
+  modular Wronskian is invariant under the weight `12 s (k + s - 1)` slash action.
 
 * `TauCeti.det_serreIter_isBigO_exp`, `TauCeti.modularWronskian_isBigO_exp`: a common
   exponential cusp rate for the rows scales by their number in the determinant.
@@ -168,6 +170,20 @@ theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i
     funext (modularWronskian_apply k F)
   rw [hW, ← sum_fin_add_two_mul_val k s]
   exact det_serreIter_slash hF hA (fun j : Fin s ↦ (j : ℕ))
+
+/-- If the determinant of the slash matrix `A` has twelfth power one, then the twelfth power of
+the modular Wronskian is invariant under the weight `12 s (k + s - 1)` slash action. -/
+theorem modularWronskian_pow_twelve_slash {s : ℕ} {F : Fin s → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i)) {γ : SL(2, ℤ)} {A : Matrix (Fin s) (Fin s) ℂ}
+    (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) (hdet : A.det ^ 12 = 1) :
+    (modularWronskian k F ^ 12) ∣[12 * ((s : ℤ) * (k + s - 1))] γ =
+      modularWronskian k F ^ 12 := by
+  rw [show 12 * ((s : ℤ) * (k + s - 1)) =
+      ((12 : ℕ) : ℤ) * ((s : ℤ) * (k + s - 1)) by norm_num,
+    ModularForm.pow_slash_SL2 12 ((s : ℤ) * (k + s - 1)) γ (modularWronskian k F),
+    modularWronskian_slash hF hA]
+  funext τ
+  simp only [Pi.pow_apply, mul_pow, hdet, one_mul]
 
 /-- A common exponential cusp rate for the rows gives the rate `card ι * C` for any square
 determinant of Serre iterates, regardless of the orders chosen for the columns. -/

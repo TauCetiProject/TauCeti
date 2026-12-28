@@ -162,12 +162,7 @@ theorem manifoldMorseIndex_eq_zero_of_isLocalMin
     (hf : ContMDiffAt I 𝓘(ℝ) 1 f x) (hx : I.IsInteriorPoint x) (hmin : IsLocalMin f x) :
     manifoldMorseIndex I f x = 0 := by
   rw [manifoldMorseIndex_def]
-  by_cases hE : FiniteDimensional ℝ E
-  swap
-  · exact morseIndex_eq_zero_of_not_finiteDimensional hE
-  rw [morseIndex_def]
-  exact (QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero _).mp
-    (hf.hessianQuadraticForm_comp_extChartAt_symm_nonneg hx hmin)
+  exact morseIndex_eq_zero_of_nonneg (hf.hessianQuadraticForm_comp_extChartAt_symm_nonneg hx hmin)
 
 /-- The manifold Morse index is unchanged when the manifold model is transported through a
 continuous linear equivalence. -/

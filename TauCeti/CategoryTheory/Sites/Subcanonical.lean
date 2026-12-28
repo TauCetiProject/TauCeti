@@ -12,9 +12,11 @@ public import Mathlib.CategoryTheory.Sites.Subcanonical
 # Effective epimorphisms and Yoneda evaluation in subcanonical sites
 
 In a subcanonical Grothendieck site `(C, J)`, every representable presheaf
-`CategoryTheory.yoneda.obj W` is a `J`-sheaf. Consequently, any morphism `f : U ⟶ V` whose
-singleton generates a `J`-covering sieve on `V` is an effective epimorphism
-(`CategoryTheory.GrothendieckTopology.effectiveEpi_of_generate_singleton_mem`), and evaluating
+`CategoryTheory.yoneda.obj W` is a `J`-sheaf. Consequently, any family of
+morphisms to `V` which generates a `J`-covering sieve is an effective epimorphic family
+(`CategoryTheory.GrothendieckTopology.effectiveEpiFamily_of_generate_ofArrows_mem`), so a single
+morphism `f : U ⟶ V` with this property is an effective epimorphism
+(`CategoryTheory.GrothendieckTopology.effectiveEpi_of_generate_singleton_mem`). Evaluating
 `J.yoneda.map g` on a section `f` postcomposes `f` with `g`
 (`CategoryTheory.GrothendieckTopology.yoneda_map_hom_app_apply`).
 
@@ -35,16 +37,23 @@ open CategoryTheory Opposite
 
 namespace CategoryTheory.GrothendieckTopology
 
+/-- In a subcanonical site, a family of morphisms which generates a covering sieve is an effective
+epimorphic family: morphisms on its members which agree wherever two members meet descend uniquely
+to the target. -/
+theorem effectiveEpiFamily_of_generate_ofArrows_mem {C : Type*} [Category* C]
+    (J : GrothendieckTopology C) [J.Subcanonical] {ι : Type*} {V : C} {U : ι → C}
+    (f : ∀ i, U i ⟶ V) (hf : Sieve.generate (.ofArrows U f) ∈ J V) : EffectiveEpiFamily U f := by
+  rw [← Sieve.effectiveEpimorphic_family,
+    Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda]
+  exact fun W ↦ (Subcanonical.isSheaf_of_isRepresentable (J := J) _).isSheafFor _ hf
+
 /-- In a subcanonical site, a morphism whose singleton generates a covering sieve is an effective
 epimorphism. -/
 theorem effectiveEpi_of_generate_singleton_mem {C : Type*} [Category* C]
     (J : GrothendieckTopology C) [J.Subcanonical] {U V : C} (f : U ⟶ V)
     (hf : Sieve.generate (.singleton f) ∈ J V) : EffectiveEpi f := by
-  refine (Sieve.effectiveEpimorphic_singleton f).mp
-    ((Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda _).mpr fun W ↦ ?_)
-  rw [Presieve.isSheafFor_iff_generate]
-  exact (Subcanonical.isSheaf_of_isRepresentable (J := J) (CategoryTheory.yoneda.obj W))
-    (Sieve.generate (.singleton f)) hf
+  rw [effectiveEpi_iff_effectiveEpiFamily]
+  exact J.effectiveEpiFamily_of_generate_ofArrows_mem _ (by rwa [Presieve.ofArrows_pUnit])
 
 /-- Evaluating the sheaf Yoneda morphism `J.yoneda.map g` on a section `f : W.unop ⟶ X`
 postcomposes `f` with `g`. -/
