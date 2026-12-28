@@ -6,18 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Macaulay.Gotzmann
-public import TauCeti.RingTheory.MvPolynomial.Ideal.Lex
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import TauCeti.Combinatorics.Enumerative.Macaulay.LexSegment
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.Ideal.Macaulay
 
 /-!
-# Gotzmann representation for lex ideals
+# Gotzmann representation of Hilbert functions
+
+The Hilbert function of a homogeneous ideal in finitely many variables over a field attains
+Macaulay's growth bound in all large degrees. Hence it has a unique Gotzmann representation: there
+is exactly one weakly decreasing list `a₀ ≥ a₁ ≥ ⋯` with `H(d) = ∑ᵢ C(d + aᵢ - i, aᵢ)` for all
+large `d`.
 
 In large degrees the monomials of a lex ideal form the upper shadow of the preceding
 lex segment. The growth formula for lex segments therefore gives equality in Macaulay's
-bound from then on. This yields a unique Gotzmann representation of the Hilbert function.
-Since the representation only depends on the Hilbert function, it transfers to any ideal
-with the same Hilbert function.
+bound from then on. By Macaulay's theorem every homogeneous ideal has the Hilbert function of a
+lex ideal, so the same holds for it.
+
+## Main results
+
+* `Ideal.IsHomogeneous.eventually_hilbertFunction_succ_eq_macaulayUpper`: eventual equality in
+  Macaulay's growth bound.
+* `Ideal.IsHomogeneous.existsUnique_gotzmannRepresentation`: existence and uniqueness of the
+  Gotzmann representation.
 
 ## References
 
@@ -30,12 +42,15 @@ public section
 
 open Filter MvPolynomial
 
-namespace Ideal.IsLex
+namespace Ideal
 
-variable {σ k : Type*} [LinearOrder σ] [Finite σ] [Field k] {I : Ideal (MvPolynomial σ k)}
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {σ k : Type*} [Finite σ] [Field k] {I : Ideal (MvPolynomial σ k)}
 
 /-- The Hilbert function of a lex ideal eventually attains Macaulay's growth bound. -/
-theorem eventually_hilbertFunction_succ_eq_macaulayUpper (hI : I.IsLex) :
+private theorem IsLex.eventually_hilbertFunction_succ_eq_macaulayUpper [LinearOrder σ]
+    (hI : I.IsLex) :
     ∀ᶠ d in atTop, I.hilbertFunction (d + 1) = Nat.macaulayUpper d (I.hilbertFunction d) := by
   have := Fintype.ofFinite σ
   have hcount (d : ℕ) : I.hilbertFunction d =
@@ -47,12 +62,23 @@ theorem eventually_hilbertFunction_succ_eq_macaulayUpper (hI : I.IsLex) :
   rw [hcount, hcount, ← hsh]
   exact (hI.isLexSegment d).ncard_diff_monomialUpShadow hd
 
-/-- **Gotzmann representation for lex ideals.** There is a unique weakly decreasing list
-`a` of natural numbers such that in all sufficiently large degrees `d` the Hilbert function
-of the quotient is the sum of `C(d + aᵢ - i, aᵢ)` over the list, starting at index zero. -/
-theorem existsUnique_gotzmannRepresentation (hI : I.IsLex) :
+/-- The Hilbert function of a homogeneous ideal attains Macaulay's growth bound in all large
+degrees. -/
+theorem IsHomogeneous.eventually_hilbertFunction_succ_eq_macaulayUpper
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) :
+    ∀ᶠ d in atTop, I.hilbertFunction (d + 1) = Nat.macaulayUpper d (I.hilbertFunction d) := by
+  let := (exists_wellFoundedGT σ).choose
+  obtain ⟨J, ⟨hJ, hJI⟩, -⟩ := hI.existsUnique_isLex_hilbertFunction_eq
+  simpa only [hJI] using hJ.eventually_hilbertFunction_succ_eq_macaulayUpper
+
+/-- **Gotzmann representation.** For a homogeneous ideal in finitely many variables over a field
+there is a unique weakly decreasing list `a` of natural numbers such that in all sufficiently
+large degrees `d` the Hilbert function of the quotient is the sum of `C(d + aᵢ - i, aᵢ)` over the
+list, starting at index zero. The list is empty when the Hilbert function is eventually zero. -/
+theorem IsHomogeneous.existsUnique_gotzmannRepresentation
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) :
     ∃! a : List ℕ, a.Pairwise (· ≥ ·) ∧ ∀ᶠ d in atTop, I.hilbertFunction d = a.gotzmannSum d :=
   TauCeti.existsUnique_gotzmannRepresentation_iff.mpr
     hI.eventually_hilbertFunction_succ_eq_macaulayUpper
 
-end Ideal.IsLex
+end Ideal
