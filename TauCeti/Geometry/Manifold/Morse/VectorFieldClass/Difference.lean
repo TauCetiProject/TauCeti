@@ -19,7 +19,7 @@ gradient of `f` outside the balls. So the two representatives agree, and are hom
 balls of `B` and `B'` (`TauCeti.nonvanishingHomotopicOn_compl_of_eq_mgradient`), and the Poincaré
 dual in `H₁(M; ℤ)` of the difference of the two classes is carried by every open neighbourhood of
 the closure of the union of these balls
-(`TauCeti.CancellingBalls.poincareDual_vectorFieldClass_vsub_mem_range`).
+(`TauCeti.CancellingBalls.intCohomologyPoincareDualEquiv_vectorFieldClass_vsub_mem_range`).
 
 Ozsváth and Szabó associate a system of balls with an intersection point `x` of the two tori of a
 pointed Heegaard diagram of `M`: neighbourhoods of the gradient trajectories through the points of
@@ -29,8 +29,8 @@ through `x`, `y` and the basepoint.
 
 ## Main results
 
-* `TauCeti.CancellingBalls.poincareDual_vectorFieldClass_vsub_mem_range`: the Poincaré dual of the
-  difference of the two classes is carried by the neighbourhoods of the balls.
+* `TauCeti.CancellingBalls.intCohomologyPoincareDualEquiv_vectorFieldClass_vsub_mem_range`: the
+  Poincaré dual of the difference of the two classes is carried by the neighbourhoods of the balls.
 
 ## References
 
@@ -61,7 +61,7 @@ three-manifold `M`. Then the Poincaré dual of the difference of the classes of 
 obtained from the gradient of `f` by cancelling its critical points in the balls of `B'` and in
 those of `B` lies in the image of `H₁(N; ℤ) → H₁(M; ℤ)`, for every open neighbourhood `N` of the
 closure of the union of all these balls. -/
-theorem poincareDual_vectorFieldClass_vsub_mem_range [ChartedSpace E M]
+theorem intCohomologyPoincareDualEquiv_vectorFieldClass_vsub_mem_range [ChartedSpace E M]
     (oM : HomologicalOrientation M E 3)
     (s : VectorBundleOrientation E (TangentSpace I : M → Type) (Fin 3))
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin 3)) (Fin 3)) (hE : finrank ℝ E = 3)
@@ -85,7 +85,8 @@ theorem poincareDual_vectorFieldClass_vsub_mem_range [ChartedSpace E M]
   rw [B.vectorFieldClass_eq_mk hf hV hV₀ h, B'.vectorFieldClass_eq_mk hf hW hW₀ h']
   have hcrit : criticalPoints I f ⊆ B.support ∪ B'.support :=
     (B.support_def ▸ B.criticalPoints_subset).trans subset_union_left
-  exact VectorFieldClass.poincareDual_vsub_mem_range s o I hE hE oM isClosed_closure
+  exact VectorFieldClass.intCohomologyPoincareDualEquiv_vsub_mem_range s o I hE hE oM
+    isClosed_closure
     ((nonvanishingHomotopicOn_compl_of_eq_mgradient hcrit hV.continuousOn
       (fun x hx ↦ h x fun hB ↦ hx (.inl hB)) fun x hx ↦ h' x fun hB ↦ hx (.inr hB)).mono
         (compl_subset_compl.2 subset_closure)) N hN
