@@ -79,6 +79,9 @@ line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same class
 (`TauCeti.PrincipalBundle.characterFirstChernClass_comp_of_equivariant`). When `Q` is a principal
 `U(1)`-bundle, the line of `ρ` on `P` has the class of the line `Q ×_{U(1)} ℂ`
 (`TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_equivariant`).
+For a map `φ : P → Q` covering `f` as above, but with `ψ (θ g) = (χ g)⁻¹` instead, the class
+changes sign, `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`
+(`TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`).
 
 ## Main definitions
 
@@ -109,6 +112,8 @@ line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same class
 * `TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_of_equivariant`: a map of
   principal bundles covering `f` and compatible with two characters pulls the class of the line of
   one back along `f` to that of the other.
+* `TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`: a map of
+  principal bundles covering `f` that inverts the character pulls the class back to its negative.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_comp_of_equivariant`,
   `TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_equivariant`: lines of characters along
   equivariant maps of principal bundles.
@@ -477,6 +482,25 @@ theorem singularCohomologyMap_characterFirstChernClass_of_equivariant {H : Type}
   rw [hφ, Extend.inl_smul, MonoidHom.coe_ofClass, hθ]
   -- The fibre of the pullback over `b` is the fibre over `f b`, with the same action of `U(1)`.
   rfl
+
+/-- **The line of a character along a map of principal bundles that inverts it.** Let `P → B` be a
+principal `G`-bundle, `Q → B'` a principal `H`-bundle, and `φ : P → Q` a continuous map covering
+`f : B → B'` with `φ (p · g) = φ p · θ g`. If characters `χ` of `G` and `ψ` of `H` satisfy
+`ψ (θ g) = (χ g)⁻¹`, then `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`. For charge conjugation in
+Seiberg–Witten theory, with `χ` and `ψ` the evaluations of gauge transformations at a point and
+`θ g = g⁻¹`, this says that the point class pulls back to its negative. -/
+theorem singularCohomologyMap_characterFirstChernClass_eq_neg {H : Type} [Group H]
+    [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type)
+    [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
+    [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] {χ : G →ₜ* Circle} {ψ : H →ₜ* Circle}
+    {f : C(B, B')} {φ : ∀ b, P b → Q (f b)} {θ : G → H}
+    (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (θ g) • φ b p)
+    (hθ : ∀ g, ψ (θ g) = (χ g)⁻¹)
+    (hφc : Continuous fun x : TotalSpace G P ↦ TotalSpace.mk' H (f x.proj) (φ x.proj x.snd)) :
+    TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (characterFirstChernClass Q ψ) =
+      -characterFirstChernClass P χ := by
+  rw [singularCohomologyMap_characterFirstChernClass_of_equivariant P Q (χ := χ⁻¹) hφ hθ hφc,
+    characterFirstChernClass_inv]
 
 /-- **Lines of characters along an equivariant map.** Let `ρ : G → H` be a continuous homomorphism,
 let `Q` be a principal `H`-bundle over the same base as `P`, and let `φ : P → Q` be a continuous

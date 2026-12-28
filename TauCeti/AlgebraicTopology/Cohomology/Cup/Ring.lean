@@ -773,7 +773,8 @@ theorem singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul {f : X �
 
 /-- **Comparison of the pairings of cup powers**: if `f^* a' = -a` and homology classes `z` and
 `z'` of degree `n = d * m` satisfy `f_* z = ε • z'`, then `ε • ⟨a'ᵈ, z'⟩ = (-1)ᵈ • ⟨aᵈ, z⟩`. For
-fundamental classes of compact oriented manifolds, `ε` is the degree of `f`. -/
+fundamental classes of compact oriented manifolds with `Y` preconnected, `ε` is the degree of `f`
+(`TauCeti.HomologicalOrientation.map_fundamentalClassOver_eq_degree_smul`). -/
 theorem smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul {f : X ⟶ Y} {m : ℕ}
     {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
     {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}

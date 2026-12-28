@@ -34,8 +34,9 @@ and `G'` are the group of gauge transformations, `ρ x` and `ρ' x` are both eva
 
 **Point classes.** On a slice `{x₀} × B` the class `c₁(U)` is the point class
 `μ = c₁(P ×_{ρ x₀} ℂ)` (`TauCeti.PrincipalBundle.characterFirstChernClass`), and `g` pulls the point
-class `μ'` of `P'` back to `-μ`. This only involves the characters `ρ x₀` and `ρ' x₀`, and is stated
-for two characters `χ` and `χ'`. Hence `g^* (μ'ᵏ) = (-1)ᵏ μᵏ`, and if homology classes `z` of `B`
+class `μ'` of `P'` back to `-μ`. This only involves the characters `ρ x₀` and `ρ' x₀`, and is
+`TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`, stated for two
+characters `χ` and `χ'`. Hence `g^* (μ'ᵏ) = (-1)ᵏ μᵏ`, and if homology classes `z` of `B`
 and `z'` of `B'` satisfy `g_* z = ε z'`, then
 
 `ε ⟨μ'ᵏ, z'⟩ = (-1)ᵏ ⟨μᵏ, z⟩`.
@@ -60,7 +61,9 @@ to the isomorphism of this file.
   continuous on total spaces.
 * `TauCeti.PrincipalBundle.firstChernClass_universalLine_eq_neg_singularCohomologyMap`:
   `c₁(U) = -(id × g)^* c₁(U')`.
-* `TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`: `g^* μ' = -μ`.
+* `TauCeti.PrincipalBundle.`
+  `singularCohomologyMap_singularCohomologyPow_characterFirstChernClass_eq_neg_one_pow_smul`:
+  `g^* (μ'ᵏ) = (-1)ᵏ μᵏ`.
 * `TauCeti.PrincipalBundle.smul_singularKronecker_singularCohomologyPow_characterFirstChernClass`:
   `ε ⟨μ'ᵏ, z'⟩ = (-1)ᵏ ⟨μᵏ, z⟩` when `g_* z = ε z'`.
 * `TauCeti.PrincipalBundle.`
@@ -180,19 +183,6 @@ theorem firstChernClass_universalLine_eq_neg_singularCohomologyMap
 
 variable {χ : G →ₜ* Circle} {χ' : G' →ₜ* Circle}
 
-/-- **The point class pulls back to its negative.** Let `φ : P → P'` cover `g : B → B'` and satisfy
-`φ (p • u) = φ p • θ u`, where `χ' (θ u) = (χ u)⁻¹` for characters `χ` of `G` and `χ'` of `G'`. Then
-`g^* c₁(P' ×_χ' ℂ) = -c₁(P ×_χ ℂ)`. For the evaluations of gauge transformations at a point these
-are the point classes `μ'` and `μ`. -/
-theorem singularCohomologyMap_characterFirstChernClass_eq_neg
-    (hφ : ∀ b (p : P b) (u : G), φ b (op u • p) = op (θ u) • φ b p)
-    (hθ : ∀ u, χ' (θ u) = (χ u)⁻¹)
-    (hφc : Continuous fun y : TotalSpace G P ↦ TotalSpace.mk' G' (g y.proj) (φ y.proj y.snd)) :
-    TopCat.singularCohomologyMap (TopCat.ofHom g) 2 (characterFirstChernClass P' χ') =
-      -characterFirstChernClass P χ := by
-  rw [singularCohomologyMap_characterFirstChernClass_of_equivariant P P' (χ := χ⁻¹) hφ hθ hφc,
-    characterFirstChernClass_inv]
-
 /- Cup powers are stated over an arbitrary commutative ring, so for `ℤ` they carry the `ℤ`-linear
 structure `ModuleCat.instLinear` of a category of modules, the structure of the codomain of
 `TopCat.uliftIntegralCohomologyEquiv`. -/
@@ -209,7 +199,7 @@ private theorem singularCohomologyMap_uliftIntegralCohomologyEquiv_characterFirs
         ((TopCat.of B').uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P' χ')) =
       -(TopCat.of B).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P χ) := by
   rw [← TopCat.uliftIntegralCohomologyEquiv_naturality,
-    singularCohomologyMap_characterFirstChernClass_eq_neg hφ hθ hφc, map_neg]
+    singularCohomologyMap_characterFirstChernClass_eq_neg P P' hφ hθ hφc, map_neg]
 
 /-- **Powers of the point class under charge conjugation.** In the situation of
 `TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`, the classes
