@@ -24,8 +24,8 @@ so this applies to strict henselizations. Noetherianity of `S` is not automatic.
 * `TauCeti.IsRegularRing.of_indEtale`: a Noetherian ind-étale algebra over a regular ring is
   regular.
 * `TauCeti.isRegularRing_quotient_map_of_indEtale`: if `R ⧸ I` is regular and `S` is a Noetherian
-  ind-étale `R`-algebra, then `S ⧸ I S` is regular. For `I = (a)`, a regular principal divisor
-  pulls back to a regular principal divisor.
+  ind-étale `R`-algebra, then `S ⧸ I S` is regular. For `I = (a)`, regularity of `R ⧸ (a)` passes
+  to `S ⧸ a S`.
 
 ## References
 
