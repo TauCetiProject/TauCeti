@@ -560,17 +560,15 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
   -- The orbits of `H_q` are nondegenerate, hence isolated, hence so are those of `H'_q`, and the
   -- `C³` finite-energy half-cylinder converges to one of them.
   have : T2Space M := .of_injective_continuous he_inj he.continuous
-  have hiso := forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq
-    (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
-      (hHs.of_le (by norm_num)) (K := univ) fun y hy _ ↦ hnd y hy)
   obtain ⟨x, hx, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated
       (contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (by norm_num)))
       (periodic_positiveEndHamiltonian hH) (fun α ↦ (hJqs α).of_le (by norm_num))
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 2)
         (hHs.of_le (by norm_num)) univ) he he_inj hde hκ hJκ hu hper hufl huE
-      (fun x hx ↦ (hiso x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
-        hp x' hx' fun _ ↦ mem_univ _)
+      (fun _ ↦ eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq fun y hy ↦
+        hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
+          (hHs.of_le (by norm_num)) hy (hnd y hy))
   -- Read with the time `±t` of the end, the orbit of `H'_q` is an orbit of `H_q`.
   obtain ⟨hy, -, hconv', hpt'⟩ :=
     mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart (σ := id) (B := univ)

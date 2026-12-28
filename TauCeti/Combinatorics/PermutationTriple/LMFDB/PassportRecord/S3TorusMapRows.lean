@@ -30,8 +30,8 @@ correctly only through the translation `TauCeti.PermutationTriple.LMFDB.StoredTr
 which inverts each component. The resulting triple is isomorphic to
 `TauCeti.PermutationTriple.s3Triple` under the sheet relabeling `swap 0 2`
 (`TauCeti.PermutationTriple.LMFDB.equivalent_toTriple_s3StoredTriple`).
-The passport row `3T2-3_2.1_2.1` is primitive and stores this map row as its own primitivization,
-and the row certifies it
+The passport row `3T2-3_2.1_2.1` is primitive and stores its own passport label as its
+primitivization, and this map row, which carries that passport label, certifies it
 (`TauCeti.PermutationTriple.LMFDB.isPrimitivizationOf_s3PassportRecord`).
 
 The genus-one row `4T1-4_4_2.2-a` is the superelliptic curve `y⁴ = t (t - 1)` with `β = t`. It

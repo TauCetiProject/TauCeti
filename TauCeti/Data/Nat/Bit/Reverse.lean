@@ -111,6 +111,11 @@ theorem bitReverse_add (u v k : ℕ) :
   rw [bitReverse, h, BitVec.reverse_append, BitVec.toNat_cast, BitVec.toNat_append_eq_mul_add]
   simp only [bitReverse]
 
+/-- As the width grows by one, the low bit becomes the new most significant bit. -/
+theorem bitReverse_succ' (t k : ℕ) :
+    bitReverse (t + 1) k = k % 2 * 2 ^ t + bitReverse t (k / 2) := by
+  simp [bitReverse_add t 1, bitReverse_succ 0, toNat_testBit, -testBit_zero]
+
 end Nat
 
 namespace BitVec

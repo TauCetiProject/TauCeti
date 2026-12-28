@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Basis.Borel
 public import TauCeti.Algebra.Lie.Basis.Cartan
 public import TauCeti.Algebra.Lie.HighestWeight.Basic
 public import TauCeti.Algebra.Lie.Weights.WeightLattice
+import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
 # Highest-weight vectors from a Lie algebra basis
@@ -24,6 +25,8 @@ subalgebra dual to the `hᵢ` consists of the fundamental weights.
 
 * `LieAlgebra.Basis.isHighestWeightVector_iff_forall_e` reduces the highest-weight condition to
   annihilation by the raising operators.
+* `LieAlgebra.Basis.isHighestWeightVector_iff_forall_h_e` also reads the weight on the Cartan
+  generators.
 * `LieAlgebra.Basis.isDominantIntegral_base_iff` reads dominance on the Cartan generators.
 * `LieAlgebra.Basis.isDominantIntegral_cartanBasis_dualBasis`: the fundamental weights, the
   vectors of the basis dual to the Cartan generators, are dominant integral.
@@ -66,6 +69,21 @@ theorem isHighestWeightVector_iff_forall_e (b : LieAlgebra.Basis ι H)
     have hle : LieSubalgebra.lieSpan K L (Set.range b.e) ≤ TauCeti.lieAnnihilator K L v :=
       (TauCeti.lieSpan_le_lieAnnihilator_iff K L).mpr (by rintro - ⟨i, rfl⟩; exact h i)
     exact (TauCeti.mem_lieAnnihilator K L).mp (hle hx)
+
+/-- **Highest-weight vectors are read on the generators.** A vector is highest weight for a linear
+form `lam` on the Cartan subalgebra exactly when it is nonzero, is an eigenvector of every Cartan
+generator `hᵢ` with eigenvalue `lam hᵢ`, and is annihilated by every raising operator. -/
+theorem isHighestWeightVector_iff_forall_h_e (b : LieAlgebra.Basis ι H)
+    {lam : Module.Dual K H} {v : M} :
+    letI := b.isCartanSubalgebra
+    letI := b.isTriangularizable
+    TauCeti.IsHighestWeightVector b.base lam v ↔
+      v ≠ 0 ∧ (∀ i, ⁅b.h i, v⁆ = lam (b.h' i) • v) ∧ ∀ i, ⁅b.e i, v⁆ = 0 := by
+  let _ := b.isCartanSubalgebra
+  let _ := b.isTriangularizable
+  have h := b.cartanBasis.mem_weightSpace_iff_forall_basis lam v
+  simp only [mem_weightSpace, LieSubalgebra.coe_bracket_of_module, b.coe_cartanBasis] at h
+  simp only [b.isHighestWeightVector_iff_forall_e, h, b.cartanBasis_apply]
 
 /-- **Dominance is read on the Cartan generators.** A linear form on the Cartan subalgebra is
 dominant integral for the base of a Lie algebra basis exactly when its value on every Cartan

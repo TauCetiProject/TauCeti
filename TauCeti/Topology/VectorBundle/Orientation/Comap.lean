@@ -103,20 +103,14 @@ theorem eventually_mapOrientation_map_eq (hι : Fintype.card ι = finrank ℝ F'
           e.mapOrientation ι hb (Orientation.map ι (φ b').toLinearEquiv o') := by
   -- The fibrewise isomorphism over `x`, read in `e'` and `e`.
   let T (x : B') (hx' : x ∈ e'.baseSet) (hx : g x ∈ e.baseSet) : F' ≃L[ℝ] F :=
-    (e'.continuousLinearEquivAt ℝ x hx').symm.trans
-      ((φ x).trans (e.continuousLinearEquivAt ℝ (g x) hx))
+    ((e'.continuousLinearEquivAt ℝ x hx').symm.trans (φ x)).trans
+      (e.continuousLinearEquivAt ℝ (g x) hx)
   -- It carries the reading in `e'` of an orientation to the reading in `e` of its image.
   have hT (x : B') (hx' : x ∈ e'.baseSet) (hx : g x ∈ e.baseSet)
       (o : Orientation ℝ (E' x) ι) :
       e.mapOrientation ι hx (Orientation.map ι (φ x).toLinearEquiv o) =
-        Orientation.map ι (T x hx' hx).toLinearEquiv (e'.mapOrientation ι hx' o) := by
-    have hTl : (T x hx' hx).toLinearEquiv = (e'.linearEquivAt ℝ x hx').symm.trans
-        ((φ x).toLinearEquiv.trans (e.linearEquivAt ℝ (g x) hx)) :=
-      LinearEquiv.ext fun v ↦ by
-        simp [T, e.coe_continuousLinearEquivAt_eq hx, e'.symm_continuousLinearEquivAt_eq hx',
-          e.coe_linearMapAt_of_mem hx, e'.symmL_apply hx']
-    rw [Trivialization.mapOrientation_apply, Trivialization.mapOrientation_apply, hTl]
-    simp only [Orientation.map_trans, ← Orientation.map_symm, Equiv.symm_apply_apply]
+        Orientation.map ι (T x hx' hx).toLinearEquiv (e'.mapOrientation ι hx' o) :=
+    e'.mapOrientation_map_continuousLinearEquiv e hx' hx (φ x) o
   have hU : e'.baseSet ∩ g ⁻¹' e.baseSet ∈ 𝓝 b' :=
     (e'.open_baseSet.inter (e.open_baseSet.preimage g.continuous)).mem_nhds ⟨hb', hb⟩
   -- Read without membership hypotheses, `T x` is continuous at `b'`.

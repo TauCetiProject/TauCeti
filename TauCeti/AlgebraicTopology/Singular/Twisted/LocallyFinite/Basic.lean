@@ -27,8 +27,9 @@ to the chain supported on `σ`. Properness makes this sum finite and the result 
 extension takes composites to composites (`extendLocallyFiniteFun_extendLocallyFiniteFun`).
 
 The boundary of a locally finite chain is the extension of the twisted boundary, which only
-involves faces. The coefficient of the boundary on a `k`-simplex `ρ` is the sum, over the
-`(k + 1)`-simplices `σ` having `ρ` as a face, of the transported coefficients of `σ`. It squares to
+involves faces. The coefficient of the boundary on a `k`-simplex `ρ` is the sum, over the pairs
+`(σ, j)` of a `(k + 1)`-simplex `σ` and an index `j` such that the `j`-th face of `σ` is `ρ`, of
+`(-1) ^ j` times the coefficient of `σ` transported to the initial vertex of `ρ`. It squares to
 zero because the ordinary twisted boundary does. A family of finite chains supported in a locally
 finite family of sets has a locally finite sum, and the boundary of the sum is the sum of the
 boundaries.
@@ -415,7 +416,8 @@ lemma extendLocallyFinite_sub_eq_add
     coe_extendLocallyFinite]
   rw [← extendLocallyFiniteFun_sub hA hB hc, h, extendLocallyFiniteFun_add hC hD hc]
 
-/-- Extending a composite is the composite of the extensions. -/
+/-- On a locally finite chain, extending a composite of properly supported maps is the composite of
+the extensions. -/
 lemma extendLocallyFiniteFun_extendLocallyFiniteFun
     {B : (twistedChainComplex K).X b ⟶ (twistedChainComplex J).X e}
     (hA : IsProperlySupported A) (hB : IsProperlySupported B) (hc : IsLocallyFiniteChain L c) :

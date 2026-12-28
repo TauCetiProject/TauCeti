@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomMatrix.SampleCovariance.Concentration
 
 import TauCeti.Analysis.Matrix.SpectralMeasure.CovariancePerturbation
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
 import TauCeti.Probability.Moments.BoundedApproximation
@@ -139,17 +140,10 @@ theorem tendsto_expectedCovarianceSpectralMeasure_of_approx
     (hlim : ∀ᶠ k in atTop, Tendsto (fun m ↦ expectedCovarianceSpectralMeasure (hY k m))
       atTop (𝓝 μ)) :
     Tendsto (fun m ↦ expectedCovarianceSpectralMeasure (hX m)) atTop (𝓝 μ) := by
-  -- An open negative half-line has zero mass for every approximating measure.
   have hμ : ∀ᵐ x ∂(μ : Measure ℝ), 0 ≤ x := by
     obtain ⟨k, hk⟩ := hlim.exists
-    have hzero (m : ℕ) : (expectedCovarianceSpectralMeasure (hY k m) : Measure ℝ)
-        (Set.Iio 0) = 0 := by
-      simpa only [Set.Iio, not_le] using
-        ae_iff.1 (ae_nonneg_expectedCovarianceSpectralMeasure (hY k m))
-    have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto hk
-      (isOpen_Iio (a := (0 : ℝ)))
-    simp only [hzero, liminf_const] at hle
-    exact ae_iff.2 (by simpa only [Set.Iio, not_le] using le_antisymm hle bot_le)
+    exact ProbabilityMeasure.ae_nonneg_of_tendsto
+      (.of_forall fun m ↦ ae_nonneg_expectedCovarianceSpectralMeasure (hY k m)) hk
   apply (ProbabilityMeasure.tendsto_iff_tendsto_map_sqrt
     (.of_forall fun m ↦ ae_nonneg_expectedCovarianceSpectralMeasure (hX m)) hμ).2
   apply tendsto_iff_forall_lipschitz_integral_tendsto.2
