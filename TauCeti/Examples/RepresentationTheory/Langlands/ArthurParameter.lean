@@ -133,7 +133,7 @@ example :
     have := isTopologicalGroup_lGroup hσ
     (Quotient.mk _ ((principalArthurParameter hσ I).admissibleParameter
         (Complex.ofRealSqrtHom.comp norm)⁻¹ fun w hw ↦ by simp [hI w hw]) :
-          MulAction.orbitRel.Quotient (rightHom : LGroup σ ℂ →* W).ker _) =
+          AdmissibleParameterClass σ I) =
       Quotient.mk _ ((principalArthurParameter hσ I).admissibleParameter
         (Complex.ofRealSqrtHom.comp norm) fun w hw ↦ by simp [hI w hw]) := by
   have := isTopologicalGroup_lGroup hσ

@@ -73,8 +73,10 @@ noncomputable def ofRealSqrtHom : Units.posSubgroup ℝ →ₜ* ℂˣ :=
 theorem val_ofRealSqrtHom (r : Units.posSubgroup ℝ) :
     (ofRealSqrtHom r : ℂ) = (√(r.val : ℝ) : ℝ) := by
   have h : (0 : ℝ) ≤ (r.val : ℝ) := ((Units.mem_posSubgroup _).mp r.property).le
-  have h' : (ofRealSqrtHom r : ℂ) = (‖(r.val : ℝ)‖ : ℂ) ^ (1 / 2 : ℂ) :=
-    TauCeti.coe_normCpowCharacter_apply ℝ _ _
+  have h' : (ofRealSqrtHom r : ℂ) = (‖(r.val : ℝ)‖ : ℂ) ^ (1 / 2 : ℂ) := by
+    rw [ofRealSqrtHom, ContinuousMonoidHom.comp_toFun, TauCeti.coe_normCpowCharacter_apply]
+    -- The inclusion of the positive units is bundled by its underlying homomorphism.
+    rfl
   rw [h', Real.norm_of_nonneg h, Real.sqrt_eq_rpow, ofReal_cpow h]
   simp
 
