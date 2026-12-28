@@ -253,14 +253,6 @@ theorem FloerModuliSpace.mk_eq_mk_iff {u v : floerTrajectorySpace ω H J x₀ x�
       ∃ s : ℝ, translationFlow ((1, 0) : ℝ × ℝ) s v.val = u.val :=
   Quotient.eq.trans (Flow.orbitRelOn_apply _ _)
 
-/-- Translating a Floer trajectory along `s` does not change its class in the moduli space. -/
-@[simp]
-theorem FloerModuliSpace.mk_translationFlow (s : ℝ) (u : floerTrajectorySpace ω H J x₀ x₁) :
-    (Quotient.mk _ ((translationFlow ((1, 0) : ℝ × ℝ)).restrict
-      isInvariant_translationFlow_floerTrajectorySpace s u) : FloerModuliSpace ω H J x₀ x₁) =
-      Quotient.mk _ u :=
-  FloerModuliSpace.mk_eq_mk_iff.2 ⟨s, (Flow.coe_restrict_apply ..).symm⟩
-
 /-- The ends of a Floer trajectory differ when some action lies strictly between theirs. -/
 private theorem ne_of_mem_Ioo_contractibleLoopAction {c : ℝ}
     (hc : c ∈ Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀)) :
@@ -801,7 +793,7 @@ theorem compactSpace_floerModuliSpace
   -- Translating a representative does not change its class.
   have hq (n : ℕ) : q (φ n) = Quotient.mk _ ((translationFlow ((1, 0) : ℝ × ℝ)).restrict
       isInvariant_translationFlow_floerTrajectorySpace (τ 0 n) (u (φ n))) := by
-    rw [← hu, FloerModuliSpace.mk_translationFlow]
+    rw [← hu, Flow.quotient_mk_restrict_apply]
   simp only [Function.comp_def, hq]
   exact (continuous_quotient_mk'.tendsto _).comp (tendsto_subtype_rng.2 (hconv 0))
 

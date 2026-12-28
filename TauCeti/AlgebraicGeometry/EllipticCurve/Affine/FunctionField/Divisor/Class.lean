@@ -89,21 +89,16 @@ theorem val_pointEquivDegreeZeroDivisorClass_some {x y : F} (h : W.Nonsingular x
       (Place.orderSystem W.isFunctionField).divisorClass
         (WeilDivisor.ofPoint (Place.ofPrime F W.FunctionField (CoordinateRing.pointPlace h.left)) -
           WeilDivisor.ofPoint (Place.infinity W)) := by
-  have hsingle := W.setOf_exists_notMem_integers_eq_singleton_infinity
-  have hinf : ∃ r : W.CoordinateRing,
-      algebraMap W.CoordinateRing W.FunctionField r ∉ (Place.infinity W).integers := by
-    rw [Set.ext_iff] at hsingle
-    exact (hsingle (Place.infinity W)).mpr rfl
-  refine sub_eq_zero.mp (Divisor.eq_zero_of_classGroupHom_eq_zero_of_degreeClass_eq_zero
-    W.CoordinateRing W.isFunctionField hsingle (Place.degree_infinity (W := W)) ?_ ?_)
-  · rw [map_sub, W.degreeClass_divisorClass_pointPlace_sub_infinity h.left, sub_zero]
-    exact AddMonoidHom.mem_ker.mp (W.pointEquivDegreeZeroDivisorClass (Point.some x y h)).property
-  · rw [map_sub, sub_eq_zero, ← Divisor.degreeZeroClassGroupEquiv_apply W.CoordinateRing
-      W.isFunctionField hsingle (Place.degree_infinity (W := W))]
-    simp only [pointEquivDegreeZeroDivisorClass, AddEquiv.trans_apply, AddEquiv.apply_symm_apply,
-      Point.toClassEquiv_apply, map_sub, Divisor.classGroupHom_divisorClass_ofPoint_ofPrime,
-      Divisor.classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers _ hinf, sub_zero]
-    exact (W.classGroupMk_pointPlace h).symm
+  have hclass : Point.toClass (Point.some x y h) =
+      Additive.ofMul (CoordinateRing.pointPlace h.left).classGroupMk := by
+    rw [Point.toClass_some, W.classGroupMk_pointPlace h]
+    rfl -- `Additive.ofMul` is the identity on the underlying class.
+  rw [pointEquivDegreeZeroDivisorClass, AddEquiv.trans_apply, Point.toClassEquiv_apply, hclass]
+  simpa only [Place.degree_ofPrime, CoordinateRing.pointPlace.finrank_residueField_eq_one,
+    one_smul] using
+    Divisor.coe_degreeZeroClassGroupEquiv_symm_classGroupMk W.CoordinateRing W.isFunctionField
+      W.setOf_exists_notMem_integers_eq_singleton_infinity (Place.degree_infinity (W := W))
+      (CoordinateRing.pointPlace h.left)
 
 omit [DecidableEq F] in
 /-- **The class number of `F(W)` is the number of points of `W`**, the point at infinity

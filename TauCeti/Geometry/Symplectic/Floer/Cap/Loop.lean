@@ -451,6 +451,22 @@ protected theorem vsub_eq_zero_iff_eq {q' q : SphericalCapClass ω c γ} : q' -�
   | h D => rw [mk_vsub_mk, mk_eq_mk_iff, PeriodGroup.ext_iff, map_zero, map_zero,
       SphericalPeriodGroup.area_ofHomotopyGroup, SphericalPeriodGroup.chern_ofHomotopyGroup]
 
+/-- A cap class differs from itself by zero. Unlike the torsor lemma `vsub_self`, this needs no
+path-connectedness. -/
+@[simp]
+protected theorem vsub_self (q : SphericalCapClass ω c γ) : q -ᵥ q = 0 :=
+  SphericalCapClass.vsub_eq_zero_iff_eq.2 rfl
+
+/-- Exchanging two cap classes negates the class of the period group by which they differ. Unlike
+the torsor lemma `neg_vsub_eq_vsub_rev`, this needs no path-connectedness. -/
+protected theorem neg_vsub_eq_vsub_rev (q' q : SphericalCapClass ω c γ) :
+    -(q' -ᵥ q) = q -ᵥ q' := by
+  induction q' using induction_on with | h D' =>
+  induction q using induction_on with
+  | h D =>
+    have : Nonempty (RawCap γ) := ⟨D⟩
+    rw [mk_vsub_mk, mk_vsub_mk, ← map_neg, _root_.neg_vsub_eq_vsub_rev]
+
 /-- **A map of cap classes covering a surjection of raw caps is a bijection** when it changes the
 class by which two cap classes differ by a map `φ` of the period group vanishing only at zero. -/
 theorem bijective_of_vsub {y : X} {γ' : Ω X y} {f : RawCap γ → RawCap γ'}

@@ -7,8 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
+import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Descent
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sheaf
 
 /-!
 # Quotients of finite étale moduli problems by finite groups
@@ -31,6 +34,11 @@ On every representing scheme `ψ` is the categorical quotient by `G`. So `𝒬` 
 of `𝒫` (`ModuliProblem.IsFppfQuotient.katzMazurQuotientData`), and every `G`-invariant morphism from
 `𝒫` to a relatively representable moduli problem factors uniquely through `ψ`
 (`ModuliProblem.IsFppfQuotient.existsUnique_comp_eq`).
+
+If `𝒬` is already known to be relatively representable, the sheaf conditions hold automatically
+(`ModuliProblem.IsFppfQuotient.of_relRepData`). Quotients can be taken in stages: the quotient of
+`𝒫` by a subgroup followed by a further quotient is a quotient of `𝒫`
+(`ModuliProblem.IsFppfQuotient.trans`).
 
 Here the moduli problem `𝒬` is given, and the conditions on `ψ` show that it is represented by
 quotients. For a free action on a moduli problem which is affine over `Ell/B`, the file
@@ -89,6 +97,92 @@ structure IsFppfQuotient (ρ : G →* Aut P) (ψ : P ⟶ Q) : Prop where
   /-- The quotient satisfies the sheaf condition for finite étale coverings of the base. -/
   isSheafFor ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [IsFinite f.base] [Etale f.base] [Surjective f.base] :
     Presieve.IsSheafFor Q (.singleton f)
+
+namespace IsFppfQuotient
+
+variable {ρ : G →* Aut P} {ψ : P ⟶ Q}
+
+/-- **Quotients which are already representable.** If `𝒬` is relatively representable, it satisfies
+the sheaf conditions, so `ψ : 𝒫 ⟶ 𝒬` exhibits `𝒬` as the fppf quotient of `𝒫` by `G` as soon as it
+is invariant, its fibres are fppf-locally orbits, and it is fppf-locally surjective. -/
+theorem of_relRepData (D : Q.RelRepData) (comp_eq : ∀ g : G, (ρ g).asIso.hom ≫ ψ = ψ)
+    (exists_map_eq : ∀ ⦃X : EllObj B⦄ (p p' : P.obj (op X)), ψ.app _ p = ψ.app _ p' →
+      ∃ R ∈ Scheme.fppfTopology X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base →
+        ∃ g : G, P.map f.op ((ρ g).asIso.hom.app _ p) = P.map f.op p')
+    (exists_app_eq : ∀ ⦃X : EllObj B⦄ (q : Q.obj (op X)),
+      ∃ R ∈ Scheme.fppfTopology X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base →
+        ∃ p : P.obj (op Y), ψ.app _ p = Q.map f.op q) : IsFppfQuotient ρ ψ where
+  comp_eq := comp_eq
+  exists_map_eq := exists_map_eq
+  exists_app_eq := exists_app_eq
+  isSeparated X := by
+    have := (D.representableBy X).isRepresentable
+    exact (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable
+      (J := Scheme.fppfTopology.over X.base) (Q.fibre X)).isSeparated
+  isSheafFor _ _ f _ _ _ := D.satisfiesFpqcDescent.isSheafFor f
+
+/-- If `𝒫` and `𝒬` have exactly one structure on every object, then `𝒬` is the fppf quotient of `𝒫`
+by every group. This is what happens over the empty base. -/
+theorem of_unique [∀ X, Unique (P.obj X)] [∀ X, Unique (Q.obj X)] : IsFppfQuotient ρ ψ :=
+  .of_relRepData ((RelRepData.tensorUnit B).ofIso Q.isoTensorUnitOfUnique.symm)
+    (fun _ ↦ by ext; exact Subsingleton.elim _ _)
+    (fun _ _ _ _ ↦ ⟨⊤, GrothendieckTopology.top_mem _ _, fun _ _ _ ↦ ⟨1, Subsingleton.elim _ _⟩⟩)
+    fun _ _ ↦ ⟨⊤, GrothendieckTopology.top_mem _ _, fun _ _ _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
+
+variable {R : ModuliProblem B}
+
+/-- Following the quotient morphism by an isomorphism gives another quotient morphism. -/
+theorem comp_of_isIso (h : IsFppfQuotient ρ ψ) (e : Q ⟶ R) [IsIso e] :
+    IsFppfQuotient ρ (ψ ≫ e) where
+  comp_eq g := by rw [← Category.assoc, h.comp_eq]
+  exists_map_eq X p p' hp := h.exists_map_eq p p' <|
+    injective_of_mono (e.app (op X)) (by simpa using hp)
+  exists_app_eq X q := by
+    obtain ⟨S, hS, H⟩ := h.exists_app_eq ((inv e).app _ q)
+    refine ⟨S, hS, fun Y f hf ↦ ?_⟩
+    obtain ⟨p, hp⟩ := H f hf
+    exact ⟨p, by simp [hp, NatTrans.naturality_apply]⟩
+  isSeparated X := Presieve.isSeparated_iso _ (Functor.isoWhiskerLeft _ (asIso e)) (h.isSeparated X)
+  isSheafFor _ _ f _ _ _ := Presieve.isSheafFor_iso (asIso e) (h.isSheafFor f)
+
+/-- **Quotients in stages.** Let `ψ : 𝒫 ⟶ 𝒬` be the fppf quotient by a group `K` acting through
+`i : K →* G`, and `ψ' : 𝒬 ⟶ ℛ` the fppf quotient by a group `G'`. If the automorphisms of `𝒬` given
+by `G'` are those induced by `G`, then `ψ ≫ ψ'` is the fppf quotient of `𝒫` by `G`. -/
+theorem trans {K : Type*} [Group K] {i : K →* G} (h : IsFppfQuotient (ρ.comp i) ψ)
+    {G' : Type*} [Group G'] {ρ' : G' →* Aut Q} {ψ' : Q ⟶ R} (h' : IsFppfQuotient ρ' ψ')
+    (hG : ∀ g, ∃ g', (ρ g).asIso.hom ≫ ψ = ψ ≫ (ρ' g').asIso.hom)
+    (hG' : ∀ g', ∃ g, (ρ g).asIso.hom ≫ ψ = ψ ≫ (ρ' g').asIso.hom) :
+    IsFppfQuotient ρ (ψ ≫ ψ') where
+  comp_eq g := by
+    obtain ⟨g', hg⟩ := hG g
+    rw [← Category.assoc, hg, Category.assoc, h'.comp_eq]
+  exists_map_eq X p p' e := by
+    obtain ⟨S, hS, H⟩ := h'.exists_map_eq (ψ.app _ p) (ψ.app _ p') (by simpa using e)
+    refine EllObj.exists_mem_of_forall_exists hS fun Y f hf ↦ ?_
+    obtain ⟨g', hg'⟩ := H f hf
+    obtain ⟨g, hg⟩ := hG' g'
+    -- a lift `g` of `g'` moves `p` into the fibre of `p'`, and then `K` moves it to `p'`
+    have e' : ψ.app _ (P.map f.op ((ρ g).asIso.hom.app _ p)) = ψ.app _ (P.map f.op p') := by
+      have hgp : ψ.app _ ((ρ g).asIso.hom.app _ p) = (ρ' g').asIso.hom.app _ (ψ.app _ p) := by
+        rw [← comp_apply, ← NatTrans.comp_app, hg, NatTrans.comp_app, comp_apply]
+      rw [NatTrans.naturality_apply, NatTrans.naturality_apply, ← hg', hgp]
+    obtain ⟨S', hS', H'⟩ := h.exists_map_eq _ _ e'
+    refine ⟨S', hS', fun Z k hk ↦ ?_⟩
+    obtain ⟨c, hc⟩ := H' k hk
+    refine ⟨i c * g, ?_⟩
+    simpa [Aut.mul_asIso, NatTrans.naturality_apply] using hc
+  exists_app_eq X r := by
+    obtain ⟨S, hS, H⟩ := h'.exists_app_eq r
+    refine EllObj.exists_mem_of_forall_exists hS fun Y f hf ↦ ?_
+    obtain ⟨q, hq⟩ := H f hf
+    obtain ⟨S', hS', H'⟩ := h.exists_app_eq q
+    refine ⟨S', hS', fun Z k hk ↦ ?_⟩
+    obtain ⟨p, hp⟩ := H' k hk
+    exact ⟨p, by simp [hp, hq, NatTrans.naturality_apply]⟩
+  isSeparated := h'.isSeparated
+  isSheafFor := h'.isSheafFor
+
+end IsFppfQuotient
 
 namespace RelRepData
 

@@ -25,10 +25,10 @@ Let `M` and `N` be modules over `U = QuantizedEnvelopingAlgebra D q`. The coprod
 `K_y (m ⊗ n) = K_y m ⊗ K_y n`.
 
 This file shows that type-1 weight modules, integrable modules and modules in `O_int` are closed
-under tensor products. There the parameter `q` is arbitrary: nilpotence is proved by induction from
-the formulas above and not from the quantum binomial formula, so no quantum factorial has to be
-invertible. The action of the divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum
-factorial is invertible.
+under tensor products, and that the trivial module, their unit, is a type-1 weight module. There
+the parameter `q` is arbitrary: nilpotence is proved by induction from the formulas above and not
+from the quantum binomial formula, so no quantum factorial has to be invertible. The action of the
+divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum factorial is invertible.
 
 ## Main results
 
@@ -44,6 +44,8 @@ factorial is invertible.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.tensor`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.tensor`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.tensor`: closure under tensor products.
+* `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_trivial`: the trivial module is a
+  type-1 weight module.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_tmul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_tmul_eq_zero`: if `Eᵢʳ m = 0` and `Eᵢˢ n = 0`,
   then `Eᵢᵏ (m ⊗ n) = 0` for `r + s ≤ k + 1`, and likewise for `Fᵢ`; the versions for words are
@@ -141,6 +143,15 @@ theorem IsTypeOneWeightModule.tensor (hM : IsTypeOneWeightModule D q M)
       | add n n' _ _ h h' => rw [tmul_add]; exact add_mem h h'
       | mem mu n hn =>
         exact Submodule.mem_iSup_of_mem (lam + mu) (tmul_mem_weightSpace hm hn)
+
+variable (D q) in
+/-- The trivial module, on which `U` acts through its counit, is a type-1 weight module: every
+vector has weight `0`, since the counit sends every `K_y` to `1`. -/
+theorem isTypeOneWeightModule_trivial : IsTypeOneWeightModule D q (Trivial K U) := by
+  rw [isTypeOneWeightModule_iff, eq_top_iff]
+  refine fun x _ => Submodule.mem_iSup_of_mem 0 <| mem_weightSpace.mpr fun y =>
+    (trivialEquiv K U).injective ?_
+  simp
 
 /-- **The weight spaces of a tensor product.** For type-1 weight modules `M` and `N`, the weight
 space `(M ⊗ N)_ν` is the sum over `a` of the images of `M_a ⊗ N_(ν-a)`. The parameter `q` is

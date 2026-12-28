@@ -51,6 +51,10 @@ import TauCeti.Topology.UnitInterval.Basic
   is never injective, and the statement is existential.
 * `Homeomorph.exists_injective_path_range_eq`: a subset homeomorphic to the unit interval is the
   range of an injective path.
+* `Path.exists_injective_path_range_eq_iff_exists_homeomorph_of_isClosed_range`: in a space in
+  which the range of every path is closed, a subset is the range of an injective path from `x` to
+  `y` exactly when it is homeomorphic to the unit interval by a homeomorphism carrying `x` to `0`
+  and `y` to `1`.
 -/
 
 public section
@@ -417,3 +421,20 @@ theorem Homeomorph.exists_injective_path_range_eq {X : Type*} [TopologicalSpace 
       refine ⟨?_, fun hz ↦ ⟨e ⟨z, hz⟩, by simp⟩⟩
       rintro ⟨t, rfl⟩
       exact (e.symm t).property⟩
+
+/-- **Arcs from `x` to `y` are the copies of the unit interval with ends `x` and `y`.** If the
+range of every path in `X` is closed, a subset `A` is the range of an injective path from `x` to `y`
+exactly when there is a homeomorphism from `A` onto the unit interval carrying `x` to `0` and `y` to
+`1`. In a Hausdorff space this is `Path.exists_injective_path_range_eq_iff_exists_homeomorph`. -/
+theorem Path.exists_injective_path_range_eq_iff_exists_homeomorph_of_isClosed_range
+    {X : Type*} [TopologicalSpace X] (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ))
+    {x y : X} {A : Set X} :
+    (∃ γ : Path x y, Injective γ ∧ range γ = A) ↔
+      ∃ e : A ≃ₜ unitInterval, (e.symm 0 : X) = x ∧ (e.symm 1 : X) = y := by
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    -- The inverse of the closed embedding `γ`, onto its range, carries `γ t` to `t`.
+    let e := (isClosedEmbedding_of_isClosed_range hX hγ).isEmbedding.toHomeomorph
+    exact ⟨e.symm, by simp [e], by simp [e]⟩
+  · rintro ⟨e, rfl, rfl⟩
+    exact e.exists_injective_path_range_eq

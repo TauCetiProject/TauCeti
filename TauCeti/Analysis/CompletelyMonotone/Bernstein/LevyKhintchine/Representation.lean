@@ -366,7 +366,7 @@ theorem IsBernsteinFunction.exists_eqOn_bernsteinLevyKhintchineExponent {f : ℝ
     isBernsteinLevyMeasure_bernsteinLevyMeasureOfLaplaceMeasure hf hσ
   set g := bernsteinLevyKhintchineExponent a b μ with hg_eq
   have hg : IsBernsteinFunction g :=
-    isBernsteinFunction_bernsteinLevyKhintchineExponent hμ ha hb
+    isBernsteinFunction_bernsteinLevyKhintchineExponent ha hb
   have hderiv : Set.EqOn (deriv f) (deriv g) (Ioi 0) := by
     intro t ht
     rw [hg_eq, deriv_bernsteinLevyKhintchineExponent hμ.integrable_min_one a b ht]
@@ -404,8 +404,8 @@ theorem isBernsteinFunction_iff_exists_bernsteinLevyKhintchineExponent {f : ℝ 
           Set.EqOn f (bernsteinLevyKhintchineExponent a b μ) (Ici 0) := by
   constructor
   · exact fun hf => hf.exists_eqOn_bernsteinLevyKhintchineExponent
-  · rintro ⟨a, b, μ, ha, hb, hμ, heq⟩
-    exact (isBernsteinFunction_bernsteinLevyKhintchineExponent hμ ha hb).congr heq
+  · rintro ⟨a, b, μ, ha, hb, -, heq⟩
+    exact (isBernsteinFunction_bernsteinLevyKhintchineExponent ha hb).congr heq
 
 end TauCeti
 

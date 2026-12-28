@@ -74,11 +74,12 @@ private theorem ofPiPolynomialLinear_apply (f : I → k[X]) :
   simp [ofPiPolynomialLinear]
 
 /-- The colour-sequence idempotents on one strand, indexed by colours, sum to one. -/
-private theorem sum_e_const : ∑ c : I, e (P := P) (fun _ : Fin 1 => c) = 1 := by
+theorem sum_e_const : ∑ c : I, e (P := P) (fun _ : Fin 1 => c) = 1 := by
   rw [← sum_e (P := P)]
   exact Fintype.sum_equiv (Equiv.funUnique (Fin 1) I).symm _ _ fun _ => rfl
 
-private theorem e_const_mul_e_const (c d : I) :
+/-- Distinct one-strand colour idempotents are orthogonal, and each squares to itself. -/
+theorem e_const_mul_e_const (c d : I) :
     e (P := P) (fun _ : Fin 1 => c) * e (fun _ => d) = if c = d then e (fun _ => c) else 0 := by
   simp [e_mul_e, funext_iff]
 

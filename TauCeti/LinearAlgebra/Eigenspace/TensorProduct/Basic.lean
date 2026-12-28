@@ -32,6 +32,9 @@ For endomorphisms `f` of `S` and `g` of `T`, the tensor product of a `μ`-eigenv
 ## Main results
 
 * `Module.End.exact_rTensor_eigenspace`: `Eig(f, μ) ⊗ X → S ⊗ X → S ⊗ X` is exact for flat `X`.
+* `Module.End.exists_mapIncl_inf_eigenspace_eq`: a tensor in `p ⊗ q` on which `1 ⊗ g` acts by `β`
+  is a tensor of `p` and of the `β`-eigenvectors of `g` in `q`, for submodules `p` of `V` and `q`
+  of `W` with `p` and `W` flat.
 * `Module.End.map₂_mk_eigenspace_le_eigenspace_tensorProduct`: `Eig(f, μ) ⊗ Eig(g, ν)` lies in
   `Eig(f ⊗ g, μ ν)`.
 * `TauCeti.rTensor_lsmul_sub_smul_apply`: `(a - μ) ⊗ id` acts as `a - μ` on the left factor.
@@ -54,6 +57,27 @@ theorem Module.End.exact_rTensor_eigenspace (f : Module.End k S) (μ : k) (X : T
   rw [LinearMap.exact_iff, Submodule.range_subtype]
   ext s
   simp [sub_eq_zero]
+
+/-- A tensor in `p ⊗ q` on which `1 ⊗ g` acts by `β` is a tensor of `p` and of the vectors of `q`
+on which `g` acts by `β`, when `p` and the module containing `q` are flat. -/
+theorem Module.End.exists_mapIncl_inf_eigenspace_eq {V W : Type*} [AddCommGroup V]
+    [Module k V] [AddCommGroup W] [Module k W] {p : Submodule k V} {q : Submodule k W}
+    [Module.Flat k p] [Module.Flat k W] {g : Module.End k W} {β : k} {s : p ⊗[k] q}
+    (hs : TensorProduct.map LinearMap.id g (mapIncl p q s) = β • mapIncl p q s) :
+    ∃ t : p ⊗[k] ↥(q ⊓ g.eigenspace β), mapIncl _ _ t = mapIncl p q s := by
+  have hex : Function.Exact (Submodule.inclusion (inf_le_left : q ⊓ g.eigenspace β ≤ q))
+      ((g - β • 1) ∘ₗ q.subtype) := fun y ↦ by
+    simp [sub_eq_zero, Subtype.ext_iff]
+  have h : p.subtype.rTensor W ∘ₗ ((g - β • 1) ∘ₗ q.subtype).lTensor p =
+      TensorProduct.map LinearMap.id g ∘ₗ mapIncl p q - β • mapIncl p q := by
+    ext x y
+    simp [tmul_sub]
+  obtain ⟨t, rfl⟩ := (Module.Flat.lTensor_exact p hex s).1 <|
+    Module.Flat.rTensor_preserves_injective_linearMap _ p.subtype_injective <|
+      (LinearMap.congr_fun h s).trans (by simp [hs])
+  refine ⟨t, ?_⟩
+  rw [mapIncl, mapIncl, ← LinearMap.comp_apply, LinearMap.map_comp_lTensor,
+    Submodule.subtype_comp_inclusion]
 
 /-- The pure tensors of a `μ`-eigenvector of `f` and a `ν`-eigenvector of `g` span a subspace of the
 `μ ν`-eigenspace of `TensorProduct.map f g`. -/
