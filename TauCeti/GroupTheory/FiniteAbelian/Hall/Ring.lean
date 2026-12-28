@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
 import TauCeti.Combinatorics.Young.Partitions.Dominance
 import TauCeti.LinearAlgebra.Basis.OfTriangular
@@ -48,6 +49,8 @@ similarity classes of square matrices over a field `k`.
   the partitions `β` of `|μ| + |ν|`.
 * `TauCeti.PGroupHallAlgebra.repr_mul`: the coefficients of a product are given by
   `TauCeti.hallMul p`.
+* `TauCeti.PGroupHallAlgebra.coe_columnBasis`: the vectors of `columnBasis p n` are the products
+  `e_λ` in the ring.
 
 ## References
 
@@ -58,9 +61,9 @@ similarity classes of square matrices over a field `k`.
 
 public section
 
-namespace TauCeti
-
 open Finsupp Module
+
+namespace TauCeti
 
 /-- The **Hall algebra** of finite abelian `p`-groups: the free abelian group on the classes of
 finite abelian `p`-groups. For `p` prime it is a commutative ring, whose structure constants are the
@@ -138,47 +141,52 @@ theorem repr_basis_mul_basis (hp : 1 < p) (mu nu lam : FinAbPGroupClass) :
 /-- The part of degree `n` of the Hall algebra: the elements whose coefficients vanish at the
 classes of size different from `n`. -/
 noncomputable def homogeneousSubmodule (p n : ℕ) : Submodule ℤ (PGroupHallAlgebra p) :=
-  (supported ℤ ℤ {A : FinAbPGroupClass | A.1 = n}).comap (basis p).repr.toLinearMap
+  (InternalGrading.ofBasis (basis p) Sigma.fst).piece n
 
 /-- An element has degree `n` when its coefficients are nonzero only at classes of size `n`. -/
 theorem mem_homogeneousSubmodule_iff {n : ℕ} {x : PGroupHallAlgebra p} :
-    x ∈ homogeneousSubmodule p n ↔ ∀ A, (basis p).repr x A ≠ 0 → A.1 = n := by
-  simp [homogeneousSubmodule, mem_supported, Set.subset_def]
+    x ∈ homogeneousSubmodule p n ↔ ∀ A, (basis p).repr x A ≠ 0 → A.1 = n :=
+  InternalGrading.mem_ofBasis_piece_iff
 
 /-- The class `u_λ` has degree `|λ|`. -/
 theorem basis_mem_homogeneousSubmodule (p : ℕ) (A : FinAbPGroupClass) :
-    basis p A ∈ homogeneousSubmodule p A.1 := by
-  rw [mem_homogeneousSubmodule_iff]
-  intro B hB
-  rw [Basis.repr_self] at hB
-  exact congrArg Sigma.fst (single_apply_ne_zero.1 hB).1
+    basis p A ∈ homogeneousSubmodule p A.1 :=
+  InternalGrading.basis_mem_ofBasis_piece _ _ A
+
+/-- The decomposition of an element of the Hall algebra into its homogeneous parts. -/
+noncomputable instance : DirectSum.Decomposition (homogeneousSubmodule p) :=
+  inferInstanceAs (DirectSum.Decomposition (InternalGrading.ofBasis (basis p) Sigma.fst).piece)
+
+/-- The part of degree `n` of an element keeps exactly its coefficients at the classes of
+size `n`. -/
+@[simp]
+theorem repr_decompose_apply (x : PGroupHallAlgebra p) (n : ℕ) (A : FinAbPGroupClass) :
+    (basis p).repr (DirectSum.decompose (homogeneousSubmodule p) x n) A =
+      if A.1 = n then (basis p).repr x A else 0 :=
+  (basis p).repr_decompose_apply (basis_mem_homogeneousSubmodule p) x n A
 
 /-- The basis of the part of degree `n` of the Hall algebra given by the classes `u_λ`, `λ` a
 partition of `n`. -/
 noncomputable def homogeneousBasis (p n : ℕ) :
     Basis n.Partition ℤ (homogeneousSubmodule p n) :=
-  (Basis.ofRepr <| ((basis p).repr.ofSubmodules (homogeneousSubmodule p n) (supported ℤ ℤ _) <|
-    Submodule.map_comap_eq_of_surjective (basis p).repr.surjective _).trans
-      (supportedEquivFinsupp _)).reindex <|
-    (Equiv.subtypeEquivRight fun _ ↦ Set.mem_ofPred).trans (Equiv.sigmaSubtype n)
+  ((basis p).decompositionPiece Sigma.fst (homogeneousSubmodule p)
+    (basis_mem_homogeneousSubmodule p) n).reindex (Equiv.sigmaSubtype n)
+
+/-- The basis of the part of degree `n` consists of the classes of size `n`. -/
+@[simp]
+theorem coe_homogeneousBasis (p n : ℕ) (lam : n.Partition) :
+    (homogeneousBasis p n lam : PGroupHallAlgebra p) = basis p ⟨n, lam⟩ := by
+  simp [homogeneousBasis, Equiv.sigmaSubtype]
 
 /-- The coefficients of an element of degree `n` in the basis of classes of size `n` are its
 coefficients in the Hall algebra. -/
 @[simp]
 theorem homogeneousBasis_repr_apply (p n : ℕ) (x : homogeneousSubmodule p n) (lam : n.Partition) :
     (homogeneousBasis p n).repr x lam = (basis p).repr x ⟨n, lam⟩ := by
-  have h := DFunLike.congr_fun (LinearEquiv.ofSubmodules_apply (basis p).repr
-    (p := homogeneousSubmodule p n)
-    (Submodule.map_comap_eq_of_surjective (basis p).repr.surjective _) x) ⟨n, lam⟩
-  simpa [homogeneousBasis, Equiv.sigmaSubtype] using h
-
-/-- The basis of the part of degree `n` consists of the classes of size `n`. -/
-@[simp]
-theorem coe_homogeneousBasis (p n : ℕ) (lam : n.Partition) :
-    (homogeneousBasis p n lam : PGroupHallAlgebra p) = basis p ⟨n, lam⟩ := by
-  suffices h : homogeneousBasis p n lam = ⟨_, basis_mem_homogeneousSubmodule p ⟨n, lam⟩⟩ by rw [h]
-  refine (homogeneousBasis p n).ext_elem fun β ↦ ?_
-  simp [single_apply]
+  have h : (homogeneousBasis p n).coord lam =
+      (basis p).coord ⟨n, lam⟩ ∘ₗ (homogeneousSubmodule p n).subtype :=
+    (homogeneousBasis p n).ext fun β ↦ by simp [single_apply]
+  exact LinearMap.congr_fun h x
 
 /-- The Hall algebra is graded by the size of the classes: a product `u_μ u_ν` involves only
 classes of size `|μ| + |ν|`. -/
@@ -193,18 +201,6 @@ instance [Fact p.Prime] : SetLike.GradedMonoid (homogeneousSubmodule p) where
     obtain ⟨nu, -, hnu⟩ := Finset.exists_ne_zero_of_sum_ne_zero hmu
     simp only [ne_eq, mul_eq_zero, not_or, Nat.cast_eq_zero] at hnu
     rw [fst_eq_add_of_hallCoeff_ne_zero hp hnu.2, hx mu hnu.1.1, hy nu hnu.1.2]
-
-/-- The decomposition of an element of the Hall algebra into its homogeneous parts. -/
-noncomputable instance : DirectSum.Decomposition (homogeneousSubmodule p) :=
-  .ofLinearMap _
-    ((basis p).constr ℤ fun A ↦ DirectSum.lof ℤ ℕ (fun n ↦ homogeneousSubmodule p n) A.1
-      ⟨basis p A, basis_mem_homogeneousSubmodule p A⟩)
-    ((basis p).ext fun A ↦ by simp)
-    (DirectSum.linearMap_ext _ fun n ↦ (homogeneousBasis p n).ext fun lam ↦ by
-      have h : (⟨basis p ⟨n, lam⟩, basis_mem_homogeneousSubmodule p ⟨n, lam⟩⟩ :
-          homogeneousSubmodule p n) = homogeneousBasis p n lam :=
-        Subtype.ext (coe_homogeneousBasis p n lam).symm
-      simp [h])
 
 /-- **The Hall algebra is graded by the size of the classes.** -/
 noncomputable instance [Fact p.Prime] : GradedRing (homogeneousSubmodule p) where
@@ -253,6 +249,17 @@ noncomputable def columnBasis (p : ℕ) [hp : Fact p.Prime] (n : ℕ) :
 theorem repr_columnBasis [Fact p.Prime] (n : ℕ) (lam : n.Partition) :
     (basis p).repr (columnBasis p n lam) = elementaryProduct p ⟨n, lam⟩ := by
   simp [columnBasis]
+
+/-- The vectors of `columnBasis p n` are the products `e_λ = u_{(1^{λ'_1})} u_{(1^{λ'_2})} ⋯` in the
+Hall algebra, over the parts of the conjugate partition of `λ`. -/
+theorem coe_columnBasis [Fact p.Prime] (n : ℕ) (lam : n.Partition) :
+    (columnBasis p n lam : PGroupHallAlgebra p) =
+      (lam.conjugate.parts.map fun c ↦ basis p (FinAbPGroupClass.columnClass c)).prod := by
+  refine (basis p).repr.injective ?_
+  conv_rhs => rw [← lam.conjugate.parts.sort_eq (· ≥ ·)]
+  rw [repr_columnBasis, elementaryProduct_eq_foldl, Multiset.map_coe, Multiset.prod_coe,
+    List.prod_eq_foldl, List.foldl_map, List.foldl_map, ← repr_one]
+  exact List.foldl_hom (basis p).repr fun x c ↦ by rw [repr_mul, Basis.repr_self]
 
 end PGroupHallAlgebra
 
