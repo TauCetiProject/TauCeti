@@ -145,7 +145,7 @@ noncomputable def rationalHenselizationLift :
     withLoc P T s S hden in Pair.Hom (rationalHenselization P U T s S hden) V :=
   withLoc P T s S hden in
   (locPairLift P U T s S hden f (Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset hf)
-    fun _ ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hf).henselizationLift
+    fun _ ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset _ hf).henselizationLift
       (P.localization T s S hden)
 
 /-- The underlying ring homomorphism of `rationalHenselizationLift` is the continuous extension to
@@ -156,7 +156,7 @@ theorem toRingHom_rationalHenselizationLift :
     (rationalHenselizationLift P U T s S hden f hf).toRingHom =
       Henselization.lift (P.localization T s S hden)
         (locPairLift P U T s S hden f (Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset hf)
-          fun _ ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hf).toRingHom
+          fun _ ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset _ hf).toRingHom
         (Pair.Hom.continuous_toRingHom _) :=
   withLoc P T s S hden in Pair.Hom.toRingHom_henselizationLift _ _
 
