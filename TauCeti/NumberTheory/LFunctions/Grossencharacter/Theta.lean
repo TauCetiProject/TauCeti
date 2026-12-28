@@ -218,21 +218,11 @@ theorem exists_norm_archWeight_mul_heckeTheta_sub_le (χ : Grossencharacter K �
   refine ⟨C, hC, fun J y hy ↦ ?_⟩
   let z := (1 / 2 : ℝ) • y
   have hz (w : InfinitePlace K) : 0 < z w := mul_pos (by norm_num) (hy w)
-  let e := nonzeroIdealPointEquiv J
-  have hnorm : ‖latticeTheta (idealLattice K J) z - 1‖ =
-      ∑' x : {x : (J : Submodule (𝓞 K) K) // (x : K) ≠ 0},
-        ‖archGaussian z (mixedEmbedding K (x.val : K))‖ := by
-    rw [norm_latticeTheta_sub_one_eq_tsum _ _ hz, ← e.tsum_eq]
-    simp only [e, coe_nonzeroIdealPointEquiv]
-  rw [heckeTheta_def, add_sub_cancel_left, ← tsum_mul_left, hnorm, ← tsum_mul_left]
+  rw [heckeTheta_def, add_sub_cancel_left, ← tsum_mul_left]
   rw [← tsum_subtype_eq_of_support_subset (s := {x : (J : Submodule (𝓞 K) K) | (x : K) ≠ 0})
     (by intro x hx hx0; exact hx (by simp [hx0]))]
-  have hg : Summable fun x : {x : (J : Submodule (𝓞 K) K) // (x : K) ≠ 0} ↦
-      ‖archGaussian z (mixedEmbedding K (x.val : K))‖ := by
-    simpa only [e, Function.comp_def, coe_nonzeroIdealPointEquiv] using
-      e.summable_iff.mpr ((summable_archGaussian (idealLattice K J) z hz).subtype
-        (fun x : idealLattice K J ↦ x ≠ 0)).norm
-  refine tsum_of_norm_bounded (hg.mul_left C).hasSum fun x ↦ ?_
+  refine tsum_of_norm_bounded
+    ((hasSum_norm_archGaussian_nonzeroIdealPoint J z hz).mul_left C) fun x ↦ ?_
   calc
     _ = ‖χ.primitive.finiteCharacterField x‖ *
         ‖(χ.archWeight y : ℂ) * χ.harmonicFactor (mixedEmbedding K x) *

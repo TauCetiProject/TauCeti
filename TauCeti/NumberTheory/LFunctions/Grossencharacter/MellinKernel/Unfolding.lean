@@ -8,11 +8,8 @@ module
 public import TauCeti.NumberTheory.LFunctions.Grossencharacter.Data
 public import TauCeti.NumberTheory.LFunctions.Grossencharacter.MellinKernel.Basic
 import Mathlib.LinearAlgebra.Countable
-import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Unfolding
 import TauCeti.NumberTheory.LFunctions.Grossencharacter.Theta.Scaling
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalCone
-import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # Unfolding the twisted theta integral
@@ -158,21 +155,15 @@ private theorem summable_integral_norm_weightedGaussian (χ : Grossencharacter K
   have hcpos (w : InfinitePlace K) : 0 < (c • y) w :=
     mul_pos (by norm_num [c]) (hypos w)
   let f : NonzeroIdealPoint J → ℂ := fun a ↦ archGaussian (c • y) (mixedEmbedding K (a.val : K))
-  have hf : Summable f := by
-    simpa only [f, Function.comp_def, coe_nonzeroIdealPointEquiv] using
-      (nonzeroIdealPointEquiv J).summable_iff.mpr
-        ((summable_archGaussian (idealLattice K J) (c • y) hcpos).subtype
-          (fun z : idealLattice K J ↦ z ≠ 0))
-  have htheta : ‖latticeTheta (idealLattice K J) (c • y) - 1‖ = ∑' a, ‖f a‖ := by
-    rw [norm_latticeTheta_sub_one_eq_tsum _ _ hcpos, ← (nonzeroIdealPointEquiv J).tsum_eq]
-    simp only [f, coe_nonzeroIdealPointEquiv]
-  simp only [g, norm_mul, htheta, ← mul_assoc]
+  have hf : HasSum (fun a ↦ ‖f a‖) ‖latticeTheta (idealLattice K J) (c • y) - 1‖ :=
+    hasSum_norm_archGaussian_nonzeroIdealPoint J (c • y) hcpos
+  simp only [g, norm_mul, ← mul_assoc]
   calc
     _ ≤ ∑ a ∈ t, (C * ‖(archNorm y : ℂ) ^ (s / 2)‖) * ‖f a‖ := by
       exact Finset.sum_le_sum fun a _ ↦ norm_weightedGaussian_le χ s _ y (hbound y hypos _)
     _ ≤ _ := by
       rw [← Finset.mul_sum]
-      exact mul_le_mul_of_nonneg_left (hf.norm.sum_le_tsum t (fun _ _ ↦ norm_nonneg _))
+      exact mul_le_mul_of_nonneg_left (sum_le_hasSum t (fun _ _ ↦ norm_nonneg _) hf)
         (mul_nonneg hC (norm_nonneg _))
 
 private theorem hasSum_integral_unitCone_weightedGaussian (χ : Grossencharacter K 𝔪)

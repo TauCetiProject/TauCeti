@@ -16,7 +16,6 @@ import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Unfolding
 import TauCeti.NumberTheory.LFunctions.Theta.GammaIntegral
 import TauCeti.RingTheory.ClassGroup.Basic
-import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!

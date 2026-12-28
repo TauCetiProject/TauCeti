@@ -10,6 +10,8 @@ public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # The index of one ideal lattice in another
@@ -113,6 +115,60 @@ theorem covolume_idealLattice_mul_mk0 (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (�
     FractionalIdeal.coe_mk0, FractionalIdeal.coeIdeal_absNorm]
   push_cast
   ring
+
+open Complex InfinitePlace in
+open scoped Classical in
+/-- Complex power `(V_{σ(I)} ^ 2) ^ (s / 2)` expanded in terms of `N(I)`, `2 ^ (-r₂)`, and
+`|d_K|`. -/
+theorem covolume_sq_idealLattice_cpow (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
+    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
+      ((FractionalIdeal.absNorm I.val : ℝ) : ℂ) ^ s *
+        (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K *
+        (((|discr K| : ℤ) : ℂ)) ^ (s / 2) := by
+  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
+  set D_K : ℝ := ((|discr K| : ℤ) : ℝ)
+  have hNI_pos : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
+  have hDK_pos : 0 < D_K := Int.cast_pos.mpr (abs_pos.mpr (discr_ne_zero K))
+  have hV_pos : 0 < ZLattice.covolume (idealLattice K I) := ZLattice.covolume_pos (idealLattice K I)
+  have h1 : (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
+      (ZLattice.covolume (idealLattice K I) : ℂ) ^ s := by
+    rw [TauCeti.ofReal_pow_cpow hV_pos.le 2 (s / 2), Nat.cast_ofNat,
+      mul_div_cancel₀ _ two_ne_zero]
+  have hcov : ZLattice.covolume (idealLattice K I) = N_I * 2⁻¹ ^ nrComplexPlaces K * √D_K := by
+    rw [covolume_idealLattice]
+    simp [N_I, D_K]
+  rw [h1, hcov, ofReal_mul,
+    Complex.ofReal_mul_cpow (mul_nonneg hNI_pos.le (by positivity)),
+    ofReal_mul, Complex.ofReal_mul_cpow hNI_pos.le, ofReal_pow,
+    TauCeti.ofReal_pow_cpow (by positivity) (nrComplexPlaces K) s, cpow_nat_mul,
+    Real.sqrt_eq_rpow, ← cpow_mul_ofReal_nonneg hDK_pos.le, ofReal_intCast |discr K|]
+  congr 2
+  push_cast
+  ring
+
+open Complex InfinitePlace in
+open scoped Classical in
+/-- In the covolume power, the inverse ideal norm and the complex-place powers of two cancel,
+leaving the absolute discriminant to the power `s / 2`. -/
+theorem covolume_sq_cpow_mul_absNorm_cpow (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
+    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) *
+      ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s) * ((2 : ℂ) ^ s) ^ nrComplexPlaces K =
+      ((|discr K| : ℤ) : ℂ) ^ (s / 2) := by
+  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
+  have hNI : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
+  have hnorm : (N_I : ℂ) ^ s * ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s) = 1 := by
+    rw [← ofReal_ratCast, ← cpow_add _ _ (ofReal_ne_zero.mpr hNI.ne'), add_neg_cancel,
+      cpow_zero]
+  have htwo :
+      (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K * ((2 : ℂ) ^ s) ^ nrComplexPlaces K = 1 := by
+    rw [← ofReal_ofNat, ← mul_pow, ← Complex.ofReal_mul_cpow (by positivity)]
+    norm_num
+  rw [covolume_sq_idealLattice_cpow]
+  calc
+    _ = ((N_I : ℂ) ^ s * ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s)) *
+        ((((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K * ((2 : ℂ) ^ s) ^ nrComplexPlaces K) *
+        ((|discr K| : ℤ) : ℂ) ^ (s / 2) := by ring
+    _ = _ := by rw [hnorm, htwo, one_mul, one_mul]
 
 /-- A nonzero point of an ideal lattice has nonzero norm: it is the image of a nonzero element of
 `K`, whose norm `|N(a)|` does not vanish. -/
