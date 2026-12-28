@@ -87,7 +87,9 @@ The compatibility of `L` with base change on `X` is
 `CategoryTheory.Over.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus`, and that of
 the universal family is
 `CategoryTheory.Over.isPullback_pullbackGrassmannianHopfIdealLocusFamilyMap`; the compatibility of
-the universal subgroup, with its group structure, is not treated here.
+the universal subgroup, with its group structure, is
+`CategoryTheory.Over.grassmannianUniversalSubgroup_pullback_eq_mapIso_baseChange`, in
+`TauCeti.AlgebraicGeometry.Grassmannian.Relative.UniversalSubgroup.BaseChange`.
 
 ## Main definitions
 
