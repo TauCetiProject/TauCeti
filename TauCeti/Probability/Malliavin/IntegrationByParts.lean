@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Probability.Malliavin.Chaos.Derivative
 public import TauCeti.Probability.Malliavin.OrnsteinUhlenbeck
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.ContinuousTest
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.EuclideanComp
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.Malliavin.ChainRule
+import TauCeti.Probability.Stein.ConditionalPositivity
 
 /-!
 # Malliavin integration by parts and the random variance
@@ -65,15 +68,11 @@ namespace IsIsonormal
 chaos components are `-n⁻¹ Jₙ G`, so `∑ₙ n ‖Jₙ L⁻¹ G‖² ≤ ‖G‖²`. -/
 theorem ouPseudoInverse_mem_sobolev12 (hW : IsIsonormal W P) (G : Lp ℝ 2 P) :
     ouPseudoInverse W P G ∈ sobolev12 W P := by
-  refine (hW.mem_sobolev12_iff _).1.2 ⟨hW.ouPseudoInverse_mem_gaussianL2 G,
-    (hW.summable_norm_sq_chaosProj G).of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ ?_⟩
-  rw [hW.chaosProj_ouPseudoInverse, norm_neg, norm_smul, mul_pow, ← mul_assoc,
-    Real.norm_of_nonneg (by positivity)]
-  refine mul_le_of_le_one_left (by positivity) ?_
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · rw [sq, ← mul_assoc, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn), one_mul]
-    exact Nat.cast_inv_le_one n
+  obtain ⟨hG, hs⟩ := mem_ouGeneratorDom_iff_summable.1 (hW.ouPseudoInverse_mem_ouGeneratorDom G)
+  refine (hW.mem_sobolev12_iff _).1.2 ⟨hG,
+    hs.of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ ?_⟩
+  apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
+  exact_mod_cast Nat.le_self_pow two_ne_zero n
 
 /-- **The chaos identity.** For an isonormal process on a complete `H`, `Φ ∈ 𝔻^{1,2}` and every
 `G ∈ L²(P)`, `E⟪DΦ, −DL⁻¹G⟫ = E[G Φ] − E G · E Φ`. -/
@@ -89,13 +88,10 @@ theorem integral_inner_neg_malliavinDeriv_ouPseudoInverse (hW : IsIsonormal W P)
   have heq : ⟪G, Φ⟫ - ⟪G, chaosProj W P 0 Φ⟫ =
       -⟪malliavinDeriv W P Φ, malliavinDeriv W P (ouPseudoInverse W P G)⟫ := by
     refine hsum.unique (hD.congr_fun fun n ↦ ?_)
-    -- `Jₙ` is a self-adjoint idempotent: `⟪Jₙ Φ, Jₙ G⟫ = ⟪G, Jₙ Φ⟫`.
-    have hsa := Submodule.inner_starProjection_left_eq_right (wienerChaos W P n)
-      (chaosProj W P n Φ) G
-    rw [← chaosProj_def, chaosProj_eq_self_iff.2 (chaosProj_apply_mem W P n Φ),
-      real_inner_comm] at hsa
+    have hsa := Submodule.inner_starProjection_right_of_mem (chaosProj_apply_mem W P n Φ) G
+    rw [← chaosProj_def, real_inner_comm G] at hsa
     rw [innerSL_apply_apply, hW.chaosProj_ouPseudoInverse, inner_neg_right, inner_smul_right,
-      ← hsa]
+      hsa]
     rcases eq_or_ne n 0 with rfl | hn
     · simp
     · simp [hn]
@@ -152,61 +148,14 @@ theorem integral_mul_comp (hW : IsIsonormal W P) {F G : Lp ℝ 2 P} (hG : G ∈ 
       HasFDerivAt (g ∘ π) ((ContinuousLinearMap.smulRight 1 (deriv g (π x))).comp π) x :=
     (hg.differentiable one_ne_zero _).hasDerivAt.hasFDerivAt.comp x π.hasFDerivAt
   have hdC (x : EuclideanSpace ℝ (Fin 1)) : ‖fderiv ℝ (g ∘ π) x‖ ≤ C := by
-    rw [(hd x).fderiv]
-    refine ContinuousLinearMap.opNorm_le_bound _ ((abs_nonneg _).trans (hC 0)) fun y ↦ ?_
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply, norm_smul,
-      mul_comm C]
-    exact mul_le_mul (PiLp.norm_apply_le y 0) (hC _) (norm_nonneg _) (norm_nonneg _)
+    refine (PiLp.norm_fderiv_comp_proj (𝕜 := ℝ) 0 g x).trans_le ?_
+    rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs]
+    exact hC _
   have h := hW.integral_mul_comp_euclidean (F := fun _ ↦ G) (G := F) (fun _ ↦ hG)
     (hg.comp π.contDiff) ⟨C, hdC⟩
   simpa only [Fin.sum_univ_one, (hd _).fderiv, π, Function.comp_apply, PiLp.proj_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply, PiLp.single_eq_same,
     one_apply_eq_self, smul_eq_mul, one_mul] using h
-
-/-- For an isonormal process on a complete `H`, `F ∈ L²(P)` and a nonnegative bounded
-continuous `g : ℝ → ℝ`, `E[g(F) ⟪DF, −DL⁻¹F⟫] ≥ 0`. For `F ∉ 𝔻^{1,2}` the integral is `0`, as
-then `DF = 0`. -/
-theorem integral_comp_mul_inner_nonneg (hW : IsIsonormal W P) (F : Lp ℝ 2 P)
-    {g : BoundedContinuousFunction ℝ ℝ} (hg : ∀ x, 0 ≤ g x) :
-    0 ≤ ∫ ω, g (F ω) *
-      ⟪malliavinDeriv W P F ω, -malliavinDeriv W P (ouPseudoInverse W P F) ω⟫ ∂P := by
-  have := hW.isProbabilityMeasure
-  by_cases hF : F ∈ sobolev12 W P
-  swap
-  · refine integral_nonneg_of_ae ?_
-    filter_upwards [Lp.coeFn_zero (E := H) (p := 2) (μ := P)] with ω hω
-    simp only [malliavinDeriv_of_notMem hF, hω, Pi.zero_apply, inner_zero_left, mul_zero, le_refl]
-  -- Integrate by parts against `Γ(F)`, with `Γ` the primitive of `g` vanishing at `c = E F`.
-  set c := ∫ ω, F ω ∂P with hc
-  set Γ : ℝ → ℝ := fun x ↦ ∫ t in c..x, g t
-  have hΓ (x : ℝ) : HasDerivAt Γ (g x) x := (g.continuous.integral_hasStrictDerivAt c x).hasDerivAt
-  have hΓd : deriv Γ = g := funext fun x ↦ (hΓ x).deriv
-  have hΓ1 : ContDiff ℝ 1 Γ := contDiff_one_iff_deriv.2
-    ⟨fun x ↦ (hΓ x).differentiableAt, hΓd ▸ g.continuous⟩
-  have h := hW.integral_mul_comp (F := F) hF hΓ1
-    ⟨‖g‖, fun x ↦ hΓd ▸ (Real.norm_eq_abs (g x)).symm.trans_le (g.norm_coe_le_norm x)⟩
-  rw [hΓd, ← hc] at h
-  have hΓm : MemLp (fun ω ↦ Γ (F ω)) 2 P :=
-    LipschitzWith.comp_memLp_of_isFiniteMeasure (lipschitzWith_of_norm_fderiv_le
-      (hΓ1.differentiable one_ne_zero) fun x ↦ by
-        rw [← norm_deriv_eq_norm_fderiv, hΓd]
-        exact g.norm_coe_le_norm x) (Lp.memLp F)
-  have h1 : Integrable (fun ω ↦ F ω * Γ (F ω)) P := (Lp.memLp F).integrable_mul hΓm
-  -- So `E[g(F) ⟪DF, −DL⁻¹F⟫] = E[(F − c) Γ(F)]`, and `(x − c) Γ(x) ≥ 0` for every `x`.
-  have hint : ∫ ω, (F ω - c) * Γ (F ω) ∂P = ∫ ω, F ω * Γ (F ω) ∂P - c * ∫ ω, Γ (F ω) ∂P := by
-    simp only [sub_mul]
-    rw [integral_sub h1 ((hΓm.integrable one_le_two).const_mul c), integral_const_mul]
-  have key : ∫ ω, g (F ω) * ⟪malliavinDeriv W P F ω,
-      -malliavinDeriv W P (ouPseudoInverse W P F) ω⟫ ∂P = ∫ ω, (F ω - c) * Γ (F ω) ∂P := by
-    linarith
-  rw [key]
-  refine integral_nonneg fun ω ↦ ?_
-  simp only [Γ]
-  rcases le_total c (F ω) with hcF | hcF
-  · exact mul_nonneg (sub_nonneg.2 hcF) (intervalIntegral.integral_nonneg_of_forall hcF hg)
-  · rw [intervalIntegral.integral_symm, mul_neg, ← neg_mul]
-    exact mul_nonneg (neg_nonneg.2 (sub_nonpos.2 hcF))
-      (intervalIntegral.integral_nonneg_of_forall hcF hg)
 
 /-- **Conditional positivity of the random variance.** For an isonormal process on a complete `H`
 and `F ∈ L²(P)`, `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` almost surely. For `F ∉ 𝔻^{1,2}` this is trivial,
@@ -216,11 +165,36 @@ theorem condExp_inner_nonneg (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
         -malliavinDeriv W P (ouPseudoInverse W P F) ω⟫ |
       MeasurableSpace.comap (⇑F) inferInstance] := by
   have := hW.isProbabilityMeasure
+  by_cases hF : F ∈ sobolev12 W P
+  · apply Probability.condExp_nonneg_of_stein_identity (c := ∫ ω, F ω ∂P)
+    intro g hg hg'
+    obtain ⟨C, hC⟩ := hg'
+    have hm : MemLp (fun ω ↦ g (F ω)) 2 P :=
+      LipschitzWith.comp_memLp_of_isFiniteMeasure (lipschitzWith_of_norm_fderiv_le
+        (hg.differentiable one_ne_zero) fun x ↦ by
+          rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs]
+          exact hC x) (Lp.memLp F)
+    have hi : Integrable (fun ω ↦ F ω * g (F ω)) P := (Lp.memLp F).integrable_mul hm
+    simp only [sub_mul]
+    rw [integral_sub hi ((hm.integrable one_le_two).const_mul _),
+      integral_const_mul, hW.integral_mul_comp hF hg ⟨C, hC⟩, add_sub_cancel_left]
+  · apply condExp_nonneg
+    filter_upwards [Lp.coeFn_zero (E := H) (p := 2) (μ := P)] with ω hω
+    simp only [malliavinDeriv_of_notMem hF, hω, Pi.zero_apply, inner_zero_left, le_refl]
+
+/-- For an isonormal process on a complete `H`, `F ∈ L²(P)` and a nonnegative bounded
+continuous `g : ℝ → ℝ`, `E[g(F) ⟪DF, −DL⁻¹F⟫] ≥ 0`. For `F ∉ 𝔻^{1,2}` the integral is `0`, as
+then `DF = 0`. -/
+theorem integral_comp_mul_inner_nonneg (hW : IsIsonormal W P) (F : Lp ℝ 2 P)
+    {g : BoundedContinuousFunction ℝ ℝ} (hg : ∀ x, 0 ≤ g x) :
+    0 ≤ ∫ ω, g (F ω) *
+      ⟪malliavinDeriv W P F ω, -malliavinDeriv W P (ouPseudoInverse W P F) ω⟫ ∂P := by
+  have := hW.isProbabilityMeasure
   have hT : Integrable (fun ω ↦ ⟪malliavinDeriv W P F ω,
       -malliavinDeriv W P (ouPseudoInverse W P F) ω⟫) P := by
     simpa only [inner_neg_right, Pi.neg_def] using (L2.integrable_inner (𝕜 := ℝ) _ _).neg
-  exact (hT.condExp_comap_nonneg_iff (Lp.stronglyMeasurable F).measurable).2 fun g hg ↦
-    hW.integral_comp_mul_inner_nonneg F hg
+  exact (hT.condExp_comap_nonneg_iff (Lp.stronglyMeasurable F).measurable).1
+    (hW.condExp_inner_nonneg F) g hg
 
 end IsIsonormal
 
