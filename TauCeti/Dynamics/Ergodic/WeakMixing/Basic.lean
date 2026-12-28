@@ -13,9 +13,10 @@ import Mathlib.Dynamics.Ergodic.Function
 /-!
 # Weak mixing of a map
 
-A self-map `T` of an s-finite measure space `(X, μ)` is *weakly mixing* if it preserves `μ` and the
-product system `T × T` is ergodic for `μ × μ` (`TauCeti.WeakMixing`). This file has the results that
-follow directly from the definition:
+A self-map `T` of a measure space `(X, μ)` is *weakly mixing* if it preserves `μ` and the product
+system `T × T` is ergodic for `μ × μ` (`TauCeti.WeakMixing`). The definition is stated for every
+measure and is meant for s-finite ones: otherwise `μ × μ` is `0` by convention, and every map that
+preserves `μ` satisfies it. This file has the results that follow directly from the definition:
 
 * `TauCeti.weakMixing_iff_weakMixingSMul_iterateMulAct`: `T` is weakly mixing exactly when the
   action of its iterates is weakly mixing in the sense of `TauCeti.WeakMixingSMul`;
@@ -45,8 +46,9 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {T : X → X} {μ : Measure X}
 
-/-- A map `T` is *weakly mixing* for an s-finite measure `μ` if it preserves `μ` and the product
-system `T × T` is ergodic for `μ × μ`. -/
+/-- A map `T` is *weakly mixing* for a measure `μ` if it preserves `μ` and the product system
+`T × T` is ergodic for `μ × μ`. It is meant for s-finite `μ`: otherwise `μ × μ` is `0` by
+convention, and every map that preserves `μ` satisfies the definition. -/
 structure WeakMixing (T : X → X) (μ : Measure X) : Prop extends MeasurePreserving T μ μ where
   /-- The square of the system is ergodic. -/
   ergodic_prodMap : Ergodic (Prod.map T T) (μ.prod μ)
