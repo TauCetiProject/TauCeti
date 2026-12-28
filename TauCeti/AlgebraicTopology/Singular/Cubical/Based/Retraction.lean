@@ -14,9 +14,9 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 Let `D` be a `TauCeti.BasedCubeDeformation n x`: a homotopy of every singular cube `c` of `X` to
 an `n`-based cube, compatible with faces and degeneracies. As for every deformation of the singular
 cubes (`TauCeti.CubeDeformation`), the end of the homotopy induces a chain endomorphism
-`D.endChainMap R` of Massey's normalized cubical chains, and the swept-cube operator is a chain
-homotopy `D.endHomotopy R` from the identity to it. This file records what is special to based
-cubes.
+`D.endChainMap R` of Massey's normalized cubical chains, and the negative of the swept-cube
+operator is a chain homotopy `D.endHomotopy R` from the identity to it. This file records what is
+special to based cubes.
 
 * The end of the homotopy of `c` is the `n`-based cube `D.endCube c`, and `D` fixes the cubes that
   are already `n`-based. So the image of `D.endChainMap R` is spanned by `n`-based cubes: it is a
