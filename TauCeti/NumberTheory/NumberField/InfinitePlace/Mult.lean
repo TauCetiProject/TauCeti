@@ -240,9 +240,12 @@ theorem prod_mult_pow_mult (R : Type*) [CommSemiring R] :
 
 /-- The product of `g w ^ m_w` over the infinite places of a number field is nonzero exactly when
 every `g w` is nonzero, since the multiplicities are positive. -/
-theorem prod_pow_mult_ne_zero_iff {M : Type*} [CommMonoidWithZero M] [Nontrivial M]
-    [NoZeroDivisors M] {g : InfinitePlace K → M} :
+theorem prod_pow_mult_ne_zero_iff {M : Type*} [CommMonoidWithZero M] [NoZeroDivisors M]
+    {g : InfinitePlace K → M} :
     ∏ w, g w ^ w.mult ≠ 0 ↔ ∀ w, g w ≠ 0 := by
+  -- in the zero ring both sides fail, since `K` has an infinite place
+  rcases subsingleton_or_nontrivial M with hM | hM
+  · simp [Subsingleton.elim _ (0 : M)]
   simp only [Finset.prod_ne_zero_iff, Finset.mem_univ, true_imp_iff, pow_ne_zero_iff mult_ne_zero]
 
 end NumberField.InfinitePlace
