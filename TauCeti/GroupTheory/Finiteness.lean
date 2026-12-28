@@ -50,6 +50,8 @@ subgroup `E` every root of `E` lying in a finitely generated subgroup.
   subgroup `K` of any group is finitely generated. This is the relative form of Mathlib's instances
   `CommGroup.isMulFG_subgroup` and `AddCommGroup.isAddFG_addSubgroup`, which treat a subgroup of a
   finitely generated ambient group.
+* `QuotientGroup.isMulFG` and `QuotientAddGroup.isAddFG`: quotients of finitely generated groups
+  are finitely generated.
 * `IsMulFG.ulift` and `IsAddFG.ulift`: universe lifts preserve finite generation.
 * `IsMulFG.finite_monoidHom` and `IsAddFG.finite_addMonoidHom`: there are finitely many
   homomorphisms from a finitely generated unital magma (for instance a finitely generated monoid
@@ -214,6 +216,12 @@ theorem Group.fg_iff_exists_fin_generating_family {G : Type*} [Group G] :
   refine ⟨fun h => ?_, fun ⟨n, S, hS⟩ => Group.fg_iff.2 ⟨_, hS, Set.finite_range S⟩⟩
   obtain ⟨n, s, rfl, hs⟩ := Group.fg_iff'.1 h
   exact ⟨_, Subtype.val ∘ s.equivFin.symm, by simpa using hs⟩
+
+/-- A quotient of a finitely generated group is finitely generated. -/
+@[to_additive /-- A quotient of a finitely generated additive group is finitely generated. -/]
+instance QuotientGroup.isMulFG {G : Type*} [Group G] [IsMulFG G] (N : Subgroup G) [N.Normal] :
+    IsMulFG (G ⧸ N) :=
+  .of_surjective _ (QuotientGroup.mk'_surjective N)
 
 /-- A universe lift of a finitely generated magma is finitely generated. -/
 @[to_additive /-- A universe lift of a finitely generated additive magma is finitely
