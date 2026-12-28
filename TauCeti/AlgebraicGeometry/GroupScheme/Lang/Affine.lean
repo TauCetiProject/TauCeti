@@ -81,6 +81,7 @@ private theorem exists_inv_mul_frobeniusPoints_eq_of_finiteType (H : CommHopfAlg
   obtain ⟨x, rfl⟩ := Spec.mapMulEquiv.surjective x
   refine ⟨x, Spec.mapMulEquiv.injective ?_⟩
   rw [map_mul, map_inv, mapMulEquiv_frobeniusPoints ha]
+  -- By definition of `hopfSpec`, `G.X` is `(Spec H).asOver (Spec k)` with its group structure.
   exact hx
 
 end FiniteType
@@ -92,60 +93,76 @@ variable {H : CommHopfAlgCat.{u} k} {K : Type u} [Field K] [Algebra k K]
 /-- A `K`-point of the quotient group with coordinate ring the Hopf subalgebra `A ⊆ H` solves the
 Lang equation of the image of `y`. -/
 private def IsLangSolution (y : WithConv (H →ₐ[k] K)) {A : Subalgebra k H} (hA : A.IsHopfSubalgebra)
-    (x : A →ₐ[k] K) : Prop :=
+    (x : WithConv (A →ₐ[k] K)) : Prop :=
   letI := hA.hopfAlgebra
-  (toConv x)⁻¹ * frobeniusPoints k 1 (toConv x) = BialgHom.mapDomain hA.valBialgHom y
+  x⁻¹ * frobeniusPoints k 1 x = BialgHom.mapDomain hA.valBialgHom y
+
+/-- The Lang equation which defines `IsLangSolution`. -/
+private theorem isLangSolution_iff {y : WithConv (H →ₐ[k] K)} {A : Subalgebra k H}
+    {hA : A.IsHopfSubalgebra} {x : WithConv (A →ₐ[k] K)} :
+    letI := hA.hopfAlgebra
+    IsLangSolution y hA x ↔
+      x⁻¹ * frobeniusPoints k 1 x = BialgHom.mapDomain hA.valBialgHom y :=
+  Iff.rfl
 
 /-- Solutions of a Lang equation restrict to smaller Hopf subalgebras. -/
 private theorem IsLangSolution.comp_inclusion {y : WithConv (H →ₐ[k] K)} {A B : Subalgebra k H}
-    {hB : B.IsHopfSubalgebra} {x : B →ₐ[k] K} (hx : IsLangSolution y hB x)
+    {hB : B.IsHopfSubalgebra} {x : WithConv (B →ₐ[k] K)} (hx : IsLangSolution y hB x)
     (hA : A.IsHopfSubalgebra) (hAB : A ≤ B) :
-    IsLangSolution y hA (x.comp (Subalgebra.inclusion hAB)) := by
+    IsLangSolution y hA (toConv (x.ofConv.comp (Subalgebra.inclusion hAB))) := by
   let := hA.hopfAlgebra
   let := hB.hopfAlgebra
-  let i : A →ₐc[k] B := hB.codRestrict hA.valBialgHom fun a ↦ hAB a.property
-  have hi : BialgHom.mapDomain i (toConv x) = toConv (x.comp (Subalgebra.inclusion hAB)) := by
+  have hmem (a : A) : hA.valBialgHom a ∈ B := by
+    rw [hA.valBialgHom_apply]
+    exact hAB a.property
+  let i : A →ₐc[k] B := hB.codRestrict hA.valBialgHom hmem
+  have hi : BialgHom.mapDomain i x = toConv (x.ofConv.comp (Subalgebra.inclusion hAB)) := by
     ext a
-    rw [BialgHom.mapDomain_apply]
-    exact congrArg x (Subtype.ext
-      (hB.coe_codRestrict_apply hA.valBialgHom (fun a ↦ hAB a.property) a))
+    have ha : i a = Subalgebra.inclusion hAB a := Subtype.ext <| by
+      rw [hB.coe_codRestrict_apply, hA.valBialgHom_apply, Subalgebra.coe_inclusion]
+    rw [BialgHom.mapDomain_apply_apply, ha, ofConv_toConv, AlgHom.comp_apply]
   have hiB : BialgHom.mapDomain i (BialgHom.mapDomain hB.valBialgHom y) =
       BialgHom.mapDomain hA.valBialgHom y := by
     ext a
-    simp only [BialgHom.mapDomain_apply]
-    exact congrArg y.ofConv (hB.coe_codRestrict_apply hA.valBialgHom (fun a ↦ hAB a.property) a)
-  rw [IsLangSolution, ← hi, ← mapDomain_frobeniusPoints_apply, ← map_inv, ← map_mul, ← hiB]
-  exact congrArg _ hx
+    simp only [BialgHom.mapDomain_apply_apply, hB.valBialgHom_apply, i, hB.coe_codRestrict_apply]
+  rw [isLangSolution_iff] at hx ⊢
+  rw [← hi, ← mapDomain_frobeniusPoints_apply, ← map_inv, ← map_mul, hx, hiB]
 
 /-- A Lang equation is solvable on every finitely generated Hopf subalgebra. -/
 private theorem nonempty_isLangSolution [IsSepClosed K]
     (hH : geometricallyConnectedCommHopfAlgProperty k H) (y : WithConv (H →ₐ[k] K))
     {A : Subalgebra k H} (hA : A.IsHopfSubalgebra) (hfg : A.FG) :
-    Nonempty {x : A →ₐ[k] K // IsLangSolution y hA x} := by
+    Nonempty {x : WithConv (A →ₐ[k] K) // IsLangSolution y hA x} := by
   let := hA.hopfAlgebra
   have : Algebra.FiniteType k A := A.fg_iff_finiteType.mp hfg
   obtain ⟨x, hx⟩ := exists_inv_mul_frobeniusPoints_eq_of_finiteType (.of k A)
     (.of_injective A.val Subtype.val_injective hH) K (BialgHom.mapDomain hA.valBialgHom y)
-  exact ⟨⟨x.ofConv, hx⟩⟩
+  exact ⟨⟨x, isLangSolution_iff.mpr hx⟩⟩
 
 /-- A Lang equation has finitely many solutions on a finitely generated Hopf subalgebra. -/
 private theorem finite_isLangSolution (y : WithConv (H →ₐ[k] K))
     {A : Subalgebra k H} (hA : A.IsHopfSubalgebra) (hfg : A.FG) :
-    Finite {x : A →ₐ[k] K // IsLangSolution y hA x} := by
+    Finite {x : WithConv (A →ₐ[k] K) // IsLangSolution y hA x} := by
   let := hA.hopfAlgebra
   have : Algebra.FiniteType k A := A.fg_iff_finiteType.mp hfg
-  have := (finite_setOf_inv_mul_frobeniusPoints_eq one_ne_zero
+  simp only [isLangSolution_iff]
+  exact (finite_setOf_inv_mul_frobeniusPoints_eq one_ne_zero
     (BialgHom.mapDomain hA.valBialgHom y)).to_subtype
-  exact Finite.of_injective (fun x ↦ (⟨toConv x.val, x.property⟩ : {x : WithConv (A →ₐ[k] K) //
-    x⁻¹ * frobeniusPoints k 1 x = BialgHom.mapDomain hA.valBialgHom y})) fun x z h ↦
-      Subtype.ext congr(($h).val.ofConv)
 
 /-- The inverse system of the solutions of a Lang equation on the finitely generated Hopf
 subalgebras. -/
 private def langSystem (y : WithConv (H →ₐ[k] K)) :
     {A : Subalgebra k H // A.IsHopfSubalgebra ∧ A.FG}ᵒᵖ ⥤ Type u where
-  obj A := {x : A.unop.val →ₐ[k] K // IsLangSolution y A.unop.property.left x}
+  obj A := {x : WithConv (A.unop.val →ₐ[k] K) // IsLangSolution y A.unop.property.left x}
   map {A B} f := ↾fun x ↦ ⟨_, x.property.comp_inclusion B.unop.property.left (leOfHom f.unop)⟩
+
+/-- The transition maps of `langSystem` restrict solutions to smaller Hopf subalgebras. -/
+private theorem ofConv_langSystem_map_apply (y : WithConv (H →ₐ[k] K))
+    {A B : {A : Subalgebra k H // A.IsHopfSubalgebra ∧ A.FG}ᵒᵖ} (f : A ⟶ B)
+    (x : (langSystem y).obj A) :
+    ((langSystem y).map f x).val.ofConv =
+      x.val.ofConv.comp (Subalgebra.inclusion (leOfHom f.unop)) :=
+  rfl
 
 /-- **Lang's theorem for affine groups.** Let `G = Spec H` be a geometrically connected affine
 group over a finite field `k`, not necessarily of finite type, and let `K` be a separably closed
@@ -165,33 +182,32 @@ theorem exists_inv_mul_frobeniusPoints_eq [IsSepClosed K]
   -- A compatible system of solutions glues to a point of `H`.
   obtain ⟨s, hs⟩ := nonempty_sections_of_finite_inverse_system (langSystem y)
   have hcompat (A B : J) (h : A.val ≤ B.val) :
-      (s (.op A)).val = (s (.op B)).val.comp (Subalgebra.inclusion h) :=
-    congrArg Subtype.val (hs (homOfLE (show A ≤ B from h)).op).symm
+      (s (.op A)).val.ofConv = (s (.op B)).val.ofConv.comp (Subalgebra.inclusion h) := by
+    rw [← hs (homOfLE (Subtype.coe_le_coe.mp h)).op, ofConv_langSystem_map_apply]
+  have hdir : Directed (· ≤ ·) fun A : J ↦ A.val := (Subtype.val_monotone _).directed_le
   have htop : ⊤ ≤ ⨆ A : J, A.val := fun h _ ↦
     let ⟨A, hA, hfg, hh⟩ :=
       CommHopfAlgCat.exists_isHopfSubalgebra_fg_subset H (Set.finite_singleton h)
     le_iSup (fun A : J ↦ A.val) ⟨A, hA, hfg⟩ (hh rfl)
   let x : H →ₐ[k] K := (Subalgebra.iSupLift (fun A : J ↦ A.val)
-    (directed_of_isDirected_le fun _ _ ↦ id) (fun A ↦ (s (.op A)).val) hcompat ⊤ htop).comp
+    hdir (fun A ↦ (s (.op A)).val.ofConv) hcompat ⊤ htop).comp
     Subalgebra.topEquiv.symm.toAlgHom
-  have hx (A : J) : x.comp A.val.val = (s (.op A)).val := by
-    ext a
-    exact Subalgebra.iSupLift_of_mem (fun A : J ↦ A.val) (dir := directed_of_isDirected_le
-      fun _ _ ↦ id) (hf := hcompat) (hT := htop) (i := A) ⟨a.val, Algebra.mem_top⟩ a.property
+  have hx (A : J) (a : A.val) : x a = (s (.op A)).val.ofConv a := by
+    have ha : Subalgebra.topEquiv.symm (a : H) = Subalgebra.inclusion le_top a :=
+      Subtype.ext (by rw [Subalgebra.topEquiv_symm_apply_coe, Subalgebra.coe_inclusion])
+    rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, ha, Subalgebra.iSupLift_inclusion]
   -- The Lang equation can be checked on each finitely generated Hopf subalgebra.
   refine ⟨toConv x, WithConv.ext (AlgHom.ext fun h ↦ ?_)⟩
   obtain ⟨A, hA, hfg, hh⟩ :=
     CommHopfAlgCat.exists_isHopfSubalgebra_fg_subset H (Set.finite_singleton h)
   let := hA.hopfAlgebra
-  have hs := (s (.op ⟨A, hA, hfg⟩)).property
-  rw [← hx ⟨A, hA, hfg⟩] at hs
-  have hs' : BialgHom.mapDomain hA.valBialgHom
-      ((toConv x)⁻¹ * frobeniusPoints k 1 (toConv x)) =
-        BialgHom.mapDomain hA.valBialgHom y := by
-    rw [map_mul, map_inv, mapDomain_frobeniusPoints_apply, BialgHom.mapDomain_apply]
-    exact hs
-  simp only [BialgHom.mapDomain_apply] at hs'
-  exact congr(($hs').ofConv ⟨h, hh rfl⟩)
+  have hxA : BialgHom.mapDomain hA.valBialgHom (toConv x) = (s (.op ⟨A, hA, hfg⟩)).val := by
+    ext a
+    rw [BialgHom.mapDomain_apply_apply, ofConv_toConv, hA.valBialgHom_apply, hx ⟨A, hA, hfg⟩]
+  have hs' := isLangSolution_iff.mp (s (.op ⟨A, hA, hfg⟩)).property
+  rw [← hxA, ← mapDomain_frobeniusPoints_apply, ← map_inv, ← map_mul] at hs'
+  simpa only [BialgHom.mapDomain_apply_apply, hA.valBialgHom_apply] using
+    congr(($hs').ofConv ⟨h, hh rfl⟩)
 
 end System
 
@@ -215,11 +231,12 @@ theorem exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem (I : Hop
   -- By Lang's theorem for `S`, `g⁻¹ F(g) = s⁻¹ F(s)` for some `s ∈ S(K)`.
   obtain ⟨s, hs⟩ := exists_inv_mul_frobeniusPoints_eq hI y
   let j := BialgHom.mapDomain (A := K) (CommHopfAlgCat.mkQuotient H I).hom
-  have hj (y) : j y ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K) :=
-    ⟨y, congrFun (CommHopfAlgCat.coe_quotientPointsHom H I (.of k K)) y⟩
+  have hjq (y) : CommHopfAlgCat.quotientPointsHom H I (.of k K) y = j y :=
+    congrFun (CommHopfAlgCat.coe_quotientPointsHom H I (.of k K)) y
+  have hj (y) : j y ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K) := ⟨y, hjq y⟩
   have hs' : (j s)⁻¹ * frobeniusPoints k 1 (j s) = g⁻¹ * frobeniusPoints k 1 g := by
     rw [← mapDomain_frobeniusPoints_apply, ← map_inv, ← map_mul, hs, ← hy]
-    exact (congrFun (CommHopfAlgCat.coe_quotientPointsHom H I (.of k K)) y).symm
+    exact (hjq y).symm
   -- Hence `g s⁻¹` is fixed by the Frobenius, so it is rational.
   have hfix : g * (j s)⁻¹ ∈ fixedSubgroup (frobeniusPoints k 1 (H := H) (A := K)) := by
     have h : frobeniusPoints k 1 (j s) = j s * (g⁻¹ * frobeniusPoints k 1 g) := by

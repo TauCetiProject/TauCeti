@@ -97,11 +97,10 @@ theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) 
 components of the various weights for the conjugation action of the cocharacter. -/
 theorem sum_coeff_conjugationAlgHom (l : H →ₐc[R] LaurentPolynomial R) (h : H) :
     ((conjugationAlgHom l h).coeff.sum fun _ c ↦ c) = h := by
-  rw [← LaurentPolynomial.laurentEval_one_eq_sum]
-  have h1 := congrArg (fun p : WithConv (H →ₐ[R] H) ↦ p.ofConv h)
-    (mapValue_laurentEval_one_conjugate l (toConv (AlgHom.id R H)))
-  simp only [AlgHom.mapValue_apply] at h1
-  exact h1
+  have h1 := congr(($(mapValue_laurentEval_one_conjugate l (toConv (AlgHom.id R H)))).ofConv h)
+  rw [← LaurentPolynomial.laurentEval_one_eq_sum, conjugationAlgHom]
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.id_apply,
+    AlgHom.restrictScalars_apply] using h1
 
 /-- For a point `g` of the dynamic parabolic, the coefficients of the extension of `l(t) g l(t)⁻¹`
 over the origin are the values at `g` of the coefficients of universal conjugation. -/

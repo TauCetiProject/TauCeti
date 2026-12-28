@@ -165,8 +165,8 @@ private theorem algHom_ext_universalLoop {r s : subgroupAlgebra I →ₐ[k] R}
   have h' := (positiveLoopPointsMulEquiv k H R).injective h
   refine AlgHom.ext fun b ↦ ?_
   obtain ⟨b, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective _ I b
-  simp only [AlgHom.mapValue_apply, CommHopfAlgCat.ofConv_universalPoint] at h'
-  exact congr(($h').ofConv b)
+  simpa only [AlgHom.mapValue_apply, CommHopfAlgCat.ofConv_universalPoint, ofConv_toConv,
+    AlgHom.comp_apply, BialgHom.coe_toAlgHom] using congr(($h').ofConv b)
 
 /-- If `a` is given by the rescaling `u(X t)` of a loop `u` over `B[X]`, then its value at `X = c`
 is given by `u(c t)`. -/

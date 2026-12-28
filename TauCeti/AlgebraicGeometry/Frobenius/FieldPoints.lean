@@ -142,14 +142,18 @@ theorem mapMulEquiv_frobeniusPoints {k : Type u} [Field k] [Fintype k] {p a : �
       (qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x)
     rw [← hy, Subsingleton.elim y]
   have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
-  rw [frobeniusPoints_eq_mapValue, ← CommHopfAlgCat.specMap_comp_mapMulEquiv]
-  congr 1
-  apply Over.OverMorphism.ext
-  rw [qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated]
-  refine Eq.trans ?_ (Spec_map_iterateFrobenius K a)
-  refine (OverClass.asOverHom_left _ _).trans ?_
-  congr 2
-  ext z
-  simp [iterateFrobenius_def, ← ha]
+  -- The scheme Frobenius of `Spec K` is `Spec.map` of the `q`-power map of `K`.
+  have hq : (_root_.FiniteField.frobeniusAlgHom k K ^ 1).toRingHom = iterateFrobenius K p a := by
+    ext z
+    simp [iterateFrobenius_def, ← ha]
+  have hF : (Spec.map (CommRingCat.ofHom
+      (_root_.FiniteField.frobeniusAlgHom k K ^ 1).toRingHom)).asOver (Spec (.of k)) =
+        qPowerFrobeniusOver k a ha _ := by
+    apply Over.OverMorphism.ext
+    simp only [OverClass.asOverHom_left, hq, Spec_map_iterateFrobenius, qPowerFrobeniusOver_left,
+      qPowerFrobenius_eq_iterated]
+    -- `rfl`: the scheme underlying `(Spec K).asOver (Spec k)` is `Spec K`.
+    rfl
+  rw [frobeniusPoints_eq_mapValue, ← CommHopfAlgCat.specMap_comp_mapMulEquiv, hF]
 
 end TauCeti.FiniteField

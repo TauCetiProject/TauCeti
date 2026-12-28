@@ -159,8 +159,9 @@ private theorem mem_positiveLoopStabilizer_iff_polarCoefficientIdeal_le {R : Typ
     rw [← mapValue_universalPositiveLoop, positiveLoopConjInv_naturality]
     simp [AlgHom.mapValue_apply]
   rw [mem_positiveLoopStabilizer_iff, polarCoefficientIdeal, Ideal.span_le]
-  simp only [key]
-  exact ⟨fun hg a ⟨h, n, hn, ha⟩ ↦ ha ▸ hg h n hn, fun hg h n hn ↦ hg ⟨h, n, hn, rfl⟩⟩
+  simp only [key, Set.subset_def, Set.mem_ofPred_eq, SetLike.mem_coe, RingHom.mem_ker,
+    RingHom.coe_coe]
+  grind
 
 /-- **The stabilizer of a loop is a closed subgroup of `L⁺G`.** The Hopf ideal of the coordinate
 ring of `L⁺G` whose points are the stabilizers `L⁺G(R) ∩ x L⁺G(R) x⁻¹`
