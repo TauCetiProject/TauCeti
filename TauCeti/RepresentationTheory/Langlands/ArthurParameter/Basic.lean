@@ -175,6 +175,14 @@ theorem arthurSL2_apply (ψ : ArthurParameter σ I) (s : SL(2, k)) : ψ.arthurSL
 theorem isAlgebraic_arthurSL2 (ψ : ArthurParameter σ I) : LGroup.IsAlgebraic ψ.arthurSL2 :=
   ψ.isAlgebraic_comp_inr
 
+/-- An Arthur parameter which is trivial on the Arthur `SL₂` is determined by its restriction to
+`W × SL₂(k)`. -/
+theorem apply_of_arthurSL2_eq_one {ψ : ArthurParameter σ I} (h : ψ.arthurSL2 = 1)
+    (x : (W × SL(2, k)) × SL(2, k)) : ψ x = ψ.restrict x.1 := by
+  have hx := ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x.1 x.2
+  rw [coe_toMonoidHom, ← arthurSL2_apply, h, one_apply, mul_one] at hx
+  rw [restrict_apply, hx]
+
 /-! ### Conjugation by the kernel of the projection -/
 
 section Conj
@@ -270,8 +278,7 @@ theorem admissibleParameter_one : ψ.admissibleParameter 1 (fun _ _ ↦ rfl) = �
 theorem admissibleParameter_eq_restrict (h : ψ.arthurSL2 = 1) :
     ψ.admissibleParameter χ hχ = ψ.restrict :=
   AdmissibleParameter.ext fun x ↦ by
-    rw [admissibleParameter_apply, ← coe_toMonoidHom, ← MonoidHom.apply_mk_one_mul_apply_one_mk,
-      coe_toMonoidHom, ← arthurSL2_apply, h, one_apply, mul_one, restrict_apply]
+    rw [admissibleParameter_apply, apply_of_arthurSL2_eq_one h]
 
 variable [SeparatelyContinuousMul (LGroup σ k)]
 
@@ -408,9 +415,7 @@ theorem mem_range_toArthurParameter {ψ : ArthurParameter σ I} :
   refine ⟨?_, fun h ↦ ⟨ψ.restrict, ArthurParameter.ext fun x ↦ ?_⟩⟩
   · rintro ⟨φ, rfl⟩
     exact φ.arthurSL2_toArthurParameter
-  · have hx := ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x.1 x.2
-    rw [ArthurParameter.coe_toMonoidHom, ← ψ.arthurSL2_apply, h, one_apply, mul_one] at hx
-    rw [toArthurParameter_apply, ArthurParameter.restrict_apply, hx]
+  · rw [toArthurParameter_apply, ArthurParameter.apply_of_arthurSL2_eq_one h]
 
 /-- The extension of admissible parameters to Arthur parameters commutes with conjugation. -/
 @[simp]

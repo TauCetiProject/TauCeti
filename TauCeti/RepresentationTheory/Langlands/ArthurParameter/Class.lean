@@ -42,17 +42,17 @@ corresponds to `φ`.
   `TauCeti.Langlands.ArthurParameterClass.IsTrivialOnDeligneSL2`: bounded classes, and classes
   trivial on the second factor `SL₂`, the Arthur `SL₂`, or on the first one, the Deligne `SL₂`.
 * `TauCeti.Langlands.ArthurParameterClass.admissibleClass`: the map `ψ ↦ φ_ψ` on conjugacy classes.
-* `TauCeti.Langlands.AdmissibleParameter.arthurClass`: the map from classes of admissible
+* `TauCeti.Langlands.AdmissibleParameterClass.arthurClass`: the map from classes of admissible
   parameters to classes of Arthur parameters.
-* `TauCeti.Langlands.AdmissibleParameter.temperedClassEquiv`: the bijection from tempered classes
+* `TauCeti.Langlands.AdmissibleParameterClass.temperedEquiv`: the bijection from tempered classes
   to bounded classes trivial on the Arthur `SL₂`.
 
 ## Main results
 
 * `TauCeti.Langlands.ArthurParameterClass.admissibleClass_inv`: the characters `χ` and `χ⁻¹` define
   the same map on conjugacy classes.
-* `TauCeti.Langlands.AdmissibleParameter.admissibleClass_arthurClass`: the class of `φ_ψ` is that of
-  `φ` if `ψ` is the extension of `φ`.
+* `TauCeti.Langlands.AdmissibleParameterClass.admissibleClass_arthurClass`: the class of `φ_ψ` is
+  that of `φ` if `ψ` is the extension of `φ`.
 
 ## References
 
@@ -171,7 +171,7 @@ theorem isTrivialOnDeligneSL2_mk (ψ : ArthurParameter σ I) :
 /-- **The associated Langlands parameter on conjugacy classes**: the map induced by `ψ ↦ φ_ψ`, where
 `φ_ψ (w, s) = ψ ((w, s), diag(χ w, (χ w)⁻¹))`. -/
 def admissibleClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) : ArthurParameterClass σ I →
-    MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) :=
+    AdmissibleParameterClass σ I :=
   MulActionHom.orbitRelQuotientMap (σ := id)
     ⟨fun ψ ↦ ψ.admissibleParameter χ hχ, fun x ψ ↦ ψ.admissibleParameter_smul χ hχ x⟩
 
@@ -189,14 +189,13 @@ theorem admissibleClass_inv [ContinuousMul k] (χ : W →ₜ* kˣ) (hχ : ∀ w 
 
 end ArthurParameterClass
 
-namespace AdmissibleParameter
+namespace AdmissibleParameterClass
 
 /-- The conjugacy class of Arthur parameters trivial on the Arthur `SL₂` defined by a conjugacy
 class of admissible parameters. -/
-def arthurClass : MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker
-    (AdmissibleParameter σ I) → ArthurParameterClass σ I :=
+def arthurClass : AdmissibleParameterClass σ I → ArthurParameterClass σ I :=
   MulActionHom.orbitRelQuotientMap (σ := id)
-    ⟨toArthurParameter, fun x φ ↦ φ.toArthurParameter_smul x⟩
+    ⟨AdmissibleParameter.toArthurParameter, fun x φ ↦ φ.toArthurParameter_smul x⟩
 
 @[simp]
 theorem arthurClass_mk (φ : AdmissibleParameter σ I) :
@@ -207,19 +206,18 @@ theorem arthurClass_mk (φ : AdmissibleParameter σ I) :
 classes. -/
 @[simp]
 theorem admissibleClass_arthurClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
-    (c : MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I)) :
+    (c : AdmissibleParameterClass σ I) :
     (arthurClass c).admissibleClass χ hχ = c := by
   induction c using Quotient.inductionOn with
   | h φ =>
     rw [arthurClass_mk, ArthurParameterClass.admissibleClass_mk,
-      admissibleParameter_toArthurParameter]
+      AdmissibleParameter.admissibleParameter_toArthurParameter]
 
 theorem arthurClass_injective : Function.Injective (arthurClass (σ := σ) (I := I)) :=
   Function.LeftInverse.injective (admissibleClass_arthurClass 1 fun _ _ ↦ rfl)
 
 @[simp]
-theorem isTrivialOnArthurSL2_arthurClass
-    (c : MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I)) :
+theorem isTrivialOnArthurSL2_arthurClass (c : AdmissibleParameterClass σ I) :
     (arthurClass c).IsTrivialOnArthurSL2 := by
   induction c using Quotient.inductionOn with
   | h φ => simp
@@ -233,14 +231,14 @@ theorem mem_range_arthurClass {c : ArthurParameterClass σ I} :
     exact isTrivialOnArthurSL2_arthurClass c
   · induction c using Quotient.inductionOn with
     | h ψ =>
-      obtain ⟨φ, rfl⟩ := mem_range_toArthurParameter.mpr
+      obtain ⟨φ, rfl⟩ := AdmissibleParameter.mem_range_toArthurParameter.mpr
         ((ArthurParameterClass.isTrivialOnArthurSL2_mk ψ).mp hc)
       exact ⟨Quotient.mk _ φ, arthurClass_mk φ⟩
 
 /-- The class of `φ_ψ` is trivial on `SL₂` exactly when that of `ψ` is trivial on the Deligne
 `SL₂`. -/
 @[simp]
-theorem isTrivialOnDeligneSL2_arthurClass_admissibleClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+theorem isTrivialOnDeligneSL2_arthurClass_admissibleClass_iff (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
     (c : ArthurParameterClass σ I) :
     (arthurClass (c.admissibleClass χ hχ)).IsTrivialOnDeligneSL2 ↔ c.IsTrivialOnDeligneSL2 := by
   induction c using Quotient.inductionOn with
@@ -249,18 +247,16 @@ theorem isTrivialOnDeligneSL2_arthurClass_admissibleClass (χ : W →ₜ* kˣ) (
 variable [IsTopologicalRing k]
 
 @[simp]
-theorem isBounded_arthurClass_iff
-    {c : MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I)} :
-    (arthurClass c).IsBounded ↔ IsTemperedClass c := by
+theorem isBounded_arthurClass_iff {c : AdmissibleParameterClass σ I} :
+    (arthurClass c).IsBounded ↔ c.IsTempered := by
   induction c using Quotient.inductionOn with
   | h φ => simp
 
 variable (σ I) in
 /-- **Tempered Langlands parameters are the bounded Arthur parameters trivial on the Arthur `SL₂`**,
 up to conjugation. The inverse is the map `ψ ↦ φ_ψ`, for any character `χ`. -/
-def temperedClassEquiv :
-    {c : MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) //
-      IsTemperedClass c} ≃
+def temperedEquiv :
+    {c : AdmissibleParameterClass σ I // c.IsTempered} ≃
     {c : ArthurParameterClass σ I // c.IsBounded ∧ c.IsTrivialOnArthurSL2} :=
   Equiv.ofBijective
     (fun c ↦ ⟨arthurClass c.val, isBounded_arthurClass_iff.mpr c.property,
@@ -271,20 +267,18 @@ def temperedClassEquiv :
       exact ⟨⟨c, isBounded_arthurClass_iff.mp hb⟩, rfl⟩⟩
 
 @[simp]
-theorem coe_temperedClassEquiv_apply
-    (c : {c : MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker
-      (AdmissibleParameter σ I) // IsTemperedClass c}) :
-    (temperedClassEquiv σ I c : ArthurParameterClass σ I) = arthurClass c.val :=
+theorem coe_temperedEquiv_apply (c : {c : AdmissibleParameterClass σ I // c.IsTempered}) :
+    (temperedEquiv σ I c : ArthurParameterClass σ I) = arthurClass c.val :=
   (rfl)
 
 /-- The tempered class corresponding to a bounded class trivial on the Arthur `SL₂` is the class of
 its associated Langlands parameter, for any character `χ`. -/
-theorem coe_temperedClassEquiv_symm_apply (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+theorem coe_temperedEquiv_symm_apply (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
     (c : {c : ArthurParameterClass σ I // c.IsBounded ∧ c.IsTrivialOnArthurSL2}) :
-    ((temperedClassEquiv σ I).symm c).val = c.val.admissibleClass χ hχ := by
-  obtain ⟨c, rfl⟩ := (temperedClassEquiv σ I).surjective c
-  rw [Equiv.symm_apply_apply, coe_temperedClassEquiv_apply, admissibleClass_arthurClass]
+    ((temperedEquiv σ I).symm c).val = c.val.admissibleClass χ hχ := by
+  obtain ⟨c, rfl⟩ := (temperedEquiv σ I).surjective c
+  rw [Equiv.symm_apply_apply, coe_temperedEquiv_apply, admissibleClass_arthurClass]
 
-end AdmissibleParameter
+end AdmissibleParameterClass
 
 end TauCeti.Langlands

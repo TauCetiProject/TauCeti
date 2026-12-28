@@ -24,7 +24,7 @@ classes.
 * `TauCeti.Langlands.AdmissibleParameter.weilCocycle`: the crossed cocycle of an admissible
   parameter.
 * `TauCeti.Langlands.AdmissibleParameter.IsTempered`: tempered admissible parameters.
-* `TauCeti.Langlands.AdmissibleParameter.IsTemperedClass`: tempered conjugacy classes.
+* `TauCeti.Langlands.AdmissibleParameterClass.IsTempered`: tempered conjugacy classes.
 
 ## Main results
 
@@ -43,12 +43,14 @@ noncomputable section
 open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
 open scoped MatrixGroups SemidirectProduct
 
-namespace TauCeti.Langlands.AdmissibleParameter
+namespace TauCeti.Langlands
 
 universe u v
 
 variable {k : Type u} [Field k] [TopologicalSpace k] {H : _root_.CommHopfAlgCat.{u} k}
   {W : Type v} [Group W] [TopologicalSpace W] {σ : W →* Aut H} [Finite σ.range] {I : Subgroup W}
+
+namespace AdmissibleParameter
 
 /-- The crossed cocycle `w ↦ (φ (w, 1)).left` with values in `G(k)` of an admissible parameter
 `φ`. -/
@@ -101,16 +103,24 @@ theorem isTempered_smul_iff [IsTopologicalRing k] (x : (rightHom : LGroup σ k �
   refine CrossedCocycle.isTempered_smul_iff_of_finite_range ?_ _
   exact finite_range_pointsAction (by simpa using (σ.range : Set (Aut H)).toFinite) k
 
-/-- A conjugacy class of admissible parameters is tempered if its members are. -/
-def IsTemperedClass [IsTopologicalRing k] : MulAction.orbitRel.Quotient
-    (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) → Prop :=
-  MulAction.orbitRelQuotientLift IsTempered fun x φ ↦ propext (φ.isTempered_smul_iff x)
-
-@[simp]
-theorem isTemperedClass_mk [IsTopologicalRing k] (φ : AdmissibleParameter σ I) :
-    IsTemperedClass (Quotient.mk _ φ) ↔ φ.IsTempered :=
-  (MulAction.orbitRelQuotientLift_mk (f := IsTempered) φ).to_iff
-
 end Conj
 
-end TauCeti.Langlands.AdmissibleParameter
+end AdmissibleParameter
+
+namespace AdmissibleParameterClass
+
+variable [SeparatelyContinuousMul (LGroup σ k)] [IsTopologicalRing k]
+
+/-- A conjugacy class of admissible parameters is **tempered** if its members are. -/
+def IsTempered : AdmissibleParameterClass σ I → Prop :=
+  MulAction.orbitRelQuotientLift AdmissibleParameter.IsTempered fun x φ ↦
+    propext (φ.isTempered_smul_iff x)
+
+@[simp]
+theorem isTempered_mk (φ : AdmissibleParameter σ I) :
+    IsTempered (Quotient.mk _ φ) ↔ φ.IsTempered :=
+  (MulAction.orbitRelQuotientLift_mk (f := AdmissibleParameter.IsTempered) φ).to_iff
+
+end AdmissibleParameterClass
+
+end TauCeti.Langlands

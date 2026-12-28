@@ -43,6 +43,7 @@ whose coefficients have no topology and which involve neither `SL₂` nor a semi
 * `TauCeti.Langlands.AdmissibleParameter.weil`: the restriction to `W`.
 * `TauCeti.Langlands.AdmissibleParameter.ofWeil`: the parameters trivial on `SL₂(k)`.
 * `TauCeti.Langlands.AdmissibleParameter.standard`: the parameter `(w, s) ↦ (1, w)`.
+* `TauCeti.Langlands.AdmissibleParameterClass σ I`: conjugacy classes of admissible parameters.
 
 ## Main results
 
@@ -290,5 +291,13 @@ instance [NeZero (Nat.card σ.range : k)] : Inhabited (AdmissibleParameter σ I)
   ⟨standard σ I⟩
 
 end AdmissibleParameter
+
+/-! ### Conjugacy classes -/
+
+/-- The **conjugacy classes of admissible parameters** under `G(k)`, the kernel of the projection of
+the L-group to `W`. -/
+abbrev AdmissibleParameterClass (σ : W →* Aut H) [Finite σ.range] (I : Subgroup W)
+    [SeparatelyContinuousMul (LGroup σ k)] : Type _ :=
+  MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I)
 
 end TauCeti.Langlands
