@@ -47,7 +47,7 @@ of `[0, 1]` has `f t ω = 1`.
   tangency stated by `HasDerivWithinAt` and no hypothesis on the paths.
 * `TauCeti.measure_exists_eq_and_deriv_eq_zero`: Bulinskaya's lemma for paths almost surely
   differentiable at the points of `[a, b]`, with the tangency stated by `deriv`.
-* `TauCeti.ae_forall_deriv_ne_zero_of_hasGaussianLaw`: a family of Gaussian variables with nonzero
+* `IsOpen.ae_forall_deriv_ne_zero_of_hasGaussianLaw`: a family of Gaussian variables with nonzero
   variances and almost surely differentiable paths on an open set almost surely has no tangency
   with a given level.
 
@@ -152,6 +152,12 @@ theorem measure_exists_eq_and_deriv_eq_zero (hm : ∀ t ∈ Icc a b, AEMeasurabl
   rintro ⟨t, ht, htu, ht'⟩
   exact ⟨t, ht, htu, (ht' ▸ (hω t ht).hasDerivAt).hasDerivWithinAt⟩
 
+end TauCeti
+
+namespace IsOpen
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : ℝ → Ω → ℝ}
+
 /-- **Bulinskaya's lemma for Gaussian variables.** Let `f t`, for `t` in an open set `U ⊆ ℝ`, be
 real Gaussian variables with nonzero variances, and let almost every path `s ↦ f s ω` be
 differentiable at the points of `U`. Then for every level `u`, almost surely the path has nonzero
@@ -181,7 +187,7 @@ theorem ae_forall_deriv_ne_zero_of_hasGaussianLaw {U : Set ℝ} (hU : IsOpen U)
       ¬(f s ω = u ∧ deriv (fun r ↦ f r ω) s = 0) := by
     refine (ae_ball_iff hT).2 fun t ht ↦ ?_
     have hpos : 0 < Var[f t; P] := (variance_nonneg _ _).lt_of_ne' (hv t (hTU ht))
-    have h := measure_exists_eq_and_deriv_eq_zero
+    have h := TauCeti.measure_exists_eq_and_deriv_eq_zero
       (M := .ofReal (√(2 * Real.pi * (Var[f t; P] / 2)))⁻¹)
       (fun s hs ↦ (hf s (hsub t (hTU ht) hs)).aemeasurable)
       (hd.mono fun ω hω s hs ↦ hω s (hsub t (hTU ht) hs)) ENNReal.ofReal_ne_top
@@ -189,7 +195,7 @@ theorem ae_forall_deriv_ne_zero_of_hasGaussianLaw {U : Set ℝ} (hU : IsOpen U)
     · simpa [ae_iff, and_assoc] using h
     · have hs' := hlow t (hTU ht) s hs
       rw [(hf s (hsub t (hTU ht) hs)).map_eq_gaussianReal, smul_apply, smul_eq_mul]
-      refine (Probability.gaussianReal_apply_le _
+      refine (TauCeti.Probability.gaussianReal_apply_le _
         (by simpa using (half_pos hpos).trans hs') A).trans ?_
       rw [Real.coe_toNNReal _ (variance_nonneg _ _)]
       gcongr
@@ -197,4 +203,4 @@ theorem ae_forall_deriv_ne_zero_of_hasGaussianLaw {U : Set ℝ} (hU : IsOpen U)
   obtain ⟨s, hs, hts⟩ := mem_iUnion₂.1 (hcover ht)
   exact hω s hs t hts ⟨htu, h0⟩
 
-end TauCeti
+end IsOpen
