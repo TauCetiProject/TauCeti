@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.IsManifold.Interior.Connected
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The interior of a manifold with corners is a manifold without boundary
