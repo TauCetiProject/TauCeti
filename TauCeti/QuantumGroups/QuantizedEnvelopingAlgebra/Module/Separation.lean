@@ -86,6 +86,17 @@ theorem decompose_eq_zero_of_mem_integrableKernel {x : H} (hx : x ∈ integrable
   have h2 := hν i
   omega
 
+/-- The integrable kernel intersects the degree-`ν` piece trivially when
+`νᵢ ≤ max(⟨λ, hᵢ⟩, 0)` for every `i`. -/
+theorem disjoint_halfGradedPiece_integrableKernel {ν : ι →₀ ℕ}
+    (hν : ∀ i, ν i ≤ (D.coweight lam i).toNat) :
+    Disjoint (𝒜 ν) ((integrableKernel D q lam).restrictScalars K) := by
+  rw [disjoint_iff]
+  refine (Submodule.eq_bot_iff _).mpr fun x hx => ?_
+  obtain ⟨hx, hker⟩ := Submodule.mem_inf.mp hx
+  rw [← DirectSum.decompose_of_mem_same 𝒜 hx]
+  exact decompose_eq_zero_of_mem_integrableKernel hker hν
+
 /-- **`x ↦ x⁻ u_λ` is injective in small degrees**: if every degree `ν` in which `x ∈ f` has a
 nonzero component satisfies `νᵢ ≤ ⟨λ, hᵢ⟩` for all `i`, and `x⁻ u_λ = 0` in `V(λ)`, then `x = 0`.
 Here `λ` need not be assumed dominant: it is as soon as `x ≠ 0`. -/
