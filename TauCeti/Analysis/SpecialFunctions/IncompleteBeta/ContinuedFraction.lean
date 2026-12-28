@@ -37,9 +37,9 @@ that is not a nonpositive integer. Put `g(n) = ₂F₁(a + b + ⌊n/2⌋, ⌈n/2
 `(-1)ⁿ d₁ ⋯ d_{n-1} g(n)` is a minimal solution by `TauCeti.isMinimalSolution_of_backward`, and
 Pincherle's theorem gives the value.
 
-For `b = m + 1` a positive integer, `d_{2m+2} = 0`, the denominator of index `2m + 2` is
-`(1 - x)^(m + 1)`, and from this index on every convergent with nonzero denominator is equal to the
-value of the fraction.
+For `b = m + 1` a positive integer, `d_{2m+2} = 0`. If moreover `a` is not a nonpositive integer and
+`|x| < 1`, the denominator of index `2m + 2` is `(1 - x)^(m + 1)`, and from this index on every
+convergent with nonzero denominator is equal to the value of the fraction.
 
 In the 1-indexed form `TauCeti.contFrac` the partial denominators are `1` and the partial
 numerators are `1, d₁, d₂, …`; they are `Real.incompleteBetaContFracPartNum`.
@@ -181,19 +181,20 @@ private theorem contFracAux_one (a b x : ℝ) :
   simpa using contFracAux_two_mul_add_one a b x 0
 
 /-- Gauss's contiguous relation for `contFracAux`. -/
-private theorem contFracAux_eq (b : ℝ) (ha : ∀ k : ℕ, a ≠ -k) (hx : ‖x‖ < 1) (n : ℕ) :
+private theorem contFracAux_eq (b : ℝ) {n : ℕ} (ha : ∀ k : ℕ, a + n ≠ -k) (hx : |x| < 1) :
     contFracAux a b x n = 1 * contFracAux a b x (n + 1) +
       Real.incompleteBetaContFracPartNum a b x (n + 2) * contFracAux a b x (n + 2) := by
+  rw [← Real.norm_eq_abs] at hx
   obtain ⟨m, rfl | rfl⟩ := n.even_or_odd'
   · have h := ordinaryHypergeometric_add_one_add_one_sub (a + b + m) (m : ℝ) (c := a + 2 * m)
-      (by exact_mod_cast add_natCast_ne_neg_natCast ha (2 * m)) hx
+      (by simpa using ha) hx
     rw [Real.incompleteBetaContFracPartNum_two_mul_add_two, contFracAux_two_mul,
       contFracAux_two_mul_add_one, contFracAux_two_mul_add_two]
     rw [smul_eq_mul] at h
     linear_combination -h
   · have h := ordinaryHypergeometric_add_one_add_one_sub (m + 1 : ℝ) (a + b + m)
       (c := a + 2 * m + 1)
-      (by simpa [add_assoc] using add_natCast_ne_neg_natCast ha (2 * m + 1)) hx
+      (by simpa [add_assoc] using ha) hx
     rw [ordinaryHypergeometric_symm (m + 1 : ℝ), ordinaryHypergeometric_symm (m + 1 : ℝ),
       ordinaryHypergeometric_symm (m + 1 + 1 : ℝ), show a + 2 * m + 1 + 1 = a + 2 * m + 2 by ring,
       smul_eq_mul] at h
@@ -204,16 +205,16 @@ private theorem contFracAux_eq (b : ℝ) (ha : ∀ k : ℕ, a ≠ -k) (hx : ‖x
 
 /-- **The contiguous relations behind DLMF 8.17.22.** With
 `g(n) = ₂F₁(a + b + ⌊n/2⌋, ⌈n/2⌉; a + n; x)` and `dₙ` as in DLMF 8.17.23,
-`g(n) = g(n + 1) + d_{n+1} g(n + 2)` for `|x| < 1`, real `b` and real `a` not a nonpositive
-integer. -/
-theorem ordinaryHypergeometric_eq_add_incompleteBetaContFracPartNum_mul (ha : ∀ k : ℕ, a ≠ -k)
-    (b : ℝ) (hx : |x| < 1) (n : ℕ) :
+`g(n) = g(n + 1) + d_{n+1} g(n + 2)` for `|x| < 1`, real `b` and real `a` such that the lower
+parameter `a + n` of `g(n)` is not a nonpositive integer. -/
+theorem ordinaryHypergeometric_eq_add_incompleteBetaContFracPartNum_mul {n : ℕ}
+    (ha : ∀ k : ℕ, a + n ≠ -k) (b : ℝ) (hx : |x| < 1) :
     ₂F₁ (a + b + (n / 2 : ℕ)) (((n + 1) / 2 : ℕ) : ℝ) (a + n) x =
       ₂F₁ (a + b + ((n + 1) / 2 : ℕ)) (((n + 2) / 2 : ℕ) : ℝ) (a + (n + 1)) x +
         Real.incompleteBetaContFracPartNum a b x (n + 2) *
           ₂F₁ (a + b + ((n + 2) / 2 : ℕ)) (((n + 3) / 2 : ℕ) : ℝ) (a + (n + 2)) x := by
   simpa only [contFracAux, one_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] using
-    contFracAux_eq b ha hx n
+    contFracAux_eq b ha hx
 
 /-- The bound `TauCeti.mul_ordinaryHypergeometric_add_one_add_one_add_two_le` for two parameter
 shifts, multiplied by the nonnegative factor `(C - B) x / (C (C + 1))` so that the coefficient of
@@ -326,10 +327,9 @@ theorem isMinimalSolution_incompleteBetaContFracPartNum (ha : ∀ k : ℕ, a ≠
       (-1) ^ n * (∏ j ∈ Finset.Icc 1 n, Real.incompleteBetaContFracPartNum a b x j) *
         ₂F₁ (a + b + (n / 2 : ℕ)) (((n + 1) / 2 : ℕ) : ℝ) (a + n) x := by
   have hbounds := eventually_contFracAux_bounds a b hx0 hx1
-  change IsMinimalSolution _ _ fun n => _ * contFracAux a b x n
-  exact isMinimalSolution_of_backward (b := fun _ => 1) (ρ := (1 + x) / 2)
-    (contFracAux_eq b ha (by rwa [Real.norm_of_nonneg hx0])) (by simp [contFracAux_zero])
-    (hbounds.mono fun _ h => h.1)
+  simpa only [contFracAux] using isMinimalSolution_of_backward (b := fun _ => 1) (ρ := (1 + x) / 2)
+    (fun n => contFracAux_eq b (add_natCast_ne_neg_natCast ha n) (by rwa [abs_of_nonneg hx0]))
+    (by simp [contFracAux_zero]) (hbounds.mono fun _ h => h.1)
     (by rw [← map_add_atTop_eq_nat 2, eventually_map]; exact hbounds.mono fun _ h => h.2.1)
     (by linarith) (hbounds.mono fun _ h => h.2.2)
 
@@ -343,7 +343,8 @@ theorem tendsto_convs_ordinaryHypergeometric_add_one (ha : ∀ k : ℕ, a ≠ -k
         (𝓝 (₂F₁ (a + b) 1 (a + 1) x)) := by
   have h : IsMinimalSolution (Real.incompleteBetaContFracPartNum a b x) (fun _ => 1) fun n =>
       (-1) ^ n * (∏ j ∈ Finset.Icc 1 n, Real.incompleteBetaContFracPartNum a b x j) *
-        contFracAux a b x n := isMinimalSolution_incompleteBetaContFracPartNum ha b hx0 hx1
+        contFracAux a b x n := by
+    simpa only [contFracAux] using isMinimalSolution_incompleteBetaContFracPartNum ha b hx0 hx1
   simpa [contFracAux_zero, contFracAux_one] using
     tendsto_convs_of_isMinimalSolution h (by simp [contFracAux_zero])
 
@@ -382,15 +383,16 @@ theorem _root_.Real.incompleteBetaContFracPartNum_natCast_add_one (a x : ℝ) (m
     Real.incompleteBetaContFracPartNum a (m + 1) x (2 * m + 3) = 0 := by
   simp
 
-/-- For `b = m + 1` the denominator of index `2b = 2m + 2` of the fraction DLMF 8.17.22 is
-`(1 - x)^b`. -/
+/-- For `b = m + 1`, real `a` not a nonpositive integer and `|x| < 1`, the denominator of index
+`2b = 2m + 2` of the fraction DLMF 8.17.22 is `(1 - x)^b`. -/
 theorem contFrac_dens_incompleteBetaContFracPartNum_natCast_add_one (ha : ∀ k : ℕ, a ≠ -k)
     (m : ℕ) (hx : |x| < 1) :
     (contFrac (Real.incompleteBetaContFracPartNum a (m + 1) x) fun _ => 1).dens (2 * m + 2) =
       (1 - x) ^ (m + 1) := by
   have hx' : 0 < 1 - x := by linarith [(abs_lt.1 hx).2]
   have h := contFrac_dens_mul_eq_of_partNum_eq_zero (b := fun _ => 1)
-    (contFracAux_eq (m + 1 : ℝ) ha hx) (Real.incompleteBetaContFracPartNum_natCast_add_one a x m)
+    (fun n => contFracAux_eq (m + 1 : ℝ) (add_natCast_ne_neg_natCast ha n) hx)
+    (Real.incompleteBetaContFracPartNum_natCast_add_one a x m)
   have hc : ∀ k : ℕ, a + 2 * (m + 1 : ℕ) ≠ -k := by
     exact_mod_cast add_natCast_ne_neg_natCast ha (2 * (m + 1))
   have hF : ₂F₁ (a + (m + 1) + (m + 1 : ℕ)) ((m + 1 : ℕ) : ℝ) (a + 2 * (m + 1 : ℕ)) x =
@@ -405,18 +407,21 @@ theorem contFrac_dens_incompleteBetaContFracPartNum_natCast_add_one (ha : ∀ k 
   rw [contFracAux_zero, show 2 * m + 1 + 1 = 2 * (m + 1) by ring, contFracAux_two_mul, hF] at h
   exact eq_of_mul_inv_eq_one h
 
-/-- **The finite identity for integral `b`** (DLMF 8.17.22 for `b = m + 1`): the convergent of
-index `2b = 2m + 2` of the fraction is exactly `₂F₁(a + b, 1; a + 1; x)`. -/
+/-- **The finite identity for integral `b`** (DLMF 8.17.22 for `b = m + 1`): for real `a` not a
+nonpositive integer and `|x| < 1`, the convergent of index `2b = 2m + 2` of the fraction is exactly
+`₂F₁(a + b, 1; a + 1; x)`. -/
 theorem contFrac_convs_incompleteBetaContFracPartNum_natCast_add_one (ha : ∀ k : ℕ, a ≠ -k)
     (m : ℕ) (hx : |x| < 1) :
     (contFrac (Real.incompleteBetaContFracPartNum a (m + 1) x) fun _ => 1).convs (2 * m + 2) =
       ₂F₁ (a + (m + 1)) 1 (a + 1) x := by
-  rw [contFrac_convs_eq_of_partNum_eq_zero (b := fun _ => 1) (contFracAux_eq (m + 1 : ℝ) ha hx)
+  rw [contFrac_convs_eq_of_partNum_eq_zero (b := fun _ => 1)
+    (fun n => contFracAux_eq (m + 1 : ℝ) (add_natCast_ne_neg_natCast ha n) hx)
     (by simp [contFracAux_zero]) (Real.incompleteBetaContFracPartNum_natCast_add_one a x m)]
   simp [contFracAux_zero, contFracAux_one]
 
-/-- For `b = m + 1`, every convergent of index `n ≥ 2b = 2m + 2` of the fraction DLMF 8.17.22 whose
-denominator is nonzero is exactly `₂F₁(a + b, 1; a + 1; x)`. -/
+/-- For `b = m + 1`, real `a` not a nonpositive integer and `|x| < 1`, every convergent of index
+`n ≥ 2b = 2m + 2` of the fraction DLMF 8.17.22 whose denominator is nonzero is exactly
+`₂F₁(a + b, 1; a + 1; x)`. -/
 theorem contFrac_convs_incompleteBetaContFracPartNum_natCast_add_one_of_le
     (ha : ∀ k : ℕ, a ≠ -k) (m : ℕ) (hx : |x| < 1) {n : ℕ} (hn : 2 * m + 2 ≤ n)
     (hBn : (contFrac (Real.incompleteBetaContFracPartNum a (m + 1) x) fun _ => 1).dens n ≠ 0) :

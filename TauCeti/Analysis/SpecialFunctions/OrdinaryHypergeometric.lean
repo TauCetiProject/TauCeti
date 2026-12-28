@@ -212,11 +212,9 @@ theorem ordinaryHypergeometricCoefficient_one_eq_multichoose_mul {K : Type*} [Fi
 theorem ordinaryHypergeometricCoefficient_nonneg {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {a b c : K} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (n : ℕ) :
     0 ≤ ordinaryHypergeometricCoefficient a b c n := by
-  have h {t : K} (ht : 0 ≤ t) : 0 ≤ (ascPochhammer K n).eval t := by
-    rw [ascPochhammer_eval_eq_prod_range]
-    exact Finset.prod_nonneg fun k _ => by positivity
   rw [ordinaryHypergeometricCoefficient_eq_div]
-  exact div_nonneg (mul_nonneg (h ha) (h hb)) (mul_nonneg (h hc) (Nat.cast_nonneg _))
+  exact div_nonneg (mul_nonneg (ascPochhammer_eval_nonneg ha n) (ascPochhammer_eval_nonneg hb n))
+    (mul_nonneg (ascPochhammer_eval_nonneg hc n) (Nat.cast_nonneg _))
 
 variable {𝕂 : Type*} (𝔸 : Type*) [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 

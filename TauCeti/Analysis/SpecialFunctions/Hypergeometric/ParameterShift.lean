@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -52,21 +51,25 @@ section Coefficient
 variable {K : Type*} [Field K] [CharZero K]
 
 /-- The coefficient form of Gauss's relation `TauCeti.ordinaryHypergeometric_add_one_add_one_sub`:
-if `c` is not a nonpositive integer, the coefficients of index `n + 1` of `₂F₁(a, b + 1; c + 1; ·)`
-and `₂F₁(a, b; c; ·)` differ by `a (c - b) / (c (c + 1))` times the coefficient of index `n` of
-`₂F₁(a + 1, b + 1; c + 2; ·)`. -/
-theorem ordinaryHypergeometricCoefficient_add_one_add_one_sub (a b : K) {c : K}
-    (hc : ∀ k : ℕ, c ≠ -k) (n : ℕ) :
+if `c` is none of `0, -1, …, -(n + 1)`, the coefficients of index `n + 1` of
+`₂F₁(a, b + 1; c + 1; ·)` and `₂F₁(a, b; c; ·)` differ by `a (c - b) / (c (c + 1))` times the
+coefficient of index `n` of `₂F₁(a + 1, b + 1; c + 2; ·)`. -/
+theorem ordinaryHypergeometricCoefficient_add_one_add_one_sub (a b : K) {c : K} {n : ℕ}
+    (hc : ∀ k ≤ n + 1, c ≠ -(k : K)) :
     ordinaryHypergeometricCoefficient a (b + 1) (c + 1) (n + 1) -
         ordinaryHypergeometricCoefficient a b c (n + 1) =
       a * (c - b) / (c * (c + 1)) *
         ordinaryHypergeometricCoefficient (a + 1) (b + 1) (c + 2) n := by
-  have hc0 : c ≠ 0 := by simpa using hc 0
-  have hc1 : ∀ k : ℕ, c + 1 ≠ -k := by simpa using add_natCast_ne_neg_natCast hc 1
-  have hc2 : ∀ k : ℕ, c + 2 ≠ -k := by simpa using add_natCast_ne_neg_natCast hc 2
-  have hc10 : c + 1 ≠ 0 := by simpa using hc1 0
-  have hcn : c + 1 + n ≠ 0 := fun h => hc1 n (eq_neg_of_add_eq_zero_left h)
-  have hP := ascPochhammer_eval_ne_zero hc2 n
+  have hc0 : c ≠ 0 := by simpa using hc 0 (Nat.zero_le _)
+  have hc10 : c + 1 ≠ 0 := fun h => hc 1 (by omega) (by simpa using eq_neg_of_add_eq_zero_left h)
+  have hcn : c + 1 + n ≠ 0 := fun h => hc (n + 1) le_rfl
+    (eq_neg_of_add_eq_zero_left (by push_cast; linear_combination h))
+  have hP : (ascPochhammer K n).eval (c + 2) ≠ 0 := by
+    have h : (ascPochhammer K (n + 2)).eval c ≠ 0 := by
+      rw [Ne, ascPochhammer_eval_eq_zero_iff]
+      rintro ⟨k, hk, hkc⟩
+      exact hc k (by omega) (by rw [hkc, neg_neg])
+    exact_mod_cast ascPochhammer_eval_add_ne_zero_of_add_le (i := 2) (by omega) h
   have hf : (n.factorial : K) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
   have hn : (n : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
   have h2 : c + 1 + 1 = c + 2 := by ring
@@ -81,15 +84,19 @@ theorem ordinaryHypergeometricCoefficient_add_one_add_one_sub (a b : K) {c : K}
   field_simp
   ring
 
-/-- If `c` is not a nonpositive integer, the coefficients `cₙ'` of `₂F₁(a, b + 1; c + 1; ·)` and
-`cₙ` of `₂F₁(a, b; c; ·)` satisfy `b (c + n) cₙ' = c (b + n) cₙ`. -/
-theorem mul_ordinaryHypergeometricCoefficient_add_one_add_one (a b : K) {c : K}
-    (hc : ∀ k : ℕ, c ≠ -k) (n : ℕ) :
+/-- If `c` is none of `0, -1, …, -n`, the coefficients `cₙ'` of `₂F₁(a, b + 1; c + 1; ·)` and `cₙ`
+of `₂F₁(a, b; c; ·)` satisfy `b (c + n) cₙ' = c (b + n) cₙ`. -/
+theorem mul_ordinaryHypergeometricCoefficient_add_one_add_one (a b : K) {c : K} {n : ℕ}
+    (hc : ∀ k ≤ n, c ≠ -(k : K)) :
     b * (c + n) * ordinaryHypergeometricCoefficient a (b + 1) (c + 1) n =
       c * (b + n) * ordinaryHypergeometricCoefficient a b c n := by
-  have hP := ascPochhammer_eval_ne_zero hc n
-  have hP1 := ascPochhammer_eval_ne_zero
-    (by simpa using add_natCast_ne_neg_natCast hc 1 : ∀ k : ℕ, c + 1 ≠ -k) n
+  have h : (ascPochhammer K (n + 1)).eval c ≠ 0 := by
+    rw [Ne, ascPochhammer_eval_eq_zero_iff]
+    rintro ⟨k, hk, hkc⟩
+    exact hc k (by omega) (by rw [hkc, neg_neg])
+  have hP := ascPochhammer_eval_ne_zero_of_le n.le_succ h
+  have hP1 : (ascPochhammer K n).eval (c + 1) ≠ 0 := by
+    exact_mod_cast ascPochhammer_eval_add_ne_zero_of_add_le (i := 1) (by omega) h
   have hf : (n.factorial : K) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
   rw [ordinaryHypergeometricCoefficient_eq_div, ordinaryHypergeometricCoefficient_eq_div]
   field_simp
@@ -114,7 +121,7 @@ theorem ordinaryHypergeometric_add_one_add_one_sub {𝕂 𝔸 : Type*} [RCLike �
   simp only [Finset.sum_range_one, ordinaryHypergeometricCoefficient_eq_div, ascPochhammer_zero,
     Polynomial.eval_one, sub_self, sub_zero] at h
   simp only [← ordinaryHypergeometricCoefficient_eq_div, ← sub_smul,
-    ordinaryHypergeometricCoefficient_add_one_add_one_sub a b hc] at h
+    ordinaryHypergeometricCoefficient_add_one_add_one_sub a b fun k _ => hc k] at h
   refine h.unique ((((hasSum_ordinaryHypergeometric (a + 1) (b + 1) (c + 2) hz).mul_left
     z).const_smul _).congr_fun fun n => ?_)
   rw [mul_smul_comm, ← pow_succ', smul_smul]
@@ -140,7 +147,7 @@ theorem mul_ordinaryHypergeometric_add_one_add_one_le (ha : 0 ≤ a) (hb : 0 ≤
   have hcn : 0 < c + n := by positivity
   refine le_of_mul_le_mul_left ?_ hcn
   have h := mul_ordinaryHypergeometricCoefficient_add_one_add_one a b
-    (Real.ne_neg_natCast_of_pos hc') n
+    (n := n) fun k _ => Real.ne_neg_natCast_of_pos hc' k
   have h0 := mul_nonneg hc (ordinaryHypergeometricCoefficient_nonneg ha hb hc n)
   linarith [mul_le_mul_of_nonneg_right (add_le_add_left hbc (n : ℝ)) h0]
 

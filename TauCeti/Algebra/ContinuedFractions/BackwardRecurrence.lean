@@ -197,8 +197,11 @@ theorem tendsto_convs_contFrac_of_backward
     (hpos : ∀ᶠ n in atTop, 0 < g n) (ha : ∀ᶠ n in atTop, a n ≤ 0) (hρ : ρ < 1)
     (hle : ∀ᶠ n in atTop, -a (n + 2) * g (n + 2) ≤ ρ * g n) :
     (∀ᶠ n in atTop, (contFrac a b).dens n ≠ 0) ∧
-      Tendsto (contFrac a b).convs atTop (𝓝 (a 1 * g 1 / g 0)) :=
-  tendsto_div_of_mul_add_mul_eq hg0 (contFrac_nums_mul_add_mul_eq hg)
+      Tendsto (contFrac a b).convs atTop (𝓝 (a 1 * g 1 / g 0)) := by
+  have hconvs : (contFrac a b).convs = fun n => (contFrac a b).nums n / (contFrac a b).dens n :=
+    funext fun _ => GenContFract.conv_eq_num_div_den
+  rw [hconvs]
+  exact tendsto_div_of_mul_add_mul_eq hg0 (contFrac_nums_mul_add_mul_eq hg)
     (contFrac_dens_mul_add_mul_eq hg) hpos ha hρ hle
 
 /-- Under the hypotheses of `TauCeti.tendsto_convs_contFrac_of_backward`, `(-1)ⁿ a₁ ⋯ aₙ g(n)` is a
