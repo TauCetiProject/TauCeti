@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.RepresentationTheory.Compact.Averaging
+import TauCeti.RepresentationTheory.Continuous.Average
 import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 
 /-!
@@ -50,18 +51,6 @@ namespace ContRepresentation
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
 
-/-- The Haar average `∫ g, π g v` of a continuous orbit of a compact group on a Banach space is a
-fixed vector. -/
-theorem integral_apply_mem_invariants [CompleteSpace V] [NormedSpace ℝ V]
-    (π : ContRepresentation 𝕜 G V) {v : V} (hv : Continuous fun g ↦ π g v) :
-    ∫ g, π g v ∂TauCeti.haarProb G ∈ π.invariants := by
-  have hi : Integrable (fun g ↦ π g v) (TauCeti.haarProb G) :=
-    TauCeti.integrable_continuousMap G ⟨_, hv⟩
-  intro h
-  rw [← (π h).integral_comp_comm hi]
-  simpa only [← mul_apply_eq_comp, ← map_mul] using
-    integral_mul_left_eq_self (μ := TauCeti.haarProb G) (fun g ↦ π g v) h
-
 /-- A continuous orbit of a compact group on a Banach space has a fixed vector with the same
 value as its initial vector under every continuous linear functional constant on the orbit. -/
 theorem exists_mem_invariants_forall_apply_eq_of_continuous_orbit [CompleteSpace V]
@@ -70,7 +59,7 @@ theorem exists_mem_invariants_forall_apply_eq_of_continuous_orbit [CompleteSpace
   let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
   have hi : Integrable (fun g ↦ π g v) (TauCeti.haarProb G) :=
     TauCeti.integrable_continuousMap G ⟨_, hv⟩
-  refine ⟨∫ g, π g v ∂TauCeti.haarProb G, π.integral_apply_mem_invariants hv, fun ℓ hℓ ↦ ?_⟩
+  refine ⟨∫ g, π g v ∂TauCeti.haarProb G, π.integral_apply_mem_invariants _ v, fun ℓ hℓ ↦ ?_⟩
   rw [← ℓ.integral_comp_comm hi]
   simp [hℓ]
 

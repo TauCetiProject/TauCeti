@@ -16,7 +16,8 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.RepresentationTheory.Compact.InvariantFunctional
+import TauCeti.RepresentationTheory.Compact.Averaging
+import TauCeti.RepresentationTheory.Continuous.Average
 
 /-!
 # Group averages in the norm closure of the operators of order `m`
@@ -56,6 +57,8 @@ For strongly continuous representations the Bochner integral is
 * `TauCeti.apply_sectionClassicalClosurePrincipalSymbol_eq_linHom`: the symbol of a conjugate.
 * `TauCeti.isCompactOperator_linHom_sub_iff`: the symbol of `T` is invariant under `g` exactly when
   `g · T - T` is compact.
+* `TauCeti.integral_linHom_comp_sectionChartSobolevRepresentation`: averages against a
+  left-invariant measure commute with `G`.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral`: the symbol of the average.
 * `TauCeti.isCompactOperator_integral_linHom_sub_iff`: averaging changes `T` by a compact operator
   exactly when the symbol of `T` is invariant.
@@ -77,23 +80,6 @@ open Bundle ContRepresentation MeasureTheory Set
 open scoped ContDiff Manifold Distributions
 
 namespace TauCeti
-
-/-- Continuous linear maps on a closed subspace commute with the Haar average of a continuous
-function with values in the subspace. -/
-private theorem apply_integral_of_isClosed {G H X : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
-    [NormedAddCommGroup H] [NormedSpace ℂ H] [CompleteSpace H]
-    [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-    {K : Submodule ℂ H} (hK : IsClosed (K : Set H)) {f : G → H} (hf : Continuous f)
-    (hfK : ∀ g, f g ∈ K) (L : K →ₗ[ℂ] X) (hL : Continuous L) :
-    L ⟨∫ g, f g ∂haarProb G, integral_mem_of_isClosed hK (.of_forall hfK)⟩ =
-      ∫ g, L ⟨f g, hfK g⟩ ∂haarProb G := by
-  have : CompleteSpace K := hK.completeSpace_coe
-  have hi : Integrable (fun g ↦ (⟨f g, hfK g⟩ : K)) (haarProb G) :=
-    integrable_continuousMap G ⟨_, hf.subtype_mk hfK⟩
-  have h := ContinuousLinearMap.integral_comp_comm (⟨L, hL⟩ : K →L[ℂ] X) hi
-  refine Eq.trans (congrArg L (Subtype.ext ?_)) h.symm
-  exact K.subtypeL.integral_comp_comm hi
 
 /-! ### Conjugation -/
 
@@ -283,6 +269,24 @@ theorem apply_sectionClassicalClosurePrincipalSymbol_eq_of_comp_eq {g : G}
 
 end ConstSMul
 
+omit [CompactSpace M] [MulAction G M] in
+/-- **The average is equivariant.** For a left-invariant measure `μ` on `G`, such as the normalized
+Haar measure of a compact group, the average `∫ τ g ∘ T ∘ σ g⁻¹ dμ(g)` of any operator
+`T : H^s(M; E) → H^q(M; F)` commutes with `G`. -/
+theorem integral_linHom_comp_sectionChartSobolevRepresentation [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant]
+    (T : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] sectionChartSobolevSpace he' φ t' χ hχ b' q)
+    (h : G) :
+    (∫ g, linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
+        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T ∂μ) ∘L
+        sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s h =
+      sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q h ∘L
+        ∫ g, linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
+          (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T ∂μ :=
+  (mem_linHom_invariants_iff_isIntertwining _ _ _).1 (integral_apply_mem_invariants μ
+    (linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
+      (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q)) T) h
+
 /-! ### Haar averages -/
 
 section Average
@@ -341,28 +345,11 @@ theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral
   rw [show A = ⟨_, integral_linHom_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ hφ
     hχφ hσΦ hτΨ hσ hτ hq (haarProb G) T.property⟩ from Subtype.ext hA]
   exact apply_integral_of_isClosed (LinearMap.isClosed_rangeClosure _)
-    (continuous_linHom_apply hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T) _
-    (LinearMap.applyₗ v ∘ₗ LinearMap.proj ξ ∘ₗ LinearMap.proj x ∘ₗ Submodule.subtype _ ∘ₗ
-      sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq)
-    (continuous_apply_sectionClassicalClosurePrincipalSymbol _ _ _ _ _ _ _ _ _ _ _ _ hψ hρψ hφ hχφ
-      m s hq x ξ (LinearMap.applyₗ v))
-
-omit [CompactSpace M] in
-/-- **The Haar average is equivariant.** For smooth isometric actions of a compact Lie group `G`,
-the Haar average of an operator in the closure of the operators of order `m` commutes with `G`. -/
-theorem integral_linHom_comp_sectionChartSobolevRepresentation
-    (T : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
-        m s hq) (h : G) :
-    (∫ g, linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
-        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T.val ∂haarProb G) ∘L
-        sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s h =
-      sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q h ∘L
-        ∫ g, linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
-          (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T.val
-          ∂haarProb G := by
-  have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
-  exact (mem_linHom_invariants_iff_isIntertwining _ _ _).1 (integral_apply_mem_invariants _
-    (continuous_linHom_apply hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T)) h
+    (integrable_continuousMap G ⟨_, continuous_linHom_apply hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T⟩)
+    _ ⟨LinearMap.applyₗ v ∘ₗ LinearMap.proj ξ ∘ₗ LinearMap.proj x ∘ₗ Submodule.subtype _ ∘ₗ
+      sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq,
+      continuous_apply_sectionClassicalClosurePrincipalSymbol _ _ _ _ _ _ _ _ _ _ _ _ hψ hρψ hφ hχφ
+        m s hq x ξ (LinearMap.applyₗ v)⟩
 
 /-- **Averaging and invariant symbols.** For smooth isometric actions of a compact Lie group `G`
 as in `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral`, the Haar average of an
@@ -389,8 +376,7 @@ theorem isCompactOperator_integral_linHom_sub_iff
     LinearMap.ext fun v ↦ ?_⟩
   · rw [← h]
     exact apply_sectionClassicalClosurePrincipalSymbol_eq_of_comp_eq hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq
-      (integral_linHom_comp_sectionChartSobolevRepresentation hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ
-        T g) x ξ w
+      (integral_linHom_comp_sectionChartSobolevRepresentation hψ hρψ hφ hχφ hσ hτ _ T.val g) x ξ w
   · have : CompleteSpace (F x) :=
       have := VectorBundle.finiteDimensional ℂ W F x
       FiniteDimensional.completeSpace ℂ (F x)
@@ -431,7 +417,7 @@ theorem exists_comp_eq_and_sectionClassicalClosurePrincipalSymbol_eq_iff
       (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hq S
     exact ⟨⟨_, integral_linHom_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ hφ hχφ
         hσΦ hτΨ hσ hτ hq _ T.property⟩,
-      integral_linHom_comp_sectionChartSobolevRepresentation hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T,
+      integral_linHom_comp_sectionChartSobolevRepresentation hψ hρψ hφ hχφ hσ hτ _ T.val,
       (sectionClassicalClosurePrincipalSymbol_eq_iff hψ hρψ hφ hχφ m s hq).2
         ((isCompactOperator_integral_linHom_sub_iff hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T).2 hS)⟩
 
