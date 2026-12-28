@@ -173,7 +173,8 @@ theorem tvDist_le_of_monotoneCoupling (ξ : Measure (ι → Bool)) [IsProbabilit
     tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
         ((intensity ξ : ℝ) - variance (fun x ↦ (occurrences x : ℝ)) ξ) := by
-  refine tvDist_le_of_integral_stein_le ξ fun _ A ↦ ?_
+  rw [mul_assoc]
+  refine tvDist_le_of_integral_stein_le ξ fun A ↦ ?_
   exact integral_stein_le_of_monotoneCoupling ξ hc
     (fun n ↦ (le_abs_self _).trans (abs_poissonSteinSolution_succ_sub_le (intensity ξ) A n))
 

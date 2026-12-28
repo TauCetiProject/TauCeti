@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Category.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Stack
 import Mathlib.Tactic.Abel
 
@@ -94,18 +95,12 @@ lemma d_transition_add (a : T ⟶ A.X i) (b : T ⟶ A.X j) (h : a ≫ A.f i = b 
   have := apply_label_add (X := .mk (op T)) (A.D.hom (a ≫ A.f i) a b rfl h.symm)
   rwa [quotientGroupoid.objEquiv_symm_map_obj, quotientGroupoid.objEquiv_symm_map_obj] at this
 
-/-- Precomposing two local sections over the same morphism to `U` with a morphism `g` gives local
-sections over the same morphism to `U`. -/
-lemma comp_comp_eq_of_eq {T' T Y Z : C} (g : T' ⟶ T) {a : T ⟶ Y} {b : T ⟶ Z} {f : Y ⟶ U}
-    {f' : Z ⟶ U} (h : a ≫ f = b ≫ f') : (g ≫ a) ≫ f = (g ≫ b) ≫ f' := by
-  rw [Category.assoc, h, Category.assoc]
-
 /-- Transition sections are compatible with restriction. -/
 @[simp]
 lemma map_transition (a : T ⟶ A.X i) (b : T ⟶ A.X j) (h : a ≫ A.f i = b ≫ A.f j) ⦃T' : C⦄
     (g : T' ⟶ T) :
     (K.map g.op).left.hom (transition A a b h) =
-      transition A (g ≫ a) (g ≫ b) (comp_comp_eq_of_eq g h) := by
+      transition A (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h) := by
   rw [transition, ← quotientGroupoid.label_pullHom _ g (g ≫ a) (g ≫ b) rfl rfl,
     A.D.pullHom_hom g _ (g ≫ a ≫ A.f i) rfl _ _ rfl h.symm _ _ rfl rfl, label_D_hom]
 
@@ -165,7 +160,7 @@ variable {ι : Type v} {X : ι → C} (f : ∀ i, X i ⟶ U) (hf : Sieve.ofArrow
       (K.map b.op).right.hom (x j))
   (map_r : ∀ ⦃T : C⦄ ⦃i j : ι⦄ (a : T ⟶ X i) (b : T ⟶ X j) (h : a ≫ f i = b ≫ f j) ⦃T' : C⦄
     (g : T' ⟶ T), (K.map g.op).left.hom (r a b h) =
-      r (g ≫ a) (g ≫ b) (comp_comp_eq_of_eq g h))
+      r (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h))
   (r_self : ∀ ⦃T : C⦄ ⦃i : ι⦄ (a : T ⟶ X i), r a a rfl = 0)
   (r_add : ∀ ⦃T : C⦄ ⦃i j k : ι⦄ (a : T ⟶ X i) (b : T ⟶ X j) (b' : T ⟶ X k)
     (h : a ≫ f i = b ≫ f j) (h' : b ≫ f j = b' ≫ f k),
@@ -261,7 +256,7 @@ lemma d_localLabel_add (a : T ⟶ A.X i) (b : T ⟶ B.X j) (h : a ≫ A.f i = b 
 lemma map_localLabel (a : T ⟶ A.X i) (b : T ⟶ B.X j) (h : a ≫ A.f i = b ≫ B.f j) ⦃T' : C⦄
     (g : T' ⟶ T) :
     (K.map g.op).left.hom (localLabel φ a b h) =
-      localLabel φ (g ≫ a) (g ≫ b) (comp_comp_eq_of_eq g h) := by
+      localLabel φ (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h) := by
   rw [localLabel, ← quotientGroupoid.label_pullHom _ g (g ≫ a) (g ≫ b) rfl rfl,
     Obj.Hom.pullHom_app, label_app]
 
@@ -380,7 +375,7 @@ variable
       (K.map a.op).right.hom (sec A i) = (K.map b.op).right.hom (sec B j))
   (map_r : ∀ ⦃T : C⦄ ⦃i : A.ι⦄ ⦃j : B.ι⦄ (a : T ⟶ A.X i) (b : T ⟶ B.X j)
     (h : a ≫ A.f i = b ≫ B.f j) ⦃T' : C⦄ (g : T' ⟶ T), (K.map g.op).left.hom (r a b h) =
-      r (g ≫ a) (g ≫ b) (comp_comp_eq_of_eq g h))
+      r (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h))
   (comm : ∀ ⦃T : C⦄ ⦃i i' : A.ι⦄ ⦃j j' : B.ι⦄ (a : T ⟶ A.X i) (a' : T ⟶ A.X i')
     (b : T ⟶ B.X j) (b' : T ⟶ B.X j') (h : a ≫ A.f i = b ≫ B.f j)
     (h' : a' ≫ A.f i' = b' ≫ B.f j') (ha : a ≫ A.f i = a' ≫ A.f i')

@@ -183,6 +183,12 @@ theorem coe_smul_selfDual (g : SpinC) (a : selfDual o hQ b) :
     ((g • a : selfDual o hQ b) : TwoFormModel hQ b) = g • (a : TwoFormModel hQ b) :=
   rfl
 
+/-- `χ g` and `g` act in the same way on the model self-dual two-vectors. -/
+@[simp]
+theorem chargeConj_smul_selfDual (g : SpinC) (α : selfDual o hQ b) :
+    spinCGroup.chargeConj (realCliffordForm 4 0) hpos g • α = g • α :=
+  Subtype.ext (chargeConj_smul g (α : TwoFormModel hQ b))
+
 /-- The restricted `SpinC` action commutes with real scalar multiplication. -/
 instance : SMulCommClass SpinC ℝ (selfDual o hQ b) where
   smul_comm g r a := Subtype.ext (smul_comm g r a.val)

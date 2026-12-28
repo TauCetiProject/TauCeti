@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Smooth.Basic
+public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.Retraction
 import TauCeti.RingTheory.Kaehler.BaseChange
+import TauCeti.RingTheory.Kaehler.DualDerivation
 
 /-!
 # Lifting derivations along formally smooth algebras
@@ -23,12 +26,19 @@ an `S`-module `N` to `Derivation k S N`. Taking `N = S` and composing `D : Deriv
 `Algebra.linearMap R S` yields a compatible lift `P : Derivation.couple k R S` with base component
 `D`.
 
+The extension is not unique in general: two extensions differ by an `R`-derivation of `S`. If `S`
+has coordinates `x i` over `R`, that is, the `d (x i)` form a basis of `Ω[S⁄R]`, the extension is
+determined by its values on the `x i`, and these are arbitrary. In particular there is exactly one
+extension that vanishes on the coordinates.
+
 ## Main results
 
 * `Derivation.exists_extend_of_formallySmooth`: every `k`-derivation `R → N` into an `S`-module
   extends along a formally smooth `R`-algebra `S`.
 * `Derivation.Compatible.exists_lift_of_formallySmooth`: every `D : Derivation k R R` admits a
   compatible lift `P : Derivation.couple k R S` with `P.val.2 = D`.
+* `Derivation.existsUnique_extend_of_kaehlerD_eq_basis`: if the differentials of `x i` form a basis
+  of `Ω[S⁄R]`, there is exactly one extension with given values on the `x i`.
 
 ## References
 
@@ -63,6 +73,25 @@ theorem Compatible.exists_lift_of_formallySmooth [Algebra.FormallySmooth R S]
     ∃ P : Derivation.couple k R S, P.val.2 = D := by
   obtain ⟨P, hP⟩ := exists_extend_of_formallySmooth (S := S) ((Algebra.linearMap R S).compDer D)
   exact ⟨Compatible.mk P D (funext fun r ↦ by simpa using hP r), Compatible.mk_right _ _ _⟩
+
+/-- **Extensions with prescribed values on coordinates.** Let `S` be formally smooth over `R`, with
+coordinates `x i`, that is, the differentials `d (x i)` form a basis of `Ω[S⁄R]`. Every
+`k`-derivation `D : Derivation k R N` into an `S`-module has exactly one extension to `S` with given
+values `y i` on the `x i`. -/
+theorem existsUnique_extend_of_kaehlerD_eq_basis [Algebra.FormallySmooth R S] {ι : Type*}
+    {b : Module.Basis ι S Ω[S⁄R]} {x : ι → S} (hx : ∀ i, KaehlerDifferential.D R S (x i) = b i)
+    (D : Derivation k R N) (y : ι → N) :
+    ∃! P : Derivation k S N, (∀ r, P (algebraMap R S r) = D r) ∧ ∀ i, P (x i) = y i := by
+  obtain ⟨P, hP⟩ := exists_extend_of_formallySmooth (S := S) D
+  -- Correct any extension by the `R`-derivation with the missing values on the coordinates.
+  let E : Derivation R S N := (b.constr ℕ fun i ↦ y i - P (x i)).compDer (KaehlerDifferential.D R S)
+  have hE (i : ι) : E (x i) = y i - P (x i) := by simp [E, hx]
+  refine ⟨P + E.restrictScalars k, ⟨fun r ↦ by simp [hP], fun i ↦ by simp [hE]⟩, ?_⟩
+  rintro Q ⟨hQ, hQx⟩
+  have h : Q.subRelative P (fun r ↦ (hQ r).trans (hP r).symm) = E :=
+    ext_of_kaehlerD_eq_basis hx fun i ↦ by simp [hE, hQx]
+  ext s
+  simpa [sub_eq_iff_eq_add'] using congr($h s)
 
 end FormallySmooth
 

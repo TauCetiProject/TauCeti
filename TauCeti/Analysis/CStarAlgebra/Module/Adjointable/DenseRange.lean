@@ -83,27 +83,15 @@ theorem polarIsometry_unique {g : E → F} (hg : Continuous g) (h : ∀ x, g (T.
 /-- The isometric part of `T` preserves `A`-valued inner products. -/
 @[simp]
 theorem inner_polarIsometry_polarIsometry (x y : E) :
-    inner A (T.polarIsometry hT x) (T.polarIsometry hT y) = inner A x y := by
-  refine (denseRange_abs_iff.2 hT).induction_on₂
-    (p := fun x y ↦ inner A (T.polarIsometry hT x) (T.polarIsometry hT y) = inner A x y)
-    (isClosed_eq ?_ ?_) (fun a b ↦ ?_) x y
-  · exact CStarModule.continuous_inner.comp
-      (((T.polarIsometry hT).continuous.comp continuous_fst).prodMk
-        ((T.polarIsometry hT).continuous.comp continuous_snd))
-  · exact CStarModule.continuous_inner
-  · simp [inner_abs_abs]
+    inner A (T.polarIsometry hT x) (T.polarIsometry hT y) = inner A x y :=
+  (denseRange_abs_iff.2 hT).inner_map_map (T.polarIsometry hT).continuous
+    (fun a b ↦ by simp [inner_abs_abs]) x y
 
 /-- The range of the isometric part of `T` is the closure of the range of `T`. -/
 theorem range_polarIsometry : Set.range (T.polarIsometry hT) = closure (Set.range T) := by
-  have hrange : Set.range T ⊆ Set.range (T.polarIsometry hT) := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨T.abs x, polarIsometry_apply_abs T hT x⟩
-  refine subset_antisymm ?_ <| closure_minimal hrange <|
-    ((T.polarIsometry hT).isometry.isUniformInducing.isComplete_range).isClosed
-  have h := (T.polarIsometry hT).continuous.range_subset_closure_image_dense
-    (denseRange_abs_iff.2 hT)
-  rwa [← Set.range_comp, show T.polarIsometry hT ∘ T.abs = T from
-    funext (polarIsometry_apply_abs T hT)] at h
+  rw [← Set.image_univ, ← (denseRange_abs_iff.2 hT).closure_range,
+    ← (T.polarIsometry hT).isometry.isClosedEmbedding.closure_image_eq, ← Set.range_comp,
+    show T.polarIsometry hT ∘ T.abs = T from funext (polarIsometry_apply_abs T hT)]
 
 end Isometry
 

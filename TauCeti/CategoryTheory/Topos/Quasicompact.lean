@@ -6,12 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Finite.Prod
+public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
 public import Mathlib.CategoryTheory.EffectiveEpi.Comp
+public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.StrictInitial
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.EffectiveEpi.Types
+import TauCeti.CategoryTheory.EffectiveEpi.Colimit
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Connected
+import Mathlib.CategoryTheory.Filtered.Connected
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 
 /-!
 # Quasicompact and quasiseparated objects and morphisms of a topos
@@ -48,11 +54,15 @@ an object whose map to it is quasicompact is itself quasicompact
 * `TauCeti.Topos.isQuasicompact_of_isInitial`: an initial object is quasicompact. When initial
   objects are strict, as in a topos, it is also quasiseparated
   (`TauCeti.Topos.isQuasiseparated_of_isInitial`).
+* `TauCeti.Topos.IsQuasicompact.exists_comp_ι_app_eq`: a morphism from a quasicompact object to a
+  filtered colimit of subobjects factors through one of them, when such colimits are exact.
 * Quasicompact morphisms contain the identities and are stable under composition and base change;
   hence so are quasiseparated morphisms, through Mathlib's `MorphismProperty.diagonal`. Every
   monomorphism is quasiseparated (`TauCeti.Topos.monomorphisms_le_quasiseparated`).
 * `TauCeti.Topos.IsQuasiseparated.of_mono`: a subobject of a quasiseparated object is
   quasiseparated.
+* `TauCeti.Topos.IsQuasiseparated.isQuasicompact_of_isPullback_comp`: refining one leg of a fibre
+  product through a quasiseparated object by a quasicompact object preserves quasicompactness.
 * `TauCeti.Topos.isQuasicompact_of_quasicompact`: the source of a quasicompact morphism with
   quasicompact target is quasicompact. In particular, if the terminal object is quasicompact, an
   object whose map to it is quasicompact is quasicompact
@@ -145,11 +155,61 @@ theorem isQuasiseparated_of_isInitial [HasStrictInitialObjects C] {X : C} (hX : 
   -- A fibre product over `X` maps to `X`, so it is initial too.
   fun _ _ _ f _ fst _ _ _ _ ↦ isQuasicompact_of_isInitial (IsInitial.ofStrict (fst ≫ f) hX)
 
+/-- A morphism from a quasicompact object to the colimit of a filtered diagram, all of whose
+coprojections are monomorphisms, factors through one of the coprojections, provided that colimits
+of this shape are exact. -/
+theorem IsQuasicompact.exists_comp_ι_app_eq {X : C} (hX : IsQuasicompact X) [HasPullbacks C]
+    {K : Type v} [Category* K] [IsFiltered K] [HasColimitsOfShape K C]
+    [HasExactColimitsOfShape K C] {F : K ⥤ C} {c : Cocone F} (hc : IsColimit c)
+    [∀ k, Mono (c.ι.app k)] (f : X ⟶ c.pt) :
+    ∃ (k : K) (g : X ⟶ F.obj k), g ≫ c.ι.app k = f := by
+  classical
+  have : Mono c.ι := NatTrans.mono_of_mono_app _
+  have := IsFiltered.isConnected K
+  let P := pullback c.ι ((Functor.const K).map f)
+  let π : P ⟶ (Functor.const K).obj X := pullback.snd c.ι ((Functor.const K).map f)
+  have : Mono π := inferInstanceAs (Mono (pullback.snd c.ι ((Functor.const K).map f)))
+  let p (k : K) : P.obj k ⟶ X := π.app k
+  have (k : K) : Mono (p k) := (NatTrans.mono_iff_mono_app π).mp this k
+  have hp {i j : K} (u : i ⟶ j) : P.map u ≫ p j = p i := (Cocone.mk X π).w u
+  -- The pullbacks of the coprojections along `f` form a colimit cocone on `X`.
+  have hπ : IsColimit (Cocone.mk X π) := hc.pullbackOfHasExactColimitsOfShape f
+  have hfamily : EffectiveEpiFamily P.obj p := hπ.effectiveEpiFamily
+  obtain ⟨s, hs⟩ := hX _ _ hfamily
+  obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists s
+  let a (i : s) : i.val ⟶ k := (hk i.property).some
+  -- The pullback at an upper bound of the finite subfamily is all of `X`.
+  have compat {Z : C} (i j : s) (g₁ : Z ⟶ P.obj i.val) (g₂ : Z ⟶ P.obj j.val)
+      (h : g₁ ≫ p i.val = g₂ ≫ p j.val) : g₁ ≫ P.map (a i) = g₂ ≫ P.map (a j) := by
+    rwa [← cancel_mono (p k), Category.assoc, Category.assoc, hp, hp]
+  obtain ⟨r, hr⟩ : ∃ r : X ⟶ P.obj k, ∀ i : s, p i.val ≫ r = P.map (a i) :=
+    ⟨_, EffectiveEpiFamily.fac (fun i : s ↦ P.obj i.val) (fun i ↦ p i.val)
+      (fun i ↦ P.map (a i)) compat⟩
+  have hrp : r ≫ p k = 𝟙 X :=
+    EffectiveEpiFamily.hom_ext (fun i : s ↦ P.obj i.val) (fun i ↦ p i.val) _ _ fun i ↦ by
+      rw [← Category.assoc, hr, hp, Category.comp_id]
+  let q : P.obj k ⟶ F.obj k := (pullback.fst c.ι ((Functor.const K).map f)).app k
+  have w : q ≫ c.ι.app k = p k ≫ f := by
+    have h := NatTrans.congr_app
+      (pullback.condition (f := c.ι) (g := (Functor.const K).map f)) k
+    rw [NatTrans.comp_app, NatTrans.comp_app, Functor.const_map_app] at h
+    exact h
+  exact ⟨k, r ≫ q, by rw [Category.assoc, w, ← Category.assoc, hrp, Category.id_comp]⟩
+
 /-- A subobject of a quasiseparated object is quasiseparated: a fibre product over the subobject
 is also a fibre product over the ambient object. -/
 theorem IsQuasiseparated.of_mono {X X' : C} (m : X' ⟶ X) [Mono m] (hX : IsQuasiseparated X) :
     IsQuasiseparated X' :=
   fun _ _ _ f g _ _ h hY hZ ↦ hX (f ≫ m) (g ≫ m) _ _ (h.comp_mono m) hY hZ
+
+/-- Refining one leg of a fibre product through a quasiseparated object preserves quasicompactness:
+if `G ×_F Z` and `U` are quasicompact and `G` is quasiseparated, then `U ×_F Z` is quasicompact for
+every `m : U ⟶ G`, because it is the fibre product of `U` and `G ×_F Z` over `G`. -/
+theorem IsQuasiseparated.isQuasicompact_of_isPullback_comp {F G Z P U W : C}
+    (hG : IsQuasiseparated G) {a : G ⟶ F} {g : Z ⟶ F} {p : P ⟶ G} {q : P ⟶ Z}
+    (sq : IsPullback p q a g) (hP : IsQuasicompact P) (hU : IsQuasicompact U) {m : U ⟶ G}
+    {fst : W ⟶ U} {snd : W ⟶ Z} (t : IsPullback fst snd (m ≫ a) g) : IsQuasicompact W :=
+  hG m p _ _ (.of_bot' t sq) hU hP
 
 /-- Identities are quasicompact: a fibre product along an identity is isomorphic to the base. -/
 instance : (quasicompact : MorphismProperty C).ContainsIdentities where

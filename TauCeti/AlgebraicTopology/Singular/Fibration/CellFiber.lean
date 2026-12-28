@@ -77,6 +77,9 @@ Proposition 2.12); neither the shriek map nor Proposition 2.12 itself is formali
   (`TauCeti.TopCat.cellDiskPullbackPairMap_comp_preimagePairMap`) and with the identifications
   `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`
   (`TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIso_hom_naturality`).
+* `TauCeti.TopCat.cellDiskPullbackPairPullbackFstIso`: if a change of base `g : U ⟶ B` carries the
+  characteristic map of a cell to that of `j`, the pullback pair of `g^*E` over that cell is
+  `(Pⱼ, ∂Pⱼ)`.
 * `TauCeti.TopCat.preimageSkeletonPairSingularHomologyIsoSigma`:
   `Hq+n(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ≅ ⨁ⱼ Hq(Fⱼ)`, characterized on the summands by
   `TauCeti.TopCat.ι_preimageSkeletonPairSingularHomologyIsoSigma_inv`, and natural in maps over
@@ -361,6 +364,81 @@ lemma cellDiskPullbackPairHom_comp_cellDiskPullbackPairHom {E'' : _root_.TopCat.
     exact _root_.TopCat.pullbackMapOfCompEq_comp_pullbackMapOfCompEq _ hf hf')
 
 end Naturality
+
+section BaseChange
+
+variable {U : _root_.TopCat.{u}} (g : U ⟶ B)
+
+/-- If `g : U ⟶ B` carries the characteristic map of a cell `j'` of a complex in `U` to that of a
+cell `j` of a complex in `B`, the same holds on the lifted closed balls. -/
+lemma apply_cellULiftMap_eq_cellULiftMap {C' D' : Set U} [RelCWComplex C' D'] {m : ℕ}
+    (j' : cell C' m) (j : cell C m)
+    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z)
+    (q : closedBall (0 : ULift.{u} (Fin m → ℝ)) 1) :
+    g (cellULiftMap C' m j' q) = cellULiftMap C m j q := by
+  rw [cellULiftMap_apply, cellULiftMap_apply, h]
+  exact mem_closedBall_zero_iff.2
+    ((ULift.norm_down _).trans_le (mem_closedBall_zero_iff.1 q.property))
+
+/-- **The pullback over a cell after a change of base.** Let `g : U ⟶ B` carry the characteristic
+map of a cell `j'` of a complex in `U` to that of a cell `j` of a complex in `B`. The pullback over
+`j'` of the base change of `p` along `g` is the pullback of `p` over `j`, by
+`(q, (y, e)) ↦ (q, e)`. -/
+def cellDiskPullbackPullbackFstHomeomorph {C' D' : Set U} [RelCWComplex C' D'] {m : ℕ}
+    (j' : cell C' m) (j : cell C m)
+    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z) :
+    (cellDiskPullbackPair (_root_.TopCat.pullbackFst g p) C' m j').fst ≃ₜ
+      (cellDiskPullbackPair p C m j).fst where
+  toFun x := ⟨(x.val.1, x.val.2.val.2), (apply_cellULiftMap_eq_cellULiftMap g j' j h _).symm.trans
+    ((congrArg g x.property).trans x.val.2.property)⟩
+  invFun x := ⟨(x.val.1, ⟨(cellULiftMap C' m j' x.val.1, x.val.2),
+    (apply_cellULiftMap_eq_cellULiftMap g j' j h _).trans x.property⟩), rfl⟩
+  left_inv x := Subtype.ext (Prod.ext rfl (Subtype.ext (Prod.ext x.property rfl)))
+  right_inv x := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+@[simp]
+lemma cellDiskPullbackPullbackFstHomeomorph_apply_val {C' D' : Set U} [RelCWComplex C' D'] {m : ℕ}
+    (j' : cell C' m) (j : cell C m)
+    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z)
+    (x : (cellDiskPullbackPair (_root_.TopCat.pullbackFst g p) C' m j').fst) :
+    (cellDiskPullbackPullbackFstHomeomorph (p := p) g j' j h x).val = (x.val.1, x.val.2.val.2) :=
+  (rfl)
+
+@[simp]
+lemma cellDiskPullbackPullbackFstHomeomorph_symm_apply_val {C' D' : Set U} [RelCWComplex C' D']
+    {m : ℕ} (j' : cell C' m) (j : cell C m)
+    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z)
+    (x : (cellDiskPullbackPair p C m j).fst) :
+    ((cellDiskPullbackPullbackFstHomeomorph (p := p) g j' j h).symm x).val =
+      (x.val.1, ⟨(cellULiftMap C' m j' x.val.1, x.val.2),
+        (apply_cellULiftMap_eq_cellULiftMap g j' j h _).trans x.property⟩) :=
+  (rfl)
+
+/-- The identification `TauCeti.TopCat.cellDiskPullbackPullbackFstHomeomorph` of the pullbacks over
+two cells matched by a change of base carries the part over the boundary sphere to the part over the
+boundary sphere, so it is an isomorphism of pairs. -/
+def cellDiskPullbackPairPullbackFstIso {C' D' : Set U} [RelCWComplex C' D'] {m : ℕ}
+    (j' : cell C' m) (j : cell C m)
+    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z) :
+    cellDiskPullbackPair (_root_.TopCat.pullbackFst g p) C' m j' ≅ cellDiskPullbackPair p C m j :=
+  TopPair.ofSubsetIso (cellDiskPullbackPullbackFstHomeomorph g j' j h) fun x ↦
+    (mem_cellDiskPullbackPair_snd_iff m j' x).trans
+      (mem_cellDiskPullbackPair_snd_iff m j (cellDiskPullbackPullbackFstHomeomorph g j' j h x)).symm
+
+/-- The ambient map of `TauCeti.TopCat.cellDiskPullbackPairPullbackFstIso` is
+`TauCeti.TopCat.cellDiskPullbackPullbackFstHomeomorph`. -/
+@[simp]
+lemma cellDiskPullbackPairPullbackFstIso_hom_fst {C' D' : Set U}
+    [RelCWComplex C' D'] {m : ℕ} (j' : cell C' m) (j : cell C m)
+    (h : ∀ z ∈ closedBall (0 : Fin m → ℝ) 1, g (map m j' z) = map m j z) :
+    TopPair.Hom.fst (cellDiskPullbackPairPullbackFstIso (p := p) g j' j h).hom =
+      _root_.TopCat.ofHom (cellDiskPullbackPullbackFstHomeomorph g j' j h).toContinuousMap := by
+  rw [cellDiskPullbackPairPullbackFstIso]
+  exact (congrArg TopPair.Hom.fst (TopPair.ofSubsetIso_hom _ _)).trans (TopPair.ofSubsetMap_fst _ _)
+
+end BaseChange
 
 variable (hp : serreFibrations p) (R : Type u) [Ring R]
 include hp

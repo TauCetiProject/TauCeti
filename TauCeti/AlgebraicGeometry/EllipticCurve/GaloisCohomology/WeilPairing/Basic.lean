@@ -121,7 +121,7 @@ theorem neg_torsionCoeffWeilPairing (P Q : W.TorsionCoeff m) :
   simp only [torsionCoeffWeilPairing_apply _ _ _ hm.natCast_ne_zero_of_algebra]
   exact Isogeny.neg_weilPairing _ _ _ _ _
 
-/-- **The Weil pairing is Galois-equivariant** (Silverman III.8.1(e)):
+/-- **The Weil pairing is Galois-equivariant** (Silverman III.8.1(d)):
 `e_m(σ P, σ Q) = σ (e_m(P, Q))` for every `σ ∈ G_K`. -/
 @[simp]
 theorem torsionCoeffWeilPairing_smul (σ : AbsoluteGaloisGroup K) (P Q : W.TorsionCoeff m) :
@@ -202,9 +202,10 @@ theorem torsionCoeffWeilPairing_two_eq_mu2NegOne (h2 : IsUnit ((2 : ℕ) : K))
   rw [IsAddKleinFour.eq_add_of_ne_all hT hS hTS hQ hQT hQS, map_add, h,
     torsionCoeffWeilPairing_self, add_zero]
 
-/-- **Pairing with a sum of points of order two.** For a family `m` of square roots of unity
-indexed by `E(Kˢ)[2]`, the sum of the points `T` with `m T ≠ 0` pairs with a nonzero point `S` to
-`∑ T, m T - m O - m S`, as two distinct nonzero points of order two pair to `-1`. -/
+/-- **Pairing with a sum of points of order two.** Let `2` be invertible in `K`. For a family `m` of
+square roots of unity indexed by `E(Kˢ)[2]`, the sum of the points `T` with `m T ≠ 0` pairs with a
+nonzero point `S` to `∑ T, m T - m O - m S`, as two distinct nonzero points of order two pair to
+`-1`. -/
 theorem torsionCoeffWeilPairing_sum_ite (h2 : IsUnit ((2 : ℕ) : K))
     [Fintype (W.TorsionCoeff 2)] (m : W.TorsionCoeff 2 → KummerCoeff K 2)
     [DecidablePred (m · = 0)] {S : W.TorsionCoeff 2} (hS : S ≠ 0) :
