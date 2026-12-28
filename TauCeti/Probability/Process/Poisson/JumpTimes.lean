@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Distributions.Exponential
 public import TauCeti.Probability.Distributions.Gamma.Cdf
 public import TauCeti.Probability.Process.Poisson.Regularization
-import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 import TauCeti.Probability.Distributions.Poisson.Tail
 import TauCeti.Probability.Process.HittingTime.Countable
 import TauCeti.Probability.Process.HittingTime.Monotone
@@ -22,6 +21,8 @@ process of rate `α` relative to `ℱ`:
 * when every sample path of `M` is right-continuous (for instance, when every path is a simple
   counting path), the arrival time `hittingAfter M (Set.Ici c) 0` is a stopping time on the raw
   filtration `ℱ` (`isStoppingTime_hittingAfter_Ici`);
+* under almost-sure right-continuity the arrival time `hittingAfter M (Set.Ici c) 0` is almost
+  surely positive for `c ≠ 0` (`hittingAfter_Ici_ae_pos`);
 * assuming only almost-sure right-continuity `∀ᵐ ω ∂P, IsRightContinuous (M · ω)`,
   `hittingAfter M (Set.Ici c) 0` is `P`-almost everywhere measurable
   (`aemeasurable_hittingAfter_Ici`) and for `c ≠ 0` satisfies the Poisson–gamma duality
@@ -54,8 +55,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {α : ℝ≥0} {M : ℝ≥0 → Ω → ℕ} {P : Measure Ω}
 
 /-- When every sample path of `M` is right-continuous, the `c`-th arrival time is a stopping time
-on the raw filtration `ℱ`. Monotonicity is not needed because `Ici c` is clopen in `ℕ` and `ℝ≥0` is
-densely ordered and separable. -/
+on the raw filtration `ℱ`. Monotonicity is not needed because `Ici c` is clopen in `ℕ`. -/
 theorem isStoppingTime_hittingAfter_Ici
     (h : IsFilteredPoissonProcess ℱ α (fun t ω ↦ (M t ω : ℝ)) P)
     (hrc : ∀ ω, IsRightContinuous (M · ω)) (c : ℕ) :
@@ -90,6 +90,15 @@ theorem measureReal_hittingAfter_Ici_le
   rw [measureReal_congr hae]
   simpa only [Nat.cast_add, Nat.cast_one, NNReal.coe_mul] using
     measureReal_lt_of_hasLaw_poissonMeasure (h.hasLaw_eval_nat t) k
+
+/-- For a Poisson process with almost surely right-continuous paths and `c ≠ 0`, the `c`-th
+arrival time is almost surely positive. -/
+theorem hittingAfter_Ici_ae_pos (h : IsFilteredPoissonProcess ℱ α (fun t ω ↦ (M t ω : ℝ)) P)
+    (hrc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) {c : ℕ} (hc : c ≠ 0) :
+    ∀ᵐ ω ∂P, 0 < Function.hittingAfter (M · ω) (Ici c) 0 := by
+  filter_upwards [hrc, h.eval_zero_ae_eq_zero] with ω hrω h0
+  exact isClosed_Ici.lt_hittingAfter_of_isRightContinuous hrω
+    (by simpa [Nat.cast_eq_zero.1 h0, Nat.pos_iff_ne_zero] using hc)
 
 /-- For an almost-surely right-continuous natural-valued filtered Poisson process of rate `0`,
 every positive arrival time (`c ≠ 0`) is almost surely `⊤`. -/

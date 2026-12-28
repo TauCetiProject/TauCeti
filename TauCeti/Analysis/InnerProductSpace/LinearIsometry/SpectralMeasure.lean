@@ -42,7 +42,8 @@ through which weak mixing and mixing are read off the spectrum.
 * `LinearIsometry.spectralMeasure`: the spectral measure of a vector for a linear isometry.
 * `LinearIsometry.integral_pow_spectralMeasure`, `LinearIsometry.integral_zpow_spectralMeasure`,
   `LinearIsometry.inner_pow_apply_pow_apply_eq_integral`: its moments.
-* `LinearIsometry.eq_spectralMeasure_iff`: its characterization by the moments.
+* `LinearIsometry.eq_spectralMeasure_iff`: its characterization by the moments, and
+  `LinearIsometry.exists_isFiniteMeasure_integral_pow_eq_and_iff`, the same for properties of it.
 * `LinearIsometry.spectralMeasure_univ`: its total mass is `‖f‖²`, so it vanishes exactly when
   `f = 0` (`LinearIsometry.spectralMeasure_eq_zero_iff`).
 * `LinearIsometry.spectralMeasure_map`, `LinearIsometry.spectralMeasure_pow_apply`: invariance
@@ -138,6 +139,15 @@ correlations `⟪f, Uⁿ f⟫`, `n : ℕ`. -/
 theorem eq_spectralMeasure_iff {σ : Measure Circle} [IsFiniteMeasure σ] :
     σ = U.spectralMeasure f ↔ ∀ n : ℕ, ∫ z : Circle, (z : ℂ) ^ n ∂σ = ⟪f, (U ^ n) f⟫_ℂ :=
   ⟨by rintro rfl; simp, fun h ↦ Measure.ext_of_forall_integral_circle_pow_eq fun n ↦ by simp [h]⟩
+
+/-- A property holds for some finite measure on the circle whose moments are the correlations
+`⟪f, Uⁿ f⟫` exactly when it holds for the spectral measure of `f`. -/
+theorem exists_isFiniteMeasure_integral_pow_eq_and_iff (P : Measure Circle → Prop) :
+    (∃ σ : Measure Circle, IsFiniteMeasure σ ∧
+      (∀ n : ℕ, ∫ z : Circle, (z : ℂ) ^ n ∂σ = ⟪f, (U ^ n) f⟫_ℂ) ∧ P σ) ↔
+      P (U.spectralMeasure f) :=
+  ⟨fun ⟨_, _, hmom, hP⟩ ↦ (U.eq_spectralMeasure_iff f).2 hmom ▸ hP,
+    fun hP ↦ ⟨_, inferInstance, U.integral_pow_spectralMeasure f, hP⟩⟩
 
 /-- The total mass of the spectral measure of `f` is `‖f‖²`. -/
 @[simp]

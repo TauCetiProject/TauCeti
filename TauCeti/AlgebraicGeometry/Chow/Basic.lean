@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
 public import TauCeti.Topology.LocallyFinite.Basic
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
+public import TauCeti.Topology.LocallyFinsupp.Supported
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
@@ -21,9 +22,11 @@ import TauCeti.RingTheory.KrullDimension.Quotient
 # Cycles of dimension `k`, rational equivalence and Chow groups
 
 This file defines the Chow groups `CH_k(X)` of a locally Noetherian scheme `X` as quotients of
-Mathlib's algebraic cycles by rational equivalence, following
-[Stacks, Section 42.19](https://stacks.math.columbia.edu/tag/02RV) and Fulton, *Intersection
-Theory*, §1.3.
+Mathlib's algebraic cycles by rational equivalence. Compare Fulton, *Intersection Theory*, §1.3,
+and [Stacks, Section 42.19](https://stacks.math.columbia.edu/tag/02RV). Stacks takes `X` locally of
+finite type over a base with a dimension function
+([Stacks, Situation 42.7.1](https://stacks.math.columbia.edu/tag/02QL)). Here we use the
+dimension of each point's closure, which can give a different grading.
 
 * `Chow.pointsOfDimension X k`: the points `x` of `X` whose closure has dimension `k`, that is,
   whose height for the specialization order (`x ≤ y ↔ y ⤳ x`) is the natural number `k`.
@@ -50,7 +53,8 @@ Theory*, §1.3.
   Local finiteness is imposed on the supports `|W_j|`, not merely on the principal cycles: an
   infinite family of copies of one subscheme with `r_j = 1` is not allowed.
 * `Chow.ChowGroup X k`: the Chow group `CH_k(X) = Z_k(X) / RatEquiv X k`, with the class map
-  `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`.
+  `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`. Chow groups in equal
+  dimensions are identified by `Chow.ChowGroup.congr`.
 
 No quasi-compactness or separation is imposed. For `X` locally of finite type over a field the
 dimension formula shows that every sum `Σ_j (i_j)_* div(r_j)` as above is itself a `k`-cycle, so
@@ -105,6 +109,17 @@ theorem mem_pointsOfDimension_spec_iff {R : Type*} [CommRing R] {d : ℕ} {p : P
 lemma pointsOfDimension_eq_empty_of_neg {k : ℤ} (hk : k < 0) : pointsOfDimension X k = ∅ :=
   Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨n, _, hn⟩ ↦ by omega
 
+variable {X} in
+/-- If an element `x` of a preorder, for instance a point of another scheme, has height at most `b`
+with `b + 1 < k`, then its height is less than that of a point of dimension `k` by more than one. -/
+lemma height_add_one_lt_height_of_mem_pointsOfDimension {P : Type*} [Preorder P] {x : P} {v : X}
+    {k : ℤ} {b : ℕ} (hv : v ∈ pointsOfDimension X k) (hb : height x ≤ b) (hbk : (b : ℤ) + 1 < k) :
+    height x + 1 < height v := by
+  obtain ⟨m, hm, rfl⟩ := mem_pointsOfDimension.mp hv
+  rw [hm]
+  refine (add_le_add_left hb 1).trans_lt ?_
+  exact_mod_cast hbk
+
 /-- The group `Z_k(X)` of `k`-cycles: algebraic cycles all of whose points with nonzero coefficient
 have dimension `k`. -/
 def cyclesOfDimension (k : ℤ) : AddSubgroup (AlgebraicCycle X ℤ) :=
@@ -121,14 +136,8 @@ variable {X} in
 /-- For a point `x` of dimension `k`, the cycle `n [x]` is a `k`-cycle. -/
 lemma single_mem_cyclesOfDimension [DecidableEq X] {k : ℤ} {x : X}
     (hx : x ∈ pointsOfDimension X k) (n : ℤ) :
-    Function.locallyFinsuppWithin.single x n ∈ cyclesOfDimension X k := by
-  rw [mem_cyclesOfDimension_iff]
-  intro y hy
-  have : y = x := by
-    by_contra h
-    exact hy (by simp [Function.locallyFinsuppWithin.single_apply, h])
-  subst this
-  exact hx
+    Function.locallyFinsuppWithin.single x n ∈ cyclesOfDimension X k :=
+  Function.locallyFinsuppWithin.single_mem_supported_iff.mpr (.inr hx)
 
 variable {X} in
 /-- For a closed point `x`, the cycle `n [x]` is a zero-cycle. -/
@@ -230,10 +239,15 @@ summands. -/
 lemma cycle_apply (x : X) : F.cycle x = ∑ᶠ j, F.component j x :=
   Function.locallyFinsupp.locallyFiniteSum_apply _ _ x
 
+/-- The cycle of a finite family is the sum of its components. -/
+lemma cycle_eq_sum [Fintype F.ι] : F.cycle = ∑ j, F.component j :=
+  Function.locallyFinsupp.locallyFiniteSum_eq_sum F.component F.locallyFinite_support_component
+
 /-- The family with the single member `(W, r)`, for an integral closed subscheme `i : W ⟶ X` of
 dimension `k + 1` and a nonzero rational function `r` on it. Its cycle is `i_* div r`
-(`RatEquivFamily.cycle_single`). -/
-def single {W : Scheme.{u}} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i]
+(`RatEquivFamily.cycle_single`). It is exposed because its index type is `PUnit`: a hypothesis on
+the members of a family is checked for it at the single member `(W, r)`. -/
+@[expose] def single {W : Scheme.{u}} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i]
     (hW : genericPoint W ∈ pointsOfDimension W (k + 1)) (r : W.functionFieldˣ) :
     RatEquivFamily X k where
   ι := PUnit
@@ -382,7 +396,14 @@ variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 
 /-- The subgroup `RatEquiv X k` of `k`-cycles rationally equivalent to zero: the cycles of the form
 `Σ_j (i j)_* div (r j)` for a locally finite family of integral closed subschemes `W j` of
-dimension `k + 1` and nonzero rational functions `r j` on them. -/
+dimension `k + 1` and nonzero rational functions `r j` on them.
+
+Only families whose cycle is itself a `k`-cycle contribute. This is automatic for `X` locally of
+finite type over a field, but not in general, because the dimension of a point is that of its
+closure. For example, on the affine line over `ℤ_[2]`, which has dimension `2`, the divisor of
+`2 * x - 1` is a closed point, of dimension `0`, so it gives no relation between `1`-cycles. In the
+definition of the Stacks project, where the grading comes from a dimension function, it gives
+one. -/
 def RatEquiv (k : ℤ) : AddSubgroup (cyclesOfDimension X k) where
   carrier := {α | ∃ F : RatEquivFamily X k, F.cycle = α}
   zero_mem' := ⟨RatEquivFamily.empty X k, RatEquivFamily.cycle_empty⟩
@@ -431,7 +452,9 @@ section ChowGroup
 
 variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 
-/-- The Chow group `CH_k(X)` of `k`-cycles modulo rational equivalence. -/
+/-- The Chow group `CH_k(X)` of `k`-cycles modulo rational equivalence. For `X` not locally of
+finite type over a field it can differ from the Chow group of the Stacks project; see
+`Chow.RatEquiv`. -/
 def ChowGroup (k : ℤ) : Type u :=
   cyclesOfDimension X k ⧸ RatEquiv X k
 
@@ -480,6 +503,50 @@ lemma lift_cycleClass {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension
 lemma hom_ext {k : ℤ} {A : Type*} [AddMonoid A] {f g : ChowGroup X k →+ A}
     (h : f.comp cycleClass = g.comp cycleClass) : f = g :=
   QuotientAddGroup.addMonoidHom_ext _ h
+
+/-- The identification of Chow groups in equal dimensions. It compares operations whose targets
+have dimensions that are equal but not syntactically so, such as `(m + n) + n'` and
+`m + (n + n')`. -/
+noncomputable def congr {k k' : ℤ} (h : k = k') : ChowGroup X k ≃+ ChowGroup X k' :=
+  QuotientAddGroup.congr _ _ (AddEquiv.addSubgroupCongr (congrArg (cyclesOfDimension X) h)) (by
+    subst h
+    exact AddSubgroup.map_id _)
+
+/-- `Chow.ChowGroup.congr` sends the class of a cycle to the class of any cycle in the target
+dimension with the same underlying cycle. -/
+lemma congr_cycleClass {k k' : ℤ} (h : k = k') {α : cyclesOfDimension X k}
+    {β : cyclesOfDimension X k'} (hαβ : (α : AlgebraicCycle X ℤ) = β) :
+    congr h (cycleClass α) = cycleClass β :=
+  congrArg cycleClass (Subtype.ext hαβ)
+
+/-- `Chow.ChowGroup.congr` sends the class of a cycle to the class of the same cycle, regarded in
+the target dimension. This is the simp normal form; `Chow.ChowGroup.congr_cycleClass` is the
+version for a given target cycle. -/
+@[simp]
+lemma congr_cycleClass_eq {k k' : ℤ} (h : k = k') (α : cyclesOfDimension X k) :
+    congr h (cycleClass α) = cycleClass ⟨(α : AlgebraicCycle X ℤ), h ▸ α.property⟩ :=
+  congr_cycleClass h rfl
+
+/-- `Chow.ChowGroup.congr` in a single dimension is the identity. -/
+@[simp]
+lemma congr_refl {k : ℤ} (h : k = k) : congr h = AddEquiv.refl (ChowGroup X k) := by
+  ext a
+  obtain ⟨α, rfl⟩ := cycleClass_surjective a
+  exact congr_cycleClass h rfl
+
+/-- The inverse of `Chow.ChowGroup.congr` is that of the reversed equality. -/
+@[simp]
+lemma congr_symm {k k' : ℤ} (h : k = k') :
+    (congr h).symm = (congr h.symm : ChowGroup X k' ≃+ ChowGroup X k) := by
+  subst h
+  simp
+
+/-- `Chow.ChowGroup.congr` is compatible with composition of equalities. -/
+@[simp]
+lemma congr_congr {k k' k'' : ℤ} (h : k = k') (h' : k' = k'') (a : ChowGroup X k) :
+    congr h' (congr h a) = congr (h.trans h') a := by
+  subst h h'
+  simp
 
 variable (X)
 

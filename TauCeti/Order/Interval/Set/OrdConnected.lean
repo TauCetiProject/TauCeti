@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.CompleteLattice.Defs
+public import Mathlib.Order.Cover
+public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Set.OrdConnected
 
 import Mathlib.Order.Lattice.Nat
@@ -25,9 +27,18 @@ entirely below the other. These facts are what make intersection graphs of order
 (interval graphs) chordal, with comparability graphs as complements.
 
 An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
-order-connected sets to order-connected sets. In a complete linear order, an order-connected set
-contains every point strictly between its infimum and its supremum; Mathlib's
+order-connected sets to order-connected sets, and it maps each closed interval `[a, b]` bijectively
+onto the interval between the images of `a` and `b`, so the two have equally many elements. A
+function `f` nondecreasing on an order-connected set that maps each closed interval `[c, d]` with
+ends in the set onto `[f c, f d]` also has order-connected image. If `f` maps each such `[c, d]`
+bijectively onto `[f c, f d]`, then it is strictly increasing on the set, and the image of the set
+is order-connected iff the set is. From any point of an order-connected set, one can move
+up to its least upper bound or down to its greatest lower bound while remaining in the set, though
+the bound itself need not belong to the set. In a complete linear order this gives every point
+strictly between its infimum and its supremum. Mathlib's
 `IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
+In any preorder, the covering relation of an order-connected set is that of the ambient order. Hence
+an order-connected set, for instance an interval, inherits any grading of the ambient order.
 
 For a family of order-connected sets and points `a ≤ b ≤ c ≤ d`, counting the members by which of
 the points they contain gives an inclusion–exclusion identity: this is how the rectangle measure of
@@ -41,12 +52,36 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
+* `Set.OrdConnected.coe_covBy_coe`: elements of an order-connected set cover each other in the
+  set exactly when they do in the ambient order.
+* `OrderEmbedding.ncard_Icc_apply`: an order embedding with order-connected range preserves
+  the cardinality of closed intervals.
+* `MonotoneOn.ordConnected_image_of_forall_surjOn_Icc`: images of order-connected sets under
+  nondecreasing functions that map closed intervals onto closed intervals.
+* `Set.strictMonoOn_of_forall_bijOn_Icc` and `Set.ordConnected_image_iff_of_forall_bijOn_Icc`: a
+  function that maps closed intervals `[c, d]` bijectively onto `[f c, f d]` is strictly increasing,
+  and the image of a set under it is order-connected iff the set is.
+* `Set.OrdConnected.Ico_subset_of_isLUB`, `Set.OrdConnected.Ioc_subset_of_isGLB`:
+  half-open intervals from a member to the supremum or infimum.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
+* `Set.OrdConnected.instGradeOrder`, `Set.Iic.instGradeMinOrder`, `Set.Ici.instGradeMaxOrder`: the
+  gradings of order-connected sets, principal ideals and principal filters by the ambient grade.
+* `Set.OrdConnected.mem_and_add_mem_of_forall_exists`,
+  `Set.OrdConnected.add_mem_of_forall_exists`: translates by `ε` lie in order-connected sets
+  `s` and `t` whose points `x` have points `y` of the other set with `y ≤ x + ε`, or with
+  `x ≤ y + ε`, as stated in each lemma.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
   order-connected sets containing given points `a ≤ b ≤ c ≤ d`.
 -/
 
 public section
+
+/-- In an order-connected set, one element covers another exactly when it does so in the ambient
+order. -/
+@[simp, norm_cast, to_dual self]
+theorem Set.OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {s : Set α}
+    [hs : s.OrdConnected] {a b : s} : (a : α) ⋖ b ↔ a ⋖ b :=
+  Set.OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ s)) (by simpa using hs)
 
 namespace Set
 
@@ -104,13 +139,81 @@ theorem OrdConnected.forall_lt_or_forall_gt_of_disjoint (hs : s.OrdConnected)
   · exact disjoint_left.1 hst hx (ht.out hb hy ⟨hbx, hxy⟩)
   · exact disjoint_left.1 hst (hs.out hx ha ⟨hxb.le, hba⟩) hb
 
+/-- An order-connected set contains the interval from any member up to, but excluding,
+its least upper bound. -/
+theorem OrdConnected.Ico_subset_of_isLUB (hs : s.OrdConnected) {a b : α}
+    (ha : a ∈ s) (hb : IsLUB s b) : Ico a b ⊆ s := by
+  intro x hx
+  obtain ⟨c, hc, hxc⟩ := (lt_isLUB_iff hb).1 hx.2
+  exact hs.out ha hc ⟨hx.1, hxc.le⟩
+
+/-- An order-connected set contains the interval from any member down to, but excluding,
+its greatest lower bound. -/
+theorem OrdConnected.Ioc_subset_of_isGLB (hs : s.OrdConnected) {a b : α}
+    (hb : b ∈ s) (ha : IsGLB s a) : Ioc a b ⊆ s :=
+  fun _ hx ↦ hs.dual.Ico_subset_of_isLUB (a := OrderDual.toDual b) hb ha ⟨hx.2, hx.1⟩
+
 /-- In a complete linear order, an order-connected set contains every point strictly between its
 infimum and its supremum. -/
 theorem OrdConnected.Ioo_sInf_sSup_subset {α : Type*} [CompleteLinearOrder α] {s : Set α}
     (hs : s.OrdConnected) : Ioo (sInf s) (sSup s) ⊆ s := fun _ hx ↦
   let ⟨_, hy, hyx⟩ := sInf_lt_iff.1 hx.1
-  let ⟨_, hz, hxz⟩ := lt_sSup_iff.1 hx.2
-  hs.out hy hz ⟨hyx.le, hxz.le⟩
+  hs.Ico_subset_of_isLUB hy (isLUB_sSup s) ⟨hyx.le, hx.2⟩
+
+section Grade
+
+variable {𝕆 α : Type*} [Preorder 𝕆] [Preorder α]
+
+/-- An order-connected set, for instance an interval, inherits the grading of its ambient order. -/
+instance OrdConnected.instGradeOrder [GradeOrder 𝕆 α] (S : Set α) [S.OrdConnected] :
+    GradeOrder 𝕆 S :=
+  .liftRight Subtype.val (Subtype.val_strictMono _) fun _ _ ↦ OrdConnected.coe_covBy_coe.2
+
+/-- The grade of an element of an order-connected set is its grade in the ambient order. -/
+@[simp, norm_cast]
+theorem OrdConnected.grade_coe [GradeOrder 𝕆 α] {S : Set α} [S.OrdConnected] (a : S) :
+    grade 𝕆 (a : α) = grade 𝕆 a := (rfl)
+
+/-- An element of a principal ideal is minimal there exactly when it is minimal in the whole
+order. -/
+@[to_dual (attr := simp) /-- An element of a principal filter is maximal there exactly when it is
+maximal in the whole order. -/]
+theorem Iic.isMin_coe {t : α} {a : Iic t} : IsMin (a : α) ↔ IsMin a :=
+  ⟨fun h _ hb ↦ h hb, fun h b hb ↦ h (b := ⟨b, hb.trans a.property⟩) hb⟩
+
+/-- A principal ideal inherits a grading in which minimal elements have minimal grades. -/
+@[to_dual /-- A principal filter inherits a grading in which maximal elements have maximal
+grades. -/]
+instance Iic.instGradeMinOrder [GradeMinOrder 𝕆 α] (t : α) : GradeMinOrder 𝕆 (Iic t) :=
+  .liftRight Subtype.val (Subtype.val_strictMono _) (fun _ _ ↦ OrdConnected.coe_covBy_coe.2)
+    fun _ ↦ Iic.isMin_coe.2
+
+end Grade
+
+/-- Let `s` and `t` be order-connected, suppose that every `x ∈ s` has some `y ∈ t` with
+`y ≤ x + ε`, and that every `x ∈ t` has some `y ∈ s` with `x ≤ y + ε`. If `x ≤ y`, `x ∈ s` and
+`y + ε ∈ t`, then `y ∈ s` and `x + ε ∈ t`. For sets of reals, this makes the partial identities
+`s_x → t_{x+ε}` between interval modules natural in `x`. -/
+theorem OrdConnected.mem_and_add_mem_of_forall_exists {α : Type*} [Add α] [Preorder α]
+    [AddRightMono α] [AddRightReflectLE α] {s t : Set α} {ε : α} (hs : s.OrdConnected)
+    (ht : t.OrdConnected) (h₁ : ∀ x ∈ s, ∃ y ∈ t, y ≤ x + ε) (h₂ : ∀ x ∈ t, ∃ y ∈ s, x ≤ y + ε)
+    {x y : α} (hxy : x ≤ y) (hx : x ∈ s) (hy : y + ε ∈ t) : y ∈ s ∧ x + ε ∈ t := by
+  obtain ⟨u, hu, hyu⟩ := h₂ _ hy
+  obtain ⟨v, hv, hvx⟩ := h₁ _ hx
+  exact ⟨hs.out hx hu ⟨hxy, (add_le_add_iff_right ε).1 hyu⟩,
+    ht.out hv hy ⟨hvx, (add_le_add_iff_right ε).2 hxy⟩⟩
+
+/-- Let `t` be order-connected, and suppose that every `x ∈ s` has some `y ∈ t` with `y ≤ x + ε`
+and some `z ∈ t` with `x ≤ z + ε`. If `x ∈ s` and `x + ε + ε ∈ s`, then `x + ε ∈ t`. For sets of
+reals, this makes the composite partial identity `s_x → t_{x+ε} → s_{x+2ε}` of interval modules
+the structure map of the interval module of `s`. -/
+theorem OrdConnected.add_mem_of_forall_exists {α : Type*} [Add α] [Preorder α]
+    [AddRightMono α] [AddRightReflectLE α] {s t : Set α} {ε : α} (ht : t.OrdConnected)
+    (h₁ : ∀ x ∈ s, ∃ y ∈ t, y ≤ x + ε) (h₂ : ∀ x ∈ s, ∃ y ∈ t, x ≤ y + ε) {x : α}
+    (hx : x ∈ s) (hx' : x + ε + ε ∈ s) : x + ε ∈ t := by
+  obtain ⟨u, hu, hux⟩ := h₁ _ hx
+  obtain ⟨v, hv, hxv⟩ := h₂ _ hx'
+  exact ht.out hu hv ⟨hux, (add_le_add_iff_right ε).1 hxv⟩
 
 /-- Inclusion–exclusion for a family of order-connected sets and points `a ≤ b ≤ c ≤ d`: the
 members containing `b` and `c` split into those containing `a` and `c`, those containing `b` and
@@ -152,4 +255,60 @@ theorem ordConnected_image {α β : Type*} [Preorder α] [Preorder β] (e : α �
   obtain ⟨w, rfl⟩ := he.out ⟨x, rfl⟩ ⟨y, rfl⟩ hz
   exact ⟨w, hs.out hx hy ⟨e.le_iff_le.1 hz.1, e.le_iff_le.1 hz.2⟩, rfl⟩
 
+/-- If an order embedding `f` has order-connected range, then the interval `[f a, f b]` has as many
+elements as `[a, b]`. -/
+theorem ncard_Icc_apply {α β : Type*} [Preorder α] [Preorder β] (f : α ↪o β)
+    (hf : (Set.range f).OrdConnected) (a b : α) :
+    (Set.Icc (f a) (f b)).ncard = (Set.Icc a b).ncard := by
+  rw [← f.image_Icc hf, Set.ncard_image_of_injective _ f.injective]
+
 end OrderEmbedding
+
+namespace MonotoneOn
+
+open Set
+
+/-- If `f` is nondecreasing on an order-connected set `s` and maps every closed interval `[c, d]`
+with `c < d` in `s` onto `[f c, f d]`, then `f '' s` is order-connected. -/
+theorem ordConnected_image_of_forall_surjOn_Icc {α β : Type*} [LinearOrder α] [PartialOrder β]
+    {f : α → β} {s : Set α} (hf : MonotoneOn f s)
+    (h : ∀ c ∈ s, ∀ d ∈ s, c < d → SurjOn f (Icc c d) (Icc (f c) (f d))) (hs : s.OrdConnected) :
+    (f '' s).OrdConnected := by
+  refine ⟨?_⟩
+  rintro _ ⟨c, hc, rfl⟩ _ ⟨d, hd, rfl⟩ y hy
+  rcases lt_or_ge c d with hcd | hdc
+  · exact image_mono (hs.out hc hd) (h c hc d hd hcd hy)
+  · exact ⟨c, hc, hy.1.antisymm (hy.2.trans (hf hd hc hdc))⟩
+
+end MonotoneOn
+
+namespace Set
+
+/-- If `f` maps every closed interval `[c, d]` with `c < d` in `s` bijectively onto `[f c, f d]`,
+then `f` is strictly increasing on `s`. -/
+theorem strictMonoOn_of_forall_bijOn_Icc {α β : Type*} [Preorder α] [PartialOrder β] {f : α → β}
+    {s : Set α} (h : ∀ c ∈ s, ∀ d ∈ s, c < d → BijOn f (Icc c d) (Icc (f c) (f d))) :
+    StrictMonoOn f s := fun c hc d hd hcd ↦
+  have hbij := h c hc d hd hcd
+  (hbij.mapsTo (left_mem_Icc.2 hcd.le)).2.lt_of_ne fun e ↦
+    hcd.ne (hbij.injOn (left_mem_Icc.2 hcd.le) (right_mem_Icc.2 hcd.le) e)
+
+/-- If `f` maps every closed interval `[c, d]` with `c < d` in `s` bijectively onto `[f c, f d]`,
+then `f '' s` is order-connected iff `s` is. -/
+theorem ordConnected_image_iff_of_forall_bijOn_Icc {α β : Type*} [LinearOrder α] [PartialOrder β]
+    {f : α → β} {s : Set α}
+    (h : ∀ c ∈ s, ∀ d ∈ s, c < d → BijOn f (Icc c d) (Icc (f c) (f d))) :
+    (f '' s).OrdConnected ↔ s.OrdConnected := by
+  have hf := strictMonoOn_of_forall_bijOn_Icc h
+  refine ⟨fun hs ↦ ⟨fun c hc d hd x hx ↦ ?_⟩,
+    hf.monotoneOn.ordConnected_image_of_forall_surjOn_Icc
+      fun c hc d hd hcd ↦ (h c hc d hd hcd).surjOn⟩
+  rcases (hx.1.trans hx.2).eq_or_lt with rfl | hcd
+  · rwa [← le_antisymm hx.1 hx.2]
+  have hbij := h c hc d hd hcd
+  have hfx := hbij.mapsTo hx
+  obtain ⟨y, hy, hyx⟩ := hs.out (mem_image_of_mem f hc) (mem_image_of_mem f hd) hfx
+  rw [← hyx] at hfx
+  rwa [← hbij.injOn ⟨(hf.le_iff_le hc hy).1 hfx.1, (hf.le_iff_le hy hd).1 hfx.2⟩ hx hyx]
+
+end Set

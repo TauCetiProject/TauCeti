@@ -20,9 +20,10 @@ manifold without boundary modelled on a finite-dimensional real inner product sp
 (`TauCeti.HolderSection.continuous_toSection`). This file sends `w` to the distributional section
 `TauCeti.BundleDistribution.ofSection` of its section
 (`TauCeti.HolderSection.toBundleDistribution`), which determines `w`
-(`TauCeti.HolderSection.toBundleDistribution_injective`), and shows that each evaluation
-`w ↦ toBundleDistribution w ψ` at a test `ψ` of the dual-density bundle `V →L |Λ|` is continuous
-(`TauCeti.HolderSection.continuous_toBundleDistribution_apply`).
+(`TauCeti.HolderSection.toBundleDistribution_injective`), also across different orders, exponents
+and atlases (`TauCeti.HolderSection.toBundleDistribution_eq_iff_toSection_eq`), and shows that each
+evaluation `w ↦ toBundleDistribution w ψ` at a test `ψ` of the dual-density bundle `V →L |Λ|` is
+continuous (`TauCeti.HolderSection.continuous_toBundleDistribution_apply`).
 
 The continuity holds since the evaluation of the distributional section of `w` at `ψ` is bounded
 by a multiple of the supremum of the readings of `w` in the charts of `A`
@@ -69,11 +70,20 @@ theorem toBundleDistribution_apply (w : HolderSection A k α) :
     toBundleDistribution A k α w = BundleDistribution.ofSection 𝓘(ℝ, E) F (toSection w) :=
   (rfl)
 
+/-- **Comparing Hölder spaces through distributional sections.** Elements of the Hölder spaces
+`C^{k,α}(V)` and `C^{k',α'}(V)` of two finite bundle atlases have the same distributional section
+exactly when they have the same underlying section. -/
+theorem toBundleDistribution_eq_iff_toSection_eq {A' : FiniteBundleAtlas E M F V} {k' : ℕ}
+    {α' : ℝ≥0} {w : HolderSection A k α} {w' : HolderSection A' k' α'} :
+    toBundleDistribution A k α w = toBundleDistribution A' k' α' w' ↔
+      toSection w = toSection w' := by
+  rw [toBundleDistribution_apply, toBundleDistribution_apply]
+  exact ⟨fun h ↦ BundleDistribution.ofSection_injective_of_continuous (continuous_toSection w)
+    (continuous_toSection w') h, fun h ↦ by rw [h]⟩
+
 /-- **Injectivity.** An element of `C^{k,α}(V)` is determined by its distributional section. -/
 theorem toBundleDistribution_injective : Function.Injective (toBundleDistribution A k α) :=
-  fun w w' h ↦ toSection_injective (BundleDistribution.ofSection_injective_of_continuous
-    (continuous_toSection w) (continuous_toSection w')
-    (by rwa [toBundleDistribution_apply, toBundleDistribution_apply] at h))
+  fun _ _ h ↦ toSection_injective (toBundleDistribution_eq_iff_toSection_eq.1 h)
 
 omit [FiniteDimensional ℝ F] in
 /-- **Continuity of the evaluations.** For every test `ψ` of the dual-density bundle, the evaluation

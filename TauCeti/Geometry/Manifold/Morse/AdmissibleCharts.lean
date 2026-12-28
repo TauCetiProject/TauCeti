@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.NormalizedChart
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
@@ -91,22 +93,24 @@ theorem IsMorse.exists_admissible_morseCharts [T2Space M] (hf : IsMorse I f) {c 
   set S := criticalPoints I f ∩ f ⁻¹' {c}
   have hS : S.Finite := hf.finite_criticalPoints_inter_level hδ.le hcompact
   have : Finite S := hS.to_subtype
-  obtain ⟨ε₁, hε₁, hε₁δ, hband⟩ := hf.exists_criticalPoints_inter_preimage_Icc_subset hδ hcompact
   obtain ⟨ψ, hdisj, hψ⟩ := exists_pairwise_disjoint_normalized_morseCharts hS
     (fun _ _ ↦ Eventually.of_forall fun _ ↦ hf.contMDiff.contMDiffAt)
     (fun x hx ↦ hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hx.1) hU
-  -- The finitely many chart targets are neighbourhoods of `0`, so they share a closed ball.
-  have htarget : ∀ᶠ v in 𝓝 0, ∀ p, v ∈ (ψ p).target := eventually_all.2 fun p ↦
-    (ψ p).open_target.mem_nhds ((hψ p).2.2.1 ▸ (ψ p).map_source (hψ p).1)
-  obtain ⟨r, hr, hrball⟩ := nhds_basis_closedBall.eventually_iff.1 htarget
-  refine ⟨min ε₁ (r ^ 2 / 2), lt_min hε₁ (by positivity), (min_le_left _ _).trans hε₁δ,
-    fun y ⟨hy, hyε⟩ ↦ hband ⟨hy, Icc_subset_Icc ?_ ?_ hyε⟩, ψ, hdisj, fun p ↦
-      ⟨(hψ p).1, (hψ p).2.1, (hψ p).2.2.1, fun v hv ↦ hrball (closedBall_subset_closedBall ?_ hv) p,
-        fun y hy ↦ p.property.2 ▸ (hψ p).2.2.2 y hy⟩⟩
-  · linarith [min_le_left ε₁ (r ^ 2 / 2)]
-  · linarith [min_le_left ε₁ (r ^ 2 / 2)]
-  · rw [Real.sqrt_le_left hr.le]
-    linarith [min_le_right ε₁ (r ^ 2 / 2)]
+  have hr : Tendsto (fun ε : ℝ ↦ √(2 * ε)) (𝓝[>] 0) (𝓝 0) := by
+    simpa using ((continuous_const.mul continuous_id).sqrt :
+      Continuous (fun ε : ℝ ↦ √(2 * ε))).continuousWithinAt (x := 0) (s := Ioi 0) |>.tendsto
+  have hw := ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset
+    hf.contMDiff.continuous.continuousOn hδ hcompact
+    ((hf.finite_criticalPoints_inter hcompact).image f)
+  obtain ⟨ε, ⟨hε, hεδ, -, hband⟩, hballs⟩ :=
+    hr.exists_mem_forall_closedBall_subset
+      (s := {ε | 0 < ε ∧ ε ≤ δ ∧ IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) ∧
+        criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ f ⁻¹' {c}}) hw.frequently
+      (x := fun _ ↦ 0) (U := fun p ↦ (ψ p).target) fun p ↦
+        (ψ p).open_target.mem_nhds ((hψ p).2.2.1 ▸ (ψ p).map_source (hψ p).1)
+  exact ⟨ε, hε, hεδ, hband, ψ, hdisj, fun p ↦
+    ⟨(hψ p).1, (hψ p).2.1, (hψ p).2.2.1, hballs p,
+      fun y hy ↦ p.property.2 ▸ (hψ p).2.2.2 y hy⟩⟩
 
 /-- **Admissible Morse charts on a compact band.** Let `f` be a Morse function on a Hausdorff
 manifold whose band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`. Then the critical points on
@@ -133,8 +137,8 @@ theorem IsMorse.exists_morseCharts_of_isCompact [T2Space M] (hf : IsMorse I f) {
   obtain ⟨hmem, -, hzero, hball, hψf⟩ := hψp
   exact ⟨(hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype, ε, hε, hεδ, ψ, hψ,
     fun p ↦ ⟨hmem p, hzero p⟩, hball, hψf,
-    hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
-      (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))),
+    hcompact.preimage_of_isClosed_subset hf.contMDiff.continuous isClosed_Icc
+      (Icc_subset_Icc (sub_le_sub_left hεδ c) (add_le_add_right hεδ c)),
     fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, hmem _⟩⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] in

@@ -8,7 +8,12 @@ module
 public import TauCeti.Algebra.Colimit.CommonStage
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 public import TauCeti.RingTheory.Huber.Pair
+public import TauCeti.RingTheory.Huber.Uniform
 public import TauCeti.RingTheory.IntegralClosure.DirectLimit
+
+import TauCeti.Algebra.Colimit.Ring.Basic
+import TauCeti.RingTheory.Huber.OpenIdeal
+import TauCeti.RingTheory.Huber.Pair.Uniform
 
 /-!
 # Directed colimits of Tate pairs
@@ -17,7 +22,8 @@ Let `(Aᵢ, tᵢⱼ)` be a directed system of topological rings with continuous 
 let `φᵢ : Aᵢ → L` be compatible ring homomorphisms exhibiting `L` as its colimit. Let `A₀ᵢ ⊆ Aᵢ`
 be open subrings (for instance compatible rings of definition), `L₀ ⊆ L` the union of their
 images, and `ϖ'` the image of a pseudouniformiser `ϖ` of some stage. This file makes `L` a Tate
-ring and the colimit of plus rings a ring of integral elements.
+ring and the colimit of plus rings a ring of integral elements, gives a criterion for `L` to be
+uniform, and constructs the morphisms of Huber pairs out of the colimit.
 
 * `L` is the localisation `L₀[1/ϖ']` (`TauCeti.Huber.DirectLimit.isLocalization_away`), so it
   carries the `ϖ'`-adic topology `TauCeti.Huber.awayTopology`, whose neighbourhoods of zero have
@@ -25,10 +31,18 @@ ring and the colimit of plus rings a ring of integral elements.
   `(L₀, ϖ' L₀)` is a pair of definition (`TauCeti.Huber.PairOfDefinition.ofIsPseudoUniformizer`).
 * For every group topology on `L` with this basis the maps `φᵢ` are continuous
   (`TauCeti.Huber.DirectLimit.continuous_of_hasBasis`), and the union `L⁺` of the images of plus
-  rings `Aᵢ⁺ ⊇ A₀ᵢ` is a ring of integral elements
-  (`TauCeti.Huber.DirectLimit.isRingOfIntegralElements_of_hasBasis`). So `(L, L⁺)` is a Huber
-  pair and the `φᵢ` are continuous ring homomorphisms carrying `Aᵢ⁺` into `L⁺`; when the stages
-  are Huber rings, they are morphisms of Huber pairs `(Aᵢ, Aᵢ⁺) → (L, L⁺)`.
+  rings `Aᵢ⁺` is a ring of integral elements if it contains `ϖ'ⁿ L₀` for some `n`, for instance if
+  `Aᵢ⁺ ⊇ A₀ᵢ` (`TauCeti.Huber.DirectLimit.isRingOfIntegralElements_of_hasBasis`). So `(L, L⁺)` is
+  a Huber pair and the `φᵢ` are continuous ring homomorphisms carrying `Aᵢ⁺` into `L⁺`; when the
+  stages are Huber rings, they are morphisms of Huber pairs `(Aᵢ, Aᵢ⁺) → (L, L⁺)`.
+* If the `A₀ᵢ` are integrally closed in the `Aᵢ` (for instance `A₀ᵢ = Aᵢ°`), then `L₀` is a ring
+  of integral elements of `L`
+  (`TauCeti.Huber.DirectLimit.isRingOfIntegralElements_ringOfDefinition_of_hasBasis`), so `L` is
+  uniform (`TauCeti.Huber.DirectLimit.isUniform_of_hasBasis`), whether or not the stages are.
+* A compatible family of morphisms of Huber pairs from Tate stages `(Aᵢ, Aᵢ⁺)` into a uniform
+  Huber pair `(B, B⁺)` induces a morphism out of the colimit pair
+  (`TauCeti.Huber.DirectLimit.pairLift`), which is determined by its restrictions to the stages
+  (`TauCeti.Huber.DirectLimit.hom_ext`).
 * An ideal of definition contained in `ϖ L₀` consists of images of topologically nilpotent
   elements of the stages
   (`TauCeti.Huber.exists_isTopologicallyNilpotent_eq_of_mem_idealOfDefinition`): an element `ϖ c`
@@ -51,8 +65,12 @@ spectrum of a colimit of Tate pairs with the inverse limit of the adic spectra.
 * `TauCeti.Huber.DirectLimit.isRingOfIntegralElements_of_hasBasis`: the colimit of the plus rings
   is a ring of integral elements.
 * `TauCeti.Huber.DirectLimit.isTateRing_of_hasBasis`: the colimit Tate-ring instance.
+* `TauCeti.Huber.DirectLimit.isUniform_of_hasBasis`: the colimit is uniform when the `A₀ᵢ` are
+  integrally closed.
 * `TauCeti.Huber.DirectLimit.pair`, `TauCeti.Huber.DirectLimit.pairHom`: the bundled colimit
   Huber pair and the morphisms into it from stage Huber pairs.
+* `TauCeti.Huber.DirectLimit.pairLift`, `TauCeti.Huber.DirectLimit.hom_ext`: the universal
+  property of the colimit pair among uniform Huber pairs.
 
 ## References
 
@@ -98,6 +116,16 @@ theorem exists_isTopologicallyNilpotent_eq_of_mem_idealOfDefinition
 namespace DirectLimit
 
 open Topology
+
+omit [Preorder ι] [IsDirectedOrder ι] [∀ i, TopologicalSpace (A i)] in
+/-- **Morphisms out of a colimit pair are determined on the stages.** -/
+theorem hom_ext [IsTopologicalRing L] [IsHuberRing L] {B : Type*} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [IsHuberRing B] {U : Pair L} {V : Pair B}
+    (hcover : ∀ x : L, ∃ i a, φ i a = x) {f g : Pair.Hom U V}
+    (h : ∀ i, f.toRingHom.comp (φ i) = g.toRingHom.comp (φ i)) : f = g :=
+  Pair.Hom.ext <| RingHom.ext fun x ↦ by
+    obtain ⟨i, a, rfl⟩ := hcover x
+    exact DFunLike.congr_fun (h i) a
 
 /-! ### The colimit of Tate pairs
 
@@ -182,26 +210,27 @@ private theorem isPowerBounded_map [IsTopologicalRing L] {j : ι} (hi₀j : i₀
 
 include hφt ht hA₀ hφA₀ hϖ hϖ' h in
 /-- **The colimit of plus rings is a ring of integral elements.** Let `Aᵢ⁺ ⊆ Aᵢ` be subrings
-integrally closed in `Aᵢ`, consisting of power-bounded elements, containing `A₀ᵢ` and preserved by
-the transition maps, and let `L⁺ ⊆ L` be the union of their images. If `L` is the colimit of the
-`Aᵢ` and `L₀` the union of the images of the `A₀ᵢ`, then `L⁺` is a ring of integral elements of
-`L` for the `ϖ'`-adic topology. So `(L, L⁺)` is a Huber pair, and the maps `φᵢ`, which are
+integrally closed in `Aᵢ`, consisting of power-bounded elements and preserved by the transition
+maps, and let `L⁺ ⊆ L` be the union of their images. If `L` is the colimit of the `Aᵢ` and `L⁺`
+contains `ϖ'ⁿ L₀` for some `n` (for instance `n = 0`, when `L₀` is the union of the images of the
+`A₀ᵢ` and `A₀ᵢ ⊆ Aᵢ⁺`), then `L⁺` is a ring of integral elements of `L` for the `ϖ'`-adic
+topology. So `(L, L⁺)` is a Huber pair, and the maps `φᵢ`, which are
 continuous by `continuous_of_hasBasis` and carry `Aᵢ⁺` into `L⁺`, are morphisms of Huber pairs
 `(Aᵢ, Aᵢ⁺) → (L, L⁺)` whenever the stages are Huber rings. -/
 theorem isRingOfIntegralElements_of_hasBasis [NonarchimedeanRing L]
     (hcover : ∀ x : L, ∃ i a, φ i a = x)
     (hker : ∀ i (a b : A i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
-    (hL₀ : ∀ x ∈ L₀, ∃ i, ∃ a ∈ A₀ i, φ i a = x) (Aplus : ∀ i, Subring (A i))
+    (Aplus : ∀ i, Subring (A i))
     [∀ i, IsIntegrallyClosedIn (Aplus i) (A i)] (hAplus : ∀ i, ∀ a ∈ Aplus i, IsPowerBounded a)
-    (hA₀plus : ∀ i, A₀ i ≤ Aplus i) (htplus : ∀ i j (h : i ≤ j), ∀ a ∈ Aplus i, t i j h a ∈ Aplus j)
+    (htplus : ∀ i j (h : i ≤ j), ∀ a ∈ Aplus i, t i j h a ∈ Aplus j)
     {Lplus : Subring L} (hφplus : ∀ i, ∀ a ∈ Aplus i, φ i a ∈ Lplus)
-    (hLplus : ∀ x ∈ Lplus, ∃ i, ∃ a ∈ Aplus i, φ i a = x) :
+    (hLplus : ∀ x ∈ Lplus, ∃ i, ∃ a ∈ Aplus i, φ i a = x)
+    {n : ℕ} (hL₀plus : ∀ x ∈ L₀, (ϖ' : L) ^ n * x ∈ Lplus) :
     IsRingOfIntegralElements Lplus where
-  isOpen := AddSubgroup.isOpen_mono (H₁ := L₀.toAddSubgroup) (H₂ := Lplus.toAddSubgroup)
-    (fun x hx ↦ by
-      obtain ⟨i, a, ha, rfl⟩ := hL₀ x hx
-      exact hφplus i a (hA₀plus i ha))
-    (isOpen_subring_of_hasBasis h)
+  isOpen := AddSubgroup.isOpen_of_mem_nhds Lplus.toAddSubgroup (g := 0) <|
+    Filter.mem_of_superset (h.mem_of_mem (i := n) trivial) fun x hx ↦ by
+      obtain ⟨y, rfl⟩ := mem_awayNhd.mp hx
+      simpa [Algebra.algebraMap_ofSubsemiring_apply] using hL₀plus y y.property
   isIntegrallyClosedIn :=
     TauCeti.DirectLimit.isIntegrallyClosedIn hφt hcover hker Aplus htplus hφplus hLplus
   le_powerBoundedSubring x hx := by
@@ -223,11 +252,12 @@ section Bundled
 
 variable [IsTopologicalRing L] (hcover : ∀ x : L, ∃ i a, φ i a = x)
   (hker : ∀ i (a b : A i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
-  (hL₀ : ∀ x ∈ L₀, ∃ i, ∃ a ∈ A₀ i, φ i a = x) (Aplus : ∀ i, Subring (A i))
+  (Aplus : ∀ i, Subring (A i))
   [∀ i, IsIntegrallyClosedIn (Aplus i) (A i)] (hAplus : ∀ i, ∀ a ∈ Aplus i, IsPowerBounded a)
-  (hA₀plus : ∀ i, A₀ i ≤ Aplus i) (htplus : ∀ i j (h : i ≤ j), ∀ a ∈ Aplus i, t i j h a ∈ Aplus j)
+  (htplus : ∀ i j (h : i ≤ j), ∀ a ∈ Aplus i, t i j h a ∈ Aplus j)
   {Lplus : Subring L} (hφplus : ∀ i, ∀ a ∈ Aplus i, φ i a ∈ Lplus)
   (hLplus : ∀ x ∈ Lplus, ∃ i, ∃ a ∈ Aplus i, φ i a = x)
+  {n : ℕ} (hL₀plus : ∀ x ∈ L₀, (ϖ' : L) ^ n * x ∈ Lplus)
 
 /-- The colimit Huber pair for the topology with basis `ϖ'ⁿ L₀`, with plus ring the union
 of the images of the stage plus rings. Its Huber structure is supplied by
@@ -238,21 +268,21 @@ def pair :
   letI := isTateRing_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
   { plus := Lplus
     isRingOfIntegralElements := isRingOfIntegralElements_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h
-      hcover hker hL₀ Aplus hAplus hA₀plus htplus hφplus hLplus }
+      hcover hker Aplus hAplus htplus hφplus hLplus hL₀plus }
 
 /-- The plus ring of the colimit pair is `Lplus`. -/
 @[simp]
 theorem pair_plus :
     letI := isTateRing_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
-    (pair hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover hker hL₀ Aplus hAplus hA₀plus htplus
-      hφplus hLplus).plus = Lplus := (rfl)
+    (pair hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover hker Aplus hAplus htplus
+      hφplus hLplus hL₀plus).plus = Lplus := (rfl)
 
 /-- The map from a stage Huber pair to the colimit pair. The source may have any ring of
 integral elements contained in the chosen stage plus ring. -/
 def pairHom (i : ι) [IsHuberRing (A i)] (S : Pair (A i)) (hS : S.plus ≤ Aplus i) :
     letI := isTateRing_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
-    Pair.Hom S (pair hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover hker hL₀ Aplus hAplus hA₀plus htplus
-      hφplus hLplus) :=
+    Pair.Hom S (pair hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover hker Aplus hAplus htplus
+      hφplus hLplus hL₀plus) :=
   letI := isTateRing_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
   { toRingHom := φ i
     continuous_toRingHom := continuous_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h i
@@ -262,12 +292,118 @@ def pairHom (i : ι) [IsHuberRing (A i)] (S : Pair (A i)) (hS : S.plus ≤ Aplus
 @[simp]
 theorem pairHom_toRingHom (i : ι) [IsHuberRing (A i)] (S : Pair (A i)) (hS : S.plus ≤ Aplus i) :
     letI := isTateRing_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
-    (pairHom hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover hker hL₀ Aplus hAplus hA₀plus htplus
-      hφplus hLplus i S hS).toRingHom = φ i := (rfl)
+    (pairHom hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover hker Aplus hAplus htplus
+      hφplus hLplus hL₀plus i S hS).toRingHom = φ i := (rfl)
 
 end Bundled
 
 end Tate
+
+/-! ### Uniformity of the colimit
+
+Let `A₀ᵢ ⊆ Aᵢ` be integrally closed subrings preserved by the transition maps, `L₀ ⊆ L` the union
+of their images and `ϖ'ⁿ L₀` a basis of neighbourhoods of zero in `L`. Neither a topology on the
+`A₀ᵢ` nor continuity of the transition maps is needed here. -/
+
+section Uniform
+
+variable [NonarchimedeanRing L] (A₀ : ∀ i, Subring (A i)) [∀ i, IsIntegrallyClosedIn (A₀ i) (A i)]
+  {L₀ : Subring L} (hφA₀ : ∀ i, ∀ a ∈ A₀ i, φ i a ∈ L₀) {ϖ' : L₀}
+  (h : (𝓝 (0 : L)).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (awayNhd ϖ' L n : Set L))
+  (hcover : ∀ x : L, ∃ i a, φ i a = x)
+  (hker : ∀ i (a b : A i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
+  (hL₀ : ∀ x ∈ L₀, ∃ i, ∃ a ∈ A₀ i, φ i a = x)
+  (htA₀ : ∀ i j (h : i ≤ j), ∀ a ∈ A₀ i, t i j h a ∈ A₀ j)
+
+omit [∀ i, TopologicalSpace (A i)] in
+include hφt hφA₀ h hcover hker hL₀ htA₀ in
+/-- **The union of integrally closed subrings of the stages is a ring of integral elements.** If
+the `A₀ᵢ` are integrally closed in the `Aᵢ` and preserved by the transition maps, and `L₀` is the
+union of their images, then `L₀` is a ring of integral elements of `L` for the `ϖ'`-adic
+topology. -/
+theorem isRingOfIntegralElements_ringOfDefinition_of_hasBasis : IsRingOfIntegralElements L₀ :=
+  { isOpen := isOpen_subring_of_hasBasis h
+    isIntegrallyClosedIn :=
+      TauCeti.DirectLimit.isIntegrallyClosedIn hφt hcover hker A₀ htA₀ hφA₀ hL₀
+    le_powerBoundedSubring := fun _ hx ↦
+      mem_powerBoundedSubring.mpr ((isBounded_subring_of_hasBasis h).isPowerBounded_of_mem hx) }
+
+omit [∀ i, TopologicalSpace (A i)] in
+include hφt hφA₀ h hcover hker hL₀ htA₀ in
+/-- **The colimit is uniform** when the `A₀ᵢ` are integrally closed in the `Aᵢ`, preserved by the
+transition maps, `L₀` is the union of their images and `ϖ'` is a unit of `L`. The stages need not
+be uniform: for Tate stages one may take `A₀ᵢ = Aᵢ°`. -/
+theorem isUniform_of_hasBasis (hu : IsUnit (ϖ' : L)) : IsUniform L :=
+  have hϖ' : IsPseudoUniformizer (ϖ' : L) :=
+    isPseudoUniformizer_iff.mpr ⟨hu, isTopologicallyNilpotent_algebraMap_of_hasBasis h⟩
+  ((isRingOfIntegralElements_ringOfDefinition_of_hasBasis hφt A₀ hφA₀ h hcover hker hL₀
+    htA₀).isUniform_iff_isBounded hϖ').mpr (isBounded_subring_of_hasBasis h)
+
+end Uniform
+
+/-! ### Morphisms out of the colimit
+
+Let the stages be Tate rings, `L₀` the union of the images of subrings `A₀ᵢ ⊆ Aᵢ` of power-bounded
+elements, and `ϖ'ⁿ L₀` a basis of neighbourhoods of zero in `L`, for the image `ϖ'` of a
+topologically nilpotent element of a stage. A compatible family of morphisms out of the stages
+into a uniform Huber pair then induces a continuous map out of `L`. -/
+
+section Lift
+
+variable [∀ i, IsTopologicalRing (A i)] [∀ i, IsTateRing (A i)] [IsTopologicalRing L]
+  [IsHuberRing L] {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
+  [IsHuberRing B] {S : ∀ i, Pair (A i)} {U : Pair L} {V : Pair B} (f : ∀ i, Pair.Hom (S i) V)
+  (hf : ∀ i j (h : i ≤ j) a, (f j).toRingHom (t i j h a) = (f i).toRingHom a)
+  (hcover : ∀ x : L, ∃ i a, φ i a = x)
+  (hker : ∀ i (a b : A i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
+
+variable [IsUniform B] {A₀ : ∀ i, Subring (A i)}
+  (hA₀ : ∀ i, ∀ a ∈ A₀ i, IsPowerBounded a) {L₀ : Subring L}
+  (hL₀ : ∀ x ∈ L₀, ∃ i, ∃ a ∈ A₀ i, φ i a = x)
+  {i₀ : ι} {ϖ : A i₀} (hϖ : IsTopologicallyNilpotent ϖ) {ϖ' : L₀} (hϖ' : (ϖ' : L) = φ i₀ ϖ)
+  (h : (𝓝 (0 : L)).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (awayNhd ϖ' L n : Set L))
+  (hU : ∀ x ∈ U.plus, ∃ i, ∃ a ∈ (S i).plus, φ i a = x)
+
+include hA₀ hL₀ hϖ hϖ' h in
+/-- The induced map is continuous: it carries `ϖ'ⁿ L₀` into `ϖⁿ B°`, and `B°` is bounded. -/
+private theorem continuous_liftOfExhaustive :
+    Continuous (Ring.DirectLimit.liftOfExhaustive hφt hcover hker
+      (fun i ↦ (f i).toRingHom) hf) := by
+  have hϖB : IsTopologicallyNilpotent (Ring.DirectLimit.liftOfExhaustive hφt hcover hker
+      (fun i ↦ (f i).toRingHom) hf (ϖ' : L)) := by
+    rw [hϖ', Ring.DirectLimit.liftOfExhaustive_map]
+    exact hϖ.map (f i₀).continuous_toRingHom
+  refine continuous_of_continuousAt_zero _ ?_
+  rw [ContinuousAt, map_zero, h.tendsto_left_iff]
+  intro W hW
+  obtain ⟨n, hn⟩ := (IsUniform.isBounded_powerBoundedSubring (A := B)).exists_pow_mul_subset hϖB hW
+  refine ⟨n, trivial, fun x hx ↦ ?_⟩
+  obtain ⟨⟨y, hy⟩, rfl⟩ := mem_awayNhd.mp hx
+  obtain ⟨i, a, ha, rfl⟩ := hL₀ y hy
+  refine hn ⟨_, rfl, (f i).toRingHom a, ?_, ?_⟩
+  · exact mem_powerBoundedSubring.mpr
+      ((hA₀ i a ha).map_of_isTateRing (f i).continuous_toRingHom.continuousAt)
+  · simp [Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- **The universal property of the colimit pair.** A compatible family of morphisms of Huber
+pairs `(Aᵢ, Aᵢ⁺) → (B, B⁺)` from Tate stages into a uniform Huber pair induces a morphism
+`(L, L⁺) → (B, B⁺)`, where `L⁺` is contained in the union of the images of the `Aᵢ⁺`. -/
+noncomputable def pairLift : Pair.Hom U V where
+  toRingHom := Ring.DirectLimit.liftOfExhaustive hφt hcover hker (fun i ↦ (f i).toRingHom) hf
+  continuous_toRingHom :=
+    continuous_liftOfExhaustive hφt f hf hcover hker hA₀ hL₀ hϖ hϖ' h
+  map_mem_plus x hx := by
+    obtain ⟨i, a, ha, rfl⟩ := hU x hx
+    rw [Ring.DirectLimit.liftOfExhaustive_map]
+    exact (f i).map_mem_plus a ha
+
+/-- The morphism induced by a compatible family restricts to the family on the stages. -/
+@[simp]
+theorem pairLift_toRingHom_map (i : ι) (a : A i) :
+    (pairLift hφt f hf hcover hker hA₀ hL₀ hϖ hϖ' h hU).toRingHom (φ i a) = (f i).toRingHom a :=
+  Ring.DirectLimit.liftOfExhaustive_map ..
+
+end Lift
 
 end DirectLimit
 

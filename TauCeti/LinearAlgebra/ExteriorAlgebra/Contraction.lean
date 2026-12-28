@@ -12,6 +12,7 @@ import Mathlib.Order.Fin.Tuple
 import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Reverse
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.Order.Hom.PowersetCard
 
@@ -45,7 +46,9 @@ and reversal multiply it by `(-1) ^ n` and `(-1) ^ (n.choose 2)` in rank `n`
 
 Every basis vector is the product of the exterior-algebra generators of its index set, in
 increasing order; for index sets with one or two elements this is also recorded in the explicit
-forms `TauCeti.ExteriorAlgebra.basis_singleton` and `TauCeti.ExteriorAlgebra.basis_pair`.
+forms `TauCeti.ExteriorAlgebra.basis_singleton` and `TauCeti.ExteriorAlgebra.basis_pair`. The
+product of distinct generators in any order is a basis vector up to sign, and a product with a
+repeated generator vanishes (`Module.Basis.exists_prod_map_ι_eq_smul_exteriorAlgebra`).
 
 Independently of a basis, `ExteriorAlgebra.contractLeft_map` states naturality under a linear
 map: pull back the contracting functional and then map the contracted element. This follows
@@ -293,6 +296,20 @@ theorem ι_mul_basis {I : Type w} [LinearOrder I]
   · have h := basis_singleton_mul_basis_erase b i (insert i s) (Finset.mem_insert_self i s)
     rwa [Finset.erase_insert hi] at h
 
+/-- **A product of basis vectors is an exterior basis vector up to sign**, and zero if a basis
+vector occurs twice. -/
+theorem _root_.Module.Basis.exists_prod_map_ι_eq_smul_exteriorAlgebra {I : Type w} [LinearOrder I]
+    (b : Module.Basis I R M) (l : List I) :
+    ∃ u : ℤˣ, (l.map fun i ↦ ExteriorAlgebra.ι R (b i)).prod =
+      if l.Nodup then u • b.ExteriorAlgebra l.toFinset else 0 := by
+  induction l with
+  | nil => exact ⟨1, by simp [b.exteriorAlgebra_eq_prod_map_sort]⟩
+  | cons i l ih =>
+    obtain ⟨u, hu⟩ := ih
+    refine ⟨u * basisEraseSign i (insert i l.toFinset), ?_⟩
+    rw [List.map_cons, List.prod_cons, hu]
+    by_cases hl : l.Nodup <;> by_cases hi : i ∈ l <;> simp [hl, hi, mul_smul_comm, mul_smul]
+
 /-- Contracting an exterior-basis vector erases the contracted coordinate, with the shuffle sign
 that moves that coordinate to the front; it is zero when the coordinate is absent. -/
 @[simp]
@@ -438,16 +455,11 @@ theorem contractLeft_ιMulti (d : Module.Dual R M) {n : ℕ} (v : Fin (n + 1) �
   induction n with
   | zero => simp [Algebra.algebraMap_eq_smul_one]
   | succ n ih =>
-    have hrem (i : Fin (n + 1)) : ExteriorAlgebra.ιMulti R (n + 1) (i.succ.removeNth v) =
-        ExteriorAlgebra.ι R (v 0) *
-          ExteriorAlgebra.ιMulti R n (i.removeNth (Matrix.vecTail v)) := by
-      rw [ExteriorAlgebra.ιMulti_succ_apply]
-      congr 2
-      ext j
-      simp [Matrix.vecTail, Fin.removeNth_apply, Fin.succ_succAbove_succ]
     rw [ExteriorAlgebra.ιMulti_succ_apply, contractLeft_ι_mul, ih, Fin.sum_univ_succ (n := n + 1),
       Finset.mul_sum]
-    simp [hrem, pow_succ, sub_eq_add_neg, Matrix.vecTail, Fin.tail,
+    simp_rw [ExteriorAlgebra.ιMulti_succ_removeNth_succ]
+    simp [pow_succ, sub_eq_add_neg, Matrix.vecTail,
+      Fin.tail,
       Function.comp_def]
 
 end TauCeti.ExteriorAlgebra

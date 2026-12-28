@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
@@ -35,12 +36,17 @@ the local rings of `X` (`AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_fiberι`), 
 coefficient is the degree of the principal cycle of `r` on `X_η`, a proper integral curve over
 `κ(η)`, which vanishes by `TauCeti.AlgebraicGeometry.AlgebraicCycle.degree_div`.
 
-This is the identity that makes proper pushforward of cycles compatible with rational equivalence
-along morphisms that contract the supporting subvarieties.
+The two cases together give the pushforward of the principal cycle of a function pulled back from
+`Y`: `f_* div(f^* r) = deg(f) • div r`, with `deg(f) = 0` when the fibres have positive dimension
+(`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap`). The case of equal dimensions is
+`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap_of_topologicalKrullDim_eq`.
+
+The vanishing is the identity that makes proper pushforward of cycles compatible with rational
+equivalence along morphisms that contract the supporting subvarieties.
 
 ## References
 
-* W. Fulton, *Intersection Theory*, 2nd ed. (1998), Proposition 1.4(a).
+* W. Fulton, *Intersection Theory*, 2nd ed. (1998), Proposition 1.4.
 * The Stacks Project, Section 42.20, [Tag 02S0](https://stacks.math.columbia.edu/tag/02S0).
 -/
 
@@ -154,5 +160,29 @@ theorem map_height_div_eq_zero (f : X ⟶ Y) [IsProper f] [IsDominant f]
     rw [map_height_div_apply_genericPoint k f r]
     exact _root_.TauCeti.AlgebraicGeometry.AlgebraicCycle.degree_div K _
   · exact map_height_div_apply_eq_zero k f hdim r hy
+
+/-- **Pushforward of the principal cycle of a pulled-back function.** Let `f : X ⟶ Y` be a proper
+dominant morphism of integral schemes, with `Y` locally of finite type over a field. For a nonzero
+rational function `r` on `Y`, `f_* div(f^* r) = deg(f) • div r`, where `deg(f)` is
+`[K(X) : K(Y)]` if this is finite and zero otherwise, that is, if the generic fibre of `f` has
+positive dimension. -/
+theorem map_height_div_functionFieldMap (f : X ⟶ Y) [IsProper f] [IsDominant f]
+    (r : Y.functionFieldˣ) :
+    haveI := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
+    haveI := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+    _root_.AlgebraicGeometry.AlgebraicCycle.map f height height
+      (div (Units.map f.functionFieldMap.hom.toMonoidHom r)) =
+        f.toRationalMap.topologicalDegree • div r := by
+  have := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
+  have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  by_cases hdim : topologicalKrullDim X = topologicalKrullDim Y
+  · exact f.map_height_div_functionFieldMap_of_topologicalKrullDim_eq k hdim r
+  · refine induced_over (Spec (.of k)) f fun {_ _ _} ↦ ?_
+    have hlt : topologicalKrullDim Y < topologicalKrullDim X :=
+      lt_of_le_of_ne (f.isClosedMap.specializingMap.topologicalKrullDim_le_of_surjective
+        f.surjective) (Ne.symm hdim)
+    have hdeg : f.toRationalMap.topologicalDegree = 0 :=
+      (RationalMap.topologicalDegree_eq_zero_iff k f.toRationalMap).mpr hdim
+    rw [map_height_div_eq_zero k f hlt, hdeg, zero_nsmul]
 
 end AlgebraicGeometry.Scheme.Hom

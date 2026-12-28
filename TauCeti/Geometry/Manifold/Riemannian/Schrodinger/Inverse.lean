@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Coercivity
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
@@ -89,6 +90,14 @@ omit [T2Space M] in
 theorem smoothSchrodinger_apply (V u : C^∞⟮I, M; ℝ⟯) (x : M) :
     smoothSchrodinger I M V u x = -laplaceBeltrami I u x + V x * u x := by
   simp [smoothSchrodinger]
+
+omit [T2Space M] in
+/-- The eigenfunctions of `-Δ + V` are the smooth solutions of `-Δu + V u = μ u`. -/
+theorem mem_eigenspace_smoothSchrodinger_iff {V u : C^∞⟮I, M; ℝ⟯} {μ : ℝ} :
+    u ∈ Module.End.eigenspace (smoothSchrodinger I M V) μ ↔
+      ∀ x, -laplaceBeltrami I u x + V x * u x = μ * u x := by
+  simp only [Module.End.mem_eigenspace_iff, ContMDiffMap.ext_iff, smoothSchrodinger_apply,
+    ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
 
 variable [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
 

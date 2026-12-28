@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -19,7 +20,9 @@ The index `m = [𝓞_K : b 𝓞_K]` is a positive integer lying in `b 𝓞_K`, s
 (`NumberField.FiniteAdeleRing.exists_natCast_mul_mem_integralAdeles_of_isCompact`). A single
 finite adele and finitely many finite adeles form compact sets, so the same holds for them
 (`NumberField.FiniteAdeleRing.exists_natCast_mul_mem_integralAdeles` and
-`NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles`).
+`NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles`). In particular every
+element of `(𝔸_f/Ô)ⁿ`, for finite `n`, is killed by a positive integer
+(`NumberField.FiniteAdeleRing.exists_nsmul_adeleQuotient_eq_zero`).
 -/
 
 public section
@@ -62,5 +65,14 @@ theorem exists_natCast_mul_forall_mem_integralAdeles {κ : Type*} [Finite κ] (a
   obtain ⟨m, hm, hma⟩ := exists_natCast_mul_mem_integralAdeles_of_isCompact
     (Set.finite_range a).isCompact
   exact ⟨m, hm, fun k ↦ hma _ ⟨k, rfl⟩⟩
+
+/-- Every element of `(𝔸_f/Ô)ⁿ`, for finite `n`, is killed by a positive integer. -/
+theorem exists_nsmul_adeleQuotient_eq_zero {κ : Type*} [Finite κ]
+    (l : κ → AdeleQuotient (𝓞 K) K) : ∃ m : ℕ, m ≠ 0 ∧ m • l = 0 := by
+  choose a ha using fun i ↦ Submodule.Quotient.mk_surjective _ (l i)
+  obtain ⟨m, hm, h⟩ := exists_natCast_mul_forall_mem_integralAdeles a
+  refine ⟨m, hm, ?_⟩
+  rw [← funext ha]
+  exact nsmul_mk_comp_eq_zero_iff.2 h
 
 end NumberField.FiniteAdeleRing

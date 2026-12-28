@@ -349,9 +349,8 @@ private theorem lowerSemicontinuous_logarithmicEnergyKernel_sub_toENNReal {V : �
     (hV : LowerSemicontinuous V) (a : ℝ) :
     LowerSemicontinuous (fun z ↦ (logarithmicEnergyKernel V z - (a : EReal)).toENNReal) := by
   simp only [sub_eq_add_neg, ← EReal.coe_neg]
-  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous
-    ((lowerSemicontinuous_logarithmicEnergyKernel hV).ereal_add lowerSemicontinuous_const)
-    (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h)
+  exact ((lowerSemicontinuous_logarithmicEnergyKernel hV).ereal_add
+    lowerSemicontinuous_const).ereal_toENNReal
 
 /-- A shift by any real lower bound for the kernel gives the same energy. -/
 theorem logarithmicEnergy_eq_lintegral_sub_add {V : ℝ → ℝ} (μ : ProbabilityMeasure ℝ)
@@ -893,9 +892,8 @@ theorem isGoodRateFunction_logarithmicEnergyRate {V : ℝ → ℝ} (hV : LowerSe
   constructor
   · rw [funext (logarithmicEnergyRate_eq_sub_toReal_iInf hfin)]
     simp only [sub_eq_add_neg, ← EReal.coe_neg]
-    apply EReal.continuous_toENNReal.comp_lowerSemicontinuous _
-      (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h)
-    exact (lowerSemicontinuous_logarithmicEnergy hV).ereal_add lowerSemicontinuous_const
+    exact ((lowerSemicontinuous_logarithmicEnergy hV).ereal_add
+      lowerSemicontinuous_const).ereal_toENNReal
   · intro α hα
     simpa only [logarithmicEnergyRate_le_iff, ← hm, ← EReal.coe_ennreal_toReal hα,
       ← EReal.coe_add] using isCompact_sublevel_logarithmicEnergy hV hconf (α.toReal + m)

@@ -63,6 +63,9 @@ No commutativity of `R` is assumed; the order of the products `c * v b` and `v a
 * `TauCeti.IndexedSteinbergGroup.x_mem_normalizer_range_colHom`,
   `TauCeti.IndexedSteinbergGroup.x_mem_normalizer_range_rowHom`: hence `x_{ab}(c)` normalizes both
   root subgroups.
+* `TauCeti.IndexedSteinbergGroup.range_mapIndex_le_normalizer_range_colHom`,
+  `TauCeti.IndexedSteinbergGroup.range_mapIndex_le_normalizer_range_rowHom`: so does the image of
+  the Steinberg group of any index type embedded in the complement of `t`.
 * `TauCeti.IndexedSteinbergGroup.map_colHom`, `TauCeti.IndexedSteinbergGroup.mapIndex_colHom`,
   `TauCeti.IndexedSteinbergGroup.transposeOp_colHom`, and their row versions: compatibility with
   ring homomorphisms, with index embeddings (which extend vectors by zero), and with the
@@ -339,6 +342,24 @@ theorem x_mem_normalizer_range_rowHom {a b : ι} (hab : a ≠ b) (hat : a ≠ t)
   refine x_mem_normalizer_of_conj_mem hab (fun c ↦ ?_) c
   rintro _ ⟨v, rfl⟩
   exact ⟨_, (x_mul_rowHom_mul_inv hab hat hbt c v.toAdd).symm⟩
+
+/-- If an index embedding `e` avoids `t`, then the image of `St_κ(R)` in `St_ι(R)` normalizes the
+column root subgroup at `t`. -/
+theorem range_mapIndex_le_normalizer_range_colHom (e : κ ↪ ι) (ht : t ∉ Set.range e) :
+    (mapIndex (R := R) e).range ≤
+      Subgroup.normalizer ((colHom (R := R) t).range : Set (IndexedSteinbergGroup ι R)) :=
+  range_le_iff.2 fun i j hij a ↦ by
+    rw [mapIndex_x]
+    exact x_mem_normalizer_range_colHom _ (fun h ↦ ht ⟨i, h⟩) (fun h ↦ ht ⟨j, h⟩) a
+
+/-- If an index embedding `e` avoids `t`, then the image of `St_κ(R)` in `St_ι(R)` normalizes the
+row root subgroup at `t`. -/
+theorem range_mapIndex_le_normalizer_range_rowHom (e : κ ↪ ι) (ht : t ∉ Set.range e) :
+    (mapIndex (R := R) e).range ≤
+      Subgroup.normalizer ((rowHom (R := R) t).range : Set (IndexedSteinbergGroup ι R)) :=
+  range_le_iff.2 fun i j hij a ↦ by
+    rw [mapIndex_x]
+    exact x_mem_normalizer_range_rowHom _ (fun h ↦ ht ⟨i, h⟩) (fun h ↦ ht ⟨j, h⟩) a
 
 /-! ### Functoriality -/
 

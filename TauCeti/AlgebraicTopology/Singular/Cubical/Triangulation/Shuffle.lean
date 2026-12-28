@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Chains
-public import TauCeti.AlgebraicTopology.Singular.Shuffle
+public import TauCeti.AlgebraicTopology.Singular.ModuleChains.HomologyCross
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 
 /-!
@@ -17,8 +17,9 @@ require or assert a tensor product on modules over a noncommutative coefficient 
 
 ## Main definitions and results
 
-* `TauCeti.integralShuffleStep`: native integral shuffle with the positive interval, followed
-  by the coefficient unitor and coordinate concatenation.
+* `TauCeti.integralShuffleStep`: the cross product of singular chains
+  (`TopCat.singularChainsCross`) with the positive interval, followed by coordinate
+  concatenation.
 * `TauCeti.iteratedIntegralShuffle`: the literal left-associated iteration starting at a point.
 * `TauCeti.iteratedIntegralShuffle_eq_orderedChain`: its equality, in every degree, with
   the positive permutation sum on the universal coordinate cube.
@@ -147,22 +148,20 @@ lemma snocMap_apply (n : ℕ) (z : (Fin n → unitInterval) × unitInterval) :
 
 /-- Each native prism simplex becomes the stated staircase simplex in the cube. -/
 private lemma classified_prism {n : ℕ} (r : Fin (n + 1)) (π : Perm (Fin n)) :
-    ((SSet.yonedaEquiv.symm
-        (((TopCat.of (Fin n → unitInterval)).toSSetObjEquiv _).symm (staircaseSimplex π)) ⊗ₘ
-      SSet.yonedaEquiv.symm (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
-          (ContinuousMap.id unitInterval))) ≫
-      Functor.LaxMonoidal.μ TopCat.toSSet _ _ ≫ TopCat.toSSet.map (snocMap n)).app _
-      (SSet.prodStdSimplex₁.nonDegenerateEquiv r).val =
+    (TopCat.toSSet.map (snocMap n)).app _ ((Functor.LaxMonoidal.μ TopCat.toSSet _ _).app _
+      (((TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval))).σ r
+          (((TopCat.of (Fin n → unitInterval)).toSSetObjEquiv _).symm (staircaseSimplex π)),
+        (TopCat.toSSet.obj (TopCat.of unitInterval)).map (SSet.stdSimplex.objEquiv
+          (SSet.stdSimplex.objMk₁.{0} r.succ.castSucc)).op
+          (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval) (ContinuousMap.id unitInterval))) :
+        (TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval)) ⊗
+          TopCat.toSSet.obj (TopCat.of unitInterval)) _⦋n + 1⦌)) =
         ((TopCat.of (Fin (n + 1) → unitInterval)).toSSetObjEquiv _).symm
           (staircaseSimplex ((snocFin r π.symm).symm)) := by
-  -- The native enumeration has precisely the degeneracy and interval projections.
-  have he : (SSet.prodStdSimplex₁.nonDegenerateEquiv r).val =
-      ((SSet.stdSimplex.objEquiv.symm (SimplexCategory.σ r),
-        SSet.stdSimplex.objMk₁ r.succ.castSucc) : ((Δ[n] : SSet.{0}) ⊗ Δ[1]) _⦋n + 1⦌) := by
-    apply Prod.ext
-    · exact SSet.prodStdSimplex₁.nonDegenerateEquiv_fst r
-    · exact SSet.prodStdSimplex₁.nonDegenerateEquiv_snd r
-  rw [he]
+  -- The degeneracy `σ r` and the vertex map of the interval simplex are the actions of the maps
+  -- classifying the two simplices.
+  rw [SimplicialObject.σ_def, ← SSet.yonedaEquiv_symm_app_objEquiv_symm,
+    ← SSet.yonedaEquiv_symm_app_objEquiv_symm, Equiv.symm_apply_apply]
   apply ((TopCat.of (Fin (n + 1) → unitInterval)).toSSetObjEquiv _).injective
   apply ContinuousMap.ext
   intro w
@@ -194,80 +193,31 @@ private lemma classified_prism {n : ℕ} (r : Fin (n + 1)) (π : Perm (Fin n)) :
     exact (staircaseSimplex_prism_castSucc r π w j).symm
 
 
-/-- One actual integral shuffle with the positive interval, with the coefficient tensor
-identified with `ℤ` by its native unitor, followed by coordinate concatenation. -/
+/-- One actual integral shuffle with the positive interval: the cross product of singular chains
+with the identity `1`-simplex of the interval, followed by coordinate concatenation. -/
 def integralShuffleStep (n : ℕ) :
     (((TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval))).chainComplex
       (ModuleCat.of ℤ ℤ)).X n) →+
     (((TopCat.toSSet.obj (TopCat.of (Fin (n + 1) → unitInterval))).chainComplex
-      (ModuleCat.of ℤ ℤ)).X (n + 1)) where
-  toFun a := ((SSet.chainComplexMap (TopCat.toSSet.map (snocMap n))
-    (ModuleCat.of ℤ ℤ)).f (n + 1)).hom
-      (((((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
-        (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
-          (TopCat.toSSet.obj ((TopCat.of (Fin n → unitInterval)) ⊗ TopCat.of unitInterval))).f
-          (n + 1)).hom
-        (((TopCat.shuffle _ _ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ))).f
-          (n + 1)).hom
-          ((ιTensorObj ((TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval))).chainComplex
-            (ModuleCat.of ℤ ℤ)) ((TopCat.toSSet.obj (TopCat.of unitInterval)).chainComplex
-            (ModuleCat.of ℤ ℤ)) n 1 (n + 1) rfl).hom
-            (a ⊗ₜ[ℤ] ((TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-              (R := ModuleCat.of ℤ ℤ) (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
-                (ContinuousMap.id unitInterval))).hom 1))))
-  map_zero' := by
-    simp only [TensorProduct.zero_tmul, map_zero]
-  map_add' a b := by
-    simp only [TensorProduct.add_tmul, map_add]
+      (ModuleCat.of ℤ ℤ)).X (n + 1)) :=
+  ((SSet.chainComplexMap (TopCat.toSSet.map (snocMap n)) (ModuleCat.of ℤ ℤ)).f
+    (n + 1)).hom.toAddMonoidHom.comp <| (LinearMap.evalAddMonoidHom (σ₁₂ := RingHom.id ℤ)
+      (simplexChain (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
+        (ContinuousMap.id unitInterval)) 1)).comp
+    (TopCat.singularChainsCross ℤ (TopCat.of (Fin n → unitInterval)) (TopCat.of unitInterval)
+      n 1 (n + 1) rfl).toAddMonoidHom
 
-/-- The native binary shuffle formula, with its actual prism simplices. -/
-private lemma shuffle_prism (n : ℕ) (π : Perm (Fin n)) :
-    ((TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval))).ιChainComplex
-      (((TopCat.of (Fin n → unitInterval)).toSSetObjEquiv _).symm (staircaseSimplex π)) ⊗ₘ
-      (TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-        (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
-          (ContinuousMap.id unitInterval))) ≫
-      ιTensorObj _ _ n 1 (n + 1) rfl ≫
-      (TopCat.shuffle _ _ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ))).f (n + 1) =
-    ∑ r : Fin (n + 1), ((-1 : ℤ) ^ (n + (r : ℕ))) •
-      (TopCat.toSSet.obj
-        ((TopCat.of (Fin n → unitInterval)) ⊗ TopCat.of unitInterval)).ιChainComplex
-        (((SSet.yonedaEquiv.symm
-          (((TopCat.of (Fin n → unitInterval)).toSSetObjEquiv _).symm (staircaseSimplex π)) ⊗ₘ
-          SSet.yonedaEquiv.symm (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
-          (ContinuousMap.id unitInterval))) ≫
-          Functor.LaxMonoidal.μ TopCat.toSSet _ _).app _
-          (SSet.prodStdSimplex₁.nonDegenerateEquiv r).val) := by
-  rw [TopCat.ιChainComplex_tensorHom_ιChainComplex_shuffle_f,
-    SSet.shuffleChain_right_interval]
-  simp only [Preadditive.sum_comp, Preadditive.zsmul_comp]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  exact congrArg (fun f ↦ ((-1 : ℤ) ^ (n + (r : ℕ))) • f)
-    (SSet.ι_chainComplexMap_f _ _ _ _ _)
-
-/-- Evaluate one literal integral shuffle step on a native singular generator, including the
-coefficient unitor and coordinate concatenation. -/
-lemma integralShuffleStep_apply_ι (n : ℕ)
-  (x : (TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval))) _⦋n⦌) : integralShuffleStep n
-    (((TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval))).ιChainComplex
-      (R := ModuleCat.of ℤ ℤ)
-      x).hom 1) =
-    ((λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv ≫
-      ((TopCat.toSSet.obj _).ιChainComplex
-        x ⊗ₘ
-        (TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-          (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
-            (ContinuousMap.id unitInterval))) ≫
-      ιTensorObj _ _ n 1 (n + 1) rfl ≫
-      (TopCat.shuffle _ _ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ))).f (n + 1) ≫
-      ((((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
-        (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
-          (TopCat.toSSet.obj ((TopCat.of (Fin n → unitInterval)) ⊗ TopCat.of unitInterval))).f
-            (n + 1)) ≫
-      (SSet.chainComplexMap (TopCat.toSSet.map (snocMap n))
-        (ModuleCat.of ℤ ℤ)).f (n + 1)).hom 1 := by
-  -- The coefficient unitor inverse sends `1` to `1 ⊗ 1`, and tensor maps act factorwise.
-  rfl
+/-- A shuffle step is the cross product with the identity `1`-simplex of the interval, followed
+by coordinate concatenation. -/
+lemma integralShuffleStep_apply (n : ℕ)
+    (a : ((TopCat.toSSet.obj (TopCat.of (Fin n → unitInterval))).chainComplex
+      (ModuleCat.of ℤ ℤ)).X n) :
+    integralShuffleStep n a = ((SSet.chainComplexMap (TopCat.toSSet.map (snocMap n))
+      (ModuleCat.of ℤ ℤ)).f (n + 1)).hom
+        (TopCat.singularChainsCross ℤ (TopCat.of (Fin n → unitInterval)) (TopCat.of unitInterval)
+          n 1 (n + 1) rfl a (simplexChain (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
+            (ContinuousMap.id unitInterval)) 1)) :=
+  (rfl)
 
 /-- One integral shuffle inserts the interval at each possible ordered step. -/
 private lemma integralShuffleStep_simplex (n : ℕ) (π : Perm (Fin n)) :
@@ -280,44 +230,15 @@ private lemma integralShuffleStep_simplex (n : ℕ) (π : Perm (Fin n)) :
           (R := ModuleCat.of ℤ ℤ)
           (((TopCat.of (Fin (n + 1) → unitInterval)).toSSetObjEquiv _).symm
             (staircaseSimplex ((snocFin r π.symm).symm)))).hom 1 := by
-  let A := (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
-    (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
-      (TopCat.toSSet.obj ((TopCat.of (Fin n → unitInterval)) ⊗ TopCat.of unitInterval)))
-  let B := SSet.chainComplexMap (TopCat.toSSet.map (snocMap n)) (ModuleCat.of ℤ ℤ)
-  let f := (SSet.yonedaEquiv.symm
-    (((TopCat.of (Fin n → unitInterval)).toSSetObjEquiv _).symm (staircaseSimplex π)) ⊗ₘ
-      SSet.yonedaEquiv.symm (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval)
-          (ContinuousMap.id unitInterval))) ≫
-    Functor.LaxMonoidal.μ TopCat.toSSet _ _
-  let z (r : Fin (n + 1)) : ((Δ[n] : SSet.{0}) ⊗ Δ[1]) _⦋n + 1⦌ :=
-    (SSet.prodStdSimplex₁.nonDegenerateEquiv r).val
-  have hz (r : Fin (n + 1)) : (TopCat.toSSet.map (snocMap n)).app _ (f.app _ (z r)) =
-      ((TopCat.of (Fin (n + 1) → unitInterval)).toSSetObjEquiv _).symm
-        (staircaseSimplex ((snocFin r π.symm).symm)) := classified_prism r π
-  have ht (r : Fin (n + 1)) :
-      (TopCat.toSSet.obj _).ιChainComplex (f.app _ (z r)) ≫ A.f (n + 1) ≫ B.f (n + 1) =
-        (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom ≫
-          (TopCat.toSSet.obj _).ιChainComplex
-            (((TopCat.of (Fin (n + 1) → unitInterval)).toSSetObjEquiv _).symm
-              (staircaseSimplex ((snocFin r π.symm).symm))) := by
-    calc
-      _ = (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom ≫
-          (TopCat.toSSet.obj _).ιChainComplex (f.app _ (z r)) ≫ B.f (n + 1) := by
-        exact SSet.ιChainComplex_chainComplexFunctor_map_app_f_assoc _ _ _
-      _ = _ := by
-        exact congrArg ((λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom ≫ ·)
-          ((SSet.ι_chainComplexMap_f _ _ _ _ _).trans (congrArg _ (hz r)))
-  have h := congrArg (fun g ↦ g ≫ A.f (n + 1) ≫ B.f (n + 1)) (shuffle_prism n π)
-  simp only [Preadditive.sum_comp, Preadditive.zsmul_comp] at h
-  have hfold := h.trans (Finset.sum_congr rfl fun r _ ↦
-    congrArg (fun g ↦ ((-1 : ℤ) ^ (n + (r : ℕ))) • g) (ht r))
-  have hunit := congrArg ((λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv ≫ ·) hfold
-  simp only [Preadditive.comp_sum, Preadditive.comp_zsmul, ← Category.assoc,
-    Iso.inv_hom_id, Category.id_comp] at hunit
-  have he := congrArg (fun g ↦ g.hom (1 : ℤ)) hunit
-  rw [integralShuffleStep_apply_ι]
-  simpa only [ModuleCat.hom_sum, ModuleCat.hom_zsmul,
-    ← LinearMap.evalAddMonoidHom_apply, map_sum, map_zsmul, Category.assoc] using he
+  rw [integralShuffleStep_apply, TopCat.singularChainsCross_simplexChain_one]
+  refine (map_sum _ _ _).trans (Finset.sum_congr rfl fun r _ ↦
+    (map_zsmul _ _ _).trans (congrArg _ ?_))
+  -- The chain of a prism simplex is carried by coordinate concatenation to the chain of its image,
+  -- which is the staircase simplex.
+  exact (congrArg (fun g ↦ g.hom (1 : ℤ)) (SSet.ι_chainComplexMap_f
+    (f := TopCat.toSSet.map (snocMap n)) (R := ModuleCat.of ℤ ℤ) (n := n + 1) (x := _))).trans
+      (congrArg (fun s ↦ ((TopCat.toSSet.obj _).ιChainComplex (R := ModuleCat.of ℤ ℤ) s).hom 1)
+        (classified_prism r π))
 
 /-- A shuffle step takes the actual integral ordered `n`-cube to the ordered `(n+1)`-cube. -/
 lemma integralShuffleStep_orderedChain (n : ℕ) :

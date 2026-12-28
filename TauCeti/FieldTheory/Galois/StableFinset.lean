@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.BigOperators
-public import TauCeti.Algebra.Polynomial.Lifts
-public import TauCeti.FieldTheory.Galois.FixedField
+public import TauCeti.FieldTheory.Galois.StableFinset.Basic
 import Mathlib.Algebra.Group.Action.Pointwise.Finset
-import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 
 /-!
 # Products of linear factors over Galois-stable finite sets
@@ -30,8 +27,6 @@ two factors that are conjugate over a quadratic extension.
 
 ## Main results
 
-* `Finset.prod_X_sub_C_mem_lifts_fixedField`: if every element of a group `U` of automorphisms
-  maps `s` to itself, the product over `s` has coefficients in the fixed field of `U`.
 * `Finset.prod_X_sub_C_mem_lifts_of_forall_smul_eq`: for a Galois extension, if every
   automorphism maps `s` to itself, the product over `s` has coefficients in `K`.
 * `Finset.prod_X_sub_C_mem_lifts_or_exists_finrank_eq_two`: for a pair `{s, t}` that the Galois
@@ -54,15 +49,6 @@ open scoped Pointwise
 namespace Finset
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [DecidableEq L]
-
-/-- If every element of a group `U` of automorphisms of `L / K` maps `s` to itself, then the
-product of `X - y` over `s` has its coefficients in the fixed field of `U`. -/
-theorem prod_X_sub_C_mem_lifts_fixedField (s : Finset L) {U : Subgroup (L ≃ₐ[K] L)}
-    (hs : ∀ σ ∈ U, σ • s = s) : ∏ y ∈ s, (X - C y) ∈ lifts (algebraMap (fixedField U) L) := by
-  refine mem_lifts_of_forall_map_eq (S := (fun σ : L ≃ₐ[K] L ↦ (σ : L →+* L)) '' (U : Set _))
-    (fun c hc ↦ ⟨⟨c, (mem_fixedField_iff _ _).mpr fun σ hσ ↦ hc _ ⟨σ, hσ, rfl⟩⟩, rfl⟩) ?_
-  rintro _ ⟨σ, hσ, rfl⟩
-  rw [s.map_prod_X_sub_C_smul, hs σ hσ]
 
 /-- For a Galois extension `L / K`, if every automorphism maps `s` to itself, then the product
 of `X - y` over `s` has its coefficients in `K`. -/

@@ -17,10 +17,10 @@ roots of unity the transition maps are surjective
 (`TauCeti.PadicTateTwist.tateModuleTransition_surjective`), hence so is the projection
 (`TauCeti.PadicTateTwist.proj_surjective`), and the general Tate-module isomorphism
 `TauCeti.TateModule.quotientEquivLevel` gives
-`ℤ_p(1) / p^n ≅ μ_{p^n}(K)` (`TauCeti.PadicTateTwist.quotientEquivRootsOfUnity`). For a field
-extension `K / F`, the projection intertwines the Galois action on `ℤ_p(1)` with the action of
-`Gal(K / F)` on `μ_{p^n}(K)` (`TauCeti.PadicTateTwist.proj_galoisRepresentation`), so the
-isomorphism is Galois-equivariant
+`ℤ_p(1) / p^n ≅ μ_{p^n}(K)` (`TauCeti.PadicTateTwist.quotientEquivRootsOfUnity`). The
+projection intertwines the actions of the automorphisms of an `F`-algebra `K` on `ℤ_p(1)` and on
+`μ_{p^n}(K)` (`TauCeti.PadicTateTwist.proj_galois_smul`), so the isomorphism is equivariant; for a
+field extension `K / F` this is Galois-equivariance
 (`TauCeti.PadicTateTwist.quotientEquivRootsOfUnity_galoisRepresentation`).
 
 ## Main definitions
@@ -33,11 +33,12 @@ isomorphism is Galois-equivariant
   `proj n` is `p^n ℤ_p(1)`.
 * `TauCeti.PadicTateTwist.tateModuleTransition_surjective`,
   `TauCeti.PadicTateTwist.proj_surjective`: the transition maps and `proj n` are surjective.
+* `TauCeti.PadicTateTwist.mem_zmultiples_proj`: the components of a generator of `ℤ_p(1)` generate
+  the groups `μ_{p^n}`.
 * `TauCeti.PadicTateTwist.natCard_quotient_range_nsmulAddMonoidHom`: `ℤ_p(1) / p^n` has `p^n`
   elements.
-* `TauCeti.PadicTateTwist.proj_galoisRepresentation`: `proj n` is Galois-equivariant.
-* `TauCeti.PadicTateTwist.quotientEquivRootsOfUnity_galoisRepresentation`: so is the quotient
-  isomorphism.
+* `TauCeti.PadicTateTwist.quotientEquivRootsOfUnity_galoisRepresentation`: the quotient isomorphism
+  is Galois-equivariant.
 
 ## References
 
@@ -111,20 +112,19 @@ theorem natCard_quotient_range_nsmulAddMonoidHom [NeZero p]
   (Nat.card_congr (TateModule.quotientEquivLevel tateModuleTransition_surjective n).toEquiv).trans
     (natCard_tateModuleLevel n)
 
+/-- If `x` generates `ℤ_p(1)` over `ℤ_p`, then its component in `μ_{p^n}` generates `μ_{p^n}`, when
+`K` has enough `p`-power roots of unity. -/
+theorem mem_zmultiples_proj [Fact p.Prime] [∀ n, HasEnoughRootsOfUnity K (p ^ n)]
+    {x : PadicTateTwist p K} (hx : Submodule.span ℤ_[p] {x} = ⊤) (n : ℕ)
+    (ζ : Additive (rootsOfUnity (p ^ n) K)) : ζ ∈ AddSubgroup.zmultiples (proj n x) := by
+  obtain ⟨y, rfl⟩ := proj_surjective n ζ
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hx ▸ Submodule.mem_top (x := y))
+  rw [proj_smul]
+  exact AddSubgroup.nsmul_mem _ (AddSubgroup.mem_zmultiples _) _
+
 section Galois
 
-variable {F L : Type*} [Field F] [Field L] [Algebra F L] [Fact p.Prime]
-
-/-- **The projection to `μ_{p^n}` is Galois-equivariant**: it carries the Galois action on
-`ℤ_p(1)` to the action of `Gal(L / F)` on `μ_{p^n}(L)`. -/
-theorem proj_galoisRepresentation (σ : L ≃ₐ[F] L) (x : PadicTateTwist p L) (n : ℕ) :
-    proj n (galoisRepresentation (F := F) σ x) =
-      Additive.ofMul (restrictRootsOfUnity σ (p ^ n) (proj n x).toMul) := by
-  apply Additive.toMul.injective
-  apply Subtype.ext
-  apply Units.ext
-  simp only [coe_proj, toMul_ofMul, restrictRootsOfUnity_coe_apply]
-  exact coe_tateModuleProj_galoisRepresentation σ x n
+variable {F L : Type*} [CommSemiring F] [CommSemiring L] [Algebra F L] [Fact p.Prime]
 
 /-- **`ℤ_p(1) / p^n ≅ μ_{p^n}` is Galois-equivariant.** -/
 theorem quotientEquivRootsOfUnity_galoisRepresentation
@@ -132,8 +132,9 @@ theorem quotientEquivRootsOfUnity_galoisRepresentation
     quotientEquivRootsOfUnity n (QuotientAddGroup.mk (galoisRepresentation (F := F) σ x)) =
       Additive.ofMul (restrictRootsOfUnity σ (p ^ n)
         (quotientEquivRootsOfUnity n (QuotientAddGroup.mk x)).toMul) := by
-  rw [quotientEquivRootsOfUnity_mk, quotientEquivRootsOfUnity_mk]
-  exact proj_galoisRepresentation σ x n
+  rw [quotientEquivRootsOfUnity_mk, quotientEquivRootsOfUnity_mk, galoisRepresentation_apply,
+    proj_galois_smul]
+  exact Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp
 
 end Galois
 

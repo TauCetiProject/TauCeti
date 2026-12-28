@@ -45,6 +45,8 @@ holds for every `P` when the complex is exact at `K₂` and `range d₂` is a di
   image has a complement stays exact after tensoring with any module.
 * `LinearMap.exact_lTensor_of_flat_quotient_range`: a complex exact in the middle whose last
   map has a flat cokernel stays exact after tensoring with any module.
+* `LinearMap.lTensor_injective_of_subsingleton_tensor_ker`: if `g` and `p` are exact, `p` is
+  surjective onto a flat module and `P ⊗ ker g` vanishes, then `P ⊗ g` is injective.
 
 ## References
 
@@ -192,5 +194,20 @@ theorem exact_lTensor_of_flat_quotient_range (hd : Function.Exact d₁ d₂)
   rwa [← coe_comp, ← lTensor_comp, subtype_comp_rangeRestrict] at this
 
 end Homology
+
+/-- Let `g : A → B` and `p : B → C` be exact with `p` surjective and `C` flat. If `P ⊗ ker g`
+vanishes, then `P ⊗ g : P ⊗ A → P ⊗ B` is injective. -/
+theorem lTensor_injective_of_subsingleton_tensor_ker {S : Type*} [CommRing S]
+    {A : Type*} [AddCommGroup A] [Module S A] {B : Type*} [AddCommGroup B] [Module S B]
+    {C : Type*} [AddCommGroup C] [Module S C] [Module.Flat S C] {g : A →ₗ[S] B} {p : B →ₗ[S] C}
+    (hex : Function.Exact g p) (hp : Function.Surjective p) (P : Type*) [AddCommGroup P]
+    [Module S P] [Subsingleton (P ⊗[S] ker g)] : Function.Injective (g.lTensor P) := by
+  have : Module.Flat S (B ⧸ range g) :=
+    Module.Flat.of_linearEquiv (hex.linearEquivOfSurjective hp)
+  have hexT := exact_lTensor_of_flat_quotient_range P (exact_subtype_ker_map g)
+  rw [injective_iff_map_eq_zero]
+  intro y hy
+  obtain ⟨z, rfl⟩ := (hexT y).mp hy
+  rw [Subsingleton.elim z 0, map_zero]
 
 end LinearMap

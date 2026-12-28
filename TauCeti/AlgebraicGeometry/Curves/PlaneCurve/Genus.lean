@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.FieldTheory.FunctionField.PlaneCurve.Projective
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # The genus of a smooth projective plane curve
@@ -99,12 +100,10 @@ private theorem exists_affine_coordinates :
   -- If `x` and `y` were algebraic, so would be the field they generate.
   have hxy : Transcendental k x ∨ Transcendental k y := by
     by_contra! hc
-    have := IntermediateField.isAlgebraic_adjoin (K := k) (S := {x, y}) (by
-      rintro _ (rfl | rfl)
-      exacts [hc.1.isIntegral, hc.2.isIntegral])
-    rw [hgen] at this
     have : Algebra.IsAlgebraic k (projectivePlaneCurve hG).functionField :=
-      IntermediateField.topEquiv.isAlgebraic
+      TauCeti.IntermediateField.isAlgebraic_of_adjoin_eq_top hgen (by
+        rintro _ (rfl | rfl)
+        exacts [hc.1.isIntegral, hc.2.isIntegral])
     obtain ⟨t, ht⟩ := (isFunctionField hG hsm).exists_transcendental
     exact ht (Algebra.IsAlgebraic.isAlgebraic t)
   refine ⟨i, x, y, hxy, hgen, ?_⟩

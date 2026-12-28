@@ -35,7 +35,7 @@ A homotopy `H` from a constant map at `v` to the identity of `Y` gives, through 
 chains (`TauCeti.NormalizedCubicalChain.cone`), an `R`-linear contracting homotopy `K` of the
 augmented module (`TauCeti.cubicalChainModuleCone`):
 
-`d (K m) + K (d m) = ε(m) • [v] - m`.
+`d (K m) + K (d m) = m - ε(m) • [v]`.
 
 The homotopy `K` is only `R`-linear: a contraction of `Y` need not commute with the action of `G`.
 It still shows that for a contractible space `Y` a cycle of augmentation zero is a boundary
@@ -63,6 +63,9 @@ so it also applies to the chains of a space with a left action alone.
 * `TauCeti.cubicalChainModuleLinearMap_smul_of_apply_smul`: pushing forward along a map constant on
   the orbits is linear over the augmentation.
 * `TauCeti.cubicalChainModuleAugmentation_smul`: `ε (a · m) = ε(a) ε(m)` for a left action.
+* `TauCeti.cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one_apply`: the augmentation
+  of a combination, for a left action, of chains whose augmentations form a column of the identity
+  matrix.
 * `TauCeti.cubicalChainModuleAugmentation_surjective`: `ε` is onto when `Y` has a point.
 * `TauCeti.cubicalChainModuleAugmentation_linearMap`: `ε` is natural for push-forwards of chains.
 * `TauCeti.cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment`: on the direct
@@ -72,8 +75,8 @@ so it also applies to the chains of a space with a left action alone.
 * `TauCeti.op_cubicalChainPoint_smul_cubicalChainModulePoint`: for a right action,
   `[y] · [g] = [y · g]`.
 * `TauCeti.cubicalChainModuleDifferential_cone_add_cone_differential`:
-  `d (K m) + K (d m) = ε(m) • [v] - m`.
-* `TauCeti.cubicalChainModuleDifferential_cone_cubicalChainModulePoint`: `d (K [y]) = [v] - [y]`.
+  `d (K m) + K (d m) = m - ε(m) • [v]`.
+* `TauCeti.cubicalChainModuleDifferential_cone_cubicalChainModulePoint`: `d (K [y]) = [y] - [v]`.
 * `TauCeti.exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero`: for a contractible
   space, a cycle of augmentation zero is a boundary.
 * `TauCeti.bijective_cohomologyMap_cubicalChainAugmentation`: for a contractible topological
@@ -263,6 +266,15 @@ theorem cubicalChainModuleAugmentation_smul (a : normalizedCubicalChainAlgebra G
       · rw [cubicalChainAugmentLof_of_ne_zero (Nat.succ_ne_zero p),
           cubicalChainAugmentLof_of_ne_zero (by omega), zero_mul]
 
+/-- If the augmentations of the chains `σ z` form the column `y` of the identity matrix, the
+augmentation of `Σ_z u z • σ z`, for the left action of the chains of `G`, is that of `u y`. -/
+theorem cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one_apply {Q : Type*} [Fintype Q]
+    [DecidableEq Q] (u : Q → normalizedCubicalChainAlgebra G R) (σ : Q → cubicalChainModule Y H R)
+    (y : Q)
+    (hσ : ∀ z, cubicalChainModuleAugmentation Y H R (σ z) = (1 : Matrix Q Q R) z y) :
+    cubicalChainModuleAugmentation Y H R (∑ z, u z • σ z) = cubicalChainAugmentation G R (u y) := by
+  simp [cubicalChainModuleAugmentation_smul, hσ, Matrix.one_apply]
+
 /-- **Points act on point chains through the action**: the point chain of `g` takes the point chain
 `[y]` to `[g • y]`. -/
 @[simp]
@@ -373,12 +385,12 @@ theorem cubicalChainModuleCone_lof (H : (ContinuousMap.const Y v).Homotopy (Cont
   cubicalChainModuleDesc_lof _ c
 
 /-- **The cone is a contracting homotopy of the augmented module**:
-`d (K m) + K (d m) = ε(m) • [v] - m`, where `[v]` is the `0`-chain of the point `v`. -/
+`d (K m) + K (d m) = m - ε(m) • [v]`, where `[v]` is the `0`-chain of the point `v`. -/
 theorem cubicalChainModuleDifferential_cone_add_cone_differential
     (H : (ContinuousMap.const Y v).Homotopy (ContinuousMap.id Y)) (m : cubicalChainModule Y G R) :
     cubicalChainModuleDifferential Y G R (cubicalChainModuleCone R H m) +
         cubicalChainModuleCone R H (cubicalChainModuleDifferential Y G R m) =
-      cubicalChainModuleAugmentation Y G R m • cubicalChainModulePoint Y G R v - m := by
+      m - cubicalChainModuleAugmentation Y G R m • cubicalChainModulePoint Y G R v := by
   induction m using cubicalChainModule.induction_on with
   | add m m' hm hm' =>
     simp only [map_add, add_smul]
@@ -391,16 +403,16 @@ theorem cubicalChainModuleDifferential_cone_add_cone_differential
         map_sub, map_smul, cubicalChainModuleAugmentation_lof_zero, cubicalChainModulePoint_def]
     · rw [cubicalChainModuleCone_lof, cubicalChainModuleDifferential_lof_succ,
         cubicalChainModuleDifferential_lof_succ, cubicalChainModuleCone_lof, ← map_add,
-        boundary_cone_add_cone_boundary, map_neg, cubicalChainModuleAugmentation_lof_succ,
-        zero_smul, zero_sub]
+        boundary_cone_add_cone_boundary, cubicalChainModuleAugmentation_lof_succ,
+        zero_smul, sub_zero]
 
-/-- **The cone on a point chain bounds it to the cone point**: `d (K [y]) = [v] - [y]`. -/
+/-- **The cone on a point chain bounds it to the cone point**: `d (K [y]) = [y] - [v]`. -/
 @[simp]
 theorem cubicalChainModuleDifferential_cone_cubicalChainModulePoint
     (H : (ContinuousMap.const Y v).Homotopy (ContinuousMap.id Y)) (y : Y) :
     cubicalChainModuleDifferential Y G R
         (cubicalChainModuleCone R H (cubicalChainModulePoint Y G R y)) =
-      cubicalChainModulePoint Y G R v - cubicalChainModulePoint Y G R y := by
+      cubicalChainModulePoint Y G R y - cubicalChainModulePoint Y G R v := by
   simpa using
     cubicalChainModuleDifferential_cone_add_cone_differential H (cubicalChainModulePoint Y G R y)
 
@@ -411,10 +423,9 @@ theorem exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero [Contra
     (hε : cubicalChainModuleAugmentation Y G R m = 0) :
     ∃ n, cubicalChainModuleDifferential Y G R n = m := by
   obtain ⟨v, ⟨H⟩⟩ := (contractible_iff_id_nullhomotopic Y).1 ‹_›
-  refine ⟨-cubicalChainModuleCone R H.symm m, ?_⟩
+  refine ⟨cubicalChainModuleCone R H.symm m, ?_⟩
   have key := cubicalChainModuleDifferential_cone_add_cone_differential H.symm m
-  rw [hd, map_zero, add_zero, hε, zero_smul, zero_sub] at key
-  rw [map_neg, key, neg_neg]
+  rwa [hd, map_zero, add_zero, hε, zero_smul, sub_zero] at key
 
 end Cone
 

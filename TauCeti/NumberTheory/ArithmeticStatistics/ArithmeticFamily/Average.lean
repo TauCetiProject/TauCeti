@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
+public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Density
 public import Mathlib.Algebra.Order.BigOperators.Expect
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import Mathlib.Topology.Algebra.Ring.Real
+import TauCeti.Algebra.Order.BigOperators.Sum.FiniteSet
 
 /-!
 # Averages over a height-ordered family
@@ -33,6 +34,12 @@ Multiplying the height by a positive constant `c` moves every finite-cutoff aver
 `upperAverage_rescale`): for elliptic curves the orderings by `max(4|A|³, 27B²)` and by
 `max(|I|³, J²/4)`, which differ by the factor `27/4`, have the same averages. Finite-cutoff
 averages at the same `X` do differ.
+
+For a nonnegative function, Markov's inequality bounds the proportion of a subfamily on
+which the function is at least `t > 0`. If the finite-cutoff averages are eventually bounded
+above, the upper density is at most the upper average divided by `t`
+(`upperDensity_le_upperAverage_div`). If the average tends to `c`, this gives the bound
+`c / t` (`HasAverage.upperDensity_le_div`).
 
 ## Main definitions
 
@@ -258,6 +265,49 @@ theorem upperAverage_rescale {c : ℝ} (hc : 0 < c) (φ : ι → ℝ) :
     (F.rescale c hc).upperAverage φ = F.upperAverage φ := by
   rw [upperAverage_apply, upperAverage_apply, average_rescale_eq_comp, limsup_comp,
     OrderIso.map_atTop]
+
+/-! ### Markov's inequality -/
+
+variable (F) in
+/-- **Markov's inequality at a strict height cutoff.** If a nonnegative function is at
+least `t` on `S`, its average is at least `t` times the proportion of members in `S`.
+Both sides vanish when the sample is empty. -/
+theorem mul_ratioLT_le_average {φ : ι → ℝ} (hφ : 0 ≤ φ) {S : Set ι} {t : ℝ}
+    (h : ∀ i ∈ S, t ≤ φ i) (X : ℝ) :
+    t * F.ratioLT S Set.univ X ≤ F.average φ X := by
+  rw [ratioLT_apply, Set.inter_univ, F.countLT_eq_ncard S, ← Nat.card_coe_set_eq,
+    average_apply, ← mul_div_assoc, ← nsmul_eq_mul']
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  exact Finset.natCard_nsmul_le_sum_of_subset (A := {i ∈ S | F.height i < X})
+    (fun _ hi ↦ F.mem_heightLT.mpr hi.2) (fun i hi ↦ h i hi.1) (fun i _ _ ↦ hφ i)
+
+/-- **Markov's inequality for upper averages.** If a nonnegative function is at least
+`t > 0` on `S` and its finite-cutoff averages are eventually bounded above, the upper
+density of `S` is at most the upper average divided by `t`. -/
+theorem upperDensity_le_upperAverage_div {φ : ι → ℝ} {t : ℝ} {S : Set ι}
+    (hφ : 0 ≤ φ) (ht : 0 < t) (h : ∀ i ∈ S, t ≤ φ i)
+    (hb : IsBoundedUnder (· ≤ ·) atTop (F.average φ)) :
+    F.upperDensity S Set.univ ≤ F.upperAverage φ / t := by
+  rw [upperDensity_def, upperAverage_apply]
+  refine (limsup_le_iff (F.isBoundedUnder_ge_ratio _ _ _).isCoboundedUnder_le
+    (F.isBoundedUnder_le_ratio _ _ _)).mpr fun b hb' ↦ ?_
+  have havg := eventually_lt_of_limsup_lt ((div_lt_iff₀' ht).mp hb') hb
+  filter_upwards [eventually_forall_ge_atTop.mpr havg] with X hX
+  -- A slightly larger strict cutoff counts exactly the inclusive sample.
+  obtain ⟨δ, hδ, _, hcount⟩ := F.exists_countLT_eq_count_sub_and_count_eq_countLT_add X
+  apply lt_of_mul_lt_mul_left _ ht.le
+  refine lt_of_le_of_lt ?_ (hX (X + δ) (le_add_of_nonneg_right hδ.le))
+  simpa only [ratio_apply, ratioLT_apply, (hcount _).2] using
+    F.mul_ratioLT_le_average hφ h (X + δ)
+
+/-- **Markov's inequality for upper density.** If a nonnegative function has average `c`
+and is at least `t > 0` on `S`, the upper density of `S` is at most `c / t`. In particular
+one can take `S = {i | t ≤ φ i}`. -/
+theorem HasAverage.upperDensity_le_div {φ : ι → ℝ} {c t : ℝ} {S : Set ι}
+    (hφ : 0 ≤ φ) (ht : 0 < t) (h : ∀ i ∈ S, t ≤ φ i) (hc : F.HasAverage φ c) :
+    F.upperDensity S Set.univ ≤ c / t := by
+  rw [← hc.upperAverage_eq]
+  exact upperDensity_le_upperAverage_div hφ ht h hc.isBoundedUnder_le
 
 end ArithmeticFamily
 

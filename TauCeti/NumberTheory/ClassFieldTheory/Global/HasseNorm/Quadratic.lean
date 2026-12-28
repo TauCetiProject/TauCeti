@@ -11,6 +11,7 @@ import Mathlib.Algebra.Field.Shrink
 import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.Tactic.NormNum.IsSquare
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Basic
 import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
@@ -27,7 +28,7 @@ This is the cyclic Hasse norm theorem for `K(√d)/K`, expressed in coordinates.
 The local algebras are the scalar extensions `K_v ⊗[K] K(√d)`. In particular a split place
 still uses the two-dimensional split algebra, rather than a field incorrectly assumed to have
 degree two. The norm calculation in these algebras is
-`TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq`. For `K : Type` this
+`TauCeti.mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq`. For `K : Type` this
 reads the coordinate norm equation directly off `isGlobalNorm_iff_isLocalNormEverywhere`, and
 `Shrink.ringEquiv K : Shrink.{0} K ≃+* K` transports both the global equation and solvability in
 every finite and infinite completion to number fields in any universe.
@@ -63,10 +64,8 @@ private theorem exists_sq_sub_mul_sq_iff_forall_completion_zero
   have : Algebra.IsQuadraticExtension K₀ (QuadraticAlgebra K₀ d 0) :=
     ⟨QuadraticAlgebra.finrank_eq_two d 0⟩
   have hθ : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ d 0) ∉
-      Set.range (algebraMap K₀ (QuadraticAlgebra K₀ d 0)) := by
-    rintro ⟨x, hx⟩
-    have := congrArg QuadraticAlgebra.im hx
-    simp at this
+      Set.range (algebraMap K₀ (QuadraticAlgebra K₀ d 0)) :=
+    QuadraticAlgebra.omega_notMem_range_algebraMap _ _
   have hθ2 : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ d 0) ^ 2 =
       algebraMap K₀ (QuadraticAlgebra K₀ d 0) d := by
     simp [QuadraticAlgebra.omega_pow_two_eq_add, Algebra.algebraMap_eq_smul_one]
@@ -74,7 +73,7 @@ private theorem exists_sq_sub_mul_sq_iff_forall_completion_zero
     isGlobalNorm_iff_isLocalNormEverywhere K₀ _, GlobalNumberFields.isLocalNormEverywhere_def]
   simp only [GlobalNumberFields.isFiniteLocalNorm_def,
     GlobalNumberFields.isInfiniteLocalNorm_def,
-    Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq _ hθ hθ2,
+    mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq _ hθ hθ2,
     Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 variable {K : Type*} [Field K] [NumberField K]

@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Data.Int.Round
 import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.LinearAlgebra.BilinearForm.Condensation
-import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!

@@ -9,12 +9,16 @@ public import TauCeti.Algebra.Homology.Contraction.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 
 /-!
-# The even and odd parts of a contractible complex
+# Contractible complexes
 
-A cochain complex `K` is *contractible* when its identity is null-homotopic, that is, when there
-is a homotopy `h : Homotopy (𝟙 K) 0`. If moreover the terms of `K` vanish outside a finite set `s`
-of degrees, then the biproduct of the terms of `K` in the even degrees of `s` is isomorphic to the
-biproduct of the terms in the odd degrees of `s`:
+A complex `K` is *contractible* when its identity is null-homotopic, that is, when there is a
+homotopy `h : Homotopy (𝟙 K) 0`. Adding a contractible summand to a complex, of any shape, does not
+change its homotopy type: the inclusion `K ⟶ K ⊞ L` is a homotopy equivalence when `L` is
+contractible.
+
+If `K` is a contractible cochain complex whose terms vanish outside a finite set `s` of degrees,
+then the biproduct of the terms of `K` in the even degrees of `s` is isomorphic to the biproduct of
+the terms in the odd degrees of `s`:
 
 ```text
 ⨁_{n ∈ s, n even} Kⁿ ≅ ⨁_{n ∈ s, n odd} Kⁿ.
@@ -33,6 +37,8 @@ distinct terms, which is where the finite support of `K` enters.
 
 ## Main definitions
 
+* `Homotopy.biprodInl`: the inclusion `K ⟶ K ⊞ L` as a homotopy equivalence, for a null-homotopy of
+  the identity of `L`.
 * `Homotopy.normalize`: a null-homotopy of the identity whose components compose to zero,
   `Homotopy.normalize_hom_comp_hom`.
 * `Homotopy.biproductEvenIsoBiproductOdd`: the isomorphism between the even and the odd parts of
@@ -56,7 +62,33 @@ universe v u
 
 namespace Homotopy
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] {K : CochainComplex C ℤ}
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+section Biprod
+
+variable {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} [HasBinaryBiproduct K L]
+
+/-- If `L` is contractible, the inclusion `K ⟶ K ⊞ L` is a homotopy equivalence, with homotopy
+inverse the projection. -/
+noncomputable def biprodInl (h : Homotopy (𝟙 L) 0) : HomotopyEquiv K (K ⊞ L) where
+  hom := biprod.inl
+  inv := biprod.fst
+  homotopyHomInvId := Homotopy.ofEq biprod.inl_fst
+  homotopyInvHomId := (Homotopy.ofEq (by simp)).trans
+    (((Homotopy.refl (biprod.fst ≫ biprod.inl)).add
+      ((h.symm.compLeft biprod.snd).compRight biprod.inr)).trans (Homotopy.ofEq (by simp)))
+
+@[simp]
+lemma biprodInl_hom (h : Homotopy (𝟙 L) 0) : (h.biprodInl (K := K)).hom = biprod.inl :=
+  (rfl)
+
+@[simp]
+lemma biprodInl_inv (h : Homotopy (𝟙 L) 0) : (h.biprodInl (K := K)).inv = biprod.fst :=
+  (rfl)
+
+end Biprod
+
+variable {K : CochainComplex C ℤ}
 
 section Normalize
 

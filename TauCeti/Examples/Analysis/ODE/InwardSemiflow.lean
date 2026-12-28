@@ -35,7 +35,7 @@ has maximal forward interval `Ici 0`. -/
 theorem forwardSemiflowInterval_const_one_Ici {x : ℝ} (hx : x ∈ Ici (0 : ℝ)) :
     forwardSemiflowInterval (fun _ : ℝ ↦ (1 : ℝ)) (Ici (0 : ℝ)) x = Ici 0 :=
   Subset.antisymm (fun _ ht ↦ nonneg_of_mem_forwardSemiflowInterval ht) fun t ht ↦
-    Ico_subset_forwardSemiflowInterval (b := t + 1) (by linarith [mem_Ici.mp ht]) (add_zero x)
+    Ico_subset_forwardSemiflowInterval (b := t + 1) (add_zero x)
       (fun _ hs ↦ mem_Ici.mpr (by linarith [mem_Ici.mp hx, hs.1]))
       (fun s _ ↦ ((hasDerivAt_id' s).const_add x).hasDerivWithinAt) ⟨ht, lt_add_one t⟩
 
@@ -45,7 +45,7 @@ the forward semiflow of the constant inward field `X = 1` is
 theorem forwardSemiflow_const_one_Ici {t x : ℝ} (ht : 0 ≤ t) (hx : x ∈ Ici (0 : ℝ)) :
     forwardSemiflow (fun _ : ℝ ↦ (1 : ℝ)) (Ici (0 : ℝ)) t x = x + t :=
   (((LipschitzWith.const (1 : ℝ)).locallyLipschitz.locallyLipschitzOn).eqOn_forwardSemiflow
-    (γ := fun s ↦ x + s) (b := t + 1) (by linarith) (add_zero x)
+    (γ := fun s ↦ x + s) (b := t + 1) (add_zero x)
     (fun _ hs ↦ mem_Ici.mpr (by linarith [mem_Ici.mp hx, hs.1]))
     (fun s _ ↦ ((hasDerivAt_id' s).const_add x).hasDerivWithinAt) ⟨ht, lt_add_one t⟩).symm
 
@@ -66,8 +66,7 @@ theorem forwardSemiflowInterval_half_sub_Icc {x : ℝ} (hx : x ∈ Icc (0 : ℝ)
     forwardSemiflowInterval (fun y : ℝ ↦ 1 / 2 - y) (Icc (0 : ℝ) 1) x = Ici 0 :=
   Subset.antisymm (fun _ ht ↦ nonneg_of_mem_forwardSemiflowInterval ht) fun t ht ↦
     let h := mapsTo_and_deriv_half_sub_Icc (b := t + 1) hx
-    Ico_subset_forwardSemiflowInterval (by linarith [mem_Ici.mp ht]) (by simp) h.1 h.2
-      ⟨ht, lt_add_one t⟩
+    Ico_subset_forwardSemiflowInterval (by simp) h.1 h.2 ⟨ht, lt_add_one t⟩
 
 /-- Closed-form check on the unit interval `Icc (0 : ℝ) 1`: for `0 ≤ t` and `x ∈ Icc (0 : ℝ) 1`,
 the forward semiflow of the affine inward field `X y = 1 / 2 - y` is
@@ -79,6 +78,6 @@ theorem forwardSemiflow_half_sub_Icc {t x : ℝ} (ht : 0 ≤ t) (hx : x ∈ Icc 
   ((((LipschitzWith.const (1 / 2 : ℝ)).sub
     LipschitzWith.id).locallyLipschitz.locallyLipschitzOn).eqOn_forwardSemiflow
     (γ := fun s ↦ 1 / 2 + (x - 1 / 2) * Real.exp (-s))
-    (b := t + 1) (by linarith) (by simp) h.1 h.2 ⟨ht, lt_add_one t⟩).symm
+    (b := t + 1) (by simp) h.1 h.2 ⟨ht, lt_add_one t⟩).symm
 
 end TauCeti.InwardSemiflowExample

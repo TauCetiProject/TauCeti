@@ -29,6 +29,10 @@ although `log⁺ (y / x)` is nonincreasing. This is the right-hand side of logar
 inequalities, where `x` is a weak norm and `y` a strong norm, so both norms may be replaced there
 by upper bounds.
 
+A quantity bounded by the logarithm of its own value at a slightly larger radius, with a loss in the
+gap between the radii, grows at most logarithmically. This absorbs the error term which the lemma on
+the logarithmic derivative leaves in Nevanlinna theory.
+
 Since `|log t| = log⁺ t + log⁺ t⁻¹`, the bound `log (1 + t) ≤ log⁺ t + log 2` gives
 `log (1 + t) ≤ |log t| + log 2`, which controls a logarithmic moment by a two-sided logarithm.
 
@@ -36,6 +40,8 @@ Since `|log t| = log⁺ t + log⁺ t⁻¹`, the bound `log (1 + t) ≤ log⁺ t 
 
 * `Real.posLog_le_exp_neg_one_mul`: `log⁺ x ≤ exp (-1) * x` for `0 ≤ x`.
 * `Real.lipschitzWith_posLog`: `|log⁺ x - log⁺ y| ≤ |x - y|`.
+* `Real.lipschitzWith_posLog_norm` and `Real.abs_posLog_norm_sub_posLog_norm_le`:
+  `|log⁺ ‖a‖ - log⁺ ‖b‖| ≤ ‖a - b‖` in a normed group.
 * `Real.mul_one_add_posLog_div_mono`: `x * (1 + log⁺ (y / x)) ≤ x' * (1 + log⁺ (y' / x'))` for
   `0 ≤ x ≤ x'` and `0 ≤ y ≤ y'`.
 * `Real.mul_one_add_posLog_div_le_one_add`: `x * (1 + log⁺ (y / x)) ≤ 1 + x * (1 + log⁺ y)` for
@@ -52,6 +58,10 @@ Since `|log t| = log⁺ t + log⁺ t⁻¹`, the bound `log (1 + t) ≤ log⁺ t 
 * `Real.log_one_add_le_abs_log_add_log_two`: `log (1 + t) ≤ |log t| + log 2`.
 * `Real.abs_log_inv_mul_sum_le`: `|log ((1/#s) ∑_{i ∈ s} x i)| ≤ ∑_{i ∈ s} |log (x i)| + log #s`
   for nonnegative `x i`.
+* `Real.posLog_le_div_add_posLog`: `log⁺ x ≤ x / c + log⁺ c` for `0 ≤ x` and `0 < c`.
+* `Real.le_of_forall_le_add_mul_posLog_div`: a nonnegative `S` on `[r, ρ)` satisfying
+  `S s ≤ a + b * log⁺ (S t / (t - s))` for `s < t < ρ` grows at most like
+  `2 * b * log⁺ (ρ - r)⁻¹`, with explicit constants.
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -78,6 +88,16 @@ theorem lipschitzWith_posLog : LipschitzWith 1 log⁺ := by
     rw [max_comm 1 |x|, max_comm 1 |y|]
     exact (abs_max_sub_max_le_abs _ _ _).trans (abs_abs_sub_abs_le _ _)
   exact (abs_log_sub_log_le (le_max_left _ _) (le_max_left _ _)).trans hmax
+
+/-- The function `a ↦ log⁺ ‖a‖` on a normed group is `1`-Lipschitz. -/
+theorem lipschitzWith_posLog_norm {E : Type*} [SeminormedAddCommGroup E] :
+    LipschitzWith 1 fun a : E ↦ log⁺ ‖a‖ := by
+  simpa [Function.comp_def] using lipschitzWith_posLog.comp lipschitzWith_one_norm
+
+/-- `|log⁺ ‖a‖ - log⁺ ‖b‖| ≤ ‖a - b‖` in a normed group. -/
+theorem abs_posLog_norm_sub_posLog_norm_le {E : Type*} [SeminormedAddCommGroup E] (a b : E) :
+    |log⁺ ‖a‖ - log⁺ ‖b‖| ≤ ‖a - b‖ := by
+  simpa using lipschitzWith_posLog_norm.norm_sub_le a b
 
 /-- The function `(x, y) ↦ x * (1 + log⁺ (y / x))` is nondecreasing in both variables on
 `[0, ∞)`. At `x = 0` it is `0`. -/
@@ -218,6 +238,102 @@ theorem abs_log_inv_mul_sum_le {ι : Type*} (s : Finset ι) {x : ι → ℝ} (hx
         rw [add_comm]
         gcongr with i
         exact max_le (abs_nonneg _) (le_abs_self _)
+
+/-- `log⁺` lies below every line of positive slope `1 / c`, up to the additive constant `log⁺ c`. -/
+theorem posLog_le_div_add_posLog {x c : ℝ} (hx : 0 ≤ x) (hc : 0 < c) :
+    log⁺ x ≤ x / c + log⁺ c :=
+  calc log⁺ x = log⁺ (x / c * c) := by rw [div_mul_cancel₀ _ hc.ne']
+    _ ≤ log⁺ (x / c) + log⁺ c := posLog_mul
+    _ ≤ x / c + log⁺ c := by
+      gcongr
+      exact (posLog_le_abs _).trans_eq (abs_of_nonneg (by positivity))
+
+open Set in
+/-- The absorption lemma `Real.le_of_forall_le_add_mul_posLog_div` for functions that are bounded
+above. The proof compares `s` with the midpoint of `s` and `ρ` inside a weighted supremum. -/
+private theorem le_of_forall_le_add_mul_posLog_div_of_bddAbove {S : ℝ → ℝ} {a b r ρ : ℝ}
+    (hb : 0 ≤ b) (hr : r < ρ) (hS : ∀ s ∈ Ico r ρ, 0 ≤ S s) (hbdd : BddAbove (S '' Ico r ρ))
+    (h : ∀ s ∈ Ico r ρ, ∀ t ∈ Ioo s ρ, S s ≤ a + b * log⁺ (S t / (t - s))) :
+    S r ≤ 2 * a + 2 * b * (log⁺ (2 * b) + 2 * log 2 + log⁺ (ρ - r)⁻¹) := by
+  -- the weighted supremum `M` of `S s - 2 b log⁺ (ρ - s)⁻¹` is finite
+  set f : ℝ → ℝ := fun s ↦ S s - 2 * b * log⁺ (ρ - s)⁻¹ with hf
+  have hfb : BddAbove (f '' Ico r ρ) := by
+    obtain ⟨B, hB⟩ := hbdd
+    refine ⟨B, forall_mem_image.2 fun s hs ↦ ?_⟩
+    have := hB (mem_image_of_mem S hs)
+    have : 0 ≤ 2 * b * log⁺ (ρ - s)⁻¹ := mul_nonneg (by positivity) posLog_nonneg
+    simp only [hf]
+    linarith
+  have hne : (f '' Ico r ρ).Nonempty := ⟨_, mem_image_of_mem f (left_mem_Ico.2 hr)⟩
+  set M := sSup (f '' Ico r ρ)
+  have hM (s) (hs : s ∈ Ico r ρ) : S s - 2 * b * log⁺ (ρ - s)⁻¹ ≤ M :=
+    le_csSup hfb (mem_image_of_mem f hs)
+  -- comparing `s` with the midpoint of `s` and `ρ` bounds `M` by a constant plus `M / 2`
+  have key : M ≤ a + b * (log⁺ (2 * b) + 2 * log 2) + M / 2 := by
+    refine csSup_le hne (forall_mem_image.2 fun s hs ↦ ?_)
+    have hsρ : 0 < ρ - s := sub_pos.2 hs.2
+    set t := (s + ρ) / 2 with ht
+    have hts : (t - s)⁻¹ = 2 * (ρ - s)⁻¹ := by
+      rw [show t - s = (ρ - s) / 2 by ring, inv_div, div_eq_mul_inv]
+    have htρ : (ρ - t)⁻¹ = 2 * (ρ - s)⁻¹ := by
+      rw [show ρ - t = (ρ - s) / 2 by ring, inv_div, div_eq_mul_inv]
+    have htmem : t ∈ Ioo s ρ := ⟨by linarith, by linarith⟩
+    have htmem' : t ∈ Ico r ρ := ⟨hs.1.trans htmem.1.le, htmem.2⟩
+    have hlog : log⁺ (2 * (ρ - s)⁻¹) ≤ log 2 + log⁺ (ρ - s)⁻¹ := by
+      simpa using posLog_nat_mul (n := 2) (x := (ρ - s)⁻¹)
+    have h₁ : S s ≤ a + b * (log⁺ (S t) + log⁺ (2 * (ρ - s)⁻¹)) := by
+      refine (h s hs t htmem).trans ?_
+      rw [div_eq_mul_inv, hts]
+      gcongr
+      exact posLog_mul
+    have h₂ := hM t htmem'
+    rw [htρ] at h₂
+    have h₃ : b * log⁺ (S t) ≤ S t / 2 + b * log⁺ (2 * b) := by
+      rcases hb.eq_or_lt with rfl | hb
+      · simpa using div_nonneg (hS t htmem') zero_le_two
+      calc b * log⁺ (S t) ≤ b * (S t / (2 * b) + log⁺ (2 * b)) := by
+            gcongr
+            exact posLog_le_div_add_posLog (hS t htmem') (by positivity)
+        _ = S t / 2 + b * log⁺ (2 * b) := by field_simp
+    have h₄ := mul_le_mul_of_nonneg_left hlog hb
+    simp only [hf]
+    linarith
+  have := hM r (left_mem_Ico.2 hr)
+  linarith
+
+open Filter Set Topology in
+/-- **Absorption for logarithmic growth.** Suppose `S` is nonnegative on `[r, ρ)`, and that `S s` is
+controlled by the logarithm of `S t / (t - s)` for every larger radius `t < ρ`:
+`S s ≤ a + b * log⁺ (S t / (t - s))`. Then `S r` is bounded by constants depending only on `a` and
+`b`, plus `2 * b * log⁺ (ρ - r)⁻¹`.
+
+The hypothesis relates two different radii, and neither continuity nor boundedness of `S` is
+assumed. There is no iteration and no exceptional set. -/
+theorem le_of_forall_le_add_mul_posLog_div {S : ℝ → ℝ} {a b r ρ : ℝ} (hb : 0 ≤ b)
+    (hr : r < ρ) (hS : ∀ s ∈ Ico r ρ, 0 ≤ S s)
+    (h : ∀ s ∈ Ico r ρ, ∀ t ∈ Ioo s ρ, S s ≤ a + b * log⁺ (S t / (t - s))) :
+    S r ≤ 2 * a + 2 * b * (log⁺ (2 * b) + 2 * log 2 + log⁺ (ρ - r)⁻¹) := by
+  have hcont : ContinuousAt
+      (fun x ↦ 2 * a + 2 * b * (log⁺ (2 * b) + 2 * log 2 + log⁺ (x - r)⁻¹)) ρ := by
+    have hinv : ContinuousAt (fun x ↦ (x - r)⁻¹) ρ :=
+      (continuousAt_id.sub continuousAt_const).inv₀ (sub_pos.2 hr).ne'
+    exact continuousAt_const.add
+      (continuousAt_const.mul (continuousAt_const.add (continuous_posLog.continuousAt.comp hinv)))
+  refine ge_of_tendsto (hcont.mono_left (nhdsWithin_le_nhds (s := Iio ρ))) ?_
+  filter_upwards [Ioo_mem_nhdsLT hr] with x hx
+  have hsub : Ico r x ⊆ Ico r ρ := Ico_subset_Ico_right hx.2.le
+  refine le_of_forall_le_add_mul_posLog_div_of_bddAbove hb hx.1 (fun s hs ↦ hS s (hsub hs)) ?_
+    fun s hs t ht ↦ h s (hsub hs) t ⟨ht.1, ht.2.trans hx.2⟩
+  -- The value of `S` at one radius `t` between `x` and `ρ` bounds `S` on `[r, x)`.
+  obtain ⟨t, hxt, htρ⟩ := exists_between hx.2
+  refine ⟨a + b * log⁺ (S t / (t - x)), forall_mem_image.2 fun s hs ↦
+    (h s (hsub hs) t ⟨hs.2.trans hxt, htρ⟩).trans ?_⟩
+  have hSt : 0 ≤ S t := hS t ⟨hx.1.le.trans hxt.le, htρ⟩
+  have hts : 0 < t - s := sub_pos.2 (hs.2.trans hxt)
+  have hlog : log⁺ (S t / (t - s)) ≤ log⁺ (S t / (t - x)) :=
+    posLog_le_posLog ((neg_nonpos.2 zero_le_one).trans (div_nonneg hSt hts.le))
+      (div_le_div_of_nonneg_left hSt (sub_pos.2 hxt) (by linarith [hs.2]))
+  gcongr
 
 end Real
 

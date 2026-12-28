@@ -47,6 +47,13 @@ theorem normOneInfinityType_embedding (e : InfinitePlace E → ℤ) (w : Infinit
     normOneInfinityType e w.embedding = e w := by
   simp [normOneInfinityType]
 
+omit [NumberField E] [IsCMField E] in
+/-- The zero weight gives the zero algebraic infinity type. -/
+@[simp]
+theorem normOneInfinityType_zero : normOneInfinityType (0 : InfinitePlace E → ℤ) = 0 := by
+  funext τ
+  simp [normOneInfinityType]
+
 /-- The exponent of `normOneInfinityType e` at the conjugate of `w.embedding` is `-e(w)`. -/
 @[simp]
 theorem normOneInfinityType_conjugate (e : InfinitePlace E → ℤ) (w : InfinitePlace E) :
@@ -58,10 +65,7 @@ theorem normOneInfinityType_conjugate (e : InfinitePlace E → ℤ) (w : Infinit
 /-- The exponents of `normOneInfinityType e` at conjugate embeddings add up to `0`. -/
 theorem normOneInfinityType_add_conjugate (e : InfinitePlace E → ℤ) (τ : E →+* ℂ) :
     normOneInfinityType e τ + normOneInfinityType e (ComplexEmbedding.conjugate τ) = 0 := by
-  obtain ⟨w, rfl | rfl⟩ : ∃ w : InfinitePlace E,
-      τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
-    ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
-      rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+  obtain ⟨w, rfl | rfl⟩ := exists_eq_embedding_or_conjugate τ
   · rw [normOneInfinityType_embedding, normOneInfinityType_conjugate, add_neg_cancel]
   · rw [ComplexEmbedding.involutive_conjugate E w.embedding, normOneInfinityType_conjugate,
       normOneInfinityType_embedding, neg_add_cancel]
@@ -79,10 +83,7 @@ theorem prod_zpow_neg_normOneInfinityType_of_eq_zero {e : InfinitePlace E → �
   -- Every other embedding lies over a place where `e` vanishes.
   have hzero (τ : E →+* ℂ) (hτ : τ ≠ v₀.embedding ∧ τ ≠ ComplexEmbedding.conjugate v₀.embedding) :
       τ γ ^ (-normOneInfinityType e τ) = 1 := by
-    obtain ⟨u, hτu⟩ : ∃ u : InfinitePlace E,
-        τ = u.embedding ∨ τ = ComplexEmbedding.conjugate u.embedding :=
-      ⟨InfinitePlace.mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
-        rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+    obtain ⟨u, hτu⟩ := exists_eq_embedding_or_conjugate τ
     have hu : u ≠ v₀ := by
       rintro rfl
       rcases hτu with h | h

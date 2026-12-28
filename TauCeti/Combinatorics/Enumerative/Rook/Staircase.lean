@@ -1,0 +1,151 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.Enumerative.Stirling
+public import Mathlib.Combinatorics.Young.YoungDiagram
+public import TauCeti.Combinatorics.Enumerative.Rook.Basic
+public import TauCeti.Order.Partition.Arcs
+import TauCeti.Combinatorics.Enumerative.Stirling.OrderMatching
+
+/-!
+# Rook numbers of a staircase board and set partitions
+
+The staircase board with `m` rows, of lengths `m - 1, …, 1, 0`, consists of the cells `(i, j)` of
+`Fin m × Fin m` with `j < m - 1 - i`. Reading the cell `(i, j)` as the pair of points
+`j < m - 1 - i` of `Fin m`, a nonattacking set of cells becomes a set of increasing pairs in which
+every point is the left end of at most one pair and the right end of at most one pair: an order
+matching of `Fin m`. By `Finpartition.bijOn_ofPairs` these correspond to the partitions of
+`Fin m`, a matching going to the partition into the classes of the equivalence relation it
+generates.
+
+So the ways to place `k` nonattacking rooks on the staircase correspond to the partitions of
+`Fin m` into `m - k` parts, and the rook number `r_k` of the staircase is `S(m, m - k)`, a Stirling
+number of the second kind, for `k ≤ m`. The same holds for the cells of the Young diagram with rows
+of lengths `m - 1, …, 1, 0`.
+
+## Main definitions
+
+* `TauCeti.staircaseBoard m`: the cells of the staircase.
+* `TauCeti.staircasePair m`: the relabelling `(i, j) ↦ (j, m - 1 - i)` of cells as pairs.
+
+## Main results
+
+* `TauCeti.card_staircaseBoard`: the staircase has `m.choose 2` cells.
+* `TauCeti.isOrderMatching_map_staircasePair_iff`: nonattacking sets of cells of the staircase are
+  the order matchings of `Fin m`.
+* `TauCeti.bijOn_ofPairs_map_staircasePair`: the bijection from nonattacking sets of `k` cells onto
+  partitions of `Fin m` into `m - k` parts.
+* `TauCeti.rookNumber_staircaseBoard`, `YoungDiagram.rookNumber_cells_eq_stirlingSecond`: for
+  `k ≤ m`, the `k`-th rook number of the staircase, as a board in `Fin m × Fin m` and as a Young
+  diagram, is `S(m, m - k)`.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press, 2012,
+  Corollary 2.4.2 and its combinatorial proof, pp. 235–236.
+* C. Defant, AxiomProver, *EnumerativeCombinatorics*,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The statement of
+  `TauCeti.rookNumber_staircaseBoard` corresponds to `rookNumber_ferrersBoard_range` in
+  `EnumerativeCombinatorics/InclusionExclusion/FerrersBoard.lean`, which is proved there from the
+  Ferrers factorization instead of the bijection with set partitions.
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti
+
+/-- The staircase board with `m` rows, of lengths `m - 1, …, 1, 0`: the cells `(i, j)` in row `i`
+and column `j` with `j < m - 1 - i`. -/
+def staircaseBoard (m : ℕ) : Finset (Fin m × Fin m) :=
+  {c | c.2 < c.1.rev}
+
+@[simp]
+theorem mem_staircaseBoard {m : ℕ} {c : Fin m × Fin m} :
+    c ∈ staircaseBoard m ↔ c.2 < c.1.rev := by
+  simp [staircaseBoard]
+
+/-- The relabelling of the cell `(i, j)` in row `i` and column `j` of an `m × m` square as the pair
+of points `(j, m - 1 - i)`. It takes the cells of the staircase to the increasing pairs. -/
+def staircasePair (m : ℕ) : Fin m × Fin m ≃ Fin m × Fin m :=
+  (Equiv.prodComm _ _).trans ((Equiv.refl _).prodCongr Fin.revPerm)
+
+@[simp]
+theorem staircasePair_apply {m : ℕ} (c : Fin m × Fin m) :
+    staircasePair m c = (c.2, c.1.rev) := (rfl)
+
+@[simp]
+theorem staircasePair_symm_apply {m : ℕ} (e : Fin m × Fin m) :
+    (staircasePair m).symm e = (e.2.rev, e.1) := (rfl)
+
+/-- The staircase board with `m` rows has `m.choose 2` cells. -/
+@[simp]
+theorem card_staircaseBoard (m : ℕ) : #(staircaseBoard m) = m.choose 2 := by
+  rw [card_equiv (staircasePair m) (t := {e | e.1 < e.2}) (by simp),
+    Fintype.card_product_filter_lt, Fintype.card_fin]
+
+/-- A set of cells of an `m × m` square, relabelled by `staircasePair`, is an order matching of
+`Fin m` exactly when it is a nonattacking set of cells of the staircase board. -/
+theorem isOrderMatching_map_staircasePair_iff {m : ℕ} {C : Finset (Fin m × Fin m)} :
+    (univ : Finset (Fin m)).IsOrderMatching (· < ·) (C.map (staircasePair m).toEmbedding) ↔
+      C ⊆ staircaseBoard m ∧ C.IsNonattacking := by
+  rw [isOrderMatching_iff, isNonattacking_def]
+  simp only [forall_mem_map, Equiv.coe_toEmbedding, staircasePair_apply, mem_univ, true_and,
+    Fin.rev_inj, subset_iff, mem_staircaseBoard, Set.InjOn, mem_coe, Prod.ext_iff]
+  grind
+
+/-- **Rook placements on a staircase are set partitions** (Stanley, Corollary 2.4.2). Read the cell
+`(i, j)` of the staircase board as the pair `j < m - 1 - i` of points of `Fin m`.
+Sending a set of cells to the partition of `Fin m` into the classes of the equivalence relation
+generated by its pairs is a bijection from the sets of `k` nonattacking cells of the staircase onto
+the partitions of `Fin m` whose number of parts, added to `k`, is `m`. -/
+theorem bijOn_ofPairs_map_staircasePair (m k : ℕ) :
+    Set.BijOn (fun C : Finset (Fin m × Fin m) ↦
+        Finpartition.ofPairs univ (C.map (staircasePair m).toEmbedding))
+      {C | C ⊆ staircaseBoard m ∧ #C = k ∧ C.IsNonattacking}
+      {P : Finpartition (univ : Finset (Fin m)) | k + #P.parts = m} := by
+  have h := Finpartition.bijOn_ofPairs (univ : Finset (Fin m)) k
+  rw [card_univ, Fintype.card_fin] at h
+  refine h.comp ((staircasePair m).finsetCongr.bijOn fun C ↦ ?_)
+  simp only [Equiv.finsetCongr_apply, Set.mem_ofPred_eq, isOrderMatching_map_staircasePair_iff,
+    card_map, and_assoc, and_comm (a := #C = k)]
+
+/-- **Rook numbers of a staircase** (Stanley, Corollary 2.4.2). For `k ≤ m`, the number of ways to
+place `k` nonattacking rooks on the staircase board with `m` rows is the Stirling number of the
+second kind `S(m, m - k)`. The hypothesis `k ≤ m` is needed for `m = 0`: when `k > 0` there are no
+such placements, while `S(0, 0) = 1`. -/
+theorem rookNumber_staircaseBoard {m k : ℕ} (hk : k ≤ m) :
+    (staircaseBoard m).rookNumber k = Nat.stirlingSecond m (m - k) := by
+  have h := (univ : Finset (Fin m)).natCard_isOrderMatching_lt_card_eq (k := k) (by simpa)
+  rw [card_univ, Fintype.card_fin] at h
+  rw [← h, rookNumber_def]
+  refine Nat.card_congr ((staircasePair m).finsetCongr.subtypeEquiv fun C ↦ ?_)
+  simp only [Equiv.finsetCongr_apply, isOrderMatching_map_staircasePair_iff, card_map, and_assoc,
+    and_comm (a := #C = k)]
+
+end TauCeti
+
+/-- **Rook numbers of a staircase Young diagram** (Stanley, Corollary 2.4.2). If the rows of `μ`
+have lengths `m - 1, …, 1, 0, 0, …`, then for `k ≤ m` the number of ways to place `k` nonattacking
+rooks on the cells of `μ` is the Stirling number of the second kind `S(m, m - k)`. -/
+theorem YoungDiagram.rookNumber_cells_eq_stirlingSecond {μ : YoungDiagram} {m k : ℕ}
+    (hμ : ∀ i, μ.rowLen i = m - 1 - i) (hk : k ≤ m) :
+    μ.cells.rookNumber k = Nat.stirlingSecond m (m - k) := by
+  have h : μ.cells =
+      (TauCeti.staircaseBoard m).map (Fin.valEmbedding.prodMap Fin.valEmbedding) := by
+    ext ⟨i, j⟩
+    simp only [mem_cells, mem_iff_lt_rowLen, hμ, mem_map, TauCeti.mem_staircaseBoard, Prod.exists,
+      Function.Embedding.coe_prodMap, Prod.map_apply, Fin.valEmbedding_apply, Prod.mk.injEq,
+      Fin.lt_def, Fin.val_rev]
+    constructor
+    · intro hij
+      exact ⟨⟨i, by omega⟩, ⟨j, by omega⟩, by grind, rfl, rfl⟩
+    · rintro ⟨a, b, hab, rfl, rfl⟩
+      omega
+  rw [h, rookNumber_map_prodMap, TauCeti.rookNumber_staircaseBoard hk]

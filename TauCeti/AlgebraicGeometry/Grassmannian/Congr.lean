@@ -39,8 +39,10 @@ open differ by a linear automorphism of `M`.
 * `Module.Grassmannian.schemeIsoOfLinearEquiv_hom_toSpec`: the isomorphism lies over `Spec R`.
 * `Module.Grassmannian.schemeIsoOfLinearEquiv_refl`, `schemeIsoOfLinearEquiv_trans`,
   `schemeIsoOfLinearEquiv_inv` and `schemeIsoOfLinearEquiv_symm`: functoriality in `e`.
-* `Module.Grassmannian.schemeIsoOfLinearEquiv_baseChange_hom_comp_baseChangeHom`: compatibility
-  with base change along `Spec R' ⟶ Spec R` (`Module.Grassmannian.baseChangeHom`).
+* `IsBaseChange.grassmannianSchemeHom_comp_schemeIsoOfLinearEquiv_hom` and
+  `Module.Grassmannian.schemeIsoOfLinearEquiv_baseChange_hom_comp_baseChangeHom`: compatibility
+  with base change along `Spec R' ⟶ Spec R` (`IsBaseChange.grassmannianSchemeHom` and
+  `Module.Grassmannian.baseChangeHom`).
 
 ## References
 
@@ -130,6 +132,34 @@ theorem schemeIsoOfLinearEquiv_trans (e : M ≃ₗ[R] M') (e' : M' ≃ₗ[R] M''
   Iso.ext <| scheme_hom_ext fun A _ _ N ↦ by
     simp [LinearEquiv.baseChange_trans, LinearEquiv.grassmannianCongr_trans]
 
+section IsBaseChange
+
+variable {R' P P' : Type u} [CommRing R'] [Algebra R R'] [AddCommGroup P] [Module R' P]
+  [Module R P] [IsScalarTower R R' P] [AddCommGroup P'] [Module R' P'] [Module R P']
+  [IsScalarTower R R' P'] {f : M →ₗ[R] P} (hf : IsBaseChange R' f) {g : M' →ₗ[R] P'}
+  (hg : IsBaseChange R' g) (e : M ≃ₗ[R] M') (e' : P ≃ₗ[R'] P')
+
+/-- **Compatibility with base change.** Let `f : M → P` and `g : M' → P'` exhibit `P` and `P'` as
+base changes of `M` and `M'` along `R → R'`, and let `e : M ≃ₗ[R] M'` and `e' : P ≃ₗ[R'] P'` be
+compatible with them. Then the isomorphism `G(k, P) ≅ G(k, P')` induced by `e'` lies over the
+isomorphism `G(k, M) ≅ G(k, M')` induced by `e`, along the projections
+`IsBaseChange.grassmannianSchemeHom`. -/
+@[reassoc]
+theorem _root_.IsBaseChange.grassmannianSchemeHom_comp_schemeIsoOfLinearEquiv_hom
+    (he : ∀ m, g (e m) = e' (f m)) :
+    hf.grassmannianSchemeHom k ≫ (schemeIsoOfLinearEquiv k e).hom =
+      (schemeIsoOfLinearEquiv k e').hom ≫ hg.grassmannianSchemeHom k := by
+  refine scheme_hom_ext fun A _ _ N ↦ ?_
+  -- make `A` an `R`-algebra through `R'`, so that `grassmannianSchemeHom` can be computed on points
+  let _ : Algebra R A := ((algebraMap R' A).comp (algebraMap R R')).toAlgebra
+  have : IsScalarTower R R' A := .of_algebraMap_eq' rfl
+  rw [IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom_assoc,
+    toSchemeHom_comp_schemeIsoOfLinearEquiv_hom, toSchemeHom_comp_schemeIsoOfLinearEquiv_hom_assoc,
+    IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom]
+  exact congrArg toSchemeHom (hf.grassmannianCongr_grassmannianEquiv hg e e' he N)
+
+end IsBaseChange
+
 /-- **Compatibility with base change.** For an `R`-algebra `R'`, the isomorphism
 `G(k, R' ⊗[R] M) ≅ G(k, R' ⊗[R] M')` induced by the base change of `e` lies over the isomorphism
 `G(k, M) ≅ G(k, M')` induced by `e`, along the projections `Module.Grassmannian.baseChangeHom`. -/
@@ -137,11 +167,10 @@ theorem schemeIsoOfLinearEquiv_trans (e : M ≃ₗ[R] M') (e' : M' ≃ₗ[R] M''
 theorem schemeIsoOfLinearEquiv_baseChange_hom_comp_baseChangeHom (R' : Type u) [CommRing R']
     [Algebra R R'] (e : M ≃ₗ[R] M') :
     (schemeIsoOfLinearEquiv k (e.baseChange R R' M M')).hom ≫ baseChangeHom R R' M' k =
-      baseChangeHom R R' M k ≫ (schemeIsoOfLinearEquiv k e).hom :=
-  scheme_hom_ext fun A _ _ N ↦ by
-    -- make `A` an `R`-algebra through `R'`, so that `baseChangeHom` can be computed on points
-    let _ : Algebra R A := ((algebraMap R' A).comp (algebraMap R R')).toAlgebra
-    have : IsScalarTower R R' A := .of_algebraMap_eq' rfl
-    simp [baseChangeEquiv_grassmannianCongr]
+      baseChangeHom R R' M k ≫ (schemeIsoOfLinearEquiv k e).hom := by
+  rw [baseChangeHom_eq_grassmannianSchemeHom, baseChangeHom_eq_grassmannianSchemeHom]
+  exact ((TensorProduct.isBaseChange R M R').grassmannianSchemeHom_comp_schemeIsoOfLinearEquiv_hom
+    (TensorProduct.isBaseChange R M' R') e (e.baseChange R R' M M') fun m ↦ by
+      simp only [TensorProduct.mk_apply, LinearEquiv.baseChange_tmul]).symm
 
 end Module.Grassmannian

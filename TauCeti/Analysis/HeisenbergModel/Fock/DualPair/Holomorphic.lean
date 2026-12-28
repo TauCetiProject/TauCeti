@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Matrix.NegTranspose
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Highest
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
 public import TauCeti.RepresentationTheory.DiscreteSeries.HighestVectorExtension
-public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic
+public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Basic
 
 /-!
 # Holomorphic coefficients of highest vectors of a unitary dual pair

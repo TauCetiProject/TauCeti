@@ -13,6 +13,7 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.Algebra.Module.Projective.Quotient
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.Ideal.Operations
@@ -193,13 +194,12 @@ noncomputable def padicReductionCongr (e : M ≃ₗ[A] N) :
     (M ⧸ I • (⊤ : Submodule A M)) ≃ₗ[kG] (N ⧸ I • (⊤ : Submodule A N)) :=
   have := padicReduction_compatibleSMul_zmod p G (padicReduction_smul p G M)
     (padicReduction_smul p G N)
-  (Submodule.Quotient.equiv _ _ e (by
-    rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).restrictScalars kG
+  (e.quotientSMulTopCongr I).restrictScalars kG
 
 @[simp]
 theorem padicReductionCongr_mk (e : M ≃ₗ[A] N) (x : M) :
     padicReductionCongr p G e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
-  (rfl)
+  e.quotientSMulTopCongr_mk I x
 
 /-- A bijective map out of the reduction `M / pM`, semilinear along coefficient reduction, is an
 `𝔽_p[G]`-linear equivalence. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 public import Mathlib.RingTheory.TwoSidedIdeal.Instances
 public import TauCeti.Analysis.InnerProductSpace.RankOne
@@ -14,6 +15,7 @@ import Mathlib.RingTheory.TwoSidedIdeal.Lattice
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # The compact-operator and separable-range ideals of bounded operators
@@ -59,6 +61,10 @@ extraction with the norm-convergent singular value expansion of compact operator
   `↥(TauCeti.compactOperatorIdeal 𝕜 H)` has no proper nonzero closed two-sided ideals.
 * `TauCeti.compactOperatorIdeal_le_of_isClosed_of_ne_bot`: every nonzero closed two-sided ideal of
   `H →L[𝕜] H` contains `TauCeti.compactOperatorIdeal 𝕜 H`.
+* `TauCeti.mem_of_isCompactOperator_of_forall_rankOne_mem` and
+  `HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem`: a closed additive submonoid of
+  `H →L[𝕜] H` containing every rank-one operator, or a closed subspace containing the rank-one
+  operators `bᵢ ⊗ bⱼ*` of a Hilbert basis `b`, contains every compact operator.
 * `TauCeti.compactOperatorIdeal_lt_separableRangeIdeal`: on a nonseparable Hilbert space,
   `TauCeti.compactOperatorIdeal 𝕜 H < TauCeti.separableRangeIdeal 𝕜 H`.
 
@@ -274,6 +280,21 @@ theorem mem_of_isCompactOperator_of_forall_rankOne_mem [CompleteSpace H] {S : Ty
   refine hs.mem_of_tendsto hsum (Eventually.of_forall fun _ ↦ sum_mem fun i _ ↦ ?_)
   rw [← smul_apply, ← map_smul]
   exact hrank _ _
+
+/-- A closed subspace of operators containing the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
+contains every compact operator. -/
+theorem _root_.HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem [CompleteSpace H]
+    {κ : Type*} (b : HilbertBasis κ 𝕜 H) {L : Submodule 𝕜 (H →L[𝕜] H)}
+    (hL : IsClosed (L : Set (H →L[𝕜] H)))
+    (h : ∀ i j, rankOne 𝕜 (b i) (b j) ∈ L) {T : H →L[𝕜] H} (hT : IsCompactOperator T) :
+    T ∈ L := by
+  have hb := Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
+  have h₂ (i : κ) (v : H) : rankOne 𝕜 (b i) v ∈ L :=
+    (rankOne 𝕜 (b i)).continuous.apply_mem_of_dense_span hb hL (Set.forall_mem_range.2 (h i)) v
+  have h₃ (u v : H) : rankOne 𝕜 u v ∈ L := by
+    simpa using ((rankOne 𝕜 (E := H) (F := H)).flip v).continuous.apply_mem_of_dense_span hb hL
+      (Set.forall_mem_range.2 fun i ↦ by simpa using h₂ i v) u
+  exact TauCeti.mem_of_isCompactOperator_of_forall_rankOne_mem (s := L) hL h₃ hT
 
 section Complete
 

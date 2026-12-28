@@ -18,9 +18,10 @@ its image in `ℚ_[p]` is a `p`-adic integer at all but finitely many primes `p`
 rational number is a `p`-adic unit at all but finitely many primes. These are the statements that
 make a rational object, such as a rational basis or a rational isometry, integral in every
 completion outside a finite set of primes. Conversely, a rational number that is a `p`-adic integer
-at every prime is an integer, and so is a rational number whose denominator is a power of `p` and
-which is a `p`-adic integer. Consequently two rational numbers agree in `ℚ/ℤ` when their
-difference has `p`-power denominator and is a `p`-adic integer.
+at every prime is an integer, and for a prime `l` one that is a `p`-adic integer at every prime
+`p ≠ l` has a power of `l` as its denominator. A rational number whose denominator is a power of
+`p` and which is a `p`-adic integer is an integer. Consequently two rational numbers agree in
+`ℚ/ℤ` when their difference has `p`-power denominator and is a `p`-adic integer.
 
 ## Main results
 
@@ -31,6 +32,8 @@ difference has `p`-power denominator and is a `p`-adic integer.
   every prime.
 * `Padic.forall_norm_rat_le_one_iff_den_eq_one`: a rational number is an integer exactly when it
   is a `p`-adic integer at every prime.
+* `Padic.forall_norm_rat_le_one_iff_exists_den_eq_pow`: for a prime `l`, a rational number is a
+  `p`-adic integer at every prime `p ≠ l` exactly when its denominator is a power of `l`.
 * `Padic.den_eq_one_of_pow_mul_eq_of_norm_rat_le_one`: a `p`-adic integer whose product with a
   power of `p` is an integer is an integer.
 * `TauCeti.ratCircleToPadicQuotient`, `TauCeti.ratCircleToPadicQuotient_coe`: rational inclusion
@@ -80,6 +83,22 @@ theorem forall_norm_rat_le_one_iff_den_eq_one {q : ℚ} :
     (Int.natCast_dvd_natCast.mpr hpd)
   rw [Int.cast_natCast] at hlt
   exact hlt.ne ((PadicInt.isUnit_iff).mp (PadicInt.isUnit_den q (h ⟨p, hp⟩)))
+
+/-- For a prime `l`, a rational number is a `p`-adic integer at every prime `p ≠ l` exactly when
+its denominator is a power of `l`. -/
+theorem forall_norm_rat_le_one_iff_exists_den_eq_pow {l : ℕ} (hl : l.Prime) {q : ℚ} :
+    (∀ p : Nat.Primes, (p : ℕ) ≠ l → ‖(q : ℚ_[p])‖ ≤ 1) ↔ ∃ k : ℕ, q.den = l ^ k := by
+  refine ⟨fun h ↦ ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd q.den_ne_zero fun {d} hd hdq ↦ ?_⟩, ?_⟩
+  · -- A prime `d ≠ l` dividing the denominator would make the denominator a non-unit in `ℤ_[d]`.
+    by_contra hdl
+    let : Fact d.Prime := ⟨hd⟩
+    have hu := PadicInt.isUnit_iff.mp (PadicInt.isUnit_den q (h ⟨d, hd⟩ hdl))
+    rw [PadicInt.norm_natCast_eq_one_iff, Nat.Prime.coprime_iff_not_dvd hd] at hu
+    exact hu hdq
+  · rintro ⟨k, hk⟩ p hp
+    refine norm_rat_le_one fun hdvd ↦ hp ?_
+    rw [hk] at hdvd
+    exact (Nat.prime_dvd_prime_iff_eq p.prop hl).mp (p.prop.dvd_of_dvd_pow hdvd)
 
 /-- A rational number `q` such that `p ^ k * q` is an integer is itself an integer as soon as it is
 a `p`-adic integer. -/

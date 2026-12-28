@@ -11,6 +11,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -124,7 +125,7 @@ abbrev SymplecticNormal : Type _ :=
 /-- The symplectic normal space vanishes exactly when the orthogonal is contained in `W`. -/
 theorem subsingleton_symplecticNormal_iff_orthogonalBilin_le :
     Subsingleton (SymplecticNormal B W) ↔ W.orthogonalBilin B ≤ W :=
-  Submodule.Quotient.subsingleton_iff.trans Submodule.comap_subtype_eq_top
+  Submodule.Subquotient.subsingleton_iff
 
 /-- The intersection of `W` with its orthogonal pairs to zero with the whole orthogonal: this is
 what lets a reflexive form descend to the symplectic normal space. -/
@@ -385,23 +386,6 @@ variable {V' Q' V'' Q'' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup Q
   {B' : V' →ₗ[K] V' →ₗ[K] Q'} {B'' : V'' →ₗ[K] V'' →ₗ[K] Q''} {W' : Submodule K V'}
   {W'' : Submodule K V''}
 
-/-- **Orthogonals are natural.** A linear equivalence `e : V ≃ V'` that carries `B` to `B'` up
-to an injective linear map `eQ` of the value modules, `B' (e u) (e v) = eQ (B u v)`, carries the
-orthogonal of `W` for `B` onto the orthogonal of `e(W)` for `B'`. -/
-theorem _root_.LinearEquiv.map_orthogonalBilin (e : V ≃ₗ[K] V') {eQ : Q →ₗ[K] Q'}
-    (heQ : Function.Injective eQ) (he : ∀ u v, B' (e u) (e v) = eQ (B u v))
-    (W : Submodule K V) :
-    (W.orthogonalBilin B).map (e : V →ₗ[K] V') = (W.map (e : V →ₗ[K] V')).orthogonalBilin B' := by
-  ext y
-  obtain ⟨v, rfl⟩ := e.surjective y
-  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.mem_orthogonalBilin,
-    Submodule.mem_orthogonalBilin]
-  refine ⟨fun h _ hw' ↦ ?_, fun h w hw ↦ heQ ?_⟩
-  · obtain ⟨w, hw, rfl⟩ := hw'
-    rw [LinearEquiv.coe_toLinearMap, he, h w hw, map_zero]
-  · rw [← he, map_zero]
-    exact h _ (Submodule.mem_map_of_mem hw)
-
 variable (B B') in
 /-- A linear equivalence `e : V ≃ V'` carrying `W` onto `W'` and the orthogonal `W^⊥` of `W` for
 `B` onto the orthogonal `W'^⊥` of `W'` for `B'` induces the linear equivalence `[u] ↦ [e u]` of
@@ -412,7 +396,7 @@ to an injective map of the value modules, the second condition follows from the 
 def symplecticNormalCongr (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[K] V') = W')
     (hWB : (W.orthogonalBilin B).map (e : V →ₗ[K] V') = W'.orthogonalBilin B') :
     SymplecticNormal B W ≃ₗ[K] SymplecticNormal B' W' :=
-  Submodule.Quotient.equiv _ _ (e.ofSubmodules _ _ hWB) (e.map_comap_subtype_ofSubmodules hWB hW)
+  Submodule.Subquotient.congr e hWB hW
 
 /-- The induced map of symplectic normal spaces is `[u] ↦ [e u]`. -/
 @[simp]
@@ -421,7 +405,7 @@ theorem symplecticNormalCongr_mk (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[
     (u : W.orthogonalBilin B) :
     symplecticNormalCongr B B' e hW hWB (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk ⟨e u, hWB ▸ Submodule.mem_map_of_mem u.property⟩ :=
-  (rfl)
+  Submodule.Subquotient.congr_mk e hWB hW u
 
 /-- The induced map of symplectic normal spaces carries the image of `L` to the image of `e L`. -/
 theorem map_symplecticNormalSubmodule (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[K] V') = W')
@@ -433,6 +417,7 @@ theorem map_symplecticNormalSubmodule (e : V ≃ₗ[K] V') (hW : W.map (e : V �
   constructor
   · rintro ⟨_, hy, rfl⟩
     obtain ⟨u, hu, rfl⟩ := mem_symplecticNormalSubmodule.mp hy
+    rw [LinearEquiv.coe_toLinearMap, symplecticNormalCongr_mk]
     exact mk_mem_symplecticNormalSubmodule (Submodule.mem_map_of_mem hu)
   · intro hx
     obtain ⟨u', hu', rfl⟩ := mem_symplecticNormalSubmodule.mp hx
@@ -467,10 +452,8 @@ theorem IsRefl.symplecticNormalForm_symplecticNormalCongr (hB : B.IsRefl) (hB' :
 @[simp]
 theorem symplecticNormalCongr_refl (hW : W.map (LinearEquiv.refl K V : V →ₗ[K] V) = W)
     (hWB : (W.orthogonalBilin B).map (LinearEquiv.refl K V : V →ₗ[K] V) = W.orthogonalBilin B) :
-    symplecticNormalCongr B B (LinearEquiv.refl K V) hW hWB = LinearEquiv.refl K _ := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H u => simp
+    symplecticNormalCongr B B (LinearEquiv.refl K V) hW hWB = LinearEquiv.refl K _ :=
+  Submodule.Subquotient.congr_refl hWB hW
 
 /-- The map of symplectic normal spaces induced by a composite is the composite of the induced
 maps. -/
@@ -483,10 +466,8 @@ theorem symplecticNormalCongr_trans {e : V ≃ₗ[K] V'} {e' : V' ≃ₗ[K] V''}
     (hWB'' : (W.orthogonalBilin B).map ((e.trans e' : V ≃ₗ[K] V'') : V →ₗ[K] V'') =
       W''.orthogonalBilin B'') :
     symplecticNormalCongr B B'' (e.trans e') hW'' hWB'' =
-      (symplecticNormalCongr B B' e hW hWB).trans (symplecticNormalCongr B' B'' e' hW' hWB') := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H u => simp
+      (symplecticNormalCongr B B' e hW hWB).trans (symplecticNormalCongr B' B'' e' hW' hWB') :=
+  Submodule.Subquotient.congr_trans e hWB hW e' hWB' hW'
 
 /-- The map of symplectic normal spaces induced by an inverse is the inverse of the induced
 map. -/
@@ -494,14 +475,8 @@ theorem symplecticNormalCongr_symm {e : V ≃ₗ[K] V'} (hW : W.map (e : V →�
     (hWB : (W.orthogonalBilin B).map (e : V →ₗ[K] V') = W'.orthogonalBilin B')
     (hW' : W'.map (e.symm : V' →ₗ[K] V) = W)
     (hWB' : (W'.orthogonalBilin B').map (e.symm : V' →ₗ[K] V) = W.orthogonalBilin B) :
-    symplecticNormalCongr B' B e.symm hW' hWB' = (symplecticNormalCongr B B' e hW hWB).symm := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H v =>
-    rw [LinearEquiv.eq_symm_apply, symplecticNormalCongr_mk, symplecticNormalCongr_mk]
-    congr 1
-    ext
-    simp
+    symplecticNormalCongr B' B e.symm hW' hWB' = (symplecticNormalCongr B B' e hW hWB).symm :=
+  (Submodule.Subquotient.congr_symm e hWB hW).symm
 
 end Congr
 

@@ -251,38 +251,22 @@ private lemma datumHom_comm_of_pullbackHom (D E : modulesPseudofunctor.DescentDa
   rw [Category.assoc, datumHom_comp, hcomm a ha h₁]
   rw [Category.assoc, hcomm b hb h₂, ← Category.assoc, datumHom_comp]
 
-private def ofObjHomNative (M : S.Modules) {Y : Scheme.{u}} (q : Y ⟶ S) {i j : ι}
-    (a : Y ⟶ X i) (b : Y ⟶ X j) (ha : a ≫ p i = q) (hb : b ≫ p j = q) :
-    (Scheme.Modules.pullback a).obj ((Scheme.Modules.pullback (p i)).obj M) ⟶
-      (Scheme.Modules.pullback b).obj ((Scheme.Modules.pullback (p j)).obj M) :=
-  (Pseudofunctor.DescentData.ofObj (F := modulesPseudofunctor) (f := p) M).hom q a b ha hb
-
-private lemma ofObjHomNative_eq (M : S.Modules) {Y : Scheme.{u}} (q : Y ⟶ S) {i j : ι}
-    (a : Y ⟶ X i) (b : Y ⟶ X j) (ha : a ≫ p i = q) (hb : b ≫ p j = q) :
-    ofObjHomNative p M q a b ha hb =
-      (Scheme.Modules.pullbackComp a (p i)).hom.app M ≫
-        (Scheme.Modules.pullbackCongr ha).hom.app M ≫
-          (Scheme.Modules.pullbackCongr hb).inv.app M ≫
-            (Scheme.Modules.pullbackComp b (p j)).inv.app M := by
-  have h := Pseudofunctor.DescentData.ofObj_hom (F := modulesPseudofunctor) (f := p)
-    M Y q i j a b ha hb
-  have h₁ := modulesPseudofunctor_mapComp'_inv_toNatTrans_app (p i) a q ha M
-  have h₂ := modulesPseudofunctor_mapComp'_hom_toNatTrans_app (p j) b q hb M
-  exact h.trans ((congrArg₂ (fun f g ↦ f ≫ g) h₁ h₂).trans (Category.assoc _ _ _))
-
 private lemma pullbackHom_ofObj (M : S.Modules) {i j : ι} (a : X i ⟶ X j)
     (ha : a ≫ p j = p i) :
     pullbackHom p (Pseudofunctor.DescentData.ofObj (F := modulesPseudofunctor) M) a ha =
       (Scheme.Modules.pullbackComp a (p j)).hom.app M ≫
         (Scheme.Modules.pullbackCongr ha).hom.app M := by
-  have h : pullbackHom p (Pseudofunctor.DescentData.ofObj (F := modulesPseudofunctor) M) a ha =
-      ofObjHomNative p M (p i) a (𝟙 (X i)) ha (Category.id_comp _) ≫
-        (Scheme.Modules.pullbackId (X i)).hom.app ((Scheme.Modules.pullback (p i)).obj M) := rfl
-  rw [h, ofObjHomNative_eq]
-  simp only [Category.assoc]
-  rw [Scheme.Modules.pseudofunctor_right_unitality_app]
-  simp only [Scheme.Modules.pullbackCongr, eqToIso.inv, eqToHom_app]
-  erw [eqToHom_trans, eqToHom_refl, Category.comp_id]
+  have h : (Scheme.Modules.pullbackCompIsoOfCommSq
+        ⟨ha.trans (Category.id_comp (p i)).symm⟩).hom.app M ≫
+      (Scheme.Modules.pullbackId (X i)).hom.app ((Scheme.Modules.pullback (p i)).obj M) =
+      (Scheme.Modules.pullbackComp a (p j)).hom.app M ≫
+        (Scheme.Modules.pullbackCongr ha).hom.app M := by
+    rw [Scheme.Modules.pullbackCompIsoOfCommSq_hom_app, Category.assoc, Category.assoc,
+      Scheme.Modules.pseudofunctor_right_unitality_app]
+    simp [Scheme.Modules.pullbackCongr, eqToHom_app]
+  -- `pullbackHom` is the transition from `a` to `𝟙 (X i)`, followed by `pullbackId`.
+  exact (congrArg (· ≫ (Scheme.Modules.pullbackId (X i)).hom.app _)
+    (modulesPseudofunctor_toDescentData_obj_hom p (p i) ha (Category.id_comp _) M)).trans h
 
 private def homOfPullbackHom (D E : modulesPseudofunctor.DescentData p)
     (φ : ∀ i, datumObj p D i ⟶ datumObj p E i)

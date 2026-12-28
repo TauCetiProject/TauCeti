@@ -8,7 +8,10 @@ module
 public import Mathlib.Logic.Equiv.Set
 
 /-!
-# The function defined by a functional graph
+# Functional graphs
+
+The graph of a function over a set is contained in that of another function over another set exactly
+when the second function extends the first (`Set.graphOn_subset_graphOn_iff`).
 
 A set `G ⊆ X × Y` with injective first projection defines a function on `Prod.fst '' G`.
 `Set.InjOn.graphValue` names that function without extending it outside its domain and without
@@ -21,6 +24,21 @@ spaces, this description allows Lusin–Souslin to prove measurability of the re
 public section
 
 open Set
+
+namespace Set
+
+/-- The graph of `f` over `s` is contained in the graph of `g` over `t` exactly when `t` contains
+`s` and `g` agrees with `f` on `s`. -/
+@[simp]
+theorem graphOn_subset_graphOn_iff {α β : Type*} {s t : Set α} {f g : α → β} :
+    s.graphOn f ⊆ t.graphOn g ↔ s ⊆ t ∧ EqOn g f s := by
+  have h (x : α) (hx : x ∈ s) : (x, f x) ∈ s.graphOn f := mem_graphOn.2 ⟨hx, rfl⟩
+  refine ⟨fun hsub ↦ ⟨fun x hx ↦ (mem_graphOn.1 (hsub (h x hx))).1,
+    fun x hx ↦ (mem_graphOn.1 (hsub (h x hx))).2⟩, fun ⟨hsub, hgf⟩ q hq ↦ ?_⟩
+  obtain ⟨hq, hfq⟩ := mem_graphOn.1 hq
+  exact mem_graphOn.2 ⟨hsub hq, (hgf hq).trans hfq⟩
+
+end Set
 
 namespace Set.InjOn
 

@@ -15,6 +15,7 @@ public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
 public import TauCeti.Topology.Algebra.Valued.NormedValued
 import Mathlib.RingTheory.Localization.NumDen
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # The valuation subring of a nonarchimedean absolute value
@@ -41,9 +42,12 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
   `AbsoluteValue.mem_maximalIdeal_valuationSubring_iff`,
   `AbsoluteValue.isUnit_valuationSubring_iff`: the nonunits of the valuation subring are the
   elements with `w x < 1` and its units are the elements with `w x = 1`.
+* `AbsoluteValue.valuation_valuationSubring_le_iff`, `AbsoluteValue.dvd_valuationSubring_iff`: the
+  valuation of the valuation subring and divisibility in it compare absolute values.
 * `AbsoluteValue.residue_eq_zero_iff`, `AbsoluteValue.charP_residueField`: the residue map kills
   exactly the elements with `w x < 1`, so the residue field has characteristic `p` when
-  `w p < 1` for a prime `p`.
+  `w p < 1` for a prime `p`. Two elements have the same residue exactly when `w (a - b) < 1`
+  (`AbsoluteValue.residue_eq_residue_iff_sub_lt_one`).
 * `AbsoluteValue.valuationSubring_eq_top_iff`: the valuation subring is the whole field if and only
   if `w` is trivial.
 * `AbsoluteValue.exists_mul_algebraMap_eq_of_mem_valuationSubring`: if `K` is the field of
@@ -132,11 +136,37 @@ theorem isUnit_valuationSubring_iff (hw : IsNonarchimedean w) {a : w.valuationSu
     mem_maximalIdeal_valuationSubring_iff]
   exact ⟨fun h ↦ h.ne, fun h ↦ lt_of_le_of_ne a.property h⟩
 
+/-- The valuation of the valuation subring of `w` orders the elements of the field as `w` does. -/
+@[simp]
+theorem valuation_valuationSubring_le_iff (hw : IsNonarchimedean w) {x y : K} :
+    (w.valuationSubring hw).valuation x ≤ (w.valuationSubring hw).valuation y ↔ w x ≤ w y := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [(w.nonneg x).ge_iff_eq']
+  · rw [← div_le_one₀ (w.pos hy), ← map_div₀, ← mem_valuationSubring_iff hw,
+      ← ValuationSubring.valuation_le_one_iff, map_div₀,
+      div_le_one₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hy))]
+
+/-- In the valuation subring of `w`, `a` divides `b` if and only if `w b ≤ w a`. -/
+theorem dvd_valuationSubring_iff (hw : IsNonarchimedean w) {a b : w.valuationSubring hw} :
+    a ∣ b ↔ w b ≤ w a := by
+  rw [← valuation_valuationSubring_le_iff hw, ValuationSubring.valuation_le_iff,
+    dvd_iff_exists_eq_mul_left]
+  simp only [Subtype.ext_iff, MulMemClass.coe_mul, eq_comm]
+
 /-- The residue map of the valuation subring of `w` kills exactly the elements with
 `w x < 1`. -/
 theorem residue_eq_zero_iff (hw : IsNonarchimedean w) {a : w.valuationSubring hw} :
     residue (w.valuationSubring hw) a = 0 ↔ w a < 1 := by
   rw [IsLocalRing.residue_eq_zero_iff, mem_maximalIdeal_valuationSubring_iff]
+
+/-- Two elements of the valuation subring of `w` have the same residue exactly when their
+difference has `w (a - b) < 1`: the form of `TauCeti.residue_eq_residue_iff` for an absolute
+value. -/
+theorem residue_eq_residue_iff_sub_lt_one (hw : IsNonarchimedean w)
+    {a b : w.valuationSubring hw} :
+    residue (w.valuationSubring hw) a = residue (w.valuationSubring hw) b ↔ w (a - b : K) < 1 := by
+  rw [TauCeti.residue_eq_residue_iff, mem_maximalIdeal_valuationSubring_iff,
+    AddSubgroupClass.coe_sub]
 
 /-- If `w p < 1` for a prime `p`, then the residue field of the valuation subring of `w` has
 characteristic `p`. -/

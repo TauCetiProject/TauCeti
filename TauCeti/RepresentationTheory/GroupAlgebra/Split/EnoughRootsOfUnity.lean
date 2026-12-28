@@ -143,11 +143,7 @@ the order of every `p`-regular element of the finite group `G` divides `m`. -/
 theorem IsIrreducible.isAbsolutelyIrreducible_of_hasEnoughRootsOfUnity (p : ℕ) [Fact p.Prime]
     [CharP k p] [HasEnoughRootsOfUnity k m]
     (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) {ρ : Representation k G V}
-    (h : ρ.IsIrreducible) : ρ.IsAbsolutelyIrreducible := by
-  have : IsSimpleModule k[G] ρ.asModule := (irreducible_iff_isSimpleModule_asModule ρ).mp h
-  have : FiniteDimensional k V :=
-    h.finiteDimensional_of_finite_range (Set.finite_range ρ)
-  exact h.isAbsolutelyIrreducible_of_finrank_end_eq_one
-    (TauCeti.finrank_end_eq_one_of_charP_of_hasEnoughRootsOfUnity p hdvd ρ.asModule)
+    (h : ρ.IsIrreducible) : ρ.IsAbsolutelyIrreducible :=
+  h.isAbsolutelyIrreducible_of_scalarSchur (TauCeti.scalarSchur_of_hasEnoughRootsOfUnity p hdvd)
 
 end Representation

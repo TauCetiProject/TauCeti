@@ -45,8 +45,10 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   homomorphism, so a `p`-adic integer is a unit exactly when its residue modulo `p ^ n` is
   (`isUnit_map_iff`).
 * `PadicInt.dist_le_pow_iff_toZModPow_eq`: two `p`-adic integers lie within `p ^ (-n)` exactly
-  when they have the same truncation modulo `p ^ n`; `PadicInt.tendsto_of_forall_toZModPow_eq`:
-  a sequence agreeing with `a` modulo `p ^ k` at step `k` converges to `a`.
+  when they have the same truncation modulo `p ^ n`; `PadicInt.dist_val_cast_val_le`: so the
+  representatives of a residue and of its reduction modulo `p ^ n` lie within `p ^ (-n)`;
+  `PadicInt.tendsto_of_forall_toZModPow_eq`: a sequence agreeing with `a` modulo `p ^ k` at step
+  `k` converges to `a`.
 * `PadicInt.continuous_toZModPow`, `PadicInt.continuous_toZMod`: truncation modulo `p ^ n` and
   reduction modulo `p` are continuous, `ZMod (p ^ n)` and `ZMod p` carrying the discrete
   topology.
@@ -56,6 +58,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   difference; `PadicInt.toZModPow_succ_mul_eq_of_toZModPow_eq` lifts a congruence modulo `p ^ n` to
   `p`-multiples modulo `p ^ (n + 1)`; `PadicInt.four_dvd_sub_iff_toZModPow_two_eq` and
   `PadicInt.eight_dvd_sub_iff_toZModPow_three_eq` are its cases `p ^ n = 4` and `p ^ n = 8`.
+* `PadicInt.injective_of_toZMod_apply_eq`: a map `(ZMod p)ˣ → ℤ_[p]ˣ` lifting reduction modulo `p`,
+  such as the Teichmüller character, is injective.
 * `PadicInt.norm_le_inv_of_toZMod_eq_zero`: a `p`-adic integer reducing to `0` modulo `p` has
   norm at most `p⁻¹`.
 * `PadicInt.residueClopen`: the clopen fibre of a residue modulo `p ^ n`;
@@ -71,6 +75,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 * `PadicInt.cast_toZModPow_eq_toZMod`: reducing the truncation modulo `p ^ n` further modulo `p`
   recovers `toZMod`.
 * `PadicInt.dvd_sub_appr`: `x - appr x n` is divisible by `p ^ n` in `ℤ_[p]`.
+* `PadicInt.natCast_dvd_map_iff`, `PadicInt.exists_dvd_sub_map`: a ring homomorphism `O → ℤ_[p]`
+  induces an injection `O ⧸ (p) → ℤ_[p] ⧸ (p)` when `(p)` is maximal in `O`, and always a
+  surjection.
 * `Padic.exists_nat_lt_pow_quotient_mk_eq`: a denominator-controlled representative of a
   p-adic class whose product with a power of `p` is integral.
 * `PadicInt.exists_intCast_dvd_sub_and_toZMod_eq`: every `p`-adic integer is congruent modulo
@@ -188,6 +195,13 @@ theorem dist_le_pow_iff_toZModPow_eq (n : ℕ) {x y : ℤ_[p]} :
   rw [dist_eq_norm, norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub,
     sub_eq_zero]
 
+/-- The representatives in `ℕ` of a residue `b` modulo `p ^ m` and of its reduction modulo `p ^ n`
+lie in the same residue class modulo `p ^ n`, so within distance `p ^ (-n)` of each other. -/
+theorem dist_val_cast_val_le {m : ℕ} (n : ℕ) (b : ZMod (p ^ m)) :
+    dist (b.val : ℤ_[p]) ((ZMod.cast b : ZMod (p ^ n)).val : ℤ_[p]) ≤ (p : ℝ) ^ (-(n : ℤ)) := by
+  rw [dist_le_pow_iff_toZModPow_eq, map_natCast, map_natCast, ZMod.natCast_zmod_val,
+    ← ZMod.cast_eq_val]
+
 /-- A sequence in `ℤ_[p]` agreeing with `a` modulo `p ^ k` at step `k` converges to `a`. -/
 theorem tendsto_of_forall_toZModPow_eq {f : ℕ → ℤ_[p]} {a : ℤ_[p]}
     (h : ∀ k, toZModPow k (f k) = toZModPow k a) :
@@ -224,6 +238,12 @@ theorem continuous_toZMod : Continuous (toZMod : ℤ_[p] → ZMod p) := by
 /-- A `p`-adic integer reduces to `0` modulo `p` exactly when `p` divides it. -/
 theorem toZMod_eq_zero_iff_dvd (x : ℤ_[p]) : toZMod x = 0 ↔ (p : ℤ_[p]) ∣ x := by
   rw [← RingHom.mem_ker, ker_toZMod, maximalIdeal_eq_span_p, Ideal.mem_span_singleton]
+
+/-- A map `ω : (ZMod p)ˣ → ℤ_[p]ˣ` lifting reduction modulo `p`, such as the Teichmüller character,
+is injective. -/
+theorem injective_of_toZMod_apply_eq {ω : (ZMod p)ˣ → ℤ_[p]ˣ}
+    (hω : ∀ a, toZMod (ω a : ℤ_[p]) = (a : ZMod p)) : Function.Injective ω :=
+  fun a b h ↦ Units.ext <| by rw [← hω a, ← hω b, h]
 
 /-- A `p`-adic integer reducing to `0` modulo `p` has norm at most `p⁻¹`. -/
 theorem norm_le_inv_of_toZMod_eq_zero {x : ℤ_[p]} (hx : toZMod x = 0) : ‖x‖ ≤ (p : ℝ)⁻¹ := by
@@ -383,6 +403,21 @@ theorem cast_toZModPow_eq_toZMod {n : ℕ} (hn : n ≠ 0) (x : ℤ_[p]) :
 @[simp]
 theorem dvd_sub_appr (x : ℤ_[p]) (n : ℕ) : (p : ℤ_[p]) ^ n ∣ x - x.appr n :=
   Ideal.mem_span_singleton.mp (appr_spec n x)
+
+/-- If `(p)` is a maximal ideal of `O`, then a ring homomorphism `φ : O → ℤ_[p]` reflects
+divisibility by `p`: the induced map `O ⧸ (p) → ℤ_[p] ⧸ (p)` is injective. -/
+theorem natCast_dvd_map_iff {O : Type*} [CommSemiring O] (hO : (Ideal.span {(p : O)}).IsMaximal)
+    (φ : O →+* ℤ_[p]) {a : O} : (p : ℤ_[p]) ∣ φ a ↔ (p : O) ∣ a := by
+  have h := hO.eq_of_le (Ideal.comap_ne_top φ (IsLocalRing.maximalIdeal.isMaximal ℤ_[p]).ne_top)
+    (by simp [maximalIdeal_eq_span_p])
+  rw [← Ideal.mem_span_singleton, ← Ideal.mem_span_singleton, h, maximalIdeal_eq_span_p,
+    Ideal.mem_comap]
+
+/-- Every `p`-adic integer is congruent modulo `p` to the image of an element of `O`, for any ring
+homomorphism `φ : O → ℤ_[p]`: the composite `O → ℤ_[p] ⧸ (p)` is surjective. -/
+theorem exists_dvd_sub_map {O : Type*} [NonAssocSemiring O] (φ : O →+* ℤ_[p]) (b : ℤ_[p]) :
+    ∃ a : O, (p : ℤ_[p]) ∣ b - φ a :=
+  ⟨b.appr 1, by simpa using b.dvd_sub_appr 1⟩
 
 /-- If `p ^ n * x` is integral, the class of `x` in `ℚ_p/ℤ_p` has a representative
 `a / p ^ n` with `a < p ^ n`. The numerator is obtained by truncating the integral

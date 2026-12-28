@@ -19,8 +19,8 @@ The count includes zeros at the upper endpoint with full multiplicity, so this u
 right-hand convention at zero ordinates.
 
 `TauCeti.ZetaArgumentBoundUpTo.abs_zeroCountingFunction_sub_log_sub_le` uses
-`abs_riemannSiegelTheta_sub_le` to convert the record to an explicit error for the logarithmic
-main term of the Riemann–von Mangoldt formula, with an arbitrary constant shift.
+`abs_riemannSiegelTheta_div_pi_add_one_sub_sub_le` to convert the record to an explicit error for
+the logarithmic main term of the Riemann–von Mangoldt formula, with an arbitrary constant shift.
 
 ## References
 
@@ -38,7 +38,13 @@ namespace TauCeti
 
 /-- A bound `C` for `|N(T) - ϑ(T)/π - 1|` for `0 ≤ T ≤ H`, with `N(T)` counting
 zeros with `0 < Im ρ ≤ T` with multiplicity. The recorded bounds of Bellotti–Wong and
-Trudgian supply the parameters `(30610046000, 2.5167)` and `(6800000, 2)`, respectively. -/
+Trudgian supply the parameters `(30610046000, 2.5167)` and `(6800000, 2)`, respectively.
+
+The cited bounds are for the argument function `S(T)` of the zeta function. At a height `T > 0`
+where `ζ` has no zero `σ + iT` with `1/2 ≤ σ < 1`, the quantity here is `S(T)`, by
+`TauCeti.LFunctions.zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZetaS`. The
+other heights `T > 0` are isolated, and there the quantity is the limit of `S` from the right. The
+published numerical bounds on `S(T)` are not proved here. -/
 def ZetaArgumentBoundUpTo (H C : ℝ) : Prop :=
   ∀ T ∈ Icc 0 H,
     |(riemannZetaData.zeroCountingFunction T : ℝ) - riemannSiegelTheta T / π - 1| ≤ C
@@ -79,13 +85,7 @@ theorem ZetaArgumentBoundUpTo.abs_zeroCountingFunction_sub_log_sub_le {H C T : �
     |(riemannZetaData.zeroCountingFunction T : ℝ) -
         T / (2 * π) * log (T / (2 * π * exp 1)) - κ| ≤ C + 1 / (π * T) + |7 / 8 - κ| := by
   have hrecord := h.abs_sub_le hT.1.le hT.2
-  have htheta :
-      |riemannSiegelTheta T / π + 1 - T / (2 * π) * log (T / (2 * π * exp 1)) - 7 / 8| ≤
-        1 / (π * T) := by
-    rw [riemannSiegelTheta_div_pi_add_one_sub_sub_eq, abs_div, abs_of_pos pi_pos]
-    calc
-      _ ≤ 1 / T / π := div_le_div_of_nonneg_right (abs_riemannSiegelTheta_sub_le hT.1) pi_pos.le
-      _ = _ := by rw [div_div, mul_comm T π]
+  have htheta := abs_riemannSiegelTheta_div_pi_add_one_sub_sub_le hT.1
   grind
 
 end TauCeti

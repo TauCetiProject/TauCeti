@@ -11,6 +11,8 @@ public import TauCeti.Probability.Malliavin.Cylinder
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Exp.CosSin
 import TauCeti.Probability.Malliavin.Exponential
 
@@ -37,6 +39,8 @@ integrable. It is the notion of integral in which Wick-ordered stochastic heat e
 ## Main results
 
 * `TauCeti.IsSkorokhodIntegral.ae_eq`: the Skorokhod integral is unique up to null sets.
+* `TauCeti.IsSkorokhodIntegral.of_tendsto`: the Skorokhod integral is closed under convergence in
+  `L¹` of the coordinates and of the integrals.
 * `TauCeti.IsSkorokhodIntegral.integral_eq_zero`: a Skorokhod integral is centred.
 * `TauCeti.IsIsonormal.isSkorokhodIntegral_mul`: if `F` is an integrable functional of the noise on
   a subspace `K` and `h` is orthogonal to `K`, then `F h` has integral `F W(h)`.
@@ -204,13 +208,49 @@ private theorem integral_sub_mul_comp_eq_zero (hW : IsIsonormal W P)
   -- The test functional `f (W e₀, …, W eₙ₋₁)` is `φ (W (∑ᵢ cᵢ eᵢ))` almost surely.
   have hae : (fun ω ↦ (S ω - S' ω) * φ (W (∑ i, c i • e i) ω)) =ᵐ[P] fun ω ↦
       S ω * f (wVec W (fun i : Fin n ↦ e i) ω) - S' ω * f (wVec W (fun i : Fin n ↦ e i) ω) := by
-    filter_upwards [hW.ae_eq_sum Finset.univ c fun i : Fin n ↦ e i] with ω hω
+    filter_upwards [hW.isLinearRandomField.apply_sum_smul Finset.univ c fun i : Fin n ↦ e i]
+      with ω hω
     rw [hω, ← sub_mul]
     simp [f, u, PiLp.inner_apply, mul_comm]
   rw [integral_congr_ae hae, integral_sub
     (hS.integrable_mul_comp_wVec (fun n ↦ hW.measurable _) hf.continuous.measurable hfb)
     (hS'.integrable_mul_comp_wVec (fun n ↦ hW.measurable _) hf.continuous.measurable hfb),
     hS.integral_mul n f hf hfb hfd, hS'.integral_mul n f hf hfb hfd, sub_self]
+
+/-- **Closedness of the Skorokhod integral.** If the integrands converge in `L¹(P)`, coordinate by
+coordinate, and their Skorokhod integrals converge in `L¹(P)`, then the limit of the integrals is
+the Skorokhod integral of the limit, provided that the limits are functionals of `W`. -/
+theorem of_tendsto (hW : ∀ n, Measurable (W (e n))) {ι : Type*} {l : Filter ι} [l.NeBot]
+    {G : ι → ℕ → Ω → ℝ} {S : ι → Ω → ℝ}
+    (hS : ∀ᶠ i in l, IsSkorokhodIntegral P W e (G i) (S i))
+    (hGm : ∀ n, Measurable[isonormalSigma W] (G' n)) (hSm : Measurable[isonormalSigma W] S')
+    (hG : ∀ n, Tendsto (fun i ↦ eLpNorm (G i n - G' n) 1 P) l (𝓝 0))
+    (hSS' : Tendsto (fun i ↦ eLpNorm (S i - S') 1 P) l (𝓝 0)) :
+    IsSkorokhodIntegral P W e G' S' := by
+  have hGi (n : ℕ) : Integrable (G' n) P := memLp_one_iff_integrable.1 <|
+    memLp_of_tendsto_eLpNorm_sub one_ne_zero
+      (hS.mono fun i hi ↦ memLp_one_iff_integrable.2 (hi.integrable_integrand n)) (hG n)
+  have hSi : Integrable S' P := memLp_one_iff_integrable.1 <|
+    memLp_of_tendsto_eLpNorm_sub one_ne_zero
+      (hS.mono fun i hi ↦ memLp_one_iff_integrable.2 hi.integrable) hSS'
+  refine ⟨hGi, hGm, hSi, hSm, fun n f hf ⟨C, hC⟩ ⟨D, hD⟩ ↦ ?_⟩
+  have hw : Measurable (wVec W fun i : Fin n ↦ e i) := measurable_wVec fun i ↦ hW i
+  have hd (j : Fin n) (ω : Ω) : ‖fderiv ℝ f (wVec W (fun i : Fin n ↦ e i) ω)
+      (EuclideanSpace.single j 1)‖ ≤ D := by
+    simpa using ContinuousLinearMap.le_of_opNorm_le _ (hD _) (EuclideanSpace.single j (1 : ℝ))
+  have hdm (j : Fin n) := ((measurable_fderiv_apply_const ℝ f
+    (EuclideanSpace.single j (1 : ℝ))).comp hw).aestronglyMeasurable (μ := P)
+  have h₁ := tendsto_integral_mul_of_tendsto_eLpNorm (hS.mono fun i hi ↦ hi.integrable) hSi
+    (hf.continuous.measurable.comp hw).aestronglyMeasurable (.of_forall fun ω ↦ hC _) hSS'
+  have h₂ := tendsto_finsetSum (Finset.univ : Finset (Fin n)) fun j _ ↦
+    tendsto_integral_mul_of_tendsto_eLpNorm (hS.mono fun i hi ↦ hi.integrable_integrand (j : ℕ))
+      (hGi j) (hdm j) (.of_forall (hd j)) (hG j)
+  simp only [Function.comp_apply, mul_comm (f _), mul_comm (fderiv ℝ f _ _)] at h₁ h₂
+  rw [integral_finsetSum _ fun j _ ↦ by
+    simpa using (hGi j).mul_bdd (hdm j) (.of_forall (hd j))]
+  refine tendsto_nhds_unique h₁ (h₂.congr' (hS.mono fun i hi ↦ ?_))
+  exact ((hi.integral_mul n f hf ⟨C, hC⟩ ⟨D, hD⟩).trans
+    (integral_finsetSum _ fun j _ ↦ hi.integrable_mul_fderiv hW ⟨D, hD⟩ j)).symm
 
 /-- **Uniqueness of the Skorokhod integral.** Two Skorokhod integrals of the same sequence agree
 almost surely. -/
@@ -333,10 +373,8 @@ theorem isSkorokhodIntegral_mul (hW : IsIsonormal W P) (e : HilbertBasis ℕ ℝ
     {h : H} (hh : h ∈ Kᗮ) :
     IsSkorokhodIntegral P W e (fun n ω ↦ F ω * ⟪e n, h⟫) (fun ω ↦ F ω * W h ω) := by
   have := hW.isProbabilityMeasure
-  have hKσ : isonormalSigma (fun k : K ↦ W k) ≤ isonormalSigma W := by
-    rw [isonormalSigma_def W]
-    exact (isonormalSigma_restrict W (K : Set H)).trans_le
-      (Probability.blockSigma_mono (Set.subset_univ _))
+  have hKσ : isonormalSigma (fun k : K ↦ W k) ≤ isonormalSigma W :=
+    isonormalSigma_restrict_le W (K : Set H)
   have hFW : Measurable[isonormalSigma W] F := hF.mono hKσ le_rfl
   have hFh := hW.integrable_mul_of_mem_orthogonal K hF hFint hh
   refine ⟨fun n ↦ hFint.mul_const _, fun n ↦ hFW.mul_const _, hFh,

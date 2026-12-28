@@ -17,6 +17,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.Jacobson.LiftingTheExponent
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -30,11 +31,12 @@ basis of `1` in `ℤ_pˣ`; the index of `U^(f)` in `ℤ_pˣ` is Euler's totient 
 The main results are about the structure of these groups as topological groups. Raising to
 the `p ^ k`-th power moves an element of exact level `f` (in `U^(f)` but not in `U^(f+1)`) to
 exact level `f + k`, provided `f ≥ 1`, and `f ≥ 2` when `p = 2` (the *lifting-the-exponent*
-step, read off from Mathlib's expansion `(1 + p^f x)^(p^k) = 1 + p^(f+k) (x + p y)`,
-`ZMod.exists_one_add_mul_pow_prime_pow_eq`; for `p = 2` and `f = 1` it fails, since
-`(-1)^2 = 1`). Hence an element of exact level `f` generates each finite quotient
-`U^(f) / U^(f+k)`, which is cyclic of order `p ^ k`, so the closed subgroup it generates is all
-of `U^(f)`: the groups `U^(f)` are **procyclic**.
+step; for `p = 2` and `f = 1` it fails, since `(-1)^2 = 1`). That the power stays in `U^(f+k)` is
+read off from Mathlib's expansion `ZMod.exists_one_add_mul_pow_prime_pow_eq`; that it leaves
+`U^(f+k+1)` follows from `TauCeti.associated_pow_sub_one`, by which `u^(p^k) - 1` is associated to
+`p^k (u - 1)` for a principal unit `u` (with `u ≡ 1 mod 4` when `p = 2`). Hence an element of exact
+level `f` generates each finite quotient `U^(f) / U^(f+k)`, which is cyclic of order `p ^ k`, so the
+closed subgroup it generates is all of `U^(f)`: the groups `U^(f)` are **procyclic**.
 Consequently every nontrivial closed subgroup of `1 + pℤ_p` (of `1 + 4ℤ_2` when `p = 2`) is
 one of the `U^(f)`, and `f` is determined by the subgroup through its index.
 
@@ -73,7 +75,8 @@ is all of `ℤ_2ˣ`, so every subgroup of `ℤ_2ˣ` is pro-`2`.
   `TauCeti.inv_mul_mem_unitsPrincipal_two_succ`: two dyadic units of the same exact level are
   congruent modulo the next level.
 * `TauCeti.pow_pow_mem_unitsPrincipal`, `TauCeti.pow_pow_notMem_unitsPrincipal`: the `p ^ k`-th
-  power of an element of exact level `f` has exact level `f + k`.
+  power of an element of exact level `f` has exact level `f + k`; the non-membership half holds
+  for every `u ∉ U^(f+1)`, with `u ≡ 1 mod 4` when `p = 2`.
 * `TauCeti.infinite_unitsPrincipal`: every `U^(f)` (and `ℤ_pˣ = U^(0)`) is infinite.
 * `TauCeti.topologicalClosure_zpowers_eq_unitsPrincipal`: an element of exact level `f`
   topologically generates `U^(f)`; `TauCeti.exists_topologicalClosure_zpowers_eq_unitsPrincipal`:
@@ -81,6 +84,8 @@ is all of `ℤ_2ˣ`, so every subgroup of `ℤ_2ˣ` is pro-`2`.
 * `TauCeti.map_powMonoidHom_unitsPrincipal`: `(U^(f))^p = U^(f+1)`, the subgroup of `p`-th powers
   of `U^(f)`; `TauCeti.map_powMonoidHom_pow_unitsPrincipal`: `(U^(f))^(pⁿ) = U^(f+n)`;
   `TauCeti.relIndex_map_powMonoidHom_unitsPrincipal`: `(U^(f) : (U^(f))^p) = p`.
+* `MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal`: at any depth, every group
+  isomorphism to `ℤ_p` identifies the principal unit filtration with the shifted power filtration.
 * `TauCeti.exists_eq_unitsPrincipal_of_isClosed`: a nontrivial closed subgroup of `U^(f₀)` is
   some `U^(f)` with `f ≥ f₀`; `TauCeti.unitsPrincipal_inj`, `TauCeti.unitsPrincipal_injective`:
   the level is unique, at every level when `p` is odd;
@@ -389,32 +394,38 @@ theorem pow_pow_mem_unitsPrincipal {f : ℕ} (hf : 0 < f) {u : ℤ_[p]ˣ}
   rw [Units.val_pow_eq_pow_val, sub_eq_iff_eq_add'.mp hx, hy, add_sub_cancel_left]
   exact Dvd.intro (x + y) (by rw [pow_add]; ring)
 
-/-- For `u` of exact level `f`, that is `u ≡ 1 mod p^f` but `u ≢ 1 mod p^(f+1)`, the power
-`u ^ (p ^ k)` is not `≡ 1 mod p^(f+k+1)`, provided `f ≥ 1`, and `f ≥ 2` when `p = 2`; together
-with `pow_pow_mem_unitsPrincipal`, it has exact level `f + k`. This is where the level
-restriction enters: `(1 + p^f x)^(p^k) = 1 + p^(f+k) (x + p y)` needs `p^(f+2) ∣ p^(fp)`. -/
-theorem pow_pow_notMem_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 → 2 ≤ f) {u : ℤ_[p]ˣ}
-    (hu : u ∈ unitsPrincipal p f) (hu' : u ∉ unitsPrincipal p (f + 1)) (k : ℕ) :
+/-- If `u ≢ 1 mod p^(f+1)`, then `u ^ (p ^ k) ≢ 1 mod p^(f+k+1)`, provided `u ≡ 1 mod 4` when
+`p = 2`. If moreover `f ≥ 1` and `u ≡ 1 mod p^f`, so that `u` has exact level `f`, then
+`u ^ (p ^ k)` has exact level `f + k`, by `pow_pow_mem_unitsPrincipal`. -/
+theorem pow_pow_notMem_unitsPrincipal {f : ℕ} {u : ℤ_[p]ˣ} (hu₂ : p = 2 → u ∈ unitsPrincipal p 2)
+    (hu' : u ∉ unitsPrincipal p (f + 1)) (k : ℕ) :
     u ^ p ^ k ∉ unitsPrincipal p (f + k + 1) := by
-  rw [mem_unitsPrincipal_iff] at hu hu' ⊢
-  obtain ⟨x, hx⟩ := hu
-  have hfp : f + 2 ≤ f * p := by
-    rcases Nat.lt_or_ge p 3 with h3 | h3
-    · have hp2 : p = 2 := by have := hp.out.two_le; omega
-      have := hf₂ hp2
-      rw [hp2]
-      omega
-    · nlinarith
-  obtain ⟨y, hy⟩ := ZMod.exists_one_add_mul_pow_prime_pow_eq (R := ℤ_[p]) (u := (p : ℤ_[p]) ^ f)
-    (v := p) hp.out (dvd_pow_self _ hf.ne')
-    (by rw [← pow_succ', ← pow_succ, ← pow_mul]; exact pow_dvd_pow _ hfp) x k
-  have hp0 : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
-  rw [hx, pow_succ, mul_dvd_mul_iff_left (pow_ne_zero _ hp0)] at hu'
-  rw [Units.val_pow_eq_pow_val, sub_eq_iff_eq_add'.mp hx, hy, add_sub_cancel_left,
-    show (p : ℤ_[p]) ^ (f + k + 1) = p ^ k * p ^ f * p by ring,
-    mul_dvd_mul_iff_left (mul_ne_zero (pow_ne_zero _ hp0) (pow_ne_zero _ hp0)),
-    dvd_add_left (dvd_mul_right _ _)]
-  exact hu'
+  refine fun h ↦ hu' ?_
+  -- modulo `p`, the `p ^ k`-th power map is the identity, so `u` is a principal unit
+  have hu : u ∈ unitsPrincipal p 1 := mem_unitsPrincipal_one_iff_toZMod.mpr <| by
+    simpa using mem_unitsPrincipal_one_iff_toZMod.mp
+      (unitsPrincipal_antitone p (show 1 ≤ f + k + 1 by omega) h)
+  rw [mem_unitsPrincipal_iff, pow_one] at hu
+  rw [mem_unitsPrincipal_iff] at h ⊢
+  -- the hypothesis of lifting the exponent, which is where the restriction at `p = 2` enters
+  have hdvd : (p : ℤ_[p]) * (u - 1) * p ∣ ((u : ℤ_[p]) - 1) ^ p := by
+    rcases hp.out.eq_two_or_odd' with h2 | hodd
+    · have h4 := mem_unitsPrincipal_iff.mp (hu₂ h2)
+      rw [show ((u : ℤ_[p]) - 1) ^ p = (u - 1) * (u - 1) by rw [← pow_two]; exact congrArg _ h2,
+        mul_right_comm, ← pow_two (p : ℤ_[p])]
+      exact mul_dvd_mul_right h4 _
+    · have h3 : 3 ≤ p := by
+        have := hp.out.two_le
+        obtain ⟨m, hm⟩ := hodd
+        omega
+      refine dvd_trans ?_ (pow_dvd_pow _ h3)
+      rw [pow_succ, pow_two, mul_right_comm]
+      exact mul_dvd_mul_right (mul_dvd_mul hu hu) _
+  have hassoc := associated_pow_sub_one (n := p ^ k) hp.out PadicInt.p_mem_jacobson hdvd
+    (by rw [Nat.divMaxPow_base_pow hp.out.ne_zero]; simp)
+  rw [Nat.padicValNat_def, Nat.multiplicity_prime_pow, ← Units.val_pow_eq_pow_val] at hassoc
+  rwa [hassoc.dvd_iff_dvd_right, show f + k + 1 = k + (f + 1) by omega, pow_add,
+    mul_dvd_mul_iff_left (pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero))] at h
 
 /-! ### Procyclicity -/
 
@@ -440,7 +451,7 @@ theorem exists_zpow_inv_mul_mem_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p
     refine orderOf_eq_prime_pow ?_ ?_
     · rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
         Subgroup.coe_pow]
-      exact pow_pow_notMem_unitsPrincipal hf hf₂ hu hu' k
+      exact pow_pow_notMem_unitsPrincipal (fun h ↦ unitsPrincipal_antitone p (hf₂ h) hu) hu' k
     · rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
         Subgroup.coe_pow]
       exact pow_pow_mem_unitsPrincipal hf hu (k + 1)
@@ -543,7 +554,8 @@ theorem map_powMonoidHom_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 �
     MonoidHom.map_zpowers, powMonoidHom_apply]
   exact topologicalClosure_zpowers_eq_unitsPrincipal (by omega) (fun _ ↦ by omega)
     (by simpa only [pow_one] using pow_pow_mem_unitsPrincipal hf hu 1)
-    (by simpa only [pow_one] using pow_pow_notMem_unitsPrincipal hf hf₂ hu hu' 1)
+    (by simpa only [pow_one] using
+      pow_pow_notMem_unitsPrincipal (fun h ↦ unitsPrincipal_antitone p (hf₂ h) hu) hu' 1)
 
 /-- `(U^(f))^(pⁿ) = U^(f+n)`: the `pⁿ`-th powers of the principal units of level `f` are exactly
 the principal units of level `f + n`, for `f ≥ 1`, and `f ≥ 2` when `p = 2`. -/
@@ -563,6 +575,43 @@ theorem map_powMonoidHom_pow_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 
       simp [pow_succ, pow_mul]
     rw [h, ← Subgroup.map_map, ih, map_powMonoidHom_unitsPrincipal (by omega)
       (fun h ↦ (hf₂ h).trans (by omega)), add_assoc]
+
+/-- Every group isomorphism from principal units at depth `f` to additive `ℤ_p`
+identifies the principal unit filtration with the power filtration shifted by `f`. -/
+theorem _root_.MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal
+    {f : ℕ} (L : unitsPrincipal p f ≃* Multiplicative ℤ_[p])
+    (u : unitsPrincipal p f) (k : ℕ) :
+    (p : ℤ_[p]) ^ k ∣ (L u).toAdd ↔
+      (u : ℤ_[p]ˣ) ∈ unitsPrincipal p (f + k) := by
+  -- The target is torsion-free, so the source cannot contain the involution -1.
+  have hneg : (-1 : ℤ_[p]ˣ) ∉ unitsPrincipal p f := by
+    intro h
+    let v : unitsPrincipal p f := ⟨-1, h⟩
+    have hv : v ^ 2 = 1 := Subtype.ext (by simp [v])
+    have he : v = 1 := L.injective (by rw [map_one, ← sq_eq_one, ← map_pow, hv, map_one])
+    have : (-1 : ℤ_[p]) = 1 := congrArg (fun w : unitsPrincipal p f ↦ (w : ℤ_[p]ˣ).val) he
+    norm_num at this
+  have hf : 0 < f := Nat.pos_of_ne_zero fun h ↦ hneg (by rw [h, unitsPrincipal_zero]; simp)
+  have hf₂ : p = 2 → 2 ≤ f := by
+    rintro rfl
+    rw [neg_one_mem_unitsPrincipal_two_iff] at hneg
+    omega
+  constructor
+  · rintro ⟨x, hx⟩
+    let v := L.symm (.ofAdd x)
+    have hu : u = v ^ p ^ k := by
+      apply L.injective
+      apply Multiplicative.toAdd.injective
+      rw [hx, map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_pow]
+      simp [v]
+    rw [hu, Subgroup.coe_pow]
+    exact pow_pow_mem_unitsPrincipal hf v.property k
+  · rw [← map_powMonoidHom_pow_unitsPrincipal hf hf₂ k]
+    rintro ⟨v, hv, he⟩
+    let w : unitsPrincipal p f := ⟨v, hv⟩
+    have hu : u = w ^ p ^ k := Subtype.ext he.symm
+    rw [hu, map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_pow]
+    exact dvd_mul_right _ _
 
 /-- `(U^(f) : (U^(f))^p) = p`, for `f ≥ 1`, and `f ≥ 2` when `p = 2`. -/
 theorem relIndex_map_powMonoidHom_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 → 2 ≤ f) :
