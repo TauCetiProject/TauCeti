@@ -176,7 +176,7 @@ section LeftWhiskering
 variable (F : ModuleFunctor R C L M) {G G' G'' : ModuleFunctor R C M N}
 
 /-- Whisker an equivariant transformation `σ : G ⟶ G'` on the left by a module functor `F`. -/
-def compWhiskerLeft (σ : G ⟶ G') : comp F G ⟶ comp F G' := by
+@[expose] def compWhiskerLeft (σ : G ⟶ G') : comp F G ⟶ comp F G' := by
   letI := σ.property
   exact ⟨Functor.whiskerLeft F.toFunctor σ.val,
     NatTrans.IsLeftLinear.whiskerLeft (C := C) (F₁ := F.toFunctor) σ.val⟩
@@ -286,7 +286,7 @@ variable (F : ModuleFunctor R C L M) {G G' G'' : ModuleFunctor R C M N}
 variable {F} {F' F'' : ModuleFunctor R C L M} (G)
 
 /-- Whisker an equivariant transformation `τ : F ⟶ F'` on the right by a module functor `G`. -/
-def compWhiskerRight (τ : F ⟶ F') : comp F G ⟶ comp F' G := by
+@[expose] def compWhiskerRight (τ : F ⟶ F') : comp F G ⟶ comp F' G := by
   letI := τ.property
   exact ⟨Functor.whiskerRight τ.val G.toFunctor,
     NatTrans.IsLeftLinear.whiskerRight (C := C) (G := G.toFunctor) τ.val⟩
@@ -321,7 +321,7 @@ end Whiskering
 
 /-- Composition of module functors is associative up to the isomorphism of module functors
 whose components are identities. -/
-def compAssoc (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N)
+@[expose] def compAssoc (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N)
     (H : ModuleFunctor R C N P) : comp (comp F G) H ≅ comp F (comp G H) :=
   isoMk (Functor.associator F.toFunctor G.toFunctor H.toFunctor)
     (inferInstanceAs (NatTrans.IsLeftLinear
@@ -329,13 +329,13 @@ def compAssoc (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N)
 
 /-- The identity module functor is a left unit for composition, up to the isomorphism of module
 functors whose components are identities. -/
-def idComp (F : ModuleFunctor R C M N) : comp id F ≅ F :=
+@[expose] def idComp (F : ModuleFunctor R C M N) : comp id F ≅ F :=
   isoMk F.toFunctor.leftUnitor
     (inferInstanceAs (NatTrans.IsLeftLinear F.toFunctor.leftUnitor.hom C))
 
 /-- The identity module functor is a right unit for composition, up to the isomorphism of module
 functors whose components are identities. -/
-def compId (F : ModuleFunctor R C M N) : comp F id ≅ F :=
+@[expose] def compId (F : ModuleFunctor R C M N) : comp F id ≅ F :=
   isoMk F.toFunctor.rightUnitor
     (inferInstanceAs (NatTrans.IsLeftLinear F.toFunctor.rightUnitor.hom C))
 
