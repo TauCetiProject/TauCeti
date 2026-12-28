@@ -28,10 +28,10 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
 ## Main results
 
 * `lp.adjoint_mapCLM`: `(⊕ T i)† = ⊕ (T i)†`.
-* `lp.adjoint_singleContinuousLinearMap`: the adjoint of the inclusion of a summand is
-  the evaluation at its coordinate.
 * `lp.star_mapCLM`: the same identity for families of endomorphisms, stated with `star`.
 * `lp.isSelfAdjoint_mapCLM_iff`: `⊕ T i` is self-adjoint iff every `T i` is.
+* `lp.adjoint_singleContinuousLinearMap`: the adjoint of the inclusion of a summand is
+  the evaluation at its coordinate.
 * `lp.inner_eq_sum_of_forall_notMem`: the inner product with a finitely supported element is a
   finite sum.
 * `lp.inner_ampliation_apply`, `lp.adjoint_ampliation`: matrix coefficients and adjoints of
