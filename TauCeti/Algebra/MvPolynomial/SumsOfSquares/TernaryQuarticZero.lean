@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import TauCeti.Algebra.MvPolynomial.Nonnegative
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.MvPolynomial.Equiv
@@ -142,19 +141,17 @@ private theorem exists_eq_sum_three_sq_of_eval_single_eq_zero {f : MvPolynomial 
       (hf.finSuccEquiv_coeff_isHomogeneous 1 3 rfl) (hf.finSuccEquiv_coeff_isHomogeneous 0 4 rfl)
       (finSuccEquiv_coeff_nonneg_and_discrim_le_zero hnn hd)
   -- The forms `ξ`, `h₁ + l₁ x₀` and `h₂ + l₂ x₀` in `x₀, x₁, x₂`.
-  have hren (g : MvPolynomial (Fin 2) R) : finSuccEquiv R 2 (rename Fin.succ g) = .C g := by
-    simpa only [finSuccEquiv'_zero, Fin.succAbove_zero] using finSuccEquiv'_rename_succAbove 0 g
   refine ⟨![rename Fin.succ ξ, rename Fin.succ h₁ + X 0 * rename Fin.succ l₁,
-    rename Fin.succ h₂ + X 0 * rename Fin.succ l₂], fun i ↦ ?_, (finSuccEquiv R 2).injective ?_⟩
+    rename Fin.succ h₂ + X 0 * rename Fin.succ l₂], fun i ↦ ?_, ?_⟩
   · fin_cases i
     · exact hξ.rename_isHomogeneous
     · exact hh₁.rename_isHomogeneous.add ((isHomogeneous_X R 0).mul hl₁.rename_isHomogeneous)
     · exact hh₂.rename_isHomogeneous.add ((isHomogeneous_X R 0).mul hl₂.rename_isHomogeneous)
-  · simp only [map_pow, map_add, map_mul, hren, finSuccEquiv_X_zero, Fin.sum_univ_three,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-      Matrix.tail_cons]
-    rw [Polynomial.eq_quadratic_of_degree_le_two (Polynomial.degree_le_of_natDegree_le hd),
-      e₂, e₃, e₄]
+  · rw [eq_sum_rename_succ_mul_X_zero_pow (N := 2) f (by rwa [← natDegree_finSuccEquiv]),
+      Fin.sum_univ_three, Fin.sum_univ_three]
+    simp only [Fin.val_zero, Fin.val_one, Fin.val_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+    rw [e₂, e₃, e₄]
     simp only [map_add, map_mul, map_pow, map_ofNat]
     ring
 
