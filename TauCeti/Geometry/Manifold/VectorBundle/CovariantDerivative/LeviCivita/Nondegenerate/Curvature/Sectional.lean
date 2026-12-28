@@ -13,8 +13,8 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
 import TauCeti.LinearAlgebra.BilinearForm.KulkarniNomizu
-import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate
-import TauCeti.LinearAlgebra.BilinearMap.Gram.NondegeneratePlane
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate.Basic
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate.Plane
 
 /-!
 # Sectional curvature of nondegenerate planes

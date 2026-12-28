@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Free
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 import Mathlib.Algebra.Polynomial.Roots
-import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate.Basic
 import TauCeti.LinearAlgebra.Multilinear.SectionalPolarization
 import TauCeti.LinearAlgebra.PolynomialFamily
 
