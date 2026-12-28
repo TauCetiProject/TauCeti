@@ -17,11 +17,15 @@ If `d ^ (m + 1)` divides `c * i ^ (m + 1)` for every `m`, with `c` nonzero, then
 `v_p(d) ≤ v_p(i)`. The fixed factor `c` is thus washed out by taking powers. This is how the
 tensor-power argument turns `χ(1)^m ∣ |Z| · |H : Z|^m` for all `m` into `χ(1) ∣ |H : Z|`.
 
+A prime power divides a least common multiple exactly when it divides one of the two numbers. This
+extends Mathlib's `Nat.Prime.dvd_lcm` from primes to prime powers.
+
 ## Main results
 
 * `Nat.dvd_of_forall_pow_dvd_mul_pow`: if `d ^ (m + 1) ∣ c * i ^ (m + 1)` for every `m`, with
   `c ≠ 0`, then `d ∣ i`.
 * `Nat.pow_dvd_of_pow_add_dvd_mul`: if `ℓ ^ (n + d) ∣ d * e` with `d ≠ 0`, then `ℓ ^ n ∣ e`.
+* `Nat.Prime.pow_dvd_lcm`: `p ^ k ∣ lcm a b ↔ p ^ k ∣ a ∨ p ^ k ∣ b` for a prime `p`.
 -/
 
 public section
@@ -66,5 +70,16 @@ theorem pow_dvd_of_pow_add_dvd_mul {ℓ n d e : ℕ} (hd : d ≠ 0)
   rcases eq_zero_or_pos (ℓ.factorization p) with h0 | h0
   · simp [h0]
   nlinarith
+
+/-- A prime power divides the least common multiple of `a` and `b` exactly when it divides `a` or
+`b`. -/
+theorem Prime.pow_dvd_lcm {p k a b : ℕ} (hp : p.Prime) :
+    p ^ k ∣ a.lcm b ↔ p ^ k ∣ a ∨ p ^ k ∣ b := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.elim (dvd_lcm_of_dvd_left · b) (dvd_lcm_of_dvd_right · a)⟩
+  rcases eq_or_ne a 0 with rfl | ha
+  · exact .inl (dvd_zero _)
+  rcases eq_or_ne b 0 with rfl | hb
+  · exact .inr (dvd_zero _)
+  simpa [hp.pow_dvd_iff_le_factorization, factorization_lcm, ha, hb, lcm_ne_zero] using h
 
 end Nat
