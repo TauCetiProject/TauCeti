@@ -21,12 +21,12 @@ a `ℂ`-linear endomorphism `frickeOperator` of `M_k(Γ₁(N))` and `frickeOpera
 
 ## What this operator is, and what it is not
 
-`frickeOperator` is the **raw slash by `W`**: it carries no normalizing scalar, and it is
-therefore **not an involution**. With mathlib's weight-`k` slash and `W² = (-N) • 1`
-(`frickeGL_sq`) it squares to multiplication by the scalar `N ^ (2 * (k - 1)) * (-N) ^ (-k)`,
-that is `(-1) ^ k * N ^ (k - 2)`. That scalar is `frickeScalar N k` and the identity is
-`frickeGL_sq_slash`, both in `TauCeti/NumberTheory/ModularForms/Fricke/Involution.lean`; they are
-not restated here.
+`frickeOperator` is the **raw slash by `W`**: it carries no normalizing scalar, so in general it
+is **not an involution**. With mathlib's weight-`k` slash and `W² = (-N) • 1` (`frickeGL_sq`) it
+squares to multiplication by the scalar `N ^ (2 * (k - 1)) * (-N) ^ (-k)`, that is
+`(-1) ^ k * N ^ (k - 2)`. In weight `2` this scalar is `1`, so the raw slash is already an
+involution. The general scalar is `frickeScalar N k` and the identity is `frickeGL_sq_slash`, both
+in `TauCeti/NumberTheory/ModularForms/Fricke/Involution.lean`; they are not restated here.
 
 The **normalized** Fricke operator is `𝒲_N = (√N) ^ (2 - k) • (· ∣[k] W)`, which brings that
 scalar down to `(-1) ^ k` and so is an involution in even weight — the weights the sign theory
@@ -138,8 +138,9 @@ public theorem frickeGL_smul_eq_S_smul (τ : ℍ) :
   simp [num, denom, coe_pos_real_smul, inv_neg, neg_div]
 
 /-- **The Fricke matrix acts on `ℍ` as an involution**: `W² = (-N) • 1` is scalar
-(`frickeGL_sq`), and scalar matrices act trivially. Unlike the slash by `W`, which squares to the
-nonzero scalar `frickeScalar N k`, the Möbius action of `W` squares to the identity. -/
+(`frickeGL_sq`), and scalar matrices act trivially. The slash by `W` generally squares only to the
+nonzero scalar `frickeScalar N k`; in weight `2` that scalar is `1`. The Möbius action of `W`
+always squares to the identity. -/
 @[simp]
 public theorem frickeGL_smul_frickeGL_smul (τ : ℍ) : frickeGL ℝ N • frickeGL ℝ N • τ = τ := by
   rw [← mul_smul, ← sq, frickeGL_sq, glScalar_smul]

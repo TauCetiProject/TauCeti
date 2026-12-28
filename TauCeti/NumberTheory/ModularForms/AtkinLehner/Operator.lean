@@ -18,13 +18,14 @@ An Atkin–Lehner matrix `W` for a divisor `Q` of `N` normalizes `Γ₀(N)`
 sends a modular form for `Γ₀(N)` to another one. That is the operator built here, on `M_k(Γ₀(N))`
 and on `S_k(Γ₀(N))`.
 
-The operator carries **no** normalizing scalar, so it is not an involution: `W ^ 2` is `Q` times
-an element of `Γ₀(N)`, and a scalar matrix slashes by a power of its scalar, so the operator
-squares to `Q ^ (k - 2)` (`atkinLehnerOperator_atkinLehnerOperator`). Dividing that away is the
-job of the normalized operator `𝒲_Q = (√Q) ^ (2 - k) • (· ∣[k] W)`, built on top of this one in
-`TauCeti/NumberTheory/ModularForms/AtkinLehner/Normalized.lean`. The Fricke member `Q = N` of the
-family is studied separately in `TauCeti/NumberTheory/ModularForms/Fricke/`, on the `Γ₁(N)`
-carrier.
+The operator carries **no** normalizing scalar, so in general it is not an involution: `W ^ 2` is
+`Q` times an element of `Γ₀(N)`, and a scalar matrix slashes by a power of its scalar, so the
+operator squares to `Q ^ (k - 2)` (`atkinLehnerOperator_atkinLehnerOperator`). In weight `2` this
+scalar is `1`, so the raw operator is already an involution. Dividing the scalar away in every
+weight is the job of the normalized operator `𝒲_Q = (√Q) ^ (2 - k) • (· ∣[k] W)`, built on top of
+this one in `TauCeti/NumberTheory/ModularForms/AtkinLehner/Normalized.lean`. The Fricke member
+`Q = N` of the family is studied separately in `TauCeti/NumberTheory/ModularForms/Fricke/`, on the
+`Γ₁(N)` carrier.
 
 The operator does not depend on which Atkin–Lehner matrix for `Q` is used: two of them differ by
 an element of `Γ₀(N)`, which a form for `Γ₀(N)` absorbs (`atkinLehnerOperator_congr`). The

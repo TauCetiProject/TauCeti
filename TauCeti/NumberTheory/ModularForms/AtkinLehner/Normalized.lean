@@ -14,7 +14,8 @@ public import TauCeti.NumberTheory.ModularForms.AtkinLehner.Operator
 
 The raw Atkin–Lehner slash `W_Q` of
 `TauCeti/NumberTheory/ModularForms/AtkinLehner/Operator.lean` squares to `Q ^ (k - 2)`, so it is
-not an involution. Multiplying it by `atkinLehnerNormalizer Q k = (√Q) ^ (2 - k)` removes that
+in general not an involution. In weight `2` this scalar is `1`, so the raw slash is already an
+involution. Multiplying it by `atkinLehnerNormalizer Q k = (√Q) ^ (2 - k)` removes the general
 scalar exactly, and the resulting **normalized** operator
 
 `𝒲_Q f = (√Q) ^ (2 - k) • (f ∣[k] W)`
@@ -117,8 +118,8 @@ namespace Nat.IsExactDivisor
 /-! ### The operator -/
 
 /-- **The normalized Atkin–Lehner operator `𝒲_Q` on `M_k(Γ₀(N))`**, for an exact divisor `Q` of
-`N`: the raw slash `W_Q` scaled by `atkinLehnerNormalizer Q k`. Unlike `W_Q` it is an
-involution. -/
+`N`: the raw slash `W_Q` scaled by `atkinLehnerNormalizer Q k`. It is an involution at every
+weight; the raw operator already is one in weight `2`, but generally not otherwise. -/
 noncomputable def normalizedAtkinLehnerOperator (h : Q ∥ N) (k : ℤ) :
     ModularForm ((Gamma0 N).map (mapGL ℝ)) k →ₗ[ℂ]
       ModularForm ((Gamma0 N).map (mapGL ℝ)) k :=
@@ -219,8 +220,8 @@ theorem normalizedAtkinLehnerOperatorCusp_normalizedAtkinLehnerOperatorCusp_self
     map_smul, smul_smul, h.atkinLehnerOperatorCusp_atkinLehnerOperatorCusp, smul_smul, ← pow_two,
     atkinLehnerNormalizer_sq_mul h.ne_zero, one_smul]
 
-/-- **`𝒲_Q` is an involution of `M_k(Γ₀(N))`** — the property the raw slash lacks and the whole
-normalization exists to supply. -/
+/-- **`𝒲_Q` is an involution of `M_k(Γ₀(N))`** — a property the raw slash generally lacks
+outside weight `2` and the normalization supplies at every weight. -/
 theorem normalizedAtkinLehnerOperator_involutive (h : Q ∥ N) (k : ℤ) :
     Function.Involutive (h.normalizedAtkinLehnerOperator k) :=
   h.normalizedAtkinLehnerOperator_normalizedAtkinLehnerOperator_self k
