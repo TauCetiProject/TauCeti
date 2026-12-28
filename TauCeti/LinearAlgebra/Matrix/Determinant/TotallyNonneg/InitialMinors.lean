@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Cryer
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Fekete
+import TauCeti.Order.Fin.Basic
 
 /-!
 # The initial-minor tests of Gasca and Peña
@@ -70,29 +71,6 @@ namespace Matrix
 
 variable {p q : ℕ}
 
-/-- The Desnanot–Jacobi identity for the block on rows `i, …, i + m + 1` and columns
-`j, …, j + m + 1`, in terms of solid minors. -/
-private theorem det_solid_mul_det_solid {R : Type*} [CommRing R]
-    (A : Matrix (Fin p) (Fin q) R) {i j m : ℕ} (hi : i + (m + 2) ≤ p) (hj : j + (m + 2) ≤ q) :
-    (A.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i r))
-        (fun r ↦ Fin.castLE hj (Fin.natAdd j r))).det *
-      (A.submatrix (fun r : Fin m ↦ Fin.castLE (by omega) (Fin.natAdd (i + 1) r))
-        (fun r : Fin m ↦ Fin.castLE (by omega) (Fin.natAdd (j + 1) r))).det =
-    (A.submatrix (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd (i + 1) r))
-        (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd (j + 1) r))).det *
-      (A.submatrix (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd i r))
-        (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd j r))).det -
-    (A.submatrix (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd (i + 1) r))
-        (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd j r))).det *
-      (A.submatrix (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd i r))
-        (fun r : Fin (m + 1) ↦ Fin.castLE (by omega) (Fin.natAdd (j + 1) r))).det := by
-  have h := det_mul_det_submatrix_eq_sub (A.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i r))
-    (fun r ↦ Fin.castLE hj (Fin.natAdd j r))) (Fin.last_pos (n := m)) (Fin.last_pos (n := m))
-  simp only [submatrix_submatrix] at h
-  convert h using 5 <;>
-  · ext
-    simp [Fin.succAbove_last, add_comm, add_left_comm]
-
 section Positive
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
@@ -116,7 +94,7 @@ private theorem det_solid_pos_of_forall_initialMinor_pos {A : Matrix (Fin p) (Fi
       | succ m ihm =>
         have hmul := mul_pos (ihi (m := m + 2) j (by omega) (by omega))
           (ihm (by omega) (by omega))
-        rw [det_solid_mul_det_solid A (by omega) (by omega), sub_pos] at hmul
+        rw [det_submatrix_castLE_natAdd_mul_det_eq_sub A (by omega) (by omega), sub_pos] at hmul
         exact pos_of_mul_pos_left
           ((mul_pos (ihj (by omega) (by omega)) (ihi (j + 1) (by omega) (by omega))).trans hmul)
           (ihi j (by omega) (by omega)).le
@@ -158,15 +136,15 @@ private def scaledPascal (n : ℕ) (t : K) : Matrix (Fin n) (Fin n) K :=
 
 private theorem isLowerTriangular_scaledPascal (n : ℕ) (t : K) :
     (scaledPascal n t).IsLowerTriangular := fun i j hij ↦ by
-  have hij : (i : ℕ) < j := hij
+  have hij : (i : ℕ) < j := Fin.lt_def.mp (OrderDual.toDual_lt_toDual.mp hij)
   simp [scaledPascal, Nat.choose_eq_zero_of_lt hij]
 
 private theorem scaledPascal_zero (n : ℕ) : scaledPascal n (0 : K) = 1 := by
   ext i j
   rcases lt_trichotomy i j with h | rfl | h
-  · simp [scaledPascal, Nat.choose_eq_zero_of_lt h, h.ne]
+  · simp [scaledPascal, Nat.choose_eq_zero_of_lt (Fin.lt_def.mp h), h.ne]
   · simp [scaledPascal]
-  · simp [scaledPascal, h.ne', zero_pow (Nat.sub_ne_zero_of_lt h)]
+  · simp [scaledPascal, h.ne', zero_pow (Nat.sub_ne_zero_of_lt (Fin.lt_def.mp h))]
 
 /-- The minors of `scaledPascal n t` are positive multiples of those of the Pascal matrix. -/
 private theorem det_submatrix_scaledPascal {n m : ℕ} {t : K} (ht : 0 < t)
@@ -218,11 +196,8 @@ private theorem det_submatrix_scaledPascal_mul_mul_pos {A : Matrix (Fin p) (Fin 
     (hlead : 0 < (A.submatrix (Fin.castLE hp) (Fin.castLE hq)).det) {t : K} (ht : 0 < t)
     {cols : Fin m → Fin q} (hcols : StrictMono cols) :
     0 < ((scaledPascal p t * A * (scaledPascal q t)ᵀ).submatrix (Fin.castLE hp) cols).det := by
-  have hlow : IsLowerSet (Set.range (Fin.castLE hp)) := by
-    rintro _ b hb ⟨a, rfl⟩
-    exact ⟨⟨b, lt_of_le_of_lt hb a.isLt⟩, rfl⟩
   rw [Matrix.mul_assoc, (isLowerTriangular_scaledPascal p t).submatrix_mul _
-    (Fin.castLE_injective hp) hlow, det_mul]
+    (Fin.castLE_injective hp) (Fin.isLowerSet_range_castLE hp), det_mul]
   refine mul_pos (det_submatrix_scaledPascal_castLE_pos ht (Fin.strictMono_castLE hp) hp) ?_
   refine det_submatrix_mul_pos hrow (fun mid hmid ↦ ?_) (Fin.strictMono_castLE hq) hlead ?_
   · rw [← transpose_submatrix, det_transpose]
