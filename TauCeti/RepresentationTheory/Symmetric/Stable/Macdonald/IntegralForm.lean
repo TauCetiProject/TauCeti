@@ -54,6 +54,14 @@ theorem stableMsymmBasis_repr_stableMacdonaldJ (q : R) (t : Rˣ) (lam μ : n.Par
         (stableMsymmBasis R n).repr (stableMacdonaldP q t lam) μ := by
   simp [stableMacdonaldJ_def]
 
+/-- The monomial coordinates of J vanish outside the dominance order, even without
+eigenvalue separation. -/
+theorem stableMsymmBasis_repr_stableMacdonaldJ_eq_zero (q : R) (t : Rˣ) {lam μ : n.Partition}
+    (h : ¬ lam.Dominates μ) :
+    (stableMsymmBasis R n).repr (stableMacdonaldJ q t lam) μ = 0 := by
+  rw [stableMsymmBasis_repr_stableMacdonaldJ,
+    stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t h, mul_zero]
+
 /-- The column color is an elementary symmetric function times a polynomial in t alone. -/
 @[simp]
 theorem stableMacdonaldJ_ones (q : R) (t : Rˣ) (n : ℕ) :
@@ -69,7 +77,8 @@ variable {q : R} {t : Rˣ} {lam : n.Partition}
     IsUnit (eigenvalue q (t : R) n 1 lam - eigenvalue q (t : R) n 1 ν))
 include hsep
 
-/-- The diagonal coefficient of J in the monomial basis is the hook product. -/
+/-- If the eigenvalue gaps to all strictly dominated partitions are units, the diagonal
+coefficient of J in the monomial basis is the hook product. -/
 theorem stableMsymmBasis_repr_stableMacdonaldJ_self :
     (stableMsymmBasis R n).repr (stableMacdonaldJ q t lam) lam =
       (ofPartition lam).macdonaldHook q (t : R) := by
@@ -116,10 +125,11 @@ end Basis
 
 /-- At independent parameters over a field every homogeneous symmetric function
 expands uniquely in the J colors. -/
-theorem exists_basis_stableMacdonaldJ {A K : Type*} [CommRing A] [Nontrivial A] [Field K]
+theorem exists_basis_stableMacdonaldJ {A K : Type*} [CommRing A] [Field K]
     [Algebra A K] {q : K} {t : Kˣ} (hqt : AlgebraicIndependent A ![q, (t : K)]) (n : ℕ) :
     ∃ B : Module.Basis n.Partition K (stableSymmetricSubmodule K n),
       ∀ lam, B lam = stableMacdonaldJ q t lam := by
+  have := (algebraMap A K).domain_nontrivial
   have hs := isUnit_eigenvalue_one_sub_of_strictlyDominates
     (eigenvalue_one_injective (n := n) hqt)
   have hu (lam : n.Partition) :=
@@ -155,8 +165,7 @@ theorem stableMacdonaldJ_mem_range_iff {S : Type*} [CommRing S] (φ : S →+* R)
         rw [ho, mul_one]
         exact hh
       exact h μ (Nat.Partition.strictlyDominates_iff.mpr ⟨hd, he⟩)
-    rw [stableMsymmBasis_repr_stableMacdonaldJ,
-      stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t hd, mul_zero]
+    rw [stableMsymmBasis_repr_stableMacdonaldJ_eq_zero q t hd]
     exact zero_mem _
   choose c hc using hall
   refine ⟨∑ μ, c μ • stableMsymm S μ, ?_⟩
@@ -181,7 +190,8 @@ theorem stableDifference_stableMacdonaldJ (q : R) (t : Rˣ) (lam : n.Partition) 
   rw [stableMacdonaldJ_def, map_smul, stableDifference_stableMacdonaldP, smul_comm]
 
 /-- Characterization by triangularity, diagonal coefficient and the prescribed eigenvalue.
-Even when the diagonal hook product vanishes, these conditions determine J uniquely. -/
+If the eigenvalue gaps to all strictly dominated partitions are units, these conditions
+determine J uniquely even when the diagonal hook product vanishes. -/
 theorem eq_stableMacdonaldJ
     (hsep : ∀ ν, lam.StrictlyDominates ν →
       IsUnit (eigenvalue q (t : R) n 1 lam - eigenvalue q (t : R) n 1 ν))
@@ -230,8 +240,7 @@ theorem stableSymmetricMap_eq_stableMacdonaldJ_of_injective
     have hz : (stableMsymmBasis R n).repr f μ = 0 := by
       apply hi
       rw [← stableMsymmBasis_repr_stableSymmetricMap, hf,
-        stableMsymmBasis_repr_stableMacdonaldJ,
-        stableMsymmBasis_repr_stableMacdonaldP_eq_zero _ _ hm, mul_zero, map_zero]
+        stableMsymmBasis_repr_stableMacdonaldJ_eq_zero _ _ hm, map_zero]
     simp [hz]
   · have he : stableDifference q t n f =
         (∑ i ∈ range n, (q ^ (ofPartition lam).rowLen i - 1) * (↑t⁻¹ : R) ^ (i + 1)) • f := by

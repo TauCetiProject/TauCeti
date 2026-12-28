@@ -114,8 +114,7 @@ theorem macdonaldDualHook_ne_zero (hqt : AlgebraicIndependent A ![q, t]) :
     μ.macdonaldDualHook q t ≠ 0 := by
   rw [← macdonaldHook_transpose]
   have hswap : ![q, t] ∘ Equiv.swap (0 : Fin 2) 1 = ![t, q] := by
-    funext i
-    fin_cases i <;> simp
+    simp only [Matrix.cons_cons_comp_swap_zero_one]
   exact μ.transpose.macdonaldHook_ne_zero (hswap ▸ hqt.comp _ (Equiv.swap 0 1).injective)
 
 end YoungDiagram
