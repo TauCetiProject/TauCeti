@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reduced
+public import TauCeti.Order.Grade.RankSelectedInterval
 import TauCeti.Algebra.BigOperators.Group.Finset.Subtype
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Subposet
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
 # Rank-selected Möbius functions
 
-Let `P` be a locally finite poset graded by `ℕ`, and `S` a set of natural numbers. The
-*rank-selected interval* `[s, t]_S` consists of `s`, `t` and the elements `u` of `[s, t]` whose rank
-`grade ℕ u - grade ℕ s` above `s` belongs to `S`. It is a poset with the induced order, and
-`μ_S(s, t)` denotes its Möbius function at the pair of its end points. For the Veronese subposet
-`P^(k)`, the elements of grade divisible by `k`, the Möbius function is `μ_S` for `S` the set of
-multiples of `k`.
+Let `P` be a locally finite poset graded by `ℕ`, and `S` a set of natural numbers. For `s ≤ t`, the
+*rank-selected interval* `[s, t]_S` (`TauCeti.rankSelectedIcc`) consists of `s`, `t` and the
+elements `u` of `[s, t]` whose rank `grade ℕ u - grade ℕ s` above `s` belongs to `S`. It is a poset
+with the induced order, and `μ_S(s, t)` denotes its Möbius function at the pair of its end points.
+For the Veronese subposet `P^(k)`, the elements of grade divisible by `k`, the Möbius function is
+`μ_S` for `S` the set of multiples of `k`.
 
 Let `P` be a binomial poset with factorial function `B`. Then `μ_S(s, t)` only depends on the length
 `n` of `[s, t]`; write it as `μ_S(n)`. Its generating function satisfies
@@ -25,12 +26,11 @@ Let `P` be a binomial poset with factorial function `B`. Then `μ_S(s, t)` only 
 and if `S` is the set of multiples of `k`, then the last factor is the inverse of
 `∑_{k ∣ n} xⁿ / B(n)`. These series are used to count permutations by their descent sets.
 
-The number `0` plays no role in `S`, as `s` belongs to `[s, t]_S` in any case
-(`TauCeti.rankSelectedMu_congr`).
+The number `0` plays no role in `S`, as for `s ≤ t` the element `s` belongs to `[s, t]_S` whether or
+not `0 ∈ S` (`TauCeti.rankSelectedMu_congr`).
 
 ## Main definitions
 
-* `TauCeti.rankSelectedIcc s t S`: the rank-selected interval `[s, t]_S`.
 * `TauCeti.rankSelectedMu K S`: the function `μ_S`, as an element of the incidence algebra.
 
 ## Main results
@@ -55,12 +55,12 @@ The number `0` plays no role in `S`, as `s` belongs to `[s, t]_S` in any case
   3.19.2, Corollary 3.19.3, (3.94) and (3.95).
 * R. P. Stanley, *Binomial posets, Möbius inversion, and permutation enumeration*, J. Combin. Theory
   Ser. A 20 (1976), 336–356.
-* The definitions are adapted from `rankSelectedInterval` and `rankSelectedMu` in
-  `EnumerativeCombinatorics/Definitions.lean`, and the statements from
-  `rankSelectedMu_eq_mu_rankSelectedInterval`, `rankSelectedMu_self`, `rankSelectedMu_eq_neg_sum`,
-  `IsBinomialPoset.rankSelectedMu_eq_neg_sum_range`, `rankSelectedMu_eq_of_intervalLength_eq`,
-  `mu_veronese_eq_rankSelectedMu`, `neg_mk_rankSelectedMu_eq_mul`,
-  `one_add_mk_rankSelectedMu_eq_inv` and `neg_mk_rankSelectedMu_eq_mul_inv` in
+* The definition is adapted from `rankSelectedMu` in `EnumerativeCombinatorics/Definitions.lean`,
+  and the statements from `rankSelectedMu_eq_mu_rankSelectedInterval`, `rankSelectedMu_self`,
+  `rankSelectedMu_eq_neg_sum`, `IsBinomialPoset.rankSelectedMu_eq_neg_sum_range`,
+  `rankSelectedMu_eq_of_intervalLength_eq`, `mu_veronese_eq_rankSelectedMu`,
+  `neg_mk_rankSelectedMu_eq_mul`, `one_add_mk_rankSelectedMu_eq_inv` and
+  `neg_mk_rankSelectedMu_eq_mul_inv` in
   `EnumerativeCombinatorics/IncidenceAlgebra/RankSelectedMoebius.lean`, all in the namespace
   `EnumerativeCombinatorics`, of `AxiomMath/EnumerativeCombinatorics` (Colin Defant, Apache-2.0),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The proofs of the recursions and of the
@@ -75,73 +75,11 @@ open scoped Ring
 
 namespace TauCeti
 
-section GradeOrder
-
-variable {P : Type*} [PartialOrder P] [GradeOrder ℕ P]
-
-/-! ### Rank-selected intervals -/
-
-/-- The *rank-selected interval* `[s, t]_S` of a poset graded by `ℕ`: the elements `u` of `[s, t]`
-which are `s`, or `t`, or whose rank `grade ℕ u - grade ℕ s` above `s` belongs to `S`. -/
-def rankSelectedIcc (s t : P) (S : Set ℕ) : Set P :=
-  {u ∈ Set.Icc s t | u = s ∨ u = t ∨ grade ℕ u - grade ℕ s ∈ S}
-
-variable {s t u : P} {S : Set ℕ}
-
-/-- The elements of the rank-selected interval `[s, t]_S`. -/
-@[simp]
-theorem mem_rankSelectedIcc :
-    u ∈ rankSelectedIcc s t S ↔ (s ≤ u ∧ u ≤ t) ∧ (u = s ∨ u = t ∨ grade ℕ u - grade ℕ s ∈ S) :=
-  Iff.rfl
-
-/-- The lower end point `s` belongs to `[s, t]_S` exactly when `s ≤ t`. -/
-theorem left_mem_rankSelectedIcc : s ∈ rankSelectedIcc s t S ↔ s ≤ t := by
-  simp
-
-/-- The upper end point `t` belongs to `[s, t]_S` exactly when `s ≤ t`. -/
-theorem right_mem_rankSelectedIcc : t ∈ rankSelectedIcc s t S ↔ s ≤ t := by
-  simp
-
-/-- The rank-selected interval `[s, t]_S` only depends on the nonzero elements of `S`. -/
-theorem rankSelectedIcc_congr {S T : Set ℕ} (h : ∀ n ≠ 0, n ∈ S ↔ n ∈ T) (s t : P) :
-    rankSelectedIcc s t S = rankSelectedIcc s t T := by
-  ext u
-  simp only [mem_rankSelectedIcc]
-  refine and_congr_right fun hu ↦ or_congr_right' fun hne ↦ or_congr_right ?_
-  exact h _ (mt hu.1.grade_sub_grade_eq_zero_iff.1 (Ne.symm hne))
-
-/-- Adding `0` to `S` does not change `[s, t]_S`. -/
-@[simp]
-theorem rankSelectedIcc_insert_zero (s t : P) (S : Set ℕ) :
-    rankSelectedIcc s t (insert 0 S) = rankSelectedIcc s t S :=
-  rankSelectedIcc_congr (fun n hn ↦ by simp [hn]) s t
-
-/-- If all ranks are selected, then `[s, t]_S` is the interval `[s, t]`. -/
-@[simp]
-theorem rankSelectedIcc_univ (s t : P) : rankSelectedIcc s t Set.univ = Set.Icc s t := by
-  ext u
-  simp
-
-/-- If no rank is selected, then `[s, t]_S` consists of `s` and `t`. -/
-theorem rankSelectedIcc_empty (hst : s ≤ t) : rankSelectedIcc s t ∅ = {s, t} := by
-  ext u
-  simp only [mem_rankSelectedIcc, Set.mem_empty_iff_false, or_false, Set.mem_insert_iff,
-    Set.mem_singleton_iff, and_iff_right_iff_imp]
-  rintro (rfl | rfl)
-  exacts [⟨le_rfl, hst⟩, ⟨hst, le_rfl⟩]
-
-/-- The rank-selected interval `[s, s]_S` consists of `s`. -/
-@[simp]
-theorem rankSelectedIcc_self (s : P) (S : Set ℕ) : rankSelectedIcc s s S = {s} := by
-  ext u
-  simp only [mem_rankSelectedIcc, Set.mem_singleton_iff]
-  exact ⟨fun h ↦ h.1.2.antisymm h.1.1, by rintro rfl; simp⟩
-
-variable [LocallyFiniteOrder P]
-
 /-! ### The rank-selected Möbius function -/
 
-section AddCommGroup
+section Preorder
+
+variable {P : Type*} [Preorder P] [GradeOrder ℕ P] [LocallyFiniteOrder P] {s t : P} {S : Set ℕ}
 
 variable (K : Type*) [AddCommGroup K] [One K]
 
@@ -169,6 +107,40 @@ theorem rankSelectedMu_apply [LocallyFiniteOrder (rankSelectedIcc s t S)]
   classical
   exact (dite_eq_left hst).trans (mu_subtype_congr _ _ _ _ fun _ _ _ ↦ Iff.rfl)
 
+/-- If all ranks are selected, then `μ_S` is the Möbius function of `P`. -/
+@[simp]
+theorem rankSelectedMu_univ [DecidableEq P] :
+    (rankSelectedMu K Set.univ : IncidenceAlgebra K P) = mu K := by
+  classical
+  ext s t hst
+  have : (rankSelectedIcc s t Set.univ).OrdConnected :=
+    rankSelectedIcc_univ s t ▸ Set.ordConnected_Icc
+  rw [rankSelectedMu_apply hst, mu_subtype]
+
+/-- The value of `μ_S` on an interval with one element is `1`. -/
+@[simp]
+theorem rankSelectedMu_self (S : Set ℕ) (s : P) : rankSelectedMu K S s s = 1 := by
+  classical
+  rw [rankSelectedMu_apply le_rfl, mu_self]
+
+variable {L F : Type*} [AddCommGroup L] [One L] [FunLike F K L] [AddMonoidHomClass F K L]
+
+/-- An additive map preserving `1` carries `μ_S` with values in `K` to `μ_S` with values in `L`. -/
+@[simp]
+theorem map_rankSelectedMu (f : F) (hf : f 1 = 1) (S : Set ℕ) (s t : P) :
+    f (rankSelectedMu K S s t) = rankSelectedMu L S s t := by
+  classical
+  by_cases hst : s ≤ t
+  · rw [rankSelectedMu_apply hst, rankSelectedMu_apply hst, map_mu f hf]
+  · simp [apply_eq_zero_of_not_le hst]
+
+end Preorder
+
+section PartialOrder
+
+variable {P : Type*} [PartialOrder P] [GradeOrder ℕ P] [LocallyFiniteOrder P] {s t : P} {S : Set ℕ}
+  {K : Type*} [AddCommGroup K] [One K]
+
 /-- Let `Q = {x // q x}` be a subset of `P` which contains `s` and `t` and whose elements strictly
 between `s` and `t` are those with rank above `s` in `S`. Then `μ_S(s, t)` is the value at `(s, t)`
 of the Möbius function of `Q`. -/
@@ -192,31 +164,14 @@ theorem rankSelectedMu_congr {S T : Set ℕ} (h : ∀ n ≠ 0, n ∈ S ↔ n ∈
     (rankSelectedMu K S : IncidenceAlgebra K P) = rankSelectedMu K T := by
   classical
   ext s t hst
-  rw [rankSelectedMu_apply (S := T) hst]
-  refine rankSelectedMu_eq_mu_subtype _ _ fun x hsx hxt ↦ ?_
-  simp [hsx.le, hxt.le, hsx.ne', hxt.ne, h _ (Nat.sub_pos_of_lt (grade_strictMono hsx)).ne']
+  rw [rankSelectedMu_apply hst, rankSelectedMu_apply hst]
+  exact mu_subtype_congr _ _ _ _ fun x _ _ ↦ by rw [rankSelectedIcc_congr h]
 
 /-- Adding `0` to `S` does not change `μ_S`. -/
 @[simp]
 theorem rankSelectedMu_insert_zero (S : Set ℕ) :
     (rankSelectedMu K (insert 0 S) : IncidenceAlgebra K P) = rankSelectedMu K S :=
   rankSelectedMu_congr fun n hn ↦ by simp [hn]
-
-/-- If all ranks are selected, then `μ_S` is the Möbius function of `P`. -/
-@[simp]
-theorem rankSelectedMu_univ [DecidableEq P] :
-    (rankSelectedMu K Set.univ : IncidenceAlgebra K P) = mu K := by
-  classical
-  ext s t -
-  rw [rankSelectedMu_eq_mu_subtype (q := (· ∈ (Set.univ : Set P))) (Set.mem_univ s) (Set.mem_univ t)
-    (by simp)]
-  exact mu_subtype (s := Set.univ) _ _
-
-/-- The value of `μ_S` on an interval with one element is `1`. -/
-@[simp]
-theorem rankSelectedMu_self (S : Set ℕ) (s : P) : rankSelectedMu K S s s = 1 := by
-  classical
-  rw [rankSelectedMu_apply le_rfl, mu_self]
 
 /-- The values `μ_S(s, u)` for `u` in the rank-selected interval `[s, t]_S` sum to `1` if `s = t`,
 and to `0` otherwise. -/
@@ -235,7 +190,7 @@ theorem sum_Icc_filter_rankSelectedMu [DecidableEq P] (S : Set ℕ) (s t : P)
   rw [if_congr Subtype.mk_eq_mk rfl rfl] at hsum
   rw [← hsum]
   refine sum_congr rfl fun u _ ↦ rankSelectedMu_eq_mu_subtype _ u.property fun x hsx hxu ↦ ?_
-  have hxt : x < t := hxu.trans_le u.property.1.2
+  have hxt : x < t := hxu.trans_le (mem_rankSelectedIcc.1 u.property).1.2
   simp [hsx.le, hxt.le, hsx.ne', hxt.ne]
 
 /-- The recursion for `μ_S`: for `s ≠ t`, the value `μ_S(s, t)` is minus the sum of `μ_S(s, u)` over
@@ -285,17 +240,6 @@ theorem sum_Icc_filter_dvd_rankSelectedMu [DecidableEq P] (k : ℕ) (s t : P) :
     rintro rfl
     simp at hk
 
-variable {L F : Type*} [AddCommGroup L] [One L] [FunLike F K L] [AddMonoidHomClass F K L]
-
-/-- An additive map preserving `1` carries `μ_S` with values in `K` to `μ_S` with values in `L`. -/
-@[simp]
-theorem map_rankSelectedMu (f : F) (hf : f 1 = 1) (S : Set ℕ) (s t : P) :
-    f (rankSelectedMu K S s t) = rankSelectedMu L S s t := by
-  classical
-  by_cases hst : s ≤ t
-  · rw [rankSelectedMu_apply hst, rankSelectedMu_apply hst, map_mu f hf]
-  · simp [apply_eq_zero_of_not_le hst]
-
 /-- The Möbius function of the Veronese subposet `P^(k)`, the elements of `P` of grade divisible by
 `k`, is the restriction of `μ_S` for `S` the set of multiples of `k`. -/
 theorem VeroneseSubposet.mu_eq_rankSelectedMu {k : ℕ} [LocallyFiniteOrder (VeroneseSubposet P k)]
@@ -304,9 +248,7 @@ theorem VeroneseSubposet.mu_eq_rankSelectedMu {k : ℕ} [LocallyFiniteOrder (Ver
   (rankSelectedMu_eq_mu_subtype (q := fun x : P ↦ k ∣ grade ℕ x) s.property t.property
     fun _ hsx _ ↦ (Nat.dvd_sub_iff_left (grade_mono hsx.le) s.property).symm).symm
 
-end AddCommGroup
-
-end GradeOrder
+end PartialOrder
 
 /-! ### Rank-selected Möbius functions of binomial posets -/
 
@@ -370,14 +312,13 @@ theorem one_sub_mk_rankSelectedMu_eq_mul (h : IsBinomialPoset P B) (S : Set ℕ)
   -- The three power series, in the form `∑ n, a n / B n * X ^ n`.
   have hleft : 1 - (PowerSeries.mk fun n ↦ (B n : ℚ)⁻¹ • m n) =
       .mk fun n ↦ (B n : ℚ)⁻¹ • if n = 0 then 0 else -m n := by
-    rw [h.one_eq_mk_smul]
     ext n
-    obtain rfl | hn := eq_or_ne n 0 <;> simp [*]
+    obtain rfl | hn := eq_or_ne n 0 <;> simp [*, coeff_one, h.factorial_zero]
   have hzeta : (PowerSeries.mk fun n ↦ algebraMap ℚ K (B n : ℚ)⁻¹) - 1 =
       .mk fun n ↦ (B n : ℚ)⁻¹ • if n = 0 then 0 else 1 := by
-    rw [h.one_eq_mk_smul]
     ext n
-    obtain rfl | hn := eq_or_ne n 0 <;> simp [*, Algebra.algebraMap_eq_smul_one]
+    obtain rfl | hn := eq_or_ne n 0 <;>
+      simp [*, coeff_one, h.factorial_zero, Algebra.algebraMap_eq_smul_one]
   have hsel : (PowerSeries.mk fun n ↦ if n = 0 ∨ n ∈ S then (B n : ℚ)⁻¹ • m n else 0) =
       .mk fun n ↦ (B n : ℚ)⁻¹ • if n = 0 ∨ n ∈ S then m n else 0 := by
     simp only [smul_ite, smul_zero]
@@ -402,9 +343,12 @@ theorem mk_ite_rankSelectedMu_dvd_eq_ringInverse (h : IsBinomialPoset P B) (k : 
     (PowerSeries.mk fun n ↦ if k ∣ n then (B n : ℚ)⁻¹ • m n else 0) =
       (PowerSeries.mk fun n ↦ if k ∣ n then algebraMap ℚ K (B n : ℚ)⁻¹ else 0)⁻¹ʳ := by
   classical
+  have hone : (1 : K⟦X⟧) = .mk fun n ↦ (B n : ℚ)⁻¹ • if n = 0 then 1 else 0 := by
+    ext n
+    obtain rfl | hn := eq_or_ne n 0 <;> simp [*, coeff_one, h.factorial_zero]
   have hmul : (PowerSeries.mk fun n ↦ if k ∣ n then (B n : ℚ)⁻¹ • m n else 0) *
       (PowerSeries.mk fun n ↦ if k ∣ n then algebraMap ℚ K (B n : ℚ)⁻¹ else 0) = 1 := by
-    rw [h.one_eq_mk_smul]
+    rw [hone]
     simp only [Algebra.algebraMap_eq_smul_one, ← smul_ite_zero]
     refine h.mk_smul_mul_mk_smul fun s t hst ↦ ?_
     rw [if_congr hst.grade_sub_grade_eq_zero_iff rfl rfl, ← sum_Icc_filter_dvd_rankSelectedMu k,

@@ -420,20 +420,14 @@ theorem reducedEquivPowerSeries_eq_mk (h : IsBinomialPoset P B) {f : h.reducedIn
 
 /-- The reduced function with power series `∑ n, a n / B n * X ^ n` has value `a n` on the intervals
 of length `n`. -/
+-- The priority is above that of `reducedEquivPowerSeries_symm_apply`, which would leave the factors
+-- `B n` and `(B n)⁻¹` in the result.
+@[simp high]
 theorem reducedEquivPowerSeries_symm_mk (h : IsBinomialPoset P B) (a : ℕ → K) {s t : P}
     (hst : s ≤ t) :
     ((h.reducedEquivPowerSeries K).symm (.mk fun n ↦ (B n : ℚ)⁻¹ • a n) :
       IncidenceAlgebra K P) s t = a (grade ℕ t - grade ℕ s) :=
   h.ofPowerSeries_mk_apply a hst
-
-omit [DecidableEq P] in
-/-- The constant power series `1`, written in the form `∑ n, a n / B n * X ^ n`. -/
-theorem one_eq_mk_smul (h : IsBinomialPoset P B) :
-    (1 : K⟦X⟧) = .mk fun n ↦ (B n : ℚ)⁻¹ • if n = 0 then 1 else 0 := by
-  ext n
-  obtain rfl | hn := eq_or_ne n 0
-  · simp [h.factorial_zero]
-  · simp [coeff_one, hn]
 
 omit [DecidableEq P] in
 /-- The product of `∑ n, a n / B n * X ^ n` and `∑ n, b n / B n * X ^ n` is

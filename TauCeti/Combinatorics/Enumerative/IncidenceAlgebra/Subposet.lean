@@ -32,7 +32,6 @@ poset. The subset `Q` is not assumed order-connected; if it is, no chain `D ≠ 
 
 ## Main results
 
-* `TauCeti.mu_subtype_congr`: `μ_Q(a, b)` only depends on the elements of `Q` between `a` and `b`.
 * `TauCeti.mu_subtype_eq_of_add_sum`: the characterization of `μ_Q(·, b)` by a recursion in `P`.
 * `TauCeti.mu_subtype_eq_sum_strictChains`: `μ_Q(a, b)` as a signed sum over the strict chains
   from `a` to `b` in `P` whose interior elements lie outside `Q`.
@@ -46,9 +45,7 @@ poset. The subset `Q` is not assumed order-connected; if it is, no chain `D ≠ 
   Lemma 3.16.4) and `EnumerativeCombinatorics/Poset/Eulerian/EulerianPoset.lean` (Lemma 3.16.3) by
   Colin Defant in
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics)
-  (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. `TauCeti.mu_subtype_congr` is
-  adapted from `EnumerativeCombinatorics.mu_finset_subtype_congr` in
-  `EnumerativeCombinatorics/IncidenceAlgebra/RankSelectedMoebius.lean` of the same repository.
+  (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 -/
 
 public section
@@ -58,20 +55,6 @@ namespace TauCeti
 open Finset IncidenceAlgebra
 
 variable {𝕜 α : Type*} [Ring 𝕜] [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
-
-/-- The value `μ(a, b)` in a subset with the induced order only depends on the elements of the
-subset between `a` and `b`. -/
-theorem mu_subtype_congr {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [PartialOrder α] {p q : α → Prop}
-    {_ : LocallyFiniteOrder (Subtype p)} {_ : DecidableEq (Subtype p)}
-    {_ : LocallyFiniteOrder (Subtype q)} {_ : DecidableEq (Subtype q)} {a b : α}
-    (hpa : p a) (hpb : p b) (hqa : q a) (hqb : q b) (h : ∀ x, a ≤ x → x ≤ b → (p x ↔ q x)) :
-    mu 𝕜 (⟨a, hpa⟩ : Subtype p) ⟨b, hpb⟩ = mu 𝕜 (⟨a, hqa⟩ : Subtype q) ⟨b, hqb⟩ :=
-  OrderIso.mu_eq_mu_of_Icc
-    { toFun x := ⟨⟨x, (h _ x.property.1 x.property.2).1 x.val.property⟩, x.property⟩
-      invFun x := ⟨⟨x, (h _ x.property.1 x.property.2).2 x.val.property⟩, x.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_rel_iff' := Iff.rfl }
 
 /-- Summing the recursion of `mu_subtype_eq_of_add_sum` over `[a, b]`: the values of `G` at the
 elements of `[a, b]` satisfying `p` sum to `1` if `a = b` and to `0` otherwise. -/
