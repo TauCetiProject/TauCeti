@@ -91,6 +91,9 @@ contain first derivatives of `θ` and `φ`. The formula for `D_A⁻ (c(θ♯) (i
   `exists_forall_eq_zero_of_gaugeAdjoint_add_mul_re_inner_sqrt_smul_sq_le_mul`: injectivity at
   `√r u` for large `r` persists, uniformly in `t ≥ 0`, under perturbations of order zero that are
   bounded independently of `r`.
+* `TauCeti.SpinCStructure.`
+  `exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt`:
+  at `√r u` for large `r`, the covariant derivative is small against the square of the norm.
 * `TauCeti.SpinCStructure.gaugeFixedLinearization_add`, `gaugeFixedLinearization_smul`,
   `gaugeFixedLinearization_sub` and the same lemmas for `curvatureRow` and `diracRow`: real
   linearity in the variation.
@@ -812,6 +815,28 @@ theorem exists_forall_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smu
       ((hu x).mdifferentiableAt (by simp)) √r v)).trans_le ?_
     rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg r), mul_assoc]
     exact mul_le_mul_of_nonneg_left (hK x v) (Real.sqrt_nonneg r)
+
+omit [IB.Boundaryless] [MeasurableSpace B] [BorelSpace B] in
+/-- **At `√r u` the covariant derivative is small against the square of the norm.** For a
+nowhere-vanishing smooth positive spinor `u` on a compact manifold and a real number `c`, for every
+sufficiently large `r` there are `m > 0` and `κ` with `c κ < m` such that `|√r u|² ≥ m` and
+`|∇_(A, v) (√r u)| ≤ κ |v|`. -/
+theorem
+    exists_forall_exists_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le_and_mul_lt
+    (hA' : IsConnectionForm A') {u : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hu : Smooth[1] u)
+    (hu₀ : ∀ x, u x ≠ 0) (c : ℝ) :
+    ∃ R, ∀ r ≥ R, ∃ m > 0, ∃ κ, (∀ x, m ≤ ‖(√r • u) x‖ ^ 2) ∧
+      (∀ x v, ‖(∇⁺) (√r • u) x v‖ ≤ κ * ‖v‖) ∧ c * κ < m := by
+  obtain ⟨m, hm₀, K, hmK⟩ :=
+    s.exists_forall_le_norm_sqrt_smul_sq_and_norm_covariantDerivative_sqrt_smul_le hs hA' hu hu₀
+  refine ⟨max 1 ((c * K / m + 1) ^ 2), fun r hr ↦ ?_⟩
+  have hr₀ : 0 < r := zero_lt_one.trans_le ((le_max_left _ _).trans hr)
+  have hsqrt : c * K / m + 1 ≤ √r := Real.le_sqrt_of_sq_le ((le_max_right _ _).trans hr)
+  refine ⟨r * m, mul_pos hr₀ hm₀, √r * K, (hmK r hr₀.le).1, (hmK r hr₀.le).2, ?_⟩
+  have h : c * K < √r * m := (div_lt_iff₀ hm₀).1 (by linarith)
+  calc c * (√r * K) = √r * (c * K) := by ring
+    _ < √r * (√r * m) := mul_lt_mul_of_pos_left h (Real.sqrt_pos.2 hr₀)
+    _ = r * m := by rw [← mul_assoc, Real.mul_self_sqrt hr₀.le]
 
 /-- **The estimate at `√r u` with a rescaled gauge row.** Let `u` be a nowhere-vanishing smooth
 positive spinor on a closed four-manifold. There are `c > 0` and `R` such that, for every `r ≥ R`
