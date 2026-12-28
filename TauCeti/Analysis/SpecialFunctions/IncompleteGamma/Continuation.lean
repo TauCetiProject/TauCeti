@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
@@ -36,6 +37,8 @@ continuation formulas DLMF 8.2.9–8.2.11.
 * `Complex.upperIncompleteGammaLog_eq_upperIncompleteGamma_exp`,
   `Complex.upperIncompleteGammaLog_log`: on the strip `|Im w| < π` it is `Γ(a, e^w)`, so
   `upperIncompleteGammaLog a (log z) = Γ(a, z)` on the slit plane;
+* `Complex.upperIncompleteGammaLog_add_one`: the recurrence
+  `Γ(a + 1, e^w) = a Γ(a, e^w) + e^{aw − e^w}` (DLMF 8.8.2) for every `a` and `w`;
 * `Complex.regularizedGamma_exp`, `Complex.exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I`:
   `P(a, e^w) = e^{aw} γ*(a, e^w)` on the principal strip, and the factor `e^{2πima}` that its
   continuation in `w` picks up on the `m`-th sheet (DLMF 8.2.8), for every `a`;
@@ -231,6 +234,31 @@ theorem upperIncompleteGammaLog_log {z : ℂ} (hz : z ∈ slitPlane) (a : ℂ) :
   rw [upperIncompleteGammaLog_eq_upperIncompleteGamma_exp a, exp_log hz'.2]
   rw [log_im, abs_lt]
   exact ⟨neg_pi_lt_arg z, (arg_le_pi z).lt_of_ne hz'.1⟩
+
+/-- **DLMF 8.8.2 on the logarithmic plane**: `Γ(a + 1, e^w) = a Γ(a, e^w) + e^{aw − e^w}` for every
+`a` and every `w`. -/
+theorem upperIncompleteGammaLog_add_one (a w : ℂ) :
+    upperIncompleteGammaLog (a + 1) w =
+      a * upperIncompleteGammaLog a w + cexp (a * w - cexp w) := by
+  -- the difference of the two sides has derivative zero, and vanishes at `w = 0`, where `e^w = 1`
+  have hd (u : ℂ) : HasDerivAt (fun u => upperIncompleteGammaLog (a + 1) u -
+      (a * upperIncompleteGammaLog a u + cexp (a * u - cexp u))) 0 u := by
+    have h := (hasDerivAt_upperIncompleteGammaLog (a + 1) u).sub
+      (((hasDerivAt_upperIncompleteGammaLog a u).const_mul a).add
+        (((hasDerivAt_id u).const_mul a).sub (hasDerivAt_exp u)).cexp)
+    refine h.congr_deriv ?_
+    have he : cexp ((a + 1) * u - cexp u) = cexp (a * u - cexp u) * cexp u := by
+      rw [← exp_add]
+      ring_nf
+    simp only [he, Pi.sub_apply, id_eq]
+    ring
+  have h := is_const_of_deriv_eq_zero (fun u => (hd u).differentiableAt) (fun u => (hd u).deriv) w 0
+  have h0 : upperIncompleteGammaLog (a + 1) 0 =
+      a * upperIncompleteGammaLog a 0 + cexp (a * 0 - cexp 0) := by
+    simpa only [← upperIncompleteGammaLog_log one_mem_slitPlane, log_one, one_cpow, one_mul,
+      mul_zero, exp_zero, zero_sub] using upperIncompleteGamma_add_one one_mem_slitPlane a
+  rw [h0, sub_self] at h
+  exact sub_eq_zero.1 h
 
 /-- On the strip `−π < Im w ≤ π`, `P(a, e^w) = e^{aw} γ*(a, e^w)`. -/
 theorem regularizedGamma_exp (a : ℂ) {w : ℂ} (hw₁ : -π < w.im) (hw₂ : w.im ≤ π) :
