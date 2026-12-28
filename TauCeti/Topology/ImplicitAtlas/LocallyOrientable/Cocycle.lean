@@ -38,7 +38,8 @@ coordinate change from `X_I` to `X_J` at `ψ_JK x` with class `o`, followed by t
 
 The base points `ψ_IJ (ψ_JK x)` and `ψ_IK x`, and the degrees `s + (r + k)` and `(s + r) + k`, are
 equal but not definitionally so; the statement compares them by `eqToHom`. The local constancy of
-the coordinate changes and the sheaf `o_X` itself are not treated here.
+the coordinate changes is in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`; the
+sheaf `o_X` itself is not treated here.
 
 ## References
 
