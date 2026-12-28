@@ -15,11 +15,11 @@ import TauCeti.RepresentationTheory.Langlands.ArthurHom.Weights
 /-!
 # Integral weights of tempered Weil–Deligne parameters and their lifts
 
-Let `(φ, N)` be a Weil–Deligne parameter with values in an affine group `G₁` over an algebraically
-closed field `E`, and let `ι : E → ℂ` be an embedding. Suppose that `(φ, N)` is tempered at `ι`: it
-is associated with a homomorphism `ψ` from `W × SL₂` to `G₁` whose restriction to `W` is bounded at
-`ι`. This file shows that all `ι`-weights of `φ` are then integers, in every representation of `G₁`,
-and that the same holds for every lift of `φ` through an isogeny `G₂ → G₁`.
+Let `(φ, N)` be a Weil–Deligne parameter with values in an affine group `G₁` of finite type over an
+algebraically closed field `E`, and let `ι : E → ℂ` be an embedding. Suppose that `(φ, N)` is
+tempered at `ι`: it is associated with a homomorphism `ψ` from `W × SL₂` to `G₁` whose restriction
+to `W` is bounded at `ι`. This file shows that all `ι`-weights of `φ` are then integers, in every
+representation of `G₁`, and that the same holds for every lift of `φ` through an isogeny `G₂ → G₁`.
 
 The group `G₂` has more representations than `G₁`. A point of `G₂` whose image in `G₁` has integral
 `ι`-weights can have half-integral ones, for instance `diag(q ^ (1 / 4), q ^ (-1 / 4))` for
@@ -49,8 +49,8 @@ arbitrary real numbers.
 
 * `TauCeti.GroupWeilDeligneParameter.IsTempered.`
   `exists_map_iotaWeight_roots_charpoly_eq_of_isIsogeny`: for a homomorphism `j : W' → W`, a lift
-  `φ'` of `φ ∘ j` for a tempered parameter `(φ, N)`, and a representation of `G₂`,
-  there is one multiset of integers `m` such that the `ι`-weights of every `φ'(w)`, with
+  `φ'` of `φ ∘ j` for a tempered parameter `(φ, N)`, and a finite-dimensional representation of
+  `G₂`, there is one multiset of integers `m` such that the `ι`-weights of every `φ'(w)`, with
   multiplicities, are the `i * deg (j w)` for `i` in `m`.
 * `TauCeti.GroupWeilDeligneParameter.IsTempered.exists_isIotaPure_intCast_of_isIsogeny`
   and `TauCeti.GroupWeilDeligneParameter.IsTempered.exists_isIotaPure_intCast`: the

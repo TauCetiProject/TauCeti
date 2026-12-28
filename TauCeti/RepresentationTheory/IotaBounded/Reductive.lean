@@ -20,13 +20,14 @@ Let `G` be an affine group over a field `k`, let `K` be an extension of `k` with
 `ι : K → ℂ`, and let `φ : W → G(K)` be a homomorphism from a group. This file compares boundedness
 of `φ` at `ι` with boundedness of `Ad ∘ φ`, for `Ad` the adjoint representation of `G`.
 
-If the Lie algebra of `G` has trivial center, for instance if `G` is semisimple, the two are
-equivalent (`TauCeti.HopfAlgebra.isIotaBoundedHom_iff_adjoint_of_center_eq_bot`). In general
-`Ad ∘ φ` does not see the values of `φ` in the center. If `G` is reductive and `k` is algebraically
-closed, then what is missing is the absolute value of the characters of `G`: the homomorphism `φ` is
-bounded at `ι` if and only if `Ad ∘ φ` is bounded at `ι` and `|ι(χ(φ w))| = 1` for every character
-`χ` of `G` and every `w` (`TauCeti.HopfAlgebra.isIotaBoundedHom_iff_of_reductive`). For `GLₙ` the
-only condition besides the adjoint one is that the determinant of `φ` has absolute value one.
+If `G` is of finite type and its Lie algebra has trivial center, for instance if `G` is semisimple,
+the two are equivalent (`TauCeti.HopfAlgebra.isIotaBoundedHom_iff_adjoint_of_center_eq_bot`). In
+general `Ad ∘ φ` does not see the values of `φ` in the center. If `G` is reductive and `k` is
+algebraically closed, then what is missing is the absolute value of the characters of `G`: the
+homomorphism `φ` is bounded at `ι` if and only if `Ad ∘ φ` is bounded at `ι` and `|ι(χ(φ w))| = 1`
+for every character `χ` of `G` and every `w`
+(`TauCeti.HopfAlgebra.isIotaBoundedHom_iff_of_reductive`). For `GLₙ` the only condition besides the
+adjoint one is that the determinant of `φ` has absolute value one.
 
 Connectedness, which is part of the definition of a reductive group here, is needed. The identity
 component of `O₂` is a torus on which the characters of `O₂` are trivial and which acts trivially
@@ -40,9 +41,10 @@ an integrally closed subalgebra.
 ## Main results
 
 * `TauCeti.HopfAlgebra.isIotaBoundedHom_iff_adjoint_of_center_eq_bot`: boundedness is tested on the
-  adjoint representation if the Lie algebra has trivial center.
-* `TauCeti.HopfAlgebra.isIotaBoundedHom_iff_of_reductive`: for a reductive group, boundedness is
-  tested on the adjoint representation and the characters.
+  adjoint representation if the group is of finite type and its Lie algebra has trivial center.
+* `TauCeti.HopfAlgebra.isIotaBoundedHom_iff_of_reductive`: for a reductive group over an
+  algebraically closed field, boundedness is tested on the adjoint representation and the
+  characters.
 
 ## References
 

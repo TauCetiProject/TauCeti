@@ -54,13 +54,14 @@ when it is a torus, and this file says nothing about the center there.
   over an algebraically closed field the center is diagonalizable.
 * `exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow`, in the same namespace: over an
   algebraically closed field a positive power of every character of the center extends to the group.
-* `eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal`, in the same namespace: in characteristic zero
-  the characters of the group separate the Lie algebra of the center.
+* `eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal`, in the same namespace: over an
+  algebraically closed field of characteristic zero the characters of the group separate the Lie
+  algebra of the center.
 * `TauCeti.reductiveCommHopfAlgProperty.multiplicativeType_center`: the center of a reductive
   group over a field of characteristic zero is of multiplicative type.
-* `TauCeti.reductiveCommHopfAlgProperty.eq_zero_of_differential_adjointComodule_eq_zero`: the
-  adjoint representation and the characters of a reductive group are jointly faithful on its Lie
-  algebra.
+* `TauCeti.reductiveCommHopfAlgProperty.eq_zero_of_differential_adjointComodule_eq_zero`: for
+  a reductive group over an algebraically closed field of characteristic zero, the adjoint
+  representation and the characters are jointly faithful on its Lie algebra.
 
 ## References
 

@@ -40,17 +40,18 @@ trivial center, for instance if `G` is semisimple, there is no condition
 ## Main results
 
 * `TauCeti.GroupWeilDeligneParameter.isTempered_iff_isEssentiallyTempered_and_forall_norm_eq_one`:
-  a parameter with values in a reductive group is tempered exactly when it is essentially tempered
-  and the characters of the group have absolute value one on it.
+  a parameter with values in a reductive group over an algebraically closed field is tempered
+  exactly when it is essentially tempered and the characters of the group have absolute value one
+  on it.
 * `TauCeti.GroupWeilDeligneParameter.isTempered_iff_isEssentiallyTempered_of_center_eq_bot`: the
-  two conditions agree if the Lie algebra has trivial center.
+  two conditions agree if `G` is of finite type and its Lie algebra has trivial center.
 * `TauCeti.GroupWeilDeligneParameter.IsTempered.isTempered_centralTwist_iff`: the central twists of
-  a tempered parameter that are tempered.
+  a tempered parameter that are tempered, for `G` reductive over an algebraically closed field.
 * `TauCeti.GroupWeilDeligneParameter.isTempered_conj_iff`,
   `TauCeti.GroupWeilDeligneParameter.IsTempered.map`: invariance under conjugation, and
   functoriality in `G`.
 * `TauCeti.GroupWeilDeligneParameter.isTempered_iff_of_N_eq_zero`: without monodromy, temperedness
-  says that `φ` is bounded at `ι`.
+  says that `φ` is bounded at `ι`, if the character `w ↦ q ^ deg w` has a square root.
 
 ## References
 
@@ -107,9 +108,9 @@ theorem IsTempered.norm_characterValue_eq_one (h : D.IsTempered ι) (η : GroupL
   rw [ofArthurHom_φ, ψ.characterValue_langlandsHom]
   exact hb.norm_characterValue_eq_one η w
 
-/-- For a parameter without monodromy, temperedness at `ι` says that `φ` is bounded at `ι`. The
-square root `χ` exists if `E` is algebraically closed and `q ≠ 0`, by
-`TauCeti.WeilDeligneParameter.exists_sq_eq_omega`. -/
+/-- For a parameter without monodromy, temperedness at `ι` says that `φ` is bounded at `ι`, if the
+character `w ↦ q ^ deg w` has a square root `χ`. This `χ` exists if `E` is algebraically closed and
+`q ≠ 0`, by `TauCeti.WeilDeligneParameter.exists_sq_eq_omega`. -/
 theorem isTempered_iff_of_N_eq_zero (hN : D.N = 0) (χ : W →* Eˣ)
     (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd) :
     D.IsTempered ι ↔ IsIotaBoundedHom ι D.φ := by
@@ -119,8 +120,8 @@ theorem isTempered_iff_of_N_eq_zero (hN : D.N = 0) (χ : W →* Eˣ)
   rw [ofArthurHom_N, ψ.nilpotent_eq_zero_iff] at hN
   rwa [ofArthurHom_φ, hN, ArthurHom.langlandsHom_ofWeil]
 
-/-- **Temperedness and essential temperedness agree if the Lie algebra has trivial center**, for
-instance for a semisimple group. -/
+/-- **Temperedness and essential temperedness agree if the Lie algebra has trivial center**, for a
+group of finite type, for instance for a semisimple group. -/
 theorem isTempered_iff_isEssentiallyTempered_of_center_eq_bot [Algebra.FiniteType E H]
     (hZ : LieAlgebra.center E (Dual E (Bialgebra.CotangentSpace E H)) = ⊥) :
     D.IsTempered ι ↔ D.IsEssentiallyTempered ι := by
