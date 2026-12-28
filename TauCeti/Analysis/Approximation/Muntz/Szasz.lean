@@ -14,6 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.RpowSum
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.TietzeExtension
 
 /-!
 # The Müntz–Szász theorem in `C[0, 1]`
@@ -60,17 +62,6 @@ namespace TauCeti
 
 variable {ι : Type*} {lam : ι → ℝ}
 
-/-- For exponents `λₖ ≥ 1` with `∑ₖ 1 / λₖ = ∞`, the `L²` divergence condition holds for the
-exponents `λₖ - 1`. -/
-private theorem not_summable_sub_one_of_one_le (hlam : ∀ k, 1 ≤ lam k)
-    (hs : ¬Summable fun k ↦ 1 / lam k) :
-    ¬Summable fun k ↦ (2 * (lam k - 1) + 1) / ((2 * (lam k - 1) + 1) ^ 2 + 1) := by
-  -- `1 / λ ≤ 4 a / (a ^ 2 + 1)` with `a = 2 λ - 1 ∈ [1, 2 λ]`.
-  refine fun h ↦ hs ((h.mul_left 4).of_nonneg_of_le (fun k ↦ ?_) fun k ↦ ?_) <;> have := hlam k
-  · positivity
-  rw [div_le_iff₀ (by linarith), mul_div_assoc', div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-  nlinarith
-
 /-- **The derivative trick.** For distinct exponents `λₖ ≥ 1` with `∑ₖ 1 / λₖ = ∞`, every monomial
 `x ^ n` with `n ≥ 1` is a uniform limit on `[0, 1]` of combinations of the `x ^ λₖ`. -/
 private theorem mem_closure_span_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
@@ -81,9 +72,17 @@ private theorem mem_closure_span_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
   set q : ℝ := (n : ℝ)
   have hq : 1 ≤ q := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)
   have hg x : g x = (x : ℝ) ^ q := by rw [hg', Real.rpow_natCast]
+  have hshift : ¬Summable fun k ↦ 1 / (2 * (lam k - 1) + 1) := by
+    refine fun h ↦ hs ((h.mul_left 2).of_nonneg_of_le (fun k ↦ ?_) fun k ↦ ?_) <;>
+      have := hlam k
+    · positivity
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by linarith)]
+    linarith
   have hL2 := (forall_exists_eLpNorm_rpow_sub_lt_iff (lam := fun k ↦ lam k - 1) (q := q - 1)
     (by linarith) (fun k ↦ by linarith [hlam k])
-    (fun a b h ↦ hinj (by simpa using h))).2 (Or.inr (not_summable_sub_one_of_one_le hlam hs))
+    (fun a b h ↦ hinj (by simpa using h))).2 <|
+      Or.inr fun h ↦ hshift ((summable_div_sq_add_one_iff
+        (a := fun k ↦ 2 * (lam k - 1) + 1) (fun k ↦ by linarith [hlam k])).mp h)
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
   obtain ⟨s, c, hsc⟩ := hL2 (ε / q) (by positivity)
   set h : ℝ → ℝ := fun t ↦ t ^ (q - 1) - ∑ k ∈ s, c k * t ^ (lam k - 1)
@@ -152,20 +151,22 @@ private theorem exists_eLpNorm_rpow_sub_lt_of_dense {f : ι → C(Icc (0 : ℝ) 
     ⟨⟨fun x ↦ (x : ℝ) ^ q, (Real.continuous_rpow_const hq).comp continuous_subtypeVal⟩,
       fun _ ↦ rfl⟩
   obtain ⟨v, hv, hgv⟩ := hd.exists_dist_lt g hε
-  obtain ⟨a, z, hz, rfl⟩ := mem_span_insert.1 hv
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hz
-  refine ⟨c.support.disjSum (Finset.univ : Finset Unit), Sum.elim c fun _ ↦ a, ?_⟩
-  refine (eLpNorm_le_of_ae_bound (C := dist g (a • 1 + c.sum fun i b ↦ b • f i))
+  let F := Sum.elim f (fun _ : Unit ↦ 1)
+  have hF : range F = insert 1 (range f) := by
+    unfold F
+    rw [Set.Sum.elim_range, Set.range_const, Set.union_singleton]
+  rw [← hF] at hv
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hv
+  refine ⟨c.support, c, ?_⟩
+  refine (eLpNorm_le_of_ae_bound (C := dist g (c.sum fun i b ↦ b • F i))
     (Measurable.aestronglyMeasurable ?_) ?_).trans_lt ?_
   · fun_prop
   · refine (ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun x hx ↦ ?_)
-    have hx' : x ^ q - ∑ k ∈ c.support.disjSum (Finset.univ : Finset Unit),
-        Sum.elim c (fun _ ↦ a) k * x ^ Sum.elim lam (fun _ ↦ 0) k =
-        (g - (a • 1 + c.sum fun i b ↦ b • f i)) ⟨x, hx⟩ := by
-      simp only [Finset.univ_unique, PUnit.default_eq_unit, sum_disjSum, Sum.elim_inl,
-        Sum.elim_inr, Real.rpow_zero, mul_one, sum_const, Finset.card_singleton, one_smul,
-        Finsupp.sum, sub_apply, hg, add_apply, smul_apply, one_apply, smul_eq_mul, sum_apply, hf]
-      ring
+    have hFx (k) : F k ⟨x, hx⟩ = x ^ Sum.elim lam (fun _ ↦ 0) k := by
+      cases k <;> simp [F, hf]
+    have hx' : x ^ q - ∑ k ∈ c.support, c k * x ^ Sum.elim lam (fun _ ↦ 0) k =
+        (g - c.sum fun i b ↦ b • F i) ⟨x, hx⟩ := by
+      simp only [Finsupp.sum, sub_apply, hg, sum_apply, smul_apply, smul_eq_mul, hFx]
     rw [hx', dist_eq_norm]
     exact ContinuousMap.norm_coe_le_norm _ _
   · rw [measure_univ, ENNReal.one_rpow, one_mul]
@@ -248,23 +249,22 @@ theorem dense_span_one_rpow_iff (hinj : Injective lam) {δ : ℝ} (hδ : 0 < δ)
       (summable_mul_left_iff hδ.ne').1 (h.congr fun k ↦ by rw [one_div_div, mul_one_div])
   -- The substitution `x = t ^ (1 / δ)`: precomposition `T` with `h x = x ^ δ` is a surjective
   -- continuous linear map of `C[0, 1]` that fixes `1` and maps `x ^ (λₖ / δ)` to `x ^ λₖ`.
-  have hpow {r : ℝ} (hr : 0 < r) : ∃ h : C(Icc (0 : ℝ) 1, Icc (0 : ℝ) 1),
-      ∀ x, (h x : ℝ) = (x : ℝ) ^ r :=
-    ⟨⟨fun x ↦ ⟨(x : ℝ) ^ r, Real.rpow_nonneg x.property.1 r,
-      Real.rpow_le_one x.property.1 x.property.2 hr.le⟩,
-      ((Real.continuous_rpow_const hr.le).comp continuous_subtypeVal).subtype_mk _⟩,
+  obtain ⟨h, hh⟩ : ∃ h : C(Icc (0 : ℝ) 1, Icc (0 : ℝ) 1),
+      ∀ x, (h x : ℝ) = (x : ℝ) ^ δ :=
+    ⟨⟨fun x ↦ ⟨(x : ℝ) ^ δ, Real.rpow_nonneg x.property.1 δ,
+      Real.rpow_le_one x.property.1 x.property.2 hδ.le⟩,
+      ((Real.continuous_rpow_const hδ.le).comp continuous_subtypeVal).subtype_mk _⟩,
       fun _ ↦ rfl⟩
-  obtain ⟨h, hh⟩ := hpow hδ
-  obtain ⟨h', hh'⟩ := hpow (inv_pos.2 hδ)
+  have hinjh : Injective h := by
+    intro x y he
+    apply Subtype.ext
+    rw [← Real.rpow_left_inj x.property.1 y.property.1 hδ.ne', ← hh, ← hh, he]
   set T := (ContinuousMap.compRightAlgHom ℝ ℝ h).toLinearMap
   have hT : ∀ F, T F = F.comp h := fun F ↦ by
     simp only [T, AlgHom.toLinearMap_apply, ContinuousMap.compRightAlgHom_apply]
-  have hsurj : Surjective T := fun F ↦ ⟨F.comp h', by
-    rw [hT, ContinuousMap.comp_assoc]
-    convert F.comp_id
-    ext x
-    simp only [ContinuousMap.comp_apply, ContinuousMap.id_apply, hh, hh']
-    exact Real.rpow_rpow_inv x.property.1 hδ.ne'⟩
+  have hsurj : Surjective T :=
+    ContinuousMap.surjective_compRightAlgHom_of_isClosedEmbedding ℝ
+      (h.continuous.isClosedEmbedding hinjh)
   have himage : T '' (insert 1 (range f')) = insert 1 (range fun k ↦
       (⟨fun x : Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ lam k,
         (Real.continuous_rpow_const (hδ.le.trans (hlam k))).comp continuous_subtypeVal⟩ :

@@ -458,6 +458,22 @@ theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
     (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
   exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
 
+/-- For `a i ≥ 1`, the terms `a i / (a i ^ 2 + 1)` lie between half the reciprocal
+of `a i` and the reciprocal itself, so the two families are summable together. -/
+theorem summable_div_sq_add_one_iff {ι : Type*} {a : ι → ℝ} (ha : ∀ i, 1 ≤ a i) :
+    Summable (fun i ↦ a i / (a i ^ 2 + 1)) ↔ Summable fun i ↦ 1 / a i := by
+  constructor
+  · intro h
+    refine (h.mul_left 2).of_nonneg_of_le (fun i ↦ ?_) fun i ↦ ?_ <;> have := ha i
+    · positivity
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  · intro h
+    refine h.of_nonneg_of_le (fun i ↦ ?_) fun i ↦ ?_ <;> have := ha i
+    · positivity
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+
 /-- For nonnegative `a i` and any `b > 0`, the terms `a i / (a i + b) ^ 2` and
 `a i / (a i ^ 2 + 1)` are bounded by constant multiples of each other, so they are summable
 together. -/
