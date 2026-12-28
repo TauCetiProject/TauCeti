@@ -45,4 +45,19 @@ theorem norm_cpow_sub_one_div_le_of_mul_sub_le_one {r T : ℝ} {z : ℂ}
     exact (norm_div_mul_norm_le ((r : ℂ) ^ z - 1) z).trans hfar
   linarith
 
+/-- The geometric second difference of a bare complex power factors into
+the two differences at `z` and `z - 1`. -/
+theorem cpow_geometricSecondDiff_eq_mul {x r : ℝ} (hx : 0 < x) (hr : 0 < r) (z : ℂ) :
+    ((x * r * r : ℝ) : ℂ) ^ z - (1 + r : ℂ) * ((x * r : ℝ) : ℂ) ^ z + r * (x : ℂ) ^ z =
+      (x : ℂ) ^ z * ((r : ℂ) ^ z - 1) * r * ((r : ℂ) ^ (z - 1) - 1) := by
+  have h₁ : ((x * r : ℝ) : ℂ) ^ z = (x : ℂ) ^ z * (r : ℂ) ^ z := by
+    rw [ofReal_mul, ofReal_mul_cpow hx.le]
+  have h₂ : ((x * r * r : ℝ) : ℂ) ^ z = (x : ℂ) ^ z * (r : ℂ) ^ z * (r : ℂ) ^ z := by
+    rw [ofReal_mul, ofReal_mul_cpow (mul_pos hx hr).le, h₁]
+  have he : (r : ℂ) * ((r : ℂ) ^ (z - 1) - 1) = (r : ℂ) ^ z - r := by
+    rw [cpow_sub _ _ (ofReal_ne_zero.mpr hr.ne'), cpow_one, mul_sub, mul_div_cancel₀ _
+      (ofReal_ne_zero.mpr hr.ne'), mul_one]
+  rw [h₂, h₁, mul_assoc _ (r : ℂ), he]
+  ring
+
 end TauCeti
