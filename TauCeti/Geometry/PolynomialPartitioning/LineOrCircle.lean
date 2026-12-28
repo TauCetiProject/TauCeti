@@ -29,6 +29,8 @@ against polynomials in two variables into counts for such a family.
 
 ## Main results
 
+* `Set.isLineOrCircle_iff`: a set is a line or a circle if and only if it is equal to an affine
+  subspace whose direction has dimension one or to a sphere of positive radius.
 * `Set.IsLineOrCircle.encard_setOf_inter_signClass_nonempty_le`: a line or a circle meets at most
   `2 * ∑ j, deg (f j) + 1` sign classes of a finite family of polynomials `f j`.
 * `Set.IsLineOrCircle.encard_inter_zeroSet_le`: a line or a circle that is not contained in the zero
@@ -58,6 +60,20 @@ inductive Set.IsLineOrCircle : Set (EuclideanSpace ℝ (Fin 2)) → Prop
   | circle (c : EuclideanSpace ℝ (Fin 2)) {r : ℝ} (hr : 0 < r) : IsLineOrCircle (sphere c r)
 
 variable {γ : Set (EuclideanSpace ℝ (Fin 2))} {Γ : Finset (Set (EuclideanSpace ℝ (Fin 2)))}
+
+/-- A subset of the Euclidean plane is a line or a circle if and only if it is equal to an affine
+subspace whose direction has dimension one or to a sphere of positive radius. -/
+theorem Set.isLineOrCircle_iff : γ.IsLineOrCircle ↔
+    (∃ ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)),
+      finrank ℝ ℓ.direction = 1 ∧ (ℓ : Set (EuclideanSpace ℝ (Fin 2))) = γ) ∨
+    ∃ (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ), 0 < r ∧ sphere c r = γ := by
+  constructor
+  · rintro (hℓ | ⟨c, hr⟩)
+    · exact .inl ⟨_, hℓ, rfl⟩
+    · exact .inr ⟨c, _, hr, rfl⟩
+  · rintro (⟨ℓ, hℓ, rfl⟩ | ⟨c, r, hr, rfl⟩)
+    · exact .line hℓ
+    · exact .circle c hr
 
 /-- A line or a circle meets at most `2 * ∑ j, deg (f j) + 1` sign classes of a finite family `f` of
 polynomials in two variables. -/
@@ -133,9 +149,8 @@ theorem two_mul_card_le_three_mul_totalDegree_of_isLineOrCircle
   have h₂ := two_mul_card_le_totalDegree_of_forall_sphere (Γ := {γ ∈ Γ | ¬ IsLine γ})
     (fun γ hγ => by
       obtain ⟨hγΓ, hγℓ⟩ := Finset.mem_filter.1 hγ
-      cases hΓ γ hγΓ with
-      | line hℓ => exact absurd ⟨_, hℓ, rfl⟩ hγℓ
-      | circle c hr => exact ⟨c, _, hr, rfl⟩) hf fun γ hγ => hΓf γ (Finset.mem_filter.1 hγ).1
+      exact (Set.isLineOrCircle_iff.1 (hΓ γ hγΓ)).resolve_left hγℓ) hf
+    fun γ hγ => hΓf γ (Finset.mem_filter.1 hγ).1
   have := Finset.card_filter_add_card_filter_not (s := Γ) fun γ => IsLine γ
   omega
 
