@@ -196,73 +196,88 @@ local instance instVectorBundleRealPullbackNaturality : VectorBundle ℝ G (Jf).
 local instance instVectorBundleRealPullbackNaturalityComp : VectorBundle ℝ G' (Jgf).Fiber :=
   VectorBundle.restrictScalars ℝ ℂ G' _
 
-/-- The **differential of a target map** `g : N → N'` along a curve `f : S → N`, as a smooth real
-linear bundle map from `f^*(TN, J)` to `(g ∘ f)^*(TN', J')`. It is complex linear where `g` is
-pseudoholomorphic (`TauCeti.targetDifferentialSection_I_smul`). -/
-def targetDifferentialSection :
+variable {J J'}
+
+/-- The differential of `g` along `f`, as a family of maps between the fibres of the real pullback
+bundles `f^*TN` and `(g ∘ f)^*TN'`. -/
+private abbrev mfderivAlong (x : S) :
+    ((f : S → N) *ᵖ (TangentSpace I)) x →L[ℝ] ((g.comp f : S → N') *ᵖ (TangentSpace I')) x :=
+  mfderiv I I' g (f x)
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
+/-- The differential of `g` along `f` intertwines the complex structures of `f^*TN` and
+`(g ∘ f)^*TN'` if `g` is pseudoholomorphic at the points of the image of `f`. -/
+private theorem mfderivAlong_pullbackComplexStructure_apply
+    (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) (x : S)
+    (v : ((f : S → N) *ᵖ (TangentSpace I)) x) :
+    mfderivAlong g f x (Jf x v) = Jgf x (mfderivAlong g f x v) :=
+  (congrArg (mfderiv I I' g (f x)) (pullbackComplexStructure_apply_apply J f x v)).trans <|
+    ((hg x).mfderiv_apply_commute v).trans
+      (pullbackComplexStructure_apply_apply J' (g.comp f) x _).symm
+
+/-- The **differential of a target map** `g : N → N'` along a curve `f : S → N`, as a smooth
+bundle map from `f^*(TN, J)` to `(g ∘ f)^*(TN', J')`, for `g` pseudoholomorphic at the points of the
+image of `f`. It is complex linear on the fibres
+(`TauCeti.targetDifferentialSection_I_smul`). -/
+def targetDifferentialSection (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) :
     Cₛ^∞⟮𝓘(ℝ, ℂ); G →L[ℝ] G', fun x : S ↦ (Jf).Fiber x →L[ℝ] (Jgf).Fiber x⟯ where
-  toFun x := (((Jgf).fiberEquiv x).symm :
-      ((g.comp f : S → N') *ᵖ (TangentSpace I')) x →L[ℝ] (Jgf).Fiber x).comp
-    ((mfderiv I I' g (f x) : TangentSpace I (f x) →L[ℝ] TangentSpace I' (g (f x))).comp
-      ((Jf).fiberEquiv x : (Jf).Fiber x →L[ℝ] ((f : S → N) *ᵖ (TangentSpace I)) x))
+  toFun x := ((Jf).fiberMapOfIntertwines (f := id) Jgf (mfderivAlong g f)
+    (mfderivAlong_pullbackComplexStructure_apply g f hg) x).restrictScalars ℝ
   contMDiff_toFun := by
-    refine (contMDiff_hom_bundle_iff _).2 ?_
-    have h := ((g.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)).comp
-      (Bundle.Pullback.contMDiff_lift (E := (TangentSpace I : N → Type _)) f f.contMDiff)).comp
-        ((Jf).contMDiff_totalSpace_fiberEquiv G
-          fun x ↦ J.contMDiffAt_pullbackComplexStructure (f.contMDiff x))
-    exact ((Jgf).contMDiff_totalSpace_fiberEquiv_symm G'
-      fun x ↦ J'.contMDiffAt_pullbackComplexStructure ((g.comp f).contMDiff x)).comp
-        ((Bundle.Pullback.contMDiff_iff (E := (TangentSpace I' : N' → Type _)) (g.comp f)
-          (g.comp f).contMDiff (q := fun p : TotalSpace G (Jf).Fiber ↦ TotalSpace.mk' E'
-            (E := (g.comp f : S → N') *ᵖ (TangentSpace I')) p.proj
-              (mfderiv I I' g (f p.proj) ((Jf).fiberEquiv p.proj p.snd)))).2
-                ⟨contMDiff_proj _, h⟩)
+    refine (Jf).contMDiff_hom_fiberMapOfIntertwines_id G
+      (fun x ↦ J.contMDiffAt_pullbackComplexStructure (f.contMDiff x)) G'
+      (fun x ↦ J'.contMDiffAt_pullbackComplexStructure ((g.comp f).contMDiff x)) _
+      ((contMDiff_hom_bundle_iff _).2 ?_)
+    exact (Bundle.Pullback.contMDiff_iff (E := (TangentSpace I' : N' → Type _)) (g.comp f)
+      (g.comp f).contMDiff (q := fun p : TotalSpace E ((f : S → N) *ᵖ (TangentSpace I)) ↦
+        TotalSpace.mk' E' (E := (g.comp f : S → N') *ᵖ (TangentSpace I')) p.proj
+          (mfderiv I I' g (f p.proj) p.snd))).2
+      ⟨contMDiff_proj ((f : S → N) *ᵖ (TangentSpace I)),
+        (g.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)).comp
+          (Bundle.Pullback.contMDiff_lift (E := (TangentSpace I : N → Type _)) f f.contMDiff)⟩
 
 /-- Read in the real pullback bundles, `TauCeti.targetDifferentialSection` is the manifold
 derivative of `g`. -/
 @[simp]
-theorem fiberEquiv_targetDifferentialSection_apply (x : S) (v : (Jf).Fiber x) :
-    (Jgf).fiberEquiv x (targetDifferentialSection G G' g f J J' x v) =
+theorem fiberEquiv_targetDifferentialSection_apply
+    (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) (x : S) (v : (Jf).Fiber x) :
+    (Jgf).fiberEquiv x (targetDifferentialSection G G' g f hg x v) =
       mfderiv I I' g (f x) ((Jf).fiberEquiv x v) :=
-  ((Jgf).fiberEquiv x).apply_symm_apply _
+  (Jf).fiberEquiv_fiberMapOfIntertwines (f := id) Jgf (mfderivAlong g f)
+    (mfderivAlong_pullbackComplexStructure_apply g f hg) x v
 
-variable {g f J J'}
+variable {g f}
 
-/-- Where `g` is pseudoholomorphic, its differential `f^*(TN, J) → (g ∘ f)^*(TN', J')` is complex
-linear. -/
-theorem targetDifferentialSection_I_smul {x : S} (hg : IsPseudoholomorphicAt J J' g (f x))
+/-- The differential `f^*(TN, J) → (g ∘ f)^*(TN', J')` of a target map is complex linear. -/
+theorem targetDifferentialSection_I_smul (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) (x : S)
     (v : (Jf).Fiber x) :
-    targetDifferentialSection G G' g f J J' x (Complex.I • v) =
-      Complex.I • targetDifferentialSection G G' g f J J' x v := by
-  apply ((Jgf).fiberEquiv x).injective
-  rw [(Jgf).fiberEquiv_I_smul, fiberEquiv_targetDifferentialSection_apply,
-    fiberEquiv_targetDifferentialSection_apply, (Jf).fiberEquiv_I_smul,
-    pullbackComplexStructure_apply, pullbackComplexStructure_apply]
-  exact hg.mfderiv_apply_commute _
+    targetDifferentialSection G G' g f hg x (Complex.I • v) =
+      Complex.I • targetDifferentialSection G G' g f hg x v :=
+  map_smul ((Jf).fiberMapOfIntertwines (f := id) Jgf (mfderivAlong g f)
+    (mfderivAlong_pullbackComplexStructure_apply g f hg) x) Complex.I v
 
 variable [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless]
 
 /-- **The differential of a pseudoholomorphic target map intertwines the linearized operators.** For
-a pseudoholomorphic curve `f` and a pseudoholomorphic map `g : (N, J) → (N', J')`,
-`D_(g ∘ f) (dg ξ) = dg (D_f ξ)` at every point where the section `ξ` of `f^*(TN, J)` is
-differentiable. -/
+a curve `f` pseudoholomorphic at `x` and a map `g : (N, J) → (N', J')` pseudoholomorphic near `f x`,
+`D_(g ∘ f) (dg ξ) = dg (D_f ξ)` at `x` for every section `ξ` of `f^*(TN, J)` differentiable at `x`.
+The hypothesis `hg` along the whole of `f` is only used to define the bundle map `dg`. -/
 theorem linearizedCauchyRiemannOperator_targetDifferentialSection
-    (hg : IsPseudoholomorphic J J' g) (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
-    {ξ : Π x : S, (Jf).Fiber x} {x : S}
+    (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) {x : S}
+    (hgx : ∀ᶠ y in 𝓝 (f x), IsPseudoholomorphicAt J J' g y)
+    (hf : IsPseudoholomorphicAt (ofComplexManifold ℂ S) J f x) {ξ : Π x : S, (Jf).Fiber x}
     (hξ : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) (fun y ↦ TotalSpace.mk' G y (ξ y)) x)
     (v : TangentSpace 𝓘(ℝ, ℂ) x) :
     linearizedCauchyRiemannOperator (g.comp f) J'
-        (fun y ↦ targetDifferentialSection G G' g f J J' y (ξ y)) x v =
-      targetDifferentialSection G G' g f J J' x (linearizedCauchyRiemannOperator f J ξ x v) := by
+        (fun y ↦ targetDifferentialSection G G' g f hg y (ξ y)) x v =
+      targetDifferentialSection G G' g f hg x (linearizedCauchyRiemannOperator f J ξ x v) := by
   apply ((Jgf).fiberEquiv x).injective
   rw [fiberEquiv_linearizedCauchyRiemannOperator_apply,
     fiberEquiv_targetDifferentialSection_apply, fiberEquiv_linearizedCauchyRiemannOperator_apply]
   simp only [fiberEquiv_targetDifferentialSection_apply]
-  exact (Eventually.of_forall hg.isPseudoholomorphicAt
-    ).normalizedManifoldCauchyRiemannLinearization_comp (hf.isPseudoholomorphicAt x)
-      (J.mdifferentiableAt_pullbackComplexStructure_section_fiberEquiv G
-        ((f.contMDiff x).of_le (by simp)) hξ) v
+  exact hgx.normalizedManifoldCauchyRiemannLinearization_comp hf
+    (J.mdifferentiableAt_pullbackComplexStructure_section_fiberEquiv G
+      ((f.contMDiff x).of_le (by simp)) hξ) v
 
 /-- **Regularity descends along pseudoholomorphic submersions.** Let `f` be a pseudoholomorphic
 curve in `(N, J)` and `g : (N, J) → (N', J')` a pseudoholomorphic map whose differential is onto at
@@ -274,12 +289,15 @@ theorem linearizedCauchyRiemannSmoothL_comp_surjective [T2Space S] [SigmaCompact
     (h : Function.Surjective (linearizedCauchyRiemannSmoothL G hf)) :
     Function.Surjective (linearizedCauchyRiemannSmoothL G' (hg.contMDiffMap_comp hf)) := by
   rw [linearizedCauchyRiemannSmoothL_def] at h ⊢
+  have hg' (x : S) : IsPseudoholomorphicAt J J' g (f x) := hg.isPseudoholomorphicAt _
   exact IsRealCauchyRiemannOperator.smoothL_surjective_of_bundleMap
-    (targetDifferentialSection G G' g f J J')
-    (fun x ↦ targetDifferentialSection_I_smul G G' (hg.isPseudoholomorphicAt _)) _ _ _ _
-    (fun x ↦ ((Jgf).fiberEquiv x).symm.surjective.comp
-      ((hsub x).comp ((Jf).fiberEquiv x).surjective))
-    (fun σ x v ↦ linearizedCauchyRiemannOperator_targetDifferentialSection G G' hg hf
+    (targetDifferentialSection G G' g f hg') (targetDifferentialSection_I_smul G G' hg') _ _ _ _
+    (fun x w ↦ by
+      obtain ⟨v, hv⟩ := (hsub x).comp ((Jf).fiberEquiv x).surjective ((Jgf).fiberEquiv x w)
+      exact ⟨v, ((Jgf).fiberEquiv x).injective
+        ((fiberEquiv_targetDifferentialSection_apply G G' g f hg' x v).trans hv)⟩)
+    (fun σ x v ↦ linearizedCauchyRiemannOperator_targetDifferentialSection G G' hg'
+      (.of_forall hg.isPseudoholomorphicAt) (hf.isPseudoholomorphicAt x)
       ((σ.contMDiff x).mdifferentiableAt (by simp)) v) h
 
 end Operator

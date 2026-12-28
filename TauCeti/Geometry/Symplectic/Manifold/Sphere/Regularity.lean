@@ -89,6 +89,14 @@ private theorem finrank_eq_two_mul_finrank_pi :
   rw [finrank_prod, Complex.finrank_real_complex] at h
   exact ⟨by rw [finrank_fin_fun]; omega⟩
 
+omit [FiniteDimensional ℝ F] [I'.Boundaryless] [IsManifold I' ∞ M] in
+/-- A curve in a product is the pair of its components. This replaces `u` by `f₁.prodMk f₂` in the
+types of the bundles and operators along `u`, where the results on products apply. -/
+private theorem exists_eq_prodMk (u : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℂ).prod I', OnePoint ℂ × M⟯) :
+    ∃ (f₁ : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℂ), OnePoint ℂ⟯)
+      (f₂ : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; I', M⟯), u = f₁.prodMk f₂ :=
+  ⟨ContMDiffMap.fst.comp u, ContMDiffMap.snd.comp u, ContMDiffMap.ext fun _ ↦ rfl⟩
+
 private theorem finrank_complex_eq : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) :=
   ⟨by rw [Complex.finrank_real_complex, finrank_self]⟩
 
@@ -107,9 +115,9 @@ theorem linearizedCauchyRiemannSmoothL_surjective_of_snd_eq
     Function.Surjective (linearizedCauchyRiemannSmoothL G hu) := by
   have := finrank_eq_two_mul_finrank_pi (F := F) G
   have := finrank_complex_eq
+  obtain ⟨f₁, f₂, rfl⟩ := exists_eq_prodMk u
   obtain ⟨h₁, h₂⟩ := isPseudoholomorphic_prod_iff.1 hu
-  exact linearizedCauchyRiemannSmoothL_prodMk_surjective (f₁ := ContMDiffMap.fst.comp u)
-    (f₂ := ContMDiffMap.snd.comp u) ℂ (Fin (finrank ℂ G - 1) → ℂ) G h₁ h₂ hu
+  exact linearizedCauchyRiemannSmoothL_prodMk_surjective ℂ (Fin (finrank ℂ G - 1) → ℂ) G h₁ h₂ hu
     (linearizedCauchyRiemannSmoothL_surjective_of_evalLinearMap_surjective ℂ
       eulerChar_onePoint_complex_pos h₁ fun z ↦ OnePoint.evalLinearMap_tangentSpace_surjective ∞ _)
     (linearizedCauchyRiemannSmoothL_surjective_of_forall_eq _ eulerChar_onePoint_complex_pos h₂ ht)
@@ -138,9 +146,9 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_of_snd_eq
     ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hu), ξ z = v := by
   have := finrank_eq_two_mul_finrank_pi (F := F) G
   have := finrank_complex_eq
+  obtain ⟨f₁, f₂, rfl⟩ := exists_eq_prodMk u
   obtain ⟨h₁, h₂⟩ := isPseudoholomorphic_prod_iff.1 hu
-  exact exists_mem_ker_linearizedCauchyRiemannSmoothL_prodMk_apply_eq
-    (f₁ := ContMDiffMap.fst.comp u) (f₂ := ContMDiffMap.snd.comp u) ℂ
+  exact exists_mem_ker_linearizedCauchyRiemannSmoothL_prodMk_apply_eq ℂ
     (Fin (finrank ℂ G - 1) → ℂ) G h₁ h₂ hu
     (exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq ℂ h₁
       (OnePoint.evalLinearMap_tangentSpace_surjective ∞ _))

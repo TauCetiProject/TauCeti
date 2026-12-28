@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.GloballyGenerated
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 
 /-!
@@ -95,11 +96,11 @@ theorem normalizedManifoldCauchyRiemannLinearization_const_apply [IsManifold �
   have hJt : J.inChart t (extChartAt I t t) = T := J.inChart_extChartAt_self t
   have hT (e : E) : J.inChart t (extChartAt I t t) (J.inChart t (extChartAt I t t) e) = -e := by
     rw [hJt]
+    -- `T` is `J.toEndomorphism t` with `T_t N` read as the model space `E`, which it is by
+    -- definition. `rw` does not see through this identification, so `J² = -1` is applied as a term.
     exact DFunLike.congr_fun (J.square_neg t) e
   have hcoord : Manifold.sectionCoord ℝ (F := E) (V := (TangentSpace I : N → Type _))
-      (fun _ : S ↦ t) ξ t = ζ :=
-    funext fun y ↦ (Manifold.sectionCoord_apply (𝕜 := ℝ) (F := E) _ _ _ _).trans
-      (Manifold.continuousLinearMapAt_trivializationAt_self t (ξ y))
+      (fun _ : S ↦ t) ξ t = ζ := Manifold.sectionCoord_const_self t ξ
   have hd : mvfderiv 𝓘(ℝ, ℂ) ζ x =
       fderiv ℝ (ζ ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) (extChartAt 𝓘(ℝ, ℂ) x x) :=
     mvfderiv_eq_fderiv_comp_extChartAt_symm
@@ -159,6 +160,9 @@ private def constantBundleMap :
           (fun q : S × G ↦ TotalSpace.mk' E (E := (TangentSpace I : N → Type _)) t
             (constantFrame J G t q.2)) := fun q ↦ by
         refine contMDiffAt_totalSpace_iff.2 ⟨contMDiffAt_const, ?_⟩
+        -- `L` is the frame with `T_t N` read as the model space `E`, which it is by definition, so
+        -- that smoothness of a continuous linear map between normed spaces applies. The closing
+        -- step compares `L` with `constantFrame` through this identification, so it is a term.
         let L : G →L[ℝ] E := (constantFrame J G t : G →L[ℝ] TangentSpace I t)
         refine (L.contMDiff.comp contMDiff_snd).contMDiffAt.congr_of_eventuallyEq
           (.of_forall fun p ↦ ?_)
@@ -206,6 +210,10 @@ private theorem linearizedCauchyRiemannOperator_constantBundleMap [IsManifold �
   simp only [fiberEquiv_constantBundleMap_apply]
   refine (normalizedManifoldCauchyRiemannLinearization_const_apply J t _ x v).trans ?_
   rw [SmoothAlmostComplexStructure.dbarFunction_apply, map_smul, map_add, constantFrame_I_smul]
+  -- The goal is stated in `T_t N` with `constantFrame J G t` and `J.toEndomorphism t`, while `hd`
+  -- is an equation in the model space `E` with `L` and `T`, which are these maps with `T_t N` read
+  -- as `E` by definition. `rw [hd]` does not find its left side up to this identification, so the
+  -- two derivatives are replaced by a term.
   exact congrArg (fun e : E ↦ (2⁻¹ : ℝ) • e)
     (congrArg₂ (fun a b : E ↦ a + T b) (hd v) (hd _))
 
