@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.RingTheory.Norm.RCLike
 
@@ -63,15 +64,12 @@ theorem lintegral_comp_matrix_mul_mul {ι κ : Type*} [Fintype ι] [DecidableEq 
   let f : (ι → κ → 𝕜) →ₗ[𝕜] (ι → κ → 𝕜) :=
     e.toLinearMap ∘ₗ (Matrix.kroneckerMap (· * ·) P Qᵀ).toLin' ∘ₗ e.symm.toLinearMap
   have hf (A : ι → κ → 𝕜) : f A = of.symm (P * of A * Q) := by
-    ext a b
     simp only [f, e, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-      LinearEquiv.coe_curry_symm, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
-      LinearEquiv.coe_curry,
-      Function.curry_apply, Matrix.mulVec, dotProduct, Matrix.kroneckerMap_apply,
-      Matrix.transpose_apply, Fintype.sum_prod_type, Function.uncurry_apply_pair, Matrix.symm_of,
-      Matrix.coe_rowEquiv, Matrix.row_apply, Matrix.mul_apply, Matrix.of_apply, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+      LinearEquiv.coe_curry, LinearEquiv.coe_curry_symm, Matrix.toLin'_apply', mulVecLin_apply]
+    -- `Matrix.kronecker_mulVec_uncurry` reads a matrix as the function of its entries.
+    have h := congrArg Function.curry (Matrix.kronecker_mulVec_uncurry P (of A) Qᵀ)
+    rw [transpose_transpose] at h
+    exact h
   have h_det : |LinearMap.det (f.restrictScalars ℝ)| =
       ‖P.det‖ ^ (finrank ℝ 𝕜 * card κ) * ‖Q.det‖ ^ (finrank ℝ 𝕜 * card ι) := by
     rw [LinearMap.det_restrictScalars, LinearMap.det_conj, Matrix.toLin'_apply',

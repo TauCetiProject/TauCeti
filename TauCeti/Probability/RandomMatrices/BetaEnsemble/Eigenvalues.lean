@@ -15,9 +15,9 @@ import TauCeti.Topology.Order.FiniteFamily
 
 Let `𝕜` be `ℝ` or `ℂ` and `d = finrank ℝ 𝕜`. If the law of a random self-adjoint matrix has a
 density proportional to `∏ᵢ w(λᵢ)`, a product over its eigenvalues `λᵢ`, then its decreasing
-eigenvalue vector is the decreasing rearrangement of the beta ensemble with exponent `β = d` and
-one-particle weight `w`, and the matrix is `U diag(λ) U⋆` with a Haar distributed frame `U`
-independent of `λ`. The exponent `d` comes from the Jacobian of the spectral decomposition
+eigenvalue vector `λ` is the decreasing rearrangement of the beta ensemble with exponent `β = d` and
+one-particle weight `w`, and the matrix has the law of `U diag(λ) U⋆` for a Haar distributed frame
+`U` independent of `λ`. The exponent `d` comes from the Jacobian of the spectral decomposition
 (`TauCeti.eq_map_prod_haarProb_of_withDensity_ofReal_mul`).
 
 The normalizing constant of the density need not be known: both sides are probability measures.

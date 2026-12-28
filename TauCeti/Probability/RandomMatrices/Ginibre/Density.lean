@@ -8,9 +8,10 @@ module
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Probability.Distributions.MatrixNormal.PDF
 
 /-!
-# The complex Ginibre density
+# The Ginibre densities
 
 The complex Ginibre law has planar product density
 `π^(-m*n) exp(-∑ i j, ‖X i j‖²)`. The dimensions here are arbitrary natural numbers: when
@@ -20,6 +21,11 @@ The vectorization bridges in `Ginibre.Basic` identify the law with the centered
 identity-covariance proper complex Gaussian. Here this gives the explicit density and its
 normalization, its invariance under unitary matrices on both sides, absolute continuity for the
 rank results, and `HasPDF` and `pdf` identities for random matrices with the prescribed law.
+
+In trace form, the real and the complex Ginibre laws have densities proportional to
+`exp (-θ tr (X * Xᴴ))` with `θ = 1 / 2` and `θ = 1`
+(`TauCeti.Probability.ginibreReal_eq_smul_withDensity_exp` and
+`TauCeti.Probability.ginibreComplex_eq_smul_withDensity_exp`).
 
 ## References
 
@@ -200,6 +206,33 @@ theorem rnDeriv_ginibreComplex (m n : ℕ) :
     (ginibreComplex m n).rnDeriv volume =ᵐ[volume] ginibreComplexPDF m n := by
   rw [ginibreComplex_eq_withDensity]
   exact Measure.rnDeriv_withDensity _ (measurable_ginibreComplexPDF m n)
+
+/-- The real Ginibre law has the density `(2 π) ^ (-(m n) / 2) * exp (-tr (X * Xᴴ) / 2)`. -/
+theorem ginibreReal_eq_smul_withDensity_exp (m n : ℕ) :
+    ginibreReal m n = ENNReal.ofReal ((2 * Real.pi) ^ (-((m : ℝ) * n) / 2)) •
+      volume.withDensity fun X : Matrix (Fin m) (Fin n) ℝ ↦
+        ENNReal.ofReal (Real.exp (-(1 / 2 * RCLike.re (X * Xᴴ).trace))) := by
+  rw [ginibreReal_def, matrixNormalMeasure_eq_withDensity _ PosDef.one PosDef.one,
+    ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  refine congrArg _ (funext fun X ↦ ?_)
+  rw [matrixNormalPDF_eq_ofReal]
+  dsimp only
+  rw [matrixNormalPDFReal_of_posDef _ _ PosDef.one PosDef.one, Pi.smul_apply,
+    smul_eq_mul, ← ENNReal.ofReal_mul (by positivity)]
+  simp only [Fintype.card_fin, det_one, Real.one_rpow, mul_one, inv_one, Matrix.one_mul,
+    Matrix.mul_one, sub_zero, Matrix.trace_mul_comm Xᵀ X, RCLike.re_to_real,
+    Matrix.conjTranspose_eq_transpose_of_trivial]
+  ring_nf
+
+/-- The complex Ginibre law has the density `π ^ (-(m n)) * exp (-tr (X * Xᴴ))`. -/
+theorem ginibreComplex_eq_smul_withDensity_exp (m n : ℕ) :
+    ginibreComplex m n = ENNReal.ofReal ((Real.pi ^ (m * n))⁻¹) •
+      volume.withDensity fun X : Matrix (Fin m) (Fin n) ℂ ↦
+        ENNReal.ofReal (Real.exp (-(1 * RCLike.re (X * Xᴴ).trace))) := by
+  rw [ginibreComplex_eq_withDensity, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  refine congrArg _ (funext fun X ↦ ?_)
+  rw [ginibreComplexPDF_eq_exp_neg_trace, Pi.smul_apply, smul_eq_mul,
+    ← ENNReal.ofReal_mul (by positivity), one_mul, div_eq_inv_mul, RCLike.re_eq_complex_re]
 
 end TauCeti.Probability
 

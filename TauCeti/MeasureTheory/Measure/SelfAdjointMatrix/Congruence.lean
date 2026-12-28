@@ -56,9 +56,9 @@ open TauCeti (selfAdjointRealEquiv coe_selfAdjointRealEquiv_apply)
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
 /-- The congruence `C * X * Cᴴ` is jointly continuous in `C` and in the self-adjoint matrix `X`. -/
-theorem continuous_selfAdjointConjugate_apply :
-    Continuous fun q : Matrix (Fin m) (Fin m) 𝕜 ×
-      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ selfAdjointConjugate ℝ q.1 q.2 := by
+theorem continuous_selfAdjointConjugate_apply {ι : Type*} [Fintype ι] :
+    Continuous fun q : Matrix ι ι 𝕜 × selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦
+      selfAdjointConjugate ℝ q.1 q.2 := by
   refine continuous_induced_rng.2 ?_
   simp only [Function.comp_def, coe_selfAdjointConjugate_apply]
   fun_prop

@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The Hermitian Gram map
@@ -23,6 +27,10 @@ submodule `selfAdjoint.submodule ℝ (Matrix m m 𝕜)` of Hermitian matrices. I
 measurable, and it is invariant under left multiplication by matrices `g` with `star g * J * g = J`.
 The case `J = 1` is `Matrix.hermitianGram`, `Y ↦ Yᴴ Y`, invariant under unitary matrices.
 
+The Gram matrix `X Xᴴ` of the rows of `X` is `Matrix.rowGram X`. Left multiplication of `X` by a
+square matrix acts on it by a congruence, and every positive semidefinite matrix is the row Gram
+matrix of its square root.
+
 ## Main declarations
 
 * `Matrix.IsHermitian.gram hJ X`: the Gram matrix `Xᴴ J X`, as a Hermitian matrix.
@@ -32,6 +40,11 @@ The case `J = 1` is `Matrix.hermitianGram`, `Y ↦ Yᴴ Y`, invariant under unit
 * `Matrix.hermitianGram Y`: the Gram matrix `Yᴴ Y`, as a Hermitian matrix.
 * `Matrix.hermitianGram_unitary_mul`: `hermitianGram (u * Y) = hermitianGram Y` for `u` unitary.
 * `Matrix.rowGram X`: the Gram matrix `X Xᴴ` of the rows of `X`, as a Hermitian matrix.
+* `Matrix.rowGram_mul_unitary`: `rowGram (X * u) = rowGram X` for `u` unitary.
+* `Matrix.rowGram_mul`: `rowGram (C * X) = C * rowGram X * Cᴴ`.
+* `Matrix.posDef_rowGram`: `rowGram X` is positive definite when the rows of `X` are linearly
+  independent.
+* `Matrix.PosSemidef.rowGram_sqrt`: `rowGram (CFC.sqrt A) = A` for positive semidefinite `A`.
 -/
 
 public section
@@ -115,9 +128,22 @@ theorem hermitianGram_unitary_mul {u : Matrix l l 𝕜} (hu : u ∈ unitaryGroup
 def rowGram (X : Matrix m l 𝕜) : selfAdjoint.submodule ℝ (Matrix m m 𝕜) :=
   hermitianGram Xᴴ
 
+/-- The defining formula of `rowGram`. -/
+theorem rowGram_def (X : Matrix m l 𝕜) : rowGram X = hermitianGram Xᴴ := (rfl)
+
+/-- The row Gram matrix of `Xᴴ` is the column Gram matrix of `X`. -/
+@[simp] theorem rowGram_conjTranspose (X : Matrix l m 𝕜) : rowGram Xᴴ = hermitianGram X := by
+  rw [rowGram_def, conjTranspose_conjTranspose]
+
 /-- The underlying matrix of `rowGram X` is `X * Xᴴ`. -/
 @[simp] theorem coe_rowGram (X : Matrix m l 𝕜) : (rowGram X : Matrix m m 𝕜) = X * Xᴴ := by
-  rw [rowGram, coe_hermitianGram, conjTranspose_conjTranspose]
+  rw [rowGram_def, coe_hermitianGram, conjTranspose_conjTranspose]
+
+/-- The Gram map of the rows is invariant under right multiplication by a unitary matrix. -/
+theorem rowGram_mul_unitary {u : Matrix l l 𝕜} (hu : u ∈ unitaryGroup l 𝕜) (X : Matrix m l 𝕜) :
+    rowGram (X * u) = rowGram X := by
+  rw [rowGram_def, conjTranspose_mul, ← star_eq_conjTranspose u,
+    hermitianGram_unitary_mul (Unitary.star_mem hu), ← rowGram_def]
 
 /-- The Gram map of the rows is continuous. -/
 @[fun_prop] theorem continuous_rowGram : Continuous (rowGram : Matrix m l 𝕜 → _) :=
@@ -128,5 +154,34 @@ def rowGram (X : Matrix m l 𝕜) : selfAdjoint.submodule ℝ (Matrix m m 𝕜) 
     Measurable (rowGram : Matrix m l 𝕜 → _) :=
   measurable_hermitianGram.comp <| .of_eval fun i ↦ .of_eval fun j ↦
     continuous_star.measurable.comp (by fun_prop : Measurable fun X : Matrix m l 𝕜 ↦ X j i)
+
+variable [Fintype m]
+
+/-- Left multiplication by `C` acts on the row Gram matrix by the congruence `A ↦ C * A * Cᴴ`. -/
+theorem rowGram_mul (C : Matrix m m 𝕜) (X : Matrix m l 𝕜) :
+    rowGram (C * X) = selfAdjointConjugate ℝ C (rowGram X) :=
+  Subtype.ext <| by
+    simp only [coe_rowGram, coe_selfAdjointConjugate_apply, conjTranspose_mul, Matrix.mul_assoc]
+
+open scoped ComplexOrder in
+/-- The row Gram matrix of a matrix whose rank is its number of rows is positive definite. -/
+theorem posDef_rowGram {X : Matrix m l 𝕜} (hX : X.rank = Fintype.card m) :
+    (rowGram X : Matrix m m 𝕜).PosDef := by
+  rw [coe_rowGram]
+  exact PosDef.mul_conjTranspose_self X ((rank_eq_card_iff_vecMul_injective X).1 hX)
+
+/-- The determinant of the row Gram matrix of a square matrix `X` is `‖det X‖ ^ 2`. -/
+theorem re_det_coe_rowGram (X : Matrix l l 𝕜) :
+    RCLike.re (rowGram X : Matrix l l 𝕜).det = ‖X.det‖ ^ 2 := by
+  rw [coe_rowGram, det_mul, det_conjTranspose, RCLike.star_def, RCLike.mul_conj,
+    ← RCLike.ofReal_pow, RCLike.ofReal_re]
+
+open scoped ComplexOrder MatrixOrder in
+/-- A positive semidefinite matrix is the row Gram matrix of its square root. -/
+theorem PosSemidef.rowGram_sqrt {A : selfAdjoint.submodule ℝ (Matrix l l 𝕜)}
+    (hA : (A : Matrix l l 𝕜).PosSemidef) : rowGram (CFC.sqrt (A : Matrix l l 𝕜)) = A :=
+  Subtype.ext <| by
+    rw [coe_rowGram, (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg _)).isHermitian.eq,
+      CFC.sqrt_mul_sqrt_self _ hA.nonneg]
 
 end Matrix

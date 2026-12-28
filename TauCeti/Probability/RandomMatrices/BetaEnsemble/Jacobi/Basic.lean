@@ -23,11 +23,15 @@ integral, a product of Gamma functions
 (`TauCeti.Probability.jacobiBetaPartition_eq_prod_Gamma`), so the ensemble is a probability measure
 with an explicit density.
 
-It is the eigenvalue law of the ratio `(A + B) ^ (-1/2) A (A + B) ^ (-1/2)` of two independent
-Gaussian Gram matrices `A = X Xᴴ` and `B = Y Yᴴ`, with `β = 1` for real and `β = 2` for complex
-entries (`TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreReal` and
-`TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreComplex`). For `n = 1` it is
-the Beta law `ProbabilityTheory.betaMeasure (a + 1) (b + 1)`.
+For special parameters it is an eigenvalue law of Gaussian matrices. Let `m₁, m₂ ≥ n`, let `X` and
+`Y` be independent `n × m₁` and `n × m₂` matrices with independent standard Gaussian entries, and
+put `A = X Xᴴ` and `B = Y Yᴴ`. Then the decreasing eigenvalue vector of the ratio
+`(A + B) ^ (-1/2) A (A + B) ^ (-1/2)` has as its law `n!` times the restriction of the ensemble to
+the strictly decreasing chamber, with `β = 1`, `a = (m₁ - n - 1) / 2` and `b = (m₂ - n - 1) / 2` for
+real entries and with `β = 2`, `a = m₁ - n` and `b = m₂ - n` for complex entries
+(`TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreReal` and
+`TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreComplex`). For `n = 1` the
+ensemble is the Beta law `ProbabilityTheory.betaMeasure (a + 1) (b + 1)`.
 
 The permutation invariance, the mass `1 / n!` of the strictly decreasing chamber and the laws of
 symmetric statistics are those of the ensembles with a general one-particle weight, in
@@ -264,19 +268,8 @@ theorem smul_restrict_setOf_strictAnti_jacobiBetaEnsemble_eq_withDensity (β a b
       volume.withDensity ({x : Fin n → ℝ | StrictAnti x ∧ ∀ i, x i ∈ Ioo (0 : ℝ) 1}.indicator
         fun x ↦ ENNReal.ofReal (n.factorial / jacobiBetaPartition β a b n *
           (∏ i, x i ^ a * (1 - x i) ^ b) * ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β)) := by
-  rw [jacobiBetaEnsemble_def, smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_eq_withDensity,
-    ← jacobiBetaPartition_def]
-  refine congrArg _ (funext fun x ↦ ?_)
-  classical
-  by_cases hx : ∀ i, x i ∈ Ioo (0 : ℝ) 1
-  · simp only [indicator_apply, mem_ofPred_eq, hx, implies_true, and_true,
-      jacobiOneBodyWeight_of_mem]
-  · obtain ⟨i, hi⟩ := not_forall.1 hx
-    rw [indicator_of_notMem (s := {x : Fin n → ℝ | StrictAnti x ∧ _}) (by exact fun h ↦ hx h.2)]
-    refine indicator_apply_eq_zero.2 fun _ ↦ ?_
-    rw [Finset.prod_eq_zero (Finset.mem_univ i) (jacobiOneBodyWeight_of_notMem hi), mul_zero,
-      zero_mul,
-      ENNReal.ofReal_zero]
+  rw [jacobiBetaEnsemble_def, jacobiBetaPartition_def, jacobiOneBodyWeight_def,
+    smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_indicator_eq_withDensity]
 
 /-- **The one-point Jacobi beta ensemble is a Beta law**: for `a, b > -1` and `n = 1` the ensemble
 is `betaMeasure (a + 1) (b + 1)`, for every `β`. -/

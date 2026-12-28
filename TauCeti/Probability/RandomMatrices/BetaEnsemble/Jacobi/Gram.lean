@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.GramRatio
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Ratio
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Jacobi.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.Analysis.Matrix.PosDef.Measurable
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.MeasureTheory.Measure.Prod.Map
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Eigenvalues
 import TauCeti.Probability.RandomMatrices.Ginibre.Gram
@@ -28,8 +30,9 @@ file proves that the eigenvalues of the ratio
 form a Jacobi ensemble on `(0, 1)`. In the real case `β = 1` and the parameters are
 `(m₁ - p - 1) / 2` and `(m₂ - p - 1) / 2`; in the complex case `β = 2` and the parameters are
 `m₁ - p` and `m₂ - p`. The ordered eigenvalues have an explicit density, normalized by Gamma
-functions in the real case and by factorials in the complex case. The eigenvectors are independent
-of the eigenvalues and have Haar law, and the ratio is independent of the sum `A + B`.
+functions in the real case and by factorials in the complex case. Moreover the ratio has the law of
+the diagonal matrix of its decreasing eigenvalues conjugated by an independent orthogonal or unitary
+matrix with Haar law, and the ratio is independent of the sum `A + B`.
 
 The Gram matrices have matrix Gamma laws with the same rate, and the change of variables
 `TauCeti.SelfAdjointMatrix.map_betaRatio_add_prod_detExpMeasure` turns their product into the
@@ -40,8 +43,8 @@ the critical value.
 
 ## Main results
 
-* `TauCeti.Probability.indepFun_betaRatio_add`,
-  `TauCeti.Probability.exists_hasLaw_betaRatio_smul_detBetaMeasure`,
+* `ProbabilityTheory.HasLaw.indepFun_betaRatio_add`,
+  `ProbabilityTheory.HasLaw.exists_hasLaw_betaRatio_smul_detBetaMeasure`,
   `TauCeti.Probability.hasLaw_betaRatio_map_prod_haarProb` and
   `TauCeti.Probability.hasLaw_orderedEigenvalues_betaRatio`: the ratio of two independent matrix
   Gamma variables, its independence of the sum, its law and its eigenvalues.
@@ -94,18 +97,14 @@ private theorem indicator_det_rpow_mul_det_one_sub_rpow_eq_prod (a b : ℝ)
   rw [← hU.apply_eigenvalues_eq (F := fun d : Fin n → ℝ ↦ ∏ i, jacobiOneBodyWeight a b (d i))
     fun σ x ↦ Equiv.prod_comp σ fun i ↦ jacobiOneBodyWeight a b (x i)]
   have hlt : (1 - U : Matrix (Fin n) (Fin n) 𝕜).PosDef ↔ ∀ i, hU.eigenvalues i < 1 := by
-    rw [← one_smul ℝ (1 : Matrix (Fin n) (Fin n) 𝕜), hU.posDef_smul_one_sub_iff]
-    exact ⟨fun h i ↦ h _, fun h i ↦ by simpa using h (Fintype.equivOfCardEq (Fintype.card_fin _) i)⟩
+    simpa only [one_smul, one_mul] using hU.posDef_one_sub_smul_iff 1
   have hdet : (1 - U : Matrix (Fin n) (Fin n) 𝕜).det =
       ((∏ i, (1 - hU.eigenvalues i) : ℝ) : 𝕜) := by
-    have h := Matrix.eval_charpoly (U : Matrix (Fin n) (Fin n) 𝕜) 1
-    rw [map_one, hU.charpoly_eq, Polynomial.eval_prod] at h
-    simpa using h.symm
+    simpa using hU.det_one_sub_smul 1
   by_cases hmem : ∀ i, hU.eigenvalues i ∈ Ioo (0 : ℝ) 1
   · rw [indicator_of_mem (by exact ⟨hU.posDef_iff_eigenvalues_pos.2 fun i ↦ (hmem i).1,
-      hlt.2 fun i ↦ (hmem i).2⟩), hdet, hU.det_eq_prod_eigenvalues, ← RCLike.ofReal_prod,
-      RCLike.ofReal_re, RCLike.ofReal_re, Finset.prod_congr rfl fun i _ ↦
-      jacobiOneBodyWeight_of_mem (hmem i), Finset.prod_mul_distrib,
+      hlt.2 fun i ↦ (hmem i).2⟩), hdet, RCLike.ofReal_re, hU.re_det_eq_prod_eigenvalues,
+      Finset.prod_congr rfl fun i _ ↦ jacobiOneBodyWeight_of_mem (hmem i), Finset.prod_mul_distrib,
       Real.finsetProd_rpow _ _ fun i _ ↦ (hmem i).1.le,
       Real.finsetProd_rpow _ _ fun i _ ↦ sub_nonneg.2 (hmem i).2.le]
   · obtain ⟨i, hi⟩ := not_forall.1 hmem
@@ -135,7 +134,8 @@ theorem eq_map_prod_haarProb_jacobiBetaEnsemble
   rw [jacobiBetaEnsemble_def]
   refine eq_map_prod_haarProb_oneBodyBetaEnsemble (c := c) (measurable_jacobiOneBodyWeight _ _)
     (jacobiOneBodyWeight_nonneg _ _) hZ ?_
-  rw [hμ, detBetaMeasure_def, ← withDensity_indicator measurableSet_setOf_posDef_and_one_sub,
+  rw [hμ, detBetaMeasure_def,
+    ← withDensity_indicator measurableSet_setOf_posDef_and_one_sub_selfAdjoint,
     funext (indicator_det_rpow_mul_det_one_sub_rpow_eq_prod (𝕜 := 𝕜) (n := n) _ _)]
 
 section Ratio
@@ -164,7 +164,8 @@ private theorem map_betaRatio_prodMk_add_eq_smul_prod
 matrices over `ℝ` or `ℂ` whose laws are proportional to `(det A) ^ a * exp (-θ tr A) d_* A` and
 `(det B) ^ b * exp (-θ tr B) d_* B`, with the same `θ`. Then
 `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is independent of `A + B`. -/
-theorem indepFun_betaRatio_add (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P)
+theorem _root_.ProbabilityTheory.HasLaw.indepFun_betaRatio_add
+    (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P)
     (hB : HasLaw B (c₂ • detExpMeasure 𝕜 n b θ) P) (hAB : IndepFun A B P) :
     IndepFun (fun ω ↦ betaRatio (A ω) (B ω)) (fun ω ↦ A ω + B ω) P := by
   have hR : AEMeasurable (fun ω ↦ betaRatio (A ω) (B ω)) P :=
@@ -172,15 +173,10 @@ theorem indepFun_betaRatio_add (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a �
   have hS : AEMeasurable (fun ω ↦ A ω + B ω) P := hA.aemeasurable.add hB.aemeasurable
   have : IsProbabilityMeasure (P.map fun ω ↦ (betaRatio (A ω) (B ω), A ω + B ω)) :=
     (Measure.isProbabilityMeasure_map_iff (hR.prodMk hS)).2 inferInstance
-  have hfst : (P.map fun ω ↦ (betaRatio (A ω) (B ω), A ω + B ω)).map Prod.fst =
-      P.map fun ω ↦ betaRatio (A ω) (B ω) :=
-    AEMeasurable.map_map_of_aemeasurable measurable_fst.aemeasurable (hR.prodMk hS)
-  have hsnd : (P.map fun ω ↦ (betaRatio (A ω) (B ω), A ω + B ω)).map Prod.snd =
-      P.map fun ω ↦ A ω + B ω :=
-    AEMeasurable.map_map_of_aemeasurable measurable_snd.aemeasurable (hR.prodMk hS)
   have h := Measure.eq_prod_map_fst_map_snd_of_eq_smul_prod
     (map_betaRatio_prodMk_add_eq_smul_prod hA hB hAB)
-  rw [hfst, hsnd] at h
+  rw [← Measure.fst, ← Measure.snd, Measure.fst_map_prodMk₀ hR hS,
+    Measure.snd_map_prodMk₀ hR hS] at h
   exact (indepFun_iff_map_prod_eq_prod_map_map hR hS).2 h
 
 /-- **The matrix Beta law of the ratio, up to normalization.** Let `A` and `B` be independent random
@@ -188,16 +184,15 @@ positive definite matrices over `ℝ` or `ℂ` whose laws are proportional to
 `(det A) ^ a * exp (-θ tr A) d_* A` and `(det B) ^ b * exp (-θ tr B) d_* B`, with the same `θ`. Then
 the law of `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is a multiple of
 `(det U) ^ (a - h) * (det (1 - U)) ^ (b - h) dU` on `0 < U < 1`, where `h = dimDivRank 𝕜 n`. -/
-theorem exists_hasLaw_betaRatio_smul_detBetaMeasure (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P)
+theorem _root_.ProbabilityTheory.HasLaw.exists_hasLaw_betaRatio_smul_detBetaMeasure
+    (hA : HasLaw A (c₁ • detExpMeasure 𝕜 n a θ) P)
     (hB : HasLaw B (c₂ • detExpMeasure 𝕜 n b θ) P) (hAB : IndepFun A B P) :
     ∃ c : ℝ≥0∞, HasLaw (fun ω ↦ betaRatio (A ω) (B ω)) (c • detBetaMeasure 𝕜 n a b) P := by
   have hR : AEMeasurable (fun ω ↦ betaRatio (A ω) (B ω)) P :=
     measurable_betaRatio.comp_aemeasurable (hA.aemeasurable.prodMk hB.aemeasurable)
   have hS : AEMeasurable (fun ω ↦ A ω + B ω) P := hA.aemeasurable.add hB.aemeasurable
-  have hfst : (P.map fun ω ↦ (betaRatio (A ω) (B ω), A ω + B ω)).map Prod.fst =
-      P.map fun ω ↦ betaRatio (A ω) (B ω) :=
-    AEMeasurable.map_map_of_aemeasurable measurable_fst.aemeasurable (hR.prodMk hS)
-  rw [map_betaRatio_prodMk_add_eq_smul_prod hA hB hAB,
+  have hfst := Measure.fst_map_prodMk₀ hR hS
+  rw [map_betaRatio_prodMk_add_eq_smul_prod hA hB hAB, Measure.fst,
     Measure.map_smul _ measurable_fst.aemeasurable, Measure.map_fst_prod, smul_smul] at hfst
   exact ⟨_, hR, hfst.symm⟩
 
@@ -217,7 +212,7 @@ theorem hasLaw_betaRatio_map_prod_haarProb (ha : dimDivRank 𝕜 n - 1 < a)
         (b - dimDivRank 𝕜 n) n).restrict {x | StrictAnti x}).prod
           (haarProb (unitaryGroup (Fin n) 𝕜))).map
             fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1)) P := by
-  obtain ⟨c, h⟩ := exists_hasLaw_betaRatio_smul_detBetaMeasure hA hB hAB
+  obtain ⟨c, h⟩ := hA.exists_hasLaw_betaRatio_smul_detBetaMeasure hB hAB
   have : IsProbabilityMeasure (P.map fun ω ↦ betaRatio (A ω) (B ω)) :=
     (Measure.isProbabilityMeasure_map_iff h.aemeasurable).2 inferInstance
   exact ⟨h.aemeasurable, eq_map_prod_haarProb_jacobiBetaEnsemble ha hb h.map_eq⟩
@@ -251,13 +246,6 @@ section Real
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p m₁ m₂ : ℕ}
   {X : Ω → Matrix (Fin p) (Fin m₁) ℝ} {Y : Ω → Matrix (Fin p) (Fin m₂) ℝ}
 
-/-- The law of the Gram matrix of the rows of a real Ginibre matrix, up to normalization. -/
-private theorem exists_hasLaw_rowGram_ginibreReal {m : ℕ} {Z : Ω → Matrix (Fin p) (Fin m) ℝ}
-    (h : p ≤ m) (hZ : HasLaw Z (ginibreReal p m) P) :
-    ∃ c : ℝ≥0∞, HasLaw (fun ω ↦ rowGram (Z ω)) (c • detExpMeasure ℝ p (m / 2) (1 / 2)) P := by
-  obtain ⟨c, -, hc⟩ := exists_map_rowGram_ginibreReal_eq_smul_detExpMeasure h
-  exact ⟨c, HasLaw.fun_comp ⟨measurable_rowGram.aemeasurable, hc⟩ hZ⟩
-
 /-- The Jacobi parameter of a real Gram matrix with `m` columns. -/
 private theorem div_two_sub_dimDivRank_real (m p : ℕ) :
     (m : ℝ) / 2 - dimDivRank ℝ p = (m - p - 1) / 2 := by
@@ -281,9 +269,9 @@ theorem indepFun_betaRatio_rowGram_add_ginibreReal (h₁ : p ≤ m₁) (h₂ : p
     IndepFun (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
       (fun ω ↦ rowGram (X ω) + rowGram (Y ω)) P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨c₁, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
-  obtain ⟨c₂, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
-  exact indepFun_betaRatio_add hA hB (hXY.comp measurable_rowGram measurable_rowGram)
+  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
+  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
+  exact hA.indepFun_betaRatio_add hB (hXY.comp measurable_rowGram measurable_rowGram)
 
 /-- **Eigenvalues and eigenvectors of the ratio of real Gaussian Gram matrices.** Let `p ≤ m₁` and
 `p ≤ m₂`, let `X` and `Y` be independent `p × m₁` and `p × m₂` matrices with independent standard
@@ -300,8 +288,8 @@ theorem hasLaw_betaRatio_rowGram_ginibreReal (h₁ : p ≤ m₁) (h₂ : p ≤ m
         {x | StrictAnti x}).prod (haarProb (unitaryGroup (Fin p) ℝ))).map
           fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1)) P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨c₁, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
-  obtain ⟨c₂, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
+  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
+  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
   have h := hasLaw_betaRatio_map_prod_haarProb (dimDivRank_real_sub_one_lt h₁)
     (dimDivRank_real_sub_one_lt h₂) hA hB (hXY.comp measurable_rowGram measurable_rowGram)
   rwa [finrank_self, Nat.cast_one, div_two_sub_dimDivRank_real, div_two_sub_dimDivRank_real] at h
@@ -318,8 +306,8 @@ theorem hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreReal (h₁ : p ≤ m�
       ((p ! : ℝ≥0∞) • (jacobiBetaEnsemble 1 ((m₁ - p - 1) / 2) ((m₂ - p - 1) / 2) p).restrict
         {x | StrictAnti x}) P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨c₁, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
-  obtain ⟨c₂, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
+  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
+  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
   have h := hasLaw_orderedEigenvalues_betaRatio (dimDivRank_real_sub_one_lt h₁)
     (dimDivRank_real_sub_one_lt h₂) hA hB (hXY.comp measurable_rowGram measurable_rowGram)
   rwa [finrank_self, Nat.cast_one, div_two_sub_dimDivRank_real, div_two_sub_dimDivRank_real] at h
@@ -394,13 +382,6 @@ section Complex
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p m₁ m₂ : ℕ}
   {X : Ω → Matrix (Fin p) (Fin m₁) ℂ} {Y : Ω → Matrix (Fin p) (Fin m₂) ℂ}
 
-/-- The law of the Gram matrix of the rows of a complex Ginibre matrix, up to normalization. -/
-private theorem exists_hasLaw_rowGram_ginibreComplex {m : ℕ} {Z : Ω → Matrix (Fin p) (Fin m) ℂ}
-    (h : p ≤ m) (hZ : HasLaw Z (ginibreComplex p m) P) :
-    ∃ c : ℝ≥0∞, HasLaw (fun ω ↦ rowGram (Z ω)) (c • detExpMeasure ℂ p m 1) P := by
-  obtain ⟨c, -, hc⟩ := exists_map_rowGram_ginibreComplex_eq_smul_detExpMeasure h
-  exact ⟨c, HasLaw.fun_comp ⟨measurable_rowGram.aemeasurable, hc⟩ hZ⟩
-
 /-- For `p ≤ m` the shape `m` of a complex Gram matrix is in the range of the Jacobi ensemble. -/
 private theorem dimDivRank_complex_sub_one_lt {m : ℕ} (h : p ≤ m) :
     dimDivRank ℂ p - 1 < (m : ℝ) := by
@@ -418,9 +399,9 @@ theorem indepFun_betaRatio_rowGram_add_ginibreComplex (h₁ : p ≤ m₁) (h₂ 
     IndepFun (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
       (fun ω ↦ rowGram (X ω) + rowGram (Y ω)) P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨c₁, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
-  obtain ⟨c₂, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
-  exact indepFun_betaRatio_add hA hB (hXY.comp measurable_rowGram measurable_rowGram)
+  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
+  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
+  exact hA.indepFun_betaRatio_add hB (hXY.comp measurable_rowGram measurable_rowGram)
 
 /-- **Eigenvalues and eigenvectors of the ratio of complex Gaussian Gram matrices.** Let `p ≤ m₁`
 and `p ≤ m₂`, let `X` and `Y` be independent `p × m₁` and `p × m₂` matrices with independent
@@ -437,8 +418,8 @@ theorem hasLaw_betaRatio_rowGram_ginibreComplex (h₁ : p ≤ m₁) (h₂ : p �
         {x | StrictAnti x}).prod (haarProb (unitaryGroup (Fin p) ℂ))).map
           fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1)) P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨c₁, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
-  obtain ⟨c₂, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
+  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
+  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
   have h := hasLaw_betaRatio_map_prod_haarProb (dimDivRank_complex_sub_one_lt h₁)
     (dimDivRank_complex_sub_one_lt h₂) hA hB (hXY.comp measurable_rowGram measurable_rowGram)
   rwa [Complex.finrank_real_complex, Nat.cast_ofNat, dimDivRank_complex] at h
@@ -455,8 +436,8 @@ theorem hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreComplex (h₁ : p ≤
       ((p ! : ℝ≥0∞) • (jacobiBetaEnsemble 2 (m₁ - p) (m₂ - p) p).restrict
         {x | StrictAnti x}) P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨c₁, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
-  obtain ⟨c₂, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
+  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
+  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
   have h := hasLaw_orderedEigenvalues_betaRatio (dimDivRank_complex_sub_one_lt h₁)
     (dimDivRank_complex_sub_one_lt h₂) hA hB (hXY.comp measurable_rowGram measurable_rowGram)
   rwa [Complex.finrank_real_complex, Nat.cast_ofNat, dimDivRank_complex] at h

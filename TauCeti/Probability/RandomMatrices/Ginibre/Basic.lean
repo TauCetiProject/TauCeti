@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.Frobenius
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
@@ -53,8 +54,8 @@ which we reuse instead of redefining.
 * `TauCeti.Probability.map_columns_ginibreReal`: its columns are independent standard Gaussian
   vectors.
 * `TauCeti.Probability.map_wishartGram_columns_ginibreReal`: the Gram sum of the columns of a
-  real Ginibre matrix has the Wishart law, and `TauCeti.Probability.coe_wishartGram_columns`
-  identifies that Gram sum with `X Xᵀ`.
+  real Ginibre matrix has the Wishart law, and `TauCeti.Probability.coe_wishartGram_columns` and
+  `Matrix.wishartGram_columns_eq_rowGram` identify that Gram sum with `X Xᵀ`.
 * `TauCeti.Probability.inverseWishartMeasure_eq_map_ginibreReal`: for `m ≤ n`, the inverse of that
   Gram sum has the inverse-Wishart law.
 * `TauCeti.Probability.gaussianGramReal_eq_map_ginibreReal`: the real Gaussian Gram law is the
@@ -180,6 +181,12 @@ theorem coe_wishartGram_columns {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
   ext i k
   simp [Matrix.mul_apply, Matrix.transpose_apply, coe_wishartGram, Matrix.sum_apply,
     Matrix.vecMulVec_apply]
+
+/-- The Gram sum of the columns of a real matrix `X` is `X Xᵀ`, the Gram matrix of its rows. -/
+theorem _root_.Matrix.wishartGram_columns_eq_rowGram {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
+    (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) = X.rowGram :=
+  Subtype.ext <| by
+    rw [coe_wishartGram_columns, Matrix.coe_rowGram, Matrix.conjTranspose_eq_transpose_of_trivial]
 
 /-- The Gram sum of the columns of a matrix is measurable in the matrix. -/
 theorem measurable_wishartGram_columns {m n : ℕ} :

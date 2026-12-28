@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Exponential
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.Analysis.Matrix.Eigenvalues.Gram
+import TauCeti.Analysis.Matrix.PosDef.Measurable
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Eigenvalues
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Eigenvalues
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Probability.RandomMatrices.Ginibre.Gram
@@ -25,9 +27,9 @@ Let `X` be a `p × ν` matrix with independent standard complex Gaussian entries
 (`TauCeti.Probability.ginibreComplex p ν`) and let `p ≤ ν`. This file proves that the eigenvalues of
 `X * Xᴴ` form the Laguerre ensemble with `β = 2` and parameter `ν - p`: their joint density is
 proportional to `∏ᵢ xᵢ ^ (ν - p) e^{-xᵢ} ∏_{i<j} |xᵢ - xⱼ| ^ 2` on the positive orthant, and the
-normalization of the ordered density is a product of factorials. The matrix of eigenvectors is
-independent of the eigenvalues and has Haar law. For `ν ≤ p` the nonzero eigenvalues are those of
-the companion matrix `Xᴴ * X`.
+normalization of the ordered density is a product of factorials. Moreover `X * Xᴴ` has the law of
+the diagonal matrix of its decreasing eigenvalues conjugated by an independent unitary matrix with
+Haar law. For `ν ≤ p` the nonzero eigenvalues are those of the companion matrix `Xᴴ * X`.
 
 The input is the law of the Gram matrix, a multiple of `(det A) ^ ν * exp (-tr A) d_* A` on the cone
 of positive definite matrices. The passage from such a law to the eigenvalues is the same over `ℝ`
@@ -37,7 +39,8 @@ matrices are treated in `TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerr
 ## Main results
 
 * `TauCeti.Probability.eq_map_prod_haarProb_laguerreBetaEnsemble`: a probability law proportional to
-  `(det A) ^ a * exp (-(d / 2) tr A) d_* A` has Laguerre eigenvalues and Haar eigenvectors.
+  `(det A) ^ a * exp (-(d / 2) tr A) d_* A` is the law of a diagonal matrix of ordered Laguerre
+  eigenvalues conjugated by an independent Haar frame.
 * `TauCeti.Probability.map_rowGram_ginibreComplex_eq_map_prod_haarProb`: the law of `X * Xᴴ`.
 * `TauCeti.Probability.map_orderedEigenvalues_rowGram_ginibreComplex` and
   `TauCeti.Probability.map_orderedEigenvalues_rowGram_ginibreComplex_eq_withDensity`: the law of the
@@ -85,8 +88,8 @@ private theorem indicator_posDef_det_rpow_mul_exp_trace_eq_prod (α θ : ℝ)
     fun σ x ↦ Equiv.prod_comp σ fun i ↦ g (x i)]
   by_cases hpd : (A : Matrix (Fin n) (Fin n) 𝕜).PosDef
   · have hpos := hA.posDef_iff_eigenvalues_pos.1 hpd
-    rw [indicator_of_mem (by exact hpd), hA.det_eq_prod_eigenvalues, hA.trace_eq_sum_eigenvalues,
-      ← RCLike.ofReal_prod, ← RCLike.ofReal_sum, RCLike.ofReal_re, RCLike.ofReal_re]
+    rw [indicator_of_mem (by exact hpd), hA.re_det_eq_prod_eigenvalues,
+      hA.re_trace_eq_sum_eigenvalues]
     simp only [hg, indicator_of_mem (mem_Ioi.2 (hpos _)), Finset.prod_mul_distrib]
     rw [Real.finsetProd_rpow _ _ fun i _ ↦ (hpos i).le, ← Real.exp_sum, ← Finset.mul_sum, neg_mul]
   · obtain ⟨i, hi⟩ : ∃ i, hA.eigenvalues i ≤ 0 := by
@@ -95,21 +98,6 @@ private theorem indicator_posDef_det_rpow_mul_exp_trace_eq_prod (α θ : ℝ)
       exact hpd (hA.posDef_iff_eigenvalues_pos.2 h)
     rw [indicator_of_notMem (by exact hpd), Finset.prod_eq_zero (Finset.mem_univ i) (by
       simp only [hg, indicator_of_notMem (notMem_Ioi.2 hi)]), ENNReal.ofReal_zero]
-
-/-- **Row and column Gram eigenvalues.** The `k`-th decreasing eigenvalue of `X * Xᴴ` for an `m × n`
-matrix `X` is the `k`-th decreasing eigenvalue of the Gram matrix `Xᴴ * X` of its columns for
-`k < n`, and zero otherwise. -/
-theorem orderedEigenvalues_rowGram_eq_dite {m : ℕ} (X : Matrix (Fin m) (Fin n) 𝕜) (k : Fin m) :
-    orderedEigenvalues (rowGram X) k =
-      if hk : (k : ℕ) < n then orderedEigenvalues (rowGram Xᴴ) ⟨k, hk⟩ else 0 := by
-  have hG := (isHermitian_coe (rowGram X)).eigenvalues₀_congr (coe_rowGram X)
-    (isHermitian_mul_conjTranspose_self X)
-  have hH := (isHermitian_coe (rowGram Xᴴ)).eigenvalues₀_congr
-    ((coe_rowGram Xᴴ).trans (by rw [conjTranspose_conjTranspose]))
-    (isHermitian_conjTranspose_mul_self X)
-  rw [orderedEigenvalues, Function.comp_apply, hG, eigenvalues₀_mul_conjTranspose_self_eq_dite]
-  simp only [Fin.val_cast, Fintype.card_fin, orderedEigenvalues, Function.comp_apply, hH,
-    Fin.cast_mk]
 
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))} [IsProbabilityMeasure μ]
@@ -128,15 +116,14 @@ theorem eq_map_prod_haarProb_laguerreBetaEnsemble {a : ℝ} (ha : dimDivRank �
   have hd : (0 : ℝ) < finrank ℝ 𝕜 := by exact_mod_cast finrank_pos
   have hα : -1 < a - dimDivRank 𝕜 n := by linarith
   have hZ := laguerreBetaPartition_pos hd hα n
-  rw [laguerreBetaPartition_def, laguerreBetaWeight_eq_oneBodyBetaWeight,
-    ← oneBodyBetaPartition_def] at hZ
+  rw [laguerreBetaPartition_eq_oneBodyBetaPartition] at hZ
   rw [laguerreBetaEnsemble_eq_oneBodyBetaEnsemble]
   refine eq_map_prod_haarProb_oneBodyBetaEnsemble (c := c) ?_ ?_ hZ ?_
   · exact (by fun_prop : Measurable fun t : ℝ ↦
       t ^ (a - dimDivRank 𝕜 n) * rexp (-((finrank ℝ 𝕜 : ℝ) / 2) * t)).indicator measurableSet_Ioi
   · exact fun t ↦ indicator_nonneg (fun s (hs : 0 < s) ↦ by positivity) t
   · rw [hμ, detExpMeasure_eq_withDensity_coordVolume, ← withDensity_indicator
-      measurableSet_setOf_posDef,
+      measurableSet_setOf_posDef_selfAdjoint,
       funext (indicator_posDef_det_rpow_mul_exp_trace_eq_prod (𝕜 := 𝕜) (n := n) _ _)]
 
 end RCLike
@@ -233,15 +220,8 @@ theorem map_orderedEigenvalues_rowGram_ginibreComplex_of_le (hν : ν ≤ p) :
     (ginibreComplex p ν).map (fun X ↦ orderedEigenvalues (rowGram X)) =
       ((ν ! : ℝ≥0∞) • (laguerreBetaEnsemble 2 (p - ν) ν).restrict {x | StrictAnti x}).map
         fun (d : Fin ν → ℝ) (k : Fin p) ↦ if hk : (k : ℕ) < ν then d ⟨k, hk⟩ else 0 := by
-  have hpad : Measurable fun (d : Fin ν → ℝ) (k : Fin p) ↦
-      if hk : (k : ℕ) < ν then d ⟨k, hk⟩ else 0 :=
-    .of_eval fun k ↦ by split_ifs <;> fun_prop
-  have hgram : Measurable fun Y : Matrix (Fin ν) (Fin p) ℂ ↦ orderedEigenvalues (rowGram Y) :=
-    continuous_orderedEigenvalues.measurable.comp measurable_rowGram
-  rw [← map_orderedEigenvalues_rowGram_ginibreComplex hν, ← map_conjTranspose_ginibreComplex p ν,
-    Measure.map_map hgram (by fun_prop), Measure.map_map hpad (hgram.comp (by fun_prop))]
-  refine congrArg (fun f ↦ Measure.map f _) (funext fun X ↦ funext fun k ↦ ?_)
-  exact orderedEigenvalues_rowGram_eq_dite X k
+  rw [Measure.map_orderedEigenvalues_rowGram_eq_map_dite, map_conjTranspose_ginibreComplex,
+    map_orderedEigenvalues_rowGram_ginibreComplex hν]
 
 end Complex
 

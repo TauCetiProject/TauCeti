@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Function.Jacobian
 
@@ -44,10 +45,9 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 * `TauCeti.SelfAdjointMatrix.invMeasure`,
   `TauCeti.SelfAdjointMatrix.map_selfAdjointConjugate_invMeasure`: the invariant measure of the
   cone and its invariance under congruence.
-* `TauCeti.SelfAdjointMatrix.measurableSet_setOf_posDef`,
-  `TauCeti.SelfAdjointMatrix.ae_posDef_invMeasure` and the instance
-  `TauCeti.SelfAdjointMatrix.neZero_invMeasure`: the cone is measurable, and the invariant measure
-  is carried by it and is not zero.
+* `TauCeti.SelfAdjointMatrix.ae_posDef_invMeasure` and the instance
+  `TauCeti.SelfAdjointMatrix.neZero_invMeasure`: the invariant measure is carried by the cone and is
+  not zero.
 
 The determinant of the congruence and its change of variables for a general additive Haar measure
 are in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence`.
@@ -164,14 +164,6 @@ theorem lintegral_comp_selfAdjointConjugate_coordVolume {C : Matrix (Fin m) (Fin
   rw [lintegral_comp_selfAdjointConjugate _ hC, Real.rpow_neg (norm_nonneg _),
     norm_det_rpow_two_mul_dimDivRank]
 
-/-- The cone of positive definite matrices is a measurable set of self-adjoint matrices. -/
-theorem measurableSet_setOf_posDef :
-    MeasurableSet {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef} :=
-  have hP : IsOpen {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef} := Matrix.isOpen_setOfPred_posDef_selfAdjoint
-  hP.measurableSet
-
 variable (𝕜 m) in
 /-- The invariant measure `d_* X = (det X) ^ (-h) dX` of the cone of positive definite matrices,
 with `h = dimDivRank 𝕜 m` and `dX = coordVolume 𝕜 m`; it vanishes off the cone. It is invariant
@@ -213,7 +205,8 @@ theorem ae_posDef_invMeasure :
     ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂invMeasure 𝕜 m,
       (A : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
   rw [invMeasure_def]
-  exact (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_setOf_posDef)
+  exact (withDensity_absolutelyContinuous _ _).ae_le
+    (ae_restrict_mem Matrix.measurableSet_setOf_posDef_selfAdjoint)
 
 /-- The invariant measure is not zero. -/
 instance neZero_invMeasure : NeZero (invMeasure 𝕜 m) := by
@@ -256,7 +249,7 @@ theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (h
     rw [← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) hdet, ← mul_assoc,
       ← Real.rpow_natCast, ← Real.rpow_mul hpos.le, ← Real.rpow_add hpos, Nat.cast_ofNat,
       mul_neg, add_neg_cancel, Real.rpow_zero, one_mul]
-  have hPm : MeasurableSet P := measurableSet_setOf_posDef
+  have hPm : MeasurableSet P := Matrix.measurableSet_setOf_posDef_selfAdjoint
   -- The congruence is a linear bijection whose derivative is itself.
   have habs := Matrix.abs_det_selfAdjointConjugate C
   set L := Matrix.selfAdjointConjugate ℝ C
