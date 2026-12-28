@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
-public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts.Retract
 import Mathlib.Basic.Finite.Sigma
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.ObjectProperty.Biproducts
@@ -16,8 +16,12 @@ import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 
 Let `P` be a property of objects of a category with zero morphisms and finite biproducts. Its
 **biproduct-retract closure** `P.biproductRetractClosure` holds for the retracts of finite
-biproducts of objects satisfying `P`. It is the smallest property of objects that contains `P`,
-is stable under retracts and is closed under finite products.
+biproducts of objects satisfying `P`: it is the retract closure (Mathlib's
+`CategoryTheory.ObjectProperty.retractClosure`) of these biproducts. It is the smallest property of
+objects that contains `P`, is stable under retracts and is closed under finite products.
+
+The additive closure of an object (`TauCeti.additiveClosure`) and the retracts of finite biproducts
+of its tensor powers (`TauCeti.tensorPowRetractHull`) are special cases.
 
 ## Main definitions
 
@@ -30,8 +34,6 @@ is stable under retracts and is closed under finite products.
   indexed by any finite type in `Type`.
 * `CategoryTheory.ObjectProperty.biproductRetractClosure_le_iff`: if `Q` is stable under retracts
   and closed under finite products, then `P.biproductRetractClosure ≤ Q` exactly when `P ≤ Q`.
-* `CategoryTheory.ObjectProperty.prop_biproduct_iff`: a property that is stable under retracts and
-  closed under finite products holds for a finite biproduct exactly when it holds for each summand.
 -/
 
 public section
@@ -43,33 +45,27 @@ open Limits
 universe v u
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
-
-/-- A property of objects that is stable under retracts and closed under finite products holds for
-a finite biproduct if and only if it holds for each of the summands. -/
-theorem prop_biproduct_iff (P : ObjectProperty C) [P.IsStableUnderRetracts]
-    [P.IsClosedUnderFiniteProducts] {ι : Type*} [Finite ι] {X : ι → C} [HasBiproduct X] :
-    P (⨁ X) ↔ ∀ i, P (X i) :=
-  ⟨IsStableUnderRetracts.of_biproduct P X, P.prop_of_isLimit_fan (biproduct.isLimit X)⟩
-
-variable [HasFiniteBiproducts C]
+  [HasFiniteBiproducts C]
 
 /-- The **biproduct-retract closure** of a property `P` of objects: an object satisfies it when it
 is a retract of a biproduct of finitely many objects satisfying `P`. -/
-def biproductRetractClosure (P : ObjectProperty C) : ObjectProperty C := fun Y ↦
-  ∃ (n : ℕ) (W : Fin n → C), (∀ i, P (W i)) ∧ Nonempty (Retract Y (⨁ W))
+abbrev biproductRetractClosure (P : ObjectProperty C) : ObjectProperty C :=
+  (ofObj fun s : Σ n : ℕ, Fin n → Subtype P ↦ ⨁ fun j ↦ (s.2 j).val).retractClosure
 
 variable (P : ObjectProperty C) {Q : ObjectProperty C}
 
-/-- Unfolding `biproductRetractClosure`: `Y` is a retract of a biproduct of objects satisfying `P`
-which is indexed by `Fin n` for some `n`. -/
+/-- An object is in the biproduct-retract closure of `P` exactly when it is a retract of a
+biproduct of objects satisfying `P`, indexed by `Fin n` for some `n`. -/
 theorem biproductRetractClosure_iff {Y : C} : P.biproductRetractClosure Y ↔
     ∃ (n : ℕ) (W : Fin n → C), (∀ i, P (W i)) ∧ Nonempty (Retract Y (⨁ W)) :=
-  Iff.rfl
+  ⟨fun ⟨_, ⟨n, W⟩, r⟩ ↦ ⟨n, fun j ↦ (W j).val, fun j ↦ (W j).property, r⟩,
+    fun ⟨n, W, hW, r⟩ ↦ ⟨_, ⟨⟨n, fun j ↦ ⟨W j, hW j⟩⟩⟩, r⟩⟩
 
 /-- An object is in the biproduct-retract closure of `P` exactly when it is a retract of a
 biproduct of objects satisfying `P`, indexed by some finite type. -/
 theorem biproductRetractClosure_iff_exists_finite {Y : C} : P.biproductRetractClosure Y ↔
     ∃ (ι : Type) (_ : Finite ι) (W : ι → C), (∀ i, P (W i)) ∧ Nonempty (Retract Y (⨁ W)) := by
+  rw [biproductRetractClosure_iff]
   refine ⟨fun ⟨n, W, hW, r⟩ ↦ ⟨Fin n, inferInstance, W, hW, r⟩, fun ⟨ι, _, W, hW, ⟨r⟩⟩ ↦ ?_⟩
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
   exact ⟨n, W ∘ e.symm, fun i ↦ hW _,
@@ -79,9 +75,6 @@ theorem biproductRetractClosure_iff_exists_finite {Y : C} : P.biproductRetractCl
 theorem le_biproductRetractClosure : P ≤ P.biproductRetractClosure := fun Y hY ↦
   (P.biproductRetractClosure_iff_exists_finite).2 ⟨Unit, inferInstance, fun _ ↦ Y, fun _ ↦ hY,
     ⟨.ofIso (biproductUniqueIso fun _ ↦ Y).symm⟩⟩
-
-instance : P.biproductRetractClosure.IsStableUnderRetracts where
-  of_retract := fun r ⟨n, W, hW, ⟨s⟩⟩ ↦ ⟨n, W, hW, ⟨r.trans s⟩⟩
 
 instance : P.biproductRetractClosure.IsClosedUnderFiniteProducts :=
   isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ Y hY ↦ by
@@ -97,9 +90,10 @@ variable {P}
 /-- **Universal property of the biproduct-retract closure.** If `Q` is stable under retracts and
 closed under finite products, it contains the closure of `P` if and only if it contains `P`. -/
 theorem biproductRetractClosure_le_iff [Q.IsStableUnderRetracts] [Q.IsClosedUnderFiniteProducts] :
-    P.biproductRetractClosure ≤ Q ↔ P ≤ Q :=
-  ⟨P.le_biproductRetractClosure.trans, fun h _ ⟨_, _, hW, ⟨r⟩⟩ ↦
-    Q.prop_of_retract r (Q.prop_biproduct_iff.2 fun i ↦ h _ (hW i))⟩
+    P.biproductRetractClosure ≤ Q ↔ P ≤ Q := by
+  refine ⟨P.le_biproductRetractClosure.trans, fun h ↦ ?_⟩
+  rw [retractClosure_le_iff, ofObj_le_iff]
+  exact fun s ↦ Q.prop_biproduct_iff.2 fun j ↦ h _ (s.2 j).property
 
 /-- The biproduct-retract closure is monotone. -/
 theorem monotone_biproductRetractClosure (h : P ≤ Q) :
