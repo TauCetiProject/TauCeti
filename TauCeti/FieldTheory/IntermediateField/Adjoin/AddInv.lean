@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.RingTheory.Polynomial.Dickson
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.RingTheory.Norm.Quadratic
@@ -139,6 +140,22 @@ theorem finrank_adjoin_add_inv_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) :
     Module.finrank k⟮x + x⁻¹⟯ Ω ≤ 2 := by
   have h := finrank_adjoin_add_div_le_two hx 1
   rwa [map_one, one_div] at h
+
+variable {k} in
+/-- An element whose sum with its inverse belongs to the base field generates an extension
+of degree at most two. -/
+theorem finrank_adjoin_le_two_of_add_inv_mem_range {x : Ω}
+    (ht : x + x⁻¹ ∈ Set.range (algebraMap k Ω)) : Module.finrank k k⟮x⟯ ≤ 2 := by
+  let E := k⟮x⟯
+  let z := AdjoinSimple.gen k x
+  have h := finrank_adjoin_add_inv_le_two (adjoin_adjoinSimple_gen_eq_top (F := k) x)
+  have hbot : k⟮z + z⁻¹⟯ = ⊥ := by
+    obtain ⟨t, ht⟩ := ht
+    refine adjoin_simple_eq_bot_iff.mpr (mem_bot.mpr ⟨t, ?_⟩)
+    apply_fun E.val using E.val.injective
+    rw [AlgHom.commutes, map_add, map_inv₀, ht]
+    rfl
+  rwa [hbot, finrank_bot'] at h
 
 variable {k} in
 /-- If `x` generates `Ω` over `k`, then `Ω` is quadratic over `k(x + x⁻¹)` exactly when `x` does
