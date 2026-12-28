@@ -14,7 +14,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
-import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.RingTheory.Invariant.RegularParameter.Flat
 import TauCeti.RingTheory.Smooth.CotangentRank
@@ -78,8 +77,7 @@ private theorem flat_affineProjection (U : InvariantAffineOpens σ) {V : S.Opens
     (AlgebraicGeometry.isRegularRing_iff_isRegularLocalRing_stalk hV).2 fun _ _ ↦ inferInstance
   let := (f.appLE V U.val e).hom.toAlgebra
   let := (appLEFixedPoints f hf U.property.2 e).toAlgebra
-  have : IsScalarTower Γ(S, V) (FixedPoints.subring Γ(X, U.val) G) Γ(X, U.val) :=
-    .of_algebraMap_eq fun a ↦ (coe_appLEFixedPoints f hf U.property.2 e a).symm
+  have := isScalarTower_appLEFixedPoints f hf U.property.2 e
   have : Algebra.Smooth Γ(S, V) Γ(X, U.val) :=
     (HasRingHomProperty.appLE @Smooth f (SmoothOfRelativeDimension.smooth 1 f)
       ⟨V, hV⟩ ⟨U, U.property.1⟩ e).toAlgebra
@@ -109,12 +107,7 @@ Then the glued quotient `X/G` is a smooth relative curve over `S`. The order of 
 invertible on `S`. As the charts always cover the glued quotient, the invariant affine opens need
 not cover `X`. -/
 theorem smoothOfRelativeDimension_one_desc : SmoothOfRelativeDimension 1 (desc σ f hf) := by
-  refine IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ ?_
-  obtain ⟨U, V, hV, hy, e⟩ := exists_mem_opensRange_chartι_le_preimage f hf y
-  refine ⟨(chartι σ U).opensRange, hy, ?_⟩
-  rw [← Scheme.Hom.isoOpensRange_inv_comp_assoc]
-  suffices SmoothOfRelativeDimension 1 (chartι σ U ≫ desc σ f hf) from
-    IsZariskiLocalAtSource.comp this _
+  refine desc_of_forall_le_preimage f hf fun U V hV e ↦ ?_
   let := Scheme.sectionsMulSemiringAction σ U.property.2
   let p := AffineInvariantQuotient.projection Γ(X, U.val) G
   let h := chartι σ U ≫ desc σ f hf

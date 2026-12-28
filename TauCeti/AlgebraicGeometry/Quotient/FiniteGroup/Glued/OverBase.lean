@@ -35,6 +35,8 @@ and `Γ(X, U)` is of finite type over it.
 
 * `TauCeti.InvariantQuotient.exists_mem_opensRange_chartι_le_preimage`: the charts of the invariant
   affine opens lying over affine opens of the base cover `X/G`.
+* `TauCeti.InvariantQuotient.desc_of_forall_le_preimage`: a property local on the source holds for
+  `X/G ⟶ S` if it holds on these charts.
 * `TauCeti.InvariantQuotient.chartι_desc_of_le`: the morphism `X/G ⟶ S` on charts.
 * `TauCeti.InvariantQuotient.locallyOfFiniteType_desc`: over a locally Noetherian base, the quotient
   of a scheme locally of finite type is locally of finite type.
@@ -85,6 +87,19 @@ lemma ofHom_appLEFixedPoints_comp_algebraMap (f : X ⟶ S) (hf : ∀ g : G, (σ 
   ext a
   exact coe_appLEFixedPoints f hf hU e a
 
+/-- The sections over `U`, with the algebra structures given by `f` over the functions on `V` and
+over the invariant sections, form a scalar tower. -/
+lemma isScalarTower_appLEFixedPoints (f : X ⟶ S) (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f)
+    {U : X.Opens} (hU : U.IsInvariant σ) {V : S.Opens} (e : U ≤ f ⁻¹ᵁ V) :
+    letI := Scheme.sectionsMulSemiringAction σ hU
+    letI := (f.appLE V U e).hom.toAlgebra
+    letI := (appLEFixedPoints f hf hU e).toAlgebra
+    IsScalarTower Γ(S, V) (FixedPoints.subring Γ(X, U) G) Γ(X, U) :=
+  letI := Scheme.sectionsMulSemiringAction σ hU
+  letI := (f.appLE V U e).hom.toAlgebra
+  letI := (appLEFixedPoints f hf hU e).toAlgebra
+  .of_algebraMap_eq fun a ↦ (coe_appLEFixedPoints f hf hU e a).symm
+
 variable [Finite G]
 
 /-- The charts of the invariant affine opens lying over affine opens of `S` cover the glued
@@ -111,6 +126,18 @@ lemma exists_mem_opensRange_chartι_le_preimage (f : X ⟶ S)
   congr 2
   apply U.property.1.fromSpec.isOpenEmbedding.injective
   rw [← hp', U.property.1.map_fromSpec_apply (U.basicOpen r).property.1]
+
+/-- A property of morphisms which is local on the source holds for `X/G ⟶ S` as soon as it holds on
+the charts of the invariant affine opens lying over affine opens of `S`. -/
+theorem desc_of_forall_le_preimage {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtSource P]
+    (f : X ⟶ S) (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f)
+    (h : ∀ (U : InvariantAffineOpens σ) (V : S.Opens), IsAffineOpen V → U.val ≤ f ⁻¹ᵁ V →
+      P (chartι σ U ≫ desc σ f hf)) : P (desc σ f hf) := by
+  refine IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ ?_
+  obtain ⟨U, V, hV, hy, e⟩ := exists_mem_opensRange_chartι_le_preimage f hf y
+  refine ⟨(chartι σ U).opensRange, hy, ?_⟩
+  rw [← Scheme.Hom.isoOpensRange_inv_comp_assoc]
+  exact IsZariskiLocalAtSource.comp (h U V hV e) _
 
 /-- On the chart of an invariant affine open `U` lying over an affine open `V` of `S`, the morphism
 `X/G ⟶ S` is the spectrum of the pullback of functions `Γ(S, V) → Γ(X, U)ᴳ`. -/
@@ -141,8 +168,7 @@ theorem finiteType_appLEFixedPoints (U : InvariantAffineOpens σ) {V : S.Opens}
   have := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
   let := (f.appLE V U.val e).hom.toAlgebra
   let := (appLEFixedPoints f hf U.property.2 e).toAlgebra
-  have : IsScalarTower Γ(S, V) (FixedPoints.subring Γ(X, U.val) G) Γ(X, U.val) :=
-    .of_algebraMap_eq fun a ↦ (coe_appLEFixedPoints f hf U.property.2 e a).symm
+  have := isScalarTower_appLEFixedPoints f hf U.property.2 e
   have : Algebra.FiniteType Γ(S, V) Γ(X, U.val) := f.finiteType_appLE hV U.property.1 e
   exact Algebra.IsInvariant.finiteType Γ(S, V) _ Γ(X, U.val) G
 
@@ -153,10 +179,8 @@ affine opens need not cover `X`. -/
 theorem locallyOfFiniteType_desc : LocallyOfFiniteType (desc σ f hf) := by
   have : IsZariskiLocalAtSource @LocallyOfFiniteType :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.FiniteType)
-  refine IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ ?_
-  obtain ⟨U, V, hV, hy, e⟩ := exists_mem_opensRange_chartι_le_preimage f hf y
-  refine ⟨(chartι σ U).opensRange, hy, ?_⟩
-  rw [← Scheme.Hom.isoOpensRange_inv_comp_assoc, chartι_desc_of_le f hf U hV e]
+  refine desc_of_forall_le_preimage f hf fun U V hV e ↦ ?_
+  rw [chartι_desc_of_le f hf U hV e]
   have : LocallyOfFiniteType
       (Spec.map (CommRingCat.ofHom (appLEFixedPoints f hf U.property.2 e))) :=
     (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).2

@@ -29,11 +29,11 @@ The kernel of the multiplication map `S ⊗[R] Sᵐᵒᵖ → S` of the envelopi
 (`Algebra.TensorProduct.ker_lmulOp_eq_span_of_adjoin_eq_top`).
 
 Suppose that `S` is essentially of finite type over `R`, so that the diagonal ideal is finitely
-generated. Near a point of the diagonal, generators of the differentials then suffice: if `f : S ⊗[R] S → E` is a
-homomorphism to a local ring whose closed point lies on the diagonal, over the prime `q` of `S`,
-then elements of the diagonal ideal whose classes generate `Ω[S⁄R]` at `q` generate its extension
-to `E` (`KaehlerDifferential.map_ideal_eq_span_range`). This is Nakayama's lemma, as `Ω[S⁄R]` is the
-diagonal ideal modulo its square.
+generated. Near a point of the diagonal, generators of the differentials then suffice: if `f : S
+⊗[R] S → E` is a homomorphism to a local ring whose closed point lies on the diagonal, over the
+prime `q` of `S`, then elements of the diagonal ideal whose classes generate `Ω[S⁄R]` at `q`
+generate its extension to `E` (`KaehlerDifferential.map_ideal_eq_span_range`). This is Nakayama's
+lemma, as `Ω[S⁄R]` is the diagonal ideal modulo its square.
 
 If moreover `Ω[S⁄R]` is flat over `S`, let `K` be a local `S`-algebra whose closed point lies over
 the prime `q` of `S`, for instance the local ring or the residue field at `q`. This gives generators
@@ -166,7 +166,8 @@ theorem KaehlerDifferential.exists_maximalIdeal_eq_sup_span {R S : Type*} [CommR
     have : IsUnit (algebraMap S K s) :=
       notMem_maximalIdeal.1 fun h ↦ hs ((mem_of_liesOver (maximalIdeal K) q s).2 h)
     simpa [f, f₁, f₂] using this.map (algebraMap K E)
-  refine .trans ?_ (congrArg _ (map_ideal_eq_span_range (f : S ⊗[R] S →+* E) hJE q hu t fun x ↦ ⟨s, hs, hm x⟩))
+  refine .trans ?_ (congrArg _ (map_ideal_eq_span_range (f : S ⊗[R] S →+* E) hJE q hu t
+    fun x ↦ ⟨s, hs, hm x⟩))
   refine le_antisymm ?_ (sup_le (map_le_iff_le_comap.2 fun x hx ↦ ?_) hJE)
   · rw [← IsLocalization.AtPrime.map_eq_maximalIdeal ((maximalIdeal K).comap (δ : P →+* K)) E,
       map_le_iff_le_comap]

@@ -13,6 +13,7 @@ import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.MulSemiringAction
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Invariant.AdicCompletion
 import TauCeti.RingTheory.Invariant.BaseChange
 import TauCeti.RingTheory.Invariant.FiniteType
@@ -20,7 +21,6 @@ import TauCeti.RingTheory.Invariant.RegularParameter.Basic
 import TauCeti.RingTheory.Kaehler.Diagonal
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.FiniteAlgebra
-import TauCeti.RingTheory.RingHom.Pure
 import TauCeti.RingTheory.Smooth.Regular
 
 /-!
