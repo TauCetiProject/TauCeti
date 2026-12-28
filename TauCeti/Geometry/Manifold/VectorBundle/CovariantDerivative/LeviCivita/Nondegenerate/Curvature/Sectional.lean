@@ -30,18 +30,21 @@ is negative when `g` is indefinite on the plane, so it cannot be left out for or
 vectors: on such a plane `g(R(u, v)v, u)` is `-K`. If `∇` is compatible with `g`, then `K(u, v)`
 depends only on the plane.
 
-The sectional curvatures of the nondegenerate planes determine the curvature tensor of a
-torsion-free connection compatible with `g`, because these planes are dense. In particular all of
-them are equal to `κ` at `x` exactly when
+The nondegenerate planes are dense, so their sectional curvatures determine the curvature tensor of
+a torsion-free connection compatible with `g`. This file proves the case of constant curvature: for
+such a connection, all nondegenerate planes at `x` have sectional curvature `κ` exactly when
 
 `R(u, v)w = κ (g(v, w) u - g(u, w) v)`
 
-there, and then `Ric = (d - 1) κ g` and `S = d (d - 1) κ` in dimension `d`. No hypothesis on the
-dimension is needed: for `d ≤ 1` there are no planes and both sides of the equation vanish.
+there, and then `Ric = (d - 1) κ g` in dimension `d`. No hypothesis on the dimension is needed: for
+`d ≤ 1` there are no planes and both sides of the equation vanish. The formula `S = d (d - 1) κ`
+holds at a point of constant sectional curvature `κ` for every smooth connection.
 
-The metric is of class `C^k`. The statements that use its compatibility with `∇`, which are the
-dependence on the plane only, the determination of the curvature tensor and the formula for `Ric`,
-assume `2 ≤ k`. The formula for `S` holds for every smooth connection and every `k`.
+The metric is of class `C^k`. The dependence on the plane only, the formula for the curvature tensor
+of constant curvature and the formula for `Ric` use the compatibility of `∇` with `g`, and assume
+`2 ≤ k`. The results on local isometries are for smooth metrics and their Levi-Civita connections.
+The other results hold for every `k`; the agreement with the Riemannian sectional curvature is for a
+Riemannian metric of class `C^2` and a connection compatible with it.
 
 For a positive-definite metric this is `CovariantDerivative.sectionalCurvature`.
 
@@ -58,12 +61,18 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsMetricCompatible.sectionalCurvature_eq_of_span_eq`: the sectional curvature depends only on the
   plane.
 * `IsMetricCompatible.hasSectionalCurvatureAt_iff_curvatureTensor_eq_smul_apply_sub`: the
-  characterization of constant curvature by the curvature tensor.
+  characterization of constant curvature at a point by the curvature tensor, and
+  `IsMetricCompatible.hasConstantSectionalCurvature_iff_curvatureTensor_eq_smul_apply_sub` on the
+  whole manifold.
 * `HasSectionalCurvatureAt.ricciTensor_eq`, `HasSectionalCurvatureAt.scalarCurvature_eq`: the Ricci
   tensor and the scalar curvature of constant curvature.
-* `sectionalCurvature_eq_of_apply_eq_inner`, `hasSectionalCurvatureAt_iff_of_apply_eq_inner`:
-  agreement with the Riemannian sectional curvature.
+* `sectionalCurvature_eq_of_apply_eq_inner`, `hasSectionalCurvatureAt_iff_of_apply_eq_inner`,
+  `hasConstantSectionalCurvature_iff_of_apply_eq_inner`: agreement with the Riemannian sectional
+  curvature.
 * `sectionalCurvature_rescale`: for the same connection, `f g` has sectional curvature `K / f`.
+* `hasSectionalCurvatureAt_rescale_iff`, `hasConstantSectionalCurvature_rescale_const_iff`: `f g`
+  has sectional curvature `κ` at `x` exactly when `g` has sectional curvature `f(x) κ` there, and
+  the same for constant curvature and a constant factor.
 * `IsLocalIsometry.sectionalCurvature_mfderiv`, `IsLocalIsometry.hasConstantSectionalCurvature_iff`:
   naturality under local isometries.
 
@@ -145,11 +154,9 @@ Levi-Civita connections. -/
 theorem sectionalCurvature_rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0)
     (x : M) (u v : TangentSpace I x) :
     (g.rescale f hf hf0).sectionalCurvature cov x u v = g.sectionalCurvature cov x u v / f x := by
-  have hG : (g.rescale f hf hf0 x).toBilinForm = f x • (g x).toBilinForm :=
-    LinearMap.ext₂ fun v w ↦ by simp
   have hx := hf0 x
-  rw [sectionalCurvature_def, sectionalCurvature_def, hG, LinearMap.BilinForm.gramDet_smul_left,
-    rescale_apply, Fintype.card_fin]
+  rw [sectionalCurvature_def, sectionalCurvature_def, toBilinForm_rescale,
+    LinearMap.BilinForm.gramDet_smul_left, rescale_apply, Fintype.card_fin]
   field_simp
   ring
 
@@ -233,7 +240,7 @@ curvature at every point. -/
 theorem hasSectionalCurvatureAt_of_finrank_le_one (x : M) (κ : ℝ) (hd : finrank ℝ E ≤ 1) :
     g.HasSectionalCurvatureAt cov x κ := fun u v huv ↦ by
   have hli := (LinearMap.BilinForm.gramDet_pair_ne_zero_iff.1 huv).1.fintype_card_le_finrank
-  have hd' : finrank ℝ (TangentSpace I x) ≤ 1 := hd
+  have hd' : finrank ℝ (TangentSpace I x) ≤ 1 := (finrank_tangentSpace x).trans_le hd
   rw [Fintype.card_fin] at hli
   omega
 
@@ -244,6 +251,25 @@ def HasConstantSectionalCurvature (κ : ℝ) : Prop :=
 
 theorem hasConstantSectionalCurvature_def (κ : ℝ) :
     g.HasConstantSectionalCurvature cov κ ↔ ∀ x : M, g.HasSectionalCurvatureAt cov x κ := Iff.rfl
+
+/-- For a fixed connection, the metric `f g` has sectional curvature `κ` at `x` exactly when `g` has
+sectional curvature `f(x) κ` there. -/
+@[simp]
+theorem hasSectionalCurvatureAt_rescale_iff (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f)
+    (hf0 : ∀ x, f x ≠ 0) (x : M) (κ : ℝ) :
+    (g.rescale f hf hf0).HasSectionalCurvatureAt cov x κ ↔
+      g.HasSectionalCurvatureAt cov x (f x * κ) := by
+  simp only [hasSectionalCurvatureAt_def, toBilinForm_rescale,
+    LinearMap.BilinForm.gramDet_smul_left, mul_ne_zero_iff_left (pow_ne_zero _ (hf0 x)),
+    sectionalCurvature_rescale, div_eq_iff (hf0 x), mul_comm κ]
+
+/-- For a fixed connection and a nonzero constant `c`, the metric `c g` has constant sectional
+curvature `κ` exactly when `g` has constant sectional curvature `c κ`. -/
+@[simp]
+theorem hasConstantSectionalCurvature_rescale_const_iff {c : ℝ} (hc : c ≠ 0) (κ : ℝ) :
+    (g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).HasConstantSectionalCurvature cov κ ↔
+      g.HasConstantSectionalCurvature cov (c * κ) := by
+  simp only [hasConstantSectionalCurvature_def, hasSectionalCurvatureAt_rescale_iff]
 
 variable {g cov}
 
@@ -264,7 +290,7 @@ is unique. -/
 theorem HasSectionalCurvatureAt.eq_of_one_lt_finrank {x : M} {κ κ' : ℝ}
     (h : g.HasSectionalCurvatureAt cov x κ) (h' : g.HasSectionalCurvatureAt cov x κ')
     (hd : 1 < finrank ℝ E) : κ = κ' := by
-  have hd' : 1 < finrank ℝ (TangentSpace I x) := hd
+  have hd' : 1 < finrank ℝ (TangentSpace I x) := hd.trans_eq (finrank_tangentSpace x).symm
   have : Nontrivial (TangentSpace I x) := nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨u, hu⟩ := exists_ne (0 : TangentSpace I x)
   obtain ⟨v, huv⟩ := exists_linearIndependent_pair_of_one_lt_finrank hd' hu
@@ -287,6 +313,18 @@ theorem hasSectionalCurvatureAt_iff_of_apply_eq_inner
   rw [hG, Matrix.det_gram_ne_zero_iff_linearIndependent,
     g.sectionalCurvature_eq_of_apply_eq_inner cov hcov hg]
 
+/-- With respect to the inner product of a Riemannian bundle, a connection has constant sectional
+curvature `κ` exactly when it has in the sense of
+`CovariantDerivative.HasConstantSectionalCurvature`. -/
+theorem hasConstantSectionalCurvature_iff_of_apply_eq_inner
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    (hg : ∀ (x : M) (v w : TangentSpace I x), g x v w = inner ℝ v w) (κ : ℝ) :
+    g.HasConstantSectionalCurvature cov κ ↔ cov.HasConstantSectionalCurvature hcov κ := by
+  rw [hasConstantSectionalCurvature_def, cov.hasConstantSectionalCurvature_iff]
+  exact forall_congr' fun x ↦ hasSectionalCurvatureAt_iff_of_apply_eq_inner hcov (hg x) κ
+
 /-- If `R(u, v)w = κ (g(v, w) u - g(u, w) v)` at a point, then the sectional curvature there is
 `κ`. -/
 theorem hasSectionalCurvatureAt_of_curvatureTensor_eq_smul_apply_sub {x : M} {κ : ℝ}
@@ -297,6 +335,14 @@ theorem hasSectionalCurvatureAt_of_curvatureTensor_eq_smul_apply_sub {x : M} {κ
   simp only [map_smul, map_sub, smul_apply, sub_apply, smul_eq_mul]
   rw [g.apply_comm x v u]
   ring
+
+/-- If `R(u, v)w = κ (g(v, w) u - g(u, w) v)` at every point, then the connection has constant
+sectional curvature `κ`. -/
+theorem hasConstantSectionalCurvature_of_curvatureTensor_eq_smul_apply_sub {κ : ℝ}
+    (h : ∀ (x : M) (u v w : TangentSpace I x),
+      cov.curvatureTensor x u v w = κ • (g x v w • u - g x u w • v)) :
+    g.HasConstantSectionalCurvature cov κ := fun x ↦
+  hasSectionalCurvatureAt_of_curvatureTensor_eq_smul_apply_sub (h x)
 
 /-- **Constant curvature determines the curvature tensor.** If all planes at `x` on which the metric
 is nondegenerate have sectional curvature `κ`, then `R(u, v)w = κ (g(v, w) u - g(u, w) v)` there,
@@ -357,18 +403,27 @@ theorem IsMetricCompatible.hasSectionalCurvatureAt_iff_curvatureTensor_eq_smul_a
     hasSectionalCurvatureAt_of_curvatureTensor_eq_smul_apply_sub⟩
 
 /-- A torsion-free connection compatible with a nondegenerate metric has constant sectional
+curvature `κ` exactly when `R(u, v)w = κ (g(v, w) u - g(u, w) v)` at every point. -/
+theorem IsMetricCompatible.hasConstantSectionalCurvature_iff_curvatureTensor_eq_smul_apply_sub
+    (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0) {κ : ℝ} :
+    g.HasConstantSectionalCurvature cov κ ↔ ∀ (x : M) (u v w : TangentSpace I x),
+      cov.curvatureTensor x u v w = κ • (g x v w • u - g x u w • v) :=
+  ⟨fun h x ↦ (h x).curvatureTensor_eq_smul_apply_sub hcov hk ht,
+    hasConstantSectionalCurvature_of_curvatureTensor_eq_smul_apply_sub⟩
+
+/-- A torsion-free connection compatible with a nondegenerate metric has constant sectional
 curvature `0` exactly when it is flat. -/
 theorem IsMetricCompatible.hasConstantSectionalCurvature_zero_iff
     (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0) :
     g.HasConstantSectionalCurvature cov 0 ↔ ∀ x, cov.curvatureTensor x = 0 := by
-  refine forall_congr' fun x ↦
-    (hcov.hasSectionalCurvatureAt_iff_curvatureTensor_eq_smul_apply_sub hk ht).trans
-      ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  rw [hcov.hasConstantSectionalCurvature_iff_curvatureTensor_eq_smul_apply_sub hk ht]
+  refine forall_congr' fun x ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · ext u v w
     simp [h]
   · simp [h]
 
-/-- At a point of constant sectional curvature `κ`, the Ricci tensor is `(d - 1) κ g`. -/
+/-- At a point of constant sectional curvature `κ`, the Ricci tensor is `(d - 1) κ g`, for a
+torsion-free connection compatible with the metric. -/
 theorem HasSectionalCurvatureAt.ricciTensor_eq {x : M} {κ : ℝ}
     (h : g.HasSectionalCurvatureAt cov x κ) (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k)
     (ht : cov.torsion = 0) :
@@ -377,8 +432,8 @@ theorem HasSectionalCurvatureAt.ricciTensor_eq {x : M} {κ : ℝ}
     (h.curvatureTensor_eq_smul_apply_sub hcov hk ht)
 
 /-- At a point of constant sectional curvature `κ`, the scalar curvature is `d (d - 1) κ`. The
-connection need not be torsion-free or compatible with the metric: in a `g`-orthogonal basis the
-scalar curvature is the sum of the sectional curvatures of the coordinate planes. -/
+connection need not be torsion-free or compatible with the metric: in a `g`-orthogonal basis `e` the
+scalar curvature is the sum of `K(e_j, e_i)` over all ordered pairs `j ≠ i`. -/
 theorem HasSectionalCurvatureAt.scalarCurvature_eq {x : M} {κ : ℝ}
     (h : g.HasSectionalCurvatureAt cov x κ) :
     g.scalarCurvature cov x = finrank ℝ E * (finrank ℝ E - 1) * κ := by
