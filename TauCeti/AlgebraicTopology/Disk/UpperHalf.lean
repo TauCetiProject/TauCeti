@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.ClosedUnitDisc
 import TauCeti.Topology.Homeomorph.Prod
 
 /-!
@@ -18,7 +19,9 @@ boundary formulas give the two parts of the boundary needed when attaching discs
 ## Main declarations
 
 * `TauCeti.closedUnitDiscUpperHalfHomeomorph` maps the closed unit disc onto its closed upper half.
-* `TauCeti.coe_closedUnitDiscUpperHalfHomeomorph_apply` gives its coordinate formula.
+* `TauCeti.coe_closedUnitDiscUpperHalfHomeomorph_apply` gives its coordinate formula, with
+  projection rules `TauCeti.re_closedUnitDiscUpperHalfHomeomorph_apply` and
+  `TauCeti.im_closedUnitDiscUpperHalfHomeomorph_apply`.
 * `TauCeti.closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonneg` and
   `TauCeti.closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonpos` give the formulas on the
   upper and lower semicircles.
@@ -36,40 +39,35 @@ noncomputable section
 
 namespace TauCeti
 
-private theorem mem_closedUnitDisc_iff {z : ℂ} :
-    z ∈ Metric.closedBall (0 : ℂ) 1 ↔
-      z.re ^ 2 ≤ 1 ∧ -(√(1 - z.re ^ 2)) ≤ z.im ∧ z.im ≤ √(1 - z.re ^ 2) := by
-  rw [mem_closedBall_zero_iff, ← sq_le_sq₀ (norm_nonneg z) zero_le_one, one_pow,
-    ← sub_le_sub_iff_right (z.re ^ 2), Complex.sq_norm_sub_sq_re]
-  constructor
-  · intro him
-    have hnonneg := (sq_nonneg z.im).trans him
-    rw [← Real.sq_sqrt hnonneg] at him
-    exact ⟨sub_nonneg.mp hnonneg, abs_le_of_sq_le_sq' him (Real.sqrt_nonneg _)⟩
-  · rintro ⟨hre, hlo, hhi⟩
-    simpa only [Real.sq_sqrt (sub_nonneg.mpr hre)] using sq_le_sq' hlo hhi
-
 private def verticalCompression : ℂ ≃ₜ ℂ :=
   let coords := Complex.equivRealProdCLM.toHomeomorph
   let shear := Homeomorph.prodShear (Homeomorph.refl ℝ)
     (fun x ↦ (Equiv.subRight (√(1 - x ^ 2))).symm.trans (Equiv.divRight₀ 2 two_ne_zero))
     (by
-      change Continuous fun p : ℝ × ℝ ↦ (p.2 + √(1 - p.1 ^ 2)) / 2
+      simp only [Equiv.trans_apply, Equiv.subRight_symm_apply, Equiv.divRight₀_apply]
       fun_prop)
     (by
-      change Continuous fun p : ℝ × ℝ ↦ p.2 * 2 - √(1 - p.1 ^ 2)
+      simp only [Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.subRight_apply,
+        Equiv.divRight₀_symm_apply]
       fun_prop)
   (coords.trans shear).trans coords.symm
+
+private theorem verticalCompression_apply (z : ℂ) :
+    verticalCompression z = ⟨z.re, (z.im + √(1 - z.re ^ 2)) / 2⟩ := by
+  simp only [verticalCompression, Homeomorph.trans_apply, Homeomorph.prodShear_apply,
+    Homeomorph.refl_apply, id_eq, ContinuousLinearEquiv.coe_toHomeomorph,
+    ContinuousLinearEquiv.coe_symm_toHomeomorph, Complex.equivRealProdCLM_apply,
+    Equiv.trans_apply, Equiv.subRight_symm_apply, Equiv.divRight₀_apply,
+    Complex.equivRealProdCLM_symm_apply, Complex.mk_eq_add_mul_I]
 
 /-- The homeomorphism from the closed unit disc to its closed upper half that sends
 `(x, y)` to `(x, (y + √(1 - x ^ 2)) / 2)`. -/
 def closedUnitDiscUpperHalfHomeomorph :
     Metric.closedBall (0 : ℂ) 1 ≃ₜ ↥(Metric.closedBall (0 : ℂ) 1 ∩ {z : ℂ | 0 ≤ z.im}) := by
   refine verticalCompression.subtype fun z ↦ ?_
-  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, mem_closedUnitDisc_iff]
+  simp only [verticalCompression_apply, Set.mem_inter_iff, Set.mem_ofPred_eq,
+    Complex.mem_closedUnitDisc_iff]
   let h := √(1 - z.re ^ 2)
-  change z.re ^ 2 ≤ 1 ∧ -h ≤ z.im ∧ z.im ≤ h ↔
-    (z.re ^ 2 ≤ 1 ∧ -h ≤ (z.im + h) / 2 ∧ (z.im + h) / 2 ≤ h) ∧ 0 ≤ (z.im + h) / 2
   have hlo : 0 ≤ (z.im + h) / 2 ↔ -h ≤ z.im := by
     rw [le_div_iff₀ zero_lt_two, zero_mul, neg_le_iff_add_nonneg]
   have hhi : (z.im + h) / 2 ≤ h ↔ z.im ≤ h := by
@@ -86,18 +84,26 @@ the height of the upper semicircle at that real coordinate. -/
 theorem coe_closedUnitDiscUpperHalfHomeomorph_apply (z : Metric.closedBall (0 : ℂ) 1) :
     (closedUnitDiscUpperHalfHomeomorph z : ℂ) =
       ⟨(z : ℂ).re, ((z : ℂ).im + √(1 - (z : ℂ).re ^ 2)) / 2⟩ := by
-  rfl
+  rw [closedUnitDiscUpperHalfHomeomorph, Homeomorph.subtype_apply_coe, verticalCompression_apply]
 
-private theorem sqrt_one_sub_sq_re_eq_abs_im {z : ℂ} (hz : ‖z‖ = 1) :
-    √(1 - z.re ^ 2) = |z.im| := by
-  simpa only [hz, one_pow, Real.sqrt_sq_eq_abs] using
-    congrArg Real.sqrt (Complex.sq_norm_sub_sq_re z)
+/-- The homeomorphism preserves the real coordinate. -/
+@[simp]
+theorem re_closedUnitDiscUpperHalfHomeomorph_apply (z : Metric.closedBall (0 : ℂ) 1) :
+    (closedUnitDiscUpperHalfHomeomorph z : ℂ).re = (z : ℂ).re := by
+  rw [coe_closedUnitDiscUpperHalfHomeomorph_apply]
+
+/-- The homeomorphism averages the imaginary coordinate with the upper semicircle height. -/
+@[simp]
+theorem im_closedUnitDiscUpperHalfHomeomorph_apply (z : Metric.closedBall (0 : ℂ) 1) :
+    (closedUnitDiscUpperHalfHomeomorph z : ℂ).im =
+      ((z : ℂ).im + √(1 - (z : ℂ).re ^ 2)) / 2 := by
+  rw [coe_closedUnitDiscUpperHalfHomeomorph_apply]
 
 /-- The homeomorphism fixes the upper semicircle pointwise. -/
 theorem closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonneg {z : Metric.closedBall (0 : ℂ) 1}
     (hz : ‖(z : ℂ)‖ = 1) (him : 0 ≤ (z : ℂ).im) :
     (closedUnitDiscUpperHalfHomeomorph z : ℂ) = (z : ℂ) := by
-  rw [coe_closedUnitDiscUpperHalfHomeomorph_apply, sqrt_one_sub_sq_re_eq_abs_im hz,
+  rw [coe_closedUnitDiscUpperHalfHomeomorph_apply, Complex.sqrt_one_sub_sq_re_eq_abs_im hz,
     abs_of_nonneg him]
   exact Complex.ext rfl (add_self_div_two _)
 
@@ -105,7 +111,7 @@ theorem closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonneg {z : Metric.closedB
 theorem closedUnitDiscUpperHalfHomeomorph_apply_of_im_nonpos {z : Metric.closedBall (0 : ℂ) 1}
     (hz : ‖(z : ℂ)‖ = 1) (him : (z : ℂ).im ≤ 0) :
     (closedUnitDiscUpperHalfHomeomorph z : ℂ) = ((z : ℂ).re : ℂ) := by
-  rw [coe_closedUnitDiscUpperHalfHomeomorph_apply, sqrt_one_sub_sq_re_eq_abs_im hz,
+  rw [coe_closedUnitDiscUpperHalfHomeomorph_apply, Complex.sqrt_one_sub_sq_re_eq_abs_im hz,
     abs_of_nonpos him]
   exact Complex.ext rfl (by simp)
 
