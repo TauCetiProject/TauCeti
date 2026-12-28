@@ -9,12 +9,13 @@ public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Localizat
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.Analysis.Normed.Module.CoveringNumber
-import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic
+import TauCeti.Analysis.PDE.Ellipticity.MeanOscillation
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.BallCover
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -79,7 +80,8 @@ estimate at the exponent `r = p`
   with a coefficient elliptic everywhere whose BMO seminorm is at most a multiple of
   `η_a(16 s) ≤ η_a(r₀)` (`TauCeti.PDE.UniformlyEllipticOn.exists_bmoSeminorm_le_and_eqOn_ball`).
   This gives the estimate on `B(y, s/2)`, and a number of these balls bounded in terms of `n` and
-  `θ` covers `B(x₀, θ R)`.
+  `θ` covers `B(x₀, θ R)`
+  (`TauCeti.eLpNorm_restrict_ball_le_of_forall_eLpNorm_restrict_ball_le`).
 
 ## Main declarations
 
@@ -449,30 +451,6 @@ private theorem memLp_ball_and_eLpNorm_gradient_le_of_le {p r : ℝ≥0∞} [Fac
 
 /-! ### Coefficients elliptic only on the ball -/
 
-/-- A weak equation in `Ω` holds in every open `U ⊆ Ω`, for the restriction of the solution, and
-there only the values of the coefficients on `U` matter. -/
-private theorem setIntegral_matrixBilinearForm_restrictL_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {U Ω : Opens E} (hU : U ≤ Ω) {a a' : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (haa' : EqOn a' a U) {u : W1p volume Ω p} {G : E → E} {f : E → ℝ}
-    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
-      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) (φ : 𝓓(U, ℝ)) :
-    ∫ x in U, matrixBilinearForm (a' x) (∇ φ x) (W1p.gradient (W1p.restrictL hU u) x) =
-      (∫ x in U, f x * φ x) + ∫ x in U, ⟪G x, ∇ φ x⟫_ℝ := by
-  have h := hu (TestFunction.monoCLM ℝ φ)
-  rw [TestFunction.coe_monoCLM_of_le le_rfl hU] at h
-  have h0 (x : E) (hx : x ∈ (Ω : Set E) \ U) : φ x = 0 ∧ ∇ φ x = 0 := by
-    have hx' : x ∉ tsupport φ := fun h' => hx.2 (φ.tsupport_subset h')
-    exact ⟨image_eq_zero_of_notMem_tsupport hx', gradient_of_notMem_tsupport hx'⟩
-  have hΩ := Ω.isOpen.measurableSet
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩ hU fun x hx => by simp [(h0 x hx).2],
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩ hU fun x hx => by simp [(h0 x hx).1],
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩ hU fun x hx => by simp [(h0 x hx).2]] at h
-  rw [← h]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.gradient_restrictL_ae hU u, ae_restrict_mem U.isOpen.measurableSet]
-    with x hx hxU
-  rw [hx, haa' hxU]
-
 /-- **The interior gain on half balls, for coefficients elliptic only on the double ball.** On
 `B(y, s)` the coefficient agrees with one that is elliptic everywhere and has small mean oscillation
 on all balls, to which the gain for coefficients elliptic everywhere applies. -/
@@ -514,50 +492,20 @@ private theorem exists_memLp_half_ball_and_eLpNorm_gradient_le {p r : ℝ≥0∞
     have e : δ = D * (δ / D) := by field_simp
     rw [e, ENNReal.ofReal_mul hD0.le, ← e, hD]
     norm_cast
-  have hB : (⟨ball y s, isOpen_ball⟩ : Opens E) ≤ Ω := hball
+  -- On `B(y, s)` the solution solves the equation with the coefficient `a'`.
+  have hΩ : volume.restrict (ball y s) ≤ volume.restrict (Ω : Set E) :=
+    Measure.restrict_mono hball le_rfl
+  obtain ⟨v, hv, hgrad, heq⟩ := exists_w1p_forall_setIntegral_eq (s := p) hball isOpen_ball u
+    ((Lp.memLp _).mono_measure hΩ) ((Lp.memLp _).mono_measure hΩ) hu
   have hsub : volume.restrict (ball y (1 / 2 * s)) ≤ volume.restrict (ball y s) :=
     Measure.restrict_mono (ball_subset_ball (by linarith)) le_rfl
-  have hgrad : W1p.gradient (W1p.restrictL hB u) =ᵐ[volume.restrict (ball y s)] W1p.gradient u :=
-    W1p.gradient_restrictL_ae hB u
   obtain ⟨h1, h2, h3⟩ := h
     (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1 hloc'.aestronglyMeasurable) hell' hη' hs
-    le_rfl (Ω := ⟨ball y s, isOpen_ball⟩) subset_rfl (W1p.restrictL hB u) G f hG hf
-    (setIntegral_matrixBilinearForm_restrictL_eq hB haa' hu)
+    le_rfl (Ω := ⟨ball y s, isOpen_ball⟩) subset_rfl v G f hG hf fun φ =>
+      (setIntegral_congr_fun measurableSet_ball fun x hx => by simp only [haa' hx]).trans (heq φ)
   rw [eLpNorm_congr_ae (hgrad.filter_mono (ae_mono hsub)), eLpNorm_congr_ae hgrad] at h3
-  exact ⟨h1.ae_eq ((W1p.value_restrictL_ae hB u).filter_mono (ae_mono hsub)),
-    h2.ae_eq (hgrad.filter_mono (ae_mono hsub)), h3⟩
-
-/-- **Estimates on a ball from estimates on small balls.** Let `s = R / κ`, `κ > 0`. If `g`
-satisfies `‖g‖_{Lʳ(B(y, s/2))} ≤ M` at every `y` in the closed ball of radius `θ R` about `x₀`, then
-`‖g‖_{Lʳ(B(x₀, θ R))} ≤ (1 + 8 θ κ)^(n+1) M`. -/
-private theorem eLpNorm_ball_le_of_forall_eLpNorm_half_ball_le {F : Type*} [NormedAddCommGroup F]
-    {r : ℝ≥0∞} (hr : 1 ≤ r) {g : E → F} {x₀ : E} {R θ κ : ℝ} (hR : 0 < R) (hθ : 0 < θ)
-    (hκ : 0 < κ) {M : ℝ≥0∞} (h : ∀ y ∈ closedBall x₀ (θ * R),
-      eLpNorm g r (volume.restrict (ball y (1 / 2 * (R / κ)))) ≤ M) :
-    eLpNorm g r (volume.restrict (ball x₀ (θ * R))) ≤
-      ENNReal.ofReal ((1 + 8 * θ * κ) ^ (n + 1)) * M := by
-  obtain ⟨N, hN, hcard, hcov⟩ := exists_finset_subset_closedBall_forall_dist_le (y := x₀)
-    (R := θ * R) (δ := R / κ / 4) (by positivity) (by positivity)
-  have hsub : ball x₀ (θ * R) ⊆ ⋃ y ∈ N, ball y (1 / 2 * (R / κ)) := fun z hz => by
-    obtain ⟨w, hw, hzw⟩ := hcov z (ball_subset_closedBall hz)
-    have : 0 < R / κ := by positivity
-    exact mem_iUnion₂.2 ⟨w, hw, mem_ball.2 (by linarith)⟩
-  have hcard' : (N.card : ℝ) ≤ (1 + 8 * θ * κ) ^ (n + 1) := by
-    rw [finrank_euclideanSpace_fin] at hcard
-    refine hcard.trans_eq ?_
-    congr 2
-    field_simp
-    ring
-  calc _ ≤ ∑ y ∈ N, eLpNorm g r (volume.restrict (ball y (1 / 2 * (R / κ)))) :=
-        (eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)).trans
-          (eLpNorm_restrict_biUnion_finset_le g hr N _)
-    _ ≤ N.card * M := by
-        rw [← nsmul_eq_mul]
-        exact Finset.sum_le_card_nsmul _ _ _ fun y hy => h y (hN hy)
-    _ ≤ _ := by
-        gcongr
-        rw [← ENNReal.ofReal_natCast]
-        exact ENNReal.ofReal_le_ofReal hcard'
+  exact ⟨h1.ae_eq (hv.filter_mono (ae_mono hsub)), h2.ae_eq (hgrad.filter_mono (ae_mono hsub)),
+    h3⟩
 
 /-- The right-hand side of the interior estimate on a ball `B(y, R / κ) ⊆ B(x₀, R)`, `κ ≥ 1`, is at
 most `κ^(n+1)` times the one on `B(x₀, R)`. -/
@@ -575,10 +523,7 @@ private theorem interior_data_ball_div_le {p r : ℝ≥0∞} (hp : 1 ≤ p) {x�
     Measure.restrict_mono hsub le_rfl
   have h1 : 1 ≤ ENNReal.ofReal (κ ^ (n + 1)) := ENNReal.one_le_ofReal.2 (one_le_pow₀ hκ)
   have he : -1 ≤ r.toReal⁻¹ - p.toReal⁻¹ := by
-    have : p.toReal⁻¹ ≤ 1 := by
-      rw [← ENNReal.toReal_inv, ← ENNReal.toReal_one]
-      exact ENNReal.toReal_mono ENNReal.one_ne_top (ENNReal.inv_le_one.2 hp)
-    linarith [inv_nonneg.2 (ENNReal.toReal_nonneg (a := r))]
+    linarith [ENNReal.toReal_inv_sub_toReal_inv_le_one hp r]
   have hvol := volume.addHaar_ball_div_rpow_le x₀ y hR hκ he
   rw [finrank_euclideanSpace_fin, ← ENNReal.ofReal_pow (zero_le_one.trans hκ)] at hvol
   rw [mul_add, mul_add, ← mul_assoc _ (volume (ball x₀ R) ^ _)]
@@ -659,9 +604,16 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_w1p {p r :
       ⟨_, hnhds y, (key hy).1⟩).mono_measure hle,
     ((isCompact_closedBall x₀ (θ * R)).memLp_restrict_of_forall_nhdsWithin fun y hy =>
       ⟨_, hnhds y, (key hy).2.1⟩).mono_measure hle, ?_⟩
-  refine (eLpNorm_ball_le_of_forall_eLpNorm_half_ball_le (hp.le.trans hpr) hR hθ hκ0 fun y hy =>
-    (key hy).2.2.trans (mul_le_mul_right (interior_data_ball_div_le hp.le hR hκ1 (hsub' hy) G _ f)
-      _)).trans_eq ?_
+  -- At most `(1 + 8 θ κ)^(n+1)` balls `B(y, R / (2 κ))` cover `B(x₀, θ R)`.
+  have hcov := eLpNorm_restrict_ball_le_of_forall_eLpNorm_restrict_ball_le (hp.le.trans hpr)
+    (by positivity : 0 ≤ θ * R) (by positivity : 0 < 1 / 2 * (R / κ)) fun y hy =>
+      (key hy).2.2.trans
+        (mul_le_mul_right (interior_data_ball_div_le hp.le hR hκ1 (hsub' hy) G _ f) _)
+  have hc : 4 * (θ * R) / (1 / 2 * (R / κ)) = 8 * θ * κ := by
+    field_simp
+    ring
+  rw [hc, finrank_euclideanSpace_fin] at hcov
+  refine hcov.trans_eq ?_
   simp only [ENNReal.coe_mul, ENNReal.ofReal, mul_assoc]
 
 /-- **Interior `W^{1,r}` regularity of `W^{1,p}` solutions for coefficients of vanishing mean

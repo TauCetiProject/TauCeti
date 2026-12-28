@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Bootstrap
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
+import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 
 /-!
 # Interior `W^{1,r}` regularity for VMO coefficients under inverse-coercive ellipticity
@@ -71,33 +72,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- A field which is inverse-coercive on a measurable set `s` agrees almost everywhere on the whole
-space with a field satisfying the operator bound at every point of `s`, with the same constants. -/
-private theorem IsUniformlyEllipticAE.exists_ae_eq_and_uniformlyEllipticOn_self {s : Set E}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    (h : IsUniformlyEllipticAE volume s a lam Lam) (hs : MeasurableSet s) :
-    ∃ b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-      a =ᵐ[volume] b ∧ UniformlyEllipticOn s b lam Lam := by
-  classical
-  obtain ⟨b, hab, hb⟩ := h.exists_ae_eq_uniformlyEllipticOn
-  refine ⟨s.piecewise b a, ?_, (hb.mono_set (subset_univ s)).congr (piecewise_eqOn s b a)⟩
-  filter_upwards [(ae_restrict_iff' hs).1 hab] with x hx
-  by_cases hxs : x ∈ s
-  · rw [piecewise_eq_of_mem _ _ _ hxs, hx hxs]
-  · rw [piecewise_eq_of_notMem _ _ _ hxs]
-
-/-- The weak equation does not see a change of the coefficients on a null set. -/
-private theorem setIntegral_matrixBilinearForm_eq_of_ae_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens E}
-    {a b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hab : a =ᵐ[volume] b) {u : W1p volume Ω p}
-    {T : 𝓓(Ω, ℝ) → ℝ}
-    (hu : ∀ φ : 𝓓(Ω, ℝ),
-      ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) = T φ) (φ : 𝓓(Ω, ℝ)) :
-    ∫ x in Ω, matrixBilinearForm (b x) (∇ φ x) (W1p.gradient u x) = T φ := by
-  rw [← hu φ]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_of_ae hab] with x hx
-  rw [hx]
-
 /-- **Interior `W^{1,r}` regularity for inverse-coercive coefficients of small mean oscillation.**
 Let `1 < p`, `r < ∞` and `0 < θ < 1`. There are constants `C` and `δ > 0`, depending only on `n`,
 `p`, `r`, `θ` and a bound `ratio` for the ellipticity ratio `Λ / λ`, with the following property.
@@ -134,7 +108,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_isUniforml
       ratio hθ hθ1
   refine ⟨C, δ, hδ,
     fun {a r₀ lam Lam} ham hratio hη {Ω x₀ R} hRr hell hball u G f hG hf hu => ?_⟩
-  obtain ⟨b, hab, hb⟩ := hell.exists_ae_eq_and_uniformlyEllipticOn_self measurableSet_ball
+  obtain ⟨b, hab, hb⟩ := hell.exists_ae_eq_and_uniformlyEllipticOn measurableSet_ball
   exact h (ham.congr hab) hratio
     ((vmoModulus_congr_ae (hab.fun_comp (toEuclideanCLM (𝕜 := ℝ))) r₀).symm.trans_le hη) hRr hb
     hball u G f hG hf (setIntegral_matrixBilinearForm_eq_of_ae_eq hab hu)
@@ -201,7 +175,7 @@ theorem memLpLoc_value_and_memLpLoc_gradient_of_memVMO_of_isUniformlyEllipticAE 
       (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) :
     MemLpLoc r Ω (W1p.value u) volume ∧ MemLpLoc r Ω (W1p.gradient u) volume := by
   obtain ⟨b, hab, hb⟩ :=
-    hell.exists_ae_eq_and_uniformlyEllipticOn_self Ω.isOpen.measurableSet
+    hell.exists_ae_eq_and_uniformlyEllipticOn Ω.isOpen.measurableSet
   exact memLpLoc_value_and_memLpLoc_gradient_of_memVMO hp hr_top
     (hvmo.congr_ae (hab.fun_comp (toEuclideanCLM (𝕜 := ℝ)))) hb hG hf
     (setIntegral_matrixBilinearForm_eq_of_ae_eq hab hu)

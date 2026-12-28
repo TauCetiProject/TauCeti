@@ -287,6 +287,20 @@ theorem exists_ae_eq_uniformlyEllipticOn (h : IsUniformlyEllipticAE mu Ω a lam 
         h.pos le_rfl h.le
       exact ⟨hc.lower_bound (mem_univ x), hc.upper_bound (mem_univ x)⟩
 
+/-- A field which is inverse-coercive on a measurable set `Ω` agrees almost everywhere on the whole
+space with a field satisfying the pointwise operator-bound predicate at every point of `Ω`, with
+the same constants. Off `Ω` the field is left unchanged. -/
+theorem exists_ae_eq_and_uniformlyEllipticOn (h : IsUniformlyEllipticAE mu Ω a lam Lam)
+    (hΩ : MeasurableSet Ω) :
+    ∃ b : X → Matrix ι ι ℝ, a =ᵐ[mu] b ∧ UniformlyEllipticOn Ω b lam Lam := by
+  classical
+  obtain ⟨b, hab, hb⟩ := h.exists_ae_eq_uniformlyEllipticOn
+  refine ⟨Ω.piecewise b a, ?_, (hb.mono_set (subset_univ Ω)).congr (piecewise_eqOn Ω b a)⟩
+  filter_upwards [(ae_restrict_iff' hΩ).1 hab] with x hx
+  by_cases hxΩ : x ∈ Ω
+  · rw [piecewise_eq_of_mem _ _ _ hxΩ, hx hxΩ]
+  · rw [piecewise_eq_of_notMem _ _ _ hxΩ]
+
 end IsUniformlyEllipticAE
 
 /-- Pointwise operator-bound ellipticity with constants `(λ, M)` implies almost-everywhere
