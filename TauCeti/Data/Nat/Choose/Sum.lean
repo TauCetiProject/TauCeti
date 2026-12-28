@@ -75,6 +75,8 @@ coefficient one, so it splits off as `fₙ`.
 * `Commute.sum_range_add_choose_mul_pow_mul_add_pow`: a truncated binomial expansion in powers of
   `x + y` for commuting `x` and `y`,
   `∑_{k ≤ n} C(m + k, k) xᵏ (x + y)ⁿ⁻ᵏ = ∑_{i ≤ n} C(m + n + 1, i) xⁱ yⁿ⁻ⁱ`.
+* `Nat.sum_range_add_choose_mul_pow_mul_two_mul_pow`: its case `x = y`, `m = n`,
+  `∑_{k ≤ n} C(n + k, k) yᵏ (2y)ⁿ⁻ᵏ = (4y)ⁿ`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
@@ -192,10 +194,22 @@ theorem _root_.Commute.sum_range_add_choose_mul_pow_mul_add_pow {R : Type*} [Sem
       simp only [choose_succ_succ', choose_zero_right, Nat.add_sub_add_right, cast_add]
       congr 1
       refine sum_congr rfl fun i _ ↦ ?_
-      rw [mul_assoc _ _ x, ← (hxy.pow_right (n - i)).eq, ← mul_assoc, mul_assoc _ (x ^ i) x,
-        ← pow_succ, add_mul, add_mul]
-    rw [sum_range_succ, h, ih, ← add_assoc m n 1, hrow, sum_range_succ _ (n + 1), h, Nat.sub_self,
-      mul_add, pow_zero, pow_zero, add_assoc]
+      simp only [add_mul, pow_succ, mul_assoc, ← (hxy.pow_right (n - i)).eq]
+    -- split off the last term on both sides and apply the induction hypothesis to the rest
+    rw [sum_range_succ, h, ih, ← add_assoc m n 1, hrow, sum_range_succ _ (n + 1), h]
+    simp only [Nat.sub_self, mul_add, pow_zero, add_assoc]
+
+/-- The expansion `∑_{k ≤ n} C(n + k, k) yᵏ (2y)ⁿ⁻ᵏ = (4y)ⁿ`. For `y = 1` it is
+`∑_{k ≤ n} C(n + k, k) 2ⁿ⁻ᵏ = 4ⁿ`. -/
+theorem sum_range_add_choose_mul_pow_mul_two_mul_pow {R : Type*} [Semiring R] (n : ℕ) (y : R) :
+    ∑ k ∈ range (n + 1), ((n + k).choose k : R) * y ^ k * (2 * y) ^ (n - k) = (4 * y) ^ n := by
+  have hchoose : ∑ i ∈ range (n + 1), ((n + n + 1).choose i : R) = 4 ^ n := by
+    rw [← two_mul]
+    simpa using congrArg (Nat.cast (R := R)) (sum_range_choose_halfway n)
+  rw [two_mul, (Commute.refl y).sum_range_add_choose_mul_pow_mul_add_pow,
+    (Commute.ofNat_left 4 y).mul_pow, ← hchoose, sum_mul]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [mul_assoc, ← pow_add, Nat.add_sub_cancel' (mem_range_succ_iff.1 hi)]
 
 /-- The partial sums of `(m - 2 * j) * C(m, j)` telescope: for `2 * N ≤ m + 2`,
 `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)`. -/
