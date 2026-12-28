@@ -33,7 +33,9 @@ theorem two_cutoff_le_iff {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStri
     {a m A B E R Rq R₁ rem : 𝕜} (ha : 0 < a) (hm : 0 < m) (hB : 0 < B)
     (hrem : rem = a * (B * (R - Rq) + A * R₁)) :
     m * rem ≤ A * a * E ↔ R ≤ Rq + A / B * (E / m - R₁) := by
-  rw [hrem, mul_left_comm m a, mul_comm A a, mul_assoc a A E, mul_le_mul_iff_right₀ ha]
+  rw [hrem, show m * (a * (B * (R - Rq) + A * R₁)) =
+    m * (B * (R - Rq) + A * R₁) * a by ac_rfl, show A * a * E = A * E * a by ac_rfl,
+    mul_le_mul_iff_left₀ ha]
   field_simp
   constructor <;> intro h <;> linear_combination h
 

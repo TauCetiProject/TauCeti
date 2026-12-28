@@ -105,11 +105,8 @@ theorem primeRemainder_le_of_totalRemainder_bound (P : Parameters) {s N : ℕ}
     have hp : 0 < (A.card : ℝ) := Nat.cast_pos.mpr hA
     rw [hz, zero_mul] at hsize
     exact hp.not_ge hsize
-  have hker : Nat.card π.ker = A.card := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    exact congrArg Finset.card (Finset.filter_congr fun u _ ↦ π.mem_ker)
-  have hcard := ZMod.card_ker_unitsMap_mul_totient (P.q₀_dvd_q₁ s)
-  rw [hker, ← ZMod.card_units_eq_totient (P.q₁ s), Nat.mul_comm] at hcard
+  have hcard := ZMod.card_filter_unitsMap_mul_totient (P.q₀_dvd_q₁ s) 1
+  rw [← ZMod.card_units_eq_totient (P.q₁ s), Nat.mul_comm] at hcard
   have hcard' : (Fintype.card (ZMod (P.q₁ s))ˣ : ℝ) = (P.q₀.totient : ℝ) * A.card := by
     exact_mod_cast hcard.symm
   rw [hcard'] at hmain

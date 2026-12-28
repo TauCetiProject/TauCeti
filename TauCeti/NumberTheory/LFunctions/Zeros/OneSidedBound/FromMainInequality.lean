@@ -203,17 +203,18 @@ private theorem Parameters.eventually_exists_mainInequality_of_forall (P : Param
   exact ⟨vacuumBound, D, hx₁, hb, hD D⟩
 
 /-- If the main inequality holds on all admissible data at sufficiently large integer cutoffs,
-then the signed prime remainder satisfies the integer power bound for any `ε > 0`. -/
+then the signed prime remainder satisfies the integer power bound for any `ε > 0`
+with leading coefficient `φ(q₀) + η` for any `η > 0`. -/
 theorem Parameters.eventually_primeRemainder_natCast_le_of_mainInequality (P : Parameters)
-    {vacuumBound : ℝ≥0} {ε : ℝ} (hε : 0 < ε)
+    {vacuumBound : ℝ≥0} {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η)
     (hmain : ∀ᶠ x : ℕ in atTop, ∀ D : AdmissibleData P vacuumBound x, D.MainInequality) :
     ∀ᶠ x : ℕ in atTop, primeRemainder P.d P.q₀ x ≤
-      ((P.q₀.totient : ℝ) + 1) * (x : ℝ) ^ (-(1 / 2) + 6 * ε) := by
-  let η := min (1 / 200) ε
-  have hη : η ∈ Set.Ioo (0 : ℝ) (1 / 100) :=
+      ((P.q₀.totient : ℝ) + η) * (x : ℝ) ^ (-(1 / 2) + 6 * ε) := by
+  let ε₀ := min (1 / 200) ε
+  have hε₀ : ε₀ ∈ Set.Ioo (0 : ℝ) (1 / 100) :=
     ⟨lt_min (by norm_num) hε, (min_le_left _ _).trans_lt (by norm_num)⟩
   have hsmall := P.eventually_primeRemainder_natCast_le_of_eventually_exists_mainInequality
-    zero_lt_one (P.eventually_exists_mainInequality_of_forall hη hmain)
+    hη (P.eventually_exists_mainInequality_of_forall hε₀ hmain)
   filter_upwards [hsmall, eventually_ge_atTop (1 : ℕ)] with x hx hx₁
   exact hx.trans (mul_le_mul_of_nonneg_left
     (rpow_le_rpow_of_exponent_le (Nat.one_le_cast.mpr hx₁)
