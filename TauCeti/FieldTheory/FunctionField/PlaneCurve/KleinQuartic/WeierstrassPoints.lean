@@ -10,11 +10,13 @@ public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Basic
 
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.Polynomial.Binomial
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.FunctionField.Differential.Weierstrass.TotalWeight
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Norm
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 import TauCeti.RingTheory.PowerBasis
@@ -83,22 +85,6 @@ section Line
 
 variable {k : Type*} [Field k]
 
-/-- The restriction of the affine Klein quartic `x³ y + y³ + x` to the line `y = m x + n`. -/
-private theorem kleinQuartic_line_eq (m n : k) :
-    (X ^ 3 * (C m * X + C n) + (C m * X + C n) ^ 3 + X : k[X]) =
-      C m * X ^ 4 + C (n + m ^ 3) * X ^ 3 + C (3 * m ^ 2 * n) * X ^ 2 +
-        C (3 * m * n ^ 2 + 1) * X + C (n ^ 3) := by
-  simp only [C_add, C_mul, C_pow, C_1, C_ofNat]
-  ring
-
-/-- The expansion of `(x - a)⁴ c`. -/
-private theorem X_sub_C_pow_four_mul_C_eq (a c : k) :
-    ((X - C a) ^ 4 * C c : k[X]) =
-      C c * X ^ 4 + C (-4 * a * c) * X ^ 3 + C (6 * a ^ 2 * c) * X ^ 2 +
-        C (-4 * a ^ 3 * c) * X + C (a ^ 4 * c) := by
-  simp only [C_mul, C_pow, C_neg, C_ofNat]
-  ring
-
 /-- **No line `y = m x + n` meets the affine Klein quartic in a single point with multiplicity
 four**: away from characteristics `3` and `7`, the restriction `x³ (m x + n) + (m x + n)³ + x` of
 the affine Klein quartic to a line `y = m x + n` is not divisible by `(x - a)⁴`. -/
@@ -110,18 +96,17 @@ theorem not_X_sub_C_pow_four_dvd_kleinQuartic_line (h3 : (3 : k) ≠ 0) (h7 : (7
   have hq := eq_mul_leadingCoeff_of_monic_of_dvd_of_natDegree_le ((monic_X_sub_C a).pow 4) hd
     (by rw [natDegree_pow, natDegree_X_sub_C]; compute_degree)
   generalize (X ^ 3 * (C m * X + C n) + (C m * X + C n) ^ 3 + X : k[X]).leadingCoeff = c at hq
-  rw [kleinQuartic_line_eq, X_sub_C_pow_four_mul_C_eq] at hq
-  have e : ∀ i, (C m * X ^ 4 + C (n + m ^ 3) * X ^ 3 + C (3 * m ^ 2 * n) * X ^ 2 +
-      C (3 * m * n ^ 2 + 1) * X + C (n ^ 3) : k[X]).coeff i =
-      (C c * X ^ 4 + C (-4 * a * c) * X ^ 3 + C (6 * a ^ 2 * c) * X ^ 2 +
-        C (-4 * a ^ 3 * c) * X + C (a ^ 4 * c) : k[X]).coeff i := fun i ↦ by rw [hq]
+  have e : ∀ i, (X ^ 3 * (C m * X + C n) + (C m * X + C n) ^ 3 + X : k[X]).coeff i =
+      ((X - C a) ^ 4 * C c).coeff i := fun i ↦ by rw [hq]
   have e0 := e 0
   have e1 := e 1
   have e2 := e 2
   have e3 := e 3
   have e4 := e 4
-  simp only [coeff_add, coeff_C_mul, coeff_X_pow, coeff_X, coeff_C] at e0 e1 e2 e3 e4
-  norm_num at e0 e1 e2 e3 e4
+  simp only [add_comm (C m * X) (C n), sub_eq_add_neg, ← C_neg, coeff_add, coeff_X_pow_mul',
+    coeff_mul_C, coeff_X, coeff_C_add_C_mul_X_pow, coeff_X_add_C_pow, coeff_C,
+    coeff_C_mul] at e0 e1 e2 e3 e4
+  norm_num [Nat.choose] at e0 e1 e2 e3 e4
   -- Now `c = m`, and the remaining coefficients force `7 a² = 0`.
   subst m
   rcases eq_or_ne c 0 with hc | hc
@@ -383,34 +368,23 @@ private theorem not_isGap_five_of_pow_three_mul_add_pow_three_add_eq_zero
   have hy0 : y ≠ 0 := by
     rintro rfl
     exact hx0 (by simpa using h)
-  -- Each pair of coordinates generates `F` as soon as the original ones lie in its span.
-  have hgen' : ∀ u v : F, x ∈ k⟮u, v⟯ → y ∈ k⟮u, v⟯ → k⟮u, v⟯ = ⊤ := fun u v hxuv hyuv ↦
-    top_le_iff.mp (hgen ▸ IntermediateField.adjoin_le_iff.mpr (by
-      rw [Set.insert_subset_iff, Set.singleton_subset_iff]
-      exact ⟨hxuv, hyuv⟩))
   rcases le_or_gt 0 (P.ord x) with hPx | hPx
   · exact not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero h3 h7 hx hgen
       h hP hPx
   -- In the other two charts the first coordinate has positive order, so it is transcendental.
   rcases lt_or_ge (P.ord x) (P.ord y) with hPy | hPy
   · -- The chart `(y / x, 1 / x)`.
-    have hxm : x ∈ k⟮y / x, 1 / x⟯ := by
-      simpa using inv_mem (IntermediateField.mem_adjoin_pair_right k (y / x) (1 / x))
     have hu : 0 < P.ord (y / x) := by rw [P.ord_div hy0 hx0]; omega
     refine not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero
-      (u := y / x) (v := 1 / x) h3 h7 (P.transcendental_of_ord_ne_zero hu.ne') (hgen' _ _ hxm ?_)
+      (u := y / x) (v := 1 / x) h3 h7 (P.transcendental_of_ord_ne_zero hu.ne') ?_
       (by field_simp; linear_combination h) hP hu.le
-    simpa [div_mul_cancel₀ y hx0] using
-      mul_mem (IntermediateField.mem_adjoin_pair_left k (y / x) (1 / x)) hxm
+    rw [Set.pair_comm, one_div, IntermediateField.adjoin_pair_inv_div hx0, Set.pair_comm, hgen]
   · -- The chart `(1 / y, x / y)`.
-    have hym : y ∈ k⟮1 / y, x / y⟯ := by
-      simpa using inv_mem (IntermediateField.mem_adjoin_pair_left k (1 / y) (x / y))
     have hu : 0 < P.ord (1 / y) := by rw [one_div, P.ord_inv]; omega
     refine not_isGap_five_of_ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero
-      (u := 1 / y) (v := x / y) h3 h7 (P.transcendental_of_ord_ne_zero hu.ne') (hgen' _ _ ?_ hym)
+      (u := 1 / y) (v := x / y) h3 h7 (P.transcendental_of_ord_ne_zero hu.ne') ?_
       (by field_simp; linear_combination h) hP hu.le
-    simpa [div_mul_cancel₀ x hy0] using
-      mul_mem (IntermediateField.mem_adjoin_pair_right k (1 / y) (x / y)) hym
+    rw [one_div, IntermediateField.adjoin_pair_inv_div hy0, hgen]
 
 /-- **The Klein quartic has no Weierstrass points of weight more than one**: let `F / k` be
 generated by a transcendental `x` and an element `y` with `x³ y + y³ + x = 0`, over a field `k`

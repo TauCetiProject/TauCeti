@@ -14,11 +14,14 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius
 Adjoining an element to a field is unchanged when that element is replaced by its inverse.
 Inversion is the Möbius transformation `x ↦ (0 * x + 1) / (1 * x + 0)`, so both results are
 special cases of the Möbius invariance results in
-`TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius`.
+`TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius`. Likewise, passing from coordinates
+`(x, y)` to the coordinates `(1 / y, x / y)` of another affine chart, with `y ≠ 0`, does not
+change the intermediate field they generate.
 
 ## Main results
 
 * `TauCeti.IntermediateField.adjoin_simple_inv`: `K⟮x⁻¹⟯ = K⟮x⟯`.
+* `TauCeti.IntermediateField.adjoin_pair_inv_div`: `K⟮y⁻¹, x / y⟯ = K⟮x, y⟯` for `y ≠ 0`.
 * `TauCeti.minpoly.natDegree_inv`: `x⁻¹` and `x` have minimal polynomials of the same degree.
 -/
 
@@ -37,6 +40,19 @@ theorem adjoin_simple_inv (x : L) : K⟮x⁻¹⟯ = K⟮x⟯ := by
   -- Inversion is the Möbius map with `(a, b, c, d) = (0, 1, 1, 0)`, of determinant `-1`.
   simpa using adjoin_simple_mul_add_div_mul_add (K := K) (a := 0) (b := 1) (c := 1) (d := 0) x
     (by simp)
+
+/-- The coordinates `(1 / y, x / y)` of the affine chart where `y ≠ 0` generate the same
+intermediate field as `(x, y)`. -/
+theorem adjoin_pair_inv_div {x y : L} (hy : y ≠ 0) : K⟮y⁻¹, x / y⟯ = K⟮x, y⟯ := by
+  have hx := IntermediateField.mem_adjoin_pair_left K x y
+  have hy' := IntermediateField.mem_adjoin_pair_right K x y
+  have hv := IntermediateField.mem_adjoin_pair_left K y⁻¹ (x / y)
+  have hs := IntermediateField.mem_adjoin_pair_right K y⁻¹ (x / y)
+  refine le_antisymm ?_ ?_ <;>
+    rw [IntermediateField.adjoin_le_iff, Set.insert_subset_iff, Set.singleton_subset_iff]
+  · exact ⟨inv_mem hy', div_mem hx hy'⟩
+  · refine ⟨?_, by simpa using inv_mem hv⟩
+    simpa [div_mul_cancel₀ x hy] using mul_mem hs (inv_mem hv)
 
 end TauCeti.IntermediateField
 
