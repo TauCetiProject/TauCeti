@@ -14,6 +14,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Affine
 import Mathlib.MeasureTheory.Group.Convolution
 import Mathlib.Probability.ProductMeasure
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Matrix.EuclideanLin.Rows
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Determinant
@@ -119,8 +120,9 @@ theorem coe_wishartGram (X : ι → EuclideanSpace ℝ (Fin p)) :
 /-- The Gram sum of the columns of a real matrix `X` is `X Xᵀ`, the Gram matrix of its rows. -/
 theorem _root_.Matrix.wishartGram_columns_eq_rowGram (X : Matrix (Fin p) ι ℝ) :
     (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) = X.rowGram :=
-  Subtype.ext <| Matrix.ext fun i k ↦ by
-    simp [Matrix.mul_apply, Matrix.sum_apply, Matrix.vecMulVec_apply]
+  Subtype.ext <| by
+    rw [coe_wishartGram_eq_gram, Matrix.coe_rowGram, Matrix.conjTranspose_eq_transpose_of_trivial]
+    exact (Matrix.of_mul_transpose_of_eq_gram fun i ↦ WithLp.toLp 2 fun j ↦ X i j).symm
 
 /-- The Gram sum of the columns of `X`, as a symmetric matrix, is `X Xᵀ`. -/
 theorem coe_wishartGram_columns (X : Matrix (Fin p) ι ℝ) :

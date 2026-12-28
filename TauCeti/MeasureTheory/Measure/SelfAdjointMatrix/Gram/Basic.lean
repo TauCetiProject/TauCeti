@@ -14,7 +14,6 @@ import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
-import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Basic
 import TauCeti.MeasureTheory.Measure.Matrix.Basic
 
@@ -137,11 +136,6 @@ private theorem lintegral_rowGram_mul_lintegral_eq
       selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
       Matrix.selfAdjointConjugate ℝ p.1⁻¹ p.2 :=
     hconj.comp ((measurable_matrix_inv.comp measurable_fst).prodMk measurable_snd)
-  have hdet : ∀ᵐ g : Matrix (Fin m) (Fin m) 𝕜, g.det ≠ 0 := by
-    filter_upwards [Measure.ae_rank_eq_min_matrix (volume : Measure (Matrix (Fin m) (Fin m) 𝕜))
-      Measure.AbsolutelyContinuous.rfl] with g hg
-    rw [min_self] at hg
-    exact (Matrix.rank_eq_card_iff_det_ne_zero g).1 hg
   calc
     _ = ∫⁻ A, (∫⁻ g, w g * f (Matrix.selfAdjointConjugate ℝ g A) * φ A) ∂μ := by
         rw [← lintegral_const_mul _ hφ]
@@ -153,7 +147,7 @@ private theorem lintegral_rowGram_mul_lintegral_eq
         lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ g, ∫⁻ A, w g * φ (Matrix.selfAdjointConjugate ℝ g⁻¹ A) * f A ∂μ := by
         refine lintegral_congr_ae ?_
-        filter_upwards [hdet] with g hg
+        filter_upwards [Measure.ae_det_ne_zero (n := Fin m) (K := 𝕜) volume .rfl] with g hg
         have hg' : Measurable (Matrix.selfAdjointConjugate ℝ g) := hconj.comp measurable_prodMk_left
         have hF : Measurable fun A ↦ w g * φ (Matrix.selfAdjointConjugate ℝ g⁻¹ A) * f A := by
           fun_prop
@@ -203,10 +197,7 @@ private theorem exists_measurable_lintegral_rowGram_mem_Ioo
     (volume_setOf_re_trace_rowGram_lt_one_mem_Ioo (𝕜 := 𝕜) (κ := Fin m) (m := m))
   rw [← lintegral_indicator_one (isOpen_lt (by fun_prop) continuous_const).measurableSet]
   refine lintegral_congr_ae ?_
-  filter_upwards [Measure.ae_posDef_rowGram (volume : Measure (Matrix (Fin m) (Fin m) 𝕜)) .rfl
-    le_rfl] with g hg
-  have hdet : g.det ≠ 0 := fun h ↦ by
-    simpa [h, re_det_coe_rowGram] using (RCLike.pos_iff.1 hg.det_pos).1
+  filter_upwards [Measure.ae_det_ne_zero (n := Fin m) (K := 𝕜) volume .rfl] with g hdet
   by_cases hgU : RCLike.re (rowGram g : Matrix (Fin m) (Fin m) 𝕜).trace < 1
   · rw [indicator_of_mem (by exact hgU), indicator_of_mem (by exact hgU), re_det_coe_rowGram,
       ofReal_norm_sq_rpow_div_two _ (Nat.cast_nonneg _), ENNReal.rpow_natCast, Pi.one_apply]
