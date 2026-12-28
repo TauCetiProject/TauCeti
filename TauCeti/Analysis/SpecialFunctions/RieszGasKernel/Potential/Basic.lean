@@ -20,10 +20,11 @@ import TauCeti.MeasureTheory.Measure.Dirac
 # The Riesz gas potential of a measure
 
 `gasPotential` is the extended-real potential computed by lower-truncated integration.
-At a point `x` where a finite source has no atom and the real representative of the kernel is
-integrable, it agrees with the ordinary convolution. Its mass-weighted offset gives zero potential
-for the zero measure and linear scaling with the source (`gasPotential_smul`). For an infinite
-source the offset vanishes, so the construction need not agree with an ordinary convolution.
+For a finite source, it agrees with the ordinary convolution when the real representative is
+integrable and, if `0 ≤ s`, the source has no atom at the observation point. Its mass-weighted
+offset gives zero potential for the zero measure and linear scaling with the source
+(`gasPotential_smul`). For an infinite source the offset vanishes, so the construction need not
+agree with an ordinary convolution.
 
 `gasKernelPotential` is the real potential `h(x) = ∫ g_s(x - a) dμ(a)`. It respects point
 sources and scaling, and is additive at points of absolute convergence. For `s < dim E`,
@@ -55,8 +56,8 @@ section
 variable {E : Type*} [SeminormedAddGroup E]
 
 /-- The extended-real potential `h^μ = g_s ∗ μ`, defined by lower-truncated integration against
-the source measure. At a point `x` where a finite source has no atom (`μ {x} = 0`) and the real
-representative of the kernel is integrable, this is the usual convolution. For an infinite source,
+the source measure. For a finite source and an integrable real representative of the kernel, this
+is the usual convolution at `x` provided `0 ≤ s → μ {x} = 0`. For an infinite source,
 the total-mass offset vanishes because `(μ Set.univ).toReal = 0`, so this construction need not
 agree with an ordinary convolution. -/
 def gasPotential [MeasurableSpace E]
@@ -98,16 +99,20 @@ def gasKernelPotential [MeasurableSpace E] (s : ℝ) (μ : Measure E) (x : E) : 
 theorem gasKernelPotential_apply [MeasurableSpace E] (s : ℝ) (μ : Measure E) (x : E) :
     gasKernelPotential s μ x = ∫ a, (gasKernel s (x - a)).toReal ∂μ := (rfl)
 
-/-- For a finite source with no atom at `x`, an integrable real representative makes the
-extended-real potential agree with the real Bochner potential. -/
+/-- For a finite source, an integrable real representative makes the extended-real potential agree
+with the real Bochner potential. Absence of an atom at `x` is required only when `0 ≤ s`. -/
 theorem gasPotential_eq_coe_gasKernelPotential [MeasurableSpace E]
     (s : ℝ) (μ : Measure E) [IsFiniteMeasure μ] (x : E)
-    (hint : Integrable (fun a ↦ (gasKernel s (x - a)).toReal) μ) (hx : μ {x} = 0) :
+    (hint : Integrable (fun a ↦ (gasKernel s (x - a)).toReal) μ)
+    (hx : 0 ≤ s → μ {x} = 0) :
     gasPotential s μ x = (gasKernelPotential s μ x : EReal) := by
   rw [gasPotential_apply, gasKernelPotential_apply]
   apply truncatedIntegral_eq_integral hint
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hx] with a ha
-  exact (coe_toReal_gasKernel s (sub_ne_zero.mpr (Ne.symm ha))).symm
+  rcases lt_or_ge s 0 with hs | hs
+  · exact Filter.Eventually.of_forall fun a ↦ by
+      rw [gasKernel_of_neg hs, EReal.toReal_coe]
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hx hs)] with a ha
+    exact (coe_toReal_gasKernel s (sub_ne_zero.mpr (Ne.symm ha))).symm
 
 /-- The potential of a point source is the translated kernel. -/
 @[simp] theorem gasKernelPotential_dirac [MeasurableSpace E] [MeasurableSingletonClass E]
