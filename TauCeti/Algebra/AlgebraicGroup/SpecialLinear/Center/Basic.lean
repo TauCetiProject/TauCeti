@@ -34,6 +34,9 @@ isogeny from `SLₙ` toward its adjoint form.
 
 * `TauCeti.SpecialLinear.rootsOfUnityScalarPoints`: the scalar-matrix map from `μₙ`-points to
   `SLₙ`-points.
+* `TauCeti.SpecialLinear.centerCoordinateMap`: the coordinate map `O(SLₙ) → R[ℤ/n]` of the subgroup
+  `μₙ` of scalar matrices, over every commutative ring `R` and for every `n`; on points it is
+  `rootsOfUnityScalarPoints` (`TauCeti.SpecialLinear.mapDomain_centerCoordinateMap`).
 * `TauCeti.SpecialLinear.rootsOfUnityScalarCenterNatIso`: the natural isomorphism from `μₙ`-points
   to the represented center of `SLₙ`.
 * `TauCeti.SpecialLinear.centerCoordinateIsoGroupAlgebra`: the center coordinate Hopf algebra of
@@ -152,6 +155,57 @@ theorem mapValue_rootsOfUnityScalarPoints
   rw [RootsOfUnityGroup.pointsMulEquiv_mapValue]
   by_cases hij : i = j <;>
     simp [hij, RootsOfUnityGroup.pointsMulEquiv_apply]
+
+section CoordinateMap
+
+/-- The scalar matrices of roots of unity, as a natural map of group-valued points. -/
+private noncomputable def rootsOfUnityScalarPointsMap (R : Type u) [CommRing R] (n : ℕ) :
+    HopfAlgebra.pointsFunctor (R := R) (H := MonoidAlgebra R (Multiplicative (ZMod n))) ⟶
+      HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R n) where
+  app A := GrpCat.ofHom (rootsOfUnityScalarPoints (A := A) n)
+  naturality _ _ φ := by
+    ext q
+    -- `HopfAlgebra.pointsFunctor_map_eq_mapValue` holds by definition, and so does the evaluation
+    -- on `q` of composites and of `GrpCat.ofHom`. The square is thus the naturality of
+    -- `rootsOfUnityScalarPoints` in the value algebra.
+    exact (mapValue_rootsOfUnityScalarPoints n φ.hom q).symm
+
+variable {R : Type u} [CommRing R] {n : ℕ}
+
+/-- On a point, `rootsOfUnityScalarPointsMap` is `rootsOfUnityScalarPoints`, by definition. -/
+private theorem rootsOfUnityScalarPointsMap_app_apply (A : CommAlgCat.{v} R)
+    (f : HopfAlgebra.points (R := R) (H := MonoidAlgebra R (Multiplicative (ZMod n))) A) :
+    (rootsOfUnityScalarPointsMap R n).app A f = rootsOfUnityScalarPoints n f :=
+  rfl
+
+/-- **The coordinate map `O(SLₙ) → R[ℤ/n]` of the central subgroup `μₙ`** of scalar matrices. -/
+noncomputable def centerCoordinateMap (R : Type u) [CommRing R] (n : ℕ) :
+    coordinateHopfAlgebra R n →ₐc[R] MonoidAlgebra R (Multiplicative (ZMod n)) :=
+  (CommHopfAlgCat.homOfPointsMap (H := .of R (MonoidAlgebra R (Multiplicative (ZMod n))))
+    (rootsOfUnityScalarPointsMap.{u, u} R n)).hom
+
+-- Not `@[simp]`: `BialgHom.mapDomain_apply` rewrites the left-hand side.
+/-- On points, `centerCoordinateMap` sends a root of unity to its scalar matrix. -/
+theorem mapDomain_centerCoordinateMap {A : Type v} [CommRing A] [Algebra R A]
+    (f : WithConv (MonoidAlgebra R (Multiplicative (ZMod n)) →ₐ[R] A)) :
+    BialgHom.mapDomain (centerCoordinateMap R n) f = rootsOfUnityScalarPoints n f := by
+  have h := CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app
+    (H := .of R (MonoidAlgebra R (Multiplicative (ZMod n))))
+    (rootsOfUnityScalarPointsMap.{u, u} R n) (CommAlgCat.of R A) f
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, rootsOfUnityScalarPointsMap_app_apply,
+    mapValue_rootsOfUnityScalarPoints, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
+    toConv_ofConv] at h
+  rw [BialgHom.mapDomain_apply, centerCoordinateMap]
+  exact h
+
+/-- The point of `SLₙ` given by `centerCoordinateMap` is the scalar matrix of the universal root of
+unity. -/
+theorem toConv_centerCoordinateMap :
+    toConv (centerCoordinateMap R n).toAlgHom = rootsOfUnityScalarPoints n
+      (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative (ZMod n))))) := by
+  rw [← mapDomain_centerCoordinateMap, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp]
+
+end CoordinateMap
 
 section Center
 

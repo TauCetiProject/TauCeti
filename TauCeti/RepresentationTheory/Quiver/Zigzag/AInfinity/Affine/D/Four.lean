@@ -10,10 +10,13 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.Backtrack
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.NonFormal
 
 /-!
-# Liu--Wang's quartic `A∞` deformation of the affine `D₄` zigzag algebra
+# A quartic `A∞` structure on the affine `D₄` zigzag algebra, after Liu--Wang
 
-Liu and Wang (Example 4.7) exhibit a minimal `A∞` structure on the zigzag algebra of the affine
-`D₄` graph whose only higher operation is a quartic operation `m₄` built from one closed walk. In
+Liu and Wang (Example 4.7) describe a nontrivial minimal `A∞` deformation of the zigzag algebra of
+the affine `D₄` graph whose only higher operation on arrows is a quartic operation `m₄` built from
+one closed walk. They give its values only up to scalar. This file studies the operation with the
+same support and one common scalar on its four values. The common scalar is a choice made here, and
+the resulting algebra is formal, so it is not the nontrivial deformation that they describe. In
 the numbering of `TauCeti.AffineDynkinType.graph (D 4)`, node `1` is the centre, of valency four,
 and `0, 2, 3, 4` are leaves. Write `α_l` for the arrow from a leaf `l` to the centre and `β_l` for
 the arrow from the centre to `l`. Liu--Wang's two leaves `1` and `4` are taken to be the nodes `0`
@@ -36,7 +39,7 @@ With equal values on the four rotations, as displayed, this operation is a Hochs
 of the strict zigzag algebra in Tau Ceti's sign conventions. The four rotations of the walk are the
 backtrack walks of the pairs `(β₁, α₄)` and `(β₄, α₁)` and their rotations by one step, so `m₄` is
 the coboundary of `c` times the backtrack cochain of these pairs, which sends `(β₁, α₄, β₄)` to
-`β₁` and `(β₄, α₁, β₁)` to `β₄` (`TauCeti.zigzagBacktrackOperation_coboundary`). Hence Liu--Wang's
+`β₁` and `(β₄, α₁, β₁)` to `β₄` (`TauCeti.zigzagBacktrackOperation_coboundary`). Hence the
 algebra is `A∞` isomorphic to the strict zigzag algebra, through an isomorphism whose linear part
 is the identity, and it is formal (`TauCeti.isFormal_liuWangAffineD4AInfinityAlgebra`). In these
 conventions the displayed values therefore define the trivial `A∞` deformation.
@@ -58,9 +61,9 @@ zigzag algebra is not intrinsically formal (see `TauCeti.not_isIntrinsicallyForm
 ## Main definitions
 
 * `TauCeti.liuWangAffineD4Walk`: the closed walk `β₄ α₁ β₁ α₄`, as four darts in product order.
-* `TauCeti.liuWangAffineD4AInfinityAlgebra`: Liu--Wang's `A∞` algebra with scalar `c`.
-* `TauCeti.zigzagAlgebraLiuWangAffineD4`: Liu--Wang's Example 4.7 transported to the public affine
-  `D₄` zigzag algebra.
+* `TauCeti.liuWangAffineD4AInfinityAlgebra`: the `A∞` algebra with common scalar `c`.
+* `TauCeti.zigzagAlgebraLiuWangAffineD4`: the same algebra transported to the public affine `D₄`
+  zigzag algebra.
 * `TauCeti.liuWangAffineD4BacktrackPairs`: the pairs `(β₁, α₄)` and `(β₄, α₁)`, whose backtrack
   cochain bounds `m₄`.
 
@@ -127,8 +130,8 @@ noncomputable def liuWangAffineD4Arrow (i : Fin 4) :
     nonisolatedZigzagQuotient k (AffineDynkinType.D 4).graph :=
   zigzagMk k _ (ofArrow (arrow _ (liuWangAffineD4Walk i).adj))
 
-/-- The coefficients of Liu--Wang's quartic operation: the scalar `c` on each of the four cyclic
-rotations of the walk, and zero elsewhere. -/
+/-- The coefficients of the common-scalar quartic operation: the scalar `c` on each of the four
+cyclic rotations of the walk, and zero elsewhere. -/
 noncomputable def liuWangAffineD4Coefficients (c : k) :
     (Fin 4 → (AffineDynkinType.D 4).graph.Dart) →₀ k :=
   ∑ j : Fin 4, Finsupp.single (fun i ↦ liuWangAffineD4Walk (i - j)) c
@@ -153,7 +156,7 @@ theorem liuWangAffineD4Coefficients_apply (c : k) (d : Fin 4 → (AffineDynkinTy
   · refine Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun hj ↦ h ⟨j, hj⟩
 
 variable {k} in
-/-- Liu--Wang's coefficients are supported on closed walks, read in product order. -/
+/-- The common-scalar coefficients are supported on closed walks, read in product order. -/
 theorem fst_eq_snd_of_mem_support_liuWangAffineD4Coefficients (c : k) :
     ∀ w ∈ (liuWangAffineD4Coefficients k c).support, ∀ i, (w i).fst = (w (i + 1)).snd := by
   classical
@@ -164,9 +167,14 @@ theorem fst_eq_snd_of_mem_support_liuWangAffineD4Coefficients (c : k) :
     exact liuWangAffineD4Walk_sub_fst_eq_snd i j
   · exact absurd rfl hw
 
-/-- **Liu--Wang's `A∞` algebra on the affine `D₄` zigzag algebra**, with scalar `c`: the
+/-- **The common-scalar `A∞` algebra on the affine `D₄` zigzag algebra**, with scalar `c`: the
 path-length graded zigzag algebra with `m₂` the product and `m₄` equal to `c` times the sum of the
-loop operations of the four cyclic rotations of the walk `β₄ α₁ β₁ α₄`. -/
+loop operations of the four cyclic rotations of the walk `β₄ α₁ β₁ α₄`.
+
+Liu and Wang (Example 4.7) describe a nontrivial deformation with the same support and give its
+values only up to scalar. The common scalar is a choice made here. The algebra is formal
+(`TauCeti.isFormal_liuWangAffineD4AInfinityAlgebra`), so it is not the nontrivial deformation that
+they describe. -/
 noncomputable def liuWangAffineD4AInfinityAlgebra (c : k) :
     AInfinityAlgebra k (nonisolatedZigzagQuotient k (AffineDynkinType.D 4).graph) :=
   zigzagLoopAInfinityAlgebra (AffineDynkinType.exists_adj_graph (t := .D 4) (by decide))
@@ -174,14 +182,14 @@ noncomputable def liuWangAffineD4AInfinityAlgebra (c : k) :
 
 variable {k}
 
-/-- The binary operation of Liu--Wang's algebra is the product of the zigzag algebra. -/
+/-- The binary operation of the common-scalar algebra is the product of the zigzag algebra. -/
 @[simp]
 theorem liuWangAffineD4AInfinityAlgebra_m_two_apply (c : k)
     (x : Fin 2 → nonisolatedZigzagQuotient k (AffineDynkinType.D 4).graph) :
     (liuWangAffineD4AInfinityAlgebra k c).m 2 x = x 0 * x 1 :=
   zigzagLoopAInfinityAlgebra_m_two_apply _ _ x
 
-/-- **Liu--Wang's algebra has no higher operations other than `m₄`.** -/
+/-- **The common-scalar algebra has no higher operations other than `m₄`.** -/
 theorem liuWangAffineD4AInfinityAlgebra_m_eq_zero (c : k) {n : ℕ} (h₂ : n ≠ 2) (h₄ : n ≠ 4) :
     (liuWangAffineD4AInfinityAlgebra k c).m n = 0 :=
   zigzagLoopAInfinityAlgebra_m_eq_zero _ _ h₂ h₄
@@ -200,7 +208,7 @@ theorem liuWangAffineD4AInfinityAlgebra_m_four_rotate (c : k) (j : Fin 4) :
   rw [liuWangAffineD4Coefficients_apply, ite_eq_left ⟨j, rfl⟩, zero_sub] at h
   exact h
 
-/-- **The four values of Liu--Wang's `m₄`**, in the order of Example 4.7:
+/-- **The four values of `m₄`**, in the order of Liu--Wang's Example 4.7:
 `m₄(β₄, α₁, β₁, α₄) = c β₄ α₄`, `m₄(α₄, β₄, α₁, β₁) = c α₁ β₁`, `m₄(β₁, α₄, β₄, α₁) = c β₁ α₁` and
 `m₄(α₁, β₁, α₄, β₄) = c α₄ β₄`, where `β₄, α₁, β₁, α₄` are the arrows
 `TauCeti.liuWangAffineD4Arrow 0, 1, 2, 3`. -/
@@ -257,17 +265,18 @@ theorem liuWangAffineD4AInfinityAlgebra_m_four_eq_zero (c : k)
     zigzagLoopAInfinityAlgebra_m_ofArrow (n := 4) _ _ (by norm_num),
     liuWangAffineD4Coefficients_apply, ite_eq_right fun ⟨j, hj⟩ ↦ hd j hj, zero_smul]
 
-/-- Liu--Wang's algebra is minimal. -/
+/-- The common-scalar algebra is minimal. -/
 theorem isMinimal_liuWangAffineD4AInfinityAlgebra (c : k) :
     (liuWangAffineD4AInfinityAlgebra k c).IsMinimal :=
   isMinimal_zigzagLoopAInfinityAlgebra _ _
 
-/-- Liu--Wang's algebra is strictly unital, with the unit of the zigzag algebra as strict unit. -/
+/-- The common-scalar algebra is strictly unital, with the unit of the zigzag algebra as strict
+unit. -/
 theorem strictUnit_one_liuWangAffineD4AInfinityAlgebra (c : k) :
     (liuWangAffineD4AInfinityAlgebra k c).StrictUnit 1 :=
   strictUnit_one_zigzagLoopAInfinityAlgebra _ _
 
-/-- **The bidegree of Liu--Wang's operations**: for the Adams grading, the negative of path length,
+/-- **The bidegree of the operations**: for the Adams grading, the negative of path length,
 `m n` is homogeneous of degree `n - 2`. With its cohomological degree `2 - n`, `m₄` has bidegree
 `(-2, 2)` when each arrow has bidegree `(1, -1)`. -/
 theorem isHomogeneous_liuWangAffineD4AInfinityAlgebra_m_adams (c : k) (n : ℕ) :
@@ -278,28 +287,29 @@ theorem isHomogeneous_liuWangAffineD4AInfinityAlgebra_m_adams (c : k) (n : ℕ) 
 
 /-! ### Formality -/
 
-/-- The two pairs of darts whose backtrack operations bound Liu--Wang's quartic operation:
+/-- The two pairs of darts whose backtrack operations bound the common-scalar quartic
+operation:
 `(β₁, α₄)` and `(β₄, α₁)`. -/
 def liuWangAffineD4BacktrackPairs :
     Finset ((AffineDynkinType.D 4).graph.Dart × (AffineDynkinType.D 4).graph.Dart) :=
   {(liuWangAffineD4Walk 2, liuWangAffineD4Walk 3), (liuWangAffineD4Walk 0, liuWangAffineD4Walk 1)}
 
-/-- In each of Liu--Wang's backtrack pairs, the first dart starts where the second ends. -/
+/-- In each of these backtrack pairs, the first dart starts where the second ends. -/
 theorem fst_eq_snd_of_mem_liuWangAffineD4BacktrackPairs :
     ∀ p ∈ liuWangAffineD4BacktrackPairs, p.1.fst = p.2.snd := by
   simp only [liuWangAffineD4BacktrackPairs, Finset.mem_insert, Finset.mem_singleton,
     forall_eq_or_imp, forall_eq]
   decide
 
-/-- No first dart of one of Liu--Wang's backtrack pairs is reverse to the first dart of another. -/
+/-- No first dart of one of these backtrack pairs is reverse to the first dart of another. -/
 theorem ne_symm_of_mem_liuWangAffineD4BacktrackPairs :
     ∀ p ∈ liuWangAffineD4BacktrackPairs, ∀ q ∈ liuWangAffineD4BacktrackPairs, q.1 ≠ p.1.symm := by
   simp only [liuWangAffineD4BacktrackPairs, Finset.mem_insert, Finset.mem_singleton,
     forall_eq_or_imp, forall_eq]
   decide
 
-/-- **Liu--Wang's coefficients are backtrack coefficients**: the four cyclic rotations of the walk
-`β₄ α₁ β₁ α₄` are the backtrack walks of `(β₁, α₄)` and `(β₄, α₁)` and their rotations by one
+/-- **The common-scalar coefficients are backtrack coefficients**: the four cyclic rotations of the
+walk `β₄ α₁ β₁ α₄` are the backtrack walks of `(β₁, α₄)` and `(β₄, α₁)` and their rotations by one
 step. -/
 theorem liuWangAffineD4Coefficients_eq_zigzagBacktrackCoefficients (c : k) :
     liuWangAffineD4Coefficients k c =
@@ -320,7 +330,7 @@ theorem liuWangAffineD4Coefficients_eq_zigzagBacktrackCoefficients (c : k) :
       (by rw [zigzagBacktrackWalk_def]; decide)]
   abel
 
-/-- **Liu--Wang's `A∞` algebra is `A∞` isomorphic to the strict zigzag algebra**, through an
+/-- **The common-scalar `A∞` algebra is `A∞` isomorphic to the strict zigzag algebra**, through an
 isomorphism with linear part the identity: the quartic operation is the Hochschild coboundary of
 the backtrack cochain of `(β₁, α₄)` and `(β₄, α₁)`, scaled by `c`
 (`TauCeti.zigzagBacktrackAInfinityHom`). -/
@@ -344,8 +354,8 @@ theorem exists_isIso_liuWangAffineD4AInfinityAlgebra (c : k) :
     ne_symm_of_mem_liuWangAffineD4BacktrackPairs,
     linearPart_zigzagBacktrackAInfinityHom _ _ _ _⟩
 
-/-- **Liu--Wang's `A∞` algebra is formal**, for every scalar `c`: the displayed quartic operation
-`m₄` is a Hochschild coboundary of the strict zigzag algebra, so it defines the trivial
+/-- **The common-scalar `A∞` algebra is formal**, for every scalar `c`: the displayed quartic
+operation `m₄` is a Hochschild coboundary of the strict zigzag algebra, so it defines the trivial
 `A∞` deformation. -/
 theorem isFormal_liuWangAffineD4AInfinityAlgebra (c : k) :
     (liuWangAffineD4AInfinityAlgebra k c).IsFormal := by
@@ -359,9 +369,14 @@ theorem isFormal_liuWangAffineD4AInfinityAlgebra (c : k) :
 private instance : (AffineDynkinType.D 4).nodes.AtLeastTwo := ⟨by decide⟩
 
 variable (k) in
-/-- **Liu--Wang's quartic `A∞` algebra on the public affine `D₄` zigzag algebra** (Example 4.7),
+/-- **The common-scalar quartic `A∞` algebra on the public affine `D₄` zigzag algebra**,
 with scalar `c`: the transport of `TauCeti.liuWangAffineD4AInfinityAlgebra` along
-`zigzagAlgebraEquivNonisolated`. -/
+`zigzagAlgebraEquivNonisolated`.
+
+Liu and Wang (Example 4.7) describe a nontrivial deformation with the same support and give its
+values only up to scalar. The common scalar is a choice made here. The algebra is formal
+(`TauCeti.isFormal_zigzagAlgebraLiuWangAffineD4`), so it is not the nontrivial deformation that they
+describe. -/
 noncomputable def zigzagAlgebraLiuWangAffineD4 (c : k) :
     AInfinityAlgebra k (zigzagAlgebra k (AffineDynkinType.D 4).graph) :=
   zigzagAlgebraLoopAInfinityAlgebra
@@ -388,14 +403,14 @@ theorem zigzagAlgebraLiuWangAffineD4_m_eq_zero (c : k) {m : ℕ} (h₂ : m ≠ 2
     (zigzagAlgebraLiuWangAffineD4 k c).m m = 0 :=
   zigzagAlgebraLoopAInfinityAlgebra_m_eq_zero _ _ _ h₂ h₄
 
-/-- Liu--Wang's affine `D₄` algebra is a minimal strictly unital `A∞` deformation of the public
-affine `D₄` zigzag algebra. -/
+/-- The common-scalar affine `D₄` algebra is a minimal strictly unital `A∞` deformation of the
+public affine `D₄` zigzag algebra. -/
 theorem isZigzagAInfinityDeformation_zigzagAlgebraLiuWangAffineD4 (c : k) :
     IsZigzagAInfinityDeformation k (AffineDynkinType.D 4).graph
       (zigzagAlgebraLiuWangAffineD4 k c) :=
   isZigzagAInfinityDeformation_zigzagAlgebraLoopAInfinityAlgebra _ _ _
 
-/-- Liu--Wang's symmetric four-rotation quartic algebra on the public affine `D₄` zigzag algebra is
+/-- The common-scalar four-rotation quartic algebra on the public affine `D₄` zigzag algebra is
 formal for every scalar `c` (its `m₄` is a backtrack coboundary). -/
 theorem isFormal_zigzagAlgebraLiuWangAffineD4 (c : k) :
     (zigzagAlgebraLiuWangAffineD4 k c).IsFormal := by
@@ -448,7 +463,7 @@ coefficient one on the single walk `β₄ α₁ β₁ α₄`, and zero on its ot
 operation of the loop deformation is a Hochschild cocycle of the strict zigzag algebra
 (`TauCeti.hochschildDifferential_obstruction_zigzagLoopAInfinityAlgebra`), and it is not the
 Hochschild differential of any suspended cochain of degree zero. By contrast the sum of the four
-rotations with equal coefficients, Liu--Wang's operation, is a coboundary
+rotations with equal coefficients is a coboundary
 (`TauCeti.isFormal_liuWangAffineD4AInfinityAlgebra`). -/
 theorem not_exists_hochschildDifferential_eq_obstruction_liuWangAffineD4Walk [Nontrivial k] :
     ¬∃ φ : ReducedTensorWords k (nonisolatedZigzagQuotient k (AffineDynkinType.D 4).graph) →ₗ[k]

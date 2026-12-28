@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
+import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
@@ -74,6 +76,8 @@ free of rank `n²`, which rests on the finiteness and flatness of `[n]`.
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.locallyOfFinitePresentation_ker_torsionι_left`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_torsionι_le_of_subschemeι_comp_mulBy`: a closed
   subscheme of `E` that `[n]` sends to the origin is contained in `E[n]`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.subschemeι_comp_mulBy_of_finrank`: a finite locally
+  free subgroup scheme of `E` of constant rank `N` is killed by `N` (Deligne).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_torsionMap`: the `n`-torsion commutes
   with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mul_left_torsionMap`: the morphism `E'[n] ⟶ E[n]`
@@ -168,6 +172,11 @@ theorem torsionLift_torsionι (x : Z ⟶ Over.mk E.structureMap) (hx : x ≫ E.m
     torsionLift x hx ≫ E.torsionι n = x :=
   GroupScheme.torsionLift_ι _ _
 
+/-- A homomorphism into `E` killed by `n` factors through `E[n]` as a homomorphism. -/
+instance isMonHom_torsionLift [MonObj Z] (x : Z ⟶ Over.mk E.structureMap) [IsMonHom x]
+    (hx : x ≫ E.mulBy n = 1) : IsMonHom (torsionLift x hx) :=
+  GroupScheme.isMonHom_torsionLift (G := E.toCommGrp) _ _
+
 /-- Two points of the `n`-torsion `E[n]` agree if their images in `E` do. -/
 theorem torsion_hom_ext {y y' : Z ⟶ (E.torsion n).X}
     (h : y ≫ E.torsionι n = y' ≫ E.torsionι n) : y = y' :=
@@ -184,10 +193,8 @@ theorem range_le_ker_mulBy {N : ℕ}
     (φ : Multiplicative (ZMod N × ZMod N) →* (Z ⟶ Over.mk E.structureMap)) :
     φ.range ≤ (IsMonHom.monoidHom (E.mulBy N) Z).ker := by
   rintro _ ⟨a, rfl⟩
-  have ha : a ^ N = 1 := Multiplicative.toAdd.injective <| by
-    ext <;> simp [nsmul_eq_mul]
-  rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, comp_mulBy, zpow_natCast, ← map_pow, ha,
-    map_one]
+  rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, comp_mulBy, zpow_natCast, ← map_pow,
+    a.pow_eq_one_of_module_zmod, map_one]
 
 variable (E n Z)
 
@@ -212,6 +219,14 @@ theorem torsionPointsMulEquiv_symm_apply_torsionι
     (x : (IsMonHom.monoidHom (E.mulBy n) Z).ker) :
     (E.torsionPointsMulEquiv n Z).symm x ≫ E.torsionι n = x := by
   rw [← coe_torsionPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- The only point of `E[n]` with values in `Z` is zero exactly when the only point `x` of `E` with
+values in `Z` and `x ^ n = 1` is zero. -/
+theorem forall_torsion_eq_one_iff :
+    (∀ y : Z ⟶ (E.torsion n).X, y = 1) ↔ ∀ x : Z ⟶ Over.mk E.structureMap, x ^ n = 1 → x = 1 := by
+  refine ⟨fun h x hx ↦ ?_, fun h y ↦ torsion_hom_ext ?_⟩
+  · rw [← torsionLift_torsionι x ((E.comp_mulBy x n).trans hx), h (torsionLift x _), one_comp]
+  · rw [h _ (E.comp_torsionι_zpow n y), one_comp]
 
 /-- The points `x` of `E` with values in `Z` with `x ^ n = 1` are the points of `E[n]` with values
 in `Z`. This is `torsionPointsMulEquiv`, with the kernel of `[n]` written as a subtype. -/
@@ -296,6 +311,25 @@ theorem ker_torsionι_le_of_subschemeι_comp_mulBy {I : E.carrier.IdealSheafData
     (E.torsionι n).left
   simpa only [← Over.comp_left, torsionLift_torsionι, Over.homMk_left,
     Scheme.IdealSheafData.ker_subschemeι] using hker
+
+variable {E} in
+/-- **A finite locally free subgroup scheme of rank `N` is killed by `N`** (Deligne). If the closed
+subscheme of `E` cut out by `I` is a subgroup scheme, finite and flat of constant rank `N` over
+`S`, then multiplication by `N` on `E` restricts to the zero section on it. This is an equality of
+scheme morphisms, not only an equality on geometric points. -/
+theorem subschemeι_comp_mulBy_of_finrank {I : E.carrier.IdealSheafData} {N : ℕ}
+    (hgrp : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
+      IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
+    (hfinite : IsFinite (I.subschemeι ≫ E.structureMap))
+    (hflat : Flat (I.subschemeι ≫ E.structureMap))
+    (hN : ∀ s, (I.subschemeι ≫ E.structureMap).finrank s = N) :
+    I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
+  obtain ⟨_, _⟩ := hgrp
+  have : Mono (Over.homMk I.subschemeι :
+    Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) := Over.mono_of_mono_left _
+  rw [← homMk_subschemeι_comp_mulBy_eq_one_iff, comp_mulBy, zpow_natCast]
+  exact GroupScheme.pow_eq_one_of_finrank_of_mono _ hfinite hflat hN
 
 /-! ### Base change -/
 

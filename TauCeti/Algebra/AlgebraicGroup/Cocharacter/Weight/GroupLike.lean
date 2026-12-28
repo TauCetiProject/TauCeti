@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.GroupLikeLine
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 
 /-!
 # The weight filtration of a group-like or trivial comodule
@@ -24,6 +25,10 @@ For `g = 1` this is the trivial representation, with `n = 0`
 (`BialgHom.cocharacterWeightSpace_trivial`, `BialgHom.weightFiltration_trivial`). In particular it
 describes the filtration of the tensor unit `R`.
 
+Over a field, the characters of the group are themselves simple representations. So if the simple
+representations have nonnegative highest weights and are separated by them, there are no nontrivial
+characters (`BialgHom.groupLike_eq_one_of_highestWeight`).
+
 ## References
 
 * SGA 3, Exposé I, Proposition 4.7.3 (revised edition, p. 31), for the correspondence between
@@ -33,6 +38,8 @@ describes the filtration of the tensor unit `R`.
 public section
 
 open TauCeti TauCeti.DiagonalizableGroup
+
+universe u v
 
 namespace BialgHom
 
@@ -88,5 +95,44 @@ theorem weightFiltration_trivial (a : ℤ) :
     letI : Comodule R H V := Comodule.trivial
     l.weightFiltration V a = if a ≤ 0 then ⊤ else ⊥ :=
   l.weightFiltration_groupLike V 1 (by simp) a
+
+section Field
+
+variable {k : Type u} [Field k] {H : Type v} [Ring H] [HopfAlgebra k H]
+
+/-- **An affine group whose highest weights are nonnegative and separate the simple representations
+has no nontrivial characters.** Let `l` be a cocharacter of a Hopf algebra `H` over a field, so that
+its comodules have weights. Suppose that every simple comodule has a weight `n ≥ 0`, and that two
+simple comodules with highest weight `0` are isomorphic. Then `1` is the only group-like element. -/
+theorem groupLike_eq_one_of_highestWeight (l : H →ₐc[k] LaurentPolynomial k)
+    (hpos : ∀ (L : FGComoduleCat.{u, v, u} k H) [IsSimpleOrder (Subcomodule k H L)],
+      ∃ n : ℕ, l.cocharacterWeightSpace L n ≠ ⊥)
+    (hsep : ∀ (L L' : FGComoduleCat.{u, v, u} k H) [IsSimpleOrder (Subcomodule k H L)]
+      [IsSimpleOrder (Subcomodule k H L')],
+        IsGreatest {m : ℤ | l.cocharacterWeightSpace L m ≠ ⊥} 0 →
+        IsGreatest {m : ℤ | l.cocharacterWeightSpace L' m ≠ ⊥} 0 →
+          ∃ f : Comodule.Hom k H L L', Function.Bijective f)
+    (g : GroupLike k H) : g = 1 := by
+  have hweight {g : GroupLike k H} {n : ℤ}
+      (hn : l.mapGroupLike g = MultiplicativeGroup.groupLikeT k ^ n) (m : ℤ) :
+      l.cocharacterWeightSpace g.line m ≠ ⊥ ↔ m = n := by
+    have hl : l g = LaurentPolynomial.T n := by
+      rw [← l.val_mapGroupLike, hn, MultiplicativeGroup.groupLikeT_zpow_val]
+    rw [l.cocharacterWeightSpace_line g hl]
+    split_ifs with h <;> simp [h]
+  obtain ⟨n, hn⟩ := MultiplicativeGroup.exists_eq_groupLikeT_zpow (l.mapGroupLike g)
+  -- The weight of `g` is nonnegative, and so is the weight `-n` of `g⁻¹`.
+  have hinv : l.mapGroupLike g⁻¹ = MultiplicativeGroup.groupLikeT k ^ (-n) := by
+    rw [map_inv, hn, zpow_neg]
+  obtain ⟨a, ha⟩ := hpos g.line
+  obtain ⟨b, hb⟩ := hpos g⁻¹.line
+  rw [hweight hn] at ha
+  rw [hweight hinv] at hb
+  obtain rfl : n = 0 := by omega
+  refine GroupLike.exists_hom_line_bijective_iff.mp (hsep _ _ ?_ ?_)
+  · simp [hweight hn]
+  · simp
+
+end Field
 
 end BialgHom

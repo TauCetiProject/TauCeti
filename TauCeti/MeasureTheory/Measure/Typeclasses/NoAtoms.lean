@@ -46,6 +46,9 @@ and of the reduction of atomless measure spaces to finite equal-mass partitions.
   disjoint union of `n ≠ 0` measurable sets of prescribed measures `a i` with `∑ i, a i = μ s`.
 * `MeasureTheory.NoAtoms.exists_partition_measure_eq_div`: the same with `n` pieces of measure
   `μ s / n`.
+* `MeasureTheory.NoAtoms.exists_partition_measure_le`: pairwise disjoint measurable sets `C i`
+  whose union has finite measure are each cut into the same finite number `N` of disjoint
+  measurable pieces of measure at most `η ≠ 0`.
 * `MeasureTheory.NoAtoms.restrict`: the restriction of a measure without atoms to a null-measurable
   set has no atoms.
 * `MeasureTheory.Measure.AbsolutelyContinuous.noAtoms`: a σ-finite measure absolutely continuous
@@ -259,6 +262,29 @@ theorem exists_partition_measure_eq_div [NoAtoms μ] (hs : MeasurableSet s) (hμ
   exists_partition_measure_eq hs hμs _ <| by
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
       ENNReal.mul_div_cancel (Nat.cast_ne_zero.2 (NeZero.ne n)) (ENNReal.natCast_ne_top n)]
+
+/-- For a measure without atoms, pairwise disjoint measurable sets `C i` whose union has finite
+measure are cut, for every `η ≠ 0` and some `N`, into pairwise disjoint measurable pieces
+`A (i, j)`, `j : Fin N`, of measure at most `η`, with `⋃ j, A (i, j) = C i`. -/
+theorem exists_partition_measure_le [NoAtoms μ] {ι : Type*} {C : ι → Set α}
+    (hC : ∀ i, MeasurableSet (C i)) (hCd : Pairwise (Disjoint on C)) (hμC : μ (⋃ i, C i) ≠ ∞)
+    {η : ℝ≥0∞} (hη : η ≠ 0) :
+    ∃ (N : ℕ) (A : ι × Fin N → Set α), (∀ p, MeasurableSet (A p)) ∧
+      Pairwise (Disjoint on A) ∧ (∀ i, ⋃ j, A (i, j) = C i) ∧ ∀ p, μ (A p) ≤ η := by
+  obtain ⟨N, hN⟩ := ENNReal.exists_nat_mul_gt hη hμC
+  have : NeZero N := ⟨by rintro rfl; simp at hN⟩
+  choose A hAm hAd hAU hAμ using fun i ↦ exists_partition_measure_eq_div (hC i)
+    (ne_top_of_le_ne_top hμC (measure_mono (subset_iUnion C i))) N
+  have hsub (p : ι × Fin N) : A p.1 p.2 ⊆ C p.1 := hAU p.1 ▸ subset_iUnion (A p.1) p.2
+  refine ⟨N, fun p ↦ A p.1 p.2, fun p ↦ hAm p.1 p.2, ?_, hAU, fun p ↦ ?_⟩
+  · rintro ⟨i, j⟩ ⟨i', j'⟩ hne
+    by_cases hi : i = i'
+    · subst hi
+      exact hAd i fun hj ↦ hne (by simp_all)
+    · exact (hCd hi).mono (hsub _) (hsub _)
+  · rw [hAμ p.1 p.2]
+    exact (ENNReal.div_le_div_right (measure_mono (subset_iUnion C p.1)) _).trans
+      (ENNReal.div_le_of_le_mul (by rw [mul_comm]; exact hN.le))
 
 end NoAtoms
 

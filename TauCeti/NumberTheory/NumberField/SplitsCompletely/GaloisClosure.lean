@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.RamificationInertia.Unramified
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Splitting
-import TauCeti.RingTheory.Ideal.PrimesOver
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 import TauCeti.RingTheory.Unramified.AlgEquiv
 
 /-!
@@ -211,7 +211,7 @@ theorem ncard_primesOver_eq_finrank_iff_forall_stabilizer_le_range_restrictScala
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
     ← ncard_primesOver_eq_finrank_iff_forall_stabilizer_le,
     f.equivFieldRange.toLinearEquiv.finrank_eq,
-    ← ncard_primesOver_congr (NumberField.RingOfIntegers.mapAlgEquiv f.equivFieldRange)]
+    ← p.ncard_primesOver_congr (NumberField.RingOfIntegers.mapAlgEquiv f.equivFieldRange)]
 
 /-- **Complete splitting of a rational prime in a subfield of a Galois extension of `ℚ`.** Let
 `N / ℚ` be a finite Galois extension and `F` a number field with an embedding `F → N`. A rational
@@ -236,7 +236,7 @@ theorem ncard_primesOver_span_eq_finrank_iff_forall_stabilizer_le {F N : Type*} 
   have hE := ncard_primesOver_eq_finrank_iff_forall_stabilizer_le (Q₀.under (𝓞 ℚ)) f.fieldRange
   rw [primesOver_under_ringOfIntegers_rat_eq (p := span {(p : ℤ)}) Q₀,
     primesOver_under_ringOfIntegers_rat_eq (p := span {(p : ℤ)}) Q₀] at hE
-  rw [f.equivFieldRange.toLinearEquiv.finrank_eq, ← ncard_primesOver_congr
+  rw [f.equivFieldRange.toLinearEquiv.finrank_eq, ← ncard_primesOver_congr _
     (NumberField.RingOfIntegers.mapRingEquiv f.equivFieldRange.toRingEquiv).toIntAlgEquiv, hE]
 
 /-! ### Unramifiedness -/

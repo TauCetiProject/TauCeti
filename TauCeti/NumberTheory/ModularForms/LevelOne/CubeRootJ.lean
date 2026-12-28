@@ -84,11 +84,15 @@ theorem cubeRootJ_apply (τ : ℍ) : cubeRootJ τ = E₄ τ / η τ ^ 8 := by
 /-- The cubic character of `cubeRootJ`, the inverse fourth power of the character `ε²` of `η²`. -/
 def cubeRootJCharacter : SL(2, ℤ) →* ℂˣ := etaMultiplierSqHom ^ (-4 : ℤ)
 
+/-- The cubic character is the inverse fourth power of the character of `η²`. -/
+theorem cubeRootJCharacter_def : cubeRootJCharacter = etaMultiplierSqHom ^ (-4 : ℤ) := by
+  rw [cubeRootJCharacter]
+
 /-- The cubic character is the inverse eighth power of the eta multiplier. -/
 @[simp]
 theorem coe_cubeRootJCharacter (γ : SL(2, ℤ)) :
     (cubeRootJCharacter γ : ℂ) = (etaMultiplier γ ^ 8)⁻¹ := by
-  rw [cubeRootJCharacter, pow_apply, Units.val_zpow_eq_zpow_val,
+  rw [cubeRootJCharacter_def, pow_apply, Units.val_zpow_eq_zpow_val,
     coe_etaMultiplierSqHom, zpow_neg, zpow_ofNat, ← pow_mul]
 
 /-- `E₄ / η⁸` is holomorphic on the upper half-plane. -/

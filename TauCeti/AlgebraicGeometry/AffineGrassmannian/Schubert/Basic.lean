@@ -50,6 +50,8 @@ Exponents are not required to be dominant. Permuting `μ` does not change either
 * `TauCeti.AffineGrassmannian.map_smul_mem_schubertCellLatticeSubfunctor_iff`,
   `TauCeti.AffineGrassmannian.map_smul_mem_schubertLatticeSubfunctor_iff`: stability under the
   positive loop group.
+* `TauCeti.AffineGrassmannian.diagonal_mem_schubertLatticeSubfunctor_iff`: over a nontrivial ring
+  `A`, the lattice `diag(X^μ) A⟦X⟧ⁿ` lies in `Gr_{≤ν}` exactly when `μ` is majorized by `ν`.
 
 ## References
 
@@ -141,6 +143,13 @@ theorem diagonal_mem_schubertCellLatticeSubfunctor :
   intro K _ _ f
   rw [latticeMap_diagonal]
   exact hasRelativePosition_standard_diagonal _ _
+
+/-- The lattice `diag(X^μ) A⟦X⟧ⁿ` lies in `Gr_{≤ν}` if `μ` is majorized by `ν`. -/
+theorem diagonal_mem_schubertLatticeSubfunctor (h : Majorizes μ ν) :
+    diagonal μ (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧)) ∈
+      (schubertLatticeSubfunctor R n ν).obj A :=
+  schubertLatticeSubfunctor_mono h _ <|
+    schubertCellLatticeSubfunctor_le _ (diagonal_mem_schubertCellLatticeSubfunctor μ A)
 
 /-! ### The action of the positive loop group -/
 
@@ -288,5 +297,20 @@ theorem mem_schubertLatticeSubfunctor_iff_exists_mem_schubertCellLatticeSubfunct
       and_congr_left' mem_schubertCellLatticeSubfunctor_iff_hasRelativePosition.symm
 
 end Field
+
+/-- Over a nontrivial ring, the lattice `diag(X^μ) A⟦X⟧ⁿ` lies in `Gr_{≤ν}` exactly when `μ` is
+majorized by `ν`. -/
+@[simp]
+theorem diagonal_mem_schubertLatticeSubfunctor_iff [Nontrivial A] :
+    diagonal μ (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧)) ∈
+      (schubertLatticeSubfunctor R n ν).obj A ↔ Majorizes μ ν := by
+  refine ⟨fun h ↦ ?_, diagonal_mem_schubertLatticeSubfunctor⟩
+  obtain ⟨M, hM⟩ := Ideal.exists_maximal A
+  let := Ideal.Quotient.field M
+  let φ : A ⟶ .of R (A ⧸ M) := CommAlgCat.ofHom (Ideal.Quotient.mkₐ R M)
+  rw [← mem_schubertLatticeSubfunctor_iff_majorizes
+    (diagonal_mem_schubertCellLatticeSubfunctor (R := R) μ (.of R (A ⧸ M))),
+    ← latticeMap_diagonal n φ]
+  exact (schubertLatticeSubfunctor R n ν).map φ h
 
 end TauCeti.AffineGrassmannian
