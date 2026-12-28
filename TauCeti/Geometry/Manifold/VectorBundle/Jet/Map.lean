@@ -30,8 +30,9 @@ when `Φ` is `C^(n+r)`. For `r = 1` it is the prolongation `TauCeti.FirstJetBund
 jets when `Φ` is differentiable at the point.
 
 In particular a vector bundle isomorphism that is `C^r` in both directions induces isomorphisms of
-the fibres of the jet bundles, and a smooth one induces a diffeomorphism of their total spaces: the
-jet bundles do not depend on the bundle beyond its isomorphism class.
+the fibres of the jet bundles, and one that is `C^(n+r)` in both directions induces a `C^n`
+diffeomorphism of their total spaces: the jet bundles do not depend on the bundle beyond its
+isomorphism class.
 
 ## Main definitions and results
 
@@ -54,8 +55,9 @@ jet bundles do not depend on the bundle beyond its isomorphism class.
   of a `C^(n+r)` bundle morphism is a `C^n` section of `Hom(JᵣV, JᵣW)`.
 * `TauCeti.JetBundle.totalSpaceMap` and `TauCeti.JetBundle.totalSpaceDiffeomorph`: the
   prolongation as a map of total spaces, `C^n` when `Φ` is `C^(n+r)`
-  (`TauCeti.JetBundle.contMDiff_totalSpaceMap`), and the diffeomorphism of total spaces induced by
-  a smooth bundle isomorphism.
+  (`TauCeti.JetBundle.contMDiffAt_totalSpaceMap` and
+  `TauCeti.JetBundle.contMDiff_totalSpaceMap`), and the `C^n` diffeomorphism of total spaces
+  induced by a bundle isomorphism that is `C^(n+r)` in both directions.
 * `TauCeti.JetBundle.map_trivial`: the prolongation for trivial bundles over a model space.
 
 ## References
@@ -542,6 +544,26 @@ theorem totalSpaceMap_comp [ContMDiffVectorBundle r G' W' I]
 
 end Order
 
+/-- **The prolongation of a bundle morphism that is `C^(n+r)` at a point is `C^n` over it**: if
+`Φ` is a `C^(n+r)` section of `Hom(V, W)` at `x₀`, then `JᵣΦ : JᵣV → JᵣW` is `C^n` at every
+`r`-jet over `x₀`. -/
+theorem contMDiffAt_totalSpaceMap {n : ℕ∞ω} [IsManifold I (n + r) M]
+    [ContMDiffVectorBundle (n + r) F V I] [ContMDiffVectorBundle (n + r) G W I]
+    {Φ : ∀ y, V y →L[𝕜] W y} {x₀ : M}
+    (hΦ : ContMDiffAt I (I.prod 𝓘(𝕜, F →L[𝕜] G)) (n + r)
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y (Φ y)) x₀) :
+    haveI : IsManifold I r M := .of_le (n := n + r) le_add_self
+    haveI : ContMDiffVectorBundle r F V I := .of_le (n := n + r) le_add_self
+    haveI : ContMDiffVectorBundle r G W I := .of_le (n := n + r) le_add_self
+    ∀ A : TotalSpace (SymmetricJet 𝕜 E F r) (JetBundle I F V r), A.proj = x₀ →
+      ContMDiffAt (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E G r)) n
+        (totalSpaceMap I F G r Φ) A := by
+  have : IsManifold I r M := .of_le (n := n + r) le_add_self
+  have : ContMDiffVectorBundle r F V I := .of_le (n := n + r) le_add_self
+  have : ContMDiffVectorBundle r G W I := .of_le (n := n + r) le_add_self
+  rintro A rfl
+  exact ((contMDiffAt_map hΦ).comp A (contMDiffAt_proj _)).clm_bundle_apply contMDiffAt_id
+
 /-- **The prolongation of a `C^(n+r)` bundle morphism is `C^n` on total spaces**: if `Φ` is a
 `C^(n+r)` section of `Hom(V, W)`, then `JᵣΦ : JᵣV → JᵣW` is `C^n`. -/
 theorem contMDiff_totalSpaceMap {n : ℕ∞ω} [IsManifold I (n + r) M]
@@ -553,69 +575,82 @@ theorem contMDiff_totalSpaceMap {n : ℕ∞ω} [IsManifold I (n + r) M]
     haveI : ContMDiffVectorBundle r F V I := .of_le (n := n + r) le_add_self
     haveI : ContMDiffVectorBundle r G W I := .of_le (n := n + r) le_add_self
     ContMDiff (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E G r)) n
-      (totalSpaceMap I F G r Φ) := by
-  have : IsManifold I r M := .of_le (n := n + r) le_add_self
-  have : ContMDiffVectorBundle r F V I := .of_le (n := n + r) le_add_self
-  have : ContMDiffVectorBundle r G W I := .of_le (n := n + r) le_add_self
-  exact ((contMDiff_map hΦ).comp (contMDiff_proj _)).clm_bundle_apply contMDiff_id
-
-/-! ### Bundle isomorphisms -/
-
-section Diffeomorph
-
-variable [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ G W I]
+      (totalSpaceMap I F G r Φ) :=
+  fun A ↦ contMDiffAt_totalSpaceMap (hΦ A.proj) A rfl
 
 /-- The prolongation of a smooth bundle morphism is smooth on total spaces. -/
-theorem contMDiff_infty_totalSpaceMap {Φ : ∀ y, V y →L[𝕜] W y}
+theorem contMDiff_infty_totalSpaceMap [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I]
+    [ContMDiffVectorBundle ∞ G W I] {Φ : ∀ y, V y →L[𝕜] W y}
     (hΦ : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] G)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y (Φ y))) :
     ContMDiff (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E G r)) ∞
       (totalSpaceMap I F G r Φ) :=
   ((contMDiff_infty_map hΦ).comp (contMDiff_proj _)).clm_bundle_apply contMDiff_id
 
-variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
+/-! ### Bundle isomorphisms -/
+
+section Diffeomorph
+
+variable {m n : ℕ∞ω} [IsManifold I m M] [ContMDiffVectorBundle m F V I]
+  [ContMDiffVectorBundle m G W I] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul 𝕜 (V x)]
 
 variable (I F G r) in
-/-- **A smooth bundle isomorphism induces a diffeomorphism of jet bundles.** If the fibre maps
-`Φ y : V y ≃L[𝕜] W y` and their inverses are smooth sections of `Hom(V, W)` and `Hom(W, V)`, the
-prolongations of `Φ` and of its inverse are mutually inverse smooth maps between the total spaces
-of `JᵣV` and `JᵣW`. -/
-def totalSpaceDiffeomorph (Φ : ∀ y, V y ≃L[𝕜] W y)
-    (hΦ : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] G)) ∞
+/-- **A `C^(n+r)` bundle isomorphism induces a `C^n` diffeomorphism of the bundles of `r`-jets.**
+If the fibre maps `Φ y : V y ≃L[𝕜] W y` and their inverses are `C^m` sections of `Hom(V, W)` and
+`Hom(W, V)` with `n + r ≤ m`, the prolongations of `Φ` and of its inverse are mutually inverse
+`C^n` maps between the total spaces of `JᵣV` and `JᵣW`. For `m = n = ∞` this is the diffeomorphism
+induced by a smooth bundle isomorphism, and for `m = n = ω` it is the analytic one. -/
+def totalSpaceDiffeomorph (hnm : n + r ≤ m) (Φ : ∀ y, V y ≃L[𝕜] W y)
+    (hΦ : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] G)) m
       (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y
         (Φ y : V y →L[𝕜] W y)))
-    (hΦ' : ContMDiff I (I.prod 𝓘(𝕜, G →L[𝕜] F)) ∞
+    (hΦ' : ContMDiff I (I.prod 𝓘(𝕜, G →L[𝕜] F)) m
       (fun y ↦ TotalSpace.mk' (G →L[𝕜] F) (E := fun y ↦ W y →L[𝕜] V y) y
         ((Φ y).symm : W y →L[𝕜] V y))) :
-    TotalSpace (SymmetricJet 𝕜 E F r) (JetBundle I F V r) ≃ₘ⟮I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r),
-      I.prod 𝓘(𝕜, SymmetricJet 𝕜 E G r)⟯ TotalSpace (SymmetricJet 𝕜 E G r) (JetBundle I G W r) where
-  toFun := totalSpaceMap I F G r fun y ↦ (Φ y : V y →L[𝕜] W y)
-  invFun := totalSpaceMap I G F r fun y ↦ ((Φ y).symm : W y →L[𝕜] V y)
-  left_inv A := by
-    have hr : (r : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top (a := (r : ℕ∞))
-    rw [← Function.comp_apply (f := totalSpaceMap I G F r _),
-      ← totalSpaceMap_comp (hΦ.of_le hr) (hΦ'.of_le hr)]
-    simp only [ContinuousLinearEquiv.coe_symm_comp_coe, totalSpaceMap_id, id_eq]
-  right_inv A := by
-    have hr : (r : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top (a := (r : ℕ∞))
-    rw [← Function.comp_apply (f := totalSpaceMap I F G r _),
-      ← totalSpaceMap_comp (hΦ'.of_le hr) (hΦ.of_le hr)]
-    simp only [ContinuousLinearEquiv.coe_comp_coe_symm, totalSpaceMap_id, id_eq]
-  contMDiff_toFun := contMDiff_infty_totalSpaceMap hΦ
-  contMDiff_invFun := contMDiff_infty_totalSpaceMap hΦ'
+    haveI : IsManifold I r M := .of_le (n := m) (le_add_self.trans hnm)
+    haveI : ContMDiffVectorBundle r F V I := .of_le (n := m) (le_add_self.trans hnm)
+    haveI : ContMDiffVectorBundle r G W I := .of_le (n := m) (le_add_self.trans hnm)
+    TotalSpace (SymmetricJet 𝕜 E F r) (JetBundle I F V r)
+      ≃ₘ^n⟮I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r), I.prod 𝓘(𝕜, SymmetricJet 𝕜 E G r)⟯
+        TotalSpace (SymmetricJet 𝕜 E G r) (JetBundle I G W r) :=
+  haveI : IsManifold I r M := .of_le (n := m) (le_add_self.trans hnm)
+  haveI : ContMDiffVectorBundle r F V I := .of_le (n := m) (le_add_self.trans hnm)
+  haveI : ContMDiffVectorBundle r G W I := .of_le (n := m) (le_add_self.trans hnm)
+  haveI : IsManifold I (n + r) M := .of_le hnm
+  haveI : ContMDiffVectorBundle (n + r) F V I := .of_le hnm
+  haveI : ContMDiffVectorBundle (n + r) G W I := .of_le hnm
+  { toFun := totalSpaceMap I F G r fun y ↦ (Φ y : V y →L[𝕜] W y)
+    invFun := totalSpaceMap I G F r fun y ↦ ((Φ y).symm : W y →L[𝕜] V y)
+    left_inv A := by
+      rw [← Function.comp_apply (f := totalSpaceMap I G F r _), ← totalSpaceMap_comp
+        (hΦ.of_le (le_add_self.trans hnm)) (hΦ'.of_le (le_add_self.trans hnm))]
+      simp only [ContinuousLinearEquiv.coe_symm_comp_coe, totalSpaceMap_id, id_eq]
+    right_inv A := by
+      rw [← Function.comp_apply (f := totalSpaceMap I F G r _), ← totalSpaceMap_comp
+        (hΦ'.of_le (le_add_self.trans hnm)) (hΦ.of_le (le_add_self.trans hnm))]
+      simp only [ContinuousLinearEquiv.coe_comp_coe_symm, totalSpaceMap_id, id_eq]
+    contMDiff_toFun := contMDiff_totalSpaceMap (hΦ.of_le hnm)
+    contMDiff_invFun := contMDiff_totalSpaceMap (hΦ'.of_le hnm) }
 
 /-- The diffeomorphism induced by a bundle isomorphism acts as its prolongation. -/
 @[simp]
-theorem coe_totalSpaceDiffeomorph (Φ : ∀ y, V y ≃L[𝕜] W y) (hΦ hΦ') :
-    ⇑(totalSpaceDiffeomorph I F G r Φ hΦ hΦ') =
+theorem coe_totalSpaceDiffeomorph (hnm : n + r ≤ m) (Φ : ∀ y, V y ≃L[𝕜] W y) (hΦ hΦ') :
+    haveI : IsManifold I r M := .of_le (n := m) (le_add_self.trans hnm)
+    haveI : ContMDiffVectorBundle r F V I := .of_le (n := m) (le_add_self.trans hnm)
+    haveI : ContMDiffVectorBundle r G W I := .of_le (n := m) (le_add_self.trans hnm)
+    ⇑(totalSpaceDiffeomorph I F G r hnm Φ hΦ hΦ') =
       totalSpaceMap I F G r fun y ↦ (Φ y : V y →L[𝕜] W y) :=
   (rfl)
 
 /-- The inverse of the diffeomorphism induced by a bundle isomorphism acts as the prolongation of
 the inverse isomorphism. -/
 @[simp]
-theorem coe_symm_totalSpaceDiffeomorph (Φ : ∀ y, V y ≃L[𝕜] W y) (hΦ hΦ') :
-    ⇑(totalSpaceDiffeomorph I F G r Φ hΦ hΦ').symm =
+theorem coe_symm_totalSpaceDiffeomorph (hnm : n + r ≤ m) (Φ : ∀ y, V y ≃L[𝕜] W y) (hΦ hΦ') :
+    haveI : IsManifold I r M := .of_le (n := m) (le_add_self.trans hnm)
+    haveI : ContMDiffVectorBundle r F V I := .of_le (n := m) (le_add_self.trans hnm)
+    haveI : ContMDiffVectorBundle r G W I := .of_le (n := m) (le_add_self.trans hnm)
+    ⇑(totalSpaceDiffeomorph I F G r hnm Φ hΦ hΦ').symm =
       totalSpaceMap I G F r fun y ↦ ((Φ y).symm : W y →L[𝕜] V y) :=
   (rfl)
 
