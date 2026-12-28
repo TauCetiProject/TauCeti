@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Nat.Even
 public import Mathlib.Algebra.Ring.Parity
 
 /-!
@@ -22,7 +21,8 @@ then it is invertible, with inverse `-s`.
 
 ## Main declarations
 
-* `TauCeti.GradedObject.oddScalar`: the scalar.
+* `TauCeti.GradedObject.oddScalar`: the scalar, with its values `oddScalar_of_even_left`,
+  `oddScalar_of_even_right` and `oddScalar_of_odd`.
 * `TauCeti.GradedObject.oddScalar_hexagon`: the hexagon equation.
 
 ## References
@@ -56,6 +56,18 @@ theorem oddScalar_comm (s : R) (n m : ℕ) : oddScalar s n m = oddScalar s m n :
 theorem oddScalar_congr (s : R) {n n' m m' : ℕ} (hn : Even n ↔ Even n') (hm : Even m ↔ Even m') :
     oddScalar s n m = oddScalar s n' m' := by
   simp only [oddScalar_def, hn, hm]
+
+@[simp]
+theorem oddScalar_of_even_left (s : R) {n : ℕ} (hn : Even n) (m : ℕ) : oddScalar s n m = 1 := by
+  rw [oddScalar_def, ite_eq_left (.inl hn)]
+
+@[simp]
+theorem oddScalar_of_even_right (s : R) (n : ℕ) {m : ℕ} (hm : Even m) : oddScalar s n m = 1 := by
+  rw [oddScalar_def, ite_eq_left (.inr hm)]
+
+@[simp]
+theorem oddScalar_of_odd (s : R) {n m : ℕ} (hn : Odd n) (hm : Odd m) : oddScalar s n m = s := by
+  rw [oddScalar_def, ite_eq_right (by simp [hn, hm])]
 
 @[simp]
 theorem oddScalar_one (n m : ℕ) : oddScalar (1 : R) n m = 1 := by

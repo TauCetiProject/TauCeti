@@ -85,11 +85,9 @@ theorem inv_mul_jonesDelta_add (a : Rˣ) :
 /-- If `s ^ 2 = -1`, then the loop value of `s * a` is the opposite of that of `a`. -/
 theorem jonesDelta_mul_of_sq_eq_neg_one {s : Rˣ} (hs : (s : R) ^ 2 = -1) (a : Rˣ) :
     jonesDelta (s * a) = -jonesDelta a := by
-  have hs' : ((s⁻¹ : Rˣ) : R) ^ 2 = -1 := by
-    have h : s ^ 2 = -1 := Units.ext (by simpa using hs)
-    rw [← Units.val_pow_eq_pow_val, inv_pow, h, inv_neg, inv_one, Units.val_neg, Units.val_one]
-  simp only [jonesDelta_def, mul_inv, Units.val_mul, mul_pow, hs, hs']
-  ring
+  have h : s ^ 2 = -1 := Units.val_eq_neg_one.mp (by rw [Units.val_pow_eq_pow_val, hs])
+  simp only [jonesDelta_eq_neg_sq_add_inv_sq, mul_pow, h, neg_one_mul, inv_neg, Units.val_neg,
+    neg_add]
 
 /-- If `s ^ 2 = -1` and `δ` is the opposite of the loop value of `a`, then `δ` is the loop value of
 `s * a`. -/
