@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.Length
 public import TauCeti.Geometry.Lie.Subgroup.Weyl.RootPairing
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Weyl
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Reflection
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 
@@ -72,6 +73,8 @@ This file joins the two by realizing the abstract Weyl group of `P^∨` in the g
 
 * `TauCeti.IsRootPlane.exists_forall_weylOrbitPoint_eq_reflection`: the rank-one reflection of a
   root plane of `t`, read in `t`.
+* `TauCeti.IsRootPlane.exists_forall_tangentAd_eq_sub_smul`: the same reflection is `Ad_n` on `t`
+  for some `n ∈ G`, for a root plane of any bilinear form.
 
 In the namespace `TauCeti.IsRootPlaneDecomposition`:
 
@@ -168,6 +171,33 @@ theorem _root_.TauCeti.IsRootPlane.exists_forall_weylOrbitPoint_eq_reflection
       Module.reflection_apply, weylOrbitPoint_one]
     simp only [Submodule.coe_sub, Submodule.coe_smul, map_sub, map_smul,
       coe_equivLieSubalgebraOfSubgroup_symm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+include ht in
+/-- **The reflection of a root is an adjoint transformation of `t`.** Let `T` be a maximal torus of
+a compact Lie group and `B` any bilinear form on `𝔤`. For a nonzero root plane with nonzero root `a`
+of the image `t` of the Lie algebra of `T` there are `c ∈ t` with `a(c) = 2` and `n ∈ G` with
+`Ad_n q = q - a(q) c` for all `q ∈ t`. -/
+theorem _root_.TauCeti.IsRootPlane.exists_forall_tangentAd_eq_sub_smul
+    (hT : IsMaximalTorus T) {a : Dual ℝ t}
+    {V : Submodule ℝ (GroupLieAlgebra I G)} {K : End ℝ V} (h : IsRootPlane B t a V K)
+    (ha : a ≠ 0) (hV : V ≠ ⊥) :
+    ∃ c : t, a c = 2 ∧ ∃ n : G, ∀ q : t,
+      tangentAd (I := I) n (q : GroupLieAlgebra I G) = q - a q • (c : GroupLieAlgebra I G) := by
+  -- The root plane is one for a positive definite invariant form.
+  obtain ⟨B₀, hB₀, hB₀s, hB₀p, -⟩ :=
+    exists_bilinForm_isInvariantForm_adjointRepresentation (I := I) (G := G)
+  have hB₀i := lieInvariant_of_isInvariantForm_adjointRepresentation hB₀
+  obtain ⟨c, hc, -, w, hw⟩ :=
+    (h.of_lieInvariant ha hB₀i).exists_forall_weylOrbitPoint_eq_reflection ht hT hB₀s
+      (B₀.posDef_toQuadraticMap_iff.2 hB₀p) hB₀i ha hV
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
+  refine ⟨c, hc, n, fun q ↦ ?_⟩
+  have := congrArg Subtype.val (hw (equivLieSubalgebraOfSubgroup ht q))
+  simp only [coe_weylOrbitPoint, Subgroup.coe_weylAdjointRepresentation_mk_apply,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, coe_equivLieSubalgebraOfSubgroup,
+    LieEquiv.apply_symm_apply, weylOrbitPoint_one, LinearEquiv.symm_apply_apply,
+    Module.reflection_apply] at this
+  simpa using this
 
 variable [Finite ι] (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
   (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant (GroupLieAlgebra I G))

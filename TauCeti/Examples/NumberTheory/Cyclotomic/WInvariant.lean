@@ -7,7 +7,9 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+public import TauCeti.NumberTheory.Cyclotomic.WInvariant.LocalField
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
+public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.GaussianField
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import Mathlib.NumberTheory.Cyclotomic.Gal
@@ -35,11 +37,16 @@ import TauCeti.RingTheory.RootsOfUnity.Eighth
 * `W_1(ℚ(i))` and `W_2(ℚ(i))` have `2`-primary parts of orders `4` and `8`, and `w_2(ℚ(i)) = 24`.
 * `W_1(ℚ(√-2))` and `W_2(ℚ(√-2))` have `2`-primary parts of orders `2` and `8`. As `ℚ(√-2, i)`
   contains the eighth roots of unity, the formula for exceptional fields would give `16` for `W_2`.
+* For the `p`-adic numbers, `w_2(ℚ_3) = (3² - 1) · 3 = 24`, and `w_2(ℚ_p) = p² - 1` for `p ≥ 5`.
+  The `3`-primary part of `W_6(ℚ_3)` has order `9`, and the `p`-primary part of `W_1(ℚ_p)` is
+  trivial for `p` odd.
+* For an unramified extension `L` of `ℚ_p`, the `p`-primary part of `W_2(L)` has the same order as
+  for `ℚ_p`, namely `3` if `p = 3` and `1` if `p ≥ 5`.
 -/
 
 public section
 
-open TauCeti.WInvariant TauCeti.Examples.CyclotomicExceptional
+open TauCeti.WInvariant TauCeti.Examples.CyclotomicExceptional ValuativeRel
 
 namespace TauCeti.Examples.WInvariant
 
@@ -52,13 +59,15 @@ theorem natCard_primary_two_three : Nat.card (primary ℚ (AlgebraicClosure ℚ)
   rw [natCard_primary_rat _ (by norm_num) two_ne_zero, ite_eq_left (by norm_num),
     padicValInt.eq_zero_of_not_dvd (by norm_num), add_zero, pow_one]
 
+private theorem padicValInt_three_six : padicValInt 3 6 = 1 := by
+  rw [show (6 : ℤ) = 3 * 2 by norm_num, padicValInt.mul (by norm_num) (by norm_num),
+    show padicValInt 3 3 = 1 from padicValInt_self,
+    padicValInt.eq_zero_of_not_dvd (by norm_num)]
+
 /-- The `3`-primary part of `W_6(ℚ)` has order `9`, as `3` divides `6`. -/
 theorem natCard_primary_six_three : Nat.card (primary ℚ (AlgebraicClosure ℚ) 6 3) = 9 := by
-  have h : padicValInt 3 6 = 1 := by
-    rw [show (6 : ℤ) = 3 * 2 by norm_num, padicValInt.mul (by norm_num) (by norm_num),
-      show padicValInt 3 3 = 1 from padicValInt_self,
-      padicValInt.eq_zero_of_not_dvd (by norm_num)]
-  rw [natCard_primary_rat _ (by norm_num) (by norm_num), ite_eq_left (by norm_num), h]
+  rw [natCard_primary_rat _ (by norm_num) (by norm_num), ite_eq_left (by norm_num),
+    padicValInt_three_six]
   norm_num
 
 /-- The number `w_2(ℚ)` is divisible by `8`, as `Gal(ℚ(μ₈) / ℚ)` has exponent `2`. -/
@@ -184,5 +193,58 @@ theorem natCard_primary_sqrtNegTwo_two_two :
   norm_num
 
 end SqrtNegTwo
+
+section LocalField
+
+/-- The number `w_2(ℚ_3)` is `(3 ^ 2 - 1) * 3 = 24`. -/
+theorem wInvariant_two_ratPadic_three : wInvariant ℚ_[3] (AlgebraicClosure ℚ_[3]) 2 = 24 := by
+  rw [wInvariant_ratPadic _ (by norm_num), ite_eq_left (by norm_num),
+    padicValInt.eq_zero_of_not_dvd (by norm_num)]
+  norm_num
+
+/-- For `p ≥ 5` the number `w_2(ℚ_p)` is `p ^ 2 - 1`, as `p - 1` does not divide `2`. -/
+theorem wInvariant_two_ratPadic {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) :
+    wInvariant ℚ_[p] (AlgebraicClosure ℚ_[p]) 2 = p ^ 2 - 1 := by
+  have h : ¬ ((p - 1 : ℕ) : ℤ) ∣ 2 := fun h ↦ by
+    have := Int.le_of_dvd two_pos h
+    omega
+  rw [wInvariant_ratPadic _ (by omega), ite_eq_right h]
+  simp
+
+/-- The `3`-primary part of `W_6(ℚ_3)` has order `9`, as for `ℚ`. -/
+theorem natCard_primary_six_ratPadic_three :
+    Nat.card (primary ℚ_[3] (AlgebraicClosure ℚ_[3]) 6 3) = 9 := by
+  rw [natCard_primary_ratPadic _ (by norm_num) (by norm_num), ite_eq_left (by norm_num),
+    padicValInt_three_six]
+  norm_num
+
+/-- The `p`-primary part of `W_1(ℚ_p)` is trivial for `p` odd: `ℚ_p` contains no root of unity of
+order `p`. -/
+theorem natCard_primary_one_ratPadic {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2) :
+    Nat.card (primary ℚ_[p] (AlgebraicClosure ℚ_[p]) 1 p) = 1 := by
+  rw [natCard_primary_ratPadic _ hp2 one_ne_zero, ite_eq_right]
+  have := hp.out.two_le
+  exact fun h ↦ hp2 (by have := Int.le_of_dvd one_pos h; omega)
+
+/-- For an unramified extension `L` of `ℚ_p`, where `p` is odd, the `p`-primary part of `W_2(L)` has
+order `3` if `p = 3`, and is trivial if `p ≥ 5`. -/
+theorem natCard_primary_two_of_isUnramified {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2) (L : Type*)
+    [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+    [Algebra ℚ_[p] L] [ValuativeExtension ℚ_[p] L] [IsUnramified ℚ_[p] L] (K : Type*) [Field K]
+    [Algebra L K] [Normal L K] [∀ n, HasEnoughRootsOfUnity K (p ^ n)] :
+    Nat.card (primary L K 2 p) = if p = 3 then 3 else 1 := by
+  have hL : Irreducible (p : 𝒪[L]) := by
+    simpa using IsUnramified.irreducible_algebraMap (L := L) (Padic.irreducible_natCast_self p)
+  rw [natCard_primary_of_irreducible_natCast hp2 hL two_ne_zero]
+  split_ifs with hdvd h3 h3
+  · subst h3
+    rw [padicValInt.eq_zero_of_not_dvd (by norm_num), add_zero, pow_one]
+  · have := Int.le_of_dvd two_pos hdvd
+    have := hp.out.two_le
+    omega
+  · exact absurd (by subst h3; norm_num) hdvd
+  · rfl
+
+end LocalField
 
 end TauCeti.Examples.WInvariant
