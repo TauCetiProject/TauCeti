@@ -7,8 +7,9 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
-import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Composition and the convolution product of bialgebra morphisms
@@ -24,6 +25,13 @@ homomorphisms, so that they can be moved through finite products.
 * `BialgHom.convPostcomp`: composition with a bialgebra morphism `A → B`.
 * `BialgHom.convPrecomp`: composition with a bialgebra morphism `D → C`.
 * `BialgHom.convBaseChange`: scalar extension along `R → S`.
+
+## Main results
+
+* `BialgHom.toConv_toAlgHom_unitBialgHom_comp_counitBialgHom`: the trivial morphism is the unit for
+  convolution.
+* `BialgHom.mapDomain_id_pow`, `BialgHom.comp_id_pow`: the `n`-th convolution power of the identity
+  of `C` is the coordinate map of the `n`-th power map of the commutative monoid scheme `Spec C`.
 -/
 
 public section
@@ -37,6 +45,13 @@ variable {R A B C D : Type*} [CommSemiring R]
   [CommSemiring A] [Bialgebra R A] [CommSemiring B] [Bialgebra R B]
   [Semiring C] [Bialgebra R C] [Coalgebra.IsCocomm R C]
   [Semiring D] [Bialgebra R D] [Coalgebra.IsCocomm R D]
+
+/-- The algebra morphism underlying the trivial bialgebra morphism is the convolution unit. -/
+@[simp↓]
+theorem toConv_toAlgHom_unitBialgHom_comp_counitBialgHom {C : Type*} [Semiring C] [Bialgebra R C] :
+    toConv ((Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R C)).toAlgHom = 1 := by
+  rw [← ofConv_toConv ((Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R C)),
+    ← convOne_def, toAlgHom_convOne]
 
 variable (R C A) in
 /-- Forgetting the coalgebra structure, as a homomorphism of convolution monoids. -/
@@ -57,7 +72,8 @@ variable (C) in
 monoids. -/
 def convPostcomp (g : A →ₐc[R] B) : WithConv (C →ₐc[R] A) →* WithConv (C →ₐc[R] B) where
   toFun f := toConv (g.comp f.ofConv)
-  map_one' := by ext; simpa using AlgHomClass.commutes g _
+  map_one' := by
+    rw [convOne_def, convOne_def, ofConv_toConv, comp_unitBialgHom_comp_counitBialgHom]
   map_mul' f₁ f₂ := convToAlgHom_injective <| by
     have h (f : WithConv (C →ₐc[R] A)) : convToAlgHom R B C (toConv (g.comp f.ofConv)) =
         (AlgHom.mapValue g.toAlgHom).comp (convToAlgHom R A C) f := by simp [comp_toAlgHom]
@@ -68,11 +84,13 @@ theorem convPostcomp_apply (g : A →ₐc[R] B) (f : WithConv (C →ₐc[R] A)) 
     convPostcomp C g f = toConv (g.comp f.ofConv) := (rfl)
 
 omit [Coalgebra.IsCocomm R C] [Coalgebra.IsCocomm R D] in
-/-- The composite of the convolution unit with a bialgebra morphism is the convolution unit. -/
+/-- The composite of the convolution unit with a bialgebra morphism is the convolution unit. This is
+`BialgHom.unitBialgHom_comp_counitBialgHom_comp` for the trivial morphism in the form `1`, in which
+it occurs for instance as the trivial cocharacter. -/
 @[simp]
 theorem convOne_comp (g : D →ₐc[R] C) :
     (1 : WithConv (C →ₐc[R] A)).ofConv.comp g = (1 : WithConv (D →ₐc[R] A)).ofConv := by
-  ext; simp
+  rw [convOne_def, convOne_def, ofConv_toConv, unitBialgHom_comp_counitBialgHom_comp]
 
 variable (A) in
 /-- Composition with a fixed bialgebra morphism `g : D → C`, as a homomorphism of convolution
@@ -109,5 +127,27 @@ theorem convBaseChange_apply (S : Type*) [CommSemiring S] [Algebra R S]
     (f : WithConv (C →ₐc[R] A)) :
     convBaseChange A C S f =
       toConv (Bialgebra.TensorProduct.map (BialgHom.id S S) f.ofConv) := (rfl)
+
+section PowerMap
+
+variable {C : Type*} [CommSemiring C] [Bialgebra R C] [Coalgebra.IsCocomm R C]
+
+/-- The `n`-th convolution power of the identity of `C` is the coordinate map of the `n`-th power
+map: on the points of the commutative monoid scheme `Spec C` it induces `z ↦ z ^ n`. -/
+theorem mapDomain_id_pow {S : Type*} [CommSemiring S] [Algebra R S] (n : ℕ)
+    (z : WithConv (C →ₐ[R] S)) :
+    mapDomain (toConv (BialgHom.id R C) ^ n).ofConv z = z ^ n := by
+  refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
+  rw [mapDomain_apply_apply, ← AlgHom.ofConv_convPow_id_apply, ← id_toAlgHom,
+    ← ofConv_toConv (BialgHom.id R C), ← toAlgHom_convPow]
+  simp
+
+/-- Composition of a bialgebra morphism with the `n`-th convolution power of the identity is its
+`n`-th convolution power. -/
+theorem comp_id_pow (f : C →ₐc[R] A) (n : ℕ) :
+    toConv (f.comp (toConv (BialgHom.id R C) ^ n).ofConv) = toConv f ^ n := by
+  rw [← convPostcomp_apply, map_pow, convPostcomp_apply, ofConv_toConv, comp_id]
+
+end PowerMap
 
 end BialgHom

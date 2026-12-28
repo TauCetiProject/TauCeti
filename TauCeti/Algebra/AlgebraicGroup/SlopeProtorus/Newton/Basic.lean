@@ -20,6 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -307,6 +308,16 @@ theorem newtonHom_comp_map {H' : Type*} [Semiring H'] [Bialgebra E H'] (f : H' �
   rw [hf, ← BialgHom.coe_tensorProduct_map_id] at hx'
   rw [BialgHom.comp_apply, newtonHom_apply_of_mem hπ hσπ h hx', newtonHom_apply_of_mem hπ hσπ h' hx,
     CoalgHomClass.counit_comp_apply]
+
+/-- **The Newton morphism of a power**, for a commutative group: `ν_{b ^ n} = n ν_b`. -/
+theorem newtonHom_pow {H : Type*} [CommSemiring H] [Bialgebra E H] [Coalgebra.IsCocomm E H]
+    {b : WithConv (H →ₐ[E] L)}
+    (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) (n : ℕ)
+    (h' : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ (b ^ n)).slopeSpace π)) :
+    newtonHom hπ hσπ h' = (scale L n).comp (newtonHom hπ hσπ h) := by
+  have hb := BialgHom.mapDomain_id_pow n b
+  rw [← newtonHom_congr hπ hσπ h' hb (hb ▸ h'), ← newtonHom_comp_map hπ hσπ h,
+    comp_tensorProduct_map_id_pow]
 
 /-- **Functoriality of the Newton morphism**, on elements. -/
 theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [Bialgebra E H'] (f : H' →ₐc[E] H)
