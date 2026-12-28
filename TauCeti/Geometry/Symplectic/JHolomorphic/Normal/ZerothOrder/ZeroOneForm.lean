@@ -192,9 +192,9 @@ theorem exists_contMDiffSection_compatibleTangentSpace_normalClass_mfderiv_eq
   have hu (i : Fin m) : ContMDiff 𝓘(ℝ, ℂ) I'.tangent ∞ fun x ↦ TotalSpace.mk' V (f x) (u i x) :=
     (f.contMDiff.contMDiff_tangentMap hm).comp (t i).contMDiff
   let c (i : Fin m) (x : S) : ℝ := σ.flat (f x) (J.toEndomorphism (f x) (u i x)) (u i x)
-  have hc (i : Fin m) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ (c i) := fun x ↦ by
-    simpa [c, SmoothTwoForm.flat_apply] using (contMDiffAt_totalSpace_iff.1 (σ.contMDiffAt_eval₂
-      (((J.toEndomorphism.contMDiff.comp f.contMDiff) x).clm_bundle_apply (hu i x)) (hu i x))).2
+  have hc (i : Fin m) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ (c i) := by
+    simpa only [c, SmoothTwoForm.flat_apply] using σ.contMDiff_apply (fun x ↦
+      ((J.toEndomorphism.contMDiff.comp f.contMDiff) x).clm_bundle_apply (hu i x)) (hu i)
   let ρ (x : S) : ℝ := ∑ i, c i x ^ 2
   have hρ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ ρ := contMDiff_finsetSum fun i _ ↦ (hc i).pow 2
   -- Compatible variations with `T i (u i) = c i ^ 2 • w i`, for the representatives `w i` of

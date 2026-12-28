@@ -104,20 +104,16 @@ theorem Compatible.exists_contMDiffSection_compatibleTangentSpace_apply_eq_sq_sm
   have hJu : ContMDiff I₀ I.tangent ∞ fun x ↦
       TotalSpace.mk' E (f x) (J.toEndomorphism (f x) (u x)) := fun x ↦
     ((J.toEndomorphism.contMDiff.comp hfs) x).clm_bundle_apply (hu x)
-  have hσs {v v' : ∀ x, TangentSpace I (f x)}
-      (hv : ContMDiff I₀ I.tangent ∞ fun x ↦ TotalSpace.mk' E (f x) (v x))
-      (hv' : ContMDiff I₀ I.tangent ∞ fun x ↦ TotalSpace.mk' E (f x) (v' x)) :
-      ContMDiff I₀ 𝓘(ℝ) ∞ fun x ↦ σ.flat (f x) (v x) (v' x) := fun x ↦ by
-    simpa [flat_apply] using (contMDiffAt_totalSpace_iff.1 (σ.contMDiffAt_eval₂ (hv x) (hv' x))).2
   -- The rank-one endomorphism `σ(J u, ·) z` whose compatible part sends `u` to `c² w`.
   let z (x : N) : TangentSpace I (f x) :=
     (4 * σ.flat (f x) (J.toEndomorphism (f x) (u x)) (u x)) • w x +
       ((-2 * σ.flat (f x) (w x) (u x)) • J.toEndomorphism (f x) (u x) +
         (2 * σ.flat (f x) (w x) (J.toEndomorphism (f x) (u x))) • u x)
-  have hz : ContMDiff I₀ I.tangent ∞ fun x ↦ TotalSpace.mk' E (f x) (z x) :=
-    ((contMDiff_const.mul (hσs hJu hu)).smul_totalSpace hw).add_sectionAlong
-      (((contMDiff_const.mul (hσs hw hu)).smul_totalSpace hJu).add_sectionAlong
-        ((contMDiff_const.mul (hσs hw hJu)).smul_totalSpace hu))
+  have hz : ContMDiff I₀ I.tangent ∞ fun x ↦ TotalSpace.mk' E (f x) (z x) := by
+    simp only [z, flat_apply]
+    exact ((contMDiff_const.mul (σ.contMDiff_apply hJu hu)).smul_totalSpace hw).add_sectionAlong
+      (((contMDiff_const.mul (σ.contMDiff_apply hw hu)).smul_totalSpace hJu).add_sectionAlong
+        ((contMDiff_const.mul (σ.contMDiff_apply hw hJu)).smul_totalSpace hu))
   have hT : ContMDiff I₀ (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ fun x ↦
       TotalSpace.mk' (E →L[ℝ] E) (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) (f x)
         ((σ.flat (f x) (J.toEndomorphism (f x) (u x))).smulRight (z x)) := fun x ↦
@@ -151,9 +147,9 @@ theorem Compatible.exists_contMDiffSection_compatibleTangentSpace_apply_eq
   have hfs : ContMDiff I₀ I ∞ f := fun x ↦ (contMDiffAt_totalSpace_iff.1 (hu x)).1
   have hc0 (x : N) := (h₀.tames.flat_toEndomorphism_apply_neg (hu0 x)).ne
   have hc : ContMDiff I₀ 𝓘(ℝ) ∞ fun x ↦
-      σ.flat (f x) (J.toEndomorphism (f x) (u x)) (u x) := fun x ↦ by
-    simpa [flat_apply] using (contMDiffAt_totalSpace_iff.1 (σ.contMDiffAt_eval₂
-      (((J.toEndomorphism.contMDiff.comp hfs) x).clm_bundle_apply (hu x)) (hu x))).2
+      σ.flat (f x) (J.toEndomorphism (f x) (u x)) (u x) := by
+    simpa only [flat_apply] using σ.contMDiff_apply
+      (fun x ↦ ((J.toEndomorphism.contMDiff.comp hfs) x).clm_bundle_apply (hu x)) hu
   -- Divide `w` by the square of the nowhere vanishing function `σ(J u, u)`.
   obtain ⟨S, hS, hSu, -⟩ :=
     h₀.exists_contMDiffSection_compatibleTangentSpace_apply_eq_sq_smul hf himm hcl hu
