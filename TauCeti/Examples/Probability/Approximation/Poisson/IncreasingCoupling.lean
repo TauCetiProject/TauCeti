@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Examples
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
@@ -82,18 +81,13 @@ theorem variance_sub_intensity_add_pi_bernoulliMeasure :
         intensity (Measure.pi fun i ↦ bernoulliMeasure true false (p i)) +
       2 * ∑ i, (Measure.pi fun i ↦ bernoulliMeasure true false (p i)).real {x | x i = true} ^ 2 =
         ∑ i, (p i : ℝ) ^ 2 := by
-  have hvar : variance (fun x ↦ (occurrences x : ℝ))
-      (Measure.pi fun i ↦ bernoulliMeasure true false (p i)) = ∑ i, (p i : ℝ) * (1 - p i) := by
-    have hocc : (fun x : ι → Bool ↦ (occurrences x : ℝ)) = ∑ i, fun x ↦ ((x i).toNat : ℝ) := by
-      funext x
-      simp [occurrences_eq_sum_toNat]
-    rw [hocc, variance_sum_pi (X := fun _ (b : Bool) ↦ (b.toNat : ℝ)) fun _ ↦ .of_discrete]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [TauCeti.Probability.variance_bernoulliMeasure]
-    simp
-  simp only [hvar, coe_intensity, measureReal_pi_bernoulliMeasure_eval_eq_true, Finset.mul_sum,
-    ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
+  classical
+  rw [variance_occurrences_sub_intensity_add_eq]
+  simp only [measureReal_pi_bernoulliMeasure_eval_eq_true]
+  rw [Finset.sum_eq_zero, zero_add]
+  intro q hq
+  rw [measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true p
+    (Finset.mem_offDiag.1 hq).2.2, sub_self]
 
 /-- The bound for increasing couplings, applied to independent indicators, is the bound of Barbour
 and Hall: the number of successes is within `2 (1 - e^(-λ)) / λ · ∑ pᵢ²` of `Po(λ)`. -/
