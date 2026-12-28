@@ -35,7 +35,7 @@ trees of the multigraph, one for each choice of a square over each of its edges.
   Smith network, weighted by their conductances, have the same total weight.
 * `TauCeti.RectTiling.card_spanningTree_smithMultigraph`: for a tiling by squares, the total weight
   of the spanning trees of the Smith network is the number of spanning trees of the multigraph.
-* `TauCeti.RectTiling.card_spanningTree_image_eq_smithMultigraph`: for a tiling by squares, the
+* `TauCeti.RectTiling.card_spanningTree_smithMultigraph_image_eq`: for a tiling by squares, the
   weight of a single spanning tree of the network is the number of spanning trees of the multigraph
   over it.
 * `TauCeti.RectTiling.smithMultigraph_connected`: the Smith multigraph is connected.
@@ -76,7 +76,7 @@ theorem sum_prod_ofEndsEdges_smithMultigraph [Fintype D.smithMultigraph.Spanning
 /-- **The spanning trees over a tree of the network.** For a tiling by squares, the weight of a
 spanning tree `F` of the Smith network, the product of the conductances of its edges, is the number
 of spanning trees of the Smith multigraph whose squares join the pairs of segments in `F`. -/
-theorem card_spanningTree_image_eq_smithMultigraph (hsq : ∀ i, D.a i = D.b i)
+theorem card_spanningTree_smithMultigraph_image_eq (hsq : ∀ i, D.a i = D.b i)
     {F : Finset (Sym2 D.SmithVertex)} (hF : F ∈ D.smithNetwork.graph.spanningTrees) :
     (Nat.card {T : D.smithMultigraph.SpanningTree //
       T.ofEndsEdges.image (fun i => s(D.topOf i, D.bottomOf i)) = F} : ℝ) =

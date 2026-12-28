@@ -67,37 +67,46 @@ private theorem isTree_restrict_ofEnds_iff (S : Set E)
     ((ofEnds src tgt).restrict {d | d.1 ∈ S} hS).IsTree ↔ (∀ e ∈ S, src e ≠ tgt e) ∧
       S.InjOn (fun e => s(src e, tgt e)) ∧
       (fromEdgeSet ((fun e => s(src e, tgt e)) '' S)).IsTree := by
-  rw [isTree_iff_isTree_fromEdgeSet]
+  rw [isTree_iff_isTree_supportGraph_univ]
+  -- `restrict` and `ofEnds` are abbreviations, so `simp` reduces their sources without a lemma.
+  simp only [restrict_tgt]
+  -- The two darts along an edge join its ends, in one direction or the other.
   have hends (d : E × Bool) :
       s((ofEnds src tgt).src d, (ofEnds src tgt).tgt d) = s(src d.1, tgt d.1) := by
-    obtain ⟨e, _ | _⟩ := d
-    · exact Sym2.eq_swap
-    · rfl
-  have hloop : (∀ d : {d : E × Bool | d.1 ∈ S}, ((ofEnds src tgt).restrict _ hS).src d ≠
-      ((ofEnds src tgt).restrict _ hS).tgt d) ↔ ∀ e ∈ S, src e ≠ tgt e := by
-    refine ⟨fun h e he => h ⟨(e, true), he⟩, fun h d => ?_⟩
+    obtain ⟨e, _ | _⟩ := d <;> simp [Sym2.eq_swap]
+  have hloop : (∀ d : ((ofEnds src tgt).restrict {d | d.1 ∈ S} hS).E,
+      (ofEnds src tgt).src d.val ≠ (ofEnds src tgt).tgt d.val) ↔ ∀ e ∈ S, src e ≠ tgt e := by
+    refine ⟨fun h e he => by simpa using h ⟨(e, true), he⟩, fun h d => ?_⟩
     obtain ⟨⟨e, _ | _⟩, he⟩ := d
-    · exact (h e he).symm
-    · exact h e he
+    · simpa using (h e he).symm
+    · simpa using h e he
   rw [hloop]
   refine and_congr_right fun hne => and_congr ⟨fun h e he f hf hef => ?_,
-    fun h d d' hs ht => ?_⟩ (iff_of_eq (congrArg _ (congrArg _ (Set.ext fun p => ?_))))
+    fun h d d' hs ht => ?_⟩ (iff_of_eq (congrArg _ ?_))
   · rcases Sym2.eq_iff.1 hef with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
-    · exact congrArg (·.val.1) (h ⟨(e, true), he⟩ ⟨(f, true), hf⟩ h₁ h₂)
-    · exact congrArg (·.val.1) (h ⟨(e, true), he⟩ ⟨(f, false), hf⟩ h₁ h₂)
-  · have hd : d.val.1 = d'.val.1 := h d.property d'.property <|
-      (hends d.val).symm.trans ((congrArg₂ _ hs ht).trans (hends d'.val))
+    · exact congrArg (·.val.1) (h ⟨(e, true), he⟩ ⟨(f, true), hf⟩ (by simpa using h₁)
+        (by simpa using h₂))
+    · exact congrArg (·.val.1) (h ⟨(e, true), he⟩ ⟨(f, false), hf⟩ (by simpa using h₁)
+        (by simpa using h₂))
+  · have hd : d.val.1 = d'.val.1 := h d.property d'.property <| by
+      simp only [← hends]
+      rw [hs, ht]
     -- Two darts along one edge which is not a loop have different sources unless they are equal.
     obtain ⟨⟨e, b⟩, he⟩ := d
     obtain ⟨⟨f, b'⟩, hf⟩ := d'
     obtain rfl : e = f := hd
     cases b <;> cases b'
     · rfl
-    · exact absurd hs.symm (hne e he)
-    · exact absurd hs (hne e he)
+    · exact absurd (by simpa using hs.symm) (hne e he)
+    · exact absurd (by simpa using hs) (hne e he)
     · rfl
-  · refine ⟨fun ⟨d, hd⟩ => ⟨d.val.1, d.property, (hends d.val).symm.trans hd⟩,
-      fun ⟨e, he, hp⟩ => ⟨⟨(e, true), he⟩, hp⟩⟩
+  · rw [← fromEdgeSet_edgeSet (supportGraph _ _), supportGraph_edgeSet_of_src_ne_tgt _ _
+      fun d _ => by simpa only [restrict_src, restrict_tgt] using hloop.2 hne d]
+    simp only [restrict_tgt, hends]
+    congr 1
+    ext p
+    exact ⟨fun ⟨d, _, hp⟩ => ⟨d.val.1, d.property, hp⟩,
+      fun ⟨e, he, hp⟩ => ⟨⟨(e, true), he⟩, Set.mem_univ _, hp⟩⟩
 
 namespace SpanningTree
 
@@ -118,7 +127,8 @@ theorem mem_ofEndsEdges {T : (ofEnds src tgt).SpanningTree} {e : E} :
 theorem mem_darts_iff_mem_ofEndsEdges {T : (ofEnds src tgt).SpanningTree} {d : E × Bool} :
     d ∈ T.darts ↔ d.1 ∈ T.ofEndsEdges := by
   obtain ⟨e, _ | _⟩ := d
-  · exact ⟨fun h => mem_ofEndsEdges.2 (T.rev_mem _ h), fun h => T.rev_mem _ (mem_ofEndsEdges.1 h)⟩
+  · exact ⟨fun h => mem_ofEndsEdges.2 (by simpa using T.rev_mem _ h),
+      fun h => by simpa using T.rev_mem _ (mem_ofEndsEdges.1 h)⟩
   · exact mem_ofEndsEdges.symm
 
 /-- A spanning tree is determined by its edges. -/
@@ -138,19 +148,15 @@ theorem exists_ofEndsEdges_eq_iff {S : Finset E} :
       Set.InjOn (fun e => s(src e, tgt e)) (S : Set E) ∧
       (fromEdgeSet ((fun e => s(src e, tgt e)) '' (S : Set E))).IsTree := by
   have hS : ∀ d ∈ {d : E × Bool | d.1 ∈ (S : Set E)},
-      (ofEnds src tgt).rev d ∈ {d : E × Bool | d.1 ∈ (S : Set E)} := fun d hd => hd
+      (ofEnds src tgt).rev d ∈ {d : E × Bool | d.1 ∈ (S : Set E)} := by simp
   refine Iff.trans ?_ (isTree_restrict_ofEnds_iff (S : Set E) hS)
   refine ⟨fun ⟨T, hT⟩ => ?_, fun h => ⟨⟨_, hS, h⟩, ?_⟩⟩
   · have hd : T.darts = {d : E × Bool | d.1 ∈ (S : Set E)} := by
       ext d
-      rw [SpanningTree.mem_darts_iff_mem_ofEndsEdges, hT]
-      rfl
-    have := T.isTree
-    simp only [hd] at this
-    exact this
+      rw [SpanningTree.mem_darts_iff_mem_ofEndsEdges, hT, Set.mem_ofPred_eq, mem_coe]
+    simpa only [hd] using T.isTree
   · ext e
-    rw [SpanningTree.mem_ofEndsEdges]
-    rfl
+    simp [SpanningTree.mem_ofEndsEdges]
 
 variable [DecidableEq V]
 
