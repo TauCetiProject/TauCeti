@@ -212,6 +212,8 @@ a bound on a product of ordered successive minima bounds each minimum.
   `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
 * `Real.rpow_mul_add_mul_le`: `(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α` for
   `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`.
+* `Real.inv_one_add_mul_pow_le`: `((1 + t a) ^ N)⁻¹ ≤ 2 ^ N ((1 + t b) ^ N)⁻¹` for `0 ≤ b ≤ 2 a`
+  and `0 ≤ t`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
@@ -831,21 +833,14 @@ theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
   linarith
 
-/-- **Interpolating between two bounds.** If `a ≤ B` and `a ≤ B u` with `u ≥ 0`, then
-`a ≤ B u ^ δ` for every `0 ≤ δ ≤ 1`, since `u ^ δ` lies between `1` and `u`. -/
-theorem le_mul_rpow_of_le_of_le_mul {a B u δ : ℝ} (hu : 0 ≤ u) (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ 1)
-    (h₁ : a ≤ B) (h₂ : a ≤ B * u) : a ≤ B * u ^ δ := by
-  rcases le_total u 1 with h | h
-  · have hl : u ≤ u ^ δ := by simpa using Real.rpow_le_rpow_of_exponent_ge' hu h hδ₀ hδ₁
-    have hr : u ^ δ ≤ 1 := Real.rpow_le_one hu h hδ₀
-    rcases le_total 0 B with hB | hB
-    · exact h₂.trans (mul_le_mul_of_nonneg_left hl hB)
-    · nlinarith
-  · have hl : 1 ≤ u ^ δ := Real.one_le_rpow h hδ₀
-    have hr : u ^ δ ≤ u := by simpa using Real.rpow_le_rpow_of_exponent_le h hδ₁
-    rcases le_total 0 B with hB | hB
-    · exact h₁.trans (le_mul_of_one_le_right hB hl)
-    · nlinarith
+/-- If `b ≤ 2 a` with `b ≥ 0`, the weight `(1 + t a) ^ (-N)` is at most `2 ^ N` times
+`(1 + t b) ^ (-N)`, for every `t ≥ 0`. -/
+theorem inv_one_add_mul_pow_le {t a b : ℝ} {N : ℕ} (ht : 0 ≤ t) (hb : 0 ≤ b) (hab : b ≤ 2 * a) :
+    ((1 + t * a) ^ N)⁻¹ ≤ 2 ^ N * ((1 + t * b) ^ N)⁻¹ := by
+  have ha : 0 ≤ a := by linarith
+  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity), ← mul_pow]
+  gcongr
+  nlinarith
 
 end Real
 

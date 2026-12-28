@@ -99,7 +99,8 @@ theorem exists_fourierMultiplierBound_smul_id_of_norm_iteratedFDeriv_le [Nontriv
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le (F := F) hN hp hp_top
   refine ⟨C, fun {m} hm {A} hmA ↦ ?_⟩
-  have hmem := memLp_top_of_norm_iteratedFDeriv_le hm hmA
+  have hmem := memLp_top_of_norm_le hm.continuousOn fun ξ hξ ↦ by
+    simpa using hmA 0 (Nat.zero_le _) ξ hξ
   refine ((fourierMultiplierBound_smul_id_iff hp_top (hmem.toLp m) (C * A)).2 fun f _ ↦ ?_).congr ?_
   · simpa only [ENNReal.coe_mul] using hC hm hmA (hmem.toLp m) hmem.coeFn_toLp f
   · filter_upwards [hmem.coeFn_toLp] with ξ hξ

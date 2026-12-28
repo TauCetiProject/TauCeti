@@ -74,11 +74,10 @@ The weak type bound follows the same steps, from the weak type bound under Hörm
 (`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`) and the passage of weak type bounds to
 limits of symbols (`MeasureTheory.Lp.mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto`).
 
-The proof first treats symbols with Mihlin constant `1` and then rescales
-(`TauCeti.exists_fourierMultiplierCLM_eq_smul`). A symbol satisfying Mihlin's condition with
-constant `A` is essentially bounded by `A` (`TauCeti.memLp_top_of_norm_iteratedFDeriv_le`), so its
-multiplier has norm at most `A` on `L²`
-(`TauCeti.norm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`).
+The proof first treats symbols with Mihlin constant `1` and then rescales the symbol by `A⁻¹`. A
+symbol satisfying Mihlin's condition with constant `A` is bounded by `A` away from the origin, so it
+is essentially bounded (`TauCeti.memLp_top_of_norm_le`) and its multiplier has norm at most `A` on
+`L²` (`TauCeti.norm_fourierMultiplierCLM_le_of_norm_le`).
 
 On Schwartz functions the theorem reads `‖𝓕⁻ (m • 𝓕 φ)‖_p ≤ C A ‖φ‖_p`
 (`SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`). It extends to
@@ -425,31 +424,36 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
     (.of_forall (norm_toLp_mihlinTrunc_le hm hm0)) (ae_tendsto_toLp_mihlinTrunc hm hm') f
     fun n ↦ hC hm hmA n f
 
-/-- A symbol satisfying Mihlin's condition of order `N` with constant `A` is essentially bounded,
-by `A`. This provides the element of `L^∞` almost everywhere equal to the symbol that the theorems
-on Mihlin multipliers quantify over. -/
-theorem memLp_top_of_norm_iteratedFDeriv_le [Nontrivial V] {N : ℕ} {m : V → ℂ}
-    (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
-    (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) :
-    MemLp m ∞ (volume : Measure V) := by
-  refine memLp_top_of_bound
-    (measurable_of_continuousOn_compl_singleton 0 hm.continuousOn).aestronglyMeasurable A ?_
+/-- A symbol continuous and bounded by `A` away from the origin is essentially bounded, by `A`.
+For a symbol satisfying Mihlin's condition with constant `A`, this provides the element of `L^∞`
+almost everywhere equal to the symbol that the theorems on Mihlin multipliers quantify over. -/
+theorem memLp_top_of_norm_le {m : V → ℂ} (hm : ContinuousOn m {0}ᶜ) {A : ℝ}
+    (hA : ∀ ξ ≠ 0, ‖m ξ‖ ≤ A) : MemLp m ∞ (volume : Measure V) := by
+  have hmeas : AEStronglyMeasurable m (volume : Measure V) :=
+    (measurable_of_continuousOn_compl_singleton 0 hm).aestronglyMeasurable
+  -- On the zero space `m` is constant.
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact memLp_top_of_bound hmeas ‖m 0‖ (.of_forall fun ξ ↦ by rw [Subsingleton.elim ξ 0])
+  refine memLp_top_of_bound hmeas A ?_
   filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-  simpa using hA 0 (Nat.zero_le _) ξ hξ
+  exact hA ξ hξ
 
-/-- The norm of a multiplier on `L²` is at most the Mihlin constant of its symbol. -/
-theorem norm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le [Nontrivial V] {N : ℕ}
-    {m : V → ℂ} {A : ℝ≥0} (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k)
-    {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m) :
+/-- The norm of a multiplier on `L²` is at most a bound for its symbol away from the origin, such as
+the Mihlin constant of the symbol. -/
+theorem norm_fourierMultiplierCLM_le_of_norm_le [Nontrivial V] {m : V → ℂ} {A : ℝ}
+    (hA : ∀ ξ ≠ 0, ‖m ξ‖ ≤ A) {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m) :
     ‖Lp.fourierMultiplierCLM F m'‖ ≤ A := by
-  refine (Lp.norm_fourierMultiplierCLM_le _).trans (Lp.norm_le_of_ae_bound_top A.coe_nonneg ?_)
+  obtain ⟨ξ₀, hξ₀⟩ := exists_ne (0 : V)
+  refine (Lp.norm_fourierMultiplierCLM_le _).trans
+    (Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (hA ξ₀ hξ₀)) ?_)
   filter_upwards [hm', Measure.ae_ne volume 0] with ξ h hξ
   rw [h]
-  simpa using hA 0 (Nat.zero_le _) ξ hξ
+  exact hA ξ hξ
 
 /-- **Rescaling the symbol.** A multiplier whose symbol satisfies Mihlin's condition with
 constant `A` is `A` times a multiplier whose symbol satisfies the condition with constant `1`. -/
-theorem exists_fourierMultiplierCLM_eq_smul [Nontrivial V] {N : ℕ} {m : V → ℂ}
+private theorem exists_fourierMultiplierCLM_eq_smul_of_norm_iteratedFDeriv_le [Nontrivial V]
+    {N : ℕ} {m : V → ℂ}
     (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
     (hmA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k)
     {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m) :
@@ -505,7 +509,8 @@ theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le [Nontri
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le_one (F := F) hN hp hp_top
   refine ⟨C, fun {m} hm {A} hmA m' hm' f ↦ ?_⟩
-  obtain ⟨m₁, m₁', hm₁, hmA₁, hm₁', hT⟩ := exists_fourierMultiplierCLM_eq_smul (F := F) hm hmA hm'
+  obtain ⟨m₁, m₁', hm₁, hmA₁, hm₁', hT⟩ :=
+    exists_fourierMultiplierCLM_eq_smul_of_norm_iteratedFDeriv_le (F := F) hm hmA hm'
   rw [hT, eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul, mul_comm (C : ℝ≥0∞),
     mul_assoc]
   gcongr
@@ -533,7 +538,8 @@ theorem exists_mul_volume_lt_enorm_fourierMultiplierCLM_le_of_norm_iteratedFDeri
   obtain ⟨C, hC⟩ :=
     exists_mul_volume_lt_enorm_fourierMultiplierCLM_mihlinTrunc_le (V := V) (F := F) hN
   refine ⟨C, fun {m} hm {A} hmA m' hm' f t ↦ ?_⟩
-  obtain ⟨m₁, m₁', hm₁, hmA₁, hm₁', hT⟩ := exists_fourierMultiplierCLM_eq_smul (F := F) hm hmA hm'
+  obtain ⟨m₁, m₁', hm₁, hmA₁, hm₁', hT⟩ :=
+    exists_fourierMultiplierCLM_eq_smul_of_norm_iteratedFDeriv_le (F := F) hm hmA hm'
   have hae := Lp.coeFn_smul (A : ℂ) (Lp.fourierMultiplierCLM F m₁' f)
   have hAe : ‖(A : ℂ)‖ₑ = A := by simp [← ofReal_norm]
   have hset : volume {x | t < ‖Lp.fourierMultiplierCLM F m' f x‖ₑ} =
@@ -576,10 +582,8 @@ theorem _root_.SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iterat
   refine ⟨C, fun {m} hm {A} hmA φ ↦ ?_⟩
   -- The symbol is bounded, by Mihlin's condition of order zero away from the origin, and on
   -- Schwartz functions the multiplier agrees with the `L²` multiplier.
-  have hm_bdd : MemLp m (∞ : ℝ≥0∞) volume := by
-    refine memLp_top_of_bound hm.1.continuous.aestronglyMeasurable A ?_
-    filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-    simpa using hmA 0 (Nat.zero_le _) ξ hξ
+  have hm_bdd : MemLp m (∞ : ℝ≥0∞) volume := memLp_top_of_norm_le hm.1.continuous.continuousOn
+    fun ξ hξ ↦ by simpa using hmA 0 (Nat.zero_le _) ξ hξ
   have h := hC (hm.1.of_le (mod_cast le_top)).contDiffOn hmA (hm_bdd.toLp m) hm_bdd.coeFn_toLp
     (φ.toLp 2)
   rwa [SchwartzMap.toLp_fourierMultiplierCLM_eq hm hm_bdd,

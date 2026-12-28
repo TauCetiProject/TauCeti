@@ -84,23 +84,10 @@ theorem _root_.ContDiffBump.exists_bmoSeminorm_le_of_isApplyModConst_multiplierK
     one_half_lt_one.le (N := N) (by
       have : (finrank ℝ V : ℝ) + 1 ≤ N := by exact_mod_cast hN
       linarith)
-  -- The constant of the `L^∞ → BMO` bound for `‖T‖ ≤ 1` and kernel constant `C`.
-  set D : ℝ≥0∞ := 2 * ((2 ^ finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) +
-    C * volume (ball (0 : V) 1) *
-      ENNReal.ofReal (2 ^ (finrank ℝ V : ℝ) / (2 ^ (1 / 2 : ℝ) - 1)))
-  have hD : D ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.add_ne_top.2
-    ⟨ENNReal.rpow_ne_top_of_nonneg (by positivity) (ENNReal.pow_ne_top ENNReal.ofNat_ne_top),
-      HasStandardKernel.coe_mul_volume_ball_mul_ofReal_ne_top V C _⟩)
-  refine ⟨D.toNNReal, fun {m} hm {A} hA m' hm' {f g} hf hg ↦ ?_⟩
-  have hT : ‖Lp.fourierMultiplierCLM F m'‖ₑ ≤ A := by
-    rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal (norm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le hA hm')
-  refine (hg.bmoSeminorm_le (hC hm hA m' hm') hf).trans ?_
-  rw [ENNReal.coe_toNNReal hD, ENNReal.coe_mul]
-  gcongr ?_ * _
-  calc _ ≤ 2 * ((2 ^ finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * A + C * A * volume (ball (0 : V) 1) *
-        ENNReal.ofReal (2 ^ (finrank ℝ V : ℝ) / (2 ^ (1 / 2 : ℝ) - 1))) := by gcongr
-    _ = D * A := by simp only [D]; ring
+  obtain ⟨D, hD⟩ := exists_bmoSeminorm_le_mul_of_isApplyModConst (V := V) (F := F) C (1 / 2)
+  exact ⟨D, fun {m} hm {A} hA m' hm' {f g} hf hg ↦
+    hD _ _ (norm_fourierMultiplierCLM_le_of_norm_le (fun ξ hξ ↦ by
+      simpa using hA 0 (Nat.zero_le _) ξ hξ) hm') (hC hm hA m' hm') hf hg⟩
 
 /-- **The Coifman–Rochberg–Weiss theorem for Mihlin multipliers.** Let `V` have dimension `n ≥ 1`,
 let `N > n` and `1 < p < ∞`. There is a constant `C` such that, for every `m : V → ℂ` of class `C^N`
@@ -126,7 +113,7 @@ theorem exists_eLpNorm_smul_sub_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_l
   obtain ⟨D, hD⟩ := exists_eLpNorm_smul_sub_le_mul_of_hasStandardKernel (V := V) (F := F) C (1 / 2)
     hp hp_top
   exact ⟨D, fun {m} hm {A} hA m' hm' {b B} hb hB f g hg ↦
-    hD _ _ (norm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le hA hm') (hC hm hA m' hm') hb hB
-      f g hg⟩
+    hD _ _ (norm_fourierMultiplierCLM_le_of_norm_le (fun ξ hξ ↦ by
+      simpa using hA 0 (Nat.zero_le _) ξ hξ) hm') (hC hm hA m' hm') hb hB f g hg⟩
 
 end TauCeti

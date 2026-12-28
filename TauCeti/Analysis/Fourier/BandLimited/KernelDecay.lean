@@ -12,6 +12,8 @@ import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.CompactSupport
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Pointwise bounds for the kernels of band-limited symbols
@@ -21,10 +23,10 @@ Let `V` be a real inner product space of finite dimension `n`. Call a function `
 is supported in `closedBall 0 t` and `‖D^p σ ξ‖ ≤ A / t ^ p` for every `p ≤ N`. The
 Littlewood–Paley pieces of a symbol satisfying Mihlin's condition are of this kind, with `t`
 comparable to `2 ^ j`. This file bounds the kernel `𝓕⁻ σ` of such a symbol pointwise, with constants
-that depend only on `V` and `N`:
+that depend only on `V` and `N` (and, for the derivative bound, on `k`):
 
 * all derivatives of `𝓕 σ` decay to the order `N` at the scale `t⁻¹`,
-  `‖D^k (𝓕 σ) x‖ ≤ C A t ^ (n + k) / (1 + t ‖x‖) ^ N`;
+  `‖D^k (𝓕 σ) x‖ ≤ C A t ^ (n + k) / (1 + t ‖x‖) ^ N`, with `C` depending on `k`;
 * so `‖𝓕⁻ σ x‖ ≤ C A t ^ n / (1 + t ‖x‖) ^ N`;
 * for every `0 ≤ δ ≤ 1` and `2 ‖x - y‖ ≤ ‖y‖`,
   `‖𝓕⁻ σ x - 𝓕⁻ σ y‖ ≤ C A ‖x - y‖ ^ δ t ^ (n + δ) / (1 + t ‖y‖) ^ N`.
@@ -71,7 +73,8 @@ private theorem norm_iteratedFDeriv_fourier_le_of_tsupport_subset_closedBall_one
     (isCompact_closedBall 0 1) ((subset_tsupport f).trans hfS)
   set g : V → V [×k]→L[ℝ] E := fun v ↦ fourierPowSMulRight (innerSL ℝ) f v k
   rw [Real.iteratedFDeriv_fourier (N := ⊤)
-    (fun i _ ↦ hf.continuous.integrable_pow_mul_norm_of_hasCompactSupport hfc i)
+    (fun i _ ↦ (hf.continuous.integrable_of_hasCompactSupport hfc
+      ).integrable_pow_mul_norm_of_hasCompactSupport hfc i)
     hf.continuous.aestronglyMeasurable le_top]
   have hgS : tsupport g ⊆ closedBall 0 1 := by
     refine (closure_mono fun v hv ↦ ?_).trans hfS
@@ -131,7 +134,8 @@ theorem norm_iteratedFDeriv_fourier_le_of_tsupport_subset_closedBall (ht : 0 < t
     have hgc : HasCompactSupport g := HasCompactSupport.of_support_subset_isCompact
       (isCompact_closedBall 0 1) ((subset_tsupport g).trans hgS)
     have hsmooth : ContDiff ℝ k fun w ↦ 𝓕 g (t • w) :=
-      (hg.continuous.contDiff_fourier_of_hasCompactSupport hgc k).comp (contDiff_const_smul t)
+      (contDiff_infty.1 ((hg.continuous.integrable_of_hasCompactSupport hgc
+        ).contDiff_fourier_of_hasCompactSupport hgc) k).comp (contDiff_const_smul t)
     rw [hgf, iteratedFDeriv_const_smul_apply' hsmooth.contDiffAt, norm_smul,
       norm_iteratedFDeriv_comp_const_smul, Real.norm_of_nonneg ht.le,
       Real.norm_of_nonneg (by positivity), pow_add, mul_assoc]
@@ -154,13 +158,6 @@ theorem norm_fourierInv_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : Cont
   refine h.trans_eq ?_
   norm_num [← mul_pow]
 
-/-- If `b ≤ 2 a`, the weight `(1 + t a) ^ (-N)` is at most `2 ^ N` times `(1 + t b) ^ (-N)`. -/
-private theorem inv_one_add_mul_pow_le (ht : 0 < t) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hab : b ≤ 2 * a) : ((1 + t * a) ^ N)⁻¹ ≤ 2 ^ N * ((1 + t * b) ^ N)⁻¹ := by
-  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity), ← mul_pow]
-  gcongr
-  nlinarith
-
 /-- The kernel of a band-limited symbol is differentiable, and its derivative decays like the
 kernel, with one more power of `t`. -/
 private theorem differentiable_fourierInv_and_norm_fderiv_le (ht : 0 < t) (hf : ContDiff ℝ N f)
@@ -176,7 +173,8 @@ private theorem differentiable_fourierInv_and_norm_fderiv_le (ht : 0 < t) (hf : 
     rw [fourierInv_eq_fourier_neg, neg_one_smul]
   refine ⟨?_, fun z ↦ ?_⟩
   · rw [hneg]
-    exact ((hf.continuous.contDiff_fourier_of_hasCompactSupport hfc 1).comp
+    exact (((hf.continuous.integrable_of_hasCompactSupport hfc
+      ).contDiff_fourier_of_hasCompactSupport hfc).comp
       (contDiff_const_smul (-1 : ℝ))).differentiable (by simp)
   · have h := norm_iteratedFDeriv_fourier_le_of_tsupport_subset_closedBall ht hf hft hA 1 (-z)
     have hnorm : ‖fderiv ℝ (𝓕⁻ f) z‖ = ‖iteratedFDeriv ℝ 1 (𝓕 f) (-z)‖ := by
@@ -220,7 +218,7 @@ theorem norm_fourierInv_sub_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : 
     rw [div_eq_mul_inv]
     calc _ ≤ 4 ^ N * v * A * t ^ n * (2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           gcongr
-          exact inv_one_add_mul_pow_le ht (norm_nonneg z) (norm_nonneg y) hz
+          exact Real.inv_one_add_mul_pow_le ht.le (norm_nonneg y) hz
       _ = (4 * 2) ^ N * 1 * (v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹) := by rw [mul_pow]; ring
       _ ≤ 16 ^ N * (2 * π) * (v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           gcongr
@@ -233,18 +231,23 @@ theorem norm_fourierInv_sub_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : 
     rw [div_eq_mul_inv]
     calc _ ≤ 8 ^ N * (2 * π) * v * A * t ^ (n + 1) * (2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           gcongr
-          exact inv_one_add_mul_pow_le ht (norm_nonneg z) (norm_nonneg y) (hball hz)
+          exact Real.inv_one_add_mul_pow_le ht.le (norm_nonneg y) (hball hz)
       _ = (8 * 2) ^ N * (2 * π) * (v * A * t ^ (n + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           rw [mul_pow]; ring
       _ ≤ 16 ^ N * (4 * π) * (v * A * t ^ (n + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           gcongr <;> norm_num
       _ = B * t := by simp only [B]; ring
-  have key := Real.le_mul_rpow_of_le_of_le_mul (by positivity : 0 ≤ t * ‖x - y‖) hδ₀ hδ₁
-    ((norm_sub_le _ _).trans ((add_le_add (hsize (hball hx)) (hsize (by linarith [norm_nonneg y]))
-      ).trans_eq (add_halves B)))
-    (((convex_closedBall y (‖y‖ / 2)).norm_image_sub_le_of_norm_fderiv_le (fun z _ ↦ hdiff z)
-      (fun z hz ↦ hderiv hz) (mem_closedBall_self (by positivity)) hx).trans_eq (mul_assoc _ _ _))
-  refine key.trans_eq ?_
+  have h₁ : ‖𝓕⁻ f x - 𝓕⁻ f y‖ ≤ B * 1 := by
+    rw [mul_one]
+    exact (norm_sub_le _ _).trans ((add_le_add (hsize (hball hx))
+      (hsize (by linarith [norm_nonneg y]))).trans_eq (add_halves B))
+  have h₂ : ‖𝓕⁻ f x - 𝓕⁻ f y‖ ≤ B * (t * ‖x - y‖) :=
+    ((convex_closedBall y (‖y‖ / 2)).norm_image_sub_le_of_norm_fderiv_le (fun z _ ↦ hdiff z)
+      (fun z hz ↦ hderiv hz) (mem_closedBall_self (by positivity)) hx).trans_eq (mul_assoc _ _ _)
+  -- Interpolate between the two bounds: `B (t ‖x - y‖) ^ δ = (B t ‖x - y‖) ^ δ B ^ (1 - δ)`.
+  refine (Real.le_rpow_mul_rpow_of_le_of_le (norm_nonneg _) h₂ h₁ hδ₀ hδ₁).trans_eq ?_
+  rw [Real.mul_rpow_mul_mul_rpow_of_add_eq_one (by positivity) (add_sub_cancel δ 1),
+    Real.one_rpow, mul_one]
   rw [Real.mul_rpow ht.le (norm_nonneg _), Real.rpow_add ht, Real.rpow_natCast]
   simp only [B]
   ring
