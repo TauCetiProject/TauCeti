@@ -37,10 +37,10 @@ the braid images.
 * `smul_adStringE_succ_mul_adStringF_succ_sub`: the recursion for `[xᵣ, yₛ]` in `s`.
 * `commute_adStringE_adStringF`: for distinct `j, l`, both different from `i`, `xᵣ` (index `j`) and
   `yₛ` (index `l`) commute.
-* `adStringE_mul_adStringF_sub`: for `n = -aᵢⱼ`,
+* `adStringE_mul_adStringF_sub`: for `n = -aᵢⱼ` and `[n + 1]ᵢ! ≠ 0`,
   `[xₙ, yₙ] = (-1)ⁿ qᵢ^(-n) (K_(dⱼhⱼ + n dᵢhᵢ) - K_(-(dⱼhⱼ + n dᵢhᵢ))) / (qⱼ - qⱼ⁻¹)`.
 * `sum_fK_adStringE_eq_zero`: the quantum Serre combination of `Fᵢ Kᵢ` (for `Eᵢ`) with `xₙ`
-  (for `Eⱼ`) vanishes.
+  (for `Eⱼ`) vanishes, for `n = -aᵢⱼ` and `[n + 1]ᵢ! ≠ 0`.
 
 ## Implementation notes
 
@@ -648,15 +648,17 @@ private theorem quantumFactorial_smul_adString_comm {i j : ι} (hij : i ≠ j) {
         quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r) *
         (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹) • hB
 
-/-- The commutator of the top raising and lowering strings with the same index, `n = -aᵢⱼ`:
+/-- The commutator of the top raising and lowering strings with the same index, for `n = -aᵢⱼ` and
+`[n + 1]ᵢ! ≠ 0`:
 `[xₙ, yₙ] = (-1)^n qᵢ^(-n) (K_(dⱼhⱼ + n dᵢhᵢ) - K_(-(dⱼhⱼ + n dᵢhᵢ))) / (qⱼ - qⱼ⁻¹)`. -/
-theorem adStringE_mul_adStringF_sub {i j : ι} (hij : i ≠ j) {n : ℕ}
+theorem adStringE_mul_adStringF_sub {i j : ι} {n : ℕ}
     (hn : (n : ℤ) = -D.cartan i j) (hfac : quantumFactorial (q ^ D.symmetrizer i) (n + 1) ≠ 0) :
     adStringE D q i j n * adStringF D q i j n - adStringF D q i j n * adStringE D q i j n =
       ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (-(n : ℤ)) *
           (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹) •
         (k D q (D.simpleTorus j + (n : ℤ) • D.simpleTorus i) -
           k D q (-(D.simpleTorus j + (n : ℤ) • D.simpleTorus i))) := by
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   have h := quantumFactorial_smul_adString_comm hij le_rfl hfac
   have hn' := quantumFactorial_ne_zero_of_le (Nat.le_succ n) hfac
   have h2 : 2 * (n.choose 2 : ℤ) = n * (n - 1) := by
@@ -698,13 +700,14 @@ theorem adStringE_succ_mul_fK_sub {i j : ι} {n k : ℕ}
     show -(D.cartan i j + 2 * ((k : ℤ) + 1)) = D.cartan i j + 2 * ((n : ℤ) - k - 1) by omega] at h
 
 /-- The quantum Serre combination of `Fᵢ Kᵢ` (in the role of `Eᵢ`) with the top raising string
-`xₙ`, `n = -aᵢⱼ` (in the role of `Eⱼ`), vanishes. -/
-theorem sum_fK_adStringE_eq_zero {i j : ι} (hij : i ≠ j) {n : ℕ} (hn : (n : ℤ) = -D.cartan i j)
+`xₙ` (in the role of `Eⱼ`) vanishes, for `n = -aᵢⱼ` and `[n + 1]ᵢ! ≠ 0`. -/
+theorem sum_fK_adStringE_eq_zero {i j : ι} {n : ℕ} (hn : (n : ℤ) = -D.cartan i j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (n + 1) ≠ 0) :
     ∑ r ∈ range (n + 2), (-1 : K) ^ r •
       (quantumDividedPower (q ^ D.symmetrizer i) (f D q i * simpleK D q i) r *
         adStringE D q i j n *
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i * simpleK D q i) (n + 1 - r)) = 0 := by
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   set Z := f D q i * simpleK D q i
   set S : ℕ → QuantizedEnvelopingAlgebra D q := fun r => MulOpposite.unop
     (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (MulOpposite.op Z)

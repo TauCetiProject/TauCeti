@@ -52,8 +52,8 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
   `sₜ z^(c-t)`, for `[c]_q! ≠ 0`.
 * `TauCeti.qCommString_qCommString`: for `[t + r]_q! ≠ 0`, the term of length `r` of the string of
   `sₜ`, in weight `a + 2t`, is `[t + r choose r]_q sₜ₊ᵣ`. With it,
-  `TauCeti.quantumDividedPower_mul_qCommString` writes `z^(c) sₜ` as a sum of multiples of the
-  products `sₜ₊ᵣ z^(c-r)`, for `[t + c]_q! ≠ 0`.
+  `TauCeti.quantumDividedPower_mul_qCommString_eq_sum` writes `z^(c) sₜ` as a sum of multiples of
+  the products `sₜ₊ᵣ z^(c-r)`, for `[t + c]_q! ≠ 0`.
 * `TauCeti.qCommString_mem_graded`: the degree of `sᵣ` in a graded algebra, for homogeneous `z`
   and `w`.
 * `TauCeti.exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero`: for `A` acting on `M`, if
@@ -606,7 +606,7 @@ theorem qCommString_qCommString {q : K} (a : ℤ) (z w : A) {t r : ℕ}
 
 /-- **Moving a divided power across a string term**: if `[t + c]_q! ≠ 0`, then
 `z^(c) s_t = ∑_{r ≤ c} q^((c-r)(a+2t+r)) [t + r choose r]_q s_(t+r) z^(c-r)`. -/
-theorem quantumDividedPower_mul_qCommString {q : K} (a : ℤ) (z w : A) {c t : ℕ}
+theorem quantumDividedPower_mul_qCommString_eq_sum {q : K} (a : ℤ) (z w : A) {c t : ℕ}
     (h : quantumFactorial q (t + c) ≠ 0) :
     quantumDividedPower q z c * qCommString q a z w t = ∑ r ∈ range (c + 1),
       (q ^ (((c - r : ℕ) : ℤ) * (a + 2 * t + r)) * quantumBinomial q (t + r) r) •

@@ -134,7 +134,8 @@ theorem braidOperator_reverse_qCommString_quantumDividedPower_f {i j : ι} (p : 
     (m * D.cartan i j) i t)
   have hexp : -Finsupp.linearCombination ℤ (D.cartan i)
       (m • Finsupp.single j 1 + t • Finsupp.single i 1) = (N : ℤ) + -2 * t := by
-    simp [hN]
+    simp only [map_add, map_nsmul, Finsupp.linearCombination_single, one_smul, nsmul_eq_mul,
+      D.cartan_apply_self, hN]
     ring
   rw [hω, hω, reverse_chevalleyInvolution, braidOperator_chevalleyInvolution hgen i hdeg,
     braidOperator_reverse_qCommString_quantumDividedPower_e hgen p hN ht, hexp,
