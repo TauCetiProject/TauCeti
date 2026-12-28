@@ -87,7 +87,8 @@ theorem infinite_rootCluster_iff_exists_child :
     cases x with
     | nil => simp
     | cons j x =>
-      simp [cons_mem_rootCluster, -mem_rootCluster, and_comm, and_left_comm, and_assoc]
+      rw [cons_mem_rootCluster]
+      simp [-mem_rootCluster, and_comm, and_left_comm, and_assoc]
   have hfin : {j | j ∈ Finset.Icc 1 T.rootDegree ∧ [j] ∈ ω}.Finite :=
     (Finset.finite_toSet _).subset fun _ hj ↦ hj.1
   rw [hdecomp]
@@ -100,8 +101,9 @@ theorem infinite_rootCluster_iff_exists_child :
     refine (hinf.image (List.cons_injective (a := j)).injOn).mono fun x hx ↦ Or.inr ?_
     exact Set.mem_biUnion (⟨hj, hopen⟩ : j ∈ {j | j ∈ Finset.Icc 1 T.rootDegree ∧ [j] ∈ ω}) hx
 
-/-- The configuration on the edges below `[j]` depends measurably on the whole configuration. -/
-private theorem measurable_setOf_cons_mem (j : ℕ) :
+/-- The configuration on the edges below `[j]` depends measurably on the whole configuration. This
+is the measurability of the map in `map_percolationLaw_child`. -/
+theorem measurable_setOf_cons_mem (j : ℕ) :
     Measurable fun ω : Set (List ℕ) ↦ {y | y ≠ [] ∧ j :: y ∈ ω} :=
   measurable_set_iff.2 fun y ↦ measurable_const.and (measurable_set_mem (j :: y))
 
