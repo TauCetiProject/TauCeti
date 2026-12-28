@@ -42,9 +42,11 @@ Injectivity of the same quotient maps shows likewise that the image of `Iⁿ` is
 
 ## Main results
 
+* `TauCeti.Huber.PairOfDefinition.Henselization.completionEquiv_apply`: the isomorphism is the
+  completion `Completion.map ι` of `ι`.
 * `TauCeti.Huber.PairOfDefinition.Henselization.completionEquiv_coe` and
-  `TauCeti.Huber.PairOfDefinition.Henselization.completionEquiv_symm_coe`: the isomorphism is the
-  completion of `ι`, and its inverse restricts on `Aʰ` to the lift of the completion map of `A`.
+  `TauCeti.Huber.PairOfDefinition.Henselization.completionEquiv_symm_coe`: the isomorphism restricts
+  on `A` to `ι`, and its inverse restricts on `Aʰ` to the lift of the completion map of `A`.
 * `TauCeti.Huber.PairOfDefinition.Henselization.isDenseInducing_algebraMap`: `ι` is a dense
   inducing map; the topology of `A` is induced from `Aʰ`, and `A` is dense in `Aʰ`.
 * `TauCeti.Huber.PairOfDefinition.Henselization.map_completionRingOfDefinition_completionEquiv`:
@@ -147,7 +149,12 @@ noncomputable def completionEquiv : Completion A ≃A[A] Completion P.Henselizat
   continuous_toFun := Completion.continuous_map
   continuous_invFun := Completion.continuous_extension
 
-/-- `completionEquiv` is the completion of the canonical map `ι : A → Aʰ`. -/
+/-- `completionEquiv` is the completion `Completion.map ι` of the canonical map `ι : A → Aʰ`. -/
+theorem completionEquiv_apply (x : Completion A) :
+    completionEquiv P x = Completion.map (algebraMap A P.Henselization) x :=
+  (rfl)
+
+/-- On `A`, `completionEquiv` is the canonical map `ι : A → Aʰ`. -/
 @[simp]
 theorem completionEquiv_coe (a : A) :
     completionEquiv P a = (algebraMap A P.Henselization a : Completion P.Henselization) :=
