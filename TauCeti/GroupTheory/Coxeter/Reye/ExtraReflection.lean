@@ -145,15 +145,10 @@ theorem commute_reyeExtraReflection_reyeReflection {i : Fin 10} (hi : i ≠ 9) :
 theorem orderOf_reyeExtraReflection_mul_reyeReflection_nine :
     orderOf (s.reyeExtraReflection * s.reyeReflection 9) = 0 := by
   have hfy : (-(B.restrict s.reyeLattice).flip s.reyeExtraRoot) (s.reyeBasis 9) = 2 := by
-    simp only [LinearMap.neg_apply, flip_apply, restrict_apply, domRestrict_apply, coe_reyeBasis,
-      coe_reyeExtraRoot, apply_reyeRoot_extraRoot, ↓reduceIte, neg_neg]
+    simp
   have hgx : (-(B.restrict s.reyeLattice).flip (s.reyeBasis 9)) s.reyeExtraRoot = 2 := by
-    simp only [LinearMap.neg_apply, flip_apply, restrict_apply, domRestrict_apply, coe_reyeBasis,
-      coe_reyeExtraRoot, apply_extraRoot_reyeRoot, ↓reduceIte, neg_neg]
-  have hgy : (-(B.restrict s.reyeLattice).flip (s.reyeBasis 9)) (s.reyeBasis 9) = 2 := by
-    simp only [LinearMap.neg_apply, flip_apply, restrict_apply, domRestrict_apply, coe_reyeBasis,
-      s.apply_reyeRoot_reyeRoot_eq_neg_integralGramMatrix, CoxeterMatrix.integralGramMatrix_self,
-      neg_neg]
+    simp [-reyeRoot_nine, apply_extraRoot_reyeRoot]
+  have hgy := s.neg_flip_restrict_reyeBasis_self 9
   have hs9 : Module.reflection hgy = s.reyeReflection 9 :=
     LinearEquiv.ext fun x ↦ Subtype.ext (by simp [Module.reflection_apply]; module)
   -- `r` and `β₉` are linearly independent: compare their coordinates `0` and `9`
@@ -173,15 +168,9 @@ theorem orderOf_reyeExtraReflection_mul_reyeReflection_nine :
 /-- **`r` is not in the `W`-orbit of the simple roots**: its coordinates in the basis `β` have both
 signs. -/
 theorem reyeAction_reyeBasis_ne_reyeExtraRoot (w : reyeDiagram.Group) (i : Fin 10) :
-    s.reyeAction w (s.reyeBasis i) ≠ s.reyeExtraRoot := by
-  intro h
-  rcases s.pos_or_neg_repr_reyeAction_reyeBasis w i with h' | h' <;> rw [h] at h'
-  · have h0 := Finsupp.le_def.1 h'.le 0
-    rw [reyeBasis_repr_reyeExtraRoot] at h0
-    exact absurd h0 (by decide)
-  · have h9 := Finsupp.le_def.1 h'.le 9
-    rw [reyeBasis_repr_reyeExtraRoot] at h9
-    exact absurd h9 (by decide)
+    s.reyeAction w (s.reyeBasis i) ≠ s.reyeExtraRoot :=
+  s.reyeAction_reyeBasis_ne_of_repr_pos_of_repr_neg (j := 9) (k := 0)
+    (by simp [reyeBasis_repr_reyeExtraRoot]) (by simp [reyeBasis_repr_reyeExtraRoot]) w i
 
 /-- `-r` is not in the `W`-orbit of the simple roots either. -/
 theorem reyeAction_reyeBasis_ne_neg_reyeExtraRoot (w : reyeDiagram.Group) (i : Fin 10) :
