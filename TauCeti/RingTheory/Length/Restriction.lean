@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 import Mathlib.Algebra.GroupWithZero.Indicator
-import Mathlib.Algebra.Module.LocalizedModule.Exact
+import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.RingTheory.Support
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
@@ -22,8 +22,8 @@ import TauCeti.RingTheory.Length
 
 For a finite-length module over a commutative ring, each simple factor contributes
 at a single maximal ideal. Its weight is the length of the residue field over the base.
-For quotients of a Dedekind domain the local lengths are the exponents in the ideal
-factorization. For a finite algebra over a local ring the weights are residue degrees,
+For quotients of a Dedekind domain by a nonzero ideal the local lengths are the exponents
+in its factorization. For a finite algebra over a local ring the weights are residue degrees,
 as in the pushforward of cycles.
 
 Adapted under Apache 2.0 from the GromovWitten contributors’
@@ -71,9 +71,8 @@ theorem IsFiniteLength.length_eq_finsum_length_localizedModule (h : IsFiniteLeng
         Module.length (Localization.AtPrime m.asIdeal) (LocalizedModule.AtPrime m.asIdeal (M ⧸ T)) =
           Module.length (Localization.AtPrime m.asIdeal)
             (LocalizedModule.AtPrime m.asIdeal (B ⧸ p)) :=
-      (LinearEquiv.ofBijective (LocalizedModule.map m.asIdeal.primeCompl e.toLinearMap)
-        ⟨LocalizedModule.map_injective _ _ e.injective,
-         LocalizedModule.map_surjective _ _ e.surjective⟩).length_eq
+      -- Comapping along the identity leaves the prime complement unchanged.
+      e.length_localizedModule_comap m.asIdeal
     have hsimple : Module.length A (M ⧸ T) = ∑ᶠ m : MaximalSpectrum B,
         Module.length (Localization.AtPrime m.asIdeal) (LocalizedModule.AtPrime m.asIdeal (M ⧸ T)) *
           Module.length A (B ⧸ m.asIdeal) := by
@@ -82,15 +81,13 @@ theorem IsFiniteLength.length_eq_finsum_length_localizedModule (h : IsFiniteLeng
       intro m hm
       rw [he, Ideal.length_localizedModule_quotient_eq_zero _ fun hle ↦
         hm (MaximalSpectrum.ext (hp.eq_of_le m.isMaximal.ne_top hle).symm), zero_mul]
-    rw [Module.length_eq_add_of_exact (T.subtype.restrictScalars A) (T.mkQ.restrictScalars A)
-      T.subtype_injective T.mkQ_surjective (LinearMap.exact_subtype_mkQ T), ih, hsimple,
+    rw [(T.restrictScalars A).length_eq_length_add_length_quotient,
+      ((Submodule.restrictScalarsEquiv A B M T).restrictScalars A).length_eq,
+      (Submodule.Quotient.restrictScalarsEquiv A T).length_eq, ih, hsimple,
       ← finsum_add_distrib
         (ht.finite_support_length_localizedModule.subset (Function.support_mul_subset_left _ _))
         (hQ.finite_support_length_localizedModule.subset (Function.support_mul_subset_left _ _))]
     refine finsum_congr fun m ↦ ?_
-    rw [← add_mul, Module.length_eq_add_of_exact
-      (LocalizedModule.map m.asIdeal.primeCompl T.subtype)
-      (LocalizedModule.map m.asIdeal.primeCompl T.mkQ)
-      (LocalizedModule.map_injective _ _ T.subtype_injective)
-      (LocalizedModule.map_surjective _ _ T.mkQ_surjective)
-      (LocalizedModule.map_exact _ _ _ (LinearMap.exact_subtype_mkQ T))]
+    rw [← add_mul, (T.localized m.asIdeal.primeCompl).length_eq_length_add_length_quotient,
+      (T.localizedEquiv m.asIdeal.primeCompl).length_eq,
+      (localizedQuotientEquiv m.asIdeal.primeCompl T).length_eq]
