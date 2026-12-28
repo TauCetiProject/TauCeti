@@ -33,10 +33,12 @@ zeros are spread over the whole line with constant intensity `1 / π`.
 Let `c m ≠ 0`. Where `t ^ m ≠ 0`, the zeros of `F` are the zeros of `F(t) / t ^ m = a m + G(t)`,
 where `G(t) = (F(t) - a m t ^ m) / t ^ m` depends only on the other coefficients. So they are the
 points where `G` attains an independent Gaussian level, and the Kac–Rice formula at such a level
-(`TauCeti.lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal`) applies. Besides differentiable
-paths of `G`, it asks only that `(G(t), G'(t))` be jointly Gaussian and centred, which holds for all
-these series. There is no hypothesis on the modulus of continuity of `F'`, and the joint law of
-`F(t)` and `F'(t)` may be degenerate.
+(`TauCeti.lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal`) applies. Its measurability
+hypotheses hold because `G(t)` is a jointly measurable function of `t` and the sequence of the other
+coefficients. Its other hypotheses are that the paths of `G` be differentiable and that
+`(G(t), G'(t))` be jointly Gaussian and centred, which hold for all these series. There is no
+hypothesis on the modulus of continuity of `F'`, and the joint law of `F(t)` and `F'(t)` may be
+degenerate.
 
 ## Main results
 
@@ -77,23 +79,15 @@ private theorem hasLaw_update_zero (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c 
   · exact ⟨by simp, by simp⟩
   · simpa [hk] using ha k
 
+private theorem update_zero_mul (u : ℕ → ℝ) (m : ℕ) :
+    (fun k ↦ (update c m 0 k : ℝ) * u k) = update (fun k ↦ (c k : ℝ) * u k) m 0 := by
+  ext k
+  simpa using apply_update (fun k (x : ℝ≥0) ↦ (x : ℝ) * u k) c m 0 k
+
 private theorem summable_update_zero {u : ℕ → ℝ} (h : Summable fun k ↦ (c k : ℝ) * u k) (m : ℕ) :
     Summable fun k ↦ (update c m 0 k : ℝ) * u k := by
-  refine (h.update m 0).congr fun k ↦ ?_
-  rcases eq_or_ne k m with rfl | hk
-  · simp
-  · simp [hk]
-
-/-- Almost surely the series converges at every `|t| < R`, and its derivative is the sum of the
-termwise derivatives. -/
-private theorem ae_summable_and_hasSum_deriv (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) :
-    ∀ᵐ ω ∂P, ∀ t : ℝ, ENNReal.ofReal |t| < R → (Summable fun k ↦ a k ω * t ^ k) ∧
-      HasSum (fun k ↦ a k ω * (k * t ^ (k - 1))) (deriv (fun x ↦ ∑' k, a k ω * x ^ k) t) := by
-  filter_upwards [ae_hasSum_iteratedDeriv_tsum_mul_pow
-    (fun k ↦ (ha k).hasGaussianLaw.memLp_two) fun r hr ↦
-      (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal ha _).2 (hc r hr)] with ω hω t ht
-  exact ⟨by simpa using (hω 0 t ht).summable, by simpa using hω 1 t ht⟩
+  rw [update_zero_mul]
+  exact h.update m 0
 
 /-- Under the law of the sequence of coefficients on `ℕ → ℝ`, the power series of almost every
 sequence is differentiable at every `|t| < R`. -/
@@ -158,24 +152,16 @@ private theorem covariance_eq_update_zero (ha : ∀ k, HasLaw (a k) (gaussianRea
   obtain ⟨g00, g01, g11⟩ := hasSum_covariance_valueDeriv_randomPowerSeries
     (hasLaw_update_zero ha m) (hind.update_const m 0)
     (fun r hr ↦ summable_update_zero (hc r hr) m) ht ht
-  refine ⟨h00.unique ((g00.add (hasSum_ite_eq m _)).congr_fun fun k ↦ ?_),
-    h01.unique ((g01.add (hasSum_ite_eq m _)).congr_fun fun k ↦ ?_),
-    h11.unique ((g11.add (hasSum_ite_eq m _)).congr_fun fun k ↦ ?_)⟩
-  all_goals
-    rcases eq_or_ne k m with rfl | hk
-    · simp
-    · simp [hk]
+  rw [update_zero_mul] at g00 g01 g11
+  exact ⟨by simpa using h00.update' m 0 g00, by simpa using h01.update' m 0 g01,
+    by simpa using h11.update' m 0 g11⟩
 
 /-- Separating the term of degree `m` of a convergent power series. -/
 private theorem tsum_eq_add_tsum_update_zero (m : ℕ) {ω : Ω} {t : ℝ}
     (h : Summable fun k ↦ a k ω * t ^ k) :
     ∑' k, a k ω * t ^ k = a m ω * t ^ m + ∑' k, update a m (fun _ ↦ 0) k ω * t ^ k := by
   rw [h.tsum_eq_add_tsum_ite m]
-  congr 1
-  refine tsum_congr fun k ↦ ?_
-  rcases eq_or_ne k m with rfl | hk
-  · simp
-  · simp [hk]
+  simp [update_apply, ite_apply, ite_mul]
 
 /-- Almost surely the zeros of the series at which `t ^ m ≠ 0` are the zeros of its quotient by
 `t ^ m`, written as the sum of `a m` and a function of the other coefficients. -/
@@ -184,61 +170,12 @@ private theorem ae_zeros_eq_zeros_add_div_pow (ha : ∀ k, HasLaw (a k) (gaussia
     {B : Set ℝ} (hBR : ∀ t ∈ B, ENNReal.ofReal |t| < R) (hBm : ∀ t ∈ B, t ^ m ≠ 0) :
     ∀ᵐ ω ∂P, {t ∈ B | ∑' k, a k ω * t ^ k = 0} =
       {t ∈ B | a m ω + (∑' k, update a m (fun _ ↦ 0) k ω * t ^ k) / t ^ m = 0} := by
-  filter_upwards [ae_summable_and_hasSum_deriv ha hc] with ω hω
+  filter_upwards [ae_summable_mul_pow (fun k ↦ (ha k).hasGaussianLaw.memLp_two) fun r hr ↦
+    (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal ha _).2 (hc r hr)] with ω hω
   ext t
   refine and_congr_right fun ht ↦ ?_
-  rw [tsum_eq_add_tsum_update_zero m (hω t (hBR t ht)).1, ← div_left_inj₀ (hBm t ht), add_div,
+  rw [tsum_eq_add_tsum_update_zero m (hω t (hBR t ht)), ← div_left_inj₀ (hBm t ht), add_div,
     mul_div_cancel_right₀ _ (hBm t ht), zero_div]
-
-/-! ### Dividing by a function
-
-Let `X` and `Y` be the value and the derivative at a point of a random function, and `p ≠ 0` and
-`q` those of a deterministic function. Then `X / p` and `(Y * p - X * q) / p ^ 2` are the value and
-the derivative of the quotient. -/
-
-section Quotient
-
-variable {X Y : Ω → ℝ}
-
-private theorem hasGaussianLaw_quotient (h : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P) (p q : ℝ) :
-    HasGaussianLaw (fun ω ↦ (X ω / p, (Y ω * p - X ω * q) / p ^ 2)) P := by
-  let L : ℝ × ℝ →L[ℝ] ℝ × ℝ := (p⁻¹ • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-    ((p ^ 2)⁻¹ • (p • ContinuousLinearMap.snd ℝ ℝ ℝ - q • ContinuousLinearMap.fst ℝ ℝ ℝ))
-  refine (h.map_fun L).congr (.of_forall fun ω ↦ ?_)
-  simp [L, div_eq_inv_mul, mul_comm]
-
-/-- Adding an independent variable of variance `v` to the quotient, or `p` times it to the function
-itself, gives the same zero intensity. -/
-private theorem intensity_quotient (h : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P) (v : ℝ) {p : ℝ}
-    (hp : p ≠ 0) (q : ℝ) :
-    √((v + Var[fun ω ↦ X ω / p; P]) * Var[fun ω ↦ (Y ω * p - X ω * q) / p ^ 2; P] -
-          cov[fun ω ↦ X ω / p, fun ω ↦ (Y ω * p - X ω * q) / p ^ 2; P] ^ 2) /
-        (π * (v + Var[fun ω ↦ X ω / p; P])) =
-      √((cov[X, X; P] + v * (p * p)) * (cov[Y, Y; P] + v * (q * q)) -
-          (cov[X, Y; P] + v * (p * q)) ^ 2) / (π * (cov[X, X; P] + v * (p * p))) := by
-  have := h.isProbabilityMeasure
-  have hX := h.fst.memLp_two
-  have hY := h.snd.memLp_two
-  have hXq := hX.mul_const q
-  have hYp := hY.mul_const p
-  have hG := hasGaussianLaw_quotient h p q
-  rw [← covariance_self hG.fst.aemeasurable, ← covariance_self hG.snd.aemeasurable]
-  simp only [covariance_fun_div_left, covariance_fun_div_right]
-  rw [covariance_fun_sub_fun_sub hYp hXq hYp hXq, covariance_fun_sub_right hX hYp hXq]
-  simp only [covariance_mul_const_left, covariance_mul_const_right, covariance_comm Y X]
-  set α := cov[X, X; P]
-  set β := cov[X, Y; P]
-  set γ := cov[Y, Y; P]
-  have hgram : (v + α / p / p) * ((γ * p * p - β * p * q - β * q * p + α * q * q) /
-        p ^ 2 / p ^ 2) - ((β * p - α * q) / p / p ^ 2) ^ 2 =
-      ((α + v * (p * p)) * (γ + v * (q * q)) - (β + v * (p * q)) ^ 2) / (p ^ 2) ^ 2 := by
-    field_simp
-    ring
-  rw [hgram, sqrt_div' _ (sq_nonneg _), sqrt_sq (sq_nonneg p),
-    show v + α / p / p = (α + v * (p * p)) / p ^ 2 by field_simp; ring, ← mul_div_assoc,
-    div_div_div_cancel_right₀ (pow_ne_zero 2 hp)]
-
-end Quotient
 
 /-- The formula when the variance `c m` of one coefficient is nonzero and `t ^ m` does not vanish on
 `B`. The zeros of the series are then those of its quotient by `t ^ m`, which is the sum of `a m`
@@ -256,6 +193,7 @@ private theorem lintegral_encard_zeros_eq_of_pow_ne_zero
             cov[fun ω ↦ ∑' k, a k ω * t ^ k,
               fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] ^ 2) /
           (π * cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P])) := by
+  have := hind.isProbabilityMeasure
   -- `b` is the sequence of coefficients with `a m` replaced by `0`, of variances `c'`.
   set b : ℕ → Ω → ℝ := update a m fun _ ↦ 0
   set c' : ℕ → ℝ≥0 := update c m 0
@@ -268,9 +206,7 @@ private theorem lintegral_encard_zeros_eq_of_pow_ne_zero
   have hbind : IndepFun (fun ω k ↦ b k ω) (a m) P := by
     refine (hind.indepFun_update (fun k ↦ (ha k).aemeasurable) m 0).symm.congr
       (.of_forall fun ω ↦ funext fun k ↦ ?_) .rfl
-    rcases eq_or_ne k m with rfl | hk
-    · simp [b]
-    · simp [b, hk]
+    exact (apply_update (fun _ (f : Ω → ℝ) ↦ f ω) a m (fun _ ↦ 0) k).symm
   have hdiff := ae_map_differentiableAt hb hc'
   have hderiv (t : ℝ) (ht : t ∈ B) : (fun ω ↦ deriv (fun s ↦ (∑' k, b k ω * s ^ k) / s ^ m) t) =ᵐ[P]
       fun ω ↦ (deriv (fun s ↦ ∑' k, b k ω * s ^ k) t * t ^ m -
@@ -284,9 +220,11 @@ private theorem lintegral_encard_zeros_eq_of_pow_ne_zero
     obtain ⟨h00, h01, h11⟩ := covariance_eq_update_zero ha hind hc m (hBR t ht)
     dsimp only
     rw [h00, h01, h11, variance_congr (hderiv t ht), covariance_congr_ae .rfl (hderiv t ht),
-      intensity_quotient (hbG t ht).1 _ (hBm t ht)]
+      zeroIntensity_add_div (hbG t ht).1.fst.memLp_two (hbG t ht).1.snd.memLp_two _ (hBm t ht),
+      covariance_self (hbG t ht).1.fst.aemeasurable, covariance_self (hbG t ht).1.snd.aemeasurable]
+    simp only [sq, b]
   · exact hdiff.mono fun x hx t ht ↦ (hx t (hBR t ht)).fun_div (by fun_prop) (hBm t ht)
-  · exact fun t ht ↦ (hasGaussianLaw_quotient (hbG t ht).1 (t ^ m) (m * t ^ (m - 1))).congr
+  · exact fun t ht ↦ ((hbG t ht).1.prodMk_div_deriv_div (t ^ m) (m * t ^ (m - 1))).congr
       ((hderiv t ht).mono fun ω hω ↦ Prod.ext rfl hω.symm)
   · intro t ht
     rw [integral_div, (hbG t ht).2.1, zero_div]

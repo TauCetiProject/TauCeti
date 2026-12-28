@@ -49,8 +49,9 @@ to `1 / (π (1 - t ^ 2))` on `(-1, 1)` and to the constant `1 / π` on `ℝ` res
 over `[x, y] ⊆ (-1, 1)` is `(2 π)⁻¹ log ((1 - x) (1 + y) / ((1 + x) (1 - y)))`
 (`setLIntegral_Icc_one_div_pi_mul_one_sub_sq`).
 
-For arbitrary variances `c k` the covariances are the sums of the series of the covariances of the
-terms (`hasSum_covariance_valueDeriv_randomPowerSeries`).
+For general variances `c k` such that `∑ k, c k r ^ (2 k) < ∞` for every `r < R`, and for
+`|s|, |t| < R`, the three covariances are the sums of the series of the covariances of the terms
+(`hasSum_covariance_valueDeriv_randomPowerSeries`).
 
 ## References
 

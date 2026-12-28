@@ -55,13 +55,10 @@ theorem iIndepFun.update_const {Ω ι : Type*} [DecidableEq ι] {α : ι → Typ
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [∀ i, MeasurableSpace (α i)] {X : ∀ i, Ω → α i}
     (hX : iIndepFun X P) (i : ι) (c : α i) :
     iIndepFun (Function.update X i fun _ ↦ c) P := by
-  convert hX.comp (fun j ↦ Function.update (fun j (x : α j) ↦ x) i (fun _ ↦ c) j) fun j ↦ ?_
-    using 2 with j
-  · rcases eq_or_ne j i with rfl | hj
-    · ext; simp
-    · ext; simp [hj]
-  · rcases eq_or_ne j i with rfl | hj
-    · simp
-    · simpa [hj] using measurable_id'
+  convert hX.comp (Function.update (fun _ x ↦ x) i fun _ ↦ c)
+    ((Function.forall_update_iff _ fun _ g ↦ Measurable g).2
+      ⟨measurable_const, fun _ _ ↦ measurable_id⟩) using 2 with j
+  exact (Function.apply_update (fun j (g : α j → α j) ↦ g ∘ X j) (fun _ x ↦ x) i
+    (fun _ ↦ c) j).symm
 
 end ProbabilityTheory
