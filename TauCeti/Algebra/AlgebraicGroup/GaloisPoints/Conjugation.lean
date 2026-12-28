@@ -34,8 +34,9 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
 * `TauCeti.GaloisPoints.mapOver_inv_smul`: if `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then
   `ψ⁻¹` carries the action of `σ` on `G'(L)` to `x ↦ g σ(x) g⁻¹` on `G(L)`.
-* `TauCeti.GaloisPoints.scalarConj_refl_hom_of_isCentralPoint`: the identity satisfies this relation
-  for a central point `g`.
+* `TauCeti.GaloisPoints.scalarConj_refl_hom_of_conjIso_eq_refl`,
+  `TauCeti.GaloisPoints.scalarConj_refl_hom_of_isCentralPoint`: the identity satisfies this relation
+  if `Ad(g)` is trivial, in particular for a central point `g`.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
 -/
 
@@ -269,17 +270,23 @@ theorem scalarConj_trans_conjIso {σ : L ≃ₐ[k] L}
       scalarConj_conjIso, BialgHom.comp_assoc]
   rw [hσ, hx, Iso.trans_hom, Category.assoc]
 
+/-- If `Ad(g)` is trivial, then the identity `ψ` of `G_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`. -/
+theorem scalarConj_refl_hom_of_conjIso_eq_refl {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
+    (hg : conjIso g = Iso.refl _) :
+    (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
+      ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso g).hom).hom := by
+  rw [hg, Iso.refl_hom, Category.comp_id, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+
 /-- **The identity as an inner twist.** For a central point `b` the identity `ψ` of `G_L` satisfies
 `σ(ψ) = ψ ∘ Ad(b)`. -/
 theorem scalarConj_refl_hom_of_isCentralPoint {σ : L ≃ₐ[k] L} {b : WithConv (H →ₐ[k] L)}
     (hb : HopfAlgebra.IsCentralPoint b) :
     (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
       ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso (equiv k H L b)).hom).hom := by
-  have hconj : conjIso (equiv k H L b) = Iso.refl _ := by
-    rw [conjIso_def, CommHopfAlgCat.innerConjugationIso_eq_refl_iff, baseChangeEquiv_apply,
-      ← HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff]
-    simpa only [MulEquiv.symm_apply_apply] using hb
-  rw [hconj, Iso.refl_hom, Category.comp_id, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+  refine scalarConj_refl_hom_of_conjIso_eq_refl ?_
+  rw [conjIso_def, CommHopfAlgCat.innerConjugationIso_eq_refl_iff, baseChangeEquiv_apply,
+    ← HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff]
+  simpa only [MulEquiv.symm_apply_apply] using hb
 
 /-- Conjugation by a rational point is the extension of scalars of conjugation over `k`. -/
 theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
