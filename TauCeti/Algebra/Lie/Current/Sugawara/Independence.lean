@@ -279,15 +279,29 @@ def sugawaraCenterEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z where
   toAlgEquiv := AlgEquiv.ofBijective _ ⟨sugawaraCenterHom_injective h, hs⟩
   -- the underlying function of `AlgEquiv.ofBijective f _` is `f` (`AlgEquiv.coe_ofBijective`)
   continuous_toFun := continuous_sugawaraCenterHom h
-  continuous_invFun := (isClosedEmbedding_sugawaraCenterHom h).isInducing.continuous_iff.2 <|
-    continuous_id.congr fun z ↦ (AlgEquiv.ofBijective_apply_symm_apply _
-      ⟨sugawaraCenterHom_injective h, hs⟩ z).symm
+  continuous_invFun :=
+    ((AlgEquiv.ofBijective _ ⟨sugawaraCenterHom_injective h, hs⟩).toEquiv.toHomeomorphOfIsInducing
+      (isClosedEmbedding_sugawaraCenterHom h).isInducing).symm.continuous
 
 @[simp]
 theorem sugawaraCenterEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
     sugawaraCenterEquiv h hs x = sugawaraCenterHom h x :=
   -- by construction, `AlgEquiv.ofBijective_apply`
   (rfl)
+
+/-- The inverse isomorphism undoes `TauCeti.CurrentAlgebra.sugawaraCenterHom`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_sugawaraCenterHom (x : LaurentCoordinateAlgebra Unit K) :
+    (sugawaraCenterEquiv h hs).symm (sugawaraCenterHom h x) = x := by
+  rw [← sugawaraCenterEquiv_apply h hs, ContinuousAlgEquiv.symm_apply_apply]
+
+/-- The inverse isomorphism sends the Segal--Sugawara mode `Sₙ` to the coordinate `q_{-n-2}`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_sugawaraMode (n : ℤ) :
+    (sugawaraCenterEquiv h hs).symm ⟨sugawaraMode Φ hΦ hΦs a n, sugawaraMode_mem_center h n⟩ =
+      LaurentCoordinateAlgebra.coord () (-n - 2) := by
+  rw [ContinuousAlgEquiv.symm_apply_eq, sugawaraCenterEquiv_apply]
+  exact Subtype.ext (by rw [coe_sugawaraCenterHom_coord, show -(-n - 2) - 2 = n by ring])
 
 end Equiv
 

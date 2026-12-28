@@ -45,6 +45,7 @@ where `a_φ` is the automorphism of `Û` substituting `φ`. For `φ = u t` both 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.sugawaraOperHom_mem_centerOrderIdeal_iff`: `ψ` matches the filtrations.
+* `TauCeti.CurrentAlgebra.sugawaraOperEquiv_symm_criticalSugawaraMode`: the generator law of `ψ⁻¹`.
 * `TauCeti.CurrentAlgebra.operCentralCharacter_sugawaraMode`: the values of `χ_q` on the modes.
 * `TauCeti.CurrentAlgebra.operCentralCharacter_operCoordChange`: the coordinate character equation.
 
@@ -118,6 +119,23 @@ theorem sugawaraOperEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
   rw [sugawaraOperEquiv, ContinuousAlgEquiv.trans_apply, sugawaraCenterEquiv_apply,
     sugawaraCenterHom_scaleEquiv]
 
+/-- The inverse isomorphism undoes `TauCeti.CurrentAlgebra.sugawaraOperHom`. -/
+-- `simp↓` applies this before `sugawaraOperHom_coord` rewrites the argument.
+@[simp↓]
+theorem sugawaraOperEquiv_symm_sugawaraOperHom (x : LaurentCoordinateAlgebra Unit K) :
+    (sugawaraOperEquiv h hs).symm (sugawaraOperHom hΦ hΦs h x) = x := by
+  rw [← sugawaraOperEquiv_apply h hs, ContinuousAlgEquiv.symm_apply_apply]
+
+/-- **The generator law** for the inverse isomorphism: `Sₙ ↦ (dim L / 6) q_{-n-2}`. -/
+@[simp]
+theorem sugawaraOperEquiv_symm_criticalSugawaraMode (n : ℤ) :
+    (sugawaraOperEquiv h hs).symm (criticalSugawaraMode hΦ hΦs h n) =
+      (Module.finrank K L / 6 : K) • coord () (-n - 2) := by
+  have : (Module.finrank K L : K) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
+  rw [ContinuousAlgEquiv.symm_apply_eq, sugawaraOperEquiv_apply, map_smul, sugawaraOperHom_coord,
+    show -(-n - 2) - 2 = n by ring, smul_smul, div_mul_div_cancel₀ (by norm_num), div_self this,
+    one_smul]
+
 /-! ### Central characters -/
 
 section Character
@@ -138,29 +156,33 @@ theorem operCentralCharacter_apply (q : R⸨X⸩) (z : Z) :
   (rfl)
 
 /-- On the functions of opers, `χ_q` is evaluation at `q`. -/
-@[simp]
+-- `simp↓` applies this before `sugawaraOperHom_coord` rewrites the argument.
+@[simp↓]
 theorem operCentralCharacter_sugawaraOperHom (q : R⸨X⸩) (x : LaurentCoordinateAlgebra Unit K) :
     operCentralCharacter h hs q (sugawaraOperHom hΦ hΦs h x) =
       eval (fun _ ↦ q) (exists_isPoleBound _) x := by
-  rw [← sugawaraOperEquiv_apply h hs, operCentralCharacter_apply,
-    ContinuousAlgEquiv.symm_apply_apply]
+  rw [operCentralCharacter_apply, sugawaraOperEquiv_symm_sugawaraOperHom]
 
 /-- The central character `χ_q` is continuous, for every topology on `R`. -/
 theorem continuous_operCentralCharacter [TopologicalSpace R] (q : R⸨X⸩) :
     Continuous (operCentralCharacter h hs q) :=
   (continuous_eval _).comp (sugawaraOperEquiv h hs).symm.continuous
 
+/-- `χ_q(Sₙ) = (dim L / 6) q_{-n-2}`, for `Sₙ` as the element
+`TauCeti.CurrentAlgebra.criticalSugawaraMode` of the center. -/
+@[simp]
+theorem operCentralCharacter_criticalSugawaraMode (q : R⸨X⸩) (n : ℤ) :
+    operCentralCharacter h hs q (criticalSugawaraMode hΦ hΦs h n) =
+      (Module.finrank K L / 6 : K) • q.coeff (-n - 2) := by
+  rw [operCentralCharacter_apply, sugawaraOperEquiv_symm_criticalSugawaraMode,
+    AlgHom.map_smul_of_tower, eval_coord]
+
 /-- `χ_q(Sₙ) = (dim L / 6) q_{-n-2}`. -/
 @[simp]
 theorem operCentralCharacter_sugawaraMode (q : R⸨X⸩) (n : ℤ) :
     operCentralCharacter h hs q ⟨_, sugawaraMode_mem_center h n⟩ =
       (Module.finrank K L / 6 : K) • q.coeff (-n - 2) := by
-  have key := operCentralCharacter_sugawaraOperHom h hs q (coord () (-n - 2))
-  have hS : criticalSugawaraMode hΦ hΦs h (-(-n - 2) - 2) = ⟨_, sugawaraMode_mem_center h n⟩ :=
-    Subtype.ext (by rw [coe_criticalSugawaraMode, show -(-n - 2) - 2 = n by ring])
-  rw [sugawaraOperHom_coord, eval_coord, AlgHom.map_smul_of_tower, hS] at key
-  have : (Module.finrank K L : K) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
-  rw [← key, smul_smul, div_mul_div_cancel₀ (by norm_num), div_self this, one_smul]
+  rw [← criticalSugawaraMode_def hΦ hΦs h, operCentralCharacter_criticalSugawaraMode]
 
 variable (R) in
 /-- **The continuous characters of the critical center are the `PGL₂`-opers in canonical form**, for

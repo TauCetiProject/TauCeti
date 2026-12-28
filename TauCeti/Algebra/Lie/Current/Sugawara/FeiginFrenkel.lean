@@ -265,10 +265,13 @@ theorem slTwoFeiginFrenkelEquiv_slTwoSugawaraMode (n : ℤ) :
     slTwoFeiginFrenkelEquiv (hΦ := hΦ) (hΦs := hΦs) h
         ⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ =
       LaurentCoordinateAlgebra.coord () (-n - 2) := by
-  rw [slTwoFeiginFrenkelEquiv, ContinuousAlgEquiv.symm_apply_eq, sugawaraOperEquiv_apply,
-    sugawaraOperHom_coord, finrank_sl, Fintype.card_fin]
-  refine Subtype.ext ((slTwoSugawaraMode_eq_two_smul n).trans ?_)
-  rw [Subalgebra.coe_smul, coe_criticalSugawaraMode, show -(-n - 2) - 2 = n by ring]
+  have hS : (⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ : Z) =
+      (2 : K) • criticalSugawaraMode hΦ hΦs h n :=
+    Subtype.ext (by simp [slTwoSugawaraMode_eq_two_smul])
+  -- the instance search for `map_smul` times out here, so the scalar moves as `algebraMap K Z 2`
+  rw [slTwoFeiginFrenkelEquiv, hS, Algebra.smul_def, map_mul, AlgHomClass.commutes,
+    ← Algebra.smul_def, sugawaraOperEquiv_symm_criticalSugawaraMode, finrank_sl, Fintype.card_fin,
+    smul_smul]
   norm_num
 
 /-- The coordinate `q_j` comes from the mode `S_{-j-2}`. -/

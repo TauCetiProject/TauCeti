@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.SpecialLinear.CoordinateAction
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Exponential
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Coordinate
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Twist
@@ -46,8 +47,8 @@ is not used here, and the results hold at every level.
   `Φ`.
 * `TauCeti.CurrentAlgebra.specialLinearLoopSemidirectEquiv`: the semidirect product of `SLₙ(R⸨t⸩)`
   and the formal coordinates, which substitute in the matrix entries
-  (`TauCeti.CurrentAlgebra.specialLinearCoordinateAut`), as the semidirect product of loops and
-  formal coordinates.
+  (`TauCeti.SpecialLinear.loopCoordinateAut`), as the semidirect product of loops and formal
+  coordinates.
 * `TauCeti.CurrentAlgebra.specialLinearLoopCompletedEnvelopingAut`: the action of `SLₙ(R⸨t⸩)` on
   `Û`, over a commutative `ℚ`-algebra `R`.
 * `TauCeti.CurrentAlgebra.specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction` and
@@ -135,61 +136,38 @@ end Coefficients
 
 section Coordinate
 
-variable (R : Type*) [CommRing R] (n : ℕ)
-
-/-- The action of formal coordinates on `SLₙ(R⸨t⸩)` by group automorphisms: `φ` substitutes the
-inverse coordinate `φ⁻¹` in every matrix entry. -/
-def specialLinearCoordinateAut :
-    FormalCoordinate R →* MulAut (SpecialLinearGroup (Fin n) R⸨X⸩) where
-  toFun φ := SpecialLinearGroup.mapEquiv (Fin n) (LaurentSeries.substAlgEquiv φ⁻¹).toRingEquiv
-  map_one' := by ext; simp
-  map_mul' φ ψ := by ext; simp [LaurentSeries.substAlgEquiv_mul]
-
-variable {R n}
-
-/-- The entries of a matrix after a change of coordinate. -/
-@[simp]
-theorem specialLinearCoordinateAut_apply_apply (φ : FormalCoordinate R)
-    (g : SpecialLinearGroup (Fin n) R⸨X⸩) (i j : Fin n) :
-    (specialLinearCoordinateAut R n φ g : Matrix (Fin n) (Fin n) R⸨X⸩) i j =
-      LaurentSeries.substAlgEquiv φ⁻¹ (g i j) :=
-  (rfl)
-
-variable [Algebra ℚ R] {Φ : LinearMap.BilinForm R
+variable {R : Type*} [CommRing R] [Algebra ℚ R] {n : ℕ} {Φ : LinearMap.BilinForm R
     (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)))}
   (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))))
 
 /-- The action of a formal coordinate on loops is substitution in the matrix entries. -/
-theorem specialLinearLoopEquiv_specialLinearCoordinateAut (φ : FormalCoordinate R)
+theorem specialLinearLoopEquiv_loopCoordinateAut (φ : FormalCoordinate R)
     (g : SpecialLinearGroup (Fin n) R⸨X⸩) :
-    specialLinearLoopEquiv R hΦ (specialLinearCoordinateAut R n φ g) =
+    specialLinearLoopEquiv R hΦ (loopCoordinateAut R (Fin n) φ g) =
       φ • specialLinearLoopEquiv R hΦ g := by
   apply (specialLinearLoopEquiv R hΦ).symm.injective
   rw [MulEquiv.symm_apply_apply, specialLinearLoopEquiv_symm_apply, coe_smul_adjointFormStabilizer,
-    LaurentSeries.smul_def, pointsMulEquiv_mapValue, coe_specialLinearLoopEquiv,
-    MulEquiv.apply_symm_apply]
-  ext i j
-  simp
+    pointsMulEquiv_smul, coe_specialLinearLoopEquiv, MulEquiv.apply_symm_apply]
 
 /-- **The semidirect product of `SLₙ(R⸨t⸩)` and the formal coordinates**, acting by substitution in
 the matrix entries, as the semidirect product of the loops preserving `Φ` and the formal
 coordinates. -/
 def specialLinearLoopSemidirectEquiv :
-    SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[specialLinearCoordinateAut R n] FormalCoordinate R ≃*
+    SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[loopCoordinateAut R (Fin n)] FormalCoordinate R ≃*
       Derivation.adjointFormStabilizer R⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
         FormalCoordinate R :=
   SemidirectProduct.congr (specialLinearLoopEquiv R hΦ) (.refl _) fun φ ↦ MulEquiv.ext fun g ↦ by
-    simpa using specialLinearLoopEquiv_specialLinearCoordinateAut hΦ φ g
+    simpa using specialLinearLoopEquiv_loopCoordinateAut hΦ φ g
 
 @[simp]
 theorem specialLinearLoopSemidirectEquiv_apply_left
-    (p : SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[specialLinearCoordinateAut R n] FormalCoordinate R) :
+    (p : SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[loopCoordinateAut R (Fin n)] FormalCoordinate R) :
     (specialLinearLoopSemidirectEquiv hΦ p).left = specialLinearLoopEquiv R hΦ p.left :=
   (rfl)
 
 @[simp]
 theorem specialLinearLoopSemidirectEquiv_apply_right
-    (p : SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[specialLinearCoordinateAut R n] FormalCoordinate R) :
+    (p : SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[loopCoordinateAut R (Fin n)] FormalCoordinate R) :
     (specialLinearLoopSemidirectEquiv hΦ p).right = p.right :=
   (rfl)
 
