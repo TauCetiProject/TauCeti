@@ -21,7 +21,7 @@ orders `2` and `3` and their product has order `7` (`J1.orderOf_a`, `J1.orderOf_
 alternating group of degree `266` (`J1.le_alternatingGroup`).
 No assertion about the order or simplicity of the group is made here.
 
-`Janko.One.PresentationHom` shows that the presented first Janko group maps onto this model.
+`Janko.One.Presentation.Hom` shows that the presented first Janko group maps onto this model.
 
 ## References
 
