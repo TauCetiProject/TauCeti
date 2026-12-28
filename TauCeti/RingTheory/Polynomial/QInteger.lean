@@ -39,6 +39,8 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
   containing `p`.
 * `TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow`: in every ring,
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
+* `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every commutative ring,
+  `p = (q - 1) ^ (p - 1) a + [p]_q b` for some `a` and `b`.
 
 ## References
 
@@ -207,5 +209,14 @@ theorem exists_qInteger_eq_natCast_mul_add_sub_one_pow [Ring R] (q : R) :
   refine ⟨aeval q w, ?_⟩
   simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum,
     Nat.totient_prime (Fact.out : p.Prime)] using congrArg (aeval q) hw
+
+/-- For a prime `p` and an element `q` of a commutative ring, `p = (q - 1) ^ (p - 1) a + [p]_q b`
+for some `a` and `b`. This is the case `Φ_p(q) = [p]_q` of
+`Polynomial.exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul`. -/
+theorem exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul [CommRing R] (q : R) :
+    ∃ a b : R, (p : R) = (q - 1) ^ (p - 1) * a + QCrys.qInteger q p * b := by
+  simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum,
+    Nat.totient_prime (Fact.out : p.Prime)] using
+    exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul p q 0
 
 end TauCeti
