@@ -51,10 +51,11 @@ degrees, such as those in the theorem of Shub and Smale.
 
 ## Implementation notes
 
-The proof adapts that of the formula for one function, `TauCeti.lintegral_encard_zeros_eq` in
-`TauCeti/Probability/RandomPolynomial/EdelmanKostlan.lean`, to systems: the normalization of the
-covariance with a coefficient, the split into this coefficient and an independent residual, and the
-localization to sets on which the covariance does not vanish are taken from there.
+The proof extends to systems an earlier proof in this library of the formula for one function,
+`TauCeti.lintegral_encard_zeros_eq`: the normalization of the covariance with a coefficient, the
+split into this coefficient and an independent residual, and the localization to sets on which the
+covariance does not vanish are taken from there. That formula is now deduced from the one for
+systems, in `TauCeti/Probability/RandomPolynomial/EdelmanKostlan.lean`.
 
 The proof does not condition on the value of the system. Where the value of each row `i` has nonzero
 covariance with some coefficient `A i (κ i)`, the functions of the row can be rescaled so that this
