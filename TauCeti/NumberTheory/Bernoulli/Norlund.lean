@@ -12,7 +12,10 @@ import Mathlib.Algebra.Group.ForwardDiff
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 import TauCeti.Combinatorics.Enumerative.Stirling.SpecialValues
+import TauCeti.RingTheory.Polynomial.Binomial.Basis
 import TauCeti.RingTheory.PowerSeries.CharacteristicSeries
+import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Nörlund polynomials
@@ -27,21 +30,21 @@ second kind.
 
 ## Main definitions
 
-* `TauCeti.norlundPolynomial n`: the Nörlund polynomial `B_n^{(x)}`.
+* `Nat.norlundPolynomial n`: the Nörlund polynomial `B_n^{(x)}`.
 
 ## Main results
 
 * `TauCeti.aeval_norlundPolynomial`: `B_n^{(x)}` at `x = a` is `B_n^{(a)}(0)`, for `a` in any
   commutative `ℚ`-algebra with a binomial ring structure.
-* `TauCeti.natDegree_norlundPolynomial`: `B_n^{(x)}` has degree `n` and leading coefficient
+* `Nat.natDegree_norlundPolynomial`: `B_n^{(x)}` has degree `n` and leading coefficient
   `(-1/2)ⁿ`.
-* `TauCeti.choose_mul_higherOrderBernoulli_neg_natCast`: `(n + k choose k) B_n^{(-k)}(0) =
+* `Nat.choose_mul_higherOrderBernoulli_neg_natCast`: `(n + k choose k) B_n^{(-k)}(0) =
   S(n + k, k)`.
 * `TauCeti.neg_one_pow_mul_stirlingFirst_eq_higherOrderBernoulli`: `(-1)^(n - m) [n, m] =
   (n - 1 choose m - 1) B_{n-m}^{(n)}(0)` for `n, m ≥ 1`.
 * `TauCeti.harmonic_eq_higherOrderBernoulli`: `Hₙ = (-1)^(n-1)/(n-1)! · B_{n-1}^{(n+1)}(0)` for
   `n ≥ 1`.
-* `TauCeti.bernoulli_eq_sum_stirlingSecond_div_choose`:
+* `Nat.bernoulli_eq_sum_stirlingSecond_div_choose`:
   `Bₙ = ∑_{k ≤ n} (-1)ᵏ (n + 1 choose k + 1) S(n + k, k) / (n + k choose k)`.
 
 ## References
@@ -56,18 +59,18 @@ public section
 
 open Finset
 open PowerSeries hiding C
-open scoped Nat
+open Nat
 
 namespace TauCeti
 
 /-- The **Nörlund polynomial** `B_n^{(x)} = n! [tⁿ] (t/(eᵗ - 1))^x`, the numbers `B_n^{(a)}(0)` as a
 polynomial in the order. -/
-noncomputable def norlundPolynomial (n : ℕ) : Polynomial ℚ :=
+noncomputable def _root_.Nat.norlundPolynomial (n : ℕ) : Polynomial ℚ :=
   (n ! : Polynomial ℚ) * coeff n ((bernoulliPowerSeries (Polynomial ℚ)).binomialPow
     (Polynomial.X : Polynomial ℚ))
 
 /-- The defining formula of the Nörlund polynomial. -/
-theorem norlundPolynomial_def (n : ℕ) :
+theorem _root_.Nat.norlundPolynomial_def (n : ℕ) :
     norlundPolynomial n = (n ! : Polynomial ℚ) *
       coeff n ((bernoulliPowerSeries (Polynomial ℚ)).binomialPow (Polynomial.X : Polynomial ℚ)) :=
   (rfl)
@@ -84,25 +87,12 @@ theorem aeval_norlundPolynomial {K : Type*} [CommRing K] [Algebra ℚ K] [Binomi
   congr 1
   simpa using hc
 
-/-- The coefficients `[tⁿ] (t/(eᵗ - 1) - 1)ᵏ` that expand the Nörlund polynomial in the binomial
-polynomials vanish for `n < k`. -/
-private theorem coeff_bernoulliPowerSeries_sub_one_pow_eq_zero {n k : ℕ} (h : n < k) :
-    coeff n ((bernoulliPowerSeries ℚ - 1) ^ k) = 0 := by
-  have hX : X ∣ bernoulliPowerSeries ℚ - 1 := X_dvd_iff.mpr (by simp)
-  exact X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd hX k) n h
-
 /-- The top coefficient `[tⁿ] (t/(eᵗ - 1) - 1)ⁿ` is `(-1/2)ⁿ`. -/
 private theorem coeff_bernoulliPowerSeries_sub_one_pow_self (n : ℕ) :
     coeff n ((bernoulliPowerSeries ℚ - 1) ^ n) = (-1 / 2) ^ n := by
-  obtain ⟨G, hG⟩ : X ∣ bernoulliPowerSeries ℚ - 1 := X_dvd_iff.mpr (by simp)
-  have h1 : constantCoeff G = -1 / 2 := by
-    have := congrArg (coeff 1) hG
-    rw [map_sub, coeff_bernoulliPowerSeries, coeff_one, ite_eq_right one_ne_zero,
-      coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply] at this
-    rw [← this]
-    norm_num [bernoulli_one]
-  rw [hG, mul_pow, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self,
-    coeff_zero_eq_constantCoeff_apply, map_pow, h1]
+  have h : constantCoeff (bernoulliPowerSeries ℚ - 1) = 0 := by simp
+  simpa [coeff_bernoulliPowerSeries, bernoulli_one, div_eq_mul_inv] using
+    coeff_pow_mul_of_le_order (n := 1) (one_le_order_iff_constCoeff_eq_zero.mpr h) n
 
 /-- The expansion of the Nörlund polynomial in the binomial polynomials:
 `B_n^{(x)} = n! ∑_{k ≤ n} (x choose k) [tⁿ] (t/(eᵗ - 1) - 1)ᵏ`. -/
@@ -110,75 +100,49 @@ private theorem norlundPolynomial_eq_sum (n : ℕ) :
     norlundPolynomial n = (n ! : Polynomial ℚ) * ∑ k ∈ range (n + 1),
       Ring.choose (Polynomial.X : Polynomial ℚ) k *
         Polynomial.C (coeff n ((bernoulliPowerSeries ℚ - 1) ^ k)) := by
-  have hF := constantCoeff_bernoulliPowerSeries (Polynomial ℚ)
   have hmap : bernoulliPowerSeries (Polynomial ℚ) - 1 =
       map Polynomial.C (bernoulliPowerSeries ℚ - 1) := by
     rw [map_sub, map_one, map_bernoulliPowerSeries]
-  rw [norlundPolynomial_def, binomialPow_def, coeff_subst' (HasSubst.sub_one hF)]
+  rw [norlundPolynomial_def, binomialPow_def, coeff_subst_eq_sum_range _ (by simp) n]
   congr 1
-  rw [finsum_eq_sum_of_support_subset _ (s := range (n + 1)) fun k hk ↦ ?_]
-  · refine sum_congr rfl fun k _ ↦ ?_
-    rw [binomialSeries_coeff, hmap, ← map_pow, coeff_map, smul_eq_mul, Algebra.smul_def,
-      Algebra.algebraMap_self, RingHom.id_apply, mul_one]
-  · rw [coe_range, Set.mem_Iio, Nat.lt_succ_iff]
-    by_contra! hlt
-    refine hk ?_
-    beta_reduce
-    rw [hmap, ← map_pow, coeff_map, coeff_bernoulliPowerSeries_sub_one_pow_eq_zero hlt, map_zero,
-      smul_zero]
-
-/-- The binomial polynomial `(X choose k)` over `ℚ` is `X (X - 1) ⋯ (X - k + 1) / k!`. -/
-private theorem ringChoose_X_eq (k : ℕ) :
-    Ring.choose (Polynomial.X : Polynomial ℚ) k =
-      Polynomial.C (k ! : ℚ)⁻¹ * descPochhammer ℚ k := by
-  have h := Ring.descPochhammer_eq_factorial_smul_choose (Polynomial.X : Polynomial ℚ) k
-  rw [← Polynomial.eval₂_smulOneHom_eq_smeval, RingHom.eq_intCast' RingHom.smulOneHom] at h
-  have hX : (Polynomial.X : Polynomial ℚ) = (Polynomial.mapRingHom (Int.castRingHom ℚ))
-      Polynomial.X := by
-    simp only [Polynomial.coe_mapRingHom, Polynomial.map_X]
-  rw [hX, Polynomial.eval₂_intCastRingHom_X] at h
-  simp only [Polynomial.coe_mapRingHom, descPochhammer_map, Polynomial.map_X] at h
-  rw [h, nsmul_eq_mul, ← Polynomial.C_eq_natCast, ← mul_assoc, ← Polynomial.C_mul,
-    inv_mul_cancel₀ (by positivity), Polynomial.C_1, one_mul]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [binomialSeries_coeff, hmap, ← map_pow, coeff_map]
+  simp
 
 /-- **Degree and leading coefficient of the Nörlund polynomial**: `B_n^{(x)}` has degree `n` and
 leading coefficient `(-1/2)ⁿ`. -/
-theorem natDegree_norlundPolynomial (n : ℕ) :
+@[simp]
+theorem _root_.Nat.natDegree_norlundPolynomial (n : ℕ) :
     (norlundPolynomial n).natDegree = n ∧ (norlundPolynomial n).leadingCoeff = (-1 / 2) ^ n := by
-  have hdeg (k : ℕ) : (Ring.choose (Polynomial.X : Polynomial ℚ) k).degree = k := by
-    rw [ringChoose_X_eq, Polynomial.degree_C_mul (by positivity),
-      Polynomial.degree_eq_natDegree (monic_descPochhammer (R := ℚ) k).ne_zero,
-      descPochhammer_natDegree]
-  have hlc : (Ring.choose (Polynomial.X : Polynomial ℚ) n).leadingCoeff = (n ! : ℚ)⁻¹ := by
-    rw [ringChoose_X_eq, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C,
-      (monic_descPochhammer (R := ℚ) n).leadingCoeff, mul_one]
   -- The terms `k < n` of the binomial expansion have degree less than `n`.
   have hlow : (∑ k ∈ range n, Ring.choose (Polynomial.X : Polynomial ℚ) k *
       Polynomial.C (coeff n ((bernoulliPowerSeries ℚ - 1) ^ k))).degree < (n : WithBot ℕ) := by
     refine (Polynomial.degree_sum_le _ _).trans_lt ((Finset.sup_lt_iff (WithBot.bot_lt_coe n)).mpr
       fun k hk ↦ (Polynomial.degree_mul_le _ _).trans_lt ?_)
-    rw [hdeg]
+    rw [degree_ringChoose_X]
     refine (add_le_add_right Polynomial.degree_C_le _).trans_lt ?_
     rw [add_zero]
     exact Nat.cast_lt.mpr (mem_range.mp hk)
   have hc : ((-1 / 2 : ℚ) ^ n) ≠ 0 := pow_ne_zero _ (by norm_num)
   have htop : (Ring.choose (Polynomial.X : Polynomial ℚ) n *
       Polynomial.C ((-1 / 2 : ℚ) ^ n)).degree = n := by
-    rw [Polynomial.degree_mul_C hc, hdeg]
+    rw [Polynomial.degree_mul_C hc, degree_ringChoose_X]
   have hlt := hlow.trans_eq htop.symm
   have hfac : ((n ! : ℚ)) ≠ 0 := by positivity
   rw [norlundPolynomial_eq_sum, sum_range_succ, coeff_bernoulliPowerSeries_sub_one_pow_self,
-    ← Polynomial.C_eq_natCast, Polynomial.natDegree_C_mul hfac, Polynomial.leadingCoeff_mul,
-    Polynomial.leadingCoeff_C, Polynomial.natDegree_add_eq_right_of_degree_lt hlt,
-    Polynomial.leadingCoeff_add_of_degree_lt hlt, Polynomial.natDegree_mul_C hc,
-    Polynomial.natDegree_eq_of_degree_eq_some (hdeg n), Polynomial.leadingCoeff_mul,
-    Polynomial.leadingCoeff_C, hlc]
-  exact ⟨rfl, by field_simp⟩
+    ← Polynomial.C_eq_natCast]
+  constructor
+  · rw [Polynomial.natDegree_C_mul hfac, Polynomial.natDegree_add_eq_right_of_degree_lt hlt]
+    exact Polynomial.natDegree_eq_of_degree_eq_some htop
+  · rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_add_of_degree_lt hlt]
+    simp only [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, leadingCoeff_ringChoose_X,
+      Algebra.algebraMap_self, RingHom.id_apply]
+    field_simp
 
 /-! ### Special orders -/
 
 /-- **Negative integer order**: `(n + k choose k) B_n^{(-k)}(0) = S(n + k, k)`. -/
-theorem choose_mul_higherOrderBernoulli_neg_natCast (n k : ℕ) :
+theorem _root_.Nat.choose_mul_higherOrderBernoulli_neg_natCast (n k : ℕ) :
     ((n + k).choose k : ℚ) * (higherOrderBernoulli ℚ (-(k : ℚ)) n).eval 0 =
       Nat.stirlingSecond (n + k) k := by
   have hF := constantCoeff_bernoulliPowerSeries ℚ
@@ -240,30 +204,33 @@ theorem harmonic_eq_higherOrderBernoulli {n : ℕ} (hn : n ≠ 0) :
 
 /-- **The Bernoulli numbers through the Stirling numbers of the second kind**:
 `Bₙ = ∑_{k ≤ n} (-1)ᵏ (n + 1 choose k + 1) S(n + k, k) / (n + k choose k)`. -/
-theorem bernoulli_eq_sum_stirlingSecond_div_choose (n : ℕ) :
+theorem _root_.Nat.bernoulli_eq_sum_stirlingSecond_div_choose (n : ℕ) :
     bernoulli n = ∑ k ∈ range (n + 1),
       (-1) ^ k * ((n + 1).choose (k + 1) : ℚ) * Nat.stirlingSecond (n + k) k /
         (n + k).choose k := by
   -- The `(n + 1)`-st forward difference of `B_n^{(x)}` at `x = -n` vanishes.
   have h := congrFun (Polynomial.fwdDiff_iter_degree_add_one_eq_zero (norlundPolynomial n))
     (-(n : ℚ))
-  rw [(natDegree_norlundPolynomial n).1, fwdDiff_iter_eq_sum_shift, sum_range_succ,
-    Pi.zero_apply, Nat.sub_self, pow_zero, one_mul, Nat.choose_self, Nat.cast_one, one_smul,
-    nsmul_one, Nat.cast_add_one, neg_add_cancel_left, ← Polynomial.coe_aeval_eq_eval,
-    aeval_norlundPolynomial, Nat.higherOrderBernoulli_one, Polynomial.eval_map,
-    Algebra.algebraMap_self, Polynomial.eval₂_id, Polynomial.bernoulli_eval_zero] at h
-  rw [eq_neg_of_add_eq_zero_right h, ← sum_range_reflect, ← sum_neg_distrib]
+  have hend : (norlundPolynomial n).eval 1 = bernoulli n := by
+    rw [← Polynomial.coe_aeval_eq_eval, aeval_norlundPolynomial, Nat.higherOrderBernoulli_one]
+    simp [Polynomial.bernoulli_eval_zero]
+  rw [(natDegree_norlundPolynomial n).1, fwdDiff_iter_eq_sum_shift, sum_range_succ] at h
+  have hsum : (∑ j ∈ range (n + 1), (-1 : ℚ) ^ (n + 1 - j) * (n + 1).choose j *
+      (norlundPolynomial n).eval (-(n : ℚ) + j)) + bernoulli n = 0 := by
+    simpa [hend] using h
+  rw [eq_neg_of_add_eq_zero_right hsum, ← sum_range_reflect, ← sum_neg_distrib]
   refine sum_congr rfl fun k hk ↦ ?_
   have hk' := mem_range.mp hk
   have hchoose : ((n + k).choose k : ℚ) ≠ 0 := by exact_mod_cast (Nat.choose_pos (by omega)).ne'
   have harg : -(n : ℚ) + ((n - k : ℕ) : ℚ) = -(k : ℚ) := by
     push_cast [Nat.cast_sub (show k ≤ n by omega)]
     ring
-  rw [show n + 1 - 1 - k = n - k by omega, nsmul_one, ← Polynomial.coe_aeval_eq_eval,
-    aeval_norlundPolynomial, harg, eq_div_iff hchoose,
-    ← choose_mul_higherOrderBernoulli_neg_natCast, show n + 1 - (n - k) = k + 1 by omega,
-    Nat.choose_symm_of_eq_add (show n + 1 = n - k + (k + 1) by omega), zsmul_eq_mul]
-  push_cast
+  have heval : (norlundPolynomial n).eval (-(n : ℚ) + ↑(n - k)) =
+      (higherOrderBernoulli ℚ (-(k : ℚ)) n).eval 0 := by
+    rw [harg, ← Polynomial.coe_aeval_eq_eval, aeval_norlundPolynomial]
+  rw [Nat.add_sub_cancel, heval, eq_div_iff hchoose, ← choose_mul_higherOrderBernoulli_neg_natCast]
+  rw [show n + 1 - (n - k) = k + 1 by omega,
+    Nat.choose_symm_of_eq_add (show n + 1 = n - k + (k + 1) by omega)]
   ring
 
 end TauCeti

@@ -69,9 +69,10 @@ attribute [local instance] BinomialRing.toHasUniqueDiv
 
 variable (K : Type*) [Ring K] [Algebra ℚ K]
 
+omit [Algebra ℚ K] in
 /-- Multiplying the `n`th binomial polynomial by `n!` gives the descending Pochhammer
 polynomial. -/
-theorem factorial_smul_ringChoose_X_eq_descPochhammer (n : ℕ) :
+theorem factorial_smul_ringChoose_X_eq_descPochhammer [BinomialRing K[X]] (n : ℕ) :
     (n.factorial : K) • Ring.choose (X : K[X]) n = descPochhammer K n := by
   rw [Nat.cast_smul_eq_nsmul, ← Ring.descPochhammer_eq_factorial_smul_choose,
     ← Polynomial.eval₂_smulOneHom_eq_smeval]
@@ -83,7 +84,7 @@ theorem factorial_smul_ringChoose_X_eq_descPochhammer (n : ℕ) :
 
 /-- The `n`th binomial polynomial has degree `n`. -/
 @[simp]
-theorem degree_ringChoose_X [Nontrivial K] (n : ℕ) :
+theorem degree_ringChoose_X [BinomialRing K[X]] [Nontrivial K] (n : ℕ) :
     (Ring.choose (X : K[X]) n).degree = n := by
   have hreg : IsSMulRegular K (n.factorial : K) :=
     (IsUnit.natCast_factorial_of_algebra ℚ n).isSMulRegular K
@@ -94,7 +95,7 @@ theorem degree_ringChoose_X [Nontrivial K] (n : ℕ) :
 
 /-- The `n`th binomial polynomial has natural degree `n`. -/
 @[simp]
-theorem natDegree_ringChoose_X [Nontrivial K] (n : ℕ) :
+theorem natDegree_ringChoose_X [BinomialRing K[X]] [Nontrivial K] (n : ℕ) :
     (Ring.choose (X : K[X]) n).natDegree = n :=
   natDegree_eq_of_degree_eq_some (degree_ringChoose_X K n)
 
@@ -117,7 +118,7 @@ theorem binomialPolynomialSequence_apply [Nontrivial K] (n : ℕ) :
 
 /-- The leading coefficient of `(X choose n)` is `algebraMap ℚ K (n.factorial : ℚ)⁻¹`. -/
 @[simp]
-theorem leadingCoeff_ringChoose_X (n : ℕ) :
+theorem leadingCoeff_ringChoose_X [BinomialRing K[X]] (n : ℕ) :
     (Ring.choose (X : K[X]) n).leadingCoeff = algebraMap ℚ K (n.factorial : ℚ)⁻¹ := by
   have hreg : IsSMulRegular K (n.factorial : K) :=
     (IsUnit.natCast_factorial_of_algebra ℚ n).isSMulRegular K
