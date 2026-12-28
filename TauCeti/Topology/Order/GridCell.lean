@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Topology.Order.LeftRightNhds
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
@@ -17,7 +18,9 @@ an interval `J` of a linear order. They become fine in `J` along `l` if every ri
 within `J` of a point `s ∈ J` eventually contains a point `u k i ≥ s` of the grid. This condition
 does not use a distance. If `s` is isolated on the right in `J`, for instance if it has an immediate
 successor or is the greatest element of `J`, it says that the grid eventually contains `s`. In a
-second countable order such grids exist by `IsLeast.exists_seq_monotone_grid`.
+second countable order such grids exist by `IsLeast.exists_seq_monotone_grid`. For a distance whose
+topology is the order topology of a conditionally complete linear order, grids from `a` to `b` whose
+mesh tends to `0` become fine in `[a, b]`.
 
 This file describes the cells `(u k j, u k (j + 1)]` of such grids that contain a given time `s`
 of `J` after some `r ∈ J`. They eventually exist, their left endpoints tend to `atTop` in
@@ -26,6 +29,9 @@ in distinct cells. It also computes the limit of sums over all the cells of the 
 
 ## Main results
 
+* `TauCeti.eventually_exists_mem_of_dist_le`: grids from `a` to `b` whose mesh tends to
+  `0` become fine in `[a, b]`, for a distance defining the order topology, if closed intervals are
+  compact.
 * `TauCeti.exists_forall_eventually_mem_Ioc`: every time of `J` after `r` eventually lies in a cell
   of the grids.
 * `TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc`: the left endpoint of the cell containing `s` tends
@@ -58,6 +64,35 @@ private theorem eventually_exists_mem_Ico
     (hfine : ∀ s ∈ J, ∀ U ∈ 𝓝[J ∩ Ici s] s, ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U)
     {b c : X} (hb : b ∈ J) (hbc : b < c) : ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c :=
   hfine b hb _ (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hbc))
+
+/-- **Grids of vanishing mesh become fine.** Let `u k 0 = a ≤ ⋯ ≤ u k (N k) = b` be grids whose
+mesh tends to `0`, for a distance defining the order topology and for which closed intervals are
+compact. Then every neighbourhood of `s ∈ [a, b]` within `[s, b]` eventually contains a point of the
+grid, which is `b` if `s = b`. -/
+theorem eventually_exists_mem_of_dist_le {X : Type*} [LinearOrder X]
+    [PseudoMetricSpace X] [OrderTopology X] [CompactIccSpace X] {u : κ → ℕ → X} {a b : X}
+    {δ : κ → ℝ} (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (h0 : ∀ k, u k 0 = a)
+    (hN : ∀ k, u k (N k) = b) (hmesh : ∀ k, ∀ i < N k, dist (u k i) (u k (i + 1)) ≤ δ k)
+    (hδ : Tendsto δ l (𝓝 0)) {s : X} (hs : s ∈ Icc a b) {U : Set X}
+    (hU : U ∈ 𝓝[Icc a b ∩ Ici s] s) : ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U := by
+  obtain rfl | hsb := hs.2.eq_or_lt
+  · refine .of_forall fun k ↦ ⟨N k, le_rfl, (hN k).ge, ?_⟩
+    rw [hN k]
+    exact mem_of_mem_nhdsWithin (mem_inter hs self_mem_Ici) hU
+  have hsub : Icc s b ⊆ Icc a b ∩ Ici s := fun x hx ↦ ⟨⟨hs.1.trans hx.1, hx.2⟩, hx.1⟩
+  have hU' : U ∈ 𝓝[≥] s := nhdsWithin_Icc_eq_nhdsGE hsb ▸ nhdsWithin_mono s hsub hU
+  obtain ⟨d, hd, hdU⟩ := (mem_nhdsGE_iff_exists_Ico_subset' hsb).1 hU'
+  have hsd : s < min d b := lt_min hd hsb
+  -- The left end of the cell containing `min d b` is close to `[min d b, b]`, hence after `s`.
+  obtain ⟨ε, hε, hεs⟩ := (isCompact_Icc (a := min d b) (b := b)).exists_thickening_subset_open
+    (isOpen_Ioi (a := s)) fun x hx ↦ hsd.trans_le hx.1
+  filter_upwards [hδ.eventually (gt_mem_nhds hε)] with k hk
+  obtain ⟨j, hj, hjd⟩ := exists_lt_mem_Ioc_of_mem_Ioc (τ := u k) (n := N k) (t := min d b)
+    (by rw [h0, hN]; exact ⟨hs.1.trans_lt hsd, min_le_right _ _⟩)
+  have hjb : u k (j + 1) ≤ b := hN k ▸ hu k (mem_Iic.2 hj) (mem_Iic.2 le_rfl) hj
+  have hsj : s < u k j := hεs <|
+    Metric.mem_thickening_iff.2 ⟨_, ⟨hjd.2, hjb⟩, (hmesh k j hj).trans_lt hk⟩
+  exact ⟨j, hj.le, hsj.le, hdU ⟨hsj.le, hjd.1.trans_le (min_le_left _ _)⟩⟩
 
 /-- If the grids become fine in `J`, one can choose for every time `s ∈ S` of `J` after `r` a cell
 of each grid which eventually contains `s`. -/
