@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected
 public import TauCeti.NumberTheory.GaloisRepresentation.UnipotentInertia.Tangent
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
@@ -169,7 +170,9 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
         (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
           Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 :=
   TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ
-    (h.wildInertiaSubgroup_le_ker hc hp) (eq_zero_of_ringChar_nsmul_eq_zero_of_coprime k hp ψ)
+    (h.wildInertiaSubgroup_le_ker hc hp)
+    (Module.eq_zero_of_nsmul_eq_zero_of_coprime (CharP.cast_eq_zero k p) hp
+      (f := ψ.toAddMonoidHom) ψ.injective)
     (Ne.isUnit h2) hτ
     (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
       (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2 c

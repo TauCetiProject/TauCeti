@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected.Duality
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.RepresentationTheory.OfGL.SpecialLinear
 
@@ -169,7 +170,8 @@ private theorem exists_coe_apply_eq_upperRight_of_sum_eq (c : Z1 (AbsoluteGalois
     apply_absoluteGaloisGroupRestrictEquiv_mul_eq_apply_pow_mul_of_isArithFrobeniusLift
       (fun _ hg ↦ absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker hψ
         (h.wildInertiaSubgroup_le_ker hc hp hg))
-      (eq_zero_of_ringChar_nsmul_eq_zero_of_coprime k hp ψ) c hφ τ.property
+      (Module.eq_zero_of_nsmul_eq_zero_of_coprime (CharP.cast_eq_zero k p) hp
+        (f := ψ.toAddMonoidHom) ψ.injective) c hφ τ.property
   rw [hf, hf, (adZeroRepresentation ρ).apply_pow_of_apply_mul
       (f := fun σ ↦ ψ ((c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ))) hf,
     hsum, adZeroRepresentation_eq_one_of_mem_center ρ hρφ, one_apply_eq_self] at hrel
@@ -210,7 +212,8 @@ theorem mem_unramifiedH1_iff_unipotentH1Coord_fst_eq_zero
     rw [unipotentH1Coord_mk]
     exact TauCeti.mem_unramifiedH1_iff_apply_one_zero_eq_zero hψ
       (h.wildInertiaSubgroup_le_ker hc hp)
-      (eq_zero_of_ringChar_nsmul_eq_zero_of_coprime k hp ψ) (Ne.isUnit h2) hτ hρτ c
+      (Module.eq_zero_of_nsmul_eq_zero_of_coprime (CharP.cast_eq_zero k p) hp
+        (f := ψ.toAddMonoidHom) ψ.injective) (Ne.isUnit h2) hτ hρτ c
 
 include h2 hτ in
 /-- **The coordinates of `H¹` are injective.** Let `ρ` be locally constant and protected over a
@@ -222,7 +225,8 @@ theorem unipotentH1Coord_injective :
     Function.Injective (unipotentH1Coord hψ hρτ hρφ) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   -- The class is unramified, so it has a representative vanishing at `τ`.
-  have hM := eq_zero_of_ringChar_nsmul_eq_zero_of_coprime k hp ψ
+  have hM := Module.eq_zero_of_nsmul_eq_zero_of_coprime (CharP.cast_eq_zero k p) hp
+    (f := ψ.toAddMonoidHom) ψ.injective
   have hP (g : Field.absoluteGaloisGroup K) (hg : g ∈ wildInertiaSubgroup K) :=
     absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker hψ
       (h.wildInertiaSubgroup_le_ker hc hp hg)
