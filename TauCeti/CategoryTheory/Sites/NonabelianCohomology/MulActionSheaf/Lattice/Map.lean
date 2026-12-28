@@ -390,6 +390,12 @@ lemma latticeSheafMap_comp_latticeTranslationIso_hom (a : X ⟶ Y) {i₁ : K' �
 
 end LatticeSheafMap
 
+/-- A morphism `κ : K ⟶ K'` over `G` does not change the image in `G` of a section of `K`. -/
+lemma monoOver_arrow_hom_app_hom_left {G : Sheaf J GrpCat.{w}} {K K' : MonoOver G} (κ : K ⟶ K')
+    (U : Cᵒᵖ) (k : K.obj.left.obj.obj U) :
+    K'.arrow.hom.app U (κ.hom.left.hom.app U k) = K.arrow.hom.app U k := by
+  rw [← comp_hom_app_apply, MonoOver.w]
+
 omit [∀ U, IsCancelSMul (G.obj.obj U) (X.sheaf.obj.obj U)] in
 /-- For `κ : K ⟶ K'` over `G`, the identity of `X` is equivariant along `κ`. -/
 lemma id_hom_app_monoOver_smul {K K' : MonoOver G} (κ : K ⟶ K') (U : Cᵒᵖ)
@@ -397,7 +403,7 @@ lemma id_hom_app_monoOver_smul {K K' : MonoOver G} (κ : K ⟶ K') (U : Cᵒᵖ)
     (𝟙 X.sheaf : X.sheaf ⟶ X.sheaf).hom.app U (K.arrow.hom.app U k • p) =
       K'.arrow.hom.app U (κ.hom.left.hom.app U k) •
         (𝟙 X.sheaf : X.sheaf ⟶ X.sheaf).hom.app U p := by
-  rw [← comp_hom_app_apply, MonoOver.w]
+  rw [monoOver_arrow_hom_app_hom_left]
   simp
 
 variable (X) in

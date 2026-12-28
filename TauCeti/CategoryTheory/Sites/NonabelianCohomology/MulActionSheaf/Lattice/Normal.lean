@@ -89,7 +89,7 @@ private lemma inv_smul_mem_carrier_iff (hE : IsGroupExtension κ.hom.left π)
   obtain ⟨n, hn⟩ := hE.exists_app_eq (b := k⁻¹ * k') (by simp [hk])
   have hn' : N.arrow.hom.app (op V) n =
       (K.arrow.hom.app (op V) k)⁻¹ * K.arrow.hom.app (op V) k' := by
-    rw [← MonoOver.w κ, comp_hom_app_apply, hn, map_mul, map_inv]
+    rw [← monoOver_arrow_hom_app_hom_left κ, hn, map_mul, map_inv]
   rw [← L.smul_mem_carrier_iff n (p := (K.arrow.hom.app (op V) k')⁻¹ • p), hn', mul_smul,
     smul_inv_smul]
 
@@ -106,8 +106,7 @@ def quotientSMul (hE : IsGroupExtension κ.hom.left π) (q : Q.obj.obj (op U))
     -- `k⁻¹ n = (n⁻¹ k)⁻¹`, and `n⁻¹ k` is also a lift of `q`.
     have h := hp g ((κ.hom.left.hom.app (op W) (N.obj.left.obj.map g.op n))⁻¹ * k) (by
       rw [map_mul, map_inv, hE.app_app_eq_one, inv_one, one_mul, hk])
-    rw [X.map_smul, ← NatTrans.naturality_apply N.arrow.hom, ← mul_smul]
-    rwa [map_mul, map_inv, ← comp_hom_app_apply, MonoOver.w, mul_inv_rev, inv_inv] at h
+    simpa [monoOver_arrow_hom_app_hom_left, X.map_smul, NatTrans.naturality_apply, mul_smul] using h
   exists_smul_eq V f p p' hp hp' := by
     have := hE.isLocallySurjective
     refine X.exists_smul_eq_of_locally N.arrow
@@ -117,8 +116,8 @@ def quotientSMul (hE : IsGroupExtension κ.hom.left π) (q : Q.obj.obj (op U))
     -- `k n k⁻¹` takes `p` to `p'` over `W`, and belongs to `N`.
     obtain ⟨n', hn'⟩ := hE.exists_app_eq (b := k * κ.hom.left.hom.app (op W) n * k⁻¹) (by simp [hE])
     refine ⟨n', ?_⟩
-    rw [← MonoOver.w κ, comp_hom_app_apply, hn', map_mul, map_mul, map_inv, ← comp_hom_app_apply,
-      MonoOver.w, mul_smul, mul_smul, hn, smul_inv_smul]
+    rw [← monoOver_arrow_hom_app_hom_left κ, hn']
+    simp [monoOver_arrow_hom_app_hom_left, mul_smul, hn]
   exists_mem_nonempty := by
     have := hE.isLocallySurjective
     obtain ⟨S, hS, hne⟩ := L.exists_mem_nonempty
@@ -194,9 +193,9 @@ lemma mul_quotientSMul (q q' : Q.obj.obj (op U)) (L : Lattice N.arrow X U) :
   rintro W g ⟨⟨k, hk⟩, k', hk'⟩
   replace hk : π.hom.app (op W) k = Q.obj.map (g ≫ f).op q := by simpa using hk
   replace hk' : π.hom.app (op W) k' = Q.obj.map (g ≫ f).op q' := by simpa using hk'
-  rw [mem_quotientSMul_carrier_iff hE hk, mem_quotientSMul_carrier_iff hE hk', ← mul_smul,
-    ← mul_inv_rev, ← map_mul, ← mem_quotientSMul_carrier_iff hE (q := q * q') (by simp [hk, hk'])]
-  exact map_mem _ f g hp
+  rw [mem_quotientSMul_carrier_iff hE hk, mem_quotientSMul_carrier_iff hE hk']
+  simpa [mul_smul] using (mem_quotientSMul_carrier_iff hE (k := k * k') (by simp [hk, hk'])).1
+    (map_mem _ f g hp)
 
 /-- Translation of lattices is compatible with a morphism `u : X ⟶ Y`, where a sheaf of groups `G'`
 acts freely on `Y`, and with a change of levels from `N ≤ K` to `N' ≤ K'`. Suppose that `u` is
@@ -222,8 +221,9 @@ lemma mapsTo_quotientSMul_carrier {G' Q' : Sheaf J GrpCat.{w}} {Y : MulActionShe
   have hk' : π'.hom.app (op W) (l.hom.app (op W) k) =
       Q'.obj.map (g ≫ f).op (ρ.hom.app (op U) q) := by
     rw [← comp_hom_app_apply, ← hρ, comp_hom_app_apply, hk, NatTrans.naturality_apply]
-  rw [mem_quotientSMul_carrier_iff hE' hk', ← map_inv, ← map_inv, ← NatTrans.naturality_apply, ← hu,
-    map_inv]
+  have hu' := hu (op W) k⁻¹ (X.sheaf.obj.map g.op p)
+  rw [map_inv, map_inv, map_inv] at hu'
+  rw [mem_quotientSMul_carrier_iff hE' hk', ← NatTrans.naturality_apply, ← hu']
   exact h _ ((mem_quotientSMul_carrier_iff hE hk).1 (map_mem _ f g hp))
 
 end QuotientSMul
@@ -286,7 +286,7 @@ instance isCancelSMul_levelTowerQuotientAction (U : Cᵒᵖ) :
   obtain ⟨n, hn⟩ := L.exists_smul_eq f hp <| by
     simpa only [h] using (Lattice.smul_mem_quotientSMul_carrier_iff hE hk (L := L)).2 hp
   have hkn : κ.hom.left.hom.app (op V) n = k := injective_app_of_mono K.arrow (op V) <| by
-    rw [← comp_hom_app_apply, MonoOver.w]
+    rw [monoOver_arrow_hom_app_hom_left]
     exact IsCancelSMul.right_cancel _ _ p hn
   rw [← hk, ← hkn, hE.app_app_eq_one, map_one]
 
