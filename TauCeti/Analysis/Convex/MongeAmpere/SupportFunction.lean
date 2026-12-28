@@ -117,10 +117,7 @@ private theorem lintegral_det_hessianOperator_eq_mongeAmpereMeasure_univ
     (hconv : ConvexOn ℝ univ u) (hd : Differentiable ℝ u) (hd₂ : Differentiable ℝ (∇ u)) :
     ∫⁻ x, ENNReal.ofReal (hessianOperator u x).det ∂μ =
       mongeAmpereMeasure μ (fun x => (u x : EReal)) univ := by
-  rw [mongeAmpereMeasure_eq_withDensity_det μ hconv.convex_epigraph_coe
-    (fun _ => EReal.coe_ne_bot _) (fun x _ => by simpa using hd x)
-    fun x _ => by simpa using hd₂ x]
-  simp [fderiv_gradient]
+  simp [mongeAmpereMeasure_coe_eq_withDensity_det μ hconv hd hd₂, fderiv_gradient]
 
 /-- If a twice differentiable convex function `u` is at bounded distance from the support function
 of a nonempty bounded convex set `K`, then the integral of the determinant of its Hessian is `μ K`,

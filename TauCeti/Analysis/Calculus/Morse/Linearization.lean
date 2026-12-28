@@ -19,6 +19,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Sum
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -221,7 +222,7 @@ theorem hessianOperator_sum {ι : Type*} {s : Finset ι} {f : ι → E → ℝ}
     hessianOperator (∑ i ∈ s, f i) x = ∑ i ∈ s, hessianOperator (f i) x := by
   have h : ∇ (∑ i ∈ s, f i) =ᶠ[𝓝 x] ∑ i ∈ s, ∇ (f i) := by
     filter_upwards [(eventually_all_finset s).2 hf] with y hy
-    simp only [gradient, fderiv_sum hy, map_sum, Finset.sum_apply]
+    rw [gradient_sum hy, Finset.sum_apply]
   simp only [← fderiv_gradient, h.fderiv_eq, fderiv_sum hf₂]
 
 end TauCeti

@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Convex.MixedVolume.Basic
 public import TauCeti.Analysis.Convex.SupportFunction
 public import TauCeti.LinearAlgebra.Matrix.Determinant.MixedDiscriminant
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.SupportFunction
+import TauCeti.Analysis.Calculus.Gradient.Sum
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.MongeAmpere.SupportFunction
 
@@ -242,7 +243,7 @@ theorem integrable_mixedDiscriminant_hessianOperator (hb : ∀ i, IsBounded (P i
     linarith [hC i x, le_abs_self (realSupportFunction (WithLp.toLp 2 '' P i) x)]
   have hint (I : Finset (Fin n)) : Integrable fun x => (hessMatrix (∑ i ∈ I, φ i) x).det := by
     have hgrad : ∇ (∑ i ∈ I, φ i) = ∑ i ∈ I, ∇ (φ i) := funext fun x => by
-      simp only [gradient, fderiv_sum fun i _ => hφ i x, map_sum, Finset.sum_apply]
+      rw [gradient_sum fun i _ => hφ i x, Finset.sum_apply]
     have hsum : ConvexOn ℝ univ (∑ i ∈ I, φ i) := by
       simpa only [Finset.sum_fn] using convexOn_sum convex_univ fun i (_ : i ∈ I) => hconv i
     simpa only [hessMatrix, LinearMap.det_toMatrix, ContinuousLinearMap.det] using
