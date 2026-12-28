@@ -9,6 +9,7 @@ public import Mathlib.Order.KrullDimension
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Order.Chain
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Sort
 
 /-!
@@ -81,9 +82,14 @@ natural numbers.
   exactly when `k ≤ Order.krullDim P`.
 * `Order.height_add_coheight_le_krullDim`: the height and the coheight of an element add up to at
   most the Krull dimension.
+* `Order.krullDim_eq_of_strictMono`: strictly monotone maps in both directions give equal Krull
+  dimensions.
+* `Order.krullDim_fin_succ`: the chain `Fin (n + 1)` has Krull dimension `n`.
 * `Order.height_lt_card`: in a finite preorder, each height is less than the number of elements.
-* `Order.coe_toNat_height`, `Order.toNat_height_strictMono`, `StrictMono.toNat_height_le`: in a
+* `Order.natCast_toNat_height`, `Order.toNat_height_strictMono`, `StrictMono.toNat_height_le`: in a
   finite preorder the height is a strictly monotone map to `ℕ`, and it is the least one.
+* `Order.sum_toNat_height_le_choose_two`: the heights of a finite preorder with `p` elements add up
+  to at most `C(p, 2)`.
 * `StrictMono.add_toNat_coheight_lt`: a strictly monotone map `g` to a chain of `n` elements
   satisfies `g a + coheight a < n`.
 
@@ -152,6 +158,11 @@ theorem krullDim_prod_le : krullDim (α × β) ≤ krullDim α + krullDim β := 
   calc (height x : WithBot ℕ∞) ≤ (height x.1 : WithBot ℕ∞) + height x.2 := by
         exact_mod_cast height_prod_le x
     _ ≤ krullDim α + krullDim β := add_le_add (height_le_krullDim _) (height_le_krullDim _)
+
+/-- Two preorders with strictly monotone maps in both directions have the same Krull dimension. -/
+theorem krullDim_eq_of_strictMono {f : α → β} {g : β → α} (hf : StrictMono f)
+    (hg : StrictMono g) : krullDim α = krullDim β :=
+  (krullDim_le_of_strictMono f hf).antisymm (krullDim_le_of_strictMono g hg)
 
 /-- The height and the coheight of an element add up to at most the Krull dimension. -/
 theorem height_add_coheight_le_krullDim (a : α) :
@@ -306,6 +317,11 @@ theorem krullDim_eq_natCast_iff_natCard_eq {α : Type*} [LinearOrder α] {n : �
   have : Nat.card α - 1 = n := by exact_mod_cast hk
   omega
 
+/-- A chain with `n + 1` elements has Krull dimension `n`. -/
+@[simp]
+theorem krullDim_fin_succ (n : ℕ) : krullDim (Fin (n + 1)) = n :=
+  krullDim_eq_natCast_iff_natCard_eq.mpr (by simp)
+
 /-- **A linear order of Krull dimension `d` has exactly one element of each coheight `i ≤ d`.**
 Its coheights are `d + 1` distinct numbers in `[0, d]`, so each of them occurs. -/
 theorem existsUnique_coheight_eq_of_krullDim_eq {α : Type*} [LinearOrder α] {d i : ℕ}
@@ -355,6 +371,8 @@ theorem height_lt_card [Fintype α] (x : α) : height x < Fintype.card α :=
 
 section ToNat
 
+open Finset
+
 /-- If the Krull dimension is at most `n`, then so is every height, as a natural number. -/
 theorem toNat_height_le {n : ℕ} (h : krullDim α ≤ n) (a : α) : (height a).toNat ≤ n :=
   ENat.toNat_le_of_le_natCast <| by exact_mod_cast (height_le_krullDim a).trans h
@@ -368,6 +386,30 @@ theorem _root_.StrictMono.toNat_height_le {g : α → ℕ} (hg : StrictMono g) (
     (height a).toNat ≤ g a :=
   ENat.toNat_le_of_le_natCast <|
     (height_le_height_apply_of_strictMono g hg a).trans_eq (height_nat _)
+
+/-- **The heights of a finite order with `p` elements add up to at most `C(p, 2)`.** The height of
+an element is at most the number of elements below it, and at most `C(p, 2)` pairs are
+comparable. -/
+theorem sum_toNat_height_le_choose_two [Fintype α] :
+    ∑ a : α, (height a).toNat ≤ (Fintype.card α).choose 2 := by
+  classical
+  have hlt : StrictMono fun a : α => #{b : α | b < a} := fun a b hab =>
+    card_lt_card <| ssubset_iff_of_subset (monotone_filter_right _ fun _ _ h => h.trans hab)
+      |>.mpr ⟨a, by simp [hab]⟩
+  have hswap : ∑ a : α, #{b : α | b < a} = ∑ a : α, #{b : α | a < b} :=
+    (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (· < ·)).symm
+  refine (sum_le_sum fun a _ => hlt.toNat_height_le a).trans ?_
+  rw [Nat.choose_two_right, Nat.le_div_iff_mul_le two_pos, mul_two]
+  nth_rw 2 [hswap]
+  rw [← sum_add_distrib, ← smul_eq_mul, ← card_univ]
+  refine sum_le_card_nsmul _ _ _ fun a _ => ?_
+  -- the elements below `a` and those above `a` are disjoint sets that do not contain `a`
+  rw [← card_union_of_disjoint (disjoint_filter.mpr fun _ _ h => h.asymm),
+    ← card_erase_of_mem (mem_univ a)]
+  exact card_le_card fun b hb => by
+    rcases mem_union.mp hb with hb | hb
+    · simpa using (mem_filter.mp hb).2.ne
+    · simpa using (mem_filter.mp hb).2.ne'
 
 /-- A strictly monotone map `g` to a chain of `n` elements leaves room above `g a` for the coheight
 of `a`. -/
@@ -386,19 +428,19 @@ variable [Finite α]
 
 /-- The heights of a finite order are natural numbers. -/
 @[simp]
-theorem coe_toNat_height (a : α) : ((height a).toNat : ℕ∞) = height a := by
+theorem natCast_toNat_height (a : α) : ((height a).toNat : ℕ∞) = height a := by
   have := Fintype.ofFinite α
   exact ENat.natCast_toNat (height_lt_card a).ne_top
 
 /-- The coheights of a finite order are natural numbers. -/
 @[simp]
-theorem coe_toNat_coheight (a : α) : ((coheight a).toNat : ℕ∞) = coheight a :=
-  coe_toNat_height (OrderDual.toDual a)
+theorem natCast_toNat_coheight (a : α) : ((coheight a).toNat : ℕ∞) = coheight a :=
+  natCast_toNat_height (OrderDual.toDual a)
 
 /-- The natural-number valued height of a finite order is strictly monotone. -/
 theorem toNat_height_strictMono : StrictMono fun a : α => (height a).toNat := fun a b hab => by
   have := Fintype.ofFinite α
-  rw [← ENat.natCast_lt_natCast, coe_toNat_height, coe_toNat_height]
+  rw [← ENat.natCast_lt_natCast, natCast_toNat_height, natCast_toNat_height]
   exact height_strictMono hab (height_lt_card a).lt_top
 
 /-- The natural-number valued coheight of a finite order is strictly antitone. -/

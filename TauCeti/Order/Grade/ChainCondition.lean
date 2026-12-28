@@ -45,9 +45,14 @@ maps, and so they are visible in the polynomials that count these maps.
   and in terms of heights.
 * `TauCeti.lambdaChainCondition_iff_height_add_coheight`: the λ-chain condition in terms of heights
   and coheights.
+* `TauCeti.deltaChainCondition_iff_toNat_height_eq_add_one`,
+  `TauCeti.lambdaChainCondition_iff_toNat_height_add_toNat_coheight`: the same two criteria with
+  natural-number valued heights.
 * `TauCeti.isUniformlyGraded_of_linearOrder`: a linear order is uniformly graded.
 * `TauCeti.isUniformlyGraded_iff`: a finite poset is uniformly graded exactly when it satisfies the
   δ-chain and the λ-chain condition.
+* `TauCeti.IsUniformlyGraded.deltaChainCondition`,
+  `TauCeti.IsUniformlyGraded.lambdaChainCondition`: the two conditions for a uniformly graded poset.
 
 ## References
 
@@ -110,15 +115,26 @@ theorem lambdaChainCondition_iff_height_add_coheight [Finite P] :
     calc (p.length : ℕ∞) = (i : ℕ) + (i.rev : ℕ) := by
           rw [← Nat.cast_add, Fin.val_rev]; congr 1; omega
       _ ≤ _ := add_le_add (index_le_height p i) (rev_index_le_coheight p i)
-  · obtain ⟨p, hp, hm⟩ := exists_series_of_height_eq_coe t (coe_toNat_height t).symm
-    obtain ⟨q, hq, hn⟩ := exists_series_of_coheight_eq_coe t (coe_toNat_coheight t).symm
+  · obtain ⟨p, hp, hm⟩ := exists_series_of_height_eq_coe t (natCast_toNat_height t).symm
+    obtain ⟨q, hq, hn⟩ := exists_series_of_coheight_eq_coe t (natCast_toNat_coheight t).symm
     refine ⟨p.smash q (hp.trans hq.symm), ?_, ?_⟩
     · exact RelSeries.mem_def.mpr
         ⟨_, (RelSeries.smash_castLE (hp.trans hq.symm) (Fin.last _)).trans hp⟩
-    · rw [← h, ← coe_toNat_height, ← coe_toNat_coheight, ← hm, ← hn, RelSeries.smash_length]
+    · rw [← h, ← natCast_toNat_height, ← natCast_toNat_coheight, ← hm, ← hn, RelSeries.smash_length]
       norm_cast
 
+/-- The λ-chain condition in an order of length `ℓ`, in natural numbers. -/
+theorem lambdaChainCondition_iff_toNat_height_add_toNat_coheight [Finite P] {ℓ : ℕ}
+    (hℓ : krullDim P = ℓ) :
+    LambdaChainCondition P ↔ ∀ t : P, (height t).toNat + (coheight t).toNat = ℓ := by
+  rw [lambdaChainCondition_iff_height_add_coheight]
+  refine forall_congr' fun t => ?_
+  rw [hℓ, ← natCast_toNat_height t, ← natCast_toNat_coheight t]
+  norm_cast
+
 end Def
+
+variable {P}
 
 /-- A linear order is uniformly graded, since its only maximal chain is the whole order. -/
 theorem isUniformlyGraded_of_linearOrder [LinearOrder P] : IsUniformlyGraded P := by
@@ -128,7 +144,7 @@ theorem isUniformlyGraded_of_linearOrder [LinearOrder P] : IsUniformlyGraded P :
 
 section Finite
 
-variable {P} [PartialOrder P] [Finite P]
+variable [PartialOrder P] [Finite P]
 
 /-- **The δ-chain condition says that `P` is graded**: it holds for a finite poset exactly when the
 poset has a grading by `ℕ` with minimal elements in grade zero. -/
@@ -146,7 +162,15 @@ theorem deltaChainCondition_iff_height_eq_add_one :
   · intro a ha
     simp [height_eq_zero.mpr ha]
   · intro a b hab
-    rw [← ENat.natCast_inj, Nat.cast_add_one, coe_toNat_height, coe_toNat_height, h hab]
+    rw [← ENat.natCast_inj, Nat.cast_add_one, natCast_toNat_height, natCast_toNat_height, h hab]
+
+/-- The δ-chain condition in terms of heights, in natural numbers. -/
+theorem deltaChainCondition_iff_toNat_height_eq_add_one :
+    DeltaChainCondition P ↔ ∀ ⦃s t : P⦄, s ⋖ t → (height t).toNat = (height s).toNat + 1 := by
+  rw [deltaChainCondition_iff_height_eq_add_one]
+  refine forall₂_congr fun s t => forall_congr' fun _ => ?_
+  rw [← natCast_toNat_height t, ← natCast_toNat_height s]
+  norm_cast
 
 /-- **A finite poset is uniformly graded exactly when it satisfies the δ-chain and the λ-chain
 condition.** -/
@@ -185,6 +209,15 @@ theorem isUniformlyGraded_iff :
     have key := (forall_isMaxChain_ncard_eq_iff (grade ℕ m)).mpr ⟨g, fun a ha => by
       exact_mod_cast (hmax ha).trans (hmax (maximal_true.mp hm)).symm⟩
     rw [key C hC, key D hD]
+
+/-- A uniformly graded finite poset satisfies the δ-chain condition. -/
+theorem IsUniformlyGraded.deltaChainCondition (h : IsUniformlyGraded P) : DeltaChainCondition P :=
+  (isUniformlyGraded_iff.mp h).1
+
+/-- A uniformly graded finite poset satisfies the λ-chain condition. -/
+theorem IsUniformlyGraded.lambdaChainCondition (h : IsUniformlyGraded P) :
+    LambdaChainCondition P :=
+  (isUniformlyGraded_iff.mp h).2
 
 end Finite
 

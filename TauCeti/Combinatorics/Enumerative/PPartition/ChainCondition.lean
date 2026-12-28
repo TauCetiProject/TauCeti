@@ -197,13 +197,6 @@ private theorem coeff_pPartitionComajPolynomial_toDual_comp (hγ : Monotone γ) 
       Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff, map_mul, hG0, map_prod]
     simp
 
-/-- The sum of the heights of the elements of a poset with `p` elements is at most `C(p, 2)`. -/
-private theorem sum_height_le_choose_two (hγ : Monotone γ) (hγi : Injective γ) :
-    ∑ t : P, (height t).toNat ≤ (Fintype.card P).choose 2 :=
-  (le_natDegree_of_ne_zero <| by
-    rw [(coeff_pPartitionComajPolynomial_toDual_comp hγ hγi).2]
-    exact one_ne_zero).trans (natDegree_pPartitionComajPolynomial_le _)
-
 /-- For a natural labelling, the comajor index polynomial has degree at most
 `C(p, 2) - ∑ t, height t`, and its coefficient in this degree is `1`. -/
 private theorem natDegree_le_and_coeff_eq_one (hγ : Monotone γ) (hγi : Injective γ) :
@@ -212,7 +205,7 @@ private theorem natDegree_le_and_coeff_eq_one (hγ : Monotone γ) (hγi : Inject
       (pPartitionComajPolynomial γ).coeff
         ((Fintype.card P).choose 2 - ∑ t : P, (height t).toNat) = 1 := by
   obtain ⟨h₀, h₁⟩ := coeff_pPartitionComajPolynomial_toDual_comp hγ hγi
-  have hle := sum_height_le_choose_two hγ hγi
+  have hle := sum_toNat_height_le_choose_two (α := P)
   have hcoeff {i : ℕ} (hi : i ≤ (Fintype.card P).choose 2) : (pPartitionComajPolynomial γ).coeff i =
       (pPartitionComajPolynomial (OrderDual.toDual ∘ γ)).coeff ((Fintype.card P).choose 2 - i) := by
     rw [pPartitionComajPolynomial_toDual_comp hγi, coeff_reflect, revAt_le (Nat.sub_le _ _),
@@ -259,7 +252,7 @@ theorem _root_.Monotone.deltaChainCondition_iff_reflect_pPartitionComajPolynomia
   -- the reflection in `C(p, 2)` is the reflection in the degree, times `q^(∑ t, height t)`
   have hreflect := reflect_mul (1 : ℤ[X]) (pPartitionComajPolynomial γ)
     (F := ∑ t : P, (height t).toNat) (by simp) (natDegree_le_and_coeff_eq_one hγ hγi).1
-  rw [one_mul, reflect_one, Nat.add_sub_cancel' (sum_height_le_choose_two hγ hγi)] at hreflect
+  rw [one_mul, reflect_one, Nat.add_sub_cancel' sum_toNat_height_le_choose_two] at hreflect
   rw [pPartitionComajPolynomial_toDual_comp hγi, hreflect] at hW'
   push_cast at hW'
   rw [hγ.deltaChainCondition_iff_pPartitionGenFun ℤ hγi, ← mul_left_inj' hprod, mul_assoc, hW, hW']

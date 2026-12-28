@@ -98,20 +98,12 @@ theorem addHeightFin_injective (hℓ : krullDim P = ℓ) (i : ℕ) :
   ext t
   simpa using congrArg (fun g => (g.val t : ℕ)) h
 
-/-- The λ-chain condition in an order of length `ℓ`, in natural numbers. -/
-private theorem lambdaChainCondition_iff_toNat (hℓ : krullDim P = ℓ) :
-    LambdaChainCondition P ↔ ∀ t : P, (height t).toNat + (coheight t).toNat = ℓ := by
-  rw [lambdaChainCondition_iff_height_add_coheight]
-  refine forall_congr' fun t => ?_
-  rw [hℓ, ← coe_toNat_height t, ← coe_toNat_coheight t]
-  norm_cast
-
 /-- **The λ-chain condition and maps to the shortest possible chain**: in a finite order of length
 `ℓ`, every element lies on a chain of `ℓ + 1` elements exactly when the height is the only strictly
 monotone map to a chain of `ℓ + 1` elements. -/
 theorem addHeightFin_one_surjective_iff (hℓ : krullDim P = ℓ) :
     Surjective (addHeightFin hℓ 1) ↔ LambdaChainCondition P := by
-  rw [lambdaChainCondition_iff_toNat hℓ]
+  rw [lambdaChainCondition_iff_toNat_height_add_toNat_coheight hℓ]
   constructor
   · intro h t
     have hle (u : P) : (coheight u).toNat ≤ ℓ := toNat_coheight_le hℓ.le u
@@ -141,14 +133,6 @@ section PartialOrder
 
 variable [PartialOrder P] [Finite P]
 
-/-- The δ-chain condition in terms of heights, in natural numbers. -/
-private theorem deltaChainCondition_iff_toNat :
-    DeltaChainCondition P ↔ ∀ ⦃s t : P⦄, s ⋖ t → (height t).toNat = (height s).toNat + 1 := by
-  rw [deltaChainCondition_iff_height_eq_add_one]
-  refine forall₂_congr fun s t => forall_congr' fun _ => ?_
-  rw [← coe_toNat_height t, ← coe_toNat_height s]
-  norm_cast
-
 /-- If the δ-chain condition fails, then some strictly monotone map exceeds the height by at most
 one, but is not the sum of a monotone map and the height. -/
 private theorem exists_strictMono_of_not_deltaChainCondition (h : ¬ DeltaChainCondition P) :
@@ -157,7 +141,7 @@ private theorem exists_strictMono_of_not_deltaChainCondition (h : ¬ DeltaChainC
   classical
   -- the height rises by more than one along some covering pair `s ⋖ t`; the map `g` found below
   -- exceeds the height at `s` and agrees with it at `t`
-  simp only [deltaChainCondition_iff_toNat, not_forall] at h
+  simp only [deltaChainCondition_iff_toNat_height_eq_add_one, not_forall] at h
   obtain ⟨s, t, hst, hne⟩ := h
   -- raise by one the elements reached from `s` by steps `u < v` along which the height rises by one
   let R : P → P → Prop := fun u v => u < v ∧ (height v).toNat = (height u).toNat + 1
@@ -192,7 +176,7 @@ private theorem DeltaChainCondition.monotone_sub_height (h : DeltaChainCondition
   have := Fintype.ofFinite P
   let := Fintype.toLocallyFiniteOrder (α := P)
   refine (monotone_iff_forall_covBy _).mpr fun s t hst => ?_
-  have := deltaChainCondition_iff_toNat.mp h hst
+  have := deltaChainCondition_iff_toNat_height_eq_add_one.mp h hst
   have := hg hst.lt
   omega
 
@@ -216,14 +200,15 @@ variable {ℓ : ℕ}
 theorem IsUniformlyGraded.addHeightFin_surjective (h : IsUniformlyGraded P)
     (hℓ : krullDim P = ℓ) (i : ℕ) : Surjective (addHeightFin hℓ i) := by
   intro g
-  obtain ⟨hδ, hlam⟩ := isUniformlyGraded_iff.mp h
   have hg : StrictMono fun t => (g.val t : ℕ) := fun _ _ h => g.prop h
   have hlt (t : P) : (g.val t : ℕ) - (height t).toNat < i := by
     have := g.prop.add_toNat_coheight_lt t
-    have := (lambdaChainCondition_iff_toNat hℓ).mp hlam t
+    have := (lambdaChainCondition_iff_toNat_height_add_toNat_coheight hℓ).mp
+      h.lambdaChainCondition t
     have := hg.toNat_height_le t
     omega
-  refine ⟨⟨fun t => ⟨_, hlt t⟩, fun s t hst => hδ.monotone_sub_height hg hst⟩, ?_⟩
+  refine ⟨⟨fun t => ⟨_, hlt t⟩, fun s t hst =>
+    h.deltaChainCondition.monotone_sub_height hg hst⟩, ?_⟩
   exact Subtype.ext <| funext fun t => Fin.ext <| Nat.sub_add_cancel (hg.toNat_height_le t)
 
 /-- **Uniformly graded posets and shifts by the height**: a finite poset of length `ℓ` is uniformly

@@ -39,23 +39,11 @@ namespace TauCeti.ChainConditionExamples
 
 open _root_.Order Polynomial Finset
 
-/-- The length of an order that has a strictly monotone map to a chain of `n + 1` elements and
-contains such a chain. -/
-private theorem krullDim_eq_of_strictMono {P : Type*} [Preorder P] {n : ℕ} {g : P → Fin (n + 1)}
-    (hg : StrictMono g) {s : Fin (n + 1) → P} (hs : StrictMono s) : krullDim P = n := by
-  have h : krullDim (Fin (n + 1)) = n := krullDim_eq_natCast_iff_natCard_eq.mpr (by simp)
-  exact ((krullDim_le_of_strictMono g hg).trans_eq h).antisymm
-    (h.symm.trans_le (krullDim_le_of_strictMono s hs))
-
 /-! ### Chains -/
-
-/-- A chain with `n + 1` elements has length `n`. -/
-theorem krullDim_chain (n : ℕ) : krullDim (Fin (n + 1)) = n :=
-  krullDim_eq_of_strictMono strictMono_id strictMono_id
 
 /-- A chain is uniformly graded. -/
 example (n : ℕ) : IsUniformlyGraded (Fin n) :=
-  isUniformlyGraded_of_linearOrder _
+  isUniformlyGraded_of_linearOrder
 
 /-- The comajor index polynomial of a naturally labelled chain is `1`. -/
 example (n : ℕ) : pPartitionComajPolynomial (id : Fin n → Fin n) = 1 := by
@@ -77,15 +65,15 @@ example (n m : ℕ) :
 example {n m : ℕ} (hm : m ≤ n) :
     (orderPolynomial (id : Fin (n + 1) → Fin (n + 1))).eval (-(m : ℚ)) = 0 :=
   monotone_id.eval_neg_natCast_orderPolynomial_eq_zero <| by
-    rw [krullDim_chain]
+    rw [krullDim_fin_succ]
     exact_mod_cast hm
 
 /-- The order polynomial of a chain with `n + 1` elements has the value `(-1)^(n + 1)` at
 `-(n + 1)`. -/
 example (n : ℕ) :
     (orderPolynomial (id : Fin (n + 1) → Fin (n + 1))).eval (-(n : ℚ) - 1) = (-1) ^ (n + 1) := by
-  simpa using (monotone_id.lambdaChainCondition_iff_eval_orderPolynomial (krullDim_chain n)).mp
-    (isUniformlyGraded_iff.mp (isUniformlyGraded_of_linearOrder _)).2
+  simpa using (monotone_id.lambdaChainCondition_iff_eval_orderPolynomial (krullDim_fin_succ n)).mp
+    isUniformlyGraded_of_linearOrder.lambdaChainCondition
 
 /-! ### The antichain with two elements -/
 
@@ -173,8 +161,8 @@ example : DeltaChainCondition (Fin 2 ⊕ Fin 1) :=
 
 /-- `{a < b} ⊔ {c}` has length `1`. -/
 theorem krullDim_chain_sum_point : krullDim (Fin 2 ⊕ Fin 1) = (1 : ℕ) :=
-  krullDim_eq_of_strictMono (g := Sum.elim id fun _ => 0) (by unfold StrictMono; decide)
-    Sum.inl_strictMono
+  (krullDim_eq_of_strictMono (f := Sum.elim id fun _ => 0) (by unfold StrictMono; decide)
+    Sum.inl_strictMono).trans (krullDim_fin_succ 1)
 
 /-- The order polynomial of `{a < b} ⊔ {c}` has the value `m C(m + 1, 2)` at `m`. -/
 example (m : ℕ) :
@@ -238,9 +226,9 @@ private theorem strictMono_def : StrictMono ![d, e, f] := by unfold StrictMono; 
 
 /-- The poset `{a < b < c, d < e < f, d < c}` has length `2`. -/
 theorem krullDim_eq : krullDim Linked = (2 : ℕ) :=
-  krullDim_eq_of_strictMono
-    (g := fun | a => 0 | b => 1 | c => 2 | d => 0 | e => 1 | f => 2)
-    (by unfold StrictMono; decide) strictMono_abc
+  (krullDim_eq_of_strictMono (β := Fin 3)
+    (f := fun | a => 0 | b => 1 | c => 2 | d => 0 | e => 1 | f => 2)
+    (by unfold StrictMono; decide) strictMono_abc).trans (krullDim_fin_succ 2)
 
 /-- Every element of `{a < b < c, d < e < f, d < c}` lies on a chain with three elements. -/
 theorem lambdaChainCondition : LambdaChainCondition Linked := by
@@ -266,7 +254,7 @@ theorem not_deltaChainCondition : ¬ DeltaChainCondition Linked := fun h => by
 
 /-- `{a < b < c, d < e < f, d < c}` is not uniformly graded: it has the maximal chain `d < c`. -/
 example : ¬ IsUniformlyGraded Linked :=
-  fun h => not_deltaChainCondition (isUniformlyGraded_iff.mp h).1
+  fun h => not_deltaChainCondition h.deltaChainCondition
 
 /-- For `{a < b < c, d < e < f, d < c}`, shifting by the height the monotone maps to a chain of `i`
 elements gives all strictly monotone maps to a chain of `2 + i` elements for `i = 1`, but not for
@@ -275,7 +263,7 @@ example : Function.Surjective (addHeightFin krullDim_eq 1) ∧
     ¬ Function.Surjective (addHeightFin krullDim_eq 2) := by
   have h₁ := (addHeightFin_one_surjective_iff krullDim_eq).mpr lambdaChainCondition
   exact ⟨h₁, fun h₂ => not_deltaChainCondition
-    (isUniformlyGraded_iff.mp ((isUniformlyGraded_iff_addHeightFin_surjective _).mpr ⟨h₁, h₂⟩)).1⟩
+    ((isUniformlyGraded_iff_addHeightFin_surjective _).mpr ⟨h₁, h₂⟩).deltaChainCondition⟩
 
 end Linked
 
