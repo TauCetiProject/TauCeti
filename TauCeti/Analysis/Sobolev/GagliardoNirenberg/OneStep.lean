@@ -47,8 +47,9 @@ for every `C²` map `U : E → F` with compact support (`TauCeti.exists_eLpNorm_
 
 has a constant that depends on `q` only (`ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le`). For
 `a = b = q = ∞` the constant `4` suffices if `‖∂ᵥ²U‖_∞` is replaced by `‖v‖ ^ 2 ‖D²U‖_∞`
-(`ContDiff.eLpNorm_top_fderiv_apply_sq_le`). Both exponents may be `1`. This is the step of the
-Gagliardo–Nirenberg inequality with an `L^∞` endpoint (`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
+(`ContDiff.eLpNorm_top_fderiv_apply_sq_le`), and `U` only has to be bounded. Both exponents may be
+`1`. This is the step of the Gagliardo–Nirenberg inequality with an `L^∞` endpoint
+(`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
 
 ## The argument
 
@@ -486,15 +487,17 @@ theorem _root_.ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le {U : E → F} (hU :
       (one_pos.trans_le (ENNReal.HolderTriple.one_le_of_ofReal_div_two ha hb)))
     fun _ hκ ↦ eLpNorm_fderiv_apply_rpow_le hU v ha hb hκ
 
-/-- **The one-step interpolation inequality along a direction for `L^∞` norms.** For a `C²` function
-`U` with compact support and a direction `v`,
+/-- **The one-step interpolation inequality along a direction for `L^∞` norms.** For a bounded
+`C²` function `U` and a direction `v`,
 
 `‖∂ᵥU‖_∞ ^ 2 ≤ 4 ‖U‖_∞ ‖v‖ ^ 2 ‖D²U‖_∞`.
 
-This is the case `a = b = q = ∞` that `ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le` leaves out. It
-is the additive inequality `ContDiff.eLpNorm_fderiv_apply_le` with the optimal parameter. -/
+`U` need not have compact support, but it has to be bounded: for a nonconstant affine map the
+right-hand side is `∞ * 0 = 0`. This is the case `a = b = q = ∞` that
+`ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le` leaves out. It is the additive inequality
+`ContDiff.eLpNorm_fderiv_apply_le` with the optimal parameter. -/
 theorem _root_.ContDiff.eLpNorm_top_fderiv_apply_sq_le {U : E → F} (hU : ContDiff ℝ 2 U)
-    (hc : HasCompactSupport U) (v : E) :
+    (hA : eLpNorm U ∞ μ ≠ ∞) (v : E) :
     eLpNorm (fun x ↦ fderiv ℝ U x v) ∞ μ ^ 2 ≤
       4 * eLpNorm U ∞ μ * (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) := by
   have hU' : ContDiff ℝ 1 (fderiv ℝ U) := hU.fderiv_right (by norm_num)
@@ -502,12 +505,14 @@ theorem _root_.ContDiff.eLpNorm_top_fderiv_apply_sq_le {U : E → F} (hU : ContD
     eLpNorm_congr_norm_ae (hU'.continuous_fderiv one_ne_zero).aestronglyMeasurable
       (hU.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
       (.of_forall fun x ↦ norm_fderiv_fderiv U x)
-  have hAt : eLpNorm U ∞ μ ≠ ∞ := (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
-  have hBt : eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ ≠ ∞ :=
-    ((hU.continuous_iteratedFDeriv le_rfl).memLp_of_hasCompactSupport
-      (hc.iteratedFDeriv 2)).eLpNorm_ne_top
+  rcases eq_or_ne (eLpNorm U ∞ μ) 0 with hA0 | hA0
+  · obtain rfl : U = 0 := (hU.continuous.ae_eq_iff_eq μ continuous_zero).1
+      ((eLpNorm_eq_zero_iff ENNReal.top_ne_zero).1 hA0)
+    simp
+  rcases eq_or_ne (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) ∞ with hB | hB
+  · simp [hB, hA0]
   refine (ENNReal.sq_le_four_mul_mul_of_forall_le
-    (A := ‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) (by finiteness) hAt
+    (A := ‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) hB hA
     fun ε hε ↦ ?_).trans_eq (by ring)
   simpa only [hD, mul_assoc] using hU.eLpNorm_fderiv_apply_le (mu := μ) (p := ∞) le_top v hε
 
@@ -521,7 +526,9 @@ private theorem exists_eLpNorm_fderiv_apply_sq_le (μ : Measure E) [μ.IsAddHaar
   rcases eq_or_ne s ∞ with rfl | hs
   · have hab : a⁻¹ + b⁻¹ = 0 := by simpa using ENNReal.HolderTriple.inv_add_inv_eq_inv a b ∞
     obtain ⟨rfl, rfl⟩ : a = ∞ ∧ b = ∞ := by simpa using hab
-    exact ⟨4, fun U hU hc v ↦ by simpa using hU.eLpNorm_top_fderiv_apply_sq_le hc v⟩
+    refine ⟨4, fun U hU hc v ↦ ?_⟩
+    simpa using hU.eLpNorm_top_fderiv_apply_sq_le
+      (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top v
   · obtain ⟨q, hq, rfl⟩ : ∃ q : ℝ, 0 ≤ q ∧ s = ENNReal.ofReal (q / 2) :=
       ⟨s.toReal * 2, by positivity, by simp [ENNReal.ofReal_toReal hs]⟩
     refine ⟨(2 ^ (2 * q + 9) : ℝ).toNNReal, fun U hU hc v ↦ ?_⟩
