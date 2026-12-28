@@ -62,11 +62,11 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
 include hb hv
 
-/-- **Finite Newton faces of an entire Weierstrass product.** Let `a : ι → K` be a family of nonzero
-elements such that the product of `1 - (a i)⁻¹ X` converges unconditionally to `W` in
-`PowerSeries.IsEntire.subring K`, which forces `‖a i‖ → ∞` cofinitely. For every real slope `σ`, the Newton polygon of `W` has a finite
-face of slope `σ` from `{i | ‖a i‖ < b ^ σ}.ncard` to `{i | ‖a i‖ ≤ b ^ σ}.ncard`. No
-algebraic-closure hypothesis on `K` is needed. -/
+/-- **Finite Newton faces of an entire Weierstrass product.** Let `a : ι → K` be a family of
+nonzero elements such that the product of `1 - (a i)⁻¹ X` converges unconditionally to `W` in
+`PowerSeries.IsEntire.subring K`, which forces `‖a i‖ → ∞` cofinitely. For every real slope `σ`,
+the Newton polygon of `W` has a finite face of slope `σ` from `{i | ‖a i‖ < b ^ σ}.ncard` to `{i |
+‖a i‖ ≤ b ^ σ}.ncard`. No algebraic-closure hypothesis on `K` is needed. -/
 theorem isFiniteFace_newtonPolygon_of_hasProd {ι : Type*} {a : ι → K} {W : IsEntire.subring K}
     (ha0 : ∀ i, a i ≠ 0)
     (hW : HasProd (fun i ↦ IsEntire.polynomialHom

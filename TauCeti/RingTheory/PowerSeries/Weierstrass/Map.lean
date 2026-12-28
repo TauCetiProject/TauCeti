@@ -28,8 +28,9 @@ The comparison of given prepared factorizations uses only uniqueness and needs n
 Completeness of the target suffices to show that a mapped factorization has the preparation
 normalizations. A series distinguished at a positive radius also has a prepared factorization over
 any complete ultrametric normed field extension of its coefficient field
-(`TauCeti.PowerSeries.IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map`). These results apply in particular to isometric extensions of complete
-ultrametric fields: `IsMulDistinguished.map` supplies the image distinguishedness.
+(`TauCeti.PowerSeries.IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map`). These results
+apply in particular to isometric extensions of complete ultrametric fields:
+`IsMulDistinguished.map` supplies the image distinguishedness.
 
 ## References
 
