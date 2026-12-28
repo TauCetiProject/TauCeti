@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Normed.Affine.AddTorsor
 /-!
 # Bounded affine subspaces
 
-A line through two distinct points would give an unbounded subset of the affine subspace.
+Over a nontrivially normed field, a bounded affine subspace of a normed affine space
+has at most one point. Thus an affine subspace containing two distinct points extends
+outside every compact set.
 -/
 
 public section

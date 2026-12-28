@@ -60,11 +60,14 @@ theorem isCylindricalAtInfinity_dilation_setOf_snd_eq_iff [Nontrivial E]
     IsCylindricalAtInfinity (I := 𝓘(ℝ, E × F)) (fun x : E × F ↦ c • x)
       {x | x.2 = b} ↔ b = 0 := by
   let A : AffineSubspace ℝ (E × F) := ({b} : AffineSubspace ℝ F).comap AffineMap.snd
+  have hA : {x : E × F | x.2 = b} = (A : Set (E × F)) := by
+    ext
+    simp [A]
   obtain ⟨x, hx⟩ := exists_ne (0 : E)
-  have hn : (A : Set (E × F)).Nontrivial :=
-    ⟨(x, b), rfl, (0, b), rfl, by simp [hx]⟩
-  change IsCylindricalAtInfinity (I := 𝓘(ℝ, E × F)) (fun x : E × F ↦ c • x) A ↔ b = 0
-  rw [isCylindricalAtInfinity_dilation_affineSubspace_iff hn, or_iff_right hc]
-  exact eq_comm
+  have hn : (A : Set (E × F)).Nontrivial := by
+    rw [← hA]
+    exact ⟨(x, b), by simp, (0, b), by simp, by simp [hx]⟩
+  rw [hA, isCylindricalAtInfinity_dilation_affineSubspace_iff hn, or_iff_right hc]
+  simp [A, eq_comm]
 
 end TauCeti
