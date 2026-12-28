@@ -5,8 +5,13 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.RingTheory.Finiteness.Defs
+import Mathlib.RingTheory.Finiteness.Finsupp
 import TauCeti.LinearAlgebra.LinearMap.Comp
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Evaluation on a tensor product and split exact sequences
@@ -14,11 +19,14 @@ import TauCeti.LinearAlgebra.LinearMap.Comp
 For modules `M` and `N` over a commutative semiring `R`, the evaluation `M ⊗ Hom(M, N) → N` is the
 linear map `m ⊗ ℓ ↦ ℓ m`. This file shows that the evaluation is additive in a split exact sequence
 `A → B → C`: the evaluation of `B` is the sum of the evaluations of `A` and `C` at compatible
-elements.
+elements. For a finitely generated source, equivariant maps into a tensor product with a projective
+second factor are obtained by tensoring module maps and evaluating.
 
 ## Main statements
 
 * `TensorProduct.uncurry_flip_add_uncurry_flip`: the additivity of the evaluation.
+* `LinearMap.exists_rTensor_apply_of_finite`: evaluation produces every equivariant map into
+  a tensor product with a projective second factor.
 -/
 
 public section
@@ -63,3 +71,54 @@ theorem uncurry_flip_add_uncurry_flip {f : A →ₗ[R] B} {g : B →ₗ[R] C} {r
   simp only [LinearMap.add_apply, LinearMap.comp_apply, ← hv, ← hw, h₁, h₂]
 
 end TensorProduct
+
+namespace LinearMap
+
+open TensorProduct
+
+variable {k A M P Y : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+  [AddCommMonoid M] [Module k M] [Module A M]
+  [AddCommMonoid P] [Module k P] [Module A P] [IsScalarTower k A P]
+  [AddCommMonoid Y] [Module k Y] [Module.Finite A M]
+
+private theorem exists_rTensor_apply_of_finite_of_free [Module.Free k Y]
+    (u : M →ₗ[k] P ⊗[k] Y)
+    (h : ∀ (a : A) m, u (a • m) = (Algebra.lsmul k k P a).rTensor Y (u m)) :
+    ∃ t : (M →ₗ[A] P) ⊗[k] Y, ∀ m : M,
+      ((applyₗ' (R := A) (M := M) (M₂ := P) k m).rTensor Y) t = u m := by
+  classical
+  let b := Module.Free.chooseBasis k Y
+  let e := equivFinsuppOfBasisRight (M := P) b
+  let v : M →ₗ[A] _ →₀ P :=
+    { toFun := fun m ↦ e (u m)
+      map_add' := fun x y ↦ by rw [map_add, map_add]
+      map_smul' := fun a m ↦ Finsupp.ext fun i ↦ by
+        simp only [RingHom.id_apply, _root_.smul_apply, e,
+          equivFinsuppOfBasisRight_apply_eq_tensorComponent, h, tensorComponent_rTensor,
+          Algebra.lsmul_apply] }
+  obtain ⟨f, hf⟩ := (finsuppLinearMap_bijective_of_moduleFinite (R := A) (M := M)
+    (N := P) (ι := _) k).surjective v
+  refine ⟨(equivFinsuppOfBasisRight b).symm f, fun m ↦ e.injective (Finsupp.ext fun i ↦ ?_)⟩
+  dsimp only [e]
+  rw [equivFinsuppOfBasisRight_apply_eq_tensorComponent, tensorComponent_rTensor,
+    ← equivFinsuppOfBasisRight_apply_eq_tensorComponent, LinearEquiv.apply_symm_apply,
+    applyₗ'_apply_apply]
+  simpa only [finsuppLinearMap_apply_apply_apply, v, LinearMap.coe_mk, AddHom.coe_mk] using
+    DFunLike.congr_fun (LinearMap.congr_fun hf m) i
+
+/-- An intertwiner into a tensor product with a projective second factor, acted on only by the
+base semiring, is a finite sum of intertwiners tensored with vectors when the source is
+finitely generated. -/
+theorem exists_rTensor_apply_of_finite [Module.Projective k Y]
+    (u : M →ₗ[k] P ⊗[k] Y)
+    (h : ∀ (a : A) m, u (a • m) = (Algebra.lsmul k k P a).rTensor Y (u m)) :
+    ∃ t : (M →ₗ[A] P) ⊗[k] Y, ∀ m : M,
+      ((applyₗ' (R := A) (M := M) (M₂ := P) k m).rTensor Y) t = u m := by
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective k Y›
+  obtain ⟨t, ht⟩ := exists_rTensor_apply_of_finite_of_free (s.lTensor P ∘ₗ u) (by
+    intro a m
+    rw [comp_apply, comp_apply, h, lTensor_rTensor_comm])
+  refine ⟨(Finsupp.linearCombination k (_root_.id : Y → Y)).lTensor _ t, fun m ↦ ?_⟩
+  rw [← lTensor_rTensor_comm, ht, comp_apply, ← lTensor_comp_apply, hs, lTensor_id_apply]
+
+end LinearMap

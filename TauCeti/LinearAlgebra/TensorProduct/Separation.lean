@@ -16,7 +16,9 @@ import TauCeti.RingTheory.PruferDomain.Projective
 # Separating tensors by linear maps
 
 Families of linear maps detecting zero in the left factor also detect zero after tensoring
-with a projective right factor over a commutative semiring. Products of separating families
+with a projective right factor over a commutative semiring. In particular, tensoring evaluation
+at every input of a module map with a projective module detects equality. Products of separating
+families
 of linear functionals likewise detect zero tensors by contraction in both factors.
 Over a Prüfer domain, for instance a principal ideal domain, tensoring with a torsion-free
 right factor also preserves zero detection when the targets of the detecting maps are flat.
@@ -40,6 +42,33 @@ at `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 public section
 
 open scoped TensorProduct
+
+namespace TensorProduct
+
+variable {k A M P Y : Type*} [CommSemiring k] [Semiring A]
+  [AddCommMonoid M] [Module A M]
+  [AddCommMonoid P] [Module A P] [Module k P] [SMulCommClass A k P]
+  [AddCommMonoid Y] [Module k Y] [Module.Projective k Y]
+
+/-- Tensoring with a projective module on the right, evaluation at every input detects equality
+of tensors of module maps. -/
+theorem ext_rTensor_apply {s t : (M →ₗ[A] P) ⊗[k] Y}
+    (h : ∀ m : M, (LinearMap.applyₗ' (R := A) (M₂ := P) k m).rTensor Y s =
+      (LinearMap.applyₗ' (R := A) (M₂ := P) k m).rTensor Y t) : s = t := by
+  refine tensor_eq_of_forall_tensorComponent_eq fun φ ↦ LinearMap.ext fun m ↦ ?_
+  simpa only [LinearMap.tensorComponent_rTensor, LinearMap.applyₗ'_apply_apply] using
+    congrArg (LinearMap.tensorComponent φ) (h m)
+
+/-- Tensoring with a projective module on the left, evaluation at every input detects equality
+of tensors of module maps. -/
+theorem ext_lTensor_apply {s t : Y ⊗[k] (M →ₗ[A] P)}
+    (h : ∀ m : M, (LinearMap.applyₗ' (R := A) (M₂ := P) k m).lTensor Y s =
+      (LinearMap.applyₗ' (R := A) (M₂ := P) k m).lTensor Y t) : s = t := by
+  apply (TensorProduct.comm k _ _).injective
+  refine ext_rTensor_apply fun m ↦ ?_
+  rw [LinearMap.rTensor_comm, LinearMap.rTensor_comm, h]
+
+end TensorProduct
 
 namespace TauCeti
 

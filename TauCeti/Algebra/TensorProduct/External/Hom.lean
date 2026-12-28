@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TensorProduct.External.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Evaluation
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Hom spaces of external tensor products
@@ -17,6 +18,11 @@ their respective algebras. Neither the targets nor the algebras need be finite-d
 
 This computes maps between external products of standard modules. For endomorphisms the
 comparison respects composition, giving the corresponding algebra for a product of generators.
+
+## References
+
+* A. Chan, *Some homological properties of tensor and wreath products of quasi-hereditary
+  algebras*, §2, for the tensor-product application to standard modules.
 -/
 
 public section
@@ -47,49 +53,14 @@ theorem _root_.TensorProduct.homTensorHomMap_map_restrictScalars_apply_smul
       c • homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) x := by
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simp only [map_add, LinearMap.add_apply, smul_add, hs, ht]
-  | tmul f g => exact BialgebraModule.tensorPairAction_natural k f g c x
+  | tmul f g =>
+    simp only [TensorProduct.map_tmul, homTensorHomMap_apply, LinearMap.restrictScalarsₗ_apply,
+      BialgebraModule.smul_eq_tensorPairAction]
+    exact BialgebraModule.tensorPairAction_natural k f g c x
 
 end Semiring
 
-/-- An intertwiner into a tensor product with a trivial second action is a finite
-sum of intertwiners tensored with vectors, for a finitely generated source. -/
-theorem _root_.LinearMap.exists_rTensor_apply_of_finite {k A M P Y : Type*}
-    [Field k] [Ring A] [Algebra k A]
-    [AddCommGroup M] [Module k M] [Module A M]
-    [AddCommGroup P] [Module k P] [Module A P] [IsScalarTower k A P]
-    [AddCommGroup Y] [Module k Y] [Module.Finite A M]
-    (u : M →ₗ[k] P ⊗[k] Y)
-    (h : ∀ (a : A) m, u (a • m) = (Algebra.lsmul k k P a).rTensor Y (u m)) :
-    ∃ t : (M →ₗ[A] P) ⊗[k] Y, ∀ m : M,
-      ((LinearMap.applyₗ' (R := A) (M := M) (M₂ := P) k m).rTensor Y) t = u m := by
-  classical
-  let b := Module.Free.chooseBasis k Y
-  let e := equivFinsuppOfBasisRight (M := P) b
-  let g (i) : M →ₗ[A] P :=
-    { toFun := fun m ↦ e (u m) i
-      map_add' := fun x y ↦ by rw [map_add, map_add, add_apply]
-      map_smul' := fun a m ↦ by
-        simp only [h, e, equivFinsuppOfBasisRight_apply_eq_tensorComponent,
-          LinearMap.tensorComponent_rTensor]
-        rfl }
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := M)
-  let t := s.biUnion fun m ↦ (e (u m)).support
-  have support (m : M) : (e (u m)).support ⊆ t := by
-    intro i hi
-    by_contra ht
-    have hg : g i = 0 := by
-      refine LinearMap.ext_on hs fun x hx ↦ ?_
-      exact Finsupp.notMem_support_iff.mp fun hix ↦ ht (Finset.mem_biUnion.mpr ⟨x, hx, hix⟩)
-    exact Finsupp.mem_support_iff.mp hi (DFunLike.congr_fun hg m)
-  refine ⟨∑ i ∈ t, g i ⊗ₜ[k] b i, fun m ↦ ?_⟩
-  rw [map_sum]
-  conv_rhs => rw [← e.symm_apply_apply (u m), show e.symm (e (u m)) = _ from
-    equivFinsuppOfBasisRight_symm_apply b (e (u m)),
-    Finsupp.sum_of_support_subset _ (support m) _ (by simp)]
-  -- Evaluating each summand recovers the corresponding basis coefficient of `u m`.
-  rfl
-
-variable {k A B M N P Q : Type*} [Field k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
+variable {k A B M N P Q : Type*} [Field k] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
   [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
   [AddCommGroup P] [Module k P] [Module A P] [IsScalarTower k A P]
   [AddCommGroup N] [Module k N] [Module B N] [IsScalarTower k B N]
@@ -101,29 +72,6 @@ local notation "ιB" => LinearMap.restrictScalarsₗ k B N Q k
 
 local notation "evA" => LinearMap.applyₗ' (R := A) (M := M) (M₂ := P) k
 local notation "evB" => LinearMap.applyₗ' (R := B) (M := N) (M₂ := Q) k
-
-omit [Module k M] [IsScalarTower k A M] in
-/-- Evaluation on the module factor detects equality after tensoring over a field. -/
-theorem ext_lTensor_apply {Y : Type*} [AddCommGroup Y] [Module k Y]
-    {s t : Y ⊗[k] (M →ₗ[A] P)} (h : ∀ m : M, (evA m).lTensor Y s = (evA m).lTensor Y t) :
-    s = t := by
-  have he : (⨅ m : M, LinearMap.ker (evA m)) = ⊥ := by
-    refine eq_bot_iff.mpr fun f hf ↦ LinearMap.ext fun m ↦ ?_
-    exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hf m)
-  have hz := (forall_lTensor_eq_zero_iff_mem_range evA (s - t)).mp
-    (fun m ↦ by rw [map_sub, h, sub_self])
-  rw [he] at hz
-  obtain ⟨z, hz⟩ := hz
-  exact sub_eq_zero.mp (hz.symm.trans (by rw [Subsingleton.elim z 0, map_zero]))
-
-omit [Module k M] [IsScalarTower k A M] in
-private theorem ext_rTensor_apply {Y : Type*} [AddCommGroup Y] [Module k Y]
-    {s t : (M →ₗ[A] P) ⊗[k] Y} (h : ∀ m : M, (evA m).rTensor Y s = (evA m).rTensor Y t) :
-    s = t := by
-  apply (TensorProduct.comm k _ _).injective
-  apply ext_lTensor_apply
-  intro m
-  rw [LinearMap.lTensor_comm, LinearMap.lTensor_comm, h]
 
 variable [Module.Finite A M] [Module.Finite B N]
 
@@ -140,6 +88,7 @@ private theorem _root_.LinearMap.liftExternalRight
     simp only [v, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply,
       TensorProduct.mk_apply, h]
+    rw [BialgebraModule.smul_eq_tensorPairAction, ← AlgebraTensorModule.smul_eq_lsmul_rTensor]
     exact BialgebraModule.comm_tensorPairAction_one_tmul k P Q b _)
   refine ⟨TensorProduct.comm k _ _ t, fun n ↦ ?_⟩
   rw [LinearMap.lTensor_comm, ht]
@@ -165,6 +114,7 @@ private theorem _root_.LinearMap.liftExternalBoth (u : M ⊗[k] N →ₗ[C] P �
     rw [← LinearMap.comp_apply _ _ (w m), LinearMap.lTensor_comp_rTensor,
       ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
     simp only [w, LinearMap.coe_mk, AddHom.coe_mk, hv, h]
+    rw [BialgebraModule.smul_eq_tensorPairAction, ← AlgebraTensorModule.smul_eq_lsmul_rTensor]
     exact BialgebraModule.tensorPairAction_tmul_one k P Q a _)
   exact ⟨t, fun m n ↦ by rw [ht]; exact hv m n⟩
 
