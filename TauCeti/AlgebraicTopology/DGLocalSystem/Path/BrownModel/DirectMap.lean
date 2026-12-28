@@ -195,15 +195,6 @@ theorem isLift_iff {M : BrownModel B b H R P ind} {N : BrownModel B' b' H R Q in
           linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x) :=
   .rfl
 
-/-- **Every based map lifts to a continuation cocycle between Brown models**:
-`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`, in terms of
-`TauCeti.BrownModel.IsLift`. -/
-theorem exists_isLift (M : BrownModel B b H R P ind) (N : BrownModel B' b' H R Q indQ)
-    (φ : C(B, B')) (hb : φ b = b') :
-    ∃ ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle,
-      M.IsLift N ν :=
-  M.exists_rowFiniteContinuationCocycle_map_homotopy N φ hb
-
 end BrownModel
 
 section SquareMap

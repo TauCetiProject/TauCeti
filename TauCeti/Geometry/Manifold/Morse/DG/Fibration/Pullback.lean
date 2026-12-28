@@ -177,7 +177,9 @@ theorem exists_brownModel_isLift {ι : Type} [Countable ι]
         ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map (loopChainMap R φ hφ))
         N'.cocycle), (N.copy _ hN).IsLift N' ψ := by
   obtain ⟨N, hN⟩ := h.exists_brownModel_cocycle_eq hf hdense hθ hc hS hθw K
-  exact ⟨N, hN, (N.copy _ hN).exists_isLift N' φ hφ⟩
+  obtain ⟨ψ, k, hk_mem, hk⟩ :=
+    (N.copy _ hN).exists_rowFiniteContinuationCocycle_map_homotopy N' φ hφ
+  exact ⟨N, hN, ψ, BrownModel.isLift_iff.2 ⟨k, hk_mem, hk⟩⟩
 
 end IsMorseSmale
 
