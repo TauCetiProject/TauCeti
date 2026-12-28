@@ -61,7 +61,8 @@ theorem coe_logTime_of_mem {a b : ℝ} {n : ℕ} (h : (a * log n + b) / n ∈ Ic
 theorem tendsto_logTime (a b : ℝ) : Tendsto (logTime a b) atTop (𝓝 0) := by
   have h := (continuous_projIcc (h := zero_le_one (α := ℝ))).continuousAt.tendsto.comp
     ((tendsto_mul_log_add_div_atTop a b).comp tendsto_natCast_atTop_atTop)
-  rwa [projIcc_left] at h
+  rw [projIcc_left, Icc.mk_zero] at h
+  exact h.congr fun n => by rw [logTime, Function.comp_apply, Function.comp_apply]
 
 /-- For a positive coefficient of `log n`, the projection defining `logTime a b n` is eventually
 inactive. -/
