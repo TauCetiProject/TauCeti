@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 
@@ -371,24 +372,19 @@ theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
     rw [Matrix.toBlock_apply, iwahoriWeylLift_apply, coe_mul_permutationGL_apply,
       coe_mul_permutationGL_apply]
     simp [Subtype.ext_iff]
-  have hsign (τ : Perm {i // P i}) : v (permutationGL (k := k) τ).val.det = 1 := by
-    rw [permutationGL_coe, Matrix.det_permutation]
+  have hsign (τ : Perm {i // P i}) :
+      v.ord (Matrix.GeneralLinearGroup.det (permutationGL (k := k) τ) : k) = 0 := by
+    rw [Matrix.GeneralLinearGroup.val_det_apply, permutationGL_coe, Matrix.det_permutation]
     obtain h | h := Int.units_eq_one_or (Perm.sign τ⁻¹) <;> simp [h]
-  have hzpow (m : ℤ) : v.ord ((u ^ m : kˣ) : k) = m * v.ord (u : k) := by
-    simpa [Valuation.ord_def] using
-      congrArg Multiplicative.toAdd (map_zpow (v.powChar (Multiplicative.ofAdd (-1 : ℤ))) u m)
-  have hdiag : v.ord (∏ i : {i // P i}, ((u ^ (-(g.left i).toAdd) : kˣ) : k)) =
+  have hdiag : v.ord (Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.diagonal
+      (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd))) : k) =
       (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
-    rw [v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
+    rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+      Matrix.det_diagonal, v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
       ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
-    simp only [hzpow]
-  have hdet : ((iwahoriWeylLift u g).val.toBlock P P).det =
-      (∏ i : {i // P i}, ((u ^ (-(g.left i).toAdd) : kˣ) : k)) *
-        (permutationGL (k := k) (g.right.subtypePerm hP)).val.det := by
-    rw [hblock, Units.val_mul, Matrix.det_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply,
-      Matrix.det_diagonal]
-  rw [← hdiag, hdet]
-  simp only [Valuation.ord_def, map_mul, hsign, mul_one]
+    simp [Valuation.ord_def, map_units_zpow]
+  rw [hblock, ← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, v.ord_units_mul,
+    hdiag, hsign, add_zero]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]
