@@ -188,32 +188,15 @@ def stalkSkyscraperAdjunction :
     (fun M T ↦ ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M))
     (fun _ M T β g ↦ skyscraperHomEquiv_naturality_left x T M β g.hom)
 
--- Mathlib exposes the counit of this construction but not its defining equation.
--- This computation is used in both directions of the stalk adjunction below.
-private lemma homEquiv_ofEquivRight {C D : Type*} [Category* C] [Category* D]
-    {F : C ⥤ D} {G : D → C} (e : ∀ M T, (F.obj M ⟶ T) ≃ (M ⟶ G T))
-    (he : ∀ M' M T f g, e M' T (F.map f ≫ g) = f ≫ e M T g) (M : C) (T : D) :
-    (Adjunction.adjunctionOfEquivRight e he).homEquiv M T = e M T := by
-  apply Equiv.ext
-  intro g
-  apply ((Adjunction.adjunctionOfEquivRight e he).homEquiv M T).symm.injective
-  rw [Equiv.symm_apply_apply, Adjunction.homEquiv_symm_apply,
-    Adjunction.adjunctionOfEquivRight_counit_app]
-  change g = F.map (e M T g) ≫ (e (G T) T).symm (𝟙 _)
-  apply (e M T).injective
-  rw [he, Equiv.apply_symm_apply, Category.comp_id]
-
 /-- The adjunction sends a stalk morphism to the skyscraper morphism of its linear map. -/
 @[simp] lemma stalkSkyscraperAdjunction_homEquiv_apply
     (M : _root_.SheafOfModules.{u} (ringCatSheaf R))
     (T : ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x))
     (g : (_root_.SheafOfModules.stalkFunctor R x).obj M ⟶ T) :
     (stalkSkyscraperAdjunction R x).homEquiv M T g = skyscraperHomEquiv x T M g.hom := by
-  -- Rewriting cannot identify the carrier of the stalk functor with the underlying stalk.
-  have h := homEquiv_ofEquivRight
-    (F := SheafOfModules.stalkFunctor R x) (G := fun T ↦ skyscraper R x T)
-    (fun M T ↦ ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M))
-    (fun _ M T β g ↦ skyscraperHomEquiv_naturality_left x T M β g.hom) M T
+  have h : (stalkSkyscraperAdjunction R x).homEquiv M T =
+      ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M) :=
+    congrFun₂ (Adjunction.mkOfHomEquiv_homEquiv _) M T
   exact Equiv.congr_fun h g
 
 /-- The inverse adjunction map takes a skyscraper morphism to its linear map on stalks. -/
@@ -223,10 +206,9 @@ private lemma homEquiv_ofEquivRight {C D : Type*} [Category* C] [Category* D]
     (α : M ⟶ skyscraper R x T) :
     (((stalkSkyscraperAdjunction R x).homEquiv M T).symm α).hom =
       (skyscraperHomEquiv x T M).symm α := by
-  have h := homEquiv_ofEquivRight
-    (F := SheafOfModules.stalkFunctor R x) (G := fun T ↦ skyscraper R x T)
-    (fun M T ↦ ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M))
-    (fun _ M T β g ↦ skyscraperHomEquiv_naturality_left x T M β g.hom) M T
+  have h : (stalkSkyscraperAdjunction R x).homEquiv M T =
+      ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M) :=
+    congrFun₂ (Adjunction.mkOfHomEquiv_homEquiv _) M T
   exact congrArg ModuleCat.Hom.hom (Equiv.congr_fun (congrArg Equiv.symm h) α)
 
 /-- The stalk functor is a left adjoint and hence preserves all small colimits. -/
