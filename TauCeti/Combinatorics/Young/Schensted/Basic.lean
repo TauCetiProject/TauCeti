@@ -38,7 +38,8 @@ that hold for any comparison are deduced. Its basic properties are:
   recovers the whole tableau (`List.IsTableauRows.foldl_rowInsert_eq_cons`).
 
 Keeping only the entries of a tableau in a lower set of letters, and dropping the rows this makes
-empty, leaves a tableau (`List.IsTableauRows.filter`).
+empty, leaves a tableau (`List.IsTableauRows.filter`), whose rows are the restrictions of the rows
+of the given one (`List.IsTableauRows.getD_filter`).
 
 Reverse insertion `TauCeti.reverseRowInsert k T` removes the last entry of row `k` and moves it
 up by `TauCeti.reverseRowBump`, row by row, ejecting a letter from the first row. It undoes
@@ -188,6 +189,34 @@ empty. -/
 theorem IsTableauRows.isRowAbove_getD {rows : List (List α)} (h : IsTableauRows rows) (i : ℕ) :
     (rows.getD i []).IsRowAbove (rows.getD (i + 1) []) :=
   h.isChain.isRowAboveBy_getD i
+
+/-- Row `i` of a tableau restricted to a lower set of letters consists of the entries of row `i` of
+the tableau in the lower set: only rows at the bottom are dropped. Rows beyond the last one are read
+as empty. -/
+theorem IsTableauRows.getD_filter {p : α → Bool} (hp : IsLowerSet {a | p a})
+    {rows : List (List α)} (h : IsTableauRows rows) (i : ℕ) :
+    ((rows.map (List.filter p)).filter (!·.isEmpty)).getD i [] = (rows.getD i []).filter p := by
+  induction rows generalizing i with
+  | nil => simp
+  | cons row rows ih =>
+    have hrows := h.tail
+    by_cases hrow : row.filter p = []
+    · -- The rows below lose all their entries as well, so the restricted tableau is empty.
+      have hhead : (rows.getD 0 []).filter p = [] := by
+        have := ((h.isRowAbove_getD 0).filter hp (h.sortedLE_getD 1)).length_le
+        simpa only [getD_cons_zero, getD_cons_succ, Nat.zero_add, hrow, length_nil, Nat.le_zero,
+          length_eq_zero_iff] using this
+      have hnil : (rows.map (List.filter p)).filter (!·.isEmpty) = [] := by
+        have hne := (hrows.filter hp).nil_notMem
+        rw [← ih hrows] at hhead
+        generalize (rows.map (List.filter p)).filter (!·.isEmpty) = T at hhead hne
+        cases T <;> simp_all
+      cases i with
+      | zero => simp [hrow, hnil]
+      | succ i => simpa [hrow, hnil] using ih hrows i
+    · cases i with
+      | zero => simp [hrow]
+      | succ i => simpa [hrow] using ih hrows i
 
 /-- At a corner of the first row of a tableau, a first row with a single entry is the whole
 tableau: the row below it is empty. -/
