@@ -22,7 +22,10 @@ pseudometrizable state space, `TauCeti.Probability.exists_stronglyMeasurable_con
 `TauCeti.Probability.exists_stronglyMeasurable_continuous_eval_eq_indist` construct such
 indistinguishable versions (optionally pinning `Y t₀ ω = e₀` everywhere when `X t₀ =ᵐ[P] e₀`).
 Consequently (`TauCeti.Probability.aestronglyMeasurable_uncurry_of_ae_continuous`) a process with
-almost surely continuous paths is jointly almost everywhere strongly measurable in time and outcome.
+almost everywhere strongly measurable fixed-time evaluations and almost surely continuous paths is
+jointly almost everywhere strongly measurable in time and outcome, and its random path is almost
+everywhere measurable for the product σ-algebra
+(`TauCeti.Probability.aemeasurable_pi_of_ae_continuous`).
 -/
 
 public section
@@ -106,5 +109,13 @@ theorem aestronglyMeasurable_uncurry_of_ae_continuous {T : Type*} [TopologicalSp
   obtain ⟨Y, hYm, hYc, hYX⟩ := exists_stronglyMeasurable_continuous_indist hX hc
   exact (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable hYc
     hYm).aestronglyMeasurable.congr (hYX.uncurry_ae_eq_prod μ)
+
+/-- The random path of an almost surely continuous process with almost everywhere strongly
+measurable fixed-time evaluations is almost everywhere measurable for the product σ-algebra. -/
+theorem aemeasurable_pi_of_ae_continuous [MeasurableSpace E] [BorelSpace E] {X : ι → Ω → E}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hc : ∀ᵐ ω ∂P, Continuous (X · ω)) :
+    AEMeasurable (fun ω t ↦ X t ω) P := by
+  obtain ⟨Y, hYm, -, hYX⟩ := exists_stronglyMeasurable_continuous_indist hX hc
+  exact ⟨fun ω t ↦ Y t ω, measurable_pi_iff.2 fun t ↦ (hYm t).measurable, hYX.symm.ae_eq⟩
 
 end TauCeti.Probability
