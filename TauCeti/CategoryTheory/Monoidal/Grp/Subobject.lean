@@ -13,9 +13,7 @@ public import TauCeti.CategoryTheory.Monoidal.Mon
 
 A subobject of a group object inherits a unique group structure if the identity,
 multiplication, and inversion factor through it. The group axioms follow by cancellation
-of the monomorphism; no axioms need to be assumed for the lifted operations. By the same
-cancellation, a morphism into a subobject is a homomorphism as soon as its composite with the
-inclusion is one (`TauCeti.isMonHom_of_comp_mono`).
+of the monomorphism; no axioms need to be assumed for the lifted operations.
 
 This is the categorical form of the closed-subgroup criterion for group schemes.
 
@@ -134,19 +132,3 @@ theorem exists_grpObj_isMonHom_iff {H K G : C} [MonObj G] (e : H ≅ K) {i : H �
     infer_instance
 
 end CategoryTheory.Iso
-
-namespace TauCeti
-
-universe u v
-
-/-- A morphism of monoid objects whose composite with a monomorphic homomorphism is a homomorphism
-is itself a homomorphism. -/
-theorem isMonHom_of_comp_mono {C : Type u} [Category.{v} C] [MonoidalCategory C]
-    {M N P : C} [MonObj M] [MonObj N] [MonObj P] (f : M ⟶ N) (g : N ⟶ P) [Mono g] [IsMonHom g]
-    [IsMonHom (f ≫ g)] : IsMonHom f where
-  one_hom := (cancel_mono g).1 (by rw [Category.assoc, IsMonHom.one_hom, IsMonHom.one_hom])
-  mul_hom := (cancel_mono g).1 (by
-    rw [Category.assoc, IsMonHom.mul_hom (f ≫ g), Category.assoc, IsMonHom.mul_hom,
-      ← Category.assoc, tensorHom_comp_tensorHom])
-
-end TauCeti

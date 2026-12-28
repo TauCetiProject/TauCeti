@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.FiniteLocallyFree.
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.UniversalSubgroup
 
 import TauCeti.CategoryTheory.Comma.Over.Pullback
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 
 /-!
 # Base change of the universal subgroup over the Hopf-ideal locus
@@ -75,9 +75,8 @@ noncomputable def pullbackGrassmannianHopfIdealLocusGrpIso :
     (Over.pullback (G.pullbackGrassmannianHopfIdealLocusHom f k)).mapGrp.obj
         (G.grassmannianHopfIdealLocusGrp k) ≅
       ((Over.pullback f).obj G).grassmannianHopfIdealLocusGrp k :=
-  (Over.mapGrpPullbackCompOfEq _
-      (G.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus f k).w).app (Grp.mk G) ≪≫
-    ((Over.mapGrpPullbackCompOfEq _ rfl).app (Grp.mk G)).symm
+  (Over.mapGrpPullbackPullbackIsoOfComm
+    (G.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus f k).w).app (Grp.mk G)
 
 /-- The identification of ambient group schemes is compatible with the projections to `G`. -/
 @[reassoc (attr := simp)]
@@ -93,20 +92,8 @@ theorem pullbackGrassmannianHopfIdealLocusGrpIso_hom_hom_hom_left_fst_fst :
           (G.pullbackGrassmannianHopfIdealLocusHom f k) ≫
         pullback.fst G.hom
           ((G.grassmannianHopfIdealLocus k).subschemeι ≫
-            Scheme.Modules.grassmannianToBase _ k) := by
-  have w := (G.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus f k).w
-  -- `h` unfolds the definition of the composite isomorphism. Its factors are composed below
-  -- rather than rewritten: the intermediate objects agree with those of the projection lemmas
-  -- only up to unfolding `CategoryTheory.Functor.mapGrp`.
-  have h : (G.pullbackGrassmannianHopfIdealLocusGrpIso f k).hom.hom.hom.left =
-      ((Over.mapGrpPullbackCompOfEq _ w).hom.app (Grp.mk G)).hom.hom.left ≫
-        ((Over.mapGrpPullbackCompOfEq _ (rfl : _ ≫ f = _)).inv.app (Grp.mk G)).hom.hom.left :=
-    (rfl)
-  rw [h, Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app,
-    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app]
-  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ G)).trans
-      (Over.pullbackCompIsoOfEq_hom_app_left_fst w G))
+            Scheme.Modules.grassmannianToBase _ k) :=
+  Over.mapGrpPullbackPullbackIsoOfComm_hom_app_hom_hom_left_fst_fst _ _
 
 /-- The universal family over `L'` is the base change of the universal family over `L` along `φ`,
 as schemes over `L'`. -/
@@ -230,7 +217,7 @@ theorem pullbackGrassmannianHopfIdealLocusFamilyGrpIso_hom_hom_hom_left_fst :
 
 /-- The identification of universal families is compatible with their inclusions into the
 ambient group schemes. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem pullbackGrassmannianHopfIdealLocusFamilyGrpIso_hom_comp :
     (G.pullbackGrassmannianHopfIdealLocusFamilyGrpIso f k).hom ≫
         (Over.pullback (G.pullbackGrassmannianHopfIdealLocusHom f k)).mapGrp.map
@@ -251,9 +238,9 @@ theorem grassmannianUniversalSubgroup_pullback_eq_mapIso_baseChange :
       TauCeti.ClosedSubgroupScheme.mapIso (G.pullbackGrassmannianHopfIdealLocusGrpIso f k)
         ((G.grassmannianUniversalSubgroup k).baseChange
           (G.pullbackGrassmannianHopfIdealLocusHom f k)) := by
+  rw [TauCeti.ClosedSubgroupScheme.baseChange_def, TauCeti.ClosedSubgroupScheme.mapIso_mk]
   refine Subtype.ext ((Subobject.mk_arrow _).symm.trans ?_)
-  rw [TauCeti.ClosedSubgroupScheme.coe_mapIso, TauCeti.ClosedSubgroupScheme.baseChange_def,
-    TauCeti.ClosedSubgroupScheme.coe_mk, Subobject.map_mk]
+  rw [TauCeti.ClosedSubgroupScheme.coe_mk]
   refine Subobject.mk_eq_mk_of_comm _ _
     (((Over.pullback f).obj G).grassmannianUniversalSubgroupIso k ≪≫
       G.pullbackGrassmannianHopfIdealLocusFamilyGrpIso f k ≪≫
