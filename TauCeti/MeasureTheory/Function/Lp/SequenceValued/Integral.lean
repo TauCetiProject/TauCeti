@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Normed.Lp.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Analysis.Normed.Lp.Supremum
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SequenceValued
@@ -48,9 +49,7 @@ theorem ae_memℓp_of_lintegral_tsum_enorm_rpow_lt_top (hpos : 0 < p.toReal)
     (henergy : (∫⁻ t, ∑' i, ‖a t i‖ₑ ^ p.toReal ∂μ) < ∞) :
     ∀ᵐ t ∂μ, Memℓp (a t) p := by
   filter_upwards [ae_lt_top' hm henergy.ne] with t ht
-  apply (memℓp_gen_iff hpos).mpr
-  simpa only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpos.le,
-    ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _)] using ENNReal.summable_toReal ht.ne
+  exact (memℓp_iff_tsum_eNorm_rpow_ne_top hpos).2 ht.ne
 
 variable [Fact (1 ≤ p)]
 
@@ -83,7 +82,7 @@ theorem memLp_ofCoeffs (hp : p ≠ ∞) (hs : s.Countable) {a : α → ∀ i, E 
       (hsupp.mono fun t ht i hi ↦ by rw [ht i hi, eNorm_zero, ENNReal.zero_rpow_of_pos hpos])
       fun i ↦ (ha i).eNorm.pow_const _
   have hm := ae_memℓp_of_lintegral_tsum_enorm_rpow_lt_top hpos henergy_meas henergy
-  have hsm := aestronglyMeasurable_ofCoeffs hp hs hsupp ha hm
+  have hsm := aestronglyMeasurable_ofCoeffs hp hs hsupp ha
   apply (memLp_iff_lintegral_rpow_eNorm_lt_top (exponent_ne_zero (p := p)) hp hsm).mpr
   rwa [lintegral_enorm_rpow_ofCoeffs hp hm]
 

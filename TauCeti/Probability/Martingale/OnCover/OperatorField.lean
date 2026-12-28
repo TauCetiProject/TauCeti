@@ -23,7 +23,9 @@ predictable, essentially bounded operator fields to the increments of a martinga
 indexed by `ℤ` gives the increments of another martingale on a cover
 (`TauCeti.MartingaleOnCover.sum_Ioc_clm_apply_sub`). In particular, summing the increments of a
 martingale on a cover over predictable events gives a martingale on a cover
-(`TauCeti.MartingaleOnCover.sum_Ioc_indicator_sub`).
+(`TauCeti.MartingaleOnCover.sum_Ioc_indicator_sub`). For a constant field, the image of a
+martingale on a cover under a continuous linear map is a martingale on a cover
+(`TauCeti.MartingaleOnCover.continuousLinearMap_comp`).
 
 ## References
 
@@ -42,6 +44,17 @@ variable {Ω E F ι : Type*} [Preorder ι] {m : MeasurableSpace Ω} {μ : Measur
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ℱ : Filtration ι m} {f : ι → Ω → E} {i j : ι} {V : Ω → E →L[ℝ] F}
+
+/-- The image of a martingale on a cover under a continuous linear map is a martingale on a
+cover. -/
+theorem continuousLinearMap_comp (hf : MartingaleOnCover f ℱ μ) (L : E →L[ℝ] F) :
+    MartingaleOnCover (fun i ω ↦ L (f i ω)) ℱ μ where
+  stronglyAdapted i := L.continuous.comp_stronglyMeasurable (hf.stronglyAdapted i)
+  sigmaIntegrable _ _ hij := by
+    obtain ⟨A, hA, hAU, hfA⟩ := sigmaIntegrable_def.1 (hf.sigmaIntegrable hij)
+    exact sigmaIntegrable_def.2 ⟨A, hA, hAU, fun k ↦ L.integrable_comp (hfA k)⟩
+  isRelativeCondExp _ _ hij := (hf.isRelativeCondExp hij).clm_apply_of_forall
+    (hf.sigmaIntegrable hij) fun _ ↦ stronglyMeasurable_const
 
 /-- **Testing against an earlier-measurable operator field.** If the orbits `ω ↦ V ω x` are
 strongly measurable at level `i ≤ j` and `ω ↦ V ω (f j ω)` is integrable, then pairing `V` with
