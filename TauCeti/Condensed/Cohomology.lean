@@ -18,17 +18,23 @@ import TauCeti.Topology.ContinuousMap.IteratedFiberProduct
 /-!
 # Condensed cohomology of compact Hausdorff and profinite spaces
 
-Let `E` be a topological module over a ring `R`, with associated condensed module
-`condensedModOfTop R E`, and let `S` be a compact Hausdorff space. The condensed cohomology of `S`
-with coefficients in `E` is `Extⁿ(R[S], E)` in condensed `R`-modules. In degree `0` it is the group
-of continuous maps `S → E` (`TauCeti.extCondensedModOfTopZeroEquiv`), naturally in `S`
+Let `A` be a condensed `R`-module and let `S` be a compact Hausdorff space. The condensed cohomology
+of `S` with coefficients in `A` is `Extⁿ(R[S], A)` in condensed `R`-modules. In degree `0` it is the
+group of sections `A(S)` (`TauCeti.extFreeZeroEquiv`), naturally in `S`
+(`TauCeti.extFreeZeroEquiv_mk₀_comp`) and in `A` (`TauCeti.extFreeZeroEquiv_comp_mk₀`).
+
+Specializing to a topological `R`-module `E` with associated condensed module
+`condensedModOfTop R E`, degree-`0` cohomology is the group of continuous maps `S → E`
+(`TauCeti.extCondensedModOfTopZeroEquiv`), naturally in `S`
 (`TauCeti.extCondensedModOfTopZeroEquiv_mk₀_comp`). If `E` is a real Banach space, it
 vanishes in positive degrees (`TauCeti.subsingleton_ext_condensedModOfTop_succ`).
 
 For a discrete `R`-module `M`, the degree-`0` cohomology of a compact Hausdorff space `S` is the
-group of locally constant maps `S → M` (`TauCeti.extLocallyConstantZeroEquiv`). If `S` is profinite
-(totally disconnected), the condensed cohomology of `S` with coefficients in any discrete condensed
-`R`-module vanishes in positive degrees (`TauCeti.subsingleton_ext_of_isDiscrete_succ` and
+group of locally constant maps `S → M` (`TauCeti.extLocallyConstantZeroEquiv`), naturally in `S`
+(`TauCeti.extLocallyConstantZeroEquiv_mk₀_comp`) and in `M`
+(`TauCeti.extLocallyConstantZeroEquiv_comp_mk₀`). If `S` is profinite (totally disconnected), the
+condensed cohomology of `S` with coefficients in any discrete condensed `R`-module vanishes in
+positive degrees (`TauCeti.subsingleton_ext_of_isDiscrete_succ` and
 `TauCeti.subsingleton_ext_profinite_of_isDiscrete_succ`).
 
 The scalars `R` need not be real numbers. For `R = ULift ℤ` and `E = ULift ℝ` this gives
@@ -57,6 +63,52 @@ namespace TauCeti
 
 variable {R : Type (u + 1)} [Ring R] {E : Type (u + 1)}
 
+section Zero
+
+variable [HasExt.{w} (CondensedMod.{u} R)]
+
+/-- The condensed cohomology of a compact Hausdorff space `S` in degree `0` with coefficients in a
+condensed `R`-module `A` is the group of sections `A(S)`. -/
+noncomputable def extFreeZeroEquiv (A : CondensedMod.{u} R) (S : CompHaus.{u}) :
+    Ext.{w} ((free R).obj S.toCondensed) A 0 ≃+ A.obj.obj (op S) :=
+  Ext.addEquiv₀.trans S.freeModuleHomEquiv
+
+/-- The section corresponding to a morphism `f : R[S] ⟶ A` is `S.freeModuleHomEquiv f`. -/
+@[simp]
+theorem extFreeZeroEquiv_mk₀ {A : CondensedMod.{u} R} {S : CompHaus.{u}}
+    (f : (free R).obj S.toCondensed ⟶ A) :
+    extFreeZeroEquiv A S (Ext.mk₀ f) = S.freeModuleHomEquiv f := by
+  simp only [extFreeZeroEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀]
+
+/-- The class corresponding to a section `s : A(S)` is the morphism `R[S] ⟶ A` given by `s`. -/
+theorem extFreeZeroEquiv_symm_apply {A : CondensedMod.{u} R} {S : CompHaus.{u}}
+    (s : A.obj.obj (op S)) :
+    (extFreeZeroEquiv A S).symm s = Ext.mk₀ (S.freeModuleHomEquiv.symm s) := by
+  rw [AddEquiv.symm_apply_eq, extFreeZeroEquiv_mk₀, AddEquiv.apply_symm_apply]
+
+/-- The identification of degree-`0` condensed cohomology with sections is natural in the space:
+pullback along `f : S ⟶ T` is restriction along `f`. -/
+theorem extFreeZeroEquiv_mk₀_comp {A : CondensedMod.{u} R} {S T : CompHaus.{u}} (f : S ⟶ T)
+    (x : Ext.{w} ((free R).obj T.toCondensed) A 0) :
+    extFreeZeroEquiv A S
+        ((Ext.mk₀ ((free R).map (compHausToCondensed.map f))).comp x (zero_add 0)) =
+      A.obj.map f.op (extFreeZeroEquiv A T x) := by
+  obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
+  rw [Ext.mk₀_comp_mk₀, extFreeZeroEquiv_mk₀, extFreeZeroEquiv_mk₀,
+    CompHaus.freeModuleHomEquiv_comp]
+
+/-- The identification of degree-`0` condensed cohomology with sections is natural in the
+coefficients: postcomposition with `f : A ⟶ B` applies `f` on sections over `S`. -/
+theorem extFreeZeroEquiv_comp_mk₀ {A B : CondensedMod.{u} R} {S : CompHaus.{u}}
+    (x : Ext.{w} ((free R).obj S.toCondensed) A 0) (f : A ⟶ B) :
+    extFreeZeroEquiv B S (x.comp (Ext.mk₀ f) (add_zero 0)) =
+      f.hom.app (op S) (extFreeZeroEquiv A S x) := by
+  obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
+  rw [Ext.mk₀_comp_mk₀, extFreeZeroEquiv_mk₀, extFreeZeroEquiv_mk₀,
+    CompHaus.freeModuleHomEquiv_postcomp]
+
+end Zero
+
 section Topological
 
 variable [AddCommGroup E] [Module R E] [TopologicalSpace E] [IsTopologicalAddGroup E]
@@ -81,7 +133,7 @@ the group of continuous maps `S → E`. -/
 noncomputable def extCondensedModOfTopZeroEquiv [HasExt.{w} (CondensedMod.{u} R)]
     (S : CompHaus.{u}) :
     Ext.{w} ((free R).obj S.toCondensed) (condensedModOfTop R E) 0 ≃+ C(S, E) :=
-  (Ext.addEquiv₀.trans S.freeModuleHomEquiv).trans
+  (extFreeZeroEquiv (condensedModOfTop R E) S).trans
     (condensedModOfTopSectionsEquiv R E S).toAddEquiv
 
 /-- The continuous map corresponding to a morphism `f : R[S] ⟶ E` is the section over `S`
@@ -91,7 +143,7 @@ theorem extCondensedModOfTopZeroEquiv_mk₀ [HasExt.{w} (CondensedMod.{u} R)] {S
     (f : (free R).obj S.toCondensed ⟶ condensedModOfTop R E) :
     extCondensedModOfTopZeroEquiv R E S (Ext.mk₀ f) =
       condensedModOfTopSectionsEquiv R E S (S.freeModuleHomEquiv f) := by
-  simp only [extCondensedModOfTopZeroEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀,
+  simp only [extCondensedModOfTopZeroEquiv, AddEquiv.trans_apply, extFreeZeroEquiv_mk₀,
     LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
 
 /-- The class corresponding to a continuous map `g : S → E` is the morphism `R[S] ⟶ E` given by the
@@ -100,8 +152,9 @@ theorem extCondensedModOfTopZeroEquiv_symm_apply [HasExt.{w} (CondensedMod.{u} R
     {S : CompHaus.{u}} (g : C(S, E)) :
     (extCondensedModOfTopZeroEquiv R E S).symm g =
       Ext.mk₀ (S.freeModuleHomEquiv.symm ((condensedModOfTopSectionsEquiv R E S).symm g)) := by
-  rw [AddEquiv.symm_apply_eq, extCondensedModOfTopZeroEquiv_mk₀, AddEquiv.apply_symm_apply,
-    LinearEquiv.apply_symm_apply]
+  simp only [extCondensedModOfTopZeroEquiv, AddEquiv.symm_trans_apply,
+    extFreeZeroEquiv_symm_apply]
+  rfl
 
 /-- The identification of the condensed cohomology in degree `0` with continuous maps is natural
 in the space: pullback along `f : S ⟶ T` is composition with `f`. -/
@@ -111,9 +164,8 @@ theorem extCondensedModOfTopZeroEquiv_mk₀_comp [HasExt.{w} (CondensedMod.{u} R
     extCondensedModOfTopZeroEquiv R E S
         ((Ext.mk₀ ((free R).map (compHausToCondensed.map f))).comp x (zero_add 0)) =
       (extCondensedModOfTopZeroEquiv R E T x).comp f.hom.hom := by
-  obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
-  rw [Ext.mk₀_comp_mk₀, extCondensedModOfTopZeroEquiv_mk₀, extCondensedModOfTopZeroEquiv_mk₀,
-    CompHaus.freeModuleHomEquiv_comp]
+  simp only [extCondensedModOfTopZeroEquiv, AddEquiv.trans_apply, extFreeZeroEquiv_mk₀_comp,
+    LinearEquiv.coe_toAddEquiv]
   exact ContinuousMap.ext fun y ↦ condensedModOfTopSectionsEquiv_map_apply f _ y
 
 /-- Transport exactness in degree `n + 1` of the continuous-cochain Čech complex on
@@ -167,7 +219,7 @@ discrete `R`-module `M` is the group of locally constant maps `S → M`. -/
 noncomputable def extLocallyConstantZeroEquiv (M : ModuleCat.{u + 1} R) (S : CompHaus.{u}) :
     Ext.{w} ((free R).obj S.toCondensed) ((CondensedMod.LocallyConstant.functor R).obj M) 0 ≃+
       LocallyConstant S M :=
-  (Ext.addEquiv₀.trans S.freeModuleHomEquiv).trans
+  (extFreeZeroEquiv ((CondensedMod.LocallyConstant.functor R).obj M) S).trans
     (ModuleCat.locallyConstantSectionsEquiv M S).toAddEquiv
 
 /-- The locally constant map corresponding to a morphism `f : R[S] ⟶ M` into a discrete module is
@@ -177,7 +229,7 @@ theorem extLocallyConstantZeroEquiv_mk₀ {M : ModuleCat.{u + 1} R} {S : CompHau
     (f : (free R).obj S.toCondensed ⟶ (CondensedMod.LocallyConstant.functor R).obj M) :
     extLocallyConstantZeroEquiv R M S (Ext.mk₀ f) =
       ModuleCat.locallyConstantSectionsEquiv M S (S.freeModuleHomEquiv f) := by
-  simp only [extLocallyConstantZeroEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀,
+  simp only [extLocallyConstantZeroEquiv, AddEquiv.trans_apply, extFreeZeroEquiv_mk₀,
     LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
 
 /-- The class corresponding to a locally constant map `g : S → M` is the morphism `R[S] ⟶ M` given
@@ -187,8 +239,9 @@ theorem extLocallyConstantZeroEquiv_symm_apply {M : ModuleCat.{u + 1} R} {S : Co
     (extLocallyConstantZeroEquiv R M S).symm g =
       Ext.mk₀ (S.freeModuleHomEquiv.symm
         ((ModuleCat.locallyConstantSectionsEquiv M S).symm g)) := by
-  rw [AddEquiv.symm_apply_eq, extLocallyConstantZeroEquiv_mk₀, AddEquiv.apply_symm_apply,
-    LinearEquiv.apply_symm_apply]
+  simp only [extLocallyConstantZeroEquiv, AddEquiv.symm_trans_apply,
+    extFreeZeroEquiv_symm_apply]
+  rfl
 
 /-- The identification of the degree-`0` condensed cohomology with locally constant maps is natural
 in the space: pullback along `f : S ⟶ T` is precomposition with `f`. -/
@@ -198,10 +251,21 @@ theorem extLocallyConstantZeroEquiv_mk₀_comp {M : ModuleCat.{u + 1} R} {S T : 
     extLocallyConstantZeroEquiv R M S
         ((Ext.mk₀ ((free R).map (compHausToCondensed.map f))).comp x (zero_add 0)) =
       (extLocallyConstantZeroEquiv R M T x).comap f.hom.hom := by
-  obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
-  rw [Ext.mk₀_comp_mk₀, extLocallyConstantZeroEquiv_mk₀, extLocallyConstantZeroEquiv_mk₀,
-    CompHaus.freeModuleHomEquiv_comp]
+  simp only [extLocallyConstantZeroEquiv, AddEquiv.trans_apply, extFreeZeroEquiv_mk₀_comp,
+    LinearEquiv.coe_toAddEquiv]
   exact LocallyConstant.ext fun y ↦ ModuleCat.locallyConstantSectionsEquiv_map_apply M f _ y
+
+/-- The identification of the degree-`0` condensed cohomology with locally constant maps is natural
+in the coefficients: postcomposition with `f : M ⟶ N` acts pointwise on locally constant maps. -/
+theorem extLocallyConstantZeroEquiv_comp_mk₀ {M N : ModuleCat.{u + 1} R} {S : CompHaus.{u}}
+    (x : Ext.{w} ((free R).obj S.toCondensed) ((CondensedMod.LocallyConstant.functor R).obj M) 0)
+    (f : M ⟶ N) :
+    extLocallyConstantZeroEquiv R N S
+        (x.comp (Ext.mk₀ ((CondensedMod.LocallyConstant.functor R).map f)) (add_zero 0)) =
+      (extLocallyConstantZeroEquiv R M S x).map f := by
+  simp only [extLocallyConstantZeroEquiv, AddEquiv.trans_apply, extFreeZeroEquiv_comp_mk₀,
+    LinearEquiv.coe_toAddEquiv]
+  exact LocallyConstant.ext fun y ↦ ModuleCat.locallyConstantSectionsEquiv_map_app_apply f S _ y
 
 /-- Positive-degree condensed cohomology of a totally disconnected compact Hausdorff space with
 coefficients in a discrete topological module vanishes. -/
@@ -211,9 +275,7 @@ private theorem subsingleton_ext_condensedModOfTop_of_discrete_succ [AddCommGrou
     Subsingleton (Ext.{w} ((free R).obj S.toCondensed) (condensedModOfTop R E) (n + 1)) :=
   CondensedMod.subsingleton_ext_free_of_cech (fun S ↦ TotallyDisconnectedSpace S) (fun S _ ↦
     ⟨S.presentation, CompHaus.presentation.π S, inferInstance, fun k ↦
-      (CompHaus.cechNerveHomeomorph (CompHaus.presentation.π S)
-        k).isEmbedding.isTotallyDisconnected_range.1
-        (isTotallyDisconnected_of_totallyDisconnectedSpace _),
+      (CompHaus.cechNerveHomeomorph (CompHaus.presentation.π S) k).symm.totallyDisconnectedSpace,
       fun k ↦ exists_sum_map_δ_eq_of_coboundary _ k fun _ hf ↦
         IteratedFiberProduct.exists_coboundary_eq_of_discrete _ hf⟩) inferInstance n
 
@@ -237,6 +299,9 @@ vanishes in positive degrees. -/
 instance subsingleton_ext_profinite_of_isDiscrete_succ (A : CondensedMod.{u} R)
     [Condensed.IsDiscrete A] (S : Profinite.{u}) (n : ℕ) :
     Subsingleton (Ext.{w} ((profiniteToCondensed ⋙ free R).obj S) A (n + 1)) :=
+  -- `profiniteToCondensed` is by definition `profiniteToCompHaus ⋙ compHausToCondensed`, so
+  -- `(profiniteToCondensed ⋙ free R).obj S` agrees definitionally with
+  -- `(free R).obj (profiniteToCompHaus.obj S).toCondensed`.
   subsingleton_ext_of_isDiscrete_succ A (profiniteToCompHaus.obj S) n
 
 end Discrete

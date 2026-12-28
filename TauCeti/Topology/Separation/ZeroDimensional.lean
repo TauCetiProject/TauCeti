@@ -128,11 +128,11 @@ omit [ZeroDimensionalSpace X] in
 /-- **Continuous extension from a compact union of connected components in a compact Hausdorff
 space.** If `s` is a compact subset of a compact Hausdorff space `X` containing the connected
 component of each of its points, then any function continuous on `s` with values in a discrete
-space `Y` extends to a continuous function on `X`, by descending to the zero-dimensional space
-`ConnectedComponents X`. -/
+space `Y` extends to a continuous function on `X`. -/
 theorem exists_continuous_eqOn_of_connectedComponent_subset [CompactSpace X] [T2Space X]
     {f : X → Y} (hs : IsCompact s) (hconn : ∀ x ∈ s, connectedComponent x ⊆ s)
     (hf : ContinuousOn f s) : ∃ g : X → Y, Continuous g ∧ EqOn g f s := by
+  -- Descend to the zero-dimensional space `ConnectedComponents X`.
   let F : ConnectedComponents X → Y := fun c ↦ f c.out
   have hF (x : X) (hx : x ∈ s) : F (ConnectedComponents.mk x) = f x :=
     ((IsLocallyConstant.iff_continuous _).2 (continuousOn_iff_continuous_domRestrict.1 hf))
@@ -140,23 +140,13 @@ theorem exists_continuous_eqOn_of_connectedComponent_subset [CompactSpace X] [T2
         (ConnectedComponents.coe_eq_coe'.1 (ConnectedComponents.mk x).out_eq)
         mem_connectedComponent
   have hcont : ContinuousOn F (ConnectedComponents.mk '' s) := by
-    rw [continuousOn_iff_continuous_domRestrict, continuous_iff_isClosed]
-    intro A _
     have : CompactSpace s := isCompact_iff_compactSpace.1 hs
-    have hclosed : IsClosed ((ConnectedComponents.mk ∘ Subtype.val) '' (s.domRestrict f ⁻¹' A)) :=
-      (((isClosed_discrete A).preimage
-        (continuousOn_iff_continuous_domRestrict.1 hf)).isCompact.image
-        (ConnectedComponents.continuous_coe.comp continuous_subtypeVal)).isClosed
-    refine isClosed_induced_iff.2 ⟨_, hclosed, ?_⟩
-    ext ⟨_, x, hx, rfl⟩
-    simp only [mem_preimage, domRestrict_apply, mem_image, Function.comp_apply, Subtype.exists]
-    constructor
-    · rintro ⟨y, hy, hyA, hxy⟩
-      have hxy' : F (ConnectedComponents.mk x) = f y := by
-        rw [← (hxy : ConnectedComponents.mk y = ConnectedComponents.mk x), hF y hy]
-      simpa [hxy'] using hyA
-    · intro h
-      exact ⟨x, hx, by simpa [hF x hx] using h, rfl⟩
+    have hq : IsQuotientMap (Set.imageFactorization ConnectedComponents.mk s) :=
+      .of_surjective_continuous Set.imageFactorization_surjective
+        ((ConnectedComponents.continuous_coe.comp continuous_subtypeVal).subtype_mk _)
+    exact continuousOn_iff_continuous_domRestrict.2 <|
+      hq.continuous_iff.2 ((continuousOn_iff_continuous_domRestrict.1 hf).congr fun x ↦
+        (hF x x.property).symm)
   obtain ⟨G, hG, hGF⟩ := exists_continuous_eqOn (hs.image ConnectedComponents.continuous_coe) hcont
   exact ⟨G ∘ ConnectedComponents.mk, hG.comp ConnectedComponents.continuous_coe,
     fun x hx ↦ (hGF (mem_image_of_mem _ hx)).trans (hF x hx)⟩
@@ -171,6 +161,22 @@ within reach of dot notation on a `C(s, Y)`. -/
 namespace ContinuousMap
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- Bundle an unbundled continuous-extension theorem on `s` into one for `C(s, Y)`. -/
+private theorem exists_restrict_eq_of_exists_continuous_eqOn [Nonempty Y] {s : Set X}
+    (h : ∀ f : X → Y, ContinuousOn f s → ∃ g : X → Y, Continuous g ∧ EqOn g f s)
+    (f : C(s, Y)) : ∃ g : C(X, Y), g.restrict s = f := by
+  classical
+  -- Spread `f` out to a map on `X` by an arbitrary value off `s`; only its continuity on `s`
+  -- matters.
+  have hF (x : s) :
+      Function.extend Subtype.val f (fun _ ↦ Classical.arbitrary Y) (x : X) = f x :=
+    Subtype.val_injective.extend_apply _ _ x
+  obtain ⟨g, hg, hgf⟩ :=
+    h (Function.extend Subtype.val f fun _ ↦ Classical.arbitrary Y)
+      (continuousOn_iff_continuous_domRestrict.2 (f.continuous.congr fun x ↦ (hF x).symm))
+  exact ⟨⟨g, hg⟩, ext fun x ↦ (hgf x.property).trans (hF x)⟩
+
 variable [ZeroDimensionalSpace X] [DiscreteTopology Y] {s : Set X}
 
 /-- **Continuous extension from a compact subset of a zero-dimensional space**, bundled: a
@@ -181,18 +187,8 @@ This is the zero-dimensional counterpart of Mathlib's `ContinuousMap.exists_rest
 `TietzeExtension` hypothesis on the target no discrete space with more than one point
 satisfies. -/
 theorem exists_restrict_eq_of_discrete [Nonempty Y] (hs : IsCompact s) (f : C(s, Y)) :
-    ∃ g : C(X, Y), g.restrict s = f := by
-  classical
-  -- Spread `f` out to a map on `X` by an arbitrary value off `s`; only its continuity on `s`
-  -- matters.
-  have hF (x : s) :
-      Function.extend Subtype.val f (fun _ ↦ Classical.arbitrary Y) (x : X) = f x :=
-    Subtype.val_injective.extend_apply _ _ x
-  obtain ⟨g, hg, hgf⟩ :=
-    TauCeti.exists_continuous_eqOn
-      (f := Function.extend Subtype.val f fun _ ↦ Classical.arbitrary Y)
-      hs (continuousOn_iff_continuous_domRestrict.2 (f.continuous.congr fun x ↦ (hF x).symm))
-  exact ⟨⟨g, hg⟩, ext fun x ↦ (hgf x.property).trans (hF x)⟩
+    ∃ g : C(X, Y), g.restrict s = f :=
+  exists_restrict_eq_of_exists_continuous_eqOn (fun _ ↦ TauCeti.exists_continuous_eqOn hs) f
 
 /-- Restriction of continuous maps to a compact subset of a zero-dimensional space is surjective,
 when the target is discrete and nonempty. -/
@@ -220,14 +216,8 @@ map on a compact subset `s` of a compact Hausdorff space `X` containing the conn
 of each of its points, valued in a nonempty discrete space, extends to `C(X, Y)`. -/
 theorem exists_restrict_eq_of_discrete_of_connectedComponent_subset [CompactSpace X] [T2Space X]
     [Nonempty Y] (hs : IsCompact s) (hconn : ∀ x ∈ s, connectedComponent x ⊆ s) (f : C(s, Y)) :
-    ∃ g : C(X, Y), g.restrict s = f := by
-  classical
-  have hF (x : s) :
-      Function.extend Subtype.val f (fun _ ↦ Classical.arbitrary Y) (x : X) = f x :=
-    Subtype.val_injective.extend_apply _ _ x
-  obtain ⟨g, hg, hgf⟩ := TauCeti.exists_continuous_eqOn_of_connectedComponent_subset
-    (f := Function.extend Subtype.val f fun _ ↦ Classical.arbitrary Y)
-    hs hconn (continuousOn_iff_continuous_domRestrict.2 (f.continuous.congr fun x ↦ (hF x).symm))
-  exact ⟨⟨g, hg⟩, ext fun x ↦ (hgf x.property).trans (hF x)⟩
+    ∃ g : C(X, Y), g.restrict s = f :=
+  exists_restrict_eq_of_exists_continuous_eqOn
+    (fun _ ↦ TauCeti.exists_continuous_eqOn_of_connectedComponent_subset hs hconn) f
 
 end ContinuousMap

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Equiv.Basic
+public import Mathlib.Topology.ContinuousMap.Algebra
+public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import Mathlib.Topology.DiscreteQuotient
 public import Mathlib.Topology.LocallyConstant.Algebra
+public import TauCeti.Topology.LocallyConstant.Basic
 import Mathlib.Algebra.BigOperators.Pi
 
 /-!
@@ -30,7 +33,8 @@ It also packages precomposition with a locally constant map `π : X → Y` as a 
 analogue of `LinearMap.funLeft`. The typical choice of `π` is the projection of `X` to a discrete
 quotient: every locally constant function is pulled back from the discrete quotient by its fibres
 (`LocallyConstant.funLeft_lift`). On a discrete space, `LocallyConstant.linearEquivFnOfDiscrete`
-identifies `LocallyConstant X M` with `X → M`.
+identifies `LocallyConstant X M` with `X → M`. For a discrete module `M`,
+`LocallyConstant.linearEquivContinuousMap` identifies `LocallyConstant X M` with `C(X, M)`.
 -/
 
 public section
@@ -177,5 +181,33 @@ theorem coe_linearEquivFnOfDiscrete_symm_apply (A : Type*) [Semiring A] [AddComm
     [Module A M] (f : X → M) :
     ⇑((linearEquivFnOfDiscrete A : LocallyConstant X M ≃ₗ[A] (X → M)).symm f) = f :=
   (rfl)
+
+end LocallyConstant
+
+namespace LocallyConstant
+
+variable {X M : Type*} [TopologicalSpace X] [TopologicalSpace M] [DiscreteTopology M]
+
+/-- For a discrete module `M`, locally constant maps `X → M` are linearly equivalent to continuous
+maps `X → M`. -/
+def linearEquivContinuousMap (A : Type*) [Semiring A] [AddCommMonoid M] [Module A M]
+    [ContinuousAdd M] [ContinuousConstSMul A M] :
+    LocallyConstant X M ≃ₗ[A] C(X, M) where
+  toLinearMap := toContinuousMapLinearMap A
+  __ := equivContinuousMap X M
+
+/-- Applying `linearEquivContinuousMap` preserves the underlying function. -/
+@[simp]
+theorem linearEquivContinuousMap_apply (A : Type*) [Semiring A] [AddCommMonoid M] [Module A M]
+    [ContinuousAdd M] [ContinuousConstSMul A M] (f : LocallyConstant X M) (x : X) :
+    linearEquivContinuousMap A f x = f x :=
+  congrFun (coe_continuousMap f) x
+
+/-- Applying the inverse of `linearEquivContinuousMap` preserves the underlying function. -/
+@[simp]
+theorem linearEquivContinuousMap_symm_apply (A : Type*) [Semiring A] [AddCommMonoid M]
+    [Module A M] [ContinuousAdd M] [ContinuousConstSMul A M] (f : C(X, M)) (x : X) :
+    (linearEquivContinuousMap A).symm f x = f x :=
+  congrFun (coe_equivContinuousMap_symm f) x
 
 end LocallyConstant

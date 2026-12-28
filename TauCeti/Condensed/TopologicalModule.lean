@@ -94,8 +94,9 @@ theorem condensedModOfTopIsoLocallyConstant_hom_hom_app_apply (S : CompHaus.{u})
     (φ : (condensedModOfTop R E).obj.obj (op S)) (x : S) :
     ModuleCat.locallyConstantSectionsEquiv (ModuleCat.of R E) S
         ((condensedModOfTopIsoLocallyConstant R E).hom.hom.app (op S) φ) x =
-      condensedModOfTopSectionsEquiv R E S φ x :=
-  moduleSheafCompHausLikeIsoLocallyConstant_hom_hom_app_apply.{u, u + 1} _ R E _ S φ x
+      condensedModOfTopSectionsEquiv R E S φ x := by
+  rw [ModuleCat.locallyConstantSectionsEquiv_eq]
+  exact moduleSheafCompHausLikeIsoLocallyConstant_hom_hom_app_apply.{u, u + 1} _ R E _ S φ x
 
 /-- On sections over `S`, the inverse of `condensedModOfTopIsoLocallyConstant` regards a locally
 constant map to `E` as a continuous one. -/
@@ -105,6 +106,7 @@ theorem condensedModOfTopIsoLocallyConstant_inv_hom_app_apply (S : CompHaus.{u})
     condensedModOfTopSectionsEquiv R E S
         ((condensedModOfTopIsoLocallyConstant R E).inv.hom.app (op S) φ) x =
       ModuleCat.locallyConstantSectionsEquiv (ModuleCat.of R E) S φ x := by
+  rw [ModuleCat.locallyConstantSectionsEquiv_eq]
   unfold condensedModOfTopIsoLocallyConstant condensedModOfTopSectionsEquiv
   exact moduleSheafCompHausLikeIsoLocallyConstant_inv_hom_app_apply.{u, u + 1} _ R E _ S φ x
 

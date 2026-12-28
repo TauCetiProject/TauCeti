@@ -43,9 +43,10 @@ primitive from the fibre to all of `T ×_S ⋯ ×_S T`, and gluing over `S` by a
 gives primitives up to an arbitrarily small error. Completeness of `E` removes the error.
 
 When `S` is zero-dimensional and `E` is discrete, the Čech complex is likewise exact in positive
-degrees (`TauCeti.IteratedFiberProduct.exists_coboundary_eq_of_discrete`): the contracting homotopy
-on each fibre extends to a locally constant cochain on a clopen neighbourhood of the base point, and
-finitely many pairwise disjoint clopen neighbourhoods cover the image of `p`.
+degrees (`TauCeti.IteratedFiberProduct.exists_coboundary_eq_of_discrete`): the primitive on each
+fibre extends to a continuous cochain on all of `T ×_S ⋯ ×_S T`, whose coboundary agrees with
+the cocycle over a clopen neighbourhood of the base point; these primitives are glued over a
+finite family of pairwise disjoint clopen subsets of `S` covering the image of `p`.
 
 ## References
 
@@ -244,16 +245,13 @@ private theorem exists_coboundary_eq_on_fiber_of_discrete (p : C(T, S)) {m : ℕ
   let fib : Set (IteratedFiberProduct p (m + 1)) := {z | baseProj z = p t}
   have hfib : IsCompact fib :=
     (isClosed_eq (continuous_baseProj p.continuous m) _root_.continuous_const).isCompact
-  have hconn : ∀ z ∈ fib, connectedComponent z ⊆ fib := fun z hz w hw ↦ by
-    have hpre : IsPreconnected (baseProj '' connectedComponent z) :=
-      isPreconnected_connectedComponent.image baseProj
-        (continuous_baseProj p.continuous m).continuousOn
-    exact (hpre.subsingleton ⟨w, hw, rfl⟩ ⟨z, mem_connectedComponent, rfl⟩).trans hz
+  have hconn : ∀ z ∈ fib, connectedComponent z ⊆ fib := fun z hz w hw ↦
+    ((continuous_baseProj p.continuous m).image_connectedComponent_eq_singleton z |>.subset
+      (mem_image_of_mem _ hw)).trans hz
   have hcons : Continuous fun z : fib ↦ cons t z.val z.property.symm :=
     Continuous.subtype_mk (by
       simp_rw [coe_cons]
-      exact continuous_pi fun i ↦ Fin.cases _root_.continuous_const
-        (fun j ↦ (continuous_apply j).comp (continuous_subtypeVal.comp continuous_subtypeVal)) i) _
+      exact _root_.continuous_const.finCons (continuous_subtypeVal.comp continuous_subtypeVal)) _
   obtain ⟨g, hg⟩ := ContinuousMap.exists_restrict_eq_of_discrete_of_connectedComponent_subset
     hfib hconn ⟨fun z ↦ f (cons t z.val z.property.symm), f.continuous.comp hcons⟩
   refine ⟨g, fun y hy ↦ ?_⟩

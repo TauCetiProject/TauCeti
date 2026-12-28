@@ -13,8 +13,7 @@ public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.Condensed.Discrete.Module
 
 import Mathlib.Algebra.Category.ModuleCat.Limits
-import Mathlib.Topology.ContinuousMap.LocallyConstant
-import TauCeti.Topology.LocallyConstant.Basic
+import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
 # Condensed sets and modules of continuous maps to a topological space
@@ -156,22 +155,6 @@ variable (P : TopCat.{u} → Prop) (R : Type (max u w)) [Ring R] (E : Type (max 
   [CompHausLike.HasExplicitFiniteCoproducts.{0} P] [CompHausLike.HasExplicitPullbacks.{u} P]
   (hs : ∀ ⦃X Y : CompHausLike P⦄ (f : X ⟶ Y), EffectiveEpi f → Function.Surjective f)
 
-/-- The linear equivalence between locally constant and continuous maps into a discrete module. -/
-private def locallyConstantLinearEquivContinuousMap (X : Type u) [TopologicalSpace X] :
-    LocallyConstant X E ≃ₗ[R] C(X, E) where
-  toLinearMap := LocallyConstant.toContinuousMapLinearMap R
-  __ := LocallyConstant.equivContinuousMap X E
-
-private theorem locallyConstantLinearEquivContinuousMap_apply (X : Type u) [TopologicalSpace X]
-    (f : LocallyConstant X E) (x : X) :
-    locallyConstantLinearEquivContinuousMap.{u, w} R E X f x = f x :=
-  congrFun (LocallyConstant.coe_continuousMap f) x
-
-private theorem locallyConstantLinearEquivContinuousMap_symm_apply (X : Type u) [TopologicalSpace X]
-    (f : C(X, E)) (x : X) :
-    (locallyConstantLinearEquivContinuousMap.{u, w} R E X).symm f x = f x :=
-  congrFun (LocallyConstant.coe_equivContinuousMap_symm f) x
-
 /-- When `E` has the discrete topology, the sheaf of continuous maps to `E` on `CompHausLike P`
 agrees with the sheaf of locally constant maps to `E`. -/
 noncomputable def moduleSheafCompHausLikeIsoLocallyConstant :
@@ -181,7 +164,7 @@ noncomputable def moduleSheafCompHausLikeIsoLocallyConstant :
   letI := CompHausLike.preregular hs
   (fullyFaithfulSheafToPresheaf _ _).preimageIso <| NatIso.ofComponents
     (fun S ↦ (moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S.unop ≪≫ₗ
-      (locallyConstantLinearEquivContinuousMap.{u, w} R E S.unop).symm ≪≫ₗ
+      (LocallyConstant.linearEquivContinuousMap R).symm ≪≫ₗ
       (ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs
         (ModuleCat.of R E) S.unop).symm).toModuleIso)
     fun {S T} f ↦ ModuleCat.hom_ext <| LinearMap.ext fun φ ↦
@@ -190,15 +173,15 @@ noncomputable def moduleSheafCompHausLikeIsoLocallyConstant :
         simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
           ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
           LinearEquiv.apply_symm_apply,
-          locallyConstantLinearEquivContinuousMap_symm_apply]
+          LocallyConstant.linearEquivContinuousMap_symm_apply]
         have h := ModuleCat.compHausLikeLocallyConstantSectionsEquiv_map_apply.{u, w} hs
           (ModuleCat.of R E) f.unop
           ((ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs
             (ModuleCat.of R E) S.unop).symm
-            ((locallyConstantLinearEquivContinuousMap.{u, w} R E S.unop).symm
+            ((LocallyConstant.linearEquivContinuousMap R).symm
               (moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S.unop φ))) x
         rw [LinearEquiv.apply_symm_apply,
-          locallyConstantLinearEquivContinuousMap_symm_apply] at h
+          LocallyConstant.linearEquivContinuousMap_symm_apply] at h
         refine (moduleSheafCompHausLikeSectionsEquiv_map_apply.{u, w} P R E hs f.unop φ x).trans ?_
         exact h.symm
 
@@ -215,10 +198,10 @@ theorem moduleSheafCompHausLikeIsoLocallyConstant_hom_hom_app_apply (S : CompHau
   -- Unfolds `moduleSheafCompHausLikeIsoLocallyConstant` (`preimageIso` of `NatIso.ofComponents`).
   have h : (moduleSheafCompHausLikeIsoLocallyConstant.{u, w} P R E hs).hom.hom.app (op S) φ =
       (ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs (ModuleCat.of R E) S).symm
-        ((locallyConstantLinearEquivContinuousMap.{u, w} R E S).symm
+        ((LocallyConstant.linearEquivContinuousMap R).symm
           (moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S φ)) := rfl
   rw [h, LinearEquiv.apply_symm_apply]
-  exact locallyConstantLinearEquivContinuousMap_symm_apply.{u, w} R E S _ x
+  exact LocallyConstant.linearEquivContinuousMap_symm_apply R _ x
 
 /-- On sections over `S`, the inverse of `moduleSheafCompHausLikeIsoLocallyConstant` regards a
 locally constant map to `E` as a continuous one. -/
@@ -235,11 +218,11 @@ theorem moduleSheafCompHausLikeIsoLocallyConstant_inv_hom_app_apply (S : CompHau
   -- Unfolds `moduleSheafCompHausLikeIsoLocallyConstant` (`preimageIso` of `NatIso.ofComponents`).
   have h : (moduleSheafCompHausLikeIsoLocallyConstant.{u, w} P R E hs).inv.hom.app (op S) φ =
       (moduleSheafCompHausLikeSectionsEquiv.{u, w} P R E hs S).symm
-        (locallyConstantLinearEquivContinuousMap.{u, w} R E S
+        (LocallyConstant.linearEquivContinuousMap R
           (ModuleCat.compHausLikeLocallyConstantSectionsEquiv.{u, w} hs (ModuleCat.of R E) S φ)) :=
     rfl
   rw [h, LinearEquiv.apply_symm_apply]
-  exact locallyConstantLinearEquivContinuousMap_apply.{u, w} R E S _ x
+  exact LocallyConstant.linearEquivContinuousMap_apply R _ x
 
 end Discrete
 

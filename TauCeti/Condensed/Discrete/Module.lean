@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Condensed.Discrete.Characterization
 public import Mathlib.Condensed.Discrete.Module
+public import TauCeti.Condensed.Discrete.Basic
 
 /-!
 # Free and discrete condensed `R`-modules
@@ -19,9 +19,10 @@ agree by uniqueness of left adjoints, compatibly with the units of the two adjun
 adjoints is `TauCeti.underlyingCompForgetIso`.
 
 This file also provides the section comparison identifying sections of the locally constant
-realization with locally constant functions (`ModuleCat.compHausLikeLocallyConstantSectionsEquiv`
-and `ModuleCat.locallyConstantSectionsEquiv`), together with `Condensed.IsDiscrete` instances for
-`(Condensed.discrete (ModuleCat R)).obj M` and `(CondensedMod.LocallyConstant.functor R).obj M`.
+realization with locally constant functions (`ModuleCat.compHausLikeLocallyConstantSectionsEquiv`,
+`ModuleCat.locallyConstantSectionsEquiv`, and `ModuleCat.locallyConstantSectionsEquiv_eq`),
+together with the `Condensed.IsDiscrete` instance for
+`(CondensedMod.LocallyConstant.functor R).obj M`.
 -/
 
 public section
@@ -75,10 +76,17 @@ theorem compHausLikeLocallyConstantSectionsEquiv_map_app_apply {P : TopCat.{u} �
 
 /-- Sections of the condensed locally constant realization, presented as locally constant
 functions. -/
-@[expose] def locallyConstantSectionsEquiv {R : Type (u + 1)} [Ring R] (M : ModuleCat.{u + 1} R)
+def locallyConstantSectionsEquiv {R : Type (u + 1)} [Ring R] (M : ModuleCat.{u + 1} R)
     (S : CompHaus.{u}) :
     ((CondensedMod.LocallyConstant.functor R).obj M).obj.obj (op S) ≃ₗ[R] LocallyConstant S M :=
   compHausLikeLocallyConstantSectionsEquiv _ M S
+
+/-- `locallyConstantSectionsEquiv` is the `CompHaus` case of
+`compHausLikeLocallyConstantSectionsEquiv`. -/
+theorem locallyConstantSectionsEquiv_eq {R : Type (u + 1)} [Ring R] (M : ModuleCat.{u + 1} R)
+    (S : CompHaus.{u}) :
+    locallyConstantSectionsEquiv M S = compHausLikeLocallyConstantSectionsEquiv _ M S :=
+  (rfl)
 
 /-- Restricting a locally constant condensed section evaluates by precomposition. -/
 @[simp]
@@ -103,11 +111,6 @@ theorem locallyConstantSectionsEquiv_map_app_apply {R : Type (u + 1)} [Ring R]
 end ModuleCat
 
 namespace CondensedMod
-
-/-- The constant-sheaf condensed module on an `R`-module `M` is discrete. -/
-instance isDiscrete_discrete {R : Type (u + 1)} [Ring R] (M : ModuleCat.{u + 1} R) :
-    Condensed.IsDiscrete ((Condensed.discrete (ModuleCat R)).obj M) :=
-  Sheaf.isConstant_of_iso _ (Iso.refl _)
 
 /-- The condensed module of locally constant functions to an `R`-module `M` is discrete. -/
 instance isDiscrete_locallyConstant {R : Type (u + 1)} [Ring R] (M : ModuleCat.{u + 1} R) :
