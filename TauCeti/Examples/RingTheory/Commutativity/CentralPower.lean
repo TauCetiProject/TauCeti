@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.RingTheory.Commutativity.CentralPower
 import Mathlib.Data.Matrix.Basis
 import Mathlib.Data.ZMod.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RingTheory.Jacobson.Basic
 
@@ -87,8 +88,7 @@ theorem coe_eq_entries (x : T) :
     (x : Matrix (Fin 3) (Fin 3) k) =
       !![x.val 0 0, x.val 0 1, x.val 0 2; 0, x.val 0 0, x.val 1 2; 0, 0, x.val 0 0] := by
   obtain ⟨M, h₁, h₂, h₃, h₄, h₅⟩ := x
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [h₁, h₂, h₃, h₄, h₅]
+  simpa only [h₁, h₂, h₃, h₄, h₅] using Matrix.eta_fin_three M
 
 /-- The matrix unit `E₀₁`, as an element of `T`. -/
 private def e₀₁ : T := ⟨single 0 1 1, by simp⟩
@@ -120,9 +120,6 @@ def diagEntry : T →ₐ[k] k where
 
 @[simp]
 theorem diagEntry_apply (x : T) : diagEntry k x = x.val 0 0 := (rfl)
-
-theorem diagEntry_surjective : Function.Surjective (diagEntry k) :=
-  fun c ↦ ⟨algebraMap k T c, (diagEntry k).commutes c⟩
 
 /-- An element of `T` with zero diagonal is nilpotent: its cube vanishes, by
 `Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero`. -/
@@ -162,14 +159,14 @@ theorem coe_mul_sub_mul (x y : T) :
 theorem sq_mem_center [CharP k 2] (x : T) : x ^ 2 ∈ Subring.center T := by
   rw [Subring.mem_center_iff]
   intro y
-  apply Subtype.ext
-  push_cast [pow_two]
-  rw [coe_eq_entries x, coe_eq_entries y]
-  ext i j
-  -- Only the corner entry needs a computation: the two products differ by
-  -- `2 * x₀₀ * (y₀₁ * x₁₂ - x₀₁ * y₁₂)`, which vanishes in characteristic `2` (`grind` knows
-  -- the characteristic from the `CharP` instance).
-  fin_cases i <;> fin_cases j <;> simp <;> grind
+  refine sub_eq_zero.mp (Subtype.ext ?_)
+  -- By `coe_mul_sub_mul`, the commutator only involves the entries `0 1` and `1 2` of `x ^ 2`,
+  -- which are `2 * x₀₀ * x₀₁` and `2 * x₀₀ * x₁₂`, so vanish in characteristic `2`.
+  have hx : (x ^ 2 : T).val 0 1 = 0 ∧ (x ^ 2 : T).val 1 2 = 0 := by
+    rw [Subalgebra.coe_pow, pow_two, coe_eq_entries x]
+    simp [mul_comm _ (x.val 0 0), CharTwo.add_self_eq_zero]
+  rw [coe_mul_sub_mul y (x ^ 2), hx.1, hx.2]
+  simp
 
 /-- The strictly upper triangular matrices lie in the Jacobson radical of `T`. -/
 theorem ker_diagEntry_le_jacobson :
@@ -181,7 +178,8 @@ theorem ker_diagEntry_le_jacobson :
 /-- The Jacobson radical of `T` is the preimage of that of `k` under the diagonal entry. -/
 theorem comap_jacobson_diagEntry :
     (Ring.jacobson k).comap (diagEntry k : T →+* k) = Ring.jacobson T :=
-  TauCeti.Ring.comap_jacobson_of_ker_le diagEntry_surjective ker_diagEntry_le_jacobson
+  TauCeti.Ring.comap_jacobson_of_ker_le (diagEntry k).augmentation_surjective
+    ker_diagEntry_le_jacobson
 
 /-- If the Jacobson radical of `k` is zero, for instance if `k` is a field, then the Jacobson
 radical of `T` is the ideal of strictly upper triangular matrices, the kernel of the diagonal
@@ -204,30 +202,27 @@ theorem mem_span_commutator_iff {x : T} :
     x ∈ TwoSidedIdeal.span {z : T | ∃ a b : T, z = a * b - b * a} ↔
       ∃ c : k, (x : Matrix (Fin 3) (Fin 3) k) = single 0 2 c := by
   constructor
-  · -- The elements of `T` whose only nonzero entry is the corner entry form a two-sided ideal
-    -- containing every commutator.
-    let I : TwoSidedIdeal T := .mk' {x | x.val 0 0 = 0 ∧ x.val 0 1 = 0 ∧ x.val 1 2 = 0}
-      (by simp) (by rintro x y ⟨hx₁, hx₂, hx₃⟩ ⟨hy₁, hy₂, hy₃⟩; simp [*])
-      (by rintro x ⟨hx₁, hx₂, hx₃⟩; simp [*])
-      (by
-        rintro x y ⟨hy₁, hy₂, hy₃⟩
-        simp only [Set.mem_ofPred_eq, Subalgebra.coe_mul]
-        rw [coe_eq_entries x, coe_eq_entries y]
-        simp [hy₁, hy₂, hy₃])
-      (by
-        rintro x y ⟨hx₁, hx₂, hx₃⟩
-        simp only [Set.mem_ofPred_eq, Subalgebra.coe_mul]
-        rw [coe_eq_entries x, coe_eq_entries y]
-        simp [hx₁, hx₂, hx₃])
-    have hle : TwoSidedIdeal.span {z : T | ∃ a b : T, z = a * b - b * a} ≤ I := by
-      rw [TwoSidedIdeal.span_le]
-      rintro _ ⟨a, b, rfl⟩
-      simp only [I, SetLike.mem_coe, TwoSidedIdeal.mem_mk', Set.mem_ofPred_eq]
-      rw [coe_mul_sub_mul]
-      simp
+  · -- Every element of the commutator ideal has only its corner entry nonzero.
     intro hx
     obtain ⟨hx₁, hx₂, hx₃⟩ : x.val 0 0 = 0 ∧ x.val 0 1 = 0 ∧ x.val 1 2 = 0 := by
-      simpa [I] using hle hx
+      induction hx using TwoSidedIdeal.span_induction with
+      | mem _ h =>
+        obtain ⟨a, b, rfl⟩ := h
+        rw [coe_mul_sub_mul]
+        simp
+      | zero => simp
+      | add _ _ _ _ hx hy => simp [hx, hy]
+      | neg _ _ hx => simp [hx]
+      | left_absorb a y _ hy =>
+        obtain ⟨hy₁, hy₂, hy₃⟩ := hy
+        simp only [Subalgebra.coe_mul]
+        rw [coe_eq_entries a, coe_eq_entries y]
+        simp [hy₁, hy₂, hy₃]
+      | right_absorb b y _ hy =>
+        obtain ⟨hy₁, hy₂, hy₃⟩ := hy
+        simp only [Subalgebra.coe_mul]
+        rw [coe_eq_entries y, coe_eq_entries b]
+        simp [hy₁, hy₂, hy₃]
     refine ⟨x.val 0 2, ?_⟩
     conv_lhs => rw [coe_eq_entries x]
     ext i j
