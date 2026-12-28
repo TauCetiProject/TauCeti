@@ -124,6 +124,11 @@ theorem AEStronglyMeasurableSection.mono_measure (hs : AEStronglyMeasurableSecti
     (h : ν ≤ μ) : AEStronglyMeasurableSection 𝕜 F ν s :=
   fun e _ ↦ (hs e).mono_measure (Measure.restrict_mono subset_rfl h)
 
+/-- A.e.-strong measurability of sections is inherited by absolutely continuous measures. -/
+theorem AEStronglyMeasurableSection.mono_ac (hs : AEStronglyMeasurableSection 𝕜 F μ s)
+    (h : ν ≪ μ) : AEStronglyMeasurableSection 𝕜 F ν s :=
+  fun e _ ↦ (hs e).mono_ac (h.restrict _)
+
 /-- A.e.-strong measurability of a section is inherited by restrictions of the measure. -/
 theorem AEStronglyMeasurableSection.restrict (hs : AEStronglyMeasurableSection 𝕜 F μ s)
     (A : Set B) : AEStronglyMeasurableSection 𝕜 F (μ.restrict A) s :=

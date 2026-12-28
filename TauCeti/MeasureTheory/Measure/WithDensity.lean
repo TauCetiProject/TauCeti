@@ -591,6 +591,14 @@ theorem absolutelyContinuous_withDensity_coe {α : Type*} [MeasurableSpace α] {
   withDensity_absolutelyContinuous' hρ.coe_nnreal_ennreal
     (hpos.mono fun _ hx ↦ ENNReal.coe_ne_zero.2 hx.ne')
 
+/-- For a density which is nonzero almost everywhere, a property holds almost everywhere for the
+weighted measure exactly when it does for the reference measure. -/
+theorem ae_withDensity_iff_ae_of_ne_zero {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {w : α → ℝ≥0∞} (hw : AEMeasurable w μ) (hw₀ : ∀ᵐ x ∂μ, w x ≠ 0) {p : α → Prop} :
+    (∀ᵐ x ∂μ.withDensity w, p x) ↔ ∀ᵐ x ∂μ, p x :=
+  ⟨fun h ↦ h.filter_mono (withDensity_absolutelyContinuous' hw hw₀).ae_le,
+    fun h ↦ h.filter_mono (withDensity_absolutelyContinuous μ w).ae_le⟩
+
 /-- **Weighted σ-finite localization principle.** To prove a property `p` holds `μ`-almost
 everywhere, it suffices to prove it on every measurable set `s` on which `w` has finite Lebesgue
 integral (`∫⁻ x, w x ∂μ.restrict s ≠ ∞`), provided `μ.withDensity w` is σ-finite. -/
