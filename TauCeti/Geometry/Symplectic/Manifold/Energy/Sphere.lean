@@ -74,6 +74,8 @@ spheres is at most the total area (`TauCeti.mul_ncard_le_sum_sphereIntegral`).
 * `TauCeti.SmoothTwoForm.Tames.sphereIntegral_nonneg`,
   `TauCeti.SmoothTwoForm.Tames.sphereIntegral_eq_zero_iff`: for a taming form the class of a
   pseudoholomorphic sphere has nonnegative area, zero exactly when the sphere is constant.
+* `TauCeti.SmoothTwoForm.Tames.sphereIntegral_pos`: so a nonconstant pseudoholomorphic sphere has
+  a class of positive area.
 * `TauCeti.SmoothTwoForm.integralTopForm_mpullback_eq_integral_eval₂`,
   `TauCeti.SmoothTwoForm.sphereIntegral_eq_integral_eval₂`: the area of a sphere, and of its class,
   is the planar integral of its area density in the affine coordinate.
@@ -166,6 +168,20 @@ theorem Tames.sphereIntegral_eq_zero_iff (htame : form.Tames J) (hform : form.Is
   refine (htame.energy_eq_zero_iff ho (hu.of_le (by simp))).2 fun z ↦ ?_
   rw [show u = fun _ ↦ u OnePoint.infty from funext fun z' ↦ h z' OnePoint.infty]
   exact mfderiv_const
+
+/-- **Nonconstant pseudoholomorphic spheres have classes of positive area.** If a closed two-form
+`form` on a compact boundaryless manifold tames `J`, the integral of `form` over the class
+`u_*[S²] ∈ π₂(X, u ∞)` of a smooth pseudoholomorphic map `u : OnePoint ℂ → X` that is not
+constant is positive. -/
+theorem Tames.sphereIntegral_pos (htame : form.Tames J) (hform : form.IsClosed)
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hhol : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+      J u)
+    (hnc : ¬ ∀ z z', u z = u z') :
+    0 < sphereIntegral form.val (u OnePoint.infty)
+      (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) :=
+  (htame.sphereIntegral_nonneg hform hu hhol).lt_of_ne fun h ↦
+    hnc ((htame.sphereIntegral_eq_zero_iff hform hu hhol).1 h.symm)
 
 /-- **The area of a sphere precomposed with a map of degree `d` is `d` times its area.** For a
 closed two-form `form` on a compact boundaryless manifold, a smooth map `v : OnePoint ℂ → X` and a

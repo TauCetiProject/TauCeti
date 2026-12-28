@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Operators
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.WholeSpace
 public import TauCeti.Analysis.Calculus.BumpFunction.DiscreteSubgroupPartition
 import TauCeti.Algebra.BigOperators.MultiIndexChoose
-import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
+import TauCeti.Topology.Algebra.InfiniteSum.Subgroup.Translate
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -270,41 +273,6 @@ private theorem exists_family_mul (hF : IsAddFundamentalDomain Λ F volume) (hKc
       exact ((hap i β (by omega)).add_cutoffDeriv hχ hKc hK (hbp i β (by omega))).congr
         (hab i β (by omega)).symm
 
-/-- Unfolding: a function whose translates have boundedly many nonzero values at each point, and
-sum to `q`, has at least the norm of `q` over a fundamental domain, up to a constant. -/
-private theorem IsPiece.setLIntegral_le (hF : IsAddFundamentalDomain Λ F volume) {N : ℕ}
-    (hN : ∀ x : EuclideanSpace ℝ (Fin n),
-      {a : Λ | a +ᵥ x ∈ spanProjection Λ ⁻¹' K}.encard ≤ N)
-    (hsum : ∀ x, HasSum (fun a : Λ ↦ χ (spanProjection Λ (x - a))) 1)
-    {q p : EuclideanSpace ℝ (Fin n) → ℝ} (h : IsPiece χ K q p) :
-    ∫⁻ x in F, ‖q x‖ₑ ^ 2 ≤ N * ∫⁻ x, ‖p x‖ₑ ^ 2 := by
-  classical
-  have : Countable Λ := countable_of_Lindelof_of_discrete
-  have hvanish : ∀ᵐ x, ∀ a : Λ, spanProjection Λ (x - a) ∉ K → p (x - a) = 0 :=
-    ae_all_iff.2 fun a ↦ (measurePreserving_sub_right volume
-      (a : EuclideanSpace ℝ (Fin n))).quasiMeasurePreserving.ae h.2.1
-  have hpt : ∀ᵐ x, ‖q x‖ₑ ^ 2 ≤ N * ∑' a : Λ, ‖p (x - a)‖ₑ ^ 2 := by
-    filter_upwards [hvanish, h.2.2 1 hsum] with x hx hqx
-    -- The indices of the translates of the tube that contain `x`.
-    have hcard : {a : Λ | spanProjection Λ (x - a) ∈ K}.encard ≤ N := by
-      have hset : {a : Λ | spanProjection Λ (x - a) ∈ K} =
-          Neg.neg ⁻¹' {a : Λ | a +ᵥ x ∈ spanProjection Λ ⁻¹' K} := by
-        ext a
-        simp [AddSubgroup.vadd_def, sub_eq_neg_add, -AddSubgroup.spanProjection_coe]
-      rw [hset, encard_preimage_of_injective_subset_range neg_injective (by simp)]
-      exact hN x
-    simpa only [one_mul] using hqx.eNorm_sq_le_of_encard_le hx hcard
-  have hpm (a : Λ) : AEMeasurable (fun x ↦ ‖p (x - a)‖ₑ ^ 2) (volume.restrict F) :=
-    ((h.1.aestronglyMeasurable.comp_quasiMeasurePreserving (measurePreserving_sub_right volume
-      (a : EuclideanSpace ℝ (Fin n))).quasiMeasurePreserving).eNorm.pow_const 2).restrict
-  calc ∫⁻ x in F, ‖q x‖ₑ ^ 2 ≤ ∫⁻ x in F, N * ∑' a : Λ, ‖p (x - a)‖ₑ ^ 2 :=
-        lintegral_mono_ae (ae_restrict_of_ae hpt)
-    _ = N * ∑' a : Λ, ∫⁻ x in F, ‖p (x - a)‖ₑ ^ 2 := by
-        rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top N), lintegral_tsum hpm]
-    _ = N * ∫⁻ x, ‖p x‖ₑ ^ 2 := by
-        rw [hF.lintegral_eq_tsum' fun x ↦ ‖p x‖ₑ ^ 2]
-        simp only [AddSubgroup.vadd_def, vadd_eq_add, AddSubgroup.coe_neg, sub_eq_neg_add]
-
 end Family
 
 /-! ### The localisation operator -/
@@ -390,6 +358,15 @@ theorem localize_ae_eq (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
       χ (spanProjection Λ z) * (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z :=
   (exists_localize k hχ hχc).choose_spec x
 
+/-- Localisation commutes with the inclusions. -/
+theorem inclusion_localize (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) {l : ℕ} (h : l ≤ k)
+    (x : sobolevSpace Λ k) :
+    inclusion h (localize k hχ hχc x) = localize l hχ hχc (inclusion h x) :=
+  sobolevSpace.ext <| by
+    have h' := localize_ae_eq hχ hχc (inclusion h x)
+    simp only [coe_inclusion] at h' ⊢
+    exact (localize_ae_eq hχ hχc x).trans h'.symm
+
 /-- **Reconstruction**: if the translates of `χ` by the periods sum to `1`, then almost everywhere a
 function in `Hᵏ_Λ` is the sum of the translates of its localisation. The translates of `χ ∘ π` have
 locally finite supports (`AddSubgroup.locallyFinite_support_translate`). -/
@@ -420,6 +397,7 @@ theorem exists_norm_le_mul_norm_localize (hχ : ContDiff ℝ ∞ χ) (hχc : Has
     (hsum : ∀ v, HasSum (fun a : Λ ↦ χ (v - periodInSpan a)) 1) :
     ∃ C : ℝ, ∀ (k : ℕ) (x : sobolevSpace Λ k), ‖x‖ ≤ C * ‖localize k hχ hχc x‖ := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
+  have : Countable Λ := countable_of_Lindelof_of_discrete
   obtain ⟨N, hN⟩ := Λ.exists_encard_vadd_mem_preimage_spanProjection_le hχc.isCompact
   refine ⟨√N, fun k x ↦ ?_⟩
   obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
@@ -427,23 +405,21 @@ theorem exists_norm_le_mul_norm_localize (hχ : ContDiff ℝ ∞ χ) (hχc : Has
   have hsum' (z : EuclideanSpace ℝ (Fin n)) :
       HasSum (fun a : Λ ↦ χ (spanProjection Λ (z - a))) 1 := by
     simpa only [spanProjection_sub] using hsum (spanProjection Λ z)
-  have hsq : ‖x‖ₑ ^ 2 ≤ N * ‖localize k hχ hχc x‖ₑ ^ 2 := by
-    rw [eNorm_sq_eq_sobolevNormSq hF, eNorm_sq_eq_sobolevNormSq (.univ_of_subsingleton volume),
-      sobolevNormSq_congr_ae (localize_ae_eq hχ hχc x), hg.sobolevNormSq_eq, hh.sobolevNormSq_eq,
-      derivativeFamilyNormSq_def, derivativeFamilyNormSq_def, Finset.mul_sum]
-    refine Finset.sum_le_sum fun m hm ↦ ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun α hα ↦ ?_
-    rw [Measure.restrict_univ]
-    exact (hp α ((Finset.Nat.mem_antidiagonalTuple.1 hα).trans_le
-      (Nat.le_of_lt_succ (Finset.mem_range.1 hm)))).setLIntegral_le hF hN hsum'
-  have hreal : ‖x‖ ^ 2 ≤ N * ‖localize k hχ hχc x‖ ^ 2 := by
-    have := ENNReal.toReal_mono (by finiteness) hsq
-    simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm, ENNReal.toReal_natCast]
-      using this
-  rw [← Real.sqrt_sq (norm_nonneg x), ← Real.sqrt_sq (norm_nonneg (localize k hχ hχc x)),
-    ← Real.sqrt_mul (Nat.cast_nonneg N)]
-  exact Real.sqrt_le_sqrt hreal
+  refine norm_le_sqrt_mul_of_eNorm_sq_le (C := N) ?_
+  rw [ENNReal.coe_natCast, eNorm_sq_eq_sobolevNormSq hF,
+    eNorm_sq_eq_sobolevNormSq (.univ_of_subsingleton volume),
+    sobolevNormSq_congr_ae (localize_ae_eq hχ hχc x), hg.sobolevNormSq_eq, hh.sobolevNormSq_eq,
+    derivativeFamilyNormSq_def, derivativeFamilyNormSq_def, Finset.mul_sum]
+  refine Finset.sum_le_sum fun m hm ↦ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun α hα ↦ ?_
+  rw [Measure.restrict_univ]
+  obtain ⟨hp2, hpK, hpsum⟩ := hp α ((Finset.Nat.mem_antidiagonalTuple.1 hα).trans_le
+    (Nat.le_of_lt_succ (Finset.mem_range.1 hm)))
+  refine hF.setLIntegral_eNorm_sq_le_of_hasSum_vadd hN hp2.aestronglyMeasurable hpK ?_
+  filter_upwards [hpsum 1 hsum'] with z hz
+  rw [one_mul] at hz
+  exact AddSubgroup.hasSum_vadd_iff_hasSum_sub.2 hz
 
 end Localize
 

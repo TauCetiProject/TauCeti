@@ -477,6 +477,19 @@ theorem homologyMap_quotientMap_toQuotientHomology {a b c d : ℤ} (hca : c ≤ 
     homologyMap_quotientMap_quotientHomologyClass _ _ _ _ _ _ _ le_rfl]
   exact congrArg _ (Subtype.ext (Submodule.coe_inclusion le_rfl x))
 
+/-- The class in `Hⁿ(F^a/F^b)` of an almost cycle does not depend on the depth at which it is
+considered. -/
+theorem toQuotientHomology_inclusion {r' : ℤ} {n : ℕ}
+    (h : 𝓕.almostCycles r' s n ≤ 𝓕.almostCycles r s n) (a b : ℤ) (ha : a ≤ s) (hb : b ≤ s + r)
+    (hb' : b ≤ s + r') (x : 𝓕.almostCycles r' s n) :
+    𝓕.toQuotientHomology a b ha hb n (Submodule.inclusion h x) =
+      𝓕.toQuotientHomology a b ha hb' n x := by
+  rw [toQuotientHomology_eq_quotientHomologyClass, toQuotientHomology_eq_quotientHomologyClass,
+    quotientHomologyClass_apply, quotientHomologyClass_apply]
+  congr 2
+  rw [toQuotientX_apply, toQuotientX_apply]
+  exact congrArg _ (Subtype.ext (Submodule.coe_inclusion h x))
+
 /-- **The connecting map on almost cycles.** For `a ≤ b ≤ c`, the connecting map
 `Hⁿ(F^a/F^b) → Hⁿ⁺¹(F^b/F^c)` of the short exact sequence `F^b/F^c ⟶ F^a/F^c ⟶ F^a/F^b` sends the
 class of an almost cycle `x` of filtration `s` and depth `r` to the class of `dx`, an almost cycle

@@ -64,6 +64,8 @@ The generic stalk morphism used below is defined in
   (for instance an open immersion) from a nonempty scheme into a preirreducible scheme is dominant.
 * `AlgebraicGeometry.isDominant_morphismRestrict_iff`: a morphism is dominant exactly when its
   restriction over a dense open of the target is.
+* `AlgebraicGeometry.Scheme.Hom.ker_app_le_nilradical_of_isDominant`: on a quasi-compact open,
+  a section killed by a dominant morphism is nilpotent.
 * `AlgebraicGeometry.Scheme.Hom.app_injective_of_isDominant`: pullback of functions along a
   dominant morphism to a reduced scheme is injective, over every open of the target.
 * `AlgebraicGeometry.Scheme.Hom.stalkMap_injective_of_isDominant`: the stalk maps of a dominant
@@ -284,19 +286,31 @@ theorem isDominant_morphismRestrict_iff {X Y : Scheme.{u}} (f : X ⟶ Y)
     infer_instance
   exact IsDominant.of_comp (f ⁻¹ᵁ U).ι f
 
-/-- Pullback of functions along a dominant morphism to a reduced scheme is injective, over every
-open of the target. Unlike Mathlib's `AlgebraicGeometry.Scheme.Hom.app_injective`, this does not
-need the morphism to be quasi-compact. -/
-theorem Scheme.Hom.app_injective_of_isDominant {X Y : Scheme.{u}} (f : X ⟶ Y) [IsDominant f]
-    [IsReduced Y] (U : Y.Opens) : Function.Injective (f.app U) := by
-  refine (injective_iff_map_eq_zero (f.app U).hom).2 fun s hs ↦ eq_zero_of_basicOpen_eq_bot s ?_
-  -- the open where `s` does not vanish misses the dense image of `f`, so it is empty
+/-- A section killed by a dominant morphism vanishes at every point of its domain. -/
+private lemma Scheme.Hom.basicOpen_eq_bot_of_app_eq_zero {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsDominant f] {U : Y.Opens} {s : Γ(Y, U)} (hs : f.app U s = 0) : Y.basicOpen s = ⊥ := by
   rw [← Opens.not_nonempty_iff_eq_bot]
   intro hne
   obtain ⟨x, hx⟩ := f.denseRange.exists_mem_open (Y.basicOpen s).isOpen hne
   have := f.mem_preimage.mpr hx
   rw [Scheme.preimage_basicOpen, hs, Scheme.basicOpen_zero] at this
   exact this
+
+/-- On a quasi-compact open, pullback along a dominant morphism has nil kernel. -/
+theorem Scheme.Hom.ker_app_le_nilradical_of_isDominant {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsDominant f] {U : Y.Opens} (hU : IsCompact (U : Set Y)) :
+    RingHom.ker (f.app U).hom ≤ _root_.nilradical Γ(Y, U) := by
+  intro s hs
+  rw [mem_nilradical, Scheme.isNilpotent_iff_basicOpen_eq_bot_of_isCompact hU]
+  exact f.basicOpen_eq_bot_of_app_eq_zero (RingHom.mem_ker.mp hs)
+
+/-- Pullback of functions along a dominant morphism to a reduced scheme is injective, over every
+open of the target. Unlike Mathlib's `AlgebraicGeometry.Scheme.Hom.app_injective`, this does not
+need the morphism to be quasi-compact. -/
+theorem Scheme.Hom.app_injective_of_isDominant {X Y : Scheme.{u}} (f : X ⟶ Y) [IsDominant f]
+    [IsReduced Y] (U : Y.Opens) : Function.Injective (f.app U) := by
+  refine (injective_iff_map_eq_zero (f.app U).hom).2 fun s hs ↦ ?_
+  exact eq_zero_of_basicOpen_eq_bot s (f.basicOpen_eq_bot_of_app_eq_zero hs)
 
 /-- The stalk maps of a dominant morphism from an integral scheme to a scheme with reduced
 local rings (for instance a reduced scheme) are injective. -/
@@ -309,17 +323,9 @@ theorem Scheme.Hom.stalkMap_injective_of_isDominant {X Y : Scheme.{u}} (f : X �
   -- `f` kills `g`, since the stalks of the integral scheme `X` see every nonzero section.
   have hfg : f.app U g = 0 :=
     germ_injective_of_isIntegral X (U := f ⁻¹ᵁ U) x hxU (hg.trans (map_zero _).symm)
-  -- So no point of the dense image of `f` lies where `g` is nonzero, and `g` is nilpotent, hence
-  -- zero in the reduced local ring.
-  suffices IsNilpotent g from
-    (this.map (Y.presheaf.germ U (f x) hxU).hom).eq_zero
-  rw [Scheme.isNilpotent_iff_basicOpen_eq_bot_of_isCompact hU.isCompact,
-    ← Opens.not_nonempty_iff_eq_bot]
-  intro hne
-  obtain ⟨x', hx'⟩ := f.denseRange.exists_mem_open (Y.basicOpen g).isOpen hne
-  have := f.mem_preimage.mpr hx'
-  rw [Scheme.preimage_basicOpen, hfg, Scheme.basicOpen_zero] at this
-  exact this
+  have hn : IsNilpotent g := mem_nilradical.mp
+    (f.ker_app_le_nilradical_of_isDominant hU.isCompact (RingHom.mem_ker.mpr hfg))
+  exact (hn.map (Y.presheaf.germ U (f x) hxU).hom).eq_zero
 
 /-- A dominant morphism surjective on stalks (for instance a dominant preimmersion) from an
 integral scheme to a scheme with reduced local rings (for instance a reduced scheme) induces
