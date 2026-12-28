@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Trivialization
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
-import Mathlib.Analysis.LocallyConvex.WithSeminorms
-import TauCeti.Analysis.Convex.Segment.Connected
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype.Segment
 
 /-!
 # Path independence of the transport between reduced spaces
@@ -61,22 +60,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- A function on a connected open set `U` of coordinates which takes the same value at the two ends
-of every smooth affine path in `U` is constant. -/
-private theorem apply_eq_of_affine_path {ι : Type*} [Fintype ι] {U : Opens (ι → ℝ)}
-    [PreconnectedSpace U] {X : Type*} {f : U → X}
-    (hf : ∀ (u v : U) (γ : Icc (0 : ℝ) 1 → U), ContMDiff (𝓡∂ 1) 𝓘(ℝ, ι → ℝ) ∞ γ → γ 0 = u →
-      γ 1 = v → (∀ t, (γ t : ι → ℝ) = (u : ι → ℝ) + (t : ℝ) • ((v : ι → ℝ) - u)) → f u = f v)
-    (u v : U) : f u = f v := by
-  refine (isPreconnected_iff_preconnectedSpace.2 ‹_›).apply_eq_of_segment_subset U.isOpen
-    (fun u v huv ↦ ?_) u v
-  have hmem (t : Icc (0 : ℝ) 1) : (u : ι → ℝ) + (t : ℝ) • ((v : ι → ℝ) - u) ∈ U :=
-    huv (segment_eq_image' ℝ (u : ι → ℝ) v ▸ ⟨t, t.property, rfl⟩)
-  refine hf u v (fun t ↦ ⟨_, hmem t⟩) ((ContMDiff.subtypeVal_comp_iff _ _).1 ?_)
-    (Subtype.ext (by simp)) (Subtype.ext (by simp)) fun _ ↦ rfl
-  exact (contDiff_const.add (contDiff_id.smul contDiff_const) : ContDiff ℝ ∞
-    fun t : ℝ ↦ (u : ι → ℝ) + t • ((v : ι → ℝ) - u)).contMDiff.comp contMDiff_subtypeVal_Icc
 
 /-! ### Comparison with the transport along segments -/
 
@@ -217,8 +200,9 @@ theorem IsLevelTrivialization.basicCohomology_equivOfDiffeomorph_eq
   have hds (u : U) : ContMDiff I' I' ∞ fun p ↦ d (p, u) :=
     hd.comp (contMDiff_id.prodMk contMDiff_const)
   -- The maps induced by `d (·, u)` agree along segments, by the homotopy `d (·, γ t)`.
-  have hD := apply_eq_of_affine_path (f := fun u ↦ basicCohomology.map (I := I) contMDiff_id
-      (fun p ↦ d (p, u)) (hds u) (fun g p ↦ hdG g p u) k) (fun u v γ hγ hγ₀ hγ₁ _ ↦ by
+  have hD := (isPreconnected_iff_preconnectedSpace.2 ‹_›).apply_eq_of_affine_path
+      (f := fun u ↦ basicCohomology.map (I := I) contMDiff_id (fun p ↦ d (p, u)) (hds u)
+        (fun g p ↦ hdG g p u) k) (fun u v γ hγ hγ₀ hγ₁ _ ↦ by
     subst hγ₀ hγ₁
     exact basicCohomology.map_eq_of_homotopy contMDiff_id (hds _) (hds _) _ _
       (Φ := fun z ↦ d (z.1, γ z.2)) (hd.comp (contMDiff_fst.prodMk (hγ.comp contMDiff_snd)))
@@ -275,7 +259,8 @@ theorem SmoothTwoForm.IsMomentMap.basicClass_slice_eq_add [FiniteDimensional ℝ
   have hs (u : U) : ContMDiff I' J ∞ fun p ↦ Θ (p, u) :=
     hΘ.isSmoothEmbedding.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)
   -- `[Θ(·, u)^* σ] - [⟨u, dA⟩]` does not change along segments, by the homotopy `Θ(·, γ t)`.
-  have hD := apply_eq_of_affine_path (f := fun u ↦ h.basicClass hσ hσinv (hs u)
+  have hD := (isPreconnected_iff_preconnectedSpace.2 ‹_›).apply_eq_of_affine_path
+    (f := fun u ↦ h.basicClass hσ hσinv (hs u)
       (fun g p ↦ hΘ.map_smul g p u) (hΘ.apply_eq (hν u)) -
       basicCohomology.curvaturePairing (b.constr ℝ (u : ι → ℝ)) (fun g ↦ hAd g _) A hAinv hA)
     (fun u v γ hγ hγ₀ hγ₁ hγt ↦ by
