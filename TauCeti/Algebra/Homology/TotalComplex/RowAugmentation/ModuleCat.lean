@@ -49,14 +49,11 @@ variable {R : Type u} [Ring R] (K : HomologicalComplex₂ (ModuleCat.{v} R) (dow
 the signed cycle condition of the total complex becomes an unsigned equation. -/
 private lemma exists_sign (n : ℕ) :
     ∃ s : ℕ → ℤ, s n = 1 ∧ ∀ p, s p = -((-1) ^ p * s (p + 1)) := by
-  let r (p : ℕ) : ℤ := ∏ i ∈ Finset.range p, (-1) ^ (i + 1)
-  have hr (p : ℕ) : r p * r p = 1 := by
-    simp [r, ← Finset.prod_mul_distrib, ← mul_pow]
-  refine ⟨fun p ↦ r n * r p, hr n, fun p ↦ ?_⟩
-  have h : r (p + 1) = r p * (-1) ^ (p + 1) := Finset.prod_range_succ _ _
-  have h' : ((-1 : ℤ) ^ p) * (-1) ^ p = 1 := by rw [← mul_pow]; simp
-  simp only [h]
-  linear_combination -(r n * r p) * h'
+  refine ⟨fun p ↦ (-1) ^ (n * (n + 1) / 2) * (-1) ^ (p * (p + 1) / 2), ?_, fun p ↦ ?_⟩
+  · simp [← mul_pow]
+  · have h : ((-1 : ℤ) ^ p) * (-1) ^ p = 1 := by simp [← mul_pow]
+    simp only [TauCeti.neg_one_pow_mul_succ_div_two_succ]
+    linear_combination -((-1) ^ (n * (n + 1) / 2) * (-1) ^ (p * (p + 1) / 2)) * h
 
 variable {E : ChainComplex (ModuleCat.{v} R) ℕ} (ε : K.flip.X 0 ⟶ E) (hε : K.flip.d 1 0 ≫ ε = 0)
 
