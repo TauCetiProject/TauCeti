@@ -22,6 +22,8 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
+An upper bound of first order on `f` near `x` bounds the upper right derivative above and the lower
+left one below: `upperRightDini_le_and_le_lowerLeftDini_of_eventually_sub_le`.
 An upper one other than `⊤` and a lower one other than `⊥` on the same side bound the slopes there:
 `exists_eventually_abs_sub_le_of_limsup_slope_ne_top_of_liminf_slope_ne_bot`.
 The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
@@ -209,6 +211,29 @@ theorem hasDerivAt_iff_dini {f : ℝ → ℝ} {d x : ℝ} :
         hasDerivWithinAt_iff_tendsto_slope' self_notMem_Iio, and_comm]
     _ ↔ _ := by
       simp only [hasDerivWithinAt_Ioi_iff_dini, hasDerivWithinAt_Iio_iff_dini, and_assoc]
+
+/-- If `f y ≤ f x + d * (y - x) + o(y - x)` as `y → x`, then `D⁺f x ≤ d ≤ D₋f x`. -/
+theorem upperRightDini_le_and_le_lowerLeftDini_of_eventually_sub_le {f : ℝ → ℝ} {d x : ℝ}
+    (h : ∀ c > 0, ∀ᶠ y in 𝓝 x, f y - f x ≤ d * (y - x) + c * |y - x|) :
+    upperRightDini f x ≤ d ∧ d ≤ lowerLeftDini f x := by
+  rw [upperRightDini_def, lowerLeftDini_def]
+  constructor
+  · refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ ?_
+    have hr : d < r := EReal.coe_lt_coe_iff.1 hr
+    refine limsup_le_of_le (by isBoundedDefault) ?_
+    filter_upwards [nhdsWithin_le_nhds (h _ (sub_pos.2 hr)), self_mem_nhdsWithin] with y hy hxy
+    have hxy : 0 < y - x := sub_pos.2 hxy
+    rw [EReal.coe_le_coe_iff, slope_def_field, div_le_iff₀ hxy]
+    rw [abs_of_pos hxy] at hy
+    linarith
+  · refine EReal.ge_of_forall_gt_iff_ge.1 fun r hr ↦ ?_
+    have hr : r < d := EReal.coe_lt_coe_iff.1 hr
+    refine le_liminf_of_le (by isBoundedDefault) ?_
+    filter_upwards [nhdsWithin_le_nhds (h _ (sub_pos.2 hr)), self_mem_nhdsWithin] with y hy hxy
+    have hxy : y - x < 0 := sub_neg.2 hxy
+    rw [EReal.coe_le_coe_iff, slope_def_field, le_div_iff_of_neg hxy]
+    rw [abs_of_neg hxy] at hy
+    linarith
 
 /-- The upper right Dini derivative of `-f` is the negative of the lower right derivative of `f`. -/
 @[simp] theorem upperRightDini_neg (f : ℝ → ℝ) (x : ℝ) :
