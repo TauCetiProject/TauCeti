@@ -179,14 +179,10 @@ theorem HasDerivAt.tendsto_centered_difference_quotient {𝕜 E : Type*} [Nontri
     Tendsto (fun r ↦ (2 * r)⁻¹ • (f (x + r) - f (x - r))) (𝓝[≠] 0) (𝓝 f') := by
   -- `HasDerivAt` and `𝓝[≠] x` are by definition the filter forms used by `tendsto_slope`.
   have hs : Tendsto (slope f x) (𝓝[≠] x) (𝓝 f') := HasDerivAtFilter.tendsto_slope hf
-  have ha : Tendsto (fun r ↦ x + r) (𝓝[≠] 0) (𝓝[≠] x) :=
-    tendsto_nhdsWithin_iff.2 ⟨tendsto_nhdsWithin_of_tendsto_nhds <|
-      (continuous_const.add continuous_id).tendsto' 0 x (by simp),
-      eventually_mem_nhdsWithin.mono fun r hr ↦ by simpa using hr⟩
-  have hb : Tendsto (fun r ↦ x - r) (𝓝[≠] 0) (𝓝[≠] x) :=
-    tendsto_nhdsWithin_iff.2 ⟨tendsto_nhdsWithin_of_tendsto_nhds <|
-      (continuous_const.sub continuous_id).tendsto' 0 x (by simp),
-      eventually_mem_nhdsWithin.mono fun r hr ↦ by simpa using hr⟩
+  have ha : Tendsto (fun r ↦ x + r) (𝓝[≠] 0) (𝓝[≠] x) := by
+    simp [Tendsto]
+  have hb : Tendsto (fun r ↦ x - r) (𝓝[≠] 0) (𝓝[≠] x) := by
+    simp [Tendsto]
   have h := ((hs.comp ha).add (hs.comp hb)).const_smul (2⁻¹ : 𝕜)
   rw [← two_smul 𝕜 f', inv_smul_smul₀ (NeZero.ne (2 : 𝕜))] at h
   refine h.congr fun r ↦ ?_

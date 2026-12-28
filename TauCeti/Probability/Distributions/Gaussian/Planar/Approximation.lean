@@ -9,6 +9,10 @@ public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
 public import Mathlib.Analysis.Convex.Function
 import TauCeti.Analysis.Calculus.IntervalIntegral.SymmetricAverage
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.Convex.Jensen
+import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Cdf
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -39,6 +43,40 @@ open Filter MeasureTheory ProbabilityTheory Set Topology
 namespace TauCeti.Probability.GaussianPlanar
 
 variable {w v c : ℝ} {f : ℝ → ℝ}
+
+/-- The Gaussian arc-length density of a nonincreasing graph is integrable even on an
+unbounded measurable set. The horizontal and vertical contributions are controlled by
+the one-dimensional Gaussian integrals on the domain and its image, respectively. -/
+theorem _root_.AntitoneOn.integrableOn_gaussianBoundaryDensity {s : Set ℝ}
+    (hf : AntitoneOn f s) (hs : MeasurableSet s) :
+    IntegrableOn (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
+      Real.sqrt (1 + (deriv f t) ^ 2)) s := by
+  -- Apply change of variables where the derivative exists. Elsewhere Lean's derivative is zero.
+  have hd : IntegrableOn (fun t ↦ (-deriv f t) • gaussianPDFReal 0 1 (f t)) s := by
+    have hm := hs.inter (measurableSet_of_differentiableAt ℝ f)
+    have hi := (integrableOn_image_iff_integrableOn_deriv_smul_of_antitoneOn
+      (f' := deriv f) hm (fun x hx ↦ hx.2.hasDerivAt.hasDerivWithinAt)
+      (hf.mono inter_subset_left) (gaussianPDFReal 0 1)).mp
+        (integrable_gaussianPDFReal 0 1).integrableOn
+    refine hi.of_forall_sdiff_eq_zero hs fun x hx ↦ ?_
+    have hnd : ¬ DifferentiableAt ℝ f x := fun h ↦ hx.2 ⟨hx.1, h⟩
+    simp [deriv_zero_of_not_differentiableAt hnd]
+  have hfm := aemeasurable_restrict_of_antitoneOn (μ := volume) hs hf
+  have hφ (x : ℝ) := gaussianPDFReal_nonneg 0 1 x
+  refine (((integrable_gaussianPDFReal 0 1).integrableOn.add hd.abs).mul_const
+    (gaussianPDFReal 0 1 0)).mono' (by fun_prop : AEMeasurable _ _).aestronglyMeasurable ?_
+  refine ae_of_all _ fun t ↦ ?_
+  rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg (hφ _) (hφ _)) (Real.sqrt_nonneg _)),
+    Pi.add_apply, smul_eq_mul, abs_mul, abs_neg, abs_of_nonneg (hφ _), add_mul]
+  calc
+    _ ≤ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) * (1 + |deriv f t|) :=
+      mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.mp
+        (Real.sqrt_one_add_sq_sub_one_le_abs _)) (mul_nonneg (hφ _) (hφ _))
+    _ = gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) +
+        |deriv f t| * gaussianPDFReal 0 1 (f t) * gaussianPDFReal 0 1 t := by ring
+    _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left (gaussianPDFReal_le_self _ _ _) (hφ _))
+      (mul_le_mul_of_nonneg_left (gaussianPDFReal_le_self _ _ _)
+        (mul_nonneg (abs_nonneg _) (hφ _)))
 
 private noncomputable def regularData (w : ℝ) : Set (ℝ × ℝ × ℝ × ℝ) :=
   {z | ∃ (v : ℝ) (g : ℝ → ℝ), v ∈ Ioo 0 w ∧ Continuous g ∧
@@ -125,8 +163,6 @@ private theorem mem_closure_regularData_of_lt (hv : v ∈ Ioo 0 w)
 -- Truncating first retains the full limiting arc length even for unbounded endpoint slopes.
 private theorem mem_closure_regularData (hw : 0 < w) (hf : ConcaveOn ℝ (Ioo (-w) w) f)
     (he : ∀ t ∈ Ioo (-w) w, f (-t) = f t)
-    (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
-      Real.sqrt (1 + (deriv f t) ^ 2)) volume 0 w)
     (hc : Tendsto (fun t ↦ cdf (gaussianReal 0 1) (f t)) (𝓝[<] w) (𝓝 c)) :
     (w, stripRadius w f 0, boundaryIntegral w f 0, c) ∈ closure (regularData w) := by
   have ht {F : ℝ → ℝ} (h : IntervalIntegrable F volume 0 w) :
@@ -139,33 +175,36 @@ private theorem mem_closure_regularData (hw : 0 < w) (hf : ConcaveOn ℝ (Ioo (-
       (fun t ↦ cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t) volume 0 w := by
     rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hw.le]
     have hcont := (hf.continuousOn isOpen_Ioo).mono (Ioo_subset_Ioo_left (neg_nonpos.mpr hw.le))
-    have hΦ := (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous.comp_continuousOn hcont
-    refine (integrable_gaussianPDFReal 0 1).integrableOn.bdd_mul
-      (hΦ.aestronglyMeasurable measurableSet_Ioo) (c := 1) ?_
-    exact ae_of_all _ fun t ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (cdf_nonneg _ _)]
-      exact cdf_le_one _ _
+    exact (integrable_gaussianPDFReal 0 1).integrableOn.mul_of_top_right
+      ((gaussianReal 0 1).memLp_cdf_comp (hcont.aemeasurable measurableSet_Ioo) ⊤)
   have hr : Tendsto (fun v ↦ stripRadius v f 0) (𝓝[<] w) (𝓝 (stripRadius w f 0)) := by
     simp only [stripRadius_def]
     apply (hasDerivAt_quantile_gaussianReal 0 1
       (stripLevel_mem_Ioo w f 0)).continuousAt.tendsto.comp
     simpa only [stripLevel_def] using (ht hmass).const_add (cdf (gaussianReal 0 1) 0)
   have hb : Tendsto (fun v ↦ boundaryIntegral v f 0) (𝓝[<] w) (𝓝 (boundaryIntegral w f 0)) := by
+    have hanti : AntitoneOn f (Ioo 0 w) := by
+      intro x hx y hy hxy
+      have hy' : y ∈ Ioo (-w) w := ⟨(neg_nonpos.mpr hw.le).trans_lt hy.1, hy.2⟩
+      have hneg : -y ∈ Ioo (-w) w := ⟨neg_lt_neg hy.2, (neg_lt_zero.mpr hy.1).trans hw⟩
+      simpa only [he y hy', min_self] using
+        hf.min_le_of_mem_Icc hneg hy' (show x ∈ Icc (-y) y from
+          ⟨(neg_nonpos.mpr hy.1.le).trans hx.1.le, hxy⟩)
+    have hi := (intervalIntegrable_iff_integrableOn_Ioo_of_le hw.le).mpr
+      (hanti.integrableOn_gaussianBoundaryDensity measurableSet_Ioo)
     simpa only [boundaryIntegral_def] using ht hi
   have hv : Tendsto (fun v ↦ v) (𝓝[<] w) (𝓝 w) := nhdsWithin_le_nhds
   apply isClosed_closure.mem_of_tendsto (hv.prodMk_nhds (hr.prodMk_nhds (hb.prodMk_nhds hc)))
   filter_upwards [Ioo_mem_nhdsLT hw] with v hv
   exact mem_closure_regularData_of_lt hv hf he
 
-/-- An even concave profile with finite Gaussian graph integral is approximable by
-continuous profiles differentiable on the interiors of strictly shorter intervals.
+/-- An even concave profile is approximable by continuous profiles differentiable on the
+interiors of strictly shorter intervals.
 Half-width, equal-mass strip radius, half-graph integral and vertical side mass converge
 simultaneously. The endpoint datum `c` is the limiting Gaussian CDF, so the result
 includes both finite terminal heights and profiles tending to minus infinity. -/
 theorem exists_tendsto_stripRadius_boundaryIntegral (hw : 0 < w)
     (hf : ConcaveOn ℝ (Ioo (-w) w) f) (he : ∀ t ∈ Ioo (-w) w, f (-t) = f t)
-    (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
-      Real.sqrt (1 + (deriv f t) ^ 2)) volume 0 w)
     (hc : Tendsto (fun t ↦ cdf (gaussianReal 0 1) (f t)) (𝓝[<] w) (𝓝 c)) :
     ∃ (v : ℕ → ℝ) (g : ℕ → ℝ → ℝ),
       (∀ n, v n ∈ Ioo 0 w ∧ Continuous (g n) ∧ ConcaveOn ℝ (Icc (-v n) (v n)) (g n) ∧
@@ -174,7 +213,7 @@ theorem exists_tendsto_stripRadius_boundaryIntegral (hw : 0 < w)
       Tendsto (fun n ↦ stripRadius (v n) (g n) 0) atTop (𝓝 (stripRadius w f 0)) ∧
       Tendsto (fun n ↦ boundaryIntegral (v n) (g n) 0) atTop (𝓝 (boundaryIntegral w f 0)) ∧
       Tendsto (fun n ↦ cdf (gaussianReal 0 1) (g n (v n))) atTop (𝓝 c) := by
-  obtain ⟨z, hz, hlim⟩ := mem_closure_iff_seq_limit.mp (mem_closure_regularData hw hf he hi hc)
+  obtain ⟨z, hz, hlim⟩ := mem_closure_iff_seq_limit.mp (mem_closure_regularData hw hf he hc)
   simp only [regularData, mem_ofPred_eq] at hz
   choose v g hv hcont hconc heven hd heq using hz
   rw [funext heq] at hlim
