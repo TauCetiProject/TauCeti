@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Hom.Integral
+public import TauCeti.Algebra.MonoidAlgebra.MapDomain.Flat
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Generation
 
@@ -31,7 +31,9 @@ coordinate face spanned by the images of its rays. For the log diagonal `ℕ² �
 `(a, b) ↦ a + b`, the half-line `ℝ≥0` goes onto the diagonal of `ℝ²≥0`, which is not a face.
 
 An integral `θ` none of whose `tⱼ` is a unit of `P` is injective. In particular, if `σ` spans the
-ambient space (so `P` is sharp) and no `tⱼ` vanishes, an integral `θ` is injective.
+ambient space (so `P` is sharp) and no `tⱼ` vanishes, an integral `θ` is injective. In both cases
+the ray criterion also characterizes flatness of the induced map of monoid algebras over any
+nonzero commutative ring.
 
 ## Main declarations
 
@@ -52,6 +54,8 @@ ambient space (so `P` is sharp) and no `tⱼ` vanishes, an integral `θ` is inje
   not units are injective.
 * `TauCeti.Toric.injective_of_isIntegral_of_span_eq_top`: integral homomorphisms with nonzero
   coordinate characters into the dual semigroup of a spanning cone are injective.
+* `TauCeti.Toric.flat_mapDomainRingHom_iff_forall_toricRay_subsingleton`: the flatness criterion
+  when no coordinate character is a unit.
 
 ## References
 
@@ -266,6 +270,21 @@ theorem injective_of_isIntegral_of_span_eq_top {θ : (ι →₀ ℕ) →+ dualSe
     (hθ : θ.IsIntegral) (hspan : Submodule.span ℝ (σ : Set V) = ⊤)
     (h0 : ∀ j, θ (single j 1) ≠ 0) : Function.Injective θ :=
   injective_of_isIntegral hσ hθ fun j ↦ (isAddUnit_iff_eq_zero_of_span_eq_top hspan).not.2 (h0 j)
+
+include hσ in
+/-- **The cone criterion for flatness.** Suppose no coordinate character is a unit. Over any
+nonzero commutative ring the map of monoid algebras is flat exactly when each primitive ray
+generator is positive on at most one coordinate character. For a spanning cone the nonunit
+hypothesis just says that each coordinate character is nonzero
+(`isAddUnit_iff_eq_zero_of_span_eq_top`). -/
+theorem flat_mapDomainRingHom_iff_forall_toricRay_subsingleton (R : Type*) [CommRing R]
+    [Nontrivial R] (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ)
+    (h0 : ∀ j, ¬ IsAddUnit (θ (single j 1))) :
+    (AddMonoidAlgebra.mapDomainRingHom R θ).Flat ↔ ∀ ρ : ToricRay σ,
+      {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton := by
+  rw [← isIntegral_iff_forall_toricRay_subsingleton hσ θ]
+  exact ⟨θ.isIntegral_of_flat_mapDomainRingHom,
+    fun hθ ↦ hθ.flat_mapDomainRingHom (injective_of_isIntegral hσ hθ h0) R⟩
 
 /-! ### The face form of the cone criterion -/
 
