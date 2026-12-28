@@ -525,15 +525,17 @@ noncomputable abbrev _root_.AlgHom.hochschildHomologyMap (φ : A →ₐ[k] B) (n
 
 /-- The identity induces the identity on Hochschild homology with coefficients in the algebra
 itself. -/
+@[simp]
 theorem _root_.AlgHom.hochschildHomologyMap_id (n : ℕ) :
-    (AlgHom.id k A).hochschildHomologyMap n = LinearMap.id :=
-  TauCeti.hochschildHomologyMap_id _ _ n
+    (AlgHom.id k A).hochschildHomologyMap n = LinearMap.id := by
+  simp only [AlgHom.hochschildHomologyMap, AlgHom.toLinearMap_id, TauCeti.hochschildHomologyMap_id]
 
 /-- The maps on Hochschild homology with coefficients in the algebras themselves compose. -/
 theorem _root_.AlgHom.hochschildHomologyMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (n : ℕ) :
     (ψ.comp φ).hochschildHomologyMap n =
-      ψ.hochschildHomologyMap n ∘ₗ φ.hochschildHomologyMap n :=
-  TauCeti.hochschildHomologyMap_comp ψ φ ψ.toLinearMap φ.toLinearMap _ _ _ _ _ _ n
+      ψ.hochschildHomologyMap n ∘ₗ φ.hochschildHomologyMap n := by
+  simp only [AlgHom.hochschildHomologyMap, AlgHom.comp_toLinearMap]
+  exact TauCeti.hochschildHomologyMap_comp ψ φ ψ.toLinearMap φ.toLinearMap _ _ _ _ _ _ n
 
 /-- The maps on Hochschild homology with coefficients in the algebras themselves compose, on
 elements. -/

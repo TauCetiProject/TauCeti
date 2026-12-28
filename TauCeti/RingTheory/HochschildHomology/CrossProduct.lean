@@ -71,6 +71,7 @@ def hochschildHomologyCross (p q n : ℕ) (h : p + q = n) :
 variable {k A B}
 
 /-- The external product of the classes of two cycles is the class of their shuffle product. -/
+@[simp]
 theorem hochschildHomologyCross_homologyπ {p q n : ℕ} (h : p + q = n)
     (z : (hochschildChainComplex k A A).cycles p) (w : (hochschildChainComplex k B B).cycles q) :
     hochschildHomologyCross k A B p q n h ((hochschildChainComplex k A A).homologyπ p z)
@@ -170,8 +171,7 @@ private theorem homologyCross_assoc_aux (D : Type u) [Ring D] [Algebra k D]
   rw [CategoryTheory.Functor.map_id, homologyMap_id, tensorHom_id, tensorHom_id] at hΨ
   rw [CategoryTheory.Functor.map_id, homologyMap_id, id_tensorHom, id_tensorHom] at hΨ'
   have h := congrArg (simplicialHomologyMap · n)
-    (hochschildSimplicialTensorIso_hom_comp_hochschildSimplicialMap_assoc (k := k) (A := A)
-      (B := B) (D := D))
+    (hochschildSimplicialTensorIso_hom_tensorProductAssoc (k := k) (A := A) (B := B) (D := D))
   simp only [simplicialHomologyMap, Functor.map_comp, homologyMap_comp] at h ⊢
   rw [comp_whiskerRight, Category.assoc, reassoc_of% hΨ, h, whiskerLeft_comp, Category.assoc,
     reassoc_of% hΨ', SimplicialObject.homologyCross_assoc_assoc (hn' := hn') (hqr := hqr)]
@@ -201,12 +201,15 @@ theorem hochschildHomologyMap_comm_hochschildHomologyCross {p q n : ℕ} (h : p 
         (hochschildHomologyCross k A B p q n h a b) =
       (-1 : ℤ) ^ (p * q) • hochschildHomologyCross k B A q p n (by omega) b a := by
   rw [hochschildHomologyMap_hochschildHomologyCross_eq, hochschildHomologyCross_eq,
-    hochschildSimplicialTensorIso_hom_comp_hochschildSimplicialMap_comm, simplicialHomologyMap,
+    hochschildSimplicialTensorIso_hom_tensorProductComm, simplicialHomologyMap,
     Functor.map_comp, homologyMap_comp,
     SimplicialObject.homologyCross_comp_homologyMap_braiding_assoc, Preadditive.zsmul_comp,
-    ModuleCat.hom_zsmul, LinearMap.smul_apply]
-  -- the braiding of modules interchanges the factors of a pure tensor
-  rfl
+    Category.assoc, ModuleCat.hom_zsmul, LinearMap.smul_apply, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+  -- not a rewrite, since the Hochschild homology modules are the homology of the simplicial modules
+  -- only by definition
+  exact congrArg ((-1 : ℤ) ^ (p * q) • ·)
+    (congrArg _ (ModuleCat.MonoidalCategory.braiding_hom_apply a b))
 
 /-- **The external product with a class of degree zero on the left** is the map induced by
 `b ↦ a ⊗ b` on coefficients and by the inclusion of `B` on the other entries of chains. -/

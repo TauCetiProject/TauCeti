@@ -42,10 +42,10 @@ Connes' operator.
 
 * `TauCeti.quasiIso_hochschildShuffle`: the shuffle map is a quasi-isomorphism.
 * `TauCeti.hochschildShuffle_naturality`: the shuffle map is natural in both algebras.
-* `TauCeti.hochschildSimplicialTensorIso_hom_comp_hochschildSimplicialMap_comm`,
-  `TauCeti.hochschildSimplicialTensorIso_hom_comp_hochschildSimplicialMap_assoc`: the identification
-  of the simplicial module of a tensor product is compatible with the interchange and the associator
-  of tensor products of algebras.
+* `TauCeti.hochschildSimplicialTensorIso_hom_tensorProductComm`,
+  `TauCeti.hochschildSimplicialTensorIso_hom_tensorProductAssoc`: the identification of the
+  simplicial module of a tensor product is compatible with the interchange and the associator of
+  tensor products of algebras.
 * `TauCeti.ιTensorObj_hochschildShuffle_f`: the shuffle map in bidegree `(p, q)`.
 * `TauCeti.hochschildShuffle_f_zero_left_tmul`: the shuffle product with a chain of degree zero on
   the left.
@@ -147,7 +147,7 @@ theorem hochschildSimplicialTensorIso_hom_naturality {A' B' : Type u} [Ring A'] 
 /-- Interchanging the factors of a tensor product of algebras is the degreewise interchange of the
 factors of its Hochschild simplicial module. -/
 @[reassoc]
-theorem hochschildSimplicialTensorIso_hom_comp_hochschildSimplicialMap_comm :
+theorem hochschildSimplicialTensorIso_hom_tensorProductComm :
     (hochschildSimplicialTensorIso k A B).hom ≫
         hochschildSimplicialMap (Algebra.TensorProduct.comm k A B).toAlgHom
           (Algebra.TensorProduct.comm k A B).toAlgHom.toLinearMap
@@ -168,8 +168,7 @@ theorem hochschildSimplicialTensorIso_hom_comp_hochschildSimplicialMap_comm :
 /-- Regrouping the factors of a threefold tensor product of algebras is the degreewise associator of
 the Hochschild simplicial modules. -/
 @[reassoc]
-theorem hochschildSimplicialTensorIso_hom_comp_hochschildSimplicialMap_assoc {D : Type u} [Ring D]
-    [Algebra k D] :
+theorem hochschildSimplicialTensorIso_hom_tensorProductAssoc {D : Type u} [Ring D] [Algebra k D] :
     (hochschildSimplicialTensorIso k A B).hom ▷ hochschildSimplicial k D D ≫
         (hochschildSimplicialTensorIso k (A ⊗[k] B) D).hom ≫
           hochschildSimplicialMap (Algebra.TensorProduct.assoc k k k A B D).toAlgHom
@@ -319,8 +318,10 @@ theorem hochschildShuffle_f_zero_left_tmul (a₀ : A) (a : Fin 0 → A) {n : ℕ
     ((hochschildSimplicialTensorIso k A B).hom.app (op ⦋n⦌)).hom (x ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k b)))
       (hochschildSimplicial_map_op_tmul_tprod_of_zero _ a₀ a)).trans ?_
   refine (hochschildSimplicialTensorIso_hom_app_tmul _ _ _ _).trans ?_
-  rw [hochschildChainsMap_tmul_tprod]
-  -- the inclusion of an algebra into the tensor product computes on elements
+  simp only [hochschildChainsMap_tmul_tprod, TensorProduct.mk_apply, Function.comp_def,
+    Algebra.TensorProduct.includeRight_apply]
+  -- the two sides differ only in the type of the chains, which on the left is the term of the
+  -- simplicial module
   rfl
 
 /-- In bidegree `(0, 0)` the shuffle map sends `a₀ ⊗ b₀` to `a₀ ⊗ b₀`. -/

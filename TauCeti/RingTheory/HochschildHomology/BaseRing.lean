@@ -152,9 +152,11 @@ theorem hochschildHomologyBaseRingZeroIso_hom_homologyπ
   have h : (hochschildChainsZeroEquiv k k k).toLinearMap =
       (hochschildChainsBaseRingEquiv k 0).toLinearMap := hochschildChains_hom_ext fun m a ↦ by simp
   rw [← hochschildHomologyZeroMk_hochschildChainsZeroEquiv_iCycles,
-    ← hochschildHomologyZeroEquiv_apply]
-  -- the isomorphism is the inverse of the class map `k ≃ HH₀(k, k)` by definition
-  exact ((hochschildHomologyZeroEquiv k k k).symm_apply_apply _).trans (LinearMap.congr_fun h _)
+    hochschildHomologyBaseRingZeroIso]
+  -- the morphism underlying the isomorphism attached to a linear equivalence is this equivalence by
+  -- definition
+  exact (hochschildHomologyZeroEquiv_symm_hochschildHomologyZeroMk _).trans
+    (LinearMap.congr_fun h _)
 
 /-- The Hochschild homology of the base ring vanishes in every positive degree. -/
 theorem isZero_hochschildHomology_baseRing_succ (n : ℕ) :

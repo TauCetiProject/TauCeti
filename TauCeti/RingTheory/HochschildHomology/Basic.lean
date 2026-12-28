@@ -471,9 +471,8 @@ theorem hochschildSimplicial_map_op_tmul_tprod_of_zero {q : ℕ}
   induction q with
   | zero =>
     rw [Subsingleton.elim f (𝟙 _), op_id, CategoryTheory.Functor.map_id,
-      Subsingleton.elim (fun _ ↦ 1) a]
-    -- the identity morphism of modules is the identity function
-    rfl
+      Subsingleton.elim (fun _ ↦ 1) a, ModuleCat.hom_id]
+    exact LinearMap.id_apply _
   | succ q ih =>
     have hf : f = SimplexCategory.σ 0 ≫ SimplexCategory.const _ _ 0 := Subsingleton.elim _ _
     have hσ := hochschildChainDegeneracy_tmul_tprod (k := k) (0 : Fin (q + 1)) m fun _ ↦ (1 : A)
@@ -648,8 +647,8 @@ variable {k A M} [SMulCommClass A Aᵐᵒᵖ M]
 theorem hochschildChainComplex_d_zero_apply (x : (hochschildChainComplex k A M).X 0) :
     (hochschildChainComplex k A M).d 0 0 x = 0 := by
   rw [(hochschildChainComplex k A M).shape 0 0 (by simp)]
-  -- the zero morphism of modules is the zero function
-  rfl
+  -- the linear map underlying the zero morphism is zero, as in `ModuleCat.hom_zero`
+  exact LinearMap.zero_apply x
 
 variable (k A M) in
 /-- The class in `HH₀(A, M)` of an element of `M`, as a linear map `M → HH₀(A, M)`. -/
@@ -719,6 +718,14 @@ theorem quotientBimoduleCommutatorEquivHochschildHomologyZero_mk (m : M) :
   rw [quotientBimoduleCommutatorEquivHochschildHomologyZero, LinearEquiv.trans_apply,
     Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
 
+/-- The identification `HH₀(A, M) ≃ M / [A, M]` sends the class of an element to its coset. -/
+@[simp]
+theorem quotientBimoduleCommutatorEquivHochschildHomologyZero_symm_hochschildHomologyZeroMk
+    (m : M) :
+    (quotientBimoduleCommutatorEquivHochschildHomologyZero k A M).symm
+        (hochschildHomologyZeroMk k A M m) = Submodule.Quotient.mk m := by
+  rw [LinearEquiv.symm_apply_eq, quotientBimoduleCommutatorEquivHochschildHomologyZero_mk]
+
 /-- For a symmetric bimodule, an element of `M` is determined by its class in `HH₀(A, M)`. -/
 theorem hochschildHomologyZeroMk_injective [IsCentralScalar A M] :
     Function.Injective (hochschildHomologyZeroMk k A M) :=
@@ -737,6 +744,12 @@ noncomputable def hochschildHomologyZeroEquiv [IsCentralScalar A M] :
 theorem hochschildHomologyZeroEquiv_apply [IsCentralScalar A M] (m : M) :
     hochschildHomologyZeroEquiv k A M m = hochschildHomologyZeroMk k A M m :=
   (rfl)
+
+/-- The identification `HH₀(A, M) ≃ M` sends the class of an element to this element. -/
+@[simp]
+theorem hochschildHomologyZeroEquiv_symm_hochschildHomologyZeroMk [IsCentralScalar A M] (m : M) :
+    (hochschildHomologyZeroEquiv k A M).symm (hochschildHomologyZeroMk k A M m) = m := by
+  rw [LinearEquiv.symm_apply_eq, hochschildHomologyZeroEquiv_apply]
 
 end HomologyZero
 

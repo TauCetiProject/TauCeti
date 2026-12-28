@@ -96,8 +96,9 @@ lemma homologyπ_tensorHom_homologyCross (p q n : ℕ) (h : p + q = n) :
     (((alternatingFaceMapComplex C).obj A).homologyπ p ⊗ₘ
         ((alternatingFaceMapComplex C).obj B).homologyπ q) ≫ homologyCross A B p q n h =
       cyclesCross _ _ p q n h ≫ cyclesMap (shuffle A B) n ≫
-        ((alternatingFaceMapComplex C).obj (A ⊗ B)).homologyπ n :=
-  (homologyπ_tensorHom_homologyCross_assoc _ _ p q n h _).trans
+        ((alternatingFaceMapComplex C).obj (A ⊗ B)).homologyπ n := by
+  rw [homologyCross_def]
+  exact (homologyπ_tensorHom_homologyCross_assoc _ _ p q n h _).trans
     (cyclesCross _ _ p q n h ≫= homologyπ_naturality (shuffle A B) n)
 
 variable {A B} in

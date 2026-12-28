@@ -109,6 +109,21 @@ lemma ιChainComplex_evalProdChains_f {p q n : ℕ} (x : ((Δ[p] : SSet.{0}) ⊗
   SSet.ιChainComplex_chainComplexDesc_f _ _ x
 
 variable (A B) in
+/-- `CategoryTheory.SimplicialObject.evalProdChains A B p q` on the summand of the simplex of
+`Δ[p] × Δ[q]` classified by the maps of standard simplices given by `f` and `g`. -/
+@[reassoc]
+lemma ιChainComplex_lift_map_evalProdChains_f {p q n : ℕ} (f : ⦋n⦌ ⟶ ⦋p⦌) (g : ⦋n⦌ ⟶ ⦋q⦌) :
+    ((Δ[p] : SSet.{0}) ⊗ Δ[q]).ιChainComplex (SSet.yonedaEquiv
+        (CartesianMonoidalCategory.lift (stdSimplex.map f) (stdSimplex.map g))) ≫
+          (evalProdChains A B p q).f n = A.map f.op ⊗ₘ B.map g.op := by
+  -- the components of the simplex classified by a pair of maps are those of the two maps
+  have h : SSet.yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.{0}.map f)
+      (stdSimplex.map g)) = (SSet.yonedaEquiv (stdSimplex.map f),
+        SSet.yonedaEquiv (stdSimplex.map g)) := rfl
+  rw [ιChainComplex_evalProdChains_f, h, SSet.yonedaEquiv_map, SSet.yonedaEquiv_map,
+    Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+variable (A B) in
 /-- Applying simplicial operators to the standard simplices or to the coefficients gives the same
 map from the chains of `Δ[p] × Δ[q]` to the alternating face map complex of `A ⊗ B`. -/
 @[reassoc]
@@ -283,15 +298,9 @@ map applies the iterated degeneracy `A _⦋0⦌ ⟶ A _⦋q⦌` to the first fac
 lemma ιTensorObj_shuffle_f_zero_left {q : ℕ} (f : ⦋q⦌ ⟶ ⦋0⦌) :
     ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
         0 q q (zero_add q) ≫ (shuffle A B).f q = A.map f.op ▷ B _⦋q⦌ := by
-  rw [ιTensorObj_shuffle_f, shuffleChain_zero_left _ q _ (stdSimplex.map f),
-    ιChainComplex_evalProdChains_f]
-  -- the components of the simplex classified by a pair of maps are those of the two maps
-  have h₁ : (SSet.yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.map f)
-      (𝟙 (Δ[q] : SSet.{0})))).1 = SSet.yonedaEquiv (stdSimplex.map f) := rfl
-  have h₂ : (SSet.yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.map f)
-      (𝟙 (Δ[q] : SSet.{0})))).2 = SSet.yonedaEquiv (𝟙 _) := rfl
-  rw [h₁, h₂, SSet.yonedaEquiv_map, Equiv.apply_symm_apply, stdSimplex.objEquiv_yonedaEquiv_id,
-    op_id, CategoryTheory.Functor.map_id, tensorHom_id]
+  have h := ιChainComplex_lift_map_evalProdChains_f A B f (𝟙 ⦋q⦌)
+  rw [CategoryTheory.Functor.map_id, op_id, CategoryTheory.Functor.map_id, tensorHom_id] at h
+  rw [ιTensorObj_shuffle_f, shuffleChain_zero_left _ q _ (stdSimplex.map f), h]
 
 /-- The shuffle product with a chain of degree zero on the right: in bidegree `(p, 0)` the shuffle
 map applies the iterated degeneracy `B _⦋0⦌ ⟶ B _⦋p⦌` to the second factor. The morphism
@@ -300,15 +309,9 @@ map applies the iterated degeneracy `B _⦋0⦌ ⟶ B _⦋p⦌` to the second fa
 lemma ιTensorObj_shuffle_f_zero_right {p : ℕ} (f : ⦋p⦌ ⟶ ⦋0⦌) :
     ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
         p 0 p (add_zero p) ≫ (shuffle A B).f p = A _⦋p⦌ ◁ B.map f.op := by
-  rw [ιTensorObj_shuffle_f, shuffleChain_zero_right _ p _ (stdSimplex.map f),
-    ιChainComplex_evalProdChains_f]
-  -- the components of the simplex classified by a pair of maps are those of the two maps
-  have h₁ : (SSet.yonedaEquiv (CartesianMonoidalCategory.lift (𝟙 (Δ[p] : SSet.{0}))
-      (stdSimplex.map f))).1 = SSet.yonedaEquiv (𝟙 _) := rfl
-  have h₂ : (SSet.yonedaEquiv (CartesianMonoidalCategory.lift (𝟙 (Δ[p] : SSet.{0}))
-      (stdSimplex.map f))).2 = SSet.yonedaEquiv (stdSimplex.map f) := rfl
-  rw [h₁, h₂, SSet.yonedaEquiv_map, Equiv.apply_symm_apply, stdSimplex.objEquiv_yonedaEquiv_id,
-    op_id, CategoryTheory.Functor.map_id, id_tensorHom]
+  have h := ιChainComplex_lift_map_evalProdChains_f A B (𝟙 ⦋p⦌) f
+  rw [CategoryTheory.Functor.map_id, op_id, CategoryTheory.Functor.map_id, id_tensorHom] at h
+  rw [ιTensorObj_shuffle_f, shuffleChain_zero_right _ p _ (stdSimplex.map f), h]
 
 /-- In bidegree `(0, 0)` the shuffle map is the identity of `A _⦋0⦌ ⊗ B _⦋0⦌`. -/
 @[reassoc (attr := simp)]
