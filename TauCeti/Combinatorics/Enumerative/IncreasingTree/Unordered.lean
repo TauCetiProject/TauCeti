@@ -54,7 +54,7 @@ tree for each `n`, is a `TauCeti.RandomRecursiveTree.History`.
   `σ` have none.
 * `TauCeti.card_filter_increasingTrees`: counting increasing trees with a given property is counting
   the permutations whose tree has it.
-* `TauCeti.card_filter_increasingTrees_card_eq_zero_eq_stirlingFirst`: the increasing trees on
+* `Nat.card_filter_increasingTrees_card_eq_zero_eq_stirlingFirst`: the increasing trees on
   `0, 1, …, n` whose root has exactly `k` children are counted by the unsigned Stirling number of
   the first kind `c(n, k)`.
 * `TauCeti.card_filter_increasingTrees_card_eq_eulerianNumber`: for `n ≥ 1` the increasing trees on
@@ -293,7 +293,7 @@ the increasing trees on `0, 1, …, n` whose root has exactly `k` children are c
 Stirling number of the first kind `c(n, k)`, the number of permutations of `Fin n` with `k`
 cycles. -/
 @[simp]
-theorem card_filter_increasingTrees_card_eq_zero_eq_stirlingFirst (n k : ℕ) :
+theorem _root_.Nat.card_filter_increasingTrees_card_eq_zero_eq_stirlingFirst (n k : ℕ) :
     #{p ∈ increasingTrees n | #{i | p i = 0} = k} = n.stirlingFirst k := by
   simp only [card_filter_increasingTrees, card_filter_increasingTree_eq_zero,
     Nat.card_filter_card_ltrMinima_eq_stirlingFirst]
