@@ -149,8 +149,8 @@ end TauCeti
 
 /-- **Random sums of functions on the product space.** The `Lᵖ` norm of `(t, z) ↦ ∑ i, z i • f i t`
 over the product of the spatial and the coefficient space is the spatial `Lᵖ` norm of the random
-norm of the tuple of values. The exponent, the spatial measure and the σ-finite coefficient law
-are arbitrary. -/
+norm of the tuple of values. The exponent and spatial measure are arbitrary. The coefficient law
+may be any σ-finite measure for which the identity map is almost everywhere strongly measurable. -/
 theorem MeasureTheory.eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm {𝕜 E T ι : Type*} [NormedField 𝕜]
     [MeasurableSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace T]
     [Fintype ι] {μ : Measure T} {ν : Measure 𝕜} [SigmaFinite ν] {p : ℝ≥0∞}
