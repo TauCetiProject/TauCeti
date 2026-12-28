@@ -27,10 +27,10 @@ by the polynomial method. With the sensitivity theorem `deg(f) ≤ s(f)²` it gi
 related.
 
 Suppose first that a function `g` of `m` variables changes its value at the all-false input when
-any single variable is flipped, say from `false` to `true`. The symmetrization `r` of a
-representing polynomial of `g` has `r(0) = 0`, `r(1) = 1` and `0 ≤ r(k) ≤ 1` for the integers
-`0 ≤ k ≤ m`. So `r′` takes the value `1` between `0` and `1`, and the bound for polynomials bounded
-at integer points gives `m ≤ 2 deg(r)² ≤ 2 deg(g)²`.
+any single variable is flipped, say from `false` to `true`. The case `m = 0` is trivial, so assume
+`m > 0`. The symmetrization `r` of a representing polynomial of `g` has `r(0) = 0`, `r(1) = 1` and
+`0 ≤ r(k) ≤ 1` for the integers `0 ≤ k ≤ m`. So `r′` takes the value `1` between `0` and `1`, and
+the bound for polynomials bounded at integer points gives `m ≤ 2 deg(r)² ≤ 2 deg(g)²`.
 
 In general let `B₁, …, B_m` be disjoint sensitive blocks of `f` at an input `a`. The function `g` of
 `m` variables that flips in `a` the blocks whose variable is `true` and then applies `f` is of the
@@ -62,8 +62,8 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- If flipping any single variable changes the value of `g` at the all-false input from `false` to
-`true`, then `g` has at most `2 deg(g)²` variables. -/
+/-- If `g` has finitely many variables and flipping any single one of them changes the value of `g`
+at the all-false input from `false` to `true`, then `g` has at most `2 deg(g)²` variables. -/
 private theorem card_le_two_mul_exactDegree_sq {g : (ι → Bool) → Bool}
     (h₀ : g (fun _ ↦ false) = false) (h₁ : ∀ i, g (bitFlip i fun _ ↦ false) = true) :
     Fintype.card ι ≤ 2 * exactDegree g ^ 2 := by

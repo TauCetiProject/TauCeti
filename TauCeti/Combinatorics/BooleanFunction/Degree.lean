@@ -53,8 +53,9 @@ information used by the polynomial method.
   `TauCeti.exactDegree_eq_zero_iff`: the degree is attained, is at most the number of variables,
   and vanishes exactly on constant functions.
 * `TauCeti.exactDegree_not`: negating a Boolean function does not change its degree.
-* `TauCeti.exactDegree_comp_le`: a substitution given on the cube by polynomials of degree at
-  most `D` multiplies the degree by at most `D`.
+* `TauCeti.exactDegree_comp_le`: for `f` on a finite cube, a substitution given on the cube by
+  polynomials of degree at most `D`, in possibly infinitely many new variables, multiplies the
+  degree by at most `D`.
 
 ## References
 
@@ -154,6 +155,18 @@ theorem one_sub (h : ExactlyRepresents p f) : ExactlyRepresents (1 - p) fun x �
   exactlyRepresents_iff.2 fun x ↦ by
     rw [map_sub, map_one, h.eval_bit]
     cases f x <;> simp
+
+/-- Exact representation is preserved by substitution: if `p` represents `f` and, for every `i`, the
+polynomial `q i` represents the `i`-th coordinate `y ↦ φ y i` of a map `φ` between cubes, then the
+polynomial obtained from `p` by substituting `q i` for each variable `X i` represents
+`y ↦ f (φ y)`. Neither cube need be finite. -/
+protected theorem aeval {κ : Type*} {q : ι → MvPolynomial κ ℝ} {φ : (κ → Bool) → ι → Bool}
+    (hp : ExactlyRepresents p f) (hq : ∀ i, ExactlyRepresents (q i) fun y ↦ φ y i) :
+    ExactlyRepresents (MvPolynomial.aeval q p) fun y ↦ f (φ y) :=
+  exactlyRepresents_iff.2 fun y ↦ by
+    have hbit : (fun i ↦ eval (bit y) (q i)) = bit (φ y) :=
+      funext fun i ↦ ((hq i).eval_bit y).trans (bit_def _ i).symm
+    rw [← hp.eval_bit, ← hbit, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
 
 /-- On a finite cube, two multilinear polynomials that represent the same Boolean function are
 equal. -/
@@ -285,21 +298,19 @@ theorem exactDegree_not (f : (ι → Bool) → Bool) : exactDegree (fun x ↦ !f
   refine congrArg sInf (Set.Subset.antisymm ?_ (key f))
   simpa using key fun x ↦ !f x
 
-/-- Substituting for each variable of `f` a function that a real polynomial of total degree at most
-`D` represents on the cube multiplies the degree by at most `D`. In particular, for `D = 1` the
-degree does not rise: for example each variable of `f` may be replaced by a constant, by a variable
-or by the negation of a variable. -/
+/-- For `f` on a finite cube, substituting for each variable of `f` a function that a real
+polynomial of total degree at most `D` represents on the cube multiplies the degree by at most `D`.
+The new variables, on which the substituted functions depend, need not be finite in number. In
+particular, for `D = 1` the degree does not rise: for example each variable of `f` may be replaced
+by a constant, by a variable or by the negation of a variable. -/
 theorem exactDegree_comp_le [Finite ι] {κ : Type*} {D : ℕ} (f : (ι → Bool) → Bool)
     {φ : (κ → Bool) → ι → Bool}
     (hφ : ∀ i, ∃ q : MvPolynomial κ ℝ, q.totalDegree ≤ D ∧ ExactlyRepresents q fun y ↦ φ y i) :
     exactDegree (fun y ↦ f (φ y)) ≤ exactDegree f * D := by
   obtain ⟨p, hp, hpf⟩ := exists_totalDegree_eq_exactDegree f
   choose q hq hqφ using hφ
-  have hrep : ExactlyRepresents (aeval q p) fun y ↦ f (φ y) := exactlyRepresents_iff.2 fun y ↦ by
-    have hbit : (fun i ↦ eval (bit y) (q i)) = bit (φ y) :=
-      funext fun i ↦ ((hqφ i).eval_bit y).trans (bit_def _ i).symm
-    rw [← hpf.eval_bit, ← hbit, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
-  calc exactDegree (fun y ↦ f (φ y)) ≤ (aeval q p).totalDegree := exactDegree_le_totalDegree hrep
+  calc exactDegree (fun y ↦ f (φ y)) ≤ (aeval q p).totalDegree :=
+        exactDegree_le_totalDegree (hpf.aeval hqφ)
     _ ≤ p.totalDegree * D := totalDegree_aeval_le p fun i _ ↦ hq i
     _ = exactDegree f * D := by rw [hp]
 
