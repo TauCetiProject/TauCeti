@@ -16,7 +16,9 @@ A linear functional on the differential module of a connection contracts its one
 The resulting base-linear operator satisfies the Leibniz rule with symbol given by the
 composite of the functional and the defining derivation.
 
-For projective differentials, `TauCeti.ModuleConnection.isHorizontal_iff_contract_on`
+For pullbacks over a ring map, use
+`TauCeti.ModuleConnection.isSemilinearHorizontal_iff_contract_on`. Over a fixed base,
+`TauCeti.ModuleConnection.isHorizontal_iff_contract_on`
 tests horizontality on generators in both arguments.
 -/
 
@@ -90,6 +92,32 @@ theorem isSemilinearHorizontal_iff_contract (ψ' : Ω' ≃ₗ[B] B)
   rw [← contract_apply, h, contract_apply,
     LinearMap.tensorComponent_map_of_eq_mul (psi := ψ'.toLinearMap) hψ]
 
+omit [Module R M] [IsScalarTower R A M] in
+/-- For a comparison over a change of base, test horizontality on source generators
+against generators of the target dual. Compatibility of the derivations makes the
+Leibniz terms agree. The projective target factor lets
+`TensorProduct.tensor_eq_of_forall_tensorComponent_eq` detect equality by contraction. -/
+theorem isSemilinearHorizontal_iff_contract_on [Module.Projective B Ω']
+    (c : ModuleConnection d M) (c' : ModuleConnection d' Q)
+    (φ : Ω →ₛₗ[g] Ω') (f : M →ₛₗ[g] Q) (hd : ∀ a, φ (d a) = d' (g a))
+    {s : Set (Module.Dual B Ω')} (hs : Submodule.span B s = ⊤)
+    {t : Set M} (ht : Submodule.span A t = ⊤) :
+    c.IsSemilinearHorizontal c' φ f ↔ ∀ ψ ∈ s, ∀ m ∈ t,
+      c'.contract ψ (f m) = LinearMap.tensorComponent ψ (TensorProduct.map f φ (c m)) := by
+  rw [isSemilinearHorizontal_iff]
+  refine ⟨fun h ψ _ m _ ↦ by rw [contract_apply, h], fun h m ↦ ?_⟩
+  have hm : m ∈ Submodule.span A t := by rw [ht]; exact Submodule.mem_top
+  induction hm using Submodule.span_induction with
+  | zero => simp
+  | add x y _ _ hx hy => simp only [map_add, hx, hy]
+  | smul a x _ hx => simp only [map_smulₛₗ, leibniz, map_add, TensorProduct.map_tmul, hd, hx]
+  | mem x hx =>
+    have he : LinearMap.tensorComponent.flip (c' (f x)) =
+        LinearMap.tensorComponent.flip (TensorProduct.map f φ (c x)) := by
+      apply LinearMap.ext_on hs
+      exact fun ψ hψ ↦ by simpa only [LinearMap.flip_apply, contract_apply] using h ψ hψ x hx
+    exact TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ LinearMap.congr_fun he ψ
+
 end Semilinear
 
 /-- Twisting a connection by `θ` shifts its contraction with `φ` by the contraction of `θ` with
@@ -121,30 +149,16 @@ theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection 
   simpa using ((isSemilinearHorizontal_id_iff c c' f).mpr hf).contract (ψ := φ) (ψ' := φ) (u := 1)
     (by simp) m
 
-/-- It suffices to intertwine a spanning family of contractions on module generators.
-For Kähler differentials this tests pullback compatibility on local vector fields. -/
+/-- For projective `Ω`, an `A`-linear map between connections for the same derivation is
+horizontal exactly when it intertwines contractions by generators of the dual on source
+generators. This includes `A`-linear pullback comparisons over a fixed base. -/
 theorem isHorizontal_iff_contract_on [Module.Projective A Ω]
     (c : ModuleConnection d M) (c' : ModuleConnection d N) (f : M →ₗ[A] N)
     {s : Set (Module.Dual A Ω)} (hs : Submodule.span A s = ⊤)
     {t : Set M} (ht : Submodule.span A t = ⊤) :
     c.IsHorizontal c' f ↔ ∀ φ ∈ s, ∀ m ∈ t, c'.contract φ (f m) = f (c.contract φ m) := by
-  refine ⟨fun h φ _ m _ ↦ h.contract φ m, ?_⟩
-  intro h
-  rw [isHorizontal_iff]
-  intro m
-  have hm : m ∈ Submodule.span A t := by rw [ht]; exact Submodule.mem_top
-  induction hm using Submodule.span_induction with
-  | zero => simp
-  | add x y _ _ hx hy => simp only [map_add, hx, hy]
-  | smul a x _ hx => simp only [map_smul, leibniz, map_add, LinearMap.rTensor_tmul, hx]
-  | mem x hx =>
-    apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
-    intro φ
-    rw [LinearMap.tensorComponent_rTensor, ← contract_apply, ← contract_apply]
-    have hφ : φ ∈ Submodule.span A s := by rw [hs]; exact Submodule.mem_top
-    induction hφ using Submodule.span_induction with
-    | mem ψ hψ => exact h ψ hψ x hx
-    | zero => simp
-    | add ψ χ _ _ hψ hχ => simp [hψ, hχ]
-    | smul a ψ _ hψ => simp [hψ]
+  rw [← isSemilinearHorizontal_id_iff,
+    isSemilinearHorizontal_iff_contract_on c c' LinearMap.id f (fun _ ↦ rfl) hs ht]
+  simp only [contract_apply, ← LinearMap.rTensor_def, LinearMap.tensorComponent_rTensor]
+
 end TauCeti.ModuleConnection

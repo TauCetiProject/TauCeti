@@ -48,6 +48,8 @@ construct the Gauss–Manin connection.
 
 * `TauCeti.DeRham.pullback_mem_koszulFiltration`: an `r`-form pulled back from `A` lies in
   `Kʳ Ωʳ_(S/R)`.
+* `TauCeti.DeRham.koszulGradedMap_tmul_pullback`: affine pullback over the base preserves
+  the filtration and acts on the relative factor of graded representatives.
 * `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
 * `TauCeti.DeRham.koszulGradedMap_tmul_map`: the comparison map sends `α ⊗ η` to the class of
   `α ∧ ξ`, for any lift `ξ` of `η`.
@@ -269,6 +271,56 @@ theorem coe_koszulGradedEquiv_apply [Module.Projective S Ω[S⁄A]]
         Forms R S (r + j) ⧸ koszulFiltration R A S (r + j) (r + 1)) =
       koszulGradedMap R A S r j t :=
   (rfl)
+
+section Pullback
+
+variable {T : Type*} [CommRing T] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
+  (f : S →ₐ[A] T)
+
+private theorem comp_base_eq :
+    (f.restrictScalars R).comp (IsScalarTower.toAlgHom R A S) = IsScalarTower.toAlgHom R A T :=
+  AlgHom.ext fun a ↦ f.commutes a
+
+/-- An affine pullback over `A` preserves every step of the Koszul filtration. -/
+theorem pullback_mem_koszulFiltration_of_mem {n r : ℕ} {ω : Forms R S n}
+    (hω : ω ∈ koszulFiltration R A S n r) :
+    pullback (f.restrictScalars R) n ω ∈ koszulFiltration R A T n r := by
+  suffices koszulFiltration R A S n r ≤
+      (koszulFiltration R A T n r).comap (pullback (f.restrictScalars R) n) from this hω
+  refine exteriorPowerFiltration_le_iff.mpr fun v s hs hv ↦ ?_
+  rw [Submodule.mem_comap, pullback_ιMulti]
+  refine ιMulti_mem_exteriorPowerFiltration hs fun i hi ↦ ?_
+  obtain ⟨x, hx⟩ := LinearMap.mem_range.mp (hv i hi)
+  rw [Function.comp_apply, ← hx]
+  clear hx
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add]; exact add_mem hx hy
+  | tmul b θ =>
+    refine LinearMap.mem_range.mpr ⟨f b ⊗ₜ θ, ?_⟩
+    rw [mapBaseChange_tmul, mapBaseChange_tmul, mapSemilinear_smul,
+      ← mapSemilinear_toAlgHom_apply, ← mapSemilinear_toAlgHom_apply,
+      ← mapSemilinear_comp_apply, comp_base_eq]
+    rfl
+
+/-- On a graded representative, affine pullback fixes the base factor and pulls back
+the lift of the relative factor. The formula holds for every representative `ω`. -/
+theorem koszulGradedMap_tmul_pullback {r j : ℕ} (α : Forms R A r) (η : Forms R S j)
+    {ω : Forms R S (r + j)}
+    (h : koszulGradedMap R A S r j (α ⊗ₜ exteriorPower.map j (map R A S S) η) =
+      Submodule.Quotient.mk ω) :
+    koszulGradedMap R A T r j (α ⊗ₜ exteriorPower.map j (map R A T T)
+      (pullback (f.restrictScalars R) j η)) =
+        Submodule.Quotient.mk (pullback (f.restrictScalars R) (r + j) ω) := by
+  rw [koszulGradedMap_tmul_map, Submodule.Quotient.eq] at h ⊢
+  have hp := pullback_mem_koszulFiltration_of_mem R A S f h
+  rw [map_sub] at hp
+  have hw : pullback (f.restrictScalars R) (r + j) (exteriorPower.wedge S Ω[S⁄R] r j
+      (pullback (IsScalarTower.toAlgHom R A S) r α) η) = _ :=
+    pullback_wedge (f.restrictScalars R) (pullback (IsScalarTower.toAlgHom R A S) r α) η
+  rw [← pullback_comp_apply, comp_base_eq] at hw
+  rwa [hw] at hp
+
+end Pullback
 
 /-- The differential of the graded pieces of the Koszul filtration is `(-1)ʳ (id ⊗ d_(S/A))`:
 for `α ⊗ η` and a lift `ξ` of `η`, the de Rham differential of `α ∧ ξ` is `(-1)ʳ α ∧ dξ`

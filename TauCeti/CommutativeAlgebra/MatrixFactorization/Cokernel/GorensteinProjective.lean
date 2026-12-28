@@ -33,7 +33,7 @@ Gorenstein-projective `R`-modules. It sends null-homotopic maps to maps factorin
 projective module `X₀'`, so it descends to a functor from the homotopy category `HMF(S,w)` to
 the stable category of Gorenstein-projective `R`-modules. That stable category is the stable
 category of a Frobenius exact category (`GorensteinProjectiveModuleCat.exactStructure_isFrobenius`),
-so it carries Happel's triangulation. In contrast, finitely generated `R`-modules, whose stable
+so it is triangulated by Happel's theorem. In contrast, finitely generated `R`-modules, whose stable
 category is the target of `MatrixFactorization.HomotopyCategory.quotientStableCokernel`, need not
 form a Frobenius exact category.
 

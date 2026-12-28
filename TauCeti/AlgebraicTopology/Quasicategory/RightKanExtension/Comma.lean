@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Slice
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 
 /-!
 # The pointwise cones for right Kan extensions
@@ -20,7 +21,9 @@ the comma diagram in `B`. A strict extension `G : B ⟶ C` of `F : A ⟶ C`
 transports it to `SSet.comma.pointwiseCone i b G h`, a cone in `C` on the
 comma diagram followed by `F`, with apex `G b`. Its being a limit cone is the
 pointwise condition for a right Kan extension. For an empty comma diagram, this
-condition is exactly terminality of `G b`.
+condition is exactly terminality of `G b`. If the comma simplicial set has an initial vertex, every
+map of quasicategories preserves the pointwise limit cone
+(`SSet.IsInitialVertex.isLimit_pointwiseCone_comp`).
 
 The tautological cone lives in `SimplicialSet/Comma`, and the fibration and
 total-space instances live in `Quasicategory/Slice`. The cone constructions
@@ -86,3 +89,20 @@ theorem isLimit_pointwiseCone_iff_of_not_nonempty (hK : ¬ (comma i b).Nonempty)
   rw [slice.isLimit_iff_isTerminalVertex_π _ hK, π_pointwiseCone]
 
 end SSet.comma
+
+namespace SSet
+
+/-- **Right Kan extensions with initial comma vertices are absolute.** Let `i : A ⟶ B` be a
+map of simplicial sets whose comma simplicial set `A ×_B B_{b/}` has an initial vertex, and let `C`
+and `D` be quasicategories. If the pointwise cone at `b` of a map `G : B ⟶ C` is a limit cone, so is
+the pointwise cone at `b` of `G ≫ H`, for every map `H : C ⟶ D`. -/
+theorem IsInitialVertex.isLimit_pointwiseCone_comp {A B C D : SSet.{u}}
+    [Quasicategory C] [Quasicategory D] {i : A ⟶ B} {b : B _⦋0⦌}
+    {z : (comma i b) _⦋0⦌} (hz : (comma i b).IsInitialVertex z) {F : A ⟶ C} {G : B ⟶ C}
+    {h : i ≫ G = F} (hG : slice.IsLimit _ (comma.pointwiseCone i b G h)) (H : C ⟶ D) {F' : A ⟶ D}
+    (h' : i ≫ G ≫ H = F') : slice.IsLimit _ (comma.pointwiseCone i b (G ≫ H) h') := by
+  obtain rfl : F ≫ H = F' := by rw [← h', ← h, Category.assoc]
+  rw [← comma.pointwiseCone_comp i b G h H]
+  exact hz.isLimit_map hG H _
+
+end SSet

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogon
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import Mathlib.Topology.Algebra.Polynomial
@@ -89,8 +90,7 @@ theorem measurable_chebyshevWeight : Measurable fun x : ℝ => √(1 - x ^ 2)⁻
 everywhere. -/
 theorem ae_zero_lt_chebyshevWeight :
     ∀ᵐ x ∂(volume.restrict (Set.Ioc (-1 : ℝ) 1)), 0 < √(1 - x ^ 2)⁻¹ := by
-  rw [← Measure.restrict_congr_set (Ioo_ae_eq_Ioc (a := (-1 : ℝ)) (b := 1))]
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
+  filter_upwards [ae_restrict_Ioc_mem_Ioo (-1 : ℝ) 1] with x hx
   refine Real.sqrt_pos.mpr (inv_pos.mpr ?_)
   nlinarith [hx.1, hx.2]
 

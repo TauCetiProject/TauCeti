@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.LieAlgebroid.Orbit
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Transformation
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Geometry.Lie.Exponential.Generation
+import TauCeti.Geometry.Lie.FundamentalVectorField.Flow
 import TauCeti.Geometry.Lie.FundamentalVectorField.IntegralCurve
-import TauCeti.Geometry.Lie.FundamentalVectorField.Linearization
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
@@ -70,14 +70,14 @@ private theorem mulInvariantExp_smul_mem_orbit_ofMulAction [T2Space G]
     [BoundarylessManifold J G] (ξ : GroupLieAlgebra J G) (x : M) :
     mulInvariantExp ξ • x ∈ (ofMulAction J G I M).orbit x := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have : ContMDiffSMul J I 2 G M := .of_le (M := M) (m := ∞) (by simp)
   -- The anchor of the constant section `-ξ` is `ξ_M`, whose time-one flow is the action of `exp ξ`.
   have hfield : ⇑((ofMulAction J G I M).anchorField (ContMDiffSection.modelConst I M ∞ (-ξ))) =
       fundamentalVectorField I ξ := by
     ext y
     simp [anchorField_apply]
   have h := (ofMulAction J G I M).flowOf_mem_orbit (ContMDiffSection.modelConst I M ∞ (-ξ)) 1 x
-  rwa [hfield, flowOf_fundamentalVectorField, one_smul] at h
+  rwa [hfield, ξ.flowOf_fundamentalVectorField
+    (fun _ _ ↦ (ContMDiffSMul.contMDiff_smul (n := ∞)).mdifferentiableAt (by simp)), one_smul] at h
 
 variable [IsTopologicalGroup G]
 
