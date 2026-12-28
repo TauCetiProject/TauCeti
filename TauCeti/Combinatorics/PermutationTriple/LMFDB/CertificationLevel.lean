@@ -413,7 +413,9 @@ end PassportRecord
 
 namespace BelyiRecord
 
-/-- The stored fields of a row of the LMFDB table of Belyi maps. -/
+/-- The stored fields of a `BelyiRecord`, which reproduces selected columns of a row of the LMFDB
+table of Belyi maps. The table has further columns, among them `group`, `abc` and
+`primitivization`. -/
 inductive StoredField : Type
   /-- `label`, the label of the Galois orbit. No value is certified: its trailing letter is an
   enumeration chosen by the database. -/
