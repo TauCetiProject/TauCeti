@@ -12,6 +12,7 @@ import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Sum
 import TauCeti.Combinatorics.Matroid.Flat.Sum
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.ConstantCoeff
+import TauCeti.Combinatorics.Matroid.Loop
 
 /-!
 # Kazhdan–Lusztig polynomials of direct sums and of free matroids
@@ -181,8 +182,6 @@ theorem kazhdanLusztigPolynomial_freeOn {E : Set α} (hE : E.Finite) :
   | @insert e E he hE ih =>
     have : (freeOn E).Finite := ⟨hE⟩
     have : (freeOn {e}).Finite := ⟨Set.finite_singleton e⟩
-    have hloopless (F : Set α) : (freeOn F).Loopless :=
-      loopless_iff_forall_not_isLoop.2 fun f _ ↦ freeOn_not_isLoop F f
     have hd : Disjoint (freeOn {e}).E (freeOn E).E := by simpa using he
     have h : freeOn (insert e E) = (freeOn {e}).disjointSum (freeOn E) hd :=
       ext_indep (by simp) fun I _ ↦ by simp

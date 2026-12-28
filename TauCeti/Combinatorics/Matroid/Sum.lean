@@ -168,6 +168,7 @@ lemma sum_closure_eq :
     true_and] using (sum_isBasis_iff (M := M) (N := N) (I := I) (X := I ∪ Y))
 
 /-- A binary sum of matroids is loopless exactly when both matroids are loopless. -/
+@[simp]
 lemma loopless_sum_iff {M : Matroid α} {N : Matroid β} :
     (M.sum N).Loopless ↔ M.Loopless ∧ N.Loopless := by
   simp [loopless_iff, loops, sum_closure_eq]

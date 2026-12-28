@@ -36,14 +36,6 @@ namespace Matroid
 
 variable {α : Type*} (M : Matroid α) [M.Finite] [M.Loopless]
 
-/-- Twice the degree of the Kazhdan–Lusztig polynomial of a finite loopless matroid is at most the
-rank. In positive rank the inequality is strict (`TauCeti.IsKL.two_mul_natDegree_lt`). -/
-theorem two_mul_natDegree_kazhdanLusztigPolynomial_le :
-    2 * M.kazhdanLusztigPolynomial.natDegree ≤ M.eRank.toNat := by
-  obtain h | h := eq_zero_or_pos M.eRank
-  · simp [isKL_kazhdanLusztigPolynomial.eq_one_of_eRank_eq_zero ‹_› h]
-  · exact (isKL_kazhdanLusztigPolynomial.two_mul_natDegree_lt ‹_› h).le
-
 /-- The Kazhdan–Lusztig polynomial of a finite loopless matroid has constant coefficient `1`. -/
 @[simp]
 theorem coeff_zero_kazhdanLusztigPolynomial : M.kazhdanLusztigPolynomial.coeff 0 = 1 := by
