@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Chain
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Hom
 public import TauCeti.LinearAlgebra.End.Preserving
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.TensorProduct.Subalgebra
 import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Periodicity
 import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
@@ -275,14 +276,7 @@ theorem isOrder_endOrder : IsOrder K D.endOrder := by
 /-- The generic fibre of the order of endomorphisms preserving the lattices is `End_B(V)`, by the
 map `x ⊗ f ↦ x f`. -/
 noncomputable def endOrderBaseChangeEquiv : K ⊗[O] D.endOrder ≃ₐ[K] Module.End B V :=
-  -- The subalgebra `D.endOrder` and the submodule `Subalgebra.toSubmodule D.endOrder` have the same
-  -- elements, module structure and inclusion into `End_B(V)` by definition, so the statements on
-  -- freeness and base change for one of them are statements for the other.
-  have : (Subalgebra.toSubmodule D.endOrder).IsFullLattice K :=
-    isOrder_iff_isFullLattice.1 D.isOrder_endOrder
-  have : Module.Free O (Subalgebra.toSubmodule D.endOrder) := D.free_endOrder
-  IsBaseChange.algEquiv (f := D.endOrder.val)
-    (Submodule.isBaseChange_subtype (Subalgebra.toSubmodule D.endOrder))
+  (D.endOrder.isBaseChange_val (nonZeroDivisors O) D.isOrder_endOrder.span_eq_top).algEquiv
 
 @[simp]
 theorem endOrderBaseChangeEquiv_tmul (x : K) (f : D.endOrder) :
