@@ -44,6 +44,9 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.cast_units_eq_one_of_two_dvd`: a unit modulo an even `n` reduces to `1` modulo two.
 * `ZMod.cast_mul_eq_cast_right_of_two_dvd_of_isUnit`: multiplying by a unit does not change the
   parity of a residue modulo an even number.
+* `ZMod.even_intCast_iff`, `ZMod.even_natCast_iff`, `ZMod.not_even_one`: modulo an even number,
+  the cast of an integer or natural number is even exactly when the number is, and `1` is not
+  even.
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
 * `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
   has even value.
@@ -123,6 +126,24 @@ theorem cast_units_eq_one_of_two_dvd (h : 2 ∣ n) (u : (ZMod n)ˣ) :
 theorem cast_mul_eq_cast_right_of_two_dvd_of_isUnit (h : 2 ∣ n) {y : ZMod n} (hy : IsUnit y)
     (x : ZMod n) : ((y * x).cast : ZMod 2) = x.cast := by
   rw [cast_mul h, ← hy.unit_spec, cast_units_eq_one_of_two_dvd h, one_mul]
+
+/-- Modulo an even number `n`, the cast of an integer `k` is even exactly when `k` is. -/
+@[simp]
+theorem even_intCast_iff (h : 2 ∣ n) {k : ℤ} : Even (k : ZMod n) ↔ Even k := by
+  refine ⟨fun hk ↦ ?_, fun hk ↦ hk.intCast⟩
+  obtain ⟨r, hr⟩ := hk.map (castHom h (ZMod 2))
+  rw [map_intCast, CharTwo.add_self_eq_zero] at hr
+  exact intCast_eq_zero_iff_even.mp hr
+
+/-- Modulo an even number `n`, the cast of a natural number `k` is even exactly when `k` is. -/
+@[simp]
+theorem even_natCast_iff (h : 2 ∣ n) {k : ℕ} : Even (k : ZMod n) ↔ Even k := by
+  rw [← Int.even_natCast, ← even_intCast_iff h, Int.cast_natCast]
+
+/-- Modulo an even number `n`, the residue `1` is not even. -/
+@[simp]
+theorem not_even_one (h : 2 ∣ n) : ¬Even (1 : ZMod n) := by
+  simpa using (even_natCast_iff h (k := 1)).not
 
 /-- Every element of `ℤ/n` is even or odd, according to the parity of an integer lift. -/
 theorem eq_two_mul_or_eq_two_mul_add_one (x : ZMod n) :

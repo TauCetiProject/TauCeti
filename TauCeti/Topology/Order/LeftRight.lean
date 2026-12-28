@@ -44,6 +44,10 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `TauCeti.eventually_nhdsGT_mem_Iic_iff`, `TauCeti.eventually_nhdsLT_mem_Iic_iff`: each `s` is
   eventually in `Iic u` exactly when it is in `Iic t`, along `𝓝[>] t`, or in `Iio t`, along
   `𝓝[<] t`.
+* `Set.Finite.eventually_nhdsGT_inter_Iic_eq`: if `A` has finitely many points up to some time after
+  `t`, then `A ∩ Iic u` is eventually equal to `A ∩ Iic t` along `𝓝[>] t`.
+* `Set.Finite.eventually_nhdsLT_inter_Iic_eq`: if `A` has finitely many points strictly before `t`,
+  then `A ∩ Iic u` is eventually equal to `A ∩ Iio t` along `𝓝[<] t`.
 * `Dense.nhdsWithin_inter_Iio_neBot` and `Dense.nhdsWithin_inter_Ioi_neBot`: a dense set accumulates
   at `a` from each side on which `a` is not isolated.
 * `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio` and
@@ -89,6 +93,9 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem`: every second countable linear
   order with the order topology has a countable dense set containing the points isolated on the
   right.
+* `TopologicalSpace.exists_countable_forall_isOpen_biSup_inter_eq`: in a second countable linear
+  order, one countable set `S` is such that the supremum over any open set `U` of any function
+  into a complete linear order that is right-continuous on `U` equals its supremum over `S ∩ U`.
 * `TauCeti.le_of_forall_rat_add_le`: a function right-continuous at `t + h` that does not
   increase along rational increments from `t` does not increase along the real increment `h`.
 -/
@@ -123,6 +130,24 @@ theorem TauCeti.eventually_nhdsLT_mem_Iic_iff [ClosedIicTopology ι] (t s : ι) 
     simp [hst, le_of_lt hu]
   · filter_upwards [self_mem_nhdsWithin] with u hu
     simp [not_lt.2 hts, not_le.2 (lt_of_lt_of_le hu hts)]
+
+/-- If `A` has finitely many points up to some time `T > t`, then `A ∩ Iic u = A ∩ Iic t` for all
+`u > t` close to `t`. -/
+theorem Set.Finite.eventually_nhdsGT_inter_Iic_eq [ClosedIciTopology ι] {A : Set ι} {t T : ι}
+    (hA : (A ∩ Iic T).Finite) (htT : t < T) : ∀ᶠ u in 𝓝[>] t, A ∩ Iic u = A ∩ Iic t := by
+  filter_upwards [hA.eventually_all.2 fun s _ ↦ TauCeti.eventually_nhdsGT_mem_Iic_iff t s,
+    mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htT), self_mem_nhdsWithin] with u hu huT htu
+  refine Subset.antisymm (fun s hs ↦ ?_) (inter_subset_inter_right A (Iic_subset_Iic.2 htu.le))
+  exact ⟨hs.1, (hu s ⟨hs.1, hs.2.trans huT.le⟩).1 hs.2⟩
+
+/-- If `A` has finitely many points strictly before `t`, then `A ∩ Iic u = A ∩ Iio t` for all
+`u < t` close to `t`. -/
+theorem Set.Finite.eventually_nhdsLT_inter_Iic_eq [ClosedIicTopology ι] {A : Set ι} {t : ι}
+    (hA : (A ∩ Iio t).Finite) : ∀ᶠ u in 𝓝[<] t, A ∩ Iic u = A ∩ Iio t := by
+  filter_upwards [hA.eventually_all.2 fun s _ ↦ TauCeti.eventually_nhdsLT_mem_Iic_iff t s,
+    self_mem_nhdsWithin] with u hu hut
+  refine (inter_subset_inter_right A (Iic_subset_Iio.2 hut)).antisymm fun s hs ↦ ?_
+  exact ⟨hs.1, (hu s hs).2 hs.2⟩
 
 end InitialSegments
 
@@ -481,6 +506,23 @@ theorem TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem (ι : T
   let ⟨D, hDc, hD⟩ := exists_countable_dense ι
   ⟨D ∪ {t | 𝓝[>] t = ⊥}, hDc.union countable_setOfPred_isolated_right,
     hD.mono subset_union_left, fun _ ht ↦ Or.inr ht⟩
+
+/-- In a second countable linear order with the order topology, there is a countable set `S` such
+that for every open set `U` and every function `g` into a complete linear order with closed lower
+rays that is right-continuous at every point of `U`, the supremum of `g` over `U` equals its
+supremum over `S ∩ U`. -/
+theorem TopologicalSpace.exists_countable_forall_isOpen_biSup_inter_eq {ι α : Type*}
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [CompleteLinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] :
+    ∃ S : Set ι, S.Countable ∧ ∀ ⦃U : Set ι⦄, IsOpen U → ∀ ⦃g : ι → α⦄,
+      (∀ t ∈ U, ContinuousWithinAt g (Ioi t) t) → ⨆ s ∈ S ∩ U, g s = ⨆ t ∈ U, g t := by
+  obtain ⟨S, hSc, hS, hiso⟩ := exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  refine ⟨S, hSc, fun U hU g hg ↦ le_antisymm (biSup_mono fun _ hs ↦ hs.2) ?_⟩
+  refine iSup₂_le fun t ht ↦ le_of_forall_lt fun a ha ↦ ?_
+  -- right-continuity of `x ↦ (g x, x)` at `t` gives a point of `S` in `U` where `g` exceeds `a`
+  obtain ⟨s, hsS, -, has, hsU⟩ := hS.exists_mem_Ici_apply_mem (hiso t)
+    ((hg t ht).prodMk continuousWithinAt_id) (prod_mem_nhds (Ioi_mem_nhds ha) (hU.mem_nhds ht))
+  exact has.trans_le (le_biSup g ⟨hsS, hsU⟩)
 
 end OpenTarget
 

@@ -19,7 +19,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 
 /-!
 # Weight spaces by corestriction to a monoid algebra
@@ -66,6 +66,8 @@ specialization to the adjoint representation.
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_eq_top`: if one weight submodule is all of
   the comodule, then every other weight submodule is zero.
 * `TauCeti.DiagonalizableGroup.eq_of_mem_weightSpace`: a nonzero vector has at most one weight.
+* `TauCeti.DiagonalizableGroup.weightSpace_le_weightSpace_mapDomainBialgHom_comp`: a vector of
+  weight `x` has weight `q x` after pushing the characters forward along `q : X →* Y`.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
   along `q : X →* Y` sums the weight submodules over the fibres of `q`; for injective `q` it
   preserves them (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective`).
@@ -234,6 +236,16 @@ theorem weightSpace_eq_top_iff_of_eq_top [Nontrivial V] {π : C →ₗc[R] Monoi
   refine ⟨fun hy ↦ by_contra fun hyx ↦ ?_, fun hy ↦ hy ▸ h⟩
   exact top_ne_bot (hy.symm.trans (weightSpace_eq_bot_of_eq_top h hyx))
 
+/-- Pushing the characters forward along a monoid homomorphism `q : X →* Y` turns vectors of weight
+`x` into vectors of weight `q x`. -/
+theorem weightSpace_le_weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
+    (π : C →ₗc[R] MonoidAlgebra R X) (q : X →* Y) (x : X) :
+    weightSpace V π x ≤
+      weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) (q x) := fun v hv ↦ by
+  rw [mem_weightSpace, ← LinearMap.lTensor_def, CoalgHom.toLinearMap_eq_ofClass] at hv ⊢
+  rw [CoalgHom.comp_toLinearMap, LinearMap.lTensor_comp_apply, hv, LinearMap.lTensor_tmul]
+  simp
+
 /-- **Pushing the characters forward along a monoid homomorphism collects weight submodules.** For
 `q : X →* Y`, the `y`-weight submodule after corestricting along `R[q] ∘ π` is the sum of the
 `x`-weight submodules for `π` over the characters `x` with `q x = y`.
@@ -244,17 +256,9 @@ theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
     weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) y =
       ⨆ x ∈ q ⁻¹' {y}, weightSpace V π x := by
   set π' := (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π
-  -- An `x`-weight vector for `π` is a `q x`-weight vector for `π'`.
-  have hle (x : X) : weightSpace V π x ≤ weightSpace V π' (q x) := fun v hv ↦ by
-    rw [mem_weightSpace, ← LinearMap.lTensor_def] at hv ⊢
-    -- The linear map underlying a composite of coalgebra morphisms is the composite.
-    rw [show π'.toLinearMap =
-        (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.toLinearMap ∘ₗ π.toLinearMap
-      from rfl, LinearMap.lTensor_comp_apply, hv, LinearMap.lTensor_tmul]
-    exact congrArg (v ⊗ₜ[R] ·) (MonoidAlgebra.mapDomainBialgHom_single q x 1)
   refine le_antisymm (fun v hv ↦ ?_) (iSup₂_le fun x hx ↦ by
     rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
-    exact hx ▸ hle x)
+    exact hx ▸ weightSpace_le_weightSpace_mapDomainBialgHom_comp V π q x)
   -- Decompose `v` into its weight components for `π`, then project onto the `y`-weight
   -- component for `π'`: a component of weight `x` survives exactly when `q x = y`. Under the
   -- two corestricted comodule structures, `weightSpace V π` and `weightSpace V π'` are by
@@ -264,7 +268,8 @@ theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
   have hcomp (x : X) : Comodule.weightProj R Y V y (Comodule.weightProj R X V x v) ∈
       ⨆ x ∈ q ⁻¹' {y}, weightSpace V π x := by
     have hx : Comodule.weightProj R X V x v ∈ weightSpace V π' (q x) :=
-      hle x (Comodule.weightProj_mem_weightSpace x v)
+      weightSpace_le_weightSpace_mapDomainBialgHom_comp V π q x
+        (Comodule.weightProj_mem_weightSpace x v)
     by_cases hqx : q x = y
     · rw [Comodule.weightProj_of_mem (hqx ▸ hx)]
       exact Submodule.mem_iSup_of_mem x (Submodule.mem_iSup_of_mem hqx

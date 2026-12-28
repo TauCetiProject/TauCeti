@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Order.CompleteLattice.Basic
+import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
@@ -55,6 +57,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
 * `TauCeti.exists_mul_pow_lt`: for `r < 1` and `0 < ε` there is `m` with `w * r ^ m < ε`.
 * `TauCeti.exists_lt_pow_mul`: for `1 < r` and `0 < u`, `r ^ n * u` is unbounded above.
+* `TauCeti.finite_zpow_mul_mem_Icc`: for `1 < r`, `0 < u` and `0 < a`, only finitely many integers
+  `n` satisfy `a ≤ r ^ n * u ≤ b`.
 * `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
   bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
@@ -80,9 +84,25 @@ lines, and that the inverse of a positive twist lift twists negatively.
   multiples of a nonzero element are unbounded above.
 * `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
   supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
+* `TauCeti.exists_nnrat_btwn`: in an Archimedean ordered field, between an element and a larger
+  positive element there is a nonnegative rational.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- In an Archimedean ordered field, between an element and a larger positive element there is a
+nonnegative rational. -/
+theorem exists_nnrat_btwn {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [Archimedean K] {a b : K} (h : a < b) (hb : 0 < b) : ∃ q : ℚ≥0, a < q ∧ (q : K) < b := by
+  obtain ⟨q, h₁, h₂⟩ := exists_rat_btwn (max_lt h hb)
+  have hq : 0 ≤ q := by exact_mod_cast ((le_max_right a 0).trans_lt h₁).le
+  have hcast : ((q.toNNRat : ℚ≥0) : K) = q := by
+    rw [← Rat.cast_nnratCast, Rat.coe_toNNRat q hq]
+  exact ⟨q.toNNRat, hcast ▸ (le_max_left a 0).trans_lt h₁, hcast ▸ h₂⟩
+
+end TauCeti
 
 namespace Nat
 
@@ -151,6 +171,22 @@ theorem exists_lt_pow_mul [ExistsAddOfLE K] {r u : K} (hr : 1 < r) (hu : 0 < u) 
     ∃ n : ℕ, w < r ^ n * u := by
   obtain ⟨n, hn⟩ := exists_div_pow_lt w hr hu
   exact ⟨n, (div_lt_iff₀' (pow_pos (zero_lt_one.trans hr) n)).mp hn⟩
+
+/-- Only finitely many terms `r ^ n * u`, `n : ℤ`, of a geometric sequence with `r > 1` and `u > 0`
+lie in an interval `[a, b]` with `a > 0`. The semifield satisfies `ExistsAddOfLE`. -/
+theorem finite_zpow_mul_mem_Icc [ExistsAddOfLE K] {r u a b : K} (hr : 1 < r) (hu : 0 < u)
+    (ha : 0 < a) : {n : ℤ | r ^ n * u ∈ Set.Icc a b}.Finite := by
+  obtain ⟨N, hN⟩ := exists_lt_pow_mul hr hu b
+  obtain ⟨M, hM⟩ := exists_lt_pow_mul hr ha u
+  refine (Set.finite_Icc (-(M : ℤ)) N).subset fun n hn ↦ ⟨?_, ?_⟩
+  · have h : r ^ (-(M : ℤ)) * u < r ^ n * u := by
+      refine lt_of_lt_of_le ?_ hn.1
+      rwa [zpow_neg, zpow_natCast, inv_mul_lt_iff₀ (pow_pos (zero_lt_one.trans hr) M)]
+    exact ((zpow_lt_zpow_iff_right₀ hr).mp (lt_of_mul_lt_mul_right h hu.le)).le
+  · have h : r ^ n * u < r ^ (N : ℤ) * u := by
+      rw [zpow_natCast]
+      exact hn.2.trans_lt hN
+    exact ((zpow_lt_zpow_iff_right₀ hr).mp (lt_of_mul_lt_mul_right h hu.le)).le
 
 /-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
 is `0`. -/

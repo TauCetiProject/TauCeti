@@ -70,6 +70,8 @@ with `S ⊗̂_R C₀(I, R)` when `R` has a zero sequence of units
   sum of the elementary tensors `eᵢ ⊗ y i`.
 * `TauCeti.Huber.BanachModule.CompletedTensor.zeroAtInftyEquiv_symm_single`: the inverse sends
   the coordinate vector `single i m` to `eᵢ ⊗ m`.
+* `TauCeti.Huber.BanachModule.CompletedTensor.zeroAtInftyEquiv_map_right`: naturality in the
+  coefficient module `E`.
 * `TauCeti.Huber.BanachModule.CompletedTensor.zeroAtInftyEquiv_map_smul`: compatibility with
   the action of `S`.
 * `TauCeti.Huber.BanachModule.CompletedTensor.zeroAtInftyEquiv_map`: the tensor extension of an
@@ -280,6 +282,19 @@ theorem zeroAtInftyEquiv_tmul_apply (x : C₀(I, R)) (m : E) (i : I) :
     zeroAtInftyEquiv I hE (tmul R C₀(I, R) E x m) i = x i • m :=
   toZeroAtInfty_tmul_apply I hE x m i
 
+/-- **Naturality in the coefficient module.** For a continuous linear map `g : E → E'`, the map
+`id ⊗̂ g` acts on `C₀(I, E)` by applying `g` to each coordinate. -/
+theorem zeroAtInftyEquiv_map_right {E' : Type*} [NormedAddCommGroup E'] [Module R E']
+    [ContinuousConstSMul R E'] [IsUltrametricDist E'] [CompleteSpace E']
+    (hE' : ∃ C : ℝ≥0, ∀ (r : R) (m : E'), ‖r • m‖ ≤ C * ‖r‖ * ‖m‖) (g : E →L[R] E')
+    (z : CompletedTensor R C₀(I, R) E) (i : I) :
+    zeroAtInftyEquiv I hE' (map (.id R C₀(I, R)) g z) i = g (zeroAtInftyEquiv I hE z i) := by
+  have h : (evalCLM R i).comp
+      ((zeroAtInftyEquiv I hE' : _ →L[R] C₀(I, E')).comp (map (.id R C₀(I, R)) g)) =
+        g.comp ((evalCLM R i).comp (zeroAtInftyEquiv I hE : _ →L[R] C₀(I, E))) :=
+    ext fun x m ↦ by simp
+  simpa using DFunLike.congr_fun h z
+
 /-- **Norm bound on finite tensor presentations.** If `‖r • m‖ ≤ C * ‖r‖ * ‖m‖`, the image of
 `∑ⱼ xⱼ ⊗ mⱼ` has norm at most any bound `b ≥ 0` for the products `C * ‖xⱼ‖ * ‖mⱼ‖`. -/
 theorem norm_zeroAtInftyEquiv_sum_le {C : ℝ≥0}
@@ -351,12 +366,8 @@ the second factor of `C₀(I, R) ⊗̂_R S` corresponds to the action of `s` on 
 theorem zeroAtInftyEquiv_map_smul (s : S) (z : CompletedTensor R C₀(I, R) S) :
     zeroAtInftyEquiv I hS (map (.id R C₀(I, R)) (s • .id R S) z) =
       s • zeroAtInftyEquiv I hS z := by
-  suffices (zeroAtInftyEquiv I hS : _ →L[R] C₀(I, S)).comp
-      (map (.id R C₀(I, R)) (s • .id R S)) = s • (zeroAtInftyEquiv I hS : _ →L[R] C₀(I, S)) from
-    DFunLike.congr_fun this z
-  refine ext fun x t ↦ ?_
   ext i
-  simp
+  simp [zeroAtInftyEquiv_map_right I hS hS]
 
 private noncomputable def zeroAtInftyBaseChangeCLM :
     CompletedTensor R S C₀(I, R) →L[S] C₀(I, S) where

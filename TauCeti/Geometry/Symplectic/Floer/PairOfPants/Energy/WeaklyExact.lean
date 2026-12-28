@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Contractible
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Truncation
 import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Reversal
 
 /-!
@@ -161,36 +161,9 @@ theorem integral_floerEnergyDensity_truncation_eq_neg_sum_contractibleLoopAction
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
           z (u z) := by
-  have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by simp)
-  have hT := isCompact_preimage_truncation R
-  have hTS := preimage_truncation_subset_thricePuncturedSphereReal R
-  have hKv (v : ℂ) : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) :=
-    fun p hp ↦ (hK p.1 hp.1 p.2 v).contMDiffWithinAt
-  have hPv (v : ℂ) : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) :=
-    fun p hp ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation (n := 1) hH hHs hp.1 p.2
-      v).contMDiffWithinAt
-  have hRK := (hω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm hK hKH hH hHs
-    hu.continuousOn).mono_set hTS
-  have hRP := (ω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation hH hHs
-    hu.continuousOn).mono_set hTS
-  -- Off `S_R`, `K` is the pair-of-pants perturbation, and changing `K` over `S_R` does not change
-  -- the energy plus the integrated curvature.
-  have heq (v : ℂ) : EqOn (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal \ Complex.equivRealProdCLM.symm ⁻¹' truncation R) :=
-    fun z hz ↦ funext fun x ↦ by
-      simp only [eq_pairOfPantsPerturbation_of_notMem_truncation hKH hR hz.1 hz.2]
-  have hcmp := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
-    isOpen_thricePuncturedSphereReal hu₁ (hKv 1) (hKv Complex.I) (hPv 1) (hPv Complex.I) hT hTS
-    (heq 1) (heq Complex.I)
-    (hω.integrableOn_floerEnergyDensity isOpen_thricePuncturedSphereReal hu₁ (hKv 1)
-      (hKv Complex.I) hT hTS hRK) hRK
-    (hω.integrableOn_floerEnergyDensity isOpen_thricePuncturedSphereReal hu₁ (hPv 1)
-      (hPv Complex.I) hT hTS hRP) hRP
+  -- The energy plus the integrated curvature over `S_R` is that for the pair-of-pants perturbation.
+  have hcmp := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_pairOfPantsPerturbation
+    hK hKH hH hHs (hu.of_le (by simp)) hR
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_aux hωe hH hHs hu hcap
     ((le_max_right _ _).trans hR)] at hcmp
   linarith
