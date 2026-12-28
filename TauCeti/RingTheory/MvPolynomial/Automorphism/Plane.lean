@@ -41,6 +41,8 @@ representation `MvPolynomial.shearRep`.
 
 ## Main results
 
+* `MvPolynomial.totalDegree_le_one_iff_fin_two`: the polynomials of total degree at most one are the
+  `p x + q y + r`.
 * `MvPolynomial.mem_triangularSubgroup_fin_two`: the explicit form of the elements of `J`.
 * `MvPolynomial.normal_range_shearAutHom_subgroupOf`: the shears are normal in `J`.
 * `MvPolynomial.totalDegree_apply_X_zero_of_mem_triangularSubgroup` and
@@ -73,7 +75,7 @@ namespace MvPolynomial
 variable {R : Type*} [CommRing R]
 
 /-- The polynomials of total degree at most one in `R[x, y]` are the `p x + q y + r`. -/
-private theorem totalDegree_le_one_iff {f : MvPolynomial (Fin 2) R} :
+theorem totalDegree_le_one_iff_fin_two {f : MvPolynomial (Fin 2) R} :
     f.totalDegree ≤ 1 ↔ ∃ p q r : R, f = C p * X 0 + C q * X 1 + C r := by
   constructor
   · intro hf
@@ -229,9 +231,9 @@ theorem affineProdUnitsAutHom_symm_apply_X_one (q : TauCeti.AffineGroup R × Rˣ
 theorem affineProdUnitsAutHom_mem_affineSubgroup (q : TauCeti.AffineGroup R × Rˣ) :
     affineProdUnitsAutHom q ∈ affineSubgroup (Fin 2) R :=
   mem_affineSubgroup.2 <| Fin.forall_fin_two.2
-    ⟨totalDegree_le_one_iff.2 ⟨((q.1.right⁻¹ : Rˣ) : R), 0,
+    ⟨totalDegree_le_one_iff_fin_two.2 ⟨((q.1.right⁻¹ : Rˣ) : R), 0,
       ((q.1.right⁻¹ : Rˣ) : R) * q.1.left.toAdd, by simp [mul_add]⟩,
-    totalDegree_le_one_iff.2 ⟨0, ((q.2⁻¹ : Rˣ) : R), 0, by simp⟩⟩
+    totalDegree_le_one_iff_fin_two.2 ⟨0, ((q.2⁻¹ : Rˣ) : R), 0, by simp⟩⟩
 
 theorem affineProdUnitsAutHom_mem_triangularSubgroup (q : TauCeti.AffineGroup R × Rˣ) :
     affineProdUnitsAutHom q ∈ triangularSubgroup (Fin 2) R :=
@@ -462,8 +464,8 @@ theorem mem_affineSubgroup_inf_triangularSubgroup_fin_two
     simp [add_assoc]
   · rintro ⟨a, b, c, d, e, h₀, h₁⟩
     exact ⟨mem_affineSubgroup.2 <| Fin.forall_fin_two.2
-        ⟨totalDegree_le_one_iff.2 ⟨a, 0, b, by simp [h₀]⟩,
-          totalDegree_le_one_iff.2 ⟨d, c, e, by rw [h₁, add_comm (C (c : R) * X 1)]⟩⟩,
+        ⟨totalDegree_le_one_iff_fin_two.2 ⟨a, 0, b, by simp [h₀]⟩,
+          totalDegree_le_one_iff_fin_two.2 ⟨d, c, e, by rw [h₁, add_comm (C (c : R) * X 1)]⟩⟩,
       mem_triangularSubgroup_fin_two.2
         ⟨a, b, c, Polynomial.C d * Polynomial.X + Polynomial.C e, h₀, by simp [h₁, add_assoc]⟩⟩
 
@@ -535,7 +537,7 @@ private theorem mem_sup_zpowers_swapAut {α : MvPolynomial (Fin 2) R ≃ₐ[R] M
     (h₁ : α (X 1) = C t * X 0 + C (s : R) * X 1 + C w) :
     α ∈ affineSubgroup (Fin 2) R ⊓ triangularSubgroup (Fin 2) R ⊔ Subgroup.zpowers (swapAut R) := by
   have hα : α ∈ affineSubgroup (Fin 2) R := mem_affineSubgroup.2 <| Fin.forall_fin_two.2
-    ⟨totalDegree_le_one_iff.2 ⟨_, _, _, h₀⟩, totalDegree_le_one_iff.2 ⟨_, _, _, h₁⟩⟩
+    ⟨totalDegree_le_one_iff_fin_two.2 ⟨_, _, _, h₀⟩, totalDegree_le_one_iff_fin_two.2 ⟨_, _, _, h₁⟩⟩
   -- Composing with `x ↦ x - q s⁻¹ y` removes `y` from the image of `x`.
   set l : R[X] := -(Polynomial.C (q * (s⁻¹ : Rˣ)) * Polynomial.X) with hl
   have hswap : swapAut R ∈ affineSubgroup (Fin 2) R ⊓ triangularSubgroup (Fin 2) R ⊔
@@ -570,8 +572,8 @@ theorem affineSubgroup_inf_triangularSubgroup_sup_zpowers_swapAut [IsLocalRing R
   refine le_antisymm (sup_le inf_le_left ?_) fun α hα ↦ ?_
   · rw [Subgroup.zpowers_le]
     exact swapAut_mem_affineSubgroup
-  obtain ⟨p, q, r, h₀⟩ := totalDegree_le_one_iff.1 (mem_affineSubgroup.1 hα 0)
-  obtain ⟨t, s, w, h₁⟩ := totalDegree_le_one_iff.1 (mem_affineSubgroup.1 hα 1)
+  obtain ⟨p, q, r, h₀⟩ := totalDegree_le_one_iff_fin_two.1 (mem_affineSubgroup.1 hα 0)
+  obtain ⟨t, s, w, h₁⟩ := totalDegree_le_one_iff_fin_two.1 (mem_affineSubgroup.1 hα 1)
   -- The Jacobian determinant `p s - q t` is a unit, so `s` or `q` is.
   have hu := (Matrix.isUnit_iff_isUnit_det _).1 (α.isUnit_jacobiMatrixAt 0)
   have hdet : (TauCeti.jacobiMatrixAt (fun i ↦ α (X i)) 0).det = p * s + -(q * t) := by

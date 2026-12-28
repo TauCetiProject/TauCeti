@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Automorphism.Plane
+public import TauCeti.RingTheory.MvPolynomial.Automorphism.Amalgam
 
 /-!
 # Affine and triangular automorphisms of the plane: small cases
@@ -13,7 +13,8 @@ public import TauCeti.RingTheory.MvPolynomial.Automorphism.Plane
 Neither of the affine and triangular subgroups of the automorphism group of `R[x, y]` contains the
 other: the exchange of `x` and `y` is affine and not triangular, and `x ↦ x`, `y ↦ y + x²` is
 triangular and not affine. The images of `x` and `y` under the product of these two automorphisms
-fix the convention for the product: `(α * β) f = α (β f)`.
+fix the convention for the product: `(α * β) f = α (β f)`. The `n`-th power of this product
+has degree `2 ^ n`.
 -/
 
 public section
@@ -56,5 +57,40 @@ example [Nontrivial R] : quadraticShear R ∈ triangularSubgroup (Fin 2) R ∧
 example : (quadraticShear R * swapAut R) (X 0) = X 1 + X 0 ^ 2 ∧
     (quadraticShear R * swapAut R) (X 1) = X 0 := by
   simp
+
+@[simp]
+theorem totalDegree_quadraticShear [Nontrivial R] : (quadraticShear R).totalDegree = 2 := by
+  simp [quadraticShear]
+
+/-- The word of length `2 n` in which `x ↦ x`, `y ↦ y + x²` and the exchange alternate has degree
+`2 ^ n`: each occurrence of the first letter doubles the degree. In particular the product of the
+two letters has infinite order, although the exchange has order two. -/
+theorem totalDegree_quadraticShear_mul_swapAut_pow [IsDomain R] (n : ℕ) :
+    ((quadraticShear R * swapAut R) ^ n).totalDegree = 2 ^ n := by
+  have hJ : quadraticShear R ∈ triangularSubgroup (Fin 2) R := shearAutHom_mem_triangularSubgroup _
+  have hA : quadraticShear R ∉ affineSubgroup (Fin 2) R := by
+    rw [← AlgEquiv.totalDegree_le_one_iff, totalDegree_quadraticShear]
+    decide
+  have hS := swapAut_mem_affineSubgroup (R := R)
+  have hS' : (swapAut R).totalDegree = 1 := AlgEquiv.totalDegree_eq_one_iff.2 hS
+  let l (n : ℕ) := (List.replicate n [quadraticShear R, swapAut R]).flatten
+  have hc (n : ℕ) : (l n).IsChain fun α β ↦
+      α ∈ affineSubgroup (Fin 2) R ↔ β ∉ affineSubgroup (Fin 2) R := by
+    induction n with
+    | zero => exact .nil
+    | succ n ih =>
+      cases n <;> simp_all [-mem_affineSubgroup, l, List.replicate_succ]
+  have h := totalDegree_list_prod_of_isChain (l := l n)
+    (by simp [-mem_affineSubgroup, -mem_triangularSubgroup, l, or_imp, forall_and, hJ, hA, hS,
+      swapAut_notMem_triangularSubgroup]) (hc n)
+  simpa [l, List.prod_flatten, List.map_flatten, hS'] using h
+
+/-- With two triangular letters, the word sends `x` to `x + (y + x²)²` and `y` to `y + x²`, and has
+degree four. -/
+example [IsDomain R] :
+    ((quadraticShear R * swapAut R) ^ 2) (X 0) = X 0 + (X 1 + X 0 ^ 2) ^ 2 ∧
+      ((quadraticShear R * swapAut R) ^ 2) (X 1) = X 1 + X 0 ^ 2 ∧
+      ((quadraticShear R * swapAut R) ^ 2).totalDegree = 4 :=
+  ⟨by simp [pow_two], by simp [pow_two], totalDegree_quadraticShear_mul_swapAut_pow R 2⟩
 
 end TauCeti.Examples.PlaneAutomorphism
