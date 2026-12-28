@@ -15,7 +15,9 @@ A quasi-compact morphism with locally closed image has a canonical scheme image,
 including its nilpotents. Any factorization as a surjective, scheme-theoretically
 dominant morphism followed by an immersion identifies that intermediate scheme with
 the canonical image. This characterization lets one compare locally closed scheme images
-without choosing the same open and closed factorization of their immersions.
+without choosing the same open and closed factorization of their immersions. In particular the
+source of the morphism is its own scheme image exactly when the morphism is an immersion
+(`AlgebraicGeometry.Scheme.Hom.isIso_toLocallyClosedImage_iff`).
 
 In particular, flat base change preserves these factorizations and hence gives the
 field-extension comparisons for orbit schemes. Schematic dominance retains nonreduced
@@ -88,6 +90,13 @@ theorem toLocallyClosedImage_isoOfFactorization_hom (p : X ⟶ Z) (i : Z ⟶ Y)
     f.toLocallyClosedImage h ≫ (f.locallyClosedImageIsoOfFactorization h p i fac).hom = p := by
   apply (cancel_mono i).mp
   simp [fac]
+
+/-- The canonical map from the source of `f` to its locally closed scheme image is an isomorphism if
+and only if `f` is an immersion. -/
+theorem isIso_toLocallyClosedImage_iff : IsIso (f.toLocallyClosedImage h) ↔ IsImmersion f :=
+  ⟨fun _ ↦ f.toLocallyClosedImage_locallyClosedImageι h ▸ inferInstance, fun _ ↦
+    .of_isIso_fac_right
+      (f.toLocallyClosedImage_isoOfFactorization_hom h (𝟙 X) f (Category.id_comp f))⟩
 
 end Factorization
 

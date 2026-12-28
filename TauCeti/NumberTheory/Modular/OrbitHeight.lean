@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 public import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
+import TauCeti.NumberTheory.Modular.Height
 import TauCeti.NumberTheory.Modular.Orbits
 import TauCeti.Topology.Algebra.ConstMulAction
 
@@ -31,6 +32,8 @@ the maximum passes from one translate to another.
   `TauCeti.ModularGroup.exists_orbitHeight_eq` (the maximum is attained) and
   `TauCeti.ModularGroup.orbitHeight_smul` (invariance).
 * `TauCeti.ModularGroup.orbitHeight_eq_im`: `H z = Im z` if `1 ≤ Im z`.
+* `TauCeti.ModularGroup.orbitHeight_eq_im_of_mem_fd`: `H z = Im z` on the standard fundamental
+  domain.
 * `TauCeti.ModularGroup.continuous_orbitHeight`: `H` is continuous.
 * `TauCeti.ModularGroup.eventually_orbitHeight_eq`: near a point with `1 < H z`, the function `H`
   is `w ↦ Im (g • w)` for a fixed `g`.
@@ -45,7 +48,7 @@ public section
 noncomputable section
 
 open Filter MulAction Set Topology UpperHalfPlane
-open scoped MatrixGroups
+open scoped MatrixGroups Modular
 
 namespace TauCeti.ModularGroup
 
@@ -88,6 +91,32 @@ theorem orbitHeight_eq_im {z : ℍ} (hz : 1 ≤ z.im) : orbitHeight z = z.im := 
   rcases _root_.ModularGroup.im_smul_eq_or_le_inv g z with h | h
   · exact h.le
   · exact h.trans ((inv_le_one_of_one_le₀ hz).trans hz)
+
+/-- A point of the standard fundamental domain is a highest point of its orbit. -/
+theorem orbitHeight_eq_im_of_mem_fd {z : ℍ} (hz : z ∈ 𝒟) : orbitHeight z = z.im := by
+  refine le_antisymm (ciSup_le fun g ↦ ?_) (im_le_orbitHeight z)
+  rw [_root_.ModularGroup.im_smul_eq_div_normSq]
+  refine div_le_self z.im_pos.le ?_
+  have hrow := UpperHalfPlane.sq_add_sq_le_two_mul_normSq_of_mem_fd hz (g 1 0) (g 1 1)
+  have hcop := _root_.ModularGroup.bottom_row_coprime g
+  rw [_root_.ModularGroup.denom_apply]
+  push_cast at hrow
+  rcases eq_or_ne (g 1 0) 0 with hc | hc
+  · have hd : (g 1 1) ^ 2 = 1 := by
+      rw [hc, isCoprime_zero_left, Int.isUnit_iff] at hcop
+      rcases hcop with h | h <;> simp [h]
+    have hd' : ((g 1 1 : ℤ) : ℝ) ^ 2 = 1 := by exact_mod_cast hd
+    simp [hc, Complex.normSq_apply, ← sq, hd']
+  rcases eq_or_ne (g 1 1) 0 with hd | hd
+  · have hc' : ((g 1 0 : ℤ) : ℝ) ^ 2 = 1 := by
+      rw [hd, isCoprime_zero_right, Int.isUnit_iff] at hcop
+      rcases hcop with h | h <;> simp [h]
+    simpa [hd, Complex.normSq_mul, ← sq, hc'] using hz.1
+  · have h1 : (1 : ℝ) ≤ (g 1 0 : ℝ) ^ 2 := by
+      exact_mod_cast Int.add_one_le_iff.2 (sq_pos_of_ne_zero hc)
+    have h2 : (1 : ℝ) ≤ (g 1 1 : ℝ) ^ 2 := by
+      exact_mod_cast Int.add_one_le_iff.2 (sq_pos_of_ne_zero hd)
+    linarith
 
 /-- The height grows at most exponentially with the hyperbolic distance. -/
 theorem orbitHeight_le_mul_exp_dist (z w : ℍ) :

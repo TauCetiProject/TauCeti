@@ -40,8 +40,7 @@ section Algebraic
 /-- In `L ⊗[L] L` for an ultrametric seminormed commutative ring with `‖1‖ = 1`, the tensor
 `2 ⊗ₜ 3 - 7 ⊗ₜ 1` corresponds under `TensorProduct.lid L L` to `2 * 3 - 7 = -1`, so its product
 seminorm is `1`. -/
-example {L : Type*} [SeminormedCommRing L] [NormOneClass L] [IsUltrametricDist L]
-    [IsBoundedSMul L L] :
+example {L : Type*} [SeminormedCommRing L] [NormOneClass L] [IsUltrametricDist L] :
     productSeminorm L L L ((2 : L) ⊗ₜ[L] 3 - 7 ⊗ₜ[L] 1) = 1 := by
   have hlid : TensorProduct.lid L L ((2 : L) ⊗ₜ[L] 3 - 7 ⊗ₜ[L] 1) = -1 := by
     simp only [map_sub, TensorProduct.lid_tmul, smul_eq_mul]
@@ -75,8 +74,7 @@ example {K W : Type*} [SeminormedCommRing K]
   rw [Subsingleton.elim u 0, map_zero]
 
 /-- In `K ⊗[K] K`, `productSeminorm K K K (1 ⊗ₜ c + d ⊗ₜ 1) = ‖c + d‖`. -/
-example {K : Type*} [SeminormedCommRing K] [NormOneClass K] [IsUltrametricDist K]
-    [IsBoundedSMul K K] (c d : K) :
+example {K : Type*} [SeminormedCommRing K] [NormOneClass K] [IsUltrametricDist K] (c d : K) :
     productSeminorm K K K (1 ⊗ₜ[K] c + d ⊗ₜ[K] 1) = ‖c + d‖ := by
   rw [productSeminorm_eq_norm_lid]
   simp [add_comm c d]
@@ -84,7 +82,7 @@ example {K : Type*} [SeminormedCommRing K] [NormOneClass K] [IsUltrametricDist K
 /-- For `d = -c` with `‖c‖ ≠ 0`, `1 ⊗ₜ c + (-c) ⊗ₜ 1` has product seminorm `0` even though the
 displayed two-term presentation has positive maximum `max (‖1‖ * ‖c‖) (‖-c‖ * ‖1‖) = ‖c‖`. -/
 example {K : Type*} [SeminormedCommRing K] [NormOneClass K] [IsUltrametricDist K]
-    [IsBoundedSMul K K] {c : K} (hc : ‖c‖ ≠ 0) :
+    {c : K} (hc : ‖c‖ ≠ 0) :
     productSeminorm K K K (1 ⊗ₜ[K] c + (-c) ⊗ₜ[K] 1) = 0 ∧
       0 < max (‖(1 : K)‖ * ‖c‖) (‖-c‖ * ‖(1 : K)‖) := by
   refine ⟨?_, ?_⟩
@@ -99,7 +97,7 @@ section Completed
 
 /-- Tensoring the zero-dimensional space `Fin 0 → K` on the left gives
 `CompletedTensor.productSeminorm = 0` for every completed tensor. -/
-example {K W : Type*} [SeminormedCommRing K] [IsBoundedSMul K K]
+example {K W : Type*} [SeminormedCommRing K]
     [SeminormedAddCommGroup W] [Module K W] (z : CompletedTensor K (Fin 0 → K) W) :
     CompletedTensor.productSeminorm K (Fin 0 → K) W z = 0 :=
   (CompletedTensor.denseRange_toCompletion K (Fin 0 → K) W).induction_on z

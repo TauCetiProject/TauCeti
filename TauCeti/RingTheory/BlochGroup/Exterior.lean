@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.BlochGroup.InversionSymbol
 public import TauCeti.RingTheory.BlochGroup.Matsumoto
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Algebra.Ring.Card
 
 /-!
 # The exterior Bloch group
@@ -47,6 +50,7 @@ when every unit is a square, for instance over `ℂ`.
 * `TauCeti.mem_exteriorBlochGroup`: $z \in \tilde{B}(A)$ exactly when the exterior projection of
   `∂z` vanishes.
 * `TauCeti.blochGroup_le_exteriorBlochGroup`: $B(A) \le \tilde{B}(A)$.
+* `TauCeti.two_nsmul_mem_blochGroup_of_mem_exteriorBlochGroup`: $2\tilde{B}(A) \le B(A)$.
 * `TauCeti.map_mem_exteriorBlochGroup`: a ring homomorphism maps $\tilde{B}(A)$ into
   $\tilde{B}(B)$.
 * `TauCeti.exteriorBlochGroup.diagModTwo_diagClass`: the boundary of `ξ` is the diagonal class of
@@ -65,6 +69,10 @@ when every unit is a square, for instance over `ℂ`.
   square.
 * `TauCeti.exteriorBlochGroup_eq_top`: $\tilde{B}(A) = P(A)$ when the unit group of `A` is
   cyclic, for instance when `A` is a finite field.
+* `TauCeti.preBlochInvSubgroup_addSubgroupOf_eq_zmultiples`: over a field with `⟨-1⟩ ≠ 0`, the sums
+  of inversion symbols `⟨x⟩ = [x] + [x⁻¹]` in a subgroup of $\tilde{B}(F)$ containing `⟨-1⟩` are the
+  multiples of `⟨-1⟩`. If `|F| ≥ 4`, there are two of them
+  (`TauCeti.card_preBlochInvSubgroup_addSubgroupOf`).
 
 ## References
 
@@ -113,6 +121,13 @@ theorem map_mem_exteriorBlochGroup (f : A →+* B) {z : preBloch A}
     (hz : z ∈ exteriorBlochGroup A) : preBloch.map f z ∈ exteriorBlochGroup B := by
   rw [mem_exteriorBlochGroup] at hz ⊢
   rw [preBloch.boundary_map, toExterior_map, hz, map_zero]
+
+/-- Twice an element of the exterior Bloch group lies in the Bloch group: its boundary is a diagonal
+class `a ∧ a`, which is killed by two. -/
+theorem two_nsmul_mem_blochGroup_of_mem_exteriorBlochGroup {z : preBloch A}
+    (hz : z ∈ exteriorBlochGroup A) : 2 • z ∈ blochGroup A := by
+  obtain ⟨a, ha⟩ := (toExterior_eq_zero_iff _).1 (mem_exteriorBlochGroup.1 hz)
+  rw [mem_blochGroup, map_nsmul, ← ha, diag_apply, two_nsmul_mk_self]
 
 namespace exteriorBlochGroup
 
@@ -297,5 +312,61 @@ vanishes. -/
 theorem exteriorBlochGroup_eq_top [IsCyclic Aˣ] : exteriorBlochGroup A = ⊤ :=
   eq_top_iff.2 fun z _ ↦ by
     rw [mem_exteriorBlochGroup, toExterior_eq_zero_of_isAddCyclic, LinearMap.zero_apply]
+
+/-! ### Inversion symbols in the exterior Bloch group -/
+
+section InversionSymbol
+
+variable {F : Type*} [Field F]
+
+/-- Let `F` be a field with `⟨-1⟩ ≠ 0`. The sums of inversion symbols `⟨x⟩ = [x] + [x⁻¹]` lying in a
+subgroup `K` of the exterior Bloch group that contains `⟨-1⟩`, such as the Bloch group, are the
+multiples of `⟨-1⟩`. -/
+theorem preBlochInvSubgroup_addSubgroupOf_eq_zmultiples (h : preBlochInvSymbol (-1 : F) ≠ 0)
+    {K : AddSubgroup (preBloch F)} (hK : preBlochInvSymbol (-1 : F) ∈ K)
+    (hKB : K ≤ exteriorBlochGroup F) :
+    (preBlochInvSubgroup F).addSubgroupOf K = AddSubgroup.zmultiples ⟨_, hK⟩ := by
+  rw [AddSubgroup.zmultiples_eq_addSubgroupOf]
+  refine le_antisymm (fun z hz ↦ ?_) (AddSubgroup.addSubgroupOf_mono K
+    (AddSubgroup.zmultiples_le_of_mem (preBlochInvSymbol_mem_preBlochInvSubgroup _)))
+  rw [AddSubgroup.mem_addSubgroupOf] at hz ⊢
+  by_cases hF : 4 ≤ ENat.card F
+  · rw [← range_preBlochInvSymbolHom hF] at hz
+    obtain ⟨u, hu⟩ := hz
+    have htwo (v : Additive Fˣ) : preBlochInvSymbolHom F hF (2 • v) = 0 := by
+      rw [map_nsmul, preBlochInvSymbolHom_apply, two_nsmul_preBlochInvSymbol hF]
+    have hneg : preBlochInvSymbolHom F hF (ofMul (-1)) = preBlochInvSymbol (-1) := by simp
+    -- The exterior boundary of `⟨u⟩` is `u ∧ (-u) = u ∧ (-1)`, and `-1` is not a square.
+    have hwedge : toExterior ℤ _ (mk ℤ _ u (ofMul (-1))) = 0 := by
+      have hz := mem_exteriorBlochGroup.1 (hKB z.property)
+      rwa [← hu, preBlochInvSymbolHom_apply, preBloch.boundary_preBlochInvSymbol, ← mul_neg_one,
+        ofMul_mul, ofMul_toMul, map_add, map_add, toExterior_mk_self, zero_add] at hz
+    rw [← hu]
+    rcases exists_eq_two_nsmul_or_exists_sub_eq_two_nsmul hwedge
+      (fun ⟨v, hv⟩ ↦ h (by rw [← hneg, hv, htwo])) with ⟨v, rfl⟩ | ⟨v, hv⟩
+    · rw [htwo]
+      exact zero_mem _
+    · rw [eq_add_of_sub_eq hv, map_add, htwo, zero_add, hneg]
+      exact AddSubgroup.mem_zmultiples _
+  · -- Every element of `F` is `0`, `1` or `-1`, and `⟨0⟩ = ⟨1⟩ = 0`.
+    refine preBlochInvSubgroup_le_iff.2 (fun x ↦ ?_) hz
+    rcases eq_or_ne x 0 with rfl | hx0
+    · simp
+    rcases eq_or_ne x 1 with rfl | hx1
+    · simp
+    rcases eq_or_ne x (-1) with rfl | hx
+    · exact AddSubgroup.mem_zmultiples _
+    exact absurd (four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one hx0 hx1 hx) hF
+
+/-- Let `F` have at least four elements. If `⟨-1⟩ ≠ 0`, every subgroup of the exterior Bloch group
+that contains `⟨-1⟩` contains exactly two sums of inversion symbols, namely `0` and `⟨-1⟩`. -/
+theorem card_preBlochInvSubgroup_addSubgroupOf (hF : 4 ≤ ENat.card F)
+    (h : preBlochInvSymbol (-1 : F) ≠ 0) {K : AddSubgroup (preBloch F)}
+    (hK : preBlochInvSymbol (-1 : F) ∈ K) (hKB : K ≤ exteriorBlochGroup F) :
+    Nat.card ((preBlochInvSubgroup F).addSubgroupOf K) = 2 := by
+  rw [preBlochInvSubgroup_addSubgroupOf_eq_zmultiples h hK hKB, Nat.card_zmultiples,
+    AddSubgroup.addOrderOf_mk, addOrderOf_eq_prime (two_nsmul_preBlochInvSymbol hF _) h]
+
+end InversionSymbol
 
 end TauCeti

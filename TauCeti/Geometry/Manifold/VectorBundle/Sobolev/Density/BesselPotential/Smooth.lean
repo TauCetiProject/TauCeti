@@ -34,6 +34,8 @@ of the Schwartz reconstructions gives density of the smooth sections.
 * `TauCeti.SquareChartPartition.ofContMDiffSection`: the canonical linear map of smooth sections
   into the distributional Sobolev space.
 * `TauCeti.SquareChartPartition.denseRange_ofContMDiffSection`: that map has dense range.
+* `TauCeti.SquareChartPartition.eq_of_forall_ofContMDiffSection`: continuous functions on
+  `H^s × H^t` are determined by their values on pairs of smooth sections.
 -/
 
 public section
@@ -125,5 +127,17 @@ theorem denseRange_ofContMDiffSection (s : ℝ) : DenseRange (A.ofContMDiffSecti
     refine ⟨u, A.toDistribution_injective s ?_⟩
     simpa only [toDistribution_ofContMDiffSection, sobolevReconstruction_toBesselPotentialSpaceCLM,
       toDistribution_ofMemSobolev] using hu.symm
+
+/-- Two continuous functions on `H^s × H^t` that agree on pairs of smooth sections are equal. -/
+theorem eq_of_forall_ofContMDiffSection {κ : Type*} [Fintype κ]
+    (C : SquareChartPartition κ I (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x)) {s t : ℝ}
+    {X : Type*} [TopologicalSpace X] [T2Space X] {f f' : A.sobolevSpace s → C.sobolevSpace t → X}
+    (hf : Continuous fun p : A.sobolevSpace s × C.sobolevSpace t ↦ f p.1 p.2)
+    (hf' : Continuous fun p : A.sobolevSpace s × C.sobolevSpace t ↦ f' p.1 p.2)
+    (hff' : ∀ φ ψ : Cₛ^∞⟮I; G, W⟯, f (A.ofContMDiffSection s φ) (C.ofContMDiffSection t ψ) =
+      f' (A.ofContMDiffSection s φ) (C.ofContMDiffSection t ψ))
+    (u : A.sobolevSpace s) (v : C.sobolevSpace t) : f u v = f' u v :=
+  congrFun (((A.denseRange_ofContMDiffSection s).prodMap
+    (C.denseRange_ofContMDiffSection t)).equalizer hf hf' (funext fun p ↦ hff' p.1 p.2)) (u, v)
 
 end TauCeti.SquareChartPartition

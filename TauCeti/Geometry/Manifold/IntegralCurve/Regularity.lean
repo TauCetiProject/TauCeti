@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Analysis.ODE.Regularity
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.IntegralCurve.Velocity
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Regularity of integral curves on parameter sets
@@ -22,12 +24,18 @@ within-set ODE regularity theorem then gives `C^(n + 1)` regularity. Applied to 
 spray, this removes the separate regularity assumption on the projected curve in the spray
 characterization of geodesics.
 
+Let `σ` be an integral curve of `X` on a parameter set with unique derivatives, and let `f` be a
+map. If `X` is continuous and `df X` is, along `σ`, a tangent field along `f` which is `C¹` at the
+points of `σ`, then `f ∘ σ` is `C²`, also where the curve meets the boundary.
+
 ## Main results
 
 * `TauCeti.Manifold.contMDiffOn_succ_of_isMIntegralCurveOn`: regularity on arbitrary parameter sets.
 * `TauCeti.Manifold.contMDiffAt_two_of_isMIntegralCurveAt`: local `C²` regularity.
 * `TauCeti.Manifold.contMDiff_succ_of_isMIntegralCurve` and
   `TauCeti.Manifold.contMDiff_of_isMIntegralCurve`: all-time finite-order and smooth regularity.
+* `TauCeti.Manifold.contMDiffOn_comp_of_isMIntegralCurveOn`: `C²` regularity of the image of an
+  integral curve under a map.
 
 ## References
 
@@ -119,6 +127,8 @@ theorem contMDiffOn_two_of_isMIntegralCurveOn [BoundarylessManifold I M] [IsMani
   contMDiffOn_succ_of_isMIntegralCurveOn 1 hγ
     (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hv
 
+section Boundaryless
+
 variable [BoundarylessManifold I M]
 
 /-- A local integral curve on a boundaryless manifold is `C²` at its initial parameter if the
@@ -166,5 +176,51 @@ theorem contMDiff_of_isMIntegralCurve [IsManifold I ∞ M]
     (by exact_mod_cast le_top)
   exact (contMDiff_succ_of_isMIntegralCurve n hγ (hv.of_le (by exact_mod_cast le_top))).of_le
     (by exact_mod_cast Nat.le_succ n)
+
+end Boundaryless
+
+/-! ### Images of integral curves -/
+
+section Image
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
+  {f : N → M} {X : Π y : N, TangentSpace J y} {σ : ℝ → N} {s : Set ℝ}
+
+/-- Let `σ` be an integral curve, on a set with unique derivatives, of a vector field `X` which is
+continuous at the points of `σ`, and let `df X = V` along `σ` for a tangent field `V` along `f`
+which is `C¹` at the points of `σ`. Then `f ∘ σ` is `C²`. -/
+theorem contMDiffOn_comp_of_isMIntegralCurveOn [IsManifold I 2 M] [IsManifold J 1 N]
+    {V : ∀ y, TangentSpace I (f y)}
+    (hσ : IsMIntegralCurveOn σ X s) (hs : UniqueDiffOn ℝ s)
+    (hX : ∀ t ∈ s, ContinuousAt (T% X) (σ t))
+    (hV : ∀ t ∈ s, ContMDiffAt J I.tangent 1
+      (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (f y) (V y)) (σ t))
+    (hfX : ∀ t ∈ s, mfderiv J I f (σ t) (X (σ t)) = V (σ t)) :
+    ContMDiffOn 𝓘(ℝ, ℝ) I 2 (f ∘ σ) s := by
+  have hσd : MDifferentiableOn 𝓘(ℝ, ℝ) J σ s := fun t ht ↦ (hσ t ht).mdifferentiableWithinAt
+  have hf (t : ℝ) (ht : t ∈ s) : MDifferentiableAt J I f (σ t) :=
+    ((mdifferentiableAt_totalSpace_iff I _).mp ((hV t ht).mdifferentiableAt one_ne_zero)).1
+  -- The velocity of `σ` is continuous, so `σ` is `C¹`.
+  have hσ1 : ContMDiffOn 𝓘(ℝ, ℝ) J 1 σ s := by
+    have h := hσd.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 0) <| by
+      rw [contMDiffOn_zero_iff]
+      refine ContinuousOn.congr (f := fun t ↦ (T% X) (σ t))
+        (fun t ht ↦ (hX t ht).comp_continuousWithinAt (hσ t ht).continuousWithinAt) fun t ht ↦ ?_
+      rw [curveVelocityLiftWithin_apply,
+        curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) (hs t ht)]
+    simpa using h
+  -- The velocity `V ∘ σ` of `f ∘ σ` is then `C¹`.
+  have h := MDifferentiableOn.contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (I := I)
+    (n := 1) (fun t ht ↦ (hf t ht).comp_mdifferentiableWithinAt t (hσd t ht)) <| by
+      refine ContMDiffOn.congr
+        (fun t ht ↦ (hV t ht).comp_contMDiffWithinAt t (hσ1 t ht)) fun t ht ↦ ?_
+      rw [curveVelocityLiftWithin_apply,
+        curveVelocityWithin_comp_of_isMIntegralCurveOn hσ (hs t ht) ht (hf t ht), hfX t ht]
+      rfl
+  simpa [one_add_one_eq_two] using h
+
+end Image
 
 end TauCeti.Manifold

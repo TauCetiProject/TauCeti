@@ -121,7 +121,7 @@ theorem gaussianKernel_comp {c v c' v' : ℝ} (hv : 0 ≤ v) (hv' : 0 ≤ v') :
   have hmap : (gaussianKernel c v x).map (fun y ↦ c' • y) =
       multivariateGaussian (c' • c • x) (c' ^ 2 • v • (1 : Matrix ι ι ℝ)) := by
     simpa only [zero_add, gaussianKernel_apply] using
-      map_add_smul_multivariateGaussian (c • x) hS 0 c'
+      map_add_smul_multivariateGaussian (c • x) (v • 1) 0 c'
   -- Gaussian convolution adds the means and the covariances.
   rw [Kernel.comp_apply, hbind, hmap, multivariateGaussian_conv_multivariateGaussian _ _
     (hS.smul (sq_nonneg c')) (Matrix.PosSemidef.one.smul hv'), gaussianKernel_apply, add_zero,

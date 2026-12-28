@@ -62,6 +62,7 @@ their generators, in increasing order, generate a monochromatic `(m, p, c)`-set.
 * `TauCeti.mpcRowMonoNumber_zero_left`: `mpcRowMonoNumber (m + 1) 0 c κ = c` for nonempty `κ`.
 * `TauCeti.mpcRowMonoNumber_succ_le`:
   `mpcRowMonoNumber (m + 1) p c κ ≤ c * vdWNumber (2 * m * p * mpcRowMonoNumber m p c κ + 1) κ`.
+  Check: `TauCeti.mpcRowMonoNumber_two_one_one_fin_two_le`, the case `(2, 1, 1)` with two colours.
 * `TauCeti.IsMPCRowMonoBound.isMPCBound`: for finitely many colours, a row-monochromatic
   `(M, p, c)` bound with `Nat.card κ * m < M` is an `(m + 1, p, c)` bound.
 * `TauCeti.isMPCBound_iff_mpcNumber_le`: for finitely many colours and `c ≥ 1`,
@@ -345,7 +346,7 @@ theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
   · exact (mpcRowMonoNumber_succ_zero m p κ).trans_le (Nat.zero_le _)
   rcases finite_or_infinite κ with hκ | hκ
   · exact (((isMPCRowMonoBound_iff_mpcRowMonoNumber_le hc).2 le_rfl).succ hc
-      (isVdWBound_iff_vdWNumber_le.2 le_rfl)).mpcRowMonoNumber_le
+      (isVdWBound_vdWNumber _ κ)).mpcRowMonoNumber_le
   -- For infinitely many colours the number is `c` or `0`, and `vdWNumber 1 κ = 1`.
   rcases m with _ | m
   · simp
@@ -355,6 +356,11 @@ theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
     Set.eq_empty_of_forall_notMem fun _ hn ↦ not_isMPCRowMonoBound_of_infinite hp hn
   rw [mpcRowMonoNumber_eq_sInf, hS, Nat.sInf_empty]
   exact Nat.zero_le _
+
+/-- Check: with two colours, the row-monochromatic `(2, 1, 1)` number is at most `vdWNumber 3`. -/
+theorem mpcRowMonoNumber_two_one_one_fin_two_le :
+    mpcRowMonoNumber 2 1 1 (Fin 2) ≤ vdWNumber 3 (Fin 2) := by
+  simpa [mpcRowMonoNumber_one] using mpcRowMonoNumber_succ_le (κ := Fin 2) 1 1 1
 
 /-! ### Monochromatic `(m, p, c)`-sets: Deuber's theorem -/
 

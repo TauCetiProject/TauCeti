@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.VectorBundle.Constructions
 public import TauCeti.Algebra.Exact.Split
 public import TauCeti.Topology.VectorBundle.Hom
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Splitting exact sequences of vector bundles

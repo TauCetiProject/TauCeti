@@ -146,17 +146,17 @@ theorem totalSpaceHomeomorph_mk_complexFrame (J : ContMDiffAlmostComplexStructur
   rw [Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply, complexFrame_apply,
     ContinuousLinearEquiv.apply_symm_apply]
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] in
 /-- Complex frames take the same value in the total space of `(TM, J)` wherever the real frames
 they come from take the same value in the tangent bundle. -/
 theorem mk_complexFrame_eq_mk_complexFrame (J : ContMDiffAlmostComplexStructure I n M)
-    [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)] {b b' : M}
-    {χ : G ≃L[ℝ] TangentSpace I b} {χ' : G ≃L[ℝ] TangentSpace I b'}
+    {b b' : M} {χ : G ≃L[ℝ] TangentSpace I b} {χ' : G ≃L[ℝ] TangentSpace I b'}
     (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (hχ' : ∀ v, χ' (Complex.I • v) = J b' (χ' v))
     {v v' : G} (h : (⟨b, χ v⟩ : TangentBundle I M) = ⟨b', χ' v'⟩) :
     TotalSpace.mk' G b (J.complexFrame χ hχ v) =
       TotalSpace.mk' G b' (J.complexFrame χ' hχ' v') := by
-  refine (J.toContinuousComplexStructure.totalSpaceHomeomorph G).injective ?_
-  rw [totalSpaceHomeomorph_mk_complexFrame, totalSpaceHomeomorph_mk_complexFrame, h]
+  obtain rfl : b = b' := congrArg TotalSpace.proj h
+  rw [complexFrame_apply, complexFrame_apply, TotalSpace.mk_inj.1 h]
 
 /-- A family of complex frames along a map `f` is continuous into the total space of `(TM, J)`
 when the real frames it comes from are continuous into the tangent bundle. -/

@@ -29,25 +29,26 @@ variable (p : ℕ) [Fact p.Prime]
 example {Aplus : Subring ℚ_[p]} (h : IsRingOfIntegralElements Aplus) :
     IsAdic (Ideal.span {(p : Aplus)}) := by
   exact Aplus.isAdic_span_singleton_of_isOpen_of_isBounded h.isOpen h.isBounded
-    (by simpa using Padic.isPseudoUniformizer_p (p := p)) (p : Aplus).property
+    (by simpa using Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]) (p : Aplus).property
 
 /-- Completeness holds for the same prime and the same arbitrary plus ring. -/
 example {Aplus : Subring ℚ_[p]} (h : IsRingOfIntegralElements Aplus) :
     IsAdicComplete (Ideal.span {(p : Aplus)}) Aplus :=
-  h.isAdicComplete_span_singleton _ (by simpa using Padic.isPseudoUniformizer_p (p := p))
+  h.isAdicComplete_span_singleton _
+    (by simpa using Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p])
 
 /-- Inverting `p` in that plus ring recovers `ℚ_p`, on its existing scalar structure. -/
 example {Aplus : Subring ℚ_[p]} (h : IsRingOfIntegralElements Aplus) :
     IsLocalization.Away (p : Aplus) ℚ_[p] :=
   Aplus.isLocalizationAway_of_isOpen h.isOpen _
-    (by simpa using (Padic.isPseudoUniformizer_p (p := p)).isTopologicallyNilpotent)
-    (by simpa using (Padic.isPseudoUniformizer_p (p := p)).isUnit)
+    (by simpa using (Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]).isTopologicallyNilpotent)
+    (by simpa using (Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]).isUnit)
 
 /-- The prime is not invertible in any plus ring of `ℚ_p`. -/
 example {Aplus : Subring ℚ_[p]} (h : IsRingOfIntegralElements Aplus) :
     ¬ IsUnit (p : Aplus) :=
   h.not_isUnit_of_isTopologicallyNilpotent (a := (p : Aplus))
-    (by simpa using (Padic.isPseudoUniformizer_p (p := p)).isTopologicallyNilpotent)
+    (by simpa using (Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]).isTopologicallyNilpotent)
 
 /-- Zero is another topologically nilpotent nonunit, without a pseudouniformiser hypothesis. -/
 example {Aplus : Subring ℚ_[p]} (h : IsRingOfIntegralElements Aplus) :

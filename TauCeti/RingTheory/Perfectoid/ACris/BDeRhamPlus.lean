@@ -37,6 +37,10 @@ from `A_cris`, the `p`-adic completion of the divided-power envelope of `ξ`, to
   particular (`TauCeti.Perfectoid.ACris.toBDeRhamPlus_cyclotomicLogarithm`) it sends the
   crystalline period `log [ε]` to the de Rham period `t`.
 * `PreTilt.bDeRhamLogarithm_eq_mul`: consequently the de Rham logarithm is `ℤ_p`-linear.
+* `TauCeti.Perfectoid.BCrisPlus.toBDeRhamPlus`: the map `B⁺_cris → B_dR⁺` obtained by inverting
+  `p`; it sends the crystalline period `log[ε]` to the de Rham period `log[ε]`
+  (`TauCeti.Perfectoid.BCrisPlus.toBDeRhamPlus_bCrisPlusPeriod`) whenever `ξ = xi p ε` generates
+  the kernel of `θ`.
 
 ## References
 
@@ -240,6 +244,59 @@ theorem toBDeRhamPlus_cyclotomicLogarithm (ε : PreTilt 𝒪[C] p)
 end PerfectoidField
 
 end TauCeti.Perfectoid.ACris
+
+namespace TauCeti.Perfectoid.BCrisPlus
+
+open scoped ACris
+
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
+  [IsAdicComplete (span {(p : R)}) R]
+
+section General
+
+variable {ξ : _root_.WittVector p (PreTilt R p)} (hξ : fontaineTheta R p ξ = 0)
+  (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
+    [(p : _root_.WittVector p (PreTilt R p)), ξ])
+
+/-- **The map `B⁺_cris → B_dR⁺`**, for an element `ξ` of `A_inf` killed by Fontaine's `θ` such
+that `(p, ξ)` is a weakly regular pair: the map `A_cris → B_dR⁺`
+(`TauCeti.Perfectoid.ACris.toBDeRhamPlus`) with `p` inverted. -/
+noncomputable def toBDeRhamPlus : BCrisPlus p ξ →+* BDeRhamPlus R p :=
+  IsLocalization.Away.lift (p : ACris p ξ) (g := ACris.toBDeRhamPlus hξ hreg) <| by
+    rw [map_natCast, ← map_natCast (algebraMap ℚ (BDeRhamPlus R p))]
+    exact (Ne.isUnit (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)).map _
+
+/-- `B⁺_cris → B_dR⁺` extends `A_cris → B_dR⁺`. -/
+@[simp]
+theorem toBDeRhamPlus_algebraMap (x : ACris p ξ) :
+    toBDeRhamPlus hξ hreg (algebraMap _ _ x) = ACris.toBDeRhamPlus hξ hreg x :=
+  IsLocalization.Away.lift_eq _ _ x
+
+/-- `B⁺_cris → B_dR⁺` is the only ring homomorphism extending `A_cris → B_dR⁺`. -/
+theorem eq_toBDeRhamPlus {f : BCrisPlus p ξ →+* BDeRhamPlus R p}
+    (hf : ∀ x, f (algebraMap (ACris p ξ) _ x) = ACris.toBDeRhamPlus hξ hreg x) :
+    f = toBDeRhamPlus hξ hreg :=
+  IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p ξ))
+    (RingHom.ext fun x ↦ by simp [hf])
+
+end General
+
+/-- **`B⁺_cris → B_dR⁺` preserves the cyclotomic period.** If `ξ = xi p ε` generates the kernel of
+`θ`, the map `B⁺_cris → B_dR⁺` sends the crystalline period `log[ε]` to the de Rham period
+`log[ε]`. -/
+theorem toBDeRhamPlus_bCrisPlusPeriod {ε : PreTilt R p}
+    [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
+    (hker : RingHom.ker (fontaineTheta R p) = span {xi p ε}) (hξ : fontaineTheta R p (xi p ε) = 0)
+    (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
+      [(p : _root_.WittVector p (PreTilt R p)), xi p ε]) :
+    toBDeRhamPlus hξ hreg (bCrisPlusPeriod p ε) =
+      PreTilt.bDeRhamLogarithm ε (PreTilt.untilt_eq_one_of_fontaineTheta_xi_eq_zero hξ) := by
+  rw [bCrisPlusPeriod_def, toBDeRhamPlus_algebraMap,
+    ← logTeichmuller_eq_cyclotomicLogarithm p
+      (PreTilt.untilt_eq_one_of_fontaineTheta_xi_eq_zero hξ) hker]
+  exact ACris.toBDeRhamPlus_logTeichmuller _ _ hker ε _
+
+end TauCeti.Perfectoid.BCrisPlus
 
 namespace PreTilt
 

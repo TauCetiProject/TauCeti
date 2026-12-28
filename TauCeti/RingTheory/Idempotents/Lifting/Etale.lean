@@ -13,6 +13,7 @@ import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RingTheory.Etale.FieldPoint
 import TauCeti.RingTheory.Idempotents.Polynomial
 import TauCeti.RingTheory.Polynomial.Monic.Roots
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Lifting idempotents along étale neighbourhoods
@@ -98,11 +99,7 @@ theorem exists_etale_isIdempotentElem_map_eq_one_tmul {a : R} (ha : IsIntegral A
       (by simp [f, aeval_def, hga])
   have hmap (p : B[X]) : Algebra.TensorProduct.map φ (.id A R) (aeval x p) =
       aeval ((1 : K) ⊗ₜ[A] a) (p.map (φ : B →+* K)) := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => simp only [map_add, Polynomial.map_add, hp, hq]
-    | monomial n b =>
-      simp [x, aeval_monomial, Algebra.TensorProduct.algebraMap_apply,
-        Algebra.TensorProduct.tmul_pow]
+    simpa [x] using Algebra.TensorProduct.map_aeval_eq_aeval_map φ p x
   refine ⟨B, _, _, ‹_›, φ, aeval x (s * u'), ?_, ?_⟩
   · have h : s * u' * (s * u') = s * u' - s * t * f.map (algebraMap A B) := by
       rw [hfac]; linear_combination (s * u') * hst

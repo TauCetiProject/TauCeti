@@ -18,10 +18,12 @@ This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive cou
 `MeasureTheory.Measure.convolutionPower`, using the corresponding convolution operations from
 Mathlib. The lemma `mconvolutionPower_succ_of_not_sfinite` records vanishing when the measure is
 not s-finite.
-Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
+Both powers preserve s-finiteness, finiteness, probability, and being zero or a probability measure.
+The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
 `mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their additive
-counterparts. The masses of sets are supermultiplicative along convolution powers
+counterparts. The type tag `Additive` carries multiplicative powers to additive ones
+(`map_ofMul_mconvolutionPower`). The masses of sets are supermultiplicative along convolution powers
 (`mconvolutionPower_apply_mul_mconvolutionPower_apply_le`, `apply_pow_le_mconvolutionPower`), in
 particular the masses of points
 (`mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le`,
@@ -65,6 +67,21 @@ theorem mconvolutionPower_zero (μ : Measure α) : μ.mconvolutionPower 0 = Meas
 theorem mconvolutionPower_succ (μ : Measure α) (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ.mconvolutionPower n ∗ₘ μ := (rfl)
 
+/-- The type tag `Additive.ofMul` carries the multiplicative convolution powers of a measure to the
+additive convolution powers of its pushforward. Theorems on additive convolution powers thus apply
+to products in a monoid, which need not be commutative. -/
+theorem map_ofMul_mconvolutionPower (μ : Measure α) (n : ℕ) :
+    (μ.mconvolutionPower n).map Additive.ofMul = (μ.map Additive.ofMul).convolutionPower n := by
+  -- `Additive α` is `α` with the same σ-algebra, and its addition is the multiplication of `α`. So
+  -- `Additive.ofMul` is the identity map, and the two recursions agree by definition.
+  have hid (ν : Measure α) : ν.map Additive.ofMul = (show Measure (Additive α) from ν) :=
+    Measure.map_id
+  rw [hid, hid]
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    exact congrArg (fun ν : Measure (Additive α) ↦ ν ∗ (show Measure (Additive α) from μ)) ih
+
 /-- A successor convolution power vanishes when its measure is not s-finite. -/
 @[to_additive convolutionPower_succ_of_not_sfinite
   /-- A successor convolution power vanishes when its measure is not s-finite. -/]
@@ -104,6 +121,22 @@ instance isProbabilityMeasure_mconvolutionPower (μ : Measure α) [IsProbability
   induction n with
   | zero => simp only [mconvolutionPower_zero]; infer_instance
   | succ n ih => simp only [mconvolutionPower_succ]; infer_instance
+
+/-- Multiplicative convolution powers of a probability measure or of the zero measure are
+probability measures or the zero measure: the powers of positive order of the zero measure vanish,
+and its zeroth power is the point mass at `1`. -/
+@[to_additive isZeroOrProbabilityMeasure_convolutionPower
+  /-- Additive convolution powers of a probability measure or of the zero measure are probability
+  measures or the zero measure: the powers of positive order of the zero measure vanish, and its
+  zeroth power is the point mass at `0`. -/]
+instance isZeroOrProbabilityMeasure_mconvolutionPower (μ : Measure α)
+    [IsZeroOrProbabilityMeasure μ] (n : ℕ) :
+    IsZeroOrProbabilityMeasure (μ.mconvolutionPower n) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · cases n with
+    | zero => rw [mconvolutionPower_zero]; infer_instance
+    | succ n => rw [mconvolutionPower_succ, mconv_zero]; infer_instance
+  · infer_instance
 
 end
 

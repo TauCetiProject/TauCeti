@@ -15,6 +15,7 @@ public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
 # Limits and the functor induced on sheaves
@@ -24,7 +25,9 @@ If a functor `F : A ⥤ B` preserves limits of shape `K`, then so does the induc
 (`CategoryTheory.Sheaf.preservesLimitsOfShape_sheafCompose`), since limits of sheaves are computed
 on the underlying presheaves (Mathlib's `CategoryTheory.Sites.Limits`).
 Dually, `sheafCompose J F` preserves those colimits of shape `K` that are computed sectionwise
-and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`).
+and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`). If `F`
+preserves sheafification, it is enough that `F` preserves colimits of shape `K`
+(`CategoryTheory.Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification`).
 
 Sheafifying sectionwise composition also preserves finite limits when the coefficient functor
 does (`CategoryTheory.Sheaf.preservesFiniteLimits_composeAndSheafify`), and so does the constant
@@ -43,9 +46,10 @@ sheaves applies the two morphisms in turn (`CategoryTheory.Sheaf.comp_hom_app_ap
 
 For sheaves of types, the sections of a binary product `F ⨯ G` over `W` are pairs of sections:
 any sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`
-(`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). On such pairs of sections, a tensor product of
-morphisms, the braiding and the associator of the cartesian monoidal structure act componentwise
-(`CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
+(`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). On such pairs of sections, restriction, a tensor
+product of morphisms, the braiding and the associator of the cartesian monoidal structure act
+componentwise (`CategoryTheory.Sheaf.tensorObj_map_apply`,
+`CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
 `CategoryTheory.Sheaf.associator_hom_app_apply`). For sheaves of abelian groups, the sections of the
 point of a limit fan over `U` are the families of sections of the factors over `U`, through the
 projections of the fan (`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
@@ -135,11 +139,25 @@ theorem preservesColimitsOfShape_of_presheafToSheaf_comp {A B K : Type*} [Catego
     let e : (D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A ≅ D :=
       Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft D (sheafificationNatIso J A).symm ≪≫
         D.rightUnitor
-    have h := colimit.isColimit (D ⋙ sheafToPresheaf J A)
     have : PreservesColimit ((D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A) T :=
-      preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves (presheafToSheaf J A) h)
-        (isColimitOfPreserves (presheafToSheaf J A ⋙ T) h)
+      TauCeti.preservesColimit_comp_of_preservesColimit (presheafToSheaf J A) T
     exact preservesColimit_of_iso_diagram T e
+
+variable {J} in
+/-- If `F` preserves sheafification and colimits of shape `K`, then the induced functor on sheaves
+preserves colimits of shape `K`. Unlike `preservesColimitsOfShape_sheafCompose`, this does not ask
+that colimits of sheaves be computed sectionwise. -/
+theorem
+    _root_.CategoryTheory.Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
+    {A B : Type*}
+    [Category* A] [Category* B] [HasWeakSheafify J A] [HasWeakSheafify J B] (F : A ⥤ B)
+    [J.PreservesSheafification F] [J.HasSheafCompose F] (K : Type*) [Category* K]
+    [HasColimitsOfShape K A] [PreservesColimitsOfShape K F] :
+    PreservesColimitsOfShape K (sheafCompose J F) := by
+  have : PreservesColimitsOfShape K (presheafToSheaf J A ⋙ sheafCompose J F) :=
+    preservesColimitsOfShape_of_natIso (sheafComposeNatIso J F
+      (sheafificationAdjunction J A) (sheafificationAdjunction J B))
+  exact preservesColimitsOfShape_of_presheafToSheaf_comp _
 
 section ColimitComparison
 
@@ -213,6 +231,12 @@ theorem exists_fst_eq_snd_eq {F G : Sheaf J (Type w)} {W : C} (a : F.obj.obj (op
 section CartesianSections
 
 variable {J} {F F' K K' L : Sheaf J (Type w)}
+
+/-- Restricting a pair of sections restricts both components. -/
+lemma tensorObj_map_apply (F K : Sheaf J (Type w)) {U V : Cᵒᵖ} (f : U ⟶ V)
+    (x : (F ⊗ K).obj.obj U) :
+    (F ⊗ K).obj.map f x = (F.obj.map f x.1, K.obj.map f x.2) :=
+  rfl
 
 /-- A tensor product of morphisms of sheaves of sets acts componentwise on sections. -/
 lemma tensorHom_hom_app_apply (f : F ⟶ F') (g : K ⟶ K') {U : Cᵒᵖ}
