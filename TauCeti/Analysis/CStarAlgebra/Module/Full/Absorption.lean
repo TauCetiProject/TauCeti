@@ -154,16 +154,13 @@ theorem IsFull.exists_adjoint_comp_self_eq_id_standardModule_hilbertSum (hE : Is
     ∃ W : AdjointableMap Aᵐᵒᵖ (standardModule A) (hilbertSum Aᵐᵒᵖ fun _ : ℕ ↦ E),
       W.adjoint.comp W = .id Aᵐᵒᵖ (standardModule A) := by
   obtain ⟨V, hV⟩ := hE.exists_adjoint_comp_self_eq_id_hilbertSum hA
-  -- `ℓ²(ℓ²(E)) ≅ ℓ²(E)`, through the pairing function
-  let U : CStarModuleUnitary Aᵐᵒᵖ (hilbertSum Aᵐᵒᵖ fun _ : ℕ ↦ hilbertSum Aᵐᵒᵖ fun _ : ℕ ↦ E)
-      (hilbertSum Aᵐᵒᵖ fun _ : ℕ ↦ E) :=
-    (hilbertSum.sigmaUnitary Aᵐᵒᵖ fun _ _ : ℕ ↦ E).symm.trans
-      (hilbertSum.reindex Aᵐᵒᵖ (fun _ : Σ _ : ℕ, ℕ ↦ E)
-        ((Equiv.sigmaEquivProd ℕ ℕ).trans Nat.pairEquiv))
   have hW := hilbertSum.adjoint_map_comp_map_eq_id (T := fun _ : ℕ ↦ V) (fun _ ↦ le_rfl) fun _ ↦ hV
-  refine ⟨U.toAdjointableMap.comp (hilbertSum.map (fun _ : ℕ ↦ V) fun _ ↦ le_rfl), ?_⟩
+  -- `ℓ²(ℓ²(E)) ≅ ℓ²(E)`, through the pairing function
+  refine ⟨(hilbertSum.natUnitary Aᵐᵒᵖ E).toAdjointableMap.comp
+    (hilbertSum.map (fun _ : ℕ ↦ V) fun _ ↦ le_rfl), ?_⟩
   rw [AdjointableMap.adjoint_comp, AdjointableMap.comp_assoc, ← AdjointableMap.comp_assoc _ _
-    (hilbertSum.map _ _), U.adjoint_toAdjointableMap_comp_self, AdjointableMap.id_comp, hW]
+    (hilbertSum.map _ _), CStarModuleUnitary.adjoint_toAdjointableMap_comp_self,
+    AdjointableMap.id_comp, hW]
 
 /-- **The countable Hilbert sum of a full countably generated module is the standard module.** Let
 `A` be a σ-unital C⋆-algebra and `E` a complete, full, countably generated right Hilbert `A`-module.

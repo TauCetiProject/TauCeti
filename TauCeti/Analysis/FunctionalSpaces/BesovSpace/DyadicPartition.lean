@@ -44,7 +44,9 @@ these sum to `u`. So `B^s_{p,q}` is a retract of `ℓ^q(ℕ, Lᵖ)` through any 
 * `TauCeti.BesovSpace.exists_norm_weightedDyadicBlocks_apply_le`,
   `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_of_tendsto` and
   `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_iff`: the comparison of single blocks, and
-  the independence of their decay from the partition.
+  the independence of their decay from the partition, with
+  `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_iff_tendsto_norm_block` for the comparison
+  with the blocks that define the Besov space.
 * `TauCeti.BesovSpace.ofWeightedDyadicBlocks`: the synthesis map `ℓ^q(ℕ, Lᵖ) → B^s_{p,q}` of a
   dyadic family, given by the series `TauCeti.BesovSpace.hasSum_ofWeightedDyadicBlocks` and bounded
   uniformly in `p` and `q` (`TauCeti.BesovSpace.exists_norm_ofWeightedDyadicBlocks_le`).
@@ -227,6 +229,17 @@ theorem weightedDyadicBlocks_eq_iff (hψ : IsDyadicFamily ψ) {u : BesovSpace F 
   ⟨fun h j ↦ h ▸ coe_weightedDyadicBlocks_apply hψ u j,
     fun h ↦ lp_ext fun j ↦ (coe_weightedDyadicBlocks_apply hψ u j).trans (h j).symm⟩
 
+/-- If the block `ψⱼ(D) u` is the `Lᵖ` function `f`, then the `j`-th entry of
+`TauCeti.BesovSpace.weightedDyadicBlocks` has norm `2^{js} ‖f‖_p`. -/
+theorem norm_weightedDyadicBlocks_apply_of_eq (hψ : IsDyadicFamily ψ) {u : BesovSpace F φ s p q}
+    {j : ℕ} {f : Lp F p (volume : Measure E)}
+    (hf : fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr = f) :
+    ‖weightedDyadicBlocks hψ u j‖ = 2 ^ (s * j) * ‖f‖ := by
+  have h : weightedDyadicBlocks hψ u j = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • f :=
+    Lp.toTemperedDistribution_injective <| (coe_weightedDyadicBlocks_apply hψ u j).trans <|
+      (congrArg _ hf).trans (Lp.toTemperedDistribution_smul _ f).symm
+  rw [h, norm_smul, Complex.norm_of_nonneg (by positivity)]
+
 /-- For the Littlewood–Paley partition of the bump function that defines the Besov space, the blocks
 are `TauCeti.BesovSpace.weightedBlocks`. -/
 @[simp]
@@ -291,6 +304,15 @@ theorem tendsto_norm_weightedDyadicBlocks_iff (hψ : IsDyadicPartition ψ)
       Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ'.toIsDyadicFamily u j‖) atTop (𝓝 0) :=
   ⟨tendsto_norm_weightedDyadicBlocks_of_tendsto hψ hψ'.toIsDyadicFamily,
     tendsto_norm_weightedDyadicBlocks_of_tendsto hψ' hψ.toIsDyadicFamily⟩
+
+/-- For any smooth dyadic partition `ψ`, `2^{js} ‖ψⱼ(D) u‖_p` tends to `0` as `j → ∞` exactly when
+`2^{js} ‖Δⱼ u‖_p` does, for the Littlewood–Paley blocks `Δⱼ u` that define the Besov space. -/
+theorem tendsto_norm_weightedDyadicBlocks_iff_tendsto_norm_block (hψ : IsDyadicPartition ψ)
+    {u : BesovSpace F φ s p q} :
+    Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ.toIsDyadicFamily u j‖) atTop (𝓝 0) ↔
+      Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
+  rw [tendsto_norm_weightedDyadicBlocks_iff hψ φ.isDyadicPartition_inhomogeneousLittlewoodPaley]
+  simp only [weightedDyadicBlocks_inhomogeneousLittlewoodPaley, norm_weightedBlocks_apply]
 
 /-! ### Synthesis from the blocks -/
 

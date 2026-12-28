@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.Quotient.PowLift
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.IntegralClosure.PRootClosure
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.RingTheory.Localization.Defs
 
 /-!
@@ -386,17 +387,13 @@ private theorem exists_sub_pow_eq_of_mem_rootSaturation
   -- The root saturation of `R` in `S` is the image of the one in `R[1/t 0]`.
   let ψ : Localization.Away (t 0) →ₐ[R] S :=
     IsLocalization.Away.liftAlgHom (t 0) (f := Algebra.ofId R S) hu0
-  have hunit (m : Submonoid.powers (t 0)) : IsUnit (algebraMap R S m) := by
-    obtain ⟨n, hn⟩ := m.property
-    rw [← hn, map_pow]
-    exact hu0.pow n
   have hψ : Function.Injective ψ := by
     simp only [ψ]
-    exact IsLocalization.lift_injective_of_injective hunit hinj
+    exact IsLocalization.lift_injective_of_injective hu0.algebraMap_powers hinj
   obtain ⟨r, hr⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp x.property 0)
   have hx : (x : S) ∈ Set.range ψ := by
     simp only [ψ]
-    exact (IsLocalization.mem_range_lift_iff hunit).2
+    exact (IsLocalization.mem_range_lift_iff hu0.algebraMap_powers).2
       ⟨⟨t 0, Submonoid.mem_powers _⟩, r, hr⟩
   obtain ⟨x', hx'⟩ := hx
   have hx'mem : x' ∈ (⊥ : Subalgebra R (Localization.Away (t 0))).rootSaturation
