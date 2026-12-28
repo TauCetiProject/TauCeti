@@ -49,25 +49,6 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-! ## Powers of rotations -/
-
-/-- The `k`-th power of the rotation `a i` is `a (k * i)`, for an integer `k`. -/
-@[simp]
-theorem quaternionGroup_a_zpow (i : ZMod (2 * n)) (k : ℤ) :
-    (QuaternionGroup.a i : QuaternionGroup n) ^ k = QuaternionGroup.a ((k : ZMod (2 * n)) * i) := by
-  have h := map_zpow ((quaternionRotations n).subtype.comp
-    (quaternionRotationsMulEquiv n).symm.toMonoidHom) (Multiplicative.ofAdd i) k
-  simp only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
-    MulEquiv.coe_toMonoidHom, coe_quaternionRotationsMulEquiv_symm, toAdd_ofAdd,
-    ← ofAdd_zsmul, zsmul_eq_mul] at h
-  exact h.symm
-
-/-- The `k`-th power of the rotation `a i` is `a (k * i)`, for a natural number `k`. -/
-@[simp]
-theorem quaternionGroup_a_pow (i : ZMod (2 * n)) (k : ℕ) :
-    (QuaternionGroup.a i : QuaternionGroup n) ^ k = QuaternionGroup.a ((k : ZMod (2 * n)) * i) := by
-  rw [← zpow_natCast, quaternionGroup_a_zpow, Int.cast_natCast]
-
 /-! ## Normality and centralizers -/
 
 /-- Every subgroup of the rotation subgroup of `QuaternionGroup n` is normal: rotations commute
@@ -190,11 +171,24 @@ theorem commutator_quaternionGroup_eq_zpowers (n : ℕ) :
 
 /-- The rotation `a i` is in the commutator subgroup of `QuaternionGroup n` exactly when `i` is
 even in `ZMod (2 * n)`. -/
+@[simp]
 theorem quaternionGroup_a_mem_commutator_iff {i : ZMod (2 * n)} :
     (QuaternionGroup.a i : QuaternionGroup n) ∈ commutator (QuaternionGroup n) ↔ Even i := by
   rw [commutator_quaternionGroup_eq_zpowers, quaternionGroup_a_mem_zpowers_a_two_iff]
 
+/-- For an integer `k`, the rotation `a k` is in the commutator subgroup of `QuaternionGroup n`
+exactly when `k` is even. -/
+theorem quaternionGroup_a_intCast_mem_commutator_iff (k : ℤ) :
+    (QuaternionGroup.a (k : ZMod (2 * n)) : QuaternionGroup n) ∈ commutator (QuaternionGroup n) ↔
+      Even k := by
+  rw [quaternionGroup_a_mem_commutator_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.intCast⟩
+  obtain ⟨r, hr⟩ := h.map (ZMod.castHom (dvd_mul_right 2 n) (ZMod 2))
+  rw [map_intCast, CharTwo.add_self_eq_zero] at hr
+  exact ZMod.intCast_eq_zero_iff_even.mp hr
+
 /-- No element `xa i` lies in the commutator subgroup of `QuaternionGroup n`. -/
+@[simp]
 theorem quaternionGroup_xa_notMem_commutator (i : ZMod (2 * n)) :
     (QuaternionGroup.xa i : QuaternionGroup n) ∉ commutator (QuaternionGroup n) := fun h ↦ by
   rw [commutator_quaternionGroup_eq_zpowers] at h
@@ -209,21 +203,15 @@ theorem commutator_quaternionGroup_le_quaternionRotations :
 
 /-- The rotation `a 1` is never in the commutator subgroup of `QuaternionGroup n`. -/
 theorem quaternionGroup_a_one_notMem_commutator :
-    (QuaternionGroup.a 1 : QuaternionGroup n) ∉ commutator (QuaternionGroup n) := fun h ↦ by
-  obtain ⟨r, hr⟩ := (quaternionGroup_a_mem_commutator_iff.mp h).map
-    (ZMod.castHom (dvd_mul_right 2 n) (ZMod 2))
-  rw [map_one, CharTwo.add_self_eq_zero] at hr
-  exact one_ne_zero hr
+    (QuaternionGroup.a 1 : QuaternionGroup n) ∉ commutator (QuaternionGroup n) := by
+  simpa only [Int.cast_one, Int.not_even_one, iff_false] using
+    quaternionGroup_a_intCast_mem_commutator_iff (n := n) 1
 
 /-- The involution `a n` of `QuaternionGroup n` lies in the commutator subgroup exactly when `n` is
 even. -/
 theorem quaternionGroup_a_self_mem_commutator_iff :
-    (QuaternionGroup.a n : QuaternionGroup n) ∈ commutator (QuaternionGroup n) ↔ Even n := by
-  rw [quaternionGroup_a_mem_commutator_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.natCast⟩
-  obtain ⟨r, hr⟩ := h.map (ZMod.castHom (dvd_mul_right 2 n) (ZMod 2))
-  rw [map_natCast, CharTwo.add_self_eq_zero] at hr
-  exact ZMod.natCast_eq_zero_iff_even.mp hr
+    (QuaternionGroup.a n : QuaternionGroup n) ∈ commutator (QuaternionGroup n) ↔ Even n :=
+  mod_cast quaternionGroup_a_intCast_mem_commutator_iff (n := n) n
 
 /-- The commutator subgroup of `QuaternionGroup n` has order `n`, for every `n : ℕ` (both sides
 being zero for `n = 0`). -/
@@ -238,21 +226,17 @@ theorem natCard_commutator_quaternionGroup (n : ℕ) :
     QuaternionGroup.orderOf_a_one, Nat.mul_div_cancel_left n two_pos]
 
 /-- The commutator subgroup of `QuaternionGroup n` has index two in the rotation subgroup. -/
+@[simp]
 theorem relIndex_commutator_quaternionGroup_quaternionRotations (n : ℕ) :
     (commutator (QuaternionGroup n)).relIndex (quaternionRotations n) = 2 := by
   refine Subgroup.relIndex_eq_two_iff.mpr
     ⟨QuaternionGroup.a 1, a_mem_quaternionRotations 1, fun b hb ↦ ?_⟩
   obtain ⟨j, rfl⟩ := mem_quaternionRotations_iff.mp hb
-  rw [QuaternionGroup.a_mul_a]
-  by_cases hj : (QuaternionGroup.a j : QuaternionGroup n) ∈ commutator (QuaternionGroup n)
-  · refine Or.inr ⟨hj, fun h ↦ quaternionGroup_a_one_notMem_commutator (n := n) ?_⟩
-    simpa using mul_mem (inv_mem hj) h
-  · refine Or.inl ⟨?_, hj⟩
-    rw [quaternionGroup_a_mem_commutator_iff] at hj ⊢
-    rw [← ZMod.intCast_zmod_cast j] at hj ⊢
-    obtain hk | ⟨k, hk⟩ := Int.even_or_odd (j.cast : ℤ)
-    · exact absurd (hk.intCast) hj
-    · exact ⟨(k + 1 : ℤ), by rw [hk]; push_cast; ring⟩
+  obtain ⟨k, rfl⟩ := ZMod.intCast_surjective j
+  rw [QuaternionGroup.a_mul_a, ← Int.cast_one, ← Int.cast_add,
+    quaternionGroup_a_intCast_mem_commutator_iff, quaternionGroup_a_intCast_mem_commutator_iff,
+    Int.even_add_one]
+  exact (em (Even k)).elim (fun h ↦ Or.inr ⟨h, not_not_intro h⟩) fun h ↦ Or.inl ⟨h, h⟩
 
 /-- The commutator subgroup of `QuaternionGroup n` has index four, for every `n : ℕ`. -/
 @[simp]
@@ -264,9 +248,8 @@ theorem index_commutator_quaternionGroup (n : ℕ) :
 /-! ## Cyclic subgroups of index two -/
 
 /-- For `n ≠ 2`, the rotation subgroup is the unique cyclic subgroup of index two of
-`QuaternionGroup n`: a cyclic subgroup generated by some `xa i` has order dividing four, too small
-for index two unless `n = 2`.  The exception is genuine: for `n = 2` every `⟨xa i⟩` is cyclic of
-index two as well (`TauCeti.index_zpowers_quaternionGroup_xa`). -/
+`QuaternionGroup n`.  The exception is genuine: for `n = 2` every `⟨xa i⟩` is cyclic of index two
+as well (`TauCeti.index_zpowers_quaternionGroup_xa`). -/
 theorem eq_quaternionRotations_of_isCyclic_of_index_eq_two (hn : n ≠ 2)
     {H : Subgroup (QuaternionGroup n)} [IsCyclic H] (hH : H.index = 2) :
     H = quaternionRotations n := by
