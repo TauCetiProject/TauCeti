@@ -18,6 +18,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Tangent.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cocentral
+import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Central subgroups of linearly reductive groups are of multiplicative type
@@ -210,12 +212,11 @@ theorem reductiveCommHopfAlgProperty.eq_zero_of_differential_adjointComodule_eq_
   -- The first condition says that `d` is central, that is, a tangent vector of the center.
   refine hH.linearlyReductive.eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal ?_ h
   rw [FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
-    hH.geometricallyConnected, LieIdeal.mem_toLieSubalgebra, LieModule.mem_maxTrivSubmodule]
-  intro e
-  let c := Derivation.cotangentDualLieEquiv (R := k) (H := H)
-  have h0 := LinearMap.congr_fun hAd (c.symm e)
-  rw [Derivation.differential_adjointComodule, LinearMap.zero_apply, ← LieEquiv.map_lie,
-    ← lie_skew, map_neg, neg_eq_zero] at h0
-  exact (map_eq_zero_iff _ c.symm.injective).1 h0
+    hH.geometricallyConnected, LieIdeal.mem_toLieSubalgebra]
+  obtain ⟨x, rfl⟩ := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).surjective d
+  rw [LieEquiv.coe_toLieHom] at hAd ⊢
+  rw [Derivation.cotangentDualLieEquiv_apply, differential_adjointComodule_cotangentLinearEquiv,
+    LieAlgebra.ad_eq_zero_iff] at hAd
+  exact (LieEquiv.apply_mem_center_iff _).2 hAd
 
 end TauCeti
