@@ -138,7 +138,7 @@ theorem hasSum_of_forall_hasSum_apply (τ : NormalTrace M) {ι : Type*} [Small.{
   let s (t : Finset (Shrink.{u} ι)) := ∑ i ∈ t, x (e i)
   have hs : Monotone s := Finset.sum_mono_set_of_nonneg fun i ↦ (x (e i)).val_nonneg
   apply e.hasSum_iff.mp
-  simp only [HasSum, Function.comp_def, ← map_sum]
+  simp only [HasSum, SummationFilter.unconditional_filter, Function.comp_def, ← map_sum]
   apply τ.tendsto (x := s) hs
   refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mpr fun ξ ↦ ?_
   let ev : Nonneg M.toStarSubalgebra →+ H :=
@@ -146,7 +146,7 @@ theorem hasSum_of_forall_hasSum_apply (τ : NormalTrace M) {ι : Type*} [Small.{
       map_zero' := by simp
       map_add' := by intros; simp }
   have he : HasSum (fun i ↦ ev (x (e i))) (ev y) := e.hasSum_iff.mpr (h ξ)
-  simp only [HasSum, ← map_sum] at he
+  simp only [HasSum, SummationFilter.unconditional_filter, ← map_sum] at he
   have hev (a) : ev a = ((a : M.toStarSubalgebra) : H →L[ℂ] H) ξ := rfl
   simp only [ContinuousLinearMap.toPointwiseConvergenceCLM_apply, hev, s] at he ⊢
   exact he
