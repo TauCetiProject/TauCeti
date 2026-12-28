@@ -38,12 +38,16 @@ component carries exactly one `w` and one `z`, and that `H` has no further basep
 `A⁻(H, s)` has the form of the description of the **generalized Floer complex** as a free module in
 §3.6 of Manolescu and Ozsváth. For other diagrams this is not in general their generalized Floer
 complex, which is defined in their §3.2 as a subcomplex of `CFL⁻(H)`, over a ring with one variable
-for each `w`, and which is not free in general. If a component carries several `w`'s, then
-`A⁻(H, s)` has the form of the complex of their Remark 3.19, where the variables of the `w`'s of
-each component are set equal. They point out that this complex is not well behaved under index
-zero/three link stabilization, which turns it into the direct sum of two such complexes, for two
-values of `s`. The constructions below make sense for all diagrams, but the comparisons with the
-maps of Manolescu and Ozsváth are for link-minimal ones.
+for each `w`, and which is not free in general. If a component carries several `w`'s, and every
+`w` belongs to a component, then `A⁻(H, s)` has the form of the complex of their Remark 3.19, where
+the variables of the `w`'s of each component are set equal. They point out that this complex is not
+well behaved under index zero/three link stabilization, which turns it into the direct sum of two
+such complexes, for two values of `s`. A `w` that belongs to no component (a free basepoint) gets
+no variable here: its multiplicities do not enter the exponents, which amounts to setting its
+variable equal to `1` (`TauCeti.HeegaardRegionSystem.componentVariable_eq_one`). With free
+basepoints, `A⁻(H, s)` is therefore a further specialization, and not the complex of their
+Remark 3.19 itself. The constructions below make sense for all diagrams, but the comparisons with
+the maps of Manolescu and Ozsváth are for link-minimal ones.
 
 For a knot, the basis element `U^k x` corresponds to the cell
 `[x, -a(x) - k, A(x) - a(x) - k]` of the subcomplex
@@ -500,7 +504,9 @@ If `H` is link-minimal, with one `w` and one `z` on each component, and has no f
 this has the form of the differential of the **generalized Floer complex** in its description as a
 free module by Manolescu and Ozsváth (arXiv:1011.1317, §3.6). If a component has several `w`'s,
 their variables are set equal, as in Remark 3.19 there, and the complex is in general not the
-generalized Floer complex. -/
+generalized Floer complex. The variable of a `w` that belongs to no component (a free basepoint)
+is set equal to `1`, so with free basepoints this is a further specialization of the complex of
+that remark. -/
 noncomputable def linkSurgeryDifferential (χ : Region → ℤ) (ws : K → Finset Basepoint)
     (A : K → H.Generator → ℤ) (s : K → ℤ) :
     (H.Generator →₀ MvPolynomial K (ZMod 2)) →ₗ[MvPolynomial K (ZMod 2)]

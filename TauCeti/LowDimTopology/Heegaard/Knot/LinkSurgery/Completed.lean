@@ -22,8 +22,9 @@ the power series ring `𝔽₂⟦U_q | q ∈ K⟧`, with their vertical and incl
 formula of Manolescu and Ozsváth, and the maps of its surgery hypercube, are stated over power
 series. When every component carries exactly one `w` and one `z`, and `H` has no further basepoints,
 `𝔄⁻(H, s)` has the form of their description of the generalized Floer complex by a free module. For
-a diagram with several `w`'s on a component it is in general not the generalized Floer complex; see
-`TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`.
+a diagram with several `w`'s on a component it is in general not the generalized Floer complex. A
+`w` that belongs to no component gets no variable, which amounts to setting its variable equal to
+`1`. See `TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`.
 
 A completed chain is a function `c : H.Generator → 𝔽₂⟦U_q⟧`, an arbitrary power series at each
 generator. Every map is the polynomial map read over power series
