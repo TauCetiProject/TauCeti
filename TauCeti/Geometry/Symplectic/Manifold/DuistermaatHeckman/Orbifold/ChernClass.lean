@@ -42,7 +42,7 @@ of dimension at least three.
 
 The connection form does not appear in the statements. It exists because the action on a level of
 regular values is locally free
-(`TauCeti.SmoothTwoForm.IsMomentMap.isotropy_eq_bot_of_surjective_differential`), for which
+(`TauCeti.SmoothTwoForm.IsMomentMap.isotropy_eq_bot_of_differential_surjective`), for which
 nondegeneracy of `σ` is not needed. When `G` acts freely on the levels, the corresponding statement
 over the reduced manifold itself is
 `TauCeti.SmoothTwoForm.IsMomentMap.exists_areaHom_mpullback_eq_sub_sum_characterFirstChernClass`.
@@ -160,7 +160,7 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
       (I' := I') (M := P₀) fun p ↦ le_bot_iff.1 <|
         (isotropy_fundamental_le_of_map_smul
           ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p)).trans
-            (h.isotropy_eq_bot_of_surjective_differential (hreg _ (by
+            (h.isotropy_eq_bot_of_differential_surjective (hreg _ (by
               rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
               exact left_mem_segment ℝ c₀ c₁))).le
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ

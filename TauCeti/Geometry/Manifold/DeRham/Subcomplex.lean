@@ -319,6 +319,14 @@ theorem topCohomologyEquiv_mk (k : ℕ) (φ : (⊤ : DeRhamSubcomplex I M).close
     LinearEquiv.coe_toLinearMap]
   exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ φ))
 
+/-- The inverse of `TauCeti.DeRhamSubcomplex.topCohomologyEquiv` sends the de Rham class of a closed
+form to its class in the cohomology of the full subcomplex. -/
+@[simp]
+theorem topCohomologyEquiv_symm_mk (k : ℕ) (φ : TauCeti.closedForms I M k) :
+    (topCohomologyEquiv I M k).symm (deRhamCohomology.mk I k φ) =
+      cohomology.mk (⊤ : DeRhamSubcomplex I M) k ⟨φ, (closedForms_top k).ge φ.property⟩ := by
+  rw [LinearEquiv.symm_apply_eq, topCohomologyEquiv_mk]
+
 /-! ### Functoriality -/
 
 section Map

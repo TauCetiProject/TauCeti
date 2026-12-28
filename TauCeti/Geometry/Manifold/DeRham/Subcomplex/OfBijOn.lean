@@ -29,6 +29,9 @@ orbit space.
 
 * `TauCeti.DeRhamSubcomplex.exists_closedForms_mpullback_eq`: every closed form of `S` is the
   pullback of a closed form on `B`.
+* `TauCeti.DeRhamSubcomplex.deRhamEquivOfBijOn_mk` and
+  `TauCeti.DeRhamSubcomplex.deRhamEquivOfBijOn_symm_mk_eq`: the isomorphism and its inverse on
+  classes.
 -/
 
 public section
@@ -79,12 +82,19 @@ theorem deRhamEquivOfBijOn_mk (f : M → B) (hf : ContMDiff I J ∞ f)
     deRhamEquivOfBijOn f hf h k (deRhamCohomology.mk J k φ) =
       cohomology.mk S k ⟨SmoothForm.mpullback f hf φ.val,
         mpullback_mem_closedForms (fun β ↦ (h k).mapsTo (mem_univ β)) φ⟩ := by
-  have hφ : (topCohomologyEquiv J B k).symm (deRhamCohomology.mk J k φ) =
-      cohomology.mk ⊤ k ⟨φ.val, (closedForms_top k).ge φ.property⟩ :=
-    (LinearEquiv.symm_apply_eq _).2
-      (topCohomologyEquiv_mk (I := J) (M := B) k ⟨φ.val, (closedForms_top k).ge φ.property⟩).symm
-  rw [deRhamEquivOfBijOn, LinearEquiv.trans_apply, hφ, equivOfBijOn_apply, map_mk]
+  rw [deRhamEquivOfBijOn, LinearEquiv.trans_apply, topCohomologyEquiv_symm_mk, equivOfBijOn_apply,
+    map_mk]
   exact congrArg _ (Subtype.ext (coe_closedFormsPullback _ _ _ _ _))
+
+/-- The inverse of the isomorphism `H^k(B) ≃ H^k(S)` sends the class of a closed form `ψ` of `S` to
+the class of any closed form on `B` whose pullback is `ψ`. -/
+theorem deRhamEquivOfBijOn_symm_mk_eq (f : M → B) (hf : ContMDiff I J ∞ f)
+    (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf) univ (S.forms k)) {k : ℕ}
+    (ψ : S.closedForms k) (φ : TauCeti.closedForms J B k)
+    (hφ : SmoothForm.mpullback f hf φ.val = ψ) :
+    (deRhamEquivOfBijOn f hf h k).symm (cohomology.mk S k ψ) = deRhamCohomology.mk J k φ := by
+  rw [LinearEquiv.symm_apply_eq, deRhamEquivOfBijOn_mk]
+  exact congrArg _ (Subtype.ext hφ.symm)
 
 end DeRhamSubcomplex
 

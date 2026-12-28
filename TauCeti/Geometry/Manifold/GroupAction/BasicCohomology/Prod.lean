@@ -124,8 +124,7 @@ private theorem measureAverage_mpullback_slice_apply_fundamentalVectorField_eq_z
       (SmoothForm.mpullback_smul_mpullback_prodMk (hβinv a) y)
     refine Eq.trans ?_ (h.trans ((SmoothForm.mpullback_apply_one _ _ β x _).trans ?_))
     · rw [SmoothForm.coe_mpullback (fun x : M ↦ a • x), mpullback_apply]
-    · rw [mfderiv_prod_right]
-      exact congrArg (fun v ↦ β.val (a⁻¹ • y, x) ![v]) (ContinuousLinearMap.inr_apply _)
+    · exact congrArg (fun v ↦ β.val (a⁻¹ • y, x) ![v]) (mfderiv_prod_right_apply _ _ _)
   -- There `β` vanishes on `ξ_{N × M} = (ξ_N, 0) + (0, ξ_M)`.
   have hvert := hβvert (a⁻¹ • y, x) ξ ![]
   rw [fundamentalVectorField_prod] at hvert

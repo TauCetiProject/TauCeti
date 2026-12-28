@@ -47,6 +47,10 @@ private def areaClosedForms : closedForms I X 2 →ₗ[ℝ] secondHomology X →
   map_add' := areaHom_add
   map_smul' := areaHom_smul
 
+private theorem areaClosedForms_apply (σ : closedForms I X 2) :
+    areaClosedForms σ = TauCeti.areaHom σ :=
+  rfl
+
 private theorem ker_mk_le_ker_areaClosedForms :
     LinearMap.ker (mk I (M := X) 2) ≤ LinearMap.ker (areaClosedForms (I := I) (X := X)) :=
   fun σ hσ ↦ by
@@ -56,21 +60,16 @@ private theorem ker_mk_le_ker_areaClosedForms :
 variable (I X) in
 /-- The **integrals of a degree-two de Rham class** over the classes of `H₂(X; ℤ)`: on the class of
 a closed two-form `σ` this is `TauCeti.areaHom σ`. -/
-def areaHom : deRhamCohomology I X 2 →ₗ[ℝ] secondHomology X →+ ℝ := by
-  let q := mk I (M := X) 2
-  exact (LinearMap.liftOfSurjective (R := ℝ) (M := closedForms I X 2)
-    (M₂ := deRhamCohomology I X 2) (M₃ := secondHomology X →+ ℝ) (f := q)
-    (mk_surjective I (M := X) 2))
-      (⟨areaClosedForms, ker_mk_le_ker_areaClosedForms⟩ :
-        {g : closedForms I X 2 →ₗ[ℝ] secondHomology X →+ ℝ //
-          LinearMap.ker q ≤ LinearMap.ker g})
+def areaHom : deRhamCohomology I X 2 →ₗ[ℝ] secondHomology X →+ ℝ :=
+  (mk I (M := X) 2).liftOfSurjective (R := ℝ) (M := closedForms I X 2)
+    (M₂ := deRhamCohomology I X 2) (M₃ := secondHomology X →+ ℝ) (mk_surjective I 2)
+    ⟨areaClosedForms, ker_mk_le_ker_areaClosedForms⟩
 
 /-- The integrals of the class of a closed two-form are the integrals of the form. -/
 @[simp]
 theorem areaHom_mk (σ : closedForms I X 2) :
     areaHom I X (mk I 2 σ) = TauCeti.areaHom σ := by
-  rw [areaHom, LinearMap.equivOfSurjective_apply]
-  rfl
+  rw [areaHom, LinearMap.equivOfSurjective_apply, areaClosedForms_apply]
 
 variable (I X) in
 /-- **De Rham's theorem in degree two.** A degree-two de Rham class is determined by its integrals

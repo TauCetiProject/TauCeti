@@ -152,7 +152,7 @@ has the **Heisenberg cocycle** `c(Z, Z') = ω(τ Z, τ Z')`
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsMomentMap.isotropy_eq_bot_of_surjective_differential`: the action is
+* `TauCeti.SmoothTwoForm.IsMomentMap.isotropy_eq_bot_of_differential_surjective`: the action is
   locally free at every regular point of a moment map, even where `σ` is degenerate.
 * `TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff`: for a finite-dimensional model
   space, where `σ` is nondegenerate, a point is regular exactly when the action is locally free
@@ -702,7 +702,7 @@ theorem range_differential [FiniteDimensional ℝ E] (h : σ.IsMomentMap a μ) {
 moment map at `x` is surjective onto `𝔤*`, then the isotropy algebra of `x` is trivial, whether or
 not the form is nondegenerate at `x`. The converse, for a finite-dimensional model space and a form
 nondegenerate at `x`, is part of `TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff`. -/
-theorem isotropy_eq_bot_of_surjective_differential (h : σ.IsMomentMap a μ) {x : M}
+theorem isotropy_eq_bot_of_differential_surjective (h : σ.IsMomentMap a μ) {x : M}
     (hx : Function.Surjective (h.differential x)) : a.isotropy x = ⊥ := by
   refine (LieSubalgebra.eq_bot_iff _).2 fun ξ hξ ↦ ?_
   refine (Module.forall_dual_apply_eq_zero_iff ℝ ξ).1 fun ν ↦ ?_

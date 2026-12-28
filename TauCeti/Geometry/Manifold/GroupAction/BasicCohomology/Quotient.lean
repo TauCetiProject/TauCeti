@@ -152,8 +152,9 @@ theorem quotientEquiv_symm_mk_eq {k : ℕ} {α : SmoothForm I' M ℝ k}
           (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) φ.val = α →
         (quotientEquiv I G I' M k).symm (mk I G α hα hdα) = deRhamCohomology.mk _ k φ := by
   let _ := orbitRelQuotientChartedSpace I G I' M
-  rintro φ rfl
-  rw [LinearEquiv.symm_apply_eq, quotientEquiv_mk]
+  intro φ hφ
+  rw [mk_def]
+  exact DeRhamSubcomplex.deRhamEquivOfBijOn_symm_mk_eq (S := basicSubcomplex I G I' M) _ _ _ _ φ hφ
 
 end basicCohomology
 
