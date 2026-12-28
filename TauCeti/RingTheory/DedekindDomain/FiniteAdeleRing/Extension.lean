@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # The finite adele ring along an integral extension of Dedekind domains
@@ -29,6 +30,7 @@ instance under base change and norm.
 * `IsDedekindDomain.finiteAdeleExtension_mem_integralAdeles_iff`: it preserves and reflects
   integrality.
 * `IsDedekindDomain.finiteAdeleExtension_injective`: it is injective.
+* `IsDedekindDomain.isClosedEmbedding_finiteAdeleExtension`: it is a closed embedding.
 * `IsDedekindDomain.finiteAdeleExtension_algebraMap`: it extends `K → L` along the diagonal
   embeddings.
 * `IsDedekindDomain.eq_finiteAdeleExtension_of_continuous`: it is the only continuous ring
@@ -49,7 +51,7 @@ continuity lemma; Kevin Buzzard et al., Apache-2.0).
 
 public section
 
-open Filter
+open Filter Topology
 
 namespace IsDedekindDomain
 
@@ -85,6 +87,15 @@ theorem finiteAdeleExtension_apply (a : FiniteAdeleRing R K) (w : HeightOneSpect
     finiteAdeleExtension R K B L a w =
       HeightOneSpectrum.adicCompletionExtension K L (w.under R) w (a (w.under R)) :=
   (rfl)
+
+variable {R K B L} in
+/-- The component of `finiteAdeleExtension R K B L a` at a prime `w` over `v` is the image of the
+component of `a` at `v`. -/
+theorem finiteAdeleExtension_apply_of_liesOver (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R)
+    (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal] :
+    finiteAdeleExtension R K B L a w = v.adicCompletionExtension K L w (a v) := by
+  obtain rfl : v = w.under R := HeightOneSpectrum.asIdeal_injective (w.asIdeal.over_def v.asIdeal)
+  exact finiteAdeleExtension_apply a w
 
 /-- The extension map of finite adele rings is continuous. -/
 @[continuity, fun_prop]
@@ -127,6 +138,52 @@ theorem finiteAdeleExtension_injective : Function.Injective (finiteAdeleExtensio
     FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_
   rw [← finiteAdeleExtension_mem_integralAdeles_iff (B := B) (L := L), map_mul, ha, mul_zero]
   exact zero_mem _
+
+/-- Reading off the components embeds the integral finite adeles of `K`, viewed as the finite adeles
+whose extension to `L` is integral, as a closed subset of the full product. -/
+private theorem isClosedEmbedding_coe_comap_integralAdeles :
+    IsClosedEmbedding fun a : (FiniteAdeleRing.integralAdeles B L).toSubring.toAddSubgroup.comap
+      (finiteAdeleExtension R K B L).toAddMonoidHom ↦ ⇑(a : FiniteAdeleRing R K) := by
+  have hmem {a : FiniteAdeleRing R K} :
+      a ∈ (FiniteAdeleRing.integralAdeles B L).toSubring.toAddSubgroup.comap
+        (finiteAdeleExtension R K B L).toAddMonoidHom ↔ ∀ v, a v ∈ v.adicCompletionIntegers K :=
+    finiteAdeleExtension_mem_integralAdeles_iff.trans FiniteAdeleRing.mem_integralAdeles
+  refine ⟨TauCeti.isEmbedding_restrictedProduct_coe_comp (T := Set.univ) (by simp)
+    IsEmbedding.subtypeVal fun a v _ ↦ hmem.1 a.property v, ?_⟩
+  convert isClosed_set_pi (s := fun v : HeightOneSpectrum R ↦
+    (v.adicCompletionIntegers K : Set (v.adicCompletion K))) (i := Set.univ)
+      fun v _ ↦ Valued.isClosed_valuationSubring _
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨⟨⟨x, .of_forall fun v ↦ hx v trivial⟩, hmem.2 fun v ↦ hx v trivial⟩, rfl⟩⟩
+  rintro ⟨a, rfl⟩ v -
+  exact hmem.1 a.property v
+
+/-- The extension map of finite adele rings is a closed embedding. -/
+theorem isClosedEmbedding_finiteAdeleExtension :
+    IsClosedEmbedding (finiteAdeleExtension R K B L) := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  let f := (finiteAdeleExtension R K B L).toAddMonoidHom
+  let U := (FiniteAdeleRing.integralAdeles B L).toSubring.toAddSubgroup
+  -- It suffices to consider the restriction `g` of `f` to the integral finite adeles of `K`.
+  refine AddMonoidHom.isClosedEmbedding_of_domRestrict (f := f) (U := U)
+    (continuous_finiteAdeleExtension R K B L) (FiniteAdeleRing.isOpen_integralAdeles B L) ?_
+  let g := f.domRestrict (U.comap f)
+  have hg : Continuous g := (continuous_finiteAdeleExtension R K B L).comp continuous_subtypeVal
+  -- Choose a prime `w v` over each `v`. Reading off the components of `g a` at the primes `w v`
+  -- amounts to extending the components of `a` one by one, which is a closed embedding.
+  choose w hw using HeightOneSpectrum.under_surjective R B
+  have hlies (v) : (w v).asIdeal.LiesOver v.asIdeal := ⟨congrArg _ (hw v).symm⟩
+  let q : FiniteAdeleRing B L → ∀ v : HeightOneSpectrum R, (w v).adicCompletion L :=
+    fun b v ↦ b (w v)
+  have hq : Continuous q := continuous_pi fun v ↦ RestrictedProduct.continuous_eval (w v)
+  have hcomp : IsClosedEmbedding (q ∘ g) := by
+    convert (IsClosedEmbedding.piMap fun v ↦
+      HeightOneSpectrum.isClosedEmbedding_adicCompletionExtension K L v (w v)).comp
+        (isClosedEmbedding_coe_comap_integralAdeles R K B L) using 1
+    ext a v : 2
+    exact finiteAdeleExtension_apply_of_liesOver (a : FiniteAdeleRing R K) v (w v)
+  exact .of_continuous_injective_isClosedMap hg (.of_comp hcomp.injective)
+    (isProperMap_of_comp_of_t2 hg hq hcomp.isProperMap).isClosedMap
 
 /-- `finiteAdeleExtension` is the only continuous ring homomorphism of finite adele rings extending
 `K → L` along the diagonal embeddings: by strong approximation `K` is dense in its finite adeles,

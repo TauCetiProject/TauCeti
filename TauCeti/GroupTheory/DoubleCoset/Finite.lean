@@ -37,6 +37,8 @@ for `Nat.card`.
 ## Main statements
 
 * `TauCeti.finite_doubleCosetQuotient`: `H \ G / K` is finite when `K` has finite index in `G`.
+* `TauCeti.finite_doubleCosetQuotient_of_finiteIndex_sup`: for normal `H`, it suffices that `H ⊔ K`
+  has finite index.
 * `TauCeti.finite_doubleCoset_of_le`: for `J ≤ K` of finite relative index, `Γ \ G / J` is
   finite when `Γ \ G / K` is.
 * `Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex`: the count of `Γ \ G / J` is at most
@@ -80,6 +82,16 @@ instance finite_doubleCosetQuotient (H K : Subgroup G) [K.FiniteIndex] :
     Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
   Finite.of_surjective (fun t : G ⧸ K => DoubleCoset.mk H K t.out) fun d =>
     ⟨QuotientGroup.mk d.out, (doubleCosetMk_out_mk H K d.out).trans (DoubleCoset.out_eq' d)⟩
+
+/-- If `H` is normal, for example if `G` is commutative, then the double cosets `H \ G / K` are the
+cosets of `H ⊔ K`, so they are finite in number when `H ⊔ K` has finite index. -/
+theorem finite_doubleCosetQuotient_of_finiteIndex_sup (H K : Subgroup G) [H.Normal]
+    [(H ⊔ K).FiniteIndex] : Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) := by
+  refine .of_injective (β := G ⧸ (H ⊔ K)) (fun q ↦ QuotientGroup.mk q.out) fun p q h ↦ ?_
+  obtain ⟨x, hx, y, hy, hxy⟩ := Subgroup.mem_sup_of_normal_left.1 (QuotientGroup.eq.1 h)
+  rw [← DoubleCoset.out_eq' p, ← DoubleCoset.out_eq' q, DoubleCoset.eq]
+  refine ⟨p.out * x * p.out⁻¹, ‹H.Normal›.conj_mem x hx _, y, hy, ?_⟩
+  simp [inv_mul_eq_iff_eq_mul.1 hxy.symm, mul_assoc]
 
 /-- **The double-coset size formula**: `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
 
