@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Zonal.Uniqueness
 public import TauCeti.Probability.Distributions.Uniform.Sphere.PolarAngle
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.SpecialOrthogonal
+import TauCeti.Analysis.MvPolynomial.Sphere.L2Pairing
 import TauCeti.RingTheory.MvPolynomial.Harmonic.Orthogonal
 
 /-!
@@ -41,10 +42,10 @@ normalized zonal polynomial and `c_n` the polar constant. Taking for `f` the zon
 ## Implementation notes
 
 The sources average `p` over `K_η`. Instead, the argument here works with the dual space. The
-`L²(σ)` pairing `B(p, q) = ∫ p q dσ` is positive definite on `H_l` (a harmonic homogeneous
-polynomial vanishing on the sphere is zero, and `σ` charges every open set), so a linear
-functional `Λ` on `H_l` is `B(q, ·)` for a unique `q ∈ H_l`. Because `σ` is invariant under
-rotations, `q` is `K_η`-invariant when `Λ` is, hence `q = q(η) Z_{l,η}` by the uniqueness of the
+`L²(σ)` pairing `B(p, q) = ∫ p q dσ` (`TauCeti.sphereForm`) is nondegenerate on `H_l`
+(`TauCeti.sphereForm_nondegenerate`), so a linear functional `Λ` on `H_l` is `B(q, ·)` for a
+unique `q ∈ H_l`. Because `B` is invariant under rotations (`TauCeti.sphereForm_harmonicRep`),
+`q` is `K_η`-invariant when `Λ` is, hence `q = q(η) Z_{l,η}` by the uniqueness of the
 zonal harmonic (`TauCeti.eq_smul_zonalHarmonic`). So all `K_η`-invariant functionals are
 proportional to `B(Z_{l,η}, ·)`. Comparing with the invariant functional `p ↦ p(η)`, which takes
 the value `1` at `Z_{l,η}`, gives `Λ(p) = p(η) Λ(Z_{l,η})`. The functional
@@ -74,96 +75,6 @@ namespace TauCeti
 
 variable {n l : ℕ} {η : EuclideanSpace ℝ (Fin n)} {p : MvPolynomial (Fin n) ℝ}
 
-/-- Evaluating a polynomial at `k • x` is evaluating its substitution along `k` at `x`. -/
-private theorem eval_smul_eq_eval_linearSubst (k : Matrix.specialOrthogonalGroup (Fin n) ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) (q : MvPolynomial (Fin n) ℝ) :
-    MvPolynomial.eval (fun i ↦ (k • x) i) q =
-      MvPolynomial.eval (fun i ↦ x i) (linearSubst (k : Matrix (Fin n) (Fin n) ℝ) q) := by
-  rw [eval_linearSubst, Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec]
-
-/-- The product of the restrictions of two polynomials to the sphere is integrable for the
-uniform law. -/
-private theorem integrable_sphereEval_mul (q q' : MvPolynomial (Fin n) ℝ) :
-    Integrable (fun x ↦ sphereEval q x * sphereEval q' x)
-      (uniformSphereMeasure (EuclideanSpace ℝ (Fin n))) :=
-  ((sphereEval q).continuous.mul (sphereEval q').continuous).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
-
-/-- The `L²` pairing `∫ p q dσ` of the uniform law on the sphere, on the harmonic homogeneous
-polynomials of degree `l`. -/
-private def sphereForm (n l : ℕ) : LinearMap.BilinForm ℝ (harmonicSubmodule (Fin n) ℝ l) :=
-  LinearMap.mk₂ ℝ
-    (fun p q ↦ ∫ x, sphereEval (p : MvPolynomial (Fin n) ℝ) x *
-      sphereEval (q : MvPolynomial (Fin n) ℝ) x ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n)))
-    (fun p p' q ↦ by
-      simp only [Submodule.coe_add, map_add, FunLike.coe_add, Pi.add_apply, add_mul]
-      exact integral_add (integrable_sphereEval_mul _ _) (integrable_sphereEval_mul _ _))
-    (fun c p q ↦ by
-      simp only [Submodule.coe_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-        mul_assoc]
-      exact integral_const_mul c _)
-    (fun p q q' ↦ by
-      simp only [Submodule.coe_add, map_add, FunLike.coe_add, Pi.add_apply, mul_add]
-      exact integral_add (integrable_sphereEval_mul _ _) (integrable_sphereEval_mul _ _))
-    (fun c p q ↦ by
-      simp only [Submodule.coe_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-        mul_left_comm _ c]
-      exact integral_const_mul c _)
-
-/-- The defining formula of `sphereForm`. -/
-private theorem sphereForm_apply (p q : harmonicSubmodule (Fin n) ℝ l) :
-    sphereForm n l p q = ∫ x, sphereEval (p : MvPolynomial (Fin n) ℝ) x *
-      sphereEval (q : MvPolynomial (Fin n) ℝ) x ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin n)) :=
-  rfl
-
-/-- The pairing `∫ p q dσ` is anisotropic on `H_l`: a harmonic homogeneous polynomial with
-`∫ p² dσ = 0` vanishes on the sphere, hence is zero. -/
-private theorem eq_zero_of_sphereForm_self (hn : 1 ≤ n) {p : harmonicSubmodule (Fin n) ℝ l}
-    (h : sphereForm n l p p = 0) : p = 0 := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  rw [sphereForm_apply, integral_eq_zero_iff_of_nonneg (fun x ↦ mul_self_nonneg _)
-    (integrable_sphereEval_mul _ _)] at h
-  have hc := ((sphereEval (p : MvPolynomial (Fin n) ℝ)).continuous.mul
-    (sphereEval (p : MvPolynomial (Fin n) ℝ)).continuous).ae_eq_iff_eq _ continuous_zero |>.1 h
-  refine Subtype.ext
-    ((mem_harmonicSubmodule_iff.1 p.property).1.eq_zero_of_sphereEval_eq_zero ?_)
-  ext x
-  simpa using congrFun hc x
-
-/-- The pairing `∫ p q dσ` is nondegenerate on `H_l`. -/
-private theorem sphereForm_nondegenerate (hn : 1 ≤ n) : (sphereForm n l).Nondegenerate :=
-  ⟨fun p hp ↦ eq_zero_of_sphereForm_self hn (hp p),
-    fun p hp ↦ eq_zero_of_sphereForm_self hn (hp p)⟩
-
-/-- The pairing `∫ p q dσ` is invariant under rotations: `B(q ∘ k, v) = B(q, v ∘ k⁻¹)`. -/
-private theorem sphereForm_linearSubst (k : Matrix.specialOrthogonalGroup (Fin n) ℝ)
-    (q v : harmonicSubmodule (Fin n) ℝ l) :
-    sphereForm n l ⟨linearSubst (k : Matrix (Fin n) (Fin n) ℝ) q,
-        linearSubst_mem_harmonicSubmodule ((Matrix.mem_orthogonalGroup_iff _ _).1 k.property.1)
-          q.property⟩ v =
-      sphereForm n l q ⟨linearSubst ((k⁻¹ : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
-          Matrix (Fin n) (Fin n) ℝ) v,
-        linearSubst_mem_harmonicSubmodule ((Matrix.mem_orthogonalGroup_iff _ _).1 k⁻¹.property.1)
-          v.property⟩ := by
-  have hkk : ((k⁻¹ : Matrix.specialOrthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
-      (k : Matrix (Fin n) (Fin n) ℝ) = 1 := by
-    rw [← Submonoid.coe_mul, inv_mul_cancel, OneMemClass.coe_one]
-  -- the rotation `k` preserves the uniform law on the sphere
-  have h := (Matrix.UnitaryGroup.toLinearIsometryEquiv
-    (⟨k, k.property.1⟩ : Matrix.unitaryGroup (Fin n) ℝ)).integral_comp_uniformSphereMeasure
-      fun y : EuclideanSpace ℝ (Fin n) ↦ MvPolynomial.eval (fun i ↦ y i) (q : MvPolynomial _ ℝ) *
-        MvPolynomial.eval (fun i ↦ y i) (linearSubst ((k⁻¹ : Matrix.specialOrthogonalGroup
-          (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) (v : MvPolynomial _ ℝ))
-  simp only [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply,
-    ← Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec] at h
-  rw [sphereForm_apply, sphereForm_apply]
-  simp only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
-  rw [← h]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [eval_smul_eq_eval_linearSubst, eval_smul_eq_eval_linearSubst, ← linearSubst_mul_apply, hkk,
-    linearSubst_one, AlgHom.id_apply]
-
 /-- A `K_η`-invariant linear functional on `H_l` is a multiple of `∫ Z_{l,η} · dσ`. -/
 private theorem exists_eq_mul_sphereForm (hn : 3 ≤ n) (hη : ‖η‖ = 1)
     (Λ : MvPolynomial (Fin n) ℝ →ₗ[ℝ] ℝ)
@@ -171,12 +82,13 @@ private theorem exists_eq_mul_sphereForm (hn : 3 ≤ n) (hη : ‖η‖ = 1)
       ∀ q ∈ harmonicSubmodule (Fin n) ℝ l,
         Λ (linearSubst (k : Matrix (Fin n) (Fin n) ℝ) q) = Λ q) :
     ∃ c : ℝ, ∀ v : harmonicSubmodule (Fin n) ℝ l,
-      Λ v = c * sphereForm n l ⟨zonalHarmonic n l η, zonalHarmonic_mem_harmonicSubmodule
+      Λ v = c * sphereForm (Fin n) l ⟨zonalHarmonic n l η, zonalHarmonic_mem_harmonicSubmodule
         (by omega) l hη⟩ v := by
   set V := harmonicSubmodule (Fin n) ℝ l
-  have hB := sphereForm_nondegenerate (l := l) (by omega : 1 ≤ n)
-  set q : V := ((sphereForm n l).toDual hB).symm (Λ ∘ₗ V.subtype) with hq_def
-  have hq (v : V) : sphereForm n l q v = Λ v := by
+  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  have hB := sphereForm_nondegenerate (ι := Fin n) (d := l)
+  set q : V := ((sphereForm (Fin n) l).toDual hB).symm (Λ ∘ₗ V.subtype) with hq_def
+  have hq (v : V) : sphereForm (Fin n) l q v = Λ v := by
     rw [hq_def, LinearMap.BilinForm.apply_toDual_symm_apply, LinearMap.comp_apply,
       Submodule.subtype_apply]
   -- the representing vector `q` is fixed by every rotation fixing `η`
@@ -185,15 +97,25 @@ private theorem exists_eq_mul_sphereForm (hn : 3 ≤ n) (hη : ‖η‖ = 1)
         MvPolynomial.eval (fun i ↦ (k • x) i) (q : MvPolynomial _ ℝ) =
           MvPolynomial.eval (fun i ↦ x i) (q : MvPolynomial _ ℝ) := by
     intro k hk x
-    have hzero : (⟨linearSubst (k : Matrix (Fin n) (Fin n) ℝ) q,
-        linearSubst_mem_harmonicSubmodule ((Matrix.mem_orthogonalGroup_iff _ _).1 k.property.1)
-          q.property⟩ : V) - q = 0 :=
+    -- `g = k⁻¹ ∈ O(n)` acts on `H_l` by the substitution along `gᵀ = k`, and `g⁻¹ = k` by the
+    -- substitution along `kᵀ = k⁻¹`
+    set g : Matrix.orthogonalGroup (Fin n) ℝ := (⟨k, k.property.1⟩)⁻¹
+    have hg : (g : Matrix (Fin n) (Fin n) ℝ).transpose = k := by
+      rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose,
+        Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_transpose]
+    have hg' : ((g⁻¹ : Matrix.orthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ).transpose =
+        ((k⁻¹ : Matrix.specialOrthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
+      rw [inv_inv]
+      exact (Matrix.conjTranspose_eq_transpose_of_trivial _).symm
+    have hzero : harmonicRep (Fin n) ℝ l g q - q = 0 :=
       hB.1 _ fun v ↦ by
-        rw [LinearMap.map_sub₂, sphereForm_linearSubst, hq, hq]
+        have h : sphereForm (Fin n) l (harmonicRep (Fin n) ℝ l g q) v =
+            Λ (harmonicRep (Fin n) ℝ l g⁻¹ v) := by
+          conv_lhs => rw [← (harmonicRep (Fin n) ℝ l).self_inv_apply g v]
+          rw [sphereForm_harmonicRep, hq]
+        rw [LinearMap.map_sub₂, h, hq, coe_harmonicRep_apply, hg']
         exact sub_eq_zero.2 (hΛ _ (inv_mem hk) _ v.property)
-    rw [eval_smul_eq_eval_linearSubst]
-    exact congrArg (fun r : V ↦ MvPolynomial.eval (fun i ↦ x i) (r : MvPolynomial _ ℝ))
-      (sub_eq_zero.1 hzero)
+    rw [eval_smul_eq_eval_linearSubst, ← hg, ← coe_harmonicRep_apply, sub_eq_zero.1 hzero]
   have hqZ := eq_smul_zonalHarmonic hn hη q.property hinv
   obtain ⟨c, hc⟩ : ∃ c : ℝ, q = c •
       (⟨zonalHarmonic n l η, zonalHarmonic_mem_harmonicSubmodule (by omega) l hη⟩ : V) :=
@@ -238,7 +160,7 @@ theorem apply_eq_eval_smul_apply_zonalHarmonic {F : Type*} [AddCommGroup F] [Mod
     simp only [ev, LinearMap.coe_mk, AddHom.coe_mk] at h3 h4
     rw [eval_zonalHarmonic_self (by omega) l hη] at h4
     rw [h1, h2, h3]
-    linear_combination (c * sphereForm n l ⟨_, hZ⟩ ⟨p, hp⟩) * h4
+    linear_combination (c * sphereForm (Fin n) l ⟨_, hZ⟩ ⟨p, hp⟩) * h4
   -- the general case, by separating points of `F` with linear functionals
   rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff ℝ]
   intro φ
