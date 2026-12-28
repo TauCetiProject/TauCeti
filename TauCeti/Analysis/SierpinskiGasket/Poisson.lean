@@ -188,6 +188,6 @@ theorem IsLaplacianOn.levelNetwork_laplacian_mulVec_eq_neg_integral [IsProbabili
     ((eventually_ge_atTop m).mono fun n hn ↦ (energyForm_tentFunction_left hn x.property g).symm)
   have h := tendsto_nhds_unique hlim
     (hg.tendsto_energyForm hK hμ (continuousOn_tentFunction hK m x))
-  simpa [tentFunction_corner hx, Measure.restrict_eq_self_of_ae_mem (hK.ae_mem hμ)] using h
+  simpa [tentFunction_apply_corner hx, Measure.restrict_eq_self_of_ae_mem (hK.ae_mem hμ)] using h
 
 end TauCeti.SierpinskiGasket

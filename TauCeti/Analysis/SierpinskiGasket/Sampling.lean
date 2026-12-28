@@ -94,7 +94,7 @@ theorem FollowsRuleFrom.integral_tentFunction_mul (hK : sierpinskiIFS.IsAttracto
       tentFunction_self x.property, one_mul]
   rw [(followsRuleFrom_tentFunction m x).integral_mul_eq hK hμ hφ (continuousOn_tentFunction hK m x)
     hφc, hsum, energyForm_tentFunction_left le_rfl x.property]
-  simp only [tentFunction_corner hx, zero_mul, Finset.sum_const_zero]
+  simp only [tentFunction_apply_corner hx, zero_mul, Finset.sum_const_zero]
   ring
 
 /-- **For harmonic functions sampling is exact.** If `φ` is harmonic and continuous on the gasket,

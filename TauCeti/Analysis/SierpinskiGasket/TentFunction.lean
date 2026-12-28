@@ -103,7 +103,7 @@ theorem tentFunction_of_ne (hy : y ∈ vertices m) (hyx : y ≠ x) : tentFunctio
 /-- The tent function `ψ_x^m` of a point `x` other than the three corners vanishes at the
 corners. -/
 @[simp]
-theorem tentFunction_corner (hx : x ∉ vertices 0) (m : ℕ) (i : Fin 3) :
+theorem tentFunction_apply_corner (hx : x ∉ vertices 0) (m : ℕ) (i : Fin 3) :
     tentFunction m x (corner i) = 0 :=
   tentFunction_of_ne (corner_mem_vertices m i) fun h ↦ hx (h ▸ corner_mem_vertices 0 i)
 

@@ -166,7 +166,7 @@ theorem levelNetwork_one_laplacian_mulVec_tentFunction (i j : Fin 3) :
     ((levelNetwork 1).laplacian *ᵥ fun y ↦ tentFunction 1 (sideMidpoint j) y)
       ⟨sideMidpoint i, sideMidpoint_mem_vertices i⟩ = if i = j then 20 / 3 else -5 / 3 := by
   simp only [levelNetwork_one_laplacian_mulVec_sideMidpoint,
-    tentFunction_corner (sideMidpoint_notMem_vertices_zero j),
+    tentFunction_apply_corner (sideMidpoint_notMem_vertices_zero j),
     tentFunction_sideMidpoint_sideMidpoint, sum_const_zero, sum_ite_eq', mem_univ, ite_true]
   split_ifs <;> norm_num
 
@@ -254,7 +254,7 @@ theorem apply_sideMidpoint (hm : 1 ≤ m)
     ((followsRuleFrom_tentFunction 1 _).mono hm)
     (isHarmonic_def.1 (isHarmonic_const 0) m) (fun x hx ↦ by
       obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
-      exact (tentFunction_corner (sideMidpoint_notMem_vertices_zero j) 1 i).symm)
+      exact (tentFunction_apply_corner (sideMidpoint_notMem_vertices_zero j) 1 i).symm)
     (fun x hx ↦ by
       obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
       exact (hg.1 i).trans (hf₀ i).symm) hg.2 (monotone_vertices hm (sideMidpoint_mem_vertices j))
