@@ -56,6 +56,12 @@ public section
 
 namespace Finsupp
 
+/-- Pushing forward along negation reflects the argument of a finitely supported function. -/
+@[simp]
+theorem mapDomain_neg_apply {α M : Type*} [InvolutiveNeg α] [AddCommMonoid M]
+    (b : α →₀ M) (h : α) : b.mapDomain Neg.neg h = b (-h) :=
+  mapDomain_equiv_apply (f := Equiv.neg α) b h
+
 /-- A finitely supported function on pairs is the diagonal push-forward of `α` exactly when
 it is supported on the diagonal and its push-forward along the first projection is `α`. -/
 theorem eq_mapDomain_diag_iff {ι M : Type*} [AddCommMonoid M]
