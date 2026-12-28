@@ -8,10 +8,10 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.Learning.Privacy.Basic
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Probability.Moments.Variance
 import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Topology.UnitInterval
@@ -142,23 +142,22 @@ theorem abs_rrRate_mul_le_one (ε : ℝ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1)
   rw [abs_mul]
   nlinarith [abs_nonneg (rrRate ε), abs_nonneg x, abs_rrRate_lt_one ε, abs_le.2 hx]
 
-private theorem randomizedResponse_eq_bernoulliMeasure {ε x : ℝ} (hx : |rrRate ε * x| ≤ 1) :
-    ∃ p : unitInterval, randomizedResponse ε x = bernoulliMeasure 1 (-1) p ∧
-      (p : ℝ) = (1 + rrRate ε * x) / 2 ∧ 1 - (p : ℝ) = (1 - rrRate ε * x) / 2 := by
-  obtain ⟨hl, hu⟩ := abs_le.mp hx
-  let p : unitInterval := ⟨(1 + rrRate ε * x) / 2, by constructor <;> linarith⟩
-  have hp : 1 - (p : ℝ) = (1 - rrRate ε * x) / 2 := by dsimp [p]; ring
-  refine ⟨p, ?_, rfl, hp⟩
+/-- For valid weights, randomized response is the Bernoulli law on `1` and `-1` with
+success probability `(1 + ρ_ε x) / 2`. -/
+theorem randomizedResponse_eq_bernoulliMeasure {ε x : ℝ} (hx : |rrRate ε * x| ≤ 1) :
+    randomizedResponse ε x = bernoulliMeasure 1 (-1)
+      ⟨(1 + rrRate ε * x) / 2, by
+        obtain ⟨hl, hu⟩ := abs_le.mp hx
+        constructor <;> linarith⟩ := by
+  have hp : 1 - (1 + rrRate ε * x) / 2 = (1 - rrRate ε * x) / 2 := by ring
   simp only [randomizedResponse_def, bernoulliMeasure_def, ← Measure.coe_nnreal_smul,
     ← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal, unitInterval.coe_symm_eq, hp]
-  rfl
 
 /-- Randomized response at an input `x` with `|ρ_ε x| ≤ 1`, in particular at `x ∈ [-1, 1]`, is a
 probability measure. -/
 theorem isProbabilityMeasure_randomizedResponse {ε x : ℝ} (hx : |rrRate ε * x| ≤ 1) :
     IsProbabilityMeasure (randomizedResponse ε x) := by
-  obtain ⟨p, hp, _⟩ := randomizedResponse_eq_bernoulliMeasure hx
-  rw [hp]
+  rw [randomizedResponse_eq_bernoulliMeasure hx]
   infer_instance
 
 /-- The integral of a function `g` against randomized response at an input `x` with
@@ -167,8 +166,9 @@ theorem integral_randomizedResponse {E : Type*} [NormedAddCommGroup E] [NormedSp
     [CompleteSpace E] {ε x : ℝ} (hx : |rrRate ε * x| ≤ 1) (g : ℝ → E) :
     ∫ z, g z ∂(randomizedResponse ε x) =
       ((1 + rrRate ε * x) / 2) • g 1 + ((1 - rrRate ε * x) / 2) • g (-1) := by
-  obtain ⟨p, hp, h₁, h₂⟩ := randomizedResponse_eq_bernoulliMeasure hx
-  rw [hp, integral_bernoulliMeasure, h₂, h₁]
+  rw [randomizedResponse_eq_bernoulliMeasure hx, integral_bernoulliMeasure]
+  congr 2
+  ring
 
 /-- Randomized response at an input `x` with `|ρ_ε x| ≤ 1` has mean `ρ_ε x`. -/
 theorem integral_id_randomizedResponse {ε x : ℝ} (hx : |rrRate ε * x| ≤ 1) :
@@ -217,8 +217,7 @@ theorem isLocallyPrivate_randomizedResponse {ε : ℝ} (hε : 0 ≤ ε) :
 /-- Randomized response is measurable as a map from inputs to measures. -/
 @[fun_prop]
 theorem measurable_randomizedResponse (ε : ℝ) : Measurable (randomizedResponse ε) := by
-  refine Measure.measurable_of_measurable_coe _ fun s _ ↦ ?_
-  simp only [randomizedResponse_def, add_apply, smul_apply, smul_eq_mul]
+  unfold randomizedResponse
   fun_prop
 
 /-- **The release law of randomized response**: for a probability measure `P` on `[-1, 1]` with
