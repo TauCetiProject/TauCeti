@@ -250,8 +250,9 @@ lemma singularHomologyBocksteinOfRegular_def (X : TopCat.{w}) (n m : ℕ) (h : m
   (rfl)
 
 /-- The Bockstein homomorphism of a regular element `r` is the connecting morphism of the short
-exact sequence `0 ⟶ C(X; M) ⟶ C(X; M) ⟶ C(X; M/rM) ⟶ 0` of singular chain complexes, whose first map is
-multiplication by `r` (`TopCat.singularChainComplexCoefficientShortComplex_smulShortComplex_f`). -/
+exact sequence `0 ⟶ C(X; M) ⟶ C(X; M) ⟶ C(X; M/rM) ⟶ 0` of singular chain complexes, whose first
+map is multiplication by `r`
+(`TopCat.singularChainComplexCoefficientShortComplex_smulShortComplex_f`). -/
 lemma singularHomologyBocksteinOfRegular_eq_δ (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n := by lia) :
     X.singularHomologyBocksteinOfRegular hr n m h =
       ((X.shortExact_singularChainComplexCoefficientShortComplex hr.smulShortComplex_shortExact).δ

@@ -177,8 +177,8 @@ private lemma exists_presentation_lift {K L : ChainComplex (ModuleCat.{u} R) I}
     refine (congrArg₂ (· + (ComplexShape.down I).ε (p + 1) • ·)
       (ι_tensorHom_apply (𝟙 K) S.g p (q + 1) (m + 1) (add_add_one_eq h) _ b)
       (ι_tensorHom_apply (𝟙 K) S.g (p + 1) q (m + 1) (add_one_add_eq h) a _)).trans ?_
-    rw [hgb', TensorProduct.tmul_zero, map_zero, smul_zero, add_zero, HomologicalComplex.id_f,
-      ModuleCat.id_apply]
+    simp only [hgb', TensorProduct.tmul_zero, map_zero, smul_zero, add_zero,
+      HomologicalComplex.id_f, ModuleCat.id_apply]
 
 variable (K L : ChainComplex (ModuleCat.{u} R) I) [∀ q, Projective (cokernel (L.iCycles q))]
   [∀ q, Projective (L.cycles q)]
