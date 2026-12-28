@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.DivisorConstant
 
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ExceptionalPrimes.ResidueField
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ConjugateFixed
-import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!

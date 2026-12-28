@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Localization
 
 import Mathlib.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.SignedFrobenius
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 import TauCeti.NumberTheory.Padics.Basic
 
@@ -227,10 +228,10 @@ theorem natCast_dvd_letterEmbedding_sub_pow (P : Parameters) (s : ℕ) (ι : ℂ
     have hmapped := map_dvd ((P.letterEmbedding s p ι l σ hσ).comp (algebraMap _ _)) hdiv
     simp only [RingHom.comp_apply, map_natCast, map_sub, map_pow] at hmapped
     rw [← map_pow red]
-    exact (Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr hmapped)).symm
+    exact (Ideal.Quotient.mk_span_singleton_eq_iff_dvd.mpr hmapped).symm
   have hy := RingHom.congr_fun hhom y
   simp only [RingHom.comp_apply, iterateFrobenius_def, ← map_pow red] at hy
-  exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp hy)
+  exact Ideal.Quotient.mk_span_singleton_eq_iff_dvd.mp hy
 
 end LetterEmbedding
 
