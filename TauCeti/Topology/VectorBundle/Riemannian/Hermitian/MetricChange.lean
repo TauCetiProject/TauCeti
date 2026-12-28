@@ -211,7 +211,7 @@ theorem continuous_metricChangeUnitary_symm :
     Continuous fun z : TotalSpace F E ↦
       TotalSpace.mk' F' z.proj ((metricChangeUnitary G z.proj).symm z.snd) := by
   rcases isEmpty_or_nonempty B with _ | ⟨⟨x⟩⟩
-  · exact continuous_of_const fun z ↦ isEmptyElim z.proj
+  · exact continuous_of_const fun z ↦ (IsEmpty.false z.proj).elim
   · have : FiniteDimensional 𝕜 F' := finiteDimensional_of_equiv_fiber (F := F) (G x).toLinearEquiv
     exact continuous_bundle_symm (fun x ↦ (metricChangeUnitary G x).toContinuousLinearEquiv)
       (continuous_metricChangeUnitary G hG)
