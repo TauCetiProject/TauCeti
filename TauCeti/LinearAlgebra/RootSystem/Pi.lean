@@ -20,13 +20,16 @@ in different factors are orthogonal, the reflection in a root of `P k` acts on t
 and the roots of the sum are the union of the roots of the factors, with no sums across factors.
 
 A family of bases of the factors is a base of the sum (`RootPairing.Base.pi`), and the sum is a root
-system, crystallographic, or reduced (over a domain) when every factor is.
+system, valued in a ring `S` (in particular crystallographic), or reduced (over a domain) when every
+factor is.
 
 ## Main declarations
 
 * `RootPairing.pi`: the orthogonal sum of a finite family of root pairings.
 * `RootPairing.pairing_pi_mk_mk` and `RootPairing.pairing_pi_of_ne`: a pairing of two roots of
   one factor is their pairing there, and roots of different factors are orthogonal.
+* `RootPairing.pairingIn_pi_mk_mk` and `RootPairing.pairingIn_pi_of_ne`: the same for the
+  pairings valued in a subring `S`.
 * `RootPairing.reflectionPerm_pi_mk_mk` and `RootPairing.reflectionPerm_pi_of_ne`: the
   reflection permutations act factorwise.
 * `RootPairing.reflection_pi_apply` and `RootPairing.coreflection_pi_apply`: the reflection in a
@@ -179,8 +182,13 @@ instance [∀ k, (P k).IsRootSystem] : (pi P).IsRootSystem where
     rw [coe_coroot_pi]
     exact span_range_sigma_single_eq_top fun _ ↦ IsRootSystem.span_coroot_eq_top
 
-/-- The orthogonal sum of crystallographic root pairings is crystallographic. -/
-instance [∀ k, (P k).IsCrystallographic] : (pi P).IsCrystallographic where
+section IsValuedIn
+
+variable (S : Type*) [CommRing S] [Algebra S R]
+
+/-- The orthogonal sum of root pairings valued in `S` is valued in `S`; in particular, the
+orthogonal sum of crystallographic root pairings is crystallographic. -/
+instance [∀ k, (P k).IsValuedIn S] : (pi P).IsValuedIn S where
   exists_value i j := by
     obtain ⟨k, i⟩ := i
     obtain ⟨l, j⟩ := j
@@ -189,6 +197,22 @@ instance [∀ k, (P k).IsCrystallographic] : (pi P).IsCrystallographic where
       rw [pairing_pi_mk_mk]
       exact (P k).exists_value i j
     · exact ⟨0, by rw [pairing_pi_of_ne P hlk, map_zero]⟩
+
+variable [FaithfulSMul S R] [∀ k, (P k).IsValuedIn S]
+
+/-- The `S`-valued pairing of two roots of one factor is their `S`-valued pairing in that
+factor. -/
+@[simp]
+theorem pairingIn_pi_mk_mk (k : κ) (i j : ι k) :
+    (pi P).pairingIn S ⟨k, i⟩ ⟨k, j⟩ = (P k).pairingIn S i j :=
+  FaithfulSMul.algebraMap_injective S R <| by simp
+
+/-- The `S`-valued pairing of roots of different factors vanishes. -/
+@[simp]
+theorem pairingIn_pi_of_ne {i j : Σ k, ι k} (h : i.1 ≠ j.1) : (pi P).pairingIn S i j = 0 :=
+  FaithfulSMul.algebraMap_injective S R <| by simp [h]
+
+end IsValuedIn
 
 /-- The orthogonal sum of reduced root pairings over a domain is reduced. -/
 instance [IsDomain R] [∀ k, (P k).IsReduced] : (pi P).IsReduced where
