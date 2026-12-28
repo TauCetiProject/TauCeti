@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Polynomial.Eval.Degree
--- Proof-only: `X` and `1 - X` are coprime, and the Chaundy–Bullard identity.
-import Mathlib.Algebra.Polynomial.Div
-import Mathlib.RingTheory.Coprime.Lemmas
-import Mathlib.Tactic.LinearCombination
+-- Proof-only: the monic polynomials `X ^ n`, and the Chaundy–Bullard identity.
+import Mathlib.Algebra.Polynomial.Monic
 import TauCeti.Data.Nat.Choose.Sum
 
 /-!
@@ -109,7 +107,7 @@ theorem one_le_eval_daubechiesPolynomial [PartialOrder R] [IsOrderedRing R] (hN 
 
 end Semiring
 
-variable {R : Type*} [CommRing R] {N : ℕ}
+variable {R : Type*} [Ring R] {N : ℕ}
 
 /-- **Bezout's equation** `(1 - X)ᴺ P_N + Xᴺ P_N(1 - X) = 1` for the Daubechies polynomial of
 order `N ≥ 1`. -/
@@ -127,14 +125,24 @@ theorem eq_daubechiesPolynomial_of_one_sub_X_pow_mul_add_eq_one {P : R[X]} (hP :
   rcases N.eq_zero_or_pos with rfl | hN
   · simpa using hP
   -- `Xᴺ` divides `(1 - X)ᴺ (P - P_N)`, hence `P - P_N`, which has degree less than `N`
-  have hdvd : X ^ N ∣ (1 - X) ^ N * (P - daubechiesPolynomial R N) :=
+  set D := P - daubechiesPolynomial R N with hD
+  obtain ⟨E, hE⟩ : X ^ N ∣ (1 - X) ^ N * D :=
     ⟨(daubechiesPolynomial R N).comp (1 - X) - P.comp (1 - X), by
-      linear_combination h - one_sub_X_pow_mul_daubechiesPolynomial_add (R := R) hN⟩
-  have hcop : IsCoprime (X ^ N : R[X]) ((1 - X) ^ N) :=
-    IsCoprime.pow ⟨1, 1, by ring⟩
+      rw [hD, mul_sub, mul_sub, sub_eq_sub_iff_add_eq_add, h,
+        add_comm, one_sub_X_pow_mul_daubechiesPolynomial_add hN]⟩
+  have hdvd : X ^ N ∣ D := by
+    set Q := daubechiesPolynomial R N
+    have hcomm : Commute ((1 - X) ^ N) Q :=
+      ((Commute.one_left Q).sub_left (commute_X Q)).pow_left N
+    refine ⟨Q * E + Q.comp (1 - X) * D, ?_⟩
+    calc D = ((1 - X) ^ N * Q + X ^ N * Q.comp (1 - X)) * D := by
+          rw [one_sub_X_pow_mul_daubechiesPolynomial_add hN, one_mul]
+      _ = X ^ N * (Q * E + Q.comp (1 - X) * D) := by
+          rw [add_mul, hcomm.eq, mul_assoc, hE, mul_add, ← mul_assoc Q, ← X_pow_mul, mul_assoc,
+            mul_assoc]
   nontriviality R
   refine sub_eq_zero.1 (by_contra fun h0 ↦ ?_)
-  refine (monic_X_pow N).not_dvd_of_degree_lt h0 ?_ (hcop.dvd_of_dvd_mul_left hdvd)
+  refine (monic_X_pow N).not_dvd_of_degree_lt h0 ?_ hdvd
   rw [degree_X_pow]
   exact (degree_sub_le _ _).trans_lt (max_lt hP (degree_daubechiesPolynomial_lt R N))
 

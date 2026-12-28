@@ -136,9 +136,12 @@ private lemma sum_mul_shift_neg (hs : ∀ n : ℤ, h n ≠ 0 → 0 ≤ n ∧ n �
   ring
 
 /-- The orthogonality relations of a mask in terms of its symbol. -/
-private lemma orthogonal_iff (hs : ∀ n : ℤ, h n ≠ 0 → 0 ≤ n ∧ n ≤ 2 * N - 1) (hN : 0 < N) :
+private lemma orthogonal_iff (hs : ∀ n : ℤ, h n ≠ 0 → 0 ≤ n ∧ n ≤ 2 * N - 1) :
     (∀ k : ℤ, ∑ n ∈ Icc (0 : ℤ) (2 * N - 1), h n * h (n + 2 * k) = if k = 0 then 2 else 0) ↔
       ∀ z : Circle, ‖aeval (z : ℂ) (symbol N h)‖ ^ 2 + ‖aeval (-(z : ℂ)) (symbol N h)‖ ^ 2 = 4 := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · -- both sides are false: the sums and the symbol are zero
+    exact iff_of_false (fun H ↦ by simpa using H 0) fun H ↦ by simpa [symbol] using H 1
   have hdeg : ((symbol N h).map (algebraMap ℝ ℂ)).natDegree < 2 * N := by
     rw [natDegree_map]
     exact natDegree_symbol_lt hN h
@@ -179,7 +182,7 @@ mask satisfies `‖H(z)‖² + ‖H(-z)‖² = 4`. -/
 theorem norm_sum_mul_pow_sq_add_norm_sum_mul_neg_pow_sq (hh : IsDaubechiesMask N h) (z : Circle) :
     ‖∑ n ∈ range (2 * N), (h n : ℂ) * (z : ℂ) ^ n‖ ^ 2 +
       ‖∑ n ∈ range (2 * N), (h n : ℂ) * (-(z : ℂ)) ^ n‖ ^ 2 = 4 := by
-  simpa only [aeval_symbol] using (orthogonal_iff hh.support hh.pos).1 hh.orthogonal z
+  simpa only [aeval_symbol] using (orthogonal_iff hh.support).1 hh.orthogonal z
 
 /-- **The symbol of a Daubechies mask.** On the unit circle, the squared modulus of the symbol
 `∑ₙ hₙ zⁿ` of a Daubechies mask of order `N` is `4 ((1 + Re z) / 2)ᴺ P_N((1 - Re z) / 2)`, that is,
@@ -213,7 +216,7 @@ theorem norm_sum_mul_pow_sq (hh : IsDaubechiesMask N h) (z : Circle) :
     refine eq_of_infinite_eval_eq _ _ ((Set.Icc_infinite zero_lt_one).mono fun y hy ↦ ?_)
     let w := Circle.upperSemicircle ⟨1 - 2 * y, by linarith [hy.2], by linarith [hy.1]⟩
     have hw : (w : ℂ).re = 1 - 2 * y := Circle.re_upperSemicircle _
-    have := (orthogonal_iff hh.support hN).1 hh.orthogonal w
+    have := (orthogonal_iff hh.support).1 hh.orthogonal w
     rw [← Circle.coe_neg, hnorm, hnorm, Circle.coe_neg, Complex.neg_re, hw] at this
     simp only [Set.mem_ofPred_eq, hP, eval_add, eval_mul, eval_pow, eval_sub, eval_one, eval_X,
       eval_comp, eval_C, eval_ofNat]
@@ -245,7 +248,7 @@ end IsDaubechiesMask
 
 /-- The mask with symbol `2 ((X + 1) / 2)ᴺ q` is a Daubechies mask if `q` is a real polynomial of
 degree less than `N` with `q(1) = 1` and `‖q(z)‖² = P_N((1 - Re z) / 2)` on the circle. -/
-private lemma isDaubechiesMask_of_norm_aeval_sq (hN : 0 < N) {q : ℝ[X]} (hq : q.natDegree < N)
+private lemma isDaubechiesMask_of_norm_aeval_sq {q : ℝ[X]} (hq : q.natDegree < N)
     (h1 : q.eval 1 = 1) (hqP : ∀ z : Circle, ‖aeval (z : ℂ) q‖ ^ 2 =
       (daubechiesPolynomial ℝ N).eval ((1 - (z : ℂ).re) / 2)) :
     IsDaubechiesMask N fun n ↦
@@ -268,7 +271,7 @@ private lemma isDaubechiesMask_of_norm_aeval_sq (hN : 0 < N) {q : ℝ[X]} (hq : 
     rw [hp, norm_aeval_C_mul_sq, norm_aeval_X_add_one_pow_mul_sq, hqP, mul_pow, div_pow, div_pow]
     field_simp
     ring
-  refine ⟨hs, ?_, (orthogonal_iff hs hN).2 fun z ↦ ?_, ?_⟩
+  refine ⟨hs, ?_, (orthogonal_iff hs).2 fun z ↦ ?_, ?_⟩
   · have : ∑ n ∈ Icc (0 : ℤ) (2 * N - 1), h n = (symbol N h).eval 1 := by
       rw [sum_Icc_eq_sum_range]
       simp [symbol, eval_finsetSum]
@@ -277,7 +280,7 @@ private lemma isDaubechiesMask_of_norm_aeval_sq (hN : 0 < N) {q : ℝ[X]} (hq : 
     norm_num
   · -- the orthogonality relations are Bezout's equation at `(1 - Re z) / 2`
     have hB := congrArg (eval ((1 - (z : ℂ).re) / 2))
-      (one_sub_X_pow_mul_daubechiesPolynomial_add (R := ℝ) hN)
+      (one_sub_X_pow_mul_daubechiesPolynomial_add (R := ℝ) (Nat.zero_lt_of_lt hq))
     simp only [eval_add, eval_mul, eval_pow, eval_sub, eval_one, eval_X, eval_comp] at hB
     rw [hsymb, ← Circle.coe_neg, hnorm, hnorm, Circle.coe_neg, Complex.neg_re, sub_neg_eq_add,
       ← sub_eq_add_neg]
@@ -306,7 +309,7 @@ theorem exists_isDaubechiesMask (hN : 1 ≤ N) : ∃ h, IsDaubechiesMask N h := 
   have h1 : q.eval 1 * q.eval 1 = 1 := by
     have h : aeval (1 : ℂ) q = ((q.eval 1 : ℝ) : ℂ) := by simpa using aeval_ofReal (K := ℂ) q 1
     simpa [h, hSeval, eval_zero_daubechiesPolynomial hN, sq] using hqS 1
-  refine ⟨_, isDaubechiesMask_of_norm_aeval_sq hN (q := C (q.eval 1) * q)
+  refine ⟨_, isDaubechiesMask_of_norm_aeval_sq (q := C (q.eval 1) * q)
     ((natDegree_C_mul_le _ _).trans_lt (hq.trans_lt hSdeg)) (by simpa using h1) fun z ↦ ?_⟩
   rw [norm_aeval_C_mul_sq, sq (q.eval 1), h1, one_mul, hqS, hSeval]
 
