@@ -10,7 +10,9 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Basic
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import Mathlib.Algebra.QuadraticAlgebra.Basic
-import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Group.Action.List
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.RingTheory.SplitAlgebra.Basic
 
 /-!
 # The spherical corner of the cyclic GL double affine Hecke algebra
@@ -135,12 +137,13 @@ theorem smul_finiteHeckeHom_Tw (w : W) :
       f (d.Tw w) := by
   obtain ⟨l, hl, rfl⟩ := (cs).exists_isReduced w
   rw [← map_smul, TypeAHeckeAlgebra.Tw_wordProd (cs) hl, d.Tw_wordProd hl, hl.eq]
-  clear hl
-  induction l with
-  | nil => simp
-  | cons i l ih =>
-    simp only [List.map_cons, List.prod_cons, List.length_cons, pow_succ']
-    rw [← smul_mul_smul_comm, map_mul, finiteHeckeHom_smul_T, ih, map_mul]
+  have hprod := List.prod_hom₂ l (fun (a : S) (x : TypeAHeckeAlgebra S v (n + 1)) ↦ a • x)
+    (fun _ _ _ _ ↦ (smul_mul_smul_comm _ _ _ _).symm) (one_smul _ _)
+    (fun _ ↦ (v : S)) (TypeAHeckeAlgebra.T v)
+  rw [List.map_const', List.prod_replicate] at hprod
+  rw [← hprod]
+  simp only [map_list_prod, List.map_map]
+  exact congrArg List.prod (List.map_congr_left fun i _ ↦ d.finiteHeckeHom_smul_T f hv i)
 
 /-- The weighted full row sum maps to the unweighted sum of cyclic Hecke products. -/
 @[simp]
@@ -167,10 +170,15 @@ private theorem map_eigen (i : Fin n) :
   have he : f ((t : k) • d.symmetrizerSum) = d.finiteHeckeHom f hv ((v : S) • (v : S) • C) := by
     rw [smul_smul, ← sq, hv, map_smul, map_smul, IsScalarTower.algebraMap_smul,
       finiteHeckeHom_parabolicEigenSum]
-  rw [he, map_mul, map_mul, ← d.finiteHeckeHom_smul_T f hv i,
-    ← d.finiteHeckeHom_parabolicEigenSum f hv, ← map_mul, ← map_mul]
-  rw [smul_mul_assoc, mul_smul_comm, hl, hr]
-  exact ⟨rfl, rfl⟩
+  constructor
+  · have h := congrArg (d.finiteHeckeHom f hv)
+      (by rw [smul_mul_assoc, hl] :
+        ((v : S) • TypeAHeckeAlgebra.T (n := n + 1) v i) * C = (v : S) • (v : S) • C)
+    simpa only [he, map_mul, finiteHeckeHom_smul_T, C, finiteHeckeHom_parabolicEigenSum] using h
+  · have h := congrArg (d.finiteHeckeHom f hv)
+      (by rw [mul_smul_comm, hr] :
+        C * ((v : S) • TypeAHeckeAlgebra.T (n := n + 1) v i) = (v : S) • (v : S) • C)
+    simpa only [he, map_mul, finiteHeckeHom_smul_T, C, finiteHeckeHom_parabolicEigenSum] using h
 
 end Comparison
 
@@ -183,13 +191,9 @@ private theorem symmetrizerSum_eigen (i : Fin n) :
     d.symmetrizerSum * d.T i = (t : k) • d.symmetrizerSum := by
   let S := QuadraticAlgebra k (t : k) 0
   let f : A →ₐ[k] S ⊗[k] A := Algebra.TensorProduct.includeRight
-  have hf : Function.Injective f := by
-    let p := (TensorProduct.lid k A).toLinearMap.comp
-      ((QuadraticAlgebra.reₗ (t : k) 0).rTensor A)
-    have hp : Function.LeftInverse p f := by
-      intro x
-      simp [p, f, S, QuadraticAlgebra.re_one]
-    exact hp.injective
+  have hsplit : SplitAlgebra k S := .of_map_one (QuadraticAlgebra.reₗ (t : k) 0) rfl
+  have hf : Function.Injective f :=
+    (TensorProduct.comm k A S).injective.comp (hsplit.tmul_one_injective A)
   have hs : (QuadraticAlgebra.omega : S) ^ 2 = algebraMap k S t := by
     simp [S, sq, QuadraticAlgebra.omega_mul_omega_eq_algebraMap]
   have hu : IsUnit (QuadraticAlgebra.omega : S) := by
@@ -214,31 +218,51 @@ theorem symmetrizerSum_mul_T (i : Fin n) :
 
 section Module
 
-variable {M : Type*} [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
+variable {M : Type*}
 
 /-- On a common eigenvector, the finite product acts by the eigenvalue raised to its
 Coxeter length, in the unscaled analogue of `TypeAHeckeAlgebra.Tw_smul_of_forall_T_smul_eq`. -/
-theorem Tw_smul_of_forall_T_smul_eq {a : k} {x : M}
-    (hx : ∀ i, (d.T i : A) • x = a • x) (w : W) :
+theorem Tw_smul_of_forall_T_smul_eq [MulAction k M] [MulAction A M] [SMulCommClass A k M]
+    {a : k} {x : M} (hx : ∀ i, (d.T i : A) • x = a • x) (w : W) :
     d.Tw w • x = a ^ (cs).length w • x := by
   obtain ⟨l, hl, rfl⟩ := (cs).exists_isReduced w
   rw [Tw_wordProd _ hl, hl.eq]
-  clear hl
-  induction l with
-  | nil => simp
-  | cons i l ih =>
-    rw [List.map_cons, List.prod_cons, mul_smul, ih, smul_comm, hx, smul_smul,
-      List.length_cons, pow_succ]
+  rw [List.prod_smul, List.foldr_map]
+  have step (i : Fin n) (j : ℕ) : (d.T i : A) • a ^ j • x = a ^ (j + 1) • x := by
+    rw [smul_comm, hx, smul_smul, pow_succ]
+  simpa only [pow_zero, one_smul, List.foldr_add_const, one_mul, zero_add] using
+    (List.foldr_hom (fun j : ℕ ↦ a ^ j • x) (l := l) (init := 0)
+      (g₁ := fun _ j ↦ j + 1) (g₂ := fun i y ↦ (d.T i : A) • y) step)
 
 /-- The unnormalized sum acts on common eigenvectors by the length generating
 function evaluated at the eigenvalue. -/
-theorem symmetrizerSum_smul_of_forall_T_smul_eq {a : k} {x : M}
+theorem symmetrizerSum_smul_of_forall_T_smul_eq [AddCommMonoid M] [Module k M] [Module A M]
+    [SMulCommClass A k M] {a : k} {x : M}
     (hx : ∀ i, (d.T i : A) • x = a • x) :
     d.symmetrizerSum • x = (∑ w : W, a ^ (cs).length w) • x := by
   rw [symmetrizerSum_def, Finset.sum_smul, Finset.sum_smul]
   exact Finset.sum_congr rfl fun w _ ↦ d.Tw_smul_of_forall_T_smul_eq hx w
 
 end Module
+
+/-- A common right eigenvector for the crossings is a right eigenvector for each finite
+product, with eigenvalue raised to the Coxeter length. -/
+theorem mul_Tw_of_forall_mul_T_eq {a : k} {x : A}
+    (hx : ∀ i, x * d.T i = a • x) (w : W) :
+    x * d.Tw w = a ^ (cs).length w • x := by
+  obtain ⟨l, hl, rfl⟩ := (cs).exists_isReduced w
+  rw [Tw_wordProd _ hl, hl.eq, ← op_smul_eq_mul, MulOpposite.op_list_prod,
+    ← Algebra.lsmul_apply k k A, map_list_prod, Module.End.list_prod_apply_eq_pow_smul (z := a)]
+  · simp
+  · simp only [List.forall_mem_map, List.mem_reverse, Algebra.lsmul_apply, op_smul_eq_mul, hx,
+      implies_true]
+
+/-- On a common right eigenvector the full sum acts by the length generating function. -/
+theorem mul_symmetrizerSum_of_forall_mul_T_eq {a : k} {x : A}
+    (hx : ∀ i, x * d.T i = a • x) :
+    x * d.symmetrizerSum = (∑ w : W, a ^ (cs).length w) • x := by
+  rw [symmetrizerSum_def, Finset.mul_sum, Finset.sum_smul]
+  exact Finset.sum_congr rfl fun w _ ↦ d.mul_Tw_of_forall_mul_T_eq hx w
 
 /-- Quasi-idempotence holds even when the length generating function vanishes. -/
 theorem symmetrizerSum_mul_self :
@@ -298,22 +322,17 @@ theorem mul_sphericalIdempotent_eq_self_iff {x : A} :
       x * d.T i = x * d.sphericalIdempotent h * d.T i := by rw [hx]
       _ = (t : k) • x := by rw [mul_assoc, sphericalIdempotent_mul_T, mul_smul_comm, hx]
   · intro hx
-    have hw (w : W) : x * d.Tw w = (t : k) ^ (cs).length w • x := by
-      obtain ⟨l, hl, rfl⟩ := (cs).exists_isReduced w
-      rw [Tw_wordProd _ hl, hl.eq]
-      clear hl
-      induction l with
-      | nil => simp
-      | cons i l ih =>
-        rw [List.map_cons, List.prod_cons, ← mul_assoc, hx, smul_mul_assoc, ih, smul_smul,
-          List.length_cons, pow_succ']
-    rw [sphericalIdempotent_def, mul_smul_comm, symmetrizerSum_def, Finset.mul_sum]
-    simp_rw [hw]
-    rw [← Finset.sum_smul, smul_smul, h.val_inv_mul, one_smul]
+    rw [sphericalIdempotent_def, mul_smul_comm, d.mul_symmetrizerSum_of_forall_mul_T_eq hx,
+      smul_smul, h.val_inv_mul, one_smul]
 
 /-- The normalized sum is idempotent. -/
 theorem isIdempotentElem_sphericalIdempotent : IsIdempotentElem (d.sphericalIdempotent h) :=
   (d.sphericalIdempotent_mul_eq_self_iff h).mpr (d.T_mul_sphericalIdempotent h)
+
+@[simp]
+theorem sphericalIdempotent_mul_self :
+    d.sphericalIdempotent h * d.sphericalIdempotent h = d.sphericalIdempotent h :=
+  (d.isIdempotentElem_sphericalIdempotent h).eq
 
 /-- The spherical corner consists precisely of the simultaneous left and right
 `t`-eigenvectors for the finite crossings. -/
