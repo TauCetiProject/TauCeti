@@ -342,8 +342,8 @@ private theorem tensorReducedPower_mem_lowerTerms (T : ℕ → B) (i : ℕ) {m n
     tensorReducedPower T i z ∈ lowerTerms p B m n := by
   refine (Submodule.span_le (p := (lowerTerms p B m n).comap (tensorReducedPower T i))).2 ?_ hz
   rintro _ ⟨L, y, hL, rfl⟩
-  rw [Submodule.comap_coe, Set.mem_preimage, SetLike.mem_coe, ← sub_add_cancel
-    (tensorReducedPower T i _)]
+  simp only [Submodule.comap_coe, Set.mem_preimage, SetLike.mem_coe]
+  rw [← sub_add_cancel (tensorReducedPower T i _)]
   refine add_mem (lowerTerms_mono hL.le (tensorReducedPower_tmul_sub_mem_lowerTerms T m i L y)) ?_
   split_ifs
   · exact tmul_mem_lowerTerms (by rwa [sum_map_add_one_map_add]) _
@@ -357,7 +357,7 @@ private theorem repr_eq_zero_of_mem_lowerTerms {n : ℕ} {s : Finset ℕ} (hs : 
     (TensorProduct.equivFinsuppOfBasisLeft (MilnorExterior.basis p)).toLinearMap))).2 ?_ hz
   rintro _ ⟨L, y, hL, rfl⟩
   obtain ⟨u, hu⟩ := exists_prod_primitive_eq_smul_basis (p := p) L
-  rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, FunLike.evalLinearMap_apply,
+  simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, FunLike.evalLinearMap_apply,
     LinearEquiv.coe_toLinearMap, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, hu]
   split_ifs with hnd
   · have : L.toFinset ≠ s := by
@@ -394,10 +394,9 @@ private theorem tensorAction_bocksteinProd_sub_mem_lowerTerms (m : ℕ) (e : Fin
         (List.replicate x.2 0 ++ primitiveIndices l) ((reducedPowerIndices p l).map T).prod
       rw [map_sub] at h₁
       rw [ite_eq_left hl.sum_map_pow_replicate_append_primitiveIndices_le] at h₂
-      rw [bocksteinProd_zero_cons, map_mul, tensorAction_reducedPower, mul_apply_eq_comp,
-        reducedPowerIndices_cons, List.map_cons (f := T), List.prod_cons, primitiveIndices_cons,
-        sum_map_add_one_map_add]
-      simpa only [sub_add_sub_cancel] using add_mem h₁ h₂
+      simpa only [bocksteinProd_zero_cons, map_mul, tensorAction_reducedPower, mul_apply_eq_comp,
+        reducedPowerIndices_cons, List.map_cons, List.prod_cons, primitiveIndices_cons,
+        sum_map_add_one_map_add, sub_add_sub_cancel] using add_mem h₁ h₂
     revert e
     refine Fin.forall_fin_two.2 ⟨by simpa using h₀, ?_⟩
     have h := bockstein_mul_bocksteinProd (p := p) 0 (x :: l)
@@ -433,6 +432,17 @@ end LeadingTerm
 
 /-! ### The basis -/
 
+/-- The index sets `s` of the products `Q_{s₁} ⋯ Q_{sₘ}`, ranked by the sum of their elements. This
+is a structure because `Finset ℕ` already has an order, by inclusion. -/
+private structure RankedIndexSet where
+  /-- The underlying finite set. -/
+  toFinset : Finset ℕ
+
+private instance : Preorder RankedIndexSet := .lift fun s ↦ ∑ i ∈ s.toFinset, i
+
+private theorem RankedIndexSet.lt_iff {s t : RankedIndexSet} :
+    s < t ↔ ∑ i ∈ s.toFinset, i < ∑ i ∈ t.toFinset, i := .rfl
+
 /-- **The admissible products are linearly independent.** -/
 theorem linearIndependent_bocksteinProd [Fact p.Prime] :
     LinearIndependent (ZMod p) fun x : {x : Fin 2 × List (ℕ × Fin 2) //
@@ -440,32 +450,29 @@ theorem linearIndependent_bocksteinProd [Fact p.Prime] :
         (bocksteinProd x.val.1 x.val.2 : OddPrimeSteenrodAlgebra p) := by
   have hT₀ := MilnorHopfAlgebra.reducedPower_zero (R := ZMod p) (p := p)
   have hT := MilnorHopfAlgebra.isAdemFamily_reducedPower_mul_reducedPower p
-  let κ (x : {x : Fin 2 × List (ℕ × Fin 2) // IsAdmissibleBocksteinSequence p x.2}) : Finset ℕ :=
-    (List.replicate x.val.1 0 ++ primitiveIndices x.val.2).toFinset
+  let κ (x : {x : Fin 2 × List (ℕ × Fin 2) // IsAdmissibleBocksteinSequence p x.2}) :
+      RankedIndexSet := ⟨(List.replicate x.val.1 0 ++ primitiveIndices x.val.2).toFinset⟩
   -- The coordinate at `s` in the exterior algebra of the image of `1 ⊗ 1`.
-  let f (s : Finset ℕ) :=
-    FunLike.evalLinearMap (ZMod p) (Finset ℕ →₀ _) s ∘ₗ
+  let f (s : RankedIndexSet) :=
+    FunLike.evalLinearMap (ZMod p) (Finset ℕ →₀ _) s.toFinset ∘ₗ
       (TensorProduct.equivFinsuppOfBasisLeft (MilnorExterior.basis p)).toLinearMap ∘ₗ
         LinearMap.applyₗ (1 ⊗ₜ 1) ∘ₗ (MilnorExterior.tensorAction hT₀ hT).toLinearMap
-  have hf (s : Finset ℕ) (x) (hs : ¬ ∑ i ∈ s, i < ∑ i ∈ κ x, i) : ∃ u : ℤˣ,
-      f s (bocksteinProd x.val.1 x.val.2) = if s = κ x then u •
+  have hf (s : RankedIndexSet) (x) (hs : ¬ s < κ x) : ∃ u : ℤˣ,
+      f s (bocksteinProd x.val.1 x.val.2) = if s.toFinset = (κ x).toFinset then u •
         ((reducedPowerIndices p x.val.2).map (MilnorHopfAlgebra.reducedPower (ZMod p) p)).prod
-        else 0 :=
-    exists_repr_tensorAction_bocksteinProd hT₀ hT x.val.1 x.property hs
-  -- Rank the products by the sums of the indices `s`. In the rest of the proof, `s < t` refers to
-  -- this order and not to the inclusion of sets.
-  let : Preorder (Finset ℕ) := Preorder.lift fun s ↦ ∑ i ∈ s, i
-  have hlt (s t : Finset ℕ) : s < t ↔ ∑ i ∈ s, i < ∑ i ∈ t, i := Iff.rfl
+        else 0 := by
+    simpa [f, κ] using exists_repr_tensorAction_bocksteinProd hT₀ hT x.val.1 x.property
+      (RankedIndexSet.lt_iff.not.1 hs)
   refine .of_linearIndepOn_of_not_lt f κ (fun s x hx hs ↦ ?_) fun s ↦ ?_
-  · obtain ⟨u, hu⟩ := hf s x (by rwa [← hlt])
-    rw [hu, ite_eq_right (Ne.symm hx)]
+  · obtain ⟨u, hu⟩ := hf s x hs
+    rw [hu, ite_eq_right fun h ↦ hx (congrArg RankedIndexSet.mk h.symm)]
   · choose u hu using fun x : {x | κ x = s} ↦ hf s x (by rw [x.property]; exact lt_irrefl _)
     have hinj : Function.Injective fun x : {x | κ x = s} ↦
         (⟨_, x.val.property.isAdmissibleSequence_filter_reducedPowerIndices⟩ :
           {l // IsAdmissibleSequence p l}) := by
       intro x y hxy
       have hκ : κ x = κ y := x.property.trans y.property.symm
-      simp only [κ, Finset.ext_iff, List.mem_toFinset] at hκ
+      simp only [κ, RankedIndexSet.mk.injEq, Finset.ext_iff, List.mem_toFinset] at hκ
       obtain ⟨h₁, h₂⟩ := x.val.property.eq_and_eq_of_indices_eq (NeZero.ne p) y.val.property
         ((pairwise_replicate_append_primitiveIndices _ _).eq_of_mem_iff
           (pairwise_replicate_append_primitiveIndices _ _) hκ) (congrArg Subtype.val hxy)
@@ -474,7 +481,7 @@ theorem linearIndependent_bocksteinProd [Fact p.Prime] :
     convert ((MilnorHopfAlgebra.linearIndependent_prod_reducedPower (ZMod p) p).comp _
       hinj).group_smul u using 1
     funext x
-    rw [hu, ite_eq_left x.property.symm, Pi.smul_apply', Function.comp_apply,
+    rw [hu, ite_eq_left (congrArg _ x.property.symm), Pi.smul_apply', Function.comp_apply,
       List.prod_map_filter_of_ne (p := (· ≠ 0)) fun i _ h hi ↦ h (hi ▸ hT₀)]
 
 /-- **The Serre–Cartan basis** of the Steenrod algebra at an odd prime `p`: the products

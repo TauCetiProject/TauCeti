@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 import Mathlib.Algebra.CharP.Algebra
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Polynomial
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 
@@ -151,8 +151,9 @@ theorem reducedPower_mul (i : ℕ) (x y : MilnorExterior p) :
       ∑ ij ∈ antidiagonal i, reducedPower p ij.1 x * reducedPower p ij.2 y := by
   simp only [reducedPower_apply, map_mul, coeff_mul]
 
+/-- The reduced powers of the unit: `P^0(1) = 1`, and `P^i(1) = 0` for `i > 0`. -/
 @[simp]
-theorem reducedPower_one (i : ℕ) : reducedPower p i 1 = if i = 0 then 1 else 0 := by
+theorem reducedPower_apply_one (i : ℕ) : reducedPower p i 1 = if i = 0 then 1 else 0 := by
   simp [reducedPower_apply, coeff_one]
 
 /-- The Cartan formula for a product with a generator:
