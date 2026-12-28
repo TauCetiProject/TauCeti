@@ -161,7 +161,7 @@ private theorem preimage_prodMk_setOf_mem_and_inv_mul_mem (A B : Set G) (x : G) 
 
 omit [μ.IsMulLeftInvariant] in
 /-- For measurable `A` and `B`, the measure `μ (A ∩ x • B⁻¹)` of the set of `a ∈ A` with
-`a⁻¹ * x ∈ B`, which is the convolution of indicators
+`a⁻¹ * x ∈ B`, whose real part `μ.real (A ∩ x • B⁻¹)` is the convolution of indicators
 `MeasureTheory.indicator_one_mconvolution_indicator_one_apply`, depends measurably on `x`. -/
 @[to_additive /-- For measurable `A` and `B`, the measure `μ (A ∩ (x +ᵥ -B))` of the set of
 `a ∈ A` with `-a + x ∈ B` depends measurably on `x`. -/]

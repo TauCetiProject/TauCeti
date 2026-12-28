@@ -33,7 +33,9 @@ of arbitrary sets are measured by the outer measure `μ`, and need not be measur
   `#F * μ B ≤ μ (A * B)` (`MeasureTheory.Measure.exists_finset_subset_mul_div`). In particular, if
   `μ (A * B) ≤ K * μ B` with `K ≠ ∞` and `μ B ≠ ∞`, then `#F ≤ K`
   (`MeasureTheory.Measure.ruzsa_covering_mul`). Take `F ⊆ A` maximal with pairwise disjoint
-  translates `f • B`: these lie in `A * B`, and every `a ∈ A` has `a • B` meeting some `f • B`.
+  translates `f • B`: these lie in `A * B`, so `#F * μ B ≤ μ (A * B)`
+  (`MeasureTheory.Measure.card_mul_measure_le_measure_mul_of_pairwiseDisjoint`), and every
+  `a ∈ A` has `a • B` meeting some `f • B`.
 
 The counterparts for finite sets and cardinalities are Mathlib's
 `Finset.ruzsa_triangle_inequality_mulInv_mulInv_mulInv` and `Finset.ruzsa_covering_mul`; the
@@ -108,8 +110,10 @@ variable [MeasurableMul G] {μ : Measure G} [μ.IsMulLeftInvariant] {A B : Set G
 
 /-- A finite family of pairwise disjoint left translates `f • B` of a null-measurable set `B`, by
 elements `f ∈ A`, has total measure `#F * μ B` at most `μ (A * B)`. -/
-@[to_additive]
-private theorem card_mul_measure_le_of_pairwiseDisjoint (hB : NullMeasurableSet B μ)
+@[to_additive card_mul_measure_le_measure_add_of_pairwiseDisjoint
+/-- A finite family of pairwise disjoint translates `f +ᵥ B` of a null-measurable set `B`, by
+elements `f ∈ A`, has total measure `#F * μ B` at most `μ (A + B)`. -/]
+theorem card_mul_measure_le_measure_mul_of_pairwiseDisjoint (hB : NullMeasurableSet B μ)
     {F : Finset G} (hFA : (F : Set G) ⊆ A) (hF : (F : Set G).PairwiseDisjoint (· • B)) :
     #F * μ B ≤ μ (A * B) := by
   calc (#F : ℝ≥0∞) * μ B = ∑ f ∈ F, μ (f • B) := by simp [measure_smul]
@@ -132,13 +136,13 @@ theorem exists_finset_subset_mul_div (hB : NullMeasurableSet B μ) (hB₀ : μ B
   have hbdd : BddAbove (Finset.card '' S) := by
     refine ⟨n, ?_⟩
     rintro _ ⟨F, ⟨hFA, hF⟩, rfl⟩
-    have h := card_mul_measure_le_of_pairwiseDisjoint (μ := μ) hB hFA hF
+    have h := card_mul_measure_le_measure_mul_of_pairwiseDisjoint (μ := μ) hB hFA hF
     rw [← ENNReal.le_div_iff_mul_le (.inl hB₀) (.inr hAB)] at h
     exact_mod_cast (h.trans_lt hn).le
   have hne : (Finset.card '' S).Nonempty := ⟨0, ∅, ⟨by simp, by simp⟩, rfl⟩
   -- Take a family `F ∈ S` of maximal cardinality.
   obtain ⟨F, ⟨hFA, hF⟩, hFcard⟩ := Nat.sSup_mem hne hbdd
-  refine ⟨F, hFA, card_mul_measure_le_of_pairwiseDisjoint hB hFA hF, fun a ha ↦ ?_⟩
+  refine ⟨F, hFA, card_mul_measure_le_measure_mul_of_pairwiseDisjoint hB hFA hF, fun a ha ↦ ?_⟩
   by_cases haF : a ∈ F
   · simpa using mul_mem_mul (Finset.mem_coe.2 haF) (nonempty_of_measure_ne_zero hB₀).one_mem_div
   -- Otherwise `a • B` meets some `f • B` with `f ∈ F`, by maximality of `F`.
