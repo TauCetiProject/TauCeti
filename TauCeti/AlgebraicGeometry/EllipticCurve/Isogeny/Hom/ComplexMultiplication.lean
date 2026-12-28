@@ -50,7 +50,9 @@ ordinary curve has geometric complex multiplication through its Frobenius endomo
 ## Main definitions
 
 * `WeierstrassCurve.GeometricEnd W`: the endomorphisms of `W` over `SeparableClosure F`.
-* `WeierstrassCurve.HasGeometricCM W`: some geometric endomorphism is not an integer.
+* `WeierstrassCurve.HasGeometricCM W`: some geometric endomorphism is not an integer. Then some
+  endomorphism over every separably closed extension of `F` is not an integer
+  (`WeierstrassCurve.HasGeometricCM.exists_notMem_range_intCast`).
 * `WeierstrassCurve.GeometricEndIsomorphicTo W R`: the entire geometric endomorphism ring is
   isomorphic to `R`, with transport by `WeierstrassCurve.geometricEndIsomorphicTo_iff_of_ringEquiv`.
 * `TauCeti.CMAction R W`: a faithful action of a ring `R` on `W` by endomorphisms over `F`,
@@ -111,12 +113,27 @@ theorem hasGeometricCM_iff :
 base change to a separable closure is an injective ring homomorphism on endomorphism rings, so it
 does not make the endomorphism an integer. -/
 theorem hasGeometricCM_of_notMem_range_intCast {f : Hom W.toAffine W.toAffine}
-    (hf : f ∉ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine)) : W.HasGeometricCM := by
-  refine ⟨Hom.mapRingHom (algebraMap F (SeparableClosure F)) f, fun ⟨n, hn⟩ => hf ⟨n, ?_⟩⟩
-  apply Hom.map_injective (algebraMap F (SeparableClosure F))
-  dsimp only
-  rw [← Hom.mapRingHom_apply, ← Hom.mapRingHom_apply, map_intCast]
-  exact hn
+    (hf : f ∉ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine)) : W.HasGeometricCM :=
+  -- `W⁄(SeparableClosure F)` is by definition the base change of `W` along the algebra map
+  hasGeometricCM_iff.mpr
+    ⟨f.map (algebraMap F (SeparableClosure F)), (Hom.map_mem_range_intCast_iff _).not.mpr hf⟩
+
+/-- **Geometric complex multiplication is seen over every separably closed extension**: if `W` has
+geometric complex multiplication, then over every separably closed extension `K` of `F`, for
+instance an algebraic closure, some endomorphism of `W⁄K` is not an integer. -/
+theorem HasGeometricCM.exists_notMem_range_intCast (hW : W.HasGeometricCM) (K : Type*) [Field K]
+    [Algebra F K] [IsSepClosed K] :
+    ∃ f : Hom (W⁄K).toAffine (W⁄K).toAffine,
+      f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine) := by
+  obtain ⟨f, hf⟩ := hasGeometricCM_iff.mp hW
+  let φ : SeparableClosure F →ₐ[F] K := IsSepClosed.lift
+  -- the base change of `W⁄(SeparableClosure F)` along `φ` is `W⁄K` only propositionally
+  have key : ∀ (V : WeierstrassCurve K) [V.IsElliptic],
+      (W⁄(SeparableClosure F)).map (φ : SeparableClosure F →+* K) = V →
+        ∃ g : Hom V.toAffine V.toAffine, g ∉ Set.range ((↑) : ℤ → Hom V.toAffine V.toAffine) := by
+    rintro _ _ rfl
+    exact ⟨f.map (φ : SeparableClosure F →+* K), (Hom.map_mem_range_intCast_iff _).not.mpr hf⟩
+  exact key _ (Affine.map_baseChange W.toAffine φ)
 
 /-- **An ordinary curve over a finite field has geometric complex multiplication**: its Frobenius
 endomorphism is not an integer, as an integer Frobenius forces supersingularity. -/

@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import Mathlib.CategoryTheory.Triangulated.Adjunction
+import TauCeti.Algebra.Homology.Monoidal.KFlat.ProjectionFormula
 
 /-!
 # Derived extension of scalars and its adjunction with restriction of scalars
@@ -25,7 +26,9 @@ For a homomorphism `f : R →+* S` of commutative rings, degreewise extension of
 complexes (`TauCeti.complexBaseChange f`) does not preserve arbitrary quasi-isomorphisms when `S`
 is not flat over `R`, so it does not descend directly to derived categories. It does, however,
 preserve quasi-isomorphisms between K-flat complexes of `R`-modules
-(`TauCeti.quasiIso_complexBaseChange_map_of_isKFlat`).
+(`TauCeti.quasiIso_complexBaseChange_map_of_isKFlat`), and it preserves K-flat complexes
+(`TauCeti.isKFlat_complexBaseChange_obj`), by the projection formula
+`(S ⊗_R X) ⊗_S N ≅ X ⊗_R N` (`ModuleCat.extendScalarsTensorIso`).
 
 Together with the K-flat left derivability structure on `CochainComplex (ModuleCat.{u} R) ℤ`, this
 provides:
@@ -114,6 +117,13 @@ theorem localizerMorphism_derives_complexBaseChange
   have : QuasiIso g.hom := (CochainComplex.KFlat.quasiIso_iff g).1 hg
   simp only [Functor.comp_map, ObjectProperty.ι_map, ObjectProperty.ι_obj]
   infer_instance
+
+/-- Degreewise extension of scalars along a homomorphism of commutative rings preserves K-flat
+complexes. -/
+instance isKFlat_complexBaseChange_obj (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.IsKFlat] :
+    ((complexBaseChange f).obj K).IsKFlat :=
+  (ModuleCat.extendScalars f).isKFlat_mapHomologicalComplex_obj_of_projectionFormula
+    (ModuleCat.restrictScalars f) (ModuleCat.extendScalarsTensorIso f) K
 
 end BaseChangeQuasiIso
 

@@ -39,6 +39,7 @@ the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameR
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
 * `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
   homotopic through sections without zeros.
+* `TauCeti.NonvanishingHomotopicOn.neg`: the negatives of homotopic sections are homotopic.
 -/
 
 public section
@@ -200,6 +201,15 @@ theorem NonvanishingHomotopicOn.of_forall_not_sameRay_neg
     refine sameRay_neg_swap.1 ?_
     simpa using sameRay_of_mem_segment (x := (0 : E x)) (y := V x) (z := W x)
       (by rw [segment_eq_image]; exact ⟨t, t.property, ht⟩)
+
+/-- **Homotopy through sections without zeros is preserved by negation**: negate the homotopy. -/
+theorem NonvanishingHomotopicOn.neg (h : NonvanishingHomotopicOn F A V W) :
+    NonvanishingHomotopicOn F A (fun x ↦ -V x) fun x ↦ -W x := by
+  obtain ⟨H, hH, hne, h₀, h₁⟩ := h
+  refine ⟨fun x t ↦ -H x t, continuousOn_prod_univ_iff.2 ?_,
+    fun x hx t ↦ neg_ne_zero.2 (hne x hx t), fun x hx ↦ congrArg Neg.neg (h₀ x hx),
+    fun x hx ↦ congrArg Neg.neg (h₁ x hx)⟩
+  exact (continuousOn_prod_univ_iff.1 hH).neg_totalSpace ℝ
 
 end Segment
 

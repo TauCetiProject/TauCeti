@@ -72,6 +72,8 @@ variations. These integrals determine Banach-valued test functions on any real n
   `TestFunction.integralAgainstBilinCLM B μ g` only depends on `g` almost everywhere on `Ω`.
 * `TestFunction.integrable_smul_of_continuousOn`: `x ↦ φ x • f x` is integrable for `f` continuous
   on a set containing the topological support of `φ`.
+* `TestFunction.norm_integral_smul_le_of_norm_le`: `‖∫ φ • f ∂μ‖ ≤ C D μ(Ω)` when `φ` and `f` are
+  bounded by `C` and `D` on `Ω`.
 * `TestFunction.integrable_inner_subtype`: the pairing `⟪φ x, v x⟫_𝕜` of a test vector field with
   a locally integrable field is integrable.
 * `TestFunction.enorm_integral_inner_le_withDensity`: the pairing of a test field supported in `U`
@@ -209,6 +211,15 @@ theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν :
     [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
   φ.toCompactlySupportedContinuousMap.integrable
 
+open scoped ContDiff in
+/-- The derivative of a test function applied to a locally integrable vector field is integrable. -/
+theorem integrable_fderiv_apply [OpensMeasurableSpace E] {μ : Measure E}
+    (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) {w : E → E} (hw : LocallyIntegrableOn w Ω μ) :
+    Integrable (fun x ↦ fderiv ℝ (φ : E → F) x (w x)) μ := by
+  simpa only [fderivCLM_apply_of_le (𝕜 := ℝ) (k := 0) φ (by simpa using hn),
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.apply_apply] using
+    (fderivCLM ℝ n 0 φ).integrable_bilin (ContinuousLinearMap.apply ℝ F).flip hw
+
 /-- A measure on the subspace `Ω` that is finite on compact sets gives the preimage of `K` at most
 the integral of a nonnegative test function that is at least one on `K`. -/
 theorem measureReal_le_integral [OpensMeasurableSpace E] {ψ : 𝓓^{n}(Ω, ℝ)} (ν : Measure Ω)
@@ -273,6 +284,17 @@ theorem integrable_smul_of_continuousOn [OpensMeasurableSpace E] {R : Type*}
   ((φ.continuous.continuousOn.smul (hf.mono hφ)).integrableOn_compact
     φ.hasCompactSupport.isCompact).integrable_of_forall_notMem_eq_zero
     fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]
+
+/-- The pairing of a test function on `Ω` bounded by `C` with a function bounded by `D` on `Ω` is at
+most `C * D` times the measure of `Ω`. -/
+theorem norm_integral_smul_le_of_norm_le (φ : 𝓓^{n}(Ω, ℝ)) {μ : Measure E} (hΩ : μ Ω ≠ ⊤)
+    {f : E → F} {C D : ℝ} (hφ : ∀ x ∈ Ω, ‖φ x‖ ≤ C) (hf : ∀ x ∈ Ω, ‖f x‖ ≤ D) :
+    ‖∫ x, φ x • f x ∂μ‖ ≤ C * D * μ.real Ω := by
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ω) fun x hx => by
+    rw [image_eq_zero_of_notMem_tsupport fun h => hx (φ.tsupport_subset h), zero_smul]]
+  refine norm_setIntegral_le_of_norm_le_const hΩ.lt_top fun x hx => ?_
+  rw [norm_smul]
+  exact mul_le_mul (hφ x hx) (hf x hx) (norm_nonneg _) ((norm_nonneg _).trans (hφ x hx))
 
 section InnerPairing
 

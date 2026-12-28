@@ -79,6 +79,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
   `norm_rpow_smul_id_add_smulRight_le`, `trace_rpow_smul_id_add_smulRight`: the derivative of the
   radial field `x ↦ ‖x‖ ^ p • x` away from zero, its size `O(‖x‖ ^ p)`, and its trace
   `(dim E + p) ‖x‖ ^ p`.
+* `hasFDerivAt_inv_norm_smul_self_of_ne`: the derivative of the unit radial field `x ↦ x / ‖x‖`
+  away from zero.
 * `continuous_norm_rpow_smul_self`: for `p > -1` the radial field is continuous at the origin.
 * `norm_norm_rpow_smul_sub_le`: for `p ≤ 0` the radial field changes by `O(‖a - b‖ ‖b‖ ^ p)`
   between points `a` and `b` with `2 ‖a - b‖ ≤ ‖b‖`.
@@ -274,6 +276,20 @@ theorem fderiv_norm_rpow_smul_self_of_ne (p : ℝ) {x : E} (hx : x ≠ 0) :
     fderiv ℝ (fun y : E ↦ ‖y‖ ^ p • y) x =
       ‖x‖ ^ p • ContinuousLinearMap.id ℝ E + ((p * ‖x‖ ^ (p - 2)) • innerSL ℝ x).smulRight x :=
   (hasFDerivAt_norm_rpow_smul_self_of_ne p hx).fderiv
+
+/-- Away from the origin, the derivative of the unit radial field `x ↦ x / ‖x‖` is
+`v ↦ v / ‖x‖ - (⟪x, v⟫ / ‖x‖³) x`. This is the case `p = -1` of
+`hasFDerivAt_norm_rpow_smul_self_of_ne`, with integer powers of the norm. -/
+theorem hasFDerivAt_inv_norm_smul_self_of_ne {x : E} (hx : x ≠ 0) :
+    HasFDerivAt (fun y : E ↦ ‖y‖⁻¹ • y)
+      (‖x‖⁻¹ • ContinuousLinearMap.id ℝ E - (‖x‖ ^ 3)⁻¹ • (innerSL ℝ x).smulRight x) x := by
+  have h := hasFDerivAt_norm_rpow_smul_self_of_ne (-1) hx
+  have h3 : ‖x‖ ^ (-1 - 2 : ℝ) = (‖x‖ ^ 3)⁻¹ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_neg (norm_nonneg _)]
+    norm_num
+  simp only [Real.rpow_neg_one, h3] at h
+  refine h.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  simp [sub_eq_add_neg, smul_smul]
 
 /-- For `p > -1` the radial field `x ↦ ‖x‖ ^ p • x` is continuous, also at the origin, where it
 vanishes. -/

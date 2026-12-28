@@ -14,7 +14,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperateGrowth
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace
@@ -34,10 +33,9 @@ The **Mihlin–Hörmander multiplier theorem**
 (`MeasureTheory.Lp.fourierMultiplierCLM`) is bounded in the `Lᵖ` norm, `‖T_m f‖_p ≤ C A ‖f‖_p`,
 with `C` independent of `m` and `A`. Only the `N` derivatives that the condition controls are
 assumed to exist, so `N = ⌊n / 2⌋ + 1` derivatives suffice, as in Hörmander's form of the theorem.
-For a symbol of temperate growth, the multiplier on tempered distributions therefore maps every
-`f ∈ Lᵖ` to an `Lᵖ` function with the same bound
-(`TauCeti.exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le`), by density of
-the Schwartz functions in `Lᵖ`. The symbols of the Riesz transforms and of
+The operator this defines on all of `Lᵖ`, and for a symbol of temperate growth the multiplier on
+tempered distributions applied to `f ∈ Lᵖ`, are treated in
+`TauCeti/Analysis/Fourier/MihlinHormander/Lp.lean`. The symbols of the Riesz transforms and of
 `∂_v ∂_w Δ⁻¹`, and more generally every symbol that is smooth away from the origin and
 homogeneous of degree `0`, satisfy Mihlin's condition of every order
 (`TauCeti.exists_norm_iteratedFDeriv_le_div_pow_of_smul_eq`).
@@ -465,44 +463,6 @@ theorem _root_.SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iterat
   rwa [SchwartzMap.toLp_fourierMultiplierCLM_eq hm hm_bdd,
     eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero _),
     eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ two_ne_zero _)] at h
-
-/-- **The Mihlin–Hörmander multiplier theorem on `Lᵖ`.** Let `V` be a real inner product space of
-finite dimension `n ≥ 1`, let `2N > n` and `1 < p < ∞`. There is a constant `C` such that for
-every symbol `m` of temperate growth satisfying Mihlin's condition of order `N` with constant `A`,
-
-`‖D^k m ξ‖ ≤ A / ‖ξ‖ ^ k` for every `k ≤ N` and every `ξ ≠ 0`,
-
-the Fourier multiplier `𝓕⁻ (m • 𝓕 f)` of the tempered distribution of any `f ∈ Lᵖ(V, F)` is an
-`Lᵖ` function `g` with `‖g‖_p ≤ C A ‖f‖_p`. -/
-theorem exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le [Nontrivial V]
-    {N : ℕ} (hN : finrank ℝ V < 2 * N) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    ∃ C : ℝ≥0, ∀ {m : V → ℂ}, m.HasTemperateGrowth → ∀ {A : ℝ≥0},
-      (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) →
-      ∀ f : Lp F p (volume : Measure V), ∃ g : Lp F p (volume : Measure V),
-        TemperedDistribution.fourierMultiplierCLM F m (f : 𝓢'(V, F)) = g ∧
-          ‖g‖ ≤ C * A * ‖f‖ := by
-  obtain ⟨C, hC⟩ :=
-    SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le (F := F) hN hp
-      hp_top
-  refine ⟨C, fun {m} hm {A} hmA f ↦ ?_⟩
-  -- On Schwartz functions the multiplier satisfies the `Lᵖ` bound of
-  -- `SchwartzMap.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`.
-  set T : 𝓢(V, F) →L[ℂ] 𝓢(V, F) := SchwartzMap.fourierMultiplierCLM F m
-  have hS : ∀ φ : 𝓢(V, F), ‖(T φ).toLp p‖ ≤ C * A * ‖φ.toLp p‖ := by
-    intro φ
-    rw [SchwartzMap.norm_toLp, SchwartzMap.norm_toLp]
-    have hfin : eLpNorm (φ : V → F) p volume ≠ (∞ : ℝ≥0∞) := (φ.eLpNorm_lt_top p volume).ne
-    calc _ ≤ ((C : ℝ≥0∞) * A * eLpNorm (φ : V → F) p volume).toReal :=
-          ENNReal.toReal_mono (by finiteness) (hC hm hmA φ)
-      _ = _ := by simp [ENNReal.toReal_mul]
-  -- The bound passes from the dense Schwartz functions to all of `Lᵖ`.
-  refine (TemperedDistribution.fourierMultiplierCLM F m ∘L
-    Lp.toTemperedDistributionCLM F volume p).exists_apply_eq_toTemperedDistribution_and_norm_le
-      hp_top T (fun φ ↦ ?_) hS f
-  simp only [T, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-    Lp.toTemperedDistributionCLM_apply, Lp.toTemperedDistribution_toLp_eq,
-    TemperedDistribution.fourierMultiplierCLM_toTemperedDistributionCLM_eq hm]
 
 /-- **The Mihlin–Hörmander theorem for operator-valued symbols.** Let `V` be a real inner product
 space of finite dimension `n ≥ 1`, let `2N > n` and `1 < p < ∞`, and let `G` and `H` be

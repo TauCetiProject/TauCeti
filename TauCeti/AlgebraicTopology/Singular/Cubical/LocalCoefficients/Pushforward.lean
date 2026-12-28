@@ -111,7 +111,7 @@ theorem boundary_pushCube {m : ℕ} (d : SingularCube Z (m + 1))
     (a : L.obj (FundamentalGroupoid.mk (f z₀))) :
     boundary L m (pushCube L f z₀ d a) =
       ∑ i : Fin (m + 1), ((-1 : ℤ) ^ (i : ℕ)) •
-        (pushCube L f z₀ (face i 0 d) a - pushCube L f z₀ (face i 1 d) a) := by
+        (pushCube L f z₀ (face i 1 d) a - pushCube L f z₀ (face i 0 d) a) := by
   rw [pushCube_apply, boundary_ofCube]
   simp only [ofSubcube_pushCube, comp_face_id]
 

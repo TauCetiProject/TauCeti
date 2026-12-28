@@ -132,12 +132,12 @@ private lemma firstChernClass_tensorProduct_pullback_zeroSectionComplProj_eq_add
   -- Their zero sets are closed, since the zero sections are, and disjoint, since `(v, w) ≠ 0`.
   have hZ₁ : IsClosed {v : zeroSectionCompl (F₁ × F₂) (E₁ ×ᵇ E₂) |
       (v : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)).snd.1 = 0} := by
-    convert (isOpen_zeroSectionCompl F₁ E₁).isClosed_compl.preimage hc₁ using 1
+    convert (isOpen_zeroSectionCompl ℝ F₁ E₁).isClosed_compl.preimage hc₁ using 1
     ext v
     simp
   have hZ₂ : IsClosed {v : zeroSectionCompl (F₁ × F₂) (E₁ ×ᵇ E₂) |
       (v : TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)).snd.2 = 0} := by
-    convert (isOpen_zeroSectionCompl F₂ E₂).isClosed_compl.preimage hc₂ using 1
+    convert (isOpen_zeroSectionCompl ℝ F₂ E₂).isClosed_compl.preimage hc₂ using 1
     ext v
     simp
   have hZ : Disjoint {v : zeroSectionCompl (F₁ × F₂) (E₁ ×ᵇ E₂) |

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.InfinitelyDivisible.IidArray
 
@@ -16,7 +17,8 @@ import TauCeti.Probability.InfinitelyDivisible.IidArray
 
 If `n * p n → r`, then the number of successes in `n` independent trials of success probability
 `p n` converges in distribution to the Poisson law of mean `r`
-(`Filter.Tendsto.tendstoInDistribution_sum_bernoulliMeasure`). In characteristic functions this is
+(`Filter.Tendsto.tendstoInDistribution_sum_bernoulliMeasure`). The usual choice is `p n = r / n`
+(`TauCeti.tendstoInDistribution_sum_bernoulliMeasure_div`). In characteristic functions this is
 `(1 + p n * (exp (i t) - 1)) ^ n → exp (r * (exp (i t) - 1))`. The trials are the coordinates of the
 product space `Fin n → ℝ` under `Measure.pi`.
 
@@ -45,3 +47,13 @@ theorem Filter.Tendsto.tendstoInDistribution_sum_bernoulliMeasure {p : ℕ → I
   refine (Complex.tendsto_one_add_pow_exp_of_tendsto hg).congr fun n ↦ ?_
   rw [Probability.charFun_bernoulliMeasure]
   ring_nf
+
+/-- **The Poisson limit theorem for the parameters `r / n`.** The sum of `n` independent draws from
+the Bernoulli law on `{0, 1}` of parameter `r / n`, truncated to `[0, 1]`, converges in distribution
+to the Poisson law of mean `r`. The truncation only matters for `n < r`. -/
+theorem TauCeti.tendstoInDistribution_sum_bernoulliMeasure_div {r : ℝ≥0} :
+    TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ ∑ i, x i) atTop id
+      (fun n ↦ Measure.pi fun _ ↦ Ber((1 : ℝ), 0, Set.projIcc (0 : ℝ) 1 zero_le_one (r / n)))
+      Po(ℝ, r) := by
+  have h := RandomGraph.tendsto_natCast_mul_edgeProb r.coe_nonneg
+  simpa only [RandomGraph.edgeProb_def] using h.tendstoInDistribution_sum_bernoulliMeasure

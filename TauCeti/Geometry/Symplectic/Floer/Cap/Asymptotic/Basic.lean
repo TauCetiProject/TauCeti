@@ -37,7 +37,7 @@ orbits.
   (`TauCeti.Floer.PSSPlane.capClassOfTendsto`, and `TauCeti.Floer.PSSPlane.orbitCapClassOfTendsto`
   for an orbit). These take the convergence of the loops in `C(I, M)`; the same cap classes under
   joint convergence of the end loops are `TauCeti.Floer.PSSPlane.capClass` and
-  `TauCeti.Floer.PSSPlane.orbitCapClass` (in `TauCeti.Geometry.Symplectic.Floer.Cap.Plane`).
+  `TauCeti.Floer.PSSPlane.orbitCapClass` (in `TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic`).
   A constant plane has the trivial cap class (`TauCeti.Floer.PSSPlane.capClassOfTendsto_const`).
 * **Cylinders.** The loops `t ↦ u(s, t)` of a continuous map `u` of `ℝ × ℝ` with
   `u(s, 0) = u(s, 1)` which converge to loops `γ₀` as `s → -∞` and `γ₁` as `s → ∞` sweep out a free

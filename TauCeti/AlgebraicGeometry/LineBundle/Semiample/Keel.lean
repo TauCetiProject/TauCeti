@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Frobenius
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Extending semiampleness from an effective Cartier divisor in positive characteristic
