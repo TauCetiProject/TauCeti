@@ -359,6 +359,11 @@ theorem closureMap_α_apply (h : Bijective (T.closureRotation ℓ A)) (p) :
   obtain ⟨x, b⟩ := p
   cases b <;> simp [closureMap, Equiv.prodCongr, Equiv.boolNot]
 
+/-- The face permutation of the closed map exchanges the two ends of an arc, then rotates. -/
+theorem facePerm_closureMap_apply (h : Bijective (T.closureRotation ℓ A)) (d : A) (b : Bool) :
+    (T.closureMap ℓ A h).facePerm (d, b) = T.closureRotation ℓ A (d, !b) := by
+  rw [facePerm_apply, closureMap_α_apply, closureMap_σ_apply]
+
 /-- The closed map has one edge for each active corner. If `A` is infinite, both sides are `0`. -/
 @[simp]
 theorem edgeCount_closureMap (h : Bijective (T.closureRotation ℓ A)) :
