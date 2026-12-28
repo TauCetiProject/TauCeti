@@ -7,12 +7,10 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedAugmentation
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.Algebra.Regular.NatCast
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.KernelClosure
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
+import TauCeti.RingTheory.Ideal.Quotient.KerOfRepresentatives
 
 /-!
 # The augmentation of the Fontaine envelope of an ideal
@@ -38,8 +36,6 @@ positive divided powers. If moreover `f` is surjective, the kernel of the second
 
 ## Main results
 
-* `TauCeti.periodPDEnvelopeOfIdeal.ringHom_ext`: ring homomorphisms from the envelope to a ring
-  without `p`-torsion are determined on `A`.
 * `TauCeti.periodPDEnvelopeOfIdeal.ker_augment`,
   `TauCeti.periodPDEnvelopeOfIdeal.Completion.ker_augment`: the kernels of the two extensions.
 * `TauCeti.periodPDEnvelopeOfIdeal.Completion.augment_presentation`: for each generator of `I` the
@@ -64,66 +60,14 @@ variable (p : ℕ) [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
 local notation "D" => periodPDEnvelopeOfIdeal p I
 local notation "Dhat" => Completion p I
 
-variable (I) in
-/-- The divided powers `x ^ n / n!` of the elements `x` of `I` generate the envelope of `I` as an
-`A`-algebra. -/
-theorem adjoin_range_inclusion_dp :
-    Algebra.adjoin A (Set.range fun y : I × ℕ ↦
-      inclusion p I y.1 (periodPDEnvelope.dp p A y.1 y.2)) = ⊤ := by
-  apply Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq
-  refine .trans (congrArg _ ?_) (periodPDEnvelopeOfIdeal_eq_adjoin p I).symm
-  ext
-  simp [periodPDEnvelope.coe_dp]
-
-variable (I) in
-/-- Every element of the envelope of `I` is an element of the base ring modulo the ideal generated
-by the positive divided powers. -/
-theorem exists_sub_algebraMap_mem_augmentationIdeal (d : D) :
-    ∃ a : A, d - algebraMap A D a ∈ augmentationIdeal p I := by
-  let S : Subalgebra A D := (⊥ : Subalgebra A (D ⧸ augmentationIdeal p I)).comap
-    (Ideal.Quotient.mkₐ A (augmentationIdeal p I))
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← adjoin_range_inclusion_dp p I, Algebra.adjoin_le_iff]
-    rintro _ ⟨⟨x, n⟩, rfl⟩
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp [periodPDEnvelope.dp_zero]
-    · refine Subalgebra.mem_comap _ _ _ |>.mpr ?_
-      rw [Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem.mpr (inclusion_dp_mem_augmentationIdeal p I x hn)]
-      exact zero_mem _
-  obtain ⟨a, ha⟩ := Algebra.mem_bot.mp (Subalgebra.mem_comap _ _ d |>.mp (hS ▸ Algebra.mem_top))
-  exact ⟨a, Ideal.Quotient.eq.mp ha.symm⟩
-
-private theorem isSMulRegular_factorial {E : Type*} [Semiring E] (hE : IsSMulRegular E (p : E))
-    (f : A →+* E) (n : ℕ) : IsSMulRegular E (n.factorial : E) :=
-  hE.natCast_of_coprime_isUnit (fun m hm ↦ by
-    simpa using (PadicInt.isUnit_natCast_of_coprime hm).map (f.comp (algebraMap ℤ_[p] A)))
-    n.factorial_ne_zero
-
-/-- Ring homomorphisms from the envelope of `I` to a ring without `p`-torsion are determined by
-their restrictions to the base ring. -/
-theorem ringHom_ext {E : Type*} [Semiring E] (hE : IsSMulRegular E (p : E)) {f g : D →+* E}
-    (h : ∀ a : A, f (algebraMap A D a) = g (algebraMap A D a)) : f = g := by
-  ext d
-  have hd : d ∈ Algebra.adjoin A (Set.range fun y : I × ℕ ↦
-      inclusion p I y.1 (periodPDEnvelope.dp p A y.1 y.2)) :=
-    adjoin_range_inclusion_dp p I ▸ Algebra.mem_top
-  induction hd using Algebra.adjoin_induction with
-  | mem y hy =>
-    obtain ⟨⟨x, n⟩, rfl⟩ := hy
-    exact RingHom.congr_fun (periodPDEnvelope.ringHom_ext p A (x : A)
-      (isSMulRegular_factorial p hE (f.comp (algebraMap A D)))
-      (f := f.comp (inclusion p I x).toRingHom) (g := g.comp (inclusion p I x).toRingHom)
-      fun a ↦ by simpa using h a) _
-  | algebraMap a => exact h a
-  | add x y _ _ hx hy => simp only [map_add, hx, hy]
-  | mul x y _ _ hx hy => simp only [map_mul, hx, hy]
-
 variable {T : Type*} [CommRing T]
   (f : A →+* T) (hf : I ≤ RingHom.ker f) (hp : IsRegular (p : T))
 
 /-- The extension to the envelope of `I` of a ring homomorphism `f : A →+* T` killing `I`, when `p`
-is regular in `T`. It kills the positive divided powers of the elements of `I`. -/
+is regular in `T`. It kills the positive divided powers of the elements of `I`.
+
+This is the algebraic step of the PadicPeriodRings roadmap, §4.3: “Give `θ_cris:A_cris→O_C`, extending `θ`, killing
+`γ_n(ξ)` for `n≥1`, with kernel the closure of `J₀` and quotient `O_C`.” -/
 def augment : D →+* T :=
   letI : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
   ((RingHom.id T).augmentPeriodPDEnvelope (ξ := 0) rfl hp).comp
@@ -146,11 +90,13 @@ theorem augment_unique (g : D →+* T) (hg : ∀ a, g (algebraMap A D a) = f a) 
 @[simp]
 theorem augment_inclusion_dp (x : I) {n : ℕ} (hn : n ≠ 0) :
     augment p f hf hp (inclusion p I x (periodPDEnvelope.dp p A x n)) = 0 := by
-  have h : (augment p f hf hp).comp (inclusion p I x).toRingHom =
-      f.augmentPeriodPDEnvelope (RingHom.mem_ker.mp (hf x.property)) hp :=
-    periodPDEnvelope.ringHom_ext p A (x : A)
-      (isSMulRegular_factorial p hp.left.isSMulRegular f) fun a ↦ by simp
-  exact (RingHom.congr_fun h _).trans (f.augmentPeriodPDEnvelope_dp _ hp hn)
+  let : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
+  have hz (z : (⊥ : Ideal T)) : inclusion p ⊥ z (periodPDEnvelope.dp p T z n) = 0 := by
+    obtain ⟨z, hz⟩ := z
+    obtain rfl := Ideal.mem_bot.mp hz
+    simp [hn]
+  simp only [augment, RingHom.comp_apply, RingHom.mapPeriodPDEnvelopeOfIdeal_inclusion,
+    RingHom.mapPeriodPDEnvelope_dp, hz, map_zero]
 
 /-- The ideal generated by the positive divided powers lies in the kernel of the augmentation. -/
 theorem augmentationIdeal_le_ker_augment :
@@ -178,8 +124,12 @@ namespace Completion
 variable [IsAdicComplete (span {(p : T)}) T]
 
 /-- The extension to the completed envelope of `I` of a ring homomorphism `f : A →+* T` killing `I`,
-when `T` is `p`-adically complete and `p` is regular in `T`. For Fontaine's map and its kernel this
-is `θ_cris`. -/
+when `T` is `p`-adically complete and `p` is regular in `T`.
+
+For Fontaine's map and its kernel this is the map of the PadicPeriodRings roadmap, §4.3:
+“Give `θ_cris:A_cris→O_C`, extending `θ`, killing `γ_n(ξ)` for `n≥1`, with kernel the closure of
+`J₀` and quotient `O_C`.” The kernel is computed in
+`TauCeti.periodPDEnvelopeOfIdeal.Completion.ker_augment`. -/
 def augment : Dhat →+* T :=
   AdicCompletion.liftOfComplete (periodPDEnvelopeOfIdeal.augment p f hf hp)
     (Ideal.map_span_natCast _ p).le
@@ -235,7 +185,11 @@ theorem ker_augment (hs : Function.Surjective f) (hker : RingHom.ker f = I) :
     augment_comp_algebraMap, periodPDEnvelopeOfIdeal.ker_augment p f hp hker]
 
 /-- If `f : A →+* T` is surjective with kernel `I`, the quotient of the completed envelope by the
-closure of the ideal generated by the positive divided powers is `T`. -/
+closure of the ideal generated by the positive divided powers is `T`.
+
+For Fontaine's map this is the last clause of the PadicPeriodRings roadmap, §4.3:
+“Give `θ_cris:A_cris→O_C`, extending `θ`, killing `γ_n(ξ)` for `n≥1`, with kernel the closure of
+`J₀` and quotient `O_C`.” -/
 def quotientAugmentationIdealEquiv (hs : Function.Surjective f) (hker : RingHom.ker f = I) :
     (Dhat ⧸ ((augmentationIdeal p I).map (algebraMap D Dhat)).topologicalClosure) ≃+* T :=
   RingHom.quotientEquivOfEqKer (augment_surjective p f hker.ge hp hs)

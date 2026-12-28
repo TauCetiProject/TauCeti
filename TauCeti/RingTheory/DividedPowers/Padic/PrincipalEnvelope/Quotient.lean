@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Quotient.KerOfRepresentatives
 
 /-!
 # The augmentation quotient of the principal Fontaine envelope
@@ -35,20 +36,6 @@ namespace RingHom
 
 variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
   [Algebra ℤ_[p] A] {ξ : A}
-
-/-- Let `i : A →+* D` hit every residue class modulo an ideal `J` of `D`. If `g` kills `J` and
-the elements of `A` killed by `g.comp i` land in `J`, then `J` is the whole kernel of `g`.
-
-This computes the kernel of the augmentation of a Fontaine envelope, for a principal ideal and
-for an arbitrary one, from the kernel of the map on the base ring. -/
-theorem ker_eq_of_ker_comp_le_of_exists_sub_mem {A D T : Type*} [Semiring A] [Ring D] [Semiring T]
-    (i : A →+* D) (g : D →+* T) {J : Ideal D} (hJ : J ≤ RingHom.ker g)
-    (hker : RingHom.ker (g.comp i) ≤ J.comap i) (hrep : ∀ d, ∃ a, d - i a ∈ J) :
-    RingHom.ker g = J := by
-  refine le_antisymm (fun d hd ↦ ?_) hJ
-  obtain ⟨a, ha⟩ := hrep d
-  have ha' : i a ∈ RingHom.ker g := (Submodule.sub_mem_iff_right _ hd).mp (hJ ha)
-  simpa using add_mem ha (hker ha')
 
 /-- Extend a map killing `ξ` to the principal Fontaine envelope, killing its positive
 divided powers, when `p` is regular in the target. -/
