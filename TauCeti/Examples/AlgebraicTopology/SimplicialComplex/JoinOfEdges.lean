@@ -56,13 +56,8 @@ theorem triangle_mem_manifoldBoundary :
 theorem univ_notMem_manifoldBoundary :
     (Finset.univ : Finset (Fin 2 ⊕ Fin 2)) ∉ manifoldBoundary joinEdges := by
   rw [manifoldBoundary_joinEdges, mem_sup, mem_join_iff, mem_join_iff]
-  rintro (⟨-, hl, -⟩ | ⟨-, -, hr⟩)
-  · rcases hl with hl | hl
-    · exact absurd hl (by decide)
-    · exact (mem_simplexBoundary.mp hl).2.ne (by decide)
-  · rcases hr with hr | hr
-    · exact absurd hr (by decide)
-    · exact (mem_simplexBoundary.mp hr).2.ne (by decide)
+  simp only [Finset.toLeft_univ, Finset.toRight_univ, Finset.univ_neq_empty,
+    self_notMem_simplexBoundary, or_self, and_false, false_and, not_false_eq_true]
 
 /-- For a face `σ` of the join of two edges, the boundary of its closed star is the union of the
 join of `simplexBoundary σ` with its link and the closed star of `σ` in the boundary of the

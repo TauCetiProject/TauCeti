@@ -161,12 +161,13 @@ theorem IsCombinatorialBall.manifoldBoundary_join_sphere (hL : IsCombinatorialBa
 boundary `K`, tagged into the base vertices. -/
 theorem IsCombinatorialSphere.manifoldBoundary_cone (hK : IsCombinatorialSphere K m) :
     manifoldBoundary (cone K) = K.map Sum.inl := by
-  rw [cone_eq_join, ← simplex_univ, ← map_join_swap,
-    ← map_manifoldBoundary _ Sum.swap_injective,
-    (isCombinatorialBall_simplex (V := Finset.univ) (n := 0) (by simp)).manifoldBoundary_join_sphere
-      hK,
-    manifoldBoundary_simplex, Fintype.univ_punit, simplexBoundary_singleton, bot_join, map_map]
-  rfl
+  have hpoint : IsCombinatorialBall
+      (⊤ : PreAbstractSimplicialComplex PUnit) 0 := by
+    rw [← simplex_univ]
+    exact isCombinatorialBall_simplex (by simp)
+  rw [cone_eq_join, ← map_join_swap, ← map_manifoldBoundary _ Sum.swap_injective]
+  simpa [hpoint.manifoldBoundary_eq_bot_of_zero, bot_join, Function.comp_def] using
+    congrArg (fun P => P.map Sum.swap) (hpoint.manifoldBoundary_join_sphere hK)
 
 /-- Joining the boundary of the left ball with the right ball gives boundary faces of the join. -/
 private theorem IsCombinatorialBall.join_manifoldBoundary_le (hL : IsCombinatorialBall L n)
