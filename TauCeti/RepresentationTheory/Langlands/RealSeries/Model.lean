@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Admissible
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Geometry.Lie.Functor
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 
 /-!
 # The full real group in the relative discrete series test
@@ -79,6 +81,8 @@ abbrev compactModel :=
 def subgroup : EmbeddedLieSubgroupData 𝓘(ℝ, m.E) m.K m.compactModel :=
   EmbeddedLieSubgroupData.ofIsClosed m.maximal.prop.isClosed
 
+instance : CompactSpace m.K := isCompact_iff_compactSpace.mp m.maximal.prop
+
 instance : ChartedSpace m.compactModel m.K := m.subgroup.chartedSpace
 
 instance : LieGroup 𝓘(ℝ, m.compactModel) ∞ m.K := m.subgroup.lieGroup
@@ -98,6 +102,15 @@ theorem compactInclusion_apply (X : GroupLieAlgebra 𝓘(ℝ, m.compactModel) m.
       1 ⊗ₜ[ℝ] (m.K.subtype.groupLieAlgebraMap 𝓘(ℝ, m.compactModel) 𝓘(ℝ, m.E)) X :=
   TauCeti.LieAlgebra.includeRight_apply ℝ _ ℂ _
 
+/-- The differential of the inclusion respects Lie brackets after complexification. -/
+theorem compactInclusion_lie (X Y : GroupLieAlgebra 𝓘(ℝ, m.compactModel) m.K) :
+    m.compactInclusion ⁅X, Y⁆ = ⁅m.compactInclusion X, m.compactInclusion Y⁆ := by
+  let ι : ContMDiffMonoidMorphism 𝓘(ℝ, m.compactModel) 𝓘(ℝ, m.E) ∞ m.K (points H) :=
+    ⟨m.K.subtype, m.subgroup.contMDiff_subtypeVal⟩
+  rw [compactInclusion_apply, compactInclusion_apply, compactInclusion_apply,
+    LieAlgebra.ExtendScalars.bracket_tmul, one_mul]
+  exact congrArg (fun z ↦ (1 : ℂ) ⊗ₜ[ℝ] z) (ι.groupLieAlgebraMap_lie X Y)
+
 /-- The differential of the embedded subgroup stays injective after complexification. -/
 theorem compactInclusion_injective : Function.Injective m.compactInclusion := by
   rw [compactInclusion, TauCeti.LieAlgebra.coe_includeRight]
@@ -111,13 +124,16 @@ abbrev ModuleData :=
 
 private def evalReal : H →ₐ[ℝ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ, ℂ), ℂ⟯ where
   toFun a := ⟨fun g ↦ (g.ofConv a : ℂ), Complex.ofRealCLM.contDiff.contMDiff.comp (m.smooth a)⟩
-  map_zero' := ContMDiffMap.ext fun g ↦ by simp only [map_zero]; rfl
-  map_one' := ContMDiffMap.ext fun g ↦ by simp only [map_one]; rfl
+  map_zero' := ContMDiffMap.ext fun g ↦ by simp
+  map_one' := ContMDiffMap.ext fun g ↦ by simp
+  -- The bundled functions here are subtype constructors. Unfold ContMDiffMap in both rewrites.
   map_add' a b := ContMDiffMap.ext fun g ↦ by
-    simp only [map_add, Complex.ofReal_add]; rfl
+    erw [ContMDiffMap.coe_add, Pi.add_apply]
+    simpa only [map_add] using! Complex.ofReal_add (g.ofConv a) (g.ofConv b)
   map_mul' a b := ContMDiffMap.ext fun g ↦ by
-    simp only [map_mul, Complex.ofReal_mul]; rfl
-  commutes' a := ContMDiffMap.ext fun g ↦ by simp only [AlgHom.commutes]; rfl
+    erw [ContMDiffMap.coe_mul, Pi.mul_apply]
+    simpa only [map_mul] using! Complex.ofReal_mul (g.ofConv a) (g.ofConv b)
+  commutes' a := ContMDiffMap.ext fun g ↦ by simp
 
 /-- Restriction of complex regular functions to the real group. -/
 def eval : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ, ℂ), ℂ⟯ :=
@@ -127,9 +143,9 @@ def eval : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ
 theorem eval_tmul (z : ℂ) (a : H) (g : points H) :
     m.eval (z ⊗ₜ[ℝ] a) g = z * (g.ofConv a : ℂ) := by
   rw [eval, Algebra.TensorProduct.liftEquivRight_apply, Algebra.TensorProduct.lift_tmul,
-    Algebra.ofId_apply, algebraMap_eq_complexSmoothConstants]
-  change complexSmoothConstants z g * m.evalReal a g = _
-  rw [complexSmoothConstants_apply]
+    Algebra.ofId_apply, algebraMap_eq_complexSmoothConstants, ContMDiffMap.coe_mul,
+    Pi.mul_apply, complexSmoothConstants_apply]
+  -- Applying the defining function of evalReal gives the complex value at g.
   rfl
 
 /-- Values on real regular functions already determine the complex restriction map. -/

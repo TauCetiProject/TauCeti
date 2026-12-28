@@ -37,7 +37,8 @@ variable {H : Type*} [Semiring H] [HopfAlgebra ℝ H]
   [Nonempty (GeneralLinear.ClosedImmersion ℝ H)]
 
 /-- A compact subgroup is contained in the maximal compact subgroup of some model. -/
-theorem exists_le_of_isCompact {K : Subgroup (points H)} (hK : IsCompact (K : Set (points H))) :
+theorem _root_.IsCompact.exists_realSeriesModel_le {K : Subgroup (points H)}
+    (hK : IsCompact (K : Set (points H))) :
     ∃ m : Model.{0} H, K ≤ m.K := by
   obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion ℝ H))
   have he := e.isClosedEmbedding_onPoints ℝ
@@ -47,8 +48,8 @@ theorem exists_le_of_isCompact {K : Subgroup (points H)} (hK : IsCompact (K : Se
   have h (x : points H) : (f x : GL (Fin e.dim) ℝ) = e.onPoints ℝ x :=
     congrArg Subtype.val (φ.equivRangeOfIsEmbedding_apply he.isEmbedding x)
   obtain ⟨c, hc⟩ := exists_isLieGroupAtlas_units_of_isClosed
-    (ι := fun x ↦ (e.onPoints ℝ x).val)
-    (show IsClosed ((e.onPoints ℝ).range : Set (GL (Fin e.dim) ℝ)) from he.isClosed_range)
+    (K := (e.onPoints ℝ).range) (ι := fun x ↦ (e.onPoints ℝ x).val)
+    (by rw [MonoidHom.coe_range]; exact he.isClosed_range)
     f (fun x ↦ congrArg Units.val (h x))
   let : ChartedSpace _ (points H) := c
   let := hc.lieGroup
@@ -62,10 +63,12 @@ theorem exists_le_of_isCompact {K : Subgroup (points H)} (hK : IsCompact (K : Se
   intro i j
   have hentry := (Matrix.entryLinearMap ℝ ℝ i j).toContinuousLinearMap.contDiff.contMDiff.comp
     hc.contMDiff
-  exact ⟨hentry, hentry.comp (contMDiff_inv _ ∞)⟩
+  refine ⟨hentry, ?_⟩
+  simp_rw [← map_inv]
+  exact hentry.comp (contMDiff_inv _ ∞)
 
 instance : Nonempty (Model.{0} H) := by
-  obtain ⟨m, _⟩ := exists_le_of_isCompact (H := H) (K := ⊥) (by simp)
+  obtain ⟨m, _⟩ := IsCompact.exists_realSeriesModel_le (H := H) (K := ⊥) (by simp)
   exact ⟨m⟩
 
 end TauCeti.Langlands.RealSeries.Model

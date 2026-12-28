@@ -16,7 +16,9 @@ Let `P` be an integral root datum with cocharacter lattice `N`, and let `Γ` act
 `μ : Γ →* P.Aut`. The coweight representation `P.dualGaloisRepresentation μ` permutes the coroots,
 so it induces an action of `Γ` on the **algebraic fundamental group** `N ⧸ ℤΦ^∨`. For the root datum
 of a reductive group over a field and `Γ` its absolute Galois group, this is Borovoi's fundamental
-group `π₁(G)` with its Galois action.
+group `π₁(G)` with its Galois action. The action and the projection from cocharacters are defined
+for a root pairing over any commutative ring `R`, with the `R`-span of the coroots in place of
+`ℤΦ^∨`.
 
 The Weyl group acts trivially on `N ⧸ ℤΦ^∨`, so this action only depends on `μ` up to the Weyl
 group. In particular a reductive group and its quasi-split inner form have the same algebraic
@@ -24,8 +26,8 @@ fundamental group with Galois action.
 
 ## Main definitions
 
-* `RootPairing.fundamentalGroupRepresentation P μ`: the action of `Γ` on `N ⧸ ℤΦ^∨`.
-* `RootPairing.fundamentalGroupMk P μ`: the projection `N → N ⧸ ℤΦ^∨` as an intertwining map.
+* `RootPairing.fundamentalGroupRepresentation P μ`: the action of `Γ` on `N ⧸ RΦ^∨`.
+* `RootPairing.fundamentalGroupMk P μ`: the projection `N → N ⧸ RΦ^∨` as an intertwining map.
 * `RootPairing.Equiv.fundamentalGroupEquiv e`: the isomorphism of algebraic fundamental groups
   induced by an equivalence `e` of root data.
 
@@ -53,11 +55,12 @@ variable {ι M N Γ : Type*} [AddCommGroup M] [AddCommGroup N] [Monoid Γ]
 
 section
 
-variable (P : RootPairing ι ℤ M N) (μ : Γ →* P.Aut)
+variable {R : Type*} [CommRing R] [Module R M] [Module R N] (P : RootPairing ι R M N)
+  (μ : Γ →* P.Aut)
 
-/-- **The action on the algebraic fundamental group** `N ⧸ ℤΦ^∨` of a root datum induced by an
-action `μ` on the root datum. -/
-noncomputable def fundamentalGroupRepresentation : Representation ℤ Γ (N ⧸ P.corootSpan ℤ) :=
+/-- **The action on the algebraic fundamental group** `N ⧸ RΦ^∨` of a root pairing over `R`, for
+instance of a root datum over `R = ℤ`, induced by an action `μ` on the root pairing. -/
+noncomputable def fundamentalGroupRepresentation : Representation R Γ (N ⧸ P.corootSpan R) :=
   (P.corootSubrepresentation (P.dualGaloisRepresentation μ)
     (P.mapsTo_dualGaloisRepresentation_range_coroot μ)).quotient
 
@@ -74,7 +77,7 @@ theorem fundamentalGroupRepresentation_mk (σ : Γ) (x : N) :
     P.fundamentalGroupRepresentation μ σ (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (P.dualGaloisRepresentation μ σ x) := by
   rw [fundamentalGroupRepresentation]
-  -- The submodule underlying the coroot subrepresentation is `P.corootSpan ℤ` by definition.
+  -- The submodule underlying the coroot subrepresentation is `P.corootSpan R` by definition.
   exact Subrepresentation.quotient_apply_mk _ σ x
 
 /-- The action on the algebraic fundamental group of an action restricted along `f` is the
@@ -96,9 +99,9 @@ noncomputable def fundamentalGroupMk :
 modules. -/
 @[simp]
 theorem toLinearMap_fundamentalGroupMk :
-    (P.fundamentalGroupMk μ).toLinearMap = (P.corootSpan ℤ).mkQ := by
+    (P.fundamentalGroupMk μ).toLinearMap = (P.corootSpan R).mkQ := by
   rw [fundamentalGroupMk]
-  -- The submodule underlying the coroot subrepresentation is `P.corootSpan ℤ` by definition.
+  -- The submodule underlying the coroot subrepresentation is `P.corootSpan R` by definition.
   exact Subrepresentation.toLinearMap_mkQ _
 
 /-- The projection to the algebraic fundamental group sends a cocharacter to its class. -/
