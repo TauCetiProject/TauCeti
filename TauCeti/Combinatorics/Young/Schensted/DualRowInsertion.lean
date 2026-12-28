@@ -292,30 +292,6 @@ theorem reverseDualRowBump_eq_some_iff (x y : α) (row result : List α) :
         (∀ z ∈ after, y < z) ∧ x ≤ y := by
   simp only [reverseDualRowBump_def, bumpLast_eq_some_iff, not_le]
 
-/-- The letter returned by reverse dual bumping was an entry of the original row. -/
-theorem mem_of_reverseDualRowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (reverseDualRowBump y row).2 = some x) : x ∈ row := by
-  rw [reverseDualRowBump_def] at h
-  exact mem_of_bumpLast_snd_eq_some h
-
-/-- A letter returned by reverse dual bumping is at most the incoming letter. -/
-theorem le_of_reverseDualRowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (reverseDualRowBump y row).2 = some x) : x ≤ y := by
-  rw [reverseDualRowBump_def] at h
-  exact of_bumpLast_snd_eq_some (p := (· ≤ y)) h
-
-/-- Reverse dual bumping conserves the letters: the changed row together with the returned letter
-has the content of the original row together with the incoming letter. -/
-theorem reverseDualRowBump_perm (y : α) (row : List α) :
-    ((reverseDualRowBump y row).1 ++ (reverseDualRowBump y row).2.toList).Perm (y :: row) :=
-  bumpLast_perm (· ≤ y) y row
-
-/-- A reverse dual bump preserves row length; prepending increases it by one. -/
-theorem length_reverseDualRowBump (y : α) (row : List α) :
-    (reverseDualRowBump y row).1.length + (reverseDualRowBump y row).2.toList.length =
-      row.length + 1 :=
-  length_bumpLast (· ≤ y) y row
-
 /-- Reverse dual bumping into a strictly increasing row preserves strict increase, whether or not
 the letter already occurs in the row. -/
 theorem sortedLT_reverseDualRowBump (y : α) {row : List α} (hrow : row.SortedLT) :
@@ -328,14 +304,14 @@ theorem reverseDualRowBump_dualRowBump_of_sortedLT (x y : α) {row : List α} (h
     (hbump : (dualRowBump x row).2 = some y) :
     reverseDualRowBump y (dualRowBump x row).1 = (row, some x) := by
   rw [dualRowBump_def] at hbump ⊢
-  exact bumpLast_bumpFirst (hrow.pairwise.imp not_le_of_gt) hbump
+  exact (hrow.pairwise.imp not_le_of_gt).bumpLast_bumpFirst hbump
 
 /-- Dual bumping undoes a reverse dual bump in a strictly increasing row. -/
 theorem dualRowBump_reverseDualRowBump_of_sortedLT (x y : α) {row : List α} (hrow : row.SortedLT)
     (hbump : (reverseDualRowBump y row).2 = some x) :
     dualRowBump x (reverseDualRowBump y row).1 = (row, some y) := by
   rw [reverseDualRowBump_def] at hbump ⊢
-  exact bumpFirst_bumpLast (hrow.pairwise.imp not_le_of_gt) hbump
+  exact (hrow.pairwise.imp not_le_of_gt).bumpFirst_bumpLast hbump
 
 /-! ### Dual row insertion -/
 

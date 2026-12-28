@@ -143,7 +143,7 @@ theorem reverseRowInsertBy_rowInsertBy (x : α) {rows : List (List α)} (hne : [
     | some y =>
       have ih' := ih y hne.2 hrows
       rw [rowInsertBy_cons_of_eq_some rows hb, rowInsertIndexBy_cons_of_eq_some rows hb,
-        reverseRowInsertBy_succ_cons_of_eq_some _ (by rw [ih']), ih', bumpLast_bumpFirst hrow hb]
+        reverseRowInsertBy_succ_cons_of_eq_some _ (by rw [ih']), ih', hrow.bumpLast_bumpFirst hb]
 
 /-! ### Reverse insertion from a corner -/
 
@@ -317,7 +317,7 @@ theorem rowInsertBy_reverseRowInsertBy {k : ℕ} {rows : List (List α)} (h : ro
       | some y =>
         rw [reverseRowInsertBy_succ_cons_of_eq_some row hret] at hx ⊢
         -- the first row is recovered by the local inverse, the remaining rows by induction
-        have hb := bumpFirst_bumpLast hrow hx
+        have hb := hrow.bumpFirst_bumpLast hx
         obtain ⟨hins, hidx⟩ := ih (by simpa using hk) hne.2 hrows y hret
         rw [rowInsertBy_cons_of_eq_some _ (by rw [hb]), rowInsertIndexBy_cons_of_eq_some _
           (by rw [hb]), hb, hins, hidx]

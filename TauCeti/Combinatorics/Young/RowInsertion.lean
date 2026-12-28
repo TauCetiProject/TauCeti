@@ -28,7 +28,7 @@ Reverse insertion replaces the rightmost entry strictly smaller than the incomin
 (`TauCeti.reverseRowBump`). It is a case of `TauCeti.bumpLast`, which replaces the last entry with a
 given property and is `TauCeti.bumpFirst` on the reversed row. For any comparison `r`, the two
 replacements undo each other in a row in which no entry is `r`-related to an earlier one
-(`TauCeti.bumpLast_bumpFirst`, `TauCeti.bumpFirst_bumpLast`).
+(`List.Pairwise.bumpLast_bumpFirst`, `List.Pairwise.bumpFirst_bumpLast`).
 The recovery theorems prove both inverse directions for bumps in weakly increasing rows,
 including when a row has repeated entries. These local inverse steps are iterated along the
 bumping route in the Robinson--Schensted--Knuth correspondence.
@@ -343,7 +343,7 @@ variable {r : α → α → Prop} [DecidableRel r] {x y : α} {row : List α}
 /-- Bumping from the right undoes bumping from the left: if `x` bumps `y`, the first entry with
 `r x y`, out of a row in which no entry is `r`-related to an earlier one, then `y` bumps `x` back
 as the last entry with `r x y`. -/
-theorem bumpLast_bumpFirst (hrow : row.Pairwise fun a b => ¬ r b a)
+theorem _root_.List.Pairwise.bumpLast_bumpFirst (hrow : row.Pairwise fun a b => ¬ r b a)
     (hbump : (bumpFirst (r x) x row).2 = some y) :
     bumpLast (r · y) y (bumpFirst (r x) x row).1 = (row, some x) := by
   obtain ⟨before, after, rfl, hout, -, hxy⟩ :=
@@ -354,7 +354,7 @@ theorem bumpLast_bumpFirst (hrow : row.Pairwise fun a b => ¬ r b a)
 /-- Bumping from the left undoes bumping from the right: if `y` bumps `x`, the last entry with
 `r x y`, out of a row in which no entry is `r`-related to an earlier one, then `x` bumps `y` back
 as the first entry with `r x y`. -/
-theorem bumpFirst_bumpLast (hrow : row.Pairwise fun a b => ¬ r b a)
+theorem _root_.List.Pairwise.bumpFirst_bumpLast (hrow : row.Pairwise fun a b => ¬ r b a)
     (hbump : (bumpLast (r · y) y row).2 = some x) :
     bumpFirst (r x) x (bumpLast (r · y) y row).1 = (row, some y) := by
   obtain ⟨before, after, rfl, hout, -, hxy⟩ :=
@@ -593,27 +593,11 @@ theorem reverseRowBump_eq_some_iff (x y : α) (row result : List α) :
         (∀ z ∈ after, y ≤ z) ∧ x < y := by
   simp only [reverseRowBump_def, bumpLast_eq_some_iff, not_lt]
 
-/-- The letter returned by reverse insertion was an entry of the original row. -/
-theorem mem_of_reverseRowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (reverseRowBump y row).2 = some x) : x ∈ row :=
-  mem_of_bumpLast_snd_eq_some h
-
-/-- A letter returned by reverse insertion is strictly smaller than the incoming letter. -/
-theorem lt_of_reverseRowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (reverseRowBump y row).2 = some x) : x < y :=
-  of_bumpLast_snd_eq_some (p := (· < y)) h
-
 /-- Reverse insertion conserves the letters: the changed row together with the returned letter
 has the content of the original row together with the incoming letter. -/
 theorem reverseRowBump_perm (y : α) (row : List α) :
     ((reverseRowBump y row).1 ++ (reverseRowBump y row).2.toList).Perm (y :: row) :=
   bumpLast_perm (· < y) y row
-
-/-- A reverse bump preserves row length; prepending increases it by one. -/
-theorem length_reverseRowBump (y : α) (row : List α) :
-    (reverseRowBump y row).1.length + (reverseRowBump y row).2.toList.length =
-      row.length + 1 :=
-  length_bumpLast (· < y) y row
 
 /-- Reverse inserting into a weakly increasing row preserves weak increase. -/
 theorem sortedLE_reverseRowBump (y : α) {row : List α} (hrow : row.SortedLE) :
@@ -636,12 +620,12 @@ theorem sortedLT_reverseRowBump (y : α) {row : List α} (hrow : row.SortedLT) (
 theorem reverseRowBump_rowBump_of_sortedLE (x y : α) {row : List α}
     (hrow : row.SortedLE) (hbump : (rowBump x row).2 = some y) :
     reverseRowBump y (rowBump x row).1 = (row, some x) :=
-  bumpLast_bumpFirst (r := (· < ·)) (hrow.pairwise.imp not_lt_of_ge) hbump
+  (hrow.pairwise.imp not_lt_of_ge).bumpLast_bumpFirst (r := (· < ·)) hbump
 
 /-- Forward insertion recovers a reverse bump in a weakly increasing row. -/
 theorem rowBump_reverseRowBump_of_sortedLE (x y : α) {row : List α}
     (hrow : row.SortedLE) (hbump : (reverseRowBump y row).2 = some x) :
     rowBump x (reverseRowBump y row).1 = (row, some y) :=
-  bumpFirst_bumpLast (r := (· < ·)) (hrow.pairwise.imp not_lt_of_ge) hbump
+  (hrow.pairwise.imp not_lt_of_ge).bumpFirst_bumpLast (r := (· < ·)) hbump
 
 end TauCeti
