@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Coadjoint
+public import TauCeti.Algebra.Lie.Coadjoint.Parity
 public import TauCeti.Geometry.Symplectic.ExistsCompatible
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
@@ -54,13 +55,6 @@ noncomputable def kksSymplecticForm : SymplecticForm (L ⧸ (lieAnnihilator ℝ 
 @[simp]
 theorem kksSymplecticForm_toBilinForm : ν.kksSymplecticForm.toBilinForm = ν.kksForm :=
   (rfl)
-
-/-- The algebraic tangent model `L ⧸ L_ν` of a coadjoint orbit of a real Lie algebra, when
-finite-dimensional, has even dimension, since it carries the symplectic form `ω_ν`. -/
-theorem even_finrank_quotient_lieAnnihilator
-    [FiniteDimensional ℝ (L ⧸ (lieAnnihilator ℝ L ν).toSubmodule)] :
-    Even (finrank ℝ (L ⧸ (lieAnnihilator ℝ L ν).toSubmodule)) :=
-  ν.kksSymplecticForm.even_finrank
 
 /-- The Kirillov form `ν ⁅ξ, η⁆` restricted to a complement `𝔮` of the stabilizer `L_ν`, as a
 linear symplectic form on `𝔮`: the transport of `ω_ν` along the identification `L ⧸ L_ν ≃ 𝔮`. -/
