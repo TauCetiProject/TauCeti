@@ -78,6 +78,11 @@ those components.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
+* `Representation.eq_zero_of_mem_charEigenspace_of_mem_invariants`: if the elements `χ(g) - 1`
+  generate the unit ideal of `k`, an invariant vector of `V^χ` is `0`.
+* `Representation.existsUnique_mem_charEigenspace_apply_eq_of_ker_le_invariants`: if moreover the
+  operators `ρ(g)` commute, the kernel of a linear map `f` consists of invariant vectors and
+  `f (ρ(g) v) = χ(g) f(v)` for all `g`, then `f v` has a unique preimage in `V^χ`.
 * `Representation.apply_eq_zero_of_mem_charEigenspace`: a linear map invariant under an element
   `g` with `χ(g) - 1` acting injectively on the target vanishes on `W^χ`.
 * `Representation.lift_apply_of_mem_charEigenspace`: an element `x` of the monoid algebra acts
@@ -187,6 +192,48 @@ theorem charEigenspace_eq_bot {g : G} (hg : ∀ v, ρ g v = v)
     ρ.charEigenspace χ = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun v hv => ρ.eq_zero_of_mem_charEigenspace_of_apply_eq_self χ hinj hv
     (hg v)
+
+/-- **Invariant vectors in an eigensubmodule for a character far from trivial.** If the elements
+`χ(g) - 1` generate the unit ideal of `k`, an invariant vector of `V^χ` is zero: it is killed by
+every `χ(g) - 1`. This does not need a single `g` with `χ(g) - 1` invertible. -/
+theorem eq_zero_of_mem_charEigenspace_of_mem_invariants
+    (hχ : Ideal.span (Set.range fun g => (χ g : k) - 1) = ⊤) {v : V}
+    (hv : v ∈ ρ.charEigenspace χ) (hinv : ∀ g, ρ g v = v) : v = 0 := by
+  have h : Ideal.span (Set.range fun g => (χ g : k) - 1) ≤ LinearMap.ker (.toSpanSingleton k V v) :=
+    Ideal.span_le.2 <| Set.range_subset_iff.2 fun g => by
+      simp [sub_smul, ← (ρ.mem_charEigenspace_iff χ).1 hv g, hinv g]
+  simpa using h (hχ ▸ Submodule.mem_top : (1 : k) ∈ _)
+
+/-- **Lifting eigenvectors modulo invariants.** Let the operators `ρ g` commute with each other, let
+the elements `χ(g) - 1` generate the unit ideal of `k`, and let `f` be a linear map whose kernel
+consists of invariant vectors. If `f (ρ g v) = χ(g) f(v)` for every `g`, there is a unique `w ∈ V^χ`
+with `f w = f v`.
+
+If `∑ c_g (χ(g) - 1) = 1`, then `w = ∑ c_g (ρ(g) v - v)`. The order of `G` need not be invertible in
+`k`, and `G` need not be finite. -/
+theorem existsUnique_mem_charEigenspace_apply_eq_of_ker_le_invariants
+    (hχ : Ideal.span (Set.range fun g => (χ g : k) - 1) = ⊤)
+    (hρ : ∀ g h, Commute (ρ g) (ρ h)) {f : V →ₗ[k] W} (hf : ∀ v, f v = 0 → ∀ g, ρ g v = v)
+    {v : V} (hv : ∀ g, f (ρ g v) = (χ g : k) • f v) :
+    ∃! w, w ∈ ρ.charEigenspace χ ∧ f w = f v := by
+  obtain ⟨c, hc⟩ := Finsupp.mem_ideal_span_range_iff_exists_finsupp.1
+    (hχ ▸ Submodule.mem_top : (1 : k) ∈ Ideal.span (Set.range fun g => (χ g : k) - 1))
+  refine existsUnique_of_exists_of_unique ⟨c.sum fun g a => a • (ρ g v - v), ?_, ?_⟩
+    fun w w' hw hw' => sub_eq_zero.1 <| ρ.eq_zero_of_mem_charEigenspace_of_mem_invariants χ hχ
+      (sub_mem hw.1 hw'.1) (hf _ (by rw [map_sub, hw.2, hw'.2, sub_self]))
+  · refine (ρ.mem_charEigenspace_iff χ).2 fun h => ?_
+    simp only [Finsupp.sum, map_sum, Finset.smul_sum, map_smul]
+    refine Finset.sum_congr rfl fun g _ => ?_
+    have hd := hf (ρ h v - (χ h : k) • v) (by rw [map_sub, hv, map_smul, sub_self]) g
+    have hgh : ρ h (ρ g v) = ρ g (ρ h v) := congr($(hρ h g) v)
+    rw [map_sub, map_smul, ← hgh] at hd
+    rw [map_sub, smul_comm (χ h : k)]
+    congr 1
+    rw [smul_sub, ← sub_eq_zero, ← sub_eq_zero.2 hd]
+    abel
+  · simp only [Finsupp.sum, map_sum, map_smul, map_sub, hv]
+    conv_rhs => rw [← one_smul k (f v), ← hc, Finsupp.sum, Finset.sum_smul]
+    simp only [mul_smul, sub_smul, one_smul]
 
 /-- **A linear map invariant under an element with nontrivial character kills eigenvectors.** If
 `f ∘ σ(g) = f` and multiplication by `χ(g) - 1` is injective on `U`, for instance because

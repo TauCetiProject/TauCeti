@@ -75,6 +75,8 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 * `IsPrimitiveRoot.autToPow_surjective`: when `Φ_n` is irreducible over `K`, the cyclotomic
   character of any normal extension of `K` containing a primitive `n`-th root of unity is
   surjective.
+* `IsPrimitiveRoot.span_range_autToPow_sub_one_eq_top`: if `1` is the only `n`-th root of unity in
+  `K`, the differences `χ(σ) - 1`, for the cyclotomic character `χ`, generate the unit ideal.
 * `IsPrimitiveRoot.nontrivial_aut_of_not_exists_isPrimitiveRoot`: a Galois extension that acquires
   a primitive `n`-th root of unity has a nontrivial Galois group.
 * `IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot`: an `n`-th cyclotomic
@@ -276,6 +278,45 @@ theorem autToPow_surjective [NeZero n] {M : Type*} [Field M] [Algebra K M] [Norm
   have h := g.liftNormal_commutes M ζ'
   rw [← hζ'.autToPow_spec K g, map_pow] at h
   exact h
+
+/-- **The cyclotomic character modulo `n` when `K` has no roots of unity.** Let `M / K` be a Galois
+extension containing a primitive `n`-th root of unity `ζ`, and suppose that `1` is the only `n`-th
+root of unity in `K`. Then the differences `χ(σ) - 1`, for `χ` the character by which `Gal(M / K)`
+acts on `ζ`, generate the unit ideal of `ZMod n`. There need not be a single `σ` with `χ(σ) - 1`
+invertible: take `n = 105` and let `χ` have as image the four classes congruent to `±1` modulo `3`,
+`5` and `7` with an even number of signs `-1`. -/
+theorem span_range_autToPow_sub_one_eq_top [NeZero n] {M : Type*} [Field M] [Algebra K M]
+    [IsGalois K M] {ζ : M} (hζ : IsPrimitiveRoot ζ n)
+    (hF : ∀ a : K, a ^ n = 1 → a = 1) :
+    Ideal.span (Set.range fun σ : Gal(M/K) => (hζ.autToPow K σ : ZMod n) - 1) = ⊤ := by
+  have : IsPrincipalIdealRing (ZMod n) :=
+    .of_surjective (Int.castRingHom (ZMod n)) ZMod.intCast_surjective
+  obtain ⟨d, hd⟩ := IsPrincipalIdealRing.principal
+    (Ideal.span (Set.range fun σ : Gal(M/K) => (hζ.autToPow K σ : ZMod n) - 1))
+  -- `c = n / gcd(d, n)` kills the ideal, so `ζ ^ c` is fixed by the Galois group.
+  obtain ⟨c, hc⟩ := Nat.gcd_dvd_right d.val n
+  have hcd : (c : ZMod n) * d = 0 := by
+    obtain ⟨e, he⟩ := Nat.gcd_dvd_left d.val n
+    rw [← ZMod.natCast_zmod_val d, ← Nat.cast_mul, ZMod.natCast_eq_zero_iff, he]
+    exact ⟨e, by rw [← mul_assoc, mul_comm c, ← hc]⟩
+  have hfix (σ : Gal(M/K)) : σ (ζ ^ c) = ζ ^ c := by
+    obtain ⟨e, he⟩ := Ideal.mem_span_singleton'.1
+      (hd.le (Ideal.subset_span ⟨σ, rfl⟩))
+    rw [map_pow, ← hζ.autToPow_spec K σ, ← pow_mul]
+    refine pow_eq_pow_of_modEq ((ZMod.natCast_eq_natCast_iff _ _ _).1 ?_) hζ.pow_eq_one
+    rw [Nat.cast_mul, ZMod.natCast_zmod_val]
+    linear_combination (-c : ZMod n) * he + e * hcd
+  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 hfix
+  have ha1 : a = 1 := hF a <| (algebraMap K M).injective <| by
+    rw [map_pow, ha, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow, map_one]
+  have hnc : n ∣ c := (hζ.pow_eq_one_iff_dvd c).1 <| by rw [← ha, ha1, map_one]
+  have hc0 : c ≠ 0 := by rintro rfl; exact NeZero.ne n (by simpa using hc)
+  have hgcd : d.val.gcd n = 1 := Nat.dvd_one.1 <| Nat.dvd_of_mul_dvd_mul_right
+    (Nat.pos_of_ne_zero hc0) (by rwa [← hc, one_mul])
+  rw [hd]
+  exact Ideal.span_singleton_eq_top.2 <| by
+    rw [← ZMod.natCast_zmod_val d]
+    exact (ZMod.isUnit_iff_coprime _ _).2 hgcd
 
 end IsPrimitiveRoot
 
