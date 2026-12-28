@@ -88,9 +88,11 @@ private theorem of_topChernClass_hermitianSum :
       (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * i)) (finrank ℂ F₁ + finrank ℂ F₂)
         (chernClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V (finrank ℂ F₁ + finrank ℂ F₂)) =
       of (fun i : ℕ ↦ (TopCat.of B).singularCohomology
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * i)) (finrank ℂ F₁) (chernClass F₁ E₁ V₁ (finrank ℂ F₁)) *
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * i)) (finrank ℂ F₁)
+          (chernClass F₁ E₁ V₁ (finrank ℂ F₁)) *
         of (fun i : ℕ ↦ (TopCat.of B).singularCohomology
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * i)) (finrank ℂ F₂) (chernClass F₂ E₂ V₂ (finrank ℂ F₂)) := by
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * i)) (finrank ℂ F₂)
+          (chernClass F₂ E₂ V₂ (finrank ℂ F₂)) := by
   rw [of_chernClass_hermitianSum (V₁ := V₁) (V₂ := V₂)]
   have hzero (i : ℕ) (hi : i ≠ finrank ℂ F₁) :
       of (fun i : ℕ ↦ (TopCat.of B).singularCohomology
@@ -281,7 +283,8 @@ private theorem topChern_pullback_eq_of_hasLocalSubbundleFrames {X : Type}
   dsimp only
   rw [← chernClass_eq_of_continuousLinearEquiv (V' := V) hΦ,
     ← complexEulerClass_eq_of_fiberwise hF hP hΦ]
-  exact topChernClass_line_hermitianSum_eq (V₂ := EuclideanSpace ℂ (Fin (m + 1))) (by simp) (by simp) hP (ih (by simp))
+  exact topChernClass_line_hermitianSum_eq (V₂ := EuclideanSpace ℂ (Fin (m + 1))) (by simp)
+    (by simp) hP (ih (by simp))
 
 /-- The projective-relation top Chern class equals the Euler class of the canonically oriented
 underlying real bundle. The displayed cast identifies degrees `2r + 2` and `2(r + 1)`; the native
