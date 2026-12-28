@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Basic
+import TauCeti.Analysis.Calculus.Deriv.ZPow
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.SpecialFunctions.Spheroidal.EquationForms
 
 /-!
@@ -48,36 +51,29 @@ namespace TauCeti
 /-- For `‖γ‖ < ‖ζ‖/2` and `‖s − ζ‖ < ‖ζ‖/2`, `s ≠ 0` and `1 − γ²/s²` lies in the slit plane. -/
 private theorem ne_zero_and_one_sub_div_sq_mem_slitPlane {γ ζ s : ℂ} (hγ : ‖γ‖ < ‖ζ‖ / 2)
     (hs : ‖s - ζ‖ < ‖ζ‖ / 2) : s ≠ 0 ∧ 1 - γ ^ 2 / s ^ 2 ∈ slitPlane := by
-  have hs' : ‖γ‖ < ‖s‖ := by
-    have := norm_sub_norm_le ζ s
-    rw [norm_sub_rev] at this
-    linarith
-  refine ⟨norm_pos_iff.1 ((norm_nonneg γ).trans_lt hs'), ?_⟩
-  rw [sub_eq_add_neg]
-  refine mem_slitPlane_of_norm_lt_one ?_
-  rw [norm_neg, norm_div, norm_pow, norm_pow, div_lt_one (pow_pos ((norm_nonneg γ).trans_lt hs') 2)]
+  have hs' : ‖γ‖ < ‖s‖ := hγ.trans_le (half_norm_le_norm_of_norm_sub_le_half hs.le)
+  refine ⟨norm_pos_iff.1 ((norm_nonneg γ).trans_lt hs'), one_sub_mem_slitPlane_of_norm_lt_one ?_⟩
+  rw [norm_div, norm_pow, norm_pow, div_lt_one (pow_pos ((norm_nonneg γ).trans_lt hs') 2)]
   exact pow_lt_pow_left₀ hs' (norm_nonneg _) two_ne_zero
 
 /-- The derivative of `s ↦ 1 − γ²/s²` is `2γ²/s³` at `s ≠ 0`. -/
 private theorem hasDerivAt_one_sub_div_sq (γ : ℂ) {s : ℂ} (hs : s ≠ 0) :
     HasDerivAt (fun s ↦ 1 - γ ^ 2 / s ^ 2) (2 * γ ^ 2 / s ^ 3) s := by
-  convert ((hasDerivAt_const s (γ ^ 2)).fun_div (hasDerivAt_pow 2 s)
-    (pow_ne_zero 2 hs)).const_sub 1 using 1
-  field_simp
+  refine (((hasDerivAt_id s).const_div_pow hs (γ ^ 2) 2).const_sub 1).congr_deriv ?_
+  norm_num [id]
   ring
 
 /-- The derivative of `s ↦ 2γ²/s³` is `−6γ²/s⁴` at `s ≠ 0`. -/
 private theorem hasDerivAt_two_mul_div_cube (γ : ℂ) {s : ℂ} (hs : s ≠ 0) :
     HasDerivAt (fun s ↦ 2 * γ ^ 2 / s ^ 3) (-6 * γ ^ 2 / s ^ 4) s := by
-  convert (hasDerivAt_const s (2 * γ ^ 2)).fun_div (hasDerivAt_pow 3 s)
-    (pow_ne_zero 3 hs) using 1
-  field_simp
+  refine ((hasDerivAt_id s).const_div_pow hs (2 * γ ^ 2) 3).congr_deriv ?_
+  norm_num [id]
   ring
 
 /-- For `ζ ≠ 0`, `‖γ‖ < ‖ζ‖/2` and `f` twice differentiable at `ζ`, the second derivative of
 `v(s) = (1 − γ²/s²)^p f(s)` at `ζ` is `h₂ f + 2 h₁ f' + h f''`, where `h = u^p`,
 `h₁ = p u^{p−1} u'` and `h₂ = p ((p − 1) u^{p−2} u'² + u^{p−1} u'')` are the derivatives of
-`u^p` for `u(s) = 1 − γ²/s²`, together with the first derivative near `ζ`. -/
+`u^p` for `u(s) = 1 − γ²/s²`, together with the first derivative at `ζ`. -/
 private theorem deriv_deriv_one_sub_div_sq_cpow_mul {p γ ζ : ℂ} {f f' : ℂ → ℂ} {f'' : ℂ}
     (hγ : ‖γ‖ < ‖ζ‖ / 2) (hf : ∀ᶠ s in 𝓝 ζ, HasDerivAt f (f' s) s) (hf' : HasDerivAt f' f'' ζ) :
     deriv (fun s ↦ (1 - γ ^ 2 / s ^ 2) ^ p * f s) ζ =
