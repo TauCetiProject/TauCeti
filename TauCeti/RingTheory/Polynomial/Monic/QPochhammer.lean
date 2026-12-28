@@ -165,11 +165,11 @@ theorem hasProd_inv_one_sub_X (K : Type*) [Field K] [CharZero K] [TopologicalSpa
       (Equiv.subtypeSubtypeEquivSubtypeInter _ (· ≠ Polynomial.X))
   have hcard (r : ℕ+) : Nat.card (d ⁻¹' {r}) =
       (Polynomial.monicIrreduciblesOfDegree F r \ {Polynomial.X}).ncard :=
-    Nat.card_congr (e r)
+    (Nat.card_congr (e r)).trans (Nat.card_coe_set_eq _)
   have hfin (r : ℕ+) : (d ⁻¹' {r}).Finite :=
     have := (Polynomial.finite_monicIrreduciblesOfDegree F r).sdiff (t := {Polynomial.X})
     have := this.to_subtype
-    Finite.of_equiv _ (e r).symm
+    Set.finite_coe_iff.mp (Finite.of_equiv _ (e r).symm)
   have hgroup := hprod.pow_natCard_fiber (g := d) hfin (F := fun r : ℕ+ ↦
     expand r r.ne_zero (rescale (u ^ (r : ℕ)) (qPochhammerInvSeries (u ^ (r : ℕ)))))
   simp only [hcard] at hgroup
