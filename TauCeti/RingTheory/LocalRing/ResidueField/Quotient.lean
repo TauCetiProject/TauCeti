@@ -41,6 +41,7 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   characteristic of the residue field.
 * `IsLocalRing.add_pow_natCard_residueField_pow`: if the maximal ideal vanishes in an `R`-algebra
   and the residue field has `q` elements, the `q ^ n`-th power map of the algebra is additive.
+  `IsLocalRing.sub_pow_natCard_residueField_pow` is the version for differences.
 * `IsLocalRing.zpow_powMulEquiv_add`: if moreover the algebra is perfect, the iterated `q`-th root
   maps are additive as well.
 * `TauCeti.quotientEquivResidueField`: `R ⧸ 𝔪 ≃ₗ[R] κ` for a maximal ideal `𝔪`,
@@ -172,6 +173,14 @@ theorem _root_.IsLocalRing.add_pow_natCard_residueField_pow {A : Type*} [CommSem
   have := charP_of_maximalIdeal_le_ker h p
   rw [Nat.card_eq_fintype_card, hcard, ← pow_mul]
   exact add_pow_char_pow s t p _
+
+/-- If the residue field of a local ring `R` is finite with `q` elements and the maximal ideal
+vanishes in an `R`-algebra `A`, then the `q ^ n`-th power map of `A` preserves differences. -/
+theorem _root_.IsLocalRing.sub_pow_natCard_residueField_pow {A : Type*} [CommRing A]
+    [Algebra R A] (h : maximalIdeal R ≤ RingHom.ker (algebraMap R A)) (s t : A) (n : ℕ) :
+    (s - t) ^ Nat.card (ResidueField R) ^ n =
+      s ^ Nat.card (ResidueField R) ^ n - t ^ Nat.card (ResidueField R) ^ n :=
+  eq_sub_of_add_eq (by rw [← add_pow_natCard_residueField_pow h, sub_add_cancel])
 
 /-- If the residue field of a local ring `R` is finite with `q` elements and the maximal ideal
 vanishes in a perfect `R`-algebra `A`, then the iterated `q`-th power and `q`-th root maps of `A`

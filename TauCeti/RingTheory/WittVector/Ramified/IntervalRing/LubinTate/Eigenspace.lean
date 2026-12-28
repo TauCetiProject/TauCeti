@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.FrobeniusEigenspace
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Rounding
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -21,9 +24,9 @@ by a nonzerodivisor `π`. Let `A` be a commutative `O`-algebra with `π = 0` and
 power-multiplicative ring seminorm `f`, and let `B_[r,s]` be the ring of functions on the relative
 period annulus with exponents in `[r, s]`. The Frobenius `φ` maps `B_[q r, q s]` to `B_[r,s]`, so
 for a function on the annulus with exponents in `[r, q s]` the equation `φ(b) = a b` makes sense on
-the annulus with exponents in `[r, s]`. This file defines the eigenspace of these functions `b` for
-an eigenvalue `a : O`, and determines it for `a = π` if `A` is perfect and complete for the norm
-`f`: every eigenvector is a series
+the annulus with exponents in `[r, s]`. This file determines the eigenspace of these functions `b`
+(`TauCeti.RamifiedWittVector.frobeniusEigenspace`) for `a = π` if `A` is perfect and complete for
+the norm `f`: every eigenvector is a series
 
 ```text
 Θ(x) = ∑ᵢ πⁱ [x ^ (q⁻ⁱ)],    i ∈ ℤ,
@@ -48,18 +51,18 @@ isometric and `π` has norm `c < 1`. Approximate `b` by a finite sum `∑ᵢ π�
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.frobeniusEigenspace`: the functions `b` with `φ(b) = a b`.
 * `TauCeti.RamifiedWittVector.lubinTateSeriesEquiv`: the equivalence `x ↦ Θ(x)` between `{f < 1}`
   and the eigenspace for the eigenvalue `π`.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_of_mem_frobeniusEigenspace`: an eigenvector
-  for the eigenvalue `π` attains its norm on the inner boundary circle.
+* `TauCeti.RamifiedWittVector.surjOn_lubinTateSeries`: if `A` is perfect and complete for the
+  seminorm `f`, then every eigenvector for the eigenvalue `π` is a series `Θ(x)` with `f(x) < 1`.
 * `TauCeti.RamifiedWittVector.bijOn_lubinTateSeries`: if `A` is perfect and complete for the norm
   `f`, then `x ↦ Θ(x)` is a bijection from `{f < 1}` to the eigenspace for the eigenvalue `π`.
-* `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: for such `A`,
-  eigenvectors for the eigenvalue `π` extend uniquely to larger annuli.
+* `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: if `A` is
+  perfect and complete for the seminorm `f`, then eigenvectors for the eigenvalue `π` extend
+  uniquely to larger annuli.
 
 ## References
 
@@ -83,11 +86,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
 
 local notation "q" => Nat.card (ResidueField O)
 
-/-- The bounded ramified Witt vectors. -/
-local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
-  (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-  (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
-
 /-- The interval ring of an interval. -/
 local notation "B[" hr ", " hs "]" => IntervalRing hpow hπ hc hr hs
 
@@ -108,77 +106,7 @@ local notation "≤q*" hr:max => le_mul_of_one_le_left (le_of_lt hr)
 local notation "mono" hrs:max =>
   mul_le_mul_of_nonneg_left hrs (Nat.cast_nonneg (Nat.card (ResidueField O)))
 
-/-! ### Eigenvectors of the Frobenius -/
-
-/-- **The eigenspace of the Frobenius** `φ` on the functions on the annulus with exponents in
-`[r, q s]`, for an eigenvalue `a : O`: the functions `b` with `φ(b) = a b` on the annulus with
-exponents in `[r, s]`, where `φ(b)` is the image of the restriction of `b` to `[q r, q s]`. -/
-noncomputable def frobeniusEigenspace (a : O) : Submodule O B[hr, q*(hr.trans_le hrs)] :=
-  LinearMap.eqLocus
-    ((intervalRingFrobenius hpow hπ hc hr (hr.trans_le hrs)).toLinearMap ∘ₗ
-      ((intervalRingRestrict hpow hπ hc hr (q*(hr.trans_le hrs)) (≤q*hr) (mono hrs)
-        le_rfl).restrictScalars O).toLinearMap)
-    (a • ((intervalRingRestrict hpow hπ hc hr (q*(hr.trans_le hrs)) le_rfl hrs
-      (≤q*(hr.trans_le hrs))).restrictScalars O).toLinearMap)
-
 variable {hpow hπ hc hr hrs}
-
-theorem mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]} :
-    b ∈ frobeniusEigenspace hpow hπ hc hr hrs a ↔
-      intervalRingFrobenius hpow hπ hc hr (hr.trans_le hrs)
-          (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl b) =
-        algebraMap O _ a *
-          intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) b := by
-  rw [← Algebra.smul_def]
-  exact LinearMap.mem_eqLocus
-
-/-- Restriction to a smaller annulus maps eigenvectors of the Frobenius to eigenvectors. -/
-theorem intervalRingRestrict_mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]}
-    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a) {r' s' : ℝ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s')
-    (h₂ : s' ≤ s) :
-    intervalRingRestrict hpow hπ hc hr _ h₁
-        (h₁₂.trans (≤q*((hr.trans_le h₁).trans_le h₁₂))) (mono h₂) b ∈
-      frobeniusEigenspace hpow hπ hc (hr.trans_le h₁) h₁₂ a := by
-  have h := congrArg (intervalRingRestrict hpow hπ hc hr (hr.trans_le hrs) h₁ h₁₂ h₂)
-    (mem_frobeniusEigenspace.1 hb)
-  rw [intervalRingRestrict_intervalRingFrobenius, IsScalarTower.algebraMap_apply O Wᵇ, map_mul,
-    AlgHom.commutes, ← IsScalarTower.algebraMap_apply] at h
-  rw [mem_frobeniusEigenspace]
-  simpa only [intervalRingRestrict_intervalRingRestrict] using h
-
-/-- A map of coefficient algebras maps eigenvectors of the Frobenius to eigenvectors. -/
-theorem intervalRingMap_mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]}
-    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a) {A' : Type*} [CommRing A'] [Algebra O A']
-    {F' : Type*} [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} {hpow' : IsPowMul f'}
-    {hπ' : algebraMap O A' π = 0} {g : A →ₐ[O] A'} (hg : ∀ a, f' (g a) ≤ f a) :
-    intervalRingMap hpow hπ hc hr _ hpow' hπ' g hg b ∈
-      frobeniusEigenspace hpow' hπ' hc hr hrs a := by
-  have h := congrArg (intervalRingMap hpow hπ hc hr (hr.trans_le hrs) hpow' hπ' g hg)
-    (mem_frobeniusEigenspace.1 hb)
-  rw [mem_frobeniusEigenspace, ← intervalRingMap_intervalRingRestrict,
-    ← intervalRingMap_intervalRingRestrict, ← intervalRingMap_intervalRingFrobenius, h, map_mul,
-    AlgHom.commutes]
-
-/-- **An eigenvector of the Frobenius for the eigenvalue `π` attains its norm on the inner boundary
-circle.** -/
-theorem norm_intervalRingRestrict_of_mem_frobeniusEigenspace {b : B[hr, q*(hr.trans_le hrs)]}
-    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs π) :
-    ‖intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl
-      (hrs.trans (≤q*(hr.trans_le hrs))) b‖ = ‖b‖ := by
-  refine (norm_intervalRingRestrict_le ..).antisymm ?_
-  by_contra! hlt
-  -- The norm on the outer circle is at most `c * ‖b‖`.
-  have h := congrArg norm (mem_frobeniusEigenspace.1 hb)
-  rw [norm_intervalRingFrobenius, norm_algebraMap_self_mul_intervalRing] at h
-  have houter := norm_intervalRingRestrict_le (hpow := hpow) (hπ := hπ) (hc := hc)
-    (mono hrs) le_rfl le_rfl (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl b)
-  rw [intervalRingRestrict_intervalRingRestrict, h] at houter
-  have hb0 : 0 < ‖b‖ := (norm_nonneg _).trans_lt hlt
-  have hrqs := hrs.trans (≤q*(hr.trans_le hrs))
-  refine (norm_eq_max_norm_intervalRingRestrict le_rfl hrqs hrqs le_rfl b).not_gt
-    (max_lt hlt (houter.trans_lt ?_))
-  exact (mul_le_mul_of_nonneg_left (norm_intervalRingRestrict_le ..) hc.1.le).trans_lt
-    (mul_lt_of_lt_one_left hb0 hc.2)
 
 /-! ### Approximation of eigenvectors by Teichmüller series -/
 
@@ -188,26 +116,11 @@ variable [PerfectRing A (Nat.card (ResidueField O))]
 local notation "ψ" => powMulEquiv A q
 
 /-- **The series `Θ(a)` is an eigenvector of the Frobenius for the eigenvalue `π`.** -/
+@[simp]
 theorem lubinTateSeries_mem_frobeniusEigenspace (a : A) :
     Θ[hr, q*(hr.trans_le hrs)] a ∈ frobeniusEigenspace hpow hπ hc hr hrs π := by
   rw [mem_frobeniusEigenspace, intervalRingRestrict_lubinTateSeries,
     intervalRingRestrict_lubinTateSeries, intervalRingFrobenius_lubinTateSeries]
-
-omit [PerfectRing A (Nat.card (ResidueField O))] in
-/-- If two finite sums of monomials are close, then so are their coefficients. -/
-private theorem norm_teichmullerMonomial_sub_le_of_norm_sum_le {S : Finset ℤ} {u v : ℤ → A} {K : ℝ}
-    (hu : ‖∑ n ∈ S, t[hr, hr] n (u n)‖ ≤ K) (hv : ‖∑ n ∈ S, t[hr, hr] n (v n)‖ ≤ K)
-    (huv : ‖∑ n ∈ S, t[hr, hr] n (u n) - ∑ n ∈ S, t[hr, hr] n (v n)‖ ≤ c * K) {n : ℤ}
-    (hn : n ∈ S) : ‖t[hr, hr] n (u n - v n)‖ ≤ c * K := by
-  have hK : 0 ≤ K := (norm_nonneg _).trans hu
-  refine (norm_teichmullerMonomial_le_norm_sum hpow hπ hc hr hr (fun n ↦ u n - v n) hn).trans
-    (IsUltrametricDist.norm_le_of_norm_sub_le huv ?_)
-  rw [norm_sub_rev, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hc.1.le hK) fun n hn ↦
-    (norm_teichmullerMonomial_sub_sub_le ..).trans
-      (mul_le_mul_of_nonneg_left (max_le ?_ ?_) hc.1.le)
-  · exact (norm_teichmullerMonomial_le_norm_sum hpow hπ hc hr hr u hn).trans hu
-  · exact (norm_teichmullerMonomial_le_norm_sum hpow hπ hc hr hr v hn).trans hv
 
 omit [PerfectRing A (Nat.card (ResidueField O))] in
 /-- An element `g` close to an eigenvector `b` is almost an eigenvector. -/
@@ -229,10 +142,17 @@ private theorem norm_frobenius_sub_le_of_norm_sub_le {b g : B[hr, q*hr]}
     rw [norm_algebraMap_self_mul_intervalRing]
     exact mul_le_mul_of_nonneg_left (norm_intervalRingRestrict_le ..) hc0.le
   refine ⟨(hR g).trans (by gcongr), ?_⟩
-  have h := mem_frobeniusEigenspace.1 hb
-  rw [← sub_eq_zero] at h
-  rw [← sub_zero (_ - _), ← h, sub_sub_sub_comm, ← map_sub, ← map_sub, ← mul_sub, ← map_sub,
-    ← mul_assoc, ← sq]
+  -- Since `b` is an eigenvector, the defect of `g` is the defect of `g - b`.
+  have hdefect : intervalRingFrobenius hpow hπ hc hr hr
+        (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) le_rfl le_rfl g) -
+      algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) g =
+      intervalRingFrobenius hpow hπ hc hr hr
+        (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) le_rfl le_rfl (g - b)) -
+      algebraMap O B[hr, hr] π *
+        intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) (g - b) := by
+    simp only [map_sub, mul_sub, mem_frobeniusEigenspace.1 hb]
+    abel
+  rw [hdefect, ← mul_assoc, ← sq]
   rw [norm_sub_rev] at hg
   refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
   · rw [norm_intervalRingFrobenius]
@@ -250,7 +170,7 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
   classical
   have hc0 := hc.1
   have hq0 : q ≠ 0 := Nat.card_pos.ne'
-  obtain ⟨S, d, hd, hS⟩ := exists_norm_sub_sum_teichmullerMonomial_lt hpow hπ hc hr (q*hr) b
+  obtain ⟨S, d, hd, hS⟩ := exists_norm_sub_sum_teichmullerMonomial_lt b
     (mul_pos (pow_pos hc0 2) hb0)
   have hcb : c ^ 2 * ‖b‖ ≤ c * ‖b‖ := by
     rw [sq, mul_assoc]
@@ -280,11 +200,11 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
     (hdiff.trans (mul_le_of_le_one_left (by positivity) hc.2.le))
   refine ⟨S, d, hd, hS.le.trans hcb, fun n ↦ ⟨?_, ?_⟩⟩
   · by_cases hn : n ∈ S
-    · exact (norm_teichmullerMonomial_le_norm_sum hpow hπ hc hr _ d hn).trans hgb
+    · exact (norm_teichmullerMonomial_le_norm_sum d hn).trans hgb
     · simp [hd n hn]
   by_cases hn : n ∈ S'
-  · exact ⟨(norm_teichmullerMonomial_le_norm_sum hpow hπ hc hr hr (fun n ↦ d n ^ q) hn).trans hΦ,
-      norm_teichmullerMonomial_sub_le_of_norm_sum_le hΦ hR hdiff hn⟩
+  · exact ⟨(norm_teichmullerMonomial_le_norm_sum (fun n ↦ d n ^ q) hn).trans hΦ,
+      norm_teichmullerMonomial_sub_le_of_norm_sum_le hΦ hdiff hn⟩
   · rw [(hS' hn).1, (hS' hn).2, zero_pow hq0, sub_zero, teichmullerMonomial_zero_right, norm_zero]
     constructor <;> positivity
 
@@ -334,28 +254,6 @@ private theorem le_mul_of_pow_le_max {c γ : ℝ} {Q : ℕ} {m : ℤ} {y d : ℤ
             (mul_le_mul_of_nonneg_right (h2.trans hcγ) (hy0 _).le) hc.le
         _ = _ := by ring
 
-omit [PerfectRing A (Nat.card (ResidueField O))] in
-private theorem norm_teichmullerMonomial_le_iff (n : ℤ) (a : A) (K : ℝ) :
-    ‖t[hr, hr] n a‖ ≤ K ↔ f a ^ r ≤ c ^ (-n) * K := by
-  rw [norm_teichmullerMonomial, max_self, zpow_neg, le_inv_mul_iff₀ (zpow_pos hc.1 n)]
-
-omit [PerfectRing A (Nat.card (ResidueField O))] in
-private theorem apply_add_rpow_le_max (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
-    (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (y z : A) :
-    f (y + z) ^ r ≤ max (f y ^ r) (f z ^ r) := by
-  simpa only [norm_teichmullerMonomial, max_self, zpow_zero, one_mul, sub_neg_eq_add,
-    map_neg_eq_map] using norm_teichmullerMonomial_sub_le (hpow := hpow) (hπ := hπ) (hc := hc)
-      (hr := hr) (hs := hr) 0 y (-z)
-
-omit [Fact (π ∈ nonZeroDivisors O)] in
-private theorem sub_zpow_powMulEquiv_pow (hπ : algebraMap O A π = 0) (a x : A) (n : ℤ) :
-    (a - (ψ ^ (-(n + 1))) x) ^ q = a ^ q - (ψ ^ (-n)) x := by
-  have h := IsLocalRing.add_pow_natCard_residueField_pow (R := O)
-    ((le_of_eq Fact.out).trans ((Ideal.span_singleton_le_iff_mem _).2 hπ))
-    (a - (ψ ^ (-(n + 1))) x) ((ψ ^ (-(n + 1))) x) 1
-  rw [sub_add_cancel, pow_one, zpow_powMulEquiv_neg_add_one_pow] at h
-  exact eq_sub_of_add_eq h.symm
-
 /-- The coefficients of the finite sum in `exists_approx_of_mem_frobeniusEigenspace` are close to
 the coefficients of the series `Θ(x)` of an element `x`. -/
 private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d : ℤ → A}
@@ -364,7 +262,11 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
     ∃ x, f x < 1 ∧ ∀ n, ‖t[hr, hr] n (d n - (ψ ^ (-n)) x)‖ ≤ c ^ (1 / q : ℝ) * M := by
   have hc0 := hc.1
   have hq : 2 ≤ q := Finite.one_lt_card
-  have hadd := apply_add_rpow_le_max hpow hπ hc hr
+  have hle : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
+    (le_of_eq Fact.out).trans ((Ideal.span_singleton_le_iff_mem _).2 hπ)
+  have hadd (y z : A) : f (y + z) ^ r ≤ max (f y ^ r) (f z ^ r) :=
+    (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ).rpow (apply_nonneg f)
+      hr.le y z
   have hq' (y : A) : f (y ^ q) ^ r = (f y ^ r) ^ q := by
     rw [hpow y Nat.card_pos, Real.rpow_pow_comm (apply_nonneg f y)]
   obtain ⟨k, ⟨hm1, hm2⟩, -⟩ := existsUnique_zpow_mul_mem_Ioc hc.1 hc.2 hM
@@ -381,13 +283,12 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
     rw [← MulAut.mul_apply, ← zpow_add, neg_add_cancel, zpow_zero, MulAut.one_apply]
   have hstep (n : ℤ) : (d (n + 1) - (ψ ^ (-(n + 1))) x) ^ q =
       (d (n + 1) ^ q - d n) + (d n - (ψ ^ (-n)) x) := by
-    rw [sub_zpow_powMulEquiv_pow hπ]
-    ring
+    rw [sub_add_sub_cancel, ← zpow_powMulEquiv_neg_add_one_pow x n]
+    simpa only [pow_one] using IsLocalRing.sub_pow_natCard_residueField_pow hle (d (n + 1)) _ 1
   have hd' (n : ℤ) : f (d (n + 1) ^ q - d n) ^ r ≤ c * (c ^ (-n) * M) := by
     have h := (norm_teichmullerMonomial_le_iff _ _ _).1 (hd' (n + 1))
-    rw [add_sub_cancel_right, ← mul_assoc, neg_add, zpow_add₀ hc0.ne', zpow_neg_one,
+    rwa [add_sub_cancel_right, ← mul_assoc, neg_add, zpow_add₀ hc0.ne', zpow_neg_one,
       inv_mul_cancel_right₀ hc0.ne', mul_left_comm] at h
-    exact h
   refine ⟨x, ?_, fun n ↦ (norm_teichmullerMonomial_le_iff _ _ _).2 ?_⟩
   · rw [hpow.apply_zpow_powMulEquiv Nat.card_pos (apply_nonneg f)]
     exact Real.rpow_lt_one (apply_nonneg f _) hdm (by positivity)
@@ -432,7 +333,7 @@ private theorem exists_norm_sub_lubinTateSeries_le {b : B[hr, q*hr]}
   refine IsUltrametricDist.norm_le_of_norm_sub_le
     (x := ∑ n ∈ S, t[hr, hr] n (d n) - Θ[hr, hr] x) ?_ ?_
   · rw [← hsum.tsum_eq, lubinTateSeries_def,
-      ← hsum.summable.tsum_sub (summable_lubinTateSeries hpow hπ hc hr hr hx1)]
+      ← hsum.summable.tsum_sub (hpow.summable_lubinTateSeries hπ hc hr hr hx1)]
     refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun n ↦ ?_
     have h1 : ‖t[hr, hr] n (d n)‖ ≤ ‖b‖ := by
       refine le_trans ?_ (h n).1
@@ -452,8 +353,8 @@ private theorem exists_norm_sub_lubinTateSeries_le {b : B[hr, q*hr]}
     exact norm_intervalRingRestrict_le ..
 
 /-- The improvement of an approximation `Θ(x)` of an eigenvector `b`. The hypotheses `hmK` and
-`hadd` are the uniform estimates of `exists_apply_le_of_norm_lubinTateSeries_le` and
-`exists_norm_lubinTateSeries_add_sub_sub_le`. -/
+`hadd` are the uniform estimates of `IsPowMul.exists_apply_le_of_norm_lubinTateSeries_le` and
+`IsPowMul.exists_norm_lubinTateSeries_add_sub_sub_le`. -/
 private theorem exists_norm_sub_lubinTateSeries_le_max {b : B[hr, q*hr]}
     (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) {K m η e : ℝ} (hbK : ‖b‖ ≤ K)
     (hmK : ∀ a, f a < 1 → ‖Θ[hr, q*hr] a‖ ≤ K → f a ≤ m)
@@ -490,9 +391,9 @@ private theorem exists_norm_sub_lubinTateSeries_lt {b : B[hr, q*hr]}
   have hq0 : 0 < q := Nat.card_pos
   obtain ⟨J, hJ⟩ := exists_pow_lt_of_lt_one hε hc.2
   -- A uniform bound for the elements that occur, and a uniform constant for the defect of `Θ`.
-  obtain ⟨m, hm, hmK⟩ := exists_apply_le_of_norm_lubinTateSeries_le hpow hπ hc hr (q*hr)
+  obtain ⟨m, hm, hmK⟩ := hpow.exists_apply_le_of_norm_lubinTateSeries_le hπ hc hr (q*hr)
     (max (c ^ J) ‖b‖)
-  obtain ⟨η, hη, hadd⟩ := exists_norm_lubinTateSeries_add_sub_sub_le hpow hπ hc hr (q*hr) hm.2 J
+  obtain ⟨η, hη, hadd⟩ := hpow.exists_norm_lubinTateSeries_add_sub_sub_le hπ hc hr (q*hr) hm.2 J
   rw [zpow_natCast] at hadd
   set θ := max (c ^ (1 / q : ℝ)) η
   have hθ0 : 0 < θ := lt_max_of_lt_left (by positivity)
@@ -509,11 +410,9 @@ private theorem exists_norm_sub_lubinTateSeries_lt {b : B[hr, q*hr]}
       refine (mul_le_mul_of_nonneg_left hx hθ0.le).trans ?_
       rw [mul_max_of_nonneg _ _ hθ0.le, pow_succ', mul_assoc]
       exact max_le_max_right _ (mul_le_of_le_one_left (by positivity) hθ1.le)
-  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (show 0 < ε / (‖b‖ + 1) by positivity) hθ1
+  obtain ⟨k, hk⟩ := exists_mul_pow_lt ‖b‖ hθ1 hε
   obtain ⟨x, hx1, hx⟩ := key k
-  refine ⟨x, hx1, hx.trans_lt (max_lt hJ ?_)⟩
-  rw [lt_div_iff₀ (by positivity)] at hk
-  exact (mul_le_mul_of_nonneg_left (by simp) (by positivity)).trans_lt hk
+  refine ⟨x, hx1, hx.trans_lt (max_lt hJ (by rwa [mul_comm]))⟩
 
 /-- The norm of `Θ` is lower semicontinuous: a bound for `Θ(z - xₙ)` passes to the limit. -/
 private theorem norm_lubinTateSeries_sub_le_of_tendsto {s : ℝ} {hs : 0 < s} {x : ℕ → A} {y z : A}
@@ -542,8 +441,8 @@ section Complete
 
 variable [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
 
-/-- The elements of `{f < 1}` whose series converge to `b` form a Cauchy sequence, and the series of
-the limit is `b`. -/
+/-- If `b` can be approximated arbitrarily closely by series `Θ(x)` with `f(x) < 1`, then
+`b = Θ(x)` for some `x` with `f(x) < 1`. -/
 private theorem exists_lubinTateSeries_eq_of_forall_exists_lt {s : ℝ} {hs : 0 < s}
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {b : B[hr, hs]}
     (hb : ∀ ε > 0, ∃ x, f x < 1 ∧ ‖b - Θ[hr, hs] x‖ < ε) : ∃ x, f x < 1 ∧ Θ[hr, hs] x = b := by
@@ -582,7 +481,37 @@ private theorem exists_lubinTateSeries_eq_of_forall_exists_lt {s : ℝ} {hs : 0 
   exact norm_lubinTateSeries_sub_le_of_tendsto hlim
     ((eventually_ge_atTop N).mono fun n hn ↦ ⟨hx_sub N n, hxx le_rfl hn⟩)
 
-variable (hpow hπ hc hr hrs) [T0Space A]
+/-- **Every eigenvector of the Frobenius for the eigenvalue `π` is a series `Θ(a)`** with
+`f(a) < 1`, if `A` is perfect and complete for the seminorm `f`. -/
+theorem surjOn_lubinTateSeries
+    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
+    Set.SurjOn Θ[hr, q*(hr.trans_le hrs)] {a | f a < 1}
+      (frobeniusEigenspace hpow hπ hc hr hrs π) := by
+  intro b hb
+  -- It suffices to find the series on the annulus with exponents in `[r, q r]`.
+  obtain ⟨x, hx1, hx⟩ := exists_lubinTateSeries_eq_of_forall_exists_lt hf fun ε hε ↦
+    exists_norm_sub_lubinTateSeries_lt hpow hπ hc hr
+      (intervalRingRestrict_mem_frobeniusEigenspace hb le_rfl le_rfl hrs) hε
+  refine ⟨x, hx1, intervalRingRestrict_injective le_rfl (≤q*hr) (mono hrs) ?_⟩
+  rw [intervalRingRestrict_lubinTateSeries, hx]
+
+/-- **Eigenvectors for the eigenvalue `π` extend uniquely to larger annuli.** If `A` is perfect
+and complete for the seminorm `f`, then for the eigenvalue `π` restriction from the eigenspace on
+the annulus with exponents in `[r, q s]` to the eigenspace on a smaller annulus with exponents in
+`[r', q s']` is bijective. -/
+theorem bijOn_intervalRingRestrict_frobeniusEigenspace
+    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {r' s' : ℝ}
+    (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) :
+    Set.BijOn (intervalRingRestrict hpow hπ hc hr (q*(hr.trans_le hrs)) h₁
+        (h₁₂.trans (≤q*((hr.trans_le h₁).trans_le h₁₂))) (mono h₂))
+      (frobeniusEigenspace hpow hπ hc hr hrs π)
+      (frobeniusEigenspace hpow hπ hc (hr.trans_le h₁) h₁₂ π) := by
+  refine ⟨fun b hb ↦ intervalRingRestrict_mem_frobeniusEigenspace hb h₁ h₁₂ h₂,
+    (intervalRingRestrict_injective ..).injOn, fun b hb ↦ ?_⟩
+  obtain ⟨a, -, rfl⟩ := surjOn_lubinTateSeries hf hb
+  exact ⟨_, lubinTateSeries_mem_frobeniusEigenspace a, intervalRingRestrict_lubinTateSeries ..⟩
+
+variable [T0Space A]
 
 /-- **Every eigenvector of the Frobenius for the eigenvalue `π` is a unique series `Θ(a)`.** If `A`
 is perfect and complete for the norm `f`, then `a ↦ Θ(a)` is a bijection from `{f < 1}` to the
@@ -592,21 +521,16 @@ theorem bijOn_lubinTateSeries
     Set.BijOn Θ[hr, q*(hr.trans_le hrs)] {a | f a < 1}
       (frobeniusEigenspace hpow hπ hc hr hrs π) := by
   refine ⟨fun a _ ↦ lubinTateSeries_mem_frobeniusEigenspace a,
-    lubinTateSeries_injOn hpow hπ hc _ _ fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-  · exact (specializes_iff_pure.2 (hf.ge_iff.2 fun ε hε ↦ by simpa [ha] using hε)).eq
-  -- It suffices to find the series on the annulus with exponents in `[r, q r]`.
-  · obtain ⟨x, hx1, hx⟩ := exists_lubinTateSeries_eq_of_forall_exists_lt hf fun ε hε ↦
-      exists_norm_sub_lubinTateSeries_lt hpow hπ hc hr
-        (intervalRingRestrict_mem_frobeniusEigenspace hb le_rfl le_rfl hrs) hε
-    refine ⟨x, hx1, intervalRingRestrict_injective le_rfl (≤q*hr) (mono hrs) ?_⟩
-    rw [intervalRingRestrict_lubinTateSeries, hx]
+    lubinTateSeries_injOn fun a ha ↦ ?_, surjOn_lubinTateSeries hf⟩
+  exact (specializes_iff_pure.2 (hf.ge_iff.2 fun ε hε ↦ by simpa [ha] using hε)).eq
 
+variable (hpow hπ hc hr hrs) in
 /-- The bijection of `TauCeti.RamifiedWittVector.bijOn_lubinTateSeries` as an equivalence between
 `{f < 1}` and the eigenspace of the Frobenius for the eigenvalue `π`. -/
 noncomputable def lubinTateSeriesEquiv
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
     {a // f a < 1} ≃ frobeniusEigenspace hpow hπ hc hr hrs π :=
-  (bijOn_lubinTateSeries hpow hπ hc hr hrs hf).equiv
+  (bijOn_lubinTateSeries hf).equiv
 
 @[simp]
 theorem coe_lubinTateSeriesEquiv
@@ -620,23 +544,7 @@ theorem lubinTateSeries_lubinTateSeriesEquiv_symm
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε})
     (b : frobeniusEigenspace hpow hπ hc hr hrs π) :
     Θ[hr, q*(hr.trans_le hrs)] ((lubinTateSeriesEquiv hpow hπ hc hr hrs hf).symm b) = b := by
-  rw [← coe_lubinTateSeriesEquiv hpow hπ hc hr hrs hf, Equiv.apply_symm_apply]
-
-/-- **Eigenvectors for the eigenvalue `π` extend uniquely to larger annuli.** If `A` is perfect
-and complete for the norm `f`, then for the eigenvalue `π` restriction from the eigenspace on the
-annulus with exponents in `[r, q s]` to the eigenspace on a smaller annulus with exponents in
-`[r', q s']` is bijective. -/
-theorem bijOn_intervalRingRestrict_frobeniusEigenspace
-    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {r' s' : ℝ}
-    (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) :
-    Set.BijOn (intervalRingRestrict hpow hπ hc hr (q*(hr.trans_le hrs)) h₁
-        (h₁₂.trans (≤q*((hr.trans_le h₁).trans_le h₁₂))) (mono h₂))
-      (frobeniusEigenspace hpow hπ hc hr hrs π)
-      (frobeniusEigenspace hpow hπ hc (hr.trans_le h₁) h₁₂ π) := by
-  have h := bijOn_lubinTateSeries hpow hπ hc hr hrs hf
-  rw [← h.image_eq, ← Set.bijOn_comp_iff h.injOn]
-  exact (bijOn_lubinTateSeries hpow hπ hc (hr.trans_le h₁) h₁₂ hf).congr fun a _ ↦
-    (intervalRingRestrict_lubinTateSeries _ _ _ a).symm
+  rw [← coe_lubinTateSeriesEquiv hf, Equiv.apply_symm_apply]
 
 end Complete
 

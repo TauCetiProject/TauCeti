@@ -63,8 +63,8 @@ formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)
 * `TauCeti.RamifiedWittVector.exists_gaussTerm_eq_gaussNorm`: a Gauss norm whose terms tend to zero
   is attained.
 * `TauCeti.RamifiedWittVector.gaussNorm_teichmuller`: `|[a]|_ρ = f(a) ^ ρ`.
-* `TauCeti.RamifiedWittVector.apply_coeff_teichmuller_add_sub_sub_le`,
-  `TauCeti.RamifiedWittVector.gaussTerm_teichmuller_add_sub_sub_le`: the size of the coordinates of
+* `IsNonarchimedean.apply_coeff_teichmuller_add_sub_sub_le`,
+  `IsNonarchimedean.gaussTerm_teichmuller_add_sub_sub_le`: the size of the coordinates of
   `[a + b] - [a] - [b]`.
 * `TauCeti.RamifiedWittVector.gaussNorm_verschiebung`,
   `TauCeti.RamifiedWittVector.gaussNorm_verschiebung_pow`: `|V x|_ρ = c |x|_{ρ / q}` and
@@ -482,7 +482,7 @@ theorem gaussNorm_one (hρ : 0 < ρ) (h1 : f 1 = 1) : gaussNorm f c ρ (1 : W A)
 /-- **The coordinates of the defect of additivity of Teichmüller representatives**: the `n`-th
 coordinate of `[a + b] - [a] - [b]` is at most `f(b) max(f(a), f(b)) ^ (qⁿ - 1)`. So this defect is
 small if `b` is, even when `a` is not. -/
-theorem apply_coeff_teichmuller_add_sub_sub_le (hf : IsNonarchimedean f)
+theorem _root_.IsNonarchimedean.apply_coeff_teichmuller_add_sub_sub_le (hf : IsNonarchimedean f)
     (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (a b : A) (n : ℕ) :
     f ((teichmuller (a + b) - teichmuller a - teichmuller b : W A).coeff n) ≤
       f b * max (f a) (f b) ^ (q ^ n - 1) := by
@@ -500,15 +500,15 @@ theorem apply_coeff_teichmuller_add_sub_sub_le (hf : IsNonarchimedean f)
   refine (hf.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous hO
     (isWeightedHomogeneous_ramifiedWittStructure _ _ hΦ n) (by simp [hq]) hD
     (apply_nonneg f b) ?_ ?_ ?_).trans_eq (by rw [one_mul])
-  · rintro ⟨i, k⟩
+  · rintro ⟨i, k⟩ -
     rcases eq_or_ne k 0 with rfl | hk
     · fin_cases i <;> simp [x, hf a b]
     · fin_cases i <;> simp [x, coeff_teichmuller_of_ne_zero _ hk]
-  · rintro ⟨i, k⟩
+  · rintro ⟨i, k⟩ -
     rcases eq_or_ne k 0 with rfl | hk
     · fin_cases i <;> simp [y, hD]
     · fin_cases i <;> simp [y, coeff_teichmuller_of_ne_zero _ hk]
-  · rintro ⟨i, k⟩
+  · rintro ⟨i, k⟩ -
     have := apply_nonneg f b
     rcases eq_or_ne k 0 with rfl | hk
     · fin_cases i <;> simp [x, y]
@@ -516,8 +516,9 @@ theorem apply_coeff_teichmuller_add_sub_sub_le (hf : IsNonarchimedean f)
 
 /-- The terms of the Gauss norm of the defect of additivity `[a + b] - [a] - [b]`. If `f` is
 power-multiplicative and `b' ^ (qⁿ) = b`, the first factor is `f(b') ^ ρ`. -/
-theorem gaussTerm_teichmuller_add_sub_sub_le {ρ : ℝ} (hf : IsNonarchimedean f)
-    (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hc0 : 0 ≤ c) (hρ : 0 ≤ ρ) (a b : A) (n : ℕ) :
+theorem _root_.IsNonarchimedean.gaussTerm_teichmuller_add_sub_sub_le {ρ : ℝ}
+    (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hc0 : 0 ≤ c) (hρ : 0 ≤ ρ)
+    (a b : A) (n : ℕ) :
     gaussTerm f c ρ (teichmuller (a + b) - teichmuller a - teichmuller b : W A) n ≤
       f b ^ (ρ / (q : ℝ) ^ n) * max (f a) (f b) ^ (ρ * (1 - 1 / (q : ℝ) ^ n)) * c ^ n := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
@@ -525,7 +526,7 @@ theorem gaussTerm_teichmuller_add_sub_sub_le {ρ : ℝ} (hf : IsNonarchimedean f
   have hD : 0 ≤ max (f a) (f b) := le_max_of_le_left (apply_nonneg f a)
   rw [gaussTerm_def]
   refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hc0 n)
-  refine (Real.rpow_le_rpow (apply_nonneg f _) (apply_coeff_teichmuller_add_sub_sub_le hf hO a b n)
+  refine (Real.rpow_le_rpow (apply_nonneg f _) (hf.apply_coeff_teichmuller_add_sub_sub_le hO a b n)
     (by positivity)).trans_eq ?_
   rw [Real.mul_rpow (apply_nonneg f b) (by positivity), ← Real.rpow_natCast (max (f a) (f b)),
     ← Real.rpow_mul hD, Nat.cast_sub hq1]
