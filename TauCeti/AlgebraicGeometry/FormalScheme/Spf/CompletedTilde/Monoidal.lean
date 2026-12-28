@@ -102,15 +102,22 @@ theorem sectionsFunctor_map_pullbackTilde_μ_toGlobalSections (M N : ModuleCat.{
   have hs (M : ModuleCat.{u} A) (m : M) : pullbackTilde.toGlobalSections M m =
       TauCeti.SheafOfModules.pullbackUnitApp φ (G M) ⊤ (tilde.toOpen (R := .of A) M ⊤ m) :=
     (pullbackTilde.toGlobalSections_apply M m).trans (pullbackTilde.unitApp_apply M ⊤ _)
-  let ν := μ (SheafOfModules.openSectionsFunctor (ofSpf A).sheaf ⊤)
-    ((SheafOfModules.pullback φ).obj (G M)) ((SheafOfModules.pullback φ).obj (G N))
-  let h := μ (SheafOfModules.pullback φ) (G M) (G N) ≫ (SheafOfModules.pullback φ).map g
-  refine (congrArg₂ (fun a b ↦ (SheafOfModules.openSectionsFunctor (ofSpf A).sheaf ⊤).map h
-    (ν (a ⊗ₜ[(ofSpf A).sheaf.obj.obj (.op ⊤)] b))) (hs M m) (hs N n)).trans ?_
-  refine (SheafOfModules.openSectionsFunctor_map_apply (U := ⊤) h _).trans ?_
-  -- the preimage of `⊤` under `i` is `⊤` by definition
-  refine (congrArg (((SheafOfModules.pullback φ).map g).val.app (.op ⊤))
-    (SheafOfModules.pullback_μ_app_tmul_unit φ (G M) (G N) (.op ⊤) _ _)).trans ?_
+  let Γ := SheafOfModules.openSectionsFunctor (ofSpf A).sheaf ⊤
+  have hP : Γ.map (μ (SheafOfModules.pullback φ) (G M) (G N))
+      (μ Γ _ _ (TauCeti.SheafOfModules.pullbackUnitApp φ (G M) ⊤ (tilde.toOpen (R := .of A) M ⊤ m)
+        ⊗ₜ[(ofSpf A).sheaf.obj.obj (.op ⊤)]
+          TauCeti.SheafOfModules.pullbackUnitApp φ (G N) ⊤ (tilde.toOpen (R := .of A) N ⊤ n))) =
+      _ :=
+    -- `pullbackUnitApp` is by definition a component of the unit of the adjunction of inverse and
+    -- direct image, and the preimage of `⊤` under `i` is `⊤` by definition
+    (SheafOfModules.openSectionsFunctor_map_apply (U := ⊤) _ _).trans
+      ((congrArg _ (SheafOfModules.openSectionsFunctor_μ_tmul _ _)).trans
+        (SheafOfModules.pullback_μ_app_tmul_unit φ (G M) (G N) (.op ⊤) _ _))
+  rw [hs, hs]
+  refine (ConcreteCategory.congr_hom (Γ.map_comp (μ (SheafOfModules.pullback φ) (G M) (G N))
+    ((SheafOfModules.pullback φ).map g)) _).trans ?_
+  refine (ModuleCat.comp_apply _ _ _).trans ((congrArg (Γ.map _) hP).trans ?_)
+  refine (SheafOfModules.openSectionsFunctor_map_apply (U := ⊤) _ _).trans ?_
   refine (TauCeti.SheafOfModules.pullback_map_val_app_pullbackUnitApp φ g ⊤ _).trans ?_
   exact (congrArg (TauCeti.SheafOfModules.pullbackUnitApp φ (G (M ⊗ N)) ⊤)
     (TauCeti.AlgebraicGeometry.tilde_μ_app_top_toOpen (R := .of A) M N m n)).trans

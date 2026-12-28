@@ -61,8 +61,12 @@ instance openSectionsFunctorLaxBraided (U : Opens X) : (openSectionsFunctor R U)
 variable {R} {x : X} {U : Opens X} {M N : SheafOfModules.{u} (ringCatSheaf R)}
 
 /-- The unit morphism of the sections functor is the identity of `R(U)`. -/
-theorem openSectionsFunctor_ε_apply (r : R.obj.obj (op U)) : ε (openSectionsFunctor R U) r = r :=
-  congr(($(forget_ε R)).app (op U) r)
+theorem openSectionsFunctor_ε_apply (r : R.obj.obj (op U)) : ε (openSectionsFunctor R U) r = r := by
+  -- As a lax monoidal functor, `openSectionsFunctor R U` is by definition `forget` followed by the
+  -- evaluation of presheaves of modules. The unit comparison of the evaluation is the identity
+  -- (`evaluation_ε`), and the evaluation sends a morphism to its component over `U`.
+  have h : ε (openSectionsFunctor R U) r = (ε (forget (ringCatSheaf R))).app (op U) r := rfl
+  exact h.trans congr(($(forget_ε R)).app (op U) r)
 
 /-- The tensor product of two sections over `U` is given by the comparison between the tensor
 products of sheaves and of presheaves of modules. -/
@@ -169,12 +173,19 @@ variable (R x) in
         stalkFunctor_map_germ, stalkFunctorμIso_hom_germ, stalkFunctorεIso_hom_germ] at h ⊢
       rw [← h, LinearMap.map_smulₛₗ] }
 
+private theorem stalkFunctor_ε : ε (stalkFunctor R x) = (stalkFunctorεIso R x).hom :=
+  Functor.CoreMonoidal.toLaxMonoidal_ε _
+
+private theorem stalkFunctor_μ :
+    μ (stalkFunctor R x) M N = (stalkFunctorμIso R x M N).hom :=
+  Functor.CoreMonoidal.toLaxMonoidal_μ _ M N
+
 /-- The unit isomorphism of the stalk functor sends the germ of a section `r` of `R` to the germ of
 `r`, as a section of the unit sheaf of modules. -/
 theorem stalkFunctor_ε_germ (hx : x ∈ U) (r : R.obj.obj (op U)) :
     ε (stalkFunctor R x) (TopCat.Presheaf.germ (C := CommRingCat.{u}) R.obj U x hx r) =
-      (𝟙_ (SheafOfModules.{u} (ringCatSheaf R))).germ hx (ε (openSectionsFunctor R U) r) :=
-  stalkFunctorεIso_hom_germ hx r
+      (𝟙_ (SheafOfModules.{u} (ringCatSheaf R))).germ hx (ε (openSectionsFunctor R U) r) := by
+  rw [stalkFunctor_ε, stalkFunctorεIso_hom_germ]
 
 /-- The isomorphism `M_x ⊗ N_x ≅ (M ⊗ N)_x` sends the tensor product of the germs of two sections
 to the germ of their tensor product. -/
@@ -182,8 +193,8 @@ to the germ of their tensor product. -/
 theorem stalkFunctor_μ_germ (hx : x ∈ U) (m : (openSectionsFunctor R U).obj M)
     (n : (openSectionsFunctor R U).obj N) :
     μ (stalkFunctor R x) M N (M.germ hx m ⊗ₜ N.germ hx n) =
-      (M ⊗ N).germ hx (μ (openSectionsFunctor R U) M N (m ⊗ₜ n)) :=
-  stalkFunctorμIso_hom_germ hx m n
+      (M ⊗ N).germ hx (μ (openSectionsFunctor R U) M N (m ⊗ₜ n)) := by
+  rw [stalkFunctor_μ, stalkFunctorμIso_hom_germ]
 
 variable (R x) in
 /-- Taking stalks at a point is compatible with the symmetry of the tensor product. -/

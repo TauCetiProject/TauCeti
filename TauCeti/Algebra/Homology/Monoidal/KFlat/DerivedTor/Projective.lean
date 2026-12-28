@@ -149,6 +149,7 @@ lemma derivedTorIsoTor'_hom_app_app {X : C} (P : ProjectiveResolution X) (Y : C)
     (projectiveResolution X) Y n
   rw [CategoryTheory.Functor.map_id, NatTrans.id_app, CategoryTheory.Functor.map_id,
     Category.id_comp, Category.comp_id] at h
-  exact h
+  simp only [derivedTorIsoTor', NatIso.ofComponents_hom_app]
+  exact (NatIso.ofComponents_hom_app _ _ Y).trans h
 
 end TauCeti
