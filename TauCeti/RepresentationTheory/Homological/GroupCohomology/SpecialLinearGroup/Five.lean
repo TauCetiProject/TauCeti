@@ -9,8 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.LinearAlgebra.LinearMap.Ker
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Evaluation
-import TauCeti.RepresentationTheory.OfGL.UpperUnipotent
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.GeneralLinearGroup.Adjoint
 import TauCeti.GroupTheory.TriangleGroup.Basic
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
@@ -261,9 +260,7 @@ private theorem ker_H1π_eq_ker_transvectionEntry :
   have hinj := (map_subtype_bijective_of_natCard_eq_five k (Subgroup.zpowers U)
     (SpecialLinearGroup.natCard_zpowers_transvection (zero_ne_one' (Fin 2)) one_ne_zero)).1
   ext c
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, ← map_eq_zero_iff _ hinj, ← resNatTrans_app,
-    resNatTrans_app_H1π_zpowers_eq_zero_iff, Rep.of_ρ,
-    mem_range_adZeroRepresentation_sub_one_iff_of_upperRightHom _ hU h2]
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, GL2.H1π_eq_zero_iff_of_upperRightHom _ hU h2 hinj]
   rfl
 
 /-- The exceptional adjoint cohomology of `SL₂(𝔽₅)` is free of rank one over any
