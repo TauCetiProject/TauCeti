@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Basic
 import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Algebra.Polynomial.PseudoDivision
 import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -59,7 +60,8 @@ private theorem IsHolonomicOn.of_irreducible {P : k[X][X]} (hP : Irreducible P)
     IsHolonomicOn k U f := by
   classical
   have : CharZero k := (algebraMap k ℂ).charZero
-  have hprim := hP.isPrimitive (natDegree_ne_zero_of_aeval_eq_zero hP.ne_zero hPf)
+  have hprim := hP.isPrimitive (natDegree_pos_of_aeval_root hP.ne_zero hPf
+    (by simp [algebraMap_polynomial_powerSeries])).ne'
   have hsep : (P.map (algebraMap k[X] (FractionRing k[X]))).Separable :=
     (hprim.irreducible_iff_irreducible_map_fraction_map.mp hP).separable
   obtain ⟨a, b, r, hr, hab⟩ := Polynomial.isCoprime_map_algebraMap_iff.mp

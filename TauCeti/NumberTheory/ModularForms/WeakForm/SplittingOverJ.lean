@@ -22,12 +22,12 @@ along `j`.
 At `z` in the upper half-plane, `P (j, Y)` splits over the meromorphic germs. A function `F`
 analytic at a point `w` of the plane is, near `w`, of the form `j ∘ φ` for an analytic `φ` with
 values in the upper half-plane, provided that its ramification at `w` is divisible by that of `j`
-over `F w`. The
-map `j` has ramification index `3` over `0`, index `2` over `1728`, and is unramified over the other
-values. So if `F` vanishes at `w` to an order divisible by `3` when `F w = 0`, and `F - 1728` to an
-order divisible by `2` when `F w = 1728`, then `P (F, Y)` splits over the meromorphic germs at `w`
-(`TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`). At the cusp, `P (j, Y)` splits over the Laurent
-series in `exp (2 π i τ / h)` if every `g` is meromorphic at `i∞` in this variable
+over `F w`. The map `j` has ramification index `3` over `0`, index `2` over `1728`, and is
+unramified over the other values. So if `F` vanishes at `w` to an order divisible by `3` when
+`F w = 0`, and `F - 1728` to an order divisible by `2` when `F w = 1728`, then `P (F, Y)` splits
+over the meromorphic germs at `w` (`TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`). At the cusp,
+`P (j, Y)` splits over the Laurent series in `exp (2 π i τ / n)`, for an integral period `n`, if
+every `g` is meromorphic at `i∞` in this variable
 (`TauCeti.ModularForm.splits_map_aeval_laurentQExpansion_j`).
 
 ## Main results
@@ -136,9 +136,10 @@ theorem splits_map_aeval_laurentQExpansion_j {n : ℕ}
     ← map_map_aeval_algHom]
   exact hsplit.map _
 
-/-- If `P (j, Y)` is a product of linear factors `Y - g` over the functions on `ℍ`, then the
-expansion in `exp (2 π i τ / h)` of each `g` that is meromorphic at `i∞` in this variable is a root
-of `P (j, Y)` among the Laurent series. -/
+/-- Let `P (j, Y)` be a product of linear factors `Y - g` over the functions on `ℍ`. Suppose that `j`
+is meromorphic at `i∞` in the variable `exp (2 π i τ / h)`, as it is when `h` is a positive integer.
+Then the expansion of each `g` that is also meromorphic at `i∞` in this variable is a root of
+`P (j, Y)` among the Laurent series. -/
 theorem aevalAeval_laurentQExpansion_j_eq_zero {h : ℝ}
     (hj : MeromorphicAt (cuspFunction h j) 0)
     {f : ℍ → ℂ} (hf : MeromorphicAt (cuspFunction h f) 0) (hfS : f ∈ S)

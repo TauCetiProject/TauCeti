@@ -12,7 +12,6 @@ import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 import TauCeti.RingTheory.Algebraic.Basic
-import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.DFinite.Subalgebra
@@ -162,7 +161,8 @@ theorem exists_equation_le_natDegree [CharZero R] {f : R⟦X⟧} {P : R[X][X]} (
   have hle : P₀.natDegree ≤ P.natDegree := hmin hP hPf
   -- `P₀` is not constant, so in characteristic `0` its derivative in `Y` is nonzero, and by
   -- minimality it does not vanish at `f`.
-  have hdeg : P₀.natDegree ≠ 0 := natDegree_ne_zero_of_aeval_eq_zero hP₀ hP₀f
+  have hdeg : P₀.natDegree ≠ 0 :=
+    (natDegree_pos_of_aeval_root hP₀ hP₀f (by simp [algebraMap_polynomial_powerSeries])).ne'
   have hP₀' : Polynomial.aeval f (Polynomial.derivative P₀) ≠ 0 := fun h ↦
     (natDegree_derivative_lt hdeg).not_ge (hmin (fun h0 ↦ hdeg (derivative_eq_zero.mp h0)) h)
   -- Nonzero multiples of all derivatives lie in the span of the `d` powers `f ^ i`, `i < d`.

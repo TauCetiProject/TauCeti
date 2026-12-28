@@ -81,13 +81,6 @@ theorem isAlgebraic_of_mul_eq {f : R⟦X⟧} {P Q : R[X]} (hQ : Q ≠ 0) (h : f 
   · rw [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, Polynomial.aeval_C,
       algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, ← h, mul_comm, sub_self]
 
-/-- A nonzero polynomial over `R[X]` with a root in `R⟦X⟧` is not constant. -/
-theorem natDegree_ne_zero_of_aeval_eq_zero {R : Type*} [CommSemiring R] {f : R⟦X⟧}
-    {P : R[X][X]} (hP : P ≠ 0) (hPf : Polynomial.aeval f P = 0) : P.natDegree ≠ 0 := fun h0 ↦ by
-  rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.aeval_C,
-    algebraMap_polynomial_powerSeries, Polynomial.coe_eq_zero_iff] at hPf
-  exact hP (by rw [Polynomial.eq_C_of_natDegree_eq_zero h0, hPf, Polynomial.C_0])
-
 /-! ### Coefficient rings -/
 
 /-- Let `P(X, Y)` be an equation over `S` for a series `g` with coefficients in `R`. Applying an
@@ -153,7 +146,8 @@ theorem _root_.Irreducible.dvd_of_aeval_powerSeries_eq_zero {A : Type*} [CommRin
     [IsDomain A] [UniqueFactorizationMonoid A] {f : A⟦X⟧} {Q P : A[X][X]}
     (hQ : Irreducible Q) (hQf : Polynomial.aeval f Q = 0) (hPf : Polynomial.aeval f P = 0) :
     Q ∣ P := by
-  have hprim := hQ.isPrimitive (natDegree_ne_zero_of_aeval_eq_zero hQ.ne_zero hQf)
+  have hprim := hQ.isPrimitive (Polynomial.natDegree_pos_of_aeval_root hQ.ne_zero hQf
+    (by simp [algebraMap_polynomial_powerSeries])).ne'
   have := Classical.choice (inferInstance : Nonempty (NormalizedGCDMonoid A[X]))
   -- otherwise `Q` and `P` are coprime over the fraction field, and a combination of them is a
   -- nonzero constant
@@ -294,7 +288,8 @@ private theorem exists_aeval_derivative_ne_zero {K : Type*} [Field K] [PerfectFi
   by_cases h₁ : Polynomial.aeval g (Polynomial.derivative P) = 0
   swap
   · exact ⟨P, hPg, h₁⟩
-  have hd : P.natDegree ≠ 0 := natDegree_ne_zero_of_aeval_eq_zero hP hPg
+  have hd : P.natDegree ≠ 0 :=
+    (Polynomial.natDegree_pos_of_aeval_root hP hPg (by simp [algebraMap_polynomial_powerSeries])).ne'
   by_cases h₂ : Polynomial.derivative P = 0
   swap
   · have := Polynomial.natDegree_derivative_lt hd

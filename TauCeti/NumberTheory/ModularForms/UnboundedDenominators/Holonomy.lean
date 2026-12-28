@@ -159,7 +159,9 @@ private theorem sixteen_mul_kummerEval_X_pow :
     16 * kummerEval N X ^ (N : ℕ) =
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ := by
   have h := kummerSubst_coe_map (N := N) PowerSeries.X
-  rw [PowerSeries.map_X, PowerSeries.subst_X (hasSubst_modularLambdaKummerCoordinate N)] at h
+  have hX := (modularLambdaKummerFormalCoordinate N).X_subst_toPowerSeries
+  rw [toPowerSeries_modularLambdaKummerFormalCoordinate] at hX
+  rw [PowerSeries.map_X, hX] at h
   rw [laurentQExpansion_modularLambda_eq_sixteen_mul_pow, ← h, kummerEval_apply]
   simp
 
@@ -256,7 +258,7 @@ power of `p (u) = u ^ N = λ / 16`. -/
 theorem IsBoundedDenominatorGenerator.exists_mem_integralHolonomicSeries {f : ℍ → ℂ}
     (hf : IsBoundedDenominatorGenerator N f) :
     ∃ (D : ℤ) (m : ℕ), D ≠ 0 ∧ ∃ F ∈ integralHolonomicSeries {u : ℂ | 16 * u ^ (N : ℕ) ≠ 1}
-      (hasSubst_modularLambdaKummerCoordinate N),
+      (modularLambdaKummerFormalCoordinate N).hasSubst,
         (PowerSeries.map (algebraMap ℚ ℂ) (F.subst (modularLambdaKummerCoordinate N)) : ℂ⸨X⸩) =
           D * (PowerSeries.map (algebraMap ℚ ℂ) (modularLambdaKummerCoordinate N) : ℂ⸨X⸩) ^
             ((N : ℕ) * m) * TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) f := by
@@ -291,15 +293,10 @@ theorem IsBoundedDenominatorGenerator.exists_mem_integralHolonomicSeries {f : �
   refine ⟨d * 16 ^ m, m, mul_ne_zero (nonZeroDivisors.ne_zero hd) (by positivity), F,
     mem_integralHolonomicSeries_of_isHolonomicOn ?_ ?_, ?_⟩
   · rw [Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem hH] at hHN
-    have hdg : TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) ((fun _ ↦ (d : ℂ)) * g) =
-        d * TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) g := by
-      rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul
-        (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_const _) hg.meromorphicAt_cuspFunction,
-        TauCeti.UpperHalfPlane.laurentQExpansion_const, map_intCast]
-    refine IsWeakForm.isHolonomicOn_of_coe_subst_eq (g := (fun _ ↦ (d : ℂ)) * g)
-      (by simpa using (isWeakForm_const (Γ := H) (d : ℂ)).mul hgH) hHN ?_
-    rw [hF, hG, hdg]
-  · rw [hF, integralSeries_int_iff]
+    refine (hgH.smul (d : ℂ)).isHolonomicOn_of_coe_subst_eq hHN ?_
+    rw [hF, hG, TauCeti.UpperHalfPlane.laurentQExpansion_smul hg.meromorphicAt_cuspFunction,
+      ← HahnSeries.C_mul_eq_smul, map_intCast]
+  · rw [toPowerSeries_modularLambdaKummerFormalCoordinate, hF, integralSeries_int_iff]
     exact fun n ↦ ⟨a n, by simp [G]⟩
   · rw [hF, hG, hgf]
     push_cast
@@ -314,7 +311,7 @@ theorem boundedDenominatorSpan_le_span_integralHolonomicSeries (N : ℕ+) :
       ((fun F : PowerSeries ℚ ↦ (PowerSeries.map (algebraMap ℚ ℂ)
           (F.subst (modularLambdaKummerCoordinate N)) : ℂ⸨X⸩)) ''
         integralHolonomicSeries {u : ℂ | 16 * u ^ (N : ℕ) ≠ 1}
-          (hasSubst_modularLambdaKummerCoordinate N)) := by
+          (modularLambdaKummerFormalCoordinate N).hasSubst) := by
   refine boundedDenominatorSpan_le_iff.mpr fun f hf ↦ ?_
   obtain ⟨D, m, hD, F, hF, hFf⟩ := hf.exists_mem_integralHolonomicSeries
   let χ : ℂ⸨X⸩ := (PowerSeries.map (algebraMap ℚ ℂ) (modularLambdaKummerCoordinate N) : ℂ⸨X⸩)
