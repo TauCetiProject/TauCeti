@@ -79,7 +79,8 @@ theorem Circle.measurePreserving_prod3_rotation_shear (u : Circle) (a : ℝ)
   have h₁ : MeasurePreserving (fun q : ℝ × ℂ ↦ (q.1 + a, u * q.2 + c q.1)) := by
     refine (measurePreserving_add_right volume a).skew_product (g := fun x z ↦ u * z + c x)
       (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-    exact ((measurePreserving_add_right volume (c x)).comp (rotation u).measurePreserving).map_eq
+    simpa only [Function.comp_def, rotation_apply] using
+      ((measurePreserving_add_right volume (c x)).comp (rotation u).measurePreserving).map_eq
   have h₂ : MeasurePreserving (fun q : ℂ × ℝ ↦ (u * q.1 + c q.2, q.2 + a)) :=
     Measure.measurePreserving_swap.comp (h₁.comp Measure.measurePreserving_swap)
   have h₃ : MeasurePreserving
