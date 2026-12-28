@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -22,6 +23,11 @@ Over an integrally closed domain `R`, a monic irreducible polynomial is the mini
 of any of its roots in a faithful `R`-algebra, which need not embed into an algebra over a field.
 It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`.
 
+Over an arbitrary domain `R` with fraction field `K`, a monic polynomial `f` with a root `x` in a
+faithful `R`-algebra without zero divisors divides every polynomial over `R` vanishing at `x`
+exactly when `f` is irreducible over `K`. Irreducibility over `R` is not enough: `X ^ 2 + 1` is
+irreducible over `ℤ[2i]`, but `2 + 2i X` vanishes at `i`.
+
 ## Main results
 
 * `minpoly.not_isUnit_aeval_of_dvd`: a factor `P` of positive degree of the minimal polynomial of
@@ -31,6 +37,8 @@ It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`.
 * `Polynomial.Monic.eq_minpoly_of_irreducible_of_aeval_eq_zero` identifies a monic irreducible
   polynomial over an integrally closed domain with the minimal polynomial of a root in a
   faithful algebra.
+* `Polynomial.Monic.irreducible_map_iff_forall_dvd`: a monic polynomial over a domain is irreducible
+  over the fraction field exactly when it divides every polynomial vanishing at a given root.
 -/
 
 public section
@@ -79,5 +87,52 @@ theorem eq_minpoly_of_irreducible_of_aeval_eq_zero {R B : Type*} [CommRing R] [I
   refine minpoly.unique' R x hf hx fun q hq => or_iff_not_imp_left.mpr fun hn hroot => ?_
   exact hf.not_dvd_of_degree_lt hn hq (hf.dvd_of_aeval_eq_zero (F := R)
     (by rwa [Algebra.algebraMap_self, map_id]) hx hroot)
+
+/-- Let `R` be a domain with fraction field `K`, and let `f` be a monic polynomial over `R` with a
+root `x` in a faithful `R`-algebra `A` without zero divisors. Then `f` is irreducible over `K`
+exactly when it divides every polynomial over `R` vanishing at `x`.
+
+The hypothesis that `A` has no zero divisors is needed: over a field, `X ^ 2` is reducible, but it
+divides every polynomial vanishing at the class of `X` in `K[X] ⧸ (X ^ 2)`. The implication from
+left to right holds without it, see `Polynomial.Monic.dvd_of_aeval_eq_zero`. -/
+theorem irreducible_map_iff_forall_dvd {R A : Type*} (K : Type*) [CommRing R]
+    [Field K] [Algebra R K] [IsFractionRing R K] [Semiring A] [NoZeroDivisors A]
+    [Algebra R A] [FaithfulSMul R A] {f : R[X]} (hf : f.Monic) {x : A} (hx : aeval x f = 0) :
+    Irreducible (f.map (algebraMap R K)) ↔ ∀ p : R[X], aeval x p = 0 → f ∣ p := by
+  have hinj := IsFractionRing.injective R K
+  have : IsDomain R := hinj.isDomain (algebraMap R K)
+  have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).2 hinj
+  refine ⟨fun hirr p hp ↦ hf.dvd_of_aeval_eq_zero hirr hx hp, fun hdvd ↦ ?_⟩
+  refine (hf.map _).irreducible_iff_natDegree.2 ⟨fun h ↦ ?_, fun a b ha hb hab ↦ ?_⟩
+  · have : Nontrivial A := (FaithfulSMul.algebraMap_injective R A).nontrivial
+    rw [map_injective _ hinj (h.trans (Polynomial.map_one _).symm), map_one] at hx
+    exact one_ne_zero hx
+  -- Clear the denominators of the two factors.
+  have hclear (g : K[X]) : ∃ s : R, s ≠ 0 ∧ ∃ g' : R[X],
+      g'.map (algebraMap R K) = C (algebraMap R K s) * g := by
+    obtain ⟨s, hs, h⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors R) g
+    exact ⟨s, nonZeroDivisors.ne_zero hs, _, by rw [h, ← smul_eq_C_mul, algebraMap_smul]⟩
+  -- If `f` divides the cleared numerator of `g`, then `f` divides `g` over `K`.
+  have hdeg {g : K[X]} (hg : g.Monic) {s : R} (hs : s ≠ 0) {g' : R[X]}
+      (h : g'.map (algebraMap R K) = C (algebraMap R K s) * g) (h0 : aeval x g' = 0) :
+      (f.map (algebraMap R K)).natDegree ≤ g.natDegree := by
+    have hdvd' := Polynomial.map_dvd (algebraMap R K) (hdvd _ h0)
+    have hs' : algebraMap R K s ≠ 0 := by simpa using hs
+    rw [h, (isUnit_C.2 hs'.isUnit).dvd_mul_left] at hdvd'
+    exact Polynomial.natDegree_le_of_dvd hdvd' hg.ne_zero
+  obtain ⟨s, hs, a', ha'⟩ := hclear a
+  obtain ⟨t, ht, b', hb'⟩ := hclear b
+  have hmul : a' * b' = C (s * t) * f := by
+    apply map_injective _ hinj
+    simp only [Polynomial.map_mul, ha', hb', ← hab, map_C, map_mul]
+    ring
+  have h0 : aeval x a' * aeval x b' = 0 := by rw [← map_mul, hmul, map_mul, hx, mul_zero]
+  have hsum := ha.natDegree_mul hb
+  rw [hab] at hsum
+  rcases mul_eq_zero.1 h0 with h | h
+  · have := hdeg ha hs ha' h
+    omega
+  · have := hdeg hb ht hb' h
+    omega
 
 end Polynomial.Monic

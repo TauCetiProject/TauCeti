@@ -8,7 +8,8 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.FieldTheory.Minpoly.Dvd
+import TauCeti.RingTheory.AdjoinRoot.Lift
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
@@ -39,12 +40,25 @@ is abelian over each of its subfields (`IsCyclotomicExtension.Rat.isAbelianGaloi
 
 For an `n`-th cyclotomic extension `L` of a ring `R`, if `Φ_n` is irreducible over an integrally
 closed domain containing `R`, then `R[X] ⧸ (Φ_n)` is isomorphic to `L`, the adjoined root going to a
-chosen primitive root: `IsPrimitiveRoot.adjoinRootCyclotomicEquiv`.
+chosen primitive root: `IsPrimitiveRoot.adjoinRootCyclotomicEquiv`. Over a domain `R`,
+irreducibility of `Φ_n` over the fraction field is also necessary for `Φ_n` to divide every
+polynomial over `R` vanishing at one of its roots:
+`Polynomial.irreducible_cyclotomic_iff_forall_dvd`.
 -/
 
 public section
 
 open Polynomial
+
+/-- Let `R` be a domain with fraction field `K`, and let `ζ` be a root of `Φ_n` in a faithful
+`R`-algebra `A` without zero divisors. Then `Φ_n` is irreducible over `K` exactly when it divides
+every polynomial over `R` vanishing at `ζ`. -/
+theorem Polynomial.irreducible_cyclotomic_iff_forall_dvd {R A : Type*} (K : Type*) [CommRing R]
+    [Field K] [Algebra R K] [IsFractionRing R K] [Semiring A] [NoZeroDivisors A] [Algebra R A]
+    [FaithfulSMul R A] {n : ℕ} {ζ : A} (hζ : aeval ζ (cyclotomic n R) = 0) :
+    Irreducible (cyclotomic n K) ↔ ∀ p : R[X], aeval ζ p = 0 → cyclotomic n R ∣ p := by
+  rw [← map_cyclotomic n (algebraMap R K)]
+  exact (cyclotomic.monic n R).irreducible_map_iff_forall_dvd K hζ
 
 section AdjoinRoot
 
@@ -62,26 +76,18 @@ divides every polynomial over `R` vanishing at `ζ`. -/
 noncomputable def IsPrimitiveRoot.adjoinRootCyclotomicEquiv (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) : AdjoinRoot (cyclotomic n R) ≃ₐ[R] L :=
   have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
-  AlgEquiv.ofBijective ((AdjoinRoot.algHomEquiv L (cyclotomic n R)).symm
-      ⟨ζ, hζ.aeval_cyclotomic⟩) <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
-      rw [AdjoinRoot.algHomEquiv_symm_apply_mk] at hx
-      exact AdjoinRoot.mk_eq_zero.2 <| (cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F)
-        (by rwa [map_cyclotomic]) hζ.aeval_cyclotomic hx
-    · have hy : y ∈ Algebra.adjoin R {ζ} := by
-        rw [IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ]
-        exact Algebra.mem_top
-      rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
-      obtain ⟨p, rfl⟩ := hy
-      exact ⟨AdjoinRoot.mk _ p, AdjoinRoot.algHomEquiv_symm_apply_mk _ p⟩
+  (AdjoinRoot.algEquivAdjoinSingleton hζ.aeval_cyclotomic fun _ ↦
+    (cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F) (by rwa [map_cyclotomic])
+      hζ.aeval_cyclotomic).trans <|
+    (Subalgebra.equivOfEq _ _ (IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ)).trans
+      Subalgebra.topEquiv
 
 /-- The isomorphism `R[X] ⧸ (Φ_n) ≃ₐ[R] L` sends the adjoined root to `ζ`. -/
 @[simp]
 theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_root (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) :
-    hζ.adjoinRootCyclotomicEquiv R hirr (AdjoinRoot.root (cyclotomic n R)) = ζ :=
-  (AlgEquiv.ofBijective_apply _ _ _).trans (AdjoinRoot.algHomEquiv_symm_apply_root _)
+    hζ.adjoinRootCyclotomicEquiv R hirr (AdjoinRoot.root (cyclotomic n R)) = ζ := by
+  simp [adjoinRootCyclotomicEquiv]
 
 /-- The inverse isomorphism `L ≃ₐ[R] R[X] ⧸ (Φ_n)` sends `ζ` to the adjoined root. -/
 @[simp]
