@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DG.SubcategoryHomotopy
 public import TauCeti.CategoryTheory.DG.Twisted.QuasiEquivalence
 
 /-!
@@ -65,6 +64,22 @@ theorem embedding_obj_obj (X : C) :
         ((DGAdditiveClosure.embedding R).obj ((DGShiftClosure.ι R).obj X)) := by
   simp only [embedding, EnrichedFunctor.comp_obj, DGTwistedObject.embedding_obj]
 
+/-- On homogeneous morphisms, the envelope embedding applies the shift, additive and
+zero-twist embeddings in order. -/
+@[simp]
+theorem embedding_dgMap {X Y : C} (n : ℤ) (f : DGHom R n X Y) :
+    (embedding R C).dgMap n f =
+      cast (congrArg₂ (DGHom R n)
+        (by simp only [embedding_obj_obj, DGTwistedObject.embedding_obj])
+        (by simp only [embedding_obj_obj, DGTwistedObject.embedding_obj]))
+        ((DGTwistedObject.embedding R).dgMap n
+          ((DGAdditiveClosure.embedding R).dgMap n ((DGShiftClosure.ι R).dgMap n f))) := by
+  refine eq_of_heq (HEq.trans ?_ (cast_heq _ _).symm)
+  simp only [EnrichedFunctor.dgMap_apply]
+  unfold embedding
+  simp only [EnrichedFunctor.comp_map]
+  rfl
+
 /-- After inclusion into all twisted complexes, the embedding is the composite of the
 shift, additive and zero-twist embeddings. -/
 theorem embedding_comp_inclusion :
@@ -90,6 +105,15 @@ def homotopyCategoryEquivalence :
     DGHomotopyCategory R (DGPretriangulatedEnvelope R C) ≌
       (DGTwistedObject.oneSided R C).FullSubcategory :=
   DGFullSubcategory.homotopyCategoryEquivalence (DGTwistedObject.oneSided_of_iff (R := R) (C := C))
+
+/-- The comparison sends a homotopy object to its underlying ambient homotopy object. -/
+@[simp]
+theorem homotopyCategoryEquivalence_functor_obj_obj
+    (X : DGHomotopyCategory R (DGPretriangulatedEnvelope R C)) :
+    ((homotopyCategoryEquivalence R C).functor.obj X).obj =
+      DGHomotopyCategory.of R (DGHomotopyCategory.underlying R X).obj :=
+  DGFullSubcategory.homotopyCategoryEquivalence_functor_obj_obj
+    (DGTwistedObject.oneSided_of_iff (R := R) (C := C)) X
 
 /-- The equivalence on homotopy categories is compatible with the inclusions into the
 homotopy category of all twisted complexes. -/
@@ -132,6 +156,27 @@ theorem mapDGPretriangulatedEnvelope_obj_obj (X : DGPretriangulatedEnvelope R C)
     (F.mapDGPretriangulatedEnvelope.obj X).obj = F.mapDGTwistedComplex.obj X.obj :=
   (rfl)
 
+/-- The envelope functor applies the ambient twisted-complex map to homogeneous morphisms. -/
+@[simp]
+theorem mapDGPretriangulatedEnvelope_dgMap {X Y : DGPretriangulatedEnvelope R C}
+    (n : ℤ) (f : DGHom R n X Y) :
+    F.mapDGPretriangulatedEnvelope.dgMap n f =
+      cast (congrArg₂ (DGHom R n) (F.mapDGPretriangulatedEnvelope_obj_obj X).symm
+        (F.mapDGPretriangulatedEnvelope_obj_obj Y).symm)
+        (F.mapDGTwistedComplex.dgMap n (X := X.obj) (Y := Y.obj) f) := by
+  refine eq_of_heq (HEq.trans ?_ (cast_heq _ _).symm)
+  unfold mapDGPretriangulatedEnvelope
+  exact heq_of_eq (DGFullSubcategory.restrict_dgMap R _ _ n f)
+
+/-- The envelope functor sends an embedded object to the embedding of its image. -/
+@[simp]
+theorem mapDGPretriangulatedEnvelope_obj_embedding (X : C) :
+    F.mapDGPretriangulatedEnvelope.obj ((DGPretriangulatedEnvelope.embedding R C).obj X) =
+      (DGPretriangulatedEnvelope.embedding R D).obj (F.obj X) := by
+  apply DGFullSubcategory.ext
+  simp only [mapDGPretriangulatedEnvelope_obj_obj, DGPretriangulatedEnvelope.embedding_obj_obj]
+  exact DGTwistedObject.eq_ofObj_of_twist_eq_zero R (map_zero _)
+
 /-- The map on envelopes commutes with their inclusions into all twisted complexes. -/
 theorem mapDGPretriangulatedEnvelope_comp_inclusion :
     F.mapDGPretriangulatedEnvelope.comp _ (DGFullSubcategory.inclusion (R := R)) =
@@ -144,31 +189,15 @@ def mapDGPretriangulatedEnvelopeHomotopyIso :
     F.mapDGPretriangulatedEnvelope.mapDGHomotopyCategory ⋙
       (DGPretriangulatedEnvelope.homotopyCategoryEquivalence R D).functor ≅
     (DGPretriangulatedEnvelope.homotopyCategoryEquivalence R C).functor ⋙ F.mapOneSided := by
-  let sourceEquivalence := DGPretriangulatedEnvelope.homotopyCategoryEquivalence R C
-  let G := F.mapDGPretriangulatedEnvelope
-  let I := DGFullSubcategory.inclusion (R := R)
-    (P := DGTwistedObject.IsOneSided (R := R) (E := DGShiftClosure C))
-  let J := (DGTwistedObject.oneSided R D).ι
-  let H := F.mapDGTwistedComplex.mapDGHomotopyCategory
-  -- Compare both composites in the ambient homotopy category, then lift the isomorphism.
-  apply Functor.fullyFaithfulCancelRight J
-  exact Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft G.mapDGHomotopyCategory
-      (DGPretriangulatedEnvelope.homotopyCategoryEquivalenceCompInclusionIso R D) ≪≫
-    (G.mapDGHomotopyCategoryCompIso _).symm ≪≫
-    eqToIso (congrArg (fun F ↦ F.mapDGHomotopyCategory)
-      F.mapDGPretriangulatedEnvelope_comp_inclusion) ≪≫
-    I.mapDGHomotopyCategoryCompIso F.mapDGTwistedComplex ≪≫
-    Functor.isoWhiskerRight
-      (DGPretriangulatedEnvelope.homotopyCategoryEquivalenceCompInclusionIso R C).symm H ≪≫
-    Functor.associator sourceEquivalence.functor (DGTwistedObject.oneSided R C).ι H ≪≫
-    Functor.isoWhiskerLeft sourceEquivalence.functor
-      ((DGTwistedObject.oneSided R D).liftCompιIso _ _).symm ≪≫
-    (Functor.associator sourceEquivalence.functor F.mapOneSided J).symm
+  unfold DGPretriangulatedEnvelope.homotopyCategoryEquivalence mapDGPretriangulatedEnvelope
+    mapOneSided
+  exact DGFullSubcategory.homotopyCategoryEquivalenceNaturalityIso
+    (DGTwistedObject.oneSided_of_iff (R := R) (C := C))
+    (DGTwistedObject.oneSided_of_iff (R := R) (C := D)) F.mapDGTwistedComplex _
 
 /-- A quasi-equivalence induces an equivalence on the homotopy categories of the DG
 pretriangulated envelopes. -/
-theorem IsQuasiEquivalence.isEquivalence_mapDGPretriangulatedEnvelope
+theorem IsQuasiEquivalence.isEquivalence_mapDGHomotopyCategory_mapDGPretriangulatedEnvelope
     {F : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D}
     (hF : F.IsQuasiEquivalence) :
     F.mapDGPretriangulatedEnvelope.mapDGHomotopyCategory.IsEquivalence := by
