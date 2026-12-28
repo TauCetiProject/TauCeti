@@ -24,13 +24,14 @@ coordinate tensors on `ι` that, on nonzero tensors (some coordinate nonzero), i
 The ordinary sum is the sum of coordinates in a fixed format, not the direct sum `+` of
 `TauCeti.CoordTensor`; so the sum constant is stated on coordinate functions
 (`TauCeti.HasSumConst`). The values at zero tensors are not constrained, as the ranks of tensors
-have junk values there. Prices are the logarithms of the spectral points of tensors, up to a
-nonnegative factor; that correspondence is not proved here. Local prices of tensors over a valued
+have junk values there. With at least one party, prices are the logarithms of the spectral points of
+tensors, up to a nonnegative factor; that correspondence is not proved here. Local prices of tensors over a valued
 field, for the trivial absolute value, give prices on every finite set of sites.
 
-Proved here, from the definition: `H 1 = 0` by additivity; `H T ≥ 0` at a tensor `T` with a unit
-coordinate, hence at every nonzero tensor over a field, because the unit tensor `1` is then a
-restriction of `T`; and `H` takes one value on tensors that are restrictions of each other.
+Proved here, from the definition: `H 1 = 0` by additivity; with at least one party, `H T ≥ 0` at a
+tensor `T` with a unit coordinate, hence at every nonzero tensor over a field, because the unit
+tensor `1` is then a restriction of `T`; and `H` takes one value on nonzero tensors that are
+restrictions of each other.
 
 ## Main definitions
 
@@ -40,10 +41,11 @@ restriction of `T`; and `H` takes one value on tensors that are restrictions of 
 ## Main results
 
 * `TauCeti.IsPrice.apply_one`: a price vanishes at the unit tensor.
-* `TauCeti.IsPrice.nonneg_of_isUnit_coeff`: a price is nonnegative at a tensor with a unit
-  coordinate, so on nonzero tensors over a field.
-* `TauCeti.IsPrice.apply_eq_of_restrictLE`: a price takes one value on tensors that are
+* `TauCeti.IsPrice.nonneg_of_isUnit_coeff`, `TauCeti.IsPrice.nonneg`: with at least one party, a
+  price is nonnegative at a tensor with a unit coordinate, so on nonzero tensors over a field.
+* `TauCeti.IsPrice.apply_eq_of_restrictLE`: a price takes one value on nonzero tensors that are
   restrictions of each other.
+* `TauCeti.isPrice_zero`: the zero function is a price.
 
 ## References
 
@@ -97,6 +99,12 @@ structure IsPrice (H : CoordTensor K ι → ℝ) : Prop where
   /-- A sum constant for ordinary sums of nonzero tensors of one format. -/
   exists_hasSumConst : ∃ c : ℝ, 0 ≤ c ∧ HasSumConst H c
 
+/-- The zero function is a price. -/
+theorem isPrice_zero : IsPrice (0 : CoordTensor K ι → ℝ) where
+  mono _ _ _ := le_rfl
+  map_mul _ _ := (add_zero 0).symm
+  exists_hasSumConst := ⟨0, le_rfl, hasSumConst_iff.2 fun _ _ _ _ _ _ => by simp⟩
+
 namespace IsPrice
 
 variable {H : CoordTensor K ι → ℝ}
@@ -115,13 +123,19 @@ theorem apply_eq_of_restrictLE (hH : IsPrice H) {U T : CoordTensor K ι} (hUT : 
   exact le_antisymm (hH.mono hU hT hUT) (hH.mono hT hU hTU)
 
 /-- With at least one party, a price is nonnegative at a tensor with a unit coordinate: the unit
-tensor `1` is a restriction of such a tensor, and `H 1 = 0`. Over a field every nonzero coordinate
-is a unit, so a price is nonnegative on nonzero tensors. -/
+tensor `1` is a restriction of such a tensor, and `H 1 = 0`. -/
 theorem nonneg_of_isUnit_coeff [Nontrivial K] [Nonempty ι] (hH : IsPrice H)
     {T : CoordTensor K ι} {x : ∀ p, Fin (T.dim p)} (hx : IsUnit (T.coeff x)) : 0 ≤ H T := by
   have hT : T.coeff ≠ 0 := fun h => hx.ne_zero (congrFun h x)
   exact hH.apply_one.symm.trans_le
     (hH.mono coeff_one_ne_zero hT (one_restrictLE_of_isUnit_coeff hx))
+
+/-- With at least one party, a price over a field is nonnegative on nonzero tensors: every nonzero
+coordinate is a unit. -/
+theorem nonneg {K : Type*} [Semifield K] [Nonempty ι] {H : CoordTensor K ι → ℝ} (hH : IsPrice H)
+    {T : CoordTensor K ι} (hT : T.coeff ≠ 0) : 0 ≤ H T := by
+  obtain ⟨x, hx⟩ := Function.ne_iff.1 hT
+  exact hH.nonneg_of_isUnit_coeff (IsUnit.mk0 _ hx)
 
 end IsPrice
 

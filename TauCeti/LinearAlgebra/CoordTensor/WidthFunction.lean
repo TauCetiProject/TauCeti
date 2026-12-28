@@ -19,7 +19,7 @@ they constrain `W`.
   one index of dimension `q ≥ 1` at every site and all diagonal entries `1`, has the value
   `W S · log₂ q` (`TauCeti.IsLocalPrice.apply_diagonal_one`): it is the sum of the block family
   `⊗_s e_j`, `j < q`, whose members have the value `0`. At `q = 2` the value is `W S`
-  (`TauCeti.IsLocalPrice.apply_diagonal_two`).
+  (`TauCeti.IsLocalPrice.apply_diagonal_one_two`).
 * *Wires.* At two sites `a ≠ b`, the wire `E_ab(q)`, the `q × q` identity matrix as a tensor at
   `a` and `b`, has the value `W {a, b} · log₂ q` (`TauCeti.IsLocalPrice.apply_ofMatrix_one`).
 * *Monotonicity.* `W` is monotone on nonempty finite sets (`TauCeti.IsLocalPrice.width_mono`): for
@@ -43,7 +43,7 @@ The comparisons for `W` use the labels with `q = 2`, whose values are `W S`.
 ## Main results
 
 * `TauCeti.IsLocalPrice.apply_diagonal_one`: the value of a label.
-* `TauCeti.IsLocalPrice.apply_diagonal_two`: the value `W S` of the label of level `2`.
+* `TauCeti.IsLocalPrice.apply_diagonal_one_two`: the value `W S` of the label of level `2`.
 * `TauCeti.IsLocalPrice.apply_ofMatrix_one`: the value of a wire.
 * `TauCeti.IsLocalPrice.width_mono`: the width function is monotone on nonempty sets.
 * `TauCeti.IsLocalPrice.width_union_le`: the width function is subadditive on sets that meet.
@@ -86,7 +86,7 @@ theorem apply_diagonal_one (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.None
 /-- **The scale.** On a nonempty finite set `S` of sites, a local price gives the label with one
 index of dimension `2` at every site, `Δ_S(2)`, the value `W S`. This is the value that forces the
 width function, and in the price of a finite set of sites it is the scale. -/
-theorem apply_diagonal_two (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.Nonempty) :
+theorem apply_diagonal_one_two (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.Nonempty) :
     F S (diagonal (fun _ => 2) (1 : Fin 2 → K)) = (W S : WithBot ℝ) := by
   rw [hF.apply_diagonal_one hS two_ne_zero, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two,
     mul_one]
@@ -108,9 +108,8 @@ theorem apply_ofMatrix_one (hF : IsLocalPrice v W F) {a b : X} (hab : a ≠ b) {
 theorem width_mono (hF : IsLocalPrice v W F) {S S' : Finset X} (hS : S.Nonempty) (h : S ⊆ S') :
     W S ≤ W S' := by
   have hle := hF.mono S' _ _ (isIntegralRestriction_pad_diagonal v h (1 : Fin 2 → K))
-  rw [hF.map_pad, hF.apply_diagonal_one hS two_ne_zero,
-    hF.apply_diagonal_one (hS.mono h) two_ne_zero, WithBot.coe_le_coe] at hle
-  simpa using hle
+  rwa [hF.map_pad, hF.apply_diagonal_one_two hS, hF.apply_diagonal_one_two (hS.mono h),
+    WithBot.coe_le_coe] at hle
 
 /-- **The width function is subadditive on sets that meet.** If a local price at the width `W`
 exists, then `W (S₁ ∪ S₂) ≤ W S₁ + W S₂` for finite sets `S₁` and `S₂` of sites with a common
@@ -118,12 +117,11 @@ site. -/
 theorem width_union_le (hF : IsLocalPrice v W F) {S₁ S₂ : Finset X} (h : (S₁ ∩ S₂).Nonempty) :
     W (S₁ ∪ S₂) ≤ W S₁ + W S₂ := by
   have hle := hF.mono _ _ _ (isIntegralRestriction_diagonal_union v h (1 : Fin 2 → K) 1)
-  rw [mul_one, hF.map_mul, hF.map_pad, hF.map_pad,
-    hF.apply_diagonal_one (h.mono (Finset.inter_subset_left.trans Finset.subset_union_left))
-      two_ne_zero, hF.apply_diagonal_one (h.mono Finset.inter_subset_left) two_ne_zero,
-    hF.apply_diagonal_one (h.mono Finset.inter_subset_right) two_ne_zero, ← WithBot.coe_add,
+  rwa [mul_one, hF.map_mul, hF.map_pad, hF.map_pad,
+    hF.apply_diagonal_one_two (h.mono (Finset.inter_subset_left.trans Finset.subset_union_left)),
+    hF.apply_diagonal_one_two (h.mono Finset.inter_subset_left),
+    hF.apply_diagonal_one_two (h.mono Finset.inter_subset_right), ← WithBot.coe_add,
     WithBot.coe_le_coe] at hle
-  simpa using hle
 
 /-- **The triangle inequality for the width.** If a local price at the width `W` exists, then
 `W {a, c} ≤ W {a, b} + W {b, c}` for all sites `a`, `b`, `c`. -/
