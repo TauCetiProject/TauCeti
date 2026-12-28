@@ -13,7 +13,8 @@ public import Mathlib.NumberTheory.Real.Irrational
 /-!
 # Concrete rational cuspidal expansions and boundaries
 
-Consumers of `TauCeti.HasCuspidalExpansionOver` and of the deficient-place predicates.  On the
+Consumers of `TauCeti.HasCuspidalExpansionOver` and of the finite-place coefficient-growth
+predicate `TauCeti.FinitePlaceCoefficientUnbounded`. On the
 negative side, `E₄` has no cuspidal expansion over any field and `√2 · Δ` has none over `ℚ`, at
 any period, so neither is a rational cuspidal vector-valued form; the inverse discriminant is
 excluded because it is unbounded at `i∞`.  On the positive side, the modular discriminant has a

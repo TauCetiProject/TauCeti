@@ -187,8 +187,7 @@ theorem HasCuspidalExpansionOver.smul {K : Type*} [Field K] {ι : Type*}
       coeff_zero j := by simp [ha.coeff_zero j]
       coeff_eq j := by
         rw [vectorComponent_smul (iota c) F j, qExpansion_smul (ha.analytic j), ha.coeff_eq j]
-        ext m
-        simp [PowerSeries.coeff_C_mul]
+        rw [PowerSeries.smul_eq_C_mul, map_mul, PowerSeries.map_C]
     })
 
 /-- Coefficients may be transported along a field embedding when the complex embeddings are
@@ -205,8 +204,7 @@ theorem HasCuspidalExpansionOver.map {K L : Type*} [Field K] [Field L] {ι : Typ
   coeff_zero j := by simp [ha.coeff_zero j]
   coeff_eq j := by
     rw [ha.coeff_eq j, ← hcompat]
-    ext m
-    simp [PowerSeries.coeff_map]
+    rw [PowerSeries.map_comp, RingHom.comp_apply]
 
 /-- Expansions with different positive integral periods add after both are moved to their least
 common multiple. -/

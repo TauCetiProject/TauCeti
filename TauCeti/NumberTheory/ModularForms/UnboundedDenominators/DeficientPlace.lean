@@ -116,12 +116,9 @@ theorem FinitePlaceCoefficientUnbounded.const_mul_iff
     FinitePlaceCoefficientUnbounded v (PowerSeries.C c * a) ↔
       FinitePlaceCoefficientUnbounded v a := by
   refine ⟨?_, fun ha ↦ ha.const_mul hc⟩
-  intro ha C
-  have hvc : 0 < v c := FinitePlace.pos_iff.mpr hc
-  obtain ⟨m, hm, hCm⟩ := ha (v c * C)
-  refine ⟨m, hm, ?_⟩
-  rw [PowerSeries.coeff_C_mul, map_mul] at hCm
-  exact lt_of_mul_lt_mul_left (by simpa [mul_assoc] using hCm) hvc.le
+  intro ha
+  simpa only [← PowerSeries.smul_eq_C_mul, inv_smul_smul₀ hc] using
+    ha.const_mul (inv_ne_zero hc)
 
 /-- A finite-place unbounded sequence transports along a field embedding when a supplied power
 normalization identifies the new norm of `phi x` with the `e`-th power of the old norm of `x`.
@@ -233,13 +230,9 @@ theorem InfinitePlaceCoefficientUnbounded.const_mul_iff {K : Type*} [Field K]
     InfinitePlaceCoefficientUnbounded v k epsilon (PowerSeries.C c * a) ↔
       InfinitePlaceCoefficientUnbounded v k epsilon a := by
   refine ⟨?_, fun ha ↦ ha.const_mul hc⟩
-  rintro ⟨hepsilon, ha⟩
-  refine ⟨hepsilon, fun C ↦ ?_⟩
-  have hvc : 0 < v c := InfinitePlace.pos_iff.mpr hc
-  obtain ⟨m, hm, hCm⟩ := ha (v c * C)
-  refine ⟨m, hm, ?_⟩
-  rw [PowerSeries.coeff_C_mul, map_mul] at hCm
-  exact lt_of_mul_lt_mul_left (by simpa only [mul_assoc] using hCm) hvc.le
+  intro ha
+  simpa only [← PowerSeries.smul_eq_C_mul, inv_smul_smul₀ hc] using
+    ha.const_mul (inv_ne_zero hc)
 
 /-- An archimedean unbounded series transports along a field embedding to a place above the
 given one: the comparison is an equality of places rather than a power normalization, so the
