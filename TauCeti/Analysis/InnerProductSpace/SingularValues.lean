@@ -747,6 +747,15 @@ theorem singularValues_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →�
     (W.toLinearMap ∘ₗ A).singularValues = A.singularValues :=
   singularValues_eq_of_norm_apply_eq fun x ↦ by simp
 
+/-- Restricting the domain and codomain to subspaces cannot increase any singular value. -/
+theorem singularValues_restrict_le (A : E →ₗ[𝕜] F) {V : Submodule 𝕜 E} {W : Submodule 𝕜 F}
+    (h : ∀ x ∈ V, A x ∈ W) (i : ℕ) :
+    (A.restrict h).singularValues i ≤ A.singularValues i := by
+  rw [← singularValues_linearIsometry_comp W.subtypeₗᵢ, Submodule.subtypeₗᵢ_toLinearMap,
+    subtype_comp_restrict]
+  simpa only [one_mul, domRestrict] using
+    A.singularValues_comp_le_right V.subtype zero_le_one (fun x ↦ by simp) i
+
 /-- Composing on the right with the adjoint of a linear isometry leaves the singular values
 unchanged. -/
 @[simp]
