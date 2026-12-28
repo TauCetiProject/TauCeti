@@ -10,10 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Oper
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.BranchPoint
 import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 
 /-!
 # Descent of the kernel of a pulled-back Cauchy–Riemann operator across branch values
@@ -21,12 +19,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 Let `φ : M → N` be a surjective holomorphic map of Riemann surfaces, nowhere locally constant, with
 `N` compact, such as a branched cover of closed surfaces. Let `D` be a smooth real Cauchy–Riemann
 operator on a complex vector bundle `V → N`. If `t` is a section of `V` such that `t ∘ φ` is a
-smooth section of `φ*V` in the kernel of `φ*D`, then `t` is smooth and `D t = 0`
-(`TauCeti.IsRealCauchyRiemannOperator.contMDiff_and_eq_zero_of_sectionPullback`).
+`C¹` section of `φ*V` in the kernel of `φ*D`, then `t` is smooth and `D t = 0`
+(`TauCeti.IsRealCauchyRiemannOperator.contMDiff_and_apply_eq_zero_of_sectionPullback`).
 
 Nothing is assumed of `t` itself. Off the branch values `φ` has a holomorphic local inverse, so `t`
 is `C¹` there and in the kernel of `D`. At a branch value `φ` reads as `z ↦ z ^ d` in holomorphic
-charts, so in a trivialization `t (z ^ d)` is a smooth function of `z`. The derivative of `t` then
+charts, so in a trivialization `t (z ^ d)` is a `C¹` function of `z`. The derivative of `t` then
 has a singularity in `Lᵖ` with `p = 2 + 2 / d > 2`, the Cauchy–Riemann equation holds weakly across
 the point, and elliptic regularity applies.
 
@@ -67,13 +65,13 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] {φ : C^∞⟮𝓘(ℝ, 
   {D : (Π y : N, V y) → Π y : N, TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y}
 
 /-- **Descent at a point where the cover is unbranched.** If `φ` is a local biholomorphism at `x`
-and `t ∘ φ` is a smooth section of `φ*V` in the kernel of `φ*D`, then `t` is `C¹` at `φ x` and
+and `t ∘ φ` is a `C¹` section of `φ*V` in the kernel of `φ*D`, then `t` is `C¹` at `φ x` and
 `D t = 0` there. -/
-private theorem contMDiffAt_one_and_eq_zero_of_isLocalDiffeomorphAt
+private theorem contMDiffAt_one_and_apply_eq_zero_of_isLocalDiffeomorphAt
     (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ N) D)
     (hφ : IsPseudoholomorphic (ofComplexManifold ℂ M) (ofComplexManifold ℂ N) φ)
     {t : ∀ y, V y}
-    (ht : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun x ↦
+    (ht : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 fun x ↦
       TotalSpace.mk' F (φ x) (t (φ x)))
     (h0 : cauchyRiemannOperatorPullback F (ofComplexManifold ℂ M) φ D (sectionPullback φ t) = 0)
     {x : M} (hx : IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x) :
@@ -82,25 +80,28 @@ private theorem contMDiffAt_one_and_eq_zero_of_isLocalDiffeomorphAt
   have hxR : IsLocalDiffeomorphAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 φ x := hx.restrictScalars ℝ
   have hc : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 (fun y ↦ TotalSpace.mk' F y (t y))
       (φ x) :=
-    (hxR.contMDiffAt_comp_iff (g := fun y ↦ TotalSpace.mk' F y (t y)) le_rfl).1
-      ((ht x).of_le (by simp))
+    (hxR.contMDiffAt_comp_iff (g := fun y ↦ TotalSpace.mk' F y (t y)) le_rfl).1 (ht x)
   refine ⟨hc, ContinuousLinearMap.ext fun w ↦ ?_⟩
   have h := hD.cauchyRiemannOperatorPullback_sectionPullback (hφ.isPseudoholomorphicAt x)
     (hc.mdifferentiableAt one_ne_zero)
   -- The differential of `φ` at `x` is onto.
   obtain ⟨v, rfl⟩ := (hxR.isInvertible_mfderiv one_ne_zero).surjective w
-  have hv := congrArg (fun T ↦ T v) ((congrFun h0 x).symm.trans h)
-  exact (formPullback_apply (D t) x v).symm.trans hv.symm
+  have hv : formPullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ (D t) x v = 0 := by
+    rw [← h, h0, Pi.zero_apply, zero_apply]
+  rw [zero_apply]
+  -- The pullback fibre at `x` is `V (φ x)`, with the same zero.
+  exact (formPullback_apply (D t) x v).symm.trans hv
 
-/-- **Descent in a chart.** Let `t ∘ φ` be smooth, and let `t` be `C¹` with `D t = 0` at the images
+/-- **Descent in a chart.** Let `t ∘ φ` be `C¹`, and let `t` be `C¹` with `D t = 0` at the images
 of the unbranched points of `φ`. Then the coordinate expression of `t` in a chart is smooth at every
 point `z₀` over which `φ` has a preimage near which it is nonconstant, and solves the coordinate
 equation there. -/
-private theorem contDiffAt_coord_and_eq_zero [T2Space N] (A : FiniteBundleAtlas ℂ N F V)
+private theorem contDiffAt_coord_and_complexAntilinearPartL_add_eq_zero [T2Space N]
+    (A : FiniteBundleAtlas ℂ N F V)
     (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ N) D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
     (hφ : ∀ x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ x) {t : ∀ y, V y}
-    (ht : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun x ↦ TotalSpace.mk' F (φ x) (t (φ x)))
+    (ht : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 fun x ↦ TotalSpace.mk' F (φ x) (t (φ x)))
     (hreg : ∀ x, RiemannSurface.localMultiplicity φ x = 1 →
       ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 (fun y ↦ TotalSpace.mk' F y (t y)) (φ x) ∧
         D t (φ x) = 0)
@@ -124,8 +125,8 @@ private theorem contDiffAt_coord_and_eq_zero [T2Space N] (A : FiniteBundleAtlas 
       ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 (fun y ↦ TotalSpace.mk' F y (t y))
         ((A.chart i).symm (z₀ + ζ ^ d)) ∧ D t ((A.chart i).symm (z₀ + ζ ^ d)) = 0 :=
     hchart ζ hζ ▸ hreg _ ((h ζ hζ).2.2 h0)
-  refine contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow hd hρ
-    (U := fun ζ ↦ (A.triv i ⟨φ (e.symm ζ), t (φ (e.symm ζ))⟩).2) ?_ (fun ζ hζ ↦ ?_)
+  refine contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_forall_add_pow_eq (ℓ := ⊤) le_top
+    hd hρ (U := fun ζ ↦ (A.triv i ⟨φ (e.symm ζ), t (φ (e.symm ζ))⟩).2) ?_ (fun ζ hζ ↦ ?_)
     (A.image i).isOpen hz₀ (A.contDiffOn_chartZeroOrder_image hD hDs i) (fun z hz v ↦ ?_)
     (fun ζ hζ h0 ↦ ?_)
   · -- The reading of `t ∘ φ` in the chart `e` is `C¹`.
@@ -133,7 +134,7 @@ private theorem contDiffAt_coord_and_eq_zero [T2Space N] (A : FiniteBundleAtlas 
       simpa only [modelWithCornersSelf_restrictScalars] using
         (contMDiffOn_symm_of_mem_maximalAtlas he).restrictScalars ℝ
     have h₁ := ((A.triv i).contMDiffOn (n := 1) (IB := 𝓘(ℝ, ℂ))).comp
-      ((ht.of_le (by simp)).comp_contMDiffOn (hes.mono hρe))
+      (ht.comp_contMDiffOn (hes.mono hρe))
       fun ζ hζ ↦ (A.triv i).mem_source.2 (A.dom_subset_baseSet i (h ζ hζ).1)
     exact contMDiffOn_iff_contDiffOn.1 (contMDiff_snd.comp_contMDiffOn h₁)
   · rw [A.coord_def, hchart ζ hζ]
@@ -146,31 +147,33 @@ private theorem contDiffAt_coord_and_eq_zero [T2Space N] (A : FiniteBundleAtlas 
 /-- **The kernel of a pulled-back Cauchy–Riemann operator descends.** Let `φ : M → N` be a
 surjective holomorphic map of Riemann surfaces, nowhere locally constant, with `N` compact, and let
 `D` be a smooth real Cauchy–Riemann operator on `V → N`. If the pullback `t ∘ φ` of a section `t` of
-`V`, not assumed to be continuous, is a smooth section of `φ*V` with `φ*D (t ∘ φ) = 0`, then `t` is
+`V`, not assumed to be continuous, is a `C¹` section of `φ*V` with `φ*D (t ∘ φ) = 0`, then `t` is
 smooth and `D t = 0`, also at the branch values of `φ`. -/
-theorem IsRealCauchyRiemannOperator.contMDiff_and_eq_zero_of_sectionPullback [CompactSpace N]
+theorem IsRealCauchyRiemannOperator.contMDiff_and_apply_eq_zero_of_sectionPullback [CompactSpace N]
     [T2Space N] (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ N) D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
     (hφ : IsPseudoholomorphic (ofComplexManifold ℂ M) (ofComplexManifold ℂ N) φ)
     (hφs : Function.Surjective φ) (hne : ∀ x, ¬ EventuallyConst φ (𝓝 x)) {t : ∀ y, V y}
-    (ht : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun x ↦
+    (ht : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 fun x ↦
       TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) x (sectionPullback φ t x))
     (h0 : cauchyRiemannOperatorPullback F (ofComplexManifold ℂ M) φ D (sectionPullback φ t) = 0) :
     ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (t y)) ∧ D t = 0 := by
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := N) (F := F) (V := V)
   have hhol := isPseudoholomorphic_ofComplexManifold_iff.1 hφ
-  have ht' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun x ↦
+  have ht' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 fun x ↦
       TotalSpace.mk' F (φ x) (t (φ x)) := by
-    simpa only [sectionPullback_apply] using (Pullback.contMDiff_mk_iff φ φ.contMDiff).1 ht
+    simpa only [sectionPullback_apply] using (Pullback.contMDiff_mk_iff φ
+      (φ.contMDiff.of_le (by simp))).1 ht
   have hreg (x : M) (hx : RiemannSurface.localMultiplicity φ x = 1) :=
-    contMDiffAt_one_and_eq_zero_of_isLocalDiffeomorphAt hD hφ ht' h0
+    contMDiffAt_one_and_apply_eq_zero_of_isLocalDiffeomorphAt hD hφ ht' h0
       ((RiemannSurface.localMultiplicity_eq_one_iff_isLocalDiffeomorphAt (.of_forall hhol)).1 hx)
   -- In each chart `t` is a smooth solution of the coordinate equation.
   have key (i : Fin A.n) (z₀ : ℂ) (hz₀ : z₀ ∈ A.image i) : ContDiffAt ℝ ∞ (A.coord i t) z₀ ∧
       complexAntilinearPartL (fderiv ℝ (A.coord i t) z₀) +
         A.chartZeroOrder D i z₀ (A.coord i t z₀) = 0 := by
     obtain ⟨x₀, hx₀⟩ := hφs ((A.chart i).symm z₀)
-    exact contDiffAt_coord_and_eq_zero A hD hDs hhol ht' hreg hz₀ hx₀ (hne x₀)
+    exact contDiffAt_coord_and_complexAntilinearPartL_add_eq_zero A hD hDs hhol ht' hreg hz₀ hx₀
+      (hne x₀)
   have hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun y ↦ TotalSpace.mk' F y (t y) :=
     A.contMDiff_of_forall_contDiffOn_coord fun i z hz ↦ (key i z hz).1.contDiffWithinAt
   refine ⟨hs, A.tangentHom.eq_of_forall_eqOn_coord fun (i : Fin A.n) z hz ↦ ?_⟩

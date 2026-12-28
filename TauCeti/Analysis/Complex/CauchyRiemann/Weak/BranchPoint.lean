@@ -39,9 +39,10 @@ the removal of an arbitrary finite-energy puncture
 
 * `TauCeti.isWeakCauchyRiemannOn_ball_of_forall_add_pow_eq`: a weak solution off the branch point
   is a weak solution across it, with the exponent `2 + 2 / d`.
-* `TauCeti.contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow`: for the linear equation
-  `∂bar w + Z w = 0`, for smooth `Z` with values `Z z v` of type `(0,1)`, that is, complex
-  antilinear, a solution off the branch point is smooth at it and solves the equation there.
+* `TauCeti.contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_forall_add_pow_eq`: for the linear
+  equation `∂bar w + Z w = 0`, for `Z` of class `C^ℓ` with `1 ≤ ℓ ≤ ∞` and values `Z z v` of type
+  `(0,1)`, that is, complex antilinear, a solution off the branch point is `C^ℓ` at it and solves
+  the equation there.
 
 ## References
 
@@ -120,18 +121,18 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ
 /-- **The linear Cauchy–Riemann equation across a branch point.** Let `w (z₀ + ζᵈ) = U ζ` for a `C¹`
 map `U` near `0`; then `w` is `C¹` on a punctured disc about `z₀`
 (`TauCeti.contDiffAt_of_forall_add_pow_eq`). Let `w` solve `∂bar w + Z w = 0` there, for a
-zeroth-order term `Z` which is smooth near `z₀` and whose values `Z z v : ℂ → F` are complex
-antilinear, that is, forms of type `(0,1)`. Then `w` is smooth at `z₀` and solves the equation
-there. -/
-theorem contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow [FiniteDimensional ℝ F]
-    {z₀ : ℂ} {d : ℕ} (hd : d ≠ 0) {ρ : ℝ} (hρ : 0 < ρ) {U w : ℂ → F}
-    (hU : ContDiffOn ℝ 1 U (ball 0 ρ))
+zeroth-order term `Z` which is `C^ℓ` near `z₀`, with `1 ≤ ℓ ≤ ∞`, and whose values `Z z v : ℂ → F`
+are complex antilinear, that is, forms of type `(0,1)`. Then `w` is `C^ℓ` at `z₀` and solves the
+equation there. -/
+theorem contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_forall_add_pow_eq
+    [FiniteDimensional ℝ F] {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) {z₀ : ℂ} {d : ℕ} (hd : d ≠ 0) {ρ : ℝ}
+    (hρ : 0 < ρ) {U w : ℂ → F} (hU : ContDiffOn ℝ 1 U (ball 0 ρ))
     (hw : ∀ ζ ∈ ball 0 ρ, w (z₀ + ζ ^ d) = U ζ) {Z : ℂ → F →L[ℝ] ℂ →L[ℝ] F} {Ω : Set ℂ}
-    (hΩ : IsOpen Ω) (hz₀ : z₀ ∈ Ω) (hZ : ContDiffOn ℝ ∞ Z Ω)
+    (hΩ : IsOpen Ω) (hz₀ : z₀ ∈ Ω) (hZ : ContDiffOn ℝ ℓ Z Ω)
     (hZI : ∀ z ∈ Ω, ∀ v, Z z v Complex.I = -(Complex.I • Z z v 1))
     (hcr : ∀ ζ ∈ ball 0 ρ, ζ ≠ 0 → complexAntilinearPartL (fderiv ℝ w (z₀ + ζ ^ d)) +
       Z (z₀ + ζ ^ d) (w (z₀ + ζ ^ d)) = 0) :
-    ContDiffAt ℝ ∞ w z₀ ∧ complexAntilinearPartL (fderiv ℝ w z₀) + Z z₀ (w z₀) = 0 := by
+    ContDiffAt ℝ ℓ w z₀ ∧ complexAntilinearPartL (fderiv ℝ w z₀) + Z z₀ (w z₀) = 0 := by
   have hd₀ : (0 : ℝ) < d := Nat.cast_pos.2 (Nat.pos_of_ne_zero hd)
   obtain ⟨ε, hε, hεΩ⟩ := Metric.isOpen_iff.1 hΩ z₀ hz₀
   -- Choose a radius `r` with `r ^ d ≤ ε`.
@@ -159,8 +160,8 @@ theorem contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow [FiniteDime
     have hzΩ := hbΩ hz.1
     obtain ⟨ζ, hζ, h0, rfl⟩ := hsub z hz
     exact (ContinuousLinearMap.complexAntilinearPartL_add_eq_zero_iff (hZI _ hzΩ _)).1 (hcr ζ hζ h0)
-  have hη : ContDiffOn ℝ ∞ (fun x : ℂ × F ↦ η x.1 x.2) (Ω ×ˢ univ) := by
-    have h : ContDiffOn ℝ ∞ (fun x : ℂ × F ↦ Z x.1) (Ω ×ˢ univ) :=
+  have hη : ContDiffOn ℝ ℓ (fun x : ℂ × F ↦ η x.1 x.2) (Ω ×ˢ univ) := by
+    have h : ContDiffOn ℝ ℓ (fun x : ℂ × F ↦ Z x.1) (Ω ×ˢ univ) :=
       hZ.comp contDiffOn_fst fun x hx ↦ hx.1
     exact (((h.clm_apply contDiffOn_snd).clm_apply contDiffOn_const).const_smul (2 : ℝ)).neg
   have hweak := isWeakCauchyRiemannOn_ball_of_forall_add_pow_eq hd hr hrρ hU hw
@@ -172,7 +173,7 @@ theorem contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow [FiniteDime
     exact lt_add_of_pos_right 2 h
   have hrd : 0 < r ^ d := pow_pos hr d
   obtain ⟨hs, he⟩ := contDiffOn_ball_and_fderiv_apply_one_add_eq_of_isWeakCauchyRiemannOn
-    (ℓ := ⊤) (J := J) (η := η) le_top hp hrd le_rfl (hΩ.prod isOpen_univ) contDiffOn_const hη
+    (J := J) (η := η) hℓ hp hrd le_rfl (hΩ.prod isOpen_univ) contDiffOn_const hη
     (fun z hz ↦ ⟨hbΩ hz, mem_univ _⟩)
     (fun z _ v ↦ by simp [J, smul_smul]) hc heq hweak
   exact ⟨hs.contDiffAt (ball_mem_nhds _ hrd),
