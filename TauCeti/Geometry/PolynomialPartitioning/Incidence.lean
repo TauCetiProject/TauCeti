@@ -8,10 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.Incidence.Basic
-import TauCeti.Geometry.PolynomialPartitioning.Circles
-import TauCeti.Geometry.PolynomialPartitioning.Lines
+public import TauCeti.Geometry.PolynomialPartitioning.LineOrCircle
 import TauCeti.Geometry.PolynomialPartitioning.Partitioning
-import TauCeti.RingTheory.MvPolynomial.Bezout.LineIntersection
 
 /-!
 # The incidence theorem for lines and circles
@@ -42,9 +40,10 @@ cells, so the second elementary bound can be summed over the cells
 that is not contained in it has at most `2 * D` points, and it contains at most `3 / 2 * D` lines
 and circles, to which the first elementary bound applies.
 
-The members of `Γ` are sets, so that lines and circles can occur in one family. The theorem holds
-for every `k`, although it is only of interest for `k ≥ 2`: for `k ≤ 1` the multiplicity already
-bounds the number of members through a point.
+The members of `Γ` are sets, each a line or a circle in the sense of `Set.IsLineOrCircle`, so that
+lines and circles can occur in one family. The theorem holds for every `k`, although it is only of
+interest for `k ≥ 2`: for `k ≤ 1` the multiplicity already bounds the number of members through a
+point.
 
 ## References
 
@@ -60,98 +59,21 @@ bounds the number of members through a point.
 
 public section
 
-open Metric Module MvPolynomial
+open Module MvPolynomial
 open scoped Finset
 
 namespace Finset
 
-/-! ### Lines and circles against a family of polynomials -/
-
-/-- A subset of the Euclidean plane that is a line. -/
-private def IsLine (γ : Set (EuclideanSpace ℝ (Fin 2))) : Prop :=
-  ∃ ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)),
-    finrank ℝ ℓ.direction = 1 ∧ (ℓ : Set (EuclideanSpace ℝ (Fin 2))) = γ
-
-/-- A subset of the Euclidean plane that is a circle of positive radius. -/
-private def IsCircle (γ : Set (EuclideanSpace ℝ (Fin 2))) : Prop :=
-  ∃ (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ), 0 < r ∧ sphere c r = γ
-
-variable {γ : Set (EuclideanSpace ℝ (Fin 2))} {Γ : Finset (Set (EuclideanSpace ℝ (Fin 2)))}
-
-/-- A line or a circle meets at most `2 * ∑ j, deg (f j) + 1` sign classes of `f`. -/
-private theorem encard_setOf_inter_signClass_nonempty_le (hγ : IsLine γ ∨ IsCircle γ) {J : ℕ}
-    (f : Fin J → MvPolynomial (Fin 2) ℝ) :
-    {ε | (γ ∩ WithLp.ofLp ⁻¹' signClass f ε).Nonempty}.encard ≤
-      (2 * ∑ j, (f j).totalDegree + 1 : ℕ) := by
-  obtain ⟨ℓ, hℓ, rfl⟩ | ⟨c, r, -, rfl⟩ := hγ
-  · exact (encard_setOf_line_inter_signClass_nonempty_le
-      (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).toAffineEquiv.toAffineMap hℓ f).trans
-        (Nat.cast_le.2 (by omega))
-  · exact (encard_setOf_sphere_inter_signClass_nonempty_le c r f).trans
-      (Nat.cast_le.2 (by omega))
-
-/-- A line or a circle that is not contained in the zero set of `f` meets it in at most
-`2 * deg f` points. -/
-private theorem encard_inter_zeroSet_le (hγ : IsLine γ ∨ IsCircle γ) {f : MvPolynomial (Fin 2) ℝ}
-    (hf : ¬ γ ⊆ WithLp.ofLp ⁻¹' zeroSet f) :
-    (γ ∩ WithLp.ofLp ⁻¹' zeroSet f).encard ≤ (2 * f.totalDegree : ℕ) := by
-  obtain ⟨ℓ, hℓ, rfl⟩ | ⟨c, r, -, rfl⟩ := hγ
-  · exact (encard_line_inter_zeroSet_le
-      (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).toAffineEquiv.toAffineMap hℓ hf).trans
-        (Nat.cast_le.2 (by omega))
-  · exact encard_sphere_inter_zeroSet_le hf
-
-/-- The zero set of a nonzero polynomial `f` contains at most `deg f` lines. -/
-private theorem card_le_totalDegree_of_isLine (hΓ : ∀ γ ∈ Γ, IsLine γ)
-    {f : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0) (hΓf : ∀ γ ∈ Γ, γ ⊆ WithLp.ofLp ⁻¹' zeroSet f) :
-    #Γ ≤ f.totalDegree := by
-  classical
-  choose! ℓ hℓ hℓγ using hΓ
-  have hinj : Set.InjOn ℓ Γ := fun γ hγ γ' hγ' h => by rw [← hℓγ γ hγ, ← hℓγ γ' hγ', h]
-  rw [← card_image_of_injOn hinj]
-  refine card_lines_le_totalDegree (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).toAffineEquiv hf ?_ ?_
-  · exact forall_mem_image.2 hℓ
-  · exact forall_mem_image.2 fun γ hγ => (hℓγ γ hγ).trans_subset (hΓf γ hγ)
-
-/-- The zero set of a nonzero polynomial `f` contains at most `deg f / 2` circles. -/
-private theorem two_mul_card_le_totalDegree_of_isCircle (hΓ : ∀ γ ∈ Γ, IsCircle γ)
-    {f : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0) (hΓf : ∀ γ ∈ Γ, γ ⊆ WithLp.ofLp ⁻¹' zeroSet f) :
-    2 * #Γ ≤ f.totalDegree := by
-  classical
-  choose! c r hr hγ using hΓ
-  let S (γ : Set (EuclideanSpace ℝ (Fin 2))) :
-    EuclideanGeometry.Sphere (EuclideanSpace ℝ (Fin 2)) := ⟨c γ, r γ⟩
-  have hinj : Set.InjOn S Γ := fun γ h γ' h' hS => (hγ γ h).symm.trans <|
-    (congrArg (fun T : EuclideanGeometry.Sphere _ => sphere T.center T.radius) hS).trans (hγ γ' h')
-  rw [← card_image_of_injOn hinj]
-  refine two_mul_card_spheres_le_totalDegree hf ?_ ?_
-  · exact forall_mem_image.2 hr
-  · exact forall_mem_image.2 fun γ h => (hγ γ h).trans_subset (hΓf γ h)
-
-/-- The zero set of a nonzero polynomial `f` contains at most `3 / 2 * deg f` lines and
-circles. -/
-private theorem two_mul_card_le_three_mul_totalDegree (hΓ : ∀ γ ∈ Γ, IsLine γ ∨ IsCircle γ)
-    {f : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0) (hΓf : ∀ γ ∈ Γ, γ ⊆ WithLp.ofLp ⁻¹' zeroSet f) :
-    2 * #Γ ≤ 3 * f.totalDegree := by
-  classical
-  have h₁ := card_le_totalDegree_of_isLine (Γ := {γ ∈ Γ | IsLine γ})
-    (fun γ hγ => (mem_filter.1 hγ).2) hf fun γ hγ => hΓf γ (mem_filter.1 hγ).1
-  have h₂ := two_mul_card_le_totalDegree_of_isCircle (Γ := {γ ∈ Γ | ¬ IsLine γ})
-    (fun γ hγ => (hΓ γ (mem_filter.1 hγ).1).resolve_left (mem_filter.1 hγ).2) hf
-    fun γ hγ => hΓf γ (mem_filter.1 hγ).1
-  have := card_filter_add_card_filter_not (s := Γ) fun γ => IsLine γ
-  omega
-
 /-! ### Counting incidences in the cells and on the zero set -/
 
-variable {P : Finset (EuclideanSpace ℝ (Fin 2))} {k s J M D : ℕ}
-  {f : Fin J → MvPolynomial (Fin 2) ℝ}
+variable {Γ : Finset (Set (EuclideanSpace ℝ (Fin 2)))} {P : Finset (EuclideanSpace ℝ (Fin 2))}
+  {k s J M D : ℕ} {f : Fin J → MvPolynomial (Fin 2) ℝ}
 
 /-- The incidences at points off the zero sets of a family `f` of polynomials with sum of degrees
 `D`, each of whose sign classes contains at most `M` points of `P`. -/
 private theorem incidences_filter_forall_ne_zero_le
     [DecidablePred fun p : EuclideanSpace ℝ (Fin 2) => ∀ j, eval p.ofLp (f j) ≠ 0]
-    (hΓ : ∀ γ ∈ Γ, IsLine γ ∨ IsCircle γ) (h : HasDegreesOfFreedom Γ k s)
+    (hΓ : ∀ γ ∈ Γ, γ.IsLineOrCircle) (h : HasDegreesOfFreedom Γ k s)
     (hD : ∑ j, (f j).totalDegree = D)
     (hM : ∀ ε, ((P : Set (EuclideanSpace ℝ (Fin 2))) ∩ WithLp.ofLp ⁻¹' signClass f ε).ncard ≤ M) :
     incidences {p ∈ P | ∀ j, eval p.ofLp (f j) ≠ 0} Γ ≤
@@ -164,9 +86,8 @@ private theorem incidences_filter_forall_ne_zero_le
     by_cases h0 : 0 < eval p.ofLp (f j)
     · simp [c, h0]
     · simpa [c, h0] using lt_of_le_of_ne (not_lt.1 h0) (hp j)
-  refine (incidences_le_mul_card_add_mul_pow_mul_card_of_cells _ Γ c (k := k) (s := s) (M := M)
-    (B := 2 * D + 1) (fun T _ hT => h.encard_setOf_forall_mem_le T hT) (fun ε => ?_)
-    fun γ hγ => ?_).trans (by gcongr; exact filter_subset _ _)
+  refine (h.incidences_le_mul_card_add_mul_pow_mul_card_of_cells c (M := M) (B := 2 * D + 1)
+    (fun ε => ?_) fun γ hγ => ?_).trans (by gcongr; exact filter_subset _ _)
   · refine le_trans ?_ (hM ε)
     rw [← Set.ncard_coe_finset]
     refine Set.ncard_le_ncard (fun p hp => ?_) (P.finite_toSet.inter_of_left _)
@@ -174,23 +95,16 @@ private theorem incidences_filter_forall_ne_zero_le
     exact ⟨hp.1.1, hp.2 ▸ hc hp.1.2⟩
   · rw [← hD]
     refine Nat.cast_le.1 ((card_le_encard fun ε hε => ?_).trans
-      (encard_setOf_inter_signClass_nonempty_le (hΓ γ hγ) f))
+      ((hΓ γ hγ).encard_setOf_inter_signClass_nonempty_le f))
     obtain ⟨p, hp, rfl⟩ := mem_image.1 hε
     simp only [mem_filter] at hp
     exact ⟨p, hp.2, hc hp.1.2⟩
-
-/-- The first elementary bound for incidences, for a family with `k` degrees of freedom. -/
-private theorem incidences_le_card_add_mul_sq_of_hasDegreesOfFreedom
-    (h : HasDegreesOfFreedom Γ k s) : incidences P Γ ≤ #P + s * #Γ ^ 2 := by
-  refine incidences_le_card_add_mul_sq P Γ fun γ hγ γ' hγ' hne => ?_
-  refine (Set.encard_le_encard ?_).trans (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne)
-  exact fun p hp => hp.2
 
 /-- The incidences at points on the zero set of a nonzero polynomial of degree at most `D`: a
 member that is not contained in the zero set contributes at most `2 * D`, and there are at most
 `3 / 2 * D` other members. -/
 private theorem incidences_le_of_subset_zeroSet
-    (hΓ : ∀ γ ∈ Γ, IsLine γ ∨ IsCircle γ) (h : HasDegreesOfFreedom Γ k s)
+    (hΓ : ∀ γ ∈ Γ, γ.IsLineOrCircle) (h : HasDegreesOfFreedom Γ k s)
     {g : MvPolynomial (Fin 2) ℝ} (hg : g ≠ 0) (hD : g.totalDegree ≤ D)
     (hP : ∀ p ∈ P, p.ofLp ∈ zeroSet g) :
     incidences P Γ ≤ 2 * D * #Γ + (#P + s * (3 * D / 2) ^ 2) := by
@@ -203,21 +117,20 @@ private theorem incidences_le_of_subset_zeroSet
       (by rw [smul_eq_mul, filter_union_filter_not_eq]; gcongr; exact filter_subset _ _)
     obtain ⟨hγΓ, hγg⟩ := mem_filter.1 hγ
     refine Nat.cast_le.1 (((card_le_encard fun p hp => ?_).trans
-      (encard_inter_zeroSet_le (hΓ γ hγΓ) hγg)).trans (Nat.cast_le.2 (by omega)))
+      ((hΓ γ hγΓ).encard_inter_zeroSet_le hγg)).trans (Nat.cast_le.2 (by omega)))
     obtain ⟨hpP, hpγ⟩ := mem_filter.1 hp
     exact ⟨hpγ, hP p hpP⟩
-  · have hcard := two_mul_card_le_three_mul_totalDegree
+  · have hcard := two_mul_card_le_three_mul_totalDegree_of_isLineOrCircle
       (Γ := {γ ∈ Γ | ¬¬ γ ⊆ WithLp.ofLp ⁻¹' zeroSet g})
       (fun γ hγ => hΓ γ (mem_filter.1 hγ).1) hg fun γ hγ => not_not.1 (mem_filter.1 hγ).2
-    refine (incidences_le_card_add_mul_sq_of_hasDegreesOfFreedom
-      (h.subset (filter_subset _ _))).trans ?_
+    refine ((h.subset (filter_subset _ _)).incidences_le_card_add_mul_sq P).trans ?_
     gcongr
     omega
 
 /-- The incidences of `P` and `Γ`, counted with a family of nonzero polynomials with sum of
 degrees `D`, each of whose sign classes contains at most `M` points of `P`. -/
 private theorem incidences_le_of_ncard_inter_signClass_le
-    (hΓ : ∀ γ ∈ Γ, IsLine γ ∨ IsCircle γ) (h : HasDegreesOfFreedom Γ k s)
+    (hΓ : ∀ γ ∈ Γ, γ.IsLineOrCircle) (h : HasDegreesOfFreedom Γ k s)
     (hf : ∀ j, f j ≠ 0) (hD : ∑ j, (f j).totalDegree = D)
     (hM : ∀ ε, ((P : Set (EuclideanSpace ℝ (Fin 2))) ∩ WithLp.ofLp ⁻¹' signClass f ε).ncard ≤ M) :
     incidences P Γ ≤ (k - 1) * ((2 * D + 1) * #Γ) + s * M ^ (k - 1) * #P +
@@ -305,7 +218,7 @@ private theorem incidences_le_of_sq_lt {l : ℕ} (h : HasDegreesOfFreedom Γ (l 
     rw [hP, hΓ, ← pow_mul, mul_comm, pow_mul]
     gcongr
   have key : (incidences P Γ : ℝ) ≤ #P + s * (#Γ : ℝ) ^ 2 := by
-    exact_mod_cast incidences_le_card_add_mul_sq_of_hasDegreesOfFreedom (P := P) h
+    exact_mod_cast h.incidences_le_card_add_mul_sq P
   have hs : (0 : ℝ) ≤ 2 ^ (l + 1) * s := by positivity
   calc (incidences P Γ : ℝ) ≤ #P + s * (#Γ : ℝ) ^ 2 := key
     _ ≤ #P + s * #P := by gcongr
@@ -326,8 +239,7 @@ private theorem incidences_le_of_pow_lt {l : ℕ} (h : HasDegreesOfFreedom Γ (l
     rw [hP, hΓ, ← pow_mul, mul_comm, pow_mul]
     gcongr
   have key : (incidences P Γ : ℝ) ≤ l * #Γ + s * (#P : ℝ) ^ (l + 1) := by
-    exact_mod_cast incidences_le_mul_card_add_mul_pow P Γ (Nat.le_add_left 1 l) fun T _ hT =>
-      h.encard_setOf_forall_mem_le T hT
+    exact_mod_cast h.incidences_le_mul_card_add_mul_pow (Nat.le_add_left 1 l) P
   have hs : (0 : ℝ) ≤ 2 ^ (l + 1) * s := by positivity
   calc (incidences P Γ : ℝ) ≤ l * #Γ + s * (#P : ℝ) ^ (l + 1) := key
     _ ≤ l * #Γ + s * #Γ := by gcongr
@@ -339,7 +251,7 @@ private theorem incidences_le_of_pow_lt {l : ℕ} (h : HasDegreesOfFreedom Γ (l
 
 /-- The incidence bound in the remaining range, by polynomial partitioning into about
 `(a ^ (l + 1) / b) ^ 2` cells. -/
-private theorem incidences_le_of_le_sq_of_le_pow (hΓ : ∀ γ ∈ Γ, IsLine γ ∨ IsCircle γ) {l : ℕ}
+private theorem incidences_le_of_le_sq_of_le_pow (hΓ : ∀ γ ∈ Γ, γ.IsLineOrCircle) {l : ℕ}
     (h : HasDegreesOfFreedom Γ (l + 1) s) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hP : (#P : ℝ) = a ^ (2 * l + 1)) (hΓcard : (#Γ : ℝ) = b ^ (2 * l + 1))
     (hab : a ≤ b ^ 2) (hba : b ≤ a ^ (l + 1)) :
@@ -375,7 +287,7 @@ private theorem incidences_le_of_le_sq_of_le_pow (hΓ : ∀ γ ∈ Γ, IsLine γ
 
 /-- The incidence bound for `l + 1` degrees of freedom, with the numbers of points and of members
 written as `(2 * l + 1)`-th powers. -/
-private theorem incidences_le_of_eq_pow (hΓ : ∀ γ ∈ Γ, IsLine γ ∨ IsCircle γ) {l : ℕ}
+private theorem incidences_le_of_eq_pow (hΓ : ∀ γ ∈ Γ, γ.IsLineOrCircle) {l : ℕ}
     (h : HasDegreesOfFreedom Γ (l + 1) s) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hP : (#P : ℝ) = a ^ (2 * l + 1)) (hΓcard : (#Γ : ℝ) = b ^ (2 * l + 1)) :
     (incidences P Γ : ℝ) ≤ (13 * (l + 1) + (2 ^ (l + 1) + 81) * s) *
@@ -392,10 +304,7 @@ number of incidences between a set of `m` points and the `n` members of `Γ` is 
 that depends only on `k` and `s` times `m ^ (k / (2 * k - 1)) * n ^ ((2 * k - 2) / (2 * k - 1)) +
 m + n`. No attempt is made to optimise the constant. -/
 theorem incidences_le_of_hasDegreesOfFreedom (h : HasDegreesOfFreedom Γ k s)
-    (hΓ : ∀ γ ∈ Γ, (∃ ℓ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)),
-      finrank ℝ ℓ.direction = 1 ∧ (ℓ : Set (EuclideanSpace ℝ (Fin 2))) = γ) ∨
-      ∃ (c : EuclideanSpace ℝ (Fin 2)) (r : ℝ), 0 < r ∧ sphere c r = γ)
-    (P : Finset (EuclideanSpace ℝ (Fin 2))) :
+    (hΓ : ∀ γ ∈ Γ, γ.IsLineOrCircle) (P : Finset (EuclideanSpace ℝ (Fin 2))) :
     (incidences P Γ : ℝ) ≤ (13 * k + (2 ^ k + 81) * s) *
       ((#P : ℝ) ^ ((k : ℝ) / (2 * k - 1)) * (#Γ : ℝ) ^ ((2 * k - 2 : ℝ) / (2 * k - 1)) +
         #P + #Γ) := by
@@ -405,22 +314,31 @@ theorem incidences_le_of_hasDegreesOfFreedom (h : HasDegreesOfFreedom Γ k s)
   · rw [incidences_empty_right, Nat.cast_zero]; positivity
   rcases k with _ | l
   · have key : (incidences P Γ : ℝ) ≤ s * #P := by
-      exact_mod_cast (incidences_le_mul_card_add_mul_pow_mul_card P Γ (k := 0)
-        (fun T _ hT => h.encard_setOf_forall_mem_le T hT) le_rfl).trans_eq (by simp)
+      exact_mod_cast (h.incidences_le_mul_card_add_mul_pow_mul_card (P := P) le_rfl).trans_eq
+        (by simp)
     refine key.trans ?_
     gcongr
     · norm_num; linarith [Nat.cast_nonneg (α := ℝ) s]
-    · have : (0 : ℝ) ≤ (#P : ℝ) ^ (((0 : ℕ) : ℝ) / (2 * (0 : ℕ) - 1)) *
-        (#Γ : ℝ) ^ ((2 * (0 : ℕ) - 2 : ℝ) / (2 * (0 : ℕ) - 1)) := by positivity
-      linarith [Nat.cast_nonneg (α := ℝ) #Γ]
+    · exact le_add_of_le_of_nonneg (le_add_of_nonneg_left (by positivity)) (Nat.cast_nonneg _)
   have hm : (0 : ℝ) < #P := Nat.cast_pos.2 hP.card_pos
   have hn : (0 : ℝ) < #Γ := Nat.cast_pos.2 hΓne.card_pos
   have hroot {y : ℝ} (hy : 0 < y) : (y ^ ((2 * l + 1 : ℕ) : ℝ)⁻¹) ^ (2 * l + 1) = y :=
     Real.rpow_inv_natCast_pow hy.le (by omega)
   have key := incidences_le_of_eq_pow hΓ h (Real.rpow_pos_of_pos hm _)
     (Real.rpow_pos_of_pos hn _) (hroot hm).symm (hroot hn).symm
-  rw [hroot hm, hroot hn, ← Real.rpow_mul_natCast hm.le, ← Real.rpow_mul_natCast hn.le] at key
-  convert key using 6 <;> push_cast <;> ring_nf
+  have hPexp : ((2 * l + 1 : ℕ) : ℝ)⁻¹ * (l + 1 : ℕ) =
+      ((l + 1 : ℕ) : ℝ) / (2 * (l + 1 : ℕ) - 1) := by
+    rw [inv_mul_eq_div]
+    congr 1
+    push_cast
+    ring
+  have hΓexp : ((2 * l + 1 : ℕ) : ℝ)⁻¹ * (2 * l : ℕ) =
+      (2 * (l + 1 : ℕ) - 2 : ℝ) / (2 * (l + 1 : ℕ) - 1) := by
+    rw [inv_mul_eq_div]
+    congr 1 <;> push_cast <;> ring
+  rw [hroot hm, hroot hn, ← Real.rpow_mul_natCast hm.le, ← Real.rpow_mul_natCast hn.le, hPexp,
+    hΓexp] at key
+  exact key.trans_eq (by rw [Nat.cast_add_one])
 
 /-- **The Szemerédi–Trotter theorem**: `m` points and `n` lines of the Euclidean plane have at most
 `111 * (m ^ (2 / 3) * n ^ (2 / 3) + m + n)` incidences. A line is an affine subspace whose direction
@@ -442,9 +360,8 @@ theorem incidences_le_of_finrank_direction_eq_one (P : Finset (EuclideanSpace �
       (hasDegreesOfFreedom_two_one_of_finrank_direction_eq_one L hL) ℓ hℓ ℓ' hℓ'
       (ne_of_apply_ne e hne)
   have key := incidences_le_of_hasDegreesOfFreedom h
-    (forall_mem_map.2 fun ℓ hℓ => .inl ⟨ℓ, hL ℓ hℓ, rfl⟩) P
+    (forall_mem_map.2 fun ℓ hℓ => .line (hL ℓ hℓ)) P
   rw [he, card_map] at key
-  norm_num at key ⊢
-  exact key
+  exact key.trans_eq (by norm_num)
 
 end Finset

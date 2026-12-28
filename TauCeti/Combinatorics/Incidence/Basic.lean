@@ -44,6 +44,11 @@ with two degrees of freedom.
 * `Finset.incidences_le_mul_card_add_mul_pow_mul_card_of_cells`: under the same condition, if the
   points are divided into cells with at most `M` points of `P` in each, and each member meets `P` in
   at most `B` cells, then `incidences P Γ ≤ (k - 1) * (B * #Γ) + s * M ^ (k - 1) * #P`.
+* `Finset.HasDegreesOfFreedom.incidences_le_card_add_mul_sq`,
+  `Finset.HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow`,
+  `Finset.HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow_mul_card` and
+  `Finset.HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow_mul_card_of_cells`: the same bounds
+  for a family with `k` degrees of freedom and multiplicity `s`.
 * `Finset.hasDegreesOfFreedom_iff_of_lt`: for `1 ≤ s < k`, a family has `k` degrees of freedom
   with multiplicity `s` if and only if two distinct members share at most `s` points.
 * `Finset.hasDegreesOfFreedom_two_one_iff`: a family has two degrees of freedom with multiplicity
@@ -331,6 +336,41 @@ theorem incidences_le_mul_card_add_mul_pow_mul_card_of_cells {κ : Type*} [Decid
     _ = (k - 1) * ∑ i ∈ P.image c, #(Δ i) + s * M ^ (k - 1) * #P := by
         rw [sum_add_distrib, ← mul_sum, ← mul_sum, ← card_eq_sum_card_fiberwise hP]
     _ ≤ (k - 1) * (B * #Γ) + s * M ^ (k - 1) * #P := by gcongr
+
+/-- The first elementary bound for incidences, for a family with `k` degrees of freedom and
+multiplicity `s`. -/
+theorem HasDegreesOfFreedom.incidences_le_card_add_mul_sq {Γ : Finset β} {k s : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) (P : Finset α) : incidences P Γ ≤ #P + s * #Γ ^ 2 :=
+  Finset.incidences_le_card_add_mul_sq P Γ fun γ hγ γ' hγ' hne =>
+    (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne).trans' (Set.encard_le_encard fun _ hp => hp.2)
+
+/-- The second elementary bound for incidences, for a family with `k` degrees of freedom and
+multiplicity `s` and a set of at most `M` points. -/
+theorem HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow_mul_card {Γ : Finset β} {k s M : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) {P : Finset α} (hM : #P ≤ M) :
+    incidences P Γ ≤ (k - 1) * #Γ + s * M ^ (k - 1) * #P :=
+  Finset.incidences_le_mul_card_add_mul_pow_mul_card P Γ
+    (fun T _ hT => h.encard_setOf_forall_mem_le T hT) hM
+
+/-- The second elementary bound for incidences, for a family with `k ≥ 1` degrees of freedom and
+multiplicity `s`. -/
+theorem HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow {Γ : Finset β} {k s : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) (hk : 1 ≤ k) (P : Finset α) :
+    incidences P Γ ≤ (k - 1) * #Γ + s * #P ^ k :=
+  Finset.incidences_le_mul_card_add_mul_pow P Γ hk
+    fun T _ hT => h.encard_setOf_forall_mem_le T hT
+
+/-- The second elementary bound for incidences, summed over the cells of a partition of the points,
+for a family with `k` degrees of freedom and multiplicity `s`. Here `c` assigns a cell to each
+point, each cell contains at most `M` points of `P`, and each member of `Γ` meets `P` in at most `B`
+cells. -/
+theorem HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow_mul_card_of_cells {κ : Type*}
+    [DecidableEq κ] [∀ γ : β, DecidablePred fun p : α => p ∈ γ] {Γ : Finset β} {k s M B : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) {P : Finset α} (c : α → κ)
+    (hM : ∀ i, #{p ∈ P | c p = i} ≤ M) (hB : ∀ γ ∈ Γ, #({p ∈ P | p ∈ γ}.image c) ≤ B) :
+    incidences P Γ ≤ (k - 1) * (B * #Γ) + s * M ^ (k - 1) * #P :=
+  Finset.incidences_le_mul_card_add_mul_pow_mul_card_of_cells P Γ c
+    (fun T _ hT => h.encard_setOf_forall_mem_le T hT) hM hB
 
 /-- The points lying on at least `k` members of a finite family `Γ`. -/
 def richPoints (Γ : Finset β) (k : ℕ) : Set α :=
