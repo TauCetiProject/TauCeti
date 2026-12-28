@@ -73,8 +73,8 @@ probability measures is at most two, not one.
 * `MeasureTheory.Measure.exists_rat_tvDist_lt`: on a finite type, every probability measure is
   within any `ε > 0` of a probability measure whose singleton masses are positive rational numbers;
 * `MeasureTheory.tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le`: on a countable type, if
-  `μ` has the larger mass at the points of `s` and `ν` at the points outside `s`, then the distance
-  is `2 (μ s - ν s)`;
+  the finite measures `μ` and `ν` have the same total mass, `μ` has the larger mass at the points of
+  `s` and `ν` at the points outside `s`, then the distance is `2 (μ s - ν s)`;
 * `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min`: on a countable type, the
   distance is the sum of the total masses minus twice the overlap `∑' x, min (μ {x}) (ν {x})`.
 
