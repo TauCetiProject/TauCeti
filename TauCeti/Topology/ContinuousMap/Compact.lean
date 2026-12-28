@@ -41,7 +41,8 @@ The union of the ranges of two continuous maps out of compact spaces is a compac
 continuous map from a compact space into a metric space (or normed additive group) stays at
 a uniform positive distance from every point outside its range, and attains its supremum norm
 when the domain is nonempty. A real-valued one is bounded in absolute value by its supremum
-norm.
+norm. Consequently a cost `f x + f y - 2 m`, whose level `m` moves by at most the supremum norm
+of the change of `f`, moves by at most four times that norm.
 
 Between pseudometric spaces, with compact domain, the continuous maps which have two points at
 distance at most `δ` with images at distance at least `η` form a closed set.
@@ -61,6 +62,8 @@ distance at most `δ` with images at distance at least `η` form a closed set.
   `|f x| ≤ ‖f‖`.
 * `ContinuousMap.norm_eq_iSup_of_nonneg`: the norm of a nonnegative real-valued continuous map on a
   compact space is the supremum of its values.
+* `ContinuousMap.abs_add_sub_two_mul_sub_le`: `f x + f y - 2 m` is `4`-Lipschitz in `f` for the
+  supremum norm when the level `m` is `1`-Lipschitz.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
 * `ContinuousMap.isClosed_setOf_exists_dist_le_and_le_dist`: the maps with two points at distance
@@ -165,6 +168,19 @@ On the empty space both sides are `0`. -/
 theorem norm_eq_iSup_of_nonneg [CompactSpace X] {f : C(X, ℝ)} (hf : ∀ x, 0 ≤ f x) :
     ‖f‖ = ⨆ x, f x := by
   simp only [f.norm_eq_iSup_norm, Real.norm_of_nonneg (hf _)]
+
+/-- For `f, g : C(X, ℝ)` on a compact space, a cost `f x + f y - 2 m` paying the values at two
+points minus twice a level `m` is `4`-Lipschitz for the supremum norm when the level is
+`1`-Lipschitz: if `|m - m'| ≤ ‖f - g‖`, then
+`|(f x + f y - 2 m) - (g x + g y - 2 m')| ≤ 4 ‖f - g‖`. -/
+theorem abs_add_sub_two_mul_sub_le [CompactSpace X] (f g : C(X, ℝ)) (x y : X) {m m' : ℝ}
+    (hm : |m - m'| ≤ ‖f - g‖) :
+    |(f x + f y - 2 * m) - (g x + g y - 2 * m')| ≤ 4 * ‖f - g‖ := by
+  have hx := (f - g).abs_apply_le_norm x
+  have hy := (f - g).abs_apply_le_norm y
+  rw [sub_apply, abs_le] at hx hy
+  rw [abs_le] at hm ⊢
+  constructor <;> linarith [hm.1, hm.2, hx.1, hx.2, hy.1, hy.2]
 
 /-- A continuous map on a nonempty compact space attains its supremum norm. -/
 theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]

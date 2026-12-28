@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Types.Limits
-public import TauCeti.AlgebraicTopology.CechNerve
+public import TauCeti.AlgebraicTopology.CechNerve.Basic
 public import TauCeti.AlgebraicTopology.SimplicialObject.Matching
 
 /-!

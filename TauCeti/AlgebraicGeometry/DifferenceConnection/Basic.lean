@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber.Basic
+public import TauCeti.CategoryTheory.Inserter.Basic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 
 /-!
@@ -53,18 +53,11 @@ noncomputable section
 
 variable {X : Scheme.{u}} [IsIntegral X]
 
-/-- Property of an object in the inserter `Inserter (genericFiber X) (pullback σ.hom ⋙
-genericFiber X)` that its generic-fiber structure arrow is an isomorphism. -/
-abbrev isRationalDifferenceConnection (σ : X ≅ X) :
-    ObjectProperty
-      (Inserter (genericFiber X) (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)) :=
-  fun E ↦ IsIso E.hom
-
 /-- A *rational difference connection* on an integral scheme `X` equipped with an automorphism
 `σ : X ≅ X`: a finite locally free sheaf `bundle` together with an isomorphism `connectionIso` on
 the generic fiber between `bundle` and `σ^* bundle`. -/
 abbrev RationalDifferenceConnection (σ : X ≅ X) :=
-  (isRationalDifferenceConnection σ).FullSubcategory
+  Inserter.IsoInserter (genericFiber X) (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
 
 namespace RationalDifferenceConnection
 
@@ -129,7 +122,7 @@ def isoMk {E F : RationalDifferenceConnection σ} (e : E.bundle ≅ F.bundle)
       E.connectionIso.hom ≫
         (genericFiber X).map ((FiniteLocallyFreeSheaf.pullback σ.hom).map e.hom)) :
     E ≅ F :=
-  (isRationalDifferenceConnection σ).isoMk (Inserter.mkIso e h)
+  ObjectProperty.isoMk _ (Inserter.mkIso e h)
 
 /-- The underlying forward bundle map of `isoMk e h` is `e.hom`. -/
 @[simp]
@@ -146,13 +139,12 @@ theorem isoMk_inv_hom_hom {E F : RationalDifferenceConnection σ} (e : E.bundle 
 variable (σ) in
 /-- Forgetting the connection isomorphism maps a rational difference connection to its underlying
 finite locally free sheaf. -/
--- Exposed so that `(forgetBundle σ).obj E` reduces to `E.bundle` in dependent morphism types.
-@[expose]
-def forgetBundle : RationalDifferenceConnection σ ⥤ FiniteLocallyFreeSheaf X :=
-  (isRationalDifferenceConnection σ).ι ⋙ Inserter.proj _ _
+abbrev forgetBundle : RationalDifferenceConnection σ ⥤ FiniteLocallyFreeSheaf X :=
+  Inserter.IsoInserter.forget (genericFiber X)
+    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
 
 /-- The forgetful functor sends a rational difference connection to its underlying bundle. -/
-@[simp]
+@[simp↓]
 theorem forgetBundle_obj (E : RationalDifferenceConnection σ) : (forgetBundle σ).obj E = E.bundle :=
   (rfl)
 
@@ -188,10 +180,6 @@ theorem comm {E F : RationalDifferenceConnection σ} (f : E ⟶ F) :
           ((forgetBundle σ).map f)) :=
   f.hom.comm
 
-/-- The forgetful functor to finite locally free sheaves is faithful. -/
-instance : (forgetBundle σ).Faithful :=
-  inferInstanceAs ((isRationalDifferenceConnection σ).ι ⋙ Inserter.proj _ _).Faithful
-
 /-- The linearization `k(X) ⊗_{k(X), σ_K} E_η ≅ E_η` attached to a rational difference connection
 via `Φ = A⁻¹ ∘ σ_X`. -/
 def genericLinearization (E : RationalDifferenceConnection σ) :
@@ -200,6 +188,12 @@ def genericLinearization (E : RationalDifferenceConnection σ) :
       ((genericFiber X).obj E.bundle).obj :=
   genericFiberPullbackIso σ.hom E.bundle ≪≫
     (finiteProjectiveModules X.functionField).ι.mapIso E.connectionIso.symm
+
+/-- The comparison `k(X) ⊗_{k(X), σ_K} E_η ≅ (σ^* E)_η` followed by the inverse connection. -/
+theorem genericLinearization_hom (E : RationalDifferenceConnection σ) :
+    E.genericLinearization.hom = (genericFiberPullbackIso σ.hom E.bundle).hom ≫
+      E.connectionIso.inv.hom := by
+  rw [genericLinearization, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
 
 /-- The generic linearization evaluates on `1 ⊗ v` via `A⁻¹ ∘ σ_X`. -/
 @[simp]
