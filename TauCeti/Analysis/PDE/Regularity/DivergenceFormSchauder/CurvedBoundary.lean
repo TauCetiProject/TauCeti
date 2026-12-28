@@ -13,7 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.Sobolev.FiniteMeasure
+import TauCeti.Data.ENNReal.ExponentAboveDimension
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
@@ -155,7 +155,8 @@ private theorem energyFormH1_restrictL_w1pCompL_eq
       (∫ y in D, f y * W1p.value (w : W1p volume D 2) y) +
         ∫ y in D, ⟪G y - c, W1p.gradient (w : W1p volume D 2) y⟫_ℝ := by
     have h := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner_of_memLp hDWΩ
-      hDfin ha hu hGc (le_add_self.trans hq.le) (two_mul_lt_mul_add_two_of_lt (by simpa using hq))
+      hDfin ha hu hGc (le_add_self.trans hq.le)
+      (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hq))
       hf w
     simpa only [W1p.restrictL_restrictL, inner_neg_left, integral_neg, sub_neg_eq_add] using h
   -- Transfer it to the flat side.

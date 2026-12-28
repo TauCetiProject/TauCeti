@@ -38,7 +38,7 @@ On the closed ball `closedBall x₀ R` with `B_{2R} = ball x₀ (2R) ⊆ Ω`, th
   `G = -F` is `1`-Lipschitz, so for `β ≤ α ≤ 1` it is `α`-Hölder on `B_{2R}` with constant
   `(4R)^{1-α}`, and with this constant the data term `[G]_α R^{α-β}` is `4^{1-α} R^{1-β}`.
 * **The scalar slot** (`exists_holderOnWith_preciseRepresentative_gradient_scalarDatum`).
-  For `2 ≤ q ≤ ∞` with `β ≤ 1 - (n + 1) / q`, the data term `R^{1-(n+1)/q-β} ‖1‖_{L^q(B_{2R})}` is
+  For `0 < q ≤ ∞` with `β ≤ 1 - (n + 1) / q`, the data term `R^{1-(n+1)/q-β} ‖1‖_{L^q(B_{2R})}` is
   `(ω 2^{n+1})^{1/q} R^{1-β}`, with `ω` the volume of the unit ball: the gain `R^{(n+1)/q}` of
   the norm of the constant datum exactly offsets the loss `R^{-(n+1)/q}` in the exponent.
 

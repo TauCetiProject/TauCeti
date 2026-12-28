@@ -11,10 +11,10 @@ import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Analysis.Sobolev.W1p.Convex
+import TauCeti.Data.ENNReal.ExponentAboveDimension
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
@@ -183,7 +183,7 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α)
   have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner_of_memLp hB
     hBb.measure_lt_top.ne hint hu (c := 0)
     (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (le_add_self.trans hqn.le)
-    (two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hfB
+    (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hfB
   simp only [sub_zero] at hw
   have hK : cthickening (R / 4) (thickening (R / 2) S) ⊆
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=

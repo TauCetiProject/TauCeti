@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.W1p.GradientMeanOscillation
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.SpecificLimits.CampanatoIteration
+import TauCeti.Data.ENNReal.ExponentAboveDimension
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
@@ -554,45 +555,26 @@ private theorem exists_setIntegral_norm_gradient_sub_setAverage_sq_le_of_memLp
       hβq
   -- Now `n = 0` and `1 < q < 2`: move the datum into the field.
   have hd := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
-  obtain rfl : n = 0 := by
-    have h2 : ((n + 1 : ℕ) : ℝ≥0∞) < (2 : ℕ) := by exact_mod_cast hd.trans hq2
-    have := Nat.cast_lt.1 h2
-    omega
+  obtain rfl : n = 0 := ENNReal.eq_zero_of_natCast_add_one_lt_of_lt_two hd hq2
   simp only [Nat.cast_zero, zero_add] at hβq hd ⊢
-  set k : ℝ := 2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)
-  have hk : 1 ≤ k := (Real.one_le_rpow one_le_two (sub_nonneg.2 (by exact_mod_cast hβα))).trans
-    (le_add_of_nonneg_right (by positivity))
   obtain ⟨θ, C, hθ, hθ1, hC, hdec⟩ :=
     exists_setIntegral_norm_gradient_sub_setAverage_sq_le_of_memLp_of_two_le (n := 0) hβ hβ1 le_rfl
       (q := ⊤) le_top (by simpa using hβ1.le) (lam := lam) (Lam := Lam)
       (M := 2 ^ ((α : ℝ) - β) * M)
   simp only [Nat.cast_zero, zero_add] at hdec
-  refine ⟨θ, C * k ^ 2, hθ, hθ1, by positivity, ?_⟩
+  refine ⟨θ, C * (2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)) ^ 2, hθ, hθ1, by positivity, ?_⟩
   intro Omega u a G f s z R Q Ka KG h hz haK hGK hu hf hball hR hM hGQ hfQ hΦ t ht htθ
   have hQ : 0 ≤ Q := le_trans (by positivity) hGQ
-  obtain ⟨G', Ka', KG', haK', hM', hGK', hKG', hu'⟩ :=
-    exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq hβ hβα hd.le hβq
-      (W := ⟨ball z R, isOpen_ball⟩) hball hR subset_rfl haK hGK hf hGQ hfQ hu
-  have hgrad := W1p.gradient_restrictL_ae (U := ⟨ball z R, isOpen_ball⟩) hball u
-  have hgrad' : ∀ {t}, t ≤ R → W1p.gradient (W1p.restrictL (U := ⟨ball z R, isOpen_ball⟩) hball u)
-      =ᵐ[volume.restrict (ball z t)] W1p.gradient u := fun htR =>
-    hgrad.filter_mono (ae_mono (Measure.restrict_mono (ball_subset_ball htR) le_rfl))
-  have hdec' := hdec h hz haK' hGK' hu' MemLp.zero subset_rfl hR
-    (hM'.trans_le (by gcongr)) (Q := k * Q)
-    (by rwa [sub_self, Real.rpow_zero, one_mul])
-    (by simpa using by positivity) (by
-      have hint : ∫ x in ball z R,
-          ‖W1p.gradient (W1p.restrictL (U := ⟨ball z R, isOpen_ball⟩) hball u) x‖ ^ 2 =
-          ∫ x in ball z R, ‖W1p.gradient u x‖ ^ 2 :=
-        integral_congr_ae ((hgrad' le_rfl).mono fun x hx => by simp only [hx])
-      rw [hint]
-      refine hΦ.trans (pow_le_pow_left₀ (by positivity) ?_ 2)
-      gcongr
-      exact le_mul_of_one_le_left hQ hk) t ht htθ
-  have htR := hgrad' (htθ.trans (mul_le_of_le_one_left hR.le hθ1))
-  rw [average_congr htR] at hdec'
-  exact (integral_congr_ae (htR.mono fun x hx => by simp only [hx])).trans_le
-    (hdec'.trans_eq (by ring))
+  obtain ⟨G', Ka', KG', haK', hM', hGK', hKG', hΦ', hu'⟩ :=
+    exists_holderOnWith_ball_and_setIntegral_norm_gradient_restrictL_sq_le hβ hβα hd.le hβq hR
+      le_rfl hball hball le_rfl haK hGK hf hM hGQ hfQ hΦ
+      (by simpa only [W1p.restrictL_self] using hu)
+  rw [W1p.restrictL_self] at hu'
+  have hdec' := hdec h hz haK' hGK' hu' MemLp.zero subset_rfl hR hM'
+    (by rwa [sub_self, Real.rpow_zero, one_mul]) (by simpa using by positivity) hΦ' t ht htθ
+  rw [W1p.setIntegral_norm_gradient_restrictL_sub_setAverage_sq hball
+    (ball_subset_ball (htθ.trans (mul_le_of_le_one_left hR.le hθ1)))] at hdec'
+  exact hdec'.trans_eq (by ring)
 
 /-- **Interior Schauder estimate for divergence-form equations with a scalar datum.** Let
 `0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`.

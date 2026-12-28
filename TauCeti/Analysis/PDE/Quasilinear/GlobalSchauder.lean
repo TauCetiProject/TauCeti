@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
+import TauCeti.Data.ENNReal.ExponentAboveDimension
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
@@ -153,7 +154,7 @@ theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasi
       simpa only [sub_zero] using energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner
         hΩ.measure_lt_top.ne hAΩ hAm hAc (c := 0)
         (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (le_add_self.trans hqn.le)
-        (two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hf hu φ) hgw hwL
+        (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hf hu φ) hgw hwL
     fun x hx => (hw0 _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)
   obtain ⟨v₁, hv₁₀, hv₁⟩ := hv₀.exists_eqOn_holderOnWith_closure hγ₀
   exact ⟨γ₀, _, v₁, hγ₀, huv₀.trans (ae_restrict_of_forall_mem Ω.isOpen.measurableSet
@@ -329,7 +330,7 @@ theorem exists_forall_energyFormH1_quasilinear_eq_and_holderOnWith_gradient_clos
   -- The forcing `v ↦ ∫_Ω f v + ∫_Ω ⟪G, ∇v⟫` on `H¹₀(Ω)`.
   have hqn := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
   obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hΩ.measure_lt_top.ne
-    (le_add_self.trans hqn.le) (two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hf
+    (le_add_self.trans hqn.le) (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hf
   obtain ⟨u, hu0, hu⟩ := exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq hAΩ hAm
     hAc hΩ 0 (ℓ - divergenceForcing (hG2.toLp G))
   have huH : ∀ φ : W1p0 volume Ω 2, energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u

@@ -8,10 +8,12 @@ module
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Boundary.VariableCoefficientDecay
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Analysis.Sobolev.W1p.GradientMeanOscillation
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Primitive
+import TauCeti.Data.ENNReal.ExponentAboveDimension
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
@@ -899,50 +901,28 @@ private theorem exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le
       hβα hq2 hβq
   -- Now `n = 0` and `1 < q < 2`: move the datum into the field.
   have hd := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
-  obtain rfl : n = 0 := by
-    have h2 : ((n + 1 : ℕ) : ℝ≥0∞) < (2 : ℕ) := by exact_mod_cast hd.trans hq2
-    have := Nat.cast_lt.1 h2
-    omega
+  obtain rfl : n = 0 := ENNReal.eq_zero_of_natCast_add_one_lt_of_lt_two hd hq2
   simp only [Nat.cast_zero, zero_add] at hβq hd ⊢
-  set k : ℝ := 2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)
-  have hk : 1 ≤ k := (Real.one_le_rpow one_le_two (sub_nonneg.2 (by exact_mod_cast hβα))).trans
-    (le_add_of_nonneg_right (by positivity))
   obtain ⟨θ, C, hθ, hθ1, hC, hdec⟩ :=
     exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le_of_memLp_of_two_le (n := 0) hβ
       hβ1 le_rfl (q := ⊤) le_top (by simpa using hβ1.le) (lam := lam) (Lam := Lam)
       (M := 2 ^ ((α : ℝ) - β) * M)
   simp only [Nat.cast_zero, zero_add] at hdec
-  refine ⟨θ, C * k ^ 2, hθ, hθ1, by positivity, ?_⟩
+  refine ⟨θ, C * (2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)) ^ 2, hθ, hθ1, by positivity, ?_⟩
   intro U H u a G f ν x c₀ R Q Ka KG hell hν hH hx haK hGK hu0 hu hf hBU hR hM hGQ hfQ hΦ t ht htθ
   have hQ : 0 ≤ Q := le_trans (by positivity) hGQ
   -- Restrict `u` to the ball `B = B(x, R)`.
   let B : Opens (EuclideanSpace ℝ (Fin (0 + 1))) := ⟨ball x R, isOpen_ball⟩
   have hB : B ≤ U := hBU
-  obtain ⟨G', Ka', KG', haK', hM', hGK', hKG', hu'⟩ :=
-    exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq hβ hβα hd.le hβq (W := B ⊓ H)
-      (inf_le_inf_right H hB) hR inter_subset_left haK hGK hf hGQ hfQ hu
-  rw [W1p.restrictL_restrictL, ← W1p.restrictL_restrictL hB inf_le_left] at hu'
-  have hgrad := W1p.gradient_restrictL_ae hB u
-  have hgrad' {t : ℝ} (htR : t ≤ R) : W1p.gradient (W1p.restrictL hB u)
-      =ᵐ[volume.restrict (ball x t ∩ H)] W1p.gradient u :=
-    hgrad.filter_mono (ae_mono (Measure.restrict_mono
-      (inter_subset_left.trans (ball_subset_ball htR)) le_rfl))
+  obtain ⟨G', Ka', KG', haK', hM', hGK', hKG', hΦ', hu'⟩ :=
+    exists_holderOnWith_ball_and_setIntegral_norm_gradient_restrictL_sq_le hβ hβα hd.le hβq
+      (W := B ⊓ H) hR inf_le_left (inf_le_inf_right H hB) hB inf_le_left haK hGK hf hM hGQ hfQ hΦ hu
   have hdec' := hdec hell hν hH hx haK' hGK'
-    (W1p.value_restrictL_ae_eq_zero_of_notMem hB hu0) hu' MemLp.zero subset_rfl hR
-    (hM'.trans_le (by gcongr)) (Q := k * Q)
-    (by rwa [sub_self, Real.rpow_zero, one_mul])
-    (by simpa using by positivity) (by
-      have hint : ∫ y in ball x R ∩ H, ‖W1p.gradient (W1p.restrictL hB u) y‖ ^ 2 =
-          ∫ y in ball x R ∩ H, ‖W1p.gradient u y‖ ^ 2 :=
-        integral_congr_ae ((hgrad' le_rfl).mono fun y hy => by simp only [hy])
-      rw [hint]
-      refine hΦ.trans (pow_le_pow_left₀ (by positivity) ?_ 2)
-      gcongr
-      exact le_mul_of_one_le_left hQ hk) t ht htθ
-  have htR := hgrad' (htθ.trans (mul_le_of_le_one_left hR.le hθ1))
-  rw [average_congr htR] at hdec'
-  exact (integral_congr_ae (htR.mono fun y hy => by simp only [hy])).trans_le
-    (hdec'.trans_eq (by ring))
+    (W1p.value_restrictL_ae_eq_zero_of_notMem hB hu0) hu' MemLp.zero subset_rfl hR hM'
+    (by rwa [sub_self, Real.rpow_zero, one_mul]) (by simpa using by positivity) hΦ' t ht htθ
+  rw [W1p.setIntegral_norm_gradient_restrictL_sub_setAverage_sq hB (inter_subset_left.trans
+    (ball_subset_ball (htθ.trans (mul_le_of_le_one_left hR.le hθ1))))] at hdec'
+  exact hdec'.trans_eq (by ring)
 
 /-- **Mean oscillation on a half-ball.** Let `H` have density at least `1 / 2` in
 `closedBall x t`, let `g ∈ L²(B(x, t) ∩ H)`, and let

@@ -9,9 +9,9 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
-import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
+import TauCeti.Data.ENNReal.ExponentAboveDimension
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
@@ -179,7 +179,7 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
     (F := fun x => -(G x - c)) hAΩ hAm hAc (hf.mono_exponent hrq) (hFtop.mono_exponent le_top) hug
     (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner hΩ.measure_lt_top.ne hAΩ hAm
       hAc ((hGtop.sub (memLp_const c)).mono_exponent le_top) (le_add_self.trans hqn.le)
-      (two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hf hu) hgw hwL hw0
+      (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hf hu) hgw hwL hw0
   refine ⟨v, huv, hv.mono_const (Real.toNNReal_le_toNNReal ?_)⟩
   -- The data norms are bounded in terms of `D`.
   have hfr : (eLpNorm f r μ).toReal ≤ cf * D := by

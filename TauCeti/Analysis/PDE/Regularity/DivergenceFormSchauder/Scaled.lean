@@ -694,41 +694,39 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_
     ((ball_subset_ball (by linarith)).trans hball) hCh hK (by positivity)
     (hhol h haK hGK hM hf hu hr hball) (hgrad h haK hGK hf hu hr hball)
 
-/-- The data term of the reduced estimate is at most `1 + 4^{α-β} + 4^{γ-β}` times the original
-one: `U + (A Y + B X) ≤ (1 + A + B) (U + X + Y)` for nonnegative `U, X, Y, A, B`. -/
-private theorem add_mul_add_mul_le {U X Y A B : ℝ} (hU : 0 ≤ U) (hX : 0 ≤ X) (hY : 0 ≤ Y)
-    (hA : 0 ≤ A) (hB : 0 ≤ B) : U + (A * Y + B * X) ≤ (1 + A + B) * (U + X + Y) := by
-  nlinarith [mul_nonneg hA hU, mul_nonneg hA hX, mul_nonneg hB hU, mul_nonneg hB hY]
+/-- The scaling of a lowered Hölder constant: `r^{1+β} (2r)^{δ-β} = 2^{δ-β} r^{1+δ}`. -/
+private theorem rpow_one_add_mul_two_mul_rpow_sub {r : ℝ} (hr : 0 < r) (β δ : ℝ) :
+    r ^ (1 + β) * (2 * r) ^ (δ - β) = 2 ^ (δ - β) * r ^ (1 + δ) := by
+  rw [Real.mul_rpow zero_le_two hr.le, show 1 + δ = 1 + β + (δ - β) by ring,
+    Real.rpow_add hr (1 + β)]
+  ring
 
-/-- The scaling of the lowered Hölder constants: with `γ = 1 - 1/q`,
-`r^{1+β} (K (4r)^{α-β} + N (4r)^{γ-β}) = 4^{α-β} r^{1+α} K + 4^{γ-β} r^{1+γ} N`. -/
-private theorem rpow_mul_mul_rpow_add_mul_rpow {r : ℝ} (hr : 0 < r) (α β γ K N : ℝ) :
-    r ^ (1 + β) * (K * (4 * r) ^ (α - β) + N * (4 * r) ^ (γ - β)) =
-      4 ^ (α - β) * (r ^ (1 + α) * K) + 4 ^ (γ - β) * (r ^ (1 + γ) * N) := by
-  rw [Real.mul_rpow (by norm_num) hr.le, Real.mul_rpow (by norm_num) hr.le]
-  have h₁ : r ^ (1 + β) * r ^ (α - β) = r ^ (1 + α) := by
-    rw [← Real.rpow_add hr]
-    ring_nf
-  have h₂ : r ^ (1 + β) * r ^ (γ - β) = r ^ (1 + γ) := by
-    rw [← Real.rpow_add hr]
-    ring_nf
-  linear_combination (4 ^ (α - β) * K) * h₁ + (4 ^ (γ - β) * N) * h₂
-
-/-- The scaling of the lowered Hölder constant of the coefficient: if `K r^α ≤ M`, then
-`K (4r)^{α-β} r^β = 4^{α-β} K r^α ≤ 4^{α-β} M`. -/
-private theorem mul_mul_rpow_sub_mul_rpow_le {r K M α β : ℝ} (hr : 0 < r)
-    (hM : K * r ^ α ≤ M) : K * (4 * r) ^ (α - β) * r ^ β ≤ 4 ^ (α - β) * M := by
-  have h₁ : r ^ (α - β) * r ^ β = r ^ α := by rw [← Real.rpow_add hr, sub_add_cancel]
-  calc K * (4 * r) ^ (α - β) * r ^ β = 4 ^ (α - β) * (K * r ^ α) := by
-        rw [Real.mul_rpow (by norm_num) hr.le, ← h₁]
-        ring
-    _ ≤ 4 ^ (α - β) * M := mul_le_mul_of_nonneg_left hM (by positivity)
+/-- The data term of the reduced estimate is controlled by that of the original one: if
+`L ≤ k ((2r)^{α-β} K + (2r)^{γ-β} N)` with `k = 2^{α-β} + 2^{γ-β}`, then
+`U + r^{1+β} L ≤ (1 + k²) (U + r^{1+γ} N + r^{1+α} K)` for nonnegative `U`, `K` and `N`. -/
+private theorem add_rpow_one_add_mul_le {r U K N L α β γ : ℝ} (hr : 0 < r) (hU : 0 ≤ U)
+    (hK : 0 ≤ K) (hN : 0 ≤ N) (hL : L ≤ (2 ^ (α - β) + 2 ^ (γ - β)) *
+      ((2 * r) ^ (α - β) * K + (2 * r) ^ (γ - β) * N)) :
+    U + r ^ (1 + β) * L ≤
+      (1 + (2 ^ (α - β) + 2 ^ (γ - β)) ^ 2) * (U + r ^ (1 + γ) * N + r ^ (1 + α) * K) := by
+  set k : ℝ := 2 ^ (α - β) + 2 ^ (γ - β)
+  have hX : 0 ≤ r ^ (1 + α) * K := by positivity
+  have hY : 0 ≤ r ^ (1 + γ) * N := by positivity
+  calc _ ≤ U + r ^ (1 + β) * (k * ((2 * r) ^ (α - β) * K + (2 * r) ^ (γ - β) * N)) := by gcongr
+    _ = U + k * (2 ^ (α - β) * (r ^ (1 + α) * K) + 2 ^ (γ - β) * (r ^ (1 + γ) * N)) := by
+      linear_combination k * K * rpow_one_add_mul_two_mul_rpow_sub hr β α +
+        k * N * rpow_one_add_mul_two_mul_rpow_sub hr β γ
+    _ ≤ U + k * (k * (r ^ (1 + α) * K) + k * (r ^ (1 + γ) * N)) := by
+      gcongr
+      · exact le_add_of_nonneg_right (by positivity)
+      · exact le_add_of_nonneg_left (by positivity)
+    _ ≤ _ := by nlinarith [mul_nonneg (sq_nonneg k) hU]
 
 /-- The scaled estimate of
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le` on the line,
 for `q ≥ 1`. The datum is moved into the field
-(`TauCeti.PDE.exists_holderOnWith_and_forall_energyFormH1_restrictL_eq`), and the estimate for
-`q ≥ 2` applies with no datum. -/
+(`TauCeti.PDE.exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq`), and the estimate
+for `q ≥ 2` applies with no datum. -/
 private theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_line
     {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 1 ≤ q)
     (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) {lam Lam M : ℝ} :
@@ -761,22 +759,26 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_
   obtain ⟨C₀, hC₀, hS⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_two_le
     (n := 0) hβ hβ1 le_rfl (q := ⊤) le_top (by simpa using hβ1.le) (lam := lam) (Lam := Lam)
-    (M := 4 ^ ((α : ℝ) - β) * M)
-  refine ⟨C₀ * (1 + 4 ^ ((α : ℝ) - β) + 4 ^ (1 - 1 / q.toReal - β)), by positivity, ?_⟩
+    (M := 2 ^ ((α : ℝ) - β) * (2 ^ (α : ℝ) * M))
+  set k : ℝ := 2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)
+  refine ⟨C₀ * (1 + k ^ 2), by positivity, ?_⟩
   intro Omega u a G f Ka KG x₀ r h haK hGK hM hf hu hr hball
-  -- The ball `B(x₀, 2r)` has diameter at most `4r`.
-  have hdiam : ∀ x ∈ ball x₀ (2 * r), ∀ y ∈ ball x₀ (2 * r), edist x y ≤ (4 * r).toNNReal :=
-    fun x hx y hy => by
-      rw [edist_dist]
-      exact ENNReal.ofReal_le_ofReal (by
-        linarith [dist_triangle_right x y x₀, mem_ball.1 hx, mem_ball.1 hy])
-  have h4r : ((4 * r).toNNReal : ℝ) = 4 * r := Real.coe_toNNReal _ (by positivity)
   let B : Opens (EuclideanSpace ℝ (Fin 1)) := ⟨ball x₀ (2 * r), isOpen_ball⟩
   have hB : B ≤ Omega := hball
-  obtain ⟨G', hGK', hu'⟩ := exists_holderOnWith_and_forall_energyFormH1_restrictL_eq hβ hβα hq hβq
-    hB hdiam subset_rfl hGK hf hu
-  obtain ⟨hH, hsup⟩ := hS (u := W1p.restrictL hB u) (f := 0) h (haK.of_le hdiam hβα) hGK'
-    (by push_cast [h4r]; exact mul_mul_rpow_sub_mul_rpow_le hr hM) MemLp.zero hu' hr subset_rfl
+  set N := (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal
+  obtain ⟨G', Ka', KG', haK', hM', hGK', hKG', hu'⟩ :=
+    exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq hβ hβα hq hβq (W := B) hB
+      (R := 2 * r) (Q := (2 * r) ^ ((α : ℝ) - β) * KG + (2 * r) ^ (1 - 1 / q.toReal - β) * N)
+      (by positivity) subset_rfl haK hGK hf (le_add_of_nonneg_right (by positivity))
+      (le_add_of_nonneg_left (by positivity)) hu
+  have hM'' : (Ka' : ℝ) * r ^ (β : ℝ) ≤ 2 ^ ((α : ℝ) - β) * (2 ^ (α : ℝ) * M) := by
+    calc (Ka' : ℝ) * r ^ (β : ℝ) ≤ Ka' * (2 * r) ^ (β : ℝ) := by gcongr; linarith
+      _ = 2 ^ ((α : ℝ) - β) * (2 ^ (α : ℝ) * (Ka * r ^ (α : ℝ))) := by
+        rw [hM', Real.mul_rpow zero_le_two hr.le]
+        ring
+      _ ≤ _ := by gcongr
+  obtain ⟨hH, hsup⟩ := hS (u := W1p.restrictL hB u) (f := 0) h haK' hGK' hM'' MemLp.zero hu' hr
+    subset_rfl
   -- The restriction has the same gradient near `B(x₀, r)` and the same values on `B(x₀, 2r)`.
   have hpr := W1p.eqOn_preciseRepresentative_gradient_restrictL hB u (s := ball x₀ r)
     (ball_subset_ball (by linarith))
@@ -789,20 +791,10 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_
   simp only [Nat.cast_zero, zero_add, eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero,
     hint] at hH hsup
   -- The data term of the reduced estimate is controlled by that of the original one.
-  set KG' := KG * (4 * r).toNNReal ^ ((α : ℝ) - β) +
-    (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toNNReal *
-      (4 * r).toNNReal ^ (1 - 1 / q.toReal - β) with hKG'
-  have hQ : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
-      r ^ (1 + (β : ℝ)) * KG' ≤
-      (1 + 4 ^ ((α : ℝ) - β) + 4 ^ (1 - 1 / q.toReal - β)) *
-        (r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
-          r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
-          r ^ (1 + (α : ℝ)) * KG) := by
-    rw [hKG']
-    push_cast [h4r, ENNReal.coe_toNNReal_eq_toReal]
-    rw [rpow_mul_mul_rpow_add_mul_rpow hr, show 1 + (1 - 1 / q.toReal) = 2 - 1 / q.toReal by ring]
-    exact add_mul_add_mul_le (by positivity) (by positivity) (by positivity) (by positivity)
-      (by positivity)
+  have hQ := add_rpow_one_add_mul_le
+    (U := r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2)) hr (by positivity)
+    KG.coe_nonneg ENNReal.toReal_nonneg hKG'
+  rw [show 1 + (1 - 1 / q.toReal) = 2 - 1 / q.toReal by ring] at hQ
   refine ⟨(hH.congr hpr).mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => ?_⟩
   · calc _ ≤ C₀ * r ^ (-(1 + (β : ℝ))) * _ :=
           mul_le_mul_of_nonneg_left hQ (mul_nonneg hC₀ (by positivity))

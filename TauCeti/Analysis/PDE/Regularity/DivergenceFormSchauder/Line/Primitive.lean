@@ -38,6 +38,8 @@ in the interior and up to the boundary.
   equation to one with no scalar datum and a `β`-Hölder field.
 * `TauCeti.PDE.exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq`: its scale-invariant
   form on a ball, with bounds on the Hölder constants of the coefficient and of the field.
+* `TauCeti.PDE.exists_holderOnWith_ball_and_setIntegral_norm_gradient_restrictL_sq_le`: the form
+  used for the decay of the gradient, which also bounds the `L²` norm of `∇u` by the new data.
 -/
 
 public section
@@ -234,6 +236,58 @@ theorem exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq
             (eLpNorm f q (volume.restrict W)).toReal) := by
             ring
         _ ≤ _ := by gcongr
+
+/-- **The reduction for the decay of the gradient.** In the setting of
+`TauCeti.PDE.exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq`, let `B(x, R) ⊆ Ω`, let
+the equation for `u` hold in an open set `V` with `W ⊆ V ⊆ Ω`, let `K_a R^α ≤ M` and let
+`‖∇u‖_{L²(W)} ≤ R^{1/2+β} Q`. Put `k = 2^{α-β} + 2^{1-1/q-β}`. Then the restriction of `u` to
+`B(x, R)` satisfies the same assumptions on `W` with exponent `β` in place of `α`, zero datum, and
+`2^{α-β} M` and `k Q` in place of `M` and `Q`. -/
+theorem exists_holderOnWith_ball_and_setIntegral_norm_gradient_restrictL_sq_le
+    {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 1 ≤ q)
+    (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) {Ω V W : Opens (EuclideanSpace ℝ (Fin 1))}
+    {x : EuclideanSpace ℝ (Fin 1)} {R Q M : ℝ} (hR : 0 < R) (hV : V ≤ Ω) (hWV : W ≤ V)
+    (hB : (⟨ball x R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin 1))) ≤ Ω)
+    (hW : W ≤ ⟨ball x R, isOpen_ball⟩) {u : W1p volume Ω 2}
+    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ}
+    {G : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)}
+    {f : EuclideanSpace ℝ (Fin 1) → ℝ} {Ka KG : ℝ≥0}
+    (ha : HolderOnWith Ka α (fun y => matrixBilinearForm (a y)) (ball x R))
+    (hG : HolderOnWith KG α G (ball x R)) (hf : MemLp f q (volume.restrict W))
+    (hM : (Ka : ℝ) * R ^ (α : ℝ) ≤ M) (hGQ : R ^ ((α : ℝ) - β) * KG ≤ Q)
+    (hfQ : R ^ (1 - 1 / q.toReal - β) * (eLpNorm f q (volume.restrict W)).toReal ≤ Q)
+    (hΦ : ∫ y in W, ‖W1p.gradient u y‖ ^ 2 ≤ (R ^ (1 / 2 + (β : ℝ)) * Q) ^ 2)
+    (hu : ∀ φ : 𝓓(V, ℝ), energyFormH1 a 0 0 (W1p.restrictL hV u)
+        (W1p.ofTestFunctionₗ volume V 2 φ) =
+      (∫ y in V, ⟪G y, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) y⟫_ℝ) + ∫ y in V, f y * φ y) :
+    ∃ (G' : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)) (Ka' KG' : ℝ≥0),
+      HolderOnWith Ka' β (fun y => matrixBilinearForm (a y)) (ball x R) ∧
+      (Ka' : ℝ) * R ^ (β : ℝ) ≤ 2 ^ ((α : ℝ) - β) * M ∧
+      HolderOnWith KG' β G' (ball x R) ∧
+      (KG' : ℝ) ≤ (2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)) * Q ∧
+      ∫ y in W, ‖W1p.gradient (W1p.restrictL hB u) y‖ ^ 2 ≤ (R ^ (1 / 2 + (β : ℝ)) *
+        ((2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)) * Q)) ^ 2 ∧
+      ∀ φ : 𝓓(W, ℝ), energyFormH1 a 0 0 (W1p.restrictL hW (W1p.restrictL hB u))
+          (W1p.ofTestFunctionₗ volume W 2 φ) =
+        (∫ y in W, ⟪G' y, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) y⟫_ℝ) +
+          ∫ y in W, (0 : EuclideanSpace ℝ (Fin 1) → ℝ) y * φ y := by
+  have hQ : 0 ≤ Q := le_trans (by positivity) hGQ
+  have hk : (1 : ℝ) ≤ 2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β) :=
+    (Real.one_le_rpow one_le_two (sub_nonneg.2 (by exact_mod_cast hβα))).trans
+      (le_add_of_nonneg_right (by positivity))
+  obtain ⟨G', Ka', KG', haK', hM', hGK', hKG', hu'⟩ :=
+    exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq hβ hβα hq hβq hWV hR hW ha hG
+      hf hGQ hfQ hu
+  refine ⟨G', Ka', KG', haK', hM'.trans_le (by gcongr), hGK', hKG', ?_, ?_⟩
+  · have hgrad := ae_restrict_of_ae_restrict_of_subset hW (W1p.gradient_restrictL_ae hB u)
+    have hint : ∫ y in W, ‖W1p.gradient (W1p.restrictL hB u) y‖ ^ 2 =
+        ∫ y in W, ‖W1p.gradient u y‖ ^ 2 :=
+      integral_congr_ae (hgrad.mono fun y hy => by simp only [hy])
+    rw [hint]
+    refine hΦ.trans (pow_le_pow_left₀ (by positivity) ?_ 2)
+    gcongr
+    exact le_mul_of_one_le_left hQ hk
+  · simpa only [W1p.restrictL_restrictL] using hu'
 
 end PDE
 
