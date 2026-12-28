@@ -81,6 +81,9 @@ cocycle equation.
   push-forward of a cell chain is the cell sum of the push-forwards, with the twisting cocycle.
 * `TauCeti.CellChainSystem.linearCombination_evaluatedChain`: the evaluated chains solve the
   cocycle equation of the twisting cocycle.
+* `TauCeti.CellChainSystem.cubicalChainModuleLinearMap_evaluatedChain`,
+  `TauCeti.CellChainSystem.evaluatedChain_mem_cubicalChainModuleSupportedIn`: the push-forward and
+  the support of the evaluated chains.
 * `TauCeti.CellChainSystem.coefficientPairing_coefficientDifferential`: pairing with them is a
   chain map from the twisted complex.
 
@@ -318,6 +321,33 @@ theorem evaluatedChain_mem {K : Type*} (C : CellChainSystem κ S) (x : P) :
   mem_cubicalChainModuleGrading.2 (by
     rw [cubicalChainModuleEquiv_evaluatedChain]
     exact cubicalChainSumMap_mem _ (C.mem_graded x))
+
+/-- Pushing the evaluated chains forward along a map `φ : Y → Y'` gives the chains evaluated
+along `φ ∘ e`. -/
+@[simp]
+theorem cubicalChainModuleLinearMap_evaluatedChain {Y Y' : Type*} [TopologicalSpace Y]
+    [TopologicalSpace Y'] {e : ∀ x, C(U x, Y)} {K K' : Type*} (C : CellChainSystem κ S)
+    (φ : C(Y, Y')) (x : P) :
+    cubicalChainModuleLinearMap (G' := K') R φ (C.evaluatedChain e K x) =
+      C.evaluatedChain (fun x ↦ φ.comp (e x)) K' x :=
+  (cubicalChainModuleEquiv Y' K' R).injective (by
+    rw [cubicalChainModuleEquiv_linearMap, cubicalChainModuleEquiv_evaluatedChain,
+      cubicalChainModuleEquiv_evaluatedChain, cubicalChainSumMap_comp, LinearMap.comp_apply])
+
+/-- If the evaluation map of the cell `U x` takes its values in `T`, the evaluated chain of `x` is
+supported in `T`. -/
+theorem evaluatedChain_mem_cubicalChainModuleSupportedIn {Y : Type*} [TopologicalSpace Y]
+    {e : ∀ x, C(U x, Y)} {K : Type*} (C : CellChainSystem κ S) {x : P} {T : Set Y}
+    (hT : ∀ v, e x v ∈ T) :
+    C.evaluatedChain e K x ∈ cubicalChainModuleSupportedIn K R T := by
+  let e' : C(U x, T) := ⟨fun v ↦ ⟨e x v, hT v⟩, (e x).continuous.subtype_mk hT⟩
+  refine mem_cubicalChainModuleSupportedIn_iff.2
+    ⟨(cubicalChainModuleEquiv T K R).symm (cubicalChainSumMap R e' (C.chain x)),
+      (cubicalChainModuleEquiv Y K R).injective ?_⟩
+  rw [cubicalChainModuleEquiv_linearMap, LinearEquiv.apply_symm_apply,
+    cubicalChainModuleEquiv_evaluatedChain, ← LinearMap.comp_apply, ← cubicalChainSumMap_comp]
+  -- `e x` is by definition `e'` followed by the inclusion of `T`
+  rfl
 
 /-- **The evaluated cell chains solve the cocycle equation.** Let `q x y : M x y → G` be
 multiplicative along `ι`, with twisting cocycle `m x y = q_* (s x y)`, and let the evaluation of

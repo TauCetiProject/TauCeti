@@ -42,7 +42,7 @@ evaluates its integrals over closed surfaces by the Euler class of `V`:
   (`TauCeti.AssociatedBundle.covariantDerivative`) is metric, so `(V, J, ∇)` is a Hermitian line
   (`TauCeti.AssociatedBundle.isHermitianLine_covariantDerivative`).
 * **Its curvature.** The curvature of `∇` is `ρ_*(F_A)`
-  (`TauCeti.AssociatedBundle.curvatureOperator_covariantDerivative_of_eventuallyEq_mk`), which here
+  (`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_mk`), which here
   is `R(a, b) = c_L(A)(a, b) J`
   (`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_eq_smul`). So the real curvature
   form `f` of the Hermitian line, with `R = f J`, is `c_L(A)`
@@ -318,17 +318,10 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_circle
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
       (ContinuousMap.ofClass g) (o.eulerClass Complex.finrank_real_complex) = 0 := by
   have : ContMDiffVectorBundle ∞ ℂ (AssociatedBundle Circle P ℂ) IB := contMDiffVectorBundle (𝓡 1)
-  have hJ₀ : ∀ (z : Circle) (w : ℂ), ContinuousLinearMap.lsmul ℝ ℂ Complex.I (z • w) =
-      z • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := fun z w ↦ by
-    simp only [ContinuousLinearMap.lsmul_apply, smul_comm Complex.I z w]
-  have hJ : ∀ x (v : AssociatedBundle Circle P ℂ x),
-      continuousLinearMap (P := P) (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) hJ₀ x v =
-        Complex.I • v := fun x v ↦ by
-    obtain ⟨p, v, rfl⟩ := exists_mk v
-    rw [continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply, mk_smul_scalar]
   -- The circle acts on `ℂ` by multiplication: `J₀ = i`, and `ξ_ℂ = Im (ι_* ξ) i` for the
   -- inclusion `ι : U(1) → ℂ` (`TauCeti.mvfderiv_coe_circle_eq_smul_I`).
-  refine evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero hJ₀
+  refine evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero
+    (lsmul_apply_smul ℝ Complex.I)
     Complex.finrank_real_complex (fun a b ↦ ?_) (fun a ↦ ?_) hβ hA hflat
     (L := LinearMap.toContinuousLinearMap imCircleLieAlgebra) (fun ξ v ↦ ?_) hX oN o
     (fun x ↦ ?_) g
@@ -340,7 +333,7 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_circle
     -- `LinearMap.toContinuousLinearMap` and `ContinuousLinearMap.lsmul`.
     exact (congrArg (· • v) (mvfderiv_coe_circle_eq_smul_I _)).trans (smul_assoc _ _ _)
   · obtain ⟨b, hb, hb'⟩ := hJo x
-    exact ⟨b, hb, by rw [hJ, hb']⟩
+    exact ⟨b, hb, by rw [continuousLinearMap_lsmul, hb']⟩
 
 end Circle
 
@@ -382,18 +375,14 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_
         (o.eulerClass (CharacterLine.finrank_real_eq_two χ))).down) := by
   have : ContMDiffVectorBundle ∞ (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) IB :=
     contMDiffVectorBundle IG
-  have hJ₀ : ∀ (g : G) (w : CharacterLine χ), ContinuousLinearMap.lsmul ℝ ℂ Complex.I (g • w) =
-      g • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := fun g w ↦ (smul_comm g Complex.I w).symm
   refine
-    integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass hJ₀
-    (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
-    (fun a ↦ by simp [smul_smul])
+    integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
+    (lsmul_apply_smul ℝ Complex.I) (CharacterLine.finrank_real_eq_two χ)
+    CharacterLine.real_inner_I_smul_left (fun a ↦ by simp [smul_smul])
     hβ hA (fun ξ w ↦ fundamentalLinearMap_characterLine_apply ξ w) hX oN o (fun x ↦ ?_) g
   -- The model `J₀ = i` descends to multiplication by `i` on each fibre.
   obtain ⟨b, hb, hb'⟩ := hJo x
-  obtain ⟨p, v, hv⟩ := exists_mk (b 0)
-  exact ⟨b, hb, by rw [hb', ← hv, continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply,
-    mk_smul_scalar]⟩
+  exact ⟨b, hb, by rw [hb', continuousLinearMap_lsmul]⟩
 
 /-- **The line of a character of a flat bundle has degree zero on every closed surface.** Let
 `χ : G → U(1)` be a continuous character and `V = P ×_G ℂ_χ` its line, oriented as a complex line

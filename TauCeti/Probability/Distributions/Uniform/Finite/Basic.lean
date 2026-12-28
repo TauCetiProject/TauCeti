@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -51,6 +52,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   the uniform law on `s ∩ t`.
 * `Set.BijOn.map_uniformOn`: a bijection between sets pushes a uniform law to
   the uniform law on its target, with no finiteness restriction.
+* `Set.map_subtypeVal_uniformOn_univ`: the uniform law on the type of the elements of a set `s` is
+  sent by the inclusion to the uniform law on `s`.
 * `Equiv.measurePreserving_uniformOn_univ`: a measurable bijection is measure preserving
   between the `uniformOn univ` measures on its domain and codomain (both are zero when the
   carriers are infinite or empty).
@@ -244,12 +247,7 @@ theorem setIntegral_uniformOn_univ_prod [Fintype α] [NormedAddCommGroup E] [Nor
     (hh : IntegrableOn h A ((uniformOn (Set.univ : Set α)).prod μ)) :
     ∫ z in A, h z ∂(uniformOn Set.univ).prod μ =
       (Fintype.card α : ℝ)⁻¹ • ∑ a, ∫ b in Prod.mk a ⁻¹' A, h (a, b) ∂μ := by
-  rw [← integral_indicator hA, integral_prod _ (hh.integrable_indicator hA),
-    integral_uniformOn_univ]
-  congr 1
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [← integral_indicator (measurable_prodMk_left hA)]
-  exact integral_congr_ae (.of_forall fun b ↦ (Set.indicator_comp_right (Prod.mk a)).symm)
+  rw [setIntegral_eq_integral_setIntegral_prodMk_left _ hA hh, integral_uniformOn_univ]
 
 end TauCeti.Probability
 
@@ -276,6 +274,13 @@ theorem map_uniformOn {f : α → β} {s : Set α} {t : Set β}
     rw [(uniformOn_eq_zero).2 (Or.inl hs), (uniformOn_eq_zero).2 (Or.inl ht), Measure.map_zero]
 
 end Set.BijOn
+
+/-- The uniform law on the type of the elements of a set `s` is sent by the inclusion to the uniform
+law on `s`. Both are the zero measure when `s` is infinite or empty. -/
+@[simp]
+theorem Set.map_subtypeVal_uniformOn_univ (s : Set α) :
+    (uniformOn (univ : Set s)).map Subtype.val = uniformOn s := by
+  rw [(injOn_subtypeVal (s := univ)).bijOn_image.map_uniformOn, Subtype.coe_image_univ]
 
 namespace Function.Embedding
 

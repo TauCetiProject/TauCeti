@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Irreducible
 public import TauCeti.Probability.Kernel.Matrix.Transition
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Kernel.Invariance
@@ -25,6 +26,13 @@ and it satisfies detailed balance with respect to exactly the same measures as `
 disjoint sets it carries half the flux of `κ`. On a finite state space its real transition matrix
 is `(1 + P) / 2`.
 
+The `n`-step law of the lazy kernel from `x` lies between `2⁻ⁿ κⁿ(x)` and `∑_{k ≤ n} κᵏ(x)`, so
+the lazy chain reaches a set from `x` in some number of steps exactly when the chain of `κ` does.
+In particular the lazy kernel is irreducible for a measure `φ` exactly when `κ` is, so results
+proved for lazy irreducible chains apply to the lazy version of every irreducible chain. These
+facts hold for every kernel that holds with weight `a` and moves by `κ` with weight `b ≠ 0`, with
+`bⁿ` in place of `2⁻ⁿ` and `(a + b)ⁿ ∑_{k ≤ n} κᵏ(x)` in place of `∑_{k ≤ n} κᵏ(x)`.
+
 ## Main declarations
 
 * `ProbabilityTheory.Kernel.lazyKernel`: the lazy version of a kernel.
@@ -36,6 +44,14 @@ is `(1 + P) / 2`.
   exactly when `κ` is.
 * `ProbabilityTheory.Kernel.transitionMatrix_lazyKernel`: the real transition matrix of the lazy
   kernel is `2⁻¹ • (1 + P)`.
+* `ProbabilityTheory.Kernel.isIrreducible_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
+  holds with weight `a` and otherwise moves by `κ` with weight `b ≠ 0` is `φ`-irreducible exactly
+  when `κ` is.
+* `ProbabilityTheory.Kernel.pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul`,
+  `ProbabilityTheory.Kernel.pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul`:
+  the `n`-step law of such a kernel lies between `bⁿ κⁿ(x)` and `(a + b)ⁿ ∑_{k ≤ n} κᵏ(x)`.
+* `ProbabilityTheory.Kernel.isIrreducible_lazyKernel_iff`: the lazy kernel is `φ`-irreducible
+  exactly when `κ` is.
 * `ProbabilityTheory.Kernel.comp_apply_eq_smul_dirac_add_smul`: kernels that stay put or move to
   a fixed law `ρ`, with rows `a • δ_x + b • ρ`, are closed under composition, and the holding
   weights multiply.
@@ -122,6 +138,13 @@ theorem exists_isMarkovKernel_eq_lazyKernel {κ : Kernel α α} [IsMarkovKernel 
     rw [lazyKernel_apply, hη, add_comm, Measure.sub_add_cancel_of_le (hle x), smul_smul,
       ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_smul]
 
+/-- The lower integral against a row of the lazy kernel is the average of the value at the starting
+point and the lower integral against the row of `κ`. -/
+theorem lintegral_lazyKernel (κ : Kernel α α) {h : α → ℝ≥0∞} (hh : Measurable h) (x : α) :
+    ∫⁻ y, h y ∂lazyKernel κ x = 2⁻¹ * (h x + ∫⁻ y, h y ∂κ x) := by
+  rw [lazyKernel_apply, lintegral_smul_measure, lintegral_add_measure, lintegral_dirac' _ hh,
+    smul_eq_mul]
+
 /-- A finite measure is invariant for the lazy version of `κ` exactly when it is invariant
 for `κ`. -/
 @[simp]
@@ -161,6 +184,106 @@ theorem comp_apply_eq_smul_dirac_add_smul {κ η : Kernel α α} {a b c d : ℝ�
   rw [lintegral_add_right _ measurable_const, lintegral_const_mul _ (measurable_one.indicator hs),
     lintegral_indicator_one hs, MeasureTheory.lintegral_const]
   ring
+
+/-! ### Powers of a holding kernel and irreducibility -/
+
+/-- One step of a kernel `η` that holds with weight `a` and otherwise moves by `κ` with weight `b`,
+followed by `n` more steps of `η`. -/
+private theorem pow_succ_apply_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α} {a b : ℝ≥0∞}
+    (hη : ∀ x, η x = a • Measure.dirac x + b • κ x) (n : ℕ) (x : α) {s : Set α}
+    (hs : MeasurableSet s) :
+    (η ^ (n + 1)) x s = a * (η ^ n) x s + b * ∫⁻ y, (η ^ n) y s ∂κ x := by
+  rw [Nat.add_comm, pow_add_apply_eq_lintegral _ _ _ _ hs, pow_one, hη, lintegral_add_measure,
+    lintegral_smul_measure, lintegral_smul_measure,
+    lintegral_dirac' _ ((η ^ n).measurable_coe hs), smul_eq_mul, smul_eq_mul]
+
+/-- A kernel `η` that holds with weight `a` and otherwise moves by `κ` with weight `b` follows
+every `n`-step path of `κ` with at least `bⁿ` of its weight, the weight of moving at every step:
+`bⁿ κⁿ(x) ≤ ηⁿ(x)` as measures. -/
+theorem pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α}
+    {a b : ℝ≥0∞} (hη : ∀ x, η x = a • Measure.dirac x + b • κ x) (n : ℕ) (x : α) :
+    b ^ n • (κ ^ n) x ≤ (η ^ n) x := by
+  rw [Measure.le_iff]
+  intro s hs
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [smul_apply, smul_eq_mul, pow_succ_apply_of_apply_eq_smul_dirac_add_smul hη n x hs,
+      Nat.add_comm n 1, pow_add_apply_eq_lintegral _ _ _ _ hs, _root_.pow_add, pow_one, pow_one,
+      mul_assoc, ← lintegral_const_mul _ ((κ ^ n).measurable_coe hs)]
+    refine le_add_left ?_
+    gcongr with y
+    simpa using ih y
+
+/-- The `n`-step law of a kernel `η` that holds with weight `a` and otherwise moves by `κ` with
+weight `b` is dominated by `(a + b)ⁿ` times the sum of the laws of `κ` after at most `n` steps:
+`ηⁿ(x) ≤ (a + b)ⁿ ∑_{k ≤ n} κᵏ(x)` as measures. In particular `η` charges a set after `n` steps
+only if `κ` charges it after some `k ≤ n` steps. -/
+theorem pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α}
+    {a b : ℝ≥0∞} (hη : ∀ x, η x = a • Measure.dirac x + b • κ x) (n : ℕ) (x : α) :
+    (η ^ n) x ≤ (a + b) ^ n • ∑ k ∈ Finset.range (n + 1), (κ ^ k) x := by
+  rw [Measure.le_iff]
+  intro s hs
+  simp only [smul_apply, smul_eq_mul, _root_.sum_apply]
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ_apply_of_apply_eq_smul_dirac_add_smul hη n x hs]
+    -- Both terms are at most `(a + b)ⁿ` times the sum of `κᵏ(x) s` over `k ≤ n + 1`: the first
+    -- already over `k ≤ n`, the second over `1 ≤ k ≤ n + 1` after integrating the bound for one
+    -- step of `κ`.
+    have hhold : (η ^ n) x s ≤ (a + b) ^ n * ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s :=
+      (ih x).trans (by gcongr (a + b) ^ n * ?_; exact Finset.sum_le_sum_of_subset (by simp))
+    have hmove : ∫⁻ y, (η ^ n) y s ∂κ x ≤
+        (a + b) ^ n * ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s := by
+      calc ∫⁻ y, (η ^ n) y s ∂κ x
+          ≤ ∫⁻ y, (a + b) ^ n * ∑ k ∈ Finset.range (n + 1), (κ ^ k) y s ∂κ x := lintegral_mono ih
+        _ = (a + b) ^ n * ∑ k ∈ Finset.range (n + 1), (κ ^ (k + 1)) x s := by
+          rw [lintegral_const_mul _ (Finset.measurable_sum _ fun k _ => (κ ^ k).measurable_coe hs),
+            lintegral_finsetSum _ fun k _ => (κ ^ k).measurable_coe hs]
+          refine congrArg _ (Finset.sum_congr rfl fun k _ => ?_)
+          rw [Nat.add_comm k 1, pow_add_apply_eq_lintegral _ _ _ _ hs, pow_one]
+        _ ≤ (a + b) ^ n * ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s := by
+          gcongr (a + b) ^ n * ?_
+          rw [Finset.sum_range_succ' _ (n + 1)]
+          exact le_self_add
+    calc a * (η ^ n) x s + b * ∫⁻ y, (η ^ n) y s ∂κ x
+        ≤ a * ((a + b) ^ n * ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s) +
+            b * ((a + b) ^ n * ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s) := by gcongr
+      _ = (a + b) ^ (n + 1) * ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s := by ring
+
+/-- A kernel `η` that holds with weight `a` and otherwise moves by `κ` with weight `b ≠ 0` is
+`φ`-irreducible exactly when `κ` is, for every measure `φ`: `η` reaches a set from `x` in some
+number of steps exactly when `κ` does. For `a = b = 1 / 2`, `η` is the lazy version of `κ`. -/
+theorem isIrreducible_iff_of_apply_eq_smul_dirac_add_smul {φ : Measure α} {κ η : Kernel α α}
+    {a b : ℝ≥0∞} (hb : b ≠ 0) (hη : ∀ x, η x = a • Measure.dirac x + b • κ x) :
+    IsIrreducible φ η ↔ IsIrreducible φ κ := by
+  simp only [isIrreducible_iff]
+  refine forall₃_congr fun A _ _ => forall_congr' fun x => ⟨fun ⟨n, hn⟩ => ?_, fun ⟨n, hn⟩ => ?_⟩
+  · have hsum :=
+      (pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x A).trans_lt' hn
+    rw [smul_apply, smul_eq_mul, CanonicallyOrderedAdd.mul_pos, _root_.sum_apply,
+      Finset.sum_pos_iff] at hsum
+    obtain ⟨-, k, -, hk⟩ := hsum
+    exact ⟨k, hk⟩
+  · refine ⟨n, lt_of_lt_of_le ?_
+      (pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x A)⟩
+    rw [smul_apply, smul_eq_mul]
+    exact ENNReal.mul_pos (pow_ne_zero n hb) hn.ne'
+
+/-- The lazy version of `κ` is `φ`-irreducible exactly when `κ` is, for every measure `φ` and
+every kernel `κ`: the lazy chain reaches a set from `x` in some number of steps exactly when the
+chain of `κ` does. -/
+@[simp]
+theorem isIrreducible_lazyKernel_iff {φ : Measure α} {κ : Kernel α α} :
+    IsIrreducible φ (lazyKernel κ) ↔ IsIrreducible φ κ :=
+  isIrreducible_iff_of_apply_eq_smul_dirac_add_smul (a := 2⁻¹) (b := 2⁻¹) (by simp)
+    fun x => by rw [lazyKernel_apply, smul_add]
+
+/-- The lazy version of a `φ`-irreducible kernel is `φ`-irreducible. -/
+instance isIrreducible_lazyKernel {φ : Measure α} {κ : Kernel α α} [IsIrreducible φ κ] :
+    IsIrreducible φ (lazyKernel κ) :=
+  isIrreducible_lazyKernel_iff.2 ‹_›
 
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
 

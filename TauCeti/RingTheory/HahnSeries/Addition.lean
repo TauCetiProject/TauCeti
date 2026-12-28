@@ -15,8 +15,9 @@ series. This file records that it sends `Finsupp.single a v` to the monomial
 `HahnSeries.single a v`, which reduces computations with finitely supported series, such as
 polynomial loops, to monomials.
 
-The coefficientwise scalar action also commutes with formation of a monomial, and Hahn series
-over coefficients without additive torsion have no additive torsion.
+The coefficientwise scalar action also commutes with formation of a monomial, truncation keeps the
+monomials below the cutoff, and Hahn series over coefficients without additive torsion have no
+additive torsion.
 -/
 
 public section
@@ -38,6 +39,14 @@ theorem TauCeti.hahnSeries_single_smul {Γ R V : Type*} [PartialOrder Γ] [Zero 
         SMulZeroClass.toZeroHom_apply]
 
 namespace HahnSeries
+
+/-- Truncating below `c` leaves a monomial of exponent less than `c` unchanged. -/
+theorem truncLT_single_of_lt {Γ R : Type*} [PartialOrder Γ] [DecidableLT Γ] [Zero R] {c i : Γ}
+    (h : i < c) (r : R) : truncLT c (single i r) = single i r := by
+  ext j
+  rcases eq_or_ne j i with rfl | hj
+  · simp [h]
+  · simp [coeff_single_of_ne hj]
 
 variable {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V] [Module R V]
 

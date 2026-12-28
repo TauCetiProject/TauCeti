@@ -11,9 +11,11 @@ public import Mathlib.MeasureTheory.VectorMeasure.IntegrationByParts
 /-!
 # Integration by parts on a finite horizon
 
-Continuous bounded-variation paths on a closed horizon satisfy the Stieltjes product rule
-with both endpoint terms. The integrals use `BoundedVariationOn.vectorMeasureIcc`, so they
-exclude an initial atom and require no assumptions on either path outside the horizon.
+On a dense order, continuous bounded-variation paths on a closed horizon satisfy the Stieltjes
+product rule with both endpoint terms. On an order with gaps the rule needs a correction, since
+continuous paths may have nonzero increments across a gap. The integrals use
+`BoundedVariationOn.vectorMeasureIcc`, so they exclude an initial atom and require no assumptions
+on either path outside the horizon.
 The formula holds on every subinterval of that same horizon, without reconstructing the
 integrator's measure at each observation time. It applies to general continuous bilinear
 pairings, including multiplication, scalar multiplication and inner products.
@@ -71,7 +73,7 @@ theorem setIntegral_Ioc_vectorMeasureIcc_eq_sub
   have hg' : EqOn g' g (Icc a b) := fun x hx ↦ IccExtend_of_mem hab _ hx
   rw [hf' hd, hg' hd, hf' hc, hg' hc] at h
   have hsub : Ioc c d ⊆ Ioc a b := Ioc_subset_Ioc hc.1 hd.2
-  simp only [vectorMeasureIcc_def,
+  simp only [vectorMeasureIcc_def, stieltjesMeasure_eq_vectorMeasure,
     VectorMeasure.restrict_restrict _ measurableSet_Ioc measurableSet_Ioc,
     inter_eq_left.mpr hsub]
   rw [← VectorMeasure.setIntegral_congr_fun (fun x hx ↦ hf' (Ioc_subset_Icc_self (hsub hx))),

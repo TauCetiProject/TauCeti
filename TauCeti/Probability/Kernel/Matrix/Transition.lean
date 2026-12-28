@@ -245,6 +245,13 @@ omit [Fintype S] in
 theorem transitionMatrix_id [DecidableEq S] : (Kernel.id : Kernel S S).transitionMatrix = 1 := by
   rw [transitionMatrix, toMatrix_id, Matrix.map_one _ NNReal.coe_zero NNReal.coe_one]
 
+omit [Fintype S] [MeasurableSingletonClass S] in
+/-- The zero kernel has the zero transition matrix. -/
+@[simp]
+theorem transitionMatrix_zero : (0 : Kernel S S).transitionMatrix = 0 := by
+  ext x y
+  simp
+
 /-- Composition of finite kernels is multiplication of real transition matrices, in transition
 order. -/
 @[simp]

@@ -12,17 +12,24 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
 /-!
-# Linear functionals bounded below on the nonnegative cone
+# One-sided bounds on linear functionals over a linearly ordered field
+
+A one-sided bound on a linear functional improves when the vectors it is tested at can be rescaled.
 
 Over a linearly ordered field `𝕜`, the nonnegative elements of an ordered `𝕜`-module are a cone:
 they are stable under multiplication by nonnegative scalars. A linear functional that is bounded
 below on this cone is therefore nonnegative on it, since a negative value at `w` would be scaled
 below any bound along the ray through `w`.
 
+A linear functional that is bounded above at the two multiples `±r⁻¹ • v` of a vector `v` is
+bounded in absolute value at `v`.
+
 ## Main results
 
 * `LinearMap.apply_nonneg_of_forall_le`: a linear functional bounded below on the nonnegative
   elements is nonnegative on them.
+* `LinearMap.abs_apply_le_mul_of_forall_smul_le`: a linear functional that is at most `C` at
+  `±r⁻¹ • v` is at most `C * r` in absolute value at `v`.
 -/
 
 public section
@@ -44,5 +51,16 @@ theorem apply_nonneg_of_forall_le {𝕜 V : Type*} [Field 𝕜] [LinearOrder �
   have hcancel : (u / ψ w + 1) * ψ w = u + ψ w := by
     field_simp [hneg.ne]
   linarith
+
+/-- A linear functional that is at most `C` at `c • v` for `c = ±r⁻¹` is at most `C * r` in
+absolute value at `v`. -/
+theorem abs_apply_le_mul_of_forall_smul_le {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid V] [Module 𝕜 V] (f : V →ₗ[𝕜] 𝕜) {v : V} {C r : 𝕜}
+    (hr : 0 < r) (h : ∀ c : 𝕜, |c| = r⁻¹ → f (c • v) ≤ C) : |f v| ≤ C * r := by
+  have h1 := h r⁻¹ (abs_of_pos (inv_pos.2 hr))
+  have h2 := h (-r⁻¹) (by rw [abs_neg, abs_of_pos (inv_pos.2 hr)])
+  rw [map_smul, smul_eq_mul, inv_mul_le_iff₀ hr] at h1
+  rw [map_smul, smul_eq_mul, neg_mul, ← mul_neg, inv_mul_le_iff₀ hr] at h2
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 end LinearMap

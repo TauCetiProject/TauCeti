@@ -12,9 +12,8 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.RingTheory.PowerSeries.Borel
+public import TauCeti.RingTheory.PowerSeries.CoeffProd
 import Mathlib.Data.Nat.Choose.Sum
-import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
-import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.MarkedPart
@@ -40,7 +39,8 @@ their connected components.
 
 The proof goes through ordered partitions. For power series `gᵢ` over any commutative semiring,
 `n! [Xⁿ] ∏ᵢ gᵢ` is the sum over all maps `f : Fin n → ι` of `∏ᵢ mᵢ! [X^mᵢ] gᵢ` with
-`mᵢ = #(f⁻¹ {i})` (`PowerSeries.factorial_mul_coeff_prod`), a consequence of the Leibniz rule.
+`mᵢ = #(f⁻¹ {i})` (`PowerSeries.factorial_mul_coeff_prod`).
+Grouping maps by their fibre sizes gives the multinomial coefficients in this formula.
 For `gᵢ = egf cᵢ` this is the labelled product of exponential generating functions. When the
 `gᵢ` have no constant term, only surjective maps contribute, and a surjection onto `Fin k` is a
 partition into `k` blocks with one of its `k!` labellings
@@ -75,8 +75,6 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
   `PowerSeries.log` (`TauCeti.log_eq_egf`) as exponential generating functions.
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
-* `PowerSeries.factorial_mul_coeff_prod`: over any commutative semiring, `n! [Xⁿ] ∏ᵢ gᵢ` is the
-  sum over the maps `f : Fin n → ι` of `∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #(f⁻¹ {i})`.
 * `PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition`: if `g(0) = 0`, then `n! [Xⁿ] gᵏ`
   is `k!` times the sum, over the partitions of `Fin n` into `k` blocks, of `∏_B #B! [X^#B] g`.
 * `PowerSeries.factorial_mul_coeff_subst_eq_sum_finpartition`: over any commutative ring, if
@@ -312,25 +310,6 @@ theorem rescale_egf (c : R) (a : ℕ → R) : rescale c (egf a) = egf fun n => c
   rw [coeff_rescale, coeff_egf, coeff_egf, mul_left_comm]
 
 omit [Algebra ℚ R] in
-/-- **Labelled products of power series.** For a finite family `g` of power series, `n!` times
-the coefficient of `Xⁿ` in `∏ᵢ gᵢ` is the sum over all maps `f : Fin n → ι` of
-`∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #f⁻¹ {i}`: the maps `f` are the ordered partitions of `Fin n` into
-possibly empty blocks indexed by `ι`. -/
-theorem _root_.PowerSeries.factorial_mul_coeff_prod {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (g : ι → R⟦X⟧) (n : ℕ) :
-    (n ! : R) * coeff n (∏ i, g i) =
-      ∑ f : Fin n → ι, ∏ i, ((#{j | f j = i})! : R) * coeff #{j | f j = i} (g i) := by
-  -- Group maps by their fibre sizes and cancel the factorials against the multinomial count.
-  have h := sum_piFinset_prod_card_filter_eq_sum_piAntidiag univ
-    (fun i m => (m ! : R) * coeff m (g i)) n
-  rw [Fintype.piFinset_univ] at h
-  rw [h, coeff_prod, ← sum_piAntidiag_eq_sum_finsuppAntidiag univ n
-    (fun m => ∏ i, coeff (m i) (g i)), mul_sum]
-  refine sum_congr rfl fun m hm => ?_
-  rw [prod_mul_distrib, ← mul_assoc, mul_comm (Nat.multinomial univ m : R),
-    ← Nat.cast_prod, ← Nat.cast_mul, Nat.multinomial_spec, (mem_piAntidiag.mp hm).1]
-
-omit [Algebra ℚ R] in
 /-- **Powers of power series without constant term.** If `g(0) = 0`, then `n!` times the
 coefficient of `Xⁿ` in `gᵏ` is `k!` times the sum, over the partitions `P` of `Fin n` into
 exactly `k` blocks, of `∏ B ∈ P.parts, gₘ` with `m = #B` and `gₘ = m! [Xᵐ] g`. -/
@@ -371,7 +350,7 @@ theorem _root_.Finset.factorial_card_mul_coeff_egf_pow {α : Type*} [DecidableEq
     (c : ℕ → R) (hc : c 0 = 0) (k : ℕ) :
     ((#s)! : R) * coeff #s (egf c ^ k) =
       k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B := by
-  rw [sum_finpartition_prod_eq_sum_finpartition_fin, factorial_mul_coeff_egf_pow c hc]
+  rw [sum_finpartition_card_parts_eq_prod_eq_sum_fin, factorial_mul_coeff_egf_pow c hc]
 
 /-- **Reading off a count from the exponential formula with `k` blocks.** If `c 0 = 0` and the
 sequence `a` satisfies `k! egf a = (egf c)^k`, then for every finite set `s` the sum, over the
@@ -411,7 +390,7 @@ theorem _root_.Finset.sum_finpartition_prod_eq_blockProductSum [CommSemiring R] 
     [DecidableEq α] (s : Finset α) (c : ℕ → R) :
     ∑ P : Finpartition s, ∏ B ∈ P.parts, c #B = blockProductSum c #s := by
   simpa only [one_mul, blockProductSum_def] using
-    sum_finpartition_mul_prod_eq_sum_finpartition_fin s c (fun _ => 1)
+    s.sum_finpartition_mul_prod_eq_sum_fin (fun _ => (1 : R)) c
 
 /-- A ring homomorphism maps the block-product sum of a weight sequence to that of the image
 sequence. -/
@@ -453,7 +432,7 @@ theorem _root_.Finset.sum_finpartition_mul_prod_eq_factorial_mul_coeff_subst [Co
     sum_finpartition_eq_sum_range_card_parts]
   refine sum_congr rfl fun k _ => ?_
   simp only [factorial_mul_coeff_egf]
-  rw [← sum_finpartition_prod_eq_sum_finpartition_fin, mul_sum]
+  rw [← sum_finpartition_card_parts_eq_prod_eq_sum_fin, mul_sum]
   exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
 
 /-- **The compositional formula** (Stanley, *Enumerative Combinatorics*, vol. 2, Theorem 5.1.4). If

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.RingTheory.AdicCompletion.Pow
 public import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
 
 /-!
 # Henselianity of nonarchimedean local fields
@@ -29,6 +30,8 @@ root congruent to it modulo `𝓂[K] ^ (n + 1)`.
 * `TauCeti.isAdicComplete_maximalIdeal_pow_succ`: the integer ring is complete for the adic
   topology of each positive power of its maximal ideal, hence Henselian at it through Mathlib's
   `IsAdicComplete.henselianRing`.
+* `ValuativeExtension.of_isNonarchimedeanLocalField`: the valuations in any extension of
+  nonarchimedean local fields are compatible.
 -/
 
 public section
@@ -64,5 +67,11 @@ positive power of its maximal ideal, because the `𝓂[K] ^ (n + 1)`-adic filtra
 instance isAdicComplete_maximalIdeal_pow_succ (n : ℕ) :
     IsAdicComplete (𝓂[K] ^ (n + 1)) 𝒪[K] :=
   IsAdicComplete.pow n.succ_ne_zero
+
+/-- The valuations in any extension `L/K` of nonarchimedean local fields are compatible. -/
+theorem _root_.ValuativeExtension.of_isNonarchimedeanLocalField (L : Type*) [Field L]
+    [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L] :
+    ValuativeExtension K L :=
+  .of_finite_residueField K L
 
 end TauCeti

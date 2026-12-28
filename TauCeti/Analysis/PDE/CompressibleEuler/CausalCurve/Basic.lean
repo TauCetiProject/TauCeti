@@ -24,6 +24,9 @@ on them, and the existence of straight causal curves near a point.
 * `TauCeti.CompressibleEuler.IsCausalCurve.union`: concatenation of causal curves.
 * `TauCeti.CompressibleEuler.isCausalCurve_of_forall_Icc`: a curve which is causal on every compact
   subinterval is causal.
+* `TauCeti.CompressibleEuler.IsCausalCurve.mono_cone` and
+  `TauCeti.CompressibleEuler.IsPastCausalCurve.mono_cone`: causal curves stay causal for wider
+  cones.
 * `TauCeti.CompressibleEuler.exists_isPastCausalCurve_add_smul` and
   `TauCeti.CompressibleEuler.exists_isCausalCurve_Icc_add_smul`: let the cone field be continuous at
   `p` within `D`. Then a velocity in the open cone at `p` gives a causal segment in `D` which ends
@@ -70,6 +73,24 @@ theorem IsCausalCurve.congr (hx : IsCausalCurve κ D J x) (h : EqOn y x J) :
   · filter_upwards [hx.ae_norm_sub_le] with t ht htJ
     rw [derivWithin_congr h (h htJ), h htJ]
     exact ⟨(ht htJ).1.congr h (h htJ), (ht htJ).2⟩
+
+/-- **Wider cones.** A causal curve stays causal for a cone field whose round cones contain those of
+the original field: `(c', v')` contains the cone `(c, v)` when `c + ‖v - v'‖ ≤ c'`. -/
+theorem IsCausalCurve.mono_cone {κ' : ℝ × E → ℝ × E} (hx : IsCausalCurve κ D J x)
+    (h : ∀ q ∈ D, (κ q).1 + ‖(κ q).2 - (κ' q).2‖ ≤ (κ' q).1) : IsCausalCurve κ' D J x := by
+  refine ⟨hx.ordConnected, hx.mem, hx.locallyLipschitzOn, ?_⟩
+  filter_upwards [hx.ae_norm_sub_le] with t ht htJ
+  obtain ⟨hd, hw⟩ := ht htJ
+  refine ⟨hd, (norm_sub_le_norm_sub_add_norm_sub _ (κ (t, x t)).2 _).trans ?_⟩
+  linarith [h _ (hx.mem t htJ)]
+
+/-- **Wider cones.** A past causal curve stays a past causal curve for a cone field whose round
+cones contain those of the original field: `(c', v')` contains the cone `(c, v)` when
+`c + ‖v - v'‖ ≤ c'`. -/
+theorem IsPastCausalCurve.mono_cone {κ' : ℝ × E → ℝ × E} {p : ℝ × E}
+    (hx : IsPastCausalCurve κ D p J x) (h : ∀ q ∈ D, (κ q).1 + ‖(κ q).2 - (κ' q).2‖ ≤ (κ' q).1) :
+    IsPastCausalCurve κ' D p J x :=
+  ⟨hx.toIsCausalCurve.mono_cone h, hx.isGreatest, hx.apply_fst⟩
 
 /-- The part of a causal curve in `D` before one of its times `t` is a past causal curve ending at
 `(t, x t)`. -/

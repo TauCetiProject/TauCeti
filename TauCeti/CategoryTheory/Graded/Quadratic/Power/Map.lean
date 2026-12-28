@@ -44,6 +44,20 @@ theorem map_step (n : ℕ) (i j x : ι) (a : V x j) (b : Power R V n i x) :
   rw [map, lift_step, LinearMap.comp_apply, LinearMap.compl₂_apply]
 
 @[simp]
+theorem map_prepend (n : ℕ) (i j x : ι) (a : V i x) (t : Power R V n x j) :
+    map f F (n + 1) i j (prepend n j a t) =
+      prepend n (f j) (F i x a) (map f F n x j t) := by
+  induction n generalizing j with
+  | zero =>
+    obtain ⟨b, rfl⟩ := (arrow (V := V) (i := x) (j := j) R).surjective t
+    simp
+  | succ n ih =>
+    induction t using step_induction_on with
+    | zero => simp
+    | add _ _ h k => simp only [map_add, h, k]
+    | cons y b t => simp only [prepend_step, map_step, ih]
+
+@[simp]
 theorem map_id (n : ℕ) (i j : ι) :
     map id (fun i j => LinearMap.id (M := V i j) (R := R)) n i j = LinearMap.id := by
   apply word_ext

@@ -20,6 +20,8 @@ The projective dimension of an object `Y` is at most that of an object `X`, poss
 different abelian category, exactly when every bound `HasProjectiveDimensionLT X n` implies the
 same bound on `Y` (`CategoryTheory.projectiveDimension_le_projectiveDimension_iff`). This compares
 projective dimensions degree by degree without unfolding their definition as an infimum.
+`CategoryTheory.projectiveDimension_le_of_forall_lt` gives a bound from the strict bounds
+in every natural degree above it.
 
 A fully faithful exact functor preserving projectives, out of an abelian category with enough
 projectives, preserves and reflects strict projective-dimension bounds
@@ -62,6 +64,13 @@ open CategoryTheory Limits
 namespace CategoryTheory
 
 variable {C : Type*} [Category* C] [Abelian C]
+
+/-- Bound the projective dimension by checking every natural degree above the bound. -/
+theorem projectiveDimension_le_of_forall_lt
+    {X : C} {m : WithBot ℕ∞} (h : ∀ n : ℕ, m < n → HasProjectiveDimensionLT X n) :
+    projectiveDimension X ≤ m := by
+  unfold projectiveDimension
+  exact sInf_le h
 
 /-- The projective dimension of `Y` is at most that of `X` exactly when every bound on the
 projective dimension of `X` is also a bound for `Y`. The objects may lie in different abelian

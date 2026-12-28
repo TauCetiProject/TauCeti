@@ -38,7 +38,8 @@ graded pieces.
 
 * `DerivedCategory.spectralSequenceFirstPageXIso`: the objects of the first page, and
   `DerivedCategory.spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom`: their
-  naturality in `X`.
+  naturality in `X`, also read through an identification of `H.shift p` on objects in degree `0`
+  (`DerivedCategory.spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_trans_hom`).
 * `DerivedCategory.spectralSequenceFirstPageXIso_inv_comp_EInftyToAbutment`: for `X ≥ 0`, the
   edge morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ (H.shift n).obj X` from the bottom row is `H.shift n`
   applied to the map `H⁰(X)[0] ≅ τ_{≥0} τ_{<1} X ≅ τ_{<1} X ⟶ X`.
@@ -98,6 +99,26 @@ lemma spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom {X X' : De
     ← H.shiftIso_hom_naturality]
   simp only [← Functor.map_comp_assoc, truncGETruncLTIsoSingleFunctor_hom_naturality_assoc]
   simp
+
+open Triangulated.TStructure in
+/-- The first page read through an identification `e` of `H.shift p` on objects in degree `0`
+with a functor `Φ` is natural in `X`: the morphism of spectral sequences induced by
+`f : X ⟶ X'` is, at `(p, q)`, the value of `Φ` on `Hᵠ(f)`. -/
+@[reassoc]
+lemma spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_trans_hom
+    {Φ : C ⥤ A} {X X' : DerivedCategory C} (f : X ⟶ X') (p q : ℤ)
+    (e : singleFunctor C 0 ⋙ H.shift p ≅ Φ) :
+    spectralSequencePageXMap coreE₂Cohomological
+        ((Triangulated.SpectralObject.mapHomologicalFunctorFunctor H EInt).map
+          (TStructure.t.spectralObjectFunctor.map f)) 2 le_rfl ⟨p, q⟩ ≫
+        (spectralSequenceFirstPageXIso H X' p q ≪≫ e.app _).hom =
+      (spectralSequenceFirstPageXIso H X p q ≪≫ e.app _).hom ≫
+        Φ.map ((homologyFunctor C q).map f) := by
+  have he := e.hom.naturality ((homologyFunctor C q).map f)
+  simp only [Functor.comp_map] at he
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.app_hom, Iso.app_hom,
+    reassoc_of% spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom, Category.assoc,
+    he]
 
 /-- `spectralSequenceFirstPageXIso` with the total degree `p + q` replaced by any `n = p + q`. -/
 private lemma spectralSequenceFirstPageXIso_eq (p q n : ℤ) (hn : n = p + q) :

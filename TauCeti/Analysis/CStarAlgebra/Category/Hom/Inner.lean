@@ -40,6 +40,8 @@ the inner product is not one either; statements introduce it with `letI`.
 * `TauCeti.IsOrthogonalSum.homOrthonormalBasis`: the orthonormal basis given by the copies of `z` in
   an orthogonal decomposition.
 * `TauCeti.IsOrthogonalSum.finrank_hom`: the dimension of `z ⟶ X` is the number of copies of `z`.
+* `TauCeti.IsOrthogonalSum.isOrthogonalSum_orthonormalBasis`: orthonormal bases of the spaces
+  `t k ⟶ X`, for representatives `t k` of the summands, form an orthogonal decomposition of `X`.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum_orthonormalBasis`: with unitary splittings and
   finite-dimensional `End X`, every orthonormal basis of `z ⟶ X` arises from an orthogonal
   decomposition of `X`.
@@ -260,6 +262,37 @@ theorem finrank_hom : Module.finrank ℂ (z ⟶ X) = Nat.card {i // Nonempty (z 
   choose u hu using fun i : {i // Nonempty (z ≅ s i)} ↦ i.property.some.exists_isUnitary
   rw [Nat.card_eq_fintype_card]
   exact Module.finrank_eq_card_basis (h.homOrthonormalBasis hz hs hu).toBasis
+
+include h in
+/-- **Orthonormal bases assemble to an orthogonal decomposition.** Let `X` be the orthogonal sum of
+objects `s i`, each isomorphic to a member of a finite family `t` of objects with scalar
+endomorphisms and no nonzero arrows between distinct members. The arrows of any orthonormal bases
+`b k` of the spaces `t k ⟶ X` exhibit `X` as the orthogonal sum of copies of the `t k`. -/
+theorem isOrthogonalSum_orthonormalBasis {κ : Type*} [Fintype κ] {t : κ → C}
+    (ht : ∀ k, Function.Bijective (algebraMap ℂ (End (t k)))) (o : HomOrthogonal t)
+    (hst : ∀ i, ∃ k, Nonempty (t k ≅ s i)) {n : κ → Type*} [∀ k, Fintype (n k)]
+    (b : ∀ k, letI := homInnerProductSpace X (ht k); OrthonormalBasis (n k) ℂ (t k ⟶ X)) :
+    letI := fun k ↦ homInnerProductSpace X (ht k)
+    IsOrthogonalSum (s := fun p : Σ k, n k ↦ t p.1) fun p ↦ b p.1 p.2 := by
+  let := fun k ↦ homInnerProductSpace X (ht k)
+  have hb (k : κ) := (orthonormal_iff (ht k)).1 (b k).orthonormal
+  refine ⟨fun p ↦ (hb p.1).1 p.2, ?_, ?_⟩
+  · rintro ⟨k, i⟩ ⟨l, j⟩ hij
+    by_cases hkl : k = l
+    · subst hkl
+      exact (hb k).2 fun h ↦ hij (congrArg (Sigma.mk k) h)
+    · exact o.eq_zero hkl _
+  · rw [Fintype.sum_sigma]
+    -- The sum of the projections acts as the identity on arrows out of each `t k`.
+    have ht' (k : κ) (f : t k ⟶ X) : f ≫ ∑ l, ∑ j, dagger (b l j) ≫ b l j = f := by
+      rw [Preadditive.comp_sum, Finset.sum_eq_single k (fun l _ hl ↦ ?_) (by simp),
+        comp_sum_dagger_comp_orthonormalBasis_eq_self (ht k) (b k)]
+      simp [Preadditive.comp_sum, reassoc_of% o.eq_zero hl.symm (f ≫ dagger (b l _))]
+    have hv (i : ι) : v i ≫ ∑ l, ∑ j, dagger (b l j) ≫ b l j = v i := by
+      obtain ⟨k, ⟨e⟩⟩ := hst i
+      rw [← cancel_epi e.hom, ← Category.assoc, ht']
+    rw [← Category.id_comp (∑ l, _), ← h.sum_dagger_comp, Preadditive.sum_comp]
+    simp only [Category.assoc, hv]
 
 end IsOrthogonalSum
 

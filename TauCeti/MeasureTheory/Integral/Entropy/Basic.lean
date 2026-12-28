@@ -18,9 +18,9 @@ Defines the entropy `Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)`.
 Entropy is nonnegative for an a.e. nonnegative function under a probability measure, assuming
 integrability of the function and its `x log x` transform. By strict convexity of `x log x`, it
 vanishes exactly when the function equals its mean almost everywhere. The file also gives formulas
-for constants, Dirac measures, and scaling the measure, and proves entropy invariance under
-measure-preserving maps. Entropy is continuous under dominated pointwise convergence of
-nonnegative functions when the bound and its `x log x` transform are integrable.
+for constants, Dirac measures, indicators of measurable sets, and scaling the measure, and proves
+entropy invariance under measure-preserving maps. Entropy is continuous under dominated pointwise
+convergence of nonnegative functions when the bound and its `x log x` transform are integrable.
 
 ## Main results
 
@@ -128,6 +128,17 @@ theorem entropy_eq_zero_of_subsingleton {α : Type*} [MeasurableSpace α] [Subsi
 theorem entropy_dirac {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (a : α) (g : α → ℝ) : entropy (dirac a) g = 0 := by
   simp [entropy_def]
+
+/-- The indicator of a measurable set `s` has entropy `-μ(s) log μ(s)`. For `μ s = ∞`, the real
+projection and the entropy are zero. -/
+@[simp]
+theorem entropy_indicator_one {α : Type*} [MeasurableSpace α] (μ : Measure α) {s : Set α}
+    (hs : MeasurableSet s) :
+    entropy μ (s.indicator 1) = -(μ.real s * Real.log (μ.real s)) := by
+  have hlog : (fun x ↦ s.indicator (1 : α → ℝ) x * Real.log (s.indicator 1 x)) = fun _ ↦ 0 := by
+    funext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  rw [entropy_def, hlog, integral_zero, integral_indicator_one hs, zero_sub]
 
 /-- Scaling a measure by `c` scales entropy by `c.toReal` and subtracts the scaled integral of
 `g` times `Real.log c.toReal`. For `c = ∞`, the real projection and the entropy are zero. -/

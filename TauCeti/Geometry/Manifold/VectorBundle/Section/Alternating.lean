@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
+import TauCeti.Data.Finset.Update
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -926,39 +927,26 @@ tensorial: its value at `x` depends only on the values of the input sections at 
 theorem alternatingMap_apply_eq_of_forall_apply_eq {ι : Type*} [Finite ι] (Φ : Alt[ι])
     {s s' : ι → Cₛ^n⟮I; F, V⟯} {x : M} (h : ∀ i, s i x = s' i x) : Φ s x = Φ s' x := by
   classical
-  cases nonempty_fintype ι
-  -- Update the entries of `s` to those of `s'` over a growing subset `q : Finset ι`.
-  suffices ∀ q : Finset ι, Φ (fun i ↦ if i ∈ q then s' i else s i) x = Φ s x by
-    simpa using (this Finset.univ).symm
-  intro q
-  induction q using Finset.induction_on with
-  | empty => simp
-  | @insert j q hj ih =>
-    let w : ι → Cₛ^n⟮I; F, V⟯ := fun i ↦ if i ∈ q then s' i else s i
-    have hw : (fun i ↦ if i ∈ insert j q then s' i else s i) = update w j (s' j) := by
-      ext i; by_cases hij : i = j <;> simp_all [w]
-    have hself : update w j (s j) = w := by ext i; by_cases hij : i = j <;> simp_all [w]
-    -- Apply single-slot tensoriality in slot `j` with the remaining slots fixed to `w`.
-    let Ψ : (Π y : M, V y) → ℝ := fun u ↦
-      if hu : CMDiff n (T% u) then Φ (update w j ⟨u, hu⟩) x else 0
-    have hΨ_eq (t : Cₛ^n⟮I; F, V⟯) : Ψ t = Φ (update w j t) x := by
-      have ht : (⟨t, t.contMDiff⟩ : Cₛ^n⟮I; F, V⟯) = t := ext fun _ ↦ rfl
-      simp [Ψ, t.contMDiff, ht]
-    have hstep : Φ (update w j (s' j)) x = Φ (update w j (s j)) x := by
-      rw [← hΨ_eq, ← hΨ_eq]
-      refine TauCeti.Manifold.eq_of_contMDiff_tensorial (G := F) (W := V) Ψ x
-        (fun {u₁ u₂} hu₁ hu₂ ↦ ?_) (fun {f u} hf hu ↦ ?_)
-        (s' j).contMDiff (s j).contMDiff (h j).symm
-      · have hsum : CMDiff n (T% (u₁ + u₂)) := (⟨u₁, hu₁⟩ + ⟨u₂, hu₂⟩ : Cₛ^n⟮I; F, V⟯).contMDiff
-        simp only [Ψ, hu₁, hu₂, hsum, ↓reduceDIte]
-        exact congr($(Φ.map_update_add w j ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩) x)
-      · have hsm : CMDiff n (T% (f • u)) := hf.smul_section hu
-        let gf : C^n⟮I, M; ℝ⟯ := ⟨f, hf⟩
-        have hsm_eq : gf • (⟨u, hu⟩ : Cₛ^n⟮I; F, V⟯) = ⟨f • u, hsm⟩ := by
-          ext y; rw [smul_apply]; simp [gf]
-        simp only [Ψ, hu, hsm, ↓reduceDIte, ← hsm_eq]
-        exact congr($(Φ.map_update_smul w j gf ⟨u, hu⟩) x)
-    rw [hw, hstep, hself, ih]
+  -- Change the entries of `s` to those of `s'` one slot at a time.
+  refine Function.apply_eq_apply_of_forall_update_eq_update (F := fun s ↦ Φ s x) fun w j ↦ ?_
+  -- Apply single-slot tensoriality in slot `j` with the remaining slots fixed to `w`.
+  let Ψ : (Π y : M, V y) → ℝ := fun u ↦
+    if hu : CMDiff n (T% u) then Φ (update w j ⟨u, hu⟩) x else 0
+  have hΨ_eq (t : Cₛ^n⟮I; F, V⟯) : Ψ t = Φ (update w j t) x := by
+    have ht : (⟨t, t.contMDiff⟩ : Cₛ^n⟮I; F, V⟯) = t := ext fun _ ↦ rfl
+    simp [Ψ, t.contMDiff, ht]
+  rw [← hΨ_eq, ← hΨ_eq]
+  refine TauCeti.Manifold.eq_of_contMDiff_tensorial (G := F) (W := V) Ψ x
+    (fun {u₁ u₂} hu₁ hu₂ ↦ ?_) (fun {f u} hf hu ↦ ?_) (s j).contMDiff (s' j).contMDiff (h j)
+  · have hsum : CMDiff n (T% (u₁ + u₂)) := (⟨u₁, hu₁⟩ + ⟨u₂, hu₂⟩ : Cₛ^n⟮I; F, V⟯).contMDiff
+    simp only [Ψ, hu₁, hu₂, hsum, ↓reduceDIte]
+    exact congr($(Φ.map_update_add w j ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩) x)
+  · have hsm : CMDiff n (T% (f • u)) := hf.smul_section hu
+    let gf : C^n⟮I, M; ℝ⟯ := ⟨f, hf⟩
+    have hsm_eq : gf • (⟨u, hu⟩ : Cₛ^n⟮I; F, V⟯) = ⟨f • u, hsm⟩ := by
+      ext y; rw [smul_apply]; simp [gf]
+    simp only [Ψ, hu, hsm, ↓reduceDIte, ← hsm_eq]
+    exact congr($(Φ.map_update_smul w j gf ⟨u, hu⟩) x)
 
 /-- The continuous alternating map on the fibre `V x` induced by a `C^n(M)`-multilinear
 alternating map `Φ` on global `C^n` sections: read `Φ` on the model space `F` via

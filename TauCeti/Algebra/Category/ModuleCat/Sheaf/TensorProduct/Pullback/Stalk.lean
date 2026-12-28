@@ -23,6 +23,8 @@ coherence for these structures is developed in `Pullback/Composition.lean`.
 * `SheafOfModules.pullback_δ_stalk` computes the linear stalk map of the tensor comparison.
 * `SheafOfModules.isIso_pullback_δ` and `SheafOfModules.pullbackBraided` give invertibility
   of the comparison and the strong symmetric monoidal structure.
+* `SheafOfModules.pullback_μ_app_tmul_unit`: the inverse tensor map `f^* M ⊗ f^* N ⟶ f^* (M ⊗ N)`
+  sends the tensor of the pullbacks of two sections to the pullback of their tensor.
 -/
 
 public section
@@ -186,5 +188,25 @@ from the pullback of the structure sheaf to the structure sheaf. -/
 theorem pullback_ε :
     Functor.LaxMonoidal.ε (pullback.{u} φ) = inv (pullbackObjUnitToUnit φ) := by
   simp only [← Functor.Monoidal.inv_η, pullback_η]
+
+/-- On sections over the preimage of an open `U`, the tensor map `f^* M ⊗ f^* N ⟶ f^* (M ⊗ N)`
+of strong monoidal pullback sends the tensor of the adjunction-unit images of two sections over
+`U` to the adjunction-unit image of their tensor. -/
+theorem pullback_μ_app_tmul_unit (M N : SheafOfModules.{u} (ringCatSheaf 𝒪X)) (U : (Opens X)ᵒᵖ)
+    (m : M.val.obj U) (n : N.val.obj U) :
+    (Functor.LaxMonoidal.μ (pullback.{u} φ) M N).val.app ((Opens.map f).op.obj U)
+        ((Functor.LaxMonoidal.μ (SheafOfModules.forget (ringCatSheaf 𝒪Y))
+          ((pullback φ).obj M) ((pullback φ).obj N)).app ((Opens.map f).op.obj U)
+            (((pullbackPushforwardAdjunction φ).unit.app M).val.app U m ⊗ₜ[𝒪Y.obj.obj
+              ((Opens.map f).op.obj U)]
+                ((pullbackPushforwardAdjunction φ).unit.app N).val.app U n)) =
+      ((pullbackPushforwardAdjunction φ).unit.app (M ⊗ N)).val.app U
+        ((Functor.LaxMonoidal.μ (SheafOfModules.forget (ringCatSheaf 𝒪X)) M N).app U
+          (m ⊗ₜ[𝒪X.obj.obj U] n)) := by
+  rw [← pullback_δ_app_unit_tmul]
+  exact congrArg (fun g ↦ g.val.app ((Opens.map f).op.obj U)
+    (((pullbackPushforwardAdjunction φ).unit.app (M ⊗ N)).val.app U
+      ((Functor.LaxMonoidal.μ (SheafOfModules.forget (ringCatSheaf 𝒪X)) M N).app U
+        (m ⊗ₜ[𝒪X.obj.obj U] n)))) (Functor.Monoidal.δ_μ (pullback.{u} φ) M N)
 
 end SheafOfModules

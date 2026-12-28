@@ -111,7 +111,7 @@ theorem sum_finpartition_prod_X_eq_partialBell {α : Type*} [DecidableEq α] (s 
     (k : ℕ) :
     ∑ P ∈ (univ : Finset (Finpartition s)).filter (fun P ↦ P.parts.card = k),
         ∏ B ∈ P.parts, (X B.card : MvPolynomial ℕ R) = partialBell R s.card k := by
-  rw [sum_finpartition_prod_eq_sum_finpartition_fin, partialBell_def]
+  rw [sum_finpartition_card_parts_eq_prod_eq_sum_fin, partialBell_def]
 
 /-- `B_{n+1,0} = 0`: a nonempty set has no partition into zero blocks. -/
 @[simp]

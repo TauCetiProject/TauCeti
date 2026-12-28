@@ -68,6 +68,14 @@ lemma locallyFiniteSum_apply (c : ι → locallyFinsupp X Y)
     locallyFiniteSum c hc x = ∑ᶠ j, c j x :=
   (rfl)
 
+/-- Over a finite index type the locally finite sum agrees with the ordinary sum. -/
+lemma locallyFiniteSum_eq_sum [Fintype ι] (c : ι → locallyFinsupp X Y)
+    (hc : LocallyFinite fun j ↦ (c j).support) :
+    locallyFiniteSum c hc = ∑ j, c j := by
+  ext x
+  simp only [locallyFiniteSum_apply, finsum_eq_sum_of_fintype,
+    locallyFinsuppWithin.coe_sum, Finset.sum_apply]
+
 /-- At each point, only finitely many members of a family with locally finite supports are
 nonzero. -/
 lemma finite_support_apply (c : ι → locallyFinsupp X Y)

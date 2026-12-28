@@ -55,6 +55,12 @@ theorem mem_toPreAbstractSimplicialComplex {ι : Type*} {K : AbstractSimplicialC
     {σ : Finset ι} : σ ∈ K.toPreAbstractSimplicialComplex ↔ σ ∈ K :=
   Iff.rfl
 
+/-- An abstract simplicial complex on an infinite vertex type has infinitely many faces, since every
+vertex is a face. -/
+theorem infinite_faces {ι : Type*} [Infinite ι] (K : AbstractSimplicialComplex ι) :
+    K.faces.Infinite :=
+  Set.infinite_of_injective_forall_mem Finset.singleton_injective K.singleton_mem
+
 end AbstractSimplicialComplex
 
 namespace PreAbstractSimplicialComplex
