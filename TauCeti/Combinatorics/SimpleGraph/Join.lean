@@ -89,6 +89,6 @@ variable (V W) in
 on its two sides. -/
 theorem compl_completeBipartiteGraph :
     (completeBipartiteGraph V W)ᶜ = (⊤ : SimpleGraph V) ⊕g (⊤ : SimpleGraph W) := by
-  ext (v | w) (v' | w') <;> simp
+  simpa [join_def] using compl_join (⊥ : SimpleGraph V) (⊥ : SimpleGraph W)
 
 end SimpleGraph

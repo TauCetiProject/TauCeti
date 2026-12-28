@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Chordal.Basic
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.Join
 import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
@@ -96,12 +97,10 @@ theorem chromaticNumber_pentagonTriangle : pentagonTriangle.chromaticNumber = 3 
 
 /-- The disjoint union of a pentagon and a triangle has clique number three. -/
 theorem cliqueNum_pentagonTriangle : pentagonTriangle.cliqueNum = 3 := by
-  -- the triangle is a clique, and no clique is larger than the chromatic number
-  have ht : pentagonTriangle.IsClique ↑({.inr 0, .inr 1, .inr 2} : Finset (Fin 5 ⊕ Fin 3)) := by
-    simp [isClique_insert]
-  have hle := cliqueNum_le_chromaticNumber (G := pentagonTriangle)
-  rw [chromaticNumber_pentagonTriangle] at hle
-  exact le_antisymm (by exact_mod_cast hle) (by simpa using ht.card_le_cliqueNum)
+  -- a three-colouring and the inclusion of the triangle make it homomorphically equivalent to `K₃`
+  obtain ⟨c⟩ := chromaticNumber_le_iff_colorable.1 chromaticNumber_pentagonTriangle.le
+  simpa [completeGraph_eq_top, cliqueNum_top] using
+    cliqueNum_eq_of_hom_of_hom c (Embedding.sumInr (G := cycleGraph 5)).toHom
 
 /-- The disjoint union of a pentagon and a triangle has `χ = ω` and is not perfect: the
 pentagon is an induced subgraph. -/
