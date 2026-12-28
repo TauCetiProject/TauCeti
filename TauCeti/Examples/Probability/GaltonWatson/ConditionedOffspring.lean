@@ -13,6 +13,7 @@ import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
 import TauCeti.Probability.Distributions.Sums
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 import TauCeti.Probability.GaltonWatson.OffspringSum.LowerBound
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Topology.UnitInterval.Half
@@ -58,14 +59,11 @@ private theorem ofReal_natCast_mul_half_pow_mul (c a b : ℕ) :
 
 /-! ### Geometric offspring -/
 
-@[simp]
 theorem offspringMean_geometricMeasure_half : (geometricMeasure half).offspringMean = 1 := by
-  rw [offspringMean_def, Probability.lintegral_cast_geometricMeasure]
   norm_num
 
-@[simp]
 theorem offspringSpan_geometricMeasure_half : (geometricMeasure half).offspringSpan = 1 :=
-  Nat.dvd_one.1 (offspringSpan_dvd (by simp [geometricMeasure_half_singleton]))
+  offspringSpan_geometricMeasure unitInterval.half_ne_zero unitInterval.half_ne_one
 
 /-- The sum of `n + 1` geometric offspring numbers of parameter `½` is `k` with probability
 `(n + k).choose n / 2 ^ (n + k + 1)`. -/

@@ -88,7 +88,8 @@ example : Tendsto (fun j : ℕ ↦ (geometricMeasure half).sizeConditionedLaw (j
       rw [Probability.geometricMeasure_half_singleton]
       exact (pow_lt_one₀ zero_le ENNReal.one_half_lt_one two_ne_zero).ne)
     (by simp)
-  simpa [degreesOffSubtree_cherry, Probability.geometricMeasure_half_singleton] using h
+  simpa [degreesOffSubtree_cherry, Probability.geometricMeasure_half_singleton,
+    offspringSpan_geometricMeasure_half] using h
 
 -- A critical law of infinite variance.
 example : Tendsto (fun j : ℕ ↦ heavyLaw.sizeConditionedLaw (j + 1)

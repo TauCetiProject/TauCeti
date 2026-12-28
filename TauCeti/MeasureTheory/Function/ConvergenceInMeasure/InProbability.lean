@@ -25,6 +25,8 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 
 ## Main results
 
+* `Filter.Tendsto.tendstoInProbability_const`: a convergent family of constants converges in
+  probability.
 * `TauCeti.TendstoInProbability.of_dist_le`: domination by a family that converges in probability.
 * `TauCeti.TendstoInProbability.continuousAt_comp`: continuous mapping at a constant.
 * `TauCeti.TendstoInProbability.prodMk`, `TauCeti.TendstoInProbability.add`,
@@ -73,6 +75,13 @@ namespace TauCeti
 
 variable {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
   {l : Filter ι}
+
+/-- If the constants `c i` converge to `a`, then they converge to `a` in probability, as constant
+functions. -/
+theorem _root_.Filter.Tendsto.tendstoInProbability_const {E : Type*} [PseudoMetricSpace E]
+    {c : ι → E} {a : E} (hc : Tendsto c l (𝓝 a)) :
+    TendstoInProbability μ (fun i _ ↦ c i) l a :=
+  .of_tendsto_center hc fun ε hε ↦ by simpa [hε.not_ge] using tendsto_const_nhds
 
 /-- **Domination.** If `Y i → b` in probability and, eventually along `l`, almost surely `X i` is
 at most as far from `a` as `Y i` is from `b`, then `X i → a` in probability. -/
