@@ -371,9 +371,8 @@ private theorem ends_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 
     hB.continuous (hv.differentiable (by simp)) hBv hfold
   exact ⟨ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm),
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm),
-    finrank_ker_eq_one_of_tendsto_inv_norm_smul (.of_forall hne)
-      (.of_forall fun s ↦ by rw [hBv, neg_neg])
-      ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he hker,
+    finrank_ker_eq_one_of_fold (.of_forall hne) (.of_forall fun s ↦ by rw [hBv, neg_neg])
+      hfold.2 hfold' htop he hker,
     hv0, hexp⟩
 
 /-- **The solutions met by `W_u` at its two ends.** Along a trajectory with a nondegenerate end at
@@ -555,9 +554,7 @@ theorem index_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v
   -- the dimension of the stable space at the fold end, and the count of eigenvalues there
   have hdimS := finrank_squareIntegrableSolutionsOn_Ioi_of_not_isBigO_exp hB.continuous hB₀ htop
     hk.le hv0 hexp
-  have hcount := hB₀.finrank_pointSpectralSubspace_add_finrank_pointSpectralSubspace_compl (Iio 0)
-  rw [compl_Iio, ← insert_Ioi, Module.End.finrank_pointSpectralSubspace_insert_zero (lt_irrefl 0),
-    hk] at hcount
+  have hcount := hB₀.finrank_pointSpectralSubspace_Iio_zero_add_finrank_ker_add_Ioi_zero
   rw [index_eq_finrank_add_finrank_sub_finrank hB hD hU hS hUS
     (finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity q hv hne hc hB
       hBsymm hBv hfold hfold' he htop hker hbot hinj hq hq').2]

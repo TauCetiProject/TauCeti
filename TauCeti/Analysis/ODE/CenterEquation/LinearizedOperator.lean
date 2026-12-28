@@ -68,7 +68,7 @@ bounded from `W_u` to `L_u`
   of `x`.
 * `TauCeti.exists_forall_tailWeight_mul_norm_starProjection_comp_le`: the longitudinal part of a
   symmetric family solved by the velocity is controlled by the tail weight.
-* `TauCeti.DegenerateEndWeight.exists_bound_linearizedCLM_ofVelocity`: the hypotheses of the
+* `TauCeti.DegenerateEndWeight.exists_bound_ofVelocity_of_apply_eq_neg_deriv`: the hypotheses of the
   general statements on `∂_s + B` hold along a degenerate tail.
 * `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity`,
   `TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev_ofVelocity`: the linearized
@@ -341,7 +341,7 @@ solves, `v' + B v = 0`. Then the weight data of the trajectory varies slowly, `B
 longitudinal part is small, all with one constant. These are the hypotheses of the general
 statements on `TauCeti.DegenerateEndWeight.linearizedCLM`, such as
 `TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev`. -/
-theorem exists_bound_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v)
+theorem exists_bound_ofVelocity_of_apply_eq_neg_deriv (hv : ContDiff ℝ ∞ v)
     (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hBK : ∀ s, ‖B s‖ ≤ K)
     (hB : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric) (hBv : ∀ s, B s (v s) = -deriv v s)
     (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
@@ -379,7 +379,7 @@ theorem exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity
         (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hBs ξ)‖ ≤
       C * ‖(ofVelocity v c a hv hne hc).weightedSobolevEmbedding q ξ‖ := by
   obtain ⟨K', hρ, hP, hBK', hPB⟩ :=
-    exists_bound_linearizedCLM_ofVelocity (a := a) hv hne hc hBK hB hBv hfold hfold'
+    exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
   refine ⟨1 + 2 * K' + 2 * K', fun ξ ↦ ?_⟩
   rw [map_add, add_mul]
   exact (norm_add_le _ _).trans (add_le_add
@@ -400,7 +400,7 @@ theorem linearizedCLM_toWeightedSobolev_ofVelocity [CompleteSpace E] (hv : ContD
       (ofVelocity v c a hv hne hc).toWeightedLp q
         (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hBs ξ) := by
   obtain ⟨K', hρ, hP, hBK', hPB⟩ :=
-    exists_bound_linearizedCLM_ofVelocity (a := a) hv hne hc hBK hB hBv hfold hfold'
+    exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
   exact (ofVelocity v c a hv hne hc).linearizedCLM_toWeightedSobolev q hBs hρ hP hBK' hPB ξ
 
 /-- **The linearized operator `∂_s + B : W_u → L_u` in weak form along a degenerate tail.** Under
@@ -421,7 +421,7 @@ theorem intervalIntegral_inv_sqrt_weight_smul_linearizedCLM_ofVelocity [Complete
       (ofVelocity v c a hv hne hc).evalCLM q b' x - (ofVelocity v c a hv hne hc).evalCLM q b x +
         ∫ s in b..b', B s ((ofVelocity v c a hv hne hc).evalCLM q s x) := by
   obtain ⟨K', hρ, hP, hBK', hPB⟩ :=
-    exists_bound_linearizedCLM_ofVelocity (a := a) hv hne hc hBK hB hBv hfold hfold'
+    exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
   exact (ofVelocity v c a hv hne hc).intervalIntegral_inv_sqrt_weight_smul_linearizedCLM q hBs hρ
     hP hBK' hPB x b b'
 

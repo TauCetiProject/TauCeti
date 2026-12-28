@@ -11,15 +11,11 @@ import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.Algebra.Ring.Periodic
 
 /-!
-# Dyson series of a reflected path
+# The return map of a reflected periodic path
 
-The Dyson series of the reflected path `s ↦ -p (-s)` of a continuous path `p` in a real Banach
-algebra is the Dyson series of `p` run backwards (`TauCeti.dysonSeries_neg_comp_neg`), like the left
-Dyson series (`TauCeti.dysonSeriesLeft_neg_comp_neg`).
-
-Let now `p` have period `d`, and let `Γ` be its left Dyson series. The return map `Γ∨ d` of the
-reflected path `s ↦ -p (-s)`, the coefficient of the equation `Γ' t = p t * Γ t` run backwards, is
-the inverse of the return map `Γ d`
+Let `p` be a continuous path of period `d` in a real Banach algebra, with left Dyson series `Γ`. The
+return map `Γ∨ d` of the reflected path `s ↦ -p (-s)`, the coefficient of the equation
+`Γ' t = p t * Γ t` run backwards, is the inverse of the return map `Γ d`
 (`TauCeti.dysonSeriesLeft_neg_comp_neg_mul_dysonSeriesLeft_of_periodic`,
 `TauCeti.dysonSeriesLeft_mul_dysonSeriesLeft_neg_comp_neg_of_periodic`). So for a loop of bounded
 operators the eigenvalues of one return map are the inverses of the eigenvalues of the other
@@ -37,21 +33,6 @@ namespace TauCeti
 section Algebra
 
 variable {B : Type*} [NormedRing B] [NormedAlgebra ℝ B] [CompleteSpace B] {p : ℝ → B} {d : ℝ}
-
-/-- **The Dyson series of the reflected path.** The Dyson series of the reflected path
-`s ↦ -p (-s)` is the Dyson series of `p` run backwards. For the coefficients of a linear equation,
-this says that reversing time reverses the inverse propagator. -/
-theorem dysonSeries_neg_comp_neg (hp : Continuous p) (t : ℝ) :
-    dysonSeries (fun s ↦ -p (-s)) t = dysonSeries p (-t) := by
-  have hp' : Continuous fun s ↦ -p (-s) := (hp.comp continuous_neg).neg
-  -- both sides are inverse to the left Dyson series of `-p` at time `-t`
-  have h : dysonSeriesLeft (-fun s ↦ -p (-s)) t = dysonSeriesLeft (-p) (-t) :=
-    dysonSeriesLeft_neg_comp_neg hp.neg t
-  have h₁ := dysonSeries_neg_mul_dysonSeriesLeft hp'.neg t
-  have h₂ := dysonSeriesLeft_mul_dysonSeries_neg hp.neg (-t)
-  rw [neg_neg, h] at h₁
-  rw [neg_neg] at h₂
-  exact left_inv_eq_right_inv h₁ h₂
 
 /-- The return map of the reflected path `s ↦ -p (-s)` of a path `p` of period `d` is a left inverse
 of the return map of `p`. -/

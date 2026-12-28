@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import TauCeti.Analysis.Distribution.TestFunction.Transport.Lp
+public import TauCeti.Analysis.ODE.CenterEquation.SobolevSection
 public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Function.Lp.PointReflection
@@ -28,7 +29,9 @@ two degenerate ends are treated in `TauCeti.Analysis.ODE.CenterEquation.BothEnds
   the reflected weight data (`TauCeti.DegenerateEndWeight.reflectWeightedSobolev`,
   `TauCeti.DegenerateEndWeight.reflectWeightedLp`). When the weight data varies slowly, they
   conjugate the derivative `∂_s : W_u → L_u` to minus the derivative of the reflected weight
-  data (`TauCeti.DegenerateEndWeight.derivCLM_reflectWeightedSobolev`). Reflecting twice gives
+  data (`TauCeti.DegenerateEndWeight.derivCLM_reflectWeightedSobolev`). The section of a reflected
+  element `x` of `W_u` is `s ↦ x(-s)`
+  (`TauCeti.DegenerateEndWeight.evalCLM_reflectWeightedSobolev`). Reflecting twice gives
   back the weight data (`TauCeti.DegenerateEndWeight.reflect_reflect`), and the inverse
   isometries are again the reflection on test functions
   (`TauCeti.DegenerateEndWeight.reflectWeightedSobolev_symm_toWeightedSobolev`,
@@ -291,6 +294,16 @@ theorem derivCLM_reflectWeightedSobolev {K : ℝ}
     w.derivCLM_toWeightedSobolev q hρ hP]
   simp
 
+/-- **Sections in the reversed coordinate.** The section of the reflection of an element `x` of
+`W_u` is `s ↦ x(-s)`. -/
+@[simp]
+theorem evalCLM_reflectWeightedSobolev (s : ℝ) (x : w.weightedSobolev q) :
+    w.reflect.evalCLM q s (w.reflectWeightedSobolev q x) = w.evalCLM q (-s) x := by
+  refine congrFun ((w.denseRange_toWeightedSobolev q).equalizer
+    ((w.reflect.evalCLM q s).continuous.comp (w.reflectWeightedSobolev q).continuous)
+    (w.evalCLM q (-s)).continuous (funext fun ξ ↦ ?_)) x
+  simp
+
 end DegenerateEndWeight
 
 /-! ### The weight data of a degenerate end at `-∞` -/
@@ -350,11 +363,11 @@ theorem exists_bound_ofVelocityAtBot (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s
         K * √((ofVelocityAtBot v c a hv hne hc).weight s) := by
   have hderiv : deriv (fun s ↦ v (-s)) = fun s ↦ -deriv v (-s) :=
     funext fun s ↦ deriv_comp_neg (f := v) (x := s)
-  obtain ⟨hfold₁, hfold₁'⟩ := isBigO_comp_neg_of_fold_atBot hfold hfold'
+  obtain ⟨hfold₁, hfold₁'⟩ := isBigO_deriv_comp_neg_of_fold_atBot hfold hfold'
   have hbot₁ : deriv (fun s ↦ v (-s)) =O[atBot] fun s ↦ v (-s) := by
     simpa [Function.comp_def, hderiv] using htop.comp_tendsto tendsto_neg_atBot_atTop
   obtain ⟨K, hρ, hP⟩ := exists_bound_ofVelocity (a := a) (hv.comp contDiff_neg)
-    (fun s ↦ hne (-s)) hc hfold₁ (hderiv ▸ hfold₁'.neg_left) hbot₁
+    (fun s ↦ hne (-s)) hc hfold₁ hfold₁' hbot₁
   exact ⟨K, abs_deriv_sqrt_reflect_weight_le _ hρ, reflect_weight_mul_norm_deriv_proj_le _ hP⟩
 
 variable (q : ℝ≥0∞) [Fact (1 ≤ q)]
