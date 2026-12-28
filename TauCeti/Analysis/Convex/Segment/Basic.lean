@@ -81,6 +81,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   `m ∈ [0 -[ℝ] w] ↔ SameRay ℝ m w ∧ ‖m‖ ≤ ‖w‖`. Both conjuncts are needed.
 * `TauCeti.zero_notMem_segment_of_norm_sub_smul_lt` — the segment from `c` to a point of the open
   ball of radius `μ ‖c‖` about `μ • c` avoids the origin.
+* `TauCeti.add_smul_sub_ne_zero_of_norm_sub_lt` — the segment from `v` to a point closer to `v`
+  than the origin avoids the origin.
 * `TauCeti.eq_of_mem_segment_zero_left_of_norm_eq` — the norm separates the points of `[0, w]`.
 * `TauCeti.norm_mem_Icc_of_mem_segment` — a chord of length at most `r` between two vectors of
   norm `r` stays in the annulus `r / 2 ≤ ‖z‖ ≤ r`.
@@ -358,6 +360,14 @@ theorem zero_notMem_segment_of_norm_sub_smul_lt {T c : E} {μ : ℝ}
   obtain rfl : a = 1 := by linarith
   simp only [one_mul, add_zero] at hn
   linarith
+
+/-- The segment from `v` to a point closer to `v` than the origin avoids the origin: the point
+`v + c • (w - v)` with `c ∈ [0, 1]` is nonzero when `‖w - v‖ < ‖v‖`. -/
+theorem add_smul_sub_ne_zero_of_norm_sub_lt {v w : E} {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1)
+    (h : ‖w - v‖ < ‖v‖) : v + c • (w - v) ≠ 0 := fun h₀ ↦
+  zero_notMem_segment_of_norm_sub_smul_lt (μ := 1) (by simpa using h) <| by
+    rw [segment_symm, segment_eq_image']
+    exact ⟨c, hc, h₀⟩
 
 end Seminormed
 

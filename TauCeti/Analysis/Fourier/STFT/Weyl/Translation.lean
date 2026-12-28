@@ -16,6 +16,10 @@ Translating a symbol by a phase point conjugates the operator by its time-freque
 shift. The library translation precomposes with addition, so the parameter for
 translation by `z` is `-z`. Compare Luef–Skrettingland, *Convolutions for localization
 operators*, Lemma 3.2, p. 9, for integrable symbols. Here the symbol is in L².
+
+In weak form, the cross-Wigner distribution translated by `w` quantizes to the rank-one operator
+of the windows shifted by `w`: paired with `W(f, k)` it gives the product of the short-time
+Fourier coefficients of `f` and `k` at `w` (`integral_wigner_sub_mul_wigner`).
 -/
 
 public section
@@ -56,5 +60,20 @@ theorem weyl_translateLp (z : E × E) (a : K) :
   rw [weyl_translateLp, weyl_wignerL2, InnerProductSpace.rankOne_comp,
     ContinuousLinearMap.adjoint_adjoint, InnerProductSpace.comp_rankOne]
   simp only [LinearIsometry.coe_toContinuousLinearMap]
+
+/-- Pairing the cross-Wigner distribution `W(h, g)` translated by `w` with `W(f, k)` gives the
+product of the coefficients of `f` and `k` at `w`, with windows `g` and `h`. This is the weak
+form of the rank-one operator with output vector `π(w) h` and test vector `π(w) g`. -/
+theorem integral_wigner_sub_mul_wigner (g h f k : H) (w : E × E) :
+    ∫ z, wigner h g (z - w) * wigner f k z = stft g f w * conj (stft h k w) :=
+  calc ∫ z, wigner h g (z - w) * wigner f k z
+      = ∫ z, wignerL2 (shift w h) (shift w g) z * wigner f k z :=
+        integral_congr_ae ((coeFn_wignerL2 (shift w h) (shift w g)).mono fun z hz ↦ by
+          dsimp only
+          rw [hz, wigner_shift_shift])
+    _ = ⟪k, weyl (wignerL2 (shift w h) (shift w g)) f⟫_ℂ := (inner_weyl_eq_integral _ k f).symm
+    _ = stft g f w * conj (stft h k w) := by
+        rw [weyl_wignerL2, InnerProductSpace.rankOne_apply, inner_smul_right, stft_apply,
+          stft_apply, inner_conj_symm]
 
 end TauCeti.TimeFrequencyAnalysis

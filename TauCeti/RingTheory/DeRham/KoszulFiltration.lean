@@ -58,6 +58,8 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.koszulQuotientD_koszulGradedMap`: the differential of the graded pieces is
   `(-1)ʳ (id ⊗ d_(S/A))`, using that `Ω•_(S/R) → Ω•_(S/A)` commutes with `d`
   (`TauCeti.DeRham.exteriorPower_map_map_d`).
+* `TauCeti.DeRham.koszulGradedMap_sub_boundary` identifies the signed relative boundary
+  that makes the Katz–Oda boundary class independent of the chosen lift.
 
 ## References
 
@@ -284,5 +286,25 @@ theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Form
       koszulGradedMap_tmul_map, koszulQuotientD_mk, ← Submodule.Quotient.mk_smul,
       Submodule.Quotient.eq]
     exact d_wedge_pullback_sub_mem R A S α η
+
+/-- Suppose `ω` and `η` agree modulo Kʳ and `t` and `u` represent their respective
+differentials modulo Kʳ⁺¹. If the graded comparison is injective in bidegree `(r, j + 1)`,
+then `t - u` is the signed relative differential of a representative of `ω - η`.
+For the Katz–Oda boundary (`r = 1`), the sign is negative. -/
+theorem koszulGradedMap_sub_boundary {r j : ℕ} {ω η : Forms R S (r + j)}
+    (h : ω - η ∈ koszulFiltration R A S (r + j) r)
+    (hi : Function.Injective (koszulGradedMap R A S r (j + 1)))
+    {t u : Forms R A r ⊗[A] Forms A S (j + 1)}
+    (ht : koszulGradedMap R A S r (j + 1) t = Submodule.Quotient.mk (d R S (r + j) ω))
+    (hu : koszulGradedMap R A S r (j + 1) u = Submodule.Quotient.mk (d R S (r + j) η)) :
+    ∃ v, koszulGradedMap R A S r j v = Submodule.Quotient.mk (ω - η) ∧
+      t - u = (-1 : ℤ) ^ r • (d A S j).lTensor (Forms R A r) v := by
+  obtain ⟨v, hv⟩ : Submodule.Quotient.mk (ω - η) ∈
+      LinearMap.range (koszulGradedMap R A S r j) := by
+    rw [range_koszulGradedMap]
+    exact ⟨ω - η, h, Submodule.mkQ_apply _ _⟩
+  refine ⟨v, hv, hi ?_⟩
+  rw [map_sub, ht, hu, ← Submodule.Quotient.mk_sub, ← map_sub]
+  rw [map_zsmul, ← koszulQuotientD_koszulGradedMap, hv, koszulQuotientD_mk]
 
 end TauCeti.DeRham

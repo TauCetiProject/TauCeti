@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Basic
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
+import TauCeti.Topology.ContinuousMap.Bounded.Units
 
 /-!
 # Diagonal operators on the model space `C₀(I, R)`
@@ -29,6 +31,15 @@ diagonal operator of a family `d` tending to zero whose entries are right regula
 `n ↦ c ^ n` on `ℕ` for a scalar `0 < ‖c‖ < 1`, is injective, but its range is not closed. When
 the entries are units the range is moreover dense.
 
+Over Tate scalars a diagonal operator is invertible exactly when its family is a unit of the ring
+of bounded families, that is, when the entries are units with uniformly bounded inverses. For a
+family `d` tending to zero this decides which operators `1 - a • diagonalCLM d` are invertible:
+those for which every `1 - a * d i` is a unit. On an infinite index type the operator itself is
+never invertible, so `0` lies in its spectrum. Over a nontrivially normed field the spectrum of
+`diagonalCLM d` is the closure of the set of entries, which for a null family on an infinite index
+type is the set of entries together with `0`. These are the test cases for the description of the
+nonzero spectrum of a compact operator by the zeros of its Fredholm series.
+
 ## Main definitions
 
 * `ZeroAtInftyContinuousMap.diagonalCLM`: the diagonal operator of a bounded family.
@@ -50,6 +61,18 @@ the entries are units the range is moreover dense.
 * `ZeroAtInftyContinuousMap.diagonalCLM_injective_iff`: a diagonal operator is injective exactly
   when its entries are right regular.
 * `ZeroAtInftyContinuousMap.denseRange_diagonalCLM`: unit entries give dense range.
+* `ZeroAtInftyContinuousMap.not_surjective_diagonalCLM_toBCF`: over a ring without zero divisors,
+  on an infinite index type, the diagonal operator of a null family is not surjective.
+* `ZeroAtInftyContinuousMap.isUnit_diagonalCLM_iff`: over Tate scalars, `diagonalCLM d` is
+  invertible exactly when `d` is a unit of `I →ᵇ R`.
+* `ZeroAtInftyContinuousMap.isUnit_one_sub_smul_diagonalCLM_iff`: for `d` tending to zero,
+  `1 - a • diagonalCLM d` is invertible exactly when every `1 - a * d i` is a unit.
+* `ZeroAtInftyContinuousMap.zero_mem_spectrum_diagonalCLM`: on an infinite index type, `0` lies in
+  the spectrum of the diagonal operator of a family tending to zero.
+* `ZeroAtInftyContinuousMap.spectrum_diagonalCLM`,
+  `ZeroAtInftyContinuousMap.spectrum_diagonalCLM_of_tendsto`: over a field the spectrum is the
+  closure of the set of entries, and `insert 0 (Set.range d)` for a null family on an infinite
+  index type.
 * `ZeroAtInftyContinuousMap.not_isClosed_range_diagonalCLM_toBCF`: on an infinite index type, the
   diagonal operator of a null family of right regular entries has non-closed range: the family
   lies in the closure of the range (`ZeroAtInftyContinuousMap.mem_closure_range_diagonalCLM_toBCF`)
@@ -212,6 +235,37 @@ theorem mem_closure_range_diagonalCLM_toBCF (d : C₀(I, R)) :
   exact mem_closure_of_tendsto (hasSum_single d) <| Eventually.of_forall fun s ↦
     ⟨∑ i ∈ s, single i 1, by simp [map_sum]⟩
 
+/-- **Invertible diagonal operators.** Over Tate scalars, the diagonal operator of a bounded
+family `d` is invertible exactly when `d` is a unit of the ring of bounded families: every entry
+is a unit and the inverses of the entries are uniformly bounded
+(`BoundedContinuousFunction.isUnit_iff_forall_isUnit_and_bddAbove`). -/
+@[simp]
+theorem isUnit_diagonalCLM_iff [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R} :
+    IsUnit (diagonalCLM d) ↔ IsUnit d := by
+  classical
+  refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
+  · -- The inverse family is the diagonal of the inverse operator, which is bounded.
+    set v : C₀(I, R) →L[R] C₀(I, R) := ↑w⁻¹
+    obtain ⟨C, -, hC⟩ := ContinuousLinearMap.ringOpNorm_bound v
+    have hbound (i : I) : ‖v (single i 1) i‖ ≤ C := by
+      simpa using (norm_coe_le_norm (v (single i 1)) i).trans (hC (single i 1))
+    let e : I →ᵇ R := BoundedContinuousFunction.mkOfDiscrete (fun i ↦ v (single i 1) i) (C + C)
+      fun i j ↦ (dist_le_norm_add_norm _ _).trans (add_le_add (hbound i) (hbound j))
+    have hl (i : I) : diagonalCLM d (v (single i 1)) = single i 1 := by
+      have h := congr($(w.mul_inv) (single i (1 : R)))
+      rwa [mul_apply_eq_comp, one_apply_eq_self, hw] at h
+    have hr (i : I) : d i • v (single i 1) = single i 1 := by
+      have h := congr($(w.inv_mul) (single i (1 : R)))
+      rwa [mul_apply_eq_comp, one_apply_eq_self, hw, diagonalCLM_single,
+        one_mul, ← smul_single_one, map_smul] at h
+    refine isUnit_iff_exists.2 ⟨e, BoundedContinuousFunction.ext fun i ↦ ?_,
+      BoundedContinuousFunction.ext fun i ↦ ?_⟩
+    · simpa [e] using congr($(hr i) i)
+    · simpa [e] using congr($(hl i) i)
+  · subst hu
+    exact ⟨⟨diagonalCLM u, diagonalCLM ↑u⁻¹, by rw [← diagonalCLM_mul, u.inv_mul, diagonalCLM_one],
+      by rw [← diagonalCLM_mul, u.mul_inv, diagonalCLM_one]⟩, rfl⟩
+
 end SeminormedRing
 
 section SeminormedCommRing
@@ -227,7 +281,83 @@ theorem aeval_diagonalCLM_apply (d : I →ᵇ R) (P : Polynomial R) (x : C₀(I,
   | add p q hp hq => simp [hp, hq, mul_add]
   | monomial n a => simp [← diagonalCLM_pow, mul_left_comm]
 
+/-- Over a commutative ring, the diagonal operator of a rescaled family is the rescaled diagonal
+operator. -/
+@[simp]
+theorem diagonalCLM_smul (c : R) (d : I →ᵇ R) : diagonalCLM (c • d) = c • diagonalCLM d := by
+  ext; simp [mul_left_comm]
+
+section Tate
+
+variable [TauCeti.NormedRing.IsTate R]
+
+/-- **Invertibility of `1 - a • diag (d i)`.** Over commutative Tate scalars, for a family `d`
+tending to zero, `1 - a • diagonalCLM d` is invertible exactly when every `1 - a * d i` is a
+unit. The inverses of the entries are automatically bounded, since the entries tend to `1`. -/
+theorem isUnit_one_sub_smul_diagonalCLM_iff {d : I →ᵇ R} (hd : Tendsto d cofinite (𝓝 0))
+    (a : R) : IsUnit (1 - a • diagonalCLM d) ↔ ∀ i, IsUnit (1 - a * d i) := by
+  rw [← diagonalCLM_smul, ← diagonalCLM_one, ← diagonalCLM_sub, isUnit_diagonalCLM_iff,
+    BoundedContinuousFunction.isUnit_iff_forall_isUnit_of_tendsto isUnit_one]
+  · simp
+  · have h := (tendsto_const_nhds (x := (1 : R))).sub (hd.const_smul a)
+    rw [smul_zero, sub_zero] at h
+    exact h.congr fun i ↦ by simp
+
+/-- **Zero lies in the spectrum of a null diagonal operator.** Over commutative Tate scalars, on
+an infinite index type, the diagonal operator of a family tending to zero is not invertible. -/
+theorem zero_mem_spectrum_diagonalCLM [Infinite I] {d : I →ᵇ R}
+    (hd : Tendsto d cofinite (𝓝 0)) : 0 ∈ spectrum R (diagonalCLM d) := by
+  rw [spectrum.zero_mem_iff, isUnit_diagonalCLM_iff]
+  exact BoundedContinuousFunction.not_isUnit_of_tendsto_zero hd
+
+end Tate
+
 end SeminormedCommRing
+
+section Field
+
+variable {K : Type*} [NontriviallyNormedField K]
+
+/-- **The spectrum of a diagonal operator.** Over a nontrivially normed field, the spectrum of the
+diagonal operator of a bounded family `d` on `C₀(I, K)` is the closure of the set of its
+entries. -/
+@[simp]
+theorem spectrum_diagonalCLM (d : I →ᵇ K) :
+    spectrum K (diagonalCLM d) = closure (Set.range d) := by
+  ext μ
+  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, ← diagonalCLM_one, ← diagonalCLM_smul,
+    ← diagonalCLM_sub, isUnit_diagonalCLM_iff,
+    BoundedContinuousFunction.isUnit_iff_forall_isUnit_and_bddAbove, Metric.mem_closure_range_iff]
+  simp only [FunLike.coe_sub, FunLike.coe_smul, FunLike.coe_one, Pi.sub_apply, Pi.smul_apply,
+    Pi.one_apply, smul_eq_mul, mul_one, isUnit_iff_ne_zero, sub_ne_zero, Ring.inverse_eq_inv',
+    norm_inv, dist_eq_norm]
+  constructor
+  · -- If `μ` stays away from the entries, the inverses `(μ - d i)⁻¹` are bounded.
+    intro h
+    by_contra! hε
+    obtain ⟨ε, hε0, hεd⟩ := hε
+    exact h ⟨fun i hi ↦ by simpa [hi] using (hεd i).trans_lt' hε0, ε⁻¹, by
+      rintro _ ⟨i, rfl⟩
+      exact inv_anti₀ hε0 (hεd i)⟩
+  · -- If entries come arbitrarily close to `μ`, the inverses are unbounded.
+    rintro h ⟨hne, C, hC⟩
+    obtain ⟨i, hi⟩ := h (|C| + 1)⁻¹ (by positivity)
+    have hpos : 0 < ‖μ - d i‖ := norm_pos_iff.2 (sub_ne_zero.2 (hne i))
+    have : |C| + 1 < ‖μ - d i‖⁻¹ := by
+      rwa [lt_inv_comm₀ (by positivity) hpos]
+    exact (hC ⟨i, rfl⟩).not_gt ((le_abs_self C).trans_lt (by linarith))
+
+/-- **The spectrum of a null diagonal operator.** On an infinite index type, the spectrum of the
+diagonal operator of a family `d` tending to zero is the set of its entries together with `0`. -/
+theorem spectrum_diagonalCLM_of_tendsto [Infinite I] {d : I →ᵇ K}
+    (hd : Tendsto d cofinite (𝓝 0)) :
+    spectrum K (diagonalCLM d) = insert 0 (Set.range d) := by
+  rw [spectrum_diagonalCLM]
+  refine (closure_minimal (Set.subset_insert _ _)
+    hd.isCompact_insert_range_of_cofinite.isClosed).antisymm (Set.insert_subset ?_ subset_closure)
+  exact mem_closure_of_tendsto hd (.of_forall Set.mem_range_self)
+
+end Field
 
 section NormedRing
 
@@ -252,6 +382,19 @@ any `c` with `0 < ‖c‖ < 1` gives such a family `n ↦ c ^ n` on `ℕ`. -/
 theorem not_isClosed_range_diagonalCLM_toBCF {d : C₀(I, R)} (hd : ∀ i, IsRightRegular (d i)) :
     ¬IsClosed (Set.range (diagonalCLM d.toBCF)) := fun h ↦
   notMem_range_diagonalCLM_toBCF hd (h.closure_subset (mem_closure_range_diagonalCLM_toBCF d))
+
+/-- **Null diagonal operators are not surjective.** Over a ring without zero divisors, on an
+infinite index type, the diagonal operator of a family tending to zero is not surjective: a zero
+entry `d i` misses `single i 1`, and otherwise `d` itself is not in the range. -/
+theorem not_surjective_diagonalCLM_toBCF [NoZeroDivisors R] (d : C₀(I, R)) :
+    ¬Function.Surjective (diagonalCLM d.toBCF) := by
+  classical
+  intro h
+  by_cases hd : ∀ i, d i ≠ 0
+  · exact notMem_range_diagonalCLM_toBCF (fun i ↦ (IsRegular.of_ne_zero' (hd i)).right) (h d)
+  · obtain ⟨i, hi⟩ : ∃ i, d i = 0 := by simpa using hd
+    obtain ⟨x, hx⟩ := h (single i 1)
+    simpa [hi] using congr($hx i)
 
 end NormedRing
 
