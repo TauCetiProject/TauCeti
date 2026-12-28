@@ -250,14 +250,6 @@ instance [QuasiSeparated (pullback.fst g f)] (i : (FiniteSubextension K L)ᵒᵖ
   exact quasiSeparatedSpace_of_quasiSeparated
     (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f)
 
-/-- The transition maps between the base-changed fibres are affine. -/
-instance {i j : (FiniteSubextension K L)ᵒᵖ} (t : i ⟶ j) :
-    IsAffineHom (((finiteSubextensionSpecOverDiagram K L g) ⋙ Over.pullback f ⋙
-      Over.forget X).map t) :=
-  MorphismProperty.of_isPullback
-    (Over.isPullback_pullback_map_left f ((finiteSubextensionSpecOverDiagram K L g).map t)).flip
-    (isAffineHom_of_isAffine _)
-
 /-- The stage of `finiteSubextensionSpecOverDiagram` at `E` is `Spec E` over `S`. -/
 noncomputable def finiteSubextensionSpecOverDiagramObjIso (E : FiniteSubextension K L) :
     (finiteSubextensionSpecOverDiagram K L g).obj (op E) ≅ Over.mk (Spec.algebraMap K E.val ≫ g) :=
