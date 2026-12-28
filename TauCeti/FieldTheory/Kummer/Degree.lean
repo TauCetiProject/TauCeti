@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.KummerExtension
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Polynomial.XPow.SubC
@@ -69,6 +70,8 @@ base field here need not be, so the pairing below takes its values in the top fi
   of the units of a ring over which `K` is an algebra.
 * `TauCeti.adjoin_pow_eq_algebraMap_kummerField_eq_top`: `K(Δ^{1/n})` is generated over `K` by
   the `n`-th roots of elements of `Δ` that it contains.
+* `AlgEquiv.exists_pow_eq_one_forall_pow_apply_eq`: the powers `σ ^ k` multiply an `n`-th root of an
+  element of `K` by `w ^ k` for an `n`-th root of unity `w` in `K`.
 * `AlgEquiv.apply_div_self_eq_of_pow_eq`, `AlgEquiv.apply_div_self_eq_mul_of_pow_eq`,
   `AlgEquiv.mul_apply_div_self_of_pow_eq`: the Kummer pairing `σ y / y` only depends on `y ^ n`,
   and it is multiplicative in `y ^ n` and in `σ`.
@@ -110,6 +113,20 @@ theorem exists_eq_algebraMap_mul_of_pow_eq {x y : F} (h : x ^ n = y ^ n) :
 theorem _root_.AlgEquiv.exists_apply_eq_algebraMap_mul_of_pow_eq (σ : F ≃ₐ[K] F) {y : F}
     {a : K} (hy : y ^ n = algebraMap K F a) : ∃ z : Kˣ, σ y = algebraMap K F z * y :=
   exists_eq_algebraMap_mul_of_pow_eq (by rw [← map_pow, hy, σ.commutes])
+
+/-- If the domain `K` contains the `n`-th roots of unity, a `K`-automorphism `σ` multiplies an
+`n`-th root of an element of `K` by an `n`-th root of unity `w` in `K`, and `σ ^ k` multiplies it by
+`w ^ k`. -/
+theorem _root_.AlgEquiv.exists_pow_eq_one_forall_pow_apply_eq (σ : F ≃ₐ[K] F) {y : F}
+    {a : K} (hy : y ^ n = algebraMap K F a) :
+    ∃ w : K, w ^ n = 1 ∧ ∀ k : ℕ, (σ ^ k) y = algebraMap K F (w ^ k) * y := by
+  rcases eq_or_ne y 0 with rfl | hy0
+  · exact ⟨1, one_pow n, by simp⟩
+  obtain ⟨w, hw⟩ := σ.exists_apply_eq_algebraMap_mul_of_pow_eq hy
+  refine ⟨w, FaithfulSMul.algebraMap_injective K F <| mul_right_cancel₀ (pow_ne_zero n hy0) ?_,
+    fun k ↦ ?_⟩
+  · rw [map_pow, ← mul_pow, ← hw, ← map_pow, hy, σ.commutes, map_one, one_mul]
+  · rw [map_pow, mul_comm, σ.pow_apply_eq_mul_pow (σ.commutes _) (by rw [hw, mul_comm]) k]
 
 /-- If the domain `K` contains the `n`-th roots of unity, the ratio `σ y / y` of a
 `K`-automorphism only depends on `y ^ n`, even when this power does not lie in `K`. -/
