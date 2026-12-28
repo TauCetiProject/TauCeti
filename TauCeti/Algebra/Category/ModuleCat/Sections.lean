@@ -46,6 +46,8 @@ limit of a cofiltered system of short exact sequences of finite modules is short
   the corresponding component of `α`.
 * `ModuleCat.exact_sectionsMap`, `ModuleCat.sectionsMap_surjective`: exactness and surjectivity
   pass to sections along cofiltered systems with finite kernels.
+* `ModuleCat.nonempty_isLimit_iff`: a cone is a limit cone iff every compatible family comes from a
+  unique element of the cone point.
 -/
 
 public section
@@ -194,5 +196,21 @@ theorem sectionsMap_surjective [IsCofilteredOrEmpty J] {α : F ⟶ G}
   (mem_range_sectionsMap_iff hfin).2 fun j ↦ hα j (s.val j)
 
 end Maps
+
+open Limits in
+/-- A cone over a diagram of modules is a limit cone if and only if every compatible family is the
+family of projections of a unique element of the cone point. -/
+theorem nonempty_isLimit_iff [Small.{w} J] {F : J ⥤ ModuleCat.{w} R} (c : Cone F) :
+    Nonempty (IsLimit c) ↔ ∀ s : sectionsSubmodule F, ∃! x : c.pt, ∀ j, c.π.app j x = s.val j := by
+  have := hasLimitsOfShape.{t, v, w} (R := R) (J := J)
+  have : PreservesLimit F (forget (ModuleCat.{w} R)) :=
+    preservesLimit_of_preserves_limit_cone (HasLimits.limitConeIsLimit F)
+      (Types.Small.limitConeIsLimit.{v} (F ⋙ forget _))
+  have := reflectsLimit_of_reflectsIsomorphisms F (forget (ModuleCat.{w} R))
+  exact (show Nonempty (IsLimit c) ↔ Nonempty (IsLimit ((forget _).mapCone c)) from
+    ⟨fun ⟨h⟩ ↦ ⟨isLimitOfPreserves _ h⟩, fun ⟨h⟩ ↦ ⟨isLimitOfReflects _ h⟩⟩).trans <|
+      (Types.isLimit_iff _).trans
+        -- `sectionsSubmodule F` is by definition the submodule carried by these sections.
+        ⟨fun h s ↦ h s.val s.property, fun h s hs ↦ h ⟨s, hs⟩⟩
 
 end ModuleCat

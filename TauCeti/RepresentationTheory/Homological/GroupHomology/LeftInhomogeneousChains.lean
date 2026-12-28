@@ -164,6 +164,10 @@ Its `n`-chains are `Gⁿ →₀ A`, as for `groupHomology.inhomogeneousChains A`
 abbrev leftInhomogeneousChains : ChainComplex (ModuleCat k) ℕ :=
   ChainComplex.of (fun n => ModuleCat.of k ((Fin n → G) →₀ A)) (fun n => d A n) (d_comp_d A)
 
+/-- For a finite group and a finite module, the inhomogeneous chains are finite in each degree. -/
+instance [Finite G] [Finite A] (n : ℕ) : Finite ((leftInhomogeneousChains A).X n) :=
+  .of_equiv _ (Finsupp.equivFunOnFinite (α := Fin n → G) (M := A)).symm
+
 lemma leftInhomogeneousChains.d_def (n : ℕ) :
     (leftInhomogeneousChains A).d (n + 1) n = d A n := by
   simp [leftInhomogeneousChains]
@@ -381,6 +385,14 @@ lemma leftChainsMap_comp {K : Type u} [Group K] (g : H →* K) {C : Rep.{u} k K}
   simp only [leftChainsMap]
   rw [groupHomology.chainsMap_comp]
   simp
+
+/-- The chain map induced by a surjective group homomorphism and an epimorphism of coefficients is
+an epimorphism. -/
+lemma epi_leftChainsMap (hf : Function.Surjective f) [Epi φ] : Epi (leftChainsMap f φ) := by
+  have : Epi (groupHomology.chainsMap f φ) :=
+    HomologicalComplex.epi_of_epi_f _ (groupHomology.chainsMap_f_map_epi f φ hf)
+  unfold leftChainsMap
+  infer_instance
 
 /-- The comparison of homology commutes with the maps induced by `f` and `φ`: on
 left-action chains by `leftChainsMap f φ`, and on group homology by `groupHomology.map f φ`. -/
