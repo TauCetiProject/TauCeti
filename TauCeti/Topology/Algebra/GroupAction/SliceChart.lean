@@ -139,21 +139,22 @@ theorem isOpenEmbedding_quotientMk_slice (hU : IsOpen U)
       isOpenMap_quotientMk_slice hU hloc⟩
 
 /-- **Slices meet a dense free locus densely.** If the points of `X` with trivial stabilizer are
-dense and the slice map `(g, s) ↦ g • σ s` is a local homeomorphism on `G × U`, for an open set
-`U`, then the points `s` of `U` for which `σ s` has trivial stabilizer are dense in `U`. -/
-theorem subset_closure_setOf_stabilizer_slice_eq_bot (hU : IsOpen U)
+dense and the slice map `(g, s) ↦ g • σ s` is a local homeomorphism on `G × U`, then the points `s`
+of `U` for which `σ s` has trivial stabilizer are dense in `U`. -/
+theorem subset_closure_setOf_stabilizer_slice_eq_bot
     (hloc : IsLocalHomeomorphOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U))
     (hdense : Dense {x : X | MulAction.stabilizer G x = ⊥}) :
     U ⊆ closure {s | MulAction.stabilizer G (σ s) = ⊥} := by
   refine fun s hs ↦ mem_closure_iff.2 fun B hB hsB ↦ ?_
-  -- The slice map sends `G × (B ∩ U)` to a nonempty open set, which meets the dense set.
-  obtain ⟨_, ⟨⟨a, v⟩, ⟨-, hvB⟩, rfl⟩, hfree⟩ := hdense.inter_open_nonempty _
-    ((hloc.mono (prod_mono_right inter_subset_right)).isOpen_image
-      (isOpen_univ.prod (hB.inter hU)))
-    ⟨_, mem_image_of_mem _ (mk_mem_prod (mem_univ (1 : G)) ⟨hsB, hs⟩)⟩
-  refine ⟨v, hvB.1, ?_⟩
+  -- Near `(1, s)` the slice map is a local homeomorphism `e`, which sends the part of `G × B` in
+  -- its source to a nonempty open set; this meets the dense set.
+  obtain ⟨e, hse, he⟩ := hloc (1, s) ⟨mem_univ _, hs⟩
+  obtain ⟨_, ⟨⟨a, v⟩, ⟨-, -, hvB⟩, rfl⟩, hfree⟩ := hdense.inter_open_nonempty _
+    (e.isOpen_image_source_inter (isOpen_univ.prod hB))
+    ⟨_, mem_image_of_mem _ ⟨hse, mem_univ _, hsB⟩⟩
+  refine ⟨v, hvB, ?_⟩
   -- The stabilizer of `a • σ v` is conjugate to that of `σ v`.
-  rw [mem_ofPred_eq, MulAction.stabilizer_smul_eq_stabilizer_map_conj] at hfree
+  rw [mem_ofPred_eq, ← he, MulAction.stabilizer_smul_eq_stabilizer_map_conj] at hfree
   exact (Subgroup.map_eq_bot_iff_of_injective _ (MulAut.conj a).injective).1 hfree
 
 omit [TopologicalSpace X] in

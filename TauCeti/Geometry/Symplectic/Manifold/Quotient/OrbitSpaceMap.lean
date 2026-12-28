@@ -322,8 +322,8 @@ private theorem exists_stabilizer_eq_bot_mem_slice (hdense : Dense {x : P₁ | s
       (W.isOpen.isOpenMap_subtypeVal.image_mem_nhds hO)
   obtain ⟨B, hB, hBo, h0B⟩ := mem_nhds_iff.1 (inter_mem (W.isOpen.mem_nhds h0) hO')
   obtain ⟨v, hvB, hvfree⟩ := mem_closure_iff.1
-    (MulAction.subset_closure_setOf_stabilizer_slice_eq_bot W.isOpen hslice.isLocalHomeomorphOn
-      hdense h0) B hBo h0B
+    (MulAction.subset_closure_setOf_stabilizer_slice_eq_bot hslice.isLocalHomeomorphOn hdense h0)
+    B hBo h0B
   exact ⟨v, (hB hvB).1, (hB hvB).2, hvfree⟩
 
 /-- **Symplectic maps do not decrease orbifold isotropy.** Let `σ₁` and `σ₂` be transversely
@@ -381,9 +381,8 @@ theorem natCard_stabilizer_le [ProperSMul G₂ P₂] [I₂.Boundaryless]
         ⟨(k : G₁)⁻¹, inv_smul_smul _ _⟩)
     obtain ⟨a, ha⟩ :=
       MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 ((hmk 1).trans (hmk k).symm)
-    obtain ⟨-, -, h1⟩ := (hwO 1).2
-    obtain ⟨hkU, hk, -⟩ := (hwO k).2
-    obtain ⟨hκ, hκt⟩ := (h1 (γ (w k) * a) _ hkU).1 (by rw [mul_smul, ha]; exact hk)
+    obtain ⟨hκ, hκt⟩ := ((hwO 1).2.2.2 (γ (w k) * a) _ (hwO k).2.1).1
+      (by rw [mul_smul, ha]; exact (hwO k).2.2.1)
     exact ⟨⟨_, hκ⟩, hκt⟩
   choose κ hκ using hκ
   -- Distinct stabilizers of `x` give distinct translates, so distinct stabilizers of `f x`.
