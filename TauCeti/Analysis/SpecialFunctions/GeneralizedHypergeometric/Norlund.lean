@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Basic
-import Mathlib.Analysis.Complex.TaylorSeries
-import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.QuadraticCubic
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -89,20 +88,16 @@ private theorem hasSum_norlund_aux (a₁ : ℂ) {a b : Multiset ℂ} (h : a.card
   have hcard : (a₁ ::ₘ a).card ≤ b.card + 1 := by simpa using h
   set f : ℂ → ℂ := fun t => (1 - t) ^ (-a₁) *
     regularizedGeneralizedHypergeometric (a₁ ::ₘ a) b (-ζ * t / (1 - t))
-  have hf : DifferentiableOn ℂ f (Metric.ball 0 1) := by
+  have hf : DifferentiableOn ℂ f (Metric.eball 0 1) := by
     intro w hw
-    have hw1 := mem_ball_zero_iff.1 hw
+    have hw1 : ‖w‖ < 1 := by rwa [mem_eball_zero_iff, ← ofReal_norm, ENNReal.ofReal_lt_one] at hw
     have hw' := one_sub_mem_slitPlane_of_norm_lt_one hw1
     have hmem : -ζ * w / (1 - w) ∈ hgDomain (a₁ ::ₘ a) b := mem_hgDomain.2 fun hc =>
       one_sub_neg_mul_div_one_sub_mem_slitPlane (hζ (by simpa using hc)) hw1
     exact (analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp hcard a₁
       (f := fun u => -ζ * u / (1 - u)) (by fun_prop (disch := exact slitPlane_ne_zero hw'))
       hw' hmem).differentiableAt.differentiableWithinAt
-  have htaylor {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
-      HasSum (fun n : ℕ => (n ! : ℂ)⁻¹ * iteratedDeriv n f 0 * w ^ n) (f w) := by
-    convert hasSum_taylorSeries_on_ball hf hw using 2 with n
-    simp only [sub_zero, smul_eq_mul]
-    ring
+  have hp := hf.hasFPowerSeriesOnBall_ofScalars_eball one_pos
   have hr : 0 < 1 / (‖ζ‖ + 2) := by positivity
   -- near `0` the function is the sum of the double series
   have hsmall : ∀ᶠ w in 𝓝[≠] (0 : ℂ), HasSum (fun n : ℕ => (ascPochhammer ℂ n).eval a₁ / n ! *
@@ -114,8 +109,10 @@ private theorem hasSum_norlund_aux (a₁ : ℂ) {a b : Multiset ℂ} (h : a.card
     simpa only [Nat.cast_one, one_mul, pow_one,
       sum_range_regularizedHGFunCoeff_mul_ascPochhammer_eq] using hE
   have hcoeff := FormalMultilinearSeries.ofScalars_coeff_eq_of_hasSum_nhdsNE hsmall
-    (eventually_of_mem (nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 one_pos)) fun _ => htaylor)
-  simpa only [← congrFun hcoeff] using htaylor (mem_ball_zero_iff.2 ht)
+    (eventually_of_mem (nhdsWithin_le_nhds (Metric.eball_mem_nhds 0 hp.r_pos)) fun _ hw =>
+      hp.hasSum_ofScalars (mem_eball_zero_iff.1 hw))
+  simpa only [← congrFun hcoeff] using
+    hp.hasSum_ofScalars (y := t) (by rwa [← ofReal_norm, ENNReal.ofReal_lt_one])
 
 /-- **Nørlund's expansion for the regularized functions.** If `𝐚` has at most as many elements as
 `𝐛`, `Re z < 1/2`, and `‖ζ − 1‖ ≤ 1` when the numbers are equal, then
