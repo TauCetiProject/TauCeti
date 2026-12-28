@@ -530,6 +530,59 @@ private theorem boundary_comparison_left {τ σ τ' : ℝ≥0} {x₀ : X} {T A E
     _ = M * ((n : ℝ) * τ) := by unfold M cauchyM L; ring
     _ ≤ M * Real.sqrt (gridBarrier τ σ C n 0) := mul_le_mul_of_nonneg_left hnτ_sqrt hM0
 
+/-- The interior step of the lattice barrier comparison: the bounds by `cauchyM * √(gridBarrier)` at
+the grid points `(n, k + 1)` and `(n + 1, k)` give the bound at `(n + 1, k + 1)`. This combines
+`weighted_comparison_step`, the concavity of `Real.sqrt`, and `barrier_superharmonic`. -/
+private theorem grid_comparison_step {τ σ τ' : ℝ≥0} {T M : ℝ}
+    (hPenτ : ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m τ φ w)
+    (hPenσ : ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m σ φ w)
+    (hτ : 0 < τ) (hσ : 0 < σ) (hmτ : |m| * τ ≤ 1 / 4) (hmσ : |m| * σ ≤ 1 / 4)
+    (hT : 0 ≤ T) (hM0 : 0 ≤ M) {U V : ℕ → X}
+    (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
+    (hV : ∀ k, V (k + 1) ∈ moreauYosidaResolvent φ σ (V k))
+    (hUtop : ∀ n, φ (U n) ≠ ⊤) (hUbot : ∀ n, φ (U n) ≠ ⊥)
+    (hVtop : ∀ k, φ (V k) ≠ ⊤) (hVbot : ∀ k, φ (V k) ≠ ⊥) {n k : ℕ}
+    (hn : ((n + 1 : ℕ) : ℝ) * τ ≤ T + τ') (hk : ((k + 1 : ℕ) : ℝ) * σ ≤ T + τ')
+    (h1 : (1 + m * τ) ^ n * (1 + m * σ) ^ (k + 1) * dist (U n) (V (k + 1)) ^ 2 ≤
+      M * Real.sqrt (gridBarrier τ σ (barrierC m T τ') n (k + 1)))
+    (h2 : (1 + m * τ) ^ (n + 1) * (1 + m * σ) ^ k * dist (U (n + 1)) (V k) ^ 2 ≤
+      M * Real.sqrt (gridBarrier τ σ (barrierC m T τ') (n + 1) k)) :
+    (1 + m * τ) ^ (n + 1) * (1 + m * σ) ^ (k + 1) * dist (U (n + 1)) (V (k + 1)) ^ 2 ≤
+      M * Real.sqrt (gridBarrier τ σ (barrierC m T τ') (n + 1) (k + 1)) := by
+  set C : ℝ := barrierC m T τ'
+  set Φ : ℕ → ℕ → ℝ := gridBarrier τ σ C
+  have hτr : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
+  have hσr : (0 : ℝ) < σ := NNReal.coe_pos.2 hσ
+  set r₁ : ℝ := 1 + m * τ
+  set r₂ : ℝ := 1 + m * σ
+  have hr₁_pos : 0 < r₁ := by dsimp [r₁]; nlinarith [neg_abs_le m]
+  have hr₂_pos : 0 < r₂ := by dsimp [r₂]; nlinarith [neg_abs_le m]
+  have hC0 : 0 ≤ C := barrierC_nonneg m (add_nonneg hT (NNReal.coe_nonneg τ'))
+  have hΦ0 : ∀ i j : ℕ, 0 ≤ Φ i j := fun i j ↦ by
+    unfold Φ gridBarrier
+    exact add_nonneg (sq_nonneg _) (mul_nonneg (mul_nonneg hC0 (by positivity)) (by positivity))
+  set γ : ℝ := σ * r₁ + τ * r₂
+  set p : ℝ := σ * r₁ / γ
+  set q : ℝ := τ * r₂ / γ
+  have hγ : 0 < γ := add_pos (mul_pos hσr hr₁_pos) (mul_pos hτr hr₂_pos)
+  have hp0 : 0 ≤ p := div_nonneg (mul_nonneg hσr.le hr₁_pos.le) hγ.le
+  have hq0 : 0 ≤ q := div_nonneg (mul_nonneg hτr.le hr₂_pos.le) hγ.le
+  have hpq : p + q = 1 := by dsimp [p, q, γ]; field_simp
+  have hstep := weighted_comparison_step hPenτ hPenσ hτ hσ hr₁_pos hr₂_pos hU hV
+    hUtop hUbot hVtop hVbot n k
+  have hbar := barrier_superharmonic (τ := τ) (σ := σ) (τ' := τ') (T := T)
+    hmτ hmσ hn hk
+  have hsqrt : p * Real.sqrt (Φ n (k + 1)) + q * Real.sqrt (Φ (n + 1) k) ≤
+      Real.sqrt (Φ (n + 1) (k + 1)) :=
+    (Real.strictConcaveOn_sqrt.concaveOn.2 (hΦ0 n (k + 1)) (hΦ0 (n + 1) k)
+      hp0 hq0 hpq).trans (Real.sqrt_le_sqrt hbar)
+  calc r₁ ^ (n + 1) * r₂ ^ (k + 1) * dist (U (n + 1)) (V (k + 1)) ^ 2
+      ≤ p * (r₁ ^ n * r₂ ^ (k + 1) * dist (U n) (V (k + 1)) ^ 2) +
+          q * (r₁ ^ (n + 1) * r₂ ^ k * dist (U (n + 1)) (V k) ^ 2) := hstep
+    _ ≤ p * (M * Real.sqrt (Φ n (k + 1))) + q * (M * Real.sqrt (Φ (n + 1) k)) := by gcongr
+    _ = M * (p * Real.sqrt (Φ n (k + 1)) + q * Real.sqrt (Φ (n + 1) k)) := by ring
+    _ ≤ M * Real.sqrt (Φ (n + 1) (k + 1)) := by gcongr
+
 /-- Inductive lattice barrier comparison (Crandall–Liggett, Lemma 1.2; Kobayashi, Lemma 2.1):
 on the grid `n ≤ ⌈T / τ⌉₊`, `k ≤ ⌈T / σ⌉₊`, the weighted squared distance
 `(1 + m τ) ^ n (1 + m σ) ^ k d(U n, V k)²` is bounded by `cauchyM * √(gridBarrier n k)`. -/
@@ -552,20 +605,12 @@ private theorem grid_comparison {τ σ τ' : ℝ≥0} {x₀ : X} {T A E : ℝ}
   have hσr : (0 : ℝ) < σ := NNReal.coe_pos.2 hσ
   have h4τ : (4 : ℝ) * τ ≤ τ' := by exact_mod_cast hττ'
   have h4σ : (4 : ℝ) * σ ≤ τ' := by exact_mod_cast hστ'
-  set r₁ : ℝ := 1 + m * τ
-  set r₂ : ℝ := 1 + m * σ
-  have hr₁_pos : 0 < r₁ := by dsimp [r₁]; nlinarith [neg_abs_le m]
-  have hr₂_pos : 0 < r₂ := by dsimp [r₂]; nlinarith [neg_abs_le m]
   obtain ⟨hUtop, hUbot⟩ := apply_ne_top_and_ne_bot_of_forall_mem_moreauYosidaResolvent hA hE hU0 hU
   obtain ⟨hVtop, hVbot⟩ := apply_ne_top_and_ne_bot_of_forall_mem_moreauYosidaResolvent hA hE hV0 hV
   have hAE : A ≤ E := by exact_mod_cast hA ▸ hE ▸ moreauYosida_le_self φ τ' x₀
   have hM0 : 0 ≤ M := cauchyM_nonneg m hAE
-  have hC0 : 0 ≤ C := barrierC_nonneg m (add_nonneg hT (NNReal.coe_nonneg τ'))
-  have hΦ0 : ∀ i j : ℕ, 0 ≤ Φ i j := fun i j ↦ by
-    unfold Φ gridBarrier
-    exact add_nonneg (sq_nonneg _) (mul_nonneg (mul_nonneg hC0 (by positivity)) (by positivity))
-  -- Induct on `(n, k)`: the axes `n = 0` and `k = 0` use `boundary_comparison_left`; interior
-  -- steps combine `weighted_comparison_step`, `Real.sqrt` concavity, and `barrier_superharmonic`.
+  -- Induct on `(n, k)`: the axes `n = 0` and `k = 0` use `boundary_comparison_left`, the interior
+  -- uses `grid_comparison_step`.
   induction n generalizing k with
   | zero =>
     have hs := boundary_comparison_left (φ := φ) (x₀ := x₀) (m := m) (τ := σ) (σ := τ)
@@ -589,29 +634,17 @@ private theorem grid_comparison {τ σ τ' : ℝ≥0} {x₀ : X} {T A E : ℝ}
       have hk_lt : ((k + 1 : ℕ) : ℝ) * σ ≤ T + τ' :=
         ((mul_le_mul_of_nonneg_right (Nat.cast_le.2 hk) hσr.le).trans
           (ceil_div_mul_lt_add hT hσr).le).trans (by linarith)
-      set γ : ℝ := σ * r₁ + τ * r₂
-      set p : ℝ := σ * r₁ / γ
-      set q : ℝ := τ * r₂ / γ
-      have hγ : 0 < γ := add_pos (mul_pos hσr hr₁_pos) (mul_pos hτr hr₂_pos)
-      have hp0 : 0 ≤ p := div_nonneg (mul_nonneg hσr.le hr₁_pos.le) hγ.le
-      have hq0 : 0 ≤ q := div_nonneg (mul_nonneg hτr.le hr₂_pos.le) hγ.le
-      have hpq : p + q = 1 := by dsimp [p, q, γ]; field_simp
-      have hstep := weighted_comparison_step hPenτ hPenσ hτ hσ hr₁_pos hr₂_pos hU hV
-        hUtop hUbot hVtop hVbot n k
-      have h1 := ihn (Nat.le_of_succ_le hn) hk
-      have h2 := ihk (Nat.le_of_succ_le hk)
-      have hbar := barrier_superharmonic (τ := τ) (σ := σ) (τ' := τ') (T := T)
-        hmτ hmσ hn_lt hk_lt
-      have hsqrt : p * Real.sqrt (Φ n (k + 1)) + q * Real.sqrt (Φ (n + 1) k) ≤
-          Real.sqrt (Φ (n + 1) (k + 1)) :=
-        (Real.strictConcaveOn_sqrt.concaveOn.2 (hΦ0 n (k + 1)) (hΦ0 (n + 1) k)
-          hp0 hq0 hpq).trans (Real.sqrt_le_sqrt hbar)
-      calc r₁ ^ (n + 1) * r₂ ^ (k + 1) * dist (U (n + 1)) (V (k + 1)) ^ 2
-          ≤ p * (r₁ ^ n * r₂ ^ (k + 1) * dist (U n) (V (k + 1)) ^ 2) +
-              q * (r₁ ^ (n + 1) * r₂ ^ k * dist (U (n + 1)) (V k) ^ 2) := hstep
-        _ ≤ p * (M * Real.sqrt (Φ n (k + 1))) + q * (M * Real.sqrt (Φ (n + 1) k)) := by gcongr
-        _ = M * (p * Real.sqrt (Φ n (k + 1)) + q * Real.sqrt (Φ (n + 1) k)) := by ring
-        _ ≤ M * Real.sqrt (Φ (n + 1) (k + 1)) := by gcongr
+      exact grid_comparison_step hPenτ hPenσ hτ hσ hmτ hmσ hT hM0 hU hV hUtop hUbot hVtop hVbot
+        hn_lt hk_lt (ihn (Nat.le_of_succ_le hn) hk) (ihk (Nat.le_of_succ_le hk))
+
+/-- The inverse weights of the comparison at the index `⌈t / δ⌉₊`, `t ≤ T`, are bounded uniformly in
+the time step `δ ≤ τ'` with `1 + m δ ≥ 1 / 2`. -/
+private lemma inv_one_add_mul_pow_ceil_le_exp {δ τ' T t : ℝ} (hδ : 0 < δ) (hδτ' : δ ≤ τ')
+    (hδm : 1 / 2 ≤ 1 + m * δ) (ht0 : 0 ≤ t) (htT : t ≤ T) :
+    (1 + m * δ)⁻¹ ^ ⌈t / δ⌉₊ ≤ Real.exp (2 * |m| * (T + τ')) :=
+  (inv_one_add_mul_pow_ceil_div_le_exp (by norm_num : (0 : ℝ) < 1 / 2) hδm
+    (by linarith)).trans (Real.exp_le_exp.2 (by
+      rw [div_div_eq_mul_div, div_one, mul_comm |m|]; gcongr))
 
 /-- **Uniform Cauchy comparison between minimizing movement interpolants**
 (Crandall–Liggett, Lemma 1.2; Kobayashi, Lemma 2.1; Mayer, Section 1;
@@ -636,10 +669,10 @@ private theorem dist_ceil_sq_le_of_penalizedConvexAt {τ σ τ' : ℝ≥0} {x₀
   set Φ : ℕ → ℕ → ℝ := gridBarrier τ σ C
   have hτr : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
   have hσr : (0 : ℝ) < σ := NNReal.coe_pos.2 hσ
-  have h4τ : (4 : ℝ) * τ ≤ τ' := by exact_mod_cast hττ'
-  have h4σ : (4 : ℝ) * σ ≤ τ' := by exact_mod_cast hστ'
-  have hτ_le_τ' : (τ : ℝ) ≤ τ' := by linarith
-  have hσ_le_τ' : (σ : ℝ) ≤ τ' := by linarith
+  have hτ_le_τ' : (τ : ℝ) ≤ τ' :=
+    NNReal.coe_le_coe.2 ((le_mul_of_one_le_left zero_le (by norm_num)).trans hττ')
+  have hσ_le_τ' : (σ : ℝ) ≤ τ' :=
+    NNReal.coe_le_coe.2 ((le_mul_of_one_le_left zero_le (by norm_num)).trans hστ')
   set r₁ : ℝ := 1 + m * τ
   set r₂ : ℝ := 1 + m * σ
   have hr₁_lo : 1 / 2 ≤ r₁ := by dsimp [r₁]; nlinarith [neg_abs_le m]
@@ -658,15 +691,9 @@ private theorem dist_ceil_sq_le_of_penalizedConvexAt {τ σ τ' : ℝ≥0} {x₀
       Real.sqrt (2 * τ' + 2 * C * (T + τ')) * Real.sqrt (τ + σ) := by
     rw [← Real.sqrt_mul (by positivity)]
     exact Real.sqrt_le_sqrt (gridBarrier_ceil_le hτ hσ hττ' hστ' hC0 ht0 htT)
-  -- Unwind the weights `r₁ ^ n * r₂ ^ k` via `inv_one_add_mul_pow_ceil_div_le_exp`.
-  have hinv_r₁ : r₁⁻¹ ^ n ≤ Real.exp (2 * |m| * (T + τ')) :=
-    (inv_one_add_mul_pow_ceil_div_le_exp (by norm_num : (0 : ℝ) < 1 / 2) hr₁_lo
-      (by linarith)).trans (Real.exp_le_exp.2 (by
-        rw [div_div_eq_mul_div, div_one, mul_comm |m|]; gcongr))
-  have hinv_r₂ : r₂⁻¹ ^ k ≤ Real.exp (2 * |m| * (T + τ')) :=
-    (inv_one_add_mul_pow_ceil_div_le_exp (by norm_num : (0 : ℝ) < 1 / 2) hr₂_lo
-      (by linarith)).trans (Real.exp_le_exp.2 (by
-        rw [div_div_eq_mul_div, div_one, mul_comm |m|]; gcongr))
+  -- Unwind the weights `r₁ ^ n * r₂ ^ k` via `inv_one_add_mul_pow_ceil_le_exp`.
+  have hinv_r₁ := inv_one_add_mul_pow_ceil_le_exp (m := m) hτr hτ_le_τ' hr₁_lo ht0 htT
+  have hinv_r₂ := inv_one_add_mul_pow_ceil_le_exp (m := m) hσr hσ_le_τ' hr₂_lo ht0 htT
   have hinv_prod : r₁⁻¹ ^ n * r₂⁻¹ ^ k ≤ Real.exp (4 * |m| * (T + τ')) := by
     calc r₁⁻¹ ^ n * r₂⁻¹ ^ k
         ≤ Real.exp (2 * |m| * (T + τ')) * Real.exp (2 * |m| * (T + τ')) :=
@@ -674,8 +701,6 @@ private theorem dist_ceil_sq_le_of_penalizedConvexAt {τ σ τ' : ℝ≥0} {x₀
       _ = Real.exp (4 * |m| * (T + τ')) := by rw [← Real.exp_add]; ring_nf
   have hdist_eq : dist (U n) (V k) ^ 2 =
       (r₁⁻¹ ^ n * r₂⁻¹ ^ k) * (r₁ ^ n * r₂ ^ k * dist (U n) (V k) ^ 2) := by
-    have hr₁_ne : r₁ ^ n ≠ 0 := pow_ne_zero n hr₁_pos.ne'
-    have hr₂_ne : r₂ ^ k ≠ 0 := pow_ne_zero k hr₂_pos.ne'
     simp only [inv_pow]
     field_simp
   rw [hdist_eq]
@@ -722,6 +747,125 @@ private lemma isEVISolution_of_tendsto_ceil
     (.of_forall fun j _ ↦ hconv (τc j) (hτc j) (hτcτ₁ j) _) hJc
     (fun t ht ↦ hu_lim t ht.le) hu_cont ⟨x₀, hx₀⟩ fun t _ ↦ hbot (u t)
 
+/-- A time step `τ'` below two given ones, with `|lam| τ' ≤ 1 / 4`. -/
+private lemma exists_timeStep (lam : ℝ) {τ₀ τ₁ : ℝ≥0} (hτ₀ : 0 < τ₀) (hτ₁ : 0 < τ₁) :
+    ∃ τ' : ℝ≥0, 0 < τ' ∧ τ' < τ₀ ∧ τ' < τ₁ ∧ |lam| * (τ' : ℝ) ≤ 1 / 4 := by
+  set r₀ : ℝ := (4 * (|lam| + 1))⁻¹
+  have hr₀ : 0 < r₀ := by positivity
+  set τ' : ℝ≥0 := min (τ₀ / 2) (min (τ₁ / 2) r₀.toNNReal)
+  have hτ' : 0 < τ' :=
+    lt_min (half_pos hτ₀) (lt_min (half_pos hτ₁) (Real.toNNReal_pos.2 hr₀))
+  have hτ'τ₀ : τ' < τ₀ := (min_le_left _ _).trans_lt (half_lt_self hτ₀)
+  have hτ'τ₁ : τ' < τ₁ :=
+    (min_le_right _ _).trans_lt ((min_le_left _ _).trans_lt (half_lt_self hτ₁))
+  have hlamτ' : |lam| * (τ' : ℝ) ≤ 1 / 4 := by
+    have hτ'le : (τ' : ℝ) ≤ r₀ :=
+      (NNReal.coe_le_coe.2 ((min_le_right _ _).trans (min_le_right _ _))).trans_eq
+        (Real.coe_toNNReal r₀ hr₀.le)
+    calc |lam| * (τ' : ℝ) ≤ (|lam| + 1) * r₀ :=
+          mul_le_mul (by linarith) hτ'le (NNReal.coe_nonneg _) (by positivity)
+      _ = 1 / 4 := by dsimp [r₀]; field_simp
+  exact ⟨τ', hτ', hτ'τ₀, hτ'τ₁, hlamτ'⟩
+
+/-- `√(K √(f i)) → 0` when `f i → 0`. -/
+private lemma tendsto_sqrt_mul_sqrt {ι : Type*} {l : Filter ι} {f : ι → ℝ}
+    (hf : Tendsto f l (𝓝 0)) (K : ℝ) :
+    Tendsto (fun i ↦ Real.sqrt (K * Real.sqrt (f i))) l (𝓝 0) := by
+  simpa using ((hf.sqrt).const_mul K).sqrt
+
+/-- The Cauchy comparison `dist_ceil_sq_le_of_penalizedConvexAt` for all time steps at most
+`τ' / 4`, where `τ'` is a reference time step below the bound `τ₁` for penalized convexity. -/
+private lemma dist_ceil_sq_le_of_four_mul_le {τ₁ τ' : ℝ≥0} {x₀ : X} {A E : ℝ}
+    (hconv : ∀ τ : ℝ≥0, 0 < τ → τ < τ₁ → ∀ w, φ w ≠ ⊤ → PenalizedConvexAt lam τ φ w)
+    (hτ'τ₁ : τ' < τ₁) (hlamτ' : |lam| * (τ' : ℝ) ≤ 1 / 4)
+    (hA : moreauYosida φ τ' x₀ = A) (hE : φ x₀ = E) {τ σ : ℝ≥0} {U V : ℕ → X} {T : ℝ}
+    (hT : 0 ≤ T) (hτ : 0 < τ) (hσ : 0 < σ) (hττ' : 4 * τ ≤ τ') (hστ' : 4 * σ ≤ τ')
+    (hU0 : U 0 = x₀) (hV0 : V 0 = x₀)
+    (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
+    (hV : ∀ k, V (k + 1) ∈ moreauYosidaResolvent φ σ (V k)) {t : ℝ} (ht : t ∈ Icc 0 T) :
+    dist (U ⌈t / (τ : ℝ)⌉₊) (V ⌈t / (σ : ℝ)⌉₊) ^ 2 ≤
+      cauchyK lam T τ' A E * Real.sqrt ((τ : ℝ) + σ) := by
+  have h4_le : ∀ {δ : ℝ≥0}, 4 * δ ≤ τ' → (δ : ℝ) ≤ τ' := fun {δ} h4 ↦ by
+    have : (4 : ℝ) * δ ≤ τ' := by exact_mod_cast h4
+    linarith [NNReal.coe_nonneg δ]
+  have hττ₁ : τ < τ₁ := (NNReal.coe_le_coe.1 (h4_le hττ')).trans_lt hτ'τ₁
+  have hστ₁ : σ < τ₁ := (NNReal.coe_le_coe.1 (h4_le hστ')).trans_lt hτ'τ₁
+  have hmτ := (mul_le_mul_of_nonneg_left (h4_le hττ') (abs_nonneg _)).trans hlamτ'
+  have hmσ := (mul_le_mul_of_nonneg_left (h4_le hστ') (abs_nonneg _)).trans hlamτ'
+  exact dist_ceil_sq_le_of_penalizedConvexAt (hconv τ hτ hττ₁) (hconv σ hσ hστ₁)
+    hτ hσ hττ' hστ' hmτ hmσ hA hE hT hU0 hV0 hU hV ht.1 ht.2
+
+/-- On a complete space, the interpolants of a family of minimizing movements from `x₀` with time
+steps `τc j → 0`, all at most `τ' / 4`, converge uniformly on bounded time intervals to a curve
+starting at `x₀`. -/
+private lemma exists_tendstoUniformlyOn_ceil [CompleteSpace X] {τ₁ τ' : ℝ≥0} {x₀ : X} {A E : ℝ}
+    (hconv : ∀ τ : ℝ≥0, 0 < τ → τ < τ₁ → ∀ w, φ w ≠ ⊤ → PenalizedConvexAt lam τ φ w)
+    (hτ'τ₁ : τ' < τ₁) (hlamτ' : |lam| * (τ' : ℝ) ≤ 1 / 4)
+    (hA : moreauYosida φ τ' x₀ = A) (hE : φ x₀ = E) {τc : ℕ → ℝ≥0} {Jc : ℕ → ℕ → X}
+    (hτc : ∀ j, 0 < τc j) (hτcτ' : ∀ j, 4 * τc j ≤ τ') (hτc0 : Tendsto τc atTop (𝓝 0))
+    (hJc0 : ∀ j, Jc j 0 = x₀)
+    (hJc : ∀ j k, Jc j (k + 1) ∈ moreauYosidaResolvent φ (τc j) (Jc j k)) :
+    ∃ u : ℝ → X, u 0 = x₀ ∧ ∀ T ≥ (0 : ℝ),
+      TendstoUniformlyOn (fun j (t : ℝ) ↦ Jc j ⌈t / (τc j : ℝ)⌉₊) u atTop (Icc 0 T) := by
+  let Fc : ℕ → ℝ → X := fun j t ↦ Jc j ⌈t / (τc j : ℝ)⌉₊
+  have huc : ∀ T ≥ (0 : ℝ), UniformCauchySeqOn Fc atTop (Icc 0 T) := fun T hT ↦ by
+    set K : ℝ := cauchyK lam T τ' A E
+    have herr : Tendsto (fun p : ℕ × ℕ ↦ Real.sqrt (K * Real.sqrt ((τc p.1 : ℝ) + τc p.2)))
+        (atTop ×ˢ atTop) (𝓝 0) := by
+      have hsum : Tendsto (fun p : ℕ × ℕ ↦ (τc p.1 : ℝ) + τc p.2) (atTop ×ˢ atTop) (𝓝 0) := by
+        simpa using ((NNReal.tendsto_coe.2 hτc0).comp tendsto_fst).add
+          ((NNReal.tendsto_coe.2 hτc0).comp tendsto_snd)
+      exact tendsto_sqrt_mul_sqrt hsum K
+    exact uniformCauchySeqOn_of_dist_le herr <| .of_forall fun p t ht ↦ Real.le_sqrt_of_sq_le <|
+      dist_ceil_sq_le_of_four_mul_le hconv hτ'τ₁ hlamτ' hA hE hT (hτc p.1) (hτc p.2) (hτcτ' p.1)
+        (hτcτ' p.2) (hJc0 p.1) (hJc0 p.2) (hJc p.1) (hJc p.2) ht
+  obtain ⟨u₀, hu₀⟩ := exists_forall_tendstoUniformlyOn_of_uniformCauchySeqOn
+    (𝔖 := {s | ∃ T ≥ (0 : ℝ), s = Icc 0 T}) (by rintro _ ⟨T, hT, rfl⟩; exact huc T hT)
+  classical
+  let u : ℝ → X := Function.update u₀ 0 x₀
+  have hu0 : u 0 = x₀ := Function.update_self 0 x₀ u₀
+  have hu_unif : ∀ T ≥ (0 : ℝ), TendstoUniformlyOn Fc u atTop (Icc 0 T) := fun T hT ↦
+    (hu₀ _ ⟨T, hT, rfl⟩).congr_inseparable_right fun t ht ↦ by
+      by_cases h0 : t = 0
+      · subst h0
+        simpa only [u, Function.update_self] using
+          tendsto_nhds_unique_inseparable ((hu₀ _ ⟨T, hT, rfl⟩).tendsto_at ht)
+            (by simpa only [Fc, zero_div, Nat.ceil_zero, hJc0] using tendsto_const_nhds)
+      · simp only [u, Function.update_of_ne h0]; rfl
+  exact ⟨u, hu0, hu_unif⟩
+
+/-- Minimizing movement sequences `Jc j` from `x₀` with time steps `τc j ≤ τ' / 4` tending to `0`,
+for a reference time step `τ'` below the bounds `τ₀` and `τ₁` for coercivity and penalized
+convexity. -/
+private lemma exists_scheme_of_penalizedConvexAt [CompleteSpace X] (hφ : LowerSemicontinuous φ)
+    {τ₀ τ₁ τ' : ℝ≥0}
+    (hconv : ∀ τ : ℝ≥0, 0 < τ → τ < τ₁ → ∀ w, φ w ≠ ⊤ → PenalizedConvexAt lam τ φ w)
+    {x₀ x₁ : X} (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) (hx₀ : φ x₀ ≠ ⊤) (hτ' : 0 < τ')
+    (hτ'τ₀ : τ' < τ₀) (hτ'τ₁ : τ' < τ₁) (hlamτ' : |lam| * (τ' : ℝ) ≤ 1 / 4) :
+    ∃ (τc : ℕ → ℝ≥0) (Jc : ℕ → ℕ → X), (∀ j, 0 < τc j) ∧ (∀ j, 4 * τc j ≤ τ') ∧
+      (∀ j, τc j ≤ τ') ∧ Tendsto τc atTop (𝓝 0) ∧ (∀ j, Jc j 0 = x₀) ∧
+      ∀ j k, Jc j (k + 1) ∈ moreauYosidaResolvent φ (τc j) (Jc j k) := by
+  set τc : ℕ → ℝ≥0 := fun j ↦ τ' / 4 / ↑(j + 1)
+  have hτc : ∀ j, 0 < τc j := fun j ↦ div_pos (div_pos hτ' four_pos) (Nat.cast_pos.2 j.succ_pos)
+  have hτcτ' : ∀ j, 4 * τc j ≤ τ' := fun j ↦
+    (mul_le_mul_of_nonneg_left
+      (div_le_self zero_le (Nat.one_le_cast.2 j.succ_pos)) zero_le).trans_eq
+      (mul_div_cancel₀ τ' four_ne_zero)
+  have hτc_le : ∀ j, τc j ≤ τ' := fun j ↦ by
+    have h4 : (4 : ℝ) * τc j ≤ τ' := by exact_mod_cast hτcτ' j
+    exact NNReal.coe_le_coe.1 (by linarith [NNReal.coe_nonneg (τc j)])
+  have hτc0 : Tendsto τc atTop (𝓝 0) :=
+    (tendsto_add_atTop_iff_nat 1).2 (tendsto_const_div_atTop_nhds_zero_nat (τ' / 4))
+  have hlamτc : ∀ j, 0 < 1 + lam * (τc j : ℝ) := fun j ↦ by
+    have habs : |lam| * (τc j : ℝ) ≤ 1 / 4 :=
+      (mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.2 (hτc_le j)) (abs_nonneg _)).trans hlamτ'
+    nlinarith [neg_abs_le lam, NNReal.coe_nonneg (τc j)]
+  choose Jc hJc0 hJc using fun j ↦
+    have hconvj := hconv (τc j) (hτc j) ((hτc_le j).trans_lt hτ'τ₁)
+    exists_forall_mem_moreauYosidaResolvent_of_penalizedConvexAt
+      hφ (hconvj x₀ hx₀) hconvj (hlamτc j) ((hτc_le j).trans_lt hτ'τ₀) h₀
+  exact ⟨τc, Jc, hτc, hτcτ', hτc_le, hτc0, hJc0, hJc⟩
+
 /-- **Existence of `EVI_λ` flows and uniform convergence of minimizing movements**
 (Ambrosio–Gigli–Savaré, Theorem 4.0.4; Ambrosio–Gigli, Theorem 3.25). Let `φ : X → EReal` be lower
 semicontinuous on a complete pseudometric space, coercive (`φ_{τ₀}(x₁) > -∞` for some `τ₀ > 0`),
@@ -742,21 +886,7 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex [CompleteSpac
         ∀ T : ℝ, TendstoUniformlyOn
           (fun j (t : ℝ) ↦ J j ⌈t / (τ j : ℝ)⌉₊) u atTop (Icc 0 T) := by
   -- Step 1: Choose a common reference scale `τ'` where `φ_{τ'}(x₀)` is finite and `|lam| τ' ≤ 1/4`.
-  set r₀ : ℝ := (4 * (|lam| + 1))⁻¹
-  have hr₀ : 0 < r₀ := by positivity
-  set τ' : ℝ≥0 := min (τ₀ / 2) (min (τ₁ / 2) r₀.toNNReal)
-  have hτ' : 0 < τ' :=
-    lt_min (half_pos hτ₀) (lt_min (half_pos hτ₁) (Real.toNNReal_pos.2 hr₀))
-  have hτ'τ₀ : τ' < τ₀ := (min_le_left _ _).trans_lt (half_lt_self hτ₀)
-  have hτ'τ₁ : τ' < τ₁ :=
-    (min_le_right _ _).trans_lt ((min_le_left _ _).trans_lt (half_lt_self hτ₁))
-  have hlamτ' : |lam| * (τ' : ℝ) ≤ 1 / 4 := by
-    have hτ'le : (τ' : ℝ) ≤ r₀ :=
-      (NNReal.coe_le_coe.2 ((min_le_right _ _).trans (min_le_right _ _))).trans_eq
-        (Real.coe_toNNReal r₀ hr₀.le)
-    calc |lam| * (τ' : ℝ) ≤ (|lam| + 1) * r₀ :=
-          mul_le_mul (by linarith) hτ'le (NNReal.coe_nonneg _) (by positivity)
-      _ = 1 / 4 := by dsimp [r₀]; field_simp
+  obtain ⟨τ', hτ', hτ'τ₀, hτ'τ₁, hlamτ'⟩ := exists_timeStep lam hτ₀ hτ₁
   have hAbot : moreauYosida φ τ' x₀ ≠ ⊥ :=
     moreauYosida_ne_bot_of_lt hτ'τ₀ (edist_ne_top x₀ x₁) h₀
   have hAtop : moreauYosida φ τ' x₀ ≠ ⊤ :=
@@ -766,72 +896,12 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex [CompleteSpac
   have hA : moreauYosida φ τ' x₀ = A := (EReal.coe_toReal hAtop hAbot).symm
   have hE : φ x₀ = E :=
     (EReal.coe_toReal hx₀ (apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ x₀) h₀)).symm
-  have hpair : ∀ {τ σ : ℝ≥0} {U V : ℕ → X} {T : ℝ}, 0 ≤ T →
-      0 < τ → 0 < σ → 4 * τ ≤ τ' → 4 * σ ≤ τ' → U 0 = x₀ → V 0 = x₀ →
-      (∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n)) →
-      (∀ k, V (k + 1) ∈ moreauYosidaResolvent φ σ (V k)) →
-      ∀ t ∈ Icc 0 T,
-        dist (U ⌈t / (τ : ℝ)⌉₊) (V ⌈t / (σ : ℝ)⌉₊) ^ 2 ≤
-          cauchyK lam T τ' A E * Real.sqrt ((τ : ℝ) + σ) := by
-    intro τ σ U V T hT hτ hσ hττ' hστ' hU0 hV0 hU hV t ht
-    have h4_le : ∀ {δ : ℝ≥0}, 4 * δ ≤ τ' → (δ : ℝ) ≤ τ' := fun {δ} h4 ↦ by
-      have : (4 : ℝ) * δ ≤ τ' := by exact_mod_cast h4
-      linarith [NNReal.coe_nonneg δ]
-    have hττ₁ : τ < τ₁ := (NNReal.coe_le_coe.1 (h4_le hττ')).trans_lt hτ'τ₁
-    have hστ₁ : σ < τ₁ := (NNReal.coe_le_coe.1 (h4_le hστ')).trans_lt hτ'τ₁
-    have hmτ := (mul_le_mul_of_nonneg_left (h4_le hττ') (abs_nonneg _)).trans hlamτ'
-    have hmσ := (mul_le_mul_of_nonneg_left (h4_le hστ') (abs_nonneg _)).trans hlamτ'
-    exact dist_ceil_sq_le_of_penalizedConvexAt (hconv τ hτ hττ₁) (hconv σ hσ hστ₁)
-      hτ hσ hττ' hστ' hmτ hmσ hA hE hT hU0 hV0 hU hV ht.1 ht.2
-  -- Step 2: Construct a reference minimizing movement family `Jc` at step sizes `τ' / 4 / (j + 1)`
-  -- and pass to its uniform limit `u` by completeness.
-  set τc : ℕ → ℝ≥0 := fun j ↦ τ' / 4 / ↑(j + 1)
-  have hτc : ∀ j, 0 < τc j := fun j ↦ div_pos (div_pos hτ' four_pos) (Nat.cast_pos.2 j.succ_pos)
-  have hτcτ' : ∀ j, 4 * τc j ≤ τ' := fun j ↦
-    (mul_le_mul_of_nonneg_left
-      (div_le_self zero_le (Nat.one_le_cast.2 j.succ_pos)) zero_le).trans_eq
-      (mul_div_cancel₀ τ' four_ne_zero)
-  have hτc_le : ∀ j, τc j ≤ τ' := fun j ↦ by
-    have h4 : (4 : ℝ) * τc j ≤ τ' := by exact_mod_cast hτcτ' j
-    exact NNReal.coe_le_coe.1 (by linarith [NNReal.coe_nonneg (τc j)])
-  have hτc0 : Tendsto τc atTop (𝓝 0) :=
-    (tendsto_add_atTop_iff_nat 1).2 (tendsto_const_div_atTop_nhds_zero_nat (τ' / 4))
-  have hlamτc : ∀ j, 0 < 1 + lam * (τc j : ℝ) := fun j ↦ by
-    have habs : |lam| * (τc j : ℝ) ≤ 1 / 4 :=
-      (mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.2 (hτc_le j)) (abs_nonneg _)).trans hlamτ'
-    nlinarith [neg_abs_le lam, NNReal.coe_nonneg (τc j)]
-  choose Jc hJc0 hJc using fun j ↦
-    have hconvj := hconv (τc j) (hτc j) ((hτc_le j).trans_lt hτ'τ₁)
-    exists_forall_mem_moreauYosidaResolvent_of_penalizedConvexAt
-      hφ (hconvj x₀ hx₀) hconvj (hlamτc j) ((hτc_le j).trans_lt hτ'τ₀) h₀
-  let Fc : ℕ → ℝ → X := fun j t ↦ Jc j ⌈t / (τc j : ℝ)⌉₊
-  have huc : ∀ T ≥ (0 : ℝ), UniformCauchySeqOn Fc atTop (Icc 0 T) := fun T hT ↦ by
-    set K : ℝ := cauchyK lam T τ' A E
-    have herr : Tendsto (fun p : ℕ × ℕ ↦ Real.sqrt (K * Real.sqrt ((τc p.1 : ℝ) + τc p.2)))
-        (atTop ×ˢ atTop) (𝓝 0) := by
-      have hsum : Tendsto (fun p : ℕ × ℕ ↦ (τc p.1 : ℝ) + τc p.2) (atTop ×ˢ atTop) (𝓝 0) := by
-        simpa using ((NNReal.tendsto_coe.2 hτc0).comp tendsto_fst).add
-          ((NNReal.tendsto_coe.2 hτc0).comp tendsto_snd)
-      have h0 : Tendsto (fun p : ℕ × ℕ ↦ K * Real.sqrt ((τc p.1 : ℝ) + τc p.2))
-          (atTop ×ˢ atTop) (𝓝 0) :=
-        (((Real.continuous_sqrt.tendsto 0).comp hsum).const_mul K).trans_eq (by simp)
-      exact ((Real.continuous_sqrt.tendsto 0).comp h0).trans_eq (by simp)
-    exact uniformCauchySeqOn_of_dist_le herr <| .of_forall fun p t ht ↦ Real.le_sqrt_of_sq_le <|
-      hpair hT (hτc p.1) (hτc p.2) (hτcτ' p.1) (hτcτ' p.2) (hJc0 p.1) (hJc0 p.2)
-        (hJc p.1) (hJc p.2) t ht
-  obtain ⟨u₀, hu₀⟩ := exists_forall_tendstoUniformlyOn_of_uniformCauchySeqOn
-    (𝔖 := {s | ∃ T ≥ (0 : ℝ), s = Icc 0 T}) (by rintro _ ⟨T, hT, rfl⟩; exact huc T hT)
-  classical
-  let u : ℝ → X := Function.update u₀ 0 x₀
-  have hu0 : u 0 = x₀ := Function.update_self 0 x₀ u₀
-  have hu_unif : ∀ T ≥ (0 : ℝ), TendstoUniformlyOn Fc u atTop (Icc 0 T) := fun T hT ↦
-    (hu₀ _ ⟨T, hT, rfl⟩).congr_inseparable_right fun t ht ↦ by
-      by_cases h0 : t = 0
-      · subst h0
-        simpa only [u, Function.update_self] using
-          tendsto_nhds_unique_inseparable ((hu₀ _ ⟨T, hT, rfl⟩).tendsto_at ht)
-            (by simpa only [Fc, zero_div, Nat.ceil_zero, hJc0] using tendsto_const_nhds)
-      · simp only [u, Function.update_of_ne h0]; rfl
+  -- Step 2: Take a reference minimizing movement family `Jc` at step sizes `τc j ≤ τ' / 4` and pass
+  -- to its uniform limit `u` by completeness.
+  obtain ⟨τc, Jc, hτc, hτcτ', hτc_le, hτc0, hJc0, hJc⟩ :=
+    exists_scheme_of_penalizedConvexAt hφ hconv h₀ hx₀ hτ' hτ'τ₀ hτ'τ₁ hlamτ'
+  obtain ⟨u, hu0, hu_unif⟩ := exists_tendstoUniformlyOn_ceil hconv hτ'τ₁ hlamτ' hA hE hτc hτcτ' hτc0
+    hJc0 hJc
   have hu_lim : ∀ t ≥ 0, Tendsto (fun j ↦ Jc j ⌈t / (τc j : ℝ)⌉₊) atTop (𝓝 (u t)) := fun t ht ↦
     (hu_unif t ht).tendsto_at ⟨ht, le_rfl⟩
   have hu_evi : IsEVISolution lam φ u :=
@@ -849,16 +919,15 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex [CompleteSpac
       Tendsto (fun j ↦ Real.sqrt (K * Real.sqrt ((τc j : ℝ) + τ j))) atTop (𝓝 0) := by
     have hsum : Tendsto (fun j ↦ (τc j : ℝ) + τ j) atTop (𝓝 0) := by
       simpa using (NNReal.tendsto_coe.2 hτc0).add (NNReal.tendsto_coe.2 hτ0)
-    have h0 : Tendsto (fun j ↦ K * Real.sqrt ((τc j : ℝ) + τ j)) atTop (𝓝 0) :=
-      (((Real.continuous_sqrt.tendsto 0).comp hsum).const_mul K).trans_eq (by simp)
-    exact ((Real.continuous_sqrt.tendsto 0).comp h0).trans_eq (by simp)
+    exact tendsto_sqrt_mul_sqrt hsum K
   refine (hu_unif T' hT').congr_dist_le herr0 ?_
   filter_upwards [hτ, hJ0, hJ,
     hτ0.eventually (ge_mem_nhds (by positivity : (0 : ℝ≥0) < τ' / 4))] with j hjτ hj0 hjJ hj4 t ht
   have h4 : 4 * τ j ≤ τ' :=
     (mul_le_mul_of_nonneg_left hj4 (by positivity)).trans_eq (mul_div_cancel₀ _ four_ne_zero)
   exact Real.le_sqrt_of_sq_le
-    (hpair hT' (hτc j) hjτ (hτcτ' j) h4 (hJc0 j) hj0 (hJc j) hjJ t ht)
+    (dist_ceil_sq_le_of_four_mul_le hconv hτ'τ₁ hlamτ' hA hE hT' (hτc j) hjτ (hτcτ' j) h4 (hJc0 j)
+      hj0 (hJc j) hjJ ht)
 
 /-- **Characterization of the `EVI_λ` domain** (Ambrosio–Gigli–Savaré, Theorem 4.0.4). Under
 the hypotheses of `TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex`, the set
