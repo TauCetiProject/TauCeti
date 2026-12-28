@@ -9,7 +9,7 @@ public import TauCeti.ModelTheory.Ramsey.Basic
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.Topology.Clopen
 import Mathlib.Topology.Compactness.Compact
-import TauCeti.ModelTheory.Substructures
+import TauCeti.ModelTheory.FinitelyGenerated
 
 /-!
 # The infinite form of the embedding Ramsey property

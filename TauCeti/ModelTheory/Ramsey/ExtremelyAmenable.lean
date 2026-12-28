@@ -10,9 +10,9 @@ public import TauCeti.ModelTheory.AutGroup
 public import TauCeti.ModelTheory.Ramsey.Basic
 import Mathlib.Data.FunLike.Fintype
 import TauCeti.GroupTheory.ExtremelyAmenable.ColouringCriterion
+import TauCeti.ModelTheory.FinitelyGenerated
 import TauCeti.ModelTheory.Fraisse.AutGroup
 import TauCeti.ModelTheory.Ramsey.Compactness
-import TauCeti.ModelTheory.Substructures
 
 /-!
 # The Kechris–Pestov–Todorčević correspondence
