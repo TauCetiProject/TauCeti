@@ -318,17 +318,17 @@ theorem IsToricCone.functionIdeal_orderFunction_eq_nsmulSaturation (hi : IsInteg
   exact Set.add_mem_add (Set.subset_nsmul (dualSemigroup hi σ).zero_mem hc.ne' d.property) hsum
 
 /-- **`J_ψ` is coherent with order function `ψ`.** For a toric cone `σ` with dual semigroup `P`
-and the minimum `ψ = ord_H` of a finite set `H` of characters, `J_ψ = P + G` for a finite set `G`,
-and `ord_G = ψ` on `σ`. -/
+and the minimum `ψ = ord_H` of a finite set `H` of characters, `J_ψ = P + G` for a
+nonempty finite set `G`, and `ord_G = ψ` on `σ`. -/
 theorem IsToricCone.exists_finset_functionIdeal_orderFunction_eq (hi : IsIntegralLattice i)
     (hσ : IsToricCone i σ) (H : Finset (N →+ ℤ)) :
-    ∃ G : Finset (N →+ ℤ),
+    ∃ G : Finset (N →+ ℤ), G.Nonempty ∧
       functionIdeal hi σ (orderFunction hi H) = (dualSemigroup hi σ : Set (N →+ ℤ)) + G ∧
       ∀ x ∈ σ, orderFunction hi G x = orderFunction hi H x := by
   classical
   rcases H.eq_empty_or_nonempty with rfl | hH
   · -- For `H = ∅` the order function is the junk value `0`, and `J_0 = P = P + {0}`.
-    exact ⟨{0}, by simp, fun x _ ↦ by simp⟩
+    exact ⟨{0}, by simp, by simp, fun x _ ↦ by simp⟩
   -- Translating by `p`, `J_{ord_H}` becomes the ideal `J_{ord_G} = univ + G'` of `P`.
   obtain ⟨p, G, -, -, htr⟩ := hσ.exists_finset_map_eq_add_singleton hi hH
   obtain ⟨G', hG', -⟩ := hσ.rational.exists_finset_setOf_le_eq_univ_add G 1
@@ -358,7 +358,10 @@ theorem IsToricCone.exists_finset_functionIdeal_orderFunction_eq (hi : IsIntegra
       refine Set.add_mem_add hq ((htr _).mp ?_)
       rw [sub_add_cancel]
       exact hgm
-  exact ⟨_, heq, fun x hx ↦ orderFunction_eq_of_functionIdeal_orderFunction_eq heq hx⟩
+  have hHG := (Set.subset_add_right _ (dualSemigroup hi σ).zero_mem).trans
+    ((dualSemigroup_add_subset_functionIdeal_orderFunction σ H).trans heq.subset)
+  exact ⟨_, Finset.coe_nonempty.mp (hH.to_set.mono hHG).of_add_right, heq,
+    fun x hx ↦ orderFunction_eq_of_functionIdeal_orderFunction_eq heq hx⟩
 
 /-- **Saturated coherent fractional ideals are determined by their order functions.** For a toric
 cone `σ` with dual semigroup `P` and nonempty finite sets `G` and `H` of characters generating
@@ -366,14 +369,16 @@ saturated fractional ideals `P + G` and `P + H`, these agree exactly when `ord_G
 `σ`. -/
 theorem IsToricCone.dualSemigroup_add_eq_iff (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
     {G H : Finset (N →+ ℤ)} (hG : G.Nonempty) (hH : H.Nonempty)
-    (hGsat : ((dualSemigroup hi σ : Set (N →+ ℤ)) + G).nsmulSaturation =
+    (hGsat : ((dualSemigroup hi σ : Set (N →+ ℤ)) + G).nsmulSaturation ⊆
       (dualSemigroup hi σ : Set (N →+ ℤ)) + G)
-    (hHsat : ((dualSemigroup hi σ : Set (N →+ ℤ)) + H).nsmulSaturation =
+    (hHsat : ((dualSemigroup hi σ : Set (N →+ ℤ)) + H).nsmulSaturation ⊆
       (dualSemigroup hi σ : Set (N →+ ℤ)) + H) :
     (dualSemigroup hi σ : Set (N →+ ℤ)) + G = (dualSemigroup hi σ : Set (N →+ ℤ)) + H ↔
       ∀ x ∈ σ, orderFunction hi G x = orderFunction hi H x := by
   refine ⟨fun h x hx ↦ orderFunction_eq_of_dualSemigroup_add_eq h hx, fun h ↦ ?_⟩
-  rw [← hGsat, ← hHsat, ← hσ.functionIdeal_orderFunction_eq_nsmulSaturation hi hG,
+  rw [← hGsat.antisymm (Set.subset_nsmulSaturation _),
+    ← hHsat.antisymm (Set.subset_nsmulSaturation _),
+    ← hσ.functionIdeal_orderFunction_eq_nsmulSaturation hi hG,
     ← hσ.functionIdeal_orderFunction_eq_nsmulSaturation hi hH]
   exact functionIdeal_congr h
 
