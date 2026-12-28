@@ -13,19 +13,28 @@ public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.ReductiveCarta
 Let `θ` be a Cartan involution of a real Lie group `G` (`TauCeti.Lie.CartanInvolution`) whose Lie
 algebra is semisimple, `K = G^θ` its fixed subgroup and `𝔭 = ker (dθ + 1)`. The Killing form `B` is
 positive definite on `𝔭` and invariant under `Ad`, so it determines a `G`-invariant Riemannian
-metric on `G ⧸ K` (`TauCeti.Lie.CartanInvolution.killingMetric`). It is the metric of the reductive
-Cartan datum `TauCeti.Lie.ReductiveCartanDatum.ofKillingForm`, so the results for
-`TauCeti.Lie.ReductiveCartanDatum.invariantMetric` apply to it: it is the only invariant metric
-which is `B` on `𝔭`, it is complete, and `G ⧸ K` is a Riemannian symmetric space with symmetry
-`[g] ↦ [θ g]` at the base point. This file has the results on curvature and distance in terms of the
-Killing form.
+metric on `G ⧸ K` (`TauCeti.Lie.CartanInvolution.killingMetric`). This file defines it and proves
+that it is Einstein, with `Ric = -1/2` times the metric.
 
-* The plane spanned by orthonormal `X, Y ∈ 𝔭` has sectional curvature `B(⁅X, Y⁆, ⁅X, Y⁆) ≤ 0`,
-  which vanishes exactly when `X` and `Y` commute. All sectional curvatures of `G ⧸ K` are
-  nonpositive.
-* The metric is Einstein, with `Ric = -1/2` times the metric.
+It is the metric of the reductive Cartan datum `TauCeti.Lie.ReductiveCartanDatum.ofKillingForm`,
+whose form is `B` (`TauCeti.Lie.ReductiveCartanDatum.form_ofKillingForm`). The lemmas on
+`TauCeti.Lie.ReductiveCartanDatum.invariantMetric`, applied to this datum, therefore give its other
+properties, and they are not restated here:
+
+* It is the only invariant metric which is `B` on `𝔭`
+  (`TauCeti.Lie.ReductiveCartanDatum.eq_invariantMetric`).
+* `G ⧸ K` is a Riemannian symmetric space
+  (`TauCeti.Lie.ReductiveCartanDatum.isRiemannianSymmetricSpace_invariantMetric`), with symmetry
+  `[g] ↦ [θ g]` at the base point
+  (`TauCeti.Lie.ReductiveCartanDatum.geodesicSymmetry_invariantMetric_mk_one`).
+* The plane spanned by orthonormal `X, Y ∈ 𝔭` has sectional curvature `B(⁅X, Y⁆, ⁅X, Y⁆)`
+  (`TauCeti.Lie.ReductiveCartanDatum.sectionalCurvature_invariantMetric_of_orthonormal`), which
+  vanishes exactly when `X` and `Y` commute
+  (`TauCeti.Lie.ReductiveCartanDatum.sectionalCurvature_invariantMetric_eq_zero_iff`). All sectional
+  curvatures of `G ⧸ K` are nonpositive
+  (`TauCeti.Lie.ReductiveCartanDatum.sectionalCurvature_invariantMetric_nonpos`).
 * The distance between the cosets of `g` and `g'` is `B(Y, Y)^(1/2)` if `g⁻¹ * g' = exp Y * k` with
-  `Y ∈ 𝔭` and `k ∈ K`.
+  `Y ∈ 𝔭` and `k ∈ K` (`TauCeti.Lie.ReductiveCartanDatum.riemannianEDist_invariantMetric_mk_mk`).
 
 Since `G ⧸ K` is contractible (`TauCeti.Lie.CartanInvolution.instContractibleSpaceQuotient`) and the
 metric is complete (`TauCeti.Lie.ReductiveCartanDatum.completeSpace_invariantMetric`), `G ⧸ K` is a
@@ -40,11 +49,7 @@ Hadamard manifold.
 
 * `TauCeti.Lie.CartanInvolution.killingMetric_inner_tangentEquiv`: the metric is `B` on
   `𝔭 = T_o(G ⧸ K)`.
-* `TauCeti.Lie.CartanInvolution.sectionalCurvature_killingMetric_of_orthonormal`,
-  `TauCeti.Lie.CartanInvolution.sectionalCurvature_killingMetric_eq_zero_iff` and
-  `TauCeti.Lie.CartanInvolution.sectionalCurvature_killingMetric_nonpos`: the sectional curvature.
 * `TauCeti.Lie.CartanInvolution.ricciTensor_killingMetric`: the Einstein equation.
-* `TauCeti.Lie.CartanInvolution.riemannianEDist_killingMetric_mk_mk`: the distance formula.
 
 ## References
 
@@ -97,57 +102,6 @@ theorem killingMetric_inner_tangentEquiv (X Y : D.differential.cartanP) :
       (D.isSymmetricPair.tangentEquiv Y) = killingForm ℝ (LeftInvariantDerivation I G) X Y :=
   (ReductiveCartanDatum.ofKillingForm D).invariantMetric_inner_tangentEquiv X Y
 
-/-- **The sectional curvature of the Killing metric**: orthonormal `X, Y ∈ 𝔭` span a plane of
-sectional curvature `B(⁅X, Y⁆, ⁅X, Y⁆)`. -/
-theorem sectionalCurvature_killingMetric_of_orthonormal {X Y : D.differential.cartanP} :
-    letI : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
-      ⟨D.killingMetric.toRiemannianMetric⟩
-    haveI : IsContMDiffRiemannianBundle 𝓘K[I, D] ∞
-        (Subgroup.QuotientModelSpace I D.fixedSubgroup)
-        (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
-      Bundle.instIsContMDiffRiemannianBundle D.killingMetric
-    haveI := D.isSymmetricPair.t2Space_quotient
-    Orthonormal ℝ ![D.isSymmetricPair.tangentEquiv X, D.isSymmetricPair.tangentEquiv Y] →
-      (leviCivitaConnection 𝓘K[I, D] (G ⧸ D.fixedSubgroup)).sectionalCurvature
-          (isMetricCompatible_leviCivitaConnection 𝓘K[I, D]) ((1 : G) : G ⧸ D.fixedSubgroup)
-          (D.isSymmetricPair.tangentEquiv X) (D.isSymmetricPair.tangentEquiv Y) =
-        killingForm ℝ (LeftInvariantDerivation I G)
-          ⁅(X : LeftInvariantDerivation I G), (Y : LeftInvariantDerivation I G)⁆
-          ⁅(X : LeftInvariantDerivation I G), (Y : LeftInvariantDerivation I G)⁆ :=
-  (ReductiveCartanDatum.ofKillingForm D).sectionalCurvature_invariantMetric_of_orthonormal
-
-/-- **Flat planes of the Killing metric**: `X, Y ∈ 𝔭` have sectional curvature `0` exactly when they
-commute. If `X` and `Y` are linearly dependent, both sides hold. -/
-theorem sectionalCurvature_killingMetric_eq_zero_iff (X Y : D.differential.cartanP) :
-    letI : RiemannianBundle
-        (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
-      ⟨D.killingMetric.toRiemannianMetric⟩
-    haveI : IsContMDiffRiemannianBundle 𝓘K[I, D] ∞
-        (Subgroup.QuotientModelSpace I D.fixedSubgroup)
-        (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
-      Bundle.instIsContMDiffRiemannianBundle D.killingMetric
-    haveI := D.isSymmetricPair.t2Space_quotient
-    (leviCivitaConnection 𝓘K[I, D] (G ⧸ D.fixedSubgroup)).sectionalCurvature
-        (isMetricCompatible_leviCivitaConnection 𝓘K[I, D])
-        ((1 : G) : G ⧸ D.fixedSubgroup) (D.isSymmetricPair.tangentEquiv X)
-        (D.isSymmetricPair.tangentEquiv Y) = 0 ↔
-      ⁅(X : LeftInvariantDerivation I G), (Y : LeftInvariantDerivation I G)⁆ = 0 :=
-  (ReductiveCartanDatum.ofKillingForm D).sectionalCurvature_invariantMetric_eq_zero_iff X Y
-
-/-- **The Killing metric has nonpositive sectional curvature.** -/
-theorem sectionalCurvature_killingMetric_nonpos :
-    letI : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
-      ⟨D.killingMetric.toRiemannianMetric⟩
-    haveI : IsContMDiffRiemannianBundle 𝓘K[I, D] ∞
-        (Subgroup.QuotientModelSpace I D.fixedSubgroup)
-        (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
-      Bundle.instIsContMDiffRiemannianBundle D.killingMetric
-    haveI := D.isSymmetricPair.t2Space_quotient
-    ∀ (x : G ⧸ D.fixedSubgroup) (u v : TangentSpace 𝓘K[I, D] x),
-      (leviCivitaConnection 𝓘K[I, D] (G ⧸ D.fixedSubgroup)).sectionalCurvature
-        (isMetricCompatible_leviCivitaConnection 𝓘K[I, D]) x u v ≤ 0 :=
-  (ReductiveCartanDatum.ofKillingForm D).sectionalCurvature_invariantMetric_nonpos
-
 /-- **The Killing metric is Einstein with constant `-1/2`**: its Ricci tensor is `-1/2` times the
 metric. -/
 theorem ricciTensor_killingMetric :
@@ -174,16 +128,5 @@ theorem ricciTensor_killingMetric :
     (fun X Y ↦ ((ReductiveCartanDatum.ofKillingForm D).inner_tangentEquiv_invariantMetric X Y).trans
       (one_mul _).symm) x u v
   rwa [one_mul] at h
-
-/-- **The distance on `G ⧸ K` for the Killing metric**: if `g⁻¹ * g' = exp Y * k` with `Y ∈ 𝔭` and
-`k ∈ K`, then the distance between the cosets of `g` and `g'` is `B(Y, Y)^(1/2)`. -/
-theorem riemannianEDist_killingMetric_mk_mk {g g' k : G} (hk : k ∈ D.fixedSubgroup)
-    {Y : D.differential.cartanP}
-    (hY : g⁻¹ * g' = lieExp (Y : LeftInvariantDerivation I G) * k) :
-    letI : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
-      ⟨D.killingMetric.toRiemannianMetric⟩
-    riemannianEDist 𝓘K[I, D] (g : G ⧸ D.fixedSubgroup) (g' : G ⧸ D.fixedSubgroup) =
-      ENNReal.ofReal √(killingForm ℝ (LeftInvariantDerivation I G) Y Y) :=
-  (ReductiveCartanDatum.ofKillingForm D).riemannianEDist_invariantMetric_mk_mk hk hY
 
 end TauCeti.Lie.CartanInvolution

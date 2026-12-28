@@ -99,21 +99,6 @@ theorem leviCivitaConnection_fundamentalVectorField_eq_zero (Y : (σ.lieEquiv I 
     ((isKillingField_fundamentalVectorField hm _).contMDiff.mdifferentiable (by simp) _)
     (h.mfderiv_symmetry_fundamentalVectorField Y)
 
-omit [I.Boundaryless] in
-/-- The one-parameter group of transvections `t ↦ exp(t Y)`, read in `T_1 G`. -/
-private theorem lieExp_smul_eq (Y : LeftInvariantDerivation I G) (t : ℝ) :
-    lieExp (t • Y) = mulInvariantExp (I := I) (t • eG Y) := by
-  rw [lieExp_eq_mulInvariantExp, map_smul]
-
-omit [I.Boundaryless] in
-/-- The orbit of the base point under a one-parameter group of transvections. -/
-private theorem mulInvariantExp_smul_mk_one (Y : LeftInvariantDerivation I G) :
-    (fun t : ℝ ↦ mulInvariantExp (I := I) (t • eG Y) • ((1 : G) : G ⧸ K)) =
-      fun t : ℝ ↦ ((lieExp (t • Y) : G) : G ⧸ K) :=
-  funext fun t ↦ by
-    rw [← lieExp_smul_eq]
-    exact congrFun QuotientGroup.smul_mk_one_eq_mk _
-
 /-- **The orbits of the transvections are geodesics**: for `Y ∈ 𝔭`, the curve `t ↦ exp(t Y) · o` is
 a geodesic of every `G`-invariant metric on `G ⧸ K`. -/
 theorem isGeodesicCurve_mk_lieExp_smul (Y : (σ.lieEquiv I I).cartanP) :
@@ -135,7 +120,7 @@ theorem isGeodesicCurve_mk_lieExp_smul (Y : (σ.lieEquiv I I).cartanP) :
   have hY := h.leviCivitaConnection_fundamentalVectorField_eq_zero Y hm
   have hγ := isGeodesicCurve_mulInvariantExp_smul_smul hm (ξ := eG Y) (x := ((1 : G) : G ⧸ K))
     (by rw [hY, zero_apply])
-  rwa [mulInvariantExp_smul_mk_one] at hγ
+  rwa [Subgroup.mulInvariantExp_smul_mk_one_eq_mk_lieExp] at hγ
 
 /-- **The transvections give parallel transport**: for `Y ∈ 𝔭`, the field `t ↦ d(exp(t Y))_o v`
 along the geodesic `t ↦ exp(t Y) · o` is parallel, for every tangent vector `v` at `o`. -/
@@ -169,7 +154,7 @@ theorem alongCurve_mfderiv_lieExp_smul_eq_zero (Y : (σ.lieEquiv I I).cartanP) :
     subst hγ hf
     exact alongCurve_mfderiv_mulInvariantExp_smul_smul_eq_zero hm
       (h.leviCivitaConnection_fundamentalVectorField_eq_zero Y hm) v t
-  exact key _ (funext (lieExp_smul_eq _)) _
+  exact key _ (funext (lieExp_smul_eq_mulInvariantExp _)) _
     (funext fun _ ↦ congrFun QuotientGroup.smul_mk_one_eq_mk _)
 
 /-- **The Riemannian exponential at the base point is the Lie exponential of `𝔭`**: under
@@ -202,7 +187,7 @@ theorem riemannianExp_tangentEquiv (Y : (σ.lieEquiv I I).cartanP) :
         ((lieExp ((0 : ℝ) • (Y : LeftInvariantDerivation I G)) : G) : G ⧸ K) := by
     have hi := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := 𝓘K) (eG Y)
       ((1 : G) : G ⧸ K)
-    rw [mulInvariantExp_smul_mk_one] at hi
+    rw [Subgroup.mulInvariantExp_smul_mk_one_eq_mk_lieExp] at hi
     exact (isMIntegralCurve_iff_curveVelocity_eq.1 hi 0).2
   rw [one_smul, sub_zero, one_smul, hvel] at hγ
   rw [hγ, h.tangentEquiv_eq_fundamentalVectorField Y]
