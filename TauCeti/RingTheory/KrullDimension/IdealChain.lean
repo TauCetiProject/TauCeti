@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
-import TauCeti.RingTheory.KrullDimension.Basic
 
 /-!
 # Components of largest dimension along a chain of ideals
@@ -50,8 +49,6 @@ primes.
 
 public section
 
-open TauCeti
-
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
@@ -70,7 +67,7 @@ theorem exists_isPrime_forall_ringKrullDim_quotient_le {P : Ideal R → Prop}
   by_contra! H
   -- Otherwise the dimension drops at every step, so it is less than `N - r` at step `r`.
   have key : ∀ r ≤ N, ∀ q : Ideal R, q.IsPrime → P q → I r ≤ q →
-      ringKrullDim (R ⧸ q) + r < N := by
+      ringKrullDim (R ⧸ q) < (N - r : ℕ) := by
     intro r
     induction r with
     | zero => simpa using h0
@@ -78,26 +75,11 @@ theorem exists_isPrime_forall_ringKrullDim_quotient_le {P : Ideal R → Prop}
       intro hr p hp hPp hIp
       obtain ⟨q, hq, hPq, hIq, hlt⟩ := H r (by omega) p hp hPp hIp
       have hq' := ih (by omega) q hq hPq hIq
-      obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot_of_nontrivial (R ⧸ q))
-      obtain ⟨l, hl⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot_of_nontrivial (R ⧸ p))
-      rw [← hk] at hq' hlt
-      rw [← hl] at hlt ⊢
-      induction k using ENat.recTopCoe with
-      | top => simp at hq'
-      | coe k =>
-        induction l using ENat.recTopCoe with
-        | top => simp at hlt
-        | coe l =>
-          norm_cast at hq' hlt ⊢
-          omega
+      rw [show N - r = N - (r + 1) + 1 by omega, Nat.cast_add_one,
+        ENat.WithBot.lt_add_one_iff] at hq'
+      exact hlt.trans_le hq'
+  -- At step `N` the dimension would be negative, but `R ⧸ q` is nontrivial.
   obtain ⟨q, hq, hPq, hIq⟩ := hN
-  have := key N le_rfl q hq hPq hIq
-  obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot_of_nontrivial (R ⧸ q))
-  rw [← hk] at this
-  induction k using ENat.recTopCoe with
-  | top => simp at this
-  | coe k =>
-    norm_cast at this
-    omega
+  exact (key N le_rfl q hq hPq hIq).not_ge (by simpa using ringKrullDim_nonneg_of_nontrivial)
 
 end Ideal

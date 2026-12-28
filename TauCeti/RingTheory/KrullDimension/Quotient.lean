@@ -312,15 +312,11 @@ theorem mem_minimalPrimes_of_forall_ringKrullDim_quotient_le {I p : Ideal R} [p.
   by_contra hpq
   have hlt := TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hpq)
   have hle := hmax q hq hIq hqp
-  obtain ⟨k, hk⟩ :=
-    WithBot.ne_bot_iff_exists.mp (TauCeti.ringKrullDim_ne_bot_of_nontrivial (R ⧸ p))
-  rw [← hk] at hlt hle hfin
-  induction k using ENat.recTopCoe with
-  | top => exact hfin rfl
-  | coe k =>
-    have := hlt.trans hle
-    norm_cast at this
-    omega
+  -- The dimension `d` of `R ⧸ p` is a natural number, and `d + 1 ≤ d` is impossible.
+  have h := hlt.trans hle
+  lift ringKrullDim (R ⧸ p) to ℕ∞ using TauCeti.ringKrullDim_ne_bot_of_nontrivial (R ⧸ p) with d
+  lift d to ℕ using (by simpa using hfin)
+  exact h.not_gt (mod_cast Nat.lt_add_one d)
 
 /-- For a surjection `f : R → S`, the height of the image of `q` modulo `p` is unchanged
 when both ideals are pulled back to `R`. -/
