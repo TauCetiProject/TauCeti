@@ -27,6 +27,13 @@ Frobenius, the map `θ` and the monoid actions of `A_max`.
 * `BMaxPlus.frobenius_map`, `BMaxPlus.theta_map`: naturality of the Frobenius and of `θ`.
 * `BMaxPlus.frobenius_smul`, `BMaxPlus.theta_smul`: equivariance of the Frobenius and of `θ`.
 
+## Provenance
+
+The ring and its action correspond to `New.Period.BPlus` and `New.Period.actBPlus` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`.
+
 ## References
 
 * P. Colmez, *Théorie d'Iwasawa des représentations de de Rham d'un corps local*, Ann. of Math.

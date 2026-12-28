@@ -27,6 +27,14 @@ The generator enters only the statements, as an element `ξ : I` with `I = span 
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.liftOfSpanSingleton`: the homomorphism from the
   completion with prescribed values on `A` and on `ξ / p`.
 
+## Provenance
+
+`liftOfSpanSingleton` corresponds to `New.Period.Amax.exists_lift` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`, generalized from `O_C♭` to an arbitrary
+principal ideal.
+
 ## References
 
 * L. Berger, *Représentations modulaires de `GL₂(ℚ_p)` et représentations galoisiennes de

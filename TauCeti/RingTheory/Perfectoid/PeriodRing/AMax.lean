@@ -38,6 +38,14 @@ the fractions `x / p` with `x ∈ ker θ`.
 * `AMax.frobenius_map`, `AMax.theta_map`: naturality of both.
 * `AMax.frobenius_smul`, `AMax.theta_smul`: equivariance of both.
 
+## Provenance
+
+The extension of `θ` and the action correspond to `New.Period.thetaAmax` and `New.Period.actAmax` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`, stated here for any
+`p`-adically complete ring without `p`-torsion, respectively for any monoid acting on `R`.
+
 ## References
 
 * P. Colmez, *Théorie d'Iwasawa des représentations de de Rham d'un corps local*, Ann. of Math.

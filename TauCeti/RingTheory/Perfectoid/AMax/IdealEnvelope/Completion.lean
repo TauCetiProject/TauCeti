@@ -43,6 +43,15 @@ homomorphisms which agree on `A` agree after multiplication by `p`, hence after 
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.awayNatCastMap_eq_of_eq_on_algebraMap`:
   homomorphisms which agree on `A` induce the same map after inverting `p`.
 
+## Provenance
+
+The fraction `ξ / p` and the maps out of `A_max` follow `grh-lean`
+(https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` (`New.Period.Amax`, `New.Period.Amax.xiDivP`,
+`New.Period.Amax.exists_lift`), generalized from the kernel of Fontaine's map for `O_C` to an
+arbitrary ideal of a commutative ring.
+
 ## References
 
 * P. Colmez, *Espaces de Banach de dimension finie*, J. Inst. Math. Jussieu **1** (2002), 331–439,
