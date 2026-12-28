@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
@@ -38,6 +39,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
 * `Matrix.isStarProjection_map_iff`: an injective star ring homomorphism preserves and reflects
   matrix projections.
 * `Matrix.isStarProjection_single_iff`: `single i i p` is a star projection iff `p` is.
+* `IsStarProjection.kroneckerTMul`: the Kronecker product of matrix projections over star algebras
+  `A` and `B` is a matrix projection over `A ⊗[R] B`.
 * `Matrix.isStarProjection_comp_iff`: flattening preserves and reflects matrix projections.
 * `Matrix.conjTranspose_mul_eq_zero_of_mul_eq_zero` and
   `Matrix.mul_conjTranspose_eq_zero_of_mul_eq_zero`: if `a * b = 0` and `a` (respectively `b`)
@@ -113,6 +116,21 @@ theorem isStarProjection_map_iff {S F : Type*} [NonUnitalNonAssocSemiring R] [St
   refine ⟨fun h ↦ ?_, fun h ↦ h.matrix_map f⟩
   obtain ⟨q, hq, hqp⟩ := h.exists_isStarProjection_matrix_map_eq hf fun i j ↦ ⟨p i j, rfl⟩
   rwa [← Matrix.map_injective hf hqp]
+
+open scoped Kronecker in
+/-- The Kronecker product `p ⊗ q` of matrix projections over star algebras `A` and `B` is a matrix
+projection over `A ⊗[R] B`. -/
+theorem _root_.IsStarProjection.kroneckerTMul (R : Type*) {A B : Type*} [CommSemiring R]
+    [StarRing R] [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A]
+    [SMulCommClass R A A] [StarModule R A] [NonUnitalSemiring B] [StarRing B] [Module R B]
+    [IsScalarTower R B B] [SMulCommClass R B B] [StarModule R B] {p : Matrix m m A}
+    {q : Matrix n n B} (hp : IsStarProjection p) (hq : IsStarProjection q) :
+    IsStarProjection (p ⊗ₖₜ[R] q) := by
+  refine ⟨?_, ?_⟩
+  · rw [IsIdempotentElem, ← mul_kroneckerTMul_mul, hp.isIdempotentElem.eq, hq.isIdempotentElem.eq]
+  · rw [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_kroneckerTMul,
+      ← star_eq_conjTranspose, ← star_eq_conjTranspose, hp.isSelfAdjoint.star_eq,
+      hq.isSelfAdjoint.star_eq]
 
 /-- A diagonal matrix is a star projection if and only if every diagonal entry is a star
 projection. -/

@@ -808,9 +808,8 @@ stabilizers have equal Lie algebras, so the two orbit maps have the same kernel.
 theorem exists_continuousLinearEquiv_of_symplecticSlice
     {E₂ H₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
     [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
-    {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] [T2Space M₂]
-    [BoundarylessManifold I₂ M₂] [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
-    [T2Space M] [BoundarylessManifold I' M]
+    {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
+    [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
     {σ₂ : SmoothTwoForm I₂ M₂} {μ₂ : M₂ → Dual ℝ (GroupLieAlgebra I G)} {x₂ : M₂}
     (hσ₂ : σ₂.IsNondegenerate)
     (hσG₂ : ∀ g ∈ stabilizer G x₂, SmoothForm.mpullback (fun y : M₂ ↦ g • y)

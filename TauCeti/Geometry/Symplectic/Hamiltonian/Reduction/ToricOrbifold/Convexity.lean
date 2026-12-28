@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.LocalToGlobal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Analysis.Convex.DualHull
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
@@ -51,9 +52,11 @@ hypotheses of the convexity charts on the orbit space of the null directions of 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`.
 
 * `exists_isConvexChart`: every point of `P / K` lies in a convexity chart of the induced map.
+* `exists_forall_quotientMk_eq`: `μ` is induced by a map on `P / K`.
 * `exists_map_nhds_eq`: `μ` maps the neighbourhoods of `x` onto the neighbourhoods of `μ x` in the
   translate by `μ x` of the local cone, the annihilator of the image of the isotropy algebra at `x`
-  plus the cone spanned by the negatives of `dim T` covectors.
+  plus the cone spanned by the negatives of `dim T` covectors, integral on the periods of the
+  stabilizer of `x`.
 * `convex_range`: the image of `μ` is convex.
 * `isPreconnected_image_preimage_singleton`: the fibres of the induced map on `P / K` are
   preconnected.
@@ -130,19 +133,21 @@ private theorem exists_isMulCommutative_le_stabilizer [T2Space G]
 /-! ### Convexity charts and local cones -/
 
 /-- The convexity chart and the local cone at a point of a toric orbifold presentation. -/
-private theorem exists_isConvexChart_and_map_nhds_eq [IP.Boundaryless]
+private theorem exists_isConvexChart_and_map_nhds_eq [IP.Boundaryless] [T2Space G]
     (h : σ.IsToricOrbifoldPresentation I π μ)
     {μ' : Quotient (orbitRel π.ker P) → Dual ℝ (GroupLieAlgebra IT T)}
     (hμ' : ∀ x, μ' (Quotient.mk _ x) = μ x) (x : P) :
     (∃ U, Quotient.mk (orbitRel π.ker P) x ∈ U ∧
       IsConvexChart (fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ ET)) U) ∧
     ∃ α : Fin (finrank ℝ ET) → StrongDual ℝ ET,
+      (∀ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
+        mulInvariantExp (I := I) ((2 * Real.pi) • ξ) = 1 →
+          ∀ k, ∃ z : ℤ, α k (π.groupLieAlgebraMap I IT ξ) = z) ∧
       map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) (𝓝 x) =
         𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) +ᵥ
           ({ν : StrongDual ℝ ET | ∀ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
             ν (π.groupLieAlgebraMap I IT ξ) = 0} + range (weightMomentMap α))]
           (LinearMap.toContinuousLinearMap (μ x)) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
   have := h.properSMul
   have : T2Space P := t2Space_of_properSMul_of_t1Group (G := G)
   -- The kernel `K` of `π`, a Lie group acting on `P`.
@@ -169,7 +174,7 @@ private theorem exists_isConvexChart_and_map_nhds_eq [IP.Boundaryless]
       (InfinitesimalAction.fundamental I G IP P).isotropy x :=
     Set.ext fun τ ↦ ⟨fun ⟨η, hη⟩ ↦ ⟨_, (hrange _).1 ⟨η, rfl⟩, hη⟩, fun ⟨ξ, hξ, hξτ⟩ ↦
       let ⟨η, hη⟩ := (hrange ξ).2 hξ; ⟨η, (congrArg _ hη).trans hξτ⟩⟩
-  obtain ⟨n, -, β, hn, -, hU, hnhds⟩ :=
+  obtain ⟨n, χ, β, hn, hχ, hU, hnhds⟩ :=
     (h.isEquivariantMomentMap.toIsMomentMap.comp_monoidHom A.subtype
       (dA.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl)
       |>.exists_isConvexChart_orbitRelQuotient_and_map_nhds_eq 𝓘(ℝ, _) h.isClosed
@@ -185,7 +190,14 @@ private theorem exists_isConvexChart_and_map_nhds_eq [IP.Boundaryless]
   obtain rfl : n = finrank ℝ ET := by have := h.finrank_eq; omega
   -- Through a left inverse `r` of `i`, the cone is the annihilator of `dπ(𝔤_x)` plus a weight cone.
   obtain ⟨r, hr⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hi
-  refine ⟨hU, fun k ↦ (β k).comp r, hnhds.trans ?_⟩
+  refine ⟨hU, fun k ↦ (β k).comp r, fun ξ hξ hexp k ↦ ?_, hnhds.trans ?_⟩
+  · -- If `ξ` is the image of `η` in the Lie algebra of `A`, then `exp (2π η) = 1`.
+    obtain ⟨η, rfl⟩ := (hrange ξ).2 hξ
+    have hη : mulInvariantExp (I := 𝓘(ℝ, FA)) (G := A) ((2 * Real.pi) • η) = 1 := by
+      refine A.subtype_injective ?_
+      rwa [A.subtype.map_mulInvariantExp dA.contMDiff_subtypeVal, map_smul, map_one]
+    obtain ⟨m, hm⟩ := (χ k).exists_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one (hχ k) hη
+    exact ⟨m, (congrArg (β k) (hr η)).trans hm⟩
   rw [← coe_ker_precomp_add_range_weightMomentMap hr β]
   congr 4 with ν
   rw [SetLike.mem_coe, ContinuousLinearMap.mem_ker_precomp_iff, mem_ofPred_eq,
@@ -203,13 +215,14 @@ theorem exists_isConvexChart (h : σ.IsToricOrbifoldPresentation I π μ)
     (hμ' : ∀ x, μ' (Quotient.mk _ x) = μ x) (q : Quotient (orbitRel π.ker P)) :
     ∃ U, q ∈ U ∧
       IsConvexChart (fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ ET)) U := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   induction q using Quotient.inductionOn with
   | h x => exact (h.exists_isConvexChart_and_map_nhds_eq hμ' x).1
 
 omit [I.Boundaryless] [FiniteDimensional ℝ ET] [CompactSpace T] [IP.Boundaryless] in
 /-- The moment map of a toric orbifold presentation is induced by a map on the orbit space of the
 kernel. -/
-private theorem exists_forall_quotientMk_eq (h : σ.IsToricOrbifoldPresentation I π μ) :
+theorem exists_forall_quotientMk_eq (h : σ.IsToricOrbifoldPresentation I π μ) :
     ∃ μ' : Quotient (orbitRel π.ker P) → Dual ℝ (GroupLieAlgebra IT T),
       ∀ x, μ' (Quotient.mk _ x) = μ x :=
   ⟨TauCeti.MulAction.orbitRelQuotientLift μ fun (k : π.ker) y ↦ h.apply_smul_eq (k : G) y,
@@ -218,12 +231,17 @@ private theorem exists_forall_quotientMk_eq (h : σ.IsToricOrbifoldPresentation 
 /-- **The local cone of a toric orbifold.** At every point `x` of a toric orbifold presentation with
 `T` compact, there are `dim T` covectors `αₖ ∈ 𝔱*` such that `μ` maps the neighbourhood filter of
 `x` onto the neighbourhood filter of `μ x` within the cone `μ x + C`, where `C` is the sum of the
-annihilator of the image `dπ(𝔤_x) ⊆ 𝔱` of the isotropy algebra at `x` and of `cone{-αₖ}`. This
-image is the Lie algebra of the stabilizer in `T` of the class of `x`. The proof takes for the `αₖ`
-extensions to `𝔱` of the weights of the torus of `x` on a slice for the kernel, which are described
-in `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`. -/
-theorem exists_map_nhds_eq (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+annihilator of the image `dπ(𝔤_x) ⊆ 𝔱` of the isotropy algebra at `x` and of `cone{-αₖ}`. The
+covectors are integral on the periods of the stabilizer: `αₖ (dπ ξ)` is an integer if `ξ ∈ 𝔤_x` and
+`exp (2π ξ) = 1`. The image `dπ(𝔤_x)` is the Lie algebra of the stabilizer in `T` of the class of
+`x`. The proof takes for the `αₖ` extensions to `𝔱` of the weights of the torus of `x` on a slice
+for the kernel, which are described in
+`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`. -/
+theorem exists_map_nhds_eq [T2Space G] (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
     ∃ α : Fin (finrank ℝ ET) → StrongDual ℝ ET,
+      (∀ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
+        mulInvariantExp (I := I) ((2 * Real.pi) • ξ) = 1 →
+          ∀ k, ∃ z : ℤ, α k (π.groupLieAlgebraMap I IT ξ) = z) ∧
       map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) (𝓝 x) =
         𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) +ᵥ
           ({ν : StrongDual ℝ ET | ∀ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
