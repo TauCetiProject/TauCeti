@@ -15,7 +15,7 @@ public import TauCeti.CategoryTheory.Sites.Over.Pullback
 For abelian coefficients, restriction along a map of slices induces a functor
 `overMapPullbackDerived` on derived categories. The comparison `overMapPullbackDerivedComp`
 identifies successive restrictions with restriction along the composite.
-The lemma `essImage_overMapPullbackDerived` shows
+The lemma `overMapPullbackDerived_obj_mem_essImage` shows
 that testing membership in chosen essential images on all maps from test objects is stable
 under restriction.
 -/
@@ -59,7 +59,7 @@ lemma overMapPullbackDerivedComp_def (f : X ⟶ Y) (g : Y ⟶ Z)
 
 /-- If restrictions of `K` along test maps admitting pullbacks belong to the corresponding
 essential images, the same holds after restricting along `g`. -/
-theorem essImage_overMapPullbackDerived {ι : Type*} (T : ι → C)
+theorem overMapPullbackDerived_obj_mem_essImage {ι : Type*} (T : ι → C)
     [∀ t, HasSheafify (J.over (T t)) A]
     [∀ t, HasDerivedCategory.{wT} (Sheaf (J.over (T t)) A)]
     {D : ι → Type*} [∀ t, Category* (D t)]
