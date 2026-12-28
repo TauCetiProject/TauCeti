@@ -13,7 +13,9 @@ import Mathlib.CategoryTheory.Abelian.Exact
 # Left tensoring of comodules
 
 For comodules over a flat bialgebra, left tensoring by a comodule with flat underlying module
-is exact. Over a field with a commutative Hopf algebra, it also preserves injective comodules.
+is exact (`shortExact_map_tensorLeftFunctor`). Over a field with a
+commutative Hopf algebra, it also preserves injective comodules. For a commutative
+bialgebra, `tensorCommIso` exchanges the two factors.
 -/
 
 public section
@@ -57,6 +59,31 @@ theorem tensorLeftFunctor_map (M : ComoduleCat.{u, v, w} R C)
     {V W : ComoduleCat.{u, v, w} R C} (g : V ⟶ W) :
     (tensorLeftFunctor M).map g = Comodule.Hom.tensorMap (𝟙 M) g := (rfl)
 
+section CommSemiring
+
+variable {A : Type v} [CommSemiring A] [Bialgebra R A]
+
+/-- Over a commutative bialgebra, exchanging the tensor factors respects the diagonal
+coaction. The inverse exchanges the factors again. -/
+noncomputable def tensorCommIso (M N : ComoduleCat.{u, v, w} R A) :
+    (tensorLeftFunctor M).obj N ≅ (tensorLeftFunctor N).obj M :=
+  isoOfLinearEquiv (R := R) (C := A) (TensorProduct.comm R M N)
+    (Comodule.tensorCoact_comm (R := R) (C := A) (M := M) (N := N))
+
+/-- The forward swap exchanges the factors of a pure tensor. -/
+@[simp]
+theorem tensorCommIso_hom_tmul (M N : ComoduleCat.{u, v, w} R A) (m : M) (n : N) :
+    ComoduleCat.hom R A (tensorCommIso M N).hom (m ⊗ₜ[R] n) = n ⊗ₜ[R] m :=
+  TensorProduct.comm_tmul R M N m n
+
+/-- The inverse swap exchanges the factors of a pure tensor. -/
+@[simp]
+theorem tensorCommIso_inv_tmul (M N : ComoduleCat.{u, v, w} R A) (m : M) (n : N) :
+    ComoduleCat.hom R A (tensorCommIso M N).inv (n ⊗ₜ[R] m) = m ⊗ₜ[R] n :=
+  TensorProduct.comm_tmul R N M n m
+
+end CommSemiring
+
 end Semiring
 
 variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C]
@@ -76,6 +103,15 @@ instance [Module.Flat R C] (M : ComoduleCat.{u, v, w} R C) [Module.Flat R M] :
   intro S hS
   exact (ShortComplex.comoduleCat_exact_iff_function_exact _).2 <|
     Module.Flat.lTensor_exact M ((ShortComplex.comoduleCat_exact_iff_function_exact S).1 hS)
+
+/-- Tensoring on the left by a flat comodule preserves short exact sequences. -/
+theorem shortExact_map_tensorLeftFunctor [Module.Flat R C]
+    {S : ShortComplex (ComoduleCat.{u, v, w} R C)} (hS : S.ShortExact)
+    (M : ComoduleCat.{u, v, w} R C)
+    [Module.Flat R M] : (S.map (tensorLeftFunctor M)).ShortExact := by
+  have := hS.mono_f
+  have := hS.epi_g
+  exact hS.map (tensorLeftFunctor M)
 
 /-- Over a field, left tensoring over a commutative Hopf algebra preserves injective comodules. -/
 instance instPreservesInjectiveObjectsTensorLeftFunctor {k : Type u} [Field k]
