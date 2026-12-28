@@ -81,6 +81,14 @@ local notation "Z" => Subalgebra.center K Û
 
 /-! ### The functions on opers and the critical center -/
 
+omit [CharZero K] in
+/-- The inverse of `TauCeti.CurrentAlgebra.sugawaraCenterEquiv` sends the critical Segal--Sugawara
+mode `Sₙ` to the coordinate `q_{-n-2}`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_criticalSugawaraMode (n : ℤ) :
+    (sugawaraCenterEquiv h hs).symm (criticalSugawaraMode hΦ hΦs h n) = coord () (-n - 2) := by
+  rw [criticalSugawaraMode_def, sugawaraCenterEquiv_symm_sugawaraMode]
+
 /-- The scalar `6 / dim L` as a unit of `K`. -/
 private def operScale (K L : Type*) [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
     [FiniteDimensional K L] [Nontrivial L] : Kˣ :=
@@ -95,9 +103,7 @@ private theorem sugawaraCenterHom_scaleEquiv (x : LaurentCoordinateAlgebra Unit 
     (f := (sugawaraCenterHom h).comp (scaleEquiv (operScale K L)).toAlgEquiv.toAlgHom)
     (algHom_ext_of_continuous ((continuous_sugawaraCenterHom h).comp (scaleEquiv _).continuous)
       (continuous_sugawaraOperHom hΦ hΦs h) fun () j ↦ ?_) x
-  have hj : sugawaraCenterHom h (coord () j) = criticalSugawaraMode hΦ hΦs h (-j - 2) :=
-    Subtype.ext (by simp)
-  simp [hj, operScale]
+  simp [operScale]
 
 /-- The image of `x` in the critical center vanishes in `U / I_N` exactly when the projection of `x`
 to the polynomial ring `K[q_j : j ≥ -2 N]` is zero. -/
@@ -132,9 +138,16 @@ theorem sugawaraOperEquiv_symm_criticalSugawaraMode (n : ℤ) :
     (sugawaraOperEquiv h hs).symm (criticalSugawaraMode hΦ hΦs h n) =
       (Module.finrank K L / 6 : K) • coord () (-n - 2) := by
   have : (Module.finrank K L : K) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
-  rw [ContinuousAlgEquiv.symm_apply_eq, sugawaraOperEquiv_apply, map_smul, sugawaraOperHom_coord,
-    show -(-n - 2) - 2 = n by ring, smul_smul, div_mul_div_cancel₀ (by norm_num), div_self this,
-    one_smul]
+  rw [ContinuousAlgEquiv.symm_apply_eq, sugawaraOperEquiv_apply, map_smul, sugawaraOperHom_coord]
+  simp [smul_smul, this]
+
+/-- The generator law for the inverse isomorphism, for `Sₙ` as an element of `Û` which is
+central. -/
+@[simp]
+theorem sugawaraOperEquiv_symm_sugawaraMode (n : ℤ) :
+    (sugawaraOperEquiv h hs).symm ⟨_, sugawaraMode_mem_center h n⟩ =
+      (Module.finrank K L / 6 : K) • coord () (-n - 2) := by
+  rw [← criticalSugawaraMode_def hΦ hΦs h, sugawaraOperEquiv_symm_criticalSugawaraMode]
 
 /-! ### Central characters -/
 
