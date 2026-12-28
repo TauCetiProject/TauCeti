@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subfunctor.Equalizer
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.BoundedChain
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
@@ -79,11 +80,10 @@ variable (r b μ) in
 `Λ_i` and `Λ_{i+1}` are in relative position at most `μ i` at every perfect field point. -/
 noncomputable def wittIteratedSphericalLocus :
     Subfunctor (FunctorToTypes.pi fun _ : Fin (d + 1) ↦
-      perfectAlgebraWittLatticeFunctor.{u, w} p n k) where
-  obj S := {Λ | Λ ∈ (wittBoundedChains k μ).obj S ∧
-    wittFrobeniusTwist r (wittMapGL S.obj b) (Λ 0) = Λ (Fin.last d)}
-  map f Λ hΛ := ⟨(wittBoundedChains k μ).map f hΛ.1, by
-    rw [FunctorToTypes.pi_map_apply, FunctorToTypes.pi_map_apply, ← map_wittFrobeniusTwist, hΛ.2]⟩
+      perfectAlgebraWittLatticeFunctor.{u, w} p n k) :=
+  Subfunctor.equalizer
+    ((wittBoundedChains k μ).ι ≫ FunctorToTypes.pi.π _ 0 ≫ wittFrobeniusTwistHom r b)
+    ((wittBoundedChains k μ).ι ≫ FunctorToTypes.pi.π _ (Fin.last d))
 
 variable
   {Λ : (FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).obj S}
@@ -92,18 +92,23 @@ variable
 @[simp↓]
 theorem mem_wittIteratedSphericalLocus : Λ ∈ (wittIteratedSphericalLocus r b μ).obj S ↔
     (∀ i : Fin d, HasWittRelativePositionLE (μ i) (Λ i.castSucc) (Λ i.succ)) ∧
-      wittFrobeniusTwist r (wittMapGL S.obj b) (Λ 0) = Λ (Fin.last d) :=
-  and_congr_left' mem_wittBoundedChains
+      wittFrobeniusTwist r (wittMapGL S.obj b) (Λ 0) = Λ (Fin.last d) := by
+  rw [wittIteratedSphericalLocus, Subfunctor.equalizer_obj, Set.mem_ofPred_eq,
+    ← mem_wittBoundedChains, ← exists_prop]
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, wittFrobeniusTwistHom_app_apply,
+    FunctorToTypes.pi.π_app_apply, Subfunctor.ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
 
 /-- An iterated chain is a bounded chain. -/
 theorem wittIteratedSphericalLocus_le_wittBoundedChains :
     wittIteratedSphericalLocus.{w} r b μ ≤ wittBoundedChains k μ :=
-  fun _ _ hΛ ↦ hΛ.1
+  Subfunctor.equalizer_le _ _
 
 /-- Larger bounds on the steps give a larger iterated locus. -/
 theorem wittIteratedSphericalLocus_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
     wittIteratedSphericalLocus.{w} r b μ ≤ wittIteratedSphericalLocus r b μ' :=
-  fun S _ hΛ ↦ ⟨wittBoundedChains_mono h S hΛ.1, hΛ.2⟩
+  fun _ _ hΛ ↦
+    have hΛ := mem_wittIteratedSphericalLocus.mp hΛ
+    mem_wittIteratedSphericalLocus.mpr ⟨fun i ↦ (hΛ.1 i).mono (h i), hΛ.2⟩
 
 /-- The iterated spherical locus is closed in the product of affine Grassmannians: for each tuple
 `Λ` over `S` there is an ideal `I` of `S` such that the base change of `Λ` along `f : S → T` is an
@@ -140,7 +145,7 @@ theorem preimage_wittIteratedSphericalLocus_twistedConj
     mem_wittIteratedSphericalLocus, map_mul, map_mul, map_inv, wittMapGL_wittFrobeniusGL]
   simp only [FunctorToTypes.piMap_app_apply, wittTranslateHom_app_apply]
   refine and_congr (forall_congr' fun i ↦ hasWittRelativePositionLE_smul_iff _) ?_
-  exact (Eq.congr_left (wittFrobeniusTwist_twistedConj_smul r _ _ _ _)).trans
+  exact (Eq.congr_left (wittFrobeniusTwist_mul_mul_inv_smul r _ _ _ _)).trans
     (smul_left_cancel_iff _)
 
 /-- The first lattice of an iterated chain lies in the bounded spherical locus for the sum of the

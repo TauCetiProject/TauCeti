@@ -136,7 +136,7 @@ theorem preimage_wittCyclicSphericalLocus_twistedConj
   refine forall_congr' fun i ↦ ?_
   have hF : cyclicShift (fun _ ↦ wittFrobeniusGL p (Fin n) r k) h i =
       wittFrobeniusGL p (Fin n) r k (h (finRotate d i)) := cyclicShift_apply _ _ _
-  simp [hF, wittFrobeniusTwist_twistedConj_smul, -finRotate_apply]
+  simp [hF, wittFrobeniusTwist_mul_mul_inv_smul, -finRotate_apply]
 
 /-- The cyclic spherical locus is closed in the product of affine Grassmannians. -/
 theorem exists_ideal_map_mem_wittCyclicSphericalLocus_iff (r : ℕ)
@@ -339,7 +339,7 @@ theorem piMap_wittTranslateHom_comp_wittNormChainHom
       wittNormChainHom r b ≫ FunctorToTypes.piMap fun _ ↦ wittTranslateHom (h 0) := by
   refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ funext fun i ↦ ?_)
   simp [wittNormChainHom_app_apply, wittPartialNorm_twistedConj,
-    wittFrobeniusTwist_twistedConj_smul]
+    wittFrobeniusTwist_mul_mul_inv_smul]
 
 end NormChain
 

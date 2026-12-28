@@ -178,7 +178,7 @@ theorem mapsTo_wittFrobeniusGL_range {r : ℕ} : Set.MapsTo (wittFrobeniusGL p �
 
 /-- Replacing `b` by `h b σ(h')⁻¹` and `Λ` by `h' Λ` translates `bσ(Λ)` by `h`. For `h' = h` this
 is the effect of `σ`-conjugation. -/
-theorem wittFrobeniusTwist_twistedConj_smul (r : ℕ)
+theorem wittFrobeniusTwist_mul_mul_inv_smul (r : ℕ)
     (b h h' : GL ι (Localization.Away (p : 𝕎 A)))
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
       (ι → Localization.Away (p : 𝕎 A))) :
@@ -352,7 +352,7 @@ theorem wittTranslateHom_comp_wittFrobeniusTwistHom
         wittFrobeniusTwistHom r (h * b * (wittFrobeniusGL p (Fin n) r k h')⁻¹) =
       wittFrobeniusTwistHom r b ≫ wittTranslateHom h := by
   refine NatTrans.ext (funext fun S ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦ ?_)
-  simp [wittFrobeniusTwist_twistedConj_smul]
+  simp [wittFrobeniusTwist_mul_mul_inv_smul]
 
 variable (r b μ) in
 /-- The bounded spherical locus `X_{≤μ}(b)`: the lattices `Λ` such that the relative position of
@@ -523,7 +523,7 @@ theorem smul_mem_wittBoundedSphericalLocus_twistedConj_iff
         (wittBoundedSphericalLocus r (h * b * (wittFrobeniusGL p (Fin n) r k h)⁻¹) μ).obj S ↔
       Λ ∈ (wittBoundedSphericalLocus r b μ).obj S := by
   rw [mem_wittBoundedSphericalLocus, mem_wittBoundedSphericalLocus, map_mul, map_mul, map_inv,
-    wittMapGL_wittFrobeniusGL, wittFrobeniusTwist_twistedConj_smul,
+    wittMapGL_wittFrobeniusGL, wittFrobeniusTwist_mul_mul_inv_smul,
     hasWittRelativePositionLE_smul_iff]
 
 /-- Changing `b` to its `σ`-conjugate `h b σ(h)⁻¹` translates `X_μ(b)` by `h`. -/
@@ -533,7 +533,7 @@ theorem smul_mem_wittSphericalLocus_twistedConj_iff
         (wittSphericalLocus r (h * b * (wittFrobeniusGL p (Fin n) r k h)⁻¹) μ).obj S ↔
       Λ ∈ (wittSphericalLocus r b μ).obj S := by
   rw [mem_wittSphericalLocus, mem_wittSphericalLocus, map_mul, map_mul, map_inv,
-    wittMapGL_wittFrobeniusGL, wittFrobeniusTwist_twistedConj_smul,
+    wittMapGL_wittFrobeniusGL, wittFrobeniusTwist_mul_mul_inv_smul,
     hasWittRelativePosition_smul_iff]
 
 section Field
