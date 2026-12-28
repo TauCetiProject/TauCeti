@@ -63,22 +63,23 @@ theorem eq_or_eq_neg_or_eq_mirror_or_eq_neg_mirror_of_mul_mirror_eq
   obtain ⟨k, m, n, hkm, hmn, u, v, w, hp⟩ := hp
   obtain ⟨k', m', n', hkm', hmn', x, y, z, hq⟩ := hq
   have hk : k = k' := by
-    rw [← mul_right_inj' (show 2 ≠ 0 from two_ne_zero), ←
-      trinomial_natTrailingDegree hkm hmn u.ne_zero, ← hp, ← natTrailingDegree_mul_mirror, hpq,
-      natTrailingDegree_mul_mirror, hq, trinomial_natTrailingDegree hkm' hmn' x.ne_zero]
+    have h := congrArg natTrailingDegree hpq
+    simp only [natTrailingDegree_mul_mirror, hp, hq, trinomial_natTrailingDegree hkm hmn u.ne_zero,
+      trinomial_natTrailingDegree hkm' hmn' x.ne_zero] at h
+    omega
   have hn : n = n' := by
-    rw [← mul_right_inj' (show 2 ≠ 0 from two_ne_zero), ← trinomial_natDegree hkm hmn w.ne_zero, ←
-      hp, ← natDegree_mul_mirror, hpq, natDegree_mul_mirror, hq,
-      trinomial_natDegree hkm' hmn' z.ne_zero]
+    have h := congrArg natDegree hpq
+    simp only [natDegree_mul_mirror, hp, hq, trinomial_natDegree hkm hmn w.ne_zero,
+      trinomial_natDegree hkm' hmn' z.ne_zero] at h
+    omega
   subst hk
   subst hn
-  rcases eq_or_eq_neg_of_sq_eq_sq (y : ℤ) (v : ℤ)
-      ((Int.isUnit_sq y.isUnit).trans (Int.isUnit_sq v.isUnit).symm) with h1 | h1
+  rcases Int.isUnit_eq_or_eq_neg y.isUnit v.isUnit with h1 | h1
   · rw [h1] at hq
     rcases irreducible_aux3 hkm hmn hkm' hmn' u v w x z hp hq hpq with h2 | h2
     · exact Or.inl h2
     · exact Or.inr (Or.inr (Or.inl h2))
-  · rw [h1] at hq
+  · rw [h1, ← Units.val_neg] at hq
     have hp' : -p = trinomial k m n ((-u : ℤˣ) : ℤ) ((-v : ℤˣ) : ℤ) ((-w : ℤˣ) : ℤ) := by
       rw [hp]
       simp only [trinomial_def, Units.val_neg, C_neg, neg_mul, neg_add]

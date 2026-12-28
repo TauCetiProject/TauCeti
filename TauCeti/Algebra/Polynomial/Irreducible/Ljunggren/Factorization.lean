@@ -42,8 +42,8 @@ irreducible.
   (`TauCeti.IsLjunggrenExceptional.dvd`).
 * `TauCeti.sq_add_mul_add_one_eq_zero_of_aeval_eq_zero_of_aeval_mirror_eq_zero`: for exceptional
   `f` with `m < n`, every common root of `f` and `f*` in a commutative ring is a root of `q`.
-* `TauCeti.not_sq_dvd_of_aeval_eq_zero_of_aeval_mirror_eq_zero`: for `0 < m < n`, any common
-  root of `f` and `f*` in a characteristic-zero commutative ring is simple in `f`.
+* `TauCeti.not_sq_dvd_of_aeval_mirror_eq_zero`: for `0 < m < n`, no root of `f*` in a
+  characteristic-zero commutative ring is a multiple root of `f`.
 * `TauCeti.IsLjunggrenExceptional.isRelPrime_mirror`: for exceptional `f` with `m < n`, the
   cofactor of `q` is relatively prime to its mirror.
 * `TauCeti.IsLjunggrenExceptional.exists_eq_mul`: **Ljunggren's exceptional factorization**.
@@ -155,13 +155,14 @@ theorem IsLjunggrenExceptional.aeval_eq_zero {R : Type*} [Ring R] (hm : 0 < m)
   -- `A = ρ^a` is a root of `T² + ε' T + 1`
   have hA : (ρ ^ a) ^ 2 + ((ε' : ℤ) : S) * ρ ^ a + 1 = 0 := by
     rwa [← hcn, pow_sq_add_pow_mul_pow_eq_of_pow_three_eq hρ3 hc2 ha]
-  -- `A (A + ε ρ^b + ε') = A² + ε' A + 1 = 0`, and `A⁶ = 1`
-  have hA6 : (ρ ^ a) ^ 6 = 1 := by
-    rw [← pow_mul, show a * 6 = 3 * (2 * a) by ring, pow_mul, hρ3, pow_mul, hc2, one_pow]
+  -- `A (A + ε ρ^b + ε') = A² + ε' A + 1 = 0`
+  have hu : IsUnit (ρ ^ a) := by
+    apply isUnit_of_mul_isUnit_left (y := ρ ^ b)
+    rw [hAB]
+    exact IsUnit.of_pow_eq_one he two_ne_zero
   have hmul : ρ ^ a * (ρ ^ a + ((ε : ℤ) : S) * ρ ^ b + ((ε' : ℤ) : S)) = 0 := by
     linear_combination hA + ((ε : ℤ) : S) * hAB + he
-  linear_combination (ρ ^ a) ^ 5 * hmul -
-    (ρ ^ a + ((ε : ℤ) : S) * ρ ^ b + ((ε' : ℤ) : S)) * hA6
+  exact hu.mul_right_eq_zero.mp hmul
 
 /-- **Divisibility in the exceptional case**: `X^(2d) + c X^d + 1`, with `d = gcd(n, m)` and
 `c = ε^(m₁) ε'^(n₁)`, divides the exceptional trinomial `Xⁿ + ε Xᵐ + ε'` for `0 < m`. -/
@@ -213,24 +214,24 @@ theorem sq_add_mul_add_one_eq_zero_of_aeval_eq_zero_of_aeval_mirror_eq_zero
     linear_combination ((ε' : ℤ) : R) ^ 2 * he + he'
   have hy := pow_gcd_eq_one.2 ⟨hya, hyb⟩
   rw [Nat.Coprime.gcd_eq_one hc, pow_one] at hy
-  have hw3 : w ^ 3 = (c : ℤ) := by linear_combination ((c : ℤ) : R) * hy - w ^ 3 * hc2
+  have hw3 : w ^ 3 = (c : ℤ) := left_inv_eq_right_inv hy (Int.cast_units_mul_self c)
   rwa [← hcn, pow_sq_add_pow_mul_pow_eq_of_pow_three_eq hw3 hc2 ha] at hquad
 
-/-- For `0 < m < n`, a common root of `Xⁿ + ε Xᵐ + ε'` and its mirror in a characteristic-zero
-commutative ring is a simple root of the trinomial. -/
-theorem not_sq_dvd_of_aeval_eq_zero_of_aeval_mirror_eq_zero [CharZero R]
+/-- For `0 < m < n`, no root of the mirror of `Xⁿ + ε Xᵐ + ε'` in a characteristic-zero
+commutative ring is a multiple root of the trinomial. -/
+theorem not_sq_dvd_of_aeval_mirror_eq_zero [CharZero R]
     (hm : 0 < m) (hmn : m < n) {z : R}
-    (hz : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]) = 0)
     (hz' : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]).mirror = 0) :
     ¬(X - C z) ^ 2 ∣ (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]).map (algebraMap ℤ R) := by
   intro hdvd
+  have hz := dvd_iff_isRoot.mp ((dvd_pow_self _ two_ne_zero).trans hdvd)
+  rw [IsRoot, eval_map_algebraMap] at hz
   obtain ⟨hprod, -⟩ := mul_eq_and_quadratic_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
   obtain ⟨-, hm3⟩ := cube_eq_and_cube_eq_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
-  have hmon := monic_X_pow_add_C_mul_X_pow_add_C hmn (ε : ℤ) (ε' : ℤ)
-  have hf0 := (hmon.map (algebraMap ℤ R)).ne_zero
-  -- the derivative vanishes at `z`: `n z^(n-1) + ε m z^(m-1) = 0`
-  obtain ⟨-, hder⟩ := (one_lt_rootMultiplicity_iff_isRoot hf0).1
-    ((le_rootMultiplicity_iff hf0).2 hdvd)
+  -- The derivative vanishes at the double root.
+  have hd := pow_sub_one_dvd_derivative_of_pow_dvd hdvd
+  rw [show 2 - 1 = (1 : ℕ) by decide, pow_one] at hd
+  have hder := dvd_iff_isRoot.mp hd
   rw [derivative_map, IsRoot, eval_map_algebraMap] at hder
   simp only [derivative_add, derivative_X_pow, derivative_C_mul_X_pow, derivative_C, add_zero]
     at hder
@@ -281,7 +282,7 @@ theorem IsLjunggrenExceptional.isRelPrime_mirror (hmn : m < n)
     have := sq_add_mul_add_one_eq_zero_of_aeval_eq_zero_of_aeval_mirror_eq_zero hmn h hzf hzf'
     simpa only [hq, map_add, map_mul, map_pow, aeval_X, map_one, pow_mul', eq_intCast,
       map_intCast] using this
-  refine (not_sq_dvd_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hzf hzf' ?_).elim
+  refine (not_sq_dvd_of_aeval_mirror_eq_zero hm hmn hzf' ?_).elim
   rw [← hf, hfg, Polynomial.map_mul, sq]
   exact mul_dvd_mul (dvd_iff_isRoot.2 (by rwa [IsRoot, eval_map_algebraMap]))
     (dvd_iff_isRoot.2 (by rw [IsRoot, eval_map_algebraMap]; exact hz.1))
