@@ -150,6 +150,7 @@ theorem isContactMatching_of_subsingleton {ε : ℝ} {Z : Fin N → X × V}
   h.pairwise _
 
 /-- Two particles always have a contact matching: the only possible contact pair is `{0, 1}`. -/
+@[simp]
 theorem isContactMatching_fin_two (ε : ℝ) (Z : Fin 2 → X × V) : IsContactMatching ε Z := by
   have h : ∀ i j : Fin 2, i ≠ j → s(i, j) = s(0, 1) := by decide
   refine isContactMatching_of_subsingleton

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Trajectory.Basic
-import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
 import TauCeti.Dynamics.HardSphere.FreeFlow.Euclidean
