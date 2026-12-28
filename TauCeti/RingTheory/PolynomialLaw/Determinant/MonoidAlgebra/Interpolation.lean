@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.MonoidAlgebra.CoordinateRing
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.Algebra.Hom.Pi
-import TauCeti.RingTheory.Ideal.Quotient.Pi
 public import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
@@ -85,15 +84,18 @@ theorem existsUnique_forall_coefficientChange_mk_eq (hJ : Antitone J) (hsep : �
     rw [← Ideal.Quotient.coe_factorₐ A, AlgHom.coe_toRingHom, ← AlgHom.comp_apply,
       comp_classifyingAlgHom, Ideal.Quotient.coe_factorₐ, hD i j h]
   -- The reductions `A → ∏ᵢ A ⧸ J i` are injective, with image the compatible families.
+  have hinj : Function.Injective (RingHom.pi fun i ↦ Ideal.Quotient.mk (J i)) :=
+    (RingHom.injective_iff_ker_eq_bot _).2 (by rw [Ideal.ker_Pi_Quotient_mk, hsep])
   have hπ : Function.Injective (AlgHom.pi fun i ↦ Ideal.Quotient.mkₐ A (J i)) :=
-    fun x y h ↦ Ideal.eq_of_forall_mk_eq_of_iInf_eq_bot hsep fun i ↦ congrFun h i
+    fun x y h ↦ hinj (funext fun i ↦ by simpa using congrFun h i)
   -- Hence the `fᵢ` lift uniquely to an algebra map `F : Z_A(A[G], d) → A`.
   obtain ⟨F, hF⟩ := AlgHom.exists_forall_comp_eq_of_injective_pi hπ (φ := f) fun z ↦
     hcomplete (fun i ↦ f i z) fun i j h ↦ hf i j h z
   have hFuniq (F₁ : CoordinateRing A (MonoidAlgebra A G) d →ₐ[A] A)
       (h : ∀ i, (Ideal.Quotient.mkₐ A (J i)).comp F₁ = f i) : F₁ = F :=
-    AlgHom.ext fun z ↦ Ideal.eq_of_forall_mk_eq_of_iInf_eq_bot hsep fun i ↦ by
-      rw [← Ideal.Quotient.mkₐ_eq_mk A, ← AlgHom.comp_apply, h, ← AlgHom.comp_apply, hF]
+    AlgHom.ext fun z ↦ hinj <| funext fun i ↦ by
+      rw [RingHom.pi_apply, RingHom.pi_apply, ← Ideal.Quotient.mkₐ_eq_mk A, ← AlgHom.comp_apply,
+        h, ← AlgHom.comp_apply, hF]
   -- A determinant over `A` reduces to `Dᵢ` exactly when its classifying map lifts `fᵢ`.
   have hred (E : Determinant A (MonoidAlgebra A G) d) i :
       E.coefficientChange (Ideal.Quotient.mk (J i)) = D i ↔
@@ -154,9 +156,10 @@ theorem existsUnique_interpolation {V : Type*} [TopologicalSpace A] [IsTopologic
   obtain ⟨E, hE, -⟩ := existsUnique_forall_coefficientChange_mk_eq hJ hsep hcomplete D hcompat
   have hEP v : E.charpoly (MonoidAlgebra.of A G (Frob v)) = P v := by
     ext k
-    refine Ideal.eq_of_forall_mk_eq_of_iInf_eq_bot hsep fun r ↦ ?_
-    rw [← Polynomial.coeff_map, ← Polynomial.coeff_map, ← charpoly_coefficientChange_of, hE r,
-      hP]
+    refine (RingHom.injective_iff_ker_eq_bot (RingHom.pi fun r ↦ Ideal.Quotient.mk (J r))).2
+      (by rw [Ideal.ker_Pi_Quotient_mk, hsep]) (funext fun r ↦ ?_)
+    rw [RingHom.pi_apply, RingHom.pi_apply, ← Polynomial.coeff_map, ← Polynomial.coeff_map,
+      ← charpoly_coefficientChange_of, hE r, hP]
   have hEc : E.IsContinuous :=
     isContinuous_of_isLocallyConstant_coefficientChange
       (fun U hU ↦ by simpa using hbasis.mem_iff.1 hU) E fun r k ↦ by

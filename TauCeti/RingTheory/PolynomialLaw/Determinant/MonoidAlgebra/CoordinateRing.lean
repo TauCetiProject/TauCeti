@@ -78,9 +78,14 @@ private theorem toTensorMonoidAlgebra_rTensor (B : Type*) [CommSemiring B] [Alge
     toTensorMonoidAlgebra B S' (φ.toLinearMap.rTensor _ y) =
       mapRingHom G (Algebra.TensorProduct.map (AlgHom.id B B) φ : B ⊗[A] S →+* B ⊗[A] S')
         (toTensorMonoidAlgebra B S y) := by
+  -- Including `S'` after `φ` is `B ⊗ φ` after including `S`, checked on elements.
+  have h : ((Algebra.TensorProduct.includeRight : S' →ₐ[A] B ⊗[A] S') : S' →+* B ⊗[A] S').comp
+      (φ : S →+* S') =
+      (Algebra.TensorProduct.map (AlgHom.id B B) φ : B ⊗[A] S →+* B ⊗[A] S').comp
+        ((Algebra.TensorProduct.includeRight : S →ₐ[A] B ⊗[A] S) : S →+* B ⊗[A] S) :=
+    RingHom.ext fun s ↦ by simp
   rw [toTensorMonoidAlgebra_apply, toTensorMonoidAlgebra_apply, tensorCommAlgEquivL_rTensor,
-    ← RingHom.comp_apply, ← mapRingHom_comp, ← RingHom.comp_apply, ← mapRingHom_comp]
-  congr 3
+    ← RingHom.comp_apply, ← mapRingHom_comp, ← RingHom.comp_apply, ← mapRingHom_comp, h]
 
 /-- `toTensorMonoidAlgebra` turns scalars `s` from `S` into scalars `1 ⊗ s`. -/
 private theorem toTensorMonoidAlgebra_smul (B : Type*) [CommSemiring B] [Algebra A B]
@@ -139,7 +144,11 @@ theorem ground_restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d)
     | single g a => simp [Algebra.algebraMap_eq_smul_one]
   rw [PolynomialLaw.ground_apply, restrictScalarsLaw_toFun', hrid, ← hx, ← AlgEquiv.coe_toAlgHom,
     map_evalMonoidAlgebra, evalMonoidAlgebra_self]
-  exact congrArg E (DFunLike.congr_fun (MonoidAlgebra.lift_unique' (AlgHom.id B _)).symm _)
+  -- Lifting `of B G` gives the identity of `B[G]`: both agree on the basis elements, and
+  -- `B`-algebra maps out of `B` are unique.
+  have hlift : MonoidAlgebra.lift B (MonoidAlgebra B G) G (of B G) = AlgHom.id B _ :=
+    MonoidAlgebra.algHom_ext (fun g ↦ by simp) (Subsingleton.elim _ _)
+  rw [hlift, AlgHom.id_apply]
 
 /-- The restricted law of a `d`-dimensional determinant is homogeneous of degree `d`. -/
 theorem isHomogeneousOfDegree_restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d) :
@@ -266,7 +275,6 @@ theorem comp_classifyingAlgHom {B' : Type*} [CommSemiring B'] [Algebra A B'] (ψ
 
 /-- For `B = A`, the classifying map of a determinant is the one of
 `CoordinateRing.algHomEquivDeterminant`. -/
-@[simp]
 theorem classifyingAlgHom_self (D : Determinant A (MonoidAlgebra A G) d) :
     classifyingAlgHom A D =
       (CoordinateRing.algHomEquivDeterminant A (MonoidAlgebra A G) d).symm D := by
