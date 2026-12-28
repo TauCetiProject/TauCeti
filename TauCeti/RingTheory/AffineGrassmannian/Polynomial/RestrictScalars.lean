@@ -79,8 +79,9 @@ theorem restrictScalarsCoweight_finProdFinEquiv (ν : κ × Fin e → Fin n → 
 `restrictScalarsCoweight ν`. -/
 theorem abs_restrictScalarsCoweight_le {ν : κ × Fin e → Fin n → ℤ} {N : ℕ}
     (hν : ∀ i j, |ν i j| ≤ N) (k : κ) (m : Fin (n * e)) :
-    |restrictScalarsCoweight ν k m| ≤ N :=
-  hν _ _
+    |restrictScalarsCoweight ν k m| ≤ N := by
+  rw [restrictScalarsCoweight_def]
+  exact hν _ _
 
 /-- The truncated sums `splitRank N ν` and `splitRank N (restrictScalarsCoweight ν)` are equal. When
 `|ν i j| ≤ N`, they are the ranks of the quotients of the windows by the diagonal lattices. -/
@@ -121,14 +122,14 @@ noncomputable def restrictScalarsWindowRingHom : SplitWindowRing b N →ₐ[R] S
 /-- The map of window rings sends the class of `p` to the class of `p(q)`. -/
 @[simp]
 theorem restrictScalarsWindowRingHom_mk (p : R[X]) :
-    restrictScalarsWindowRingHom N hq (AdjoinRoot.mk _ p) = AdjoinRoot.mk _ (p.comp q) :=
-  AdjoinRoot.compAlgHom_mk _ p
+    restrictScalarsWindowRingHom N hq (AdjoinRoot.mk _ p) = AdjoinRoot.mk _ (p.comp q) := by
+  rw [restrictScalarsWindowRingHom, AdjoinRoot.compAlgHom_mk]
 
 /-- The map of window rings sends the class of `X` to the class of `q`. -/
 @[simp]
 theorem restrictScalarsWindowRingHom_root :
-    restrictScalarsWindowRingHom N hq (AdjoinRoot.root _) = AdjoinRoot.mk _ q :=
-  AdjoinRoot.compAlgHom_root _
+    restrictScalarsWindowRingHom N hq (AdjoinRoot.root _) = AdjoinRoot.mk _ q := by
+  rw [restrictScalarsWindowRingHom, AdjoinRoot.compAlgHom_root]
 
 /-- The linear map underlying `restrictScalarsWindowEquiv`. -/
 private noncomputable def restrictScalarsWindowMap :
@@ -183,8 +184,8 @@ variable (n N) in
 `∑ l, X ^ l * σ (t (j, l))`, with `σ` the map `X ↦ q` of window rings. -/
 theorem restrictScalarsWindowEquiv_apply (t : Fin (n * e) → SplitWindowRing b N) (j : Fin n) :
     restrictScalarsWindowEquiv n N hq t j = ∑ l : Fin e, AdjoinRoot.root _ ^ (l : ℕ) *
-      restrictScalarsWindowRingHom N hq (t (finProdFinEquiv (j, l))) :=
-  restrictScalarsWindowMap_apply hq t j
+      restrictScalarsWindowRingHom N hq (t (finProdFinEquiv (j, l))) := by
+  rw [restrictScalarsWindowEquiv, LinearEquiv.ofBijective_apply, restrictScalarsWindowMap_apply]
 
 /-- In terms of polynomials, `restrictScalarsWindowEquiv` sends a vector `p` to the vector with
 coordinates `∑ l, X ^ l * p (j, l) (q)`. -/
@@ -256,7 +257,8 @@ private theorem sheet_bijective (l : Fin e) :
   AdjoinRoot.compAlgHom_bijective (f := splitPole b N * splitPole b N) (c := fun k ↦ a (k, l))
     (M := fun _ ↦ N + N)
     (fun k ↦ isUnit_eval_derivative hq ha k l) (isUnit_eval_sub_eval hq ha l)
-    (by simp only [eval_eq hq, splitPole_def, ← Finset.prod_mul_distrib, ← pow_add]) rfl _
+    (by simp only [eval_eq hq, splitPole_def, ← Finset.prod_mul_distrib, ← pow_add])
+    (by rw [sheetPole]) _
 
 include ha in
 private theorem pairwise_isCoprime_sheetPole :

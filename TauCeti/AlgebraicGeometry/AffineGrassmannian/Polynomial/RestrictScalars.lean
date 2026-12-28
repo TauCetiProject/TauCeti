@@ -210,8 +210,8 @@ Grassmannians of the windows. -/
 theorem polynomialSchubertClosureRestrictScalars_comp_ι :
     polynomialSchubertClosureRestrictScalars hq hν ha ≫
         polynomialSchubertClosureι b (abs_restrictScalarsCoweight_le hν) =
-      polynomialSchubertClosureι a hν ≫ (restrictScalarsGrassmannianIso hq N ν).hom :=
-  IsClosedImmersion.lift_fac _ _ _
+      polynomialSchubertClosureι a hν ≫ (restrictScalarsGrassmannianIso hq N ν).hom := by
+  rw [polynomialSchubertClosureRestrictScalars, IsClosedImmersion.lift_fac]
 
 /-- The morphism of polynomial Schubert closures lies over `Spec R`. -/
 @[reassoc]

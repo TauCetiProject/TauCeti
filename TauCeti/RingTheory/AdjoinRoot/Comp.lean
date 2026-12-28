@@ -85,8 +85,8 @@ theorem algebraMap_of_comp_eq (x : AdjoinRoot f) :
 @[simp]
 theorem algebraMap_mk_of_comp_eq (p : R[X]) :
     letI := algebraOfCompEq h
-    algebraMap (AdjoinRoot f) (AdjoinRoot g) (mk f p) = mk g (p.comp q) :=
-  compAlgHom_mk _ p
+    algebraMap (AdjoinRoot f) (AdjoinRoot g) (mk f p) = mk g (p.comp q) := by
+  rw [algebraMap_of_comp_eq, compAlgHom_mk]
 
 /-- The structure map of `AdjoinRoot.algebraOfCompEq` is `R`-linear. -/
 theorem isScalarTower_of_comp_eq :
@@ -119,7 +119,7 @@ private theorem exists_basis_of_comp_eq [Nontrivial (AdjoinRoot f)] (hq : q.Moni
         algHom_ext <| by
           rw [compAlgHom_root, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', algebraMap_eq]
           exact (compAlgEquiv_symm_of_root f q).trans (by rw [← mk_X, aeval_mk, comp_X])
-      exact DFunLike.congr_fun H x
+      simpa [algebraMap_of_comp_eq] using DFunLike.congr_fun H x
   exact ⟨(rootPowBasis hm hn').map e.toLinearEquiv, fun i ↦ by simp [e]⟩
 
 /-- If `q` is monic of degree `n > 0` and `g = f(q)`, then the powers `1, root, …, root ^ (n - 1)`
@@ -145,9 +145,9 @@ noncomputable def compBasis (hq : q.Monic) {n : ℕ} [NeZero n] (hn : q.natDegre
 @[simp]
 theorem compBasis_apply (hq : q.Monic) {n : ℕ} [NeZero n] (hn : q.natDegree = n) (i : Fin n) :
     letI := algebraOfCompEq h
-    compBasis h hq hn i = root g ^ (i : ℕ) :=
-  letI := algebraOfCompEq h
-  Module.Basis.mk_apply _ _ i
+    compBasis h hq hn i = root g ^ (i : ℕ) := by
+  let := algebraOfCompEq h
+  rw [compBasis, Module.Basis.mk_apply]
 
 end Algebra
 

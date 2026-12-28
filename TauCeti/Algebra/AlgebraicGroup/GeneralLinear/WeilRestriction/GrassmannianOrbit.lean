@@ -148,11 +148,10 @@ theorem exists_grassmannianOrbitMap_comp_schemeIsoOfLinearEquiv_eq (σ : T →�
   refine congrArg toSchemeHom ((Comodule.grassmannianOrbitPoint_eq_iff W₀ _ _).2 fun t ht ↦ ?_).symm
   rw [ofConv_toConv, ← Comodule.pointsAction_toLinearMap, hg',
     LinearEquiv.toSubmodule_grassmannianCongr_apply]
-  refine ⟨Comodule.endOfPoint (Fin n → B) g.ofConv (1 ⊗ₜ θ t),
-    (Comodule.toSubmodule_grassmannianOrbitPoint_le_iff _ _ _).1 le_rfl _ (hW t ht), ?_⟩
-  refine congrArg (φ.symm.baseChange R H _ _) ?_
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul,
-    ← Comodule.pointsAction_toLinearMap, LinearEquiv.coe_toLinearMap]
+  simp only [f, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul]
+  rw [← LinearEquiv.coe_toLinearMap (Comodule.pointsAction _ g), Comodule.pointsAction_toLinearMap]
+  exact Submodule.mem_map_of_mem
+    ((Comodule.toSubmodule_grassmannianOrbitPoint_le_iff _ _ _).1 le_rfl _ (hW t ht))
 
 end RestrictScalars
 

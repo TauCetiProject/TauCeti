@@ -95,8 +95,8 @@ theorem mem_range_pointsAction_generalLinear_iff
     | tmul d v => ext i; simp [TensorProduct.smul_tmul']
   have hc' (b : B) (x : T ⊗[R] (Fin n → B)) := (hc b 1 x).symm.trans (by rw [one_smul])
   have hp (g : WithConv (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[R] T))
-      (x) : Comodule.pointsAction (Fin n → B) g x = Comodule.endOfPoint (Fin n → B) g.ofConv x :=
-    LinearMap.congr_fun (Comodule.pointsAction_toLinearMap _ g) x
+      (x) : Comodule.pointsAction (Fin n → B) g x = Comodule.endOfPoint (Fin n → B) g.ofConv x := by
+    rw [← LinearEquiv.coe_toLinearMap, Comodule.pointsAction_toLinearMap]
   constructor
   · rintro ⟨g, rfl⟩ b x
     refine (TensorProduct.piRightComm R T fun _ ↦ B).injective ?_
@@ -115,11 +115,9 @@ theorem mem_range_pointsAction_generalLinear_iff
       (Matrix.GeneralLinearGroup.toLin.symm (.ofLinearEquiv F)), LinearEquiv.ext fun x ↦ ?_⟩
     refine P.injective ?_
     rw [hp, piRightComm_endOfPoint_generalLinear, MulEquiv.apply_symm_apply,
-      ← Matrix.mulVecLin_apply]
-    -- the linear map underlying `Matrix.GeneralLinearGroup.toLin M` is by definition `M.mulVecLin`
-    refine (LinearMap.congr_fun (congrArg Units.val
-      (Matrix.GeneralLinearGroup.toLin.apply_symm_apply (.ofLinearEquiv F))) (P x)).trans ?_
-    simp [F]
+      ← Matrix.mulVecLin_apply, ← Matrix.GeneralLinearGroup.toLin_apply, MulEquiv.apply_symm_apply,
+      LinearMap.GeneralLinearGroup.coe_ofLinearEquiv]
+    simp [F, P]
 
 end Action
 
