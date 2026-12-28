@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.Generator
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 
@@ -21,8 +20,8 @@ morphism `G ⟶ GL(V)` is a closed immersion, exactly when every finite-dimensio
 Some faithful representation tensor-generates as soon as `G` is of finite type
 (`TauCeti.FGComoduleCat.exists_isTensorGenerator`). Here the representation is given. So any two
 faithful representations are subquotients of sums of tensor words in each other, and a condition on
-representations which is stable under tensor products, duals, sums and subquotients can be tested on
-any one of them.
+representations which holds for the trivial one-dimensional representation and is stable under
+tensor products, duals, sums and subquotients can be tested on any one of them.
 
 The coordinate form is about a given homomorphism `s : O(GLₙ) → H` of Hopf algebras. The
 representation of `G` on `Kⁿ` through `s` tensor-generates if and only if `s` is surjective. The
@@ -37,10 +36,8 @@ power of the dual.
 * `TauCeti.FGComoduleCat.iSup_matrixCoefficientSubmodule_tensorWord_eq_top_iff_isFaithful`: a
   representation is faithful exactly when the matrix coefficients of its tensor words span the
   coordinate ring.
-* `BialgHom.isFaithful_corestrict_standardComodule_iff`: the representation on `Rⁿ` through
-  `s : O(GLₙ) → A`, over any commutative ring `R`, is faithful exactly when `s` is surjective.
-* `BialgHom.isTensorGenerator_corestrict_standardComodule_iff`: the representation on `Kⁿ` through
-  `s : O(GLₙ) → H` tensor-generates exactly when `s` is surjective.
+* `TauCeti.GeneralLinear.isTensorGenerator_corestrictStandardComodule_iff`: the representation on
+  `Kⁿ` through `s : O(GLₙ) → H` tensor-generates exactly when `s` is surjective.
 
 ## References
 
@@ -98,36 +95,19 @@ theorem iSup_matrixCoefficientSubmodule_tensorWord_eq_top_iff_isFaithful
 
 end TauCeti.FGComoduleCat
 
-namespace BialgHom
-
-open TauCeti TauCeti.Comodule
-
-attribute [local instance] GeneralLinear.standardComodule
-
-variable {n : ℕ}
-
-/-- The representation on `Rⁿ` through a homomorphism `s : O(GLₙ) → A` is faithful exactly when `s`
-is surjective, that is, when `s` defines a closed immersion into `GLₙ`. -/
-theorem isFaithful_corestrict_standardComodule_iff {R A : Type u} [CommRing R] [CommRing A]
-    [HopfAlgebra R A] (s : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] A) :
-    (letI : Comodule R A (Fin n → R) := Corestrict s.toCoalgHom
-     IsFaithful (k := R) (H := A) (V := Fin n → R)) ↔ Function.Surjective s := by
-  let _ : Comodule R A (Fin n → R) := Corestrict s.toCoalgHom
-  rw [← coordinateBialgHom_surjective_iff_isFaithful (Pi.basisFun R (Fin n)),
-    coordinateBialgHom_corestrict s (Pi.basisFun R (Fin n)),
-    GeneralLinear.coordinateBialgHom_basisFun, BialgHom.comp_id]
+namespace TauCeti.GeneralLinear
 
 /-- **Every closed immersion into `GLₙ` generates all representations.** Let `s : O(GLₙ) → H` be a
 homomorphism of Hopf algebras. The representation on `Kⁿ` through `s` tensor-generates the
 finite-dimensional representations of the affine group of `H` exactly when `s` is surjective. -/
-theorem isTensorGenerator_corestrict_standardComodule_iff
-    (s : GeneralLinear.coordinateHopfAlgebra K n →ₐc[K] H) :
-    (letI : Comodule K H (Fin n → K) := Corestrict s.toCoalgHom
+theorem isTensorGenerator_corestrictStandardComodule_iff {n : ℕ}
+    (s : coordinateHopfAlgebra K n →ₐc[K] H) :
+    (let _ := corestrictStandardComodule K n s
      IsTensorGenerator (FGComoduleCat.of (R := K) (C := H) (Fin n → K))) ↔
       Function.Surjective s := by
-  let _ : Comodule K H (Fin n → K) := Corestrict s.toCoalgHom
+  let _ := corestrictStandardComodule K n s
   -- The object `.of M` is `M` with its coaction, by definition (`FGComoduleCat.of_coact`).
   exact FGComoduleCat.isTensorGenerator_iff_isFaithful.trans
-    s.isFaithful_corestrict_standardComodule_iff
+    (isFaithful_corestrictStandardComodule_iff K n s)
 
-end BialgHom
+end TauCeti.GeneralLinear

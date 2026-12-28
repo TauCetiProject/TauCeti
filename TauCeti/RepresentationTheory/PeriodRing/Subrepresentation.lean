@@ -8,8 +8,9 @@ module
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 
-import Mathlib.RingTheory.Flat.Basic
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import Mathlib.Algebra.FiveLemma
+import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Left exactness of period invariants and admissibility of subrepresentations
@@ -147,31 +148,24 @@ theorem periodInvariants.map_surjective_of_periodComparison_bijective [FiniteDim
 /-- Every representation embedding equivariantly into a `B`-admissible representation is
 `B`-admissible. No finiteness is assumed. -/
 theorem periodComparison_bijective_of_injective (h : TauCeti.IsRegularPeriodRing F E G B)
-    (h₂ : Function.Bijective (ρ₂.periodComparison B E))
+    (h₂ : Function.Surjective (ρ₂.periodComparison B E))
     (f : ρ₁.IntertwiningMap ρ₂) (hf_inj : Function.Injective f) :
     Function.Bijective (ρ₁.periodComparison B E) := by
-  refine ⟨ρ₁.periodComparison_injective h, fun y ↦ ?_⟩
-  let q : ρ₂.IntertwiningMap f.range.quotient :=
-    { toLinearMap := f.range.toSubmodule.mkQ
-      isIntertwining' g := by ext v; exact (Subrepresentation.quotient_apply_mk f.range g v).symm }
-  have hfq : Function.Exact f q :=
-    LinearMap.exact_iff.mpr (Submodule.ker_mkQ f.range.toSubmodule)
-  have hbase_inj : Function.Injective (f.toLinearMap.baseChange B) :=
-    Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hf_inj
-  have hbase_exact : Function.Exact (f.toLinearMap.baseChange B) (q.toLinearMap.baseChange B) :=
-    Module.Flat.lTensor_exact B hfq
+  let q := f.range.mkQ
+  have hfq : Function.Exact f q := by
+    rw [Subrepresentation.coe_mkQ]
+    exact f.toLinearMap.exact_map_mkQ_range
   have hinv_exact : Function.Exact ((periodInvariants.map B E f).baseChange B)
       ((periodInvariants.map B E q).baseChange B) :=
     Module.Flat.lTensor_exact B (N := ρ₁.periodInvariants B E) (N' := ρ₂.periodInvariants B E)
       (N'' := f.range.quotient.periodInvariants B E) (periodInvariants.exact B E f q hf_inj hfq)
-  -- Lift the image of `y` in `B ⊗ V₂` to `t`, which vanishes in `B ⊗ D_B(V₂ / V₁)`.
-  obtain ⟨t, ht⟩ := h₂.surjective (f.toLinearMap.baseChange B y)
-  have hqt : (periodInvariants.map B E q).baseChange B t = 0 := by
-    refine periodComparison_injective _ h ?_
-    rw [← baseChange_periodComparison_apply, ht, map_zero, hbase_exact.apply_apply_eq_zero]
-  -- By left exactness of `D_B` it comes from `B ⊗ D_B(V₁)`.
-  obtain ⟨s, rfl⟩ := (hinv_exact t).1 hqt
-  exact ⟨s, hbase_inj ((baseChange_periodComparison_apply B E f s).trans ht)⟩
+  -- The four lemma for the comparison maps from `0 → B ⊗ D_B(V₁) → B ⊗ D_B(V₂) → B ⊗ D_B(V₂ / V₁)`
+  -- to `0 → B ⊗ V₁ → B ⊗ V₂ → B ⊗ (V₂ / V₁)`.
+  exact ⟨ρ₁.periodComparison_injective h,
+    LinearMap.surjective_of_surjective_of_injective_of_left_exact _ _ _ _ _ _ _
+      (baseChange_comp_periodComparison B E f) (baseChange_comp_periodComparison B E q)
+      hinv_exact (Module.Flat.lTensor_exact B hfq) h₂ (periodComparison_injective _ h)
+      (Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hf_inj)⟩
 
 end Field
 
@@ -196,14 +190,7 @@ theorem isGFinite_of_periodComparison_surjective [Nontrivial B]
     refine Submodule.sum_mem _ fun p hp ↦ ?_
     rw [periodComparison_tmul, periodAction_smul, (mem_periodInvariants_iff ρ₁).1 p.2.property g]
     exact Submodule.smul_mem _ _ (hSW ⟨p, hp, rfl⟩)
-  -- So `1 ⊗ ρ g v` vanishes in `B ⊗ V / W`.
-  obtain ⟨w, hw⟩ := hmem
-  rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply]
-  refine (Module.FaithfullyFlat.tensorProduct_mk_injective (A := F) (B := B) (V₁ ⧸ W)) ?_
-  rw [map_zero, TensorProduct.mk_apply, ← LinearMap.baseChange_tmul, ← hw, ← LinearMap.comp_apply,
-    ← LinearMap.baseChange_comp,
-    (LinearMap.exact_subtype_mkQ W).linearMap_comp_eq_zero, LinearMap.baseChange_zero,
-    LinearMap.zero_apply]
+  rwa [LinearMap.one_tmul_mem_range_baseChange_iff, Submodule.range_subtype] at hmem
 
 end Finite
 

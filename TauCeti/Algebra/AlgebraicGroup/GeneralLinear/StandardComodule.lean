@@ -34,6 +34,8 @@ invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
 
 * `TauCeti.GeneralLinear.standardComodule`: the standard comodule of `O(GLₙ)` on `Rⁿ`.
 * `TauCeti.GeneralLinear.isFaithful_standardComodule`: the standard comodule is faithful.
+* `TauCeti.GeneralLinear.isFaithful_corestrictStandardComodule_iff`: the standard comodule
+  corestricted along `f` is faithful exactly when `f` is surjective.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint`: a point acts on the standard comodule
   by the invertible matrix it names; `TauCeti.GeneralLinear.piScalarRight_endOfPoint` is the
   pointwise form.
@@ -223,6 +225,18 @@ noncomputable def corestrictStandardComodule {H : Type*} [CommRing H] [HopfAlgeb
     (f : coordinateHopfAlgebra R n →ₐc[R] H) : Comodule R H (Fin n → R) :=
   let _ := standardComodule R n
   Comodule.Corestrict f.toCoalgHom
+
+/-- The representation on `Rⁿ` through a coordinate morphism `f : O(GLₙ) → H` is faithful exactly
+when `f` is surjective, that is, when `f` defines a closed immersion into `GLₙ`. -/
+theorem isFaithful_corestrictStandardComodule_iff {H : Type u} [CommRing H] [HopfAlgebra R H]
+    (f : coordinateHopfAlgebra R n →ₐc[R] H) :
+    (let _ := corestrictStandardComodule R n f
+     Comodule.IsFaithful (k := R) (H := H) (V := Fin n → R)) ↔ Function.Surjective f := by
+  let _ := standardComodule R n
+  let _ := corestrictStandardComodule R n f
+  rw [← Comodule.coordinateBialgHom_surjective_iff_isFaithful (Pi.basisFun R (Fin n)),
+    Comodule.coordinateBialgHom_corestrict f (Pi.basisFun R (Fin n)),
+    coordinateBialgHom_basisFun, BialgHom.comp_id]
 
 /-- A surjective coordinate morphism gives a faithful corestricted standard representation. -/
 theorem isFaithful_corestrictStandardComodule {H : Type u} [CommRing H] [HopfAlgebra R H]

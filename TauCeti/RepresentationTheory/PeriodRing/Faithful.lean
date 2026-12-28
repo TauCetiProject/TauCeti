@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
-public import TauCeti.RepresentationTheory.RestrictScalars
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Dual
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.TensorGenerator
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
@@ -33,7 +32,8 @@ representation in the definition of a de Rham homomorphism from a Galois group t
 
 The proof uses that a faithful representation tensor-generates
 (`TauCeti.FGComoduleCat.isTensorGenerator_iff_isFaithful`), and that admissible representations are
-stable under tensor products and duals over `K`, direct sums, subrepresentations and quotients.
+stable under tensor products over `K`, `K`-linear duals in finite dimension over `K`, direct sums,
+subrepresentations and quotients.
 Continuity of `φ` plays no role.
 
 Regularity of `B` is essential. Let `Γ` be the group of rational points of the Borel subgroup `G` of
@@ -92,16 +92,16 @@ private theorem map_pullback (f : Comodule.Hom K H M N) (γ : Γ) (m : M) :
 /-- Quotients of admissible representations are admissible. -/
 private theorem bijective_of_surjective (h : IsRegularPeriodRing F E Γ B)
     (f : Comodule.Hom K H M N) (hf : Function.Surjective f)
-    (hM : Function.Bijective ((pullback F φ M).periodComparison B E)) :
+    (hM : Function.Surjective ((pullback F φ M).periodComparison B E)) :
     Function.Bijective ((pullback F φ N).periodComparison B E) :=
   ⟨Representation.periodComparison_injective _ h,
     Representation.periodComparison_surjective_of_surjective B E (f.toLinearMap.restrictScalars F)
-      (map_pullback f) hf hM.2⟩
+      (map_pullback f) hf hM⟩
 
 /-- Subrepresentations of admissible representations are admissible. -/
 private theorem bijective_of_injective (h : IsRegularPeriodRing F E Γ B)
     (f : Comodule.Hom K H M N) (hf : Function.Injective f)
-    (hN : Function.Bijective ((pullback F φ N).periodComparison B E)) :
+    (hN : Function.Surjective ((pullback F φ N).periodComparison B E)) :
     Function.Bijective ((pullback F φ M).periodComparison B E) :=
   Representation.periodComparison_bijective_of_injective h hN
     (LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f.toLinearMap.restrictScalars F)
@@ -127,7 +127,7 @@ its `F`-vector space structure is unrelated to that of `X`. -/
 private theorem admissible_of_surjective (h : IsRegularPeriodRing F E Γ B) {M : Type*}
     [AddCommGroup M] [Module K M] [Comodule K H M] [Module F M] [IsScalarTower F K M]
     {X : FGComoduleCat.{u, u, u} K H} (f : Comodule.Hom K H M X) (hf : Function.Surjective f)
-    (hM : Function.Bijective ((pullback F φ M).periodComparison B E)) : admissible F E B φ X := by
+    (hM : Function.Surjective ((pullback F φ M).periodComparison B E)) : admissible F E B φ X := by
   intro _ _
   exact bijective_of_surjective h f hf hM
 
@@ -138,7 +138,7 @@ private theorem admissible_isClosedUnderSubobjects (h : IsRegularPeriodRing F E 
     intro _ _
     let _ : Module F Y := Module.compHom Y (algebraMap F K)
     have : IsScalarTower F K Y := .of_algebraMap_smul fun _ _ ↦ rfl
-    exact bijective_of_injective h f.hom (FGComoduleCat.injective_of_mono f) (hY _ this)
+    exact bijective_of_injective h f.hom (FGComoduleCat.injective_of_mono f) (hY _ this).2
 
 /-- Admissibility passes to quotient objects. -/
 private theorem admissible_isClosedUnderQuotients (h : IsRegularPeriodRing F E Γ B) :
@@ -146,7 +146,7 @@ private theorem admissible_isClosedUnderQuotients (h : IsRegularPeriodRing F E �
   prop_of_epi {X Y} f _ hX := by
     let _ : Module F X := Module.compHom X (algebraMap F K)
     have : IsScalarTower F K X := .of_algebraMap_smul fun _ _ ↦ rfl
-    exact admissible_of_surjective h f.hom (FGComoduleCat.surjective_of_epi f) (hX _ this)
+    exact admissible_of_surjective h f.hom (FGComoduleCat.surjective_of_epi f) (hX _ this).2
 
 /-- Admissibility passes to finite direct sums. -/
 private theorem admissible_isClosedUnderFiniteProducts (h : IsRegularPeriodRing F E Γ B) :
@@ -197,7 +197,7 @@ private theorem admissible_isMonoidal (h : IsRegularPeriodRing F E Γ B) :
       ext γ x y
       exact basePointsRepresentation_tensor_tmul (φ γ) x y
     refine admissible_of_surjective h (Comodule.Hom.id (R := K) (C := H) (M := X ⊗[K] Y))
-      Function.surjective_id ⟨Representation.periodComparison_injective _ h, ?_⟩
+      Function.surjective_id ?_
     rw [pullback, htensor]
     exact Representation.periodComparison_surjective_restrictScalars_tprod B E
       (hX _ inferInstance).2 (hY _ inferInstance).2
@@ -216,7 +216,8 @@ private theorem admissible_dual (h : IsRegularPeriodRing F E Γ B)
   refine admissible_of_surjective h (Comodule.Hom.id (R := K) (C := H) (M := Module.Dual K X))
     Function.surjective_id ?_
   rw [pullback, hdual]
-  exact Representation.periodComparison_bijective_restrictScalars_dual h (hX _ inferInstance)
+  exact (Representation.periodComparison_bijective_restrictScalars_dual h
+    (hX _ inferInstance).2).2
 
 end Property
 
@@ -225,7 +226,7 @@ finite-dimensional representation, on a space in any universe. -/
 private theorem bijective_of_isFaithful_of_finite (h : IsRegularPeriodRing F E Γ B)
     (φ : Γ →* WithConv (H →ₐ[K] K)) {V : Type u} [AddCommGroup V] [Module K V] [Comodule K H V]
     [Module F V] [IsScalarTower F K V] (hV : IsFaithful (k := K) (H := H) (V := V))
-    (hbij : Function.Bijective ((pullback F φ V).periodComparison B E)) (M : Type*)
+    (hsurj : Function.Surjective ((pullback F φ V).periodComparison B E)) (M : Type*)
     [AddCommGroup M] [Module K M] [Comodule K H M] [FiniteDimensional K M] [Module F M]
     [IsScalarTower F K M] : Function.Bijective ((pullback F φ M).periodComparison B E) := by
   have := hV.finite
@@ -236,7 +237,7 @@ private theorem bijective_of_isFaithful_of_finite (h : IsRegularPeriodRing F E �
   -- The object `.of V` is `V` with its coaction, by definition (`FGComoduleCat.of_coact`).
   have hX : admissible F E B φ (.of (R := K) (C := H) V) :=
     admissible_of_surjective h (Comodule.Hom.id (R := K) (C := H) (M := V))
-      Function.surjective_id hbij
+      Function.surjective_id hsurj
   have htop := ((FGComoduleCat.isTensorGenerator_iff_isFaithful
     (X := .of (R := K) (C := H) V)).2 hV).eq_top hX (admissible_dual h hX)
   -- Move `M` to the universe of `K`.
@@ -246,7 +247,7 @@ private theorem bijective_of_isFaithful_of_finite (h : IsRegularPeriodRing F E �
     rw [htop]
     trivial
   exact bijective_of_injective h (transportToHom e)
-    (by simpa only [funext (transportToHom_apply e)] using e.injective) (hM _ inferInstance)
+    (by simpa only [funext (transportToHom_apply e)] using e.injective) (hM _ inferInstance).2
 
 /-- **Admissibility is tested on one faithful representation.** Let `B` be a regular period ring
 over `F`, let `K` be an extension of `F`, and let `φ : Γ → G(K)` be a homomorphism to the points of
@@ -255,7 +256,7 @@ an affine group. If the pullback of one faithful finite-dimensional algebraic re
 theorem periodComparison_bijective_of_isFaithful (h : IsRegularPeriodRing F E Γ B)
     (φ : Γ →* WithConv (H →ₐ[K] K)) {V : Type u} [AddCommGroup V] [Module K V] [Comodule K H V]
     [Module F V] [IsScalarTower F K V] (hV : IsFaithful (k := K) (H := H) (V := V))
-    (hbij : Function.Bijective ((Representation.restrictScalars F
+    (hsurj : Function.Surjective ((Representation.restrictScalars F
       ((basePointsRepresentation (H := H) V).comp φ)).periodComparison B E))
     (M : Type*) [AddCommGroup M] [Module K M] [Comodule K H M] [Module F M] [IsScalarTower F K M] :
     Function.Bijective ((Representation.restrictScalars F
@@ -268,7 +269,7 @@ theorem periodComparison_bijective_of_isFaithful (h : IsRegularPeriodRing F E Γ
       (Submodule.eq_top_iff'.2 fun m ↦ Submodule.subset_span
         (Set.mem_iUnion.2 ⟨m, ⟨m, hmem m⟩, by simp⟩)) fun m ↦ ?_⟩
   have : FiniteDimensional K (N m) := hN m
-  exact (bijective_of_isFaithful_of_finite h φ hV hbij (N m)).2
+  exact (bijective_of_isFaithful_of_finite h φ hV hsurj (N m)).2
 
 /-- **Admissibility does not depend on the faithful representation.** Let `B` be a regular period
 ring over `F`, let `K` be an extension of `F`, and let `φ : Γ → G(K)` be a homomorphism to the
@@ -283,7 +284,7 @@ theorem periodComparison_bijective_iff_of_isFaithful (h : IsRegularPeriodRing F 
         ((basePointsRepresentation (H := H) V).comp φ)).periodComparison B E) ↔
       Function.Bijective ((Representation.restrictScalars F
         ((basePointsRepresentation (H := H) W).comp φ)).periodComparison B E) :=
-  ⟨fun hbij ↦ periodComparison_bijective_of_isFaithful h φ hV hbij W,
-    fun hbij ↦ periodComparison_bijective_of_isFaithful h φ hW hbij V⟩
+  ⟨fun hbij ↦ periodComparison_bijective_of_isFaithful h φ hV hbij.2 W,
+    fun hbij ↦ periodComparison_bijective_of_isFaithful h φ hW hbij.2 V⟩
 
 end TauCeti.Comodule

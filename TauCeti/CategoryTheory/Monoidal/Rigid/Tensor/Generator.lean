@@ -34,7 +34,7 @@ degree-one character of `𝔾ₘ` tensor-generates its representations, but its 
 subquotients only contain representations of weight one.
 
 A property of objects which is closed under tensor products, finite products, subobjects and
-quotients and holds for `X` and `Xᘁ` therefore holds for every object
+quotients, and which holds for the tensor unit, `X` and `Xᘁ`, therefore holds for every object
 (`TauCeti.IsTensorGenerator.eq_top`).
 
 Tensor generation is invariant under monoidal equivalences, which lets a criterion proved for
@@ -45,7 +45,7 @@ comodules be read on any category monoidally equivalent to them.
 * `TauCeti.IsTensorGenerator`: the object `X` tensor-generates with its right dual, unfolded by
   `TauCeti.isTensorGenerator_iff`.
 * `TauCeti.IsTensorGenerator.eq_top`: a property of objects closed under the operations of the
-  definition holds everywhere once it holds for `X` and `Xᘁ`.
+  definition holds everywhere once it holds for the tensor unit, `X` and `Xᘁ`.
 * `CategoryTheory.Equivalence.isTensorGenerator_obj_iff` and
   `CategoryTheory.Equivalence.exists_isTensorGenerator_iff`: tensor generators correspond under a
   monoidal equivalence.
