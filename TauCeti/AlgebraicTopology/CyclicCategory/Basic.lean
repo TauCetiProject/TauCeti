@@ -154,40 +154,14 @@ private lemma ofFinFun_of_lt (m n : ℕ) (g : Fin (m + 1) → ℤ) {r : ℤ} (h0
   rw [ofFinFun, AddConstMap.coe_replaceConsts]
   exact AddConstMap.extendFin_of_lt _ g h0 (by exact_mod_cast h1)
 
-/-- For `0 ≤ r ≤ m`, the element `r` of `Fin (m + 1)` has value `r`. -/
-private lemma val_ofNat_toNat {m : ℕ} {r : ℤ} (h0 : 0 ≤ r) (h1 : r < (m : ℤ) + 1) :
-    ((Fin.ofNat (m + 1) r.toNat : ℕ) : ℤ) = r := by
-  rw [Fin.val_ofNat, Nat.mod_eq_of_lt (by omega)]
-  omega
-
 /-- The morphism `[m] ⟶ [n]` determined by a monotone map `g : Fin (m + 1) → ℤ` with
 `g m ≤ g 0 + (n + 1)`: it sends `r + q (m + 1)` to `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
 def ofFin (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) : mk m ⟶ mk n where
   toAddConstMap := ofFinFun m n g
   monotone := by
-    -- An `AddConstMap` is monotone once it is monotone on one period `[0, m + 1]`, where
-    -- `ofFinFun m n g` takes the values `g 0, …, g m` and then `g 0 + (n + 1)`.
-    refine (AddConstMapClass.monotone_iff_Icc (by positivity) 0).2
-      fun x ⟨hx0, hx1⟩ y ⟨hy0, hy1⟩ hxy ↦ ?_
-    simp only [zero_add] at hx1 hy1
-    have hval0 : ofFinFun m n g 0 = g 0 := by
-      rw [ofFinFun_of_lt _ _ _ le_rfl (by positivity)]
-      congr
-    rcases hy1.lt_or_eq with hy | rfl
-    · rw [ofFinFun_of_lt _ _ _ hx0 (by omega), ofFinFun_of_lt _ _ _ hy0 hy]
-      apply hg
-      have := val_ofNat_toNat hx0 (by omega : x < (m : ℤ) + 1)
-      have := val_ofNat_toNat hy0 hy
-      rw [Fin.le_def]
-      omega
-    · have hlast' := AddConstMapClass.map_add_const (ofFinFun m n g) 0
-      rw [zero_add, hval0] at hlast'
-      rw [hlast']
-      rcases hx1.lt_or_eq with hx | rfl
-      · rw [ofFinFun_of_lt _ _ _ hx0 hx]
-        exact (hg (Fin.le_last _)).trans hlast
-      · rw [hlast']
+    rw [ofFinFun, AddConstMap.coe_replaceConsts]
+    exact AddConstMap.monotone_extendFin hg fun i ↦ (hg i.le_last).trans hlast
 
 private lemma ofFin_apply_eq (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) (x : ℤ) :
