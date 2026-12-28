@@ -206,11 +206,11 @@ theorem arithmeticConstantTermAt_map {L' : Type u} [Field L'] [Algebra K L'] (σ
 /-- The constant terms are multiplicative. -/
 theorem arithmeticConstantTermAt_mul (f : arithmeticForms K N k) (g : arithmeticForms K N l) :
     arithmeticConstantTermAt hζ γ
-        ⟨f.val * g.val, SetLike.GradedMul.mul_mem f.property g.property⟩ =
+        (GradedMonoid.GMul.mul (A := fun i ↦ arithmeticForms K N i) f g) =
       arithmeticConstantTermAt hζ γ f * arithmeticConstantTermAt hζ γ g := by
   obtain ⟨p, hp, hp0⟩ := exists_coe_eq_apply_cuspTateMarkedCurve hζ γ f
   obtain ⟨q, hq, hq0⟩ := exists_coe_eq_apply_cuspTateMarkedCurve hζ γ g
-  rw [arithmeticConstantTermAt_apply, ← hp0, ← hq0, ← map_mul]
+  rw [arithmeticConstantTermAt_apply, SetLike.coe_gMul, ← hp0, ← hq0, ← map_mul]
   simp only [Pi.mul_apply, ← hp, ← hq, ← map_mul, PowerSeries.coeff_coe]
   simp
 

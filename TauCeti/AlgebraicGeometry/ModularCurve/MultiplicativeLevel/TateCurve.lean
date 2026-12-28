@@ -674,7 +674,7 @@ theorem map_expand_canonicalTateMarkedCurveOfRoot :
   rw [canonicalTateMarkedCurveOfRoot_def,
     ← map_expand_tateMarkedCurve_eq_cuspTateMarkedCurve hζ (n := N.toPNat') (M := 1) (b := 0)
       (by simp [PNat.toPNat'_coe (NeZero.pos N)]) (by simp)]
-  congr 1
+  simp only [Matrix.SpecialLinearGroup.coe_one, Matrix.one_apply_eq]
 
 end Cusp
 
