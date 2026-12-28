@@ -510,9 +510,7 @@ theorem gnz_of_hasConfigDensity {P : Measure Ω} {X : Ω → Finset S} {μ : Mea
   refine lintegral_sum_erase_withDensity_poissonConfigLaw μ
     (f := fun x ↦ (f x : ℝ≥0∞))
     (l := fun x ξ ↦ (papangelou f x ξ : ℝ≥0)) (fun n ↦ ?_) (fun x ξ _ ↦ ?_) hg.comp_toConfig_snd
-  · simp_rw [papangelou_def]
-    exact ((measurable_insert_toConfig hf n).div
-      ((hf.comp (measurable_toConfig n)).comp measurable_snd)).coe_nnreal_ennreal
+  · exact (measurable_papangelou_toConfig hf n).coe_nnreal_ennreal
   · rw [← ENNReal.coe_mul, hher.papangelou_mul]
 
 /-- **The Georgii–Nguyen–Zessin formula on a subwindow.** If `X` has a measurable hereditary

@@ -52,9 +52,8 @@ measurable test functions.
   factor of the local energy.
 * `TauCeti.Probability.papangelou_gibbsWeight`: at a configuration of nonzero weight and a point
   outside it, the Papangelou intensity of `z^{n(x)} e^{-β H x}` is the conditional intensity.
-* `TauCeti.Probability.lintegral_sum_erase_withDensity_gibbsWeight`,
-  `TauCeti.Probability.lintegral_sum_erase_gibbsLaw`: the Georgii–Nguyen–Zessin formula for the
-  unnormalised and for the normalised Gibbs measure.
+* `TauCeti.Probability.lintegral_sum_erase_gibbsLaw` gives the Georgii–Nguyen–Zessin formula for
+  the Gibbs measure.
 * `TauCeti.Probability.eq_gibbsLaw_of_gnz`: a probability measure that satisfies the formula is the
   Gibbs measure.
 * `TauCeti.Probability.map_eq_gibbsLaw_iff_gnz`: the characterisation of the law of a random finite
@@ -267,24 +266,6 @@ theorem gibbsLaw_zero [MeasurableEq S] (μ : Measure S) {Λ : Set S}
   rw [hz, poissonConfigLaw_withDensity_eq μ hΛ (by fun_prop), gibbsLaw_def, configLaw_def]
   congr with x
   rw [hd, div_eq_mul_inv, ENNReal.eq_inv_of_mul_eq_one_left h1, mul_comm]
-
-/-- **The Georgii–Nguyen–Zessin formula for the unnormalised Gibbs measure**, the measure with
-density `z^{n(x)} e^{-β H x}` against the Poisson reference law: for a hereditary measurable energy
-and a window `Λ` on which `μ` has no atoms, and for `g` measurable on every tuple space,
-`∫ ∑_{ξ ∈ x} g(ξ, x ∖ {ξ}) = ∫_Λ ∫ g(ξ, x) gibbsIntensity z β H x ξ dμ(ξ)`, the inner integrals
-being against that measure. -/
-theorem lintegral_sum_erase_withDensity_gibbsWeight [DecidableEq S] [MeasurableEq S]
-    [NullSingletonClass (μ.restrict Λ)] (hher : IsHereditaryEnergy H) (hH : IsEnergyMeasurable H)
-    (z : ℝ≥0) (β : ℝ) {g : S → Finset S → ℝ≥0∞}
-    (hg : ∀ n, Measurable fun p : S × (Fin n → S) ↦ g p.1 (toConfig p.2)) :
-    ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂(poissonConfigLaw μ Λ).withDensity
-        (fun x ↦ ((z ^ x.card * gibbsWeight β H x : ℝ≥0) : ℝ≥0∞)) =
-      ∫⁻ ξ in Λ, ∫⁻ x, g ξ x * gibbsIntensity z β H x ξ ∂(poissonConfigLaw μ Λ).withDensity
-        (fun x ↦ ((z ^ x.card * gibbsWeight β H x : ℝ≥0) : ℝ≥0∞)) ∂μ :=
-  lintegral_sum_erase_withDensity_poissonConfigLaw μ
-    (l := fun x ξ ↦ gibbsIntensity z β H x ξ)
-    (fun n ↦ (measurable_gibbsIntensity_toConfig hH z β n).coe_nnreal_ennreal)
-    (fun x ξ hξ ↦ by exact_mod_cast hher.gibbsIntensity_mul z β hξ) hg
 
 /-- **The Georgii–Nguyen–Zessin formula for the Gibbs measure.** For a hereditary measurable
 energy and a window `Λ` on which `μ` has no atoms, and for `g` measurable on every tuple space,
