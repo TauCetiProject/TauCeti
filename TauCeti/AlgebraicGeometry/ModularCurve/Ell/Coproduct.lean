@@ -32,8 +32,6 @@ The point is that arrows of `Ell/B` are *cartesian* squares: a family of cartesi
 
 * `TauCeti.AlgebraicGeometry.EllObj.isIso_sigmaDesc_iff`: a family of arrows to `Y` makes `Y` the
   coproduct of its sources if and only if it does so on bases.
-* `TauCeti.AlgebraicGeometry.EllObj.isIso_sigmaDesc_baseChangeFunctor_map`: base change of a fixed
-  object of `Ell/B` takes disjoint unions of schemes to coproducts.
 * `TauCeti.AlgebraicGeometry.EllObj.exists_iso_sigma_comp_eq`: an arrow into a coproduct decomposes
   its source as a coproduct.
 -/
@@ -118,15 +116,6 @@ theorem isIso_sigmaDesc_iff (f : ∀ i, X i ⟶ Y) :
     IsIso (sigmaDesc f) ↔ IsIso (Sigma.desc fun i ↦ (f i).base) := by
   rw [isIso_iff_isIso_base, sigmaDesc_base]
 
-/-- **Base change of a fixed object takes disjoint unions to coproducts**: if the scheme `T'` over
-the base of `Y` is the disjoint union of the schemes `T i` through `t i : T i ⟶ T'`, then the base
-change of `Y` to `T'` is the coproduct in `Ell/B` of its base changes to the `T i`. -/
-theorem isIso_sigmaDesc_baseChangeFunctor_map {T : ι → Over Y.base} {T' : Over Y.base}
-    (t : ∀ i, T i ⟶ T') [h : IsIso (Sigma.desc fun i ↦ (t i).left)] :
-    IsIso (sigmaDesc fun i ↦ Y.baseChangeFunctor.map (t i)) :=
-  -- the base of `Y.baseChangeFunctor.obj (T i)` is `(T i).left` by definition
-  (isIso_sigmaDesc_iff _).mpr h
-
 /-- An arrow out of the coproduct restricts to the given arrows. -/
 @[reassoc (attr := simp)]
 theorem sigmaι_sigmaDesc (f : ∀ i, X i ⟶ Y) (i : ι) : sigmaι X i ≫ sigmaDesc f = f i :=
@@ -158,9 +147,6 @@ theorem exists_iso_sigma_comp_eq (a : Y ⟶ sigma X) :
   let f (i : ι) := pullback.fst a.base (Sigma.ι (fun i ↦ (X i).base) i)
   let p (i : ι) : Y.baseChangeFunctor.obj (Over.mk (f i)) ⟶ Y :=
     Y.baseChangeFunctorHom (Over.mk (f i))
-  have : IsIso (Sigma.desc (Sigma.ι fun i ↦ (X i).base)) :=
-    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk _ (Sigma.ι _))).mp
-      ⟨coproductIsCoproduct _⟩
   have hf : IsIso (Sigma.desc f) :=
     (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk Y.base f)).mp
       (nonempty_isColimit_cofanMk_of_isPullback fun i ↦ .of_hasPullback a.base (Sigma.ι _ i))

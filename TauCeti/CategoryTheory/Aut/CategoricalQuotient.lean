@@ -96,6 +96,7 @@ theorem of_map {D : Type*} [Category* D] (F : C ⥤ D) [ReflectsColimitsOfShape 
     let e : SingleObj.functor ((Aut.toEnd (X := X)).comp ρ) ⋙ F ≅
         SingleObj.functor ((Aut.toEnd (X := F.obj X)).comp ((F.mapAut X).comp ρ)) :=
       NatIso.ofComponents fun _ ↦ Iso.refl _
+    -- the legs of the two cocones are both `F.map q`, by definition
     exact ⟨isColimitOfReflects F <| ((IsColimit.precomposeHomEquiv e _).symm
       h.nonempty_isColimit.some).ofIsoColimit <|
       Cocone.ext (Iso.refl _) fun _ ↦ (Category.comp_id _).trans (Category.id_comp _)⟩

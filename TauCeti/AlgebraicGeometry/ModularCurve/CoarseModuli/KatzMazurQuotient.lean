@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
-import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Glue
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDescent
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
 
 /-!
@@ -16,11 +16,12 @@ import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
 
 Let `𝒫` be a moduli problem over `Ell/B` with an action of a group `H`, and let `𝒫/H` be a quotient
 in the sense of Katz and Mazur (7.1.2). This file proves that the coarse moduli scheme of the
-quotient is the quotient of the coarse moduli scheme (Katz–Mazur 8.1.5):
+quotient is the quotient of the coarse moduli scheme (Katz–Mazur 8.1.5): the morphism
+`M(𝒫) ⟶ M(𝒫/H)` is the categorical quotient by `H`. The base `B` is an arbitrary scheme, and nothing
+is assumed about the order of `H` or its action. If `H` is finite and `M(𝒫)` is covered by invariant
+affine opens, for instance if `𝒫` is affine over `Ell/B`, this gives an isomorphism
 
   `M(𝒫)/H ≅ M(𝒫/H)`.
-
-The base `B` is an arbitrary scheme, and nothing is assumed about the order of `H` or its action.
 
 A morphism out of `M(𝒫)` is a natural family of morphisms from the bases of the elliptic curves with
 a `𝒫`-structure, so one has to show that an `H`-invariant natural family `g` on `𝒫` comes from a
@@ -180,8 +181,12 @@ theorem isCategoricalQuotient_map {H : Type w} [Monoid H] (K : KatzMazurQuotient
     DQ.hasProperty_iff.mpr fun X ↦ have := DQ.hasProperty_iff.mp he X; inferInstance
   have hl : DQ.HasProperty @LocallyOfFinitePresentation :=
     DQ.hasProperty_iff.mpr fun X ↦ have := DQ.hasProperty_iff.mp he X; inferInstance
+  have : MorphismProperty.IsStableUnderComposition @Etale.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   have : MorphismProperty.IsStableUnderComposition @Surjective.{u} :=
     MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  -- `K` gives quotients by the morphisms `(mapRep _ _ _ U).left`, which are by definition the
+  -- morphisms `(U.baseChangeFunctor.map (mapRep _ _ _ U)).base` in the descent lemmas
   have hU := K.isCategoricalQuotient_of_representableBy R DQ he hs
   have hUU := K.isCategoricalQuotient_of_representableBy (DQ.tensorRepresentableBy R)
     (DQ.tensor DQ) (he.tensor he) (hs.tensor hs)

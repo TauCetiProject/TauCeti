@@ -72,13 +72,17 @@ theorem sigmaRepι_left (i : ι) :
     (sigmaRepι D X i).left = Sigma.ι (fun i ↦ ((D i).rep X).left) i :=
   (rfl)
 
+private theorem map_sigmaRepι_base (i : ι) :
+    (X.baseChangeFunctor.map (sigmaRepι D X i)).base = Sigma.ι (fun i ↦ ((D i).rep X).left) i :=
+  (EllObj.baseChangeFunctor_map_base _ _).trans (sigmaRepι_left D X i)
+
 /-- The base change of `X` to `∐ (D i).rep X` is the coproduct of the base changes. -/
 private theorem isIso_sigmaDesc_sigmaRepι :
     IsIso (EllObj.sigmaDesc fun i ↦ X.baseChangeFunctor.map (sigmaRepι D X i)) := by
-  have : IsIso (Sigma.desc fun i ↦ (sigmaRepι D X i).left) :=
-    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk _ (Sigma.ι _))).mp
-      ⟨coproductIsCoproduct _⟩
-  exact EllObj.isIso_sigmaDesc_baseChangeFunctor_map _
+  rw [EllObj.isIso_sigmaDesc_iff]
+  simp only [map_sigmaRepι_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact inferInstanceAs (IsIso (Sigma.desc (Sigma.ι fun i ↦ ((D i).rep X).left)))
 
 /-- The arrow to `U i` classifying the universal `Q i`-structure over `(D i).rep X`. -/
 private noncomputable def universalArrow (i : ι) :
@@ -116,14 +120,14 @@ private theorem exists_eq_comp_map_sigmaRepι {Z : EllObj B} {i : ι}
       Limits.Sigma.map fun i ↦ (universalArrow D R X i).base := by
     refine Sigma.hom_ext _ _ fun j ↦ ?_
     have := congrArg EllObj.Hom.base (map_sigmaRepι_comp_sigmaUniversal D R X j)
-    rw [EllObj.comp_base, EllObj.comp_base, EllObj.sigmaι_base] at this
+    rw [EllObj.comp_base, EllObj.comp_base, EllObj.sigmaι_base, map_sigmaRepι_base] at this
     exact this.trans
       (Sigma.ι_map (fun i ↦ (universalArrow D R X i).base) j).symm
   have hb := congrArg EllObj.Hom.base h
   rw [EllObj.comp_base, EllObj.comp_base, EllObj.sigmaι_base, hc] at hb
   have sq := isPullback_sigmaι_sigmaι_sigmaMap (fun i ↦ (universalArrow D R X i).base) i
   let l := EllObj.Hom.lift (X.baseChangeFunctor.map (sigmaRepι D X i)) k
-    (sq.lift b.base k.base hb.symm) (sq.lift_snd _ _ _)
+    (sq.lift b.base k.base hb.symm) (by rw [map_sigmaRepι_base]; exact sq.lift_snd _ _ _)
   have hl : l ≫ X.baseChangeFunctor.map (sigmaRepι D X i) = k := EllObj.Hom.lift_comp _ _ _ _
   exact ⟨l, hl, (cancel_mono (EllObj.sigmaι U i)).mp (by
     rw [Category.assoc, ← map_sigmaRepι_comp_sigmaUniversal, reassoc_of% hl, h])⟩
@@ -178,14 +182,16 @@ private theorem bijective_map_comp_sigmaUniversal (T : Over X.base) :
   · have := hom_ext_sigmaUniversal D R X (k := X.baseChangeFunctor.map t)
       (k' := X.baseChangeFunctor.map t')
       (by simp only [EllObj.baseChangeFunctor_map_baseChangeFunctorHom]) (congrArg ULift.down h)
-    exact Over.OverMorphism.ext (congrArg EllObj.Hom.base this)
+    exact Over.OverMorphism.ext <| (EllObj.baseChangeFunctor_map_base _ t).symm.trans <|
+      (congrArg EllObj.Hom.base this).trans (EllObj.baseChangeFunctor_map_base _ t')
   · obtain ⟨k, hk, hka⟩ := exists_comp_sigmaUniversal_eq D R X (X.baseChangeFunctorHom T) a
     have hkb := congrArg EllObj.Hom.base hk
     rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base,
       EllObj.baseChangeFunctorHom_base] at hkb
     have hk' : X.baseChangeFunctor.map (Over.homMk k.base hkb : T ⟶ sigmaRep D X) = k :=
       EllObj.hom_ext_of_comp (X.baseChangeFunctorHom _)
-        ((EllObj.baseChangeFunctor_map_baseChangeFunctorHom _).trans hk.symm) rfl
+        ((EllObj.baseChangeFunctor_map_baseChangeFunctorHom _).trans hk.symm)
+        ((EllObj.baseChangeFunctor_map_base _ _).trans (Over.homMk_left _ _))
     exact ⟨Over.homMk k.base hkb, congrArg ULift.up
       ((congrArg (· ≫ sigmaUniversal D R X) hk').trans hka)⟩
 
@@ -195,6 +201,8 @@ classified by points are given by `sigmaRepresentableBy_homEquiv`. -/
 noncomputable def sigmaRepresentableBy :
     (fibre (yoneda.obj (EllObj.sigma U) ⋙ uliftFunctor.{u + 1}) X).RepresentableBy
       (Over.mk (Sigma.desc fun i ↦ ((D i).rep X).hom)) :=
+  -- the values and restriction maps of `fibre` are those of the moduli problem by definition, so
+  -- `bijective_map_comp_sigmaUniversal` is the condition that `sigmaUniversal` be universal
   Functor.IsRepresentedBy.representableBy (x := ⟨sigmaUniversal D R X⟩)
     ⟨bijective_map_comp_sigmaUniversal D R X _⟩
 
@@ -207,6 +215,7 @@ theorem sigmaRepresentableBy_homEquiv {i : ι} {T : Over X.base} (t : T ⟶ (D i
       (R i).homEquiv.symm (((D i).representableBy X).homEquiv t) :=
     (Equiv.eq_symm_apply _).mpr <|
       (homEquiv_comp_universalArrow D R X i _).trans (map_baseChangeFunctor_map_universal _ t)
+  -- by definition, the restriction maps of `fibre` are those of the problem: composition of arrows
   refine (Functor.IsRepresentedBy.representableBy_homEquiv_apply _ _).trans (congrArg ULift.up ?_)
   simp [← h, map_sigmaRepι_comp_sigmaUniversal]
 
