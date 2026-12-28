@@ -507,6 +507,18 @@ lemma stdSimplexIso_inv_comp_map_comp_coneIso_hom :
   · rw [reassoc_of% join.δ_one_comp_stdSimplexIso_inv, join.inl_map_assoc]
     simp [stdSimplex.const_const_eq_δ_rev]
 
+/-- The edge of `Δ[0] ⋆ Λ[2, 2]` from the cone point to the vertex `1` of the cospan is the edge
+of the square from `(0, 0)` to `(0, 1)`. -/
+lemma stdSimplexIso_inv_comp_map_ι₁₂_comp_coneIso_hom :
+    (join.stdSimplexIso 0 0).inv ≫ join.map (𝟙 Δ[0]) (stdSimplex.δ 1 ≫ horn₂₂.ι₁₂) ≫
+      coneIso.{u}.hom =
+    CartesianMonoidalCategory.lift (const (stdSimplex.const 1 0 _)) (𝟙 Δ[1]) := by
+  refine hom_ext_stdSimplex_one ?_ ?_
+  · rw [reassoc_of% join.δ_zero_comp_stdSimplexIso_inv, join.inr_map_assoc]
+    simp [stdSimplex.const_const_eq_δ_rev]
+  · rw [reassoc_of% join.δ_one_comp_stdSimplexIso_inv, join.inl_map_assoc]
+    simp [stdSimplex.const_const_eq_δ_rev]
+
 /-- The cone point of `Λ[2, 0] ⋆ Δ[0]` is the vertex `(1, 1)` of the square. -/
 @[reassoc (attr := simp)]
 lemma inr_comp_coconeIso_hom : join.inr _ _ ≫ coconeIso.{u}.hom =

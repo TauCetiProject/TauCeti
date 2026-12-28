@@ -334,7 +334,7 @@ theorem exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top [Unifor
   have hSx : fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w) x =
       ω.floerConformalW1pOperator U ρ p J Ks Kt u :=
     (hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator hρ hp hpt hJc hGc hJ'c
-      hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x hXt hx hxB).hasFDerivAt.fderiv
+      hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x (.of_forall hXt) hx hxB).hasFDerivAt.fderiv
   have hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (areaMeasure U ρ) :=
     ω.memLp_top_floerConformalJetCoeff hUae hJc hJ'c hG'c hρ.isWeight.aemeasurable
       (hw.add (continuousValue p hρ x).continuous.aestronglyMeasurable)
@@ -411,8 +411,6 @@ theorem
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z)) {Z : Set (ConformalSobolev.W1p V U ρ p)}
     (hZ : IsCompact Z)
-    (hXs : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z))
-      (w z + continuousValue p hρ x z))
     (hXt : ∀ x ∈ Z, ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
       (w z + continuousValue p hρ x z))
     (hx : ∀ x ∈ Z, ∀ᵐ z ∂(areaMeasure U ρ),

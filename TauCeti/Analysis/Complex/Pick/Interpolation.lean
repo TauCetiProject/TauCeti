@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Analysis.Complex.Pick.InverseStep
 import Mathlib.Data.Fintype.Option
 import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Pick's interpolation theorem
@@ -45,6 +48,11 @@ exactly when the Pick matrix is positive semidefinite but not positive definite.
   the Pick matrix is a block matrix whose Schur complement is a diagonal congruence of the Pick
   matrix of the values `w j / z j` (`TauCeti.posSemidef_pickMatrix_option_zero_iff`,
   `TauCeti.posDef_pickMatrix_option_zero_iff`, `TauCeti.exists_interpolating_option_zero_iff`).
+* `TauCeti.rank_pickMatrix_moebius_left`, `TauCeti.rank_pickMatrix_moebius_right`: a disc
+  automorphism of the points or of the values does not change the rank of the Pick matrix.
+* `TauCeti.rank_pickMatrix_option_zero`: for finitely many nonzero points `z j` of the open unit
+  disc, the Pick matrix of the points `0, z j` and the values `0, w j` has rank one more than that
+  of the points `z j` and the values `w j / z j`.
 
 ## Implementation notes
 
@@ -187,6 +195,18 @@ theorem posDef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
     (fun i ↦ one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz i).le ha)
     (pickMatrix_moebius_left_apply_of_norm_lt_one ha hz w)
 
+/-- Moving the points by `φ_a(ξ) = (ξ - a) / (1 - conj a * ξ)` does not change the rank of the Pick
+matrix, if `‖a‖ ≠ 1` and no denominator `1 - conj a * z i` vanishes. -/
+theorem rank_pickMatrix_moebius_left {a : ℂ} (ha : 1 - ‖a‖ ^ 2 ≠ 0) {z : ι → ℂ}
+    (hz : ∀ i, 1 - conj a * z i ≠ 0) (w : ι → ℂ) :
+    (pickMatrix (fun i ↦ (z i - a) / (1 - conj a * z i)) w).rank = (pickMatrix z w).rank := by
+  refine rank_eq_of_apply_eq_mul_mul (d := fun i ↦ ((1 - ‖a‖ ^ 2)⁻¹ : ℝ) * (1 - conj a * z i))
+    (e := fun j ↦ conj (1 - conj a * z j))
+    (fun i ↦ (mul_ne_zero (Complex.ofReal_ne_zero.mpr (inv_ne_zero ha)) (hz i)).isUnit)
+    (fun j ↦ ((map_ne_zero _).mpr (hz j)).isUnit) fun i j ↦ ?_
+  rw [pickMatrix_moebius_left_apply ha w (hz i) (hz j)]
+  ring
+
 /-- Moving the values by the disc automorphism `φ_b(ξ) = (ξ - b) / (1 - conj b * ξ)` multiplies
 the entry `(i, j)` of the Pick matrix by `(1 - ‖b‖ ^ 2) * e i * conj (e j)`, where
 `e i = (1 - conj b * w i)⁻¹`, where `1 - conj b * w i` and `1 - conj b * w j` do not vanish. -/
@@ -233,6 +253,19 @@ theorem posDef_pickMatrix_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1)
   posDef_iff_of_apply_eq_mul_mul_conj (one_sub_sq_norm_pos_of_norm_lt_one hb)
     (fun i ↦ inv_ne_zero (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw i) hb))
     (pickMatrix_moebius_right_apply_of_norm_lt_one hb hw)
+
+/-- Moving the values by `φ_b(ξ) = (ξ - b) / (1 - conj b * ξ)` does not change the rank of the Pick
+matrix, if `‖b‖ ≠ 1` and no denominator `1 - conj b * w i` vanishes. -/
+theorem rank_pickMatrix_moebius_right {b : ℂ} (hb : 1 - ‖b‖ ^ 2 ≠ 0) (z : ι → ℂ) {w : ι → ℂ}
+    (hw : ∀ i, 1 - conj b * w i ≠ 0) :
+    (pickMatrix z (fun i ↦ (w i - b) / (1 - conj b * w i))).rank = (pickMatrix z w).rank := by
+  refine rank_eq_of_apply_eq_mul_mul
+    (d := fun i ↦ ((1 - ‖b‖ ^ 2 : ℝ) : ℂ) * (1 - conj b * w i)⁻¹)
+    (e := fun j ↦ conj (1 - conj b * w j)⁻¹)
+    (fun i ↦ (mul_ne_zero (Complex.ofReal_ne_zero.mpr hb) (inv_ne_zero (hw i))).isUnit)
+    (fun j ↦ ((map_ne_zero _).mpr (inv_ne_zero (hw j))).isUnit) fun i j ↦ ?_
+  rw [pickMatrix_moebius_right_apply (hw i) (hw j)]
+  ring
 
 /-- Interpolation is unchanged when the points are moved by the disc automorphism `φ_a`. -/
 theorem exists_interpolating_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1) {z : ι → ℂ}
@@ -370,6 +403,26 @@ theorem posDef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
     pickMatrix_submatrix_optionEquivSumPUnit_symm hz₀ hw₀, posDef_fromBlocks₂₂_iff _ _ PosDef.one]
   exact posDef_iff_of_apply_eq_mul_mul_conj one_pos hz
     (pickMatrix_sub_ones_mul_conjTranspose_apply_of_norm_lt_one hz hz₁)
+
+/-- If the point `z none` and the value `w none` are `0`, the other points are nonzero and no
+denominator `1 - z i * conj (z j)` of the other points vanishes, then the rank of the Pick matrix is
+one more than that of the Pick matrix of the other points and the values `w j / z j`. -/
+theorem rank_pickMatrix_option_zero [Finite ι] {z w : Option ι → ℂ} (hz₀ : z none = 0)
+    (hw₀ : w none = 0) (hz : ∀ j, z (some j) ≠ 0)
+    (hz₁ : ∀ i j, 1 - z (some i) * conj (z (some j)) ≠ 0) :
+    (pickMatrix z w).rank =
+      (pickMatrix (z ∘ some) fun j ↦ w (some j) / z (some j)).rank + 1 := by
+  rw [← rank_submatrix _ (Equiv.optionEquivSumPUnit.{0} ι).symm
+      (Equiv.optionEquivSumPUnit.{0} ι).symm,
+    pickMatrix_submatrix_optionEquivSumPUnit_symm hz₀ hw₀,
+    -- Put the corner entry `1` first.
+    ← rank_submatrix _ (Equiv.sumComm PUnit ι) (Equiv.sumComm PUnit ι), Equiv.sumComm_apply,
+    fromBlocks_submatrix_sum_swap_sum_swap,
+    rank_fromBlocks_eq_add_rank_sub (G := (1 : Matrix PUnit PUnit ℂ)⁻¹) _ (by simp) (by simp),
+    rank_one, Fintype.card_punit, add_comm, add_left_inj]
+  exact rank_eq_of_apply_eq_mul_mul (d := z ∘ some) (e := conj ∘ z ∘ some)
+    (fun i ↦ (hz i).isUnit) (fun j ↦ ((map_ne_zero _).mpr (hz j)).isUnit) fun i j ↦
+      pickMatrix_sub_ones_mul_conjTranspose_apply (hz i) (hz j) (hz₁ i j)
 
 /-- Pick's theorem for every injective family `z` of points in the open unit disc. -/
 private def PickIff (α : Type*) : Prop :=

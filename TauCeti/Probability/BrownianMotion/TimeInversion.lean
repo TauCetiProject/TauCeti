@@ -16,6 +16,10 @@ import TauCeti.Probability.Process.Indistinguishable
 Time inversion preserves standard real Brownian motion: `t ↦ t * B (1 / t)` is Brownian,
 including continuity at zero. Consequently, almost surely `B t / t → 0` as `t → ∞`.
 
+For a pre-Brownian motion, whose paths need not be continuous, the same limit holds almost surely
+along every deterministic sequence of times that tends to infinity
+(`IsPreBrownianReal.tendsto_eval_div_of_tendsto_atTop`).
+
 The proof reuses Mathlib's finite-dimensional time inversion `IsPreBrownianReal.inv`,
 the continuous modification supplied by `IsPreBrownianReal.exists_continuous_modification`,
 and indistinguishability of continuous modifications on the strictly positive times.
@@ -68,5 +72,16 @@ theorem IsBrownianReal.tendsto_div_atTop (hB : IsBrownianReal B P) :
   simpa only [Function.comp_def, one_div, inv_inv, mul_one, NNReal.coe_inv,
     div_eq_mul_inv, mul_comm]
     using hω.comp (tendsto_inv_atTop_zero (𝕜 := ℝ≥0))
+
+/-- **Law of large numbers along a sequence of times.** For a pre-Brownian motion `B`, whose paths
+need not be regular, `B (s n) / s n` tends to `0` almost surely along every deterministic sequence
+`s` that tends to infinity. -/
+theorem IsPreBrownianReal.tendsto_eval_div_of_tendsto_atTop (hB : IsPreBrownianReal B P)
+    {s : ℕ → ℝ≥0} (hs : Tendsto s atTop atTop) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ B (s n) ω / (s n : ℝ)) atTop (𝓝 0) := by
+  obtain ⟨W, -, hWc, -, hWB⟩ := hB.exists_continuous_modification
+  have hW : IsBrownianReal W P := ⟨hB.congr fun t ↦ (hWB t).symm, .of_forall hWc⟩
+  filter_upwards [hW.tendsto_div_atTop, ae_all_iff.2 fun n ↦ hWB (s n)] with ω hω h
+  exact (hω.comp hs).congr fun n ↦ by simp [h n]
 
 end ProbabilityTheory

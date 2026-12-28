@@ -75,6 +75,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 * `PadicInt.cast_toZModPow_eq_toZMod`: reducing the truncation modulo `p ^ n` further modulo `p`
   recovers `toZMod`.
 * `PadicInt.dvd_sub_appr`: `x - appr x n` is divisible by `p ^ n` in `ℤ_[p]`.
+* `PadicInt.natCast_dvd_map_iff`, `PadicInt.exists_dvd_sub_map`: a ring homomorphism `O → ℤ_[p]`
+  induces an injection `O ⧸ (p) → ℤ_[p] ⧸ (p)` when `(p)` is maximal in `O`, and always a
+  surjection.
 * `Padic.exists_nat_lt_pow_quotient_mk_eq`: a denominator-controlled representative of a
   p-adic class whose product with a power of `p` is integral.
 * `PadicInt.exists_intCast_dvd_sub_and_toZMod_eq`: every `p`-adic integer is congruent modulo
@@ -400,6 +403,21 @@ theorem cast_toZModPow_eq_toZMod {n : ℕ} (hn : n ≠ 0) (x : ℤ_[p]) :
 @[simp]
 theorem dvd_sub_appr (x : ℤ_[p]) (n : ℕ) : (p : ℤ_[p]) ^ n ∣ x - x.appr n :=
   Ideal.mem_span_singleton.mp (appr_spec n x)
+
+/-- If `(p)` is a maximal ideal of `O`, then a ring homomorphism `φ : O → ℤ_[p]` reflects
+divisibility by `p`: the induced map `O ⧸ (p) → ℤ_[p] ⧸ (p)` is injective. -/
+theorem natCast_dvd_map_iff {O : Type*} [CommSemiring O] (hO : (Ideal.span {(p : O)}).IsMaximal)
+    (φ : O →+* ℤ_[p]) {a : O} : (p : ℤ_[p]) ∣ φ a ↔ (p : O) ∣ a := by
+  have h := hO.eq_of_le (Ideal.comap_ne_top φ (IsLocalRing.maximalIdeal.isMaximal ℤ_[p]).ne_top)
+    (by simp [maximalIdeal_eq_span_p])
+  rw [← Ideal.mem_span_singleton, ← Ideal.mem_span_singleton, h, maximalIdeal_eq_span_p,
+    Ideal.mem_comap]
+
+/-- Every `p`-adic integer is congruent modulo `p` to the image of an element of `O`, for any ring
+homomorphism `φ : O → ℤ_[p]`: the composite `O → ℤ_[p] ⧸ (p)` is surjective. -/
+theorem exists_dvd_sub_map {O : Type*} [NonAssocSemiring O] (φ : O →+* ℤ_[p]) (b : ℤ_[p]) :
+    ∃ a : O, (p : ℤ_[p]) ∣ b - φ a :=
+  ⟨b.appr 1, by simpa using b.dvd_sub_appr 1⟩
 
 /-- If `p ^ n * x` is integral, the class of `x` in `ℚ_p/ℤ_p` has a representative
 `a / p ^ n` with `a < p ^ n`. The numerator is obtained by truncating the integral

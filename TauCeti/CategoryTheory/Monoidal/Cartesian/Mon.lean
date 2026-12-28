@@ -40,6 +40,11 @@ homomorphism.
   pairs of points of `M` and `N`, as monoids.
 * `CategoryTheory.Functor.mapSection`: a monoidal functor carries the global sections of `M` to
   those of `F.obj M`, as a monoid homomorphism.
+* `CategoryTheory.Functor.RepresentableBy.homMulEquivOfMonCat`: the representing bijection
+  preserves the transported monoid structure on points.
+* `CategoryTheory.Adjunction.homMulEquivOfMonObj`: transposition along an adjunction with a monoidal
+  right adjoint is a multiplicative equivalence on points. It also preserves inverses and
+  integer powers for group objects.
 * `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans`: the morphism of representing
   objects induced by a natural transformation preserves the transported monoid structures.
 * `CategoryTheory.MonObj.comp_prod` and `CategoryTheory.MonObj.prod_comp`: composition laws for
@@ -165,6 +170,171 @@ theorem Functor.toUnit_comp_mapSection (T : C) (s : 𝟙_ C ⟶ M) :
 
 end MapSection
 
+section RepresentableBy
+
+variable {X : C} {F : Cᵒᵖ ⥤ MonCat.{w}} (hX : (F ⋙ forget MonCat).RepresentableBy X)
+
+/-- The representing bijection is a monoid isomorphism for the induced monoid structure on
+points, with the presheaf value in any universe. -/
+@[to_additive homAddEquivOfAddMonCat /-- The representing bijection is an additive monoid
+isomorphism for the induced additive monoid structure on points, with the presheaf value in
+any universe. -/]
+noncomputable def Functor.RepresentableBy.homMulEquivOfMonCat (T : C) :
+    letI := MonObj.ofRepresentableBy X F hX
+    (T ⟶ X) ≃* F.obj (op T) :=
+  letI := MonObj.ofRepresentableBy X F hX
+  { toEquiv := hX.homEquiv'
+    map_mul' := fun a b ↦ by
+      -- Express the structure field using the representing bijection's coercion to a function.
+      change hX.homEquiv' (a * b) = _
+      rw [Hom.mul_def, hX.homEquiv'_comp, MonObj.ofRepresentableBy_mul,
+        Equiv.apply_symm_apply, map_mul]
+      simp only [← hX.homEquiv'_comp, lift_fst, lift_snd]
+      -- The multiplication expressed through the forgotten presheaf is the one on `F.obj`.
+      rfl }
+
+/-- The monoid isomorphism of points is the representing bijection. -/
+@[to_additive (attr := simp) homAddEquivOfAddMonCat_apply
+  /-- The additive monoid isomorphism of points is the representing bijection. -/]
+theorem Functor.RepresentableBy.homMulEquivOfMonCat_apply {T : C} (a : T ⟶ X) :
+    letI := MonObj.ofRepresentableBy X F hX
+    hX.homMulEquivOfMonCat T a = hX.homEquiv' a :=
+  (rfl)
+
+/-- The inverse monoid isomorphism sends a presheaf element to its representing point. -/
+@[to_additive (attr := simp) homAddEquivOfAddMonCat_symm_apply
+  /-- The inverse additive monoid isomorphism sends a presheaf element to its representing
+  point. -/]
+theorem Functor.RepresentableBy.homMulEquivOfMonCat_symm_apply {T : C} (a : F.obj (op T)) :
+    letI := MonObj.ofRepresentableBy X F hX
+    (hX.homMulEquivOfMonCat T).symm a = hX.homEquiv'.symm a :=
+  (rfl)
+
+/-- The representing bijection sends the unit point of the induced monoid object to the unit. -/
+@[to_additive (attr := simp)
+  /-- The representing bijection sends the zero point of the induced additive monoid object
+  to zero. -/]
+theorem Functor.RepresentableBy.homEquiv'_one (T : C) :
+    letI := MonObj.ofRepresentableBy X F hX
+    hX.homEquiv' (1 : T ⟶ X) = 1 := by
+  let := MonObj.ofRepresentableBy X F hX
+  exact map_one (hX.homMulEquivOfMonCat T)
+
+/-- The representing bijection sends multiplication of points of the induced monoid object
+to multiplication in the presheaf value. -/
+@[to_additive (attr := simp)
+  /-- The representing bijection sends addition of points of the induced additive monoid object
+  to addition in the presheaf value. -/]
+theorem Functor.RepresentableBy.homEquiv'_mul {T : C} (a b : T ⟶ X) :
+    letI := MonObj.ofRepresentableBy X F hX
+    hX.homEquiv' (a * b) = hX.homEquiv' a * hX.homEquiv' b := by
+  let := MonObj.ofRepresentableBy X F hX
+  exact map_mul (hX.homMulEquivOfMonCat T) a b
+
+end RepresentableBy
+
+section Transpose
+
+open scoped Obj
+
+variable {D : Type*} [Category* D] [CartesianMonoidalCategory D]
+  {L : C ⥤ D} {R : D ⥤ C} [R.Monoidal] (adj : L ⊣ R) {T : C} {P : D} [MonObj P]
+
+/-- Transposition against a monoidal right adjoint is a multiplicative equivalence of points. -/
+@[to_additive
+  /-- Transposition against a monoidal right adjoint is an additive equivalence of points. -/]
+def Adjunction.homMulEquivOfMonObj (T : C) (P : D) [MonObj P] :
+    (L.obj T ⟶ P) ≃* (T ⟶ R.obj P) :=
+  { toEquiv := adj.homEquiv T P
+    map_mul' x y := by
+      -- State the goal using the adjunction bijection rather than the structure projection.
+      change adj.homEquiv T P (x * y) = adj.homEquiv T P x * adj.homEquiv T P y
+      simp only [homEquiv_unit, Functor.map_mul, MonObj.comp_mul] }
+
+/-- The multiplicative equivalence acts by transposition. -/
+@[to_additive (attr := simp)
+  /-- The additive equivalence acts by transposition. -/]
+lemma Adjunction.homMulEquivOfMonObj_apply (a : L.obj T ⟶ P) :
+    adj.homMulEquivOfMonObj T P a = adj.homEquiv T P a := (rfl)
+
+/-- The inverse multiplicative equivalence acts by inverse transposition. -/
+@[to_additive (attr := simp)
+  /-- The inverse additive equivalence acts by inverse transposition. -/]
+lemma Adjunction.homMulEquivOfMonObj_symm_apply (a : T ⟶ R.obj P) :
+    (adj.homMulEquivOfMonObj T P).symm a = (adj.homEquiv T P).symm a := (rfl)
+
+/-- Forward transposition against a monoidal right adjoint preserves the unit point. -/
+@[to_additive (attr := simp)
+  /-- Forward transposition against a monoidal right adjoint preserves the zero point. -/]
+lemma Adjunction.homEquiv_one : adj.homEquiv T P 1 = 1 :=
+  map_one (adj.homMulEquivOfMonObj T P)
+
+/-- Forward transposition against a monoidal right adjoint preserves multiplication. -/
+@[to_additive (attr := simp)
+  /-- Forward transposition against a monoidal right adjoint preserves addition. -/]
+lemma Adjunction.homEquiv_mul (a b : L.obj T ⟶ P) :
+    adj.homEquiv T P (a * b) = adj.homEquiv T P a * adj.homEquiv T P b :=
+  map_mul (adj.homMulEquivOfMonObj T P) a b
+
+/-- Forward transposition against a monoidal right adjoint preserves natural powers of points. -/
+@[to_additive (attr := simp)
+  /-- Forward transposition against a monoidal right adjoint preserves natural multiples. -/]
+lemma Adjunction.homEquiv_pow (a : L.obj T ⟶ P) (n : ℕ) :
+    adj.homEquiv T P (a ^ n) = adj.homEquiv T P a ^ n :=
+  map_pow (adj.homMulEquivOfMonObj T P) a n
+
+/-- Transposition against a monoidal right adjoint preserves the unit point. -/
+@[to_additive (attr := simp)
+  /-- Transposition against a monoidal right adjoint preserves the zero point. -/]
+lemma Adjunction.homEquiv_symm_one : (adj.homEquiv T P).symm 1 = 1 :=
+  map_one (adj.homMulEquivOfMonObj T P).symm
+
+/-- Transposition against a monoidal right adjoint preserves multiplication of points. -/
+@[to_additive (attr := simp)
+  /-- Transposition against a monoidal right adjoint preserves addition of points. -/]
+lemma Adjunction.homEquiv_symm_mul (a b : T ⟶ R.obj P) :
+    (adj.homEquiv T P).symm (a * b) = (adj.homEquiv T P).symm a * (adj.homEquiv T P).symm b :=
+  map_mul (adj.homMulEquivOfMonObj T P).symm a b
+
+/-- Transposition against a monoidal right adjoint preserves natural powers of points. -/
+@[to_additive (attr := simp)
+  /-- Transposition against a monoidal right adjoint preserves natural multiples of points. -/]
+lemma Adjunction.homEquiv_symm_pow (a : T ⟶ R.obj P) (n : ℕ) :
+    (adj.homEquiv T P).symm (a ^ n) = (adj.homEquiv T P).symm a ^ n :=
+  map_pow (adj.homMulEquivOfMonObj T P).symm a n
+
+variable {G : D} [GrpObj G]
+
+/-- Forward transposition against a monoidal right adjoint preserves inverses of points. -/
+@[to_additive (attr := simp)
+  /-- Forward transposition against a monoidal right adjoint preserves negations of points. -/]
+lemma Adjunction.homEquiv_inv (a : L.obj T ⟶ G) :
+    adj.homEquiv T G a⁻¹ = (adj.homEquiv T G a)⁻¹ :=
+  map_inv (adj.homMulEquivOfMonObj T G) a
+
+/-- Forward transposition against a monoidal right adjoint preserves integer powers of points. -/
+@[to_additive (attr := simp)
+  /-- Forward transposition against a monoidal right adjoint preserves integer multiples. -/]
+lemma Adjunction.homEquiv_zpow (a : L.obj T ⟶ G) (n : ℤ) :
+    adj.homEquiv T G (a ^ n) = adj.homEquiv T G a ^ n :=
+  map_zpow (adj.homMulEquivOfMonObj T G) a n
+
+/-- Transposition against a monoidal right adjoint preserves inverses of points. -/
+@[to_additive (attr := simp)
+  /-- Transposition against a monoidal right adjoint preserves negations of points. -/]
+lemma Adjunction.homEquiv_symm_inv (a : T ⟶ R.obj G) :
+    (adj.homEquiv T G).symm a⁻¹ = ((adj.homEquiv T G).symm a)⁻¹ :=
+  map_inv (adj.homMulEquivOfMonObj T G).symm a
+
+/-- Transposition against a monoidal right adjoint preserves integer powers of points. -/
+@[to_additive (attr := simp)
+  /-- Transposition against a monoidal right adjoint preserves integer multiples of points. -/]
+lemma Adjunction.homEquiv_symm_zpow (a : T ⟶ R.obj G) (n : ℤ) :
+    (adj.homEquiv T G).symm (a ^ n) = (adj.homEquiv T G).symm a ^ n :=
+  map_zpow (adj.homMulEquivOfMonObj T G).symm a n
+
+end Transpose
+
 /-- A natural transformation of represented monoid presheaves induces a monoid
 homomorphism of the representing objects with their transported monoid structures. -/
 theorem Functor.RepresentableBy.isMonHom_homOfNatTrans {P Q : C}
@@ -179,22 +349,15 @@ theorem Functor.RepresentableBy.isMonHom_homOfNatTrans {P Q : C}
   have hcomp {T : C} (a : T ⟶ P) :
       eG.homEquiv' (a ≫ g) = α.app (Opposite.op T) (eF.homEquiv' a) :=
     eF.homEquiv_comp_homOfNatTrans eG (whiskerRight α (forget MonCat)) a
-  -- The presheaf value universe can differ from the hom universe, so use the
-  -- defining formulas of the transported structure on the unit and universal pair.
   suffices IsMonHom g by exact this
+  rw [isMonHom_iff_forall_one_comp_mul_comp]
+  intro T
   constructor
   · apply eG.homEquiv'.injective
-    rw [hcomp]
-    simp only [MonObj.ofRepresentableBy_one, Equiv.apply_symm_apply, map_one]
-  · apply eG.homEquiv'.injective
-    calc
-      eG.homEquiv' (μ[P] ≫ g) =
-          α.app _ (eF.homEquiv' (fst P P)) * α.app _ (eF.homEquiv' (snd P P)) := by
-        rw [hcomp, MonObj.ofRepresentableBy_mul, Equiv.apply_symm_apply, map_mul]
-      _ = _ := by
-        rw [eG.homEquiv'_comp, MonObj.ofRepresentableBy_mul, Equiv.apply_symm_apply, map_mul]
-        simp only [← eG.homEquiv'_comp, tensorHom_fst, tensorHom_snd]
-        rw [hcomp (fst P P), hcomp (snd P P)]
+    rw [hcomp, eF.homEquiv'_one, eG.homEquiv'_one, map_one]
+  · intro a b
+    apply eG.homEquiv'.injective
+    rw [hcomp, eF.homEquiv'_mul, eG.homEquiv'_mul, hcomp, hcomp, map_mul]
 
 /-- Precomposition distributes over a finite product of points of a commutative monoid object. -/
 theorem MonObj.comp_prod {X Y M : C} [MonObj M] [BraidedCategory C] [IsCommMonObj M]

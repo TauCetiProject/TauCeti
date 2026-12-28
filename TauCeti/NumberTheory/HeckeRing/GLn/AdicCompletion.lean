@@ -25,9 +25,6 @@ subgroup of `GL_n(K_v)`, so that it gives a Hecke triple.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.compactSpace_valuationSubring_adicCompletion`: `𝒪_v` is
-  compact, in the form `(Valued.v).valuationSubring` used by the lemmas on `GL_n` over a valued
-  field.
 * `IsDedekindDomain.HeightOneSpectrum.isHeckeTriple_integralGL_adicCompletionIntegers`: every
   double coset of `GL_n(𝒪_v)` in `GL_n(K_v)` is a finite union of left cosets.
 * `IsDedekindDomain.HeightOneSpectrum.finite_support_indicator_doubleCoset_integralGL`: the
@@ -47,13 +44,6 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K] (v : HeightOneSpectrum R) [IsNonarchimedeanLocalField (v.adicCompletion K)]
   (ι : Type*) [Fintype ι] [DecidableEq ι]
-
-/-- `𝒪_v` is compact, stated for the valuation subring `(Valued.v).valuationSubring` of `K_v` in
-which the lemmas on `GL_n` over a valued field are phrased. `v.adicCompletionIntegers K` is defined
-as that valuation subring, so the instance for `𝒪_v` applies by `inferInstanceAs`. -/
-instance compactSpace_valuationSubring_adicCompletion :
-    CompactSpace (Valued.v (R := v.adicCompletion K)).valuationSubring :=
-  inferInstanceAs (CompactSpace (v.adicCompletionIntegers K))
 
 /-- `GL_n(𝒪_v)` is a compact open subgroup of `GL_n(K_v)`, so every double coset of it is a finite
 union of left cosets. -/

@@ -41,11 +41,14 @@ A matrix-valued function is continuous on a set when each of its entries is
 (`TauCeti.continuousOn_matrix`). Left and right multiplication by a constant matrix preserve
 continuity under continuous addition and separately continuous multiplication
 (`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`), and the product of two
-matrix-valued functions continuous on a set is continuous there (`ContinuousOn.matrix_mul`). The
-Vandermonde matrix varies continuously with its nodes (`Continuous.matrix_vandermonde`).
+matrix-valued functions continuous on a set is continuous there (`ContinuousOn.matrix_mul`). So are
+the dot product of two vector-valued functions (`ContinuousOn.dotProduct`) and the product of a
+matrix-valued and a vector-valued function (`ContinuousOn.matrix_mulVec`). The Vandermonde matrix
+varies continuously with its nodes (`Continuous.matrix_vandermonde`).
 
 Matrices whose entries are continuous functions are equal when their values at every point are
-(`Matrix.ext_map_evalRingHom`).
+(`Matrix.ext_map_evalRingHom`), and these values depend continuously on the point
+(`Matrix.continuous_map_evalRingHom`).
 
 The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
 space near a point of continuity, again without a matrix norm
@@ -193,6 +196,12 @@ theorem ext_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemi
     [TopologicalSpace A] [IsTopologicalSemiring A] {M N : Matrix m n C(X, A)}
     (h : ∀ x, M.map (FunLike.evalRingHom _ x) = N.map (FunLike.evalRingHom _ x)) : M = N :=
   Matrix.ext fun i j ↦ ContinuousMap.ext fun x ↦ by simpa using congr_fun₂ (h x) i j
+
+/-- The value at `x` of a matrix of continuous functions depends continuously on `x`. -/
+theorem continuous_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemiring A]
+    [TopologicalSpace A] [IsTopologicalSemiring A] (M : Matrix m n C(X, A)) :
+    Continuous fun x ↦ M.map (FunLike.evalRingHom C(X, A) x) :=
+  continuous_matrix fun i j ↦ by simpa using (M i j).continuous
 
 /-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
 single column of a matrix as a vector. -/
@@ -509,6 +518,26 @@ theorem ContinuousOn.matrix_mul {X l m n R : Type*} [TopologicalSpace X] [Topolo
     {A : X → Matrix l m R} {B : X → Matrix m n R} {s : Set X} (hA : ContinuousOn A s)
     (hB : ContinuousOn B s) : ContinuousOn (fun x ↦ A x * B x) s :=
   (continuous_fst.matrix_mul continuous_snd).comp_continuousOn (hA.prodMk hB)
+
+open scoped Matrix in
+/-- The dot product of two vector-valued functions that are continuous on a set is continuous there,
+the `ContinuousOn` counterpart of Mathlib's `Continuous.dotProduct`. -/
+@[fun_prop]
+protected theorem ContinuousOn.dotProduct {X n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype n] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [ContinuousMul R]
+    {v w : X → n → R} {s : Set X} (hv : ContinuousOn v s) (hw : ContinuousOn w s) :
+    ContinuousOn (fun x ↦ v x ⬝ᵥ w x) s :=
+  (continuous_fst.dotProduct continuous_snd).comp_continuousOn (hv.prodMk hw)
+
+open scoped Matrix in
+/-- The product of a matrix-valued and a vector-valued function that are continuous on a set is
+continuous there, the `ContinuousOn` counterpart of Mathlib's `Continuous.matrix_mulVec`. -/
+@[fun_prop]
+theorem ContinuousOn.matrix_mulVec {X m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype n] [NonUnitalNonAssocSemiring R] [ContinuousAdd R] [ContinuousMul R]
+    {A : X → Matrix m n R} {v : X → n → R} {s : Set X} (hA : ContinuousOn A s)
+    (hv : ContinuousOn v s) : ContinuousOn (fun x ↦ A x *ᵥ v x) s :=
+  (continuous_fst.matrix_mulVec continuous_snd).comp_continuousOn (hA.prodMk hv)
 
 /-- The Vandermonde matrix of a continuous family of nodes is continuous. -/
 @[continuity, fun_prop]

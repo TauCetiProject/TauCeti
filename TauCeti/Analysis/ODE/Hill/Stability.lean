@@ -142,20 +142,10 @@ theorem IsHillSolution.not_isBounded_range (hQ : Continuous Q) (hper : Function.
     rw [abs_mul, abs_two]
     linarith [abs_re_le_norm ρ]
   have hσ : ‖σ‖ ≠ 1 := fun h ↦ hρ (by simpa [h] using congrArg norm hprod)
-  intro hb
-  -- `u(x) = w(x + π) - σ w(x)` has multiplier `ρ` and is bounded, so it vanishes.
-  have hu : ∀ x, w (x + π + π) - σ * w (x + π) = ρ * (w (x + π) - σ * w x) := fun x ↦ by
-    linear_combination hw.add_pi_add_pi hQ hper x - w (x + π) * hsum + w x * hprod
-  have hub : IsBounded (range fun x ↦ w (x + π) - σ * w x) := by
-    refine (hb.sub (hb.smul₀ σ)).subset ?_
-    rintro _ ⟨x, rfl⟩
-    exact sub_mem_sub (mem_range_self _) (smul_mem_smul_set (mem_range_self x))
-  have hu0 : (fun x ↦ w (x + π) - σ * w x) = 0 := by
-    by_contra h
-    exact Function.not_isBounded_range_of_forall_add_eq_mul hu hρ h hub
-  -- So `w` itself has multiplier `σ`, and it is unbounded.
-  exact Function.not_isBounded_range_of_forall_add_eq_mul (c := π)
-    (fun x ↦ sub_eq_zero.1 (congrFun hu0 x)) hσ hw0 hb
+  -- `w(x + π) - σ w(x)` has multiplier `ρ`, so a bounded `w` vanishes.
+  refine fun hb ↦ hw0 <|
+    Function.eq_zero_of_forall_add_add_sub_mul_eq_mul (c := π) (fun x ↦ ?_) hρ hσ hb
+  linear_combination hw.add_pi_add_pi hQ hper x - w (x + π) * hsum + w x * hprod
 
 /-- **Unbounded solutions for `|Δ(λ)| > 2`.** For a continuous `π`-periodic potential, if
 `|Δ(λ)| > 2`, every nontrivial solution of Hill's equation is unbounded on `ℝ`. -/

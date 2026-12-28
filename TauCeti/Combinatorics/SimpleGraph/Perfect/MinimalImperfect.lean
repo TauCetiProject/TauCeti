@@ -11,6 +11,7 @@ import TauCeti.Combinatorics.SetFamily.SetPairs
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.InducedCycle
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
 
 /-!
@@ -24,6 +25,7 @@ subgraphs, the second with all graphs on fewer vertices: a smallest counterexamp
 perfect graph theorem is minimum imperfect, and the arguments that exclude decompositions from it
 may compare it with graphs that are not induced subgraphs of it.
 
+Every imperfect graph contains a finite minimal imperfect induced subgraph.
 A minimal imperfect graph `G` is finite, and its chromatic number is one more than its clique
 number `ω(G)`: deleting any nonempty set of vertices leaves a graph colourable with `ω(G)` colours,
 while `G` itself is not. Two consequences are used throughout the theory of minimal imperfect
@@ -51,6 +53,7 @@ are minimal imperfect, and are not Berge, so not minimum imperfect.
 * `SimpleGraph.IsMinimalImperfect.cliqueNum_le_degree`,
   `SimpleGraph.IsMinimalImperfect.five_le_natCard`: every vertex has at least `ω(G)` neighbours,
   and `G` has at least five vertices.
+* `SimpleGraph.IsMinimalImperfect.not_neighborSet_subset`: no vertex is dominated by another one.
 * `SimpleGraph.IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard`: Gasparian's bound
   `α(G) · ω(G) < |V|`.
 * `SimpleGraph.isMinimalImperfect_compl_iff`, `SimpleGraph.isMinimumImperfect_compl_iff`: both
@@ -102,6 +105,21 @@ theorem isMinimalImperfect_iff_forall_compl_singleton :
   obtain ⟨v, hv⟩ := (Set.ne_univ_iff_exists_notMem s).1 hs
   exact (h v).of_isIndContained
     (G.induceHomOfLE (Set.subset_compl_singleton_iff.2 hv)).isIndContained
+
+/-- Every imperfect graph contains a finite induced subgraph that is minimal imperfect. -/
+theorem exists_finset_isMinimalImperfect_induce (hG : ¬G.IsPerfect) :
+    ∃ s : Finset V, (G.induce (s : Set V)).IsMinimalImperfect := by
+  classical
+  obtain ⟨s, hs⟩ := exists_minimal_of_wellFoundedLT
+    (fun s : Finset V ↦ ¬(G.induce (s : Set V)).IsPerfect)
+    (exists_finset_not_isPerfect_induce hG)
+  refine ⟨s, isMinimalImperfect_iff_forall_compl_singleton.2 ⟨hs.1, fun v ↦ ?_⟩⟩
+  have he : (G.induce (s.erase v.val : Set V)).IsPerfect :=
+    by_contra fun h ↦ hs.not_lt h (Finset.erase_ssubset v.property)
+  refine ((Embedding.induce _).isoInduceImage _).isPerfect_iff.2 (he.induce_of_subset ?_)
+  rw [Embedding.coe_induce]
+  rintro _ ⟨w, hw, rfl⟩
+  exact Finset.mem_erase.2 ⟨Subtype.coe_ne_coe.2 (Set.mem_compl_singleton_iff.1 hw), w.property⟩
 
 namespace IsMinimalImperfect
 
@@ -184,6 +202,14 @@ theorem cliqueNum_le_degree (v : V) [Fintype (G.neighborSet v)] : G.cliqueNum �
   by_contra! hlt
   exact hG.not_colorable_cliqueNum ((hG.colorable_induce_compl
     (Set.singleton_nonempty v)).of_induce_compl_singleton_of_degree_lt hlt)
+
+/-- A minimal imperfect graph has no dominated vertex: for distinct vertices `u` and `v`, some
+neighbour of `u` is not a neighbour of `v`. Otherwise `u` could take the colour of `v` in an
+`ω(G)`-colouring of the other vertices. Nonadjacency of `u` and `v` is not assumed, since it
+follows from the inclusion of neighbourhoods. -/
+theorem not_neighborSet_subset {u v : V} (huv : u ≠ v) : ¬G.neighborSet u ⊆ G.neighborSet v :=
+  fun hsub ↦ hG.not_colorable_cliqueNum <| (hG.colorable_induce_compl
+    (Set.singleton_nonempty u)).of_induce_compl_singleton_of_neighborSet_subset huv hsub
 
 end IsMinimalImperfect
 

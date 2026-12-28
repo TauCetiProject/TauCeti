@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Chart
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Topology
+import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 import TauCeti.Topology.VectorBundle.Bilinear
@@ -29,6 +30,11 @@ structure `J'` that near `A` has the Cayley coordinate `η`, agrees with `J` on 
 (`TauCeti.SmoothTwoForm.Compatible.exists_compatible_one_add_mul_eq`). In particular the germ of
 `J'` along `A`, to first order `J + 2 J η`, can be prescribed linearly.
 
+The Cayley ball is balanced, so the same cutoff serves for all multiples `t η` with `-1 ≤ t ≤ 1`.
+They give a family `J' t` that starts at `J` and is continuous for the `C^∞` topology
+(`TauCeti.SmoothTwoForm.Compatible.exists_continuousOn_compatible_one_add_mul_eq`), so the change of
+`J` can be made arbitrarily small.
+
 ## References
 
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, third edition, Section 2.5
@@ -39,7 +45,7 @@ public section
 
 noncomputable section
 
-open Bundle Set Filter
+open Bundle Set Filter TopologicalSpace
 open scoped Manifold ContDiff Topology
 
 namespace TauCeti
@@ -100,9 +106,132 @@ theorem IsNondegenerate.isOpen_setOf_mem_compatibleCayleyBall (hσ : σ.IsNondeg
   · exact (SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint
       (SymplecticForm.compatibleTangentSpace_le_tangentSpace (hη x))).1 (hη x)
 
+/-- A smooth section `η` of the endomorphisms anticommuting with `J` and skew-adjoint for `σ` that
+vanishes on a closed set `A` can be cut off outside a neighbourhood `V` of `A`, without changing it
+near `A`, so that it lies in the compatible Cayley ball at every point. -/
+private theorem Compatible.exists_contMDiffMap_smul_mem_compatibleCayleyBall [T2Space M]
+    [SigmaCompactSpace M] (h₀ : σ.Compatible J)
+    (hη : ∀ x, (η x).toLinearMap ∈
+      (h₀.isNondegenerate.symplecticFormAt x).compatibleTangentSpace
+        (J.almostComplexStructureAt x))
+    {A V : Set M} (hA : IsClosed A) (hV : IsOpen V) (hAV : A ⊆ V) (hηA : ∀ x ∈ A, η x = 0) :
+    ∃ χ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯, (∀ᶠ x in 𝓝ˢ A, χ x = 1) ∧ (∀ x ∉ V, χ x = 0) ∧
+      ∀ x, (χ x • η x).toLinearMap ∈ (h₀.isNondegenerate.symplecticFormAt x).compatibleCayleyBall
+        (J.almostComplexStructureAt x) := by
+  have hσ := h₀.isNondegenerate
+  have := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have htames (x : M) := (hσ.compatible_iff.mp h₀ x).tames
+  -- A cutoff supported in the open set of points of `V` where `η` lies in the Cayley ball.
+  set W : Set M := V ∩ {x | (η x).toLinearMap ∈
+    (hσ.symplecticFormAt x).compatibleCayleyBall (J.almostComplexStructureAt x)}
+  have hW : IsOpen W := hV.inter (hσ.isOpen_setOf_mem_compatibleCayleyBall hη)
+  have hAW : A ⊆ W := fun x hx ↦ ⟨hAV hx, by
+    rw [mem_ofPred_eq, hηA x hx]
+    exact (htames x).zero_mem_compatibleCayleyBall⟩
+  obtain ⟨χ, hχ1, hχ0, hχ⟩ := exists_contMDiffMap_one_nhds_of_subset_interior I (n := ⊤) hA
+    (hW.interior_eq.symm ▸ hAW)
+  refine ⟨χ, hχ1, fun x hx ↦ hχ0 x fun h ↦ hx h.1, fun x ↦ ?_⟩
+  by_cases hx : x ∈ W
+  · exact (htames x).balanced_compatibleCayleyBall.smul_mem
+      (by rw [Real.norm_eq_abs, abs_of_nonneg (hχ x).1]; exact (hχ x).2) hx.2
+  · rw [hχ0 x hx, zero_smul]
+    exact (htames x).zero_mem_compatibleCayleyBall
+
+/-- **Cayley segments of compatible structures.** If a smooth section `ζ` lies in the compatible
+Cayley ball at every point, the structures `(1 + t ζ)⁻¹ J (1 + t ζ)`, for `-1 ≤ t ≤ 1`, are
+compatible with `σ` and depend continuously on `t` for the `C^∞` topology. -/
+private theorem Compatible.exists_continuous_compatible_eq_cayleyParam {ι : Type*}
+    (e : ι → Trivialization (E →L[ℝ] E)
+      (π (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)))
+    [∀ i, MemTrivializationAtlas (e i)]
+    (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet) (hcover : ∀ x, ∃ i, x ∈ U i)
+    (h₀ : σ.Compatible J)
+    (ζ : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯)
+    (hζ : ∀ x, (ζ x).toLinearMap ∈ (h₀.isNondegenerate.symplecticFormAt x).compatibleCayleyBall
+      (J.almostComplexStructureAt x)) :
+    let _ := SmoothAlmostComplexStructure.frameTopology e U hU
+    ∃ K : Icc (-1 : ℝ) 1 → SmoothAlmostComplexStructure I M, Continuous K ∧
+      ∀ t, σ.Compatible (K t) ∧ ∀ x, IsUnit (1 + ((t : ℝ) • ζ) x) ∧
+        (K t).toEndomorphism x = cayleyParam (J.toEndomorphism x) (((t : ℝ) • ζ) x) := by
+  intro _
+  have hσ := h₀.isNondegenerate
+  have hball (t : Icc (-1 : ℝ) 1) (x : M) : (((t : ℝ) • ζ) x).toLinearMap ∈
+      (hσ.symplecticFormAt x).compatibleCayleyBall
+        ((J.toContMDiff ⊤).almostComplexStructureAt x) := by
+    rw [SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt]
+    exact (hσ.compatible_iff.mp h₀ x).tames.balanced_compatibleCayleyBall.smul_mem
+      (by rw [Real.norm_eq_abs]; exact abs_le.2 t.property) (hζ x)
+  -- The family is the compatible Cayley chart at `J` along the segment `t ↦ t ζ`.
+  let C := (J.toContMDiff ⊤).compatibleCayleyEquiv hσ (hσ.compatible_toContMDiff h₀ ⊤)
+  refine ⟨fun t ↦ (C ⟨(t : ℝ) • ζ, hball t⟩).val.toSmooth, ?_,
+    fun t ↦ ⟨hσ.compatible_iff.mpr fun x ↦ ?_, fun x ↦
+      ⟨ContMDiffAlmostComplexStructure.isUnit_one_add_of_mem_compatibleCayleyBall hσ (hball t x),
+        by simp [C]⟩⟩⟩
+  · let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := ⊤) e U hU
+    have := ContMDiffSection.continuousSMul_frameTopology (I := I) (n := ∞) e U hU
+    refine ((ContMDiffAlmostComplexStructure.isHomeomorph_smoothEquiv_frameTopology e U hU
+      ).continuous.comp (continuous_subtypeVal.comp
+        ((ContMDiffAlmostComplexStructure.isHomeomorph_compatibleCayleyEquiv_frameTopology e U hU
+          hσ hcover _ (hσ.compatible_toContMDiff h₀ ⊤)).continuous.comp
+          (Continuous.subtype_mk (f := fun t : Icc (-1 : ℝ) 1 ↦ (t : ℝ) • ζ)
+            (continuous_subtypeVal.smul continuous_const) hball)))).congr fun t ↦ ?_
+    simp only [Function.comp_apply, ContMDiffAlmostComplexStructure.smoothEquiv_apply, C]
+  · rw [← SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt _ (⊤ : ℕ∞),
+      ContMDiffAlmostComplexStructure.toSmooth_toContMDiff]
+    exact (C ⟨(t : ℝ) • ζ, hball t⟩).property x
+
+/-- **Families of compatible structures with prescribed Cayley coordinates near a closed set.** Let
+`J` be compatible with `σ`, and `η` a smooth section of the endomorphisms anticommuting with `J` and
+skew-adjoint for `σ` that vanishes on a closed set `A`. Inside any open set `V` containing `A`, the
+structure `J` can be moved through a family `J' t` of structures compatible with `σ`, for
+`-1 ≤ t ≤ 1`, that is continuous for the `C^∞` topology, starts at `J' 0 = J`, and near `A` is the
+Cayley parametrization `(1 + t η)⁻¹ J (1 + t η)`. -/
+theorem Compatible.exists_continuousOn_compatible_one_add_mul_eq [T2Space M] [SigmaCompactSpace M]
+    {ι : Type*}
+    (e : ι → Trivialization (E →L[ℝ] E)
+      (π (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)))
+    [∀ i, MemTrivializationAtlas (e i)]
+    (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet) (hcover : ∀ x, ∃ i, x ∈ U i)
+    (h₀ : σ.Compatible J)
+    (hη : ∀ x, (η x).toLinearMap ∈
+      (h₀.isNondegenerate.symplecticFormAt x).compatibleTangentSpace
+        (J.almostComplexStructureAt x))
+    {A V : Set M} (hA : IsClosed A) (hV : IsOpen V) (hAV : A ⊆ V) (hηA : ∀ x ∈ A, η x = 0) :
+    let _ := SmoothAlmostComplexStructure.frameTopology e U hU
+    ∃ J' : ℝ → SmoothAlmostComplexStructure I M, ContinuousOn J' (Icc (-1) 1) ∧ J' 0 = J ∧
+      ∀ t ∈ Icc (-1 : ℝ) 1, σ.Compatible (J' t) ∧
+        (∀ x ∉ V, (J' t).toEndomorphism x = J.toEndomorphism x) ∧
+        (∀ x ∈ A, (J' t).toEndomorphism x = J.toEndomorphism x) ∧
+        ∀ᶠ x in 𝓝ˢ A, (1 + (t • η) x) * (J' t).toEndomorphism x =
+          J.toEndomorphism x * (1 + (t • η) x) := by
+  intro _
+  obtain ⟨χ, hχ1, hχ0, hζ⟩ := h₀.exists_contMDiffMap_smul_mem_compatibleCayleyBall hη hA hV hAV hηA
+  -- The family is the Cayley parametrization of the segment `t χ η`.
+  let ζ : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ :=
+    ⟨fun x ↦ χ x • η x, χ.contMDiff.smul_section η.contMDiff⟩
+  obtain ⟨K, hK, hKσ⟩ := h₀.exists_continuous_compatible_eq_cayleyParam e U hU hcover ζ hζ
+  have hzero (t : Icc (-1 : ℝ) 1) (x : M) (hx : ((t : ℝ) • ζ) x = 0) :
+      (K t).toEndomorphism x = J.toEndomorphism x := by
+    rw [((hKσ t).2 x).2, hx, cayleyParam_zero]
+  refine ⟨IccExtend (by norm_num) K, (continuous_IccExtend_iff.2 hK).continuousOn, ?_,
+    fun t ht ↦ ?_⟩
+  · rw [IccExtend_of_mem _ _ (by simp)]
+    exact SmoothAlmostComplexStructure.toEndomorphism_injective
+      (ContMDiffSection.ext fun x ↦ hzero _ x (by simp))
+  rw [IccExtend_of_mem _ _ ht]
+  refine ⟨(hKσ _).1, fun x hx ↦ hzero _ x ?_, fun x hx ↦ hzero _ x ?_, ?_⟩
+  · simp [ζ, hχ0 x hx]
+  · simp [ζ, hηA x hx]
+  · filter_upwards [hχ1] with x hx
+    have h : (t • ζ) x = (t • η) x := by simp [ζ, hx]
+    rw [((hKσ ⟨t, ht⟩).2 x).2, ← h]
+    exact one_add_mul_cayleyParam ((hKσ ⟨t, ht⟩).2 x).1
+
 /-- **Compatible structures with a prescribed Cayley coordinate near a closed set.** Let `J` be
 compatible with `σ`, and `η` a smooth section of the endomorphisms anticommuting with `J` and
-skew-adjoint for `σ` that vanishes on a closed set `A`. Inside any open set `U` containing `A`, the
+skew-adjoint for `σ` that vanishes on a closed set `A`. Inside any open set `V` containing `A`, the
 structure `J` can be changed to a structure `J'` compatible with `σ` that near `A` is the Cayley
 parametrization `(1 + η)⁻¹ J (1 + η)`. -/
 theorem Compatible.exists_compatible_one_add_mul_eq [T2Space M] [SigmaCompactSpace M]
@@ -110,57 +239,16 @@ theorem Compatible.exists_compatible_one_add_mul_eq [T2Space M] [SigmaCompactSpa
     (hη : ∀ x, (η x).toLinearMap ∈
       (h₀.isNondegenerate.symplecticFormAt x).compatibleTangentSpace
         (J.almostComplexStructureAt x))
-    {A U : Set M} (hA : IsClosed A) (hU : IsOpen U) (hAU : A ⊆ U) (hηA : ∀ x ∈ A, η x = 0) :
+    {A V : Set M} (hA : IsClosed A) (hV : IsOpen V) (hAV : A ⊆ V) (hηA : ∀ x ∈ A, η x = 0) :
     ∃ J' : SmoothAlmostComplexStructure I M, σ.Compatible J' ∧
-      (∀ x ∉ U, J'.toEndomorphism x = J.toEndomorphism x) ∧
+      (∀ x ∉ V, J'.toEndomorphism x = J.toEndomorphism x) ∧
       (∀ x ∈ A, J'.toEndomorphism x = J.toEndomorphism x) ∧
       ∀ᶠ x in 𝓝ˢ A, (1 + η x) * J'.toEndomorphism x = J.toEndomorphism x * (1 + η x) := by
-  have hσ := h₀.isNondegenerate
-  have := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have htames (x : M) := (hσ.compatible_iff.mp h₀ x).tames
-  -- A cutoff supported in the open set of points of `U` where `η` lies in the Cayley ball.
-  set W : Set M := U ∩ {x | (η x).toLinearMap ∈
-    (hσ.symplecticFormAt x).compatibleCayleyBall (J.almostComplexStructureAt x)}
-  have hW : IsOpen W := hU.inter (hσ.isOpen_setOf_mem_compatibleCayleyBall hη)
-  have hAW : A ⊆ W := fun x hx ↦ ⟨hAU hx, by
-    rw [mem_ofPred_eq, hηA x hx]
-    exact (htames x).zero_mem_compatibleCayleyBall⟩
-  obtain ⟨χ, hχ1, hχ0, hχ⟩ := exists_contMDiffMap_one_nhds_of_subset_interior I (n := ⊤) hA
-    (hW.interior_eq.symm ▸ hAW)
-  let ζ : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ :=
-    ⟨fun x ↦ χ x • η x, χ.contMDiff.smul_section η.contMDiff⟩
-  have hζ (x : M) : (ζ x).toLinearMap ∈ (hσ.symplecticFormAt x).compatibleCayleyBall
-      ((J.toContMDiff ⊤).almostComplexStructureAt x) := by
-    rw [SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt]
-    by_cases hx : x ∈ W
-    · exact (htames x).balanced_compatibleCayleyBall.smul_mem
-        (by rw [Real.norm_eq_abs, abs_of_nonneg (hχ x).1]; exact (hχ x).2) hx.2
-    · have h : ζ x = 0 := by simp [ζ, hχ0 x hx]
-      rw [h]
-      exact (htames x).zero_mem_compatibleCayleyBall
-  have hu (x : M) : IsUnit (1 + ζ x) :=
-    ContMDiffAlmostComplexStructure.isUnit_one_add_of_mem_compatibleCayleyBall hσ (hζ x)
-  have hval (x : M) : (((J.toContMDiff ⊤).cayleyParam ζ hu).toSmooth).toEndomorphism x =
-      cayleyParam (J.toEndomorphism x) (ζ x) := by
-    simp
-  have hzero (x : M) (hx : ζ x = 0) : (((J.toContMDiff ⊤).cayleyParam ζ hu).toSmooth
-      ).toEndomorphism x = J.toEndomorphism x := by
-    rw [hval, hx, cayleyParam_zero]
-  refine ⟨((J.toContMDiff ⊤).cayleyParam ζ hu).toSmooth, hσ.compatible_iff.mpr fun x ↦ ?_,
-    fun x hx ↦ hzero x ?_, fun x hx ↦ hzero x ?_, ?_⟩
-  · rw [← SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt _ (⊤ : ℕ∞),
-      ContMDiffAlmostComplexStructure.toSmooth_toContMDiff]
-    exact (ContMDiffAlmostComplexStructure.compatible_cayleyParam_iff hσ
-      (hσ.compatible_toContMDiff h₀ ⊤ x)
-      (ContMDiffAlmostComplexStructure.mul_eq_neg_mul_of_mem_compatibleCayleyBall hσ (hζ x))
-      hu).2 (hζ x)
-  · simp [ζ, hχ0 x fun h ↦ hx h.1]
-  · simp [ζ, hηA x hx]
-  · filter_upwards [hχ1] with x hx
-    have h : ζ x = η x := by simp [ζ, hx]
-    rw [hval, ← h]
-    exact one_add_mul_cayleyParam (hu x)
+  obtain ⟨e, _, U, hU, hcover⟩ := ContMDiffSection.exists_covering_frames (M := M) (E →L[ℝ] E)
+    (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+  obtain ⟨J', -, -, hJ'⟩ :=
+    h₀.exists_continuousOn_compatible_one_add_mul_eq e U hU hcover hη hA hV hAV hηA
+  exact ⟨J' 1, by simpa using hJ' 1 (by simp)⟩
 
 end SmoothTwoForm
 

@@ -80,6 +80,10 @@ spatial support, and they are the pieces that are patched together on manifolds.
   (`TauCeti.Symbol.HasNearDiagonalKernel.hasCompactSupport_quantizeSchwartzValue`). Multiplication
   operators have kernel supported within every distance `ε > 0` of the diagonal
   (`TauCeti.Symbol.hasNearDiagonalKernel_ofSpatial`, `TauCeti.Symbol.hasNearDiagonalKernel_const`).
+  Cutting the symbol off by a function `ψ` equal to `1` on the closed `ε`-neighbourhood of the
+  support of `u` does not change `Op(a) u`
+  (`TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_smulLeft_eq`,
+  `TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_cutoff_comp`).
 * `TauCeti.Symbol.exists_isSmoothing_sub_and_hasNearDiagonalKernel`: for every `ε > 0`, every
   symbol is, up to a smoothing symbol, a symbol whose kernel is supported within distance `ε` of
   the diagonal.
@@ -803,6 +807,32 @@ theorem HasNearDiagonalKernel.inclusion (ha : a.HasNearDiagonalKernel ε) (h : m
     (inclusion h a).HasNearDiagonalKernel ε := fun u x hu ↦ by
   rw [coefficient_inclusion]
   exact ha u x hu
+
+/-- If `ψ = 1` on the closed `ε`-neighbourhood of the support of `u`, cutting the symbol off by `ψ`
+does not change `Op(a) u`: `Op(ψ a) u = Op(a) u`. -/
+theorem HasNearDiagonalKernel.quantizeSchwartzValue_smulLeft_eq (ha : a.HasNearDiagonalKernel ε)
+    {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) {u : 𝓢(CoordinateSpace n, V)}
+    (hψu : Set.EqOn ψ 1 (Metric.cthickening ε (tsupport u))) :
+    quantizeSchwartzValue (smulLeft hψ a).coefficient u =
+      quantizeSchwartzValue a.coefficient u := by
+  funext x
+  rw [Symbol.quantizeSchwartzValue_smulLeft]
+  by_cases hx : x ∈ Metric.cthickening ε (tsupport u)
+  · simp [hψu hx]
+  · simp [ha.quantizeSchwartzValue_eq_zero_of_notMem hx]
+
+/-- If `ψ = 1` on the closed `ε`-neighbourhood of the support of `u`, cutting the symbol off by a
+real `ψ` does not change `Op(a) u`: `Op(ψ a) u = Op(a) u`. -/
+theorem HasNearDiagonalKernel.quantizeSchwartzValue_cutoff_comp (ha : a.HasNearDiagonalKernel ε)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) {u : 𝓢(CoordinateSpace n, V)}
+    (hψu : Set.EqOn ψ 1 (Metric.cthickening ε (tsupport u))) :
+    quantizeSchwartzValue ((cutoff W hψ).comp a).coefficient u =
+      quantizeSchwartzValue a.coefficient u := by
+  have hψ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
+  rw [← ha.quantizeSchwartzValue_smulLeft_eq hψ' fun x hx ↦ by simp [hψu hx]]
+  congr 1
+  funext p
+  simp [coefficient_comp, Complex.coe_smul]
 
 end Propagation
 

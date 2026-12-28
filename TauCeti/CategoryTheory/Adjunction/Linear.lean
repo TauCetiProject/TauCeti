@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Additive
+public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
@@ -15,7 +16,9 @@ For an adjunction `adj : F ⊣ G` between `R`-linear categories, `R`-linearity o
 transfers to the other (`CategoryTheory.Adjunction.right_adjoint_linear` and
 `CategoryTheory.Adjunction.left_adjoint_linear`), and when `F` is additive and `G` is `R`-linear,
 the adjunction equivalence `adj.homEquiv X Y` upgrades to an `R`-linear equivalence
-`CategoryTheory.Adjunction.homLinearEquiv`.
+`CategoryTheory.Adjunction.homLinearEquiv`. In particular, the reflector of an `R`-linear reflective
+functor, such as the inclusion of a reflective full subcategory of an `R`-linear category, is
+`R`-linear.
 -/
 
 public section
@@ -43,6 +46,10 @@ lemma left_adjoint_linear [G.Linear R] : F.Linear R where
   map_smul {X Y} f r := (adj.homEquiv X (F.obj Y)).injective (by simp [homEquiv_unit])
 
 end
+
+/-- The reflector of an `R`-linear reflective functor is `R`-linear. -/
+instance reflector_linear (i : D ⥤ C) [Reflective i] [i.Linear R] : (reflector i).Linear R :=
+  (reflectorAdjunction i).left_adjoint_linear R
 
 /-- If `adj : F ⊣ G` is an adjunction between `R`-linear categories with `F` additive and `G`
 `R`-linear, then `adj.homEquiv X Y` upgrades to an `R`-linear equivalence. -/

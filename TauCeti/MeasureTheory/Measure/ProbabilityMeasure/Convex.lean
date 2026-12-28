@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.Basic.ENNReal.Real
 
 /-!
 # Convex combinations of probability measures
@@ -21,6 +22,9 @@ probability measures to be stated without rebuilding the probability-measure str
   has total mass one.
 * `TauCeti.MeasureTheory.measureReal_smul_add_smul_apply` evaluates the real-valued mass of a
   combination `a • μ + b • ν` with finite weights on a set of finite `μ`- and `ν`-measure.
+* `TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul` and
+  `TauCeti.MeasureTheory.measureReal_ofReal_smul_add_ofReal_smul_apply` specialize both to the
+  real weights `1 - ε` and `ε`, `0 ≤ ε ≤ 1`, of the contamination `(1 - ε) μ + ε ν` of `μ` by `ν`.
 * `TauCeti.MeasureTheory.exists_mem_eq_smul_sum`: a set of probability measures closed under
   binary mixtures contains the uniform mixture of any finitely many of its members.
 * `MeasureTheory.ProbabilityMeasure.toMeasure_convexComb` identifies the underlying measure.
@@ -62,6 +66,24 @@ theorem measureReal_smul_add_smul_apply {a b : ℝ≥0∞} {μ ν : Measure α} 
   rw [measureReal_add_apply (by simp [ENNReal.mul_eq_top, ha, hμ])
       (by simp [ENNReal.mul_eq_top, hb, hν]),
     measureReal_ennreal_smul_apply, measureReal_ennreal_smul_apply]
+
+/-- The contamination `(1 - ε) μ + ε ν` of a probability measure `μ` by a probability measure `ν`,
+with real weight `0 ≤ ε ≤ 1` cast by `ENNReal.ofReal`, is a probability measure. -/
+theorem isProbabilityMeasure_ofReal_smul_add_ofReal_smul {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1)
+    (μ ν : Measure α) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    IsProbabilityMeasure (ENNReal.ofReal (1 - ε) • μ + ENNReal.ofReal ε • ν) :=
+  isProbabilityMeasure_smul_add_smul
+    (by rw [TauCeti.ofReal_sub_add_ofReal h0 h1, ENNReal.ofReal_one]) μ ν
+
+/-- For `0 ≤ ε ≤ 1` and a set `s` of finite `μ`- and `ν`-measure, the real mass of `s` under the
+contamination `(1 - ε) μ + ε ν` of `μ` by `ν` is `(1 - ε) μ(s) + ε ν(s)`. -/
+theorem measureReal_ofReal_smul_add_ofReal_smul_apply {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1)
+    (μ ν : Measure α) (s : Set α) (hμ : μ s ≠ ∞ := by finiteness)
+    (hν : ν s ≠ ∞ := by finiteness) :
+    (ENNReal.ofReal (1 - ε) • μ + ENNReal.ofReal ε • ν).real s =
+      (1 - ε) * μ.real s + ε * ν.real s := by
+  rw [measureReal_smul_add_smul_apply (hμ := hμ) (hν := hν),
+    ENNReal.toReal_ofReal (sub_nonneg.2 h1), ENNReal.toReal_ofReal h0]
 
 /-- **Uniform finite mixtures.** In a set `C` of probability measures closed under binary
 mixtures `a • P + (1 - a) • Q`, `0 ≤ a ≤ 1`, the uniform mixture `(#s)⁻¹ • ∑ i ∈ s, Q i` of finitely

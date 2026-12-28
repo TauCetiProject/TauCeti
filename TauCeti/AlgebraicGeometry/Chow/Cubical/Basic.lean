@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
@@ -158,6 +159,50 @@ lemma mem_admissibleCubePoints_iff_of_isClosed {x : 𝔸(ULift.{u} (Fin (n + 1))
     isAdmissibleCubeSupport_succ_iff]
   simp [hj, height_eq_zero.mp (Scheme.height_of_isClosed hx),
     isAdmissibleCubeSupport_iff_of_neg hface, Set.preimage_singleton_eq_empty]
+
+/-- An admissible generic point does not lie on a face: its closure meets the face in smaller
+dimension. -/
+lemma notMem_range_cubeFace_of_mem_admissibleCubePoints {x : 𝔸(ULift.{u} (Fin (n + 1)); X)}
+    (hx : x ∈ admissibleCubePoints X j (n + 1)) (i : Fin (n + 1)) (ε : Bool) :
+    x ∉ Set.range (cubeFace X i (if ε then 1 else 0)) := by
+  rintro ⟨y, rfl⟩
+  obtain ⟨hdim, hadm⟩ := mem_admissibleCubePoints_iff.mp hx
+  obtain ⟨m, hm, hmj⟩ := mem_pointsOfDimension.mp hdim
+  obtain ⟨b, hb, hbj⟩ := ((isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε).exists_height_le
+    (y := y) (subset_closure rfl)
+  rw [Scheme.Hom.height_apply_eq_height] at hm
+  rw [hm] at hb
+  norm_cast at hb
+  push_cast at hmj
+  omega
+
+/-- A point of dimension `j + 1` of the one-dimensional cube is admissible exactly when it lies on
+neither of the two faces. -/
+lemma mem_admissibleCubePoints_one_iff {x : 𝔸(ULift.{u} (Fin 1); X)} :
+    x ∈ admissibleCubePoints X j 1 ↔ x ∈ pointsOfDimension _ (j + 1) ∧
+      ∀ ε : Bool, x ∉ Set.range (cubeFace X 0 (if ε then 1 else 0)) := by
+  refine ⟨fun hx ↦ ⟨by simpa using (mem_admissibleCubePoints_iff.mp hx).1,
+    notMem_range_cubeFace_of_mem_admissibleCubePoints hx 0⟩, fun ⟨hx, h⟩ ↦ ?_⟩
+  rw [mem_admissibleCubePoints_iff, Nat.cast_one]
+  obtain ⟨m, hm, hmj⟩ := mem_pointsOfDimension.mp hx
+  -- the points of the closure of `x` have dimension at most `j + 1`
+  have hle {y} (hy : y ∈ closure {x}) : height y ≤ m := hm ▸ height_mono
+    (Scheme.le_iff_specializes.mpr (specializes_iff_mem_closure.mpr hy))
+  simp only [isAdmissibleCubeSupport_succ_iff, isAdmissibleCubeSupport_zero_iff]
+  refine ⟨hx, fun y hy ↦ ⟨m, hle hy, by push_cast; omega⟩, fun i ε y hy ↦ ?_⟩
+  obtain rfl := Fin.fin_one_eq_zero i
+  -- a point of the face in the closure of `x` is a proper specialization of `x`
+  have hxy : x ⤳ cubeFace X 0 (if ε then 1 else 0) y := specializes_iff_mem_closure.mpr hy
+  have hlt : cubeFace X 0 (if ε then 1 else 0) y < x :=
+    lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hxy) fun hyx ↦
+      h ε ⟨y, (Scheme.le_iff_specializes.mp hyx |>.antisymm hxy).eq⟩
+  have hm' := height_add_one_le hlt
+  rw [Scheme.Hom.height_apply_eq_height, hm] at hm'
+  obtain ⟨b, hb⟩ := ENat.ne_top_iff_exists.mp
+    (ne_top_of_le_ne_top (ENat.natCast_ne_top m) (le_self_add.trans hm'))
+  rw [← hb] at hm'
+  have hbm : b + 1 ≤ m := by exact_mod_cast hm'
+  exact ⟨b, hb.ge, by omega⟩
 
 /-- The raw dimension-`j` cubical cycles in degree `n`, as a subgroup of native integral
 algebraic cycles. Their coefficients may be nonzero only at admissible generic points. -/
@@ -314,32 +359,43 @@ lemma cubicalCyclesZeroEquiv_apply (α : cubicalCycles X j 0) (y : 𝔸(ULift.{u
       (α : AlgebraicCycle _ ℤ) y :=
   cyclesPushforward_apply _ _
 
+/-- Inverse images under a change of base that raises the dimensions of point closures in the cubes
+by at most `e` satisfy the dimension bounds in the grading shifted by `e`. -/
+lemma IsAdmissibleCubeSupport.preimage_of_height_le {Z : Set 𝔸(ULift.{u} (Fin n); X)}
+    (hZ : IsAdmissibleCubeSupport X j n Z) (f : U ⟶ X) {e : ℕ}
+    (hdim : ∀ (m : ℕ) (y : 𝔸(ULift.{u} (Fin m); U)),
+      height y ≤ height (AffineSpace.map _ f y) + e) :
+    IsAdmissibleCubeSupport U (j + e) n (AffineSpace.map _ f ⁻¹' Z) := by
+  have hbound {m : ℕ} {y : 𝔸(ULift.{u} (Fin m); U)} {c : ℤ}
+      (h : ∃ b : ℕ, height (AffineSpace.map _ f y) ≤ b ∧ (b : ℤ) ≤ c) :
+      ∃ b : ℕ, height y ≤ b ∧ (b : ℤ) ≤ c + e := by
+    obtain ⟨b, hb, hc⟩ := h
+    exact ⟨b + e, by push_cast; exact (hdim m y).trans (by gcongr), by push_cast; omega⟩
+  induction n with
+  | zero =>
+    exact isAdmissibleCubeSupport_zero_iff.mpr fun y hy ↦
+      hbound (isAdmissibleCubeSupport_zero_iff.mp hZ _ hy)
+  | succ n ih =>
+    rw [isAdmissibleCubeSupport_succ_iff] at hZ
+    refine isAdmissibleCubeSupport_succ_iff.mpr
+      ⟨fun y hy ↦ add_right_comm j (e : ℤ) _ ▸ hbound (hZ.1 _ hy), fun i ε ↦ ?_⟩
+    have h := ih (hZ.2 i ε)
+    have w := map_cubeFace i (if ε then 1 else 0) f
+    have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
+    rw [he] at w
+    apply h.mono
+    intro y hy
+    simpa only [Set.mem_preimage, ← Scheme.Hom.comp_apply, w] using hy
+
 /-- Inverse images under locally quasi-finite changes of base preserve the dimension bounds
 on the whole cube and on each iterated face. -/
 lemma IsAdmissibleCubeSupport.preimage {Z : Set 𝔸(ULift.{u} (Fin n); X)}
     (hZ : IsAdmissibleCubeSupport X j n Z) (f : U ⟶ X) [LocallyQuasiFinite f] :
     IsAdmissibleCubeSupport U j n (AffineSpace.map _ f ⁻¹' Z) := by
-  have hdim (m : ℕ) (y : 𝔸(ULift.{u} (Fin m); U)) :
-      height y ≤ height (AffineSpace.map _ f y) := by
-    let : LocallyQuasiFinite (AffineSpace.map (ULift.{u} (Fin m)) f) :=
+  simpa using hZ.preimage_of_height_le f (e := 0) fun m y ↦ by
+    have : LocallyQuasiFinite (AffineSpace.map (ULift.{u} (Fin m)) f) :=
       MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-    exact height_le_height_apply_of_strictMono _ (Scheme.Hom.strictMono _) _
-  induction n with
-  | zero =>
-    intro y hy
-    obtain ⟨b, hb, hj⟩ := hZ _ hy
-    exact ⟨b, (hdim 0 y).trans hb, hj⟩
-  | succ n ih =>
-    refine ⟨fun y hy ↦ ?_, fun i ε ↦ ?_⟩
-    · obtain ⟨b, hb, hj⟩ := hZ.1 _ hy
-      exact ⟨b, (hdim _ y).trans hb, hj⟩
-    · have h := ih (hZ.2 i ε)
-      have w := map_cubeFace i (if ε then 1 else 0) f
-      have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
-      rw [he] at w
-      apply h.mono
-      intro y hy
-      simpa only [Set.mem_preimage, ← Scheme.Hom.comp_apply, w] using hy
+    simpa using height_le_height_apply_of_strictMono _ (Scheme.Hom.strictMono _) y
 
 section Restriction
 
@@ -355,7 +411,7 @@ lemma mem_admissibleCubePoints_of_map_mem (f : U ⟶ X) [IsOpenImmersion f]
   obtain ⟨hx, hZ⟩ := mem_admissibleCubePoints_iff.mp hx
   refine mem_admissibleCubePoints_iff.mpr ⟨?_, (hZ.preimage f).mono ?_⟩
   · rw [mem_pointsOfDimension] at hx ⊢
-    rwa [← height_apply_of_isOpenImmersion k g x]
+    rwa [← height_apply_of_surjectiveOnStalks k g x]
   · exact (Set.mapsTo_singleton.mpr (Set.mem_singleton _)).closure g.continuous
 
 /-- Restriction of raw cubical cycles to an open subscheme. -/

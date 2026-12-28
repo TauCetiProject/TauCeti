@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Values of characters on points
@@ -31,12 +32,15 @@ needs no assumption on the topology of `A`: both `x χ` and `x (S χ)` are evalu
 * `GroupLike.characterValue`: the value `x ↦ x χ` of a character as a homomorphism to `Aˣ`.
 * `GroupLike.val_characterValue`, `GroupLike.val_inv_characterValue`: its value and the value
   of its inverse.
+* `GroupLike.ofConv_apply_ne_zero`: the value is not zero.
 * `GroupLike.characterValue_one`, `GroupLike.characterValue_mul`,
   `GroupLike.characterValue_inv`, `GroupLike.characterValue_prod`: the value is multiplicative in
   the character.
 * `GroupLike.characterValue_mapValue`: the value is natural in the coefficient algebra.
 * `GroupLike.characterValue_mapDomain`: the value is natural in the group.
 * `GroupLike.continuous_characterValue`: the value is continuous.
+* `TauCeti.PointTopology.continuous_withConv_iff_groupLike`: continuity into `G(A)` is tested on
+  characters, when these span the coordinate algebra.
 
 ## References
 
@@ -69,6 +73,12 @@ variable {A}
 theorem val_characterValue (χ : GroupLike k H) (x : WithConv (H →ₐ[k] A)) :
     (χ.characterValue A x : A) = x.ofConv χ :=
   (rfl)
+
+/-- The value of a character at a point is not zero. -/
+theorem ofConv_apply_ne_zero [Nontrivial A] (χ : GroupLike k H) (x : WithConv (H →ₐ[k] A)) :
+    x.ofConv χ ≠ 0 := by
+  rw [← val_characterValue]
+  exact Units.ne_zero _
 
 /-- The inverse of the value of a character `χ` at a point `x` is `x (S χ)`. -/
 @[simp]
@@ -135,3 +145,14 @@ theorem continuous_characterValue [TopologicalSpace A] (χ : GroupLike k H) :
   Units.continuous_iff.2 ⟨continuous_eval_ofConv (χ : H), continuous_eval_ofConv _⟩
 
 end GroupLike
+
+/-- When `H` is spanned by its characters, a map into the points of `G = Spec H` is continuous
+exactly when its value at each character is. -/
+theorem TauCeti.PointTopology.continuous_withConv_iff_groupLike {k H A X : Type*}
+    [CommSemiring k] [Semiring H] [Bialgebra k H] [Semiring A] [Algebra k A] [TopologicalSpace A]
+    [IsTopologicalSemiring A] [TopologicalSpace X]
+    (hH : Submodule.span k (Set.range (GroupLike.val (R := k) (A := H))) = ⊤)
+    {g : X → WithConv (H →ₐ[k] A)} :
+    Continuous g ↔ ∀ χ : GroupLike k H, Continuous fun x ↦ (g x).ofConv χ :=
+  ((isEmbedding_eval_generators (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hH)).comp
+    isHomeomorph_ofConv.isEmbedding).isInducing.continuous_iff.trans continuous_pi_iff

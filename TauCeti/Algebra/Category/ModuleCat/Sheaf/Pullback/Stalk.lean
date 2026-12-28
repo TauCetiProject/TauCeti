@@ -43,10 +43,12 @@ same linear maps into every `T`, and the comparison is the map inducing this bij
   `TauCeti.SheafOfModules.toPullbackStalk`, `G_{f(y)} → (f^* G)_y`, `m_{f(y)} ↦ (η m)_y`, exhibits
   `(f^* G)_y` as a scalar extension of `G_{f(y)}`. This map is the stalk map of the unit followed
   by `(f_* f^* G)_{f(y)} → (f^* G)_y`
-  (`TauCeti.SheafOfModules.stalkPushforward_stalkFunctor_map_unit`);
+  (`TauCeti.SheafOfModules.stalkPushforward_stalkFunctor_map_unit`), and is natural in `G`
+  (`TauCeti.SheafOfModules.toPullbackStalk_naturality_apply`);
 * `TauCeti.SheafOfModules.pullbackStalkEquiv_naturality`: its naturality in `G`, so that the stalk
-  map of `f^* g` at `y` is injective exactly when the base change of the stalk map of `g` at `f y`
-  is (`TauCeti.SheafOfModules.injective_stalkMapCommRing_pullback_map_iff`).
+  map of `f^* g` at `y` is injective, or bijective, exactly when the base change of the stalk map
+  of `g` at `f y` is (`TauCeti.SheafOfModules.injective_stalkMapCommRing_pullback_map_iff`,
+  `TauCeti.SheafOfModules.bijective_stalkMapCommRing_pullback_map_iff`).
 
 ## References
 
@@ -377,6 +379,19 @@ theorem pullbackStalkEquiv_naturality {G' : SheafOfModules.{u} (ringCatSheaf �
   | tmul a s => exact pullbackStalkEquiv_naturality_apply φ G y g a s
   | add t t' ht ht' => rw [map_add, map_add, ht, ht']
 
+/-- `pullbackStalkEquiv_naturality` as an equality of functions. -/
+private theorem coe_pullbackStalkEquiv_naturality {G' : SheafOfModules.{u} (ringCatSheaf 𝒪X)}
+    (g : G ⟶ G') :
+    letI := stalkAlgebra φ y
+    pullbackStalkEquiv φ G' y ∘
+        LinearMap.baseChange _ (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val) =
+      PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
+          ((pullback φ).map g).val ∘ pullbackStalkEquiv φ G y := by
+  let := stalkAlgebra φ y
+  have h := congr(⇑$(pullbackStalkEquiv_naturality φ G y g))
+  rwa [LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap] at h
+
 /-- The stalk map of `f^* g` at `y` is injective exactly when the base change to `𝒪_{Y,y}` of the
 stalk map of `g` at `f y` is, since `pullbackStalkEquiv` identifies the two maps
 (`TauCeti.SheafOfModules.pullbackStalkEquiv_naturality`). -/
@@ -388,10 +403,31 @@ theorem injective_stalkMapCommRing_pullback_map_iff
       Function.Injective (LinearMap.baseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
         (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val)) := by
   let := stalkAlgebra φ y
-  have h := congr(⇑$(pullbackStalkEquiv_naturality φ G y g))
-  rw [LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap] at h
-  rw [← EquivLike.injective_comp (pullbackStalkEquiv φ G y), ← h, EquivLike.comp_injective]
+  rw [← EquivLike.injective_comp (pullbackStalkEquiv φ G y),
+    ← coe_pullbackStalkEquiv_naturality, EquivLike.comp_injective]
+
+/-- The stalk map of `f^* g` at `y` is bijective exactly when the base change to `𝒪_{Y,y}` of the
+stalk map of `g` at `f y` is, since `pullbackStalkEquiv` identifies the two maps
+(`TauCeti.SheafOfModules.pullbackStalkEquiv_naturality`). -/
+theorem bijective_stalkMapCommRing_pullback_map_iff
+    {G' : SheafOfModules.{u} (ringCatSheaf 𝒪X)} (g : G ⟶ G') :
+    letI := stalkAlgebra φ y
+    Function.Bijective (PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
+        ((pullback φ).map g).val) ↔
+      Function.Bijective (LinearMap.baseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
+        (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val)) := by
+  let := stalkAlgebra φ y
+  rw [← EquivLike.bijective_comp (pullbackStalkEquiv φ G y),
+    ← coe_pullbackStalkEquiv_naturality, EquivLike.comp_bijective]
+
+/-- The canonical map `G_{f(y)} → (f^* G)_y` is natural in the `𝒪_X`-module `G`. -/
+theorem toPullbackStalk_naturality_apply {G' : SheafOfModules.{u} (ringCatSheaf 𝒪X)} (g : G ⟶ G')
+    (m : ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))) :
+    toPullbackStalk φ G' y (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val m) =
+      PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y ((pullback φ).map g).val
+        (toPullbackStalk φ G y m) := by
+  rw [toPullbackStalk_apply, toPullbackStalk_apply]
+  exact pullbackStalkEquiv_naturality_apply φ G y g 1 m
 
 end SheafOfModules
 

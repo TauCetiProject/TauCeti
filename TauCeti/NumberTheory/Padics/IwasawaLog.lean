@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.NumberTheory.Padics.Basic
+public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import TauCeti.NumberTheory.Padics.LogarithmBranch
 public import TauCeti.RingTheory.Polynomial.Gauss.Norm
 import Mathlib.Algebra.Category.Grp.Injective
@@ -22,6 +24,7 @@ import TauCeti.Analysis.Normed.Field.UnitsBall
 import TauCeti.Analysis.Normed.Field.ZPowers
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.GroupTheory.Divisible.Basic
+import TauCeti.NumberTheory.Padics.Exp.Disc
 import TauCeti.NumberTheory.Padics.FermatLittle
 
 /-!
@@ -81,6 +84,8 @@ particular two branches of the logarithm with the same parameter agree away from
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
 * `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`: the ratio `m / N` of an
   admissible pair `(N, m)` of `x` depends only on `x`.
+* `TauCeti.localIwasawaLog_exp`: on a complete field over `ℚ_[p]`, the logarithm inverts the
+  exponential for `‖x‖ < amiceRadius p 0`, even without the Iwasawa decomposition.
 * `TauCeti.localIwasawaLog_one`: `log_p 1 = 0`.
 * `TauCeti.localIwasawaLog_eq`: the value of `log_p` through any admissible pair;
   `TauCeti.localIwasawaLog_of_not_exists`: the junk value without one.
@@ -415,6 +420,14 @@ theorem localIwasawaLog_of_norm_sub_one_lt_one {x : K} (hx : ‖x - 1‖ < 1) :
     localIwasawaLog p K x = log x := by
   rw [localIwasawaLog_eq (N := 1) (m := 0) one_pos (by simpa using hx)]
   simp
+
+/-- Over a complete normed extension of `ℚ_[p]`, the Iwasawa logarithm inverts the exponential
+on the open disc of radius `p ^ (-1 / (p - 1))` about zero. -/
+theorem localIwasawaLog_exp {x : K} (hx : ‖x‖ < amiceRadius p 0) :
+    localIwasawaLog p K (exp x) = x := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
+  have hu := (norm_exp_sub_one_of_norm_lt hx).trans_lt (hx.trans (amiceRadius_lt_one 0))
+  exact (localIwasawaLog_of_norm_sub_one_lt_one hu).trans (log_exp_of_norm_lt hx)
 
 /-- The Iwasawa logarithm vanishes at `p`. -/
 @[simp]

@@ -465,10 +465,7 @@ private theorem eq_zero_of_endCut
   set p₂ : CylinderSobolev.H1 V × S₂ :=
     (translate 2 (CylinderSobolev.testSection V) (2 * R) y, v.2.2)
   have hd0 : 0 ≤ d := (abs_nonneg _).trans (hd 0)
-  have hτ0 : 0 ≤ τ := by
-    have : NeZero stripMeasure := ⟨by simp [Measure.restrict_eq_zero, Measure.volume_eq_prod]⟩
-    obtain ⟨ζ, hζ⟩ := hτ.exists
-    exact (norm_nonneg _).trans hζ
+  have hτ0 : 0 ≤ τ := nonneg_of_ae_norm_le_stripMeasure hτ
   -- The piece on `U` plus the transfer of the cylinder piece is `ξ`.
   have hTry : ‖Tr y‖ ≤ τ * ‖y‖ := by
     rw [← Submodule.norm_coe (Tr y), hTr, ← Submodule.norm_coe y]

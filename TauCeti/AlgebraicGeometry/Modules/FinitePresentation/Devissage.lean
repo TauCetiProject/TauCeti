@@ -15,9 +15,7 @@ import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 import TauCeti.AlgebraicGeometry.Modules.Localization
-import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Roof
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk.FiniteLength
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
@@ -134,52 +132,22 @@ private theorem exists_roof [IsNoetherian X] (F G : X.Modules) [F.IsFinitePresen
   obtain ⟨U, hU, hξU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top ξ)
   obtain ⟨x, rfl⟩ : ∃ x : U, (x : X) = ξ := ⟨⟨ξ, hξU⟩, rfl⟩
   obtain ⟨φ, m, hm⟩ := exists_hom_restrict_fromSpec_germ_ne_zero F G hU x
-  -- Extend `𝟙` and `φ` on the chart to morphisms `ψ₁ : G' ⟶ F` and `ψ₂ : G' ⟶ G` on `X`.
-  obtain ⟨G', _, ψ₁, ψ₂, e, hψ₁, hψ₂⟩ :=
-    exists_isFinitePresentation_restrictFunctor_map_eq_pair hU.fromSpec (𝟙 _) φ
-  rw [Category.comp_id] at hψ₁
-  let ψ : G' ⟶ F ⊞ G := biprod.lift ψ₁ ψ₂
-  have hψ₁' : ψ ≫ biprod.fst = ψ₁ := biprod.lift_fst ψ₁ ψ₂
-  have hψ₂' : ψ ≫ biprod.snd = ψ₂ := biprod.lift_snd ψ₁ ψ₂
-  -- Replace `G'` by its image `H` in `F ⊞ G`.
-  have : (image ψ).IsFinitePresentation :=
-    (isPseudoCoherent_of_isLocallyNoetherian (image ψ)).isFinitePresentation
-  refine ⟨image ψ, inferInstance, image.ι ψ ≫ biprod.fst, image.ι ψ ≫ biprod.snd, ?_, ?_, ?_⟩
-  · -- `ψ ≫ biprod.fst` is an isomorphism over `U`, and `G' ⟶ image ψ` is an epimorphism.
-    have : IsIso ((restrictFunctor hU.fromSpec).map (ψ ≫ biprod.fst)) := by
-      rw [hψ₁', hψ₁]
-      infer_instance
-    have hbij := (ψ ≫ biprod.fst).stalkₗ_bijective_of_isIso_restrictFunctor_map hU.fromSpec
-      (by rw [hU.opensRange_fromSpec]; exact x.property)
-    rw [← image.fac_assoc, Hom.stalkₗ_comp, LinearMap.coe_comp] at hbij
-    have hq := (factorThruImage ψ).stalkₗ_surjective_of_epi (x : X)
-    refine ⟨fun u v huv ↦ ?_, hbij.2.of_comp⟩
-    obtain ⟨u, rfl⟩ := hq u
-    obtain ⟨v, rfl⟩ := hq v
-    exact congrArg _ (hbij.1 huv)
-  · -- `ψ₂` is nonzero at `x`, so the map from `image ψ` to the simple module `G_x` is onto.
-    have hne : ψ₂.stalkₗ x ≠ 0 := by
-      intro h0
-      apply hm
-      let t : Γ(G', U) :=
-        (G'.fromSpecSectionsEquiv hU).symm (e.inv.app ⊤ (F.fromSpecSectionsEquiv hU m))
-      have h₁ := Hom.fromSpecSectionsEquiv_naturality G' ψ₂ hU t
-      have he : e.hom.app ⊤ (e.inv.app ⊤ (F.fromSpecSectionsEquiv hU m)) =
-          F.fromSpecSectionsEquiv hU m := by
-        rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, e.inv_hom_id, Hom.id_app]
-        rfl
-      rw [hψ₂, Hom.comp_app, ConcreteCategory.comp_apply, LinearEquiv.apply_symm_apply, he] at h₁
-      rw [h₁, LinearEquiv.symm_apply_apply, ← Hom.stalkₗ_germ, h0, LinearMap.zero_apply]
-    rw [← hψ₂', ← image.fac_assoc, Hom.stalkₗ_comp] at hne
-    exact LinearMap.surjective_of_ne_zero fun h ↦ hne (by rw [h, LinearMap.zero_comp])
-  · intro y hy
-    have : Nontrivial ((F ⊞ G).presheaf.stalk y) :=
-      (image.ι ψ).setOf_nontrivial_stalk_subset_of_mono hy
-    by_contra! hFG
-    have := hFG.1
-    have := hFG.2
-    have := subsingleton_stalk_biprod (M := F) (N := G) (y := y)
-    exact false_of_nontrivial_of_subsingleton ((F ⊞ G).presheaf.stalk y)
+  -- The roof extending `φ` from the chart; its first leg `a` is an isomorphism over the chart.
+  obtain ⟨H, hH, a, b, ha, hab, hsupp⟩ := exists_roof_of_restrict_hom hU.fromSpec φ
+  refine ⟨H, hH, a, b, a.stalkₗ_bijective_of_isIso_restrictFunctor_map hU.fromSpec
+    (by rw [hU.opensRange_fromSpec]; exact x.property), LinearMap.surjective_of_ne_zero fun h0 ↦
+      hm ?_, hsupp⟩
+  -- `b` is nonzero at `x`: it sends the section `t` corresponding to `m` under `a` to `φ m`.
+  let a' := (restrictFunctor hU.fromSpec).map a
+  let t : Γ(H, U) :=
+    (H.fromSpecSectionsEquiv hU).symm ((inv a').app ⊤ (F.fromSpecSectionsEquiv hU m))
+  have h₁ := Hom.fromSpecSectionsEquiv_naturality H b hU t
+  have he : a'.app ⊤ ((inv a').app ⊤ (F.fromSpecSectionsEquiv hU m)) =
+      F.fromSpecSectionsEquiv hU m := by
+    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, IsIso.inv_hom_id, Hom.id_app,
+      ConcreteCategory.id_apply]
+  rw [hab, Hom.comp_app, ConcreteCategory.comp_apply, LinearEquiv.apply_symm_apply, he] at h₁
+  rw [h₁, LinearEquiv.symm_apply_apply, ← Hom.stalkₗ_germ, h0, LinearMap.zero_apply]
 
 /-- The inner induction of dévissage. Let `ξ ∈ T` and let `G` be a coherent module with `P`,
 supported in `T`, whose stalk at `ξ` has length one. Suppose that `P` holds for every coherent

@@ -22,8 +22,9 @@ A kernel `k : X → X → 𝕜` with values in a topological semiring `𝕜` is 
 space the compact-open topology is that of uniform convergence, and for a continuous kernel the
 condition is Steinwart's universality. On a finite discrete space every kernel with invertible
 matrix is universal, over any topological semiring. For real or complex scalars this includes every
-positive-definite kernel, while the constant kernel `1`, which is positive semidefinite, is not
-universal on two points.
+positive-definite kernel. A universal kernel separates every pair of points that continuous
+functions separate (for Hausdorff `𝕜`), so a constant kernel, such as the positive-semidefinite
+kernel `1`, is not universal on a discrete space with two points.
 
 A real or complex kernel given by a continuous feature map `Φ` into a Hilbert space,
 `k x y = ⟪Φ x, Φ y⟫`, is universal as soon as the functions `y ↦ ⟪u, Φ y⟫` span a dense

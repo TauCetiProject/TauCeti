@@ -250,6 +250,24 @@ theorem IsEmbeddedSubmanifoldWith.inter_of_isOpen (h : IsEmbeddedSubmanifoldWith
     (hU : IsOpen U) : IsEmbeddedSubmanifoldWith I d P (S ∩ U) := by
   rw [isEmbeddedSubmanifoldWith_iff_eq, submanifoldLocus_inter_of_isOpen hU, h.submanifoldLocus_eq]
 
+/-- The preimage of a discrete set is an embedded submanifold if the map is continuous
+on the preimage and each fibre is embedded with the same dimension and tangent condition.
+Near each point the preimage agrees with just one fibre. -/
+theorem _root_.ContinuousOn.isEmbeddedSubmanifoldWith_preimage_of_isDiscrete
+    {Y : Type*} [TopologicalSpace Y]
+    {f : M → Y} {s : Set Y} (hf : ContinuousOn f (f ⁻¹' s)) (hs : IsDiscrete s)
+    (h : ∀ y ∈ s, IsEmbeddedSubmanifoldWith I d P (f ⁻¹' {y})) :
+    IsEmbeddedSubmanifoldWith I d P (f ⁻¹' s) := by
+  intro x hx
+  obtain ⟨U, hU, he⟩ := isDiscrete_iff_forall_mem_exists_isOpen.mp hs (f x) hx
+  obtain ⟨V, hV, hEq⟩ := continuousOn_iff'.mp hf U hU
+  rw [← preimage_inter, he, inter_comm V] at hEq
+  have hxV : x ∈ V := (hEq.subset (show x ∈ f ⁻¹' {f x} from rfl)).2
+  have heq : f ⁻¹' s ∩ V = f ⁻¹' {f x} ∩ V := by
+    rw [hEq, inter_assoc, inter_self]
+  exact ((submanifoldLocus_inter_congr hV heq).superset
+    ⟨(h (f x) hx).mem_submanifoldLocus rfl, hxV⟩).1
+
 /-- **The submanifold locus of `S` is open in `S`.** -/
 theorem exists_isOpen_submanifoldLocus_eq_inter :
     ∃ U : Set M, IsOpen U ∧ submanifoldLocus I d P S = S ∩ U := by
@@ -282,6 +300,23 @@ theorem IsEmbeddedSubmanifoldWith.sdiff_subset_submanifoldLocus {C : Set M} (hC 
   rw [isEmbeddedSubmanifoldWith_iff_subset, sdiff_eq,
     submanifoldLocus_inter_of_isOpen hC.isOpen_compl] at h
   exact h.trans inter_subset_left
+
+/-- An embedded submanifold which is a member of a finite family, and which does not meet the
+closures of the other members, is contained in the submanifold locus of the union of the family. -/
+theorem IsEmbeddedSubmanifoldWith.subset_submanifoldLocus_iUnion {ι : Type*} [Finite ι]
+    {S : ι → Set M} {i : ι}
+    (h : IsEmbeddedSubmanifoldWith I d P (S i)) (hi : ∀ j ≠ i, Disjoint (closure (S j)) (S i)) :
+    S i ⊆ submanifoldLocus I d P (⋃ j, S j) := by
+  intro x hx
+  have hU : IsOpen (⋂ j : {j // j ≠ i}, (closure (S j))ᶜ) :=
+    isOpen_iInter_of_finite fun j ↦ isClosed_closure.isOpen_compl
+  refine ((submanifoldLocus_inter_congr hU ?_).subset ⟨h.mem_submanifoldLocus hx,
+    mem_iInter.2 fun j hxj ↦ disjoint_left.1 (hi j j.property) hxj hx⟩).1
+  rw [iUnion_inter]
+  refine (subset_iUnion (fun j ↦ S j ∩ _) i).antisymm (iUnion_subset fun j y hy ↦ ?_)
+  by_cases hji : j = i
+  · exact hji ▸ hy
+  · exact absurd (subset_closure hy.1) (mem_iInter.1 hy.2 ⟨j, hji⟩)
 
 /-! ### Transport by diffeomorphisms
 

@@ -90,6 +90,9 @@ spectrum from that of its orthogonal complement.
   `Module.End.finrank_pointSpectralSubspace_Iio_eq_add`: in finite dimension, these dimensions are
   additive over disjoint unions, so the eigenvalues below `b` are those below `a` and those in
   `[a, b)`.
+* `LinearMap.IsSymmetric.sum_eq_zero_of_mem_pointSpectralSubspace`: if a symmetric operator on
+  `EuclideanSpace 𝕜 ι` kills the all-ones vector, the entries of a vector in a point-spectral
+  subspace avoiding `0` sum to `0`.
 * `LinearMap.IsSymmetric.orthogonal_pointSpectralSubspace`: for symmetric `A` in finite dimension,
   `(A.pointSpectralSubspace Ω)ᗮ = A.pointSpectralSubspace Ωᶜ`.
 * `LinearMap.IsSymmetric.finrank_pointSpectralSubspace_add_finrank_pointSpectralSubspace_compl`:
@@ -547,6 +550,18 @@ theorem isOrtho_pointSpectralSubspace (hA : A.IsSymmetric) {Ω Ω' : Set ℝ} (h
   rw [Ne, RCLike.ofReal_inj]
   rintro rfl
   exact Set.disjoint_left.mp h hμ hν
+
+/-- If a symmetric operator on `EuclideanSpace 𝕜 ι` kills the all-ones vector, for instance the
+Laplacian of a graph, then the entries of every vector in a point-spectral subspace avoiding `0`
+sum to `0`: such a vector is orthogonal to the kernel. -/
+theorem sum_eq_zero_of_mem_pointSpectralSubspace {ι : Type*} [Fintype ι]
+    {T : Module.End 𝕜 (EuclideanSpace 𝕜 ι)} (hT : T.IsSymmetric) (h1 : T (WithLp.toLp 2 1) = 0)
+    {Ω : Set ℝ} (hΩ : 0 ∉ Ω) {x : EuclideanSpace 𝕜 ι} (hx : x ∈ T.pointSpectralSubspace Ω) :
+    ∑ i, x i = 0 := by
+  have h1' : WithLp.toLp 2 1 ∈ T.pointSpectralSubspace {0} := by
+    rw [pointSpectralSubspace_singleton, mem_eigenspace_iff, h1, RCLike.ofReal_zero, zero_smul]
+  simpa [PiLp.inner_apply] using
+    (hT.isOrtho_pointSpectralSubspace (Set.disjoint_singleton_left.2 hΩ)).inner_eq h1' hx
 
 variable [FiniteDimensional 𝕜 E]
 

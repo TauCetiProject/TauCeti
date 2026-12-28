@@ -12,6 +12,8 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
+import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
@@ -36,7 +38,8 @@ classical specialization at `v = 1` at the same time.
 
 * `TauCeti.laurentQuantumInteger r`: the quantum integer `[r]_v` in `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentParameter K`: the image of `v` in a `ℤ[v, v⁻¹]`-algebra field `K`, generic
-  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`).
+  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`), and
+  then even transcendental over `ℤ` (`TauCeti.transcendental_laurentParameter`).
 
 ## Main results
 
@@ -47,6 +50,8 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
 * `TauCeti.algebraMap_laurentEval_T`: evaluation at `T^d`, mapped to `K`, is evaluation at the
   power `v^d` of the parameter `v` of `K`.
+* `TauCeti.map_algebraMap_laurentPolynomial_int`: a ring endomorphism of `K` which inverts the
+  parameter restricts to `v ↦ v⁻¹` on the image of `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
@@ -56,6 +61,8 @@ classical specialization at `v = 1` at the same time.
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
   with exponents `2j + 1 - n` for `0 ≤ j < n`.
+* `TauCeti.laurentEval_laurentQuantumInteger_of_sq_eq_one`: the value of `[m]_v` at a unit `w` with
+  `w² = 1` is `w^(1 - m) m`.
 * `TauCeti.qInt_add_inv_eq_sum`: evaluating this sum at a unit `q` gives the quantum integer
   at loop parameter `q + q⁻¹`, including at `q = ±1`.
 * `TauCeti.sub_inv_mul_qInt_add_inv`: `(u - u⁻¹) [n] = uⁿ - u⁻ⁿ` at `δ = u + u⁻¹`.
@@ -79,6 +86,10 @@ namespace TauCeti
 `[n]_v = v^(n-1) + v^(n-3) + ⋯ + v^(1-n)` for `n ≥ 0`, and `[-n]_v = -[n]_v`. -/
 noncomputable def laurentQuantumInteger (r : ℤ) : ℤ[T;T⁻¹] :=
   Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1))
+
+/-- The Chebyshev expansion of the Laurent quantum integer, for signed indices. -/
+theorem _root_.Int.laurentQuantumInteger_def (r : ℤ) :
+    laurentQuantumInteger r = Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1)) := (rfl)
 
 /-- The symmetric quantum integer is invariant under inversion of the Laurent variable. -/
 @[simp]
@@ -163,6 +174,37 @@ theorem laurentQuantumInteger_natCast_eq_sum (n : ℕ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simpa only [laurentEval_laurentQuantumInteger hu, map_sum, laurentEval_T,
     Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu n
+
+/-- At a unit `w` of a ring with `w² = 1`, the quantum integer `[m]` is the product of the unit
+`w^(1 - m)` and `m`. -/
+theorem laurentEval_laurentQuantumInteger_of_sq_eq_one {A : Type*} [Ring A] {w : Aˣ}
+    (hw : w ^ 2 = 1) (m : ℤ) :
+    laurentEval (R := ℤ) w (laurentQuantumInteger m) = ((w ^ (1 - m) : Aˣ) : A) * m := by
+  have key (n : ℕ) : laurentEval (R := ℤ) w (laurentQuantumInteger n) =
+      ((w ^ (1 - (n : ℤ)) : Aˣ) : A) * n := by
+    have hj (j : ℕ) : laurentEval (R := ℤ) w (T (2 * (j : ℤ) + 1 - n)) =
+        ((w ^ (1 - (n : ℤ)) : Aˣ) : A) := by
+      rw [laurentEval_T, add_sub_assoc, zpow_add, zpow_mul, zpow_ofNat, hw, one_zpow, one_mul]
+    rw [laurentQuantumInteger_natCast_eq_sum, map_sum, Finset.sum_congr rfl fun j _ => hj j,
+      Finset.sum_const, Finset.card_range, nsmul_eq_mul, (Nat.cast_commute n _).eq]
+  rcases Int.eq_nat_or_neg m with ⟨n, rfl | rfl⟩
+  · rw [key, Int.cast_natCast]
+  · have h : w ^ (1 - -(n : ℤ)) = w ^ (1 - (n : ℤ)) := by
+      rw [show 1 - -(n : ℤ) = 1 - n + 2 * n by ring, zpow_add, zpow_mul, zpow_ofNat, hw, one_zpow,
+        mul_one]
+    rw [laurentQuantumInteger_neg, map_neg, key, h, Int.cast_neg, Int.cast_natCast, mul_neg]
+
+/-- If `v² = 1` in a ring `R` that is an algebra over `ℤ[v, v⁻¹]`, and the integer `m` is zero in
+`R`, then the quantum integer `[m]` in any parameter `v^d` is zero in `R`. -/
+theorem algebraMap_laurentEval_laurentQuantumInteger_eq_zero {R : Type*} [Ring R]
+    [Algebra ℤ[T;T⁻¹] R] (hq : algebraMap ℤ[T;T⁻¹] R (T 1) ^ 2 = 1) (d : ℕ) {m : ℤ}
+    (hm : (m : R) = 0) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumInteger m)) = 0 := by
+  obtain ⟨u, hu⟩ := (isUnit_T (R := ℤ) 1).map (algebraMap ℤ[T;T⁻¹] R)
+  have hu2 : u ^ 2 = 1 := Units.ext (by simpa [hu] using hq)
+  rw [algebraMap_eq_laurentEval u hu.symm, Units.laurentEval_laurentEval_genericUnit_pow,
+    laurentEval_laurentQuantumInteger_of_sq_eq_one
+      (by rw [← pow_mul, mul_comm, pow_mul, hu2, one_pow]), hm, mul_zero]
 
 /-- At a unit of a commutative ring, the quantum integer at loop parameter `q + q⁻¹`
 is the sum of the corresponding integer powers of `q`. -/
@@ -250,6 +292,17 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
   exact T_sub_T_ne_zero (R := ℤ) (by omega)
     (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
 
+/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is transcendental over `ℤ`. -/
+theorem transcendental_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
+    Transcendental ℤ (laurentParameter K) := by
+  have h : (algebraMap ℤ[T;T⁻¹] K).comp Polynomial.toLaurent =
+      (Polynomial.aeval (laurentParameter K)).toRingHom :=
+    Polynomial.ringHom_ext (fun _ => by simp) (by simp)
+  rintro ⟨p, hp0, hp⟩
+  refine hp0 (Polynomial.toLaurent_injective (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K ?_))
+  rw [map_zero, map_zero, ← hp]
+  exact DFunLike.congr_fun h p
+
 /-- The image `v = laurentParameter K` of the variable, as a unit of `K`. -/
 noncomputable def laurentParameterUnit : Kˣ :=
   Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
@@ -265,6 +318,15 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
   DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
     (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
 
+/-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
+`ℤ[v, v⁻¹]`. -/
+theorem map_algebraMap_laurentPolynomial_int {σ : K →+* K}
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
+    σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) := by
+  induction a using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | C_mul_T n a => simp [hσ]
+
 variable (K) in
 /-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the
 parameter `v` of `K`. -/
@@ -276,6 +338,15 @@ theorem algebraMap_laurentEval_T (d : ℕ) (p : ℤ[T;T⁻¹]) :
   rw [← hu, ← comp_laurentEval, AlgHom.comp_apply, RingHom.toIntAlgHom_apply]
   -- The two sides differ in the `ℤ`-algebra structure of `ℤ[T;T⁻¹]`, which is unique.
   congr!
+
+/-- Evaluation at `T^d` in `ℤ[v, v⁻¹]`, followed by `ℤ[v, v⁻¹] → K`, is evaluation at `v^d`. This is
+`algebraMap_laurentEval_T` with the unit `T^d` written as a power of `genericUnit ℤ`. -/
+theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
+    algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
+      laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p := by
+  have h : genericUnit ℤ ^ d = (isUnit_T (R := ℤ) d).unit :=
+    Units.ext (by simp [genericUnit_val, T_pow])
+  rw [h, algebraMap_laurentEval_T]
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

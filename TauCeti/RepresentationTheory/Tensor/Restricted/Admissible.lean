@@ -132,11 +132,10 @@ theorem invariants_restrictedTensor_comp_subtype
         PiTensorProduct.map fun i : S ↦ (invariants ((ρ i).comp (V i).subtype)).subtype) := by
   refine le_antisymm (fun z hz ↦ ?_) ?_
   · -- If infinitely many references vanish then the restricted tensor product is zero.
-    by_cases h0 : {i | w i = 0}.Infinite
-    · have _ : Subsingleton (RestrictedTensor k W w) :=
-        subsingleton_of_infinite_setOf_ref_eq_zero h0
-      exact Subsingleton.elim 0 z ▸ zero_mem _
-    rw [Set.not_infinite] at h0
+    rcases subsingleton_or_nontrivial (RestrictedTensor k W w) with h | h
+    · exact Subsingleton.elim 0 z ▸ zero_mem _
+    have h0 : {i | w i = 0}.Finite := by
+      simpa only [eventually_cofinite, ne_eq, not_not] using eventually_ref_ne_zero k (w := w)
     obtain ⟨T₀, y₀, rfl⟩ := exists_ofFinite z
     -- Move to a stage `T` containing `S` and the places where the reference vanishes.
     obtain ⟨T, hST, h0T, y, hy⟩ : ∃ (T : Finset ι) (_ : S ⊆ T) (_ : h0.toFinset ⊆ T)
@@ -197,12 +196,9 @@ theorem isAdmissible_restrictedTensor (hK : ∀ i, IsOpen (K i : Set (G i)))
   have _ : Fact (∀ i, IsOpen (K i : Set (G i))) := ⟨hK⟩
   have _ : IsSmooth (restrictedTensor ρ w hw) := isSmooth_restrictedTensor hw hK
   -- If infinitely many references vanish then the representation space is zero.
-  by_cases hw0 : ∀ᶠ i in cofinite, w i ≠ 0
-  swap
-  · have _ : Subsingleton (RestrictedTensor k W w) :=
-      subsingleton_of_infinite_setOf_ref_eq_zero fun h ↦
-        hw0 (eventually_cofinite.2 (by simpa only [ne_eq, not_not] using h))
-    infer_instance
+  rcases subsingleton_or_nontrivial (RestrictedTensor k W w) with h | h
+  · infer_instance
+  have hw0 := eventually_ref_ne_zero k (w := w)
   refine IsAdmissible.of_forall_le (ι := ∀ i, Subgroup (G i))
     (p := fun V ↦ (∀ i, IsOpen (V i : Set (G i))) ∧ (∀ i, IsCompact (V i : Set (G i))) ∧
       ∀ᶠ i in cofinite, V i = K i) (U := integralSubgroupOf K) (fun U hU ↦ ?_) ?_

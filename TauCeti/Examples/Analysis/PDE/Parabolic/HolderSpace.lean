@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Trace
 public import TauCeti.Analysis.PDE.Parabolic.SpaceTime.Holder
 import TauCeti.Analysis.Holder.Algebra
 import TauCeti.Analysis.Holder.Trigonometric
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.PDE.Parabolic.Holder.Examples
 import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.LowOrder
 
@@ -334,21 +335,6 @@ end PlaneWave
 
 section Interpolation
 
-/-- If `1 ≤ A / ε + B ε` for every `ε > 0`, then `B > 0` and `1 ≤ 4 A B`. -/
-private theorem pos_and_one_le_four_mul_mul {A B : ℝ} (h : ∀ ε > 0, 1 ≤ A / ε + B * ε) :
-    0 < B ∧ 1 ≤ 4 * A * B := by
-  have hB : 0 < B := by
-    -- For `B ≤ 0` the right side is below `1` at `ε = |A| + 1`.
-    by_contra! hB
-    have h₁ := h (|A| + 1) (by positivity)
-    have h₂ : A / (|A| + 1) < 1 := (div_lt_one (by positivity)).2 (by linarith [le_abs_self A])
-    nlinarith [abs_nonneg A]
-  refine ⟨hB, ?_⟩
-  -- At `ε = 1 / (2 B)` the right side is `2 A B + 1 / 2`.
-  have h₁ := h (1 / (2 * B)) (by positivity)
-  rw [div_div_eq_mul_div, div_one, show B * (1 / (2 * B)) = 1 / 2 by field_simp] at h₁
-  linarith
-
 /-- The cosine tests the interpolation inequality: if it holds with constants `A` and `B` for
 `u = cos`, then `1 ≤ A / ε + B ε` for every `ε > 0`. -/
 private theorem one_le_div_add_mul_of_forall_abs_deriv_le {A B : ℝ}
@@ -367,8 +353,9 @@ inequality `TauCeti.ParabolicC2HolderSpace.norm_spatialFDerivL_le` has `A = 2` a
 theorem one_le_four_mul_mul_of_forall_abs_deriv_le {A B : ℝ}
     (h : ∀ u : ℝ → ℝ, ContDiff ℝ 2 u → ∀ M₀ M₂ : ℝ, (∀ x, |u x| ≤ M₀) →
       (∀ x, |deriv (deriv u) x| ≤ M₂) → ∀ ε > 0, ∀ x, |deriv u x| ≤ A * M₀ / ε + B * ε * M₂) :
-    1 ≤ 4 * A * B :=
-  (pos_and_one_le_four_mul_mul (one_le_div_add_mul_of_forall_abs_deriv_le h)).2
+    1 ≤ 4 * A * B := by
+  simpa using Real.sq_le_four_mul_mul_of_forall_le zero_le_one fun r hr ↦
+    (one_le_div_add_mul_of_forall_abs_deriv_le h r hr).trans_eq (by ring)
 
 /-- **The interpolation constant is at least `1 / 2`.** If
 `‖u'‖_∞ ≤ C (ε⁻¹ ‖u‖_∞ + ε ‖u''‖_∞)` for every `C²` function `u` on the line and every `ε > 0`,
@@ -377,8 +364,7 @@ theorem one_half_le_of_forall_abs_deriv_le {C : ℝ}
     (h : ∀ u : ℝ → ℝ, ContDiff ℝ 2 u → ∀ M₀ M₂ : ℝ, (∀ x, |u x| ≤ M₀) →
       (∀ x, |deriv (deriv u) x| ≤ M₂) → ∀ ε > 0, ∀ x, |deriv u x| ≤ C * M₀ / ε + C * ε * M₂) :
     1 / 2 ≤ C := by
-  obtain ⟨hC, h₁⟩ := pos_and_one_le_four_mul_mul (one_le_div_add_mul_of_forall_abs_deriv_le h)
-  nlinarith
+  linarith [one_le_div_add_mul_of_forall_abs_deriv_le h 1 one_pos]
 
 end Interpolation
 

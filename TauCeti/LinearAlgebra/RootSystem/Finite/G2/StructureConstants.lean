@@ -30,6 +30,9 @@ constants `t.structureConstant ht` of a valid Dynkin type satisfy it by
   `b = d c (N (2α + β) (α + β) / 3)` of the short–long collection formula are units of `ℤ`.
 * `RootPairing.natAbs_of_g2_short_pair` assumes that `α + β`, `2α + β` and `α + 2β` are roots,
   and gives the absolute values of `N` at `(α, β)`, `(α, α + β)` and `(α + β, β)`.
+* `RootPairing.mul_ediv_cancel_of_triple_chain` and `RootPairing.mul_ediv_cancel_of_g2_short_pair`
+  show in the two configurations that the divisions by `2` and by `3` in the coefficients of the
+  collection formulas are exact in `ℤ`.
 
 No other root sums are assumed, and the root pairing may have further components.
 
@@ -63,6 +66,19 @@ theorem natAbs_of_triple_chain {N : ι → ι → ℤ}
   obtain ⟨ζ, hζ⟩ := root_add_root_mem_range_root_of_three_le_chainTopCoeff h hγ hδ
   rw [hN hγ, hN hδ, hN hε, hN hζ, h₁, h₂, h₃, h₄]
   decide
+
+/-- Let `N` be an integer table with `|N i j| = p i j + 1` whenever `αᵢ + αⱼ` is a root, where
+`p i j` is `RootPairing.chainBotCoeff`. If `α + β`, `2α + β` and `3α + β` are roots, the entry of
+`N` at `(α, α + β)` is even, and the entries at `(α, 2α + β)` and `(2α + β, α + β)` are divisible
+by three, so the divisions in the coefficients of the short–long collection formula are exact. -/
+theorem mul_ediv_cancel_of_triple_chain {N : ι → ι → ℤ}
+    (hN : ∀ {i j k : ι}, P.root k = P.root i + P.root j →
+      (N i j).natAbs = P.chainBotCoeff i j + 1)
+    (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
+    (hε : P.root ε = P.root α + P.root δ) :
+    2 * (N α γ / 2) = N α γ ∧ 3 * (N α δ / 3) = N α δ ∧ 3 * (N δ γ / 3) = N δ γ := by
+  have := natAbs_of_triple_chain hN hγ hδ hε
+  omega
 
 /-- Let `N` be an integer table with `|N i j| = p i j + 1` whenever `αᵢ + αⱼ` is a root, where
 `p i j` is `RootPairing.chainBotCoeff`. If `α + β`, `2α + β` and `3α + β` are roots, the four
@@ -102,5 +118,18 @@ theorem natAbs_of_g2_short_pair {N : ι → ι → ℤ}
       (hγ.trans (add_comm _ _)) (hε.trans (add_comm _ _))) hγ
   rw [hN hγ, hN hδ, hN hε, h₁, h₂, h₃]
   decide
+
+/-- Let `N` be an integer table with `|N i j| = p i j + 1` whenever `αᵢ + αⱼ` is a root, where
+`p i j` is `RootPairing.chainBotCoeff`. If `α + β`, `2α + β` and `α + 2β` are roots, the entry of
+`N` at `(α, β)` is even, and the entries at `(α, α + β)` and `(α + β, β)` are divisible by three,
+so the divisions in the coefficients of the short-pair collection formula are exact. -/
+theorem mul_ediv_cancel_of_g2_short_pair {N : ι → ι → ℤ}
+    (hN : ∀ {i j k : ι}, P.root k = P.root i + P.root j →
+      (N i j).natAbs = P.chainBotCoeff i j + 1)
+    (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
+    (hε : P.root ε = P.root γ + P.root β) :
+    2 * (N α β / 2) = N α β ∧ 3 * (N α γ / 3) = N α γ ∧ 3 * (N γ β / 3) = N γ β := by
+  have := natAbs_of_g2_short_pair hN hγ hδ hε
+  omega
 
 end RootPairing

@@ -10,6 +10,7 @@ module
 -- and `QuaternionAlgebra.linearEquivTuple`, all of which occur in the statements below.
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 -- `Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv` is imported publicly for
 -- `QuadraticMap.IsometryEquiv` and `QuadraticMap.Equivalent`. It re-exports
 -- `Mathlib.LinearAlgebra.QuadraticForm.Basic`, hence `QuadraticForm`, `QuadraticMap.ofPolar`,
@@ -19,8 +20,9 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 -- `Mathlib.LinearAlgebra.QuadraticForm.Radical` is imported publicly for
 -- `QuadraticMap.Nondegenerate`.
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Complex
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -56,6 +58,10 @@ question about `⟨1, -a, -b, ab⟩`.
 * `QuaternionAlgebra.isUnit_iff_normForm_isUnit`: a quaternion is invertible exactly when its norm
   is, and `QuaternionAlgebra.anisotropic_normForm_iff`: over a field, a quaternion algebra is a
   division algebra exactly when its norm form is anisotropic.
+* `TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff`: a unit of `R`
+  is the norm of a unit exactly when it is a value of the norm form, and
+  `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`: over an
+  algebraically closed field every nonzero element is the norm of a unit.
 * `QuaternionAlgebra.isDomain_iff_anisotropic_normForm`: over a domain, a quaternion algebra has no
   zero divisors exactly when its norm form is anisotropic.
 * `QuaternionAlgebra.equivalent_normForm_weightedSumSquares`: the norm form of `ℍ[R,a,b]` is the
@@ -170,6 +176,31 @@ theorem isUnit_iff_normForm_isUnit (x : ℍ[R,c₁,c₂,c₃]) :
     · rw [← mul_assoc, self_mul_star, ← hn, ← coe_mul, Units.mul_inv, coe_one]
     · rw [mul_assoc, coe_commutes, ← mul_assoc, star_mul_self, ← hn, ← coe_mul, Units.mul_inv,
         coe_one]
+
+/-- A unit of `R` is the norm of a unit of the quaternion algebra exactly when it is a value of the
+norm form. -/
+theorem _root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff {u : Rˣ} :
+    u ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range ↔
+      (u : R) ∈ Set.range (_root_.QuaternionAlgebra.normForm c₁ c₂ c₃) := by
+  have : IsLocalHom (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) :=
+    ⟨fun x hx ↦ (_root_.QuaternionAlgebra.isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr
+      (by rwa [_root_.QuaternionAlgebra.normFormMonoidHom_apply] at hx)⟩
+  simpa only [MonoidHom.mem_range, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass,
+    Set.mem_range, _root_.QuaternionAlgebra.normFormMonoidHom_apply] using
+    (TauCeti.mem_range_iff_exists_units_map_eq
+      (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) u).symm
+
+/-- Over an algebraically closed field every nonzero element is the norm of a unit of a quaternion
+algebra. -/
+@[simp]
+theorem _root_.TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed
+    {K : Type*} [Field K] [IsAlgClosed K] (c₁ c₂ c₃ : K) :
+    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range = ⊤ := by
+  have h0 : _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ ≠ 0 := fun h ↦ one_ne_zero <|
+    (_root_.QuaternionAlgebra.normForm_one c₁ c₂ c₃).symm.trans (DFunLike.congr_fun h 1)
+  refine eq_top_iff.mpr fun u _ ↦ ?_
+  rw [_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff, ← represents_iff]
+  exact QuadraticForm.represents_of_ne_zero_of_isAlgClosed h0 _
 
 /-- **Division or not, by the norm form.** A quaternion algebra over a field is a division algebra,
 in the sense that every nonzero element is invertible, exactly when its norm form is anisotropic. -/

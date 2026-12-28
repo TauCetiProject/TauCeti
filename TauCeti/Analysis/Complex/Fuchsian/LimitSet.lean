@@ -166,7 +166,8 @@ theorem limitSet_zpowers_upperRightHom {t : ℝ} (ht : t ≠ 0) :
       _ ≤ dist (((k * t) +ᵥ UpperHalfPlane.I : ℍ) : ℂ) x := by
         rw [Complex.dist_eq]; exact Complex.abs_im_le_norm _
 
-open Matrix.SpecialLinearGroup (dilation dilation_zpow) in
+open Matrix.ProjectiveSpecialLinearGroup (mk_dilation_zpow) in
+open Matrix.SpecialLinearGroup (dilation) in
 /-- **A cyclic group of dilations has limit set `{0, ∞}`**: the orbit `exp (k s) • i` of `i` runs
 up the imaginary axis to `∞` and down to `0`. -/
 theorem limitSet_zpowers_dilation {s : ℝ} (hs : s ≠ 0) :
@@ -176,8 +177,7 @@ theorem limitSet_zpowers_dilation {s : ℝ} (hs : s ≠ 0) :
     rwa [← Matrix.SpecialLinearGroup.dilation_inv, QuotientGroup.mk_inv, zpowers_inv] at h
   have hpow (k : ℤ) : ((((dilation s : SL(2, ℝ)) : PSL(2, ℝ)) ^ k • UpperHalfPlane.I : ℍ) : ℂ) =
       (Real.exp (k * s) : ℂ) * Complex.I := by
-    rw [← QuotientGroup.mk_zpow, dilation_zpow, UpperHalfPlane.pslMk_smul, coe_dilation_smul,
-      UpperHalfPlane.coe_I]
+    rw [mk_dilation_zpow, UpperHalfPlane.pslMk_smul, coe_dilation_smul, UpperHalfPlane.coe_I]
   have hnorm (k : ℤ) : ‖(Real.exp (k * s) : ℂ) * Complex.I‖ = Real.exp (k * s) := by
     simp [Complex.norm_exp]
   ext ξ

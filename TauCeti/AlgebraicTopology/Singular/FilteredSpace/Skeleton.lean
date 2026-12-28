@@ -86,6 +86,22 @@ def preimageSkeletonSpectralSequencePageXIsoGraded {f : E → B} (hf : Continuou
     (preimageSkeleton_eq_empty f (by lia : (-1 : ℤ) < 0)) r hr pq (by lia)
     fun i hi n hn ↦ hvanish i n (by lia)
 
+/-- `TauCeti.preimageSkeletonSpectralSequencePageXIsoGraded` is the strong convergence isomorphism
+`TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive` of the filtration of `E` by the
+preimages of the skeleta. -/
+lemma preimageSkeletonSpectralSequencePageXIsoGraded_eq {f : E → B} (hf : Continuous f)
+    (hfC : Set.range f ⊆ C)
+    (hvanish : ∀ (i : ℤ) (n : ℕ), n ≤ i →
+      IsZero ((TopPair.ofInclusion (monotone_preimageSkeleton f (Int.le_add_one le_rfl) :
+        preimageSkeleton C f i ⊆ preimageSkeleton C f (i + 1))).singularHomology M n))
+    (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 + 3 ≤ r) (hrb : 2 - pq.1 - 2 * pq.2 ≤ r) :
+    preimageSkeletonSpectralSequencePageXIsoGraded M hf hfC hvanish r hr pq hra hrb =
+      filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive M (monotone_preimageSkeleton f)
+        (fun _ hK ↦ exists_subset_preimageSkeleton_of_isCompact hf hfC hK)
+        (preimageSkeleton_eq_empty f (by lia : (-1 : ℤ) < 0)) r hr pq (by lia)
+        fun i hi n hn ↦ hvanish i n (by lia) :=
+  (rfl)
+
 end Absolute
 
 variable {k : Type w} [Ring k] (M : ModuleCat.{w} k)

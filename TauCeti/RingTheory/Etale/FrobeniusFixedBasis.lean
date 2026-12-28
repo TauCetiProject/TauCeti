@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Smooth.Flat
-import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
+import TauCeti.FieldTheory.Frobenius.FixedPoints
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!

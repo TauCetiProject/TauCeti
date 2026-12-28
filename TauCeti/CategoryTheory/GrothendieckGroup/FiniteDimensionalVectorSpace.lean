@@ -135,28 +135,17 @@ theorem of_eq_finrank_nsmul (L X : FGModuleCat.{v} k) (hL : Module.finrank k L =
     (of X : SplitK0 (FGModuleCat.{v} k)) = Module.finrank k X • of L :=
   class_eq_finrank_nsmul k of (fun {_ _} e ↦ of_congr e) of_zero of_biprod L X hL
 
-private theorem eq_finrank_zsmul [Small.{v} k] (x : SplitK0 (FGModuleCat.{v} k)) :
-    x = finrank k x • of (line k) := by
-  induction x using induction_on with
-  | zero => simp
-  | of X => simpa [finrank_of] using of_eq_finrank_nsmul k (line k) X (finrank_line k)
-  | add x y hx hy =>
-      calc
-        x + y = finrank k x • of (line k) + finrank k y • of (line k) :=
-          congrArg₂ (fun a b ↦ a + b) hx hy
-        _ = (finrank k x + finrank k y) • of (line k) :=
-          (add_zsmul _ _ _).symm
-        _ = finrank k (x + y) • of (line k) := by rw [map_add]
-  | neg x hx =>
-      calc
-        -x = -(finrank k x • of (line k)) := congrArg Neg.neg hx
-        _ = (-finrank k x) • of (line k) := (neg_zsmul _ _).symm
-        _ = finrank k (-x) • of (line k) := by rw [map_neg]
+/-- A class in split `K₀` of finite-dimensional vector spaces is determined by its dimension: every
+class is a difference `[X] - [Y]`, and spaces of equal dimension are isomorphic. -/
+theorem finrank_injective : Function.Injective (finrank.{u, v} k) :=
+  (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+    obtain ⟨X, Y, rfl⟩ := exists_eq_sub x
+    rw [map_sub, finrank_of, finrank_of, sub_eq_zero, Nat.cast_inj] at hx
+    rw [of_congr (LinearEquiv.ofFinrankEq X Y hx).toFGModuleCatIso, sub_self]
 
 /-- Dimension identifies split `K₀` of finite-dimensional vector spaces with `ℤ`. -/
 noncomputable def finrankEquiv [Small.{v} k] : SplitK0 (FGModuleCat.{v} k) ≃+ ℤ :=
-  AddEquiv.ofBijective (finrank k) ⟨
-    fun x y h ↦ by rw [eq_finrank_zsmul k x, eq_finrank_zsmul k y, h],
+  AddEquiv.ofBijective (finrank k) ⟨finrank_injective k,
     fun n ↦ ⟨n • of (line k), by simp [finrank_of]⟩⟩
 
 /-- The dimension equivalence agrees with the dimension homomorphism. -/
@@ -209,6 +198,11 @@ theorem of_eq_finrank_nsmul (L X : FGModuleCat.{v} k) (hL : Module.finrank k L =
   apply (fromSplitEquiv (FGModuleCat.nonempty_splitting_of_shortExact k)).symm.injective
   simpa only [map_nsmul, fromSplitEquiv_symm_of] using
     SplitK0.of_eq_finrank_nsmul k L X hL
+
+/-- A class in abelian `K₀` of finite-dimensional vector spaces is determined by its dimension. -/
+theorem finrank_injective : Function.Injective (finrank.{u, v} k) := by
+  simpa [finrank] using (SplitK0.finrank_injective k).comp
+    (fromSplitEquiv (FGModuleCat.nonempty_splitting_of_shortExact k)).symm.injective
 
 /-- Dimension identifies abelian `K₀` of finite-dimensional vector spaces with `ℤ`. -/
 noncomputable def finrankEquiv [Small.{v} k] : AbelianK0 (FGModuleCat.{v} k) ≃+ ℤ :=

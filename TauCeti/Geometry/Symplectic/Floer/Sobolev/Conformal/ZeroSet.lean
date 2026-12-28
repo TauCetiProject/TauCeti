@@ -197,7 +197,7 @@ theorem exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero
         (Fin n → ℝ),
       ⟨0, floerConformalSection_zero ..⟩ ∈ φ.source ∧ φ ⟨0, floerConformalSection_zero ..⟩ = 0 := by
   have hS := hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC
-    hJ hJ'K hJ'u hG hG'K hG'u hKt
+    hJ hJ'K hJ'u hG hG'K hG'u (.of_forall hKt)
   have hk := ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).finrank_ker_eq_iff_index_eq hsurj).2 hn
   exact ⟨levelSetChartModel hS (LinearMap.range_eq_top.2 hsurj) hFred.closedComplemented_ker
       hFred.finite_ker hk (floerConformalSection_zero ..),
@@ -282,7 +282,7 @@ theorem not_accPt_setOf_floerConformalSection_eq_zero_of_injective
       (𝓟 {x | ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x = 0}) :=
   not_accPt_levelSet_of_injective_of_isClosed_range
     (hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K
-      hJ'u hG hG'K hG'u hKt).hasFDerivAt hinj hclosed
+      hJ'u hG hG'K hG'u (.of_forall hKt)).hasFDerivAt hinj hclosed
 
 /-- **A rigid regular solution is isolated.** Under the hypotheses of
 `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`, if the linearized operator
@@ -309,7 +309,7 @@ theorem not_accPt_setOf_floerConformalSection_eq_zero_of_index_eq_zero
       (𝓟 {x | ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x = 0}) :=
   not_accPt_levelSet_of_index_eq_zero
     (hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K
-      hJ'u hG hG'K hG'u hKt).hasFDerivAt (LinearMap.range_eq_top.2 hsurj) hfin hindex
+      hJ'u hG hG'K hG'u (.of_forall hKt)).hasFDerivAt (LinearMap.range_eq_top.2 hsurj) hfin hindex
 
 end LocalModel
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Subcomodule
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
@@ -20,13 +19,6 @@ preserves each `Fᵃ V` (`BialgHom.parabolicWeightFiltration`), hence so does ev
 `P(l)` (`BialgHom.subgroupWeightFiltration`), and its dynamic Levi `Z(l)` preserves
 each weight space (`BialgHom.leviWeightSpace`). Both statements use the coactions of the subgroup
 schemes and hold over a commutative ring without any finiteness hypothesis on the representation.
-
-On points, every element of `P(l)` maps the scalar extension of each `Fᵃ V` onto itself
-(`BialgHom.map_endOfPoint_baseChange_weightFiltration_of_mem_parabolic`), and every element of
-`Z(l)` maps that of each weight space onto itself
-(`BialgHom.map_endOfPoint_baseChange_cocharacterWeightSpace_of_mem_levi`). Both are cases of
-`TauCeti.Subcomodule.map_endOfPoint_baseChange_of_mem_quotientPointsSubgroup`, for a subcomodule of
-the restriction to any closed subgroup.
 
 For a subgroup `K`, stability of a submodule `W` means that
 the restricted coaction sends `W` into the image of `W ⊗ O(K) → V ⊗ O(K)`. This condition
@@ -144,27 +136,6 @@ theorem mem_leviWeightSpace {a : ℤ} {v : V} :
     v ∈ l.leviWeightSpace V a ↔ v ∈ l.cocharacterWeightSpace V a :=
   (Iff.rfl)
 
-variable {A : Type*} [CommRing A] [Algebra R A]
-
-/-- Every point of the dynamic parabolic maps the scalar extension of each step of the weight
-filtration onto itself. -/
-theorem map_endOfPoint_baseChange_weightFiltration_of_mem_parabolic {g : WithConv (H →ₐ[R] A)}
-    (hg : g ∈ parabolic A l) (a : ℤ) :
-    ((l.weightFiltration V a).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
-      (l.weightFiltration V a).baseChange A := by
-  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal] at hg
-  simpa using Subcomodule.map_endOfPoint_baseChange_of_mem_quotientPointsSubgroup V hg
-    (l.parabolicWeightFiltration V a)
-
-/-- Every point of the dynamic Levi maps the scalar extension of each weight space onto itself. -/
-theorem map_endOfPoint_baseChange_cocharacterWeightSpace_of_mem_levi {g : WithConv (H →ₐ[R] A)}
-    (hg : g ∈ levi A l) (a : ℤ) :
-    ((l.cocharacterWeightSpace V a).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
-      (l.cocharacterWeightSpace V a).baseChange A := by
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)] at hg
-  simpa using Subcomodule.map_endOfPoint_baseChange_of_mem_quotientPointsSubgroup V hg
-    (l.leviWeightSpace V a)
-
 /-- **A cocharacter whose dynamic parabolic is the whole group has a single weight on each simple
 representation.** -/
 theorem exists_cocharacterWeightSpace_eq_top {k H : Type*} [Field k] [CommRing H]
@@ -195,10 +166,8 @@ theorem exists_cocharacterWeightSpace_eq_top {k H : Type*} [Field k] [CommRing H
   have hvn := l.cocharacterWeightSpace_le_weightFiltration M le_rfl hv
   have hn' : l.weightFiltration M n = ⊤ :=
     (hF n).resolve_left fun h ↦ hv0 ((Submodule.mem_bot k).mp (h ▸ hvn))
-  have hn1 : l.weightFiltration M (n + 1) = ⊥ := (hF (n + 1)).resolve_right fun h ↦ hv0 <| by
-    rw [← l.cocharacterWeightProj_of_mem hv]
-    exact (l.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration hvn).mpr
-      (h ▸ Submodule.mem_top)
+  have hn1 : l.weightFiltration M (n + 1) = ⊥ := (hF (n + 1)).resolve_right fun h ↦
+    (l.weightFiltration_eq_top_iff.mp h n hn).not_gt (Int.lt_succ n)
   obtain ⟨w, hw, hmw⟩ := l.exists_eq_cocharacterWeightProj_add (hn' ▸ Submodule.mem_top : m ∈ _)
   rw [hn1, Submodule.mem_bot] at hw
   rw [hmw, hw, add_zero]

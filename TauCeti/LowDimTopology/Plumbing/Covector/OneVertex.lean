@@ -8,9 +8,9 @@ module
 public import TauCeti.LowDimTopology.Plumbing.Covector.Completed
 public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Plumbing.OneVertex
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Two
-import TauCeti.RingTheory.PowerSeries.XPowRecursion
+import Mathlib.Order.Filter.AtTopBot.Basic
+import TauCeti.RingTheory.PowerSeries.Zigzag
 
 /-!
 # The lattice complex of one vertex, and the completed lattice homology of the `(-1)`-framed vertex
@@ -66,14 +66,14 @@ generators vanish.
 * **No cycles of dimension one.** If the differential vanishes at every `[2 m + 1, ∅]` other than
   `[-1, ∅]`, then `b_m = U ^ (m + 1) b_{m + 1}` for `m ≥ 0` and `b_m = U ^ (1 - m) b_{m - 1}` for
   `m ≤ -1`, so every `b_m` is divisible by every power of `U` and vanishes
-  (`PowerSeries.eq_zero_of_forall_eq_X_pow_mul`). In particular every completed cycle is supported
-  on the zero-dimensional generators
+  (`PowerSeries.eq_zero_of_forall_ne_zigzagMap_apply_eq_zero`). In particular every completed
+  cycle is supported on the zero-dimensional generators
   (`TauCeti.oneVertexPlumbing_neg_one_apply_eq_zero_of_completedCovectorDifferential_eq_zero`),
   and a multiple of `[K₀, ∅]` that is a boundary is the boundary of a cycle, hence zero.
 * **Every zero-chain is a multiple of `[K₀, ∅]` up to a boundary.** Given the `a_m`, the equations
   `a_m = b_m + U ^ (m + 1) b_{m + 1}` for `m ≥ 0` and `a_m = U ^ (-m) b_m + b_{m + 1}` for
   `m ≤ -2` are recursions running away from `[±1, ∅]` with positive exponents. They have
-  `U`-adically convergent solutions (`PowerSeries.existsUnique_forall_eq_add_X_pow_mul`), and the
+  `U`-adically convergent solutions (`PowerSeries.exists_forall_ne_zigzagMap_apply_eq`), and the
   remaining equation at `m = -1` determines the multiple of `[K₀, ∅]`.
 
 The second step is where the completion enters: a completed zero-chain may have infinitely many
@@ -356,55 +356,26 @@ private theorem completedCovectorDifferential_neg_one_apply_empty
         X ^ (m + 1).toNat * c ⟨oneVertexCovector (-1) (m + 1), {0}⟩ := by
   rw [completedCovectorDifferential_oneVertexPlumbing_apply_empty, sub_neg_eq_add]
 
-/-- The zigzag combination `U ^ max(0, -m) x + U ^ max(0, m + 1) y` at an index `m = k ≥ 0` is
-`x + U ^ (k + 1) y`. -/
-private theorem X_pow_toNat_neg_natCast_mul_add {R : Type*} [Semiring R] (k : ℕ) (x y : R⟦X⟧) :
-    X ^ (-(k : ℤ)).toNat * x + X ^ ((k : ℤ) + 1).toNat * y = x + X ^ (k + 1) * y := by
-  rw [show (-(k : ℤ)).toNat = 0 by omega, show ((k : ℤ) + 1).toNat = k + 1 by omega, pow_zero,
-    one_mul]
-
-/-- The zigzag combination `U ^ max(0, -m) x + U ^ max(0, m + 1) y` at an index
-`m = -(k + 2) < -1` is `U ^ (k + 2) x + y`. -/
-private theorem X_pow_toNat_neg_neg_natCast_add_two_mul_add {R : Type*} [Semiring R] (k : ℕ)
-    (x y : R⟦X⟧) :
-    X ^ (-(-((k : ℤ) + 2))).toNat * x + X ^ (-((k : ℤ) + 2) + 1).toNat * y =
-      X ^ (k + 2) * x + y := by
-  rw [show (-(-((k : ℤ) + 2))).toNat = k + 2 by omega,
-    show (-((k : ℤ) + 2) + 1).toNat = 0 by omega, pow_zero, one_mul]
+/-- The complex of the `(-1)`-framed vertex is a weighted zigzag whose increment along the edge
+`[2 m + 1, {v}]` is `m`; its weight has a minimum at `[-1, ∅]`. -/
+private theorem isZigzagMinimum_id_neg_one : IsZigzagMinimum (fun m : ℤ => m) (-1) where
+  nonpos _ h := by omega
+  nonneg _ h := by omega
+  frequently_pos := (Filter.eventually_gt_atTop 0).frequently
+  frequently_neg := (Filter.eventually_lt_atBot 0).frequently
 
 /-! ### Completed cycles of dimension one -/
 
 /-- **A completed chain whose differential vanishes away from `[-1, ∅]` has no one-dimensional
-components.** The vanishing components give `b_m = U ^ (m + 1) b_{m + 1}` for `m ≥ 0` and
-`b_{-(k + 1)} = U ^ (k + 2) b_{-(k + 2)}` for `k ≥ 0`, homogeneous recursions with positive
-exponents in both directions. -/
+components**, since `[-1, ∅]` is a node of minimal weight of the zigzag. -/
 private theorem apply_singleton_eq_zero_of_forall_ne
     (c : (oneVertexPlumbing (-1)).CompletedCovectorChain)
     (hc : ∀ m ≠ -1,
       (oneVertexPlumbing (-1)).completedCovectorDifferential c ⟨oneVertexCovector (-1) m, ∅⟩ = 0)
-    (m : ℤ) : c ⟨oneVertexCovector (-1) m, {0}⟩ = 0 := by
-  have := charP_of_injective_ringHom (PowerSeries.C_injective (R := ZMod 2)) 2
-  rcases le_or_gt 0 m with hm | hm
-  · -- The components `b_k` for `k ≥ 0`.
-    obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hm
-    refine PowerSeries.eq_zero_of_forall_eq_X_pow_mul (b := fun k : ℕ =>
-      c ⟨oneVertexCovector (-1) k, {0}⟩) (d := fun k => k + 1) (fun _ => Nat.succ_ne_zero _)
-      (fun k => ?_) k
-    have h := hc k (by omega)
-    rw [completedCovectorDifferential_neg_one_apply_empty,
-      X_pow_toNat_neg_natCast_mul_add] at h
-    simpa using CharTwo.add_eq_zero.1 h
-  · -- The components `b_{-(k + 1)}` for `k ≥ 0`.
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = -((k : ℤ) + 1) := ⟨(-m - 1).toNat, by omega⟩
-    refine PowerSeries.eq_zero_of_forall_eq_X_pow_mul (b := fun k : ℕ =>
-      c ⟨oneVertexCovector (-1) (-((k : ℤ) + 1)), {0}⟩) (d := fun k => k + 2) (fun _ => by omega)
-      (fun k => ?_) k
-    have h := hc (-((k : ℤ) + 2)) (by omega)
-    rw [completedCovectorDifferential_neg_one_apply_empty,
-      X_pow_toNat_neg_neg_natCast_add_two_mul_add,
-      show -((k : ℤ) + 2) + 1 = -((k : ℤ) + 1) by ring] at h
-    rw [show -(((k + 1 : ℕ) : ℤ) + 1) = -((k : ℤ) + 2) by push_cast; ring]
-    exact (CharTwo.add_eq_zero.1 h).symm
+    (m : ℤ) : c ⟨oneVertexCovector (-1) m, {0}⟩ = 0 :=
+  congrFun (eq_zero_of_forall_ne_zigzagMap_apply_eq_zero isZigzagMinimum_id_neg_one
+    (a := fun m => c ⟨oneVertexCovector (-1) m, {0}⟩) fun m hm => by
+      rw [zigzagMap_apply, ← completedCovectorDifferential_neg_one_apply_empty, hc m hm]) m
 
 /-- **Every completed cycle of the `(-1)`-framed vertex vanishes on the one-dimensional
 generators**: the completed differential is injective on the chains of the generators
@@ -426,39 +397,6 @@ private abbrev canonicalCube : (oneVertexPlumbing (-1)).CovectorCube :=
 private theorem canonicalCube_eq : canonicalCube = ⟨oneVertexCovector (-1) (-1), ∅⟩ := by
   rw [canonicalCube, canonicalCharacteristic_eq_oneVertexCovector]
 
-/-- **The zigzag equations of the `(-1)`-framed vertex are solvable away from `m = -1`.** For every
-`a : ℤ → 𝔽₂[[U]]` there are `b_m` with `a_m = U ^ max(0, -m) b_m + U ^ max(0, m + 1) b_{m + 1}`
-for all `m ≠ -1`: for `m ≥ 0` this is the recursion `b_m = a_m + U ^ (m + 1) b_{m + 1}`, and for
-`m = -(k + 2)` it is `b_{-(k + 1)} = a_{-(k + 2)} + U ^ (k + 2) b_{-(k + 2)}`, both running away
-from `m = -1` with positive exponents. -/
-private theorem exists_forall_ne_eq_X_pow_mul_add_X_pow_mul (a : ℤ → PowerSeries (ZMod 2)) :
-    ∃ b : ℤ → PowerSeries (ZMod 2), ∀ m ≠ -1,
-      a m = X ^ (-m).toNat * b m + X ^ (m + 1).toNat * b (m + 1) := by
-  have := charP_of_injective_ringHom (PowerSeries.C_injective (R := ZMod 2)) 2
-  obtain ⟨β, hβ, -⟩ := PowerSeries.existsUnique_forall_eq_add_X_pow_mul
-    (fun k : ℕ => a k) (d := fun k => k + 1) fun _ => Nat.succ_ne_zero _
-  obtain ⟨γ, hγ, -⟩ := PowerSeries.existsUnique_forall_eq_add_X_pow_mul
-    (fun k : ℕ => a (-((k : ℤ) + 2))) (d := fun k => k + 2) fun _ => by omega
-  -- `b_k = β_k` for `k ≥ 0` and `b_{-(k + 1)} = γ_k`.
-  let b : ℤ → PowerSeries (ZMod 2) := fun m => if 0 ≤ m then β m.toNat else γ (-m - 1).toNat
-  have hb_nonneg (k : ℕ) : b k = β k := by simp [b]
-  have hb_neg (k : ℕ) : b (-((k : ℤ) + 1)) = γ k := by
-    simp only [b, show ¬ (0 ≤ -((k : ℤ) + 1)) by omega, ite_false,
-      show (-(-((k : ℤ) + 1)) - 1).toNat = k by omega]
-  refine ⟨b, fun m hm => ?_⟩
-  rcases lt_or_gt_of_ne hm with hm | hm
-  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = -((k : ℤ) + 2) := ⟨(-m - 2).toNat, by omega⟩
-    rw [X_pow_toNat_neg_neg_natCast_add_two_mul_add,
-      show -((k : ℤ) + 2) + 1 = -((k : ℤ) + 1) by ring, hb_neg,
-      show b (-((k : ℤ) + 2)) = γ (k + 1) by rw [← hb_neg (k + 1),
-        show -(((k + 1 : ℕ) : ℤ) + 1) = -((k : ℤ) + 2) by omega],
-      hγ k]
-    linear_combination -CharTwo.add_self_eq_zero (X ^ (k + 2) * γ (k + 1))
-  · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ m by omega)
-    rw [X_pow_toNat_neg_natCast_mul_add, show (k : ℤ) + 1 = ((k + 1 : ℕ) : ℤ) by omega,
-      hb_nonneg, hb_nonneg, hβ k]
-    linear_combination -CharTwo.add_self_eq_zero (X ^ (k + 1) * β (k + 1))
-
 /-- Modulo completed boundaries, every completed cycle is a multiple of `[K₀, ∅]`. It has no
 one-dimensional components, and its zero-dimensional components `a_m` are matched by the
 boundary of a chain with one-dimensional components `b_m` solving the zigzag equations away from
@@ -469,8 +407,8 @@ private theorem exists_sub_smul_single_canonicalCube_mem_range
     (hz : (oneVertexPlumbing (-1)).completedCovectorDifferential z = 0) :
     ∃ φ : PowerSeries (ZMod 2), z - φ • Pi.single canonicalCube 1 ∈
       LinearMap.range (oneVertexPlumbing (-1)).completedCovectorDifferential := by
-  obtain ⟨b, hb⟩ :=
-    exists_forall_ne_eq_X_pow_mul_add_X_pow_mul fun m => z ⟨oneVertexCovector (-1) m, ∅⟩
+  obtain ⟨b, hb⟩ := exists_forall_ne_zigzagMap_apply_eq isZigzagMinimum_id_neg_one
+    fun m => z ⟨oneVertexCovector (-1) m, ∅⟩
   -- A completed chain with components `b_m` at `[2 m + 1, {v}]`; its components at the
   -- zero-dimensional generators do not enter its differential.
   obtain ⟨w, hw⟩ : ∃ w : (oneVertexPlumbing (-1)).CompletedCovectorChain,
@@ -487,7 +425,7 @@ private theorem exists_sub_smul_single_canonicalCube_mem_range
       subst hm
       simp
     · rw [Pi.single_eq_of_ne (by simpa [oneVertexCovector_inj] using hm), mul_zero,
-        sub_zero, ← hb m hm]
+        sub_zero, ← hb m hm, zigzagMap_apply]
   · rw [completedCovectorDifferential_oneVertexPlumbing_apply_singleton, Pi.sub_apply,
       Pi.smul_apply,
       oneVertexPlumbing_neg_one_apply_eq_zero_of_completedCovectorDifferential_eq_zero hz

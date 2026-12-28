@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.KummerExtension
 public import TauCeti.Algebra.Polynomial.XPow.SubC
 public import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 
 /-!
@@ -110,12 +111,8 @@ primitive `[L : K]`-th root of unity, then `g` has order at least `[L : K]`, whi
 of automorphisms of `L/K`. -/
 theorem forall_mem_zpowers_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
     (hζ : IsPrimitiveRoot ζ (finrank K L)) (hs : s ≠ 0) (hgs : g s = algebraMap K L ζ * s) :
-    ∀ σ, σ ∈ Subgroup.zpowers g := by
-  have hle : Nat.card (L ≃ₐ[K] L) ≤ Nat.card (Subgroup.zpowers g) := by
-    rw [Nat.card_zpowers, Nat.card_eq_fintype_card]
-    exact AlgEquiv.card_le.trans (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
-  rw [Subgroup.eq_top_of_card_eq _ (le_antisymm (Subgroup.card_le_card_group _) hle)]
-  exact Subgroup.mem_top
+    ∀ σ, σ ∈ Subgroup.zpowers g :=
+  AlgEquiv.mem_zpowers_of_finrank_le_orderOf (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
 
 /-- **An automorphism scaling a nonzero element by a primitive `[L : K]`-th root of unity makes a
 finite extension `L/K` Galois.** If `L/K` is finite, `g s = ζ • s` with `s ≠ 0` and `ζ ∈ K` a
@@ -123,11 +120,8 @@ primitive `[L : K]`-th root of unity, then `g` has order at least `[L : K]`, so 
 automorphisms. -/
 theorem isGalois_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
     (hζ : IsPrimitiveRoot ζ (finrank K L)) (hs : s ≠ 0) (hgs : g s = algebraMap K L ζ * s) :
-    IsGalois K L := by
-  refine IsGalois.of_card_aut_eq_finrank K L (le_antisymm ?_ ?_)
-  · rw [Nat.card_eq_fintype_card]
-    exact AlgEquiv.card_le
-  · exact (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs).trans (orderOf_le_card (x := g))
+    IsGalois K L :=
+  .of_finrank_le_orderOf (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
 
 include hζ
 
@@ -276,11 +270,10 @@ theorem exists_pow_finrank_eq_algebraMap
   set m := finrank K L
   -- `s ^ m` is fixed by the generator `g` of `Gal(L/K)`, hence lies in `K`
   have hζm : (ζ ^ (n / m)) ^ m = 1 := by rw [← pow_mul, Nat.div_mul_cancel hdvd, hζ.pow_eq_one]
-  have hfix : g ∈ MulAction.stabilizer (L ≃ₐ[K] L) (s ^ m) := by
-    rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_pow, hgs, mul_pow, ← map_pow, hζm,
-      map_one, one_mul]
-  obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (s ^ m)).2 fun σ ↦
-    Subgroup.zpowers_le.2 hfix (hg σ)
+  have hfix : g (s ^ m) = s ^ m := by
+    rw [map_pow, hgs, mul_pow, ← map_pow, hζm, map_one, one_mul]
+  obtain ⟨c, hc⟩ :=
+    (g.apply_eq_self_iff_mem_range_algebraMap ((Subgroup.eq_top_iff' _).2 hg) _).1 hfix
   refine ⟨c, hc.symm, (algebraMap K L).injective ?_⟩
   rw [map_pow, hc, ← pow_mul, Nat.mul_div_cancel' hdvd, hs]
 

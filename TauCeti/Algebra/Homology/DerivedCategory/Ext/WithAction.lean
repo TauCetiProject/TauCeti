@@ -166,6 +166,12 @@ lemma toExt_precompLinearEquiv_symm {P P' : C} (e : P ≅ P') (n : ℕ) (x : Ext
       (mk₀ e.inv).comp (toExt ρ x) (zero_add n) :=
   (rfl)
 
+/-- The linear map underlying `precompLinearEquiv ρ e n` is precomposition with `mk₀ e.hom`. -/
+lemma precompLinearEquiv_toLinearMap {P P' : C} (e : P ≅ P') (n : ℕ) :
+    (precompLinearEquiv ρ e n).toLinearMap = precompLinearMap ρ (mk₀ e.hom) (zero_add n) :=
+  LinearMap.ext fun x ↦ (toExt ρ).injective <| by
+    rw [LinearEquiv.coe_toLinearMap, toExt_precompLinearEquiv, toExt_precompLinearMap]
+
 /-- Exactness of the rows of the long exact sequence of `Ext`-groups, in the form needed for the
 five lemma. -/
 lemma exact_precompLinearMap_mk₀_g_f {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :

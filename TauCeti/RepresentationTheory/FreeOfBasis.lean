@@ -30,6 +30,8 @@ the generator `single i (single h 1)` corresponding to `ρ h (b ⟨i, 1⟩)`
 
 ## Main definitions
 
+* `Representation.ofBasisProd`: the representation in which `G` permutes a given basis indexed by
+  `ι × G`, by multiplication on the second index.
 * `Representation.freeEquivOfBasis`: a basis freely permuted by the action identifies the
   representation with the free representation on the labels.
 * `Representation.unitOfApplyBasisEqSMul`: packages a scalar by which a group element carries one
@@ -47,6 +49,25 @@ noncomputable section
 open Finsupp
 
 namespace Representation
+
+section OfBasis
+
+variable {k G V ι : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+  (b : Module.Basis (ι × G) k V)
+
+/-- The representation of a monoid `G` on a module with a basis `b` indexed by `ι × G`, in which `G`
+permutes the basis by multiplication on the second index. -/
+def ofBasisProd : Representation k G V where
+  toFun g := b.constr k fun p ↦ b (p.1, g * p.2)
+  map_one' := b.ext fun p ↦ by simp
+  map_mul' g h := b.ext fun p ↦ by simp [mul_assoc]
+
+/-- The action of `g` on the basis vector with index `(i, h)`. -/
+@[simp]
+theorem ofBasisProd_basis (g h : G) (i : ι) : ofBasisProd b g (b (i, h)) = b (i, g * h) :=
+  b.constr_basis k _ (i, h)
+
+end OfBasis
 
 section Basis
 

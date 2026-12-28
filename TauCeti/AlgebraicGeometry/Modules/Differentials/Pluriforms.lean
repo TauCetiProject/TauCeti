@@ -147,9 +147,10 @@ functions on `X`. -/
 def pluriformMul (m n : ℕ) :
     pluriformSections R X hE m →ₗ[Γ(X, ⊤)] pluriformSections R X hE n →ₗ[Γ(X, ⊤)]
       pluriformSections R X hE (n + m) :=
-  (TensorProduct.mk Γ(X, ⊤) _ _).compr₂
-    ((TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.appₗ ⊤ ∘ₗ
-      (Functor.LaxMonoidal.μ (sectionsFunctor ⊤) _ _).hom)
+  ((sectionsFunctor ⊤ ⋙ ModuleCat.equivalenceSemimoduleCat.functor).tensorMk
+    (TauCeti.tensorPow (logCanonical R X hE).obj m)
+    (TauCeti.tensorPow (logCanonical R X hE).obj n)).compr₂
+      ((TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.appₗ ⊤)
 
 variable {R X hE}
 
@@ -160,9 +161,8 @@ decomposition. -/
 lemma pluriformMul_apply {m n : ℕ} (s : pluriformSections R X hE m)
     (t : pluriformSections R X hE n) :
     pluriformMul R X hE m n s t = mulTensorPowSections s t := by
-  rw [mulTensorPowSections_def, tmulRight_apply, pluriformMul, LinearMap.compr₂_apply,
-    TensorProduct.mk_apply]
-  exact Hom.appₗ_apply _ _ _
+  rw [mulTensorPowSections_def, tmulRight_eq_tensorMk, pluriformMul]
+  exact (LinearMap.compr₂_apply _ _ s t).trans (Hom.appₗ_apply _ _ _)
 
 end Sections
 

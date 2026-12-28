@@ -47,6 +47,11 @@ On every vertical line the norm of `sinh` attains its minimum on the real axis
 (`Complex.abs_sinh_re_le_norm_sinh`). Its only zero in `|Im z| < π` is the origin
 (`Complex.sinh_ne_zero_of_abs_im_lt_pi`).
 
+The modulus of the complex hyperbolic cosine is comparable to `exp |Re z|`, uniformly on
+horizontal strips that stay away from its zeros: `‖cosh z‖ ≤ exp |Re z|`
+(`Complex.norm_cosh_le_exp_abs_re`), and `(cos y / 2) exp |Re z| ≤ ‖cosh z‖` for `|Im z| ≤ y ≤ π`
+(`Complex.cos_div_two_mul_exp_abs_re_le_norm_cosh`).
+
 Adapted from Otis Chodosh's formalization in
 `ForTauCeti/Analysis/SpecialFunctions/Hyperbolic/Bounds.lean` in
 [ColdingMinicozziTheory][source].
@@ -182,5 +187,28 @@ theorem sinh_ofReal_mul_pi_mul_I_div_ne_zero {x l : ℝ} (h0 : 0 < x) (hx : x < 
     ring
   rw [h, sinh_ofReal_mul_I_ne_zero]
   exact (TauCeti.sin_mul_pi_div_pos h0 hx).ne'
+
+/-- The modulus of `cosh z` is at least that of its real part, `cos (Im z) cosh (Re z)`. -/
+theorem abs_cos_im_mul_cosh_re_le_norm_cosh (z : ℂ) :
+    |Real.cos z.im| * Real.cosh z.re ≤ ‖cosh z‖ := by
+  have h := abs_sin_re_mul_cosh_im_le_norm_sin (π / 2 - z * I)
+  rw [sin_pi_div_two_sub, cos_mul_I] at h
+  simpa [div_re, div_im, add_comm, Real.sin_add_pi_div_two] using h
+
+/-- The modulus of `cosh z` is at most `exp |Re z|`. -/
+theorem norm_cosh_le_exp_abs_re (z : ℂ) : ‖cosh z‖ ≤ Real.exp |z.re| := by
+  simpa [cos_mul_I] using norm_cos_le_exp_abs_im (z * I)
+
+/-- For `|Im z| ≤ y ≤ π`, the modulus of `cosh z` is at least `(cos y / 2) exp |Re z|`. -/
+theorem cos_div_two_mul_exp_abs_re_le_norm_cosh {y : ℝ} (hy : y ≤ π) {z : ℂ}
+    (hz : |z.im| ≤ y) : Real.cos y / 2 * Real.exp |z.re| ≤ ‖cosh z‖ := by
+  refine le_trans ?_ (abs_cos_im_mul_cosh_re_le_norm_cosh z)
+  have hcos : Real.cos y ≤ Real.cos z.im := by
+    rw [← Real.cos_abs z.im]
+    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) hy hz
+  have he := Real.exp_le_two_mul_cosh |z.re|
+  rw [Real.cosh_abs] at he
+  calc _ = Real.cos y * (Real.exp |z.re| / 2) := by ring
+    _ ≤ _ := mul_le_mul (hcos.trans (le_abs_self _)) (by linarith) (by positivity) (abs_nonneg _)
 
 end Complex

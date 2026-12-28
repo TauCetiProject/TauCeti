@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import TauCeti.NumberTheory.Padics.PadicVal.Int
 
 /-!
 # Vanishing and denominators of the `p`-adic valuation of a rational number
@@ -20,6 +21,8 @@ the denominator of a rational number off its valuation.
   exactly when `p` divides neither its numerator nor its denominator.
 * `padicValRat.finite_setOf_ne_zero`: a rational number has nonzero `p`-adic valuation at only
   finitely many primes `p`.
+* `padicValRat.not_isSquare_of_odd`: a rational number of odd `p`-adic valuation is not a square.
+* `padicValRat.natCast_eq_zero_of_lt`: a natural number less than `p` has valuation zero.
 * `padicValRat.prime_pow_eq_zero`: a power of a prime `q` has valuation zero at every prime
   `p ≠ q`.
 * `padicValRat.eq_zero_of_add_eq_one_of_pos` and `padicValRat.eq_of_add_eq_one_of_neg`: if
@@ -34,6 +37,22 @@ the denominator of a rational number off its valuation.
 -/
 
 public section
+
+namespace Nat.Primes
+
+/-- The valuation at `q` as an integer-valued additive homomorphism on rational units. -/
+noncomputable def padicValRatHom (q : Nat.Primes) : Additive ℚˣ →+ ℤ :=
+  AddMonoidHom.mk' (fun u ↦ padicValRat q u.toMul) fun u w ↦ by
+    have : Fact (q : ℕ).Prime := ⟨q.prop⟩
+    simp [padicValRat.mul u.toMul.ne_zero w.toMul.ne_zero]
+
+/-- The homomorphism evaluates to the valuation of the underlying rational number. -/
+@[simp]
+theorem padicValRatHom_apply (q : Nat.Primes) (u : Additive ℚˣ) :
+    q.padicValRatHom u = padicValRat q u.toMul :=
+  (rfl)
+
+end Nat.Primes
 
 namespace padicValRat
 
@@ -63,6 +82,17 @@ theorem finite_setOf_ne_zero (q : ℚ) : {p : Nat.Primes | padicValRat p q ≠ 0
   have : Fact (p : ℕ).Prime := ⟨p.prop⟩
   exact hv ((eq_zero_iff hq).mpr ⟨fun h ↦ hdvd (dvd_mul_of_dvd_left h _),
     fun h ↦ hdvd (dvd_mul_of_dvd_right h _)⟩)
+
+/-- A rational number whose `p`-adic valuation at a prime `p` is odd is not a square. -/
+theorem not_isSquare_of_odd {p : ℕ} [hp : Fact p.Prime] {q : ℚ} (h : Odd (padicValRat p q)) :
+    ¬IsSquare q := fun hq ↦
+  Int.not_even_iff_odd.mpr h ((Rat.isSquare_iff_even_factorization.mp hq).2 p hp.out)
+
+/-- A natural number less than `p` (possibly `0`) has `p`-adic valuation zero. -/
+theorem natCast_eq_zero_of_lt {p m : ℕ} (h : m < p) :
+    padicValRat p (m : ℚ) = 0 := by
+  rw [← Int.cast_natCast, padicValRat.of_int,
+    TauCeti.padicValInt_eq_zero_of_natAbs_lt (by rwa [Int.natAbs_natCast]), Nat.cast_zero]
 
 /-- A power of a prime `q` has `p`-adic valuation zero at every prime `p ≠ q`. -/
 theorem prime_pow_eq_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime) (hpq : p ≠ q) (m : ℕ) :

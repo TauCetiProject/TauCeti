@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.Homeomorph.Lemmas
@@ -25,6 +26,9 @@ Likewise, preimages under an open quotient map commute with `coborder`, so local
 descends along open quotient maps (`IsOpenQuotientMap.isLocallyClosed_preimage_iff`), and so does
 continuity on a set (`IsOpenQuotientMap.continuousOn_comp_iff`).
 
+The disjoint union of the members of an open cover maps to the space by an open quotient map
+(`TauCeti.isOpenQuotientMap_sigma_val_of_isOpen`).
+
 Every homeomorphism is an open quotient map (`IsHomeomorph.isOpenQuotientMap`), and discrete
 topologies descend along coinducing, quotient, and open quotient maps
 (`Topology.IsCoinducing.discreteTopology`, `Topology.IsQuotientMap.discreteTopology`,
@@ -41,7 +45,8 @@ subsets, are again stable under generalization
 `W ⊆ X` preserves openness of the first projection (`IsOpen.isOpenMap_fst_comap`), and the
 quotient of `W` by the restricted equivalence relation is homeomorphic to its image
 `Quotient.mk r '' W` (`IsOpen.quotientComapHomeomorphImage`), without requiring `W` to be
-saturated.
+saturated. The orbit relation of a group acting by homeomorphisms has open projections
+(`TauCeti.MulAction.isOpenMap_fst_orbitRel`).
 -/
 
 public section
@@ -77,6 +82,19 @@ theorem IsOpenQuotientMap.continuousOn_comp_iff (hπ : IsOpenQuotientMap π) {Z 
 /-- A homeomorphism is an open quotient map. -/
 theorem IsHomeomorph.isOpenQuotientMap (hπ : IsHomeomorph π) : IsOpenQuotientMap π :=
   ⟨hπ.surjective, hπ.continuous, hπ.isOpenMap⟩
+
+namespace TauCeti
+
+/-- The map from the disjoint union of the members of an open cover to the space is an open quotient
+map. -/
+theorem isOpenQuotientMap_sigma_val_of_isOpen {ι : Type*} {U : ι → Set X}
+    (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i) :
+    IsOpenQuotientMap fun x : Σ i, U i ↦ (x.2 : X) where
+  surjective x := let ⟨i, hi⟩ := hcover x; ⟨⟨i, x, hi⟩, rfl⟩
+  continuous := continuous_sigma fun _ ↦ continuous_subtypeVal
+  isOpenMap := isOpenMap_sigma.2 fun i ↦ (hU i).isOpenMap_subtypeVal
+
+end TauCeti
 
 /-- A coinducing map out of a discrete space has discrete codomain. -/
 theorem Topology.IsCoinducing.discreteTopology [DiscreteTopology X]
@@ -169,6 +187,16 @@ theorem isOpenQuotientMap_quotientMk_iff (r : Setoid X) :
     fun hs ↦ ⟨Quotient.mk_surjective, continuous_quot_mk, r.isOpenMap_quotientMk_iff.mpr hs⟩⟩
 
 end Setoid
+
+/-- If a group acts on a space by homeomorphisms, the first projection from the graph of the orbit
+relation is open. -/
+@[to_additive TauCeti.AddAction.isOpenMap_fst_orbitRel /-- If an additive group acts on a space by
+homeomorphisms, the first projection from the graph of the orbit relation is open. -/]
+theorem TauCeti.MulAction.isOpenMap_fst_orbitRel (G X : Type*) [Group G] [TopologicalSpace X]
+    [MulAction G X] [ContinuousConstSMul G X] :
+    IsOpenMap fun q : {q : X × X // MulAction.orbitRel G X q.1 q.2} ↦ q.val.1 :=
+  (MulAction.orbitRel G X).isOpenMap_quotientMk_iff.mp
+    MulAction.isOpenQuotientMap_quotientMk.isOpenMap
 
 /-- When the first projection from `{q : X × X // r q.1 q.2}` is generalizing, the saturation of
 every subset `W ⊆ X` that is stable under generalization (for instance, every open subset) is again

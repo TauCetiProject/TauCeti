@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.Topology.LocallyConstant.Fiber
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
 
 /-!
 # The rank of a finite locally free sheaf
@@ -155,17 +156,17 @@ theorem exists_bijective_linearCombination (E : FiniteLocallyFreeSheaf X) (x : X
           fun k ↦ E.obj.presheaf.map i.op (t k)) := by
   obtain ⟨V, hx, σ, hπ, hfin⟩ := E.exists_generatingSections x
   have := Fintype.ofFinite σ.I
-  refine ⟨σ.I, inferInstance, by rw [E.rank_apply_eq_natCard hx σ, Nat.card_eq_fintype_card],
-    V, hx, fun k ↦ (σ.s k).eval (Opposite.op (Over.mk (𝟙 V))), fun W i ↦ ?_⟩
-  have hb := TauCeti.SheafOfModules.bijective_linearCombination_of_isIso (R := X.sheaf.over V)
-    (M := E.obj.over V) σ.s (hs := hπ) (Opposite.op (Over.mk i))
-  have hres (j : σ.I) : (σ.s j).eval (Opposite.op (Over.mk i)) =
-      E.obj.presheaf.map i.op ((σ.s j).eval (Opposite.op (Over.mk (𝟙 V)))) :=
-    (PresheafOfModules.sections_property _ (Over.homMk i : Over.mk i ⟶ Over.mk (𝟙 V)).op).symm
-  have hfun : (fun j ↦ E.obj.presheaf.map i.op ((σ.s j).eval (Opposite.op (Over.mk (𝟙 V))))) =
-      fun j ↦ (σ.s j).eval (Opposite.op (Over.mk i)) := funext fun j ↦ (hres j).symm
-  rw [hfun]
-  exact hb
+  have hs : SheafOfModules.IsLocalBasis (C := X.Opens) (R := X.sheaf) E.obj
+      fun k ↦ E.obj.overSectionsEquiv V (σ.s k) := by
+    refine (SheafOfModules.isIso_freeHomEquiv_symm_overSectionsEquiv_symm_iff (C := X.Opens)
+      (R := X.sheaf) (M := E.obj) (X := V) _).mp ?_
+    simp only [Equiv.symm_apply_apply]
+    exact hπ
+  -- the section modules and restriction maps of a module on a scheme are by definition those of the
+  -- underlying sheaf of modules
+  exact ⟨σ.I, inferInstance, by rw [E.rank_apply_eq_natCard hx σ, Nat.card_eq_fintype_card],
+    V, hx, _, fun W i ↦
+      (SheafOfModules.isLocalBasis_iff (C := X.Opens) (R := X.sheaf)).mp hs i⟩
 
 /-- The characteristic equation of `rank`, for a basis of a module equal to the underlying module
 and with the instance arguments passed explicitly. It is used where the underlying module is only

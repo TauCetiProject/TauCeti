@@ -23,6 +23,10 @@ For two adjunctions, the same holds for the composites. In a recollement with `j
 
 ## Main results
 
+* `CategoryTheory.Adjunction.eq_zero_of_isZero_right_obj`: a morphism `L b ⟶ c` is zero if `R c` is
+  zero.
+* `CategoryTheory.Adjunction.eq_zero_of_isZero_left_obj`: a morphism `b ⟶ R c` is zero if `L b` is
+  zero.
 * `CategoryTheory.Adjunction.isZero_left_obj`: `L b` is zero if `R (L b)` is zero.
 * `CategoryTheory.Adjunction.isZero_right_obj`: `R c` is zero if `L (R c)` is zero.
 * `CategoryTheory.Adjunction.eq_zero_of_isZero_obj`: every morphism `b ⟶ R c` is zero if `L b`
@@ -41,15 +45,25 @@ namespace CategoryTheory.Adjunction
 
 variable {B C : Type*} [Category* B] [Category* C] {L : B ⥤ C} {R : C ⥤ B}
 
+/-- Every morphism from `L b` to an object killed by `R` is zero. -/
+theorem eq_zero_of_isZero_right_obj [HasZeroMorphisms C] (adj : L ⊣ R) {b : B} {c : C}
+    (hc : IsZero (R.obj c)) (f : L.obj b ⟶ c) : f = 0 :=
+  (adj.homEquiv b c).injective (hc.eq_of_tgt _ _)
+
+/-- Every morphism from an object killed by `L` to `R c` is zero. -/
+theorem eq_zero_of_isZero_left_obj [HasZeroMorphisms B] (adj : L ⊣ R) {b : B} {c : C}
+    (hb : IsZero (L.obj b)) (f : b ⟶ R.obj c) : f = 0 :=
+  (adj.homEquiv b c).symm.injective (hb.eq_of_src _ _)
+
 /-- For an adjunction `L ⊣ R`, the object `L b` is zero if `R (L b)` is zero. -/
 theorem isZero_left_obj [HasZeroMorphisms C] (adj : L ⊣ R) (b : B)
     (h : IsZero (R.obj (L.obj b))) : IsZero (L.obj b) :=
-  (IsZero.iff_id_eq_zero _).2 ((adj.homEquiv b (L.obj b)).injective (h.eq_of_tgt _ _))
+  (IsZero.iff_id_eq_zero _).2 (adj.eq_zero_of_isZero_right_obj h _)
 
 /-- For an adjunction `L ⊣ R`, the object `R c` is zero if `L (R c)` is zero. -/
 theorem isZero_right_obj [HasZeroMorphisms B] (adj : L ⊣ R) (c : C)
     (h : IsZero (L.obj (R.obj c))) : IsZero (R.obj c) :=
-  (IsZero.iff_id_eq_zero _).2 ((adj.homEquiv (R.obj c) c).symm.injective (h.eq_of_src _ _))
+  (IsZero.iff_id_eq_zero _).2 (adj.eq_zero_of_isZero_left_obj h _)
 
 /-- For an adjunction `L ⊣ R`, every morphism `b ⟶ R c` is zero if `L b` is zero: it corresponds
 to a morphism `L b ⟶ c`, which factors through `L` applied to `0 : b ⟶ b`. -/

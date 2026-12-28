@@ -67,6 +67,9 @@ stabilizer of a short element then corresponds to the centralizer of a short inv
   `TauCeti.BinaryGolay.leechModTwoHom_conwayAut_apply`: an automorphism above `Co₁` induces on
   `Λ / 2Λ` the action of the element of `Co₁` below it, so the homomorphism from `Q_x` onto
   `Λ / 2Λ` is equivariant.
+* `TauCeti.BinaryGolay.conwayAutHom_eq_iff_forall_ofLoop_and_forall_ofForm`: the element of
+  `Co₁` below an automorphism is determined by the images of the generators `x_d` and `x_δ` of
+  `Q_x`.
 * `TauCeti.BinaryGolay.conwayAutHom_surjective`, `TauCeti.BinaryGolay.ker_conwayAutHom`: the
   homomorphism to `Co₁` is onto, with kernel the inner automorphisms
   (`TauCeti.BinaryGolay.range_conj_le_conwayAut`, `TauCeti.BinaryGolay.conwayAutHom_eq_one_iff`).
@@ -191,6 +194,28 @@ theorem leechModTwoHom_conwayAut_apply (α : conwayAut θ) (x : DiagonalExtensio
     leechModTwoHom θ ((α : MulAut (DiagonalExtension θ)) x) =
       .ofAdd (conwayAutHom θ α • (leechModTwoHom θ x).toAdd) :=
   conwayAutHom_eq_iff.mp rfl x
+
+/-- **The element of `Co₁` below an automorphism of `Q_x` is determined on the generators `x_d`
+and `x_δ`**: an automorphism `α` above `Co₁` is above `g` exactly when the image of `α x_d` in the
+Leech lattice modulo two is `g` applied to the class of `λ_d`, for every element `x_d` of the
+loop, and the image of `α x_δ` is `g` applied to the image of `δ`, for every linear form `δ` on
+the Golay code. -/
+theorem conwayAutHom_eq_iff_forall_ofLoop_and_forall_ofForm {α : conwayAut θ} {g : Co1} :
+    conwayAutHom θ α = g ↔
+      (∀ x : CodeLoop θ,
+        leechModTwoHom θ ((α : MulAut (DiagonalExtension θ)) (DiagonalExtension.ofLoop x)) =
+          .ofAdd (g • (Submodule.Quotient.mk (leechGolayVector x.word) :
+            QuotSMulTop (2 : ℤ) leechLattice))) ∧
+      ∀ χ : Multiplicative (Module.Dual (ZMod 2) code),
+        leechModTwoHom θ ((α : MulAut (DiagonalExtension θ)) (DiagonalExtension.ofForm θ χ)) =
+          .ofAdd (g • leechCocodeMap χ.toAdd) := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ conwayAutHom_eq_iff.mpr fun x ↦ ?_⟩
+  · subst h
+    exact ⟨fun x ↦ by simp, fun χ ↦ by simp⟩
+  · -- Every element of `Q_x` is a product `x_d x_δ`.
+    rw [← DiagonalExtension.ofLoop_loop_mul_ofForm_form x]
+    simp only [map_mul, h₁, h₂]
+    simp [smul_add]
 
 variable (θ) in
 /-- **Every element of `Co₁` is below an automorphism of `Q_x`**: the homomorphism

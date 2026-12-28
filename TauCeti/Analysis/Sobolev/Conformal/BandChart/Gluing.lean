@@ -358,14 +358,6 @@ private theorem endSplice_apply (Tr : CylinderSobolev.W1p V p →L[ℝ] E) (R : 
         (Q₁ η).2, (Q₂ (ha.endSpliceRhs R M' ι₁ Q₁ η)).2) :=
   (rfl)
 
-/-- A bound of a norm almost everywhere on the strip, which has positive measure, is
-nonnegative. -/
-private theorem nonneg_of_ae_norm_le_stripMeasure {F : Type*} [SeminormedAddCommGroup F]
-    {f : ℝ × ℝ → F} {C : ℝ} (h : ∀ᵐ ζ ∂stripMeasure, ‖f ζ‖ ≤ C) : 0 ≤ C := by
-  have : NeZero stripMeasure := ⟨by simp [Measure.restrict_eq_zero, Measure.volume_eq_prod]⟩
-  obtain ⟨ζ, hζ⟩ := h.exists
-  exact (norm_nonneg _).trans hζ
-
 /-- The right-hand side handed to the cylinder is bounded by `(1 + (B' + Kι) K₁) ‖η‖`. -/
 private theorem norm_endSpliceRhs_le {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W}
     {B' : ℝ} (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')

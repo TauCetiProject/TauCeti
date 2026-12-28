@@ -233,17 +233,19 @@ theorem IsNPositive.le_multiplicativeDomain_of_forall_map_eq (hφ : IsNPositive 
     hS _ (S.mul_mem hs hs')]
   exact ⟨rfl, rfl⟩
 
-/-- A unital `2`-positive map fixing a star subalgebra pointwise is a left module map over it. -/
-theorem IsNPositive.map_mul_left_of_forall_map_eq (hφ : IsNPositive 2 φ) (h1 : φ 1 = 1)
+/-- A `2`-positive map fixing a unital star subalgebra pointwise is a left module map over it. -/
+theorem IsNPositive.map_mul_left_of_forall_map_eq (hφ : IsNPositive 2 φ)
     (hS : ∀ s ∈ S, φ s = s) {s : A} (hs : s ∈ S)
     (a : A) : φ (s * a) = s * φ a := by
+  have h1 : φ 1 = 1 := hS 1 S.one_mem
   rw [hφ.map_mul_of_mem_multiplicativeDomain_left h1
     (hφ.le_multiplicativeDomain_of_forall_map_eq h1 hS hs), hS s hs]
 
-/-- A unital `2`-positive map fixing a star subalgebra pointwise is a right module map over it. -/
-theorem IsNPositive.map_mul_right_of_forall_map_eq (hφ : IsNPositive 2 φ) (h1 : φ 1 = 1)
+/-- A `2`-positive map fixing a unital star subalgebra pointwise is a right module map over it. -/
+theorem IsNPositive.map_mul_right_of_forall_map_eq (hφ : IsNPositive 2 φ)
     (hS : ∀ s ∈ S, φ s = s) {s : A} (hs : s ∈ S)
     (a : A) : φ (a * s) = φ a * s := by
+  have h1 : φ 1 = 1 := hS 1 S.one_mem
   rw [hφ.map_mul_of_mem_multiplicativeDomain_right h1
     (hφ.le_multiplicativeDomain_of_forall_map_eq h1 hS hs), hS s hs]
 

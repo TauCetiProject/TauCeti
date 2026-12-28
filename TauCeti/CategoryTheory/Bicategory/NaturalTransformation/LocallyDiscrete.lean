@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import TauCeti.CategoryTheory.Products.Basic
 
 import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Adjunction
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # Pulling back pseudofunctors along naturally isomorphic functors
@@ -45,7 +46,8 @@ systems.
   transformation of functors into the indexing category;
 * `CategoryTheory.Pseudofunctor.mapNatTransId`, `CategoryTheory.Pseudofunctor.mapNatTransComp`:
   its compatibility with identities and composites, and
-  `CategoryTheory.Pseudofunctor.mapNatTransComp'` for a composite known up to equality;
+  `CategoryTheory.Pseudofunctor.mapNatTransId'`, `CategoryTheory.Pseudofunctor.mapNatTransComp'`
+  for an identity or a composite known up to equality;
 * `CategoryTheory.Pseudofunctor.mapNatIso`: the equivalence of pullbacks induced by a natural
   isomorphism;
 * `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`,
@@ -129,12 +131,32 @@ lemma mapNatTrans_naturality {f g : Γ ⥤ Λ} (α : f ⟶ g) {x y : LocallyDisc
     (F.mapNatTrans α).naturality φ = F.isoMapOfCommSq (CommSq.mk (α.naturality φ.as)).toLoc :=
   (rfl)
 
+/-- The strong transformation induced by `α`, where `α = 𝟙 f`, is isomorphic to the identity
+strong transformation, by the unit comparisons of `F`. -/
+def mapNatTransId' {f : Γ ⥤ Λ} (α : f ⟶ f) (hα : α = 𝟙 f) :
+    F.mapNatTrans α ≅ 𝟙 (f.toPseudofunctor.comp F) :=
+  isoMk (fun x ↦ F.mapId' (α.app x.as).toLoc (by simp [hα]))
+    (fun φ ↦ (F.isoMapOfCommSq_hom_whiskerRight_mapId'
+      (CommSq.mk (α.naturality φ.as)).toLoc _ _).symm)
+
+@[simp]
+lemma mapNatTransId'_hom_as_app {f : Γ ⥤ Λ} (α : f ⟶ f) (hα : α = 𝟙 f)
+    (x : LocallyDiscrete Γ) :
+    (F.mapNatTransId' α hα).hom.as.app x =
+      (F.mapId' (α.app x.as).toLoc (by simp [hα])).hom :=
+  (rfl)
+
+@[simp]
+lemma mapNatTransId'_inv_as_app {f : Γ ⥤ Λ} (α : f ⟶ f) (hα : α = 𝟙 f)
+    (x : LocallyDiscrete Γ) :
+    (F.mapNatTransId' α hα).inv.as.app x =
+      (F.mapId' (α.app x.as).toLoc (by simp [hα])).inv :=
+  (rfl)
+
 /-- The strong transformation induced by the identity natural transformation of `f` is
 isomorphic to the identity strong transformation, by the unit comparisons of `F`. -/
 def mapNatTransId (f : Γ ⥤ Λ) : F.mapNatTrans (𝟙 f) ≅ 𝟙 (f.toPseudofunctor.comp F) :=
-  isoMk (fun x ↦ F.mapId' ((𝟙 f : f ⟶ f).app x.as).toLoc (by simp))
-    (fun φ ↦ (F.isoMapOfCommSq_hom_whiskerRight_mapId'
-      (CommSq.mk ((𝟙 f : f ⟶ f).naturality φ.as)).toLoc _ _).symm)
+  F.mapNatTransId' (𝟙 f) rfl
 
 @[simp]
 lemma mapNatTransId_hom_as_app (f : Γ ⥤ Λ) (x : LocallyDiscrete Γ) :
@@ -372,6 +394,65 @@ def pullbackCompInv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' �
     rw [toPseudofunctor_comp_comp_mapComp]
     exact (StrongTrans.id
       (f.toPseudofunctor.comp (g.toPseudofunctor.comp F))).naturality_comp φ ψ
+
+section Cat
+
+universe v₅ u₅
+
+variable (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ Cat.{v₅, u₅})
+  {G : LocallyDiscrete Γ ⥤ᵖ Cat.{v₅, u₅}}
+
+/-- The naturality isomorphisms of `pullbackCompHom`, for pseudofunctors into `Cat`, have identity
+components. -/
+lemma pullbackCompHom_naturality_hom_app {x y : LocallyDiscrete Γ} (φ : x ⟶ y)
+    (Y : F.obj ⟨g.obj (f.obj x.as)⟩) :
+    ((pullbackCompHom f g F).naturality φ).hom.toNatTrans.app Y =
+      𝟙 ((F.map (g.map (f.map φ.as)).toLoc).toFunctor.obj Y) :=
+  -- The isomorphism is a composite of unitors, whose components in `Cat` are identities by
+  -- definition.
+  Category.id_comp (𝟙 _)
+
+/-- Composing with `pullbackCompHom` does not change the naturality isomorphisms of a strong
+transformation into `Cat`: the components of `pullbackCompHom`, and of its naturality isomorphisms,
+are identities. -/
+@[simp]
+lemma pullbackCompHom_comp_naturality (θ : f.toPseudofunctor.comp (g.toPseudofunctor.comp F) ⟶ G)
+    {x y : LocallyDiscrete Γ} (φ : x ⟶ y) :
+    (pullbackCompHom f g F ≫ θ).naturality φ = θ.naturality φ := by
+  ext Y
+  refine (StrongTrans.comp_naturality_hom_app (pullbackCompHom f g F) θ φ Y).trans ?_
+  -- The objects are written through the components `𝟙 _` of `pullbackCompHom`, so the lemmas are
+  -- applied as terms.
+  exact (congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map
+    (pullbackCompHom_naturality_hom_app f g F φ Y)).trans ((θ.app y).toFunctor.map_id _))).trans
+      (Category.id_comp _)
+
+/-- The naturality isomorphisms of `pullbackCompInv`, for pseudofunctors into `Cat`, have identity
+components. -/
+lemma pullbackCompInv_naturality_hom_app {x y : LocallyDiscrete Γ} (φ : x ⟶ y)
+    (Y : F.obj ⟨g.obj (f.obj x.as)⟩) :
+    ((pullbackCompInv f g F).naturality φ).hom.toNatTrans.app Y =
+      𝟙 ((F.map (g.map (f.map φ.as)).toLoc).toFunctor.obj Y) :=
+  -- The isomorphism is a composite of unitors, whose components in `Cat` are identities by
+  -- definition.
+  Category.id_comp (𝟙 _)
+
+/-- Composing with `pullbackCompInv` does not change the naturality isomorphisms of a strong
+transformation into `Cat`: the components of `pullbackCompInv`, and of its naturality isomorphisms,
+are identities. -/
+@[simp]
+lemma pullbackCompInv_comp_naturality (θ : (f ⋙ g).toPseudofunctor.comp F ⟶ G)
+    {x y : LocallyDiscrete Γ} (φ : x ⟶ y) :
+    (pullbackCompInv f g F ≫ θ).naturality φ = θ.naturality φ := by
+  ext Y
+  refine (StrongTrans.comp_naturality_hom_app (pullbackCompInv f g F) θ φ Y).trans ?_
+  -- The objects are written through the components `𝟙 _` of `pullbackCompInv`, so the lemmas are
+  -- applied as terms.
+  exact (congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map
+    (pullbackCompInv_naturality_hom_app f g F φ Y)).trans ((θ.app y).toFunctor.map_id _))).trans
+      (Category.id_comp _)
+
+end Cat
 
 /-- The adjoint equivalence between the pullback along `f ⋙ g` and the pullback along `g` and then
 along `f`, with `1`-morphisms `pullbackCompHom` and `pullbackCompInv`. -/

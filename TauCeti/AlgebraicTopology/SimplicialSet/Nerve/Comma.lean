@@ -9,7 +9,10 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Coslice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
+public import TauCeti.CategoryTheory.Comma.Pullback
 public import TauCeti.CategoryTheory.Comma.StructuredArrow.Pullback
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Nerves of comma categories
@@ -23,6 +26,11 @@ The pullback square is obtained from `StructuredArrow.isPullback_proj_pre` by
 Mathlib's nerve adjunction, using `CategoryTheory.nerve.cosliceIso` to identify
 the nerve of the undercategory with the simplicial coslice.
 
+For arbitrary functors `L : A ⥤ T` and `R : B ⥤ T` and a string `G` of `n` composable arrows of
+`B`, viewed as a functor from the linear order `Fin (n + 1)`, the pullback of the nerve of
+`Comma L R` along the simplex `Δ[n] ⟶ nerve B` given by `G` is the nerve of `Comma L (G ⋙ R)`
+(`CategoryTheory.Comma.isPullback_nerveMap_preRight`).
+
 ## References
 
 * J. Lurie, *Higher Topos Theory*, §§1.2.9, 4.3.2–4.3.3 and Theorem 4.1.3.1.
@@ -30,9 +38,9 @@ the nerve of the undercategory with the simplicial coslice.
 
 public section
 
-universe u
+universe v u w
 
-open SSet CategoryTheory Limits Simplicial
+open SSet CategoryTheory Limits Opposite Simplicial
 
 namespace CategoryTheory.Functor
 
@@ -80,3 +88,34 @@ lemma nerveCommaIso_hom_toCoslice (F : C ⥤ D) (b : D) :
   (F.isPullback_nerveMap_structuredArrow_coslice b).isoIsPullback_hom_snd _ _ _
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Comma
+
+variable {A B : Type (max u v)} {T : Type w} [Category.{v} A] [Category.{v} B] [Category.{v} T]
+
+/-- The pullback of the nerve of `Comma L R` along the simplex of the nerve of `B` given by a string
+`G` of composable arrows is the nerve of `Comma L (G ⋙ R)`. -/
+theorem isPullback_nerveMap_preRight (L : A ⥤ T) (R : B ⥤ T) {n : ℕ} (G : ComposableArrows B n) :
+    IsPullback (nerveMap (preRight L G R)) (nerve.toStdSimplex (snd L (G ⋙ R)))
+      (nerveMap (snd L R)) ((SSet.yonedaEquiv (X := nerve B)).symm G) := by
+  -- The maps of nerves act on a string by definition as the composition with a functor, so the
+  -- conditions on simplices are equations of functors.
+  have w : nerveMap (preRight L G R) ≫ nerveMap (snd L R) =
+      nerve.toStdSimplex (snd L (G ⋙ R)) ≫ (SSet.yonedaEquiv (X := nerve B)).symm G := by
+    rw [nerve.toStdSimplex_comp_yonedaEquiv_symm, ← Functor.nerveMap_comp]
+    -- The functors `preRight L G R ⋙ snd L R` and `snd L (G ⋙ R) ⋙ G` are equal by definition.
+    rfl
+  refine .of_forall_isPullback_app fun ⟨m⟩ ↦ ?_
+  induction m using SimplexCategory.rec with | _ m
+  refine (Types.isPullback_iff _ _ _ _).2
+    ⟨NatTrans.congr_app w _, fun s t h ↦ ?_, fun s t h ↦ ?_⟩
+  · refine functor_ext_of_comp_preRight h.1
+      (Functor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _)
+    exact (nerve.toStdSimplex_app_apply _ s i).symm.trans
+      ((DFunLike.congr_fun h.2 i).trans (nerve.toStdSimplex_app_apply _ t i))
+  · obtain ⟨F, hF, hF'⟩ := exists_comp_preRight_eq_and_comp_snd_eq s
+      (SimplexCategory.toCat.map (stdSimplex.objEquiv t)).toFunctor h
+    refine ⟨F, hF, stdSimplex.ext _ _ fun i ↦ ?_⟩
+    exact (nerve.toStdSimplex_app_apply _ _ i).trans (Functor.congr_obj hF' i)
+
+end CategoryTheory.Comma

@@ -15,6 +15,11 @@ Starting with a normed space `E`, `QiuIterate p q E n` applies the operation
 this space with a finite ℓᵖ sum, for norm exponents at least one, with distortion at most
 `2 ^ (n * |1 / p.toReal - 1 / q.toReal|)`.
 
+The linear equivalence `TauCeti.QiuIterate.leafEquiv` describes an iterate by its values at the
+`4 ^ n` leaves of the coordinate tree, and the mixed norm is monotone in the norms of those
+values. For a scalar fibre this gives the coordinate basis `TauCeti.QiuIterate.basis`, which is
+1-unconditional; its Stein constant bounds the upper randomized UMD constant from below.
+
 ## References
 
 * Y. Qiu, *On the UMD constants for a class of iterated L^p(L^q) spaces*,
@@ -56,6 +61,18 @@ instance instNormedSpace {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup
     inferInstanceAs (NormedSpace 𝕜
       (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
 
+/-- Compatible scalar actions on the fibre remain compatible on every iterate; for instance
+the real and complex actions on a complex fibre. -/
+instance instIsScalarTower {R 𝕜 E : Type*} [NormedField R] [NormedField 𝕜] [SMul R 𝕜]
+    [NormedAddCommGroup E] [NormedSpace R E] [NormedSpace 𝕜 E] [IsScalarTower R 𝕜 E]
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
+    (n : ℕ) → IsScalarTower R 𝕜 (QiuIterate p q E n)
+  | 0 => inferInstanceAs (IsScalarTower R 𝕜 E)
+  | n + 1 =>
+    letI : IsScalarTower R 𝕜 (QiuIterate p q E n) := instIsScalarTower n
+    inferInstanceAs (IsScalarTower R 𝕜
+      (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
+
 instance instCompleteSpace {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
     [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
     (n : ℕ) → CompleteSpace (QiuIterate p q E n)
@@ -88,6 +105,13 @@ instance (n : ℕ) : Fintype (Index n) := by
   | succ n ih =>
     letI := ih
     exact inferInstanceAs (Fintype (Σ _ : Fin 2, Σ _ : Fin 2, Index n))
+
+instance (n : ℕ) : DecidableEq (Index n) := by
+  induction n with
+  | zero => exact inferInstanceAs (DecidableEq PUnit)
+  | succ n ih =>
+    letI := ih
+    exact inferInstanceAs (DecidableEq (Σ _ : Fin 2, Σ _ : Fin 2, Index n))
 
 /-- The depth-`n` coordinate tree has exactly `4 ^ n` leaves. -/
 @[simp] theorem card_index (n : ℕ) : Fintype.card (Index n) = 4 ^ n := by
@@ -230,6 +254,111 @@ theorem diagonalIsometry_symm_zero_apply (x : PiLp p (fun _ : Index 0 ↦ E)) :
   rw [LinearIsometryEquiv.apply_symm_apply]
   ext k
   rw [← diagonalIsometry_succ_apply, LinearIsometryEquiv.apply_symm_apply]
+
+/-! ### Leaf coordinates -/
+
+/-- An iterate of depth `n` is the space of families indexed by the `4 ^ n` leaves of the
+coordinate tree, with the iterated mixed norm. This linear equivalence places the value at
+each leaf; it is the inverse flattening `diagonalIsometry` followed by the inverse
+identification `diagonalEquiv`. -/
+def leafEquiv (n : ℕ) : (Index n → E) ≃ₗ[𝕜] QiuIterate p q E n :=
+  (WithLp.linearEquiv p 𝕜 (Index n → E)).symm ≪≫ₗ
+    (diagonalIsometry (p := p) 𝕜 E n).symm.toLinearEquiv ≪≫ₗ
+      (diagonalEquiv (p := p) (q := q) 𝕜 E n).symm
+
+/-- At depth zero the only leaf is the whole space. -/
+-- The simpNF linter rejects this depth-zero form as an inapplicable simp rule.
+theorem leafEquiv_zero_apply (y : Index 0 → E) :
+    leafEquiv (p := p) (q := q) 𝕜 E 0 y = y PUnit.unit := by
+  simp only [leafEquiv, LinearEquiv.trans_apply, diagonalEquiv_zero, LinearEquiv.refl_symm,
+    LinearEquiv.refl_apply, LinearIsometryEquiv.coe_toLinearEquiv, WithLp.coe_symm_linearEquiv]
+  exact diagonalIsometry_symm_zero_apply 𝕜 E _
+
+/-- Each of the four subblocks of an iterate collects the leaves below it. -/
+@[simp] theorem leafEquiv_succ_apply (n : ℕ) (y : Index (n + 1) → E) (i j : Fin 2) :
+    leafEquiv (p := p) (q := q) 𝕜 E (n + 1) y i j =
+      leafEquiv (p := p) (q := q) 𝕜 E n fun k ↦ y ⟨i, j, k⟩ := by
+  simp only [leafEquiv, LinearEquiv.trans_apply, LinearIsometryEquiv.coe_toLinearEquiv,
+    WithLp.coe_symm_linearEquiv]
+  exact (diagonalEquiv_symm_succ_apply 𝕜 E n _ i j).trans
+    (congrArg _ (diagonalIsometry_symm_succ_apply 𝕜 E n _ i j))
+
+/-- At depth zero the leaf coordinate of an iterate is the iterate itself. -/
+-- The simpNF linter rejects depth-zero forms as inapplicable simp rules.
+theorem leafEquiv_symm_zero_apply (x : QiuIterate p q E 0) (k : Index 0) :
+    (leafEquiv (p := p) (q := q) 𝕜 E 0).symm x k = x :=
+  congrFun ((LinearEquiv.symm_apply_eq _).2 (leafEquiv_zero_apply 𝕜 E fun _ ↦ x).symm) k
+
+/-- The leaf coordinates below a subblock are the leaf coordinates of that subblock. -/
+-- The simpNF linter rejects this sigma-pattern form as an inapplicable simp rule.
+theorem leafEquiv_symm_succ_apply (n : ℕ) (x : QiuIterate p q E (n + 1)) (i j : Fin 2)
+    (k : Index n) :
+    (leafEquiv (p := p) (q := q) 𝕜 E (n + 1)).symm x ⟨i, j, k⟩ =
+      (leafEquiv (p := p) (q := q) 𝕜 E n).symm (x i j) k := by
+  obtain ⟨y, rfl⟩ := (leafEquiv (p := p) (q := q) 𝕜 E (n + 1)).surjective x
+  rw [LinearEquiv.symm_apply_apply, leafEquiv_succ_apply, LinearEquiv.symm_apply_apply]
+
+variable {𝕜 E} in
+/-- The iterated mixed norm is monotone in the norms of the leaf values, even across different
+fibres and scalar fields. -/
+theorem norm_leafEquiv_mono {𝕜' F : Type*} [NormedField 𝕜'] [NormedAddCommGroup F]
+    [NormedSpace 𝕜' F] {n : ℕ} {y : Index n → E} {z : Index n → F}
+    (h : ∀ k, ‖y k‖ ≤ ‖z k‖) :
+    ‖leafEquiv (p := p) (q := q) 𝕜 E n y‖ ≤ ‖leafEquiv (p := p) (q := q) 𝕜' F n z‖ := by
+  induction n with
+  | zero =>
+    rw [leafEquiv_zero_apply, leafEquiv_zero_apply]
+    exact h PUnit.unit
+  | succ n ih =>
+    refine PiLp.norm_mono fun i ↦ PiLp.norm_mono fun j ↦ ?_
+    rw [leafEquiv_succ_apply, leafEquiv_succ_apply]
+    exact ih fun k ↦ h ⟨i, j, k⟩
+
+variable {𝕜 E} in
+/-- The iterated mixed norm of a family of leaf values depends only on the norms of those
+values, even across different fibres and scalar fields. -/
+theorem norm_leafEquiv_congr {𝕜' F : Type*} [NormedField 𝕜'] [NormedAddCommGroup F]
+    [NormedSpace 𝕜' F] {n : ℕ} {y : Index n → E} {z : Index n → F}
+    (h : ∀ k, ‖y k‖ = ‖z k‖) :
+    ‖leafEquiv (p := p) (q := q) 𝕜 E n y‖ = ‖leafEquiv (p := p) (q := q) 𝕜' F n z‖ :=
+  le_antisymm (norm_leafEquiv_mono fun k ↦ (h k).le) (norm_leafEquiv_mono fun k ↦ (h k).ge)
+
+/-- The coordinate basis of an iterate of the scalar field, indexed by the leaves of the
+coordinate tree. -/
+def basis (n : ℕ) : Module.Basis (Index n) 𝕜 (QiuIterate p q 𝕜 n) :=
+  .ofEquivFun (leafEquiv 𝕜 𝕜 n).symm
+
+/-- Each basis vector has a single nonzero leaf, equal to one. -/
+theorem basis_apply (n : ℕ) (k : Index n) :
+    basis (p := p) (q := q) 𝕜 n k = leafEquiv (p := p) (q := q) 𝕜 𝕜 n (Pi.single k 1) := by
+  simp [basis, Module.Basis.coe_ofEquivFun]
+
+/-- The coordinates of a vector in the basis are its leaf values. -/
+@[simp] theorem basis_repr_apply (n : ℕ) (x : QiuIterate p q 𝕜 n) (k : Index n) :
+    (basis (p := p) (q := q) 𝕜 n).repr x k = (leafEquiv (p := p) (q := q) 𝕜 𝕜 n).symm x k :=
+  Module.Basis.ofEquivFun_repr_apply _ x k
+
+/-- A combination of basis vectors has the coefficients as its leaf values. -/
+@[simp] theorem sum_smul_basis (n : ℕ) (c : Index n → 𝕜) :
+    ∑ k, c k • basis (p := p) (q := q) 𝕜 n k = leafEquiv (p := p) (q := q) 𝕜 𝕜 n c := by
+  rw [← Module.Basis.equivFun_symm_apply, basis, Module.Basis.equivFun_ofEquivFun,
+    LinearEquiv.symm_symm]
+
+variable {𝕜} in
+/-- The coordinate basis of an iterate is 1-unconditional: changing the signs of the
+coefficients does not change the norm of a finite combination. -/
+theorem norm_sum_units_smul_smul_basis (n : ℕ) (s : Finset (Index n)) (c : Index n → 𝕜)
+    (ε : Index n → ℤˣ) :
+    ‖∑ k ∈ s, ε k • c k • basis (p := p) (q := q) 𝕜 n k‖ =
+      ‖∑ k ∈ s, c k • basis (p := p) (q := q) 𝕜 n k‖ := by
+  have hs (d : Index n → 𝕜) : ∑ k ∈ s, d k • basis (p := p) (q := q) 𝕜 n k =
+      ∑ k, (if k ∈ s then d k else 0) • basis (p := p) (q := q) 𝕜 n k := by
+    simp [ite_smul, Finset.sum_ite_mem]
+  simp_rw [← smul_assoc, hs, sum_smul_basis]
+  refine norm_leafEquiv_congr fun k ↦ ?_
+  split_ifs
+  · rcases Int.units_eq_one_or (ε k) with h | h <;> simp [h]
+  · rfl
 
 end QiuIterate
 end TauCeti

@@ -95,6 +95,9 @@ of `-f`. That complex is the twisted complex of the cocycle of `negTwistingChain
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negMorseTwistingChainSystem`: the
   Barraud–Cornea cocycle of `negMorseTwistingChainSystem` is the regraded cocycle of
   `negTwistingChainSystem`.
+* `TauCeti.IsAdaptedPseudoGradient.zeroEquiv_negMorseTwistingChainSystem_chain`: in index
+  difference one, its `0`-chains count the trajectories of `X`, run backwards, with the opposite
+  coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexXEquiv_dgMorseComplexNegIso_hom_f_apply`:
   in degree `k`, `dgMorseComplexNegIso` is the identity of the coefficients times `(-1)^(n k)`.
 * `TauCeti.IsAdaptedPseudoGradient.isRepresentingChain_negTwistingChainSystem_chain`: its chains
@@ -280,6 +283,29 @@ noncomputable abbrev negBarraudCorneaCocycle
       Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
     (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
     (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)
+
+/-- **The `0`-chains of the backward chain system**: in index difference one, the coefficient of a
+trajectory of `X`, run backwards, is minus its coefficient in `S`. -/
+theorem zeroEquiv_negMorseTwistingChainSystem_chain
+    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+    {q p : criticalPoints 𝓘(ℝ, E) (-f)}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
+      manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1)
+    (w : hX.morseBrokenTrajectorySpace c (Set.equivOfEq criticalPoints_neg p)
+      (Set.equivOfEq criticalPoints_neg q)) :
+    NormalizedCubicalChain.zeroEquiv _ R ((hX.negMorseTwistingChainSystem hf hc S).chain q p 0)
+        (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c (Set.equivOfEq criticalPoints_neg p)
+          (Set.equivOfEq criticalPoints_neg q) w) =
+      -NormalizedCubicalChain.zeroEquiv _ R (S.chain (Set.equivOfEq criticalPoints_neg p)
+        (Set.equivOfEq criticalPoints_neg q) 0) w := by
+  have hind : (manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) : ℤ) =
+      manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1 := by
+    rw [hpq, Nat.cast_add_one]
+  rw [negMorseTwistingChainSystem_chain, negTwistingChainSystem_chain]
+  -- The trajectory spaces of `-X` at the points of `f` and of `-f` agree.
+  refine (zeroEquiv_cubicalChainSumMap_apply_of_injective (Homeomorph.injective _) _ w).trans ?_
+  rw [S.reverse_chain_zero hind, map_neg, neg_apply]
 
 /-- **The Barraud–Cornea cocycle of `negMorseTwistingChainSystem`** is the Barraud–Cornea cocycle of
 `negTwistingChainSystem`, regraded by the dimension of `M`: the two chain systems have the same

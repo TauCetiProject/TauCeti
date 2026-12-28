@@ -158,8 +158,8 @@ private theorem exists_equivariantIndex_eq_and_regular
         u),
     fun u v huv ↦ ContMDiffSection.toLp_injective 2 μ (by rw [← hi, huv, hi]),
     fun x h hx ↦ ?_, fun g u v ↦ ?_⟩
-  · obtain ⟨u, hu⟩ := hPe.exists_toLp_eq_of_sectionChartSobolevRealization_eq_toLp hμ he ψ t ρ hρ b
-      hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hP
+  · obtain ⟨u, -, hu⟩ := hPe.exists_toLp_eq_of_sectionChartSobolevRealization_eq_toLp hμ he ψ t ρ hρ
+      b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hP
       ((R.graphSnd_apply_eq_apply_toGraphSpace_symm x).symm.trans ((hsnd x).symm.trans hx))
     exact ⟨u, R.toGraphSpace.eq_symm_apply.1 (Subtype.ext hu)⟩
   · rw [← Φ.toLp_eq_lpSectionRepresentation_toLp_iff hμG (p := 2) (hΦ g u), ← hi, ← hi,

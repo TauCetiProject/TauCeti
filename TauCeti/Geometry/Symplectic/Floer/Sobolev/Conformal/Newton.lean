@@ -130,7 +130,7 @@ theorem exists_mem_range_norm_le_add_floerConformalSection_eq_zero (hρ : HasBou
     ∃ x ∈ range Q, ‖x‖ ≤ 2 * ‖Q‖ * ‖c‖ ∧
       c + ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x = 0 := by
   rw [← quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt] at hQ
+    hJC hJ'K hG'K (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) (.of_forall hKt)] at hQ
   simp only [floerConformalSection_def]
   exact exists_mem_range_norm_le_add_quasilinearSection_eq_zero
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)
@@ -162,7 +162,7 @@ theorem eq_of_add_floerConformalSection_eq_zero (hρ : HasBoundedGeometry U ρ) 
     (hyQ : y ∈ range Q)
     (hyc : c + ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w y = 0) : x = y := by
   rw [← quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt] at hQ
+    hJC hJ'K hG'K (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) (.of_forall hKt)] at hQ
   rw [floerConformalSection_def] at hxc hyc
   exact eq_of_add_quasilinearSection_eq_zero (fst_ae_eq_continuousValue hρ hp hpt)
     (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hJ'c hG'c hw
@@ -197,7 +197,7 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le
       (fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w) x).comp Q' =
         ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ 2 * ‖Q‖ := by
   rw [← quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt] at hQ
+    hJC hJ'K hG'K (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) (.of_forall hKt)] at hQ
   -- `J` is `K`-Lipschitz in `y`, as its derivative is bounded by `K`.
   have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
     lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
@@ -323,7 +323,7 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add (hρ : Has
     (by rw [← floerConformalSection_def]; exact neg_add_cancel _)
     (by rw [← floerConformalSection_def, hS]; exact neg_add_cancel _)
   rwa [quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt] at h
+    hJC hJ'K hG'K (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) (.of_forall hKt)] at h
 
 /-- **A Floer solution near an approximate solution with a prescribed kernel component, for a
 conformal metric.** Under the hypotheses of
@@ -366,7 +366,7 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq (hρ : HasBoun
     lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)
   -- `D_w` is the linearization of the conformal Floer section at `0`.
   have hD := quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw
-    hwB hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt
+    hwB hJC hJ'K hG'K (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) (.of_forall hKt)
   rw [← hD] at hQ hk ⊢
   obtain ⟨ξ, hξk, hξc, hξ⟩ := exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)

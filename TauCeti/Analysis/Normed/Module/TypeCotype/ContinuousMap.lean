@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
+public import TauCeti.Analysis.Normed.Lp.Weak.Basic
+public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
+import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
+import TauCeti.MeasureTheory.Constructions.Pi
+
+/-!
+# Domination of operators with finite-cotype range
+
+An operator `T` into a space of cotype `q` with constant `C` is `(q, 1)`-summing with constant
+`C ‖T‖`. If its domain is `C(K, 𝕜)`, Pisier's theorem gives one regular probability measure `μ` on
+`K` with `‖T f‖ ≤ q^(1/q) C ‖T‖ ∫₀^∞ μ {‖f‖ > t}^(1/q) dt` for every `f`. The tail integral is the
+normalized Lorentz gauge `‖f‖_{q,1} / q`, so `T` is dominated by the `L^r(μ)` norm for every
+`r > q`, with constant `q^(1/q) C ‖T‖ lorentzEmbeddingConstant q r`.
+This form of Pisier domination is useful for inclusions of principal ideals in Banach lattices:
+a pointwise bound on a power sum then gives a bound on the power sum of the ambient norms.
+
+## Main results
+
+* `ContinuousLinearMap.norm_toLp_le_mul_weakLpNorm_one_of_cot_le`: the summing bound.
+* `ContinuousLinearMap.exists_isProbabilityMeasure_setLIntegral_bound_of_cot_le`: domination by the
+  tail integral.
+* `ContinuousLinearMap.exists_isProbabilityMeasure_eLpNorm_bound_of_cot_le`: domination by the
+  `L^r` norms.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, Theorem 7.2.3 and Corollaries 7.2.5 and 7.2.13.
+-/
+
+public section
+
+open MeasureTheory MeasureTheory.Measure Set TauCeti TauCeti.TypeCotype
+open scoped ENNReal NNReal
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {C : ℝ≥0}
+
+/-- **Finite cotype gives a summing bound.** If `ν` is a probability law supported in the scalar
+unit ball and `E` has `ν`-cotype `s` with constant `C`, every bounded operator `T` into `E` is
+`(s, 1)`-summing with constant `C ‖T‖`: almost every randomized sum of a finite family has norm at
+most the weak `ℓ¹` norm of the family. No restriction on the exponent `s ∈ [0, ∞]` is needed. -/
+theorem norm_toLp_le_mul_weakLpNorm_one_of_cot_le {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (T : F →L[𝕜] E) (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) {s : ℝ≥0∞}
+    (hC : cot E ν s s ≤ C) {ι : Type*} [Fintype ι] (f : ι → F) :
+    ‖WithLp.toLp s (fun i ↦ T (f i))‖ ≤ C * ‖T‖ * weakLpNorm (𝕜 := 𝕜) 1 f := by
+  have hmem : MemLp id s ν := MemLp.of_bound aestronglyMeasurable_id 1 (by simpa using hν)
+  -- The cotype inequality is stated for families indexed by `Fin n`.
+  let e := (Fintype.equivFin ι).symm
+  rw [← PiLp.norm_toLp_comp_equiv e, ← weakLpNorm_comp_equiv 1 e f]
+  set g := f ∘ e
+  have hR : lawNorm ν s (fun i ↦ T (g i)) ≤
+      ENNReal.ofReal (‖T‖ * weakLpNorm (𝕜 := 𝕜) 1 g) := by
+    rw [lawNorm_def]
+    refine (eLpNorm_le_of_ae_bound (C := ‖T‖ * weakLpNorm (𝕜 := 𝕜) 1 g)
+      (hmem.sum_smul_pi fun i ↦ T (g i)).aestronglyMeasurable ?_).trans (by simp)
+    filter_upwards [Measure.ae_pi_of_ae (fun _ ↦ hν)] with z hz
+    simp_rw [← map_smul, ← _root_.map_sum]
+    exact (T.le_opNorm _).trans
+      (mul_le_mul_of_nonneg_left (norm_sum_smul_le_weakLpNorm_one g hz) (norm_nonneg T))
+  have h := ((hmem.cot_le_iff ENNReal.coe_ne_top).mp hC _ fun i ↦ T (g i)).trans
+    (mul_le_mul' le_rfl hR)
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg, ← mul_assoc] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h
+
+variable {K : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K] [Nonempty K]
+  [MeasurableSpace K] [BorelSpace K] {q : ℝ}
+
+/-- **Pisier domination for a finite-cotype range, tail form.** If `ν` is a probability law
+supported in the scalar unit ball and `E` has `ν`-cotype `q` with constant `C`, an operator on
+`C(K, 𝕜)` is dominated by the tail integral `∫₀^∞ μ {‖f‖ > t} ^ (1 / q) dt`, the normalized Lorentz
+gauge `‖f‖_{q,1} / q`, for one regular probability measure `μ` on `K`.
+No completeness of the range or symmetry of the coefficient law is needed. -/
+theorem exists_isProbabilityMeasure_setLIntegral_bound_of_cot_le
+    (T : C(K, 𝕜) →L[𝕜] E) (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (hq : 1 ≤ q)
+    (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) :
+    ∃ μ : Measure K, IsProbabilityMeasure μ ∧ μ.Regular ∧ ∀ f : C(K, 𝕜),
+      ‖T f‖ₑ ≤ ENNReal.ofReal (q ^ (1 / q)) * C * ‖T‖ₑ *
+        ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q) := by
+  simpa only [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, ofReal_norm,
+    ← mul_assoc] using T.exists_isProbabilityMeasure_setLIntegral_bound_of_summing hq
+      fun _ ↦ T.norm_toLp_le_mul_weakLpNorm_one_of_cot_le hν hC
+
+/-- **Pisier domination for a finite-cotype range.** If `ν` is a probability law supported in
+the scalar unit ball and `E` has `ν`-cotype `q` with constant `C`, an operator on `C(K, 𝕜)` is
+dominated by all the `L^r` norms, `q < r < ∞`, for one regular probability measure on `K`.
+No completeness of the range or symmetry of the coefficient law is needed. -/
+theorem exists_isProbabilityMeasure_eLpNorm_bound_of_cot_le
+    (T : C(K, 𝕜) →L[𝕜] E) (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (hq : 1 ≤ q)
+    (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) :
+    ∃ μ : Measure K, IsProbabilityMeasure μ ∧ μ.Regular ∧
+      ∀ (r : ℝ), q < r → ∀ f : C(K, 𝕜),
+        ‖T f‖ₑ ≤ ENNReal.ofReal (q ^ (1 / q)) * C * ‖T‖ₑ *
+          ENNReal.ofReal (lorentzEmbeddingConstant q r) * eLpNorm f (.ofReal r) μ := by
+  obtain ⟨μ, hμ, hreg, hT⟩ := T.exists_isProbabilityMeasure_setLIntegral_bound_of_cot_le hν hq hC
+  refine ⟨μ, hμ, hreg, fun r hqr f ↦ (hT f).trans ?_⟩
+  rw [mul_assoc _ (ENNReal.ofReal (lorentzEmbeddingConstant q r))]
+  exact mul_le_mul' le_rfl (setLIntegral_measure_rpow_le_lorentzEmbeddingConstant_mul_eLpNorm
+    (zero_lt_one.trans_le hq) hqr (hq.trans_lt hqr))
+
+end ContinuousLinearMap

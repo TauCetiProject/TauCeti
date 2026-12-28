@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Analytic.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
@@ -24,11 +25,11 @@ throughout that open extended disc. Packaging this with term decay on every smal
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
 boundary or a finite radius. Any local expansion at the centre extends to this disc
 (`HasFPowerSeriesAt.hasFPowerSeriesOnBall_of_differentiableOn`). Hence a scalar power series
-that sums to `f` near `0` sums to `f`
-on every disc about `0` on which `f` is holomorphic
-(`DifferentiableOn.hasSum_mul_pow_add_of_hasSum`). The termwise derivative of the Taylor series
-on an open disc sums to
-the derivative of the function (`Complex.hasSum_deriv_taylorSeries_on_ball`). We also record
+that sums to `f` near `0` sums to `f` on every disc about `0` on which `f` is holomorphic
+(`DifferentiableOn.hasSum_mul_pow_add_of_hasSum`). The termwise `j`-th derivative of the Taylor
+series on an open disc sums to the `j`-th derivative of the function
+(`Complex.hasSum_iteratedDeriv_taylorSeries_on_ball`).
+We also record
 uniqueness of entire functions from their formal Taylor series at a point
 (`Differentiable.eq_of_taylorSeries_eq`, adapted from
 `grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of `lsernau/grh-lean`,
@@ -111,22 +112,42 @@ theorem DifferentiableOn.hasSum_mul_pow_add_of_hasSum {f : ℂ → ℂ} {c : ℕ
   rw [← hpad]
   simpa only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] using h₃
 
-/-- The termwise derivative of the Taylor series of a function holomorphic on an open disc sums
-to its derivative: `∑ₙ (n!)⁻¹ • (n (z - c) ^ (n - 1)) • iteratedDeriv n f c = deriv f z` for
-`z ∈ ball c r`. -/
+/-- The termwise `j`-th derivative of a holomorphic function's Taylor series sums to
+`iteratedDeriv j f z` throughout the same open disc. -/
+theorem Complex.hasSum_iteratedDeriv_taylorSeries_on_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℂ → E} {c z : ℂ} {r : ℝ} (hf : DifferentiableOn ℂ f (ball c r)) (hz : z ∈ ball c r)
+    (j : ℕ) :
+    HasSum
+      (fun n : ℕ ↦ (n ! : ℂ)⁻¹ • ((n.descFactorial j : ℂ) * (z - c) ^ (n - j)) •
+        iteratedDeriv n f c)
+      (iteratedDeriv j f z) := by
+  rw [← (add_left_injective j).hasSum_iff (fun n hn ↦ by
+    have hnj : n < j := lt_of_not_ge fun h ↦ hn ⟨n - j, Nat.sub_add_cancel h⟩
+    simp [Nat.descFactorial_of_lt hnj])]
+  have hd := (hf.contDiffOn (n := ⊤) isOpen_ball).differentiableOn_iteratedDeriv
+    (m := j) (by simp) isOpen_ball
+  convert Complex.hasSum_taylorSeries_on_ball hd hz using 1
+  funext n
+  simp only [Function.comp_apply, TauCeti.iteratedDeriv_iteratedDeriv, Nat.add_sub_cancel,
+    smul_smul]
+  congr 1
+  have hfac : (n + j).factorial = n.factorial * (n + j).descFactorial j := by
+    simpa only [Nat.add_sub_cancel] using
+      (Nat.factorial_mul_descFactorial (Nat.le_add_left j n)).symm
+  rw [hfac]
+  push_cast
+  field_simp
+
+/-- The termwise first derivative of the Taylor series of a function holomorphic on an open disc
+sums to its derivative throughout that disc. -/
 theorem Complex.hasSum_deriv_taylorSeries_on_ball
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     {f : ℂ → E} {c z : ℂ} {r : ℝ} (hf : DifferentiableOn ℂ f (ball c r)) (hz : z ∈ ball c r) :
     HasSum (fun n : ℕ ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)
       (deriv f z) := by
-  rw [← hasSum_nat_add_iff' 1]
-  simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, zero_mul, zero_smul,
-    smul_zero, sub_zero]
-  convert Complex.hasSum_taylorSeries_on_ball (hf.deriv isOpen_ball) hz using 2 with n
-  rw [iteratedDeriv_succ', smul_smul, smul_smul, Nat.add_sub_cancel, Nat.factorial_succ]
-  congr 1
-  push_cast
-  field_simp
+  simpa only [Nat.descFactorial_one, iteratedDeriv_one] using
+    Complex.hasSum_iteratedDeriv_taylorSeries_on_ball hf hz 1
 
 /-- **Uniqueness of entire functions from their Taylor series.** Two entire functions `f, g : ℂ → A`
 with the same formal Taylor series at a point `a : ℂ` are equal everywhere. -/

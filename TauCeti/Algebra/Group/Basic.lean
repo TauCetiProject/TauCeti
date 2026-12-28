@@ -20,8 +20,12 @@ import Mathlib.Tactic.Group
 * `TauCeti.inv_mul_eq_inv_mul_iff_mul_inv_eq_mul_inv`: in a group, `b⁻¹ * a = d⁻¹ * c` if and only
   if `a * c⁻¹ = b * d⁻¹`. In a commutative group, Mathlib's
   `inv_mul_eq_inv_mul_iff_mul_eq_mul` gives the equivalent `a * d = c * b`.
+* `TauCeti.eq_of_mul_mul_self`: in a semigroup, an `x` with `x * f * x = x` is determined by
+  `x * f` and `f * x`; this gives uniqueness of generalized inverses such as antipodes.
 * `TauCeti.apply_iterate_eq_pow_mul`: a monoid-valued function that scales by `a` along a self-map
   `φ` scales by `a ^ n` along `φ^[n]`.
+* `TauCeti.apply_pow_mul_eq_pow_mul`: if `h (a * x) = b * h x` for all `x`, then
+  `h (a ^ n * x) = b ^ n * h x`.
 * `TauCeti.ite_inv_of_mul_self` and `TauCeti.ite_neg_of_add_self`: inverting `if p then t else 1`
   leaves it unchanged when `t * t = 1`.
 * `TauCeti.ite_mul_ite_of_mul_self` and `TauCeti.ite_add_ite_of_add_self`: multiplying two
@@ -66,11 +70,28 @@ theorem inv_mul_eq_inv_mul_iff_mul_inv_eq_mul_inv : b⁻¹ * a = d⁻¹ * c ↔ 
 
 end
 
+/-- In a semigroup, an element `x` with `x * f * x = x` is determined by the products `x * f` and
+`f * x`. -/
+@[to_additive /-- In an additive semigroup, an element `x` with `x + f + x = x` is determined by
+the sums `x + f` and `f + x`. -/]
+theorem eq_of_mul_mul_self {M : Type*} [Semigroup M] {f x y : M} (hx : x * f * x = x)
+    (hy : y * f * y = y) (hl : x * f = y * f) (hr : f * x = f * y) : x = y :=
+  calc x = y * (f * y) := by rw [← hr, ← mul_assoc, ← hl, hx]
+    _ = y := by rw [← mul_assoc, hy]
+
 /-- A function that scales by `a` along `φ` scales by `a ^ n` along `φ^[n]`. -/
 @[to_additive /-- A function that shifts by `a` along `φ` shifts by `n • a` along `φ^[n]`. -/]
 theorem apply_iterate_eq_pow_mul {S M : Type*} [Monoid M] {φ : S → S} {a : M} {h : S → M}
     (hh : ∀ s, h (φ s) = a * h s) (n : ℕ) (s : S) : h (φ^[n] s) = a ^ n * h s :=
   (Function.Semiconj.iterate_right (gb := (a * ·)) hh n s).trans (mul_left_iterate_apply a _)
+
+/-- A function that turns multiplication by `a` into multiplication by `b` turns multiplication by
+`a ^ n` into multiplication by `b ^ n`. -/
+@[to_additive /-- A function that turns translation by `a` into translation by `b` turns translation
+by `n • a` into translation by `n • b`. -/]
+theorem apply_pow_mul_eq_pow_mul {M N : Type*} [Monoid M] [Monoid N] {a : M} {b : N} {h : M → N}
+    (hh : ∀ x, h (a * x) = b * h x) (n : ℕ) (x : M) : h (a ^ n * x) = b ^ n * h x := by
+  simpa only [mul_left_iterate_apply] using apply_iterate_eq_pow_mul hh n x
 
 /-- When `t * t = 1` in a group, inverting `if p then t else 1` returns `if p then t else 1`. -/
 @[to_additive (attr := simp) /-- When `t + t = 0` in an additive group, negating

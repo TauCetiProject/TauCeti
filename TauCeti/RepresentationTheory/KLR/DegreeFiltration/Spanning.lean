@@ -127,26 +127,6 @@ private theorem mul_mem_of_forall_word {m : ℕ} {d : ℤ} {x z : QuiverHeckeAlg
     exact h τ hτ a i hd
   exact hle hz
 
-/-- A sequence idempotent on the left of a word selects its target colours. -/
-private theorem e_mul_word (j : Fin n → I) (τ : List (Fin (n - 1))) (a : Fin n →₀ ℕ)
-    (i : Fin n → I) :
-    e j * ((τ.map (psi (P := P))).prod * orderedProdEval y (monomial a (1 : k)) * e i) =
-      if j = i ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹ then
-        (τ.map psi).prod * orderedProdEval y (monomial a (1 : k)) * e i
-      else 0 := by
-  have hcomm : Commute (e (P := P) (j ∘ ⇑((permCoxeterSystem n).wordProd τ)))
-      (orderedProdEval y (monomial a (1 : k))) :=
-    commute_orderedProdEval (fun r => (commute_y_e r _).symm) _
-  rw [← mul_assoc, ← mul_assoc, e_mul_psi_prod_wordProd,
-    mul_assoc _ (e _), hcomm.eq, mul_assoc, mul_assoc, e_mul_e]
-  have hiff : j ∘ ⇑((permCoxeterSystem n).wordProd τ) = i ↔
-      j = i ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹ :=
-    (Equiv.eq_comp_symm ((permCoxeterSystem n).wordProd τ) j i).symm
-  simp only [hiff]
-  split_ifs with h
-  · rw [hiff.mpr h, mul_assoc]
-  · rw [mul_zero, mul_zero]
-
 /-- A word followed on the left by the idempotent of its target colours is unchanged. -/
 private theorem e_mul_word_self (τ : List (Fin (n - 1))) (a : Fin n →₀ ℕ) (i : Fin n → I) :
     e (i ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹) *
@@ -374,7 +354,7 @@ private theorem degreeShift_apply (r : Fin (n - 1)) (g : ℤ → QuiverHeckeAlge
 private theorem e_mul_psi_prod_mul_e (j : Fin n → I) (ω : List (Fin (n - 1))) (i : Fin n → I) :
     e j * ((ω.map (psi (P := P))).prod * e i) =
       if j = i ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹ then (ω.map psi).prod * e i else 0 := by
-  simpa [monomial_zero', orderedProdEval_C] using e_mul_word (P := P) j ω 0 i
+  simpa [monomial_zero', orderedProdEval_C] using e_mul_word (P := P) j ω (monomial 0 (1 : k)) i
 
 /-- A word in the degree-shifting crossings acts on each target colour summand by the crossing
 word, shifting by its degree. -/
@@ -573,7 +553,7 @@ private theorem braidWord_sub_mem_familySpan (i j : Fin (n - 1)) (m : ℕ)
 private theorem e_mul_monomial_mul_e (j : Fin n → I) (a : Fin n →₀ ℕ) (i : Fin n → I) :
     e j * (orderedProdEval y (monomial a (1 : k)) * e (P := P) i) =
       if j = i then orderedProdEval y (monomial a (1 : k)) * e i else 0 := by
-  simpa using e_mul_word (P := P) j [] a i
+  simpa using e_mul_word (P := P) j [] (monomial a (1 : k)) i
 
 private theorem single_mem_familySpan (a : Fin n →₀ ℕ) (i : Fin n → I) :
     Pi.single (Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a : ℤ)

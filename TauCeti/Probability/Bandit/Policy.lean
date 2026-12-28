@@ -37,11 +37,15 @@ We prove the joint and conditional laws of the next arm and reward given the his
 integral form; that these identities characterize `envLaw ρ π` (`TauCeti.Bandit.eq_envLaw`); and
 that the law depends on the kernels of the policy only almost everywhere
 (`TauCeti.Bandit.envLaw_congr`). In every round the arm and reward have the law of the arm
-followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the expectations of
-the reward of one round (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
+followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the law of the reward
+of one round (`TauCeti.Bandit.envLaw_map_reward`), in particular when the round plays one arm
+almost surely (`TauCeti.Bandit.envLaw_map_reward_of_ae_arm_eq`), and its expectations
+(`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
 Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
-play in the sets containing their choices, and under the constant policy at an arm
-(`TauCeti.Bandit.Policy.const`) every round plays that arm almost surely
+play in the sets containing their choices, so that for a nonempty countable type of arms every
+family of nonempty sets determined by the past, with measurable membership events, is played in by
+some deterministic policy (`TauCeti.Bandit.Policy.exists_playsIn`). Under the constant policy at an
+arm (`TauCeti.Bandit.Policy.const`) every round plays that arm almost surely
 (`TauCeti.Bandit.ae_forall_arm_eq_const`).
 
 The policy of a Markov decision process, `TauCeti.HistoryPolicy`, conditions each action on the
@@ -189,6 +193,13 @@ theorem envLaw_map_eval (t : ℕ) :
     rw [Measure.map_map (by fun_prop) (by fun_prop), Kernel.prodMkLeft,
       Measure.map_prodMap_compProd_comap, Measure.map_map measurable_snd (by fun_prop)] at h
     simpa only [Function.comp_def, Prod.map_apply, id_eq, Prod.mk.eta] using h
+
+/-- In every round `t`, the reward has the law `ρ t ∘ₘ μ`, where `μ` is the law of the arm: the
+mixture of the reward laws of the arms. -/
+theorem envLaw_map_reward (t : ℕ) :
+    (envLaw ρ π).map (fun ω ↦ (ω t).2) = ρ t ∘ₘ (envLaw ρ π).map (fun ω ↦ (ω t).1) := by
+  rw [← Measure.snd_compProd, ← envLaw_map_eval, Measure.snd,
+    Measure.map_map measurable_snd (measurable_pi_apply t), Function.comp_def]
 
 /-- In round `0`, a function of the arm and reward integrates as the reward integral at each arm,
 averaged over the law of the first arm. -/
@@ -369,6 +380,15 @@ theorem restrict_map_eval_envLaw (t : ℕ) (a : ι) :
     ← Measure.compProd_restrict_left _ _ (measurableSet_singleton a),
     Measure.restrict_singleton_compProd,
     Measure.map_apply (by fun_prop) (measurableSet_singleton a)]
+
+omit [MeasurableSingletonClass ι] in
+/-- If round `t` plays the arm `a` almost surely, its reward has the law `ρ t a`. -/
+theorem envLaw_map_reward_of_ae_arm_eq {t : ℕ} {a : ι}
+    (h : ∀ᵐ ω ∂envLaw ρ π, (ω t).1 = a) :
+    (envLaw ρ π).map (fun ω ↦ (ω t).2) = ρ t a := by
+  have harm : (envLaw ρ π).map (fun ω ↦ (ω t).1) = Measure.dirac a := by
+    rw [Measure.map_congr h, Measure.map_const, measure_univ, one_smul]
+  rw [envLaw_map_reward, harm, Measure.dirac_bind (ρ t).measurable]
 
 variable {E : Type*} {t : ℕ}
 

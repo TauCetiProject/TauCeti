@@ -16,6 +16,10 @@ the weak topology on probability measures with the topology induced by all bound
 real test integrals. This provides a common interface for other families of tests determining
 weak convergence.
 
+If `κ x` is a probability measure depending weakly continuously on `x`, averaging it over a random
+`x` with law `P` gives an average that is weakly continuous in `P`: this is
+`Continuous.continuous_integral_integral`, stated with bounded continuous test functions.
+
 The mass of a clopen set is weakly continuous in the probability measure, with values in `ℝ≥0∞`
 (`MeasureTheory.ProbabilityMeasure.continuous_measure_of_isClopen`) and in `ℝ`
 (`MeasureTheory.ProbabilityMeasure.continuous_measureReal_of_isClopen`).
@@ -47,6 +51,19 @@ theorem isInducing_integral_boundedContinuousFunction
   · exact tendsto_iff_forall_integral_tendsto.2 fun f ↦
       ((continuous_apply f).tendsto (fun g : X →ᵇ ℝ ↦ ∫ x, g x ∂(ν : Measure X))).comp
         tendsto_comap
+
+/-- Let `κ x` be probability measures on `Y` depending weakly continuously on `x : X`. For a bounded
+continuous `g : Y → E` with values in a real normed space, the integral of `g` against `κ x`,
+averaged over `x` with law `P`, is weakly continuous in the probability measure `P`. If `E` is not
+second countable, then `X` and `Y` are assumed to be. -/
+theorem _root_.Continuous.continuous_integral_integral {X Y E : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [SecondCountableTopologyEither X E] [SecondCountableTopologyEither Y E]
+    {κ : X → ProbabilityMeasure Y} (hκ : Continuous κ) (g : Y →ᵇ E) :
+    Continuous fun P : ProbabilityMeasure X ↦ ∫ x, ∫ y, g y ∂(κ x : Measure Y) ∂(P : Measure X) :=
+  continuous_integral_of_continuous_of_norm_le ‖g‖ ((continuous_integral g).comp hκ) fun x ↦
+    g.norm_integral_le_norm (κ x : Measure Y)
 
 /-- The mass of a clopen set, as a value in `ℝ≥0∞`, is weakly continuous in the probability
 measure. -/

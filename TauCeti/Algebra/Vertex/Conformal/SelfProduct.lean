@@ -7,16 +7,18 @@ Authors: jcguu95
 module
 
 public import Mathlib.Algebra.Module.Rat
-public import TauCeti.Algebra.Vertex.Borcherds.Basic
-public import TauCeti.RingTheory.Binomial
+public import TauCeti.Algebra.Vertex.Module.Identities
+public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
 
 /-!
 # Conformal self products and Virasoro relations
 
 For a formal vertex algebra over a rational algebra, the prescribed nonnegative
-self products of a state imply the Virasoro commutator for every pair of integer
-modes. Conversely, the full integer commutator determines all nonnegative self
-products by its action on the vacuum. The central-term normalization is c / 12.
+self products of a state imply the Virasoro commutator on every weak module.
+Applying this to the adjoint module gives the algebra's commutator. Conversely,
+the full algebra commutator determines all nonnegative self products by its action
+on the vacuum. The central-term normalization is c / 12. In particular, a vertex
+operator algebra's conformal vector has the prescribed self products.
 
 The mode convention and central term agree with Kac, Introduction to vertex
 algebras, Poisson vertex algebras, and integrable Hamiltonian PDE,
@@ -48,45 +50,38 @@ private theorem choose_three_half_mul (m : ℤ) (c : R) :
         ((m : R) ^ 3 - m) * c := by ring
     _ = _ := by rw [hc]
 
-/-- Borcherds reduces the specified self OPE to its three surviving commutator terms. -/
-private theorem lie_ncoeff_conformal_eq_terms (A : FormalVertexAxioms R V) (w : V) (c : R)
-    (h0 : ((A.field w)[[0]]) w = A.translation w)
-    (h1 : ((A.field w)[[1]]) w = (2 : R) • w)
-    (h2 : ((A.field w)[[2]]) w = 0)
-    (h3 : ((A.field w)[[3]]) w = (algebraMap ℚ R (1 / 2) * c) • A.vacuum)
-    (hhigh : ∀ j : ℕ, 4 ≤ j → ((A.field w)[[j]]) w = 0) (m n : ℤ) :
-    ⁅(A.field w)[[m + 1]], (A.field w)[[n + 1]]⁆ =
-      (-(m + n + 2)) • (A.field w)[[m + n + 1]] +
-        (m + 1) • ((2 : R) • (A.field w)[[m + n + 1]]) +
-        Ring.choose (m + 1) 3 • ((algebraMap ℚ R (1 / 2) * c) •
-          (if m + n = 0 then 1 else (0 : Module.End R V))) := by
-  let : Module ℚ V := Module.compHom _ (algebraMap ℚ R)
-  have : HasUniqueDiv V := HasUniqueDiv.of_module_rat _
-  rw [A.lie_ncoeff_field_eq_sum w w (m + 1) (n + 1) (N := 4) hhigh]
+/-- The nonnegative self products of a state determine its Virasoro commutator
+on any weak module. -/
+theorem WeakModule.virasoro_of_self_product {A : FormalVertexAxioms R V}
+    {M : Type*} [AddCommGroup M] [Module R M] (B : A.WeakModule M) (w : V) (c : R)
+    (hself : ∀ j : ℕ, ((A.field w)[[j]]) w = if j = 0 then A.translation w else
+      if j = 1 then (2 : R) • w else
+        if j = 3 then (algebraMap ℚ R (1 / 2) * c) • A.vacuum else 0)
+    (m n : ℤ) :
+    ⁅(B.field w)[[m + 1]], (B.field w)[[n + 1]]⁆ =
+      ((m : R) - n) • (B.field w)[[m + n + 1]] +
+        (if m + n = 0 then
+          (algebraMap ℚ R (1 / 12) * ((m : R) ^ 3 - m) * c) •
+            (1 : Module.End R M) else 0) := by
+  have hhigh (j : ℕ) (hj : 4 ≤ j) : ((A.field w)[[(j : ℤ)]]) w = 0 := by
+    simpa only [ite_eq_right (show j ≠ 0 by omega), ite_eq_right (show j ≠ 1 by omega),
+      ite_eq_right (show j ≠ 3 by omega)] using hself j
+  have h0 : ((A.field w)[[0]]) w = A.translation w := by simpa using hself 0
+  have h1 : ((A.field w)[[1]]) w = (2 : R) • w := by simpa using hself 1
+  have h2 : ((A.field w)[[2]]) w = 0 := by simpa using hself 2
+  have h3 : ((A.field w)[[3]]) w = (algebraMap ℚ R (1 / 2) * c) • A.vacuum := by
+    simpa using hself 3
+  rw [B.lie_ncoeff_field_eq_sum w w (m + 1) (n + 1) hhigh]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.cast_zero, Nat.cast_one,
     Nat.cast_ofNat, h0, h1, h2, h3, Ring.choose_zero_right, Ring.choose_one_right,
     one_smul, zero_add, map_zero, map_smul, Pi.smul_apply, Pi.zero_apply]
-  have hi0 : m + 1 + (n + 1) - (0 : ℤ) = m + n + 2 := by omega
-  have hi1 : m + 1 + (n + 1) - (1 : ℤ) = m + n + 1 := by omega
-  have hi3 : m + 1 + (n + 1) - (3 : ℤ) = m + n - 1 := by omega
-  rw [hi0, hi1, hi3, A.ncoeff_field_translation, A.ncoeff_field_vacuum]
+  rw [show m + 1 + (n + 1) - (0 : ℤ) = m + n + 2 by omega,
+    show m + 1 + (n + 1) - (1 : ℤ) = m + n + 1 by omega,
+    show m + 1 + (n + 1) - (3 : ℤ) = m + n - 1 by omega,
+    B.ncoeff_field_translation, B.ncoeff_field_vacuum]
   simp only [show m + n + 2 - 1 = m + n + 1 by omega,
-    show m + n - 1 = -1 ↔ m + n = 0 by omega, smul_zero, add_zero]
-
-/-- The prescribed self OPE gives the Virasoro relation for all integer modes and all states. -/
-theorem virasoro_of_self_product (A : FormalVertexAxioms R V) (w : V) (c : R)
-    (h0 : ((A.field w)[[0]]) w = A.translation w)
-    (h1 : ((A.field w)[[1]]) w = (2 : R) • w)
-    (h2 : ((A.field w)[[2]]) w = 0)
-    (h3 : ((A.field w)[[3]]) w = (algebraMap ℚ R (1 / 2) * c) • A.vacuum)
-    (hhigh : ∀ j : ℕ, 4 ≤ j → ((A.field w)[[j]]) w = 0) (m n : ℤ) :
-    ⁅(A.field w)[[m + 1]], (A.field w)[[n + 1]]⁆ =
-      ((m : R) - n) • (A.field w)[[m + n + 1]] +
-        (if m + n = 0 then
-          (algebraMap ℚ R (1 / 12) * ((m : R) ^ 3 - m) * c) •
-            (1 : Module.End R V) else 0) := by
-  rw [lie_ncoeff_conformal_eq_terms A w c h0 h1 h2 h3 hhigh]
-  simp only [← Int.cast_smul_eq_zsmul R, smul_smul, choose_three_half_mul,
+    show m + n - 1 = -1 ↔ m + n = 0 by omega, smul_zero, add_zero,
+    ← Int.cast_smul_eq_zsmul R, smul_smul, choose_three_half_mul,
     Int.cast_neg, Int.cast_add, Int.cast_ofNat]
   by_cases hmn : m + n = 0
   · simp only [hmn, ite_true]
@@ -175,16 +170,10 @@ theorem virasoro_iff_self_product (A : FormalVertexAxioms R V) (w : V) (c : R) :
   constructor
   · exact fun h j => self_product_of_virasoro A w c h j
   · intro h m n
-    apply TauCeti.FormalVertexAxioms.virasoro_of_self_product A w c
-    · simpa using h 0
-    · simpa using h 1
-    · simpa using h 2
-    · simpa using h 3
-    · intro j hj
-      have h0 : j ≠ 0 := by omega
-      have h1 : j ≠ 1 := by omega
-      have h3 : j ≠ 3 := by omega
-      simpa only [ite_eq_right h0, ite_eq_right h1, ite_eq_right h3] using h j
+    let : Module ℚ V := Module.compHom _ (algebraMap ℚ R)
+    have : HasUniqueDiv V := HasUniqueDiv.of_module_rat _
+    simpa only [adjointWeakModule_field] using
+      A.adjointWeakModule.virasoro_of_self_product w c h m n
 
 end TauCeti.FormalVertexAxioms
 
@@ -218,3 +207,22 @@ theorem lie_ncoeff_conformal_eq_of_self_product (A : FormalVertexAxioms K V) (w 
   rwa [hcoeff] at h
 
 end TauCeti.FormalVertexAxioms
+
+namespace TauCeti.VertexOperatorAlgebraAxioms
+
+variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
+  (A : VertexOperatorAlgebraAxioms K V)
+
+/-- The nonnegative self products of the conformal vector: `ω_(0) ω = T ω`, `ω_(1) ω = 2 ω`,
+`ω_(3) ω = (c / 2) 1`, and all others vanish. -/
+theorem ncoeff_field_conformalVector_apply_conformalVector (j : ℕ) :
+    ((A.field A.conformalVector)[[j]]) A.conformalVector =
+      if j = 0 then A.translation A.conformalVector else
+        if j = 1 then (2 : K) • A.conformalVector else
+          if j = 3 then (A.centralCharge / 2) • A.vacuum else 0 := by
+  rw [← FormalVertexAxioms.rat_half_mul]
+  exact A.toFormalVertexAxioms.self_product_of_virasoro _ _ (fun m n ↦ by
+    simpa only [eq_ratCast (algebraMap ℚ K), Rat.cast_div, Rat.cast_one, Rat.cast_ofNat,
+      Rat.cast_inv, mul_one, one_div, div_eq_inv_mul] using A.virasoro m n) j
+
+end TauCeti.VertexOperatorAlgebraAxioms

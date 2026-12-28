@@ -48,7 +48,7 @@ theorem regularDiscr_op (hΛ : IsOrder K Λ)
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
   have hspan : span K (Set.range Λ.val) = ⊤ := by simpa using hΛ.span_eq_top
-  let bK := b.ofFractionRingOfSpan Λ.val.toLinearMap Subtype.val_injective hspan
+  let bK := hΛ.ambientBasis b
   have := Module.Finite.of_basis bK
   let bop := b.map Λ.linearEquivOp
   have := Module.Free.of_basis bop
@@ -86,9 +86,8 @@ theorem card_pow_mul_abs_det_trace_lsmul_mul (hΛ : IsOrder K Λ) (b : Basis ι 
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
   have hspan : span K (Set.range Λ.val) = ⊤ := by simpa using hΛ.span_eq_top
-  let bK := b.ofFractionRingOfSpan Λ.val.toLinearMap Subtype.val_injective hspan
-  have hb : ∀ i, bK i = b i := fun i ↦
-    Module.Basis.ofFractionRingOfSpan_apply b _ _ hspan i
+  let bK := hΛ.ambientBasis b
+  have hb : ∀ i, bK i = b i := hΛ.ambientBasis_apply b
   have hbK : (Λ.val ∘ b : ι → E) = bK := funext fun i ↦ (hb i).symm
   rw [Algebra.algebraMap_regularDiscr Λ.val Subtype.val_injective hspan, hbK,
     ← IsSimpleRing.card_pow_mul_abs_det_trace_lsmul_mul V bK hσ]

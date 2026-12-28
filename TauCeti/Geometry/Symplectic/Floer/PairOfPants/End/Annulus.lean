@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -35,7 +36,9 @@ For a map `u` of the pair of pants into a manifold `M`:
   integral of `u^* φ` over the annulus between the heights `a` and `b` of the end
   (`TauCeti.Floer.rectangleIntegral_comp_endChart`). The sign is that of the end: the end chart
   preserves orientation, and on the output end `∞` the heights `±s` grow as `s` decreases. In the
-  positive end chart there is no sign (`TauCeti.Floer.rectangleIntegral_comp_positiveEndChart`).
+  positive end chart there is no sign (`TauCeti.Floer.rectangleIntegral_comp_positiveEndChart`),
+  and the integral can be read at a translated height
+  (`TauCeti.Floer.rectangleIntegral_comp_positiveEndChart_eq_add`).
 * **The end annuli as cylinders.** The **end annulus chart**
   `TauCeti.Floer.endAnnulusChart q a b` runs through the end chart from the circle at height `a`
   to the circle at height `b`, reparametrized by the smooth transition in its first variable. If
@@ -47,8 +50,10 @@ For a map `u` of the pair of pants into a manifold `M`:
   pants.
 * **The truncation as core and annuli.** For `0 ≤ a ≤ b` the truncation `S_b` is the disjoint
   union of `S_a` and of the three annuli between the heights `a` and `b`
-  (`TauCeti.Floer.setIntegral_preimage_truncation_eq_add_sum`), and `S` itself is the disjoint
-  union of `S_a` and of its three parts beyond the height `a` on the ends
+  (`TauCeti.Floer.setIntegral_preimage_truncation_eq_add_sum`), so bounds for integrals over
+  `S_a` and over the annuli beyond it, uniform in their length, bound the integrals over all
+  truncations (`TauCeti.Floer.norm_setIntegral_preimage_truncation_le`). Also `S` itself is the
+  disjoint union of `S_a` and of its three parts beyond the height `a` on the ends
   (`TauCeti.Floer.setIntegral_thricePuncturedSphereReal_eq_add_sum`); both are cases of
   `TauCeti.Floer.setIntegral_eq_setIntegral_preimage_truncation_add_sum`. With the core chart of
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart`, which describes `S₀`, the integral of
@@ -351,6 +356,32 @@ theorem rectangleIntegral_comp_positiveEndChart [IsManifold I 1 M] {φ : RoughFo
     refine congrArg (fun w ↦ rectangleIntegral φ (u ∘ w) (a, 0) (b, 1)) (funext fun z ↦ ?_)
     rw [positiveEndChart_apply, Puncture.endSign_eq_one hq, one_smul]
 
+/-- **Reading an end at a translated height.** The integral of a two-form over the part
+`[a, b] × [0, 1]`, `0 < a`, of the positive end chart of `q` is the integral over the part
+`[a - ρ, b - ρ] × [0, 1]` of the reading `z ↦ u(φ'_q(z + (ρ, 0)))`. -/
+theorem rectangleIntegral_comp_positiveEndChart_eq_add {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (φ : RoughForm I M F 2)
+    (q : Puncture) (ρ : ℝ) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    rectangleIntegral φ (u ∘ positiveEndChart q) (a, 0) (b, 1) =
+      rectangleIntegral φ (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) (a - ρ, 0) (b - ρ, 1) := by
+  -- Near the part, `u ∘ φ'_q` agrees with a `C¹` map `v` on the whole cylinder.
+  obtain ⟨m, hm, hma⟩ := exists_between ha
+  obtain ⟨v, hv, -, hvu⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod (n := 1)
+    (u := u ∘ positiveEndChart q) hm (hu.comp
+      (contDiff_positiveEndChart q _).contMDiff.contMDiffOn fun z hz ↦
+        positiveEndChart_mem_thricePuncturedSphereReal hz.1)
+    fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]
+  have h := rectangleIntegral_comp_add_right φ (hv.mdifferentiable one_ne_zero) (ρ, 0)
+    (a - ρ, 0) (b - ρ, 1)
+  simp only [Prod.mk_add_mk, sub_add_cancel, add_zero] at h
+  rw [rectangleIntegral_congr (v := v) fun z hz ↦ (hvu z ?_).symm, ← h]
+  · refine rectangleIntegral_congr fun z hz ↦ hvu _ ?_
+    rw [uIcc_of_le (by simpa using hab)] at hz
+    rw [Prod.fst_add]
+    linarith [hz.1.1]
+  · rw [uIcc_of_le (by simpa using hab)] at hz
+    exact hma.trans_le hz.1.1
+
 /-! ### The end annuli as cylinders -/
 
 /-- The **end annulus chart** of the end `q` between the heights `a` and `b`: the end chart of `q`
@@ -531,6 +562,24 @@ theorem setIntegral_preimage_truncation_eq_add_sum {f : ℝ × ℝ → F} {a b :
     (isCompact_preimage_truncation b).isClosed.measurableSet
     (preimage_truncation_subset_thricePuncturedSphereReal b) (fun _ hz ↦ truncation_mono hab hz) hf
 
+/-- **Integrals over truncations through a core and end annuli.** Let `T ≥ 0`, and let `f` be
+integrable on every truncation of the pair of pants. If the integrals of `f` over the truncations
+`S_R` with `R ≤ T` are at most `C` in norm, and those over the annuli of the end `q` between the
+heights `T` and `R ≥ T` at most `C' q`, then the integrals over all truncations are at most
+`max C (C + ∑ q, C' q)`. -/
+theorem norm_setIntegral_preimage_truncation_le {f : ℝ × ℝ → F} {T : ℝ} (hT : 0 ≤ T)
+    (hf : ∀ R, IntegrableOn f (Complex.equivRealProdCLM.symm ⁻¹' truncation R)) {C : ℝ}
+    {C' : Puncture → ℝ}
+    (hC : ∀ R ≤ T, ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, f z‖ ≤ C)
+    (hC' : ∀ q R, T ≤ R → ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
+      {z | T < (positiveEndCoord q z).1}, f z‖ ≤ C' q) (R : ℝ) :
+    ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, f z‖ ≤ max C (C + ∑ q, C' q) := by
+  rcases le_total R T with hR | hR
+  · exact (hC R hR).trans (le_max_left _ _)
+  · rw [setIntegral_preimage_truncation_eq_add_sum hT hR (hf R)]
+    exact ((norm_add_le _ _).trans (add_le_add (hC T le_rfl)
+      (norm_sum_le_of_le _ fun q _ ↦ hC' q R hR))).trans (le_max_right _ _)
+
 /-- **The pair of pants as its core and its ends.** For `a ≥ 0`, the pair of pants `S` is the
 disjoint union of the truncation `S_a` and of its three parts beyond the height `a` on the ends
 `q`, so the integral over `S` of every function integrable on `S` splits accordingly. -/
@@ -546,7 +595,7 @@ theorem setIntegral_thricePuncturedSphereReal_eq_add_sum {f : ℝ × ℝ → F} 
 
 /-- For a continuous two-form `φ` and a map `u` of the pair of pants which is `C¹` on `S`, the
 pullback `u^* φ` is integrable over each truncation `S_R`, a compact subset of `S`. -/
-private theorem integrableOn_preimage_truncation_apply_mfderiv [IsManifold I 1 M]
+theorem integrableOn_preimage_truncation_apply_mfderiv [IsManifold I 1 M]
     {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (R : ℝ) :
     IntegrableOn (fun z ↦ φ (u z)

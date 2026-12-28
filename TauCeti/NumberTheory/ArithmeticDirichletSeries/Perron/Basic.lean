@@ -105,6 +105,18 @@ theorem norm_perronIntegrand (hx : 0 < x) (c t : ℝ) :
     Complex.norm_add_mul_I]
   simp
 
+/-- For `x ≥ 0` and `T > 0`, the Perron integrand is at most `x ^ c / T` in modulus at every
+height `t` with `|t| ≥ T`. -/
+theorem norm_perronIntegrand_le_of_le_abs {T t : ℝ} (hx : 0 ≤ x) (hT : 0 < T)
+    (ht : T ≤ |t|) : ‖perronIntegrand x c t‖ ≤ x ^ c / T := by
+  rcases hx.eq_or_lt with rfl | hx₀
+  · rw [perronIntegrand_zero, norm_zero]
+    positivity
+  · rw [norm_perronIntegrand hx₀]
+    have hsqrt : T ≤ Real.sqrt (c ^ 2 + t ^ 2) :=
+      ht.trans (Real.abs_le_sqrt (le_add_of_nonneg_left (sq_nonneg c)))
+    gcongr
+
 /-- The Perron integrand is continuous in the height along any vertical line off the imaginary
 axis. -/
 theorem continuous_perronIntegrand (hx : x ≠ 0) (hc : c ≠ 0) :
@@ -284,12 +296,6 @@ private theorem norm_perronFn_le_re (hx : 0 < x) {s : ℂ} (hs : s.re ≠ 0) :
   gcongr
   exact Complex.abs_re_le_norm s
 
-private theorem norm_perronFn_le_im (hx : 0 < x) {s : ℂ} (hs : s.im ≠ 0) :
-    ‖perronFn x s‖ ≤ x ^ s.re / |s.im| := by
-  rw [norm_perronFn hx]
-  gcongr
-  exact Complex.abs_im_le_norm s
-
 private theorem differentiable_ofReal_cpow (hx : x ≠ 0) :
     Differentiable ℂ fun s : ℂ => (x : ℂ) ^ s :=
   differentiable_id.const_cpow (Or.inl (Complex.ofReal_ne_zero.2 hx))
@@ -331,7 +337,8 @@ private theorem norm_integral_perronFn_horizontal_le (hx : 0 < x) (hT : T ≠ 0)
   rw [← intervalIntegral.integral_div]
   refine intervalIntegral.norm_integral_le_of_norm_le hab (.of_forall fun σ _ => ?_)
     (((Real.continuous_const_rpow hx.ne').div_const _).intervalIntegrable a b)
-  simpa using norm_perronFn_le_im hx (s := (σ : ℂ) + T * I) (by simpa using hT)
+  simpa only [perronIntegrand_eq_perronFn] using
+    norm_perronIntegrand_le_of_le_abs (c := σ) (t := T) hx.le (abs_pos.mpr hT) le_rfl
 
 /-- A vertical side of the rectangle contributes at most its length times `x ^ c / |c|`. -/
 private theorem norm_integral_perronFn_vertical_le (hx : 0 < x) (hc : c ≠ 0) (hT : 0 ≤ T) :

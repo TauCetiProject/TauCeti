@@ -100,8 +100,10 @@ recorded as quasi-periodicity conditions. The determinant signs of the twisted o
 Fredholm realization and a homotopy to a complex-linear reference.
 `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Frame.Orientation` reads off from the return
 map the signs of the Sobolev model operators in a frame, for the two twists periodic along the
-circle factor; identifying these model operators with a Fredholm realization of the actual normal
-operator is not done.
+circle factor. These model operators are identified with the actual normal operator of the orbit
+torus in `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`, for block structures
+whose vertical family does not depend on `s` along the orbit; for other block structures the
+identification is not done.
 
 ## References
 
@@ -161,6 +163,22 @@ theorem orbitTorusVerticalOperator_smul (c : ℝ) :
   simp only [orbitTorusVerticalOperator_apply, fderiv_const_smul_field, Pi.smul_apply,
     smul_apply, map_smul, smul_add]
 
+/-- On a map `(s, t) ↦ w t` that does not depend on `s`, the vertical operator is `K(t) w'(t)`. -/
+@[simp]
+theorem orbitTorusVerticalOperator_comp_snd (w : ℝ → V) :
+    orbitTorusVerticalOperator K (fun y ↦ w y.2) z = K z.2 (deriv w z.2) := by
+  by_cases hw : DifferentiableAt ℝ w z.2
+  · have hw' : fderiv ℝ (fun y : ℝ × ℝ ↦ w y.2) z =
+        (ContinuousLinearMap.toSpanSingleton ℝ (deriv w z.2)).comp (.snd ℝ ℝ ℝ) :=
+      (hw.hasDerivAt.hasFDerivAt.comp z hasFDerivAt_snd).fderiv
+    simp [orbitTorusVerticalOperator_apply, hw', stdComplexLineReal_eq, stdComplexLineImag_eq]
+  · -- Both sides vanish: `w` is the restriction of `(s, t) ↦ w t` to the line `s = z.1`.
+    have hw' : ¬DifferentiableAt ℝ (fun y : ℝ × ℝ ↦ w y.2) z := fun h ↦
+      hw (DifferentiableAt.comp (g := fun y : ℝ × ℝ ↦ w y.2) (f := fun t : ℝ ↦ (z.1, t)) z.2 h
+        ((differentiableAt_const z.1).prodMk differentiableAt_id))
+    simp [orbitTorusVerticalOperator_apply, fderiv_zero_of_not_differentiableAt hw',
+      deriv_zero_of_not_differentiableAt hw]
+
 end
 
 /-- **The vertical operator is the normal linearization of an orbit torus.** On `(ℝ × ℝ) × V`, let
@@ -218,6 +236,14 @@ variable {J₀ : W →L[ℝ] W} {Φ : ℝ → W →L[ℝ] V} {t : ℝ}
 theorem frameConnection_apply (x : W) :
     frameConnection J₀ Φ t x = J₀ ((Φ t).inverse (deriv Φ t x)) :=
   (rfl)
+
+/-- **The derivative of a complex linear frame through its connection.** If `Φ(t)` is invertible
+and intertwines `J₀` with a map `J` of `V`, then `J (Φ'(t) x) = Φ(t) (S(t) x)`, where `S` is the
+connection of `Φ`. -/
+theorem apply_deriv_eq_apply_frameConnection {J : V → V} (hΦ : (Φ t).IsInvertible)
+    (hJ : ∀ x, J (Φ t x) = Φ t (J₀ x)) (x : W) :
+    J (deriv Φ t x) = Φ t (frameConnection J₀ Φ t x) := by
+  rw [frameConnection_apply, ← hJ, hΦ.self_apply_inverse]
 
 /-- The derivative of a frame is recovered from its connection: `Φ' = -Φ J₀ S`, when `J₀² = -1`. -/
 theorem deriv_eq_neg_comp_frameConnection (hΦ : (Φ t).IsInvertible)
@@ -360,8 +386,8 @@ theorem orbitTorusVerticalOperator_frame_apply {K : ℝ → V →L[ℝ] V} {w : 
         ((fderiv ℝ Φ z.2).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)).flip (w z)) z :=
     (hΦd.hasFDerivAt.comp z hasFDerivAt_snd).clm_apply hw.hasFDerivAt
   have hKx (x : W) : K z.2 (Φ z.2 x) = Φ z.2 (J₀ x) := congrArg (· x) hK
-  have hKΦ' : K z.2 (deriv Φ z.2 (w z)) = Φ z.2 (frameConnection J₀ Φ z.2 (w z)) := by
-    rw [frameConnection_apply, ← hKx, hΦ.self_apply_inverse]
+  have hKΦ' : K z.2 (deriv Φ z.2 (w z)) = Φ z.2 (frameConnection J₀ Φ z.2 (w z)) :=
+    apply_deriv_eq_apply_frameConnection hΦ hKx (w z)
   rw [orbitTorusVerticalOperator_apply, hd.fderiv, orbitTorusOperator_apply]
   simp only [add_apply, coe_comp, Function.comp_apply, flip_apply, coe_snd',
     stdComplexLineReal_snd, stdComplexLineImag_snd, map_zero, zero_apply, add_zero,

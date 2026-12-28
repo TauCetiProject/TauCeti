@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
+public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.Module.GradedModule.Coarsen
 
 /-!
 # Reading the `ℤ/2`-grading: ordered products, involution eigenspaces, and exterior bases
@@ -53,6 +55,8 @@ belongs to the grading API independently of any spin representation.
   `CliffordAlgebra.evenOddProdEquiv_symm_apply_of_mem_even`, and
   `CliffordAlgebra.evenOddProdEquiv_symm_apply_of_mem_odd`: forward and homogeneous-summand
   inverse evaluation of `evenOddProdEquiv`.
+* `CliffordAlgebra.mem_even_iff_proj_evenOdd_one_eq_zero`: an element is even exactly when its
+  odd part vanishes.
 * `CliffordAlgebra.involute_eq_uzpow_smul_of_mem_evenOdd`: the grade involution acts on the graded
   piece of parity `p` by `(-1) ^ p`.
 * `CliffordAlgebra.apply_smul_eq_involute_smul`: a linear map between Clifford modules
@@ -62,6 +66,8 @@ belongs to the grading API independently of any spin representation.
 * `Module.Basis.exteriorAlgebra_mem_evenOdd_card`: an exterior coordinate-basis vector is
   homogeneous of degree given by the cardinality of its index set, and
   `Module.Basis.exteriorAlgebra_mem_evenOdd_iff` says that this is the only degree it has.
+* `Module.Basis.span_image_exteriorAlgebra_card_eq`: the exterior coordinate-basis vectors of a
+  given parity span the graded piece of that parity.
 * `Module.Basis.mem_evenOdd_iff_exteriorAlgebra_repr_eq_zero`: an exterior element is
   homogeneous of a given parity exactly when its coordinates vanish at every index set of the
   other parity.
@@ -125,6 +131,14 @@ theorem evenOddProdEquiv_symm_apply_of_mem_odd {x : CliffordAlgebra Q} (hx : x �
     (evenOddProdEquiv Q).symm x = (0, ⟨x, hx⟩) :=
   Submodule.prodEquivOfIsCompl_symm_apply_right (evenOdd Q 0) (evenOdd Q 1) (evenOdd_isCompl Q)
     ⟨x, hx⟩
+
+/-- A Clifford element is even exactly when its odd part vanishes. -/
+theorem mem_even_iff_proj_evenOdd_one_eq_zero {x : CliffordAlgebra Q} :
+    x ∈ even Q ↔ GradedAlgebra.proj (evenOdd Q) 1 x = 0 := by
+  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule,
+    TauCeti.mem_iff_forall_ne_decompose_eq_zero (evenOdd Q), GradedAlgebra.proj_apply]
+  refine ⟨fun h ↦ h 1 (by decide), fun h j hj ↦ ?_⟩
+  rwa [(by decide : ∀ j : ZMod 2, j ≠ 0 → j = 1) j hj]
 
 /-! ### The graded pieces as eigenspaces of the grade involution -/
 
@@ -190,6 +204,14 @@ variable {R : Type u} {M : Type v} {I : Type w} [CommRing R] [AddCommGroup M] [M
   CliffordAlgebra.ι_range_pow_le_evenOdd s.card <|
     ExteriorAlgebra.basis_eq_coe_basis b ⟨s, rfl⟩ ▸ (b.exteriorPower s.card ⟨s, rfl⟩).property
 
+/-- **The exterior coordinate-basis vectors of parity `i` span the graded piece of parity `i`.** -/
+theorem span_image_exteriorAlgebra_card_eq (b : Module.Basis I R M) (i : ZMod 2) :
+    Submodule.span R (b.ExteriorAlgebra '' {s | (s.card : ZMod 2) = i}) =
+      CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i :=
+  TauCeti.span_image_eq_of_span_range_eq_top
+    (CliffordAlgebra.evenOdd (0 : QuadraticForm R M)) b.ExteriorAlgebra
+    (fun s ↦ (s.card : ZMod 2)) b.exteriorAlgebra_mem_evenOdd_card b.ExteriorAlgebra.span_eq i
+
 /-- **An exterior element is homogeneous of parity `i` exactly when it has no coordinates of the
 other parity**: its coordinate in the exterior coordinate basis vanishes at every index set whose
 cardinality has the other parity. -/
@@ -197,11 +219,8 @@ theorem mem_evenOdd_iff_exteriorAlgebra_repr_eq_zero (b : Module.Basis I R M) {i
     {x : _root_.ExteriorAlgebra R M} :
     x ∈ CliffordAlgebra.evenOdd (0 : QuadraticForm R M) i ↔
       ∀ t : Finset I, (t.card : ZMod 2) ≠ i → b.ExteriorAlgebra.repr x t = 0 := by
-  rw [← TauCeti.span_image_eq_of_span_range_eq_top
-    (CliffordAlgebra.evenOdd (0 : QuadraticForm R M)) b.ExteriorAlgebra
-    (fun s ↦ (s.card : ZMod 2)) b.exteriorAlgebra_mem_evenOdd_card
-    b.ExteriorAlgebra.span_eq i,
-    b.ExteriorAlgebra.mem_span_image, Finsupp.support_subset_iff]
+  rw [← b.span_image_exteriorAlgebra_card_eq i, b.ExteriorAlgebra.mem_span_image,
+    Finsupp.support_subset_iff]
   simp
 
 /-- **An exterior coordinate-basis vector is homogeneous of exactly one degree**: it lies in the

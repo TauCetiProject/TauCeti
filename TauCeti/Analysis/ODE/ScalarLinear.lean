@@ -33,7 +33,10 @@ on an interval `J`, open or closed, is `P t = exp (∫ₛᵗ g) • P s` for all
 at every time between `s` and `t` is `v t = exp (c (t - s)) • v s`
 (`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul`); in particular, a function with `v' = c • v`
 within `Iic a` at every time `τ ≤ a` is `v τ = exp (c (τ - a)) • v a` for `τ ≤ a`
-(`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul_of_le`). For a continuous forcing `g`, the
+(`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul_of_le`). A curve continuous on `[0, ∞)` and
+differentiable at positive times with `μ • f' + f = 0` there satisfies
+`f t = exp (-(t * μ⁻¹)) • f 0` for `t > 0` and vanishes on `[0, ∞)` when `μ = 0`
+(`TauCeti.eq_exp_smul_of_smul_deriv_add_eq_zero`). For a continuous forcing `g`, the
 function `c exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) g s` solves the forced equation
 `B' = K B + g` with `B a = c` (`TauCeti.hasDerivAt_mul_exp_add_integral_exp_mul`).
 
@@ -45,7 +48,7 @@ solution of `f' = i f` is rotated by the angle `b - a`.
 
 public section
 
-open MeasureTheory Set Complex
+open Filter MeasureTheory Set Complex
 open scoped Topology
 
 namespace AbsolutelyContinuousOnInterval
@@ -168,6 +171,31 @@ theorem eq_exp_smul_of_hasDerivWithinAt_smul {v : ℝ → V} {c s t : ℝ}
   have h := eq_exp_integral_smul_of_hasDerivWithinAt_smul ordConnected_uIcc continuousOn_const hv
     left_mem_uIcc right_mem_uIcc
   rwa [intervalIntegral.integral_const, smul_eq_mul, mul_comm] at h
+
+/-- A solution of `μ • f' + f = 0` at positive times, continuous from the right at zero,
+equals its initial value scaled by `exp (-t / μ)` for every positive time. If `μ = 0`,
+the equation forces the whole nonnegative-time curve to vanish. -/
+theorem eq_exp_smul_of_smul_deriv_add_eq_zero {f : ℝ → V}
+    (hc : ContinuousOn f (Ici 0)) (hd : ∀ s > 0, DifferentiableAt ℝ f s)
+    {μ t : ℝ} (ht : 0 < t) (he : ∀ s > 0, μ • deriv f s + f s = 0) :
+    f t = Real.exp (-(t * μ⁻¹)) • f 0 := by
+  have hder (s : ℝ) (hs : 0 < s) : HasDerivAt f (-(μ⁻¹) • f s) s := by
+    apply (hd s hs).hasDerivAt.congr_deriv
+    by_cases hμ : μ = 0
+    · have hev : f =ᶠ[𝓝 s] (fun _ ↦ 0) := by
+        filter_upwards [Ioi_mem_nhds hs] with r hr
+        simpa only [hμ, zero_smul, zero_add] using he r hr
+      rw [hev.deriv_eq]
+      simp [hμ]
+    · have h := congrArg (fun v ↦ μ⁻¹ • v) (eq_neg_of_add_eq_zero_left (he s hs))
+      simpa only [smul_neg, smul_smul, inv_mul_cancel₀ hμ, one_smul, neg_smul] using h
+  have hf : EqOn (fun _ ↦ f t) (fun s ↦ Real.exp (-(μ⁻¹) * (t - s)) • f s) (Ioi 0) :=
+    fun s hs ↦ eq_exp_smul_of_hasDerivWithinAt_smul
+      (fun r hr ↦ (hder r ((lt_min hs ht).trans_le hr.1)).hasDerivWithinAt)
+  have hce : Continuous (fun s : ℝ ↦ Real.exp (-(μ⁻¹) * (t - s))) := by fun_prop
+  have hzero := hf.of_subset_closure continuousOn_const (hce.continuousOn.smul hc)
+    Ioi_subset_Ici_self (by rw [closure_Ioi]) (show (0 : ℝ) ∈ Ici 0 from le_rfl)
+  simpa only [sub_zero, neg_mul, mul_comm μ⁻¹ t] using hzero
 
 /-- **Constant-coefficient solutions on a closed left half-line.** If `v' = c • v` within `Iic a`
 at every time `τ ≤ a`, then `v τ = exp (c (τ - a)) • v a` for every `τ ≤ a`. Only a left

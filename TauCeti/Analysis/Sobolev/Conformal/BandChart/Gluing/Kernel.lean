@@ -288,7 +288,7 @@ private theorem norm_coprod_endPreglue_le
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure) {τ : ℝ}
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     {R L δ ε Bd B' T : ℝ} (hR : 0 < R)
     (hRT : T ≤ R) (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L)
     (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
@@ -318,8 +318,8 @@ private theorem norm_coprod_endPreglue_le
     (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) ξ₂)
   have hGR := (hM'.comp_quasiMeasurePreserving_top Φ.quasiMeasurePreserving_chart).clm_comp ∞ hβN
   have hGRB : ∀ᵐ ζ ∂stripMeasure, ‖(M' (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)‖ ≤ B' * τ := by
-    filter_upwards [Φ.quasiMeasurePreserving_chart.ae hMB'] with ζ hζ
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hζ (hτ ζ) (norm_nonneg _) hB')
+    filter_upwards [Φ.quasiMeasurePreserving_chart.ae hMB', hτ] with ζ hζ hτζ
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hζ hτζ (norm_nonneg _) hB')
   -- The cylinder piece nearly solves the equation of the translated cylinder.
   have hβι : ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 1 →
       translateLp (-(2 * R)) (ι₂ σ₂) ζ = 0 := by
@@ -605,7 +605,7 @@ private theorem eq_zero_of_endPreglue_eq
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -644,7 +644,7 @@ private theorem eq_zero_of_endPreglue_eq
     k₁ = 0 ∧ k₂ = 0 := by
   have hR0 : 0 < R := by linarith
   have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  have hτ0 : 0 ≤ τ := nonneg_of_ae_norm_le_stripMeasure hτ
   set Nk := ‖((k₁, k₂) : (ConformalSobolev.H1 V U ρ × S₁) × (CylinderSobolev.H1 V × S₂))‖
   have hN₁ : ‖k₁‖ ≤ Nk :=
     norm_fst_le ((k₁, k₂) : (ConformalSobolev.H1 V U ρ × S₁) × (CylinderSobolev.H1 V × S₂))
@@ -653,7 +653,7 @@ private theorem eq_zero_of_endPreglue_eq
   have hξ₁ : ‖k₁.1‖ ≤ Nk := (norm_fst_le k₁).trans hN₁
   have hξ₂ : ‖k₂.1‖ ≤ Nk := (norm_fst_le k₂).trans hN₂
   -- The pregluing error is at most `e Nk`, so the pregluing is at most `‖Q‖ e Nk`.
-  have eA := Φ.norm_coprod_endPreglue_le hTr hβN hτ hR0 hRT hL hβ hδ hε hM hM' hN hB' hMB' hBd hι₂
+  have eA := Φ.norm_coprod_endPreglue_le hTr hβN hR0 hRT hL hβ hδ hε hM hM' hN hB' hMB' hBd hι₂
     hcore hGN (ξ₁ := k₁.1) (σ₁ := k₁.2) (ξ₂ := k₂.1) (σ₂ := k₂.2) (LinearMap.mem_ker.1 hk₁)
     (LinearMap.mem_ker.1 hk₂)
   have htR := (ht₁ R (by linarith) k₁ hk₁).trans (mul_le_mul_of_nonneg_left hN₁ hθ)
@@ -737,7 +737,6 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -766,7 +765,10 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
           (ConformalSobolev.H1 V U ρ).subtypeL).coprod (Φ.endGluedStabilizer ι₁ ι₂ R))),
         ‖Q‖ ≤ C → Function.Injective (Φ.endGluingKerMap Tr M N hQ) := by
   obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  -- The transfer coefficient is essentially bounded.
+  obtain ⟨τ, hτ⟩ : ∃ τ, ∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ :=
+    ⟨_, ae_le_lpNorm_exponent_top hβN⟩
+  have hτ0 : 0 ≤ τ := nonneg_of_ae_norm_le_stripMeasure hτ
   -- Opaque names for the constants keep the arithmetic away from the operator norms.
   obtain ⟨B', hB'⟩ : ∃ B', B' = max B 0 := ⟨_, rfl⟩
   obtain ⟨C', hC'⟩ : ∃ C', C' = max C 0 := ⟨_, rfl⟩
@@ -796,7 +798,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
   have hBdM : ∀ᵐ z ∂(volume.restrict U), ‖M' z - M z‖ ≤ Bd := by
     filter_upwards [hMB', ae_le_lpNorm_exponent_top hM] with z h₁ h₂
     exact (norm_sub_le _ _).trans (hBd ▸ add_le_add h₁ (h₂.trans (le_max_left _ _)))
-  have hGN := Φ.ae_norm_comp_sub_le Φ.quasiMeasurePreserving_chart hβ1 (ae_of_all _ hτ)
+  have hGN := Φ.ae_norm_comp_sub_le Φ.quasiMeasurePreserving_chart hβ1 hτ
     (M := M) hR0 hRa hRT₁
     hRT₂ hδ0.le hT₁ hT₂ hcore hend
   have hsmall := endGluingKer_arith (norm_nonneg Q) (hQC.trans (hC' ▸ le_max_left C 0)) hBd0 hτ0
@@ -804,7 +806,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
   refine (injective_iff_map_eq_zero _).2 fun ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩ hk ↦ ?_
   have h' := congrArg Subtype.val hk
   rw [coe_endGluingKerMap_apply, ZeroMemClass.coe_zero, sub_eq_zero] at h'
-  obtain ⟨rfl, rfl⟩ := Φ.eq_zero_of_endPreglue_eq hTr hβN hτ hβ1 hρ (by linarith) (by linarith)
+  obtain ⟨rfl, rfl⟩ := Φ.eq_zero_of_endPreglue_eq hTr hβN hβ1 hρ (by linarith) (by linarith)
     hRT hL hβ hδ0.le (by positivity) hM hM' hN hB'0 hMB' hBd0 hBdM hι₂ hcore hGN hθ0.le
     (fun a' ha' ↦ (hR₁ a' (by linarith)).1) (hR₁ R (by linarith)).2 hsmall hk₁ hk₂ h'
   rfl
@@ -822,7 +824,6 @@ theorem exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -863,7 +864,7 @@ theorem exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
   obtain ⟨δ₁, hδ₁, R₁, C, hR₁⟩ :=
     Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing hTr hβN hβ1 hM hN hMG
       hNG hι₂ hQ₁ hQ₂ B
-  obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_injective hTr hβN hτ hβ1
+  obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_injective hTr hβN hβ1
     hρ hM hN hMG hNG (ι₁ := ι₁) hι₂ B C
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend _ ↦ ?_⟩
   have hcore₁ := hcore.mono fun z h hz ↦ (h hz).trans (min_le_left δ₁ δ₂)

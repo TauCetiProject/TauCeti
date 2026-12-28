@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Rescale
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Rescale.Basic
 public import TauCeti.RepresentationTheory.KLR.Parameters.Holonomy
 
 /-!

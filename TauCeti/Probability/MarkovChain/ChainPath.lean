@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.Probability.Kernel.Composition.Inhomogeneous
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 
 import TauCeti.Probability.Kernel.Composition.KernelLemmas
 import TauCeti.Probability.Kernel.Invariance

@@ -28,7 +28,8 @@ colimits computed in `CommAlgCat A`.
 
 * `CommAlgCat.isTestRing A`, `CommAlgCat.isTestRing_iff`, and `TauCeti.TestRingOver A`: the object
   property and category of test `A`-algebras, with `HasFilteredColimits` and
-  `TestRingOver.toTestRingCat` (`toTestRingCat_obj_obj`, `toTestRingCat_comp_ι`).
+  `TestRingOver.toTestRingCat` (`toTestRingCat_obj_obj`, `toTestRingCat_map_hom`,
+  `toTestRingCat_comp_ι`).
 * `TauCeti.TestRingOver.restrictScalars`: restriction of scalars `TestRingOver B ⥤ TestRingOver A`
   along `f : A →+* B` (`restrictScalars_obj_obj`, `restrictScalars_map_hom`,
   `restrictScalars_comp_ι`).
@@ -96,7 +97,11 @@ noncomputable instance : HasFilteredColimits (TestRingOver.{v} A) where
   HasColimitsOfShape _ _ _ := inferInstance
 
 /-- The forgetful functor `TestRingOver A ⥤ TestRingCat`, forgetting the `A`-algebra structure. -/
-def toTestRingCat (A : Type u) [CommRing A] : TestRingOver.{v} A ⥤ TestRingCat.{v} :=
+-- Exposed so that `(toTestRingCat A).obj B` is definitionally the test ring underlying `B`, and
+-- `toTestRingCat A ⋙ ObjectProperty.ι _` is definitionally `ObjectProperty.ι _ ⋙ forget₂ _ _`, in
+-- other modules (`CategoryTheory.Functor.algPointsTestι` and
+-- `CategoryTheory.Functor.hasUniversalPoints_algPoints`).
+@[expose] def toTestRingCat (A : Type u) [CommRing A] : TestRingOver.{v} A ⥤ TestRingCat.{v} :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{v} A) CommRingCat.{v})
     fun B ↦ (CommRingCat.isTestRing_iff _).mpr ((CommAlgCat.isTestRing_iff A B.obj).mp B.property)
 
@@ -106,6 +111,12 @@ structure forgotten. -/
 theorem toTestRingCat_obj_obj (B : TestRingOver.{v} A) :
     ((toTestRingCat A).obj B).obj = (forget₂ (CommAlgCat.{v} A) CommRingCat.{v}).obj B.obj := by
   rfl
+
+/-- The ring map underlying `(toTestRingCat A).map f` is the one underlying `f`. -/
+@[simp]
+theorem toTestRingCat_map_hom {B D : TestRingOver.{v} A} (f : B ⟶ D) :
+    ((toTestRingCat A).map f).hom = (forget₂ (CommAlgCat.{v} A) CommRingCat.{v}).map f.hom :=
+  (rfl)
 
 /-- Composing `toTestRingCat A` with the inclusion `TestRingCat ⥤ CommRingCat` agrees with
 forgetting the `A`-algebra structure along `forget₂`. -/
