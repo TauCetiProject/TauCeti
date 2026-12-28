@@ -142,8 +142,8 @@ theorem weakEquivalences_of_isIso {X Y : PointedHomotopyCat.{u}} (φ : X ⟶ Y) 
   obtain ⟨g, hg⟩ := quotient.map_surjective (inv (quotient.map f))
   exact weakEquivalences_iff.2 ⟨f, rfl, ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence
     ⟨f.toContinuousMap, g.toContinuousMap,
-      (homotopicRel_id_of_quotient_map_comp_eq_id f g (by rw [hg, IsIso.hom_inv_id])).homotopic,
-      (homotopicRel_id_of_quotient_map_comp_eq_id g f (by rw [hg, IsIso.inv_hom_id])).homotopic⟩⟩
+      ((quotient_map_comp_eq_id_iff f g).1 (by rw [hg, IsIso.hom_inv_id])).homotopic,
+      ((quotient_map_comp_eq_id_iff g f).1 (by rw [hg, IsIso.inv_hom_id])).homotopic⟩⟩
 
 instance : weakEquivalences.{u}.RespectsIso :=
   MorphismProperty.respectsIso_of_isStableUnderComposition
