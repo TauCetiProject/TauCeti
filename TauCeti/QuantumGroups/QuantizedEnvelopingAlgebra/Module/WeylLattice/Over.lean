@@ -32,8 +32,9 @@ For every `v`, `V_R(λ)` is the span over `R` of the words in the `fᵢ^(n)` on 
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weylLatticeOver_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.weylLatticeOver_le_iff`: membership and containment.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_weylLatticeOver`: it is stable under `U_A`.
-* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_weylLatticeOver`: a semilinear map `V(λ) → V(μ)` that
-  maps `V_A(λ)` into `V_A(μ)` maps `V_R(λ)` into `V_R(μ)`, if it preserves the scalars from `R`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_weylLatticeOver`: a map `V(λ) → V(μ)` which is
+  semilinear along `σ : K → K` and maps `V_A(λ)` into `V_A(μ)` also maps `V_R(λ)` into `V_R(μ)`, if
+  `σ` preserves the image of `R` in `K`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weylLatticeOver_inf_weightSpace_eq_span`: its weight pieces.
 * `TauCeti.QuantizedEnvelopingAlgebra.fg_weylLatticeOver_inf_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.free_weylLatticeOver_inf_weightSpace`: they are finitely

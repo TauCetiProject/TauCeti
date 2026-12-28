@@ -60,9 +60,10 @@ The words `f_(i₁)^(n₁) ⋯ f_(iₖ)^(nₖ)` in the divided powers of Kashiwa
 applied to `v_λ`, span `V_A(λ)` over `A` for every `v`
 (`restrictScalars_weylLattice_eq_span_normalizedF`). When `v` is not a root of unity, those with
 every `nⱼ > 0` which lower weights by `λ - μ` span `V_A(λ)_μ`
-(`weylLatticeWeight_eq_span_normalizedF`). So a semilinear map `V(λ) → V(μ)` that is compatible with
-an endomorphism of `U_v` maps `V_A(λ)` into `V_A(μ)` if it maps `v_λ` into `V_A(μ)` and the
-endomorphism maps the `fᵢ^(n)` into `U_A` (`map_mem_weylLattice`).
+(`weylLatticeWeight_eq_span_normalizedF`). So let `g : V(λ) → V(μ)` be semilinear along an
+endomorphism `σ` of `K` and along an endomorphism `τ` of `U_v`. Then `g` maps `V_A(λ)` into `V_A(μ)`
+if `σ` preserves the image of `A` in `K`, `g` maps `v_λ` into `V_A(μ)` and `τ` maps the `fᵢ^(n)`
+into `U_A` (`map_mem_weylLattice`).
 
 For every `v`, the highest vector `weylLatticeHighestVector` of `V_A(λ)` is killed by `Eᵢ^(r)` for
 `r > 0` and by `Fᵢ^(n)` for `n > max(⟨λ, hᵢ⟩, 0)`

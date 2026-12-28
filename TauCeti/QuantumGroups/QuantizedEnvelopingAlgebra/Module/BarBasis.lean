@@ -165,7 +165,7 @@ theorem involutive (h : IsBarBasis D q A ψ b) (hσ : Function.Involutive σ) :
   simp [map_sum, h.map_basis, hσ']
 
 /-- If `σ` maps the image of `A` in `K` into itself, then `ψ` preserves the `A`-span of the basis.
-For `σ : v ↦ v⁻¹` this applies to `A = ℤ[v, v⁻¹]` and `A = ℚ[v, v⁻¹]`. -/
+For `K = ℚ(v)` and `σ : v ↦ v⁻¹` this applies to `A = ℤ[v, v⁻¹]` and `A = ℚ[v, v⁻¹]`. -/
 theorem map_mem_span (h : IsBarBasis D q A ψ b)
     (hσ : ∀ a : A, ∃ a' : A, algebraMap A K a' = σ (algebraMap A K a)) {x : M}
     (hx : x ∈ span A (Set.range b)) : ψ x ∈ span A (Set.range b) :=

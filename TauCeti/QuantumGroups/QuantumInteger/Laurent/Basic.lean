@@ -51,9 +51,11 @@ classical specialization at `v = 1` at the same time.
   power `v^d` of the parameter `v` of `K`.
 * `TauCeti.map_algebraMap_laurentPolynomial_int`: a ring endomorphism of `K` which inverts the
   parameter restricts to `v ↦ v⁻¹` on the image of `ℤ[v, v⁻¹]`.
-  `TauCeti.map_algebraMap_laurentPolynomial_rat` is the same for `ℚ[v, v⁻¹]`.
+  `TauCeti.map_algebraMap_laurentPolynomial_rat` is the same for `ℚ[v, v⁻¹]`, for a map
+  `ℚ[v, v⁻¹] → K` which sends the variable to `v`.
 * `TauCeti.map_algebraMap_laurentPolynomial_int_mem_range`,
-  `TauCeti.map_algebraMap_laurentPolynomial_rat_mem_range`: so it preserves these images.
+  `TauCeti.map_algebraMap_laurentPolynomial_rat_mem_range`: under these conditions it preserves the
+  images of `ℤ[v, v⁻¹]` and `ℚ[v, v⁻¹]`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.

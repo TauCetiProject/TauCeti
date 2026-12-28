@@ -16,7 +16,8 @@ Let `A = ℤ[v, v⁻¹]`, let `K` be a field over `A`, and let `σ` be an involu
 `σ v = v⁻¹`. The bar maps of Lusztig and Kashiwara of the highest-weight module `V(λ)` preserve the
 Weyl lattice `V_A(λ)`. For a ring `R` over which `K` is an algebra, they preserve the `R`-span
 `V_R(λ)` of `V_A(λ)` if `σ` preserves the image of `R` in `K`. This is the case for
-`R = ℚ[v, v⁻¹]`, where `V_R(λ)` is the rational form used for global bases.
+`R = ℚ[v, v⁻¹]`, if `R → K` sends the variable to `v`. Then `V_R(λ)` is the rational form used for
+global bases.
 
 These statements hold for every `v`, also for a root of unity. The proof uses that `V_A(λ)` is
 spanned by the words in the divided powers `fᵢ^(n)` of `fᵢ = Fᵢ Kᵢ` on the highest vector. Both bar
@@ -32,7 +33,7 @@ The names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIn
 * `lusztigBar_mem_weylLatticeOver_iff`, `kashiwaraBar_mem_weylLatticeOver_iff`: they preserve
   `V_R(λ)` if `σ` preserves the image of `R`.
 * `lusztigBar_mem_weylLatticeOver_rat_iff`, `kashiwaraBar_mem_weylLatticeOver_rat_iff`: the case
-  `R = ℚ[v, v⁻¹]`.
+  `R = ℚ[v, v⁻¹]`, for a map `R → K` which sends the variable to `v`.
 
 ## References
 
@@ -140,7 +141,8 @@ variable [Algebra ℚ[T;T⁻¹] K] (hT : algebraMap ℚ[T;T⁻¹] K (T 1) = laur
 
 include hT
 
-/-- **Lusztig's bar map `ψ_λ` preserves `V_ℚ(λ)`**, the span of `V_A(λ)` over `ℚ[v, v⁻¹]`. -/
+/-- **Lusztig's bar map `ψ_λ` preserves `V_ℚ(λ)`**, the span of `V_A(λ)` over `ℚ[v, v⁻¹]`,
+for a map `ℚ[v, v⁻¹] → K` which sends the variable to `v`. -/
 @[simp]
 theorem lusztigBar_mem_weylLatticeOver_rat_iff {w : V} :
     lusztigBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] ↔
@@ -148,7 +150,8 @@ theorem lusztigBar_mem_weylLatticeOver_rat_iff {w : V} :
   lusztigBar_mem_weylLatticeOver_iff D hσ hσ₂
     (map_algebraMap_laurentPolynomial_rat_mem_range hT hσ)
 
-/-- **Kashiwara's bar map preserves `V_ℚ(λ)`**, the span of `V_A(λ)` over `ℚ[v, v⁻¹]`. -/
+/-- **Kashiwara's bar map preserves `V_ℚ(λ)`**, the span of `V_A(λ)` over `ℚ[v, v⁻¹]`,
+for a map `ℚ[v, v⁻¹] → K` which sends the variable to `v`. -/
 @[simp]
 theorem kashiwaraBar_mem_weylLatticeOver_rat_iff {w : V} :
     kashiwaraBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] ↔
