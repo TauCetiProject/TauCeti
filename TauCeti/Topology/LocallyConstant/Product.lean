@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.DiscreteQuotient
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.Compact
 
@@ -13,6 +14,9 @@ import TauCeti.Topology.LocallyConstant.Compact
 
 When the second factor is compact, locally constant functions on a product are equivalent to
 locally constant families of locally constant functions on the second factor.
+
+For two compact factors, finitely many locally constant functions on the product factor through one
+product of discrete quotients (`LocallyConstant.exists_discreteQuotient_prod`).
 -/
 
 public section
@@ -80,5 +84,27 @@ theorem curryLinearEquiv_symm_apply_apply (R : Type*) [Semiring R] [AddCommMonoi
     [Module R M] (f : LocallyConstant T (LocallyConstant S M)) (t : T) (s : S) :
     (curryLinearEquiv R).symm f (t, s) = f t s := by
   rfl
+
+/-- Finitely many locally constant functions on a product of two compact spaces factor through one
+product of discrete quotients of the factors. -/
+theorem exists_discreteQuotient_prod [CompactSpace T] {ι : Type*} [Finite ι]
+    (f : ι → LocallyConstant (T × S) M) :
+    ∃ (P : DiscreteQuotient T) (Q : DiscreteQuotient S),
+      ∀ i, ∃ g : P × Q → M, ⇑(f i) = g ∘ Prod.map P.proj Q.proj := by
+  -- Treat the whole family as one function with values in `ι → M`.
+  let F : LocallyConstant (T × S) (ι → M) := LocallyConstant.unflip f
+  let F' : LocallyConstant (S × T) (ι → M) := F.comap ContinuousMap.prodSwap
+  -- The quotients identify the points at which the curried functions agree.
+  let P := (curryEquiv F).discreteQuotient
+  let Q := (curryEquiv F').discreteQuotient
+  refine ⟨P, Q, fun i ↦ ⟨fun q ↦ Quotient.liftOn₂' q.1 q.2
+    (fun t s ↦ f i (t, s)) ?_, rfl⟩⟩
+  intro t s t' s' ht hs
+  have e₁ : curryEquiv F t = curryEquiv F t' :=
+    congrArg (curryEquiv F).lift (Quotient.sound ht)
+  have e₂ : curryEquiv F' s = curryEquiv F' s' :=
+    congrArg (curryEquiv F').lift (Quotient.sound hs)
+  calc f i (t, s) = F (t', s) i := congrFun (DFunLike.congr_fun e₁ s) i
+    _ = f i (t', s') := congrFun (DFunLike.congr_fun e₂ t') i
 
 end LocallyConstant

@@ -8,6 +8,9 @@ module
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
 public import Mathlib.MeasureTheory.Measure.Support
 
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
 
@@ -28,7 +31,10 @@ Every neighbourhood of a point of `K` contains a whole piece. Thus positive weig
 Iterating the invariance equation writes `μ` as the sum over the words `w` of length `n` of its
 images under `F.wordMap w`, weighted by the products of the letter weights
 (`TauCeti.IFS.IsSelfSimilarMeasure.sum_smul_map_wordMap_eq`), and splits integrals against `μ`
-accordingly (`TauCeti.IFS.IsSelfSimilarMeasure.integral_eq_sum`).
+accordingly (`TauCeti.IFS.IsSelfSimilarMeasure.integral_eq_sum`). The pieces of length `n` shrink as
+`n` grows, so for a function continuous on `K` the weighted sums of its values at the images
+`F.wordMap w z` of one point `z` of `K` converge to its integral
+(`TauCeti.IFS.IsAttractor.tendsto_sum_smul_wordMap`).
 
 Pieces may also overlap, provided that the overlaps are negligible. If a piece meets every other
 piece of the same length in a null set, its mass is still exactly the product of its letter
@@ -45,7 +51,7 @@ many points overlap negligibly.
 
 public section
 
-open Function MeasureTheory Metric Set Topology
+open Filter Function MeasureTheory Metric Set Topology
 open scoped ENNReal
 
 namespace TauCeti.IFS
@@ -82,7 +88,7 @@ theorem prod_le_measure_wordMap_image (hK : F.IsAttractor K) (hμ : F.IsSelfSimi
 even when the images of the attractor overlap. -/
 theorem support_eq_of_pos (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure p μ)
     (hp : ∀ i, 0 < p i) : μ.support = K := by
-  have hae := (mem_ae_iff_prob_eq_one hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
+  have hae := hK.ae_mem hμ
   refine (Measure.support_subset_of_isClosed hK.isCompact.isClosed hae).antisymm fun x hx ↦
     nhds_basis_ball.mem_measureSupport.2 fun ε hε ↦ ?_
   obtain ⟨n, hn⟩ := ((F.tendsto_maxRatio_pow_mul (diam K)).eventually (gt_mem_nhds hε)).exists
@@ -104,7 +110,7 @@ theorem measure_pos_iff_of_isOpen (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarM
     (hp : ∀ i, 0 < p i) {U : Set X} (hU : IsOpen U) : 0 < μ U ↔ (U ∩ K).Nonempty := by
   constructor
   · intro h
-    have ha := (mem_ae_iff_prob_eq_one hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
+    have ha := hK.ae_mem hμ
     apply nonempty_of_measure_ne_zero (μ := μ)
     rwa [inter_comm, Measure.measure_inter_eq_of_ae ha, ← pos_iff_ne_zero]
   · rintro ⟨x, hx, hxK⟩
@@ -153,6 +159,61 @@ theorem integral_eq_sum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (by rwa [hμ.sum_smul_map_wordMap_eq n])
 
 end IsSelfSimilarMeasure
+
+/-- **Integrals against a self-similar measure as limits of sums over words.** Let `K` be an
+attractor of `F`, `μ` a self-similar probability measure with weights `p` and `z` a point of `K`.
+For `g` continuous on `K`, the sums over the words `w` of length `n` of the values of `g` at the
+images `F.wordMap w z`, weighted by the products of the letter weights, converge to the integral of
+`g` over `K`. -/
+theorem IsAttractor.tendsto_sum_smul_wordMap {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] [IsProbabilityMeasure μ] {K : Set X}
+    (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure p μ) {g : X → E}
+    (hg : ContinuousOn g K) {z : X} (hz : z ∈ K) :
+    Tendsto (fun n ↦ ∑ w : Fin n → ι, (∏ k, p (w k)).toReal • g (F.wordMap (List.ofFn w) z))
+      atTop (𝓝 (∫ x in K, g x ∂μ)) := by
+  have hKm : MeasurableSet K := hK.isCompact.isClosed.measurableSet
+  have hae : ∀ᵐ x ∂μ, x ∈ K := (mem_ae_iff_prob_eq_one hKm).2 (hK.measure_eq_one hμ)
+  have hres : μ.restrict K = μ := Measure.restrict_eq_self_of_ae_mem hae
+  have hint : Integrable g μ := by
+    simpa only [IntegrableOn, hres] using hg.integrableOn_compact (μ := μ) hK.isCompact
+  rw [hres, Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨δ, hδ, hgδ⟩ := Metric.uniformContinuousOn_iff_le.1
+    (hK.isCompact.uniformContinuousOn_of_continuous hg) (ε / 2) (half_pos hε)
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    ((F.tendsto_maxRatio_pow_mul (diam K)).eventually (ge_mem_nhds hδ))
+  refine ⟨N, fun n hn ↦ ?_⟩
+  -- On the piece of a word of length `n`, `g` is within `ε / 2` of its value at the image of `z`.
+  have hcell (w : Fin n → ι) :
+      ‖g (F.wordMap (List.ofFn w) z) - ∫ x, g (F.wordMap (List.ofFn w) x) ∂μ‖ ≤ ε / 2 := by
+    have hmem {x : X} (hx : x ∈ K) := hK.wordMap_image_subset (List.ofFn w) (mem_image_of_mem _ hx)
+    have hgw : Integrable (fun x ↦ g (F.wordMap (List.ofFn w) x)) μ := by
+      have hc : ContinuousOn (fun x ↦ g (F.wordMap (List.ofFn w) x)) K :=
+        hg.comp (F.lipschitzWith_wordMap _).continuous.continuousOn fun x hx ↦ hmem hx
+      simpa only [IntegrableOn, hres] using hc.integrableOn_compact (μ := μ) hK.isCompact
+    have hconst : g (F.wordMap (List.ofFn w) z) = ∫ _, g (F.wordMap (List.ofFn w) z) ∂μ := by
+      simp
+    rw [hconst, ← integral_sub (integrable_const _) hgw]
+    refine (norm_integral_le_of_norm_le_const (C := ε / 2) (hae.mono fun x hx ↦ ?_)).trans_eq
+      (by simp)
+    rw [← dist_eq_norm]
+    refine hgδ _ (hmem hz) _ (hmem hx) ?_
+    calc dist (F.wordMap (List.ofFn w) z) (F.wordMap (List.ofFn w) x)
+        ≤ F.wordRatio (List.ofFn w) * dist z x := (F.lipschitzWith_wordMap _).dist_le_mul z x
+      _ ≤ (F.maxRatio : ℝ) ^ n * diam K := by
+        gcongr
+        · exact_mod_cast (F.wordRatio_le_maxRatio_pow _).trans_eq (by simp)
+        · exact dist_le_diam_of_mem hK.isCompact.isBounded hz hx
+      _ ≤ δ := hN n hn
+  rw [dist_eq_norm, hμ.integral_eq_sum n hint, ← Finset.sum_sub_distrib]
+  simp_rw [← smul_sub]
+  calc _ ≤ ∑ w : Fin n → ι, (∏ k, p (w k)).toReal * (ε / 2) :=
+        norm_sum_le_of_le _ fun w _ ↦ by
+          rw [norm_smul, Real.norm_of_nonneg ENNReal.toReal_nonneg]
+          gcongr
+          exact hcell w
+    _ = ε / 2 := by simpa using (hμ.integral_eq_sum n (integrable_const (ε / 2))).symm
+    _ < ε := half_lt_self hε
 
 /-! ### Overlaps of measure zero -/
 

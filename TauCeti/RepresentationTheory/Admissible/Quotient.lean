@@ -80,15 +80,7 @@ theorem finiteDimensional_of_finiteDimensional (hρ : ρ.HasFiniteMultiplicities
       have := congr($h0 ⟨w, hw⟩)
       rwa [IntertwiningMap.comp_apply, IntertwiningMap.coe_zero, Pi.zero_apply,
         Subrepresentation.coe_subtype] at this
-    refine ⟨⟨U.toSubmodule.liftQ f.toLinearMap hf', fun g ↦ ?_⟩, ?_⟩
-    · ext w
-      -- `Subrepresentation.quotient_apply_mk` writes the class of `w` as `⟦w⟧`, which is
-      -- `Submodule.Quotient.mk w` by definition.
-      have hq : U.quotient g (Submodule.Quotient.mk w) = Submodule.Quotient.mk (σ g w) :=
-        U.quotient_apply_mk g w
-      simpa [hq] using IntertwiningMap.isIntertwining σ ρ f g w
-    · ext w
-      simp [q, ← IntertwiningMap.comp_def]
+    exact ⟨U.liftQ f hf', by simp [q, ← IntertwiningMap.comp_def]⟩
   have : FiniteDimensional k r.ker := Submodule.finiteDimensional_of_le hker
   have : FiniteDimensional k (IntertwiningMap σ ρ ⧸ r.ker) :=
     r.quotKerEquivRange.symm.finiteDimensional

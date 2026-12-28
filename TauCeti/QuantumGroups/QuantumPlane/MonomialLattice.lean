@@ -152,6 +152,16 @@ def monomialLattice :
     (Submodule.span ℤ[T;T⁻¹] (Set.range (homogeneousBasis (v ^ D.symmetrizer i) n)))
     (integralFormGenerators_subset_smul_mem_span_homogeneousBasis hω)
 
+/-- The monomial lattice is an additive group. Instance search does not find
+`Submodule.addCommGroup` here, because it does not identify the two additive structures of the
+degree-`n` part unless that module is given. -/
+instance addCommGroupMonomialLattice :
+    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+    AddCommGroup (monomialLattice K hω n) :=
+  let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+  Submodule.addCommGroup (R := integralForm D K)
+    (M := homogeneousSubmodule (v ^ D.symmetrizer i) n) _
+
 @[simp]
 theorem mem_monomialLattice {w : homogeneousSubmodule (v ^ D.symmetrizer i) n} :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n

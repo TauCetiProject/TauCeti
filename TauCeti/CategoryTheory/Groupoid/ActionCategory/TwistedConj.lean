@@ -309,6 +309,16 @@ theorem conjugator_map {a b : σ.TwistedConjGroupoid} (f : a ⟶ b) :
   letI := τ.twistedConjAction
   ActionCategory.map_map_hom _ _ f
 
+variable {κ hκ} in
+/-- A functor equal to the one induced by `κ` applies `κ` to conjugators. This is for functors `F`
+with a lemma `F = map κ hκ`: `rw` cannot use it in `conjugator (F.map f)`, because the type of
+`F.map f` depends on `F`. -/
+theorem conjugator_map_of_eq_map {F : σ.TwistedConjGroupoid ⥤ τ.TwistedConjGroupoid}
+    (hF : F = map κ hκ) {a b : σ.TwistedConjGroupoid} (f : a ⟶ b) :
+    conjugator (F.map f) = κ (conjugator f) := by
+  subst hF
+  exact conjugator_map κ hκ f
+
 /-- The identity homomorphism induces the identity functor. -/
 @[simp]
 theorem map_id (h : (MonoidHom.id G).comp σ = σ.comp (MonoidHom.id G)) :

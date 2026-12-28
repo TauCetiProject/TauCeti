@@ -89,7 +89,7 @@ over an algebraic closure of `k` shows.
   perfect exactly when the radical criterion holds for every ideal of `k[X_σ]` with
   finite-dimensional quotient, and exactly when the formula for the radical does.
 
-For example, over `𝔽_p(t)` the variable `t` is not a `p`-th power (`TauCeti.ratFunc_pow_ne_X`), so
+For example, over `𝔽_p(t)` the variable `t` is not a `p`-th power (`RatFunc.pow_ne_X`), so
 the maximal ideal `(x ^ p - t)` has a `p`-dimensional quotient and a single point over an
 algebraic closure. For `p = 2`, the maximal ideal `(x ^ 2 + t, y)` of `𝔽_2(t)[x, y]` likewise has
 a single point over an algebraic closure, but no reduced lexicographic Gröbner basis in shape

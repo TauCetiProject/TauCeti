@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.ContinuousMap.CocompactMap
+public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Topology.Algebra.Group.Pointwise
@@ -22,6 +23,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 
 ## Main results
 
+* `TauCeti.tsupport_one_sub_smul_subset_sdiff_singleton`: scalar multiplication by `1 - ρ` with
+  `ρ = 1` near `p` removes `p` from the topological support.
 * `TauCeti.mulTSupport_comp_mul_right`: the topological multiplicative support of
   `fun y => f (y * x)` is the preimage of that of `f` under `(· * x)`, with additive version
   `TauCeti.tsupport_comp_add_right`.
@@ -66,6 +69,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `HasCompactSupport.comp_cocompactMap`: the pullback of a compactly supported function along a
   cocompact map is compactly supported, with multiplicative version
   `HasCompactMulSupport.comp_cocompactMap`.
+* `HasCompactSupport.comp_isProperMap`: the composite of a compactly supported function and a proper
+  map is compactly supported, with multiplicative version `HasCompactMulSupport.comp_isProperMap`.
 * `HasCompactSupport.comp_prodMk_right` and `HasCompactSupport.comp_prodMk_left`: the slices
   `y ↦ f (x, y)` and `x ↦ f (x, y)` of a compactly supported function on a product are compactly
   supported, with multiplicative versions `HasCompactMulSupport.comp_prodMk_right` and
@@ -308,6 +313,16 @@ theorem HasCompactMulSupport.comp_cocompactMap {X Y M : Type*} [TopologicalSpace
   (f.isCompact_preimage_of_isClosed hg (isClosed_mulTSupport g)).of_isClosed_subset
     (isClosed_mulTSupport _) (mulTSupport_comp_subset_preimage g (map_continuous f))
 
+/-- The composite of a function with compact multiplicative support and a proper map has compact
+multiplicative support. -/
+@[to_additive /-- The composite of a compactly supported function and a proper map is compactly
+supported. -/]
+theorem HasCompactMulSupport.comp_isProperMap {X Y M : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [One M] {f : Y → M} (hf : HasCompactMulSupport f) {g : X → Y}
+    (hg : IsProperMap g) : HasCompactMulSupport (f ∘ g) :=
+  (hg.isCompact_preimage hf).of_isClosed_subset (isClosed_mulTSupport _)
+    (mulTSupport_comp_subset_preimage f hg.continuous)
+
 /-- A slice `y ↦ f (x, y)` of a function with compact multiplicative support on a product has
 compact multiplicative support. -/
 @[to_additive HasCompactSupport.comp_prodMk_right /-- A slice `y ↦ f (x, y)` of a compactly
@@ -368,6 +383,21 @@ theorem HasCompactSupport.of_forall_mem_support_eq_one {X β γ : Type*} [Topolo
   hf.mono fun x hx ↦ by
     rw [Function.mem_support, hfg x hx]
     exact one_ne_zero
+
+open Filter Set in
+open scoped Topology in
+/-- Cutting a function off by `1 - ρ`, where `ρ = 1` near `p`, removes `p` from its
+closed support without enlarging that support elsewhere. -/
+theorem TauCeti.tsupport_one_sub_smul_subset_sdiff_singleton {X R M : Type*}
+    [TopologicalSpace X] [Ring R] [AddCommGroup M] [Module R M]
+    {φ : X → M} {ρ : X → R} {s : Set X} {p : X} (hφ : tsupport φ ⊆ s)
+    (hρ : ρ =ᶠ[𝓝 p] fun _ ↦ 1) :
+    tsupport (fun x ↦ (1 - ρ x) • φ x) ⊆ s \ {p} := by
+  intro x hx
+  refine ⟨hφ (tsupport_smul_subset_right _ _ hx), ?_⟩
+  rintro rfl
+  exact notMem_tsupport_iff_eventuallyEq.2
+    (hρ.mono fun y hy ↦ by simp [hy]) hx
 
 /-- The topological support of `f` lies in that of `g` when `g` is equal to `1` on the topological
 support of `f`. -/

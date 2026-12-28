@@ -50,7 +50,7 @@ two. This is the form used for nodal curves.
 
 * [Stacks Project, Section 53.19, Tag 0C46](https://stacks.math.columbia.edu/tag/0C46): nodal
   curves; a node has a two-dimensional tangent space.
-* [Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58): the
+* [Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59): the
   singular-locus criterion for families of nodal curves.
 -/
 

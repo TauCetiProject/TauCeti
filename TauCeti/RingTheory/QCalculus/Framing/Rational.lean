@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.QCalculus.Framing.Basic
 public import Mathlib.RingTheory.PowerSeries.Log
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.StirlingFirst
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The framed `q`-derivatives over a `ℚ`-algebra
@@ -34,8 +35,9 @@ coordinates `T_i` (`TauCeti.QFraming.ofDerivations`), whose `q`-derivatives are 
 `u_i` commute with each other, and with `∂_j` for `j ≠ i`. So multiplying the coefficient of
 `dT_J` by `∏_{i ∈ J} u_i` is an isomorphism from the Koszul complex of the `∂_i` on `S⟦X⟧` to that
 of the `∇_i` (`TauCeti.QFraming.ofDerivationsKoszulIso`), and it is the identity modulo `h`. When
-the `∂_i` are dual to a basis `dT_i` of `Ω[S⁄A]`, as in `TauCeti.QFraming.ofFormallyEtale`, this is
-the comparison of the framed `q`-de Rham complex with the de Rham complex.
+the `∂_i` are dual to a basis `dT_i` of `Ω[S⁄A]`, as in
+`TauCeti.QFraming.ofFormallyEtale_eq_ofDerivations`, this is the comparison of the framed
+`q`-de Rham complex with the de Rham complex.
 
 ## Main definitions
 
@@ -112,33 +114,22 @@ private theorem endEquiv_scalingSeries_C (s : S) :
 
 /-- The endomorphism underlying `Derivation.qScaling`. -/
 private def scalingHom : S⟦X⟧ →ₐ[A⟦X⟧] S⟦X⟧ :=
-  .ofLinearMap (endEquiv A S (scalingSeries D t))
-    (by rw [← map_one (C : S →+* S⟦X⟧), endEquiv_scalingSeries_C, map_one, map_one, map_one])
-    fun f g ↦ by
-      -- Both sides are linear in `f` and in `g`, so it is enough to compare them on constants.
-      have hC (a : S) (g : S⟦X⟧) : endEquiv A S (scalingSeries D t) (C a * g) =
-          endEquiv A S (scalingSeries D t) (C a) * endEquiv A S (scalingSeries D t) g :=
-        LinearMap.congr_fun (f := endEquiv A S (scalingSeries D t) ∘ₗ LinearMap.mulLeft _ (C a))
-          (g := LinearMap.mulLeft _ (endEquiv A S (scalingSeries D t) (C a)) ∘ₗ
-            endEquiv A S (scalingSeries D t))
-          (linearMap_ext_C fun b ↦ by
-            simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ← map_mul,
-              endEquiv_scalingSeries_C]) g
-      exact LinearMap.congr_fun (f := endEquiv A S (scalingSeries D t) ∘ₗ LinearMap.mulRight _ g)
-        (g := LinearMap.mulRight _ (endEquiv A S (scalingSeries D t) g) ∘ₗ
-          endEquiv A S (scalingSeries D t))
-        (linearMap_ext_C fun a ↦ hC a g) f
+  algHomEquiv (((rescaleAlgHom t).restrictScalars A).comp D.formalTaylor)
 
 private theorem scalingHom_apply (f : S⟦X⟧) :
-    scalingHom D t f = endEquiv A S (scalingSeries D t) f := (rfl)
+    scalingHom D t f = endEquiv A S (scalingSeries D t) f := by
+  refine LinearMap.congr_fun (f := (scalingHom D t).toLinearMap) (linearMap_ext_C fun s ↦ ?_) f
+  rw [AlgHom.toLinearMap_apply, scalingHom, algHomEquiv_apply_C, endEquiv_scalingSeries_C,
+    ← coe_rescaleAlgHom]
+  simp
 
 /-- The `A⟦X⟧`-algebra automorphism `f ↦ ∑ₙ Xⁿ tⁿ Dⁿ f / n!` of `S⟦X⟧`: the formal Taylor expansion
 along the derivation `D`, evaluated at the displacement `X t`. If `D t = 1`, it multiplies `t` by
 `q = 1 + X` (`Derivation.qScaling_C_self`). -/
 def qScaling : S⟦X⟧ ≃ₐ[A⟦X⟧] S⟦X⟧ :=
   .ofBijective (scalingHom D t) <| by
-    simpa only [funext (scalingHom_apply D t)] using (Module.End.isUnit_iff _).1 <|
-      (isUnit_iff_constantCoeff.2 (by simp [constantCoeff_scalingSeries])).map (endEquiv A S)
+    rw [funext (scalingHom_apply D t), bijective_iff_bijective_constantCoeff_apply_C]
+    simpa [constantCoeff_scalingSeries] using! Function.bijective_id
 
 private theorem qScaling_apply (f : S⟦X⟧) :
     D.qScaling t f = endEquiv A S (scalingSeries D t) f := by
@@ -359,10 +350,8 @@ def ofDerivations : QFraming ι S⟦X⟧ (1 + X : A⟦X⟧) where
   gamma_coord_self i := Derivation.qScaling_C_self _ (hself i)
   gamma_coord_of_ne h := Derivation.qScaling_C_of_apply_eq_zero _ _ (hne h.symm)
   smul_coord_mem_nonZeroDivisors i := by
-    rw [add_sub_cancel_left, X_smul_eq_X_mul, mul_mem_nonZeroDivisors]
-    exact ⟨MvPowerSeries.X_mem_nonZeroDivisors,
-      MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff
-        ((constantCoeff_C (t i)).symm ▸ ht i : constantCoeff (C (t i)) ∈ S⁰)⟩
+    rw [add_sub_cancel_left, X_smul_eq_X_mul, X_mul_C_mem_nonZeroDivisors_iff]
+    exact ht i
   smul_coord_dvd i f := by
     rw [add_sub_cancel_left, X_smul_eq_X_mul, Derivation.qScaling_sub]
     exact dvd_mul_right _ _
