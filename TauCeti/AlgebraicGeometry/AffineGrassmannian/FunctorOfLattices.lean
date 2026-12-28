@@ -204,32 +204,16 @@ open MonoidalCategory
 -- The loop group's points use the coefficientwise algebra over the base ring.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-/-- The action of the loop group of `GL_n` on the lattice functor, through the pointwise
-identification of loops with matrices. -/
-noncomputable def latticeFunctorAction :
-    (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n) ⋙ forget GrpCat) ⊗
-      latticeFunctor R n ⟶ latticeFunctor R n where
-  app A := ↾fun p ↦ GeneralLinear.pointsMulEquiv n p.1 • p.2
-  naturality A B f := by
-    apply ConcreteCategory.hom_ext
-    rintro ⟨g, Λ⟩
-    have hg : GeneralLinear.pointsMulEquiv n
+private theorem pointsMulEquiv_loopGroup_map {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (g : (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).obj A) :
+    GeneralLinear.pointsMulEquiv (A := B⸨X⸩) n
         ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g) =
-        GeneralLinearGroup.map (HahnSeries.mapRingHom f.hom.toRingHom)
-          (GeneralLinear.pointsMulEquiv n g) := by
-      rw [HopfAlgebra.loopGroup_map_apply]
-      simpa only [HahnSeries.coe_mapAlgHom, AlgHom.toRingHom_eq_coe] using
-        GeneralLinear.pointsMulEquiv_mapValue (A := A⸨X⸩) (B := B⸨X⸩) n
-          (HahnSeries.mapAlgHom f.hom) g
-    exact (congrArg (· • (latticeFunctor R n).map f Λ) hg).trans
-      (latticeMap_smul n f (GeneralLinear.pointsMulEquiv n g) Λ).symm
-
-/-- The action on points is the ordinary matrix action on lattices. -/
-@[simp] theorem latticeFunctorAction_app (A : CommAlgCat.{u} R)
-    (g : (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).obj A)
-    (Λ : (latticeFunctor R n).obj A) :
-    dsimp% (latticeFunctorAction R n).app A (g, Λ) = GeneralLinear.pointsMulEquiv n g • Λ :=
-  (rfl)
+      GeneralLinearGroup.map (HahnSeries.mapRingHom f.hom.toRingHom)
+        (GeneralLinear.pointsMulEquiv (A := A⸨X⸩) n g) := by
+  rw [HopfAlgebra.loopGroup_map_apply]
+  simpa only [HahnSeries.coe_mapAlgHom, AlgHom.toRingHom_eq_coe] using
+    GeneralLinear.pointsMulEquiv_mapValue (A := A⸨X⸩) (B := B⸨X⸩) n
+      (HahnSeries.mapAlgHom f.hom) g
 
 /-- Base change commutes with the action of loops on Laurent-series lattices. -/
 theorem latticeMap_loop_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
@@ -239,16 +223,25 @@ theorem latticeMap_loop_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
       GeneralLinear.pointsMulEquiv (A := B⸨X⸩) n
         ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g) •
         latticeMap n f Λ := by
-  let p : ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n) ⋙
-    forget GrpCat.{u}) ⊗ latticeFunctor R n).obj A := ⟨g, Λ⟩
-  -- Both sides of naturality evaluate the action on the two components of the product.
-  have h := (NatTrans.naturality_apply (latticeFunctorAction R n) f p).symm
-  change (latticeFunctor R n).map f ((latticeFunctorAction R n).app A (g, Λ)) =
-    (latticeFunctorAction R n).app B
-      ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g,
-        latticeMap n f Λ) at h
-  rw [latticeFunctorAction_app, latticeFunctorAction_app] at h
-  exact h
+  rw [latticeMap_smul, pointsMulEquiv_loopGroup_map]
+
+/-- The action of the loop group of `GL_n` on the lattice functor, through the pointwise
+identification of loops with matrices. -/
+noncomputable def latticeFunctorAction :
+    (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n) ⋙ forget GrpCat) ⊗
+      latticeFunctor R n ⟶ latticeFunctor R n where
+  app A := ↾fun p ↦ GeneralLinear.pointsMulEquiv n p.1 • p.2
+  naturality A B f := by
+    apply ConcreteCategory.hom_ext
+    rintro ⟨g, Λ⟩
+    exact (latticeMap_loop_smul R n f g Λ).symm
+
+/-- The action on points is the ordinary matrix action on lattices. -/
+@[simp] theorem latticeFunctorAction_app (A : CommAlgCat.{u} R)
+    (g : (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).obj A)
+    (Λ : (latticeFunctor R n).obj A) :
+    dsimp% (latticeFunctorAction R n).app A (g, Λ) = GeneralLinear.pointsMulEquiv n g • Λ :=
+  (rfl)
 
 end LoopAction
 

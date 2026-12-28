@@ -131,29 +131,34 @@ noncomputable def loopGrassmannianGeneralLinearIso :
   exact (sheafToPresheaf _ _).mapIso
     (asIso (e.symm ⟨loopToLattice R n, loopToLattice_invariant R n⟩))
 
+private theorem loopGrassmannianProjection_comp_generalLinearIso_hom :
+    loopGrassmannianProjection R H ≫ (loopGrassmannianGeneralLinearIso R n).hom =
+      loopToLattice R n := by
+  -- The hom of the mapped isomorphism is the underlying map of the descended sheaf morphism.
+  exact cosetSheaf.π_homEquiv_symm.{u + 1, u} (CommAlgCat.fpqcTopology R)
+    (positiveLoopToLoopPresheaf R H) (latticeSheaf R n)
+    ⟨loopToLattice R n, loopToLattice_invariant R n⟩
+
 /-- Under the lattice comparison, the class of a loop is its translate of the standard lattice. -/
 @[simp]
-theorem loopGrassmannianGeneralLinearIso_hom_app_projection (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+theorem loopGrassmannianGeneralLinearIso_hom_app_projection_app (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (g : (loopGroup R H).obj A.unop.unop) :
     dsimp% (loopGrassmannianGeneralLinearIso R n).hom.app A
       ((loopGrassmannianProjection R H).app A (ULift.up g)) =
       ULift.up (GeneralLinear.pointsMulEquiv (A := A.unop.unop⸨X⸩) n g •
         ProjectiveLattice.standard A.unop.unop⟦X⟧ A.unop.unop⸨X⸩ (Fin n)) := by
-  have h := cosetSheaf.π_homEquiv_symm.{u + 1, u} (CommAlgCat.fpqcTopology R)
-    (positiveLoopToLoopPresheaf R H) (latticeSheaf R n)
-    ⟨loopToLattice R n, loopToLattice_invariant R n⟩
   let x : ((((unopUnop (CommAlgCat.{u} R) ⋙ loopGroup R H) ⋙ forget GrpCat.{u}) ⋙
     uliftFunctor.{u + 1}).obj A) := ULift.up g
-  calc
-    _ = (loopToLattice R n).app A x := ConcreteCategory.congr_hom (NatTrans.congr_app h A) x
-    _ = _ := loopToLattice_app R n A g
+  have h := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (loopGrassmannianProjection_comp_generalLinearIso_hom R n) A) x
+  exact h.trans (loopToLattice_app R n A g)
 
 /-- The lattice comparison sends the base point to the standard lattice. -/
 @[simp]
 theorem loopGrassmannianGeneralLinearIso_hom_app_basePoint (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
     dsimp% (loopGrassmannianGeneralLinearIso R n).hom.app A (loopGrassmannianBasePoint R H A) =
       ULift.up (ProjectiveLattice.standard A.unop.unop⟦X⟧ A.unop.unop⸨X⸩ (Fin n)) := by
-  rw [← loopGrassmannianProjection_app_one, loopGrassmannianGeneralLinearIso_hom_app_projection]
+  rw [← loopGrassmannianProjection_app_one, loopGrassmannianGeneralLinearIso_hom_app_projection_app]
   apply congrArg ULift.up
   -- Identify the loop identity with the identity of the convolution group for `map_one`.
   change GeneralLinear.pointsMulEquiv (R := R) (A := A.unop.unop⸨X⸩) n 1 •
@@ -168,7 +173,7 @@ theorem loopGrassmannianGeneralLinearIso_inv_app_smul_standard (A : (CommAlgCat.
       (ULift.up (GeneralLinear.pointsMulEquiv (A := A.unop.unop⸨X⸩) n g •
         ProjectiveLattice.standard A.unop.unop⟦X⟧ A.unop.unop⸨X⸩ (Fin n))) =
       (loopGrassmannianProjection R H).app A (ULift.up g) := by
-  rw [← loopGrassmannianGeneralLinearIso_hom_app_projection]
+  rw [← loopGrassmannianGeneralLinearIso_hom_app_projection_app]
   exact Iso.hom_inv_id_app_apply _ _ _
 
 /-- The standard lattice corresponds to the base point of the loop Grassmannian. -/
@@ -208,8 +213,8 @@ theorem loopGrassmannianGeneralLinearIso_hom_app_smul (A : (CommAlgCat.{u} R)ᵒ
     (loopGrassmannianProjection R H).app B (ULift.up g) at hg
   rw [hm, hg]
   dsimp only [e]
-  rw [smul_loopGrassmannianProjection_app, loopGrassmannianGeneralLinearIso_hom_app_projection,
-    loopGrassmannianGeneralLinearIso_hom_app_projection]
+  rw [smul_loopGrassmannianProjection_app, loopGrassmannianGeneralLinearIso_hom_app_projection_app,
+    loopGrassmannianGeneralLinearIso_hom_app_projection_app]
   apply congrArg ULift.up
   let xB : WithConv (H →ₐ[R] B.unop.unop⸨X⸩) := (loopGroup R H).map f.unop.unop x
   let gB : WithConv (H →ₐ[R] B.unop.unop⸨X⸩) := g
