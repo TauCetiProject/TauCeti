@@ -10,7 +10,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
-import TauCeti.Analysis.Normed.Algebra.RealField
+import TauCeti.Analysis.Normed.Module.FiniteDimension.Coord
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # `Lᵖ` norms of the iterated derivatives of a map and of its coordinates in a basis
@@ -41,12 +42,12 @@ theorem memLp_iteratedFDeriv_of_memLp_coord [Finite ι] (b : Basis ι 𝕜 G) {f
   have := Fintype.ofFinite ι
   let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
-  choose L hL using b.exists_continuousLinearMap_eq_coord
+  set L : ι → G →L[ℝ] 𝕜 := fun l ↦
+    (⟨b.coord l, b.continuous_coord l⟩ : G →L[𝕜] 𝕜).restrictScalars ℝ
   set A : ι → 𝕜 →L[ℝ] G := fun l ↦
     (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).restrictScalars ℝ
   set c : ι → E → 𝕜 := fun l y ↦ b.coord l (f y)
-  have hc (l : ι) : ContDiff ℝ i (c l) := by
-    simpa only [c, Function.comp_def, hL] using (L l).contDiff.comp hf
+  have hc (l : ι) : ContDiff ℝ i (c l) := (L l).contDiff.comp hf
   have hf' : f = fun y ↦ ∑ l, (A l ∘ c l) y :=
     funext fun y ↦ by simp [A, c, b.sum_repr (f y)]
   -- The `i`-th derivative of `f` is the sum of those of the terms `A l ∘ c l`.
@@ -63,24 +64,17 @@ theorem lpNorm_iteratedFDeriv_le_sum [Fintype ι] (b : Basis ι 𝕜 G) {f : E �
     (hf : ContDiff ℝ i f) (hp : 1 ≤ p) :
     lpNorm (iteratedFDeriv ℝ i f) p μ ≤
       ∑ l, ‖b l‖ * lpNorm (iteratedFDeriv ℝ i fun y ↦ b.coord l (f y)) p μ := by
-  choose L hL using b.exists_continuousLinearMap_eq_coord
+  have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
+  set L : ι → G →L[ℝ] 𝕜 := fun l ↦
+    (⟨b.coord l, b.continuous_coord l⟩ : G →L[𝕜] 𝕜).restrictScalars ℝ
   set D : ι → E → ContinuousMultilinearMap ℝ (fun _ : Fin i ↦ E) 𝕜 :=
     fun l ↦ iteratedFDeriv ℝ i fun y ↦ b.coord l (f y)
-  by_cases hmemf : MemLp (iteratedFDeriv ℝ i f) p μ
-  swap
-  · rw [lpNorm_of_not_memLp hmemf]
-    exact Finset.sum_nonneg fun l _ ↦ mul_nonneg (norm_nonneg _) lpNorm_nonneg
-  -- The coordinates are continuous, so their derivatives are in `Lᵖ` as well.
-  have hmem (l : ι) : MemLp (D l) p μ := by
-    simpa only [D, Function.comp_def, hL] using
-      (L l).memLp_iteratedFDeriv_comp_left hf le_rfl hmemf
-  set h : ι → E → ℝ := fun l ↦ ‖b l‖ • fun x ↦ ‖D l x‖
-  have hterm (l : ι) : MemLp (h l) p μ := (hmem l).norm.const_smul _
-  refine (lpNorm_mono_real (memLp_finsetSum' Finset.univ fun l _ ↦ hterm l)
-    fun x ↦ ?_).trans ((lpNorm_sum_le (s := Finset.univ) (fun l _ ↦ hterm l) hp).trans_eq ?_)
-  · simpa [Finset.sum_apply, h, D] using b.norm_iteratedFDeriv_le_sum (hf.contDiffAt (x := x))
-  · refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [lpNorm_const_smul, lpNorm_norm (hmem l).aestronglyMeasurable]
+  -- The coordinates are continuous, so their derivatives are in `Lᵖ` when that of `f` is.
+  refine (lpNorm_le_sum_lpNorm_of_memLp_imp hp (g := fun l ↦ ‖b l‖ • D l) (fun hmemf l _ ↦
+    ((L l).memLp_iteratedFDeriv_comp_left hf le_rfl hmemf).const_smul _)
+    (.of_forall fun x ↦ ?_)).trans_eq (Finset.sum_congr rfl fun l _ ↦ ?_)
+  · simpa [norm_smul, D] using b.norm_iteratedFDeriv_le_sum (hf.contDiffAt (x := x))
+  · rw [lpNorm_const_smul]
     simp [D]
 
 end Module.Basis
