@@ -13,8 +13,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.CategoryTheory.Sites.LeftExact
-
-import TauCeti.Algebra.Category.ModuleCat.Compact
+public import TauCeti.Algebra.Category.ModuleCat.Compact
 
 /-!
 # Compactness of extension by zero on a slice site
@@ -56,12 +55,7 @@ theorem isCompactForCoproducts_sheafPullback_constantSheaf_of_isCompactForCoprod
     ((constantSheafAdj (J.over U) A (Over.mkIdTerminal (X := U))).comp
       ((Over.forget U).sheafAdjunctionContinuous A (J.over U) J))
 
-/-- Extension by zero uses coproducts indexed by arrows of the site. -/
-local instance moduleCatHasCoproducts (Λ : Type (max u v)) [Ring Λ] :
-    HasCoproducts.{v} (ModuleCat.{max u v} Λ) := by
-  let : HasColimitsOfSize.{v, v} (ModuleCat.{max u v} Λ) :=
-    hasColimitsOfSizeShrink.{v, v, u, u} _
-  infer_instance
+attribute [local instance] ModuleCat.hasCoproducts_shrink
 
 variable (Λ : Type (max u v)) [Ring Λ]
 
