@@ -250,9 +250,9 @@ theorem slashStabilizer_sum_smul {P : Matrix ι ι ℂ} (hP : IsUnit P) :
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
   · apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
-    rw [← Matrix.nonsing_inv_sum_smul ((Matrix.isUnit_iff_isUnit_det P).mp hP) F i]
-    exact Submodule.sum_mem _ fun j _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+    exact Matrix.mem_of_forall_sum_smul_mem (y := F)
+      (N := Submodule.span ℂ (Set.range fun l ↦ ∑ j, P l j • F j))
+      ((Matrix.isUnit_iff_isUnit_det P).mp hP) (fun j ↦ Submodule.subset_span ⟨j, rfl⟩) i
 
 /-- Under a constant change of basis `G = P F`, the representation is conjugated by `P`.
 Invertibility of `P` follows from linear independence of `G`. -/
@@ -331,11 +331,8 @@ theorem modularWronskian_valueSpan_slash {s : ℕ}
         (γ : SL(2, ℤ)) =
       fun τ ↦ (LinearMap.toMatrix b b
         (valueSpanRepresentation X ρ (fun γ τ ↦ ⟨_, hX γ τ⟩) γ)).det *
-          modularWronskian k (fun i τ ↦ b.coord i (toValueSpan X τ)) τ := by
-  have h := modularWronskian_slash hhol
-    (isSlashMatrix_slashRep (linearIndependent_coord_toValueSpan X b)
-      (Subgroup.inclusion (le_slashStabilizer_coord_valueSpan X ρ hX b) γ))
-  rwa [slashRep_valueSpanRepresentation X ρ hX b γ] at h
+          modularWronskian k (fun i τ ↦ b.coord i (toValueSpan X τ)) τ :=
+  modularWronskian_slash hhol (isSlashMatrix_valueSpanRepresentation X ρ hX b γ)
 
 end ValueSpan
 
