@@ -20,8 +20,10 @@ commutative algebra over the base.
 
 ## Main results
 
+* `BialgHom.ConjugatesBy.mul_pointsHom_cocharacter`: `n ψ(u) = (ψ ∘ w)(u) n` for every unit `u` of
+  the ring of values of `n`. Here `G` may be a monoid.
 * `BialgHom.ConjugatesBy.constPoint_mul_genericPoint`: `n ψ(T) = (ψ ∘ w)(T) n` for the generic point
-  `T` of `𝔾ₘ`. Here `G` may be a monoid.
+  `T` of `𝔾ₘ`. Here too, `G` may be a monoid.
 * `BialgHom.ConjugatesBy.conjCocharacter_cocharacter`: if `G` is a group and `n` is a rational
   point, then the conjugate by `n` of the cocharacter of `ψ` is the cocharacter of `ψ ∘ w`.
 * `BialgHom.ConjugatesBy.mem_levi`: if `G` is a group and `ψ ∘ w = ψ`, then `n` centralizes the
@@ -42,6 +44,14 @@ namespace BialgHom
 variable {R H X : Type*} [CommRing R] [CommRing H] [CommGroup X] {B : Type*} [CommRing B]
   [Algebra R B] {w : X →* X}
 
+/-- If `n` acts on `D(X)` through `w`, then `n ψ(u) = (ψ ∘ w)(u) n` for every cocharacter `ψ` of
+`D(X)` and every unit `u` of the ring of values of `n`. -/
+theorem ConjugatesBy.mul_pointsHom_cocharacter [Bialgebra R H] {π : H →ₐc[R] MonoidAlgebra R X}
+    {n : WithConv (H →ₐ[R] B)} (hn : π.ConjugatesBy n w) (ψ : X →* Multiplicative ℤ) (u : Bˣ) :
+    n * Cocharacter.pointsHom B (π.cocharacter ψ) u =
+      Cocharacter.pointsHom B (π.cocharacter (ψ.comp w)) u * n := by
+  rw [pointsHom_cocharacter, pointsHom_cocharacter, hn.mul_mapDomain, pointsMap_cocharPoints]
+
 /-- If `n` acts on `D(X)` through `w`, then `n ψ(T) = (ψ ∘ w)(T) n` for every cocharacter `ψ` of
 `D(X)` and the generic point `T` of `𝔾ₘ`. If `G` is a group, this says that `n` conjugates `ψ` to
 `ψ ∘ w`. -/
@@ -51,8 +61,8 @@ theorem ConjugatesBy.constPoint_mul_genericPoint [Bialgebra R H] {π : H →ₐc
     Cocharacter.constPoint B n * Cocharacter.genericPoint B (π.cocharacter ψ) =
       Cocharacter.genericPoint B (π.cocharacter (ψ.comp w)) * Cocharacter.constPoint B n := by
   rw [Cocharacter.genericPoint_eq_pointsHom, Cocharacter.genericPoint_eq_pointsHom,
-    pointsHom_cocharacter, pointsHom_cocharacter, Cocharacter.constPoint_apply,
-    ← AlgHom.mapValue_apply, hn.mapValue_mul_mapDomain, pointsMap_cocharPoints]
+    Cocharacter.constPoint_apply, ← AlgHom.mapValue_apply,
+    (hn.mapValue _).mul_pointsHom_cocharacter]
 
 /-- If `G` is a group and a rational point `g` acts on `D(X)` through `w`, then `g` conjugates the
 cocharacter `ψ` of `D(X)` to `ψ ∘ w`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Unit
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
@@ -26,7 +26,8 @@ to the fraction of the restriction of `a`, and they are linear over `Γ(X, U)`, 
 pulled back from `U` to the chart are the constants `r / 1`. As the affine opens of `X` are
 cover-dense, they extend to a morphism of sheaves of modules on `X`. The components are
 multiplicative: they carry the multiplication `Aᵢ ⊗ Aⱼ ⟶ Aᵢ₊ⱼ` to the multiplication of sections
-of the twisting sheaves.
+of the twisting sheaves. In degree zero they are unital: composed with the unit `𝒪_X ⟶ A₀`, the
+graded map is the unit `𝒪_X ⟶ p_* p^* 𝒪_X` followed by the direct image of `p^* 𝒪_X ≅ 𝒪 ≅ 𝒪(0)`.
 
 ## Main definitions
 
@@ -36,11 +37,19 @@ of the twisting sheaves.
 
 ## Main results
 
+* `CategoryTheory.CommMon.relativeProjToTwistingSheaf_app_eqToHom` and
+  `CategoryTheory.CommMon.eqToHom_app_relativeProjToTwistingSheaf_app`: the graded map commutes
+  with changes of degree `j = j'` and of twist `n = n'`.
 * `CategoryTheory.CommMon.relativeProjTwistingSheafMul_relativeProjToTwistingSheaf_app`: the
   components are compatible with the multiplications of `A` and of the twisting sheaves.
 * `CategoryTheory.CommMon.bijective_relativeProjToTwistingSheaf_app_iff`: over an affine open `U`
   of `X`, whether `Aⱼ ⟶ p_* 𝒪(n)` is bijective can be tested on the chart
   `Proj (⨁ n, Γ(Aₙ, U))`.
+* `CategoryTheory.CommMon.relativeProjToTwistingSheaf_app_gOne`: the graded map sends
+  `1 ∈ Γ(A₀, U)` to the section `1` of `𝒪(0)`.
+* `CategoryTheory.CommMon.one_comp_relativeProjToTwistingSheaf`: composed with the unit of `A`, the
+  graded map in degree zero is the unit of the pullback–pushforward adjunction followed by
+  `p^* 𝒪_X ≅ 𝒪 ≅ 𝒪(0)`.
 
 ## References
 
@@ -270,6 +279,27 @@ theorem _root_.CategoryTheory.CommMon.bijective_relativeProjToTwistingSheaf_app_
       ((CommMon.π_app_relativeProjToTwistingSheaf_app A h U a).trans
         (congrArg _ (Subtype.ext (coe_ofGrade A U.toOpens a).symm)))))
 
+/-- Changing the degree `j` of a section along `j = j'` commutes with the graded map to the
+direct image of a fixed twisting sheaf `𝒪(n)`. -/
+theorem _root_.CategoryTheory.CommMon.relativeProjToTwistingSheaf_app_eqToHom {j j' : ℕ}
+    (hj : j = j') (h : (j' : ℤ) = n) (V : X.Opens) (a : Γ(A.X j, V)) :
+    (A.relativeProjToTwistingSheaf h).app V ((eqToHom (congrArg A.X hj)).app V a) =
+      (A.relativeProjToTwistingSheaf (hj ▸ h)).app V a := by
+  subst hj
+  -- the transport is now `eqToHom rfl`, which is the identity by definition
+  rfl
+
+/-- Changing the twist `n` along `n = n'` after the graded map `Aⱼ ⟶ p_* 𝒪(n)` gives the graded
+map `Aⱼ ⟶ p_* 𝒪(n')`. -/
+theorem _root_.CategoryTheory.CommMon.eqToHom_app_relativeProjToTwistingSheaf_app {n' : ℤ}
+    (hn : n = n') (V : X.Opens) (a : Γ(A.X j, V)) :
+    (eqToHom (congrArg (fun k : ℤ ↦ (Scheme.Modules.pushforward A.relativeProjToBase).obj
+        (A.relativeProjTwistingSheaf k)) hn)).app V ((A.relativeProjToTwistingSheaf h).app V a) =
+      (A.relativeProjToTwistingSheaf (h.trans hn)).app V a := by
+  subst hn
+  -- the transport is now `eqToHom rfl`, which is the identity by definition
+  rfl
+
 end Hom
 
 section Mul
@@ -330,5 +360,99 @@ theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_relativeProjT
   exact congrArg _ (A.map_gMul_sections (homOfLE hUV) a b).symm
 
 end Mul
+
+section Unit
+
+open MonoidalCategory
+
+/-- Over an affine open `U` of `X`, the graded map in degree zero sends the unit `1 ∈ Γ(A₀, U)` to
+the section `1` of `𝒪(0)`, as both are `1 / 1` in the chart over `U`. -/
+private theorem relativeProjToTwistingSheaf_app_gOne_of_isAffineOpen (U : X.Opens)
+    (hU : IsAffineOpen U) :
+    (A.relativeProjToTwistingSheaf Nat.cast_zero).app U
+        (GradedMonoid.GOne.one (A := fun n ↦ Γ(A.X n, U))) =
+      Scheme.Modules.Hom.app A.relativeProjUnitIsoTwistingSheafZero.hom
+        (A.relativeProjToBase ⁻¹ᵁ U) (1 : Γ(A.relativeProj, A.relativeProjToBase ⁻¹ᵁ U)) := by
+  let V : X.AffineZariskiSite := ⟨U, hU⟩
+  apply ((A.relativeProjTwistingSheafGlueData 0).bijective_π_app
+    (A.bijective_relativeProjTwistingSheafGlueData_map_app 0)
+    (A.relativeProjToBase_preimage V).le).injective
+  refine (CommMon.π_app_relativeProjToTwistingSheaf_app A Nat.cast_zero V _).trans ?_
+  refine Eq.trans ?_ (A.π_app_relativeProjUnitIsoTwistingSheafZero_hom_app V _ 1).symm
+  -- in the chart, both sides are the function `1 / 1`
+  refine Proj.twistingSheaf.ext fun x ↦ ?_
+  rw [Proj.toTwistingSheaf_apply_apply]
+  refine Eq.trans ?_ (Proj.sectionsLinearEquivTwistingSheafZero_apply_apply _ _ x).symm
+  -- the chart is the colimit inclusion, which `rw` does not identify with the chart scheme
+  erw [map_one]
+  exact (congrArg (fun a ↦ Localization.mk a 1) (DirectSum.one_def ..).symm).trans
+    (Localization.mk_one.trans HomogeneousLocalization.val_one.symm)
+
+/-- The unit `𝒪_X ⟶ p_* p^* 𝒪_X` followed by the direct image of `p^* 𝒪_X ≅ 𝒪 ≅ 𝒪(0)` sends the
+function `1` on `U` to the section `1` of `𝒪(0)`. -/
+private theorem unit_comp_map_unitIsoTwistingSheafZero_app_one (U : X.Opens) :
+    ((Scheme.Modules.pullbackPushforwardAdjunction A.relativeProjToBase).unit.app (𝟙_ X.Modules) ≫
+        (Scheme.Modules.pushforward A.relativeProjToBase).map
+          ((Scheme.Modules.pullbackObjUnitIso A.relativeProjToBase).hom ≫
+            A.relativeProjUnitIsoTwistingSheafZero.hom)).app U
+        ((1 : Γ(X, U)) : Γ(𝟙_ X.Modules, U)) =
+      Scheme.Modules.Hom.app A.relativeProjUnitIsoTwistingSheafZero.hom
+        (A.relativeProjToBase ⁻¹ᵁ U) (1 : Γ(A.relativeProj, A.relativeProjToBase ⁻¹ᵁ U)) := by
+  -- pulling back a section is applying the unit of the adjunction
+  refine (congrArg (fun y ↦ Scheme.Modules.Hom.app A.relativeProjUnitIsoTwistingSheafZero.hom _
+    ((Scheme.Modules.pullbackObjUnitIso A.relativeProjToBase).hom.app _ y))
+    (A.relativeProjToBase.pullbackSections_apply (𝟙_ X.Modules) U (1 : Γ(X, U))).symm).trans ?_
+  exact congrArg (Scheme.Modules.Hom.app A.relativeProjUnitIsoTwistingSheafZero.hom _)
+    ((A.relativeProjToBase.pullbackObjUnitIso_hom_app_pullbackSections U 1).trans
+      (map_one (A.relativeProjToBase.app U).hom))
+
+/-- **The graded map in degree zero is the unit of the adjunction**: composed with the unit
+`𝒪_X ⟶ A₀`, the graded map `A₀ ⟶ p_* 𝒪(0)` is the unit `𝒪_X ⟶ p_* p^* 𝒪_X` followed by the
+direct image of `p^* 𝒪_X ≅ 𝒪 ≅ 𝒪(0)`. -/
+theorem _root_.CategoryTheory.CommMon.one_comp_relativeProjToTwistingSheaf :
+    A.toMon.one ≫ A.relativeProjToTwistingSheaf Nat.cast_zero =
+      (Scheme.Modules.pullbackPushforwardAdjunction A.relativeProjToBase).unit.app (𝟙_ X.Modules) ≫
+        (Scheme.Modules.pushforward A.relativeProjToBase).map
+          ((Scheme.Modules.pullbackObjUnitIso A.relativeProjToBase).hom ≫
+            A.relativeProjUnitIsoTwistingSheafZero.hom) := by
+  refine Scheme.Modules.hom_ext_of_isAffineOpen fun U hU ↦ ?_
+  -- both sides are `Γ(X, U)`-linear maps out of `Γ(𝟙_ X.Modules, U) = Γ(X, U)`, so they agree once
+  -- they agree on the function `1`
+  have h := LinearMap.ext_ring (R := Γ(X, U))
+    (f := Scheme.Modules.Hom.appₗ (A.toMon.one ≫ A.relativeProjToTwistingSheaf Nat.cast_zero) U)
+    (g := Scheme.Modules.Hom.appₗ
+      ((Scheme.Modules.pullbackPushforwardAdjunction A.relativeProjToBase).unit.app (𝟙_ X.Modules) ≫
+        (Scheme.Modules.pushforward A.relativeProjToBase).map
+          ((Scheme.Modules.pullbackObjUnitIso A.relativeProjToBase).hom ≫
+            A.relativeProjUnitIsoTwistingSheafZero.hom)) U) ?_
+  · ext a
+    exact (Scheme.Modules.Hom.appₗ_apply _ U a).symm.trans
+      ((LinearMap.congr_fun h a).trans (Scheme.Modules.Hom.appₗ_apply _ U a))
+  -- on the function `1`, both sides are the section `1` of `𝒪(0)`
+  refine (Scheme.Modules.Hom.appₗ_apply _ U _).trans (Eq.trans ?_
+    ((relativeProjToTwistingSheaf_app_gOne_of_isAffineOpen A U hU).trans
+      ((unit_comp_map_unitIsoTwistingSheafZero_app_one A U).symm.trans
+        (Scheme.Modules.Hom.appₗ_apply _ U _).symm)))
+  rw [CommMon.sections_gOne_def, Scheme.Modules.sectionsFunctor_ε]
+  -- the unit `1 ∈ Γ(A₀, U)` is the unit of `A` applied to `𝟙 Γ(X, U)` of `1`, so both sides are
+  -- the composite applied to `1`. `rw [Scheme.Modules.Hom.comp_app]` cannot unfold the composite:
+  -- `A.toMon.X 0` and `A.X 0` agree only after unfolding, so the remaining step is definitional.
+  rfl
+
+/-- **The graded map sends `1` to `1`**: over every open `U` of `X`, the graded map in degree zero
+sends the unit `1 ∈ Γ(A₀, U)` to the section of `𝒪(0)` that corresponds to the function `1` under
+`𝒪 ≅ 𝒪(0)`. -/
+theorem _root_.CategoryTheory.CommMon.relativeProjToTwistingSheaf_app_gOne (U : X.Opens) :
+    (A.relativeProjToTwistingSheaf Nat.cast_zero).app U
+        (GradedMonoid.GOne.one (A := fun n ↦ Γ(A.X n, U))) =
+      Scheme.Modules.Hom.app A.relativeProjUnitIsoTwistingSheafZero.hom
+        (A.relativeProjToBase ⁻¹ᵁ U) (1 : Γ(A.relativeProj, A.relativeProjToBase ⁻¹ᵁ U)) := by
+  -- `1 ∈ Γ(A₀, U)` is the image of the function `1` under the unit of `A`
+  rw [CommMon.sections_gOne_def, Scheme.Modules.sectionsFunctor_ε]
+  exact (congrArg (fun φ ↦ φ.app U ((1 : Γ(X, U)) : Γ(𝟙_ X.Modules, U)))
+    A.one_comp_relativeProjToTwistingSheaf).trans
+      (unit_comp_map_unitIsoTwistingSheafZero_app_one A U)
+
+end Unit
 
 end TauCeti

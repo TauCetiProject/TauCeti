@@ -25,7 +25,7 @@ of projective objects is projective; so the convolution of two graded projective
 projective components. The same two statements hold for free modules, since a coproduct of free
 modules is free. These facts allow restricting cocycle-twisted graded modules over a
 commutative ring to the finitely supported objects with finite projective components, which are
-the dualizable ones.
+the dualizable ones when the grading monoid is a group.
 
 The convolution monoidal structure on `ℕ`-graded modules is recorded as an instance, to shorten
 instance search.

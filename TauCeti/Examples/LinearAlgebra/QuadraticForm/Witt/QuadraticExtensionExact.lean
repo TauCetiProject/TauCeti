@@ -8,6 +8,7 @@ module
 import Mathlib.Algebra.QuadraticAlgebra.IsQuadraticExtension
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.Tactic.NormNum.IsSquare
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.FieldTheory.Galois.Complex
 import TauCeti.LinearAlgebra.QuadraticForm.Transfer.Witt.Exact
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Signature
@@ -38,7 +39,7 @@ the two standard examples.
 
 namespace TauCeti
 
-open QuadraticAlgebra
+open _root_.QuadraticAlgebra
 
 /-! ### `ℚ(√2)` -/
 
@@ -52,9 +53,8 @@ example :
       ¬Function.Exact (WittRing.baseChange (K := ℚ) (L := QuadraticAlgebra ℚ 2 0))
         (WittRing.traceTransfer (K := ℚ)) := by
   let : Fact (¬IsSquare (2 : ℚ)) := ⟨by norm_num⟩
-  have hω : (ω : QuadraticAlgebra ℚ 2 0) ∉ Set.range (algebraMap ℚ _) := by
-    rintro ⟨r, hr⟩
-    simpa using congrArg QuadraticAlgebra.im hr
+  have hω : (ω : QuadraticAlgebra ℚ 2 0) ∉ Set.range (algebraMap ℚ _) :=
+    omega_notMem_range_algebraMap _ _
   have hω₂ : (ω : QuadraticAlgebra ℚ 2 0) * ω = algebraMap ℚ _ 2 := by
     simp [omega_mul_omega_eq_algebraMap]
   rw [Ne, WittRing.traceTransfer_one_eq_zero_iff hω hω₂,
