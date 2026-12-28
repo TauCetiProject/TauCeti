@@ -10,7 +10,6 @@ public import Mathlib.Order.Bounds.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject
 public import TauCeti.CategoryTheory.Subobject.Basic
 public import TauCeti.CategoryTheory.Subobject.Pullback
-import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.Limits
 

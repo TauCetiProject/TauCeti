@@ -62,8 +62,8 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   `TauCeti.ExactStructure.QConstruction.map_comp`: the induced functors are strictly functorial.
 * `TauCeti.ExactStructure.QConstruction.faithful_map`: a faithful conflation-exact functor induces
   a faithful functor.
-* `TauCeti.ExactStructure.QConstruction.exists_homMk_map_eq`: if the essential image of `F` is closed
-  under admissible subobjects, Q-morphisms from `F X` to its objects are given by spans
+* `TauCeti.ExactStructure.QConstruction.exists_homMk_map_eq`: if the essential image of `F` is
+  closed under admissible subobjects, Q-morphisms from `F X` to its objects are given by spans
   `F X ↞ F M ↣ Y`.
 * `TauCeti.ExactStructure.QConstruction.full_map_of_isClosedUnderSubobjects`: a fully faithful exact
   functor between abelian categories whose essential image is closed under subobjects induces a full
@@ -404,10 +404,10 @@ instance faithful_map [F.Faithful] : (map hF).Faithful where
     exact homMk_eq_homMk_iff.2 ⟨⟨u, v, (cancel_mono i).1 (by simp [hvj, hui]),
       (cancel_mono j).1 (by simp [hvj, hui])⟩, F.map_injective (by simp [hu, h₁]), hui⟩
 
-/-- Let `F` be a fully faithful functor which preserves and reflects conflations, and whose essential
-image is closed under admissible subobjects. Then every Q-morphism `F X ⟶ Y` to an object `Y` of the
-essential image is represented by a span `F X ↞ F M ↣ Y` whose deflation is the image of a deflation
-`M ↠ X`. -/
+/-- Let `F` be a fully faithful functor which preserves and reflects conflations, and whose
+essential image is closed under admissible subobjects. Then every Q-morphism `F X ⟶ Y` to an object
+`Y` of the essential image is represented by a span `F X ↞ F M ↣ Y` whose deflation is the image of
+a deflation `M ↠ X`. -/
 theorem exists_homMk_map_eq [F.Full] [F.Faithful] (hF' : E.ReflectsConflations E' F)
     (hsub : ∀ {S : ShortComplex D}, E'.Conflation S → F.essImage S.X₂ → F.essImage S.X₁)
     {X : C} {Y : D} (hY : F.essImage Y) (f : mk E' (F.obj X) ⟶ mk E' Y) :
