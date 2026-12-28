@@ -58,9 +58,8 @@ theorem cyclicCoarseToPlane_source :
 theorem cyclicCoarseToPlane_structureMap :
     cyclicCoarseToPlane K N ≫ modularPolynomialPlaneToSpec N K =
       cyclicInvariantStructureMap B N := by
-  rw [modularPolynomialPlaneToSpec, ← Spec.algebraMap_comp_algebraMap K K[X],
-    cyclicCoarseToPlane_source_assoc, Spec.algebraMap, Polynomial.algebraMap_eq,
-    jLineNormalizationIso_inv_comp_SpecMap_C, cyclicForgetLevel_structureMap]
+  refine (gammaZeroCoarseModuliData (hn 3) (hn N)).hom_ext fun X a ↦ ?_
+  simp
 
 /-- The coarse plane map is a morphism of schemes over the coefficient field. -/
 instance isOver_cyclicCoarseToPlane : (cyclicCoarseToPlane K N).IsOver B :=

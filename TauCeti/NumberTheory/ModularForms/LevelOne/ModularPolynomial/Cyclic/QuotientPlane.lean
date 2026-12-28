@@ -116,4 +116,12 @@ theorem cyclicFamilyToPlane_source (X : EllObj B) (c : (gammaZero B N).obj (op X
     Scheme.Hom.specHomRingHom_def, Scheme.Hom.specHomRingHom_def]
   exact (toJLine_appTop X.curve X.structureMap p).symm
 
+/-- The plane point of a cyclic family lies over its given coefficient map. -/
+@[reassoc (attr := simp)]
+theorem cyclicFamilyToPlane_structureMap (X : EllObj B) (c : (gammaZero B N).obj (op X)) :
+    cyclicFamilyToPlane X c ≫ modularPolynomialPlaneToSpec N K = X.structureMap := by
+  rw [modularPolynomialPlaneToSpec, ← Spec.algebraMap_comp_algebraMap K K[X],
+    cyclicFamilyToPlane_source_assoc, Spec.algebraMap, Polynomial.algebraMap_eq,
+    toJLine_comp_SpecMap_C]
+
 end TauCeti.ModularForm
