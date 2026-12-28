@@ -1119,6 +1119,17 @@ theorem pairPartition_eq_bot_iff {hij : {i, j} ⊆ s} : pairPartition s i j hij 
   rw [← le_bot_iff, pairPartition_le_iff, part_bot (hij (mem_insert_self i _)), mem_singleton,
     eq_comm]
 
+/-- Two partitions with a single pair part are equal if and only if the pairs are. -/
+theorem pairPartition_eq_pairPartition_iff {k l : α} {hij : {i, j} ⊆ s} {hkl : {k, l} ⊆ s}
+    (hne : i ≠ j) :
+    pairPartition s i j hij = pairPartition s k l hkl ↔ ({i, j} : Finset α) = {k, l} := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · refine eq_pair_of_mem_parts_pairPartition (hij := hkl) ?_ (mem_insert_self i _)
+      (mem_insert_of_mem (mem_singleton_self j)) hne
+    exact h ▸ mem_parts_pairPartition.2 (Or.inl rfl)
+  · ext B
+    rw [mem_parts_pairPartition, mem_parts_pairPartition, h]
+
 /-- The part of `splitPartition s C` through a point of `s ∩ C` is `s ∩ C`. -/
 @[simp]
 theorem part_splitPartition_of_mem {z : α} (hzs : z ∈ s) (hzC : z ∈ C) :
