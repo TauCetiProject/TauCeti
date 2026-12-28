@@ -37,8 +37,10 @@ is their common value on the cut plane, and `0` off it; `Complex.gaussHypergeome
 * `Complex.IsEulerContinuation.eq`, `Complex.exists_isEulerContinuation`: uniqueness and
   existence.
 * `Complex.regularizedGaussHypergeometric_shift_c`,
-  `Complex.regularizedGaussHypergeometric_shift_b`: the shift relations in `c` and in `b` (the
-  regularized DLMF 15.5.15 and 15.5.16_5).
+  `Complex.regularizedGaussHypergeometric_shift_c_right`,
+  `Complex.regularizedGaussHypergeometric_shift_b`,
+  `Complex.regularizedGaussHypergeometric_shift_a`:
+  the regularized shift relations DLMF 15.5.15 and 15.5.16_5 in both parameter orders.
 * `Complex.regularizedGaussHypergeometric_eq_eulerIntegral`: DLMF 15.6.1.
 * `Complex.regularizedGaussHypergeometric_eq_regularizedGaussHGFun`: DLMF 15.2.2, the series on
   the unit disk; `Complex.gaussHypergeometric_eq_ordinaryHypergeometric`: DLMF 15.2.1.
@@ -298,6 +300,18 @@ theorem analyticAt_regularizedGaussHypergeometric {x : ℂ × ℂ × ℂ × ℂ}
   filter_upwards [hU.mem_nhds hx] with y hy
   exact (isEulerContinuation_eulerContinuation.regularizedGaussHypergeometric_eq hy).symm
 
+/-- For fixed `z`, the regularized Gauss function is differentiable along any differentiable
+variation of its three parameters, including when `z` is outside the cut plane. -/
+theorem _root_.Differentiable.regularizedGaussHypergeometric
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g h : E → ℂ}
+    (hf : Differentiable ℂ f) (hg : Differentiable ℂ g) (hh : Differentiable ℂ h) (z : ℂ) :
+    Differentiable ℂ fun s => regularizedGaussHypergeometric (f s) (g s) (h s) z := by
+  by_cases hz : 1 - z ∈ slitPlane
+  · exact fun s => (analyticAt_regularizedGaussHypergeometric (x := (f s, g s, h s, z))
+      hz).differentiableAt.comp (f := fun s => (f s, g s, h s, z)) s (by fun_prop)
+  · simp only [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz]
+    fun_prop
+
 /-- **Joint holomorphy** on `ℂ³` times the cut plane. -/
 theorem differentiableOn_regularizedGaussHypergeometric :
     DifferentiableOn ℂ (fun p : ℂ × ℂ × ℂ × ℂ =>
@@ -354,6 +368,23 @@ theorem regularizedGaussHypergeometric_comm (a b c z : ℂ) :
     exact congrFun (regularizedGaussHGFun_symm a b c) w
   · rw [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz,
       regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz]
+
+/-- The shift relation in `a`, from that in `b` by symmetry (DLMF 15.5.16_5, regularized):
+`𝐅(a, b; c; z) = 𝐅(a + 1, b; c; z) - b z 𝐅(a + 1, b + 1; c + 1; z)`. -/
+theorem regularizedGaussHypergeometric_shift_a (a b c z : ℂ) :
+    regularizedGaussHypergeometric a b c z = regularizedGaussHypergeometric (a + 1) b c z -
+      b * z * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z := by
+  simpa only [regularizedGaussHypergeometric_comm b, regularizedGaussHypergeometric_comm (b + 1)]
+    using regularizedGaussHypergeometric_shift_b b a c z
+
+/-- The shift relation in `c` with `b` raised, from that with `a` raised by symmetry (DLMF 15.5.15,
+regularized): `𝐅(a, b; c; z) = (c - b) 𝐅(a, b; c + 1; z) + b 𝐅(a, b + 1; c + 1; z)`. -/
+theorem regularizedGaussHypergeometric_shift_c_right (a b c z : ℂ) :
+    regularizedGaussHypergeometric a b c z =
+      (c - b) * regularizedGaussHypergeometric a b (c + 1) z +
+        b * regularizedGaussHypergeometric a (b + 1) (c + 1) z := by
+  simpa only [regularizedGaussHypergeometric_comm b, regularizedGaussHypergeometric_comm (b + 1)]
+    using regularizedGaussHypergeometric_shift_c b a c z
 
 /-- **Conjugation**: `𝐅(conj a, conj b; conj c; conj z) = conj 𝐅(a, b; c; z)`. -/
 theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :

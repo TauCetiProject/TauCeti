@@ -23,6 +23,8 @@ limit as `t` tends to zero.
 
 * `BialgHom.parabolicCharacterEquivLevi`: restriction as a multiplicative equivalence from the
   characters of `P(λ)` to those of `Z(λ)`.
+* `BialgHom.mk_conjugationCoeff_zero_eq_val`: a character of `P(λ)` is unchanged by the limit, in
+  terms of the constant coefficient of conjugation by `λ`.
 * `BialgHom.mapGroupLike_quotientMapOfLe_unipotentDefiningHopfIdeal_eq_one`: every character of
   `P(λ)` is trivial on `U(λ)`.
 
@@ -53,6 +55,21 @@ theorem mapGroupLike_parabolicLimitToLeviCoordinateMap_quotientMapOfLe
   apply GroupLike.ext
   rw [val_mapGroupLike, val_mapGroupLike, parabolicLimitToLeviCoordinateMap_quotientMapOfLe_apply]
   simp [LaurentPolynomial.C_apply]
+
+/-- **A character of `P(λ)` is unchanged by the limit.** If the function `h` on the group restricts
+to a character `χ` of `P(λ)`, then so does the constant coefficient of its conjugate by `λ`. -/
+theorem mk_conjugationCoeff_zero_eq_val
+    {χ : GroupLike R (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal)} {h : H}
+    (hh : Ideal.Quotient.mk (parabolicDefiningHopfIdeal l).toIdeal h = χ.val) :
+    Ideal.Quotient.mk (parabolicDefiningHopfIdeal l).toIdeal (conjugationCoeff l 0 h) = χ.val := by
+  have hχ := congrArg GroupLike.val
+    (l.mapGroupLike_parabolicLimitToLeviCoordinateMap_quotientMapOfLe χ)
+  rw [val_mapGroupLike, val_mapGroupLike, ← hh, ← Ideal.Quotient.mkₐ_eq_mk R,
+    CommHopfAlgCat.quotientMapOfLe_mk] at hχ
+  -- The limit morphism takes the class of `h` on `Z(λ)` to that of the constant coefficient.
+  rw [← CommHopfAlgCat.mkQuotient_apply (_root_.CommHopfAlgCat.of R H),
+    parabolicLimitToLeviCoordinateMap_mk, CommHopfAlgCat.mkQuotient_apply] at hχ
+  rwa [conjugationCoeff_apply, ← hh]
 
 /-- Pulling a character of `Z(λ)` back along the limit morphism and restricting it to `Z(λ)`
 gives the character back. -/
