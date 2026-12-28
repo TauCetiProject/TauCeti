@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TensorPositivePiece
 import TauCeti.LinearAlgebra.TensorProduct.Separation
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.VanishingCriterion
 
@@ -59,8 +58,9 @@ theorem positiveHalf_eq_zero_of_forall_commute_f
     simpa [halfAugmentation_eq_zero_of_mem _ _ hν hy] using
       positiveHalf_smul_of_forall_e_smul_eq_zero (D := D) (q := (0 : K))
         (m := (1 : QuantizedEnvelopingAlgebra D (0 : K))) (fun i => by simp) y
-  · have hμ : Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν ≠ 0 := fun h0 =>
-      hν (Finsupp.ext fun i => by simpa using DFunLike.congr_fun h0 i)
+  · have hμ : Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν ≠ 0 :=
+      (Finsupp.mapRange_eq_zero (f := (Nat.cast : ℕ → ℤ)) Nat.cast_injective Nat.cast_zero).not.mpr
+        hν
     exact positiveHalf_eq_zero_of_mul_f_sub
       (fun i h0 => (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).ne_zero (by rw [h0, inv_zero]))
       hμ (positiveHalf_mem_gradedPiece hy)
@@ -73,11 +73,10 @@ theorem eq_zero_of_forall_commute_one_tmul_f {x : U ⊗[K] U} (hx : x ∈ tensor
   let g : ℋ ν →ₗ[K] U := (positiveHalf D q).toLinearMap ∘ₗ (ℋ ν).subtype
   -- The commutator with `Fᵢ`, and with `1 ⊗ Fᵢ`.
   let c (i : ι) : U →ₗ[K] U := LinearMap.mulRight K (f D q i) - LinearMap.mulLeft K (f D q i)
-  have hc (i : ι) (z : U ⊗[K] U) :
-      (c i).lTensor U z = z * (1 ⊗ₜ[K] f D q i) - (1 ⊗ₜ[K] f D q i) * z := by
-    induction z with
-    | add z w hz hw => rw [map_add, hz, hw, add_mul, mul_add, add_sub_add_comm]
-    | tmul u z => simp [c]
+  have hc (i : ι) : (c i).lTensor U =
+      LinearMap.mulRight K (1 ⊗ₜ[K] f D q i) - LinearMap.mulLeft K (1 ⊗ₜ[K] f D q i) := by
+    simp only [c, LinearMap.lTensor_sub, LinearMap.mulRight_tmul, LinearMap.mulLeft_tmul,
+      LinearMap.mulRight_one, LinearMap.mulLeft_one, ← LinearMap.lTensor_def]
   obtain ⟨t, ht⟩ : ∃ t, g.lTensor U t = x := mem_tensorPositivePiece_iff.1 hx
   -- `x` is the image of a tensor in `U ⊗ range g`, on which the maps `c i` separate points.
   have hg : (LinearMap.range g).subtype.lTensor U (g.rangeRestrict.lTensor U t) = x := by
@@ -89,6 +88,7 @@ theorem eq_zero_of_forall_commute_one_tmul_f {x : U ⊗[K] U} (hx : x ∈ tensor
   · rintro ⟨_, y, rfl⟩ hy
     exact Subtype.ext (positiveHalf_eq_zero_of_forall_commute_f hq2 hν y.property fun i =>
       sub_eq_zero.1 (by simpa [c, g] using hy i))
-  · rw [LinearMap.rTensor_comm, LinearMap.lTensor_comp_apply, hg, hc, (h i).eq, sub_self, map_zero]
+  · rw [LinearMap.rTensor_comm, LinearMap.lTensor_comp_apply, hg, hc]
+    simp [(h i).eq]
 
 end TauCeti.QuantizedEnvelopingAlgebra

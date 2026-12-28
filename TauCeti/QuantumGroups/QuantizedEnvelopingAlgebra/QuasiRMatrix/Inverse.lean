@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QuasiRMatrix.Basic
 import Mathlib.RingTheory.MvPowerSeries.Inverse
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Rigidity
 import TauCeti.RingTheory.MvPowerSeries.Semiconj
 
@@ -76,8 +75,8 @@ private theorem eq_of_recurrence {A B : ι → U ⊗[K] U} {Z W : (ι →₀ ℕ
       (eq_zero_of_forall_commute_one_tmul_f hq2 hν (sub_mem (hZ ν) (hW ν)) fun i => ?_)
     by_cases hi : ν i = 0
     · exact commute_one_tmul_f_of_mem_tensorPositivePiece hi (sub_mem (hZ ν) (hW ν))
-    · obtain ⟨μ, rfl⟩ : ∃ μ, ν = μ + Finsupp.single i 1 := ⟨ν - Finsupp.single i 1,
-        (tsub_add_cancel_of_le (Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))).symm⟩
+    · obtain ⟨μ, rfl⟩ : ∃ μ, ν = μ + Finsupp.single i 1 :=
+        ⟨ν - Finsupp.single i 1, (Finsupp.sub_add_single_one_cancel hi).symm⟩
       rw [map_add, Finsupp.degree_single] at hn
       have h := congrArg₂ (· - ·) (hZs μ i) (hWs μ i)
       simp only [ih _ (by omega) μ rfl, add_sub_add_right_eq_sub, ← sub_mul, ← mul_sub] at h

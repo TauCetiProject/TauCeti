@@ -11,7 +11,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TensorPositivePiece
 import TauCeti.Algebra.OreExtension.TensorProduct
 import TauCeti.Data.Finsupp.Antidiagonal
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Separation
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -502,8 +501,7 @@ private theorem place_eq_sum (g a b : H →ₐ[K] V) (s : ι → V) (t : (ι →
         del_place_eq_zero hq hq2 a (by omega)]
       simp
     · obtain ⟨μ, rfl⟩ : ∃ μ, ν = μ + Finsupp.single i 1 :=
-        ⟨ν - Finsupp.single i 1, (tsub_add_cancel_of_le
-          (Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))).symm⟩
+        ⟨ν - Finsupp.single i 1, (Finsupp.sub_add_single_one_cancel hi).symm⟩
       apply (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).smul_left_cancel.1
       rw [smul_del_place hq hq2, ih _ (by simp) μ rfl, smul_sum]
       simp only [del_place_mul hq hq2, smul_add, sum_add_distrib]

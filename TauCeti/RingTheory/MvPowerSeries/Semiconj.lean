@@ -48,7 +48,7 @@ theorem semiconjBy_C_add_monomial_iff {ι R : Type*} [Semiring R] (Z : MvPowerSe
   · by_cases hν : ν i = 0
     · simpa [hν] using (h.1 ν hν).eq.symm
     · have := h.2 (ν - Finsupp.single i 1)
-      rw [tsub_add_cancel_of_le ((hle ν).2 hν)] at this
+      rw [Finsupp.sub_add_single_one_cancel hν] at this
       simpa [hν] using this
 
 end MvPowerSeries
