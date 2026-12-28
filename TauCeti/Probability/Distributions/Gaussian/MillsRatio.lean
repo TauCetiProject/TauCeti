@@ -148,6 +148,24 @@ theorem gaussianHazard_mul_one_sub_cdf (x : ℝ) :
 @[simp] theorem gaussianHazard_zero : gaussianHazard 0 = (√(π / 2))⁻¹ := by
   rw [← inv_millsRatio, millsRatio_zero]
 
+/-- The product of the standard normal CDF and the Mills ratio is at most `√(2π)/4`,
+with equality at zero. -/
+theorem cdf_mul_millsRatio_le_sqrt_two_mul_pi_div_four (x : ℝ) :
+    cdf (gaussianReal 0 1) x * millsRatio x ≤ √(2 * π) / 4 := by
+  have h := cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four x
+  rw [← millsRatio_mul_gaussianPDFReal, neg_div,
+    exp_neg_sq_div_two_eq_mul_gaussianPDFReal] at h
+  apply le_of_mul_le_mul_right _ (gaussianPDFReal_pos 0 1 x one_ne_zero)
+  linarith only [h]
+
+/-- The squared product of the standard normal CDF and the Mills ratio is at most `π/8`. -/
+theorem sq_cdf_mul_millsRatio_le_pi_div_eight (x : ℝ) :
+    (cdf (gaussianReal 0 1) x * millsRatio x) ^ 2 ≤ π / 8 := by
+  refine (pow_le_pow_left₀ (mul_nonneg (cdf_nonneg _ _) (millsRatio_pos x).le)
+    (cdf_mul_millsRatio_le_sqrt_two_mul_pi_div_four x) 2).trans_eq ?_
+  rw [div_pow, sq_sqrt (by positivity)]
+  ring
+
 /-- The Mills ratio solves `R′(x) = x R(x) − 1`. -/
 theorem hasDerivAt_millsRatio (x : ℝ) : HasDerivAt millsRatio (x * millsRatio x - 1) x := by
   have hφ := gaussianPDFReal_pos 0 1 x one_ne_zero

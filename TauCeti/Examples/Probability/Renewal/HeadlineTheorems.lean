@@ -91,19 +91,19 @@ example (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
   simpa only [mul_comm] using μ.tendsto_renewalFunction_add_sub hNL h
 
 /-- **The key renewal theorem.** For an increment law `μ` carried by no lattice, with renewal
-measure `U`, and a nonnegative nonincreasing Lebesgue-integrable `h` on the half-line, the
-convolution of `h` with `U - δ₀ = μ ∗ U` converges to `(𝔼 μ)⁻¹ ∫₀^∞ h`, read as zero for infinite
-mean. -/
+measure `U`, and a nonincreasing Lebesgue-integrable `h` on the half-line, which is then
+nonnegative, the convolution of `h` with `U - δ₀ = μ ∗ U` converges to `(𝔼 μ)⁻¹ ∫₀^∞ h`, read as
+zero for infinite mean. -/
 example (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
     (hμ : ¬ ∃ a : ℝ≥0, 0 < a ∧ ∀ᵐ x ∂μ, ∃ n : ℕ, x = n * a)
-    {h : ℝ≥0 → ℝ} (h0 : ∀ s, 0 ≤ h s) (hmono : Antitone h)
+    {h : ℝ≥0 → ℝ} (hmono : Antitone h)
     (hint : IntegrableOn (fun s : ℝ => h s.toNNReal) (Ici 0)) :
     Tendsto (fun t => renewalConv h (μ ∗ μ.renewalMeasure) t) atTop
       (𝓝 ((∫⁻ x, (x : ℝ≥0∞) ∂μ)⁻¹.toReal * ∫ s in Ici (0 : ℝ), h s.toNNReal)) := by
   have hNL : ¬ μ.IsLattice := by
     simpa only [Measure.isLattice_iff, Measure.isLatticeSpan_iff, mem_range, eq_comm] using hμ
   rw [← Measure.renewalMeasure_sub_dirac, integral_Ici_eq_integral_Ioi]
-  exact μ.tendsto_renewalConv_sub_dirac hNL hmono h0 (hint.mono_set Ioi_subset_Ici_self)
+  exact μ.tendsto_renewalConv_sub_dirac hNL hmono (hint.mono_set Ioi_subset_Ici_self)
 
 /-- **The limiting law of the excess life.** For independent identically distributed increments
 whose law is carried by no lattice and has mean `m`, the excess `E_t` at time `t` satisfies

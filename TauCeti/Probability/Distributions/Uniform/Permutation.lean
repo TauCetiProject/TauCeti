@@ -17,7 +17,8 @@ A uniform permutation of a finite population sends a fixed set to a uniformly ch
 the same cardinality, and sends a fixed embedding to a uniformly chosen injective map. Taking the
 inverse image of a set gives the uniform law of the positions occupied by fixed success labels in a
 random ordering. This connects permutation-based sampling without replacement both to uniform
-sampling of subsets and to uniform injective selections.
+sampling of subsets and to uniform injective selections. Since the action is transitive, a
+uniform permutation of `n ≥ 1` points has one fixed point on average.
 
 The subset argument uses Mathlib's `Set.powersetCard.isPretransitive`, while the ordered
 embedding argument uses `Equiv.Perm.exists_smul_eq_embedding`.
@@ -120,6 +121,17 @@ theorem map_coe_uniformOn_perm {α : Type*} [Finite α]
     (uniformOn (Set.univ : Set (Equiv.Perm α))).map (fun σ : Equiv.Perm α ↦ (σ : α → α)) =
       uniformOn {f : α → α | Function.Injective f} := by
   simpa only [Function.Embedding.refl_apply] using (Function.Embedding.refl α).map_uniformOn_perm
+
+/-- **The mean number of fixed points of a uniform permutation.** A uniform permutation of a
+nonempty finite type has one fixed point on average. -/
+theorem integral_card_fixedPoints_uniformOn_perm {α : Type*} [Fintype α] [DecidableEq α]
+    [Nonempty α] [MeasurableSpace (Equiv.Perm α)] [MeasurableSingletonClass (Equiv.Perm α)] :
+    ∫ σ, (Finset.card {x | σ x = x} : ℝ) ∂uniformOn (Set.univ : Set (Equiv.Perm α)) = 1 := by
+  simp_rw [← Equiv.Perm.smul_def]
+  -- The action of `Equiv.Perm α` on `α` is transitive, so it has exactly one orbit.
+  rw [integral_card_fixedBy_uniformOn, Nat.cast_eq_one, Nat.card_eq_one_iff_unique]
+  exact ⟨(MulAction.pretransitive_iff_subsingleton_quotient _ _).1 inferInstance,
+    .map (Quotient.mk _) inferInstance⟩
 
 end TauCeti.Probability
 
