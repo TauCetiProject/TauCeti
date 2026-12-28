@@ -149,6 +149,18 @@ theorem continuous_ofProd : Continuous ofProd := continuous_id
 /-- The identification of the cover with `ℝ × ℝ / 2ℤ` is continuous. -/
 theorem continuous_ofProd_symm : Continuous ofProd.symm := continuous_id
 
+/-- The identification `ℝ × ℝ / 2ℤ ≃ₜ AbelianCover` as a homeomorphism. -/
+def ofProdHomeomorph : ℝ × AddCircle (2 : ℝ) ≃ₜ AbelianCover where
+  toEquiv := ofProd
+  continuous_toFun := continuous_ofProd
+  continuous_invFun := continuous_ofProd_symm
+
+@[simp]
+theorem coe_ofProdHomeomorph : ⇑ofProdHomeomorph = ofProd := (rfl)
+
+@[simp]
+theorem coe_ofProdHomeomorph_symm : ⇑ofProdHomeomorph.symm = ofProd.symm := (rfl)
+
 /-- The identification of `ℝ × ℝ / 2ℤ` with the cover is `C^n` for every `n`. -/
 theorem contMDiff_ofProd (n : ℕ∞ω) :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) n ofProd :=

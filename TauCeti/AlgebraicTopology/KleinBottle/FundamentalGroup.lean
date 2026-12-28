@@ -14,8 +14,7 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.GroupTheory.Abelianization.Defs
 import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.Algebra.Group.Units.Equiv
-import TauCeti.AlgebraicTopology.NotSimplyConnected
-import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -203,6 +202,7 @@ theorem abelianizeHom_apply (g : DeckGroup) :
     abelianizeHom g = Multiplicative.ofAdd (g.right.toAdd, (g.left.toAdd : ZMod 2)) :=
   (rfl)
 
+/-- The abelianization map `⟨m, k⟩ ↦ (k, m mod 2)` is surjective onto `ℤ × ℤ/2`. -/
 theorem abelianizeHom_surjective : Surjective abelianizeHom := by
   intro x
   obtain ⟨⟨k, e⟩, hx⟩ := Multiplicative.ofAdd.surjective x
@@ -294,12 +294,12 @@ theorem smul_def (g : DeckGroup) (x : ℝ × ℝ) :
   (rfl)
 
 @[simp]
-theorem smul_apply_fst (g : DeckGroup) (x : ℝ × ℝ) :
+theorem fst_smul (g : DeckGroup) (x : ℝ × ℝ) :
     (g • x).1 = ((g.right.toAdd.negOnePow : ℤ) : ℝ) * x.1 + (g.left.toAdd : ℝ) * (2 * π) :=
   (rfl)
 
 @[simp]
-theorem smul_apply_snd (g : DeckGroup) (x : ℝ × ℝ) :
+theorem snd_smul (g : DeckGroup) (x : ℝ × ℝ) :
     (g • x).2 = x.2 + (g.right.toAdd : ℝ) :=
   (rfl)
 
@@ -316,7 +316,7 @@ private theorem toComplex_smul (g : DeckGroup) (x : ℝ × ℝ) :
     toComplex (g • x) = g • toComplex x := by
   apply Complex.ext
   · simp [toComplex]
-  · simp only [toComplex, smul_apply_fst, FlatKleinBottle.DeckGroup.im_smul]
+  · simp only [toComplex, fst_smul, FlatKleinBottle.DeckGroup.im_smul]
     have hpi : (2 * π : ℝ) ≠ 0 := by positivity
     field_simp [hpi]
 
@@ -325,11 +325,11 @@ instance : MulAction DeckGroup (ℝ × ℝ) where
   one_smul x := by ext <;> simp
   mul_smul g h x := by
     apply Prod.ext
-    · simp only [smul_apply_fst, SemidirectProduct.mul_right, SemidirectProduct.mul_left,
+    · simp only [fst_smul, SemidirectProduct.mul_right, SemidirectProduct.mul_left,
         toAdd_mul, zpowersHom_apply, MulEquiv.inv_zpow_apply, toAdd_zpow, smul_eq_mul,
         Int.negOnePow_add, Units.val_mul, Int.cast_mul, Int.cast_add]
       ring
-    · simp only [smul_apply_snd, SemidirectProduct.mul_right, toAdd_mul, Int.cast_add]
+    · simp only [snd_smul, SemidirectProduct.mul_right, toAdd_mul, Int.cast_add]
       ring
 
 /-- Each element of `FlatKleinBottle.DeckGroup` acts continuously on `ℝ × ℝ`. -/
@@ -340,10 +340,9 @@ instance : ContinuousConstSMul DeckGroup (ℝ × ℝ) where
       (continuous_snd.add continuous_const)
 
 /-- The action of `FlatKleinBottle.DeckGroup` on `ℝ × ℝ` is free. -/
-instance : IsCancelSMul DeckGroup (ℝ × ℝ) where
-  left_cancel' g _ _ h := smul_left_cancel g h
-  right_cancel' g h x hx :=
-    IsCancelSMul.right_cancel g h (toComplex x) (by simpa [toComplex_smul] using congrArg toComplex hx)
+instance : IsCancelSMul DeckGroup (ℝ × ℝ) :=
+  MulActionHom.isCancelSMul Function.injective_id
+    (⟨toComplex, toComplex_smul⟩ : (ℝ × ℝ) →ₑ[@id DeckGroup] ℂ)
 
 /-- The action of `FlatKleinBottle.DeckGroup` on `ℝ × ℝ` is properly discontinuous. -/
 instance : ProperlyDiscontinuousSMul DeckGroup (ℝ × ℝ) :=
@@ -355,7 +354,7 @@ theorem angleCover_smul (g : DeckGroup) (x : ℝ × ℝ) :
   have heq : g • x = ((-1) ^ g.right.toAdd * (x.1 + ((g.right.toAdd.negOnePow : ℤ) *
       g.left.toAdd : ℤ) * (2 * π)), x.2 + g.right.toAdd) := by
     apply Prod.ext
-    · simp only [smul_apply_fst, Int.cast_negOnePow, Int.cast_mul]
+    · simp only [fst_smul, Int.cast_negOnePow, Int.cast_mul]
       calc (-1 : ℝ) ^ g.right.toAdd * x.1 + g.left.toAdd * (2 * π)
           = (-1 : ℝ) ^ g.right.toAdd * x.1 +
               ((-1 : ℝ) ^ g.right.toAdd * (-1 : ℝ) ^ g.right.toAdd) * (g.left.toAdd * (2 * π)) := by
@@ -375,7 +374,7 @@ theorem angleCover_eq_angleCover_iff_mem_orbit {x y : ℝ × ℝ} :
     obtain ⟨k, m, rfl⟩ := angleCover_eq_angleCover_iff.1 h.symm
     refine ⟨⟨Multiplicative.ofAdd ((k.negOnePow : ℤ) * m), Multiplicative.ofAdd k⟩, ?_⟩
     apply Prod.ext
-    · simp only [smul_apply_fst, toAdd_ofAdd, Int.cast_negOnePow, Int.cast_mul]
+    · simp only [fst_smul, toAdd_ofAdd, Int.cast_negOnePow, Int.cast_mul]
       ring
     · simp
   · rintro ⟨g, rfl⟩
@@ -414,6 +413,16 @@ theorem fundamentalGroupMulEquiv_apply_eq_iff {x : KleinBottle} (e : angleCover 
     (rfl)
   rw [hF, IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff]
 
+/-- The loop class of the projection of a path `Γ` in `ℝ × ℝ` from `e` to `h • e` corresponds to
+`DeckGroup.opMulEquiv.symm (.op h)` under `fundamentalGroupMulEquiv e`. -/
+theorem fundamentalGroupMulEquiv_mk_eq {x : KleinBottle} {e : angleCover ⁻¹' {x}} {γ : Path x x}
+    {h : DeckGroup} {Γ : C(unitInterval, ℝ × ℝ)} (hΓ : angleCover ∘ Γ = γ) (hΓ₀ : Γ 0 = e)
+    (hΓ₁ : Γ 1 = h • (e : ℝ × ℝ)) :
+    fundamentalGroupMulEquiv e (.of (.mk γ)) = DeckGroup.opMulEquiv.symm (.op h) := by
+  have hF : isQuotientCoveringMap_angleCover.fundamentalGroupEquiv e (.of (.mk γ)) = .op h :=
+    isQuotientCoveringMap_angleCover.fundamentalGroupToMulOpposite_apply_mk_eq hΓ hΓ₀ hΓ₁
+  rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply, hF]
+
 /-- The fundamental group of the Klein bottle is not commutative. -/
 theorem not_isMulCommutative_fundamentalGroup (x : KleinBottle) :
     ¬ IsMulCommutative (FundamentalGroup KleinBottle x) := by
@@ -431,15 +440,8 @@ theorem not_isMulCommutative_fundamentalGroup (x : KleinBottle) :
   simp at hleft
 
 /-- The Klein bottle is not simply connected. -/
-theorem not_simplyConnectedSpace : ¬ SimplyConnectedSpace KleinBottle := by
-  let x : KleinBottle := mk 0 1
-  obtain ⟨y, hy⟩ := angleCover_surjective x
-  let e := fundamentalGroupMulEquiv ⟨y, hy⟩
-  have hnt : Nontrivial (FundamentalGroup KleinBottle x) :=
-    ⟨⟨e.symm 1, e.symm (SemidirectProduct.inl (Multiplicative.ofAdd 1)), fun h ↦ by
-      have := congrArg (fun g : DeckGroup ↦ g.left.toAdd) (e.symm.injective h)
-      simp at this⟩⟩
-  exact @not_simplyConnectedSpace_of_nontrivial_fundamentalGroup _ _ x hnt
+theorem not_simplyConnectedSpace : ¬ SimplyConnectedSpace KleinBottle :=
+  fun _ ↦ not_isMulCommutative_fundamentalGroup (mk 0 1) inferInstance
 
 end KleinBottle
 

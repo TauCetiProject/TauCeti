@@ -81,6 +81,20 @@ theorem homologyLift_surjective (x : X) (φ : FundamentalGroup X x →* Multipli
     (Additive.ofMul (Group.Abelianization.of g)), ?_⟩
   simp [hg]
 
+/-- An abelianization homomorphism on the fundamental group induces a bijective homology lift. -/
+theorem homologyLift_bijective (x : X) (φ : FundamentalGroup X x →* Multiplicative H)
+    (hφ : Group.IsAbelianization φ) : Function.Bijective (homologyLift x φ) := by
+  have heq : homologyLift x φ =
+      (MulEquiv.toAdditiveLeft hφ.mulEquiv).toAddMonoidHom.comp
+        (hurewiczHomologyAddEquiv (X := TopCat.of X) x (.refl ℤ)).symm.toAddMonoidHom := by
+    apply Eq.symm
+    apply homologyLift_unique
+    intro g
+    simp [hφ.mulEquiv_of]
+  rw [heq]
+  exact (MulEquiv.toAdditiveLeft hφ.mulEquiv).bijective.comp
+    (hurewiczHomologyAddEquiv (X := TopCat.of X) x (.refl ℤ)).symm.bijective
+
 end Lift
 
 variable {X Y : TopCat.{0}} [PathConnectedSpace X]
@@ -118,5 +132,21 @@ theorem exact_homologyMap_homologyLift [PathConnectedSpace Y]
       exact ⟨k, rfl⟩
     rw [homologyLift_hurewiczHomologyAddEquiv (X := Y) y φ]
     simpa using hk
+
+/-- A pointed continuous map between path-connected spaces whose image on fundamental groups lies
+in the commutator subgroup induces the zero map on first integral homology. -/
+theorem homologyMap_eq_zero_of_range_mapOfEq_le_commutator [PathConnectedSpace Y]
+    (f : X ⟶ Y) {x : X} {y : Y} (h : f x = y)
+    (hRange : (FundamentalGroup.mapOfEq f.hom h).range ≤ commutator (FundamentalGroup Y y)) :
+    (HomologicalComplex.homologyMap ((singularChains ℤ).map f) 1).hom = 0 := by
+  ext c
+  obtain ⟨d, rfl⟩ := (hurewiczHomologyAddEquiv x (.refl ℤ)).surjective c
+  obtain ⟨k, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of d
+  rw [homologyMap_hurewiczHomologyAddEquiv_mapOfEq f h]
+  have hk : FundamentalGroup.mapOfEq f.hom h k ∈ commutator (FundamentalGroup Y y) :=
+    hRange ⟨k, rfl⟩
+  have h1 : Group.Abelianization.of (FundamentalGroup.mapOfEq f.hom h k) = 1 :=
+    MonoidHom.mem_ker.1 (by rwa [Group.Abelianization.ker_of])
+  simp [h1]
 
 end TauCeti.HurewiczOne
