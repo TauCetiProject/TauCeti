@@ -55,10 +55,7 @@ variable {F : Type*} [Field F] [DecidableEq F] (W : Affine F) [W.IsElliptic]
 /-- The quotients `x / y` and `X / Y` agree to second order at infinity. -/
 private theorem infinityPlace_veluX_div_veluY_sub_lt :
     W.infinityPlace (-veluX W Φ / veluY W Φ - -W.genericX / W.genericY) < exp (-1 : ℤ) := by
-  have hY : veluY W Φ ≠ 0 := fun h ↦ by
-    have := infinityPlace_veluY W Φ
-    rw [h, map_zero] at this
-    exact exp_ne_zero this.symm
+  have hY : veluY W Φ ≠ 0 := veluY_ne_zero W Φ
   have hy : W.genericY ≠ 0 := W.genericY_ne_zero
   have h : -veluX W Φ / veluY W Φ - -W.genericX / W.genericY =
       (W.genericX * (veluY W Φ - W.genericY) - (veluX W Φ - W.genericX) * W.genericY) /
@@ -88,13 +85,8 @@ theorem coeff_one_formalSeries_veluIsogeny :
     ← map_div₀, ← WeierstrassCurve.valuation_functionFieldLaurentExpansion, map_sub,
     ← Isogeny.coe_formalSeries (W₁ := W) (W₂ := veluCurve W Φ),
     WeierstrassCurve.functionFieldLaurentExpansion_neg_genericX_div_genericY] at h
-  have hle : ∀ v : ℤᵐ⁰, v < exp (-1 : ℤ) → v ≤ exp (-2 : ℤ) := fun v hv ↦ by
-    rcases eq_or_ne v 0 with rfl | h0
-    · exact zero_le
-    · rw [← log_le_iff_le_exp h0]
-      have := (log_lt_iff_lt_exp h0).mpr hv
-      omega
-  have h' := LaurentSeries.eq_coeff_of_valuation_sub_lt F (n := 1) (hle _ h) one_lt_two
+  rw [show (-1 : ℤ) = -2 + 1 by rfl, exp_add, lt_mul_exp_iff_le exp_ne_zero] at h
+  have h' := LaurentSeries.eq_coeff_of_valuation_sub_lt F (n := 1) h one_lt_two
   rwa [← Nat.cast_one, LaurentSeries.coeff_coe_powerSeries, LaurentSeries.coeff_coe_powerSeries,
     PowerSeries.coeff_one_X] at h'
 

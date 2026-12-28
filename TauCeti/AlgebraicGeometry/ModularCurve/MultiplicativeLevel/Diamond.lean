@@ -17,6 +17,8 @@ on the marking of a Weierstrass equation. It commutes with changes of variables 
 change, so acts on weak arithmetic forms over any commutative ring. Over a field with a
 primitive root, `MuMarkedWeierstrassCurve.ofPoint_units_smul` identifies it with multiplication
 of the marked point by `d`. This fixes the convention for comparison with analytic diamonds.
+Another primitive root gives the same markings up to a diamond
+(`MuMarkedWeierstrassCurve.exists_ofPoint_eq_ofPoint_units_smul`).
 
 See Katz and Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 4.
 -/
@@ -116,6 +118,26 @@ theorem ofPoint_units_smul {F : Type u} [Field F] [DecidableEq F]
   subst Q
   rw [ofPoint_mk hζ hP, ofPoint_mk hζ hQ, units_smul_ofSection d hζ W _ _ hd]
   exact ofSection_congr _ rfl (by rw [ofAdd_zsmul, map_zpow])
+
+/-- **Change of the primitive section**: replacing `ζ` by another primitive section `ξ` changes the
+marking given by a point as the diamond operator of a unit does, the same unit for all points. -/
+theorem exists_ofPoint_eq_ofPoint_units_smul {F : Type u} [Field F] [DecidableEq F]
+    {ζ ξ : 𝟙_ (Over (Spec (.of F))) ⟶ (mu (Spec (.of F)) N).X}
+    (hζ : IsPrimitiveSection ζ) (hξ : IsPrimitiveSection ξ) :
+    ∃ d : (ZMod N)ˣ, ∀ Y : PointedWeierstrassCurve.exactOrder F N,
+      ofPoint hξ Y = ofPoint hζ (d • Y) := by
+  obtain ⟨j, hj, h⟩ := hξ.exists_eq_pow hζ
+  refine ⟨ZMod.unitOfCoprime j hj, fun Y ↦ ?_⟩
+  have hd := PointedWeierstrassCurve.val_units_smul_of_intCast_eq (ZMod.unitOfCoprime j hj) Y
+    (n := j) (by simp)
+  obtain ⟨⟨W, P⟩, hP⟩ := Y
+  -- Project the subtype equality before substituting the new marked point.
+  generalize ZMod.unitOfCoprime j hj • (⟨⟨W, P⟩, hP⟩ : PointedWeierstrassCurve.exactOrder F N) = Z
+    at hd ⊢
+  obtain ⟨Z, hZ⟩ := Z
+  dsimp only at hd
+  subst hd
+  exact (ofPoint_eq_of_eq_pow hξ hζ h hP hZ (natCast_zsmul _ _)).symm
 
 end MuMarkedWeierstrassCurve
 

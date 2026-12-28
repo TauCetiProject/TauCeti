@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Units
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
@@ -85,6 +85,7 @@ theorem zsmul_veluQuotient_point_eq_zero_iff (n : ℤ) :
       n • Point.equivBaseChangeSelf X.curve.toAffine X.point ∈ Φ := by
   have h := mem_ker_iff_pointMap_eq_zero (veluIsogeny X.curve.toAffine Φ) (n • X.point)
   rw [ker_veluIsogeny, map_zsmul, Hom.pointMap_zsmul] at h
+  rw [veluQuotient_def]
   exact h.symm
 
 variable {X Φ} in
@@ -106,8 +107,9 @@ theorem addOrderOf_veluQuotient_point
 theorem veluQuotient_mk_zsmul (W : WeierstrassCurve F) [W.IsElliptic] (P : W.toAffine.Point)
     (Φ : AddSubgroup (W⁄F).toAffine.Point) [Finite Φ] (n : ℤ) :
     veluQuotient ⟨W, n • P⟩ Φ =
-      ⟨(veluQuotient ⟨W, P⟩ Φ).curve, n • (veluQuotient ⟨W, P⟩ Φ).point⟩ :=
-  mk_inj.mpr (Hom.pointMap_zsmul _ n P)
+      ⟨(veluQuotient ⟨W, P⟩ Φ).curve, n • (veluQuotient ⟨W, P⟩ Φ).point⟩ := by
+  rw [veluQuotient_def, veluQuotient_def, mk_inj]
+  exact Hom.pointMap_zsmul _ n P
 
 variable {X Φ} in
 /-- **Isogenies are quotients followed by changes of variables.** Let `φ : X.curve → W` be an

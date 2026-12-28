@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Units
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Pointed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
 
 /-!
@@ -22,12 +22,13 @@ exact order `N`. For `n ≥ 1`, the **Hecke sum** of `s` is
 where `Φ` runs over the subgroups of `E(F)` of order `n` which meet the multiples of `P` only in the
 point at infinity, and `π : E → E / Φ` is the quotient map
 (`TauCeti.PointedWeierstrassCurve.heckeSum`). The condition on `Φ` ensures that `π(P)` again has
-order `N`, and it is automatic when `n` is prime to `N`. Here `E` is a Weierstrass equation and
-`E / Φ` is Vélu's equation, so that `π` pulls the invariant differential of `E / Φ` back to that of
-`E`.
+order `N`, and it is automatic when `n` is prime to `N`
+(`TauCeti.PointedWeierstrassCurve.mem_heckeSubgroups_iff_of_coprime`). Here `E` is a Weierstrass
+equation and `E / Φ` is Vélu's equation, so that `π` pulls the invariant differential of `E / Φ`
+back to that of `E`.
 
 If `s` has weight `k` under changes of variables, then so does `T_n s`
-(`TauCeti.PointedWeierstrassCurve.hasWeight_heckeSum`), and `T_n` commutes with the diamond
+(`TauCeti.WeierstrassCurve.HasWeight.heckeSum`), and `T_n` commutes with the diamond
 operators, which multiply the marked point by the units modulo `N`
 (`TauCeti.PointedWeierstrassCurve.heckeSum_units_smul`).
 
@@ -84,6 +85,15 @@ theorem mem_heckeSubgroups_iff {Φ : AddSubgroup (X.curve⁄F).toAffine.Point} :
         (AddSubgroup.zmultiples (Point.equivBaseChangeSelf X.curve.toAffine X.point)) :=
   Iff.rfl
 
+variable {n X} in
+/-- When `n` is prime to the order of the marked point, `heckeSubgroups` consists of all subgroups
+of order `n`. -/
+theorem mem_heckeSubgroups_iff_of_coprime (h : n.Coprime (addOrderOf X.point))
+    {Φ : AddSubgroup (X.curve⁄F).toAffine.Point} : Φ ∈ X.heckeSubgroups n ↔ Nat.card Φ = n := by
+  refine mem_heckeSubgroups_iff.trans (and_iff_left_of_imp fun hΦ ↦ ?_)
+  refine AddSubgroup.disjoint_of_coprime_natCard ?_
+  rwa [hΦ, Nat.card_zmultiples, AddEquiv.addOrderOf_eq]
+
 /-- The subgroups in `heckeSubgroups` are finite. -/
 instance finite_coe_heckeSubgroups [NeZero n] (Φ : X.heckeSubgroups n) : Finite Φ.val :=
   Nat.finite_of_card_ne_zero (Φ.property.1.trans_ne (NeZero.ne n))
@@ -104,21 +114,11 @@ theorem heckeSubgroups_mk_zsmul (W : WeierstrassCurve F) (P : W.toAffine.Point) 
     heckeSubgroups n (⟨W, m • P⟩ : PointedWeierstrassCurve F) = heckeSubgroups n ⟨W, P⟩ := by
   have h : AddSubgroup.zmultiples (Point.equivBaseChangeSelf W.toAffine (m • P)) =
       AddSubgroup.zmultiples (Point.equivBaseChangeSelf W.toAffine P) := by
-    rw [map_zsmul]
-    refine le_antisymm (AddSubgroup.zmultiples_le.mpr (AddSubgroup.zsmul_mem_zmultiples _ _))
-      (AddSubgroup.zmultiples_le.mpr (mem_zmultiples_zsmul_iff.mpr ?_))
-    rw [AddEquiv.addOrderOf_eq]
+    have h := AddSubgroup.zmultiples_eq_zmultiples_iff' (Point.equivBaseChangeSelf W.toAffine P) m 1
+    rw [one_zsmul, Int.one_gcd, AddEquiv.addOrderOf_eq] at h
+    rw [map_zsmul, h]
     exact Int.isCoprime_iff_gcd_eq_one.mp ((ZMod.isUnit_intCast_iff_isCoprime m _).mp hm).symm
   exact Set.ext fun Φ ↦ and_congr_right fun _ ↦ by rw [h]
-
-/-- The identification of the points of `C • X` with those of `X` matches the marked points, on the
-trivial base changes. -/
-theorem pointEquivVariableChange_equivBaseChangeSelf_smul_point (C : VariableChange F) :
-    X.curve.pointEquivVariableChange F C
-      (Point.equivBaseChangeSelf (C • X.curve).toAffine (C • X).point) =
-        Point.equivBaseChangeSelf X.curve.toAffine X.point := by
-  rw [← AddEquiv.eq_symm_apply, pointEquivVariableChange_symm_equivBaseChangeSelf,
-    Point.coe_addEquivVariableChange_symm, smul_point]
 
 /-- A change of variables carries the subgroups in `heckeSubgroups` for `C • X` to those for
 `X`. -/
@@ -127,7 +127,7 @@ theorem map_pointEquivVariableChange_mem_heckeSubgroups_iff (C : VariableChange 
     Ψ.map (X.curve.pointEquivVariableChange F C : _ →+ (X.curve⁄F).toAffine.Point) ∈
       X.heckeSubgroups n ↔ Ψ ∈ (C • X).heckeSubgroups n := by
   have hinj := (X.curve.pointEquivVariableChange F C).injective
-  rw [mem_heckeSubgroups_iff, ← pointEquivVariableChange_equivBaseChangeSelf_smul_point X C,
+  rw [mem_heckeSubgroups_iff, ← pointEquivVariableChange_equivBaseChangeSelf_smul_point C X,
     AddSubgroup.card_map_of_injective hinj]
   refine and_congr_right fun _ ↦ ?_
   have h := disjoint_map_orderIso_iff (X.curve.pointEquivVariableChange F C).mapAddSubgroup
@@ -190,9 +190,9 @@ theorem heckeSum_apply (s : exactOrder F N → F) (X : exactOrder F N) :
     heckeSum n s X = (n : F)⁻¹ * ∑ᶠ Φ : X.val.heckeSubgroups n, s (heckeQuotient n X Φ) := (rfl)
 
 /-- **The Hecke sum preserves the weight.** -/
-theorem hasWeight_heckeSum {k : ℤ} {s : exactOrder F N → F}
+theorem _root_.TauCeti.WeierstrassCurve.HasWeight.heckeSum {k : ℤ} {s : exactOrder F N → F}
     (hs : TauCeti.WeierstrassCurve.HasWeight k s) :
-    TauCeti.WeierstrassCurve.HasWeight k (heckeSum n s) := by
+    TauCeti.WeierstrassCurve.HasWeight k (PointedWeierstrassCurve.heckeSum n s) := by
   refine TauCeti.WeierstrassCurve.hasWeight_iff.mpr fun C X ↦ ?_
   rw [heckeSum_apply, heckeSum_apply, mul_left_comm, mul_finsum _ ((C.u ^ (-k) : Fˣ) : F)]
   congr 1
@@ -205,15 +205,20 @@ theorem heckeSum_units_smul (s : exactOrder F N → F) (d : (ZMod N)ˣ) (X : exa
     heckeSum n s (d • X) = heckeSum n (fun Y ↦ s (d • Y)) X := by
   obtain ⟨⟨W, P⟩, hX⟩ := X
   have : W.IsElliptic := ((mem_exactOrder_iff _).mp hX).1
-  rw [heckeSum_apply, heckeSum_apply]
   have hd : IsUnit (((d : ZMod N).valMinAbs : ℤ) : ZMod (addOrderOf P)) := by
     rw [((mem_exactOrder_iff _).mp hX).2, ZMod.coe_valMinAbs]
     exact d.isUnit
+  -- Name `d • (W, P)`, so that it can be replaced by `(W, m • P)` with `m` representing `d`.
+  have hY := val_units_smul d ⟨⟨W, P⟩, hX⟩
+  generalize d • (⟨⟨W, P⟩, hX⟩ : exactOrder F N) = Y at hY ⊢
+  obtain ⟨Y, hYmem⟩ := Y
+  dsimp only at hY
+  subst hY
+  rw [heckeSum_apply, heckeSum_apply]
   refine congrArg _ (finsum_eq_of_bijective (Set.equivOfEq (heckeSubgroups_mk_zsmul n W P hd))
     (Equiv.bijective _) fun Φ ↦ congrArg s (Subtype.ext ?_))
-  have : Finite (Φ.val : AddSubgroup (W⁄F).toAffine.Point) :=
-    Nat.finite_of_card_ne_zero (Φ.property.1.trans_ne (NeZero.ne n))
-  rw [val_units_smul]
+  have : Finite Φ.val := finite_coe_heckeSubgroups n _ Φ
+  rw [val_units_smul, val_heckeQuotient, val_heckeQuotient, Set.equivOfEq_apply]
   exact veluQuotient_mk_zsmul W P Φ.val _
 
 end TauCeti.PointedWeierstrassCurve

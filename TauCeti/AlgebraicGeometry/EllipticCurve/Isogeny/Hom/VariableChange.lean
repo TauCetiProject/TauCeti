@@ -41,21 +41,6 @@ public section
 
 open TauCeti.Isogeny WeierstrassCurve WeierstrassCurve.Affine
 
-namespace WeierstrassCurve
-
-/-- The identifications of points under a change of variables, on a curve and on its trivial base
-change, are compatible. -/
-@[simp]
-theorem pointEquivVariableChange_symm_equivBaseChangeSelf {F : Type*} [Field F] [DecidableEq F]
-    (W : WeierstrassCurve F) (C : VariableChange F) (P : W.toAffine.Point) :
-    (W.pointEquivVariableChange F C).symm (Point.equivBaseChangeSelf W P) =
-      Point.equivBaseChangeSelf (C • W) ((Point.addEquivVariableChange W C).symm P) := by
-  rcases P with _ | ⟨x, y, hxy⟩
-  · simp only [← Point.zero_def, map_zero]
-  · simp [VariableChange.baseChange]
-
-end WeierstrassCurve
-
 namespace WeierstrassCurve.VariableChange
 
 variable {F : Type*} [Field F] [DecidableEq F] {W W' : WeierstrassCurve F}

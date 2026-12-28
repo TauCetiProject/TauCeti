@@ -182,6 +182,16 @@ variable {F : Type*} [Field F] [DecidableEq F] (C : VariableChange F)
 theorem addOrderOf_smul_point : addOrderOf (C • X).point = addOrderOf X.point := by
   rw [smul_point, ← coe_addEquivVariableChange_symm, AddEquiv.addOrderOf_eq]
 
+/-- The identification of the points of `C • X` with those of `X` matches the marked points, on the
+trivial base changes. -/
+@[simp]
+theorem pointEquivVariableChange_equivBaseChangeSelf_smul_point :
+    X.curve.pointEquivVariableChange F C
+      (equivBaseChangeSelf (C • X.curve).toAffine (C • X).point) =
+        equivBaseChangeSelf X.curve.toAffine X.point := by
+  rw [← AddEquiv.eq_symm_apply, pointEquivVariableChange_symm_equivBaseChangeSelf,
+    coe_addEquivVariableChange_symm, smul_point]
+
 /-- Over a field, a change of variables preserves which multiples of the marked point vanish. -/
 @[simp]
 theorem nsmul_smul_point_eq_zero_iff (n : ℕ) : n • (C • X).point = 0 ↔ n • X.point = 0 := by

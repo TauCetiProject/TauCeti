@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
@@ -45,6 +46,8 @@ so this applies to the nonsingular points of singular Weierstrass curves as well
 * `WeierstrassCurve.map_pointEquivVariableChange` and
   `WeierstrassCurve.map_pointEquivVariableChange_symm`: this group isomorphism is natural in `L`,
   commuting with `WeierstrassCurve.Affine.Point.map` along `R`-algebra homomorphisms.
+* `WeierstrassCurve.pointEquivVariableChange_symm_equivBaseChangeSelf`: on the trivial base change
+  it is `WeierstrassCurve.Affine.Point.addEquivVariableChange`.
 
 These maps identify the point groups of different Weierstrass models and, in particular, a
 quadratic twist with its original curve over a splitting field.
@@ -334,6 +337,18 @@ theorem map_pointEquivVariableChange_symm {K : Type*} [Field K] [DecidableEq K] 
   rw [AddEquiv.eq_symm_apply, ← map_pointEquivVariableChange, AddEquiv.apply_symm_apply]
 
 end BaseChange
+
+/-- The identifications of points under a change of variables, on a curve and on its trivial base
+change, are compatible. -/
+@[simp]
+theorem pointEquivVariableChange_symm_equivBaseChangeSelf {F : Type*} [Field F] [DecidableEq F]
+    (W : WeierstrassCurve F) (C : VariableChange F) (P : W.toAffine.Point) :
+    (W.pointEquivVariableChange F C).symm (Affine.Point.equivBaseChangeSelf W P) =
+      Affine.Point.equivBaseChangeSelf (C • W)
+        ((Affine.Point.addEquivVariableChange W C).symm P) := by
+  rcases P with _ | ⟨x, y, hxy⟩
+  · simp only [← Affine.Point.zero_def, map_zero]
+  · simp [VariableChange.baseChange]
 
 end WeierstrassCurve
 

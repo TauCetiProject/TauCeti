@@ -35,9 +35,9 @@ analytic avatar carries it to the classical Hecke operator `T_p` on modular form
 `N`, where `T_p` is the operator usually written `U_p`.
 
 For `N ≥ 4` it follows that there is exactly one arithmetic modular form with these values
-(`TauCeti.IsArithmeticForm.existsUnique_hecke`), which is a cusp form when `f` is
-(`TauCeti.IsArithmeticCuspForm.existsUnique_hecke`). So the sums over quotients of complex curves
-extend to families over all `ℂ`-algebras, and are regular at the cusps.
+(`TauCeti.IsArithmeticForm.existsUnique_eq_heckeSum`), which is a cusp form when `f` is
+(`TauCeti.IsArithmeticCuspForm.existsUnique_eq_heckeSum`). So the sums over quotients of complex
+curves extend to families over all `ℂ`-algebras, and are regular at the cusps.
 
 ## Main results
 
@@ -45,7 +45,8 @@ extend to families over all `ℂ`-algebras, and are regular at the cusps.
   `(ℂ / (ℤ z + ℤ), 1 / N)` is `(T_p F)(z)`, up to the factor `(2 π i)ᵏ` of the avatar.
 * `TauCeti.IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff`: the characterization of the
   arithmetic forms with avatar `T_p F` by their values.
-* `TauCeti.IsArithmeticForm.existsUnique_hecke`, `TauCeti.IsArithmeticCuspForm.existsUnique_hecke`:
+* `TauCeti.IsArithmeticForm.existsUnique_eq_heckeSum`,
+  `TauCeti.IsArithmeticCuspForm.existsUnique_eq_heckeSum`:
   existence and uniqueness of `T_p f` for `N ≥ 4`.
 
 ## References
@@ -103,29 +104,12 @@ theorem IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat (hp : p.Prime)
     simp only [Function.comp_apply]
     rw [zpow_sub_one₀ hp0]
     ring
-  · refine (congrArg _ (heckeSum_pointedWeierstrassCurve_of_dvd hp
+  · refine (congrArg _ (heckeSum_pointedWeierstrassCurve_of_dvd
       (hp.dvd_iff_not_coprime.mpr hpN) hs z hτ)).trans ?_
     rw [diamondOpNat_of_not_coprime k hpN]
     simp only [Function.comp_apply, LinearMap.zero_apply, FunLike.coe_zero,
       SlashAction.zero_slash, Pi.zero_apply, add_zero]
     ring
-
-/-- Replacing the primitive root of unity by another changes the marking given by a point as a
-diamond operator does. -/
-private theorem exists_ofPoint_eq_ofPoint_units_smul
-    {ζ ξ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X}
-    (hζ : IsPrimitiveSection ζ) (hξ : IsPrimitiveSection ξ) :
-    ∃ d : (ZMod N)ˣ, ∀ X : exactOrder ℂ N, ofPoint hξ X = ofPoint hζ (d • X) := by
-  obtain ⟨j, hj, h⟩ := hξ.exists_eq_pow hζ
-  refine ⟨ZMod.unitOfCoprime j hj, fun X ↦ ?_⟩
-  obtain ⟨⟨W, P⟩, hX⟩ := X
-  have hmem := (ZMod.unitOfCoprime j hj • (⟨⟨W, P⟩, hX⟩ : exactOrder ℂ N)).property
-  have hval : ((ZMod.unitOfCoprime j hj • (⟨⟨W, P⟩, hX⟩ : exactOrder ℂ N) : exactOrder ℂ N) :
-      PointedWeierstrassCurve ℂ) = ⟨W, j • P⟩ := by
-    rw [val_units_smul_of_intCast_eq _ _ (n := j) (by simp)]
-    exact mk_inj.mpr (natCast_zsmul _ _)
-  rw [← ofPoint_eq_of_eq_pow hξ hζ h hX (hval ▸ hmem) rfl]
-  exact congrArg _ (Subtype.ext hval.symm)
 
 /-- **The analytic avatar intertwines the Hecke operators.** Let `f` and `g` be weak arithmetic
 modular forms of weight `k`, and let the avatar of `f` be the modular form `F`. For a prime `p`, the
@@ -141,8 +125,8 @@ theorem IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff (hp : p.Prime)
           heckeSum p (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   have hζ₀ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
   refine ⟨fun h ζ hζ X ↦ ?_, fun h ↦ funext fun z ↦ ?_⟩
-  · have hzero := (((hg.hasWeight (.of ℂ ℂ)).comp (ofPoint hζ₀)).sub (hasWeight_heckeSum p
-      ((hf.hasWeight (.of ℂ ℂ)).comp (ofPoint hζ₀)))).eq_zero_of_pointedWeierstrassCurve
+  · have hzero := (((hg.hasWeight (.of ℂ ℂ)).comp (ofPoint hζ₀)).sub (((hf.hasWeight
+      (.of ℂ ℂ)).comp (ofPoint hζ₀)).heckeSum p)).eq_zero_of_pointedWeierstrassCurve
         fun z ↦ by
           have hz := congrFun h z
           rw [← hf.heckeSum_ofPoint_eq_heckeTNat hp hF, analyticAvatar_apply,
@@ -157,7 +141,7 @@ theorem IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff (hp : p.Prime)
 
 /-- **The Hecke operator `T_p` on arithmetic modular forms over `ℂ`**: for `N ≥ 4` and a prime `p`,
 there is exactly one arithmetic modular form with values `p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
-theorem IsArithmeticForm.existsUnique_hecke (hN : 4 ≤ N) (hp : p.Prime)
+theorem IsArithmeticForm.existsUnique_eq_heckeSum (hN : 4 ≤ N) (hp : p.Prime)
     (hf : IsArithmeticForm k f) :
     ∃! g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A, IsArithmeticForm k g ∧
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
@@ -175,13 +159,13 @@ theorem IsArithmeticForm.existsUnique_hecke (hN : 4 ≤ N) (hp : p.Prime)
 
 /-- **The Hecke operator `T_p` on arithmetic cusp forms over `ℂ`**: for `N ≥ 4` and a prime `p`,
 there is exactly one arithmetic cusp form with values `p⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
-theorem IsArithmeticCuspForm.existsUnique_hecke (hN : 4 ≤ N) (hp : p.Prime)
+theorem IsArithmeticCuspForm.existsUnique_eq_heckeSum (hN : 4 ≤ N) (hp : p.Prime)
     (hf : IsArithmeticCuspForm k f) :
     ∃! g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A, IsArithmeticCuspForm k g ∧
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
           heckeSum p (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
-  obtain ⟨g, ⟨hg, h⟩, huniq⟩ := hf.isArithmeticForm.existsUnique_hecke hN hp
+  obtain ⟨g, ⟨hg, h⟩, huniq⟩ := hf.isArithmeticForm.existsUnique_eq_heckeSum hN hp
   have hf' := hf.toIsWeakArithmeticForm
   obtain ⟨F, hF⟩ := hf'.isArithmeticCuspForm_iff_exists_cuspForm.mp hf
   have hF' : analyticAvatar k f = (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) := hF.symm
