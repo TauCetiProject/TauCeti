@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cellular.Simple
 import TauCeti.RingTheory.Ideal.Primitive
+import TauCeti.RingTheory.Jacobson.Module.Largest
 import TauCeti.RingTheory.Semisimple.Burnside
 import TauCeti.RingTheory.Semisimple.DoubleCentralizer
 
@@ -91,12 +92,9 @@ theorem cellModuleQuotientPiAlgHom_apply (a : B) (μ : {μ : Λ // d.cellForm μ
 `d.cellRadical μ` is the unique maximal submodule of `d.CellModule μ`, so it is the Jacobson
 radical of the cell module, and `d.CellModule μ ⧸ d.cellRadical μ` is its head. -/
 theorem jacobson_cellModule {μ : Λ} (h : d.cellForm μ ≠ 0) :
-    Module.jacobson B (d.CellModule μ) = d.cellRadical μ := by
-  refine le_antisymm (sInf_le (d.isCoatom_cellRadical μ h)) (le_sInf fun N hN ↦ ?_)
-  -- Every maximal submodule lies in the cell radical, which is proper, so they are equal.
-  rcases (d.le_cellRadical_of_ne_top μ N hN.1).eq_or_lt with heq | hlt
-  · exact heq.ge
-  · exact absurd (hN.2 _ hlt) (d.isCoatom_cellRadical μ h).1
+    Module.jacobson B (d.CellModule μ) = d.cellRadical μ :=
+  jacobson_eq_of_forall_ne_top_le (d.isCoatom_cellRadical μ h).1
+    (d.le_cellRadical_of_ne_top μ)
 
 /-- The Jacobson radical of a cellular algebra carries every cell module into its cell radical. -/
 theorem jacobson_smul_top_le_cellRadical (μ : Λ) :

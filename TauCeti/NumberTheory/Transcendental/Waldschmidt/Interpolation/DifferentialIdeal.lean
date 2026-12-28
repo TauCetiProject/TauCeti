@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 public import TauCeti.RingTheory.Derivation.Prolongation
@@ -112,6 +113,73 @@ theorem waldschmidtGroupTranslate_injective (u : Fin (n + 1) → R) (a : Rˣ) :
     Function.Injective (waldschmidtGroupTranslate u (a : R)) :=
   Function.LeftInverse.injective (g := waldschmidtGroupTranslate (-u) ↑a⁻¹)
     (waldschmidtGroupTranslate_neg_inv_waldschmidtGroupTranslate u a)
+
+/-- Translation by `(u, a)`, for a unit `a`, is surjective: every polynomial is the translate of its
+translate by `(-u, a⁻¹)`. -/
+theorem waldschmidtGroupTranslate_surjective (u : Fin (n + 1) → R) (a : Rˣ) :
+    Function.Surjective (waldschmidtGroupTranslate u (a : R)) :=
+  fun F ↦ ⟨waldschmidtGroupTranslate (-u) ↑a⁻¹ F, by simp⟩
+
+/-- Translation by `(u, a)`, for a unit `a`, as an automorphism of the polynomial ring. -/
+noncomputable def waldschmidtGroupTranslateEquiv (u : Fin (n + 1) → R) (a : Rˣ) :
+    MvPolynomial (Option (Fin (n + 1))) R ≃ₐ[R] MvPolynomial (Option (Fin (n + 1))) R :=
+  AlgEquiv.ofBijective (waldschmidtGroupTranslate u (a : R))
+    ⟨waldschmidtGroupTranslate_injective u a, waldschmidtGroupTranslate_surjective u a⟩
+
+/-- The automorphism `TauCeti.waldschmidtGroupTranslateEquiv u a` is translation by `(u, a)`. -/
+@[simp]
+theorem coe_waldschmidtGroupTranslateEquiv (u : Fin (n + 1) → R) (a : Rˣ) :
+    ⇑(waldschmidtGroupTranslateEquiv u a) = waldschmidtGroupTranslate u (a : R) :=
+  AlgEquiv.coe_ofBijective _ _
+
+/-- The automorphism `TauCeti.waldschmidtGroupTranslateEquiv u a`, as an algebra map, is
+translation by `(u, a)`. -/
+@[simp]
+theorem toAlgHom_waldschmidtGroupTranslateEquiv (u : Fin (n + 1) → R) (a : Rˣ) :
+    (waldschmidtGroupTranslateEquiv u a : MvPolynomial (Option (Fin (n + 1))) R →ₐ[R]
+      MvPolynomial (Option (Fin (n + 1))) R) = waldschmidtGroupTranslate u (a : R) :=
+  AlgHom.coe_fn_injective (coe_waldschmidtGroupTranslateEquiv u a)
+
+/-- The inverse of translation by `(u, a)` is translation by `(-u, a⁻¹)`. -/
+@[simp]
+theorem waldschmidtGroupTranslateEquiv_symm (u : Fin (n + 1) → R) (a : Rˣ) :
+    (waldschmidtGroupTranslateEquiv u a).symm = waldschmidtGroupTranslateEquiv (-u) a⁻¹ :=
+  AlgEquiv.ext fun F ↦ (waldschmidtGroupTranslateEquiv u a).symm_apply_eq.mpr (by simp)
+
+/-- The preimage of an ideal under translation by `(u + v, a b)` is its preimage under translation
+by `(u, a)`, then by `(v, b)`. -/
+theorem _root_.Ideal.comap_waldschmidtGroupTranslate_add_mul
+    (p : Ideal (MvPolynomial (Option (Fin (n + 1))) R)) (u v : Fin (n + 1) → R) (a b : R) :
+    p.comap (waldschmidtGroupTranslate (u + v) (a * b)) =
+      (p.comap (waldschmidtGroupTranslate u a)).comap
+        (waldschmidtGroupTranslate v b : MvPolynomial (Option (Fin (n + 1))) R →+*
+          MvPolynomial (Option (Fin (n + 1))) R) := by
+  ext F
+  simp only [Ideal.mem_comap, RingHom.coe_coe, waldschmidtGroupTranslate_waldschmidtGroupTranslate]
+
+/-- The preimage of an ideal under translation by a point `(u, a)` of the group, `a` a unit, has a
+quotient of the same dimension. -/
+theorem _root_.Ideal.ringKrullDim_quotient_comap_waldschmidtGroupTranslate
+    (p : Ideal (MvPolynomial (Option (Fin (n + 1))) R)) (u : Fin (n + 1) → R) (a : Rˣ) :
+    ringKrullDim (MvPolynomial (Option (Fin (n + 1))) R ⧸ p.comap
+        (waldschmidtGroupTranslate u (a : R) : MvPolynomial (Option (Fin (n + 1))) R →+*
+          MvPolynomial (Option (Fin (n + 1))) R)) =
+      ringKrullDim (MvPolynomial (Option (Fin (n + 1))) R ⧸ p) := by
+  let e := (waldschmidtGroupTranslateEquiv u a).toRingEquiv
+  exact ringKrullDim_eq_of_ringEquiv (Ideal.quotientEquiv _ p e
+    (Ideal.map_comap_of_surjective _ e.surjective p).symm)
+
+/-- The preimage of an ideal `p` with `Y ∉ p` under translation by a point `(u, a)` of the group,
+`a` a unit, does not contain `Y` either. -/
+theorem X_none_notMem_comap_waldschmidtGroupTranslate
+    {p : Ideal (MvPolynomial (Option (Fin (n + 1))) R)} (hY : X none ∉ p)
+    (u : Fin (n + 1) → R) (a : Rˣ) :
+    X none ∉ p.comap
+      (waldschmidtGroupTranslate u (a : R) : MvPolynomial (Option (Fin (n + 1))) R →+*
+          MvPolynomial (Option (Fin (n + 1))) R) := by
+  rw [Ideal.mem_comap, RingHom.coe_coe, waldschmidtGroupTranslate_X_none]
+  -- `Y = a⁻¹ (a Y)`.
+  exact fun h ↦ hY (by simpa [← mul_assoc, ← map_mul] using p.mul_mem_left (C ↑a⁻¹) h)
 
 /-- The invariant direction commutes with every translation. -/
 theorem waldschmidtDerivation_waldschmidtGroupTranslate (u : Fin (n + 1) → R) (a : R)
@@ -447,6 +515,22 @@ theorem prolongation_waldschmidtDifferentialTranslateIdeal
     rw [iterate_waldschmidtDerivation_waldschmidtTranslate, ← Function.iterate_add_apply] at hmem
     have heq : k - N + min k N = k := by omega
     simpa only [heq] using hmem
+
+/-- Translating by a point of `B` sends the differential-translation ideal indexed by `A`
+into the one indexed by `A + B`, without consuming derivative budget. -/
+theorem waldschmidtDifferentialTranslateIdeal_le_comap
+    (α : Fin (n + 1) → Rˣ) (b : Fin (n + 1) → R)
+    (F : MvPolynomial (Option (Fin (n + 1))) R)
+    (A : Set (Fin (n + 1) → ℤ)) {B : Set (Fin (n + 1) → ℤ)}
+    {s : Fin (n + 1) → ℤ} (hs : s ∈ B) (N : ℕ) :
+    waldschmidtDifferentialTranslateIdeal α b F A N ≤
+      (waldschmidtDifferentialTranslateIdeal α b F (A + B) N).comap
+        (waldschmidtTranslate α b s) := by
+  rw [waldschmidtDifferentialTranslateIdeal_le_iff]
+  intro t ht k hk
+  rw [Ideal.mem_comap, RingHom.coe_coe, ← AlgHom.comp_apply, ← waldschmidtTranslate_add]
+  exact waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F
+    (Set.add_mem_add ht hs) hk
 
 end Translation
 

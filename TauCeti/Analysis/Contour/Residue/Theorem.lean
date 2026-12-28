@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 import Mathlib.Analysis.Meromorphic.NormalForm
 import TauCeti.Analysis.Meromorphic.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The classical residue theorem on a circle
@@ -342,10 +343,8 @@ theorem classicalResidueTheorem_circle_of_meromorphicOrderAt_neg {f : ℂ → �
     exact (meromorphicNFOn_toMeromorphicNFOn f _ hz).meromorphicOrderAt_nonneg_iff_analyticAt.1 h0
   have htransfer_int : circleIntegral f c R = circleIntegral F c R := by
     refine circleIntegral.circleIntegral_congr_codiscreteWithin ?_ hR.ne'
-    have hspU : sphere c |R| ⊆ closedBall c R := by
-      rw [abs_of_pos hR]
-      exact sphere_subset_closedBall
-    exact (toMeromorphicNFOn_eqOn_codiscrete hf).filter_mono (Filter.codiscreteWithin_mono hspU)
+    exact (toMeromorphicNFOn_eqOn_codiscrete hf).filter_mono
+      (Filter.codiscreteWithin_mono (sphere_abs_subset_closedBall hR.le))
   have htransfer_res : ∀ s ∈ S, residue f s = residue F s := fun s hs ↦
     residue_congr_nhdsNE
       (hf.toMeromorphicNFOn_eq_self_on_nhdsNE

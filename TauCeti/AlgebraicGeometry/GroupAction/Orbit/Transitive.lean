@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
@@ -25,6 +25,10 @@ the variety; a bijection on rational points alone would not provide such descent
 map induces a locally surjective map of fppf sheaves of points
 (`TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap`).
 
+For an arbitrary group scheme acting on a connected scheme locally of finite type, it is enough
+that the orbits of all rational points are open: then there is only one orbit
+(`TauCeti.SchemeAction.orbit_eq_univ_of_forall_isOpen`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §7.c, Proposition 7.4, and §7.e,
@@ -38,6 +42,34 @@ open CategoryTheory MonoidalCategory AlgebraicGeometry
 namespace TauCeti.SchemeAction
 
 universe u
+
+/-- **Open orbits fill a connected scheme.** Let a group scheme `G` over an algebraically closed
+field `k` act on a connected scheme `X` locally of finite type over `k`. If the geometric orbit of
+every rational point of `X` is open, then the geometric orbit of each rational point is all
+of `X`. -/
+theorem orbit_eq_univ_of_forall_isOpen {k : Type u} [Field k] [IsAlgClosed k]
+    (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
+    [LocallyOfFiniteType X.hom] [PreconnectedSpace X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, IsOpen (orbit G y))
+    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) : orbit G x = Set.univ := by
+  -- The orbits disjoint from that of `x` cover its complement, since every nonempty closed subset
+  -- of `X` contains a rational point and orbits which meet are equal.
+  let W : Set X.left := ⋃ (y) (_ : Disjoint (orbit G x) (orbit G y)), orbit G y
+  have hW : IsOpen W := isOpen_iUnion fun y ↦ isOpen_iUnion fun _ ↦ h y
+  have hcover : orbit G x ∪ W = Set.univ := by
+    by_contra hne
+    obtain ⟨z, hz, hzC⟩ := ((h x).union hW).isClosed_compl.isLocallyClosed.exists_rationalPoint_mem
+      X.hom (Set.nonempty_compl.2 hne)
+    let y : 𝟙_ (Over (Spec (.of k))) ⟶ X := Over.homMk z hz
+    have hy : z (IsLocalRing.closedPoint k) ∈ orbit G y := left_apply_mem_orbit G y _
+    by_cases hd : Disjoint (orbit G x) (orbit G y)
+    · exact hzC (Or.inr (Set.mem_iUnion₂.2 ⟨y, hd, hy⟩))
+    · have hxy : orbit G x = orbit G y :=
+        orbit_eq_orbit_of_nonempty_inter G x y (Set.not_disjoint_iff_nonempty_inter.1 hd)
+      exact hzC (Or.inl (hxy ▸ hy))
+  have hclopen : IsClopen (orbit G x) := isClopen_of_disjoint_cover_open hcover.ge (h x) hW
+    (Set.disjoint_iUnion₂_right.2 fun _ hd ↦ hd)
+  exact hclopen.eq_univ ⟨_, left_apply_mem_orbit G x (IsLocalRing.closedPoint k)⟩
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
   (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]

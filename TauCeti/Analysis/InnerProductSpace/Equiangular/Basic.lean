@@ -364,18 +364,24 @@ end Trace
 
 section RelativeBound
 
-variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
+variable [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
   {α : ℝ} [DecidableRel (signGraph x).Adj]
 
-/-- For an equiangular family of a real inner product space with angle `α` and more members than
-the dimension of its span, `-1/α` is an eigenvalue of the Seidel matrix of the sign graph. -/
+/-- For an equiangular family of a real seminormed inner product space with angle `α` and more
+members than the dimension of its span, `-1/α` is an eigenvalue of the Seidel matrix of the sign
+graph. -/
 theorem IsEquiangular.hasEigenvalue_seidelMatrix_neg_inv (hx : IsEquiangular ℝ x α)
     (h : finrank ℝ (Submodule.span ℝ (Set.range x)) < Fintype.card ι) :
     Module.End.HasEigenvalue (toLin' ((signGraph x).seidelMatrix ℝ)) (-α⁻¹) := by
-  rw [toLin'_apply', Module.End.hasEigenvalue_iff]
+  have hα : α ≠ 0 := hx.ne_zero_of_finrank_span_lt_card h
+  have hrank : (gram ℝ x).rank < Fintype.card ι := (rank_gram_le x).trans_lt h
+  have hnull := LinearMap.finrank_range_add_finrank_ker (gram ℝ x).mulVecLin
+  rw [Module.finrank_fintype_fun_eq_card] at hnull
+  have hker : 0 < finrank ℝ (LinearMap.ker (gram ℝ x).mulVecLin) := by
+    rw [finrank_range_mulVecLin] at hnull; omega
+  rw [toLin'_apply', Module.End.hasEigenvalue_iff, hx.eigenspace_seidelMatrix_eq_ker_gram hα]
   intro hbot
-  have := hx.finrank_eigenspace_seidelMatrix (hx.ne_zero_of_finrank_span_lt_card h)
-  rw [hbot, finrank_bot] at this
+  rw [hbot, finrank_bot] at hker
   omega
 
 /-- If the Seidel matrix of the sign graph of an equiangular family with more members than the
@@ -421,6 +427,13 @@ theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular ℝ x α)
   rw [h1, h2, smul_mul_smul_comm] at hquad
   simpa [mul_sub, sub_eq_zero, hα] using hquad
 
+end RelativeBound
+
+section RelativeBoundNormed
+
+variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
+  {α : ℝ} [DecidableRel (signGraph x).Adj]
+
 /-- **Two Seidel eigenvalues give equality in the relative bound.** Let `x` be an equiangular
 family of `n` unit vectors of a real inner product space with angle `α`, spanning a subspace of
 dimension `r < n`. If the Seidel matrix of its sign graph has exactly two distinct eigenvalues,
@@ -460,6 +473,6 @@ theorem IsEquiangular.card_mul_eq_of_ncard_eigenvalues_seidelMatrix_eq_two
   rw [← hrank] at hn ⊢
   exact hx.card_mul_eq_finrank_span_mul_of_ncard_eigenvalues_seidelMatrix_eq_two hn h2
 
-end RelativeBound
+end RelativeBoundNormed
 
 end TauCeti

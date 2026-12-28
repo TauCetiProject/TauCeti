@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
+import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Restriction
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -63,20 +64,12 @@ theorem _root_.TopRep.H1_eq_zero_of_forall_resMap_eq_zero
     have hc : H1EquivOfSmulEqSelf hsmul c = 0 := Additive.toMul.injective hone
     rw [(AddEquiv.map_eq_zero_iff _).1 hc, map_zero]
   refine hφ _ fun v h ↦ ?_
-  -- `Y` is `A` as a representation of `H v`.
-  let Y : TopRep k (H v) := TopRep.res (φ v : H v →* G) A
-  have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology A.V)
-  have hsmulY (h : H v) (a : Y.V) : h • a = a := hsmul (φ v h) a
-  have : ContinuousSMul (H v) Y.V :=
-    TauCeti.continuousSMul_of_forall_smul_eq_self hsmulY
-  let i : A.V →+ Y.V := AddMonoidHom.id A.V
-  -- The explicit pullback of `c` along `φ v` is zero, and its character is that of `c` after `φ v`.
-  have hc := Y.explicitH1AddEquivContinuousCohomologyOfDiscrete.injective <|
-    (A.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y (φ v) (𝟙 _) i
-      (fun _ ↦ rfl) c).symm.trans <| (hx v).trans (map_zero _).symm
-  have hval := H1EquivOfSmulEqSelf_explicitMap1 hsmul hsmulY (φ v) i continuous_of_discreteTopology
-    (fun h m ↦ (hsmul (φ v h) m).trans (hsmulY h m).symm) c h
-  rw [hc, map_zero] at hval
-  exact Multiplicative.toAdd.injective hval.symm
+  induction c using QuotientAddGroup.induction_on with
+  | H b =>
+    obtain ⟨m, hm⟩ :=
+      (A.resMap_explicitH1AddEquivContinuousCohomologyOfDiscrete_eq_zero_iff (φ v) b).1 (hx v)
+    rw [H1EquivOfSmulEqSelf_mk]
+    exact Multiplicative.toAdd.injective <| (Z1EquivOfSmulEqSelf_apply hsmul b (φ v h)).trans <|
+      (hm h).symm.trans <| by rw [hsmul, sub_self, toAdd_one]
 
 end TauCeti.ContCohomology

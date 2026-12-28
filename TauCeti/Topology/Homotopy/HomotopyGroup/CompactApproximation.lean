@@ -53,6 +53,13 @@ sequential colimit of `T1` spaces whose maps from the stages to the colimit are 
 an approximation of itself, so the map from it to a coherently approximated space is a weak homotopy
 equivalence (`TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`).
 
+The simplest approximations are by subspaces. If every compact subset of `Y` lies in a subspace
+`S` containing the range of a map `f : X → Y` for which the corestriction `X → S` is a weak
+homotopy equivalence, then `f` is a weak homotopy equivalence
+(`ContinuousMap.isWeakHomotopyEquivalence_of_forall_isCompact_codRestrict`): a sphere in `Y`, or a
+homotopy between two of them, has compact image and is read in such a subspace. No relation
+between the subspaces is needed.
+
 ## Main results
 
 * `TauCeti.exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq`: classes of the diagram
@@ -68,6 +75,8 @@ equivalence (`TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`).
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`: the map from a sequential colimit
   of `T1` spaces whose maps from the stages to the colimit are embeddings to a coherently
   approximated space is a weak homotopy equivalence.
+* `ContinuousMap.isWeakHomotopyEquivalence_of_forall_isCompact_codRestrict`: a map is a weak
+  homotopy equivalence if its corestrictions to subspaces containing the compact sets are.
 
 ## References
 
@@ -338,3 +347,52 @@ theorem TopCat.isWeakHomotopyEquivalence_desc_of_isColimit {F : ℕ ⥤ TopCat.{
     (hc.descCoconeMorphism d)
 
 end TauCeti
+
+namespace ContinuousMap
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- **Weak homotopy equivalences are detected on subspaces containing the compact sets.** Let
+`f : X → Y` be a continuous map such that every compact subset `K` of `Y` lies in a subspace `S`
+of `Y` which contains the range of `f` and for which the corestriction `X → S` of `f` is a weak
+homotopy equivalence. Then `f` is a weak homotopy equivalence: a sphere in `Y`, or a homotopy
+between two spheres, has compact image, and so lies in such a subspace. -/
+theorem isWeakHomotopyEquivalence_of_forall_isCompact_codRestrict {f : C(X, Y)}
+    (h : ∀ K : Set Y, IsCompact K → ∃ (S : Set Y) (hS : ∀ x, f x ∈ S), K ⊆ S ∧
+      (f.codRestrict S hS).IsWeakHomotopyEquivalence) :
+    f.IsWeakHomotopyEquivalence := by
+  -- The corestriction is bijective on homotopy groups at `⟨f x, hS x⟩`, and there the image of a
+  -- generalized loop under it is its image under `f`, read in `S`.
+  have hpt {S : Set Y} (hS : ∀ x, f x ∈ S) (x : X) : f.codRestrict S hS x = ⟨f x, hS x⟩ :=
+    Subtype.ext (coe_codRestrict_apply f S hS x)
+  have hbij {S : Set Y} {hS : ∀ x, f x ∈ S} (hf : (f.codRestrict S hS).IsWeakHomotopyEquivalence)
+      (n : ℕ) (x : X) : Function.Bijective (HomotopyGroup.map (N := Fin n) _ (hpt hS x)) :=
+    (HomotopyGroup.bijective_map_congr rfl rfl (hpt hS x)).1 (hf.bijective n x)
+  have hmap {S : Set Y} (hS : ∀ x, f x ∈ S) {n : ℕ} {x : X} (γ : Ω^ (Fin n) X x) :
+      GenLoop.map (f.codRestrict S hS) (hpt hS x) γ =
+        GenLoop.codRestrict (hS x) (GenLoop.map f rfl γ) fun t ↦ by simpa using hS (γ t) :=
+    _root_.GenLoop.ext _ _ fun _ ↦ Subtype.ext (by simp)
+  refine ⟨fun y ↦ ?_, fun n x ↦ ⟨fun a b hab ↦ ?_, fun a ↦ ?_⟩⟩
+  · obtain ⟨S, hS, hyS, hf⟩ := h {y} isCompact_singleton
+    obtain ⟨x, hx⟩ := hf.exists_joined ⟨y, hyS rfl⟩
+    exact ⟨x, by simpa using hx.map continuous_subtypeVal⟩
+  · -- A homotopy in `Y` between the images of `a` and `b` lies in some `S`, where `f` is injective
+    -- on homotopy groups.
+    induction a using Quotient.inductionOn with | h α =>
+    induction b using Quotient.inductionOn with | h β =>
+    rw [HomotopyGroup.map_mk, HomotopyGroup.map_mk] at hab
+    obtain ⟨Φ⟩ := Quotient.exact hab
+    obtain ⟨S, hS, hΦS, hf⟩ := h (range Φ) (isCompact_range (map_continuous Φ))
+    refine (hbij hf n x).1 ?_
+    rw [HomotopyGroup.map_mk, HomotopyGroup.map_mk, hmap, hmap]
+    exact Quotient.sound (GenLoop.homotopic_codRestrict (hS x) Φ (fun w ↦ hΦS ⟨w, rfl⟩) _ _)
+  · -- A sphere in `Y` lies in some `S`, where `f` is surjective on homotopy groups.
+    induction a using Quotient.inductionOn with | h γ =>
+    obtain ⟨S, hS, hγS, hf⟩ := h (range γ) (isCompact_range (map_continuous γ.val))
+    obtain ⟨a, ha⟩ := (hbij hf n x).2 ⟦GenLoop.codRestrict (hS x) γ fun t ↦ hγS ⟨t, rfl⟩⟧
+    refine ⟨a, ((HomotopyGroup.map_congr (subtypeVal_comp_codRestrict f S hS) (by simp) rfl
+      a).symm.trans (HomotopyGroup.map_comp_apply _ rfl _ (hpt hS x) a).symm).trans ?_⟩
+    exact (congrArg (HomotopyGroup.map (subtypeVal S) rfl) ha).trans
+      (congrArg _ (GenLoop.map_subtypeVal_codRestrict (hS x) γ _))
+
+end ContinuousMap

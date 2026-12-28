@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -14,7 +15,7 @@ public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 
 /-!
-# Linear independence over a fixed field
+# Linear independence and semilinear maps
 
 Let `σ` be an endomorphism of a division ring `E` whose fixed elements all come from a ring `F`,
 that is, have the form `a • 1` with `a` in `F` (for instance the fixed field of a field
@@ -47,6 +48,9 @@ characters (Mathlib's `linearIndependent_monoidHom`), also used by Mathlib for
 combination `u = ∑ k, a k • v k` both transform equivariantly under a surjective map `ρ` and
 a ring endomorphism `σC` with the same twist `χ`, then every coefficient `a k` is fixed by
 `σC` (`LinearIndependent.map_coeff_eq_of_equivariant`).
+
+Finally, an injective map that is semilinear over a power map of an algebraically closed field
+preserves linear independence (`LinearMap.linearIndependent_comp_of_injective_of_forall_eq_pow`).
 
 ## References
 
@@ -191,3 +195,14 @@ theorem LinearIndependent.map_coeff_eq_of_equivariant {R₀ C T ι : Type*} [Com
               (DFunLike.congr_fun ha (ρ y)).symm
   exact sub_eq_zero.mp (Fintype.linearIndependent_iff.mp hv (fun j ↦ σC (a j) - a j) (by
     simp only [sub_smul, Finset.sum_sub_distrib, hcomb, sub_self]) k)
+
+/-- An injective map that is semilinear over a power map `c ↦ c ^ q` of an algebraically closed
+field preserves linear independence. -/
+theorem LinearMap.linearIndependent_comp_of_injective_of_forall_eq_pow {Ω V V' ι : Type*}
+    [Field Ω] [IsAlgClosed Ω] [AddCommGroup V] [Module Ω V] [AddCommGroup V'] [Module Ω V'] {q : ℕ}
+    {σ : Ω →+* Ω} (hσ : ∀ c, σ c = c ^ q) {F : V →ₛₗ[σ] V'} (hF : Function.Injective F)
+    {v : ι → V} (hv : LinearIndependent Ω v) : LinearIndependent Ω (F ∘ v) := by
+  -- if `q = 0`, then `σ 0 = 0 ^ 0 = 1`
+  have hq : 0 < q := Nat.pos_of_ne_zero fun h ↦ by simpa [h] using hσ 0
+  exact hv.map_of_surjective_injectiveₛ σ F.toAddMonoidHom
+    (fun c ↦ (IsAlgClosed.exists_pow_nat_eq c hq).imp fun z hz ↦ (hσ z).trans hz) hF F.map_smulₛₗ

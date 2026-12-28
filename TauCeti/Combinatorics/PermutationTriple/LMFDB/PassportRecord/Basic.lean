@@ -33,14 +33,15 @@ sheets the certificate data are read. Each field is tied to the invariant it rec
 * `pass_size` is the passport size, the number of isomorphism classes of connected triples in the
   passport, rather than a count of stored rows;
 * `is_primitive` records primitivity of the monodromy action;
-* the primitivization block is a maximal proper block of the monodromy action of `t`;
+* the primitivization block is a maximal proper block of the monodromy action of `t`, or the set of
+  all sheets when the degree is one;
 * the automorphism-group generators generate the automorphism group of `t`;
 * every stored triple lies in the passport of `t`.
 
 The aggregations `num_orbits` and `maxdegbf` describe which map rows the table contains, and the
 label and name strings are not interpreted here, so validity imposes no condition on them. The
-stored primitivization label is tied to the map row it names, through the quotient by the
-primitivization block, by `TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsPrimitivizationOf`.
+stored primitivization label is tied to the map rows with that passport label, through the quotient
+by the primitivization block, by `TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsPrimitivizationOf`.
 
 The certified fields other than the certificate data are passport invariants: the theorems below
 read them from any connected triple sharing a passport with `t`.
@@ -108,7 +109,7 @@ structure PassportRecord (n : ℕ) where
   maxdegbf : ℕ
   /-- The stored primitivity flag. -/
   isPrimitive : Bool
-  /-- The stored label of the primitivization. It is carried as a string. -/
+  /-- The stored label of the primitivization, a passport label. It is carried as a string. -/
   primitivization : String
   /-- A block of sheets of the reference triple, certifying the primitivization: its translates
   form the block system whose quotient is the primitivization. -/

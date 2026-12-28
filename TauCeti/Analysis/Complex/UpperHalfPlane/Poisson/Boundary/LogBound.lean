@@ -175,7 +175,7 @@ theorem log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm
       Real.log ‖upperHalfPlaneBoundaryFun F (a + b * x)‖ = b * K (a + b * x) := fun x ↦ by
     -- `P(z, a + b x) = P(a + b i, a + b x) = b⁻¹ P(i, x)` by the affine covariance of the kernel
     simp only [K]
-    rw [← hzab, upperHalfPlanePoissonKernel_add_mul a hb.ne', mul_assoc,
+    rw [← hzab, upperHalfPlanePoissonKernel_add_mul, mul_assoc,
       mul_inv_cancel_left₀ hb.ne']
   simp_rw [hK]
   rw [integral_const_mul, Measure.integral_comp_mul_left (fun x ↦ K (a + x)) b,
