@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Complex.Beltrami.Isothermal
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
-import TauCeti.Analysis.Fredholm.LevelSet.Smooth
-import TauCeti.Analysis.Fredholm.LevelSet.Tangent
+import TauCeti.Analysis.Fredholm.LevelSet.Parametrization
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Splitting.RangeComplement
 import TauCeti.LinearAlgebra.Dimension.Submodule
@@ -53,9 +52,10 @@ is smooth (`TauCeti.Beltrami.contDiffOn_infty_and_symm_of_contDiffOn_field`). Wr
 
 **Level sets.** In a four-dimensional `E`, a surface can also be given as the zero set of a
 submersion `g : E → ℂ`, whose tangent plane at `x` is `ker dg_x`. The inverse of the level-set
-chart `TauCeti.levelSetChart` parametrizes it by the plane `ker dg_p`, hence by `ℂ`, so if the
-kernels are `J`-invariant along the zero set, the zero set is near each of its points an embedded
-`J`-holomorphic disc (`TauCeti.exists_isEmbedding_image_ball_eq_inter_preimage_zero`).
+chart `TauCeti.levelSetChart` parametrizes it by the plane `ker dg_p`, hence by `ℂ`
+(`TauCeti.exists_parametrization_levelSet`), so if the kernels are `J`-invariant along the zero
+set, the zero set is near each of its points an embedded `J`-holomorphic disc
+(`TauCeti.exists_isEmbedding_image_ball_eq_inter_preimage_zero`).
 
 ## Main results
 
@@ -346,69 +346,6 @@ private theorem eventually_apply_fderiv_mem_range {g : E → ℂ} {p : E}
   rw [heq]
   exact hzinv hz _ hv
 
-/-- The kernel of a real-linear map from a four-dimensional space onto `ℂ` is a plane. -/
-private theorem finrank_ker_eq_finrank_complex (hE : finrank ℝ E = 4) {L : E →ₗ[ℝ] ℂ}
-    (hL : Surjective L) : finrank ℝ (LinearMap.ker L) = finrank ℝ ℂ := by
-  have := Module.finite_of_finrank_eq_succ hE
-  rw [LinearMap.finrank_ker_eq_sub_of_surjective L hL, hE, finrank_real_complex]
-
-/-- A regular level set of codimension two in a four-dimensional space is parametrized by `ℂ`: this
-is the inverse of the chart `TauCeti.levelSetChart`, with the kernel of `dg_p` identified with
-`ℂ`. -/
-private theorem exists_parametrization_preimage_zero (hE : finrank ℝ E = 4) {n : ℕ∞ω} (hn : n ≠ 0)
-    {g : E → ℂ} {p : E} (hg : ContDiffAt ℝ n g p) (hgp : g p = 0)
-    (hsurj : Surjective (fderiv ℝ g p)) :
-    ∃ (φ : ℂ → E) (ψ : E → ℂ) (V : Set E), IsOpen V ∧ φ 0 = p ∧ ContDiffAt ℝ n φ 0 ∧
-      Injective (fderiv ℝ φ 0) ∧ ContinuousOn ψ V ∧ (∀ x ∈ V, g x = 0 → φ (ψ x) = x) ∧
-      ∀ᶠ z in 𝓝 0, φ z ∈ V ∧ g (φ z) = 0 ∧ ψ (φ z) = z ∧
-        LinearMap.range (fderiv ℝ φ z : ℂ →ₗ[ℝ] E) =
-          LinearMap.ker (fderiv ℝ g (φ z) : E →ₗ[ℝ] ℂ) := by
-  have := Module.finite_of_finrank_eq_succ hE
-  have hd := hg.hasStrictFDerivAt_fderiv hn
-  have hr := LinearMap.range_eq_top.2 hsurj
-  have hK := Submodule.ClosedComplemented.of_finiteDimensional (fderiv ℝ g p).ker
-  -- The chart `Φ` of the zero set, `x ↦ P (x - p)` for a projection `P` onto the kernel of `dg_p`.
-  set Φ := levelSetChart hd hr hK hgp
-  set P := Classical.choose hK
-  set V := (hd.implicitToOpenPartialHomeomorphOfComplemented g _ hr hK).source
-  have hΦ (x : {x | g x = 0}) : Φ x = P (x - p) := levelSetChart_apply hd hr hK hgp x
-  have hsrc (x : {x | g x = 0}) : x ∈ Φ.source ↔ (x : E) ∈ V := by
-    rw [levelSetChart_source, mem_preimage]
-  set φ : (fderiv ℝ g p).ker → E := fun k ↦ Φ.symm k
-  have hφ : ContDiffAt ℝ n φ 0 := contDiffAt_coe_levelSetChart_symm hd hg hr hK hgp
-  have hinj : Injective (fderiv ℝ φ 0) := by
-    rw [(hasStrictFDerivAt_coe_levelSetChart_symm hd hr hK hgp).hasFDerivAt.fderiv]
-    exact Subtype.val_injective
-  have hφψ (x : E) (hx : x ∈ V) (hgx : g x = 0) : φ (P (x - p)) = x := by
-    have h := Φ.left_inv ((hsrc ⟨x, hgx⟩).2 hx)
-    rw [hΦ] at h
-    exact congrArg Subtype.val h
-  -- Near the chart origin the tangent plane `range dφ` is `ker dg`, by `TauCeti.levelSetChart`.
-  have hφt : Tendsto φ (𝓝 0) (𝓝 p) := by
-    simpa [φ, Φ] using hφ.continuousAt.tendsto
-  have hev : ∀ᶠ k in 𝓝 0, φ k ∈ V ∧ g (φ k) = 0 ∧ P (φ k - p) = k ∧
-      LinearMap.range (fderiv ℝ φ k : (fderiv ℝ g p).ker →ₗ[ℝ] E) =
-        LinearMap.ker (fderiv ℝ g (φ k) : E →ₗ[ℝ] ℂ) := by
-    filter_upwards [Φ.open_target.mem_nhds (mem_levelSetChart_target hd hr hK hgp),
-      hφt.eventually ((hd.isOpen_implicitCoordSource hr hK).mem_nhds
-        (hd.mem_implicitCoordSource hr hK)),
-      hφt.eventually ((hg.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)).eventually (by simp))]
-      with k hk hkV hkg
-    exact ⟨(hsrc _).1 (Φ.map_target hk), (Φ.symm k).property, by rw [← hΦ, Φ.right_inv hk],
-      range_fderiv_coe_levelSetChart_symm_of_mem hd hr hK hgp hk hkV
-        (hkg.differentiableAt one_ne_zero).hasFDerivAt⟩
-  set ι : ℂ ≃L[ℝ] (fderiv ℝ g p).ker := .ofFinrankEq (finrank_ker_eq_finrank_complex hE hsurj).symm
-  have hι : Tendsto ι (𝓝 0) (𝓝 0) := ι.continuous.tendsto' 0 0 (map_zero ι)
-  refine ⟨φ ∘ ι, fun x ↦ ι.symm (P (x - p)), V, OpenPartialHomeomorph.open_source _,
-    by simp [φ, Φ], ContDiffAt.comp (0 : ℂ) (by rwa [map_zero]) ι.contDiff.contDiffAt, ?_,
-    Continuous.continuousOn (by fun_prop), fun x hx hgx ↦ by
-      simp only [comp_apply, ι.apply_symm_apply, hφψ x hx hgx],
-    (hι.eventually hev).mono fun z hz ↦ ⟨hz.1, hz.2.1, by simp [hz.2.2.1], by
-      rw [comp_apply, ← hz.2.2.2, ι.comp_right_fderiv]
-      exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 ι.surjective)⟩⟩
-  rw [ι.comp_right_fderiv, map_zero]
-  exact hinj.comp ι.injective
-
 /-- **A level set with `J`-complex tangent planes is a `J`-holomorphic curve.** Let `E` be a real
 normed space of dimension `4`, let `J` be a field of endomorphisms of class `C^(k+1)` near `p` with
 `J² = -1`, and let `g : E → ℂ` be of class `C^(k+2)` near its zero `p`, with surjective derivative
@@ -427,8 +364,13 @@ theorem exists_isEmbedding_image_ball_eq_inter_preimage_zero
       u '' ball 0 1 = V ∩ g ⁻¹' {0} ∧ ∀ z ∈ ball (0 : ℂ) 1, Injective (fderiv ℝ u z) ∧
         ∀ v, fderiv ℝ u z (I * v) = J (u z) (fderiv ℝ u z v) := by
   have hn : ((k + 2 : ℕ) : ℕ∞ω) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero (k + 1))
+  have := Module.finite_of_finrank_eq_succ hE
+  -- The tangent plane `ker dg_p` has dimension `4 - 2`, so it is identified with `ℂ`.
+  have hdim : finrank ℝ ℂ = finrank ℝ (fderiv ℝ g p).ker := by
+    rw [LinearMap.finrank_ker_eq_sub_of_surjective _ hsurj, hE, finrank_real_complex]
   obtain ⟨φ, ψ, V₀, hV₀, hφ0, hφ, hinj, hψ, hφψ, hev⟩ :=
-    exists_parametrization_preimage_zero hE hn hg hgp hsurj
+    exists_parametrization_levelSet hn hg hgp (LinearMap.range_eq_top.2 hsurj)
+      (.of_finiteDimensional _) (.ofFinrankEq hdim)
   have hφt : Tendsto φ (𝓝 0) (𝓝 p) := hφ0 ▸ hφ.continuousAt
   obtain ⟨e, he0, hes, het, hu, hCR⟩ := exists_openPartialHomeomorph_target_eq_ball k hφ
     hinj (hφ0.symm ▸ hJ) (hφt.eventually hJJ)
