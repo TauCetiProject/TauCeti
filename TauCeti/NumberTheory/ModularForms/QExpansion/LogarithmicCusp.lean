@@ -101,8 +101,8 @@ private theorem mdifferentiableAt_logarithmicCuspGauge_scalar (w : ℝ) (z : ℍ
   refine h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
   simp only [Pi.neg_apply, Pi.mul_apply, div_eq_mul_inv]
 
-/-- Eventual coordinate holomorphy of the original function gives holomorphy of the gauge
-for any supplied matrix logarithm. -/
+/-- If each coordinate of `F` is holomorphic near `i∞`, then so is each coordinate of the gauge,
+for any matrix `A`. -/
 theorem eventually_mdifferentiableAt_logarithmicCuspGauge_of_mdifferentiableAt
     (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ)
     (hFhol : ∀ i, ∀ᶠ z in atImInfty,
@@ -229,29 +229,6 @@ theorem exists_isBigO_exp_logarithmicCuspGauge_of_isBigO_periodStripRepresentati
     congr 1
     ring
 
-private theorem tendstoLocallyUniformlyOn_logarithmicCuspCoordinate
-    (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (K : ℕ) (Y : ℝ)
-    (R : ENNReal) (i : ι) (hw : 0 < w)
-    (hper : Periodic ((fun z ↦ logarithmicCuspGauge w A F z i) ∘ ofComplex) w)
-    (hlocal : TendstoLocallyUniformlyOn
-      (fun n ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-        (logarithmicCuspLaurent w A F i).coeff ((m : ℤ) - K)).partialSum n)
-      (cuspFunction w fun z ↦ Function.Periodic.qParam w z ^ K *
-        logarithmicCuspGauge w A F z i) atTop (Metric.eball 0 R))
-    (hY : ∀ z : ℍ, Y ≤ z.im → Function.Periodic.qParam w z ∈ Metric.eball 0 R) :
-    TendstoLocallyUniformlyOn
-      (fun n (z : ℍ) ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-        (logarithmicCuspLaurent w A F i).coeff ((m : ℤ) - K)).partialSum n
-          (Function.Periodic.qParam w z))
-      (fun (z : ℍ) ↦ Function.Periodic.qParam w z ^ K * logarithmicCuspGauge w A F z i)
-      atTop {z | Y ≤ z.im} := by
-  have hqcont : Continuous (fun z : ℍ ↦ Function.Periodic.qParam w z) :=
-    (Function.Periodic.continuous_qParam (h := w)).comp continuous_coe
-  refine (hlocal.comp _ (fun z hz ↦ hY z hz) hqcont.continuousOn).congr_right fun z _ ↦ ?_
-  simpa only [Function.comp_apply] using
-    (eq_cuspFunction z hw.ne'
-      (UpperHalfPlane.periodic_qParam_pow_mul_comp_ofComplex hper K))
-
 /-- For positive width and periodic gauge coordinates with meromorphic cusp functions, fix a
 power `K` of the cusp parameter that clears every gauge pole. After multiplication by the
 inverse matrix-exponential gauge, the pole-cleared partial sums converge locally uniformly
@@ -271,18 +248,11 @@ theorem exists_tendstoLocallyUniformlyOn_poleCleared_mulVec_logarithmicCuspLaure
                 (Function.Periodic.qParam w z)))
       (fun (z : ℍ) ↦ Function.Periodic.qParam w z ^ K • F z) atTop {z | Y ≤ z.im} := by
   classical
-  -- Choose coordinate radii, then one half-plane valid for the entire finite family.
-  choose R hR hlocal using fun a ↦
-    UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion
-      w (fun z ↦ logarithmicCuspGauge w A F z a) hw (hmer a) (hK a)
-  have hq (a : ι) : ∀ᶠ z : ℍ in atImInfty,
-      Function.Periodic.qParam w z ∈ Metric.eball 0 (R a) :=
-    (UpperHalfPlane.qParam_tendsto_atImInfty hw).eventually
-      (Metric.eball_mem_nhds 0 (hR a))
-  have hqall : ∀ᶠ z : ℍ in atImInfty, ∀ a,
-      Function.Periodic.qParam w z ∈ Metric.eball 0 (R a) :=
-    Filter.eventually_all.2 hq
-  obtain ⟨Y, hY⟩ := (atImInfty_mem _).mp hqall
+  -- Choose one half-plane for each coordinate, then a common height for the finite family.
+  choose Y hcoord using fun a ↦
+    UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion_atImInfty
+      w (fun z ↦ logarithmicCuspGauge w A F z a) hw (hper a) (hmer a) (hK a)
+  obtain ⟨Ymax, hYmax⟩ := (Set.finite_range Y).bddAbove
   have hqcont : Continuous (fun z : ℍ ↦ Function.Periodic.qParam w z) :=
     (Function.Periodic.continuous_qParam (h := w)).comp continuous_coe
   let S (a : ι) := FormalMultilinearSeries.ofScalars ℂ fun m ↦
@@ -290,12 +260,13 @@ theorem exists_tendstoLocallyUniformlyOn_poleCleared_mulVec_logarithmicCuspLaure
   have hP : Continuous (fun z : ℍ ↦ NormedSpace.exp
       ((2 * Real.pi * Complex.I * (z : ℂ) / w) • A)) :=
     NormedSpace.exp_continuous.comp (by fun_prop)
-  have hcoord (a : ι) := tendstoLocallyUniformlyOn_logarithmicCuspCoordinate
-    w A F K Y (R a) a hw (hper a) (hlocal a) (fun z hz ↦ hY z hz a)
-  refine ⟨Y, (tendstoLocallyUniformlyOn_mulVec _ hP.continuousOn
-    (fun a ↦ (hcoord a).continuousOn (Filter.Eventually.of_forall
+  have hsubset (a : ι) : {z : ℍ | Ymax ≤ z.im} ⊆ {z | Y a ≤ z.im} :=
+    fun _ hz ↦ (hYmax ⟨a, rfl⟩).trans hz
+  have hcoord' (a : ι) := (hcoord a).mono (hsubset a)
+  refine ⟨Ymax, (tendstoLocallyUniformlyOn_mulVec _ hP.continuousOn
+    (fun a ↦ (hcoord' a).continuousOn (Filter.Eventually.of_forall
       (fun n ↦ (((S a).partialSum_continuous n).comp hqcont).continuousOn)).frequently)
-    hcoord).congr_right ?_⟩
+    hcoord').congr_right ?_⟩
   intro z _hz
   have hv : (fun a ↦ Function.Periodic.qParam w z ^ K * logarithmicCuspGauge w A F z a) =
       Function.Periodic.qParam w z ^ K • logarithmicCuspGauge w A F z := by
@@ -348,31 +319,6 @@ theorem eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
     (2 * Real.pi * Complex.I * (z : ℂ) / w) r A N ell hA hN] at hz
   exact hz
 
-/-- For positive width and any matrix logarithm, monodromy, holomorphy near the cusp and
-exponential strip growth give meromorphic gauge coordinates and one common finite Laurent cutoff. -/
-theorem exists_meromorphicAt_cuspFunction_and_logarithmicCuspLaurent_coeff_eq_zero
-    (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (hw : 0 < w)
-    (hF : ∀ z, F (w +ᵥ z) =
-      (NormedSpace.exp ((2 * Real.pi * Complex.I) • A)).mulVec (F z))
-    (hFhol : ∀ i, ∀ᶠ z in atImInfty,
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z ↦ F z i) z)
-    (hFgrowth : ∀ i, ∃ C : ℝ,
-      (fun z ↦ F (periodStripRepresentative w z) i) =O[atImInfty]
-        fun z ↦ Real.exp (C * z.im)) :
-    ∃ k : ℕ, (∀ i, MeromorphicAt
-      (cuspFunction w fun z ↦ logarithmicCuspGauge w A F z i) 0) ∧
-      ∀ i n, n < -(k : ℤ) → (logarithmicCuspLaurent w A F i).coeff n = 0 := by
-  have hper := periodic_logarithmicCuspGauge w A F hF
-  have hhol := eventually_mdifferentiableAt_logarithmicCuspGauge_of_mdifferentiableAt w A F hFhol
-  have hgrowth := exists_isBigO_exp_logarithmicCuspGauge_of_isBigO_periodStripRepresentative
-    w A F hw hF hFgrowth
-  have hmer (i : ι) :=
-    (UpperHalfPlane.meromorphicAt_cuspFunction_iff_exists_isBigO_exp
-      hw (hper i) (hhol i)).mpr (hgrowth i)
-  obtain ⟨k, hk⟩ := UpperHalfPlane.exists_forall_laurentQExpansion_coeff_eq_zero_of_lt_neg w
-    (fun i z ↦ logarithmicCuspGauge w A F z i)
-  exact ⟨k, hmer, hk⟩
-
 /-- For positive width, monodromy, eventual coordinate holomorphy and coordinatewise
 exponential bounds on canonical period-strip representatives give meromorphic gauge cusp
 functions and Laurent coefficients vanishing below a common bound. The inverse exponential
@@ -395,11 +341,17 @@ theorem
         (NormedSpace.exp ((2 * Real.pi * Complex.I * (z : ℂ) / w) • A)).mulVec
           (fun i ↦ ∑' n : ℤ, (logarithmicCuspLaurent w A F i).coeff n *
             Function.Periodic.qParam w z ^ n) := by
-  obtain ⟨k, hmer, hcut⟩ :=
-    exists_meromorphicAt_cuspFunction_and_logarithmicCuspLaurent_coeff_eq_zero
-      w A F hw hF hFhol hFgrowth
+  have hper := periodic_logarithmicCuspGauge w A F hF
+  have hhol := eventually_mdifferentiableAt_logarithmicCuspGauge_of_mdifferentiableAt w A F hFhol
+  have hgrowth := exists_isBigO_exp_logarithmicCuspGauge_of_isBigO_periodStripRepresentative
+    w A F hw hF hFgrowth
+  have hmer (i : ι) :=
+    (UpperHalfPlane.meromorphicAt_cuspFunction_iff_exists_isBigO_exp
+      hw (hper i) (hhol i)).mpr (hgrowth i)
+  obtain ⟨k, hcut⟩ := UpperHalfPlane.exists_forall_laurentQExpansion_coeff_eq_zero_of_lt_neg w
+    (fun i z ↦ logarithmicCuspGauge w A F z i)
   exact ⟨k, hmer, hcut,
     eventually_eq_exp_mulVec_tsum_logarithmicCuspLaurent
-      w A F hw (periodic_logarithmicCuspGauge w A F hF) hmer⟩
+      w A F hw hper hmer⟩
 
 end TauCeti

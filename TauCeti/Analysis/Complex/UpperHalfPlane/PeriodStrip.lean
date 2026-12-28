@@ -11,10 +11,10 @@ public import Mathlib.Algebra.Order.ToIntervalMod
 
 /-! # Canonical representatives in a period strip
 
-For positive width `w`, an integer translate of each upper-half-plane point has real part in
-`[0, w)` and the same imaginary part. The representative is unchanged under translation by any
-integer multiple of `w`, and its norm is `O(Im z)` at `i∞`. This lets one impose growth
-conditions on nonperiodic functions on a single strip.
+For positive width `w`, the translate of each upper-half-plane point by a suitable integer
+multiple of `w` has real part in `[0, w)` and the same imaginary part. The representative is
+unchanged under translation by any integer multiple of `w`, and its norm is `O(Im z)` at `i∞`.
+This lets one impose growth conditions on nonperiodic functions on a single strip.
 -/
 
 public noncomputable section
@@ -92,7 +92,7 @@ theorem periodStripRepresentative_vadd (w : ℝ) (z : ℍ) :
     periodStripRepresentative w (w +ᵥ z) = periodStripRepresentative w z := by
   simpa only [Int.cast_one, one_mul] using periodStripRepresentative_int_mul_vadd w 1 z
 
-/-- On a fixed positive-width strip the norm is bounded by the imaginary part near infinity. -/
+/-- For positive width, the norm of the canonical representative of `z` is `O(Im z)` at `i∞`. -/
 theorem periodStripRepresentative_isBigO_im (w : ℝ) (hw : 0 < w) :
     (fun z : ℍ ↦ (periodStripRepresentative w z : ℂ)) =O[atImInfty]
       fun z ↦ z.im := by

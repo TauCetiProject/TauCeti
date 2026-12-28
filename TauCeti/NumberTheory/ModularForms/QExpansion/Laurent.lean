@@ -68,6 +68,9 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
 * `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion`:
   locally uniform convergence on a disk after clearing a prescribed bound on the cusp pole.
+* `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion_atImInfty`:
+  the corresponding locally uniform convergence on a sufficiently high half-plane for a periodic
+  function.
 * `TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero`: without negative powers, the
   function tends to the constant coefficient at `i∞`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff`: the `q`-expansion
@@ -163,14 +166,11 @@ theorem exists_neg_le_meromorphicOrderAt_cuspFunction (h : ℝ) (f : ℍ → ℂ
 theorem exists_forall_neg_le_meromorphicOrderAt_cuspFunction {ι : Type*} [Finite ι]
     (w : ℝ) (f : ι → ℍ → ℂ) :
     ∃ K : ℕ, ∀ i, ((-K : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction w (f i)) 0 := by
-  classical
-  let := Fintype.ofFinite ι
   choose k hk using fun i ↦ exists_neg_le_meromorphicOrderAt_cuspFunction w (f i)
-  let K := Finset.univ.sup k
-  refine ⟨K, fun i ↦ le_trans ?_ (hk i)⟩
-  exact WithTop.coe_le_coe.mpr (by
-    have hki : k i ≤ K := Finset.le_sup (Finset.mem_univ i)
-    omega)
+  obtain ⟨K, hK⟩ := Finite.exists_le k
+  exact ⟨K, fun i ↦ le_trans (WithTop.coe_le_coe.mpr (by
+    have := hK i
+    omega)) (hk i)⟩
 
 /-- The **Laurent `q`-expansion** of a function `f` on the upper half-plane at `i∞`, in the
 `q`-parameter `q = exp (2 π i τ / h)`. When the cusp function of `f` is meromorphic at `q = 0`
@@ -667,6 +667,32 @@ theorem exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion
   obtain ⟨R, hR⟩ := hp
   refine ⟨R, hR.r_pos, ?_⟩
   simpa using hR.tendstoLocallyUniformlyOn
+
+/-- **Locally uniform convergence after clearing a prescribed pole bound.** If `f` is periodic
+with positive period `w` and `k` bounds its pole order at the cusp, then on some sufficiently high
+half-plane the shifted Laurent partial sums, evaluated at the cusp parameter, converge locally
+uniformly to `𝕢 ^ k * f`. -/
+theorem exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion_atImInfty
+    (w : ℝ) (f : ℍ → ℂ) (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w)
+    (hmer : MeromorphicAt (cuspFunction w f) 0) {k : ℕ}
+    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction w f) 0) :
+    ∃ Y : ℝ, TendstoLocallyUniformlyOn
+      (fun n (z : ℍ) ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+        (laurentQExpansion w f).coeff ((m : ℤ) - k)).partialSum n
+          (Function.Periodic.qParam w z))
+      (fun z : ℍ ↦ Function.Periodic.qParam w z ^ k * f z) atTop {z | Y ≤ z.im} := by
+  obtain ⟨R, hR, hlocal⟩ :=
+    exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion w f hw hmer hk
+  have hq : ∀ᶠ z : ℍ in atImInfty,
+      Function.Periodic.qParam w z ∈ Metric.eball 0 R :=
+    (qParam_tendsto_atImInfty hw).eventually (Metric.eball_mem_nhds 0 hR)
+  obtain ⟨Y, hY⟩ := (atImInfty_mem _).mp hq
+  have hqcont : Continuous (fun z : ℍ ↦ Function.Periodic.qParam w z) :=
+    (Function.Periodic.continuous_qParam (h := w)).comp continuous_coe
+  refine ⟨Y, (hlocal.comp _ (fun z hz ↦ hY z hz) hqcont.continuousOn).congr_right ?_⟩
+  intro z _hz
+  simpa only [Function.comp_apply] using
+    (eq_cuspFunction z hw.ne' (periodic_qParam_pow_mul_comp_ofComplex hper k))
 
 /-- **Convergence of the Laurent `q`-expansion.** A periodic function whose cusp function is
 meromorphic at `0` is the sum of its Laurent `q`-expansion sufficiently high in the upper
