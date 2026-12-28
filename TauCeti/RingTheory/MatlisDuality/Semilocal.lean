@@ -8,9 +8,8 @@ module
 public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.Algebra.Module.Injective.Envelope.Existence
-public import TauCeti.Algebra.Module.Injective.SelfInjective
+public import TauCeti.Algebra.Module.Injective.Semisimple
 public import TauCeti.RingTheory.Jacobson.Semilocal
-import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -45,8 +44,8 @@ at most one-dimensional over `R ⧸ 𝔪` because `J(R)` is a radical ideal.
 * `TauCeti.isInjectiveEnvelope_quotEquivOfEqBot_jacobson`: over a semisimple commutative ring,
   for instance a field, `R` itself is the injective hull of `R ⧸ J(R)`, so that `E = R` satisfies
   this hypothesis (`TauCeti.length_quotient_linearMap_self_eq_one`); such a ring is injective over
-  itself (`TauCeti.moduleInjective_self_of_isSemisimpleRing`, in
-  `TauCeti/Algebra/Module/Injective/SelfInjective.lean`).
+  itself (`Module.Injective.of_isSemisimpleRing`, in
+  `TauCeti/Algebra/Module/Injective/Semisimple.lean`).
 * `TauCeti.isFiniteLength_of_forall_isMaximal` and `TauCeti.finite_of_forall_isMaximal`: over a
   commutative Artinian ring, an injective `E` with each `Hom_R(R ⧸ 𝔪, E)` of length one has finite
   length.
@@ -178,7 +177,7 @@ injective hull of `R ⧸ J(R)`: the duality `Hom_R(-, R)` is the case `E = R` of
 theorem isInjectiveEnvelope_quotEquivOfEqBot_jacobson :
     IsInjectiveEnvelope (Submodule.quotEquivOfEqBot (Ring.jacobson R)
       (IsSemisimpleModule.jacobson_eq_bot R R)).toLinearMap where
-  moduleInjective := Module.injective_of_isSemisimpleRing R R
+  moduleInjective := inferInstance
   injective := LinearEquiv.injective _
   isEssential_range := by
     rw [LinearEquiv.range]

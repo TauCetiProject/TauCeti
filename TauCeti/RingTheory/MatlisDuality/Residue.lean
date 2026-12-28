@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 public import TauCeti.RingTheory.MatlisDuality.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.Algebra.Module.Injective.SelfInjective
+import TauCeti.Algebra.Module.Injective.Semisimple
 import TauCeti.RingTheory.LocalRing.Socle
 
 /-!
@@ -105,7 +105,6 @@ theorem isInjectiveEnvelope_quotientKerToMatlisDual [IsLocalRing A] [Module.Fini
   have : Module.Finite k (MatlisDual k k A) :=
     Module.Finite.equiv (equivLinearMap k k A).symm
   have : IsArtinian A (MatlisDual k k A) := isArtinian_of_tower k inferInstance
-  have := moduleInjective_self_of_isSemisimpleRing k
   refine ⟨inferInstance, ε.quotientKerToMatlisDual_injective, ?_⟩
   rw [range_quotientKerToMatlisDual, hk]
   exact TauCeti.IsLocalRing.isEssential_torsionBySet_maximalIdeal

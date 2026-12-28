@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.AuslanderReiten.Defect.Formula
 public import TauCeti.Examples.RepresentationTheory.ArtinAlgebra.UpperTriangular.Nakayama
 public import TauCeti.RingTheory.Idempotents.Hom
-import TauCeti.Algebra.Module.Injective.DivisionRing
+import TauCeti.Algebra.Module.Injective.Semisimple
 
 /-!
 # Auslander's defect formula for the upper triangular algebra
