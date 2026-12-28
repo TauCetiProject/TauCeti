@@ -12,6 +12,7 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 import TauCeti.NumberTheory.Chebotarev.Density.PrimesAbove
 import TauCeti.NumberTheory.Chebotarev.Primes.Congruent
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 
 /-!
 # Primes congruent to three modulo four, pulled back to a number field
@@ -63,29 +64,23 @@ private theorem exists_frobeniusPrimeSet_eq :
     rw [Chebotarev.frobeniusPrimeSet_galEquivZMod_symm_eq_setOf_natCast_absNorm_eq _ 4 (by decide),
       h3]
 
-/-- `[ℚ(i) : ℚ] = 2`. -/
-private theorem finrank_adjoin_I : Module.finrank ℚ ℚ⟮Complex.I⟯ = 2 := by
-  have := isCyclotomicExtension_four
-  rw [IsCyclotomicExtension.finrank (n := 4) ℚ⟮Complex.I⟯
-    (Polynomial.cyclotomic.irreducible_rat four_pos)]
-  decide
-
 /-- If `i ∉ L`, the primes of `L` above the primes `p ≡ 3 mod 4` have density `1/2`. -/
 theorem hasDirichletDensity_primesAbove_of_I_notMem (L : IntermediateField ℚ ℂ) [NumberField L]
     (hL : Complex.I ∉ L) :
     (HeightOneSpectrum.primesAbove (𝓞 ℚ) (𝓞 L)
       {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod 4) = 3}).HasDirichletDensity (1 / 2) := by
+  have := isCyclotomicExtension_four
   obtain ⟨σ, -, hcarrier, hσ⟩ := exists_frobeniusPrimeSet_eq
   -- The degree `[ℚ(i) : ℚ] = 2` is prime, so `ℚ(i) ∩ L` is `ℚ` or `ℚ(i)`.
   have hinf : ℚ⟮Complex.I⟯ ⊓ L = ⊥ := by
     refine (TauCeti.IntermediateField.eq_or_eq_of_le_of_le_of_relfinrank_prime bot_le inf_le_left
       ?_).resolve_right fun h ↦ hL (inf_eq_left.mp h (mem_adjoin_simple_self ℚ _))
-    rw [relfinrank_bot_left, finrank_adjoin_I]
+    rw [relfinrank_bot_left, finrank_eq_two_of_isCyclotomicExtension_four]
     exact Nat.prime_two
   have h := Chebotarev.hasDirichletDensity_primesAbove_frobeniusPrimeSet_of_inf_eq_bot
     ℚ⟮Complex.I⟯ L (ConjClasses.mk σ) hinf
   rwa [hσ, hcarrier, Nat.card_unique, Nat.cast_one, IsGalois.card_aut_eq_finrank,
-    finrank_adjoin_I, Nat.cast_ofNat] at h
+    finrank_eq_two_of_isCyclotomicExtension_four, Nat.cast_ofNat] at h
 
 /-- If `i ∈ L`, the primes of `L` above the primes `p ≡ 3 mod 4` have density `0`. -/
 theorem hasDirichletDensity_primesAbove_of_I_mem (L : IntermediateField ℚ ℂ) [NumberField L]
