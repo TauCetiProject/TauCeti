@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Module.Lattice
 public import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.PowerSeries
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
@@ -72,20 +72,17 @@ theorem isTopologicallyNilpotent_laurentSeries_smul
   exact ContinuousLinearMap.isTopologicallyNilpotent_of_continuousSMul fun m ↦ by
     rw [hsmul, HahnSeries.ofPowerSeries_X, h]
 
-/-- If `X` acts by `T` in a continuous `R⸨X⸩`-module structure, then `T` is a topological
-automorphism. -/
-theorem isUnit_laurentSeries_smul
-    (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2)
-    (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) : IsUnit T := by
-  have : ContinuousConstSMul R⸨X⸩ M := ⟨fun f ↦ hc.comp (.prodMk_right (HahnModule.of R f))⟩
-  have hT : IsHomeomorph T := by
-    simpa [h] using (TauCeti.LaurentSeries.unitX (R := R)).isUnit.isHomeomorph_smul (α := M)
-  obtain ⟨e, rfl⟩ := ContinuousLinearMap.isInvertible_iff_isHomeomorph.mpr hT
-  exact ((ContinuousLinearEquiv.unitsEquiv R M).symm e).isUnit
-
 end Continuous
 
 namespace ContinuousLinearMap
+
+/-- If `X` acts by `T` in an `R⸨X⸩`-module structure for which every Laurent series acts
+continuously, then `T` is a topological automorphism. -/
+theorem isUnit_of_continuousConstSMul_laurentSeries {R M : Type*} [Ring R] [AddCommMonoid M]
+    [Module R M] [TopologicalSpace M] [Module R⸨X⸩ M] [ContinuousConstSMul R⸨X⸩ M] {T : M →L[R] M}
+    (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) : IsUnit T := by
+  refine isInvertible_iff_isUnit.mp (isInvertible_iff_isHomeomorph.mpr ?_)
+  simpa [h] using (TauCeti.LaurentSeries.unitX (R := R)).isUnit.isHomeomorph_smul (α := M)
 
 namespace IsTopologicallyNilpotent
 
@@ -144,16 +141,33 @@ theorem apply_single_neg_one_smul_laurentSeriesModule (hT : T.IsTopologicallyNil
   rw [← hT.single_one_smul_laurentSeriesModule hb, smul_smul]
   simp [HahnSeries.single_mul_single]
 
+/-- The inverse `X⁻¹` of the variable cancels `T`. -/
+@[simp]
+theorem single_neg_one_smul_apply_laurentSeriesModule (hT : T.IsTopologicallyNilpotent)
+    (hb : Function.Bijective T) (m : M) :
+    letI := hT.laurentSeriesModule hb
+    (HahnSeries.single (-1) 1 : R⸨X⸩) • T m = m :=
+  hb.injective (hT.apply_single_neg_one_smul_laurentSeriesModule hb (T m))
+
 /-- The `R⸨X⸩`-module structure given by `T` extends the `R`-module structure. -/
 theorem isScalarTower_laurentSeriesModule (hT : T.IsTopologicallyNilpotent)
     (hb : Function.Bijective T) :
     letI := hT.laurentSeriesModule hb
-    IsScalarTower R R⸨X⸩ M := by
-  let _ := hT.laurentSeriesModule hb
-  refine ⟨fun a f m ↦ ?_⟩
-  rw [← HahnSeries.C_mul_eq_smul, mul_smul, ← PowerSeries.coe_C,
-    hT.coe_smul_laurentSeriesModule hb]
-  exact congr($(hT.aeval.commutes a) (f • m))
+    IsScalarTower R R⸨X⸩ M :=
+  letI := hT.powerSeriesModule
+  letI := hT.laurentSeriesModule hb
+  haveI := hT.isScalarTower_powerSeriesModule
+  haveI := hT.isScalarTower_powerSeriesModule_laurentSeriesModule hb
+  .to₁₃₄ R R⟦X⟧ R⸨X⸩ M
+
+/-- In the `R⸨X⸩`-module structure given by `T`, a constant Laurent series acts by the corresponding
+scalar. It is written `HahnSeries.single 0 a`, the `simp` normal form of `HahnSeries.C a`. -/
+@[simp]
+theorem single_zero_smul_laurentSeriesModule (hT : T.IsTopologicallyNilpotent)
+    (hb : Function.Bijective T) (a : R) (m : M) :
+    letI := hT.laurentSeriesModule hb
+    (HahnSeries.single 0 a : R⸨X⸩) • m = a • m := by
+  simpa using hT.coe_smul_laurentSeriesModule hb (C a) m
 
 /-- A continuous linear map which intertwines two bijective topologically nilpotent endomorphisms is
 linear for the two actions of Laurent series. -/
@@ -243,30 +257,30 @@ theorem continuous_smul_laurentSeriesModule (hT : T.IsTopologicallyNilpotent)
       simp
     simpa [hfm] using hn p
 
-/-- In every continuous `R⸨X⸩`-module structure which extends the `R`-module structure and for which
-`X` acts by `T`, a power series acts by `ContinuousLinearMap.IsTopologicallyNilpotent.aeval`. -/
+/-- In every `R⸨X⸩`-module structure which extends the `R`-module structure, for which `X` acts by
+`T` and for which `f • m` is continuous in `f` for every `m`, a power series acts by
+`ContinuousLinearMap.IsTopologicallyNilpotent.aeval`. -/
 theorem coe_smul_eq_aeval_apply (hT : T.IsTopologicallyNilpotent) [Module R⸨X⸩ M]
     [IsScalarTower R R⸨X⸩ M]
-    (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2)
+    (hc : ∀ m : M, Continuous fun f : HahnModule ℤ R R ↦ (HahnModule.of R).symm f • m)
     (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) (p : R⟦X⟧) (m : M) :
     (p : R⸨X⸩) • m = hT.aeval p m := by
   let _ : TopologicalSpace R := ⊥
   have : DiscreteTopology R := ⟨rfl⟩
-  let _ : Module R⟦X⟧ M := Module.compHom M (HahnSeries.ofPowerSeries ℤ R)
-  -- By definition `Module.compHom` lets `p` act by its image in `R⸨X⸩`.
-  have hsmul (p : R⟦X⟧) (m : M) : p • m = (p : R⸨X⸩) • m := rfl
-  have : IsScalarTower R R⟦X⟧ M := ⟨fun a p m ↦ by
-    rw [hsmul, hsmul, PowerSeries.coe_smul, smul_assoc]⟩
-  have := hc.continuousSMul_compHom_ofPowerSeries
-  exact hT.smul_eq_aeval_apply (fun m ↦ by rw [hsmul, HahnSeries.ofPowerSeries_X, h]) p m
+  have hφ := hT.eq_aeval
+    (φ := (Algebra.lsmul R R M).comp (IsScalarTower.toAlgHom R R⟦X⟧ R⸨X⸩))
+    (fun m ↦ ((hc m).comp HahnModule.isEmbedding_of_coe_powerSeries.continuous).congr fun p ↦ by
+      simp)
+    (LinearMap.ext fun m ↦ by simp [h])
+  simpa using congr($hφ p m)
 
-/-- Every continuous `R⸨X⸩`-module structure which extends the `R`-module structure and for which
-`X` acts by the bijective endomorphism `T` is equal to
+/-- Every `R⸨X⸩`-module structure which extends the `R`-module structure, for which `X` acts by the
+bijective endomorphism `T` and for which `f • m` is continuous in `f` for every `m`, is equal to
 `ContinuousLinearMap.IsTopologicallyNilpotent.laurentSeriesModule`. The latter is continuous if `T`
 is open, by `ContinuousLinearMap.IsTopologicallyNilpotent.continuous_smul_laurentSeriesModule`. -/
 theorem eq_laurentSeriesModule (hT : T.IsTopologicallyNilpotent) (hb : Function.Bijective T)
     [inst : Module R⸨X⸩ M] [IsScalarTower R R⸨X⸩ M]
-    (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2)
+    (hc : ∀ m : M, Continuous fun f : HahnModule ℤ R R ↦ (HahnModule.of R).symm f • m)
     (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) :
     inst = hT.laurentSeriesModule hb := by
   -- Two actions of `R⸨X⸩` which agree on power series are equal.
@@ -294,14 +308,15 @@ theorem isTopologicallyNilpotent_and_isUnit_iff_existsUnique_module :
       IsScalarTower R R⸨X⸩ M ∧
       (Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2) ∧
       ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m := by
-  refine ⟨fun ⟨hT, hu⟩ ↦ ?_, fun ⟨_, ⟨_, hc, h⟩, _⟩ ↦
-    ⟨hc.isTopologicallyNilpotent_laurentSeries_smul h, hc.isUnit_laurentSeries_smul h⟩⟩
-  obtain ⟨u, rfl⟩ := hu
-  have hb := (ContinuousLinearEquiv.unitsEquiv R M u).bijective
-  have ho := (ContinuousLinearEquiv.unitsEquiv R M u).isOpenMap
-  exact ⟨hT.laurentSeriesModule hb, ⟨hT.isScalarTower_laurentSeriesModule hb,
-    hT.continuous_smul_laurentSeriesModule hb ho, hT.single_one_smul_laurentSeriesModule hb⟩,
-    fun _ ⟨_, hc, h⟩ ↦ hT.eq_laurentSeriesModule hb hc h⟩
+  refine ⟨fun ⟨hT, hu⟩ ↦ ?_, fun ⟨_, ⟨_, hc, h⟩, _⟩ ↦ ?_⟩
+  · have hb := (isHomeomorph_of_isUnit hu).bijective
+    have ho := (isHomeomorph_of_isUnit hu).isOpenMap
+    exact ⟨hT.laurentSeriesModule hb, ⟨hT.isScalarTower_laurentSeriesModule hb,
+      hT.continuous_smul_laurentSeriesModule hb ho, hT.single_one_smul_laurentSeriesModule hb⟩,
+      fun _ ⟨_, hc, h⟩ ↦ hT.eq_laurentSeriesModule hb (fun _ ↦ hc.comp (.prodMk_left _)) h⟩
+  · have : ContinuousConstSMul R⸨X⸩ M := ⟨fun f ↦ hc.comp (.prodMk_right (HahnModule.of R f))⟩
+    exact ⟨hc.isTopologicallyNilpotent_laurentSeries_smul h,
+      isUnit_of_continuousConstSMul_laurentSeries h⟩
 
 end Iff
 

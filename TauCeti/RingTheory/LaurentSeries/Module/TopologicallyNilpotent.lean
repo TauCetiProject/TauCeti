@@ -70,6 +70,7 @@ theorem laurentSeriesModule_smulCLM :
     (isTopologicallyNilpotent_smulCLM_single_one (R := R) (V := V)).laurentSeriesModule
       (bijective_smulCLM_single 1) = (inferInstance : Module R⸨X⸩ (HahnModule ℤ R V)) :=
   (isTopologicallyNilpotent_smulCLM_single_one.eq_laurentSeriesModule (bijective_smulCLM_single 1)
-    continuous_of_symm_smul fun _ ↦ (smulCLM_apply _ _).symm).symm
+    (fun _ ↦ continuous_of_symm_smul.comp (.prodMk_left _))
+    fun _ ↦ (smulCLM_apply _ _).symm).symm
 
 end HahnModule

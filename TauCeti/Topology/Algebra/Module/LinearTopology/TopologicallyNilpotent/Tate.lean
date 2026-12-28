@@ -19,17 +19,19 @@ lattices form a basis of neighbourhoods of zero.
 
 Tate modules are complete, Hausdorff and linearly topologized, so the general results on power
 series and Laurent series actions apply to them. We state the two characterizations without
-reference to a uniform structure on `M`: `T` is topologically nilpotent exactly when there is a
-unique continuous `R⟦X⟧`-module structure on `M` with `X` acting by `T`, and `T` is in addition a
-topological automorphism exactly when there is a unique continuous `R⸨X⸩`-module structure of this
-kind.
+reference to a uniform structure on `M`. If `R` acts continuously on `M`, for example if `R` is
+discrete, then `T` is topologically nilpotent exactly when there is a unique continuous
+`R⟦X⟧`-module structure on `M` which extends the `R`-module structure and for which `X` acts by `T`.
+Without a condition on the topology of `R`, `T` is a topologically nilpotent topological
+automorphism exactly when there is a unique continuous `R⸨X⸩`-module structure on `M` which extends
+the `R`-module structure and for which `X` acts by `T`.
 
 ## Main results
 
 * `Filter.HasBasis.isTopologicallyNilpotent_iff_isTateLattice`,
   `TauCeti.IsTate.isTopologicallyNilpotent_iff_isTateLattice`: the criterion in terms of lattices.
 * `TauCeti.IsTate.isTopologicallyNilpotent_iff_existsUnique_module`: topologically nilpotent
-  endomorphisms of Tate modules and `R⟦X⟧`-module structures.
+  endomorphisms of Tate modules and `R⟦X⟧`-module structures, if `R` acts continuously.
 * `TauCeti.IsTate.isTopologicallyNilpotent_and_isUnit_iff_existsUnique_module`: topologically
   nilpotent automorphisms of Tate modules and `R⸨X⸩`-module structures.
 

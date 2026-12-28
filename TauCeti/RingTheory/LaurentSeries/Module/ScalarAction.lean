@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
-import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
@@ -54,6 +53,6 @@ theorem isUnit_smulCLM_single (n : ℤ) : IsUnit (smulCLM R V (HahnSeries.single
 /-- Multiplication by `tⁿ` on `V((t))` is bijective, for every integer `n`. -/
 theorem bijective_smulCLM_single (n : ℤ) :
     Function.Bijective (smulCLM R V (HahnSeries.single n 1)) :=
-  (ContinuousLinearEquiv.unitsEquiv R _ (isUnit_smulCLM_single n).unit).bijective
+  (ContinuousLinearMap.isHomeomorph_of_isUnit (isUnit_smulCLM_single n)).bijective
 
 end HahnModule
