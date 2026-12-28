@@ -114,12 +114,13 @@ theorem rationalLinesForm_ne_zero [Nontrivial K] [Nontrivial F] [Finite F] :
   refine Polynomial.X_pow_sub_X_ne_zero (R := K) (Finite.one_lt_card (α := F)) ?_
   simpa [rationalLinesForm] using this
 
-/-- For the field with two elements, the form defining the rational lines is `x * y * (x + y)`. -/
-theorem rationalLinesForm_zmod_two : rationalLinesForm (ZMod 2) (ZMod 2) =
+/-- For the field `F` with two elements, the form defining the rational lines is
+`x * y * (x + y)` over every commutative ring `K` of characteristic two. -/
+theorem rationalLinesForm_zmod_two [CharP K 2] : rationalLinesForm (ZMod 2) K =
     .X 0 * .X 1 * (.X 0 + .X 1) := by
   rw [rationalLinesForm_def, Nat.card_zmod]
   linear_combination (-MvPolynomial.X 0 * MvPolynomial.X 1 ^ 2) *
-    CharTwo.two_eq_zero (R := MvPolynomial (Fin 2) (ZMod 2))
+    CharTwo.two_eq_zero (R := MvPolynomial (Fin 2) K)
 
 end Form
 

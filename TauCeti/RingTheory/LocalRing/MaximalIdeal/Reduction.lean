@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.Ideal.Reduction
 
-import Mathlib.RingTheory.LocalRing.MaximalIdeal.Square
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.LocalRing.FormalCurve
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.RegularLocalRing.AnalyticSpread
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
@@ -29,8 +29,6 @@ minimal reductions that need more generators than the analytic spread.
 
 ## Main results
 
-* `TauCeti.IsLocalRing.exists_sub_sum_mem_sq`: modulo `𝔪 ^ 2`, every element of `𝔪` is a linear
-  combination of the generators `x i` with coefficients in a ring mapping onto the residue field.
 * `TauCeti.isReductionOf_maximalIdeal_iff_of_forall_line`: if the spectrum of a local ring contains
   every line through the origin, then its maximal ideal has no reduction other than itself.
 -/
@@ -41,28 +39,7 @@ open IsLocalRing Ideal
 
 namespace TauCeti
 
-variable {K R ι : Type*} [CommRing R] [IsLocalRing R] {x : ι → R}
-
-/-- Let `R` be a local `K`-algebra such that `K` maps onto the residue field. Every element of the
-maximal ideal agrees with a linear combination of generators `x i` of that ideal, with coefficients
-in `K`, up to the square of the maximal ideal. -/
-theorem IsLocalRing.exists_sub_sum_mem_sq [CommRing K] [Algebra K R] [Fintype ι]
-    (hK : Function.Surjective (algebraMap K (ResidueField R)))
-    (hx : span (Set.range x) = maximalIdeal R) {r : R} (hr : r ∈ maximalIdeal R) :
-    ∃ c : ι → K, r - ∑ i, algebraMap K R (c i) * x i ∈ maximalIdeal R ^ 2 := by
-  have hxm i : x i ∈ maximalIdeal R := hx ▸ subset_span ⟨i, rfl⟩
-  rw [← hx, mem_span_range_iff_exists_fun] at hr
-  obtain ⟨s, rfl⟩ := hr
-  choose c hc using fun i ↦ hK (residue _ (s i))
-  refine ⟨c, ?_⟩
-  rw [← Finset.sum_sub_distrib, sq]
-  refine sum_mem fun i _ ↦ ?_
-  rw [← sub_mul]
-  refine mul_mem_mul ?_ (hxm i)
-  rw [← residue_eq_zero_iff, map_sub, ← hc, sub_eq_zero]
-  exact IsScalarTower.algebraMap_apply K R (ResidueField R) _
-
-variable [Field K] [Algebra K R]
+variable {K R ι : Type*} [Field K] [CommRing R] [IsLocalRing R] [Algebra K R] {x : ι → R}
 
 /-- Let `R` be a local `K`-algebra, and let the finitely many `x i` generate its maximal ideal.
 Suppose that `Spec R` contains every line through the origin, that is, for every nonzero

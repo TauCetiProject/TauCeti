@@ -48,6 +48,9 @@ of a minimal system of generators of `𝔪`.
   linearly independent in `𝔪 ⧸ 𝔪²` over the residue field;
 * `TauCeti.IsLocalRing.mem_maximalIdeal_of_sum_mul_mem_sq`: a minimal system of generators of `𝔪`
   is linearly independent modulo `𝔪²`;
+* `TauCeti.IsLocalRing.exists_sub_sum_mem_sq`: modulo `𝔪²`, every element of `𝔪` is a linear
+  combination of given generators of `𝔪`, with coefficients in any ring mapping onto the residue
+  field;
 * `TauCeti.IsLocalRing.notMem_sq_of_mem_of_span_eq_maximalIdeal`: each member of a minimal system
   of generators of `𝔪` lies outside `𝔪²`.
 
@@ -227,6 +230,25 @@ theorem mem_maximalIdeal_of_sum_mul_mem_sq {n : ℕ} {x : Fin n → R}
     c i ∈ maximalIdeal R :=
   ((maximalIdeal R).linearIndependent_toCotangent_iff _).mp
     (linearIndependent_toCotangent hx hn) c hc i
+
+/-- Let `R` be a local `K`-algebra such that `K` maps onto the residue field. Every element of the
+maximal ideal agrees with a linear combination of generators `x i` of that ideal, with coefficients
+in `K`, up to the square of the maximal ideal. -/
+theorem exists_sub_sum_mem_sq {K ι : Type*} [CommRing K] [Algebra K R] [Fintype ι]
+    {x : ι → R} (hK : Function.Surjective (algebraMap K (ResidueField R)))
+    (hx : span (Set.range x) = maximalIdeal R) {r : R} (hr : r ∈ maximalIdeal R) :
+    ∃ c : ι → K, r - ∑ i, algebraMap K R (c i) * x i ∈ maximalIdeal R ^ 2 := by
+  have hxm i : x i ∈ maximalIdeal R := hx ▸ subset_span ⟨i, rfl⟩
+  rw [← hx, mem_span_range_iff_exists_fun] at hr
+  obtain ⟨s, rfl⟩ := hr
+  choose c hc using fun i ↦ hK (residue _ (s i))
+  refine ⟨c, ?_⟩
+  rw [← Finset.sum_sub_distrib, sq]
+  refine sum_mem fun i _ ↦ ?_
+  rw [← sub_mul]
+  refine mul_mem_mul ?_ (hxm i)
+  rw [← residue_eq_zero_iff, map_sub, ← hc, sub_eq_zero]
+  exact IsScalarTower.algebraMap_apply K R (ResidueField R) _
 
 /-- **A minimal system of generators of `𝔪` lies outside `𝔪²`.** If a finite set `s` generates
 the maximal ideal `𝔪` of a local ring and has the least possible number of elements, then no
