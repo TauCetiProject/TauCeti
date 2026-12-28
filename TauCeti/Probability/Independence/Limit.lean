@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Independence.BoundedContinuousFunction
-import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
 import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Pi
 
 /-!
 # Independence of a limit
@@ -131,7 +131,7 @@ theorem iIndepFun.of_tendstoInDistribution {ι : Type*} {l : Filter ι} [l.NeBot
   have hpi : Tendsto (fun i ↦ ProbabilityMeasure.pi fun k ↦
       ((P i).map (X i k)).toProbabilityMeasure) l
       (𝓝 (ProbabilityMeasure.pi fun k ↦ (Q.map (Y k)).toProbabilityMeasure)) :=
-    (ProbabilityMeasure.continuous_pi.tendsto _).comp (tendsto_pi_nhds.2 fun k ↦ (hk k).tendsto)
+    ProbabilityMeasure.tendsto_pi fun k ↦ (hk k).tendsto
   have hXpi (i : ι) : ((P i).map fun ω k ↦ X i k ω).toProbabilityMeasure =
       ProbabilityMeasure.pi fun k ↦ ((P i).map (X i k)).toProbabilityMeasure :=
     Subtype.ext ((iIndepFun_iff_map_fun_eq_pi_map (hmX i)).1 (hX i))
