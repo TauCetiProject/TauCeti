@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Block.Congruence
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
-public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
+import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 
 /-!
 # Realizations of a Markov sequence that satisfies a recursion
@@ -83,12 +84,11 @@ variable [Zero R] [One R]
 Over a nontrivial commutative ring it is the Kronecker product of the transpose of the companion
 matrix of the polynomial `X ^ d - ∑ j, C (α j) * X ^ j` with the identity of `p`, after the
 companion matrix is reindexed along the equality of the natural degree of the polynomial with `d`.
-The definition repeats one `d × d` block for each index in `p`, so that it needs only `0` and `1`
-in `R`. -/
+The definition repeats the block `(Matrix.companion α)ᵀ` for each index in `p`, so that it needs
+only `0` and `1` in `R`. -/
 def observabilityFormState (p : Type*) [DecidableEq p] {d : ℕ} (α : Fin d → R) :
     Matrix (Fin d × p) (Fin d × p) R :=
-  blockDiagonal fun _ : p =>
-    of fun i j => if (i : ℕ) + 1 = d then α j else superdiagonalShift d i j
+  blockDiagonal fun _ : p => (companion α)ᵀ
 
 /-- The entries of the state matrix of the observability form. -/
 @[simp]
@@ -96,7 +96,9 @@ theorem observabilityFormState_apply [DecidableEq p] {d : ℕ} (α : Fin d → R
     (a b : p) :
     observabilityFormState p α (i, a) (j, b) =
       if a = b then (if (i : ℕ) + 1 = d then α j else if (j : ℕ) = i + 1 then 1 else 0) else 0 := by
-  rw [observabilityFormState, blockDiagonal_apply, of_apply, superdiagonalShift_apply]
+  have hj := j.isLt
+  simp only [observabilityFormState, blockDiagonal_apply, transpose_apply, Matrix.companion_apply]
+  split_ifs <;> first | rfl | omega
 
 /-- The output matrix of the observability form: for `d > 0` it selects block `0`; for `d = 0` it
 has no columns. -/
@@ -229,12 +231,13 @@ theorem observabilityFormState_mul_observabilityFormInput {M : ℕ → Matrix p 
   ext ⟨i, a⟩ c
   rw [rowStack_apply, observabilityFormInput_apply]
   by_cases hi : (i : ℕ) + 1 = d
-  · simp only [Matrix.mul_apply, of_apply, hi, ↓reduceIte, h, Matrix.sum_apply,
-      Matrix.smul_apply, smul_eq_mul]
+  · simp only [Matrix.mul_apply, transpose_apply, Matrix.companion_apply, of_apply, hi,
+      fun j : Fin d => j.isLt.ne, ↓reduceIte, h, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
   · have hlt : (i : ℕ) + 1 < d := Nat.lt_of_le_of_ne i.isLt hi
     have hs := superdiagonalShift_mul_apply (of fun j : Fin d => M j a) i c
     rw [dite_eq_left hlt, Matrix.mul_apply] at hs
-    simpa only [Matrix.mul_apply, of_apply, hi, ↓reduceIte] using hs
+    simpa only [Matrix.mul_apply, transpose_apply, Matrix.companion_apply,
+      superdiagonalShift_apply, of_apply, hi, ↓reduceIte] using hs
 
 /-- If `M` satisfies the recursion equations at the times `t < k`, then block `i` of `A ^ k * B` in
 the observability form is `M (k + i)`. -/
