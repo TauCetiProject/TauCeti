@@ -90,6 +90,10 @@ lemma on flags of complementary dimensions. Its step adds one vector `u ∉ U` t
 finite-dimensional `U`, which raises the dimension by one in any ambient space
 (`TauCeti.finrank_sup_span_singleton_eq_add_one`).
 
+A finite family in a torsion-free module over a domain with the strong rank condition that contains
+a nonzero vector spans a submodule of positive `finrank`
+(`TauCeti.finrank_span_range_pos_of_ne_zero`).
+
 `TauCeti.finrank_biSup_range_le` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`,
 `New.finrank_biSup_range_le`.

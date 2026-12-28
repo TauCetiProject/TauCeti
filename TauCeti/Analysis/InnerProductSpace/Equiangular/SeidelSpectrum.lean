@@ -10,6 +10,7 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Integrality
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Seidel spectrum of equiangular families with essentially idempotent Gram matrix
@@ -117,7 +118,7 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram
           (Fintype.card ι : ℝ) / (α * finrank ℝ (Submodule.span ℝ (Set.range x))) by
         field_simp [hα, hr]; ring] at hadd
     exact div_ne_zero hcard (mul_ne_zero hα hr) hzero
-  have hsum := (signGraph x).finrank_eigenspace_seidelMatrix_add_finrank_eigenspace
+  have hsum := Matrix.finrank_eigenspace_mulVecLin_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
     (hx.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram hα hG) hρne
   rw [hx.finrank_eigenspace_seidelMatrix hα] at hsum
   have hle : finrank ℝ (Submodule.span ℝ (Set.range x)) ≤ Fintype.card ι := finrank_range_le_card x

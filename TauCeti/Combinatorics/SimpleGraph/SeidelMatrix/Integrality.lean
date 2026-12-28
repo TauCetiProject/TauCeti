@@ -13,6 +13,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IntegralEigenvalue
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Integrality of Seidel eigenvalues
@@ -144,8 +145,10 @@ theorem exists_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero
   have hadd : ρ₁ + ρ₂ = (s : K) := by
     have := G.add_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero h huv
     simpa [s] using this
-  have htr : (m₁ : K) * ρ₁ + (m₂ : K) * ρ₂ = 0 :=
-    G.finrank_eigenspace_seidelMatrix_mul_add_eq_zero h hρ
+  have htr : (m₁ : K) * ρ₁ + (m₂ : K) * ρ₂ = 0 := by
+    have := Matrix.trace_eq_of_sub_smul_one_mul_eq_zero h hρ
+    rw [G.trace_seidelMatrix K] at this
+    exact this.symm
   have hmne : (m₁ : K) - m₂ ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hne)
   have hrat : ρ₁ ∈ (algebraMap ℚ K).range := by
     refine ⟨-((m₂ : ℚ) * s) / ((m₁ : ℚ) - m₂), ?_⟩
