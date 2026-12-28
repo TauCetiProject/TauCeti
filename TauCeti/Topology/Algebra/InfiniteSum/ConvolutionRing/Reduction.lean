@@ -113,8 +113,8 @@ all sufficiently negative degrees. -/
 theorem reduction_surjective (hS' : ∀ a : ℤ → R, BddBelow (Function.support a) → a ∈ S) :
     Function.Surjective (reduction I hI hS) := by
   intro x
-  obtain ⟨y, rfl⟩ := (HahnSeries.exists_map_eq_iff (f := Ideal.Quotient.mk I)).2 fun n ↦
-    Ideal.Quotient.mk_surjective (x.coeff n)
+  obtain ⟨y, rfl⟩ := HahnSeries.mapRingHom_surjective (f := Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective x
   refine ⟨⟨y.coeff, hS' _ ⟨y.order, fun _ hn ↦ HahnSeries.order_le_of_coeff_ne_zero hn⟩⟩, ?_⟩
   ext n
   simp

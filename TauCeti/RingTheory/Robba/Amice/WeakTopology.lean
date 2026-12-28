@@ -37,12 +37,12 @@ degrees `< N` lie in `J ^ m` form a basis of neighbourhoods of zero. In terms of
 reduction modulo `πᵐ` tends to infinity, and `O_E` is the inverse limit of these rings of formal
 Laurent series.
 
-The weak topology is coarser than the topology of the Gauss norm, which on `O_E` is the `π`-adic
-topology, and differs from it: every power of the variable `t` has Gauss norm `‖1‖`, but these
+The weak topology is coarser than the topology of the Gauss norm. On `O_E` the latter is the
+`π`-adic topology, and the two differ: every power of the variable `t` has Gauss norm `1`, but these
 powers tend weakly to zero. Weakly, every series is the sum of its monomials, so Laurent polynomials
-are dense, which fails for the Gauss norm. Hence, if `R` is commutative, a weakly continuous
-homomorphism to a semiring with a Hausdorff topology is determined by its values on constants and on
-`t`.
+are dense, which on `O_E` fails for the Gauss norm. Hence, if `R` is a complete ultrametric normed
+commutative ring, a weakly continuous homomorphism from the Amice ring to a semiring with a
+Hausdorff topology is determined by its values on constants and on `t`.
 
 The construction follows that of `TauCeti.OpenAnnulusRing`: a structure wrapping the ring of series,
 with the algebra transported from it and the uniformity induced by a map to a uniform space.
@@ -55,15 +55,18 @@ with the algebra transported from it and the uniformity induced by a map to a un
 
 * `TauCeti.WeakAmiceRing.hasBasis_nhds_zero`, `TauCeti.WeakAmiceRing.hasBasis_nhds_zero_of_isAdic`:
   the basic neighbourhoods of zero.
-* `TauCeti.WeakAmiceRing.tendsto_zero_iff_orderTop_reduction`: convergence to zero in terms of the
-  reductions to formal Laurent series.
-* `TauCeti.WeakAmiceRing.hasSum_monomial`, `TauCeti.WeakAmiceRing.dense_finite_support`: every
-  series is the sum of its monomials, and Laurent polynomials are dense.
-* `TauCeti.WeakAmiceRing.ringHom_ext`: if `R` is commutative, a continuous ring homomorphism to a
-  semiring with a Hausdorff topology is determined by its values on constants and on the variable.
-* `TauCeti.AmiceRing.existsUnique_reduction_eq`: if the norm of `R` is bounded and its topology is
-  `J`-adic, compatible families of formal Laurent series over the quotients `R ⧸ J ^ m` lift
-  uniquely to the Amice ring.
+* `TauCeti.WeakAmiceRing.tendsto_zero_iff_orderTop_reduction`: if `R` is a complete ultrametric
+  normed commutative ring with `J`-adic topology, convergence to zero in terms of the reductions to
+  formal Laurent series.
+* `TauCeti.WeakAmiceRing.hasSum_monomial`: if `R` is complete and ultrametric, every series is the
+  sum of its monomials.
+* `TauCeti.WeakAmiceRing.dense_finite_support`: Laurent polynomials are dense.
+* `TauCeti.WeakAmiceRing.ringHom_ext`: if `R` is a complete ultrametric normed commutative ring, a
+  continuous ring homomorphism to a semiring with a Hausdorff topology is determined by its values
+  on constants and on the variable.
+* `TauCeti.AmiceRing.existsUnique_reduction_eq`: if `R` is a complete ultrametric normed commutative
+  ring with bounded norm and `J`-adic topology, compatible families of formal Laurent series over
+  the quotients `R ⧸ J ^ m` lift uniquely to the Amice ring.
 
 ## References
 
@@ -94,9 +97,17 @@ section Module
 
 variable {R : Type*} [SeminormedRing R]
 
-private def equiv : WeakAmiceRing R ≃ AmiceRing R where
+/-- The bijection between the Amice ring with its weak topology and the Amice ring, along which the
+algebraic structures are transferred. -/
+def equiv : WeakAmiceRing R ≃ AmiceRing R where
   toFun := toAmice
   invFun := ofAmice
+
+@[simp]
+theorem equiv_apply (f : WeakAmiceRing R) : equiv f = f.toAmice := (rfl)
+
+@[simp]
+theorem equiv_symm_apply (f : AmiceRing R) : equiv.symm f = ofAmice f := (rfl)
 
 @[ext]
 theorem ext {f g : WeakAmiceRing R}
@@ -106,13 +117,13 @@ theorem ext {f g : WeakAmiceRing R}
 theorem toAmice_injective : Function.Injective (toAmice : WeakAmiceRing R → AmiceRing R) :=
   equiv.injective
 
-@[no_expose]
 instance instAddCommGroup : AddCommGroup (WeakAmiceRing R) :=
-  Equiv.addCommGroup equiv
+  fast_instance% Equiv.addCommGroup equiv
 
-@[no_expose]
+-- The additive equivalence is written out, because `Equiv.addEquiv` is not reducible, so that the
+-- scalar action would not agree reducibly with the one of `instAlgebra`.
 instance instModule : Module R (WeakAmiceRing R) :=
-  AddEquiv.module R (Equiv.addEquiv equiv)
+  fast_instance% AddEquiv.module R (.mk equiv fun _ _ ↦ equiv.apply_symm_apply _)
 
 variable (R) in
 /-- The Amice ring with its weak topology is, as a module, the Amice ring. -/
@@ -173,10 +184,9 @@ section Mul
 
 variable {R : Type*} [SeminormedRing R] [IsUltrametricDist R] [CompleteSpace R]
 
-instance instOne : One (WeakAmiceRing R) := ⟨ofAmice 1⟩
+instance instOne : One (WeakAmiceRing R) := Equiv.one equiv
 
-noncomputable instance instMul : Mul (WeakAmiceRing R) :=
-  ⟨fun f g ↦ ofAmice (f.toAmice * g.toAmice)⟩
+noncomputable instance instMul : Mul (WeakAmiceRing R) := Equiv.mul equiv
 
 @[simp]
 theorem toAmice_one : (1 : WeakAmiceRing R).toAmice = 1 := (rfl)
@@ -192,10 +202,9 @@ theorem ofAmice_mul (f g : AmiceRing R) : ofAmice (f * g) = ofAmice f * ofAmice 
 
 variable (R) in
 /-- The Amice ring with its weak topology is, as a ring, the Amice ring. The equivalence only refers
-to addition and multiplication, so it exists over seminormed coefficients. -/
-noncomputable def toAmiceRingEquiv : WeakAmiceRing R ≃+* AmiceRing R where
-  __ := toAmiceLinearEquiv R
-  map_mul' := toAmice_mul
+to addition and multiplication, so it exists over complete ultrametric seminormed coefficients. -/
+noncomputable def toAmiceRingEquiv : WeakAmiceRing R ≃+* AmiceRing R :=
+  Equiv.ringEquiv equiv
 
 @[simp]
 theorem toAmiceRingEquiv_apply (f : WeakAmiceRing R) : toAmiceRingEquiv R f = f.toAmice := (rfl)
@@ -210,16 +219,8 @@ section Ring
 
 variable {R : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R]
 
-/-- The ring structure extends `instAddCommGroup`. Transferring it separately with `Equiv.ring`
-would give a second additive structure, not visibly equal to the first one. -/
-noncomputable instance instRing : Ring (WeakAmiceRing R) where
-  mul_assoc f g h := toAmice_injective <| by simp only [toAmice_mul, mul_assoc]
-  one_mul f := toAmice_injective <| by rw [toAmice_mul, toAmice_one, one_mul]
-  mul_one f := toAmice_injective <| by rw [toAmice_mul, toAmice_one, mul_one]
-  zero_mul f := toAmice_injective <| by rw [toAmice_mul, toAmice_zero, zero_mul]
-  mul_zero f := toAmice_injective <| by rw [toAmice_mul, toAmice_zero, mul_zero]
-  left_distrib f g h := toAmice_injective <| by simp only [toAmice_mul, toAmice_add, mul_add]
-  right_distrib f g h := toAmice_injective <| by simp only [toAmice_mul, toAmice_add, add_mul]
+noncomputable instance instRing : Ring (WeakAmiceRing R) :=
+  fast_instance% Equiv.ring equiv
 
 @[simp]
 theorem toAmice_pow (f : WeakAmiceRing R) (k : ℕ) : (f ^ k).toAmice = f.toAmice ^ k :=
@@ -235,22 +236,16 @@ section Algebra
 
 variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
 
-noncomputable instance instCommRing : CommRing (WeakAmiceRing R) where
-  mul_comm f g := toAmice_injective <| by rw [toAmice_mul, toAmice_mul, mul_comm]
+noncomputable instance instCommRing : CommRing (WeakAmiceRing R) :=
+  fast_instance% Equiv.commRing equiv
 
 noncomputable instance instAlgebra : Algebra R (WeakAmiceRing R) :=
-  .ofModule
-    (fun c f g ↦ toAmice_injective <| by
-      rw [toAmice_mul, toAmice_smul, toAmice_smul, toAmice_mul]
-      exact Algebra.smul_mul_assoc c f.toAmice g.toAmice)
-    fun c f g ↦ toAmice_injective <| by
-      rw [toAmice_mul, toAmice_smul, toAmice_smul, toAmice_mul]
-      exact Algebra.mul_smul_comm c f.toAmice g.toAmice
+  fast_instance% Equiv.algebra R equiv
 
 variable (R) in
 /-- The Amice ring with its weak topology is, as an algebra, the Amice ring. -/
 noncomputable def toAmiceAlgEquiv : WeakAmiceRing R ≃ₐ[R] AmiceRing R :=
-  .ofLinearEquiv (toAmiceLinearEquiv R) toAmice_mul
+  Equiv.algEquiv R equiv
 
 @[simp]
 theorem toAmiceAlgEquiv_apply (f : WeakAmiceRing R) : toAmiceAlgEquiv R f = f.toAmice := (rfl)
@@ -354,9 +349,9 @@ theorem tendsto_zero_iff {ι : Type*} {l : Filter ι} {f : ι → WeakAmiceRing 
       ∀ N : ℤ, ∀ ε > 0, ∀ᶠ j in l, ∀ n < N, ‖((f j).toAmice : ℤ → R) n‖ < ε := by
   simp [hasBasis_nhds_zero.tendsto_right_iff]
 
-/-- **Weak convergence through reductions**: if the topology of `R` is `J`-adic, a family of series
-tends weakly to zero exactly when, for every `m`, the `X`-adic orders of its reductions in
-`(R ⧸ J ^ m)⸨X⸩` tend to infinity. -/
+/-- **Weak convergence through reductions**: if `R` is a complete ultrametric normed commutative
+ring with `J`-adic topology, a family of series tends weakly to zero exactly when, for every `m`,
+the `X`-adic orders of its reductions in `(R ⧸ J ^ m)⸨X⸩` tend to infinity. -/
 theorem tendsto_zero_iff_orderTop_reduction {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
     [CompleteSpace R] {J : Ideal R} (hJ : IsAdic J) {ι : Type*} {l : Filter ι}
     {f : ι → WeakAmiceRing R} :
@@ -368,8 +363,9 @@ theorem tendsto_zero_iff_orderTop_reduction {R : Type*} [NormedCommRing R] [IsUl
   exact forall_comm
 
 /-- **The weak topology is coarser than the Gauss norm topology**: a family whose Gauss norms tend
-to zero tends weakly to zero. The converse fails, by
-`isTopologicallyNilpotent_monomial_one_one`. -/
+to zero tends weakly to zero. The converse fails if `R` is a complete ultrametric normed ring with
+`1 ≠ 0`: the powers of the variable tend weakly to zero by
+`isTopologicallyNilpotent_monomial_one_one`, but they all have Gauss norm `‖1‖ ≠ 0`. -/
 theorem tendsto_zero_of_tendsto_laurentGaussNorm {ι : Type*} {l : Filter ι}
     {f : ι → WeakAmiceRing R}
     (h : Tendsto (fun j ↦ laurentGaussNorm 1 ((f j).toAmice : ℤ → R)) l (𝓝 0)) :
@@ -469,8 +465,9 @@ theorem isTopologicallyNilpotent_monomial_one_one {R : Type*} [NormedRing R] [Is
     fun n ↦ WeakAmiceRing.ext fun k ↦ ?_
   simp
 
-/-- **A continuous homomorphism to a semiring with a Hausdorff topology is determined by its values
-on constants and on `t`.** -/
+/-- **A continuous homomorphism from the Amice ring to a semiring with a Hausdorff topology is
+determined by its values on constants and on `t`**, if the coefficients form a complete ultrametric
+normed commutative ring. -/
 theorem ringHom_ext {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
     {A : Type*} [Semiring A] [TopologicalSpace A] [T2Space A]
     {φ ψ : WeakAmiceRing R →+* A} (hφ : Continuous φ) (hψ : Continuous ψ)
@@ -506,10 +503,8 @@ private theorem norm_coe_mul_apply_le {C δ : ℝ} (hC : ∀ x : R, ‖x‖ ≤ 
     (hg : ∀ n < N - M, ‖(g : ℤ → R) n‖ ≤ δ) {n : ℤ} (hn : n < N) :
     ‖((f * g : AmiceRing R) : ℤ → R) n‖ ≤ C * δ := by
   have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  have hδ : 0 ≤ δ := (norm_nonneg _).trans (hf (M - 1) (by omega))
   rw [← (hasSum_coeff_mul f g n).tsum_eq]
-  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (mul_nonneg hC₀ hδ) fun y ↦
-    (norm_mul_le _ _).trans ?_
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le fun y ↦ (norm_mul_le _ _).trans ?_
   rcases lt_or_ge y (N - M) with hy | hy
   · exact mul_le_mul (hC _) (hg y hy) (norm_nonneg _) hC₀
   · rw [mul_comm]
@@ -524,19 +519,17 @@ private theorem tendsto_mul_zero {ι : Type*} {l : Filter ι} {u v : ι → Weak
     (h : ∀ N : ℤ, ∀ δ > 0, ∃ M : ℤ, (∀ᶠ j in l, ∀ n < M, ‖((u j).toAmice : ℤ → R) n‖ < δ) ∧
       ∀ᶠ j in l, ∀ n < N - M, ‖((v j).toAmice : ℤ → R) n‖ < δ) :
     Tendsto (fun j ↦ u j * v j) l (𝓝 0) := by
-  obtain ⟨C, hC₀, hC⟩ := exists_pos_forall_norm_le R
+  obtain ⟨C, -, hC⟩ := exists_pos_forall_norm_le R
   refine tendsto_zero_iff.2 fun N ε hε ↦ ?_
-  have hδ : 0 < ε / (2 * C) := by positivity
-  have hlt : C * (ε / (2 * C)) < ε := by
-    rw [show C * (ε / (2 * C)) = ε / 2 by field_simp]
-    exact half_lt_self hε
-  obtain ⟨M, hu, hv⟩ := h N _ hδ
+  obtain ⟨δ, hδ, hlt⟩ := exists_pos_mul_lt hε C
+  obtain ⟨M, hu, hv⟩ := h N δ hδ
   filter_upwards [hu, hv] with j hu hv n hn
   rw [toAmice_mul]
   exact (norm_coe_mul_apply_le hC (fun k hk ↦ (hu k hk).le) (fun k hk ↦ (hv k hk).le) hn).trans_lt
     hlt
 
-/-- **The weak topology is a ring topology** when the norm of the coefficients is bounded. -/
+/-- **The weak topology is a ring topology** when the coefficients form a complete ultrametric
+normed ring with bounded norm. -/
 instance : IsTopologicalRing (WeakAmiceRing R) := by
   -- The coefficients of a fixed series are small below some degree.
   have hsmall (f : WeakAmiceRing R) {δ : ℝ} (hδ : 0 < δ) :
@@ -596,10 +589,10 @@ namespace AmiceRing
 
 variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] [BoundedSpace R]
 
-/-- **The Amice ring is the inverse limit of rings of formal Laurent series**: if the norm of
-`R` is bounded and its topology is `J`-adic, every family of formal Laurent series over the
-quotients `R ⧸ J ^ m` compatible with the transition maps is the family of reductions of a unique
-series in the Amice ring. -/
+/-- **The Amice ring is the inverse limit of rings of formal Laurent series**: if `R` is a complete
+ultrametric normed commutative ring whose norm is bounded and whose topology is `J`-adic, every
+family of formal Laurent series over the quotients `R ⧸ J ^ m` compatible with the transition maps
+is the family of reductions of a unique series in the Amice ring. -/
 theorem existsUnique_reduction_eq {J : Ideal R} (hJ : IsAdic J) (x : ∀ m : ℕ, (R ⧸ J ^ m)⸨X⸩)
     (hx : ∀ m, (x (m + 1)).map (Ideal.Quotient.factorPow J m.le_succ) = x m) :
     ∃! f : AmiceRing R, ∀ m, reduction (J ^ m) ((isAdic_iff.1 hJ).1 m) f = x m := by
