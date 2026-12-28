@@ -81,13 +81,19 @@ theorem zeroCharge_le_torsion : W.zeroCharge ≤ W.torsion b := by
   rw [W.slope_eq_top_of_zeroCharge hX]
   exact WithTop.coe_lt_top b
 
+/-- Every map from a zero-charge object to an object torsion-free at a real slope is zero. -/
+theorem torsionFree_le_rightOrthogonal_zeroCharge :
+    W.torsionFree b ≤ W.zeroCharge.rightOrthogonal := by
+  intro Y hY X f hX
+  by_cases h : IsZero X
+  · exact h.eq_of_src f 0
+  refine hY f ⟨W.isSemistable_of_zeroCharge h hX, ?_⟩
+  rw [W.slope_eq_top_of_zeroCharge hX]
+  exact WithTop.coe_lt_top b
+
 /-- A zero-charge object that is torsion-free at a real slope is zero. -/
 theorem isZero_of_zeroCharge_of_torsionFree (hX : W.zeroCharge X) (h : W.torsionFree b X) :
-    IsZero X := by
-  by_contra hn
-  have hle := (ObjectProperty.torsionFree_iff_of_prop W.IsSemistable W.slope (b : WithTop ℝ)
-    (W.isSemistable_of_zeroCharge hn hX)).mp h
-  rw [W.slope_eq_top_of_zeroCharge hX] at hle
-  exact (WithTop.coe_lt_top b).not_ge hle
+    IsZero X :=
+  (IsZero.iff_id_eq_zero X).2 (W.torsionFree_le_rightOrthogonal_zeroCharge b X h (𝟙 X) hX)
 
 end CategoryTheory.WeakStabilityFunction
