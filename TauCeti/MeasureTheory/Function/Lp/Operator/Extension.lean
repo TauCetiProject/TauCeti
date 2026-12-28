@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
@@ -36,7 +37,9 @@ strongly measurable `b`, the `u ∈ Lᵖ` with `u ∈ L^q` and `b u ∈ L^q`, wh
 below and `‖u‖` and `‖b‖` are bounded above, which have finite measure, gives such functions
 converging to `u` in `Lᵖ`. An `Lᵖ → L^{p'}` bound for `b T u - T (b u)` on these `u` therefore
 extends it uniquely to a bounded operator from `Lᵖ` to `L^{p'}`
-(`ContinuousLinearMap.exists_continuousLinearMap_apply_ae_eq_smul_sub`).
+(`ContinuousLinearMap.exists_continuousLinearMap_apply_ae_eq_smul_sub`). A bound on a set `s`, for
+`u` vanishing off `s`, extends it in the same way to a bounded operator from `Lᵖ(s)` to `L^{p'}(s)`
+(`ContinuousLinearMap.exists_continuousLinearMap_restrict_apply_ae_eq_smul_sub`).
 
 ## Bounds from simple functions
 
@@ -489,6 +492,74 @@ theorem exists_continuousLinearMap_apply_ae_eq_smul_sub [Fact (1 ≤ p)] [Fact (
     have h := hS' (j u).1 (j u).2 (hjp u) (hj₂ u)
     rw [hu] at h
     exact h.trans (hc u).symm
+
+/-- **Extension of a localized operator composed with multiplication.** Let `1 ≤ p < ∞` and
+`1 ≤ p'`, let `T : L^q → L^{q'}` be a bounded operator, let `s` be a null-measurable set and let `b`
+be a scalar function, a.e. strongly measurable on `s`. If `‖b T f - T g‖_{L^{p'}(s)} ≤ B ‖f‖_p` for
+all `f, g ∈ L^q` with `f` vanishing off `s`, `g = b f` and `f ∈ Lᵖ`, then there is a bounded
+operator `S : Lᵖ(s) → L^{p'}(s)` with `‖S‖ ≤ B` and `S f = b T f - T g` on `s` for all such `f, g`,
+and `S` is the only bounded operator with the latter property. This is
+`ContinuousLinearMap.exists_continuousLinearMap_apply_ae_eq_smul_sub` for the compression of `T` to
+functions on `s`. -/
+theorem exists_continuousLinearMap_restrict_apply_ae_eq_smul_sub [Fact (1 ≤ p)] [Fact (1 ≤ p')]
+    [CompleteSpace F] (T : Lp E q μ →L[𝕜] Lp F q' μ) {s : Set α} (hs : NullMeasurableSet s μ)
+    {b : α → 𝕜} (hb : AEStronglyMeasurable b (μ.restrict s)) (hp : p ≠ ∞) {B : ℝ≥0}
+    (hB : ∀ f g : Lp E q μ, (∀ᵐ x ∂μ, x ∉ s → f x = 0) → MemLp f p μ →
+      g =ᵐ[μ] (fun x => b x • f x) →
+      eLpNorm (fun x => b x • T f x - T g x) p' (μ.restrict s) ≤ B * eLpNorm f p μ) :
+    ∃ S : Lp E p (μ.restrict s) →L[𝕜] Lp F p' (μ.restrict s), ‖S‖ ≤ B ∧
+      (∀ (f g : Lp E q μ) (hf : MemLp f p (μ.restrict s)), (∀ᵐ x ∂μ, x ∉ s → f x = 0) →
+        g =ᵐ[μ] (fun x => b x • f x) →
+          S (hf.toLp f) =ᵐ[μ.restrict s] fun x => b x • T f x - T g x) ∧
+      ∀ S' : Lp E p (μ.restrict s) →L[𝕜] Lp F p' (μ.restrict s),
+        (∀ (f g : Lp E q μ) (hf : MemLp f p (μ.restrict s)), (∀ᵐ x ∂μ, x ∉ s → f x = 0) →
+          g =ᵐ[μ] (fun x => b x • f x) →
+            S' (hf.toLp f) =ᵐ[μ.restrict s] fun x => b x • T f x - T g x) → S' = S := by
+  set Z := TauCeti.extendByZeroRestrict (F := E) (p := q) 𝕜 μ hs
+  -- The compression of `T` to functions on `s`.
+  set T' : Lp E q (μ.restrict s) →L[𝕜] Lp F q' (μ.restrict s) :=
+    (LpToLpRestrictCLM α F 𝕜 μ q' s).comp (T.comp Z.toContinuousLinearMap)
+  have hZ (f : Lp E q (μ.restrict s)) : Z f =ᵐ[μ] s.indicator f :=
+    TauCeti.coeFn_extendByZeroRestrict 𝕜 hs f
+  have hZs (f : Lp E q (μ.restrict s)) : Z f =ᵐ[μ.restrict s] f :=
+    ((hZ f).filter_mono (ae_mono Measure.restrict_le_self)).trans (indicator_ae_eq_restrict hs)
+  have hZ0 (f : Lp E q (μ.restrict s)) : ∀ᵐ x ∂μ, x ∉ s → Z f x = 0 :=
+    (hZ f).mono fun x hx hxs => hx.trans (Set.indicator_of_notMem hxs _)
+  have hZb {f g : Lp E q (μ.restrict s)} (hg : g =ᵐ[μ.restrict s] fun x => b x • f x) :
+      Z g =ᵐ[μ] fun x => b x • Z f x := by
+    filter_upwards [hZ f, hZ g, (ae_restrict_iff'₀ hs).1 hg] with x h₁ h₂ h₃
+    by_cases hx : x ∈ s
+    · simp [h₁, h₂, hx, h₃ hx]
+    · simp [h₁, h₂, hx]
+  have hT' (f g : Lp E q (μ.restrict s)) :
+      (fun x => b x • T' f x - T' g x) =ᵐ[μ.restrict s] fun x => b x • T (Z f) x - T (Z g) x := by
+    filter_upwards [LpToLpRestrictCLM_coeFn 𝕜 s (T (Z f)),
+      LpToLpRestrictCLM_coeFn 𝕜 s (T (Z g))] with x h₁ h₂
+    exact congr_arg₂ (fun u v => b x • u - v) h₁ h₂
+  obtain ⟨S, hS, hSf, hSu⟩ := T'.exists_continuousLinearMap_apply_ae_eq_smul_sub
+    (p := p) (p' := p') hb hp (B := B) fun f g hf hg => by
+      rw [eLpNorm_congr_ae (hT' f g), ← eLpNorm_indicator_eq_eLpNorm_restrict (f := f) hs,
+        ← eLpNorm_congr_ae (hZ f)]
+      exact hB _ _ (hZ0 f) (((memLp_indicator_iff_restrict hs).2 hf).ae_eq (hZ f).symm) (hZb hg)
+  refine ⟨S, hS, fun f g hf hf0 hg => ?_, fun S' hS' => hSu S' fun f g hf hg => ?_⟩
+  · -- `f` and `g` are the extensions by zero of their restrictions to `s`.
+    have hZR {h : Lp E q μ} (h0 : ∀ᵐ x ∂μ, x ∉ s → h x = 0) :
+        Z (LpToLpRestrictCLM α E 𝕜 μ q s h) = h := by
+      rw [TauCeti.extendByZeroRestrict_apply]
+      exact TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero 𝕜 hs h0
+    have hg0 : ∀ᵐ x ∂μ, x ∉ s → g x = 0 := by
+      filter_upwards [hf0, hg] with x h₁ h₂ hx
+      rw [h₂, h₁ hx, smul_zero]
+    have hRf := LpToLpRestrictCLM_coeFn 𝕜 s f
+    have h := hSf (LpToLpRestrictCLM α E 𝕜 μ q s f) (LpToLpRestrictCLM α E 𝕜 μ q s g)
+      (hf.ae_eq hRf.symm) (by
+        filter_upwards [hRf, LpToLpRestrictCLM_coeFn 𝕜 s g, ae_restrict_of_ae hg] with x h₁ h₂ h₃
+        rw [h₁, h₂, h₃])
+    rw [MemLp.toLp_congr _ hf hRf] at h
+    simpa only [hZR hf0, hZR hg0] using h.trans (hT' _ _)
+  · have h := hS' (Z f) (Z g) (hf.ae_eq (hZs f).symm) (hZ0 f) (hZb hg)
+    rw [MemLp.toLp_congr _ hf (hZs f)] at h
+    exact h.trans (hT' f g).symm
 
 end ContinuousLinearMap
 

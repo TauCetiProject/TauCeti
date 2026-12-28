@@ -39,7 +39,7 @@ For commutative coefficients, Mathlib has the group `ContinuousCohomology.tateSh
   cohomology of Galois points transports along an equivalence of Hopf algebras over a commutative
   semiring.
 
-* `TauCeti.GaloisPoints.subsingleton_nonabelianH1_of_mulEquiv`: triviality follows from an
+* `MulEquiv.subsingleton_nonabelianH1_galoisPoints`: triviality follows from an
   equivariant group isomorphism to a group whose locally constant cocycles are coboundaries.
 
 ## References
@@ -216,20 +216,18 @@ theorem BialgEquiv.subsingleton_nonabelianH1_galoisPoints {A B : Type*} [Semirin
     (fun σ x ↦ GaloisPoints.map_smul _ σ x)
     (fun _ ↦ rfl) fun x ↦ by ext; simp).injective.subsingleton
 
-namespace TauCeti.GaloisPoints
-
 /-- Suppose `e` identifies the convolution group of `L`-valued points of `A` with `B` and
 intertwines the action of `L ≃ₐ[k] L` with `φ`. If every locally constant cocycle for `φ` is a
 coboundary, then the first cohomology of the Galois points is trivial. -/
-theorem subsingleton_nonabelianH1_of_mulEquiv {A B : Type*} [Semiring A]
+theorem MulEquiv.subsingleton_nonabelianH1_galoisPoints {A B : Type*} [Semiring A]
     [_root_.HopfAlgebra k A] [Group B] (e : WithConv (A →ₐ[k] L) ≃* B) (φ : (L ≃ₐ[k] L) → B →* B)
     (he : ∀ (σ : L ≃ₐ[k] L) x, e (AlgHom.mapValue (H := A) (σ : L →ₐ[k] L) x) = φ σ (e x))
     (h : ∀ c : (L ≃ₐ[k] L) → B, IsLocallyConstant c → (∀ σ τ, c (σ * τ) = c σ * φ σ (c τ)) →
       ∃ X, ∀ σ, c σ * φ σ X = X) :
     Subsingleton (NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k A L)) := by
-  let e' : GaloisPoints k A L ≃* B := (equiv k A L).symm.trans e
+  let e' : GaloisPoints k A L ≃* B := (GaloisPoints.equiv k A L).symm.trans e
   have he' (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) : e' (σ • x) = φ σ (e' x) := by
-    simp only [e', MulEquiv.trans_apply, equiv_symm_smul, he]
+    simp only [e', MulEquiv.trans_apply, GaloisPoints.equiv_symm_smul, he]
   suffices H : ∀ f : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k A L),
       NonabelianH1.mk f = 1 from
     ⟨fun x y ↦ x.induction_on fun f ↦ y.induction_on fun g ↦ by rw [H, H]⟩
@@ -239,7 +237,5 @@ theorem subsingleton_nonabelianH1_of_mulEquiv {A B : Type*} [Semiring A]
     fun σ τ ↦ by rw [f.apply_mul, map_mul, he']
   refine NonabelianH1.mk_eq_one_iff.2 ⟨e'.symm X⁻¹, fun σ ↦ e'.injective ?_⟩
   simpa [he'] using (eq_mul_inv_iff_mul_eq.mpr (hX σ))
-
-end TauCeti.GaloisPoints
 
 end Transport

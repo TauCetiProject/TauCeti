@@ -39,7 +39,7 @@ infinite, `H¹(Gal(L/k), GLₙ(L))` is trivial. -/
 instance subsingleton_nonabelianH1_generalLinear (n : ℕ) :
     Subsingleton (NonabelianH1 (L ≃ₐ[k] L)
       (GaloisPoints k (GeneralLinear.coordinateHopfAlgebra k n) L)) :=
-  subsingleton_nonabelianH1_of_mulEquiv (GeneralLinear.pointsMulEquiv n)
+  (GeneralLinear.pointsMulEquiv (R := k) (A := L) n).subsingleton_nonabelianH1_galoisPoints
     (fun σ ↦ Matrix.GeneralLinearGroup.map (MulSemiringAction.toRingHom (L ≃ₐ[k] L) L σ))
     (fun σ x ↦ GeneralLinear.pointsMulEquiv_mapValue n (σ : L →ₐ[k] L) x)
     GaloisDescent.exists_mul_map_eq_of_isLocallyConstant_generalLinearGroup_cocycle
@@ -50,7 +50,7 @@ infinite, `H¹(Gal(L/k), SLₙ(L))` is trivial. -/
 instance subsingleton_nonabelianH1_specialLinear (n : ℕ) :
     Subsingleton (NonabelianH1 (L ≃ₐ[k] L)
       (GaloisPoints k (SpecialLinear.coordinateHopfAlgebra k n) L)) :=
-  subsingleton_nonabelianH1_of_mulEquiv (SpecialLinear.pointsMulEquiv (R := k) (A := L) n)
+  (SpecialLinear.pointsMulEquiv (R := k) (A := L) n).subsingleton_nonabelianH1_galoisPoints
     (fun σ ↦ Matrix.SpecialLinearGroup.map (MulSemiringAction.toRingHom (L ≃ₐ[k] L) L σ))
     (fun σ x ↦ SpecialLinear.pointsMulEquiv_mapValue (n := n) (phi := (σ : L →ₐ[k] L)) (f := x))
     GaloisDescent.exists_mul_map_eq_of_isLocallyConstant_specialLinearGroup_cocycle
