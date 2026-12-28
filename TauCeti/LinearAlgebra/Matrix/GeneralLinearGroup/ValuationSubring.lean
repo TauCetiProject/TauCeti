@@ -23,6 +23,8 @@ or more generally for the ring `A` of integers of a valuation of a commutative r
 * `Valuation.Integers.mem_range_map_algebraMap_iff`: for the ring `O` of integers of a valuation of
   `K`, the image of `GL m O` in `GL m K` consists of the matrices with integral entries and
   determinant of valuation `1`.
+* `Valuation.Integers.range_map_algebraMap_integer`: this image is the same for all rings of
+  integers of the valuation.
 * `ValuationSubring.exists_map_matrix_eq_of_valuation_le_one`: any matrix over `K` whose entries
   have valuation at most `1` lifts to a matrix over `A`.
 * `ValuationSubring.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one`: an element of
@@ -67,6 +69,16 @@ theorem Valuation.Integers.mem_range_map_algebraMap_iff {K Γ₀ O m : Type*} [C
     · rw [RingHom.map_det, hM', hdet]
     · rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', ← RingHom.mapMatrix_apply,
         hM']
+
+/-- The integral matrices over the integer subring of a valuation `v` and over any other ring of
+integers `O` of `v` form the same subgroup of `GL m K`. -/
+theorem Valuation.Integers.range_map_algebraMap_integer {K Γ₀ O m : Type*} [CommRing K]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [CommRing O] [Algebra O K]
+    [Fintype m] [DecidableEq m] (hv : v.Integers O) :
+    (GeneralLinearGroup.map (n := m) (algebraMap v.integer K)).range =
+      (GeneralLinearGroup.map (algebraMap O K)).range := by
+  ext g
+  rw [(Valuation.integer.integers v).mem_range_map_algebraMap_iff, hv.mem_range_map_algebraMap_iff]
 
 namespace ValuationSubring
 

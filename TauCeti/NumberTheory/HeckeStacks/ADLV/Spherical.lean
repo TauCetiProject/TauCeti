@@ -54,6 +54,9 @@ to the category of perfect `k`-algebras of characteristic `p`.
   the previous result this makes `X_μ(b)` locally closed.
 * `TauCeti.ADLV.wittBoundedSphericalLocus_obj_field_eq_biUnion`: on perfect field points,
   `X_{≤μ}(b)` is the union of the `X_ν(b)` over the `ν` majorized by `μ`.
+* `TauCeti.ADLV.hasRelativePosition_wittFrobeniusTwist_smul_standard_iff`: the lattices `g Λ₀` and
+  `bσ(g Λ₀)` are in relative position `μ` if and only if the coset of `g` is an affine
+  Deligne–Lusztig point for `b` and `p^μ`.
 * `TauCeti.ADLV.smul_standard_mem_wittSphericalLocus_iff`: on perfect field points, the lattice
   `g Λ₀` lies in `X_μ(b)` if and only if the coset of `g` is an affine Deligne–Lusztig point
   `g⁻¹ b σ(g) ∈ K p^μ K`, comparing with `TauCeti.ADLV.affineDeligneLusztigPoints`.
@@ -113,6 +116,12 @@ noncomputable def wittFrobeniusGL (ι : Type*) [Fintype ι] [DecidableEq ι] (r 
     (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r))
 
 omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
+/-- Unfolds `TauCeti.ADLV.wittFrobeniusGL`. -/
+theorem wittFrobeniusGL_def (r : ℕ) : wittFrobeniusGL p ι r A = GeneralLinearGroup.map
+    (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)) :=
+  (rfl)
+
+omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
 /-- The entries of `σ(g)` are the images of the entries of `g` under `φ ^ r`. -/
 @[simp]
 theorem wittFrobeniusGL_apply (r : ℕ) (g : GL ι (Localization.Away (p : 𝕎 A)))
@@ -169,6 +178,25 @@ theorem mapsTo_wittFrobeniusGL_range {r : ℕ} : Set.MapsTo (wittFrobeniusGL p �
   refine ⟨GeneralLinearGroup.map ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r) x, ?_⟩
   ext i j
   simp
+
+/-- The lattices `g Λ₀` and `bσ(g Λ₀)` are in relative position `μ` if and only if the coset
+`g GL_ι(W(A))` is an affine Deligne–Lusztig point for `b` and `p^μ`, that is
+`g⁻¹ b σ(g) ∈ GL_ι(W(A)) p^μ GL_ι(W(A))`. -/
+theorem hasRelativePosition_wittFrobeniusTwist_smul_standard_iff {r : ℕ}
+    {b : GL ι (Localization.Away (p : 𝕎 A))} {μ : ι → ℤ} (g : GL ι (Localization.Away (p : 𝕎 A))) :
+    HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A)) μ
+        (g • standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι)
+        (wittFrobeniusTwist r b (g • standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι)) ↔
+      (g : GL ι (Localization.Away (p : 𝕎 A)) ⧸
+          (GeneralLinearGroup.map (algebraMap (𝕎 A) (Localization.Away (p : 𝕎 A)))).range) ∈
+        affineDeligneLusztigPoints (wittFrobeniusGL p ι r A)
+          (GeneralLinearGroup.map (algebraMap (𝕎 A) (Localization.Away (p : 𝕎 A)))).range
+          b (GeneralLinearGroup.diagonal fun i ↦
+            (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 A))
+              (p : 𝕎 A)).unit ^ μ i) := by
+  rw [mk_mem_affineDeligneLusztigPoints_iff _ mapsTo_wittFrobeniusGL_range,
+    MonoidHom.twistedConjugate_apply, wittFrobeniusTwist_smul_standard,
+    hasRelativePosition_smul_standard_iff, mul_assoc]
 
 /-- Replacing `b` by its `σ`-conjugate `h b σ(h)⁻¹` and `Λ` by `h Λ` translates `bσ(Λ)` by `h`. -/
 theorem wittFrobeniusTwist_twistedConj_smul (r : ℕ)
@@ -514,9 +542,7 @@ theorem smul_standard_mem_wittSphericalLocus_iff
           (wittMapGL K b) (GeneralLinearGroup.diagonal fun i ↦
             (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K))
               (p : 𝕎 K)).unit ^ μ i) := by
-  rw [mk_mem_affineDeligneLusztigPoints_iff _ mapsTo_wittFrobeniusGL_range,
-    MonoidHom.twistedConjugate_apply, mem_wittSphericalLocus_field_iff,
-    wittFrobeniusTwist_smul_standard, hasRelativePosition_smul_standard_iff, mul_assoc]
+  rw [mem_wittSphericalLocus_field_iff, hasRelativePosition_wittFrobeniusTwist_smul_standard_iff]
 
 /-- A perfect field point of `X_{≤μ}(b)` forces `det b` to be a unit of `W(K)` times
 `p ^ (∑ i, μ i)`. -/
