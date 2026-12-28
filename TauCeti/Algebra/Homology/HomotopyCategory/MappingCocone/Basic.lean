@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Abelian.Refinements
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.Plus
+import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 
 /-!
 # Projections of the mapping cocone and short exact sequences
@@ -62,6 +63,8 @@ compares the mapping cone of the first map with the third term.
   of `CochainComplex.mappingCocone.triangle` is, in components, `CochainComplex.mappingCocone.inr`.
 * `CochainComplex.mappingCocone.isStrictlyGE`: the mapping cocone of a morphism of complexes
   strictly concentrated in degrees at least `n` is strictly concentrated in degrees at least `n`.
+* `CochainComplex.mappingCocone.acyclic_mappingCocone_iff_quasiIso`: the mapping cocone of a
+  morphism is acyclic exactly when the morphism is a quasi-isomorphism;
 * `CochainComplex.mappingCocone.quasiIso_lift_of_shortExact`: for a short exact sequence `S` of
   cochain complexes, the lift `S.X₁ ⟶ mappingCocone S.g` of `S.f` is a quasi-isomorphism.
 
@@ -156,6 +159,14 @@ lemma map_fst {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
       (mappingCone.fst φ₂).val.v (n + -1) n (by lia) =
     (mappingCone.fst φ₁).val.v (n + -1) n (by lia) ≫ a.f n
   apply mappingCone.ext_from φ₁ n (n + -1) (by lia) <;> simp [mappingCone.map]
+
+/-- The first projection of the mapping cocone is natural in commutative squares, in each degree. -/
+@[reassoc (attr := simp)]
+lemma map_f_fst_f {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
+    (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂)
+    (p : ℤ) :
+    (map φ₁ φ₂ a b comm).f p ≫ (fst φ₂).f p = (fst φ₁).f p ≫ a.f p :=
+  congr_hom (map_fst φ₁ φ₂ a b comm) p
 
 omit [HasBinaryBiproducts C] in
 /-- The components of the second projection of the mapping cocone are those of the second
@@ -502,6 +513,12 @@ lemma acyclic_mappingCocone_id (L : CochainComplex C ℤ) : (mappingCocone (𝟙
     simp only [CategoryTheory.Functor.map_id, Functor.map_zero, homologyMap_id,
       homologyMap_zero] at this
     exact this
+
+/-- The mapping cocone of a morphism is acyclic exactly when the morphism is a
+quasi-isomorphism. -/
+theorem acyclic_mappingCocone_iff_quasiIso {K L : CochainComplex C ℤ} (φ : K ⟶ L) :
+    (mappingCocone φ).Acyclic ↔ QuasiIso φ := by
+  rw [mappingCocone, acyclic_shift_iff, ← quasiIso_iff_acyclic_mappingCone]
 
 variable {K L : CochainComplex C ℤ} (φ : K ⟶ L)
 

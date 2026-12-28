@@ -190,6 +190,23 @@ lemma mapHomotopy_hom_snd_v (p q : ℤ) :
   · rw [Homotopy.zero _ p q (by simp; lia), hv.zero (p + -1) (q + -1) (by simp; lia),
       Limits.zero_comp, Limits.comp_zero, neg_zero]
 
+/-- The homotopies of maps of mapping fibres are natural: if the vertical maps of two squares, `a`
+and `b` between the sources and `a'` and `b'` between the targets, commute with the homotopies `hu`,
+`ku` and `hv`, `kv`, then the maps of mapping fibres which they induce commute with the induced
+homotopies. -/
+@[reassoc]
+lemma map_f_comp_mapHomotopy_hom {K₄ L₄ : CochainComplex C ℤ} {f₄ : K₄ ⟶ L₄} {x x' : K₃ ⟶ K₄}
+    {y y' : L₃ ⟶ L₄} (sq : f₃ ≫ y = x ≫ f₄) (sq' : f₃ ≫ y' = x' ≫ f₄) (ku : Homotopy x x')
+    (kv : Homotopy y y') (h' : ∀ p q, f₃.f p ≫ kv.hom p q = ku.hom p q ≫ f₄.f q) (a : K₁ ⟶ K₃)
+    (b : L₁ ⟶ L₃) (a' : K₂ ⟶ K₄) (b' : L₂ ⟶ L₄) (w : f₁ ≫ b = a ≫ f₃) (w' : f₂ ≫ b' = a' ≫ f₄)
+    (ha : ∀ p q, a.f p ≫ ku.hom p q = hu.hom p q ≫ a'.f q)
+    (hb : ∀ p q, b.f p ≫ kv.hom p q = hv.hom p q ≫ b'.f q) (p q : ℤ) :
+    (map f₁ f₃ a b w).f p ≫ (mapHomotopy sq sq' ku kv h').hom p q =
+      (mapHomotopy comm comm' hu hv h).hom p q ≫ (map f₂ f₄ a' b' w').f q := by
+  apply ext_to _ q (q + -1) rfl
+  · simp [ha]
+  · simp [hb]
+
 end MapHomotopy
 
 section Modules

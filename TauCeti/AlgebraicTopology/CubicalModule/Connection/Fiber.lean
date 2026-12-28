@@ -51,6 +51,7 @@ noncomputable section
 open CategoryTheory
 open ChainComplex (intHomotopyFiber)
 open CochainComplex (mappingCocone)
+open HomologicalComplex (extendMap)
 open ComplexShape (embeddingDownNat)
 
 universe v u
@@ -86,6 +87,8 @@ theorem intHomotopyFiber_refinedComplexFunctorι_app_comp_refinedFiberRetraction
       𝟙 _ := by
   rw [refinedFiberRetraction_def, NatTrans.intHomotopyFiber_app]
   simp only [refinedComplexFunctorι_app]
+  -- The objects are values of the functors, which `rw` does not identify with the homotopy fibres,
+  -- so the equalities are composed as terms.
   refine (intHomotopyFiber.map_comp ..).symm.trans (Eq.trans ?_ (intHomotopyFiber.map_id _))
   congr 1
   · exact c.refinedComplexι_comp_refinedComplexRetraction
@@ -101,8 +104,7 @@ def refinedFiberHomotopy :
   (Homotopy.ofEq (by
     rw [refinedFiberRetraction_def, NatTrans.intHomotopyFiber_app]
     simp only [refinedComplexFunctorι_app]
-    exact (intHomotopyFiber.map_comp _ _ (refinedComplexRetraction_naturality φ.hom hφ) _ _
-      (refinedComplexι_naturality φ.hom)).symm)).trans <|
+    exact (intHomotopyFiber.map_comp ..).symm)).trans <|
     (intHomotopyFiber.mapHomotopy _ ((Category.comp_id _).trans (Category.id_comp _).symm)
       c.refinedComplexHomotopy c'.refinedComplexHomotopy
       (refinedComplexHomotopy_hom_naturality φ.hom hφ)).trans <|
@@ -115,7 +117,10 @@ private lemma refinedFiberHomotopy_hom (p q : ℤ) :
         (a := c.refinedComplexRetraction ≫ φ.left.refinedComplexι)
         (b := c'.refinedComplexRetraction ≫ φ.right.refinedComplexι)
         ((CommSq.mk (refinedComplexRetraction_naturality φ.hom hφ)).vert_comp
-          (CommSq.mk (refinedComplexι_naturality φ.hom))).w
+          (CommSq.mk (by
+            have h := refinedComplexFunctorι.naturality φ.hom
+            simp only [refinedComplexFunctorι_app] at h
+            exact h))).w
         ((Category.comp_id _).trans (Category.id_comp _).symm)
         c.refinedComplexHomotopy c'.refinedComplexHomotopy
         (refinedComplexHomotopy_hom_naturality φ.hom hφ)).hom p q := by
@@ -130,16 +135,21 @@ private lemma refinedFiberHomotopy_hom (p q : ℤ) :
 /-- The first component of the homotopy is the homotopy for the source of `φ`. -/
 @[reassoc (attr := simp)]
 theorem refinedFiberHomotopy_hom_fst_f (p q : ℤ) :
-    (refinedFiberHomotopy hφ).hom p q ≫ (mappingCocone.fst _).f q =
-      (mappingCocone.fst _).f p ≫ (c.refinedComplexHomotopy.extend embeddingDownNat).hom p q := by
+    (refinedFiberHomotopy hφ).hom p q ≫
+        (mappingCocone.fst (extendMap (normalizedComplexFunctor.map φ.hom) embeddingDownNat)).f q =
+      (mappingCocone.fst (extendMap (normalizedComplexFunctor.map φ.hom) embeddingDownNat)).f p ≫
+        (c.refinedComplexHomotopy.extend embeddingDownNat).hom p q := by
   rw [refinedFiberHomotopy_hom]
   exact intHomotopyFiber.mapHomotopy_hom_fst_f ..
 
 /-- The second component of the homotopy is minus the homotopy for the target of `φ`. -/
 @[reassoc (attr := simp)]
 theorem refinedFiberHomotopy_hom_snd_v (p q : ℤ) :
-    (refinedFiberHomotopy hφ).hom p q ≫ (mappingCocone.snd _).v q (q + -1) rfl =
-      -((mappingCocone.snd _).v p (p + -1) rfl ≫
+    (refinedFiberHomotopy hφ).hom p q ≫
+        (mappingCocone.snd (extendMap (normalizedComplexFunctor.map φ.hom) embeddingDownNat)).v q
+          (q + -1) rfl =
+      -((mappingCocone.snd (extendMap (normalizedComplexFunctor.map φ.hom) embeddingDownNat)).v p
+          (p + -1) rfl ≫
         (c'.refinedComplexHomotopy.extend embeddingDownNat).hom (p + -1) (q + -1)) := by
   rw [refinedFiberHomotopy_hom]
   exact intHomotopyFiber.mapHomotopy_hom_snd_v ..
@@ -190,6 +200,8 @@ theorem refinedFiberRetraction_naturality :
       refinedFiberRetraction hφ ≫ refinedComplexFunctor.intHomotopyFiber.map α := by
   rw [Functor.intHomotopyFiber_map, Functor.intHomotopyFiber_map, refinedFiberRetraction_def,
     refinedFiberRetraction_def]
+  -- The objects are values of the functors, which `rw` does not identify with the homotopy fibres,
+  -- so the equalities are composed as terms.
   refine (intHomotopyFiber.map_comp ..).symm.trans (Eq.trans ?_ (intHomotopyFiber.map_comp ..))
   congr 1
   · exact refinedComplexRetraction_naturality α.left hl

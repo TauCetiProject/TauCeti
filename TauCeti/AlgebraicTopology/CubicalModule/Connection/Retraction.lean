@@ -385,6 +385,9 @@ identity is natural for the morphisms of cubical modules commuting with the conn
 theorem refinedComplexHomotopy_hom_naturality (m n : ℕ) :
     (normalizedComplexFunctor.map φ).f m ≫ c'.refinedComplexHomotopy.hom m n =
       c.refinedComplexHomotopy.hom m n ≫ (normalizedComplexFunctor.map φ).f n := by
+  -- The values of `normalizedComplexFunctor` are the complexes `A.normalizedComplex` only by
+  -- unfolding, and so are its terms the modules `A.normalized m`. `rw` and `simp` do not see this,
+  -- so in both cases the equalities are composed as terms.
   by_cases hmn : m + 1 = n
   · subst hmn
     refine ModuleCat.hom_ext (LinearMap.ext fun x : A.normalized m ↦ ?_)

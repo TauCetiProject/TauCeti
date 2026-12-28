@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Comma.Arrow
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 import TauCeti.Algebra.Homology.Embedding.HomotopyEquiv
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Homotopy
-import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 
 /-!
 # Homotopy fibres of maps of chain complexes
@@ -88,6 +87,13 @@ lemma map_fst (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a ≫
     map a b comm ≫ mappingCocone.fst _ = mappingCocone.fst _ ≫ extendMap a embeddingDownNat :=
   mappingCocone.map_fst ..
 
+/-- The map of homotopy fibres commutes with the first projections, in each degree. -/
+@[reassoc (attr := simp)]
+lemma map_f_fst_f (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a ≫ f₂) (p : ℤ) :
+    (map a b comm).f p ≫ (mappingCocone.fst _).f p =
+      (mappingCocone.fst _).f p ≫ (extendMap a embeddingDownNat).f p :=
+  mappingCocone.map_f_fst_f ..
+
 /-- The map of homotopy fibres commutes with the second projections. -/
 @[reassoc (attr := simp)]
 lemma map_f_snd_v (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a ≫ f₂) (p : ℤ) :
@@ -156,15 +162,9 @@ lemma map_f_comp_mapHomotopy_hom {K₄ L₄ : ChainComplex C ℕ} {f₄ : K₄ �
     (hu : ∀ m n, u.f m ≫ ha'.hom m n = ha.hom m n ≫ u'.f n)
     (hv : ∀ m n, v.f m ≫ hb'.hom m n = hb.hom m n ≫ v'.f n) (p q : ℤ) :
     (map u v w).f p ≫ (mapHomotopy comm₀' comm₁' ha' hb' h').hom p q =
-      (mapHomotopy comm₀ comm₁ ha hb h).hom p q ≫ (map u' v' w').f q := by
-  have map_fst_f {K L K' L' : ChainComplex C ℕ} {f : K ⟶ L} {f' : K' ⟶ L'} (a : K ⟶ K')
-      (b : L ⟶ L') (comm : f ≫ b = a ≫ f') (p : ℤ) :
-      (map a b comm).f p ≫ (mappingCocone.fst _).f p =
-        (mappingCocone.fst _).f p ≫ (extendMap a embeddingDownNat).f p :=
-    congr_hom (map_fst a b comm) p
-  apply mappingCocone.ext_to _ q (q + -1) rfl
-  · simp [map_fst_f, reassoc_of% map_fst_f, Homotopy.extend_hom_comm ha ha' u u' _ hu]
-  · simp [Homotopy.extend_hom_comm hb hb' v v' _ hv]
+      (mapHomotopy comm₀ comm₁ ha hb h).hom p q ≫ (map u' v' w').f q :=
+  mappingCocone.map_f_comp_mapHomotopy_hom _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (Homotopy.extend_hom_comm ha ha' u u' _ hu) (Homotopy.extend_hom_comm hb hb' v v' _ hv) p q
 
 end intHomotopyFiber
 
@@ -172,8 +172,7 @@ end intHomotopyFiber
 quasi-isomorphism. -/
 theorem acyclic_intHomotopyFiber_iff_quasiIso {C : Type*} [Category* C] [Abelian C]
     {K L : ChainComplex C ℕ} (f : K ⟶ L) : (intHomotopyFiber f).Acyclic ↔ QuasiIso f := by
-  rw [intHomotopyFiber, mappingCocone, CochainComplex.acyclic_shift_iff,
-    ← CochainComplex.quasiIso_iff_acyclic_mappingCone, quasiIso_extendMap_iff]
+  rw [intHomotopyFiber, mappingCocone.acyclic_mappingCocone_iff_quasiIso, quasiIso_extendMap_iff]
 
 end ChainComplex
 
@@ -204,11 +203,13 @@ theorem Functor.intHomotopyFiber_map (F : D ⥤ ChainComplex C ℕ) {φ ψ : Arr
 
 /-- The map of homotopy fibres induced by a natural transformation of functors to chain
 complexes. -/
-@[expose] def NatTrans.intHomotopyFiber {F G : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) :
+def NatTrans.intHomotopyFiber {F G : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) :
     F.intHomotopyFiber ⟶ G.intHomotopyFiber where
   app φ := intHomotopyFiber.map (τ.app φ.left) (τ.app φ.right) (τ.naturality φ.hom)
   naturality φ ψ α := by
     rw [Functor.intHomotopyFiber_map, Functor.intHomotopyFiber_map]
+    -- The objects are values of the functors, which `rw` does not identify with the homotopy
+    -- fibres, so the equalities are composed as terms.
     exact (intHomotopyFiber.map_comp ..).symm.trans <| Eq.trans
       (by congr 1 <;> exact τ.naturality _) (intHomotopyFiber.map_comp ..)
 
