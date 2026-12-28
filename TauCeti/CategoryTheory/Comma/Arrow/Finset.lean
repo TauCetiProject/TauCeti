@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Category.Preorder
 public import TauCeti.CategoryTheory.Comma.Arrow.Small
 public import TauCeti.Logic.Small.Finset
 
@@ -17,8 +16,9 @@ are small in a given universe exactly when `I` is small in that universe. The re
 inclusion case supplies the universe condition for products indexed by finite subsets
 in the proof of Proposition 11.24 of Scholze's *Étale cohomology of diamonds*.
 
-The inclusion case combines the size criterion for a thin category with the singleton
-and coercion embeddings for finite subsets. The opposite case uses `Arrow.opEquiv`.
+The inclusion category is thin and hence locally small in every universe. We combine
+the locally small criterion with the size criterion for finite subsets.
+The opposite case uses `Arrow.opEquiv`.
 
 ## References
 
@@ -36,7 +36,7 @@ namespace CategoryTheory
 when the indexing type is small. -/
 @[simp] theorem small_arrow_finset_iff (I : Type u) :
     Small.{w} (Arrow (Finset I)) ↔ Small.{w} I :=
-  (small_arrow_iff_of_isThin (Finset I)).trans (small_finset_iff I)
+  (small_arrow_iff_of_locallySmall (Finset I)).trans (TauCeti.small_finset_iff I)
 
 /-- The total arrow type of the reverse-inclusion category on finite subsets is small
 exactly when the indexing type is small. In particular, the same criterion applies in
@@ -48,7 +48,6 @@ universe zero even when `I` belongs to a higher universe. -/
 example : Unique (Arrow (Finset Empty)ᵒᵖ) := by
   let X := Opposite.op (∅ : Finset Empty)
   refine ⟨⟨Arrow.mk (𝟙 X)⟩, fun f => ?_⟩
-  have : Subsingleton (Finset Empty) := ⟨fun _ _ => Finset.ext fun x => x.elim⟩
   exact Arrow.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _) (Subsingleton.elim _ _)
 
 example : Small.{0} (Arrow (Finset Empty)ᵒᵖ) :=

@@ -8,10 +8,10 @@ module
 public import Mathlib.CategoryTheory.Comma.CardinalArrow
 
 /-!
-# Smallness of arrow types in thin categories
+# Smallness of arrow types in locally small categories
 
-In a thin category every hom type is small in every universe. Thus the total arrow
-type is small precisely when the object type is small.
+If every hom type is small in a given universe, the total arrow type is small in
+that universe exactly when the object type is small there.
 
 ## References
 
@@ -24,8 +24,9 @@ universe w v u
 
 namespace CategoryTheory
 
-/-- In a thin category the objects determine the size of the total arrow type. -/
-theorem small_arrow_iff_of_isThin (C : Type u) [Category.{v} C] [Quiver.IsThin C] :
+/-- In a locally small category the total arrow type is small iff the object type is small. -/
+theorem small_arrow_iff_of_locallySmall (C : Type u) [Category.{v} C]
+    [LocallySmall.{w} C] :
     Small.{w} (Arrow C) ↔ Small.{w} C :=
   ⟨fun _ => small_of_small_arrow C, fun _ => inferInstance⟩
 

@@ -23,7 +23,11 @@ public section
 
 universe w u
 
+namespace TauCeti
+
 /-- Finite subsets are small in the same universes as their elements. -/
 @[simp] theorem small_finset_iff (I : Type u) : Small.{w} (Finset I) ↔ Small.{w} I :=
   ⟨fun _ => small_of_injective Finset.singleton_injective,
     fun _ => small_of_injective Finset.coe_injective⟩
+
+end TauCeti
