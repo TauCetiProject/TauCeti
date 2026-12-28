@@ -57,8 +57,8 @@ for a smooth `u` by solvability in smooth sections
   `TauCeti.IsSectionClassicalElliptic`: solvability of `P u = f` on the Hölder spaces.
 * `isTopCompl_range_holderSectionPseudodifferentialCLM_of_isFormalAdjoint`, in the same namespace:
   the range of `P` and the smooth kernel of the formal adjoint are topological complements.
-* `existsUnique_holderSectionPseudodifferentialCLM_eq_of_isFormalAdjoint`, in the same namespace:
-  existence and uniqueness of the solution orthogonal to the kernel.
+* `existsUnique_holderSectionPseudodifferentialCLM_eq_and_integralInnerL_eq_zero_of_isFormalAdjoint`,
+  in the same namespace: existence and uniqueness of the solution orthogonal to the kernel.
 
 ## References
 
@@ -224,7 +224,7 @@ theorem isTopCompl_range_holderSectionPseudodifferentialCLM_of_isFormalAdjoint :
 solution `u ∈ C^{a,α}(E)` with `∫ ⟪v, u⟫ dμ = 0` for every smooth solution `v` of `P v = 0`. Its
 norm is at most `C ‖f‖`, with `C` independent of `f`, by
 `exists_norm_le_mul_norm_holderSectionPseudodifferentialCLM_of_integralInnerL_eq_zero`. -/
-theorem existsUnique_holderSectionPseudodifferentialCLM_eq_of_isFormalAdjoint
+theorem existsUnique_holderSectionPseudodifferentialCLM_eq_and_integralInnerL_eq_zero_of_isFormalAdjoint
     [IsContinuousRiemannianBundle V E] {f : HolderSection B b α'}
     (hf : ∀ v, Q v = 0 → integralInnerL B b α' hμ.isPositiveDensityMeasure v f = 0) :
     ∃! u : HolderSection A a α,
@@ -232,17 +232,15 @@ theorem existsUnique_holderSectionPseudodifferentialCLM_eq_of_isFormalAdjoint
         ∀ v, P v = 0 → integralInnerL A a α hμ.isPositiveDensityMeasure v u = 0 := by
   have hc := (hPe.isTopCompl_ker_holderSectionPseudodifferentialCLM A B hμ.isPositiveDensityMeasure
     hP hα0 hα1 hα0' hα1' hm.le).isCompl
-  obtain ⟨u₀, hu₀⟩ := (mem_range_holderSectionPseudodifferentialCLM_iff_of_isFormalAdjoint A B hμ
-    hE hF hP hPe hPQ hα0 hα1 hα0' hα1' hm f).2 hf
-  -- Remove from a solution `u₀` its component `k` in the kernel.
-  obtain ⟨k, hk, u, hu, rfl⟩ := Submodule.mem_sup.1 (hc.sup_eq_top.ge (Submodule.mem_top (x := u₀)))
-  rw [ContinuousLinearMap.coe_coe, map_add, ← ContinuousLinearMap.coe_coe, LinearMap.mem_ker.1 hk,
-    zero_add, ContinuousLinearMap.coe_coe] at hu₀
-  refine ⟨u, ⟨hu₀, fun v hv ↦ (Submodule.mem_iInf _).1 hu ⟨v, hv⟩⟩, fun u' ⟨hu'f, hu'⟩ ↦ ?_⟩
-  -- The difference of two such solutions lies in the kernel and in its complement.
-  refine sub_eq_zero.1 (Submodule.disjoint_def.1 hc.disjoint (u' - u) ?_
-    (Submodule.sub_mem _ ((Submodule.mem_iInf _).2 fun v ↦ hu' v v.property) hu))
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, hu'f, hu₀, sub_self]
+  have hf' := (mem_range_holderSectionPseudodifferentialCLM_iff_of_isFormalAdjoint A B hμ hE hF hP
+    hPe hPQ hα0 hα1 hα0' hα1' hm f).2 hf
+  -- `P` restricts to a bijection from the complement of its kernel onto its range.
+  obtain ⟨⟨u, hu⟩, hu₀, huniq⟩ :=
+    (LinearMap.kerComplementEquivRange _ hc.symm).bijective.existsUnique ⟨f, hf'⟩
+  refine ⟨u, ⟨Subtype.ext_iff.1 hu₀, fun v hv ↦ (Submodule.mem_iInf _).1 hu ⟨v, hv⟩⟩,
+    fun u' ⟨hu'f, hu'⟩ ↦ ?_⟩
+  exact Subtype.ext_iff.1
+    (huniq ⟨u', (Submodule.mem_iInf _).2 fun v ↦ hu' v v.property⟩ (Subtype.ext hu'f))
 
 end IsSectionClassicalElliptic
 
