@@ -209,6 +209,25 @@ theorem IsRealAnalytic.integral_gaugeHorizontalDerivative_eq_zero {F : ℍ → �
     simpa only [zero_add] using hcov.gaugeIntegrand_add_width hw n 0 y hy] at hftc
   simpa using hftc
 
+/-- Integrating a gauge velocity action commutes with its constant matrix action. -/
+theorem integral_gaugeVelocity_mulVec (B : Matrix ι ι ℂ) (u : ℝ → ι → ℂ)
+    {a b : ℝ} (hu : IntervalIntegrable (fun x ↦ gaugeKernel B x *ᵥ u x)
+      MeasureTheory.volume a b) :
+    (∫ x in a..b, gaugeVelocity B x *ᵥ u x) =
+      (-2 * (Real.pi : ℂ) * I) • (B *ᵥ ∫ x in a..b, gaugeKernel B x *ᵥ u x) := by
+  simp_rw [gaugeVelocity_mulVec]
+  rw [intervalIntegral.integral_smul, Matrix.intervalIntegral_const_mulVec B hu]
+
+/-- Integrating a gauge acceleration action commutes with its constant square-matrix action. -/
+theorem integral_gaugeAcceleration_mulVec (B : Matrix ι ι ℂ) (u : ℝ → ι → ℂ)
+    {a b : ℝ} (hu : IntervalIntegrable (fun x ↦ gaugeKernel B x *ᵥ u x)
+      MeasureTheory.volume a b) :
+    (∫ x in a..b, gaugeAcceleration B x *ᵥ u x) =
+      (-2 * (Real.pi : ℂ) * I) ^ 2 •
+        (B ^ 2 *ᵥ ∫ x in a..b, gaugeKernel B x *ᵥ u x) := by
+  simp_rw [gaugeAcceleration_mulVec]
+  rw [intervalIntegral.integral_smul, Matrix.intervalIntegral_const_mulVec (B ^ 2) hu]
+
 /-- Integrating the gauge-weighted horizontal derivative gives `2 π i` times the mode matrix
 applied to the integral of the gauged function. -/
 theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ → ι → ℂ}
@@ -227,18 +246,14 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ
   have hg := hF.gaugeIntegrand_contDiff B hy
   have hgI : IntervalIntegrable (gaugeIntegrand B F y) MeasureTheory.volume 0 w :=
     hg.continuous.intervalIntegrable 0 w
-  have hvEq : v = fun x ↦ c • (B *ᵥ gaugeIntegrand B F y x) := by
-    funext x
-    simpa only [gaugeIntegrand_def] using gaugeVelocity_mulVec B x _
   have hv : IntervalIntegrable v MeasureTheory.volume 0 w :=
     (continuous_gaugeVelocity_mulVec B
       (hg.continuous.congr (gaugeIntegrand_def B F y))).intervalIntegrable 0 w
   have hr : IntervalIntegrable r MeasureTheory.volume 0 w :=
     (hF.continuous_gaugeKernel_mulVec_horizontalDerivative B hy).intervalIntegrable 0 w
   have hvIntegral : (∫ x in (0 : ℝ)..w, v x) =
-      c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) := by
-    rw [hvEq, intervalIntegral.integral_smul,
-      Matrix.intervalIntegral_const_mulVec B hgI]
+      c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) :=
+    integral_gaugeVelocity_mulVec B _ hgI
   have hzero : (∫ x in (0 : ℝ)..w, v x + r x) = 0 := by
     -- Split the defining equation into its kernel-velocity and sampled-derivative summands.
     simpa only [gaugeHorizontalDerivative_def, v, r] using
@@ -270,25 +285,6 @@ theorem IsRealAnalytic.integral_gaugeHorizontalSecondDerivative_eq_zero {F : ℍ
   rw [show gaugeHorizontalDerivative B F y w = gaugeHorizontalDerivative B F y 0 by
     simpa only [zero_add] using hF.gaugeHorizontalDerivative_add_width hw hcov n 0 y hy] at hftc
   simpa using hftc
-
-/-- Integrating a gauge velocity action commutes with its constant matrix action. -/
-theorem integral_gaugeVelocity_mulVec (B : Matrix ι ι ℂ) (u : ℝ → ι → ℂ)
-    {a b : ℝ} (hu : IntervalIntegrable (fun x ↦ gaugeKernel B x *ᵥ u x)
-      MeasureTheory.volume a b) :
-    (∫ x in a..b, gaugeVelocity B x *ᵥ u x) =
-      (-2 * (Real.pi : ℂ) * I) • (B *ᵥ ∫ x in a..b, gaugeKernel B x *ᵥ u x) := by
-  simp_rw [gaugeVelocity_mulVec]
-  rw [intervalIntegral.integral_smul, Matrix.intervalIntegral_const_mulVec B hu]
-
-/-- Integrating a gauge acceleration action commutes with its constant square-matrix action. -/
-theorem integral_gaugeAcceleration_mulVec (B : Matrix ι ι ℂ) (u : ℝ → ι → ℂ)
-    {a b : ℝ} (hu : IntervalIntegrable (fun x ↦ gaugeKernel B x *ᵥ u x)
-      MeasureTheory.volume a b) :
-    (∫ x in a..b, gaugeAcceleration B x *ᵥ u x) =
-      (-2 * (Real.pi : ℂ) * I) ^ 2 •
-        (B ^ 2 *ᵥ ∫ x in a..b, gaugeKernel B x *ᵥ u x) := by
-  simp_rw [gaugeAcceleration_mulVec]
-  rw [intervalIntegral.integral_smul, Matrix.intervalIntegral_const_mulVec (B ^ 2) hu]
 
 /-- Integrating the gauge-weighted second horizontal derivative gives `−4 π²` times the square
 of the mode matrix applied to the integral of the gauged function. -/
