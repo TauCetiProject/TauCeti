@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.IsCofibrant
-public import TauCeti.AlgebraicTopology.ModelCategory.Quillen
+public import TauCeti.AlgebraicTopology.ModelCategory.Quillen.Basic
 import Mathlib.AlgebraicTopology.ModelCategory.CofibrantObjectHomotopy
 import Mathlib.AlgebraicTopology.ModelCategory.FibrantObjectHomotopy
 
@@ -91,7 +91,8 @@ cofibrations and `G` preserves fibrations between fibrant objects. On the source
 trivial cofibrations and fibrations form a weak factorization system, as in a model category. -/
 theorem isQuillen_iff_of_isFibrant [CategoryWithCofibrations C] [CategoryWithFibrations C]
     [CategoryWithWeakEquivalences C]
-    [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)] [ModelCategory D] (adj : F ⊣ G) :
+    [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)] [ModelCategory D]
+    (adj : F ⊣ G) :
     adj.IsQuillen ↔ cofibrations C ≤ (cofibrations D).inverseImage F ∧
       ∀ ⦃X Y : D⦄ (p : X ⟶ Y) [IsFibrant X] [IsFibrant Y] [Fibration p], Fibration (G.map p) := by
   refine ⟨fun h ↦ ?_, fun ⟨hF, hG⟩ ↦ ⟨hF, fun A B i hi ↦ ⟨hF _ hi.1, ?_⟩⟩⟩
