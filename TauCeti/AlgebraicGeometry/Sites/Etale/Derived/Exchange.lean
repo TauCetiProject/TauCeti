@@ -82,7 +82,6 @@ def smallEtaleDerivedPullbackComp :
 
 /-- The forward composition comparison is the derived ordinary comparison followed
 by the inverse of the exact-functor composition comparison. -/
-@[simp]
 theorem smallEtaleDerivedPullbackComp_hom :
     (f.smallEtaleDerivedPullbackComp (Λ := Λ) g).hom =
       (f.smallEtalePullbackComp g (ModuleCat.{u} Λ)).hom.mapDerivedCategory ≫
@@ -91,7 +90,6 @@ theorem smallEtaleDerivedPullbackComp_hom :
 
 /-- The inverse composition comparison is the exact-functor composition comparison followed
 by the inverse of the derived ordinary comparison. -/
-@[simp]
 theorem smallEtaleDerivedPullbackComp_inv :
     (f.smallEtaleDerivedPullbackComp (Λ := Λ) g).inv =
       (mapDerivedCategoryCompIso _ _).hom ≫
@@ -100,25 +98,37 @@ theorem smallEtaleDerivedPullbackComp_inv :
 
 end Composition
 
-section Unitality
+end AlgebraicGeometry.Scheme.Hom
 
-variable {X Y : Scheme.{u}}
-  [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
-  [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
+namespace AlgebraicGeometry.Scheme
+
+variable {Λ : Type u} [Ring Λ]
 
 /-- Derived inverse image along the identity is isomorphic to the identity functor. -/
 def smallEtaleDerivedPullbackId (X : Scheme.{u})
     [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))] :
     (𝟙 X : X ⟶ X).smallEtaleDerivedPullback Λ ≅ 𝟭 _ :=
-  NatIso.mapDerivedCategory (smallEtalePullbackId X (ModuleCat.{u} Λ)) ≪≫ mapDerivedCategoryIdIso _
+  NatIso.mapDerivedCategoryToId (Hom.smallEtalePullbackId X (ModuleCat.{u} Λ))
 
 /-- The derived identity comparison is obtained by deriving the ordinary one. -/
-@[simp]
-theorem smallEtaleDerivedPullbackId_hom :
+theorem smallEtaleDerivedPullbackId_hom (X : Scheme.{u})
+    [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))] :
     (smallEtaleDerivedPullbackId (Λ := Λ) X).hom =
-      (smallEtalePullbackId X (ModuleCat.{u} Λ)).hom.mapDerivedCategory ≫
-        (mapDerivedCategoryIdIso _).hom := by
-  simp [smallEtaleDerivedPullbackId]
+      (Hom.smallEtalePullbackId X (ModuleCat.{u} Λ)).hom.mapDerivedCategory ≫
+        (mapDerivedCategoryIdIso _).hom :=
+  NatIso.mapDerivedCategoryToId_hom _
+
+end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {Λ : Type u} [Ring Λ]
+
+section Unitality
+
+variable {X Y : Scheme.{u}}
+  [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
+  [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
 
 /-- For `𝟙 X ≫ f = f`, the derived composition comparison agrees with the derived identity
 comparison and the right unitor. -/
@@ -127,7 +137,7 @@ theorem smallEtaleDerivedPullbackComp_id_left (f : X ⟶ Y) :
     (smallEtaleDerivedPullbackComp (Λ := Λ) (𝟙 X) f).inv ≫
         (smallEtalePullbackCongr (Category.id_comp f) (ModuleCat.{u} Λ)).hom.mapDerivedCategory =
       whiskerLeft (f.smallEtaleDerivedPullback Λ)
-        (smallEtaleDerivedPullbackId (Λ := Λ) X).hom ≫ (rightUnitor _).hom := by
+        (X.smallEtaleDerivedPullbackId (Λ := Λ)).hom ≫ (rightUnitor _).hom := by
   simpa only [smallEtaleDerivedPullbackComp_inv, smallEtaleDerivedPullbackId_hom,
     NatTrans.mapDerivedCategory_comp, Category.assoc] using
     mapDerivedCategoryCompIso_right_unitality (smallEtalePullbackId X (ModuleCat.{u} Λ)).hom
@@ -145,7 +155,7 @@ comparison and the left unitor. -/
 theorem smallEtaleDerivedPullbackComp_id_right (f : X ⟶ Y) :
     (f.smallEtaleDerivedPullbackComp (Λ := Λ) (𝟙 Y)).inv ≫
         (smallEtalePullbackCongr (Category.comp_id f) (ModuleCat.{u} Λ)).hom.mapDerivedCategory =
-      whiskerRight (smallEtaleDerivedPullbackId (Λ := Λ) Y).hom
+      whiskerRight (Y.smallEtaleDerivedPullbackId (Λ := Λ)).hom
         (f.smallEtaleDerivedPullback Λ) ≫ (leftUnitor _).hom := by
   simpa only [smallEtaleDerivedPullbackComp_inv, smallEtaleDerivedPullbackId_hom,
     NatTrans.mapDerivedCategory_comp, Category.assoc] using
@@ -222,7 +232,6 @@ def smallEtaleDerivedPullbackSquareIso :
     (Functor.mapDerivedCategoryCompIso _ _).symm
 
 /-- The derived square comparison is induced by the ordinary square of inverse images. -/
-@[simp]
 theorem smallEtaleDerivedPullbackSquareIso_hom :
     (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).hom =
       TwoSquare.mapDerivedCategory
@@ -230,7 +239,6 @@ theorem smallEtaleDerivedPullbackSquareIso_hom :
   simp [smallEtaleDerivedPullbackSquareIso, TwoSquare.mapDerivedCategory_def]
 
 /-- The inverse derived square comparison is induced by the inverse ordinary comparison. -/
-@[simp]
 theorem smallEtaleDerivedPullbackSquareIso_inv :
     (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).inv =
       TwoSquare.mapDerivedCategory
@@ -253,6 +261,12 @@ def smallEtaleTotalDirectImageBaseChangeMap :
       g'.smallEtaleDerivedPullback Λ ⋙ f'.smallEtaleTotalDirectImage Λ :=
   mateEquiv (f.smallEtaleDerivedAdjunction Λ) (f'.smallEtaleDerivedAdjunction Λ)
     (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).hom
+
+/-- The derived exchange map is the mate of the derived inverse-image comparison. -/
+theorem smallEtaleTotalDirectImageBaseChangeMap_def :
+    f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h =
+      mateEquiv (f.smallEtaleDerivedAdjunction Λ) (f'.smallEtaleDerivedAdjunction Λ)
+        (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).hom := (rfl)
 
 /-- Under the derived adjunction for `f'`, the exchange map is the pullback square comparison
 followed by the pullback along `g'` of the derived counit for `f`. -/
@@ -281,12 +295,12 @@ variable {X Y X' Y' X'' Y'' : Scheme.{u}}
   (f : X ⟶ Y) (f' : X' ⟶ Y') (f'' : X'' ⟶ Y'')
   (g : Y' ⟶ Y) (g' : X' ⟶ X) (j : Y'' ⟶ Y') (j' : X'' ⟶ X')
   (h : f' ≫ g = g' ≫ f) (k : f'' ≫ j = j' ≫ f')
-  (l : f'' ≫ (j ≫ g) = (j' ≫ g') ≫ f)
 
 /-- The derived inverse-image comparisons for two commutative squares paste to the
 comparison for their outer rectangle. -/
 theorem smallEtaleDerivedPullbackSquareIso_hom_paste :
-    (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) (j ≫ g) f'' (j' ≫ g') l).hom =
+    (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) (j ≫ g) f'' (j' ≫ g')
+      (CommSq.vert_comp ⟨k⟩ ⟨h⟩).w).hom =
       ((TwoSquare.hComp
         (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).hom
         (f'.smallEtaleDerivedPullbackSquareIso (Λ := Λ) j f'' j' k).hom).whiskerTop
@@ -294,23 +308,26 @@ theorem smallEtaleDerivedPullbackSquareIso_hom_paste :
           (j'.smallEtaleDerivedPullbackComp (Λ := Λ) g').inv := by
   simp only [smallEtaleDerivedPullbackSquareIso_hom]
   rw [smallEtalePullbackSquareIso_hom_paste (ModuleCat.{u} Λ)
-    f f' f'' g g' h.symm j j' k.symm l.symm,
+    f f' f'' g g' h.symm j j' k.symm,
     TwoSquare.mapDerivedCategory_whiskerBottom, TwoSquare.mapDerivedCategory_whiskerTop,
     TwoSquare.mapDerivedCategory_hComp]
   simp [TwoSquare.whiskerTop, TwoSquare.whiskerBottom,
+    smallEtaleDerivedPullbackComp_hom, smallEtaleDerivedPullbackComp_inv,
     Category.assoc, whiskerLeft_comp, whiskerRight_comp]
 
 /-- The derived exchange transformation for an outer rectangle is the paste of the two
 exchange transformations, using the composition comparisons of derived inverse images. -/
 theorem smallEtaleTotalDirectImageBaseChangeMap_paste :
-    f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) (j ≫ g) f'' (j' ≫ g') l =
+    f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) (j ≫ g) f'' (j' ≫ g')
+      (CommSq.vert_comp ⟨k⟩ ⟨h⟩).w =
       ((TwoSquare.vComp
         (f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h)
         (f'.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) j f'' j' k)).whiskerRight
           (j.smallEtaleDerivedPullbackComp (Λ := Λ) g).hom).whiskerLeft
           (j'.smallEtaleDerivedPullbackComp (Λ := Λ) g').inv := by
-  simp only [smallEtaleTotalDirectImageBaseChangeMap, smallEtaleDerivedPullbackSquareIso_hom_paste
-    (Λ := Λ) f f' f'' g g' j j' h k l, mateEquiv_whiskerBottom, mateEquiv_whiskerTop]
+  simp only [smallEtaleTotalDirectImageBaseChangeMap_def,
+    smallEtaleDerivedPullbackSquareIso_hom_paste (Λ := Λ) f f' f'' g g' j j' h k,
+    mateEquiv_whiskerBottom, mateEquiv_whiskerTop]
   rw [mateEquiv_vcomp (f.smallEtaleDerivedAdjunction Λ) (f'.smallEtaleDerivedAdjunction Λ)
     (f''.smallEtaleDerivedAdjunction Λ)]
 

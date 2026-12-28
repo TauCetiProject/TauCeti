@@ -323,18 +323,14 @@ theorem mapDerivedCategoryCompIso_hom_app_Q_obj_comp_mapDerivedCategoryFactors_h
       (F ⋙ G).mapDerivedCategoryFactors.hom.app K =
       G.mapDerivedCategory.map (F.mapDerivedCategoryFactors.hom.app K) ≫
         G.mapDerivedCategoryFactors.hom.app ((F.mapHomologicalComplex (.up ℤ)).obj K) := by
-  rw [mapDerivedCategoryCompIso_hom_app_Q_obj]
-  have hK : (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℤ)).hom.app K =
-      𝟙 ((F.mapHomologicalComplex (.up ℤ) ⋙ G.mapHomologicalComplex (.up ℤ)).obj K) := by
-    ext n
-    simp [mapHomologicalComplexCompIso]
-  have hQ : Q.map ((mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℤ)).hom.app K) =
-      𝟙 (Q.obj (((F ⋙ G).mapHomologicalComplex (.up ℤ)).obj K)) := by
-    rw [hK]
-    exact Q.map_id _
-  simp only [Category.assoc, hQ, Iso.inv_hom_id_app, Functor.comp_obj, Category.comp_id]
-  exact congrArg (_ ≫ ·) (Category.comp_id
-    (G.mapDerivedCategoryFactors.hom.app ((F.mapHomologicalComplex (.up ℤ)).obj K)))
+  have hQ := (Q : CochainComplex C ℤ ⥤ DerivedCategory C).map_id
+    (((F ⋙ G).mapHomologicalComplex (.up ℤ)).obj K)
+  have h := mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj_assoc
+    F G (𝟙 (F ⋙ G)) K ((F ⋙ G).mapDerivedCategoryFactors.hom.app K)
+  simp only [NatTrans.mapDerivedCategory_id, NatTrans.id_app, Category.id_comp,
+    NatTrans.mapHomologicalComplex_id, Iso.inv_hom_id_app, hQ] at h
+  exact h.trans (congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (Category.id_comp _)).trans
+    (Category.comp_id _)))
 
 /-- The composition comparison for exact derived functors is natural in the first functor. -/
 @[reassoc]

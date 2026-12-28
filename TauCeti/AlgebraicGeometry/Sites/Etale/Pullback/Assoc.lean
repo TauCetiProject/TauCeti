@@ -153,14 +153,15 @@ theorem smallEtalePullbackSquareIso_paste
     [(p''.smallEtalePushforward A).IsRightAdjoint] [(g.smallEtalePushforward A).IsRightAdjoint]
     [(h.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
     [(h'.smallEtalePushforward A).IsRightAdjoint] :
-    (g' ≫ g).smallEtalePullbackSquareIso p (h' ≫ h) p'' A w'' =
+    (g' ≫ g).smallEtalePullbackSquareIso p (h' ≫ h) p'' A (CommSq.horiz_comp ⟨w'⟩ ⟨w⟩).w =
       isoWhiskerLeft (p.smallEtalePullback A) (h'.smallEtalePullbackComp h A) ≪≫
         ((CatCommSq.vComp'
           ⟨g.smallEtalePullbackSquareIso p h p' A w⟩
           ⟨g'.smallEtalePullbackSquareIso p' h' p'' A w'⟩).iso ≪≫
           isoWhiskerRight (g'.smallEtalePullbackComp g A).symm (p''.smallEtalePullback A)) := by
   ext F
-  simp [smallEtalePullbackSquareIso_hom_app_comp A p p' p'' g h w g' h' w' w'']
+  simp [smallEtalePullbackSquareIso_hom_app_comp A p p' p'' g h w g' h' w'
+    (CommSq.horiz_comp ⟨w'⟩ ⟨w⟩).w]
 
 /-- The inverse-image square comparisons paste, with the composition isomorphisms for the
 outer edges. The square is oriented so that taking mates gives direct-image exchange. -/
@@ -169,14 +170,16 @@ theorem smallEtalePullbackSquareIso_hom_paste
     [(p''.smallEtalePushforward A).IsRightAdjoint] [(g.smallEtalePushforward A).IsRightAdjoint]
     [(h.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
     [(h'.smallEtalePushforward A).IsRightAdjoint] :
-    (p.smallEtalePullbackSquareIso (g' ≫ g) p'' (h' ≫ h) A w''.symm).hom =
+    (p.smallEtalePullbackSquareIso (g' ≫ g) p'' (h' ≫ h) A
+      (CommSq.horiz_comp ⟨w'⟩ ⟨w⟩).w.symm).hom =
       ((TwoSquare.hComp
         (p.smallEtalePullbackSquareIso g p' h A w.symm).hom
         (p'.smallEtalePullbackSquareIso g' p'' h' A w'.symm).hom).whiskerTop
           (g'.smallEtalePullbackComp g A).hom).whiskerBottom
           (h'.smallEtalePullbackComp h A).inv := by
-  rw [← smallEtalePullbackSquareIso_symm (g' ≫ g) p (h' ≫ h) p'' A w'',
-    smallEtalePullbackSquareIso_paste A p p' p'' g h w g' h' w' w'']
+  rw [← smallEtalePullbackSquareIso_symm (g' ≫ g) p (h' ≫ h) p'' A
+      (CommSq.horiz_comp ⟨w'⟩ ⟨w⟩).w,
+    smallEtalePullbackSquareIso_paste A p p' p'' g h w g' h' w']
   have he := congrArg Iso.hom (smallEtalePullbackSquareIso_symm g p h p' A w)
   have he' := congrArg Iso.hom (smallEtalePullbackSquareIso_symm g' p' h' p'' A w')
   simp only [Iso.symm_hom] at he he'
