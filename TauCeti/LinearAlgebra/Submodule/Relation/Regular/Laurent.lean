@@ -148,8 +148,9 @@ theorem relInvRegularLaurentEquiv_symm_apply (x : C.RelRegular) :
 theorem relInvRegularLaurentEquiv_relRegularLaurentMap (f : M →ₗ[R] N)
     (h : C.RelMapsTo D f f) (x : C.relInv.RelRegular) :
     D.relInvRegularLaurentEquiv (C.relInv.relRegularLaurentMap D.relInv f h.relInv x) =
-      C.relRegularLaurentMap D f h (C.relInvRegularLaurentEquiv x) :=
-  relInvRegularEquiv_relRegularMap C D f h x
+      C.relRegularLaurentMap D f h (C.relInvRegularLaurentEquiv x) := by
+  simpa only [relInvRegularLaurentEquiv_apply, relRegularLaurentMap_apply] using
+    relInvRegularEquiv_relRegularMap C D f h x
 
 variable (A : Submodule R (M × N)) (B : Submodule R (N × M))
 
@@ -183,8 +184,9 @@ theorem relRegularLaurentShift_relRegularLaurentMap
     A'.relRegularLaurentShift B' ((A.relComp B).relRegularLaurentMap (A'.relComp B') f
       (hA.relComp hB) x) =
       (B.relComp A).relRegularLaurentMap (B'.relComp A') g (hB.relComp hA)
-        (A.relRegularLaurentShift B x) :=
-  relRegularShift_relRegularMap A B hA hB x
+        (A.relRegularLaurentShift B x) := by
+  simpa only [relRegularLaurentShift_apply, relRegularLaurentMap_apply] using
+    relRegularShift_relRegularMap A B hA hB x
 
 variable {X : Type*} {Y : Type*}
   [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
@@ -201,6 +203,20 @@ theorem relRegularLaurentCongr_apply {C D : Submodule R (X × X)} (h : C = D)
     (x : C.RelRegular) : relRegularLaurentCongr h x = relRegularCongr h x := by
   subst D
   rw [relRegularCongr_refl]
+  rfl
+
+/-- Transport along reflexivity is the identity on the Laurent module. -/
+@[simp]
+theorem relRegularLaurentCongr_refl (C : Submodule R (X × X)) :
+    relRegularLaurentCongr (rfl : C = C) = LinearEquiv.refl R[T;T⁻¹] C.RelRegular := (rfl)
+
+/-- Successive transports agree with transport along the composite equality. -/
+@[simp]
+theorem relRegularLaurentCongr_trans {C D E : Submodule R (X × X)} (h : C = D) (h' : D = E) :
+    (relRegularLaurentCongr h).trans (relRegularLaurentCongr h') =
+      relRegularLaurentCongr (h.trans h') := by
+  subst D
+  subst E
   rfl
 
 /-- Reversing the equality reverses transport of the Laurent module. -/
