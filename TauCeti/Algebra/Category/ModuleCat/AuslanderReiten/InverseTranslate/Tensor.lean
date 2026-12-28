@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.ExtTransposeTensor
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.InverseTranslate.Ext
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.RegularExtTensor
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 import TauCeti.RingTheory.GlobalDimension.MulOpposite
 
 /-!
@@ -94,7 +95,6 @@ theorem exists_finiteProjectivePresentation_matlisDualOpObj_injective_p
     ∃ Q : FiniteProjectivePresentation
       (matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u w} A))), Function.Injective Q.p := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
-  have : Module.Finite Aᵐᵒᵖ A := Module.Finite.of_restrictScalars_finite R Aᵐᵒᵖ A
   have : Module.Finite Aᵐᵒᵖ (ULift.{max u w} A) :=
     Module.Finite.equiv (ULift.moduleEquiv (R := Aᵐᵒᵖ) (M := A)).symm
   have := finite_matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u w} A))

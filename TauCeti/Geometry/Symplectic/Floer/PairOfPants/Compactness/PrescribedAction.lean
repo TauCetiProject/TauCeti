@@ -537,10 +537,11 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants
   refine isClosed_Icc.mem_of_tendsto
     (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
       (contDiff_uncurry_positiveEndHamiltonian (hHs r)).continuous isOpen_thricePuncturedSphereReal
-      (hv.of_le h1) (fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu (φ n))) hconv hdconv
-      (contDiff_positiveEndChart r 1)
+      (hv.of_le h1) (.of_forall fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu (φ n)))
+      hconv hdconv (O := Ioi (max T₀ 0) ×ˢ univ) (isOpen_Ioi.prod isOpen_univ)
+      (contDiff_positiveEndChart r 1).contDiffOn
       (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
-        ((le_max_right _ _).trans_lt hz.1)) hs).2 (.of_forall fun n ↦ ?_)
+        ((le_max_right _ _).trans_lt hz.1)) fun t _ ↦ ⟨hs, mem_univ t⟩).2 (.of_forall fun n ↦ ?_)
   exact hamiltonianAction_comp_positiveEndChart_mem_Icc (hKH r) (hH r)
     ((hHs r).of_le (by norm_num)) (hJet r) (hJeq r) hE₀ (hu (φ n))
     (contDiffOn_of_mem_floerPairsOfPants (ℓ := 2) (hKs.of_le (by simp)) (hKt.of_le (by simp))

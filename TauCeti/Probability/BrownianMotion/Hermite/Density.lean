@@ -47,7 +47,7 @@ The density results are in the namespace `ProbabilityTheory`.
 * `IsBrownianReal.topologicalClosure_span_gaussianVectorHermite_eq_lpMeas_natural`:
   this closed span is the space of square-integrable claims measurable for the natural
   filtration at `T`.
-* `IsBrownianReal.lpMeas_rightCont_nullAugment_natural_eq_lpMeas_natural`:
+* `IsPreBrownianReal.lpMeas_rightCont_nullAugment_natural_eq_lpMeas_natural`:
   the usual augmentation has the same `Lᵖ` claims, at every exponent and time, as the natural
   filtration (in `TauCeti.Probability.BrownianMotion.RightContinuity`).
 

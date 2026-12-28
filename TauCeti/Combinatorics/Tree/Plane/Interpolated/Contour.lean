@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
 public import TauCeti.Combinatorics.Tree.Plane.Mirror
 public import TauCeti.Data.List.AddressDist
 public import TauCeti.Topology.MetricSpace.CodedTree
+import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.UnitInterval
 
 /-!
@@ -31,8 +32,8 @@ from the time of a step.
 
 * `TauCeti.PlaneTree.contourFunction_contourTime`: the contour function has the value `C_k` at the
   time of the step `k`; both are `0` for a step `k` past the end of the walk.
-* `TauCeti.PlaneTree.norm_contourFunction`: the largest value of the contour function is the height
-  of the tree.
+* `TauCeti.PlaneTree.norm_contourFunction`, `TauCeti.PlaneTree.iSup_contourFunction`: the norm of
+  the contour function, which is its largest value, is the height of the tree.
 * `TauCeti.PlaneTree.contourFunction_mirror`: the contour function of the mirror image of a tree is
   the contour function run backwards.
 * `TauCeti.PlaneTree.codingMin_contourFunction`, `TauCeti.PlaneTree.codingDist_contourFunction`:
@@ -176,6 +177,11 @@ theorem norm_contourFunction (t : PlaneTree α) : ‖t.contourFunction‖ = t.he
   · obtain ⟨u, hu, hlen⟩ := t.exists_mem_vertices_length_eq_height
     have h := t.contourFunction.norm_coe_le_norm (t.contourTime (t.contourAddresses.idxOf u))
     rwa [contourFunction_contourTime, contour_getD_idxOf hu, hlen, Real.norm_natCast] at h
+
+/-- The largest value of the contour function is the height of the tree, stated as a supremum. -/
+@[simp]
+theorem iSup_contourFunction (t : PlaneTree α) : ⨆ s, t.contourFunction s = t.height := by
+  rw [← ContinuousMap.norm_eq_iSup_of_nonneg t.contourFunction_nonneg, norm_contourFunction]
 
 /-- **The contour function of the mirror image** of a tree is its contour function run
 backwards. -/

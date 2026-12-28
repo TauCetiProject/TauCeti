@@ -71,11 +71,10 @@ of a Brown model with coefficients in the chains of `F'_b` and the chains of `E'
 (in the namespace `TauCeti`) reduces to the quotients of the skeletal filtrations.
 
 For the inclusion of the point `b`, `E'` is the space of Moore paths from `b` and `F'_b` the space
-of Moore loops at `b`, and these are the computations
+of Moore loops at `b`, and the corresponding computations for the based path space are
 `TauCeti.MoorePathPullback.cubicalHomologyCubeBoundaryEquiv` and
-`TauCeti.cellPathPullbackHomologyEquiv` behind Brown's semi-free model of the chains on the based
-path space, which additionally keep track of the action of the Moore loops at `b` by
-concatenation in front.
+`TauCeti.cellPathPullbackHomologyEquiv`, which additionally keep track of the action of the Moore
+loops at `b` by concatenation in front.
 
 ## Main definitions
 
@@ -314,8 +313,9 @@ def cellReplacementPullbackHomologyEquiv (q : ℕ) :
     (⨁ _ : cell C (m + 1),
         ((normalizedCubicalChainComplex k).obj (TopCat.of (Fiber p b))).homology q) ≃ₗ[k]
       ((cellReplacementPullbackPair p C (m + 1)).cubicalChainComplex k).homology (q + (m + 1)) :=
-  TopPair.cubicalHomologyDirectSumEquiv k
-    (isColimitCofanCellCubeReplacementPullbackPairι p C (m + 1)) (q + (m + 1)) fun j ↦
+  TopPair.cubicalHomologyDirectSumEquiv k (q + (m + 1))
+    (TopPair.isColimitCofanCubicalHomologyOfIsColimit k
+      (isColimitCofanCellCubeReplacementPullbackPairι p C (m + 1)) _) fun j ↦
       (cellCubeFiberHomotopyEquiv p γ j).cubicalHomologyCubeBoundaryEquiv k q
 
 /-- **`TauCeti.cellReplacementPullbackHomologyEquiv` appends the radial paths of the cells**: for a

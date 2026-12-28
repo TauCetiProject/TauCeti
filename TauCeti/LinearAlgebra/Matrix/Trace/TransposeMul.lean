@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.Vec
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.LinearAlgebra.Projection
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.SumComm
 
 /-!
@@ -50,6 +51,10 @@ Mathlib's `Matrix.trace_transpose_mul` applied to `A` and `Bᵀ`.
   the square of each entry.
 * `Matrix.trace_transpose_mul_of_transpose_mul_eq_one`: the congruence `A ↦ O A Oᵀ` by a matrix
   with orthonormal columns, in particular by an orthogonal matrix, preserves the trace pairing.
+* `Matrix.trace_transpose_mul_mul_right_of_mul_transpose_eq_one`: right multiplication by a matrix
+  with orthonormal rows preserves the trace pairing.
+* `Matrix.sum_sum_sq_sub_mul`: the sum of the squared entries of `B - A Q`, for a matrix `Q` with
+  orthonormal rows, in terms of `tr (Bᵀ * A * Q)`.
 * `Matrix.exists_trace_transpose_mul_orthogonal_projection_commute`: over an ordered field, a
   subspace of matrices has a projection that is orthogonal for the trace pairing and commutes
   with each map that has an adjoint and preserves the subspace together with its adjoint.
@@ -169,6 +174,29 @@ theorem trace_transpose_mul_of_transpose_mul_eq_one [Fintype l] [DecidableEq n] 
     simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc Oᵀ O, hO, Matrix.one_mul]
   rw [h, trace_mul_cycle, ← Matrix.mul_assoc, hO, Matrix.one_mul]
+
+/-- Right multiplication of both arguments by a matrix `O` with orthonormal rows, `O * Oᵀ = 1`, in
+particular by an orthogonal matrix, preserves the trace pairing. -/
+theorem trace_transpose_mul_mul_right_of_mul_transpose_eq_one [Fintype l] [DecidableEq n]
+    [CommSemiring R] {O : Matrix n l R} (hO : O * Oᵀ = 1) (A B : Matrix m n R) :
+    ((A * O)ᵀ * (B * O)).trace = (Aᵀ * B).trace := by
+  rw [transpose_mul, Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc, hO,
+    Matrix.mul_one]
+
+/-- **The Procrustes identity.** For a matrix `Q` with orthonormal rows, `Q * Qᵀ = 1`, in particular
+for an orthogonal matrix, the sum of the squared entries of `B - A Q` is the sum for `B` plus the
+sum for `A` minus twice the trace of `Bᵀ A Q`. -/
+theorem sum_sum_sq_sub_mul {k : Type*} [Fintype k] [DecidableEq m] [CommRing R] (A : Matrix k m R)
+    (B : Matrix k n R) {Q : Matrix m n R} (hQ : Q * Qᵀ = 1) :
+    ∑ i, ∑ j, (B - A * Q) i j ^ 2 =
+      ∑ i, ∑ j, B i j ^ 2 + ∑ i, ∑ j, A i j ^ 2 - 2 * (Bᵀ * A * Q).trace := by
+  have h : ((A * Q)ᵀ * B).trace = (Bᵀ * A * Q).trace := by
+    rw [trace_transpose_mul_comm, Matrix.mul_assoc]
+  simp_rw [sq, ← trace_transpose_mul_eq_sum]
+  rw [transpose_sub, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, trace_sub, trace_sub,
+    trace_sub, trace_transpose_mul_mul_right_of_mul_transpose_eq_one hQ, h,
+    Matrix.mul_assoc]
+  ring
 
 /-- **Equivariant orthogonal projection for the trace pairing.** Let `S` be a subspace of the
 `m × n` matrices over an ordered field. There is a projection `P` onto `S` that is orthogonal for

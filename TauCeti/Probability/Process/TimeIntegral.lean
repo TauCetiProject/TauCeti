@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Kernel.MeasurableIntegral
+public import Mathlib.Probability.Process.Stopping
 import Mathlib.Probability.Kernel.Composition.MapComap
 
 /-!
@@ -17,6 +17,9 @@ original filtration. The integrating measure may depend on the sample, provided 
 to each time horizon is an s-finite kernel measurable at that horizon. This applies to signed
 and Banach-valued drift integrals, without integrability in the sample variable or usual
 conditions on the filtration. The integrals run over all times up to `t`, or over `(a, t]`.
+Stopping the integral over all times up to `t` at `τ`, for a measure that does not depend on the
+sample, gives the integral over the times up to `t` and up to `τ`
+(`MeasureTheory.stoppedProcess_setIntegral_Iic`).
 
 The integral is the ordinary Bochner integral, including its zero value for nonintegrable
 sections. Path regularity requires pathwise integrability; measurability alone makes no
@@ -33,6 +36,19 @@ public section
 open Set MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory
+
+/-- The process `t ↦ ∫ s in Iic t, H s ∂μ` stopped at `τ` is at time `t` the integral of `H` over
+the times `s` with `s ≤ t` and `s ≤ τ`. Neither `H` nor `τ` need be measurable. -/
+theorem stoppedProcess_setIntegral_Iic {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [MeasurableSpace ι] [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure ι) (H : ι → Ω → E)
+    (τ : Ω → WithTop ι) (t : ι) (ω : Ω) :
+    stoppedProcess (fun t ω ↦ ∫ s in Iic t, H s ω ∂μ) τ t ω =
+      ∫ s in {s | s ≤ t ∧ (s : WithTop ι) ≤ τ ω}, H s ω ∂μ := by
+  have hset : {s | s ≤ t ∧ (s : WithTop ι) ≤ τ ω} = Iic (min (t : WithTop ι) (τ ω)).untopA := by
+    ext s
+    rw [mem_Iic, WithTop.le_untopA_iff (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)),
+      le_min_iff, WithTop.coe_le_coe, mem_ofPred_eq]
+  rw [hset, stoppedProcess]
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
