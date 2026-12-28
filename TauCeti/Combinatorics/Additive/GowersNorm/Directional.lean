@@ -37,7 +37,7 @@ The measure `μ` need not be finite: the Haar measure of a locally compact secon
 group is allowed.
 
 The theory reduces to that of box norms through one identity
-(`TauCeti.MeasureTheory.toReal_eLpNorm_boxNorm_add_sum`): in positive dimension
+(`TauCeti.MeasureTheory.toReal_eLpNorm_boxNorm_add_sum_eq_dirBoxNorm`): in positive dimension
 `dirBoxNorm μ ν f` is the `L^(2 ^ k)(μ)` norm of the function sending `x` to the box norm of
 `y ↦ f (x + ∑ i, y i)`.
 The Gowers–Cauchy–Schwarz inequality for box norms and Hölder's inequality in `x` then give the
@@ -270,7 +270,8 @@ theorem memLp_boxNorm_add_sum (hk : k ≠ 0) {f : G → ℂ} (hf : MemLp f (2 ^ 
 
 /-- In positive dimension and for `f` in `L^(2 ^ k)(μ)`, the directional box norm of `f` is the
 `L^(2 ^ k)(μ)` norm, in the base point `x`, of the box norm of `y ↦ f (x + ∑ i, y i)`. -/
-theorem toReal_eLpNorm_boxNorm_add_sum (hk : k ≠ 0) {f : G → ℂ} (hf : MemLp f (2 ^ k) μ) :
+theorem toReal_eLpNorm_boxNorm_add_sum_eq_dirBoxNorm (hk : k ≠ 0) {f : G → ℂ}
+    (hf : MemLp f (2 ^ k) μ) :
     (eLpNorm (fun x ↦ boxNorm ν fun y ↦ f (x + ∑ i, y i)) (2 ^ k) μ).toReal =
       dirBoxNorm μ ν f := by
   have hpow : ((2 : ℝ≥0∞) ^ k).toReal = ((2 ^ k : ℕ) : ℝ) := by simp
@@ -351,7 +352,7 @@ theorem norm_dirBoxInner_le (hk : k ≠ 0) (f : (Fin k → Bool) → G → ℂ)
         exact norm_boxInner_le ν hk _ hx
     _ ≤ ∏ ω, (eLpNorm (N ω) (2 ^ k) μ).toReal := hHolder
     _ = ∏ ω, dirBoxNorm μ ν (f ω) :=
-        prod_congr rfl fun ω _ ↦ toReal_eLpNorm_boxNorm_add_sum μ ν hk (hf ω)
+        prod_congr rfl fun ω _ ↦ toReal_eLpNorm_boxNorm_add_sum_eq_dirBoxNorm μ ν hk (hf ω)
 
 /-! ### The triangle inequality -/
 
@@ -376,8 +377,9 @@ theorem dirBoxNorm_add_le {f g : G → ℂ} (hf : MemLp f (2 ^ k) μ) (hg : MemL
   -- In positive dimension this is Minkowski's inequality in the base point.
   have hF := memLp_boxNorm_add_sum μ ν hk hf
   have hG := memLp_boxNorm_add_sum μ ν hk hg
-  rw [← toReal_eLpNorm_boxNorm_add_sum μ ν hk (hf.add hg),
-    ← toReal_eLpNorm_boxNorm_add_sum μ ν hk hf, ← toReal_eLpNorm_boxNorm_add_sum μ ν hk hg,
+  rw [← toReal_eLpNorm_boxNorm_add_sum_eq_dirBoxNorm μ ν hk (hf.add hg),
+    ← toReal_eLpNorm_boxNorm_add_sum_eq_dirBoxNorm μ ν hk hf,
+    ← toReal_eLpNorm_boxNorm_add_sum_eq_dirBoxNorm μ ν hk hg,
     ← ENNReal.toReal_add hF.eLpNorm_ne_top hG.eLpNorm_ne_top]
   refine ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hF.eLpNorm_ne_top, hG.eLpNorm_ne_top⟩) <|
     (eLpNorm_mono_ae_real (memLp_boxNorm_add_sum μ ν hk (hf.add hg)).aestronglyMeasurable
