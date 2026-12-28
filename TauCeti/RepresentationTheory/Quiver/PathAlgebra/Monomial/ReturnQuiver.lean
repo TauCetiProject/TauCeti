@@ -100,6 +100,16 @@ theorem cutIdeal_eq_span :
     cutIdeal I = TwoSidedIdeal.span (Set.range fun m : {p : SurvivingPath I // p.IsMaximal} =>
       ofArrow (Arrow.back m.val m.property)) := (rfl)
 
+/-- An element belongs to the cut ideal exactly when every path with nonzero
+coefficient contains a return arrow. -/
+theorem mem_cutIdeal_iff {x : pathAlgebra k (ReturnQuiver I)} :
+    x ∈ cutIdeal I ↔
+      ↑((pathAlgebraBasis k (ReturnQuiver I)).repr x).support ⊆
+        Quiver.TotalPath.pathsContaining (Q := ReturnQuiver I)
+          (Set.range fun m : {p : SurvivingPath I // p.IsMaximal} ↦
+            ⟨_, _, Hom.toPath (Arrow.back m.val m.property)⟩) := by
+  simp only [cutIdeal_eq_span, ofArrow_eq_ofPath, ← mem_span_ofPath_iff, ← Set.range_comp']
+
 /-- Each return arrow vanishes in the cut quotient. -/
 @[simp↓]
 theorem ofArrow_back_mem_cutIdeal (m : SurvivingPath I) (hm : m.IsMaximal) :
