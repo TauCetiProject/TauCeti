@@ -33,6 +33,8 @@ coefficients.
 ## Main results
 
 * `Module.Basis.mem_jumpFiltration_iff`: membership in terms of coordinates.
+* `Module.Basis.iSup_jumpFiltration_eq_top`, `Module.Basis.iInf_jumpFiltration_eq_bot`: the
+  filtration is exhaustive and separated.
 * `Module.Basis.hasFiltrationJump_jumpFiltration`: over a nontrivial semiring, `b j` has the jump
   `w j`.
 * `Module.Basis.hodgeNumber_jumpFiltration`: for a finite basis over a division ring, the Hodge
@@ -77,6 +79,21 @@ variable (b w) in
 theorem jumpFiltration_antitone : Antitone (b.jumpFiltration w) := fun _ _ hij ↦
   Submodule.span_mono (Set.image_mono fun _ hj ↦ hij.trans hj)
 
+variable (b w) in
+/-- The filtration with prescribed jumps on a basis is exhaustive. The basis may be infinite. -/
+@[simp]
+theorem iSup_jumpFiltration_eq_top : ⨆ i, b.jumpFiltration w i = ⊤ := by
+  rw [eq_top_iff, ← b.span_eq, Submodule.span_le]
+  rintro _ ⟨j, rfl⟩
+  exact Submodule.mem_iSup_of_mem (w j) (Submodule.subset_span ⟨j, le_refl (w j), rfl⟩)
+
+variable (b w) in
+/-- The filtration with prescribed jumps on a basis is separated. The basis may be infinite. -/
+@[simp]
+theorem iInf_jumpFiltration_eq_bot : ⨅ i, b.jumpFiltration w i = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun _ hx ↦ b.ext_elem fun j ↦ by
+    simpa using mem_jumpFiltration_iff.1 (Submodule.mem_iInf _ |>.1 hx (w j + 1)) j (Int.lt_succ _)
+
 /-- The basis vector `b j` has the jump `w j`. -/
 theorem hasFiltrationJump_jumpFiltration [Nontrivial R] (j : ι) :
     HasFiltrationJump (b.jumpFiltration w) (b j) (w j) where
@@ -117,11 +134,12 @@ theorem sum_le_hodgeNumber (b : Basis ι K V) {Fil : ℤ → Submodule K V} {w :
     (hFil : Antitone Fil) (hbot : ⨅ i, Fil i = ⊥) (hb : ∀ j, b j ∈ Fil (w j)) :
     ∑ j, w j ≤ hodgeNumber Fil := by
   have := Module.Finite.of_basis b
-  have hT : HasFiltrationType (b.jumpFiltration w) w := b.hasFiltrationType_span w
   obtain ⟨c, hc⟩ := Submodule.exists_forall_inf_eq_bot_of_antitone ⊤ Fil hFil hbot
   rw [← b.hodgeNumber_jumpFiltration w]
-  exact hodgeNumber_mono hT.antitone hFil ((jumpFiltration_le_comap_iff hFil .id).2 hb)
-    (exists_eq_top_of_antitone_iSup_eq_top hT.antitone hT.iSup_eq_top)
+  exact hodgeNumber_mono (b.jumpFiltration_antitone w) hFil
+    ((jumpFiltration_le_comap_iff hFil .id).2 hb)
+    (exists_eq_top_of_antitone_iSup_eq_top (b.jumpFiltration_antitone w)
+      (b.iSup_jumpFiltration_eq_top w))
     ⟨c, by rw [← top_inf_eq (Fil c), hc c le_rfl]⟩
 
 end Module.Basis

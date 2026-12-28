@@ -25,9 +25,14 @@ of `K ⊗ D` is weakly admissible.
 
 So the nonzero vectors satisfying the Newton and Hodge equations are the nonzero filtered morphisms
 out of the weakly admissible filtered isocrystals with underlying isocrystal `D(s, r)` and
-filtration split by the standard basis. This is the correspondence through which Chen describes the
-rank-one subobjects, with coefficients in the field fixed by `σ ^ r`, of the filtered isocrystals of
-an admissible pair.
+filtration split by the standard basis.
+
+This is a version without coefficients of a correspondence used by Chen. Chen considers the
+filtered isocrystals of an admissible pair, and the morphisms from `D(s, r)` to the scalar extension
+of `D` to the field fixed by `σ ^ r` that are linear over that field; they correspond to the same
+vectors of `D`. The morphisms in this file go to `D` itself, carry no linearity over the fixed field
+and need not be injective. The scalar extension and the passage to rank-one subobjects with
+coefficients are not treated here.
 
 ## Main definitions
 
@@ -77,11 +82,9 @@ theorem standardBlockFiltration_le_comap_iff (hv : ∀ x, v (σ x) = v x)
   have hx : f.hom (Pi.single 0 1) ≠ 0 := fun h0 ↦ hf (standardBlock_hom_ext (by simpa using h0))
   constructor
   · intro hfil i
-    have hdFil : HasFiltrationType (standardBlockFiltration (L := L) K d) d := by
-      simpa only [← Module.Basis.jumpFiltration_def] using
-        ((Pi.basisFun L (Fin r)).baseChange K).hasFiltrationType_span d
     refine (h.filtrationJump_iterate_apply_eq (Φ := standardBlockFrobenius σ.toRingEquiv π s r)
-      hv hvπ hFil htop hbot hdFil.antitone hdFil.iSup_eq_top
+      hv hvπ hFil htop hbot (Module.Basis.jumpFiltration_antitone _ d)
+      (Module.Basis.iSup_jumpFiltration_eq_top _ d)
       f.hom_frobenius hfil (single_zero_mem_newtonHodgeVectors_standardBlockFrobenius K hd) hx
       i.isLt).trans ?_
     simp only [standardBlockFrobenius_iterate_single_zero, filtrationJump_tensorTraceFiltration,
