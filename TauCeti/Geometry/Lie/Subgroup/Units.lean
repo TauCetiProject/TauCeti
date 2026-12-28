@@ -51,7 +51,8 @@ translates `g · 𝔤 = 𝔤 · g`.
 * `Subgroup.mem_linearLieSubalgebra_iff` and `Subgroup.coe_linearLieSubalgebra`: membership and
   the carrier equation, for every subgroup.
 * `Subgroup.expUnit_mem_ambientConnectedComponentOfOne`: the exponentials of its elements lie in the
-  identity component of the subgroup.
+  identity component of the subgroup, and `Subgroup.expUnit_mem_of_mem_linearLieAlgebra`: they lie
+  in the subgroup.
 * `Subgroup.mem_linearLieAlgebra_comap_iff`: the exponential-line set of the preimage of a
   subgroup under a continuous homomorphism of algebras.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
@@ -166,6 +167,11 @@ theorem expUnit_mem_ambientConnectedComponentOfOne (hx : x ∈ G.linearLieAlgebr
   simpa using mem_ambientConnectedComponentOfOne_of_continuous
     (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))
     (mem_linearLieAlgebra_iff.1 hx) (x₀ := 0) (by simp) 1
+
+/-- The exponential of an element of the linear Lie algebra of a subgroup lies in the subgroup. -/
+theorem expUnit_mem_of_mem_linearLieAlgebra (hx : x ∈ G.linearLieAlgebra) :
+    TauCeti.expUnit x ∈ G :=
+  G.ambientConnectedComponentOfOne_le (expUnit_mem_ambientConnectedComponentOfOne hx)
 
 /-- For a continuous homomorphism `f` of algebras, `y` lies in the exponential-line set of the
 preimage of `G` exactly when `f y` lies in that of `G`. -/

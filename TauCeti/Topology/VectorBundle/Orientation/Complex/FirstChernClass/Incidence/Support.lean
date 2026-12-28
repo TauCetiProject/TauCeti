@@ -212,7 +212,8 @@ theorem singularCup_singularSlant_firstChernClass_mem_range_singularCohomologyπ
   -- The nonvanishing locus of `α` is open, as in any real vector bundle, so by the tube lemma the
   -- complements of the incidence loci of compact constraints are open.
   let := VectorBundle.restrictScalars ℝ ℂ F D
-  have hA : IsOpen {z : Y × X | α z.swap ≠ 0} := hα.isOpen_setOf_ne_zero.preimage continuous_swap
+  have hA : IsOpen {z : Y × X | α z.swap ≠ 0} :=
+    (hα.isOpen_setOf_ne_zero ℝ).preimage continuous_swap
   -- So they form an excisive couple and the relative cup product applies.
   exact TopCat.singularCup_mem_range_singularCohomologyπ ℤ u μ
     (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion T ℤ L _ _

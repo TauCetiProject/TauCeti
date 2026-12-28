@@ -14,7 +14,8 @@ public import Mathlib.Analysis.Quaternion
 -- property saying that an `ℝ`-algebra map out of `ℂ` is exactly a square root of `-1`, and for
 -- `Complex.conjAe`, the conjugation this file realizes by `j`.
 public import Mathlib.LinearAlgebra.Complex.Module
-import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Central.Quaternion
+import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -25,23 +26,16 @@ Complex conjugation on the copy of `ℂ` inside the real quaternions is conjugat
 `ofComplex (conj z) = j * ofComplex z * j⁻¹`.
 
 More generally, any two `ℝ`-algebra maps `ℂ →ₐ[ℝ] ℍ[ℝ]` are conjugate by a unit of `ℍ[ℝ]`. This is
-an instance of the noncentral Skolem-Noether theorem, and is not a case of
-`TauCeti.skolemNoether`, which conjugates two `K`-algebra maps `B →ₐ[K] A` only when **both** `A`
-and `B` are central simple over `K`: `ℂ` is not central over `ℝ`, its centre being all of `ℂ`.
-Centrality of the source cannot simply be dropped either, since complex conjugation is an
-`ℝ`-algebra automorphism of `ℂ` that is **not** inner in `ℂ`. The automorphisms
-`ℍ[ℝ] ≃ₐ[ℝ] ℍ[ℝ]`, whose source is central simple, are covered by
-`TauCeti.exists_unit_conj_of_algEquiv` instead.
+a case of the Skolem-Noether theorem for a simple source and a central simple target,
+`TauCeti.skolemNoether_of_isCentral_right`. It is not a case of `TauCeti.skolemNoether`, which asks
+the source to be central: `ℂ` is not central over `ℝ`, its centre being all of `ℂ`. Centrality of
+the target cannot be dropped, since complex conjugation is an `ℝ`-algebra automorphism of `ℂ` that
+is **not** inner in `ℂ`.
 
-The proof uses none of the central simple machinery. An `ℝ`-algebra map `ℂ →ₐ[ℝ] A` is the same
-thing as a square root of `-1` in `A` (Mathlib's `Complex.lift`), and a conjugacy between two
-such maps holds as soon as it holds at `Complex.I` (`Units.conj_complexAlgHom_apply`), so what has
-to be proved is that any two square roots of `-1` in `ℍ[ℝ]` are conjugate. In any division ring,
-two square roots `x`, `u` of `-1` are conjugate by `1 - u * x` unless `u * x = 1`, that is unless
-`u = -x` (`TauCeti.exists_unit_conj_of_mul_ne_one`). For `x = i` that excluded case is settled by
-`j`, which anticommutes with `i`. So every square root of `-1` in `ℍ[ℝ]` is conjugate to `i`, hence
-any two are conjugate to each other. Complex conjugation is exactly the excluded case, which is
-why `j` is the explicit witness.
+An `ℝ`-algebra map `ℂ →ₐ[ℝ] A` is the same thing as a square root of `-1` in `A` (Mathlib's
+`Complex.lift`), so any two square roots of `-1` in `ℍ[ℝ]` are conjugate. A conjugacy between two
+such maps holds as soon as it holds at `Complex.I` (`Units.conj_complexAlgHom_apply`), and `j`
+anticommutes with `i`, which is why `j` is an explicit witness for complex conjugation.
 
 ## Main definitions
 
@@ -52,8 +46,6 @@ why `j` is the explicit witness.
 * `TauCeti.Quaternion.conj_jUnit_ofComplex_I`: conjugation by `j` negates `i`.
 * `TauCeti.Quaternion.exists_unit_conj_of_mul_self_eq_neg_one`: any two square roots of `-1` in
   `ℍ[ℝ]` are conjugate by a unit.
-* `TauCeti.Quaternion.exists_unit_conj_complexAlgHom`: **noncentral Skolem-Noether for
-  `ℂ ⊆ ℍ[ℝ]`** -- any two `ℝ`-algebra maps `ℂ →ₐ[ℝ] ℍ[ℝ]` are conjugate by a unit of `ℍ[ℝ]`.
 * `TauCeti.Quaternion.ofComplex_conjAe`: **complex conjugation on `ℂ ⊆ ℍ[ℝ]` is conjugation by
   `j`**, with the explicit witness.
 
@@ -119,40 +111,16 @@ theorem conj_jUnit_ofComplex_I :
   rw [ofComplex_I, coe_jUnit, coe_inv_jUnit]
   exact h
 
-/-- **Every square root of `-1` in `ℍ[ℝ]` is conjugate to `i`.** In the generic case the
-conjugating unit is `1 - u * i`; the one element that excludes is `-i`, which `j` conjugates `i`
-to. -/
-theorem exists_unit_conj_ofComplex_I {u : ℍ[ℝ]} (hu : u * u = -1) :
-    ∃ w : ℍ[ℝ]ˣ, u = (w : ℍ[ℝ]) * ofComplex Complex.I * ((w⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) := by
-  have hx : ofComplex Complex.I * ofComplex Complex.I = -1 := (Complex.lift.symm ofComplex).prop
-  by_cases h : u * ofComplex Complex.I = 1
-  · refine ⟨jUnit, ?_⟩
-    rw [conj_jUnit_ofComplex_I]
-    calc u = -(u * ofComplex Complex.I * ofComplex Complex.I) := by
-          rw [mul_assoc, hx, mul_neg_one, neg_neg]
-      _ = -ofComplex Complex.I := by rw [h, one_mul]
-  · exact exists_unit_conj_of_mul_ne_one hx hu h
-
-/-- **Any two square roots of `-1` in `ℍ[ℝ]` are conjugate** by a unit of `ℍ[ℝ]`: both are
-conjugate to `i`. -/
+/-- **Any two square roots of `-1` in `ℍ[ℝ]` are conjugate** by a unit of `ℍ[ℝ]`: they are the
+images of `Complex.I` under two `ℝ`-algebra maps `ℂ →ₐ[ℝ] ℍ[ℝ]`, which are conjugate by
+`TauCeti.skolemNoether_of_isCentral_right`. -/
 theorem exists_unit_conj_of_mul_self_eq_neg_one {u v : ℍ[ℝ]} (hu : u * u = -1) (hv : v * v = -1) :
-    ∃ w : ℍ[ℝ]ˣ, v = (w : ℍ[ℝ]) * u * ((w⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) := by
-  obtain ⟨a, rfl⟩ := exists_unit_conj_ofComplex_I hu
-  obtain ⟨b, rfl⟩ := exists_unit_conj_ofComplex_I hv
-  exact ⟨b * a⁻¹, by simp [mul_assoc]⟩
-
-/-- **Noncentral Skolem-Noether for `ℂ ⊆ ℍ[ℝ]`**: any two `ℝ`-algebra maps `ℂ →ₐ[ℝ] ℍ[ℝ]` are
-conjugate by a unit of `ℍ[ℝ]`. The source `ℂ` is simple but **not** central over `ℝ`, so
-`TauCeti.skolemNoether` does not apply and the conjugating unit is produced directly, from the
-conjugacy of the square roots of `-1`. -/
-theorem exists_unit_conj_complexAlgHom (f g : ℂ →ₐ[ℝ] ℍ[ℝ]) :
-    ∃ w : ℍ[ℝ]ˣ, ∀ z : ℂ, g z = (w : ℍ[ℝ]) * f z * ((w⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) := by
-  obtain ⟨w, hw⟩ := exists_unit_conj_of_mul_self_eq_neg_one (Complex.lift.symm f).prop
-    (Complex.lift.symm g).prop
-  exact ⟨w, w.conj_complexAlgHom_apply f g hw⟩
+    ∃ w : ℍ[ℝ]ˣ, v = (w : ℍ[ℝ]) * u * ((w⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) :=
+  (skolemNoether_of_isCentral_right ℝ (Complex.lift ⟨u, hu⟩) (Complex.lift ⟨v, hv⟩)).imp
+    fun _ h ↦ by simpa using h Complex.I
 
 /-- **Complex conjugation on `ℂ ⊆ ℍ[ℝ]` is conjugation by `j`**: the explicit witness in place of
-the existential of `TauCeti.Quaternion.exists_unit_conj_complexAlgHom`. -/
+the existential of `TauCeti.skolemNoether_of_isCentral_right`. -/
 theorem ofComplex_conjAe (z : ℂ) :
     ofComplex (Complex.conjAe z) = (jUnit : ℍ[ℝ]) * ofComplex z * ((jUnit⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) := by
   refine jUnit.conj_complexAlgHom_apply ofComplex (ofComplex.comp Complex.conjAe.toAlgHom) ?_ z

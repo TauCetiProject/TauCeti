@@ -6,12 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Continuity
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
-# Extended norms: limits and suprema over tails
+# Extended norms: comparison with the norm, limits and suprema over tails
+
+An extended distance equals an extended norm exactly when the distance equals the norm
+(`TauCeti.edist_eq_eNorm_iff_dist_eq_norm`). An estimate of an `L²` norm by integration gives an
+inequality `‖x‖ₑ ^ 2 ≤ C * ‖y‖ₑ ^ 2` in `ℝ≥0∞`, which implies the inequality `‖x‖ ≤ √C * ‖y‖`
+between real norms (`TauCeti.norm_le_sqrt_mul_of_eNorm_sq_le`).
 
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
@@ -32,9 +38,25 @@ oscillation `⨆ j ≥ b, ‖g j - g b‖ₑ` after time `b` tends to zero as `b
 public section
 
 open Filter Topology
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
+
+/-- The extended distance between two points is the extended norm of `z` exactly when their distance
+is the norm of `z`. -/
+theorem edist_eq_eNorm_iff_dist_eq_norm {X G : Type*} [PseudoMetricSpace X] [SeminormedAddGroup G]
+    {x y : X} {z : G} : edist x y = ‖z‖ₑ ↔ dist x y = ‖z‖ := by
+  rw [edist_dist, ← ofReal_norm, ENNReal.ofReal_eq_ofReal_iff dist_nonneg (norm_nonneg z)]
+
+/-- An inequality between squared extended norms, with a finite constant `C`, gives the inequality
+between the norms with the constant `√C`. -/
+theorem norm_le_sqrt_mul_of_eNorm_sq_le {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
+    {x : E} {y : F} {C : ℝ≥0} (h : ‖x‖ₑ ^ 2 ≤ C * ‖y‖ₑ ^ 2) : ‖x‖ ≤ √C * ‖y‖ := by
+  have hreal : ‖x‖ ^ 2 ≤ C * ‖y‖ ^ 2 := by
+    simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm, ENNReal.coe_toReal] using
+      ENNReal.toReal_mono (by finiteness) h
+  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rwa [mul_pow, Real.sq_sqrt C.coe_nonneg]
 
 variable {E ι : Type*} [SeminormedAddCommGroup E]
 

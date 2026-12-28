@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
@@ -241,8 +242,8 @@ private theorem gaussEquation_ramanujan_comp {R : ℂ → ℂ} {x : ℂ} (hR : A
   have hwR' : w ∘ R =ᶠ[𝓝 x] id := hwR
   have key := deriv_deriv_comp_of_comp_eventuallyEq_id hwa.contDiffAt hR.contDiffAt
     hGa.contDiffAt hwR'
-  have hρ := deriv_comp x hwa.differentiableAt hR.differentiableAt
-  rw [hwR'.deriv_eq, deriv_id] at hρ
+  have hρ := deriv_mul_deriv_eq_one_of_eventually_leftInverse (f := R) (g := w) hwR
+    hwa.differentiableAt hR.differentiableAt
   have hD₁ := deriv_comp x hGa.differentiableAt hR.differentiableAt
   have hxz : w z = x := hwR.self_of_nhds
   have hode := ordinaryHypergeometric_gaussEquation_of_norm_lt_one (1 / 3 : ℂ) (2 / 3) 1
@@ -261,7 +262,7 @@ private theorem gaussEquation_ramanujan_comp {R : ℂ → ℂ} {x : ℂ} (hR : A
   generalize deriv (deriv (₂F₁ (1 / 3 : ℂ) (2 / 3) 1)) (z ^ 3) = F₂ at key hode ⊢
   generalize deriv (₂F₁ (1 / 3 : ℂ) (2 / 3) 1) (z ^ 3) = F₁ at key hode ⊢
   generalize ₂F₁ (1 / 3 : ℂ) (2 / 3) 1 (z ^ 3) = F₀ at key hode ⊢
-  obtain rfl := eq_one_div_of_mul_eq_one_right hρ.symm
+  obtain rfl := eq_one_div_of_mul_eq_one_right hρ
   linear_combination (norm := skip) (1 - ((1 - z) / (1 + 2 * z)) ^ 3) *
       ((1 - z) / (1 + 2 * z)) ^ 3 / (9 * (1 - z) ^ 2 / (1 + 2 * z) ^ 4) ^ 2 * key +
     z ^ 2 * (1 + 2 * z) ^ 3 / (1 - z) ^ 2 * hode

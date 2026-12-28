@@ -58,7 +58,11 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   `TauCeti.eq_of_expGauge_sub_expGauge_mem_baseChange` and
   `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous three statements after
   extension of scalars to a differential algebra.
-* `TauCeti.map_expGauge_of_mem_baseChange`: naturality in the differential algebra.
+* `TauCeti.exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero`: for a filtration with a full
+  layer, if for `i < 0` every element of layer `i` is moved into layer `i + 1` by adding `⁅y, a⁆`
+  for some `y` in layer `i + 1`, then infinitesimal gauge transformations with
+  coefficients in an ideal of `B` stable under `δ` move all perturbations with coefficients in this
+  ideal into layer `0`.
 
 ## References
 
@@ -305,24 +309,6 @@ section BaseChange
 variable {K 𝔤 : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   {F : LieFiltration ℤ K 𝔤} {d : ℤ} {f : 𝔤}
 
-omit [Algebra ℚ K] in
-/-- If `z ↦ ⁅z, f⁆` is injective from `p` to `𝔤 ⧸ V`, then it stays so after extension of scalars to
-a flat algebra. -/
-private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
-    (h : ∀ y ∈ p, ⁅y, f⁆ ∈ V → y = 0) {B : Type*} [CommRing B] [Algebra K B] [Module.Flat K B]
-    {y : B ⊗[K] 𝔤} (hy : y ∈ p.baseChange B) (hyV : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B) :
-    y = 0 := by
-  have hbot : p ⊓ V.comap (LieModule.toEnd K 𝔤 𝔤 f) = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun z hz ↦ h z hz.1 ?_
-    rw [← lie_skew, neg_mem_iff]
-    simpa using hz.2
-  have hy' : y ∈ (p ⊓ V.comap (LieModule.toEnd K 𝔤 𝔤 f)).baseChange B := by
-    rw [Submodule.baseChange_inf_of_flat, Submodule.baseChange_comap, Submodule.mem_inf,
-      Submodule.mem_comap, ← LieModule.toEnd_baseChange, LieModule.toEnd_apply_apply]
-    rw [← lie_skew, neg_mem_iff] at hyV
-    exact ⟨hy, hyV⟩
-  rwa [hbot, Submodule.baseChange_bot, Submodule.mem_bot] at hy'
-
 /-- For `x` in the extension of layer `d ≥ 0`, the gauge transformation by `exp x` preserves the set
 of connections `δ + a` with `a - f` in the extension of layer `0`, in both directions. -/
 theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.layer (-d))
@@ -336,6 +322,58 @@ theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.
     exact Lie.Derivation.ofDerivation_mem_baseChange δ hx
   · rw [LieFiltration.baseChange_layer]
     exact Submodule.tmul_mem_baseChange_of_mem _ hf
+
+omit [Algebra ℚ K] in
+/-- **Infinitesimal gauge transformations move small perturbations into layer `0`.** Let `F` be a
+filtration of `𝔤` with a full layer, and let `δ` be a derivation of a commutative `K`-algebra `B`
+which preserves the ideal `J`. Suppose that `a` in `B ⊗ 𝔤` is such that, for `i < 0`, every `x` in
+the extension of layer `i` is moved into the extension of layer `i + 1` by adding `⁅y, a⁆` for some
+`y` in the extension of layer `i + 1`. Then every `u` in `J • (B ⊗ 𝔤)` is moved into the extension
+of layer `0` by adding `⁅y, a⁆ - y′` for some `y` in `J • (B ⊗ 𝔤)`, where `y′` is the derivative of
+`y` along `δ`. -/
+theorem exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero {M : ℤ} (hM : F.layer M = ⊤)
+    {B : Type*} [CommRing B] [Algebra K B] (δ : Derivation K B B) {J : Ideal B}
+    (hJ : ∀ b ∈ J, δ b ∈ J) {a : B ⊗[K] 𝔤}
+    (hsurj : ∀ i < 0, ∀ x ∈ (F.layer i).baseChange B, ∃ y ∈ (F.layer (i + 1)).baseChange B,
+      x + ⁅y, a⁆ ∈ (F.layer (i + 1)).baseChange B)
+    {u : B ⊗[K] 𝔤} (hu : u ∈ J • (⊤ : Submodule B (B ⊗[K] 𝔤))) :
+    ∃ y ∈ J • (⊤ : Submodule B (B ⊗[K] 𝔤)),
+      u + (⁅y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ y) ∈ (F.layer 0).baseChange B := by
+  -- One step: an element of layer `i < 0` is moved into layer `i + 1`.
+  have hstep {i : ℤ} (hi : i < 0) {u : B ⊗[K] 𝔤} (hu : u ∈ J • (F.layer i).baseChange B) :
+      ∃ y ∈ J • (⊤ : Submodule B (B ⊗[K] 𝔤)),
+        u + (⁅y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ y) ∈ J • (F.layer (i + 1)).baseChange B := by
+    induction hu using Submodule.smul_induction_on' with
+    | smul j hj x hx =>
+      obtain ⟨y, hy, hxy⟩ := hsurj i hi x hx
+      refine ⟨j • y, Submodule.smul_mem_smul hj Submodule.mem_top, ?_⟩
+      have h : j • x + (⁅j • y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ (j • y)) =
+          j • (x + ⁅y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ y) - δ j • y := by
+        rw [Lie.Derivation.ofDerivation_leibniz, smul_lie]
+        module
+      rw [h]
+      exact sub_mem (Submodule.smul_mem_smul hj (sub_mem hxy
+        (Lie.Derivation.ofDerivation_mem_baseChange δ hy))) (Submodule.smul_mem_smul (hJ j hj) hy)
+    | add u _ v _ hu hv =>
+      obtain ⟨y, hy, hyu⟩ := hu
+      obtain ⟨z, hz, hzv⟩ := hv
+      refine ⟨y + z, add_mem hy hz, ?_⟩
+      convert add_mem hyu hzv using 1
+      rw [add_lie, map_add, add_sub_add_comm, add_add_add_comm]
+  -- Iterate the step, from a layer that is everything up to layer `0`.
+  have key (n : ℕ) : ∀ u ∈ J • (F.layer (-n)).baseChange B, ∃ y ∈ J • (⊤ : Submodule B (B ⊗[K] 𝔤)),
+      u + (⁅y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ y) ∈ (F.layer 0).baseChange B := by
+    induction n with
+    | zero => exact fun u hu ↦ ⟨0, zero_mem _, by simpa using Submodule.smul_le_right hu⟩
+    | succ n ih =>
+      intro u hu
+      obtain ⟨y, hy, hyu⟩ := hstep (by omega) hu
+      obtain ⟨z, hz, hzu⟩ := ih _ (by simpa using hyu)
+      refine ⟨y + z, add_mem hy hz, ?_⟩
+      rwa [add_lie, map_add, add_sub_add_comm, ← add_assoc]
+  refine key M.natAbs u ?_
+  rwa [← F.baseChange_layer B, F.baseChange_layer_eq_top B
+    (top_le_iff.1 (hM.ge.trans (F.antitone (by omega))))]
 
 omit [Algebra ℚ K] in
 /-- The hypotheses of the slice theorem on the derivation, on `f` and on `V` pass to a flat
@@ -354,7 +392,7 @@ private theorem slice_hypotheses_baseChange (hf : f ∈ F.layer (-d)) {V : Submo
   exact ⟨fun _ _ hx ↦ Lie.Derivation.ofDerivation_mem_baseChange δ hx,
     Submodule.tmul_mem_baseChange_of_mem _ hf,
     fun i hi _ hb ↦ Submodule.exists_mem_baseChange_add_lie_mem (hsurj i hi) hb,
-    fun _ hy hyV ↦ eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV⟩
+    fun _ hy hyV ↦ Submodule.eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV⟩
 
 /-- **Gauge transforms that agree modulo the slice, after extension of scalars.** Let `F`, `f` and
 `V` in a Lie algebra `𝔤` over `K` satisfy the hypotheses of
@@ -394,28 +432,6 @@ theorem existsUnique_mem_baseChange_expGauge_sub_mem {M N : ℤ} (hM : F.layer M
   obtain ⟨hD, hfB, hsurjB, hinjB⟩ := slice_hypotheses_baseChange hf hsurj hinj δ
   exact LieDerivation.existsUnique_mem_layer_expGauge_sub_mem _ (F.baseChange_layer_eq_top B hM)
     (F.baseChange_layer_eq_bot B hN) hD hfB hsurjB hinjB ha
-
-/-- **Naturality in the differential algebra.** A map `g : B → B'` of `K`-algebras with derivations
-carries the gauge transform of `a` by `exp x`, for `x` in the extension of a layer of positive
-index, to the gauge transform of the image of `a` by the exponential of the image of `x`. -/
-theorem map_expGauge_of_mem_baseChange {M N : ℤ} (hM : F.layer M = ⊤) (hN : F.layer N = ⊥)
-    (hd : 0 < d) {B B' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B']
-    {δ : Derivation K B B} {δ' : Derivation K B' B'} (g : B →ₐ[K] B')
-    (hg : ∀ b, δ' (g b) = g (δ b)) {x : B ⊗[K] 𝔤} (hx : x ∈ (F.layer d).baseChange B)
-    (a : B ⊗[K] 𝔤) :
-    LieAlgebra.ExtendScalars.map g LieHom.id ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a) =
-      (Lie.Derivation.ofDerivation 𝔤 δ').expGauge (LieAlgebra.ExtendScalars.map g LieHom.id x)
-        (LieAlgebra.ExtendScalars.map g LieHom.id a) := by
-  have hgx : LieAlgebra.ExtendScalars.map g LieHom.id x ∈ (F.layer d).baseChange B' :=
-    LieAlgebra.ExtendScalars.map_mem_baseChange g (fun _ h ↦ h) hx
-  have hcomm (y : B ⊗[K] 𝔤) : Lie.Derivation.ofDerivation 𝔤 δ'
-        (LieAlgebra.ExtendScalars.map g LieHom.id y) =
-      LieAlgebra.ExtendScalars.map g LieHom.id (Lie.Derivation.ofDerivation 𝔤 δ y) := by
-    induction y with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul b z => simp [hg]
-  exact LieHom.map_expGauge _ (hcomm x) (F.isNilpotent_ad_of_mem_baseChange_layer hd hx hM hN)
-    (F.isNilpotent_ad_of_mem_baseChange_layer hd hgx hM hN) a
 
 end BaseChange
 

@@ -295,7 +295,7 @@ theorem finalHomeomorph_refl : (refl Y).finalHomeomorph = Homeomorph.refl Y := b
 instance : Inhabited (AmbientIsotopy Y) := ⟨refl Y⟩
 
 /-- An ambient isotopy carries any embedding `f` to the embedding `Φ.final ∘ f` through an
-explicit isotopy: at time `t` the embedding is the homeomorphism `Φ t` postcomposed with `f`. -/
+explicit isotopy: at time `t` the embedding is `f` followed by the homeomorphism `Φ t`. -/
 def isotopy {f : C(X, Y)} (hf : IsEmbedding f) : Isotopy f (Φ.final.comp f) where
   toFun := fun p => Φ.toContinuousMap (p.1, f p.2)
   continuous_toFun := by fun_prop

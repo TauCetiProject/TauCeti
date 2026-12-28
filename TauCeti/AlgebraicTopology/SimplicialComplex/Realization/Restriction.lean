@@ -111,8 +111,8 @@ theorem isClosedEmbedding_restrictInclusion_realizationMap :
 
 /-- A point lies in the realized restriction exactly when its support uses only the chosen
 vertices. -/
--- Normalize to support containment before `Set.mem_range` expands the existential.
-@[simp 1100]
+-- Normalize to support containment before the general `mem_range_realizationMap_iff` applies.
+@[simp 1200]
 theorem mem_range_restrictInclusion_realizationMap (x : Realization K) :
     x ∈ range (K.restrictInclusion s).realizationMap ↔ (x.val.support : Set ι) ⊆ s := by
   constructor

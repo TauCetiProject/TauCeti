@@ -28,10 +28,6 @@ namespace TauCeti
 
 noncomputable section
 
-/-- The coordinate coalgebra of a rational torus is cocommutative. -/
-local instance (T : TorusCommHopfAlgCat ℚ) : Coalgebra.IsCocomm ℚ T.obj.obj :=
-  torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
-
 variable (T : TorusCommHopfAlgCat ℚ)
   (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
 
@@ -54,6 +50,10 @@ theorem IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp_of_t
 
 namespace PureDatum
 
+/-- If `G` is commutative, then `X` is a single point. -/
+instance {D : PureDatum} [Coalgebra.IsCocomm ℚ D.G.obj.obj] : Subsingleton D.Point :=
+  ShimuraData.ConjugacyClass.subsingleton_orbit D.X
+
 /-- The pure Shimura datum of a rational torus and an algebraic Deligne torus homomorphism. -/
 -- The underlying point homomorphisms have the given torus as their target.
 @[expose, simps! G X]
@@ -66,11 +66,15 @@ def ofTorus : PureDatum :=
 def ofTorus.point : (ofTorus T h).Point :=
   ofHom.point _ _ _ _ _
 
+/-- The group of a torus datum is commutative. -/
+instance : Coalgebra.IsCocomm ℚ (ofTorus T h).G.obj.obj := by
+  rw [ofTorus_G]
+  infer_instance
+
 /-- The point type of a torus datum has its defining homomorphism as its sole element. -/
 instance : Unique (ofTorus T h).Point where
   default := ofTorus.point T h
-  uniq x := (ShimuraData.ConjugacyClass.subsingleton_orbit
-    (ShimuraData.ConjugacyClass.ofHom h)).elim x _
+  uniq x := Subsingleton.elim x _
 
 /-- The unique point of the torus datum is its defining homomorphism. -/
 @[simp]

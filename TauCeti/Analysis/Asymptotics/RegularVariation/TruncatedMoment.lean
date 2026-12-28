@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Asymptotics.Integration
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -50,7 +51,11 @@ uses. The first and the third are Kallenberg's Lemma 6.19.
 * `TauCeti.tendsto_rpow_mul_setIntegral_Icc_div_truncSecondMoment`: if `L₀` is slowly varying, then
   `x^{2-p} ∫_{[-x, x]} |y|^p dμ / L₀ x → 0` for every `p > 2`.
 * `Filter.Tendsto.truncSecondMoment_div_log`: if `μ` is finite and `x² μ {|y| > x} → c`, then
-  `L₀ x / log x → 2 c`.
+  `L₀ x / log x → 2 c`. Hence `L₀` is slowly varying if `c ≠ 0`
+  (`Filter.Tendsto.isRegularlyVarying_truncSecondMoment`), and `n L₀(a n) / a n² → c` for
+  `a n = √(n log n)` (`Filter.Tendsto.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq`).
+* `Filter.Tendsto.atTop_of_mul_truncSecondMoment_div_sq`: for a measure on `ℤ`, the relation
+  `n L₀(a n) / a n² → v ≠ 0` forces `a n → ∞`.
 * `TauCeti.isRegularlyVarying_truncSecondMoment_map_sub`: if `μ` is a nondegenerate law with
   slowly varying `L₀`, the truncated second moment of the image of `μ` under `y ↦ y - c` is
   slowly varying for every `c`.
@@ -375,6 +380,84 @@ theorem _root_.Filter.Tendsto.truncSecondMoment_div_log [IsFiniteMeasure μ] {c 
   rw [hsub]
   field_simp
   linarith
+
+/-- If `x² μ {|y| > x} → c ≠ 0` for a finite measure `μ`, then `L₀` is slowly varying. For `c = 0`
+this can fail: the zero measure has `L₀ = 0`, which is not eventually positive. -/
+theorem _root_.Filter.Tendsto.isRegularlyVarying_truncSecondMoment [IsFiniteMeasure μ] {c : ℝ}
+    (h : Tendsto (fun x ↦ x ^ 2 * μ.real {y | x < |y|}) atTop (𝓝 c)) (hc : c ≠ 0) :
+    IsRegularlyVarying 0 (truncSecondMoment μ) := by
+  have hc0 : 0 < c := hc.lt_of_le' (ge_of_tendsto' h fun x ↦ by positivity)
+  exact isRegularlyVarying_log.of_tendsto_div h.truncSecondMoment_div_log (by positivity)
+
+/-- **Norming constants for tails of order `x⁻²`.** If `x² μ {|y| > x} → c` for a finite measure
+`μ`, then `a n = √(n log n)` satisfies `n L₀(a n) / a n² → c`. The constant `c` may be `0`. -/
+theorem _root_.Filter.Tendsto.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq [IsFiniteMeasure μ]
+    {c : ℝ} (h : Tendsto (fun x ↦ x ^ 2 * μ.real {y | x < |y|}) atTop (𝓝 c)) :
+    Tendsto (fun n : ℕ ↦ n * truncSecondMoment μ √(n * Real.log n) / √(n * Real.log n) ^ 2) atTop
+      (𝓝 c) := by
+  have ha : Tendsto (fun n : ℕ ↦ √(n * Real.log n)) atTop atTop :=
+    Real.tendsto_sqrt_mul_log_atTop.comp tendsto_natCast_atTop_atTop
+  -- `n L₀(a n) / a n² = (L₀(a n) / log (a n)) (log (a n) / log n) → 2 c / 2`.
+  have hlim := (h.truncSecondMoment_div_log.comp ha).mul
+    (Real.tendsto_log_sqrt_mul_log_div_log.comp tendsto_natCast_atTop_atTop)
+  rw [show 2 * c * (1 / 2) = c by ring] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, ha.eventually_gt_atTop 1] with n hn han
+  simp only [Function.comp_apply]
+  rw [Real.sq_sqrt (mul_nonneg n.cast_nonneg (Real.log_natCast_nonneg n)),
+    div_mul_div_cancel₀ (Real.log_pos han).ne', mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hn.ne')]
+
+/-! ### Norming constants of integer laws -/
+
+/-- The truncated second moments about `m` of a measure on `ℤ`, at levels `x ≤ M`, take finitely
+many values. -/
+private theorem finite_image_truncSecondMoment_map_intCast_sub (ν : Measure ℤ) (m M : ℝ) :
+    (truncSecondMoment (ν.map fun k : ℤ ↦ (k : ℝ) - m) '' Iic M).Finite := by
+  have hg : Measurable fun k : ℤ ↦ (k : ℝ) - m := measurable_of_countable _
+  have hfin : {k : ℤ | (k : ℝ) - m ∈ Icc (-M) M}.Finite := by
+    refine (finite_Icc ⌈m - M⌉ ⌊m + M⌋).subset fun k hk ↦ ?_
+    rw [mem_ofPred_eq, mem_Icc] at hk
+    exact ⟨Int.ceil_le.2 (by linarith), Int.le_floor.2 (by linarith)⟩
+  refine (hfin.finite_subsets.image fun s ↦ ∫ k in s, ((k : ℝ) - m) ^ 2 ∂ν).subset ?_
+  rintro _ ⟨x, hx, rfl⟩
+  refine ⟨{k : ℤ | (k : ℝ) - m ∈ Icc (-x) x}, fun k hk ↦ ?_, ?_⟩
+  · exact Icc_subset_Icc (neg_le_neg hx) hx hk
+  · rw [truncSecondMoment_def, setIntegral_map measurableSet_Icc (by fun_prop) hg.aemeasurable]
+    rfl
+
+/-- **Norming constants of a measure on `ℤ` tend to infinity.** For the truncated second moment `L₀`
+about any `m` of a measure on `ℤ`, the relation `n L₀(a n) / a n² → v ≠ 0` forces `a n → ∞`. The
+measure need not be finite, and `a` is an arbitrary real sequence. -/
+theorem _root_.Filter.Tendsto.atTop_of_mul_truncSecondMoment_div_sq {ν : Measure ℤ}
+    {m v : ℝ} {a : ℕ → ℝ}
+    (hav : Tendsto (fun n : ℕ ↦ n * truncSecondMoment (ν.map fun k : ℤ ↦ (k : ℝ) - m) (a n) /
+      a n ^ 2) atTop (𝓝 v)) (hv : v ≠ 0) : Tendsto a atTop atTop := by
+  replace hv : 0 < v := hv.lt_of_le' <| ge_of_tendsto' hav fun n ↦
+    div_nonneg (mul_nonneg n.cast_nonneg (truncSecondMoment_nonneg _ _)) (sq_nonneg _)
+  -- On bounded levels `L₀` takes finitely many values, so its positive values are bounded below.
+  refine tendsto_atTop.2 fun M ↦ ?_
+  set L := truncSecondMoment (ν.map fun k : ℤ ↦ (k : ℝ) - m)
+  have hfin := (finite_image_truncSecondMoment_map_intCast_sub ν m M).subset
+    (sdiff_subset (t := {0}))
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hfin.isClosed.isOpen_compl 0 (by simp)
+  have hlarge := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_gt_atTop (2 * v * M ^ 2 / ε)
+  filter_upwards [hav.eventually_const_lt hv, hav.eventually_lt_const (by linarith : v < 2 * v),
+    hlarge] with n hpos hlt hn
+  by_contra! hM
+  have ha0 : a n ≠ 0 := fun h ↦ by simp [h] at hpos
+  have hsq : 0 < a n ^ 2 := by positivity
+  have hL0 : L (a n) ≠ 0 := fun h ↦ by simp [h] at hpos
+  have han : 0 ≤ a n := by
+    by_contra! h
+    exact hL0 (truncSecondMoment_of_neg _ h)
+  have hLε : ε ≤ L (a n) := by
+    by_contra! h
+    exact hball (by simpa [abs_of_nonneg (truncSecondMoment_nonneg _ _)] using h)
+      ⟨⟨a n, hM.le, rfl⟩, hL0⟩
+  rw [div_lt_iff₀ hsq] at hlt
+  rw [div_lt_iff₀ hε] at hn
+  have h1 : a n ^ 2 ≤ M ^ 2 := pow_le_pow_left₀ han hM.le 2
+  nlinarith [mul_le_mul_of_nonneg_left hLε (Nat.cast_nonneg (α := ℝ) n)]
 
 /-! ### Translates -/
 

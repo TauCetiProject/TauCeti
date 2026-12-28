@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Symplectization.Basic
-public import TauCeti.Geometry.Manifold.Flow.NormedSpace
-public import TauCeti.Geometry.Manifold.IntegralCurve.Prod
+import TauCeti.Geometry.Manifold.Flow.Prod
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -18,6 +17,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Completion
 public import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
 public import TauCeti.Geometry.Symplectic.Manifold.Gluing
+import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 
 /-!
 # The completion of a Liouville domain glued along its Liouville collar
@@ -239,11 +239,8 @@ theorem isMIntegralCurve_glueInr
         (Φ.glueForm hl hr α β.symplectization hαβ).val)
     (y : ℝ × S) :
     IsMIntegralCurve (fun τ ↦ Φ.toOpenPartialHomeomorph.glueInr (y.1 + τ, y.2)) Z := by
-  have hline : IsMIntegralCurve (fun τ : ℝ ↦ ((y.1 + τ, y.2) : ℝ × S))
-      (prodVectorField (constVectorField (1 : ℝ)) (0 : (s : S) → TangentSpace J s)) := by
-    refine isMIntegralCurve_prodVectorField_iff.2 ⟨?_, isMIntegralCurve_const rfl⟩
-    rw [constVectorField_eq]
-    simpa only [smul_eq_mul, mul_one] using isMIntegralCurve_translation (1 : ℝ) y.1
+  have hline := isMIntegralCurve_prodVectorField_constVectorField_zero (I := J) (1 : ℝ) y
+  simp only [smul_eq_mul, mul_one] at hline
   rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hline ⊢
   exact hline.map_of_mfderiv_eq (fun _ _ ↦ (hr _).mdifferentiableAt (by simp))
     fun τ _ ↦ mfderiv_glueInr_apply_prodVectorField hω hZ _
@@ -304,19 +301,26 @@ private theorem contMDiffAt_extend_glueInr_and_mvfderiv
 
 variable [T2Space Φ.toOpenPartialHomeomorph.glueData.toGlueData.glued] [J.Boundaryless]
 
+omit [J.Boundaryless] in
 /-- **The Liouville flow on the end translates the collar coordinate**:
-`φ_τ (t, s) = (t + τ, s)` on the cylinder `ℝ × S`, read in the glued manifold. -/
+`φ_τ (t, s) = (t + τ, s)` on the cylinder `ℝ × S`, read in the glued manifold. The field is smooth
+there because the canonical map of the cylinder is a local diffeomorphism. -/
 theorem flowOf_glueInr
     (hω : SmoothTwoForm.IsNondegenerate
       (mextDerivₗ (𝓘(ℝ).prod J) 1 (Φ.glueForm hl hr α β.symplectization hαβ)))
     (hZ : RoughForm.interior Z
       (mextDerivₗ (𝓘(ℝ).prod J) 1 (Φ.glueForm hl hr α β.symplectization hαβ)).val =
         (Φ.glueForm hl hr α β.symplectization hαβ).val)
-    (hZs : ContMDiff (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent 1 (T% Z)) (y : ℝ × S) (τ : ℝ) :
+    (y : ℝ × S) (τ : ℝ) :
     flowOf Z τ (Φ.toOpenPartialHomeomorph.glueInr y) =
       Φ.toOpenPartialHomeomorph.glueInr (y.1 + τ, y.2) := by
-  have h := flowOf_eq_of_isMIntegralCurve hZs (isMIntegralCurve_glueInr hω hZ y) τ
-  simpa only [add_zero] using h
+  have hZs (z : ℝ × S) : ContMDiffAt (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent 1
+      (T% Z) (Φ.toOpenPartialHomeomorph.glueInr z) :=
+    (hr z).contMDiffAt_of_related (by simp)
+      (contMDiff_prodVectorField (contMDiff_constVectorField (1 : ℝ))
+        (Bundle.contMDiff_zeroSection ℝ (TangentSpace J)) z)
+      (Eventually.of_forall (mfderiv_glueInr_apply_prodVectorField hω hZ))
+  simpa only [add_zero] using (isMIntegralCurve_glueInr hω hZ y).flowOf_eq (fun _ ↦ hZs _) τ
 
 /-! ### Completeness of the Liouville field -/
 
@@ -349,7 +353,7 @@ theorem isCompleteVectorField_of_interior_glueForm [CompleteSpace F]
   have hτy : flowOf Z τ p = Φ.toOpenPartialHomeomorph.glueInr y := by
     rw [flowOf_apply]
     exact hy.symm
-  rw [← flowOf_neg_flowOf hZs hτ', hτy, flowOf_glueInr hω hZ hZs]
+  rw [← flowOf_neg_flowOf hZs hτ', hτy, flowOf_glueInr hω hZ y]
   exact mem_range_self _
 
 /-! ### The Liouville domain and its completion -/
@@ -409,8 +413,8 @@ theorem isLiouvilleCompletion_glueForm [FiniteDimensional ℝ F] [CompactSpace S
     by_cases hp : p ∈ Φ.toOpenPartialHomeomorph.glueInr '' (Prod.fst ⁻¹' Ioi 0)
     · obtain ⟨y, -, rfl⟩ := hp
       refine ⟨-y.1, ?_⟩
-      rw [flowOf_glueInr hω hZ (hZs.of_le (by simp)), add_neg_cancel, mem_compl_iff,
-        hinj.mem_set_image, mem_preimage, mem_Ioi]
+      rw [flowOf_glueInr hω hZ y, add_neg_cancel,
+        mem_compl_iff, hinj.mem_set_image, mem_preimage, mem_Ioi]
       exact lt_irrefl 0
     · exact ⟨0, by rwa [flowOf_zero]⟩
 

@@ -34,6 +34,10 @@ In particular, on a σ-compact Hausdorff topological group, the scalar function
 continuous-generator step in measurable convolution arguments, without asserting that group
 multiplication itself is measurable for the product Borel σ-algebra.
 
+`MeasureTheory.measurable_indicator_uncurry_of_continuousOn` is the version of the Carathéodory
+theorem for a function of `(x, a)` that is continuous in `x` only on a measurable set `s`, extended
+by zero outside `s`.
+
 The lemmas `OpensMeasurableSpace.of_prod_left` and `OpensMeasurableSpace.of_prod_right` show that
 if the product σ-algebra contains the open sets of `X × Y`, then each factor has measurable open
 sets provided the other factor is nonempty.
@@ -134,6 +138,26 @@ theorem Continuous.measurable_prod_of_sigmaCompact
     (MeasurableEmbedding.id.prodMap
       (MeasurableEmbedding.subtypeVal (hK n).measurableSet)).measurableSet_image'
         (hlocal n hs)
+
+/-- **Carathéodory functions on a set.** Let `s` be a measurable set. If `u x a` is continuous in
+`x ∈ s` for every `a` and measurable in `a` for every `x ∈ s`, then its extension by zero outside
+`s` is jointly measurable. Nothing is assumed about `u x` for `x ∉ s`. -/
+theorem MeasureTheory.measurable_indicator_uncurry_of_continuousOn {X α E : Type*}
+    [TopologicalSpace X] [MetrizableSpace X] [SecondCountableTopology X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [MeasurableSpace α] [TopologicalSpace E] [PseudoMetrizableSpace E]
+    [MeasurableSpace E] [BorelSpace E] [Zero E] {s : Set X} (hs : MeasurableSet s) {u : X → α → E}
+    (hc : ∀ a, ContinuousOn (u · a) s) (hm : ∀ x ∈ s, Measurable (u x)) :
+    Measurable ((s ×ˢ univ).indicator (Function.uncurry u)) := by
+  have hu : Measurable (Function.uncurry fun (x : s) a ↦ u x a) :=
+    measurable_uncurry_of_continuous_of_measurable
+      (fun a ↦ continuousOn_iff_continuous_domRestrict.1 (hc a)) fun x ↦ hm x x.property
+  have hφ : Measurable fun p : ↥(s ×ˢ (univ : Set α)) ↦
+      ((⟨p.val.1, p.property.1⟩ : s), p.val.2) := by fun_prop
+  refine measurable_of_restrict_of_restrict_compl (hs.prod .univ) ?_ ?_
+  · convert hu.comp hφ using 1
+    exact funext fun p ↦ indicator_of_mem p.property _
+  · convert measurable_zero using 1
+    exact funext fun p ↦ indicator_of_notMem p.property _
 
 /-- If the product of two topological spaces, the second nonempty, has the Borel property
 `OpensMeasurableSpace` for the product σ-algebra, so does the first factor: an open set `s` is

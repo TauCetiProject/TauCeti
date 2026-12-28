@@ -58,6 +58,8 @@ maximal facets (`Facet.isAlcove_iff_isMax`).
   walls.
 * `TauCeti.BruhatTits.Facet.exists_isAlcove_le` and `TauCeti.BruhatTits.Facet.isAlcove_iff_isMax`.
 * `TauCeti.BruhatTits.Apartment.IsSpecial.not_isAlcove`: a special point lies in no alcove.
+* `TauCeti.BruhatTits.Apartment.IsSpecial.zero_mem_valueSet`: for a finite crystallographic root
+  system, `0` is a value of the valuation attached to a special point at each indivisible root.
 
 ## Implementation notes
 
@@ -487,6 +489,27 @@ theorem IsSpecial.mem_wall [Nonempty ι] {x : Apartment φ} (hx : x.IsSpecial) :
 theorem IsSpecial.not_isAlcove [Nonempty ι] {x : Apartment φ} (hx : x.IsSpecial) :
     ¬ x.facet.IsAlcove :=
   fun h ↦ Facet.isAlcove_facet_iff.mp h hx.mem_wall
+
+/-- For a finite crystallographic root system, the root subgroup of each indivisible root contains
+an element of value `0` for the valuation attached to a special point `x`. -/
+theorem IsSpecial.zero_mem_valueSet [Finite ι] [P.IsCrystallographic] {x : Apartment φ}
+    (hx : x.IsSpecial) {i : ι} (hi : P.IsIndivisible i) :
+    (0 : ℝ) ∈ x.val.valueSet i := by
+  obtain ⟨α, hα, c, hc, hr⟩ := isSpecial_iff.mp hx i
+  obtain ⟨u, -, hu⟩ := α.exists_mem_rootSubgroup_eq_constant
+  have h0 : x.val α.gradient u = (0 : ℝ) := by
+    rw [x.val_apply, hu, ← WithTop.coe_add, add_comm, ← α.eval_def, AffineRoot.mem_wall_iff.mp hα]
+  rcases P.root_eq_or_eq_two_smul_of_isIndivisible hi hc hr with h | h
+  · exact P.root.injective h ▸ x.val.apply_mem_valueSet h0
+  · -- By (V4) the value at `2 a` is twice the value at `a`.
+    rw [x.val.apply_eq_two_smul i _ h u] at h0
+    refine x.val.apply_mem_valueSet (u := ⟨u, D.le_of_root_eq_two_smul i _ h u.property⟩) ?_
+    generalize x.val i _ = w at h0
+    induction w with
+    | top => simp [two_nsmul] at h0
+    | coe w =>
+      norm_cast at h0 ⊢
+      simpa using h0
 
 /-- With no roots, every point is special. -/
 theorem isSpecial_of_isEmpty [IsEmpty ι] (x : Apartment φ) : x.IsSpecial :=

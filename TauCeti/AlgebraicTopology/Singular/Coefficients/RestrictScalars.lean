@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Pairing
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 
 /-!
 # Singular chains and homology under a change of coefficient ring
@@ -40,6 +41,9 @@ singular simplices), and the homology comparison from its homology version
   comparison.
 * `TopCat.homologyπ_restrictScalarsHomologyMap`: the homology comparison on the class of a cycle.
 * `TopCat.restrictScalarsHomologyMap_naturality`: the homology comparison is natural in the space.
+* `TauCeti.isIso_singularHomologyMap_iff_of_iso_restrictScalars`: a continuous map induces an
+  isomorphism on homology with coefficients in the `R`-module `S` exactly when it does so with
+  coefficients in the ring `S`.
 
 ## References
 
@@ -53,7 +57,7 @@ noncomputable section
 
 open CategoryTheory Limits MonoidalCategory AlgebraicTopology HomologicalComplex Simplicial
 
-universe w
+universe w u
 
 namespace TopCat
 
@@ -168,3 +172,21 @@ lemma restrictScalarsHomologyMap_naturality {Y : TopCat.{w}} (g : X ⟶ Y) (n : 
       (𝟙_ (ModuleCat.{w} k)) n).inv.naturality g)
 
 end TopCat
+
+namespace TauCeti
+
+/-- Let `R → S` be a ring homomorphism. A continuous map induces an isomorphism on homology with
+coefficients in the `R`-module `S`, or an `R`-module isomorphic to it, if and only if it induces one
+on homology with coefficients in the ring `S`. -/
+theorem isIso_singularHomologyMap_iff_of_iso_restrictScalars {R : Type u} {S : Type w} [Ring R]
+    [Ring S] {φ : R →+* S} {M : ModuleCat.{w} R}
+    (e : M ≅ (ModuleCat.restrictScalars φ).obj (ModuleCat.of S S))
+    {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map f) ↔
+      IsIso (((singularHomologyFunctor (ModuleCat.{w} S) n).obj (ModuleCat.of S S)).map f) := by
+  rw [NatIso.isIso_map_iff ((singularHomologyFunctor (ModuleCat.{w} R) n).mapIso e) f,
+    ← NatIso.isIso_map_iff ((ModuleCat.restrictScalars φ).singularHomologyFunctorObjCompIso
+      (ModuleCat.of S S) n) f]
+  exact isIso_iff_of_reflects_iso _ (ModuleCat.restrictScalars _)
+
+end TauCeti
