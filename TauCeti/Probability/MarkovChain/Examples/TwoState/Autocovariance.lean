@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Probability.MarkovChain.Autocovariance

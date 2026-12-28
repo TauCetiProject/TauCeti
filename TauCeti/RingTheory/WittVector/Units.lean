@@ -51,6 +51,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.sub_coeff_zero`: the zeroth Witt coordinate of `x - y` is `x₀ - y₀`.
 * `WittVector.iterate_verschiebung_coeff_self`: the `n`-th Witt coordinate of `Vⁿ x` is `x₀`.
 * `WittVector.ghostComponent_one`: the first ghost component is `x₀ ^ p + p * x₁`.
+* `WittVector.ghostComponent_iterate_verschiebung`: the ghost components of `V^j x` are `0` below
+  position `j` and `p ^ j` times those of `x`, shifted by `j`, from position `j` on.
 * `WittVector.coeff_frobenius_zero`, `WittVector.mul_coeff_one`: the zeroth Witt coordinate of
   `F x` and the first Witt coordinate of `x y`.
 * `WittVector.mul_coeff_one_charP`: in characteristic `p`, `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁`.
@@ -153,6 +155,25 @@ theorem add_verschiebung_coeff_one (y z : 𝕎 R) :
 theorem ghostComponent_one (x : 𝕎 R) :
     ghostComponent 1 x = x.coeff 0 ^ p + p * x.coeff 1 := by
   simp [ghostComponent_apply, add_comm]
+
+/-- The ghost components of an iterated Verschiebung: `V^j x` has ghost component `p ^ j` times the
+`(m - j)`th ghost component of `x` in positions `m ≥ j`, and `0` below. -/
+theorem ghostComponent_iterate_verschiebung (x : 𝕎 R) (j m : ℕ) :
+    ghostComponent m (verschiebung^[j] x) =
+      if j ≤ m then (p : R) ^ j * ghostComponent (m - j) x else 0 := by
+  induction j generalizing m with
+  | zero => simp
+  | succ j ih =>
+    rw [Function.iterate_succ_apply']
+    cases m with
+    | zero => simp [ghostComponent_zero_verschiebung]
+    | succ m =>
+      rw [ghostComponent_verschiebung, ih]
+      split_ifs with hjm hjm' hjm'
+      · rw [pow_succ', mul_assoc, Nat.add_sub_add_right]
+      · omega
+      · omega
+      · rw [mul_zero]
 
 /-- The zeroth Witt coordinate of `F x` is `x₀ ^ p + p x₁`, the first ghost component of `x`. -/
 theorem coeff_frobenius_zero (x : 𝕎 R) :

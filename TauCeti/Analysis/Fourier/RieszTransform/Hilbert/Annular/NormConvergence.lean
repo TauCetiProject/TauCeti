@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Norm convergence of annular Hilbert integrals
@@ -191,9 +192,7 @@ theorem exists_hilbertTransform_tendsto_annularIntegralLp
           (Real.pi * t)⁻¹ • f (x - t)) - (H f : ℝ → X)) p volume)
         (𝓝[>] 0 ×ˢ atTop) (𝓝 0) := by
   have h := fourierMultiplierBound_hilbert_two_mul_of_randomBound hA hB hp_top
-  obtain ⟨H, hnorm, hH, _⟩ := exists_fourierMultiplier_extension hp_top
-    (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨H, hnorm, hH, _⟩ := h.exists_continuousLinearMap hp_top
   have hHs (g : 𝓢(ℝ, X)) := fourierMultiplier_apply_schwartz_of_frequency hH g
   simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] at hH hHs
   refine ⟨H, hnorm, hH, fun f ↦ ?_⟩
