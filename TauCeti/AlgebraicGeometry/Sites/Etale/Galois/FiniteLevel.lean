@@ -131,10 +131,13 @@ def smallEtaleFiniteLevelCocone (n : ℕ) : Cocone (smallEtaleFiniteLevelDiagram
         ((genericFiberι k E.val toBase).smallEtaleCoverMapOver (genericFiberι k Ω toBase)
           (genericFiberMap k E.val.val toBase) (genericFiberMap_genericFiberι k _ toBase) F n)
       naturality {E E'} f := by
-        ext x
         have h : E.val.val = E'.val.val.comp (_root_.IntermediateField.inclusion (leOfHom f)) :=
           (_root_.IntermediateField.val_comp_inclusion (leOfHom f)).symm
-        conv_rhs => simp only [h]
+        simp only [smallEtaleFiniteLevelDiagram, Functor.const_obj_obj, Functor.const_obj_map,
+          Category.comp_id, h]
+        ext x
+        simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.coe_comp,
+          Function.comp_apply]
         exact (smallEtaleCoverMapOver_genericFiberMap_comp k toBase _ _ F x).symm }
 
 /-- The vertex of `TauCeti.smallEtaleFiniteLevelCocone` is `Hⁿ(X_Ω, pr⁻¹ F)`. -/
