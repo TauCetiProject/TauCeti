@@ -227,8 +227,8 @@ for the constant coefficient and weight zero for the leading coefficient. -/
 theorem coeffCovariant_firstOrderFactor_of_character (k : ℤ) (g : ℍ → ℂ)
     (hg : MDiff g) (γ : SL(2, ℤ)) (χ : ℂ)
     (hchar : g ∣[k] γ = χ • g) :
-    (firstOrderFactor k g).CoeffCovariant 1 γ := by
-  exact (coeffCovariantOn_univ_iff _ _ _).mp
+    (firstOrderFactor k g).CoeffCovariant 1 γ :=
+  (coeffCovariantOn_univ_iff _ _ _).mp
     (coeffCovariantOn_firstOrderFactor_of_coeff_zero k g γ
       ((Set.eqOn_univ _ _).mpr
         (firstOrderFactor_coeff_zero_slash_of_character k g hg γ χ hchar)))
@@ -238,8 +238,8 @@ theorem coeffCovariantOn_firstOrderFactor_of_character (k : ℤ) {g : ℍ → �
     {U : Set ℍ} (hU : IsOpen U) (hg : MDiff[U] g) (γ : SL(2, ℤ))
     (χ : ℂ) (hχ : χ ≠ 0)
     (hchar : Set.EqOn (g ∣[k] γ) (χ • g) U) :
-    (firstOrderFactor k g).CoeffCovariantOn U 1 γ := by
-  exact coeffCovariantOn_firstOrderFactor_of_coeff_zero k g γ
+    (firstOrderFactor k g).CoeffCovariantOn U 1 γ :=
+  coeffCovariantOn_firstOrderFactor_of_coeff_zero k g γ
     (firstOrderFactor_coeff_zero_slash_eqOn_of_character k hU hg γ χ hχ hchar)
 
 /-- The coefficients of the Darboux factor of `g` are holomorphic on an open set `U` where `g`
@@ -339,8 +339,8 @@ theorem firstOrderFactor_apply_apply_eq_sum {r : ℕ} (L : SerreOperator r) (k :
         ((serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) z -
             serreIter (k + 2 * r : ℤ) 1 g z / g z * L.coeff j z) *
             serreIter k j y z +
-          L.coeff j z * serreIter k ((j : ℕ) + 1) y z) := by
-  exact firstOrderFactor_apply_apply_eqOn_sum L k g y isOpen_univ
+          L.coeff j z * serreIter k ((j : ℕ) + 1) y z) :=
+  firstOrderFactor_apply_apply_eqOn_sum L k g y isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hL j))
     (mdifferentiableOn_univ.mpr hy) (Set.mem_univ z)
 
@@ -399,8 +399,8 @@ theorem serreLeftCompose_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y
 theorem serreLeftCompose_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
     (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) (z : ℍ) :
     (serreLeftCompose L).apply k y z =
-      serreIter (k + 2 * r : ℤ) 1 (fun w ↦ L.apply k y w) z := by
-  exact serreLeftCompose_apply_eqOn L k y isOpen_univ (fun j ↦ mdifferentiableOn_univ.mpr (hL j))
+      serreIter (k + 2 * r : ℤ) 1 (fun w ↦ L.apply k y w) z :=
+  serreLeftCompose_apply_eqOn L k y isOpen_univ (fun j ↦ mdifferentiableOn_univ.mpr (hL j))
     (mdifferentiableOn_univ.mpr hy) (Set.mem_univ z)
 
 /-- Cast the successor-index subtraction used in coefficient weights. -/
@@ -462,8 +462,8 @@ the operator order by one. -/
 theorem coeffCovariant_serreLeftCompose {r : ℕ} (L : SerreOperator r)
     (hL : ∀ j, MDiff (L.coeff j)) (γ : SL(2, ℤ))
     (hcov : L.CoeffCovariant (r : ℤ) γ) :
-    (serreLeftCompose L).CoeffCovariant ((r + 1 : ℕ) : ℤ) γ := by
-  exact (coeffCovariantOn_univ_iff _ _ _).mp
+    (serreLeftCompose L).CoeffCovariant ((r + 1 : ℕ) : ℤ) γ :=
+  (coeffCovariantOn_univ_iff _ _ _).mp
     (coeffCovariantOn_serreLeftCompose L isOpen_univ
       (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) γ
       ((coeffCovariantOn_univ_iff _ _ _).mpr hcov))
@@ -484,11 +484,9 @@ theorem mdifferentiableOn_coeff_serreLeftCompose {r : ℕ} (L : SerreOperator r)
 
 /-- Pure left Serre composition preserves holomorphic coefficients. -/
 theorem mdifferentiable_coeff_serreLeftCompose {r : ℕ} (L : SerreOperator r)
-    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((serreLeftCompose L).coeff j) := by
-  intro j
-  rw [← mdifferentiableOn_univ]
-  exact mdifferentiableOn_coeff_serreLeftCompose L isOpen_univ
-    (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) j
+    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((serreLeftCompose L).coeff j) := fun j ↦ mdifferentiableOn_univ.mp
+  (mdifferentiableOn_coeff_serreLeftCompose L isOpen_univ
+    (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) j)
 
 /-- Pure left composition preserves coefficientwise equality on an open subdomain. -/
 theorem serreLeftCompose_coeff_eqOn {r : ℕ} (L M : SerreOperator r)
@@ -530,11 +528,9 @@ theorem mdifferentiableOn_coeff_orderCast {r s : ℕ} (h : r = s) (L : SerreOper
 
 /-- Transporting formal order preserves coefficient holomorphy. -/
 theorem mdifferentiable_coeff_orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((orderCast h L).coeff j) := by
-  intro j
-  rw [← mdifferentiableOn_univ]
-  exact mdifferentiableOn_coeff_orderCast h L
-    (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) j
+    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((orderCast h L).coeff j) := fun j ↦ mdifferentiableOn_univ.mp
+  (mdifferentiableOn_coeff_orderCast h L
+    (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) j)
 
 theorem orderCast_coeff_last {r s : ℕ} (h : r = s) (L : SerreOperator r) :
     (orderCast h L).coeff (Fin.last s) = L.coeff (Fin.last r) := by
@@ -604,11 +600,9 @@ theorem mdifferentiableOn_coeff_serreLeftIterate {r : ℕ} (L : SerreOperator r)
 /-- Every coefficient of an iterated pure left composition remains holomorphic. -/
 theorem mdifferentiable_coeff_serreLeftIterate {r : ℕ} (L : SerreOperator r)
     (hL : ∀ j, MDiff (L.coeff j)) :
-    ∀ n j, MDiff ((serreLeftIterate L n).coeff j) := by
-  intro n j
-  rw [← mdifferentiableOn_univ]
-  exact mdifferentiableOn_coeff_serreLeftIterate L isOpen_univ
-    (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) n j
+    ∀ n j, MDiff ((serreLeftIterate L n).coeff j) := fun n j ↦ mdifferentiableOn_univ.mp
+  (mdifferentiableOn_coeff_serreLeftIterate L isOpen_univ
+    (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) n j)
 
 /-- Iterated pure left composition preserves coefficient weights on an open domain. -/
 theorem coeffCovariantOn_serreLeftIterate {r : ℕ} (L : SerreOperator r)
@@ -695,10 +689,7 @@ theorem serreLeftIterate_coeff_last {r : ℕ} (L : SerreOperator r) :
   | zero => simp [serreLeftIterate, orderCast]
   | succ n ih =>
       rw [serreLeftIterate_succ]
-      have hidx : Fin.last (r + (n + 1)) = Fin.last ((r + n) + 1) := by
-        apply Fin.ext
-        simp only [Fin.val_last]
-        omega
+      have hidx : Fin.last (r + (n + 1)) = Fin.last ((r + n) + 1) := Fin.ext (by simp only [Fin.val_last]; omega)
       rw [hidx, serreLeftCompose_coeff_last, ih]
 
 /-- Iterated pure left composition preserves monicity. -/
@@ -778,10 +769,7 @@ theorem raiseOrderIterate_coeff {r : ℕ} (L : SerreOperator r) : ∀ n
       · rw [raiseOrderIterate_succ]
         -- Identify the definitionally equal successor-index presentations before rewriting.
         have hidx :
-            (Fin.last (r + (n + 1)) : Fin ((r + n) + 2)) = Fin.last ((r + n) + 1) := by
-          apply Fin.ext
-          simp only [Fin.val_last]
-          omega
+            (Fin.last (r + (n + 1)) : Fin ((r + n) + 2)) = Fin.last ((r + n) + 1) := Fin.ext (by simp only [Fin.val_last]; omega)
         rw [hidx, raiseOrder_coeff_last]
         have hnot : ¬r + n + 1 < r + 1 := by omega
         simp only [Fin.val_last]
@@ -790,9 +778,7 @@ theorem raiseOrderIterate_coeff {r : ℕ} (L : SerreOperator r) : ∀ n
         -- Identify the definitionally equal successor-index presentations before rewriting.
         have hidx :
             (i.castSucc : Fin (r + (n + 1) + 1)) =
-              (i.castSucc : Fin ((r + n) + 2)) := by
-          apply Fin.ext
-          rfl
+              (i.castSucc : Fin ((r + n) + 2)) := Fin.ext rfl
         rw [hidx, raiseOrder_coeff_castSucc, ih]
         rfl
 
@@ -842,8 +828,8 @@ theorem coeffCovariantOn_raiseOrderIterate {r n : ℕ} (L : SerreOperator r)
 /-- Zero-padding changes only the formal order, not the declared coefficient weights. -/
 theorem coeffCovariant_raiseOrderIterate {r n : ℕ} (L : SerreOperator r) (t : ℤ)
     (γ : SL(2, ℤ)) (hcov : L.CoeffCovariant t γ) :
-    (raiseOrderIterate L n).CoeffCovariant t γ := by
-  exact (coeffCovariantOn_univ_iff _ _ _).mp
+    (raiseOrderIterate L n).CoeffCovariant t γ :=
+  (coeffCovariantOn_univ_iff _ _ _).mp
     (coeffCovariantOn_raiseOrderIterate L t γ ((coeffCovariantOn_univ_iff _ _ _).mpr hcov))
 
 /-- Zero-padding preserves coefficientwise equality on any subdomain. -/
@@ -898,8 +884,8 @@ theorem composeMonomial_apply {r d : ℕ} (R : SerreOperator r) (k : ℤ)
     (a : Fin (d + 1)) (y : ℍ → ℂ) (hR : ∀ j, MDiff (R.coeff j)) (hy : MDiff y)
     (z : ℍ) :
     (composeMonomial R a).apply k y z =
-      serreIter (k + 2 * r : ℤ) a (fun w ↦ R.apply k y w) z := by
-  exact composeMonomial_apply_eqOn R k a y isOpen_univ
+      serreIter (k + 2 * r : ℤ) a (fun w ↦ R.apply k y w) z :=
+  composeMonomial_apply_eqOn R k a y isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) (mdifferentiableOn_univ.mpr hy) (Set.mem_univ z)
 
 /-- Composition-monomial coefficients depend only on the coefficient germs of the right factor. -/
@@ -925,11 +911,9 @@ theorem mdifferentiableOn_coeff_composeMonomial {r d : ℕ} (R : SerreOperator r
 /-- Every coefficient of a padded composition monomial is holomorphic. -/
 theorem mdifferentiable_coeff_composeMonomial {r d : ℕ} (R : SerreOperator r)
     (hR : ∀ j, MDiff (R.coeff j)) (a : Fin (d + 1)) :
-    ∀ j, MDiff ((composeMonomial R a).coeff j) := by
-  intro j
-  rw [← mdifferentiableOn_univ]
-  exact mdifferentiableOn_coeff_composeMonomial R isOpen_univ
-    (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) a j
+    ∀ j, MDiff ((composeMonomial R a).coeff j) := fun j ↦ mdifferentiableOn_univ.mp
+  (mdifferentiableOn_coeff_composeMonomial R isOpen_univ
+    (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) a j)
 
 /-- A padded composition monomial has its declared coefficient weights on an open domain. -/
 theorem coeffCovariantOn_composeMonomial {r d : ℕ} (R : SerreOperator r)
@@ -947,8 +931,8 @@ zero-padding to the common order `r+d` does not alter this weight. -/
 theorem coeffCovariant_composeMonomial {r d : ℕ} (R : SerreOperator r)
     (hR : ∀ j, MDiff (R.coeff j)) (γ : SL(2, ℤ))
     (hcov : R.CoeffCovariant (r : ℤ) γ) (a : Fin (d + 1)) :
-    (composeMonomial R a).CoeffCovariant ((r + (a : ℕ) : ℕ) : ℤ) γ := by
-  exact (coeffCovariantOn_univ_iff _ _ _).mp
+    (composeMonomial R a).CoeffCovariant ((r + (a : ℕ) : ℕ) : ℤ) γ :=
+  (coeffCovariantOn_univ_iff _ _ _).mp
     (coeffCovariantOn_composeMonomial R isOpen_univ
       (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) γ
       ((coeffCovariantOn_univ_iff _ _ _).mpr hcov) a)
