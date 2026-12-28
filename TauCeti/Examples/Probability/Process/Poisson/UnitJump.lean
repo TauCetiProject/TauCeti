@@ -81,8 +81,7 @@ theorem identDistrib_add_sub_of_ae_eq_two_mul
     (hY : ∀ t, (fun ω ↦ 2 * K t ω) =ᵐ[P] Y t) (s t : ℝ≥0) :
     IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P := by
   have h : IdentDistrib (fun ω ↦ 2 * K (s + t) ω - 2 * K s ω) (fun ω ↦ 2 * K t ω) P P := by
-    simpa only [comp_def, ← Nat.mul_sub] using
-      (hK s t).comp (measurable_of_countable fun n : ℕ ↦ 2 * n)
+    simpa only [← Nat.mul_sub] using (hK s t).const_mul 2
   exact (IdentDistrib.of_ae_eq h.aemeasurable_fst ((hY (s + t)).sub (hY s))).symm.trans
     (h.trans (.of_ae_eq h.aemeasurable_snd (hY t)))
 
