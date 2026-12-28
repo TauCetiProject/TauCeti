@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Shift
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Laurent modules of linear relations
@@ -202,37 +203,34 @@ variable {X : Type*} {Y : Type*}
 /-- Transport the Laurent module of a regular quotient along equality of relations. -/
 noncomputable def relRegularLaurentCongr
     {C D : Submodule R (X × X)} (h : C = D) :
-    C.RelRegular ≃ₗ[R[T;T⁻¹]] D.RelRegular := by
-  subst D
-  exact LinearEquiv.refl _ _
+    C.RelRegular ≃ₗ[R[T;T⁻¹]] D.RelRegular :=
+  LinearEquiv.cast (R := R[T;T⁻¹]) (M := fun C : Submodule R (X × X) ↦ C.RelRegular) h
 
 @[simp]
 theorem relRegularLaurentCongr_apply {C D : Submodule R (X × X)} (h : C = D)
     (x : C.RelRegular) : relRegularLaurentCongr h x = relRegularCongr h x := by
   subst D
-  rw [relRegularCongr_refl]
+  rw [relRegularLaurentCongr, LinearEquiv.cast_refl, relRegularCongr_refl]
   rfl
 
 /-- Transport along reflexivity is the identity on the Laurent module. -/
 @[simp]
 theorem relRegularLaurentCongr_refl (C : Submodule R (X × X)) :
-    relRegularLaurentCongr (rfl : C = C) = LinearEquiv.refl R[T;T⁻¹] C.RelRegular := (rfl)
+    relRegularLaurentCongr (rfl : C = C) = LinearEquiv.refl R[T;T⁻¹] C.RelRegular :=
+  LinearEquiv.cast_refl (R := R[T;T⁻¹]) (M := fun C : Submodule R (X × X) ↦ C.RelRegular) rfl
 
 /-- Successive transports agree with transport along the composite equality. -/
 @[simp]
 theorem relRegularLaurentCongr_trans {C D E : Submodule R (X × X)} (h : C = D) (h' : D = E) :
     (relRegularLaurentCongr h).trans (relRegularLaurentCongr h') =
-      relRegularLaurentCongr (h.trans h') := by
-  subst D
-  subst E
-  rfl
+      relRegularLaurentCongr (h.trans h') :=
+  LinearEquiv.cast_trans (R := R[T;T⁻¹]) (M := fun C : Submodule R (X × X) ↦ C.RelRegular) h h'
 
 /-- Reversing the equality reverses transport of the Laurent module. -/
 @[simp]
 theorem relRegularLaurentCongr_symm {C D : Submodule R (X × X)} (h : C = D) :
-    (relRegularLaurentCongr h).symm = relRegularLaurentCongr h.symm := by
-  subst D
-  rfl
+    (relRegularLaurentCongr h).symm = relRegularLaurentCongr h.symm :=
+  LinearEquiv.cast_symm (R := R[T;T⁻¹]) (M := fun C : Submodule R (X × X) ↦ C.RelRegular) h
 
 /-- Transport commutes with the map on regular quotients. -/
 theorem relRegularLaurentCongr_relRegularLaurentMap
