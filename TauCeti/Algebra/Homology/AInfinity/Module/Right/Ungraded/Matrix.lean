@@ -88,8 +88,9 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
 * `TauCeti.ungradedMatrixAct_eq_zero_of_window`: path sums that vanish along a window of the
   matrices vanish.
 * `TauCeti.ungradedMatrixAct_prod_apply`: path sums over a product are iterated path sums.
-* `TauCeti.map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero`: if the path sums along `n` copies of a
-  matrix vanish, so does its `n`-th power over the tensor algebra.
+* `TauCeti.map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero` and
+  `TauCeti.ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero`: the path sums along `n` copies of a
+  matrix vanish exactly when its `n`-th power over the tensor algebra does.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective` and
   `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective_of_forall_notMem_range`: the
   matrix operations restrict along an embedding whose range no path enters, respectively leaves.
@@ -178,6 +179,19 @@ theorem ungradedMatrixAct_apply_eq_sum_apply (n : ℕ)
     rw [ite_eq_right fun h => ha h.1.symm, LinearMap.zero_apply]]
   simp only [true_and]
   split_ifs <;> rfl
+
+/-- The `z`-component of the path sum of `f` at `F₁, …, Fₙ`, on the row vector with entry `φ` at
+`x₀` and zeros elsewhere, is the sum over the paths `x₀ → ⋯ → xₙ = z` starting at `x₀` of
+`f(F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)(φ)`. -/
+theorem ungradedMatrixAct_single_apply (n : ℕ)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (F : Fin n → Matrix X X A) (x₀ : X) (φ : M) (z : X) :
+    ungradedMatrixAct X n f F (Pi.single x₀ φ) z = ∑ x : Fin (n + 1) → X,
+      if x 0 = x₀ ∧ x (Fin.last n) = z then f (fun l => F l (x l.castSucc) (x l.succ)) φ
+      else 0 := by
+  rw [ungradedMatrixAct_apply]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  by_cases hx0 : x 0 = x₀ <;> simp [hx0]
 
 /-- **Composing path sums.** The `z`-component of the path sum of `g` at `G₁, …, Gⱼ` applied to
 the path sum of `f` at `F₁, …, Fᵢ` and `φ` is the sum over the paths `w₀ → ⋯ → wᵢ₊ⱼ = z` of
@@ -418,6 +432,21 @@ theorem map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero {Γ : Matrix X X A} {n :
   refine (Finset.sum_congr rfl fun r _ => ?_).trans h'
   by_cases h₀ : r 0 = x <;> simp [h₀]
 
+variable {X} in
+/-- **Path sums along nilpotent matrices vanish.** If the `n`-th power of `Γ` with its entries read
+in the tensor algebra vanishes, so do the path sums along `n` copies of `Γ` of every multilinear map
+in `n` variables. This is the converse of
+`TauCeti.map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero`. -/
+theorem ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero {Γ : Matrix X X A} {n : ℕ}
+    (hΓ : Γ.map (TensorAlgebra.ι R) ^ n = 0)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) :
+    (ungradedMatrixAct X n f fun _ => Γ) = 0 := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [ungradedMatrixAct_apply_eq_sum_apply]
+  refine Finset.sum_eq_zero fun a _ => ?_
+  rw [← Finset.sum_filter, Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero hΓ,
+    LinearMap.zero_apply]
+
 end MatrixPath
 
 /-! ### Path sums along block upper-triangular matrices -/
@@ -647,10 +676,8 @@ concentrated at `x₀`, is the sum over the paths `x₀ → ⋯ → xₙ = z` of
 theorem matrixAct_single_apply (n : ℕ) (F : Fin n → Matrix X X A) (x₀ : X) (φ : M) (z : X) :
     Mm.matrixAct X n F (Pi.single x₀ φ) z = ∑ x : Fin (n + 1) → X,
       if x 0 = x₀ ∧ x (Fin.last n) = z then Mm.act n (fun l => F l (x l.castSucc) (x l.succ)) φ
-      else 0 := by
-  rw [matrixAct_apply]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  by_cases hx0 : x 0 = x₀ <;> simp [hx0]
+      else 0 :=
+  ungradedMatrixAct_single_apply X n (Mm.act n) F x₀ φ z
 
 /-- If the operation `m_{n+1}` of `M` vanishes, so does that of the matrix module. -/
 theorem matrixAct_eq_zero_of_act_eq_zero {n : ℕ} (h : Mm.act n = 0) : Mm.matrixAct X n = 0 := by
