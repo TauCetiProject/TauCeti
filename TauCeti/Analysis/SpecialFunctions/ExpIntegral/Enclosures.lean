@@ -12,13 +12,13 @@ import TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries
 import TauCeti.NumberTheory.Harmonic.EulerMascheroni
 
 /-!
-# Numerical enclosures and the real zero of the exponential integral `Ei`
+# Numerical enclosures of the exponential integral `Ei` and its real zero
 
-The exponential integral `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)` has exactly one real zero `x₀`,
-and it is positive. This file proves this and the ten-digit enclosures
-`0.3725074107 < x₀ < 0.3725074108` (DLMF 6.13.1) and `1.8951178163 < Ei(1) < 1.8951178164`. Hence
-`Ei` is negative on `(−∞, 0)` and on `(0, x₀)` and positive on `(x₀, ∞)`. The value `Ei(0) = γ` is
-junk and is not `0`, so the statements about zeros need no hypothesis `x ≠ 0`.
+The exponential integral `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)` has exactly one positive zero
+`x₀` (`TauCeti.Real.existsUnique_expIntegralEi_eq_zero`). This file proves the ten-digit enclosures
+`0.3725074107 < x₀ < 0.3725074108` (DLMF 6.13.1) and `1.8951178163 < Ei(1) < 1.8951178164`. The
+first holds for every real zero of `Ei`, so `x₀` is the only one. The value `Ei(0) = γ` is junk and
+is not `0`, so the statement about zeros needs no hypothesis `x ≠ 0`.
 
 The enclosures evaluate partial sums of the series with twelve decimals of Euler's constant
 (`TauCeti.eulerMascheroniConstant_gt_d12`, `TauCeti.eulerMascheroniConstant_lt_d12`) and interval
@@ -29,7 +29,6 @@ arithmetic for the logarithm. The value `li(2) = Ei(ln 2)` is enclosed in
 
 * `TauCeti.Real.expIntegralEi_one_gt_d10`, `TauCeti.Real.expIntegralEi_one_lt_d10`:
   `1.8951178163 < Ei(1) < 1.8951178164`.
-* `TauCeti.Real.existsUnique_expIntegralEi_eq_zero`: `Ei` has exactly one positive zero.
 * `TauCeti.Real.mem_Ioo_of_expIntegralEi_eq_zero`: every real zero of `Ei` lies in
   `(0.3725074107, 0.3725074108)`.
 * `TauCeti.Real.expIntegralEi_neg_of_le`, `TauCeti.Real.expIntegralEi_pos_of_le`: `Ei(x) < 0` for
@@ -104,7 +103,8 @@ theorem expIntegralEi_pos_of_le {x : ℝ} (hx : 0.3725074108 ≤ x) : 0 < expInt
   exact expIntegralEi_upper_endpoint_pos.trans_le
     (strictMonoOn_expIntegralEi.monotoneOn h0 (h0.trans_le hx) hx)
 
-/-- **DLMF 6.13.1**: every real zero of `Ei` lies in `(0.3725074107, 0.3725074108)`. -/
+/-- **DLMF 6.13.1**: every real zero of `Ei` lies in `(0.3725074107, 0.3725074108)`. Such a zero
+exists and is unique by `TauCeti.Real.existsUnique_expIntegralEi_eq_zero`. -/
 theorem mem_Ioo_of_expIntegralEi_eq_zero {x : ℝ} (hx : expIntegralEi x = 0) :
     x ∈ Ioo (0.3725074107 : ℝ) 0.3725074108 := by
   have hx0 : x ≠ 0 := by
@@ -116,17 +116,5 @@ theorem mem_Ioo_of_expIntegralEi_eq_zero {x : ℝ} (hx : expIntegralEi x = 0) :
     exact (expIntegralEi_neg_of_le hx0 h).ne hx
   · by_contra! h
     exact (expIntegralEi_pos_of_le h).ne' hx
-
-/-- `Ei` has exactly one positive zero. By `TauCeti.Real.mem_Ioo_of_expIntegralEi_eq_zero` it is the
-only real zero of `Ei`, and it lies in `(0.3725074107, 0.3725074108)`. -/
-theorem existsUnique_expIntegralEi_eq_zero : ∃! x : ℝ, 0 < x ∧ expIntegralEi x = 0 := by
-  have hc : ContinuousOn expIntegralEi (Icc 0.3725074107 0.3725074108) :=
-    continuousOn_expIntegralEi.mono fun x hx ↦
-      ((by norm_num : (0 : ℝ) < 0.3725074107).trans_le hx.1).ne'
-  obtain ⟨x, hx, hx0⟩ := intermediate_value_Icc (by norm_num) hc
-    ⟨expIntegralEi_lower_endpoint_neg.le, expIntegralEi_upper_endpoint_pos.le⟩
-  have hpos : 0 < x := (by norm_num : (0 : ℝ) < 0.3725074107).trans_le hx.1
-  exact ⟨x, ⟨hpos, hx0⟩, fun y hy ↦
-    strictMonoOn_expIntegralEi.injOn hy.1 hpos (hy.2.trans hx0.symm)⟩
 
 end TauCeti.Real

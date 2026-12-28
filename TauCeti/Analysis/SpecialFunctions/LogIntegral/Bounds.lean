@@ -23,18 +23,18 @@ import TauCeti.NumberTheory.Harmonic.Remainder
 These bounds translate between the offset logarithmic integral `TauCeti.Real.logIntegral` (`Li`),
 the unoffset logarithmic integral `TauCeti.Real.li`, and explicit `x / log x ^ k` approximations in
 prime-counting estimates. They include the ten-digit enclosure
-`1.0451637801 < li 2 < 1.0451637802` of the constant by which `li` and `Li` differ, and the
-enclosure `0.4679475 ≤ li 2 - γ ≤ 0.4679495`, which does not depend on the Euler–Mascheroni
+`1.0451637801 < li 2 < 1.0451637802` of the constant by which `li` and `Li` differ on `(1, ∞)`, and
+the enclosure `0.4679475 ≤ li 2 - γ ≤ 0.4679495`, which does not depend on the Euler–Mascheroni
 constant `γ`.
 
 * **Asymptotic expansion**: repeated integration by parts gives
   `li x - (x / log x) * ∑ k ∈ range n, k! / log x ^ k = O(x / log x ^ (n + 1))` as `x → ∞`,
   together with `li ~ Li ~ x / log x`.
 * **Numerical enclosures of `li 2 - γ` and `li 2`**: combining the `y = log 2` series enclosure
-  `∑_{n ≥ 1} (log 2)^n / (n * n!) ∈ [0.8344605, 0.8344615]` (via the partial-sum and
+  `∑_{n ≥ 1} (log 2)^n / (n * n!) ∈ [0.8344610357975, 0.8344610357978]` (via the partial-sum and
   geometric-tail bounds in `TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries`) with
-  `log (log 2) ∈ [-0.366513, -0.366512]` yields `0.4679475 ≤ li 2 - γ ≤ 0.4679495`. The same series
-  with more terms, sharper values of `log 2` and `log (log 2)` and twelve decimals of `γ` yields
+  `log (log 2) ∈ [-0.366513, -0.366512]` yields `0.4679475 ≤ li 2 - γ ≤ 0.4679495`. With a
+  sharper value of `log (log 2)` and twelve decimals of `γ` it yields
   `1.0451637801 < li 2 < 1.0451637802`.
 * **Zero localization and Fiori–Kadiri–Swidinsky lower bound for `Li x - x / log x`**: localization
   of the unique zero in `(6.5797, 6.5798)` and `(1, ∞)`, sign bounds away from `(6.5797, 6.5798)`,
@@ -109,25 +109,23 @@ theorem li_isEquivalent_div_log : li ~[atTop] fun x : ℝ ↦ x / log x :=
 
 /-! ### Numerical enclosures of `li 2 - γ` and `li 2` -/
 
-/-- Explicit decimal lower bound `0.8344605 ≤ ∑_{n ≥ 1} (log 2)^n / (n * n!)`. -/
+/-- Explicit decimal lower bound `0.8344610357975 ≤ ∑_{n ≥ 1} (log 2)^n / (n * n!)`. -/
 theorem le_tsum_log_two_pow_div_mul_factorial :
-    (0.8344605 : ℝ) ≤
+    (0.8344610357975 : ℝ) ≤
       ∑' n : ℕ, log 2 ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) := by
-  have hlog : (0.693147 : ℝ) ≤ log 2 := le_trans (by norm_num) log_two_gt_d9.le
-  refine le_trans ?_ (tsum_pow_div_mul_factorial_mono hlog)
-  refine le_trans ?_ (sum_range_le_tsum_pow_div_mul_factorial (y := (0.693147 : ℝ)) (by norm_num) 7)
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]
-  norm_num
+  have hlog : 0.6931471805599 < log 2 := by dyadic_interval +kernel [prec := 60]
+  refine le_trans ?_ (tsum_pow_div_mul_factorial_mono hlog.le)
+  refine le_trans ?_ (sum_range_le_tsum_pow_div_mul_factorial (by norm_num) 13)
+  norm_num [Finset.sum_range_succ, Nat.factorial]
 
-/-- Explicit decimal upper bound `∑_{n ≥ 1} (log 2)^n / (n * n!) ≤ 0.8344615`. -/
+/-- Explicit decimal upper bound `∑_{n ≥ 1} (log 2)^n / (n * n!) ≤ 0.8344610357978`. -/
 theorem tsum_log_two_pow_div_mul_factorial_le :
-    (∑' n : ℕ, log 2 ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ))) ≤ 0.8344615 := by
-  have hlog : log 2 ≤ 0.6931472 := le_trans log_two_lt_d9.le (by norm_num)
-  refine (tsum_pow_div_mul_factorial_mono hlog).trans ?_
-  refine (tsum_pow_div_mul_factorial_le_sum_range_add (y := (0.6931472 : ℝ))
-    (by norm_num) (N := 7) (by norm_num)).trans ?_
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]
-  norm_num
+    (∑' n : ℕ, log 2 ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ))) ≤ 0.8344610357978 := by
+  have hlog : log 2 < 0.69314718056 := by dyadic_interval +kernel [prec := 60]
+  refine (tsum_pow_div_mul_factorial_mono hlog.le).trans ?_
+  refine (tsum_pow_div_mul_factorial_le_sum_range_add (by norm_num) (N := 12)
+    (by norm_num)).trans ?_
+  norm_num [Finset.sum_range_succ, Nat.factorial]
 
 /-- Explicit decimal lower bound `0.4679475 ≤ li 2 - γ`. -/
 theorem le_li_two_sub_eulerMascheroniConstant :
@@ -143,25 +141,15 @@ theorem li_two_sub_eulerMascheroniConstant_le :
 
 /-- A decimal lower bound for `li 2`: `1.0451637801 < li 2`. -/
 theorem li_two_gt_d10 : 1.0451637801 < li 2 := by
-  have hlog : 0.6931471805599 < log 2 := by dyadic_interval +kernel [prec := 60]
   have hloglog : -0.3665129205817 < log (log 2) := by dyadic_interval +kernel [prec := 60]
-  have hsum : 0.8344610357975 <
-      ∑' n : ℕ, (0.6931471805599 : ℝ) ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) :=
-    lt_of_lt_of_le (by norm_num [Finset.sum_range_succ, Nat.factorial])
-      (sum_range_le_tsum_pow_div_mul_factorial (by norm_num) 13)
   rw [li_def]
-  linarith [tsum_pow_div_mul_factorial_mono hlog.le, TauCeti.eulerMascheroniConstant_gt_d12]
+  linarith [le_tsum_log_two_pow_div_mul_factorial, TauCeti.eulerMascheroniConstant_gt_d12]
 
 /-- A decimal upper bound for `li 2`: `li 2 < 1.0451637802`. -/
 theorem li_two_lt_d10 : li 2 < 1.0451637802 := by
-  have hlog : log 2 < 0.69314718056 := by dyadic_interval +kernel [prec := 60]
   have hloglog : log (log 2) < -0.3665129205816 := by dyadic_interval +kernel [prec := 60]
-  have hsum : ∑' n : ℕ, (0.69314718056 : ℝ) ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) <
-      0.8344610357978 :=
-    (tsum_pow_div_mul_factorial_le_sum_range_add (by norm_num) (N := 12) (by norm_num)).trans_lt
-      (by norm_num [Finset.sum_range_succ, Nat.factorial])
   rw [li_def]
-  linarith [tsum_pow_div_mul_factorial_mono hlog.le, TauCeti.eulerMascheroniConstant_lt_d12]
+  linarith [tsum_log_two_pow_div_mul_factorial_le, TauCeti.eulerMascheroniConstant_lt_d12]
 
 /-- **Lower bound for `li` from its series.**  If `0 < L ≤ log x`, then every partial sum of the
 series of `li` at `log x = L` stays below `li x`:

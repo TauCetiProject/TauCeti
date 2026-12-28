@@ -14,8 +14,8 @@ import TauCeti.Analysis.Asymptotics.Sum.Harmonic
 # Twelve decimals of the Euler–Mascheroni constant
 
 This file proves `0.577215664901 < γ < 0.577215664902` for the Euler–Mascheroni constant `γ`. It
-is the precision needed for ten-digit values of functions with `γ` in their expansion at the
-origin, such as the exponential integral `Ei` and the logarithmic integral `li`.
+is the precision needed for ten-digit enclosures of the value `Ei(1)` of the exponential integral
+and the value `li(2)` of the logarithmic integral, whose series formulas contain `γ`.
 
 The Euler–Maclaurin formula `TauCeti.exists_mem_Icc_sum_Ico_inv_eq`, taken up to the term in
 `n⁻⁶`, encloses `γ` between two values that differ by `1 / (252 n⁶)`. At `n = 64` this is less
