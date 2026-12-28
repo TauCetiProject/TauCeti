@@ -224,10 +224,11 @@ theorem mem_complexSobolevH1Zero_iff {u : ComplexSobolevH1 I M} :
   refine iff_of_eq (congrArg (u ∈ closure ·) (Set.ext fun v ↦ ?_))
   constructor
   · rintro ⟨φ, rfl⟩
-    exact ⟨⟨_, mem_domain_initialNegLaplacian_iff.2 ⟨φ, rfl⟩⟩, rfl⟩
+    exact ⟨⟨_, mem_domain_initialNegLaplacian_iff.2 ⟨φ, rfl⟩⟩,
+      (testToComplexSobolevH1_apply φ).symm⟩
   · rintro ⟨⟨_, hx⟩, rfl⟩
     obtain ⟨φ, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hx
-    exact ⟨φ, rfl⟩
+    exact ⟨φ, testToComplexSobolevH1_apply φ⟩
 
 variable (I M) in
 /-- As a space of square-integrable functions, `H¹₀(M)` is the domain of the minimal gradient. -/

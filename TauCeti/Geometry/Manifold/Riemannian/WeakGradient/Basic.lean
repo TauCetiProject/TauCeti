@@ -115,34 +115,46 @@ def vectorFieldToL2 :
         (E := fun x : M ↦ TangentSpace I x) (n := ∞) (p := 2) (μ := riemannianVolume I M)
       exact h c X }
 
+/-- As a function, `vectorFieldToL2 I M` is `LpSection.ofCompactlySupported` for the Riemannian
+volume. -/
+theorem coe_vectorFieldToL2 :
+    haveI := I.secondCountableTopology
+    haveI := ChartedSpace.secondCountable_of_sigmaCompact H M
+    ⇑(vectorFieldToL2 I M) = LpSection.ofCompactlySupported (F := E)
+      (E := fun x : M ↦ TangentSpace I x) (n := ∞) ℝ I 2 (riemannianVolume I M) :=
+  (rfl)
+
 variable {I M}
 
 /-- The class of a compactly supported smooth vector field is almost everywhere equal to it. -/
 theorem coeFn_vectorFieldToL2
     (X : ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x)) :
-    ∀ᵐ x ∂riemannianVolume I M, vectorFieldToL2 I M X x = X.val x :=
+    ∀ᵐ x ∂riemannianVolume I M, vectorFieldToL2 I M X x = X.val x := by
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   have h := LpSection.coeFn_ofCompactlySupported (𝕜 := ℝ) (I := I) (F := E)
     (E := fun x : M ↦ TangentSpace I x) (n := ∞) (p := 2) (μ := riemannianVolume I M)
-  h X
+  rw [coe_vectorFieldToL2]
+  exact h X
 
 /-- The inner product of the classes of two compactly supported smooth vector fields. -/
 theorem inner_vectorFieldToL2
     (X Y : ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x)) :
     ⟪vectorFieldToL2 I M X, vectorFieldToL2 I M Y⟫_ℝ =
-      ∫ x, ⟪X.val x, Y.val x⟫_ℝ ∂riemannianVolume I M :=
+      ∫ x, ⟪X.val x, Y.val x⟫_ℝ ∂riemannianVolume I M := by
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   have h := LpSection.inner_ofCompactlySupported (𝕜 := ℝ) (I := I) (F := E)
     (E := fun x : M ↦ TangentSpace I x) (n := ∞) (μ := riemannianVolume I M)
-  h X Y
+  rw [coe_vectorFieldToL2]
+  exact h X Y
 
 /-- Compactly supported smooth vector fields are dense in `L²(TM)`. -/
-theorem denseRange_vectorFieldToL2 [T2Space M] : DenseRange (vectorFieldToL2 I M) :=
+theorem denseRange_vectorFieldToL2 [T2Space M] : DenseRange (vectorFieldToL2 I M) := by
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
-  LpSection.denseRange_ofCompactlySupported (𝕜 := ℝ) (I := I) (F := E)
+  rw [coe_vectorFieldToL2]
+  exact LpSection.denseRange_ofCompactlySupported (𝕜 := ℝ) (I := I) (F := E)
     (E := fun x : M ↦ TangentSpace I x) (p := 2) (μ := riemannianVolume I M) ENNReal.ofNat_ne_top
 
 /-- The inner product of the class of a compactly supported smooth vector field with an element of
