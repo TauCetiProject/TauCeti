@@ -40,9 +40,11 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   applied to the coefficients.
 * `Polynomial.monicThreeTerm_congr`: `p_n` depends only on `α₀, …, α_{n-1}` and
   `β₁, …, β_{n-1}`.
-* `Polynomial.eq_C_mul_monicThreeTerm_of_X_mul_eq`: over a field, a solution `p` of the
-  recurrence `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}` with constant `p₀ = k₀` and every
-  `a_n ≠ 0` is `p_n = (k₀ / (a₀ ⋯ a_{n-1})) · monicThreeTerm b β n` with `β_k = a_{k-1} c_k`.
+* `Polynomial.C_prod_mul_eq_mul_monicThreeTerm_of_X_mul_eq`: a solution `p` of the recurrence
+  `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}` in degrees below `n` satisfies
+  `a₀ ⋯ a_{n-1} p_n = p₀ · monicThreeTerm b β n` with `β_k = a_{k-1} c_k`.
+* `Polynomial.eq_C_mul_monicThreeTerm_of_X_mul_eq`: over a field, if moreover `p₀ = k₀` is
+  constant and `a_k ≠ 0` for `k < n`, then `p_n = (k₀ / (a₀ ⋯ a_{n-1})) · monicThreeTerm b β n`.
 * `Polynomial.eval_monicThreeTerm_add_two`, `Polynomial.aeval_monicThreeTerm_add_two`: the scalar
   recurrence satisfied by the values `p_n(x)`.
 * `Polynomial.X_mul_monicThreeTerm_zero`, `Polynomial.X_mul_monicThreeTerm_succ`: the recurrence
@@ -223,37 +225,47 @@ theorem monicThreeTerm_congr {α' β' : ℕ → R} {n : ℕ} (hα : ∀ k < n, �
       hβ (n + 1) (by omega) (by omega), ih₀ (fun k hk ↦ hα k (by omega)) fun k hk hkn ↦
         hβ k hk (by omega), ih₁ (fun k hk ↦ hα k (by omega)) fun k hk hkn ↦ hβ k hk (by omega)]
 
-/-- **A three-term recurrence in its second form is a rescaled monic recurrence.** Over a field,
-let `p₀ = k₀` be constant, `x p₀ = a₀ p₁ + b₀ p₀` and
-`x p_{n+1} = a_{n+1} p_{n+2} + b_{n+1} p_{n+1} + c_{n+1} p_n` with every `a_n ≠ 0` (DLMF 18.2.10).
-Then `p_n = (k₀ / (a₀ ⋯ a_{n-1})) · monicThreeTerm b β n` with `β_k = a_{k-1} c_k`. -/
-theorem eq_C_mul_monicThreeTerm_of_X_mul_eq {K : Type*} [Field K] {p : ℕ → K[X]}
-    {a b c : ℕ → K} {k₀ : K} (ha : ∀ n, a n ≠ 0) (hp₀ : p 0 = C k₀)
-    (h₀ : X * p 0 = C (a 0) * p 1 + C (b 0) * p 0)
-    (hrec : ∀ n, X * p (n + 1) =
-      C (a (n + 1)) * p (n + 2) + C (b (n + 1)) * p (n + 1) + C (c (n + 1)) * p n) (n : ℕ) :
-    p n = C (k₀ / ∏ k ∈ range n, a k) * monicThreeTerm b (fun k ↦ a (k - 1) * c k) n := by
+/-- **A three-term recurrence in its second form is a rescaled monic recurrence**, in a
+division-free form. Let `x p₀ = a₀ p₁ + b₀ p₀` (when `0 < n`) and
+`x p_{k+1} = a_{k+1} p_{k+2} + b_{k+1} p_{k+1} + c_{k+1} p_k` for `k + 1 < n` (DLMF 18.2.10).
+Then `a₀ ⋯ a_{n-1} p_n = p₀ · monicThreeTerm b β n` with `β_k = a_{k-1} c_k`. -/
+theorem C_prod_mul_eq_mul_monicThreeTerm_of_X_mul_eq {p : ℕ → R[X]} {a b c : ℕ → R} {n : ℕ}
+    (h₀ : 0 < n → X * p 0 = C (a 0) * p 1 + C (b 0) * p 0)
+    (hrec : ∀ k, k + 1 < n → X * p (k + 1) =
+      C (a (k + 1)) * p (k + 2) + C (b (k + 1)) * p (k + 1) + C (c (k + 1)) * p k) :
+    C (∏ k ∈ range n, a k) * p n = p 0 * monicThreeTerm b (fun k ↦ a (k - 1) * c k) n := by
   induction n using Nat.twoStepInduction with
-  | zero => simp [hp₀]
+  | zero => simp
   | one =>
-    refine mul_left_cancel₀ (C_ne_zero.2 (ha 0)) ?_
-    have e : C (a 0) * C (k₀ / a 0) = C k₀ := by rw [← C_mul, mul_div_cancel₀ _ (ha 0)]
-    rw [hp₀] at h₀
     simp only [range_one, prod_singleton, monicThreeTerm_one]
-    linear_combination -h₀ - (X - C (b 0)) * e
+    linear_combination -h₀ one_pos
   | more n ih₀ ih₁ =>
-    refine mul_left_cancel₀ (C_ne_zero.2 (ha (n + 1))) ?_
-    -- the constants `κ_m = k₀ / (a₀ ⋯ a_{m-1})` satisfy `a_m κ_{m+1} = κ_m`
-    have hκ (m : ℕ) : C (a m) * C (k₀ / ∏ k ∈ range (m + 1), a k) =
-        C (k₀ / ∏ k ∈ range m, a k) := by
-      rw [← C_mul, prod_range_succ, ← div_div, mul_div_cancel₀ _ (ha m)]
-    have h := hrec n
-    rw [ih₀, ih₁] at h
-    rw [monicThreeTerm_add_two, Nat.add_sub_cancel, C_mul]
-    linear_combination -h - (X - C (b (n + 1))) * monicThreeTerm b (fun k ↦ a (k - 1) * c k)
-      (n + 1) * hκ (n + 1) + C (a n) * C (c (n + 1)) *
-        monicThreeTerm b (fun k ↦ a (k - 1) * c k) n * hκ (n + 1) +
-      C (c (n + 1)) * monicThreeTerm b (fun k ↦ a (k - 1) * c k) n * hκ n
+    have h₁ := ih₁ (fun _ ↦ h₀ (by omega)) fun k hk ↦ hrec k (by omega)
+    have h₀' := ih₀ (fun _ ↦ h₀ (by omega)) fun k hk ↦ hrec k (by omega)
+    rw [prod_range_succ, C_mul] at h₁
+    rw [monicThreeTerm_add_two, Nat.add_sub_cancel, prod_range_succ, prod_range_succ, C_mul,
+      C_mul, C_mul]
+    -- multiply the recurrence at `n` by `a₀ ⋯ a_n`, then substitute `a₀ ⋯ a_{m-1} p_m = p₀ Q_m`
+    -- for `Q = monicThreeTerm b β` and `m = n, n + 1`
+    linear_combination -(C (∏ k ∈ range n, a k) * C (a n)) * hrec n (by omega) +
+      (X - C (b (n + 1))) * h₁ - C (a n) * C (c (n + 1)) * h₀'
+
+/-- **A three-term recurrence in its second form is a rescaled monic recurrence.** Over a field,
+let `p₀ = k₀` be constant, `x p₀ = a₀ p₁ + b₀ p₀` (when `0 < n`) and
+`x p_{k+1} = a_{k+1} p_{k+2} + b_{k+1} p_{k+1} + c_{k+1} p_k` for `k + 1 < n` (DLMF 18.2.10), with
+`a_k ≠ 0` for `k < n`. Then `p_n = (k₀ / (a₀ ⋯ a_{n-1})) · monicThreeTerm b β n` with
+`β_k = a_{k-1} c_k`. This is `C_prod_mul_eq_mul_monicThreeTerm_of_X_mul_eq` divided by
+`a₀ ⋯ a_{n-1}`. -/
+theorem eq_C_mul_monicThreeTerm_of_X_mul_eq {K : Type*} [Field K] {p : ℕ → K[X]}
+    {a b c : ℕ → K} {k₀ : K} {n : ℕ} (ha : ∀ k < n, a k ≠ 0) (hp₀ : p 0 = C k₀)
+    (h₀ : 0 < n → X * p 0 = C (a 0) * p 1 + C (b 0) * p 0)
+    (hrec : ∀ k, k + 1 < n → X * p (k + 1) =
+      C (a (k + 1)) * p (k + 2) + C (b (k + 1)) * p (k + 1) + C (c (k + 1)) * p k) :
+    p n = C (k₀ / ∏ k ∈ range n, a k) * monicThreeTerm b (fun k ↦ a (k - 1) * c k) n := by
+  have hprod : ∏ k ∈ range n, a k ≠ 0 := prod_ne_zero_iff.2 fun k hk ↦ ha k (mem_range.1 hk)
+  refine mul_left_cancel₀ (C_ne_zero.2 hprod) ?_
+  rw [C_prod_mul_eq_mul_monicThreeTerm_of_X_mul_eq h₀ hrec, hp₀, ← mul_assoc, ← C_mul,
+    mul_div_cancel₀ _ hprod]
 
 /-! ## Corecursive and associated polynomials -/
 

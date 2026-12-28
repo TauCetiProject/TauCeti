@@ -31,8 +31,11 @@ the basis `(p_n)`; for such a measure `∫ q dμ = L q` for every polynomial `q`
 The theorem holds for the other forms of the recurrence: a system `p` with `p₀` a nonzero constant
 satisfying the second form `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}` (DLMF 18.2.10) with
 `a_n c_{n+1} > 0`, or the first form `p_{n+1} = (A_n x + B_n) p_n - C_n p_{n-1}` (DLMF 18.2.8)
-with `A_n A_{n+1} C_{n+1} > 0`, is an orthogonal system for a probability orthogonality measure;
-a system satisfying the orthonormal form with `p₀ = 1` is its orthonormal system.
+with `A_n A_{n+1} C_{n+1} > 0`, is an orthogonal system for a probability orthogonality measure.
+A system `q` with `q₀ = 1` satisfying the orthonormal form
+`x q_n = a_n q_{n+1} + b_n q_n + a_{n-1} q_{n-1}` (DLMF 18.2.11_8) with every `a_n > 0` is the
+orthonormal system of a probability orthogonality measure. In each case the theorem also names the
+coefficients of the monic recurrence of the measure.
 
 ## Main results
 
@@ -192,18 +195,20 @@ theorem exists_isOrthogonal_of_X_mul_eq {p : ℕ → ℝ[X]} {a b c : ℕ → �
     hmonic⟩
   · exact div_ne_zero hk₀ (prod_ne_zero_iff.2 fun k _ ↦ ha k)
   · rw [hmonic]
-    exact eq_C_mul_monicThreeTerm_of_X_mul_eq ha hp₀ h₀ hrec n
+    exact eq_C_mul_monicThreeTerm_of_X_mul_eq (fun k _ ↦ ha k) hp₀ (fun _ ↦ h₀) fun k _ ↦ hrec k
 
 /-- **Favard's theorem for the first form of the recurrence.** Let `p₀` be a nonzero constant,
 `p₁ = (A₀ x + B₀) p₀` and `p_{n+2} = (A_{n+1} x + B_{n+1}) p_{n+1} - C_{n+1} p_n`
 (DLMF 18.2.8), with `A_n A_{n+1} C_{n+1} > 0` for every `n` (DLMF 18.2.9_5). Then `p` is an
-orthogonal system for a probability orthogonality measure. -/
+orthogonal system for a probability orthogonality measure, whose monic recurrence has the
+coefficients `α_n = -B_n / A_n` and `β_{n+1} = C_{n+1} / (A_n A_{n+1})`. -/
 theorem exists_isOrthogonal_of_eq_mul_sub {p : ℕ → ℝ[X]} {A B C' : ℕ → ℝ} {k₀ : ℝ}
     (hk₀ : k₀ ≠ 0) (hp₀ : p 0 = C k₀) (h₁ : p 1 = (C (A 0) * X + C (B 0)) * p 0)
     (hrec : ∀ n, p (n + 2) =
       (C (A (n + 1)) * X + C (B (n + 1))) * p (n + 1) - C (C' (n + 1)) * p n)
     (hABC : ∀ n, 0 < A n * A (n + 1) * C' (n + 1)) :
-    ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ IsOrthogonalityMeasure μ ∧ IsOrthogonal μ p := by
+    ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ IsOrthogonalityMeasure μ ∧ IsOrthogonal μ p ∧
+      monic μ = monicThreeTerm (fun n ↦ -(B n / A n)) (fun k ↦ (A (k - 1))⁻¹ * (C' k / A k)) := by
   have hA (n : ℕ) : A n ≠ 0 := left_ne_zero_of_mul (left_ne_zero_of_mul (hABC n).ne')
   have hinv (n : ℕ) : C (A n)⁻¹ * C (A n) = 1 := by rw [← C_mul, inv_mul_cancel₀ (hA n), C_1]
   have hdiv (x : ℝ) (n : ℕ) : C (x / A n) = C (A n)⁻¹ * C x := by rw [← C_mul, div_eq_inv_mul]
@@ -219,27 +224,28 @@ theorem exists_isOrthogonal_of_eq_mul_sub {p : ℕ → ℝ[X]} {A B C' : ℕ →
     have hsq : 0 < (A n * A (n + 1)) ^ 2 := sq_pos_of_ne_zero (mul_ne_zero (hA n) (hA (n + 1)))
     convert div_pos (hABC n) hsq using 1
     field_simp
-  obtain ⟨μ, hprob, hμ, hp, -⟩ := exists_isOrthogonal_of_X_mul_eq (a := fun n ↦ (A n)⁻¹)
-    (b := fun n ↦ -(B n / A n)) (c := fun n ↦ C' n / A n) hk₀ hp₀ h₀ hrec' hac
-  exact ⟨μ, hprob, hμ, hp⟩
+  exact exists_isOrthogonal_of_X_mul_eq (a := fun n ↦ (A n)⁻¹) (b := fun n ↦ -(B n / A n))
+    (c := fun n ↦ C' n / A n) hk₀ hp₀ h₀ hrec' hac
 
 /-- **Favard's theorem for the orthonormal form of the recurrence.** Let `a_n > 0` for every `n`,
 `q₀ = 1`, `x q₀ = a₀ q₁ + b₀ q₀` and `x q_{n+1} = a_{n+1} q_{n+2} + b_{n+1} q_{n+1} + a_n q_n`
 (DLMF 18.2.11_8, with `a_n = √β_{n+1}`). Then the `q_n` are the orthonormal polynomials of a
-probability orthogonality measure. -/
+probability orthogonality measure, whose monic recurrence has the coefficients `α_n = b_n` and
+`β_{n+1} = a_n²`. -/
 theorem exists_orthonormal_eq {q : ℕ → ℝ[X]} {a b : ℕ → ℝ} (ha : ∀ n, 0 < a n) (hq₀ : q 0 = 1)
     (h₀ : X * q 0 = C (a 0) * q 1 + C (b 0) * q 0)
     (hrec : ∀ n, X * q (n + 1) =
       C (a (n + 1)) * q (n + 2) + C (b (n + 1)) * q (n + 1) + C (a n) * q n) :
-    ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ IsOrthogonalityMeasure μ ∧ orthonormal μ = q := by
+    ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ IsOrthogonalityMeasure μ ∧ orthonormal μ = q ∧
+      monic μ = monicThreeTerm b (fun k ↦ a (k - 1) * a (k - 1)) := by
   have hβ (n : ℕ) : 0 < (fun k ↦ a (k - 1) * a (k - 1)) (n + 1) := mul_pos (ha n) (ha n)
   obtain ⟨μ, h⟩ := exists_represents_recurrenceFunctional (α := b)
     (β := fun k ↦ a (k - 1) * a (k - 1)) hβ
   obtain ⟨hprob, hμ, hmonic⟩ := (represents_recurrenceFunctional_iff hβ).1 h
-  refine ⟨μ, hprob, hμ, funext fun n ↦ ?_⟩
+  refine ⟨μ, hprob, hμ, funext fun n ↦ ?_, hmonic⟩
   -- `q_n = (a₀ ⋯ a_{n-1})⁻¹ p_n`, and `h_n = L(p_n²) = (a₀ ⋯ a_{n-1})²`
-  have hq := eq_C_mul_monicThreeTerm_of_X_mul_eq (c := fun k ↦ a (k - 1))
-    (fun n ↦ (ha n).ne') (hq₀.trans C_1.symm) h₀ hrec n
+  have hq := eq_C_mul_monicThreeTerm_of_X_mul_eq (c := fun k ↦ a (k - 1)) (n := n)
+    (fun k _ ↦ (ha k).ne') (hq₀.trans C_1.symm) (fun _ ↦ h₀) fun k _ ↦ hrec k
   have hnorm : normSq μ (monic μ) n = (∏ k ∈ range n, a k) ^ 2 := by
     rw [normSq_def, pairing_eq_recurrenceFunctional h, hmonic,
       recurrenceFunctional_monicThreeTerm_mul_self, ← prod_pow]
