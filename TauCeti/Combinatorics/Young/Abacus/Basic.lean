@@ -31,6 +31,8 @@ For `p = 0` there are no moves and the core is the starting diagram. Each remova
   `YoungDiagram.core`.
 * `YoungDiagram.core_eq_iff_card_runnerLevels_eq`: the runner-count criterion for equal cores.
 * `YoungDiagram.core_eq_self_iff`: the diagrams that are their own cores are the terminal ones.
+* `YoungDiagram.core_eq_self_iff_forall_mem_betaSet`: the same condition on the beads.
+* `YoungDiagram.core_eq_self_of_dvd`: a `p`-core has no rim hook of size divisible by `p`.
 * `YoungDiagram.card_eq_card_core_add_mul_weight`: a diagram has `p` times its `p`-weight
   `YoungDiagram.weight p μ` more cells than its `p`-core.
 * `YoungDiagram.RemovesHook.weight_eq_add_one`: each removal lowers the weight by one.
@@ -195,6 +197,29 @@ theorem IsCoreOf.eq_core (h : IsCoreOf p κ μ) : κ = core p μ :=
 /-- A diagram is its own `p`-core exactly when no rim hook of size `p` can be removed. -/
 theorem core_eq_self_iff : core p κ = κ ↔ ∀ ν, ¬ RemovesHook p κ ν :=
   ⟨fun h ↦ h ▸ (isCoreOf_core p κ).terminal, fun h ↦ (IsCoreOf.eq_core ⟨.refl, h⟩).symm⟩
+
+/-- **The abacus of a core**: if `r` covers all rows of `μ`, then `μ` is its own `p`-core exactly
+when every bead of its display has a bead `p` places below it, as long as there is such a place. -/
+theorem core_eq_self_iff_forall_mem_betaSet (hμ : μ.colLen 0 ≤ r) :
+    core p μ = μ ↔ ∀ x, x + p ∈ μ.betaSet r → x ∈ μ.betaSet r := by
+  rw [core_eq_self_iff]
+  refine ⟨fun h x hx ↦ ?_, fun h ν hν ↦ ?_⟩
+  · by_contra hgap
+    obtain ⟨ν, hν, -⟩ := exists_removesHook_of_mem_betaSet hμ hx hgap
+    exact h ν hν
+  · obtain ⟨-, x, hx, hfree, he⟩ := (removesHook_iff_betaSet hμ).mp hν
+    have := h x (he ▸ mem_insert_self ..)
+    grind
+
+/-- **A `p`-core has no rim hook of size divisible by `p`**: it is its own `q`-core for every
+multiple `q` of `p`. -/
+theorem core_eq_self_of_dvd {q : ℕ} (h : core p μ = μ) (hpq : p ∣ q) : core q μ = μ := by
+  obtain ⟨k, rfl⟩ := hpq
+  rw [core_eq_self_iff_forall_mem_betaSet le_rfl] at h ⊢
+  intro x hx
+  induction k with
+  | zero => simpa using hx
+  | succ k ih => exact ih (h _ (by rwa [mul_add_one, ← add_assoc] at hx))
 
 /-- The `p`-core of a `p`-core is itself. -/
 @[simp] theorem core_core (p : ℕ) (μ : YoungDiagram) : core p (core p μ) = core p μ :=
