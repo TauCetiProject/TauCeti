@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Coefficients
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Conjugate
 
 /-!
@@ -95,6 +95,33 @@ variable {Y Y' : Type} [TopologicalSpace Y] [TopologicalSpace Y']
   [∀ p, TopologicalSpace (D' p)] [TopologicalSpace (TotalSpace F' D')] [FiberBundle F' D']
   [VectorBundle ℂ F' D']
 
+/-- The slant products of
+`TauCeti.singularCohomologyMap_singularSlant_firstChernClass_eq_neg_of_conjugateFiberwise`, read in
+the integral cohomology ring, pull back to their negatives. -/
+private theorem singularCohomologyMap_singularCohomologyValueMap_eq_neg_of_conjugateFiberwise
+    {g : C(Y, Y')} {φ : ∀ p : X × Y, D p ≃L⋆[ℂ] D' (p.1, g p.2)}
+    (hφ : Continuous fun v : TotalSpace F D ↦
+      TotalSpace.mk' F' (v.proj.1, g v.proj.2) (φ v.proj v.snd))
+    (u : R ⊗ 𝟙_ (ModuleCat.{0} ℤ) ⟶ ModuleCat.of ℤ (ULift.{0} ℤ)) {p q : ℕ} (h : p + q = 2)
+    (x : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj R).obj (TopCat.of X)) :
+    TopCat.singularCohomologyMap (TopCat.ofHom g) q
+        ((TopCat.of Y').singularCohomologyValueMap ℤ integralCoeffIso.hom q
+          (TopCat.singularSlant ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X) (TopCat.of Y') u p
+            q 2 h x (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+              @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
+                (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of Y') 2)
+              (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
+              (firstChernClass F' D')))) =
+      -((TopCat.of Y).singularCohomologyValueMap ℤ integralCoeffIso.hom q
+          (TopCat.singularSlant ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X) (TopCat.of Y) u p
+            q 2 h x (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+              @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
+                (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of Y) 2)
+              (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
+              (firstChernClass F D)))) := by
+  rw [← TopCat.singularCohomologyValueMap_singularCohomologyMap_apply,
+    singularCohomologyMap_singularSlant_firstChernClass_eq_neg_of_conjugateFiberwise hφ, map_neg]
+
 /-- **A conjugate-linear map of universal lines pulls the cup powers of their slant classes back
 to `(-1)ᵈ` times those of the source.** Let `g : Y → Y'` be covered by fibrewise conjugate-linear
 isomorphisms `φ p : D_(x, y) ≃ D'_(x, g y)`, continuous on total spaces, and read the slant
@@ -124,14 +151,10 @@ theorem singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul_of_conju
             @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
               (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of Y) 2)
             (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
-            (firstChernClass F D)))) d hn := by
-  rw [TopCat.singularCohomologyMap_singularCohomologyPow,
-    ← TopCat.singularCohomologyValueMap_singularCohomologyMap_apply,
-    singularCohomologyMap_singularSlant_firstChernClass_eq_neg_of_conjugateFiberwise hφ, map_neg,
-    TopCat.singularCohomologyPow_neg]
-  -- `singularCohomologyPow_neg` multiplies by `(-1) ^ d` through the `ℤ`-module structure of the
-  -- cohomology module, the statement through `zsmul`.
-  exact int_smul_eq_zsmul _ _ _
+            (firstChernClass F D)))) d hn :=
+  TopCat.singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul
+    (singularCohomologyMap_singularCohomologyValueMap_eq_neg_of_conjugateFiberwise hφ u h x)
+    d hn
 
 /-- **The pairings of the cup powers of conjugate slant classes differ by `(-1)ᵈ`.** In the
 situation of
@@ -165,10 +188,10 @@ theorem singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul_of_conju
               @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
                 (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of Y) 2)
               (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
-              (firstChernClass F D)))) d hn)).hom z := by
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← TopCat.singularKronecker_naturality,
-    singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul_of_conjugateFiberwise
-      hφ, map_zsmul, ModuleCat.hom_zsmul, LinearMap.smul_apply]
+              (firstChernClass F D)))) d hn)).hom z :=
+  TopCat.singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul
+    (singularCohomologyMap_singularCohomologyValueMap_eq_neg_of_conjugateFiberwise hφ u h x)
+    d hn z
 
 end Pullback
 
@@ -221,10 +244,10 @@ theorem degree_smul_singularKronecker_singularCohomologyPow_of_conjugateFiberwis
               @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
                 (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of M) 2)
               (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
-              (firstChernClass F D)))) d hn)).hom (o.fundamentalClassOver hE ℤ) := by
-  rw [← o.singularKronecker_singularCohomologyMap_fundamentalClassOver_eq_degree_smul o' hE ℤ hE',
-    singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul_of_conjugateFiberwise
-      hφ, map_zsmul, ModuleCat.hom_zsmul, LinearMap.smul_apply]
+              (firstChernClass F D)))) d hn)).hom (o.fundamentalClassOver hE ℤ) :=
+  TopCat.smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul
+    (singularCohomologyMap_singularCohomologyValueMap_eq_neg_of_conjugateFiberwise hφ u h x)
+    d hn (o.map_fundamentalClassOver_eq_degree_smul o' hE hE' ℤ g)
 
 /-- **Nonvanishing of point pairings under charge conjugation.** In the situation of
 `TauCeti.degree_smul_singularKronecker_singularCohomologyPow_of_conjugateFiberwise`,
@@ -255,11 +278,10 @@ theorem singularKronecker_singularCohomologyPow_ne_zero_iff_of_conjugateFiberwis
               @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
                 (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of M) 2)
               (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
-              (firstChernClass F D)))) d hn)).hom (o.fundamentalClassOver hE ℤ) ≠ 0 := by
-  -- Both sides of the degree formula are nonzero integer multiples of one of the two pairings.
-  rw [← smul_ne_zero_iff_right hg,
-    degree_smul_singularKronecker_singularCohomologyPow_of_conjugateFiberwise o o' hE hE' hφ u h x
-      d hn, smul_ne_zero_iff_right (pow_ne_zero d (neg_ne_zero.2 one_ne_zero))]
+              (firstChernClass F D)))) d hn)).hom (o.fundamentalClassOver hE ℤ) ≠ 0 :=
+  TopCat.singularKronecker_singularCohomologyPow_ne_zero_iff
+    (singularCohomologyMap_singularCohomologyValueMap_eq_neg_of_conjugateFiberwise hφ u h x)
+    d hn (.of_ne_zero hg) (o.map_fundamentalClassOver_eq_degree_smul o' hE hE' ℤ g)
 
 end Degree
 
