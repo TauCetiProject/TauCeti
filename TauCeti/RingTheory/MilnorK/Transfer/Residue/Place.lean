@@ -102,16 +102,25 @@ theorem degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime [Norm
     (hx : ∀ Q, Q ≠ P' → Q.val.valuation.degreeMilnorResidue (s Q) (hs Q) n x = 0) :
     P.valuation.degreeMilnorResidue t ht n (towerTransfer h (n + 1) x) =
       towerTransfer h' n (P'.val.valuation.degreeMilnorResidue (s P') (hs P') n x) := by
-  have : Module.Finite P.valuation.valuationSubring
-      (integralClosure P.valuation.valuationSubring F') :=
-    P.integers_def ▸ moduleFinite_integralClosure_of_isFunctionField F' P hF
+  classical
   have : Finite {P' : Place k' F' // P'.restrict k F = P} := finite_setOf_restrict_eq k F P
-  exact Valuation.degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime P.valuation
-    (fun P' : {P' : Place k' F' // P'.restrict k F = P} ↦ P'.val.valuation)
-    (fun A hA ↦ by
-      simpa only [integers_def] using
-        existsUnique_restrict_eq_and_integers_eq (k' := k') P
-          (hA.trans P.integers_def.symm))
-    t ht s hs h hp P' h' x hx
+  let := Fintype.ofFinite {P' : Place k' F' // P'.restrict k F = P}
+  -- Generating lists of all the residue fields, with the transfer along `l'` at `P'`.
+  have hex (Q : {P' : Place k' F' // P'.restrict k F = P}) :
+      ∃ (m : List (IsLocalRing.ResidueField Q.val.valuation.valuationSubring))
+        (hm : IntermediateField.adjoin (IsLocalRing.ResidueField P.valuation.valuationSubring)
+          {b | b ∈ m} = ⊤),
+        Q = P' → towerTransfer hm n (Q.val.valuation.degreeMilnorResidue (s Q) (hs Q) n x) =
+          towerTransfer h' n (P'.val.valuation.degreeMilnorResidue (s P') (hs P') n x) := by
+    by_cases hQ : Q = P'
+    · subst hQ
+      exact ⟨l', h', fun _ ↦ rfl⟩
+    · obtain ⟨m, hm⟩ := IntermediateField.fg_top
+        (IsLocalRing.ResidueField P.valuation.valuationSubring)
+        (IsLocalRing.ResidueField Q.val.valuation.valuationSubring)
+      exact ⟨m.toList, by simpa using hm, fun h ↦ absurd h hQ⟩
+  choose m hm hmP using hex
+  rw [degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime hF hp P t ht s hs h hm x,
+    Finset.sum_eq_single P' (fun Q _ hQ ↦ by rw [hx Q hQ, map_zero]) (by simp), hmP P' rfl]
 
 end TauCeti.Place

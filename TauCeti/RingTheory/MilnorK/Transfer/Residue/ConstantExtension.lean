@@ -143,10 +143,8 @@ private theorem degreeMap_degreeMilnorResidue_towerTransfer_eq {P : Place F (Rat
       towerTransfer h' n
         (degreeMap (ε' : _ →+* K') n (Q₀.val.valuation.degreeMilnorResidue s₀ hs₀ n y)) := by
   have := normal_ratFunc hX
-  have hs (Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P}) :
-      ∃ s : (RatFunc E)ˣ, Q.val.valuation.ord (s : RatFunc E) = 1 :=
+  choose s hs using fun Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P} ↦
     Q.val.valuation.surjective_iff_exists_ord_eq_one.1 Q.val.valuation_surjective
-  choose s hs using hs
   -- The transfer of the residue fields along the list corresponding to `l'`.
   have hl : IntermediateField.adjoin (IsLocalRing.ResidueField P.valuation.valuationSubring)
       {b | b ∈ l'.map ε'.symm} = ⊤ := by
@@ -215,15 +213,10 @@ theorem map_ratFuncResidue_towerTransfer_of_finrank_prime
         exact hq'))
   have hx' : degreeMap ((adicOfIrreducibleResidueFieldEquivQuotient hπ').trans e' : _ →+* K') n
       ((adicOfIrreducible hπ').valuation.degreeMilnorResidue _
-        (ord_valuation_adicOfIrreducible_polyUnit_self hπ') n y) = x := by
-    apply Subtype.ext
-    rw [← hx, ratFuncResidue_eq_map_milnorResidue _
-      (ord_valuation_adicOfIrreducible_polyUnit_self hπ'), map_map, coe_degreeMap,
-      Valuation.coe_degreeMilnorResidue_apply, RingEquiv.toRingHom_trans,
-      RingEquiv.toRingHom_eq_coe]
-  rw [ratFuncResidue_eq_map_milnorResidue _ (ord_valuation_adicOfIrreducible_polyUnit_self hπ),
-    map_map, ← hx', ← key, coe_degreeMap, Valuation.coe_degreeMilnorResidue_apply,
-    RingEquiv.toRingHom_trans, RingEquiv.toRingHom_eq_coe]
+        (ord_valuation_adicOfIrreducible_polyUnit_self hπ') n y) = x :=
+    Subtype.ext ((coe_degreeMap_degreeMilnorResidue_adicOfIrreducible hπ' _ e' y).trans hx)
+  rw [← coe_degreeMap_degreeMilnorResidue_adicOfIrreducible hπ
+    (ord_valuation_adicOfIrreducible_polyUnit_self hπ) e, key, hx']
 
 /-- **The residue of a transfer at a finite place without contributions.** Let `E / F` be normal of
 prime degree and `q` irreducible over `F`. If the residues of `y ∈ K_{n+1}ᴹ(E(t))` vanish at all
@@ -237,10 +230,9 @@ theorem ratFuncResidue_towerTransfer_eq_zero_of_finrank_prime {q : F[X]} (hq : I
   have := finite_setOf_restrict_eq (k' := E) (F' := RatFunc E) F (RatFunc F) (adicOfIrreducible hq)
   let := Fintype.ofFinite
     {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq}
-  have hs (Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq}) :
-      ∃ s : (RatFunc E)ˣ, Q.val.valuation.ord (s : RatFunc E) = 1 :=
-    Q.val.valuation.surjective_iff_exists_ord_eq_one.1 Q.val.valuation_surjective
-  choose s hs using hs
+  choose s hs using
+    fun Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq} ↦
+      Q.val.valuation.surjective_iff_exists_ord_eq_one.1 Q.val.valuation_surjective
   have hl (Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq}) :=
     IntermediateField.fg_top
       (IsLocalRing.ResidueField (adicOfIrreducible hq).valuation.valuationSubring)

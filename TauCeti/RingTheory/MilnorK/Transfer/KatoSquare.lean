@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.RingTheory.MilnorK.BassTate
 import TauCeti.RingTheory.MilnorK.Transfer.Residue.ConstantExtension
+import TauCeti.RingTheory.Polynomial.QuotientSpan
 
 /-!
 # Kato's commuting square, and transfers over fields with extensions of `p`-power degree
@@ -85,6 +86,17 @@ variable {F E K K' : Type u} [Field F] [Field E] [Field K] [Field K'] [Algebra F
 
 /-! ### The square for a simple extension -/
 
+omit [FiniteDimensional F K] in
+/-- If `a` generates `K / F` and has minimal polynomial `π`, then there is an isomorphism
+`F[t]/(π) ≃ K` over `F` sending `t` to `a`. This is Mathlib's
+`IsAdjoinRoot.mkOfPrimitiveElement`, for the quotient itself rather than for `AdjoinRoot π`. -/
+private theorem exists_algEquiv_quotient_minpoly {a : K} (ha : IsIntegral F a)
+    (h : adjoin F {b | b ∈ [a]} = ⊤) :
+    ∃ e : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] K, e (Ideal.Quotient.mk _ X) = a :=
+  -- `AdjoinRoot.root f` is by definition the class of `X`.
+  ⟨(IsAdjoinRoot.mkOfPrimitiveElement ha (by simpa using h)).adjoinRootAlgEquiv,
+    (IsAdjoinRoot.adjoinRootAlgEquiv_apply_root _).trans (IsAdjoinRoot.mkOfAdjoinEqTop_root _ _)⟩
+
 /-- Let `a` generate `K / F`, and let `y ∈ K_{n+1}ᴹ(E(t))` have residue `x ∈ K_nᴹ(K')` at the
 minimal polynomial of `a` over `E` and residue zero at every other monic irreducible polynomial.
 Then `N_[a](N_{K'/K} x) = -∂_∞(N_{E(t)/F(t)} y)`. -/
@@ -109,23 +121,15 @@ private theorem coe_towerTransfer_singleton_towerTransfer_eq [Normal F E]
     rw [aeval_map_algebraMap, aeval_algebraMap_apply]
   have hdvd : minpoly E (algebraMap K K' a) ∣ (minpoly F a).map (algebraMap F E) :=
     minpoly.dvd _ _ (by rw [hroot, minpoly.aeval, map_zero])
-  -- `AdjoinRoot.root f` is by definition the class of `X`.
-  obtain ⟨e, he⟩ : ∃ e : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] K,
-      e (Ideal.Quotient.mk _ X) = a :=
-    ⟨(IsAdjoinRoot.mkOfPrimitiveElement ha (by simpa using h)).adjoinRootAlgEquiv,
-      (IsAdjoinRoot.adjoinRootAlgEquiv_apply_root _).trans (IsAdjoinRoot.mkOfAdjoinEqTop_root _ _)⟩
+  obtain ⟨e, he⟩ := exists_algEquiv_quotient_minpoly ha h
   have hc : (e'.toRingEquiv : (E[X] ⧸ Ideal.span {minpoly E (algebraMap K K' a)}) →+* K').comp
       (Ideal.quotientMap (Ideal.span {minpoly E (algebraMap K K' a)})
         (mapRingHom (algebraMap F E))
         (Ideal.span_singleton_le_comap_span_singleton_iff.2 hdvd)) =
       (algebraMap K K').comp (e.toRingEquiv : (F[X] ⧸ Ideal.span {minpoly F a}) →+* K) := by
     refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
-    · have h₁ : e (Ideal.Quotient.mk _ (C c)) = algebraMap F K c := by
-        rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, e.commutes]
-      have h₂ : e' (Ideal.Quotient.mk _ (C (algebraMap F E c))) =
-          algebraMap E K' (algebraMap F E c) := by
-        rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, e'.commutes]
-      simp [h₁, h₂, ← IsScalarTower.algebraMap_apply]
+    · simp [quotient_mk_C, ← IsScalarTower.algebraMap_apply F E K',
+        ← IsScalarTower.algebraMap_apply F K K']
     · simp [he, he']
   have key := map_ratFuncResidue_towerTransfer_of_finrank_prime hX hp ht (minpoly.irreducible ha)
     (minpoly.irreducible (.of_finite E _)) hdvd e.toRingEquiv e'.toRingEquiv hc h' hx hy
@@ -147,11 +151,7 @@ private theorem towerTransfer_towerTransfer_singleton [Normal F E] (hp : (finran
     (x : degree K' n) :
     towerTransfer hE n (towerTransfer hK' n x) = towerTransfer h n (towerTransfer h' n x) := by
   have ha' : IsIntegral E (algebraMap K K' a) := .of_finite E _
-  -- `AdjoinRoot.root f` is by definition the class of `X`.
-  obtain ⟨e', he'⟩ : ∃ e' : (E[X] ⧸ Ideal.span {minpoly E (algebraMap K K' a)}) ≃ₐ[E] K',
-      e' (Ideal.Quotient.mk _ X) = algebraMap K K' a :=
-    ⟨(IsAdjoinRoot.mkOfPrimitiveElement ha' (by simpa using hK')).adjoinRootAlgEquiv,
-      (IsAdjoinRoot.adjoinRootAlgEquiv_apply_root _).trans (IsAdjoinRoot.mkOfAdjoinEqTop_root _ _)⟩
+  obtain ⟨e', he'⟩ := exists_algEquiv_quotient_minpoly ha' hK'
   -- A class `y` whose only nonzero residue at a finite place is `x`.
   obtain ⟨y, hy, hy₀⟩ := exists_ratFuncResidue_eq_and_eq_zero
     ⟨_, minpoly.monic ha', minpoly.irreducible ha'⟩

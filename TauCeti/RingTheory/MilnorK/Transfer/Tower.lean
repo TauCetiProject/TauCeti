@@ -21,6 +21,7 @@ import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.MilnorK.Transfer.BaseChange
 import TauCeti.RingTheory.MilnorK.Transfer.Norm
+import TauCeti.RingTheory.Polynomial.QuotientSpan
 
 /-!
 # Transfers along towers of simple extensions
@@ -548,11 +549,7 @@ theorem coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue
   let ψ : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] F⟮a⟯ := adjoinRootEquivAdjoin F ha
   have hψ : (algebraMap F⟮a⟯ E).comp (ψ : (F[X] ⧸ Ideal.span {minpoly F a}) →+* F⟮a⟯) = e := by
     refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
-    · have h₁ : ψ (Ideal.Quotient.mk _ (C c)) = algebraMap F F⟮a⟯ c := by
-        rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, ψ.commutes]
-      have h₂ : e (Ideal.Quotient.mk _ (C c)) = algebraMap F E c := by
-        rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, e.commutes]
-      simp [h₁, h₂, ← IsScalarTower.algebraMap_apply]
+    · simp [quotient_mk_C, ← IsScalarTower.algebraMap_apply]
     · -- `AdjoinRoot.root f` is by definition the class of `X`.
       have h₁ : ψ (Ideal.Quotient.mk _ X) = AdjoinSimple.gen F a :=
         adjoinRootEquivAdjoin_apply_root F ha

@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.PExtension.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.GroupTheory.Nilpotent
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.PurelyInseparable.Exponent
 
@@ -319,7 +320,7 @@ theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
     exact ⟨E, _, _, inferInstance, M, hM⟩
   -- The Galois group `G` of the normal closure of the separable part is not trivial. For a prime
   -- divisor `q` of its order, the index of a Sylow `q`-subgroup is a power of `p` prime to `q`,
-  -- hence `1`, so `G` is a `q`-group and has a subgroup of index `q`.
+  -- hence `1`, so `G` is a `q`-group. As `G` is solvable, `N` contains an extension of prime degree.
   let S := separableClosure F E
   let N := normalClosure F S (AlgebraicClosure S)
   have : IsGalois F N := inferInstance
@@ -343,12 +344,9 @@ theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
   have hGq : IsPGroup q Gal(N/F) := P.isPGroup.of_equiv
     ((MulEquiv.subgroupCongr hP).trans Subgroup.topEquiv)
   have := hGq.isNilpotent
-  have hbot : (⊥ : Subgroup Gal(N/F)) ≠ ⊤ := fun hbt ↦ hG (by
-    rw [← Subgroup.index_bot, hbt, Subgroup.index_top])
-  obtain ⟨H, hH, -⟩ := (eq_top_or_exists_le_coatom _).resolve_left hbot
-  refine ⟨N, _, _, inferInstance, fixedField H, ?_⟩
-  rwa [finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField,
-    hGq.isCoatom_iff_index_eq_prime.1 hH]
+  obtain ⟨M, -, hM⟩ := exists_isGalois_finrank_prime_of_isSolvable F N
+    (IsGalois.card_aut_eq_finrank F N ▸ hG)
+  exact ⟨N, _, _, inferInstance, M, hM⟩
 
 /-- The separable case: the Galois group of the normal closure `N` of `E / F` is a `p`-group, and
 the fixed field of a maximal subgroup containing `Gal(N/E)` is normal of degree `p`. -/
