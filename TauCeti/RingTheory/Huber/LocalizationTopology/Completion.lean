@@ -42,6 +42,10 @@ complete Hausdorff targets.
   presentations. The maps out of it remain a further question.
 * `locUniformSpace_congr_pairOfDefinition` and `toCompletionLoc_heq_pairOfDefinition`: the same
   two statements for two pairs of definition of `A` and one presentation `(T, s)`.
+* `locUniformSpace_eq_of_eq_image_mul_left`: rescaling a presentation by a common factor leaves the
+  uniformity alone.
+* `subring_mem_nhds_zero_locUniformSpace`: a subring of `Aₛ` containing the image of `A₀` and the
+  fractions `t/s` is a neighbourhood of zero.
 * `isUniformAddGroup_locUniformSpace` and `isTopologicalRing_locUniformSpace`: the two companions
   of `locUniformSpace`. Since `locTopology` is not an instance, a statement about `A⟨T/s⟩` has to
   name its structures; these three declarations are what it names.
@@ -49,6 +53,9 @@ complete Hausdorff targets.
   `localizationUniform_idealImage`, with `completionLocalization_ringOfDefinition` and
   `mem_completionLocalization_idealOfDefinition`: the completed pair's API, reducing to the
   concrete `D`, `J` and `locIdealImage`.
+* `toCompletionLoc_mem_completionLocalization_ringOfDefinition` and
+  `divBy_mem_completionLocalization_ringOfDefinition`: the image of `A₀` and each fraction `t/s`
+  lie in the completed ring of definition.
 * `toCompletionLoc_sub_mem_completionIdealImage`: an approximation of a point of `A⟨T/s⟩` from `Aₛ`
   can be corrected by an element of `locIdealImage` to one from `A`.
 * `map_divBy_mul_toCompletionLoc` and `map_divBy_eq_iff`: clearing and characterising the image
@@ -197,6 +204,17 @@ theorem locUniformSpace_congr [IsTopologicalRing A] (P : PairOfDefinition A) (T 
   congr 1
   exact proof_irrel_heq _ _
 
+/-- **Rescaling a presentation leaves `locUniformSpace` alone**: `(u T, u s)` and `(T, s)` give `Aₛ`
+the same uniformity. This is the uniform counterpart of `locSubring_eq_of_eq_image_mul_left`. -/
+theorem locUniformSpace_eq_of_eq_image_mul_left [IsTopologicalRing A] (P : PairOfDefinition A)
+    {T T' : Set A} {u s s' : A} (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    [IsLocalization.Away s' S] (hden : HasDenominatorPower P T s S)
+    (hden' : HasDenominatorPower P T' s' S) (hT' : T' = (u * ·) '' T) (hs' : s' = u * s) :
+    locUniformSpace P T' s' S hden' = locUniformSpace P T s S hden := by
+  subst hs'
+  exact locUniformSpace_congr P T T' s (u * s) S hden hden'
+    (locSubring_eq_of_eq_image_mul_left P T T' u s S hT')
+
 /-- **`locUniformSpace` does not depend on the pair of definition.** Two pairs of definition for
 which `(T, s)` satisfies the standing hypothesis `HasDenominatorPower` give `Aₛ` the same
 uniformity. When `T` spans an open ideal, `hasDenominatorPower_of_isOpen_span` supplies that
@@ -247,6 +265,20 @@ theorem isPowerBounded_divBy_locUniformSpace [IsTopologicalRing A] (P : PairOfDe
     letI := locUniformSpace P T s S hden
     IsPowerBounded (divBy t s : S) :=
   isPowerBounded_divBy P T s S hden ht
+
+/-- A subring of `Aₛ` containing the image of the ring of definition and the distinguished fractions
+`t/s` is a neighbourhood of zero, at the uniformity's topology. -/
+theorem subring_mem_nhds_zero_locUniformSpace [IsTopologicalRing A] (P : PairOfDefinition A)
+    (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) {R : Subring S}
+    (hR : ∀ a ∈ P.ringOfDefinition, algebraMap A S a ∈ R) (hT : ∀ t ∈ T, divBy t s ∈ R) :
+    letI := locUniformSpace P T s S hden
+    (R : Set S) ∈ 𝓝 0 := by
+  have h := P.isOpen_locSubring T s S hden
+  rw [← P.locUniformSpace_toTopologicalSpace T s S hden] at h
+  let _ := P.locUniformSpace T s S hden
+  exact Filter.mem_of_superset (h.mem_nhds (zero_mem _))
+    ((P.locSubring_le_iff T s S).mpr ⟨hR, hT⟩)
 
 /-- **The structure map `A → A⟨T/s⟩`**, the localisation map followed by the completion map. This
 is the canonical ring homomorphism the universal property extends. -/
@@ -491,6 +523,39 @@ theorem completionLocalization_ringOfDefinition [IsTopologicalRing A] (P : PairO
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
   exact PairOfDefinition.completion_ringOfDefinition _
+
+/-- The structure map `A → A⟨T/s⟩` carries `A₀` into the ring of definition of `A⟨T/s⟩`. -/
+theorem toCompletionLoc_mem_completionLocalization_ringOfDefinition [IsTopologicalRing A]
+    (P : PairOfDefinition A) (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
+    [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) {a : A}
+    (ha : a ∈ P.ringOfDefinition) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    toCompletionLoc P T s S hden a ∈ (completionLocalization P T s S hden).ringOfDefinition := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  rw [completionLocalization_ringOfDefinition, toCompletionLoc_apply,
+    coe_mem_completionRingOfDefinition_iff, localizationUniform_ringOfDefinition]
+  exact algebraMap_mem_locSubring P T s S ha
+
+/-- Each fraction `t/s` with `t ∈ T` lies in the ring of definition of `A⟨T/s⟩`. -/
+theorem divBy_mem_completionLocalization_ringOfDefinition [IsTopologicalRing A]
+    (P : PairOfDefinition A) (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
+    [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) {t : A}
+    (ht : t ∈ T) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ((divBy t s : S) : UniformSpace.Completion S) ∈
+      (completionLocalization P T s S hden).ringOfDefinition := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  rw [completionLocalization_ringOfDefinition, coe_mem_completionRingOfDefinition_iff,
+    localizationUniform_ringOfDefinition]
+  exact divBy_mem_locSubring P T s S ht
 
 /-- Membership in the ideal of definition of `A⟨T/s⟩` is membership in `J · D̂`.
 

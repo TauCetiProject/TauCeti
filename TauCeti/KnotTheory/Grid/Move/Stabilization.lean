@@ -277,6 +277,42 @@ theorem movesTo_stabilizeX_castSucc (t : Fin (n + 1)) : (G.stabilizeX s.castSucc
     (IsStabilization.movesTo ((isStabilization_iff _ _).mpr
       (Or.inr (G.isXStabilization_stabilizeX_castSucc s)))).symm
 
+/-- Inserting the short row with its `O` just right of its `X` gives a diagram equivalent to
+the original one, at any height. -/
+theorem movesTo_stabilizeX_succ (t : Fin (n + 1)) :
+    (G.stabilizeX s.succ t s).MovesTo G := by
+  let D (r : Fin (n + 1)) := G.stabilizeX s.succ r s
+  -- At either marking the short row can be removed on both sides of the marking.
+  have atO (r : Fin (n + 1)) (hr : r = (G.O s).castSucc ∨ r = (G.O s).succ) :
+      (D r).MovesTo G := by
+    dsimp only [D]
+    rw [← stabilizeO_castSucc_eq_stabilizeX_succ]
+    apply MovesTo.symm
+    refine IsStabilization.movesTo ((isStabilization_iff _ _).mpr (.inl
+      (G.isOStabilization_stabilizeO _ _ _ (.inl ?_) ?_)))
+    · simp
+    · rcases hr with rfl | rfl <;> simp
+  have atX (r : Fin (n + 1)) (hr : r = (G.X s).castSucc ∨ r = (G.X s).succ) :
+      (D r).MovesTo G := by
+    apply MovesTo.symm
+    refine IsStabilization.movesTo ((isStabilization_iff _ _).mpr (.inr
+      (G.isXStabilization_stabilizeX _ _ _ (.inr ?_) ?_)))
+    · simp
+    · rcases hr with rfl | rfl <;> simp
+  have slide (r : Fin (n + 1)) : (D 0).MovesTo (D r) := by
+    induction r using Fin.induction with
+    | zero => exact .refl _
+    | succ k ih =>
+      refine ih.trans ?_
+      by_cases ho : G.O s = k
+      · subst k
+        exact (atO _ (.inl rfl)).trans (atO _ (.inr rfl)).symm
+      by_cases hx : G.X s = k
+      · subst k
+        exact (atX _ (.inl rfl)).trans (atX _ (.inr rfl)).symm
+      exact (G.isRowCommutation_stabilizeX_succ s ho hx).commutationMovesTo.movesTo
+  exact (slide t).symm.trans ((slide _).trans (atO _ (.inl rfl)))
+
 /-- Exchanging the two columns of the new block of the south-west `X`-stabilization is a column
 commutation, since its new column is a short vertical segment. -/
 theorem isColumnCommutation_stabilizeX_castSucc_X_castSucc :

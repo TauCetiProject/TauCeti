@@ -22,7 +22,7 @@ open TauCeti.KaehlerDeRham
 
 namespace Derivation
 
-variable {k R B σ : Type*} [CommRing k] [CommRing R] [CommRing B] [Algebra k B] [Algebra R B]
+variable {k R B σ : Type*} [CommSemiring k] [CommRing R] [CommRing B] [Algebra k B] [Algebra R B]
 
 /-- Evaluate the local Cartier lift against two linear forms taking the values of `P`
 and its `p`-fold iterate on the coordinates. For a second lift `Q` killing the coordinates,
@@ -32,8 +32,7 @@ theorem iterate_cartierLiftOneForm_sub (P : Derivation k B B) {p : ℕ} [Fact p.
     (hu : ∀ i, u (b i) = P (x i)) (hv : ∀ i, v (b i) = P^[p] (x i)) (ω : Ω[B⁄R]) :
     P^[p - 1] (u (cartierLiftOneForm p b x ω)) - v (cartierLiftOneForm p b x ω) =
       -(u ω) ^ p := by
-  have hω : ω ∈ Submodule.span B (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
-  induction hω using Submodule.span_induction with
+  induction b.mem_span ω using Submodule.span_induction with
   | mem _ hi =>
     obtain ⟨i, rfl⟩ := hi
     simpa only [cartierLiftOneForm_apply_basis, LinearMap.map_smul, smul_eq_mul, hu, hv] using

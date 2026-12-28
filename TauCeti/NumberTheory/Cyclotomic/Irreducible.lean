@@ -14,6 +14,7 @@ import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.FieldTheory.Kummer.Capelli
 import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 
 /-!
 # Irreducibility of the cyclotomic polynomial from the degree of a cyclotomic extension
@@ -149,6 +150,8 @@ theorem finrank_prime_pow_eq_pow_sub {p : ℕ} (hp : p.Prime) {a ν : ℕ} {K : 
     Module.finrank K L = p ^ (ν - a) := by
   have : NeZero p := ⟨hp.ne_zero⟩
   have hinj := (algebraMap K L).injective
+  -- A `p`-th root of `ζ` would be a primitive `p ^ (a + 1)`-th root of unity.
+  have hroot (b : K) : b ^ p ≠ ζ := fun hb ↦ hmax b (.of_pow ha (hb ▸ hζ))
   obtain h | ⟨m, rfl⟩ := (le_total ν a).imp_right Nat.exists_eq_add_of_le
   · have hξ := (hζ.pow (pow_pos hp.pos a) (pow_sub_mul_pow p h).symm).map_of_injective hinj
     rw [hξ.finrank_eq_natDegree_minpoly, minpoly.eq_X_sub_C, natDegree_X_sub_C,
@@ -162,7 +165,7 @@ theorem finrank_prime_pow_eq_pow_sub {p : ℕ} (hp : p.Prime) {a ν : ℕ} {K : 
       (hzm.pow_iff_coprime (pow_pos hp.pos a) k).1 (hk ▸ hζL)
     rw [(hz.pow_of_coprime k (hcop.pow_right _)).finrank_eq_natDegree_minpoly,
       ← minpoly.eq_of_irreducible_of_monic
-        (hζ.irreducible_X_pow_prime_pow_sub_C hp ha ha2 hmax m) ?_
+        (hζ.irreducible_X_pow_prime_pow_sub_C hp ha2 hroot m) ?_
         (monic_X_pow_sub_C _ (pow_ne_zero _ hp.ne_zero)), natDegree_X_pow_sub_C,
       Nat.add_sub_cancel_left]
     rw [map_sub, map_pow, aeval_X, aeval_C, ← hk, sub_eq_zero, ← pow_mul, ← pow_mul, mul_comm]

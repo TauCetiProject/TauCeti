@@ -21,7 +21,7 @@ algebra of the twist is that of `s` on the first factor: the Clifford map
 `C_x : ⋀² (E x) → End_ℂ (W⁺_x)` (`TauCeti.SpinCStructure.cliffordRestriction`) and the Clifford
 projection `P_x(ω)` act on `φ ⊗ ε` through `φ`, and the quadratic two-form satisfies
 `q_x(φ ⊗ ε) = |ε|² q_x(φ)`. The key input is that the frame `[(p, q), 1]` of the twist has the
-vector frame of `p` (`TauCeti.SpinCStructure.vectorFrame_twist_inl`), since the central circle
+vector frame of `p` (`TauCeti.SpinCStructure.vectorFrame_twist_twistInl`), since the central circle
 acts trivially on vectors.
 
 For the canonical `Spinᶜ` structure `s_ω` of a rank-four bundle with an orthogonal complex
@@ -168,8 +168,8 @@ theorem cliffordRestriction_twist_halfSpinorBundleTwistEquiv_symm_tmul (s : Spin
   obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
   obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk ε
   have h := cliffordRestriction_mk (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) (s.twist L)
-    (Extend.inl μ hμ (FiberProd.mk p q)) α (a • φ)
-  rw [vectorFrame_twist_inl, map_smul, map_smul, map_smul] at h
+    (s.twistInl L x (FiberProd.mk p q)) α (a • φ)
+  rw [vectorFrame_twist_twistInl, map_smul, map_smul, map_smul] at h
   exact (congrArg _ (halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ 1 s p q φ a)).trans
     (h.trans ((halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ 1 s p q _ a).symm.trans
       (congrArg (fun z ↦ (τ s x).symm (z ⊗ₜ[ℂ] _)) (cliffordRestriction_mk s p α φ).symm)))
@@ -209,8 +209,8 @@ theorem quadraticTwoForm_twist_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCSt
   obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
   obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk ε
   have h := quadraticTwoForm_mk (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) (x := x)
-    (s.twist L) (Extend.inl μ hμ (FiberProd.mk p q)) (a • φ)
-  rw [vectorFrame_twist_inl, LinearIsometryEquiv.map_smul, SeibergWitten.quadraticTwoForm_smul,
+    (s.twist L) (s.twistInl L x (FiberProd.mk p q)) (a • φ)
+  rw [vectorFrame_twist_twistInl, LinearIsometryEquiv.map_smul, SeibergWitten.quadraticTwoForm_smul,
     Submodule.coe_smul, map_smul] at h
   exact (congrArg _ (halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ 1 s p q φ a)).trans
     (h.trans (by rw [AssociatedBundle.norm_mk, quadraticTwoForm_mk]))
