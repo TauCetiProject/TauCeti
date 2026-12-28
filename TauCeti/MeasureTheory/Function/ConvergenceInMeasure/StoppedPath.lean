@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Topology.ContinuousMap.Stopped
 import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.MeasureTheory.Constructions.BorelSpace.StoppedPath
@@ -24,10 +25,16 @@ distribution when stopped at one time `δ > 0`; the limit of these stopped paths
 This applies when the law of `X i` is invariant under a reversal of time, for `Y i` the reversed
 path: the assumption on `Y i` is then a case of the one on `X i`. It avoids a proof of tightness.
 
+For linear interpolations of random sequences, run at speeds tending to infinity, this file also
+gives a criterion for the paths stopped at `a` to be uniformly close in probability: it is enough
+that the terms with index at most `a'` times the speed are uniformly close, for some `a' > a`.
+
 ## Main results
 
 * `MeasureTheory.TendstoInDistribution.of_forall_stopAt_of_dist_symm_le`: convergence in
   distribution of the whole paths.
+* `MeasureTheory.tendstoInProbability_dist_stopAt_interpolate`: comparison in probability of stopped
+  interpolations.
 
 ## References
 
@@ -116,5 +123,33 @@ theorem TendstoInDistribution.of_forall_stopAt_of_dist_symm_le {ι : Type*} {l :
   filter_upwards [hi] with ω hω hε
   have := hε.trans (TauCeti.dist_stopAt_le_of_dist_symm_le hω a)
   simpa [A, ha] using this
+
+/-- **Stopped interpolations of close random sequences are close.** Let `f i` and `g i` be random
+sequences, let the speeds `n i` tend to infinity, and let `a < a'`. If for every `ε > 0` the
+probability that `|f i k - g i k| > ε` for some `k ≤ a' n i` tends to `0`, then the uniform distance
+on `[0, a]` between the interpolations of `f i` and `g i` at speed `n i` tends to `0` in
+probability. The measures are arbitrary, and the sequences need not be measurable. -/
+theorem tendstoInProbability_dist_stopAt_interpolate {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} {l : Filter ι} {n : ι → ℕ}
+    (hn : Tendsto n l atTop) {f g : ∀ i, Ω i → ℕ → ℝ} {a : I} {a' : ℝ} (ha : a < a')
+    (h : ∀ ε > 0, Tendsto
+      (fun i ↦ μ i {ω | ∃ k : ℕ, k ≤ a' * n i ∧ ε < |f i ω k - g i ω k|}) l (𝓝 0)) :
+    TauCeti.TendstoInProbability μ
+      (fun i ω ↦ dist (TauCeti.stopAt a (TauCeti.interpolate (n i) (f i ω)))
+        (TauCeti.stopAt a (TauCeti.interpolate (n i) (g i ω)))) l 0 := by
+  refine TauCeti.tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (h (ε / 2) (half_pos hε)) (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [(tendsto_natCast_atTop_atTop.comp hn).eventually_ge_atTop (1 / (a' - a))]
+    with i hi
+  rw [Function.comp_apply, div_le_iff₀ (sub_pos.2 ha)] at hi
+  refine measure_mono fun ω hω ↦ ?_
+  -- If the terms up to `a' n` are close, so are the interpolations before `a`.
+  contrapose hω with hk
+  simp only [Set.mem_ofPred_eq, not_exists, not_and, not_lt] at hk
+  rw [Set.mem_ofPred_eq, not_le, Real.dist_eq, sub_zero, abs_dist]
+  refine (TauCeti.dist_stopAt_interpolate_le fun k hka ↦ hk k ?_).trans_lt (half_lt_self hε)
+  have hceil := Nat.ceil_lt_add_one (mul_nonneg (n i).cast_nonneg (nonneg a))
+  linarith [(Nat.cast_le (α := ℝ)).2 hka]
 
 end MeasureTheory

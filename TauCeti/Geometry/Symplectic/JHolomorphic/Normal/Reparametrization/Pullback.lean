@@ -202,14 +202,6 @@ theorem contMDiff_normalCompEquiv {m : ℕ∞ω} [ENat.LEInfty m] (hm : m + 1 �
         (E := fun x ↦ (JNg).Fiber x →L[ℝ] ((φ : M' → M) *ᵖ (JN).Fiber) x) x
         ((normalCompEquiv hn hn' hdim hJ hJg h x).restrictScalars' ℝ :
           (JNg).Fiber x →L[ℝ] ((φ : M' → M) *ᵖ (JN).Fiber) x)) := by
-  -- The manifolds are `C^(m + 1)`, since `m + 1 ≤ ∞`.
-  have hmtop : m + 1 ≤ ∞ := by
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ∞, (k : ℕ∞ω) = m :=
-      WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (by simp) ENat.LEInfty.out)
-    exact_mod_cast le_top
-  have : IsManifold I (m + 1) M := .of_le hmtop
-  have : IsManifold I₀ (m + 1) M' := .of_le hmtop
-  have : IsManifold I' (m + 1) X := .of_le hmtop
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := g.normalSpaceFiberBundle hn' hdim

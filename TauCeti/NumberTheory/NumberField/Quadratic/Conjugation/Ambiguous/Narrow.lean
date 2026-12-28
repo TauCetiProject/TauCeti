@@ -105,7 +105,7 @@ theorem mk0_map_ringOfIntegersQuadraticConj_eq_inv (hmin : minpoly ℤ θ = X ^ 
     intro h0
     refine mem_nonZeroDivisors_iff_ne_zero.mp (I * J).property ?_
     rw [hspan, h0, Ideal.span_singleton_eq_bot.mpr rfl, Ideal.zero_eq_bot]
-  refine mk0_eq_one_of_isTotallyPositive hne ?_ hspan
+  refine mk0_eq_one_of_isTotallyPositive ?_ hspan
   have hpos : 0 < n := lt_of_le_of_ne (Int.natCast_nonneg _) fun h0 => hne (by rw [← h0]; simp)
   simpa using isTotallyPositive_intCast (K := K) hpos
 
@@ -121,7 +121,7 @@ private theorem mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj
   have hε0 : ε ≠ 0 :=
     nonZeroDivisors.ne_zero (Ideal.span_singleton_nonZeroDivisors.mp (hcoe ▸ I.property))
   rcases eq_or_ne (x : K) 0 with hx | hxK
-  · refine mk0_eq_one_of_isTotallyPositive hε0 (isTotallyPositive_iff.mpr fun w hw ↦ ?_) hcoe
+  · refine mk0_eq_one_of_isTotallyPositive (isTotallyPositive_iff.mpr fun w hw ↦ ?_) hcoe
     exact absurd (isTotallyPositive_iff.mp hpos w hw) (by simp [hx])
   have hεK : (ε : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hε0
   have hσεK : quadraticConj hmin hgen (ε : K) ≠ 0 := by
@@ -138,8 +138,8 @@ private theorem mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj
     exact hpos.mul (isTotallyPositive_sq hxK).inv
   rcases isTotallyPositive_or_isTotallyPositive_neg_of_isTotallyPositive_div_quadraticConj
     hmin hgen hposε with hcase | hcase
-  · exact mk0_eq_one_of_isTotallyPositive hε0 hcase hcoe
-  · refine mk0_eq_one_of_isTotallyPositive (a := -ε) (neg_ne_zero.mpr hε0) ?_ ?_
+  · exact mk0_eq_one_of_isTotallyPositive hcase hcoe
+  · refine mk0_eq_one_of_isTotallyPositive (a := -ε) ?_ ?_
     · push_cast
       exact hcase
     · rw [Ideal.span_singleton_neg, hcoe]
@@ -321,7 +321,7 @@ theorem mk0_mem_closure_of_map_eq_self (hmin : minpoly ℤ θ = X ^ 2 - C d)
     refine Subtype.ext ?_
     rw [Submonoid.coe_mul, hA, Submonoid.coe_finsetProd]
     exact hIeq
-  have hAone : mk0 A = 1 := mk0_eq_one_of_isTotallyPositive hα0 hαpos rfl
+  have hAone : mk0 A = 1 := mk0_eq_one_of_isTotallyPositive hαpos rfl
   rw [hIfact, map_mul, map_prod, hAone, one_mul]
   exact Subgroup.prod_mem _ fun p hp ↦
     Subgroup.subset_closure ⟨p, hs (by exact_mod_cast hp), rfl⟩

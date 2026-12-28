@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Matrix.PosDef
+public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
 
 /-!
 # Negative definite subspaces through a dense map
@@ -20,7 +21,9 @@ a subspace of the same dimension on whose image `Q` is negative definite
 Negative definiteness on the span of a basis is an open condition on its matrix, so it survives
 approximating the basis vectors in the range of `ι`.
 
-This is how an index computed on a completion is attained on a dense space of smooth sections.
+Hence `Q` and its pullback to `Y` have the same negative index
+(`ContinuousLinearMap.negativeIndex_comp_of_denseRange`). This is how an index computed on a
+completion is attained on a dense space of smooth sections.
 -/
 
 public section
@@ -79,3 +82,20 @@ theorem ContinuousLinearMap.exists_finrank_eq_forall_apply_lt_zero_of_denseRange
   · rw [finrank_span_eq_card hyli, Fintype.card_fin]
   · obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 hz
     exact hneg a fun h ↦ hz0 (by simp [h])
+
+/-- **The negative index through a dense map.** A continuous bilinear form `Q` on `X` and its
+pullback along a linear map `ι : Y → X` with dense range have the same negative index. -/
+theorem ContinuousLinearMap.negativeIndex_comp_of_denseRange (Q : X →L[ℝ] X →L[ℝ] ℝ)
+    {ι : Y →ₗ[ℝ] X} (hι : DenseRange ι) :
+    (LinearMap.BilinForm.comp Q.toLinearMap₁₂ ι ι).negativeIndex =
+      LinearMap.BilinForm.negativeIndex Q.toLinearMap₁₂ := by
+  refine le_antisymm (LinearMap.BilinForm.negativeIndex_comp_le _ _) ?_
+  rw [LinearMap.BilinForm.negativeIndex_def, LinearMap.BilinForm.negativeIndexOn_le_iff]
+  intro W _ _ hW
+  obtain ⟨W', hW', hneg⟩ :=
+    Q.exists_finrank_eq_forall_apply_lt_zero_of_denseRange hι W (by simpa using hW)
+  rcases Nat.eq_zero_or_pos (finrank ℝ W) with h | h
+  · simp [h]
+  · have : FiniteDimensional ℝ W' := .of_finrank_pos (hW' ▸ h)
+    rw [← hW', LinearMap.BilinForm.negativeIndex_def]
+    exact LinearMap.BilinForm.finrank_le_negativeIndexOn _ W' le_top (by simpa using hneg)

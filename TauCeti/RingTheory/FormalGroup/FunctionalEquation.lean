@@ -98,9 +98,10 @@ variable (p : ℕ) [NeZero p] (σ : K →+* K) (s : ℕ → K)
 
 For `p ≥ 2` it is the infinite sum `∑_{i ≥ 1} sᵢ (σⁱ h)(X ^ (pⁱ))` in every nonzero degree `d`:
 the terms with `i > |d|` vanish, because `pⁱ > |d|` cannot divide a nonzero exponent of `X^d`.
-In degree zero the infinite sum is `0` only when `h` has zero constant coefficient. So for `p ≥ 2`
-and `h` of zero constant coefficient this is `∑_{i ≥ 1} sᵢ (σⁱ h)(X ^ (pⁱ))`; for `p = 1` or a
-nonzero constant coefficient it is only the truncation. -/
+In degree zero the infinite sum is `∑_{i ≥ 1} sᵢ σⁱ(h₀)`, for `h₀` the constant coefficient of `h`,
+and this is `0` when `h₀ = 0`. So for `p ≥ 2` and `h` of zero constant coefficient this is
+`∑_{i ≥ 1} sᵢ (σⁱ h)(X ^ (pⁱ))`; for `p = 1` or a nonzero constant coefficient it is in general only
+the truncation. -/
 noncomputable def functionalEquationSum : MvPowerSeries τ K →+ MvPowerSeries τ K where
   toFun h d := ∑ i ∈ Finset.Icc 1 d.degree,
     s i * coeff d (expand (p ^ i) (NeZero.ne _) (map (σ ^ i) h))
@@ -183,6 +184,15 @@ theorem SatisfiesFunctionalEquation.sub {h₁ h₂ : MvPowerSeries τ K}
   simpa only [sub_eq_add_neg] using h₁'.add h₂'.neg
 
 end Def
+
+/-! ### Integrality
+
+From here on `p` is prime. The theorems on solutions of the functional equation assume that `σ` maps
+`A` into itself and that `p sᵢ ∈ A` for every `i`. Those from
+`TauCeti.SatisfiesFunctionalEquation.subst` to the functional equation lemma
+`TauCeti.coeff_inv_smul_𝔾ₐ_toPowerSeries_mem` also assume that `σ` lifts the Frobenius of `A / p A`,
+that is `σ(a) - a ^ p ∈ p A` for `a ∈ A`. The bound on the denominators and the theorems on
+divisibility by `p ^ k` do not need this. -/
 
 section Integrality
 

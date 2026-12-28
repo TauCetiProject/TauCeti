@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
@@ -28,7 +29,11 @@ of the covariant derivative of a section `α` is
 Where `J² = -1` it is antilinear, `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)`
 (`CovariantDerivative.covariantDBar_apply_apply`), and the derivative along `j v` is
 `∇_{j v} α = J ∇_v α - 2 J ∂bar_∇ α (v)`
-(`CovariantDerivative.covariantDerivative_apply_eq_sub_covariantDBar`).
+(`CovariantDerivative.covariantDerivative_apply_eq_sub_covariantDBar`). So the remaining part
+`∂_∇ α = ∇α - ∂bar_∇ α` is complex linear
+(`CovariantDerivative.isComplexLinear_covariantDerivative_sub_covariantDBar`), and `|∂_∇ α| ≤ |∇α|`
+where `j` and `J` are isometric
+(`CovariantDerivative.norm_covariantDerivative_sub_covariantDBar_le`).
 
 For a smooth section `α` and a smooth field `J`, `∂bar_∇ α` is a smooth section of `Hom(TM, V)`
 (`CovariantDerivative.contMDiff_covariantDBar`). Given a connection `∇ᵀ` on the tangent bundle,
@@ -40,8 +45,8 @@ its covariant derivative is expressed through the second covariant derivative `�
 the second covariant derivative in a `j`-rotated direction,
 `∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u ∂bar_∇ α)(w) - ∇_{(∇_u j) w} α`
 (`CovariantDerivative.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar`).
-No integrability of `j` and no metric are assumed, and only this last identity uses the
-compatibility of `∇` with `J`.
+No integrability of `j` is assumed, only the norm bound uses metrics, and only this last identity
+uses the compatibility of `∇` with `J`.
 -/
 
 public section
@@ -101,6 +106,38 @@ theorem covariantDerivative_apply_eq_sub_covariantDBar (α : Π x : M, V x) {x :
     cov α x (j x v) = J x (cov α x v) - (2 : ℝ) • J x (cov.covariantDBar J j α x v) := by
   rw [covariantDBar_apply, map_smul, map_add, hJ]
   module
+
+/-- The `j`-linear part `∂_∇ α = ∇α - ∂bar_∇ α` of the covariant derivative is complex linear:
+`∂_∇ α (j v) = J ∂_∇ α (v)`. -/
+theorem isComplexLinear_covariantDerivative_sub_covariantDBar (α : Π x : M, V x) {x : M}
+    (hJ : ∀ a, J x (J x a) = -a) :
+    TauCeti.IsComplexLinear (j.toEndomorphism x).toLinearMap (J x).toLinearMap
+      (cov α x - cov.covariantDBar J j α x).toLinearMap := by
+  refine TauCeti.isComplexLinear_of_apply fun v ↦ ?_
+  simp only [ContinuousLinearMap.coe_coe, sub_apply]
+  rw [cov.covariantDerivative_apply_eq_sub_covariantDBar J j α hJ,
+    cov.covariantDBar_apply_apply J j α hJ, map_sub]
+  module
+
+/-- Where `j` and `J` preserve the norms, `|∂_∇ α| ≤ |∇α|` for the `j`-linear part
+`∂_∇ α = ∇α - ∂bar_∇ α` of the covariant derivative, since
+`∂_∇ α (v) = (∇_v α - J ∇_{j v} α) / 2`. -/
+theorem norm_covariantDerivative_sub_covariantDBar_le
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (α : Π x : M, V x) {x : M}
+    (hj : ∀ v : TangentSpace I x, ‖j x v‖ = ‖v‖) (hJ : ∀ a, ‖J x a‖ = ‖a‖) :
+    ‖cov α x - cov.covariantDBar J j α x‖ ≤ ‖cov α x‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (ContinuousLinearMap.opNorm_nonneg _) fun v ↦ ?_
+  have h : (cov α x - cov.covariantDBar J j α x) v =
+      (2⁻¹ : ℝ) • (cov α x v - J x (cov α x (j x v))) := by
+    rw [sub_apply, covariantDBar_apply]
+    module
+  have h₁ := norm_sub_le (cov α x v) (J x (cov α x (j x v)))
+  have h₂ := (cov α x).le_opNorm v
+  have h₃ := (cov α x).le_opNorm (j x v)
+  rw [hJ] at h₁
+  rw [hj] at h₃
+  rw [h, norm_smul, Real.norm_of_nonneg (by positivity)]
+  linarith
 
 end Basic
 
