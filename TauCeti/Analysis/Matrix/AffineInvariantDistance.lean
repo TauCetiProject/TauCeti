@@ -16,7 +16,6 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Ope
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Convex.StrictConvexBetween
 import Mathlib.Analysis.InnerProductSpace.Convex
-import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
