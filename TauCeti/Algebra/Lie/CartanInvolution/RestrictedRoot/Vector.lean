@@ -92,16 +92,17 @@ theorem lie_apply_eq_smul_killingEquivDual_symm (h𝔞 : θ.IsMaximalAbelianInP 
     {μ : Dual K 𝔞} {E : L} (hE : E ∈ 𝔞.restrictedRootSpace μ) :
     ⁅E, θ E⁆ =
       killingForm K L E (θ E) • ((hθ.killingEquivDual h𝔞.le_cartanP).symm μ : L) := by
-  have hθE := apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hE
-  have hX : ⁅E, θ E⁆ ∈ 𝔞 := h𝔞.lie_apply_mem hθ.involutive hE
+  have hX : ⁅E, θ E⁆ ∈ 𝔞 := by
+    rw [← lie_skew]
+    exact neg_mem (h𝔞.lie_apply_self_mem hθ.involutive hE)
   have key : (⟨⁅E, θ E⁆, hX⟩ : 𝔞) =
       (hθ.killingEquivDual h𝔞.le_cartanP).symm (killingForm K L E (θ E) • μ) := by
     rw [eq_killingEquivDual_symm_iff]
     intro H
-    -- `killingForm K L` is the abbreviation `traceForm K L L`, so the invariance applies.
-    have hH := (Submodule.mem_restrictedRootSpace.mp hθE) H
-    rw [traceForm_apply_lie_apply, ← lie_skew, hH]
-    simp [mul_comm]
+    have h := bilinForm_lie_apply_self_of_mem_restrictedRootSpace (θ := θ)
+      (B := killingForm K L) ⟨traceForm_comm K L L⟩ (traceForm_lieInvariant K L L) hE H
+    rw [← lie_skew, map_neg, LinearMap.neg_apply, twistedForm_apply, mul_neg, neg_inj] at h
+    rw [h, LinearMap.smul_apply, smul_eq_mul, mul_comm]
   simpa using congrArg Subtype.val (key.trans (map_smul _ _ _))
 
 end LieEquiv.IsCartanInvolution

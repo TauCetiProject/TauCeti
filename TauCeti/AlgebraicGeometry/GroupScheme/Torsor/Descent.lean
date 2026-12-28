@@ -116,7 +116,8 @@ private theorem exists_isIso_leftSMul [IsAffineHom G.X.hom]
         letI : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X₀) :=
           (Over.pullback p).modObjObj G.X X₀
         IsModHom ((Over.pullback p).mapGrp.obj G).X f.hom := by
-  have : IsAffineHom X.hom := GroupScheme.isAffineHom_of_isTorsor h
+  have : IsAffineHom X.hom :=
+    GroupScheme.isAffineHom_of_isTorsor Scheme.fppfTopology_le_fpqcTopology h
   -- `((Over.pullback p).mapGrp.obj G).X` is `(Over.pullback p).obj G.X` by definition
   -- (`Functor.mapGrp_obj_X`), so the action on `X`, `ha` and the conclusion `hmod` are used
   -- unchanged for the monoid object `(Over.pullback p).obj G.X` of the general statement.
@@ -160,10 +161,11 @@ theorem exists_isTorsor_baseChange_hom_isIso [IsAffineHom G.X.hom] [Flat G.X.hom
   have : IsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u}
       (Q := @RingHom.FinitePresentation)
-  have : Flat X₀.hom := f.mem_of_descendsAlong (GroupScheme.flat_of_isTorsor h)
-  have : Surjective X₀.hom := f.mem_of_descendsAlong (GroupScheme.surjective_of_isTorsor h)
+  have hJ : Scheme.fppfTopology.{u} ≤ Scheme.fpqcTopology := Scheme.fppfTopology_le_fpqcTopology
+  have : Flat X₀.hom := f.mem_of_descendsAlong (GroupScheme.flat_of_isTorsor hJ h)
+  have : Surjective X₀.hom := f.mem_of_descendsAlong (GroupScheme.surjective_of_isTorsor hJ h)
   have : LocallyOfFinitePresentation X₀.hom :=
-    f.mem_of_descendsAlong (GroupScheme.locallyOfFinitePresentation_of_isTorsor h)
+    f.mem_of_descendsAlong (GroupScheme.locallyOfFinitePresentation_of_isTorsor hJ h)
   exact GroupScheme.isTorsor_of_isIso_leftSMul hX₀
 
 /-- **Effective fppf descent of torsors.** Let `p : S' ⟶ S` be flat, surjective and locally of

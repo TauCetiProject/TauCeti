@@ -27,6 +27,8 @@ its weight with the coroot.
 * `TauCeti.IsCrystalBasis.exists_string`: members of `B` lie on strings modulo `𝔪 L`.
 * `TauCeti.IsCrystalBasis.pow_E_mem_iff_of_string`,
   `TauCeti.IsCrystalBasis.pow_F_mem_iff_of_string`: the powers of the operators on such a member.
+* `TauCeti.IsCrystalBasis.exists_pow_E_mem_of_isOperatorString`: some power of `Eₖ` maps a given
+  member of a string into `𝔪 L`.
 * `Module.Basis.isCrystalBasis_of_isOperatorString`: a basis over the field that is a string is a
   crystal basis.
 
@@ -125,6 +127,14 @@ theorem pow_F_mem_iff_of_string (h : IsCrystalBasis F E P L B)
   (h.pow_F_mem_iff_of_sub_mem k hbv j).trans <|
     hv.pow_left_apply_mem_iff (S := (maximalIdeal O • L : Submodule O V)) (zero_mem _)
       (fun _ => h.E_mem_smul k) hv₀
+
+omit [Algebra O K] [IsScalarTower O K V] in
+/-- For every member `b` of a string of `Fₖ` and `Eₖ`, some power of `Eₖ` maps `b` into `𝔪 L`. Here
+`L` is any submodule. -/
+theorem exists_pow_E_mem_of_isOperatorString (hv : IsOperatorString (F k) (E k) v N)
+    (hb : b ∈ Set.range v) : ∃ j : ℕ, (E k ^ j) b ∈ maximalIdeal O • L := by
+  obtain ⟨n, rfl⟩ := hb
+  exact ⟨n + 1, hv.pow_right_apply_eq_zero n.lt_succ_self ▸ zero_mem _⟩
 
 end IsCrystalBasis
 

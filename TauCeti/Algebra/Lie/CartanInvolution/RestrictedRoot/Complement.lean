@@ -133,8 +133,8 @@ private theorem exists_le_positiveRestrictedRootSpace (hθ : θ.IsReductiveCarta
   refine Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace ?_ hx
   -- `μ(H₀) Q (θ x, θ x) = Q (⁅x, -θ x⁆, H₀) = χ ⁅x, -θ x⁆ > 0`
   have hh : ⁅x, -θ x⁆ ∈ 𝔞 := by
-    rw [lie_neg]
-    exact neg_mem (h𝔞.lie_apply_mem hθ.involutive hx)
+    rw [lie_neg, lie_skew]
+    exact h𝔞.lie_apply_self_mem hθ.involutive hx
   have hχ : 0 < χ ⟨_, hh⟩ := by
     rw [hχ_apply]
     exact hθ.trace_restrict_ad_lie_neg_apply_pos h𝔞 h𝔫 hd hQ hpos hadj hx𝔫 hx hx0 hh

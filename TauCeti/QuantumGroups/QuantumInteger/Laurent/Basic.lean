@@ -86,6 +86,10 @@ namespace TauCeti
 noncomputable def laurentQuantumInteger (r : ℤ) : ℤ[T;T⁻¹] :=
   Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1))
 
+/-- The Chebyshev expansion of the Laurent quantum integer, for signed indices. -/
+theorem _root_.Int.laurentQuantumInteger_def (r : ℤ) :
+    laurentQuantumInteger r = Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1)) := (rfl)
+
 /-- The symmetric quantum integer is invariant under inversion of the Laurent variable. -/
 @[simp]
 theorem invert_laurentQuantumInteger (r : ℤ) :

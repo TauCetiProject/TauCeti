@@ -211,6 +211,42 @@ theorem deformedReflection_neg_one (i : V) :
   rw [deformedReflection_apply, Module.reflection_apply]
   simp
 
+section Map
+
+variable {S : Type*} [CommRing S] (f : R →+* S)
+
+omit [Fintype V] in
+/-- Changing coefficients evaluates each entry at the image of the parameter. -/
+@[simp]
+theorem map_deformedCartanEntry (q : R) (i j : V) :
+    f (G.deformedCartanEntry q i j) = G.deformedCartanEntry (f q) i j := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  by_cases h : G.Adj i j <;> simp [h, hij]
+
+/-- Changing coefficients intertwines the vertex reflections. -/
+theorem map_deformedReflection (q : Rˣ) (i : V) (x : V → R) :
+    f ∘ G.deformedReflection q i x =
+      G.deformedReflection (Units.map f.toMonoidHom q) i (f ∘ x) := by
+  funext j
+  simp [deformedReflection_apply, deformedCartanRow_apply, Pi.single_apply, apply_ite f]
+
+/-- Coefficient change for the deformed action of an arbitrary braid, including inverses. -/
+theorem map_deformedReflectionRepresentation (q : Rˣ) (b : TauCeti.ArtinGroup G.coxeterMatrix)
+    (x : V → R) :
+    f ∘ G.deformedReflectionRepresentation q b x =
+      G.deformedReflectionRepresentation (Units.map f.toMonoidHom q) b (f ∘ x) := by
+  induction b using TauCeti.ArtinGroup.gen_induction_on generalizing x with
+  | gen i => simp only [deformedReflectionRepresentation_gen, map_deformedReflection]
+  | one => simp
+  | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
+  | inv a ha =>
+    apply (G.deformedReflectionRepresentation (Units.map f.toMonoidHom q) a).injective
+    rw [← ha]
+    simp only [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+
+end Map
+
 variable [DecidableRel G.Adj]
 
 /-- The specialized Cartan row has the entries of the canonical graph Cartan matrix. -/

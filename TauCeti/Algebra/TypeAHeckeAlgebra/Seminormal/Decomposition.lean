@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.PathIdeal
+public import Mathlib.Algebra.DirectSum.Module
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # Multiplicity-free modules of a split type-A Hecke algebra
@@ -31,6 +33,8 @@ module to an isomorphism of representations.
 
 All in the namespace `TauCeti.TypeAHeckeAlgebra`:
 
+* `isInternal_range_rep_seminormalCentralIdempotent`: the Young ranges form an internal direct sum
+  in any representation, with zero summands optionally omitted.
 * `exists_injective_comp_seminormalBlockRep_eq_comp`: a block `S^μ`
   whose central idempotent acts nontrivially embeds equivariantly.
 * `range_seminormalCentralIdempotent_eq_range_of_comp_seminormalBlockRep_eq_comp`:
@@ -53,6 +57,37 @@ variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
   (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
   {V : Type*} [AddCommGroup V] [Module K V]
   (ρ : TypeAHeckeAlgebra K q n →ₐ[K] Module.End K V)
+
+open scoped Classical in
+/-- The central Young projectors on any representation sum to the identity. One may
+omit the projectors that act by zero. -/
+theorem sum_rep_seminormalCentralIdempotent (p : n.Partition → Prop)
+    (hp : ∀ μ, ¬ p μ → ρ (seminormalCentralIdempotent hn μ) = 0) (v : V) :
+    ∑ μ : {μ // p μ}, ρ (seminormalCentralIdempotent hn μ.val) v = v := by
+  classical
+  calc
+    _ = ∑ μ : n.Partition, ρ (seminormalCentralIdempotent hn μ) v := by
+      symm
+      refine Finset.sum_congr_set {μ | p μ} _ _ (fun _ _ => rfl) ?_
+      intro μ hμ
+      rw [hp μ hμ, LinearMap.zero_apply]
+    _ = v := by
+      rw [← LinearMap.sum_apply, ← map_sum, sum_seminormalCentralIdempotent, map_one,
+        one_apply_eq_self]
+
+/-- The ranges of the central Young projectors form an internal direct sum, even after
+omitting projectors that act by zero. -/
+theorem isInternal_range_rep_seminormalCentralIdempotent (p : n.Partition → Prop)
+    (hp : ∀ μ, ¬ p μ → ρ (seminormalCentralIdempotent hn μ) = 0) :
+    DirectSum.IsInternal (fun μ : {μ // p μ} =>
+      LinearMap.range (ρ (seminormalCentralIdempotent hn μ.val))) := by
+  classical
+  apply TauCeti.isInternal_range_of_sum_eq Finset.univ
+  · intro μ ν hμν v
+    have hval : μ.val ≠ ν.val := Subtype.val_injective.ne hμν
+    simp [← mul_apply_eq_comp, ← map_mul, seminormalCentralIdempotent_mul, hval]
+  · intro v
+    simpa using sum_rep_seminormalCentralIdempotent hn ρ p hp v
 
 /-- **Embedding a block.** If the central Young idempotent `z_μ` does not act by zero in a
 representation `ρ` of the split Hecke algebra, then the seminormal block `S^μ` embeds in it by an

@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 
 /-!
 # The root pairing without roots
 
 A perfect pairing between two modules is a root pairing with no roots. For a finite free
 `ℤ`-module and its dual this is the root datum of a torus. It is reduced, and its only base is
-empty.
+empty, and its Weyl group is trivial.
 
 ## Main definitions
 
@@ -64,5 +65,10 @@ def Base.ofIsEmpty (P : RootPairing ι R M N) : P.Base where
 @[simp]
 theorem Base.ofIsEmpty_support (P : RootPairing ι R M N) :
     (Base.ofIsEmpty P).support = ∅ := (rfl)
+
+/-- A root pairing without roots has trivial Weyl group, there being no reflections. -/
+@[simp]
+theorem weylGroup_eq_bot_of_isEmpty (P : RootPairing ι R M N) : P.weylGroup = ⊥ := by
+  rw [weylGroup, Set.range_eq_empty, Subgroup.closure_empty]
 
 end RootPairing
