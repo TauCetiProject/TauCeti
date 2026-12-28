@@ -125,6 +125,13 @@ theorem coeff_ogf (R : Type*) [Semiring R] (n : ℕ) : coeff n (A.ogf R) = A.cou
 theorem ogf_def (R : Type*) [Semiring R] : A.ogf R = PowerSeries.mk fun n => (A.count n : R) := by
   rw [ogf]
 
+/-- A ring homomorphism maps the ordinary generating function over `R` to the one over `S`. -/
+@[simp]
+theorem map_ogf {R S : Type*} [Semiring R] [Semiring S] (φ : R →+* S) :
+    map φ (A.ogf R) = A.ogf S := by
+  ext n
+  simp
+
 /-- The size of the object of `atom` is `1`. -/
 @[simp]
 theorem size_atom (a : atom.{u}.Carrier) : atom.size a = 1 :=
@@ -210,6 +217,11 @@ theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : 
   rcases h0 with h0 | h0
   · exact h0.false ⟨a, ha⟩
   · exact not_finite {a : A.Carrier // A.size a = 0}
+
+/-- In a class with finite sizes, finitely many objects have size at most `n`. -/
+theorem FiniteSizes.finite_setOf_size_le (hA : A.FiniteSizes) (n : ℕ) :
+    {a : A.Carrier | A.size a ≤ n}.Finite :=
+  (Set.finite_le_nat n).preimage' fun k _ => Set.finite_coe_iff.1 ((finiteSizes_iff A).1 hA k)
 
 /-! ### The atomic class -/
 
