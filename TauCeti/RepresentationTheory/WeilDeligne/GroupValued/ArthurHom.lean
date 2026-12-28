@@ -98,10 +98,8 @@ private theorem norm_zpow_mul_eq_one_iff (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) 
   have hq0 : 0 < q := Nat.pos_of_ne_zero fun h0 ↦ pow_ne_zero 2 (χ Φ).ne_zero <| by
     rw [h2, h0, Nat.cast_zero, zero_zpow _ (by decide)]
   have hχΦ : IsIotaPure ι q (-1) (χ Φ : E) := by
-    have h := (isIotaPure_ratCast_self_zpow (ι := ι) (q := (q : ℚ)) (by exact_mod_cast hq0)
-      (by exact_mod_cast hq) (-1)).iotaWeight_eq
-    rw [Rat.cast_natCast, Rat.cast_natCast, ← h2, iotaWeight_pow] at h
-    exact ⟨(χ Φ).ne_zero, by push_cast at h; linarith⟩
+    exact_mod_cast isIotaPure_of_sq_eq_zpow (ι := ι) (q := (q : ℚ)) (k := -1)
+      (by exact_mod_cast hq0) (by exact_mod_cast hq) (by rw [h2, Rat.cast_natCast])
   have h := isIotaPure_iff_norm_apply_eq (ι := ι) (β := 0) (α := (χ Φ : E) ^ j * α)
     (Nat.cast_pos.2 hq0) (by exact_mod_cast hq)
   rw [zero_div, Real.rpow_zero] at h
@@ -183,6 +181,23 @@ theorem map_ofArthurHom {H' : CommHopfAlgCat.{u} E} (f : H' ⟶ H) :
       (map_ofArthurHom_φ ψ χ hχ hψ f ▸ ((ofArthurHom ψ χ hχ hψ).map f.hom).isOpen_ker) := by
   refine GroupWeilDeligneParameter.ext (map_ofArthurHom_φ ψ χ hχ hψ f) ?_
   rw [map_N, ofArthurHom_N, ofArthurHom_N, ψ.nilpotent_map]
+
+/-- The homomorphism of a central twist of the parameter of `ψ` is the Langlands homomorphism of
+the central twist of `ψ`. -/
+theorem centralTwist_ofArthurHom_φ (z : W →* HopfAlgebra.center E H E)
+    (hz : IsOpen (z.ker : Set W)) :
+    ((ofArthurHom ψ χ hχ hψ).centralTwist z hz).φ = (ψ.centralTwist z).langlandsHom χ :=
+  MonoidHom.ext fun w ↦ by
+    rw [centralTwist_φ, ofArthurHom_φ, ArthurHom.langlandsHom_centralTwist_apply]
+
+/-- A central twist of the parameter of `ψ` is the parameter of the central twist of `ψ`. -/
+theorem centralTwist_ofArthurHom (z : W →* HopfAlgebra.center E H E)
+    (hz : IsOpen (z.ker : Set W)) :
+    (ofArthurHom ψ χ hχ hψ).centralTwist z hz = ofArthurHom (ψ.centralTwist z) χ hχ
+      (centralTwist_ofArthurHom_φ ψ χ hχ hψ z hz ▸
+        ((ofArthurHom ψ χ hχ hψ).centralTwist z hz).isOpen_ker) := by
+  refine GroupWeilDeligneParameter.ext (centralTwist_ofArthurHom_φ ψ χ hχ hψ z hz) ?_
+  rw [centralTwist_N, ofArthurHom_N, ofArthurHom_N, ArthurHom.nilpotent_centralTwist]
 
 end Functoriality
 

@@ -30,8 +30,10 @@ vertices permutes its isolated vertices, so it preserves the count.
   satisfying `SimpleGraph.IsIsolated`, for any decidability instance;
 * `SimpleGraph.isolatedCount_eq_sum_indicator`: the count is the sum over the vertices of the
   indicator that the vertex is isolated;
-* `SimpleGraph.isolatedCount_eq_zero_iff`, `SimpleGraph.isolatedCount_bot`: the count vanishes
-  exactly when no vertex is isolated, and every vertex of the empty graph is isolated;
+* `SimpleGraph.isolatedCount_eq_zero_iff`, `SimpleGraph.isolatedCount_bot`,
+  `SimpleGraph.isolatedCount_top`: the count vanishes exactly when no vertex is isolated, every
+  vertex of the empty graph is isolated, and no vertex of the complete graph on at least two
+  vertices is;
 * `SimpleGraph.isolatedCount_add_one_ne_card`: a graph never has all vertices but one isolated;
 * `SimpleGraph.isolatedCount_deleteIncidenceSet_add_indicator`: erasing the edges at `v` adds `v`
   and the vertices whose only neighbour is `v` to the isolated vertices;
@@ -93,6 +95,12 @@ theorem isolatedCount_add_one_ne_card (G : SimpleGraph V) :
   have hmem (w : V) : ¬ G.IsIsolated w ↔ w = v := by simpa using Finset.ext_iff.1 hv w
   obtain ⟨w, hvw⟩ : ∃ w, G.Adj v w := by simpa [IsIsolated] using (hmem v).2 rfl
   exact hvw.ne' ((hmem w).1 fun hw ↦ hw v hvw.symm)
+
+/-- The complete graph on at least two vertices has no isolated vertex. -/
+@[simp]
+theorem isolatedCount_top [Nontrivial V] : (⊤ : SimpleGraph V).isolatedCount = 0 :=
+  isolatedCount_eq_zero_iff.2
+    (support_eq_univ_iff_forall_not_isIsolated.1 support_top_of_nontrivial)
 
 /-- **Erasing the edges at a vertex.** Erasing the edges at `v` makes `v` isolated and isolates the
 vertices whose only neighbour is `v`, and it isolates no other vertex:
