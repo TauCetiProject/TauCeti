@@ -566,7 +566,6 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
     he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates hω hH hHper hJ
       hJper he he_inj hde hc hJc hnd
@@ -783,7 +782,6 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
     he he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ici hω hH hHper
       hJ hJper he he_inj hde hJt hnd
@@ -1145,7 +1143,6 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioo (hω : ω.IsNond
     he he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ioo hω hH hHper
       hJ hJper he he_inj hde hJt hnd

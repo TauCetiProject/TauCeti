@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Manifold
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.HeavyWindow
 import TauCeti.MeasureTheory.Measure.Strip
@@ -16,12 +17,10 @@ import TauCeti.Topology.MetricSpace.Infsep
 # The heights of the levels of breaking Floer cylinders in a closed manifold
 
 Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed
-symplectic manifold, `H` a `C²` Hamiltonian, `1`-periodic in time, with finitely many
-`1`-periodic orbits, each isolated at `t = 0`, as for a nondegenerate Hamiltonian
-(`TauCeti.SmoothTwoForm.IsNondegenerate.finite_periodicSolutions_hamiltonianVectorField`),
-and `J_t` almost complex structures. Sizes in `M` are measured through an injective immersion
-`e : M → F` into a finite-dimensional normed space, such as a Whitney embedding, with respect to
-which the structures are uniformly tame.
+symplectic manifold, `H` a `C²` Hamiltonian, `1`-periodic in time, whose `1`-periodic orbits are
+isolated at `t = 0`, as for a nondegenerate Hamiltonian, and `J_t` almost complex structures. Sizes
+in `M` are measured through an injective immersion `e : M → F` into a finite-dimensional normed
+space, such as a Whitney embedding, with respect to which the structures are uniformly tame.
 
 When a sequence of Floer cylinders `u_k` breaks, the levels of the limit are read at heights
 `σ_k`, and between two consecutive levels the cylinders run along a neck. This file chooses the
@@ -31,8 +30,9 @@ the total energy of a neck is needed. The results are in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 * **Orbits are apart.** Distinct orbits start at distinct points of `M`, by isolation, and there
-  are finitely many, so their starting points are uniformly apart
-  (`Set.Finite.exists_pos_forall_eq_of_dist_lt`).
+  are finitely many, since `M` is compact
+  (`finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq`), so their starting points
+  are uniformly apart (`Set.Finite.exists_pos_forall_eq_of_dist_lt`).
 * **A neck without concentrated energy stays near one orbit.** For every `ε > 0` there are
   `δ > 0` and a length `ℓ > 0` such that every Floer solution `u` on a window `(a, b) × ℝ`, of
   period one in `t`, whose energy over `(s, s + ℓ) × [0, 1]` is less than `δ` for every
@@ -161,10 +161,9 @@ theorem exists_pos_forall_eq_of_dist_lt_of_injective (he_inj : Injective e)
 
 /-- **A Floer cylinder without concentrated energy stays near a single orbit.** Under the
 hypotheses of
-`IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer`, suppose
-moreover that `H` has only finitely many `1`-periodic orbits. Then for every `ε > 0` there are
-`δ > 0` and a length `ℓ > 0` with the following property. Let `u` be `C³` on a window
-`(a, b) × ℝ` with `a + ℓ ≤ b - ℓ`, of period one in `t` there, solving the Floer equation
+`IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer`, for every
+`ε > 0` there are `δ > 0` and a length `ℓ > 0` with the following property. Let `u` be `C³` on a
+window `(a, b) × ℝ` with `a + ℓ ≤ b - ℓ`, of period one in `t` there, solving the Floer equation
 `∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` there. If the energy of `u` over `(s, s + ℓ) × [0, 1]` is
 less than `δ` for every `s` with `a ≤ s` and `s + ℓ ≤ b`, then there is a `1`-periodic orbit `x`
 such that `e(u(s, t))` is within `ε` of `e(x(t))` for all `s ∈ [a + ℓ, b - ℓ]` and all `t`. No
@@ -181,9 +180,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_o
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite)
-    {ε : ℝ} (hε : 0 < ε) :
+        x' 0 = y → x' = x) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + ℓ ≤ b - ℓ →
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
       (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
@@ -194,6 +191,9 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_o
           ENNReal.ofReal δ) →
       ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         ∀ s ∈ Icc (a + ℓ) (b - ℓ), ∀ t, dist (e (u (s, t))) (e (x t)) < ε := by
+  -- `M` is Hausdorff, since `e` embeds it in `F`, so isolated orbits are finitely many.
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
+  have hfin := hω.finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq hH hiso
   obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt_of_injective he_inj hiso hfin
   obtain ⟨δ, hδ, η, hη, hneck⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer hH hHper hJ hX he
@@ -275,16 +275,18 @@ private theorem exists_pos_forall_eq_and_isNeckNearOrbit
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ ρ > 0, (∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         dist (e (x 0)) (e (x' 0)) < ρ → x = x') ∧
       ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, δ ≤ δ₀ → ℓ₀ ≤ ℓ → IsNeckNearOrbit ω H J e δ ℓ (ρ / 4) := by
+  -- `M` is Hausdorff, since `e` embeds it in `F`, so isolated orbits are finitely many.
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
+  have hfin := hω.finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq hH hiso
   obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt_of_injective he_inj hiso hfin
   obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, hwin⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window hω hH hHper
-      hJ hX he he_inj hde hc hJc hiso hfin (ε := ρ / 4) (by positivity)
+      hJ hX he he_inj hde hc hJc hiso (ε := ρ / 4) (by positivity)
   refine ⟨ρ, hρ, hsep, δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hℓ u a b hab hu hper hfl hlight ↦ ?_⟩
   -- Windows of length `ℓ₀` lie in windows of length `ℓ`, so they are light as well.
   obtain ⟨x, hx, hxu⟩ := hwin (by linarith) hu hper hfl fun s hs hsb ↦
@@ -487,8 +489,7 @@ theorem exists_pos_forall_eq_of_floer_of_tendsto
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ > 0, ∃ ℓ > 0,
       (∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃σ σ' : ℕ → ℝ⦄,
         (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioo (σ k) (σ' k) ×ˢ univ)) →
@@ -541,7 +542,7 @@ theorem exists_pos_forall_eq_of_floer_of_tendsto
         ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
         Tendsto (fun s ↦ e (g' (s, 0))) atTop (𝓝 (e (x 0))) → x = x₁) := by
   obtain ⟨ρ, hρ, hsep, δ, hδ, ℓ, hℓ, hwin⟩ := exists_pos_forall_eq_and_isNeckNearOrbit
-    hω hH hHper hJ hX he he_inj hde hc hJc hiso hfin
+    hω hH hHper hJ hX he he_inj hde hc hJc hiso
   replace hwin := hwin le_rfl le_rfl
   exact ⟨δ, hδ, ℓ, hℓ, fun _ _ _ hu hper hfl hσ hR _ _ hg hg' _ _ hx hx' hgx hg'x ↦
     eq_of_window_of_tendsto_sub_atTop hρ hℓ hsep hwin hu hper hfl hσ hR hg hg' hx hx' hgx hg'x,
@@ -623,8 +624,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
       ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
       (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (u k)) → (∀ k s, Periodic (fun t ↦ u k (s, t)) 1) →
@@ -665,7 +665,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
             Tendsto (fun s ↦ e (g' (s, 0))) atTop (𝓝 (e (x 0))) → x = x₁) := by
   obtain ⟨ρ, hρ, hsep, δ₀, hδ₀, ℓ₀, hℓ₀, hwin⟩ := exists_pos_forall_eq_and_isNeckNearOrbit hω hH
-    hHper hJ hX he he_inj hde hc hJc hiso hfin
+    hHper hJ hX he he_inj hde hc hJc hiso
   refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hδ' hℓ' u B hB hu hper hfl hBk x₀ x₁ hx₀ hx₁
     hux₀ hux₁ ↦ ?_⟩
   obtain ⟨hℓ, hwin⟩ := And.intro (hℓ₀.trans_le hℓ') (hwin hδ' hℓ')
@@ -837,8 +837,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer_Ioi
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
       ∀ ⦃a : ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioi a ×ˢ univ)) →
@@ -887,7 +886,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer_Ioi
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
             Tendsto (fun s ↦ e (g' (s, 0))) atTop (𝓝 (e (x 0))) → x = x₁) := by
   obtain ⟨ρ, hρ, hsep, δ₀, hδ₀, ℓ₀, hℓ₀, hwin⟩ := exists_pos_forall_eq_and_isNeckNearOrbit hω hH
-    hHper hJ hX he he_inj hde hc hJc hiso hfin
+    hHper hJ hX he he_inj hde hc hJc hiso
   refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hδ' hℓ' a u B hB hu hper hfl hBk x₁ hx₁ hux₁ ↦ ?_⟩
   obtain ⟨hℓ, hwin⟩ := And.intro (hℓ₀.trans_le hℓ') (hwin hδ' hℓ')
   obtain ⟨φ, hφ, m, σ, D', hσ, htop, ha, hge, hlight⟩ := exists_strictMono_heights_Ioi hδ hℓ hB hBk
@@ -968,8 +967,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer_Iio
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
       ∀ ⦃a : ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Iio a ×ˢ univ)) →
@@ -1017,7 +1015,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer_Iio
               ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
               Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → x = x')) := by
   obtain ⟨ρ, hρ, hsep, δ₀, hδ₀, ℓ₀, hℓ₀, hwin⟩ := exists_pos_forall_eq_and_isNeckNearOrbit hω hH
-    hHper hJ hX he he_inj hde hc hJc hiso hfin
+    hHper hJ hX he he_inj hde hc hJc hiso
   refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hδ' hℓ' a u B hB hu hper hfl hBk x₀ hx₀ hux₀ ↦ ?_⟩
   obtain ⟨hℓ, hwin⟩ := And.intro (hℓ₀.trans_le hℓ') (hwin hδ' hℓ')
   obtain ⟨φ, hφ, m, σ, D', hσ, hbot, ha, hge, hlight⟩ := exists_strictMono_heights_Iio hδ hℓ hB hBk
@@ -1194,8 +1192,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer_Ioo
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
       ∀ ⦃a : ℝ⦄ ⦃b : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
       Tendsto b atTop atTop →
@@ -1255,7 +1252,7 @@ theorem exists_pos_forall_exists_strictMono_heights_of_floer_Ioo
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → x = x') := by
   obtain ⟨ρ, hρ, hsep, δ₀, hδ₀, ℓ₀, hℓ₀, hwin⟩ := exists_pos_forall_eq_and_isNeckNearOrbit hω hH
-    hHper hJ hX he he_inj hde hc hJc hiso hfin
+    hHper hJ hX he he_inj hde hc hJc hiso
   refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hδ' hℓ' a b u B hB hb hu hper hfl hBk ↦ ?_⟩
   obtain ⟨hℓ, hwin⟩ := And.intro (hℓ₀.trans_le hℓ') (hwin hδ' hℓ')
   obtain ⟨φ, hφ, m, σ, D', hσ, htop, hbot, hab, hheavy, hlight⟩ :=

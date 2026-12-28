@@ -63,7 +63,7 @@ orbits used, as in the exponential decay on necks
   them, by the energy identity on bands
   (`TauCeti.SmoothTwoForm.IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq`) and the
   uniform closeness of the Hamiltonian terms of close loops
-  (`TauCeti.exists_pos_forall_abs_intervalIntegral_comp_sub_le`).
+  (`TauCeti.exists_pos_forall_norm_intervalIntegral_comp_sub_le`).
 
 ## Main results
 
@@ -133,7 +133,7 @@ private theorem exists_pos_forall_setLIntegral_floerEnergyDensity_le_of_dist_lt
     (ω.isSmoothForm.of_le (by simp)) hdω he hV heV hR hRe
   refine ⟨ε₁, hε₁, fun C ε hε ↦ ?_⟩
   obtain ⟨A, hA₀, hA⟩ := hnarrow C
-  obtain ⟨η₀, hη₀, hHη⟩ := exists_pos_forall_abs_intervalIntegral_comp_sub_le hH.continuous
+  obtain ⟨η₀, hη₀, hHη⟩ := exists_pos_forall_norm_intervalIntegral_comp_sub_le hH.continuous
     he.continuous hRe.injective 0 1 (half_pos hε)
   refine ⟨min η₀ (ε / 2 / (A + 1)), by positivity,
     fun u a b s₁ s₂ hu hper hfl hs₁ hs hs₂ hclose hends hd₁ hd₂ ↦ ?_⟩
@@ -147,14 +147,14 @@ private theorem exists_pos_forall_setLIntegral_floerEnergyDensity_le_of_dist_lt
     calc A * min η₀ (ε / 2 / (A + 1)) ≤ (A + 1) * (ε / 2 / (A + 1)) :=
           mul_le_mul (by linarith) (min_le_right _ _) (by positivity) (by positivity)
       _ = ε / 2 := by field_simp
-  have hham := hHη (hcont hs₂') (hcont hs₁') fun t ↦ by
+  have hham := hHη (hcont hs₂').continuousOn (hcont hs₁').continuousOn fun t _ ↦ by
     rw [dist_comm]
     exact (hends t).trans_le (min_le_left _ _)
   rw [sub_zero, abs_one, mul_one] at hham
   rw [hω.setLIntegral_Icc_prod_floerEnergyDensity_eq hH hJt (hu.of_le one_le_two) hper hfl hs₁ hs₂
     hs]
   exact ENNReal.ofReal_le_ofReal (by
-    linarith [(Real.le_norm_self _).trans harea, (le_abs_self _).trans hham])
+    linarith [(Real.le_norm_self _).trans harea, (Real.le_norm_self _).trans hham])
 
 /-! ### Necks without concentrated energy -/
 
@@ -200,7 +200,7 @@ private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegener
   obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt_of_injective he_inj hiso hfin
   obtain ⟨δ, hδ, ℓ, hℓ, hwin⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window hH hHper hJ
-      hX he he_inj hde hc hJc hiso hfin (ε := min (ε₁ / 2) (ρ / 2)) (by positivity)
+      hX he he_inj hde hc hJc hiso (ε := min (ε₁ / 2) (ρ / 2)) (by positivity)
   obtain ⟨C, hC⟩ := hω.exists_forall_exists_loop_near_orbit hH hHper hJ hX he he_inj hde hc hJc hiso
   refine ⟨C, δ, hδ, ℓ, hℓ, fun B hB η hη ↦ ?_⟩
   obtain ⟨R₁, hR₁, hloop⟩ := hC hB (ε := min (η / 2) (ρ / 2)) (by positivity)
