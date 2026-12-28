@@ -157,6 +157,14 @@ theorem translation_apply_mem_grading {d : ℤ} {v : V} (hv : v ∈ A.grading d)
   have h := (A.hasWeight_field hv).map_mem (-2) A.vacuum_mem_grading_zero
   rwa [← A.translation_apply, show (0 : ℤ) + d - -2 - 1 = d + 1 by ring] at h
 
+/-- A power of `L(1)` kills a homogeneous state when its target weight space vanishes. -/
+theorem L_one_pow_apply_eq_zero_of_grading_eq_bot {d : ℤ} {u : V}
+    (hu : u ∈ A.grading d) {j : ℕ} (hzero : A.grading (d - j) = ⊥) :
+    (A.L 1 ^ j) u = 0 := by
+  have h : (A.L 1).IsHomogeneous A.grading A.grading (-1) := by
+    simpa [L] using (A.hasWeight_field A.conformalVector_mem_grading_two).isHomogeneous 2
+  apply (h.pow j).apply_eq_zero_of_eq_bot ?_ hu
+  simpa only [nsmul_eq_mul, mul_neg, mul_one, ← sub_eq_add_neg] using hzero
 
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms
