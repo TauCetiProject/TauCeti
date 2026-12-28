@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Analysis.Calculus.ContDiff.Star
+import TauCeti.Analysis.Matrix.Exponential.Log
+import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -24,6 +26,9 @@ the **global Cartan decomposition**: `(k, X) ↦ k * exp X` is
 * a diffeomorphism (`TauCeti.Lie.CartanInvolution.cartanDiffeomorph`), for any smooth structure on
   `K` for which the inclusion `K → G` is a smooth embedding, such as the one of the
   closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`).
+
+It follows that elements of `𝔭` with commuting exponentials commute
+(`TauCeti.Lie.CartanInvolution.lie_eq_zero_of_commute_lieExp`).
 
 The homeomorphism is the Cartan decomposition `K × 𝔭_H ≃ₜ G` of the matrix-cover model, read through
 the identification of `𝔭` with `𝔭_H` by the differential of the covering homomorphism
@@ -185,6 +190,29 @@ theorem coe_cartanDiffeomorph_symm
   (rfl)
 
 end Smooth
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- If `exp X` and `exp Y` commute, for `X` and `Y` in the `-1`-eigenspace `𝔭` of a Cartan
+involution, then `X` and `Y` commute. -/
+theorem lie_eq_zero_of_commute_lieExp
+    {X Y : LeftInvariantDerivation I G} (hX : X ∈ D.differential.cartanP)
+    (hY : Y ∈ D.differential.cartanP) (h : Commute (lieExp (I := I) X) (lieExp (I := I) Y)) :
+    ⁅X, Y⁆ = 0 := by
+  -- In the matrix model `X` and `Y` are symmetric, and a symmetric matrix commutes with
+  -- everything that commutes with its exponential.
+  have hXs := Matrix.isHermitian_iff_isSelfAdjoint.2
+    (D.mem_cartanP_differential_iff_isSelfAdjoint.1 hX)
+  have hYs := Matrix.isHermitian_iff_isSelfAdjoint.2
+    (D.mem_cartanP_differential_iff_isSelfAdjoint.1 hY)
+  have hexp : Commute (NormedSpace.exp (D.model.lieHom I X))
+      (NormedSpace.exp (D.model.lieHom I Y)) := by
+    rw [commute_iff_eq, FiniteCartanMatrixModel.exp_lieHom, FiniteCartanMatrixModel.exp_lieHom,
+      ← Units.val_mul, ← Units.val_mul, ← Subgroup.coe_mul, ← Subgroup.coe_mul, ← map_mul,
+      ← map_mul, h.eq]
+  have hc : Commute (D.model.lieHom I X) (D.model.lieHom I Y) :=
+    (hXs.commute_exp_iff.1 (hYs.commute_exp_iff.1 hexp).symm).symm
+  apply D.model.lieHom_injective (I := I)
+  rw [LieHom.map_lie, map_zero, LieRing.of_associative_ring_bracket, hc.eq, sub_self]
 
 end CartanInvolution
 

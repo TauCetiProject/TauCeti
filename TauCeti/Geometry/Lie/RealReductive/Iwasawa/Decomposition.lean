@@ -35,6 +35,9 @@ subgroup which is the exponential of its Lie algebra `𝔫`, with `[𝔞, 𝔫] 
   closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`): `K` is compact, `A`
   is closed (`TauCeti.Lie.IwasawaData.isClosed_A`), and `N` is closed by definition.
 
+The factors `k`, `a` and `n` of `g` are smooth functions of `g`
+(`TauCeti.Lie.IsIwasawaTriple.exists_contMDiff_factors`).
+
 Moreover `N` is a nilpotent group (`TauCeti.Lie.IwasawaData.isNilpotent_N`), and `A N` is a closed
 subgroup meeting `K` trivially.
 
@@ -416,6 +419,20 @@ theorem iwasawaDecomposition {K A N : Subgroup G} (hKAN : IsIwasawaTriple I K A 
     ∃! p : K × A × N, g = (p.1 : G) * (p.2.1 : G) * (p.2.2 : G) := by
   obtain ⟨D, rfl, rfl, rfl⟩ := isIwasawaTriple_iff.1 hKAN
   simpa only [eq_comm] using D.bijective_mul_mul.existsUnique g
+
+/-- **The factors of the Iwasawa decomposition are smooth**: for an Iwasawa triple `(K, A, N)` there
+are smooth maps `κ`, `α`, `ν` from `G` to `G` whose values at `k * a * n` are `k`, `a` and `n`. -/
+theorem IsIwasawaTriple.exists_contMDiff_factors {K A N : Subgroup G}
+    (hKAN : IsIwasawaTriple I K A N) :
+    ∃ κ α ν : G → G, ContMDiff I I ∞ κ ∧ ContMDiff I I ∞ α ∧ ContMDiff I I ∞ ν ∧
+      ∀ k ∈ K, ∀ a ∈ A, ∀ n ∈ N,
+        κ (k * a * n) = k ∧ α (k * a * n) = a ∧ ν (k * a * n) = n := by
+  obtain ⟨D, rfl, rfl, rfl⟩ := isIwasawaTriple_iff.1 hKAN
+  obtain ⟨hκ, hα, hν⟩ := D.contMDiff_factors_symm
+  refine ⟨_, _, _, hκ, hα, hν, fun k hk a ha n hn ↦ ?_⟩
+  have h : D.factors.symm (k * a * n) = (⟨k, hk⟩, ⟨a, ha⟩, ⟨n, hn⟩) :=
+    (Equiv.symm_apply_eq _).2 rfl
+  simp only [h, and_self]
 
 /-- The subgroup `N` of an Iwasawa triple is nilpotent. -/
 theorem IsIwasawaTriple.isNilpotent_N {K A N : Subgroup G} (hKAN : IsIwasawaTriple I K A N) :

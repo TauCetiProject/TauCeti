@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.Coset.Basic
+public import Mathlib.GroupTheory.GroupAction.Quotient
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
@@ -14,7 +17,9 @@ import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 For subgroups `H` and `K` of a group `G`, the inclusion of `H` induces a map
 `H ⧸ K.subgroupOf H → G ⧸ K`, sending the coset of `h` to the coset of `h`
 (`Subgroup.quotientSubgroupOfToQuotient`). It is injective
-(`Subgroup.quotientSubgroupOfToQuotient_injective`). The subgroup `K` need not be contained in `H`.
+(`Subgroup.quotientSubgroupOfToQuotient_injective`), it commutes with the actions of `H`
+(`Subgroup.quotientSubgroupOfToQuotient_smul`), and it is surjective if `G = H K`
+(`Subgroup.quotientSubgroupOfToQuotient_surjective`). The subgroup `K` need not be contained in `H`.
 Mathlib's `Subgroup.quotientSubgroupOfEmbeddingOfLE` and `Subgroup.quotientSubgroupOfMapOfLE`
 compare the coset spaces of two subgroups, not of a subgroup and the group.
 
@@ -24,6 +29,8 @@ says that the coset `K (h * g)` depends on `h : H` only through its coset in the
 -/
 
 public section
+
+open scoped Pointwise
 
 namespace Subgroup
 
@@ -54,6 +61,20 @@ theorem quotientSubgroupOfToQuotient_injective (K H : Subgroup G) :
   induction a using QuotientGroup.induction_on with | _ a
   induction b using QuotientGroup.induction_on with | _ b
   simp [QuotientGroup.eq, mem_subgroupOf]
+
+/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` commutes with the actions of `H`. -/
+theorem quotientSubgroupOfToQuotient_smul (K H : Subgroup G) (h : H) (q : H ⧸ K.subgroupOf H) :
+    quotientSubgroupOfToQuotient K H (h • q) = (h : G) • quotientSubgroupOfToQuotient K H q := by
+  induction q using QuotientGroup.induction_on with | _ a
+  rfl
+
+/-- If `G = H K`, the map `H ⧸ K.subgroupOf H → G ⧸ K` is surjective. -/
+theorem quotientSubgroupOfToQuotient_surjective {K H : Subgroup G}
+    (h : (H : Set G) * (K : Set G) = Set.univ) :
+    Function.Surjective (quotientSubgroupOfToQuotient K H) := fun q ↦ by
+  induction q using QuotientGroup.induction_on with | _ g
+  obtain ⟨a, b, rfl⟩ := exists_mul_eq_of_mul_eq_univ h g
+  exact ⟨a, by simp⟩
 
 /-- The right coset `K (h * g)` depends on `h : H` only through the right coset of `h` for
 `K.subgroupOf H`: the chosen representative of that coset gives the same coset. -/
