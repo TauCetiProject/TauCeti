@@ -355,8 +355,8 @@ theorem isWeakHomotopyEquivalence_structuredArrowToHomotopyFiber
 
 /-! ### The homotopy-cartesian squares -/
 
-/-- The functor `CostructuredArrow F d ⥤ Over d` that forgets the source object lies over
-`F : C ⥤ D`, so the classifying spaces form a commutative square. -/
+/-- The functor `CostructuredArrow F d ⥤ Over d`, which sends `f : F c ⟶ d` to `f` and forgets `c`,
+lies over `F : C ⥤ D`, so the classifying spaces form a commutative square. -/
 theorem commSq_classifyingSpaceMap_toOver (d : D) :
     CommSq (CostructuredArrow.proj F d).classifyingSpaceMap
       (CostructuredArrow.toOver F d).classifyingSpaceMap F.classifyingSpaceMap
@@ -403,8 +403,8 @@ theorem isHomotopyCartesian_classifyingSpaceMap_toOver
   (F.isHomotopyCartesian_classifyingSpaceMap_toOver_iff d).2
     (F.isWeakHomotopyEquivalence_costructuredArrowToHomotopyFiber hF d)
 
-/-- The functor `StructuredArrow d F ⥤ Under d` that forgets the source object lies over
-`F : C ⥤ D`, so the classifying spaces form a commutative square. -/
+/-- The functor `StructuredArrow d F ⥤ Under d`, which sends `f : d ⟶ F c` to `f` and forgets `c`,
+lies over `F : C ⥤ D`, so the classifying spaces form a commutative square. -/
 theorem commSq_classifyingSpaceMap_toUnder (d : D) :
     CommSq (StructuredArrow.proj d F).classifyingSpaceMap
       (StructuredArrow.toUnder d F).classifyingSpaceMap F.classifyingSpaceMap

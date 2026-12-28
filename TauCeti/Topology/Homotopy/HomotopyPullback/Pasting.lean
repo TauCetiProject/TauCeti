@@ -304,7 +304,7 @@ is homotopy-cartesian if and only if a square from `f : C → M` to `f' : C' →
 and `c` need only agree up to a homotopy `F` which lies over a homotopy `F'` in `W` from `ι' ∘ f'`
 to `c'`. -/
 theorem isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy
-    (hsq : φ.comp f = f'.comp ψ) (hι : q.comp ι = ι'.comp φ) (hc : q.comp c = c'.comp ψ)
+    (hsq : φ.comp f = f'.comp ψ) (hι : q.comp ι = ι'.comp φ)
     {T W : Set D'} (hTW : T ⊆ W) {hιW : ∀ m, ι m ∈ q ⁻¹' W} {hιW' : ∀ m, ι' m ∈ W}
     {hcT : ∀ x, c x ∈ q ⁻¹' T} {hcT' : ∀ x, c' x ∈ T}
     (wι : (ι.codRestrict _ hιW).IsWeakHomotopyEquivalence)
@@ -314,6 +314,8 @@ theorem isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy
     (F : (ι.comp f).Homotopy c) (F' : (ι'.comp f').Homotopy c')
     (hF : ∀ x, q (F x) = F' (x.1, ψ x.2)) (hF' : ∀ x, F' x ∈ W) :
     IsHomotopyCartesian (q.restrictPreimage_comp_inclusion hTW) ↔ IsHomotopyCartesian hsq := by
+  -- At time `1` the compatibility of the homotopies says that `c` lies over `c'`.
+  have hc : q.comp c = c'.comp ψ := ContinuousMap.ext fun x ↦ by simpa using hF (1, x)
   obtain ⟨h₁, -⟩ := exists_isHomotopyCartesian_codRestrict hc hcT hcT' wc wc'
   obtain ⟨h₂, hcart₂⟩ := exists_isHomotopyCartesian_codRestrict hι hιW hιW' wι wι'
   have hFW (x) : F x ∈ q ⁻¹' W := by rw [mem_preimage, hF]; exact hF' _
@@ -341,7 +343,7 @@ theorem isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_eq_univ
     IsHomotopyCartesian (q.restrictPreimage_comp_inclusion hAW) ↔ IsHomotopyCartesian hι := by
   subst hW
   exact isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy
-    (ι := .id D) (ι' := .id D') hι (by simp) hι _
+    (ι := .id D) (ι' := .id D') hι (by simp) _
     (IsEmbedding.id.isWeakHomotopyEquivalence_codRestrict range_id mem_univ)
     (IsEmbedding.id.isWeakHomotopyEquivalence_codRestrict range_id mem_univ) wι wι'
     (.refl _) (.refl _) (fun x ↦ DFunLike.congr_fun hι x.2) fun _ ↦ mem_univ _

@@ -189,29 +189,30 @@ private theorem segmentReparam_zero (x : (segment f g).TotalSpace) :
   induction x using segment_ind <;> simp
 
 include h₀ h₁ in
-/-- Let `J` be an interval of heights and `t ∈ J`. If some map `k : [0, 1] → [0, 1]` which fixes the
-ends sends `J` to `t`, then the part of the double mapping cylinder with heights in `J` deforms to
-the slice at height `t`. -/
+/-- Let `J` be an interval of heights. If some map `k : [0, 1] → [0, 1]` which fixes the ends sends
+`J` to `t`, then the part of the double mapping cylinder with heights in `J` deforms to the slice at
+height `t`. -/
 private theorem isWeakHomotopyEquivalence_codRestrict_of_height {M : Type*} [TopologicalSpace M]
     {ι : C(M, (segment f g).TotalSpace)} (hι : IsEmbedding ι) {J : Set I} (hJ : J.OrdConnected)
-    {t : I} (ht : t ∈ J) (hrange : range ι = segmentHeight f g ⁻¹' {t}) (hk : ∀ s ∈ J, k s = t)
+    {t : I} (hrange : range ι = segmentHeight f g ⁻¹' {t}) (hk : ∀ s ∈ J, k s = t)
     {U : Set (segment f g).TotalSpace} (hU : U = segmentHeight f g ⁻¹' J) (hιU : ∀ m, ι m ∈ U) :
     (ι.codRestrict U hιU).IsWeakHomotopyEquivalence := by
   subst hU
-  have hΦ (s : I) (x : segmentHeight f g ⁻¹' J) :
-      segmentReparam f g k h₀ h₁ s x ∈ segmentHeight f g ⁻¹' J := by
-    rw [mem_preimage, segmentHeight_segmentReparam, hk _ x.property]
-    exact hJ.convexComb_mem x.property ht s
+  have hheight (m) : segmentHeight f g (ι m) = t := hrange.subset (mem_range_self m)
+  have ht (m : M) : t ∈ J := hheight m ▸ hιU m
   have hΦ₁ (x : segmentHeight f g ⁻¹' J) : segmentReparam f g k h₀ h₁ 1 x ∈ range ι := by
     rw [hrange, mem_preimage, segmentHeight_segmentReparam, Icc.convexComb_one]
     exact hk _ x.property
+  have hΦ (s : I) (x : segmentHeight f g ⁻¹' J) :
+      segmentReparam f g k h₀ h₁ s x ∈ segmentHeight f g ⁻¹' J := by
+    rw [mem_preimage, segmentHeight_segmentReparam, hk _ x.property]
+    exact hJ.convexComb_mem x.property (ht (hΦ₁ x).choose) s
   let r : C(segmentHeight f g ⁻¹' J, M) :=
     ⟨fun x ↦ hι.toHomeomorph.symm ⟨segmentReparam f g k h₀ h₁ 1 x, hΦ₁ x⟩, by fun_prop⟩
   have hr (x) : ι (r x) = segmentReparam f g k h₀ h₁ 1 x :=
     congrArg Subtype.val (hι.toHomeomorph.apply_symm_apply ⟨_, hΦ₁ x⟩)
-  have hheight (m) : segmentHeight f g (ι m) = t := hrange.subset (mem_range_self m)
   have hrι : r.comp (ι.codRestrict _ hιU) = .id M := ContinuousMap.ext fun m ↦
-    hι.injective <| by simp [hr, segmentReparam_eq_self, hheight, hk t ht]
+    hι.injective <| by simp [hr, segmentReparam_eq_self, hheight, hk t (ht m)]
   refine ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence
     ⟨ι.codRestrict _ hιU, r, by rw [hrι], .symm ⟨⟨⟨fun x ↦
       ⟨segmentReparam f g k h₀ h₁ x.1 x.2, hΦ x.1 x.2⟩, ?_⟩, ?_, ?_⟩⟩⟩
@@ -252,8 +253,8 @@ private theorem isWeakHomotopyEquivalence_segmentInl_codRestrict
     ⟨fun t ↦ projIcc 0 1 zero_le_one (3 * t - 2), by fun_prop⟩
     (projIcc_of_le_left zero_le_one (by norm_num))
     (projIcc_of_right_le zero_le_one (by norm_num))
-    (isClosedEmbedding_segmentInl f g).isEmbedding ordConnected_lower zero_mem_lower
-    range_segmentInl (fun t ht ↦ projIcc_of_le_left zero_le_one (by linarith [mem_Iio.1 ht])) hU h
+    (isClosedEmbedding_segmentInl f g).isEmbedding ordConnected_lower range_segmentInl
+    (fun t ht ↦ projIcc_of_le_left zero_le_one (by linarith [mem_Iio.1 ht])) hU h
 
 private theorem isWeakHomotopyEquivalence_segmentInr_codRestrict
     {U : Set (segment f g).TotalSpace} (hU : U = segmentHeight f g ⁻¹' upper)
@@ -263,8 +264,8 @@ private theorem isWeakHomotopyEquivalence_segmentInr_codRestrict
     ⟨fun t ↦ projIcc 0 1 zero_le_one (3 * t), by fun_prop⟩
     (projIcc_of_le_left zero_le_one (by norm_num))
     (projIcc_of_right_le zero_le_one (by norm_num))
-    (isClosedEmbedding_segmentInr f g).isEmbedding ordConnected_upper one_mem_upper
-    range_segmentInr (fun t ht ↦ projIcc_of_right_le zero_le_one (by linarith [mem_Ioi.1 ht])) hU h
+    (isClosedEmbedding_segmentInr f g).isEmbedding ordConnected_upper range_segmentInr
+    (fun t ht ↦ projIcc_of_right_le zero_le_one (by linarith [mem_Ioi.1 ht])) hU h
 
 variable (f g) in
 /-- The slice of the double mapping cylinder at height `1/2`. -/
@@ -285,7 +286,7 @@ private theorem isWeakHomotopyEquivalence_segmentMid_codRestrict
       by fun_prop⟩ (projIcc_of_le_left zero_le_one (by norm_num))
     (projIcc_of_right_le zero_le_one (by norm_num))
     (isEmbedding_segment_cylinder_false f g h₀ h₁) (ordConnected_lower.inter ordConnected_upper)
-    half_mem (range_segment_cylinder_false h₀.ne' h₁.ne) (fun t ht ↦ ?_) hU h
+    (range_segment_cylinder_false h₀.ne' h₁.ne) (fun t ht ↦ ?_) hU h
   have e₁ : min (3 * (t : ℝ) / 2) (1 / 2) = 1 / 2 :=
     min_eq_right (by linarith [mem_Ioi.1 ht.2])
   have e₂ : max (1 / 2 : ℝ) ((3 * t - 1) / 2) = 1 / 2 :=
@@ -365,8 +366,6 @@ private theorem isHomotopyCartesian_totalMap_segmentHom (hA : IsHomotopyCartesia
   have hUV : segmentHeight f' g' ⁻¹' lower ∪ segmentHeight f' g' ⁻¹' upper = univ :=
     eq_univ_of_forall fun x ↦ (lt_or_ge (segmentHeight f' g' x : ℝ) (2 / 3)).imp id fun h ↦
       (by norm_num : (1 / 3 : ℝ) < 2 / 3).trans_le h
-  have hmid : (segmentHom hf hg).totalMap.comp (segmentMid f g) = (segmentMid f' g').comp φC := by
-    ext; simp [segmentMid_apply]
   have wA := isWeakHomotopyEquivalence_segmentInl_codRestrict (f := f) (g := g) (hpre _)
     (by simp [zero_mem_lower])
   have wA' := isWeakHomotopyEquivalence_segmentInl_codRestrict (f := f') (g := g') rfl
@@ -384,13 +383,13 @@ private theorem isHomotopyCartesian_totalMap_segmentHom (hA : IsHomotopyCartesia
     (U := segmentHeight f' g' ⁻¹' lower ∩ segmentHeight f' g' ⁻¹' upper) rfl
     (by simp [segmentMid_apply, half_mem.1, half_mem.2])
   have h₁ := (isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy hf
-    (totalMap_segmentHom_comp_segmentInl hf hg) hmid inter_subset_left wA wA' wC wC'
+    (totalMap_segmentHom_comp_segmentInl hf hg) inter_subset_left wA wA' wC wC'
     (segmentInlHomotopy f g) (segmentInlHomotopy f' g')
     (fun x ↦ totalMap_segmentHom_cylinder_false hf hg _) fun x ↦ by
       rw [mem_preimage, segmentHeight_segmentInlHomotopy]
       exact ordConnected_lower.convexComb_mem zero_mem_lower half_mem.1 x.1).2 hA
   have h₂ := (isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy hg
-    (totalMap_segmentHom_comp_segmentInr hf hg) hmid inter_subset_right wB wB' wC wC'
+    (totalMap_segmentHom_comp_segmentInr hf hg) inter_subset_right wB wB' wC wC'
     (segmentInrHomotopy f g) (segmentInrHomotopy f' g')
     (fun x ↦ totalMap_segmentHom_cylinder_false hf hg _) fun x ↦ by
       rw [mem_preimage, segmentHeight_segmentInrHomotopy]

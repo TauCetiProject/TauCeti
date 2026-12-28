@@ -188,7 +188,7 @@ private lemma FiberwiseWeak.vertexCartesian {q : X ⟶ S} (hq : FiberwiseWeak q)
   have hcart := vertexCartesian_of_finite B (hq.of_isPullback pB) (h₁.of_right' pB)
   rw [CommSq.isHomotopyCartesian_iff] at hcart
   refine (isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy _
-    (pB.toCommSq.map toTop).hom_comp_eq (h.toCommSq.map toTop).hom_comp_eq hvB wY wB wf wv
+    (pB.toCommSq.map toTop).hom_comp_eq hvB wY wB wf wv
     ((ContinuousMap.Homotopy.refl _).cast rfl ?_) ((ContinuousMap.Homotopy.refl _).cast rfl ?_)
     ?_ ?_).2 hcart
   · rw [← TopCat.hom_comp, ← Functor.map_comp, IsPullback.lift_fst]
