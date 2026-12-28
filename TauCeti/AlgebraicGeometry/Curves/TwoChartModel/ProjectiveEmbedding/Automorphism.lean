@@ -205,7 +205,8 @@ theorem toProjSymmetricAlgebra_comp_symmetricAlgebraMapIso_hom_eq_self_iff :
       toProjSymmetricAlgebra hF z hgen ↔ σ = 1 := by
   rw [← homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen, cancel_mono_id,
     homOfAlgHom_eq_id_iff]
-  exact AlgEquiv.coe_toAlgHom_injective.eq_iff (a := σ) (b := 1)
+  simp only [AlgHom.ext_iff, AlgEquiv.ext_iff, AlgEquiv.toAlgHom_apply, AlgHom.id_apply,
+    AlgEquiv.one_apply]
 
 end twoChartModel
 
