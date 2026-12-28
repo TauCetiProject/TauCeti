@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SmoothFamily
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Commutator
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
@@ -16,26 +17,29 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 # Rough Laplacians of smooth families of connections
 
 Let `∇ᵖ` be a smooth family of connections on a vector bundle `V → M`
-(`CovariantDerivative.IsSmoothFamily`) and `∇ᵀᵖ` a smooth family of connections on the tangent
-bundle, both indexed by the points `p` of a manifold `P`. This file shows that the second covariant
-derivative
+(`TauCeti.Manifold.IsSmoothConnectionFamily`) and `∇ᵀᵖ` a smooth family of connections on the
+tangent bundle, both indexed by the points `p` of a manifold `P`. This file shows that the second
+covariant derivative
 
 `∇²σ(X, Y) = ∇ᵖ_X (∇ᵖ_Y σ) - ∇ᵖ_{∇ᵀᵖ_X Y} σ`
 
 of jointly smooth families `σ_p`, `X_p`, `Y_p` is jointly smooth in the parameter and the point of
 `M`, and so is the rough Laplacian `∇ᵖ*∇ᵖ σ_p = -tr_g ∇²σ_p` for a fixed smooth Riemannian metric
 `g`. So the operators `∇ᵖ*∇ᵖ` form a smooth family of differential operators: applied to a fixed
-smooth section, they give sections that are jointly smooth in `p` and the point.
+smooth section, they give sections that are jointly smooth in `p` and the point. The same holds for
+the positive connection Laplacians `1 + ∇ᵖ*∇ᵖ` of complex-linear connections on a complex bundle.
 
 Near a point of `M`, `∇ᵖ*∇ᵖ σ = -∑ᵢⱼ gⁱʲ ∇²σ(Fᵢ, Fⱼ)` for the chart frame `Fᵢ` and the inverse
 `gⁱʲ` of its Gram matrix, neither of which depends on the parameter.
 
 ## Main results
 
-* `CovariantDerivative.IsSmoothFamily.contMDiff_secondCovariantDerivative`: joint smoothness of the
-  second covariant derivative.
-* `CovariantDerivative.IsSmoothFamily.contMDiff_roughLaplacian`: joint smoothness of the rough
-  Laplacian.
+* `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative`: joint smoothness
+  of the second covariant derivative.
+* `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_roughLaplacian`: joint smoothness of the
+  rough Laplacian.
+* `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_id_add_complexSmoothRoughLaplacian`: joint
+  smoothness of `(1 + ∇ᵖ*∇ᵖ) u` for complex-linear connections and a fixed smooth section `u`.
 
 ## References
 
@@ -45,12 +49,14 @@ Near a point of `M`, `∇ᵖ*∇ᵖ σ = -∑ᵢⱼ gⁱʲ ∇²σ(Fᵢ, Fⱼ)` 
 
 public section
 
-open Bundle Riemannian.Tensor
+open Bundle CovariantDerivative Riemannian.Tensor
 open scoped ContDiff Manifold Topology
 
 noncomputable section
 
-namespace CovariantDerivative
+namespace TauCeti.Manifold
+
+section Real
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -63,15 +69,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  {cov : P → _root_.CovariantDerivative I F V} [∀ p, ContMDiffCovariantDerivative (cov p) ∞]
-  {covT : P → _root_.CovariantDerivative I E (TangentSpace I : M → Type _)}
+  {cov : P → CovariantDerivative I F V} [∀ p, ContMDiffCovariantDerivative (cov p) ∞]
+  {covT : P → CovariantDerivative I E (TangentSpace I : M → Type _)}
 
 /-- **Joint smoothness of the second covariant derivative.** For smooth families `∇ᵖ` of connections
 on `V` and `∇ᵀᵖ` of connections on the tangent bundle, and jointly smooth families `σ_p` of sections
 and `X_p`, `Y_p` of vector fields, the sections `∇²σ_p(X_p, Y_p)` are jointly smooth in the
 parameter and the point of `M`. -/
-theorem IsSmoothFamily.contMDiff_secondCovariantDerivative (hcov : IsSmoothFamily J cov)
-    (hcovT : IsSmoothFamily J covT) {σ : P → Π x : M, V x}
+theorem IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative
+    (hcov : IsSmoothConnectionFamily J cov) (hcovT : IsSmoothConnectionFamily J covT)
+    {σ : P → Π x : M, V x}
     (hσ : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F)) ∞
       fun q : P × M ↦ TotalSpace.mk' F q.2 (σ q.1 q.2))
     {X Y : P → Π x : M, TangentSpace I x}
@@ -98,8 +105,8 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 families `∇ᵖ` of connections on `V` and `∇ᵀᵖ` of connections on the tangent bundle, and a jointly
 smooth family `σ_p` of sections, the rough Laplacians `∇ᵖ*∇ᵖ σ_p` are jointly smooth in the
 parameter and the point of `M`. -/
-theorem IsSmoothFamily.contMDiff_roughLaplacian (hcov : IsSmoothFamily J cov)
-    (hcovT : IsSmoothFamily J covT) {σ : P → Π x : M, V x}
+theorem IsSmoothConnectionFamily.contMDiff_roughLaplacian (hcov : IsSmoothConnectionFamily J cov)
+    (hcovT : IsSmoothConnectionFamily J covT) {σ : P → Π x : M, V x}
     (hσ : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F)) ∞
       fun q : P × M ↦ TotalSpace.mk' F q.2 (σ q.1 q.2)) :
     ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F)) ∞
@@ -128,4 +135,41 @@ theorem IsSmoothFamily.contMDiff_roughLaplacian (hcov : IsSmoothFamily J cov)
   rw [roughLaplacian_eq_neg_sum_chartDualFrame (cov q.1) (covT q.1) q₀.2 (by simpa [e] using hqe)]
   simp [chartDualFrame_apply, chartLocalFrame_def, hq, e]
 
-end CovariantDerivative
+end Real
+
+section Complex
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ EM H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)]
+  {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+  {HP : Type*} [TopologicalSpace HP] {J : ModelWithCorners ℝ EP HP}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] [IsManifold J 1 P]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E I]
+  {cov : P → CovariantDerivative I V E} [∀ p, ContMDiffCovariantDerivative (cov p) ∞]
+  {covT : P → CovariantDerivative I EM (TangentSpace I : M → Type _)}
+  [∀ p, ContMDiffCovariantDerivative (covT p) ∞]
+
+/-- For smooth families `∇ᵖ` of complex-linear connections on `E` and `∇ᵀᵖ` of connections on the
+tangent bundle, and a smooth section `u`, the sections `(1 + ∇ᵖ*∇ᵖ) u` are jointly smooth in the
+parameter and the point of `M`. -/
+theorem IsSmoothConnectionFamily.contMDiff_id_add_complexSmoothRoughLaplacian
+    (hcov : IsSmoothConnectionFamily J cov) (hcovT : IsSmoothConnectionFamily J covT)
+    (hJ : ∀ (p : P) (σ : Cₛ^∞⟮I; V, E⟯) (x : M) (v : TangentSpace I x),
+      cov p (Complex.I • ⇑σ) x v = Complex.I • cov p σ x v) (u : Cₛ^∞⟮I; V, E⟯) :
+    ContMDiff (J.prod I) (I.prod 𝓘(ℝ, V)) ∞ fun q : P × M ↦ TotalSpace.mk' V q.2
+      ((LinearMap.id + (cov q.1).complexSmoothRoughLaplacian (covT q.1) (hJ q.1) :
+        Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; V, E⟯) u q.2) := by
+  have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
+  have hu : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, V)) ∞
+      fun q : P × M ↦ TotalSpace.mk' V q.2 (u q.2) := u.contMDiff.comp contMDiff_snd
+  simpa using hu.add_sectionAlong (hcov.contMDiff_roughLaplacian hcovT (σ := fun _ ↦ u) hu)
+
+end Complex
+
+end TauCeti.Manifold

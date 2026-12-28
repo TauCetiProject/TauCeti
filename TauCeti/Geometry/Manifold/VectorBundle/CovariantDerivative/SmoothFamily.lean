@@ -18,11 +18,12 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 Let `∇ᵖ` be a family of connections on a smooth vector bundle `V → M`, indexed by the points `p` of
 a manifold `P`. The family is *smooth* when, for every smooth vector field `X` and every smooth
 section `σ`, the sections `∇ᵖ_X σ` are jointly smooth in `(p, x) ∈ P × M`
-(`CovariantDerivative.IsSmoothFamily`). The test objects `X` and `σ` do not depend on the parameter.
+(`TauCeti.Manifold.IsSmoothConnectionFamily`). The test objects `X` and `σ` do not depend on the
+parameter.
 
 The main result is that the definition implies the same for test objects that do depend on it: if
 `X_p` and `σ_p` are jointly smooth families of vector fields and of sections, then `∇ᵖ_{X_p} σ_p` is
-jointly smooth (`CovariantDerivative.IsSmoothFamily.contMDiff_apply_family`). So covariant
+jointly smooth (`TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_apply_family`). So covariant
 derivatives of a smooth family can be iterated, as in the second covariant derivative
 `∇ᵖ_X (∇ᵖ_Y σ)`, where the inner section depends on `p` through the connection.
 
@@ -37,13 +38,15 @@ definition.
 
 ## Main definitions and results
 
-* `CovariantDerivative.IsSmoothFamily`: smooth families of connections.
-* `CovariantDerivative.isSmoothFamily_const`: a constant family is smooth when the connection is.
-* `CovariantDerivative.IsSmoothFamily.addOneForm`: adding a smooth family `A_p` of
+* `TauCeti.Manifold.IsSmoothConnectionFamily`: smooth families of connections.
+* `TauCeti.Manifold.isSmoothConnectionFamily_const`: a constant family is smooth when the
+  connection is.
+* `TauCeti.Manifold.IsSmoothConnectionFamily.addOneForm`: adding a smooth family `A_p` of
   endomorphism-valued one-forms preserves smoothness, as for `∇ + A_p` with `∇` fixed.
-* `CovariantDerivative.IsSmoothFamily.contMDiffCovariantDerivative`: each member of a smooth family
-  is a smooth connection.
-* `CovariantDerivative.IsSmoothFamily.contMDiff_apply_family`: `∇ᵖ_{X_p} σ_p` is jointly smooth.
+* `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiffCovariantDerivative`: each member of a smooth
+  family is a smooth connection.
+* `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_apply_family`: `∇ᵖ_{X_p} σ_p` is jointly
+  smooth.
 
 ## References
 
@@ -53,12 +56,12 @@ definition.
 
 public section
 
-open Bundle Set TauCeti
+open Bundle Set CovariantDerivative
 open scoped ContDiff Manifold Topology
 
 noncomputable section
 
-namespace CovariantDerivative
+namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -79,25 +82,26 @@ variable (J) in
 /-- A family `∇ᵖ` of connections on `V`, indexed by the points `p` of a manifold `P`, is **smooth**
 if for every smooth vector field `X` and every smooth section `σ`, the sections `∇ᵖ_X σ` are jointly
 smooth in the parameter `p` and the point of `M`. -/
-structure IsSmoothFamily (cov : P → CovariantDerivative I F V) : Prop where
+structure IsSmoothConnectionFamily (cov : P → CovariantDerivative I F V) : Prop where
   /-- For fixed smooth `X` and `σ`, the sections `∇ᵖ_X σ` are jointly smooth. -/
   contMDiff_apply : ∀ ⦃X : Π x : M, TangentSpace I x⦄ ⦃σ : Π x : M, V x⦄, CMDiff ∞ (T% X) →
     CMDiff ∞ (T% σ) → ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F)) ∞
       fun q : P × M ↦ TotalSpace.mk' F q.2 (cov q.1 σ q.2 (X q.2))
 
 /-- A constant family of connections is smooth when the connection is. -/
-theorem isSmoothFamily_const [VectorBundle ℝ F V] (cov : CovariantDerivative I F V)
-    [ContMDiffCovariantDerivative cov ∞] : IsSmoothFamily J fun _ : P ↦ cov where
+theorem isSmoothConnectionFamily_const [VectorBundle ℝ F V] (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] : IsSmoothConnectionFamily J fun _ : P ↦ cov where
   contMDiff_apply _ _ hX hσ := (cov.contMDiff_apply hX (by simpa using hσ)).comp contMDiff_snd
 
 /-- **Perturbing a smooth family of connections.** Adding a jointly smooth family `A_p` of
 endomorphism-valued one-forms to a smooth family of connections gives a smooth family. -/
-theorem IsSmoothFamily.addOneForm [VectorBundle ℝ F V] {cov : P → CovariantDerivative I F V}
-    (hcov : IsSmoothFamily J cov) {A : P → Π x : M, V x →L[ℝ] TangentSpace I x →L[ℝ] V x}
+theorem IsSmoothConnectionFamily.addOneForm [VectorBundle ℝ F V]
+    {cov : P → CovariantDerivative I F V} (hcov : IsSmoothConnectionFamily J cov)
+    {A : P → Π x : M, V x →L[ℝ] TangentSpace I x →L[ℝ] V x}
     (hA : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F →L[ℝ] E →L[ℝ] F)) ∞
       fun q : P × M ↦ TotalSpace.mk' (F →L[ℝ] E →L[ℝ] F)
         (E := fun y ↦ V y →L[ℝ] TangentSpace I y →L[ℝ] V y) q.2 (A q.1 q.2)) :
-    IsSmoothFamily J fun p ↦ (cov p).addOneForm (A p) where
+    IsSmoothConnectionFamily J fun p ↦ (cov p).addOneForm (A p) where
   contMDiff_apply _ _ hX hσ := by
     simpa using (hcov.contMDiff_apply hX hσ).add_sectionAlong
       ((hA.clm_bundle_apply (hσ.comp contMDiff_snd)).clm_bundle_apply (hX.comp contMDiff_snd))
@@ -111,8 +115,8 @@ variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
   {cov : P → CovariantDerivative I F V}
 
 /-- Each member of a smooth family of connections is a smooth connection. -/
-theorem IsSmoothFamily.contMDiffCovariantDerivative [ContMDiffVectorBundle ∞ F V I]
-    (hcov : IsSmoothFamily J cov) (p : P) :
+theorem IsSmoothConnectionFamily.contMDiffCovariantDerivative [ContMDiffVectorBundle ∞ F V I]
+    (hcov : IsSmoothConnectionFamily J cov) (p : P) :
     ContMDiffCovariantDerivative (cov p) ∞ where
   contMDiff.contMDiff {σ} hσ := by
     have hσ' : CMDiff ∞ (T% σ) := by simpa using contMDiffOn_univ.1 hσ
@@ -124,7 +128,8 @@ theorem IsSmoothFamily.contMDiffCovariantDerivative [ContMDiffVectorBundle ∞ F
 
 /-- For a smooth section `σ` that does not depend on the parameter and a jointly smooth family
 `X_p` of vector fields, `∇ᵖ_{X_p} σ` is jointly smooth. -/
-private theorem IsSmoothFamily.contMDiff_apply_vectorField_family (hcov : IsSmoothFamily J cov)
+private theorem IsSmoothConnectionFamily.contMDiff_apply_vectorField_family
+    (hcov : IsSmoothConnectionFamily J cov)
     {X : P → Π x : M, TangentSpace I x}
     (hX : ContMDiff (J.prod I) I.tangent ∞ fun q : P × M ↦ TotalSpace.mk' E q.2 (X q.1 q.2))
     {σ : Π x : M, V x} (hσ : CMDiff ∞ (T% σ)) :
@@ -149,7 +154,7 @@ variable [IsManifold J 1 P] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞
 /-- **Joint smoothness of covariant derivatives.** For a smooth family `∇ᵖ` of connections, a
 jointly smooth family `X_p` of vector fields and a jointly smooth family `σ_p` of sections, the
 sections `∇ᵖ_{X_p} σ_p` are jointly smooth in the parameter and the point of `M`. -/
-theorem IsSmoothFamily.contMDiff_apply_family (hcov : IsSmoothFamily J cov)
+theorem IsSmoothConnectionFamily.contMDiff_apply_family (hcov : IsSmoothConnectionFamily J cov)
     {X : P → Π x : M, TangentSpace I x}
     (hX : ContMDiff (J.prod I) I.tangent ∞ fun q : P × M ↦ TotalSpace.mk' E q.2 (X q.1 q.2))
     {σ : P → Π x : M, V x}
@@ -190,4 +195,4 @@ theorem IsSmoothFamily.contMDiff_apply_family (hcov : IsSmoothFamily J cov)
 
 end Family
 
-end CovariantDerivative
+end TauCeti.Manifold
