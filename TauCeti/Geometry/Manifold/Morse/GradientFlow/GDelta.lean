@@ -97,8 +97,9 @@ private theorem isOpen_setOf_forall_span_family [IsManifold I 2 M]
       contMDiff_mgradient_family (f := -f) hg (hf.neg.of_le (by norm_num))
   have hc (s : ℝ) : IsCompleteVectorField (V s) :=
     isCompleteVectorField_of_compactSpace ((g s).contMDiff_neg_mgradient_one le_rfl hf)
-  have hφ (s : ℝ) : (g s).negGradientFlow le_rfl hf =
-      globalFlow (V s) (hV.apply_param s) (hc s) := (g s).negGradientFlow_eq_globalFlow le_rfl hf _ _
+  have hφ (s : ℝ) :
+      (g s).negGradientFlow le_rfl hf = globalFlow (V s) (hV.apply_param s) (hc s) :=
+    (g s).negGradientFlow_eq_globalFlow le_rfl hf _ _
   have hfix (s : ℝ) (y : M) :
       (∀ t, globalFlow (V s) (hV.apply_param s) (hc s) t y = y) ↔ y ∈ criticalPoints I f := by
     rw [← hφ]
