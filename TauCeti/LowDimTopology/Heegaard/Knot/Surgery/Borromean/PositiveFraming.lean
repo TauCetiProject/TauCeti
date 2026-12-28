@@ -202,10 +202,7 @@ theorem borromeanSurgeryConeMapQuotientRangeEquivOfPos_mk (hn : 0 < n)
     (b : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) (t : ℤ) (S : Finset (ι ⊕ ι)) :
     borromeanSurgeryConeMapQuotientRangeEquivOfPos R ι hn (Submodule.Quotient.mk b) t S =
       Ideal.Quotient.mk _ (b t S) := by
-  rw [borromeanSurgeryConeMapQuotientRangeEquivOfPos, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk, cokerPiMapEquiv_mk,
-    LinearEquiv.piCongrRight_apply, LinearEquiv.trans_apply, cokerPiMapEquiv_mk,
-    LinearEquiv.piCongrRight_apply, Submodule.quotEquivOfEq_mk, Ideal.Quotient.mk_eq_mk]
+  simp [borromeanSurgeryConeMapQuotientRangeEquivOfPos, ← Ideal.Quotient.mk_eq_mk]
 
 /-- The family of the classes of `b_{t, S}` corresponds to the class of `b` in the cokernel. -/
 @[simp]
