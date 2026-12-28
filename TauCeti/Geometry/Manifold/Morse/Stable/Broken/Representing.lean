@@ -119,15 +119,18 @@ images of the integral fundamental classes, which are fundamental classes over `
 fundamental classes exist over every commutative ring
 (`IsMorseSmale.exists_isRepresenting_of_morseOrientation`).
 
-In index difference one the trajectory space is the finite discrete set of rigid trajectories
+In index difference one the trajectory space is finite and discrete
 (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`), and a `0`-chain whose class generates
-the local homology at a trajectory has a unit coefficient there
+the local homology at a point has a unit coefficient there
 (`TopPair.span_singularHomologyMap_eq_top_iff_isUnit_zeroEquiv_apply`). So a chain representing
-the fundamental class gives every rigid trajectory a unit coefficient
+the fundamental class gives every point a unit coefficient
 (`IsMorseSmale.isUnit_zeroEquiv_apply_of_isFundamentalClassRel`), the coefficient `1` when `1` is
-the only unit (`IsMorseSmale.zeroEquiv_chain_apply_eq_one_of_isRepresenting`): the `0`-chains of a
-representing chain system are the mod-two counts of the rigid trajectories, as the classical
-comparison of the Barraud–Cornea cocycle with the Morse boundary asks.
+the only unit (`IsMorseSmale.zeroEquiv_chain_apply_eq_one_of_isRepresenting`). The points are the
+records of the rigid trajectories, one for each trajectory once some level lies strictly between
+the two critical values (`IsMorseSmale.natCard_morseBrokenTrajectorySpace`). So for levels dense
+between the critical values the `0`-chains of a representing chain system are the mod-two counts of
+the rigid trajectories, as the classical comparison of the Barraud–Cornea cocycle with the Morse
+boundary asks.
 
 ## Main definitions
 
@@ -144,10 +147,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `existsUnique_isFundamentalClassRel`: in every index difference, the fundamental class relative
   to the boundary is unique.
 * `isUnit_zeroEquiv_apply_of_isFundamentalClassRel`: in index difference one, a chain representing
-  a fundamental class gives every rigid trajectory a unit coefficient.
+  a fundamental class gives every point of the trajectory space a unit coefficient.
 * `zeroEquiv_chain_apply_eq_one_of_isRepresenting`: with coefficients in a ring whose only unit is
-  `1`, a chain system representing the fundamental classes gives every rigid trajectory the
-  coefficient `1`.
+  `1`, a chain system representing the fundamental classes gives every point of a trajectory
+  space between consecutive indices the coefficient `1`.
 * `exists_isRepresenting_of_boundaryOrientation`: in every index difference, if the boundaries are
   manifolds of one dimension less than the trajectory spaces and the unbroken trajectories
   carry orientations satisfying relation (5.11), then over every commutative ring the fundamental
@@ -564,13 +567,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 include h hf hc hdense
 
-/-- **A fundamental class gives every rigid trajectory a unit coefficient.** For critical points
-`x` and `y` with `ind x ≤ ind y + 1`, the trajectory space `L(x, y)` is discrete with empty
-boundary: for `ind x = ind y + 1` it is the finite set of rigid trajectories. If a chain `a`
+omit [Countable ι] hc hdense in
+/-- **A fundamental class gives every point of `L(x, y)` a unit coefficient.** For points
+`x` and `y` with `ind x ≤ ind y + 1`, the trajectory space `L(x, y)` is finite and discrete with
+empty boundary. For `ind x = ind y + 1` its points are the records of the rigid trajectories, one
+for each trajectory once some level of `c` lies strictly between `f y` and `f x`. If a chain `a`
 represents a fundamental class of `L(x, y)` relative to its boundary with coefficients in `k`, its
-`0`-dimensional part gives every trajectory a unit coefficient. -/
-theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
-    {x y : criticalPoints 𝓘(ℝ, E) f}
+`0`-dimensional part gives every point a unit coefficient. -/
+theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k] {x y : M}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
     {μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
       (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -580,9 +584,9 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
     (ha : IsRepresentingChain a μ) (w : hX.morseBrokenTrajectorySpace c x y) :
     IsUnit (NormalizedCubicalChain.zeroEquiv _ k (a 0) w) := by
   -- The trajectory space is discrete with empty boundary.
-  have := h.discreteTopology_morseBrokenTrajectorySpace hf hc hdense hxy
+  have := h.discreteTopology_morseBrokenTrajectorySpace (c := c) hf hxy
   have hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y := by
-    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy]
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf hxy]
     exact notMem_empty w
   -- The class has degree `(ind x - ind y - 1).toNat = 0`.
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
@@ -590,12 +594,14 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
   obtain rfl : n = 0 := by omega
   exact ha.isFundamentalClassRel_iff.1 hμ w hw
 
-/-- **Representing chain systems count rigid trajectories with coefficient `1`.** With
+omit [Countable ι] hdense in
+/-- **Representing chain systems take the value `1` in consecutive indices.** With
 coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain
 system on the trajectory spaces representing their fundamental classes relative to the boundary
-gives every trajectory between critical points of consecutive index the coefficient `1`: its
-`0`-chains are the mod-two counts of the rigid trajectories. Such systems exist
-(`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`). -/
+gives every point of `L(x, y)`, for critical points of consecutive index, the coefficient `1`. For
+levels dense between the critical values these points are the rigid trajectories
+(`IsMorseSmale.natCard_morseBrokenTrajectorySpace`), so the `0`-chains are then their mod-two
+counts. Such systems exist (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`). -/
 theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (k : Type) [CommRing k] [Subsingleton kˣ]
     {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -617,7 +623,7 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting [Fintype (criticalPoints 
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
     (w : hX.morseBrokenTrajectorySpace c x y) :
     NormalizedCubicalChain.zeroEquiv _ k (S.chain x y 0) w = 1 :=
-  isUnit_iff_eq_one.1 <| h.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hf hc hdense k hxy.le
+  isUnit_iff_eq_one.1 <| h.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hf k hxy.le
     (hμ x y (by omega))
     ((TwistingChainSystem.isRepresenting_iff _ _).1 hS x y (by omega)) w
 

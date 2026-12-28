@@ -103,6 +103,13 @@ theorem e8Plumbing_intersectionForm_self (x : Fin 8 → ℤ) :
   simp [e8Plumbing, e8Edge]
   ring
 
+/-- Every integral self-intersection of the `E₈` plumbing is even. -/
+theorem e8Plumbing_intersectionForm_even (x : Fin 8 → ℤ) :
+    2 ∣ e8Plumbing.intersectionForm x x := by
+  apply dvd_neg.mp
+  exact ⟨_, (e8Plumbing.two_mul_characteristicWeight_canonical_of_weight_eq_neg_two
+    e8Plumbing_weight x).symm⟩
+
 /-- The eight nonnegative square terms in the integral completion of squares for the `E₈`
 intersection form. -/
 def e8SquareTerm (x : Fin 8 → ℤ) : Fin 8 → ℤ :=

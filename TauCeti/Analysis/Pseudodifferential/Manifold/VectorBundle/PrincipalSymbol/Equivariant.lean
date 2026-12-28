@@ -25,7 +25,9 @@ principal symbol commutes with the action of `g` on the cotangent bundle and on 
 `Ψ_g(x) ∘ σ_m(P)(g⁻¹x, ξ ∘ dg) = σ_m(P)(x, ξ) ∘ Φ_g(x)`
 
 (`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_equivariant`), where `dg` is the differential
-at `g⁻¹x` of the translation by `g`.
+at `g⁻¹x` of the translation by `g`. More generally, the right-hand side is the principal symbol of
+the translate `P' = g ∘ P ∘ g⁻¹` when `P` need not commute with `g`
+(`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_translate`).
 
 This is the input for constructions on symbols of equivariant elliptic operators, such as the
 external product of the symbols of two of them, which is again equivariant. In the other
@@ -40,6 +42,8 @@ points `y` and `g⁻¹(gy)` are identified.
 
 ## Main results
 
+* `TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_translate`: the principal symbol of the
+  translate of an operator by `g` is the translate of its principal symbol.
 * `TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_equivariant`: the principal symbol of an
   equivariant operator is equivariant.
 
@@ -98,6 +102,58 @@ private theorem exists_linearMap_apply_eq (Φ : IsometricBundleAction ℂ V E G)
   · ext y
     simp [hA]
 
+/-- **The principal symbols of an operator and of its translate.** Let a group `G` act on `M` by
+smooth maps, and on the bundles `E` and `F` by linear isometries `Φ` and `Ψ` of the fibres. Let
+`g ∈ G` move smooth sections of `E` and of `F` to smooth sections, and let `P'` be the translate of
+`P` by `g`: if `v y = Φ g y (u (g⁻¹ • y))` for all `y`, then `P' v y = Ψ g y (P u (g⁻¹ • y))`. If
+both are classical pseudodifferential operators of order `m`, then for every covector `ξ` at `x`,
+`Ψ_g(x) ∘ σ_m(P)(g⁻¹x, ξ ∘ dg) = σ_m(P')(x, ξ) ∘ Φ_g(x)`. -/
+theorem apply_sectionClassicalPrincipalSymbol_eq_of_translate
+    [ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M]
+    (Φ : IsometricBundleAction ℂ V E G) (Ψ : IsometricBundleAction ℂ W F G) (g : G)
+    (hΦ : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hΨ : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯, ∀ y, v y = Ψ g y (u (g⁻¹ • y)))
+    {m : ℝ} {P P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hPm : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPm' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP : ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, (∀ y, v y = Φ g y (u (g⁻¹ • y))) →
+      ∀ y, P' v y = Ψ g y (P u (g⁻¹ • y)))
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (w : E (g⁻¹ • x)) :
+    Ψ g x (sectionClassicalPrincipalSymbol m P (g⁻¹ • x)
+      (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n)
+        (g • · : M → M) (g⁻¹ • x))) w) =
+      sectionClassicalPrincipalSymbol m P' x ξ (Φ g x w) := by
+  -- The transformation law for the translation by `g`, written as a diffeomorphism `D` with
+  -- underlying map `f`, at a point `y` with `f y = z` and on the value at `y` of a section `s`.
+  have key {f : M → M} (D : M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)
+      (hD : ⇑D = f) (hf : ∀ y, g⁻¹ • f y = y) {y z : M} (hyz : f y = z)
+      (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) z →L[ℝ] ℝ)
+      (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (t : ∀ x, F x)
+      (ht : t y = sectionClassicalPrincipalSymbol m P y
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) f y)) (s y)) :
+      Ψ g z (t (g⁻¹ • z)) = sectionClassicalPrincipalSymbol m P' z ξ (Φ g z (s (g⁻¹ • z))) := by
+    subst hD hyz
+    obtain ⟨A, α, hA, hα⟩ := exists_linearMap_apply_eq Φ g hf hΦ
+    obtain ⟨B, β, hB, hβ⟩ := exists_linearMap_apply_eq Ψ g hf hΨ
+    have hPA : P' ∘ₗ A = B ∘ₗ P := by
+      ext u y
+      simp [hB, hP u (A u) (hA u) y]
+    have h := sectionClassicalPrincipalSymbol_comp_eq_comp_of_intertwining D hPm hPm'
+      (fun u y ↦ (hA u (D y)).trans (hα u y).symm) (fun u y ↦ (hB u (D y)).trans (hβ u y).symm)
+      hPA y ξ
+    have h := LinearMap.congr_fun h (s y)
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, ← ht, hα s, hβ t] at h
+    exact h.symm
+  obtain ⟨s, rfl, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
+    (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (n := ∞) (g⁻¹ • x) w Filter.univ_mem
+  classical
+  have h := key (Diffeomorph.constSmul 𝓘(ℝ, CoordinateSpace n) ∞ g) (Diffeomorph.coe_constSmul g)
+    (inv_smul_smul g) (smul_inv_smul g x) ξ s (Function.update 0 (g⁻¹ • x) _)
+    (Function.update_self ..)
+  rwa [Function.update_self] at h
+
 /-- **The principal symbol of an equivariant operator is equivariant.** Let a group `G` act on `M`
 by smooth maps, and on the bundles `E` and `F` by linear isometries `Φ` and `Ψ` of the fibres.
 Let `g ∈ G` move smooth sections of `E` and of `F` to smooth sections, and let `P` commute with
@@ -122,35 +178,7 @@ theorem apply_sectionClassicalPrincipalSymbol_eq_of_equivariant
         (g • · : M → M) (g⁻¹ • x))) w) =
       sectionClassicalPrincipalSymbol m P x ξ (Φ g x w) := by
   by_cases hPm : P ∈ sectionClassicalPseudodifferentialOperators m
-  swap
+  · exact apply_sectionClassicalPrincipalSymbol_eq_of_translate Φ Ψ g hΦ hΨ hPm hPm hP x ξ w
   · simp [sectionClassicalPrincipalSymbol_of_notMem hPm]
-  -- The transformation law for the translation by `g`, written as a diffeomorphism `D` with
-  -- underlying map `f`, at a point `y` with `f y = z` and on the value at `y` of a section `s`.
-  have key {f : M → M} (D : M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)
-      (hD : ⇑D = f) (hf : ∀ y, g⁻¹ • f y = y) {y z : M} (hyz : f y = z)
-      (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) z →L[ℝ] ℝ)
-      (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (t : ∀ x, F x)
-      (ht : t y = sectionClassicalPrincipalSymbol m P y
-        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) f y)) (s y)) :
-      Ψ g z (t (g⁻¹ • z)) = sectionClassicalPrincipalSymbol m P z ξ (Φ g z (s (g⁻¹ • z))) := by
-    subst hD hyz
-    obtain ⟨A, α, hA, hα⟩ := exists_linearMap_apply_eq Φ g hf hΦ
-    obtain ⟨B, β, hB, hβ⟩ := exists_linearMap_apply_eq Ψ g hf hΨ
-    have hPA : P ∘ₗ A = B ∘ₗ P := by
-      ext u y
-      simp [hB, hP u (A u) (hA u) y]
-    have h := sectionClassicalPrincipalSymbol_comp_eq_comp_of_intertwining D hPm hPm
-      (fun u y ↦ (hA u (D y)).trans (hα u y).symm) (fun u y ↦ (hB u (D y)).trans (hβ u y).symm)
-      hPA y ξ
-    have h := LinearMap.congr_fun h (s y)
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, ← ht, hα s, hβ t] at h
-    exact h.symm
-  obtain ⟨s, rfl, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
-    (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (n := ∞) (g⁻¹ • x) w Filter.univ_mem
-  classical
-  have h := key (Diffeomorph.constSmul 𝓘(ℝ, CoordinateSpace n) ∞ g) (Diffeomorph.coe_constSmul g)
-    (inv_smul_smul g) (smul_inv_smul g x) ξ s (Function.update 0 (g⁻¹ • x) _)
-    (Function.update_self ..)
-  rwa [Function.update_self] at h
 
 end TauCeti

@@ -64,6 +64,8 @@ on `A ⊗[ℂ] B` (`TauCeti.MaxTensorProduct.toMin_injective_iff`).
 * `TauCeti.MinTensorProduct.map_surjective`: `map φ ψ` is surjective for surjective `φ`, `ψ`.
 * `TauCeti.MinTensorProduct.range_map`: the range of `map φ ψ` is the closure of the image of
   the algebraic tensor product.
+* `TauCeti.MinTensorProduct.mul_map_mem_range`: if the ranges of `φ` and `ψ` absorb multiplication
+  on the left, so does the range of `map φ ψ`.
 * `TauCeti.MaxTensorProduct.toMin_injective_iff`: `A ⊗max B → A ⊗min B` is injective exactly
   when the minimal and maximal norms agree.
 * `TauCeti.MinTensorProduct.dense_iUnion_range_map_of_directed`: maps `φ i : C i → A` whose
@@ -322,6 +324,21 @@ theorem range_map (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') :
     exact closure_mono fun _ ⟨x, hx⟩ ↦ ⟨x, (map_of φ ψ x).symm.trans hx⟩
   · rintro _ ⟨x, rfl⟩
     exact ⟨of _ x, map_of φ ψ x⟩
+
+/-- If the ranges of `φ` and `ψ` absorb multiplication on the left, so does that of `φ ⊗ ψ`. -/
+theorem mul_map_mem_range {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B'} (hφ : ∀ x a, x * φ a ∈ Set.range φ)
+    (hψ : ∀ y b, y * ψ b ∈ Set.range ψ) (x : MinTensorProduct A' B') (u : MinTensorProduct A B) :
+    x * map φ ψ u ∈ Set.range (map φ ψ) := by
+  let R := (map φ ψ).range.toNonUnitalSubalgebra.toSubmodule
+  refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le (R := R)
+    (.mul ℂ _ x ∘L ⟨map φ ψ, map_continuous _⟩) (map φ ψ).isClosed_setRange (s := .univ)
+    (t := .univ) (by simp) (by simp) (fun a _ b _ ↦ ?_) u
+  refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le (R := R)
+    ((ContinuousLinearMap.mul ℂ _).flip (map φ ψ (of _ (a ⊗ₜ b)))) (map φ ψ).isClosed_setRange
+    (s := .univ) (t := .univ) (by simp) (by simp) (fun a' _ b' _ ↦ ?_) x
+  obtain ⟨c, hc⟩ := hφ a' a
+  obtain ⟨d, hd⟩ := hψ b' b
+  exact ⟨of _ (c ⊗ₜ d), (map_of_tmul φ ψ c d).trans (by simp [← map_mul, hc, hd])⟩
 
 /-- For surjective `φ` and `ψ`, `map φ ψ` is surjective. -/
 theorem map_surjective {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B'} (hφ : Function.Surjective φ)

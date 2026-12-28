@@ -20,7 +20,7 @@ The **triangular group** `TauCeti.TriangularGroup` is the group of real upper tr
   `(a, b, d, τ) * (a', b', d', τ') = (a' + a e^{τ'}, b + b' + a d', d + e^τ d', τ + τ')`
 
 (Vilenkin–Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1, §5.1.1 (1)–(13),
-pp. 207–208). It contains the Heisenberg group as the subgroup `τ = 0`, and its one-parameter
+pp. 207–208). It contains the Heisenberg group as the subgroup `τ = 0`. Among its one-parameter
 subgroups are the translations `g₊(t) = (t, 0, 0, 0)`, the modulations `g₋(t) = (0, 0, t, 0)`,
 the central elements `z(t) = (0, t, 0, 0)`, the dilations `ε(t) = (0, 0, 0, t)`, and the
 subgroups `g₁(t) = (t, t²/2, t, 0)` and `g₂(t) = (-t, -t²/2, t, 0)`. It acts on `ℝ` by

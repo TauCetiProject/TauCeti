@@ -22,6 +22,8 @@ finite adele ring `𝔸_f`. The finite adeles are those of any Dedekind domain `
 ## Main results
 
 * `NumberField.AdeleRing.ratEquiv_algebraMap`: the isomorphism is diagonal on `ℚ`.
+* `NumberField.AdeleRing.continuous_ratEquiv`, `NumberField.AdeleRing.continuous_ratEquiv_symm`: the
+  isomorphism is a homeomorphism.
 -/
 
 public noncomputable section
@@ -76,5 +78,44 @@ theorem ratEquiv_algebraMap (q : ℚ) :
       ((q : ℝ), algebraMap ℚ (FiniteAdeleRing R ℚ) q) :=
   Prod.ext (by rw [ratEquiv_fst, RingHom.map_rat_algebraMap, eq_ratCast])
     (by rw [ratEquiv_snd, algebraMap_snd_def])
+
+/-- The infinite component of the adele with coordinates `(r, a)` corresponds to `r` under the
+identification of the completion of `ℚ` at its infinite place with `ℝ`. -/
+@[simp]
+theorem ratEquiv_symm_fst (p : ℝ × FiniteAdeleRing R ℚ) :
+    (ratEquiv.symm p).1 Rat.infinitePlace =
+      (InfinitePlace.Completion.isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm p.1 := by
+  rw [IsometryEquiv.eq_symm_apply]
+  refine (ratRealComponent_apply _).symm.trans ?_
+  rw [← ratEquiv_fst, RingEquiv.apply_symm_apply]
+
+/-- The finite part of the adele with coordinates `(r, a)` is `a`. -/
+@[simp]
+theorem ratEquiv_symm_snd (p : ℝ × FiniteAdeleRing R ℚ) : (ratEquiv.symm p).2 = p.2 := by
+  rw [← ratEquiv_snd, RingEquiv.apply_symm_apply]
+
+/-- The real component of a rational adele is continuous. -/
+@[fun_prop]
+theorem continuous_ratRealComponent : Continuous (ratRealComponent (R := R)) :=
+  (InfinitePlace.Completion.isometry_extensionEmbeddingOfIsReal
+    Rat.isReal_infinitePlace).continuous.comp
+      ((continuous_apply Rat.infinitePlace).comp continuous_fst)
+
+/-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is continuous. -/
+@[fun_prop]
+theorem continuous_ratEquiv : Continuous (ratEquiv (R := R)) :=
+  (continuous_ratRealComponent.prodMk continuous_snd).congr fun x ↦
+    Prod.ext (ratEquiv_fst x).symm (ratEquiv_snd x).symm
+
+/-- The inverse of the isomorphism `𝔸 ≃ ℝ × 𝔸_f` is continuous. -/
+@[fun_prop]
+theorem continuous_ratEquiv_symm : Continuous (ratEquiv (R := R)).symm := by
+  refine Continuous.prodMk (f := fun p ↦ (ratEquiv.symm p).1) (g := fun p ↦ (ratEquiv.symm p).2)
+    (continuous_pi fun v ↦ ?_) ?_
+  · obtain rfl : v = Rat.infinitePlace := Subsingleton.elim _ _
+    exact ((InfinitePlace.Completion.isometryEquivRealOfIsReal
+      Rat.isReal_infinitePlace).symm.continuous.comp continuous_fst).congr
+        fun p ↦ (ratEquiv_symm_fst p).symm
+  · exact continuous_snd.congr fun p ↦ (ratEquiv_symm_snd p).symm
 
 end NumberField.AdeleRing

@@ -32,8 +32,9 @@ common denominator; so `f = [c]`, with `x` in `D₊(c)`. Since the forms `c` are
 reduced ones, the reduced forms do not all vanish at `x` either, whence the statement on the domain.
 
 The degree is defined as the least degree of a family of forms defining `f`. Forms with a common
-factor have a larger degree: `(x₀², x₀x₁, x₀x₂)` have the common factor `x₀` and define the
-identity of `ℙ²`, of degree `1`. The identity of `ℙ⁰` has the reduced form `(1)`, of degree `0`.
+factor of positive degree have a larger degree: `(x₀², x₀x₁, x₀x₂)` have the common factor `x₀` and
+define the identity of `ℙ²`, of degree `1`. The identity of `ℙ⁰` has the reduced form `(1)`, of
+degree `0`.
 
 ## Main definitions
 

@@ -169,7 +169,7 @@ theorem eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer_of_is
           (∀ t, EqOn (fun x ↦ G (t, x)) id Kᶜ) ∧
           G.final = g ∧ ∀ t, G.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ := by
   -- The stage at `K` maps into the `C^∞` self-maps of `M` equal to the identity outside `K`.
-  have hstage := tendsto_fixingSubgroup_compl_toContMDiffMap_one (I := I) (n := ∞) (K := K)
+  have hstage := tendsto_fixingSubgroup_toContMDiffMap_one (I := I) (n := ∞) (s := Kᶜ)
   -- There, near the identity, the chart takes values in every neighbourhood of the zero section.
   have hchart := (φ.tendsto_diagonalChart_of_isCompact hφ₀ hK).mono_right nhdsWithin_le_nhds
   filter_upwards [hstage.eventually

@@ -102,6 +102,20 @@ theorem sumArrowLequivProdArrow_apply (f : S ⊕ T → M) :
   Prod.ext (funext (sumArrowLequivProdArrow_apply_fst f))
     (funext (sumArrowLequivProdArrow_apply_snd f))
 
+/-- The coordinate equivalence sends a singleton on the left to a singleton in the first factor. -/
+@[simp]
+theorem sumArrowLequivProdArrow_apply_single_inl [DecidableEq S] [DecidableEq T]
+    (s : S) (m : M) :
+    sumArrowLequivProdArrow S T R M (Pi.single (Sum.inl s) m) = (Pi.single s m, 0) := by
+  ext j <;> simp [sumArrowLequivProdArrow_apply, Pi.single_apply]
+
+/-- The coordinate equivalence sends a right singleton to a singleton in the second factor. -/
+@[simp]
+theorem sumArrowLequivProdArrow_apply_single_inr [DecidableEq S] [DecidableEq T]
+    (t : T) (m : M) :
+    sumArrowLequivProdArrow S T R M (Pi.single (Sum.inr t) m) = (0, Pi.single t m) := by
+  ext j <;> simp [sumArrowLequivProdArrow_apply, Pi.single_apply]
+
 variable (R S M) in
 /-- The splitting of a function on `S ⊕ Unit` into its restriction to `S` and its value at the
 extra index. -/
