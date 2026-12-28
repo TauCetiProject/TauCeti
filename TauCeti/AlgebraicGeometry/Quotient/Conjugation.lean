@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 
 /-!
 # The conjugation quotient `Conj_H = H // H`
@@ -28,12 +27,12 @@ commutative `R`-algebra `K'`, in particular any field over the base, this says
 factors uniquely through `χ_H`
 (`TauCeti.HopfAlgebra.existsUnique_conjugationQuotientMap_comp_eq`).
 
-For `H` linearly reductive over a field, in particular reductive in characteristic zero, `χ_H` is
-surjective (`TauCeti.HopfAlgebra.surjective_conjugationQuotientMap`); finite generation of the
-invariants and the lifting of algebraically closed points are in
-`TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Invariants`. For `H` connected reductive over a
-field, `Conj_H(K)` for algebraically closed `K` is the set of semisimple conjugacy classes; this
-is not proved here.
+For `H` geometrically reductive over a field, `χ_H` is surjective
+(`TauCeti.HopfAlgebra.surjective_conjugationQuotientMap`). For `H` also of finite type, the lifting
+of algebraically closed points and, if `H` is linearly reductive, finite generation of the
+invariants are in `TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Invariants`. For `H` connected
+reductive over a field, `Conj_H(K)` for algebraically closed `K` is the set of semisimple conjugacy
+classes; this is not proved here.
 
 ## Main declarations
 
@@ -42,8 +41,8 @@ is not proved here.
 * `TauCeti.HopfAlgebra.conjugationCoact_conjugationQuotientMap`: `χ_H` is conjugation invariant.
 * `TauCeti.HopfAlgebra.existsUnique_conjugationQuotientMap_comp_eq`: the affine-target universal
   property of `χ_H`.
-* `TauCeti.HopfAlgebra.surjective_conjugationQuotientMap`: `χ_H` is surjective for linearly
-  reductive `H`.
+* `TauCeti.HopfAlgebra.surjective_conjugationQuotientMap`: `χ_H` is surjective for
+  geometrically reductive `H`.
 
 ## References
 
@@ -117,13 +116,13 @@ theorem existsUnique_conjugationQuotientMap_comp_eq {Y : Scheme.{u}} [IsAffine Y
   rw [← conjugationComoduleAlgebra_coactAlgHom] at hf
   exact ComoduleAlgebra.AffineQuotient.existsUnique_desc f hf
 
-/-- **The conjugacy quotient map of a linearly reductive group is surjective**: for `H` linearly
-reductive over a field `k`, every point of `Conj_H` lifts along `χ_H : H ⟶ Conj_H`. -/
+/-- **The conjugacy quotient map of a geometrically reductive group is surjective**: for `H`
+geometrically reductive over a field `k`, every point of `Conj_H` lifts along `χ_H : H ⟶ Conj_H`. -/
 theorem surjective_conjugationQuotientMap {k : Type v} [Field k] [_root_.HopfAlgebra k H]
-    (hH : Coalgebra.IsLinearlyReductive.{v, u, v} k H) :
+    (hH : Bialgebra.IsGeometricallyReductive k H) :
     Surjective (conjugationQuotientMap k H) := by
   let := conjugationComoduleAlgebra (R := k) (H := H)
   rw [conjugationQuotientMap_def]
-  exact ComoduleAlgebra.AffineQuotient.surjective_projection_of_isLinearlyReductive hH
+  exact ComoduleAlgebra.AffineQuotient.surjective_projection_of_isGeometricallyReductive hH
 
 end TauCeti.HopfAlgebra

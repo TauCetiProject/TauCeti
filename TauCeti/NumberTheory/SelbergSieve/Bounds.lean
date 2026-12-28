@@ -23,6 +23,8 @@ The finite-prime argument is adapted from Arend Mellendijk's PNT+ Selberg bounds
 
 ## Main results
 
+* `BoundingSieve.nu_bounds_of_mem_primeFactors`: the density at a prime of the sieving product lies
+  strictly between `0` and `1`.
 * `BoundingSieve.selbergTerms_le_of_prime_le` compares supported coefficients when the prime
   densities increase.
 * `BoundingSieve.nu_eq_inv_of_dvd`, `BoundingSieve.selbergTerms_eq_inv_totient`: for the density
@@ -59,7 +61,9 @@ private def nuHom (s : BoundingSieve)
     (hMul : ∀ a b, s.nu (a * b) = s.nu a * s.nu b) (n : ℕ) :
     nuHom s hMul n = s.nu n := (rfl)
 
-private theorem nu_bounds_of_mem_primeFactors (s : BoundingSieve) {d p : ℕ}
+/-- The density of a bounding sieve lies strictly between `0` and `1` at every prime factor of a
+divisor of the sifting product. -/
+theorem nu_bounds_of_mem_primeFactors (s : BoundingSieve) {d p : ℕ}
     (hd : d ∣ s.prodPrimes) (hp : p ∈ d.primeFactors) : 0 < s.nu p ∧ s.nu p < 1 := by
   have hpP := (Nat.dvd_of_mem_primeFactors hp).trans hd
   exact ⟨s.nu_pos_of_dvd_prodPrimes hpP,

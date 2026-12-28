@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.Localization.Completion
 
 /-!
@@ -50,12 +51,15 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.IntervalRing`: the interval ring `B_[r,s]`, its completion.
 * `TauCeti.RamifiedWittVector.toIntervalRing`: the map `W(A⁺) → B_[r,s]` for a subalgebra `A⁺` of
   `{f ≤ 1}`. It factors through `TauCeti.RamifiedWittVector.toIntervalLocalization`.
+* `TauCeti.RamifiedWittVector.intervalRingUniformizer`: the uniformizer `π` as a unit of `B_[r,s]`.
 
 ## Main results
 
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing`: the norm of `B_[r,s]` on bounded
   vectors.
-* `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`.
+* `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`;
+  `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
+  integers `n`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
@@ -283,6 +287,46 @@ theorem isPseudoUniformizer_algebraMap_self_intervalRing :
     ((IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).map Completion.coeRingHom)
     ((Completion.norm_coe _).trans_lt
       (IntervalLocalization.norm_algebraMap_self_lt_one hpow hπ hc hr hs))
+
+/-- The uniformizer `π` as a unit of `B_[r,s]`. -/
+noncomputable def intervalRingUniformizer : Bˣ :=
+  (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.unit
+
+/-- The underlying element of the unit `intervalRingUniformizer` is `π`. -/
+@[simp]
+theorem coe_intervalRingUniformizer :
+    (intervalRingUniformizer hpow hπ hc hr hs : B) = algebraMap O B π :=
+  (rfl)
+
+/-- Multiplication by an integer power `π ^ n` multiplies the norm of `B_[r,s]` by `c ^ n`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_zpow_mul (n : ℤ) (x : B) :
+    ‖((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) * x‖ = c ^ n * ‖x‖ := by
+  simpa [Units.smul_def] using apply_zpow_smul (f := (‖·‖ : B → ℝ))
+    (a := intervalRingUniformizer hpow hπ hc hr hs) (b := Units.mk0 c hc.1.ne')
+    (fun x ↦ by simp [Units.smul_def]) n x
+
+/-- Multiplication by the inverse of `π ^ n` divides the norm of `B_[r,s]` by `c ^ n`. This is the
+simp-normal form of `norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_zpow_inv_mul (n : ℤ) (x : B) :
+    ‖(((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) * x‖ = (c ^ n)⁻¹ * ‖x‖ := by
+  simpa only [zpow_neg] using norm_intervalRingUniformizer_zpow_mul hpow hπ hc hr hs (-n) x
+
+/-- Multiplication by the inverse of `π` divides the norm of `B_[r,s]` by `c`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_inv_mul (x : B) :
+    ‖(((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) * x‖ = c⁻¹ * ‖x‖ := by
+  simpa only [zpow_one] using norm_intervalRingUniformizer_zpow_inv_mul hpow hπ hc hr hs 1 x
+
+/-- Multiplication by a natural power of the inverse of `π`. For natural `n`, this is the
+simp-normal form of `norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`, because
+`Units.inv_pow_eq_pow_inv` moves the power out of the coercion. -/
+@[simp]
+theorem norm_intervalRingUniformizer_inv_pow_mul (n : ℕ) (x : B) :
+    ‖(((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ n * x‖ = (c ^ n)⁻¹ * ‖x‖ := by
+  simpa only [zpow_natCast, ← inv_pow, Units.val_pow_eq_pow_val] using
+    norm_intervalRingUniformizer_zpow_inv_mul hpow hπ hc hr hs n x
 
 /-- The norm of a Teichmüller representative in `B_[r,s]`. -/
 theorem norm_teichmuller_intervalRing (a : A) :
