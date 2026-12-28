@@ -168,11 +168,11 @@ theorem exists_apply_add_smul_segment_eq (hval : IsConvexValuation φ)
     rw [apply_add_smul_segment_eq hval htr hmono hK hKc u v ht, mul_comm]⟩
   rcases K.eq_empty_or_nonempty with rfl | ⟨k, hk⟩
   · simp
-  have h₁ := K.add_smul_segment_eq_vadd (1 : ℝ) u v
+  have h₁ := apply_add_smul_segment_eq_sub htr hK hKc u v 1
   simp only [one_smul] at h₁
   have hc : IsCompact (K + segment ℝ 0 (v - u)) := hK.add (isCompact_segment ℝ 0 _)
   have hv : Convex ℝ (K + segment ℝ 0 (v - u)) := hKc.add (convex_segment 0 _)
-  rw [h₁, htr _ _ hc hv, sub_nonneg]
+  rw [h₁, sub_nonneg]
   exact hmono _ _ hK hKc ⟨k, hk⟩ hc hv (subset_add_left K (left_mem_segment ℝ 0 (v - u)))
 
 end Segment
@@ -332,7 +332,7 @@ theorem isHausdorffContinuous_of_monotone [FiniteDimensional ℝ E] (hval : IsCo
     IsHausdorffContinuous φ := by
   rw [isHausdorffContinuous_def, continuous_iff_continuousAt]
   intro K
-  obtain ⟨R₀, hR₀⟩ := K.isCompact.isBounded.subset_closedBall 0
+  obtain ⟨R₀, hR₀⟩ := K.isBounded.subset_closedBall 0
   set R := R₀ + 1
   obtain ⟨C, -, hbound⟩ := exists_abs_sub_le_mul_hausdorffDist hval htr hmono R
   refine continuousAt_of_locally_lipschitz one_pos C fun L hLK ↦ ?_
@@ -343,8 +343,7 @@ theorem isHausdorffContinuous_of_monotone [FiniteDimensional ℝ E] (hval : IsCo
   have hLR : (L : Set E) ⊆ closedBall 0 R := by
     intro y hy
     obtain ⟨x, hx, hxy⟩ := exists_dist_lt_of_hausdorffDist_lt hy hLK
-      (hausdorffEDist_ne_top_of_nonempty_of_bounded L.nonempty K.nonempty
-        L.isCompact.isBounded K.isCompact.isBounded)
+      ConvexBody.hausdorffEDist_ne_top
     rw [mem_closedBall]
     linarith [dist_triangle y x 0, mem_closedBall.1 (hR₀ hx)]
   exact hbound L K L.isCompact L.convex L.nonempty hLR K.isCompact K.convex K.nonempty hKR
