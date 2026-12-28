@@ -43,6 +43,10 @@ density too, `ProbabilityTheory.ae_eq_posterior_of_mul_eq_mul` identifies the po
 Markov kernel whose density is proportional to prior times likelihood. Conjugate updates are
 instances of this.
 
+On a countable parameter space the marginal law `κ ∘ₘ μ` itself is a reference measure:
+`ProbabilityTheory.posterior_apply_singleton_ae_eq_mul_rnDeriv` gives the posterior mass of each
+parameter `ω` as `μ {ω}` times the density of `κ ω` with respect to `κ ∘ₘ μ`.
+
 Bayes' formula at parameter atoms (`posterior_apply_singleton_eq_div`) uses Mathlib's joint-law
 identity `compProd_posterior_eq_map_swap`, while `posterior_apply_of_ne_zero` is read off from
 Mathlib's `Measure.condKernel_apply_of_ne_zero`.
@@ -58,6 +62,13 @@ Markov, `Kernel.Invariant.posterior_posterior` shows that reversing twice with t
 prior recovers `κ` almost everywhere for `π`. For the uniform law on a finite state space,
 `Kernel.Invariant.posterior_uniformOn_apply_singleton` says that reversal transposes the
 transition matrix.
+
+## Provenance
+
+`ProbabilityTheory.posterior_apply_singleton_ae_eq_mul_rnDeriv` is adapted from Statlib
+(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache
+2.0, Copyright (c) 2026 Rémy Degenne: file `Statlib/ForMathlib/Probability/Kernel/Posterior.lean` by
+Rémy Degenne, declaration `posterior_singleton_ae_eq`.
 -/
 
 public section
@@ -95,6 +106,16 @@ theorem posterior_apply_singleton_eq_div [MeasurableSingletonClass X] {x : X}
     (κ†μ) x {ω} = μ {ω} * κ ω {x} / (κ ∘ₘ μ) {x} := by
   rw [posterior_apply_eq_setLIntegral_div hx (measurableSet_singleton ω), lintegral_singleton,
     mul_comm]
+
+/-- **Bayes' formula from densities, on a countable parameter space.** At almost every observation,
+the posterior mass of each parameter is its prior mass times the density of its sampling law with
+respect to the marginal law `κ ∘ₘ μ` of the observations. No atom of the observation space is
+needed. -/
+theorem posterior_apply_singleton_ae_eq_mul_rnDeriv [Countable Ω] (κ : Kernel Ω X)
+    [IsFiniteKernel κ] (μ : Measure Ω) [IsFiniteMeasure μ] :
+    ∀ᵐ x ∂(κ ∘ₘ μ), ∀ ω, (κ†μ) x {ω} = μ {ω} * (κ ω).rnDeriv (κ ∘ₘ μ) x := by
+  filter_upwards [posterior_eq_withDensity_of_countable κ μ] with x hx ω
+  rw [hx, withDensity_apply _ (measurableSet_singleton ω), lintegral_singleton, mul_comm]
 
 /-- **Bayes' formula at an observation atom.** At an observation with nonzero marginal mass, the
 posterior is the prior weighted by the likelihood of that observation and normalized by its
