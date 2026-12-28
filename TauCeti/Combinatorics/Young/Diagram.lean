@@ -47,7 +47,9 @@ particular the row indices of the cells sum to `∑ᵢ i μᵢ` and their column
 `∑ᵢ (μᵢ choose 2)` (`YoungDiagram.sum_cells_fst_eq_sum_range`,
 `YoungDiagram.sum_cells_snd_eq_sum_range`).  Products and sums over the cells of the transposed
 diagram are products and sums over the cells of the diagram itself with the two coordinates
-exchanged (`YoungDiagram.prod_cells_transpose`).
+exchanged (`YoungDiagram.prod_cells_transpose`), so the row indices of the cells also sum to
+`∑ⱼ (μ'ⱼ choose 2)` over the column lengths `μ'ⱼ`
+(`YoungDiagram.sum_cells_fst_eq_sum_range_choose`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -301,6 +303,14 @@ cells of the diagram with the two coordinates exchanged. -/]
 theorem prod_cells_transpose {M : Type*} [CommMonoid M] (μ : YoungDiagram) (f : ℕ × ℕ → M) :
     ∏ c ∈ μ.transpose.cells, f c = ∏ c ∈ μ.cells, f c.swap :=
   Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)
+
+/-- The sum of the row indices of the cells of a Young diagram is `∑ⱼ (μ'ⱼ choose 2)`, where `μ'ⱼ`
+is the length of column `j` and the rows are numbered from `0`: this is the other expression of
+Macdonald's `n(μ) = ∑ᵢ i μᵢ`. -/
+theorem sum_cells_fst_eq_sum_range_choose (μ : YoungDiagram) {N : ℕ} (hN : μ.rowLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.1 = ∑ j ∈ Finset.range N, (μ.colLen j).choose 2 := by
+  have h := μ.transpose.sum_cells_snd_eq_sum_range (N := N) (by rwa [colLen_transpose])
+  simpa only [sum_cells_transpose, Prod.snd_swap, rowLen_transpose] using h
 
 /-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
 is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
