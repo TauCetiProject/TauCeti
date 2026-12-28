@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Coinvariants
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.GroupTheory.Complement
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # Twisted augmentation ideals of a group algebra
@@ -189,9 +190,10 @@ theorem twistedAugmentationIdeal_top_one :
       LinearMap.ker (augmentationLinearMap k G) := by
   refine le_antisymm (twistedAugmentationIdeal_le_iff.2 fun s y ↦ by simp) fun x hx ↦ ?_
   -- Pushing `x` forward to the representative `1` of the only orbit leaves its coefficient sum.
-  have hx' : mapDomainLinearMap k k (fun _ : G ↦ (1 : G)) x = single 1 (augmentation k G x) := by
-    clear hx
-    induction x using induction_linear <;> simp_all [single_add]
+  have hx' : mapDomainLinearMap k k (fun _ : G ↦ (1 : G)) x = single 1 (augmentation k G x) :=
+    coeff_injective <| by
+      rw [coeff_mapDomainLinearMap, Finsupp.mapDomain_const, coeff_single,
+        augmentation_eq_sum_coeff, Finsupp.sum]
   have h := sub_mapDomainLinearMap_mem_coinvariantsKer (k := k) (G := (⊤ : Subgroup G))
     (f := fun _ : G ↦ (1 : G)) (fun g ↦ ⟨⟨g, mem_top g⟩, mul_one g⟩) x
   rw [hx', show augmentation k G x = 0 by simpa using hx, single_zero, sub_zero] at h
@@ -281,9 +283,9 @@ private theorem mem_twistedAugmentationIdeal_iff_linearCombination {x : MonoidAl
       cosetWeight_self] at h
     · simpa using h
     · have hyT : y ∈ T := by_contra fun h ↦ hy (hw y h)
-      have H : t * y⁻¹ ∉ S := fun H ↦ hyt <| by
-        have := hT.1 (a₁ := (⟨_, H⟩, ⟨y, hyT⟩)) (a₂ := (⟨1, S.one_mem⟩, ⟨t, ht⟩)) (by simp)
-        simpa using congrArg (fun z ↦ (z.2 : G)) this
+      have H : t * y⁻¹ ∉ S := fun H ↦ hyt <| congrArg Subtype.val <|
+        (isComplement_iff_existsUnique_mul_inv_mem.1 hT t).unique
+          (y₁ := ⟨y, hyT⟩) (y₂ := ⟨t, ht⟩) H (by simp)
       simp [cosetWeight, H]
   · simpa using hw t ht
 
