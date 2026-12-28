@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
+import TauCeti.Topology.Homotopy.Product
 
 /-!
 # Poincaré duals of classes carried by a subset
@@ -45,8 +46,18 @@ cycles have intersection number zero.
   (`TauCeti.HomologicalOrientation.intersectionPairing_eq_zero_of_isClosed`), and likewise for the
   intersection form of a closed oriented four-manifold on `H₂(M; ℤ)`, whose classes have chain
   coefficients `ULift ℤ` (`TauCeti.HomologicalOrientation.intersectionForm_eq_zero_of_isClosed`).
-  So the classes of two disjoint closed surfaces, for instance the images of two disjoint embedded
-  closed pseudoholomorphic curves (which are real surfaces), have intersection number zero.
+  The class `f_*[P]` of a map from a closed oriented manifold is carried by its image
+  (`TauCeti.HomologicalOrientation.mapFundamentalClass_mem_range`), so closed surfaces with disjoint
+  images, for instance two disjoint embedded closed pseudoholomorphic curves, have intersection
+  number zero
+  (`TauCeti.HomologicalOrientation.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint`).
+* **Products.** In a closed oriented product four-manifold `A × B` with `B` path connected and not a
+  single point, two surfaces whose components in `B` are null-homotopic can be moved to disjoint
+  slices `A × {b}` and `A × {b'}`, so their intersection number is zero
+  (`TauCeti.HomologicalOrientation.`
+  `intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd`). Likewise for the components
+  in `A`, when `A` is path connected and not a single point (`TauCeti.HomologicalOrientation.`
+  `intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst`).
 
 ## References
 
@@ -255,5 +266,67 @@ theorem intersectionForm_eq_zero_of_isClosed (h : 2 + 2 = n) {A B : Set M} (hA :
       uliftIntIso.hom).naturality (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)) z').symm
   rw [intersectionForm_apply]
   exact o.intersectionPairing_eq_zero_of_isClosed hn h hA hAB (carried hx) (carried hy)
+
+/-! ### Classes of maps from closed manifolds -/
+
+section Maps
+
+variable {P G : Type} [TopologicalSpace P] [T2Space P] [CompactSpace P] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] [FiniteDimensional ℝ G] [ChartedSpace G P]
+
+variable {A B : Type} [TopologicalSpace A] [TopologicalSpace B] [T2Space A] [T2Space B]
+  [CompactSpace A] [CompactSpace B] [ChartedSpace E (A × B)]
+  (oAB : HomologicalOrientation (A × B) E n)
+
+variable {P' G' : Type} [TopologicalSpace P'] [T2Space P'] [CompactSpace P']
+  [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G'] [ChartedSpace G' P']
+  (oP : HomologicalOrientation P G 2) (oP' : HomologicalOrientation P' G' 2)
+  (hG : finrank ℝ G = 2) (hG' : finrank ℝ G' = 2)
+
+/-- **Closed surfaces with disjoint images have intersection number zero** in a closed oriented
+four-manifold. -/
+theorem intersectionForm_mapFundamentalClass_eq_zero_of_disjoint (h : 2 + 2 = n) {f : C(P, M)}
+    {f' : C(P', M)} (hd : Disjoint (Set.range f) (Set.range f')) :
+    o.intersectionForm hn h (oP.mapFundamentalClass hG f) (oP'.mapFundamentalClass hG' f') = 0 :=
+  o.intersectionForm_eq_zero_of_isClosed hn h (isCompact_range f.continuous).isClosed hd
+    (oP.mapFundamentalClass_mem_range hG f) (oP'.mapFundamentalClass_mem_range hG' f')
+
+/-- **Surfaces with null-homotopic second components have intersection number zero** in a closed
+oriented product four-manifold `A × B`, for `B` path connected with more than one point: they are
+homotopic to surfaces in disjoint slices `A × {b}` and `A × {b'}`. In particular the class of such a
+surface has square zero. -/
+theorem intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd [PathConnectedSpace B]
+    [Nontrivial B] (h : 2 + 2 = n) {f : C(P, A × B)} {f' : C(P', A × B)}
+    (hf : (ContinuousMap.snd.comp f).Nullhomotopic)
+    (hf' : (ContinuousMap.snd.comp f').Nullhomotopic) :
+    oAB.intersectionForm hn h (oP.mapFundamentalClass hG f) (oP'.mapFundamentalClass hG' f') =
+      0 := by
+  obtain ⟨b, b', hb⟩ := exists_pair_ne B
+  rw [oP.mapFundamentalClass_eq_of_homotopic hG (hf.homotopic_prodMk_const b),
+    oP'.mapFundamentalClass_eq_of_homotopic hG' (hf'.homotopic_prodMk_const b')]
+  refine oAB.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint hn oP oP' hG hG' h ?_
+  rw [Set.disjoint_left]
+  rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
+  exact hb (congrArg Prod.snd hy).symm
+
+/-- **Surfaces with null-homotopic first components have intersection number zero** in a closed
+oriented product four-manifold `A × B`, for `A` path connected with more than one point: they are
+homotopic to surfaces in disjoint slices `{a} × B` and `{a'} × B`. In particular the class of such a
+surface has square zero. -/
+theorem intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst [PathConnectedSpace A]
+    [Nontrivial A] (h : 2 + 2 = n) {f : C(P, A × B)} {f' : C(P', A × B)}
+    (hf : (ContinuousMap.fst.comp f).Nullhomotopic)
+    (hf' : (ContinuousMap.fst.comp f').Nullhomotopic) :
+    oAB.intersectionForm hn h (oP.mapFundamentalClass hG f) (oP'.mapFundamentalClass hG' f') =
+      0 := by
+  obtain ⟨a, a', ha⟩ := exists_pair_ne A
+  rw [oP.mapFundamentalClass_eq_of_homotopic hG (hf.homotopic_const_prodMk a),
+    oP'.mapFundamentalClass_eq_of_homotopic hG' (hf'.homotopic_const_prodMk a')]
+  refine oAB.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint hn oP oP' hG hG' h ?_
+  rw [Set.disjoint_left]
+  rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
+  exact ha (congrArg Prod.fst hy).symm
+
+end Maps
 
 end TauCeti.HomologicalOrientation
