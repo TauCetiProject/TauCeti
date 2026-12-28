@@ -194,11 +194,8 @@ theorem one_sub_odlyzkoKernel_le (x : ℝ) :
     intro t ht
     have ht₀ : 0 ≤ t := interior_subset ht
     have h : max (1 - |t|) 0 * sin (π * t) ≤ 1 * (π * t) :=
-      calc
-        _ ≤ max (1 - |t|) 0 * (π * t) :=
-          mul_le_mul_of_nonneg_left (sin_le (by positivity)) (le_max_right ..)
-        _ ≤ _ := mul_le_mul_of_nonneg_right
-          (max_le (sub_le_self _ (abs_nonneg _)) zero_le_one) (by positivity)
+      mul_le_mul_of_nonneg (max_le (sub_le_self _ (abs_nonneg _)) zero_le_one)
+        (sin_le (by positivity)) (le_max_right ..) (by positivity)
     norm_num
     nlinarith [mul_le_mul_of_nonneg_left h pi_pos.le]
   have h := hm self_mem_Ici (abs_nonneg x) (abs_nonneg x)
