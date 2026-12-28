@@ -52,7 +52,7 @@ an integral tensor enters bounds proved with the product formula, whose logarith
 For a matrix `B` over `K`, `‖B‖_w` is the Frobenius norm of the image of `B` under `w.embedding`
 (`NumberField.InfinitePlace.archNorm_eq_frobenius_norm_map`). So the determinant bounds for complex
 matrices hold at every infinite place: Hadamard's inequality `w (det B) ≤ (‖B‖_w / √N) ^ N` for
-`B` of size `N`, and `w (det B) ≤ ‖B‖_w ^ k ‖B - Z‖_w ^ (N - k)` when `Z` has rank at most `k`.
+`B` of size `N`, and `w (det B) ≤ ‖B‖_w ^ k ‖B - Z‖_w ^ (N - k)` when `Z` has rank at most `k ≤ N`.
 
 Neither part depends on the number field in which `f` is read. For a finite extension `L / K`, the
 infinite places of `L` above an infinite place `v` of `K` restrict `‖·‖_w` to `‖·‖_v`, and their
@@ -76,6 +76,8 @@ the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
 * `TauCeti.arch_smul`: `arch (c • f) = ∑_w log₂ |c|_w + arch f`.
+* `TauCeti.sum_logb_normAbs_inr_le_mul_arch_add`: bounds `log₂ w (x) ≤ C log₂ ‖f‖_w + D` at all
+  infinite places `w` give `∑_w log₂ |x|_w ≤ C arch f + D`.
 * `TauCeti.logb_height2_le_arch_add_sum`: for a family that is integral at every finite place
   outside a finite set `S`, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
 * `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
@@ -252,6 +254,26 @@ theorem arch_smul {c : K} (hc : c ≠ 0) {f : κ → K} (hf : f ≠ 0) :
   simp_rw [arch_def, ← sum_add_distrib, InfinitePlace.archNorm_smul,
     logb_mul (InfinitePlace.pos_iff.mpr hc).ne' (InfinitePlace.archNorm_pos_iff.mpr hf).ne',
     normAbs_inr, logb_rpow_eq_mul_logb_of_pos (InfinitePlace.pos_iff.mpr hc), mul_add]
+
+/-- A bound `log₂ w (x) ≤ C log₂ ‖f‖_w + D` at every infinite place `w`, with constants `C` and `D`
+not depending on `w`, gives the bound `C * arch f + D` on the sum of the logarithms `log₂ |x|_w` of
+the degree-normalized absolute values: the weights `n_w = mult w / [K : ℚ]` sum to `1`. -/
+theorem sum_logb_normAbs_inr_le_mul_arch_add {x : K} (f : κ → K) (C D : ℝ)
+    (h : ∀ w : InfinitePlace K, logb 2 (w x) ≤ C * logb 2 (w.archNorm f) + D) :
+    ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) x) ≤ C * arch f + D := by
+  have hd : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
+  have hn : ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K = 1 := by
+    rw [← sum_div, ← Nat.cast_sum, InfinitePlace.sum_mult_eq, div_self hd.ne']
+  calc ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) x)
+      = ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K * logb 2 (w x) := by
+        refine sum_congr rfl fun w _ ↦ ?_
+        rw [logb, GlobalNumberFields.log_normAbs_inr, mul_div_assoc, ← logb]
+    _ ≤ ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K * (C * logb 2 (w.archNorm f) + D) :=
+        sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left (h w) (by positivity)
+    _ = C * arch f + D := by
+        simp_rw [mul_add, sum_add_distrib, ← sum_mul, hn, one_mul, arch_def, mul_sum]
+        congr 1
+        exact sum_congr rfl fun w _ ↦ by ring
 
 /-- The Euclidean height as a product over the places: the infinite factors are
 `‖f‖_w ^ (mult w / [K : ℚ])`, and the finite factors are the largest degree-normalized absolute

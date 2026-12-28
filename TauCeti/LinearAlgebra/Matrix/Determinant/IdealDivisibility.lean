@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Determinants with entries in row ideals
@@ -199,17 +200,15 @@ sum, over all choices `f` of a summand `G (f j)` for every column `j`, of the de
 matrix whose column `j` is that of `G (f j)`. -/
 theorem det_sum_eq_sum_det {ι : Type*} [Fintype ι] (G : ι → Matrix m m R) :
     (∑ i, G i).det = ∑ f : m → ι, (of fun i j ↦ G (f j) i j).det := by
-  rw [← det_transpose]
-  have h_rows : (∑ i, G i)ᵀ = fun j : m ↦ ∑ i, (G i)ᵀ j :=
-    funext₂ fun j l ↦ by simp [Matrix.sum_apply, Finset.sum_apply]
-  rw [h_rows]
-  -- `Matrix.det` is definitionally `detRowAlternating` applied to the rows of the matrix.
-  change detRowAlternating (fun j : m ↦ ∑ i, (G i)ᵀ j) = _
-  rw [← AlternatingMap.coe_multilinearMap, MultilinearMap.map_sum]
+  -- This is the expansion by rows `Matrix.det_of_sum_rows`, for the transposed matrices.
+  have hrows : (∑ i, G i)ᵀ = of fun j l ↦ ∑ i ∈ univ, G i l j := by
+    ext j l
+    simp [Matrix.sum_apply]
+  rw [← det_transpose, hrows, det_of_sum_rows (fun _ ↦ univ) fun j i l ↦ G i l j,
+    Fintype.piFinset_univ]
   refine sum_congr rfl fun f _ ↦ ?_
-  -- Again by the definition of `Matrix.det`, now for the matrix with columns `G (f j)`.
   rw [← det_transpose]
-  rfl
+  exact congrArg det (by ext i j; simp)
 
 /-- **Determinant of a linear combination of matrices in an ideal.** If every matrix assembled by
 choosing column `j` from `G (f j)` has determinant in an ideal `P`, then the determinant of any
@@ -222,7 +221,7 @@ theorem det_sum_smul_mem_of_forall_det_mem {ι : Type*} [Fintype ι] {P : Ideal 
   -- Column `j` of the selection is `s (f j)` times that of `G (f j)`.
   convert P.mul_mem_left (∏ j, s (f j)) (hcol f) using 1
   rw [← det_mul_row]
-  rfl
+  exact congrArg det (by ext i j; simp)
 
 /-- **More columns than the rank.** Let `R` embed into a domain `K` by `f`, and let the image of
 `Z` in `K` have rank at most `r`. A square matrix `M` sharing with `Z` the columns `j` with `p j`,

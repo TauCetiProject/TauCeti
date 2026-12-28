@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.CoordTensor.ArchObstruction.Basic
 public import TauCeti.LinearAlgebra.CoordTensor.ForcedValue
-import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.NumberField.Global.Places.Height
 
@@ -23,7 +22,7 @@ with the bound `(1/2) log₂ r` (`TauCeti.IsLocalPrice.heightInequality_ofMatrix
 set `s` of finite places, if for infinitely many `k` every power `T^⊗k` is within `2^(k β_v)` at
 `v ∈ s` of a tensor cheaper than `k (H(T) - δ)`, then `∑_(v ∈ s) β_v + arch T ≥ (1/2) log₂ r`.
 
-The proofs follow the route of the roadmap.
+The proofs go through the minors of the flattening of `T^⊗k` across `a`.
 
 * *Cheaper tensors have small minors.* With `g = W {a, b}`, `H(T) = g log₂ r`
   (`TauCeti.IsLocalPrice.apply_ofMatrix_of_trivial`). The square submatrices of the flattening
@@ -43,10 +42,10 @@ The proofs follow the route of the roadmap.
   `w (μ) ≤ ‖B‖_w^q ‖B - Z'‖_w^(N - q)`
   (`NumberField.InfinitePlace.apply_det_le_archNorm_pow_mul_archNorm_sub_pow`). Averaging over `w`
   gives `0 ≤ q k arch T - (N - q) α k`, so `α ≤ θ^k (α + arch T)`, which fails for large `k`.
-* *Height inequality.* At `v ∈ s` with `β_v < 0`, the multilinear expansion of `μ = det (Z' + F)`
-  with the entries of `F` at most `2^(k β_v)` gives `|μ|_v ≤ 2^(k β_v (N - q))`
-  (`Matrix.abv_det_add_le_pow_of_rank_map_le`). At the infinite places, Hadamard's inequality
-  gives `w (μ) ≤ (‖T‖_w^k / √N)^N`
+* *Height inequality.* At `v ∈ s` with `β_v < 0`, the submatrix `B` is entrywise within `2^(k β_v)`
+  of the matching submatrix `Z'` of `Z_v`, of rank `q ≤ θ^k N`, so `|μ|_v ≤ 2^(k β_v (N - q))`
+  (`TauCeti.GlobalNumberFields.normAbs_inl_det_le_pow_of_rank_le`). At the infinite places,
+  Hadamard's inequality gives `w (μ) ≤ (‖T‖_w^k / √N)^N`
   (`NumberField.InfinitePlace.apply_det_le_archNorm_div_sqrt_pow`). The product formula then gives
   `-(arch T - (1/2) log₂ r) ≤ (1 - θ^k) ∑_(v ∈ s) min(β_v, 0)` for infinitely many `k`, and
   letting `θ^k → 0` gives the bound.
@@ -57,11 +56,6 @@ The proofs follow the route of the roadmap.
   integral matrix at two sites.
 * `TauCeti.IsLocalPrice.heightInequality_ofMatrix`: the height inequality at a nonzero integral
   matrix of rank `r` at two sites, with the bound `(1/2) log₂ r`.
-
-## References
-
-* The roadmap `ArithmeticTensorPrices`, section 11.2(b) of its README, gives the statements and the
-  routes followed here; no published source is cited there.
 -/
 
 public section
@@ -70,88 +64,11 @@ namespace TauCeti
 
 open CoordTensor Matrix NumberField Filter Real
 open IsDedekindDomain (HeightOneSpectrum)
-open GlobalNumberFields (normAbs normAbs_pos normAbs_inl_le_one_of_isIntegral)
+open GlobalNumberFields (normAbs normAbs_pos normAbs_inl_le_one_of_isIntegral
+  normAbs_inl_det_le_pow_of_rank_le neg_sum_logb_normAbs_inr_le_sum_logb_normAbs_inl)
 
 variable {K X : Type*} [Field K] [DecidableEq X] {W : Finset X → ℝ}
   {H : (S : Finset X) → CoordTensor K S → WithBot ℝ} {a b : X}
-
-section Helpers
-
-variable [NumberField K]
-
-/-- The weights `n_w = mult w / [K : ℚ]` of the infinite places turn a bound
-`log₂ w (μ) ≤ C log₂ ‖f‖_w + D` at every infinite place into the bound `C arch f + D` on the sum
-of the logarithms `log₂ |μ|_w` of the degree-normalized absolute values. -/
-private theorem sum_logb_normAbs_inr_le {μ : K} {κ : Type*} [Fintype κ] (f : κ → K) (C D : ℝ)
-    (h : ∀ w : InfinitePlace K, logb 2 (w μ) ≤ C * logb 2 (w.archNorm f) + D) :
-    ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) μ) ≤ C * arch f + D := by
-  have hd : (0 : ℝ) < Module.finrank ℚ K := Nat.cast_pos.2 Module.finrank_pos
-  have hn : ∑ w : InfinitePlace K, (w.mult : ℝ) / Module.finrank ℚ K = 1 := by
-    rw [← Finset.sum_div, ← Nat.cast_sum, InfinitePlace.sum_mult_eq, div_self hd.ne']
-  calc ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) μ)
-      = ∑ w : InfinitePlace K, (w.mult : ℝ) / Module.finrank ℚ K * logb 2 (w μ) := by
-        refine Finset.sum_congr rfl fun w _ => ?_
-        rw [logb, GlobalNumberFields.log_normAbs_inr, mul_div_assoc, ← logb]
-    _ ≤ ∑ w : InfinitePlace K, (w.mult : ℝ) / Module.finrank ℚ K *
-          (C * logb 2 (w.archNorm f) + D) :=
-        Finset.sum_le_sum fun w _ => mul_le_mul_of_nonneg_left (h w) (by positivity)
-    _ = C * arch f + D := by
-        simp_rw [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, hn, one_mul, arch_def,
-          Finset.mul_sum]
-        congr 1
-        exact Finset.sum_congr rfl fun w _ => by ring
-
-/-- **The product formula for an algebraic integer**, in base-`2` logarithms: for every finite set
-`s` of finite places, the logarithms `log₂ |μ|_v` at `v ∈ s` sum to at least minus their sum over
-the infinite places. -/
-private theorem neg_sum_logb_normAbs_inr_le {μ : K} (hμ : IsIntegral ℤ μ)
-    (s : Finset (HeightOneSpectrum (𝓞 K))) :
-    -∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) μ) ≤
-      ∑ v ∈ s, logb 2 (normAbs (.inl v) μ) := by
-  simp_rw [logb, ← Finset.sum_div, ← neg_div]
-  exact div_le_div_of_nonneg_right
-    (GlobalNumberFields.neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl
-      fun v _ => normAbs_inl_le_one_of_isIntegral v hμ) (log_pos one_lt_two).le
-
-/-- **A determinant near a low-rank matrix at a finite place.** If an `N × N` matrix `B` with
-entries in the ring of integers differs entrywise from a matrix `Z` of rank `q` by at most
-`2 ^ c ≤ 1` at a finite place `v`, then `log₂ |det B|_v ≤ (N - q) c`. -/
-private theorem logb_normAbs_inl_det_le {N : ℕ} (v : HeightOneSpectrum (𝓞 K))
-    {B Z : Matrix (Fin N) (Fin N) K} (hB : ∀ i j, IsIntegral ℤ (B i j)) (hdet : B.det ≠ 0)
-    {c : ℝ} (hc : c ≤ 0) (hBZ : ∀ i j, normAbs (.inl v) ((B - Z) i j) ≤ 2 ^ c) :
-    logb 2 (normAbs (.inl v) B.det) ≤ (N - Z.rank) * c := by
-  have hqN : Z.rank ≤ N := (rank_le_card_width Z).trans_eq (Fintype.card_fin N)
-  have hε1 : (2 : ℝ) ^ c ≤ 1 := rpow_le_one_of_one_le_of_nonpos one_le_two hc
-  -- Work with the `v`-adic absolute value, the `[K : ℚ]`-th power of `|·|_v`.
-  set d := Module.finrank ℚ K
-  have hd : d ≠ 0 := Module.finrank_pos.ne'
-  have hpow (x : K) : normAbs (.inl v) x ^ d = NumberField.HeightOneSpectrum.adicAbv K v x := by
-    rw [GlobalNumberFields.normAbs_pow_finrank, GlobalNumberFields.normalizedAbsValue_inl]
-  have hF (i j : Fin N) :
-      NumberField.HeightOneSpectrum.adicAbv K v ((B - Z) i j) ≤ ((2 : ℝ) ^ c) ^ d := by
-    rw [← hpow]
-    exact pow_le_pow_left₀ (GlobalNumberFields.normAbs_nonneg _ _) (hBZ i j) d
-  have hZ1 (i j : Fin N) : NumberField.HeightOneSpectrum.adicAbv K v (Z i j) ≤ 1 := by
-    have h1 : NumberField.HeightOneSpectrum.adicAbv K v (B i j) ≤ 1 := by
-      rw [← hpow]
-      exact pow_le_one₀ (GlobalNumberFields.normAbs_nonneg _ _)
-        (normAbs_inl_le_one_of_isIntegral v (hB i j))
-    have h2 := (hF i j).trans (pow_le_one₀ (by positivity) hε1)
-    calc NumberField.HeightOneSpectrum.adicAbv K v (Z i j)
-        = NumberField.HeightOneSpectrum.adicAbv K v (B i j + -((B - Z) i j)) := by simp
-      _ ≤ _ := NumberField.HeightOneSpectrum.isNonarchimedean_adicAbv K v _ _
-      _ ≤ 1 := max_le h1 (by rwa [AbsoluteValue.map_neg])
-  -- The ultrametric determinant bound `|det B|_v ≤ (2 ^ c) ^ (N - q)`.
-  have hdet' := abv_det_add_le_pow_of_rank_map_le
-    (NumberField.HeightOneSpectrum.isNonarchimedean_adicAbv K v) (f := RingHom.id K)
-    Function.injective_id (r := Z.rank) (by simp) hZ1 (pow_le_one₀ (by positivity) hε1) hF
-  rw [add_sub_cancel, Fintype.card_fin, ← hpow, ← pow_mul, mul_comm, pow_mul] at hdet'
-  have hμ : normAbs (.inl v) B.det ≤ ((2 : ℝ) ^ c) ^ (N - Z.rank) :=
-    (pow_le_pow_iff_left₀ (GlobalNumberFields.normAbs_nonneg _ _) (by positivity) hd).1 hdet'
-  refine (logb_le_logb_of_le one_lt_two (normAbs_pos _ hdet) hμ).trans_eq ?_
-  rw [logb_pow, logb_rpow two_pos (by norm_num), Nat.cast_sub hqN]
-
-end Helpers
 
 /-- **A nonzero minor of the power.** For a matrix `M` of rank `r` with entries in the ring of
 integers, as a tensor `T` at two sites `a ≠ b`, and every `N ≤ r ^ k`, the flattening of `T^⊗k`
@@ -194,7 +111,7 @@ private theorem sum_logb_normAbs_inr_det_submatrix_le [NumberField K] (hT0 : T.c
   obtain rfl | hN := N.eq_zero_or_pos
   · simp
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  refine sum_logb_normAbs_inr_le T.coeff (N * k) _ fun w => ?_
+  refine sum_logb_normAbs_inr_le_mul_arch_add T.coeff (N * k) _ fun w => ?_
   have hbound := InfinitePlace.apply_det_le_archNorm_div_sqrt_pow w
     (((npowRec k T).flattening A).submatrix ρ γ)
   rw [Fintype.card_fin] at hbound
@@ -285,19 +202,24 @@ private theorem mul_neg_arch_sub_le_of_rank_submatrix_flattening_le [NumberField
         (normAbs_inl_le_one_of_isIntegral v hμi)
     rw [min_eq_left hβ.le]
     -- The matching minor `Z'` of `Z_v` has rank `q ≤ θ ^ k N`, and `Bk - Z'` has entries at most
-    -- `2 ^ (k β_v) ≤ 1` at `v`.
+    -- `2 ^ (k β_v)` at `v`.
     obtain ⟨Z, hZ, hZx⟩ := hk v hv
     set Z' := ((⟨_, Z⟩ : CoordTensor K ({a, b} : Finset X)).flattening
       {⟨a, by simp⟩}).submatrix ρ γ
     have hq : (Z'.rank : ℝ) ≤ θ ^ k * N := by
       simpa [hN] using hZ ρ γ
     have hkβ : k * β v ≤ 0 := mul_nonpos_of_nonneg_of_nonpos k.cast_nonneg hβ.le
-    refine (logb_normAbs_inl_det_le v (Z := Z') hBi hdet hkβ fun i j => ?_).trans ?_
-    · simpa [Bk, Z', flattening_apply] using hZx _
-    · nlinarith [mul_le_mul_of_nonpos_left hq hkβ]
+    have hqN : Z'.rank ≤ N := (rank_le_card_width Z').trans_eq (Fintype.card_fin N)
+    have hBZ (i j) : normAbs (.inl v) ((Bk - Z') i j) ≤ 2 ^ (k * β v) := by
+      simpa [Bk, Z', flattening_apply] using hZx _
+    refine (logb_le_logb_of_le one_lt_two (normAbs_pos _ hdet) (normAbs_inl_det_le_pow_of_rank_le v
+      (fun i j => normAbs_inl_le_one_of_isIntegral v (hBi i j)) le_rfl hBZ)).trans ?_
+    rw [Fintype.card_fin, logb_pow, logb_rpow two_pos (by norm_num), Nat.cast_sub hqN]
+    nlinarith [mul_le_mul_of_nonpos_left hq hkβ]
   -- The product formula: `-∑_w log₂ |μ|_w ≤ ∑_(v ∈ s) log₂ |μ|_v`.
   have h := (neg_le_neg hinf).trans
-    ((neg_sum_logb_normAbs_inr_le hμi s).trans (Finset.sum_le_sum hfin))
+    ((neg_sum_logb_normAbs_inr_le_sum_logb_normAbs_inl one_le_two
+      fun v _ => normAbs_inl_le_one_of_isIntegral v hμi).trans (Finset.sum_le_sum hfin))
   rw [← Finset.mul_sum, ← Finset.mul_sum] at h
   refine le_of_mul_le_mul_left ?_ hN0
   linarith
@@ -362,9 +284,9 @@ private theorem exists_rank_submatrix_flattening_le
         (by exact_mod_cast hq)).symm
     _ ≤ 2 ^ (k * logb 2 M.rank + -δ / g * k) := rpow_le_rpow_of_exponent_le one_le_two hlog
     _ = ((2 : ℝ) ^ (-δ / g)) ^ k * (M.rank : ℝ) ^ k := by
-      rw [rpow_add two_pos, mul_comm (k : ℝ), rpow_mul_natCast zero_le_two,
-        rpow_mul_natCast zero_le_two, rpow_logb two_pos (by norm_num) (by exact_mod_cast hr),
-        mul_comm]
+      rw [add_comm (k * logb 2 (M.rank : ℝ)), rpow_add two_pos, mul_comm (k : ℝ),
+        rpow_mul_natCast zero_le_two, rpow_mul_natCast zero_le_two,
+        rpow_logb two_pos (by norm_num) (by exact_mod_cast hr)]
 
 end IsLocalPrice
 
@@ -413,8 +335,9 @@ theorem hasArchObstruction_ofMatrix (hH : IsLocalPrice AbsoluteValue.trivial W H
     (rpow_pos_of_pos two_pos _) (by
       rw [hBZ]
       exact (archNorm_submatrix_flattening_le w ⟨_, E⟩ _ ρ.injective γ'.injective).trans (hE w))
-  have hsum := sum_logb_normAbs_inr_le T.coeff _ _ hw
-  have hpf := neg_sum_logb_normAbs_inr_le hμi ∅
+  have hsum := sum_logb_normAbs_inr_le_mul_arch_add T.coeff _ _ hw
+  have hpf := neg_sum_logb_normAbs_inr_le_sum_logb_normAbs_inl one_le_two (S := ∅)
+    fun v _ => normAbs_inl_le_one_of_isIntegral v hμi
   rw [Finset.sum_empty, neg_nonpos] at hpf
   have hN0 : (0 : ℝ) < N := by
     have : 0 < M.rank := Nat.pos_of_ne_zero fun h => hM (Matrix.rank_eq_zero_iff.1 h)

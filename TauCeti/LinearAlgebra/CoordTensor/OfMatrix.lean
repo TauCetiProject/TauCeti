@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.CoordTensor.BlockFamily
 public import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Basic
 import TauCeti.Data.Finset.Basic
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Matrices as tensors at two sites
@@ -213,28 +212,23 @@ theorem flattening_ofMatrix (M : Matrix (Fin m) (Fin n) K) :
   simp [flattening_apply, Equiv.piEquivPiSubtypeProd_symm_apply, Subtype.ext_iff, hab.symm]
 
 /-- The flattening rank of `ofMatrix hab M` across the site `a` is the rank of `M`. -/
-theorem flatRank_ofMatrix [Field K] (M : Matrix (Fin m) (Fin n) K) :
+theorem flatRank_ofMatrix [Semiring K] (M : Matrix (Fin m) (Fin n) K) :
     (ofMatrix hab M).flatRank {⟨a, by simp⟩} = M.rank := by
+  -- `a` is the only party of the rows and `b` the only one of the columns, so reading the indices
+  -- there is a bijection.
+  let _ : Unique {p // p ∈ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))} :=
+    ⟨⟨⟨_, Finset.mem_singleton_self _⟩⟩, fun p => Subtype.ext (Finset.mem_singleton.1 p.property)⟩
+  let _ : Unique {p // p ∉ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))} :=
+    ⟨⟨⟨⟨b, by simp⟩, by simp [Subtype.ext_iff, hab.symm]⟩⟩, fun ⟨p, hp⟩ => Subtype.ext <|
+      (Finset.eq_or_eq_of_mem_pair p).resolve_left (by simpa using hp)⟩
+  let er := (Equiv.piUnique fun p : {p // p ∈ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))} =>
+    Fin ((ofMatrix hab M).dim p)).trans (finCongr (dim_ofMatrix_left hab M))
+  let ec := (Equiv.piUnique fun p : {p // p ∉ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))} =>
+    Fin ((ofMatrix hab M).dim p)).trans (finCongr (dim_ofMatrix_right hab M))
   rw [flatRank_def, flattening_ofMatrix]
-  refine le_antisymm (rank_submatrix_le_of_finite_width _ _ _) ?_
-  -- Conversely, `M` is a submatrix of the flattening, through the index at `a` and at `b`.
-  have hl (p : {p // p ∈ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))}) :
-      m = (ofMatrix hab M).dim p := by
-    simp [dim_ofMatrix, Finset.mem_singleton.1 p.property]
-  have hr (p : {p // p ∉ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))}) :
-      n = (ofMatrix hab M).dim p := by
-    obtain ⟨⟨p, hp⟩, hpa⟩ := p
-    have : p ≠ a := fun h => hpa (by simp [h])
-    simp [dim_ofMatrix, this]
-  have h := rank_submatrix_le_of_finite_width (M.submatrix
-      (fun x => Fin.cast (dim_ofMatrix_left hab M) (x ⟨_, Finset.mem_singleton_self _⟩))
-      (fun y => Fin.cast (dim_ofMatrix_right hab M)
-        (y ⟨⟨b, by simp⟩, by simp [Subtype.ext_iff, hab.symm]⟩)))
-    (fun i p => Fin.cast (hl p) i) (fun j p => Fin.cast (hr p) j)
-  rw [submatrix_submatrix] at h
-  convert h using 2
-  ext i j
-  simp
+  -- `er` and `ec` evaluate at `default`, which is `a`, resp. `b`, by definition of the two
+  -- instances above.
+  exact M.rank_submatrix er ec
 
 variable [CommSemiring K] {m' n' : ℕ}
 

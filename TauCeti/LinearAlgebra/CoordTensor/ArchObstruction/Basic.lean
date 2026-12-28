@@ -61,8 +61,8 @@ for every algebraic extension `K` of `ℚ`.
 
 * `TauCeti.CoordTensor.archNorm_coeff_mul`, `TauCeti.CoordTensor.archNorm_coeff_npowRec`: the
   Euclidean norm at an infinite place is multiplicative under the Kronecker product.
-* `TauCeti.CoordTensor.archNorm_submatrix_flattening_le`: a submatrix of a flattening has at most
-  the Euclidean norm of the tensor.
+* `TauCeti.CoordTensor.archNorm_submatrix_flattening_le`: a submatrix of a flattening, selected
+  by injective row and column maps, has at most the Euclidean norm of the tensor.
 * `TauCeti.hasArchObstruction_iff`: the obstruction holds exactly when some power has no
   decomposition.
 * `TauCeti.HasArchObstruction.mono`: the obstruction at rates `(α, γ)` gives it at all larger rates.
