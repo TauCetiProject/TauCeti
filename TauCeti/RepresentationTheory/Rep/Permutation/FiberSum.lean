@@ -19,7 +19,9 @@ representations in the other direction,
 (`MulActionHom.toRepFiberSum`), the sum of the basis vectors over the fibre. On coefficients it is
 precomposition with `f`, the map `Filter.TendstoCofinite.lcomapDomain` of finitely supported
 functions (`MulActionHom.coeff_toRepFiberSum_hom_apply`): it is the transpose of the linear
-extension for the pairings of `k[X]` and `k[Y]` given by their standard bases.
+extension for the pairings of `k[X]` and `k[Y]` given by their standard bases. Like the linear
+extension, it is functorial: contravariantly, the fibre sum of `g ∘ f` being the fibre sum of `g`
+followed by that of `f` (`MulActionHom.toRepFiberSum_id`, `MulActionHom.toRepFiberSum_comp`).
 
 Composing the two maps counts or relates fibres. The linear extension followed by the fibre sum
 sends `[x]` to the sum over the fibre through `x`
@@ -41,6 +43,7 @@ given source and taking their targets sends a vertex to the sum of its out-neigh
 
 * `MulActionHom.coeff_toRepFiberSum_hom_apply`: the coefficients of a fibre sum.
 * `MulActionHom.toRepFiberSum_hom_single`: the fibre sum on a basis vector.
+* `MulActionHom.toRepFiberSum_id`, `MulActionHom.toRepFiberSum_comp`: functoriality.
 * `MulActionHom.toRepRes_comp_toRepFiberSum_hom_single`: the linear extension followed by the
   fibre sum sends a basis vector to the sum over its fibre.
 * `MulActionHom.toRepRes_comp_toRepFiberSum_sub_id_hom_single`: the same minus the identity sends
@@ -59,10 +62,19 @@ open CategoryTheory
 
 namespace MulActionHom
 
-universe u
+universe u v w
 
-variable (k : Type u) [Ring k] {G : Type u} [Group G] {X Y Z : Type u} [MulAction G X]
+variable (k : Type u) [Ring k] {G : Type v} [Group G] {X Y Z : Type w} [MulAction G X]
   [MulAction G Y] [MulAction G Z]
+
+/-- The identity has finite fibres. -/
+instance tendstoCofinite_id : Filter.TendstoCofinite (MulActionHom.id G (X := X)) :=
+  inferInstanceAs (Filter.TendstoCofinite _root_.id)
+
+/-- A composite of maps with finite fibres has finite fibres. -/
+instance tendstoCofinite_comp (g : Y →[G] Z) (f : X →[G] Y) [Filter.TendstoCofinite g]
+    [Filter.TendstoCofinite f] : Filter.TendstoCofinite (g.comp f) :=
+  inferInstanceAs (Filter.TendstoCofinite (g ∘ f))
 
 /-- **The fibre sum.** For an equivariant map `f : X →[G] Y` with finite fibres, the morphism of
 permutation representations `k[Y] ⟶ k[X]` sending the basis vector `[y]` to the sum of the basis
@@ -88,6 +100,7 @@ theorem coeff_toRepFiberSum_hom_apply (f : X →[G] Y) [Filter.TendstoCofinite f
 
 /-- The fibre sum sends `r` times the basis vector at `y` to the sum of `r` times the basis
 vectors over the fibre of `y`. -/
+@[simp]
 theorem toRepFiberSum_hom_single (f : X →[G] Y) [Filter.TendstoCofinite f] (y : Y) (r : k) :
     (f.toRepFiberSum k).hom (MonoidAlgebra.single y r) =
       ∑ x ∈ (Filter.TendstoCofinite.finite_preimage_singleton f y).toFinset,
@@ -98,6 +111,23 @@ theorem toRepFiberSum_hom_single (f : X →[G] Y) [Filter.TendstoCofinite f] (y 
   simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply]
   rw [Finset.sum_ite_eq]
   simp [eq_comm]
+
+/-- The fibre sum of the identity is the identity. -/
+@[simp]
+theorem toRepFiberSum_id :
+    (MulActionHom.id G (X := X)).toRepFiberSum k = 𝟙 (Rep.ofMulAction k G X) := by
+  refine Rep.ofMulAction_hom_ext fun x ↦ MonoidAlgebra.ext <| Finsupp.ext fun x' ↦ ?_
+  rw [coeff_toRepFiberSum_hom_apply, Rep.hom_id, Representation.IntertwiningMap.id_apply]
+  rfl
+
+/-- The fibre sum of `g ∘ f` is the fibre sum of `g` followed by the fibre sum of `f`. -/
+theorem toRepFiberSum_comp (g : Y →[G] Z) (f : X →[G] Y) [Filter.TendstoCofinite g]
+    [Filter.TendstoCofinite f] :
+    (g.comp f).toRepFiberSum k = g.toRepFiberSum k ≫ f.toRepFiberSum k := by
+  refine Rep.ofMulAction_hom_ext fun z ↦ MonoidAlgebra.ext <| Finsupp.ext fun x ↦ ?_
+  rw [coeff_toRepFiberSum_hom_apply, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
+    coeff_toRepFiberSum_hom_apply, coeff_toRepFiberSum_hom_apply]
+  rfl
 
 /-- The linear extension followed by the fibre sum sends the basis vector at `x` to the sum of the
 basis vectors over the fibre through `x`. -/

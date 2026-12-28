@@ -54,9 +54,9 @@ Applying `Homₖ(-, M)` gives an endomorphism of the coefficient sequence
 cohomology sequence of the coefficient sequence of a tree is the Mayer–Vietoris sequence of its
 vertex and edge stabilizers (`Rep.exact_stabilizerDiff_treeδ`; for an amalgam, the Lyndon sequence
 `Rep.exact_amalgamRes_amalgamDiff`), so the coefficient map acts on that whole sequence, and on its
-terms `Hⁿ(G, M)` as the identity. For the tree of `SL₂` at a place of norm `q`, this is the
-chain-level form of the squared Hecke operator at that place used by Calegari and Geraghty in their
-comparison of cohomology at Taylor–Wiles level.
+terms `Hⁿ(G, M)` as the identity. For the tree of `SL₂` at a place of norm `q`, it is intended as
+a chain-level model of the squared Hecke operator at that place used by Calegari and Geraghty in
+their comparison of cohomology at Taylor–Wiles level; that identification is not proved here.
 
 ## Main definitions
 
@@ -167,6 +167,12 @@ theorem graphTwoStepVertex_def :
     graphTwoStepVertex k s t = 𝟙 _ + graphTwoStepHomotopy k s t ≫ graphBoundary k s t :=
   (rfl)
 
+/-- The vertex map sends `x` to `x + ∂ (h x)`. -/
+theorem graphTwoStepVertex_hom_apply (x : MonoidAlgebra k V) :
+    (graphTwoStepVertex k s t).hom x =
+      x + (graphBoundary k s t).hom ((graphTwoStepHomotopy k s t).hom x) :=
+  (rfl)
+
 /-- The vertex map preserves the augmentation, since boundaries have total coefficient zero. -/
 @[reassoc (attr := simp)]
 theorem graphTwoStepVertex_comp_permutationAugmentation :
@@ -223,14 +229,6 @@ theorem graphTwoStepChainMap_τ₃ (hst : ∀ e e', s e ≠ t e') :
     (graphTwoStepChainMap k s t hst).τ₃ = 𝟙 _ :=
   (rfl)
 
-/-- The number of edges other than `x` with the same endpoint as `x` under `f`, when the fibre of
-`f` through `x` has `q + 1` elements. -/
-private theorem card_erase_fiber [DecidableEq E] (f : E →[G] V) [Filter.TendstoCofinite f]
-    {q : ℕ} (x : E) (hx : (f ⁻¹' {f x}).ncard = q + 1) :
-    ((finite_preimage_singleton f (f x)).toFinset.erase x).card = q := by
-  rw [Finset.card_erase_of_mem (by simp),
-    ← Set.ncard_eq_toFinset_card _ (finite_preimage_singleton f (f x)), hx, Nat.add_sub_cancel]
-
 /-- The vertex map at a vertex `v` that is not a target, with `q + 1` edges with source `v`: the sum
 of the targets of these edges, minus `q v`. -/
 theorem graphTwoStepVertex_hom_single_of_notMem_range_target {v : V} (hv : v ∉ Set.range t)
@@ -239,9 +237,6 @@ theorem graphTwoStepVertex_hom_single_of_notMem_range_target {v : V} (hv : v ∉
       ∑ e ∈ (finite_preimage_singleton s v).toFinset, MonoidAlgebra.single (t e) r -
         q • MonoidAlgebra.single v r := by
   classical
-  have ht : (finite_preimage_singleton t v).toFinset = ∅ := by
-    ext e
-    simpa using fun h ↦ hv ⟨e, h⟩
   rw [Set.ncard_eq_toFinset_card _ (finite_preimage_singleton s v)] at hq
   have hsum : ∑ e ∈ (finite_preimage_singleton s v).toFinset,
       (graphBoundary k s t).hom (MonoidAlgebra.single e r) =
@@ -251,10 +246,9 @@ theorem graphTwoStepVertex_hom_single_of_notMem_range_target {v : V} (hv : v ∉
     refine Finset.sum_congr rfl fun e he ↦ ?_
     simp only [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff] at he
     rw [graphBoundary_hom_single, he]
-  rw [graphTwoStepVertex, Rep.add_hom, Representation.IntertwiningMap.coe_add, Pi.add_apply,
-    Rep.hom_id, Representation.IntertwiningMap.id_apply, Rep.hom_comp,
-    Representation.IntertwiningMap.comp_apply, graphTwoStepHomotopy_hom_single, ht,
-    Finset.sum_empty, add_zero, map_sum, hsum, add_smul, one_smul]
+  rw [graphTwoStepVertex_hom_apply, graphTwoStepHomotopy_hom_single]
+  simp only [Set.preimage_singleton_eq_empty.2 hv, Set.Finite.toFinset_empty, Finset.sum_empty,
+    add_zero, map_sum, hsum, add_smul, one_smul]
   abel
 
 /-- The vertex map at a vertex `v` that is not a source, when every edge `e` with target `v` has
@@ -269,17 +263,14 @@ theorem graphTwoStepVertex_hom_single_of_notMem_range_source [DecidableEq E] {v 
             MonoidAlgebra.single (t e') r -
         q • ∑ e ∈ (finite_preimage_singleton t v).toFinset, MonoidAlgebra.single (s e) r +
           MonoidAlgebra.single v r := by
-  have hs : (finite_preimage_singleton s v).toFinset = ∅ := by
-    ext e
-    simpa using fun h ↦ hv ⟨e, h⟩
-  rw [graphTwoStepVertex, Rep.add_hom, Representation.IntertwiningMap.coe_add, Pi.add_apply,
-    Rep.hom_id, Representation.IntertwiningMap.id_apply, Rep.hom_comp,
-    Representation.IntertwiningMap.comp_apply, graphTwoStepHomotopy_hom_single, hs,
-    Finset.sum_empty, zero_add, add_comm, map_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
+  rw [graphTwoStepVertex_hom_apply, graphTwoStepHomotopy_hom_single]
+  simp only [Set.preimage_singleton_eq_empty.2 hv, Set.Finite.toFinset_empty, Finset.sum_empty,
+    zero_add, map_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
+  rw [add_comm]
   congr 1
   refine Finset.sum_congr rfl fun e he ↦ ?_
-  rw [map_sum, ← card_erase_fiber s e (hq e (by simpa using he)), ← Finset.sum_const,
-    ← Finset.sum_sub_distrib]
+  rw [← card_erase_finite_preimage_singleton_toFinset s e (hq e (by simpa using he)),
+    ← Finset.sum_const, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun e' he' ↦ ?_
   have hse : s e' = s e := by simpa using Finset.mem_of_mem_erase he'
   rw [graphBoundary_hom_single, hse]
@@ -298,8 +289,9 @@ theorem graphTwoStepEdge_comp_permutationAugmentation {q : ℕ}
       Module.Basis.sumCoords_self_apply]
   rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, graphTwoStepEdge_hom_single,
     Rep.nsmul_hom, Representation.IntertwiningMap.coe_nsmul, Pi.smul_apply, hε, map_sum]
-  simp only [map_sum, hε, Finset.sum_const, card_erase_fiber s _ (hs _),
-    card_erase_fiber t _ (ht _), smul_smul, ← pow_two]
+  simp only [map_sum, hε, Finset.sum_const,
+    card_erase_finite_preimage_singleton_toFinset s _ (hs _),
+    card_erase_finite_preimage_singleton_toFinset t _ (ht _), smul_smul, ← pow_two]
 
 end Chains
 
@@ -313,9 +305,11 @@ private theorem constCochain_comp_pre_graphTwoStepVertex (M : Rep.{u} k G) :
     constCochain k V M ≫ (MonoidalClosed.pre (graphTwoStepVertex k s t)).app M =
       constCochain k V M := by
   rw [constCochain_def]
-  exact (Category.assoc _ _ _).trans <| congrArg (MonoidalClosed.unitNatIso.hom.app M ≫ ·) <|
-    (NatTrans.comp_app _ _ M).symm.trans <| by
-      rw [← MonoidalClosed.pre_map, graphTwoStepVertex_comp_permutationAugmentation]
+  -- The composites below are type-correct only after unfolding `Rep.ihom` to `ihom`, so
+  -- `Category.assoc` and `NatTrans.comp_app` are applied as terms rather than rewritten.
+  refine (Category.assoc _ _ _).trans (congrArg (MonoidalClosed.unitNatIso.hom.app M ≫ ·) ?_)
+  refine (NatTrans.comp_app _ _ M).symm.trans ?_
+  rw [← MonoidalClosed.pre_map, graphTwoStepVertex_comp_permutationAugmentation]
 
 /-- Precomposition turns the chain map property around. -/
 private theorem pre_graphTwoStepVertex_comp_pre_graphBoundary (hst : ∀ e e', s e ≠ t e')
