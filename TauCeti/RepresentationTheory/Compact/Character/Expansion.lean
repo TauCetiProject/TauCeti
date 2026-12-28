@@ -51,6 +51,7 @@ variable {𝕜 G ι : Type*} [RCLike 𝕜] [IsAlgClosed 𝕜] [Group G] [Topolog
 
 /-- The coordinate at `i` of a class function `f ∈ L²(G)` in the basis of characters is
 `∫ f conj χ_i`. -/
+@[simp]
 theorem characterBasis_repr_apply (h : IsIrrepSkeleton models)
     (f : classFunctionLp 𝕜 𝕜 2 (haarProb G)) (i : ι) :
     (characterBasis h).repr f i =
@@ -65,6 +66,19 @@ theorem characterBasis_repr_apply (h : IsIrrepSkeleton models)
         ((ContRepresentation.character _ _).memLp (p := 2) (μ := haarProb G) 𝕜).toLp _ from rfl,
     L2.toLp_inner_of_ae_eq _ Filter.EventuallyEq.rfl]
   simp only [RCLike.inner_apply]
+
+/-- The coordinate of a class function in the standard character basis is the integral
+against the conjugate character of the chosen representative of `i`. -/
+@[simp]
+theorem stdCharacterBasis_repr_apply (f : classFunctionLp 𝕜 𝕜 2 (haarProb G))
+    (i : IrrepClass 𝕜 G) :
+    (stdCharacterBasis 𝕜 G).repr f i =
+      ∫ g, (f : Lp 𝕜 2 (haarProb G)) g *
+        conj (ContRepresentation.character (IrrepClass.model i).rep
+          (IrrepClass.model i).continuous_rep g) ∂haarProb G := by
+  rw [HilbertBasis.repr_apply_apply, coe_stdCharacterBasis,
+    ← coe_characterBasis (isIrrepSkeleton_model 𝕜 G), ← HilbertBasis.repr_apply_apply,
+    characterBasis_repr_apply]
 
 /-- **The expansion of a class function in characters**, in `L²(G)`:
 `f = Σ_i (∫ f conj χ_i) χ_i`. -/
