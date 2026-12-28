@@ -77,19 +77,15 @@ theorem exists_addMonoidHom_zmod_apply_ne_zero (hM : ∀ x : M, n • x = 0) {a 
   have := DFunLike.congr_fun hf ⟨a, AddSubgroup.mem_zmultiples a⟩
   simpa [h, ← Units.val_eq_one, ← toAdd_eq_zero] using this.symm
 
-private theorem exists_dual_zmod_eq_one {p : ℕ} [Fact p.Prime] {V : Type*}
-    [AddCommGroup V] [Module (ZMod p) V] {v : V} (hv : v ≠ 0) :
-    ∃ f : V →ₗ[ZMod p] ZMod p, f v = 1 :=
-  have : Module.Projective (ZMod p) V :=
-    Module.Projective.of_basis (Module.Basis.ofVectorSpace (ZMod p) V)
-  Module.Projective.exists_dual_eq_one (ZMod p) hv
-
 /-- On a `p`-torsion additive commutative group (`p` prime), every nonzero element is sent to any
 prescribed `p`-torsion element of any additive commutative group by some additive homomorphism. -/
 theorem exists_addMonoidHom_apply_eq_of_nsmul_eq_zero {p : ℕ} [Fact p.Prime] {V W : Type*}
     [AddCommGroup V] [AddCommGroup W] (hV : ∀ v : V, p • v = 0)
     {v : V} (hv : v ≠ 0) (w : W) (hw : p • w = 0) : ∃ φ : V →+ W, φ v = w := by
-  obtain ⟨f, hf⟩ := @exists_dual_zmod_eq_one p _ V _ (AddCommGroup.zmodModule hV) v hv
+  let _ := AddCommGroup.zmodModule hV
+  obtain ⟨f, hf⟩ := by
+    have : Module.Projective (ZMod p) V := Module.Projective.of_free
+    exact Module.Projective.exists_dual_eq_one (ZMod p) hv
   exact ⟨(ZMod.lift p ⟨zmultiplesHom W w, by simpa using hw⟩).comp f.toAddMonoidHom, by
     simpa [hf] using ZMod.lift_coe p ⟨zmultiplesHom W w, by simpa using hw⟩ 1⟩
 

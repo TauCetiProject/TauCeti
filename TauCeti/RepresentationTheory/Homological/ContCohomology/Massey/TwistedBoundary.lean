@@ -104,10 +104,9 @@ variable (hrs : r + s < n)
   (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
     Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
 
+open scoped IsMulCommutative in
 noncomputable instance : AddCommGroup (TwoBoundaryModule hrs β) :=
-  letI : CommGroup (twoBoundarySubgroup (R := R) n r s) :=
-    { (inferInstance : Group _) with
-      mul_comm := (isMulCommutative_twoBoundarySubgroup (R := R) hrs).is_comm.comm }
+  have := isMulCommutative_twoBoundarySubgroup (R := R) hrs
   Equiv.addCommGroup
     ⟨fun x ↦ Additive.ofMul x.toSubgroup, fun x ↦ ⟨Additive.toMul x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
@@ -115,15 +114,11 @@ instance : TopologicalSpace (TwoBoundaryModule hrs β) := ⊥
 
 instance : DiscreteTopology (TwoBoundaryModule hrs β) := ⟨rfl⟩
 
+open scoped IsMulCommutative in
 noncomputable instance : AddCommGroup (TwoBoundaryQuotientModule hrs β) :=
-  letI : CommGroup (twoBoundarySubgroup (R := R) n r s ⧸
-      (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) :=
-    { (inferInstance : Group _) with
-      mul_comm := fun x y ↦ by
-        obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
-        obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y
-        exact congrArg QuotientGroup.mk
-          ((isMulCommutative_twoBoundarySubgroup (R := R) hrs).is_comm.comm a b) }
+  have := isMulCommutative_twoBoundarySubgroup (R := R) hrs
+  letI := QuotientGroup.Quotient.commGroup
+    ((superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s))
   Equiv.addCommGroup
     ⟨fun x ↦ Additive.ofMul x.toQuotient, fun x ↦ ⟨Additive.toMul x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 

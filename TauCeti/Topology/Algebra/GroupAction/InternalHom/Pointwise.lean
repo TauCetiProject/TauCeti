@@ -317,13 +317,8 @@ theorem continuousSMul_internalHom_of_fg
     [ContinuousSMul G M] [AddMonoid.FG M]
     [AddCommMonoid N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
     [ContinuousSMul G N] :
-    ContinuousSMul G (InternalHom G M N) := by
-  let e := PointwiseHom.internalHomHomeomorph (G := G) (M := M) (N := N)
-  refine ⟨(e.continuous.comp (continuous_smul.comp (continuous_id.prodMap e.symm.continuous))).congr
-    fun ⟨g, f⟩ ↦ ?_⟩
-  simp only [Function.comp_apply, Prod.map_apply, id_eq, e,
-    PointwiseHom.internalHomHomeomorph_apply, PointwiseHom.internalHomHomeomorph_symm_apply,
-    PointwiseHom.toInternalHom_smul, AddEquiv.apply_symm_apply]
+    ContinuousSMul G (InternalHom G M N) :=
+  PointwiseHom.internalHomHomeomorph.symm.isInducing.continuousSMul continuous_id (by simp)
 
 namespace PointwiseHom
 
