@@ -5,20 +5,24 @@ Authors: Jin-Cheng Guu
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor.DoubleCo
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Functor.Co
 
 /-!
 # Double 2-cell reversal of a Gray monoid
 
 The canonical maps between `B` and `Co (Co B)` are strictly inverse
-structure-preserving maps. They preserve the order of the object tensor, both separate
+structure-preserving maps. Their underlying strict 2-functors are
+`CategoryTheory.StrictPseudofunctor.toDoubleCo` and `fromDoubleCo`, defined for arbitrary
+bicategories. They preserve the order of the object tensor, both separate
 1-cell and 2-cell tensors, and the forward tensorator: the two inversions of the
 tensorator cancel. They are natural in arbitrary structure-preserving maps, including
 maps whose object tensor equations are only propositional equalities.
 
 Taking `Co` of either comparison gives the corresponding comparison for `Co B`.
 This is the local 2-cell reversal of the landed Gray monoid; no reversal of the
-object tensor or 1-cell composition is involved.
+object tensor or 1-cell composition is involved. Each law is the corresponding law for
+the underlying strict 2-functors, lifted by extensionality.
 
 ## References
 
@@ -43,24 +47,7 @@ variable (B : Type u₁) [Bicategory.{w₁, v₁} B] [SemistrictMonoidal B]
 /-- Wrap objects and both cell dimensions twice, preserving the full Gray structure. -/
 @[expose]
 def toDoubleCo : SemistrictMonoidalFunctor B (Co (Co B)) where
-  toStrictPseudofunctor := .mk''
-    { obj a := Co.co (Co.co a)
-      map f := op (op f)
-      map₂ η := η.op.op
-      map₂_id _ := rfl
-      map₂_comp _ _ := rfl
-      map_id _ := rfl
-      map_comp _ _ := rfl
-      map₂_whisker_left := by
-        intro a b c f g g' η
-        apply Co.hom₂_ext (B := Co B) (a := Co.co (Co.co a)) (b := Co.co (Co.co c))
-        simp
-        rfl
-      map₂_whisker_right := by
-        intro a b c f f' η g
-        apply Co.hom₂_ext (B := Co B) (a := Co.co (Co.co a)) (b := Co.co (Co.co c))
-        simp
-        rfl }
+  toStrictPseudofunctor := StrictPseudofunctor.toDoubleCo B
   obj_tensorObj _ _ := rfl
   obj_tensorUnit := rfl
   map_tensorLeftMap _ _ _ _ := HEq.rfl
@@ -72,16 +59,7 @@ def toDoubleCo : SemistrictMonoidalFunctor B (Co (Co B)) where
 /-- Unwrap objects and both cell dimensions twice, restoring the forward tensorator. -/
 @[expose]
 def fromDoubleCo : SemistrictMonoidalFunctor (Co (Co B)) B where
-  toStrictPseudofunctor := .mk''
-    { obj a := a.unco.unco
-      map f := unop (unop f)
-      map₂ η := η.unop.unop
-      map₂_id _ := rfl
-      map₂_comp _ _ := rfl
-      map_id _ := rfl
-      map_comp _ _ := rfl
-      map₂_whisker_left := by intros; simp
-      map₂_whisker_right := by intros; simp }
+  toStrictPseudofunctor := StrictPseudofunctor.fromDoubleCo B
   obj_tensorObj _ _ := rfl
   obj_tensorUnit := rfl
   map_tensorLeftMap _ _ _ _ := HEq.rfl
@@ -90,8 +68,15 @@ def fromDoubleCo : SemistrictMonoidalFunctor (Co (Co B)) B where
   map₂_tensorRightMap₂ _ _ := HEq.rfl
   map₂_tensorator_hom _ _ := HEq.rfl
 
+/-- The underlying strict 2-functor is the double wrapping of the bicategory. -/
 @[simp]
-theorem toDoubleCo_obj (a : B) : (toDoubleCo B).obj a = Co.co (Co.co a) := (rfl)
+theorem toDoubleCo_toStrictPseudofunctor :
+    (toDoubleCo B).toStrictPseudofunctor = StrictPseudofunctor.toDoubleCo B := (rfl)
+
+/-- The underlying strict 2-functor is the double unwrapping of the bicategory. -/
+@[simp]
+theorem fromDoubleCo_toStrictPseudofunctor :
+    (fromDoubleCo B).toStrictPseudofunctor = StrictPseudofunctor.fromDoubleCo B := (rfl)
 
 @[simp]
 theorem toDoubleCo_map {a b : B} (f : a ⟶ b) :
@@ -100,9 +85,6 @@ theorem toDoubleCo_map {a b : B} (f : a ⟶ b) :
 @[simp]
 theorem toDoubleCo_map₂ {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
     (toDoubleCo B).map₂ η = η.op.op := (rfl)
-
-@[simp]
-theorem fromDoubleCo_obj (a : Co (Co B)) : (fromDoubleCo B).obj a = a.unco.unco := (rfl)
 
 @[simp]
 theorem fromDoubleCo_map {a b : Co (Co B)} (f : a ⟶ b) :
@@ -117,16 +99,18 @@ theorem fromDoubleCo_map₂ {a b : Co (Co B)} {f g : a ⟶ b} (η : f ⟶ g) :
 theorem toDoubleCo_comp_fromDoubleCo :
     (toDoubleCo B).comp (fromDoubleCo B) = id B := by
   apply ext
-  simp only [comp_toStrictPseudofunctor, id_toStrictPseudofunctor]
-  exact StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  simpa only [comp_toStrictPseudofunctor, id_toStrictPseudofunctor,
+    toDoubleCo_toStrictPseudofunctor, fromDoubleCo_toStrictPseudofunctor] using
+    StrictPseudofunctor.toDoubleCo_comp_fromDoubleCo B
 
 /-- Unwrapping and then wrapping is the identity, including strict comparison data. -/
 @[simp]
 theorem fromDoubleCo_comp_toDoubleCo :
     (fromDoubleCo B).comp (toDoubleCo B) = id (Co (Co B)) := by
   apply ext
-  simp only [comp_toStrictPseudofunctor, id_toStrictPseudofunctor]
-  exact StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  simpa only [comp_toStrictPseudofunctor, id_toStrictPseudofunctor,
+    toDoubleCo_toStrictPseudofunctor, fromDoubleCo_toStrictPseudofunctor] using
+    StrictPseudofunctor.fromDoubleCo_comp_toDoubleCo B
 
 variable {B} {C : Type u₂} [Bicategory.{w₂, v₂} C] [SemistrictMonoidal C]
 
@@ -134,34 +118,32 @@ variable {B} {C : Type u₂} [Bicategory.{w₂, v₂} C] [SemistrictMonoidal C]
 theorem toDoubleCo_naturality (F : SemistrictMonoidalFunctor B C) :
     F.comp (toDoubleCo C) = (toDoubleCo B).comp F.co.co := by
   apply ext
-  apply StrictPseudofunctor.ext
-  simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor,
-    StrictPseudofunctor.comp_toPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
-  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  simpa only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor,
+    toDoubleCo_toStrictPseudofunctor] using
+    StrictPseudofunctor.toDoubleCo_naturality F.toStrictPseudofunctor
 
 /-- Double unwrapping commutes with every structure-preserving map. -/
 theorem fromDoubleCo_naturality (F : SemistrictMonoidalFunctor B C) :
     F.co.co.comp (fromDoubleCo C) = (fromDoubleCo B).comp F := by
   apply ext
-  apply StrictPseudofunctor.ext
-  simp only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor,
-    StrictPseudofunctor.comp_toPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
-  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  simpa only [comp_toStrictPseudofunctor, co_toStrictPseudofunctor,
+    fromDoubleCo_toStrictPseudofunctor] using
+    StrictPseudofunctor.fromDoubleCo_naturality F.toStrictPseudofunctor
 
 variable (B)
 
 /-- Reversing the wrapping map agrees with wrapping the 2-cell dual. -/
+@[simp]
 theorem toDoubleCo_co : (toDoubleCo B).co = toDoubleCo (Co B) := by
   apply ext
-  apply StrictPseudofunctor.ext
-  simp only [co_toStrictPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
-  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  simpa only [co_toStrictPseudofunctor, toDoubleCo_toStrictPseudofunctor] using
+    StrictPseudofunctor.toDoubleCo_co B
 
 /-- Reversing the unwrapping map agrees with unwrapping the 2-cell dual. -/
+@[simp]
 theorem fromDoubleCo_co : (fromDoubleCo B).co = fromDoubleCo (Co B) := by
   apply ext
-  apply StrictPseudofunctor.ext
-  simp only [co_toStrictPseudofunctor, StrictPseudofunctor.co_toPseudofunctor]
-  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  simpa only [co_toStrictPseudofunctor, fromDoubleCo_toStrictPseudofunctor] using
+    StrictPseudofunctor.fromDoubleCo_co B
 
 end TauCeti.SemistrictMonoidalFunctor
