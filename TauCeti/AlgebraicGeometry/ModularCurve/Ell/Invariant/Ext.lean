@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
-import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
+import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.Scheme.HomExt
 
 /-!
@@ -81,15 +81,15 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
     (hr : ∀ (X : EllObj B), IsReduced X.base → t X = t' X) (X : EllObj B) :
     t X = t' X := by
   refine invariant_ext_of_weierstrassCurve t t' ht ht' (fun R _ b W _ ↦ ?_) X
-  obtain ⟨D, _, _, _, V, _, f, rfl, hf⟩ := W.exists_isReduced_map_eq (Spec.preimage b).hom
-  let Y : EllObj B := ⟨Spec (.of D), Spec.map (CommRingCat.ofHom (algebraMap k D)),
-    V.toEllipticCurveGeom⟩
-  have hb : Spec.map (CommRingCat.ofHom f) ≫ Y.structureMap = b := by
-    rw [← Spec.map_comp, ← Spec.map_preimage b]
-    exact congrArg Spec.map (CommRingCat.hom_ext hf)
-  let m := V.mapEllObjHom Y.structureMap f
+  obtain ⟨b, rfl⟩ := Spec.map_surjective b
+  let : Algebra k R := b.hom.toAlgebra
+  have hb : CommRingCat.ofHom (algebraMap k R) = b := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
   rw [← hb]
-  exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr Y (inferInstanceAs
+  obtain ⟨D, _, _, _, V, _, f, hV, hf⟩ := W.exists_isReduced_map_eq (algebraMap k R)
+  let m : W.toEllObjOver k ⟶ V.toEllObjOver k :=
+    toEllObjOverMap { f with commutes' := RingHom.congr_fun hf } hV.symm
+  exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr (V.toEllObjOver k) (inferInstanceAs
     (IsReduced (Spec (.of D)))))).trans (ht' m))
 
 /-- A natural invariant of elliptic curves with values in any scheme is determined

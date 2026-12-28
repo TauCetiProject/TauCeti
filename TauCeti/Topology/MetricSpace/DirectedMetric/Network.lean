@@ -12,7 +12,9 @@ public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
 
 The network between two points records all space-time points traversed by geodesics.
 Uniqueness concerns paths only on the time interval between the endpoints. For the
-Dirichlet metric the network is precisely the straight segment.
+Dirichlet metric the network is precisely the straight segment. For differences of a real potential,
+including elapsed time, every path is geodesic and the network fills the open strip
+together with the two endpoints.
 
 See D. Dauvergne, *The 27 geodesic networks in the directed landscape*, §1.
 -/
@@ -59,6 +61,33 @@ theorem IsDirectedGeodesic.network_eq_graph_iff {e : X × ℝ → X × ℝ → E
       exact ⟨hr, (h δ hs ht hδ hr).symm.trans hz⟩
     · rintro ⟨hr, hz⟩
       exact ⟨hr, γ, rfl, rfl, hγ, hz⟩
+
+/-- If every path joining the endpoints is geodesic, any spatial value is possible
+at an interior time.
+At the two endpoint times only the prescribed values occur. -/
+theorem directedGeodesicNetwork_eq_of_forall {e : X × ℝ → X × ℝ → EReal}
+    (x y : X) {s t : ℝ} (hst : s < t)
+    (h : ∀ γ : ℝ → X, γ s = x → γ t = y → IsDirectedGeodesic e γ s t) :
+    directedGeodesicNetwork e (x, s) (y, t) =
+      insert (x, s) (insert (y, t) (univ ×ˢ Ioo s t)) := by
+  ext ⟨z, r⟩
+  simp only [mem_directedGeodesicNetwork_iff, mem_Icc, mem_insert_iff, mem_prod, mem_Ioo]
+  constructor
+  · rintro ⟨⟨hs, ht⟩, γ, hx, hy, _, rfl⟩
+    rcases hs.eq_or_lt with rfl | hs
+    · exact Or.inl (Prod.ext hx rfl)
+    rcases ht.eq_or_lt with rfl | ht
+    · exact Or.inr (Or.inl (Prod.ext hy rfl))
+    exact Or.inr (Or.inr ⟨mem_univ _, hs, ht⟩)
+  · let γ (a : ℝ) := if a = s then x else if a = t then y else z
+    have hx : γ s = x := by simp [γ]
+    have hy : γ t = y := by simp [γ, hst.ne']
+    rintro (he | he | ⟨_, hs, ht⟩)
+    · cases he
+      exact ⟨left_mem_Icc.mpr hst.le, γ, hx, hy, h γ hx hy, hx⟩
+    · cases he
+      exact ⟨right_mem_Icc.mpr hst.le, γ, hx, hy, h γ hx hy, hy⟩
+    · exact ⟨⟨hs.le, ht.le⟩, γ, hx, hy, h γ hx hy, by simp [γ, hs.ne', ht.ne]⟩
 
 /-- The Dirichlet network at distinct times is the straight segment for increasing times
 and empty for decreasing times. -/

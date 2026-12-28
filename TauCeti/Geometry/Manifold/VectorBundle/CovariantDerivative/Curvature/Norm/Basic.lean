@@ -261,15 +261,9 @@ variable [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
 set when the tangent metric is continuous. -/
 theorem exists_riemannCurvatureNorm_le_of_isCompact {K : Set M} (hK : IsCompact K) :
     ∃ C > 0, ∀ x ∈ K, cov.riemannCurvatureNorm x ≤ C := by
-  obtain ⟨C, hC⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact
+  obtain ⟨C, hC0, hC⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact
     (I := I) (F := E) (V := TangentSpace I) hK
-  refine ⟨(Module.finrank ℝ E : ℝ) ^ 2 * max C 0 + 1, by positivity, ?_⟩
-  intro x hx
-  have hbound := cov.riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le x
-    (hC x hx)
-  have hmax : (Module.finrank ℝ E : ℝ) ^ 2 * C ≤
-      (Module.finrank ℝ E : ℝ) ^ 2 * max C 0 :=
-    mul_le_mul_of_nonneg_left (le_max_left _ _) (sq_nonneg _)
-  linarith
+  refine ⟨(Module.finrank ℝ E : ℝ) ^ 2 * C + 1, by positivity, fun x hx ↦ ?_⟩
+  linarith [cov.riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le x (hC x hx)]
 
 end CovariantDerivative

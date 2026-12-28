@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.CategoryTheory.Endomorphism.Power
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # Constructions on chain homotopies

@@ -66,7 +66,7 @@ existence of `M`, and Legendre curves are not used.
 
 public section
 
-open CategoryTheory MonoidalCategory Limits Opposite AlgebraicGeometry Polynomial TensorProduct
+open CategoryTheory MonoidalCategory Limits Opposite AlgebraicGeometry Polynomial
 open WeierstrassCurve WeierstrassCurve.Universal TauCeti.WeierstrassCurve
 
 universe u
@@ -90,32 +90,20 @@ variable (a : ∀ X : EllObj (Spec (.of R)), Γ(X.base, ⊤))
   (ha : ∀ {W X : EllObj (Spec (.of R))} (f : W ⟶ X), f.base.appTop (a X) = a W)
 
 /-- The function on Weierstrass equations given by a natural function on elliptic curves. -/
-private noncomputable def toWeierstrassFunction : R ⊗[ℤ] EllipticRing :=
-  (Scheme.ΓSpecIso (.of (R ⊗[ℤ] EllipticRing))).hom
-    (a ⟨_, Spec.map (CommRingCat.ofHom (algebraMap R _)),
-      (ellipticCurveOver R).toEllipticCurveGeom⟩)
+private noncomputable def toWeierstrassFunction : EllipticRingOver R :=
+  (Scheme.ΓSpecIso (.of (EllipticRingOver R))).hom (a ((ellipticCurveOver R).toEllObjOver R))
 
 include ha
 
-/-- A natural function takes the value `evalElliptic` at a Weierstrass equation. -/
-private theorem evalElliptic_toWeierstrassFunction {S : Type u} [CommRing S] [Algebra R S]
-    (W : WeierstrassCurve S) [W.IsElliptic] :
-    a ⟨_, Spec.map (CommRingCat.ofHom (algebraMap R S)), W.toEllipticCurveGeom⟩ =
-      (Scheme.ΓSpecIso (.of S)).inv (W.evalElliptic R (toWeierstrassFunction R a)) := by
-  -- the values at equal equations over equal structure morphisms agree
-  have congr {b b' : Spec (.of S) ⟶ Spec (.of R)} {W W' : WeierstrassCurve S} [W.IsElliptic]
-      [W'.IsElliptic] (hb : b = b') (hW : W = W') :
-      a ⟨_, b, W.toEllipticCurveGeom⟩ = a ⟨_, b', W'.toEllipticCurveGeom⟩ := by
-    subst hb hW
-    rfl
-  have h := ha ((ellipticCurveOver R).mapEllObjHom
-    (Spec.map (CommRingCat.ofHom (algebraMap R (R ⊗[ℤ] EllipticRing))))
-    (W.evalElliptic R : R ⊗[ℤ] EllipticRing →+* S))
-  rw [congr (Spec.map_algHom_comp_map_algebraMap (W.evalElliptic R))
-    (W.map_evalElliptic_ellipticCurveOver R), mapEllObjHom_base] at h
+/-- The value of a natural function at a Weierstrass equation `W` is the image of the universal
+value under the classifying homomorphism of `W`. -/
+private theorem specializeEllipticOver_toWeierstrassFunction {S : Type u} [CommRing S] [Algebra R S]
+    (W : WeierstrassCurve S) [W.IsElliptic] : a (W.toEllObjOver R) =
+      (Scheme.ΓSpecIso (.of S)).inv (W.specializeEllipticOver R (toWeierstrassFunction R a)) := by
+  have h := ha (toEllObjOverMap (W.specializeEllipticOver R) (W.map_specializeEllipticOver R).symm)
+  rw [toEllObjOverMap_base] at h
   have h' := Spec.map_appTop_ΓSpecIso_inv (CommRingCat.ofHom
-    (W.evalElliptic R : R ⊗[ℤ] EllipticRing →+* S))
-    (toWeierstrassFunction R a)
+    (W.specializeEllipticOver R : EllipticRingOver R →+* S)) (toWeierstrassFunction R a)
   rw [← h]
   simpa [toWeierstrassFunction] using h'
 
@@ -124,7 +112,8 @@ variables. -/
 private theorem toWeierstrassFunction_mem : toWeierstrassFunction R a ∈ modularFunctions R := by
   refine mem_modularFunctions_iff.mpr fun S _ _ W _ C ↦ ?_
   apply (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of S)).inv).1
-  rw [← evalElliptic_toWeierstrassFunction R a ha, ← evalElliptic_toWeierstrassFunction R a ha]
+  rw [← specializeEllipticOver_toWeierstrassFunction R a ha,
+    ← specializeEllipticOver_toWeierstrassFunction R a ha]
   have h := ha (isoOfPointedIso (Spec.map (CommRingCat.ofHom (algebraMap R S)))
     (toEllipticCurveGeomVariableChangeIso (W := W) (C := C) rfl) (by simp) (by simp)).hom
   rw [isoOfPointedIso_hom_base, Scheme.Hom.id_appTop, CommRingCat.id_apply] at h
@@ -161,11 +150,12 @@ theorem existsUnique_toJLine_appTop_eq : ∃! p : R[X], ∀ X : EllObj (Spec (.o
       let := φ.hom.toAlgebra
       -- `algebraMap R S` is `φ` by definition, so `hW` and the final `rfl` apply to `Spec.map φ`
       exact congrArg F <| (hW W p).trans <| by
-        rw [← evalElliptic_aeval_j R, hp, ← evalElliptic_toWeierstrassFunction R a ha]
+        rw [← specializeEllipticOver_aeval_j R, hp,
+          ← specializeEllipticOver_toWeierstrassFunction R a ha]
         rfl
   · rw [hp]
     apply (ConcreteCategory.bijective_of_isIso
-      (Scheme.ΓSpecIso (.of (R ⊗[ℤ] EllipticRing))).inv).1
+      (Scheme.ΓSpecIso (.of (EllipticRingOver R))).inv).1
     rw [← hW, hq ⟨_, _, _⟩]
     simp [toWeierstrassFunction]
 
