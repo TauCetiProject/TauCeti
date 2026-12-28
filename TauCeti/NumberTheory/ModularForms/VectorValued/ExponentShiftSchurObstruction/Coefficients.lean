@@ -82,6 +82,18 @@ def addedIndexSigmaEquiv {I : Type*} (m : I → ℤ) :
     (a : AddedIndex m) : addedIndexSigmaEquiv m a = ⟨a.val.fst, ⟨a.val.snd, a.property⟩⟩ := by
   rfl
 
+/-- Inverting the removed-index equivalence preserves the underlying pair. -/
+@[simp] theorem removedIndexSigmaEquiv_symm_val {I : Type*} (m : I → ℤ)
+    (e : Σ i : I, Set.Ioc (m i) 0) :
+    ((removedIndexSigmaEquiv m).symm e).val = (e.1, e.2.val) := by
+  rfl
+
+/-- Inverting the added-index equivalence preserves the underlying pair. -/
+@[simp] theorem addedIndexSigmaEquiv_symm_val {I : Type*} (m : I → ℤ)
+    (a : Σ i : I, Set.Icc 1 (m i)) :
+    ((addedIndexSigmaEquiv m).symm a).val = (a.1, a.2.val) := by
+  rfl
+
 /-- The removed region is finite for a finite cusp carrier. -/
 noncomputable instance removedIndexFintype {I : Type*} [Fintype I] (m : I → ℤ) :
     Fintype (RemovedIndex m) :=
@@ -309,6 +321,40 @@ theorem shiftedPrincipalSplit_added_apply (K : Type*) [Semiring K] {I : Type*}
       f ((shiftedIndexEquiv m).symm (Sum.inr p)) := by
   simp [shiftedPrincipalSplit, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
 
+/-- The inverse old split reconstructs a common coefficient. -/
+@[simp]
+theorem oldPrincipalSplit_symm_common_apply (K : Type*) [Semiring K] {I : Type*}
+    (m : I → ℤ) (x : CommonIndex m →₀ K) (z : RemovedIndex m →₀ K)
+    (c : CommonIndex m) :
+    (oldPrincipalSplit K m).symm (x, z) ((oldIndexEquiv m).symm (Sum.inl c)) = x c := by
+  simp [oldPrincipalSplit, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+
+/-- The inverse old split reconstructs a removed coefficient. -/
+@[simp]
+theorem oldPrincipalSplit_symm_removed_apply (K : Type*) [Semiring K] {I : Type*}
+    (m : I → ℤ) (x : CommonIndex m →₀ K) (z : RemovedIndex m →₀ K)
+    (e : RemovedIndex m) :
+    (oldPrincipalSplit K m).symm (x, z) ((oldIndexEquiv m).symm (Sum.inr e)) = z e := by
+  simp [oldPrincipalSplit, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+
+/-- The inverse shifted split reconstructs a common coefficient. -/
+@[simp]
+theorem shiftedPrincipalSplit_symm_common_apply (K : Type*) [Semiring K] {I : Type*}
+    (m : I → ℤ) (x : CommonIndex m →₀ K) (y : AddedIndex m →₀ K)
+    (c : CommonIndex m) :
+    (shiftedPrincipalSplit K m).symm (x, y)
+        ((shiftedIndexEquiv m).symm (Sum.inl c)) = x c := by
+  simp [shiftedPrincipalSplit, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+
+/-- The inverse shifted split reconstructs an added coefficient. -/
+@[simp]
+theorem shiftedPrincipalSplit_symm_added_apply (K : Type*) [Semiring K] {I : Type*}
+    (m : I → ℤ) (x : CommonIndex m →₀ K) (y : AddedIndex m →₀ K)
+    (a : AddedIndex m) :
+    (shiftedPrincipalSplit K m).symm (x, y)
+        ((shiftedIndexEquiv m).symm (Sum.inr a)) = y a := by
+  simp [shiftedPrincipalSplit, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+
 /-! ### A chosen native coefficient dictionary -/
 
 /-- Data of the chosen principal-part theorem used by the exponent-shift construction.
@@ -331,6 +377,7 @@ structure CoefficientModel (K : Type u) [Semiring K] (I : Type v) (W : Type w)
   added_apply : ∀ (m : I → ℤ) (f : W) (p : AddedIndex m),
     added m f p = coefficient p.val.fst p.val.snd f
 
+attribute [simp] CoefficientModel.principal_apply CoefficientModel.added_apply
 
 
 variable {K : Type u} [Semiring K]
@@ -424,6 +471,23 @@ theorem removedToAdded_eq (D : CoefficientModel K I W) (m : I → ℤ)
 theorem canonicalRemovedSection_def (D : CoefficientModel K I W) (m : I → ℤ)
     (e : RemovedIndex m) :
     canonicalRemovedSection D m e = removedSection D m (Finsupp.single e 1) := by rfl
+
+/-- A canonical removed section is the principal-part basis element at its old index. -/
+theorem principal_canonicalRemovedSection (D : CoefficientModel K I W) (m : I → ℤ)
+    (e : RemovedIndex m) :
+    D.principal (canonicalRemovedSection D m e) =
+      Finsupp.single (⟨e.val, e.property.2⟩ : PrincipalIndex I) 1 := by
+  have he :
+      (oldIndexEquiv m).symm (Sum.inr e) =
+        (⟨e.val, e.property.2⟩ : PrincipalIndex I) :=
+    Subtype.ext (oldIndexEquiv_symm_inr_val m e)
+  have h :
+      D.principal (canonicalRemovedSection D m e) =
+        Finsupp.single ((oldIndexEquiv m).symm (Sum.inr e)) 1 := by
+    simp [canonicalRemovedSection, removedSection, oldCoordinateEquiv, oldPrincipalSplit,
+      Finsupp.domLCongr_apply]
+  rw [he] at h
+  exact h
 
 /-- A Schur entry evaluates the added coefficient on a canonical removed section. -/
 theorem schurEntry_def (D : CoefficientModel K I W) (m : I → ℤ)
