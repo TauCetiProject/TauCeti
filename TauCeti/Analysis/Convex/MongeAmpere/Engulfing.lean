@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Section
+import TauCeti.Analysis.Convex.Section.Dilation
 import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.MeasureTheory.Measure.Smul
 
@@ -57,7 +58,11 @@ For the engulfing property apply this to `v = u - u x - ℓ (· - x) - 2h` on `G
   of a factor `τ ^ (2 n)`;
 * `TauCeti.exists_add_smul_sub_mem_convexSection` — the same estimate on a section of `u`, with a
   slope that need not be supporting;
-* `TauCeti.exists_convexSection_subset_convexSection` — **the engulfing property** of sections.
+* `TauCeti.exists_convexSection_subset_convexSection` — **the engulfing property** of sections;
+* `MeasureTheory.Measure.exists_forall_add_smul_sub_mem_convexSection_two_mul` — a chord of
+  `S(x, 2h)` that ends in `S(x, h)` extends beyond that end by a fixed proportion of its length;
+* `TauCeti.eventually_convexSection_subset_ball_of_mongeAmpereMeasure_bounds` — the sections at a
+  point shrink to that point.
 
 ## References
 
@@ -76,7 +81,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Measure Set Metric Module
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 section Chord
 
@@ -288,8 +293,7 @@ theorem exists_convexSection_subset_convexSection :
     hm z hz => ?_⟩
   have hh : 0 < h := pos_of_mem_convexSection (hℓx y (convexSection_subset hy)) hy
   set G := convexSection Ω u x ℓ (2 * h)
-  have hGo : IsOpen G :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
+  have hGo : IsOpen G := hu.isOpen_convexSection hΩ
   have hyG : y ∈ G := convexSection_mono_height (by linarith) hy
   have hzG : z ∈ G := convexSection_mono_height (by linarith) hz
   -- The upper bound `Λ` is positive, since `G` is a nonempty open set.
@@ -315,5 +319,70 @@ theorem exists_convexSection_subset_convexSection :
     field_simp
   rw [hθ]
   exact mem_convexSection_of_add_smul_sub_mem (hℓx y (convexSection_subset hy)) hm hz ht hw
+
+/-- **Chords ending in the smaller section extend inside the larger one.** For every `κ` there is
+`t ∈ (0, 1]`, depending only on `E`, `μ` and `κ`, with the following property. Let `u` be convex on
+an open set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤`
+off `Ω`, where `0 < λ` and `Λ ≤ κ λ`. Let `ℓ` be a supporting slope of `u` at `x`, and let the
+section `S(x, 2h)` be bounded with closure inside `Ω`. Then `y + t (y - z) ∈ S(x, 2h)` for all
+`y ∈ S(x, h)` and `z ∈ S(x, 2h)`. -/
+theorem _root_.MeasureTheory.Measure.exists_forall_add_smul_sub_mem_convexSection_two_mul
+    (κ : ℝ≥0) :
+    ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E)
+      (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0), IsOpen Ω → ConvexOn ℝ Ω u →
+      (∀ y ∈ Ω, u x + (ℓ y - ℓ x) ≤ u y) →
+      Bornology.IsBounded (convexSection Ω u x ℓ (2 * h)) →
+      closure (convexSection Ω u x ℓ (2 * h)) ⊆ Ω → 0 < lam → Lam ≤ κ * lam →
+      (lam : ℝ≥0∞) • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) →
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) ≤ (Lam : ℝ≥0∞) • μ.restrict Ω →
+      ∀ y ∈ convexSection Ω u x ℓ h, ∀ z ∈ convexSection Ω u x ℓ (2 * h),
+        y + t • (y - z) ∈ convexSection Ω u x ℓ (2 * h) := by
+  obtain ⟨C, hC⟩ := exists_add_smul_sub_mem_convexSection μ (E := E)
+  set n := finrank ℝ E
+  refine ⟨(C * κ * 2 ^ n + 1)⁻¹, by positivity, inv_le_one_of_one_le₀
+    (le_add_of_nonneg_left (by positivity)), fun Ω _ u x ℓ h lam Lam hΩ hu hℓ hSb hSΩ hlam hκ
+    hlo hhi y hy z hz => ?_⟩
+  have hh : 0 < h := pos_of_mem_convexSection (hℓ y (convexSection_subset hy)) hy
+  have hyS : y ∈ convexSection Ω u x ℓ (2 * h) := convexSection_mono_height (by linarith) hy
+  have hu2 := (mem_convexSection_iff.1 hy).2
+  have hκ' : (Lam : ℝ) ≤ κ * lam := by exact_mod_cast hκ
+  refine hC Ω u x ℓ (2 * h) h (2 * h) lam Lam 1 y hΩ hu hSb hSΩ hyS one_pos le_rfl ?_ hhi
+    (fun p hp => ?_) y hyS hh.le (by linarith) z hz _ (by positivity) ?_
+  · rw [NNReal.coe_one, AffineMap.homothety_one, AffineMap.coe_id, image_id]
+    exact (MeasureTheory.Measure.smul_restrict_le_of_subset convexSection_subset hlo)
+  · have := hℓ p (convexSection_subset hp)
+    rw [map_sub]
+    linarith
+  · rw [NNReal.coe_one, one_pow, mul_one, ← div_eq_mul_inv, div_lt_iff₀ (by positivity)]
+    calc (C : ℝ) * Lam * (2 * h) ^ n ≤ C * (κ * lam) * (2 * h) ^ n := by gcongr
+      _ = lam * h ^ n * (C * κ * 2 ^ n) := by rw [mul_pow]; ring
+      _ < lam * h ^ n * (C * κ * 2 ^ n + 1) := by gcongr; exact lt_add_one _
+
+variable {μ}
+
+/-- **Small sections shrink to their centre.** Let `u` be convex on an open set `Ω`, with
+`λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, where
+`0 < λ`. Let `ℓ` be a supporting slope of `u` at `x ∈ Ω` such that the section `S(x, H)` of height
+`H > 0` is bounded with closure inside `Ω`. Then every ball about `x` contains the sections
+`S(x, k)` of all sufficiently small heights `k`. -/
+theorem eventually_convexSection_subset_ball_of_mongeAmpereMeasure_bounds {Ω : Set E}
+    [DecidablePred (· ∈ Ω)] {u : E → ℝ} {x : E} {ℓ : E →ₗ[ℝ] ℝ} {H : ℝ} {lam Lam : ℝ≥0}
+    (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hx : x ∈ Ω)
+    (hℓ : ∀ y ∈ Ω, u x + (ℓ y - ℓ x) ≤ u y) (hH : 0 < H)
+    (hSb : Bornology.IsBounded (convexSection Ω u x ℓ H))
+    (hSΩ : closure (convexSection Ω u x ℓ H) ⊆ Ω) (hlam : 0 < lam)
+    (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
+    (hhi : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
+      (Lam : ℝ≥0∞) • μ.restrict Ω) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ k in 𝓝 0, convexSection Ω u x ℓ k ⊆ Metric.ball x η := by
+  obtain ⟨t, ht, -, hchord⟩ := μ.exists_forall_add_smul_sub_mem_convexSection_two_mul (Lam / lam)
+  refine eventually_convexSection_subset_ball hH ht hη hSb fun k hk z hz => ?_
+  have h := isBounded_convexSection_and_closure_subset_of_le
+    (show 2 * (k / 2) ≤ H by linarith) ⟨hSb, hSΩ⟩
+  have hk0 : 0 < k / 2 := pos_of_mem_convexSection (hℓ z (convexSection_subset hz)) hz
+  have := hchord Ω u x ℓ (k / 2) lam Lam hΩ hu hℓ h.1 h.2 hlam (by rw [div_mul_cancel₀ _ hlam.ne'])
+    hlo hhi z hz x (mem_convexSection_iff.2 ⟨hx, by simpa using hk0⟩)
+  rwa [mul_div_cancel₀ _ two_ne_zero] at this
 
 end TauCeti

@@ -97,6 +97,18 @@ theorem beta_pi_le_card_rpow_mul (hp : p ≠ ∞) :
     ENNReal.coe_rpow_of_nonneg _ (one_div_nonneg.2 ENNReal.toReal_nonneg),
     ENNReal.coe_natCast, ENNReal.coe_toNNReal ht, mul_comm] using hb
 
+/-- The exponent-two UMD constant of a finite supremum product of inner product
+spaces is at most the square root of the number of factors. -/
+theorem beta_pi_two_le_sqrt_card {𝕜 : Type*} [RCLike 𝕜] {E : ι → Type*}
+    [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace 𝕜 (E i)] :
+    beta 𝕜 (∀ i, E i) 2 ≤ ENNReal.ofReal (Real.sqrt (Fintype.card ι)) := by
+  refine (beta_pi_le_card_rpow_mul (𝕜 := 𝕜) (E := E)
+    (by norm_num : (2 : ℝ≥0∞) ≠ ∞)).trans ?_
+  rw [Real.sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+    ENNReal.ofReal_natCast, ENNReal.toReal_ofNat]
+  exact mul_le_of_le_one_right' (iSup_le fun i ↦ by
+    simpa using (cubeBound_one_at_two (𝕜 := 𝕜) (E := E i)).beta_le)
+
 /-- The dimension-dependent upper bound for the UMD constant of a finite real or
 complex scalar supremum-norm space, at every real exponent `p > 1`. -/
 theorem beta_pi_scalar_le {𝕜 : Type*} [RCLike 𝕜] (ι : Type*) [Fintype ι]

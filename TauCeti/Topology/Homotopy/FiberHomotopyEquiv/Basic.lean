@@ -32,6 +32,8 @@ equivalence restricts to a homotopy equivalence of the fibres over each point
 * `TauCeti.FiberHomotopyEquiv.ofHomeomorph`: a homeomorphism over `B` as a fibre homotopy
   equivalence.
 * `TauCeti.FiberHomotopyEquiv.compBase`: postcomposing the base projections with `b : C(B, B')`.
+* `TauCeti.FiberHomotopyEquiv.uliftBase`: a fibre homotopy equivalence from a product `B × F`,
+  read over `ULift B`.
 * `TauCeti.FiberHomotopyEquiv.restrictPreimage`: the fibre homotopy equivalence over a subset `S`
   of `B` between the preimages of `S`.
 * `TauCeti.FiberHomotopyEquiv.pullback`: base change along `f : A → B` to a fibre homotopy
@@ -62,7 +64,7 @@ public section
 
 open ContinuousMap unitInterval
 
-universe u u' u'' v
+universe u u' u'' v w
 
 namespace TauCeti
 
@@ -297,6 +299,29 @@ theorem compBase_toFun {B' : Type*} [TopologicalSpace B'] {p : C(E, B)} {q : C(E
 theorem compBase_invFun {B' : Type*} [TopologicalSpace B'] {p : C(E, B)} {q : C(E', B)}
     (b : C(B, B')) (Φ : FiberHomotopyEquiv p q) :
     (Φ.compBase b).invFun = Φ.invFun :=
+  (rfl)
+
+/-- A fibre homotopy equivalence `Φ` from a product `B × F` over `B`, read over `ULift.{w} B`: the
+base factor of the product and the projection of the target are lifted to `ULift.{w} B`. This
+moves the base to a larger universe, for instance to that of the total spaces. -/
+def uliftBase {F : Type*} [TopologicalSpace F] {q : C(E', B)}
+    (Φ : FiberHomotopyEquiv (ContinuousMap.fst : C(B × F, B)) q) :
+    FiberHomotopyEquiv (ContinuousMap.fst : C(ULift.{w} B × F, ULift.{w} B))
+      ((⟨ULift.up, continuous_uliftUp⟩ : C(B, ULift.{w} B)).comp q) :=
+  (ofHomeomorph (q := (⟨ULift.up, continuous_uliftUp⟩ : C(B, ULift.{w} B)).comp ContinuousMap.fst)
+    (Homeomorph.ulift.prodCongr (Homeomorph.refl F)) (ContinuousMap.ext fun _ ↦ rfl)).trans
+      (Φ.compBase _)
+
+@[simp]
+theorem uliftBase_toFun_apply {F : Type*} [TopologicalSpace F] {q : C(E', B)}
+    (Φ : FiberHomotopyEquiv (ContinuousMap.fst : C(B × F, B)) q) (z : ULift.{w} B × F) :
+    (uliftBase Φ).toFun z = Φ.toFun (z.1.down, z.2) :=
+  (rfl)
+
+@[simp]
+theorem uliftBase_invFun_apply {F : Type*} [TopologicalSpace F] {q : C(E', B)}
+    (Φ : FiberHomotopyEquiv (ContinuousMap.fst : C(B × F, B)) q) (y : E') :
+    (uliftBase Φ).invFun y = (ULift.up.{w} (Φ.invFun y).1, (Φ.invFun y).2) :=
   (rfl)
 
 section RestrictPreimage

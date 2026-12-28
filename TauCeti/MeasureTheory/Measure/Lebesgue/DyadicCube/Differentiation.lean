@@ -35,6 +35,16 @@ the line this is `TauCeti.martingaleOnCover_dyadicGridAvg`. For `f ∈ Lᵖ` the
 * `MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_atBot_zero`: over large cubes
   to `0`, in positive dimension, for an additive Haar measure and `1 < p < ∞`.
 
+Over large cubes the averages of `f ∈ Lᵖ`, `1 ≤ p < ∞`, also tend to `0` almost everywhere
+(`MeasureTheory.MemLp.ae_tendsto_setAverage_shiftedDyadicCube_atBot_zero`), since in positive
+dimension every event measurable at all times has measure `0` or `∞` for an additive Haar measure.
+For the same reason the `Lᵖ` statement fails at `p = 1`. The averages of a nonnegative locally
+integrable function keep its `L¹` norm at every time
+(`TauCeti.eLpNorm_setAverage_shiftedDyadicCube_of_nonneg`); for the indicator of the unit cube
+`[0, 1)ⁿ` and Lebesgue measure they are the averages over the growing cubes `[0, 2ᵏ)ⁿ` of the
+unshifted grid, which keep `L¹` norm one. In general, if `∫ f ≠ 0` the averages over large cubes
+have no `L¹` limit (`TauCeti.not_tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub_atBot`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, Springer,
@@ -137,5 +147,50 @@ theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_
   · simpa only [Measure.restrict_univ] using h
   · rw [Measure.restrict_univ]
     exact hs.measure_eq_zero_or_top_of_iInf_shiftedDyadicFiltration
+
+omit [IsFiniteMeasureOnCompacts μ] [CompleteSpace E] in
+/-- **Dyadic averages over large cubes tend to zero almost everywhere.** In positive dimension,
+for an additive Haar measure, `1 ≤ p < ∞` and `f ∈ Lᵖ` with values in a normed space, the
+averages of `f` over the cubes of side `2⁻ⁿ` of a shifted dyadic grid containing the point tend to
+`0` almost everywhere as `n → -∞`. For `p = 1` the convergence need not hold in `L¹`
+(`TauCeti.not_tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub_atBot`). -/
+theorem _root_.MeasureTheory.MemLp.ae_tendsto_setAverage_shiftedDyadicCube_atBot_zero
+    [Nonempty ι] [μ.IsAddHaarMeasure] {p : ℝ≥0∞} {f : (ι → ℝ) → E} (hf : MemLp f p μ)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (a : ι → Fin 3) :
+    ∀ᵐ x ∂μ, Tendsto (fun n : ℤ =>
+      ⨍ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), f y ∂μ) atBot (𝓝 0) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · -- Averages in an incomplete space are `0` by definition.
+    simp [setAverage_eq, integral_of_not_completeSpace hE]
+  have hf' := hf.locallyIntegrable hp
+  have h := (hf'.martingaleOnCover_shiftedDyadicFiltration a).ae_restrict_tendsto_atBot_zero
+    (S := Set.univ) (fun s hs => ?_) hp hp_top
+    ((isRelativeCondExp_shiftedDyadicFiltration a hf' 0).memLp hp hf)
+  · simpa only [Measure.restrict_univ] using h
+  · rw [Measure.restrict_univ]
+    exact hs.measure_eq_zero_or_top_of_iInf_shiftedDyadicFiltration
+
+omit [IsFiniteMeasureOnCompacts μ] [CompleteSpace E] in
+/-- **No `L¹` limit for dyadic averages over large cubes.** In positive dimension, for an additive
+Haar measure and `f` with `∫ f ≠ 0` (so `f` is integrable), the averages of `f` over the cubes of
+side `2⁻ⁿ` of a shifted dyadic grid have no limit in `L¹` as `n → -∞`, although they tend to `0`
+almost everywhere (`MeasureTheory.MemLp.ae_tendsto_setAverage_shiftedDyadicCube_atBot_zero`). So
+the exponent condition `1 < p` of
+`MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_atBot_zero` cannot be
+dropped. -/
+theorem not_tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub_atBot [Nonempty ι]
+    [μ.IsAddHaarMeasure] {f : (ι → ℝ) → E} (hf : ∫ x, f x ∂μ ≠ 0) (a : ι → Fin 3)
+    (g : (ι → ℝ) → E) :
+    ¬Tendsto (fun n : ℤ => eLpNorm ((fun x => ⨍ y in shiftedDyadicCube a (-n)
+      (shiftedDyadicIndex a (-n) x), f y ∂μ) - g) 1 μ) atBot (𝓝 0) := by
+  have hE : CompleteSpace E := by
+    by_contra hE
+    exact hf (integral_of_not_completeSpace hE)
+  have hfi : Integrable f μ := Integrable.of_integral_ne_zero hf
+  refine (hfi.locallyIntegrable.martingaleOnCover_shiftedDyadicFiltration a)
+    |>.not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero
+      (fun _ hs => hs.measure_eq_zero_or_top_of_iInf_shiftedDyadicFiltration) (n := 0) ?_ g
+  rwa [integral_congr_ae (condExp_shiftedDyadicFiltration_ae_eq a hfi 0).symm, integral_condExp]
 
 end TauCeti

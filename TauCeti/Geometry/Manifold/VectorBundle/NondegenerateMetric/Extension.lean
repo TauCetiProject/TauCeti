@@ -173,18 +173,7 @@ theorem signature_apply (h : g.IsExtension g' ι) (x : M) : g'.signature (ι x) 
     (h.isSmoothEmbedding.isImmersion.mfderiv_injective (by simp) x) rfl
   have he (v : TangentSpace I x) : e v = mfderiv I I ι x v :=
     LinearMap.linearEquivOfInjective_apply _ _ v
-  have hQ : (g x).toBilinForm.toQuadraticMap =
-      (g' (ι x)).toBilinForm.toQuadraticMap.comp (e : _ →ₗ[ℝ] _) := by
-    ext v
-    simp only [QuadraticMap.comp_apply, LinearMap.BilinMap.toQuadraticMap_apply,
-      ContinuousLinearMap.toBilinForm_apply, LinearEquiv.coe_toLinearMap, he]
-    exact (h.apply_mfderiv x v v).symm
-  have hequiv : QuadraticMap.Equivalent (g' (ι x)).toBilinForm.toQuadraticMap
-      (g x).toBilinForm.toQuadraticMap :=
-    hQ ▸ ⟨QuadraticMap.isometryEquivOfCompLinearEquiv _ e⟩
-  ext
-  · rw [signature_fst, signature_fst, hequiv.sigPos_eq]
-  · rw [signature_snd, signature_snd, hequiv.sigNeg_eq]
+  exact (signature_eq_of_linearEquiv g g' e fun v ↦ by rw [he, h.apply_mfderiv]).symm
 
 /-- On a preconnected extension with finite-dimensional model, the extended metric has, at every
 point, the signature of the original metric. -/

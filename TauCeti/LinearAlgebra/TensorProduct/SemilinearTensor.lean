@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Algebra.SMulDistribClass
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The diagonal action on a tensor product of semilinear modules
@@ -24,13 +26,21 @@ Mathlib's `D ⊗[L] D'` already carries an action of `G`, on the left factor onl
 (`TensorProduct.leftDistribMulAction`), defined when `G` acts `L`-linearly on `D`. When `G` acts
 trivially on `L` both actions are defined and they differ, so the diagonal action lives on the
 type synonym `TauCeti.SemilinearTensor L D D'` of `D ⊗[L] D'`, identified with it by the
-`L`-linear equivalence `TauCeti.SemilinearTensor.equiv`.
+linear equivalence `TauCeti.SemilinearTensor.equiv`.
 
 ## Main definitions
 
 * `TauCeti.SemilinearTensor L D D'`: the tensor product `D ⊗[L] D'`, carrying the diagonal action
   of every monoid acting semilinearly on `D` and `D'`, with pure tensors
   `TauCeti.SemilinearTensor.tmul L x y`.
+* `TauCeti.SemilinearTensor.equiv L D D' R`: the identification with `D ⊗[L] D'` as modules
+  over `L`, or over any semiring `R` acting on the left factor, for instance an `L`-algebra `R = D`.
+* `TauCeti.SemilinearTensor.oneTmul L M σ hσ` and
+  `TauCeti.SemilinearTensor.liftBaseChange L g φ hg`: for an `L`-algebra `B` and an `L`-module `M`,
+  the map `x ↦ 1 ⊗ x` into the extension of scalars `SemilinearTensor L B M`, and the map
+  `b ⊗ x ↦ g b • φ x` out of it induced by a semilinear map `φ` and a ring homomorphism `g`
+  extending the ring homomorphism of `φ`, unique by `TauCeti.SemilinearTensor.ext_baseChange`
+  and characterized by `TauCeti.SemilinearTensor.eq_liftBaseChange_iff`.
 * `TauCeti.SemilinearTensor.map f f'`: the tensor product of two `τ`-semilinear maps.
 * `TauCeti.SemilinearTensor.comm`, `TauCeti.SemilinearTensor.lid`,
   `TauCeti.SemilinearTensor.rid`, `TauCeti.SemilinearTensor.assoc`: the symmetry, unitors and
@@ -38,8 +48,11 @@ type synonym `TauCeti.SemilinearTensor L D D'` of `D ⊗[L] D'`, identified with
 
 ## Main results
 
-* `TauCeti.SemilinearTensor.smul_tmul`: `g • (x ⊗ y) = (g • x) ⊗ (g • y)`, and the
-  `SMulDistribClass G L (SemilinearTensor L D D')` instance: the diagonal action is semilinear.
+* `TauCeti.SemilinearTensor.smul_tmul`: `g • (x ⊗ y) = (g • x) ⊗ (g • y)`, and the instance
+  `TauCeti.SemilinearTensor.smulDistribClass_left`: the diagonal action is semilinear, over `L`
+  and over any scalars `R` acting on the left factor on which `G` acts compatibly. For an
+  `L`-algebra `D` this makes `SemilinearTensor L D D'` a semilinear `G`-module over `D`, the
+  extension of scalars of `D'` along `L → D`.
 * `TauCeti.SemilinearTensor.map_bijective`: the tensor product of bijective semilinear maps is
   bijective.
 * `TauCeti.SemilinearTensor.map_smul`, `TauCeti.SemilinearTensor.comm_smul`,
@@ -99,13 +112,15 @@ instance {R : Type*} [Semiring R] [SMul R L] [Module R D] [SMulCommClass L R D]
     [IsScalarTower R L D] : IsScalarTower R L (SemilinearTensor L D D') :=
   inferInstanceAs (IsScalarTower R L (D ⊗[L] D'))
 
-/-- The identification of the semilinear tensor product with `D ⊗[L] D'`. -/
-def equiv : SemilinearTensor L D D' ≃ₗ[L] D ⊗[L] D' :=
-  LinearEquiv.refl L (D ⊗[L] D')
+/-- The identification of the semilinear tensor product with `D ⊗[L] D'`, as modules over `L`
+(`R = L`) or over any semiring `R` acting on the left factor. -/
+def equiv (R : Type*) [Semiring R] [Module R D] [SMulCommClass L R D] :
+    SemilinearTensor L D D' ≃ₗ[R] D ⊗[L] D' :=
+  LinearEquiv.refl R (D ⊗[L] D')
 
 /-- The pure tensors of the semilinear tensor product, as an `L`-bilinear map. -/
 def mk : D →ₗ[L] D' →ₗ[L] SemilinearTensor L D D' :=
-  (TensorProduct.mk L D D').compr₂ (equiv L D D').symm.toLinearMap
+  (TensorProduct.mk L D D').compr₂ (equiv L D D' L).symm.toLinearMap
 
 variable {D D'}
 
@@ -118,11 +133,13 @@ theorem mk_apply (x : D) (y : D') : mk L D D' x y = tmul L x y :=
   (rfl)
 
 @[simp]
-theorem equiv_tmul (x : D) (y : D') : equiv L D D' (tmul L x y) = x ⊗ₜ y :=
+theorem equiv_tmul {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D] (x : D)
+    (y : D') : equiv L D D' R (tmul L x y) = x ⊗ₜ y :=
   (rfl)
 
 @[simp]
-theorem equiv_symm_tmul (x : D) (y : D') : (equiv L D D').symm (x ⊗ₜ y) = tmul L x y :=
+theorem equiv_symm_tmul {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D] (x : D)
+    (y : D') : (equiv L D D' R).symm (x ⊗ₜ y) = tmul L x y :=
   (rfl)
 
 @[simp]
@@ -133,9 +150,11 @@ theorem add_tmul (x x' : D) (y : D') : tmul L (x + x') y = tmul L x y + tmul L x
 theorem tmul_add (x : D) (y y' : D') : tmul L x (y + y') = tmul L x y + tmul L x y' :=
   TensorProduct.tmul_add x y y'
 
+/-- A scalar acting on the left factor acts on a pure tensor through that factor. -/
 @[simp]
-theorem smul_tmul_left (a : L) (x : D) (y : D') : tmul L (a • x) y = a • tmul L x y :=
-  (TensorProduct.smul_tmul' a x y).symm
+theorem smul_tmul_left {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D] (r : R) (x : D)
+    (y : D') : tmul L (r • x) y = r • tmul L x y :=
+  (TensorProduct.smul_tmul' r x y).symm
 
 @[simp]
 theorem tmul_smul (a : L) (x : D) (y : D') : tmul L x (a • y) = a • tmul L x y :=
@@ -154,8 +173,8 @@ theorem tmul_zero (x : D) : tmul L x (0 : D') = 0 :=
 theorem induction_on {motive : SemilinearTensor L D D' → Prop} (z : SemilinearTensor L D D')
     (tmul : ∀ x y, motive (tmul L x y))
     (add : ∀ z z', motive z → motive z' → motive (z + z')) : motive z :=
-  TensorProduct.inductionOn (motive := fun w ↦ motive ((equiv L D D').symm w)) (equiv L D D' z)
-    tmul add
+  TensorProduct.inductionOn (motive := fun w ↦ motive ((equiv L D D' L).symm w))
+    (equiv L D D' L z) tmul add
 
 /-- Two semilinear maps out of a semilinear tensor product agree if they agree on pure tensors. -/
 @[ext]
@@ -167,6 +186,67 @@ theorem ext {M : Type*} [AddCommMonoid M] {L₂ : Type*} [Semiring L₂] [Module
     | tmul x y => exact h x y
     | add z z' hz hz' => simp [hz, hz']
 
+section BaseChange
+
+variable {B M : Type*} [Semiring B] [Algebra L B] [AddCommMonoid M] [Module L M]
+
+/-- A pure tensor in an extension of scalars `SemilinearTensor L S M` is a multiple of one with
+first factor `1`, as in Mathlib's `TensorProduct.tmul_eq_smul_one_tmul`. -/
+theorem tmul_eq_smul_one_tmul {S : Type*} [Semiring S] [Module L S] [SMulCommClass L S S] (s : S)
+    (x : M) : tmul L s x = s • tmul L 1 x :=
+  TensorProduct.tmul_eq_smul_one_tmul s x
+
+variable (M) in
+/-- The pure tensors `x ↦ 1 ⊗ x` of an extension of scalars `SemilinearTensor L B M`: Tau Ceti's
+`TensorProduct.mkSemilinear L B` on `B ⊗[L] M`, through `TauCeti.SemilinearTensor.equiv`, as a
+semilinear map over any ring homomorphism `σ` equal to the structure map `L → B`. Taking `σ` as an
+argument lets it be, for instance, the coercion of `IsScalarTower.toAlgHom k L B`, which equals
+`algebraMap L B` only up to unfolding. -/
+def oneTmul (σ : L →+* B) (hσ : σ = algebraMap L B) : M →ₛₗ[σ] SemilinearTensor L B M where
+  toAddHom := ((equiv L B M B).symm.toLinearMap ∘ₛₗ TensorProduct.mkSemilinear L B).toAddHom
+  map_smul' a x := hσ ▸
+    ((equiv L B M B).symm.toLinearMap ∘ₛₗ TensorProduct.mkSemilinear L B).map_smulₛₗ a x
+
+@[simp]
+theorem oneTmul_apply (σ : L →+* B) (hσ : σ = algebraMap L B) (x : M) :
+    oneTmul L M σ hσ x = tmul L 1 x := by
+  simp [oneTmul]
+
+variable {R E : Type*} [Semiring R] [AddCommMonoid E] [Module R E] {σ : L →+* R}
+
+/-- The extension `b ⊗ x ↦ g b • φ x` of a `σ`-semilinear map `φ : M → E` to the extension of
+scalars `SemilinearTensor L B M`, along a ring homomorphism `g : B → R` that restricts to `σ` on
+`L`: Tau Ceti's `LinearMap.liftBaseChangeSemilinear` on `B ⊗[L] M`, through
+`TauCeti.SemilinearTensor.equiv`. -/
+def liftBaseChange (g : B →+* R) (φ : M →ₛₗ[σ] E) (hg : g.comp (algebraMap L B) = σ) :
+    SemilinearTensor L B M →ₛₗ[g] E :=
+  (LinearMap.liftBaseChangeSemilinear (σ := g)
+      { toAddHom := φ.toAddHom, map_smul' := fun a x ↦ hg ▸ φ.map_smulₛₗ a x }) ∘ₛₗ
+    (equiv L B M B).toLinearMap
+
+@[simp]
+theorem liftBaseChange_tmul (g : B →+* R) (φ : M →ₛₗ[σ] E) (hg : g.comp (algebraMap L B) = σ)
+    (b : B) (x : M) : liftBaseChange L g φ hg (tmul L b x) = g b • φ x := by
+  simp [liftBaseChange]
+
+/-- **Uniqueness in the universal property of extension of scalars**: two semilinear maps out of
+`SemilinearTensor L B M`, over the same ring homomorphism of `B`, agree if they agree on the pure
+tensors `1 ⊗ x`. -/
+theorem ext_baseChange {g : B →+* R} {φ ψ : SemilinearTensor L B M →ₛₗ[g] E}
+    (h : ∀ x, φ (tmul L 1 x) = ψ (tmul L 1 x)) : φ = ψ := by
+  have h' := LinearMap.ext_one_tmul (g₁ := φ ∘ₛₗ (equiv L B M B).symm.toLinearMap)
+    (g₂ := ψ ∘ₛₗ (equiv L B M B).symm.toLinearMap) fun x ↦ by simpa using h x
+  exact LinearMap.ext fun z ↦ by simpa using congr($h' (equiv L B M B z))
+
+/-- A semilinear map out of `SemilinearTensor L B M` is the extension of scalars of its
+restriction along `x ↦ 1 ⊗ x`. -/
+theorem eq_liftBaseChange_iff {g : B →+* R} {φ : M →ₛₗ[σ] E} (hg : g.comp (algebraMap L B) = σ)
+    {ψ : SemilinearTensor L B M →ₛₗ[g] E} :
+    ψ = liftBaseChange L g φ hg ↔ ∀ x, ψ (tmul L 1 x) = φ x :=
+  ⟨fun h x ↦ by simp [h], fun h ↦ ext_baseChange L fun x ↦ by simp [h]⟩
+
+end BaseChange
+
 section Map
 
 variable {E E' : Type*} [AddCommMonoid E] [Module L E] [AddCommMonoid E'] [Module L E']
@@ -175,7 +255,8 @@ variable {E E' : Type*} [AddCommMonoid E] [Module L E] [AddCommMonoid E'] [Modul
 /-- The **tensor product** `f ⊗ f'` of two `τ`-semilinear maps, on semilinear tensor products. -/
 def map (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E') :
     SemilinearTensor L D D' →ₛₗ[τ] SemilinearTensor L E E' :=
-  (equiv L E E').symm.toLinearMap.comp ((TensorProduct.map f f').comp (equiv L D D').toLinearMap)
+  (equiv L E E' L).symm.toLinearMap.comp
+    ((TensorProduct.map f f').comp (equiv L D D' L).toLinearMap)
 
 @[simp]
 theorem map_tmul (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E') (x : D) (y : D') :
@@ -197,14 +278,14 @@ bijective. -/
 theorem map_bijective {τ' : L →+* L} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
     {f : D →ₛₗ[τ] E} {f' : D' →ₛₗ[τ] E'} (hf : Function.Bijective f)
     (hf' : Function.Bijective f') : Function.Bijective (map L f f') := by
-  have h : ⇑(map L f f') = (equiv L E E').symm ∘
+  have h : ⇑(map L f f') = (equiv L E E' L).symm ∘
       TensorProduct.congr (LinearEquiv.ofBijective f hf) (LinearEquiv.ofBijective f' hf') ∘
-        equiv L D D' := by
+        equiv L D D' L := by
     rw [← LinearEquiv.coe_toLinearMap (TensorProduct.congr _ _), TensorProduct.toLinearMap_congr]
     rfl
   rw [h]
-  exact (equiv L E E').symm.bijective.comp
-    ((TensorProduct.congr _ _).bijective.comp (equiv L D D').bijective)
+  exact (equiv L E E' L).symm.bijective.comp
+    ((TensorProduct.congr _ _).bijective.comp (equiv L D D' L).bijective)
 
 end Map
 
@@ -216,26 +297,26 @@ variable {G : Type*} [Monoid G] [MulSemiringAction G L] [DistribMulAction G D]
 /-- The **diagonal action** `g • (x ⊗ y) = (g • x) ⊗ (g • y)` on the semilinear tensor
 product. -/
 instance : SMul G (SemilinearTensor L D D') where
-  smul g z := (equiv L D D').symm <| TensorProduct.liftAddHom
+  smul g z := (equiv L D D' L).symm <| TensorProduct.liftAddHom
     { toFun x :=
         { toFun y := (g • x) ⊗ₜ[L] (g • y)
           map_zero' := by rw [smul_zero, TensorProduct.tmul_zero]
           map_add' y y' := by rw [smul_add, TensorProduct.tmul_add] }
       map_zero' := by ext y; simp
       map_add' x x' := by ext y; simp [TensorProduct.add_tmul] }
-    (fun a x y ↦ by simp [smul_distrib_smul, TensorProduct.smul_tmul]) (equiv L D D' z)
+    (fun a x y ↦ by simp [smul_distrib_smul, TensorProduct.smul_tmul]) (equiv L D D' L z)
 
 /-- The action of `g` on the semilinear tensor product is the tensor product of the actions of
 `g` on the factors. -/
 theorem smul_eq_map (g : G) (z : SemilinearTensor L D D') :
     g • z =
       map L (DistribMulAction.toSemilinearMap L D g) (DistribMulAction.toSemilinearMap L D' g) z :=
-  congrArg (equiv L D D').symm <| DFunLike.congr_fun (AddMonoidHom.ext fun w ↦ by
+  congrArg (equiv L D D' L).symm <| DFunLike.congr_fun (AddMonoidHom.ext fun w ↦ by
     induction w with
     | tmul x y => simp
     | add w w' hw hw' => rw [map_add, map_add, hw, hw'] :
     TensorProduct.liftAddHom _ _ = (TensorProduct.map (DistribMulAction.toSemilinearMap L D g)
-      (DistribMulAction.toSemilinearMap L D' g)).toAddMonoidHom) (equiv L D D' z)
+      (DistribMulAction.toSemilinearMap L D' g)).toAddMonoidHom) (equiv L D D' L z)
 
 @[simp]
 theorem smul_tmul (g : G) (x : D) (y : D') : g • tmul L x y = tmul L (g • x) (g • y) :=
@@ -259,9 +340,13 @@ instance : DistribMulAction G (SemilinearTensor L D D') where
   smul_zero g := by rw [smul_eq_map, map_zero]
   smul_add g z z' := by exact smul_add_aux L g z z'
 
-/-- The diagonal action is semilinear. -/
-instance : SMulDistribClass G L (SemilinearTensor L D D') where
-  smul_distrib_smul g a z := by
+/-- The diagonal action is semilinear, over `L` (`R = L`) and more generally for scalars `R`
+acting on the left factor, when `G` acts on `R` compatibly with its action on `D`. For an
+`L`-algebra `D` with a compatible action of `G`, this makes `SemilinearTensor L D D'` a semilinear
+`G`-module over `D`. -/
+instance smulDistribClass_left {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D]
+    [SMul G R] [SMulDistribClass G R D] : SMulDistribClass G R (SemilinearTensor L D D') where
+  smul_distrib_smul g r z := by
     induction z using induction_on with
     | tmul x y => rw [← smul_tmul_left, smul_tmul, smul_tmul, smul_distrib_smul, smul_tmul_left]
     | add z z' hz hz' => simp only [smul_add, hz, hz']
@@ -296,23 +381,25 @@ variable (D D')
 
 /-- The **symmetry** `x ⊗ y ↦ y ⊗ x` of the semilinear tensor product. -/
 def comm : SemilinearTensor L D D' ≃ₗ[L] SemilinearTensor L D' D :=
-  (equiv L D D').trans ((TensorProduct.comm L D D').trans (equiv L D' D).symm)
+  (equiv L D D' L).trans ((TensorProduct.comm L D D').trans (equiv L D' D L).symm)
 
 /-- The **left unitor** `a ⊗ x ↦ a • x` of the semilinear tensor product. -/
 def lid : SemilinearTensor L L D ≃ₗ[L] D :=
-  (equiv L L D).trans (TensorProduct.lid L D)
+  (equiv L L D L).trans (TensorProduct.lid L D)
 
 /-- The **right unitor** `x ⊗ a ↦ a • x` of the semilinear tensor product. -/
 def rid : SemilinearTensor L D L ≃ₗ[L] D :=
-  (equiv L D L).trans (TensorProduct.rid L D)
+  (equiv L D L L).trans (TensorProduct.rid L D)
 
 /-- The **associator** `(x ⊗ y) ⊗ z ↦ x ⊗ (y ⊗ z)` of the semilinear tensor product. -/
 def assoc :
     SemilinearTensor L (SemilinearTensor L D D') D'' ≃ₗ[L]
       SemilinearTensor L D (SemilinearTensor L D' D'') :=
-  (equiv L _ D'').trans <| (TensorProduct.congr (equiv L D D') (LinearEquiv.refl L D'')).trans <|
-    (TensorProduct.assoc L D D' D'').trans <|
-      (TensorProduct.congr (LinearEquiv.refl L D) (equiv L D' D'').symm).trans (equiv L D _).symm
+  (equiv L _ D'' L).trans <|
+    (TensorProduct.congr (equiv L D D' L) (LinearEquiv.refl L D'')).trans <|
+      (TensorProduct.assoc L D D' D'').trans <|
+        (TensorProduct.congr (LinearEquiv.refl L D) (equiv L D' D'' L).symm).trans
+          (equiv L D _ L).symm
 
 variable {L D D' D''}
 

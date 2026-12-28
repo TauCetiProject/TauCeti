@@ -7,10 +7,12 @@ module
 
 -- The coordinates of a joint eigenvector against a diagonalizing basis.
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
--- `TauCeti.weightSpace` and the independence of weight spaces; this module also re-exports
+-- `TauCeti.weightSpace` and its membership criterion; this module also re-exports
 -- `Matrix.GeneralLinearGroup.diagonal` and the characters `TauCeti.weightChar` of the diagonal
 -- torus.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Weight spaces read off a basis of weight vectors
@@ -55,10 +57,9 @@ first.
   exactly the labels `wt i`.
 * `Module.Basis.isInternal_weightSpace`: **a representation with a basis of weight vectors is the
   internal direct sum of its weight spaces.**
-* `Module.Basis.finrank_weightSpace_eq_card`: **the multiplicity of a weight is the number of basis
-  vectors carrying it**, whenever that number is finite;
-  `Module.Basis.finrank_weightSpace_eq_one` is the case of a distinctly labelled weight, which
-  needs no finiteness.
+* `Module.Basis.finrank_weightSpace_eq_card` counts basis vectors of each weight over a nontrivial
+  ring with cancellation, with both sides zero for an infinite fibre.
+  `Module.Basis.finrank_weightSpace_eq_one` is the case of a distinctly labelled weight.
 
 These are stated in the `Module.Basis` namespace, so that they read as `b.weightSpace_eq_span` on a
 basis `b`, like the coordinate lemmas of `TauCeti/LinearAlgebra/Eigenspace/DiagonalBasis.lean` they
@@ -169,55 +170,36 @@ theorem weightSpace_ne_bot_iff [Nontrivial k] (b : Module.Basis ι k W)
   · rintro ⟨i, rfl⟩
     exact fun hbot => b.ne_zero i ((Submodule.eq_bot_iff _).mp hbot _ (hb i))
 
-end IsCancelMulZero
-
-section Field
-
-variable {k : Type u} [Field k] {n : ℕ} {ι : Type v}
-variable {W : Type w} [AddCommGroup W] [Module k W]
-variable {ρ : Representation k (GL (Fin n) k) W} {wt : ι → Fin n → ℤ}
-
 /-- **A representation with a basis of weight vectors is the internal direct sum of its weight
 spaces.** -/
 theorem isInternal_weightSpace (b : Module.Basis ι k W)
     (hb : ∀ i, b i ∈ weightSpace ρ (wt i))
     (hchar : Function.Injective (weightChar k (κ := Fin n))) :
-    DirectSum.IsInternal fun l : Fin n → ℤ => weightSpace ρ l :=
-  isInternal_weightSpace_of_iSup_eq_top hchar (b.iSup_weightSpace_eq_top hb)
+    DirectSum.IsInternal fun l : Fin n → ℤ => weightSpace ρ l := by
+  simp_rw [b.weightSpace_eq_span_image hb hchar]
+  exact b.isInternal_span_image_fiber wt
 
 /-- **A basis of weight vectors counts the weight multiplicities**: the multiplicity of `l` is the
-number of basis vectors labelled `l`.  The labelling need not be injective, which is the point:
-this is the statement that survives when several basis vectors share a weight.
-
-Finiteness of the fibre over `l` is what makes the count a natural number, and the rest of the
-basis may be infinite; the injective case needs no finiteness at all, because there the weight
-space is a single exhibited line (`Module.Basis.finrank_weightSpace_eq_one`). -/
-theorem finrank_weightSpace_eq_card (b : Module.Basis ι k W)
+number of basis vectors labelled `l`. If there are infinitely many, both `Module.finrank` and
+`Nat.card` give zero. -/
+theorem finrank_weightSpace_eq_card [Nontrivial k] (b : Module.Basis ι k W)
     (hb : ∀ i, b i ∈ weightSpace ρ (wt i))
-    (hchar : Function.Injective (weightChar k (κ := Fin n))) (l : Fin n → ℤ)
-    [Finite {i // wt i = l}] :
+    (hchar : Function.Injective (weightChar k (κ := Fin n))) (l : Fin n → ℤ) :
     Module.finrank k (weightSpace ρ l) = Nat.card {i // wt i = l} := by
-  have : Fintype {i // wt i = l} := Fintype.ofFinite _
-  have himg : b '' {i | wt i = l} = Set.range fun i : {i // wt i = l} => b (i : ι) := by
-    ext x
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨⟨i, hi⟩, rfl⟩
-    · rintro ⟨⟨i, hi⟩, rfl⟩
-      exact ⟨i, hi, rfl⟩
-  have hli : LinearIndependent k fun i : {i // wt i = l} => b (i : ι) :=
-    b.linearIndependent.comp _ Subtype.val_injective
-  rw [b.weightSpace_eq_span_image hb hchar l, himg, finrank_span_eq_card hli,
-    Nat.card_eq_fintype_card]
+  rw [b.weightSpace_eq_span_image hb hchar l, b.linearIndependent.finrank_span_image,
+    Set.ncard_ofPred]
 
-/-- **Distinctly labelled basis weights have multiplicity one.** -/
+/-- **Distinctly labelled basis weights have multiplicity one.** This `finrank` formula also
+holds over the zero ring, where every module has `finrank` one. -/
 theorem finrank_weightSpace_eq_one (b : Module.Basis ι k W)
     (hb : ∀ i, b i ∈ weightSpace ρ (wt i))
     (hchar : Function.Injective (weightChar k (κ := Fin n))) (hwt : Function.Injective wt)
     (i : ι) : Module.finrank k (weightSpace ρ (wt i)) = 1 := by
-  rw [b.weightSpace_eq_span hb hchar hwt i]
-  exact finrank_span_singleton (b.ne_zero i)
+  rcases subsingleton_or_nontrivial k with _ | _
+  · exact Module.finrank_subsingleton
+  · rw [b.finrank_weightSpace_eq_card hb hchar, ← Set.ncard_ofPred]
+    simp [hwt.eq_iff]
 
-end Field
+end IsCancelMulZero
 
 end Module.Basis

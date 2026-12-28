@@ -63,6 +63,8 @@ to Habiro's restriction theorem.
 * `TauCeti.cycloAdjIndex_one_left`, `TauCeti.cycloAdjIndex_eq_one_of_coprime`: the adjacency index
   of the order one and `n` is `0`, the prime `p`, or `1`, as `n` is one, a power of `p`, or neither;
   two coprime orders other than one have adjacency index one.
+* `TauCeti.factorization_ne_of_cycloAdjIndex_eq_prime`: two orders whose adjacency index is a
+  prime `p` have different multiplicities at `p`.
 * `TauCeti.coprime_cycloAdjIndex_prime_pow_mul`: for distinct `m` and `n` prime to `p`, the
   adjacency index of `p ^ i * m` and `p ^ j * n` is prime to `p`.
 * `TauCeti.cycloAdjIndex_dvd_mul`: the adjacency index of two distinct orders divides their
@@ -79,6 +81,9 @@ to Habiro's restriction theorem.
   it is equality or any prime-power ratio.
 * `TauCeti.isHausdorff_of_reflTransGen_cycloAdjacent`: a chain of adjacent orders along which
   the `p`-adic valuation changes forces `p`-adic separation.
+* `TauCeti.isCycloAdjConnected_setOf_dvd_dvd_iff`: for `a ∣ b ≠ 0`, the orders between `a` and `b`
+  in the divisibility order are connected exactly when the module is `p`-adically separated for
+  every prime `p` dividing `b / a`.
 * `TauCeti.isCycloAdjConnected_divisors_iff`: the divisors of `n ≠ 0` are connected exactly when
   the module is `p`-adically separated for every prime `p` dividing `n`.
 * `TauCeti.isCycloAdjConnected_pos_iff`, `TauCeti.isCycloAdjConnected_int_pos`: the positive
@@ -327,6 +332,19 @@ theorem eq_cycloAdjIndex_of_factorization_ne {m n p : ℕ} (h : cycloAdjIndex m 
     (hp : m.factorization p ≠ n.factorization p) : p = cycloAdjIndex m n :=
   by_contra fun hne ↦ hp (factorization_eq_of_ne_cycloAdjIndex h hne)
 
+/-- Two orders whose adjacency index is a prime `p` have different multiplicities at `p`. -/
+theorem factorization_ne_of_cycloAdjIndex_eq_prime {m n p : ℕ} (hp : p.Prime)
+    (h : cycloAdjIndex m n = p) : m.factorization p ≠ n.factorization p := by
+  obtain ⟨hmn, a, ha, hrat⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 h
+  have hmul {k : ℕ} (hk : k ≠ 0) : (k * p ^ a).factorization p = k.factorization p + a := by
+    rw [mul_comm, hp.factorization_pow_mul_apply a hk]
+    simp [add_comm]
+  rcases hrat with rfl | rfl
+  · rw [hmul fun hn ↦ hmn (by rw [hn, zero_mul])]
+    omega
+  · rw [hmul fun hm ↦ hmn (by rw [hm, zero_mul])]
+    omega
+
 /-- Let the orders `s` and `t` have different multiplicities at `p`. An order `u` whose adjacency
 indices with `s`, with `t`, and that of `s` with `t`, are not one has the same multiplicity as `s`
 at every prime other than `p`. -/
@@ -368,12 +386,9 @@ theorem exists_prime_subset_range_mul_pow {S : Set ℕ}
     exact h 0 hu w hw (cycloAdjIndex_eq_one_iff.2 ⟨hw0.symm, fun q b hq _ ↦
       ⟨(mul_ne_zero hw0 (pow_ne_zero _ hq.ne_zero)).symm, by simpa using hw0⟩⟩)
   -- `s` and `t` have different multiplicities at `p`.
-  have hst_ne : s.factorization p ≠ t.factorization p := by
-    have hmul (k : ℕ) (hk : k ≠ 0) : (k * p ^ a).factorization p = k.factorization p + a := by
-      simp [Nat.factorization_mul hk (pow_ne_zero _ hp.ne_zero), hp.factorization_pow]
-    rcases hpa with rfl | rfl
-    · rw [hmul t (h0 t ht)]; omega
-    · rw [hmul s (h0 s hs)]; omega
+  have hst_ne : s.factorization p ≠ t.factorization p :=
+    factorization_ne_of_cycloAdjIndex_eq_prime hp
+      ((cycloAdjIndex_eq_iff_of_prime hp).2 ⟨hst, a, ha, hpa⟩)
   -- Every order of `S` agrees with `s` away from `p`, so it is the `p`-free part of `s` times a
   -- power of `p`.
   refine ⟨p, ordCompl[p] s, hp, fun u hu ↦ ⟨u.factorization p, ?_⟩⟩
@@ -560,33 +575,49 @@ instance : Std.Refl (CycloAdjacent M) :=
 instance : Std.Symm (CycloAdjacent M) :=
   ⟨fun _ _ ↦ CycloAdjacent.symm⟩
 
+/-- For `a ∣ b` with `b ≠ 0`, the orders between `a` and `b` in the divisibility order are connected
+over `M` exactly when `M` is separated at every prime factor of `b / a`. -/
+theorem isCycloAdjConnected_setOf_dvd_dvd_iff {a b : ℕ} (hab : a ∣ b) (hb : b ≠ 0) :
+    IsCycloAdjConnected M {x | a ∣ x ∧ x ∣ b} ↔
+      ∀ p ∈ (b / a).primeFactors, IsHausdorff (Ideal.span {(p : R)}) M := by
+  obtain ⟨n, rfl⟩ := hab
+  have ha : a ≠ 0 := left_ne_zero_of_mul hb
+  have hn : n ≠ 0 := right_ne_zero_of_mul hb
+  rw [Nat.mul_div_cancel_left n (Nat.pos_of_ne_zero ha)]
+  constructor
+  · intro h p hp
+    -- The `p`-adic valuation rises from the order `a` to the order `a * n`.
+    have hc := h.reflTransGen (a := a) (b := a * n) (by simp) (by simp)
+    refine isHausdorff_of_reflTransGen_cycloAdjacent
+      (ReflTransGen.mono (fun _ _ h ↦ h.2.2) _ _ hc) ?_
+    rw [Nat.factorization_mul ha hn, add_apply]
+    have := (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd hn
+      (Nat.dvd_of_mem_primeFactors hp)
+    omega
+  · intro h
+    refine Relation.isChainConnectedOn_iff_exists.2 ⟨a, by simp, ?_⟩
+    rintro _ ⟨⟨d, rfl⟩, hd⟩
+    replace hd := (Nat.mul_dvd_mul_iff_left (Nat.pos_of_ne_zero ha)).1 hd
+    -- Build `d` from `1` one prime factor at a time, staying among the divisors of `n`.
+    induction d using induction_on_primes with
+    | zero => exact absurd (Nat.eq_zero_of_zero_dvd hd) hn
+    | one => rw [mul_one]
+    | prime_mul p d hp ih =>
+      have hdn : d ∣ n := (dvd_mul_left d p).trans hd
+      refine (ih hdn).tail
+        ⟨⟨dvd_mul_right a d, mul_dvd_mul_left a hdn⟩,
+          ⟨dvd_mul_right a _, mul_dvd_mul_left a hd⟩, ?_⟩
+      simpa only [pow_one, mul_assoc, mul_comm d p] using
+        (cycloAdjacent_self_mul_prime_pow_iff (mul_ne_zero ha (ne_zero_of_dvd_ne_zero hn hdn)) hp
+          one_ne_zero).2 (h p (Nat.mem_primeFactors.2 ⟨hp, (dvd_mul_right p d).trans hd, hn⟩))
+
 /-- The positive divisors of `n ≠ 0` are connected over `M` exactly when `M` is `p`-adically
 separated for every prime `p` dividing `n`. -/
 theorem isCycloAdjConnected_divisors_iff {n : ℕ} (hn : n ≠ 0) :
     IsCycloAdjConnected M (n.divisors : Set ℕ) ↔
       ∀ p ∈ n.primeFactors, IsHausdorff (Ideal.span {(p : R)}) M := by
-  constructor
-  · intro h p hp
-    -- The `p`-adic valuation rises from `0` at the order `1` to a positive value at `n`.
-    have hc := h.reflTransGen (a := 1) (b := n) (by simp [hn]) (by simp [hn])
-    refine isHausdorff_of_reflTransGen_cycloAdjacent
-      (ReflTransGen.mono (fun _ _ h ↦ h.2.2) _ _ hc) ?_
-    rw [Nat.factorization_one, zero_apply]
-    exact (Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors hp) hn
-      (Nat.dvd_of_mem_primeFactors hp)).ne
-  · intro h
-    refine Relation.isChainConnectedOn_iff_exists.2 ⟨1, by simp [hn], fun d hd ↦ ?_⟩
-    -- Build `d` from `1` one prime factor at a time, staying among the divisors of `n`.
-    induction d using induction_on_primes with
-    | zero => simp at hd
-    | one => exact .refl
-    | prime_mul p a hp ih =>
-      have hpan : p * a ∣ n := Nat.dvd_of_mem_divisors hd
-      have ha0 : a ≠ 0 := by rintro rfl; simp at hd
-      have han : a ∣ n := (dvd_mul_left a p).trans hpan
-      refine (ih (by simp [han, hn])).tail ⟨by simp [han, hn], hd, ?_⟩
-      simpa only [pow_one, mul_comm] using (cycloAdjacent_self_mul_prime_pow_iff ha0 hp
-        one_ne_zero).2 (h p (Nat.mem_primeFactors.2 ⟨hp, (dvd_mul_right p a).trans hpan, hn⟩))
+  have h : (n.divisors : Set ℕ) = {x | 1 ∣ x ∧ x ∣ n} := by ext; simp [hn]
+  rw [h, isCycloAdjConnected_setOf_dvd_dvd_iff (R := R) (one_dvd n) hn, Nat.div_one]
 
 /-! ### Cyclotomic polynomials of adjacent orders -/
 

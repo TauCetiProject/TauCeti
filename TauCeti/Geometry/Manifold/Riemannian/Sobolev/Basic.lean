@@ -14,8 +14,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 # The Sobolev inequality on a closed Riemannian manifold
 
 Let `M` be a compact manifold without boundary, of dimension `n`, with a continuous Riemannian
-metric and its Riemannian volume `dV`. For `1 ≤ p` and the Sobolev conjugate exponent `p'` given by
-`1 / p' = 1 / p - 1 / n`, the **Sobolev inequality** says that there is a constant `C` with
+metric and its Riemannian volume `dV`. For `1 ≤ p < n` and the Sobolev conjugate exponent `p'` given
+by `1 / p' = 1 / p - 1 / n`, the **Sobolev inequality** says that there is a constant `C` with
 
 `‖u‖_{L^{p'}} ≤ C (‖∇u‖_{Lᵖ} + ‖u‖_{Lᵖ})`
 
@@ -81,8 +81,9 @@ variable [MeasurableSpace M] [BorelSpace M]
 
 attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
 
-/-- **The Sobolev inequality near a point.** Let `1 ≤ p` and let `p'` be the Sobolev conjugate
-exponent, `1 / p' = 1 / p - 1 / n`, on a manifold without boundary of dimension `n > 0` with a
+/-- **The Sobolev inequality near a point.** Let `1 ≤ p < n` and let `p'` be the Sobolev conjugate
+exponent, `1 / p' = 1 / p - 1 / n` (for `p = n` the hypothesis forces `p' = 0` and the statement is
+trivial), on a manifold without boundary of dimension `n > 0` with a
 continuous Riemannian metric. Every point `c` has a neighbourhood `V` with a constant `C` such that
 `‖u‖_{L^{p'}(V)} ≤ C (‖∇u‖_{Lᵖ} + ‖u‖_{Lᵖ})` for every `C¹` function `u`. -/
 theorem exists_mem_nhds_eLpNorm_restrict_le_mul_eLpNorm_mgradient_add [LindelofSpace M]
@@ -144,8 +145,9 @@ theorem exists_mem_nhds_eLpNorm_restrict_le_mul_eLpNorm_mgradient_add [LindelofS
         rw [ENNReal.coe_toNNReal (by finiteness)]
         ring
 
-/-- **The Sobolev inequality on a closed Riemannian manifold.** Let `1 ≤ p` and let `p'` be the
-Sobolev conjugate exponent, `1 / p' = 1 / p - 1 / n`, on a compact manifold without boundary of
+/-- **The Sobolev inequality on a closed Riemannian manifold.** Let `1 ≤ p < n` and let `p'` be
+the Sobolev conjugate exponent, `1 / p' = 1 / p - 1 / n` (for `p = n` the hypothesis forces `p' = 0`
+and the statement is trivial), on a compact manifold without boundary of
 dimension `n > 0` with a continuous Riemannian metric. There is a constant `C` such that
 `‖u‖_{L^{p'}} ≤ C (‖∇u‖_{Lᵖ} + ‖u‖_{Lᵖ})` for every `C¹` function `u`. -/
 theorem exists_eLpNorm_le_mul_eLpNorm_mgradient_add [CompactSpace M] {p p' : ℝ≥0} (hp : 1 ≤ p)
