@@ -79,13 +79,8 @@ theorem bimoduleModuleTensorHomEquiv_naturality
     (f.hom.compRight k).comp (bimoduleModuleTensorHomEquiv Γ Δ M N).toLinearMap =
       (bimoduleModuleTensorHomEquiv Γ Δ M N').toLinearMap.comp
         ((((GradedModuleCat.bimoduleModuleTensor Γ Δ).obj M).map f).hom.restrictScalars k) := by
-  have hbase : (f.hom.compRight k).comp
-        (BalancedTensorProduct.rightDualHomEquivBase k B M N).toLinearMap =
-      (BalancedTensorProduct.rightDualHomEquivBase k B M N').toLinearMap.comp
-        (BalancedTensorProduct.lTensor k M f.hom) := by
-    refine BalancedTensorProduct.hom_ext fun m n ↦ LinearMap.ext fun p ↦ ?_
-    simp [BalancedTensorProduct.rightDualHomEquivBase_tmul]
-  refine LinearMap.ext fun z ↦ (LinearMap.congr_fun hbase _).trans ?_
+  refine LinearMap.ext fun z ↦ (LinearMap.congr_fun
+    (BalancedTensorProduct.rightDualHomEquivBase_naturality k B M N f.hom) _).trans ?_
   exact congrArg (BalancedTensorProduct.rightDualHomEquivBase k B M N')
     (LinearMap.congr_fun (bimoduleModuleTensorUnderlyingEquiv_naturality Γ Δ f) z)
 
