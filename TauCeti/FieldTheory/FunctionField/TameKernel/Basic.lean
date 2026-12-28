@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Certificate
+import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 
 /-!
@@ -39,6 +41,10 @@ image of `K₂(k)`.
 * `TauCeti.SymbolCandidate.toK2_mem_tameKernel_iff`: the class of `α` lies in the tame kernel
   exactly when `α` has tame value one at every place.
 * `TauCeti.degreeMap_algebraMap_mem_tameKernel`: the image of `K₂ᴹ(k)` lies in the tame kernel.
+* `TauCeti.Place.tameHom_degreeMap_algebraMap_eq_zero_iff`: along an extension of places, the
+  restriction of a class `x` is tame exactly when `e x` is, for the ramification index `e`.
+* `TauCeti.degreeMap_mem_tameKernel_iff`: an isomorphism over `k` carries tame kernels to tame
+  kernels.
 
 ## References
 
@@ -94,6 +100,24 @@ theorem tameHom_eq_zero_iff {t : Kˣ} (ht : P.ord (t : K) = 1) (x : MilnorK.degr
   obtain ⟨α, rfl⟩ := toK2_surjective x
   rw [milnorResidue_toK2_eq_zero_iff P ht, tameHom_toK2, ofMul_eq_zero]
 
+/-- **Tameness along an extension of function fields**: let the place `P'` of `K' / k'` extend `P`,
+with `ord_{P'} f = e · ord_P f` for `f ∈ K`. Then the tame symbol at `P'` of the restriction to `K'`
+of a class `x` of `K₂ᴹ(K)` is trivial exactly when that of `e x` at `P` is. -/
+theorem tameHom_degreeMap_algebraMap_eq_zero_iff {k' K' : Type*} [Field k'] [Field K']
+    [Algebra k' K'] [Algebra K K'] (P' : Place k' K') [P.valuation.HasExtension P'.valuation]
+    {e : ℕ} (h : ∀ f : K, P'.ord (algebraMap K K' f) = e * P.ord f) (x : MilnorK.degree K 2) :
+    P'.tameHom (MilnorK.degreeMap (algebraMap K K') 2 x) = 0 ↔ P.tameHom (e • x) = 0 := by
+  obtain ⟨t, ht⟩ := P.valuation.surjective_iff_exists_ord_eq_one.1 P.valuation_surjective
+  obtain ⟨s, hs⟩ := P'.valuation.surjective_iff_exists_ord_eq_one.1 P'.valuation_surjective
+  rw [P'.tameHom_eq_zero_iff (by rwa [← ord_valuation]), P.tameHom_eq_zero_iff
+    (by rwa [← ord_valuation]), ← Valuation.coe_degreeMilnorResidue_apply,
+    ← Valuation.coe_degreeMilnorResidue_apply, ZeroMemClass.coe_eq_zero, ZeroMemClass.coe_eq_zero,
+    P.valuation.degreeMilnorResidue_degreeMap_algebraMap P'.valuation t ht s hs (e := e)
+      (by simpa only [ord_valuation] using h),
+    natCast_zsmul, ← map_nsmul,
+    map_eq_zero_iff _ (MilnorK.degreeMap_one_injective (FaithfulSMul.algebraMap_injective _ _)),
+    ← map_nsmul]
+
 end Place
 
 variable (k K) in
@@ -135,5 +159,28 @@ theorem degreeMap_algebraMap_mem_tameKernel (y : MilnorK.degree k 2) :
     MilnorK.degreeMap (algebraMap k K) 2 y ∈ tameKernel k K :=
   degreeMap_mem_of_forall_toK2_single_mem _ (fun c d ↦ toK2_mem_tameKernel_iff.2 fun P ↦ by
     rw [tame_single, P.tameValue_of_ord_eq_zero (by simp) (by simp), one_zpow]) y
+
+/-! ### Transport along isomorphisms -/
+
+section Map
+
+variable {K' : Type*} [Field K'] [Algebra k K']
+
+/-- **An isomorphism over `k` carries tame kernels to tame kernels.** -/
+theorem degreeMap_mem_tameKernel_iff (e : K ≃ₐ[k] K') {x : MilnorK.degree K 2} :
+    MilnorK.degreeMap (e : K →+* K') 2 x ∈ tameKernel k K' ↔ x ∈ tameKernel k K := by
+  -- Regard `K'` as an extension of `K` through `e`.
+  let := (e : K →+* K').toAlgebra
+  have he (f : K) : algebraMap K K' f = e f := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
+  rw [mem_tameKernel_iff, mem_tameKernel_iff, ← (Place.mapEquiv e).forall_congr_right]
+  refine forall_congr' fun P ↦ ?_
+  have : P.valuation.HasExtension (P.map e).valuation :=
+    ⟨.of_eq <| Valuation.ext fun f ↦ by rw [Valuation.comap_apply, he, Place.valuation_map_apply]⟩
+  rw [Place.mapEquiv_apply, ← RingHom.algebraMap_toAlgebra (e : K →+* K'),
+    P.tameHom_degreeMap_algebraMap_eq_zero_iff (P.map e) (e := 1)
+      (fun f ↦ by rw [he, Place.ord_map_apply, Nat.cast_one, one_mul]), one_nsmul]
+
+end Map
 
 end TauCeti

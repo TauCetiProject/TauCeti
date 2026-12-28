@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.SegalCondition
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.LM
 public import TauCeti.AlgebraicTopology.Quasicategory.Monoidal
 import TauCeti.CategoryTheory.CategoryOfOperators.Nerve.Projection
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Left-tensored quasicategories
@@ -252,9 +253,9 @@ lemma selfAlgebraInclusion_comp_q : selfAlgebraInclusion sq ≫ q = p ≫ nerveM
 /-- Restricting a monoidal quasicategory acting on itself to the algebra color gives the original
 monoidal quasicategory, since `Assoc ⟶ LM ⟶ Assoc` is the identity. -/
 lemma isPullback_selfAlgebraInclusion :
-    IsPullback (selfAlgebraInclusion sq) p q (nerveMap Assoc.toLM.{u}) := by
-  refine IsPullback.of_right ?_ (selfAlgebraInclusion_comp_q sq) sq
-  simpa [← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc] using IsPullback.id_horiz p
+    IsPullback (selfAlgebraInclusion sq) p q (nerveMap Assoc.toLM.{u}) :=
+  sq.flip.of_sections (by rw [← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc, nerveMap_id])
+    (selfAlgebraInclusion_comp_t sq) (selfAlgebraInclusion_comp_q sq)
 
 end SelfAlgebra
 

@@ -10,18 +10,21 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
-# Two criteria for a module to be semisimple
+# Criteria for a module to be semisimple
 
-The first criterion compares annihilators. If a module `M` over a ring `R` is semisimple and
-finitely generated over `Module.End R M`, then every module whose annihilator contains the
+The first two criteria use annihilators. If `I` is a left ideal of a ring `R` such that `R ⧸ I` is
+semisimple, then every module killed by `I` is semisimple. If a module `M` over `R` is semisimple
+and finitely generated over `Module.End R M`, then every module whose annihilator contains the
 annihilator of `M` is semisimple.
 
-The second criterion uses direct sums. Let `M` be a module over a `k`-algebra, with `M`
+The third criterion uses direct sums. Let `M` be a module over a `k`-algebra, with `M`
 finite-dimensional over `k`. If `M` is isomorphic to `U × (M ⧸ U)` for every submodule `U`, then
 `M` is semisimple.
 
 ## Main results
 
+* `IsSemisimpleModule.of_le_annihilator`: if `R ⧸ I` is semisimple for a left ideal `I`, then every
+  module killed by `I` is semisimple.
 * `IsSemisimpleModule.of_annihilator_le`: if `M` is semisimple and finitely generated over its
   endomorphism ring, then every module annihilated by the annihilator of `M` is semisimple. For
   instance, `M` can be finite-dimensional over a field that acts by endomorphisms.
@@ -30,6 +33,19 @@ finite-dimensional over `k`. If `M` is isomorphic to `U × (M ⧸ U)` for every 
 -/
 
 public section
+
+/-- If `I` is a left ideal such that `R ⧸ I` is semisimple, then every module killed by `I` is
+semisimple. -/
+theorem IsSemisimpleModule.of_le_annihilator {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (I : Ideal R) [IsSemisimpleModule R (R ⧸ I)] (h : I ≤ Module.annihilator R M) :
+    IsSemisimpleModule R M := by
+  -- each cyclic submodule is a quotient of `R ⧸ I`, and these submodules generate `M`
+  have hle (m : M) : I ≤ LinearMap.ker (LinearMap.toSpanSingleton R M m) :=
+    fun _ hr ↦ Module.mem_annihilator.mp (h hr) m
+  refine isSemisimpleModule_of_isSemisimpleModule_submodule'
+    (p := fun m ↦ LinearMap.range (I.liftQ _ (hle m))) (fun _ ↦ .range _)
+    (eq_top_iff.mpr fun m _ ↦ Submodule.mem_iSup_of_mem m ⟨Submodule.Quotient.mk 1, ?_⟩)
+  simp
 
 /-- Semisimplicity passes to every module that is killed by the annihilator of a semisimple module
 `M`, when `M` is finitely generated over its endomorphism ring. -/
@@ -42,15 +58,9 @@ theorem IsSemisimpleModule.of_annihilator_le {R M N : Type*} [Ring R] [AddCommGr
     have h0 : Module.toModuleEnd (Module.End R M) M r = 0 :=
       LinearMap.ext_on hs fun x hx ↦ congrFun (LinearMap.mem_ker.mp hr) ⟨x, hx⟩
     exact Module.mem_annihilator.mpr (LinearMap.congr_fun h0)
-  have hle (n : N) : LinearMap.ker f ≤ LinearMap.ker (LinearMap.toSpanSingleton R N n) :=
-    fun r hr ↦ Module.mem_annihilator.mp (h (hf hr)) n
   have : IsSemisimpleModule R (R ⧸ LinearMap.ker f) :=
     .congr f.quotKerEquivRange
-  refine isSemisimpleModule_of_isSemisimpleModule_submodule'
-    (p := fun n ↦ LinearMap.range ((LinearMap.ker f).liftQ _ (hle n)))
-    (fun _ ↦ .range _)
-    (eq_top_iff.mpr fun n _ ↦ Submodule.mem_iSup_of_mem n ⟨Submodule.Quotient.mk 1, ?_⟩)
-  simp
+  exact .of_le_annihilator (LinearMap.ker f) (hf.trans h)
 
 /-- A finite-dimensional module is semisimple if it is isomorphic to `U × (M ⧸ U)` for every
 submodule `U`. -/

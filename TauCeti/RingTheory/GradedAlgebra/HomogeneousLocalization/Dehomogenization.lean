@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Quotient
 import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Evaluation
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
@@ -170,31 +171,12 @@ private theorem aeval_awayCoord {m : ℕ} {p : MvPolynomial (Fin (n + 1)) R}
     aeval (I.awayCoord i) p =
       Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading i) m (Ideal.Quotient.mk _ p)
         (by simpa using TauCeti.GradedAlgebra.mk_mem_quotientPiece _ I.toIdeal hp) := by
-  apply val_injective
-  let L := Localization.Away (Ideal.Quotient.mk I.toIdeal (X i))
-  -- the inverse of `Xᵢ` in the full localization
-  let a : L := Localization.mk 1 ⟨Ideal.Quotient.mk I.toIdeal (X i), 1, pow_one _⟩
-  have hcoord : (algebraMap (Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))) L) ∘
-      I.awayCoord i = fun j ↦ a * ((algebraMap (MvPolynomial (Fin (n + 1)) R ⧸ I.toIdeal) L) ∘
-        fun j ↦ Ideal.Quotient.mk I.toIdeal (X j)) j := by
-    ext j
-    rw [Function.comp_apply, HomogeneousLocalization.algebraMap_apply, awayCoord, Away.val_mk,
-      Function.comp_apply, ← Localization.mk_one_eq_algebraMap, Localization.mk_mul]
-    congr 1 <;> simp
-  have hbase : (algebraMap (Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))) L).comp
-      (algebraMap R _) = (algebraMap (MvPolynomial (Fin (n + 1)) R ⧸ I.toIdeal) L).comp
-        (algebraMap R _) :=
-    (IsScalarTower.algebraMap_eq R _ L).symm.trans (IsScalarTower.algebraMap_eq R _ L)
-  have hmk : eval₂ (algebraMap R _) (fun j ↦ Ideal.Quotient.mk I.toIdeal (X j)) p =
-      Ideal.Quotient.mk _ p :=
+  have hmk : aeval (fun j ↦ Ideal.Quotient.mk I.toIdeal (X j)) p = Ideal.Quotient.mk _ p :=
     -- `Ideal.Quotient.mkₐ` is `Ideal.Quotient.mk` as an algebra map, determined by the variables
     (DFunLike.congr_fun (aeval_unique (Ideal.Quotient.mkₐ R I.toIdeal)) p).symm
-  rw [aeval_def, ← HomogeneousLocalization.algebraMap_apply, eval₂_comp_left, hbase, hcoord,
-    ((mem_homogeneousSubmodule m p).mp hp).eval₂_const_mul, ← eval₂_comp_left, hmk, Away.val_mk,
-    ← Localization.mk_one_eq_algebraMap, Localization.mk_pow, Localization.mk_mul]
-  congr 1
-  · simp
-  · exact Subtype.ext (by simp)
+  refine (((mem_homogeneousSubmodule m p).mp hp).aeval_awayMk (I.mk_X_mem_quotientGrading i)
+    I.mk_X_mem_quotientGrading).trans (val_injective _ ?_)
+  simp only [Away.val_mk, hmk]
 
 /-- Inserting `Xᵢ / Xᵢ = 1` among the fractions `Xⱼ / Xᵢ`, `j ≠ i`, gives all the fractions. -/
 private theorem insertNth_awayCoord_comp_succAbove :
