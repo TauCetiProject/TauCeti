@@ -44,7 +44,7 @@ a uniform Lipschitz bound
 The levels are first located at regular action values separating the finitely many orbit actions
 (`TauCeti.SymplecticForm.exists_subseq_forall_hamiltonianAction_eq_of_floer`); there are finitely
 many because nondegenerate orbits in a compact set are finite in number
-(`TauCeti.SymplecticForm.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt`). Consecutive
+(`TauCeti.SymplecticForm.finite_periodicOrbitsIn`). Consecutive
 normalized limits are translates of one another or meet at a neck orbit
 (`exists_subseq_forall_tendstoLocallyUniformly_comp_add_and_tendstoUniformly`), and
 the first and the last ones reach the end orbits
@@ -177,8 +177,7 @@ private theorem exists_subseq_levels (hH : ContDiff ℝ 3 (uncurry H)) (hHper : 
         TendstoUniformly (fun s t ↦ g j (s, t)) (y j.succ) atTop := by
   have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
   -- The orbits in `K` are nondegenerate, so they have finitely many actions.
-  have hfin := (ω.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt hL' hK hnd).image
-    (ω.hamiltonianAction H)
+  have hfin := (ω.finite_periodicOrbitsIn hL' hK hnd).image (ω.hamiltonianAction H)
   -- Normalize the trajectories at regular action values `b 0 < ⋯ < b m` separating the orbit
   -- actions between the common end actions `a₀ < a₁`.
   obtain ⟨c, hc, M, hcM⟩ :=

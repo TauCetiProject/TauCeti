@@ -230,7 +230,7 @@ theorem finite_brokenModuliSpace
             w).ker = 1) :
     Finite (ω.BrokenModuliSpace H J K x₀ x₁) := by
   -- The intermediate orbits are one-periodic orbits in `K`, of which there are finitely many.
-  have horb := (ω.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt hL hK hnd).preimage
+  have horb := (ω.finite_periodicOrbitsIn hL hK hnd).preimage
     (Subtype.val_injective (p := fun x : ℝ → V ↦
       (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ x₀ ≠ x ∧ x ≠ x₁)).injOn
   refine finite_univ_iff.1 ((horb.biUnion (t := fun x ↦ range fun p ↦
@@ -254,7 +254,8 @@ theorem finite_brokenModuliSpace
   · rintro ⟨x, p, p'⟩ -
     obtain ⟨u, -⟩ := Quotient.exists_rep p
     have hu := isConnectingTrajectory_val u
-    exact mem_iUnion₂.2 ⟨x, ⟨hu.right_periodic, x.property.1, hu.right_mem hK.isClosed⟩, _, rfl⟩
+    exact mem_iUnion₂.2 ⟨x, mem_periodicOrbitsIn.2
+      ⟨hu.right_periodic, x.property.1, hu.right_mem hK.isClosed⟩, _, rfl⟩
 
 end Real
 
