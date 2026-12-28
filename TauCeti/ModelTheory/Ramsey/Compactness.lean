@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Ramsey.Basic
-import Mathlib.Data.FunLike.Fintype
 import Mathlib.Topology.Clopen
 import Mathlib.Topology.Compactness.Compact
 import TauCeti.ModelTheory.FinitelyGenerated
@@ -21,16 +20,18 @@ infinite form replaces `C` by `M` itself: every finite colouring of the embeddin
 constant on the embeddings that factor through some `B ↪ M`.
 
 The finite form implies the infinite one by restricting a colouring to a copy of `C` in `M`.
-Conversely, suppose that the members of the age are finite, and that for some `A`, `B` and `k` no
-`C` in the age works. Every finitely generated substructure of `M` then has a bad colouring with `k`
+Conversely, suppose that there are only finitely many embeddings between any two members of the age,
+as is the case when the members of the age are finite, and that for some `A`, `B` and `k` no `C` in
+the age works. Every finitely generated substructure of `M` then has a bad colouring with `k`
 colours, and a bad colouring of `A ↪ M` is obtained from these by compactness of the space of
 colourings of `A ↪ M` with `k` colours.
 
 ## Main results
 
 * `TauCeti.EmbeddingRamsey.exists_forall_comp_eq`: the finite form implies the infinite form.
-* `TauCeti.embeddingRamsey_age_iff`: for a structure whose finitely generated substructures are
-  finite, the two forms are equivalent.
+* `TauCeti.embeddingRamsey_age_iff`: if there are only finitely many embeddings between any two
+  members of the age, for example if the finitely generated substructures of `M` are finite, the two
+  forms are equivalent.
 
 ## References
 
@@ -59,21 +60,19 @@ theorem EmbeddingRamsey.exists_forall_comp_eq (h : EmbeddingRamsey (L.age M))
   obtain ⟨f, hf⟩ := hC fun e => φ (c (i.comp e))
   exact ⟨i.comp f, fun e₁ e₂ => φ.injective (hf e₁ e₂)⟩
 
-/-- **Compactness for the embedding Ramsey property** (Nguyen Van Thé). Let `M` be a structure whose
-finitely generated substructures are finite, for example a structure in a relational language. The
-age of `M` has the embedding Ramsey property if and only if, for all `A` and `B` in the age, every
-finite colouring of the embeddings `A ↪ M` is constant on the embeddings that factor through some
-`f : B ↪ M`. -/
-theorem embeddingRamsey_age_iff (hfin : ∀ A ∈ L.age M, Finite A) :
+/-- **Compactness for the embedding Ramsey property** (Nguyen Van Thé). Let `M` be a structure with
+only finitely many embeddings between any two members of its age. This holds if the finitely
+generated substructures of `M` are finite, for example in a relational language. The age of `M` has
+the embedding Ramsey property if and only if, for all `A` and `B` in the age, every finite colouring
+of the embeddings `A ↪ M` is constant on the embeddings that factor through some `f : B ↪ M`. -/
+theorem embeddingRamsey_age_iff (hfin : ∀ A ∈ L.age M, ∀ B ∈ L.age M, Finite (A ↪[L] B)) :
     EmbeddingRamsey (L.age M) ↔ ∀ A ∈ L.age M, ∀ B ∈ L.age M, ∀ (k : ℕ) (c : (A ↪[L] M) → Fin k),
       ∃ f : B ↪[L] M, ∀ e₁ e₂ : A ↪[L] B, c (f.comp e₁) = c (f.comp e₂) := by
   classical
   refine ⟨fun h A hA B hB k c => h.exists_forall_comp_eq hA hB c,
     fun h => embeddingRamsey_iff_forall.2 fun A hA B hB k => ?_⟩
   by_contra! hbad
-  have := hfin A hA
-  have := hfin B hB
-  have : Finite (A ↪[L] B) := DFunLike.finite _
+  have := hfin A hA B hB
   -- `k` is positive, as there is a colouring of the embeddings of `A` into itself
   obtain ⟨c₀, -⟩ := hbad A hA
   have : Nonempty (Fin k) := ⟨c₀ (Embedding.refl L A)⟩
