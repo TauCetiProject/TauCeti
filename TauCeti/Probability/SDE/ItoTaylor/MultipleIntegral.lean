@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.TimeIntegral
+import TauCeti.Probability.Process.Version
 
 /-!
 # Multiple Itô integrals
@@ -28,6 +31,14 @@ Like the Itô integral, a multiple Itô integral is determined only up to indist
 it is described by a predicate `IsMultipleItoIntegral ℱ P W g α J`. The integrand of an Itô
 integral has to be predictable; at each noise step the integral of `α` may be replaced by a
 predictable process that agrees with it almost everywhere on each `(0, T] × Ω`.
+
+If the integrand is square integrable on every `(0, T] × Ω` and the processes `W j` are
+pre-Brownian motions relative to the filtration, then every multiple Itô integral is again square
+integrable on every `(0, T] × Ω`, by the Cauchy–Schwarz inequality in time and the Itô isometry.
+Its mean is then zero as soon as the multi-index has a nonzero component: the outermost Itô
+integration has mean zero, and the time integrations preserve mean zero by Fubini's theorem. This
+is the property of the leading terms of an Itô–Taylor expansion that the strong-order analysis of
+the Milstein scheme uses.
 
 For a nonempty multi-index the outermost integration produces continuous paths, so every multiple
 Itô integral of a nonempty multi-index has almost surely continuous paths. If `g` is strongly
@@ -52,14 +63,20 @@ are locally integrable in time, and it has a predictable representative with an 
 * `TauCeti.Probability.exists_isMultipleItoIntegral`: existence of a strongly progressive multiple
   Itô integral with almost surely continuous paths.
 * `TauCeti.Probability.isMultipleItoIntegral_one_zero_iff`: `I_(0)[1] t = t`.
+* `TauCeti.Probability.isMultipleItoIntegral_one_zero_zero_iff`: `I_(0,0)[1] t = t ^ 2 / 2`.
 * `TauCeti.Probability.isMultipleItoIntegral_one_succ_iff`: `I_(j)[1] t = W j t`.
 * `TauCeti.Probability.isMultipleItoIntegral_repeated`:
   `I_(j,j)[1] t = (W j t ^ 2 - t) / 2`.
+* `TauCeti.Probability.IsMultipleItoIntegral.memLp_uncurry`: square integrability on every
+  `(0, T] × Ω` passes from the integrand to its multiple Itô integrals.
+* `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero`,
+  `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero_of_abs_le`: a multiple Itô integral
+  with at least one Itô integration has mean zero at every time.
 
 ## References
 
 * P. E. Kloeden, E. Platen, *Numerical Solution of Stochastic Differential Equations*, Springer,
-  1992, §5.2, (2.1)–(2.6), pp. 167–168, and (3.6), p. 347.
+  1992, §5.2, (2.1)–(2.6), pp. 167–168; Lemma 5.7.1, p. 190; and (3.6), p. 347.
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
   Springer, 1991, §3.2.D, for the existence of the Itô integral used at each noise step.
 -/
@@ -67,7 +84,7 @@ are locally integrable in time, and it has a predictable representative with an 
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
@@ -187,6 +204,19 @@ theorem isMultipleItoIntegral_one_zero_iff :
   rw [isMultipleItoIntegral_iff_indist (fun j hj ↦ by simp at hj) hI]
   exact ⟨.symm, .symm⟩
 
+/-- The double time integral of `1` is `I_(0,0)[1] t = t ^ 2 / 2`. Its mean is not zero, so the
+mean-zero property `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero` needs a nonzero
+component. -/
+theorem isMultipleItoIntegral_one_zero_zero_iff :
+    IsMultipleItoIntegral ℱ P W (fun _ _ ↦ 1) [0, 0] J ↔ J ≡ᵐ[P] fun t _ ↦ (t : ℝ) ^ 2 / 2 := by
+  have hI : IsMultipleItoIntegral ℱ P W (fun _ _ ↦ 1) [0, 0] fun t _ ↦ (t : ℝ) ^ 2 / 2 :=
+    .time [0] (fun t _ ↦ (t : ℝ)) _ (isMultipleItoIntegral_one_zero_iff.2 .rfl)
+      (.of_forall fun _ T ↦ memLp_one_iff_integrable.1
+        (NNReal.continuous_coe.memLp_timeMeasure 1 T))
+      (.of_forall fun _ t ↦ by simp [integral_coe_timeMeasure t fun r ↦ r])
+  rw [isMultipleItoIntegral_iff_indist (fun j hj ↦ by simp at hj) hI]
+  exact ⟨.symm, .symm⟩
+
 /-- The single Itô integral of `1` against `W j` is `I_(j)[1] t = W j t`. -/
 theorem isMultipleItoIntegral_one_succ_iff (hW : IsFilteredPreBrownianReal ℱ (W j) P)
     (hcont : ∀ᵐ ω ∂P, Continuous (W j · ω)) :
@@ -271,5 +301,125 @@ theorem exists_isMultipleItoIntegral
         (hW j hj).exists_isItoIntegral_of_isStronglyProgressive (hWc j hj) hKprog
           (hKc.mono fun ω hω T ↦ hω.memLp_timeMeasure 2 T)
       exact ⟨I, .noise α j K H I hK (fun T ↦ (hH T).symm) hI, hIprog, hI.ae_continuous⟩
+
+/-! ### Square integrability and mean zero -/
+
+/-- A process that is jointly almost everywhere strongly measurable on `(0, T] × Ω` and whose
+second moments at the times `t ≤ T` are bounded by a common finite constant is square integrable on
+`(0, T] × Ω`. -/
+private theorem memLp_uncurry_timeMeasure_of_lintegral_le [SFinite P] {X : ℝ≥0 → Ω → ℝ}
+    {T : ℝ≥0} (hX : AEStronglyMeasurable (Function.uncurry X) ((timeMeasure T).prod P))
+    {C : ℝ≥0∞} (hC : C ≠ ∞) (h : ∀ t ≤ T, ∫⁻ ω, ‖X t ω‖ₑ ^ 2 ∂P ≤ C) :
+    MemLp (Function.uncurry X) 2 ((timeMeasure T).prod P) := by
+  refine hX.memLp_two_iff_lintegral_enorm_sq_lt_top.2 ?_
+  rw [lintegral_prod _ (hX.eNorm.pow_const 2)]
+  calc ∫⁻ t, ∫⁻ ω, ‖X t ω‖ₑ ^ 2 ∂P ∂timeMeasure T
+      ≤ ∫⁻ _, C ∂timeMeasure T :=
+        lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ h t ht.2)
+    _ < ∞ := by
+      rw [lintegral_const, timeMeasure_univ]
+      exact ENNReal.mul_lt_top hC.lt_top ENNReal.coe_lt_top
+
+/-- **Square integrability of multiple Itô integrals.** Let `W j` be a pre-Brownian motion
+relative to the filtration for every `j` whose component `j.succ` occurs in `α`. If the integrand
+`g` is square integrable on `(0, T] × Ω` for every horizon `T`, then so is every multiple Itô
+integral of `g` for `α`. -/
+theorem IsMultipleItoIntegral.memLp_uncurry [SFinite P]
+    (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
+    (hg : ∀ T, MemLp (Function.uncurry g) 2 ((timeMeasure T).prod P))
+    (hJ : IsMultipleItoIntegral ℱ P W g α J) (T : ℝ≥0) :
+    MemLp (Function.uncurry J) 2 ((timeMeasure T).prod P) := by
+  induction hJ generalizing T with
+  | nil J hJ => exact (hg T).ae_eq (hJ.uncurry_ae_eq_prod _).symm
+  | time α K J hK hint hJ ih =>
+    have hK₂ := ih fun j hj ↦ hW j (by simp [hj])
+    have hJc : ∀ᵐ ω ∂P, Continuous (J · ω) :=
+      (IsMultipleItoIntegral.time α K J hK hint hJ).ae_continuous_of_ne_nil (by simp)
+    -- each `J t` is the time integral of `K` over `(0, t]`, a measurable function of `ω`
+    have hJm (t : ℝ≥0) : AEStronglyMeasurable (J t) P :=
+      ((hK₂ t).aestronglyMeasurable.prod_swap.integral_prod_right').congr
+        (hJ.mono fun ω h ↦ (h t).symm)
+    have hfin : ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P ≠ ∞ :=
+      ((hK₂ T).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 (hK₂ T)).ne
+    refine memLp_uncurry_timeMeasure_of_lintegral_le
+      (aestronglyMeasurable_uncurry_of_ae_continuous hJm hJc _)
+      (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := T)) hfin) fun t ht ↦ ?_
+    -- the Cauchy–Schwarz inequality in time
+    calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
+          lintegral_congr_ae (hJ.mono fun ω h ↦ by simp only [h t])
+      _ ≤ ∫⁻ ω, T * ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure T ∂P := by
+          refine lintegral_mono fun ω ↦ ?_
+          have h := TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero
+            (μ := timeMeasure t) (S := Set.univ) (g := (K · ω)) (by simp)
+          rw [Measure.restrict_univ, timeMeasure_univ] at h
+          exact h.trans (mul_le_mul' (by exact_mod_cast ht)
+            (lintegral_mono' (timeMeasure_mono ht) le_rfl))
+      _ = T * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P := by
+          rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
+            lintegral_prod_symm (fun p : ℝ≥0 × Ω ↦ ‖K p.1 p.2‖ₑ ^ 2)
+              ((hK₂ T).aestronglyMeasurable.eNorm.pow_const 2)]
+  | noise α j K H J _ hH hJ ih =>
+    have hWj := hW j (by simp)
+    have hH₂ : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=
+      (ih (fun j hj ↦ hW j (by simp [hj])) T).ae_eq (hH T)
+    -- the Itô isometry bounds the second moments by the energy of `H` on `(0, T]`
+    refine memLp_uncurry_timeMeasure_of_lintegral_le
+      (aestronglyMeasurable_uncurry_of_ae_continuous
+        (hJ.aestronglyMeasurable hWj.adapted) hJ.ae_continuous _)
+      (hH₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hH₂).ne fun t ht ↦ ?_
+    exact (hJ.lintegral_eNorm_sq_le hWj t).trans
+      (lintegral_mono' (Measure.prod_mono (timeMeasure_mono ht) le_rfl) le_rfl)
+
+/-- A multi-index with a nonzero component integrates against some pre-Brownian motion, so the
+underlying measure is a probability measure. -/
+private theorem isProbabilityMeasure_of_exists_ne_zero
+    (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P) (hα : ∃ k ∈ α, k ≠ 0) :
+    IsProbabilityMeasure P := by
+  obtain ⟨k, hk, hk0⟩ := hα
+  obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hk0
+  exact ((hW j hk).hasLaw_eval 0).isProbabilityMeasure
+
+/-- **Multiple Itô integrals have mean zero** (Kloeden–Platen, Lemma 5.7.1). Let `W j` be a
+pre-Brownian motion relative to the filtration for every `j` whose component `j.succ` occurs in
+`α`, and let the integrand `g` be square integrable on `(0, T] × Ω` for every horizon `T`. If `α`
+has a nonzero component, that is, at least one Itô integration, then every multiple Itô integral
+of `g` for `α` has mean zero at every time. -/
+theorem integral_isMultipleItoIntegral_eq_zero
+    (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
+    (hg : ∀ T, MemLp (Function.uncurry g) 2 ((timeMeasure T).prod P))
+    (hα : ∃ k ∈ α, k ≠ 0) (hJ : IsMultipleItoIntegral ℱ P W g α J) (t : ℝ≥0) :
+    ∫ ω, J t ω ∂P = 0 := by
+  have := isProbabilityMeasure_of_exists_ne_zero hW hα
+  induction hJ generalizing t with
+  | nil => simp at hα
+  | time α K J hK _ hJ ih =>
+    have hW' (j : Fin m) (hj : j.succ ∈ α) := hW j (by simp [hj])
+    -- by Fubini, the mean of `∫_(0,t] K s ds` is the time integral of the means of `K s`
+    rw [integral_congr_ae (hJ.mono fun ω h ↦ h t),
+      ← integral_integral_swap ((hK.memLp_uncurry hW' hg t).integrable one_le_two)]
+    obtain ⟨k, hk, hk0⟩ := hα
+    have hkα : k ∈ α := by simpa [hk0] using hk
+    simp [ih hW' ⟨k, hkα, hk0⟩]
+  | noise α j K H J hK hH hJ =>
+    have hH₂ (T : ℝ≥0) : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=
+      (hK.memLp_uncurry (fun j hj ↦ hW j (by simp [hj])) hg T).ae_eq (hH T)
+    have hHB : BrownianIntegrable ℱ P H := ⟨hJ.isStronglyPredictable, fun T ↦ by
+      simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def]
+        using hH₂ T⟩
+    exact IsItoIntegral.integral_eq_zero (hW j (by simp)) hHB hJ t
+
+/-- **Multiple Itô integrals of bounded integrands have mean zero** (Kloeden–Platen,
+Lemma 5.7.1). If `g` is bounded and strongly progressive, `W j` is a pre-Brownian motion relative
+to the filtration for every `j` whose component `j.succ` occurs in `α`, and `α` has a nonzero
+component, then every multiple Itô integral of `g` for `α` has mean zero at every time. -/
+theorem integral_isMultipleItoIntegral_eq_zero_of_abs_le
+    (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
+    (hg : IsStronglyProgressive ℱ g) {C : ℝ} (hgC : ∀ t ω, |g t ω| ≤ C)
+    (hα : ∃ k ∈ α, k ≠ 0) (hJ : IsMultipleItoIntegral ℱ P W g α J) (t : ℝ≥0) :
+    ∫ ω, J t ω ∂P = 0 := by
+  have := isProbabilityMeasure_of_exists_ne_zero hW hα
+  refine integral_isMultipleItoIntegral_eq_zero hW (fun T ↦ ?_) hα hJ t
+  exact .of_bound (IsStronglyProgressive.stronglyMeasurable_uncurry hg).aestronglyMeasurable C
+    (.of_forall fun ⟨s, ω⟩ ↦ by simpa using hgC s ω)
 
 end TauCeti.Probability
