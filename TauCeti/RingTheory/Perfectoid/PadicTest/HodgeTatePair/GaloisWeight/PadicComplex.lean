@@ -65,7 +65,8 @@ theorem fontaineThickeningMap_galoisEquiv_comp_comp (hf : ∀ e, g (j (f e)) = j
 include hρ in
 /-- An element `t : k` with image `χ(g⁻¹)` in `PadicAlgCl p` has the inverse of `χ(g)` as image in
 `𝓞_ℂ_[p][1/p]`. -/
-theorem algebraMap_fontaineTheta_cyclotomicCharacter_mul_fontaineThickeningProj {t : k}
+theorem algebraMap_fontaineTheta_padicIntHom_cyclotomicCharacter_mul_fontaineThickeningProj_eq_one
+    {t : k}
     (ht : j t = algebraMap ℚ_[p] (PadicAlgCl p)
       (cyclotomicCharacter (PadicAlgCl p) p (g⁻¹).toRingEquiv : ℤ_[p])) :
     algebraMap 𝓞_ℂ_[p] _ (fontaineTheta 𝓞_ℂ_[p] p (TauCeti.WittVector.padicIntHom p _
@@ -75,7 +76,8 @@ theorem algebraMap_fontaineTheta_cyclotomicCharacter_mul_fontaineThickeningProj 
     fontaineThetaBDeRhamPlus_toBDeRhamPlus,
     _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap (x := (Units.val
       (cyclotomicCharacter (PadicAlgCl p) p (g⁻¹).toRingEquiv))), ← map_mul,
-    fontaineTheta_padicIntHom_cyclotomicCharacter_mul, map_one]
+    fontaineTheta_padicIntHom_cyclotomicCharacter_mul_integralCoefficientMap_inv_eq_one,
+    map_one]
 
 variable (N : CommAlgCat.{0} E ⥤ AddCommGrpCat.{0})
   [HasExt.{t₁} (TauCeti.CommAlgCat.HodgePair.{0} E ⥤ AddCommGrpCat.{0})]
@@ -121,6 +123,8 @@ theorem restrictToPairs_twist_galoisEquiv_eq_smul {ε : PreTilt 𝓞_ℂ_[p] p}
   restrictToPairs_twist_eq_smul _ _ (galoisEquiv g).toRingHom
     (map_xi_mul_frobeniusEquiv_symm_mu_sub_mem_ker_fontaineTheta_sq hε g) ρ f
     (fontaineThickeningMap_galoisEquiv_comp_comp hρ g hf)
-    (algebraMap_fontaineTheta_cyclotomicCharacter_mul_fontaineThickeningProj hρ g ht) N h q n x ζ hζ
+    (algebraMap_fontaineTheta_padicIntHom_cyclotomicCharacter_mul_fontaineThickeningProj_eq_one
+      hρ g ht)
+    N h q n x ζ hζ
 
 end TauCeti.PadicTest.HodgeTatePair

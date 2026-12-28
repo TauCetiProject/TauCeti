@@ -319,27 +319,41 @@ theorem contractionCocycle_totalExtClass_pow_comp_mk₀_twistFunctor
 itself: the abelian group `T = S[1/p]` does not change. -/
 noncomputable def twistGenericAddCommGrpIso (g : R →+* R) :
     twistFunctor (p := p) g ⋙ genericAddCommGrp p R ≅ genericAddCommGrp p R :=
-  -- `twist_genericRing` is definitional, so `Iso.refl _` gives the component isomorphisms.
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {P Q} f ↦ by
-    refine AddCommGrpCat.ext fun x ↦ ?_
-    have h := genericAddCommGrp_map_apply p R (twistHom g f) x
-    rw [twistHom_testHom] at h
-    exact h.trans <| (RingHom.congr_fun (PadicTest.genericRingMap_twistHom g f.testHom) x).trans
-      (genericAddCommGrp_map_apply p R f x).symm
+  Functor.isoWhiskerRight (twistForgetTestIso g) (PadicTest.genericAddCommGrp p R) ≪≫
+    Functor.isoWhiskerLeft (forgetTest p R) (PadicTest.twistGenericAddCommGrpIso g)
+
+/-- On components, `twistGenericAddCommGrpIso` is the isomorphism of the underlying test. -/
+theorem twistGenericAddCommGrpIso_hom_app (g : R →+* R) (P : HodgeTatePair p R) :
+    (twistGenericAddCommGrpIso (p := p) g).hom.app P =
+      (PadicTest.twistGenericAddCommGrpIso g).hom.app P.test :=
+  -- the first factor is by definition the image of the identity of `P.test.twist g`
+  (congrArg (· ≫ (PadicTest.twistGenericAddCommGrpIso g).hom.app P.test)
+    ((PadicTest.genericAddCommGrp p R).map_id (P.test.twist g))).trans (Category.id_comp _)
+
+/-- On components, the inverse of `twistGenericAddCommGrpIso` is that of the isomorphism of the
+underlying test. -/
+theorem twistGenericAddCommGrpIso_inv_app (g : R →+* R) (P : HodgeTatePair p R) :
+    (twistGenericAddCommGrpIso (p := p) g).inv.app P =
+      (PadicTest.twistGenericAddCommGrpIso g).inv.app P.test :=
+  -- the second factor is by definition the image of the identity of `P.test.twist g`
+  (congrArg ((PadicTest.twistGenericAddCommGrpIso g).inv.app P.test ≫ ·)
+    ((PadicTest.genericAddCommGrp p R).map_id (P.test.twist g))).trans (Category.comp_id _)
 
 @[simp]
 theorem twistGenericAddCommGrpIso_hom_app_apply (g : R →+* R) (P : HodgeTatePair p R)
     (x : P.GenericRing) :
     ConcreteCategory.hom (X := (genericAddCommGrp p R).obj (P.twist g))
         ((twistGenericAddCommGrpIso (p := p) g).hom.app P) x = x :=
-  (rfl)
+  (ConcreteCategory.congr_hom (twistGenericAddCommGrpIso_hom_app g P) x).trans
+    (PadicTest.twistGenericAddCommGrpIso_hom_app_apply g P.test x)
 
 @[simp]
 theorem twistGenericAddCommGrpIso_inv_app_apply (g : R →+* R) (P : HodgeTatePair p R)
     (x : P.GenericRing) :
     ConcreteCategory.hom (Y := (genericAddCommGrp p R).obj (P.twist g))
         ((twistGenericAddCommGrpIso (p := p) g).inv.app P) x = x :=
-  (rfl)
+  (ConcreteCategory.congr_hom (twistGenericAddCommGrpIso_inv_app g P) x).trans
+    (PadicTest.twistGenericAddCommGrpIso_inv_app_apply g P.test x)
 
 /-- The degree-zero projection `⋀_T M → T` does not change under twisting. -/
 theorem twistExteriorAlgIso_inv_comp_whiskerLeft_exteriorProj (g : R →+* R) :

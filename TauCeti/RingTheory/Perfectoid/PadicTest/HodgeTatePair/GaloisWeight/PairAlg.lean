@@ -123,6 +123,7 @@ def toHodgePairTwist :
       exact h.symm
 
 /-- `toHodgePairTwist` is the identity on `T`. -/
+@[simp]
 theorem toHodgePairTwist_app_alg_apply (P : HodgeTatePair p R) (x : P.GenericRing) :
     DFunLike.coe
       (F := CommAlgCat.restrictScalarsObj f ((toHodgePair p R ψ).obj P).baseAlg →ₐ[E]
@@ -131,12 +132,14 @@ theorem toHodgePairTwist_app_alg_apply (P : HodgeTatePair p R) (x : P.GenericRin
   twistGenericAlgFunctorIso_inv_app_apply ψ f g hg P.test x
 
 /-- `toHodgePairTwist` is the identity on `M`. -/
+-- not `simp`: `twistFunctor_obj` rewrites the types in the left-hand side
 theorem toHodgePairTwist_app_mod_apply (P : HodgeTatePair p R)
     (m : ULift.{u} (Fin P.rank) → P.GenericRing) :
     ((toHodgePairTwist ψ f g hg).app P).mod m = m :=
   (rfl)
 
 /-- On `⋀_T M`, `toHodgePairTwist` induces the inverse of `twistExteriorAlgIso g`. -/
+@[reassoc]
 theorem whiskerRight_toHodgePairTwist_comp_toHodgePairExteriorHom :
     Functor.whiskerRight (toHodgePairTwist ψ f g hg)
           TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp ≫
@@ -152,7 +155,7 @@ theorem whiskerRight_toHodgePairTwist_comp_toHodgePairExteriorHom :
       ((toHodgePairTwist ψ f g hg).app P) y = y :=
     -- the order that `toHodgePair` puts on `ULift (Fin r)`
     letI : LinearOrder (ULift.{u} (Fin P.rank)) := ((toHodgePair p R ψ).obj P).linearOrderIndex
-    TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_of_eq_id
+    TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_apply_eq_self
       (R := P.GenericRing) (ι := ULift.{u} (Fin P.rank)) ((toHodgePairTwist ψ f g hg).app P)
       (toHodgePairTwist_app_alg_apply ψ f g hg P) (toHodgePairTwist_app_mod_apply ψ f g hg P) y
   let e : (ULift.{u} (Fin P.rank) → P.GenericRing) →ₗ[P.GenericRing] P.FreeModule :=
@@ -205,13 +208,12 @@ theorem whiskerRight_toHodgePairScaleTwist_comp_toHodgePairExteriorHom (t : k) :
     refine NatTrans.ext <| funext fun P ↦ ?_
     exact f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom.naturality
       ((TauCeti.CommAlgCat.HodgePair.scaleEnd t).app ((toHodgePair p R ψ).obj P))
-  rw [toHodgePairScaleTwist, Functor.whiskerRight_comp, Category.assoc,
-    whiskerRight_toHodgePairTwist_comp_toHodgePairExteriorHom, Category.assoc, ← Category.assoc,
-    hnat, Category.assoc, ← Category.assoc ((toHodgePair p R ψ).whiskerLeft
-      (Functor.whiskerRight _ _)),
-    whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom, Category.assoc, Category.assoc]
+  simp only [toHodgePairScaleTwist, Functor.whiskerRight_comp, Category.assoc,
+    whiskerRight_toHodgePairTwist_comp_toHodgePairExteriorHom, reassoc_of% hnat,
+    whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom_assoc]
 
 /-- `toHodgePairScaleTwist` is the identity on `T`. -/
+@[simp]
 theorem toHodgePairScaleTwist_app_alg_apply (t : k) (P : HodgeTatePair p R) (x : P.GenericRing) :
     DFunLike.coe
       (F := CommAlgCat.restrictScalarsObj f ((toHodgePair p R ψ).obj P).baseAlg →ₐ[E]
@@ -224,6 +226,7 @@ theorem toHodgePairScaleTwist_app_alg_apply (t : k) (P : HodgeTatePair p R) (x :
   exact (congrArg _ h).trans (toHodgePairTwist_app_alg_apply ψ f g hg P x)
 
 /-- `toHodgePairScaleTwist` is the multiplication by the image of `t` on `M`. -/
+-- not `simp`: `twistFunctor_obj` rewrites the types in the left-hand side
 theorem toHodgePairScaleTwist_app_mod_apply (t : k) (P : HodgeTatePair p R)
     (m : ULift.{u} (Fin P.rank) → P.GenericRing) :
     ((toHodgePairScaleTwist ψ f g hg t).app P).mod m = genericScalar ψ t P • m := by
@@ -232,6 +235,7 @@ theorem toHodgePairScaleTwist_app_mod_apply (t : k) (P : HodgeTatePair p R)
   exact TauCeti.CommAlgCat.HodgePair.scaleEnd_app_mod_apply t ((toHodgePair p R ψ).obj P) m
 
 /-- On `T ⊕ M`, `toHodgePairScaleTwist` is `(s, m) ↦ (s, t • m)`. -/
+@[simp]
 theorem sqZeroExt_map_toHodgePairScaleTwist_app_apply (t : k) (P : HodgeTatePair p R)
     (z : P.SqZeroRing) :
     DFunLike.coe
@@ -269,6 +273,7 @@ def pairRingScaleTwist (g : R →+* R) (P : HodgeTatePair p R) (a : P.GenericRin
           (TrivSqZeroExt.fst_map (N := ULift.{u} (Fin P.rank) → P.GenericRing) _ x.val.2).symm
 
 /-- `pairRingScaleTwist g P a` is the identity on `B_S`. -/
+-- not `simp`, like the two lemmas below: `twist_test` rewrites the types in the left-hand side
 theorem pairRingScaleTwist_apply_val_fst (g : R →+* R) (P : HodgeTatePair p R) (a : P.GenericRing)
     (x : P.pairRing) : (pairRingScaleTwist g P a x).val.1 = x.val.1 :=
   (rfl)
@@ -330,7 +335,7 @@ variable [Perfectoid.IsIntegralPerfectoid p R] {ξ τ : WittVector p (PreTilt R 
 include hg in
 /-- **Naturality of `(b, (s, m)) ↦ (b, (s, t • m))`.** If `g(ξτ) ≡ a·ξτ` modulo `(ker θ_R)²`, the
 maps `pairRingScaleTwist g P t` for a scalar `t` of `R[1/p]` with `θ_R(a)·t = 1` are natural in the
-pair, since `ι_{gS}(t·s) = ι_S(s)` by `thickeningι_twist`. -/
+pair. -/
 theorem pairRingScaleTwist_pairRingMap {t : Localization.Away (p : R)}
     (ht : algebraMap R _ (fontaineTheta R p a) * t = 1) {P Q : HodgeTatePair p R} (φ : P ⟶ Q)
     (x : P.pairRing) :
@@ -465,6 +470,7 @@ def pairAlgScaleTwist :
     (pairRingScaleTwist_pairRingMap hker hτ g hg ht φ)
 
 /-- On elements, `pairAlgScaleTwist` is `pairRingScaleTwist`. -/
+@[simp]
 theorem pairAlgScaleTwist_app_apply (P : HodgeTatePair p R) (x : P.pairRing) :
     DFunLike.coe
       (F := CommAlgCat.restrictScalarsObj f ((pairAlg hker hτ ρ).obj P) →ₐ[E]
@@ -502,10 +508,17 @@ theorem pairAlgScaleTwist_app_comp_pairAlgToSqZero_app (P : HodgeTatePair p R) :
   refine Eq.trans ?_ (sqZeroExt_map_toHodgePairScaleTwist_app_apply _ f g
     (awayNatCastMap_comp_fontaineThickeningProj_comp g ρ f hf) t P x.val.2).symm
   rw [genericScalar_def]
+  -- the components of `(s, m)`, stated over `P`, whose rings are by definition those of `P.twist g`
+  have hfst (s : P.GenericRing) (m : ULift.{u} (Fin P.rank) → P.GenericRing) :
+      (inl s + inr m : P.SqZeroRing).fst = s := by
+    rw [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr, add_zero]
+  have hsnd (s : P.GenericRing) (m : ULift.{u} (Fin P.rank) → P.GenericRing) :
+      (inl s + inr m : P.SqZeroRing).snd = m := by
+    rw [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add]
   refine TrivSqZeroExt.ext ((fst_pairRingScaleTwist_apply_val_snd g P _ x).trans ?_)
     ((snd_pairRingScaleTwist_apply_val_snd g P _ x).trans ?_)
-  · exact (add_zero x.val.2.fst).symm
-  · exact (zero_add (M := ULift.{u} (Fin P.rank) → P.GenericRing) _).symm
+  · exact (hfst _ _).symm
+  · exact (hsnd _ _).symm
 
 end Map
 

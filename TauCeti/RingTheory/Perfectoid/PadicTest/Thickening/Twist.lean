@@ -52,11 +52,13 @@ namespace TauCeti.PadicTest
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (c : PadicTest p R)
 
 /-- The projection `B_S → T` does not change under twisting. -/
+@[simp]
 theorem thickeningProj_twist (g : R →+* R) : (c.twist g).thickeningProj = c.thickeningProj :=
   (c.twist g).thickeningProj_def.trans c.thickeningProj_def.symm
 
 variable {c} in
 /-- Twisting a map of tests does not change the map of thickenings. -/
+@[simp]
 theorem thickeningMap_twistHom {d : PadicTest p R} (g : R →+* R) (f : c ⟶ d) :
     thickeningMap (c := c.twist g) (d := d.twist g) (twistHom g f) = thickeningMap f :=
   (thickeningMap_def (c := c.twist g) (d := d.twist g) (twistHom g f)).trans <|

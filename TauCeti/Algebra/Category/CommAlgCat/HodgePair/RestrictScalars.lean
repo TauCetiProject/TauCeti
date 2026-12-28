@@ -36,8 +36,8 @@ exterior algebra functor (`f.hodgePairRestrictScalarsExteriorAlgIso`, forgetting
 * `RingHom.whiskerLeft_hodgePairRestrictScalars_exteriorAction` and
   `RingHom.whiskerRight_scaleEnd_hodgePairRestrictScalars`: compatibility with `exteriorAction` and
   `scaleEnd`.
-* `TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_of_eq_id`: a map of Hodge pairs that is the
-  identity on both components induces the identity on `exteriorAddCommGrp`.
+* `TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp_map_apply_eq_self`: a map of Hodge pairs that is
+  the identity on both components induces the identity on `exteriorAddCommGrp`.
 
 ## Provenance
 
@@ -81,7 +81,7 @@ private noncomputable def isoOfBaseAlgIso {k : Type u} [CommRing k]
 
 /-- If a morphism of Hodge pairs on the same underlying ring and index set acts as the identity on
 both components, then `exteriorAddCommGrp.map` acts as the identity. -/
-theorem exteriorAddCommGrp_map_of_eq_id {k : Type u} [CommRing k]
+theorem exteriorAddCommGrp_map_apply_eq_self {k : Type u} [CommRing k]
     {R : Type u} [CommRing R] {alg₁ alg₂ : Algebra k R}
     {ι : Type u} [Fintype ι] [LinearOrder ι]
     (φ : ({ baseAlg := @_root_.CommAlgCat.of k _ R _ alg₁, Index := ι } : HodgePair.{u} k) ⟶
@@ -384,7 +384,7 @@ theorem whiskerRight_hodgePairRestrictScalarsComp_exteriorAddCommGrp {L : Type u
   rw [hodgePairRestrictScalarsExteriorAddCommGrpIso_hom_app_apply,
     hodgePairRestrictScalarsExteriorAddCommGrpIso_hom_app_apply,
     hodgePairRestrictScalarsExteriorAddCommGrpIso_hom_app_apply]
-  exact HodgePair.exteriorAddCommGrp_map_of_eq_id
+  exact HodgePair.exteriorAddCommGrp_map_apply_eq_self
     ((f.hodgePairRestrictScalarsComp g gf hgf).inv.app X)
     (f.commAlgCatRestrictScalarsComp_inv_app_hom_apply g gf hgf X.baseAlg)
     (f.hodgePairRestrictScalarsComp_inv_app_mod_apply g gf hgf X) y
@@ -461,7 +461,7 @@ theorem whiskerRight_hodgePairRestrictScalarsId_exteriorAddCommGrp (f : k →+* 
   refine NatTrans.ext (funext fun X ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun y ↦ ?_))
   simp only [Functor.whiskerRight_app]
   rw [hodgePairRestrictScalarsExteriorAddCommGrpIso_hom_app_apply]
-  exact HodgePair.exteriorAddCommGrp_map_of_eq_id ((f.hodgePairRestrictScalarsId hf).hom.app X)
+  exact HodgePair.exteriorAddCommGrp_map_apply_eq_self ((f.hodgePairRestrictScalarsId hf).hom.app X)
     (f.commAlgCatRestrictScalarsId_hom_app_hom_apply hf X.baseAlg)
     (f.hodgePairRestrictScalarsId_hom_app_mod_apply hf X) y
 

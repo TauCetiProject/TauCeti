@@ -53,7 +53,8 @@ theorem thickeningι_eq_thickeningι_twist_galoisEquiv (c : PadicTest p 𝓞_ℂ
           (cyclotomicCharacter (PadicAlgCl p) p (g⁻¹).toRingEquiv))) * t) := by
   rw [thickeningι_twist c _ _ _ _
       (map_xi_mul_frobeniusEquiv_symm_mu_sub_mem_ker_fontaineTheta_sq hε g), ← mul_assoc,
-    ← map_mul, ← map_mul, fontaineTheta_padicIntHom_cyclotomicCharacter_mul, map_one, map_one,
-    one_mul]
+    ← map_mul, ← map_mul,
+    fontaineTheta_padicIntHom_cyclotomicCharacter_mul_integralCoefficientMap_inv_eq_one,
+    map_one, map_one, one_mul]
 
 end TauCeti.PadicTest

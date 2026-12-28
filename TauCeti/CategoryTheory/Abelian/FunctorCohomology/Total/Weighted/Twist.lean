@@ -112,9 +112,7 @@ theorem totalExtComparison_weightedExtComparison_twist (α : N' ⟶ φ ⋙ N)
 under `totalExtComparison ψ γ δ` as `weightedExtComparison φ β κ π α h q x`, and `(T_D, γ_G, τ_M)`
 lifts along `e : ψ ⋙ T_D ⟶ T' ⋙ ψ` to a twist `(T', γ_S, τ_N')` scaling `weightedExtComparison`
 by `t_S` and `m_S ^ h`, then pulling `ξ` back along `(T_D, γ_G, τ_M)` has the same image under
-`totalExtComparison ψ γ δ` as scaling `totalExtComparison ψ γ δ ξ` by `t_S` and `m_S ^ h`. The
-lifting conditions `hγ` and `hδ` are stated on components, where they do not compare the functors
-`ψ ⋙ T_D ⋙ M` and `(ψ ⋙ T_D) ⋙ M`. -/
+`totalExtComparison ψ γ δ` as scaling `totalExtComparison ψ γ δ ξ` by `t_S` and `m_S ^ h`. -/
 theorem totalExtComparison_twist_eq_of_weightedExtComparison_eq
     {D : Type u''} [Category.{v''} D] [HasExt.{t''} (D ⥤ AddCommGrpCat.{w})]
     {G M : D ⥤ AddCommGrpCat.{w}} (α : N' ⟶ φ ⋙ N)
@@ -122,6 +120,8 @@ theorem totalExtComparison_twist_eq_of_weightedExtComparison_eq
     (T_D : D ⥤ D) (γ_G : T_D ⋙ G ⟶ G) (τ_M : M ⟶ T_D ⋙ M)
     (T' : C' ⥤ C') (γ_S : T' ⋙ S ⟶ S) (τ_N' : N' ⟶ T' ⋙ N')
     (e : ψ ⋙ T_D ⟶ T' ⋙ ψ)
+    -- `hγ` and `hδ` are stated on components, so that using them does not compare the functors
+    -- `ψ ⋙ T_D ⋙ M` and `(ψ ⋙ T_D) ⋙ M`, which is slow
     (hγ : ∀ c, G.map (e.app c) ≫ γ.app (T'.obj c) ≫ γ_S.app c =
       γ_G.app (ψ.obj c) ≫ γ.app c)
     (hδ : ∀ c, δ.app c ≫ τ_M.app (ψ.obj c) ≫ M.map (e.app c) =

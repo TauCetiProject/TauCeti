@@ -61,13 +61,6 @@ variable {t : k}
   (ht : algebraMap R _ (fontaineTheta R p a) * fontaineThickeningProj R p 2 two_ne_zero (ρ t) = 1)
   (N : CommAlgCat.{u} E ⥤ AddCommGrpCat.{u})
 
-/-- A functor carries a commutative square to a commutative square, up to an identity. -/
-private theorem map_comp_map_comp_eq {A B : Type*} [Category* A] [Category* B] (N : A ⥤ B)
-    {W X X' Y : A} {r : W ⟶ X} {s : X ⟶ Y} {r' : W ⟶ X'} {s' : X' ⟶ Y} (h : r ≫ s = r' ≫ s')
-    {e : N.obj Y ⟶ N.obj Y} (he : e = 𝟙 _) :
-    N.map r ≫ N.map s ≫ e = N.map r' ≫ N.map s' := by
-  rw [he, Category.comp_id, ← N.map_comp, h, N.map_comp]
-
 /-- `N` of the projections `B_{S,M} → T`, compared with their twists. -/
 private theorem whiskerRight_pairAlgToGeneric_app_comp_twist (P : HodgeTatePair p R) :
     (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ) (CommAlgCat.restrictScalars f ⋙ N)).app P ≫
@@ -79,7 +72,7 @@ private theorem whiskerRight_pairAlgToGeneric_app_comp_twist (P : HodgeTatePair 
       (Functor.whiskerRight (pairAlgScaleTwist hker hτ g hg ρ f hf ht) N).app P ≫
         (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ)
           (CommAlgCat.restrictScalars f ⋙ N)).app (P.twist g) :=
-  map_comp_map_comp_eq N
+  N.map_comp_map_comp_eq
     (pairAlgScaleTwist_app_comp_pairAlgToGeneric_app hker hτ g hg ρ f hf ht P).symm <|
       (congrArg _ (twistForgetTestIso_inv_app g P)).trans (CategoryTheory.Functor.map_id _ _)
 
@@ -163,11 +156,10 @@ theorem restrictToPairs_twist_eq_smul (h q n : ℕ) (x : N.HodgeCohomology.{t₁
     rw [ExtWithAction.toExt_smul, TotalExt.mk₀_pow, _root_.map_pow]
     exact TotalExt.comp_of_of _ _ (add_zero n)
   · intro P
-    refine AddCommGrpCat.ext fun (y : P.GenericRing) ↦ ?_
-    refine (twistGenericAddCommGrpIso_hom_app_apply g P _).trans ?_
-    refine Eq.trans ?_ (PadicTest.twistGenericAddCommGrpIso_hom_app_apply g P.test y).symm
-    exact ConcreteCategory.congr_hom ((congrArg (PadicTest.genericAddCommGrp p R).map
-      (twistForgetTestIso_inv_app g P)).trans (CategoryTheory.Functor.map_id _ _)) y
+    rw [twistForgetTestIso_inv_app, twistGenericAddCommGrpIso_hom_app, NatTrans.id_app,
+      NatTrans.id_app]
+    refine (congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans ?_
+    exact (Category.id_comp _).trans <| (Category.id_comp _).trans (Category.comp_id _).symm
   · refine NatTrans.ext <| funext fun P ↦ AddCommGrpCat.ext fun (y : P.GenericRing) ↦ ?_
     refine (genericAction_app_apply P.test ψ t y).trans ?_
     exact (congrArg (· * y) (genericScalar_def ψ t P)).symm.trans
