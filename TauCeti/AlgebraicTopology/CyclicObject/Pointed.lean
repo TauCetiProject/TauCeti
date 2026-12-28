@@ -222,7 +222,7 @@ lemma isZero_reducedCyclicHomology_of_isZero_reducedHomology {X : CyclicObject P
     (h : ∀ j : ℕ, IsZero ((SimplicialObject.reducedHomology k j).obj X.toSimplicial)) :
     IsZero ((reducedCyclicHomology k q).obj X) :=
   -- The reduced homology is that of the reduced free cyclic module by definition.
-  (MixedComplex.isZero_cyclic_homology_of_le (fun _ ↦ (X.map (reducedFree k)).isZero_mixedComplex_X)
+  (MixedComplex.isZero_cyclic_homology_of_le (fun _ ↦ (X.map (reducedFree k)).isZero_mixedComplex_X_of_neg)
     (fun _ _ ↦ isZero_mixedComplex_homology (X := X.map (reducedFree k)) fun j _ ↦ h j)
       le_rfl).of_iso (reducedCyclicHomologyObjIso k q X)
 

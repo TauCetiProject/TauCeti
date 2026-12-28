@@ -467,7 +467,7 @@ lemma mixedComplexMap_comp {X Y Z : CyclicObject C} (f : X ⟶ Y) (g : Y ⟶ Z) 
       PrecyclicObject.hochschildComplexMap_comp, extendMap_comp])
 
 /-- The mixed complex of a cyclic object vanishes in negative degrees. -/
-lemma isZero_mixedComplex_X {i : ℤ} (hi : i < 0) : IsZero (X.mixedComplex.complex.X i) :=
+lemma isZero_mixedComplex_X_of_neg {i : ℤ} (hi : i < 0) : IsZero (X.mixedComplex.complex.X i) :=
   -- The complex underlying the mixed complex is an extension by zero by definition.
   isZero_extend_embeddingDownNatDownInt_X _ hi
 
@@ -591,7 +591,7 @@ lemma isZero_mixedComplex_homology {i : ℤ} (h : ∀ j : ℕ, j = i →
     IsZero (X.mixedComplex.complex.homology i) := by
   obtain ⟨j, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
   · exact (h j rfl).of_iso (X.mixedComplexHomologyIso j)
-  · exact ShortComplex.isZero_homology_of_isZero_X₂ _ (X.isZero_mixedComplex_X hi)
+  · exact ShortComplex.isZero_homology_of_isZero_X₂ _ (X.isZero_mixedComplex_X_of_neg hi)
 
 /-- Connes' operator on the homology of the simplicial object underlying a cyclic object. -/
 noncomputable def homologyB :

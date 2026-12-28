@@ -79,11 +79,9 @@ lemma hochschildBoundary_comp_precyclicBarπ (n : ℕ) :
       precyclicBarπ R A (n + 1) ≫ (chainComplex R A).d (n + 1) n := by
   rw [← cancel_mono (chainComplexXIso R A n).hom, Category.assoc, Category.assoc, chainComplex_d]
   refine precyclicBar.hom_ext fun a ↦ ?_
-  have h : ((precyclicBar R A).hochschildBoundary n).hom (tprod R a) =
-      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • tprod R (hochschildFace i a) := by
-    simp [PrecyclicObject.hochschildBoundary_def]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [h, precyclicBarπ_tprod, ModuleCat.hom_ofHom, b_tensor]
+  rw [precyclicBar.hochschildBoundary_tprod, hochschildCoboundary_apply, precyclicBarπ_tprod,
+    ModuleCat.hom_ofHom, b_tensor]
   simp only [map_sum, map_zsmul]
   exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (precyclicBarπ_tprod _)
 
@@ -128,7 +126,6 @@ lemma cyclicBarChainMap_f (n : ℕ) : (cyclicBarChainMap R A).f n =
     (algebraCyclicBar.toPrecyclicIso R A).hom.app n ≫ precyclicBarπ R A n := (rfl)
 
 /-- On pure tensors, the quotient map is that to the normalized Hochschild chains. -/
-@[simp]
 lemma cyclicBarChainMap_f_mk {n : ℕ} (x : Fin (n + 1) → A) :
     (chainComplexXIso R A n).hom.hom
       (((cyclicBarChainMap R A).f n).hom (algebraCyclicBar.mk R (a := .mk n) x)) =
@@ -322,6 +319,29 @@ def reducedCyclicBarCyclicHomologyIso :
     (ConnesCyclicObject.toCyclicObject _ ⋙ CyclicObject.mixedComplexFunctor _ ⋙
       MixedComplex.cyclicFunctor _ ⋙ HomologicalComplex.homologyFunctor _ _ q).mapIso
         (reducedCyclicBarLinearIso k P) ≪≫ cyclicBarCyclicHomologyIso k _ q
+
+/-- The identification of the cyclic homology of `k(P)` is induced by the linear splitting, followed
+by the comparison of the cyclic bar construction with the normalized Hochschild mixed complex. -/
+lemma reducedCyclicBarCyclicHomologyIso_hom :
+    (reducedCyclicBarCyclicHomologyIso k P q).hom =
+      (CyclicObject.reducedCyclicHomologyObjIso k q _).hom ≫
+        (ConnesCyclicObject.toCyclicObject _ ⋙ CyclicObject.mixedComplexFunctor _ ⋙
+          MixedComplex.cyclicFunctor _ ⋙ HomologicalComplex.homologyFunctor _ _ q).map
+            (reducedCyclicBarLinearIso k P).hom ≫ (cyclicBarCyclicHomologyIso k _ q).hom :=
+  (rfl)
+
+/-- The inverse of the identification of the cyclic homology of `k(P)` is the inverse of the
+comparison with the normalized Hochschild mixed complex, followed by the map induced by the inverse
+of the linear splitting. -/
+lemma reducedCyclicBarCyclicHomologyIso_inv :
+    (reducedCyclicBarCyclicHomologyIso k P q).inv =
+      ((cyclicBarCyclicHomologyIso k _ q).inv ≫
+        (ConnesCyclicObject.toCyclicObject _ ⋙ CyclicObject.mixedComplexFunctor _ ⋙
+          MixedComplex.cyclicFunctor _ ⋙ HomologicalComplex.homologyFunctor _ _ q).map
+            (reducedCyclicBarLinearIso k P).inv) ≫
+              (CyclicObject.reducedCyclicHomologyObjIso k q
+                ((ConnesCyclicObject.toCyclicObject _).obj (reducedCyclicBar P))).inv :=
+  (rfl)
 
 variable {P}
 

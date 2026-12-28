@@ -219,6 +219,15 @@ theorem mem_axesCyclicWords_iff {ι : Type*} {ω : Cycle ι} :
     ω ∈ axesCyclicWords ι m ↔ ω.length = m ∧ ω.Chain (· ≠ ·) ∧ (Even ω.period ↔ Even m) :=
   Iff.rfl
 
+/-- For a word `w` with period `s` and `m = s i`, the condition on the period in `axesCyclicWords`
+is that `s` is even or `i` is odd. -/
+theorem coe_mem_axesCyclicWords_iff {ι : Type*} {w : List ι} {i : ℕ}
+    (hi : m = w.primitiveRoot.length * i) : (w : Cycle ι) ∈ axesCyclicWords ι m ↔
+      w.length = m ∧ (w : Cycle ι).Chain (· ≠ ·) ∧ (Even w.primitiveRoot.length ∨ Odd i) := by
+  have h : (Even w.primitiveRoot.length ↔ Even m) ↔ Even w.primitiveRoot.length ∨ Odd i := by
+    grind
+  rw [mem_axesCyclicWords_iff, Cycle.length_coe, Cycle.period_coe, h]
+
 /-- There are finitely many such words in a finite alphabet. -/
 instance (ι : Type*) [Finite ι] (m : ℕ) : Finite (axesCyclicWords ι m) :=
   ((List.finite_length_eq ι m).image ((↑) : List ι → Cycle ι)).subset fun ω hω ↦ by

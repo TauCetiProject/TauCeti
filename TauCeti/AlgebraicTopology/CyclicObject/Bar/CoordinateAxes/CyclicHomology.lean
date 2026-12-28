@@ -136,7 +136,7 @@ include hn hω in
 private lemma isIso_homologyMap_toCyclic_wordPartMixedComplex :
     IsIso (HomologicalComplex.homologyMap (wordPartMixedComplex k (w : Cycle ι)).toCyclic n) :=
   MixedComplex.isIso_homologyMap_toCyclic_of_isZero
-    (fun _ ↦ CyclicObject.isZero_mixedComplex_X _) fun _ _ ↦
+    (fun _ ↦ CyclicObject.isZero_mixedComplex_X_of_neg _) fun _ _ ↦
       isZero_wordPartMixedComplex_homology_of_ne k w hn hω (by omega) (by omega)
 
 /-- The reduced cyclic homology of `B(ω)` in the bottom degree is the homology of the mixed complex,
@@ -243,7 +243,7 @@ theorem isZero_reducedCyclicHomology_wordPartCyclic_of_ne (hu : IsUnit (i : k)) 
         (mixedComplexHomologyIso _ (n + 1)).hom) := h ▸ inferInstance
     exact IsIso.of_isIso_comp_right _ (mixedComplexHomologyIso _ (n + 1)).hom
   exact (MixedComplex.isZero_cyclic_homology_of_isIso_homologyB
-    (fun _ ↦ CyclicObject.isZero_mixedComplex_X _)
+    (fun _ ↦ CyclicObject.isZero_mixedComplex_X_of_neg _)
     (fun j h₀ h₁ ↦ isZero_wordPartMixedComplex_homology_of_ne k w hn hω h₀ h₁) hB' hq).of_iso
       (reducedCyclicHomologyObjIso k q _)
 
@@ -377,22 +377,16 @@ lemma wordPartToCyclicHomology_eq_zero_of_not_nontrivial [Algebra ℚ k] {q : �
   exact wordPartToCyclicHomology_comp_homologyMap_eq_zero q (φ := lift 0 (by simp))
     (fun j ↦ by rw [hbr, lift_X]; simp) hi (by simp)
 
-/-- The condition on the period of the words in `axesCyclicWords ι m`, for words of length
-`m = s i` and period `s`. -/
-private lemma even_iff_even_iff {s i m : ℕ} (hi : m = s * i) :
-    (Even s ↔ Even m) ↔ (Even s ∨ Odd i) := by
-  grind
-
 /-- A word in `axesCyclicWords ι (n + 1)` contributes a copy of `k` in degree `n`. -/
 theorem nonempty_reducedCyclicHomology_wordPartCyclic_equiv {n : ℕ} {ω : Cycle ι}
     (h : ω ∈ axesCyclicWords ι (n + 1)) :
     Nonempty ((reducedCyclicHomology k n).obj (wordPartCyclic ω) ≃ₗ[k] k) := by
   obtain ⟨w, rfl⟩ : ∃ w : List ι, (w : Cycle ι) = ω := Quotient.exists_rep ω
-  obtain ⟨hn, hω, hp⟩ := mem_axesCyclicWords_iff.1 h
-  rw [Cycle.length_coe] at hn
+  have hn : w.length = n + 1 := (Cycle.length_coe w).symm.trans (mem_axesCyclicWords_iff.1 h).1
   obtain ⟨i, hi⟩ := w.length_primitiveRoot_dvd
-  exact ⟨wordPartCyclicHomologyEquivOfEvenOrOdd k w hn hω rfl (hn.symm.trans hi)
-    ((even_iff_even_iff (hn.symm.trans hi)).1 (by rwa [← Cycle.period_coe]))⟩
+  have hi' := hn.symm.trans hi
+  obtain ⟨-, hω, hp⟩ := (coe_mem_axesCyclicWords_iff hi').1 h
+  exact ⟨wordPartCyclicHomologyEquivOfEvenOrOdd k w hn hω rfl hi' hp⟩
 
 /-- If `k` is a `ℚ`-algebra, then a word with two different letters which is not in
 `axesCyclicWords ι (n + 1)` does not contribute in degree `n`. -/
@@ -412,9 +406,8 @@ theorem isZero_reducedCyclicHomology_wordPartCyclic_of_notMem [Algebra ℚ k] {n
   · exact isZero_reducedCyclicHomology_wordPartCyclic_of_ne k w hm hc rfl (hm.symm.trans hi)
       (isUnit_natCast_of_ne_zero ℚ hi₀) hnm
   · obtain rfl : n = m := by exact_mod_cast hnm
-    have hp : ¬ (Even w.primitiveRoot.length ∨ Odd i) := fun hp ↦ h <|
-      mem_axesCyclicWords_iff.2 ⟨(Cycle.length_coe w).trans hm, hc, (Cycle.period_coe w) ▸
-        (even_iff_even_iff (hm.symm.trans hi)).2 hp⟩
+    have hp : ¬ (Even w.primitiveRoot.length ∨ Odd i) := fun hp ↦
+      h ((coe_mem_axesCyclicWords_iff (hm.symm.trans hi)).2 ⟨hm, hc, hp⟩)
     rw [not_or, Nat.not_even_iff_odd, Nat.not_odd_iff_even] at hp
     exact isZero_reducedCyclicHomology_wordPartCyclic_of_odd_of_even k w hm hc rfl
       (hm.symm.trans hi) hp.1 hp.2
