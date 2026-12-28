@@ -86,4 +86,15 @@ def toSheafHigherDirectImageObjIsoSheafHigherDirectImage (M : X.Modules) (q : �
   f.toSheafHigherDirectImageObjIsoSheafify M q ≪≫
     ((Opens.map f.base).sheafHigherDirectImageObjIsoSheafify _ _ ((toSheaf X).obj M) q).symm
 
+/-- The comparison `toSheafHigherDirectImageObjIsoSheafHigherDirectImage` is the composite of the
+identification `toSheafHigherDirectImageObjIsoSheafify` of `R^q f_* M` with the sheafification of
+`V ↦ H^q(f⁻¹ V, M)` and the inverse of the corresponding identification
+`CategoryTheory.Functor.sheafHigherDirectImageObjIsoSheafify` for abelian sheaves. -/
+lemma toSheafHigherDirectImageObjIsoSheafHigherDirectImage_eq (M : X.Modules) (q : ℕ) :
+    f.toSheafHigherDirectImageObjIsoSheafHigherDirectImage M q =
+      f.toSheafHigherDirectImageObjIsoSheafify M q ≪≫
+        ((Opens.map f.base).sheafHigherDirectImageObjIsoSheafify _ _
+          ((toSheaf X).obj M) q).symm :=
+  (rfl)
+
 end AlgebraicGeometry.Scheme.Hom

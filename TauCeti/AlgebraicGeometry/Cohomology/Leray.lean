@@ -37,9 +37,9 @@ sequence `0 ⟶ H¹(X, M) ⟶ H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` is exact
 `AlgebraicGeometry.Scheme.Hom.exact_lerayEdge_comp_cohomologyMap_lerayFiveTermMap`); for the
 structure sheaf this is the exactness on the left and in the middle of the short exact sequence of
 Stacks, Lemma 54.8.1 (0AXF). Its surjectivity on the right is proved in
-`TauCeti.AlgebraicGeometry.Morphisms.Modification.Cohomology` for `X` a modification of the
-spectrum of a Noetherian local domain of dimension at most two with an affine morphism to a
-projective spectrum.
+`TauCeti.AlgebraicGeometry.Morphisms.Modification.Cohomology` for `X` a reduced scheme that is a
+modification of the spectrum of a Noetherian local domain of dimension at most two, with an affine
+morphism to a projective spectrum.
 
 ## Main definitions
 
@@ -172,37 +172,31 @@ theorem exact_lerayEdge_one_lerayFiveTermMap :
 /-- **Exactness of `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N)` at `H⁰(X, R¹ g_* N)`.** -/
 theorem exact_lerayFiveTermMap_lerayTransgression :
     Function.Exact (g.lerayFiveTermMap N) (g.lerayTransgression N) := by
-  let e := g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1
-  have hinv (z) : Sheaf.H.map e.inv 0 (Sheaf.H.map e.hom 0 z) = z := by
-    rw [← Sheaf.H.map_comp_apply, e.hom_inv_id, Sheaf.H.map_id_apply]
-  have hhom (z) : Sheaf.H.map e.hom 0 (Sheaf.H.map e.inv 0 z) = z := by
-    rw [← Sheaf.H.map_comp_apply, e.inv_hom_id, Sheaf.H.map_id_apply]
-  intro y
-  refine (Sheaf.H.exact_lerayFiveTermMap_lerayTransgression
-    ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
-      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
-    ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
-    (TauCeti.cokernelSequence_shortExact
-      (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)))
-    (Sheaf.H.map e.hom 0 y)).trans
-    ⟨fun ⟨x, hx⟩ ↦ ⟨x, (congrArg (Sheaf.H.map e.inv 0) hx).trans (hinv y)⟩,
-      fun ⟨x, hx⟩ ↦ ⟨x, (hhom _).symm.trans (congrArg (Sheaf.H.map e.hom 0) hx)⟩⟩
+  let e := ((Sheaf.functorH _ 0).mapIso
+    (g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1)).addCommGroupIsoToAddEquiv
+  refine Function.Exact.of_ladder_addEquiv_of_exact' (AddEquiv.refl _) e (AddEquiv.refl _)
+    ?_ rfl (Sheaf.H.exact_lerayFiveTermMap_lerayTransgression
+      ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+        (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+      ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+      (TauCeti.cokernelSequence_shortExact
+        (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N))))
+  ext x
+  exact (e.apply_symm_apply _).symm
 
 /-- **Exactness of `H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N) ⟶ H²(Y, N)` at `H²(X, g_* N)`.** -/
 theorem exact_lerayTransgression_lerayEdge_two :
-    Function.Exact (g.lerayTransgression N) (g.lerayEdge N 2) := by
-  let e := g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1
-  have hhom (z) : Sheaf.H.map e.hom 0 (Sheaf.H.map e.inv 0 z) = z := by
-    rw [← Sheaf.H.map_comp_apply, e.inv_hom_id, Sheaf.H.map_id_apply]
-  intro z
-  refine (Sheaf.H.exact_lerayTransgression_lerayEdge_two
-    ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
-      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
-    ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
-    (TauCeti.cokernelSequence_shortExact
-      (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N))) z).trans
-    ⟨fun ⟨x, hx⟩ ↦ ⟨Sheaf.H.map e.inv 0 x, (congrArg _ (hhom x)).trans hx⟩,
-      fun ⟨x, hx⟩ ↦ ⟨Sheaf.H.map e.hom 0 x, hx⟩⟩
+    Function.Exact (g.lerayTransgression N) (g.lerayEdge N 2) :=
+  Function.Exact.of_ladder_addEquiv_of_exact'
+    ((Sheaf.functorH _ 0).mapIso
+      (g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1)).addCommGroupIsoToAddEquiv
+    (AddEquiv.refl _) (AddEquiv.refl _) rfl rfl
+    (Sheaf.H.exact_lerayTransgression_lerayEdge_two
+      ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+        (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+      ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+      (TauCeti.cokernelSequence_shortExact
+        (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N))))
 
 variable {g N}
 

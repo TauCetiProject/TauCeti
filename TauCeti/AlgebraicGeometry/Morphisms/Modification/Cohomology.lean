@@ -27,15 +27,15 @@ Let `X` be a normal integral scheme and `g : Y ⟶ X` a modification from a redu
 which Lipman's resolution of two-dimensional schemes rests: the first cohomology of the structure
 sheaf can only grow along modifications with reduced source of a normal surface.
 
-For a modification `p : X ⟶ Spec A` of a Noetherian local domain `A` of dimension two, the closed
-fibre has dimension at most one, so when `X` is projective over `A`, or more generally has an
-affine morphism to a projective spectrum, quasi-coherent cohomology on `X` vanishes in degrees at
-least two
+For a modification `p : X ⟶ Spec A` from a reduced scheme `X` of a Noetherian local domain `A` of
+dimension two, the closed fibre has dimension at most one, so when `X` is projective over `A`, or
+more generally has an affine morphism to a projective spectrum, quasi-coherent cohomology on `X`
+vanishes in degrees at least two
 (`IsModification.subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj`).
 The map `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` of the five-term exact sequence of the Leray spectral
 sequence of a morphism `g : X' ⟶ X` is surjective once `H²(X, g_* N) = 0`. For `X` as above
-(with an affine morphism to a projective spectrum), `g` quasi-compact and quasi-separated and `N`
-quasi-coherent, `g_* N` is quasi-coherent, so this holds
+(reduced, with an affine morphism to a projective spectrum), `g` quasi-compact and
+quasi-separated and `N` quasi-coherent, `g_* N` is quasi-coherent, so this holds
 (`IsModification.lerayFiveTermMap_surjective_of_isAffineHom_to_proj`). When moreover `X` is
 normal and integral, `g` is a modification from a reduced scheme and `N = 𝒪_{X'}`, then
 `g_* 𝒪_{X'} ≅ 𝒪_X` (`TauCeti.AlgebraicGeometry.IsModification.isContraction`), and this is the
@@ -51,11 +51,12 @@ its exactness on the left and in the middle hold for every isomorphism `𝒪_X �
   injective on the first cohomology of the structure sheaf along a modification with reduced
   source of a normal integral scheme.
 * `IsModification.subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj`: on a
-  modification of a Noetherian local domain `A` with an affine morphism to a projective spectrum,
-  quasi-coherent cohomology vanishes in every positive degree at least `dim A`.
-* `IsModification.lerayFiveTermMap_surjective_of_isAffineHom_to_proj`: on such a modification of
-  a local ring of dimension at most two, `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` is surjective for every
-  quasi-compact quasi-separated `g : X' ⟶ X` and quasi-coherent `N`.
+  modification from a reduced scheme of a Noetherian local domain `A` with an affine morphism to a
+  projective spectrum, quasi-coherent cohomology vanishes in every positive degree at least
+  `dim A`.
+* `IsModification.lerayFiveTermMap_surjective_of_isAffineHom_to_proj`: on such a modification (from
+  a reduced scheme) of a local ring of dimension at most two, `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` is
+  surjective for every quasi-compact quasi-separated `g : X' ⟶ X` and quasi-coherent `N`.
 
 ## References
 
