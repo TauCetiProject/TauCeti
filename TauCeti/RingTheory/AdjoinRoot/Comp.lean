@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
+import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 
 /-!
@@ -187,7 +189,7 @@ private theorem compAlgHom_surjective (hq : ∀ i, IsUnit (q.derivative.eval (c 
   have hc : Pairwise fun i j ↦ IsUnit (c i - c j) := fun i j hij ↦
     isUnit_of_dvd_unit (sub_dvd_eval_sub _ _ q) (hqc hij)
   -- so `φ` is surjective modulo `t`, by interpolation at the points `q(c i)`
-  have h₁ (x : AdjoinRoot g) : ∃ a y, x = φ a + φ t * y := by
+  have h₁ (x : AdjoinRoot g) : ∃ a y, x - φ a = φ t • y := by
     obtain ⟨p, rfl⟩ := mk_surjective x
     obtain ⟨a, ha⟩ := (equivPiOfPairwiseIsUnitSub hqc (Associated.refl _)).surjective
       fun i ↦ p.eval (c i)
@@ -198,22 +200,20 @@ private theorem compAlgHom_surjective (hq : ∀ i, IsUnit (q.derivative.eval (c 
           rw [dvd_iff_isRoot, IsRoot, eval_sub, eval_comp, sub_eq_zero, ← congrFun ha i,
             equivPiOfPairwiseIsUnitSub_mk]
     obtain ⟨y, hy⟩ := ht.symm.dvd.trans (map_dvd (mk g) hp)
-    exact ⟨mk f a, y, by rw [← hy, hφ, compAlgHom_mk, map_sub, add_sub_cancel]⟩
-  -- and hence surjective, since `t` is nilpotent
-  have h₂ (m : ℕ) (x : AdjoinRoot g) : ∃ a y, x = φ a + φ t ^ m * y := by
-    induction m with
-    | zero => exact ⟨0, x, by simp⟩
-    | succ m ih =>
-      obtain ⟨a, y, rfl⟩ := ih
-      obtain ⟨b, z, rfl⟩ := h₁ y
-      exact ⟨a + t ^ m * b, z, by simp only [map_add, map_mul, map_pow]; ring⟩
+    exact ⟨mk f a, y, by rw [smul_eq_mul, ← hy, hφ, compAlgHom_mk, map_sub]⟩
+  -- and hence surjective by successive approximation, since `t` is nilpotent
   have ht₀ : t ^ ∑ i, M i = 0 := by
     rw [← map_pow, mk_eq_zero, hf, ← Finset.prod_pow]
     exact Finset.prod_dvd_prod_of_dvd _ _ fun i hi ↦
       pow_dvd_pow _ (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi)
-  intro x
-  obtain ⟨a, y, rfl⟩ := h₂ (∑ i, M i) x
-  exact ⟨a, by rw [← map_pow, ht₀, map_zero, zero_mul, add_zero]⟩
+  have : IsAdicComplete (Ideal.span {t}) (AdjoinRoot f) :=
+    TauCeti.isAdicComplete_of_pow_smul_eq_bot (k := ∑ i, M i)
+      (by simp [Ideal.span_singleton_pow, ht₀])
+  have : IsAdicComplete (Ideal.span {φ t}) (AdjoinRoot g) :=
+    TauCeti.isAdicComplete_of_pow_smul_eq_bot (k := ∑ i, M i)
+      (by simp [Ideal.span_singleton_pow, ← map_pow, ht₀])
+  exact (φ : AdjoinRoot f →+ AdjoinRoot g).surjective_of_forall_exists_sub_eq_smul (a := t)
+    (b := φ t) (fun x ↦ by simp) h₁
 
 /-- **An étale map identifies infinitesimal neighbourhoods.** Suppose that the derivative of `q` is
 invertible at the points `c i`, and that the differences of the values `q(c i)` are invertible. Then

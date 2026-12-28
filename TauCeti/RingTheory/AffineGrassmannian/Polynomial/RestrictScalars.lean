@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.AdjoinRoot.Comp
 public import TauCeti.RingTheory.AffineGrassmannian.Polynomial.DiagonalLattice
 import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 
 /-!
@@ -71,9 +73,7 @@ theorem restrictScalarsCoweight_def (ν : κ × Fin e → Fin n → ℤ) (k : κ
 @[simp]
 theorem restrictScalarsCoweight_finProdFinEquiv (ν : κ × Fin e → Fin n → ℤ) (k : κ) (j : Fin n)
     (l : Fin e) : restrictScalarsCoweight ν k (finProdFinEquiv (j, l)) = ν (k, l) j := by
-  have h := finProdFinEquiv.symm_apply_apply (j, l)
-  rw [finProdFinEquiv_symm_apply, Prod.mk.injEq] at h
-  rw [restrictScalarsCoweight_def, h.1, h.2]
+  rw [restrictScalarsCoweight_def, Fin.modNat_finProdFinEquiv, Fin.divNat_finProdFinEquiv]
 
 /-- A bound for the entries of the coweights `ν` is a bound for the entries of
 `restrictScalarsCoweight ν`. -/
