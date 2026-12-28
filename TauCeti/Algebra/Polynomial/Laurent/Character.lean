@@ -53,13 +53,19 @@ noncomputable def laurentCharacterAction (hχ : ∀ g h : G, g • (χ h : K) = 
   · simp only [RingHom.mul_def, RingHom.comp_apply, act_T, map_mul, act_C, hχ, Units.val_mul]
     rw [mul_assoc, mul_left_comm]
 
+/-- The character action transports coefficients by `g` and then rescales by `χ g`. -/
+theorem laurentCharacterAction_def (g : G) (f : K[T;T⁻¹]) :
+    letI := (laurentCharacterAction χ hχ).toSMul
+    g • f = rescale K (χ g)
+      (AddMonoidAlgebra.mapRingHom ℤ (MulSemiringAction.toRingHom G K g) f) := by
+  -- The scalar action of compHom evaluates the composite ring homomorphism at f.
+  rfl
+
 /-- The degree `n` coefficient transforms by the `n`th twist. -/
 @[simp] theorem laurentCharacterAction_coeff (g : G) (f : K[T;T⁻¹]) (n : ℤ) :
     letI := (laurentCharacterAction χ hχ).toSMul
     (g • f).coeff n = ((χ g ^ n : Kˣ) : K) * (g • f.coeff n) := by
-  -- Reduce the chosen SMul projection to rescaling after the coefficient map.
-  change (rescale K (χ g) (AddMonoidAlgebra.mapRingHom ℤ
-    (MulSemiringAction.toRingHom G K g) f)).coeff n = _
+  rw [laurentCharacterAction_def]
   simp [coeff_rescale, AddMonoidAlgebra.coeff_mapRingHom]
 
 /-- The character action restricts to the given action on constants. -/
@@ -74,9 +80,7 @@ noncomputable def laurentCharacterAction (hχ : ∀ g h : G, g • (χ h : K) = 
 @[simp] theorem laurentCharacterAction_T (g : G) (n : ℤ) :
     letI := (laurentCharacterAction χ hχ).toSMul
     g • T n = C (((χ g ^ n : Kˣ) : K)) * T n := by
-  -- Reduce the chosen SMul projection to rescaling after the coefficient map.
-  change rescale K (χ g) (AddMonoidAlgebra.mapRingHom ℤ
-    (MulSemiringAction.toRingHom G K g) (T n)) = _
+  rw [laurentCharacterAction_def]
   simp [mapRingHom_T, rescale_T]
 
 /-- A fixed Laurent polynomial has an invariant coefficient in every twisted degree. -/

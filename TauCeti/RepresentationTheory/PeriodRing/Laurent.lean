@@ -41,12 +41,8 @@ theorem of_characterAction (F E : Type*) [Field F] [Field E]
   have : IsLeftCancelSMul G K[T;T⁻¹] := by
     constructor
     intro g f k h
-    have act (p : K[T;T⁻¹]) : g • p = rescaleEquiv (χ g)
-        (AddMonoidAlgebra.mapRingHom ℤ (MulSemiringAction.toRingHom G K g) p) := by
-      apply LaurentPolynomial.ext_iff.mpr
-      intro n
-      simp [χ.laurentCharacterAction_coeff, coeff_rescale, AddMonoidAlgebra.coeff_mapRingHom]
-    rw [act, act] at h
+    rw [χ.laurentCharacterAction_def hχ, χ.laurentCharacterAction_def hχ,
+      ← rescaleEquiv_apply, ← rescaleEquiv_apply] at h
     exact AddMonoidAlgebra.mapRingHom_injective (M := ℤ)
       (MulSemiringAction.toRingHom G K g).injective ((rescaleEquiv (χ g)).injective h)
   apply of_stable_ideals
