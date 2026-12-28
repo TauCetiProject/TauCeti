@@ -9,22 +9,24 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
 public import TauCeti.Topology.Sheaves.LocallyConstant.ConstantSheaf
-import Mathlib.RingTheory.Finiteness.Cardinality
-import Mathlib.Topology.Compactness.Compact
+import Mathlib.Algebra.Module.TransferInstance
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
 # Degree-zero cohomology on a discrete space
 
 On a discrete space the degree-zero cohomology of the constant sheaf is the product
-of the coefficient groups indexed by the points. With a finite field as coefficients,
-an infinite discrete space gives an infinite-dimensional product. This is the ordinary
-sheaf calculation for the disjoint union of points in the Tau Ceti roadmap,
-DiamondSixOperations, S6.2.
+of the coefficient groups indexed by the points. Over a division ring, an infinite
+discrete space gives an infinite-dimensional group with the scalar action transported
+from this product. This illustrates why quasicompactness matters for cohomological
+finiteness.
 -/
 
 public section
 
-namespace TauCeti.Topology
+namespace TopCat
 
 open CategoryTheory Opposite TopologicalSpace
 
@@ -38,26 +40,38 @@ noncomputable def discreteConstantSheafHZeroEquiv (R : Type u) [Ring R] :
     Sheaf.H.{u} ((constantSheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj
       (AddCommGrpCat.of R)) 0 ≃+ (X → R) := by
   let e := (TopCat.constantSheafIsoLocallyConstant X R).hom.hom.app (op ⊤)
-  let a := AddEquiv.ofBijective e.hom (ConcreteCategory.bijective_of_isIso e)
-  refine (Sheaf.H.equiv₀ _ Limits.isTerminalTop).trans (a.trans ?_)
-  -- Evaluation at the top open gives locally constant functions on its subtype.
-  change LocallyConstant (⊤ : Opens X) R ≃+ (X → R)
-  exact {
-    toFun := fun f x ↦ f ⟨x, trivial⟩
-    invFun := fun g ↦ ⟨fun x ↦ g x.val, IsLocallyConstant.of_discrete _⟩
-    left_inv := fun f ↦ LocallyConstant.ext fun _ ↦ rfl
-    right_inv := fun _ ↦ rfl
-    map_add' := fun _ _ ↦ rfl }
+  let a := (asIso e).addCommGroupIsoToAddEquiv
+  exact (Sheaf.H.equiv₀ _ Limits.isTerminalTop).trans (a.trans
+    ((LocallyConstant.congrLeftₗ R (Homeomorph.Set.univ X)).trans
+      (LocallyConstant.linearEquivFnOfDiscrete R)).toAddEquiv)
 
-/-- An infinite discrete union of points is noncompact. Its constant sheaf with
-coefficients in a finite field `K` has infinite-dimensional degree-zero cohomology
-under the product identification `discreteConstantSheafHZeroEquiv`. -/
-theorem infiniteDiscreteConstantSheafHZero [Infinite X] (K : Type u) [Field K] [Finite K] :
-    ¬IsCompact (Set.univ : Set X) ∧ ¬FiniteDimensional K (X → K) := by
-  refine ⟨fun h ↦ Set.infinite_univ h.finite_of_discrete, ?_⟩
+/-- A coordinate of the comparison is the value of the corresponding global section. -/
+@[simp]
+theorem discreteConstantSheafHZeroEquiv_apply (R : Type u) [Ring R]
+    (z : Sheaf.H.{u} ((constantSheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj
+      (AddCommGrpCat.of R)) 0) (x : X) :
+    let sectionValue : LocallyConstant (⊤ : Opens X) R :=
+      (constantSheafIsoLocallyConstant X R).hom.hom.app (op ⊤)
+        (Sheaf.H.equiv₀ _ Limits.isTerminalTop z)
+    X.discreteConstantSheafHZeroEquiv R z x = sectionValue ⟨x, Set.mem_univ x⟩ := by
+  intro sectionValue
+  exact congrFun (congrFun (LocallyConstant.coe_linearEquivFnOfDiscrete (X := X) (M := R) R)
+    (LocallyConstant.congrLeftₗ R (Homeomorph.Set.univ X) sectionValue)) x
+
+/-- With the scalar action transported from functions on the points, degree-zero
+cohomology of the constant sheaf on an infinite discrete space is infinite-dimensional. -/
+theorem not_finiteDimensional_discreteConstantSheafHZero [Infinite X]
+    (K : Type u) [DivisionRing K] :
+    letI := (X.discreteConstantSheafHZeroEquiv K).module K
+    ¬FiniteDimensional K (Sheaf.H.{u}
+      ((constantSheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj
+        (AddCommGrpCat.of K)) 0) := by
+  classical
+  let e := X.discreteConstantSheafHZeroEquiv K
+  let _ := e.module K
   intro h
-  have := Module.finite_of_finite (R := K) (M := X → K)
-  exact not_finite (X → K)
+  have : FiniteDimensional K (X → K) := (e.linearEquiv K).finiteDimensional
+  exact Module.Finite.not_linearIndependent_of_infinite _
+    (Pi.linearIndependent_single_one X K)
 
-end TauCeti.Topology
-
+end TopCat
