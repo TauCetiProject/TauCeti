@@ -36,6 +36,9 @@ modulus `𝔪 = ϖ ^ b · Q(ξ)` (`gridRayModulus`), and `L_(j+1)` enters throug
   a scalar `C` with `‖C‖ ^ 2 * #(R_𝔪 ^ rk S) = 1` times the finite Fourier transform of
   `rowLineKernel` for an additive character `ψ` of `R_𝔪`, with the polynomial map
   `Fock.pairFlipPoly` independent of the twist;
+* the integral form of the line-flip identity (`exists_integral_columnLineKernel_eq`);
+* the diagonal embedding `diagEmbed : G(Y^j_j) → G(Y'^j_j)` sending `h` to `h ⊕ f^j`, and the
+  continuity of `diagEmbed`, `subdiagGroupEquiv` and the two line kernels;
 * the two orthogonal-sum factorisations (`exists_norm_eq_one_modKernel_eq_columnLineKernel_mul` and
   `exists_norm_eq_one_modKernel_eq_rowLineKernel_mul`): the kernels of the edges
   `Y'^j_j → Y'^(j+1)_j` and `Y'^(j+1)_j → Y'^(j+1)_(j+1)` at block-diagonal points factor, up to a
@@ -49,8 +52,9 @@ Adapted from `New.Data.gridSpace_diag`, `New.Data.gridSpace_subdiag` in
 `src/New/Determinant/AuxiliaryForms/PathData.lean`, and `New.Data.subdiagEquiv`,
 `New.Data.columnLineKernel`, `New.Data.rowLineKernel`, `New.Data.gridChar_subdiag`,
 `New.Data.modKernel_eq_columnLineKernel_mul`, `New.Data.rowLineKernel_mul_modKernel`,
-`New.Data.exists_columnLineKernel_eq` in `src/New/Determinant/AuxiliaryForms/DiagonalTurns.lean`
-of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+`New.Data.exists_columnLineKernel_eq`, `New.Data.periodPairing_columnLineKernel_eq` in
+`src/New/Determinant/AuxiliaryForms/DiagonalTurns.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
@@ -224,6 +228,54 @@ theorem coe_subdiagGroupEquiv_symm (j : ℕ)
             GL (D.GridIndex false (j + 1) j) 𝔸ᶠ[E]).2) :=
   adelicUnitaryGroup.coe_reindexEquivOfEq_symm ..
 
+/-- `subdiagGroupEquiv j` is continuous. -/
+@[fun_prop]
+theorem continuous_subdiagGroupEquiv (j : ℕ) : Continuous (D.subdiagGroupEquiv j) :=
+  adelicUnitaryGroup.continuous_reindexEquivOfEq ..
+
+/-- The diagonal embedding `G(Y^j_j) → G(Y'^j_j)` sending `h` to `h ⊕ f^j` reindexed along
+`gridDiagEquiv hj`, where `f = W.lineFlipScalar (D.gridRayModulus ξ)`. -/
+def diagEmbed (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ} (hj : j ≤ 2 ^ D.e)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (h : adelicUnitaryGroup E (D.gridSign false 0 j j)) :
+    adelicUnitaryGroup E (D.gridSign true 0 j j) :=
+  adelicUnitaryGroup.reindexEquivOfEq E (D.gridDiagEquiv hj)
+    (((D.gridDiagEquiv hj).comp_symm_eq _ _).2 (D.gridSign_comp_gridDiagEquiv hj).symm)
+    (adelicUnitaryGroup.sumHom E _ _
+      (h, adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j)))
+
+/-- `diagEmbed W hj ξ h` is `h ⊕ f^j` reindexed along `gridDiagEquiv hj`, by definition. -/
+theorem diagEmbed_def (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ} (hj : j ≤ 2 ^ D.e)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (h : adelicUnitaryGroup E (D.gridSign false 0 j j)) :
+    D.diagEmbed W hj ξ h =
+      adelicUnitaryGroup.reindexEquivOfEq E (D.gridDiagEquiv hj)
+        (((D.gridDiagEquiv hj).comp_symm_eq _ _).2 (D.gridSign_comp_gridDiagEquiv hj).symm)
+        (adelicUnitaryGroup.sumHom E _ _
+          (h, adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))) :=
+  (rfl)
+
+/-- The underlying adelic matrix pair of `diagEmbed`. -/
+@[simp]
+theorem coe_diagEmbed (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ} (hj : j ≤ 2 ^ D.e)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (h : adelicUnitaryGroup E (D.gridSign false 0 j j)) :
+    (D.diagEmbed W hj ξ h : GL (D.GridIndex true j j) (InfiniteAdeleRing E) ×
+        GL (D.GridIndex true j j) 𝔸ᶠ[E]) =
+      adelicUnitaryGroup.reindexEquiv E (D.gridDiagEquiv hj)
+        (Sum.elim (D.gridSign false 0 j j) (fun _ : Unit ↦ (-1 : ℤˣ) ^ j))
+        (adelicUnitaryGroup.sumHom E _ _
+          (h, adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))) := by
+  simp [diagEmbed]
+
+/-- `diagEmbed` is continuous. -/
+@[fun_prop]
+theorem continuous_diagEmbed (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ} (hj : j ≤ 2 ^ D.e)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    Continuous (D.diagEmbed W hj ξ) := by
+  unfold diagEmbed
+  fun_prop
+
 /-! ### Edge character identities -/
 
 /-- On the diagonal, the enlarged space `Y'^j_j` has rank one more than `Y^j_j`. -/
@@ -359,6 +411,45 @@ theorem rowLineKernel_def {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
           adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1))) :=
   (rfl)
 
+/-- `columnLineKernel` is continuous on `G(Y'^(j+1)_j)`. -/
+@[fun_prop]
+theorem continuous_columnLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
+      D.gridChar υ ξ false j (Fintype.card (D.GridIndex false (j + 1) j)) x = 1)
+    (θ : W.spaceOfData (pairSigns (D.gridSign false 0 (j + 1) j)
+      (fun _ : Unit ↦ (-1 : ℤˣ) ^ j)) →L[ℂ] ℂ)
+    (Ψ : (D.GridIndex false (j + 1) j × Unit →
+      integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart) → ℂ)
+    (P : MvPolynomial (InfinitePlace E × D.GridIndex false (j + 1) j × Unit) ℂ) :
+    Continuous (D.columnLineKernel h₄ h₇ W j υ ξ hχ θ Ψ P) := by
+  have hcont := (W.continuous_modKernel 1 (D.gridAutChar υ ξ false j _ hχ) h₄ h₇ θ
+    (D.isConjFree_gridRayModulus ξ) Ψ P).comp
+    ((continuous_const (y := adelicUnitaryGroup.ofFinite E (fun _ : Unit ↦ (-1 : ℤˣ) ^ j)
+      (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))).prodMk (D.continuous_subdiagGroupEquiv j))
+  exact hcont.congr fun g ↦ (D.columnLineKernel_def h₄ h₇ W j υ ξ hχ θ Ψ P g).symm
+
+/-- `rowLineKernel` is continuous on `G(Y'^(j+1)_j)`. -/
+@[fun_prop]
+theorem continuous_rowLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
+      D.gridChar υ ξ true j (Fintype.card (D.GridIndex false (j + 1) j)) x = 1)
+    (θ : W.spaceOfData (pairSigns (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1))
+      (D.gridSign false 0 (j + 1) j)) →L[ℂ] ℂ)
+    (Ψ : (Unit × D.GridIndex false (j + 1) j →
+      integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart) → ℂ)
+    (P : MvPolynomial (InfinitePlace E × Unit × D.GridIndex false (j + 1) j) ℂ) :
+    Continuous (D.rowLineKernel h₄ h₇ W j υ ξ hχ θ Ψ P) := by
+  have hcont := (W.continuous_modKernel (D.gridAutChar υ ξ true j _ hχ)
+    (normOneAutomorphicRestriction W.υ) h₄ h₇ θ (D.isConjFree_gridRayModulus ξ) Ψ P).comp
+    ((D.continuous_subdiagGroupEquiv j).prodMk
+      (continuous_const (y := adelicUnitaryGroup.ofFinite E (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1))
+        (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1)))))
+  exact hcont.congr fun g ↦ (D.rowLineKernel_def h₄ h₇ W j υ ξ hχ θ Ψ P g).symm
+
 /-- Helper for `exists_columnLineKernel_eq`, with the target line sign `r'` generalised so it can
 be substituted with `-(fun _ : Unit ↦ (-1 : ℤˣ) ^ j)`. -/
 private theorem exists_columnLineKernel_eq_aux {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
@@ -479,6 +570,66 @@ theorem exists_columnLineKernel_eq {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
   simp only [rowLineKernel_def]
   exact D.exists_columnLineKernel_eq_aux h₄ h₇ W j υ ξ hχ_false hχ_true hθ _
     (funext fun _ ↦ by simp [pow_succ]) hθ'
+
+/-- **Integral line-flip identity.** Integrating `exists_columnLineKernel_eq` against any function
+`F` on `G(Y'^(j+1)_j)` whose products with the `rowLineKernel` summands are integrable turns the
+`columnLineKernel`-weighted integral into `C` times the finite Fourier sum of the
+`rowLineKernel`-weighted integrals, with `‖C‖ ^ 2 * #(R_𝔪 ^ rk S) = 1`. -/
+theorem exists_integral_columnLineKernel_eq {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (hχ_false : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
+      D.gridChar υ ξ false j (Fintype.card (D.GridIndex false (j + 1) j)) x = 1)
+    (hχ_true : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
+      D.gridChar υ ξ true j (Fintype.card (D.GridIndex false (j + 1) j)) x = 1)
+    {μθ : Measure (((D.GridIndex false (j + 1) j × Unit → InfiniteAdeleRing E) ×
+        (D.GridIndex false (j + 1) j × Unit → 𝔸ᶠ[E])) ⧸
+      ((D.lineSpace j).hom (D.gridSpace W 0 false (j + 1) j)).rationalVectors.range)}
+    [IsProbabilityMeasure μθ] [μθ.IsAddRightInvariant]
+    {θ : W.spaceOfData (pairSigns (D.gridSign false 0 (j + 1) j)
+      (fun _ : Unit ↦ (-1 : ℤˣ) ^ j)) →L[ℂ] ℂ}
+    (hθ : ReproducingModel.IsThetaFunctional
+      ((D.lineSpace j).hom (D.gridSpace W 0 false (j + 1) j)).rationalVectors μθ θ)
+    {μθ' : Measure (((Unit × D.GridIndex false (j + 1) j → InfiniteAdeleRing E) ×
+        (Unit × D.GridIndex false (j + 1) j → 𝔸ᶠ[E])) ⧸
+      ((D.gridSpace W 0 false (j + 1) j).hom (D.lineSpace (j + 1))).rationalVectors.range)}
+    [IsProbabilityMeasure μθ'] [μθ'.IsAddRightInvariant]
+    {θ' : W.spaceOfData (pairSigns (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1))
+      (D.gridSign false 0 (j + 1) j)) →L[ℂ] ℂ}
+    (hθ' : ReproducingModel.IsThetaFunctional
+      ((D.gridSpace W 0 false (j + 1) j).hom (D.lineSpace (j + 1))).rationalVectors μθ' θ')
+    [Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart)]
+    [DecidableEq (integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart)] :
+    ∃ (ψ : AddChar (integralAdeles (𝓞 E) E ⧸
+        completedIdeal E (D.gridRayModulus ξ).finitePart) ℂ) (C : ℂ),
+      ‖C‖ ^ 2 * Fintype.card (D.GridIndex false (j + 1) j × Unit →
+        integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart) = 1 ∧
+      ∀ (μ : Measure (adelicUnitaryGroup E (D.gridSign true 0 j (j + 1))))
+        (v : D.GridIndex false (j + 1) j × Unit →
+          integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart)
+        (P : MvPolynomial (InfinitePlace E × D.GridIndex false (j + 1) j × Unit) ℂ)
+        (F : adelicUnitaryGroup E (D.gridSign true 0 j (j + 1)) → ℂ),
+        (∀ v' : Unit × D.GridIndex false (j + 1) j →
+            integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart,
+          Integrable (fun g ↦ D.rowLineKernel h₄ h₇ W j υ ξ hχ_true θ' (Pi.single v' 1)
+            (Fock.pairFlipPoly (D.gridSign false 0 (j + 1) j)
+              (fun _ : Unit ↦ (-1 : ℤˣ) ^ j) (InfinitePlace E) ℂ P) g * F g) μ) →
+        ∫ g, D.columnLineKernel h₄ h₇ W j υ ξ hχ_false θ (Pi.single v 1) P g * F g ∂μ =
+          C * ∑ v' : Unit × D.GridIndex false (j + 1) j →
+              integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart,
+            ψ (v' ⬝ᵥ fun q ↦ v q.swap) *
+              ∫ g, D.rowLineKernel h₄ h₇ W j υ ξ hχ_true θ' (Pi.single v' 1)
+                (Fock.pairFlipPoly (D.gridSign false 0 (j + 1) j)
+                  (fun _ : Unit ↦ (-1 : ℤˣ) ^ j) (InfinitePlace E) ℂ P) g * F g ∂μ := by
+  obtain ⟨ψ, C, hC, hflip⟩ :=
+    D.exists_columnLineKernel_eq h₄ h₇ W j υ ξ hχ_false hχ_true hθ hθ'
+  refine ⟨ψ, C, hC, fun μ v P F hint ↦ ?_⟩
+  simp_rw [hflip v P, mul_assoc, integral_const_mul, Finset.sum_mul, mul_assoc]
+  rw [integral_finsetSum Finset.univ fun v' _ ↦ (hint v').const_mul _]
+  congr 1
+  refine Finset.sum_congr rfl fun v' _ ↦ ?_
+  rw [integral_const_mul]
 
 /-- **Factoring the edge kernel `Y'^j_j → Y'^(j+1)_j` at `h ⊕ f^j`.** For `j ≤ 2 ^ D.e`, the kernel
 modulo `gridRayModulus ξ` of `(Y'^j_j, Y'^(j+1)_j)` at `(h ⊕ f^j, g)` (with `f = W.lineFlipScalar`)

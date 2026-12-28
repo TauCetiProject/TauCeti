@@ -106,11 +106,9 @@ theorem firstMinimum_reindex (e : ι ≃ κ) : (V.reindex e).firstMinimum = V.fi
   congr 2
   ext r
   simp only [Set.mem_image, Set.mem_ofPred_eq, mem_lattice_reindex_iff, vectorLength_reindex]
-  refine ⟨fun ⟨y, hy, hr⟩ ↦
-      ⟨y ∘ e, ⟨hy.1, fun h ↦ hy.2 (funext fun k ↦ by simpa using congrFun h (e.symm k))⟩, hr⟩,
-    fun ⟨y, hy, hr⟩ ↦ ⟨y ∘ e.symm, ⟨by simpa [Function.comp_assoc] using hy.1, fun h ↦ hy.2 <| by
-      simpa [Function.comp_assoc] using congrArg (· ∘ e) h⟩,
-      by simpa [Function.comp_assoc] using hr⟩⟩
+  refine (e.symm.arrowCongr (Equiv.refl E)).exists_congr fun y ↦ ?_
+  have hy : y ∘ e ≠ 0 ↔ y ≠ 0 := e.surjective.injective_comp_right.ne_iff (y := (0 : κ → E))
+  simp [Equiv.arrowCongr, hy]
 
 /-- Reindexing a framed hermitian space preserves heights under the reindexed group isomorphism. -/
 @[simp]

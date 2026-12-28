@@ -270,7 +270,7 @@ theorem continuous_reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ �
     Continuous (reindexEquivOfEq E e h) := by
   subst h
   exact (continuous_reindexEquiv (E := E) (s := s) e).congr fun g ↦
-    Subtype.ext (coe_reindexEquivOfEq e rfl g).symm
+    Subtype.ext ((coe_reindexEquiv e g).trans (coe_reindexEquivOfEq e rfl g).symm)
 
 end adelicUnitaryGroup
 

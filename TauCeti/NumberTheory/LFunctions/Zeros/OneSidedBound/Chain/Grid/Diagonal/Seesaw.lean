@@ -12,13 +12,13 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Orthog
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Level.Multiplier
 
 /-!
-# Seesaws and line-flip integration on diagonal turns
+# Seesaws of diagonal turns
 
 Throughout this file, `Y^i_j` denotes `gridSpace W 0 false i j` (the ordinary grid `z = false`),
 while `Y'^i_j` denotes `gridSpace W 0 true j i` (the enlarged grid `z = true`).
 
 A diagonal turn at `(j, j)` moves periods across the common subdiagonal space
-`S = Y'^(j+1)_j = Y^(j+1)_j` in three steps:
+`S = Y'^(j+1)_j = Y^(j+1)_j` in three steps, of which this file proves the two seesaws:
 
 * **First seesaw** (`exists_forall_sum_integral_mul_swap_lift_diagEmbed_eq`): using the
   orthogonal-sum factorisation `exists_norm_eq_one_modKernel_eq_columnLineKernel_mul` and the
@@ -26,42 +26,32 @@ A diagonal turn at `(j, j)` moves periods across the common subdiagonal space
   (`IsEdgeFamily.exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq`),
   proportionality of `columnLineKernel`-weighted integrals on `S` implies proportionality of
   diagonal periods along `diagEmbed : G(Y^j_j) → G(Y'^j_j)`.
-* **Line-flip integration** (`exists_integral_columnLineKernel_eq`): integrating the pointwise
-  line-flip identity `exists_columnLineKernel_eq` turns a `columnLineKernel`-weighted integral into
-  a Fourier sum of `rowLineKernel`-weighted integrals.
+* **Line-flip integration** (`exists_integral_columnLineKernel_eq`, in
+  `TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Diagonal.Line`): integrating the
+  pointwise line-flip identity `exists_columnLineKernel_eq` turns a `columnLineKernel`-weighted
+  integral into a Fourier sum of `rowLineKernel`-weighted integrals.
 * **Second seesaw** (`exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq`): using
   `exists_norm_eq_one_modKernel_eq_rowLineKernel_mul` and the proportionality of periods again,
   proportionality of diagonal periods along `diagEmbed : G(Y^(j+1)_(j+1)) → G(Y'^(j+1)_(j+1))`
   implies proportionality of `rowLineKernel`-weighted integrals on `S`.
-
-## Main definitions
-
-* `TauCeti.OneSidedBound.AdmissibleData.diagEmbed`: the embedding `G(Y^j_j) → G(Y'^j_j)` sending
-  `h` to `h ⊕ f^j` (with `f = W.lineFlipScalar (D.gridRayModulus ξ)`), reindexed along
-  `gridDiagEquiv`.
 
 ## Main results
 
 * `TauCeti.OneSidedBound.AdmissibleData.height_subdiagGroupEquiv`,
   `TauCeti.OneSidedBound.AdmissibleData.height_diagEmbed_le`: height compatibility of
   `subdiagGroupEquiv` and `diagEmbed`.
-* `TauCeti.OneSidedBound.AdmissibleData.continuous_columnLineKernel`,
-  `TauCeti.OneSidedBound.AdmissibleData.hasModerateGrowth_columnLineKernel`,
-  `TauCeti.OneSidedBound.AdmissibleData.continuous_rowLineKernel`,
-  `TauCeti.OneSidedBound.AdmissibleData.hasModerateGrowth_rowLineKernel`: continuity and moderate
-  growth of the two diagonal line kernels on `G(Y'^(j+1)_j)`.
+* `TauCeti.OneSidedBound.AdmissibleData.hasModerateGrowth_columnLineKernel`,
+  `TauCeti.OneSidedBound.AdmissibleData.hasModerateGrowth_rowLineKernel`: moderate growth of the
+  two diagonal line kernels on `G(Y'^(j+1)_j)`.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_forall_sum_integral_mul_swap_lift_diagEmbed_eq`:
   the first seesaw of a diagonal turn.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq`:
   the second seesaw of a diagonal turn.
-* `TauCeti.OneSidedBound.AdmissibleData.exists_integral_columnLineKernel_eq`: the integral form
-  of the line-flip identity.
 
 ## Attribution
 
 Adapted from `New.Data.height_subdiagMap`, `New.Data.columnLineKernel`, `New.Data.rowLineKernel`,
-`New.Data.isProportional_of_columnPeriod`, `New.Data.IsProportional.exists_rowPeriod_eq_mul`, and
-`New.Data.periodPairing_columnLineKernel_eq` in
+`New.Data.isProportional_of_columnPeriod` and `New.Data.IsProportional.exists_rowPeriod_eq_mul` in
 `src/New/Determinant/AuxiliaryForms/DiagonalTurns.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
@@ -84,51 +74,7 @@ local notation "E" => P.hostField (22 * D.e)
 local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
   (ideleNormMap (maximalRealSubfield (P.hostField (22 * D.e))) (P.hostField (22 * D.e))))
 
-variable [IsCMField (P.hostField (22 * D.e))]
-
-/-! ### Diagonal embedding, subdiagonal heights, and moderate growth of line kernels -/
-
-/-- The diagonal embedding `G(Y^j_j) → G(Y'^j_j)` sending `h` to `h ⊕ f^j` reindexed along
-`gridDiagEquiv hj`, where `f = W.lineFlipScalar (D.gridRayModulus ξ)`. -/
-def diagEmbed (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ} (hj : j ≤ 2 ^ D.e)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    (h : adelicUnitaryGroup E (D.gridSign false 0 j j)) :
-    adelicUnitaryGroup E (D.gridSign true 0 j j) :=
-  adelicUnitaryGroup.reindexEquivOfEq E (D.gridDiagEquiv hj)
-    (((D.gridDiagEquiv hj).comp_symm_eq _ _).2 (D.gridSign_comp_gridDiagEquiv hj).symm)
-    (adelicUnitaryGroup.sumHom E _ _
-      (h, adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j)))
-
-/-- The underlying adelic matrix pair of `diagEmbed`. -/
-@[simp]
-theorem coe_diagEmbed (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ} (hj : j ≤ 2 ^ D.e)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    (h : adelicUnitaryGroup E (D.gridSign false 0 j j)) :
-    (D.diagEmbed W hj ξ h : GL (D.GridIndex true j j) (InfiniteAdeleRing E) ×
-        GL (D.GridIndex true j j) 𝔸ᶠ[E]) =
-      adelicUnitaryGroup.reindexEquiv E (D.gridDiagEquiv hj)
-        (Sum.elim (D.gridSign false 0 j j) (fun _ : Unit ↦ (-1 : ℤˣ) ^ j))
-        (adelicUnitaryGroup.sumHom E _ _
-          (h, adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))) := by
-  simp [diagEmbed]
-
-/-- `diagEmbed` is continuous. -/
-@[fun_prop]
-theorem continuous_diagEmbed (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ} (hj : j ≤ 2 ^ D.e)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
-    Continuous (D.diagEmbed W hj ξ) := by
-  unfold diagEmbed
-  fun_prop
-
-omit [IsCMField (P.hostField (22 * D.e))] in
-/-- `subdiagGroupEquiv j` is continuous, as an instance of `continuous_reindexEquivOfEq`. -/
-@[fun_prop]
-theorem continuous_subdiagGroupEquiv (j : ℕ) :
-    Continuous (D.subdiagGroupEquiv j) :=
-  (adelicUnitaryGroup.continuous_reindexEquivOfEq (D.subdiagEquiv j)
-      (((D.subdiagEquiv j).comp_symm_eq _ _).2 (D.gridSign_comp_subdiagEquiv j).symm)).congr
-    fun g ↦ Subtype.ext ((adelicUnitaryGroup.coe_reindexEquivOfEq _ _ g).trans
-      (D.coe_subdiagGroupEquiv j g).symm)
+/-! ### Heights along the diagonal and subdiagonal maps, and moderate growth of line kernels -/
 
 /-- `subdiagGroupEquiv j` preserves heights between `Y'^(j+1)_j` and `Y^(j+1)_j`. -/
 @[simp]
@@ -185,45 +131,6 @@ private theorem hasModerateGrowth_comp_subdiagGroupEquiv (j : ℕ)
   rw [← D.height_subdiagGroupEquiv W j g]
   exact hC (D.subdiagGroupEquiv j g)
 
-/-- `columnLineKernel` is continuous on `G(Y'^(j+1)_j)`. -/
-@[fun_prop]
-theorem continuous_columnLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
-      D.gridChar υ ξ false j (Fintype.card (D.GridIndex false (j + 1) j)) x = 1)
-    (θ : W.spaceOfData (pairSigns (D.gridSign false 0 (j + 1) j)
-      (fun _ : Unit ↦ (-1 : ℤˣ) ^ j)) →L[ℂ] ℂ)
-    (Ψ : (D.GridIndex false (j + 1) j × Unit →
-      integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart) → ℂ)
-    (P : MvPolynomial (InfinitePlace E × D.GridIndex false (j + 1) j × Unit) ℂ) :
-    Continuous (D.columnLineKernel h₄ h₇ W j υ ξ hχ θ Ψ P) := by
-  have hcont := (W.continuous_modKernel 1 (D.gridAutChar υ ξ false j _ hχ) h₄ h₇ θ
-    (D.isConjFree_gridRayModulus ξ) Ψ P).comp
-    ((continuous_const (y := adelicUnitaryGroup.ofFinite E (fun _ : Unit ↦ (-1 : ℤˣ) ^ j)
-      (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))).prodMk (D.continuous_subdiagGroupEquiv j))
-  exact hcont.congr fun g ↦ (D.columnLineKernel_def h₄ h₇ W j υ ξ hχ θ Ψ P g).symm
-
-/-- `rowLineKernel` is continuous on `G(Y'^(j+1)_j)`. -/
-@[fun_prop]
-theorem continuous_rowLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
-      D.gridChar υ ξ true j (Fintype.card (D.GridIndex false (j + 1) j)) x = 1)
-    (θ : W.spaceOfData (pairSigns (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1))
-      (D.gridSign false 0 (j + 1) j)) →L[ℂ] ℂ)
-    (Ψ : (Unit × D.GridIndex false (j + 1) j →
-      integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart) → ℂ)
-    (P : MvPolynomial (InfinitePlace E × Unit × D.GridIndex false (j + 1) j) ℂ) :
-    Continuous (D.rowLineKernel h₄ h₇ W j υ ξ hχ θ Ψ P) := by
-  have hcont := (W.continuous_modKernel (D.gridAutChar υ ξ true j _ hχ)
-    (normOneAutomorphicRestriction W.υ) h₄ h₇ θ (D.isConjFree_gridRayModulus ξ) Ψ P).comp
-    ((D.continuous_subdiagGroupEquiv j).prodMk
-      (continuous_const (y := adelicUnitaryGroup.ofFinite E (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1))
-        (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1)))))
-  exact hcont.congr fun g ↦ (D.rowLineKernel_def h₄ h₇ W j υ ξ hχ θ Ψ P g).symm
-
 /-- `columnLineKernel` has moderate growth on `Y'^(j+1)_j`. -/
 theorem hasModerateGrowth_columnLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
@@ -272,7 +179,7 @@ theorem hasModerateGrowth_rowLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circ
 
 /-! ### First seesaw: from `columnLineKernel`-weighted integrals to diagonal periods -/
 
-omit [IsCMField (P.hostField (22 * D.e))] [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))] in
+omit [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))] in
 /-- The coordinate embeddings for the `Y^k_k` and line blocks cover all coordinates of
 `Y'^(k+1)_k × Y'^k_k`. -/
 private theorem range_diagCoord_union {k : ℕ} (hk : k ≤ 2 ^ D.e) :
@@ -280,11 +187,8 @@ private theorem range_diagCoord_union {k : ℕ} (hk : k ≤ 2 ^ D.e) :
         (Prod.map (D.subdiagEquiv k).symm (D.gridDiagEquiv hk ∘ Sum.inl))) ∪
       Set.range (Prod.map (id : InfinitePlace E → InfinitePlace E)
         (Prod.map (D.subdiagEquiv k).symm (D.gridDiagEquiv hk ∘ Sum.inr))) = Set.univ := by
-  ext ⟨τ, a, b⟩
-  simp only [Set.mem_union, Set.mem_range, Set.mem_univ, iff_true]
-  cases hb : (D.gridDiagEquiv hk).symm b with
-  | inl b₁ => exact Or.inl ⟨(τ, D.subdiagEquiv k a, b₁), by simp [← hb]⟩
-  | inr b₂ => exact Or.inr ⟨(τ, D.subdiagEquiv k a, b₂), by simp [← hb]⟩
+  simp only [Set.range_prodMap, ← Set.prod_union, ← Sum.range_eq, Set.range_id,
+    Equiv.range_eq_univ, Set.univ_prod_univ]
 
 /-- **First seesaw of a diagonal turn.** For `k ≤ 2 ^ D.e`, if the `columnLineKernel`-weighted
 periods on `S = Y'^(k+1)_k = Y^(k+1)_k` of `f j i` against the real translates of the lifts of
@@ -574,67 +478,5 @@ theorem exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq {m k : ℕ} (h
     WeilData.pairThetaKernel_theta, WeilData.pairThetaKernel_omega,
     FramedHermitianSpace.ThetaKernel.swap_theta,
     FramedHermitianSpace.ThetaKernel.swap_omega_apply] using hfac.symm
-
-/-! ### Integral form of the line-flip identity -/
-
-/-- **Integral line-flip identity.** Integrating `exists_columnLineKernel_eq` against any function
-`F` on `G(Y'^(j+1)_j)` whose products with the `rowLineKernel` summands are integrable turns the
-`columnLineKernel`-weighted integral into `C` times the finite Fourier sum of the
-`rowLineKernel`-weighted integrals, with `‖C‖ ^ 2 * #(R_𝔪 ^ rk S) = 1`. -/
-theorem exists_integral_columnLineKernel_eq {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    (hχ_false : ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
-      D.gridChar υ ξ false j (Fintype.card (D.GridIndex false (j + 1) j)) x = 1)
-    (hχ_true : ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
-      D.gridChar υ ξ true j (Fintype.card (D.GridIndex false (j + 1) j)) x = 1)
-    {μθ : Measure (((D.GridIndex false (j + 1) j × Unit → InfiniteAdeleRing E) ×
-        (D.GridIndex false (j + 1) j × Unit → 𝔸ᶠ[E])) ⧸
-      ((D.lineSpace j).hom (D.gridSpace W 0 false (j + 1) j)).rationalVectors.range)}
-    [IsProbabilityMeasure μθ] [μθ.IsAddRightInvariant]
-    {θ : W.spaceOfData (pairSigns (D.gridSign false 0 (j + 1) j)
-      (fun _ : Unit ↦ (-1 : ℤˣ) ^ j)) →L[ℂ] ℂ}
-    (hθ : ReproducingModel.IsThetaFunctional
-      ((D.lineSpace j).hom (D.gridSpace W 0 false (j + 1) j)).rationalVectors μθ θ)
-    {μθ' : Measure (((Unit × D.GridIndex false (j + 1) j → InfiniteAdeleRing E) ×
-        (Unit × D.GridIndex false (j + 1) j → 𝔸ᶠ[E])) ⧸
-      ((D.gridSpace W 0 false (j + 1) j).hom (D.lineSpace (j + 1))).rationalVectors.range)}
-    [IsProbabilityMeasure μθ'] [μθ'.IsAddRightInvariant]
-    {θ' : W.spaceOfData (pairSigns (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1))
-      (D.gridSign false 0 (j + 1) j)) →L[ℂ] ℂ}
-    (hθ' : ReproducingModel.IsThetaFunctional
-      ((D.gridSpace W 0 false (j + 1) j).hom (D.lineSpace (j + 1))).rationalVectors μθ' θ')
-    [Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart)]
-    [DecidableEq (integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart)] :
-    ∃ (ψ : AddChar (integralAdeles (𝓞 E) E ⧸
-        completedIdeal E (D.gridRayModulus ξ).finitePart) ℂ) (C : ℂ),
-      ‖C‖ ^ 2 * Fintype.card (D.GridIndex false (j + 1) j × Unit →
-        integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart) = 1 ∧
-      ∀ (μ : Measure (adelicUnitaryGroup E (D.gridSign true 0 j (j + 1))))
-        (v : D.GridIndex false (j + 1) j × Unit →
-          integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart)
-        (P : MvPolynomial (InfinitePlace E × D.GridIndex false (j + 1) j × Unit) ℂ)
-        (F : adelicUnitaryGroup E (D.gridSign true 0 j (j + 1)) → ℂ),
-        (∀ v' : Unit × D.GridIndex false (j + 1) j →
-            integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart,
-          Integrable (fun g ↦ D.rowLineKernel h₄ h₇ W j υ ξ hχ_true θ' (Pi.single v' 1)
-            (Fock.pairFlipPoly (D.gridSign false 0 (j + 1) j)
-              (fun _ : Unit ↦ (-1 : ℤˣ) ^ j) (InfinitePlace E) ℂ P) g * F g) μ) →
-        ∫ g, D.columnLineKernel h₄ h₇ W j υ ξ hχ_false θ (Pi.single v 1) P g * F g ∂μ =
-          C * ∑ v' : Unit × D.GridIndex false (j + 1) j →
-              integralAdeles (𝓞 E) E ⧸ completedIdeal E (D.gridRayModulus ξ).finitePart,
-            ψ (v' ⬝ᵥ fun q ↦ v q.swap) *
-              ∫ g, D.rowLineKernel h₄ h₇ W j υ ξ hχ_true θ' (Pi.single v' 1)
-                (Fock.pairFlipPoly (D.gridSign false 0 (j + 1) j)
-                  (fun _ : Unit ↦ (-1 : ℤˣ) ^ j) (InfinitePlace E) ℂ P) g * F g ∂μ := by
-  obtain ⟨ψ, C, hC, hflip⟩ :=
-    D.exists_columnLineKernel_eq h₄ h₇ W j υ ξ hχ_false hχ_true hθ hθ'
-  refine ⟨ψ, C, hC, fun μ v P F hint ↦ ?_⟩
-  simp_rw [hflip v P, mul_assoc, integral_const_mul, Finset.sum_mul, mul_assoc]
-  rw [integral_finsetSum Finset.univ fun v' _ ↦ (hint v').const_mul _]
-  congr 1
-  refine Finset.sum_congr rfl fun v' _ ↦ ?_
-  rw [integral_const_mul]
 
 end TauCeti.OneSidedBound.AdmissibleData
