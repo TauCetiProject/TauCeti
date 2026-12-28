@@ -187,6 +187,20 @@ theorem abWord_union_image_add (a b : M) {p q : ℕ} (hq : 0 < q) {S₁ S₂ : F
 
 end Monoid
 
+/-- For `n ≥ 1`, the sum of the words of length `n` of the sets `S ⊆ (0, n + 1)` with `P S`, split
+by the last letter: it is `a` for `n ∉ S` and `b` for `n ∈ S`. -/
+theorem sum_abWord_succ {A : Type*} [Semiring A] (a b : A) {n : ℕ} (hn : 0 < n)
+    (P : Finset ℕ → Prop) [DecidablePred P] :
+    ∑ S ∈ (Ioo 0 (n + 1)).powerset with P S, abWord a b (n + 1) S =
+      (∑ S ∈ (Ioo 0 n).powerset with P S, abWord a b n S) * a +
+        (∑ S ∈ (Ioo 0 n).powerset with P (insert n S), abWord a b n S) * b := by
+  simp only [sum_filter, sum_mul]
+  rw [Ioo_add_one_right_eq_Ioc, ← insert_right_Ioo hn, sum_powerset_insert right_notMem_Ioo]
+  congr 1 <;> refine sum_congr rfl fun S hS ↦ ?_
+  · simp [abWord_succ a b hn, notMem_of_mem_powerset_of_notMem hS right_notMem_Ioo]
+  · have h : ∀ i ∈ Ioo 0 n, i ∈ insert n S ↔ i ∈ S := by grind
+    simp [abWord_succ a b hn, abWord_congr a b h]
+
 /-- A rank-set word in the free generators is the corresponding free-monoid basis vector. -/
 theorem abWord_eq_basisFreeMonoid (R : Type*) [CommSemiring R] (n : ℕ) (S : Finset ℕ) :
     abWord (ι R (0 : Fin 2)) (ι R 1) n S =

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.CdIndex.AbIndex
 public import TauCeti.Combinatorics.Enumerative.CdIndex.Substitution
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
 # The expansion of cd-words into ab-words
@@ -38,7 +37,8 @@ with a given descent set.
   complementary elements in `{1, …, n - 1}`.
 * `Nat.omegaSet_eq_Ioo_iff`: for `S ⊆ {1, …, n - 1}`, `ω(S) = {1, …, n - 2}` exactly when `S`
   consists of the odd or of the even elements of `{1, …, n - 1}`.
-* `TauCeti.cdSubst_prod_map_ι`: the expansion of a word in `c` and `d`.
+* `TauCeti.prod_map_add_mul_add_mul_eq_sum_abWord`, `TauCeti.cdSubst_prod_map_ι`: the expansion of
+  a word in `c` and `d`, for elements `a` and `b` of any semiring and in the free algebra.
 * `List.card_filter_dPositions_subset_omegaSet`: a word with `k` letters expands into `2 ^ k`
   words in `a` and `b`.
 * `FreeAlgebra.basisFreeMonoid_repr_cdSubst_abWord`: the coefficients of the image of a
@@ -209,7 +209,9 @@ theorem mem_dPositions_iff {w : List (Fin 2)} {q : ℕ} :
 theorem dPositions_subset_Ioo (w : List (Fin 2)) : w.dPositions ⊆ Ioo 0 (w.map ![1, 2]).sum := by
   intro q hq
   obtain ⟨u, v, rfl, rfl⟩ := mem_dPositions_iff.1 hq
-  simpa [← add_assoc] using by omega
+  simp only [List.map_append, List.map_cons, List.sum_append, List.sum_cons, mem_Ioo,
+    Matrix.cons_val_one, Matrix.cons_val_zero]
+  omega
 
 end List
 
@@ -226,20 +228,6 @@ private theorem subset_omegaSet_congr {m n : ℕ} (hmn : m ≤ n) {D S T : Finse
 
 variable {A : Type*} [Semiring A]
 
-/-- A sum of words `u_S` of length `n`, split by the last letter: it is `a` for `n ∉ S` and `b` for
-`n ∈ S`. -/
-private theorem sum_abWord_add_one (a b : A) {n : ℕ} (hn : 0 < n) (P : Finset ℕ → Prop)
-    [DecidablePred P] :
-    ∑ S ∈ (Ioo 0 (n + 1)).powerset with P S, abWord a b (n + 1) S =
-      (∑ S ∈ (Ioo 0 n).powerset with P S, abWord a b n S) * a +
-        (∑ S ∈ (Ioo 0 n).powerset with P (insert n S), abWord a b n S) * b := by
-  simp only [sum_filter, sum_mul]
-  rw [Ioo_add_one_right_eq_Ioc, ← insert_right_Ioo hn, sum_powerset_insert right_notMem_Ioo]
-  congr 1 <;> refine sum_congr rfl fun S hS ↦ ?_
-  · simp [abWord_succ a b hn, notMem_of_mem_powerset_of_notMem hS right_notMem_Ioo]
-  · have h : ∀ i ∈ Ioo 0 n, i ∈ insert n S ↔ i ∈ S := by grind
-    simp [abWord_succ a b hn, abWord_congr a b h]
-
 /-- Multiplying a sum of words `u_S` by `a + b` lengthens the words by one letter, which is free. -/
 private theorem sum_abWord_mul_add (a b : A) {n : ℕ} (hn : 0 < n) {D : Finset ℕ}
     (hD : D ⊆ Ioo 0 (n - 1)) :
@@ -249,7 +237,7 @@ private theorem sum_abWord_mul_add (a b : A) {n : ℕ} (hn : 0 < n) {D : Finset 
     subset_omegaSet_congr n.le_succ hD fun _ _ ↦ .rfl
   have h₁ (S : Finset ℕ) : D ⊆ n.omegaSet (insert n S) ↔ D ⊆ n.omegaSet S :=
     subset_omegaSet_congr le_rfl hD (by grind)
-  simp only [sum_abWord_add_one a b hn, h₀, h₁, mul_add]
+  simp only [sum_abWord_succ a b hn, h₀, h₁, mul_add]
 
 /-- Multiplying a sum of words `u_S` by `ab + ba` lengthens the words by two letters, exactly one
 of which is `b`. -/
@@ -269,7 +257,7 @@ private theorem sum_abWord_mul_add_mul (a b : A) {n : ℕ} (hn : 0 < n) {D : Fin
   have h₂ : ∀ S ∈ (Ioo 0 n).powerset,
       ¬ insert n D ⊆ (n + 2).omegaSet (insert (n + 1) (insert n S)) := by
     grind
-  rw [sum_abWord_add_one a b n.succ_pos, sum_abWord_add_one a b hn, sum_abWord_add_one a b hn]
+  rw [sum_abWord_succ a b n.succ_pos, sum_abWord_succ a b hn, sum_abWord_succ a b hn]
   rw [filter_false_of_mem h₀, filter_congr (h₁ n (.inl rfl)),
     filter_congr (h₁ (n + 1) (.inr rfl)), filter_false_of_mem h₂]
   simp [mul_add, mul_assoc, add_comm]
@@ -292,12 +280,11 @@ theorem prod_map_add_mul_add_mul_eq_sum_abWord (a b : A) (w : List (Fin 2)) {n :
     rw [List.map_append, List.sum_append] at hn
     fin_cases x
     · obtain rfl : n = (w.map ![1, 2]).sum + 1 + 1 := by
-        rw [Fin.zero_eta, List.map_singleton, List.sum_singleton, Matrix.cons_val_zero] at hn
+        simp at hn
         omega
       simpa using sum_abWord_mul_add a b (n := (w.map ![1, 2]).sum + 1) (by omega) hD
     · obtain rfl : n = (w.map ![1, 2]).sum + 1 + 2 := by
-        rw [Fin.mk_one, List.map_singleton, List.sum_singleton, Matrix.cons_val_one,
-          Matrix.cons_val_zero] at hn
+        simp at hn
         omega
       simpa [add_comm 1] using
         sum_abWord_mul_add_mul a b (n := (w.map ![1, 2]).sum + 1) (by omega) hD
@@ -353,10 +340,15 @@ theorem basisFreeMonoid_repr_cdSubst_abWord (f : FreeAlgebra R (Fin 2)) (n : ℕ
         then 1 else 0 := by
     rw [basisFreeMonoid_apply]
     by_cases hw : (w.toList.map ![1, 2]).sum = n - 1
-    · have h := basisFreeMonoid_repr_flagPolynomial R n
-        (fun S ↦ if w.toList.dPositions ⊆ n.omegaSet S then 1 else 0)
-        (inter_subset_right (s₁ := S) (s₂ := Ioo 0 n))
-      simpa [flagPolynomial_apply, ← sum_filter, ← cdSubst_prod_map_ι R _ hw, hw] using h
+    · have hf : ∑ T ∈ (Ioo 0 n).powerset with w.toList.dPositions ⊆ n.omegaSet T,
+          abWord (ι R 0) (ι R 1) n T =
+            flagPolynomial R n fun T ↦ if w.toList.dPositions ⊆ n.omegaSet T then 1 else 0 := by
+        simp [flagPolynomial_apply, sum_filter]
+      -- The coefficients of `flagPolynomial` are known at subsets of `(0, n)`. Replacing `S` by
+      -- `S ∩ (0, n)` changes neither its word nor `ω(S)`.
+      rw [cdSubst_prod_map_ι R _ hw, hf, ← abWord_inter_Ioo _ _ n S,
+        basisFreeMonoid_repr_flagPolynomial R n _ inter_subset_right, Nat.omegaSet_inter_Ioo]
+      simp [hw]
     · rw [ite_eq_right fun h ↦ hw h.1]
       refine (mem_wordSpan_ι_iff (deg := fun _ ↦ 1) (n := (w.toList.map ![1, 2]).sum)).1 ?_ _ ?_
       · rw [cdSubst_prod_map_ι R _ (Nat.add_sub_cancel _ 1).symm]
