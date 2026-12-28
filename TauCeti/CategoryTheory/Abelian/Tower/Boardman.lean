@@ -39,6 +39,11 @@ sequence `0 ⟶ lim¹_s Q^s ⟶ lim¹_s A^s ⟶ lim¹_s K^s ⟶ 0`. The second m
 `lim¹_s A^s ⟶ lim¹_s K^s` followed by the inverse of that isomorphism. Only the exactness of
 countable products is used.
 
+On representatives, the second map sends the class of `(a_t)_t ∈ ∏_t A^t` to the element of
+`lim_s RQ^s` whose component at `s` is minus the class of `(i^r a_{s+r})_r ∈ ∏_r Im^r A^s`
+(`CategoryTheory.Functor.π_towerLimOneToTowerLimBoardmanRQ_ι_π`). The proof lifts the class to
+`lim_s Â^s` through the partial sums `∑_{k < r} i^k a_{s+k}`.
+
 ## References
 
 * J. M. Boardman, *Conditionally convergent spectral sequences*, Contemp. Math. 239 (1999), 3.4(b).
@@ -91,6 +96,29 @@ private abbrev levelSequence (s : ℕᵒᵖ) : ShortComplex (ℕᵒᵖ ⥤ C) :=
 private lemma levelSequence_shortExact (s : ℕᵒᵖ) : (levelSequence A s).ShortExact :=
   (bitowerSequence_shortExact A).map_of_exact _
 
+/-- The composite transition `i^r : A^{s+r} ⟶ A^s` is killed by the projection
+`A^s ⟶ A^s / Im^r A^s`: it factors through `Im^r A^s`. -/
+private lemma towerIter_comp_cokernel_π_app_app (s r : ℕ) :
+    A.towerIter s r ≫ ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) = 0 := by
+  have h := congr_app (congr_app (cokernel.condition (imageBitowerι A)) (op s)) (op r)
+  rw [NatTrans.comp_app, NatTrans.comp_app, zero_app, zero_app] at h
+  rw [imageBitowerι_app, imageTowerι_app] at h
+  rw [← imageSubobject_arrow_comp (A.towerIter s r), Category.assoc]
+  -- The source of the projection is `Im^r A^s` only after unfolding `imageBitower`, so `rw [h]`
+  -- fails on a motive that is not type correct; `h` is applied as a term instead.
+  exact (congrArg _ h).trans comp_zero
+
+/-- The projections `A^s ⟶ A^s / Im^r A^s` are compatible with the transitions of
+`r ↦ A^s / Im^r A^s`. -/
+@[reassoc]
+private lemma cokernel_π_app_app_comp_map (s r : ℕ) :
+    ((cokernel.π (imageBitowerι A)).app (op s)).app (op (r + 1)) ≫
+      ((cokernel (imageBitowerι A)).obj (op s)).map (homOfLE (Nat.le_add_right r 1)).op =
+    ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) :=
+  -- The transition of the constant tower `r ↦ A^s` is the identity only after unfolding
+  -- `Functor.const`, so `Category.id_comp` is applied as a term.
+  (((cokernel.π (imageBitowerι A)).app (op s)).naturality _).symm.trans (Category.id_comp _)
+
 /-- For fixed `r`, the tower `s ↦ A^s / Im^r A^s` is pro-zero: the composite transition
 `A^{s+r} ⟶ A^s` factors through `Im^r A^s`. -/
 private lemma isProZero_cokernel_flip (r : ℕ) :
@@ -98,18 +126,10 @@ private lemma isProZero_cokernel_flip (r : ℕ) :
   refine (isProZero_iff_forall_exists_le _).2 fun s ↦ ⟨s + r, Nat.le_add_right s r, ?_⟩
   have := (levelSequence_shortExact A (op (s + r))).epi_g
   rw [flip_obj_map, ← cancel_epi (((cokernel.π (imageBitowerι A)).app (op (s + r))).app (op r)),
-    comp_zero, ← NatTrans.comp_app, ← NatTrans.naturality]
-  -- The transition `A^{s+r} ⟶ A^s` is `i^r`, which factors through `Im^r A^s`, and the inclusion of
-  -- `Im^r A^s` is killed by the projection to the cokernel.
-  have h := congr_app (congr_app (cokernel.condition (imageBitowerι A)) (op s)) (op r)
-  rw [NatTrans.comp_app, NatTrans.comp_app, zero_app, zero_app] at h
-  rw [imageBitowerι_app, imageTowerι_app] at h
-  rw [NatTrans.comp_app, Functor.comp_map, Functor.const_map_app]
+    comp_zero, ← NatTrans.comp_app, ← NatTrans.naturality, NatTrans.comp_app, Functor.comp_map,
+    Functor.const_map_app]
   -- This transition is `i^r`, whose image is `Im^r A^s`.
-  rw [← imageSubobject_arrow_comp (A.map (homOfLE (Nat.le_add_right s r)).op), Category.assoc]
-  -- The source of the projection is `Im^r A^s` only after unfolding `imageBitower`, so `rw [h]`
-  -- fails on a motive that is not type correct; `h` is applied as a term instead.
-  exact (congrArg _ h).trans comp_zero
+  exact A.towerIter_comp_cokernel_π_app_app s r
 
 end Bitower
 
@@ -226,6 +246,43 @@ private def kernelTowerConnectingIso : A.boardmanRQ.towerLim ≅ (kernelTower A)
 
 end Sequences
 
+/-! ### Partial sums -/
+
+section PartialSum
+
+variable [HasCountableProducts C]
+
+/-- The partial sums `∑_{k < r} i^k a_{s+k}` of a family `(a_t)_t ∈ ∏_t A^t`. -/
+private def partialSum (s r : ℕ) : (∏ᶜ fun t : ℕ ↦ A.obj (op t)) ⟶ A.obj (op s) :=
+  ∑ k ∈ Finset.range r, Pi.π _ (s + k) ≫ A.towerIter s k
+
+private lemma partialSum_succ (s r : ℕ) :
+    partialSum A s (r + 1) = partialSum A s r + Pi.π _ (s + r) ≫ A.towerIter s r := by
+  rw [partialSum, partialSum, Finset.sum_range_succ]
+
+private lemma partialSum_sub_partialSum_comp (s r : ℕ) :
+    partialSum A s r - partialSum A (s + 1) r ≫ A.map (homOfLE (Nat.le_succ s)).op =
+      Pi.π _ s - Pi.π _ (s + r) ≫ A.towerIter s r := by
+  have h : partialSum A (s + 1) r ≫ A.map (homOfLE (Nat.le_succ s)).op =
+      ∑ k ∈ Finset.range r, Pi.π _ (s + (k + 1)) ≫ A.towerIter s (k + 1) := by
+    rw [partialSum, Preadditive.sum_comp]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Category.assoc, map_homOfLE_op_comp_map_homOfLE_op]
+    exact A.π_comp_map_homOfLE_op_congr (by lia) _ _
+  have h₀ : Pi.π (fun t : ℕ ↦ A.obj (op t)) (s + 0) ≫ A.towerIter s 0 = Pi.π _ s := by
+    refine (A.π_comp_map_homOfLE_op_congr (Nat.add_zero s) (Nat.le_add_right s 0) le_rfl).trans ?_
+    simp
+  have h' := Finset.sum_range_succ' (fun k ↦ Pi.π (fun t : ℕ ↦ A.obj (op t)) (s + k) ≫
+    A.towerIter s k) r
+  rw [h₀] at h'
+  have h'' : ∑ k ∈ Finset.range r, Pi.π (fun t : ℕ ↦ A.obj (op t)) (s + (k + 1)) ≫
+      A.towerIter s (k + 1) = partialSum A s (r + 1) - Pi.π _ s :=
+    eq_sub_of_add_eq h'.symm
+  rw [h, h'', partialSum_succ]
+  abel
+
+end PartialSum
+
 /-! ### Boardman's sequence -/
 
 variable [HasCountableProducts C] [CountableAB4Star C]
@@ -234,7 +291,8 @@ variable [HasCountableProducts C] [CountableAB4Star C]
 kernel of the connecting morphism `lim_r A^s / Im^r A^s ⟶ RQ^s`: the map is
 `lim¹_s A^s ⟶ lim¹_s K^s`, induced by `A^s ⟶ K^s`, followed by the inverse of the connecting
 isomorphism `lim_s RQ^s ≅ lim¹_s K^s` of the short exact sequence of towers
-`0 ⟶ K ⟶ (s ↦ lim_r A^s / Im^r A^s) ⟶ RQ ⟶ 0`. -/
+`0 ⟶ K ⟶ (s ↦ lim_r A^s / Im^r A^s) ⟶ RQ ⟶ 0`. It is computed on representatives by
+`CategoryTheory.Functor.π_towerLimOneToTowerLimBoardmanRQ_ι_π`. -/
 def towerLimOneToTowerLimBoardmanRQ : A.towerLimOne ⟶ A.boardmanRQ.towerLim :=
   towerLimOneMap ((constTowerLimIso A).inv ≫ (firstSequence A).g) ≫
     (kernelTowerConnectingIso A).inv
@@ -281,5 +339,197 @@ theorem boardmanShortComplex_shortExact : (boardmanShortComplex A).ShortExact :=
       towerLimOneToTowerLimBoardmanRQ]
     exact (towerLimOneMap_comp_assoc _ _ _).symm.trans
       (congrArg (towerLimOneMap · ≫ _) (Iso.hom_inv_id_assoc _ _))
+
+/-! ### The second map on representatives -/
+
+section Representatives
+
+/-- The element `(∑_{k < r} i^k a_{s+k} mod Im^r A^s)_r` of `Â^s = lim_r A^s / Im^r A^s`. -/
+private def partialSumLift (s : ℕ) :
+    (∏ᶜ fun t : ℕ ↦ A.obj (op t)) ⟶ (completionTower A).obj (op s) :=
+  kernel.lift _ (Pi.lift fun r ↦ partialSum A s r ≫
+      ((cokernel.π (imageBitowerι A)).app (op s)).app (op r)) <| by
+    refine (comp_towerDifference_eq_zero_iff _ _).2 fun r ↦ ?_
+    -- The transitions of `r ↦ A^s / Im^r A^s` are induced by the identity of `A^s`, and the
+    -- partial sums at `r + 1` and `r` differ by `i^r a_{s+r}`, which lies in `Im^r A^s`.
+    rw [Pi.lift_comp_π_assoc, Pi.lift_comp_π, Category.assoc, cokernel_π_app_app_comp_map,
+      partialSum_succ, Preadditive.add_comp, Category.assoc, towerIter_comp_cokernel_π_app_app,
+      comp_zero, add_zero]
+
+/-- The family `(i^r a_{s+r})_r ∈ ∏_r Im^r A^s`, with `Im^r A^s` written as the first term of
+`levelSequence`. -/
+private def imageFamily (s : ℕ) :
+    (∏ᶜ fun t : ℕ ↦ A.obj (op t)) ⟶ ∏ᶜ fun r : ℕ ↦ (levelSequence A (op s)).X₁.obj (op r) :=
+  Pi.lift fun r ↦ Pi.π _ (s + r) ≫ factorThruImageSubobject (A.towerIter s r)
+
+/-- The partial sums, as a family in `∏_r A^s`, written as the middle term of `levelSequence`. -/
+private def partialSumFamily (s : ℕ) :
+    (∏ᶜ fun t : ℕ ↦ A.obj (op t)) ⟶ ∏ᶜ fun r : ℕ ↦ (levelSequence A (op s)).X₂.obj (op r) :=
+  Pi.lift fun r ↦ partialSum A s r
+
+/-- The connecting morphism `Â^s ⟶ RQ^s` sends `partialSumLift` to minus the class of
+`imageFamily`. -/
+private lemma partialSumLift_comp_completionTowerδ_app (s : ℕ) :
+    partialSumLift A s ≫ (completionTowerδ A).app (op s) =
+      -(imageFamily A s ≫ cokernel.π (levelSequence A (op s)).X₁.towerDifference) := by
+  refine ((levelSequence_shortExact A (op s)).towerLimδ_eq (partialSumLift A s)
+    (partialSumFamily A s) (-imageFamily A s) ?_ ?_).trans (Preadditive.neg_comp _ _)
+  -- The objects of `levelSequence A (op s)` are the image tower, the constant tower on `A^s` and
+  -- the quotient tower only after unfolding `levelSequence`, so `rw` fails on these goals, and the
+  -- steps are composed as terms; the components of its maps are `(Im^r A^s).arrow` and the
+  -- projections `A^s ⟶ A^s / Im^r A^s`, and the transitions of the constant tower are identities.
+  · refine Pi.hom_ext _ _ fun r ↦ ?_
+    have hL : (partialSumFamily A s ≫
+        Limits.Pi.map fun n ↦ (levelSequence A (op s)).g.app (op n)) ≫ Pi.π _ r =
+          partialSum A s r ≫ (levelSequence A (op s)).g.app (op r) := by
+      rw [Category.assoc, Limits.Pi.map_π]
+      exact Pi.lift_comp_π_assoc _ r _
+    have hR : (partialSumLift A s ≫
+        kernel.ι ((cokernel (imageBitowerι A)).obj (op s)).towerDifference) ≫ Pi.π _ r =
+          partialSum A s r ≫ ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) := by
+      rw [partialSumLift, kernel.lift_ι, Pi.lift_comp_π]
+    exact hL.trans hR.symm
+  · refine Pi.hom_ext _ _ fun r ↦ ?_
+    have e₁ : partialSum A s r - partialSum A s (r + 1) = -(Pi.π _ (s + r) ≫ A.towerIter s r) := by
+      rw [partialSum_succ]
+      abel
+    have e₂ : (Pi.π (fun t : ℕ ↦ A.obj (op t)) (s + r) ≫
+        factorThruImageSubobject (A.towerIter s r)) ≫ (A.towerImage s r).arrow =
+          Pi.π _ (s + r) ≫ A.towerIter s r := by
+      rw [Category.assoc, imageSubobject_arrow_comp]
+    have hL : ((-imageFamily A s) ≫
+        Limits.Pi.map fun n ↦ (levelSequence A (op s)).f.app (op n)) ≫ Pi.π _ r =
+          -(Pi.π _ (s + r) ≫ A.towerIter s r) := by
+      have hf : (levelSequence A (op s)).f.app (op r) = (A.towerImage s r).arrow :=
+        (NatTrans.congr_app (imageBitowerι_app A s) (op r)).trans (A.imageTowerι_app s (op r))
+      rw [Category.assoc, Limits.Pi.map_π, hf]
+      exact (Preadditive.neg_comp _ _).trans
+        (congrArg Neg.neg ((Pi.lift_comp_π_assoc _ r _).trans e₂))
+    have hR : (partialSumFamily A s ≫ (levelSequence A (op s)).X₂.towerDifference) ≫ Pi.π _ r =
+        partialSum A s r - partialSum A s (r + 1) := by
+      rw [Category.assoc, towerDifference_π, Preadditive.comp_sub]
+      exact congrArg₂ (· - ·) (Pi.lift_comp_π _ r)
+        ((Pi.lift_comp_π_assoc _ (r + 1) _).trans (Category.comp_id _))
+    exact hL.trans (e₁.symm.trans hR.symm)
+
+omit [CountableAB4Star C] in
+@[reassoc]
+private lemma partialSumLift_ι_π (s r : ℕ) :
+    partialSumLift A s ≫ kernel.ι ((cokernel (imageBitowerι A)).obj (op s)).towerDifference ≫
+      Pi.π _ r = partialSum A s r ≫ ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) := by
+  rw [partialSumLift, kernel.lift_ι_assoc, Pi.lift_comp_π]
+
+/-- The morphism `A ⟶ Â` induced by the projections `A^s ⟶ A^s / Im^r A^s`. -/
+private abbrev completionι : A ⟶ completionTower A :=
+  (constTowerLimIso A).inv ≫ whiskerRight (cokernel.π (imageBitowerι A)) (towerLimFunctor C)
+
+omit [CountableAB4Star C] in
+private lemma completionι_app_ι_π (s r : ℕ) :
+    (completionι A).app (op s) ≫
+      kernel.ι ((cokernel (imageBitowerι A)).obj (op s)).towerDifference ≫ Pi.π _ r =
+        ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) := by
+  simpa [constTowerLimIso] using towerLimConstIso_inv_ι_π (A.obj (op s)) r =≫
+    ((cokernel.π (imageBitowerι A)).app (op s)).app (op r)
+
+omit [CountableAB4Star C] in
+/-- The partial sums lift `A ⟶ Â` through the product–difference map of `Â`. -/
+private lemma partialSumLifts_comp_towerDifference :
+    (Pi.lift fun s ↦ partialSumLift A s) ≫ (completionTower A).towerDifference =
+      Limits.Pi.map fun s ↦ (completionι A).app (op s) := by
+  refine Pi.hom_ext _ _ fun s ↦ (cancel_mono
+    (kernel.ι ((cokernel (imageBitowerι A)).obj (op s)).towerDifference)).1
+    (Pi.hom_ext _ _ fun r ↦ ?_)
+  have hn : ((cokernel.π (imageBitowerι A)).app (op (s + 1))).app (op r) ≫
+      ((cokernel (imageBitowerι A)).map (homOfLE (Nat.le_add_right s 1)).op).app (op r) =
+        A.map (homOfLE (Nat.le_add_right s 1)).op ≫
+          ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) :=
+    (NatTrans.congr_app ((cokernel.π (imageBitowerι A)).naturality _) (op r)).symm
+  have hd : ((Pi.lift fun s ↦ partialSumLift A s) ≫ (completionTower A).towerDifference) ≫
+      Pi.π _ s = partialSumLift A s -
+        partialSumLift A (s + 1) ≫ (completionTower A).map (homOfLE (Nat.le_add_right s 1)).op := by
+    rw [Category.assoc, towerDifference_π, Preadditive.comp_sub, Pi.lift_comp_π,
+      Pi.lift_comp_π_assoc]
+  have hm : (completionTower A).map (homOfLE (Nat.le_add_right s 1)).op ≫
+      kernel.ι ((cokernel (imageBitowerι A)).obj (op s)).towerDifference ≫ Pi.π _ r =
+        kernel.ι ((cokernel (imageBitowerι A)).obj (op (s + 1))).towerDifference ≫ Pi.π _ r ≫
+          ((cokernel (imageBitowerι A)).map (homOfLE (Nat.le_add_right s 1)).op).app (op r) :=
+    towerLimMap_ι_π _ r
+  rw [Category.assoc, hd, Preadditive.sub_comp, Category.assoc, hm,
+    partialSumLift_ι_π, partialSumLift_ι_π_assoc, hn, ← Category.assoc, ← Preadditive.sub_comp,
+    partialSum_sub_partialSum_comp, Preadditive.sub_comp, Category.assoc,
+    towerIter_comp_cokernel_π_app_app, comp_zero, sub_zero, Limits.Pi.map_π, Category.assoc,
+    Category.assoc, completionι_app_ι_π]
+
+/-- The element of `lim_s RQ^s` whose component at `s` is the image of `partialSumLift A s` under
+the connecting morphism `Â^s ⟶ RQ^s`. -/
+private def boardmanRQLift : (∏ᶜ fun t : ℕ ↦ A.obj (op t)) ⟶ A.boardmanRQ.towerLim :=
+  kernel.lift _ (Pi.lift fun s ↦ partialSumLift A s ≫ (completionTowerδ A).app (op s)) <| by
+    have h : (Pi.lift fun s ↦ partialSumLift A s ≫ (completionTowerδ A).app (op s)) =
+        (Pi.lift fun s ↦ partialSumLift A s) ≫
+          Limits.Pi.map fun s ↦ (completionTowerδ A).app (op s) :=
+      Pi.hom_ext _ _ fun s ↦ by
+        rw [Pi.lift_comp_π, Category.assoc, Limits.Pi.map_π, Pi.lift_comp_π_assoc]
+    have hz : completionι A ≫ completionTowerδ A = 0 := by
+      rw [Category.assoc, (completionSequence A).zero, comp_zero]
+    rw [h, Category.assoc, ← towerDifference_naturality, ← Category.assoc,
+      partialSumLifts_comp_towerDifference, Limits.Pi.map_comp_map]
+    refine Pi.hom_ext _ _ fun s ↦ ?_
+    rw [Limits.Pi.map_π, ← NatTrans.comp_app, hz, zero_app, comp_zero, zero_comp]
+
+/-- The connecting morphism `lim_s RQ^s ⟶ lim¹_s K^s` sends `boardmanRQLift` to the class of the
+image of `(a_t)_t` in `∏_s K^s`. -/
+private lemma boardmanRQLift_comp_towerLimδ :
+    boardmanRQLift A ≫ (kernelSequence_shortExact A).towerLimδ =
+      Limits.Pi.map (fun s ↦ ((constTowerLimIso A).inv ≫ (firstSequence A).g).app (op s)) ≫
+        cokernel.π (kernelTower A).towerDifference := by
+  refine (kernelSequence_shortExact A).towerLimδ_eq _ (Pi.lift fun s ↦ partialSumLift A s) _ ?_ ?_
+  · refine Pi.hom_ext _ _ fun s ↦ ?_
+    have hL : ((Pi.lift fun s ↦ partialSumLift A s) ≫
+        Limits.Pi.map fun s ↦ (completionTowerδ A).app (op s)) ≫ Pi.π _ s =
+          partialSumLift A s ≫ (completionTowerδ A).app (op s) := by
+      rw [Category.assoc, Limits.Pi.map_π, Pi.lift_comp_π_assoc]
+    have hR : (boardmanRQLift A ≫ kernel.ι A.boardmanRQ.towerDifference) ≫ Pi.π _ s =
+        partialSumLift A s ≫ (completionTowerδ A).app (op s) := by
+      rw [boardmanRQLift, kernel.lift_ι, Pi.lift_comp_π]
+    -- The second map of `ShortComplex.kernelSequence` is `completionTowerδ A` by definition.
+    exact hL.trans hR.symm
+  · have hψ : ((constTowerLimIso A).inv ≫ (firstSequence A).g) ≫
+        kernel.ι (completionTowerδ A) = completionι A := by
+      rw [Category.assoc, kernel.lift_ι]
+    have hL : (Limits.Pi.map fun s ↦ ((constTowerLimIso A).inv ≫ (firstSequence A).g).app (op s)) ≫
+        (Limits.Pi.map fun s ↦ (kernel.ι (completionTowerδ A)).app (op s)) =
+          Limits.Pi.map fun s ↦ (completionι A).app (op s) := by
+      rw [Limits.Pi.map_comp_map]
+      simp only [← NatTrans.comp_app, hψ]
+    -- The first map of `ShortComplex.kernelSequence` is `kernel.ι` by definition.
+    exact hL.trans (partialSumLifts_comp_towerDifference A).symm
+
+private lemma kernelTowerConnectingIso_hom :
+    (kernelTowerConnectingIso A).hom = (kernelSequence_shortExact A).towerLimδ :=
+  @asIso_hom _ _ _ _ _ (isIso_kernelSequence_towerLimδ A)
+
+end Representatives
+
+/-- **The second map of Boardman's sequence on representatives.** The class in `lim¹_s A^s` of a
+family `(a_t)_t ∈ ∏_t A^t` is sent to the element of `lim_s RQ^s` whose component in
+`RQ^s = lim¹_r Im^r A^s` is minus the class of `(i^r a_{s+r})_r ∈ ∏_r Im^r A^s`. -/
+theorem π_towerLimOneToTowerLimBoardmanRQ_ι_π (s : ℕ) :
+    cokernel.π A.towerDifference ≫ A.towerLimOneToTowerLimBoardmanRQ ≫
+        kernel.ι A.boardmanRQ.towerDifference ≫ Pi.π _ s =
+      -(Pi.lift (f := fun r ↦ (A.imageTower s).obj (op r))
+          (fun r ↦ Pi.π _ (s + r) ≫ factorThruImageSubobject (A.towerIter s r)) ≫
+        cokernel.π (A.imageTower s).towerDifference) := by
+  have h : cokernel.π A.towerDifference ≫ A.towerLimOneToTowerLimBoardmanRQ = boardmanRQLift A := by
+    rw [towerLimOneToTowerLimBoardmanRQ, ← Category.assoc, π_towerLimOneMap,
+      ← boardmanRQLift_comp_towerLimδ, ← kernelTowerConnectingIso_hom]
+    -- The terms of `ShortComplex.kernelSequence` are `kernelTower A` and `A.boardmanRQ` only after
+    -- unfolding it, so `rw` with `Category.assoc` fails here; the step is composed as a term.
+    exact (Category.assoc _ _ _).trans
+      ((congrArg (_ ≫ ·) (kernelTowerConnectingIso A).hom_inv_id).trans (Category.comp_id _))
+  rw [← Category.assoc, h, boardmanRQLift, kernel.lift_ι_assoc, Pi.lift_comp_π,
+    partialSumLift_comp_completionTowerδ_app]
+  -- `imageFamily A s` is this family, and the first term of `levelSequence A (op s)` is the image
+  -- tower at `s` by definition.
+  rfl
 
 end CategoryTheory.Functor
