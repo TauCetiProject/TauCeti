@@ -54,6 +54,17 @@ public section
 
 namespace Complex
 
+/-- A natural translation of a vertical line shifts its real coordinate. -/
+theorem ofReal_add_mul_I_add_natCast (c y : ℝ) (n : ℕ) :
+    (c : ℂ) + y * I + n = ((c + n : ℝ) : ℂ) + y * I := by
+  push_cast
+  exact add_right_comm _ _ _
+
+/-- Subtracting the imaginary component negates its real coefficient. -/
+theorem ofReal_sub_mul_I_eq_add_neg (x h : ℝ) :
+    (x : ℂ) - h * I = x + ((-h : ℝ) : ℂ) * I := by
+  rw [ofReal_neg, neg_mul, sub_eq_add_neg]
+
 /-- The real continuous linear equivalence interchanging real and imaginary coordinates. -/
 noncomputable def coordinateSwapCLE : ℂ ≃L[ℝ] ℂ :=
   (equivRealProdCLM.trans (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ)).trans

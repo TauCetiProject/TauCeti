@@ -486,6 +486,12 @@ end TauCeti
 
 namespace Complex
 
+/-- Translating the argument by a natural number preserves the norm of `sin (π s)`. -/
+theorem norm_sin_pi_mul_add_natCast (s : ℂ) (k : ℕ) :
+    ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
+  rw [mul_add, mul_comm (π : ℂ) k, sin_antiperiodic.add_nat_mul_eq]
+  simp
+
 /-- The real part of the complex sine is `Real.sin z.re * Real.cosh z.im`. -/
 theorem sin_re (z : ℂ) : (sin z).re = Real.sin z.re * Real.cosh z.im := by
   rw [sin_eq]

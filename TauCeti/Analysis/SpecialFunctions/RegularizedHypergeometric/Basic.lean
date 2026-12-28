@@ -600,6 +600,12 @@ theorem regularizedHGFunCoeff_one_pair (b₁ b₂ : ℂ) (n : ℕ) :
     regularizedHGFunCoeff {1} (b₁ ::ₘ {b₂}) n = (Gamma (b₁ + n))⁻¹ * (Gamma (b₂ + n))⁻¹ := by
   simp [regularizedHGFunCoeff_one_left, mul_comm]
 
+/-- The series for `₁F₂(1; a, b; z)` regularized at both lower parameters, for arbitrary `z`. -/
+theorem hasSum_regularizedHGFun_one_pair_inv_Gamma (a b z : ℂ) :
+    HasSum (fun k : ℕ ↦ (Gamma (a + k))⁻¹ * (Gamma (b + k))⁻¹ * z ^ k)
+      (regularizedHGFun {1} {a, b} z) := by
+  simpa using hasSum_regularizedHGFun (a := {1}) (b := {a, b}) (by simp) z
+
 /-- The series of `𝐅₁₂(b₁, b₂; −z²/4) = ₁F₂(1; b₁, b₂; −z²/4) / (Γ(b₁) Γ(b₂))`:
 `∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))`, for all complex `b₁`, `b₂` and `z`.
 
