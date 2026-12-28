@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.KrullDimension.LocalRing
-public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Jacobson.Associated
 
 /-!

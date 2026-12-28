@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 import Mathlib.RingTheory.Ideal.Height
-import TauCeti.RingTheory.KrullDimension.LocalRing
+import TauCeti.Algebra.Module.Lattice.Family
 
 /-!
 # Clearing denominators into an intersection of local overrings
@@ -23,6 +23,8 @@ This generalizes the denominator argument of `le_localizationAt_iInf` in
 
 public section
 
+open scoped nonZeroDivisors
+
 namespace TauCeti
 
 /-- A fraction belonging to the overring at `p` can be put in all the local overrings
@@ -33,33 +35,34 @@ theorem exists_notMem_smul_mem_iInf_of_mem_overring {R K : Type*} [CommRing R] [
     (C : ∀ m : MaximalSpectrum R, Subalgebra (Localization.AtPrime m.asIdeal) K)
     (p : MaximalSpectrum R) {x : K} (hx : x ∈ C p) (hfin : {m | x ∉ C m}.Finite) :
     ∃ s : R, s ∉ p.asIdeal ∧ s • x ∈ ⨅ m, (C m).restrictScalars R := by
-  classical
-  -- Clear the fraction at each exceptional place using a power of an element outside `p`.
-  have h (m : MaximalSpectrum R) (hm : x ∉ C m) :
-      ∃ s ∈ p.asIdeal.primeCompl, s • x ∈ C m := by
-    have hmp : m ≠ p := fun e ↦ hm (e.symm ▸ hx)
-    have hle : ¬m.asIdeal ≤ p.asIdeal := fun e ↦
-      hmp (MaximalSpectrum.ext (m.isMaximal.eq_of_le p.isMaximal.ne_top e))
-    obtain ⟨t, ht, htp⟩ := Set.not_subset.mp hle
-    let A := Localization.AtPrime m.asIdeal
-    have hd : ringKrullDim A ≤ 1 := by
-      rw [IsLocalization.AtPrime.ringKrullDim_eq_height m.asIdeal A]
-      exact (m.asIdeal.height_le_ringKrullDim_of_ne_top m.isMaximal.ne_top).trans
-        (Ring.krullDimLE_iff.mp inferInstance)
-    have ht' := (IsLocalization.AtPrime.to_map_mem_maximal_iff A m.asIdeal t).mpr ht
-    obtain ⟨n, y, hy⟩ := exists_pow_smul_isInteger hd ht' x
-    refine ⟨t ^ n, pow_mem (Ideal.mem_primeCompl_iff.mpr htp) n, ?_⟩
-    rw [← IsScalarTower.algebraMap_smul A, map_pow, ← hy]
-    exact (C m).algebraMap_mem y
-  -- Only exceptional places contribute factors, so finiteness of the spectrum is unnecessary.
-  choose! s hs hmem using h
-  have hr : ∏ m ∈ hfin.toFinset, s m ∈ p.asIdeal.primeCompl :=
-    prod_mem fun m hm ↦ hs m (hfin.mem_toFinset.mp hm)
-  refine ⟨_, Ideal.mem_primeCompl_iff.mp hr, Algebra.mem_iInf.mpr fun m ↦ ?_⟩
-  by_cases hm : x ∈ C m
-  · exact ((C m).restrictScalars R).smul_mem hm _
-  obtain ⟨a, ha⟩ := Finset.dvd_prod_of_mem s (hfin.mem_toFinset.mpr hm)
-  rw [ha, mul_comm, mul_smul]
-  exact ((C m).restrictScalars R).smul_mem (hmem m hm) a
+  let : Ring.DimensionLEOne R := ⟨fun {P} h hp ↦
+    Ring.krullDimLE_one_iff_of_noZeroDivisors.mp inferInstance P h hp⟩
+  let B (m : MaximalSpectrum R) := ((C m).restrictScalars R).toSubmodule
+  have hsat (m : MaximalSpectrum R) (y : K) :
+      y ∈ Submodule.saturation m.asIdeal.primeCompl (B m) ↔ y ∈ C m := by
+    rw [Submodule.mem_saturation_iff]
+    constructor
+    · rintro ⟨r, hr, h⟩
+      apply ((C m).toSubmodule.smul_mem_iff_of_isUnit
+        (IsLocalization.map_units (Localization.AtPrime m.asIdeal) ⟨r, hr⟩)).mp
+      rw [IsScalarTower.algebraMap_smul]
+      exact h
+    · exact fun h ↦ ⟨1, one_mem _, by simpa [B] using h⟩
+  have hcolon (m : MaximalSpectrum R) : (B m).colon {x} ≠ ⊥ := by
+    obtain ⟨d, y, hy⟩ := IsLocalization.exists_integer_multiple R⁰ x
+    have hd : (d : R) ∈ (B m).colon {x} := by
+      rw [Submodule.mem_colon_singleton, ← hy, IsScalarTower.algebraMap_apply R
+        (Localization.AtPrime m.asIdeal) K]
+      exact (C m).algebraMap_mem _
+    intro he
+    rw [he] at hd
+    exact nonZeroDivisors.ne_zero d.property hd
+  have hf : {m | x ∉ Submodule.saturation m.asIdeal.primeCompl (B m)}.Finite :=
+    hfin.subset fun m hm ↦ fun h ↦ hm ((hsat m x).mpr h)
+  obtain ⟨s, hs, h⟩ := Submodule.mem_saturation_iff.mp <|
+    Submodule.mem_saturation_iInf_saturation_primeCompl_of_finite
+    B x hcolon hf p ((hsat p x).mpr hx)
+  exact ⟨s, Ideal.mem_primeCompl_iff.mp hs, Algebra.mem_iInf.mpr fun m ↦
+    (hsat m _).mp ((Submodule.mem_iInf _).mp h m)⟩
 
 end TauCeti
