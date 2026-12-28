@@ -62,14 +62,12 @@ theorem pathModulus_joiningPaths_rectangle_vertical (ha : 0 < a) (b : ℝ) :
   refine le_antisymm ?_ (le_pathModulus_iff.2 fun ρ hρ hadm => ?_)
   · -- The joining paths have length at least `a`.
     refine (pathModulus_joiningPaths_le (ENNReal.ofReal_pos.2 ha).ne' fun z hz w hw => ?_).trans_eq
-      (by rw [closure_reProdIm, volume_reProdIm, Real.volume_closure_Ioo, Real.volume_closure_Ioo,
-        sub_zero, sub_zero, sq, ENNReal.mul_div_mul_left _ _ (ENNReal.ofReal_pos.2 ha).ne'
-        ENNReal.ofReal_ne_top, ENNReal.ofReal_div_of_pos ha])
+      (by rw [ENNReal.ofReal_div_of_pos ha]
+          simp [closure_reProdIm, volume_reProdIm, sq, ENNReal.mul_div_mul_left, ha])
+    simp only [mem_reProdIm, mem_singleton_iff] at hz hw
     rw [edist_dist, dist_eq]
-    refine ENNReal.ofReal_le_ofReal ((le_of_eq ?_).trans (abs_re_le_norm (z - w)))
-    obtain ⟨hz, -⟩ := mem_reProdIm.1 hz
-    obtain ⟨hw, -⟩ := mem_reProdIm.1 hw
-    rw [sub_re, mem_singleton_iff.1 hz, mem_singleton_iff.1 hw, zero_sub, abs_neg, abs_of_pos ha]
+    exact ENNReal.ofReal_le_ofReal
+      (by simpa [hz.1, hw.1, abs_of_pos ha] using abs_re_le_norm (z - w))
   · -- Each horizontal segment `[iy, a + iy]` joins the vertical sides.
     have hslice : ∀ y ∈ Ioo 0 b, (ENNReal.ofReal a)⁻¹ ≤ ∫⁻ x in Icc 0 a, ρ (x + y * I) ^ 2 := by
       intro y hy
@@ -99,14 +97,12 @@ theorem pathModulus_joiningPaths_rectangle_horizontal (a : ℝ) (hb : 0 < b) :
   refine le_antisymm ?_ (le_pathModulus_iff.2 fun ρ hρ hadm => ?_)
   · -- The joining paths have length at least `b`.
     refine (pathModulus_joiningPaths_le (ENNReal.ofReal_pos.2 hb).ne' fun z hz w hw => ?_).trans_eq
-      (by rw [closure_reProdIm, volume_reProdIm, Real.volume_closure_Ioo, Real.volume_closure_Ioo,
-        sub_zero, sub_zero, mul_comm, sq, ENNReal.mul_div_mul_left _ _
-        (ENNReal.ofReal_pos.2 hb).ne' ENNReal.ofReal_ne_top, ENNReal.ofReal_div_of_pos hb])
+      (by rw [ENNReal.ofReal_div_of_pos hb]
+          simp [closure_reProdIm, volume_reProdIm, sq, ENNReal.mul_div_mul_right, hb])
+    simp only [mem_reProdIm, mem_singleton_iff] at hz hw
     rw [edist_dist, dist_eq]
-    refine ENNReal.ofReal_le_ofReal ((le_of_eq ?_).trans (abs_im_le_norm (z - w)))
-    obtain ⟨-, hz⟩ := mem_reProdIm.1 hz
-    obtain ⟨-, hw⟩ := mem_reProdIm.1 hw
-    rw [sub_im, mem_singleton_iff.1 hz, mem_singleton_iff.1 hw, zero_sub, abs_neg, abs_of_pos hb]
+    exact ENNReal.ofReal_le_ofReal
+      (by simpa [hz.2, hw.2, abs_of_pos hb] using abs_im_le_norm (z - w))
   · -- Each vertical segment `[x, x + ib]` joins the horizontal sides.
     have hslice : ∀ x ∈ Ioo 0 a, (ENNReal.ofReal b)⁻¹ ≤ ∫⁻ y in Icc 0 b, ρ (x + y * I) ^ 2 := by
       intro x hx

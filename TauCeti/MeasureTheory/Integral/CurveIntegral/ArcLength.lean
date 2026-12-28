@@ -344,23 +344,21 @@ theorem arcLengthMeasure_lineMap (p q : P) :
       fun s => max (min s 1) 0 * dist p q := by
     ext s
     rcases lt_or_ge (min s 1) 0 with hs | hs
-    · rw [arcLength_eq_zero_of_le _ hs.le, max_eq_right hs.le, ENNReal.toReal_zero, zero_mul]
+    · simp [arcLength_eq_zero_of_le _ hs.le, hs.le]
     rw [arcLength, (isGeodesicSegment_lineMap p q).eVariationOn_eq_edist
-      (left_mem_Icc.2 zero_le_one) ⟨hs, min_le_right s 1⟩ hs, edist_dist,
-      ENNReal.toReal_ofReal dist_nonneg, dist_lineMap_lineMap, dist_comm, Real.dist_0_eq_abs,
-      abs_of_nonneg hs, max_eq_left hs]
+      (left_mem_Icc.2 zero_le_one) ⟨hs, min_le_right s 1⟩ hs]
+    simp [edist_dist, max_eq_left hs, abs_of_nonneg hs, mul_nonneg hs dist_nonneg]
   have hc : Continuous fun s : ℝ => max (min s 1) 0 * dist p q := by fun_prop
   rw [arcLengthMeasure_Iic h, hF, rightLim_eq_of_tendsto (hc.tendsto t |>.mono_left
-    nhdsWithin_le_nhds), smul_apply, Measure.restrict_apply measurableSet_Iic, smul_eq_mul,
-    ENNReal.ofReal_mul (le_max_right _ _), edist_dist, mul_comm]
-  congr 1
+    nhdsWithin_le_nhds)]
   rcases lt_or_ge t 0 with ht | ht
-  · rw [max_eq_right (by linarith [min_le_left t 1]), ENNReal.ofReal_zero, eq_comm]
-    rw [show Iic t ∩ Icc 0 1 = ∅ from eq_empty_of_forall_notMem fun x hx => by
-      simp only [mem_inter_iff, mem_Iic, mem_Icc] at hx; linarith, measure_empty]
-  · rw [max_eq_left (le_min ht zero_le_one), show Iic t ∩ Icc 0 1 = Icc 0 (min t 1) by
-      ext x; simp only [mem_inter_iff, mem_Iic, mem_Icc, le_min_iff]; tauto, Real.volume_Icc,
-      sub_zero]
+  · have : Iic t ∩ Icc 0 1 = ∅ := eq_empty_of_forall_notMem fun x hx => by
+      simp only [mem_inter_iff, mem_Iic, mem_Icc] at hx; linarith
+    simp [Measure.restrict_apply measurableSet_Iic, this, (min_le_left t 1).trans ht.le]
+  · have : Iic t ∩ Icc 0 1 = Icc 0 (min t 1) := by
+      ext x; simp only [mem_inter_iff, mem_Iic, mem_Icc, le_min_iff]; tauto
+    simp [Measure.restrict_apply measurableSet_Iic, this, ht, edist_dist, ENNReal.ofReal_mul,
+      mul_comm]
 
 /-- The line integral along the segment `AffineMap.lineMap p q` is `|q - p|` times the integral of
 the density along the segment over `[0, 1]`. -/
