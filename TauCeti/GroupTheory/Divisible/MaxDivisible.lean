@@ -62,8 +62,9 @@ isomorphism from the quotient of `A{p}` by `Div(A{p})` onto `B{p}`.
 * `AddMonoidHom.maxDivisible_eq_ker`, `AddMonoidHom.divisibleSubgroup_eq_ker`: if `h : A →+ B` has
   divisible kernel, then `ker h` is `Div(A)` or `div A` when `Div(B) = 0` or `div B = 0`
   respectively.
-* `TauCeti.AddCommGroup.maxDivisible_addSubgroup_eq_bot`: a subgroup of a group without nonzero
-  `n`-divisible subgroups is reduced, for `n ≠ 0`.
+* `TauCeti.AddCommGroup.maxDivisible_addSubgroup_eq_bot`: a subgroup of a reduced group is reduced.
+* `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_le_map_nsmul`: a group without nonzero `n`-divisible
+  subgroups is reduced, for `n ≠ 0`.
 * `AddMonoidHom.isGreatest_ker_of_nsmul`, `AddMonoidHom.nsmul_quotient_range_injective`,
   `AddMonoidHom.primaryComponent_surjective`, `AddMonoidHom.maxDivisible_primaryComponent_eq_ker`:
   the kernel, the cokernel and the `p`-primary component of a homomorphism `h : A →+ B` that is
@@ -205,6 +206,12 @@ theorem map_maxDivisible_addEquiv (e : A ≃+ B) :
   refine le_antisymm (map_maxDivisible_le _) fun x hx ↦ ⟨e.symm x, ?_, e.apply_symm_apply x⟩
   exact map_mem_maxDivisible (e.symm : B →+ A) hx
 
+/-- A subgroup of a reduced abelian group is reduced. -/
+theorem maxDivisible_addSubgroup_eq_bot (hA : maxDivisible A = ⊥) (H : AddSubgroup A) :
+    maxDivisible H = ⊥ :=
+  (AddSubgroup.map_eq_bot_iff_of_injective _ H.subtype_injective).1 <|
+    eq_bot_iff.2 ((map_maxDivisible_le H.subtype).trans hA.le)
+
 end Functoriality
 
 section Quotient
@@ -334,6 +341,12 @@ theorem nonempty_addEquiv_maxDivisible_prod_zmod {w : ℕ} (hw : w ≠ 0)
     (QuotientAddGroup.quotientAddEquivOfEq (range_nsmul_eq_maxDivisible hw h).symm).trans e
   exact ⟨f.trans (AddEquiv.prodCongr (AddEquiv.refl _) hq)⟩
 
+/-- An abelian group without nonzero subgroups `D` such that `D ≤ n D`, for some `n ≠ 0`, is
+reduced. -/
+theorem maxDivisible_eq_bot_of_le_map_nsmul {n : ℕ} (hn : n ≠ 0)
+    (hA : ∀ D : AddSubgroup A, D ≤ D.map (nsmulAddMonoidHom n) → D = ⊥) : maxDivisible A = ⊥ :=
+  hA _ fun _ hx ↦ exists_mem_maxDivisible_nsmul_eq hx hn
+
 end Multiples
 
 section Ker
@@ -359,16 +372,6 @@ end Ker
 section PrimeDivision
 
 open _root_.AddCommGroup
-
-/-- If an abelian group has no nonzero subgroup `D` with `D ≤ n D`, for some `n ≠ 0`, then every
-subgroup of it is reduced. -/
-theorem maxDivisible_addSubgroup_eq_bot {n : ℕ} (hn : n ≠ 0)
-    (hA : ∀ D : AddSubgroup A, D ≤ D.map (nsmulAddMonoidHom n) → D = ⊥) (H : AddSubgroup A) :
-    maxDivisible H = ⊥ := by
-  refine (AddSubgroup.map_eq_bot_iff_of_injective _ H.subtype_injective).1 (hA _ ?_)
-  rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨y, hy, rfl⟩ := exists_mem_maxDivisible_nsmul_eq hx hn
-  exact ⟨y, ⟨y, hy, rfl⟩, by simp⟩
 
 variable {B : Type*} [AddCommGroup B] {p : ℕ} (h : A →+ B)
   (hdiv : ∀ a b, p • b = h a → ∃ a', p • a' = a) (htor : ∀ b, p • b = 0 → ∃ a, p • a = 0 ∧ h a = b)

@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.GroupTheory.OrderOfElement.PPart
-import TauCeti.Algebra.Group.Primary.Basic
+public import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
@@ -348,6 +348,13 @@ def primaryComponentLinearMap (f : A →+ B) :
 theorem coe_primaryComponentLinearMap_apply (f : A →+ B)
     (x : AddCommGroup.primaryComponent A p) : (f.primaryComponentLinearMap p x : B) = f x :=
   f.coe_primaryComponent_apply p x
+
+/-- The additive map underlying `AddMonoidHom.primaryComponentLinearMap` is
+`AddMonoidHom.primaryComponent`. -/
+@[simp]
+theorem toAddMonoidHom_primaryComponentLinearMap (f : A →+ B) :
+    (f.primaryComponentLinearMap p).toAddMonoidHom = f.primaryComponent p :=
+  (rfl)
 
 @[simp]
 theorem primaryComponentLinearMap_id :

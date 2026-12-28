@@ -109,6 +109,18 @@ theorem MulEquiv.coe_primaryComponent_apply {G H : Type*} [CommGroup G] [CommGro
     (e.primaryComponent n x : H) = e x := by
   simp [MulEquiv.primaryComponent]
 
+/-- The homomorphism underlying `MulEquiv.primaryComponent e n` is the restriction of the
+homomorphism underlying `e`. -/
+@[to_additive (attr := simp)
+  /-- The homomorphism underlying `AddEquiv.primaryComponent e n` is the restriction of the
+  homomorphism underlying `e`. -/]
+theorem MulEquiv.toMonoidHom_primaryComponent {G H : Type*} [CommGroup G] [CommGroup H]
+    (e : G ≃* H) (n : ℕ) :
+    (e.primaryComponent n : CommGroup.primaryComponent G n →* CommGroup.primaryComponent H n) =
+      (e : G →* H).primaryComponent n := by
+  ext x
+  simp
+
 /-- Applying `(MulEquiv.primaryComponent e n).symm` agrees with `e.symm` on the underlying
 elements. -/
 @[to_additive (attr := simp)
