@@ -283,21 +283,17 @@ theorem IsCanonicalConnection.norm_halfSpinorDiracOperator_twist_canonicalSpinor
     (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b ρ hρ L hJV hu f
     (Φ.comp (AssociatedBundle.covariantDerivative (F := ℂ) a α x))
     (D := Φ.comp (∂bar[a] α x)) (fun v ↦ by
-      simp only [ContinuousLinearMap.comp_apply, CovariantDerivative.covariantDBar_apply]
-      rw [_root_.map_smul, map_add, ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply, hΦ,
-        Complex.real_smul, j.tangentLinearIsometryEquiv_apply hj]
-      push_cast
-      rw [inv_mul_eq_div]) z
+      simp [CovariantDerivative.covariantDBar_apply, hΦ, Complex.smulIEquiv_apply,
+        j.tangentLinearIsometryEquiv_apply hj]
+      ring) z
   rw [hu₁, hz, mul_one, mul_one,
     ContinuousLinearMap.opNorm_ext (Φ.comp (∂bar[a] α x)) (∂bar[a] α x) fun v ↦ hΦn _] at hsum
+  simp only [ContinuousLinearMap.comp_apply, ← hΦz] at hsum
   rw [SpinCStructure.halfSpinorDiracOperator_twist_halfSpinorBundleTwistEquiv_symm_tmul hs
     (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB) rfl
     hA₀.isConnectionForm ha hu₀ hα f,
     hA₀.halfSpinorDiracOperator_canonicalSpinor_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
       hW he hω x, TensorProduct.zero_tmul, zero_add, ← hsum]
-  congr 3
-  funext i
-  rw [ContinuousLinearMap.comp_apply, ← hΦz]
 
 include hJV hu hu₁ in
 /-- **The projected Dirac equation for the label `E`**, with `2 ‖∂bar_a α‖` computed by `β`. Let the

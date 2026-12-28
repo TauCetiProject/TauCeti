@@ -320,6 +320,26 @@ theorem mpullback_inl_comp_twistInl
   exact SmoothForm.mpullback_congr _ _
     (ManifoldTotalSpace.fiberwiseMap_comp (E' := (s.twist L).P) _ (s.twistInl L)) _
 
+omit hC ha [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
+  [∀ b, MulAction Circleᵐᵒᵖ (L b)] [PrincipalBundle Circle L] [FiniteDimensional ℝ EB]
+  [T2Space B] [SigmaCompactSpace B] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F E IB]
+  [IsContMDiffRiemannianBundle IB ∞ F E] [ContinuousFiberNorm F E]
+  [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)] in
+/-- Pullback along the map of fibres `(p, q) ↦ [p, 1]` from `P ×_B L` to the determinant circle
+bundle of `s` is pullback along `(p, q) ↦ p` after pullback along `p ↦ [p, 1]`. -/
+theorem mpullback_inl_comp_fst
+    (η : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle
+      (spinCDetCircleBundle n hpos(n) s.P)) (EuclideanSpace ℝ (Fin 1)) 1) :
+    SmoothForm.mpullback _ ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle
+        (R := s.P) n hpos(n)).fiberwiseMap_comp (FiberProd.contMDiff_fiberwiseMap_fst
+          (G := SpinC(n)) (H := Circle) (IG := IC(n)) (IH := 𝓡 1) (P := s.P) (Q := L))) η =
+      SmoothForm.mpullback _ (FiberProd.contMDiff_fiberwiseMap_fst
+          (G := SpinC(n)) (H := Circle) (IG := IC(n)) (IH := 𝓡 1) (P := s.P) (Q := L))
+        (SmoothForm.mpullback _
+          (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hpos(n)) η) := by
+  rw [SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ _ (ManifoldTotalSpace.fiberwiseMap_comp _ _) _
+
 omit hC ha in
 /-- **Translating the connection on the line translates the determinant connection twice.** For a
 `u(1)`-valued one-form `b` on the base, `A' + 2 (a + π^* b) = (A' + 2 a) + π^* (2 b)` on the

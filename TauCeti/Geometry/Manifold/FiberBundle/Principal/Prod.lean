@@ -100,6 +100,22 @@ theorem contMDiff_fiberwiseMap_mk_iff :
   exact Bundle.Prod.contMDiff_iff (P := P) (Q := Q)
 
 /-- Pairing two total-space families over the same base, `x ↦ p x` in `P` and `x ↦ q x` in `Q`,
+each `C^n` at a point, is `C^n` there, as a family in the fibre product. This is
+`ContMDiffAt.totalSpaceMk_prodMk` for the fibrewise product. -/
+theorem _root_.ContMDiffAt.totalSpaceMk_fiberProdMk {M EM HM : Type*} [NormedAddCommGroup EM]
+    [NormedSpace 𝕜 EM] [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M]
+    [ChartedSpace HM M] {g : M → B} {p : ∀ x, P (g x)} {q : ∀ x, Q (g x)} {x₀ : M}
+    (hp : ContMDiffAt IM (IB.prod IG) n
+      (fun x ↦ ManifoldTotalSpace.homeomorph G P ⟨g x, p x⟩) x₀)
+    (hq : ContMDiffAt IM (IB.prod IH) n
+      (fun x ↦ ManifoldTotalSpace.homeomorph H Q ⟨g x, q x⟩) x₀) :
+    ContMDiffAt IM (IB.prod (IG.prod IH)) n
+      (fun x ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) ⟨g x, mk (p x) (q x)⟩) x₀ :=
+  let : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  let : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  hp.totalSpaceMk_prodMk (P := P) (Q := Q) hq
+
+/-- Pairing two total-space families over the same base, `x ↦ p x` in `P` and `x ↦ q x` in `Q`,
 each differentiable at a point, is differentiable there, as a family in the fibre product. This
 is `MDifferentiableAt.totalSpaceMk_prodMk` for the fibrewise product. -/
 theorem _root_.MDifferentiableAt.totalSpaceMk_fiberProdMk [ContMDiffFiberBundle 1 G P IB IG]

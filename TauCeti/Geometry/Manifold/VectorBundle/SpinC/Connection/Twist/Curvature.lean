@@ -123,10 +123,8 @@ theorem circleCurvature_detConnectionForm_twistConnectionForm [IB.Boundaryless]
       ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hpos(n)).fiberwiseMap_comp
         FiberProd.contMDiff_fiberwiseMap_fst),
     ha.mpullback_proj_circleCurvature_eq_mextDerivₗ FiberProd.contMDiff_fiberwiseMap_snd,
-    mpullback_inl_comp_twistInl,
+    mpullback_inl_comp_twistInl, mpullback_inl_comp_fst,
     mpullback_mpullback_detConnectionForm_twistConnectionForm_connectionForm ha hs hA hA',
-    SmoothForm.mpullback_mpullback, map_add, map_add, _root_.map_smul, _root_.map_smul]
-  congr 3
-  exact SmoothForm.mpullback_congr _ _ (ManifoldTotalSpace.fiberwiseMap_comp _ _).symm A'
+    map_add, map_add, _root_.map_smul, _root_.map_smul]
 
 end TauCeti.SpinCStructure

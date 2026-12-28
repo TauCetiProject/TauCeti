@@ -91,10 +91,8 @@ private theorem exists_eventually_trivializationAt_snd_eq_smul
   · -- The pair `(s, t)` is a section of the fibre product, `C^n` at `x`.
     have hst : ContMDiffAt IB (IB.prod (IG.prod IH)) n (fun y ↦
         ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) ⟨y, FiberProd.mk (s y) (t y)⟩) x :=
-      let : ∀ b, Zero (P b) := FiberProd.zeroFromOne (G := G)
-      let : ∀ b, Zero (Q b) := FiberProd.zeroFromOne (G := H)
-      ContMDiffAt.totalSpaceMk_prodMk (P := P) (Q := Q)
-        (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm x (1 : G))
+      (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm x
+        (1 : G)).totalSpaceMk_fiberProdMk
         (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm x (1 : H))
     have h := hf.contMDiffAt.comp x hst
     simp only [Function.comp_def, ManifoldTotalSpace.fiberwiseMap_homeomorph] at h
