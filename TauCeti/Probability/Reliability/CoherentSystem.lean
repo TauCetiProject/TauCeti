@@ -30,6 +30,8 @@ system works with probability `reliability W p`.
   component is relevant.
 * `TauCeti.Reliability.IsMonotoneSystem`: the family of working sets is an upper set, the empty
   set fails and the full set works.
+* `TauCeti.Reliability.parallelSystem`: the parallel system, whose working sets are the nonempty
+  sets.
 * `TauCeti.Reliability.reliability`: the reliability function
   `∑ s ∈ W, (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i)`, for every `p : ι → ℝ`.
 
@@ -46,6 +48,9 @@ system works with probability `reliability W p`.
   reliability function takes values in `[0, 1]` on `[0, 1]^ι`.
 * `TauCeti.Reliability.reliability_indicator_one`: at the indicator vector of a set `s`, the
   reliability function is `1` when `s` is a working set and `0` otherwise.
+* `TauCeti.Reliability.reliability_singleton_univ`,
+  `TauCeti.Reliability.reliability_parallelSystem`: the reliability functions of the series system
+  and of the parallel system.
 * `TauCeti.Reliability.reliability_mono`: for a system closed upwards, the reliability function
   is monotone on `[0, 1]^ι`.
 * `TauCeti.Reliability.reliability_update_zero_lt_one_of_isUpperSet`: for a system closed
@@ -126,6 +131,20 @@ theorem IsCoherent.isMonotoneSystem [Fintype ι] [DecidableEq ι] [Nonempty ι]
   · exact mem_coe.1 (hW.1 (Finset.empty_subset s) (mem_coe.2 h))
   · exact mem_coe.1 (hW.1 (Finset.subset_univ _) (mem_coe.2 his))
 
+/-- The parallel system on `ι`, which works when at least one component works: its working sets
+are the nonempty sets. -/
+def parallelSystem (ι : Type*) [Fintype ι] : Finset (Finset ι) :=
+  univ.filter Finset.Nonempty
+
+/-- The working sets of the parallel system are the nonempty sets. -/
+@[simp]
+theorem mem_parallelSystem [Fintype ι] {s : Finset ι} : s ∈ parallelSystem ι ↔ s.Nonempty := by
+  simp [parallelSystem]
+
+/-- The parallel system is coherent. -/
+theorem isCoherent_parallelSystem [Fintype ι] [DecidableEq ι] : IsCoherent (parallelSystem ι) :=
+  ⟨fun _ _ hst hs ↦ by simpa using (mem_parallelSystem.1 hs).mono hst, fun _ ↦ ⟨∅, by simp⟩⟩
+
 variable [Fintype ι] [DecidableEq ι]
 
 /-- The reliability function of the system `W`: the probability that the system works when
@@ -148,6 +167,25 @@ theorem reliability_empty (p : ι → ℝ) : reliability (∅ : Finset (Finset �
 theorem reliability_univ (p : ι → ℝ) : reliability (Finset.univ : Finset (Finset ι)) p = 1 := by
   rw [reliability_def, ← Fintype.prod_add]
   simp
+
+/-- The series system, which works when every component works, has reliability `∏ i, p i`. -/
+@[simp]
+theorem reliability_singleton_univ (p : ι → ℝ) :
+    reliability ({Finset.univ} : Finset (Finset ι)) p = ∏ i, p i := by
+  simp [reliability_def]
+
+/-- The parallel system fails when every component fails: its reliability is
+`1 - ∏ i, (1 - p i)`. -/
+@[simp]
+theorem reliability_parallelSystem (p : ι → ℝ) :
+    reliability (parallelSystem ι) p = 1 - ∏ i, (1 - p i) := by
+  have hW : parallelSystem ι = Finset.univ.erase ∅ := by
+    ext s
+    simp
+  have h := Finset.sum_erase_add Finset.univ
+    (fun s : Finset ι ↦ (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i)) (Finset.mem_univ ∅)
+  rw [← hW, ← reliability_def, ← reliability_def, reliability_univ] at h
+  simpa [eq_sub_iff_add_eq] using h
 
 /-- The term of `s` in the reliability function is nonnegative when `p` lies in `[0, 1]^ι`. -/
 private theorem term_nonneg {p : ι → ℝ} (hp : ∀ i, p i ∈ Icc 0 1) (s : Finset ι) :
