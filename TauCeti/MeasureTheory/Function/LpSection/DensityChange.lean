@@ -21,10 +21,11 @@ Multiplication by `√w` is a linear isometric equivalence
 
 (`TauCeti.LpSection.sqrtWithDensityEquiv`), with inverse multiplication by `(√w)⁻¹`. Neither `w` nor
 `w⁻¹` is assumed to be bounded, so multiplication by `√w` need not preserve either of the two
-spaces. The measures `μ` and `w μ` have the same null sets, so statements which hold almost
-everywhere (`MeasureTheory.ae_withDensity_iff_ae_of_ne_zero`) and almost everywhere strong
-measurability of sections (`TauCeti.aestronglyMeasurableSection_withDensity_iff`) do not depend on
-which of them is used.
+spaces. The measures `μ` and `w μ` are mutually absolutely continuous
+(`MeasureTheory.withDensity_absolutelyContinuous` and
+`MeasureTheory.withDensity_absolutelyContinuous'`), so neither equality almost everywhere nor
+almost everywhere strong measurability of sections
+(`TauCeti.aestronglyMeasurableSection_withDensity_iff`) depends on which of them is used.
 
 More generally, an almost everywhere nonzero measurable multiplier `g : B → 𝕜` gives the isometric
 equivalence `s ↦ g s` from `L²(E, |g|² μ)` onto `L²(E, μ)`
