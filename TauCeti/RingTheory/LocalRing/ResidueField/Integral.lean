@@ -39,18 +39,6 @@ namespace TauCeti
 variable {R B : Type*} [CommRing R] [IsLocalRing R] [CommRing B] [Algebra R B]
   [Algebra.IsIntegral R B]
 
-/-- An integral algebra over a local ring is local exactly when the radical of the
-extended maximal ideal is maximal. -/
-theorem isLocalRing_iff_isMaximal_radical_map_maximalIdeal :
-    IsLocalRing B ↔ ((maximalIdeal R).map (algebraMap R B)).radical.IsMaximal := by
-  constructor
-  · intro h
-    rw [radical_map_maximalIdeal_of_isIntegral]
-    exact maximalIdeal.isMaximal B
-  · intro h
-    refine .of_unique_max_ideal ⟨_, h, fun P hP ↦ (h.eq_of_le hP.ne_top ?_).symm⟩
-    exact hP.isPrime.radical_le_iff.mpr (IsLocalRing.map_maximalIdeal_le_of_isMaximal hP)
-
 /-- A nonzero integral algebra over a local ring is local with trivial residue extension
 if and only if every algebra generator comes from the base on the reduced closed fibre. -/
 theorem exists_isLocalRing_surjective_residueField_iff_of_adjoin_eq_top [Nontrivial B]
@@ -61,6 +49,7 @@ theorem exists_isLocalRing_surjective_residueField_iff_of_adjoin_eq_top [Nontriv
   constructor
   · rintro ⟨h, hsurj⟩ b -
     rw [radical_map_maximalIdeal_of_isIntegral]
+    -- The residue field and its scalar map are defined by the maximal-ideal quotient.
     change Function.Surjective (algebraMap R (B ⧸ maximalIdeal B)) at hsurj
     rw [← Ideal.Quotient.mk_comp_algebraMap, RingHom.coe_comp] at hsurj
     exact Ideal.exists_sub_mem_of_surjective_quotient_mk_comp hsurj b
@@ -79,6 +68,7 @@ theorem exists_isLocalRing_surjective_residueField_iff_of_adjoin_eq_top [Nontriv
       Ideal.le_radical hsurj).resolve_right (ne_top_of_le_ne_top hP.ne_top hle)
     have hloc := (isLocalRing_iff_isMaximal_radical_map_maximalIdeal (R := R)).mpr hmax
     refine ⟨hloc, ?_⟩
+    -- The residue field and its scalar map are defined by the maximal-ideal quotient.
     change Function.Surjective (algebraMap R (B ⧸ maximalIdeal B))
     rwa [← eq_maximalIdeal hmax]
 
