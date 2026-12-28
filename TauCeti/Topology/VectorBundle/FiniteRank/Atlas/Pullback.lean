@@ -44,6 +44,14 @@ finite-rank bundles.
 A bundle map over `X × T` between pullbacks of bundles over `X` restricts to a bundle map over each
 slice `X × {t}` (`sliceHom`), and an isomorphism restricts to an isomorphism (`sliceIso`). Clutching
 over `X × T` and homotopies of bundle isomorphisms use this restriction.
+
+## Implementation notes
+
+After unfolding `pullback`, the fibre of `A.pullback f` over `x` is literally that of `A` over
+`f x`, and `pullbackMap` and `sliceHom` do not change the fibre maps. In particular the fibre of
+`E.pullback .fst` over `(x, t)` is that of `E` over `x`. This is why the lemmas that say how
+`pullbackMap`, `sliceHom` and `sliceIso` act on identities, composites, inverses, sums and scalar
+multiples hold by `rfl`.
 -/
 
 public section

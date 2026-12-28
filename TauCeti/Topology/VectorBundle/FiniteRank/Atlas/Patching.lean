@@ -80,14 +80,16 @@ theorem exists_hom_fiberMap_eq_of_isQuotientMap_sumElim {X : Type w} [Topologica
     (A.isOpen_chartBaseSet z).inter (D.isOpen_chartBaseSet z)
   have hz : A.chartBaseSet z ∩ D.chartBaseSet z ∈ 𝓝 z :=
     hU.mem_nhds ⟨A.mem_chartBaseSet_self z, D.mem_chartBaseSet_self z⟩
-  -- The matrix of `φ` in the charts at `z` is continuous, as its pullbacks along `f` and `g` are.
-  have hT : ContinuousOn (fun b ↦ chartMatrix z b (Φ b)) (A.chartBaseSet z ∩ D.chartBaseSet z) :=
+  -- The expression of `φ` in the charts at `z` is continuous, as its pullbacks along `f` and
+  -- `g` are.
+  have hT : ContinuousOn (fun b ↦ inChartCoordinates z b (Φ b))
+      (A.chartBaseSet z ∩ D.chartBaseSet z) :=
     (hq.continuousOn_isOpen_iff_sumElim hU).2
-      ⟨continuousOn_chartMatrix_of_pullback f (φ := fun x ↦ Φ (f x)) a ha z,
-        continuousOn_chartMatrix_of_pullback g (φ := fun w ↦ Φ (g w)) b hb z⟩
+      ⟨continuousOn_inChartCoordinates_of_pullback f (φ := fun x ↦ Φ (f x)) a ha z,
+        continuousOn_inChartCoordinates_of_pullback g (φ := fun w ↦ Φ (g w)) b hb z⟩
   refine ⟨_, hT.continuousAt hz, ?_⟩
   filter_upwards [hz] with b hb
-  exact (chartMatrix_comp_chartCLM hb.1 (Φ b)).symm
+  exact (inChartCoordinates_comp_chartCLM hb.1 (Φ b)).symm
 
 /-- Let `V` be a family of topological vector spaces over `B` whose pullback along `p : Y → B` is
 identified with the fibres of a bundle `C`, and let `f` and `f'` be families of operators from

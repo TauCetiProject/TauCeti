@@ -33,8 +33,8 @@ variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`.
 
 * `FiniteRankAtlas.chartCLM`, `FiniteRankAtlas.chartSymmCLM`: the coordinates in the preferred
   charts and their inverses.
-* `FiniteRankAtlas.chartMatrix`: the matrix of an operator between two fibres, in the preferred
-  charts centred at a point.
+* `FiniteRankAtlas.inChartCoordinates`: the expression of an operator between two fibres in the
+  preferred charts centred at a point.
 * `FiniteRankAtlas.isoOfContinuousEquiv`: the isomorphism of atlases given by a continuous family of
   fibre isomorphisms.
 * `FiniteRankAtlas.isoOfChart`: the isomorphism of atlases given near each point by a fixed matrix
@@ -51,8 +51,8 @@ variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`.
   invertible over an open set.
 * `FiniteRankAtlas.continuous_totalSpaceMap_iff`: the local matrix criterion for bundle maps, and
   `FiniteRankAtlas.Hom.exists_continuousAt_chartCLM_comp`, its form for atlas morphisms.
-* `FiniteRankAtlas.continuousOn_chartMatrix_of_pullback`: the matrices of a bundle map between
-  pullbacks, in charts of the original bundles, vary continuously.
+* `FiniteRankAtlas.continuousOn_inChartCoordinates_of_pullback`: the expressions of a bundle map
+  between pullbacks, in charts of the original bundles, vary continuously.
 * `FiniteRankAtlas.isOpen_setOf_bijective_fiberMap`: the points where a morphism is bijective on the
   fibre form an open set.
 
@@ -305,52 +305,53 @@ theorem isOpen_setOf_isInvertible {φ : ∀ x, (ι → 𝕜) →L[𝕜] A.Fiber 
 
 end Frames
 
-/-! ### Matrices in charts -/
+/-! ### Operators in charts -/
 
 variable {C D : FiniteRankAtlas 𝕜 X}
 
-/-- The matrix of an operator between the fibres of `A` and `D` over `x`, in the charts centred at
-`z`. It is linear in the operator. -/
-def chartMatrix (z x : X) : (A.Fiber x →L[𝕜] D.Fiber x) →ₗ[𝕜]
+/-- The expression of an operator between the fibres of `A` and `D` over `x` in the charts centred
+at `z`. It is linear in the operator. -/
+def inChartCoordinates (z x : X) : (A.Fiber x →L[𝕜] D.Fiber x) →ₗ[𝕜]
     ((Fin (A.rank z) → 𝕜) →L[𝕜] (Fin (D.rank z) → 𝕜)) where
   toFun T := (D.chartCLM z x).comp (T.comp (A.chartSymmCLM z x))
   map_add' S T := by rw [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]
   map_smul' c T := by
     rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, RingHom.id_apply]
 
-/-- The matrix of `T` reads a vector of coordinates in the fibre, applies `T`, and takes coordinates
-again. -/
-theorem chartMatrix_apply (z x : X) (T : A.Fiber x →L[𝕜] D.Fiber x) :
-    chartMatrix z x T = (D.chartCLM z x).comp (T.comp (A.chartSymmCLM z x)) := (rfl)
+/-- The expression of `T` in the charts at `z` is its composite with the inverse chart coordinates
+of the source and the chart coordinates of the target. -/
+theorem inChartCoordinates_def (z x : X) (T : A.Fiber x →L[𝕜] D.Fiber x) :
+    inChartCoordinates z x T = (D.chartCLM z x).comp (T.comp (A.chartSymmCLM z x)) := (rfl)
 
-/-- Over the chart domain, the matrix of the identity is the identity. -/
-@[simp] theorem chartMatrix_id {z x : X} (hx : x ∈ A.chartBaseSet z) :
-    chartMatrix z x (ContinuousLinearMap.id 𝕜 (A.Fiber x)) = ContinuousLinearMap.id 𝕜 _ := by
-  rw [chartMatrix_apply, ContinuousLinearMap.id_comp, chartCLM_comp_chartSymmCLM hx]
+/-- Over the chart domain, the identity is expressed by the identity. -/
+@[simp] theorem inChartCoordinates_id {z x : X} (hx : x ∈ A.chartBaseSet z) :
+    inChartCoordinates z x (ContinuousLinearMap.id 𝕜 (A.Fiber x)) = ContinuousLinearMap.id 𝕜 _ := by
+  rw [inChartCoordinates_def, ContinuousLinearMap.id_comp, chartCLM_comp_chartSymmCLM hx]
 
-/-- Over the chart domain of the middle bundle, the matrix of a composite is the product of the
-matrices. -/
-theorem chartMatrix_comp {z x : X} (hx : x ∈ D.chartBaseSet z) (S : D.Fiber x →L[𝕜] C.Fiber x)
-    (T : A.Fiber x →L[𝕜] D.Fiber x) :
-    chartMatrix z x (S.comp T) = (chartMatrix z x S).comp (chartMatrix z x T) := by
-  simp only [chartMatrix_apply, ContinuousLinearMap.comp_assoc]
+/-- Over the chart domain of the middle bundle, the expression of a composite in charts is the
+composite of the expressions. -/
+theorem inChartCoordinates_comp {z x : X} (hx : x ∈ D.chartBaseSet z)
+    (S : D.Fiber x →L[𝕜] C.Fiber x) (T : A.Fiber x →L[𝕜] D.Fiber x) :
+    inChartCoordinates z x (S.comp T) =
+      (inChartCoordinates z x S).comp (inChartCoordinates z x T) := by
+  simp only [inChartCoordinates_def, ContinuousLinearMap.comp_assoc]
   rw [← ContinuousLinearMap.comp_assoc (D.chartSymmCLM z x), chartSymmCLM_comp_chartCLM hx,
     ContinuousLinearMap.id_comp]
 
-/-- Over the chart domain, the matrix of an operator maps the coordinates of a vector to those of
-its image. -/
-theorem chartMatrix_comp_chartCLM {z x : X} (hx : x ∈ A.chartBaseSet z)
+/-- Over the chart domain, the expression of an operator in charts maps the coordinates of a
+vector to those of its image. -/
+theorem inChartCoordinates_comp_chartCLM {z x : X} (hx : x ∈ A.chartBaseSet z)
     (T : A.Fiber x →L[𝕜] D.Fiber x) :
-    (chartMatrix z x T).comp (A.chartCLM z x) = (D.chartCLM z x).comp T := by
-  rw [chartMatrix_apply, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
+    (inChartCoordinates z x T).comp (A.chartCLM z x) = (D.chartCLM z x).comp T := by
+  rw [inChartCoordinates_def, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
     chartSymmCLM_comp_chartCLM hx, ContinuousLinearMap.comp_id]
 
-/-- Over the chart domains, an operator between the fibres is bijective exactly when its matrix
-is. -/
-theorem bijective_chartMatrix_iff {z x : X} (hA : x ∈ A.chartBaseSet z)
+/-- Over the chart domains, an operator between the fibres is bijective exactly when its
+expression in charts is. -/
+theorem bijective_inChartCoordinates_iff {z x : X} (hA : x ∈ A.chartBaseSet z)
     (hD : x ∈ D.chartBaseSet z) (T : A.Fiber x →L[𝕜] D.Fiber x) :
-    Function.Bijective (chartMatrix z x T) ↔ Function.Bijective T := by
-  rw [chartMatrix_apply, ContinuousLinearMap.coe_comp, (bijective_chartCLM hD).of_comp_iff',
+    Function.Bijective (inChartCoordinates z x T) ↔ Function.Bijective T := by
+  rw [inChartCoordinates_def, ContinuousLinearMap.coe_comp, (bijective_chartCLM hD).of_comp_iff',
     ContinuousLinearMap.coe_comp, (isInvertible_chartSymmCLM hA).bijective.of_comp_iff]
 
 /-- **Local matrix criterion for bundle maps.** Continuous linear maps between the fibres of two
@@ -364,14 +365,14 @@ theorem continuous_totalSpaceMap_iff {φ : ∀ x, A.Fiber x →L[𝕜] D.Fiber x
   refine ⟨fun hφ z ↦ ?_, fun h ↦ continuous_iff_continuousAt.2 fun p ↦ ?_⟩
   · have hU : A.chartBaseSet z ∈ 𝓝 z :=
       (A.isOpen_chartBaseSet z).mem_nhds (A.mem_chartBaseSet_self z)
-    refine ⟨fun x ↦ chartMatrix z x (φ x), ?_, ?_⟩
+    refine ⟨fun x ↦ inChartCoordinates z x (φ x), ?_, ?_⟩
     · classical
       refine (continuousAt_chartCLM_comp_iff continuousAt_id).2 fun k ↦ ?_
       exact hφ.continuousAt.comp (f := fun x ↦
         (⟨x, A.chartSymmCLM z x (Pi.single k 1)⟩ : TotalSpace Unit A.Fiber)) <|
         (A.continuousOn_mk_chartSymmCLM_const z _).continuousAt hU
     · filter_upwards [hU] with x hx
-      exact (chartMatrix_comp_chartCLM hx (φ x)).symm
+      exact (inChartCoordinates_comp_chartCLM hx (φ x)).symm
   · obtain ⟨T, hT, hev⟩ := h p.proj
     refine continuousAt_mk_iff.2 ⟨A.continuous_proj.continuousAt, ?_⟩
     refine ((hT.comp A.continuous_proj.continuousAt).clm_apply
@@ -401,14 +402,15 @@ theorem isOpen_setOf_bijective_fiberMap (f : A ⟶ D) :
     IsOpen {x | Function.Bijective (f.fiberMap x)} := by
   refine isOpen_iff_mem_nhds.2 fun z hz ↦ ?_
   obtain ⟨T, hT, hev⟩ := f.exists_continuousAt_chartCLM_comp z
-  -- Over the chart domains at `z`, `T` is the matrix of the fibre map.
+  -- Over the chart domains at `z`, `T x` is the expression of the fibre map.
   have h : ∀ᶠ x in 𝓝 z, Function.Bijective (T x) ↔ Function.Bijective (f.fiberMap x) := by
     filter_upwards [hev, (A.isOpen_chartBaseSet z).mem_nhds (A.mem_chartBaseSet_self z),
       (D.isOpen_chartBaseSet z).mem_nhds (D.mem_chartBaseSet_self z)] with x hx hA hD
-    have hTx : chartMatrix z x (f.fiberCLM x) = T x := by
-      rw [chartMatrix_apply, ← ContinuousLinearMap.comp_assoc, hx, ContinuousLinearMap.comp_assoc,
-        chartCLM_comp_chartSymmCLM hA, ContinuousLinearMap.comp_id]
-    rw [← hTx, bijective_chartMatrix_iff hA hD, ← f.coe_fiberCLM, ContinuousLinearMap.coe_coe]
+    have hTx : inChartCoordinates z x (f.fiberCLM x) = T x := by
+      rw [inChartCoordinates_def, ← ContinuousLinearMap.comp_assoc, hx,
+        ContinuousLinearMap.comp_assoc, chartCLM_comp_chartSymmCLM hA, ContinuousLinearMap.comp_id]
+    rw [← hTx, bijective_inChartCoordinates_iff hA hD, ← f.coe_fiberCLM,
+      ContinuousLinearMap.coe_coe]
   filter_upwards [h, hT.eventually_isInvertible_pi_clm (h.self_of_nhds.2 hz)] with x hx hTx
   exact hx.1 hTx.bijective
 
@@ -532,12 +534,12 @@ theorem continuousOn_mk_pullback_chartSymmCLM_const (A : FiniteRankAtlas 𝕜 Y)
     (f := fun x : f ⁻¹' A.chartBaseSet z ↦ f x.val) (by fun_prop) fun x ↦ x.property
 
 /-- Let `φ x` be operators between the fibres of `A` and `D` over `f x` that form a bundle map `a`
-between the pullbacks along `f`. Their matrices in the charts of `A` and `D` centred at `z` are
+between the pullbacks along `f`. Their expressions in the charts of `A` and `D` centred at `z` are
 continuous over the points that `f` maps to the chart domains. -/
-theorem continuousOn_chartMatrix_of_pullback {A D : FiniteRankAtlas 𝕜 Y} (f : C(X, Y))
+theorem continuousOn_inChartCoordinates_of_pullback {A D : FiniteRankAtlas 𝕜 Y} (f : C(X, Y))
     {φ : ∀ x, A.Fiber (f x) →L[𝕜] D.Fiber (f x)} (a : A.pullback f ⟶ D.pullback f)
     (ha : ∀ x, a.fiberMap x = (φ x).toLinearMap) (z : Y) :
-    ContinuousOn (fun x ↦ chartMatrix z (f x) (φ x))
+    ContinuousOn (fun x ↦ inChartCoordinates z (f x) (φ x))
       (f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) := by
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_pi_clm_iff_apply_single_one.2 fun k ↦ ?_

@@ -20,7 +20,7 @@ Let `A` and `D` be complex bundle atlases over a space `X`. A finitely supported
 from which the periodicity theorem for complex bundles starts.
 
 Laurent polynomials are determined by their coefficients (`laurentHom_injective`). They multiply by
-convolution of the coefficients (`laurentHom_comp`), are compatible with pullback in `X`
+convolution of the coefficients (`laurentHom_comp_laurentHom`), are compatible with pullback in `X`
 (`pullbackMap_laurentHom`), and restrict to their values at points of the circle
 (`sliceHom_laurentHom`). Multiplication by a power of `z` shifts the coefficients
 (`circlePow_smul_laurentHom`), which turns a Laurent polynomial into a polynomial in `z`.
@@ -138,7 +138,7 @@ theorem pullbackMap_comp_laurentHom (g : C ⟶ A) (a : ℤ →₀ (A ⟶ D)) :
 
 /-- The composite of two Laurent polynomials is the Laurent polynomial of the convolution of their
 coefficients. -/
-theorem laurentHom_comp (a : ℤ →₀ (A ⟶ D)) (b : ℤ →₀ (D ⟶ C)) :
+theorem laurentHom_comp_laurentHom (a : ℤ →₀ (A ⟶ D)) (b : ℤ →₀ (D ⟶ C)) :
     laurentHom a ≫ laurentHom b =
       laurentHom (a.sum fun k f ↦ b.sum fun l g ↦ .single (k + l) (f ≫ g)) := by
   simp only [Finsupp.sum, map_sum, laurentHom_single, circlePow_add]
