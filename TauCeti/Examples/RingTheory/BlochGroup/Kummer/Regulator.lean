@@ -33,7 +33,7 @@ example {ζ : L} (hζ : IsPrimitiveRoot ζ 1) (hF : ∀ a : F, a ^ 1 = 1 → a =
 /-- The finite regulator at `ζ⁻¹`, written as `ζ ^ (n - 1)`, is the negative of that at `ζ`. -/
 example {n : ℕ} [NeZero n] (hn : Odd n) {ζ : L} (hζ : IsPrimitiveRoot ζ n)
     (hζ' : IsPrimitiveRoot ζ⁻¹ n) (hF : ∀ a : F, a ^ n = 1 → a = 1)
-    (z : projExteriorBlochGroupMod F n) :
+    (z : projExteriorBoundaryDvd F n) :
     finiteRegulator hn hζ' hF z = -finiteRegulator hn hζ hF z := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   have hab : m * m ≡ 1 [MOD m + 1] := (ZMod.natCast_eq_natCast_iff _ _ _).1 <| by
@@ -49,7 +49,7 @@ example {n : ℕ} [NeZero n] (hn : Odd n) {ζ : L} (hζ : IsPrimitiveRoot ζ n)
 regulator is zero. -/
 example {L : Type*} [Field L] [Algebra ℚ L] [IsAbelianGalois ℚ L] {ζ : L}
     (hζ : IsPrimitiveRoot ζ 5) (hn : Odd 5) (hF : ∀ a : ℚ, a ^ 5 = 1 → a = 1) :
-    ∃ h : extendedPreBloch.mk ℚ (.of ((2 : ℚ) : OnePoint ℚ)) ∈ projExteriorBlochGroupMod ℚ 5,
+    ∃ h : extendedPreBloch.mk ℚ (.of ((2 : ℚ) : OnePoint ℚ)) ∈ projExteriorBoundaryDvd ℚ 5,
       finiteRegulator hn hζ hF ⟨_, h⟩ = 0 := by
   -- `[2] = -[1/2]` and `2 • [1/2] = [0]`, which is killed by `3`.
   have h6 : 6 • extendedPreBloch.mk ℚ (.of ((2 : ℚ) : OnePoint ℚ)) = 0 := by
@@ -61,13 +61,13 @@ example {L : Type*} [Field L] [Algebra ℚ L] [IsAbelianGalois ℚ L] {ζ : L}
     rw [← neg_eq_zero, ← h3]
     module
   have hmem : extendedPreBloch.mk ℚ (.of ((2 : ℚ) : OnePoint ℚ)) ∈
-      projExteriorBlochGroupMod ℚ 5 := by
-    have h := neg_mem (nsmul_mem_projExteriorBlochGroupMod (n := 5)
+      projExteriorBoundaryDvd ℚ 5 := by
+    have h := neg_mem (nsmul_mem_projExteriorBoundaryDvd (n := 5)
       (extendedPreBloch.mk ℚ (.of ((2 : ℚ) : OnePoint ℚ))))
     rwa [neg_eq_of_add_eq_zero_right (by rw [← succ_nsmul]; exact h6)] at h
   refine ⟨hmem, ?_⟩
   have h : 6 • finiteRegulator hn hζ hF ⟨_, hmem⟩ = 0 := by
-    rw [← map_nsmul, show 6 • (⟨_, hmem⟩ : projExteriorBlochGroupMod ℚ 5) = 0 from Subtype.ext h6,
+    rw [← map_nsmul, show 6 • (⟨_, hmem⟩ : projExteriorBoundaryDvd ℚ 5) = 0 from Subtype.ext h6,
       map_zero]
   rwa [succ_nsmul, show 5 • finiteRegulator hn hζ hF ⟨_, hmem⟩ = 0 from
     toMul.injective (powerClassQuotient_pow_eq_one _ _), zero_add] at h

@@ -8,8 +8,9 @@ module
 public import Mathlib.LinearAlgebra.FreeModule.ModN
 public import TauCeti.FieldTheory.Kummer.Eigenclass
 public import TauCeti.RingTheory.BlochGroup.Kummer.Descent
+import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.FieldTheory.Kummer.Embedding
-import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.LinearAlgebra.FreeModule.ModN
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -26,7 +27,7 @@ values `P_ζ(X) = D_ζ(x) / D_ζ(1)`, where `xⁿ = X` and `D_ζ` is the cyclic 
 The construction starts from the Kummer homomorphism `TauCeti.extendedPreBloch.kummerHom`, which is
 defined on the extended pre-Bloch group, so it satisfies the five-term relation, including its
 degenerate cases. On symbols with boundary divisible by `n` its values descend to `Lˣ ⧸ (Lˣ)ⁿ`
-(`TauCeti.extendedPreBloch.kummerHom_mem_range_powerClassMap_of_mem_projExteriorBlochGroupMod`). The
+(`TauCeti.extendedPreBloch.kummerHom_mem_range_powerClassMap_of_mem_projExteriorBoundaryDvd`). The
 descended class is only determined up to the classes of elements of `Fˣ`, but exactly one choice
 lies in the `χ⁻¹`-eigenspace (`TauCeti.existsUnique_mem_charEigenspace_powerClassMap_eq`). Without
 the hypothesis on `F` this fails: if `ζ ∈ F`, all classes of elements of `Fˣ` are in the eigenspace.
@@ -81,14 +82,14 @@ theorem existsUnique_mem_charEigenspace_powerClassMap_eq_kummerHom (hn : Odd n)
     (hζ : IsPrimitiveRoot ζ n) (hF : ∀ a : F, a ^ n = 1 → a = 1)
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
     (htop : kummerField E n (Units.map (algebraMap F L : F →* L)).range = ⊤)
-    {z : extendedPreBloch F} (hz : z ∈ projExteriorBlochGroupMod F n) :
+    {z : extendedPreBloch F} (hz : z ∈ projExteriorBoundaryDvd F n) :
     ∃! y, y ∈ (powerClassRepresentation (K := F) (L := L) n).charEigenspace (hζ.autToPow F)⁻¹ ∧
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive y =
         kummerHom hn (hζ.map_of_injective (algebraMap L E).injective).pow_eq_one hE z := by
   obtain ⟨ζ, rfl⟩ := hζ.isUnit (NeZero.ne n)
   rw [MonoidHom.range_eq_map] at htop
   exact existsUnique_mem_charEigenspace_powerClassMap_eq hζ hF htop
-    (kummerHom_mem_range_powerClassMap_of_mem_projExteriorBlochGroupMod hn
+    (kummerHom_mem_range_powerClassMap_of_mem_projExteriorBoundaryDvd hn
       (IsPrimitiveRoot.coe_units_iff.1 hζ) hE hz)
     fun τ _ _ hτ hab ↦ powerClassMap_kummerHom_eq_nsmul hn _ hE τ hτ hab z
 
@@ -120,8 +121,8 @@ cyclotomic character `χ`, that becomes the value at `z` of the Kummer homomorph
 after adjoining the `n`-th roots of the elements of `Fˣ` (`TauCeti.eq_finiteRegulator_iff`). -/
 noncomputable def finiteRegulator (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     (hF : ∀ a : F, a ^ n = 1 → a = 1) :
-    projExteriorBlochGroupMod F n →+ Additive (powerClassQuotient Lˣ n) :=
-  have h (z : projExteriorBlochGroupMod F n) :=
+    projExteriorBoundaryDvd F n →+ Additive (powerClassQuotient Lˣ n) :=
+  have h (z : projExteriorBoundaryDvd F n) :=
     existsUnique_mem_charEigenspace_powerClassMap_eq_kummerHom hn hζ hF
       exists_pow_eq_universalKummerField kummerField_universalKummerField z.property
   .mk' (fun z ↦ (h z).choose) fun z w ↦ (h (z + w)).unique (h (z + w)).choose_spec.1
@@ -129,7 +130,7 @@ noncomputable def finiteRegulator (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
       rw [map_add, (h z).choose_spec.1.2, (h w).choose_spec.1.2, AddSubgroup.coe_add, map_add]⟩
 
 private theorem finiteRegulator_spec (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
-    (hF : ∀ a : F, a ^ n = 1 → a = 1) (z : projExteriorBlochGroupMod F n) :
+    (hF : ∀ a : F, a ^ n = 1 → a = 1) (z : projExteriorBoundaryDvd F n) :
     finiteRegulator hn hζ hF z ∈
         (powerClassRepresentation (K := F) (L := L) n).charEigenspace (hζ.autToPow F)⁻¹ ∧
       (powerClassMap n (Units.map (algebraMap L (universalKummerField F L n) :
@@ -142,7 +143,7 @@ private theorem finiteRegulator_spec (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
 /-- The Galois group of `L/F` acts on the values of the finite regulator through the inverse of the
 cyclotomic character. -/
 theorem finiteRegulator_mem_charEigenspace (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
-    (hF : ∀ a : F, a ^ n = 1 → a = 1) (z : projExteriorBlochGroupMod F n) :
+    (hF : ∀ a : F, a ^ n = 1 → a = 1) (z : projExteriorBoundaryDvd F n) :
     finiteRegulator hn hζ hF z ∈
       (powerClassRepresentation (K := F) (L := L) n).charEigenspace (hζ.autToPow F)⁻¹ :=
   (finiteRegulator_spec hn hζ hF z).1
@@ -157,7 +158,7 @@ value of the Kummer homomorphism at `z`. -/
 theorem powerClassMap_finiteRegulator (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     (hF : ∀ a : F, a ^ n = 1 → a = 1)
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
-    (z : projExteriorBlochGroupMod F n) :
+    (z : projExteriorBoundaryDvd F n) :
     (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive
         (finiteRegulator hn hζ hF z) =
       kummerHom hn (hζ.map_of_injective (algebraMap L E).injective).pow_eq_one hE z := by
@@ -189,7 +190,7 @@ theorem eq_finiteRegulator_iff (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     (hF : ∀ a : F, a ^ n = 1 → a = 1)
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
     (htop : kummerField E n (Units.map (algebraMap F L : F →* L)).range = ⊤)
-    {z : projExteriorBlochGroupMod F n} {y : Additive (powerClassQuotient Lˣ n)} :
+    {z : projExteriorBoundaryDvd F n} {y : Additive (powerClassQuotient Lˣ n)} :
     y = finiteRegulator hn hζ hF z ↔
       y ∈ (powerClassRepresentation (K := F) (L := L) n).charEigenspace (hζ.autToPow F)⁻¹ ∧
         (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive y =
@@ -206,7 +207,7 @@ end Extension
 times the finite regulator at `ζ`; multiplicatively, it is its `b`-th power. -/
 theorem finiteRegulator_pow_eq_nsmul_of_mul_modEq_one (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     (hF : ∀ a : F, a ^ n = 1 → a = 1) {a b : ℕ} (hab : a * b ≡ 1 [MOD n])
-    (z : projExteriorBlochGroupMod F n) :
+    (z : projExteriorBoundaryDvd F n) :
     finiteRegulator hn (hζ.pow_of_coprime a (Nat.coprime_of_mul_modEq_one b hab)) hF z =
       b • finiteRegulator hn hζ hF z := by
   have hζa := hζ.pow_of_coprime a (Nat.coprime_of_mul_modEq_one b hab)
@@ -231,10 +232,10 @@ theorem powerClassMap_finiteRegulator_eq_finiteRegulator_map {F' L' : Type*} [Fi
     (hF : ∀ a : F, a ^ n = 1 → a = 1) (hF' : ∀ a : F', a ^ n = 1 → a = 1)
     {f : F →+* F'} {g : L →+* L'}
     (hfg : g.comp (algebraMap F L) = (algebraMap F' L').comp f)
-    (z : projExteriorBlochGroupMod F n) :
+    (z : projExteriorBoundaryDvd F n) :
     (powerClassMap n (Units.map (g : L →* L'))).toAdditive (finiteRegulator hn hζ hF z) =
       finiteRegulator hn (hζ.map_of_injective g.injective) hF'
-        ⟨extendedPreBloch.map f z, map_mem_projExteriorBlochGroupMod f z.property⟩ := by
+        ⟨extendedPreBloch.map f z, map_mem_projExteriorBoundaryDvd f z.property⟩ := by
   let _ : Algebra L L' := g.toAlgebra
   let _ : Algebra F F' := f.toAlgebra
   let _ : Algebra F L' := (g.comp (algebraMap F L)).toAlgebra
@@ -286,7 +287,7 @@ noncomputable def finiteRegulator (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     ModN (projExteriorBlochGroup F) n →ₗ[ZMod n]
       (powerClassRepresentation (K := F) (L := L) n).charEigenspace (hζ.autToPow F)⁻¹ :=
   ModN.liftEquiv'.symm ⟨((TauCeti.finiteRegulator hn hζ hF).comp (AddSubgroup.inclusion
-    (projExteriorBlochGroup_le_projExteriorBlochGroupMod F n))).codRestrict
+    (projExteriorBlochGroup_le_projExteriorBoundaryDvd F n))).codRestrict
       ((powerClassRepresentation (K := F) (L := L) n).charEigenspace (hζ.autToPow F)⁻¹)
       fun z ↦ finiteRegulator_mem_charEigenspace hn hζ hF _, fun z ↦ by
         rw [← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]⟩
@@ -297,8 +298,11 @@ theorem coe_finiteRegulator_mkQ (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     (hF : ∀ a : F, a ^ n = 1 → a = 1) (z : projExteriorBlochGroup F) :
     (finiteRegulator F L hn hζ hF (ModN.mkQ n z) : Additive (powerClassQuotient Lˣ n)) =
       TauCeti.finiteRegulator hn hζ hF
-        ⟨z, projExteriorBlochGroup_le_projExteriorBlochGroupMod F n z.property⟩ :=
-  (rfl)
+        ⟨z, projExteriorBlochGroup_le_projExteriorBoundaryDvd F n z.property⟩ := by
+  have h : AddSubgroup.inclusion (projExteriorBlochGroup_le_projExteriorBoundaryDvd F n) z =
+      ⟨z, projExteriorBlochGroup_le_projExteriorBoundaryDvd F n z.property⟩ :=
+    Subtype.ext (AddSubgroup.coe_inclusion _ z)
+  simp [finiteRegulator, h]
 
 end projExteriorBlochGroup
 

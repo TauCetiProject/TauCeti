@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.Kummer.Exponent
 public import TauCeti.RingTheory.BlochGroup.Exterior
 public import TauCeti.RingTheory.BlochGroup.Kummer.Hom
-public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.BoundaryMod
+public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.BoundaryDvd
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Algebra.Ring.CyclicDilog.ConnectingCocycle
 import TauCeti.FieldTheory.Kummer.Degree
@@ -68,7 +68,7 @@ computed in `K` inflates to the cocycle of the image of `z` in `P(F)`
 * `TauCeti.extendedPreBloch.isConnectingCocycle_kummerHom_mk`,
   `TauCeti.extendedPreBloch.kummerExteriorPairing_projExteriorBoundary_restrictNormalHom`,
   `TauCeti.extendedPreBloch.isConnectingCocycle_kummerHom_map_mk`,
-  `TauCeti.extendedPreBloch.kummerHom_mem_range_powerClassMap_of_mem_projExteriorBlochGroupMod`,
+  `TauCeti.extendedPreBloch.kummerHom_mem_range_powerClassMap_of_mem_projExteriorBoundaryDvd`,
   `TauCeti.extendedPreBloch.kummerHom_mk_mem_range_powerClassMap_iff`: the same on the projective
   line.
 
@@ -307,12 +307,12 @@ the extended pre-Bloch group sends the classes of the elements of `ℤ[ℙ¹(F)]
 divisible by `n`, in particular the projective exterior Bloch group of `F`, to classes of elements
 of `Lˣ`. As for `TauCeti.preBloch.kummerHom_mem_range_powerClassMap_of_mem_exteriorBlochGroup`, the
 extension `E/L` need not be Galois. -/
-theorem kummerHom_mem_range_powerClassMap_of_mem_projExteriorBlochGroupMod (hn : Odd n)
+theorem kummerHom_mem_range_powerClassMap_of_mem_projExteriorBoundaryDvd (hn : Odd n)
     (hζ : IsPrimitiveRoot ζ n) (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
-    {z : extendedPreBloch F} (hz : z ∈ projExteriorBlochGroupMod F n) :
+    {z : extendedPreBloch F} (hz : z ∈ projExteriorBoundaryDvd F n) :
     (kummerHom hn (hζ.algebraMap_units (A := E)).pow_eq_one hE z).toMul ∈
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
-  obtain ⟨α, ⟨ω, hα⟩, rfl⟩ := mem_projExteriorBlochGroupMod.1 hz
+  obtain ⟨α, ⟨ω, hα⟩, rfl⟩ := mem_projExteriorBoundaryDvd.1 hz
   have : NeZero n := ⟨hn.pos.ne'⟩
   obtain ⟨K, _, hK, hF⟩ := exists_isGalois_forall_exists_pow_eq hζ hE
   have hKE := powerClassMap_kummerHom hn (hζ.algebraMap_units (A := K)).pow_eq_one hK hF hE (mk F α)
