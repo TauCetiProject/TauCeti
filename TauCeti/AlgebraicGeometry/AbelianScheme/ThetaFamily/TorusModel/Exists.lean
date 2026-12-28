@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.TorusModel
-import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Rigidity
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Uniformization
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
@@ -87,12 +86,8 @@ theorem exists_isPositive_hasThetaCoordinates (he : IsUniformization e) {L : Sub
       HasThetaCoordinates x.datum.lineBundle.obj x.datum.coordinate (complexPointFamily x e)
         D' θ := by
   have := x.datum.toAbelianScheme.finiteDimensional_of_isUniformization he
-  have hB : ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ x.datum.toOver.hom.appTop).hom =
-      Scheme.Modules.baseRingToGlobalSections ℂ x.datum.toOver.left :=
-    (congrArg CommRingCat.Hom.hom
-      (Scheme.Modules.ofHom_baseRingToGlobalSections ℂ x.datum.toOver.left)).symm
-  have := x.mono_projectiveMap
-  rw [← hB] at this
+  have := (InvertibleSheaf.separatesPointsOver_iff_mono_projectiveMap
+    x.separatesPointsOver.iSup_nonvanishingLocus_eq_top).1 x.separatesPointsOver
   rw [show complexPointFamily x e = fun z ↦ (e z).toMul.val from
     funext complexPointFamily_complex]
   exact exists_isPositive_hasThetaCoordinates_of_isUniformization he hL
