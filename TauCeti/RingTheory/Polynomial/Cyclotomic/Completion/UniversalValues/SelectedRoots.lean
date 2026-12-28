@@ -67,11 +67,8 @@ theorem evalRoot_eq_zero_iff {F K : Type*} [CommRing F] [IsDomain F] [IsIntegral
     {x : CycloCompletion R S} :
     evalRoot hn ζ hζ x = 0 ↔
       proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) x = 0 := by
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
-    (proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) x)
-  rw [evalRoot_eq_aeval_of_proj_eq_mk hn ζ hζ dvd_rfl hp.symm, ← hp, AdjoinRoot.mk_eq_zero]
-  exact ⟨(cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F) (by rwa [map_cyclotomic]) hζ,
-    fun ⟨q, hq⟩ ↦ by rw [hq, map_mul, hζ, zero_mul]⟩
+  rw [proj_eq_zero_iff_dvd, evalRoot_eq_zero_iff_dvd hn hζ fun _ ↦
+    (cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F) (by rwa [map_cyclotomic]) hζ]
 
 /-- **Habiro's Theorem 6.2.** Let `R` be algebraic over `ℤ`, let `S` be connected over `R`, and let
 `T ⊆ S` contain infinitely many orders adjacent to one order `n ∈ S`. Select a root `ζ_m` of `Φ_m`

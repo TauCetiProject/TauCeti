@@ -22,8 +22,10 @@ For a slope `(s, t)` in the open triangle `𝒯 = {s > 0, t > 0, s + t < 1}`, th
 `ξ(s, t) = e^{πis} sin(πt) / sin(π(1 - s - t))` (`complexSlope`) is the apex of the triangle on
 `[0, 1]` with angles `πs` at `0` and `πt` at `1`. We prove the law of sines for this triangle,
 `1 - ξ = e^{-πit} sin(πs) / sin(π(1 - s - t))` (`one_sub_complexSlope`), read off the arguments
-and moduli of `ξ` and `1 - ξ`, and show that `(s, t) ↦ ξ(s, t)` is a bijection from `𝒯` onto the
-upper half-plane with inverse `ξ ↦ (arg ξ / π, -arg (1 - ξ) / π)` (`bijOn_complexSlope`,
+and moduli of `ξ` and `1 - ξ` (so that `(sin πs, sin πt, sin π(1 - s - t))` is proportional to
+`(|1 - ξ|, |ξ|, 1)`, `sin_pi_mul_eq_mul_norm_one_sub_complexSlope` and
+`sin_pi_mul_eq_mul_norm_complexSlope`), and show that `(s, t) ↦ ξ(s, t)` is a bijection from `𝒯`
+onto the upper half-plane with inverse `ξ ↦ (arg ξ / π, -arg (1 - ξ) / π)` (`bijOn_complexSlope`,
 `complexSlope_arg_div_pi`).
 
 For `v₁ = (x₁, y₁)` and `v₂ = (x₂, y₂)` in `ℤ²`, the incomplete beta kernel
@@ -33,8 +35,8 @@ through `c = -1` when `y₁ < y₂`, as a sum of Mathlib's curve integrals along
 depends only on `v₂ - v₁` (`incompleteBetaKernel_add_right`); on the diagonal it is `arg ξ / π`
 for `ξ` in the slit plane `ℂ \ (-∞, 0]` (`incompleteBetaKernel_self`), and along a row it is
 `K_ξ(v; v + (m, 0)) = |ξ|^m sin(m arg ξ) / (πm)` for `m ≠ 0` (`incompleteBetaKernel_add_row`).
-For `ξ = ξ(s, t)` these are the density `s` and the discrete sine kernel `sin(πsm) / (πm)`
-twisted by `|ξ|^m`.
+For `ξ = ξ(s, t)` these are the density `s` (`incompleteBetaKernel_complexSlope_self`) and the
+discrete sine kernel `sin(πsm) / (πm)` twisted by `|ξ|^m`.
 
 The kernel gives the correlations of the incomplete beta process, the ergodic translation-invariant
 Gibbs measure on lozenge tilings of slope `(s, t)`.
@@ -97,7 +99,7 @@ private theorem one_sub_complexSlope_eq_mul {s t : ℝ} (h : Real.sin (π * (1 -
   rw [one_sub_complexSlope h, exp_mul_I, mul_comm]
 
 /-- On the open triangle, `sin(π(1 - s - t)) > 0`. -/
-private theorem sin_pi_mul_one_sub_sub_pos {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+theorem sin_pi_mul_one_sub_sub_pos {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
     (hst : s + t < 1) : 0 < Real.sin (π * (1 - s - t)) :=
   sin_pi_mul_pos_of_pos_of_lt_one (by linarith) (by linarith)
 
@@ -141,6 +143,21 @@ theorem norm_one_sub_complexSlope {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s
     norm_exp_ofReal_mul_I, one_mul, norm_real, Real.norm_eq_abs,
     abs_of_pos (div_pos (sin_pi_mul_pos_of_pos_of_lt_one hs (by linarith))
       (sin_pi_mul_one_sub_sub_pos hs ht hst))]
+
+/-- On the open triangle, `sin πs = sin π(1 - s - t) |1 - ξ|` for `ξ = ξ(s, t)`: the law of sines
+for the sides `|1 - ξ|` and `1` of the triangle `0, 1, ξ`. -/
+theorem sin_pi_mul_eq_mul_norm_one_sub_complexSlope {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (hst : s + t < 1) :
+    Real.sin (π * s) = Real.sin (π * (1 - s - t)) * ‖1 - complexSlope s t‖ := by
+  rw [norm_one_sub_complexSlope hs ht hst,
+    mul_div_cancel₀ _ (sin_pi_mul_one_sub_sub_pos hs ht hst).ne']
+
+/-- On the open triangle, `sin πt = sin π(1 - s - t) |ξ|` for `ξ = ξ(s, t)`: the law of sines for
+the sides `|ξ|` and `1` of the triangle `0, 1, ξ`. -/
+theorem sin_pi_mul_eq_mul_norm_complexSlope {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (hst : s + t < 1) :
+    Real.sin (π * t) = Real.sin (π * (1 - s - t)) * ‖complexSlope s t‖ := by
+  rw [norm_complexSlope hs ht hst, mul_div_cancel₀ _ (sin_pi_mul_one_sub_sub_pos hs ht hst).ne']
 
 /-- The complex slope of `(arg ξ / π, -arg (1 - ξ) / π)` is `ξ`, for `ξ` in the upper half-plane:
 `ξ` is determined by the angles of the triangle `0, 1, ξ` at `0` and `1`. -/
@@ -281,6 +298,16 @@ theorem incompleteBetaKernel_self {ξ : ℂ} (hξ : ξ ∈ slitPlane) (v : ℤ �
     zpow_neg_one]
   have hc : (if v.2 ≤ v.2 then (1 / 2 : ℂ) else -1) = 1 / 2 := by simp
   rw [hc, hlog, log_conj ξ (mem_slitPlane_iff_arg.1 hξ).1, sub_conj, log_im]
+  push_cast
+  field_simp
+
+/-- At the complex slope, the diagonal of the kernel is the density `K_ξ(v; v) = s`. -/
+theorem incompleteBetaKernel_complexSlope_self {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (hst : s + t < 1) (v : ℤ × ℤ) :
+    incompleteBetaKernel (complexSlope s t) v v = s := by
+  rw [incompleteBetaKernel_self
+      (mem_slitPlane_iff.2 (Or.inr (im_complexSlope_pos hs ht hst).ne')),
+    arg_complexSlope hs ht hst]
   push_cast
   field_simp
 

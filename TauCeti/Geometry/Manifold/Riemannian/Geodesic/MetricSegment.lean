@@ -69,6 +69,7 @@ In the namespace `TauCeti.Manifold`:
   `dist (γ s) (γ t) = |s - t| * c` near `t₀` is a geodesic on an open set containing `t₀`.
 * `isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs`: a curve with `dist (γ s) (γ s') = |s - s'| * c` on
   `[a, b]` is a geodesic on `(a, b)`.
+* `Isometry.isGeodesicCurve`: **an isometric embedding of `ℝ` is a geodesic.**
 * `TauCeti.IsGeodesicSegment.isGeodesicCurveOn`: **a metric geodesic segment is a geodesic on
   `(0, 1)`.**
 
@@ -393,5 +394,15 @@ geodesic on `(0, 1)`. -/
 theorem _root_.TauCeti.IsGeodesicSegment.isGeodesicCurveOn {γ : ℝ → M} {q : M}
     (hγ : IsGeodesicSegment γ p q) : IsGeodesicCurveOn I γ (Ioo 0 1) :=
   isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs hγ.dist_eq
+
+/-- **An isometric embedding of `ℝ` is a geodesic.** No regularity of `γ` is assumed. -/
+theorem _root_.Isometry.isGeodesicCurve {γ : ℝ → M} (hγ : Isometry γ) : IsGeodesicCurve I γ := by
+  have h (r : ℝ) : IsGeodesicCurveOn I γ (Ioo (r - 1) (r + 1)) :=
+    isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs (c := 1) fun s _ t _ ↦ by
+      rw [hγ.dist_eq, Real.dist_eq, mul_one]
+  have hr (r : ℝ) : r ∈ Ioo (r - 1) (r + 1) := ⟨by linarith, by linarith⟩
+  exact isGeodesicCurve_iff.2
+    ⟨fun r ↦ (h r).contMDiffOn.contMDiffAt (isOpen_Ioo.mem_nhds (hr r)),
+      fun r ↦ ((isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo).1 (h r)).2 r (hr r)⟩
 
 end TauCeti.Manifold

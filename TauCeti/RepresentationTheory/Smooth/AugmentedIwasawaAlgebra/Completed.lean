@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coset.Map
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Coset.Completion
 public import TauCeti.RepresentationTheory.Smooth.CompletedGroupAlgebra
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
@@ -263,7 +263,7 @@ projection of `x` to `A[Γ ⧸ N]` along the map `Γ ⧸ N → G ⧸ U`, `γ N �
 theorem proj_ofCompleted_eq_mapDomain (x : completedGroupAlgebra A Γ) {N : OpenNormalSubgroup Γ}
     {U : OpenSubgroup G} (hN : N.toSubgroup ≤ (U : Subgroup G).comap φ) :
     proj A G U (ofCompleted φ hφ x) =
-      MonoidAlgebra.mapDomain (φ.cosetMap hN)
+      MonoidAlgebra.mapDomain (Subgroup.quotientMapₑ φ hN)
         (completedGroupAlgebra.proj A Γ N x) := by
   have := IsSmooth.hasOpenNormalInvariants_comp (ρ := ofMulAction A G (G ⧸ (U : Subgroup G))) hφ
   have hN' : N.toSubgroup ≤ stabilizer ((ofMulAction A G (G ⧸ (U : Subgroup G))).comp φ)
@@ -287,7 +287,7 @@ theorem isSupportedOn_ofCompleted (x : completedGroupAlgebra A Γ) :
   rw [proj_ofCompleted_eq_mapDomain φ hφ x hN, MonoidAlgebra.coeff_mapDomain]
   refine Finsupp.mapDomain_of_notMem_range _ _ fun ⟨p, hp⟩ ↦ hq ?_
   induction p using QuotientGroup.induction_on with | H γ =>
-  exact ⟨φ γ, ⟨γ, rfl⟩, (φ.cosetMap_mk hN γ).symm.trans hp⟩
+  exact ⟨φ γ, ⟨γ, rfl⟩, (Subgroup.quotientMapₑ_mk φ hN γ).symm.trans hp⟩
 
 end Completed
 
@@ -305,17 +305,17 @@ private theorem le_comap_map (N : OpenNormalSubgroup Γ) :
   exact Subgroup.le_comap_map φ _
 
 omit [SeparatelyContinuousMul G] in
-private theorem injective_cosetMap (N : OpenNormalSubgroup Γ) :
-    Function.Injective (φ.cosetMap (le_comap_map hφ N)) := by
-  rw [MonoidHom.cosetMap_injective_iff, OpenSubgroup.toSubgroup_map,
+private theorem injective_quotientMapₑ (N : OpenNormalSubgroup Γ) :
+    Function.Injective (Subgroup.quotientMapₑ φ (le_comap_map hφ N)) := by
+  rw [Subgroup.quotientMapₑ_injective_iff, OpenSubgroup.toSubgroup_map,
     Subgroup.comap_map_eq_self_of_injective hφ.injective]
 
 omit [SeparatelyContinuousMul G] in
 /-- A coset `g φ(N)` meets the image of `φ` only when `g` lies in it. -/
-private theorem mk_mem_range_cosetMap_iff (N : OpenNormalSubgroup Γ) (g : G) :
+private theorem mk_mem_range_quotientMapₑ_map_iff (N : OpenNormalSubgroup Γ) (g : G) :
     (g : G ⧸ (N.toOpenSubgroup.map φ hφ.isOpenMap : Subgroup G)) ∈
-      Set.range (φ.cosetMap (le_comap_map hφ N)) ↔ g ∈ φ.range := by
-  refine φ.mk_mem_range_cosetMap_iff _ ?_
+      Set.range (Subgroup.quotientMapₑ φ (le_comap_map hφ N)) ↔ g ∈ φ.range := by
+  refine Subgroup.mk_mem_range_quotientMapₑ_iff _ ?_
   rw [OpenSubgroup.toSubgroup_map]
   exact Subgroup.map_le_range φ _
 
@@ -327,27 +327,27 @@ separately continuous multiplication, it is a left inverse of `cosetCompletion.o
 (`cosetCompletion.restrict_ofCompleted`). -/
 noncomputable def restrict : cosetCompletion A G →ₗ[A] completedGroupAlgebra A Γ where
   toFun y := completedGroupAlgebra.mk A Γ
-    (fun N ↦ MonoidAlgebra.comapDomain _ (injective_cosetMap hφ N)
+    (fun N ↦ MonoidAlgebra.comapDomain _ (injective_quotientMapₑ hφ N)
       (proj A G (N.toOpenSubgroup.map φ hφ.isOpenMap) y)) fun N N' h ↦ by
         rw [MonoidAlgebra.mapDomain_comapDomain_eq_comapDomain_mapDomain _
-          (injective_cosetMap hφ N')
+          (injective_quotientMapₑ hφ N')
           (b := Subgroup.quotientMapOfLE (OpenSubgroup.map_mono φ hφ.isOpenMap h)),
           mapDomain_quotientMapOfLE_proj]
         · intro m
           induction m using QuotientGroup.induction_on
-          rw [MonoidHom.cosetMap_mk, Subgroup.quotientMapOfLE_apply_mk]
+          rw [Subgroup.quotientMapₑ_mk, Subgroup.quotientMapOfLE_apply_mk]
           simp
         · intro n
           induction n using QuotientGroup.induction_on
-          rw [Subgroup.quotientMapOfLE_apply_mk, mk_mem_range_cosetMap_iff hφ,
-            mk_mem_range_cosetMap_iff hφ]
+          rw [Subgroup.quotientMapOfLE_apply_mk, mk_mem_range_quotientMapₑ_map_iff hφ,
+            mk_mem_range_quotientMapₑ_map_iff hφ]
           exact id
   map_add' x y := completedGroupAlgebra.ext fun N ↦ by simp
   map_smul' a x := completedGroupAlgebra.ext fun N ↦ by simp
 
 private theorem proj_restrict (y : cosetCompletion A G) (N : OpenNormalSubgroup Γ) :
     completedGroupAlgebra.proj A Γ N (restrict hφ y) =
-      MonoidAlgebra.comapDomain _ (injective_cosetMap hφ N)
+      MonoidAlgebra.comapDomain _ (injective_quotientMapₑ hφ N)
         (proj A G (N.toOpenSubgroup.map φ hφ.isOpenMap) y) :=
   completedGroupAlgebra.proj_mk ..
 
@@ -359,7 +359,7 @@ theorem coeff_proj_restrict (y : cosetCompletion A G) (N : OpenNormalSubgroup Γ
       (proj A G (N.toOpenSubgroup.map φ hφ.isOpenMap) y).coeff
         (φ γ : G ⧸ (N.toOpenSubgroup.map φ hφ.isOpenMap : Subgroup G)) := by
   rw [proj_restrict, MonoidAlgebra.coeff_comapDomain, Finsupp.comapDomain_apply,
-    MonoidHom.cosetMap_mk]
+    Subgroup.quotientMapₑ_mk]
 
 variable [CompactSpace Γ] [SeparatelyContinuousMul Γ]
 
@@ -387,10 +387,10 @@ private theorem coeff_proj_ofCompleted_restrict (y : cosetCompletion A G)
     MonoidAlgebra.coeff_mapDomain]
   split_ifs with hg
   · obtain ⟨γ, rfl⟩ := hg
-    rw [← φ.cosetMap_mk (le_comap_map hφ N),
-      Finsupp.mapDomain_apply_of_injective (injective_cosetMap hφ N), coeff_proj_restrict,
-      MonoidHom.cosetMap_mk]
-  · exact Finsupp.mapDomain_of_notMem_range _ _ (mt (mk_mem_range_cosetMap_iff hφ N g).1 hg)
+    rw [← Subgroup.quotientMapₑ_mk φ (le_comap_map hφ N),
+      Finsupp.mapDomain_apply_of_injective (injective_quotientMapₑ hφ N), coeff_proj_restrict,
+      Subgroup.quotientMapₑ_mk]
+  · exact Finsupp.mapDomain_of_notMem_range _ _ (mt (mk_mem_range_quotientMapₑ_map_iff hφ N g).1 hg)
 
 omit [CompactSpace Γ] [SeparatelyContinuousMul Γ] in
 /-- The restriction of an element supported away from the image of `Γ` vanishes. -/
@@ -403,8 +403,8 @@ theorem IsSupportedOn.restrict_eq_zero {y : cosetCompletion A G} {C : Set G}
   refine isSupportedOn_iff.1 hy _ _ ?_
   rintro ⟨c, hc, h⟩
   exact Set.disjoint_left.1 hC hc <|
-    (mk_mem_range_cosetMap_iff hφ N c).1
-      ⟨(γ : Γ ⧸ N.toSubgroup), (MonoidHom.cosetMap_mk ..).trans h.symm⟩
+    (mk_mem_range_quotientMapₑ_map_iff hφ N c).1
+      ⟨(γ : Γ ⧸ N.toSubgroup), (Subgroup.quotientMapₑ_mk ..).trans h.symm⟩
 
 /-- **The elements supported on a compact open subgroup are those of its completed group
 algebra**: an element supported on the image of `φ` is the image of its restriction. -/
@@ -420,8 +420,8 @@ theorem IsSupportedOn.ofCompleted_restrict {y : cosetCompletion A G}
   rw [coeff_proj_ofCompleted_restrict, ite_eq_left_iff]
   refine fun hg ↦ (isSupportedOn_iff.1 hy _ _ ?_).symm
   rintro ⟨_, ⟨γ, rfl⟩, h⟩
-  exact hg <| (mk_mem_range_cosetMap_iff hφ N g).1
-    ⟨(γ : Γ ⧸ N.toSubgroup), (MonoidHom.cosetMap_mk ..).trans h⟩
+  exact hg <| (mk_mem_range_quotientMapₑ_map_iff hφ N g).1
+    ⟨(γ : Γ ⧸ N.toSubgroup), (Subgroup.quotientMapₑ_mk ..).trans h⟩
 
 /-- **The coset decomposition.** Let `φ : Γ → G` be an open embedding of a compact group and `S` a
 set of representatives of the left cosets of its image. An element `x` of the completion supported

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.Distribution.Restriction
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # Multiplication of bundle tests and their functionals by smooth functions
@@ -46,7 +47,9 @@ how regularity properties of `f T` are read off from those of `T` chart by chart
   `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_eq_zero_of_disjoint`: a local operator cut
   off by functions with disjoint supports is zero.
 * `TauCeti.BundleTest.smulLeftDualCLM`: the product `f T` of a functional on bundle tests with a
-  smooth function, `TauCeti.BundleTest.smulLeftDualCLM_delta`: `f δ_x ℓ = f(x) δ_x ℓ`, and
+  smooth function, `TauCeti.BundleTest.smulLeftDualCLM_postcomp`: it commutes with composing `T`
+  with a continuous linear map, `TauCeti.BundleTest.smulLeftDualCLM_delta`: `f δ_x ℓ = f(x) δ_x ℓ`,
+  and
   `TauCeti.BundleTest.exists_smulLeftDualCLM_eq_sub`: a functional cut off near a point differs
   from itself by a functional supported away from that point.
 * `Bundle.Trivialization.smulLeftCLM_chartTestCLM`,
@@ -257,6 +260,16 @@ theorem smulLeftDualCLM_sum {ι : Type*} (s : Finset ι) (f : ι → C^∞⟮I, 
       (∑ i ∈ s, smulLeftDualCLM (f i) : (BundleTest I F V →L_c[ℝ] W) →L[ℝ] _) :=
   map_sum (AddMonoidHom.mk' (fun g : C^∞⟮I, M; ℝ⟯ ↦
     (smulLeftDualCLM g : (BundleTest I F V →L_c[ℝ] W) →L[ℝ] _)) smulLeftDualCLM_add) f s
+
+/-- Multiplying a functional by a smooth function commutes with composing it with a continuous
+linear map. -/
+theorem smulLeftDualCLM_postcomp {W' : Type*} [AddCommGroup W'] [Module ℝ W'] [TopologicalSpace W']
+    [IsTopologicalAddGroup W'] [ContinuousConstSMul ℝ W'] (f : C^∞⟮I, M; ℝ⟯) (L : W →L[ℝ] W')
+    (T : BundleTest I F V →L_c[ℝ] W) :
+    smulLeftDualCLM f (L.postcompCompactConvergenceCLM _ T) =
+      L.postcompCompactConvergenceCLM _ (smulLeftDualCLM f T) := by
+  ext s
+  simp only [smulLeftDualCLM_apply, postcompCompactConvergenceCLM_apply_apply]
 
 /-- A smooth multiple of a point mass is a point mass: `f δ_x ℓ = f(x) δ_x ℓ`. -/
 @[simp]
