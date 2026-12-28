@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.GiantComponent
 import TauCeti.Probability.GaltonWatson.PoissonExtinction
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -33,45 +34,31 @@ theorem exists_root_two :
     ∃ ζ : ℝ, 0.79 < ζ ∧ ζ < 0.8 ∧ 1 - ζ = exp (-(2 * ζ)) := by
   obtain ⟨ζ, ⟨hζ0, hζ⟩, -⟩ := existsUnique_pos_one_sub_eq_exp_neg_mul one_lt_two
   rw [NNReal.coe_ofNat] at hζ
-  have he := exp_one_gt_d9
-  have he' := exp_one_lt_d9
   refine ⟨ζ, ?_, ?_, hζ⟩
-  · -- Otherwise `1 - e ^ (-1.58) ≤ 0.79`, that is, `e ^ 1.58 ≤ 100 / 21`.
+  · -- Otherwise `1 - e ^ (-1.58) ≤ 0.79`, that is, `1.58 ≤ log (100 / 21)`.
     by_contra! h
     have h₁ : 1 - exp (-(2 * 0.79)) ≤ 0.79 := by
       rcases h.eq_or_lt with rfl | h
       · linarith
       · exact (one_sub_exp_neg_mul_lt hζ hζ0 h).le
-    have h₂ : exp (2 * 0.79) ≤ 100 / 21 := by
-      rw [exp_neg] at h₁
-      rw [← inv_le_inv₀ (by norm_num) (exp_pos _)]
+    have h₂ : 2 * 0.79 ≤ log (100 / 21) := by
+      rw [le_log_iff_exp_le (by norm_num), ← inv_le_inv₀ (by norm_num) (exp_pos _), ← exp_neg]
       norm_num at h₁ ⊢
       linarith
-    have h₃ : exp (2 * 0.79) ^ 50 = exp 1 ^ 79 := by
-      rw [← exp_natCast_mul, ← exp_natCast_mul]
-      norm_num
-    have h₄ : exp 1 ^ 79 ≤ (100 / 21) ^ 50 := h₃ ▸ pow_le_pow_left₀ (exp_pos _).le h₂ 50
-    have h₅ : (2.7182818283 : ℝ) ^ 79 ≤ exp 1 ^ 79 := pow_le_pow_left₀ (by norm_num) he.le 79
-    norm_num at h₄ h₅
-    linarith
-  · -- Otherwise `0.8 ≤ 1 - e ^ (-1.6)`, that is, `5 ≤ e ^ 1.6`.
+    have h₃ := log_sub_log_le_sub_div (x := 5) (y := 100 / 21) (by norm_num) (by norm_num)
+    norm_num at h₂ h₃
+    linarith [log_five_lt_d9]
+  · -- Otherwise `0.8 ≤ 1 - e ^ (-1.6)`, that is, `log 5 ≤ 1.6`.
     by_contra! h
     have h₁ : 0.8 ≤ 1 - exp (-(2 * 0.8)) := by
       rcases h.eq_or_lt with rfl | h
       · linarith
       · exact (lt_one_sub_exp_neg_mul (by norm_num) h (by linarith)).le
-    have h₂ : 5 ≤ exp (2 * 0.8) := by
-      rw [exp_neg] at h₁
-      rw [← inv_le_inv₀ (exp_pos _) (by norm_num)]
+    have h₂ : log 5 ≤ 2 * 0.8 := by
+      rw [log_le_iff_le_exp (by norm_num), ← inv_le_inv₀ (exp_pos _) (by norm_num), ← exp_neg]
       norm_num at h₁ ⊢
       linarith
-    have h₃ : exp (2 * 0.8) ^ 5 = exp 1 ^ 8 := by
-      rw [← exp_natCast_mul, ← exp_natCast_mul]
-      norm_num
-    have h₄ : 5 ^ 5 ≤ exp 1 ^ 8 := h₃ ▸ pow_le_pow_left₀ (by norm_num) h₂ 5
-    have h₅ : exp 1 ^ 8 ≤ (2.7182818286 : ℝ) ^ 8 := pow_le_pow_left₀ (exp_pos _).le he'.le 8
-    norm_num at h₄ h₅
-    linarith
+    linarith [log_five_gt_d9]
 
 -- The giant component of `G(n, 2 / n)` on the scale `n ^ (3 / 4)`.
 example : ∃ ζ : ℝ, 0.79 < ζ ∧ ζ < 0.8 ∧ ∃ δ : ℝ, 0 < δ ∧
