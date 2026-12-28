@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Arithmetic
+import Mathlib.Algebra.GroupWithZero.Divisibility
+import Mathlib.Algebra.Ring.Divisibility.Basic
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -110,14 +112,20 @@ variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
 /-- Zero divides only zero: `0 ∣ a ↔ a = 0`. -/
-theorem zero_dvd_iff {a : N} : dvd zero a ↔ a = zero :=
-  ⟨fun ⟨q, hq⟩ => hq.symm.trans (zero_mul hB hI q),
-    fun h => ⟨zero, (mul_zero hB zero).trans h.symm⟩⟩
+theorem zero_dvd_iff {a : N} : dvd zero a ↔ a = zero := by
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [dvd_iff, zero_eq]
+  exact _root_.zero_dvd_iff
 
 /-- A divisor of a nonzero element is nonzero. -/
 theorem ne_zero_of_dvd_ne_zero {d a : N} (ha : a ≠ zero) (h : dvd d a) : d ≠ zero := by
-  rintro rfl
-  exact ha ((zero_dvd_iff hB hI).mp h)
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [zero_eq] at ha ⊢
+  exact _root_.ne_zero_of_dvd_ne_zero ha ((dvd_iff d a).mp h)
 
 /-- A divisor of a nonzero element is bounded by it. -/
 theorem le_of_dvd {d a : N} (ha : a ≠ zero) (h : dvd d a) : le d a := by
@@ -143,18 +151,23 @@ theorem dvd_iff_exists_lt_mul {m n : N} :
   simp [dvd_iff_exists_lt_mul hB hI]
 
 /-- Divisibility is reflexive. -/
-theorem dvd_refl (a : N) : dvd a a :=
-  ⟨one, mul_one hB hI a⟩
+theorem dvd_refl (a : N) : dvd a a := by
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  exact (dvd_iff a a).mpr (_root_.dvd_refl a)
 
 /-- Divisibility is transitive. -/
 theorem dvd_trans {a b c : N} (hab : dvd a b) (hbc : dvd b c) : dvd a c := by
-  obtain ⟨q₁, rfl⟩ := hab
-  obtain ⟨q₂, rfl⟩ := hbc
-  exact ⟨mul q₁ q₂, (mul_assoc hB hI a q₁ q₂).symm⟩
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [dvd_iff] at hab hbc ⊢
+  exact _root_.dvd_trans hab hbc
 
 /-- If `d ∣ a`, then `d ∣ a + b ↔ d ∣ b`. -/
 theorem dvd_add_right {d a b : N} (ha : dvd d a) : dvd d (add a b) ↔ dvd d b := by
-  refine ⟨fun hab => ?_, fun ⟨q₂, hq₂⟩ => ?_⟩
+  refine ⟨fun hab => ?_, fun hb => ?_⟩
   · by_cases hd : d = zero
     · subst hd
       rw [zero_dvd_iff hB hI] at ha hab ⊢
@@ -167,8 +180,11 @@ theorem dvd_add_right {d a b : N} (ha : dvd d a) : dvd d (add a b) ↔ dvd d b :
       obtain ⟨k, hk⟩ := (le_iff_exists_add hB hI).mp hqle
       refine ⟨k, add_left_cancel hB hI (z := mul d q₁) ?_⟩
       rw [← mul_add hB hI, ← hk, hq₂, hq₁]
-  · obtain ⟨q₁, hq₁⟩ := ha
-    exact ⟨add q₁ q₂, by rw [mul_add hB hI, hq₁, hq₂]⟩
+  · let := commSemiring hB hI
+    let := linearOrder hB hI
+    let : CompatibleArith N := compatibleArithOfStructure (N := N)
+    rw [dvd_iff, add_eq]
+    exact _root_.dvd_add ((dvd_iff d a).mp ha) ((dvd_iff d b).mp hb)
 
 /-- The only divisor of `1` is `1`. -/
 theorem dvd_one_iff {d : N} : dvd d one ↔ d = one := by
@@ -258,14 +274,11 @@ private theorem bezout_reduce_bounds {u v r x y : N}
     (hru : lt r u) (hvpos : lt zero v) (heq : add (mul u x) r = mul v y) :
     ∃ x', lt x' v ∧ ∃ y', lt y' u ∧ mul v y' = add (mul u x') r := by
   obtain ⟨t, x', -, hx'v, ht⟩ := exists_eq_mul_add hB hI (ne_of_lt hB hI hvpos).symm x
-  have hmul : add (add (mul v (mul u t)) (mul u x')) r = mul v y := by
-    rw [← heq, ht, mul_add hB hI]; congr 1; congr 1
+  have hmul : add (mul v (mul u t)) (add (mul u x') r) = mul v y := by
+    rw [← add_assoc hB hI, ← heq, ht, mul_add hB hI]; congr 1; congr 1
     rw [← mul_assoc hB hI, ← mul_assoc hB hI, mul_comm hB hI u v]
-  have hle : le (mul u t) y := le_of_mul_le_mul_left hB hI
-    (by rw [← hmul, add_assoc hB hI]; exact le_add_right hB hI _ _) hvpos
-  obtain ⟨y', hy'⟩ := (le_iff_exists_add hB hI).mp hle
-  have hrel : mul v y' = add (mul u x') r :=
-    (add_left_cancel hB hI (by rwa [hy', mul_add hB hI, add_assoc hB hI] at hmul)).symm
+  obtain ⟨y', hrel⟩ := (dvd_add_right hB hI (d := v) (a := mul v (mul u t))
+    (b := add (mul u x') r) ⟨mul u t, rfl⟩).mp ⟨y, hmul.symm⟩
   have hy'u : lt y' u := (mul_lt_mul_iff_left hB hI hvpos).mp <| by
     rw [hrel, mul_comm hB hI v u, ← add_zero hB (mul u v)]
     exact mul_add_lt_mul_add hB hI hru hx'v
@@ -378,23 +391,20 @@ theorem exists_bezout {m₁ m₂ : N} (h : m₁ ≠ zero ∨ m₂ ≠ zero) :
 /-- If `m₁` and `m₂` are relatively prime and `d` divides both `m₁` and `m₂`, then `d = 1`. -/
 theorem eq_one_of_relPrime_of_dvd {m₁ m₂ d : N} (h : RelPrime m₁ m₂)
     (hd₁ : dvd d m₁) (hd₂ : dvd d m₂) : d = one := by
-  obtain ⟨k, hk⟩ := hd₁
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  have := canonicallyOrderedAdd hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
   obtain ⟨q, hq⟩ := hd₂
-  have hmq : dvd m₂ (mul m₁ q) :=
-    (dvd_def _ _).mpr ⟨k, by
-      calc mul m₂ k = mul (mul d q) k := by rw [hq]
-        _ = mul d (mul q k) := mul_assoc hB hI d q k
-        _ = mul d (mul k q) := by rw [mul_comm hB hI q k]
-        _ = mul (mul d k) q := (mul_assoc hB hI d k q).symm
-        _ = mul m₁ q := by rw [hk]⟩
-  have hq_dvd : dvd (mul d q) q := by rw [hq]; exact h.2.2 q hmq
-  have hq0 : q ≠ zero := by rintro rfl; exact h.2.1 (by rw [← hq, mul_zero hB])
-  obtain ⟨r, hr⟩ := hq_dvd
-  have hmul : mul (mul d r) q = mul one q := by
-    rw [one_mul hB hI]
-    rw [mul_assoc hB hI, mul_comm hB hI q r, ← mul_assoc hB hI] at hr
-    exact hr
-  exact (dvd_one_iff hB hI).mp ⟨r, mul_right_cancel₀ hB hI hq0 hmul⟩
+  rw [mul_eq] at hq
+  have hq0 : q ≠ 0 := right_ne_zero_of_mul (by rw [hq, ← zero_eq]; exact h.2.1)
+  have hmq : m₂ ∣ m₁ * q := hq ▸ mul_dvd_mul_right ((dvd_iff d m₁).mp hd₁) q
+  have hq_dvd : d * q ∣ q :=
+    hq.symm ▸ (dvd_iff m₂ q).mp (h.2.2 q ((dvd_iff m₂ (mul m₁ q)).mpr (by rwa [mul_eq])))
+  exact (dvd_one_iff hB hI).mp <| (dvd_iff d one).mpr <| by
+    rw [one_eq]
+    exact isUnit_iff_dvd_one.mp ((mul_dvd_right_iff_isUnit hq0).mp hq_dvd)
 
 /-- Characterization of relative primality by Bézout's identity. -/
 theorem relPrime_iff_exists_bezout {m₁ m₂ : N} :
