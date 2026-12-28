@@ -130,7 +130,7 @@ private theorem approxError_smul_le (n : ℕ) (c : 𝕜) (f : X) :
 @[simp]
 theorem approxError_smul (n : ℕ) (c : 𝕜) (f : X) :
     A.approxError n (c • f) = ‖c‖ₑ * A.approxError n f :=
-  map_smul_eq_enorm_mul_of_le (A.approxError_smul_le n) c f
+  map_smul_eq_eNorm_mul_of_le (A.approxError_smul_le n) c f
 
 @[simp]
 theorem approxError_neg (n : ℕ) (f : X) : A.approxError n (-f) = A.approxError n f := by

@@ -41,7 +41,7 @@ not deteriorate when iterated over many summands. By the Aoki–Rolewicz theorem
 
 ## Main results
 
-* `TauCeti.map_smul_eq_enorm_mul_of_le`: homogeneity follows from `f (c • x) ≤ ‖c‖ₑ f x`.
+* `TauCeti.map_smul_eq_eNorm_mul_of_le`: homogeneity follows from `f (c • x) ≤ ‖c‖ₑ f x`.
 * `TauCeti.QuasiENorm.add_le`: the quasi-triangle inequality with the constant `N.K`.
 * `TauCeti.QuasiENorm.IsRhoNorm.add_le` and `TauCeti.QuasiENorm.IsRhoNorm.K_le`: a `ρ`-norm,
   `0 < ρ ≤ 1`, is a quasi-norm with constant `2 ^ (ρ⁻¹ - 1)`.
@@ -63,7 +63,7 @@ namespace TauCeti
 
 /-- A function `f` with `f (c • x) ≤ ‖c‖ₑ f x` for all scalars `c` is homogeneous: the inequality
 for `c⁻¹` and `c • x` is the reverse one for `c` and `x`. -/
-theorem map_smul_eq_enorm_mul_of_le {𝕜 X : Type*} [NormedDivisionRing 𝕜] [MulAction 𝕜 X]
+theorem map_smul_eq_eNorm_mul_of_le {𝕜 X : Type*} [NormedDivisionRing 𝕜] [MulAction 𝕜 X]
     {f : X → ℝ≥0∞} (hf : ∀ (c : 𝕜) (x : X), f (c • x) ≤ ‖c‖ₑ * f x) (c : 𝕜) (x : X) :
     f (c • x) = ‖c‖ₑ * f x := by
   refine le_antisymm (hf c x) ?_

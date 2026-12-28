@@ -173,7 +173,7 @@ private theorem kFunctional_smul_le (t : ℝ≥0∞) (c : 𝕜) (x : V) :
 @[simp]
 theorem kFunctional_smul (t : ℝ≥0∞) (c : 𝕜) (x : V) :
     C.kFunctional t (c • x) = ‖c‖ₑ * C.kFunctional t x :=
-  map_smul_eq_enorm_mul_of_le (C.kFunctional_smul_le t) c x
+  map_smul_eq_eNorm_mul_of_le (C.kFunctional_smul_le t) c x
 
 @[simp]
 theorem kFunctional_neg (t : ℝ≥0∞) (x : V) : C.kFunctional t (-x) = C.kFunctional t x := by

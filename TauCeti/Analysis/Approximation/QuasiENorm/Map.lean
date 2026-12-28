@@ -63,7 +63,7 @@ private theorem iInf_fibre_add_le (x x' : X) :
 `x ↦ ⨅ y, ι y = x, N y` on `X`. It takes the value `∞` off the range of `ι`. -/
 def map : QuasiENorm 𝕜 X where
   toFun x := ⨅ (y : Y) (_ : ι y = x), N y
-  map_smul' := map_smul_eq_enorm_mul_of_le (f := fun x ↦ ⨅ (y : Y) (_ : ι y = x), N y)
+  map_smul' := map_smul_eq_eNorm_mul_of_le (f := fun x ↦ ⨅ (y : Y) (_ : ι y = x), N y)
     (N.iInf_fibre_smul_le ι)
   exists_add_le' := ⟨N.K, N.iInf_fibre_add_le ι⟩
 
