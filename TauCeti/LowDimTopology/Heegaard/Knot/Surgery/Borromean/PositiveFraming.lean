@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Borromean.Basic
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # The homology of the surgery cone of the Borromean knots, for positive framings
@@ -82,30 +83,6 @@ variable {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] [DecidableEq ι] {n 
 
 /-! ### Solving the equations -/
 
-/-- For `2 t > n`, the coordinate of `𝔻 a` at `(t, S)` is `U ^ e(t, S)` times a combination in which
-`a_{t, S}` has coefficient `1`. -/
-private theorem borromeanSurgeryConeMap_apply_of_lt (a : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) {t : ℤ}
-    (ht : n < 2 * t) (S : Finset (ι ⊕ ι)) :
-    borromeanSurgeryConeMap R ι n a t S =
-      X ^ (borromeanAlexander S - max t (n - t)).toNat *
-        (a t S + X ^ ((t - n + borromeanAlexander S).toNat - (borromeanAlexander S - t).toNat) *
-          a (t - n) (borromeanFlip S)) := by
-  rw [borromeanSurgeryConeMap_apply, max_eq_left (by omega), mul_add, ← mul_assoc, ← pow_add,
-    Nat.add_sub_cancel' (by omega)]
-
-/-- For `2 t ≤ n`, the coordinate of `𝔻 a` at `(t, S)` is `U ^ e(t, S)` times a combination in which
-`a_{t - n, S*}` has coefficient `1`. -/
-private theorem borromeanSurgeryConeMap_apply_of_le (a : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) {t : ℤ}
-    (ht : 2 * t ≤ n) (S : Finset (ι ⊕ ι)) :
-    borromeanSurgeryConeMap R ι n a t S =
-      X ^ (borromeanAlexander S - max t (n - t)).toNat *
-        (a (t - n) (borromeanFlip S) +
-          X ^ ((borromeanAlexander S - t).toNat - (t - n + borromeanAlexander S).toNat) *
-            a t S) := by
-  rw [borromeanSurgeryConeMap_apply, max_eq_right (by omega), mul_add, ← mul_assoc, ← pow_add,
-    show borromeanAlexander S - (n - t) = t - n + borromeanAlexander S by ring,
-    Nat.add_sub_cancel' (by omega), add_comm]
-
 /-- The solution `a` of the equations `(𝔻 a)_{t, S} = U ^ e(t, S) y_{t, S}` with the coordinates
 `z_{t, S}` for `-n < 2 t ≤ n`, by recursion on the distance of `t` to this range. -/
 private noncomputable def coneSolution (hn : 0 < n) (z y : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) (t : ℤ)
@@ -169,9 +146,7 @@ theorem mem_range_borromeanSurgeryConeMap_iff_of_pos (hn : 0 < n) {b : ℤ → F
       ∀ t S, (X : R⟦X⟧) ^ (borromeanAlexander S - max t (n - t)).toNat ∣ b t S := by
   refine ⟨?_, fun h => ?_⟩
   · rintro ⟨a, rfl⟩ t S
-    rcases lt_or_ge n (2 * t) with ht | ht
-    · exact ⟨_, borromeanSurgeryConeMap_apply_of_lt a ht S⟩
-    · exact ⟨_, borromeanSurgeryConeMap_apply_of_le a ht S⟩
+    exact X_pow_dvd_borromeanSurgeryConeMap_apply n a t S
   · choose y hy using h
     obtain ⟨a, -, ha⟩ := exists_borromeanSurgeryConeMap_eq hn 0 y
     exact ⟨a, funext fun t => funext fun S => (ha t S).trans (hy t S).symm⟩
@@ -197,33 +172,17 @@ theorem borromeanSurgeryConeMap_surjective_iff_of_pos [Nontrivial R] (hn : 0 < n
     rw [show (borromeanAlexander S - max t (n - t)).toNat = 0 by omega, pow_zero]
     exact one_dvd _
 
-/-- The map sending a family to the classes of its coordinates `b_{t, S}` modulo
+/-- The image of `𝔻` is the image of the coordinatewise multiplication by the powers
 `U ^ e(t, S)`. -/
-private noncomputable def coordinateClasses (R ι : Type*) [CommRing R] [Fintype ι] (n : ℤ) :
-    (ℤ → Finset (ι ⊕ ι) → R⟦X⟧) →ₗ[R⟦X⟧] (t : ℤ) → (S : Finset (ι ⊕ ι)) →
-      R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ (borromeanAlexander S - max t (n - t)).toNat} :=
-  LinearMap.pi fun t => LinearMap.pi fun S =>
-    Submodule.mkQ (Ideal.span {(X : R⟦X⟧) ^ (borromeanAlexander S - max t (n - t)).toNat}) ∘ₗ
-      LinearMap.proj S ∘ₗ LinearMap.proj t
-
-omit [DecidableEq ι] in
-private theorem coordinateClasses_apply (b : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) (t : ℤ)
-    (S : Finset (ι ⊕ ι)) :
-    coordinateClasses R ι n b t S = Ideal.Quotient.mk _ (b t S) :=
-  (rfl)
-
-omit [DecidableEq ι] in
-private theorem coordinateClasses_surjective :
-    Function.Surjective (coordinateClasses R ι n) := fun c => by
-  choose b hb using fun t S => Ideal.Quotient.mk_surjective (c t S)
-  exact ⟨b, funext fun t => funext fun S => (coordinateClasses_apply b t S).trans (hb t S)⟩
-
-private theorem range_borromeanSurgeryConeMap_eq_ker (hn : 0 < n) :
-    range (borromeanSurgeryConeMap R ι n) = ker (coordinateClasses R ι n) := by
+private theorem range_borromeanSurgeryConeMap_eq_range_piMap (hn : 0 < n) :
+    range (borromeanSurgeryConeMap R ι n) =
+      range (piMap fun t => piMap fun S => toSpanSingleton R⟦X⟧ R⟦X⟧
+        ((X : R⟦X⟧) ^ (borromeanAlexander S - max t (n - t)).toNat)) := by
   ext b
-  simp only [mem_range_borromeanSurgeryConeMap_iff_of_pos hn, mem_ker, funext_iff,
-    coordinateClasses_apply, Pi.zero_apply, Ideal.Quotient.eq_zero_iff_mem,
-    Ideal.mem_span_singleton]
+  simp only [mem_range_borromeanSurgeryConeMap_iff_of_pos hn, range_piMap, Submodule.mem_pi,
+    Set.mem_univ, true_imp_iff, range_toSpanSingleton]
+  -- `Ideal.span` is `Submodule.span` of the ring over itself.
+  exact forall_congr' fun _ => forall_congr' fun _ => Ideal.mem_span_singleton.symm
 
 variable (R ι) in
 /-- **The cokernel of the map `𝔻` of the completed `n`-surgery cone of the Borromean knot**, for
@@ -234,8 +193,9 @@ noncomputable def borromeanSurgeryConeMapQuotientRangeEquivOfPos (hn : 0 < n) :
     ((ℤ → Finset (ι ⊕ ι) → R⟦X⟧) ⧸ range (borromeanSurgeryConeMap R ι n)) ≃ₗ[R⟦X⟧]
       ((t : ℤ) → (S : Finset (ι ⊕ ι)) →
         R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ (borromeanAlexander S - max t (n - t)).toNat}) :=
-  Submodule.quotEquivOfEq _ _ (range_borromeanSurgeryConeMap_eq_ker hn) ≪≫ₗ
-    (coordinateClasses R ι n).quotKerEquivOfSurjective coordinateClasses_surjective
+  Submodule.quotEquivOfEq _ _ (range_borromeanSurgeryConeMap_eq_range_piMap hn) ≪≫ₗ
+    cokerPiMapEquiv _ ≪≫ₗ LinearEquiv.piCongrRight fun _ => cokerPiMapEquiv _ ≪≫ₗ
+      LinearEquiv.piCongrRight fun _ => Submodule.quotEquivOfEq _ _ (range_toSpanSingleton _)
 
 @[simp]
 theorem borromeanSurgeryConeMapQuotientRangeEquivOfPos_mk (hn : 0 < n)
@@ -243,7 +203,9 @@ theorem borromeanSurgeryConeMapQuotientRangeEquivOfPos_mk (hn : 0 < n)
     borromeanSurgeryConeMapQuotientRangeEquivOfPos R ι hn (Submodule.Quotient.mk b) t S =
       Ideal.Quotient.mk _ (b t S) := by
   rw [borromeanSurgeryConeMapQuotientRangeEquivOfPos, LinearEquiv.trans_apply,
-    Submodule.quotEquivOfEq_mk, quotKerEquivOfSurjective_apply_mk, coordinateClasses_apply]
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk, cokerPiMapEquiv_mk,
+    LinearEquiv.piCongrRight_apply, LinearEquiv.trans_apply, cokerPiMapEquiv_mk,
+    LinearEquiv.piCongrRight_apply, Submodule.quotEquivOfEq_mk, Ideal.Quotient.mk_eq_mk]
 
 /-- The family of the classes of `b_{t, S}` corresponds to the class of `b` in the cokernel. -/
 @[simp]
@@ -275,7 +237,7 @@ private theorem centralCoordinates_bijective (hn : 0 < n) :
   refine ⟨(injective_iff_map_eq_zero _).2 fun a ha => ?_, fun c => ?_⟩
   · refine Subtype.ext
       (eq_zero_of_borromeanSurgeryConeMap_eq_zero hn a.property fun t S h₁ h₂ => ?_)
-    exact congrFun ha (⟨t, Finset.mem_Ioc.2 (by omega)⟩, S)
+    simpa [centralCoordinates_apply] using congrFun ha (⟨t, Finset.mem_Ioc.2 (by omega)⟩, S)
   · obtain ⟨a, haz, ha⟩ := exists_borromeanSurgeryConeMap_eq hn
       (fun t S => if h : t ∈ Finset.Ioc (-n / 2) (n / 2) then c (⟨t, h⟩, S) else 0) 0
     have hker : a ∈ ker (borromeanSurgeryConeMap R ι n) :=
@@ -307,11 +269,12 @@ theorem borromeanSurgeryConeMapKerEquivOfPos_apply (hn : 0 < n)
 `-n < 2 t ≤ n`. -/
 @[simp]
 theorem borromeanSurgeryConeMapKerEquivOfPos_symm_apply_coe (hn : 0 < n)
-    (c : Finset.Ioc (-n / 2) (n / 2) × Finset (ι ⊕ ι) → R⟦X⟧)
-    (i : Finset.Ioc (-n / 2) (n / 2) × Finset (ι ⊕ ι)) :
-    ((borromeanSurgeryConeMapKerEquivOfPos R ι hn).symm c : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) i.1 i.2 =
-      c i := by
-  rw [← borromeanSurgeryConeMapKerEquivOfPos_apply hn, LinearEquiv.apply_symm_apply]
+    (c : Finset.Ioc (-n / 2) (n / 2) × Finset (ι ⊕ ι) → R⟦X⟧) (t : Finset.Ioc (-n / 2) (n / 2))
+    (S : Finset (ι ⊕ ι)) :
+    ((borromeanSurgeryConeMapKerEquivOfPos R ι hn).symm c : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) t S =
+      c (t, S) := by
+  simpa only [borromeanSurgeryConeMapKerEquivOfPos_apply] using
+    congrFun ((borromeanSurgeryConeMapKerEquivOfPos R ι hn).apply_symm_apply c) (t, S)
 
 /-! ### The homology of the cone -/
 
@@ -360,10 +323,9 @@ theorem borromeanSurgeryConeMapHomologyEquivOfPos_symm_mk (hn : 0 < n)
 theorem finrank_ker_borromeanSurgeryConeMap_of_pos [Nontrivial R] (hn : 0 < n) :
     Module.finrank R⟦X⟧ (ker (borromeanSurgeryConeMap R ι n)) =
       n.toNat * 4 ^ Fintype.card ι := by
-  rw [(borromeanSurgeryConeMapKerEquivOfPos R ι hn).finrank_eq, Module.finrank_pi,
-    Fintype.card_prod, Fintype.card_coe, Int.card_Ioc, Fintype.card_finset, Fintype.card_sum,
-    ← two_mul, pow_mul, show n / 2 - -n / 2 = n by omega]
-  norm_num
+  rw [(borromeanSurgeryConeMapKerEquivOfPos R ι hn).finrank_eq]
+  simp [Int.card_Ioc, Fintype.card_finset, ← two_mul, pow_mul,
+    show n / 2 - -n / 2 = n by omega]
 
 /-- **The homology of the completed `n`-surgery cone of the Borromean knot of genus `g` has rank
 `n * 4 ^ g`**, for every `n > 0` and every genus. For `R = 𝔽₂`, where the cone computes the
@@ -378,7 +340,9 @@ theorem finrank_homology_mappingCone_borromeanSurgeryConeMap_of_pos [Nontrivial 
   let p := LinearMap.fst R⟦X⟧ (ker (borromeanSurgeryConeMap R ι n))
     ((ℤ → Finset (ι ⊕ ι) → R⟦X⟧) ⧸ range (borromeanSurgeryConeMap R ι n))
   have hp : ker p ≤ Submodule.torsion R⟦X⟧ _ := by
-    rintro ⟨a, b⟩ (rfl : a = 0)
+    rintro ⟨a, b⟩ h
+    rw [mem_ker, LinearMap.fst_apply] at h
+    subst h
     obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
     refine (Submodule.mem_torsion_iff _).2
       ⟨⟨X ^ Fintype.card ι, pow_mem MvPowerSeries.X_mem_nonZeroDivisors _⟩, ?_⟩
