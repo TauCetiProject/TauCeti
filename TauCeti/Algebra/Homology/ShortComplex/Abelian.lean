@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.Algebra.Homology.ShortComplex.SnakeLemma
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
@@ -28,6 +29,11 @@ and cokernels satisfies the short-complex rank--nullity identity
 `v S.X₂ = v S.homology + v (Abelian.image S.f) + v (Abelian.image S.g)`
 (`CategoryTheory.ShortComplex.additive_X₂_eq_homology_add_image_add_image`). If `S` is exact, the
 homology term vanishes (`CategoryTheory.ShortComplex.Exact.additive_X₂_eq_image_add_image`).
+
+The kernel of a morphism `v : L₁ ⟶ L₂` from a short exact sequence to a left exact one, computed
+componentwise, is short exact if `v` is an epimorphism on first terms
+(`CategoryTheory.ShortComplex.ShortExact.of_isLimit_kernelFork`). This is the dual of
+`CategoryTheory.ShortComplex.ShortExact.of_isColimit_cokernelCofork`.
 -/
 
 public section
@@ -113,5 +119,36 @@ theorem Exact.additive_X₂_eq_image_add_image {S : ShortComplex C} (hS : S.Exac
     v S.X₂ = v (Abelian.image S.f) + v (Abelian.image S.g) := by
   rw [S.additive_X₂_eq_homology_add_image_add_image P v hv h₁ h₂ h₃,
     hv.eq_zero_of_isZero (S.exact_iff_isZero_homology.mp hS), zero_add]
+
+/-- **The kernel of a morphism from a short exact sequence.** Let `v : L₁ ⟶ L₂` be a morphism from a
+short exact sequence `L₁` to an exact sequence `L₂` whose first map is a monomorphism, and suppose
+that the first component of `v` is an epimorphism. If the components of `i : L₀ ⟶ L₁` are kernels
+of the components of `v`, then `L₀` is short exact. This is the snake lemma in the case where the
+cokernel of the first component, and hence the connecting morphism, vanishes. -/
+lemma ShortExact.of_isLimit_kernelFork {L₀ L₁ L₂ : ShortComplex C} (h₁ : L₁.ShortExact)
+    (h₂ : L₂.Exact) [Mono L₂.f] (v : L₁ ⟶ L₂) [Epi v.τ₁] (i : L₀ ⟶ L₁)
+    {w₁ : i.τ₁ ≫ v.τ₁ = 0} {w₂ : i.τ₂ ≫ v.τ₂ = 0} {w₃ : i.τ₃ ≫ v.τ₃ = 0}
+    (hi₁ : IsLimit (KernelFork.ofι _ w₁)) (hi₂ : IsLimit (KernelFork.ofι _ w₂))
+    (hi₃ : IsLimit (KernelFork.ofι _ w₃)) : L₀.ShortExact := by
+  have := h₁.mono_f
+  have w : i ≫ v = 0 := hom_ext _ _ w₁ w₂ w₃
+  let S : SnakeInput C :=
+    { L₀ := L₀
+      L₁ := L₁
+      L₂ := L₂
+      L₃ := cokernel v
+      v₀₁ := i
+      v₁₂ := v
+      v₂₃ := cokernel.π v
+      h₀ := isLimitOfIsLimitπ _ ((KernelFork.isLimitMapConeEquiv _ π₁).symm hi₁)
+        ((KernelFork.isLimitMapConeEquiv _ π₂).symm hi₂)
+        ((KernelFork.isLimitMapConeEquiv _ π₃).symm hi₃)
+      h₃ := cokernelIsCokernel v
+      L₁_exact := h₁.exact
+      epi_L₁_g := h₁.epi_g
+      L₂_exact := h₂
+      mono_L₂_f := inferInstance }
+  have hδ : S.δ = 0 := (CokernelCofork.IsColimit.isZero_of_epi S.h₃τ₁).eq_of_tgt _ _
+  exact ShortExact.mk' S.L₀_exact S.mono_L₀_f (S.L₁'_exact.epi_f hδ)
 
 end CategoryTheory.ShortComplex

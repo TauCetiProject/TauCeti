@@ -23,6 +23,9 @@ In the namespace `AlgebraicGeometry.Scheme.Hom`:
 * `rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom`: the projection
   morphism for `N = 𝒪_Y`, preceded by `𝒪_X ⟶ f_* 𝒪_Y`, is the adjunction unit `M ⟶ f_* f^* M`, up to
   unitors.
+* `epi_pullbackPushforwardAdjunction_unit_app` and
+  `isIso_pullbackPushforwardAdjunction_unit_app`: the unit `M ⟶ f_* f^* M` is an epimorphism, or an
+  isomorphism, if `𝒪_X ⟶ f_* 𝒪_Y` and the projection morphism are.
 * `tensorToPushforward`: the map `M ⊗ A ⟶ f_* (E ⊗ N)` of `c : f^* M ⟶ E` and `u : A ⟶ f_* N`.
 * `tensorShortComplexToPushforward`: the morphism of short complexes `M ⊗ S ⟶ f_* (E ⊗ T)` of
   `c : f^* M ⟶ E` and `φ : S ⟶ f_* T`.
@@ -68,6 +71,40 @@ lemma rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom 
     ← rightUnitor_inv_naturality_assoc]
   dsimp only [Functor.comp_obj, Functor.id_obj]
   rw [right_unitality_inv]
+
+/-- If `𝒪_X ⟶ f_* 𝒪_Y` and the projection morphism `M ⊗ f_* 𝒪_Y ⟶ f_* (f^* M ⊗ 𝒪_Y)` are
+epimorphisms, then so is the adjunction unit `M ⟶ f_* f^* M`. -/
+theorem epi_pullbackPushforwardAdjunction_unit_app (M : X.Modules)
+    (h : @Epi X.Modules _ (𝟙_ X.Modules) ((Modules.pushforward f).obj (𝟙_ Y.Modules))
+      (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom))
+    [Epi (f.tensorPushforwardHom M (𝟙_ Y.Modules))] :
+    Epi ((Modules.pullbackPushforwardAdjunction f).unit.app M) := by
+  have h₁ := (tensorLeft M).map_epi (X := 𝟙_ X.Modules)
+    (Y := (Modules.pushforward f).obj (𝟙_ Y.Modules))
+    (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom)
+  have h₂ := epi_comp' (f := (ρ_ M).inv) inferInstance
+    (epi_comp' (g := f.tensorPushforwardHom M (𝟙_ Y.Modules)) h₁ inferInstance)
+  have h₃ : Epi ((Modules.pullbackPushforwardAdjunction f).unit.app M ≫
+      (Modules.pushforward f).map (ρ_ ((Modules.pullback f).obj M)).inv) :=
+    f.rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom M ▸ h₂
+  exact (epi_comp_iff_of_isIso _ _).1 h₃
+
+/-- If `𝒪_X ⟶ f_* 𝒪_Y` and the projection morphism `M ⊗ f_* 𝒪_Y ⟶ f_* (f^* M ⊗ 𝒪_Y)` are
+isomorphisms, then so is the adjunction unit `M ⟶ f_* f^* M`. -/
+theorem isIso_pullbackPushforwardAdjunction_unit_app (M : X.Modules)
+    (h : @IsIso X.Modules _ (𝟙_ X.Modules) ((Modules.pushforward f).obj (𝟙_ Y.Modules))
+      (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom))
+    [IsIso (f.tensorPushforwardHom M (𝟙_ Y.Modules))] :
+    IsIso ((Modules.pullbackPushforwardAdjunction f).unit.app M) := by
+  have h₁ := (tensorLeft M).map_isIso (X := 𝟙_ X.Modules)
+    (Y := (Modules.pushforward f).obj (𝟙_ Y.Modules))
+    (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom)
+  have h₂ := IsIso.comp_isIso' (f := (ρ_ M).inv) inferInstance
+    (IsIso.comp_isIso' (h := f.tensorPushforwardHom M (𝟙_ Y.Modules)) h₁ inferInstance)
+  have h₃ : IsIso ((Modules.pullbackPushforwardAdjunction f).unit.app M ≫
+      (Modules.pushforward f).map (ρ_ ((Modules.pullback f).obj M)).inv) :=
+    f.rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom M ▸ h₂
+  exact (isIso_comp_right_iff _ _).1 h₃
 
 variable {M : X.Modules} {E : Y.Modules} (c : (Modules.pullback f).obj M ⟶ E)
 

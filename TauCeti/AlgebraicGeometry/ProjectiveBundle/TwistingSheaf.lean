@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Power
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Ample
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 
 /-!
 # The integer twists of a projective bundle
@@ -46,6 +47,10 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
   `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(k)` for `m + n = k` and `𝒪(m)ⁿ ≅ 𝒪(n * m)` of the underlying `𝒪`-modules.
 * `tensorTwistingSheafIso S E F h`: the isomorphism `(F ⊗ 𝒪(m)) ⊗ 𝒪(n) ≅ F ⊗ 𝒪(k)` for
   `m + n = k`, natural in the module `F`.
+* `tensorRightTwistingSheafZeroIso S E`: the isomorphism between `- ⊗ 𝒪(0)` and the identity
+  functor.
+* `tensorTwistingSheafEquivalence S E h`: for `m + n = 0`, the autoequivalence `- ⊗ 𝒪(m)` of the
+  category of `𝒪`-modules, with inverse `- ⊗ 𝒪(n)`.
 
 When the projection `P(E) ⟶ S` is quasi-compact, for instance when `E` is of finite type, the
 positive twists `𝒪(n)` are relatively ample for it.
@@ -229,6 +234,26 @@ open MonoidalCategory in
 def tensorTwistingSheafIso (F : (projectiveBundle S E).Modules) {m n k : ℤ} (h : m + n = k) :
     (F ⊗ (twistingSheaf S E m).obj) ⊗ (twistingSheaf S E n).obj ≅ F ⊗ (twistingSheaf S E k).obj :=
   α_ _ _ _ ≪≫ whiskerLeftIso F (twistingSheafObjTensorIso S E h)
+
+open MonoidalCategory in
+/-- Twisting by `𝒪(0)` is isomorphic to the identity functor. -/
+def tensorRightTwistingSheafZeroIso :
+    tensorRight (twistingSheaf S E 0).obj ≅ 𝟭 (projectiveBundle S E).Modules :=
+  (tensoringRight _).mapIso ((SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
+    (tensorUnitIsoTwistingSheafZero S E)).symm ≪≫ rightUnitorNatIso _
+
+open MonoidalCategory in
+/-- For `m + n = 0`, twisting by `𝒪(m)` is an autoequivalence of the category of modules on `P(E)`,
+with inverse twisting by `𝒪(n)`. The body is exposed so that `functor` and `inverse` reduce to
+`tensorRight 𝒪(m)` and `tensorRight 𝒪(n)`. -/
+@[expose]
+def tensorTwistingSheafEquivalence {m n : ℤ} (h : m + n = 0) :
+    (projectiveBundle S E).Modules ≌ (projectiveBundle S E).Modules :=
+  tensorRightEquivalenceOfIso
+    (twistingSheafObjTensorIso S E h ≪≫ ((SheafOfModules.isInvertible _).ι.mapIso
+      (tensorUnitIsoTwistingSheafZero S E)).symm)
+    (twistingSheafObjTensorIso S E (add_comm n m ▸ h) ≪≫ ((SheafOfModules.isInvertible _).ι.mapIso
+      (tensorUnitIsoTwistingSheafZero S E)).symm)
 
 open MonoidalCategory in
 /-- `tensorTwistingSheafIso` is the associator followed by `F ⊗ (𝒪(m) ⊗ 𝒪(n)) ≅ F ⊗ 𝒪(k)`. -/
