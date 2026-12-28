@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Current.Mass
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import TauCeti.Geometry.Manifold.Current.SmulLeft
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Symplectic.Manifold.Taming
 
@@ -99,15 +98,19 @@ theorem IsPositive.apply_nonneg (hT : IsPositive J T) {ζ : TestForm I M 2}
 
 /-- The zero current is positive. -/
 theorem isPositive_zero : IsPositive J (0 : Current I M 2) :=
-  isPositive_iff.2 fun _ _ ↦ le_rfl
+  isPositive_iff.2 fun _ _ ↦ by rw [_root_.zero_apply]
 
 /-- A sum of positive currents is positive. -/
 theorem IsPositive.add (hT : IsPositive J T) (hS : IsPositive J S) : IsPositive J (T + S) :=
-  isPositive_iff.2 fun _ hζ ↦ add_nonneg (hT.apply_nonneg hζ) (hS.apply_nonneg hζ)
+  isPositive_iff.2 fun _ hζ ↦ by
+    rw [_root_.add_apply]
+    exact add_nonneg (hT.apply_nonneg hζ) (hS.apply_nonneg hζ)
 
 /-- A nonnegative multiple of a positive current is positive. -/
 theorem IsPositive.smul (hT : IsPositive J T) {c : ℝ} (hc : 0 ≤ c) : IsPositive J (c • T) :=
-  isPositive_iff.2 fun _ hζ ↦ mul_nonneg hc (hT.apply_nonneg hζ)
+  isPositive_iff.2 fun _ hζ ↦ by
+    rw [_root_.smul_apply, smul_eq_mul]
+    exact mul_nonneg hc (hT.apply_nonneg hζ)
 
 /-- **Weak limits of positive currents are positive**: a current which is a cluster point, for
 convergence on each test form, of a family of currents that are eventually positive is positive. -/
@@ -202,8 +205,8 @@ theorem Current.IsPositive.hasLocallyFiniteMass [T2Space M]
       exact tsupport_smul_subset_left _ _))
   have hθ (x : M) (v : TangentSpace I x) :
       TestForm.formEquiv θ x ![v, J x v] = χ x * σ.eval₂ x v (J x v) := by
-    rw [TestForm.coe_formEquiv_ofSmoothForm, hval]
-    exact congrArg (χ x * ·) (SmoothBundleForm.eval₂_apply σ x v (J x v)).symm
+    rw [TestForm.coe_formEquiv_ofSmoothForm, hval, _root_.smul_apply, smul_eq_mul,
+      SmoothBundleForm.eval₂_apply]
   refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hT.localMass_le (θ := θ) hc₀ hK
     (fun x v ↦ ?_) (fun x hx v ↦ ?_) fun x hx v ↦ (h x hx v).2)
   · rw [hθ]

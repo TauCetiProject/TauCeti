@@ -11,9 +11,7 @@ public import TauCeti.Geometry.Manifold.Current.Positive.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Geometry.Manifold.Current.Mass.Compactness
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
-import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Geometry.Symplectic.Manifold.Taming
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -22,7 +20,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 Let `M` be an oriented four-manifold with an almost complex structure `J` and a continuous
 Riemannian metric, not assumed compatible with `J`. A two-form `Θ` defines the `2`-current
-`ζ ↦ ∫ Θ ∧ ζ = ∫ ⟪ζ, ⋆Θ⟫ d(vol)` (`Manifold.Orientation.formCurrent`), which is positive for `J`
+`ζ ↦ ∫ Θ ∧ ζ = ∫ ⟪ζ, ⋆Θ⟫ d(vol)` (`Manifold.Orientation.formCurrent`,
+`TauCeti.Manifold.Orientation.formCurrent_apply_eq_integral_inner`), which is positive for `J`
 when the two-vector of `⋆Θ` lies in the cone of complex lines of `J` at every point. The
 **cone defect** of `Θ` (`TauCeti.RoughForm.coneDefect`) is the distance from `⋆Θ` to this cone; at
 a point with a positively oriented unitary frame it is the distance from `Θ` to the cone of
@@ -52,7 +51,6 @@ constant times the bound for the pairings
 
 * `TauCeti.RoughForm.coneDefect_eq_infDist_positiveCone`: the cone defect at a point where the
   metric is compatible with `J`.
-* `Manifold.Orientation.formCurrent_apply_eq_integral_inner`: `∫ Θ ∧ ζ = ∫ ⟪ζ, ⋆Θ⟫ d(vol)`.
 * `Manifold.Orientation.ofReal_neg_formCurrent_apply_le`: the current of a two-form is positive up
   to the integral of its cone defect.
 * `TauCeti.Current.isPositive_of_mapClusterPt_formCurrent`: weak limits are positive when the cone
@@ -124,34 +122,11 @@ theorem coneDefect_eq_infDist_positiveCone {x : M}
 
 end RoughForm
 
-/-! ### The current of a form as an integral of inner products -/
-
 section Pairing
 
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
-
-/-- **The current of a two-form as an integral of inner products.** On an oriented four-manifold
-with a continuous Riemannian metric, `∫_M Θ ∧ ζ = ∫_M ⟪ζ, ⋆Θ⟫ d(vol_g)`. -/
-theorem Manifold.Orientation.formCurrent_apply_eq_integral_inner
-    (o : Manifold.Orientation I M (Fin (2 + 2))) (hΘ : IsSmoothForm I 0 Θ) (ζ : TestForm I M 2) :
-    o.formCurrent Θ ζ = ∫ x, ⟪(alternatingFormEquiv (TangentSpace I x) 2).symm
-      (TestForm.formEquiv ζ x), (alternatingFormEquiv (TangentSpace I x) 2).symm
-        (RoughForm.hodgeStar o rfl Θ x)⟫ ∂riemannianVolume I M := by
-  have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv ζ) := ζ.isSmoothForm_formEquiv.of_le bot_le
-  have hwedge : Θ.wedge ⇑(TestForm.formEquiv ζ) = fun x ↦ alternatingFormInner (TangentSpace I x) 2
-      (TestForm.formEquiv ζ x) (RoughForm.hodgeStar o rfl Θ x) • riemannianVolumeForm o x := by
-    funext x
-    ext v
-    rw [RoughForm.wedge_apply_eq_alternatingFormInner_hodgeStar o, _root_.smul_apply, smul_eq_mul]
-  simp only [← alternatingFormInner_apply]
-  rw [formCurrent_apply o ((isSmoothForm_def 0 Θ).1 hΘ).continuous, hwedge,
-    integralTopForm_smul_riemannianVolumeForm o
-      (hΘ.continuous_alternatingFormInner_hodgeStar o rfl hζ)
-      (HasCompactSupport.intro ζ.isCompact_tsupport fun x hx ↦ ?_)]
-  rw [TestForm.formEquiv_eq_zero_of_notMem_tsupport hx, alternatingFormInner_apply, map_zero,
-    inner_zero_left]
 
 /-! ### Positivity of weak limits -/
 
@@ -230,12 +205,19 @@ theorem Current.isPositive_of_mapClusterPt_formCurrent
   have hmem : -ε ≤ T ζ := hclosed.mem_of_mapClusterPt hT hev
   linarith
 
+end Pairing
+
 /-! ### Mass absorption and closed positive weak limits -/
 
-variable [CompactSpace M] {σ : SmoothTwoForm I M}
+section Closed
+
+variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+
+variable [I.Boundaryless] [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  {σ : SmoothTwoForm I M}
 
 omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] [T2Space M]
-  [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] [CompactSpace M] in
+  [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The pointwise mass control: if `σ` tames `J` at `x` with constant `c₀`, `|J v| ≤ K |v|` and the
 two-vector of `σ` has norm at most `B`, then
 `c₀ |Θ| - K ⟪σ, ⋆Θ⟫ ≤ (K B + c₀) dist(⋆Θ, cone(J))` at `x`. -/
@@ -407,6 +389,6 @@ theorem SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_isPositive (hσ : σ
   have hTP : T σ' ≤ P := hclosed.mem_of_mapClusterPt hT hP
   exact ⟨T, hT, hdT, hpos, (hC T hpos).trans (by gcongr)⟩
 
-end Pairing
+end Closed
 
 end TauCeti
