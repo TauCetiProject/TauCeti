@@ -212,14 +212,8 @@ theorem isZero_serreSpectralSequence_id_page_two_X {C D : Set B} [RelCWComplex C
     (monotone_preimageSkeleton (C := C) (𝟙 B)) pq pq.2 (pq.2 + 1) rfl rfl _ rfl n hn)
   -- The remaining stages are the skeleta `Xᵏ⁻¹ ⊆ Xᵏ` with `k = b + 1 ≠ n`.
   obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (by lia : 0 ≤ pq.2 + 1)
-  have h₁ : preimageSkeleton C (𝟙 B) pq.2 = (skeletonLT C k : Set B) := by
-    rw [preimageSkeleton_def, hk, Int.toNat_natCast, _root_.TopCat.coe_id, preimage_id]
-  have h₂ : preimageSkeleton C (𝟙 B) (pq.2 + 1) = (skeletonLT C ((k + 1 : ℕ) : ℕ∞) : Set B) := by
-    rw [preimageSkeleton_def, show pq.2 + 1 + 1 = ((k + 1 : ℕ) : ℤ) by push_cast; lia,
-      Int.toNat_natCast, _root_.TopCat.coe_id, preimage_id]
-  exact (TopPair.isZero_singularHomology_ofInclusion_congr _ _
-    (skeletonLT_subset_skeletonLT_succ C k) h₂ h₁ n).2
-    (isZero_singularHomology_skeletonPair_of_ne C (ModuleCat.of R R) (by lia))
+  rw [ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (p := 𝟙 B) k pq.2 (by lia)]
+  exact isZero_singularHomology_skeletonPair_of_ne C (ModuleCat.of R R) (by lia)
 
 /-- From the second page on, numbered `3`, the differentials at a position on the row `q = 0` of
 the spectral sequence of the skeletal filtration leave that row, so their other ends vanish
