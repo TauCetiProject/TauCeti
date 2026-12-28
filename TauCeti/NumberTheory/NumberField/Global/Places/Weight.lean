@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
-public import Mathlib.Data.Finsupp.BigOperators
+public import Mathlib.Data.Finsupp.Weight
 
 /-!
 # Global weights and the product formula
@@ -15,6 +15,10 @@ public import Mathlib.Data.Finsupp.BigOperators
 Global weights form an additive subgroup of the finitely supported rational functions
 on places. Over the rationals, the opposite half-integral slopes at a finite place and
 at infinity give examples, including the weight of the Hamilton quaternions.
+
+## References
+
+* R. E. Kottwitz, *B(G) for all local and global fields* (2014), §§10.5–10.6, p. 47.
 -/
 
 public section
@@ -27,13 +31,13 @@ variable (K : Type*) [Field K]
 /-- Global weights are the finitely supported rational slopes of total degree zero
 that are half-integral at real places and integral at complex places. -/
 def globalWeight : AddSubgroup (Place K →₀ ℚ) where
-  carrier := {x | x.sum (fun _ q ↦ q) = 0 ∧
+  carrier := {x | x.degree = 0 ∧
     ∀ w : InfinitePlace K, ∃ n : ℤ, x (.inr w) = n / 2 ∧ (w.IsComplex → Even n)}
   zero_mem' := ⟨by simp, fun _ ↦ ⟨0, by simp, fun _ ↦ Even.zero⟩⟩
   add_mem' := by
     rintro x y ⟨hx, h⟩ ⟨hy, k⟩
     refine ⟨?_, fun w ↦ ?_⟩
-    · rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), hx, hy, zero_add]
+    · rw [map_add, hx, hy, zero_add]
     · obtain ⟨n, hn, en⟩ := h w
       obtain ⟨m, hm, em⟩ := k w
       exact ⟨n + m, by rw [add_apply, hn, hm, Int.cast_add, add_div],
@@ -41,29 +45,35 @@ def globalWeight : AddSubgroup (Place K →₀ ℚ) where
   neg_mem' := by
     rintro x ⟨hx, h⟩
     refine ⟨?_, fun w ↦ ?_⟩
-    · rw [Finsupp.sum_neg_index (fun _ ↦ rfl)]
-      simpa only [Finsupp.sum, Finset.sum_neg_distrib, neg_eq_zero] using hx
+    · rw [map_neg, hx, neg_zero]
     · obtain ⟨n, hn, en⟩ := h w
       exact ⟨-n, by rw [neg_apply, hn, Int.cast_neg, neg_div], fun hw ↦ (en hw).neg⟩
 
 /-- Membership expresses the product formula and the archimedean slope restrictions. -/
 theorem mem_globalWeight (x : Place K →₀ ℚ) :
-    x ∈ globalWeight K ↔ x.sum (fun _ q ↦ q) = 0 ∧
+    x ∈ globalWeight K ↔ x.degree = 0 ∧
       ∀ w : InfinitePlace K, ∃ n : ℤ, x (.inr w) = n / 2 ∧ (w.IsComplex → Even n) :=
   Iff.rfl
 
-/-- Over the rationals, opposite half-integral slopes at any finite place and at
-infinity satisfy the product formula. -/
-theorem single_add_single_mem_globalWeight (v : HeightOneSpectrum (𝓞 ℚ)) (n : ℤ) :
+end TauCeti.GlobalNumberFields
+
+open TauCeti.GlobalNumberFields
+
+/-- Opposite half-integral slopes at a finite and a real place give a global weight. -/
+theorem IsDedekindDomain.HeightOneSpectrum.single_add_single_mem_globalWeight
+    {K : Type*} [Field K] (v : HeightOneSpectrum (𝓞 K)) (w : InfinitePlace K)
+    (hw : w.IsReal) (n : ℤ) :
     Finsupp.single (Sum.inl v) ((n : ℚ) / 2) +
-      Finsupp.single (Sum.inr Rat.infinitePlace) (-(n : ℚ) / 2) ∈ globalWeight ℚ := by
-  refine (mem_globalWeight ℚ _).mpr ⟨?_, fun w ↦ ?_⟩
-  · rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
-      Finsupp.sum_single_index rfl, Finsupp.sum_single_index rfl, neg_div, add_neg_cancel]
-  · rw [Subsingleton.elim w Rat.infinitePlace]
-    refine ⟨-n, ?_, fun hc ↦ (InfinitePlace.not_isComplex_iff_isReal.mpr
-      Rat.isReal_infinitePlace hc).elim⟩
-    simp
+      Finsupp.single (Sum.inr w) (-(n : ℚ) / 2) ∈ globalWeight K := by
+  refine (mem_globalWeight K _).mpr ⟨?_, fun u ↦ ?_⟩
+  · rw [map_add, Finsupp.degree_single, Finsupp.degree_single, neg_div, add_neg_cancel]
+  · by_cases h : u = w
+    · subst u
+      refine ⟨-n, ?_, fun hc ↦ (InfinitePlace.not_isComplex_iff_isReal.mpr hw hc).elim⟩
+      simp
+    · exact ⟨0, by simp [h], fun _ ↦ Even.zero⟩
+
+namespace TauCeti.GlobalNumberFields
 
 /-- The Hamilton weight has slopes one half at two and minus one half at infinity. -/
 theorem exists_hamiltonWeight : ∃ v : HeightOneSpectrum (𝓞 ℚ),
@@ -73,7 +83,8 @@ theorem exists_hamiltonWeight : ∃ v : HeightOneSpectrum (𝓞 ℚ),
   let p : Nat.Primes := ⟨2, Nat.prime_two⟩
   refine ⟨(Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p, ?_, ?_⟩
   · simpa [p] using Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm (R := 𝓞 ℚ) p
-  · simpa only [Int.cast_one] using single_add_single_mem_globalWeight
-      ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p) 1
+  · simpa only [Int.cast_one] using
+      ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).single_add_single_mem_globalWeight
+        Rat.infinitePlace Rat.isReal_infinitePlace 1
 
 end TauCeti.GlobalNumberFields
