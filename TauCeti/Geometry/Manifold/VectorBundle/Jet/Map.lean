@@ -27,7 +27,7 @@ to jets of their images, it commutes with the truncations `JᵣV → Jᵣ'V`, it
 and acts by composition with `Φ` on the top-order jets, so it is a morphism of the exact sequences
 `0 → Sym^(r+1)(T*M) ⊗ V → Jᵣ₊₁V → JᵣV → 0`, it is functorial, and it is a `C^n` bundle morphism
 when `Φ` is `C^(n+r)`. For `r = 1` it is the prolongation `TauCeti.FirstJetBundle.map` of first
-jets.
+jets when `Φ` is differentiable at the point.
 
 In particular a vector bundle isomorphism that is `C^r` in both directions induces isomorphisms of
 the fibres of the jet bundles, and a smooth one induces a diffeomorphism of their total spaces: the
@@ -42,7 +42,8 @@ jet bundles do not depend on the bundle beyond its isomorphism class.
   `TauCeti.JetBundle.map_ofTop`: `JᵣΦ` commutes with truncation, covers `Φ` on values, and sends
   the top-order jet of a multilinear map `A` to that of `Φₓ ∘ A`.
 * `TauCeti.JetBundle.map_id` and `TauCeti.JetBundle.map_comp`: functoriality.
-* `TauCeti.JetBundle.firstJetBundleEquiv_map`: in order one, `J₁Φ` is the first-jet prolongation.
+* `TauCeti.JetBundle.firstJetBundleEquiv_map`: in order one, `J₁Φ` is the first-jet prolongation
+  when `Φ` is differentiable at the point.
 * `TauCeti.JetBundle.trivializationAt_map` and `TauCeti.JetBundle.inCoordinates_map`: in every
   jet chart, `JᵣΦ` is the transformation of symmetric jets by the local representative of `Φ` in
   that chart.
@@ -103,7 +104,7 @@ variable [IsManifold I r M] [ContMDiffVectorBundle r F V I] [ContMDiffVectorBund
 `Φ y : V y →L[𝕜] W y`. In the chart and trivializations at `x` it is the transformation of
 symmetric jets by the higher-order product rule for `z ↦ φ(z) (σ(z))`, where `φ` is the local
 representative of `Φ` as a section of `Hom(V, W)`. If `Φ` is `C^r` at `x`, it sends the `r`-jet of
-a section `s` to the `r`-jet of `Φ s` (`TauCeti.JetBundle.map_jet`). -/
+a section `s` that is `C^r` at `x` to the `r`-jet of `Φ s` (`TauCeti.JetBundle.map_jet`). -/
 def map (Φ : ∀ y, V y →L[𝕜] W y) (x : M) : JetBundle I F V r x →L[𝕜] JetBundle I G W r x :=
   symmetricJetCoordChange r id (localRep I (F →L[𝕜] G) Φ x) (extChartAt I x x)
 
@@ -149,14 +150,6 @@ private theorem symmetricJetCoordChange_trivializationAt_jet {Φ : ∀ y, V y �
   filter_upwards [eventually_extChartAt_symm_mem_baseSet_nhds I hV hc,
     eventually_extChartAt_symm_mem_baseSet_nhds I hW hc] with z hzV hzW
   exact localRep_apply_localRep Φ s ((mem_baseSet_iff _ _).1 hzV).1 ((mem_baseSet_iff _ _).1 hzW).1
-
-/-- The preferred trivialization of `JᵣV` at the base point of an `r`-jet is the identity on its
-fibre. -/
-theorem trivializationAt_self_apply_snd
-    (p : TotalSpace (SymmetricJet 𝕜 E F r) (JetBundle I F V r)) :
-    (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) p.proj p).2 = p.snd :=
-  (trivializationAt_apply_snd p.proj p).trans
-    (coordChange_self_apply (mem_baseSet_self F V p.proj) p.snd)
 
 /-- **Naturality of jets.** The prolongation of a bundle morphism `Φ` that is `C^r` at `x` sends
 the `r`-jet at `x` of a section `s` that is `C^r` at `x` to the `r`-jet of `Φ s`. -/
@@ -247,6 +240,12 @@ theorem map_ofTop [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul �
   rw [fderiv_id, localRep_extChartAt I _ Φ (mem_chart_source H x), hom_trivializationAt_apply]
   -- Both sides are `e^W ∘ Φₓ ∘ A`, once `(e^V)⁻¹ ∘ e^V = id` is cancelled on each value of `A`.
   refine ContinuousMultilinearMap.ext fun v ↦ ?_
+  simp only [ContinuousLinearMap.inCoordinates,
+    ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.comp_apply]
+  -- `A` takes arguments in `TangentSpace I x`, which is `E` only by definition, so `simp` cannot
+  -- unfold its composites with `e^V` and `e^W`; on `v` they are `e^V (A v)` and `e^W (Φₓ (A v))`.
   exact congrArg (fun w ↦ (trivializationAt G W x).continuousLinearMapAt 𝕜 x (Φ x w))
     (Trivialization.symmL_continuousLinearMapAt _ (mem_baseSet_trivializationAt F V x) (A v))
 
@@ -377,9 +376,9 @@ local instance : ContMDiffVectorBundle ((1 : ℕ) : ℕ∞ω) F V I := by rwa [N
 
 local instance : ContMDiffVectorBundle ((1 : ℕ) : ℕ∞ω) G W I := by rwa [Nat.cast_one]
 
-/-- **In order one, the prolongation is that of first jets**: the identification
-`TauCeti.JetBundle.firstJetBundleEquiv` of `J₁V` with the first-jet bundle `J¹V` intertwines `J₁Φ`
-and `TauCeti.FirstJetBundle.map`. -/
+/-- **In order one, the prolongation is that of first jets**: when `Φ` is differentiable at `x`,
+the identification `TauCeti.JetBundle.firstJetBundleEquiv` of `J₁V` with the first-jet bundle `J¹V`
+intertwines `J₁Φ` and `TauCeti.FirstJetBundle.map` at `x`. -/
 theorem firstJetBundleEquiv_map {Φ : ∀ y, V y →L[𝕜] W y} {x : M}
     (hΦ : MDifferentiableAt I (I.prod 𝓘(𝕜, F →L[𝕜] G))
       (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y (Φ y)) x)
@@ -391,10 +390,8 @@ theorem firstJetBundleEquiv_map {Φ : ∀ y, V y →L[𝕜] W y} {x : M}
   rw [I.range_eq_univ, differentiableWithinAt_univ] at hφ
   rw [firstJetBundleEquiv_apply, map_apply]
   refine (oneEquiv_symmetricJetCoordChange differentiableAt_id hφ A).trans ?_
-  rw [ContinuousLinearMap.firstJetPullback_apply, fderiv_id, ContinuousLinearMap.comp_id, add_comm]
-  refine Prod.ext ?_ ?_
-  · rw [FirstJetBundle.map_fst, firstJetBundleEquiv_apply]
-  · rw [FirstJetBundle.map_snd, I.range_eq_univ, fderivWithin_univ, firstJetBundleEquiv_apply]
+  rw [FirstJetBundle.map_apply, I.range_eq_univ, fderivWithin_univ, fderiv_id,
+    firstJetBundleEquiv_apply]
 
 end OrderOne
 
@@ -503,6 +500,13 @@ def totalSpaceMap (Φ : ∀ y, V y →L[𝕜] W y)
 @[simp]
 theorem totalSpaceMap_mk (Φ : ∀ y, V y →L[𝕜] W y) (x : M) (A : JetBundle I F V r x) :
     totalSpaceMap I F G r Φ ⟨x, A⟩ = ⟨x, map I F G r Φ x A⟩ :=
+  (rfl)
+
+/-- The prolongation acts on the fibre of an `r`-jet by `JᵣΦ` at its base point. -/
+@[simp]
+theorem snd_totalSpaceMap (Φ : ∀ y, V y →L[𝕜] W y)
+    (A : TotalSpace (SymmetricJet 𝕜 E F r) (JetBundle I F V r)) :
+    (totalSpaceMap I F G r Φ A).snd = map I F G r Φ A.proj A.snd :=
   (rfl)
 
 /-- The prolongation lies over the identity of the base. -/
@@ -622,8 +626,8 @@ end TotalSpace
 /-! ### Trivial bundles -/
 
 /-- For trivial bundles over a model space, the prolongation of `φ : E → F →L[𝕜] G` at `x` is the
-transformation of symmetric jets by `φ`: it sends the `r`-jet at `x` of a function `s : E → F` to
-that of `z ↦ φ z (s z)`. -/
+transformation of symmetric jets by `φ`. For `φ` and `s : E → F` of class `C^r` at `x`, it thus
+sends the `r`-jet at `x` of `s` to that of `z ↦ φ z (s z)` (`TauCeti.JetBundle.map_jet`). -/
 theorem map_trivial (φ : E → F →L[𝕜] G) (x : E) :
     map 𝓘(𝕜, E) F G r (V := Bundle.Trivial E F) (W := Bundle.Trivial E G) φ x =
       symmetricJetCoordChange r id φ x := by

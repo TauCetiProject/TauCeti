@@ -210,6 +210,15 @@ def map (Φ : ∀ y, V y →L[𝕜] W y) (x : M) :
     (fderivWithin 𝕜 (localRep I (F →L[𝕜] G) Φ x) (range I) (extChartAt I x x))
     (ContinuousLinearMap.id 𝕜 E)
 
+/-- In the fibre at `x`, the prolongation is the first-jet transformation by the local
+representative of `Φ` at `x`. -/
+theorem map_apply (Φ : ∀ y, V y →L[𝕜] W y) (x : M) (j : FirstJetBundle I F V x) :
+    map I F G Φ x j =
+      ContinuousLinearMap.firstJetPullback (localRep I (F →L[𝕜] G) Φ x (extChartAt I x x))
+        (fderivWithin 𝕜 (localRep I (F →L[𝕜] G) Φ x) (range I) (extChartAt I x x))
+        (ContinuousLinearMap.id 𝕜 E) j :=
+  (rfl)
+
 /-- The value coordinate of `J¹Φ (v, A)` is `φ(z₀) v`. -/
 @[simp]
 theorem map_fst (Φ : ∀ y, V y →L[𝕜] W y) (x : M) (j : FirstJetBundle I F V x) :
