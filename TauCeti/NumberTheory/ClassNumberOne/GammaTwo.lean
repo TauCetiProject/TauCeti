@@ -67,8 +67,7 @@ theorem ModularForm.gammaTwo_cmPoint_mem {D : ℤ} (hD0 : D < 0) (hD : D % 4 = 0
   exact ⟨3 * b ^ 2 - 4 * c, by linear_combination h4 - 4 * hc⟩
 
 /-- **`γ₂(τ_D)` is a rational integer when the class number is one.** Let `K` be an imaginary
-quadratic field of discriminant `D` and class number one. Then `γ₂(τ_D)` is a rational integer;
-it is `0` when `D = -3`. -/
+quadratic field of discriminant `D` and class number one. Then `γ₂(τ_D)` is a rational integer. -/
 theorem NumberField.exists_intCast_eq_gammaTwo_cmPoint_of_classNumber_eq_one {K : Type*} [Field K]
     [NumberField K] [IsTotallyComplex K] (hK : finrank ℚ K = 2) (h : classNumber K = 1) :
     ∃ n : ℤ, ModularForm.gammaTwo (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) = n := by

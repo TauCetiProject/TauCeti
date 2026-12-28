@@ -208,7 +208,7 @@ private theorem gammaTwoModularFunction_ne_zero : gammaTwoModularFunction ≠ 0 
   norm_num at hj
 
 /-- **The stabilizer of `γ₂` in `GL(2, ℤ/6ℤ)`.** A matrix `γ ∈ GL(2, ℤ/6ℤ)` fixes `γ₂` exactly
-when the character `TauCeti.sl2ZModThreeChar` vanishes on the reduction modulo `3` of its special
+when the character `TauCeti.sl2ZModThreeChar` is trivial on the reduction modulo `3` of its special
 linear factor. -/
 theorem unop_modularFunctionFieldGLAction_gammaTwoModularFunction_eq_iff
     (γ : GL (Fin 2) (ZMod 6)) :
@@ -232,7 +232,7 @@ theorem unop_modularFunctionFieldGLAction_gammaTwoModularFunction_eq_iff
 
 /-! ### Values at quadratic points -/
 
-/-- If `3 ∣ b` and `3 ∤ a`, the character `TauCeti.sl2ZModThreeChar` vanishes on the reduction
+/-- If `3 ∣ b` and `3 ∤ a`, the character `TauCeti.sl2ZModThreeChar` is trivial on the reduction
 modulo `3` of the special linear factor of every multiplication matrix
 `!![t + b s, a s; s, t]` modulo `6`. Modulo `3` the factor is `!![t, a s δ; s, t δ]` with
 `δ = t² - a s² = ±1`, and `ψ` of it is `t s (1 + δ)`, which vanishes since `t s ≠ 0` forces

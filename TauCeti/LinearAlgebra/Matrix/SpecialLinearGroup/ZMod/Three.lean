@@ -41,9 +41,10 @@ in `SL(2, ZMod 3)`. Moreover `SL(2, ZMod 3)` has no subgroup of order `12`
 theorem fails in this solvable group of order `24`.
 
 The quotient of `SL(2, ZMod 3)` by `sl2ZModThreeQuaternionSubgroup` is cyclic of order `3`; the
-corresponding character `TauCeti.sl2ZModThreeChar` is given by the explicit formula
-`!![a, b; c, d] ↦ (a + d) c - b d (c² - 1)` and sends `T` to `1` and `I` to `0`. Pulled back to
-`SL(2, ℤ)`, it governs the transformation law of the cube root `γ₂` of the modular invariant.
+corresponding character `TauCeti.sl2ZModThreeChar`, with values in `Multiplicative (ZMod 3)`, is
+given by the explicit formula `!![a, b; c, d] ↦ ofAdd ((a + d) c - b d (c² - 1))`. It sends `T` to
+the generator `ofAdd 1` and `I` to the identity `1 = ofAdd 0`. Pulled back to `SL(2, ℤ)`, it governs
+the transformation law of the cube root `γ₂` of the modular invariant.
 
 ## Main definitions
 
@@ -74,7 +75,7 @@ corresponding character `TauCeti.sl2ZModThreeChar` is given by the explicit form
 * `TauCeti.sl2ZModThreeChar_sl2ZModThreeT`, `TauCeti.sl2ZModThreeChar_sl2ZModThreeI`: the values of
   the character of order three on the generators.
 * `TauCeti.eq_sl2ZModThreeChar_of_apply`: the character of order three is the only homomorphism
-  to `Multiplicative (ZMod 3)` sending `T` to `1`.
+  to `Multiplicative (ZMod 3)` sending `T` to the generator `ofAdd 1`.
 * `TauCeti.surjective_sl2ZModThreeChar`, `TauCeti.ker_sl2ZModThreeChar`: the character of order
   three is surjective, with kernel `TauCeti.sl2ZModThreeQuaternionSubgroup`.
 
@@ -506,15 +507,16 @@ theorem not_exists_isComplement'_center_sl2_zmod_three :
 
 /-! ## The character of order three -/
 
-/-- **The character of order three of `SL(2, ZMod 3)`**, the homomorphism to `ℤ/3ℤ` given by
-`!![a, b; c, d] ↦ (a + d) c - b d (c² - 1)`. It sends the upper transvection
-`TauCeti.sl2ZModThreeT` to `1` (`TauCeti.sl2ZModThreeChar_sl2ZModThreeT`) and the rotation
-`TauCeti.sl2ZModThreeI` to `0` (`TauCeti.sl2ZModThreeChar_sl2ZModThreeI`). It is the only
-homomorphism `SL(2, ZMod 3) →* Multiplicative (ZMod 3)` sending `T` to `1`
+/-- **The character of order three of `SL(2, ZMod 3)`**, the homomorphism to
+`Multiplicative (ZMod 3)` given by `!![a, b; c, d] ↦ ofAdd ((a + d) c - b d (c² - 1))`. It sends the
+upper transvection `TauCeti.sl2ZModThreeT` to the generator `ofAdd 1`
+(`TauCeti.sl2ZModThreeChar_sl2ZModThreeT`) and the rotation `TauCeti.sl2ZModThreeI` to the identity
+`1` (`TauCeti.sl2ZModThreeChar_sl2ZModThreeI`). It is the only homomorphism
+`SL(2, ZMod 3) →* Multiplicative (ZMod 3)` sending `T` to `ofAdd 1`
 (`TauCeti.eq_sl2ZModThreeChar_of_apply`), and its kernel is
-`TauCeti.sl2ZModThreeQuaternionSubgroup` (`TauCeti.ker_sl2ZModThreeChar`). Composed with the
-reduction `SL(2, ℤ) → SL(2, ZMod 3)`, it is the reduction modulo `3` of the abelianization
-character `SL(2, ℤ) → ℤ/12ℤ` that sends `T` to `1`. -/
+`TauCeti.sl2ZModThreeQuaternionSubgroup` (`TauCeti.ker_sl2ZModThreeChar`). Written additively and
+composed with the reduction `SL(2, ℤ) → SL(2, ZMod 3)`, it is the reduction modulo `3` of the
+abelianization character `SL(2, ℤ) → ℤ/12ℤ` that sends `T` to the residue class of `1`. -/
 def sl2ZModThreeChar : SL(2, ZMod 3) →* Multiplicative (ZMod 3) where
   toFun g := Multiplicative.ofAdd ((g 0 0 + g 1 1) * g 1 0 - g 0 1 * g 1 1 * (g 1 0 ^ 2 - 1))
   map_one' := by simp
@@ -530,34 +532,35 @@ def sl2ZModThreeChar : SL(2, ZMod 3) →* Multiplicative (ZMod 3) where
     revert a b c d e f k l
     decide
 
-/-- The value of `TauCeti.sl2ZModThreeChar` at `!![a, b; c, d]` is `(a + d) c - b d (c² - 1)`. -/
+/-- The value of `TauCeti.sl2ZModThreeChar` at `!![a, b; c, d]` is
+`ofAdd ((a + d) c - b d (c² - 1))`. -/
 theorem sl2ZModThreeChar_apply (g : SL(2, ZMod 3)) :
     sl2ZModThreeChar g =
       Multiplicative.ofAdd ((g 0 0 + g 1 1) * g 1 0 - g 0 1 * g 1 1 * (g 1 0 ^ 2 - 1)) :=
   (rfl)
 
-/-- `TauCeti.sl2ZModThreeChar` sends the upper transvection to `1`. -/
+/-- `TauCeti.sl2ZModThreeChar` sends the upper transvection to the generator `ofAdd 1`. -/
 @[simp]
 theorem sl2ZModThreeChar_sl2ZModThreeT :
     sl2ZModThreeChar sl2ZModThreeT = Multiplicative.ofAdd 1 := by
   rw [sl2ZModThreeChar_apply]
   decide
 
-/-- `TauCeti.sl2ZModThreeChar` sends the rotation `!![0, -1; 1, 0]` to `0`. -/
+/-- `TauCeti.sl2ZModThreeChar` sends the rotation `!![0, -1; 1, 0]` to the identity `1`. -/
 @[simp]
 theorem sl2ZModThreeChar_sl2ZModThreeI : sl2ZModThreeChar sl2ZModThreeI = 1 := by
   rw [sl2ZModThreeChar_apply]
   decide
 
-/-- `TauCeti.sl2ZModThreeChar` sends `TauCeti.sl2ZModThreeJ` to `0`. -/
+/-- `TauCeti.sl2ZModThreeChar` sends `TauCeti.sl2ZModThreeJ` to the identity `1`. -/
 @[simp]
 theorem sl2ZModThreeChar_sl2ZModThreeJ : sl2ZModThreeChar sl2ZModThreeJ = 1 := by
   rw [sl2ZModThreeChar_apply]
   decide
 
 /-- **Uniqueness of the character of order three.** A homomorphism
-`SL(2, ZMod 3) →* Multiplicative (ZMod 3)` sending `TauCeti.sl2ZModThreeT` to `1` is
-`TauCeti.sl2ZModThreeChar`. -/
+`SL(2, ZMod 3) →* Multiplicative (ZMod 3)` sending `TauCeti.sl2ZModThreeT` to the generator
+`ofAdd 1` is `TauCeti.sl2ZModThreeChar`. -/
 theorem eq_sl2ZModThreeChar_of_apply {f : SL(2, ZMod 3) →* Multiplicative (ZMod 3)}
     (hT : f sl2ZModThreeT = Multiplicative.ofAdd 1) : f = sl2ZModThreeChar := by
   -- `f` kills `TauCeti.sl2ZModThreeI`, whose order `4` is prime to `3`.
