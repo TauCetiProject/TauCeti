@@ -77,9 +77,9 @@ example : Nonempty (cycleGraph 5 ≃g (cycleGraph 5)ᶜ) ∧ ¬(cycleGraph 5)ᶜ
 
 /-! ### Graphs on few vertices -/
 
-/-- Every graph on four vertices is perfect. -/
-example (G : SimpleGraph (Fin 4)) : G.IsPerfect :=
-  (isBasic_of_natCard_le_four (by simp)).isPerfect
+/-- Every graph on at most four vertices is perfect. -/
+example {V : Type*} [Finite V] (G : SimpleGraph V) (h : Nat.card V ≤ 4) : G.IsPerfect :=
+  (isBasic_of_natCard_le_four h).isPerfect
 
 /-- A graph on five vertices is perfect exactly when it is not a pentagon. -/
 example (G : SimpleGraph (Fin 5)) : G.IsPerfect ↔ IsEmpty (G ≃g cycleGraph 5) := by
