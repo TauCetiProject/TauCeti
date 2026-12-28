@@ -93,21 +93,23 @@ theorem exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver
     (hχ : χ ∈ irreducibleCharactersOver k N θ) :
     ∃ e : ℕ, e ≠ 0 ∧ ∀ n : N, χ n = e * θ n := by
   obtain ⟨hχirr, hsum⟩ := mem_irreducibleCharactersOver.mp hχ
-  obtain ⟨_, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχirr
+  obtain ⟨d, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχirr
   -- The summand is a character with finite support. Finitely many evaluations detect whether
   -- a translate vanishes, so every translate of that finite test set meets the support.
   have : Finite N := by
-    obtain ⟨_, σ, -, rfl⟩ := mem_irreducibleCharacters_iff.mp hθ
+    obtain ⟨m, σ, -, rfl⟩ := mem_irreducibleCharacters_iff.mp hθ
     let τ := Representation.linHom σ (ρ.comp N.subtype)
     have hτ : ∑ᶠ n, τ.character n ≠ 0 := by
       simpa only [τ, Representation.char_linHom, Representation.character_comp,
         Function.comp_apply, Subgroup.subtype_apply, mul_comm] using hsum
     have hfin : (Function.support τ.character).Finite := hasFiniteSupport_of_finsum_ne_zero hτ
-    obtain ⟨S, hS⟩ := exists_finset_iInf_ker_eq
-      (fun x : N ↦ LinearMap.trace k _ ∘ₗ LinearMap.mulLeft k (τ x))
+    let U := (Fin m → k) →ₗ[k] Fin d → k
+    let test (x : N) : Module.End k U →ₗ[k] k :=
+      LinearMap.trace k U ∘ₗ LinearMap.mulLeft k (τ x)
+    obtain ⟨S, hS⟩ := exists_finset_iInf_ker_eq test
     have htest (y : N) : (∀ x ∈ S, τ.character (x * y) = 0) ↔
         ∀ x, τ.character (x * y) = 0 := by
-      simpa only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply,
+      simpa only [test, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply,
         LinearMap.mulLeft_apply, Representation.character, map_mul] using
         SetLike.ext_iff.mp hS (τ y)
     refine Set.finite_univ_iff.mp
