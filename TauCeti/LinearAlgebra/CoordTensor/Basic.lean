@@ -67,8 +67,8 @@ parties, even with no party, where a tensor is a scalar.
   preorder.
 * `TauCeti.CoordTensor.restrictLE.add`, `TauCeti.CoordTensor.restrictLE.mul`: restriction is
   compatible with the direct sum and the Kronecker product.
-* `TauCeti.CoordTensor.coeff_mul_ne_zero`: without zero divisors, the Kronecker product of two
-  tensors with a nonzero coordinate has a nonzero coordinate.
+* `TauCeti.CoordTensor.coeff_one_ne_zero`, `TauCeti.CoordTensor.one_mul_one`: the unit tensor has a
+  nonzero coordinate, and its Kronecker product with itself is itself.
 * `TauCeti.CoordTensor.coeff_add_eq_kroneckerPi_mulVec`,
   `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
   of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
@@ -265,14 +265,16 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
         exact absurd (h' p) (by omega)
     · exact if_congr (forall_congr' fun p => by have := hx p; omega) rfl rfl
 
-/-- Over a monoid without zero divisors, the Kronecker product of two tensors with a nonzero
-coordinate has a nonzero coordinate. -/
-theorem coeff_mul_ne_zero [MulZeroClass F] [NoZeroDivisors F] {s t : CoordTensor F ι}
-    (hs : s.coeff ≠ 0) (ht : t.coeff ≠ 0) : (s * t).coeff ≠ 0 := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hs
-  obtain ⟨y, hy⟩ := Function.ne_iff.1 ht
-  refine Function.ne_iff.2 ⟨fun p => finProdFinEquiv (x p, y p), ?_⟩
-  simpa [coeff_mul] using mul_ne_zero hx hy
+/-- The unit tensor has a nonzero coordinate, for any set of parties. -/
+@[simp]
+theorem coeff_one_ne_zero [Zero F] [One F] [NeZero (1 : F)] : (1 : CoordTensor F ι).coeff ≠ 0 :=
+  Function.ne_iff.2 ⟨fun _ => ⟨0, by simp⟩, by simp⟩
+
+/-- The Kronecker product of the unit tensor with itself is the unit tensor, as an equality of
+tensors: the dimensions are `1 * 1 = 1`. -/
+@[simp]
+theorem one_mul_one [MulOneClass F] : (1 * 1 : CoordTensor F ι) = 1 :=
+  CoordTensor.ext (funext fun _ => by simp) fun x => by simp
 
 /-- Every power `t.coeff x ^ n` of a coordinate of `t` is a coordinate of the Kronecker power
 `npowRec n t`. -/

@@ -197,10 +197,8 @@ theorem cutPrice_value_zero_of_coeff_ne_zero (hT : T.coeff ≠ 0) : cutPrice A 0
 /-- The unit tensor has cut price `0`: its flattening rank is `1`. -/
 @[simp]
 theorem cutPrice_one : cutPrice A g S (1 : CoordTensor K S) = 0 := by
-  have h1 : (1 : CoordTensor K S).coeff ≠ 0 := fun h => by
-    simpa using congrFun h fun _ => 0
-  rw [cutPrice_of_coeff_ne_zero h1, flatRank_one, Nat.cast_one, Real.logb_one, mul_zero,
-    WithBot.coe_zero]
+  rw [cutPrice_of_coeff_ne_zero coeff_one_ne_zero, flatRank_one, Nat.cast_one, Real.logb_one,
+    mul_zero, WithBot.coe_zero]
 
 open scoped Classical in
 /-- For `g > 0`, `2 ^ (F / g)` of the cut price `F` of a tensor, read as `0` at `-∞`, is its
@@ -232,7 +230,7 @@ theorem cutPrice_mul (T U : CoordTensor K S) :
     rw [cutPrice_of_coeff_eq_zero hTU, cutPrice_of_coeff_eq_zero hU, WithBot.add_bot]
   have hT' := mt (hz T).1 hT
   have hU' := mt (hz U).1 hU
-  have hTU : (T * U).coeff ≠ 0 := coeff_mul_ne_zero hT hU
+  have hTU : (T * U).coeff ≠ 0 := fun h => mul_ne_zero hT' hU' (hmul ▸ (hz _).2 h)
   rw [cutPrice_of_coeff_ne_zero hTU, cutPrice_of_coeff_ne_zero hT, cutPrice_of_coeff_ne_zero hU,
     hmul, Nat.cast_mul, Real.logb_mul (Nat.cast_ne_zero.2 hT') (Nat.cast_ne_zero.2 hU'), mul_add,
     WithBot.coe_add]

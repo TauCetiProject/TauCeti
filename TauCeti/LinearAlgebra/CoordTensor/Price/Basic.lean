@@ -103,21 +103,15 @@ variable {H : CoordTensor K ι → ℝ}
 
 /-- A price vanishes at the unit tensor `1`, since `1 * 1 = 1`. -/
 theorem apply_one [Nontrivial K] (hH : IsPrice H) : H 1 = 0 := by
-  have h11 : (1 * 1 : CoordTensor K ι) = 1 :=
-    CoordTensor.ext (funext fun _ => by simp) fun x => by simp [coeff_mul]
-  have h1 : (1 : CoordTensor K ι).coeff ≠ 0 :=
-    Function.ne_iff.2 ⟨fun _ => ⟨0, by simp⟩, by simp⟩
-  have := hH.map_mul h1 h1
-  rw [h11] at this
+  have := hH.map_mul coeff_one_ne_zero coeff_one_ne_zero
+  rw [one_mul_one] at this
   linarith
 
 /-- A price takes one value on nonzero tensors that are restrictions of each other. -/
 theorem apply_eq_of_restrictLE (hH : IsPrice H) {U T : CoordTensor K ι} (hUT : U.restrictLE T)
     (hTU : T.restrictLE U) (hT : T.coeff ≠ 0) : H U = H T := by
-  have hU : U.coeff ≠ 0 := by
-    intro hU
-    obtain ⟨A, hA⟩ := restrictLE_iff.1 hTU
-    exact hT (by rw [hA, hU, Matrix.mulVec_zero])
+  have hU : U.coeff ≠ 0 := fun hU =>
+    hT (restrictLE_zero_iff.1 (hTU.trans (restrictLE_zero_iff.2 hU)))
   exact le_antisymm (hH.mono hU hT hUT) (hH.mono hT hU hTU)
 
 /-- With at least one party, a price is nonnegative at a tensor with a unit coordinate: the unit
@@ -126,10 +120,8 @@ is a unit, so a price is nonnegative on nonzero tensors. -/
 theorem nonneg_of_isUnit_coeff [Nontrivial K] [Nonempty ι] (hH : IsPrice H)
     {T : CoordTensor K ι} {x : ∀ p, Fin (T.dim p)} (hx : IsUnit (T.coeff x)) : 0 ≤ H T := by
   have hT : T.coeff ≠ 0 := fun h => hx.ne_zero (congrFun h x)
-  have h1 : (1 : CoordTensor K ι).coeff ≠ 0 :=
-    Function.ne_iff.2 ⟨fun _ => ⟨0, by simp⟩, by simp⟩
-  have := hH.mono h1 hT (one_restrictLE_of_isUnit_coeff hx)
-  rwa [hH.apply_one] at this
+  exact hH.apply_one.symm.trans_le
+    (hH.mono coeff_one_ne_zero hT (one_restrictLE_of_isUnit_coeff hx))
 
 end IsPrice
 
