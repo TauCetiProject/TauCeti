@@ -96,6 +96,19 @@ theorem dimension_le_zero_iff :
     obtain ⟨v, rfl⟩ := h σ hσ
     simp
 
+/-- Two precomplexes of dimension at most zero are equal exactly when they have the same
+vertices. -/
+theorem eq_iff_of_dimension_le_zero {L L' : PreAbstractSimplicialComplex ι}
+    (hL : dimension L ≤ 0) (hL' : dimension L' ≤ 0) :
+    L = L' ↔ ∀ u, ({u} : Finset ι) ∈ L ↔ ({u} : Finset ι) ∈ L' := by
+  refine ⟨fun h u => h ▸ Iff.rfl, fun h => ?_⟩
+  ext ρ
+  refine ⟨fun hρ => ?_, fun hρ => ?_⟩
+  · obtain ⟨u, rfl⟩ := dimension_le_zero_iff.mp hL ρ hρ
+    exact (h u).mp hρ
+  · obtain ⟨u, rfl⟩ := dimension_le_zero_iff.mp hL' ρ hρ
+    exact (h u).mpr hρ
+
 /-- Dimension is monotone in the complex. -/
 theorem dimension_mono (h : K ≤ L) : dimension K ≤ dimension L :=
   dimension_le_iff.mpr fun _ hσ => le_dimension (h hσ)

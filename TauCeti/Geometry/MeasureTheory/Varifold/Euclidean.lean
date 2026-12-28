@@ -48,6 +48,8 @@ determined by its restrictions to the sets of an open cover of `W`
 ## Main results
 
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
+* `Euclidean.ae_of_ae_weight`: a property holding `‖V‖`-almost everywhere holds at the base point of
+  `V`-almost every pair.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
   set. Conversely a compact set of pairs lies over a ball (`Euclidean.exists_forall_norm_fst_lt`),
@@ -122,6 +124,11 @@ theorem weight_apply {A : Set E} (hA : MeasurableSet A) :
 theorem weight_univ : weight V univ = V univ := by
   rw [weight_apply MeasurableSet.univ]
   simp
+
+/-- A property that holds `‖V‖`-almost everywhere holds at the base point of `V`-almost every
+pair. -/
+theorem ae_of_ae_weight {p : E → Prop} (h : ∀ᵐ x ∂weight V, p x) : ∀ᵐ q ∂V, p q.1 :=
+  ae_of_ae_map measurable_coe_fst.aemeasurable (weight_def V ▸ h)
 
 @[simp]
 theorem weight_zero : weight (0 : Measure (W × grassmannian ℝ E k)) = 0 :=
@@ -273,12 +280,12 @@ instance isFiniteMeasureOnCompacts_comap_weight [FiniteDimensional ℝ E]
   ⟨fun K hK ↦ ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ K).trans_lt
     (weight_lt_top_of_isCompact (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K))⟩
 
+omit [BorelSpace E] in
 /-- A varifold is carried by the pairs whose base point lies in the support of its weight:
 `V(G_k(W ∖ spt ‖V‖)) = 0`. -/
 theorem ae_mem_support_weight [SecondCountableTopology E] :
     ∀ᵐ p ∂V, (p.1 : E) ∈ (weight V).support :=
-  (ae_map_iff measurable_coe_fst.aemeasurable Measure.isClosed_support.measurableSet).mp
-    Measure.support_mem_ae
+  ae_of_ae_weight Measure.support_mem_ae
 
 /-! ### Restriction to an open subset: weight, support and gluing -/
 

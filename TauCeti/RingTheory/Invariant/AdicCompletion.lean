@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.AdicCompletion.Localization.Basic
@@ -14,8 +15,15 @@ public import TauCeti.RingTheory.Invariant.Basic
 import Mathlib.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.AdicCompletion.CofinalLimit
 import TauCeti.RingTheory.AdicCompletion.Coprime
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Extended
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.AdicCompletion.Sup
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.Finite
+import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
+import TauCeti.RingTheory.LocalRing.Pointwise
 
 /-!
 # Adic completions of invariant rings and completed-local quotient comparison
@@ -37,6 +45,11 @@ and `H`-invariant intermediate ring `B` with `𝔪` lying over `𝔮` in `B`,
 `AdicCompletion 𝔭 A ≃ₐ[A] AdicCompletion 𝔮 B`, completed stalks at `𝔭` and `𝔮` are isomorphic, and
 local regularity transfers between any localizations `Aₚ` at `𝔭` and `B_𝔮` at `𝔮`.
 
+If `S` itself is complete along a finitely generated ideal of its ring of invariants, then so is the
+ring of invariants. A ring complete along a finitely generated stable ideal `J` is finite over its
+invariants as soon as its quotient by `J` is; this applies to a complete Noetherian local ring and
+its residue field. Here neither finiteness of `S` nor Noetherianity of the invariants is assumed.
+
 ## Main definitions and results
 
 * `TauCeti.Algebra.IsInvariant.mem_range_mapₐ_ofId_iff`: the image of `AdicCompletion I A` in
@@ -52,6 +65,16 @@ local regularity transfers between any localizations `Aₚ` at `𝔭` and `B_�
   `adicCompletionAtPrimeEquivOfStabilizerLe_apply`) and
   `TauCeti.Algebra.IsInvariant.isRegularLocalRing_atPrime_iff_of_stabilizer_le`: completed-stalk
   isomorphism and local regularity comparison between localizations `Aₚ` and `B_𝔮`.
+* `TauCeti.Algebra.IsInvariant.isAdicComplete` and
+  `TauCeti.Algebra.IsInvariant.isAdicComplete_maximalIdeal`: the invariants of a ring complete along
+  a finitely generated ideal of the invariants are complete along it, and the invariants of a
+  complete local ring are complete at their maximal ideal if that ideal is finitely generated.
+* `TauCeti.Algebra.IsInvariant.moduleFinite_of_isAdicComplete`,
+  `TauCeti.Algebra.IsInvariant.moduleFinite_of_moduleFinite_residueField` and
+  `TauCeti.Algebra.IsInvariant.moduleFinite_of_perfectField`: a ring complete along a finitely
+  generated stable ideal is finite over its invariants if its quotient by that ideal is, and a
+  complete Noetherian local ring if its residue field is, in particular if the residue field is
+  perfect.
 
 ## References
 
@@ -68,29 +91,34 @@ open scoped Pointwise
 
 namespace TauCeti.Algebra.IsInvariant
 
+section DefectMap
+
+variable (A S : Type*) {G ι : Type*} [CommRing A] [CommRing S] [Algebra A S] [Group G]
+  [MulSemiringAction G S] [SMulCommClass G A S]
+
+/-- The linear map `s ↦ (e i • s - s)ᵢ` for a family `e` of elements of `G`. If `e` is surjective,
+its kernel consists of the invariants. -/
+private noncomputable def defectMap (e : ι → G) : S →ₗ[A] ι → S :=
+  LinearMap.pi fun i ↦ (MulSemiringAction.toAlgHom A S (e i)).toLinearMap - LinearMap.id
+
+private theorem proj_comp_defectMap (e : ι → G) (i : ι) :
+    LinearMap.proj i ∘ₗ defectMap A S e =
+      (MulSemiringAction.toAlgHom A S (e i)).toLinearMap - LinearMap.id :=
+  LinearMap.ext fun _ ↦ rfl
+
+private theorem exact_algebraLinearMap_defectMap [Algebra.IsInvariant A S G] {e : ι → G}
+    (he : Function.Surjective e) :
+    Function.Exact (Algebra.linearMap A S) (defectMap A S e) :=
+  fun s ↦ ⟨fun hs ↦ Algebra.IsInvariant.isInvariant (G := G) s <| he.forall.2 fun i ↦ by
+      simpa [defectMap, sub_eq_zero] using congrFun hs i,
+    fun ⟨a, ha⟩ ↦ ha ▸ funext fun i ↦ by simp [defectMap]⟩
+
+end DefectMap
+
 section FixedSubalgebraSameUniverse
 
 variable (A S G : Type*) [CommRing A] [CommRing S] [Algebra A S]
   [Group G] [Finite G] [MulSemiringAction G S] [SMulCommClass G A S]
-
-private noncomputable def defectMap :
-    S →ₗ[FixedPoints.subalgebra A S G] Fin (Nat.card G) → S :=
-  LinearMap.pi fun i ↦
-    (MulSemiringAction.toAlgHom (FixedPoints.subalgebra A S G) S
-      ((Finite.equivFin G).symm i)).toLinearMap - LinearMap.id
-
-private theorem proj_comp_defectMap (i : Fin (Nat.card G)) :
-    LinearMap.proj i ∘ₗ defectMap A S G =
-      (MulSemiringAction.toAlgHom (FixedPoints.subalgebra A S G) S
-        ((Finite.equivFin G).symm i)).toLinearMap - LinearMap.id :=
-  LinearMap.ext fun _ ↦ rfl
-
-private theorem exact_algebraLinearMap_defectMap :
-    Function.Exact (Algebra.linearMap (FixedPoints.subalgebra A S G) S) (defectMap A S G) :=
-  fun s ↦ ⟨fun hs ↦ ⟨⟨s, fun g ↦ by
-    simpa [defectMap, sub_eq_zero] using congrFun hs (Finite.equivFin G g)⟩, rfl⟩,
-    fun ⟨a, ha⟩ ↦ ha ▸ funext fun i ↦ by
-      simpa [defectMap, sub_eq_zero] using a.property ((Finite.equivFin G).symm i)⟩
 
 private theorem mem_range_map_algebraLinearMap_subalgebra_iff
     [IsNoetherianRing (FixedPoints.subalgebra A S G)]
@@ -99,17 +127,18 @@ private theorem mem_range_map_algebraLinearMap_subalgebra_iff
     y ∈ Set.range (AdicCompletion.map I₀ (Algebra.linearMap (FixedPoints.subalgebra A S G) S)) ↔
       ∀ g : G, AdicCompletion.map I₀
         (MulSemiringAction.toAlgHom (FixedPoints.subalgebra A S G) S g).toLinearMap y = y := by
+  let D := defectMap (FixedPoints.subalgebra A S G) S (Finite.equivFin G).symm
   have hexact := AdicCompletion.map_exact (I := I₀) (fun _ _ h ↦ Subtype.ext h)
-    (fun s ↦ Subtype.ext_iff.trans (exact_algebraLinearMap_defectMap A S G s))
-    (LinearMap.surjective_rangeRestrict (defectMap A S G))
+    (fun s ↦ Subtype.ext_iff.trans
+      (exact_algebraLinearMap_defectMap _ S (Finite.equivFin G).symm.surjective s))
+    (LinearMap.surjective_rangeRestrict D)
   have hinj_sub := AdicCompletion.map_injective I₀
-    (f := (LinearMap.range (defectMap A S G)).subtype) Subtype.val_injective
-  have hsub : (LinearMap.range (defectMap A S G)).subtype ∘ₗ (defectMap A S G).rangeRestrict =
-      defectMap A S G := LinearMap.ext fun _ ↦ rfl
+    (f := (LinearMap.range D).subtype) Subtype.val_injective
+  have hsub : (LinearMap.range D).subtype ∘ₗ D.rangeRestrict = D := LinearMap.ext fun _ ↦ rfl
   rw [← hexact y, ← hinj_sub.eq_iff, map_zero, AdicCompletion.map_comp_apply, hsub]
   refine ⟨fun hy g ↦ ?_, fun hy ↦ ?_⟩
   · have hi : AdicCompletion.map I₀
-        (LinearMap.proj (Finite.equivFin G g) ∘ₗ defectMap A S G) y = 0 := by
+        (LinearMap.proj (Finite.equivFin G g) ∘ₗ D) y = 0 := by
       rw [← AdicCompletion.map_comp_apply, hy, map_zero]
     rwa [proj_comp_defectMap, Equiv.symm_apply_apply, map_sub, LinearMap.sub_apply,
       AdicCompletion.map_id, LinearMap.id_apply, sub_eq_zero] at hi
@@ -291,14 +320,6 @@ private theorem orbitPiMapₐ_eq_mapₐ [𝔪.LiesOver 𝔭]
 variable [Finite G] [FaithfulSMul A S] [IsNoetherianRing A] [Module.Finite A S]
   [𝔪.IsMaximal] [𝔪.LiesOver 𝔭]
 
-omit [FaithfulSMul A S] [𝔪.IsMaximal] in
-private theorem exists_orbitInf_pow_le_map [Algebra.IsInvariant A S G] :
-    ∃ k : ℕ, orbitInf G 𝔪 ^ k ≤ 𝔭.map (algebraMap A S) :=
-  Ideal.exists_pow_le_of_le_radical_of_fg
-    (fun _ hb ↦ ⟨Nat.card G, under_orbitInf G 𝔭 𝔪 ▸
-      Ideal.pow_card_mem_map_under A G (orbitInf_stable G 𝔪) hb⟩)
-    ((IsNoetherianRing.of_finite A S).noetherian (orbitInf G 𝔪))
-
 omit [FaithfulSMul A S] in
 private theorem orbitPiMapₐ_bijective [Algebra.IsInvariant A S G] :
     Function.Bijective (orbitPiMapₐ G 𝔭 𝔪) := by
@@ -307,7 +328,8 @@ private theorem orbitPiMapₐ_bijective [Algebra.IsInvariant A S G] :
     (fun Q : MulAction.orbit G 𝔪 ↦ Q.val) (𝔪.pairwise_isCoprime_orbit_of_isMaximal G).subtype).comp
     (AdicCompletion.mapₐ_id_bijective_of_pow_le
       (fun _ hx ↦ Ideal.mem_comap.mpr (map_le_orbitInf G 𝔭 𝔪 hx))
-      (exists_orbitInf_pow_le_map G 𝔭 𝔪))
+      (under_orbitInf G 𝔭 𝔪 ▸ Ideal.exists_pow_le_map_under A G (orbitInf_stable G 𝔪)
+        ((IsNoetherianRing.of_finite A S).noetherian _)))
 
 /-- **Completed invariant ring injects into completion at a maximal ideal.** For a finite group `G`
 acting on `S` with Noetherian faithful invariant base ring `A` and `S` module-finite over `A`, if
@@ -547,5 +569,100 @@ theorem isRegularLocalRing_atPrime_iff_of_stabilizer_le (hH : MulAction.stabiliz
   exact ⟨fun _ ↦ .of_ringEquiv e, fun _ ↦ .of_ringEquiv e.symm⟩
 
 end QuotientComparison
+
+section Complete
+
+open _root_.IsLocalRing
+
+/-- **Invariants of a complete ring.** Let `R` be the ring of invariants of a group acting on `A`,
+and let `I` be a finitely generated ideal of `R`. If `A` is `I`-adically complete, then so is `R`:
+it is the kernel of a map of `I`-adically complete `R`-modules. The group may be infinite. -/
+theorem isAdicComplete {R A : Type*} (G : Type*) [CommRing R] [CommRing A] [Algebra R A]
+    [FaithfulSMul R A] [Group G] [MulSemiringAction G A] [SMulCommClass G R A]
+    [Algebra.IsInvariant R A G] {I : Ideal R} (hI : I.FG) [IsAdicComplete I A] :
+    IsAdicComplete I R := by
+  let f := defectMap R A (id : G → G)
+  have hf := (exact_algebraLinearMap_defectMap R A (G := G) Function.surjective_id).linearMap_ker_eq
+  have hinj := FaithfulSMul.algebraMap_injective R A
+  let e : R ≃ₗ[R] LinearMap.ker f :=
+    (LinearEquiv.ofInjective (Algebra.linearMap R A) hinj).trans (.ofEq _ _ hf.symm)
+  have hA : IsDerivedComplete I A := .of_isAdicComplete
+  exact (isAdicComplete_iff_isDerivedComplete_and_isHausdorff hI).2
+    ⟨(hA.ker (.pi fun _ ↦ hA) f).of_linearEquiv e.symm,
+      .of_injective I (Algebra.linearMap R A) hinj⟩
+
+/-- **Finiteness over the invariants of a complete ring.** Let `R` be the ring of invariants of a
+finite group acting on a ring `A`, complete along a finitely generated stable ideal `J`. If `A ⧸ J`
+is finite over `R`, then so is `A`. Unlike in `TauCeti.Algebra.IsInvariant.moduleFinite`, no
+Noetherian hypothesis is made on `R`, and `A` need not be a domain. -/
+theorem moduleFinite_of_isAdicComplete (R G : Type*) {A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [FaithfulSMul R A] [Group G] [Finite G] [MulSemiringAction G A]
+    [SMulCommClass G R A] [Algebra.IsInvariant R A G] {J : Ideal A} (hfg : J.FG)
+    (hJ : ∀ g : G, ∀ a ∈ J, g • a ∈ J) [IsAdicComplete J A] [Module.Finite R (A ⧸ J)] :
+    Module.Finite R A := by
+  obtain ⟨n, hn⟩ := Ideal.exists_pow_le_map_under R G hJ hfg
+  -- Finitely many invariants in `J` generate an ideal of definition of `A`.
+  obtain ⟨I, hIJ, hI, hJI⟩ := Ideal.exists_fg_le_map_of_le_map (hfg.pow (n := n)) hn
+  have : IsAdicComplete I A := (IsAdicComplete.map_algebraMap_iff I A).1 <|
+    .of_fg_le (I := J) (hI.map _) (Ideal.map_le_iff_le_comap.2 hIJ)
+  have : IsAdicComplete I R := isAdicComplete (A := A) G hI
+  have : Module.Finite A J := Module.Finite.iff_fg.2 hfg
+  have := Ideal.moduleFinite_quotient_pow (A := R) J n
+  have : Module.Finite R (A ⧸ (J ^ n).restrictScalars R) :=
+    .equiv (Submodule.Quotient.restrictScalarsEquiv R (J ^ n)).symm
+  have hle : (J ^ n).restrictScalars R ≤ (I • ⊤ : Submodule R A) := by
+    rw [Ideal.smul_top_eq_map]
+    exact Submodule.restrictScalars_mono R hJI
+  have : Module.Finite R (A ⧸ (I • ⊤ : Submodule R A)) :=
+    .of_surjective (Submodule.factor hle) (Submodule.factor_surjective hle)
+  exact .of_finite_quotient_smul_top I A
+
+/-- A complete Noetherian local ring `A` is finite over the ring of invariants `R` of a finite group
+if its residue field is. -/
+theorem moduleFinite_of_moduleFinite_residueField (R A G : Type*) [CommRing R] [CommRing A]
+    [IsLocalRing A] [IsNoetherianRing A] [IsAdicComplete (maximalIdeal A) A] [Algebra R A]
+    [FaithfulSMul R A] [Group G] [Finite G] [MulSemiringAction G A] [SMulCommClass G R A]
+    [Algebra.IsInvariant R A G] [hres : Module.Finite R (ResidueField A)] : Module.Finite R A :=
+  -- The residue field is by definition the quotient by the maximal ideal.
+  have : Module.Finite R (A ⧸ maximalIdeal A) := hres
+  moduleFinite_of_isAdicComplete R G (IsNoetherian.noetherian (maximalIdeal A)) fun g a ↦ by
+    simpa only [pow_one] using
+      (TauCeti.IsLocalRing.smul_mem_maximalIdeal_pow_iff g (n := 1) (x := a)).2
+
+/-- A complete Noetherian local ring `A` with perfect residue field is finite over the ring of
+invariants `R` of a finite group. -/
+theorem moduleFinite_of_perfectField (R A G : Type*) [CommRing R] [CommRing A]
+    [IsLocalRing A] [IsNoetherianRing A] [IsAdicComplete (maximalIdeal A) A]
+    [PerfectField (ResidueField A)] [Algebra R A] [FaithfulSMul R A] [Group G] [Finite G]
+    [MulSemiringAction G A] [SMulCommClass G R A] [Algebra.IsInvariant R A G] :
+    Module.Finite R A := by
+  -- The residue field is finite over its subfield of invariants, onto which `R` maps.
+  let K := FixedPoints.subfield G (ResidueField A)
+  have hK (r : R) : algebraMap R (ResidueField A) r ∈ K := fun g ↦ by
+    rw [IsScalarTower.algebraMap_apply R A (ResidueField A), ResidueField.algebraMap_eq,
+      ← ResidueField.residue_smul, smul_algebraMap]
+  let _ : Algebra R K := ((algebraMap R (ResidueField A)).codRestrict K hK).toAlgebra
+  have : IsScalarTower R K (ResidueField A) := .of_algebraMap_eq fun _ ↦ rfl
+  have := isInvariant_residueField_of_perfectField R A G
+  have : Module.Finite R K := .of_surjective (Algebra.linearMap R K) fun c ↦ by
+    obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := R) (G := G) (c : ResidueField A)
+      c.property
+    exact ⟨r, Subtype.ext hr⟩
+  have : Module.Finite R (ResidueField A) := .trans K _
+  exact moduleFinite_of_moduleFinite_residueField R A G
+
+/-- The ring of invariants of a finite group acting on a complete local ring is complete at its
+maximal ideal, if that ideal is finitely generated. -/
+theorem isAdicComplete_maximalIdeal (R A G : Type*) [CommRing R] [IsLocalRing R] [CommRing A]
+    [IsLocalRing A] [IsAdicComplete (maximalIdeal A) A] [Algebra R A]
+    [FaithfulSMul R A] [Group G] [Finite G] [MulSemiringAction G A] [SMulCommClass G R A]
+    [Algebra.IsInvariant R A G] (hR : (maximalIdeal R).FG) :
+    IsAdicComplete (maximalIdeal R) R := by
+  have := Algebra.IsInvariant.isIntegral R A G
+  have : IsAdicComplete (maximalIdeal R) A := (IsAdicComplete.map_algebraMap_iff _ A).1 <|
+    .of_fg_le (I := maximalIdeal A) (hR.map _) (map_maximalIdeal_le _)
+  exact isAdicComplete (A := A) G hR
+
+end Complete
 
 end TauCeti.Algebra.IsInvariant

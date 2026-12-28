@@ -22,6 +22,7 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 ## Main results
 
 * `PerfectRing.of_subsingleton`: a trivial monoid, for instance the zero ring, is perfect.
+* `PerfectRing.pi`: a product of perfect monoids is perfect.
 * `PerfectRing.of_dvd`: bijectivity of the `n`-th power map passes to the divisors of `n`.
 * `MulEquiv.perfectRing`: a multiplicative equivalence preserves bijectivity of the
   `p`-th power map.
@@ -86,6 +87,11 @@ it has no exponential characteristic. -/
 theorem PerfectRing.of_subsingleton (M : Type*) [Monoid M] [Subsingleton M] (p : ℕ) :
     PerfectRing M p :=
   ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+
+/-- A product of perfect monoids is perfect. -/
+instance PerfectRing.pi {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)] (p : ℕ)
+    [∀ i, PerfectRing (M i) p] : PerfectRing (∀ i, M i) p :=
+  ⟨.piMap fun _ ↦ PerfectRing.bijective_frobenius⟩
 
 /-- If the `n`-th power map is bijective, so is the `p`-th power map for every divisor `p` of `n`.
 In particular a monoid which is perfect for `p ^ f`, with `f ≠ 0`, is perfect for `p`. -/

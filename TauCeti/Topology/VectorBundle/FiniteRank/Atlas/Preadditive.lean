@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Category
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 import TauCeti.Topology.VectorBundle.Smul

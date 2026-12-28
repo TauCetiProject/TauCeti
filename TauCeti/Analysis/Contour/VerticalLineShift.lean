@@ -8,10 +8,13 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Contour.ConnectorLimit
 
 /-!
 # Shifting a vertical line of integration without singularities
@@ -30,12 +33,18 @@ lie in any complex normed space.
 ## Main results
 
 * `TauCeti.Contour.integral_vertical_eq_of_differentiableOn`: the vertical line shift.
+* `TauCeti.Contour.integral_vertical_eq_of_norm_le_inv_one_add_sq`: the vertical line shift for
+  functions bounded by a multiple of `(1 + (Im z)²)⁻¹` on the strip, which supplies the
+  integrability and the vanishing of the connectors.
+* `TauCeti.Contour.exists_norm_le_mul_inv_one_add_sq_of_norm_le_div_abs_im_rpow`: a function
+  continuous on a closed vertical strip and bounded by `C / |Im z|^r` for `|Im z| ≥ 1`, with
+  `r ≥ 2`, is bounded on the strip by a multiple of `(1 + (Im z)²)⁻¹`.
 -/
 
 public section
 
 open Complex Set Filter MeasureTheory
-open scoped Topology
+open scoped Topology Interval
 
 namespace TauCeti.Contour
 
@@ -82,5 +91,63 @@ theorem integral_vertical_eq_of_differentiableOn {E : Type*} [NormedAddCommGroup
       ((hhor.mono_left atBot_le_cocompact).comp tendsto_neg_atTop_atBot)
   have hEq := tendsto_nhds_unique hlim hlim'
   rwa [smul_eq_zero, or_iff_right I_ne_zero, sub_eq_zero] at hEq
+
+/-- **Shifting a vertical line of integration under an inverse-square bound.** Let `F : ℂ → E` be
+continuous on the closed strip `d ≤ Re z ≤ c`, complex differentiable on the open strip, and
+bounded on the closed strip by `‖F z‖ ≤ B (1 + (Im z)²)⁻¹`. Then
+`∫_ℝ F(c + iy) dy = ∫_ℝ F(d + iy) dy`. -/
+theorem integral_vertical_eq_of_norm_le_inv_one_add_sq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {F : ℂ → E} {c d B : ℝ} (hdc : d ≤ c)
+    (hFc : ContinuousOn F {z : ℂ | d ≤ z.re ∧ z.re ≤ c})
+    (hFd : DifferentiableOn ℂ F {z : ℂ | d < z.re ∧ z.re < c})
+    (hB : ∀ z : ℂ, d ≤ z.re → z.re ≤ c → ‖F z‖ ≤ B * (1 + z.im ^ 2)⁻¹) :
+    ∫ y : ℝ, F (c + y * I) = ∫ y : ℝ, F (d + y * I) := by
+  have hint {τ : ℝ} (h₁ : d ≤ τ) (h₂ : τ ≤ c) : Integrable fun y : ℝ ↦ F (τ + y * I) := by
+    refine (integrable_inv_one_add_sq.const_mul B).mono' ?_ (.of_forall fun y ↦ ?_)
+    · exact (hFc.comp_continuous (by fun_prop) fun y ↦ by simp [h₁, h₂]).aestronglyMeasurable
+    · simpa using hB (τ + y * I) (by simpa using h₁) (by simpa using h₂)
+  refine integral_vertical_eq_of_differentiableOn hdc hFc hFd (hint hdc le_rfl) (hint le_rfl hdc)
+    (tendsto_intervalIntegral_horizontal ?_)
+  -- The bound `B (1 + T²)⁻¹` tends to `0` as `|T| → ∞`, uniformly across the strip.
+  have hT : Tendsto (fun T : ℝ ↦ B * (1 + T ^ 2)⁻¹) (cocompact ℝ) (𝓝 0) := by
+    have h := (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_left _ 1
+      ((tendsto_pow_atTop two_ne_zero).comp (tendsto_norm_cocompact_atTop (E := ℝ))))).const_mul B
+    simpa [Function.comp_def, Real.norm_eq_abs, sq_abs] using h
+  refine squeeze_zero_norm' (mem_prod_principal.mpr (univ_mem' fun T σ hσ ↦ ?_))
+    (hT.comp tendsto_fst)
+  rw [uIcc_of_le hdc] at hσ
+  simpa using hB (σ + T * I) (by simpa using hσ.1) (by simpa using hσ.2)
+
+/-- A function continuous on the closed vertical strip `Re s ∈ [[a, b]]` with
+`‖g s‖ ≤ C / |Im s|^r` for `|Im s| ≥ 1`, where `r ≥ 2`, is bounded on the strip by a multiple of
+`(1 + (Im s)²)⁻¹`: the hypothesis bound of
+`TauCeti.Contour.integral_vertical_eq_of_norm_le_inv_one_add_sq`. -/
+theorem exists_norm_le_mul_inv_one_add_sq_of_norm_le_div_abs_im_rpow {E : Type*}
+    [NormedAddCommGroup E] {g : ℂ → E} {a b C r : ℝ}
+    (hg : ContinuousOn g {s : ℂ | s.re ∈ [[a, b]]}) (hr : 2 ≤ r)
+    (hC : ∀ s : ℂ, s.re ∈ [[a, b]] → 1 ≤ |s.im| → ‖g s‖ ≤ C / |s.im| ^ r) :
+    ∃ B : ℝ, ∀ s : ℂ, s.re ∈ [[a, b]] → ‖g s‖ ≤ B * (1 + s.im ^ 2)⁻¹ := by
+  obtain ⟨A, hA⟩ := (isCompact_uIcc.reProdIm (isCompact_Icc (a := -1) (b := 1)))
+    |>.exists_bound_of_continuousOn (hg.mono fun s hs ↦ hs.1)
+  refine ⟨2 * max A (max C 0), fun s hs ↦ ?_⟩
+  have hpos : 0 < 1 + s.im ^ 2 := by positivity
+  rw [← div_eq_mul_inv, le_div_iff₀ hpos]
+  rcases le_or_gt |s.im| 1 with h1 | h1
+  · have hA' := hA s ⟨hs, abs_le.mp h1⟩
+    have : s.im ^ 2 ≤ 1 := by nlinarith [abs_nonneg s.im, sq_abs s.im]
+    nlinarith [norm_nonneg (g s), le_max_left A (max C 0)]
+  · have ht : 0 < |s.im| ^ r := by positivity
+    have hC' := hC s hs h1.le
+    have hCn : ‖g s‖ * |s.im| ^ r ≤ max C 0 := by
+      rw [le_div_iff₀ ht] at hC'
+      exact hC'.trans (le_max_left _ _)
+    -- `1 + (Im s)² ≤ 2 (Im s)² ≤ 2 |Im s|^r`, since `|Im s| > 1` and `r ≥ 2`.
+    have hsq : 1 + s.im ^ 2 ≤ 2 * |s.im| ^ r := by
+      have h2 : |s.im| ^ (2 : ℝ) ≤ |s.im| ^ r := Real.rpow_le_rpow_of_exponent_le h1.le hr
+      have h3 : 1 ≤ s.im ^ 2 := by rw [← sq_abs]; exact one_le_pow₀ h1.le
+      rw [Real.rpow_two, sq_abs] at h2
+      linarith
+    nlinarith [norm_nonneg (g s), le_max_right A (max C 0), mul_nonneg (norm_nonneg (g s))
+      (sub_nonneg.mpr hsq)]
 
 end TauCeti.Contour

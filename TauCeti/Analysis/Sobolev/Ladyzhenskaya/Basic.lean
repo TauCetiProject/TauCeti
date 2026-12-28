@@ -9,10 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
@@ -295,14 +295,11 @@ theorem HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two (hE : finr
           eLpNorm_add_le (by norm_num)
       _ = _ := by rw [eLpNorm_norm _ (hm 0), eLpNorm_norm _ (hm 1)]
   have hcol (i : Fin 2) := eLpNorm_apply_four_sq_le hE hV hV2 hW2 (b.orthonormal.1 i)
-  have hsq := ENNReal.rpow_add_le_mul_rpow_add_rpow (eLpNorm (fun x ↦ V x (b 0)) 4 volume)
-    (eLpNorm (fun x ↦ V x (b 1)) 4 volume) (p := 2) one_le_two
-  simp only [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at hsq
   calc eLpNorm V 4 volume ^ 2
       ≤ (eLpNorm (fun x ↦ V x (b 0)) 4 volume + eLpNorm (fun x ↦ V x (b 1)) 4 volume) ^ 2 :=
         pow_le_pow_left₀ zero_le h4 2
     _ ≤ 2 * (eLpNorm (fun x ↦ V x (b 0)) 4 volume ^ 2 +
-          eLpNorm (fun x ↦ V x (b 1)) 4 volume ^ 2) := hsq
+          eLpNorm (fun x ↦ V x (b 1)) 4 volume ^ 2) := ENNReal.add_sq_le _ _
     _ ≤ 2 * (P + P) := by gcongr <;> exact hcol _
     _ = 4 * P := by ring
 

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
 import TauCeti.AlgebraicGeometry.Curves.Picard.Smooth
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Finite
@@ -20,7 +23,9 @@ Let `X` be a smooth proper geometrically connected curve over a field `K`. Its d
 Picard component `Pic⁰_{X/K}` is represented by a scheme `picardComponent (X ↘ Spec K) 0`
 (`TauCeti.AlgebraicGeometry.hasPicardComponent_of_field`), which is proper and smooth over `K`,
 with no rational point of `X` assumed, so for `n` nonzero in `K` its `n`-torsion `Pic⁰_{X/K}[n]`
-is finite and étale over `K`.
+is finite and étale over `K`. For every nonzero integer `n` the rank of `Pic⁰_{X/K}[n]` over `K`
+is the degree of multiplication by `n` on the Jacobian `jacobian (X ↘ Spec K)`, the abelian
+variety whose underlying group scheme is `Pic⁰_{X/K}`.
 
 ## Main declarations
 
@@ -30,6 +35,8 @@ In the namespace `AlgebraicGeometry.Scheme`:
   over `K`.
 * `etale_torsion_picardComponent_zero`: for `n` nonzero in `K`, `Pic⁰_{X/K}[n]` is étale
   over `K`.
+* `finrank_torsion_picardComponent_zero`: for `n ≠ 0`, the rank of `Pic⁰_{X/K}[n]` over `K` is
+  the degree of multiplication by `n` on the Jacobian.
 
 ## References
 
@@ -66,5 +73,16 @@ theorem etale_torsion_picardComponent_zero (hn : (n : K) ≠ 0) :
   have := isProper_picardComponent_of_field (X ↘ Spec (.of K)) 0
   have := smooth_picardComponent_zero_of_geometricallyConnected (X ↘ Spec (.of K))
   exact GroupScheme.etale_torsion_hom_of_intCast_ne_zero _ hn
+
+/-- **The rank of the `n`-torsion of `Pic⁰`.** Let `X` be a smooth proper geometrically connected
+curve over `K`. For every nonzero integer `n`, the rank over `K` of the `n`-torsion `Pic⁰_{X/K}[n]`
+of the scheme `picardComponent (X ↘ Spec K) 0` representing `Pic⁰_{X/K}` is the degree of
+multiplication by `n` on the Jacobian `jacobian (X ↘ Spec K)`. This holds in every
+characteristic: `[n]` is an isogeny for `n ≠ 0`, and `Pic⁰_{X/K}[n]` is its kernel. -/
+theorem finrank_torsion_picardComponent_zero (hn : n ≠ 0) (s : Spec (.of K)) :
+    (GroupScheme.torsion (CommGrp.mk (picardComponent (X ↘ Spec (.of K)) 0)) n).X.hom.finrank s =
+      AbelianVariety.deg (AbelianVariety.mulBy (jacobian (X ↘ Spec (.of K))) n) := by
+  rw [← commGrpMk_jacobian_toOver]
+  exact (jacobian (X ↘ Spec (.of K))).finrank_torsion_eq_deg_mulBy hn s
 
 end AlgebraicGeometry.Scheme

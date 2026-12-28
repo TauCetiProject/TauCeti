@@ -113,6 +113,16 @@ theorem counitPointsMulEquiv_eq_pointsMulEquiv :
   rw [← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue]
   exact MulEquiv.trans_apply _ _ _
 
+/-- A `B`-valued point, read as a point valued in the counit algebra, keeps its matrix. -/
+@[simp]
+theorem counitPointsMulEquiv_pointsMulEquiv_symm
+    (f : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) :
+    counitPointsMulEquiv n
+        ((Bialgebra.CounitAlgebra.pointsMulEquiv R (coordinateHopfAlgebra R n) B).symm f) =
+      pointsMulEquiv n f := by
+  rw [counitPointsMulEquiv_eq_pointsMulEquiv, ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue,
+    MulEquiv.apply_symm_apply]
+
 /-- The matrix of a counit-algebra-valued point evaluates it on the generic matrix entries. -/
 @[simp]
 theorem counitPointsMulEquiv_apply (i j : Fin n) :
@@ -231,9 +241,7 @@ theorem tangentMatrix_adDerivation_apply_diagonalTorusPoints
         ((Bialgebra.CounitAlgebra.pointsMulEquiv R (coordinateHopfAlgebra R n) B).symm
           (diagonalTorusPoints s)) =
       Matrix.GeneralLinearGroup.diagonal fun a => SplitTorus.pointsMulEquiv s (ULift.up a) := by
-    rw [counitPointsMulEquiv_eq_pointsMulEquiv,
-      ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue, MulEquiv.apply_symm_apply,
-      pointsMulEquiv_diagonalTorusPoints]
+    rw [counitPointsMulEquiv_pointsMulEquiv_symm, pointsMulEquiv_diagonalTorusPoints]
     congr 1
     funext a
     exact diagonalTorusCoordinates_apply _ a

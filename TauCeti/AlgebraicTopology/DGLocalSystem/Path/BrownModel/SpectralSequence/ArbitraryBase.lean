@@ -34,7 +34,7 @@ over `B` between Serre fibrations: through it, the morphism of Serre spectral se
 induces
 (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality`),
 since both steps of the identification are. The column `0` and the row
-`q = 0` hold with no connectedness hypothesis and in every universe
+`q = 0` hold with no connectedness hypothesis
 (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXZeroIsoTwistedHomology`,
 `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`).
 
@@ -76,9 +76,11 @@ noncomputable section
 
 open CategoryTheory Set Topology Topology.RelCWComplex
 
+universe u
+
 namespace TauCeti.TopCat
 
-variable {E B : _root_.TopCat.{0}} {p : E ⟶ B} (R : Type) [CommRing R]
+variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (R : Type u) [CommRing R]
   {b : sigmaCWApproximation B}
   (τ : ∀ (n : ℕ) (j : cell (univ : Set (sigmaCWApproximation B)) n),
     MoorePathBetween (sigmaCWApproximation B) b (map n j 0))
@@ -125,7 +127,7 @@ the fibre over each point `b'` of `B` by the map `H_q(p⁻¹(b'); R) ⟶ H_q(p''
 `f`. This holds in every column `n` and every row `q`. -/
 @[reassoc]
 theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality
-    {E'' : _root_.TopCat.{0}} {p'' : E'' ⟶ B} {f : E ⟶ E''} (hp : serreFibrations p)
+    {E'' : _root_.TopCat.{u}} {p'' : E'' ⟶ B} {f : E ⟶ E''} (hp : serreFibrations p)
     (hp'' : serreFibrations p'') (hf : f ≫ p'' = p) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
     ((arbitraryBaseSerreSpectralSequenceMapOver R hf).hom 3).f pq ≫

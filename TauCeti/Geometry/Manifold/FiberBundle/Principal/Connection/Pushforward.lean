@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.EquivariantMap
 import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
@@ -54,12 +56,16 @@ uniqueness of the glued form gives `A'' = A'`.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mpullback_fiberwiseMap_eq`: a connection form on
+  `Q` is determined by its pullback along `f`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isConnectionForm_mpullback_eq_mapCoeff`:
   there is exactly one connection form `A'` on `Q` with `f^* A' = dφ ∘ A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm`,
   `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_pushforwardForm`,
   `TauCeti.PrincipalBundle.IsConnectionForm.eq_pushforwardForm`: the pushforward is a connection
   form, it satisfies `f^* A' = dφ ∘ A`, and it is the only connection form which does.
+* `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm_add_mpullback_proj`: for commutative
+  structure groups, the pushforward of `A + π^* a` is that of `A` plus `π^* (dφ ∘ a)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm_id`,
   `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm_comp`: pushing forward along the
   identity returns the connection form, and pushing forward along a composite is pushing forward
@@ -79,7 +85,8 @@ noncomputable section
 
 open Bundle Manifold MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (fiberwiseMap fiberwiseMap_homeomorph homeomorph)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap fiberwiseMap_homeomorph homeomorph proj
+  mpullback_fiberwiseMap_section_apply)
 
 namespace TauCeti.PrincipalBundle
 
@@ -127,23 +134,6 @@ private abbrev SmoothLocalSection (IB : ModelWithCorners ℝ EB HB) (IG : ModelW
     [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)] [FiberBundle G P] :=
   {p : Set B × (∀ b, P b) // IsOpen p.1 ∧
     ContMDiffOn IB (IB.prod IG) ∞ (fun b ↦ homeomorph G P ⟨b, p.2 b⟩) p.1}
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
-  [PrincipalBundle H Q] in
-/-- **The local potential along `f ∘ s`.** For a section `s` of `P` differentiable at `b`, the
-pullback of a form `η` on `Q` along the section `f ∘ s` of `Q` is, at `b`, the pullback along `s`
-of `f^* η`. -/
-private theorem mpullback_comp_apply (η : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1)
-    {s : ∀ b, P b} {b : B}
-    (hs : MDifferentiableAt IB (IB.prod IG) (fun y ↦ homeomorph G P ⟨y, s y⟩) b) :
-    mpullback (F := EH) IB (IB.prod IH) (fun y ↦ homeomorph H Q ⟨y, f y (s y)⟩) η.val b =
-      mpullback (F := EH) IB (IB.prod IG) (fun y ↦ homeomorph G P ⟨y, s y⟩)
-        (SmoothForm.mpullback _ hf η).val b := by
-  have hfun : (fun y ↦ homeomorph H Q ⟨y, f y (s y)⟩) =
-      fiberwiseMap (F := G) (F' := H) f ∘ fun y ↦ homeomorph G P ⟨y, s y⟩ :=
-    funext fun y ↦ (fiberwiseMap_homeomorph f ⟨y, s y⟩).symm
-  rw [hfun, mpullback_comp_at hs ((hf _).mdifferentiableAt (by simp)),
-    SmoothForm.coe_mpullback]
 
 omit [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B]
   [LieGroup IG ∞ G] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] [LieGroup IH ∞ H]
@@ -197,7 +187,7 @@ private theorem mpullback_mapCoeff_sub_mpullback_leftMaurerCartanForm (hA : IsCo
   have hgk : g =ᶠ[𝓝 b] fun y ↦ φ (k y) := by
     filter_upwards [hev] with y hy
     rw [← smul_division (G := G) (s y) (s' y), hfφ] at hy
-    exact (smul_eq_smul_iff.1 hy).symm
+    exact (op_smul_eq_op_smul_iff.1 hy).symm
   -- `(φ ∘ k)^* θ_H = dφ ∘ k^* θ_G`.
   have hθ : TauCeti.mpullback (F := EH) IB IH g (leftMaurerCartanForm IH H).val b ![v] =
       φ.groupLieAlgebraMap IG IH
@@ -237,7 +227,7 @@ private theorem mpullback_eq_mapCoeff_of_forall_mpullback_eq (hA : IsConnectionF
   congr 1
   · -- On `ds u` this is the hypothesis on the potential along `f ∘ s`.
     have h (u : TangentSpace IB b) := hpot i b hi u
-    simp only [mpullback_comp_apply (hf := hf) A' hs, TauCeti.mpullback_apply_one] at h
+    simp only [mpullback_fiberwiseMap_section_apply hf A' hs, TauCeti.mpullback_apply_one] at h
     exact h _
   · -- On vertical vectors both forms take the value `dφ ξ`.
     rw [hA'.mpullback_apply_rightFundamentalVectorField φ hf
@@ -248,6 +238,16 @@ private theorem mpullback_eq_mapCoeff_of_forall_mpullback_eq (hA : IsConnectionF
       (RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _).symm
 
 namespace IsConnectionForm
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **A connection form is determined by its pullback along a map of fibres.** -/
+theorem eq_of_mpullback_fiberwiseMap_eq {g : ∀ b, P b → Q b}
+    {η η' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    (hη : IsConnectionForm η) (hη' : IsConnectionForm η')
+    (hg : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) g))
+    (h : SmoothForm.mpullback _ hg η = SmoothForm.mpullback _ hg η') : η = η' := by
+  refine sub_eq_zero.1 ((hη.isAdTensorialForm_sub hη').eq_of_mpullback_fiberwiseMap_eq .zero hg ?_)
+  rw [map_sub, h, sub_self, map_zero]
 
 variable [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
 
@@ -286,7 +286,7 @@ theorem existsUnique_isConnectionForm_mpullback_eq_mapCoeff (hA : IsConnectionFo
         hev v)
   refine ⟨A', ⟨hA', mpullback_eq_mapCoeff_of_forall_mpullback_eq hA hφ hfφ hA' hpot⟩,
     fun A'' ⟨hA'', h''⟩ ↦ huniq A'' ⟨hA'', fun i b hb v ↦ ?_⟩⟩
-  rw [mpullback_comp_apply (hf := hf) A'' ((hsec i hb).mdifferentiableAt (by simp)), h'']
+  rw [mpullback_fiberwiseMap_section_apply hf A'' ((hsec i hb).mdifferentiableAt (by simp)), h'']
 
 variable (hA : IsConnectionForm A) (hφ : ContMDiff IG IH ∞ φ)
   (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
@@ -316,12 +316,43 @@ theorem eq_pushforwardForm {A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q
   (hA.existsUnique_isConnectionForm_mpullback_eq_mapCoeff hφ hfφ).unique ⟨hA', h⟩
     ⟨hA.pushforwardForm hφ hfφ, hA.mpullback_pushforwardForm hφ hfφ⟩
 
+/-- **Two connection forms have the same pushforward along `f` exactly when `dφ` does not see their
+difference**: `dφ ∘ A = dφ ∘ A'`. For the determinant of a unitary bundle, these are the connection
+forms with the same determinant connection. -/
+theorem pushforwardForm_eq_pushforwardForm_iff
+    {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA' : IsConnectionForm A') :
+    PrincipalBundle.pushforwardForm IG IH f hf φ A =
+        PrincipalBundle.pushforwardForm IG IH f hf φ A' ↔
+      SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A =
+        SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ hA'.eq_pushforwardForm hφ hfφ (hA.pushforwardForm hφ hfφ) ?_⟩
+  · rw [← hA.mpullback_pushforwardForm (hf := hf) hφ hfφ, h,
+      hA'.mpullback_pushforwardForm hφ hfφ]
+  · rw [hA.mpullback_pushforwardForm hφ hfφ, h]
+
+/-- **Pushforward commutes with translations** for commutative structure groups: the pushforward of
+`A + π^* a`, for a `𝔤`-valued one-form `a` on the base, is the pushforward of `A` plus
+`π^* (dφ ∘ a)`. -/
+theorem pushforwardForm_add_mpullback_proj [IsMulCommutative G] [IsMulCommutative H]
+    (a : SmoothForm IB B EG 1) :
+    PrincipalBundle.pushforwardForm IG IH f hf φ
+        (A + SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) =
+      PrincipalBundle.pushforwardForm IG IH f hf φ A +
+        SmoothForm.mpullback (proj H Q) (ManifoldTotalSpace.contMDiff_proj ∞ H Q IB IH)
+          (SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) a) := by
+  refine ((hA.add_mpullback_proj a).eq_pushforwardForm hφ hfφ
+    ((hA.pushforwardForm (hf := hf) hφ hfφ).add_mpullback_proj _) ?_).symm
+  -- `f` covers the identity, so `f^* π^* b = π^* b`.
+  rw [map_add, hA.mpullback_pushforwardForm hφ hfφ, mpullback_fiberwiseMap_mpullback_proj,
+    map_add (SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH)),
+    SmoothForm.mpullback_mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH)]
+
 omit hφ hfφ in
 /-- **Pushing forward along the identity** returns the connection form. -/
 theorem pushforwardForm_id
     (hid : ContMDiff (IB.prod IG) (IB.prod IG) ∞
       (fiberwiseMap (F := G) (F' := G) fun b ↦ (id : P b → P b))) :
-    PrincipalBundle.pushforwardForm IG IG (fun b ↦ id) hid (MonoidHom.id G) A = A := by
+    PrincipalBundle.pushforwardForm IG IG (fun _ ↦ id) hid (MonoidHom.id G) A = A := by
   refine (hA.eq_pushforwardForm contMDiff_id (fun _ _ _ ↦ rfl) hA ?_).symm
   have hd : (MonoidHom.id G).groupLieAlgebraMap IG IG = ContinuousLinearMap.id ℝ EG := by
     rw [MonoidHom.groupLieAlgebraMap_id]

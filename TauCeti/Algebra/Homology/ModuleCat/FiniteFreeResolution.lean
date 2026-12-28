@@ -19,6 +19,7 @@ import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Homology.Contractible
+import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.Algebra.Module.Projective.FreeComplement
 
 /-!
@@ -316,13 +317,9 @@ theorem exists_quasiIso_finite_free [IsNoetherianRing R] (K : CochainComplex (Mo
   refine ⟨L.extend e,
     extendMap ψ e ≫ (K.truncLEIso e).inv ≫ HomologicalComplex.ιTruncLE K e,
     inferInstance, inferInstance, fun i ↦ ?_⟩
-  by_cases hi : ∃ k, e.f k = i
-  · obtain ⟨k, hk⟩ := hi
-    obtain ⟨_, _⟩ := hL k
-    let f := (L.extendXIso e hk).toLinearEquiv
-    exact ⟨Module.Free.of_equiv f.symm, Module.Finite.equiv f.symm⟩
-  · have := ModuleCat.subsingleton_of_isZero (L.isZero_extend_X e i (by simpa using hi))
-    exact ⟨inferInstance, inferInstance⟩
+  have := fun k ↦ (hL k).1
+  have := fun k ↦ (hL k).2
+  exact ⟨inferInstance, inferInstance⟩
 
 namespace FiniteFreeReplacement
 

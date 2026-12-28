@@ -51,6 +51,10 @@ gives the recursion of `h(m; c, d)` in its lowest variable.
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, copyright (c) 2026 Colin Defant),
   where a path is a sequence of points.
+* The crossing lemma is `EnumerativeCombinatorics.exists_vertex_eq_of_cross` in
+  `EnumerativeCombinatorics/LatticePath/CrossingPaths.lean` of the same repository and commit, there
+  for paths that start at a common height and end at height `0`. It is deduced here from the
+  crossing lemma for north-east lattice paths.
 -/
 
 public section
@@ -315,6 +319,7 @@ decreasing_by all_goals omega
 /-- **The path generating function** (Stanley, (2.36)). Weight a right step at height `j` by `x_j`
 and a down step by `1`. The paths from `u` to `v` have total weight `h(v.x - u.x; u.y, v.y)`, the
 complete homogeneous polynomial of degree `v.x - u.x` in the variables `x_j` for `v.y ≤ j ≤ u.y`. -/
+@[simp]
 theorem finsum_path_weight (u v : RightDownGrid) :
     ∑ᶠ p : Path u v, p.weight (stepWeight R) =
       intervalHsymm R ((v.x : ℤ) - u.x) u.y v.y := by

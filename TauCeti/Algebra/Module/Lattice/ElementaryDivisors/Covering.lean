@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Chain
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -84,6 +85,33 @@ theorem isTypeLE_single_one_iff_covBy {ι : Type*} [Fintype ι] [DecidableEq ι]
     L.IsTypeLE K M (Pi.single i 1) ↔ M ⋖ L := by
   rw [covBy_iff_le_and_lengthIndex_eq_one]
   exact_mod_cast isTypeLE_single_iff hι i 1
+
+/-- A step of length one has exactly one elementary divisor equal to one, with all others
+zero. Thus the bound in `isTypeLE_single_one_iff_covBy` determines the entire multiset. -/
+theorem latticeElementaryDivisors_eq_single_one_iff_covBy {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hι : Fintype.card ι = finrank K V) (i : ι) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map (Pi.single i (1 : ℤ)) ↔ M ⋖ L := by
+  rw [← isTypeLE_single_one_iff_covBy hι i]
+  refine ⟨isTypeLE_of_latticeElementaryDivisors_eq, ?_⟩
+  rw [isTypeLE_iff]
+  rintro ⟨a, ha, h⟩
+  obtain ⟨hn, hs⟩ := (majorizes_single_iff (zero_le_one' ℤ)).mp h
+  obtain ⟨j, rfl | rfl⟩ := sum_abs_eq_one_iff.mp
+    ((Finset.sum_congr rfl fun k _ ↦ abs_of_nonneg (hn k)).trans hs)
+  · have he : Pi.single i (1 : ℤ) ∘ Equiv.swap j i = Pi.single j 1 := by
+      rw [Pi.single_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_right]
+    rw [ha, ← he, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+  · have hj := hn j
+    simp at hj
+
+/-- Reversing a step of length one gives a single elementary divisor of minus one. -/
+theorem latticeElementaryDivisors_eq_single_neg_one_iff_covBy {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (hι : Fintype.card ι = finrank K V) (i : ι) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map (Pi.single i (-1 : ℤ)) ↔ L ⋖ M := by
+  rw [← latticeElementaryDivisors_eq_single_one_iff_covBy hι i,
+    ← (Multiset.map_injective (neg_injective (G := ℤ))).eq_iff,
+    ← latticeElementaryDivisors_swap, Multiset.map_map]
+  simp [Pi.single_apply, apply_ite]
 
 /-- If one elementary divisor of `(L, M)` is `2` and all others are `0`, then there is exactly one
 submodule `N` with `M ⋖ N ⋖ L`. It is `M + 𝔪 L`, by

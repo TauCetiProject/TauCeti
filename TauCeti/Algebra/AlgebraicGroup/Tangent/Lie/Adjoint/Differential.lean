@@ -44,9 +44,9 @@ namespace Derivation
 
 open TauCeti TensorProduct TrivSqZeroExt WithConv
 
-universe u
+universe u v
 
-variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
@@ -114,9 +114,9 @@ end Derivation
 
 namespace TauCeti
 
-universe u
+universe u v
 
-variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 

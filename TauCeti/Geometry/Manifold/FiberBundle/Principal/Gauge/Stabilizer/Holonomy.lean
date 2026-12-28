@@ -12,6 +12,8 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 /-!
 # The stabilizer of a connection is the centralizer of its holonomy
 
+For the stabilizer identification we assume the group model is complete.
+
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, and fix a point `x₀` of the total space over `b₀`. The
 stabilizer of `A` in the gauge group (`TauCeti.PrincipalBundle.gaugeStabilizer A`) embeds in `G`
@@ -73,7 +75,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -104,9 +106,9 @@ theorem range_evalGaugeStabilizer (hA : IsConnectionForm A) (x₀ : ManifoldTota
   rw [MonoidHom.mem_range, Subgroup.mem_centralizer_iff]
   constructor
   · rintro ⟨u, rfl⟩ _ hh
-    obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
+    obtain ⟨γ, s, t, -, -, -, rfl⟩ := mem_holonomySet.1 hh
     rw [evalGaugeStabilizer_apply]
-    exact (hA.commute_holonomy_of_mem_gaugeStabilizer u.property hγ hs.symm hts).eq.symm
+    exact (hA.commute_holonomy_of_mem_gaugeStabilizer u.property).eq.symm
   · intro hg
     obtain ⟨u, hu, hux₀⟩ := exists_mem_gaugeStabilizer_apply_eq hA hg
     exact ⟨⟨u, hu⟩, by rw [evalGaugeStabilizer_apply]; exact hux₀⟩

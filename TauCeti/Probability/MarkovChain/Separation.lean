@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
+import TauCeti.MeasureTheory.Measure.Domination
+import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Invariance
 
@@ -30,8 +32,8 @@ yet occurred.
 
 For a Markov kernel and a probability measure `π` on a space with measurable singletons, the
 separation distance lies in `[0, 1]` and dominates half of Mathlib's total variation distance
-from the `t`-step law to `π`. The remaining results assume a finite state space. For an
-invariant `π` the separation distance is nonincreasing in `t` and submultiplicative,
+from the `t`-step law to `π`. If `π` is invariant, `s_x` is nonincreasing. The remaining results
+assume a finite state space. For an invariant probability measure `π`, `s_x` is submultiplicative,
 `s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`. For a chain reversible with respect to a positive `π`, it
 is controlled at time `2 t` by the worst-case distance `D(t)` between two starts at time `t`:
 `s_x(2 t) ≤ 1 - (1 - D(t))²`.
@@ -45,7 +47,9 @@ is controlled at time `2 t` by the worst-case distance `D(t)` between two starts
 * `ProbabilityTheory.Kernel.tvDist_pow_apply_div_two_le_sepDist`: on a space with measurable
   singletons, half the total variation distance from the `t`-step law to `π` is at most
   `s_x(t)`.
-* `ProbabilityTheory.Kernel.sepDist_antitone`: on a finite state space, for an invariant finite
+* `ProbabilityTheory.Kernel.ofReal_one_sub_sepDist_smul_le`: on a space with measurable
+  singletons, the `t`-step law of a finite kernel dominates the measure `(1 - s_x(t)) • π`.
+* `ProbabilityTheory.Kernel.sepDist_antitone`: on such a space, for a finite kernel and an invariant
   measure, `s_x` is nonincreasing.
 * `ProbabilityTheory.Kernel.sepDist_add_le`: on a finite state space, for an invariant
   probability measure, `s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`.
@@ -104,6 +108,11 @@ theorem sepDist_eq_one_of_measureReal_eq_zero {y : α} (hy : π.real {y} = 0) :
     have h := one_sub_div_le_sepDist (κ := κ) (π := π) (x := x) (t := t) y
     rwa [hy, div_zero, sub_zero] at h
 
+/-- A state of zero real mass for the `t`-step law forces the separation distance to be `1`. -/
+theorem sepDist_eq_one_of_measureReal_pow_apply_eq_zero {y : α}
+    (hy : ((κ ^ t) x).real {y} = 0) : κ.sepDist π x t = 1 :=
+  sepDist_le_one.antisymm <| (one_sub_div_le_sepDist y).trans' (by simp [hy])
+
 /-- The `t`-step law dominates `(1 - s_x(t)) • π` at every state. -/
 theorem one_sub_sepDist_mul_le (y : α) :
     (1 - κ.sepDist π x t) * π.real {y} ≤ ((κ ^ t) x).real {y} := by
@@ -122,26 +131,57 @@ theorem sepDist_le_iff_forall_one_sub_mul_le [Nonempty α] (hπ : ∀ y, π.real
   refine forall_congr' fun y ↦ ?_
   rw [sub_le_comm, le_div_iff₀ (measureReal_nonneg.lt_of_ne' (hπ y))]
 
+/-- If `κ` is finite, `π` charges every state and `c • π ≤ κ^t(x, ·)`, then `s_x(t) ≤ 1 - c`. -/
+theorem sepDist_le_one_sub_toReal_of_smul_le [IsFiniteKernel κ] {c : ENNReal}
+    (hπ : ∀ y, π {y} ≠ 0) (h : c • π ≤ (κ ^ t) x) : κ.sepDist π x t ≤ 1 - c.toReal := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simpa only [ENNReal.toReal_zero, sub_zero] using sepDist_le_one
+  have : Nonempty α := ⟨x⟩
+  have hπ' (y : α) : π.real {y} ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hπ y, fun hy ↦
+    measure_ne_top ((κ ^ t) x) {y} <| top_unique <| by simpa [hy, hc] using h {y}⟩
+  refine (sepDist_le_iff_forall_one_sub_mul_le hπ').2 fun y ↦ ?_
+  simpa [measureReal_def] using ENNReal.toReal_mono (measure_ne_top _ _) (h {y})
+
 section MeasurableSingletonClass
 
 variable [MeasurableSingletonClass α]
 
+/-- For a finite kernel on a space with measurable singletons, the `t`-step law dominates the
+measure `(1 - s_x(t)) • π`. If `π` or the `t`-step law misses a state, the factor is `0`. -/
+theorem ofReal_one_sub_sepDist_smul_le [IsFiniteKernel κ] :
+    ENNReal.ofReal (1 - κ.sepDist π x t) • π ≤ (κ ^ t) x := by
+  rcases (sepDist_le_one (κ := κ) (π := π) (x := x) (t := t)).eq_or_lt with hs | hs
+  · simp only [hs, sub_self, ENNReal.ofReal_zero, zero_smul, Measure.zero_le]
+  have h (y : α) : ((κ ^ t) x).real {y} ≠ 0 ∧ π.real {y} ≠ 0 := div_ne_zero_iff.1 fun hy ↦ by
+    linarith [one_sub_div_le_sepDist (κ := κ) (π := π) (x := x) (t := t) y]
+  -- The `t`-step law is finite and charges every state, so there are only countably many.
+  have : Countable α := countable_univ_iff.mp <|
+    (Measure.countable_positiveSingletons ((κ ^ t) x)).mono fun y _ ↦
+      (Measure.mem_positiveSingletons_iff _ y).2 (ENNReal.toReal_ne_zero.mp (h y).1).1
+  exact Measure.ofReal_smul_le_of_forall_mul_measureReal_le
+    (fun y ↦ (ENNReal.toReal_ne_zero.mp (h y).2).2) one_sub_sepDist_mul_le
+
 /-- Half the total variation distance from the `t`-step law to `π` is at most the separation
-distance. On a countable space this sums the pointwise minorization `one_sub_sepDist_mul_le`; on
-an uncountable space `π` misses a state, so the separation distance is `1`. -/
+distance, since the `t`-step law dominates the measure `(1 - s_x(t)) • π`. -/
 theorem tvDist_pow_apply_div_two_le_sepDist [IsMarkovKernel κ] [IsProbabilityMeasure π] :
-    tvDist ((κ ^ t) x) π / 2 ≤ κ.sepDist π x t := by
-  by_cases hα : Countable α
-  · exact tvDist_div_two_le_of_forall_one_sub_mul_le one_sub_sepDist_mul_le
-  -- The finite measure `π` charges only countably many states, so it misses one.
-  obtain ⟨y, hy⟩ : ∃ y, π {y} = 0 := by
-    by_contra! h
-    refine hα (countable_univ_iff.mp <|
-      (Measure.countable_meas_level_set_pos (μ := π) measurable_id).mono fun y _ ↦ ?_)
-    simpa [pos_iff_ne_zero] using h y
-  rw [sepDist_eq_one_of_measureReal_eq_zero ((measureReal_eq_zero_iff).mpr hy)]
-  linarith [tvDist_le_add (μ := (κ ^ t) x) (ν := π), probReal_univ (μ := (κ ^ t) x),
-    probReal_univ (μ := π)]
+    tvDist ((κ ^ t) x) π / 2 ≤ κ.sepDist π x t :=
+  tvDist_div_two_le_of_smul_le ofReal_one_sub_sepDist_smul_le
+
+/-- For a finite kernel with an invariant measure, `s_x(t + 1) ≤ s_x(t)`. -/
+theorem sepDist_succ_le [IsFiniteKernel κ] (hπ : κ.Invariant π) :
+    κ.sepDist π x (t + 1) ≤ κ.sepDist π x t := by
+  by_cases! h : ∃ y, π.real {y} = 0
+  · exact h.elim fun y hy ↦ by simp only [sepDist_eq_one_of_measureReal_eq_zero hy, le_refl]
+  -- The kernel fixes the multiple of `π` below the `t`-step law.
+  have hle : ENNReal.ofReal (1 - κ.sepDist π x t) • π ≤ (κ ^ (t + 1)) x := by
+    rw [← (hπ.smul _).def, pow_succ', mul_def, comp_apply]
+    exact Measure.bind_mono_left κ.aemeasurable ofReal_one_sub_sepDist_smul_le
+  simpa [sepDist_le_one] using
+    sepDist_le_one_sub_toReal_of_smul_le (fun y ↦ (ENNReal.toReal_ne_zero.1 (h y)).1) hle
+
+/-- For a finite kernel with an invariant measure, the separation distance is nonincreasing. -/
+theorem sepDist_antitone [IsFiniteKernel κ] (hπ : κ.Invariant π) (x : α) :
+    Antitone (κ.sepDist π x) := antitone_nat_of_succ_le fun _ ↦ sepDist_succ_le hπ
 
 /-- For a Markov kernel and a probability measure, the separation distance is nonnegative. -/
 theorem sepDist_nonneg [IsMarkovKernel κ] [IsProbabilityMeasure π] : 0 ≤ κ.sepDist π x t :=
@@ -175,28 +215,6 @@ private theorem one_sub_pow_add_div_eq_sum [Fintype α] [IsFiniteKernel κ] [IsF
     Measure.measureReal_comp_apply_eq_sum _ _ (measurableSet_singleton y)]
   simp only [sub_mul, Finset.sum_sub_distrib, sum_measureReal_mul_pow_apply_div hπ hy,
     Finset.sum_div, mul_div_assoc]
-
-/-- For an invariant finite measure, the separation distance is nonincreasing in time. -/
-theorem sepDist_antitone [IsFiniteKernel κ] [IsFiniteMeasure π] (hπ : κ.Invariant π) (x : α) :
-    Antitone (κ.sepDist π x) := by
-  have := Fintype.ofFinite α
-  intro t t' htt'
-  obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le htt'
-  rcases isEmpty_or_nonempty α with hα | hα
-  · simp [sepDist_def]
-  refine sepDist_le_iff.mpr fun y ↦ ?_
-  rcases eq_or_ne (π.real {y}) 0 with hy | hy
-  · rw [sepDist_eq_one_of_measureReal_eq_zero hy]
-    exact (one_sub_div_le_sepDist y).trans sepDist_le_one
-  rw [one_sub_pow_add_div_eq_sum hπ hy]
-  calc ∑ z, (π.real {z} - ((κ ^ t) x).real {z}) * (((κ ^ u) z).real {y} / π.real {y})
-      ≤ ∑ z, κ.sepDist π x t * (π.real {z} * (((κ ^ u) z).real {y} / π.real {y})) := by
-        refine Finset.sum_le_sum fun z _ ↦ ?_
-        rw [← mul_assoc]
-        refine mul_le_mul_of_nonneg_right ?_ (div_nonneg measureReal_nonneg measureReal_nonneg)
-        linarith [one_sub_sepDist_mul_le (κ := κ) (π := π) (x := x) (t := t) z]
-    _ = κ.sepDist π x t := by
-        rw [← Finset.mul_sum, sum_measureReal_mul_pow_apply_div hπ hy, mul_one]
 
 /-- **Submultiplicativity of the separation distance.** For an invariant probability measure,
 `s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
-public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
+public import TauCeti.CategoryTheory.Monoidal.Mod.OfMap
 
 /-!
 # Actions of monoid objects along faithful monoidal functors
@@ -31,8 +31,12 @@ construction parallels `CategoryTheory.Functor.monObjOfFaithful` for monoid obje
 * `CategoryTheory.Functor.modObjObj_modObjOfFaithful`: its image under `F` is the given action.
 * `CategoryTheory.Functor.modObjObj_injective`: a faithful monoidal functor is injective on
   actions.
+* `CategoryTheory.Functor.modObj_eq_of_isModHom`: an action of `M` on `X` is determined by a
+  monomorphism from `F.obj X` to an object with an action of `F.obj M` which is equivariant for it.
 * `CategoryTheory.Functor.isModHom_map_iff`: a faithful monoidal functor reflects equivariant
   morphisms.
+* `CategoryTheory.Functor.map_lift_snd`: a monoidal functor carries `(m, x) ↦ (s (m, x), x)` to the
+  morphism of the same form for the image of `s`, up to the tensorators.
 * `CategoryTheory.Functor.isIso_lift_smul_snd_modObjObj_iff`: a monoidal functor which reflects
   isomorphisms reflects the pseudo-torsor condition.
 -/
@@ -56,19 +60,11 @@ abbrev modObjOfFaithful (X : C) [ModObj (F.obj M) (F.obj X)] (smul : M ⊗ X ⟶
     (h_smul : F.map smul = δ F M X ≫ γ[F.obj M,F.obj X]) : ModObj M X where
   smul := smul
   one_smul := F.map_injective <| by
-    have h_one : F.map η[M] = OplaxMonoidal.η F ≫ η[F.obj M] := by
-      rw [obj.η_def, Monoidal.η_ε_assoc]
-    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso, F.map_comp, h_smul,
-      ← δ_natural_left_assoc]
-    rw [h_one, comp_whiskerRight_assoc, ModObj.one_smul_self, Monoidal.map_leftUnitor]
+    simpa only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso] using
+      F.map_one_smul h_smul
   mul_smul := F.map_injective <| by
-    have h_mul : F.map μ[M] = δ F M M ≫ μ[F.obj M] := by
-      rw [obj.μ_def, Monoidal.δ_μ_assoc]
-    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
-      selfLeftAction_actionAssocIso, selfLeftAction_actionObj, F.map_comp, h_smul,
-      ← δ_natural_left_assoc, ← δ_natural_right_assoc]
-    rw [h_mul, comp_whiskerRight_assoc, ModObj.mul_smul_self, Monoidal.map_associator_assoc]
-    simp
+    simpa only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
+      selfLeftAction_actionAssocIso, selfLeftAction_actionObj] using F.map_mul_smul h_smul
 
 /-- The image under `F` of the action `F.modObjOfFaithful M X smul _` is the action of `F.obj M`
 on `F.obj X` it was built from. -/
@@ -85,6 +81,23 @@ theorem modObjObj_injective (X : C) :
   refine ModObj.ext _ _ (F.map_injective ?_)
   have := congr(($e).smul)
   simpa [← cancel_epi (LaxMonoidal.μ F M X)] using this
+
+/-- **Uniqueness of an action through an equivariant monomorphism.** Let `f : F.obj X ⟶ Y` be a
+monomorphism to an object with an action of `F.obj M`. At most one action of `M` on `X` makes `f`
+equivariant for the transported action on `F.obj X`. -/
+theorem modObj_eq_of_isModHom {X : C} {Y : D} [ModObj (F.obj M) Y] (f : F.obj X ⟶ Y) [Mono f]
+    (m₁ m₂ : ModObj M X)
+    (h₁ : letI := m₁
+      letI := F.modObjObj M X
+      IsModHom (F.obj M) f)
+    (h₂ : letI := m₂
+      letI := F.modObjObj M X
+      IsModHom (F.obj M) f) : m₁ = m₂ := by
+  refine F.modObjObj_injective M X ?_
+  beta_reduce
+  refine ModObj.ext _ _ ?_
+  rw [← cancel_mono f]
+  exact h₁.smul_hom.trans h₂.smul_hom.symm
 
 /-- A faithful monoidal functor reflects equivariant morphisms. -/
 theorem isModHom_map_iff {X Y : C} [ModObj M X] [ModObj M Y] (f : X ⟶ Y) :
@@ -108,14 +121,23 @@ open CartesianMonoidalCategory
 variable {C D : Type*} [Category C] [Category D] [CartesianMonoidalCategory C]
   [CartesianMonoidalCategory D] (F : C ⥤ D) [F.Monoidal] (M X : C) [MonObj M] [ModObj M X]
 
+/-- The image under a monoidal functor `F` of a morphism `Y ⊗ Z ⟶ Z ⊗ Z` of the form
+`(y, z) ↦ (s (y, z), z)` is the morphism of the same form for `μ ≫ F.map s`, up to the
+tensorators. No action or monoid structure is assumed. -/
+theorem map_lift_snd {Y Z : C} (s : Y ⊗ Z ⟶ Z) :
+    F.map (lift s (snd Y Z)) =
+      δ F Y Z ≫ lift (LaxMonoidal.μ F Y Z ≫ F.map s) (snd (F.obj Y) (F.obj Z)) ≫
+        LaxMonoidal.μ F Z Z := by
+  rw [← Monoidal.lift_μ, comp_lift_assoc]
+  simp
+
 /-- The image under a monoidal functor `F` of the morphism `M ⊗ X ⟶ X ⊗ X`, `(m, x) ↦ (m • x, x)`,
 of an action is the corresponding morphism of the transported action, up to the tensorators. -/
 theorem map_lift_smul_snd :
     letI := F.modObjObj M X
     F.map (lift γ[M,X] (snd M X)) =
       δ F M X ≫ lift γ[F.obj M,F.obj X] (snd (F.obj M) (F.obj X)) ≫ LaxMonoidal.μ F X X := by
-  rw [← Monoidal.lift_μ, comp_lift_assoc]
-  simp
+  rw [map_lift_snd, modObjObj_smul]
 
 /-- **Pseudo-torsors along a conservative monoidal functor.** For a monoidal functor `F` which
 reflects isomorphisms, the morphism `(m, x) ↦ (m • x, x)` of an action of `M` on `X` is an

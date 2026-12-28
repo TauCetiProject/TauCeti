@@ -32,6 +32,9 @@ The pullbacks of `f` along two continuous linear maps `L` and `L'` differ in nor
 (`ContinuousAlternatingMap.norm_compContinuousLinearMap_sub_compContinuousLinearMap_le`), and the
 pullback of a continuous family of continuous alternating maps along a continuous family of
 continuous linear maps is continuous (`Continuous.compContinuousLinearMap`).
+
+Reindexing the arguments along an equivalence of the index types does not change the norm
+(`ContinuousAlternatingMap.norm_eq_of_forall_apply_eq_comp`).
 -/
 
 public section
@@ -87,6 +90,20 @@ theorem norm_compContinuousLinearMap_sub_compContinuousLinearMap_le (a : F' [⋀
   · exact pi_norm_const_le L
   · exact pi_norm_const_le L'
   · exact pi_norm_const_le (L - L')
+
+omit [DecidableEq ι] in
+/-- **Reindexing the arguments preserves the norm**: two continuous alternating maps that differ by
+an equivalence `σ` of their index types have the same norm. For multilinear maps on a normed space
+this is Mathlib's `ContinuousMultilinearMap.norm_domDomCongr`. -/
+theorem norm_eq_of_forall_apply_eq_comp {ι' : Type*} [Fintype ι'] (σ : ι ≃ ι')
+    {f : F [⋀^ι']→L[𝕜] G} {g : F [⋀^ι]→L[𝕜] G} (h : ∀ v, f v = g (v ∘ σ)) : ‖f‖ = ‖g‖ := by
+  refine le_antisymm (f.opNorm_le_bound (norm_nonneg _) fun v ↦ ?_)
+    (g.opNorm_le_bound (norm_nonneg _) fun v ↦ ?_)
+  · rw [h, ← σ.prod_comp]
+    exact g.le_opNorm _
+  · have hv := f.le_opNorm (v ∘ σ.symm)
+    rw [h, ← σ.prod_comp] at hv
+    simpa [Function.comp_def] using hv
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The pullback `x ↦ (f x).compContinuousLinearMap (g x)` of a continuous family of continuous

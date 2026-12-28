@@ -86,9 +86,8 @@ theorem mapAlgHom_principalLaurentPoly (B : ExchangeMatrix (Function.Embedding.r
 theorem principalLaurentPoly_nil (B : ExchangeMatrix (Function.Embedding.refl K)) (j : K) :
     B.principalLaurentPoly [] j = LaurentRing.X j := by
   have hinj : Function.Injective (AddMonoidAlgebra.mapAlgHom (K →₀ ℤ)
-      (MvPolynomial.toLaurent : MvPolynomial K ℤ →ₐ[ℤ] LaurentRing ℤ K)) := by
-    rw [← AlgHom.coe_toRingHom, AddMonoidAlgebra.toRingHom_mapAlgHom]
-    exact AddMonoidAlgebra.mapRingHom_injective MvPolynomial.toLaurent_injective
+      (MvPolynomial.toLaurent : MvPolynomial K ℤ →ₐ[ℤ] LaurentRing ℤ K)) :=
+    AddMonoidAlgebra.mapAlgHom_injective MvPolynomial.toLaurent_injective
   apply hinj
   rw [mapAlgHom_principalLaurentPoly, principalLaurent_nil, LaurentRing.sumAlgEquiv_X_inl]
   ext m

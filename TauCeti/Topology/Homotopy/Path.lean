@@ -76,6 +76,9 @@ space of paths; it compares families of loops on spheres with products of loops 
 `Path.Homotopic.refl_of_compact_nullhomotopic` specializes it to spaces in which every map from a
 compact space is null-homotopic, and `TauCeti.simplyConnectedSpace_of_compact_nullhomotopic`
 upgrades compact-source null-homotopy on a path-connected space to `SimplyConnectedSpace`.
+`Path.Homotopic.homotopicWith` promotes a path homotopy between paths with equal endpoints to a
+homotopy through maps `I → X` taking the same value at `0` and at `1`; it is used in
+`Topology/MappingSpace/FreeLoop/Length.lean`.
 
 `Path.exists_monotone_range_subpath_subset` subdivides a path, by the Lebesgue number lemma on the
 unit interval, so that each consecutive subpath lies in a member of a given family of sets. It is
@@ -482,6 +485,19 @@ theorem exists_trans_homotopic_trans_of_homotopicWith {x y : X} {γ₀ : Path x 
   · simp only [Path.trans_apply, Path.cast_coe, Path.map_coe, Function.comp_apply, Path.id,
       ContinuousMap.Homotopy.evalAt_apply]
     split_ifs <;> rfl
+
+/-- A path homotopy between two paths with equal endpoints is a homotopy through maps `I → X`
+taking the same value at `0` and at `1`. -/
+theorem Homotopic.homotopicWith {x y : X} (hxy : x = y) {γ γ' : Path x y}
+    (h : γ.Homotopic γ') :
+    γ.toContinuousMap.HomotopicWith γ'.toContinuousMap fun p ↦ p 0 = p 1 := by
+  obtain ⟨H⟩ := h
+  exact ⟨{
+    toFun := fun z ↦ H z
+    continuous_toFun := H.continuous
+    map_zero_left := fun t ↦ H.map_zero_left t
+    map_one_left := fun t ↦ H.map_one_left t
+    prop' := fun s ↦ (H.source s).trans (hxy.trans (H.target s).symm) }⟩
 
 section Conjugation
 

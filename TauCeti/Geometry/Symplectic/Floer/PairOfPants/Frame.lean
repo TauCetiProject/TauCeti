@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.FrameSpace
 import TauCeti.Topology.FiberBundle.Separation
+import TauCeti.Topology.VectorBundle.Tendsto
 
 /-!
 # Symplectic frames along a pair of pants
@@ -21,10 +23,16 @@ continuous on `S`, whose values converge along every end to those of a symplecti
 through Conley–Zehnder indices read in the `ρ_q`.
 
 This file gives the basic consequences of the definition: the asymptotic frames are periodic, and
-the map `u` is continuous on `S` and converges to the asymptotic loops. Such a frame gives a lift of
-`u` to the space of symplectic frames `TauCeti.SmoothTwoForm.SymplecticFrameSpace` whose loops along
-the ends converge to the loops of asymptotic frames
-(`TauCeti.Floer.IsPairOfPantsFrame.exists_symplecticFrameSpace_lift`).
+the map `u` is continuous on `S` and converges to the asymptotic loops. A frame which far out agrees
+with families of frames converging along the ends, up to a loop of symplectic automorphisms of the
+model at the output, is a frame with asymptotic frames
+(`TauCeti.Floer.isPairOfPantsFrame_of_eq_ends`). Such a frame gives a lift of `u` to the space of
+symplectic frames `TauCeti.SmoothTwoForm.SymplecticFrameSpace` whose loops along the ends converge
+to the loops of asymptotic frames
+(`TauCeti.Floer.IsPairOfPantsFrame.exists_symplecticFrameSpace_lift`). The file also defines complex
+frames along a pair of pants (`TauCeti.Floer.IsComplexPairOfPantsFrame`), `C¹` frames carrying the
+complex structure of the model to almost complex structures on `M`, in which the linearized Floer
+operator is a real Cauchy–Riemann operator.
 
 ## Main definitions and results
 
@@ -32,8 +40,15 @@ the ends converge to the loops of asymptotic frames
   frames.
 * `TauCeti.Floer.IsPairOfPantsFrame.totalSpaceMk_apply_zero_eq_apply_one`,
   `TauCeti.Floer.IsPairOfPantsFrame.apply_zero_eq_apply_one`: the asymptotic frames are periodic.
+* `TauCeti.Floer.IsPairOfPantsFrame.tendsto_positiveEndChart`: the convergence of such a frame to
+  its asymptotic frames, read in the positive end charts.
+* `TauCeti.Floer.isPairOfPantsFrame_of_eq_ends`: if frames `ψ_q` converge along the ends to frames
+  `ρ_q` along the asymptotic loops, a frame which agrees with them far out, up to a loop `g` at the
+  output, is a frame with asymptotic frames `ρ_0`, `ρ_1` and `ρ_∞ t ∘ g(-t)`.
 * `TauCeti.Floer.IsPairOfPantsFrame.exists_symplecticFrameSpace_lift`: such a frame as a lift to the
   space of symplectic frames.
+* `TauCeti.Floer.IsComplexPairOfPantsFrame`: frames along a pair of pants which are `C¹` and carry
+  the complex structure of the model to given almost complex structures.
 -/
 
 public section
@@ -140,7 +155,124 @@ theorem tendsto_map_output (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) (t : �
   ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp
     (hF.tendsto_output t 0)
 
+/-- **The asymptotic frames in the positive end charts.** In the positive end chart `φ'_q` of any
+end, input or output, a frame along a pair of pants converges to the asymptotic frame `ρ_q(t)` as
+`s → ∞` and the angle tends to `±t`. -/
+theorem tendsto_positiveEndChart (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ)
+    (q : Puncture) (t : 𝕀) (v : W) :
+    Tendsto (fun z ↦ (⟨u (positiveEndChart q z), F (positiveEndChart q z) v⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝 (q.endSign * t)) (𝓝 ⟨γ q t, ρ q t v⟩) := by
+  rcases eq_or_ne q .inf with rfl | hq
+  · -- The positive end chart of the output is the end chart at the reflected point.
+    have h : Tendsto (fun z : ℝ × ℝ ↦ (-z.1, -z.2)) (atTop ×ˢ 𝓝 (Puncture.inf.endSign * (t : ℝ)))
+        (atBot ×ˢ 𝓝 (t : ℝ)) :=
+      tendsto_neg_atTop_atBot.prodMap ((continuous_neg.tendsto' _ _ (by simp)))
+    refine ((hF.tendsto_output t v).comp h).congr fun z ↦ ?_
+    exact congrArg (fun w ↦ (⟨u w, F w v⟩ : TangentBundle I M))
+      (positiveEndChart_inf z.1 z.2).symm
+  · have h := Puncture.endSign_eq_one hq
+    rw [positiveEndChart_of_endSign_eq_one h, h, one_mul]
+    exact hF.tendsto_input q hq t v
+
 end IsPairOfPantsFrame
+
+/-- **Asymptotics of a frame with prescribed ends.** Let `χ` be a continuous symplectic frame along
+a map `u : S → M` of the pair of pants. Suppose that beyond the height `T` it agrees on the input
+ends with families `ψ_q`, and on the output end with `ψ_∞ z ∘ g(t)`, for the angular coordinate `t`
+of the positive end coordinates and a continuous family `g` of symplectic automorphisms of the model
+of period one. If the `ψ_q` converge along the ends to symplectic frames `ρ_q` along the loops
+`γ_q`, then `χ` is a frame with asymptotic frames `ρ_0`, `ρ_1` and `t ↦ ρ_∞ t ∘ g(-t)`. The sign is
+there because the end chart of the output end and its positive end coordinates have opposite angular
+coordinates. -/
+theorem isPairOfPantsFrame_of_eq_ends [FiniteDimensional ℝ W] {T : ℝ}
+    {χ : ∀ z, W ≃L[ℝ] TangentSpace I (u z)} {ψ : Puncture → ∀ z, W ≃L[ℝ] TangentSpace I (u z)}
+    {g : ℝ → W ≃L[ℝ] W} {ρ ρ' : ∀ q (t : 𝕀), W ≃L[ℝ] TangentSpace I (γ q t)}
+    (hχ : ContinuousOn (fun p : (ℝ × ℝ) × W ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M))
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hχσ : ∀ z ∈ thricePuncturedSphereReal, ∀ v w, σ.eval₂ (u z) (χ z v) (χ z w) = ω₀ v w)
+    (hχψ : ∀ q, q ≠ .inf → ∀ z, T ≤ (positiveEndCoord q z).1 → χ z = ψ q z)
+    (hχg : ∀ z, T ≤ (positiveEndCoord .inf z).1 → ∀ v,
+      χ z v = ψ .inf z (g (positiveEndCoord .inf z).2 v))
+    (hg : ∀ v, Continuous fun t ↦ g t v) (hg1 : Function.Periodic g 1)
+    (hgω : ∀ t v w, ω₀ (g t v) (g t w) = ω₀ v w)
+    (hρ : ∀ q, IsSymplecticFrame σ ω₀ (γ q) (ρ q))
+    (hψ_input : ∀ q, q ≠ .inf → ∀ (t : 𝕀) v,
+      Tendsto (fun z ↦ (⟨u (endChart q z), ψ q (endChart q z) v⟩ : TangentBundle I M))
+        (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 ⟨γ q t, ρ q t v⟩))
+    (hψ_output : ∀ (t : 𝕀) v,
+      Tendsto (fun z ↦ (⟨u (endChart .inf z), ψ .inf (endChart .inf z) v⟩ : TangentBundle I M))
+        (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 ⟨γ .inf t, ρ .inf t v⟩))
+    (hρ' : ∀ q, q ≠ .inf → ρ' q = ρ q) (hρ'g : ∀ t v, ρ' .inf t v = ρ .inf t (g (-t) v)) :
+    IsPairOfPantsFrame σ ω₀ u γ χ ρ' := by
+  refine ⟨hχ, hχσ, fun q ↦ ?_, fun q hq t v ↦ ?_, fun t v ↦ ?_⟩
+  · by_cases hq : q = .inf
+    · subst hq
+      have hgc : Continuous fun t : 𝕀 ↦ (g (-t) : W →L[ℝ] W) :=
+        continuous_clm_apply.2 fun v ↦ (hg v).comp (by fun_prop)
+      have h := (hρ .inf).trans_of_continuous hgc fun t ↦ hgω (-t)
+      rwa [show ρ' .inf = fun t : 𝕀 ↦ (g (-t)).trans (ρ .inf t) from
+        funext fun t ↦ ContinuousLinearEquiv.ext (funext (hρ'g t))]
+    · exact hρ' q hq ▸ hρ q
+  · rw [hρ' q hq]
+    refine (hψ_input q hq t v).congr' ?_
+    filter_upwards [(eventually_ge_atTop T).prod_inl (𝓝 (t : ℝ))] with z hz
+    rw [hχψ q hq]
+    simpa [Puncture.endSign_eq_one hq] using hz
+  · have hfar : ∀ᶠ z : ℝ × ℝ in atBot ×ˢ 𝓝 (t : ℝ),
+        T ≤ (positiveEndCoord .inf (endChart .inf z)).1 := by
+      filter_upwards [(eventually_le_atBot (-T)).prod_inl (𝓝 (t : ℝ))] with z hz
+      rw [fst_positiveEndCoord_endChart, Puncture.endSign_inf]
+      linarith
+    have hgt : Tendsto (fun z : ℝ × ℝ ↦ g (-z.2) v) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (g (-t) v)) :=
+      (((hg v).comp continuous_neg).tendsto _).comp tendsto_snd
+    rw [hρ'g]
+    refine (Bundle.tendsto_mk_apply (𝕜 := ℝ) (F := E) (Φ := fun z ↦
+      (ψ .inf (endChart .inf z) : W →L[ℝ] TangentSpace I (u (endChart .inf z))))
+      (Φ₀ := (ρ .inf t : W →L[ℝ] TangentSpace I (γ .inf t))) (hψ_output t) hgt).congr' ?_
+    filter_upwards [hfar] with z hz
+    -- The loop is read at the angular coordinate `-t`, up to an integer.
+    obtain ⟨m, hm⟩ := exists_positiveEndCoord_positiveEndChart .inf (-z)
+    have hz' : positiveEndChart .inf (-z) = endChart .inf z := by simp [positiveEndChart_apply]
+    have hgz : g (positiveEndCoord .inf (endChart .inf z)).2 = g (-z.2) := by
+      rw [← hz', hm]
+      simpa using hg1.int_mul m (-z.2)
+    simp only [ContinuousLinearEquiv.coe_coe]
+    rw [hχg _ hz, hgz]
+
+/-! ### Complex frames along a pair of pants -/
+
+section Complex
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- A **complex frame along a pair of pants.** For a map `u` of the pair of pants `S` into `M` and
+almost complex structures `J z` on `M` parametrized by the points `z` of `S`, a family `Φ z` of
+linear isomorphisms from a complex vector space `F` onto the tangent spaces `T_{u z} M` which is
+`C¹` on `S` as a family of maps into the tangent bundle and carries `i` to `J`. -/
+structure IsComplexPairOfPantsFrame (J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x))
+    (u : ℝ × ℝ → M) (Φ : ∀ z, F →L[ℝ] TangentSpace I (u z)) : Prop where
+  /-- The frame is `C¹` on the pair of pants. -/
+  contMDiffAt : ∀ v, ∀ z ∈ thricePuncturedSphereReal, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 1
+    (fun w ↦ (⟨u w, Φ w v⟩ : TangentBundle I M)) z
+  /-- The frame consists of isomorphisms. -/
+  isInvertible : ∀ z ∈ thricePuncturedSphereReal, (Φ z).IsInvertible
+  /-- The frame carries `i` to `J`. -/
+  apply_I_smul : ∀ z ∈ thricePuncturedSphereReal, ∀ v, J z (u z) (Φ z v) = Φ z (Complex.I • v)
+
+namespace IsComplexPairOfPantsFrame
+
+variable {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
+  {Φ : ∀ z, F →L[ℝ] TangentSpace I (u z)}
+
+/-- A map of the pair of pants which carries a complex frame is `C¹`. -/
+theorem contMDiffAt_map (hΦ : IsComplexPairOfPantsFrame J u Φ) {z : ℝ × ℝ}
+    (hz : z ∈ thricePuncturedSphereReal) : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 u z :=
+  (Bundle.contMDiff_proj (TangentSpace I : M → Type _)).contMDiffAt.comp z
+    (hΦ.contMDiffAt 0 z hz)
+
+end IsComplexPairOfPantsFrame
+
+end Complex
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ W] [T2Space M] [SigmaCompactSpace M]
 

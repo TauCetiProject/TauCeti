@@ -37,11 +37,9 @@ example : Subsingleton (CodedTree (1 : C(I, ℝ))) ∧
 `g 1 = -1`. -/
 example {g : C(I, ℝ)} (hg : ∀ s, g s = -s) :
     dist (CodedTree.root g) (CodedTree.proj g 1) = 1 := by
-  have hmin : codingMin g 0 1 = -1 := by
-    refine le_antisymm ?_ ((le_codingMin_iff g).2 fun r _ ↦ ?_)
-    · simpa [hg] using codingMin_le g (right_mem_uIcc : (1 : I) ∈ uIcc 0 1)
-    · simpa [hg] using le_one r
-  rw [CodedTree.root_def, CodedTree.dist_proj, codingDist_def, hmin, hg, hg]
+  have hmin : IsMinOn g (uIcc 0 1) 1 := isMinOn_iff.2 fun r _ ↦ by simpa [hg] using le_one r
+  rw [CodedTree.root_def, CodedTree.dist_proj, codingDist_def, hmin.codingMin_eq right_mem_uIcc,
+    hg, hg]
   norm_num
 
 end TauCeti.Examples.CodedTree

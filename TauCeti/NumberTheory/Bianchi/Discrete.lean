@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.Bianchi.Basic
+public import TauCeti.NumberTheory.Bianchi.Component
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
@@ -20,7 +21,9 @@ import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 `discreteTopology_bianchi` proves discreteness of the integral projective image for a number field
 with one infinite place. `discreteTopology_bianchi_of_isTotallyComplex` specializes this to
-imaginary quadratic fields.
+imaginary quadratic fields. `Gamma0Component.discreteTopology_map_bianchiGLMap` gives
+discreteness for every projective component group over a field with one infinite place.
+
 When `F` has one infinite place, `NumberField.one_le_norm_of_card_infinitePlace_eq_one` shows
 that every nonzero algebraic integer has norm at least one under `ι`. The resulting discrete scalar
 range gives a discrete matrix range by `RingHom.discreteTopology_range_specialLinearGroup_map`,
@@ -70,5 +73,33 @@ theorem discreteTopology_bianchi_of_isTotallyComplex {F : Type*} [Field F] [Numb
     rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
       IsTotallyComplex.nrRealPlaces_eq_zero,
       InfinitePlace.nrComplexPlaces_eq_one_of_finrank_eq_two hF])
+
+namespace Gamma0Component
+
+open scoped nonZeroDivisors
+
+variable {K : Type*} [Field K] [NumberField K] (ι : K →+* ℂ)
+
+/-- With one infinite place the projective component group is discrete, also when the
+level or fractional ideal vanishes. -/
+theorem discreteTopology_map_bianchiGLMap (hK : Fintype.card (InfinitePlace K) = 1)
+    (𝔫 : Ideal (𝓞 K)) (𝔞 : FractionalIdeal (𝓞 K)⁰ K) :
+    DiscreteTopology ((Gamma0Component 𝔫 𝔞).map (bianchiGLMap ι)) := by
+  have full (𝔟 : FractionalIdeal (𝓞 K)⁰ K) (h𝔟 : 𝔟 ≠ 0) :
+      DiscreteTopology ((Gamma0Component ⊤ 𝔟).map (bianchiGLMap ι)) :=
+    (commensurable_map_bianchiGLMap_bianchi ι top_ne_bot h𝔟).discreteTopology_iff.mpr
+      (discreteTopology_bianchi ι hK)
+  by_cases h𝔞 : 𝔞 = 0
+  · -- Both off-diagonal entries vanish, so the integral group suffices.
+    subst 𝔞
+    refine DiscreteTopology.of_subset (full 1 one_ne_zero) (Subgroup.map_mono ?_)
+    intro γ hγ
+    obtain ⟨ha, hd, hb, hc, hdet⟩ := mem_iff.mp hγ
+    simp only [_root_.inv_zero, zero_mul, FractionalIdeal.mem_zero_iff] at hb hc
+    exact mem_iff.mpr ⟨ha, hd, by simp [hb], by simp [hc], hdet⟩
+  exact DiscreteTopology.of_subset (full 𝔞 h𝔞)
+    (Subgroup.map_mono (Gamma0Component_mono_left 𝔞 le_top))
+
+end Gamma0Component
 
 end TauCeti

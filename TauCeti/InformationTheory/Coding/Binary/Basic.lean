@@ -21,6 +21,7 @@ a binary linear code whose weights are all divisible by four is self-orthogonal,
 in a binary additive code of minimum nonzero weight at least `d` coincide whenever they share
 enough nonzero coordinates (`TauCeti.eq_of_mem_of_hammingNorm_add_lt`).
 
+Every nonzero word of an even code has weight at least two.
 An even code is characterized by membership of the all-ones word in its dual. In particular,
 a binary self-dual code is even and contains the all-ones word. These facts supply the elementary
 parity constraints used in the study of doubly-even self-dual codes.
@@ -147,6 +148,11 @@ variable {C D : LinearCode (ZMod 2) ι}
 /-- Evenness can be checked word by word. -/
 theorem isEven_iff : IsEven C ↔ ∀ x ∈ C, Even (hammingNorm x) :=
   Iff.rfl
+
+/-- Every nonzero word of an even binary code has Hamming weight at least two. -/
+theorem IsEven.two_le_hammingNorm (hC : IsEven C) {x : ι → ZMod 2} (hx : x ∈ C) (hx0 : x ≠ 0) :
+    2 ≤ hammingNorm x :=
+  Nat.le_of_dvd (hammingNorm_pos_iff.mpr hx0) (even_iff_two_dvd.mp (isEven_iff.mp hC x hx))
 
 /-- Double evenness can be checked by divisibility of the weight of each word by four. -/
 theorem isDoublyEven_iff : IsDoublyEven C ↔ ∀ x ∈ C, 4 ∣ hammingNorm x :=

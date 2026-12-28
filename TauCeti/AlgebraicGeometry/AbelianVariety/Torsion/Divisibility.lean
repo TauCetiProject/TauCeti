@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Divisibility
 import TauCeti.GroupTheory.Divisible.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -60,7 +59,6 @@ theorem exists_pow_eq_of_natCast_ne_zero [IsSepClosed K] {n : ℕ} (hn : (n : K)
     (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) : ∃ y, y ^ n = x := by
   -- `[n]` is a surjective étale isogeny, so geometric points are `n`-divisible.
   have hn' : ((n : ℤ) : K) ≠ 0 := by rwa [Int.cast_natCast]
-  have := (isIsogeny_mulBy_of_ne_zero A hn').surjective
   have := etale_mulBy_of_intCast_ne_zero A hn'
   -- The unit of `Over (Spec K)` is `Spec K` over itself, viewed as a `K`-algebra over `K`.
   let e : 𝟙_ (Over (Spec (.of K))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K K))) :=

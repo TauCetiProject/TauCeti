@@ -29,7 +29,8 @@ space, nor that the dynamic unipotent subgroup is the unipotent radical.
 A cocharacter factors through its own dynamic parabolic (`BialgHom.parabolicCocharacter`).
 Universal conjugation is natural in the group
 (`BialgHom.coeff_conjugationAlgHom_map`) and fixes characters
-(`BialgHom.conjugationAlgHom_groupLike`).
+(`BialgHom.conjugationAlgHom_groupLike`). For a commutative group the dynamic parabolic of every
+cocharacter is the whole group (`BialgHom.parabolicDefiningHopfIdeal_eq_bot`).
 
 ## References
 
@@ -91,6 +92,15 @@ conjugation. -/
 theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) (h : H) :
     conjugationCoeff l j h = (conjugationAlgHom l h).coeff j :=
   LaurentPolynomial.lcoeff_apply R j _
+
+/-- For a point `g` of the dynamic parabolic, the coefficients of the extension of `l(t) g l(t)⁻¹`
+over the origin are the values at `g` of the coefficients of universal conjugation. -/
+@[simp]
+theorem coeff_extend {l : H →ₐc[R] LaurentPolynomial R} (g : parabolic A l) (h : H) (n : ℕ) :
+    ((extend A l g).ofConv h).coeff n = g.val.ofConv (conjugationCoeff l n h) := by
+  rw [conjugationCoeff_apply, ← coeff_conjugate, ← ofPolyPoint_extend, ofPolyPoint_apply,
+    ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg,
+    LaurentPolynomial.coeff_toLaurent_natCast]
 
 /-- **The coefficients of universal conjugation are weight vectors.** Conjugating the `n`-th
 coefficient of `h` produces only the monomial of degree `n`, whose coefficient is that same
@@ -278,5 +288,15 @@ theorem parabolic_eq_top_of_parabolicDefiningHopfIdeal_eq_bot
     parabolic A l = ⊤ := by
   rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal, hl,
     CommHopfAlgCat.quotientPointsSubgroup_bot]
+
+/-- For a commutative affine group the dynamic parabolic attached to any cocharacter is the whole
+group, as a closed subgroup scheme. -/
+theorem parabolicDefiningHopfIdeal_eq_bot [Coalgebra.IsCocomm R H]
+    (l : H →ₐc[R] LaurentPolynomial R) : parabolicDefiningHopfIdeal l = ⊥ := by
+  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq
+    (H := _root_.CommHopfAlgCat.of R H) fun A ↦ ?_
+  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    CommHopfAlgCat.quotientPointsSubgroup_bot]
+  exact parabolic_eq_top
 
 end BialgHom

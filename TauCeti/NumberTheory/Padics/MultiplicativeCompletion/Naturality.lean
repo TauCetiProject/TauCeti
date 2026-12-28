@@ -226,6 +226,14 @@ theorem kummerH1LimitCor_padicKummerMap (hp : (p : K) ≠ 0)
     padicKummerMap_apply_of_eq _ ha.symm, AddEquiv.apply_symm_apply, ofAdd_toAdd,
     kummerCor_kummerMap]
 
+/-- The limit Kummer isomorphism carries the completed norm to corestriction. -/
+theorem kummerH1LimitCor_padicKummerEquiv (hp : (p : K) ≠ 0)
+    (x : Additive ↑(padicCompletionUnits p L)) :
+    kummerH1LimitCor p K L σ
+        (padicKummerEquiv p L (by simpa using (isUnit_iff_ne_zero.mpr hp).map (algebraMap K L)) x) =
+      padicKummerEquiv p K (isUnit_iff_ne_zero.mpr hp) (padicCompletionUnitsNorm p K L x) := by
+  rw [padicKummerEquiv_apply, padicKummerEquiv_apply, kummerH1LimitCor_padicKummerMap p K L σ hp]
+
 /-- Corestriction on the Kummer cohomology limit is p-adic linear. -/
 def kummerH1LimitCorLinear :
     kummerH1Limit p L →ₗ[ℤ_[p]] kummerH1Limit p K where
@@ -249,9 +257,8 @@ theorem padicKummerEquiv_symm_kummerH1LimitCor (hp : (p : K) ≠ 0) (y : kummerH
       padicCompletionUnitsNorm p K L
         ((padicKummerEquiv p L
           (by simpa using (isUnit_iff_ne_zero.mpr hp).map (algebraMap K L))).symm y) := by
-  rw [LinearEquiv.symm_apply_eq, padicKummerEquiv_apply,
-    ← kummerH1LimitCor_padicKummerMap p K L σ hp,
-    ← padicKummerEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.symm_apply_eq, ← kummerH1LimitCor_padicKummerEquiv p K L σ hp,
+    LinearEquiv.apply_symm_apply]
 
 omit [Fact p.Prime] in
 /-- Corestriction after restriction on the Kummer limit is multiplication by the degree,

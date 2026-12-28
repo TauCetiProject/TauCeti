@@ -23,6 +23,8 @@ basis.
   `x`-weight space.
 * `Module.Basis.finrank_diagonalizableGroupWeightSpace_eq_card`: the dimension of the `x`-weight
   space is the number of basis vectors of weight `x`.
+* `Module.Basis.diagonalizableGroupWeightSpace_ne_bot_iff`: the weights are the weights of the
+  basis vectors.
 * `TauCeti.DiagonalizableGroup.exists_basis_mem_weightSpace`: a finite-dimensional comodule has a
   basis of weight vectors.
 
@@ -63,6 +65,20 @@ theorem _root_.Module.Basis.finrank_diagonalizableGroupWeightSpace_eq_card
   rw [weightSpace_eq_comoduleWeightSpace]
   let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict π
   exact b.finrank_comoduleWeightSpace_eq_card wt hb x
+
+/-- **The weights are the weights of the basis vectors.** In a basis of weight vectors, the
+`x`-weight space is nonzero exactly when `x` is the weight of a basis vector. -/
+theorem _root_.Module.Basis.diagonalizableGroupWeightSpace_ne_bot_iff [Nontrivial R] :
+    weightSpace V π x ≠ ⊥ ↔ x ∈ Set.range wt := by
+  rw [b.diagonalizableGroupWeightSpace_eq_span π hb, Submodule.ne_bot_iff]
+  constructor
+  · rintro ⟨v, hv, hv₀⟩
+    by_contra h
+    have hempty : {i | wt i = x} = ∅ := Set.eq_empty_of_forall_notMem fun i hi ↦ h ⟨i, hi⟩
+    rw [hempty, Set.image_empty, Submodule.span_empty] at hv
+    exact hv₀ hv
+  · rintro ⟨i, hi⟩
+    exact ⟨b i, Submodule.subset_span ⟨i, hi, rfl⟩, b.ne_zero i⟩
 
 end Semiring
 

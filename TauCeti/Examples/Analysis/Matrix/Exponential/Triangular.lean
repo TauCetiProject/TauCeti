@@ -81,7 +81,7 @@ private theorem exp_two (a b : ℝ) (x : ℂ) :
   ext i j
   fin_cases i <;> fin_cases j
   · simpa [← Complex.exp_eq_exp_ℂ, Complex.ofReal_exp] using hX.exp_apply_diag 0
-  · have h := hX.exp_apply_eq_dslope_mul_add 0 1 (by decide) fun k _ ↦ by fin_cases k <;> simp
+  · have h := hX.exp_apply_eq_dslope_mul_add 0 1 (by decide) (by simp) (by simp)
     rw [triangularExpRemainder_eq_zero_of_gap_one _ 0 1 _ rfl, add_zero, mul_comm] at h
     simpa using h
   · simpa using hX.exp (by decide : (0 : Fin 2) < 1)

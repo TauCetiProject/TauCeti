@@ -10,8 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+import Mathlib.RingTheory.Nakayama
 
 /-!
 # Reductions of ideals
@@ -57,6 +59,11 @@ of a Noetherian local ring.
 * `Ideal.IsReductionOf.exists_pow_add_eq`: if `J` is a reduction of `I`, then
   `I ^ (n + k) = J ^ k * I ^ n` for some `n` and all `k`.
 * `Ideal.IsReductionOf.trans`: reductions compose.
+* `Ideal.IsReductionOf.exists_fg_le`: every reduction of a finitely generated ideal contains a
+  finitely generated one.
+* `Ideal.IsReductionOf.of_le_sup_mul`: for finitely generated `I` and an ideal `𝔞` in the Jacobson
+  radical (such as the maximal ideal of a local ring), whether an ideal contained in `I` is a
+  reduction of `I` only depends on it modulo `𝔞 * I`.
 * `Ideal.isReductionOf_sup_span_singleton_iff`: `J` is a reduction of `J ⊔ span {r}` if and only
   if `r` is integral over `J`.
 * `Ideal.isReductionOf_sup_span`: if `s` is a finite set contained in `J‾`, then `J` is a
@@ -76,7 +83,7 @@ of a Noetherian local ring.
 
 * I. Swanson and C. Huneke, *Integral Closure of Ideals, Rings, and Modules*, London Math. Soc.
   Lecture Note Ser. 336, Cambridge Univ. Press, 2006: Definition 1.2.1, Proposition 1.1.7,
-  Proposition 1.2.4, Corollary 1.2.5 and Proposition 1.6.2.
+  Proposition 1.2.4, Corollary 1.2.5, Proposition 1.6.2 and Lemma 8.1.8.
 
 ## Related formalizations
 
@@ -155,6 +162,14 @@ theorem IsReductionOf.trans (hK : K.IsReductionOf J) (hJ : J.IsReductionOf I) :
 theorem IsReductionOf.of_le (h : J.IsReductionOf I) (hJK : J ≤ K) (hKI : K ≤ I) :
     K.IsReductionOf I :=
   ⟨hKI, h.2.imp fun _ hn ↦ hn.trans (mul_mono_left hJK)⟩
+
+/-- Every reduction of a finitely generated ideal contains a finitely generated one. -/
+theorem IsReductionOf.exists_fg_le (h : J.IsReductionOf I) (hI : I.FG) :
+    ∃ K ≤ J, K.FG ∧ K.IsReductionOf I := by
+  obtain ⟨n, hn⟩ := h.2
+  rw [mul_comm] at hn
+  obtain ⟨K, hK, hKJ, hle⟩ := Submodule.FG.exists_fg_le_smul (Ideal.FG.pow hI) hn
+  exact ⟨K, hKJ, hK, hKJ.trans h.le, n, by rwa [mul_comm]⟩
 
 /-- Reductions are preserved by ring homomorphisms. -/
 theorem IsReductionOf.map {S : Type*} [CommSemiring S] (f : R →+* S) (h : J.IsReductionOf I) :
@@ -332,6 +347,16 @@ theorem comap_integralClosure_map_of_comap_map_eq {S : Type*} [CommRing S] (f : 
   rw [mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff,
     ← isReductionOf_map_iff_of_comap_map_eq f hf]
   simpa [Ideal.map_sup, Ideal.map_span] using hr
+
+/-- Whether an ideal reduces a finitely generated ideal `I` only depends on it modulo `𝔞 * I`, for
+an ideal `𝔞` contained in the Jacobson radical: if `J` is a reduction of `I`, then so is every
+`K ≤ I` with `J ≤ K ⊔ 𝔞 * I` (Huneke–Swanson, Lemma 8.1.8). -/
+theorem IsReductionOf.of_le_sup_mul {K 𝔞 : Ideal R} (h : J.IsReductionOf I) (hI : I.FG)
+    (h𝔞 : 𝔞 ≤ Ring.jacobson R) (hKI : K ≤ I) (hJK : J ≤ K ⊔ 𝔞 * I) : K.IsReductionOf I := by
+  obtain ⟨n, hn⟩ := h.2
+  refine ⟨hKI, n, Submodule.le_of_le_smul_of_le_jacobson (Ideal.FG.pow hI) h𝔞 ?_⟩
+  calc I ^ (n + 1) ≤ (K ⊔ 𝔞 * I) * I ^ n := hn.trans (mul_mono_left hJK)
+    _ = K * I ^ n ⊔ 𝔞 • I ^ (n + 1) := by rw [sup_mul, mul_assoc, ← pow_succ', smul_eq_mul]
 
 section FaithfullyFlat
 

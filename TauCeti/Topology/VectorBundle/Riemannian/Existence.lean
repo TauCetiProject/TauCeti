@@ -12,7 +12,7 @@ public import Mathlib.Topology.VectorBundle.Riemannian
 
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.VectorBundle.Bilinear
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Existence of continuous Riemannian metrics

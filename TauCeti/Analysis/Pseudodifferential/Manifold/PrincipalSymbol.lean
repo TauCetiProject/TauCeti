@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # The principal symbol of a classical pseudodifferential operator on a manifold
@@ -463,7 +463,7 @@ theorem contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv
     ContDiffAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ ((e.symm.trans e') q.1,
       ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') q.1)) q.2)) p :=
   ((contDiffAt_symm_trans_of_mem_maximalAtlas he he' hz).comp p contDiffAt_fst).prodMk
-    (((contDiffAt_ringInverse_fderiv_symm_trans (m := ∞) (by simp) he he' hz).adjoint.comp p
+    (((contDiffAt_ringInverse_fderiv_symm_trans (m := ∞) (by simp) he he' hz).clm_adjoint.comp p
       contDiffAt_fst).clm_apply contDiffAt_snd)
 
 omit [T2Space M] in
@@ -798,10 +798,7 @@ theorem classicalPrincipalSymbol_zero_covector (x : M) :
 theorem classicalPrincipalSymbol_eq_zero_of_subsingleton [Subsingleton (CoordinateSpace n)] (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m P x ξ = 0 := by
-  -- The tangent space at `x` is `ℝ⁰`.
-  have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    inferInstanceAs (Subsingleton (CoordinateSpace n))
-  rw [show ξ = 0 from ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]]
+  rw [Subsingleton.elim ξ 0]
   exact classicalPrincipalSymbol_zero_covector x
 
 /-- **Homogeneity.** The principal symbol of order `m` is positively homogeneous of degree `m` in

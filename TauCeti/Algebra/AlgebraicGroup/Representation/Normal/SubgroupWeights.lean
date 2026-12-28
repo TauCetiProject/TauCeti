@@ -8,10 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointConjugation
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 
 /-!
 # Weight spaces of a closed subgroup in a representation
@@ -104,12 +105,9 @@ theorem map_comul_matrixCoefficient_of_mem_weightSpace
     TensorProduct.map LinearMap.id (Ideal.Quotient.mkₐ R I.toIdeal).toLinearMap
         (Coalgebra.comul (R := R) (Comodule.matrixCoefficient (C := H) φ m)) =
       Comodule.matrixCoefficient (C := H) φ m ⊗ₜ[R] χ.val := by
-  rw [Comodule.comul_matrixCoefficient]
-  have h := congrArg
-    (TensorProduct.map (Comodule.matrixCoefficientLinear (C := H) φ) LinearMap.id)
-    (mem_weightSpace.mp hm)
-  simpa only [TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id,
-    TensorProduct.map_tmul, LinearMap.id_apply, Comodule.matrixCoefficientLinear_apply] using h
+  rw [mem_weightSpace, ← LinearMap.lTensor_def] at hm
+  rw [← LinearMap.lTensor_def]
+  exact LinearMap.lTensor_comul_matrixCoefficient (LinearMap.mem_semiInvariants.mpr hm) φ
 
 /-- A weight vector of a closed subgroup is detected by the universal point of the subgroup, the
 quotient map `H → H ⧸ I`, even over a nonreduced base ring. -/

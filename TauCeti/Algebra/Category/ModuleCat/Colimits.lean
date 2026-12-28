@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
+import TauCeti.Algebra.DirectSum.Module
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
@@ -388,11 +389,8 @@ theorem shortExact_telescopeShortComplex {c : Cocone F} (hc : IsColimit c) :
       simp only [map_add, ha, hb]
       rfl
   have hsurj : Function.Surjective (toModule R ℕ c.pt fun n ↦ (c.ι.app n).hom) := by
-    rw [← LinearMap.range_eq_top, eq_top_iff,
-      ← TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit hc]
-    refine iSup_le fun n ↦ ?_
-    rintro _ ⟨x, rfl⟩
-    exact ⟨lof R ℕ (fun n ↦ F.obj n) n x, by simp⟩
+    rw [← LinearMap.range_eq_top, DirectSum.range_toModule]
+    exact TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit hc
   refine { exact := (ShortComplex.moduleCat_exact_iff _).2 fun a ha ↦ ?_
            mono_f := (mono_iff_injective _).2 (telescopeDiff_injective F)
            epi_g := (epi_iff_surjective _).2 hsurj }

@@ -13,12 +13,17 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 A morphism factors uniquely through the closed subscheme cut out by an ideal
 sheaf if and only if its kernel contains that ideal (`existsUnique_lift_iff_le_ker`).
 
+For ideal sheaves `I ≤ J` on `X`, restricting functions from `X` to `V(I)` and then to the smaller
+closed subscheme `V(J)` is restricting them to `V(J)` (`subschemeι_app_inclusion_app`).
+
 The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
 (`range_subschemeι_comp`).
 
 Let `f : X ⟶ Y` be a morphism of schemes, and let `I` and `J` be ideal sheaves on `X` and `Y` with
 `J ≤ I.map f`, so that `f` restricts to the morphism `subschemeMap I J f H : V(I) ⟶ V(J)` of
-closed subschemes. This file describes that morphism on sections.
+closed subschemes. When `f` is a closed immersion, for instance an isomorphism, with
+`I.map f = J`, this morphism is an isomorphism (`isIso_subschemeMap_of_map_eq`). This file also
+describes that morphism on sections.
 
 For opens `U ⊆ Y` and `V ⊆ f⁻¹ U`, restricting sections to the closed subschemes commutes with
 the section maps of `f` and of `subschemeMap I J f H` (`subschemeι_app_subschemeMap_appLE`).
@@ -41,6 +46,23 @@ open CategoryTheory Limits
 universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- For `I ≤ J`, the trace on `V(J)` of the open `V(I) ∩ U` of `V(I)` is `V(J) ∩ U`. -/
+@[simp]
+theorem inclusion_preimage_subschemeι_preimage {X : Scheme.{u}} {I J : X.IdealSheafData}
+    (h : I ≤ J) (U : X.Opens) :
+    inclusion h ⁻¹ᵁ I.subschemeι ⁻¹ᵁ U = J.subschemeι ⁻¹ᵁ U := by
+  rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι]
+
+/-- For `I ≤ J`, restricting a function on an open `U` of `X` to `V(I)` and then to the smaller
+closed subscheme `V(J)` is restricting it to `V(J)`. -/
+theorem subschemeι_app_inclusion_app {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I ≤ J)
+    (U : X.Opens) :
+    I.subschemeι.app U ≫ (inclusion h).app (I.subschemeι ⁻¹ᵁ U) =
+      J.subschemeι.appLE U (inclusion h ⁻¹ᵁ I.subschemeι ⁻¹ᵁ U)
+        (inclusion_preimage_subschemeι_preimage h U).le := by
+  rw [← Scheme.Hom.comp_app, Scheme.Hom.app_eq_appLE]
+  simp only [Scheme.Hom.comp_preimage, inclusion_subschemeι]
 
 /-- The maps induced by a morphism commute with inclusions of closed subschemes. -/
 @[reassoc]
@@ -100,6 +122,15 @@ variable {X Y : Scheme.{u}} {I : X.IdealSheafData} {J : Y.IdealSheafData} {f : X
 theorem subschemeMap_apply_subschemeι (h : J ≤ I.map f) (y : I.subscheme) :
     J.subschemeι (subschemeMap I J f h y) = f (I.subschemeι y) := by
   rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply]
+
+/-- **A closed immersion carrying one ideal sheaf onto another induces an isomorphism of closed
+subschemes.** If `f` is a closed immersion, for instance an isomorphism, and `I.map f = J`, then
+`subschemeMap I J f _ : V(I) ⟶ V(J)` is an isomorphism. -/
+theorem isIso_subschemeMap_of_map_eq [IsClosedImmersion f] (h : I.map f = J) :
+    IsIso (subschemeMap I J f h.ge) :=
+  -- Both `V(I) ⟶ X ⟶ Y` and `V(J) ⟶ Y` are closed immersions into `Y` with the same ideal sheaf.
+  IsClosedImmersion.isIso_of_ker_eq _ _ _ (subschemeMap_subschemeι ..)
+    (h.trans (ker_subschemeι _).symm)
 
 /-- The inverse image under `subschemeMap I J f H` of the part of `V(J)` over an open `U` of `Y`
 is the part of `V(I)` over `f⁻¹ U`. -/

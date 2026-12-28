@@ -40,6 +40,8 @@ positive roots is `TauCeti.mapsTo_posRoots_of_forall_mem_support`.
   of `b` to positive roots of `b'`.
 * `RootPairing.Base.existsUnique_map_eq`: **the Weyl group acts simply transitively on the
   bases.**
+* `RootPairing.Base.natCard_height_eq_natCard_height`: the number of roots of a given height does
+  not depend on the base.
 
 ## References
 
@@ -172,5 +174,12 @@ theorem _root_.RootPairing.Base.existsUnique_map_eq (b b' : P.Base) :
   simp only [map_eq_iff_mapsTo_posRoots]
   obtain ⟨w, hw⟩ := b.exists_mapsTo_posRoots b'
   exact ⟨w, hw, fun v hv ↦ eq_of_mapsTo_posRoots hv hw⟩
+
+/-- **The number of roots of height `k` does not depend on the base**, because an element of the
+Weyl group carrying one base to the other preserves heights. -/
+theorem _root_.RootPairing.Base.natCard_height_eq_natCard_height (b b' : P.Base) (k : ℤ) :
+    Nat.card {i // b.height i = k} = Nat.card {i // b'.height i = k} := by
+  obtain ⟨w, rfl, -⟩ := b.existsUnique_map_eq b'
+  exact Nat.card_congr ((w : P.Aut).indexEquiv.subtypeEquiv fun i ↦ by rw [b.height_map])
 
 end TauCeti
