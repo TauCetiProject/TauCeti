@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.SetTheory.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.SetTheory.Forcing.CodedPreorder.Definable
 
 /-!
 # The ground-internal regular completion of a coded preorder
@@ -57,7 +58,9 @@ Only Power Set and the instances of the Separation schema are used from the theo
   `TauCeti.Forcing.CodedPreorder.isCoded_of_forall_mem_iff_realize` for the sets defined by a
   formula in the ground and `TauCeti.Forcing.CodedPreorder.isCoded_of_definable` and
   `TauCeti.Forcing.CodedPreorder.isCoded_setOf_of_definable` for the sets definable over the
-  ground.
+  ground, and `TauCeti.Forcing.CodedPreorder.isCoded_setOf_exists_mem_val` and
+  `TauCeti.Forcing.CodedPreorder.isCoded_setOf_val_subset` for the conditions meeting, or
+  contained in, an element of the ground.
 * `TauCeti.Forcing.CodedPreorder.decodeFamily`: the elements of `RO(P)` decoded from the members
   of a set.
 * `TauCeti.Forcing.CodedPreorder.internalCompletion`: the ground-internal regular completion, as
@@ -223,6 +226,23 @@ theorem isCoded_setOf_of_definable {x y : ZFSet.{u}} {R : ZFSet.{u} → ZFSet.{u
   exact isCoded_of_definable hM (Set.Definable.ofPred_const (L := Language.set)
     (p := fun (v : Fin 1 → M) (X : M) ↦
       ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R X y ⟨_, hc⟩) h₁ (Set.mem_univ ⟨x, hx⟩))
+
+/-- In a transitive model of ZF, for an element `X` of the ground, the conditions that contain some
+element of `X` form a set coded in the ground. -/
+theorem isCoded_setOf_exists_mem_val {X : ZFSet.{u}} (hX : X ∈ M) :
+    P.IsCoded {p | ∃ x ∈ X, x ∈ p.val} := by
+  refine isCoded_of_definable hM ?_
+  convert (P.definable_mem_carrier (0 : Fin 1)).inter (hM.definable_exists_mem hX
+    (p := fun (v : Fin 1 → M) x ↦ x ∈ (v 0 : ZFSet.{u})) (definable_mem _ (Sum.inr ()) (Sum.inl 0)))
+    using 1
+  ext v
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, exists_prop]
+
+/-- In a transitive model of ZF, for an element `g` of the ground, the conditions contained in `g`
+form a set coded in the ground. -/
+theorem isCoded_setOf_val_subset {g : ZFSet.{u}} (hg : g ∈ M) : P.IsCoded {p | p.val ⊆ g} :=
+  isCoded_iff.2 ⟨⟨M ∩ powerset g, hM.inter_powerset_mem hg⟩,
+    Set.ext fun p ↦ by simp [mem_inter, mem_powerset, p.val_mem hM]⟩
 
 /-- In a transitive model of ZF, a set of conditions coded in the ground is coded by a subset of
 the set of conditions. -/
