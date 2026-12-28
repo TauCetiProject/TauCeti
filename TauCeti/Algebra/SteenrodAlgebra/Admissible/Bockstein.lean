@@ -153,7 +153,7 @@ namespace IsAdmissibleBocksteinSequence
 
 /-- The first exponent of an admissible sequence is large enough for its reduced power to raise the
 index of every factor `Qₛ` which crosses it. -/
-theorem sum_map_pow_primitiveIndices_le {x : ℕ × Fin 2} {l : List (ℕ × Fin 2)}
+theorem sum_map_pow_replicate_append_primitiveIndices_le {x : ℕ × Fin 2} {l : List (ℕ × Fin 2)}
     (h : IsAdmissibleBocksteinSequence p (x :: l)) :
     ((List.replicate x.2 0 ++ primitiveIndices l).map (p ^ ·)).sum ≤ x.1 := by
   induction l generalizing x with
@@ -224,8 +224,8 @@ theorem eq_and_eq_of_indices_eq (hp : p ≠ 0) {e e' : Fin 2} {l l' : List (ℕ 
       rw [primitiveIndices_cons, primitiveIndices_cons,
         (List.map_injective_iff.2 (add_left_injective 1)).eq_iff] at h₁
       obtain ⟨hxy, hpr⟩ := eq_and_primitiveIndices_eq h₁
-      have hx := hl.sum_map_pow_primitiveIndices_le
-      have hy := hl'.sum_map_pow_primitiveIndices_le
+      have hx := hl.sum_map_pow_replicate_append_primitiveIndices_le
+      have hy := hl'.sum_map_pow_replicate_append_primitiveIndices_le
       have hc := hl.isChain_reducedPowerIndices
       have hc' := hl'.isChain_reducedPowerIndices
       rw [reducedPowerIndices_cons] at hc hc'
