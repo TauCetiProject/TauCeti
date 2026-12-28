@@ -495,13 +495,9 @@ theorem map_symmetricCongruence_inverseWishartMeasure (n : ℝ) (S : Matrix (Fin
   have hfun : (Matrix.GeneralLinearGroup.symmetricCongruence C) ∘ hermInv =
       hermInv ∘ (Matrix.GeneralLinearGroup.symmetricCongruence D) := by
     funext A
-    have hcongr (E : Matrix.GeneralLinearGroup (Fin p) ℝ)
-        (X : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :
-        E.symmetricCongruence X = Matrix.selfAdjointConjugate ℝ (E : Matrix _ _ ℝ) X := by
-      apply Subtype.ext
-      rw [Matrix.GeneralLinearGroup.coe_symmetricCongruence_apply,
-        Matrix.coe_selfAdjointConjugate_apply, Matrix.conjTranspose_eq_transpose_of_trivial]
-    rw [Function.comp_apply, Function.comp_apply, hcongr, hcongr,
+    rw [Function.comp_apply, Function.comp_apply,
+      Matrix.GeneralLinearGroup.symmetricCongruence_apply_eq_selfAdjointConjugate,
+      Matrix.GeneralLinearGroup.symmetricCongruence_apply_eq_selfAdjointConjugate,
       SelfAdjointMatrix.hermInv_selfAdjointConjugate, hDcoe,
       Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.transpose_nonsing_inv,
       Matrix.nonsing_inv_nonsing_inv M hMdet, Matrix.transpose_transpose]

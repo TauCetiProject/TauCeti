@@ -116,6 +116,9 @@ theorem hasFDerivAt_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin 
   -- identity on self-adjoint matrices.
   set ι : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) →L[ℝ] Matrix (Fin m) (Fin m) 𝕜 :=
     (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)).subtypeL
+  -- `selfAdjointPartL` lands in the additive subgroup `selfAdjoint`. Its subtype and real
+  -- module structure agree definitionally with those of the submodule, so `Subtype.ext`
+  -- reduces `hπ` to the formula for the self-adjoint part.
   set π : Matrix (Fin m) (Fin m) 𝕜 →L[ℝ] selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) :=
     selfAdjointPartL ℝ (Matrix (Fin m) (Fin m) 𝕜)
   have hπ (Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :

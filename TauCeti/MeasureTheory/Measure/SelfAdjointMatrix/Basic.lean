@@ -85,6 +85,8 @@ theorem mem_posCone {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)
 
 /-- The cone of positive definite matrices is open. -/
 theorem isOpen_posCone : IsOpen (posCone 𝕜 m) :=
+  -- The additive subgroup `selfAdjoint` and its real submodule have definitionally equal
+  -- carriers and induced topologies.
   isOpen_setOfPred_posDef_selfAdjoint
 
 /-- The cone of positive definite matrices is measurable. -/

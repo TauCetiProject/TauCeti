@@ -7,9 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
+public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
 import TauCeti.RingTheory.Norm.RCLike
 
 /-!
@@ -52,6 +52,21 @@ namespace Matrix
 open TauCeti (selfAdjointRealEquiv coe_selfAdjointRealEquiv_apply)
 
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
+
+/-- For real square matrices, symmetric congruence agrees with self-adjoint conjugation. -/
+theorem symmetricCongruenceLinearMap_eq_selfAdjointConjugate (M : Matrix (Fin m) (Fin m) ℝ) :
+    symmetricCongruenceLinearMap M = selfAdjointConjugate ℝ M := by
+  refine LinearMap.ext fun X ↦ Subtype.ext ?_
+  rw [coe_symmetricCongruenceLinearMap_apply, coe_selfAdjointConjugate_apply,
+    conjTranspose_eq_transpose_of_trivial]
+
+/-- The congruence automorphism of a real symmetric matrix acts by self-adjoint conjugation. -/
+theorem GeneralLinearGroup.symmetricCongruence_apply_eq_selfAdjointConjugate
+    (C : GeneralLinearGroup (Fin m) ℝ) (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) :
+    C.symmetricCongruence X = selfAdjointConjugate ℝ (C : Matrix _ _ ℝ) X := by
+  change C.symmetricCongruence.toLinearMap X = _
+  rw [GeneralLinearGroup.symmetricCongruence_toLinearMap,
+    symmetricCongruenceLinearMap_eq_selfAdjointConjugate]
 
 /-- **The determinant of the congruence on self-adjoint matrices**, over `ℝ` and `ℂ` at once:
 the real-linear map `X ↦ C * X * Cᴴ` has determinant of absolute value
