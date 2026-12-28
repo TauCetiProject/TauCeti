@@ -155,13 +155,15 @@ affine. -/
 instance isAffineHom_representedQuotientProjection_left :
     IsAffineHom (representedQuotientProjection H I e).left :=
   letI := representedQuotientTorsorModObj H I e
-  GroupScheme.isAffineHom_of_isTorsor (isTorsor_representedQuotientProjection H I e le_rfl)
+  GroupScheme.isAffineHom_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_representedQuotientProjection H I e le_rfl)
 
 /-- The projection onto the represented quotient by a flat closed subgroup is flat. -/
 instance flat_representedQuotientProjection_left [Flat (quotientSpec H I).X.hom] :
     Flat (representedQuotientProjection H I e).left :=
   letI := representedQuotientTorsorModObj H I e
-  GroupScheme.flat_of_isTorsor (isTorsor_representedQuotientProjection H I e le_rfl)
+  GroupScheme.flat_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_representedQuotientProjection H I e le_rfl)
 
 /-- The projection onto the represented quotient by a closed subgroup locally of finite presentation
 is locally of finite presentation. -/
@@ -169,14 +171,15 @@ instance locallyOfFinitePresentation_representedQuotientProjection_left
     [LocallyOfFinitePresentation (quotientSpec H I).X.hom] :
     LocallyOfFinitePresentation (representedQuotientProjection H I e).left :=
   letI := representedQuotientTorsorModObj H I e
-  GroupScheme.locallyOfFinitePresentation_of_isTorsor
+  GroupScheme.locallyOfFinitePresentation_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
     (isTorsor_representedQuotientProjection H I e le_rfl)
 
 /-- The projection onto the represented quotient by a smooth closed subgroup is smooth. -/
 instance smooth_representedQuotientProjection_left [Smooth (quotientSpec H I).X.hom] :
     Smooth (representedQuotientProjection H I e).left :=
   letI := representedQuotientTorsorModObj H I e
-  GroupScheme.smooth_of_isTorsor (isTorsor_representedQuotientProjection H I e le_rfl)
+  GroupScheme.smooth_of_isTorsor Scheme.fppfTopology_le_fpqcTopology
+    (isTorsor_representedQuotientProjection H I e le_rfl)
 
 end
 

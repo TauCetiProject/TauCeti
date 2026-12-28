@@ -271,6 +271,16 @@ theorem corepresentableByRelatorQuotient_homEquiv_apply {X : CommAlgCat.{v} k}
   exact (CrossedCocycle.comap_apply z f δ).symm.trans <|
     congrArg (fun y : CrossedCocycle ((φ X).comp f) ↦ y δ) ((Equiv.eq_symm_apply _).1 h).symm
 
+/-- Restriction along `f`, as a morphism of the corepresenting objects, is the quotient map. -/
+@[simp]
+theorem comapHom_corepresentableByRelatorQuotient :
+    comapHom E (corepresentableByRelatorQuotient P φ hφ e hf E hrels) f (fun _ ↦ rfl) =
+      CommAlgCat.quotientMk (relatorIdeal P _ _ e E rels) := by
+  refine E.homEquiv.injective (CrossedCocycle.ext fun δ ↦ ?_)
+  refine (homEquiv_comapHom_apply E _ f _ δ).trans ?_
+  refine (corepresentableByRelatorQuotient_homEquiv_apply P φ hφ e hf E hrels (𝟙 _) δ).trans ?_
+  rw [Category.comp_id]
+
 end Corepresentable
 
 section Finiteness

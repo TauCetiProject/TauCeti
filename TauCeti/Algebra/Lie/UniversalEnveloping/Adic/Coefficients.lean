@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.AdicCompletion.Filtered
 public import TauCeti.RingTheory.AdicCompletion.Orthonormalizable
 
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.FreeModule.LinearOrder
 
 /-!
 # PBW series in the integral completed enveloping algebra
@@ -165,10 +166,8 @@ that is free as an `R`-module is orthonormalizable: it is the completion of the 
 the PBW monomials. No completeness of `R` is needed. -/
 theorem isOrthonormalizable_envelopingAdicCompletion (hI : I.FG) [Module.Free R L] :
     TauCeti.IsOrthonormalizable I (I.envelopingAdicCompletion L) := by
-  let : LinearOrder (Module.Free.ChooseBasisIndex R L) :=
-    IsWellOrder.linearOrder WellOrderingRel
-  let : Module.Free R (UniversalEnvelopingAlgebra R L) :=
-    Module.Free.of_basis (Module.Free.chooseBasis R L).pbwBasis
+  obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
+  let : Module.Free R (UniversalEnvelopingAlgebra R L) := .of_basis b.pbwBasis
   have := TauCeti.IsOrthonormalizable.adicCompletion (M := UniversalEnvelopingAlgebra R L) hI
   exact .of_linearEquiv I.extendedIdealCompletionEquiv
 

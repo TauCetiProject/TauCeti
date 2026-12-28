@@ -12,10 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Nilpotent
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Adjoint
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Rigidity
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Reductive.JacobsonMorozov
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Points
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Conjugacy
 import TauCeti.Algebra.Lie.Sl2.Equivariant
@@ -76,7 +74,6 @@ equivariant Jacobson–Morozov theorem provides an `sl₂` triple `(h, N, f)` wi
 public section
 
 open CategoryTheory LieAlgebra TauCeti.Cocharacter WithConv
-open scoped MatrixGroups
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -88,62 +85,22 @@ section CommRing
 
 variable {W : Type*} [Monoid W] {k : Type u} [CommRing k] {H : CommHopfAlgCat.{u} k}
 
-/-- The image of `s ∈ SL₂(k)` acts on the image of `sl₂` by conjugation of matrices. -/
-theorem adjointRepresentation_sl2Points_differential (ψ : ArthurHom W H) (s : SL(2, k))
-    {A B : SpecialLinear.sl (Fin 2) k}
-    (h : (s : Matrix (Fin 2) (Fin 2) k) * A.val * (s⁻¹ : SL(2, k)) = B.val) :
-    Derivation.adjointRepresentation k H k (ψ.sl2Points s) (ψ.differential A) =
-      ψ.differential B := by
-  rw [Derivation.adjointRepresentation_apply, sl2Points_apply, differential_apply,
-    differential_apply, Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
-    ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, ← derivationComp_adDerivation]
-  congr 1
-  apply EquivLike.injective (SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2)
-  apply Subtype.ext
-  rw [LieEquiv.apply_symm_apply, SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_adDerivation_coe, ← SpecialLinear.tangentLieEquivSl_apply,
-    LieEquiv.apply_symm_apply, ← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
-    SpecialLinear.counitPointsMulEquiv_pointInCounitAlgebra, MulEquiv.apply_symm_apply, h]
-
-/-- The cocharacter of an Arthur homomorphism acts on its nilpotent element with weight two. -/
-theorem adjointRepresentation_pointsHom_cocharacter_nilpotent (ψ : ArthurHom W H) (u : kˣ) :
-    Derivation.adjointRepresentation k H k (pointsHom k ψ.cocharacter u) ψ.nilpotent =
-      ((u ^ 2 : kˣ) : k) • ψ.nilpotent := by
-  rw [pointsHom_cocharacter, nilpotent_def, ← _root_.map_smul]
-  refine ψ.adjointRepresentation_sl2Points_differential _ ?_
-  rw [Matrix.SpecialLinearGroup.diag2nUnit_inv, Matrix.SpecialLinearGroup.diag2nUnit_coe,
-    Matrix.SpecialLinearGroup.diag2nUnit_coe]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, pow_two]
-
-/-- The cocharacter of an Arthur homomorphism fixes its neutral element. -/
-theorem adjointRepresentation_pointsHom_cocharacter_neutral (ψ : ArthurHom W H) (u : kˣ) :
-    Derivation.adjointRepresentation k H k (pointsHom k ψ.cocharacter u) ψ.neutral =
-      ψ.neutral := by
-  rw [pointsHom_cocharacter, neutral_def]
-  refine ψ.adjointRepresentation_sl2Points_differential _ ?_
-  rw [Matrix.SpecialLinearGroup.diag2nUnit_inv, Matrix.SpecialLinearGroup.diag2nUnit_coe,
-    Matrix.SpecialLinearGroup.diag2nUnit_coe]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-
 /-- **The Weil–Deligne relation.** The Langlands homomorphism of an Arthur homomorphism scales its
 nilpotent element: `Ad(ψ(w, diag(χ w, (χ w)⁻¹))) N_ψ = (χ w) ^ 2 • N_ψ`. -/
 theorem adjointRepresentation_langlandsHom_nilpotent (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
     Derivation.adjointRepresentation k H k (ψ.langlandsHom χ w) ψ.nilpotent =
       ((χ w ^ 2 : kˣ) : k) • ψ.nilpotent := by
-  rw [langlandsHom_apply, map_mul, mul_apply_eq_comp,
-    adjointRepresentation_pointsHom_cocharacter_nilpotent, _root_.map_smul,
-    Derivation.adjointRepresentation_apply, ← Derivation.adDerivationLieEquiv_apply,
-    adDerivationLieEquiv_weil_nilpotent]
+  rw [langlandsHom_apply, map_mul, mul_apply_eq_comp]
+  simp only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra]
+  rw [adDerivationLieEquiv_pointsHom_cocharacter_nilpotent, _root_.map_smul,
+    adDerivationLieEquiv_weil_nilpotent, Units.val_pow_eq_pow_val]
 
 /-- The Langlands homomorphism of an Arthur homomorphism fixes its neutral element. -/
 theorem adjointRepresentation_langlandsHom_neutral (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
     Derivation.adjointRepresentation k H k (ψ.langlandsHom χ w) ψ.neutral = ψ.neutral := by
-  rw [langlandsHom_apply, map_mul, mul_apply_eq_comp,
-    adjointRepresentation_pointsHom_cocharacter_neutral,
-    Derivation.adjointRepresentation_apply, ← Derivation.adDerivationLieEquiv_apply,
-    adDerivationLieEquiv_weil_neutral]
+  rw [langlandsHom_apply, map_mul, mul_apply_eq_comp]
+  simp only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra]
+  rw [adDerivationLieEquiv_pointsHom_cocharacter_neutral, adDerivationLieEquiv_weil_neutral]
 
 /-- The left-invariant derivation of the nilpotent element is locally nilpotent. -/
 theorem exists_iterate_leftInvariantDerivation_nilpotent_eq_zero {k : Type u} [Field k]
@@ -163,7 +120,7 @@ variable {W : Type*} [Monoid W] {k : Type u} [Field k] [CharZero k] {H : CommHop
 /-- In characteristic zero the neutral element determines the cocharacter. -/
 theorem cocharacter_eq_of_neutral_eq {W' : Type*} [Monoid W'] {ψ : ArthurHom W H}
     {ψ' : ArthurHom W' H} (h : ψ.neutral = ψ'.neutral) : ψ.cocharacter = ψ'.cocharacter :=
-  BialgHom.eq_of_derivationComp_eq fun d ↦ by
+  BialgHom.eq_of_derivationComp_eq <| by
     rw [derivationComp_cocharacter, derivationComp_cocharacter, h]
 
 /-- In characteristic zero, an Arthur homomorphism is determined by its Langlands homomorphism, its
@@ -244,9 +201,10 @@ private theorem adjointRepresentation_pointsHom_cocharacter_inv (t : IsSl2Triple
   have hc : ψ.cocharacter = t.cocharacter := cocharacter_ofSl2Triple ..
   have hh : ψ.neutral = h := neutral_ofSl2Triple ..
   have he : ψ.nilpotent = e := nilpotent_ofSl2Triple ..
-  rw [← map_inv, ← hc, ← hh, ← he, ← inv_pow]
-  exact ⟨ψ.adjointRepresentation_pointsHom_cocharacter_neutral _,
-    ψ.adjointRepresentation_pointsHom_cocharacter_nilpotent _⟩
+  rw [← map_inv, ← hc, ← hh, ← he, ← inv_pow, Units.val_pow_eq_pow_val]
+  simp only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra]
+  exact ⟨ψ.adDerivationLieEquiv_pointsHom_cocharacter_neutral _,
+    ψ.adDerivationLieEquiv_pointsHom_cocharacter_nilpotent _⟩
 
 variable {ρ : W →* WithConv (H →ₐ[k] k)}
 
@@ -258,13 +216,9 @@ theorem existsUnique_langlandsHom_eq_of_isSl2Triple (t : IsSl2Triple h e f)
     (hh : ∀ w, Derivation.adjointRepresentation k H k (ρ w) h = h)
     (he : ∀ w, Derivation.adjointRepresentation k H k (ρ w) e = ((χ w ^ 2 : kˣ) : k) • e) :
     ∃! ψ : ArthurHom W H, ψ.langlandsHom χ = ρ ∧ ψ.neutral = h ∧ ψ.nilpotent = e := by
-  have hcomm (w : W) (u : kˣ) : Commute (ρ w) (pointsHom k t.cocharacter u) := by
-    have h1 : t.cocharacter.conjCocharacter (ρ w) = t.cocharacter :=
-      BialgHom.conjCocharacter_eq_self_iff_forall_adjointRepresentation.2 fun d ↦ by
-        rw [t.derivationComp_cocharacter, _root_.map_smul, hh]
-    have h2 := BialgHom.pointsHom_conjCocharacter (A := k) t.cocharacter (ρ w) u
-    rw [h1, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h2
-    exact (eq_mul_inv_iff_mul_eq.1 h2).symm
+  have hcomm (w : W) (u : kˣ) : Commute (ρ w) (pointsHom k t.cocharacter u) :=
+    t.commute_pointsHom_cocharacter
+      (by rw [← Derivation.adjointRepresentation_apply, hh]) u
   let φ : W →* WithConv (H →ₐ[k] k) :=
     (ρ.noncommCoprod (pointsHom k t.cocharacter) hcomm).comp ((MonoidHom.id W).prod χ⁻¹)
   have hφ (w : W) : φ w = ρ w * (pointsHom k t.cocharacter (χ w))⁻¹ := by

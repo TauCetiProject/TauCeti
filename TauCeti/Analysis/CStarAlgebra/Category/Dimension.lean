@@ -143,6 +143,11 @@ theorem TauCeti.one_le_intrinsicDimension [HasRightDual X] (hX : ¬IsZero X) :
   (le_intrinsicDimension_iff 1).2 fun _ _ ↦
     CStarCategory.one_le_norm_coevaluation_mul_norm_evaluation hX
 
+/-- The intrinsic dimension of a nonzero object with a right dual is positive. -/
+theorem TauCeti.intrinsicDimension_pos [HasRightDual X] (hX : ¬IsZero X) :
+    0 < intrinsicDimension X :=
+  zero_lt_one.trans_le (one_le_intrinsicDimension hX)
+
 omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] in
 /-- Zero objects have intrinsic dimension zero. -/
 theorem TauCeti.intrinsicDimension_eq_zero_of_isZero (hX : IsZero X) :

@@ -47,6 +47,9 @@ geometric Frobenius lift, `(r, N)` is pure of weight `c` (Deligne, *La conjectur
   about the centre and form unbroken strings with step two.
 * `Module.End.IsMonodromyGrading.eq_of_isMonodromyGrading`: a grading of a nonzero space has at most
   one centre, even for two different endomorphisms.
+* `Module.End.IsMonodromyGrading.eq_of_le_iSup_inf`: two monodromy gradings of the same
+  endomorphism with the same centre are equal if the pieces of one are sums of their intersections
+  with the pieces of the other.
 
 ## References
 
@@ -208,5 +211,28 @@ theorem IsMonodromyGrading.eq_of_isMonodromyGrading [Module.Finite R V] [Nontriv
     {N' : Module.End R V} {c' : ℤ} (h : N.IsMonodromyGrading c G)
     (h' : N'.IsMonodromyGrading c' G) : c = c' :=
   (h'.le_of_isMonodromyGrading h).antisymm (h.le_of_isMonodromyGrading h')
+
+/-- **Uniqueness of a compatible monodromy grading.** Two monodromy gradings `G` and `G'` of the
+same endomorphism, with the same centre, are equal if every piece of `G'` is the sum of its
+intersections with the pieces of `G`. In general, monodromy gradings with the same centre determine
+the same filtration, but they need not be equal. -/
+theorem IsMonodromyGrading.eq_of_le_iSup_inf [Module.Finite R V] (h : N.IsMonodromyGrading c G)
+    {G' : ℤ → Submodule R V} (h' : N.IsMonodromyGrading c G')
+    (hle : ∀ j, G' j ≤ ⨆ k, G' j ⊓ G k) : G' = G := by
+  have hF (a : ℤ) : ⨆ k ≤ a, G k = ⨆ k ≤ a, G' k := by
+    simpa using (h.monodromyFiltration_eq_biSup_le (a - c)).symm.trans
+      (h'.monodromyFiltration_eq_biSup_le (a - c))
+  -- For `k < j` the piece `k` of one grading lies in the filtration step `k` of the other, which
+  -- does not meet the piece `j` of the latter.
+  have hdisj {A B : ℤ → Submodule R V} (hA : iSupIndep A) (hAB : ∀ a, ⨆ k ≤ a, A k = ⨆ k ≤ a, B k)
+      {j k : ℤ} (hkj : k < j) : Disjoint (A j) (B k) :=
+    (hA.disjoint_biSup (y := Set.Iic k) (by simpa using hkj)).mono_right
+      ((le_iSup₂ (f := fun i (_ : i ≤ k) ↦ B i) k le_rfl).trans (hAB k).ge)
+  refine (h.isInternal.submodule_iSupIndep.le_iff_eq_of_iSup_eq_top
+    h'.isInternal.submodule_iSup_eq_top).1 fun j ↦ (hle j).trans (iSup_le fun k ↦ ?_)
+  rcases lt_trichotomy k j with hkj | rfl | hjk
+  · exact (hdisj h'.isInternal.submodule_iSupIndep (fun a ↦ (hF a).symm) hkj).le_bot.trans bot_le
+  · exact inf_le_right
+  · exact (hdisj h.isInternal.submodule_iSupIndep hF hjk).symm.le_bot.trans bot_le
 
 end Module.End
