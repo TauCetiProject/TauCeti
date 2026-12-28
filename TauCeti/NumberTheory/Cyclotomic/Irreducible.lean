@@ -40,8 +40,7 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   has no primitive `p ^ (a + 1)`-th root of unity, then `k ≤ a`.
 * `IsCyclotomicExtension.isSquare_neg_one`: `-1` is a square in a fourth cyclotomic extension.
 * `IsCyclotomicExtension.finrank_eq_one_iff_exists_isPrimitiveRoot`: an `n`-th cyclotomic
-  extension of `F`, for `n ≠ 0`, has degree `1` if and only if `F` contains a primitive `n`-th root
-  of unity.
+  extension of `F` has degree `1` if and only if `F` contains a primitive `n`-th root of unity.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
   field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`, where
   `a ≥ 1`, and `a ≥ 2` if `p = 2`.
@@ -167,11 +166,15 @@ theorem two_le_of_forall_not_isPrimitiveRoot (A : Type*) {B : Type*} [CommRing A
   have : IsCyclotomicExtension {2 ^ 2} A B := by rwa [show 2 ^ 2 = 4 by norm_num]
   exact le_of_forall_not_isPrimitiveRoot A hmax
 
-/-- An `n`-th cyclotomic extension of `F`, for `n ≠ 0`, has degree `1` exactly when `F` contains a
-primitive `n`-th root of unity. -/
-theorem finrank_eq_one_iff_exists_isPrimitiveRoot {n : ℕ} [NeZero n] (F E : Type*) [Field F]
+/-- An `n`-th cyclotomic extension of `F` has degree `1` exactly when `F` contains a primitive `n`-th
+root of unity. For `n = 0` both statements hold, as `0` is a primitive `0`-th root of unity. -/
+theorem finrank_eq_one_iff_exists_isPrimitiveRoot {n : ℕ} (F E : Type*) [Field F]
     [Field E] [Algebra F E] [IsCyclotomicExtension {n} F E] :
     Module.finrank F E = 1 ↔ ∃ ζ : F, IsPrimitiveRoot ζ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact iff_of_true (Algebra.finrank_eq_one_iff_bijective_algebraMap.2
+      ⟨(algebraMap F E).injective, isCyclotomicExtension_zero_iff.1 ‹_›⟩) ⟨0, .zero⟩
+  have : NeZero n := ⟨hn⟩
   have hζ := zeta_spec n F E
   refine ⟨fun h ↦ ?_, fun ⟨ξ, hξ⟩ ↦ ?_⟩
   · obtain ⟨ξ, hξ⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).2 (zeta n F E)
