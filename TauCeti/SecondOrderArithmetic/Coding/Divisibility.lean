@@ -525,10 +525,9 @@ theorem relPrime_mul_add_one_of_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ s
   rw [hba] at hdb
   have hdmt : dvd d (mul m t) := (dvd_add_right hB hI hda).mp hdb
   have hd0 : d ≠ zero := ne_zero_of_dvd_ne_zero hB hI ha0 hda
-  have hmd : RelPrime m d := (relPrime_iff_common_dvd hB hI).mpr ⟨hm, hd0, fun c hcm hcd => by
-    have hca : dvd c a := dvd_trans hB hI hcd hda
-    have hcmi : dvd c (mul m (add i one)) := dvd_trans hB hI hcm ⟨add i one, rfl⟩
-    exact (dvd_one_iff hB hI).mp ((dvd_add_right hB hI hcmi).mp hca)⟩
+  obtain ⟨q, hq⟩ := hda
+  have hmd : RelPrime m d :=
+    (relPrime_iff_exists_bezout hB hI).mpr ⟨hm, hd0, add i one, q, .inr hq⟩
   have hdm : dvd d m := dvd_trans hB hI (hmd.2.2 t hdmt) htm
   exact eq_one_of_relPrime_of_dvd hB hI hmd hdm (dvd_refl hB hI d)
 
