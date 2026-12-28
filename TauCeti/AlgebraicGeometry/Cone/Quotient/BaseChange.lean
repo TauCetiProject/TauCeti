@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cone.Quotient
-public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Group.BaseChange
+public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Module.BaseChange
 public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient.BaseChange
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
@@ -93,8 +93,7 @@ points of the latter over `T ⟶ Y` are the points of the former over `T ⟶ Y �
 @[implicit_reducible]
 def pullbackAction : AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj F)
     𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) :=
-  AddModObj.ofBijective (AddModObj.map_zero_comp_of_map_add_comp
-      (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F))
+  AddModObj.ofBijective (map_zero_comp_relativeSpecSymmetricAlgebraPullbackFst g F _)
     (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
     (bijective_map_comp_gradedRelativeSpecPullbackFst A g)
 
@@ -105,8 +104,7 @@ lemma isCompatibleAlong_pullbackAction :
     IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
       (gradedRelativeSpecPullbackFst A g) :=
   AddModObj.isCompatibleAlong_ofBijective
-    (AddModObj.map_zero_comp_of_map_add_comp
-      (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F))
+    (map_zero_comp_relativeSpecSymmetricAlgebraPullbackFst g F _)
     (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
     (bijective_map_comp_gradedRelativeSpecPullbackFst A g)
 

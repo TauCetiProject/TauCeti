@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.GradedPullback
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Contraction.BaseChange
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Module
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action.Along
 
 /-!
-# Base change of the group scheme of a symmetric algebra
+# Base change of the module structure of a linear scheme
 
 Let `F` be a quasicoherent sheaf on a scheme `X` and `g : Y ⟶ X` a morphism. The linear scheme
 `𝕍(g^* F) = Spec_Y (Sym (g^* F))` is the base change of `𝕍(F) = Spec_X (Sym F)`. This file proves
@@ -21,6 +22,8 @@ that the projection `𝕍(g^* F) ⟶ 𝕍(F)` is additive on points, for the gro
 
 * `TauCeti.AlgebraicGeometry.map_add_comp_relativeSpecSymmetricAlgebraPullbackFst`: the projection
   `relativeSpecSymmetricAlgebraPullbackFst g F` is additive.
+* `TauCeti.AlgebraicGeometry.map_zero_comp_relativeSpecSymmetricAlgebraPullbackFst`: it maps the
+  zero point to the zero point.
 * `TauCeti.AlgebraicGeometry.map_smul_comp_relativeSpecSymmetricAlgebraPullbackFst`: it is
   equivariant for the contractions.
 
@@ -70,6 +73,15 @@ theorem map_add_comp_relativeSpecSymmetricAlgebraPullbackFst {T : Over Y}
     simp only [Adjunction.homEquiv_unit, Preadditive.comp_add, Functor.map_add,
       Preadditive.add_comp]
   exact key _ _ _ _
+
+/-- The projection `𝕍(g^* F) ⟶ 𝕍(F)` maps the zero point to the zero point. -/
+@[simp]
+lemma map_zero_comp_relativeSpecSymmetricAlgebraPullbackFst (T : Over Y) :
+    (Over.map g).map (0 : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj
+      (op ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback g).obj F))))) ≫
+        relativeSpecSymmetricAlgebraPullbackFst g F = 0 :=
+  TauCeti.CategoryTheory.AddModObj.map_zero_comp_of_map_add_comp
+    (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
 
 open scoped CommRingObj in
 /-- **The contraction of a linear scheme commutes with base change.** The projection
