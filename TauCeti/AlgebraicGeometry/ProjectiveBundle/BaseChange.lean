@@ -49,6 +49,8 @@ affine opens `V ≤ g⁻¹ U` of `X`, where both sides are the section `g^* s / 
   the isomorphism `(P(g^* F) ⟶ P(F))^* 𝒪(m) ≅ 𝒪(m)`.
 * `projectiveBundle.pullbackHom_pullback_universalQuotient`: the base change preserves the
   tautological quotient.
+* `projectiveBundle.quotientOfMap_comp_pullbackHom`: the same on points: the invertible quotient
+  attached to `a : T ⟶ P(g^* F)` followed by `P(g^* F) ⟶ P(F)` is the one attached to `a`.
 
 ## References
 
@@ -428,6 +430,64 @@ theorem pullbackHom_pullback_universalQuotient_comp_pullbackHomTwistingSheafIso_
   simp only [Category.assoc] at h ⊢
   exact (Iso.inv_comp_eq ((Scheme.Modules.pullbackComp m π).app F.obj)).mp
     ((Iso.inv_comp_eq ((Scheme.Modules.pullbackCongr (pullbackHom_projection g F)).app F.obj)).mp h)
+
+/-- **The invertible quotient attached to a point, read in `P(F)`.** Let `a : T ⟶ P(g^* F)` lie over
+`t : T ⟶ X`. The invertible quotient of `(t ≫ g)^* F` attached to `a` followed by
+`P(g^* F) ⟶ P(F)`, read in `a^* 𝒪(1)` through the comparison of twisting sheaves, is the invertible
+quotient of `t^* g^* F` attached to `a`, read through `(t ≫ g)^* F ≅ t^* g^* F`. This is the form
+of `pullbackHom_pullback_universalQuotient` on `T`-points. -/
+@[reassoc]
+theorem quotientOfMap_comp_pullbackHom {T : Scheme.{u}} {t : T ⟶ X}
+    (a : T ⟶ projectiveBundle X ((QuasicoherentSheaf.pullback g).obj F).obj)
+    (ha : a ≫ projection X ((QuasicoherentSheaf.pullback g).obj F).obj = t) :
+    quotientOfMap F (((Category.assoc _ _ _).trans
+        (congrArg (a ≫ ·) (pullbackHom_projection g F))).trans
+          (((Category.assoc _ _ _).symm.trans (congrArg (· ≫ g) ha)))) ≫
+        (Scheme.Modules.pullbackComp a (pullbackHom g F)).inv.app _ ≫
+          (Scheme.Modules.pullback a).map (pullbackHomTwistingSheafHom g F 1) =
+      (Scheme.Modules.pullbackComp t g).inv.app F.obj ≫
+        (Scheme.Modules.pullback t).map ((QuasicoherentSheaf.pullbackCompιIso g).inv.app F) ≫
+          quotientOfMap ((QuasicoherentSheaf.pullback g).obj F) ha := by
+  subst ha
+  -- Read the quotient attached to `a ≫ (P(g^* F) ⟶ P(F))` over `a ≫ (P(g^* F) ⟶ X ⟶ Y)`, where
+  -- `quotientOfMap_comp` computes it from the quotient attached to `P(g^* F) ⟶ P(F)`.
+  have hc := quotientOfMap_congr F (rfl : a ≫ pullbackHom g F = a ≫ pullbackHom g F)
+    ((Category.assoc _ _ _).trans (congrArg (a ≫ ·) (pullbackHom_projection g F)))
+    (((Category.assoc _ _ _).trans
+        (congrArg (a ≫ ·) (pullbackHom_projection g F))).trans
+          (((Category.assoc _ _ _).symm.trans (congrArg (· ≫ g) rfl))))
+  simp only [Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.comp_id] at hc
+  have h1 := quotientOfMap_comp F a (pullbackHom_projection g F)
+  have h2 := pullbackHom_pullback_universalQuotient g F
+  have hc' : quotientOfMap F (((Category.assoc _ _ _).trans
+        (congrArg (a ≫ ·) (pullbackHom_projection g F))).trans
+          (((Category.assoc _ _ _).symm.trans (congrArg (· ≫ g) rfl)))) =
+      (Scheme.Modules.pullbackCongr (Category.assoc _ _ _)).hom.app F.obj ≫ quotientOfMap F
+        ((Category.assoc _ _ _).trans (congrArg (a ≫ ·) (pullbackHom_projection g F))) :=
+    (Iso.hom_inv_id_app_assoc _ _ _).symm.trans (congrArg (_ ≫ ·) hc.symm)
+  simp only [hc', Category.assoc, reassoc_of% h1]
+  -- `P(g^* F) ⟶ P(F)` pulls the tautological quotient of `P(F)` back to that of `P(g^* F)`.
+  simp only [← Functor.map_comp]
+  rw [h2]
+  simp only [Functor.map_comp, quotientOfMap_refl]
+  -- What is left is the associativity and naturality of the pullback comparisons.
+  have hassoc := Scheme.Modules.pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app a
+    (projection X ((QuasicoherentSheaf.pullback g).obj F).obj) g F.obj
+  simp only [reassoc_of% hassoc]
+  have hn := (Scheme.Modules.pullbackComp a
+    (projection X ((QuasicoherentSheaf.pullback g).obj F).obj)).inv.naturality
+    ((QuasicoherentSheaf.pullbackCompιIso g).inv.app F)
+  have hcong : ∀ {f f' : T ⟶ Y} (p : f = f') (h : (Scheme.Modules.pullback f').obj F.obj =
+      (Scheme.Modules.pullback f).obj F.obj) {Z : T.Modules}
+      (k : (Scheme.Modules.pullback f).obj F.obj ⟶ Z),
+      (Scheme.Modules.pullbackCongr p).hom.app F.obj ≫ eqToHom h ≫ k = k := by
+    intro f f' p h Z k
+    subst p
+    simp only [Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, eqToHom_refl, Category.id_comp]
+    exact Category.id_comp k
+  simp only [hcong]
+  exact congrArg (_ ≫ ·) ((reassoc_of% hn) _).symm
 
 end TwistingSheaf
 
