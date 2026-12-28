@@ -43,6 +43,9 @@ field on them.
 * `TauCeti.ConformalSobolev.isFredholm_jetOperator_W1p_two_iff_H1`,
   `TauCeti.ConformalSobolev.index_jetOperator_W1p_two_eq_H1`: a first-order operator is Fredholm on
   one realization of `W^{1,2}_0(U, V)` if and only if it is on the other, with the same index.
+* `TauCeti.ConformalSobolev.finrank_ker_jetOperator_W1p_two_eq_H1`,
+  `TauCeti.ConformalSobolev.surjective_jetOperator_W1p_two_iff_H1`: its kernels on the two
+  realizations have the same dimension, and it is onto on one if and only if it is on the other.
 
 ## References
 
@@ -218,6 +221,34 @@ theorem index_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
       ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).index := by
   have hi := congrArg ContinuousLinearMap.index (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ)
   rwa [ContinuousLinearMap.index_equiv_comp, ContinuousLinearMap.index_comp_equiv] at hi
+
+/-- The kernels of a first-order operator on the two realizations of `W^{1,2}` have the same
+dimension: the isometry `TauCeti.ConformalSobolev.W1p.equivH1` carries one onto the other. -/
+theorem finrank_ker_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
+    Module.finrank ℝ ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).ker =
+      Module.finrank ℝ ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).ker := by
+  refine (LinearEquiv.ofSubmodules (W1p.equivH1 V hρ).toLinearEquiv _ _ ?_).finrank_eq
+  rw [Submodule.map_equiv_eq_comap_symm]
+  ext y
+  have h : sqrtWeightL2Equiv V hρ ((jetOperator 2 (areaMeasure U ρ) M).comp
+      (W1p V U ρ 2).subtypeL ((W1p.equivH1 V hρ).symm y)) =
+        (jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL y := by
+    simpa using DFunLike.congr_fun (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ)
+      ((W1p.equivH1 V hρ).symm y)
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← h, LinearIsometryEquiv.map_eq_zero_iff]
+  rfl
+
+/-- A first-order operator is onto from the closure `TauCeti.ConformalSobolev.W1p` of the
+orthonormal jets if and only if it is onto from the closure `TauCeti.ConformalSobolev.H1` of the
+conformal jets. -/
+theorem surjective_jetOperator_W1p_two_iff_H1 (hρ : IsWeight U ρ) :
+    Function.Surjective ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL) ↔
+      Function.Surjective ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL) := by
+  have h := congrArg DFunLike.coe (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ)
+  rw [coe_comp, coe_comp] at h
+  rw [← EquivLike.comp_surjective _ (sqrtWeightL2Equiv V hρ),
+    ← EquivLike.surjective_comp (W1p.equivH1 V hρ)]
+  exact iff_of_eq (congrArg _ h)
 
 end Fredholm
 

@@ -408,7 +408,7 @@ private theorem sliceDefect_comp_realChart_positive_add_one (ω : SymplecticForm
 
 /-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
 `‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
-private theorem exists_forall_norm_le_of_end {K : Set V} (hK : IsCompact K)
+theorem exists_forall_norm_le_of_end {K : Set V} (hK : IsCompact K)
     {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : Continuous fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJqper : Periodic Jq 1) {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ}
