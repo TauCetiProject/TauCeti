@@ -29,7 +29,7 @@ For an integrable real kernel `k` and an integrable function `f` with values in 
 space, the plain convolution `k ⋆ f` has Fourier transform `𝓕 k • 𝓕 f`, with `k` viewed as complex
 valued (`Real.fourier_convolution_eq`).
 
-Finally, the inverse Fourier image of `L¹` is stable under convolution with integrable functions:
+The inverse Fourier image of `L¹` is stable under convolution with integrable functions:
 for a bounded complex bilinear map `B` and integrable `u` and `v`,
 
 `u ⋆[B] 𝓕⁻ v = 𝓕⁻ (ξ ↦ B (𝓕 u ξ) (v ξ))`
@@ -37,6 +37,12 @@ for a bounded complex bilinear map `B` and integrable `u` and `v`,
 (`Real.convolution_fourierInv_eq`), and the datum on the right is again integrable. This is the
 form in which Fourier multipliers act on inverse Fourier transforms of integrable functions, for
 instance when a frequency cutoff is removed by subtracting a convolution.
+
+For convolution along a direction `e`, the symbol is the Fourier transform of the line kernel
+evaluated at `⟪e, ξ⟫` (`Integrable.fourierInv_smul_fourier_inner`).
+We use Mathlib's `VectorFourier.integral_fourierIntegral_smul_eq_flip` with the pairing
+`(t, ξ) ↦ ⟪t • e, ξ⟫`, as in the Fourier–Stieltjes formula
+`TauCeti.integral_smul_fourierInv_eq`.
 -/
 
 public section
@@ -107,6 +113,35 @@ theorem _root_.MeasureTheory.Integrable.fourierInv_smul_fourier_comp_smul_eq_con
   funext x
   rw [convolution_fourierInv_eq (lsmul ℂ ℂ) (hk.inv_pow_finrank_smul_comp_inv_smul r) hv x]
   simp only [lsmul_apply, TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul k hr]
+
+/-- Convolution along the direction `e` with an integrable line kernel acts by the
+symbol `ξ ↦ 𝓕 k ⟪e, ξ⟫` on inverse transforms of integrable frequency data. -/
+theorem _root_.MeasureTheory.Integrable.fourierInv_smul_fourier_inner
+    {k : ℝ → ℂ} (hk : Integrable k) {g : V → G} (hg : Integrable g) (e x : V) :
+    𝓕⁻ (fun ξ ↦ 𝓕 k ⟪e, ξ⟫ • g ξ) x = ∫ t : ℝ, k t • 𝓕⁻ g (x - t • e) := by
+  by_cases hG : CompleteSpace G
+  swap
+  · simp [Real.fourierInv_eq, integral_of_not_completeSpace hG]
+  let L := (innerₗ V).comp (LinearMap.toSpanSingleton ℝ V e)
+  have hL (t : ℝ) (ξ : V) : L t ξ = t * ⟪e, ξ⟫ := by
+    simp [L]
+  have hc : Continuous (fun z : ℝ × V ↦ L z.1 z.2) := by
+    simp_rw [hL]
+    fun_prop
+  let a := fun ξ ↦ 𝐞 ⟪ξ, x⟫ • g ξ
+  have ha : Integrable a := hg.fourierChar_smul (by fun_prop)
+  have he (t : ℝ) : VectorFourier.fourierIntegral 𝐞 volume L.flip a t =
+      𝓕⁻ g (x - t • e) := by
+    unfold L
+    rw [VectorFourier.fourierIntegral_flip_comp, flip_innerₗ, Real.fourierInv_eq_fourier_neg,
+      neg_sub]
+    exact TauCeti.fourier_fourierChar_smul g x (t • e)
+  simp_rw [← he]
+  refine Eq.trans ?_ (VectorFourier.integral_fourierIntegral_smul_eq_flip
+    Real.continuous_fourierChar hc hk ha)
+  simp only [Real.fourierInv_eq, Real.fourier_real_eq, VectorFourier.fourierIntegral, a, hL,
+    Circle.smul_def]
+  exact integral_congr_ae (.of_forall fun _ ↦ smul_comm _ _ _)
 
 end Bilinear
 

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Fourier.Haar.Grid.PhaseBound
-public import TauCeti.Analysis.Fourier.DirectionalConvolution
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Directional
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
