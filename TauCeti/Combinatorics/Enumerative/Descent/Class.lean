@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.Data.Nat.Choose.Multinomial
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Combinatorics.Enumerative.Eulerian
 import TauCeti.Combinatorics.Enumerative.Inversion
 import TauCeti.GroupTheory.Perm.Parabolic
@@ -33,6 +34,8 @@ composition `(a_1, …, a_k)` of `n`, other than `0` and `n`, then a permutation
 
 ## Main results
 
+* `TauCeti.sum_comp_descentSubset`: a sum over the permutations of `Fin n` of a function
+  `f` of the descent set is `∑_(S ⊆ {1, …, n - 1}) β_n(S) f(S)`.
 * `TauCeti.alphaDescent_eq_sum_betaDescent`, `TauCeti.natCast_betaDescent_eq_sum_alphaDescent`:
   `α_n(S) = ∑_(T ⊆ S) β_n(T)` and `β_n(S) = ∑_(T ⊆ S) (-1)^|S \ T| α_n(T)`.
 * `TauCeti.betaDescent_pos_iff`: `β_n(S)` is positive exactly when `S ⊆ {1, …, n - 1}`.
@@ -83,6 +86,15 @@ theorem alphaDescent_def (n : ℕ) (S : Finset ℕ) :
 theorem betaDescent_def (n : ℕ) (S : Finset ℕ) :
     betaDescent n S = #{σ : Equiv.Perm (Fin n) | descentSubset σ = S} :=
   (rfl)
+
+/-- **Sums over descent sets**: a sum over the permutations of `Fin n` of a quantity `f` that only
+depends on the descent set is the sum of `β_n(S) f(S)` over the subsets `S` of `{1, …, n - 1}`. -/
+theorem sum_comp_descentSubset {M : Type*} [AddCommMonoid M] (n : ℕ) (f : Finset ℕ → M) :
+    ∑ σ : Equiv.Perm (Fin n), f (descentSubset σ) =
+      ∑ S ∈ (Icc 1 (n - 1)).powerset, betaDescent n S • f S := by
+  simp only [betaDescent_def]
+  exact (sum_card_filter_nsmul_eq_sum_comp
+    (fun σ _ ↦ mem_powerset.2 (descentSubset_subset_Icc (σ : Equiv.Perm (Fin n)))) f).symm
 
 /-! ### Inclusion and exclusion -/
 
