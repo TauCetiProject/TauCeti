@@ -29,7 +29,7 @@ the three-term recurrence satisfied by the Fourier coefficients of the Lamé fun
 in the angle `φ = π/2 − am z`, and `H = 2h − ν(ν + 1)k²` is the corresponding spectral parameter
 (DLMF 29.3.9, 29.6.2).
 
-For `ν = 2n` the entry `γ_{n+1}` vanishes, the recurrence terminates, and `M` is the matrix of the
+For `ν = 2n` the entry `γ_{n+1}` vanishes, allowing truncation, and `M` is the matrix of the
 eigenvalue problem of the Lamé polynomials `P(sn²)` of type `u` and order `2n` in the basis
 `½, cos 2φ, …, cos 2nφ`, that is, `½, T₂(sn), …, T_{2n}(sn)` with the Chebyshev polynomials `T`
 (DLMF §29.15(i)). Concretely, for `k ≠ 0` and `k² < 1`:
@@ -128,7 +128,7 @@ theorem lameUMatrix_def (ν k : ℝ) (n : ℕ) :
     lameUMatrix ν k n = jacobiMatrix (lameAlpha ν k) (lameBeta k) (lameGamma ν k) (n + 1) := (rfl)
 
 /-- For `ν = 2n` the coefficient `γ_{n+1}` vanishes, so the recurrence of the Fourier
-coefficients of type `u` terminates at `p = n`. -/
+coefficients of type `u` admits truncation at `p = n`. -/
 @[simp]
 theorem lameGamma_two_mul_add_one (k : ℝ) (n : ℕ) : lameGamma (2 * n) k (n + 1) = 0 := by
   rw [lameGamma_def]
@@ -268,8 +268,8 @@ private theorem lameUSum_apply (n : ℕ) (A : Fin (n + 1) → ℝ) :
 
 private theorem injective_lameUSum (n : ℕ) : Function.Injective (lameUSum n) := by
   intro A B hAB
-  refine lameUSeq.injective_sum_fin_smul
-    (fun i ↦ (IsRegular.of_ne_zero (leadingCoeff_lameUBasis_ne_zero i)).right) (n + 1) ?_
+  refine lameUSeq.injective_sum_fin_smul (n + 1)
+    (fun i _ ↦ (IsRegular.of_ne_zero (leadingCoeff_lameUBasis_ne_zero i)).right) ?_
   simpa only [lameUSeq_apply, lameUSum_apply] using hAB
 
 /-- Every polynomial of degree at most `n` is `½A₀ + Σ_{p=1}^{n} A_{2p} T_p(2ξ − 1)`. -/
@@ -286,7 +286,7 @@ private theorem lameUOperator_lameUSum {ν k : ℝ} {n : ℕ} (hγ : lameGamma �
     lameUOperator ν k (lameUSum n A) = lameUSum n (lameUMatrix ν k n *ᵥ A) := by
   simpa only [lameUSum_apply, lameUMatrix_def] using
     map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul _ _ _ (v := fun j : ℕ ↦ lameUBasis j)
-      (lameUOperator_lameUBasis ν k) hγ A
+      (fun j _ ↦ lameUOperator_lameUBasis ν k j) (by rw [hγ, zero_smul]) A
 
 /-- The value at `ξ = sn²(z)` of `lameUSum n A`, in Chebyshev form (DLMF 29.15.43). -/
 private theorem eval_lameUSum (n : ℕ) (A : Fin (n + 1) → ℝ) (x : ℝ) :
@@ -401,6 +401,26 @@ theorem eval_charpoly_lameUMatrix_eq_zero_iff (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
     congr 1
     ring
 
+/-- A matrix whose roots correspond to Lamé eigenvalues by `H = 2h − shift` has a split
+characteristic polynomial with simple roots when its size equals the eigenvalue count. -/
+theorem exists_strictMono_charpoly_eq_prod_of_isLamePolynomial (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
+    {s c d : Bool} {ν n : ℕ} (hm : 2 * n + lameTypeDegree s c d = ν)
+    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (shift : ℝ)
+    (hroot : ∀ H, (∃ P, IsLamePolynomial ν k ((H + shift) / 2) s c d P) →
+      M.charpoly.eval H = 0) :
+    ∃ e : Fin (n + 1) → ℝ, StrictMono e ∧
+      Set.range e = {h : ℝ | ∃ P, IsLamePolynomial ν k h s c d P} ∧
+      M.charpoly = ∏ m, (X - C (2 * e m - shift)) := by
+  obtain ⟨e, he, hrange⟩ := exists_strictMono_range_eq_setOf_isLamePolynomial hk₀ hk hm
+  refine ⟨e, he, hrange, ?_⟩
+  -- A monic polynomial of degree `n + 1` with `n + 1` distinct roots `H_m` is `∏ (X - H_m)`.
+  refine eq_prod_X_sub_C_of_monic_of_isRoot (Matrix.charpoly_monic _)
+    (by simp [Matrix.charpoly_natDegree_eq_dim])
+    (fun i _ j _ hij ↦ he.injective (by simpa using hij)) fun m _ ↦ ?_
+  apply hroot
+  rw [show (2 * e m - shift + shift) / 2 = e m by ring]
+  exact hrange.subset (Set.mem_range_self m)
+
 /-- **The characteristic polynomial of `M`** (DLMF 29.15.3, 29.15.7): for `k ≠ 0` and `k² < 1`, if
 `e₀ < ⋯ < e_n` are the eigenvalues of the Lamé polynomials of type `u` and order `2n`, then the
 characteristic polynomial of `lameUMatrix (2n) k n` is `∏_{m=0}^{n} (X − H_m)` with
@@ -410,15 +430,8 @@ theorem exists_strictMono_charpoly_lameUMatrix_eq_prod (hk₀ : k ≠ 0) (hk : k
       Set.range e = {h : ℝ | ∃ P, IsLamePolynomial (2 * n) k h false false false P} ∧
       (lameUMatrix (2 * n) k n).charpoly =
         ∏ m, (X - C (2 * e m - 2 * n * (2 * n + 1) * k ^ 2)) := by
-  obtain ⟨e, he, hrange⟩ := exists_strictMono_range_eq_setOf_isLamePolynomial hk₀ hk
-    (s := false) (c := false) (d := false) (n := 2 * n) (m := n) (by simp [lameTypeDegree_def])
-  refine ⟨e, he, hrange, ?_⟩
-  -- A monic polynomial of degree `n + 1` with `n + 1` distinct roots `H_m` is `∏ (X - H_m)`.
-  refine eq_prod_X_sub_C_of_monic_of_isRoot (Matrix.charpoly_monic _)
-    (by simp [Matrix.charpoly_natDegree_eq_dim])
-    (fun i _ j _ hij ↦ he.injective (by simpa using hij)) fun m _ ↦ ?_
-  rw [IsRoot.def, eval_charpoly_lameUMatrix_eq_zero_iff hk₀ hk,
-    show (2 * e m - 2 * n * (2 * n + 1) * k ^ 2 + 2 * n * (2 * n + 1) * k ^ 2) / 2 = e m by ring]
-  exact hrange.subset (Set.mem_range_self m)
+  exact exists_strictMono_charpoly_eq_prod_of_isLamePolynomial hk₀ hk
+    (by simp [lameTypeDegree_def]) _ _
+    (fun H ↦ (eval_charpoly_lameUMatrix_eq_zero_iff hk₀ hk n H).2)
 
 end TauCeti

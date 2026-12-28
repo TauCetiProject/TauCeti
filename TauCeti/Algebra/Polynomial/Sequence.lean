@@ -39,17 +39,17 @@ section Semiring
 
 variable [Semiring R] (S : Polynomial.Sequence R)
 
-/-- Polynomials in a polynomial sequence whose leading coefficients are right-regular are linearly
-independent. -/
-theorem linearIndependent_of_isRightRegular_leadingCoeff
-    [IsRightCancelAdd R] (hCoeff : ∀ i, IsRightRegular (S i).leadingCoeff) :
-    LinearIndependent R S := by
-  refine linearIndependent_iff'ₛ.2 fun s f g => ?_
+/-- On a finite set of indices with right-regular leading coefficients, equal linear
+combinations have equal coefficients at each index in the set. -/
+theorem eqOn_of_sum_smul_eq [IsRightCancelAdd R] (s : Finset ℕ) (f g : ℕ → R)
+    (hCoeff : ∀ i ∈ s, IsRightRegular (S i).leadingCoeff)
+    (hsum : ∑ i ∈ s, f i • S i = ∑ i ∈ s, g i • S i) :
+    ∀ i ∈ s, f i = g i := by
   -- Peel off the largest index: only `S a` contributes to the coefficient of `X ^ a`.
   induction s using Finset.induction_on_max with
   | empty => simp
   | insert a s hlt ih =>
-    intro hsum i hi
+    intro i hi
     have ha : a ∉ s := fun h => (hlt a h).false
     have hzero (c : ℕ → R) : (∑ j ∈ s, c j • S j).coeff a = 0 := by
       rw [finsetSum_coeff]
@@ -57,27 +57,40 @@ theorem linearIndependent_of_isRightRegular_leadingCoeff
         rw [AddMonoidAlgebra.coeff_smul_apply,
           coeff_eq_zero_of_natDegree_lt (by simpa using hlt j hj), smul_zero]
     rw [Finset.sum_insert ha, Finset.sum_insert ha] at hsum
-    have hfg : f a = g a := hCoeff a <| by
+    have hfg : f a = g a := hCoeff a (Finset.mem_insert_self _ _) <| by
       have hcoeff := congrArg (fun p : R[X] ↦ p.coeff a) hsum
       simp only [Polynomial.coeff_add, hzero, add_zero] at hcoeff
       simpa [leadingCoeff] using hcoeff
     rcases Finset.mem_insert.1 hi with rfl | hi
     · exact hfg
     · have := AddCommMagma.IsRightCancelAdd.toIsLeftCancelAdd R
-      refine ih (AddMonoidAlgebra.ext <| Finsupp.ext fun n =>
-        add_left_cancel (a := (g a • S a).coeff n) ?_) i hi
+      refine ih (fun j hj ↦ hCoeff j (Finset.mem_insert_of_mem hj))
+        (AddMonoidAlgebra.ext <| Finsupp.ext fun n =>
+          add_left_cancel (a := (g a • S a).coeff n) ?_) i hi
       simpa only [hfg, Polynomial.coeff_add] using
         congrArg (fun p : R[X] ↦ p.coeff n) hsum
 
-/-- The first `n` polynomials of a polynomial sequence whose leading coefficients are right-regular
+/-- Polynomials in a polynomial sequence whose leading coefficients are right-regular are linearly
+independent. -/
+theorem linearIndependent_of_isRightRegular_leadingCoeff
+    [IsRightCancelAdd R] (hCoeff : ∀ i, IsRightRegular (S i).leadingCoeff) :
+    LinearIndependent R S := by
+  exact linearIndependent_iff'ₛ.2 fun s f g =>
+    S.eqOn_of_sum_smul_eq s f g (fun i _ ↦ hCoeff i)
+
+/-- If the first `n` polynomials have right-regular leading coefficients, they
 are linearly independent: the coefficients `A i` are determined by `∑ i < n, A i • S i`. -/
 theorem injective_sum_fin_smul [IsRightCancelAdd R]
-    (hCoeff : ∀ i, IsRightRegular (S i).leadingCoeff) (n : ℕ) :
+    (n : ℕ) (hCoeff : ∀ i < n, IsRightRegular (S i).leadingCoeff) :
     Function.Injective fun A : Fin n → R ↦ ∑ i, A i • S i := by
-  have hli := (S.linearIndependent_of_isRightRegular_leadingCoeff hCoeff).comp
-    ((↑) : Fin n → ℕ) Fin.val_injective
   intro A B hAB
-  exact hli.fintypeLinearCombination_injective (by simpa [Fintype.linearCombination_apply])
+  let extend (F : Fin n → R) (i : ℕ) := if hi : i < n then F ⟨i, hi⟩ else 0
+  have hsum : ∑ i ∈ Finset.range n, extend A i • S i =
+      ∑ i ∈ Finset.range n, extend B i • S i := by
+    simpa [← Fin.sum_univ_eq_sum_range, extend] using hAB
+  funext i
+  simpa [extend] using S.eqOn_of_sum_smul_eq _ _ _
+    (fun j hj ↦ hCoeff j (Finset.mem_range.mp hj)) hsum i (Finset.mem_range.mpr i.isLt)
 
 end Semiring
 

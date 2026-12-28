@@ -10,20 +10,19 @@ public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 /-!
 # The Jacobi matrix of a tridiagonal linear map
 
-Let `E` be a linear map and `v₀, v₁, v₂, …` vectors with
-`E vⱼ = c_{j+1} v_{j+1} + bⱼ vⱼ + a_{j-1} v_{j-1}` (without the last term for `j = 0`). If
-`c_n = 0`, then `E` maps the span of `v₀, …, v_{n-1}` into itself, and its matrix there is the
-Jacobi matrix `J_n = TauCeti.jacobiMatrix a b c n`: column `j` of `J_n` lists the coordinates of
-`E vⱼ`. This is how the eigenvalue problem of a second-order differential operator with a
-three-term action on a basis of orthogonal polynomials (or of trigonometric functions) becomes the
-eigenvalue problem of a tridiagonal matrix.
+Suppose a linear map `E` satisfies
+`E vⱼ = c_{j+1} v_{j+1} + bⱼ vⱼ + a_{j-1} v_{j-1}` for `j < n` (omit the last term at zero).
+If `c_n • v_n = 0`, the Jacobi matrix `J_n = TauCeti.jacobiMatrix a b c n` satisfies
+`E (∑ᵢ Aᵢ vᵢ) = ∑ᵢ (J_n A)ᵢ vᵢ` for every coefficient vector. Thus the span is invariant.
+When the first `n` vectors are linearly independent, they form a basis of this span, and
+`J_n` represents the restriction of `E` in this basis.
 
 ## Main results
 
-* `TauCeti.sum_jacobiMatrix_apply_smul`: if `c_n = 0`, then
+* `TauCeti.sum_jacobiMatrix_apply_smul`: if `c_n • v_n = 0`, then
   `∑ᵢ (J_n)ᵢⱼ vᵢ = c_{j+1} v_{j+1} + bⱼ vⱼ + a_{j-1} v_{j-1}`.
 * `TauCeti.map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul`: if `E` acts on the `vⱼ` by this
-  three-term rule and `c_n = 0`, then `E (∑ᵢ Aᵢ vᵢ) = ∑ᵢ (J_n A)ᵢ vᵢ`.
+  three-term rule and `c_n • v_n = 0`, then `E (∑ᵢ Aᵢ vᵢ) = ∑ᵢ (J_n A)ᵢ vᵢ`.
 -/
 
 public section
@@ -35,10 +34,10 @@ namespace TauCeti
 
 variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] (a b c : ℕ → R)
 
-/-- **The columns of a Jacobi matrix**: if `c_n = 0`, then for every family `v` of vectors,
+/-- **The columns of a Jacobi matrix**: if `c_n • v_n = 0`, then for every family `v` of vectors,
 `∑ᵢ (J_n)ᵢⱼ vᵢ = c_{j+1} v_{j+1} + bⱼ vⱼ + a_{j-1} v_{j-1}`, without the last term for `j = 0`.
-For `j = n - 1` the first term vanishes, since `c_n = 0`. -/
-theorem sum_jacobiMatrix_apply_smul {n : ℕ} (v : ℕ → M) (hc : c n = 0) (j : Fin n) :
+For `j = n - 1` the first term vanishes, since `c_n • v_n = 0`. -/
+theorem sum_jacobiMatrix_apply_smul {n : ℕ} (v : ℕ → M) (hc : c n • v n = 0) (j : Fin n) :
     ∑ i, jacobiMatrix a b c n i j • v i =
       c (j + 1) • v (j + 1) + b j • v j + if (j : ℕ) = 0 then 0 else a (j - 1) • v (j - 1) := by
   rw [sum_fin_eq_sum_range]
@@ -65,7 +64,7 @@ theorem sum_jacobiMatrix_apply_smul {n : ℕ} (v : ℕ → M) (hc : c n = 0) (j 
   have hc' : (if j + 1 < n then c (j + 1) • v (j + 1) else 0) = c (j + 1) • v (j + 1) := by
     split_ifs with h
     · rfl
-    · rw [show j = n - 1 by omega, Nat.sub_add_cancel (by omega), hc, zero_smul]
+    · rw [show j = n - 1 by omega, Nat.sub_add_cancel (by omega), hc]
   rcases j with _ | j
   · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, sum_const_zero,
       ite_true] at hc' ⊢
@@ -77,14 +76,15 @@ theorem sum_jacobiMatrix_apply_smul {n : ℕ} (v : ℕ → M) (hc : c n = 0) (j 
     abel
 
 /-- **The Jacobi matrix of a tridiagonal linear map**: if
-`E vⱼ = c_{j+1} v_{j+1} + bⱼ vⱼ + a_{j-1} v_{j-1}` for all `j` (without the last term for `j = 0`)
-and `c_n = 0`, then `E (∑ᵢ Aᵢ vᵢ) = ∑ᵢ (J_n A)ᵢ vᵢ` for every `A : Fin n → R`. -/
+`E vⱼ = c_{j+1} v_{j+1} + bⱼ vⱼ + a_{j-1} v_{j-1}` for `j < n` (without the last term for `j = 0`)
+and `c_n • v_n = 0`, then `E (∑ᵢ Aᵢ vᵢ) = ∑ᵢ (J_n A)ᵢ vᵢ` for every `A : Fin n → R`. -/
 theorem map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul {E : M →ₗ[R] M} {v : ℕ → M}
-    (hE : ∀ j, E (v j) =
+    {n : ℕ} (hE : ∀ j < n, E (v j) =
       c (j + 1) • v (j + 1) + b j • v j + if j = 0 then 0 else a (j - 1) • v (j - 1))
-    {n : ℕ} (hc : c n = 0) (A : Fin n → R) :
+    (hc : c n • v n = 0) (A : Fin n → R) :
     E (∑ i, A i • v i) = ∑ i, (jacobiMatrix a b c n *ᵥ A) i • v i := by
-  simp only [map_sum, map_smul, hE, ← sum_jacobiMatrix_apply_smul a b c v hc, Matrix.mulVec,
+  have hcol (j : Fin n) := hE j j.isLt
+  simp only [map_sum, map_smul, hcol, ← sum_jacobiMatrix_apply_smul a b c v hc, Matrix.mulVec,
     dotProduct, sum_smul, smul_sum, smul_smul]
   rw [sum_comm]
   exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by rw [mul_comm]

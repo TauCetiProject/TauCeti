@@ -149,6 +149,10 @@ def lameTypeDegree (s c d : Bool) : ℕ :=
 theorem lameTypeDegree_def (s c d : Bool) :
     lameTypeDegree s c d = s.toNat + c.toNat + d.toNat := (rfl)
 
+/-- The type `(1 − c, c, 0)` has one factor. -/
+theorem lameTypeDegree_not_self_false (c : Bool) : lameTypeDegree (!c) c false = 1 := by
+  cases c <;> simp [lameTypeDegree_def]
+
 /-- The type `scd` has three factors. -/
 @[simp]
 theorem lameTypeDegree_scd : lameTypeDegree true true true = 3 := (rfl)
@@ -553,6 +557,41 @@ theorem isHillSolution_lameTypeFactor_mul_eval_iff {k : ℝ} (hk : k ^ 2 < 1) (�
     rw [hP, sub_self, eval_zero, mul_zero, zero_sub]
     push_cast
     ring
+
+/-- For `k² ≥ 1`, where `sn`, `cn` are the junk values `sin`, `cos`, there is no Lamé polynomial
+of positive order without the factor `dn`: in `ξ = sin²`, the equation would make the polynomial
+`ν(ν + 1)k² ξ P`, of degree `deg P + 1`, a combination of `P` and its derivatives. -/
+theorem not_isLamePolynomial_of_one_le_sq {k : ℝ} (hk : 1 ≤ k ^ 2) {n : ℕ} (hn : n ≠ 0) {h : ℝ}
+    {s c : Bool} {P : ℝ[X]} : ¬IsLamePolynomial n k h s c false P := by
+  intro hP
+  have hsn : jacobiSn k = jacobiSn 0 := by
+    ext z; simp [Real.jacobiSn_def, Real.jacobiAm_of_one_le_sq hk]
+  have hcn : jacobiCn k = jacobiCn 0 := by
+    ext z; simp [Real.jacobiCn_def, Real.jacobiAm_of_one_le_sq hk]
+  have hF : lameTypeFactor k s c false = lameTypeFactor 0 s c false := by
+    ext z; simp [lameTypeFactor_def, hsn, hcn]
+  set E := h • P - lamePolynomialOperator 0 0 s c false P - C (n * (n + 1) * k ^ 2) * (X * P)
+  have hE : E = 0 := by
+    refine eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero (k := 0) (by norm_num)
+      (s := s) (c := c) (d := false) fun z ↦ ?_
+    have h1 :=
+      lame_jacobi_form_eq_lameTypeFactor_mul_eval (k := 0) (by norm_num) 0 h s c false P z
+    have h2 := ((isHillSolution_ofReal_iff h _).1 hP.isHillSolution).2 z
+    simp only [lamePotential_def, hF, hsn] at h1 h2
+    simp only [E, eval_sub, eval_smul, eval_mul, eval_C, eval_X, smul_eq_mul] at h1 ⊢
+    linear_combination h2 - h1
+  have hc := congrArg (fun q : ℝ[X] ↦ q.coeff (P.natDegree + 1)) hE
+  simp only [E, coeff_sub, smul_eq_C_mul, coeff_C_mul, coeff_X_mul, coeff_zero,
+    coeff_succ_lamePolynomialOperator, coeff_natDegree,
+    coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_self _),
+    coeff_eq_zero_of_natDegree_lt (by omega : P.natDegree < P.natDegree + 2)] at hc
+  have : (n : ℝ) * (n + 1) * k ^ 2 * P.leadingCoeff = 0 := by linear_combination -hc
+  simp only [mul_eq_zero, leadingCoeff_eq_zero] at this
+  rcases this with ((h0 | h0) | h0) | h0
+  · exact hn (by exact_mod_cast h0)
+  · linarith [n.cast_nonneg (α := ℝ)]
+  · nlinarith
+  · exact hP.ne_zero h0
 
 /-- For `k² < 1`, `sn^s cn^c dn^d P(sn²)` is a Lamé polynomial of order `n` with eigenvalue `h`
 if and only if `2 deg P + s + c + d = n` and `P` is an eigenvector of
