@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import Mathlib.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Uncurry
-import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Leibniz
+import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 
@@ -340,8 +340,7 @@ theorem delLaplacian_delCodifferential_of_nijenhuis_eq_zero (hJ : J.nijenhuis = 
 section Symbol
 
 open scoped RealInnerProductSpace
-open _root_.ContinuousAlternatingMap (curryLeftFlipL curryLeftFlipL_apply_smul
-  pairedWedge_lsmul_apply_eq_sum)
+open _root_.ContinuousAlternatingMap (curryLeftFlipL pairedWedge_apply_eq_sum)
 
 variable {J}
 
@@ -373,9 +372,10 @@ theorem delBar_funSMulₗ_val
   ext v
   rw [J.delBar_apply_of_eq_smul (ContMDiffMap.ofReal f) (φ := α) (ψ := funSMulₗ f α)
     (fun y ↦ by rw [coe_funSMulₗ, ContMDiffMap.ofReal_apply, Complex.coe_smul]) x v,
-    ← ContinuousLinearMap.lsmul_eq_mul, pairedWedge_lsmul_apply_eq_sum]
-  simp only [delBar_ofReal_apply hJ, complexWedgeCovector_apply_eq_sum, add_apply, smul_apply,
-    sub_apply, Finset.smul_sum, ← Finset.sum_sub_distrib]
+    pairedWedge_apply_eq_sum]
+  simp only [ContinuousLinearMap.mul_apply', delBar_ofReal_apply hJ,
+    complexWedgeCovector_apply_eq_sum, add_apply, smul_apply, sub_apply, Finset.smul_sum,
+    ← Finset.sum_sub_distrib]
   rw [add_comm]
   congr 1
   · rw [ContMDiffMap.ofReal_apply, Complex.real_smul]
@@ -450,87 +450,105 @@ theorem delCodifferential_funSMulₗ_val
 
 variable (J) in
 /-- Exterior multiplication by `∂bar f` at `x`, the commutator `[∂bar, f]`, for an orthogonal `J`:
-`½ (⟪u, ·⟫ - i ⟪J u, ·⟫) ∧ ·` with `u` the gradient of `f` at `x`. -/
+exterior multiplication `TauCeti.complexWedgeLeft` by the `(1,0)`-part `u^(1,0)` of the gradient
+`u` of `f` at `x`, read on forms through `TauCeti.complexAlternatingFormEquiv`. -/
 private def delBarWedge (f : C^∞⟮I, M; ℝ⟯) (j : ℕ) (x : M) :
     (TangentSpace I x [⋀^Fin j]→L[ℝ] ℂ) →ₗ[ℝ] TangentSpace I x [⋀^Fin (j + 1)]→L[ℝ] ℂ :=
-  ((2 : ℂ)⁻¹ • (complexWedgeCovector j (Manifold.mgradient I f x) -
-    Complex.I • complexWedgeCovector j (J x (Manifold.mgradient I f x)))).restrictScalars ℝ
+  ((complexAlternatingFormEquiv _ (j + 1)).toLinearMap ∘ₗ
+    complexWedgeLeft j ((J.almostComplexStructureAt x).holomorphicPart
+      (Manifold.mgradient I f x)) ∘ₗ
+    (complexAlternatingFormEquiv _ j).symm.toLinearMap).restrictScalars ℝ
 
 variable (J) in
-/-- The commutator `[∂bar*, f]` at `x`, for an orthogonal `J`: `-½ (ι_u + i ι_(J u))` with `u` the
-gradient of `f` at `x`. -/
+/-- The commutator `[∂bar*, f]` at `x`, for an orthogonal `J`: minus the contraction
+`TauCeti.complexContraction` by the `(1,0)`-part `u^(1,0)` of the gradient `u` of `f` at `x`, read
+on forms through `TauCeti.complexAlternatingFormEquiv`. -/
 private def delBarContr (f : C^∞⟮I, M; ℝ⟯) (j : ℕ) (x : M) :
     (TangentSpace I x [⋀^Fin (j + 1)]→L[ℝ] ℂ) →ₗ[ℝ] TangentSpace I x [⋀^Fin j]→L[ℝ] ℂ :=
-  -((2 : ℂ)⁻¹ • ((curryLeftFlipL (𝕜 := ℝ) (F := ℂ) (n := j)
-    (Manifold.mgradient I f x)).toLinearMap +
-      Complex.I • (curryLeftFlipL (𝕜 := ℝ) (F := ℂ) (n := j)
-        (J x (Manifold.mgradient I f x))).toLinearMap))
-
-variable (J) in
-/-- The scalar `-½ ⟪u, v⟫ + ½ i ⟪v, J u⟫` of the Koszul identities for the commutators with `∂bar`
-and `∂bar*`, for the gradients `u` of `f` and `v` of `g` at `x`. -/
-private def koszulScalar (f g : C^∞⟮I, M; ℝ⟯) (x : M) : ℂ :=
-  -(2 : ℂ)⁻¹ * ⟪Manifold.mgradient I f x, Manifold.mgradient I g x⟫ +
-    (2 : ℂ)⁻¹ * Complex.I * ⟪Manifold.mgradient I g x, J x (Manifold.mgradient I f x)⟫
+  -((complexAlternatingFormEquiv _ j).toLinearMap ∘ₗ
+    complexContraction j ((J.almostComplexStructureAt x).holomorphicPart
+      (Manifold.mgradient I f x)) ∘ₗ
+    (complexAlternatingFormEquiv _ (j + 1)).symm.toLinearMap).restrictScalars ℝ
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The scalar computation shared by the Koszul identities for the commutators with `∂bar` and
-`∂bar*`. If the terms `P a b`, built from the interior product `ι_a` and exterior multiplication
-`ε_b`, satisfy the anticommutation relation `P a b = ⟪a, b⟫ w`, then the combination
-`-¼ (P_(v,u) - i P_(v,J u) + i P_(J v,u) - i² P_(J v,J u))` that
-`(-½ (ι_v + i ι_(J v))) (½ (ε_u - i ε_(J u)))` expands to is `koszulScalar J f g x • w`, for the
-gradients `u` of `f` and `v` of `g` at `x`. -/
-private theorem koszul_combination
-    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (f g : C^∞⟮I, M; ℝ⟯)
-    (x : M) {j : ℕ}
-    (P : TangentSpace I x → TangentSpace I x → TangentSpace I x [⋀^Fin j]→L[ℝ] ℂ)
-    (w : TangentSpace I x [⋀^Fin j]→L[ℝ] ℂ) (hP : ∀ a b, P a b = ⟪a, b⟫ • w) :
-    -((2 : ℂ)⁻¹ * (2 : ℂ)⁻¹) •
-        (P (Manifold.mgradient I g x) (Manifold.mgradient I f x) -
-          Complex.I • P (Manifold.mgradient I g x) (J x (Manifold.mgradient I f x)) +
-          Complex.I • P (J x (Manifold.mgradient I g x)) (Manifold.mgradient I f x) -
-          (Complex.I * Complex.I) •
-            P (J x (Manifold.mgradient I g x)) (J x (Manifold.mgradient I f x))) =
-      koszulScalar J f g x • w := by
-  simp only [hP, hJ, J.inner_apply_left_eq_neg hJ, real_inner_comm (Manifold.mgradient I g x)
-    (Manifold.mgradient I f x), Complex.I_mul_I, koszulScalar]
-  module
+/-- On forms, wedge with `u^(1,0) = ½ (u - i J u)` is `½ (⟪u, ·⟫ - i ⟪J u, ·⟫) ∧ ·`. -/
+private theorem delBarWedge_apply (f : C^∞⟮I, M; ℝ⟯) (j : ℕ) (x : M)
+    (α : TangentSpace I x [⋀^Fin j]→L[ℝ] ℂ) :
+    delBarWedge J f j x α = (2 : ℂ)⁻¹ • (complexWedgeCovector j (Manifold.mgradient I f x) α -
+      Complex.I • complexWedgeCovector j (J x (Manifold.mgradient I f x)) α) := by
+  obtain ⟨y, rfl⟩ := (complexAlternatingFormEquiv _ j).surjective α
+  simp only [delBarWedge, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+    AlmostComplexStructure.holomorphicPart_apply, almostComplexStructureAt_apply, map_smul,
+    map_sub, LinearMap.smul_apply, LinearMap.sub_apply,
+    complexWedgeCovector_complexAlternatingFormEquiv]
+
+omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- On forms, contraction by `u^(1,0) = ½ (u - i J u)` is `½ (ι_u + i ι_(J u))`. -/
+private theorem delBarContr_apply (f : C^∞⟮I, M; ℝ⟯) (j : ℕ) (x : M)
+    (α : TangentSpace I x [⋀^Fin (j + 1)]→L[ℝ] ℂ) :
+    delBarContr J f j x α = -((2 : ℂ)⁻¹ • (curryLeftFlipL (n := j) (Manifold.mgradient I f x) α +
+      Complex.I • curryLeftFlipL (n := j) (J x (Manifold.mgradient I f x)) α)) := by
+  obtain ⟨y, rfl⟩ := (complexAlternatingFormEquiv _ (j + 1)).surjective α
+  simp only [delBarContr, LinearMap.restrictScalars_apply, LinearMap.neg_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+    AlmostComplexStructure.holomorphicPart_apply, almostComplexStructureAt_apply, map_smulₛₗ,
+    map_sub, LinearMap.smul_apply, LinearMap.add_apply, curryLeftFlipL_complexAlternatingFormEquiv,
+    map_inv₀, map_ofNat, Complex.conj_I, neg_smul, sub_neg_eq_add, map_add, RingHom.id_apply]
+
+variable (J) in
+/-- The scalar `-h (v^(1,0), u^(1,0)) = -½ (⟪v, u⟫ - i ⟪v, J u⟫)` of the Koszul identities for the
+commutators with `∂bar` and `∂bar*`, for the gradients `u` of `f` and `v` of `g` at `x`. -/
+private def koszulScalar (f g : C^∞⟮I, M; ℝ⟯) (x : M) : ℂ :=
+  -((2 : ℂ)⁻¹ * ((⟪Manifold.mgradient I g x, Manifold.mgradient I f x⟫ : ℂ) -
+    Complex.I * ⟪Manifold.mgradient I g x, J x (Manifold.mgradient I f x)⟫))
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The Koszul identity for the commutators with `∂bar` and `∂bar*`:
-`[∂bar, f] [∂bar*, g] + [∂bar*, g] [∂bar, f] = -½ ⟪u, v⟫ + ½ i ⟪v, J u⟫` in positive degree,
-for the gradients `u` of `f` and `v` of `g`. -/
+`[∂bar, f] [∂bar*, g] + [∂bar*, g] [∂bar, f] = -h (v^(1,0), u^(1,0))` in positive degree, for the
+gradients `u` of `f` and `v` of `g`, from the anticommutator of wedge and contraction by
+`(1,0)`-parts. -/
 private theorem delBarWedge_delBarContr_add
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (f g : C^∞⟮I, M; ℝ⟯)
     (j : ℕ) (x : M) (w : TangentSpace I x [⋀^Fin (j + 1)]→L[ℝ] ℂ) :
     delBarWedge J f j x (delBarContr J g j x w) +
         delBarContr J g (j + 1) x (delBarWedge J f (j + 1) x w) =
       koszulScalar J f g x • w := by
-  rw [← koszul_combination hJ f g x (fun a b ↦ curryLeftFlipL (n := j + 1) a
-    (complexWedgeCovector (j + 1) b w) + complexWedgeCovector j b (curryLeftFlipL (n := j) a w)) w
-    (fun a b ↦ curryLeftFlipL_complexWedgeCovector_add a b w)]
-  simp only [delBarWedge, delBarContr, LinearMap.restrictScalars_apply, LinearMap.smul_apply,
-    LinearMap.sub_apply, LinearMap.add_apply, LinearMap.neg_apply, map_add, map_sub, map_smul,
-    map_neg, curryLeftFlipL_apply_smul, ContinuousLinearMap.coe_coe]
-  module
+  have h := LinearMap.congr_fun
+    (AlmostComplexStructure.complexWedgeLeft_comp_complexContraction_add_holomorphicPart
+      (J.almostComplexStructureAt x)
+      (inner_almostComplexStructureAt_almostComplexStructureAt hJ x) j (Manifold.mgradient I f x)
+      (Manifold.mgradient I g x))
+    ((complexAlternatingFormEquiv _ (j + 1)).symm w)
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    almostComplexStructureAt_apply] at h
+  simp only [delBarWedge, delBarContr, LinearMap.restrictScalars_apply, LinearMap.neg_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, map_neg]
+  rw [← neg_add, ← map_add, h, map_smul, LinearEquiv.apply_symm_apply]
+  exact (neg_smul _ _).symm
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The Koszul identity `[∂bar*, g] [∂bar, f] = -½ ⟪u, v⟫ + ½ i ⟪v, J u⟫` on functions. -/
+/-- The Koszul identity `[∂bar*, g] [∂bar, f] = -h (v^(1,0), u^(1,0))` on functions. -/
 private theorem delBarContr_delBarWedge_zero
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (f g : C^∞⟮I, M; ℝ⟯)
     (x : M) (w : TangentSpace I x [⋀^Fin 0]→L[ℝ] ℂ) :
     delBarContr J g 0 x (delBarWedge J f 0 x w) =
       koszulScalar J f g x • w := by
-  rw [← koszul_combination hJ f g x
-    (fun a b ↦ curryLeftFlipL (n := 0) a (complexWedgeCovector 0 b w)) w
-    (fun a b ↦ curryLeftFlipL_complexWedgeCovector_zero a b w)]
-  simp only [delBarWedge, delBarContr, LinearMap.restrictScalars_apply, LinearMap.smul_apply,
-    LinearMap.sub_apply, LinearMap.add_apply, LinearMap.neg_apply, map_sub,
-    curryLeftFlipL_apply_smul, ContinuousLinearMap.coe_coe]
-  module
+  have h := LinearMap.congr_fun (complexContraction_comp_complexWedgeLeft_zero
+    ((J.almostComplexStructureAt x).holomorphicPart (Manifold.mgradient I f x))
+    ((J.almostComplexStructureAt x).holomorphicPart (Manifold.mgradient I g x)))
+    ((complexAlternatingFormEquiv _ 0).symm w)
+  rw [(J.almostComplexStructureAt x).sesqComplexification_holomorphicPart_holomorphicPart
+    (g := innerₗ _) (inner_almostComplexStructureAt_almostComplexStructureAt hJ x)] at h
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply, innerₗ_apply_apply,
+    almostComplexStructureAt_apply] at h
+  simp only [delBarWedge, delBarContr, LinearMap.restrictScalars_apply, LinearMap.neg_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rw [h, map_smul, LinearEquiv.apply_symm_apply]
+  exact (neg_smul _ _).symm
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The Koszul identity `[∂bar, f] [∂bar*, g] = -½ ⟪u, v⟫ + ½ i ⟪v, J u⟫` in the top degree, where
+/-- The Koszul identity `[∂bar, f] [∂bar*, g] = -h (v^(1,0), u^(1,0))` in the top degree, where
 exterior multiplication into degree `j + 2` vanishes. -/
 private theorem delBarWedge_delBarContr_top
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (f g : C^∞⟮I, M; ℝ⟯)
@@ -549,7 +567,7 @@ private theorem delBar_funSMulₗ_val_eq_add_delBarWedge
     (h : C^∞⟮I, M; ℝ⟯) (a : SmoothForm I M ℂ j) (y : M) :
     (J.delBar.restrictScalars ℝ (funSMulₗ h a)).val y =
       h y • (J.delBar.restrictScalars ℝ a).val y + delBarWedge J h j y (a.val y) := by
-  simp [delBar_funSMulₗ_val hJ, delBarWedge]
+  simp [delBar_funSMulₗ_val hJ, delBarWedge_apply]
 
 /-- The commutator of `∂bar*` with a real function is fibrewise, `[∂bar*, h] = delBarContr h`. -/
 private theorem delBarCodifferential_funSMulₗ_val_eq_add_delBarContr
@@ -559,7 +577,7 @@ private theorem delBarCodifferential_funSMulₗ_val_eq_add_delBarContr
     ((J.delBarCodifferential o hjl).restrictScalars ℝ (funSMulₗ h b)).val y =
       h y • ((J.delBarCodifferential o hjl).restrictScalars ℝ b).val y +
         delBarContr J h j y (b.val y) := by
-  simp [delBarCodifferential_funSMulₗ_val hJ, delBarContr, sub_eq_add_neg]
+  simp [delBarCodifferential_funSMulₗ_val hJ, delBarContr_apply, sub_eq_add_neg]
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The symmetrized scalar of the Koszul identities is `-⟪u, v⟫`: the imaginary parts cancel. -/

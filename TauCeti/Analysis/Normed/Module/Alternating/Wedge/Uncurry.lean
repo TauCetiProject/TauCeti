@@ -40,9 +40,8 @@ alternatization is absorbed into the outer one
   the bounded coefficient action compatible with the real module structures.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_smulRight_apply_eq_wedge`: the same identity
   for a real-valued form `ψ`, stated with the real wedge.
-* `ContinuousAlternatingMap.pairedWedge_lsmul_apply_eq_sum`: the wedge `a ∧ ψ` of an
-  algebra-valued one-form with a form, paired by scalar multiplication, evaluated on vectors as an
-  alternating sum.
+* `ContinuousAlternatingMap.pairedWedge_apply_eq_sum`: the wedge `a ∧ ψ` of a one-form with a
+  form, for any continuous bilinear pairing, evaluated on vectors as an alternating sum.
 -/
 
 public section
@@ -221,19 +220,35 @@ theorem alternatizeUncurryFin_smulRight_apply_eq_wedge (a : E →L[ℝ] ℝ) (ψ
   -- On `ℝ`, scalar multiplication is multiplication, the pairing of the real wedge.
   rw [alternatizeUncurryFin_smulRight_apply, wedge_def, ContinuousLinearMap.lsmul_eq_mul]
 
-/-- **The wedge of a one-form with a form, on vectors.** For a one-form `a` with values in a
-seminormed algebra `𝕜` over `ℝ` and an `l`-form `ψ` with values in a module with a bounded
-`𝕜`-action, paired by scalar multiplication,
-`(a ∧ ψ)(v₀, …, vₗ) = ∑ⱼ (-1)ʲ a(vⱼ) ψ(v₀, …, v̂ⱼ, …, vₗ)`. The degree `1 + l` of the wedge is
-identified with `l + 1` by `Fin.cast`. -/
-theorem pairedWedge_lsmul_apply_eq_sum {𝕜 : Type*} [SeminormedRing 𝕜] [NormedAlgebra ℝ 𝕜]
-    [Module 𝕜 F₂] [IsBoundedSMul 𝕜 F₂] [IsScalarTower ℝ 𝕜 F₂]
-    (a : E [⋀^Fin 1]→L[ℝ] 𝕜) (ψ : E [⋀^Fin l]→L[ℝ] F₂) (v : Fin (l + 1) → E) :
-    pairedWedge (ContinuousLinearMap.lsmul ℝ 𝕜) (ContinuousLinearMap.lsmul ℝ 𝕜).continuous₂ a ψ
-        (v ∘ Fin.cast (Nat.add_comm 1 l)) =
-      ∑ j : Fin (l + 1), (-1 : ℤ) ^ (j : ℕ) • (a ![v j] • ψ (j.removeNth v)) := by
-  obtain ⟨a, rfl⟩ := (ofSubsingleton ℝ E 𝕜 (0 : Fin 1)).surjective a
-  rw [← alternatizeUncurryFin_smulRight_apply, alternatizeUncurryFin_apply]
-  simp
+/-- **The wedge of a one-form with a form, on vectors.** For a one-form `a`, an `l`-form `ψ` and a
+continuous bilinear pairing `μ` of their values,
+`(a ∧ ψ)(v₀, …, vₗ) = ∑ⱼ (-1)ʲ μ (a(vⱼ), ψ(v₀, …, v̂ⱼ, …, vₗ))`. The degree `1 + l` of the wedge
+is identified with `l + 1` by `Fin.cast`. -/
+theorem pairedWedge_apply_eq_sum (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (a : E [⋀^Fin 1]→L[ℝ] F₁)
+    (ψ : E [⋀^Fin l]→L[ℝ] F₂) (v : Fin (l + 1) → E) :
+    pairedWedge μ μ.continuous₂ a ψ (v ∘ Fin.cast (Nat.add_comm 1 l)) =
+      ∑ j : Fin (l + 1), (-1 : ℤ) ^ (j : ℕ) • μ (a ![v j]) (ψ (j.removeNth v)) := by
+  obtain ⟨a, rfl⟩ := (ofSubsingleton ℝ E F₁ (0 : Fin 1)).surjective a
+  -- The right side is the alternatization of the family `w ↦ μ (a w) ∘ ψ`; as in
+  -- `alternatizeUncurryFin_smulRight_apply`, both sides are `(l!)⁻¹` times a signed sum over
+  -- permutations, reindexed along `Fin.cast`.
+  let μa : E →L[ℝ] F₂ →L[ℝ] F₃ := μ.comp a
+  let f : E →L[ℝ] E [⋀^Fin l]→L[ℝ] F₃ :=
+    ((ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F₂ F₃ (Fin l)).flip ψ).comp μa
+  have hf : alternatizeUncurryFin f v =
+      ∑ j : Fin (l + 1), (-1 : ℤ) ^ (j : ℕ) • μ (a (v j)) (ψ (j.removeNth v)) := by
+    simp [f, μa, alternatizeUncurryFin_apply]
+  simp only [ofSubsingleton_apply_apply, Matrix.cons_val_fin_one]
+  rw [← hf, pairedWedge_apply, alternatizeUncurryFin_apply_eq_inv_factorial_smul_sum]
+  simp only [Nat.factorial_one, Nat.cast_one, one_mul, ofSubsingleton_apply_apply,
+    Function.comp_apply, f, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compContinuousAlternatingMapCLM_apply_apply, μa]
+  congr 1
+  refine (Fintype.sum_equiv (finCongr (show l + 1 = 1 + l by omega)).permCongr _ _
+    fun σ => ?_).symm
+  have h₀ : Fin.cast (show 1 + l = l + 1 by omega) (Fin.castAdd l 0) = 0 := Fin.ext rfl
+  have h₁ (j : Fin l) : Fin.cast (show 1 + l = l + 1 by omega) (Fin.natAdd 1 j) = j.succ :=
+    Fin.ext (by simp)
+  simp [h₀, h₁, Perm.sign_permCongr]
 
 end ContinuousAlternatingMap
