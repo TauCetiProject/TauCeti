@@ -25,18 +25,6 @@ namespace TauCeti.IsDirectedLandscape
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {L : Ω → C(ForwardPair ℝ, ℝ)}
   {s t : ι → ℝ}
 
-/-- Slice independence extends from the finite families in the definition to arbitrary
-families of time intervals with pairwise disjoint interiors. -/
-theorem iIndepFun_costSlice_of_pairwise (hL : IsDirectedLandscape P L)
-    (hst : ∀ i, s i < t i) (hd : Pairwise (Disjoint on fun i ↦ Ioo (s i) (t i))) :
-    iIndepFun (fun i ω ↦ costSlice (hst i) (L ω)) P := by
-  refine iIndepFun_iff_finset.mpr fun u ↦ ?_
-  let e := (Fintype.equivFin ↥u).symm
-  have he : Injective (fun j ↦ (e j : ι)) := Subtype.val_injective.comp e.injective
-  exact iIndepFun.of_precomp e.surjective
-    (hL.iIndepFun_costSlice (fun j ↦ s (e j)) (fun j ↦ t (e j)) (fun j ↦ hst (e j))
-      fun _ _ hij ↦ hd (he.ne hij))
-
 /-- The joint law of one observation per interval with pairwise disjoint interiors.
 The slopes of the corrected skew transformations may vary independently. -/
 theorem hasLaw_infinitePi_skew (hL : IsDirectedLandscape P L) (c x y : ι → ℝ)
