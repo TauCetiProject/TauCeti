@@ -11,9 +11,8 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 import TauCeti.Probability.LevyProcesses.Martingale
-import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.TimeIntegral
 import TauCeti.Probability.Process.Filtration.Progressive
-import TauCeti.Probability.Process.TimeIntegral
 
 /-!
 # Dynkin's martingales of a Lévy process
@@ -195,36 +194,14 @@ theorem martingale_comp_sub_setIntegral (hX : IsLevyProcessInLaw X P)
   have := hX.isProbabilityMeasure
   have hgX : IsStronglyProgressive ℱ fun t ω ↦ g (X t ω) := fun t ↦
     g.continuous.comp_stronglyMeasurable (hℱ t)
-  have hgu : StronglyMeasurable (Function.uncurry fun t ω ↦ g (X t ω)) :=
-    hgX.stronglyMeasurable_uncurry
   have hfin (t : ℝ≥0) : IsFiniteMeasure (nnvolume.restrict (Iic t)) :=
     ⟨by simp [ENNReal.coe_lt_top]⟩
-  have hprod (t : ℝ≥0) (A : Set Ω) : Integrable (Function.uncurry fun ω s ↦ g (X s ω))
-      ((P.restrict A).prod (nnvolume.restrict (Iic t))) :=
-    .of_bound (hgu.comp_measurable measurable_swap).aestronglyMeasurable ‖g‖
-      (ae_of_all _ fun _ ↦ g.norm_coe_le_norm _)
-  have hint (t : ℝ≥0) : Integrable (fun ω ↦ ∫ s in Iic t, g (X s ω) ∂nnvolume) P := by
-    simpa using (hprod t univ).integral_prod_left
-  -- By Fubini's theorem, the drift is integrated in time.
-  have hfub (t : ℝ≥0) (A : Set Ω) : ∫ ω in A, ∫ s in Iic t, g (X s ω) ∂nnvolume ∂P =
-      ∫ u in (0 : ℝ)..t, ∫ ω in A, g (X u.toNNReal ω) ∂P := by
-    rw [integral_integral_swap (hprod t A), setIntegral_Iic_nnvolume]
-  have hadapted : StronglyAdapted ℱ fun t ω ↦ f (X t ω) - ∫ s in Iic t, g (X s ω) ∂nnvolume :=
-    fun t ↦ (f.continuous.comp_stronglyMeasurable (hℱ.stronglyAdapted t)).sub
-      ((hgX.integral_Iic nnvolume).stronglyAdapted t)
-  refine (hadapted.martingale_iff_setIntegral_eq fun t ↦ (hX.integrable_comp f t).sub (hint t)).2
-    fun s t hst A hA ↦ ?_
-  have hii (a b : ℝ) : IntervalIntegrable (fun u ↦ ∫ ω in A, g (X u.toNNReal ω) ∂P) volume a b :=
-    ((hX.continuous_setIntegral_comp g A).comp continuous_real_toNNReal).intervalIntegrable a b
-  have h : ∫ ω in A, f (X s ω) ∂P - ∫ ω in A, f (X t ω) ∂P =
-      (∫ u in (0 : ℝ)..s, ∫ ω in A, g (X u.toNNReal ω) ∂P) -
-        ∫ u in (0 : ℝ)..t, ∫ ω in A, g (X u.toNNReal ω) ∂P := by
-    rw [intervalIntegral.integral_interval_sub_left (hii 0 s) (hii 0 t),
-      intervalIntegral.integral_symm, hX.setIntegral_comp_sub hℱ.stronglyAdapted hindep hfg hC hst
-        hA, neg_sub]
-  rw [integral_sub (hX.integrable_comp f s).integrableOn (hint s).integrableOn,
-    integral_sub (hX.integrable_comp f t).integrableOn (hint t).integrableOn, hfub, hfub]
-  exact sub_eq_sub_iff_sub_eq_sub.2 h
+  refine StronglyAdapted.martingale_sub_setIntegral_Iic
+    (fun t ↦ f.continuous.comp_stronglyMeasurable (hℱ.stronglyAdapted t)) (hX.integrable_comp f) hgX
+    (fun t ↦ .of_bound hgX.stronglyMeasurable_uncurry.aestronglyMeasurable ‖g‖
+      (ae_of_all _ fun _ ↦ g.norm_coe_le_norm _)) fun s t hst A hA ↦ ?_
+  rw [setIntegral_Ioc_nnvolume _ hst,
+    hX.setIntegral_comp_sub hℱ.stronglyAdapted hindep hfg hC hst hA]
 
 /-- **Dynkin's martingale for the Lévy generator.** Let `X` be a Lévy process in law whose law at
 time `1` has triplet `T`, progressively measurable for `ℱ`, with every increment `X t - X s`,

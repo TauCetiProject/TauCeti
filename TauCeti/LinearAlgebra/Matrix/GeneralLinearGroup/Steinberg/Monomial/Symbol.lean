@@ -121,18 +121,7 @@ theorem commutatorElement_h_h_mem_monomialKernel {i j k l : ι} (hij : i ≠ j) 
   have hu := h_mem_monomialSubgroup hij u
   have hv := h_mem_monomialSubgroup hkl v
   refine ⟨mul_mem (mul_mem (mul_mem hu hv) (inv_mem hu)) (inv_mem hv), ?_⟩
-  rw [← commutatorElement_def, ← MonoidHom.mem_ker, toGL.commutatorElement_mem_ker_iff, toGL_h,
-    toGL_h]
-  -- Single-coordinate functions commute when their values do.
-  have hsingle (a b : ι) {x y : Rˣ} (hxy : Commute x y) :
-      Commute (Pi.mulSingle a x : ι → Rˣ) (Pi.mulSingle b y) := by
-    by_cases hab : a = b
-    · subst hab
-      exact hxy.map (MonoidHom.mulSingle (fun _ : ι ↦ Rˣ) a)
-    · exact Pi.mulSingle_commute (f := fun _ : ι ↦ Rˣ) hab x y
-  refine Commute.map (Commute.mul_left ?_ ?_) _ <;> refine Commute.mul_right ?_ ?_ <;>
-    refine hsingle _ _ ?_
-  exacts [huv, huv.inv_right, huv.inv_left, huv.inv_left.inv_right]
+  rw [← commutatorElement_def, toGL_commutatorElement_h_h hij hkl huv]
 
 omit [DecidableEq ι] in
 /-- When `ι` has at least three elements, the commutator of two diagonal elements `h_{ij}(u)` and

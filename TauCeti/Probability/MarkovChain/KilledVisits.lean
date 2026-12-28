@@ -61,7 +61,8 @@ private theorem next_visit_before_hitting (a : α) (B : Set α) (k : ℕ) :
     rw [← hn] at h
     rw [stoppedValue_of_eq hn.symm]
     rw [Nat.add_comm n 1, hittingAfter_coord_add {a} 1 n,
-      hittingAfter_eq_hittingAfter_shift_iterate_add h.le, WithTop.add_lt_add_iff_right (by simp)]
+      hittingAfter_eq_hittingAfter_shift_iterate_add (s := B) (x := x) (m := 0) (n := n)
+        (by rw [zero_add]; exact h.le), WithTop.add_lt_add_iff_right (by simp)]
   · exact iff_of_false (fun p => h p.2) (fun p => h (hle.trans_lt p))
 
 variable [MeasurableSpace α] (ν : Measure α) (κ : Kernel α α)

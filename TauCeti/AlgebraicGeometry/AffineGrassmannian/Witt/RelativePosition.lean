@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
 
@@ -51,6 +52,8 @@ of the ideals of those `ν`.
   position is a closed condition.
 * `TauCeti.AffineGrassmannian.exists_ideal_hasWittRelativePosition_iff`: the exact relative
   position is open in the bounded one.
+* `TauCeti.AffineGrassmannian.exists_isLocallyClosed_hasRelativePosition_iff`: the points of
+  `Spec A` at which two lattices are in relative position `μ` form a locally closed set.
 * `TauCeti.AffineGrassmannian.HasWittRelativePosition.hasWittRelativePosition_iff_exists_perm`,
   `TauCeti.AffineGrassmannian.HasWittRelativePosition.hasWittRelativePositionLE_iff_majorizes`: over
   a nonzero ring with `p = 0`, the relative position is unique up to permutation, and it determines
@@ -516,5 +519,29 @@ theorem exists_ideal_hasWittRelativePosition_iff (μ : ι → ℤ)
     obtain ⟨K, _, _, _, φ, hφ⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA'
     exact ((hexact φ).mp (h φ)).2 (hle.trans hφ.ge)
   · exact RingHom.ker_ne_top φ (top_le_iff.mp (h.2.ge.trans hle))
+
+/-- **The relative position is locally closed on the spectrum.** For `W(A)`-lattices `Λ` and `Λ'`
+the points of `Spec A` at which they are in relative position `μ` form a locally closed set. -/
+theorem exists_isLocallyClosed_hasRelativePosition_iff (μ : ι → ℤ)
+    (Λ Λ' : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (ι → Localization.Away (p : 𝕎 A))) :
+    ∃ Z : Set (PrimeSpectrum A), IsLocallyClosed Z ∧
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+        PrimeSpectrum.comap φ ⊥ ∈ Z ↔
+          HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) μ
+            (Λ.awayNatCastBaseChange (WittVector.map φ))
+            (Λ'.awayNatCastBaseChange (WittVector.map φ)) := by
+  obtain ⟨I, hI⟩ := exists_ideal_hasWittRelativePositionLE_iff μ Λ Λ'
+  obtain ⟨J, hJ⟩ := exists_ideal_hasWittRelativePosition_iff μ Λ Λ'
+  refine ⟨PrimeSpectrum.zeroLocus I ∩ (PrimeSpectrum.zeroLocus J)ᶜ,
+    (PrimeSpectrum.isClosed_zeroLocus _).isLocallyClosed.inter
+      (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl.isLocallyClosed, fun K _ _ _ φ ↦ ?_⟩
+  rw [← hasWittRelativePosition_iff_hasRelativePosition, hJ (CharP.cast_eq_zero K p),
+    hI (CharP.cast_eq_zero K p), Set.mem_inter_iff, Set.mem_compl_iff,
+    PrimeSpectrum.comap_bot_mem_zeroLocus_iff, PrimeSpectrum.comap_bot_mem_zeroLocus_iff]
+  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h hle ↦ top_ne_bot (h.symm.trans ?_)⟩
+  · exact (Ideal.eq_bot_or_top _).resolve_left fun hbot ↦
+      h ((Ideal.map_eq_bot_iff_le_ker φ).mp hbot)
+  · exact (Ideal.map_eq_bot_iff_le_ker φ).mpr hle
 
 end TauCeti.AffineGrassmannian

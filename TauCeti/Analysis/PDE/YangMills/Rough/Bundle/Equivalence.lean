@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Basic
-public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
+public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
@@ -272,10 +272,11 @@ def trans (f : Isomorphism.{w₁, w₂, w} P Q) (g : Isomorphism.{w₂, w₃, w�
   cover_le_left p := inf_le_left.trans (f.cover_le_left p.1)
   cover_le_right p := inf_le_right.trans (g.cover_le_right p.2)
   gauge p := g.gauge p.2 * Q.transition (g.left p.2) (f.right p.1) * f.gauge p.1
-  memWkpLoc_gauge p := (((g.memWkpLoc_gauge p.2).mono inf_le_right).mul_of_finrank
+  memWkpLoc_gauge p := .mul_of_critical one_le_two hd
+    (.mul_of_critical one_le_two hd ((g.memWkpLoc_gauge p.2).mono inf_le_right)
       ((Q.memWkpLoc_transition _ _).mono (le_inf (inf_le_right.trans (g.cover_le_left p.2))
-        (inf_le_left.trans (f.cover_le_right p.1)))) hd).mul_of_finrank
-      ((f.memWkpLoc_gauge p.1).mono inf_le_left) hd
+        (inf_le_left.trans (f.cover_le_right p.1)))))
+    ((f.memWkpLoc_gauge p.1).mono inf_le_left)
   ae_gauge_mul p q := by
     filter_upwards [f.ae_gauge_mul p.1 q.1, g.ae_gauge_mul p.2 q.2,
       Q.ae_transition_mul (g.left p.2) (f.right p.1) (f.right q.1),
@@ -320,8 +321,9 @@ theorem exists_isIntertwiner (f : Isomorphism.{w₁, w₂, w} P Q) (hd : 3 ≤ f
     intro k
     have hQ := (Q.memWkpLoc_transition a (f.right k)).mono (f.inf_cover_le_right i a k)
     have hP := (P.memWkpLoc_transition (f.left k) i).mono (f.inf_cover_le_left i a k)
-    refine ((hQ.mul_of_finrank ((f.memWkpLoc_gauge k).mono inf_le_right) hd).mul_of_finrank
-      hP hd).congr_ae ((ae_restrict_iff' (Opens.isOpen _).measurableSet).2 ?_)
+    refine (MemWkpLoc.mul_of_critical one_le_two hd (.mul_of_critical one_le_two hd hQ
+      ((f.memWkpLoc_gauge k).mono inf_le_right)) hP).congr_ae
+        ((ae_restrict_iff' (Opens.isOpen _).measurableSet).2 ?_)
     exact (hT i a k).mono fun x hx h => (hx h).symm
   · have h : ∀ᵐ x ∂μ, x ∈ ⨆ k, f.cover k → x ∈ P.cover i → x ∈ P.cover j → x ∈ Q.cover a →
         x ∈ Q.cover b → T i a x * P.transition i j x = Q.transition a b x * T j b x := by

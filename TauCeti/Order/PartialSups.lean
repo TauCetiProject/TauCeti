@@ -11,11 +11,12 @@ import Mathlib.Data.Finset.Card
 /-!
 # Partial suprema
 
-This file has two groups of results on Mathlib's `partialSups`.
+This file has three groups of results on Mathlib's `partialSups`.
 
 * For a sequence `S : ℕ → α` in a join-semilattice, the partial supremum of `S` up to time `t + k`
   is the join of the one up to time `t` and of the one up to time `k` of the sequence restarted at
   `t`. If `S t` is at least all the earlier values, only the restarted sequence matters.
+* A monotone map from a linear order to a join-semilattice commutes with `partialSups`.
 * The running maximum `partialSups w` of an injective map `w` from a linear order to itself, for
   instance of a permutation of `Fin n` or of a sequence of distinct natural numbers, lies above the
   identity.
@@ -24,6 +25,7 @@ This file has two groups of results on Mathlib's `partialSups`.
 
 * `TauCeti.partialSups_add` and `TauCeti.partialSups_add_of_forall_lt_le`: the partial suprema of a
   sequence restarted at a later time.
+* `Monotone.map_partialSups`: a monotone map on a linear order commutes with `partialSups`.
 * `Function.Injective.le_partialSups_apply`: `i ≤ partialSups w i` for an injective map `w`.
 
 ## References
@@ -65,6 +67,14 @@ theorem partialSups_add_of_forall_lt_le {S : ℕ → α} {t : ℕ} (h : ∀ j < 
   exacts [h j hlt, le_rfl]
 
 end TauCeti
+
+/-- A monotone map from a linear order to a join-semilattice commutes with partial suprema. This is
+Mathlib's `map_partialSups`, read from right to left, for a function which is not bundled as a join
+homomorphism. -/
+theorem Monotone.map_partialSups {ι α β : Type*} [Preorder ι] [LocallyFiniteOrderBot ι]
+    [LinearOrder α] [SemilatticeSup β] {f : α → β} (hf : Monotone f) (g : ι → α) (i : ι) :
+    f (partialSups g i) = partialSups (fun j ↦ f (g j)) i :=
+  (_root_.map_partialSups (⟨f, hf.map_sup⟩ : SupHom α β) g i).symm
 
 open Finset
 

@@ -250,11 +250,6 @@ theorem comp_projectPlaces {ι : Type*} (x : ι → FiniteAdeleRing R K) :
   exact funext fun i ↦ h.apply_lift (π (x i))
 
 include h in
-/-- A map reading `A` sends the indicator `e_A` to `1`. -/
-theorem map_indicatorOne : π (indicatorOne A) = 1 := by
-  rw [← mul_one (indicatorOne A), ← h.lift_apply_map, h.apply_lift, map_one]
-
-include h in
 /-- A vector `x` is integral at every place of `A` exactly when `π ∘ x` has coordinates in `O`. -/
 theorem mem_integralBox_iff_forall_map_mem {ι : Type*} [Finite ι] {x : ι → FiniteAdeleRing R K} :
     x ∈ integralBox (K := K) A ↔ ∀ i, π (x i) ∈ O := by
@@ -281,7 +276,7 @@ theorem map_cutGL {ι F : Type*} [Fintype ι] [DecidableEq ι] [CommRing F] [Top
     (g : Matrix.GeneralLinearGroup ι (FiniteAdeleRing R K)) :
     Matrix.GeneralLinearGroup.map π ((isIdempotentElem_indicatorOne A).cutGL g) =
       Matrix.GeneralLinearGroup.map π g := by
-  simp [h.map_indicatorOne]
+  simp [h.apply_indicatorOne]
 
 include h in
 /-- **Functions read through `π` are Schwartz–Bruhat above `A`.** If `Φ` on `F^ι` is locally

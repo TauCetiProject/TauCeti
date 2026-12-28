@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.LinearAlgebra.End.CompositionRange
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Cyclic norms of endomorphisms
@@ -25,6 +27,9 @@ The quotient of the module by the image of `1 - f` is the module of coinvariants
 norm is multiplication by `n`, for every `n`. If the module is torsion free, `f ^ n = 1` and `n ≠
 0`, the norm of `x` vanishes exactly when the class of `x` in the coinvariants is a torsion class
 (`Module.End.sum_pow_apply_eq_zero_iff_isOfFinAddOrder_mk`). No invertibility of `n` is needed.
+
+If `f ^ n` only scales a vector `x`, by `c`, then the sum of the first `n * q` iterates of `x` is
+`1 + c + ⋯ + c ^ (q - 1)` times the sum of the first `n` (`Module.End.sum_range_mul_pow_apply`).
 -/
 
 public section
@@ -34,6 +39,18 @@ open LinearMap
 namespace Module.End
 
 section PartialNorm
+
+/-- If `f ^ n` scales `x` by `c`, then the sum of the first `n * q` iterates of `x` is the sum of
+the first `n` iterates, scaled by `1 + c + ⋯ + c ^ (q - 1)`. -/
+theorem sum_range_mul_pow_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {f : End R M} {c : R} {x : M} {n : ℕ} (h : (f ^ n) x = c • x) (q : ℕ) :
+    ∑ i ∈ Finset.range (n * q), (f ^ i) x =
+      (∑ j ∈ Finset.range q, c ^ j) • ∑ i ∈ Finset.range n, (f ^ i) x := by
+  rw [Finset.sum_range_mul_eq_sum_sum, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [add_comm, pow_add, mul_apply_eq_comp, pow_mul, pow_apply_of_eq_smul h, map_smul]
 
 variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (f : End R M) {n : ℕ}
 

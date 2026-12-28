@@ -98,7 +98,7 @@ theorem singularKronecker_singularRelativeCupPullback_eq_homologyThomMap {S : Se
     (TopPair.ofSubset (X := TopCat.of (TotalSpace F E)) Z).singularKronecker
         (R := ModuleCat.of K K) (M := M) K m
         (TopCat.singularRelativeCupPullback K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom
-          (thomPairProj F E) (𝟙 _) hS (isOpen_zeroSectionCompl F E) hZ p n m (by omega) ℓ u)
+          (thomPairProj F E) (𝟙 _) hS (isOpen_zeroSectionCompl ℝ F E) hZ p n m (by omega) ℓ u)
         (TopPair.singularHomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of (TotalSpace F E))) hEZ)
           (ModuleCat.of K K) m x) =
       ((-1 : ℤ) ^ (n * p)) • (TopPair.ofSubset (X := TopCat.of B) S).singularKronecker K p ℓ
@@ -112,12 +112,12 @@ theorem singularKronecker_singularRelativeCupPullback_eq_homologyThomMap {S : Se
       (by rw [TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply])
   have hκ : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of (TotalSpace F E)))
         hEZ) m (TopCat.singularRelativeCupPullback K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom
-          (thomPairProj F E) (𝟙 _) hS (isOpen_zeroSectionCompl F E) hZ p n m (by omega) ℓ u) =
+          (thomPairProj F E) (𝟙 _) hS (isOpen_zeroSectionCompl ℝ F E) hZ p n m (by omega) ℓ u) =
       thomMap F E M n p m (by omega) u
         ((TopPair.ofSubset (X := TopCat.of B) S).singularCohomologyπ (ModuleCat.of K K) K M p
           ℓ) := by
     refine (TopCat.singularCohomologyMap_singularRelativeCupPullback_eq_singularCup K _ _
-      (thomPairProj F E) (𝟙 _) hS (isOpen_zeroSectionCompl F E) hZ (Z' := zeroSectionCompl F E)
+      (thomPairProj F E) (𝟙 _) hS (isOpen_zeroSectionCompl ℝ F E) hZ (Z' := zeroSectionCompl F E)
       (fun _ hv ↦ hv) hEZ p n m _ ℓ u).trans ?_
     rw [hid, thomMap_apply]
     -- `thomPair F E` is the abbreviation `TopPair.ofSubset (zeroSectionCompl F E)`.
