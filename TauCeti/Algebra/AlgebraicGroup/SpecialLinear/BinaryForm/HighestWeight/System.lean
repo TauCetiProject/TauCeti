@@ -76,10 +76,9 @@ theorem hasFiniteFlag_binaryFormsSocle_of_torusWeightSpace_eq_bot {d : ℕ}
     exact ObjectProperty.prop_of_isZero _ (.of_full_of_faithful_of_isZero FGComoduleCat.incl M
       (ComoduleCat.isZero_of_subsingleton k (coordinateHopfAlgebra k 2) M.obj))
   rw [not_subsingleton_iff_nontrivial] at hs
-  obtain ⟨N, hN, -⟩ := (eq_bot_or_exists_atom_le (⊤ : Subcomodule k (coordinateHopfAlgebra k 2) M)
-    ).resolve_left fun h ↦ by
-      obtain ⟨m, hm⟩ := exists_ne (0 : M)
-      exact hm (Subcomodule.mem_bot.mp (h ▸ Subcomodule.mem_top m))
+  have : Nontrivial (Subcomodule k (coordinateHopfAlgebra k 2) M) :=
+    Subcomodule.nontrivial_iff.mpr hs
+  obtain ⟨N, hN⟩ := IsAtomic.exists_atom (Subcomodule k (coordinateHopfAlgebra k 2) M)
   let S : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2) := FGComoduleCat.of N
   have : IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k 2) N) :=
     Subcomodule.isSimpleOrder_of_isAtom hN
