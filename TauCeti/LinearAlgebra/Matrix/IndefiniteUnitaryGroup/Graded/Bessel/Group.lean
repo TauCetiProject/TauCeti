@@ -318,8 +318,9 @@ variable (X s N) in
 isometries `g` of the graded Gram matrix for which `g - 1` raises the grade by at least `max d 1`.
 It is the unipotent group of the grades for `d ≤ 1` and decreases with `d`. -/
 def gradedUnipotentFiltration (d : ℤ) : Subgroup (unitaryGroupOf (gradedGram X s N)) :=
-  (weightShiftSubgroup (gradedGrade X s) (Set.Ici (max d 1)) (IsUpperSet.Ici _)
-    (Set.Ici_subset_Ici.2 (by omega))).comap (unitaryGroupOf (gradedGram X s N)).subtype
+  (weightShiftSubgroup (gradedGrade X s) (Set.Ici (max d 1))
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (by omega)))).comap
+      (unitaryGroupOf (gradedGram X s N)).subtype
 
 /-- An isometry `g` of the graded Gram matrix lies in the `d`-th term of the degree filtration
 exactly when `g - 1` raises the grade by at least `max d 1`. -/
@@ -328,7 +329,7 @@ theorem mem_gradedUnipotentFiltration_iff_raisesDegree {d : ℤ}
     g ∈ gradedUnipotentFiltration X s N d ↔ RaisesDegree (gradedGrade X s) (max d 1)
       (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) := by
   rw [gradedUnipotentFiltration, Subgroup.mem_comap, Subgroup.subtype_apply,
-    mem_weightShiftSubgroup_iff_of_subset_Ioi (Set.Ici_subset_Ioi.2 (by omega)),
+    mem_weightShiftSubgroup_iff_of_subset_Ioi (IsUpperSet.Ici _) (Set.Ici_subset_Ioi.2 (by omega)),
     raisesDegree_iff_hasWeightShift]
 
 /-- An isometry `g` of the graded Gram matrix lies in the `d`-th term of the degree filtration

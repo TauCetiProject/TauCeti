@@ -91,8 +91,10 @@ theorem vanishesBelow_one_sub_one
 the subgroup `TauCeti.weightShiftSubgroup` for the weight `-i` of the index `i` and the shifts
 `Set.Ici r`. -/
 def superdiagonalSubgroup (r : ℕ) : Subgroup (upperUnitriangularGroup (Fin n) R) :=
-  (weightShiftSubgroup (fun i : Fin n ↦ -(i : ℤ)) (Set.Ici (r : ℤ)) (IsUpperSet.Ici _)
-    (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r))).comap (upperUnitriangularGroup (Fin n) R).subtype
+  (weightShiftSubgroup (fun i : Fin n ↦ -(i : ℤ)) (Set.Ici (r : ℤ))
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici
+      (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))).comap
+      (upperUnitriangularGroup (Fin n) R).subtype
 
 /-- Membership in `U^r` means that `g - 1` vanishes below the `r`-th superdiagonal. -/
 theorem mem_superdiagonalSubgroup_iff_vanishesBelow (r : ℕ)
@@ -163,7 +165,10 @@ theorem commutator_superdiagonalSubgroup_le (r s : ℕ) :
   refine Subgroup.map_le_iff_le_comap.1 ?_
   rw [Subgroup.map_commutator]
   refine (Subgroup.commutator_mono (Subgroup.map_comap_le _ _) (Subgroup.map_comap_le _ _)).trans ?_
-  exact (commutator_weightShiftSubgroup_le _ _ _ _).trans <| weightShiftSubgroup_mono <|
+  exact (commutator_weightShiftSubgroup_le (w := fun i : Fin n ↦ -(i : ℤ)) (R := R)
+    (IsUpperSet.Ici (r : ℤ)) (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r))
+    (IsUpperSet.Ici (s : ℤ)) (Set.Ici_subset_Ici.2 (Int.natCast_nonneg s))).trans <|
+    weightShiftSubgroup_mono <|
     Nat.cast_add (R := ℤ) r s ▸ Set.Ici_add_Ici_subset _ _
 
 /-- Every term of the superdiagonal filtration is a normal subgroup of `Uₙ(R)`. -/

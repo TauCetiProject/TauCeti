@@ -28,7 +28,7 @@ moreover an upper set, `g⁻¹ - 1` shifts the weight into `S` whenever `g - 1` 
 * For linearly ordered weights with right invariant order, nonnegative shifts characterize block
   triangularity for the reversed weights. Positive shifts of the difference from the identity
   characterize block unitriangularity.
-* `Matrix.HasWeightShift.isNilpotent` and `Matrix.HasWeightShift.isNilpotent_of_addLeftMono`:
+* `Matrix.HasWeightShift.isNilpotent` and `Matrix.HasWeightShift.isNilpotent_of_addLeftStrictMono`:
   a matrix with positive shifts is nilpotent under right strict or left order invariance.
 * `Matrix.HasWeightShift.units_inv_sub_one`: passage to the inverse.
 * `Matrix.HasWeightShift.commutator_sub_one`: the weight shifts of a commutator.
@@ -72,14 +72,24 @@ variable [DecidableEq n]
 
 section AddGroup
 
-variable [AddGroup M] [Preorder M]
+variable [AddGroup M]
 
-/-- If `X - 1` has nonnegative weight shifts, so has `X`. -/
+/-- If `X - 1` shifts into a set containing zero, so does `X`. -/
 theorem HasWeightShift.of_sub_one [AddGroupWithOne R] {X : Matrix n n R}
-    (hX : HasWeightShift w S (X - 1)) (hS : S ⊆ Set.Ici 0) : HasWeightShift w (Set.Ici 0) X :=
-  sub_add_cancel X 1 ▸ (hX.mono hS).add (hasWeightShift_one w Set.self_mem_Ici)
+    (hX : HasWeightShift w S (X - 1)) (h0 : (0 : M) ∈ S) : HasWeightShift w S X :=
+  sub_add_cancel X 1 ▸ hX.add (hasWeightShift_one w h0)
 
 variable [Fintype n]
+
+/-- If `X - 1` and `Y - 1` shift the weight into an additively closed set, so does `X * Y - 1`. -/
+theorem HasWeightShift.mul_sub_one [Ring R] {X Y : Matrix n n R}
+    (hX : HasWeightShift w S (X - 1))
+    (hY : HasWeightShift w S (Y - 1)) (hS : S + S ⊆ S) :
+    HasWeightShift w S (X * Y - 1) := by
+  rw [TauCeti.mul_sub_one_eq_add_add_mul]
+  exact (hX.add hY).add ((hX.mul hY).mono hS)
+
+variable [Preorder M]
 
 /-- A matrix with positive weight shifts is nilpotent for a right-invariant strict order. -/
 theorem HasWeightShift.isNilpotent [AddRightStrictMono M] [Semiring R] {X : Matrix n n R}
@@ -87,35 +97,28 @@ theorem HasWeightShift.isNilpotent [AddRightStrictMono M] [Semiring R] {X : Matr
   isNilpotent_of_weight_lt (OrderDual.toDual ∘ w) fun i j h ↦
     OrderDual.toDual_lt_toDual.mpr (sub_pos.mp (hS (hasWeightShift_iff.mp hX i j h)))
 
-variable [AddLeftMono M]
-
-/-- A matrix with positive weight shifts is nilpotent when left translation preserves order. -/
-theorem HasWeightShift.isNilpotent_of_addLeftMono [Semiring R] {X : Matrix n n R}
+/-- A matrix with positive weight shifts is nilpotent when left translation preserves
+strict order. -/
+theorem HasWeightShift.isNilpotent_of_addLeftStrictMono [AddLeftStrictMono M] [Semiring R]
+    {X : Matrix n n R}
     (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X := by
   -- The negated weights increase along every nonzero entry.
   refine isNilpotent_of_weight_lt (fun i ↦ -w i) fun i j h ↦ ?_
   have hlt : w i + -w i < w i + -w j := by
     rw [add_neg_cancel, ← sub_eq_add_neg]
     exact hS (hasWeightShift_iff.mp hX i j h)
-  exact (OrderIso.addLeft (w i)).lt_iff_lt.mp hlt
+  exact (add_lt_add_iff_left (w i)).mp hlt
 
 variable [Ring R]
 
-/-- If `X - 1` and `Y - 1` shift the weight into an upper set of nonnegative elements, so does
-`X * Y - 1`. -/
-theorem HasWeightShift.mul_sub_one {X Y : Matrix n n R} (hX : HasWeightShift w S (X - 1))
-    (hY : HasWeightShift w S (Y - 1)) (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0) :
-    HasWeightShift w S (X * Y - 1) := by
-  rw [TauCeti.mul_sub_one_eq_add_add_mul]
-  exact (hX.add hY).add ((hX.mul hY).mono (hS.add_subset_of_subset_Ici h0))
-
 /-- If `g - 1` shifts the weight into an upper set of positive elements, so does `g⁻¹ - 1`. -/
-theorem HasWeightShift.units_inv_sub_one {g : (Matrix n n R)ˣ}
+theorem HasWeightShift.units_inv_sub_one [AddLeftMono M] {g : (Matrix n n R)ˣ}
     (hg : HasWeightShift w S ((g : Matrix n n R) - 1)) (hS : IsUpperSet S)
     (h0 : S ⊆ Set.Ioi 0) : HasWeightShift w S (((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1) := by
   have hI : S ⊆ Set.Ici 0 := h0.trans Set.Ioi_subset_Ici_self
   set X : Matrix n n R := (g : Matrix n n R) - 1 with hX
-  obtain ⟨N, hN⟩ := (hg.isNilpotent_of_addLeftMono h0).neg
+  let : AddLeftStrictMono M := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).lt_iff_lt.mpr h⟩
+  obtain ⟨N, hN⟩ := (hg.isNilpotent_of_addLeftStrictMono h0).neg
   have hsum : HasWeightShift w (Set.Ici 0) (∑ k ∈ Finset.range N, (-X) ^ k) :=
     HasWeightShift.sum fun k _ ↦ (hg.neg.mono hI).pow Set.self_mem_Ici
       ((IsUpperSet.Ici 0).add_subset_of_subset_Ici subset_rfl) k
@@ -143,7 +146,7 @@ theorem HasWeightShift.commutator_sub_one {g h : (Matrix n n R)ˣ}
     HasWeightShift w (S + T) (((⁅g, h⁆ : (Matrix n n R)ˣ) : Matrix n n R) - 1) := by
   have hST : IsUpperSet (S + T) := hT.add_left
   have habs := hST.add_subset_of_subset_Ici (T := Set.Ici (0 : M)) subset_rfl
-  rw [Units.commutator_sub_one_eq_mul_sub_mul]
+  rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul]
   exact ((((hg.mul hh).sub (add_comm T S ▸ hh.mul hg)).mul hg').mono habs |>.mul hh').mono habs
 
 end Ordered

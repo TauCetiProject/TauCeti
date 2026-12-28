@@ -186,7 +186,7 @@ theorem RaisesDegree.conjTranspose [AddMonoid A] [StarAddMonoid A] {X : Matrix �
 raises the degree by at least `0` itself. -/
 theorem RaisesDegree.of_sub_one [AddGroupWithOne A] [DecidableEq η] {Y : Matrix η η A}
     (hY : RaisesDegree deg 0 (Y - 1)) : RaisesDegree deg 0 Y :=
-  (hY.hasWeightShift.of_sub_one subset_rfl).raisesDegree
+  (hY.hasWeightShift.of_sub_one Set.self_mem_Ici).raisesDegree
 
 /-- If `X` differs from the identity by a matrix that raises the degree by at least `d`, the entries
 of `X` where the degree does not rise enough are those of the identity. -/
@@ -224,8 +224,8 @@ closed under multiplication. -/
 theorem RaisesDegree.mul_sub_one [Ring A] [Fintype η] [DecidableEq η] {X Y : Matrix η η A}
     (hX : RaisesDegree deg d (X - 1)) (hY : RaisesDegree deg d (Y - 1)) (hd : 0 ≤ d) :
     RaisesDegree deg d (X * Y - 1) :=
-  (hX.hasWeightShift.mul_sub_one hY.hasWeightShift (IsUpperSet.Ici d)
-    (Set.Ici_subset_Ici.2 hd)).raisesDegree
+  (hX.hasWeightShift.mul_sub_one hY.hasWeightShift
+    ((IsUpperSet.Ici d).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 hd))).raisesDegree
 
 /-- A matrix raises the degree by at least `0` exactly when it is block triangular for the
 blocks of equal degree, ordered by decreasing degree. -/

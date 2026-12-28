@@ -274,7 +274,7 @@ theorem commutatorElement_mem_iwahoriFiltration {r s : ℕ} {g x : GL (Fin n) R}
     (hg : g ∈ iwahoriFiltration n J s) (hx : x ∈ iwahoriFiltration n J r) :
     ⁅g, x⁆ ∈ iwahoriFiltration n J (s + r) := by
   rw [mem_iwahoriFiltration_iff_sub_one_mem] at hg hx ⊢
-  rw [Units.commutator_sub_one_eq_mul_sub_mul, mul_assoc]
+  rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul, mul_assoc]
   refine mul_mem_iwahoriRadicalPow_left (sub_mem (mul_mem_iwahoriRadicalPow hg hx)
     (add_comm r s ▸ mul_mem_iwahoriRadicalPow hx hg)) (mul_mem_iwahoriRadicalPow_right ?_ ?_)
   · exact inv_mem_iwahoriRadicalPow (mem_iwahoriRadicalPow_zero_of_sub_one_mem hg)

@@ -323,7 +323,7 @@ theorem norm_commutator_sub_one_le {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 2⁻¹)
   rw [mul_comm ‖b‖ ‖a‖] at hab
   have hg' := g.norm_mul_inv_le_two_mul hg (a * b - b * a)
   have hh' := h.norm_mul_inv_le_two_mul hh ((a * b - b * a) * (↑g⁻¹ : R))
-  rw [Units.commutator_sub_one_eq_mul_sub_mul]
+  rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul]
   linarith only [hh', hg', hab]
 
 /-- A commutator with a first element within distance `1 / 16` of `1` contracts
