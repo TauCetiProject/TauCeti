@@ -332,30 +332,40 @@ theorem IsSpecialOver.lambda_mem_nonUnitalGammaFiltration
   rw [PreLambdaStructure.mem_nonUnitalGammaFiltration, ← Λ.unitization_lambda_inr N hk]
   exact (hspecial.isLambdaIdeal_gammaFiltration K n).lambda_mem hk hx
 
-/-- **The λ-operations on the graded quotients of a nonunital λ-algebra**: for `k, n ≥ 1`,
+/-- **The λ-operations on the graded quotients of a nonunital λ-algebra**: for `n ≥ 1`,
 `λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`, if `ψᵏ` is the identity of `R ⊕ I` modulo
 `F¹`. -/
 theorem IsSpecialOver.lambda_sub_neg_one_pow_mul_pow_smul_mem_nonUnitalGammaFiltration
     (h : N.IsSpecialOver Λ)
     (hK : ∀ z, (Λ.unitization N).adams k z - z ∈ (Λ.unitization N).gammaFiltration K 1)
-    (hk : k ≠ 0) (hn : n ≠ 0) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
+    (hn : n ≠ 0) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
     N.lambda k x - ((-1) ^ (k + 1) * k ^ (n - 1) : ℤ) • x ∈
       Λ.nonUnitalGammaFiltration N K (n + 1) := by
   have hspecial := isSpecialOver_iff_unitization.1 h
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- the congruence for `λ⁰ 0 = 1` in `R ⊕ I` shows that `Fⁿ⁺¹` is the whole ring
+    have h1 : 1 ∈ (Λ.unitization N).gammaFiltration K (n + 1) := by
+      simpa using
+        hspecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration hK hn (zero_mem _)
+    rw [PreLambdaStructure.mem_nonUnitalGammaFiltration, (Ideal.eq_top_iff_one _).2 h1]
+    exact Submodule.mem_top
   simpa [zsmul_eq_mul, Λ.unitization_lambda_inr N hk] using
-    hspecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration hK hk hn hx
+    hspecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration hK hn hx
 
-/-- **The γ-operations on the graded quotients of a nonunital λ-algebra**: for `k, n ≥ 1`,
+/-- **The γ-operations on the graded quotients of a nonunital λ-algebra**: for `n ≥ 1`,
 `γᵏ x ≡ (-1)ᵏ⁺¹ (k - 1)! S(n, k) x` modulo `Fⁿ⁺¹ I` for `x ∈ Fⁿ I`, where `S(n, k)` is the Stirling
 number of the second kind, if every `ψʲ`, `j ≥ 1`, is the identity of `R ⊕ I` modulo `F¹`. -/
 theorem IsSpecialOver.gamma_lambda_sub_stirlingSecond_smul_mem_nonUnitalGammaFiltration
     (h : N.IsSpecialOver Λ)
     (hK : ∀ j ≠ 0, ∀ z,
       (Λ.unitization N).adams j z - z ∈ (Λ.unitization N).gammaFiltration K 1)
-    (hk : k ≠ 0) (hn : n ≠ 0) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
+    (hn : n ≠ 0) (hx : x ∈ Λ.nonUnitalGammaFiltration N K n) :
     N.gamma.lambda k x - ((-1) ^ (k + 1) * ((k - 1).factorial * n.stirlingSecond k) : ℤ) • x ∈
       Λ.nonUnitalGammaFiltration N K (n + 1) := by
   have hspecial := isSpecialOver_iff_unitization.1 h
+  rcases eq_or_ne k 0 with rfl | hk
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+    simp
   simpa [zsmul_eq_mul, Λ.gamma.unitization_lambda_inr N.gamma hk] using
     hspecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration hK hk hn hx
 
@@ -370,7 +380,7 @@ theorem IsSpecialOver.gamma_lambda_self_sub_factorial_smul_mem_nonUnitalGammaFil
     N.gamma.lambda n x - ((-1) ^ (n + 1) * (n - 1).factorial : ℤ) • x ∈
       Λ.nonUnitalGammaFiltration N K (n + 1) := by
   simpa [Nat.stirlingSecond_self] using
-    h.gamma_lambda_sub_stirlingSecond_smul_mem_nonUnitalGammaFiltration hK hn hn hx
+    h.gamma_lambda_sub_stirlingSecond_smul_mem_nonUnitalGammaFiltration (k := n) hK hn hx
 
 end NonUnitalPreLambdaStructure
 

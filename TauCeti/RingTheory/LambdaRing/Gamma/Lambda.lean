@@ -170,14 +170,21 @@ theorem IsSpecial.isLambdaIdeal_gammaFiltration (hΛ : Λ.IsSpecial) (I : Ideal 
   exact gammaFiltration_antitone hnl (Ideal.mem_of_sub_mul_mem gammaFiltration_antitone
     (list_prod_mem_gammaFiltration l hl le_rfl) (hΛ.lambda_list_prod_sub_mem hl0 hl hk))
 
-/-- **The λ-operations on the γ-graded quotients.** Let `Λ` be a special λ-ring structure on `R`,
-`k ≥ 1`, and `I` an ideal such that `ψᵏ r ≡ r` modulo `F¹` for every `r`, for instance the kernel of
-an augmentation onto a binomial λ-ring. Then `λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ` and
-`n ≥ 1`. -/
+/-- **The λ-operations on the γ-graded quotients.** Let `Λ` be a special λ-ring structure on `R`
+and `I` an ideal such that `ψᵏ r ≡ r` modulo `F¹` for every `r`, for instance `k ≥ 1` and the kernel
+of an augmentation onto a binomial λ-ring. Then `λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`
+and `n ≥ 1`. -/
 theorem IsSpecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial)
-    (hI : ∀ r, Λ.adams k r - r ∈ Λ.gammaFiltration I 1) (hk : k ≠ 0) (hn : n ≠ 0)
+    (hI : ∀ r, Λ.adams k r - r ∈ Λ.gammaFiltration I 1) (hn : n ≠ 0)
     (hx : x ∈ Λ.gammaFiltration I n) :
     Λ.lambda k x - (-1) ^ (k + 1) * k ^ (n - 1) * x ∈ Λ.gammaFiltration I (n + 1) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- `ψ⁰ = 0`, so `1` lies in `F¹`, and hence in every `Fⁿ`
+    have h1 : (1 : R) ∈ Λ.gammaFiltration I 1 := by simpa using hI (-1)
+    have h : (1 : R) ∈ Λ.gammaFiltration I (n + 1) := by
+      simpa using SetLike.pow_mem_graded (n + 1) h1
+    rw [(Ideal.eq_top_iff_one _).2 h]
+    exact Submodule.mem_top
   have hF := hΛ.isLambdaIdeal_gammaFiltration I n
   -- the elements of `Fⁿ` satisfying the congruence form an ideal
   let J : Ideal R :=
@@ -222,7 +229,7 @@ theorem IsSpecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration (hΛ :
   rw [fwdDiff_iter_pow_apply_one] at hsum
   have h := sum_mem fun j (_ : j ∈ range (k + 1)) => Ideal.mul_mem_left _ (k.choose j : R)
     (hΛ.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration
-      (hI (j + 1) j.succ_ne_zero) j.succ_ne_zero hn hx)
+      (hI (j + 1) j.succ_ne_zero) hn hx)
   have hsign : (-1 : R) ^ (k + 1 + 1) = (-1) ^ k := by ring
   convert h using 1
   simp only [Nat.add_sub_cancel]
@@ -253,12 +260,12 @@ from a special λ-ring, and suppose that `ψᵏ` is the identity of `H`, as it i
 structure and `k ≥ 1`. Then `λᵏ` acts on the `n`th graded quotient of the γ-filtration of `ker ε`,
 for `n ≥ 1`, as multiplication by `(-1)ᵏ⁺¹ kⁿ⁻¹`. -/
 theorem lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration (ε : PreLambdaHom Λ Λ')
-    (hΛ : Λ.IsSpecial) {k : ℕ} (hψ : ∀ h, Λ'.adams k h = h) (hk : k ≠ 0) (hn : n ≠ 0)
+    (hΛ : Λ.IsSpecial) {k : ℕ} (hψ : ∀ h, Λ'.adams k h = h) (hn : n ≠ 0)
     (hx : x ∈ Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) n) :
     Λ.lambda k x - (-1) ^ (k + 1) * k ^ (n - 1) * x ∈
       Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) (n + 1) :=
   hΛ.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration
-    (ε.adams_sub_mem_gammaFiltration_one hψ) hk hn hx
+    (ε.adams_sub_mem_gammaFiltration_one hψ) hn hx
 
 /-- **The operation `γⁿ` on the `n`th γ-graded quotient of an augmentation.** Let `ε : R → H` be a
 morphism from a special λ-ring, and suppose that `ψʲ` is the identity of `H` for `j ≥ 1`, as it is
