@@ -71,7 +71,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `sum_morseHolonomyCount_mul_augment_mul_augment_chain_eq_degree_mul`: signed chain systems satisfy
   the condition on augmentations with the degree of `Φ` as the scalar.
 * `nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_`
-  `degree_smul`: `φ_* φ_!` is chain homotopic to `deg(Φ) · Id`.
+  `degree_smul_id`: `φ_* φ_!` is chain homotopic to `deg(Φ) · Id`.
 * `homologyMap_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_eq_degree_smul`:
   `φ_* φ_! = deg(Φ) · Id` on DG Morse homology.
 
