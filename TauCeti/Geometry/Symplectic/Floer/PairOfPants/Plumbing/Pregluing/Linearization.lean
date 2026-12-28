@@ -1180,7 +1180,8 @@ theorem exists_pos_eventually_floerOperator_eq_zero_and_unique_preglueCompositio
       (by linarith : 4 < 2 * R) v
   have hGc := (hJℓ.and (eventually_gt_atTop 2)).mono fun _ h ↦
     ω.continuousOn_floerConformalZerothOrder_plumbedPerturbation hq hrq hr hab hHa hHb
-      (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) h.2 (h.1.of_le hℓ')
+      (fun p ↦ (hHas p).of_le (hℓ'.trans le_self_add))
+      (fun p ↦ (hHbs p).of_le (hℓ'.trans le_self_add)) (by linarith [h.2]) h.1.continuousOn
   obtain ⟨r₀, hr₀, C', ξ, hξ⟩ :=
     ω.exists_pos_eventually_ae_floerConformal_preglueComposition_add_iff_eq hq hrq hr hab hHa
       (fun p ↦ (hHas p).of_le (hℓ'.trans le_self_add)) ((hHbs q).of_le h2) hJe.continuous hJb hJa

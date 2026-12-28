@@ -954,8 +954,8 @@ exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueCom
             η = ξ := by
   have hval {a b c : ℝ} (h : a + b ≤ c) (hb : 0 ≤ b) : a ≤ c := by linarith
   have hder {a b c : ℝ} (h : a + b ≤ c) (ha : 0 ≤ a) : b ≤ c := by linarith
-  have hHa₂ (e : Puncture) : ContDiff ℝ 2 (uncurry (Ha e)) := (hHa e).of_le (by norm_num)
-  have hHb₂ (e : Puncture) : ContDiff ℝ 2 (uncurry (Hb e)) := (hHb e).of_le (by norm_num)
+  have hHa₁ (e : Puncture) : ContDiff ℝ 1 (uncurry (Ha e)) := (hHa e).of_le (by norm_num)
+  have hHb₁ (e : Puncture) : ContDiff ℝ 1 (uncurry (Hb e)) := (hHb e).of_le (by norm_num)
   have hux₀ := hux.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _)
   have hdux₀ := hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _)
   have hu'x₀ := hu'x.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _)
@@ -975,14 +975,14 @@ exists_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueCom
       hwK hwKy hAwy hwKy' hAwy' hwu hdwu hwu' hdwu'
   exact ⟨C₁,
     ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition
-      hq hrq hr hab hHaper (fun e ↦ (hHa e).of_le (by norm_num)) (hHb₂ q)
+      hq hrq hr hab hHaper hHa₁ ((hHb q).of_le (by norm_num))
       (contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed hq hrq hr hJ₁ hJb
         (hJbT q)).continuous hJb hJa (hJbT q) hJainf hx hxper huF hu'F hκ₀ hux₀ hdux₀ hu'x₀
         hdu'x₀ huB hu'B hp hpt (hJ₁.mono fun _ h ↦ h.continuousOn)
       ((hJ₁.and (eventually_gt_atTop 2)).mono fun _ h ↦
         ω.continuousOn_floerConformalZerothOrder_plumbedPerturbation hq hrq hr hab hHaper hHbper
-          hHa₂ hHb₂ h.2 h.1) hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
-      hQ hu hu' hR (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim⟩
+          hHa₁ hHb₁ (by linarith [h.2]) h.1.continuousOn) hJ'c hG'c hJC hJ hJ'K hJ'L
+      hG hG'K hG'L hKs hKt hQ hu hu' hR (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim⟩
 
 end Regular
 

@@ -207,26 +207,27 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {q r : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ}
 
 /-- The zeroth order term of the plumbed Floer data, read in the orthonormal frame of the metric, is
-continuous on the plumbed sphere of neck length `2R > 4`. -/
+continuous on the plumbed sphere of neck length `L > 4`, for continuous almost complex structures
+and Hamiltonians of class `C¹`. -/
 theorem continuousOn_floerConformalZerothOrder_plumbedPerturbation (ω : SymplecticForm V)
     (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf)
     (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
-    (hHas : ∀ p, ContDiff ℝ 2 (uncurry (Ha p))) (hHbs : ∀ p, ContDiff ℝ 2 (uncurry (Hb p))) {R : ℝ}
-    (hR : 2 < R) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] ×ˢ univ)) :
+    (hHas : ∀ p, ContDiff ℝ 1 (uncurry (Ha p))) (hHbs : ∀ p, ContDiff ℝ 1 (uncurry (Hb p))) {L : ℝ}
+    (hL : 4 < L) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ContinuousOn (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (movingEndsDomain ![q.endCenter, q.plumbingMap L 1, r.endCenter] ×ˢ univ)) :
     ContinuousOn (uncurry (ω.floerConformalZerothOrder
-      (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+      (movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter])
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x
         Complex.I)))
-      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] ×ˢ univ) := by
-  have hK (v : ℂ) := contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain (n := 2) hq hrq hr hHa
-    hHb hHas hHbs hab (by linarith : 4 < 2 * R) v
-  have hρ := isWeight_movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]
+      (movingEndsDomain ![q.endCenter, q.plumbingMap L 1, r.endCenter] ×ˢ univ) := by
+  have hK (v : ℂ) := contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain (n := 1) hq hrq hr hHa
+    hHb hHas hHbs hab hL v
+  have hρ := isWeight_movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter]
   exact ω.continuousOn_floerConformalZerothOrder hρ.continuousOn hρ.pos
-    (ω.contDiffOn_uncurry_floerZerothOrder (isOpen_movingEndsDomain _) hJ (hK 1)
-      (hK Complex.I)).continuousOn
+    (ω.contDiffOn_uncurry_floerZerothOrder (isOpen_movingEndsDomain _) (contDiffOn_zero.2 hJ)
+      (by simpa using hK 1) (by simpa using hK Complex.I)).continuousOn
 
 end TauCeti.SymplecticForm
