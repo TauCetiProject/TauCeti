@@ -450,6 +450,17 @@ theorem fractionalIntegral_congr {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ �
   rw [uIoc_of_le hx] at ht
   rw [h ht]
 
+/-- The fractional integral at `x ≥ 0` only depends on the values almost everywhere on `(0, x]`. -/
+theorem fractionalIntegral_congr_ae {μ x : ℝ} (hx : 0 ≤ x) {g₁ g₂ : ℝ → E}
+    (h : g₁ =ᵐ[volume.restrict (Ioc 0 x)] g₂) :
+    fractionalIntegral μ g₁ x = fractionalIntegral μ g₂ x := by
+  simp only [fractionalIntegral_def]
+  congr 1
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [(ae_restrict_iff' measurableSet_Ioc).1 h] with t ht hmem
+  rw [uIoc_of_le hx] at hmem
+  rw [ht hmem]
+
 /-- The fractional integral is additive on functions whose defining integrals converge. -/
 theorem fractionalIntegral_sub {μ x : ℝ} {g₁ g₂ : ℝ → E}
     (h₁ : IntervalIntegrable (fun t ↦ (x - t) ^ (μ - 1) • g₁ t) volume 0 x)
