@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Derivative ideals along maps from algebras with projective differentials
@@ -57,21 +58,13 @@ variable {k R M : Type*} [CommRing k] [CommRing R] [Algebra k R] [Module.Project
 an ideal `I` into `D(I) • M`, where `D(I) = I.derivativeIdeal k`. -/
 theorem apply_mem_derivativeIdeal_smul_top (d : Derivation k R M) {I : Ideal R} {r : R}
     (hr : r ∈ I) : d r ∈ I.derivativeIdeal k • (⊤ : Submodule R M) := by
-  -- A section `s` of `linearCombination : (Ω[R⁄k] →₀ R) → Ω[R⁄k]` writes `dr` as the finite
-  -- combination `∑ₓ s (dr) x • x`, and each coefficient `s (dr) x` is the value at `r` of a
-  -- `k`-derivation of `R`.
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R Ω[R⁄k]›
-  have h := congr($hs (KaehlerDifferential.D k R r))
-  rw [LinearMap.comp_apply, Finsupp.linearCombination_apply, LinearMap.id_apply] at h
-  rw [← d.liftKaehlerDifferential_comp_D r, ← h, map_finsuppSum]
-  refine Submodule.sum_mem _ fun x _ ↦ ?_
-  simp only [id_eq]
-  rw [LinearMap.map_smul]
-  have hx := Ideal.apply_mem_derivativeIdeal k
-    ((FunLike.evalLinearMap R (Ω[R⁄k] →₀ R) x ∘ₗ s).compDer (KaehlerDifferential.D k R)) hr
-  simp only [Derivation.coe_comp, LinearMap.coe_restrictScalars, LinearMap.comp_apply,
-    Derivation.coeFn_coe, FunLike.evalLinearMap_apply] at hx
-  exact Submodule.smul_mem_smul hx Submodule.mem_top
+  -- A linear functional on `Ω[R⁄k]` composed with the universal derivation is a `k`-derivation of
+  -- `R`, so every functional sends `dr` into `D(I)`. By projectivity, `dr ∈ D(I) • Ω[R⁄k]`.
+  have h := (Module.forall_dual_apply_mem_iff (I.derivativeIdeal k)
+    (KaehlerDifferential.D k R r)).mp fun φ ↦
+      Ideal.apply_mem_derivativeIdeal k (φ.compDer (KaehlerDifferential.D k R)) hr
+  rw [← d.liftKaehlerDifferential_comp_D r]
+  exact Submodule.smul_top_le_comap_smul_top _ d.liftKaehlerDifferential h
 
 end Derivation
 
