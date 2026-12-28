@@ -164,18 +164,6 @@ theorem toLineBundleClass_neg_ofPoint_eq_mk [IsNoetherian X]
     (kerSheafIsoNegPoint s hx hX).symm ≪≫ eqToIso hI.toInvertibleSheaf_obj.symm⟩
 
 include hx hX in
-omit [IsLocallyNoetherian X] in
-/-- The ideal sheaf of a closed field-valued point on a regular integral curve is effective
-Cartier, since it is isomorphic to the invertible sheaf `𝒪_X(-x)`. -/
-theorem isEffectiveCartier_ker_of_coheight_le_one [AlgebraicGeometry.IsNoetherian X] :
-    s.ker.IsEffectiveCartier := by
-  have : SheafOfModules.isInvertible X s.ker.sheaf :=
-    (SheafOfModules.isInvertible X).prop_of_iso (s.kerSheafIsoNegPoint hx hX).symm
-      (SchemeWeilDivisor.toInvertibleSheaf_obj hX _ ▸
-        (SchemeWeilDivisor.toInvertibleSheaf hX (-WeilDivisor.ofPoint x)).property)
-  exact s.ker.isEffectiveCartier_of_isInvertible_sheaf
-
-include hx hX in
 /-- The ideal line bundle of a rational point on a proper regular integral curve has
 Euler-characteristic degree `-1`. -/
 theorem eulerDegree_ker [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
@@ -233,8 +221,6 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace TauCeti.AlgebraicGeometry.SchemeWeilDivisor
 
-open AlgebraicGeometry.Scheme.Hom
-
 /-- **The line bundle of a rational point commutes with base change.** Let `X` be an integral
 Noetherian scheme of dimension at most one whose local rings at codimension-one points are discrete
 valuation rings, `x` the point of a section of `p : X ⟶ Spec k`, and `Y` a base change of `X` along
@@ -263,14 +249,19 @@ theorem pullback_toLineBundleClass_ofPoint {k K : Type u} [Field k] [Field K]
     hz.symm.trans (congrArg s' (Subsingleton.elim z _))
   have := _root_.AlgebraicGeometry.isClosedImmersion_of_comp_eq_id p s hs
   have := _root_.AlgebraicGeometry.isClosedImmersion_of_comp_eq_id q s' hs'
-  have hI := isEffectiveCartier_ker_of_coheight_le_one s hx hX
-  have hJ := isEffectiveCartier_ker_of_coheight_le_one s' hy' hY
   have hker := H.ker_eq_comap_of_comp_eq_id hs hs' hg
+  -- The ideal sheaf of `s` is isomorphic to `𝒪_X(-x)`, so it is invertible.
+  have hI : s.ker.IsEffectiveCartier := by
+    have := (SheafOfModules.isInvertible X).prop_of_iso (s.kerSheafIsoNegPoint hx hX).symm
+      (toInvertibleSheaf_obj hX _ ▸ (toInvertibleSheaf hX (-WeilDivisor.ofPoint x)).property)
+    exact s.ker.isEffectiveCartier_of_isInvertible_sheaf
+  have : Flat g := MorphismProperty.of_isPullback H.flip inferInstance
+  have hJ : s'.ker.IsEffectiveCartier := hker ▸ hI.comap g
   -- Compare the inverse classes, which are those of the ideal sheaves of the two sections.
   rw [← inv_inj, ← LineBundleClass.pullback_inv, ← toLineBundleClass_neg, ← toLineBundleClass_neg,
     s.toLineBundleClass_neg_ofPoint_eq_mk hx hX hI,
     s'.toLineBundleClass_neg_ofPoint_eq_mk hy' hY hJ,
-    hI.pullback_mk_toInvertibleSheaf (hker ▸ hJ)]
+    hI.pullback_mk_toInvertibleSheaf (hI.comap g)]
   simp only [hker]
 
 end TauCeti.AlgebraicGeometry.SchemeWeilDivisor
