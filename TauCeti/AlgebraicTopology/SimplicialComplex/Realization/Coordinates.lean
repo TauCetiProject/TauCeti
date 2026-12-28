@@ -161,7 +161,7 @@ theorem coe_mem_convexHull_support [DecidableEq ι] {K : AbstractSimplicialCompl
   convert hmem using 2
   · ext y
     simp [Finsupp.coe_single]
-  · rfl
+  · exact (Finsupp.lcoeFun_apply _).symm
 
 omit [Fintype ι] in
 /-- A point of the coordinate space in the closed simplex spanned by a face `σ` is the coordinate

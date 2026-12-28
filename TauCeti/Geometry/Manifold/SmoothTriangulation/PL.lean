@@ -38,7 +38,7 @@ assumed finite-dimensional: for nonempty `M` this follows from compactness
 (`FiniteDimensional.of_locallyCompact_manifold`).
 
 The proof starts from a smooth triangulation in which every closed vertex star lies in the source
-of a chart (`TauCeti.exists_isSmoothTriangulation_image_closedStar_subset` for the cover by
+of a chart (`TauCeti.exists_isSmoothTriangulation_forall_mapsTo_closedStar` for the cover by
 chart sources), obtained from the Cairns–Whitehead theorem for compact manifolds applied to a
 cover by balls of half a Lebesgue number of the chart cover. Read in its extended chart, the
 part of the
@@ -177,7 +177,7 @@ private theorem exists_isSmoothTriangulation_hasGroupoid_PLGroupoid_aux [FiniteD
               (K.openStarRealization v) := by
   classical
   obtain ⟨ι₀, K₀, f₀, hι₀, hf₀, hst⟩ :=
-    exists_isSmoothTriangulation_image_closedStar_subset (I := I) (M := M) hn
+    exists_isSmoothTriangulation_forall_mapsTo_closedStar (I := I) (M := M) hn
       (U := fun x : M => (extChartAt I x).source) (isOpen_extChartAt_source (I := I))
       (eq_univ_of_forall fun y => mem_iUnion.mpr ⟨y, mem_extChartAt_source (I := I) y⟩)
   choose x₀ hx₀ using hst
@@ -255,9 +255,7 @@ theorem exists_isSmoothTriangulation_hasGroupoid_PLGroupoid [I.Boundaryless] [Co
     obtain ⟨V, K, f, hV, hf⟩ := exists_isSmoothTriangulation (I := I) (M := M) hn
     have : IsEmpty (Realization K) := Function.isEmpty f
     have : IsEmpty V := Function.isEmpty (vertex K)
-    let C : ChartedSpace H (Realization K) :=
-      { atlas := ∅, chartAt := isEmptyElim, mem_chart_source := isEmptyElim,
-        chart_mem_atlas := isEmptyElim }
+    let C := ChartedSpace.empty H (Realization K)
     exact ⟨V, K, f, hV, hf, C, @HasGroupoid.mk _ _ _ _ C _ fun he => he.elim, isEmptyElim⟩
   · -- A nonempty compact manifold is modelled on a finite-dimensional space, by Riesz.
     have := FiniteDimensional.of_locallyCompact_manifold M I

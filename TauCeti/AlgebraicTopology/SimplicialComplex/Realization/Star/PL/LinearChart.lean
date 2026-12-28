@@ -211,8 +211,12 @@ theorem exists_chartedSpace_hasGroupoid_PLGroupoid_of_injOn_linearExtension {H :
     exists_isPiecewiseAffineOn_inverse_linearExtension_closedStar (hinj v)
   -- Read the charts in `H` through the homeomorphism `I.symm : E → H`.
   let c' v := (c v).transHomeomorph I.toHomeomorph.symm
-  have hcs' v : (c' v).source = K.openStarRealization v := hcs v
-  have hIc {v} {x} : I (c' v x) = c v x := I.right_inv (by simp [I.range_eq_univ])
+  have hcs' v : (c' v).source = K.openStarRealization v :=
+    (OpenPartialHomeomorph.transHomeomorph_source _ _).trans (hcs v)
+  have hIc {v} {x} : I (c' v x) = c v x := by
+    simp only [c', OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
+      ModelWithCorners.toHomeomorph_symm_apply]
+    exact I.right_inv (by simp [I.range_eq_univ])
   let C := K.starChartedSpace c' hcs'
   let := C
   refine ⟨C, hasGroupoid_PLGroupoid_of_coordinateFormulas
