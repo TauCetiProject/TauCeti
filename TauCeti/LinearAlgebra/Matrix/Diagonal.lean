@@ -55,6 +55,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `a` and `b`.
 * `Matrix.map_diagonal_mulSingle`: mapping `diag(1, …, a, …, 1)` entrywise by a function preserving
   `0` and `1` produces `diag(1, …, f a, …, 1)`.
+* `Matrix.diagonalMapAlgHom`: diagonal matrices over an `R`-algebra with entries coming from `R`,
+  as a homomorphism of algebras; it is injective if the scalars act faithfully.
 * `TauCeti.diagonal_mul_single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on the left and right by
   diagonal matrices rescales its entry by the corresponding diagonal coefficients.
 * `TauCeti.diagonal_mul_single`, `TauCeti.single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on one side
@@ -173,6 +175,33 @@ theorem map_diagonal_mulSingle {ι α β : Type*} [DecidableEq ι] [Zero α] [On
   congr 1
   ext j
   exact Pi.apply_mulSingle (fun _ ↦ f) (fun _ ↦ hf₁) i a j
+
+section DiagonalMap
+
+variable (R A n : Type*) [CommSemiring R] [Semiring A] [Algebra R A] [Fintype n] [DecidableEq n]
+
+/-- Diagonal matrices over an `R`-algebra `A` with entries coming from `R`, as a homomorphism of
+`R`-algebras. For `A = R` this is `Matrix.diagonalAlgHom`. -/
+def diagonalMapAlgHom : (n → R) →ₐ[R] Matrix n n A :=
+  (diagonalAlgHom R).comp ((Algebra.ofId R A).compLeft n)
+
+variable {R n} in
+/-- The homomorphism `Matrix.diagonalMapAlgHom` sends `d` to the diagonal matrix with entries
+`algebraMap R A (d i)`. -/
+@[simp]
+theorem diagonalMapAlgHom_apply (d : n → R) :
+    diagonalMapAlgHom R A n d = diagonal fun i ↦ algebraMap R A (d i) := by
+  simp [diagonalMapAlgHom, Algebra.ofId_apply]
+
+/-- Matrices with entries `algebraMap R A (d i)` on the diagonal determine `d` if the scalars act
+faithfully on `A`. -/
+theorem diagonalMapAlgHom_injective [FaithfulSMul R A] :
+    Function.Injective (diagonalMapAlgHom R A n) := fun d d' h ↦ by
+  rw [diagonalMapAlgHom_apply, diagonalMapAlgHom_apply] at h
+  exact funext fun i ↦
+    FaithfulSMul.algebraMap_injective R A (congrFun (diagonal_injective h) i)
+
+end DiagonalMap
 
 end Matrix
 

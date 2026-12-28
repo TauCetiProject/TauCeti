@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Reductive
-public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer
+public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Centralizer
