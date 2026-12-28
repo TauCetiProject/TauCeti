@@ -18,10 +18,11 @@ nor `b`. For every commutative ring `R`, restriction induces a ring isomorphism
 for coprime `a, b ≥ 2` and a perfect `𝔽_p`-algebra `R`, the left-hand side is the relative K-group
 `K_{2r}(R[x,y]/(y^a - x^b),(x,y))` of the planar cuspidal curve; that theorem is not proved here.
 
-If the elements of `T` not divisible by a prime `p ∤ b` are units of `R`, for instance if `R` is an
-`𝔽_p`-algebra, the `p`-typical decomposition turns `W_T(R)` into the product of the truncated
-`p`-typical Witt vectors `W_h(R)` of length `h = h(a,b,r,p,m)` (`TauCeti.cuspPTypicalIndex`) over
-the `m ∈ T` prime to `p`. This is the form in which Hesselholt and Nikolaus compute the K-group.
+If `a` and `b` are coprime and the elements of `T` not divisible by a prime `p ∤ b` are units of
+`R`, for instance if `R` is an `𝔽_p`-algebra, the `p`-typical decomposition turns `W_T(R)` into the
+product of the truncated `p`-typical Witt vectors `W_h(R)` of length `h = h(a,b,r,p,m)`
+(`TauCeti.cuspPTypicalIndex`) over the `m ∈ T` prime to `p`. This is the form in which Hesselholt
+and Nikolaus compute the K-group.
 
 ## Main definitions
 
