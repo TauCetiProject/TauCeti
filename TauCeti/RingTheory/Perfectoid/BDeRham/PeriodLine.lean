@@ -197,7 +197,8 @@ theorem associated_bDeRhamLogarithm_xi :
     Associated t (toBDeRhamPlus O p (Perfectoid.xi p ε)) := by
   refine (associated_bDeRhamLogarithm_mu ε _).trans ?_
   -- `φ⁻¹(μ) = [ε ^ (1 / p)] - 1` divides `ξ - p`, a unit of `B_dR⁺` as `θ(ξ) = 0`.
-  have hdvd := map_dvd (toBDeRhamPlus O p) (Perfectoid.frobeniusEquiv_symm_mu_dvd_xi_sub_natCast p ε)
+  have hdvd :=
+    map_dvd (toBDeRhamPlus O p) (Perfectoid.frobeniusEquiv_symm_mu_dvd_xi_sub_natCast p ε)
   have hξ : toBDeRhamPlus O p (Perfectoid.xi p ε) ∈ Ring.jacobson B := by
     apply IsAdicComplete.le_jacobson J
     rw [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
