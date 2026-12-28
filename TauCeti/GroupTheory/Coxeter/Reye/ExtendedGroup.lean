@@ -353,6 +353,14 @@ theorem reyeExtendedAction_mem_isometryGroup (w : reyeExtendedDiagram.Group) :
   | one => simp
   | mul v w hv hw => simpa using mul_mem hv hw
 
+/-- The action of the extended Coxeter group preserves the pairings of vectors of the Reye
+lattice. -/
+@[simp]
+theorem apply_reyeExtendedAction_reyeExtendedAction (w : reyeExtendedDiagram.Group)
+    (x y : s.reyeLattice) :
+    B (s.reyeExtendedAction w x) (s.reyeExtendedAction w y) = B x y := by
+  simpa using LinearMap.mem_isometryGroup_iff.1 (s.reyeExtendedAction_mem_isometryGroup w) x y
+
 /-! ### Faithfulness -/
 
 /-- The coefficients of a vector of the Reye lattice pairing negatively with every simple root of
@@ -525,6 +533,15 @@ theorem reyeExtendedReflectionGroupRetraction_inclusion (g : s.reyeReflectionGro
   rw [h, reyeExtendedReflectionGroupRetraction_reyeExtendedActionEquiv,
     reyeExtendedRetraction_reyeExtendedInclusion]
   exact Subtype.ext (by simp [hw])
+
+/-- The retraction fixes each reflection in a root `βᵢ`. -/
+@[simp]
+theorem reyeExtendedReflectionGroupRetraction_reyeReflection (i : Fin 10) :
+    s.reyeExtendedReflectionGroupRetraction
+        ⟨s.reyeReflection i, s.reyeReflection_mem_reyeExtendedReflectionGroup i⟩ =
+      ⟨s.reyeReflection i, s.reyeReflection_mem_reyeReflectionGroup i⟩ :=
+  s.reyeExtendedReflectionGroupRetraction_inclusion
+    ⟨s.reyeReflection i, s.reyeReflection_mem_reyeReflectionGroup i⟩
 
 /-- The retraction kills `s_r`. -/
 @[simp]
