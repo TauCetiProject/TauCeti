@@ -107,15 +107,6 @@ variable {p : ℕ} [Fact p.Prime] {R : Type v} [CommRing R] [TopologicalSpace (W
   (P : PairOfDefinition (WittVector p R))
   (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
 
-omit [IsTopologicalRing (WittVector p R)] in
-include hI in
-/-- Every element of the `(p, [ϖ])`-adic ring `𝕎 R` is power-bounded, so `𝕎 R` is a plus ring of
-itself. -/
-theorem isPowerBounded_of_mem_top :
-    ∀ ⦃a : WittVector p R⦄, a ∈ (⊤ : Subring (WittVector p R)) → IsPowerBounded a :=
-  fun _ _ ↦ haveI := hI.isLinearTopology
-    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
-
 /-! ### `𝒴` as a pre-adic space -/
 
 -- The construction is exposed, as `PreAdicSpace.restrict` is: a point of `𝒴` must be a point of
@@ -126,7 +117,7 @@ theorem isPowerBounded_of_mem_top :
 /-- `Spa(𝕎 R, 𝕎 R)` with its presentation-limit structure presheaf, as a pre-adic space. Every
 element of the `(p, [ϖ])`-adic ring `𝕎 R` is power-bounded, so `𝕎 R` is a plus ring of itself. -/
 abbrev spaPreAdicSpace : PreAdicSpace.{v} :=
-  presentationLimitPreAdicSpace P (⊤ : Subring (WittVector p R)) (isPowerBounded_of_mem_top hI)
+  presentationLimitPreAdicSpace P (⊤ : Subring (WittVector p R)) (fun a _ ↦ hI.isPowerBounded a)
     le_top
 
 /-- **`𝒴` as a pre-adic space**: the restriction of the pre-adic space `Spa(𝕎 R, 𝕎 R)` to the open

@@ -243,7 +243,8 @@ def windowPreAdicSpaceIso (h₁ : ρ₁ ^ q.num = v (algebraMap O K ϖ) ^ q.den)
   letI := P.isUniformAddGroup_locUniformSpace _ _ L hden
   letI := P.isTopologicalRing_locUniformSpace _ _ L hden
   have hplus := map_completedPlusSubring_windowNumerators hv hϖ hϖ' hρ₁ hρ₂ hI P hden h₁ h₂ h₁₂
-  have hpb := isPowerBounded_of_mem_top hI
+  have hpb : ∀ ⦃a⦄, a ∈ (⊤ : Subring (WittVector p O)) → IsPowerBounded a :=
+    fun a _ ↦ hI.isPowerBounded a
   presentationLimitPreAdicSpaceLocIso P ⊤ (windowNumerators p ϖ q q')
       (windowDenominator p ϖ q q') L hden hpb le_top (isOpen_span_windowNumerators hI) ≪≫
     presentationLimitPreAdicSpaceComapIso (P := P') (Aplus := powerBoundedSubring _)

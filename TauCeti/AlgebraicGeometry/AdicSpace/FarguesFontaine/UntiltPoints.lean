@@ -100,7 +100,7 @@ private def spaComapOfRingHom (g : WittVector p R →+* T.plus) (hg : Continuous
     presentationLimitPreAdicSpace P' T.plus T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶
       spaPreAdicSpace P hI :=
   presentationLimitPreAdicSpaceComap (P := P) (T.plus.subtype.comp g)
-    (continuous_subtypeVal.comp hg) (fun a _ ↦ (g a).property) (isPowerBounded_of_mem_top hI)
+    (continuous_subtypeVal.comp hg) (fun a _ ↦ (g a).property) (fun a _ ↦ hI.isPowerBounded a)
     T.isRingOfIntegralElements.isPowerBounded_of_mem le_top hT hsheaf
 
 private theorem spaComapOfRingHom_base_val (g : WittVector p R →+* T.plus) (hg : Continuous g)
@@ -137,7 +137,7 @@ theorem spaYComap_comp_ofRestrict (g : WittVector p R →+* T.plus) (hg : Contin
     spaYComap P hI hT hsheaf g hg hp hϖ ≫
         (spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ) =
       presentationLimitPreAdicSpaceComap (P := P) (T.plus.subtype.comp g)
-        (continuous_subtypeVal.comp hg) (fun a _ ↦ (g a).property) (isPowerBounded_of_mem_top hI)
+        (continuous_subtypeVal.comp hg) (fun a _ ↦ (g a).property) (fun a _ ↦ hI.isPowerBounded a)
         T.isRingOfIntegralElements.isPowerBounded_of_mem le_top hT hsheaf :=
   @PreAdicSpace.IsOpenImmersion.lift_fac _ _ _ _
     (PreAdicSpace.IsOpenImmersion.ofRestrict _ _) _ _
@@ -181,7 +181,7 @@ theorem presentationLimitPreAdicSpacePairComap_comp_spaYComap {C : Type v} [Comm
   rw [presentationLimitPreAdicSpacePairComap_def]
   exact (presentationLimitPreAdicSpaceComap_comp (P := P) (T.plus.subtype.comp g)
     (continuous_subtypeVal.comp hg) (fun a _ ↦ (g a).property) ψ.toRingHom
-    ψ.continuous_toRingHom ψ.map_mem_plus (isPowerBounded_of_mem_top hI)
+    ψ.continuous_toRingHom ψ.map_mem_plus (fun a _ ↦ hI.isPowerBounded a)
     T.isRingOfIntegralElements.isPowerBounded_of_mem
     U.isRingOfIntegralElements.isPowerBounded_of_mem le_top hT hU hsheaf hsheafU).symm.trans
     (presentationLimitPreAdicSpaceComap_congr (RingHom.ext fun _ ↦ rfl) ..)
@@ -282,7 +282,7 @@ def spaYHomEquiv (hp : IsUnit (p : B)) :
   right_inv g := by
     refine Subtype.ext (RingHom.ext fun a ↦ Subtype.ext ?_)
     have h := presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap P ⊤
-      (isPowerBounded_of_mem_top hI) le_top P' T.plus
+      (fun a _ ↦ hI.isPowerBounded a) le_top P' T.plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT (T.plus.subtype.comp g.val)
       (continuous_subtypeVal.comp g.property.1) (fun a _ ↦ (g.val a).property) hsheaf
     exact (congrArg (fun k ↦ presentationLimitHomRingHom P ⊤ _ le_top P' T.plus _ hT k a)
@@ -404,6 +404,7 @@ theorem spaYHomEquiv_spaYHomTiltEquiv_symm_apply_teichmuller (hp : IsUnit (p : B
 
 /-- The tilted map of a morphism `g : Spa(B, B⁺) ⟶ 𝒴` is the map whose value at `x` has sharp the
 image of `[x]` under the ring homomorphism of `g`. -/
+@[simp]
 theorem plusSharp_spaYHomTiltEquiv_apply (hp : IsUnit (p : B))
     (g : presentationLimitPreAdicSpace P' T.plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶ spaYPreAdicSpace P hI) (x : R) :
