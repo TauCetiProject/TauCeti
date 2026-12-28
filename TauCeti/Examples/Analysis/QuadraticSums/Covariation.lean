@@ -52,12 +52,13 @@ theorem sum_unitStep_mul_self_grid (hs : s < 1) (ht : 1 ≤ t) (n : ℕ) :
           unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) *
         (unitStep 1 (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
           unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) = 1 := by
-  rw [sum_mul_self_grid_eq (hs.le.trans ht) n fun k _ ↦ ?_]
-  · simp [unitStep_apply, ht, hs.not_ge]
+  have h := sum_range_sub_mul_self_eq (n := n + 1)
+    (a := fun k : ℕ ↦ unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) fun k _ ↦ ?_
+  · simpa [unitStep_apply, add_tsub_cancel_of_le (hs.le.trans ht), ht, hs.not_ge] using h
   · have hle : s + ((k : ℝ≥0) / (n + 1)) * (t - s) ≤
-        s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s) := by
+        s + (((k + 1 : ℕ) : ℝ≥0) / (n + 1)) * (t - s) := by
       gcongr
-      exact le_self_add
+      exact k.le_succ
     have h := monotone_unitStep 1 hle
     simp only [unitStep_apply] at h ⊢
     split_ifs at h ⊢ <;> first | linarith | simp
