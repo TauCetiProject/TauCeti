@@ -271,6 +271,7 @@ private lemma derivedHomHomologyLinearEquiv_apply (L M : DerivedCategory C) (n :
       (quotientCompQhIso C).symm.app ((kInjectiveReplacement C).obj L).as ≪≫
         (asIso (kInjectiveReplacementAdjunction C).counit).app L := by
     apply Iso.ext
+    simp only [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, asIso_hom]
     exact L.QObjKInjectiveReplacementIso_hom
   unfold derivedHomHomologyLinearEquiv
   rw [h]

@@ -335,6 +335,9 @@ lemma QObjKInjectiveReplacementIso_inv (X : DerivedCategory C) :
     (QObjKInjectiveReplacementIso X).inv =
       inv ((kInjectiveReplacementAdjunction C).counit.app X) ≫
         (quotientCompQhIso C).hom.app ((kInjectiveReplacement C).obj X).as := by
+  simp only [QObjKInjectiveReplacementIso, Iso.trans_inv, Iso.symm_inv, Iso.app_hom,
+    Iso.app_inv, asIso_inv]
+  -- The quotient object uses the underlying complex `.as` of the chosen replacement.
   exact congrArg (fun f ↦ f ≫ (quotientCompQhIso C).hom.app ((kInjectiveReplacement C).obj X).as)
     (NatIso.isIso_inv_app (kInjectiveReplacementAdjunction C).counit X)
 
