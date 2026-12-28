@@ -9,11 +9,13 @@ public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Lattice.Indexed
 public import Mathlib.Order.Interval.Set.LinearOrder
+import Mathlib.Data.Set.Lattice.Image
 
 /-!
 # Rectangle tilings and their horizontal segments
 
-A `TauCeti.RectTiling` partitions a half-open rectangle into half-open rectangular tiles.
+A `TauCeti.RectTiling` partitions a half-open rectangle into half-open rectangular tiles. The
+tiles are an indexed family, and `TauCeti.RectTiling.reindex` changes the index type.
 For horizontal sides we include both endpoints, so even a single common endpoint joins
 two sides into the same segment. The segments `TauCeti.RectTiling.SmithVertex` are the
 classes of sides linked by chains of such meetings.
@@ -77,6 +79,46 @@ structure RectTiling (ι : Type*) where
 namespace RectTiling
 
 variable {ι : Type*} (D : RectTiling ι)
+
+/-- The same tiling with its tiles indexed by `κ` through an equivalence `e : κ ≃ ι`. -/
+def reindex {κ : Type*} (e : κ ≃ ι) : RectTiling κ where
+  W := D.W
+  H := D.H
+  x := D.x ∘ e
+  y := D.y ∘ e
+  a := D.a ∘ e
+  b := D.b ∘ e
+  W_pos := D.W_pos
+  H_pos := D.H_pos
+  a_pos i := D.a_pos (e i)
+  b_pos i := D.b_pos (e i)
+  pairwise_disjoint := D.pairwise_disjoint.comp_of_injective e.injective
+  iUnion_eq := (e.surjective.iUnion_comp fun i =>
+    Set.Ico (D.x i) (D.x i + D.a i) ×ˢ Set.Ico (D.y i) (D.y i + D.b i)).trans D.iUnion_eq
+
+section Reindex
+
+variable {κ : Type*} (e : κ ≃ ι)
+
+/-- Reindexing the tiles keeps the width of the rectangle. -/
+@[simp] theorem reindex_W : (D.reindex e).W = D.W := (rfl)
+
+/-- Reindexing the tiles keeps the height of the rectangle. -/
+@[simp] theorem reindex_H : (D.reindex e).H = D.H := (rfl)
+
+/-- The left coordinate of a tile after reindexing. -/
+@[simp] theorem reindex_x (i : κ) : (D.reindex e).x i = D.x (e i) := (rfl)
+
+/-- The bottom coordinate of a tile after reindexing. -/
+@[simp] theorem reindex_y (i : κ) : (D.reindex e).y i = D.y (e i) := (rfl)
+
+/-- The width of a tile after reindexing. -/
+@[simp] theorem reindex_a (i : κ) : (D.reindex e).a i = D.a (e i) := (rfl)
+
+/-- The height of a tile after reindexing. -/
+@[simp] theorem reindex_b (i : κ) : (D.reindex e).b i = D.b (e i) := (rfl)
+
+end Reindex
 
 /-- The height of a horizontal side, with `true` for the top and `false` for the bottom. -/
 def sideHeight (σ : Bool × ι) : ℝ := if σ.1 then D.y σ.2 + D.b σ.2 else D.y σ.2
