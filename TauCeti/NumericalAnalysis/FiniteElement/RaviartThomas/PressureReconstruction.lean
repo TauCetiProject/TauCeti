@@ -11,7 +11,6 @@ public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingPro
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import TauCeti.Analysis.InnerProductSpace.Projection.Moments
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
-import TauCeti.NumericalAnalysis.FiniteElement.HDivConformity
 
 /-!
 # Pressure reconstruction for commuting Raviart–Thomas projections
@@ -52,38 +51,17 @@ local notation "H₀" => W1p0 volume M.domainOpens 2
 local notation "X" => M.rtFamiliesL2 k
 local notation "Q" => M.brokenPolyLp 2 k
 
-/-- The discrete divergence graph is contained in the weak divergence graph. -/
-theorem hasWeakDivergenceOn_of_mem_rtDivergenceGraph {v : V} {g : W}
-    (h : (v, g) ∈ M.rtDivergenceGraph k) : HasWeakDivergenceOn volume M.domainOpens v g := by
-  obtain ⟨w, hw, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp h
-  exact M.hasWeakDivergenceOn_of_mem_rtFamilies hw (M.coeFn_brokenPolyFieldToL2 w)
-    (M.coeFn_brokenPolyToLp 2 _)
-
-/-- The formal divergence of discrete fields is bounded in L² for each fixed mesh.
-Its operator norm need not be bounded under refinement. -/
-theorem exists_continuousLinearMap_rtDivergence (k : ℕ) :
-    ∃ D : (M.rtFamiliesL2 k) →L[ℝ] W,
-      ∀ v : M.rtFamiliesL2 k, ((v : V), D v) ∈ M.rtDivergenceGraph k := by
-  choose f hf using fun v : M.rtFamiliesL2 k ↦ M.exists_mem_rtDivergenceGraph_iff.mpr v.property
-  let D : (M.rtFamiliesL2 k) →ₗ[ℝ] W :=
-    { toFun := f
-      map_add' := fun v w ↦ M.eq_of_mem_rtDivergenceGraph (hf (v + w))
-        ((M.rtDivergenceGraph k).add_mem (hf v) (hf w))
-      map_smul' := fun c v ↦ M.eq_of_mem_rtDivergenceGraph (hf (c • v))
-        ((M.rtDivergenceGraph k).smul_mem c (hf v)) }
-  exact ⟨D.toContinuousLinearMap, hf⟩
-
 variable {M}
 
 /-- The adjoint of the scalar map of any bounded commuting pair takes values in H¹₀.
-The flux map preserves the moments against the resulting gradients if it fixes the
-discrete fluxes. Neither map is required to be a projection for the first conclusion. -/
+The flux map preserves the moments against the resulting gradients if it is idempotent.
+Neither map is required to be a projection for the first conclusion. -/
 theorem exists_valueL_eq_adjoint_of_mem_rtDivergenceGraph
     {J : V →L[ℝ] V} {Jb : W →L[ℝ] W}
     (hcomm : ∀ (v : V) (g : W), HasWeakDivergenceOn volume M.domainOpens v g →
       (J v, Jb g) ∈ M.rtDivergenceGraph k) (q : W) :
     ∃ u : H₀, W1p0.valueL u = adjoint Jb q ∧
-      (LinearMap.IsProj X J → ∀ v : V,
+      ((∀ v, J (J v) = J v) → ∀ v : V,
         ⟪J v, W1p.gradient (u : H)⟫ = ⟪v, W1p.gradient (u : H)⟫) := by
   obtain ⟨D, hD⟩ := M.exists_continuousLinearMap_rtDivergence k
   let T := D.comp ((X).orthogonalProjectionOnto.comp J)
@@ -99,11 +77,11 @@ theorem exists_valueL_eq_adjoint_of_mem_rtDivergenceGraph
         rw [inner_neg_right, adjoint_inner_right, adjoint_inner_right, ht v g hv])
   refine ⟨u, hu, fun hJ v ↦ ?_⟩
   rw [hg, inner_neg_right, inner_neg_right, adjoint_inner_right, adjoint_inner_right]
-  simp only [T, comp_apply, hJ.map_id _ (hJ.map_mem v)]
+  simp only [T, comp_apply, hJ]
 
 private theorem exists_pressureReconstruction_of_commutingProjection
     {J : V →L[ℝ] V} {Jb : W →L[ℝ] W}
-    (hJ : LinearMap.IsProj X J) (hb : LinearMap.IsProj Q Jb)
+    (hJ : ∀ v, J (J v) = J v) (hb : ∀ w ∈ Q, Jb w = w)
     (hcomm : ∀ (v : V) (g : W), HasWeakDivergenceOn volume M.domainOpens v g →
       (J v, Jb g) ∈ M.rtDivergenceGraph k) :
     ∃ R : Q →ₗ[ℝ] H₀, ∀ q : Q,
@@ -123,7 +101,7 @@ private theorem exists_pressureReconstruction_of_commutingProjection
   · rw [hR q]
     apply eq_starProjection_of_mem_of_inner_eq_zero q.property
     intro w hw
-    rw [inner_sub_left, adjoint_inner_left, hb.map_id w hw, sub_self]
+    rw [inner_sub_left, adjoint_inner_left, hb w hw, sub_self]
   · rw [hR q, ← LinearIsometryEquiv.norm_map adjoint Jb,
       ← Submodule.norm_coe q]
     exact (adjoint Jb).le_opNorm _
@@ -149,7 +127,8 @@ theorem exists_commutingProjection_iff_exists_pressureReconstruction {C : ℝ} (
     simp only [G, LinearMap.comp_apply, subtype_apply, coe_coe]
   constructor
   · rintro ⟨J, Jb, hJ, hb, hn, hnb, hcomm⟩
-    obtain ⟨R, hr⟩ := exists_pressureReconstruction_of_commutingProjection hJ hb hcomm
+    obtain ⟨R, hr⟩ := exists_pressureReconstruction_of_commutingProjection
+      (fun v ↦ hJ.map_id _ (hJ.map_mem v)) hb.map_id hcomm
     have ht := ((X).exists_isProj_inner_eq_iff (LinearMap.range (G.comp R)) hC).mp
       ⟨J, hJ, hn, by
         rintro v _ ⟨q, rfl⟩
@@ -204,10 +183,8 @@ theorem not_exists_commuting_starProjection_brokenPolyLp
   obtain ⟨u, hu, -⟩ := exists_valueL_eq_adjoint_of_mem_rtDivergenceGraph hcomm (W1p.value f)
   have he : (u : H) = f := by
     apply W1p.ext_value
-    rw [← W1p0.valueL_apply, hu]
-    apply ext_inner_left ℝ
-    intro x
-    rw [adjoint_inner_right, inner_starProjection_left_of_mem hf]
+    rw [← W1p0.valueL_apply, hu, (isSelfAdjoint_starProjection _).adjoint_eq,
+      starProjection_eq_self_iff.mpr hf]
   have hmem : f ∈ w1p0Submodule volume M.domainOpens 2 := he ▸ u.property
   have hb := M.isCompact_domain.isBounded.subset M.domainOpens_subset_domain
   cases d with

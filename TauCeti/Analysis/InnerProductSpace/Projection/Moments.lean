@@ -90,9 +90,6 @@ theorem exists_isProj_inner_eq_iff [CompleteSpace H] [CompleteSpace V] (hC : 1 �
     apply (inner_self_eq_zero (𝕜 := 𝕜)).mp
     rw [inner_sub_left, he x _ (mem_sup_right hmem), sub_self]
   · rw [inv_inv] at hn
-    apply ContinuousLinearMap.opNorm_le_bound _ hc.le
-    intro x
-    rw [ContinuousLinearMap.comp_apply, subtypeL_apply, norm_coe]
-    exact (P.le_opNorm x).trans (by gcongr)
+    exact (V.subtypeₗᵢ.norm_toContinuousLinearMap_comp (g := P)).le.trans hn
 
 end Submodule
