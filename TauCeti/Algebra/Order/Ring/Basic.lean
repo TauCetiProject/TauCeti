@@ -344,6 +344,13 @@ theorem mul_add_mul_ne_zero_of_mul_pos {R : Type*} [Semiring R] [LinearOrder R]
     · exact add_neg_of_nonpos_of_neg (mul_nonpos_of_nonneg_of_nonpos hs ha.le)
         (mul_neg_of_pos_of_neg ht' hb)
 
+/-- The cubic arithmetic-geometric mean inequality with two equal inputs. -/
+theorem twenty_seven_mul_sq_mul_le_two_mul_add_cube {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {a b : R} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    27 * a ^ 2 * b ≤ (2 * a + b) ^ 3 := by
+  rw [← sub_nonneg, show (2 * a + b) ^ 3 - 27 * a ^ 2 * b = (8 * a + b) * (a - b) ^ 2 by ring]
+  exact mul_nonneg (add_nonneg (mul_nonneg (by norm_num) ha) hb) (sq_nonneg _)
+
 end TauCeti
 
 namespace Monotone

@@ -163,15 +163,22 @@ theorem tendsto_exp_intervalIntegral {P : Type*} {l : Filter P} [l.IsCountablyGe
       (𝓝 (Real.exp (∫ t in Ioi a, f t ∂μ))) :=
   Real.continuous_exp.continuousAt.tendsto.comp (intervalIntegral_tendsto_integral_Ioi a hf hb)
 
+/-- The integral of a nonnegative function over a forward interval is bounded by its
+integral over the full ray. -/
+theorem intervalIntegral_le_integral_Ioi {f : ℝ → ℝ} {μ : Measure ℝ}
+    {a b : ℝ} (hf : IntegrableOn f (Ioi a) μ) (hn : ∀ᵐ t ∂μ.restrict (Ioi a), 0 ≤ f t)
+    (hab : a ≤ b) :
+    (∫ t in a..b, f t ∂μ) ≤ ∫ t in Ioi a, f t ∂μ := by
+  rw [intervalIntegral.integral_of_le hab]
+  exact setIntegral_mono_set hf hn Ioc_subset_Ioi_self.eventuallySubset
+
 /-- The exponential of a finite forward integral of a nonnegative function is bounded by the
 exponential of its full improper integral. -/
 theorem exp_intervalIntegral_le_exp_integral_Ioi {f : ℝ → ℝ} {μ : Measure ℝ}
     {a b : ℝ} (hf : IntegrableOn f (Ioi a) μ) (hn : ∀ᵐ t ∂μ.restrict (Ioi a), 0 ≤ f t)
     (hab : a ≤ b) :
-    Real.exp (∫ t in a..b, f t ∂μ) ≤ Real.exp (∫ t in Ioi a, f t ∂μ) := by
-  apply Real.exp_le_exp.mpr
-  rw [intervalIntegral.integral_of_le hab]
-  exact setIntegral_mono_set hf hn (ae_of_all _ fun _ ht ↦ ht.1)
+    Real.exp (∫ t in a..b, f t ∂μ) ≤ Real.exp (∫ t in Ioi a, f t ∂μ) :=
+  Real.exp_le_exp.mpr (hf.intervalIntegral_le_integral_Ioi hn hab)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 variable {f : ℝ → E} {a t : ℝ}
