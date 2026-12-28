@@ -18,7 +18,8 @@ is their longest common prefix, and the path between them goes through it, so it
 number of edges between two vertices.
 
 `List.addressDist` is a metric on words: see `List.addressDist_eq_zero`, `List.addressDist_comm`
-and `List.addressDist_triangle`. Adding a common prefix does not change it
+and `List.addressDist_triangle`. It also satisfies the four-point inequality of trees
+(`List.addressDist_add_addressDist_le_max`). Adding a common prefix does not change it
 (`List.addressDist_append_append`), and the distance from a word to an extension of it is the
 number of letters added (`List.addressDist_append_right`).
 
@@ -103,6 +104,19 @@ theorem addressDist_triangle (u v w : List α) :
   have := addressDist_add_two_mul_commonPrefixLength v w
   have := addressDist_add_two_mul_commonPrefixLength u w
   omega
+
+/-- The four-point inequality for the distance between words: among four words, each of the three
+sums of opposite distances is at most the maximum of the other two. -/
+theorem addressDist_add_addressDist_le_max (u v w x : List α) :
+    addressDist u v + addressDist w x ≤
+      max (addressDist u w + addressDist v x) (addressDist u x + addressDist v w) := by
+  have hdist := addressDist_add_two_mul_commonPrefixLength (α := α)
+  have hmin := min_commonPrefixLength_le (α := α)
+  have := hmin u w v
+  have := hmin u x v
+  have := hmin w u x
+  have := hmin w v x
+  grind [commonPrefixLength_comm]
 
 /-- A common prefix does not change the distance. -/
 @[simp]

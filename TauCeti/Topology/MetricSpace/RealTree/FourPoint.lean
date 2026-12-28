@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.RealTree.Basic
 import TauCeti.GroupTheory.LambdaTree.GromovProduct
+import TauCeti.Topology.MetricSpace.GromovProduct
 
 /-!
 # The four-point characterization of real trees
@@ -22,6 +23,11 @@ constructed directly.
 
 * `TauCeti.FourPointCondition.eq_of_mem_treeSegment`: under the four-point condition, two points of
   `treeSegment a b` at the same distance from `a` coincide.
+* `TauCeti.FourPointCondition.treeSegment_union_treeSegment`: under the four-point condition, a
+  point `c` of `[[a, b]]` cuts it into `[[a, c]]` and `[[c, b]]`.
+* `TauCeti.FourPointCondition.gromovProduct_eq_min_of_mem_treeSegment`: under the four-point
+  condition, the Gromov product `(a | b)_ρ` for `a ∈ [[ρ, x]]` and `b ∈ [[ρ, y]]` is the smallest of
+  `d(ρ, a)`, `d(ρ, b)` and `(x | y)_ρ`.
 * `TauCeti.FourPointCondition.range_eq_treeSegment`: under the four-point condition, the range of
   an isometry from `[0, d(a, b)]` sending `0` to `a` and `d(a, b)` to `b` is `treeSegment a b`.
 * `TauCeti.FourPointCondition.range_eq_treeSegment_of_injective`: in a geodesic space with the
@@ -49,6 +55,8 @@ condition at `a, b, c, p`, so `q` would pass through `c ≠ p` both before and a
   formalization of a four-point criterion for real trees, for complete spaces with midpoints and
   paths on `[0, 1]`. The converse here assumes a geodesic space instead and follows the references
   below.
+  Module `BGW.ContinuumTrees.RootedSampledReconstructionAuxTripod`, theorem `gromovProduct_prefix`:
+  the formula for the Gromov product of points of two segments, in a real tree.
 * J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311.
 * J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay
   Mathematics Proceedings 15 (2012), Remark 3.4.
@@ -77,6 +85,30 @@ theorem eq_of_mem_treeSegment {a b x y : T} (hx : x ∈ treeSegment a b)
   rw [mem_treeSegment] at hx hy
   rw [← dist_le_zero]
   rcases le_max_iff.1 h4 with h' | h' <;> linarith [dist_comm x a, dist_comm y a]
+
+/-- Under the four-point condition, a point `c` of `[[a, b]]` cuts it into `[[a, c]]` and
+`[[c, b]]`. -/
+theorem treeSegment_union_treeSegment {a b c : T} (hc : c ∈ treeSegment a b) :
+    treeSegment a c ∪ treeSegment c b = treeSegment a b := by
+  refine Subset.antisymm (union_subset (treeSegment_subset_treeSegment_right hc)
+    (treeSegment_subset_treeSegment_left hc)) fun x hx ↦ ?_
+  have h4 := h.dist_add_dist_le_max x c a b
+  rw [mem_treeSegment] at hc hx
+  simp only [mem_union, mem_treeSegment]
+  grind [dist_comm, dist_triangle a x c, dist_triangle c x b]
+
+/-- Under the four-point condition, if `a ∈ [[ρ, x]]` and `b ∈ [[ρ, y]]`, then the Gromov product
+`(a | b)_ρ` is the smallest of `d(ρ, a)`, `d(ρ, b)` and `(x | y)_ρ`. In particular `d(a, b)` is
+determined by the distances from `ρ` to `a` and `b` and by the distances between `ρ`, `x` and `y`.
+-/
+theorem gromovProduct_eq_min_of_mem_treeSegment {ρ x y a b : T} (ha : a ∈ treeSegment ρ x)
+    (hb : b ∈ treeSegment ρ y) :
+    gromovProduct ρ a b = min (min (dist ρ a) (dist ρ b)) (gromovProduct ρ x y) := by
+  have h' := fourPointCondition_iff_gromovProduct.1 h ρ
+  have hax := gromovProduct_eq_dist_left_iff.2 (mem_treeSegment.1 ha)
+  have hby := gromovProduct_eq_dist_left_iff.2 (mem_treeSegment.1 hb)
+  grind [h' a b x, h' b x y, h' x a y, h' y a b, gromovProduct_comm, gromovProduct_le_dist_left,
+    gromovProduct_le_dist_right]
 
 /-- Under the four-point condition, the range of an isometry `f : [0, d(a, b)] → T` from `a` to
 `b` is `treeSegment a b`. -/
