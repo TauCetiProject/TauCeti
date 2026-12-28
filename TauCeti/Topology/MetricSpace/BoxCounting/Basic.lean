@@ -160,6 +160,38 @@ theorem upperBoxDim_le_of_eventually_le_mul {C : ℝ≥0∞} (hC : C ≠ ∞) {d
       (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'))] with ε h₁ h₂
     exact h₁.trans h₂
 
+/-- A frequent bound `N(ε, A) ≤ C ε ^ (-d)` with finite `C` bounds `lowerBoxDim A` by `d`. -/
+theorem lowerBoxDim_le_of_frequently_le_mul {C : ℝ≥0∞} (hC : C ≠ ∞) {d : ℝ≥0}
+    (h : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0, (coveringNumber ε A : ℝ≥0∞) ≤ C * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
+    lowerBoxDim A ≤ d :=
+  lowerBoxDim_le_iff.2 fun _ hd' =>
+    h.mp ((ENNReal.eventually_mul_inv_rpow_le hC
+      (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'))).mono fun _ h₂ h₁ => h₁.trans h₂)
+
+/-- An eventual lower bound `C ε ^ (-d) ≤ N(ε, A)` with `C ≠ 0` gives `d ≤ lowerBoxDim A`. -/
+theorem le_lowerBoxDim_of_eventually_mul_le {C : ℝ≥0∞} (hC : C ≠ 0) {d : ℝ≥0}
+    (h : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, C * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) ≤ coveringNumber ε A) :
+    (d : ℝ≥0∞) ≤ lowerBoxDim A := by
+  refine le_of_not_gt fun hlt => ?_
+  obtain ⟨d', hAd', hd'd⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hlt
+  obtain ⟨ε, hle, hge, hstrict⟩ :=
+    ((frequently_coveringNumber_le_of_lowerBoxDim_lt hAd').and_eventually
+      (h.and (ENNReal.eventually_lt_mul_inv_rpow hC
+        (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'd))))).exists
+  exact (hle.trans_lt hstrict).not_ge hge
+
+/-- A frequent lower bound `C ε ^ (-d) ≤ N(ε, A)` with `C ≠ 0` gives `d ≤ upperBoxDim A`. -/
+theorem le_upperBoxDim_of_frequently_mul_le {C : ℝ≥0∞} (hC : C ≠ 0) {d : ℝ≥0}
+    (h : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0, C * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) ≤ coveringNumber ε A) :
+    (d : ℝ≥0∞) ≤ upperBoxDim A := by
+  refine le_of_not_gt fun hlt => ?_
+  obtain ⟨d', hAd', hd'd⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hlt
+  obtain ⟨ε, hge, hle, hstrict⟩ := (h.and_eventually
+    ((eventually_coveringNumber_le_of_upperBoxDim_lt hAd').and
+      (ENNReal.eventually_lt_mul_inv_rpow hC
+        (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'd))))).exists
+  exact (hle.trans_lt hstrict).not_ge hge
+
 /-- **Box dimension along a geometric sequence of radii.** If `N(ε, A) ≤ C ε ^ (-d)` for all but
 finitely many of the radii `ε = c * r ^ m`, with `0 < c`, `0 < r < 1` and a finite constant `C`,
 then the upper box-counting dimension of `A` is at most `d`. -/
@@ -214,6 +246,17 @@ theorem _root_.Set.Finite.upperBoxDim_eq_zero (hA : A.Finite) : upperBoxDim A = 
 /-- A finite set has lower box-counting dimension zero. -/
 theorem _root_.Set.Finite.lowerBoxDim_eq_zero (hA : A.Finite) : lowerBoxDim A = 0 :=
   le_antisymm (lowerBoxDim_le_upperBoxDim.trans_eq hA.upperBoxDim_eq_zero) bot_le
+
+/-- A set of extended diameter zero has upper box dimension zero. -/
+theorem upperBoxDim_eq_zero_of_ediam_eq_zero (h : ediam A = 0) : upperBoxDim A = 0 :=
+  le_antisymm (upperBoxDim_le_of_eventually (d := 0) <| Eventually.of_forall fun ε => by
+    simpa using ENat.toENNReal_le.2 (coveringNumber_le_one_of_ediam_le (by simp [h] : ediam A ≤ ε)))
+    bot_le
+
+/-- A set of extended diameter zero has lower box dimension zero. -/
+theorem lowerBoxDim_eq_zero_of_ediam_eq_zero (h : ediam A = 0) : lowerBoxDim A = 0 :=
+  le_antisymm (lowerBoxDim_le_upperBoxDim.trans_eq (upperBoxDim_eq_zero_of_ediam_eq_zero h))
+    bot_le
 
 @[simp]
 theorem upperBoxDim_empty : upperBoxDim (∅ : Set X) = 0 :=

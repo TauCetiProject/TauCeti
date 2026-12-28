@@ -803,6 +803,29 @@ theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
   linarith
 
+/-- The decrease of a negative power over a unit interval is at least the magnitude
+of its derivative at the right endpoint. -/
+theorem mul_rpow_le_rpow_sub_rpow {α x : ℝ} (hα : 0 ≤ α) (hx : 0 < x) :
+    α * (x + 1) ^ (-α - 1) ≤ x ^ (-α) - (x + 1) ^ (-α) := by
+  have hlog : (x + 1)⁻¹ ≤ Real.log ((x + 1) / x) := by
+    have h := Real.one_sub_inv_le_log_of_pos (show 0 < (x + 1) / x by positivity)
+    rwa [show 1 - ((x + 1) / x)⁻¹ = (x + 1)⁻¹ by field_simp; ring] at h
+  have hlog' : α / (x + 1) ≤ α * Real.log ((x + 1) / x) := by
+    rw [div_eq_mul_inv]; exact mul_le_mul_of_nonneg_left hlog hα
+  have hexp : α / (x + 1) + 1 ≤ ((x + 1) / x) ^ α :=
+    (Real.add_one_le_exp _).trans <| (Real.exp_le_exp.2 hlog').trans_eq
+      (by rw [mul_comm, ← Real.rpow_def_of_pos (div_pos (by linarith) hx)])
+  have hmul := mul_le_mul_of_nonneg_right hexp
+    (Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ x + 1) (-α))
+  have hlhs : (α / (x + 1) + 1) * (x + 1) ^ (-α) = α * (x + 1) ^ (-α - 1) + (x + 1) ^ (-α) := by
+    rw [add_mul, one_mul, div_eq_mul_inv, mul_assoc, ← Real.rpow_neg_one (x + 1),
+      ← Real.rpow_add (by positivity : 0 < x + 1), show (-1 : ℝ) + -α = -α - 1 by ring]
+  have hrhs : ((x + 1) / x) ^ α * (x + 1) ^ (-α) = x ^ (-α) := by
+    rw [Real.div_rpow (by positivity) hx.le, div_eq_mul_inv, mul_right_comm,
+      ← Real.rpow_add (by positivity : 0 < x + 1), add_neg_cancel, Real.rpow_zero, one_mul,
+      Real.rpow_neg hx.le]
+  linarith
+
 end Real
 
 namespace TauCeti

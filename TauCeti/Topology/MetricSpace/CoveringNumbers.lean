@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+public import Mathlib.Topology.MetricSpace.Holder
 -- Private: `ENat.toENNReal_iSup` is used only in a proof.
 import Mathlib.Algebra.Order.Floor.Extended
 import TauCeti.Data.ENNReal.NatCastDiv
@@ -122,6 +123,62 @@ theorem coveringNumber_union_le {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0
     _ ≤ (minimalCover ε A).encard + (minimalCover ε B).encard := Set.encard_union_le _ _
     _ = coveringNumber ε A + coveringNumber ε B := by
       rw [encard_minimalCover hA, encard_minimalCover hB]
+
+section Images
+
+variable {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
+
+/-- Passing to the closure does not increase the covering number at the same radius. -/
+theorem coveringNumber_closure_le (ε : ℝ≥0) (A : Set X) :
+    coveringNumber ε (closure A) ≤ coveringNumber ε A := by
+  by_cases hA : coveringNumber ε A = ⊤
+  · simp [hA]
+  have hcov : IsCover ε (closure A) (minimalCover ε A) :=
+    isCover_iff_subset_iUnion_closedEBall.2 <|
+      closure_minimal (isCover_iff_subset_iUnion_closedEBall.1 (isCover_minimalCover hA))
+        (finite_minimalCover.isClosed_biUnion fun _ _ => isClosed_closedEBall)
+  exact (hcov.coveringNumber_le_encard (minimalCover_subset.trans subset_closure)).trans_eq
+    (encard_minimalCover hA)
+
+/-- A map `HolderOnWith C r f A` satisfies `N(C ε ^ r, f '' A) ≤ N(ε, A)`. -/
+theorem _root_.HolderOnWith.coveringNumber_image_le {C r : ℝ≥0} {f : X → Y} {A : Set X}
+    (h : HolderOnWith C r f A) (ε : ℝ≥0) :
+    coveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ coveringNumber ε A := by
+  by_cases hA : coveringNumber ε A = ⊤
+  · simp [hA]
+  have hcov : IsCover (C * ε ^ (r : ℝ)) (f '' A) (f '' minimalCover ε A) := by
+    rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨c, hc, hxc⟩ := isCover_minimalCover hA hx
+    refine ⟨f c, ⟨c, hc, rfl⟩, (h x hx c (minimalCover_subset hc)).trans ?_⟩
+    rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg ε r.coe_nonneg]
+    exact mul_le_mul_right (ENNReal.rpow_le_rpow hxc r.coe_nonneg) _
+  exact (hcov.coveringNumber_le_encard (image_mono minimalCover_subset)).trans <|
+    (encard_image_le f _).trans_eq (encard_minimalCover hA)
+
+/-- If `f` is `K`-antilipschitz on `A`, then `N(K ε, A) ≤ N(ε, f '' A)`. -/
+theorem _root_.AntilipschitzWith.coveringNumber_le_of_domRestrict {K : ℝ≥0}
+    {f : X → Y} {A : Set X} (h : AntilipschitzWith K (A.domRestrict f)) (ε : ℝ≥0) :
+    coveringNumber (K * ε) A ≤ coveringNumber ε (f '' A) := by
+  by_cases hA : coveringNumber ε (f '' A) = ⊤
+  · simp [hA]
+  let C := minimalCover ε (f '' A)
+  have hpre : ∀ c : C, ∃ a ∈ A, f a = c := fun c => minimalCover_subset c.property
+  choose g hgA hgf using hpre
+  have hcov : IsCover (K * ε) A (range g) := fun x hx => by
+    obtain ⟨c, hc, hfc⟩ := isCover_minimalCover hA (mem_image_of_mem f hx)
+    refine ⟨g ⟨c, hc⟩, mem_range_self _, ?_⟩
+    have hdist : edist x (g ⟨c, hc⟩) ≤ K * edist (f x) (f (g ⟨c, hc⟩)) :=
+      h ⟨x, hx⟩ ⟨g ⟨c, hc⟩, hgA ⟨c, hc⟩⟩
+    rw [hgf ⟨c, hc⟩] at hdist
+    exact hdist.trans (by rw [ENNReal.coe_mul]; exact mul_le_mul_right hfc _)
+  calc coveringNumber (K * ε) A ≤ (range g).encard :=
+        hcov.coveringNumber_le_encard (range_subset_iff.2 hgA)
+    _ ≤ (univ : Set C).encard := by
+        simpa only [image_univ] using encard_image_le g (univ : Set C)
+    _ = C.encard := by rw [encard_univ, ENat.card_coe_set_eq]
+    _ = coveringNumber ε (f '' A) := encard_minimalCover hA
+
+end Images
 
 /-- If `A` is covered by the sets `t i`, `i ∈ I`, each of extended diameter at most `ε`, then the
 covering number of `A` at radius `ε` is at most the cardinality of `I`. -/

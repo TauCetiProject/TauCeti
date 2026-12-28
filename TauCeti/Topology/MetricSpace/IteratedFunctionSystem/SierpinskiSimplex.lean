@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Basis
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
-public import TauCeti.Topology.MetricSpace.BoxCountingDimension
+public import TauCeti.Topology.MetricSpace.BoxCounting.Basic
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Midpoint
 
