@@ -1,0 +1,209 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.HigherDirectImage
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm.Basic
+public import TauCeti.Topology.Sheaves.Functors
+
+/-!
+# The five-term exact sequence of the Leray spectral sequence of a morphism of schemes
+
+Let `g : Y ⟶ X` be a morphism of schemes and `N` a sheaf of modules on `Y`. The Leray spectral
+sequence `E₂^{p,q} = Hᵖ(X, R^q g_* N) ⇒ H^{p+q}(Y, N)` of the underlying abelian sheaf of `N`, on
+the small Zariski sites, has the five-term exact sequence
+
+`0 ⟶ H¹(X, g_* N) ⟶ H¹(Y, N) ⟶ H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N) ⟶ H²(Y, N)`.
+
+This file states it for scheme modules, with `Hⁱ(X, g_* N)` the cohomology
+`Scheme.Modules.Cohomology` of the module pushforward: its underlying abelian sheaf is the
+pushforward of the underlying abelian sheaf of `N`. Here `R¹ g_*` is the higher direct image of
+abelian sheaves along the continuous functor `Opens.map g.base`
+(`CategoryTheory.Functor.sheafHigherDirectImage`). The maps are the site-level ones of
+`CategoryTheory.Sheaf.H.lerayEdge`, `CategoryTheory.Sheaf.H.lerayFiveTermMap` and
+`CategoryTheory.Sheaf.H.lerayTransgression`, for the adjunction `g⁻¹ ⊣ g_*` and the chosen
+injective presentation `0 ⟶ N ⟶ I ⟶ I / N ⟶ 0` of the underlying abelian sheaf of `N`.
+
+In particular, when `H²(X, g_* N) = 0` the map `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` is surjective
+(`AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap_surjective`). For the structure sheaf of a
+modification of a normal surface this is the short exact sequence of Stacks, Lemma 54.8.1 (0AXF),
+proved in `TauCeti.AlgebraicGeometry.Morphisms.Modification.Cohomology`.
+
+## Main definitions
+
+* `AlgebraicGeometry.Scheme.Hom.lerayEdge g N n`: the edge map `Hⁿ(X, g_* N) →+ Hⁿ(Y, N)`.
+* `AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap g N`: the map `H¹(Y, N) →+ H⁰(X, R¹ g_* N)`.
+* `AlgebraicGeometry.Scheme.Hom.lerayTransgression g N`: the map `H⁰(X, R¹ g_* N) →+ H²(X, g_* N)`.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.lerayEdge_one_injective`,
+  `AlgebraicGeometry.Scheme.Hom.exact_lerayEdge_one_lerayFiveTermMap`,
+  `AlgebraicGeometry.Scheme.Hom.exact_lerayFiveTermMap_lerayTransgression` and
+  `AlgebraicGeometry.Scheme.Hom.exact_lerayTransgression_lerayEdge_two`: exactness of the
+  five-term sequence.
+* `AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap_surjective`: `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` is
+  surjective when `H²(X, g_* N) = 0`.
+
+## References
+
+* [The Stacks Project, Lemma 21.14.5 (0732)](https://stacks.math.columbia.edu/tag/0732), the
+  Leray spectral sequence.
+-/
+
+public section
+
+open CategoryTheory TopologicalSpace
+open TauCeti.AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+noncomputable section
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Y : Scheme.{u}} (g : Y ⟶ X) (N : Y.Modules)
+
+/-- **The Leray edge map** `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` of a morphism of schemes `g : Y ⟶ X` and a
+sheaf of modules `N` on `Y`: the edge map of the Leray spectral sequence of the underlying abelian
+sheaf of `N`, on the Zariski sites. -/
+def lerayEdge (n : ℕ) :
+    Cohomology ((Scheme.Modules.pushforward g).obj N) n →+ Cohomology N n :=
+  CategoryTheory.Sheaf.H.lerayEdge
+    ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+    ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+    ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N) n
+
+/-- The scheme-level edge map is the site-level edge map `CategoryTheory.Sheaf.H.lerayEdge` for
+the adjunction `g⁻¹ ⊣ g_*` of abelian sheaves. -/
+lemma lerayEdge_eq (n : ℕ) :
+    g.lerayEdge N n = CategoryTheory.Sheaf.H.lerayEdge
+      ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+        (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+      ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+      ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N) n :=
+  (rfl)
+
+/-- **The map `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` of the five-term exact sequence** of the Leray spectral
+sequence of a morphism of schemes `g : Y ⟶ X`, for the underlying abelian sheaf of a sheaf of
+modules `N` on `Y`. It is defined using the chosen injective presentation of that abelian sheaf. -/
+def lerayFiveTermMap :
+    Cohomology N 1 →+
+      CategoryTheory.Sheaf.H
+        (((Opens.map g.base).sheafHigherDirectImage AddCommGrpCat.{u}
+          (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y) 1).obj
+          ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)) 0 :=
+  CategoryTheory.Sheaf.H.lerayFiveTermMap
+    ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+    ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+    (TauCeti.cokernelSequence_shortExact
+      (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)))
+
+/-- The scheme-level five-term map is the site-level `CategoryTheory.Sheaf.H.lerayFiveTermMap`
+for the adjunction `g⁻¹ ⊣ g_*` and the chosen injective presentation of the underlying abelian
+sheaf of `N`. -/
+lemma lerayFiveTermMap_eq :
+    g.lerayFiveTermMap N = CategoryTheory.Sheaf.H.lerayFiveTermMap
+      ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+        (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+      ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+      (TauCeti.cokernelSequence_shortExact
+        (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N))) :=
+  (rfl)
+
+/-- **The transgression `H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N)`** of the five-term exact sequence of the
+Leray spectral sequence of a morphism of schemes `g : Y ⟶ X`, for the underlying abelian sheaf of
+a sheaf of modules `N` on `Y`. -/
+def lerayTransgression :
+    CategoryTheory.Sheaf.H
+        (((Opens.map g.base).sheafHigherDirectImage AddCommGrpCat.{u}
+          (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y) 1).obj
+          ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)) 0 →+
+      Cohomology ((Scheme.Modules.pushforward g).obj N) 2 :=
+  CategoryTheory.Sheaf.H.lerayTransgression
+    (pf := (Opens.map g.base).sheafPushforwardContinuous AddCommGrpCat.{u}
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+    (TauCeti.cokernelSequence_shortExact
+      (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)))
+
+/-- The scheme-level transgression is the site-level `CategoryTheory.Sheaf.H.lerayTransgression`
+for the pushforward of abelian sheaves and the chosen injective presentation of the underlying
+abelian sheaf of `N`. -/
+lemma lerayTransgression_eq :
+    g.lerayTransgression N = CategoryTheory.Sheaf.H.lerayTransgression
+      (pf := (Opens.map g.base).sheafPushforwardContinuous AddCommGrpCat.{u}
+        (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+      (TauCeti.cokernelSequence_shortExact
+        (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N))) :=
+  (rfl)
+
+/-- The edge map `H¹(X, g_* N) ⟶ H¹(Y, N)` is injective: it is the first map of the five-term
+exact sequence `0 ⟶ H¹(X, g_* N) ⟶ H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)`. -/
+theorem lerayEdge_one_injective : Function.Injective (g.lerayEdge N 1) :=
+  CategoryTheory.Sheaf.H.lerayEdge_one_injective _ _ _
+
+/-- **Exactness of `H¹(X, g_* N) ⟶ H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` at `H¹(Y, N)`.** -/
+theorem exact_lerayEdge_one_lerayFiveTermMap :
+    Function.Exact (g.lerayEdge N 1) (g.lerayFiveTermMap N) :=
+  CategoryTheory.Sheaf.H.exact_lerayEdge_one_lerayFiveTermMap
+    ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+    ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+    (TauCeti.cokernelSequence_shortExact
+      (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)))
+
+/-- **Exactness of `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N)` at `H⁰(X, R¹ g_* N)`.** -/
+theorem exact_lerayFiveTermMap_lerayTransgression :
+    Function.Exact (g.lerayFiveTermMap N) (g.lerayTransgression N) :=
+  CategoryTheory.Sheaf.H.exact_lerayFiveTermMap_lerayTransgression
+    ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+    ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+    (TauCeti.cokernelSequence_shortExact
+      (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)))
+
+/-- **Exactness of `H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N) ⟶ H²(Y, N)` at `H²(X, g_* N)`.** -/
+theorem exact_lerayTransgression_lerayEdge_two :
+    Function.Exact (g.lerayTransgression N) (g.lerayEdge N 2) :=
+  CategoryTheory.Sheaf.H.exact_lerayTransgression_lerayEdge_two
+    ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+    ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+    (TauCeti.cokernelSequence_shortExact
+      (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)))
+
+variable {g N}
+
+/-- If `α : M ⟶ g_* N` is an isomorphism, the composite `H¹(X, M) ≅ H¹(X, g_* N) ⟶ H¹(Y, N)` of
+the map induced by `α` and the edge map is injective. -/
+theorem lerayEdge_comp_cohomologyMap_one_injective {M : X.Modules}
+    (α : M ⟶ (Scheme.Modules.pushforward g).obj N) [IsIso α] :
+    Function.Injective ((g.lerayEdge N 1).comp (cohomologyMap α 1)) := by
+  rw [AddMonoidHom.coe_comp]
+  exact (g.lerayEdge_one_injective N).comp (cohomologyMap_bijective_of_isIso α 1).injective
+
+/-- **Exactness of `H¹(X, M) ⟶ H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` at `H¹(Y, N)`** for an isomorphism
+`α : M ⟶ g_* N`, the first map being the map induced by `α` followed by the edge map. -/
+theorem exact_lerayEdge_comp_cohomologyMap_lerayFiveTermMap {M : X.Modules}
+    (α : M ⟶ (Scheme.Modules.pushforward g).obj N) [IsIso α] :
+    Function.Exact ((g.lerayEdge N 1).comp (cohomologyMap α 1)) (g.lerayFiveTermMap N) := by
+  intro y
+  rw [AddMonoidHom.coe_comp, (cohomologyMap_bijective_of_isIso α 1).surjective.range_comp]
+  exact g.exact_lerayEdge_one_lerayFiveTermMap N y
+
+variable (g N)
+
+/-- **`H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` is surjective when `H²(X, g_* N) = 0`**: the next map of the
+five-term exact sequence, the transgression, then vanishes. -/
+theorem lerayFiveTermMap_surjective
+    [Subsingleton (Cohomology ((Scheme.Modules.pushforward g).obj N) 2)] :
+    Function.Surjective (g.lerayFiveTermMap N) := fun x ↦
+  ((g.exact_lerayFiveTermMap_lerayTransgression N) x).mp (Subsingleton.elim _ _)
+
+end AlgebraicGeometry.Scheme.Hom
