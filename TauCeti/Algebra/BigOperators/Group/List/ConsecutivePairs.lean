@@ -12,18 +12,24 @@ import Mathlib.Algebra.Group.Units.Equiv
 import TauCeti.Data.List.Zip
 
 /-!
-# Steps of the partial products of a word
+# Sums over the consecutive pairs of a list
 
 The partial products of a word `w` in a group, started at `x`, are the entries of the list
 `w.scanl (· * ·) x`, and the steps of this path are its consecutive pairs. In a finite group, the
 number of steps from `z` to `z * s`, summed over all starting points `x`, does not depend on `z`: it
 is the number of occurrences of `s` in `w`.
 
+The consecutive pairs of a strictly increasing list are the intervals into which the list cuts the
+range between its first and its last entry. An interval that the list does not cut is in exactly one
+of them.
+
 ## Main results
 
 * `List.sum_count_consecutivePairs_scanl_mul`, `List.sum_count_consecutivePairs_scanl_add`: over all
   starting points in a finite group, the paths of partial products (sums) of a word `w` step from
   `z` to `z * s` (`z + s`) as many times as `s` occurs in `w`.
+* `List.IsChain.sum_consecutivePairs_ite`: the sum over the consecutive pairs of a strictly
+  increasing list of a value that is `0` unless the pair contains a given interval.
 -/
 
 public section
@@ -50,5 +56,51 @@ theorem sum_count_consecutivePairs_scanl_mul {G : Type*} [Group G] [Fintype G] [
     congr 1
     rw [Finset.sum_eq_single z (by simp +contextual) (by simp)]
     simp
+
+/-- An interval `[x, y]` with `x < y` that has no member of a strictly increasing list in its
+interior and lies between two of them is contained in exactly one of the intervals between
+consecutive members, so summing over these a value that is `0` unless they contain it gives this
+value. -/
+theorem IsChain.sum_consecutivePairs_ite {α A : Type*} [LinearOrder α] [AddCommMonoid A]
+    {l : List α} (hl : l.IsChain (· < ·)) {x y : α} (hxy : x < y) (hx : ∃ v ∈ l, v ≤ x)
+    (hy : ∃ v ∈ l, y ≤ v) (h : ∀ v ∈ l, ¬(x < v ∧ v < y)) (w : A) :
+    (l.consecutivePairs.map fun p ↦ if p.1 ≤ x ∧ y ≤ p.2 then w else 0).sum = w := by
+  induction l with
+  | nil => simp at hx
+  | cons a l ih =>
+    cases l with
+    | nil =>
+      simp only [mem_singleton, exists_eq_left] at hx hy
+      exact absurd (hxy.trans_le (hy.trans hx)) (lt_irrefl _)
+    | cons b l =>
+      have hc := List.isChain_cons_cons.1 hl
+      have hpw := hl.pairwise
+      simp only [pairwise_cons, mem_cons, forall_eq_or_imp] at hpw
+      have hax : a ≤ x := by
+        obtain ⟨v, hv, hvx⟩ := hx
+        rcases mem_cons.1 hv with rfl | hv
+        · exact hvx
+        · rcases mem_cons.1 hv with rfl | hv
+          · exact hc.1.le.trans hvx
+          · exact (hpw.1.2 v hv).le.trans hvx
+      rw [consecutivePairs_cons_cons, map_cons, sum_cons]
+      by_cases hb : y ≤ b
+      · rw [ite_eq_left ⟨hax, hb⟩, List.sum_eq_zero, add_zero]
+        intro z hz
+        obtain ⟨p, hp, rfl⟩ := mem_map.1 hz
+        refine ite_eq_right fun h' ↦ ?_
+        have h1 : p.1 ∈ b :: l := (List.of_mem_zip hp).1
+        have : b ≤ p.1 := by
+          rcases mem_cons.1 h1 with h1 | h1
+          · exact h1.ge
+          · exact (hpw.2.1 _ h1).le
+        exact absurd (hxy.trans_le (hb.trans (this.trans h'.1))) (lt_irrefl _)
+      · have hbx : b ≤ x := not_lt.1 fun hb' ↦ h b (by simp) ⟨hb', not_le.1 hb⟩
+        rw [ite_eq_right fun h' ↦ hb h'.2, zero_add]
+        refine ih hc.2 ⟨b, by simp, hbx⟩ ?_ fun v hv ↦ h v (mem_cons_of_mem a hv)
+        obtain ⟨v, hv, hyv⟩ := hy
+        rcases mem_cons.1 hv with rfl | hv
+        · exact absurd (hxy.trans_le (hyv.trans hax)) (lt_irrefl _)
+        · exact ⟨v, hv, hyv⟩
 
 end List
