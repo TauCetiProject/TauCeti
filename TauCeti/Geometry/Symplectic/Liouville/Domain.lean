@@ -32,7 +32,7 @@ hypersurfaces of contact type, and the ambient form `ω` is then symplectic
 (`TauCeti.IsLiouvilleDomain.isSymplectic`). Since `ω` is smooth and closed, the Liouville field
 of `α` is a Liouville vector field of `ω`, `L_Z ω = ω`
 (`TauCeti.IsLiouvilleDomain.isLiouvilleVectorField`, from
-`TauCeti.isLiouvilleVectorField_mextDeriv_of_interior_eq`).
+`TauCeti.isLiouvilleVectorField_of_interior_eq`).
 
 The boundary of a Liouville domain, with the atlas of a regular level, is a hypersurface of
 restricted contact type with primitive `α`
@@ -140,10 +140,9 @@ theorem contMDiff_of_interior_eq (h : IsLiouvilleDomain ω α W)
 /-- **The Liouville field of a Liouville domain is a Liouville vector field** of the ambient form,
 `L_Z ω = ω`: the form is exact, `ω = dα`, and `ι_Z dα = α`. -/
 theorem isLiouvilleVectorField (h : IsLiouvilleDomain ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) : IsLiouvilleVectorField ω.val Z := by
-  have := isLiouvilleVectorField_mextDeriv_of_interior_eq (α.isSmoothForm.of_le (by simp))
-    ((h.contMDiff_of_interior_eq hZ).mdifferentiable (by simp)) (by rw [h.mextDeriv_eq, hZ])
-  rwa [h.mextDeriv_eq] at this
+    (hZ : RoughForm.interior Z ω.val = α.val) : IsLiouvilleVectorField ω.val Z :=
+  isLiouvilleVectorField_of_interior_eq (α.isSmoothForm.of_le (by simp))
+    ((h.contMDiff_of_interior_eq hZ).mdifferentiable (by simp)) h.mextDeriv_eq hZ
 
 /-- **The Liouville field points out of a Liouville domain.** If `ι_Z ω = α`, then `W = {f ≤ c}`
 for a continuous function `f`, smooth along the level `f⁻¹(c)`, with `df(Z) > 0` there. -/
