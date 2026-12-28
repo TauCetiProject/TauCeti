@@ -206,7 +206,7 @@ theorem evenPairing_matrixExtension_eq_of_mul_eq {ι κ : Type*} [Fintype ι] [D
   have hconj : (u : Matrix (ι ⊕ κ) (ι ⊕ κ) A) * Matrix.fromBlocks e 0 0 0 *
       (↑(u⁻¹) : Matrix (ι ⊕ κ) (ι ⊕ κ) A) =
       Matrix.fromBlocks 0 0 0 f :=
-    Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq hab' hba'
+    hba' ▸ Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub he
       (by rw [Matrix.mul_assoc, he.eq])
   have h0ι : IsIdempotentElem (0 : Matrix ι ι A) := .zero
   have h0κ : IsIdempotentElem (0 : Matrix κ κ A) := .zero

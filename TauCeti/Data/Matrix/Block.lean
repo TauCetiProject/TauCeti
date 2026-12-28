@@ -16,21 +16,22 @@ import TauCeti.Data.Fin.Parity
 # Products, powers and idempotents of block matrices
 
 `Matrix.fromBlocks_offDiagonal_submatrix_sumMap` computes the restriction of a
-zero-diagonal block matrix with opposite transpose blocks along maps preserving the summands.
+zero-diagonal block matrix with opposite transpose blocks along maps factoring through
+`Sum.map f g`.
 
 The difference of the two products of block matrices can be computed block by block.
-`Matrix.fromBlocks_mul_sub_mul` records this calculation without requiring an associative
-or unital coefficient ring.
+`Matrix.fromBlocks_mul_sub_mul` records this calculation over any type with
+`[AddCommMonoid R] [Sub R] [Mul R]`.
 
 The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is the direct sum of the square matrices `e`
 and `f`, bundled as the ring homomorphism `Matrix.fromBlocksRingHom`. It is idempotent when `e`
 and `f` are, which is how direct sums of idempotent matrices,
 and hence the addition of algebraic `K₀`, are formed. The direct sum of two matrix representations
-`ρ₁ : R →ₐ[A] Matrix n₁ n₁ A` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ A` is the block-diagonal
-representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`, the direct sum of
-two `2 × 2` block matrices is the `2 × 2` block matrix of the direct sums of their blocks.
-Indexing the rows and columns by `Fin (m + n)` through `finSumFinEquiv`, relabelling both by the
-block exchange `finAddFlip` moves each block of `(A B; C D)` to the opposite corner.
+`ρ₁ : R →ₐ[A] Matrix n₁ n₁ B` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ B` over an `A`-algebra `B` is the
+block-diagonal representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`,
+the direct sum of two `2 × 2` block matrices is the `2 × 2` block matrix of the direct sums of
+their blocks. Indexing the rows and columns by `Fin (m + n)` through `finSumFinEquiv`, relabelling
+both by the block exchange `finAddFlip` moves each block of `(A B; C D)` to the opposite corner.
 
 Idempotent matrices `e` and `f`, possibly of different sizes, are Murray–von Neumann equivalent when
 `e = a * b` and `f = b * a` for rectangular matrices `a` and `b`. After normalizing `a` and `b`, the
@@ -155,7 +156,7 @@ them.
   direct sum.
 * `IsStarProjection.fromBlocks_one_zero`: the block matrix `diag(1, 0)` is a star projection.
 * `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq` and
-  `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq`: Murray–von Neumann
+  `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub`: Murray–von Neumann
   equivalent idempotents are conjugate after stabilization.
 * `TauCeti.sumHeight_lt_of_fromBlocks`: a block upper-triangular matrix raises the height
   `TauCeti.sumHeight h h'` along its nonzero entries; `TauCeti.univ_sup_sumHeight_le` bounds
@@ -181,12 +182,12 @@ public theorem toBlock_sub {m n R : Type*} [Sub R] (M N : Matrix m n R)
     (p : m → Prop) (q : n → Prop) :
     (M - N).toBlock p q = M.toBlock p q - N.toBlock p q := (rfl)
 
-/-- Restricting a lexicographically indexed off-diagonal block matrix along a map that
-respects the summands restricts the upper-right block and preserves the negative transpose. -/
-public theorem fromBlocks_offDiagonal_submatrix_sumMap {ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]
-    (M : Matrix ι κ S) (f : ι₁ → ι) (g : κ₁ → κ) :
-    (fromBlocks 0 M (-Mᵀ) 0).submatrix (Sum.map f g ∘ ofLex) (Sum.map f g ∘ ofLex) =
-      (fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0).submatrix ofLex ofLex := by
+/-- Restricting an off-diagonal block matrix `[[0, M], [-Mᵀ, 0]]` along maps factoring through
+`Sum.map f g` restricts the upper-right block and preserves the negative transpose. -/
+public theorem fromBlocks_offDiagonal_submatrix_sumMap {α β ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]
+    (M : Matrix ι κ S) (f : ι₁ → ι) (g : κ₁ → κ) (e₁ : α → ι₁ ⊕ κ₁) (e₂ : β → ι₁ ⊕ κ₁) :
+    (fromBlocks 0 M (-Mᵀ) 0).submatrix (Sum.map f g ∘ e₁) (Sum.map f g ∘ e₂) =
+      (fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0).submatrix e₁ e₂ := by
   rw [← submatrix_submatrix, fromBlocks_submatrix_sumMap]
   simp only [submatrix_zero, submatrix_neg, Pi.zero_apply, Pi.neg_apply, transpose_submatrix]
 
@@ -607,14 +608,15 @@ public theorem blockDiagonal'_pi_single_single {o : Type*} [DecidableEq o] {m' n
   · simp [blockDiagonal'_apply, hj, Ne.symm hj]
 
 /-- **Diagonal matrices in the span of a block-diagonal family.** If a family
-`s : M → Π i, M_{d i}(K)` spans `Π i, M_{d i}(K)`, then every diagonal matrix lies in the span of
-the block-diagonal matrices `blockDiagonal' (s g)`: `blockDiagonal'` is linear, and it sends the
-family of diagonal blocks of `diagonal v` to `diagonal v`. -/
-public theorem diagonal_mem_span_range_blockDiagonal' {K M o : Type*} [CommSemiring K]
-    [DecidableEq o] {d : o → Type*} [∀ i, DecidableEq (d i)] {s : M → Π i, Matrix (d i) (d i) K}
-    (hs : Submodule.span K (Set.range s) = ⊤) (v : (Σ i, d i) → K) :
-    diagonal v ∈ Submodule.span K (Set.range fun g ↦ blockDiagonal' (s g)) := by
-  have h := Submodule.apply_mem_span_image_of_mem_span (blockDiagonal'LinearMap d d K K)
+`s : M → Π i, M_{d i}(α)` spans `Π i, M_{d i}(α)` over `R`, then every diagonal matrix lies in the
+span of the block-diagonal matrices `blockDiagonal' (s g)`: `blockDiagonal'` is `R`-linear, and it
+sends the family of diagonal blocks of `diagonal v` to `diagonal v`. -/
+public theorem diagonal_mem_span_range_blockDiagonal' {R α M o : Type*} [Semiring R]
+    [AddCommMonoid α] [Module R α] [DecidableEq o] {d : o → Type*} [∀ i, DecidableEq (d i)]
+    {s : M → Π i, Matrix (d i) (d i) α} (hs : Submodule.span R (Set.range s) = ⊤)
+    (v : (Σ i, d i) → α) :
+    diagonal v ∈ Submodule.span R (Set.range fun g ↦ blockDiagonal' (s g)) := by
+  have h := Submodule.apply_mem_span_image_of_mem_span (blockDiagonal'LinearMap d d R α)
     (hs ▸ Submodule.mem_top (x := fun i ↦ diagonal fun x ↦ v ⟨i, x⟩))
   rw [← Set.range_comp] at h
   simpa [Function.comp_def] using h
@@ -681,19 +683,21 @@ end Matrix
 
 namespace AlgHom
 
-variable {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R]
+variable {A : Type*} [CommSemiring A] {R B : Type*} [Semiring R] [Algebra A R]
+  [Semiring B] [Algebra A B]
   {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂] [DecidableEq n₁] [DecidableEq n₂]
 
 /-- The **block-diagonal representation** `x ↦ diag(ρ₁ x, ρ₂ x)` of two matrix representations,
 the direct sum of `ρ₁` and `ρ₂`. -/
-public def fromBlocks (ρ₁ : R →ₐ[A] Matrix n₁ n₁ A) (ρ₂ : R →ₐ[A] Matrix n₂ n₂ A) :
-    R →ₐ[A] Matrix (n₁ ⊕ n₂) (n₁ ⊕ n₂) A where
-  __ := (Matrix.fromBlocksRingHom n₁ n₂ A).comp (ρ₁.toRingHom.prod ρ₂.toRingHom)
+public def fromBlocks (ρ₁ : R →ₐ[A] Matrix n₁ n₁ B) (ρ₂ : R →ₐ[A] Matrix n₂ n₂ B) :
+    R →ₐ[A] Matrix (n₁ ⊕ n₂) (n₁ ⊕ n₂) B where
+  __ := (Matrix.fromBlocksRingHom n₁ n₂ B).comp (ρ₁.toRingHom.prod ρ₂.toRingHom)
   commutes' a := by
     simp [Algebra.algebraMap_eq_smul_one, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul]
 
+/-- Applying `AlgHom.fromBlocks` yields the block-diagonal matrix of the two values. -/
 @[simp]
-public theorem fromBlocks_apply (ρ₁ : R →ₐ[A] Matrix n₁ n₁ A) (ρ₂ : R →ₐ[A] Matrix n₂ n₂ A)
+public theorem fromBlocks_apply (ρ₁ : R →ₐ[A] Matrix n₁ n₁ B) (ρ₂ : R →ₐ[A] Matrix n₂ n₂ B)
     (x : R) : ρ₁.fromBlocks ρ₂ x = Matrix.fromBlocks (ρ₁ x) 0 0 (ρ₂ x) :=
   (rfl)
 
@@ -701,7 +705,7 @@ end AlgHom
 
 /-- The difference of the two products of block matrices, computed in each block. -/
 public theorem Matrix.fromBlocks_mul_sub_mul {m n R : Type*} [Fintype m] [Fintype n]
-    [NonUnitalNonAssocRing R] (A E : Matrix m m R) (B F : Matrix m n R)
+    [AddCommMonoid R] [Sub R] [Mul R] (A E : Matrix m m R) (B F : Matrix m n R)
     (C G : Matrix n m R) (D H : Matrix n n R) :
     Matrix.fromBlocks A B C D * Matrix.fromBlocks E F G H -
         Matrix.fromBlocks E F G H * Matrix.fromBlocks A B C D =
@@ -709,34 +713,10 @@ public theorem Matrix.fromBlocks_mul_sub_mul {m n R : Type*} [Fintype m] [Fintyp
         (A * F + B * H - (E * B + F * D))
         (C * E + D * G - (G * A + H * C))
         (C * F + D * H - (G * B + H * D)) := by
-  rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
-  ext (i | i) (j | j) <;> rfl
+  ext (i | i) (j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
-/-- The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` with idempotent diagonal blocks is
-idempotent. -/
-public theorem IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁ {m n α : Type*} [Fintype m] [Fintype n]
-    [NonUnitalNonAssocSemiring α] {e : Matrix m m α} {f : Matrix n n α} (he : IsIdempotentElem e)
-    (hf : IsIdempotentElem f) : IsIdempotentElem (Matrix.fromBlocks e 0 0 f) := by
-  rw [IsIdempotentElem, Matrix.fromBlocks_multiply, he.eq, hf.eq]
-  simp
-
-/-- The block-diagonal matrix `Matrix.fromBlocks p 0 0 q` with star projections as diagonal blocks
-is a star projection. -/
-public theorem IsStarProjection.fromBlocks_zero₁₂_zero₂₁ {m n α : Type*} [Fintype m] [Fintype n]
-    [NonUnitalNonAssocSemiring α] [StarAddMonoid α] {p : Matrix m m α} {q : Matrix n n α}
-    (hp : IsStarProjection p) (hq : IsStarProjection q) :
-    IsStarProjection (Matrix.fromBlocks p 0 0 q) :=
-  ⟨hp.isIdempotentElem.fromBlocks_zero₁₂_zero₂₁ hq.isIdempotentElem,
-    (hp.isSelfAdjoint.isHermitian.fromBlocks Matrix.conjTranspose_zero
-      hq.isSelfAdjoint.isHermitian).isSelfAdjoint⟩
-
-/-- The block matrix `diag(1, 0) = Matrix.fromBlocks 1 0 0 0` is a star projection. -/
-public theorem IsStarProjection.fromBlocks_one_zero {m n α : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [NonAssocSemiring α] [StarRing α] :
-    IsStarProjection (Matrix.fromBlocks (1 : Matrix m m α) 0 0 (0 : Matrix n n α)) :=
-  (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
-
-/-- This is the `iff` version of `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁`. -/
+/-- A block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is idempotent if and only if both diagonal
+blocks are idempotent. -/
 @[simp]
 public theorem Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff {m n α : Type*} [Fintype m]
     [Fintype n] [NonUnitalNonAssocSemiring α] {e : Matrix m m α} {f : Matrix n n α} :
@@ -744,7 +724,16 @@ public theorem Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff {m n
   simp only [IsIdempotentElem, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
     add_zero, zero_add, Matrix.fromBlocks_inj, true_and]
 
-/-- This is the `iff` version of `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`. -/
+/-- The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` with idempotent diagonal blocks is
+idempotent. -/
+public theorem IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁ {m n α : Type*} [Fintype m] [Fintype n]
+    [NonUnitalNonAssocSemiring α] {e : Matrix m m α} {f : Matrix n n α}
+    (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
+    IsIdempotentElem (Matrix.fromBlocks e 0 0 f) :=
+  Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff.2 ⟨he, hf⟩
+
+/-- A block-diagonal matrix `Matrix.fromBlocks p 0 0 q` is a star projection if and only if both
+diagonal blocks are star projections. -/
 @[simp]
 public theorem Matrix.isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff {m n α : Type*} [Fintype m]
     [Fintype n] [NonUnitalNonAssocSemiring α] [StarAddMonoid α] {p : Matrix m m α}
@@ -755,14 +744,27 @@ public theorem Matrix.isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff {m n
     Matrix.conjTranspose_zero, true_and]
   exact and_and_and_comm
 
-section MurrayVonNeumann
+/-- The block-diagonal matrix `Matrix.fromBlocks p 0 0 q` with star projections as diagonal blocks
+is a star projection. -/
+public theorem IsStarProjection.fromBlocks_zero₁₂_zero₂₁ {m n α : Type*} [Fintype m] [Fintype n]
+    [NonUnitalNonAssocSemiring α] [StarAddMonoid α] {p : Matrix m m α} {q : Matrix n n α}
+    (hp : IsStarProjection p) (hq : IsStarProjection q) :
+    IsStarProjection (Matrix.fromBlocks p 0 0 q) :=
+  Matrix.isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff.2 ⟨hp, hq⟩
 
-variable {m n α : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Ring α]
-  {e : Matrix m m α} {f : Matrix n n α} {a : Matrix m n α} {b : Matrix n m α}
+/-- The block matrix `diag(1, 0) = Matrix.fromBlocks 1 0 0 0` is a star projection. -/
+public theorem IsStarProjection.fromBlocks_one_zero {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [NonAssocSemiring α] [StarRing α] :
+    IsStarProjection (Matrix.fromBlocks (1 : Matrix m m α) 0 0 (0 : Matrix n n α)) :=
+  (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
+
+section MurrayVonNeumann
 
 /-- If `a * b = e` and `b * a = f`, with `a` a left `e`-multiple and `b` a right `e`-multiple,
 then the block matrix `!![1 - e, a; b, 1 - f]` is an involution. -/
-public theorem Matrix.fromBlocks_one_sub_mul_self_of_mul_eq (hab : a * b = e) (hba : b * a = f)
+public theorem Matrix.fromBlocks_one_sub_mul_self_of_mul_eq {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [Ring α] {e : Matrix m m α} {f : Matrix n n α}
+    {a : Matrix m n α} {b : Matrix n m α} (hab : a * b = e) (hba : b * a = f)
     (hea : e * a = a) (hbe : b * e = b) :
     Matrix.fromBlocks (1 - e) a b (1 - f) * Matrix.fromBlocks (1 - e) a b (1 - f) = 1 := by
   have haf : a * f = a := by rw [← hba, ← Matrix.mul_assoc, hab, hea]
@@ -774,18 +776,19 @@ public theorem Matrix.fromBlocks_one_sub_mul_self_of_mul_eq (hab : a * b = e) (h
     haf, hfb, hee, hff, sub_self, sub_zero, add_zero, sub_add_cancel,
     add_sub_cancel]
 
-/-- **Murray–von Neumann equivalent idempotents are stably conjugate.** If `a * b = e`,
-`b * a = f` and `b * e = b`, then conjugating `e ⊕ 0` by `!![1 - e, a; b, 1 - f]` gives `0 ⊕ f`.
-When also `e * a = a`, this block matrix is an involution, by
-`Matrix.fromBlocks_one_sub_mul_self_of_mul_eq`. -/
-public theorem Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq
-    (hab : a * b = e) (hba : b * a = f) (hbe : b * e = b) :
-    Matrix.fromBlocks (1 - e) a b (1 - f) * Matrix.fromBlocks e 0 0 0 *
-        Matrix.fromBlocks (1 - e) a b (1 - f) =
-      Matrix.fromBlocks 0 0 0 f := by
-  have hee : e * e = e := by nth_rw 1 [← hab]; rw [Matrix.mul_assoc, hbe, hab]
+/-- **Murray–von Neumann equivalent idempotents are stably conjugate.** If `e` is idempotent and
+`b * e = b`, then conjugating `e ⊕ 0` by `!![1 - e, a; b, g]` gives `0 ⊕ (b * a)` for any
+lower-right block `g`. When `a * b = e`, `b * a = f`, `e * a = a`, and `g = 1 - f`, this block
+matrix is an involution, by `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq`. -/
+public theorem Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub {m n α : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [NonAssocRing α] {e : Matrix m m α}
+    {a : Matrix m n α} {b : Matrix n m α} {g : Matrix n n α}
+    (he : IsIdempotentElem e) (hbe : b * e = b) :
+    Matrix.fromBlocks (1 - e) a b g * Matrix.fromBlocks e 0 0 0 *
+        Matrix.fromBlocks (1 - e) a b g =
+      Matrix.fromBlocks 0 0 0 (b * a) := by
   simp only [Matrix.fromBlocks_multiply, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one,
-    Matrix.one_mul, Matrix.mul_zero, Matrix.zero_mul, hee, hbe, hba, sub_self, add_zero]
+    Matrix.one_mul, Matrix.mul_zero, Matrix.zero_mul, he.eq, hbe, sub_self, add_zero]
 
 end MurrayVonNeumann
 
@@ -911,7 +914,7 @@ end ColsOne
 
 section ColsMulFromBlocks
 
-variable {o R : Type*} [Fintype m] [Fintype n] [NonUnitalNonAssocSemiring R]
+variable {o R : Type*} [Fintype m] [Fintype n] [AddCommMonoid R] [Mul R]
 
 /-- The first columns of `X * fromBlocks A B C D` are `X₁ * A + X₂ * C`, where `X₁` and `X₂` are the
 first and last columns of `X`. -/
@@ -919,7 +922,7 @@ public theorem toCols₁_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m
     (B : Matrix m p R) (C : Matrix n l R) (D : Matrix n p R) :
     (X * fromBlocks A B C D).toCols₁ = X.toCols₁ * A + X.toCols₂ * C := by
   ext i j
-  simp [Matrix.mul_apply, toCols₁, toCols₂]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, toCols₁, toCols₂]
 
 /-- The last columns of `X * fromBlocks A B C D` are `X₁ * B + X₂ * D`, where `X₁` and `X₂` are the
 first and last columns of `X`. -/
@@ -927,7 +930,7 @@ public theorem toCols₂_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m
     (B : Matrix m p R) (C : Matrix n l R) (D : Matrix n p R) :
     (X * fromBlocks A B C D).toCols₂ = X.toCols₁ * B + X.toCols₂ * D := by
   ext i j
-  simp [Matrix.mul_apply, toCols₁, toCols₂]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, toCols₁, toCols₂]
 
 /-- The first rows of `fromBlocks A B C D * X` are `A * X₁ + B * X₂`, where `X₁` and `X₂` are the
 first and last rows of `X`. -/
@@ -935,7 +938,7 @@ public theorem toRows₁_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C
     (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
     (fromBlocks A B C D * X).toRows₁ = A * X.toRows₁ + B * X.toRows₂ := by
   ext i j
-  simp [Matrix.mul_apply, toRows₁, toRows₂]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, toRows₁, toRows₂]
 
 /-- The last rows of `fromBlocks A B C D * X` are `C * X₁ + D * X₂`, where `X₁` and `X₂` are the
 first and last rows of `X`. -/
@@ -943,7 +946,7 @@ public theorem toRows₂_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C
     (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
     (fromBlocks A B C D * X).toRows₂ = C * X.toRows₁ + D * X.toRows₂ := by
   ext i j
-  simp [Matrix.mul_apply, toRows₁, toRows₂]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, toRows₁, toRows₂]
 
 end ColsMulFromBlocks
 
@@ -1096,7 +1099,8 @@ section SchurFactorization
 
 section OneSided
 
-variable {m n p q R : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Ring R]
+variable {m n p q R : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+  [NonAssocRing R]
 
 /-- **Right elimination through a generalized Schur complement.** If `A U = B`, then
 `[[A, B], [C, D]]` is `[[A, 0], [C, D - C U]]` times `[[1, U], [0, 1]]`. Only the column indices
@@ -1116,9 +1120,9 @@ variable {m n p q R : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
 `[[A, B], [C, D]]` is the product of `[[1, 0], [L, 1]]`, `[[A, 0], [0, D - C U]]` and
 `[[1, U], [0, 1]]`. For a square invertible `A`, `L = C ⅟A` and `U = ⅟A B` this is Mathlib's
 `Matrix.fromBlocks_eq_of_invertible₁₁`. -/
-public theorem fromBlocks_eq_mul_fromBlocks_zero_mul [Ring R] (A : Matrix m p R)
-    {B : Matrix m q R} {C : Matrix n p R} (D : Matrix n q R) {L : Matrix n m R}
-    {U : Matrix p q R} (hU : A * U = B) (hL : L * A = C) :
+public theorem fromBlocks_eq_mul_fromBlocks_zero_mul [NonAssocRing R]
+    (A : Matrix m p R) {B : Matrix m q R} {C : Matrix n p R} (D : Matrix n q R)
+    {L : Matrix n m R} {U : Matrix p q R} (hU : A * U = B) (hL : L * A = C) :
     fromBlocks A B C D =
       fromBlocks 1 0 L 1 * fromBlocks A 0 0 (D - C * U) * fromBlocks 1 U 0 1 := by
   rw [fromBlocks_eq_fromBlocks_zero₁₂_mul A C D hU]
@@ -1127,8 +1131,9 @@ public theorem fromBlocks_eq_mul_fromBlocks_zero_mul [Ring R] (A : Matrix m p R)
 
 /-- If `A` is symmetric and `A U = B`, then `[[A, B], [Bᵀ, D]]` is the congruence
 `P [[A, 0], [0, D - Bᵀ U]] Pᵀ` with `P = [[1, 0], [Uᵀ, 1]]`. -/
-public theorem fromBlocks_eq_mul_mul_transpose [CommRing R] (A : Matrix m m R)
-    {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
+public theorem fromBlocks_eq_mul_mul_transpose [NonAssocCommRing R]
+    (A : Matrix m m R) {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R}
+    (hA : Aᵀ = A) (hU : A * U = B) :
     fromBlocks A B Bᵀ D =
       fromBlocks 1 0 Uᵀ 1 * fromBlocks A 0 0 (D - Bᵀ * U) * (fromBlocks 1 0 Uᵀ 1)ᵀ := by
   have hL : Uᵀ * A = Bᵀ := by rw [← hU, Matrix.transpose_mul, hA]
