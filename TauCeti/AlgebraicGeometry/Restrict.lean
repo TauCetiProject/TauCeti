@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 public import TauCeti.CategoryTheory.Comma.Over
 import Mathlib.AlgebraicGeometry.PullbackCarrier
@@ -33,6 +35,11 @@ For a source open contained in the preimage of a base open, `Scheme.Hom.resLEPul
 identifies the base-changed source inclusion as an open immersion. A slice object whose
 structure map lands in an open lifts to the slice over that open, and morphisms to objects
 over the open lift along the same inclusion.
+
+For a closed immersion, the largest target open pulling back to a given source open is the
+complement of the image of the omitted closed subset. Its restriction is a closed immersion
+with the original support pulled back to the chosen open. This construction is adapted from
+[HodgeConjecture, SourceOpen.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/ClosedImmersion/SourceOpen.lean).
 
 ## Main results
 
@@ -287,6 +294,61 @@ theorem Scheme.Hom.isPullback_resLE_of_eq (U : Y.Opens) {V : X.Opens} (h : V = f
     IsPullback (f.resLE U V h.le) V.ι U.ι f := by
   subst h
   simpa [Scheme.Hom.resLE_eq_morphismRestrict] using isPullback_morphismRestrict f U
+
+
+section ClosedImmersion
+
+variable [IsClosedImmersion f]
+
+/-- The largest open of the target whose inverse image lies in `V`. It removes precisely
+the image of the closed complement of `V`. -/
+@[expose] def Scheme.Hom.sourceOpenTarget (V : X.Opens) : Y.Opens :=
+  ⟨(f '' (V : Set X)ᶜ)ᶜ, (f.isClosedEmbedding.isClosedMap _ V.isOpen.isClosed_compl).isOpen_compl⟩
+
+/-- Inverse image along a closed immersion is left adjoint to the target-open construction. -/
+theorem Scheme.Hom.gc_sourceOpenTarget :
+    GaloisConnection (fun U : Y.Opens ↦ f ⁻¹ᵁ U) f.sourceOpenTarget := by
+  intro U V
+  constructor
+  · intro h y hy
+    rintro ⟨x, hx, rfl⟩
+    exact hx (h hy)
+  · intro h x hx
+    by_contra hn
+    exact h hx ⟨x, hn, rfl⟩
+
+/-- The chosen target open pulls back to the prescribed source open. -/
+@[simp] theorem Scheme.Hom.preimage_sourceOpenTarget (V : X.Opens) :
+    f ⁻¹ᵁ f.sourceOpenTarget V = V := by
+  apply le_antisymm (f.gc_sourceOpenTarget.l_u_le V)
+  intro x hx
+  rintro ⟨z, hz, he⟩
+  exact hz (f.isClosedEmbedding.injective he ▸ hx)
+
+/-- The open chosen for a smaller source is contained in the open chosen for a larger one. -/
+theorem Scheme.Hom.monotone_sourceOpenTarget : Monotone f.sourceOpenTarget :=
+  f.gc_sourceOpenTarget.monotone_u
+
+/-- Restricting a closed immersion to an arbitrary open of its source gives a cartesian
+square over the largest ambient open with that preimage. -/
+theorem Scheme.Hom.isPullback_sourceOpen (V : X.Opens) :
+    IsPullback (f.resLE (f.sourceOpenTarget V) V (f.preimage_sourceOpenTarget V).ge)
+      V.ι (f.sourceOpenTarget V).ι f :=
+  f.isPullback_resLE_of_eq _ (f.preimage_sourceOpenTarget V).symm
+
+/-- The restricted map is a closed immersion by base change. -/
+instance Scheme.Hom.isClosedImmersion_sourceOpen (V : X.Opens) :
+    IsClosedImmersion (f.resLE (f.sourceOpenTarget V) V (f.preimage_sourceOpenTarget V).ge) :=
+  MorphismProperty.of_isPullback (f.isPullback_sourceOpen V).flip inferInstance
+
+/-- In the chosen target open the image of the restricted map is the original closed
+support restricted to that open. -/
+theorem Scheme.Hom.range_sourceOpen (V : X.Opens) :
+    Set.range (f.resLE (f.sourceOpenTarget V) V (f.preimage_sourceOpenTarget V).ge) =
+      (f.sourceOpenTarget V).ι ⁻¹' Set.range f :=
+  Scheme.Pullback.range_fst_of_isPullback (f.isPullback_sourceOpen V)
+
+end ClosedImmersion
 
 /-- Restricting the source of a commutative square to an open and its preimage gives
 another commutative square. -/
