@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Frobenius.TwistedStabilizer
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
 import TauCeti.AlgebraicGeometry.Frobenius.FieldPoints
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
+import TauCeti.GroupTheory.FixedSubgroup.Coset
 
 /-!
 # Lang's theorem for affine groups which need not be of finite type
@@ -237,15 +238,12 @@ theorem exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem (I : Hop
   have hs' : (j s)⁻¹ * frobeniusPoints k 1 (j s) = g⁻¹ * frobeniusPoints k 1 g := by
     rw [← mapDomain_frobeniusPoints_apply, ← map_inv, ← map_mul, hs, ← hy]
     exact (hjq y).symm
-  -- Hence `g s⁻¹` is fixed by the Frobenius, so it is rational.
-  have hfix : g * (j s)⁻¹ ∈ fixedSubgroup (frobeniusPoints k 1 (H := H) (A := K)) := by
-    have h : frobeniusPoints k 1 (j s) = j s * (g⁻¹ * frobeniusPoints k 1 g) := by
-      rw [← hs', mul_inv_cancel_left]
-    rw [mem_fixedSubgroup, map_mul, map_inv, h]
-    group
-  rw [← range_mapValue_ofId] at hfix
+  -- Hence the coset of `g` contains an element fixed by the Frobenius, which is rational.
+  obtain ⟨c, hc, hfix⟩ :=
+    ((frobeniusPoints k 1).exists_mem_map_mul_eq_self_iff _ g).mpr ⟨j s, hj s, hs'⟩
+  rw [← mem_fixedSubgroup, ← range_mapValue_ofId] at hfix
   obtain ⟨g₀, hg₀⟩ := hfix
-  exact ⟨g₀, by rw [hg₀, inv_mul_cancel_left]; exact inv_mem (hj s)⟩
+  exact ⟨g₀, by rwa [hg₀, inv_mul_cancel_left]⟩
 
 end Cosets
 

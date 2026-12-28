@@ -85,14 +85,13 @@ theorem positiveLoopConjInv_naturality {S : Type w'} [CommRing S] [Algebra k S] 
   have hx : AlgHom.mapValue (HahnSeries.mapAlgHom φ)
       (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x) =
         AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k S)) x := by
-    ext h n
-    simp [AlgHom.mapValue_apply]
+    rw [AlgHom.mapValue_mapValue, ← HahnSeries.mapAlgHom_comp, Algebra.comp_ofId]
   have hg : AlgHom.mapValue (HahnSeries.mapAlgHom φ)
       (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g) =
         AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
           (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) := by
-    ext h n
-    simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply, PowerSeries.coeff_coe, apply_ite φ]
+    rw [AlgHom.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
+      ← AlgHom.mapValue_mapValue]
   rw [positiveLoopConjInv_apply, positiveLoopConjInv_apply, map_mul, map_mul, map_inv, hx, hg]
 
 variable (x R) in

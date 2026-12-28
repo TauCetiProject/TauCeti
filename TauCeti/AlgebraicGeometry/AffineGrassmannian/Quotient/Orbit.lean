@@ -141,15 +141,10 @@ theorem loopGrassmannianExtend_class_mem_positiveLoopOrbit (x : WithConv (H →�
   simpa only [map_one, Equiv.Perm.coe_one, id_eq] using
     positiveLoopPerm_extend_class_mem_positiveLoopOrbit x A 1
 
-end Points
-
-section Rational
-
-variable {k : Type u} [Field k] {H : Type u} [CommRing H] [_root_.HopfAlgebra k H]
-
-/-- A point of the orbit of `x` over the field `k` is of the form `g x` over some nonzero
-`k`-algebra. -/
-theorem exists_extend_eq_positiveLoopPerm_of_mem_positiveLoopOrbit {x : WithConv (H →ₐ[k] k⸨X⸩)}
+/-- A point of the orbit of `x` over the nonzero base ring `k` is of the form `g x` over
+some nonzero `k`-algebra. -/
+theorem exists_extend_eq_positiveLoopPerm_of_mem_positiveLoopOrbit [Nontrivial k]
+    {x : WithConv (H →ₐ[k] k⸨X⸩)}
     {z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))}
     (hz : z ∈ (positiveLoopOrbit x).obj (op (op (.of k k)))) :
     ∃ (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (_ : Nontrivial A.unop.unop)
@@ -186,6 +181,12 @@ private theorem inv_mul_mapValue_mem_positiveLoopStabilizer {x : WithConv (H →
       positiveLoopStabilizer x A.unop.unop :=
   (positiveLoopPerm_extend_class_eq_iff x A _ _).mp
     (hg.symm.trans (extend_eq_positiveLoopPerm_map f hg))
+
+end Points
+
+section Rational
+
+variable {k : Type u} [Field k] {H : Type u} [CommRing H] [_root_.HopfAlgebra k H]
 
 /-- The rational points of a Frobenius-stable coset of a connected closed subgroup, for a
 description `e`, `e₀` of the points of the group over `K` and over `k`: if `F` and `i` are the
