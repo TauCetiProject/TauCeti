@@ -6,64 +6,59 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ShortExact
-import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.ScalarIsogeny
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Image
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Product
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Extension
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 
 /-!
 # The symplectic similitude group is reductive
 
-Over a field of characteristic zero the group scheme `GSp₂ₘ` is reductive: it is the image of the
-reductive group `𝔾_m × Sp₂ₘ` under the central isogeny `(c, h) ↦ (c • h, c²)`
-(`TauCeti.ConstantFormSimilitude.isCentralIsogeny_scalarMulMap`).
+The symplectic similitude group `GSp₂ₘ` is reductive over every field, in every characteristic
+and for every `m`. It is an extension
 
-## Main definitions
+```text
+1 → Sp₂ₘ → GSp₂ₘ → 𝔾_m → 1
+```
 
-* `TauCeti.SymplecticSimilitude.reductiveCoordinateHopfAlgebra`: `GSp₂ₘ` as an object of the
-  category of reductive groups in coordinates.
+of the multiplicative group by the symplectic group
+(`TauCeti.SymplecticSimilitude.isShortExact_multiplierCoordinateMap`). Both are reductive
+(`TauCeti.Symplectic.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra` and
+`TauCeti.splitTorusCommHopfAlgProperty.reductive`), and reductivity is closed under extensions
+(`TauCeti.reductiveCommHopfAlgProperty.of_isShortExact`).
+
+Reductivity of `GSp₂g` over `ℚ` is part of the genus-`g` Siegel Shimura datum
+`(GSp₂g, ℋ_g^±)`, whose group must be connected reductive.
+
+## Main declaration
+
+* `TauCeti.SymplecticSimilitude.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`:
+  `GSp₂ₘ` is reductive over every field.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Chapter 19.
+* J. S. Milne, *Algebraic Groups* (2017), 2.10 and Section 19.b.
+* J. S. Milne, *Introduction to Shimura Varieties* (2017), §6, for the Siegel datum.
 -/
 
 public section
 
 open CategoryTheory
 
-namespace TauCeti
+namespace TauCeti.SymplecticSimilitude
 
 universe u
 
-namespace SymplecticSimilitude
+/-- **The symplectic similitude group `GSp₂ₘ` is reductive over every field**, for every `m`. -/
+theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k]
+    (m : ℕ) : reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k m) := by
+  -- Transport `1 → Sp₂ₘ → GSp₂ₘ → 𝔾_m → 1` to the finite-type packages of `GSp₂ₘ` and `Sp₂ₘ`.
+  have h := (isShortExact_multiplierCoordinateMap k m).of_iso (Iso.refl _)
+    (eqToIso (finiteTypeCoordinateHopfAlgebra_obj k m).symm)
+    (eqToIso (Symplectic.finiteTypeCoordinateHopfAlgebra_obj k m).symm)
+  exact reductiveCommHopfAlgProperty.of_isShortExact h
+    (splitTorusCommHopfAlgProperty_laurentPolynomial k).reductive
+    (Symplectic.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k m)
 
-/-- The coordinate Hopf algebra of `GSp₂ₘ` over a field of characteristic zero, as an object of the
-category of reductive groups in coordinates. -/
--- Constructions on the bundled object are compared with morphisms out of `coordinateHopfAlgebra`.
-@[expose]
-noncomputable def reductiveCoordinateHopfAlgebra (k : Type u) [Field k] [CharZero k] (m : ℕ) :
-    ReductiveCommHopfAlgCat k where
-  obj := .of k (coordinateHopfAlgebra k m)
-  property := by
-    have h : Symplectic.finiteTypeCoordinateHopfAlgebra k m =
-        .of k (Symplectic.coordinateHopfAlgebra k m) :=
-      ObjectProperty.FullSubcategory.ext (Symplectic.finiteTypeCoordinateHopfAlgebra_obj k m)
-    exact (reductiveCommHopfAlgProperty.tensorProduct _ _
-      (splitTorusCommHopfAlgProperty_laurentPolynomial k).reductive
-      (h ▸ Symplectic.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k
-        m)).of_injective
-        (ConstantFormSimilitude.scalarMulMap k (m + m) (JFin m k))
-        (ConstantFormSimilitude.injective_scalarMulMap k (m + m) (JFin m k))
-
-/-- The Hopf algebra underlying `reductiveCoordinateHopfAlgebra` is `coordinateHopfAlgebra`. -/
-@[simp]
-theorem reductiveCoordinateHopfAlgebra_obj_obj (k : Type u) [Field k] [CharZero k] (m : ℕ) :
-    (reductiveCoordinateHopfAlgebra k m).obj.obj = coordinateHopfAlgebra k m :=
-  rfl
-
-end SymplecticSimilitude
-
-end TauCeti
+end TauCeti.SymplecticSimilitude

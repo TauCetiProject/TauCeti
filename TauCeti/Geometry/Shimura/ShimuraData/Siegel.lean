@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.BlockScalar
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive.Bundled
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.CartanInvolution
 import TauCeti.Geometry.Shimura.ShimuraData.GeneralLinearHodge
