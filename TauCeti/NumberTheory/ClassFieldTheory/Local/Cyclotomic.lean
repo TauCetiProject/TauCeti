@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -257,9 +258,22 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap {p : ℕ} [Fact p.Prime] {u
   subst x
   simp [(normalizedValuation_eq_one_iff w).2 hw, normalizedValuation_irreducible hϖ]
 
-/-- **The cyclotomic character of the Artin symbol of a norm.** Let `L/K` be a finite separable
-extension of nonarchimedean local fields. The absolute Artin symbol of `x ∈ Lˣ` and that of its
-norm `N_{L/K} x` have the same `p`-adic cyclotomic character:
+/-- In characteristic `p` the `p`-adic cyclotomic character is trivial, because `1` is the only root
+of unity of `p`-power order. -/
+private theorem abelianizedLocalCyclotomicCharacter_eq_one_of_charP (F : Type) [Field F] (p : ℕ)
+    [Fact p.Prime] [CharP F p] (g : Field.absoluteGaloisGroupAbelianization F) :
+    abelianizedLocalCyclotomicCharacter p F g = 1 := by
+  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective g
+  have : CharP (AlgebraicClosure F) p :=
+    charP_of_injective_algebraMap (algebraMap F (AlgebraicClosure F)).injective p
+  rw [abelianizedLocalCyclotomicCharacter_mk, localCyclotomicCharacter_apply]
+  refine cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot p (fun H ↦ ?_) _
+  obtain ⟨ζ, hζ⟩ := H 1
+  exact hζ.neZero'.out (by simp)
+
+/-- **The cyclotomic character of the Artin symbol of a norm.** Let `L/K` be an extension of
+nonarchimedean local fields, not necessarily separable. The absolute Artin symbol of `x ∈ Lˣ` and
+that of its norm `N_{L/K} x` have the same `p`-adic cyclotomic character:
 
 ```text
 χ_L (Art_L x) = χ_K (Art_K (N_{L/K} x)).
@@ -268,16 +282,38 @@ norm `N_{L/K} x` have the same `p`-adic cyclotomic character:
 This reduces the cyclotomic character of the Artin symbols of a finite extension of `ℚ_p` to those
 of `ℚ_p` itself. -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_norm (p : ℕ) [Fact p.Prime] {L : Type}
-    [Field L] [Algebra K L] [Algebra.IsSeparable K L] [ValuativeRel L]
-    [TopologicalSpace L] [IsNonarchimedeanLocalField L] (x : Lˣ) :
+    [Field L] [Algebra K L] [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] (x : Lˣ) :
     abelianizedLocalCyclotomicCharacter p L (artinMap L x) =
       abelianizedLocalCyclotomicCharacter p K (artinMap K (Algebra.normUnits K x)) := by
   have := ValuativeExtension.of_isNonarchimedeanLocalField K L
   have : FiniteDimensional K L := finite_of_valuativeExtension K L
-  let iota : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (artinMap L x)
-  rw [← hτ, ← artinMap_norm L iota x τ hτ, abelianizedLocalCyclotomicCharacter_mk,
-    abelianizedLocalCyclotomicCharacter_mk, localCyclotomicCharacter_absoluteGaloisGroupExtend]
+  by_cases hsep : Algebra.IsSeparable K L
+  · let iota : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
+    obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (artinMap L x)
+    rw [← hτ, ← artinMap_norm L iota x τ hτ, abelianizedLocalCyclotomicCharacter_mk,
+      abelianizedLocalCyclotomicCharacter_mk, localCyclotomicCharacter_absoluteGaloisGroupExtend]
+  -- Otherwise `K` has prime characteristic `ℓ`.
+  obtain ⟨ℓ, hℓ, hKℓ⟩ := CharP.exists' K |>.resolve_left fun _ ↦ hsep inferInstance
+  have : CharP L ℓ := charP_of_injective_algebraMap (algebraMap K L).injective ℓ
+  by_cases hpℓ : p = ℓ
+  · -- For `p = ℓ` there are no nontrivial roots of unity of `p`-power order.
+    subst hpℓ
+    rw [abelianizedLocalCyclotomicCharacter_eq_one_of_charP,
+      abelianizedLocalCyclotomicCharacter_eq_one_of_charP]
+  · -- For `p ≠ ℓ` both sides are `q_K ^ (f(L/K) v_L(x))`, since `q_L = q_K ^ f(L/K)`.
+    have hcop : p.Coprime (Nat.card 𝓀[K]) := by
+      have : CharP 𝒪[K] ℓ := (algebraMap 𝒪[K] K).charP (FaithfulSMul.algebraMap_injective _ _) ℓ
+      let _ := Fintype.ofFinite 𝓀[K]
+      obtain ⟨n, -, hcard⟩ := FiniteField.card 𝓀[K] ℓ
+      rw [Nat.card_eq_fintype_card, hcard]
+      exact .pow_right _ ((Nat.coprime_primes Fact.out Fact.out).2 hpℓ)
+    let u : ℤ_[p]ˣ := (PadicInt.isUnit_natCast_of_coprime hcop).unit
+    have hu : (u : ℤ_[p]) = Nat.card 𝓀[K] := rfl
+    rw [abelianizedLocalCyclotomicCharacter_artinMap K hu,
+      abelianizedLocalCyclotomicCharacter_artinMap L (u := u ^ inertiaDegree K L)
+        (by rw [Units.val_pow_eq_pow_val, hu, natCard_residueField K L, Nat.cast_pow]),
+      toAdd_normalizedValuation_norm, zpow_mul, zpow_natCast]
 
 /-- **The cyclotomic character of Artin symbols is natural in the local field.** For a ring
 isomorphism `e : K ≃+* K'` of nonarchimedean local fields, the absolute Artin symbols of `x ∈ Kˣ`
@@ -297,7 +333,6 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_congr (p : ℕ) [Fact p.Pri
   -- Regard `K` as an extension of degree one of `K'` along `e⁻¹`, whose norm is `e`.
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
   let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
-  have : Algebra.IsSeparable K' K := Algebra.IsSeparable.of_algHom K' K' eA.symm.toAlgHom
   have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x := by
     ext
     rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (x : K), Algebra.norm_eq_of_algEquiv,
