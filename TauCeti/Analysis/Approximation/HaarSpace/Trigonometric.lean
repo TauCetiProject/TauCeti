@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Approximation.HaarSpace.Uniqueness
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TrigPoly
 
 import TauCeti.Analysis.Fourier.Monomial
 
@@ -38,6 +39,8 @@ unique.
 * `TauCeti.trigPolyDegLE_def`, `TauCeti.cosCircle_mem_trigPolyDegLE`,
   `TauCeti.sinCircle_mem_trigPolyDegLE`, `TauCeti.trigPolyDegLE_mono`, and the instance that
   `trigPolyDegLE n` is finite-dimensional.
+* `TauCeti.mem_trigPolyDegLE_iff` gives the real coefficient expansion, and
+  `TauCeti.exists_eval_eq_of_mem_trigPolyDegLE` gives the complex polynomial representation.
 * `TauCeti.isHaarSpace_trigPolyDegLE`: `trigPolyDegLE n` has dimension `2n + 1` and is a Haar space
   of dimension `2n + 1`.
 * `TauCeti.existsUnique_bestApprox_trigPolyDegLE`: every continuous function on the circle has
@@ -54,7 +57,7 @@ public section
 noncomputable section
 
 open Complex ComplexConjugate Module Polynomial Real Set
-open AddCircle (injective_toCircle toCircle toCircle_nsmul)
+open AddCircle (injective_toCircle toCircle)
 
 namespace TauCeti
 
@@ -130,36 +133,42 @@ theorem trigPolyDegLE_mono : Monotone trigPolyDegLE := fun _ _ h ↦
 instance (n : ℕ) : FiniteDimensional ℝ (trigPolyDegLE n) :=
   FiniteDimensional.span_of_finite ℝ (((finite_Iic n).image _).union ((finite_Iic n).image _))
 
-/-! ### Trigonometric polynomials as polynomials in `e^{iθ}` -/
+/-- Membership in the circle span is equivalent to a real coefficient expansion on ℝ. -/
+theorem mem_trigPolyDegLE_iff {n : ℕ} {f : C(AddCircle (2 * π), ℝ)} :
+    f ∈ trigPolyDegLE n ↔ ∃ a b : ℕ → ℝ, ∀ θ : ℝ, f θ = trigPoly n a b θ := by
+  have hr : Iic n = (Finset.range (n + 1) : Set ℕ) := by
+    ext k
+    simp
+  rw [trigPolyDegLE_def, hr, Submodule.span_union, Submodule.mem_sup]
+  simp_rw [Submodule.mem_span_image_finset_iff_exists_fun']
+  constructor
+  · rintro ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩
+    exact ⟨a, b, fun θ ↦ by simp [trigPoly_def, Finset.sum_add_distrib, _root_.sum_apply]⟩
+  · rintro ⟨a, b, h⟩
+    refine ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, ?_⟩
+    ext x
+    obtain ⟨θ, rfl⟩ := QuotientAddGroup.mk_surjective x
+    simpa [trigPoly_def, Finset.sum_add_distrib, _root_.sum_apply] using (h θ).symm
 
-/-- With `z = e^{iθ}` and `k ≤ n`: `e^{ikθ} zⁿ = z^{n+k}` and `e^{-ikθ} zⁿ = z^{n-k}`. -/
-private theorem fourier_mul_pow_and_conj_fourier_mul_pow {k n : ℕ} (hk : k ≤ n)
-    (x : AddCircle (2 * π)) :
-    AddCircle.fourier (k : ℤ) x * (toCircle x : ℂ) ^ n = (toCircle x : ℂ) ^ (n + k) ∧
-      conj (AddCircle.fourier (k : ℤ) x) * (toCircle x : ℂ) ^ n = (toCircle x : ℂ) ^ (n - k) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have hz : (toCircle x : ℂ) ^ k ≠ 0 := pow_ne_zero _ (Circle.coe_ne_zero _)
-  rw [AddCircle.fourier_apply, natCast_zsmul, toCircle_nsmul, ← Circle.coe_inv_eq_conj,
-    Circle.coe_inv, Circle.coe_pow, Nat.add_sub_cancel_left, pow_add, inv_mul_cancel_left₀ hz]
-  exact ⟨by ring, rfl⟩
+/-! ### Trigonometric polynomials as polynomials in `e^{iθ}` -/
 
 /-- With `z = e^{iθ}` and `k ≤ n`: `cos kθ · zⁿ = (z^{n+k} + z^{n-k}) / 2`. -/
 private theorem ofReal_cosCircle_mul_pow {k n : ℕ} (hk : k ≤ n) (x : AddCircle (2 * π)) :
     (cosCircle k x : ℂ) * (toCircle x : ℂ) ^ n =
       ((toCircle x : ℂ) ^ (n + k) + (toCircle x : ℂ) ^ (n - k)) / 2 := by
-  obtain ⟨h₁, h₂⟩ := fourier_mul_pow_and_conj_fourier_mul_pow hk x
-  rw [cosCircle_apply, re_eq_add_conj, div_mul_eq_mul_div, add_mul, h₁, h₂]
+  rw [cosCircle_apply, re_eq_add_conj, div_mul_eq_mul_div, add_mul,
+    fourier_mul_toCircle_pow, conj_fourier_mul_toCircle_pow hk]
 
 /-- With `z = e^{iθ}` and `k ≤ n`: `sin kθ · zⁿ = (z^{n+k} - z^{n-k}) / (2i)`. -/
 private theorem ofReal_sinCircle_mul_pow {k n : ℕ} (hk : k ≤ n) (x : AddCircle (2 * π)) :
     (sinCircle k x : ℂ) * (toCircle x : ℂ) ^ n =
       ((toCircle x : ℂ) ^ (n + k) - (toCircle x : ℂ) ^ (n - k)) / (2 * I) := by
-  obtain ⟨h₁, h₂⟩ := fourier_mul_pow_and_conj_fourier_mul_pow hk x
-  rw [sinCircle_apply, im_eq_sub_conj, div_mul_eq_mul_div, sub_mul, h₁, h₂]
+  rw [sinCircle_apply, im_eq_sub_conj, div_mul_eq_mul_div, sub_mul,
+    fourier_mul_toCircle_pow, conj_fourier_mul_toCircle_pow hk]
 
 /-- A trigonometric polynomial `t` of degree at most `n` is `z⁻ⁿ P(z)`, `z = e^{iθ}`, for a
 complex polynomial `P` of degree at most `2n`. -/
-private theorem exists_eval_eq_of_mem_trigPolyDegLE {n : ℕ} {f : C(AddCircle (2 * π), ℝ)}
+theorem exists_eval_eq_of_mem_trigPolyDegLE {n : ℕ} {f : C(AddCircle (2 * π), ℝ)}
     (hf : f ∈ trigPolyDegLE n) :
     ∃ P ∈ degreeLE ℂ (2 * n : ℕ),
       ∀ x, (f x : ℂ) * (toCircle x : ℂ) ^ n = P.eval (toCircle x : ℂ) := by
@@ -198,8 +207,7 @@ private theorem eq_zero_of_add_smul_cosCircle_add_smul_sinCircle_eq_zero {n : �
   have hQ : Q = 0 := by
     have hinj : Function.Injective fun x : AddCircle (2 * π) ↦ (toCircle x : ℂ) :=
       Circle.coe_injective.comp (injective_toCircle two_pi_pos.ne')
-    refine eq_zero_of_infinite_isRoot Q ((infinite_range_of_injective hinj).mono ?_)
-    rintro _ ⟨x, rfl⟩
+    refine eq_zero_of_infinite_isRoot Q (Set.infinite_of_injective_forall_mem hinj fun x ↦ ?_)
     have hfx : (f x : ℂ) + a * cosCircle (n + 1) x + b * sinCircle (n + 1) x = 0 := by
       exact_mod_cast DFunLike.congr_fun h x
     have hcos := ofReal_cosCircle_mul_pow (le_refl (n + 1)) x
