@@ -110,10 +110,12 @@ theorem singularCapAddHom_singularCohomologyπ_eq_map_capOn {p q : ℕ} (h : p +
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
     (o.relativeClassFamily hn).capOn_apply L,
     relativeClassFamily_apply, ← o.singularHomologyπ_fundamentalClass hn] at hext
-  exact (TopCat.singularCapAddHom_apply ..).trans ((ConcreteCategory.congr_hom
+  -- The ambient space `(TopPair.ofSubset _).fst` of the pair is `TopCat.of M` only after unfolding
+  -- `TopPair.ofSubset`, so the steps are composed with `Eq.trans` and not by rewriting.
+  exact (TopCat.singularCapAddHom_apply ..).trans <| (ConcreteCategory.congr_hom
     (TopPair.singularCap_singularCohomologyπ _ ℤ (ρ_ _).inv (ρ_ L).hom p q n h
       ((TopCat.singularCohomologyComplCompactsMapIso _ ℤ L hj K p).inv β))
-      (o.fundamentalClass hn)).trans hext.symm)
+      (o.fundamentalClass hn)).trans <| (ConcreteCategory.comp_apply _ _ _).trans hext.symm
 
 /-- **The Poincaré dual of a class carried by an open set is supported in it.** On a closed
 oriented manifold `M`, if `[M] ⌢ α` lies in the image of `H_q(V; L)` for an open `V ⊆ M`, then
@@ -159,7 +161,9 @@ theorem singularCapAddHom_singularCohomologyπ_mem_range {p q : ℕ} (h : p + q 
         (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of V ⟶ TopCat.of M)).hom := by
   have hj : IsOpenEmbedding (⟨Subtype.val, continuous_subtypeVal⟩ : C(V, M)) :=
     V.isOpenEmbedding'
-  -- `K` is the image of a compact subset `K'` of `V`.
+  -- `K` is the image of a compact subset `K'` of `V`. The map `Opens.inclusion' V` of the lemma is
+  -- by definition `TopCat.ofHom ⟨Subtype.val, _⟩`; the type ascription restates the lemma in this
+  -- form, so that after substituting `K` the goal matches the cap product formula below.
   obtain ⟨K', rfl⟩ : ∃ K' : Compacts (TopCat.of V), (K'.map _
       (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(V, M))).hom.continuous : Set M) = K :=
     Opens.exists_compacts_map_inclusion'_eq (X := TopCat.of M) (K := ⟨K, hK⟩) hKV
@@ -179,6 +183,9 @@ theorem singularCapAddHom_mem_range_iff {p q : ℕ} (h : p + q = n) (V : Opens M
       ∃ K : Set M, IsCompact K ∧ K ⊆ V ∧ TopCat.singularCohomologyMap
         (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
           TopCat.of (Kᶜ : Set M) ⟶ TopCat.of M) p α = 0 := by
+  -- By `TopPair.ofSubset_map`, the structure map of the pair `(M, M ∖ K)` is the subtype inclusion.
+  -- The two are equal by definition, so the lemmas on the exact sequence of the pair apply to
+  -- the restriction to `M ∖ K` as it is stated here.
   constructor
   · intro hα
     obtain ⟨K, hK, hKV, γ, rfl⟩ :=
