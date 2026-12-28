@@ -118,10 +118,10 @@ theorem add_mem_nTermSet {M : ℕ} {f : E} (hf : f ∈ nTermSet 𝕜 e M)
 
 end NTermSet
 
-section NTermError
+section
 
-variable {ι 𝕜 E : Type*} [Semiring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E] {e : ι → E}
-  {N : ℕ} {f g : E}
+variable {ι 𝕜 E : Type*} [Semiring 𝕜] [AddCommMonoid E] [PseudoMetricSpace E] [Module 𝕜 E]
+  {e : ι → E} {N : ℕ} {f g : E}
 
 variable (𝕜) in
 /-- The error of best `N`-term approximation of `f` from the family `e`: the distance of `f` to
@@ -136,6 +136,27 @@ theorem nTermError_def : nTermError 𝕜 e N f = infDist f (nTermSet 𝕜 e N) :
 /-- The error of best `N`-term approximation is nonnegative. -/
 theorem nTermError_nonneg : 0 ≤ nTermError 𝕜 e N f :=
   infDist_nonneg
+
+variable (𝕜 e f) in
+/-- Allowing more terms can only decrease the best approximation error. -/
+theorem nTermError_antitone : Antitone fun N ↦ nTermError 𝕜 e N f :=
+  fun _ _ h ↦ infDist_le_infDist_of_subset (nTermSet_mono 𝕜 e h) nTermSet_nonempty
+
+/-- The error of best `N`-term approximation vanishes on the combinations of `N` terms. -/
+theorem nTermError_eq_zero_of_mem (hg : g ∈ nTermSet 𝕜 e N) : nTermError 𝕜 e N g = 0 :=
+  infDist_zero_of_mem hg
+
+/-- The error of best `N`-term approximation of zero is zero. -/
+@[simp]
+theorem nTermError_zero_right : nTermError 𝕜 e N 0 = 0 :=
+  nTermError_eq_zero_of_mem zero_mem_nTermSet
+
+end
+
+section NTermError
+
+variable {ι 𝕜 E : Type*} [Semiring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E] {e : ι → E}
+  {N : ℕ} {f g : E}
 
 /-- The error of best `N`-term approximation is at most that of any particular approximation by
 `N` terms. -/
@@ -152,15 +173,6 @@ theorem le_nTermError_iff {r : ℝ} :
 @[simp]
 theorem nTermError_zero_left : nTermError 𝕜 e 0 f = ‖f‖ := by
   rw [nTermError_def, nTermSet_zero, infDist_singleton, dist_zero_right]
-
-/-- The error of best `N`-term approximation vanishes on the combinations of `N` terms. -/
-theorem nTermError_eq_zero_of_mem (hg : g ∈ nTermSet 𝕜 e N) : nTermError 𝕜 e N g = 0 :=
-  infDist_zero_of_mem hg
-
-/-- The error of best `N`-term approximation of zero is zero. -/
-@[simp]
-theorem nTermError_zero_right : nTermError 𝕜 e N 0 = 0 :=
-  nTermError_eq_zero_of_mem zero_mem_nTermSet
 
 variable (𝕜 e) in
 /-- Best approximation errors are subadditive when the term budgets are added. -/
@@ -290,6 +302,11 @@ theorem coeffNorm_zero (hτ : 0 < τ) : b.coeffNorm τ 0 = 0 := by
 theorem coeffNorm_eq_zero_iff [L.NeBot] (hτ : 0 < τ) {f : E} : b.coeffNorm τ f = 0 ↔ f = 0 := by
   rw [← b.forall_coord_eq_zero_iff]
   simp [coeffNorm_def, hτ, hτ.not_gt, ENNReal.rpow_eq_zero_iff]
+
+/-- Negating a vector preserves its coefficient quasi-norm. -/
+@[simp]
+theorem coeffNorm_neg (τ : ℝ) (f : E) : b.coeffNorm τ (-f) = b.coeffNorm τ f := by
+  simp [coeffNorm_def]
 
 /-- The coefficient quasi-norm is absolutely homogeneous. -/
 @[simp]
