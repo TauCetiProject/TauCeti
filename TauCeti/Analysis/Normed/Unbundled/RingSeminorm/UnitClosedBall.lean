@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
+public import Mathlib.FieldTheory.Perfect
+
+/-!
+# The closed unit ball of a nonarchimedean ring seminorm
+
+Let `f` be a nonarchimedean ring seminorm on an `O`-algebra `A` with `f ≤ 1` on the image of `O`.
+Then `{f ≤ 1}` is a subalgebra of `A`. If `f` is power-multiplicative, this subalgebra contains all
+`n`-th roots in `A` of its elements, for `n ≠ 0`. So the `n`-th power map of the closed unit ball is
+surjective if that of `A` is, and the closed unit ball of a perfect algebra is perfect.
+Multiplication by a unit of the closed unit ball preserves `f`.
+
+## Main definitions
+
+* `RingSeminorm.unitClosedBall`: the subalgebra `{f ≤ 1}`.
+
+## Main results
+
+* `IsPowMul.pow_surjective_unitClosedBall`: the `n`-th power map of `{f ≤ 1}` is surjective if
+  that of `A` is.
+* `IsPowMul.perfectRing_unitClosedBall`: the closed unit ball of a perfect algebra is perfect.
+* `RingSeminorm.apply_mul_eq_of_mul_eq_one`: `f (a x) = f x` if `a` has a left inverse `b` with
+  `f a, f b ≤ 1`.
+-/
+
+public section
+
+variable {O A F : Type*} [CommSemiring O] [Ring A] [Algebra O A] [FunLike F A ℝ]
+  [RingSeminormClass F A ℝ] {f : F}
+
+/-- **The closed unit ball `{f ≤ 1}`** of a nonarchimedean ring seminorm `f` on an `O`-algebra, as a
+subalgebra. It is assumed that `f ≤ 1` on the image of `O`. -/
+def RingSeminorm.unitClosedBall (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) :
+    Subalgebra O A where
+  carrier := {a | f a ≤ 1}
+  mul_mem' ha hb := (map_mul_le_mul f _ _).trans <|
+    (mul_le_mul ha hb (apply_nonneg f _) zero_le_one).trans_eq (one_mul 1)
+  add_mem' ha hb := (hf _ _).trans (max_le ha hb)
+  algebraMap_mem' := hO
+
+variable {hf : IsNonarchimedean f} {hO : ∀ a : O, f (algebraMap O A a) ≤ 1}
+
+@[simp]
+theorem RingSeminorm.mem_unitClosedBall {a : A} : a ∈ RingSeminorm.unitClosedBall hf hO ↔ f a ≤ 1 :=
+  .rfl
+
+omit [Algebra O A] [CommSemiring O] in
+/-- If `b a = 1` and `f a, f b ≤ 1`, then multiplication by `a` preserves the ring seminorm `f`. -/
+theorem RingSeminorm.apply_mul_eq_of_mul_eq_one {a b : A} (ha : f a ≤ 1) (hb : f b ≤ 1)
+    (hba : b * a = 1) (x : A) : f (a * x) = f x := by
+  have hle {a : A} (ha : f a ≤ 1) (x : A) : f (a * x) ≤ f x :=
+    (map_mul_le_mul f _ _).trans (mul_le_of_le_one_left (apply_nonneg f x) ha)
+  refine (hle ha x).antisymm ?_
+  simpa only [← mul_assoc, hba, one_mul] using hle hb (a * x)
+
+namespace IsPowMul
+
+/-- If `f` is power-multiplicative and every element of `A` is an `n`-th power, then every element
+of the closed unit ball `{f ≤ 1}` is an `n`-th power in the closed unit ball. -/
+theorem pow_surjective_unitClosedBall (hpow : IsPowMul f) {n : ℕ} (hn : n ≠ 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ n) :
+    Function.Surjective fun a : RingSeminorm.unitClosedBall hf hO ↦ a ^ n := fun a ↦ by
+  obtain ⟨b, hb⟩ := hA a
+  have hfb : f b ^ n ≤ 1 := by
+    rw [← hpow b (Nat.one_le_iff_ne_zero.2 hn)]
+    exact (congrArg f hb).trans_le (RingSeminorm.mem_unitClosedBall.1 a.property)
+  exact ⟨⟨b, RingSeminorm.mem_unitClosedBall.2 <|
+    (pow_le_one_iff_of_nonneg (apply_nonneg f b) hn).1 hfb⟩, Subtype.ext hb⟩
+
+/-- **The closed unit ball of a perfect algebra is perfect**, for a power-multiplicative
+seminorm. -/
+theorem perfectRing_unitClosedBall (hpow : IsPowMul f) {n : ℕ} (hn : n ≠ 0) [PerfectRing A n] :
+    PerfectRing (RingSeminorm.unitClosedBall hf hO) n where
+  bijective_frobenius :=
+    ⟨fun _ _ h ↦ Subtype.ext (PerfectRing.bijective_frobenius.injective (congrArg Subtype.val h)),
+      hpow.pow_surjective_unitClosedBall hn PerfectRing.bijective_frobenius.surjective⟩
+
+end IsPowMul

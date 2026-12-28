@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.WittVector.Ramified.AdicLift
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Etale.Lifting
@@ -19,6 +18,7 @@ import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Ramified.Complete
 
 /-!
 # Strict lifts of perfect algebras
@@ -118,17 +118,7 @@ local notation "W" => RamifiedWittVector π
 `𝔽_q`-algebra `A`. By `IsStrictLift.wittEquiv` it is the only one. -/
 theorem isStrictLift_ghostComponent_zero [PerfectRing A (Nat.card (ResidueField O))]
     (hπ : algebraMap O A π = 0) : IsStrictLift π (ghostComponent 0 : W A →ₐ[O] A) where
-  isAdicComplete := {
-    haus' x hx := by
-      ext n
-      exact (sModEq_span_singleton_pow_iff .. |>.trans (algebraMap_pow_dvd_sub_iff hπ)).1
-        (hx (n + 1)) n n.lt_succ_self
-    prec' f hf := by
-      have h {x y : W A} {n : ℕ} : x ≡ y [SMOD (Ideal.span {algebraMap O (W A) π} ^ n • ⊤ :
-          Submodule (W A) (W A))] ↔ ∀ i < n, x.coeff i = y.coeff i :=
-        (sModEq_span_singleton_pow_iff ..).trans (algebraMap_pow_dvd_sub_iff hπ)
-      refine ⟨mk fun i ↦ (f (i + 1)).coeff i, fun n ↦ h.2 fun i hi ↦ ?_⟩
-      exact (h.1 (hf hi) i i.lt_succ_self).symm }
+  isAdicComplete := isAdicComplete_span_algebraMap_self hπ
   mem_nonZeroDivisors := by
     have : IsReduced A := isReduced_of_perfectRing_of_ne_one (n := q) Finite.one_lt_card.ne'
     exact mem_nonZeroDivisors_iff_left.2 fun x ↦ algebraMap_mul_eq_zero_iff.1

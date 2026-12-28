@@ -196,15 +196,19 @@ theorem isAdicComplete_span_algebraMap_self (hπ : algebraMap O A π = 0) :
     (u := fun k ↦ ∑ i ∈ Finset.range k, algebraMap O (W A) π ^ i * z (m + i)) fun k ↦ by
       rw [Finset.sum_range_succ, map_add, truncate_algebraMap_self_pow_mul hπ, add_zero]
   refine ⟨y, funext fun m ↦ ?_⟩
+  have hshift (k : ℕ) : ∑ i ∈ Finset.range (k + 1), algebraMap O (W A) π ^ i * z (m + i) =
+      z m + algebraMap O (W A) π *
+        ∑ i ∈ Finset.range k, algebraMap O (W A) π ^ i * z (m + 1 + i) := by
+    rw [Finset.sum_range_succ', Finset.mul_sum, pow_zero, one_mul, add_zero, add_comm (z m)]
+    congr 1
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [add_right_comm m 1 i, pow_succ', mul_assoc]; rfl
   rw [telescope_apply, sub_eq_iff_eq_add, smul_eq_mul]
   refine ext_truncate fun k ↦ ?_
-  rw [hy, map_add, map_mul, hy, ← map_mul, ← map_add, Finset.mul_sum]
-  have h := Finset.sum_range_succ' (fun i ↦ algebraMap O (W A) π ^ i * z (m + i)) k
-  rw [Finset.sum_range_succ] at h
-  replace h := congrArg (truncate k) h
-  rw [map_add, truncate_algebraMap_self_pow_mul hπ, add_zero] at h
-  rw [h, add_comm (z m)]
-  simp only [pow_zero, one_mul, add_zero, pow_succ', mul_assoc, add_assoc, add_comm 1]
+  calc truncate k (y m) = truncate k (∑ i ∈ Finset.range (k + 1),
+        algebraMap O (W A) π ^ i * z (m + i)) := by
+        rw [hy, Finset.sum_range_succ, map_add, truncate_algebraMap_self_pow_mul hπ, add_zero]
+    _ = truncate k (z m + algebraMap O (W A) π * y (m + 1)) := by
+        rw [hshift, map_add, map_mul, ← hy, ← map_mul, ← map_add]
 
 /-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, the `(π, [ϖ])`-adic topology
 on `W_O(A)` is the product topology of the coordinates, each with the `ϖ`-adic topology. -/
