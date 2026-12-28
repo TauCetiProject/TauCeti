@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.TateZeta.Continuation
 public import TauCeti.NumberTheory.LocalField.TateZeta.Eigendistribution
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
@@ -78,6 +79,10 @@ quasi-character `ω` has a nonzero eigendistribution `z₀(0, ω) ∈ S′(ω)`.
   `z₀(s, ω) ≠ 0`, so `S′(ω) ≠ 0` for every quasi-character `ω`.
 * `TauCeti.TateZeta.normalizedZetaFunctional_eq_smul_evalₗ_zero`: `z₀(s, ω) = ν(𝒪[K]ˣ) δ₀` when
   `ω ω_s = 1`.
+* `TauCeti.TateZeta.normalizedZetaFunctional_mul_normalizedAbsCpowCharacter`:
+  `z₀(s, ω ω_t) = z₀(s + t, ω)`.
+* `TauCeti.TateZeta.normalizedZetaFunctional_eq_haarScalarFactor_smul`: rescaling the Haar measure
+  on `Kˣ` by `c` rescales `z₀(s, ω)` by `c`.
 
 ## References
 
@@ -548,5 +553,49 @@ theorem normalizedZetaFunctional_eq_smul_evalₗ_zero
   have h1 := hωx ϖ
   rw [coe_normalizedAbsCpowCharacter_apply_of_isUniformizer s hϖ] at h1
   rw [normalizedZetaFunctional_of_unramified ν s hω hϖ, h1, sub_self, zero_smul, zero_add]
+
+/-! ### Twisting and rescaling `z₀` -/
+
+/-- **Twisting `z₀` by a norm power translates `s`**: `z₀(s, ω ω_t) = z₀(s + t, ω)`, where
+`ω_t = |·| ^ t`. -/
+@[simp]
+theorem normalizedZetaFunctional_mul_normalizedAbsCpowCharacter (ω : Kˣ →ₜ* ℂˣ) (t : ℂ) :
+    normalizedZetaFunctional ν (ω * normalizedAbsCpowCharacter K t) s =
+      normalizedZetaFunctional ν ω (s + t) := by
+  have hR : regularizedZetaFunctional ν (ω * normalizedAbsCpowCharacter K t) s =
+      regularizedZetaFunctional ν ω (s + t) := by
+    ext f
+    rw [regularizedZetaFunctional_apply, regularizedZetaFunctional_apply]
+    exact localZetaIntegral_of_twist ν _ ω (fun x ↦ by simp) _ s
+  -- `ω_t` is trivial on `𝒪[K]ˣ`, so `ω ω_t` is unramified exactly when `ω` is.
+  have hker : unitFiltration K 0 ≤ (ω * normalizedAbsCpowCharacter K t).ker ↔
+      unitFiltration K 0 ≤ ω.ker := by
+    have h (u : Kˣ) (hu : u ∈ unitFiltration K 0) :
+        (ω * normalizedAbsCpowCharacter K t) u = ω u := by
+      ext
+      simp [normalizedAbsoluteValue_of_mem_unitFiltration_zero hu]
+    exact forall₂_congr fun u hu ↦ by
+      simp only [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+        h u hu]
+  simp only [normalizedZetaFunctional, hR]
+  open Classical in exact if_congr hker rfl rfl
+
+/-- **Rescaling the multiplicative measure rescales `z₀`**: for Haar measures `ν, ν'` on `Kˣ`,
+`z₀(s, ω)` computed with `ν` is `c` times the one computed with `ν'`, where `ν = c ν'`. -/
+theorem normalizedZetaFunctional_eq_haarScalarFactor_smul (ν' : Measure Kˣ) [ν'.IsHaarMeasure]
+    (ω : Kˣ →ₜ* ℂˣ) :
+    normalizedZetaFunctional ν ω s =
+      ((Measure.haarScalarFactor ν ν' : ℝ) : ℂ) • normalizedZetaFunctional ν' ω s := by
+  have := (Units.isEmbedding_val₀ (G₀ := K)).secondCountableTopology
+  have hρ := Measure.isMulLeftInvariant_eq_smul ν ν'
+  set c := Measure.haarScalarFactor ν ν'
+  have hR : regularizedZetaFunctional ν ω s =
+      ((c : ℝ) : ℂ) • regularizedZetaFunctional ν' ω s := by
+    ext f
+    rw [regularizedZetaFunctional_apply, LinearMap.smul_apply, regularizedZetaFunctional_apply,
+      hρ, localZetaIntegral_def, localZetaIntegral_def, integral_smul_nnreal_measure,
+      NNReal.smul_def, Complex.real_smul, smul_eq_mul]
+  unfold normalizedZetaFunctional
+  split_ifs <;> simp only [hR, LinearMap.smul_comp]
 
 end TauCeti.TateZeta
