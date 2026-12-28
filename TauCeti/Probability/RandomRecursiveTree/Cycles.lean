@@ -10,7 +10,6 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.GroupTheory.Perm.Cycle.Insert.After
 public import TauCeti.Probability.RandomRecursiveTree.Branches
 public import TauCeti.Probability.RandomRecursiveTree.Growth
-import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Recursive trees and permutations
@@ -171,16 +170,26 @@ theorem FollowsGrowth.measureReal_setOf_cycleProcess_eq_inv_factorial (hμ : Fol
   obtain ⟨h, rfl⟩ := cycleProcess_surjective n σ
   rw [setOf_cycleProcess_eq_cycleProcess, hμ.measureReal_stem_eq_inv_factorial]
 
-/-- **Under uniform attachment the permutation is uniformly distributed.** -/
+/-- **Under uniform attachment the permutation is uniformly distributed**, for every σ-algebra on
+the permutations. -/
 theorem FollowsGrowth.hasLaw_cycleProcess [MeasurableSpace (Perm (Fin n))]
-    [MeasurableSingletonClass (Perm (Fin n))] (hμ : FollowsGrowth μ 0 1) :
+    (hμ : FollowsGrowth μ 0 1) :
     HasLaw (fun h : History ↦ h.cycleProcess n) (uniformOn Set.univ) μ := by
-  refine ⟨measurable_cycleProcess.aemeasurable, ?_⟩
-  have : IsProbabilityMeasure (uniformOn (Set.univ : Set (Perm (Fin n)))) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
-  refine ext_iff_measureReal_singleton.mpr fun σ ↦ ?_
-  rw [map_measureReal_apply measurable_cycleProcess (measurableSet_singleton σ)]
-  refine (hμ.measureReal_setOf_cycleProcess_eq_inv_factorial σ).trans ?_
-  simp [Fintype.card_perm]
+  refine ⟨measurable_cycleProcess.aemeasurable, Measure.ext fun s hs ↦ ?_⟩
+  have hfiber (σ : Perm (Fin n)) :
+      MeasurableSet ((fun h : History ↦ h.cycleProcess n) ⁻¹' {σ}) := by
+    obtain ⟨h, rfl⟩ := cycleProcess_surjective n σ
+    simpa [Set.preimage, setOf_cycleProcess_eq_cycleProcess] using measurableSet_stem n h
+  have hmass (σ : Perm (Fin n)) :
+      μ ((fun h : History ↦ h.cycleProcess n) ⁻¹' {σ}) = (n.factorial : ENNReal)⁻¹ := by
+    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by simp [n.factorial_ne_zero])]
+    simpa [Set.preimage, measureReal_def] using
+      hμ.measureReal_setOf_cycleProcess_eq_inv_factorial σ
+  -- A measurable set has the sum of the masses of the fibers over its points.
+  lift s to Finset (Perm (Fin n)) using s.toFinite
+  rw [Measure.map_apply measurable_cycleProcess hs,
+    ← sum_measure_preimage_singleton s fun σ _ ↦ hfiber σ, uniformOn_univ,
+    Measure.count_apply_finset' hs]
+  simp [hmass, Fintype.card_perm, div_eq_mul_inv]
 
 end TauCeti.RandomRecursiveTree.History
