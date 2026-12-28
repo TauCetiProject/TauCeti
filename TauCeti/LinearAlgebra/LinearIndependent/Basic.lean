@@ -30,7 +30,10 @@ subfamily by nonzero natural numbers keeps it linearly independent.
 The spans of two subfamilies of a linearly independent family meet in the span of the common
 subfamily, the analogue of `Finsupp.supported_inter`. For a basis these spans are its coordinate
 subspaces. One of the two spans can be taken over a semiring `A` that acts on the module through the
-semiring `R` of scalars, and then the intersection is a span over `A`.
+semiring `R` of scalars, and then the intersection is a span over `A`. For the spans over `R`,
+independence of the family is only needed on the union of the two index sets. In that situation a
+combination of the vectors indexed by the first set lies in the span of those indexed by the second
+exactly when its coefficients vanish off the second set.
 
 The spans of two complementary subfamilies of a linearly independent family `v` are complementary in
 the span of `v`. This also holds for the spans over `A`, and `A → R` need not be injective.
@@ -54,6 +57,11 @@ function on `M` that is equivariant for translation by the members of the family
   the `A`-span of the family with the `R`-span of the subfamily.
 * `LinearIndependent.span_image_inter`: the spans of two subfamilies of a linearly independent
   family meet in the span of the common subfamily.
+* `LinearIndepOn.span_image_inter`: the same when the family is linearly independent only on the
+  union of the two index sets.
+* `LinearIndepOn.sum_smul_mem_span_image_iff`: for a family linearly independent on `s ∪ t`, a
+  combination with coefficients vanishing off `s` lies in the span of the subfamily indexed by `t`
+  exactly when its coefficients also vanish off `t`.
 * `LinearIndependent.disjoint_span_image_of_isScalarTower`: the `A`-spans of two disjoint
   subfamilies of a family that is linearly independent over `R` meet in `0`.
 * `LinearIndependent.isCompl_submoduleOf_span_image`: the `A`-spans of two complementary subfamilies

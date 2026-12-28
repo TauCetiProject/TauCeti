@@ -82,6 +82,10 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
   configuration with natural coordinates, a square submatrix of size `t` of the first-jet matrix
   that is invertible over some field, such as `ZMod p`, bounds the rank below by `t` over every
   field of characteristic zero, and gives rank exactly `t` when `t` is the largest possible rank.
+* `TauCeti.eq_zero_of_isUnit_submatrix_firstJetMatrix`: the homogeneous integer witness. A square
+  submatrix of the first-jet matrix on all the monomials of degree exactly `d` that is invertible
+  over some field kills, over every field of characteristic zero, every form of degree `d` whose
+  first-jet entries vanish at its rows.
 * `TauCeti.firstJetMap_comp`, `TauCeti.firstJetValueMap_comp`, `TauCeti.firstJetDerivMap_comp`,
   `TauCeti.rank_firstJetMatrix_comp_equiv`: reindexing the points.
 * `TauCeti.WellPoised.mono`, `TauCeti.WellPoised.comp_injective`,
@@ -594,15 +598,11 @@ theorem eq_zero_of_isUnit_submatrix_firstJetMatrix {K S : Type*} [Field K] [Char
     (by rwa [Matrix.submatrix_id_id, ← Matrix.submatrix_map, map_firstJetMatrix_intCast])
   rw [← Matrix.submatrix_map, map_firstJetMatrix_intCast] at hrank
   have hcols :
-      LinearIndependent K ((firstJetMatrix (fun i j ↦ (P i j : K)) d).submatrix e c).col := by
-    have := ((firstJetMatrix (fun i j ↦ (P i j : K)) d).submatrix e c).rank_le_card_width
-    rw [Fintype.card_fin] at this
-    rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Matrix.finrank_span_range_col,
-      Fintype.card_fin]
-    omega
+      LinearIndependent K ((firstJetMatrix (fun i j ↦ (P i j : K)) d).submatrix e c).col :=
+    Matrix.mulVec_injective_iff.1 ((Matrix.rank_eq_card_iff_mulVec_injective _).1
+      (le_antisymm (Matrix.rank_le_card_width _) (by simpa using hrank)))
   -- The first jets at the rows `e k` form a linear map on the forms of degree `d`.
-  have hle : homogeneousSubmodule σ K d ≤ restrictTotalDegree σ K d := fun g hg ↦
-    (mem_restrictTotalDegree _ _ _).2 (IsHomogeneous.totalDegree_le hg)
+  have hle := homogeneousSubmodule_le_restrictTotalDegree σ K (le_refl d)
   let ψ : homogeneousSubmodule σ K d →ₗ[K] Fin t → K := LinearMap.pi fun k ↦
     LinearMap.proj (e k).2 ∘ₗ LinearMap.proj (e k).1 ∘ₗ firstJetMap (fun i j ↦ (P i j : K)) d ∘ₗ
       Submodule.inclusion hle

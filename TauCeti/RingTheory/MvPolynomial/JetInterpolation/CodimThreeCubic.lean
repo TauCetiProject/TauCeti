@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
@@ -82,12 +81,6 @@ The first nine points are the singular supports, the later ones sample points of
 private def cubicRows (n c : ℕ) : ℕ :=
   if c < 9 * n then c / n * (n + 1) + c % n + 1 else (c - 9 * n + 9) * (n + 1)
 
-/-- The indices, among the exponent lists of `TauCeti.JetCertificate.boundedExps n 3`, of the
-exponent lists of total degree `3`, that is, of the cubic monomials. -/
-private def cubicCols (n : ℕ) : List ℕ :=
-  (List.range (boundedExps n 3).length).filter fun c ↦
-    Nat.beq (Nat.sumRange (fun j ↦ ((boundedExps n 3).getD c []).getD j 0) n) 3
-
 end Certificates
 
 /-! ### Assembling a configuration from the certificates -/
@@ -130,7 +123,7 @@ private structure CubicData (r m t : ℕ) where
     PackedMatrix.ofFn 101 (r + 1) (InverseCertificate.inverse 101 (pairCert a)) *
       PackedMatrix.ofFn 101 (r + 1) (fun i k ↦
         (gens.getD ((pair a).getD i 0) []).getD (InverseCertificate.pivot (pairCert a) k) 0) = 1
-  hcols : ∀ k < t, ∑ j, expOf (r + 1) 3 ((cubicCols (r + 1)).getD k 0) j = 3
+  hcols : t ≤ (homogeneousCols (r + 1) 3).length
   hrows : ∀ k < t,
     (cubicRows (r + 1) (InverseCertificate.pivot cert k) / (r + 1 + 1) % (9 + 3 * m) < 9 ∧
         0 < cubicRows (r + 1) (InverseCertificate.pivot cert k) % (r + 1 + 1)) ∨
@@ -139,7 +132,8 @@ private structure CubicData (r m t : ℕ) where
   hcert : PackedMatrix.ofFn 101 t (InverseCertificate.inverse 101 cert) *
     PackedMatrix.ofFn 101 t (fun i k ↦
       table (9 + 3 * m) (r + 1) 3 (by omega) pts
-        (cubicRows (r + 1) (InverseCertificate.pivot cert k)) ((cubicCols (r + 1)).getD i 0)) = 1
+        (cubicRows (r + 1) (InverseCertificate.pivot cert k))
+        ((homogeneousCols (r + 1) 3).getD i 0)) = 1
 
 variable (K) {r m t : ℕ}
 
@@ -185,7 +179,13 @@ private theorem linearIndepOn_cubicGen_pair (D : CubicData r m t) (a : Fin 3) :
     ext j
     simp only [Set.mem_range, Finset.mem_coe, D.hpair a j, idx, Fin.ext_iff]
     exact ⟨fun ⟨i, hi⟩ ↦ ⟨i, i.isLt, hi⟩, fun ⟨i, hi, hij⟩ ↦ ⟨⟨i, hi⟩, hij⟩⟩
-  have hli' : LinearIndependent K (cubicGen K D ∘ idx) := hli
+  have hcomp : cubicGen K D ∘ idx = fun (i : Fin (r + 1)) (j : Fin (r + 1)) ↦
+      ((D.gens.getD ((D.pair a).getD i 0) []).getD j 0 : K) := by
+    funext i j
+    simp [cubicGen, idx]
+  have hli' : LinearIndependent K (cubicGen K D ∘ idx) := by
+    rw [hcomp]
+    exact hli
   rw [← hidx, linearIndepOn_range_iff hli'.injective.of_comp]
   exact hli'
 
@@ -290,10 +290,11 @@ private theorem eq_zero_of_cubicData (D : CubicData r m t) {F : MvPolynomial (Fi
     (hF : F.IsHomogeneous 3) (hL : ∀ a, ∀ v ∈ cubicL K D a, eval v F = 0)
     (hP : ∀ z j, eval (cubicP K D z) (pderiv j F) = 0) : F = 0 := by
   let f : restrictTotalDegree (Fin (r + 1)) K 3 :=
-    ⟨F, (mem_restrictTotalDegree _ _ _).2 hF.totalDegree_le⟩
+    ⟨F, homogeneousSubmodule_le_restrictTotalDegree _ K le_rfl hF⟩
   suffices f = 0 from congrArg Subtype.val this
   refine eq_zero_of_cert 101 D.ht _ D.pts (cubicRows (r + 1))
-    (fun k ↦ (cubicCols (r + 1)).getD k 0) D.cert D.hcols D.hcert hF fun k hk ↦ ?_
+    (fun k ↦ (homogeneousCols (r + 1) 3).getD k 0) D.cert
+    (fun _ hk ↦ sum_expOf_homogeneousCols (hk.trans_le D.hcols)) D.hcert hF fun k hk ↦ ?_
   have hrows := D.hrows k hk
   set ρ := cubicRows (r + 1) (InverseCertificate.pivot D.cert k)
   set i := ρ / (r + 1 + 1) % (9 + 3 * m)
@@ -399,7 +400,7 @@ private def pairCert5 (a : Fin 3) : List ℕ × List ℕ :=
 /-- The certificate for the cubic monomials in dimension `5`. -/
 private def cert5 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 56 84 fun i c ↦
-    table 39 6 3 (by norm_num) pts5 (cubicRows 6 c) ((cubicCols 6).getD i 0)
+    table 39 6 3 (by norm_num) pts5 (cubicRows 6 c) ((homogeneousCols 6 3).getD i 0)
 
 /-- The configuration in dimension `5`, with the checks performed by the kernel. -/
 private def data5 : CubicData 5 10 56 where
@@ -497,7 +498,7 @@ private def pairCert6 (a : Fin 3) : List ℕ × List ℕ :=
 /-- The certificate for the cubic monomials in dimension `6`. -/
 private def cert6 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 84 123 fun i c ↦
-    table 69 7 3 (by norm_num) pts6 (cubicRows 7 c) ((cubicCols 7).getD i 0)
+    table 69 7 3 (by norm_num) pts6 (cubicRows 7 c) ((homogeneousCols 7 3).getD i 0)
 
 /-- The configuration in dimension `6`, with the checks performed by the kernel. -/
 private def data6 : CubicData 6 20 84 where
@@ -630,7 +631,7 @@ private def pairCert7 (a : Fin 3) : List ℕ × List ℕ :=
 /-- The certificate for the cubic monomials in dimension `7`. -/
 private def cert7 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 120 177 fun i c ↦
-    table 114 8 3 (by norm_num) pts7 (cubicRows 8 c) ((cubicCols 8).getD i 0)
+    table 114 8 3 (by norm_num) pts7 (cubicRows 8 c) ((homogeneousCols 8 3).getD i 0)
 
 /-- The configuration in dimension `7`, with the checks performed by the kernel. -/
 private def data7 : CubicData 7 35 120 where

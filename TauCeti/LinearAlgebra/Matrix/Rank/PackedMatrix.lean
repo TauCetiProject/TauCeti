@@ -9,7 +9,6 @@ public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.LinearAlgebra.Matrix.PackedMatrix
-import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -57,14 +56,12 @@ theorem linearIndependent_of_mul_eq_one {K : Type*} [Field K] [CharZero K] (p : 
   rw [hA] at hu
   -- The coordinate matrix has rank at least `t` over `K`, hence exactly `t`.
   have hrank := Matrix.le_rank_map_intCast_of_isUnit_submatrix (K := K) A id _ hu
-  have hle := (A.map (Int.castRingHom K)).rank_le_card_height
-  rw [Fintype.card_fin] at hle
   have hrow : (A.map (Int.castRingHom K)).row = fun (i : Fin t) (j : Fin n) ↦ (x i j : K) := by
     ext i j
     simp [A]
-  rw [← hrow, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
-    Matrix.finrank_span_range_row, Fintype.card_fin]
-  omega
+  rw [← hrow]
+  exact Matrix.vecMul_injective_iff.1 ((Matrix.rank_eq_card_iff_vecMul_injective _).1
+    (le_antisymm (Matrix.rank_le_card_height _) (by simpa using hrank)))
 
 end PackedMatrix
 
