@@ -17,20 +17,25 @@ import TauCeti.Algebra.Coalgebra.Comodule.Zero
 /-!
 # Good filtrations by induced comodules
 
-For the restriction map from the coordinate coalgebra of a group to that of its lower Borel,
-take the family of one-dimensional comodules of dominant characters. Their induced comodules
-are the modules used in a good filtration. The definition works for any family `V` over the
-target of a coalgebra map `f` with flat source over a commutative ring.
+For a coalgebra C over a commutative ring, fix a family X of C-comodules.
+A filtration by X starts at zero, exhausts the ambient comodule and has successive
+quotients isomorphic to direct sums of members of X. For a lower Borel restriction,
+the induced comodules of dominant characters give the family for a good filtration.
 
 ## Main results
 
-* `CoalgHom.GoodFiltration` records the subcomodules of an exhaustive filtration.
-* `CategoryTheory.Filtration.toGoodFiltration` takes the images of a categorical filtration.
-* `OrderHom.toGoodFiltration` uses subcomodules directly.
-* `CoalgHom.GoodFiltration.isSumOfInduced_cokernel` gives the quotient condition on the stages.
-* `CoalgHom.hasOneStepGoodFiltration_iff` characterizes the case where stage one covers
-  the ambient comodule.
-* `CategoryTheory.Iso.nonempty_goodFiltration_iff` transports existence along an isomorphism.
+* `ComoduleCat.IsDirectSumOf` specifies the allowed quotients, including the empty sum.
+* `ComoduleCat.FiltrationBy` records the subcomodules of the filtration.
+* `CategoryTheory.Filtration.toFiltrationBy` takes the images of a categorical filtration.
+* `CategoryTheory.Iso.nonempty_filtrationBy_iff` transports existence along an isomorphism.
+
+For C flat over the base ring, the following results also hold.
+
+* `OrderHom.toFiltrationBy` uses subcomodules directly.
+* `ComoduleCat.FiltrationBy.isDirectSumOf_cokernel` gives the successive quotient condition.
+* `ComoduleCat.hasOneStepFiltrationBy_iff` characterizes coverage at stage one.
+* `CoalgHom.GoodFiltration`, `CoalgHom.IsSumOfInduced` and `CoalgHom.HasOneStepGoodFiltration`
+  specialize these notions to a family induced along a coalgebra map.
 
 ## References
 
@@ -44,100 +49,98 @@ open scoped DirectSum
 
 open TauCeti TauCeti.ComoduleCat
 
-namespace CoalgHom
+namespace TauCeti.ComoduleCat
 
-universe u v w x y
+universe u v w y
 
-variable {k : Type u} {C : Type v} {D : Type w} [CommRing k]
-  [AddCommMonoid C] [Module k C] [Coalgebra k C] [Module.Flat k C]
-  [AddCommMonoid D] [Module k D] [Coalgebra k D]
-  {Λ : Type y} (f : C →ₗc[k] D) (V : Λ → ComoduleCat.{u, w, x} k D)
-  (M : ComoduleCat.{u, v, max v x} k C)
+variable {k : Type u} {C : Type v} [CommRing k]
+  [AddCommMonoid C] [Module k C] [Coalgebra k C]
+  {Λ : Type y} (M : ComoduleCat.{u, v, w} k C) (X : Λ → ComoduleCat.{u, v, w} k C)
 
-/-- `M` is isomorphic to a direct sum of comodules induced along `f` from members of `V`.
+/-- `M` is isomorphic to a direct sum of members of `X`.
 The family may have repetitions and may be empty. -/
-def IsSumOfInduced : Prop :=
-  ∃ (ι : Type (max v x)) (_ : DecidableEq ι) (weight : ι → Λ),
-    let W := fun i ↦ ↥(Comodule.induced f (V (weight i)))
+def IsDirectSumOf : Prop :=
+  ∃ (ι : Type w) (_ : DecidableEq ι) (weight : ι → Λ),
+    let W := fun i ↦ ↥(X (weight i))
     let _ := Comodule.directSum (R := k) (C := C) W
     Nonempty (M ≅ of k C (⨁ i, W i))
 
-/-- Present a sum induced from `V` by its index type, weights and a comodule isomorphism. -/
-theorem isSumOfInduced_iff :
-    IsSumOfInduced f V M ↔
-      ∃ (ι : Type (max v x)) (_ : DecidableEq ι) (weight : ι → Λ),
-        let W := fun i ↦ ↥(Comodule.induced f (V (weight i)))
+/-- Present a sum of members of `X` by its index type, weights and a comodule isomorphism. -/
+theorem isDirectSumOf_iff :
+    IsDirectSumOf M X ↔
+      ∃ (ι : Type w) (_ : DecidableEq ι) (weight : ι → Λ),
+        let W := fun i ↦ ↥(X (weight i))
         let _ := Comodule.directSum (R := k) (C := C) W
         Nonempty (M ≅ of k C (⨁ i, W i)) :=
   Iff.rfl
 
-/-- A direct sum indexed by weights in `Λ` is a sum induced from `V` along `f`. -/
-theorem isSumOfInduced_directSum {ι : Type (max v x)} [dec : DecidableEq ι] (weight : ι → Λ) :
-    let W := fun i ↦ ↥(Comodule.induced f (V (weight i)))
+/-- A direct sum indexed by weights in `Λ` is a sum of members of `X`. -/
+theorem isDirectSumOf_directSum {ι : Type w} [dec : DecidableEq ι] (weight : ι → Λ) :
+    let W := fun i ↦ ↥(X (weight i))
     let _ := Comodule.directSum (R := k) (C := C) W
-    IsSumOfInduced f V (of k C (⨁ i, W i)) :=
+    IsDirectSumOf (of k C (⨁ i, W i)) X :=
   ⟨ι, dec, weight, ⟨Iso.refl _⟩⟩
 
-/-- A single comodule induced from `V` is the sum over a singleton. -/
-theorem isSumOfInduced_induced (a : Λ) :
-    IsSumOfInduced f V (of k C (Comodule.induced f (V a))) := by
-  let W := fun _ : PUnit.{(max v x) + 1} ↦ ↥(Comodule.induced f (V a))
+/-- A single member of `X` is the sum over a singleton. -/
+theorem isDirectSumOf_apply (a : Λ) :
+    IsDirectSumOf (X a) X := by
+  let W := fun _ : PUnit.{w + 1} ↦ ↥(X a)
   let _ := Comodule.directSum (R := k) (C := C) W
-  let e := (DirectSum.lid k ↥(Comodule.induced f (V a)) PUnit.{(max v x) + 1}).symm
+  let e := (DirectSum.lid k ↥(X a) PUnit.{w + 1}).symm
   have he : e.toLinearMap = (Comodule.directSumLof (R := k) (C := C) W default).toLinearMap := by
     rw [Comodule.directSumLof_toLinearMap]
     exact LinearMap.ext fun m ↦ DirectSum.lid_symm_apply k m
-  refine ⟨PUnit.{(max v x) + 1}, inferInstance, fun _ ↦ a, ⟨isoOfLinearEquiv k C e ?_⟩⟩
+  refine ⟨PUnit.{w + 1}, inferInstance, fun _ ↦ a, ⟨isoOfLinearEquiv k C e ?_⟩⟩
   rw [he]
   exact (Comodule.directSumLof (R := k) (C := C) W default).map_coact
 
-/-- A zero comodule is the empty sum induced from `V`, even when `Λ` is empty. -/
-theorem isSumOfInduced_of_isZero {M : ComoduleCat.{u, v, max v x} k C} (h : IsZero M) :
-    IsSumOfInduced f V M := by
-  let W := fun i : PEmpty.{(max v x) + 1} ↦ ↥(Comodule.induced f (V (PEmpty.elim i)))
+/-- A zero comodule is the empty sum of members of `X`, even when `Λ` is empty. -/
+theorem isDirectSumOf_of_isZero {M : ComoduleCat.{u, v, w} k C} (h : IsZero M) :
+    IsDirectSumOf M X := by
+  let W := fun i : PEmpty.{w + 1} ↦ ↥(X (PEmpty.elim i))
   let _ := Comodule.directSum (R := k) (C := C) W
-  exact ⟨PEmpty.{(max v x) + 1}, inferInstance, PEmpty.elim,
+  exact ⟨PEmpty.{w + 1}, inferInstance, PEmpty.elim,
     ⟨h.iso (isZero_of_subsingleton k C (of k C (⨁ i, W i)))⟩⟩
 
 /-- An ascending sequence of subcomodules starting at zero and covering `M`, whose successive
-quotients are sums induced along `f` from `V`. A categorical filtration presents the stages
-by monomorphisms. Its choice does not affect equality of good filtrations. -/
+quotients are direct sums of members of `X`. A categorical filtration presents the stages
+by monomorphisms. Its choice does not affect equality of filtrations by `X`. -/
 @[ext]
-structure GoodFiltration where
+structure FiltrationBy where
   /-- The images in the ambient comodule, ordered by inclusion. -/
   stage : ℕ →o Subcomodule k C M
   /-- The inclusions of an exhaustive filtration have these images, and the cokernels of its
-  successive transition maps are sums induced from `V` along `f`. -/
+  successive transition maps are direct sums of members of `X`. -/
   presentation : ∃ F : Filtration M ℕ,
     (∀ n (m : M), m ∈ stage n ↔ ∃ z, F.ι.app n z = m) ∧ IsZero (F.obj 0) ∧
     (∀ m : M, ∃ n z, F.ι.app n z = m) ∧
-    ∀ n : ℕ, IsSumOfInduced f V (cokernel ((FilteredObject.mk M F).stepMap (homOfLE n.le_succ)))
+    ∀ n : ℕ, IsDirectSumOf (cokernel ((FilteredObject.mk M F).stepMap (homOfLE n.le_succ))) X
 
-/-- The comodule `M` has a good filtration relative to `f` and `V` whose first stage covers `M`. -/
-def HasOneStepGoodFiltration : Prop :=
-  ∃ F : GoodFiltration f V M, F.stage 1 = ⊤
+/-- The comodule `M` has a filtration by `X` whose first stage covers `M`. -/
+def HasOneStepFiltrationBy : Prop :=
+  ∃ F : FiltrationBy M X, F.stage 1 = ⊤
 
 /-- Existence of a one-step filtration amounts to having the whole comodule at stage one. -/
-theorem hasOneStepGoodFiltration_iff_exists :
-    HasOneStepGoodFiltration f V M ↔ ∃ F : GoodFiltration f V M, F.stage 1 = ⊤ :=
+theorem hasOneStepFiltrationBy_iff_exists :
+    HasOneStepFiltrationBy M X ↔ ∃ F : FiltrationBy M X, F.stage 1 = ⊤ :=
   Iff.rfl
 
-variable {f V M} {N : ComoduleCat.{u, v, max v x} k C}
+variable {X M} {N : ComoduleCat.{u, v, w} k C}
 
-/-- An isomorphism preserves the property of being a sum induced along `f` from `V`. -/
-theorem IsSumOfInduced.of_iso (h : IsSumOfInduced f V M) (e : M ≅ N) :
-    IsSumOfInduced f V N := by
+/-- An isomorphism preserves the property of being a sum of members of `X`. -/
+theorem IsDirectSumOf.of_iso (h : IsDirectSumOf M X) (e : M ≅ N) :
+    IsDirectSumOf N X := by
   obtain ⟨ι, dec, weight, ⟨i⟩⟩ := h
   exact ⟨ι, dec, weight, ⟨e.symm.trans i⟩⟩
 
 /-- Take the images of a categorical filtration with zero initial object, exhaustive inclusions
-and successive quotients induced in direct sums from `V`. -/
-noncomputable def _root_.CategoryTheory.Filtration.toGoodFiltration
+and successive quotients given by direct sums of members of `X`. -/
+noncomputable def _root_.CategoryTheory.Filtration.toFiltrationBy
     (F : Filtration M ℕ) (h₀ : IsZero (F.obj 0))
     (he : ∀ m : M, ∃ n z, F.ι.app n z = m)
-    (hq : ∀ n : ℕ, IsSumOfInduced f V
-      (cokernel ((FilteredObject.mk M F).stepMap (homOfLE n.le_succ)))) :
-    GoodFiltration f V M where
+    (hq : ∀ n : ℕ, IsDirectSumOf
+      (cokernel ((FilteredObject.mk M F).stepMap (homOfLE n.le_succ))) X) :
+    FiltrationBy M X where
   stage := {
     toFun := fun n ↦ Comodule.Hom.range (hom k C (F.ι.app n))
     monotone' := by
@@ -154,15 +157,15 @@ noncomputable def _root_.CategoryTheory.Filtration.toGoodFiltration
 
 /-- Membership in a stage of the image filtration means having a preimage at that stage. -/
 @[simp]
-theorem _root_.CategoryTheory.Filtration.mem_toGoodFiltration
+theorem _root_.CategoryTheory.Filtration.mem_toFiltrationBy
     (F : Filtration M ℕ) (h₀ he hq) (n : ℕ) (m : M) :
-    m ∈ (CategoryTheory.Filtration.toGoodFiltration (f := f) (V := V) F h₀ he hq).stage n ↔
+    m ∈ (CategoryTheory.Filtration.toFiltrationBy (X := X) F h₀ he hq).stage n ↔
       ∃ z, F.ι.app n z = m :=
   Comodule.Hom.mem_range
 
 /-- The zeroth subcomodule is zero. -/
 @[simp]
-theorem GoodFiltration.stage_zero (G : GoodFiltration f V M) : G.stage 0 = ⊥ := by
+theorem FiltrationBy.stage_zero (G : FiltrationBy M X) : G.stage 0 = ⊥ := by
   obtain ⟨F, hs, h₀, -⟩ := G.presentation
   apply bot_unique
   intro m hm
@@ -170,16 +173,20 @@ theorem GoodFiltration.stage_zero (G : GoodFiltration f V M) : G.stage 0 = ⊥ :
   rw [Subcomodule.mem_bot, h₀.eq_of_src (F.ι.app 0) 0, zero_apply]
 
 /-- Every element of `M` belongs to some stage. -/
-theorem GoodFiltration.exists_mem_stage (G : GoodFiltration f V M) (m : M) :
+theorem FiltrationBy.exists_mem_stage (G : FiltrationBy M X) (m : M) :
     ∃ n, m ∈ G.stage n := by
   obtain ⟨F, hs, _, he, _⟩ := G.presentation
   obtain ⟨n, z, hz⟩ := he m
   exact ⟨n, (hs n m).mpr ⟨z, hz⟩⟩
 
-/-- The cokernel of each successive stage inclusion is a sum induced along `f` from `V`. -/
-theorem GoodFiltration.isSumOfInduced_cokernel (G : GoodFiltration f V M) (n : ℕ) :
-    IsSumOfInduced f V
-      (cokernel (ofHom k C (Subcomodule.inclusion (G.stage.monotone n.le_succ)))) := by
+section Flat
+
+variable [Module.Flat k C]
+
+/-- The cokernel of each successive stage inclusion is a sum of members of `X`. -/
+theorem FiltrationBy.isDirectSumOf_cokernel (G : FiltrationBy M X) (n : ℕ) :
+    IsDirectSumOf
+      (cokernel (ofHom k C (Subcomodule.inclusion (G.stage.monotone n.le_succ)))) X := by
   obtain ⟨F, hs, _, _, hq⟩ := G.presentation
   let a (i : ℕ) : F.obj i ⟶ of k C (G.stage i) :=
     ofHom k C ((hom k C (F.ι.app i)).codRestrict (G.stage i)
@@ -205,20 +212,20 @@ theorem GoodFiltration.isSumOfInduced_cokernel (G : GoodFiltration f V M) (n : �
   simpa only [← FilteredObject.filtration_ι_app] using
     (FilteredObject.mk M F).stepMap_stepι (homOfLE n.le_succ)
 
-/-- An exhaustive ascending chain starting at zero gives a good filtration if each successive
-cokernel is a sum induced along `f` from `V`. -/
-noncomputable def _root_.OrderHom.toGoodFiltration
+/-- An exhaustive ascending chain starting at zero gives a filtration by `X` if each successive
+cokernel is a sum of members of `X`. -/
+noncomputable def _root_.OrderHom.toFiltrationBy
     (stage : ℕ →o Subcomodule k C M)
     (h₀ : stage 0 = ⊥) (he : ∀ m : M, ∃ n, m ∈ stage n)
-    (hq : ∀ n : ℕ, IsSumOfInduced f V
-      (cokernel (ofHom k C (Subcomodule.inclusion (stage.monotone n.le_succ))))) :
-    GoodFiltration f V M := by
+    (hq : ∀ n : ℕ, IsDirectSumOf
+      (cokernel (ofHom k C (Subcomodule.inclusion (stage.monotone n.le_succ)))) X) :
+    FiltrationBy M X := by
   let F : Filtration M ℕ := ⟨{
     obj i := MonoOver.mk (hf := ConcreteCategory.mono_of_injective _
       (stage i).subtype_injective) (ofHom k C (stage i).subtype)
     map g := MonoOver.homMk (ofHom k C (Subcomodule.inclusion (stage.monotone (leOfHom g))))
       (ofHom_inclusion_comp_ofHom_subtype (stage.monotone (leOfHom g))) }⟩
-  refine F.toGoodFiltration ?_ ?_ ?_
+  refine F.toFiltrationBy ?_ ?_ ?_
   · let _ : Subsingleton (stage 0) :=
       (stage 0).toSubmoduleEquiv.toEquiv.subsingleton_congr.mpr
         (Submodule.subsingleton_iff_eq_bot.mpr (Subcomodule.toSubmodule_eq_bot.mpr h₀))
@@ -231,26 +238,26 @@ noncomputable def _root_.OrderHom.toGoodFiltration
     rw [FilteredObject.stepMap_mk]
     exact hq n
 
-/-- The stages of the constructed good filtration are the original subcomodules. -/
+/-- The stages of the constructed filtration by `X` are the original subcomodules. -/
 @[simp]
-theorem _root_.OrderHom.stage_toGoodFiltration
+theorem _root_.OrderHom.stage_toFiltrationBy
     (stage : ℕ →o Subcomodule k C M) (h₀ he hq) :
-    (OrderHom.toGoodFiltration (f := f) (V := V) stage h₀ he hq).stage = stage := by
+    (OrderHom.toFiltrationBy (X := X) stage h₀ he hq).stage = stage := by
   apply OrderHom.ext
   funext i
   apply Subcomodule.ext
   intro m
   -- In this diagram F.ι.app i is the bundled subtype map by construction.
-  unfold OrderHom.toGoodFiltration
+  unfold OrderHom.toFiltrationBy
   dsimp only
-  exact (CategoryTheory.Filtration.mem_toGoodFiltration _ _ _ _ i m).trans
+  exact (CategoryTheory.Filtration.mem_toFiltrationBy _ _ _ _ i m).trans
     (Set.ext_iff.mp (stage i).range_subtype m)
 
-/-- A sum induced from `V` admits the filtration with zero initial stage and all subsequent
+/-- A sum of members of `X` admits the filtration with zero initial stage and all subsequent
 stages equal to the ambient comodule. -/
-theorem IsSumOfInduced.hasOneStepGoodFiltration (h : IsSumOfInduced f V M) :
-    HasOneStepGoodFiltration f V M := by
-  let Z : ComoduleCat.{u, v, max v x} k C := zero k C
+theorem IsDirectSumOf.hasOneStepFiltrationBy (h : IsDirectSumOf M X) :
+    HasOneStepFiltrationBy M X := by
+  let Z : ComoduleCat.{u, v, w} k C := zero k C
   let _ : Mono (0 : Z ⟶ M) := (isZero_zero k C).mono _
   let A : ℕ → MonoOver M := fun n ↦
     Nat.casesOn n (MonoOver.mk (0 : Z ⟶ M)) (fun _ ↦ MonoOver.mk (𝟙 M))
@@ -260,28 +267,28 @@ theorem IsSumOfInduced.hasOneStepGoodFiltration (h : IsSumOfInduced f V M) :
   -- The sequence uses the identity of M as its stage-one arrow.
   have hs : Function.Surjective (F.ι.app 1) := fun m ↦ ⟨m, ComoduleCat.id_apply k C M m⟩
   have he : ∀ m : M, ∃ n z, F.ι.app n z = m := fun m ↦ ⟨1, hs m⟩
-  have hq (n : ℕ) : IsSumOfInduced f V
-      (cokernel ((FilteredObject.mk M F).stepMap (homOfLE n.le_succ))) := by
+  have hq (n : ℕ) : IsDirectSumOf
+      (cokernel ((FilteredObject.mk M F).stepMap (homOfLE n.le_succ))) X := by
     have hm : (FilteredObject.mk M F).stepMap (homOfLE n.le_succ) = (A n).arrow := by
       unfold F
       rw [FilteredObject.stepMap_mk, Functor.ofSequence_map_homOfLE_succ]
       -- The target arrow at a successor is the identity of M.
       exact (Category.comp_id (t n).hom.left).symm.trans (MonoOver.w (t n))
-    refine IsSumOfInduced.of_iso ?_ (cokernelIsoOfEq hm).symm
+    refine IsDirectSumOf.of_iso ?_ (cokernelIsoOfEq hm).symm
     cases n with
     | zero => exact h.of_iso cokernelZeroIsoTarget.symm
-    | succ n => exact isSumOfInduced_of_isZero f V (isZero_cokernel_of_epi (𝟙 M))
+    | succ n => exact isDirectSumOf_of_isZero X (isZero_cokernel_of_epi (𝟙 M))
   -- The domain of the initial arrow is Z by construction.
   have h₀ : IsZero (F.obj 0) := isZero_zero k C
-  refine ⟨F.toGoodFiltration h₀ he hq, top_unique ?_⟩
+  refine ⟨F.toFiltrationBy h₀ he hq, top_unique ?_⟩
   intro m _
-  exact (F.mem_toGoodFiltration h₀ he hq 1 m).mpr (hs m)
+  exact (F.mem_toFiltrationBy h₀ he hq 1 m).mpr (hs m)
 
-/-- A comodule has a one-step good filtration precisely when it is a direct sum of comodules
-induced along `f` from members of `V`. -/
-theorem hasOneStepGoodFiltration_iff :
-    HasOneStepGoodFiltration f V M ↔ IsSumOfInduced f V M := by
-  refine ⟨?_, IsSumOfInduced.hasOneStepGoodFiltration⟩
+/-- A comodule has a one-step filtration by `X` precisely when it is a direct sum of comodules
+in the family `X`. -/
+theorem hasOneStepFiltrationBy_iff :
+    HasOneStepFiltrationBy M X ↔ IsDirectSumOf M X := by
+  refine ⟨?_, IsDirectSumOf.hasOneStepFiltrationBy⟩
   rintro ⟨G, hG⟩
   obtain ⟨F, hs, h₀, _, hq⟩ := G.presentation
   have h : Function.Surjective (F.ι.app 1) := fun m ↦
@@ -292,26 +299,28 @@ theorem hasOneStepGoodFiltration_iff :
     h₀.eq_of_src _ _
   exact (hq 0).of_iso (cokernelIsoOfEq hz ≪≫ cokernelZeroIsoTarget ≪≫ asIso (F.ι.app 1))
 
-/-- A sum induced along `f` from `V` admits a good filtration. -/
-theorem IsSumOfInduced.nonempty_goodFiltration (h : IsSumOfInduced f V M) :
-    Nonempty (GoodFiltration f V M) := by
-  obtain ⟨G, _⟩ := h.hasOneStepGoodFiltration
+/-- A sum of members of `X` admits a filtration by `X`. -/
+theorem IsDirectSumOf.nonempty_filtrationBy (h : IsDirectSumOf M X) :
+    Nonempty (FiltrationBy M X) := by
+  obtain ⟨G, _⟩ := h.hasOneStepFiltrationBy
   exact ⟨G⟩
 
-/-- Existence of a good filtration relative to `f` and `V` is invariant under isomorphism. -/
-theorem _root_.CategoryTheory.Iso.nonempty_goodFiltration_iff (e : M ≅ N) :
-    Nonempty (GoodFiltration f V M) ↔ Nonempty (GoodFiltration f V N) := by
-  have transport {A B : ComoduleCat.{u, v, max v x} k C} (i : A ≅ B) (G : GoodFiltration f V A) :
-      Nonempty (GoodFiltration f V B) := by
+end Flat
+
+/-- Existence of a filtration by `X` is invariant under isomorphism. -/
+theorem _root_.CategoryTheory.Iso.nonempty_filtrationBy_iff (e : M ≅ N) :
+    Nonempty (FiltrationBy M X) ↔ Nonempty (FiltrationBy N X) := by
+  have transport {A B : ComoduleCat.{u, v, w} k C} (i : A ≅ B) (G : FiltrationBy A X) :
+      Nonempty (FiltrationBy B X) := by
     obtain ⟨F, _, h₀, he, hq⟩ := G.presentation
-    refine ⟨CategoryTheory.Filtration.toGoodFiltration
+    refine ⟨CategoryTheory.Filtration.toFiltrationBy
       ⟨F.toMonoOver ⋙ MonoOver.map i.hom⟩ h₀ ?_ ?_⟩
     · intro m
       obtain ⟨n, z, hz⟩ := he (i.inv m)
       refine ⟨n, z, ?_⟩
       calc
         _ = (F.ι.app n ≫ i.hom) z :=
-          congrArg (fun g : F.obj n ⟶ B ↦ g z) (F.ι_app_map i.hom n)
+          DFunLike.congr_fun (F.ι_app_map i.hom n) z
         _ = i.hom (F.ι.app n z) := ComoduleCat.comp_apply k C (F.ι.app n) i.hom z
         _ = i.hom (i.inv m) := congrArg i.hom hz
         _ = m := i.inv_hom_id_apply m
@@ -319,5 +328,32 @@ theorem _root_.CategoryTheory.Iso.nonempty_goodFiltration_iff (e : M ≅ N) :
       rw [FilteredObject.stepMap_map]
       exact hq n
   exact ⟨fun ⟨G⟩ ↦ transport e G, fun ⟨G⟩ ↦ transport e.symm G⟩
+
+end TauCeti.ComoduleCat
+
+namespace CoalgHom
+
+universe u v w x y
+
+variable {k : Type u} {C : Type v} {D : Type w} [CommRing k]
+  [AddCommMonoid C] [Module k C] [Coalgebra k C] [Module.Flat k C]
+  [AddCommMonoid D] [Module k D] [Coalgebra k D]
+  {Λ : Type y} (f : C →ₗc[k] D) (V : Λ → ComoduleCat.{u, w, x} k D)
+  (M : ComoduleCat.{u, v, max v x} k C)
+
+-- The abbreviation lets the general sum lemmas apply to induced comodules.
+/-- A direct sum of comodules induced from members of `V` along `f`. -/
+abbrev IsSumOfInduced : Prop :=
+  IsDirectSumOf M (fun a ↦ of k C (Comodule.induced f (V a)))
+
+-- The abbreviation retains the stage projections of the general filtration.
+/-- A filtration whose successive quotients are direct sums induced from `V` along `f`. -/
+abbrev GoodFiltration :=
+  FiltrationBy M (fun a ↦ of k C (Comodule.induced f (V a)))
+
+-- The abbreviation lets the general one-step criterion apply directly.
+/-- A good filtration relative to `f` and `V` covering `M` at stage one. -/
+abbrev HasOneStepGoodFiltration : Prop :=
+  HasOneStepFiltrationBy M (fun a ↦ of k C (Comodule.induced f (V a)))
 
 end CoalgHom
