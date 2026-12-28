@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
-import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # The standard pairing on `ℤ/n`, and the characters of a finite ring
