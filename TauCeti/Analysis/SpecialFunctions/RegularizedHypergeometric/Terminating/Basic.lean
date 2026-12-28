@@ -287,7 +287,9 @@ theorem terminatingSum_veryWellPoised_mul {K : Type*} [Field K] [CharZero K]
         (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod) *
         TauCeti.mul_ascPochhammer_eval_half_add_one a (Nat.lt_succ_iff.1 (mem_range.1 hk))
 
-/-- **A very-well-poised sum from its cleared identity**: if the sum without denominators in
+/-- **A very-well-poised sum from its cleared identity**. Over a field of characteristic zero,
+suppose that `a ≠ 0` and that `(a/2)ₙ`, `(a + n + 1)ₙ` and every `(a − x + 1)ₙ` for `x ∈ l`
+are nonzero. If the sum without denominators in
 `List.terminatingSum_veryWellPoised_mul` has the value `(a)₂ₙ₊₁ v`, then the terminating sum with
 upper parameters `a, a/2 + 1`, `x ∈ l` and `−n`, and lower parameters `a/2`, `a − x + 1` for `x ∈ l`
 and `a + n + 1`, multiplied by the product of the `(a − x + 1)ₙ`, is `(a + 1)ₙ v`. -/
