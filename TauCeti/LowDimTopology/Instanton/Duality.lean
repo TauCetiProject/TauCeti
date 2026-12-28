@@ -65,6 +65,10 @@ invariants of the dual package are read off from them:
 * `TauCeti.Instanton.CochainReducibleMaps.δIter`, `TauCeti.Instanton.CochainReducibleMaps.δ'Iter`:
   the iterates `δ_F v_Fᵏ` and `v_Fᵏ δ'_F`, with `TauCeti.Instanton.CochainReducibleMaps.δIter_d`
   and `TauCeti.Instanton.CochainReducibleMaps.d_δ'Iter`.
+* `TauCeti.Instanton.CochainReducibleMaps.reflect`: the reducible maps on the chain complex with
+  `CF⁵⁻ⁱ` in degree `i`, with iterates `TauCeti.Instanton.CochainReducibleMaps.reflect_δIter` and
+  `TauCeti.Instanton.CochainReducibleMaps.reflect_δ'Iter`, from which the lemmas on the iterates
+  of `CF` are deduced.
 * `TauCeti.Instanton.CochainReducibleMaps.homologyδ`,
   `TauCeti.Instanton.CochainReducibleMaps.homologyδ'`: the forms `δ_F v_Fᵏ` on cohomology and
   the classes `[v_Fᵏ δ'_F]`, with `TauCeti.Instanton.CochainReducibleMaps.homologyδ_homologyδ'`
@@ -189,54 +193,109 @@ lemma δ'Iter_eq_zero (k : ℕ) {i : ZMod 8} (hi : i ≠ 1 + 4 * k) : F.δ'Iter 
     rw [F.δ'Iter_succ k (sub_add_cancel i 4), ih fun h ↦ hi (by push_cast; linear_combination h),
       map_zero]
 
+/-- `δ_F v_Fᵏ⁺¹ = δ_F v_Fᵏ v_F`, for any presentation of the degrees. -/
+lemma δIter_succ' (k : ℕ) {i j : ZMod 8} (h : i + 4 = j) :
+    F.δIter (k + 1) i = F.δIter k j ∘ₗ F.v i j := by
+  subst h
+  exact (rfl)
+
+/-! ### Reflection to reducible maps on a chain complex -/
+
+/-- **Reflection of the degrees**: Frøyshov's reducible maps on `CF` are reducible maps
+(`TauCeti.Instanton.ReducibleMaps`) on the chain complex with `CF⁵⁻ⁱ` in degree `i`, the
+restriction of `CF` along the reflection `i ↦ 5 - i` (`ComplexShape.embeddingDownUpSub`). It
+carries `δ_F` on `CF⁴` to `δ` on degree `1`, `δ'_F ∈ CF¹` to `δ'(1)` in degree `4` and `v_F` to
+`ν`. The iterates correspond (`TauCeti.Instanton.CochainReducibleMaps.reflect_δIter`,
+`TauCeti.Instanton.CochainReducibleMaps.reflect_δ'Iter`), so the vanishing and cocycle lemmas for
+the iterates of `CF` follow from those of `TauCeti.Instanton.ReducibleMaps`. -/
+def reflect : ReducibleMaps (CF.restriction (ComplexShape.embeddingDownUpSub (ZMod 8) 5)) where
+  δ i := F.δ (5 - i)
+  δ' i := F.δ' (5 - i)
+  ν i j := F.v (5 - i) (5 - j)
+  δ_eq_zero i hi := F.δ_eq_zero _ fun h ↦ hi (by linear_combination -h)
+  δ'_eq_zero i hi := F.δ'_eq_zero _ fun h ↦ hi (by linear_combination -h)
+  ν_eq_zero i j hij := F.v_eq_zero _ _ fun h ↦ hij (by linear_combination h)
+  δ_comp_d i j := F.δ_comp_d _ _
+  d_δ' i j := F.d_δ' _ _
+  comm i j := LinearMap.ext fun x ↦ by
+    have h := F.d_v_apply (i := 5 - i) (m := 5 - (i - 1)) (n := 5 - (j + 1)) (j := 5 - j)
+      (by ring) (by ring) x
+    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply,
+      LinearMap.smulRight_apply, LinearMap.zero_apply, two_nsmul]
+    -- the differentials of the restriction are those of `CF` in the reflected degrees, by
+    -- definition (`HomologicalComplex.restriction`, `ComplexShape.embeddingDownUpSub`)
+    change (CF.d (5 - (j + 1)) (5 - j)).hom _ -
+      F.v (5 - (i - 1)) (5 - j) ((CF.d (5 - i) (5 - (i - 1))).hom x) + _ = 0
+    rw [h, mul_smul, two_smul]
+    abel
+
+@[simp]
+lemma reflect_δ (i : ZMod 8) : F.reflect.δ i = F.δ (5 - i) := (rfl)
+
+@[simp]
+lemma reflect_δ' (i : ZMod 8) : F.reflect.δ' i = F.δ' (5 - i) := (rfl)
+
+@[simp]
+lemma reflect_ν (i j : ZMod 8) : F.reflect.ν i j = F.v (5 - i) (5 - j) := (rfl)
+
+/-- The iterate `δ νᵏ` of the reflected package in degree `i` is `δ_F v_Fᵏ` in degree `5 - i`. -/
+@[simp]
+lemma reflect_δIter (k : ℕ) (i : ZMod 8) : F.reflect.δIter k i = F.δIter k (5 - i) := by
+  induction k generalizing i with
+  | zero => rw [ReducibleMaps.δIter_zero, δIter_zero, reflect_δ]
+  | succ k ih =>
+    rw [ReducibleMaps.δIter_succ, ih, F.δIter_succ' k (by ring : 5 - i + 4 = 5 - (i - 4))]
+    rfl
+
+/-- The iterate `νᵏ δ'(1)` of the reflected package in degree `i` is `v_Fᵏ δ'_F` in degree
+`5 - i`. -/
+@[simp]
+lemma reflect_δ'Iter (k : ℕ) (i : ZMod 8) : F.reflect.δ'Iter k i = F.δ'Iter k (5 - i) := by
+  induction k generalizing i with
+  | zero => rw [ReducibleMaps.δ'Iter_zero, δ'Iter_zero, reflect_δ']
+  | succ k ih =>
+    rw [F.reflect.δ'Iter_succ k rfl, ih, F.δ'Iter_succ k (by ring : 5 - (i + 4) + 4 = 5 - i)]
+    rfl
+
+/-- Every degree is `5 - j` for some `j`. -/
+private lemma exists_eq_five_sub (i : ZMod 8) : ∃ j, i = 5 - j := ⟨5 - i, (sub_sub_cancel 5 i).symm⟩
+
 /-- Every `δ_F v_Fᵏ` vanishes outside degrees `0` and `4`. -/
-lemma δIter_eq_zero_of_ne (k : ℕ) {i : ZMod 8} (h0 : i ≠ 0) (h4 : i ≠ 4) : F.δIter k i = 0 :=
-  F.δIter_eq_zero k fun h ↦ by
-    obtain rfl : i = 4 - 4 * k := eq_sub_of_add_eq h
-    generalize (k : ZMod 8) = x at h0 h4
-    revert x
-    decide
+lemma δIter_eq_zero_of_ne (k : ℕ) {i : ZMod 8} (h0 : i ≠ 0) (h4 : i ≠ 4) : F.δIter k i = 0 := by
+  obtain ⟨j, rfl⟩ := exists_eq_five_sub i
+  rw [← reflect_δIter]
+  exact F.reflect.δIter_eq_zero_of_ne k (by rintro rfl; exact h4 (by decide))
+    (by rintro rfl; exact h0 (by decide))
 
 /-- Every `v_Fᵏ δ'_F` vanishes outside degrees `1` and `5`. -/
-lemma δ'Iter_eq_zero_of_ne (k : ℕ) {i : ZMod 8} (h1 : i ≠ 1) (h5 : i ≠ 5) : F.δ'Iter k i = 0 :=
-  F.δ'Iter_eq_zero k <| by
-    rintro rfl
-    generalize (k : ZMod 8) = x at h1 h5
-    revert x
-    decide
+lemma δ'Iter_eq_zero_of_ne (k : ℕ) {i : ZMod 8} (h1 : i ≠ 1) (h5 : i ≠ 5) : F.δ'Iter k i = 0 := by
+  obtain ⟨j, rfl⟩ := exists_eq_five_sub i
+  rw [← reflect_δ'Iter]
+  exact F.reflect.δ'Iter_eq_zero_of_ne k (by rintro rfl; exact h5 (by decide))
+    (by rintro rfl; exact h1 (by decide))
 
 /-- `δ_F v_Fʲ v_Fᵏ δ'_F = 0`: the element `v_Fᵏ δ'_F` lies in degree `1` or `5`, where every
 `δ_F v_Fʲ` vanishes. -/
 @[simp]
 lemma δIter_δ'Iter (j k : ℕ) (i : ZMod 8) : F.δIter j i (F.δ'Iter k i) = 0 := by
-  by_cases h : i = 1 ∨ i = 5
-  · rw [F.δIter_eq_zero_of_ne j (by rcases h with rfl | rfl <;> decide)
-      (by rcases h with rfl | rfl <;> decide), LinearMap.zero_apply]
-  · rw [not_or] at h
-    rw [F.δ'Iter_eq_zero_of_ne k h.1 h.2, map_zero]
+  obtain ⟨i, rfl⟩ := exists_eq_five_sub i
+  rw [← reflect_δIter, ← reflect_δ'Iter, ReducibleMaps.δIter_δ'Iter]
 
 /-- `δ_F v_Fᵏ d = 0`: the maps `δ_F v_Fᵏ` vanish on coboundaries. -/
 @[simp]
 lemma δIter_d (k : ℕ) (i j : ZMod 8) (x : CF.X i) : F.δIter k j ((CF.d i j).hom x) = 0 := by
-  induction k generalizing i j x with
-  | zero => exact LinearMap.congr_fun (F.δ_comp_d i j) x
-  | succ k ih =>
-    by_cases hij : i + 1 = j
-    · rw [δIter_succ, LinearMap.comp_apply,
-        F.v_d_apply hij (n := i + 4) (j := j + 4) (by rw [← hij]; ring) x, map_add, map_smul, ih,
-        ← δ'Iter_zero, δIter_δ'Iter, smul_zero, add_zero]
-    · rw [CF.shape i j hij, ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
+  obtain ⟨i, rfl⟩ := exists_eq_five_sub i
+  obtain ⟨j, rfl⟩ := exists_eq_five_sub j
+  rw [← reflect_δIter]
+  exact F.reflect.δIter_d k i j x
 
 /-- `d v_Fᵏ δ'_F = 0`: the elements `v_Fᵏ δ'_F` are cocycles. -/
 @[simp]
 lemma d_δ'Iter (k : ℕ) (i j : ZMod 8) : (CF.d i j).hom (F.δ'Iter k i) = 0 := by
-  induction k generalizing i j with
-  | zero => exact F.d_δ' i j
-  | succ k ih =>
-    by_cases hij : i + 1 = j
-    · rw [F.δ'Iter_succ k (sub_add_cancel i 4), F.d_v_apply rfl hij, ih, map_zero,
-        ← δIter_zero, δIter_δ'Iter, mul_zero, zero_smul, sub_zero]
-    · rw [CF.shape i j hij, ModuleCat.hom_zero, LinearMap.zero_apply]
+  obtain ⟨i, rfl⟩ := exists_eq_five_sub i
+  obtain ⟨j, rfl⟩ := exists_eq_five_sub j
+  rw [← reflect_δ'Iter]
+  exact F.reflect.d_δ'Iter k i j
 
 /-! ### The cohomology classes `[v_Fᵏ δ'_F]` and the forms `δ_F v_Fᵏ` on cohomology -/
 

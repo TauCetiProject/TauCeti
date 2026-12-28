@@ -21,7 +21,8 @@ the complex at `e.f j` (`HomologicalComplex.restrictionCyclesIsoOfSurjective`,
 `HomologicalComplex.restrictionHomologyIsoOfSurjective`), compatibly with the classes of cycles
 (`HomologicalComplex.homologyπ_restrictionHomologyIsoOfSurjective_hom`,
 `HomologicalComplex.homologyπ_restrictionHomologyIsoOfSurjective_inv`), naturally in the complex
-(`HomologicalComplex.homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom`) and
+(`HomologicalComplex.cyclesMap_restrictionMap_restrictionCyclesIsoOfSurjective_hom`,
+`HomologicalComplex.homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom`) and
 sending the class of a cycle to the class of the same cycle
 (`HomologicalComplex.liftCycles_homologyπ_restrictionHomologyIsoOfSurjective_hom`). This
 is Mathlib's `HomologicalComplex.restrictionHomologyIso`, whose compatibility hypotheses on
@@ -182,6 +183,16 @@ lemma isSplitMono_restriction_iCycles_of_surjective (K : HomologicalComplex C c'
   rw [Iso.inv_comp_eq] at h
   rw [h]
   infer_instance
+
+/-- The comparison `restrictionCyclesIsoOfSurjective` is natural in the complex. -/
+@[reassoc (attr := simp)]
+lemma cyclesMap_restrictionMap_restrictionCyclesIsoOfSurjective_hom
+    {K L : HomologicalComplex C c'} (φ : K ⟶ L) (j : ι) (j' : ι') (hj : e.f j = j')
+    [K.HasHomology j'] [L.HasHomology j'] [(K.restriction e).HasHomology j]
+    [(L.restriction e).HasHomology j] :
+    cyclesMap (restrictionMap φ e) j ≫ (L.restrictionCyclesIsoOfSurjective e he j j' hj).hom =
+      (K.restrictionCyclesIsoOfSurjective e he j j' hj).hom ≫ cyclesMap φ j' :=
+  restrictionCyclesIso_hom_naturality φ e ..
 
 /-- The comparison `restrictionHomologyIsoOfSurjective` is natural in the complex. -/
 @[reassoc (attr := simp)]

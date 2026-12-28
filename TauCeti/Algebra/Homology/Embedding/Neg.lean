@@ -21,6 +21,10 @@ complex with `K⁻ⁿ` in degree `n`, with the same homology in the correspondin
 `(ComplexShape.down α).symm`, which is `ComplexShape.up α`, into `(ComplexShape.up α).symm`,
 which is `ComplexShape.down α`.
 
+More generally, reflection of the indices in any `n`, `i ↦ n - i`, is such an embedding
+(`ComplexShape.embeddingDownUpSub`), along which a cochain complex restricts to the chain complex
+with `Kⁿ⁻ⁱ` in degree `i`.
+
 Mathlib's `ComplexShape.embeddingUpIntDownInt` is the case `α = ℤ` of the opposite embedding.
 The general index group covers cyclic gradings such as `ZMod 8`.
 -/
@@ -52,5 +56,24 @@ instance : (embeddingDownUpNeg α).IsRelIff where
 
 lemma embeddingDownUpNeg_f_surjective : Function.Surjective (embeddingDownUpNeg α).f :=
   fun i ↦ ⟨-i, neg_neg i⟩
+
+/-- Reflection of the indices in `n`, as an embedding of `ComplexShape.down α` into
+`ComplexShape.up α`: `j + 1 = i` exactly when `(n - i) + 1 = n - j`. Its body is exposed, and
+reducible when checking implicit arguments, so that the restriction of a cochain complex `K` along
+it has `Kⁿ⁻ⁱ` in degree `i` definitionally. -/
+@[expose, simps, implicit_reducible]
+def embeddingDownUpSub (n : α) : (down α).Embedding (up α) where
+  f i := n - i
+  injective_f _ _ h := sub_right_injective h
+  rel {i j} h := by
+    simp only [down_Rel, up_Rel] at h ⊢
+    rw [← h]
+    abel
+
+instance (n : α) : (embeddingDownUpSub α n).IsRelIff where
+  rel' i j h := by
+    simp only [down_Rel, up_Rel, embeddingDownUpSub_f] at h ⊢
+    rw [← sub_sub_cancel n i, ← sub_sub_cancel n j, ← h]
+    abel
 
 end ComplexShape

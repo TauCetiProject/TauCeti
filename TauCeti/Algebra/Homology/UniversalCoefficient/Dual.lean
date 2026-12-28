@@ -97,15 +97,15 @@ def dualKronecker (i : ι) : K.dual.homology i →ₗ[R] Module.Dual R (K.homolo
       obtain ⟨g, rfl⟩ := (K.dual.moduleCat_homologyπ_eq_zero_iff rfl f).1 hf
       refine LinearMap.ext fun z ↦ ?_
       -- the boundary `g ∘ d` of `K^∨` vanishes on the cycle `z` of `K`
-      change (K.dual.iCycles i (K.dual.toCycles _ i g)) (K.iCycles i z) = 0
-      rw [moduleCat_iCycles_toCycles_apply, dual_d_apply, moduleCat_d_iCycles_apply, map_zero])
+      rw [LinearMap.comp_apply, LinearMap.dualMap_apply, moduleCat_iCycles_toCycles_apply,
+        dual_d_apply, moduleCat_d_iCycles_apply, map_zero, LinearMap.zero_apply])
     (fun z hz ↦ by
       obtain ⟨y, rfl⟩ := (K.moduleCat_homologyπ_eq_zero_iff rfl z).1 hz
       refine LinearMap.ext fun f ↦ ?_
       -- the cycle `f` of `K^∨` vanishes on the boundary `d y` of `K`
-      change (K.dual.iCycles i f) (K.iCycles i (K.toCycles _ i y)) = 0
-      rw [moduleCat_iCycles_toCycles_apply, ← dual_d_apply, moduleCat_d_iCycles_apply,
-        LinearMap.zero_apply])
+      rw [LinearMap.flip_apply, LinearMap.comp_apply, LinearMap.dualMap_apply,
+        moduleCat_iCycles_toCycles_apply, ← dual_d_apply, moduleCat_d_iCycles_apply,
+        LinearMap.zero_apply, LinearMap.zero_apply])
 
 /-- **The Kronecker map of the dual complex on classes**: the class of a cycle `f` of `K^∨`,
 evaluated on the class of a cycle `z` of `K`, is `f z`. -/
@@ -139,14 +139,13 @@ theorem dualKronecker_surjective (i : ι) [IsSplitMono (K.iCycles i)] :
   have hg : (K.dual.d i (c.symm.next i)).hom g = 0 := by
     refine LinearMap.ext fun x ↦ ?_
     -- `g` vanishes on the boundary `d x = iCycles (toCycles x)`
-    change φ (K.homologyπ i (retraction (K.iCycles i) ((K.d _ i).hom x))) = 0
+    rw [dual_d_apply, LinearMap.comp_apply, LinearMap.comp_apply]
     rw [← moduleCat_iCycles_toCycles_apply, hr, ← ModuleCat.comp_apply, toCycles_comp_homologyπ]
     exact map_zero φ
   refine ⟨K.dual.homologyπ i (K.dual.moduleCatCyclesMk g _ rfl hg),
     moduleCat_linearMap_ext_homologyπ fun z ↦ ?_⟩
-  rw [dualKronecker_homologyπ_homologyπ, iCycles_moduleCatCyclesMk]
-  change φ (K.homologyπ i (retraction (K.iCycles i) (K.iCycles i z))) = _
-  rw [hr]
+  rw [dualKronecker_homologyπ_homologyπ, iCycles_moduleCatCyclesMk, LinearMap.comp_apply,
+    LinearMap.comp_apply, hr]
 
 end HomologicalComplex
 
@@ -264,17 +263,12 @@ private lemma dualKronecker_eq_dualKroneckerAux (i : α) :
 
 /-! ### The universal coefficient sequence -/
 
-private lemma homologyπ_negChainHomologyIso_hom (m : α) :
-    (negChain K).homologyπ m ≫ (negChainHomologyIso K m (-m) rfl).hom =
-      (negChainCyclesIso K m (-m) rfl).hom ≫ K.homologyπ (-m) :=
-  K.homologyπ_restrictionHomologyIsoOfSurjective_hom (ComplexShape.embeddingDownUpNeg α)
-    (ComplexShape.embeddingDownUpNeg_f_surjective α) m _ rfl
-
 /-- The boundaries of `X` in degree `m` are those of `K` in degree `-m`. -/
 private abbrev negChainBoundariesMap (m : α) :
     kernel ((negChain K).homologyπ m) ⟶ kernel (K.homologyπ (-m)) :=
   kernel.map _ _ (negChainCyclesIso K m (-m) rfl).hom (negChainHomologyIso K m (-m) rfl).hom
-    (homologyπ_negChainHomologyIso_hom K m)
+    (K.homologyπ_restrictionHomologyIsoOfSurjective_hom _
+      (ComplexShape.embeddingDownUpNeg_f_surjective α) m _ rfl)
 
 /-- The kernel sequence `0 ⟶ Bₘ ⟶ Zₘ ⟶ Hₘ ⟶ 0` of `X` is that of `K` in degree `-m`. -/
 private def negChainKernelSequenceHom (m : α) :
@@ -284,7 +278,8 @@ private def negChainKernelSequenceHom (m : α) :
   τ₂ := (negChainCyclesIso K m (-m) rfl).hom
   τ₃ := (negChainHomologyIso K m (-m) rfl).hom
   comm₁₂ := kernel.lift_ι _ _ _
-  comm₂₃ := (homologyπ_negChainHomologyIso_hom K m).symm
+  comm₂₃ := (K.homologyπ_restrictionHomologyIsoOfSurjective_hom _
+    (ComplexShape.embeddingDownUpNeg_f_surjective α) m _ rfl).symm
 
 /-- The corestriction of the differential of `X` to its boundaries is that of `K`, through the
 identification `Xₙ = K⁻ⁿ`. -/
@@ -343,8 +338,10 @@ private lemma extToDualHomologyAux_extClass_comp_mk₀ (n m i j : α) (hn : -n =
       hφ, ModuleCat.ofHom_hom, Category.assoc]
     -- `restrictionXIso` at `rfl` is `eqToIso rfl`, the identity
     exact (Category.id_comp _).symm
-  -- the extension classes of the kernel sequences of `X` and `K` correspond; the steps are
-  -- chained by `Eq.trans`, since the objects of `kernelSequence` are kernels only by definition
+  -- the extension classes of the kernel sequences of `X` and `K` correspond, by naturality of
+  -- the connecting map along the morphism `negChainKernelSequenceHom K m` of kernel sequences
+  -- (`mk₀_τ₃_comp_extClass_comp`). The steps are chained by `Eq.trans`, since the objects of
+  -- `kernelSequence` are kernels only by definition, so `rw` cannot form the motives.
   have hE : TauCeti.extLinearEquivOfIso R (negChainHomologyIso K m (-m) rfl).symm (Iso.refl _) 1
       ((TauCeti.kernelSequence_shortExact (K.homologyπ (-m))).extClass.comp (Ext.mk₀ β)
         (add_zero 1)) =
@@ -353,14 +350,13 @@ private lemma extToDualHomologyAux_extClass_comp_mk₀ (n m i j : α) (hn : -n =
     (TauCeti.extLinearEquivOfIso_apply _ _ _ _ _).trans <|
     (congrArg (fun y ↦ (Ext.mk₀ (negChainHomologyIso K m (-m) rfl).hom).comp y (zero_add 1))
       (Ext.comp_mk₀_id _)).trans <|
-    (Ext.comp_assoc_of_third_deg_zero _ _ _ _).symm.trans <|
-    (congrArg (fun y ↦ y.comp (Ext.mk₀ β) (add_zero 1))
-      ((TauCeti.kernelSequence_shortExact ((negChain K).homologyπ m)).extClass_naturality
-        (TauCeti.kernelSequence_shortExact (K.homologyπ (-m)))
-        (negChainKernelSequenceHom K m)).symm).trans <|
-    (Ext.comp_assoc_of_second_deg_zero _ _ _ _).trans <|
+    ((TauCeti.kernelSequence_shortExact ((negChain K).homologyπ m)).mk₀_τ₃_comp_extClass_comp
+      (TauCeti.kernelSequence_shortExact (K.homologyπ (-m))) (negChainKernelSequenceHom K m)
+      (add_zero 1) (Ext.mk₀ β)).trans <|
     congrArg (fun y ↦ (TauCeti.kernelSequence_shortExact ((negChain K).homologyπ m)).extClass.comp
       y (add_zero 1)) (Ext.mk₀_comp_mk₀ _ _)
+  simp only [extToDualHomologyAux, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  -- `rw [hE]` cannot form the motive, as in `hE`
   refine (congrArg (fun y ↦ (linearYonedaObjNegChainHomologyIso K n (-n) rfl).hom
     (TauCeti.ChainComplex.extToHomology R (negChain K) (ModuleCat.of R R) n m y)) hE).trans ?_
   exact (congrArg (linearYonedaObjNegChainHomologyIso K n (-n) rfl).hom
@@ -390,6 +386,8 @@ theorem extToDualHomology_injective (i : α) [Projective (K.cycles (i + 1))]
     (ComplexShape.embeddingDownUpNeg_f_surjective α) (neg_neg (i + 1))
   have := K.isSplitMono_restriction_iCycles_of_surjective _
     (ComplexShape.embeddingDownUpNeg_f_surjective α) (neg_neg (i + 1))
+  simp only [extToDualHomology, extToDualHomologyAux, LinearMap.coe_comp,
+    LinearEquiv.coe_toLinearMap]
   exact (linearYonedaObjNegChainHomologyIso K (-i) i _).toLinearEquiv.injective.comp
     ((TauCeti.ChainComplex.extToHomology_injective (neg_add_one_add_one i)).comp
       (TauCeti.extLinearEquivOfIso R (negChainHomologyIso K (-(i + 1)) (i + 1) (neg_neg _)).symm
@@ -417,8 +415,9 @@ theorem exact_extToDualHomology_dualKronecker (i : α) [Projective (K.cycles (i 
       (ModuleCat.homLinearEquiv (S := R)).injective
   have hK : K.dualKronecker i =
       (A ∘ₗ TauCeti.ChainComplex.kronecker R (negChain K) (ModuleCat.of R R) (-i)) ∘ₗ
-        B.symm.toLinearMap :=
-    K.dualKronecker_eq_dualKroneckerAux i
+        B.symm.toLinearMap := by
+    rw [dualKronecker_eq_dualKroneckerAux, dualKroneckerAux]
+    simp only [A, B, LinearMap.comp_assoc]
   rw [hK, extToDualHomology, extToDualHomologyAux, LinearEquiv.conj_exact_iff_exact,
     hA.comp_exact_iff_exact, LinearEquiv.precomp_exact_iff_exact]
   exact hex
