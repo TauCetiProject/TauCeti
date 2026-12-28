@@ -11,9 +11,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Strongly
 public import TauCeti.RingTheory.Huber.Padic.Field
 public import TauCeti.RingTheory.Huber.Restricted.Noetherian
 
-import TauCeti.Analysis.Normed.Ring.UnitBall
-import TauCeti.RingTheory.Huber.OpenIdeal
-
 /-!
 # Morphisms to `Spa(ℚ_p, ℤ_p)` and `Spa(ℤ_p, ℤ_p)`
 
