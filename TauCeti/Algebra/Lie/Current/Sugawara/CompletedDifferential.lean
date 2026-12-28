@@ -47,8 +47,8 @@ for `b (g, dz)` computes the first-order change `(g · s z - s z) / ℏ mod ℏ`
   `D_ξ`.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.hasSum_completedCorrection_sugawaraOperLift`: the
   formula for `b (g, ξ)` on commutators.
-* `TauCeti.CurrentAlgebra.isInnerCorrection_tsum_vectorFieldCorrection_specialLinear`: the inner
-  corrections of `D_ξ` for loops of `SLₙ`.
+* `CurrentAlgebra.isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_specialLinear`:
+  the inner corrections of `D_ξ` for loops of `SLₙ`.
 * `TauCeti.CurrentAlgebra.hasSum_levelDividedDifference_orderedLift_specialLinear`: the first-order
   change of the ordered lifts under loops of `SLₙ`.
 
@@ -202,7 +202,7 @@ critical level the derivation `D_ξ = ∑ⱼ ψ (f_j) (6 / dim) a⁻¹ t^{-j-1} 
 `g ∘ D_ξ ∘ g⁻¹ = D_ξ + ad (b g)` for every loop `g`, for the elements
 `b g = ∑ⱼ ψ (f_j) (6 / dim) a⁻¹ (a / 2 · Res(t^{-j-1} Φ(dlog g, dlog g) dt) - ι(t^{-j-1} dlog g))`,
 and `b (g g') = b g + g (b g')`. -/
-theorem isInnerCorrection_tsum_vectorFieldCorrection_specialLinear
+theorem isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
     (ξ : CompletedDifferential Unit K) :
     derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
         ((loopMaurerCartanAction K _ Φ).completedEnvelopingAut hΦ hΦs a))
@@ -215,7 +215,7 @@ theorem isInnerCorrection_tsum_vectorFieldCorrection_specialLinear
               (loopMaurerCartanAction K _ Φ).vectorFieldCorrection hΦ hΦs a (a / 2)
                 (HahnSeries.single (-p.2 - 1) 1) g) := by
   simp only [(hasSum_completedCorrection_sugawaraOperLift_specialLinear h _ ξ).tsum_eq]
-  exact (loopMaurerCartanAction K _ Φ).isInnerCorrection_completedCorrection _ (.id _)
+  exact (loopMaurerCartanAction K _ Φ).isInnerCorrection_completedLevelDividedDerivation _ (.id _)
     (fun g y ↦ completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
       (sugawaraOperHom hΦ hΦs h y).property) _ (levelSpecialization_sugawaraOperLift hΦ hΦs h) ξ
 

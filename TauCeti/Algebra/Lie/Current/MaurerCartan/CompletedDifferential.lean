@@ -44,8 +44,8 @@ divided commutator with the same `w` (`AlgHom.completedDifferentialToDerivation_
 ## Main results
 
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.completedCorrection_d`: the value at `dz`.
-* `TauCeti.CurrentAlgebra.MaurerCartanAction.isInnerCorrection_completedCorrection`: the elements
-  `b (g, ξ)` are an inner correction of `D_ξ`.
+* `MaurerCartanAction.isInnerCorrection_completedLevelDividedDerivation`: the elements `b (g, ξ)`
+  are an inner correction of `D_ξ`.
 * `MaurerCartanAction.exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation`:
   every continuous derivation in the class `θ ξ` has an inner correction.
 * `MaurerCartanAction.existsUnique_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation`:
@@ -129,7 +129,7 @@ zero as `j → -∞`, uniformly in `i`. For `ξ = ∑ f_(i,j) dq_(i,j)` put
 `D_ξ = ∑ χ (f_(i,j)) * [x (i,j), -] / ℏ mod ℏ` and
 `b (g, ξ) = ∑ χ (f_(i,j)) * ((g x (i,j) - x (i,j)) / ℏ mod ℏ)`. Then
 `g ∘ D_ξ ∘ g⁻¹ = D_ξ + ad (b (g, ξ))` and `b (g g', ξ) = b (g, ξ) + g (b (g', ξ))`. -/
-theorem isInnerCorrection_completedCorrection {M : Type*} [Monoid M] (f : M →* Γ)
+theorem isInnerCorrection_completedLevelDividedDerivation {M : Type*} [Monoid M] (f : M →* Γ)
     (hfix : ∀ g y, ρ.completedEnvelopingAut hΦ hΦs a (f g) (χ y) = χ y)
     (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0))
     (hxχ : ∀ p, levelSpecialization Φ hΦ hΦs a (x p) = χ (coord p.1 p.2))
@@ -163,7 +163,7 @@ theorem exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation {
       ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
         ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra K Û) b := by
   obtain ⟨x, hx, hxχ⟩ := exists_tendsto_lift_coord hχ
-  obtain ⟨c, hc⟩ := (ρ.isInnerCorrection_completedCorrection hχ f hfix hx hxχ
+  obtain ⟨c, hc⟩ := (ρ.isInnerCorrection_completedLevelDividedDerivation hχ f hfix hx hxχ
     ((P.ofCompletedDifferential hP).symm ξ)).exists_of_mkQ_eq
       ((completedCotangentToOuterDerivation_eq_mkQ hχ hP hχP hx hxχ ξ).symm.trans hD.symm)
   exact ⟨_, hc⟩
