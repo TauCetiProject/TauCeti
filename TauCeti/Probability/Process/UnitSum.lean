@@ -60,8 +60,9 @@ variable {Ω ι 𝕜 E : Type*} [LinearOrder ι] {m : MeasurableSpace Ω} {μ : 
 private theorem iIndepFun_restrict [IsProbabilityMeasure μ] (hr : StronglyAdapted F r)
     (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
       (F k) μ) {T : Finset ι} (hTs : T ⊆ s) : iIndepFun (fun j : T ↦ r j) μ :=
-  (iIndepFun_of_indep_iSup_comap (s := (s : Set ι)) (fun j _ ↦ (hr j).measurable)
-    fun k _ ↦ hfut k).precomp (Set.inclusion_injective hTs)
+  (iIndepFun_of_indep_iSup_comap (s := (s : Set ι)) fun k _ ↦
+    indep_of_indep_of_le_right (hfut k) (hr k).measurable.comap_le).precomp
+      (Set.inclusion_injective hTs)
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
