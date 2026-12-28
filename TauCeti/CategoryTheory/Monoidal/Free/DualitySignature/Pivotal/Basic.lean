@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Presentation.Rigid
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
+public import TauCeti.CategoryTheory.Quotient.Pivotal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
 
 /-!
@@ -21,9 +21,8 @@ as well as cups, caps and the original coupons.
 This is the algebraic presentation by a monoidal trivialization of the double right
 dual, as in Selinger, *A survey of graphical languages for monoidal categories*, §4.2.
 It uses `DualitySignature.PresentedRigid` for the quotient and
-`PivotalCategory` for the descended structure. The construction follows
-`CategoryTheory.Quotient.instPivotalCategory`, using the presentation relations in place of
-the source pivotal axioms.
+`CategoryTheory.Quotient.pivotalCategoryOfMap` to obtain the descended structure from
+the presentation relations.
 -/
 
 public section
@@ -125,43 +124,16 @@ theorem quotientFunctor_map_coupon (g : S.Coupon) :
     quotientFunctor.map (FreeRigid.coupon (S := S.withPivotalCoupons) (Sum.inl g)) = coupon g :=
   (rfl)
 
-private noncomputable def component (X : S.FreePivotal) : X ≅ (Xᘁ : S.FreePivotal)ᘁ where
-  hom := quotientFunctor.map (homCoupon X.as)
-  inv := quotientFunctor.map (invCoupon X.as)
-  hom_inv_id := (quotientFunctor.map_comp _ _).symm.trans
-    (PresentedRigid.sound (Relations.hom_inv X.as))
-  inv_hom_id := (quotientFunctor.map_comp _ _).symm.trans
-    (PresentedRigid.sound (Relations.inv_hom X.as))
-
-private noncomputable def presentedIso :
-    𝟭 S.FreePivotal ≅ doubleRightDualFunctor S.FreePivotal :=
-  NatIso.ofComponents component (by
-    intro X Y f
-    obtain ⟨f, rfl⟩ := (quotientFunctor (S := S)).map_surjective f
-    refine (quotientFunctor.map_comp _ _).symm.trans ?_
-    refine (PresentedRigid.sound (Relations.naturality f)).trans ?_
-    simp only [doubleRightDualFunctor_map,
-      CategoryTheory.Quotient.rightAdjointMate_map, Functor.map_comp]
-    rfl)
-
-private theorem presentedIso_isMonoidal :
-    NatTrans.IsMonoidal (presentedIso (S := S)).hom where
-  unit := by
-    simp only [Functor.LaxMonoidal.id_ε, Category.id_comp]
-    exact (PresentedRigid.sound (Relations.unit (S := S))).trans
-      (CategoryTheory.Quotient.doubleRightDualFunctor_ε_eq_map
-        (r := HomRel.MonoidalClosure Relations)).symm
-  tensor X Y := by
-    simp only [Functor.LaxMonoidal.id_μ, Category.id_comp]
-    refine (PresentedRigid.sound (Relations.tensor X.as Y.as)).trans
-      ((quotientFunctor.map_comp _ _).trans ?_)
-    exact congrArg₂ (· ≫ ·) (CategoryTheory.Quotient.map_tensorHom_map _ _).symm
-      (CategoryTheory.Quotient.doubleRightDualFunctor_μ_obj X.as Y.as).symm
-
 /-- The quotient classes of the adjoined pivotal coupons give the pivotal structure. -/
 @[no_expose]
 noncomputable instance : PivotalCategory S.FreePivotal :=
-  ⟨presentedIso, presentedIso_isMonoidal⟩
+  CategoryTheory.Quotient.pivotalCategoryOfMap (r := HomRel.MonoidalClosure Relations)
+    homCoupon invCoupon
+    (fun X => PresentedRigid.sound (Relations.hom_inv X))
+    (fun X => PresentedRigid.sound (Relations.inv_hom X))
+    (fun f => PresentedRigid.sound (Relations.naturality f))
+    (PresentedRigid.sound Relations.unit)
+    (fun X Y => PresentedRigid.sound (Relations.tensor X Y))
 
 /-- The forward pivotal coupon is the component of the pivotal isomorphism in the quotient. -/
 @[simp]
@@ -347,6 +319,8 @@ theorem lift_obj_leftDual (X : S.FreePivotal) :
     (lift fo fc).obj (ᘁX) = ᘁ((lift fo fc).obj X) :=
   (rfl)
 
+-- After unfolding the lift, it preserves unit, tensor and dual objects definitionally.
+-- The transports in the comparison lemmas below therefore reduce to identities.
 /-- The unit comparison is transport along strict preservation of the unit. -/
 @[simp]
 theorem lift_ε : ε (lift fo fc) = eqToHom (lift_obj_tensorUnit fo fc).symm := by
@@ -488,12 +462,17 @@ along the bidual comparison. -/
 instance : (lift fo fc).IsPivotal := by
   apply Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.mpr
   rintro ⟨X⟩
-  have hc := congrArg Iso.hom (lift_mapDoubleRightDualIso fo fc (quotientFunctor.obj X))
   -- The object is the class of X, so its pivotal component is the class of homCoupon X.
   change (lift fo fc).map (pivotalIsoApp (quotientFunctor.obj X)).hom ≫ _ = _
   rw [← quotientFunctor_map_homCoupon]
+  have hc := congrArg Iso.hom
+    (PresentedRigid.lift_mapDoubleRightDualIso (R := Relations (S := S)) fo
+      (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h)
+      (quotientFunctor.obj X))
   have hm := PresentedRigid.lift_map (R := Relations (S := S)) fo (interpretCoupon fo fc)
     (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) (homCoupon X)
+  -- The pivotal lift is the presented rigid lift. At the class of X, its object
+  -- map is the free rigid lift's object map at X, including at the chosen bidual.
   exact (congrArg₂ (· ≫ ·) (hm.trans (freeRigid_lift_map_homCoupon fo fc X)) hc).trans
     (Category.comp_id _)
 
@@ -545,6 +524,7 @@ private theorem wordIso_pivotal_hom (X : S.withPivotalCoupons.FreeRigid) :
         (K.mapDoubleRightDualIso (quotientFunctor.obj X)).hom := by
     simp only [Functor.mapDoubleRightDualIso_comp, Iso.trans_hom, Functor.mapIso_hom,
       CategoryTheory.Quotient.functor_mapDoubleRightDualIso_hom]
+    -- The quotient's bidual of the class of X is definitionally the class of Xᘁᘁ.
     exact (congrArg (· ≫ _) (K.map_id _)).trans (Category.id_comp _)
   rw [show (B.mapDoubleRightDualIso X).hom = _ from comparison G,
     show (A.mapDoubleRightDualIso X).hom = _ from comparison F] at h₂

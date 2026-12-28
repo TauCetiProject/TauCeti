@@ -33,45 +33,70 @@ namespace CategoryTheory.Quotient
 open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
-  {r : HomRel C} [r.IsMonoidal] [RigidCategory C] [PivotalCategory C]
+  {r : HomRel C} [r.IsMonoidal] [RigidCategory C]
 
-/-- A pivotal structure descends through any monoidal relation: its components are the classes
-of the original pivotal components, for the descended dual choices. -/
-noncomputable instance instPivotalCategory : PivotalCategory (Quotient r) where
-  pivotalIso := NatIso.ofComponents
-    (fun X => (functor r).mapIso (PivotalCategory.pivotalIso.app X.as)) (by
+/-- Forward and inverse bidual components in a rigid category give a pivotal structure on
+its monoidal quotient if the inverse, naturality, unit and tensor equations hold there. -/
+@[expose, instance_reducible]
+noncomputable def pivotalCategoryOfMap (hom : ∀ X : C, X ⟶ (Xᘁ : C)ᘁ)
+    (inv : ∀ X : C, (Xᘁ : C)ᘁ ⟶ X)
+    (hom_inv : ∀ X, (functor r).map (hom X ≫ inv X) = (functor r).map (𝟙 X))
+    (inv_hom : ∀ X, (functor r).map (inv X ≫ hom X) = (functor r).map (𝟙 (Xᘁ : C)ᘁ))
+    (naturality : ∀ {X Y : C} (f : X ⟶ Y),
+      (functor r).map (f ≫ hom Y) =
+        (functor r).map (hom X ≫ (doubleRightDualFunctor C).map f))
+    (unit : (functor r).map (hom (𝟙_ C)) = (functor r).map (ε (doubleRightDualFunctor C)))
+    (tensor : ∀ X Y, (functor r).map (hom (X ⊗ Y)) =
+      (functor r).map ((hom X ⊗ₘ hom Y) ≫ μ (doubleRightDualFunctor C) X Y)) :
+    PivotalCategory (Quotient r) where
+  pivotalIso := NatIso.ofComponents (fun X => {
+    hom := (functor r).map (hom X.as)
+    inv := (functor r).map (inv X.as)
+    hom_inv_id := ((functor r).map_comp _ _).symm.trans
+      ((hom_inv X.as).trans ((functor r).map_id _))
+    inv_hom_id := ((functor r).map_comp _ _).symm.trans
+      ((inv_hom X.as).trans ((functor r).map_id _)) }) (by
       intro X Y f
       obtain ⟨f, rfl⟩ := (functor r).map_surjective f
       simp only [Functor.id_map, doubleRightDualFunctor_map, rightAdjointMate_map]
-      exact congrArg (functor r).map (PivotalCategory.pivotalIso.hom.naturality f))
+      -- The quotient bidual is the class of the source bidual, so these endpoints
+      -- are definitionally the endpoints of the mapped families.
+      exact ((functor r).map_comp _ _).symm.trans
+        ((naturality f).trans ((functor r).map_comp _ _)))
   pivotalIso_isMonoidal := {
     unit := by
-      -- The component is definitionally the image of the source pivotal component.
       rw [Functor.LaxMonoidal.id_ε, Category.id_comp, doubleRightDualFunctor_ε_eq_map]
-      have h := pivotalIsoApp_unit_hom (C := C)
-      rw [← TauCeti.pivotalIso_hom_app] at h
-      exact congrArg (functor r).map h
-    tensor := by
-      rintro ⟨X⟩ ⟨Y⟩
+      exact unit
+    tensor X Y := by
       rw [Functor.LaxMonoidal.id_μ, Category.id_comp]
-      have h := pivotalIsoApp_tensor_hom X Y
-      simp only [← TauCeti.pivotalIso_hom_app] at h
-      -- Components are definitionally mapped source components; term congruence keeps
-      -- their dependent bidual endpoints together when comparing the tensorators.
-      exact ((congrArg (functor r).map h).trans ((functor r).map_comp _ _)).trans
+      -- The quotient tensor and bidual objects are classes of the source tensor
+      -- and bidual objects. Compare the morphisms with those common endpoints.
+      exact ((tensor X.as Y.as).trans ((functor r).map_comp _ _)).trans
         (congrArg₂ (· ≫ ·) (map_tensorHom_map _ _).symm
-          (doubleRightDualFunctor_μ_obj X Y).symm) }
+          (doubleRightDualFunctor_μ_obj X.as Y.as).symm) }
+
+variable [PivotalCategory C]
+
+/-- A pivotal structure descends through any monoidal relation: its components are the classes
+of the original pivotal components, for the descended dual choices. -/
+noncomputable instance instPivotalCategory : PivotalCategory (Quotient r) :=
+  pivotalCategoryOfMap (fun X => (pivotalIsoApp X).hom) (fun X => (pivotalIsoApp X).inv)
+    (fun X => congrArg (functor r).map (pivotalIsoApp X).hom_inv_id)
+    (fun X => congrArg (functor r).map (pivotalIsoApp X).inv_hom_id)
+    (fun f => congrArg (functor r).map (pivotalIsoApp_hom_naturality f))
+    (congrArg (functor r).map (pivotalIsoApp_unit_hom (C := C)))
+    (fun X Y => congrArg (functor r).map (pivotalIsoApp_tensor_hom X Y))
 
 /-- Each descended pivotal component is the class of the original component. -/
 theorem pivotalIsoApp_hom (X : Quotient r) :
     (pivotalIsoApp X).hom = (functor r).map (pivotalIsoApp X.as).hom := by
-  simp only [← TauCeti.pivotalIso_hom_app]
+  rw [← TauCeti.pivotalIso_hom_app (C := Quotient r)]
   rfl
 
 /-- The inverse pivotal component is the class of the original inverse component. -/
 theorem pivotalIsoApp_inv (X : Quotient r) :
     (pivotalIsoApp X).inv = (functor r).map (pivotalIsoApp X.as).inv := by
-  simp only [← TauCeti.pivotalIso_inv_app]
+  rw [← TauCeti.pivotalIso_inv_app (C := Quotient r)]
   rfl
 
 /-- The pivotal component at an image object is the image of its source component. -/

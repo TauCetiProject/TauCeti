@@ -351,6 +351,18 @@ theorem mapRightDualIso_inv_eq_rightMate (X : C) [HasRightDual X] [HasRightDual 
       ExactPairing.rightMate (F.mapExactPairing X Xᘁ) HasRightDual.exact (𝟙 (F.obj X)) := by
   rw [mapRightDualIso, ExactPairing.rightDualIso_inv]
 
+/-- The right mate between two image pairings agrees with the chosen right mate after
+composition with the right-dual comparisons. -/
+theorem rightMate_comp_mapRightDualIso_hom (F G : C ⥤ D) [F.Monoidal] [G.Monoidal]
+    {X Y : C} [HasRightDual X] [HasRightDual Y]
+    [HasRightDual (F.obj X)] [HasRightDual (G.obj Y)] (f : G.obj Y ⟶ F.obj X) :
+    ExactPairing.rightMate (G.mapExactPairing Y Yᘁ) (F.mapExactPairing X Xᘁ) f ≫
+        (G.mapRightDualIso Y).hom = (F.mapRightDualIso X).hom ≫ fᘁ := by
+  rw [mapRightDualIso, mapRightDualIso, TauCeti.rightAdjointMate_eq_rightMate]
+  exact (ExactPairing.rightDualIso_hom_comp_rightMate
+    (G.mapExactPairing Y Yᘁ) HasRightDual.exact
+    (F.mapExactPairing X Xᘁ) HasRightDual.exact f).symm
+
 /-- Naturality of `F.mapRightDualIso`: it intertwines the image of the mate of `f` with the mate
 of the image of `f`. -/
 @[reassoc]
