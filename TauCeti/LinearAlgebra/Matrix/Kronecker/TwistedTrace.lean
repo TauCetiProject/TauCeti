@@ -91,13 +91,13 @@ theorem exists_mul_kroneckerPi_iterate [Fintype I] [DecidableEq I] {k : ℕ} [Ne
       (kroneckerPi fun t : Fin k ↦ kroneckerPiHom G (ω^[t] δ)).submatrix A A := by
     simp only [kroneckerPiHom_apply]
     exact kroneckerPi_eq_submatrix p i h fun t v ↦ G v (ω^[t] δ)
-  refine ⟨(permMatrixHom (Equiv.piCongrLeft' (fun _ ↦ ∀ v, X v) (finRotate k).symm)).submatrix A A,
+  refine ⟨(factorPermHom (∀ v, X v) R (finRotate k)⁻¹).submatrix A A,
     fun δ hδ ↦ ?_, fun δ ↦ ?_⟩
   · rw [hρ, hρ, submatrix_mul_equiv, submatrix_mul_equiv,
-      permMatrixHom_finRotate_mul_kroneckerPi_iterate ω (kroneckerPiHom G) hδ]
+      factorPermHom_inv_finRotate_mul_kroneckerPi_iterate ω (kroneckerPiHom G) hδ]
   · -- Reindexing does not change the trace.
     rw [hρ, submatrix_mul_equiv, ← A.symm_symm, ← reindex_apply, trace_reindex_self,
-      trace_permMatrixHom_finRotate_mul_kroneckerPi_iterate ω (kroneckerPiHom G) δ,
+      trace_factorPermHom_inv_finRotate_mul_kroneckerPi_iterate ω (kroneckerPiHom G) δ,
       kroneckerPiHom_apply]
 
 end Matrix

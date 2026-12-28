@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.Polynomial.Nilpotent
@@ -41,6 +42,8 @@ On an irreducible scheme the interior condition says only that `V(I)` is not eve
   support of `I`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup`: the blowup of an integral scheme
   along an ideal sheaf whose support is not everything is integral.
+* `AlgebraicGeometry.Scheme.isIntegral_blowup_ker_fromSpecResidueField`: in particular, so is the
+  blowup of an integral scheme at a point other than its generic point.
 
 ## References
 
@@ -130,5 +133,15 @@ theorem isIntegral_blowup [IsIntegral X] (hI : I.support ≠ ⊤) : IsIntegral I
   exact isIntegral_of_irreducibleSpace_of_isReduced _
 
 end Scheme.IdealSheafData
+
+/-- **Point blowups of integral schemes are integral.** The blowup of an integral scheme at a point
+`p` other than its generic point, along the ideal sheaf of the closure of `p`, is integral. -/
+theorem Scheme.isIntegral_blowup_ker_fromSpecResidueField [IsIntegral X] {p : X}
+    (hp : p ≠ genericPoint X) : IsIntegral (X.fromSpecResidueField p).ker.blowup := by
+  refine (X.fromSpecResidueField p).ker.isIntegral_blowup fun h ↦ hp ?_
+  -- The support is the closure of `p`; if it is everything, `p` is a generic point.
+  have hg := TopologicalSpace.Closeds.coe_eq_univ.mpr h
+  rw [ker_fromSpecResidueField_eq_vanishingIdeal, IdealSheafData.coe_support_vanishingIdeal] at hg
+  exact IsGenericPoint.eq hg (genericPoint_spec X)
 
 end AlgebraicGeometry

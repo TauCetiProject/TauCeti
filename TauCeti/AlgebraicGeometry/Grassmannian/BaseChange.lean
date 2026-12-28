@@ -48,12 +48,17 @@ modules are not definitionally identified
 * `IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom`: the morphism on points.
 * `IsBaseChange.isPullback_grassmannianSchemeHom`: **base change**; `G(k, M')` is the fibre
   product of `G(k, M)` and `Spec R'` over `Spec R`.
+* `IsBaseChange.grassmannianSchemeHom_preimage_opensRange_chartι`: the morphism pulls the chart at
+  `x` back to the chart at `f ∘ x`.
 * `IsBaseChange.isIso_grassmannianSchemeHom`: along a bijective `algebraMap R R'`, the morphism
   `G(k, M') ⟶ G(k, M)` is an isomorphism.
 * `IsBaseChange.grassmannianSchemeHom_comp`: the morphisms for two successive base changes
   compose to the morphism for the composite base change.
 * `Module.Grassmannian.toSchemeHom_comp_baseChangeHom` and
   `Module.Grassmannian.isPullback_baseChangeHom`: the same for `baseChangeHom`.
+* `Module.Grassmannian.toSpec_iff_forall_free`: for `M` finitely presented and flat, a property
+  local on the target holds for `G(k, M) ⟶ Spec R` exactly when it holds over the basic opens on
+  which `M` is free.
 
 ## References
 
@@ -197,6 +202,30 @@ theorem isIso_grassmannianSchemeHom (h : Function.Bijective (algebraMap R R')) :
     (ConcreteCategory.isIso_iff_bijective _).mpr h
   exact (hf.isPullback_grassmannianSchemeHom k).flip.isIso_snd_of_isIso
 
+/-- The point corresponding to `N` lies in the chart at a family `x` of `M` exactly when `N` lies in
+the chart at the image of `x` in `M'`. -/
+theorem grassmannianEquiv_mem_chart_iff {N : G(k, A ⊗[R'] M'; A)} {x : Fin k → M} :
+    hf.grassmannianEquiv A N ∈ chart A (fun i ↦ (1 : A) ⊗ₜ[R] x i) ↔
+      N ∈ chart A (fun i ↦ (1 : A) ⊗ₜ[R'] f (x i)) := by
+  have h (i) : (1 : A) ⊗ₜ[R] x i = hf.cancelBaseChange A A (1 ⊗ₜ[R'] f (x i)) := by simp
+  simp_rw [mem_chart_iff_sup_eq_top, toSubmodule_grassmannianEquiv, h]
+  rw [Set.range_comp' (hf.cancelBaseChange A A), ← LinearEquiv.coe_toLinearMap,
+    ← Submodule.map_span, ← Submodule.map_sup]
+  exact Submodule.map_eq_top_iff
+
+/-- The morphism `G(k, M') ⟶ G(k, M)` pulls the chart at `x` back to the chart at `f ∘ x`. -/
+@[simp]
+theorem grassmannianSchemeHom_preimage_opensRange_chartι (x : Fin k → M) :
+    hf.grassmannianSchemeHom k ⁻¹ᵁ (chartι R x).opensRange = (chartι R' (f ∘ x)).opensRange := by
+  ext z
+  obtain ⟨K, _, _, N, p, rfl⟩ := exists_toSchemeHom_apply_eq R' M' k z
+  let _ : Algebra R K := ((algebraMap R' K).comp (algebraMap R R')).toAlgebra
+  have : IsScalarTower R R' K := .of_algebraMap_eq' rfl
+  rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+    toSchemeHom_comp_grassmannianSchemeHom, toSchemeHom_apply_mem_opensRange_chartι_iff,
+    toSchemeHom_apply_mem_opensRange_chartι_iff, grassmannianEquiv_mem_chart_iff]
+  simp only [Function.comp_apply]
+
 section Comp
 
 variable {R'' M'' : Type u} [CommRing R''] [Algebra R' R''] [Algebra R R'']
@@ -288,5 +317,23 @@ theorem isPullback_baseChangeHom :
     IsPullback (baseChangeHom R R' M k) (toSpec R' (R' ⊗[R] M) k) (toSpec R M k)
       (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
   IsBaseChange.isPullback_grassmannianSchemeHom _ k
+
+/-- **Locality on the base.** Let `M` be finitely presented and flat, so that `M` is free over a
+basic open neighbourhood `Spec R[1/r]` of each point of `Spec R`. A property of morphisms local on
+the target holds for the structure morphism of `G(k, M)` exactly when it holds for that of
+`G(k, R[1/r] ⊗[R] M)` for every `r` such that `R[1/r] ⊗[R] M` is free. -/
+theorem toSpec_iff_forall_free (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
+    [Module.FinitePresentation R M] [Module.Flat R M] :
+    P (toSpec R M k) ↔
+      ∀ r : R, Module.Free (Localization.Away r) (Localization.Away r ⊗[R] M) →
+        P (toSpec (Localization.Away r) (Localization.Away r ⊗[R] M) k) := by
+  refine ⟨fun h r _ ↦ IsZariskiLocalAtTarget.of_isPullback
+    (isPullback_baseChangeHom R (Localization.Away r) M k) h, fun h ↦ ?_⟩
+  obtain ⟨s, hs, hfree⟩ := Module.exists_finset_span_eq_top_free_tensor_away (R := R) M
+  -- the members of this cover are by definition the `Spec R[1/r] ⟶ Spec R` for `r : s`
+  exact (Scheme.affineOpenCoverOfSpanRangeEqTop (R := .of R) (fun r : s ↦ r.val)
+    (by simpa using hs)).openCover.of_forall_isPullback P fun (r : s) ↦
+      ⟨_, _, _, isPullback_baseChangeHom R (Localization.Away r.val) M k,
+        h r.val (hfree r r.property)⟩
 
 end Module.Grassmannian

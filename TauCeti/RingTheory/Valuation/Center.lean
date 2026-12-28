@@ -32,12 +32,18 @@ centre of `c • A` is `τ(P)`.
 * `Valuation.centerIdeal`: the prime centre of a valuation bounded by `1` on `R`.
 * `Valuation.mem_centerIdeal`: membership is equivalent to valuation strictly below `1`.
 * `Valuation.notMem_centerIdeal_iff`: off the centre, the valuation takes the value `1`.
+* `Valuation.leIdealOfLeOne`: for a valuation bounded by `1` on `R`, the ideal of the elements of
+  value at most `γ`, with `Valuation.mem_leIdealOfLeOne`, `Valuation.leIdealOfLeOne_mono` and
+  `Valuation.leIdealOfLeOne_pow_le`.
 * `Valuation.centerIdeal_ne_bot`: a nontrivial valuation of the fraction field has nonzero centre.
 * `Valuation.heightOneSpectrum`: the nonzero prime centre bundled as `HeightOneSpectrum R`.
   This structure records a nonzero prime ideal; it is a height one prime when `R` is Dedekind.
 * `Valuation.asIdeal_heightOneSpectrum`: the underlying ideal is the centre ideal.
 * `ValuationSubring.IsCenteredAt A P`: `A` contains `B` and `P` is its centre on `B`; it is
   `Valuation.centerIdeal` of the valuation of `A` (`ValuationSubring.IsCenteredAt.eq_centerIdeal`).
+* `ValuationSubring.IsCenteredAt.apply_algebraMap_lt_one_iff`,
+  `ValuationSubring.IsCenteredAt.apply_algebraMap_eq_one_iff`: the values on `B` of a valuation
+  whose valuation subring has centre `P`.
 * `ValuationSubring.IsCenteredAt.ne_top_of_ne_bot`: a valuation subring with nonzero centre on a
   subring is proper.
 * `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
@@ -118,6 +124,46 @@ theorem isPrime_centerIdeal (hR : ∀ r : R, w (algebraMap R K r) ≤ 1) :
     exact hxy.false
 
 end CenterIdeal
+
+section LeIdealOfLeOne
+
+variable (v : _root_.Valuation R Γ₀)
+
+/-- For a valuation `v` of `R` bounded by `1`, the ideal of the elements of `R` of value at most
+`γ`; additively, the elements of value at least `γ`. Since `v` is bounded by `1`, its ring of
+integers `v.integer` is all of `R`, and this is the pullback to `R` of Mathlib's ideal
+`Valuation.leIdeal` of `v.integer`. For a valuation `w` of a ring `K` bounded by `1` on the image of
+`R`, apply it to `w.comap (algebraMap R K)`. -/
+def leIdealOfLeOne (hv : ∀ r, v r ≤ 1) (γ : Γ₀) : Ideal R :=
+  (v.leIdeal γ).comap ((RingHom.id R).codRestrict v.integer hv)
+
+variable {v}
+
+/-- An element belongs to `v.leIdealOfLeOne hv γ` exactly when its value is at most `γ`. -/
+@[simp]
+theorem mem_leIdealOfLeOne {hv : ∀ r, v r ≤ 1} {γ : Γ₀} {r : R} :
+    r ∈ v.leIdealOfLeOne hv γ ↔ v r ≤ γ :=
+  Iff.rfl
+
+/-- The ideals `v.leIdealOfLeOne hv γ` grow with `γ`. -/
+theorem leIdealOfLeOne_mono (hv : ∀ r, v r ≤ 1) : Monotone (v.leIdealOfLeOne hv) :=
+  fun _ _ h ↦ Ideal.comap_mono (v.leIdeal_mono h)
+
+/-- The `n`-th power of the ideal of elements of value at most `γ` consists of elements of value at
+most `γ ^ n`. -/
+theorem leIdealOfLeOne_pow_le (hv : ∀ r, v r ≤ 1) (γ : Γ₀) (n : ℕ) :
+    v.leIdealOfLeOne hv γ ^ n ≤ v.leIdealOfLeOne hv (γ ^ n) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, pow_zero, Ideal.one_eq_top]
+    exact fun r _ ↦ mem_leIdealOfLeOne.mpr (hv r)
+  | succ n ih =>
+    rw [pow_succ, pow_succ]
+    refine Ideal.mul_le.mpr fun a ha b hb ↦ ?_
+    rw [mem_leIdealOfLeOne, map_mul]
+    exact mul_le_mul' (ih ha) hb
+
+end LeIdealOfLeOne
 
 variable {K : Type*} [Field K] [Algebra R K] {w : _root_.Valuation K Γ₀}
 
@@ -202,6 +248,28 @@ theorem valuation_algebraMap_eq_one_iff (h : A.IsCenteredAt P) (b : B) :
 theorem valuation_natCast_eq_one_iff (h : A.IsCenteredAt P) (n : ℕ) :
     A.valuation (n : L) = 1 ↔ (n : B) ∉ P := by
   rw [← map_natCast (algebraMap B L) n, h.valuation_algebraMap_eq_one_iff]
+
+section Valuation
+
+variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
+
+/-- A valuation centred at `P` is at most `1` on `B`. -/
+theorem apply_algebraMap_le_one (h : v.valuationSubring.IsCenteredAt P) (b : B) :
+    v (algebraMap B L b) ≤ 1 :=
+  h.algebraMap_mem b
+
+/-- A valuation centred at `P` is less than `1` exactly at the elements of `P`. -/
+theorem apply_algebraMap_lt_one_iff (h : v.valuationSubring.IsCenteredAt P) {b : B} :
+    v (algebraMap B L b) < 1 ↔ b ∈ P := by
+  rw [v.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one, h.valuation_algebraMap_lt_one_iff]
+
+/-- A valuation centred at `P` is `1` exactly at the elements outside `P`. -/
+theorem apply_algebraMap_eq_one_iff (h : v.valuationSubring.IsCenteredAt P) {b : B} :
+    v (algebraMap B L b) = 1 ↔ b ∉ P := by
+  rw [← h.apply_algebraMap_lt_one_iff, not_lt]
+  exact ⟨ge_of_eq, (h.apply_algebraMap_le_one b).antisymm⟩
+
+end Valuation
 
 /-- The centre is Tau Ceti's `Valuation.centerIdeal` of the valuation of `A`. -/
 theorem eq_centerIdeal (h : A.IsCenteredAt P) :

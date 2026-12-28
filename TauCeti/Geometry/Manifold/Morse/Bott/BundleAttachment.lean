@@ -268,11 +268,12 @@ private theorem mem_sublevel_union_negativeDiscBundles_iff
 variable (hμ₀ : ∀ r, 2 * ε ≤ r → μ r = 0)
 include hμ₀
 
+omit hΨ in
 /-- Milnor's function has the same sublevel `{F ≤ c + ε}` as `f`: inside the tube
 `‖u‖² + 2‖v‖² < 2ε` of a normal form, `f = c - ‖u‖² + ‖v‖² < c + ε`. -/
 private theorem setOf_milnorBottFunction_le (hμ_nonneg : ∀ r, 0 ≤ μ r) :
     {x | milnorBottFunction Ψ f μ x ≤ c + ε} = {x | f x ≤ c + ε} :=
-  setOf_lowerOn_le hΨ (fun _ _ _ ↦ hμ_nonneg _) fun i x hx hμx ↦ by
+  setOf_lowerOn_le (fun _ _ _ ↦ hμ_nonneg _) fun i x hx hμx ↦ by
     have h : ‖(Ψ i x).snd.1‖ ^ 2 + 2 * ‖(Ψ i x).snd.2‖ ^ 2 < 2 * ε :=
       not_le.1 fun h ↦ hμx (hμ₀ _ h)
     rw [hf i x hx]
@@ -507,7 +508,7 @@ theorem exists_sublevel_union_negativeDiscBundles_deformation [Finite ι]
   have hFs : ContMDiff I 𝓘(ℝ) ∞ F := contMDiff_milnorBottFunction hμ₀ hdisc hfs hμ
   have hFf (x : M) : F x ≤ f x := lowerOn_le (fun _ _ _ ↦ hμ_nonneg _) x
   have hX : {x | F x ≤ c + ε} = {x | f x ≤ c + ε} :=
-    setOf_milnorBottFunction_le hΨ hf hμ₀ hμ_nonneg
+    setOf_milnorBottFunction_le hf hμ₀ hμ_nonneg
   have hab : c - ε ≤ c + ε := by linarith
   have hYX : {x | F x ≤ c - ε} ⊆ {x | F x ≤ c + ε} := sublevel_mono F hab
   have hSY : {x | f x ≤ c - ε} ∪

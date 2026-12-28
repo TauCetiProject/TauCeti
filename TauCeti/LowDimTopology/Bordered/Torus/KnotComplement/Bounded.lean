@@ -15,9 +15,12 @@ built from simplified arrow data `C` in
 `TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Basic`, has at the framing `n = 2τ` the
 unstable chain `ξ₀ → ρ₁₂ ⊗ η₀`. When `ξ₀ = η₀` this arrow is a loop,
 as for the unknot with framing `0`, whose structure is `δ¹ x = ρ₁₂ ⊗ x`; the structure is then not
-bounded, and its pairing with the solid-torus module `M₀`, whose operations
-`m_{k+3}(x, ρ₂, ρ₁₂, …, ρ₁₂, ρ₁)` never vanish, would be an infinite sum. This file constructs a
-homotopy equivalent model which is bounded, generalizing the model
+bounded. The solid-torus module `M₀` is not bounded either, as its operations
+`m_{k+3}(x, ρ₂, ρ₁₂, …, ρ₁₂, ρ₁)` never vanish, so nothing guarantees that only finitely many
+arities contribute to the differential of their box tensor product. For abstract arrow data
+infinitely many can; for the unknot with framing `0` none does (see
+`TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Pairing`). This file constructs a homotopy
+equivalent model which is bounded, generalizing the model
 `TauCeti.StrandsAlgebra.torusBoundedRho₁₂TypeD` of `δ¹ x = ρ₁₂ ⊗ x`.
 
 The **bounded model** `TauCeti.SimplifiedKnotComplex.boundedTypeD` has the generators of
@@ -58,8 +61,8 @@ not part of this file.
   `boundedTypeD_coeff_*` lemmas: the coefficients of the model.
 * `TauCeti.SimplifiedKnotComplex.isBounded_boundedTypeD`: the model is bounded when the two
   simplified bases coincide.
-* `TauCeti.SimplifiedKnotComplex.exists_homotopyEquiv_typeD_boundedTypeD`: the model is homotopy
-  equivalent to the type `D` structure with framing `2τ`.
+* `TauCeti.SimplifiedKnotComplex.exists_homotopyEquiv_typeD_boundedTypeD`: over a ring of
+  characteristic two, the model is homotopy equivalent to the type `D` structure with framing `2τ`.
 
 ## References
 
@@ -146,10 +149,10 @@ generators are those of `C.typeD (2 * C.tau)` and two more generators `ν₀`, `
 coefficients are those of `C.typeD (2 * C.tau)` with the arrow `ξ₀ → ρ₁₂ ⊗ η₀` of the unstable
 chain removed, together with the arrows `ξ₀ → ρ₁ ⊗ ν₁`, `ν₀ → ρ₂ ⊗ η₀` and `ν₀ → ι₁ ⊗ ν₁`, with
 `η₀` written in the basis `ξ`. Cancelling the arrow `ν₀ → ν₁` labelled by the idempotent gives back
-the arrow `ξ₀ → ρ₁ ρ₂ ⊗ η₀ = ρ₁₂ ⊗ η₀`, so the two structures are homotopy equivalent
-(`TauCeti.SimplifiedKnotComplex.exists_homotopyEquiv_typeD_boundedTypeD`). Unlike
-`C.typeD (2 * C.tau)` when `ξ₀ = η₀`, the model is bounded when the two simplified bases coincide
-(`TauCeti.SimplifiedKnotComplex.isBounded_boundedTypeD`). -/
+the arrow `ξ₀ → ρ₁ ρ₂ ⊗ η₀ = ρ₁₂ ⊗ η₀`, so over a ring of characteristic two the two structures are
+homotopy equivalent (`TauCeti.SimplifiedKnotComplex.exists_homotopyEquiv_typeD_boundedTypeD`).
+Unlike `C.typeD (2 * C.tau)` when `ξ₀ = η₀`, the model is bounded when the two simplified bases
+coincide (`TauCeti.SimplifiedKnotComplex.isBounded_boundedTypeD`). -/
 def boundedTypeD : TypeDStructure (matchedSummandDifferential R genusOne.pair 1)
     (oneStrandIdem R genusOne.pair) C.BoundedGen where
   idem := Sum.elim (C.typeD (2 * C.tau)).idem fun _ ↦ Set.rangeFactorization genusOne.pair 1
@@ -400,7 +403,7 @@ private theorem boundedIncl_mul_boundedProj :
   simp
 
 variable [CharP R 2] in
-/-- `∂H = G F + 1`. -/
+/-- `∂H = G F + 1` in characteristic two. -/
 private theorem morphismDifferential_boundedHomotopy :
     C.boundedTypeD.morphismDifferential C.boundedTypeD (boundedHomotopy C) =
       boundedProj C * boundedIncl C + C.boundedTypeD.idMorphism := by

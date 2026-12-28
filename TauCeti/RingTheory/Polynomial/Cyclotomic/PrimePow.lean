@@ -56,6 +56,8 @@ radicals is why completion at `(p, [p]_q)` agrees with completion at `(p, q - 1)
 
 * `Polynomial.nextCoeff_cyclotomic_prime_pow`: the coefficient below the leading one of
   `Φ_{p ^ (m + 1)}` is `1` for `m = 0` and `0` otherwise.
+* `Polynomial.exists_nextCoeff_cyclotomic_add_natDegree_eq_prime_mul`: the coefficient below the
+  leading one of `Φ_{p ^ i}` plus its degree is `p * y` with `y * (p - 1) ≤ deg Φ_{p ^ i}`.
 * `Polynomial.prod_range_cyclotomic_prime_pow_comp_X_add_one`: `ω_n = ∏_{m ≤ n} ξ_m`.
 * `Polynomial.cyclotomic_prime_pow_comp_X_add_one_eq_X_pow`: in characteristic `p`,
   `ξ_n = X ^ φ(p ^ n)`.
@@ -223,6 +225,38 @@ theorem nextCoeff_cyclotomic_prime_pow (m : ℕ) :
     exact absurd (Nat.dvd_one.mp h1) (by omega)
 
 end CommRing
+
+/-- For a prime `p`, the coefficient below the leading one of `Φ_{p ^ i}` plus its degree is
+`p * y` for some natural number `y` with `y * (p - 1) ≤ deg Φ_{p ^ i}`. -/
+theorem exists_nextCoeff_cyclotomic_add_natDegree_eq_prime_mul (R : Type*) [Ring R] {p : ℕ}
+    (hp : p.Prime) (i : ℕ) :
+    ∃ y : ℕ, y * (p - 1) ≤ (cyclotomic (p ^ i) R).natDegree ∧
+      (cyclotomic (p ^ i) R).nextCoeff + (cyclotomic (p ^ i) R).natDegree = p * y := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact ⟨0, by simp, Subsingleton.elim _ _⟩
+  have hnext (m : ℕ) :
+      (cyclotomic (p ^ (m + 1)) R).nextCoeff = if m = 0 then 1 else 0 := by
+    have : Fact p.Prime := ⟨hp⟩
+    rw [← map_cyclotomic_int, nextCoeff_map_eq_of_isUnit_leadingCoeff _
+      (by simp [(cyclotomic.monic _ ℤ).leadingCoeff]), nextCoeff_cyclotomic_prime_pow,
+      apply_ite (Int.castRingHom R), map_one, map_zero]
+  have hp1 : ((p - 1 : ℕ) : R) = p - 1 := by rw [Nat.cast_sub hp.one_le, Nat.cast_one]
+  rcases i with _ | _ | j
+  · refine ⟨0, by simp, ?_⟩
+    rw [pow_zero, cyclotomic_one, ← C_1, nextCoeff_X_sub_C, natDegree_X_sub_C]
+    simp
+  · refine ⟨1, by simp [natDegree_cyclotomic, Nat.totient_prime hp], ?_⟩
+    rw [hnext, natDegree_cyclotomic, zero_add, pow_one,
+      Nat.totient_prime hp, hp1]
+    simp
+  · have hdeg : (cyclotomic (p ^ (j + 1 + 1)) R).natDegree = p * (p ^ j * (p - 1)) := by
+      rw [natDegree_cyclotomic, Nat.totient_prime_pow_succ hp]
+      ring
+    refine ⟨p ^ j * (p - 1), ?_, ?_⟩
+    · rw [hdeg, mul_comm p]
+      exact Nat.mul_le_mul_left _ (Nat.sub_le p 1)
+    · rw [hnext, hdeg]
+      simp
 
 open scoped IsMulCommutative in
 /-- **`ξ_{n+1}(t) ≡ p` modulo `p ^ 2` once `t ^ p ^ k` is divisible by `p` and `n > k`.**

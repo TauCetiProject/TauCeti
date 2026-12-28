@@ -8,6 +8,9 @@ module
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Distributions.Poisson.SizeBias
+
+import TauCeti.Analysis.Analytic.ENNRealSeries
 
 /-!
 # The tilted law of a weight sequence
@@ -28,11 +31,17 @@ that identification needs simply generated laws and is not part of this file.
 
 ## Main results
 
-* `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`: for `0 < Φ(t) < ∞` it is a probability
-  measure.
+* `TauCeti.Probability.tiltedLaw_eq_zero_iff`: it is the zero measure exactly when `Φ(t)` is `0` or
+  `∞`.
+* `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`,
+  `TauCeti.Probability.isProbabilityMeasure_tiltedLaw_iff`: it is a probability measure exactly when
+  `0 < Φ(t) < ∞`.
 * `TauCeti.Probability.offspringMean_tiltedLaw`: its mean is the series
   `Ψ(t) = ∑ k w_k t^k / Φ(t)` in `[0, ∞]` (Janson, (3.6) and (4.9)). It may be `∞` when `Φ(t)` is
   finite, for instance for `w_k = (k + 1)⁻²` at `t = 1`, where no derivative of `Φ` exists.
+* `TauCeti.Probability.offspringMean_tiltedLaw_le_one_iff`,
+  `TauCeti.Probability.offspringMean_tiltedLaw_eq_one_iff`: the mean compared with one, in terms of
+  `t² f'(t)`, where `f(t) = ∑ w_{k+1} t^k`.
 * `TauCeti.Probability.offspringMean_tiltedLaw_zero`,
   `TauCeti.Probability.offspringMean_tiltedLaw_top`: its mean is zero at `t = 0` and at `t = ∞`.
 * `TauCeti.Probability.ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero`: a nonzero mean
@@ -42,7 +51,8 @@ that identification needs simply generated laws and is not part of this file.
 * `TauCeti.Probability.tiltedLaw_eq_tilted`: for finite weights and `t > 0`, it is Mathlib's
   exponential tilt `Measure.tilted` of the weight measure `∑ w_k δ_k` by `k ↦ k log t`.
 * `TauCeti.Probability.tiltedLaw_inv_factorial`: the weights `1/k!` tilted at `r` give the
-  Poisson law of rate `r`.
+  Poisson law of rate `r`, and `TauCeti.Probability.offspringMean_tiltedLaw_inv_factorial`: its mean
+  is `r`.
 
 ## References
 
@@ -78,6 +88,12 @@ theorem tiltedLaw_singleton (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) (k : ℕ) 
     tiltedLaw w t {k} = w k * t ^ k / ∑' j, w j * t ^ j := by
   rw [tiltedLaw_def, Measure.sum_smul_dirac_singleton]
 
+/-- The tilted law is the zero measure exactly when `Φ(t)` is `0` or `∞`. -/
+theorem tiltedLaw_eq_zero_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞} :
+    tiltedLaw w t = 0 ↔ ∑' k, w k * t ^ k = 0 ∨ ∑' k, w k * t ^ k = ∞ := by
+  simp only [Measure.ext_iff_singleton, tiltedLaw_singleton, FunLike.coe_zero, Pi.zero_apply,
+    ENNReal.div_eq_zero_iff, forall_or_right, tsum_eq_zero_iff]
+
 /-- When `0 < Φ(t) < ∞`, the tilted law is a probability measure. -/
 theorem isProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
     (hΦ : ∑' k, w k * t ^ k ≠ 0) (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
@@ -87,6 +103,13 @@ theorem isProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
   simp only [div_eq_mul_inv]
   rw [ENNReal.tsum_mul_right, ENNReal.mul_inv_cancel hΦ hΦ']
 
+/-- The tilted law is a probability measure exactly when `0 < Φ(t) < ∞`. -/
+theorem isProbabilityMeasure_tiltedLaw_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞} :
+    IsProbabilityMeasure (tiltedLaw w t) ↔ ∑' k, w k * t ^ k ≠ 0 ∧ ∑' k, w k * t ^ k ≠ ∞ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ isProbabilityMeasure_tiltedLaw w h.1 h.2⟩
+  rw [← not_or, ← tiltedLaw_eq_zero_iff]
+  exact h.ne_zero
+
 /-- The mean of the tilted law is the series `Ψ(t) = ∑ k w_k t^k / Φ(t)` in `[0, ∞]`. It needs no
 hypothesis, and may be `∞` while `Φ(t)` is finite. -/
 theorem offspringMean_tiltedLaw (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
@@ -94,6 +117,31 @@ theorem offspringMean_tiltedLaw (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
   rw [Measure.offspringMean_eq_tsum]
   simp only [tiltedLaw_singleton, div_eq_mul_inv, ← mul_assoc]
   rw [ENNReal.tsum_mul_right]
+
+section CompareWithOne
+
+variable {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞}
+
+/-- Let `Φ(t) < ∞`. The tilted law at `t` has mean at most one exactly when `t² f'(t) ≤ w_0`, where
+`f'(t) = ∑ (k + 1) w_{k+2} t^k` is the derivative of `f(t) = ∑ w_{k+1} t^k`. -/
+theorem offspringMean_tiltedLaw_le_one_iff (hΦ : ∑' k, w k * t ^ k ≠ ∞) :
+    (tiltedLaw w t).offspringMean ≤ 1 ↔ t ^ 2 * ∑' k : ℕ, (k + 1) * w (k + 2) * t ^ k ≤ w 0 := by
+  have hw : w 0 ≠ ∞ := ne_top_of_le_ne_top hΦ (ENNReal.apply_zero_le_tsum_mul_pow w t)
+  rw [offspringMean_tiltedLaw, ENNReal.div_le_iff_le_mul (.inr ENNReal.one_ne_top)
+    (.inr one_ne_zero), one_mul, ← ENNReal.add_le_add_iff_right hw,
+    ENNReal.tsum_natCast_mul_mul_pow_add, ENNReal.add_le_add_iff_left hΦ]
+
+/-- Let `0 < Φ(t) < ∞`. The tilted law at `t` has mean one exactly when `t² f'(t) = w_0`, where
+`f'(t) = ∑ (k + 1) w_{k+2} t^k` is the derivative of `f(t) = ∑ w_{k+1} t^k`. When `Φ(t) = 0`, the
+mean is zero although both sides of this equation vanish. -/
+theorem offspringMean_tiltedLaw_eq_one_iff (hΦ : ∑' k, w k * t ^ k ≠ 0)
+    (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
+    (tiltedLaw w t).offspringMean = 1 ↔ t ^ 2 * ∑' k : ℕ, (k + 1) * w (k + 2) * t ^ k = w 0 := by
+  have hw : w 0 ≠ ∞ := ne_top_of_le_ne_top hΦ' (ENNReal.apply_zero_le_tsum_mul_pow w t)
+  rw [offspringMean_tiltedLaw, ENNReal.div_eq_one_iff hΦ hΦ', ← ENNReal.add_left_inj hw,
+    ENNReal.tsum_natCast_mul_mul_pow_add, ENNReal.add_right_inj hΦ']
+
+end CompareWithOne
 
 section DegenerateParameters
 
@@ -234,5 +282,10 @@ theorem tiltedLaw_inv_factorial (r : ℝ≥0) :
   congr 1
   rw [Real.exp_neg]
   ring
+
+/-- The weights `1/k!` tilted at `r` have mean `r`. -/
+theorem offspringMean_tiltedLaw_inv_factorial (r : ℝ≥0) :
+    (tiltedLaw (fun k ↦ (k ! : ℝ≥0∞)⁻¹) r).offspringMean = r := by
+  rw [tiltedLaw_inv_factorial, Measure.offspringMean_def, lintegral_natCast_poissonMeasure]
 
 end TauCeti.Probability

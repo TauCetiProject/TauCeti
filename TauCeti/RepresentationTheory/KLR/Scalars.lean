@@ -183,6 +183,25 @@ theorem polynomialFamilyMap_mul_e (f : (Fin n → I) → MvPolynomial (Fin n) k)
     polynomialFamilyMap P n f * e i = orderedProdEval y (f i) * e i := by
   rw [polynomialFamilyMap_apply, sum_mul_e_mul_e]
 
+/-- After applying an algebra homomorphism, polynomial evaluation of a dot family on a sequence
+idempotent is evaluation at that sequence's member. -/
+theorem aeval_polynomialFamilyMap_mul_e {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) (g : (Fin n → I) → MvPolynomial (Fin n) k)
+    (i : Fin n → I) (p : Polynomial k) :
+    Polynomial.aeval (f (polynomialFamilyMap P n g)) p * f (e i) =
+      Polynomial.aeval (f (orderedProdEval y (g i))) p * f (e i) := by
+  let evalDots := aevalOfCommute (R := k) (y (P := P) (n := n)) commute_y
+  calc
+    _ = f (polynomialFamilyMap P n (Polynomial.aeval g p) * e i) := by
+      simp only [Polynomial.aeval_algHom_apply, map_mul]
+    _ = f (evalDots (Polynomial.aeval (g i) p) * e i) := by
+      rw [polynomialFamilyMap_mul_e, ← aevalOfCommute_y]
+      exact congrArg (fun q ↦ f (evalDots q * e i))
+        (Polynomial.aeval_algHom_apply (Pi.evalAlgHom k _ i) g p).symm
+    _ = _ := by
+      rw [← Polynomial.aeval_algHom_apply evalDots, map_mul, ← Polynomial.aeval_algHom_apply f]
+      simp only [evalDots, aevalOfCommute_y]
+
 /-- Polynomial families commute with sequence idempotents. -/
 theorem commute_polynomialFamilyMap_e (f : (Fin n → I) → MvPolynomial (Fin n) k)
     (i : Fin n → I) : Commute (polynomialFamilyMap P n f) (e i) := by
@@ -246,26 +265,55 @@ theorem psi_mul_polynomialFamilyMap (r : Fin (n - 1))
   · refine Finset.sum_congr rfl fun i _ => ?_
     split_ifs <;> simp
 
-/-- An invariant polynomial family commutes with every crossing. -/
-theorem commute_polynomialFamilyMap_psi {f : (Fin n → I) → MvPolynomial (Fin n) k}
-    (hf : f ∈ invariantPolynomialFamilies I (Fin n) k) (r : Fin (n - 1)) :
-    Commute (polynomialFamilyMap P n f) (psi r) := by
-  rw [mem_invariantPolynomialFamilies_iff_adjacent] at hf
-  have hswap (i : Fin n → I) : rename (Equiv.swap (strand r) (strandSucc r))
-      (f (i ∘ Equiv.swap (strand r) (strandSucc r))) = f i := by
-    rw [← transposition_eq_swap, hf, rename_rename, ← Equiv.Perm.coe_mul, transposition_eq_swap,
-      Equiv.swap_mul_self, Equiv.Perm.coe_one, rename_id_apply]
+/-- Move a polynomial family from the left of a crossing to its right. The correction is the
+divided difference of the transformed family on sequences with equal colours at the crossing. -/
+theorem polynomialFamilyMap_mul_psi (r : Fin (n - 1))
+    (f : (Fin n → I) → MvPolynomial (Fin n) k) :
+    let s := Equiv.swap (strand r) (strandSucc r)
+    let g : (Fin n → I) → MvPolynomial (Fin n) k := fun i => rename s (f (i ∘ s))
+    polynomialFamilyMap P n f * psi r =
+      psi r * polynomialFamilyMap P n g +
+        polynomialFamilyMap P n (fun i => if i (strand r) = i (strandSucc r) then
+          demazure k (strand_ne_strandSucc r) (g i) else 0) := by
+  dsimp only
+  let s := Equiv.swap (strand r) (strandSucc r)
+  let g : (Fin n → I) → MvPolynomial (Fin n) k := fun i => rename s (f (i ∘ s))
+  have hss : (s : Fin n → Fin n) ∘ s = id := by
+    funext i
+    simp [s]
+  have hswap (i : Fin n → I) : rename s (g (i ∘ s)) = f i := by
+    simp only [g, rename_rename, Function.comp_assoc, hss, Function.comp_id, rename_id_apply]
+  have hg := psi_mul_polynomialFamilyMap (P := P) r g
+  simp only [s, hswap] at hg
+  exact (eq_sub_iff_add_eq.mp hg).symm
+
+/-- A crossing commutes with a polynomial family fixed by its simultaneous swap of dot
+variables and sequence labels. -/
+theorem commute_psi_polynomialFamilyMap_of_rename_swap_eq (r : Fin (n - 1))
+    {f : (Fin n → I) → MvPolynomial (Fin n) k}
+    (hf : ∀ i, rename (Equiv.swap (strand r) (strandSucc r))
+      (f (i ∘ Equiv.swap (strand r) (strandSucc r))) = f i) :
+    Commute (psi (P := P) r) (polynomialFamilyMap P n f) := by
   have hdem (i : Fin n → I) : (if i (strand r) = i (strandSucc r) then
       demazure k (strand_ne_strandSucc r) (f i) else 0) = 0 := by
     split_ifs with hi
     · refine (demazure_eq_zero_iff _).mpr ?_
       have hfix : i ∘ Equiv.swap (strand r) (strandSucc r) = i :=
         funext (Equiv.apply_swap_eq_self hi)
-      rw [← transposition_eq_swap, ← hf, transposition_eq_swap, hfix]
+      simpa only [hfix] using hf i
     · rfl
-  refine (psi_mul_polynomialFamilyMap r f).trans ?_ |>.symm
-  simp only [hswap, hdem]
+  refine (psi_mul_polynomialFamilyMap r f).trans ?_
+  simp only [hf, hdem]
   rw [← Pi.zero_def, map_zero, sub_zero]
+
+/-- An invariant polynomial family commutes with every crossing. -/
+theorem commute_polynomialFamilyMap_psi {f : (Fin n → I) → MvPolynomial (Fin n) k}
+    (hf : f ∈ invariantPolynomialFamilies I (Fin n) k) (r : Fin (n - 1)) :
+    Commute (polynomialFamilyMap P n f) (psi r) := by
+  rw [mem_invariantPolynomialFamilies_iff_adjacent] at hf
+  refine (commute_psi_polynomialFamilyMap_of_rename_swap_eq r fun i => ?_).symm
+  rw [← transposition_eq_swap, hf, rename_rename, ← Equiv.Perm.coe_mul, transposition_eq_swap,
+    Equiv.swap_mul_self, Equiv.Perm.coe_one, rename_id_apply]
 
 /-- Invariant polynomial families are central in the quiver Hecke algebra. -/
 theorem polynomialFamilyMap_mem_center {f : (Fin n → I) → MvPolynomial (Fin n) k}

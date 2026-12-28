@@ -26,13 +26,18 @@ g_{η,Q}(n * p) = g_{η,N}(n) * g_{η,P}(p).
 The proof applies naturality to the corestricted regular-comodule multiplication
 `Subcomodule.mulHom` and applies the tensor law for `η` to `1 ⊗ n` and `1 ⊗ p`.
 Evaluation by the counit turns multiplication in the regular comodule into multiplication in
-`A`. Together with the gluing construction and a unit law still to be developed, this supplies
-the algebra-map law needed to reconstruct an `A`-valued point from a tensor automorphism.
+`A`. The multiplicativity of the local functionals is the multiplication law of the algebra map
+that reconstructs an `A`-valued point from a tensor automorphism in
+`TauCeti.Tannaka.fgPointTensorIsoEquiv`. The reconstruction on finite projective comodules,
+`TauCeti.Tannaka.projectivePointTensorIsoEquiv`, reuses the counit evaluation lemma
+`TauCeti.Tannaka.counitEvaluation_mul`.
 
 ## Main declarations
 
 * `TauCeti.Tannaka.regularMulHom`: multiplication of two finite regular subcomodules, corestricted
   to a finite regular subcomodule containing their products and packaged in `FGComoduleCat`.
+* `TauCeti.Tannaka.counitEvaluation_mul`: counit evaluation is compatible with the multiplication
+  of regular subcomodules.
 * `TauCeti.Tannaka.localFunctional_mul`: the extracted local functionals preserve these products.
 
 ## References
@@ -50,7 +55,7 @@ open scoped TensorProduct
 
 namespace TauCeti.Tannaka
 
-universe u
+universe u v w
 
 attribute [local instance] Comodule.tensor
 
@@ -81,12 +86,15 @@ theorem regularMulHom_toLinearMap
 
 end RegularMulHom
 
-section LocalMultiplicativity
+section CounitEvaluation
 
-variable (k H A : Type u) [CommSemiring k] [Semiring H] [Bialgebra k H]
-  [Module.Flat k H] [CommSemiring A] [Algebra k A]
+variable (k : Type u) [CommSemiring k]
+variable (H : Type v) [Semiring H] [Bialgebra k H] [Module.Flat k H]
+variable (A : Type w) [CommSemiring A] [Algebra k A]
 
-private theorem counitEvaluation_mul
+/-- Counit evaluation is multiplicative: evaluating after the scalar extension of the
+multiplication `N ⊗ P → Q` of regular subcomodules gives the product of the two evaluations. -/
+theorem counitEvaluation_mul
     (N P Q : Subcomodule k H H)
     (h : ∀ (n : N) (p : P), (n : H) * (p : H) ∈ Q)
     (x : A ⊗[k] N) (y : A ⊗[k] P) :
@@ -116,6 +124,13 @@ private theorem counitEvaluation_mul
           rw [hmul]
           rw [Bialgebra.counit_mul, map_mul]
           ring
+
+end CounitEvaluation
+
+section LocalMultiplicativity
+
+variable (k H A : Type u) [CommSemiring k] [Semiring H] [Bialgebra k H]
+  [Module.Flat k H] [CommSemiring A] [Algebra k A]
 
 /-- Local functionals extracted from a tensor automorphism preserve products whenever the
 products of the two source subcomodules lie in the chosen target subcomodule. -/

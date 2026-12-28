@@ -32,6 +32,8 @@ absolutely continuous with respect to `|μ|`.
   `ν (s i) → 0`.
 * `MeasureTheory.VectorMeasure.apply_sdiff_of_variation_eq_zero`: `μ (s \ t) = μ s` when
   `|μ| t = 0`.
+* `MeasureTheory.VectorMeasure.restrict_eq_self_iff_variation_compl_eq_zero`:
+  `μ.restrict s = μ` exactly when `|μ| sᶜ = 0`, for measurable `s`.
 * `MeasureTheory.VectorMeasure.apply_eq_of_ae_eq`: `μ s = μ t` when `s` and `t` agree
   `|μ|`-almost everywhere.
 * `MeasureTheory.VectorMeasure.variation_compl_singleton_eq_zero_iff`: `|μ|` vanishes off a
@@ -48,6 +50,14 @@ absolutely continuous with respect to `|μ|`.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume I:
   Martingales and Littlewood–Paley Theory*, Springer, 2016, Section 1.3: absolute continuity
   of vector measures of bounded variation.
+
+## Provenance
+
+`restrict_eq_self_iff_variation_compl_eq_zero` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/FiniteVariation/VectorMeasure.lean` by Rémy Degenne, declaration
+`restrict_eq_self_of_variation_compl`.
 -/
 
 public section
@@ -84,6 +94,15 @@ theorem apply_sdiff_of_variation_eq_zero {s t : Set X} (hs : MeasurableSet s)
     (variation_apply_eq_zero ht).1 h _ Set.inter_subset_left (ht.inter hs)
   rw [← of_add_of_sdiff (ht.inter hs) hs Set.inter_subset_right, h0, zero_add,
     Set.sdiff_inter_self_eq_sdiff]
+
+/-- A vector measure is equal to its restriction to a measurable set `s` exactly when its variation
+vanishes off `s`. -/
+theorem restrict_eq_self_iff_variation_compl_eq_zero {s : Set X} (hs : MeasurableSet s) :
+    μ.restrict s = μ ↔ μ.variation sᶜ = 0 := by
+  refine ⟨fun h => ?_, fun h => ext fun t ht => ?_⟩
+  · rw [← h, variation_restrict hs, Measure.restrict_apply hs.compl, Set.compl_inter_self,
+      measure_empty]
+  · rw [restrict_apply μ hs ht, ← Set.sdiff_compl, apply_sdiff_of_variation_eq_zero ht hs.compl h]
 
 /-- A vector measure takes the same value on two measurable sets that agree up to a set of zero
 variation. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Classical
+public import TauCeti.Analysis.Pseudodifferential.Amplitude.OffDiagonalKernel
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.RightCutoff
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Distribution
 import TauCeti.Analysis.Distribution.TestFunction.Inner
@@ -145,22 +146,10 @@ theorem hasNearDiagonalKernel_leftSymbol_ofRightCutoff {χ : CoordinateSpace n �
     (b : Symbol n V W m) :
     ((Amplitude.ofRightCutoff χ hχ b).leftSymbol
       (Amplitude.hasProperInputSupport_ofRightCutoff hχ hχs b)).HasNearDiagonalKernel R := by
-  refine hasNearDiagonalKernel_iff.2 fun u x hu ↦ ?_
-  by_cases hV : CompleteSpace V; swap
-  · -- When `V` is incomplete, `𝓕 u = 0`, so the quantization is zero identically.
-    simp [quantizeSchwartzValue_def, SchwartzMap.fourier_eq_zero_of_not_completeSpace hV]
-  rw [Amplitude.quantizeSchwartzValue_leftSymbol_ofRightCutoff hχ hχs]
-  -- The cut-off integrand `y ↦ χ(x - y) b(y, ξ) u(y)` vanishes identically.
-  have h (ζ : CoordinateSpace n) :
-      (fun y ↦ χ (x - y) • b.coefficient (y, (2 * π) • ζ) (u y)) = 0 := by
-    funext y
-    by_cases hy : y ∈ Metric.ball x R
-    · simp [hu y hy]
-    · have hχy : χ (x - y) = 0 := Function.notMem_support.1 fun h ↦
-        hy (mem_ball_iff_norm'.2 (mem_ball_zero_iff.1 (hχR h)))
-      simp [hχy]
-  refine (integral_congr_ae (.of_forall fun ζ ↦ ?_)).trans (integral_zero _ _)
-  simp [h ζ, Real.fourier_eq]
+  refine Amplitude.hasNearDiagonalKernel_leftSymbol _ fun x y ξ hxy ↦ ?_
+  have hχy : χ (x - y) = 0 := Function.notMem_support.1 fun h ↦
+    hxy.not_gt (by simpa [dist_eq_norm] using hχR h)
+  simp [hχy]
 
 end RightCutoff
 

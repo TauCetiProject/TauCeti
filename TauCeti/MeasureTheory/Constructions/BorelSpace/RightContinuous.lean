@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import TauCeti.Topology.Order.LeftRight
+import Mathlib.Topology.Order.WithTop
 
 /-!
 # Measurability of the running maximum of a right-continuous process
@@ -16,7 +17,10 @@ The event `{∃ t ≤ T, a < X_t}` and the running maximum `sup_{t ≤ T} X_t` o
 uncountably many times, so they need not be measurable even when every `X_t` is. If the paths of
 `X` are almost surely right-continuous before `T` and the time set is second countable (for
 instance `ℝ≥0` or `ℕ`), the running maximum agrees almost everywhere with a supremum over countably
-many times, hence is almost everywhere measurable whenever every `X_t` is.
+many times, hence is almost everywhere measurable whenever every `X_t` is. The same holds for the
+supremum of `X` strictly before a random time `τ` for which the events `{t < τ}` are measurable, for
+instance a stopping time; this supremum is measurable if every `X_t` is and every path is
+right-continuous before `τ`.
 
 ## Main declarations
 
@@ -29,6 +33,12 @@ many times, hence is almost everywhere measurable whenever every `X_t` is.
 * `MeasureTheory.aemeasurable_iSup_le`, `MeasureTheory.aemeasurable_iSup_le_ofReal`, and
   `MeasureTheory.aemeasurable_iSup_le_eNorm`: almost everywhere measurability of the running
   maximum for `ℝ≥0∞`-, `ℝ`-, and `ContinuousENorm`-valued right-continuous processes.
+* `MeasureTheory.exists_countable_iSup_lt_eq_biSup_indicator`: the supremum of a right-continuous
+  `ℝ≥0∞`-valued path strictly before a random time is a supremum over a fixed countable set of
+  times.
+* `MeasureTheory.measurable_iSup_lt` and `MeasureTheory.aemeasurable_iSup_lt`: measurability and
+  almost everywhere measurability of the supremum of an `ℝ≥0∞`-valued right-continuous process
+  strictly before a random time.
 -/
 
 public section
@@ -64,6 +74,46 @@ theorem aemeasurable_iSup_le {Y : ι → Ω → ℝ≥0∞} {T : ι}
   refine (AEMeasurable.iSup fun s : S ↦ hY s (hST s.property)).congr ?_
   filter_upwards [hae] with ω hω
   rw [hω, iSup_subtype']
+
+/-- There is a countable set `S` of times such that, for every random time `τ` and every
+`ℝ≥0∞`-valued process `Y`, the supremum `⨆ t < τ ω, Y t ω` along a path which is right-continuous
+before `τ ω` is the supremum over `t ∈ S` of the values `Y t ω` cut off to `0` from `τ ω` on. -/
+theorem exists_countable_iSup_lt_eq_biSup_indicator :
+    ∃ S : Set ι, S.Countable ∧ ∀ (Y : ι → Ω → ℝ≥0∞) (τ : Ω → WithTop ι) (ω : Ω),
+      (∀ t : ι, (t : WithTop ι) < τ ω → ContinuousWithinAt (fun u ↦ Y u ω) (Ioi t) t) →
+        ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), Y t ω =
+          ⨆ t ∈ S, {ω | (t : WithTop ι) < τ ω}.indicator (Y t) ω := by
+  obtain ⟨S, hSc, hS⟩ :=
+    TopologicalSpace.exists_countable_forall_isOpen_biSup_inter_eq (ι := ι) (α := ℝ≥0∞)
+  refine ⟨S, hSc, fun Y τ ω hω ↦ ?_⟩
+  refine (hS (isOpen_Iio.preimage WithTop.continuous_coe) hω).symm.trans (iSup_congr fun t ↦ ?_)
+  by_cases ht : (t : WithTop ι) < τ ω <;> simp [ht]
+
+/-- Let `τ` be a random time such that every event `{t < τ}` is measurable, for instance a
+stopping time. The supremum `⨆ t < τ ω, Y t ω` of an `ℝ≥0∞`-valued process with measurable values
+and right-continuous paths before `τ` is measurable. -/
+theorem measurable_iSup_lt {Y : ι → Ω → ℝ≥0∞} {τ : Ω → WithTop ι} (hY : ∀ t, Measurable (Y t))
+    (hcont : ∀ ω, ∀ t : ι, (t : WithTop ι) < τ ω →
+      ContinuousWithinAt (fun u ↦ Y u ω) (Ioi t) t)
+    (hτ : ∀ t : ι, MeasurableSet {ω | (t : WithTop ι) < τ ω}) :
+    Measurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), Y t ω) := by
+  obtain ⟨S, hSc, hS⟩ := exists_countable_iSup_lt_eq_biSup_indicator (ι := ι) (Ω := Ω)
+  simp_rw [fun ω ↦ hS Y τ ω (hcont ω)]
+  exact .biSup S hSc fun t _ ↦ (hY t).indicator (hτ t)
+
+/-- Let `τ` be a random time such that every event `{t < τ}` is null-measurable, for instance a
+stopping time. The supremum `⨆ t < τ ω, Y t ω` of an `ℝ≥0∞`-valued process with almost everywhere
+measurable values and almost surely right-continuous paths before `τ` is almost everywhere
+measurable. -/
+theorem aemeasurable_iSup_lt {Y : ι → Ω → ℝ≥0∞} {τ : Ω → WithTop ι}
+    (hY : ∀ t, AEMeasurable (Y t) μ)
+    (hcont : ∀ᵐ ω ∂μ, ∀ t : ι, (t : WithTop ι) < τ ω →
+      ContinuousWithinAt (fun u ↦ Y u ω) (Ioi t) t)
+    (hτ : ∀ t : ι, NullMeasurableSet {ω | (t : WithTop ι) < τ ω} μ) :
+    AEMeasurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), Y t ω) μ := by
+  obtain ⟨S, hSc, hS⟩ := exists_countable_iSup_lt_eq_biSup_indicator (ι := ι) (Ω := Ω)
+  exact (AEMeasurable.biSup S hSc fun t _ ↦ (hY t).indicator₀ (hτ t)).congr
+    (hcont.mono fun ω hω ↦ (hS Y τ ω hω).symm)
 
 /-- For a real-valued process whose paths are almost surely right-continuous before `T`, the
 running supremum `⨆ t ≤ T, ENNReal.ofReal (X t ω)` agrees almost everywhere with the supremum over

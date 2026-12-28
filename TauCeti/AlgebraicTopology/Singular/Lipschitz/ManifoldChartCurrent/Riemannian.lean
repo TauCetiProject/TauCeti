@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent
 public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Topology.EMetricSpace.Lipschitz.Compact
 
 /-!
 # Chart-local simplex currents on Riemannian manifolds
@@ -14,7 +15,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 A chart-contained native Riemannian Lipschitz simplex has Lipschitz coordinates, for any model
 with corners, including at boundary and corner points. On a boundaryless manifold, the local
 coordinate current therefore has the almost-everywhere pullback formula and is independent of
-the preferred chart containing the simplex image.
+the preferred chart containing the simplex image. The distance of the manifold is its extended
+Riemannian distance, so the manifold need not be connected.
 -/
 
 public section
@@ -28,7 +30,7 @@ namespace TauCeti.TopCat
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun q : M ↦ TangentSpace I q)] [IsRiemannianManifold I M]
   [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)]
   {n : ℕ}
@@ -40,11 +42,9 @@ theorem exists_lipschitzOnWith_simplexInChart_of_riemannian
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
     (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) :
     ∃ K, LipschitzOnWith K (simplexInChart (I := I) σ x) (fullSimplex n) := by
-  have : CompactSpace (fullSimplex n) := isCompact_iff_compactSpace.1 (isCompact_fullSimplex n)
-  have hcompact : IsCompact (range (simplexOnFull σ)) :=
-    isCompact_range (simplexOnFull σ).continuous
-  obtain ⟨L, hL⟩ := LocallyLipschitzOn.exists_lipschitzOnWith_of_compact hcompact
+  obtain ⟨L, hL⟩ := LocallyLipschitzOn.exists_lipschitzOnWith_of_compact_isPreconnected
     ((TauCeti.Manifold.locallyLipschitzOn_extChartAt (I := I) x).mono hx)
+    (isCompact_range_simplexOnFull σ) (isPreconnected_range_simplexOnFull σ)
   obtain ⟨K, hK⟩ := exists_lipschitzWith_simplexOnFull σ
   refine ⟨L * K, fun a ha b hb ↦ ?_⟩
   rw [simplexInChart_apply_of_mem _ _ ha, simplexInChart_apply_of_mem _ _ hb]
@@ -55,7 +55,7 @@ theorem exists_lipschitzOnWith_simplexInChart_of_riemannian
 
 /-- On a boundaryless Riemannian manifold, the current of a chart-contained Riemannian Lipschitz
 simplex is independent of the preferred chart. -/
-theorem simplexChartCurrent_eq_of_riemannian_overlap
+theorem simplexChartCurrent_eq_of_riemannian_overlap [T2Space M]
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x y : M}
     (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source)
     (hy : range (simplexOnFull σ) ⊆ (extChartAt I y).source) :

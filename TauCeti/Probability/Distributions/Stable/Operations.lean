@@ -23,8 +23,8 @@ maps and, at a common shape `α`, under convolution.
   parameters it also covers `b = 0`, where both scale and skewness vanish and the law is the
   Dirac mass at `a`; this constant-map identity also follows directly from
   `MeasureTheory.Measure.map_const`. Invalid stable families and all their pushforwards are zero
-  by `stableMeasure_of_invalid` and `MeasureTheory.Measure.map_zero`. Reflection is the case
-  `b = -1`.
+  by `stableMeasure_of_invalid` and `MeasureTheory.Measure.map_zero`. Translation is the case
+  `b = 1`, and reflection is the case `b = -1`.
 * **Convolution.** Two stable laws of common shape `α` convolve to a stable law of the same
   shape. Its scale `s` satisfies `s ^ α = s₁ ^ α + s₂ ^ α`, its skewness is the average of the
   skewnesses weighted by `sᵢ ^ α`, and its `S₁` location `stableS1Location α β s m` is the sum of
@@ -99,6 +99,14 @@ theorem stableMeasure_one_zero_map_affine {s : ℝ≥0} {m : ℝ} :
       stableMeasure_map_affine (α := α) (β := β) (s := 1) (m := 0) (a := m) (b := s)
         (Or.inl (NNReal.coe_ne_zero.mpr hs))
 
+/-- A translate of a stable law is stable, with the location translated. This holds for all
+parameters, since invalid shapes give the zero measure on both sides. -/
+@[simp]
+theorem stableMeasure_map_add_const (α β : ℝ) (s : ℝ≥0) (m c : ℝ) :
+    (stableMeasure α β s m).map (fun x ↦ x + c) = stableMeasure α β s (m + c) := by
+  simpa [add_comm] using
+    stableMeasure_map_affine (α := α) (β := β) (s := s) (m := m) (a := c) (.inl one_ne_zero)
+
 /-- Reflection of a stable law negates its skewness and location. This holds for all
 parameters, since invalid shapes give the zero measure on both sides. -/
 @[simp]
@@ -109,6 +117,11 @@ theorem stableMeasure_map_neg (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
     ring
   rw [hneg, stableMeasure_map_affine (Or.inl (by norm_num))]
   simp [Real.sign_neg]
+
+/-- The stable laws of skewness and location zero are symmetric. -/
+instance isNegInvariant_stableMeasure_zero_skew_zero_location (α : ℝ) (s : ℝ≥0) :
+    (stableMeasure α 0 s 0).IsNegInvariant where
+  neg_eq_self := by simp [Measure.neg_def]
 
 /-- Affine transport of a stable random variable. For `b ≠ 0` no validity hypothesis is
 needed; for valid parameters this includes constant maps. -/

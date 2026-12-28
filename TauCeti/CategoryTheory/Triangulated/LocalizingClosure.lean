@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 public import Mathlib.CategoryTheory.Triangulated.Generators
+public import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import TauCeti.CategoryTheory.Preadditive.EilenbergSwindle
 public import TauCeti.CategoryTheory.Triangulated.Opposite.Subcategory
 import TauCeti.CategoryTheory.Triangulated.FullSubcategory
@@ -45,9 +46,13 @@ categories.
   `IsTriangulatedClosed₁` (for instance a triangulated subcategory) is closed under retracts.
 * `CategoryTheory.ObjectProperty.isStableUnderRetracts_of_isClosedUnderProducts_nat`: the dual
   statement for countable products, assuming `IsTriangulatedClosed₃`.
+* `CategoryTheory.ObjectProperty.isStableUnderRetracts_of_isClosedUnderCoproducts`,
+  `CategoryTheory.ObjectProperty.isStableUnderRetracts_of_isClosedUnderProducts`: the same for a
+  class closed under the coproducts, or products, indexed by the types of one universe. Closure
+  under isomorphisms is not assumed.
 * `CategoryTheory.ObjectProperty.localizingClosure_le_iff`,
   `CategoryTheory.ObjectProperty.colocalizingClosure_le_iff`: the universal properties. The
-  subcategory compared with need not be assumed closed under isomorphisms: closure under finite
+  subcategory compared with need not be assumed closed under isomorphisms: closure under
   coproducts (respectively products) already implies it.
 * `CategoryTheory.ObjectProperty.triangEnvelope_le_localizingClosure`,
   `CategoryTheory.ObjectProperty.triangEnvelope_le_colocalizingClosure`: the thick closure is
@@ -63,7 +68,7 @@ categories.
 
 public section
 
-universe v u
+universe w v u
 
 namespace CategoryTheory.ObjectProperty
 
@@ -100,6 +105,32 @@ theorem isStableUnderRetracts_of_isClosedUnderProducts_nat [P.IsTriangulatedClos
 
 end Thick
 
+section SmallCoproducts
+
+variable (P : ObjectProperty C)
+
+/-- A triangulated subcategory closed under coproducts indexed by the types of one universe is
+closed under retracts. -/
+theorem isStableUnderRetracts_of_isClosedUnderCoproducts [P.IsTriangulatedClosed₁]
+    [HasCoproductsOfShape ℕ C] [∀ J : Type w, P.IsClosedUnderColimitsOfShape (Discrete J)] :
+    P.IsStableUnderRetracts :=
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape (Discrete PUnit.{w + 1})
+  have : P.IsClosedUnderColimitsOfShape (Discrete ℕ) :=
+    .of_equivalence (Discrete.equivalence Equiv.ulift.{w})
+  P.isStableUnderRetracts_of_isClosedUnderCoproducts_nat
+
+/-- A triangulated subcategory closed under products indexed by the types of one universe is closed
+under retracts. -/
+theorem isStableUnderRetracts_of_isClosedUnderProducts [P.IsTriangulatedClosed₃]
+    [HasProductsOfShape ℕ C] [∀ J : Type w, P.IsClosedUnderLimitsOfShape (Discrete J)] :
+    P.IsStableUnderRetracts :=
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (Discrete PUnit.{w + 1})
+  have : P.IsClosedUnderLimitsOfShape (Discrete ℕ) :=
+    .of_equivalence (Discrete.equivalence Equiv.ulift.{w})
+  P.isStableUnderRetracts_of_isClosedUnderProducts_nat
+
+end SmallCoproducts
+
 section Localizing
 
 variable (P : ObjectProperty C)
@@ -125,15 +156,14 @@ lemma le_localizingClosure : P ≤ P.localizingClosure :=
 
 variable {P} in
 /-- The localizing closure of `P` is contained in every triangulated subcategory containing `P`
-and closed under coproducts indexed by `Type v`. Such a subcategory is closed under finite
-coproducts, hence under isomorphisms (`IsClosedUnderBinaryCoproducts.closedUnderIsomorphisms`). -/
+and closed under coproducts indexed by `Type v`. Such a subcategory is closed under isomorphisms
+(`isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape`). -/
 lemma localizingClosure_le {Q : ObjectProperty C} [Q.IsTriangulated]
     [∀ J : Type v, Q.IsClosedUnderColimitsOfShape (Discrete J)]
     (h : P ≤ Q) : P.localizingClosure ≤ Q :=
-  have := IsClosedUnderFiniteCoproducts.of_isClosedUnderColimitsOfShape (P := Q)
-    fun (_ : Type v) _ ↦ inferInstance
   fun X hX ↦ (P.prop_localizingClosure_iff X).1 hX Q h inferInstance
-    (IsClosedUnderBinaryCoproducts.closedUnderIsomorphisms Q) inferInstance
+    (Q.isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape (Discrete PUnit.{v + 1}))
+    inferInstance
 
 /-- The universal property of the localizing closure. Isomorphism closure of `Q` is not assumed:
 it follows from closure under coproducts. -/
@@ -161,9 +191,7 @@ instance (J : Type v) : P.localizingClosure.IsClosedUnderColimitsOfShape (Discre
     (h.ofLE (localizingClosure_le hPQ)).prop
 
 instance [HasCoproductsOfShape ℕ C] : P.localizingClosure.IsStableUnderRetracts :=
-  have : P.localizingClosure.IsClosedUnderColimitsOfShape (Discrete ℕ) :=
-    .of_equivalence (Discrete.equivalence Equiv.ulift.{v})
-  P.localizingClosure.isStableUnderRetracts_of_isClosedUnderCoproducts_nat
+  P.localizingClosure.isStableUnderRetracts_of_isClosedUnderCoproducts
 
 /-- When `C` has countable coproducts, the thick closure of `P` is contained in its localizing
 closure. -/
@@ -203,15 +231,14 @@ lemma le_colocalizingClosure : P ≤ P.colocalizingClosure :=
 
 variable {P} in
 /-- The colocalizing closure of `P` is contained in every triangulated subcategory containing `P`
-and closed under products indexed by `Type v`. Such a subcategory is closed under finite
-products, hence under isomorphisms (`IsClosedUnderBinaryProducts.closedUnderIsomorphisms`). -/
+and closed under products indexed by `Type v`. Such a subcategory is closed under isomorphisms
+(`isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape`). -/
 lemma colocalizingClosure_le {Q : ObjectProperty C} [Q.IsTriangulated]
     [∀ J : Type v, Q.IsClosedUnderLimitsOfShape (Discrete J)]
     (h : P ≤ Q) : P.colocalizingClosure ≤ Q :=
-  have := IsClosedUnderFiniteProducts.of_isClosedUnderLimitsOfShape (P := Q)
-    fun (_ : Type v) _ ↦ inferInstance
   fun X hX ↦ (P.prop_colocalizingClosure_iff X).1 hX Q h inferInstance
-    (IsClosedUnderBinaryProducts.closedUnderIsomorphisms Q) inferInstance
+    (Q.isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (Discrete PUnit.{v + 1}))
+    inferInstance
 
 /-- The universal property of the colocalizing closure. Isomorphism closure of `Q` is not
 assumed: it follows from closure under products. -/
@@ -239,9 +266,7 @@ instance (J : Type v) : P.colocalizingClosure.IsClosedUnderLimitsOfShape (Discre
     (h.ofLE (colocalizingClosure_le hPQ)).prop
 
 instance [HasProductsOfShape ℕ C] : P.colocalizingClosure.IsStableUnderRetracts :=
-  have : P.colocalizingClosure.IsClosedUnderLimitsOfShape (Discrete ℕ) :=
-    .of_equivalence (Discrete.equivalence Equiv.ulift.{v})
-  P.colocalizingClosure.isStableUnderRetracts_of_isClosedUnderProducts_nat
+  P.colocalizingClosure.isStableUnderRetracts_of_isClosedUnderProducts
 
 /-- When `C` has countable products, the thick closure of `P` is contained in its colocalizing
 closure. -/

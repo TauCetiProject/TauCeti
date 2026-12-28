@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.CategoryTheory.Abelian.Opposite
+public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 
 import TauCeti.Algebra.Homology.Ext.Opposite
 
@@ -149,3 +150,17 @@ theorem injectiveDimension_op (X : C) :
   simp only [injectiveDimension, projectiveDimension, hasInjectiveDimensionLT_op_iff]
 
 end CategoryTheory
+
+namespace CategoryTheory.ObjectProperty
+
+/-- An injective dimension bound on a subfamily holds on its entire isomorphism closure. -/
+theorem forall_hasInjectiveDimensionLT_ofObjOn_iff
+    {C : Type*} [Category* C] [Abelian C] {I : Type*} (F : I → C) (s : Set I) (d : ℕ) :
+    (∀ i ∈ s, HasInjectiveDimensionLT (F i) d) ↔
+      ∀ M, ofObjOn F s M → HasInjectiveDimensionLT M d := by
+  refine ⟨fun h M hM ↦ ?_, fun h i hi ↦ h _ (ofObjOn_apply F hi)⟩
+  obtain ⟨i, hi, ⟨e⟩⟩ := (ofObjOn_iff F).mp hM
+  have := h i hi
+  exact hasInjectiveDimensionLT_of_iso e.symm d
+
+end CategoryTheory.ObjectProperty

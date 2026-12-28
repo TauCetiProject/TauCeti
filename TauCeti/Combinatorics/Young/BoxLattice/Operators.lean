@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.BoxLattice.Basic
+public import TauCeti.Combinatorics.Young.BoxLattice.CornerWeights
 public import TauCeti.Order.Peck.Proctor
 import TauCeti.Algebra.BigOperators.Finset.Filter
 
@@ -21,8 +21,18 @@ of the addable corners. This reduces the Proctor relations to a scalar identity.
 Rows are indexed from zero and columns from one, so that the last cell in a nonempty
 row has column equal to its length.
 
+With the weight `(n - k)(m + k)` at content `k`, the operators form a Proctor structure
+of total rank `m * n` over any commutative ring
+(`TauCeti.YoungBox.isProctorStructure_raising_cornerWeight_lowering`).
+Over `ℚ`, Proctor's criterion implies that Young's lattice in the rectangle is Peck
+(`TauCeti.YoungBox.isPeck`).
+
 ## References
 
+* R. P. Stanley, *Weyl groups, the hard Lefschetz theorem, and the Sperner property*,
+  SIAM J. Algebraic Discrete Methods 1 (1980), 168–184.
+* R. A. Proctor, *Representations of sl(2, ℂ) on posets and the Sperner property*,
+  SIAM J. Algebraic Discrete Methods 3 (1982), 275–280, Theorem 1.
 * R. A. Proctor, *Solution of two difficult combinatorial problems with linear algebra*,
   Amer. Math. Monthly 89 (1982), 721–734.
 * B. Ek, *q-Binomials and related symmetric unimodal polynomials*,
@@ -294,5 +304,21 @@ public theorem isProctorStructure_raising_lowering_iff (R : ℕ) :
     intro x
     rw [Pi.basisFun_apply, raising_mul_lowering_sub_lowering_mul_raising_single_one,
       gradeOp_single, h]
+
+/-- Adding a cell of content `k` with weight `(n - k)(m + k)` and removing a cell with
+unit weight form a Proctor structure of total rank `m * n`. Row `r` has index `r.val`
+starting at zero, so the content of its cell in column `c` is `c - r.val - 1`. -/
+public theorem isProctorStructure_raising_cornerWeight_lowering (m n : ℕ) :
+    (raising (fun (r : Fin m) c ↦ cornerWeight m n ((c : K) - r.val - 1)) n).IsProctorStructure
+      (lowering K m n) (m * n) := by
+  rw [isProctorStructure_raising_lowering_iff]
+  intro x
+  -- The corner identity counts additions minus removals, opposite to the commutator.
+  rw [sub_eq_sub_iff_comm]
+  simpa [sum_filter, add_sub_right_comm _ (1 : K)] using x.sum_addable_sub_sum_removable K
+
+/-- Young's lattice in an `m × n` rectangle is Peck of total rank `m * n`. -/
+public theorem isPeck (m n : ℕ) : IsPeck (YoungBox m n) (m * n) :=
+  (isProctorStructure_raising_cornerWeight_lowering (K := ℚ) m n).isPeck
 
 end TauCeti.YoungBox

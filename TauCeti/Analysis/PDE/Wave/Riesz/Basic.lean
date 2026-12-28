@@ -21,6 +21,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -59,6 +60,7 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 * `rieszFunction_nonneg`: `R(α) ≥ 0` for real `α ≥ max 0 (n - 1)`.
 * `rieszFunction_map_of_mem_orthochronousSubgroup`: `R(α)` is invariant under the orthochronous
   isometries of the Minkowski form.
+* `rieszFunction_smul`: `R(α)` is homogeneous of degree `α - n - 1`.
 * `continuous_rieszFunction`: `R(α)` is continuous for `Re α > n + 1`.
 * `integrableOn_rieszFunction`, `locallyIntegrable_rieszFunction`: for `Re α > n - 1` and
   `n ≥ 1`, `R(α)` is integrable on every half-space `{t < T}`, and in particular locally
@@ -253,19 +255,28 @@ the Minkowski form that preserves the time orientation, `R(α)(g p) = R(α)(p)`.
 theorem rieszFunction_map_of_mem_orthochronousSubgroup {g : (minkowskiForm E).isometryGroup}
     (hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) (α : ℂ) (p : ℝ × E) :
     rieszFunction α ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p) = rieszFunction α p := by
-  have hcone : ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ < ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ↔
-      ‖p.2‖ < p.1 := by
-    have h := (g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)).injective.mem_set_image
-      (s := (minkowskiForm E).timeCone ((1 : ℝ), (0 : E))) (a := p)
-    rw [LinearMap.BilinForm.mem_orthochronousSubgroup_iff.mp hg,
-      timeCone_minkowskiForm_of_pos one_pos] at h
-    exact h
-  have hγ : ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ^ 2 - ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ ^ 2 =
-      p.1 ^ 2 - ‖p.2‖ ^ 2 := by
-    have h := LinearMap.isometryGroup_map_app _ g p p
-    rw [minkowskiForm_apply_self, minkowskiForm_apply_self] at h
-    linarith
-  simp only [rieszFunction_def, hcone, hγ]
+  simp only [rieszFunction_def, norm_snd_lt_fst_map_iff_of_mem_orthochronousSubgroup hg,
+    sq_sub_sq_norm_map_of_mem_isometryGroup]
+
+/-- **Homogeneity of the Riesz function**: `R(α)(c p) = c^{α - n - 1} R(α)(p)` for `c > 0`. -/
+theorem rieszFunction_smul {c : ℝ} (hc : 0 < c) (α : ℂ) (p : ℝ × E) :
+    rieszFunction α (c • p) = (c : ℂ) ^ (α - finrank ℝ E - 1) * rieszFunction α p := by
+  have hlt : ‖(c • p).2‖ < (c • p).1 ↔ ‖p.2‖ < p.1 := by
+    simp [norm_smul, abs_of_pos hc, mul_lt_mul_iff_right₀ hc]
+  by_cases hp : ‖p.2‖ < p.1
+  · rw [rieszFunction_of_norm_lt (hlt.2 hp), rieszFunction_of_norm_lt hp]
+    have hγ : (c • p).1 ^ 2 - ‖(c • p).2‖ ^ 2 = c ^ 2 * (p.1 ^ 2 - ‖p.2‖ ^ 2) := by
+      simp [norm_smul, abs_of_pos hc]
+      ring
+    have hc2 : ((c ^ 2 : ℝ) : ℂ) ^ ((α - finrank ℝ E - 1) / 2) =
+        (c : ℂ) ^ (α - finrank ℝ E - 1) := by
+      rw [← Real.rpow_two, ← cpow_mul_ofReal_nonneg hc.le]
+      congr 1
+      push_cast
+      ring
+    rw [hγ, ofReal_mul, ofReal_mul_cpow (by positivity), hc2]
+    ring
+  · rw [rieszFunction_of_le (not_lt.1 (mt hlt.1 hp)), rieszFunction_of_le (not_lt.1 hp), mul_zero]
 
 /-- The norm of the Riesz function on the cone: `‖R(α)(t, x)‖ = ‖C(α, n)‖ γ^{(Re α - n - 1)/2}`. -/
 theorem norm_rieszFunction_of_norm_lt {α : ℂ} {p : ℝ × E} (hp : ‖p.2‖ < p.1) :

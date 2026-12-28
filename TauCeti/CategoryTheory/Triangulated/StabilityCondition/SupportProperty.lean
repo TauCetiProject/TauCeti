@@ -33,10 +33,10 @@ not mention a norm, the second holds for one norm exactly when it holds for ever
 Summed over the Harder–Narasimhan factors, the norm form gives `‖L (1 ⊗ v[E])‖ ≤ K · σ.mass E` for
 every object `E` (`TauCeti.PreStabilityCondition.norm_map_le_mul_mass`). For `Λ` finitely generated
 and every `r`, only finitely many `x : Λ` have `‖L (1 ⊗ x)‖ ≤ r`, the torsion of `Λ` included, since
-`L` is injective (`LinearMap.finite_preimage_of_injective_liftBaseChange`). So the classes of the
-objects of mass at most `m` form a finite set, and with them the classes of the objects of the
-slices with `|Z(v[E])| ≤ m`, since the mass of such an object is `|Z(v[E])|`. In particular the
-central charges of the nonzero objects of the slices are bounded away from zero.
+`L` is injective (`LinearMap.finite_setOf_norm_one_tmul_le`). So the classes of the objects of mass
+at most `m` form a finite set, and with them the classes of the objects of the slices with
+`|Z(v[E])| ≤ m`, since the mass of such an object is `|Z(v[E])|`. In particular the central charges
+of the nonzero objects of the slices are bounded away from zero.
 
 ## Main definitions
 
@@ -53,6 +53,8 @@ central charges of the nonzero objects of the slices are bounded away from zero.
 * `TauCeti.PreStabilityCondition.supportProperty_comp_iff_injective`: for a nonnegative quadratic
   form `Q₀` on `ℂ`, such as `z ↦ |z|²`, the form `Q₀ ∘ Z_ℝ` gives the support property exactly when
   `Z_ℝ` is injective.
+* `TauCeti.StabilityCondition.toPreStabilityCondition_injective`: a stability condition is
+  determined by its pre-stability condition.
 * `TauCeti.StabilityCondition.finite_image_setOf_mass_le`: bounded mass, the classes of the
   objects of mass at most `m` form a finite set.
 * `TauCeti.StabilityCondition.finite_image_setOf_mem_norm_Z_le`: the classes of the objects of
@@ -169,6 +171,12 @@ structure StabilityCondition extends PreStabilityCondition v where
 
 namespace StabilityCondition
 
+/-- A stability condition is determined by its pre-stability condition. -/
+theorem toPreStabilityCondition_injective {v : TriangulatedK0.{w} C →+ Λ} :
+    Function.Injective (toPreStabilityCondition : StabilityCondition v → _) := fun _ _ h ↦
+  StabilityCondition.ext (congrArg PreStabilityCondition.slicing h)
+    (congrArg PreStabilityCondition.Z h)
+
 variable {v : TriangulatedK0.{w} C →+ Λ} (σ : StabilityCondition v) [Module.Finite ℤ Λ]
 
 /-- **Bounded mass.** For a stability condition `σ` with `Λ` finitely generated and every real
@@ -176,21 +184,16 @@ variable {v : TriangulatedK0.{w} C →+ Λ} (σ : StabilityCondition v) [Module.
 theorem finite_image_setOf_mass_le (m : ℝ) :
     ((fun E : C ↦ v (TriangulatedK0.of E)) '' {E | σ.mass E ≤ m}).Finite := by
   have : IsAddFG Λ := Module.Finite.iff_addGroup_fg.1 inferInstance
-  -- Coordinates `e` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `l x = e (1 ⊗ x)` extends to `e`.
+  -- Coordinates `e` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `l x = e (1 ⊗ x)`.
   let e := (Module.finBasis ℝ (ℝ ⊗[ℤ] Λ)).equivFun
   let l := (LinearMap.liftBaseChangeEquiv ℝ).symm e.toLinearMap
-  have he : Function.Injective e.toLinearMap := by
-    rw [LinearEquiv.coe_toLinearMap]
-    exact e.injective
-  have hl : l.liftBaseChange ℝ = e.toLinearMap := by simp [l]
   obtain ⟨K, hK, h⟩ := (PreStabilityCondition.exists_supportProperty_iff_exists_norm_le
-    (σ := σ.toPreStabilityCondition) he).1 σ.exists_supportProperty
+    (σ := σ.toPreStabilityCondition) (L := e.toLinearMap) e.injective).1 σ.exists_supportProperty
   -- By the norm form, `‖l (v[E])‖ ≤ K · σ.mass E ≤ K m`.
-  refine (l.finite_preimage_of_injective_liftBaseChange (by rwa [hl])
-    (Metric.isBounded_closedBall (x := 0) (r := K * m))).subset ?_
+  refine (e.toLinearMap.finite_setOf_norm_one_tmul_le e.injective (K * m)).subset ?_
   rintro _ ⟨E, hE, rfl⟩
   have := σ.norm_map_le_mul_mass l.toAddMonoidHom (fun hA ↦ by simpa [l] using h hA) E
-  simpa using this.trans (mul_le_mul_of_nonneg_left hE hK.le)
+  simpa [l] using this.trans (mul_le_mul_of_nonneg_left hE hK.le)
 
 /-- **Finiteness of the classes of semistable objects.** For a stability condition `σ` with `Λ`
 finitely generated and every real `m`, the classes `v[E]` of the objects `E` of the slices with

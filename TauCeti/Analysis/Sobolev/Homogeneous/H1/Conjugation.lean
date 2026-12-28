@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Homogeneous.H1.Symmetry
+public import TauCeti.Analysis.Sobolev.Homogeneous.PhaseGroup
+public import TauCeti.Analysis.InnerProductSpace.Complexification.Conj
+public import TauCeti.Analysis.Fourier.LpSpace.Conjugation
+import TauCeti.Analysis.Fourier.ChangeOfVariables
+
+/-!
+# Conjugation on the homogeneous energy space
+
+The isometric involution `TauCeti.complexificationConj` on the gradient completion acts by
+pointwise conjugation under the Sobolev embedding
+(`TauCeti.HomogeneousH1.sobolevEmbeddingL_complexificationConj`). Under the weighted Fourier
+transform it also reflects frequencies, just as in `MeasureTheory.Lp.fourier_star`, since the weight
+`2π ‖ξ‖` is real and even.
+
+Consequently the isometry `D = √(-Δ)` between the energy space and `L²` preserves real data.
+For even real phases, including the half-wave and Schrödinger phases, conjugating the evolution
+reverses time. These identities allow one complex half-wave to encode two real wave data.
+-/
+
+public section
+
+open FourierTransform MeasureTheory TopologicalSpace WithLp
+open scoped Distributions
+
+namespace TauCeti.HomogeneousH1
+
+-- Use these identities with `rw`. Simplifying the explicit space argument of
+-- `complexificationConj` rewrites the coercion of the top open set to `Set.univ`
+-- before the conjugation rules can match.
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- Conjugation of a test function agrees with conjugation in the gradient completion. -/
+theorem complexificationConj_ofTestFunctionₗ (φ : 𝓓((⊤ : Opens E), ℂ)) :
+    complexificationConj _ (ofTestFunctionₗ E φ) =
+      ofTestFunctionₗ E (TestFunction.postcompCLM Complex.conjCLE.toContinuousLinearMap φ) := by
+  have hre : TestFunction.postcompCLM Complex.reCLM
+      (TestFunction.postcompCLM Complex.conjCLE.toContinuousLinearMap φ) =
+        TestFunction.postcompCLM Complex.reCLM φ := by ext x; simp
+  have him : TestFunction.postcompCLM Complex.imCLM
+      (TestFunction.postcompCLM Complex.conjCLE.toContinuousLinearMap φ) =
+        -TestFunction.postcompCLM Complex.imCLM φ := by ext x; simp
+  apply ofLp_injective 2
+  ext <;> simp [complexificationConj_apply, hre, him]
+
+variable [Nontrivial E]
+
+/-- Conjugation reflects and conjugates the weighted Fourier transform of energy data. -/
+theorem sqrtNegLaplacianFourierEquiv_complexificationConj (f : HomogeneousH1 E) :
+    sqrtNegLaplacianFourierEquiv E (complexificationConj _ f) =
+      Lp.compMeasurePreserving Neg.neg (Measure.measurePreserving_neg (volume : Measure E))
+        (star (sqrtNegLaplacianFourierEquiv E f)) := by
+  have hn := Measure.measurePreserving_neg (volume : Measure E)
+  refine denseRange_ofTestFunctionₗ.induction_on f (isClosed_eq
+    ((sqrtNegLaplacianFourierEquiv E).continuous.comp (complexificationConj _).continuous)
+    ((Lp.isometry_compMeasurePreserving hn).continuous.comp
+      (continuous_star.comp (sqrtNegLaplacianFourierEquiv E).continuous))) ?_
+  intro φ
+  rw [complexificationConj_ofTestFunctionₗ, sqrtNegLaplacianFourierEquiv_ofTestFunctionₗ,
+    sqrtNegLaplacianFourierEquiv_ofTestFunctionₗ]
+  let ψ := TestFunction.toSchwartzMapCLM ℂ φ
+  let ψ' := TestFunction.toSchwartzMapCLM ℂ
+    (TestFunction.postcompCLM Complex.conjCLE.toContinuousLinearMap φ)
+  have hψ : (ψ' : E → ℂ) = star (ψ : E → ℂ) := by
+    funext x
+    simp [ψ, ψ']
+  apply Lp.ext
+  filter_upwards [ψ'.coeFn_sqrtNegLaplacianFourierToLp,
+    Lp.coeFn_compMeasurePreserving (star (SchwartzMap.sqrtNegLaplacianFourierToLp ψ)) hn,
+    hn.quasiMeasurePreserving.ae (Lp.coeFn_star (SchwartzMap.sqrtNegLaplacianFourierToLp ψ)),
+    hn.quasiMeasurePreserving.ae ψ.coeFn_sqrtNegLaplacianFourierToLp] with ξ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, Function.comp_apply, h₃, Pi.star_apply, h₄]
+  simp [SchwartzMap.fourier_coe, hψ, Real.fourier_star_apply, sqrtNegLaplacianSymbol_apply]
+
+/-- The square root of the negative Laplacian commutes with conjugation. -/
+theorem invSqrtNegLaplacian_symm_complexificationConj (f : HomogeneousH1 E) :
+    invSqrtNegLaplacian.symm (complexificationConj _ f) = star (invSqrtNegLaplacian.symm f) := by
+  suffices 𝓕 (invSqrtNegLaplacian.symm (complexificationConj _ f)) =
+      𝓕 (star (invSqrtNegLaplacian.symm f)) from (Lp.fourierTransformₗᵢ E ℂ).injective this
+  rw [Lp.fourier_star, fourier_invSqrtNegLaplacian_symm, fourier_invSqrtNegLaplacian_symm,
+    sqrtNegLaplacianFourierEquiv_complexificationConj]
+
+/-- The inverse square root of the negative Laplacian commutes with conjugation. -/
+theorem complexificationConj_invSqrtNegLaplacian (g : Lp ℂ 2 (volume : Measure E)) :
+    complexificationConj _ (invSqrtNegLaplacian g) = invSqrtNegLaplacian (star g) := by
+  apply invSqrtNegLaplacian.symm.injective
+  rw [invSqrtNegLaplacian_symm_complexificationConj, LinearIsometryEquiv.symm_apply_apply,
+    LinearIsometryEquiv.symm_apply_apply]
+
+/-- For an even phase, conjugation of the solution reverses time and conjugates the datum. -/
+theorem complexificationConj_phasePropagator {ω : C(E, ℝ)} (hω : Function.Even ω)
+    (t : ℝ) (f : HomogeneousH1 E) :
+    complexificationConj _ (phasePropagator ω t f) =
+      phasePropagator ω (-t) (complexificationConj _ f) := by
+  apply invSqrtNegLaplacian.symm.injective
+  simp only [invSqrtNegLaplacian_symm_complexificationConj,
+    invSqrtNegLaplacian_symm_phasePropagator, star_phasePropagator hω]
+
+end TauCeti.HomogeneousH1

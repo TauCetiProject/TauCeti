@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -18,6 +19,7 @@ public import TauCeti.RingTheory.MvPolynomial.Rescale
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -54,6 +56,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `TauCeti.polynomialAction`: the substitution of standard vectors by a square matrix.
 * `TauCeti.polynomialRep`: its restriction to forms of degree `d`, as a representation of
   `GL σ R`.
+* `Matrix.polynomialActionGraded`: the substitution of standard vectors, as a graded ring
+  homomorphism for the grading by total degree.
 
 ## Main results
 
@@ -472,6 +476,29 @@ theorem linearSubst_injective [DecidableEq σ] {R : Type*} [CommRing R] [IsDomai
     {M : Matrix σ σ R} (hM : M.det ≠ 0) : Function.Injective (linearSubst M) :=
   linearSubst_injective_of_det_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hM)
 
+/-- An invertible substitution can send any chosen variable to a linear form with a unit
+coefficient. -/
+theorem IsHomogeneous.exists_linearSubst_X_eq_of_isUnit {R : Type*} [CommRing R] [DecidableEq σ]
+    {l : MvPolynomial σ R} (hl : l.IsHomogeneous 1) {j : σ}
+    (hj : IsUnit (l.coeff (Finsupp.single j 1))) (i : σ) :
+    ∃ M : Matrix.GeneralLinearGroup σ R, MvPolynomial.linearSubst M.val (X i) = l := by
+  have hl' : l ∈ Submodule.span R (Set.range (X : σ → MvPolynomial σ R)) := by
+    rwa [← homogeneousSubmodule_one_eq_span_X]
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 hl'
+  have hu : IsUnit (c j) := by
+    simpa [← hc, coeff_sum, coeff_X, Finsupp.single_left_inj] using hj
+  obtain ⟨A, hA, hrow⟩ := Matrix.exists_isUnit_det_row_eq i hu
+  refine ⟨Matrix.GeneralLinearGroup.mk'' A hA, ?_⟩
+  simpa only [Matrix.GeneralLinearGroup.val_mk'', linearSubst_X, hrow, smul_eq_C_mul] using hc
+
+/-- Every nonzero linear form over a field is the image of any chosen variable under an
+invertible substitution. -/
+theorem IsHomogeneous.exists_linearSubst_X_eq {k : Type*} [Field k] [DecidableEq σ]
+    {l : MvPolynomial σ k} (hl : l.IsHomogeneous 1) (hl0 : l ≠ 0) (i : σ) :
+    ∃ M : Matrix.GeneralLinearGroup σ k, MvPolynomial.linearSubst M.val (X i) = l := by
+  obtain ⟨j, hj⟩ := hl.exists_coeff_single_ne_zero hl0
+  exact hl.exists_linearSubst_X_eq_of_isUnit (isUnit_iff_ne_zero.2 hj) i
+
 /-- The quotient by the pullback of an ideal `I` along an invertible linear change of variables
 `M` is isomorphic to the quotient by `I`: the class of `p` goes to the class of
 `linearSubst M p`. -/
@@ -578,6 +605,14 @@ theorem polynomialAction_sum_C_mul_X (g : Matrix σ σ R) (v : σ → R) :
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
+/-- The substitution of standard vectors turns a monomial `r ∏ⱼ Xⱼ ^ βⱼ` into `r` times the product
+over `j` of the `βⱼ`-th power of the linear form `∑ᵢ gᵢⱼ Xᵢ`, the image of `Xⱼ`. -/
+theorem _root_.Matrix.polynomialAction_monomial (g : Matrix σ σ R) (β : σ →₀ ℕ) (r : R) :
+    polynomialAction g (monomial β r) = C r * ∏ j, (∑ i, C (g i j) * X i) ^ β j := by
+  rw [polynomialAction_eq_linearSubst_transpose, linearSubst_eq_aeval, aeval_monomial,
+    algebraMap_eq, Finsupp.prod_pow]
+  simp only [transpose_apply]
+
 /-- A diagonal matrix rescales each variable by its diagonal entry. -/
 theorem polynomialAction_diagonal [DecidableEq σ] (t : σ → R) :
     polynomialAction (diagonal t) = rescale t := by
@@ -650,6 +685,34 @@ end Action
 end TauCeti
 
 namespace Matrix
+
+section PolynomialActionGraded
+
+open TauCeti
+
+variable {σ R : Type*} [Fintype σ] [CommSemiring R]
+
+/-- The substitution of standard vectors `TauCeti.polynomialAction g`, as a graded ring
+homomorphism for the grading of the polynomial ring by total degree. -/
+noncomputable def polynomialActionGraded (g : Matrix σ σ R) :
+    MvPolynomial.homogeneousSubmodule σ R →+*ᵍ MvPolynomial.homogeneousSubmodule σ R where
+  __ := (polynomialAction g).toRingHom
+  map_mem hp := hp.polynomialAction g
+
+/-- The graded substitution has the same value as the polynomial action. -/
+@[simp]
+theorem polynomialActionGraded_apply (g : Matrix σ σ R) (p : MvPolynomial σ R) :
+    g.polynomialActionGraded p = polynomialAction g p := (rfl)
+
+/-- Inverse matrices give inverse graded substitutions. -/
+theorem GeneralLinearGroup.polynomialActionGraded_inv_apply [DecidableEq σ] (g : GL σ R)
+    (p : MvPolynomial σ R) :
+    ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded
+      ((g : Matrix σ σ R).polynomialActionGraded p) = p := by
+  simp only [polynomialActionGraded_apply, ← polynomialAction_mul_apply,
+    Units.inv_mul, polynomialAction_one, AlgHom.id_apply]
+
+end PolynomialActionGraded
 
 /-- The linear polynomial associated to row `i` of `A` is the sum of its entries times
 the corresponding variables. -/

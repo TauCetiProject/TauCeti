@@ -29,6 +29,8 @@ particular `det Sp(2) = ω`.
 ## Main definitions
 
 * `TauCeti.WeilDeligneParameter.ofCharacter`: the rank-one parameter of a character.
+* `TauCeti.WeilDeligneParameter.tensorOfCharacterIso`: the tensor product with the rank-one
+  parameter of a character is the twist by this character.
 * `TauCeti.WeilDeligneParameter.detChar`, `TauCeti.WeilDeligneParameter.det`: the determinant.
 
 ## Main results
@@ -87,6 +89,32 @@ theorem ofCharacter_r_apply (w : W) (x : E) : (ofCharacter deg q χ hχ).r w x =
 theorem ofCharacter_N : (ofCharacter deg q χ hχ).N = 0 :=
   (rfl)
 
+/-- **The tensor product with the rank-one parameter `(E, χ, 0)` is the twist by `χ`**, through the
+canonical isomorphism `V ⊗ E ≃ V`. -/
+def tensorOfCharacterIso [SeparatelyContinuousMul W] (D : WeilDeligneParameter E W V deg q)
+    (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : Set W)) :
+    Iso (D.tensor (ofCharacter deg q χ hχ)) (D.twist χ hχ) :=
+  Iso.ofBijective
+    { toLinearMap := (TensorProduct.rid E V).toLinearMap
+      isIntertwining' w := TensorProduct.ext' fun v x ↦ by
+        simp [smul_smul, mul_comm]
+      comp_N := TensorProduct.ext' fun v x ↦ by simp }
+    (TensorProduct.rid E V).bijective
+
+open scoped TensorProduct in
+@[simp]
+theorem tensorOfCharacterIso_tmul [SeparatelyContinuousMul W]
+    (D : WeilDeligneParameter E W V deg q) (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : Set W))
+    (v : V) (x : E) : D.tensorOfCharacterIso χ hχ (v ⊗ₜ[E] x) = x • v :=
+  (congrFun (Iso.coe_ofBijective _ _) _).trans (TensorProduct.rid_tmul v x)
+
+open scoped TensorProduct in
+@[simp]
+theorem tensorOfCharacterIso_symm_apply [SeparatelyContinuousMul W]
+    (D : WeilDeligneParameter E W V deg q) (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : Set W)) (v : V) :
+    (D.tensorOfCharacterIso χ hχ).symm v = v ⊗ₜ[E] (1 : E) :=
+  (D.tensorOfCharacterIso χ hχ).injective (by simp)
+
 /-! ### Determinant characters -/
 
 /-- The **determinant character** `w ↦ det r(w)` of a raw Weil–Deligne parameter. -/
@@ -120,30 +148,21 @@ theorem detChar_ofCharacter : (ofCharacter deg q χ hχ).detChar = χ := by
 
 /-- Isomorphic parameters have the same determinant character. -/
 theorem Iso.detChar_eq {D : WeilDeligneParameter E W V deg q}
-    {D' : WeilDeligneParameter E W V' deg q} (f : Iso D D') : D.detChar = D'.detChar := by
-  ext w
-  rw [f.eq_transport]
-  simpa [transport_r, LinearEquiv.conjAlgEquiv_apply] using
-    (LinearMap.det_conj (D.r w) f.toLinearEquiv).symm
+    {D' : WeilDeligneParameter E W V' deg q} (f : Iso D D') : D.detChar = D'.detChar :=
+  f.toRepresentationEquiv.detChar_eq
 
 /-- The determinant of a direct sum is the product of the determinants. -/
 @[simp]
 theorem detChar_prod [FiniteDimensional E V] [FiniteDimensional E V']
     (D : WeilDeligneParameter E W V deg q) (D' : WeilDeligneParameter E W V' deg q) :
     (D.prod D').detChar = D.detChar * D'.detChar := by
-  ext w
-  simp only [coe_detChar_apply, mul_apply, Units.val_mul, prod_r]
-  -- `Representation.prod` acts by `LinearMap.prodMap` by definition; Mathlib's `simps` lemma
-  -- `Representation.prod_apply_apply` only states this pointwise.
-  exact LinearMap.det_prodMap (D.r w) (D'.r w)
+  rw [← detChar_r, prod_r, Representation.detChar_prod, detChar_r, detChar_r]
 
 /-- The determinant of the dual is the inverse of the determinant. -/
 @[simp]
 theorem detChar_dual [FiniteDimensional E V] (D : WeilDeligneParameter E W V deg q) :
     D.dual.detChar = D.detChar⁻¹ := by
-  ext w
-  rw [inv_apply, ← map_inv]
-  simp [Representation.dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap, -map_inv]
+  rw [← detChar_r, dual_r, Representation.detChar_dual, detChar_r]
 
 /-- The determinant of `Sp(n)` is `ω ^ (n (n - 1) / 2)`. -/
 @[simp]
