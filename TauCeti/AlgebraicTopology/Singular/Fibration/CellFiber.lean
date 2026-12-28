@@ -710,7 +710,7 @@ subcomplex `S` of `C`, followed by the inclusion of the preimages of the skeleta
 of `C`, is the projection from the pullback along the same cell of `C`: both send a point to its
 point of `E`. -/
 @[reassoc]
-lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ)
+lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairMap (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) :
     cellDiskPullbackPairMap p (S : Set B) k j ≫
         preimageSkeletonPairMap (S : Set B) C

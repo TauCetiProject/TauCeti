@@ -23,6 +23,9 @@ cohomology spectral sequences of filtered spaces
 `TauCeti.filteredSpaceCohomologySpectralSequenceMap_comp`). The same pullback of cochains induces a
 morphism of the spectral objects (`TauCeti.TopCat.serreCohomologySpectralObjectMap`).
 
+For any map `f` over a cellular map `g`, the first page is the map of relative cohomology groups
+`Hᵐ(p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹); M) ⟶ Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M)` induced by `f`.
+
 A map `f` over the identity of `B`, that is `f ≫ p' = p`, induces the morphism
 `TauCeti.TopCat.serreCohomologySpectralSequenceMapOver`. Between Serre fibrations, its first page
 is described cell by cell. Through the identifications `E₁^{n,q} ≅ ∏ⱼ Hq(p⁻¹(χⱼ(0)); M)` of
@@ -67,9 +70,11 @@ the relative cohomology of the stages of the filtration
 
 ## Main results
 
-* `TauCeti.TopCat.singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom`: the map on a step
-  is the map of the corresponding pair of preimages of consecutive skeleta.
-
+* `TauCeti.TopCat.serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom`
+  identifies the first-page map over a cellular base map with pullback on the relative
+  cohomology of consecutive stages.
+* `TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom`
+  identifies the first-page coefficient map with change of coefficients on the same pairs.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality`: on the first
   page, the morphism induced by a map over `B` is the product of the maps of the fibres over the
   centres of the cells.

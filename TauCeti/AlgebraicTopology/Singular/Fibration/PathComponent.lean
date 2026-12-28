@@ -132,7 +132,7 @@ private lemma firstPageCellLeg_comp_subcomplexMap (S : Subcomplex C) (k m : ℕ)
   rw [h₁, ← Category.assoc (eqToHom _), ← h₂]
   simp only [Category.assoc]
   rw [← TopPair.singularHomologyMap_comp_assoc,
-    cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap,
+    cellDiskPullbackPairMap_comp_preimageSkeletonPairMap,
     TopPair.singularHomologyMap_comp_assoc]
 
 end Subcomplex

@@ -120,7 +120,7 @@ private lemma subcomplexMap_comp_firstPageCellProj (S : Subcomplex C) (n m : ℕ
   simp only [firstPageCellProj,
     serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom, Category.assoc]
   rw [reassoc_of% h₁, ← TopPair.singularCohomologyMap_comp,
-    cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap,
+    cellDiskPullbackPairMap_comp_preimageSkeletonPairMap,
     TopPair.singularCohomologyMap_comp]
 
 end Subcomplex
