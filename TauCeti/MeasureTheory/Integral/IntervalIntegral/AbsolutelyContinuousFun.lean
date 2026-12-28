@@ -8,11 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
-import TauCeti.MeasureTheory.Function.Gluing
-import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.SpecialFunctions.NonIntegrable
-import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
@@ -63,8 +60,6 @@ where this derivative always exists, for the canonical one.
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
   `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
   `0` at the left end of `(c, x]` or at `∞`.
-* `TauCeti.LocallyAbsolutelyContinuousOn.ae_differentiableAt_of_mem`: a locally absolutely
-  continuous curve in finite dimension is differentiable almost everywhere on an open set.
 * `TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`: if `g` is absolutely continuous on every
   compact subinterval of `(0, ∞)`, with derivative `g' x` at almost every `x > 0`, and `x⁻¹ • g x`
   is integrable on `(0, ∞)`, then `∫ x in Ioi 0, g' x = 0` (by convention if `g'` is not
@@ -326,23 +321,6 @@ namespace TauCeti
 open Filter Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- A locally absolutely continuous curve in finite dimension is differentiable at almost
-every point of its open domain. -/
-theorem LocallyAbsolutelyContinuousOn.ae_differentiableAt_of_mem [FiniteDimensional ℝ E]
-    {f : ℝ → E} {s : Set ℝ} (hac : LocallyAbsolutelyContinuousOn f s) (hs : IsOpen s) :
-    ∀ᵐ x, x ∈ s → DifferentiableAt ℝ f x := by
-  choose a b hx hsub using fun x : s =>
-    mem_nhds_iff_exists_Ioo_subset.mp (hs.mem_nhds x.property)
-  rw [← ae_restrict_iff' hs.measurableSet]
-  refine ae_restrict_of_subset_iUnion_isOpen (t := fun x : s => Ioo (a x) (b x))
-    (fun _ => isOpen_Ioo) (fun x h => mem_iUnion.mpr ⟨⟨x, h⟩, hx _⟩) ?_
-  intro x
-  have hbv : LocallyBoundedVariationOn f (Ioo (a x) (b x)) := by
-    intro u v hu hv
-    have huv := (hac.mono (hsub x)).absolutelyContinuousOnInterval ordConnected_Ioo hu hv
-    exact huv.boundedVariationOn.mono (inter_subset_right.trans Icc_subset_uIcc)
-  exact (ae_restrict_iff' measurableSet_Ioo).mpr (hbv.ae_differentiableAt_of_mem isOpen_Ioo)
 
 /-- If `g` is absolutely continuous on the compact subintervals of `(0, ∞)`, with derivative `g' x`
 at almost every `x > 0`, and `x⁻¹ • g x` is integrable on `(0, ∞)`, then the integral of `g'` over

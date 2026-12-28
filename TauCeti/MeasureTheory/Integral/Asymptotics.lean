@@ -17,6 +17,10 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Integrability from asymptotics at infinity and at an endpoint
 
+For a strongly measurable, non-integrable weight at a measurably generated filter, integrability
+of the weighted function forces any limit of the function to vanish
+(`MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto_of_smul`).
+
 On a finite-dimensional real normed space of dimension `d`, a locally integrable function which is
 `O((1 + ‖x‖) ^ (-r))` at infinity for some `r > d` is integrable, for every additive Haar measure
 (`MeasureTheory.LocallyIntegrable.integrable_of_isBigO_one_add_norm_rpow_neg`). This combines
@@ -59,6 +63,24 @@ public section
 namespace MeasureTheory
 
 open Asymptotics Filter Module Set
+
+open Topology in
+/-- Suppose the weight `φ` is strongly measurable at `l` but not integrable near `l`.
+If `φ x • g x` is integrable near `l`, the only possible limit of `g` along `l` is zero. -/
+theorem IntegrableAtFilter.eq_zero_of_tendsto_of_smul {α 𝕜 E : Type*} [MeasurableSpace α]
+    {μ : Measure α} {l : Filter α} [l.IsMeasurablyGenerated] [NormedAddCommGroup 𝕜]
+    [NormedAddCommGroup E] [SMul 𝕜 E] [NormSMulClass 𝕜 E] {φ : α → 𝕜} {g : α → E} {L : E}
+    (hi : IntegrableAtFilter (fun x ↦ φ x • g x) l μ) (hg : Tendsto g l (𝓝 L))
+    (hl : ¬ IntegrableAtFilter φ l μ) (hφ : StronglyMeasurableAtFilter φ l μ) : L = 0 := by
+  by_contra hL
+  have hpos := norm_pos_iff.2 hL
+  have h : (fun _ ↦ (1 : ℝ)) =O[l] g :=
+    (isBigO_const_left_iff_pos_le_norm one_ne_zero).2
+      ⟨_, half_pos hpos, hg.norm.eventually_const_le (half_lt_self hpos)⟩
+  have hO : φ =O[l] fun x ↦ φ x • g x := by
+    rw [← isBigO_norm_left, ← isBigO_norm_right]
+    simpa only [norm_smul, mul_one] using (isBigO_refl (fun x ↦ ‖φ x‖) l).mul h.norm_right
+  exact hl (hO.integrableAtFilter hφ hi)
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
