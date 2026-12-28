@@ -144,7 +144,7 @@ theorem isOpen_setOf_ne_zero_and_not_isGlancing :
     ext
     simp
   rw [heq]
-  exact (isOpen_zeroSectionCompl _ _).inter isClosed_setOf_isGlancing.isOpen_compl
+  exact (isOpen_zeroSectionCompl ℝ _ _).inter isClosed_setOf_isGlancing.isOpen_compl
 
 /-- A diffeomorphism preserves and reflects glancing, in particular a Riemannian isometry. -/
 theorem isGlancing_tangentMap_iff {N : Type*} [TopologicalSpace N]

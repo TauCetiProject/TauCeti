@@ -65,13 +65,14 @@ theorem restrict_comp {Λ : Type*} [Monoid Λ] [TopologicalSpace Λ]
   intro g
   simp only [restrict_val, ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
-/-- Apply an equivariant continuous homomorphism to the first coordinate of a lift. -/
-def map (u : H →ₜ* J) (hu : ∀ q x, u (β q x) = β' q (u x))
+/-- Change the first coordinate of a lift by a continuous homomorphism. Equivariance
+is needed only along the image of `η`. -/
+def map (u : H →ₜ* J) (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
     (s : ContinuousLift β η) : ContinuousLift β' η :=
-  equiv β' η ⟨(cocycle s).map u.toMonoidHom (fun g ↦ hu (η g)),
+  equiv β' η ⟨(cocycle s).map u.toMonoidHom hu,
     CrossedCocycle.continuous_map _ (continuous_cocycle s) u.continuous⟩
 
-@[simp] theorem map_left (u : H →ₜ* J) (hu : ∀ q x, u (β q x) = β' q (u x))
+@[simp] theorem map_left (u : H →ₜ* J) (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
     (s : ContinuousLift β η) (g : Γ) : ((map u hu s).val g).left = u (s.val g).left := by
   simp [map]
 
@@ -81,7 +82,8 @@ def map (u : H →ₜ* J) (hu : ∀ q x, u (β q x) = β' q (u x))
 
 theorem map_comp {K : Type*} [Group K] [TopologicalSpace K] {ω : Q →* MulAut K}
     (u : H →ₜ* J) (v : J →ₜ* K)
-    (hu : ∀ g x, u (β g x) = β' g (u x)) (hv : ∀ g x, v (β' g x) = ω g (v x))
+    (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
+    (hv : ∀ g x, v (β' (η g) x) = ω (η g) (v x))
     (s : ContinuousLift β η) :
     map (β' := ω) (v.comp u) (fun g x ↦ (congrArg v (hu g x)).trans (hv g (u x))) s =
       map v hv (map u hu s) := by
@@ -92,11 +94,13 @@ theorem map_comp {K : Type*} [Group K] [TopologicalSpace K] {ω : Q →* MulAut 
 
 /-- An equivariant change of the kernel commutes with precomposition. -/
 theorem map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
-    (hu : ∀ q x, u (β q x) = β' q (u x)) (s : ContinuousLift β η) :
-    map u hu (restrict f s) = restrict f (map u hu s) := by
+    (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x)) (s : ContinuousLift β η) :
+    map u (fun g ↦ hu (f g)) (restrict f s) = restrict f (map u hu s) := by
   apply ext
   intro g
-  simp
+  rw [restrict_val]
+  exact (map_left (β' := β') u (fun g ↦ hu (f g)) (restrict f s) g).trans
+    (map_left u hu s (f g)).symm
 
 /-- The homomorphism built from the first coordinate of a lift is the lift itself. -/
 @[simp] theorem toSemidirectHom_cocycle (s : ContinuousLift β η) :
@@ -155,25 +159,23 @@ theorem conjugate_restrict (f : Δ →ₜ* Γ) (x : H)
 
 /-- Changing coefficients by `u` takes conjugation by `x` to conjugation by `u x`. -/
 theorem map_conjugate [IsTopologicalGroup J]
-    (u : H →ₜ* J) (hu : ∀ q x, u (β q x) = β' q (u x)) (x : H)
+    (u : H →ₜ* J) (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x)) (x : H)
     (hx : Continuous fun g ↦ β (η g) x) (s : ContinuousLift β η) :
     map u hu (conjugate x hx s) = conjugate (u x)
-      ((u.continuous.comp hx).congr fun g ↦ hu (η g) x) (map u hu s) := by
+      ((u.continuous.comp hx).congr fun g ↦ hu g x) (map u hu s) := by
   apply ext
   intro g
   simp [hu]
 
-end Conjugation
-
-/-- Conjugating a lift by an element of a commutative kernel fixed by each `η g`
-leaves the lift unchanged. -/
-theorem conjugate_eq_self_of_trivial_action {A : Type*} [CommGroup A] [TopologicalSpace A]
-    [IsTopologicalGroup A] {β : Q →* MulAut A} (x : A)
+/-- A central element fixed by each `β (η g)` acts trivially on lifts of `η`. -/
+theorem conjugate_eq_self_of_forall_apply_eq (x : H) (hc : x ∈ Subgroup.center H)
     (hx : ∀ g, β (η g) x = x) (s : ContinuousLift β η) :
     conjugate x (continuous_const.congr fun g ↦ (hx g).symm) s = s := by
   apply ext
   intro g
-  rw [conjugate_left, hx, mul_comm x, mul_inv_cancel_right]
+  rw [conjugate_left, hx, ← Subgroup.mem_center_iff.mp hc _, mul_inv_cancel_right]
+
+end Conjugation
 
 end Monoid
 
@@ -201,14 +203,16 @@ def project (β : Q →* MulAut H) (η : Γ →ₜ* Q) :
   rw [← project_left β η ((project β η).symm t), Equiv.apply_symm_apply]
 
 /-- Projection to the quotient commutes with changing the coefficient group
-by an equivariant homomorphism. -/
+by a homomorphism equivariant along `η`. -/
 theorem project_map (η : Γ →ₜ* Q) (u : H →ₜ* J)
-    (hu : ∀ q x, u (β q x) = β' q (u x)) (s : ContinuousSection (β.comp (η : Γ →* Q))) :
-    project β' η (ContinuousLift.map (β' := β'.comp (η : Γ →* Q)) u (fun g ↦ hu (η g)) s) =
+    (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
+    (s : ContinuousSection (β.comp (η : Γ →* Q))) :
+    project β' η (ContinuousLift.map (β' := β'.comp (η : Γ →* Q)) u hu s) =
       ContinuousLift.map u hu (project β η s) := by
   apply ContinuousLift.ext
   intro g
-  rw [project_left, ContinuousLift.map_left, ContinuousLift.map_left, project_left]
+  rw [project_left, ContinuousLift.map_left u hu (project β η s), project_left]
+  exact ContinuousLift.map_left (β' := β'.comp (η : Γ →* Q)) u hu s g
 
 /-- Pull back a section along `f` to the new source. The action is pulled back along `f`
 and the second coordinate becomes the identity of the new source. -/
@@ -256,7 +260,11 @@ theorem map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
       restrict f (ContinuousLift.map u hu s) := by
   apply ContinuousLift.ext
   intro g
-  simp
+  rw [restrict_left]
+  refine (ContinuousLift.map_left (β' := ν.comp (f : Δ →* Γ)) u
+    (fun g ↦ hu (f g)) (restrict f s) g).trans ?_
+  rw [restrict_left]
+  exact (ContinuousLift.map_left (β' := ν) u hu s (f g)).symm
 
 /-- Conjugating a section changes the first coordinate by the original action. -/
 @[simp] theorem conjugate_left [IsTopologicalGroup H] (x : H)
@@ -423,24 +431,23 @@ theorem classOf_eq_one_iff (s : ContinuousLift β η) :
   ((classOf_eq_classOf_iff _ _).mpr ⟨x, fun g ↦ (conjugate_apply x hx s g).symm⟩).symm
 
 /-- A simultaneous change of source and coefficients acts on classes through the
-corresponding map in continuous nonabelian cohomology. -/
+corresponding map in continuous nonabelian cohomology. Only equivariance along
+the composite `η.comp f` is required. -/
 theorem classOf_map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
-    (hu : ∀ q x, u (β q x) = β' q (u x)) (s : ContinuousLift β η) :
+    (hu : ∀ g x, u (β (η (f g)) x) = β' (η (f g)) (u x)) (s : ContinuousLift β η) :
     classOf (map u hu (restrict f s)) =
-      Classes.map (ν := β'.comp ((η.comp f) : Δ →* Q)) f u
-        (fun g ↦ hu (η (f g))) (classOf s) := by
+      Classes.map (ν := β'.comp ((η.comp f) : Δ →* Q)) f u hu (classOf s) := by
   let := MulDistribMulAction.compHom H (β.comp (η : Γ →* Q))
   let := MulDistribMulAction.compHom J (β'.comp ((η.comp f) : Δ →* Q))
   rw [classOf_def s, classOf_def]
   refine Eq.trans ?_ (Classes.map_mk (μ := β.comp (η : Γ →* Q))
-    (ρ := β'.comp ((η.comp f) : Δ →* Q)) f u (fun g ↦ hu (η (f g))) _).symm
+    (ρ := β'.comp ((η.comp f) : Δ →* Q)) f u hu _).symm
   apply congrArg NonabelianH1.mk
   apply NonabelianH1.Cocycle.ext
   intro g
-  refine Eq.trans ?_ (NonabelianH1.Cocycle.map_apply f u (fun g ↦ hu (η (f g))) _ g).symm
-  rw [NonabelianH1.Cocycle.coe_mk, NonabelianH1.Cocycle.coe_mk, cocycle_apply, cocycle_apply,
-    map_left, restrict_val]
-  simp
+  refine Eq.trans ?_ (NonabelianH1.Cocycle.map_apply f u hu _ g).symm
+  rw [NonabelianH1.Cocycle.coe_mk, NonabelianH1.Cocycle.coe_mk, cocycle_apply, cocycle_apply]
+  exact map_left (β' := β') u hu (restrict f s) g
 
 /-- The class of a lift obtained by precomposition is the pullback of its class. -/
 @[simp] theorem classOf_restrict (f : Δ →ₜ* Γ) (s : ContinuousLift β η) :
@@ -450,10 +457,10 @@ theorem classOf_map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
     classOf_map_restrict (β' := β) f (ContinuousMonoidHom.id H) (fun _ _ ↦ rfl) s
 
 /-- Changing coefficients induces the corresponding map of cohomology classes. -/
-@[simp] theorem classOf_map (u : H →ₜ* J) (hu : ∀ q x, u (β q x) = β' q (u x))
+@[simp] theorem classOf_map (u : H →ₜ* J) (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
     (s : ContinuousLift β η) :
     classOf (map u hu s) = Classes.map (ν := β'.comp (η : Γ →* Q)) (ContinuousMonoidHom.id Γ)
-      u (fun g ↦ hu (η g)) (classOf s) :=
+      u hu (classOf s) :=
   -- Restriction along the identity leaves the homomorphism and its projection
   -- unchanged by definition. In particular η.comp (id Γ) reduces to η.
   classOf_map_restrict (ContinuousMonoidHom.id Γ) u hu s
@@ -483,11 +490,11 @@ end ContinuousLift
 
 /-- A splitting of the semidirect product extension is continuous precisely when
 its difference with the canonical splitting is continuous. -/
-theorem _root_.GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr
+theorem _root_.GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr_splitting
     (t : (toGroupExtension μ).Splitting) :
     Continuous t ↔ Continuous (GroupExtension.sectionDiff t.toSection
       (inr_splitting μ).toSection) := by
-  rw [SemidirectProduct.continuous_iff, funext (sectionDiff_inr_apply t)]
+  rw [SemidirectProduct.continuous_iff, funext (sectionDiff_inr_splitting_apply t)]
   rw [and_iff_left_iff_imp]
   exact fun _ ↦ continuous_id.congr fun g ↦ (right_splitting t g).symm
 
@@ -533,7 +540,8 @@ theorem classOf_map_restrict {ρ : Δ →* MulAut J} (f : Δ →ₜ* Γ) (u : H 
     (hu : ∀ g x, u (μ (f g) x) = ρ g (u x)) (s : ContinuousSection μ) :
     classOf (ContinuousLift.map (β' := ρ) u hu (restrict f s)) =
       Classes.map (μ := μ) (ν := ρ) f u hu (classOf s) := by
-  rw [ContinuousLift.classOf_map, classOf_restrict]
+  refine (ContinuousLift.classOf_map (β' := ρ) u hu (restrict f s)).trans ?_
+  rw [classOf_restrict]
   -- The projection of a section is the identity. Composing f and u with the
   -- two identity homomorphisms leaves their functions unchanged.
   exact Classes.map_map (μ := μ) (ρ := μ.comp (f : Δ →* Γ)) (ω := ρ) f
@@ -548,7 +556,7 @@ def classesEquiv (μ : Γ →* MulAut H) :
   letI := MulDistribMulAction.compHom H μ
   -- The action is evaluation of μ, and the canonical splitting evaluates to inr.
   (inr_splitting μ).continuousNonabelianH1EquivOf (fun g x ↦ (conjAct_inr μ g x).symm)
-    GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr
+    GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr_splitting
 
 @[simp] theorem classesEquiv_mk (t : (toGroupExtension μ).Splitting) (ht : Continuous t) :
     classesEquiv μ (mk t ht) = classOf ((splittingEquiv μ).symm ⟨t, ht⟩) := by
@@ -558,15 +566,15 @@ def classesEquiv (μ : Γ →* MulAut H) :
   rw [ContinuousLift.classOf_def]
   -- The cohomology classes here use μ and its definitionally equal pullback along id.
   refine ((inr_splitting μ).continuousNonabelianH1EquivOf_mk ha
-    GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr t ht).trans ?_
+    GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr_splitting t ht).trans ?_
   apply congrArg NonabelianH1.mk
   apply NonabelianH1.Cocycle.ext
   intro g
   refine Eq.trans ?_ (DFunLike.congr_fun (cocycle_splittingEquiv_symm
     (μ := μ) ⟨t, ht⟩) g).symm
   exact ((inr_splitting μ).toCocycleOf_apply ha t
-    (t.continuous_iff_continuous_sectionDiff_inr.mp ht) g).trans
-      ((sectionDiff_inr_apply t g).trans (t.toCrossedCocycle_apply g).symm)
+    (t.continuous_iff_continuous_sectionDiff_inr_splitting.mp ht) g).trans
+      ((sectionDiff_inr_splitting_apply t g).trans (t.toCrossedCocycle_apply g).symm)
 
 -- Compute the base point before classesEquiv_mk expands the representative.
 /-- The class of the standard splitting corresponds to the trivial cohomology class. -/

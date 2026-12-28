@@ -26,7 +26,8 @@ describes the `R'`-algebra homomorphisms out of `S'`: they are determined by the
 homomorphisms out of `S'`, into a ring carrying no algebra structure: they are determined by their
 restrictions to `S` and `R'`, and every pair of ring homomorphisms out of `S` and `R'` which agree
 on `R` glues to one. It also records the naturality of `Algebra.IsPushout.cancelBaseChangeAlg` in
-the coefficient algebra.
+the coefficient algebra, and the comparison `T ⊗[R] R' ≃ T ⊗[S] S'` for an `S`-algebra `T`. For an
+order `O` in a rational algebra `E` the latter identifies `ℝ ⊗[ℤ] O` with `ℝ ⊗[ℚ] E`.
 
 For an ideal of `R'`, its extension to the pushout `S'` is spanned over `S` by its image.
 This identifies extension of ideals with extension of the underlying submodule.
@@ -42,6 +43,8 @@ A subalgebra `A` of `R'` gives a homomorphism `S ⊗[R] A → S'`. It is injecti
   homomorphisms `x : S →+* T` and `y : R' →+* T` which agree on `R`.
 * `Algebra.IsPushout.tensorSubalgebraHom S S' A`: the homomorphism `S ⊗[R] A →ₐ[S] S'` for a
   subalgebra `A` of `R'`.
+* `Algebra.IsPushout.baseChangeEquiv R S T S'`: the algebra isomorphism
+  `T ⊗[R] R' ≃ₐ[T] T ⊗[S] S'` for an `S`-algebra `T`.
 
 ## Main results
 
@@ -291,5 +294,30 @@ theorem cancelBaseChangeAlg_symm_lTensor {T T' : Type*} [CommRing T] [Algebra R'
   induction z <;> simp [*]
 
 end CancelBaseChange
+
+section BaseChangeEquiv
+
+variable (R S T S' : Type*) {R' : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
+  [CommSemiring R'] [CommSemiring S'] [Algebra R S] [Algebra R T] [Algebra S T]
+  [IsScalarTower R S T] [Algebra R R'] [Algebra S S'] [Algebra R' S'] [Algebra R S']
+  [IsScalarTower R S S'] [IsScalarTower R R' S'] [IsPushout R S R' S']
+
+/-- If `S'` is the base change of `R'` from `R` to `S`, then `T ⊗[R] R' ≃ T ⊗[S] S'` for every
+`S`-algebra `T`, by `t ⊗ a ↦ t ⊗ a`. -/
+noncomputable def baseChangeEquiv : T ⊗[R] R' ≃ₐ[T] T ⊗[S] S' :=
+  (Algebra.TensorProduct.cancelBaseChange R S T T R').symm.trans
+    (Algebra.TensorProduct.congr .refl (equiv R S R' S'))
+
+@[simp]
+theorem baseChangeEquiv_tmul (t : T) (a : R') :
+    baseChangeEquiv R S T S' (t ⊗ₜ a) = t ⊗ₜ algebraMap R' S' a := by
+  simp [baseChangeEquiv, equiv_tmul]
+
+@[simp]
+theorem baseChangeEquiv_symm_tmul (t : T) (a : R') :
+    (baseChangeEquiv R S T S').symm (t ⊗ₜ algebraMap R' S' a) = t ⊗ₜ a := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeEquiv_tmul]
+
+end BaseChangeEquiv
 
 end Algebra.IsPushout

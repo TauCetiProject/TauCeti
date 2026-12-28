@@ -28,7 +28,7 @@ classifies `GroupExtension.ContinuousConjClasses` when a splitting is continuous
 when its difference with `s` is continuous. This holds for a semidirect product with
 the product topology and its canonical splitting, even for a discontinuous action.
 Indeed, the difference is the first coordinate
-(`SemidirectProduct.sectionDiff_inr_apply`), and the second is the identity.
+(`SemidirectProduct.sectionDiff_inr_splitting_apply`), and the second is the identity.
 
 For an extension of topological groups with `S.inl` inducing and `s` continuous, the
 criterion holds by continuity of multiplication and inversion
@@ -86,7 +86,7 @@ namespace SemidirectProduct
 variable {Γ H : Type*} [Group Γ] [Group H] {μ : Γ →* MulAut H}
 
 /-- The difference with the canonical splitting reads off the first coordinate. -/
-@[simp] theorem sectionDiff_inr_apply (t : (toGroupExtension μ).Splitting) (g : Γ) :
+@[simp] theorem sectionDiff_inr_splitting_apply (t : (toGroupExtension μ).Splitting) (g : Γ) :
     TauCeti.GroupExtension.sectionDiff t.toSection (inr_splitting μ).toSection g = (t g).left := by
   have h := TauCeti.GroupExtension.inl_sectionDiff t.toSection (inr_splitting μ).toSection g
   rw [toGroupExtension_inl] at h

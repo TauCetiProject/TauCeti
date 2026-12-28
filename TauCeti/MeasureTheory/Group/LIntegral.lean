@@ -39,6 +39,11 @@ Conversely, if the left translates `y i * B` of a measurable set are disjoint an
 `c` times `f` at every point of `x * B`, then `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`
 (`MeasureTheory.tsum_mul_measure_le_lintegral`).
 
+For a left-invariant measure, the measure of the part of `t` that right multiplication by `x`
+sends into `s`, integrated over `x`, is `μ s * μ t`
+(`MeasureTheory.lintegral_measure_preimage_mul_right_inter`, additive form
+`MeasureTheory.lintegral_measure_preimage_add_right_inter`).
+
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
 inversion- or negation-invariant measure preserves `lintegral` of almost everywhere measurable
@@ -169,6 +174,27 @@ theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpa
   have h := lintegral_map' (μ := μ) (by rwa [Measure.map_inv_eq_self μ]) μ.aemeasurable_inv
   rw [Measure.map_inv_eq_self μ] at h
   exact h.symm
+
+/-- For a left-invariant s-finite measure `μ` and measurable sets `s` and `t`, the measure of the
+part of `t` that right multiplication by `x` sends into `s`, integrated over `x`, is `μ s * μ t`:
+Tonelli's theorem for the set of pairs `(x, y)` with `y * x ∈ s` and `y ∈ t`. -/
+@[to_additive /-- For a left-invariant s-finite measure `μ` and measurable sets `s` and `t`, the
+measure of the part of `t` that translation by `x` sends into `s`, integrated over `x`, is
+`μ s * μ t`: Tonelli's theorem for the set of pairs `(x, y)` with `y + x ∈ s` and `y ∈ t`. -/]
+theorem lintegral_measure_preimage_mul_right_inter {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] {s t : Set G}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) :
+    ∫⁻ x, μ ((· * x) ⁻¹' s ∩ t) ∂μ = μ s * μ t := by
+  have hS : MeasurableSet {p : G × G | p.2 * p.1 ∈ s ∧ p.2 ∈ t} :=
+    ((measurable_snd.mul measurable_fst) hs).inter (measurable_snd ht)
+  -- Integrate the indicator of the set of pairs in either order.
+  refine (Measure.prod_apply hS).symm.trans ((Measure.prod_apply_symm hS).trans ?_)
+  rw [← lintegral_indicator_const ht]
+  refine lintegral_congr fun y ↦ ?_
+  by_cases hy : y ∈ t
+  · simp only [Set.indicator_of_mem hy, Set.preimage_ofPred_eq, hy, and_true]
+    exact measure_preimage_mul μ y s
+  · simp [hy]
 
 end MeasureTheory
 

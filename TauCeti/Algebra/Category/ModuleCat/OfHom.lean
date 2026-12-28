@@ -10,12 +10,14 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 /-!
 # Equations of linear maps in the category of modules
 
-A commuting square of linear maps gives a commuting square of the corresponding morphisms
-`ModuleCat.ofHom` in the category of `R`-modules. A factorization of a difference of two linear maps
-gives an equation of these morphisms.
+`ModuleCat.ofHom` takes finite sums of linear maps to sums of morphisms. A commuting square of
+linear maps gives a commuting square of the corresponding morphisms `ModuleCat.ofHom` in the
+category of `R`-modules. A factorization of a difference of two linear maps gives an equation of
+these morphisms.
 
 ## Main results
 
+* `ModuleCat.ofHom_sum`: `ofHom (∑ i ∈ s, f i) = ∑ i ∈ s, ofHom (f i)`.
 * `ModuleCat.ofHom_comp_ofHom_eq_of_comp_eq`: if `g' ∘ₗ f = f' ∘ₗ g` then
   `ofHom f ≫ ofHom g' = ofHom g ≫ ofHom f'`.
 * `ModuleCat.ofHom_eq_comp_add_of_comp_eq_sub`: if `g ∘ₗ f = s - t` then
@@ -40,6 +42,12 @@ namespace ModuleCat
 
 variable {R : Type u} [Ring R] {M N P Q : Type v} [AddCommGroup M] [AddCommGroup N]
   [AddCommGroup P] [AddCommGroup Q] [Module R M] [Module R N] [Module R P] [Module R Q]
+
+/-- `ModuleCat.ofHom` of a finite sum of linear maps is the sum of their `ModuleCat.ofHom`s. -/
+@[simp]
+theorem ofHom_sum {ι : Type*} (s : Finset ι) (f : ι → M →ₗ[R] N) :
+    ofHom (∑ i ∈ s, f i) = ∑ i ∈ s, ofHom (f i) :=
+  map_sum (homAddEquiv (M := of R M) (N := of R N)).symm f s
 
 /-- A commuting square of linear maps gives a commuting square of `ModuleCat.ofHom`s. -/
 theorem ofHom_comp_ofHom_eq_of_comp_eq {f : M →ₗ[R] N} {g' : N →ₗ[R] Q} {g : M →ₗ[R] P}

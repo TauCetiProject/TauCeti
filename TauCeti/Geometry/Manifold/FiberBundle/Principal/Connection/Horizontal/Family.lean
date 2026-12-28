@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 # Parallel transport along smooth families of paths
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, whose structure group is
-modelled on a complete space without boundary. Parallel transport along a `C²` path `γ` of the base
+modelled on a complete space. Parallel transport along a `C²` path `γ` of the base
 is the horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀`. For `1 ≤ n` it is
 `C^n` in the time when `γ` is `C^(n + 1)`, so it is smooth in the time when `γ` is smooth
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalLift`). This file proves that along
@@ -76,13 +76,15 @@ namespace TauCeti
 
 namespace PrincipalBundle
 
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -106,6 +108,7 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
     (hSΓ : ∀ c ∈ W, proj G P (S c) = Γ c s) :
     ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) ∞
       (fun z : F × ℝ ↦ horizontalLift A (Γ z.1) s (S z.1) z.2) (W ×ˢ univ) := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hle : ((⊤ : ℕ∞) : ℕ∞ω) + 1 ≤ ∞ := by exact_mod_cast le_top
   have : ContMDiffMul IG (((⊤ : ℕ∞) : ℕ∞ω) + 1) G := ContMDiffMul.of_le hle
   have hWU : IsOpen (W ×ˢ (univ : Set ℝ)) := hW.prod isOpen_univ
@@ -125,16 +128,13 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
   have hSk (c : F) (hc : c ∈ W) : S c = op (k c) • σ (c, s) := by
     simp only [σ, k, ← hSΓ c hc, op_fiberCoord_smul_preferredSection
       ((hSΓ c hc).symm ▸ hΓe c hc s : proj G P (S c) ∈ (trivializationAt G P b₀).baseSet)]
-  have hcurve (c : F) : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, F × ℝ) ∞ fun u : ℝ ↦ (c, u) :=
-    contMDiff_iff_contDiff.2 (contDiff_const.prodMk contDiff_id)
   rintro ⟨c₀, t₀⟩ ⟨hc₀, -⟩
   -- Near `c₀`, the coefficient agrees with a family `a` which is smooth on all of `F × ℝ`, so the
   -- candidate lifts `t ↦ σ (c, t) · (E t * k c)` are smooth in `(c, t)` and are the lifts.
   obtain ⟨r, hr, hrW, a', ha', haα⟩ := hα.exists_contDiff_eqOn_ball_prod_univ hW hc₀
   set a : F → ℝ → EG := fun c t ↦ a' (c, t)
-  have ha : ContDiff ℝ ∞ fun z : F × ℝ ↦ a z.1 z.2 := ha'
   have hE : ContMDiff 𝓘(ℝ, F × ℝ) IG ∞ fun z : F × ℝ ↦ rightEvolution IG G (a z.1) s z.2 :=
-    (contMDiff_rightEvolution_param (I := IG) (G := G) (n := ⊤) le_top ha).comp
+    (contMDiff_rightEvolution_param (I := IG) (G := G) (n := ⊤) le_top ha').comp
       (contDiff_fst.contMDiff.prodMk (contMDiff_const.prodMk contDiff_snd.contMDiff))
   have hL : ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) ∞
       (fun z ↦ op (rightEvolution IG G (a z.1) s z.2 * k z.1) • σ z) (W ×ˢ univ) :=
@@ -145,13 +145,12 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
       op (rightEvolution IG G (a z.1) s z.2 * k z.1) • σ z := by
     rintro ⟨c, t⟩ ⟨hc, -⟩
     have hcW : c ∈ W := hrW hc
+    have hi := contDiff_prodMk_right (𝕜 := ℝ) (n := ∞) (F := ℝ) c
     have hσc : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) ∞ fun u ↦ σ (c, u) :=
-      hσ.comp_contMDiff (hcurve c) fun u ↦ ⟨hcW, mem_univ u⟩
-    have hΓc : ContMDiff 𝓘(ℝ, ℝ) IB 2 (Γ c) :=
-      (hΓ.comp_contMDiff (hcurve c) fun u ↦ ⟨hcW, mem_univ u⟩).of_le (by norm_cast)
-    rw [hSk c hcW, hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c) hΓc
-      (hσc.of_le (by norm_cast)) (fun u ↦ proj_preferredSection (hΓe c hcW u))
-      ((ha.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_cast))
+      hσ.comp_contMDiff hi.contMDiff fun u ↦ ⟨hcW, mem_univ u⟩
+    rw [hSk c hcW, hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c)
+      (hσc.mdifferentiable (by simp)) (fun u ↦ proj_preferredSection (hΓe c hcW u))
+      ((ha'.comp hi).of_le (by norm_cast))
       (fun u ↦ haα ⟨hc, mem_univ u⟩)]
   exact (((hL (c₀, t₀) ⟨hc₀, mem_univ _⟩).contMDiffAt (hWU.mem_nhds ⟨hc₀, mem_univ _⟩)
     ).congr_of_eventuallyEq (eventually_of_mem ((isOpen_ball.prod isOpen_univ).mem_nhds
