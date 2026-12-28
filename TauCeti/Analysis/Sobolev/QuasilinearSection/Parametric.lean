@@ -227,8 +227,8 @@ theorem exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq [Finite
   have hN' (i : ι) (x : X) := (hN i x).hasFDerivAt.fderiv
   obtain ⟨U₁, hU₁, Z, hZ, hreg⟩ :=
     exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul (n := 1) (x₀ := 0)
-      (c₀ := 0) (y := 0) (contDiff_one_of_forall_hasStrictFDerivAt hS)
-      (fun i ↦ contDiff_one_of_forall_hasStrictFDerivAt (hN i)) (by simp [hS0])
+      (c₀ := 0) (y := 0) (contDiff_one_of_forall_hasStrictFDerivAt hS).contDiffAt
+      (fun i ↦ (contDiff_one_of_forall_hasStrictFDerivAt (hN i)).contDiffAt) (by simp [hS0])
       (by simpa [hS', hSD] using hDF) (by simpa [hS', hSD, hN0] using hspan)
       (by simp [hS', hSD, Int.toNat_eq_zero.2 hind])
   simp only [hS', hN'] at hreg

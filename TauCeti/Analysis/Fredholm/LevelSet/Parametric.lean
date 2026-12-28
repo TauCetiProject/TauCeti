@@ -562,14 +562,15 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl {f : E 
     by_contra fun hns ↦ hlN (hQN ⟨(x, l), h0⟩ (hUQ hxl) hns)⟩
 
 omit [CompleteSpace Λ] [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] in
-/-- **Local parametric transversality for finitely many variations.** Let `S` and `Nᵢ` be `Cⁿ` maps
-between Banach spaces, let `(x₀, c₀)` solve `S x + ∑ cᵢ Nᵢ x = y`, let the derivative `D` of
-`S + ∑ c₀ᵢ Nᵢ` at `x₀` be Fredholm with `n > max (index D, 0)`, and let the range of `D` and the
-vectors `Nᵢ x₀` together span `F`. Then for `c` outside a nowhere dense set, the derivative of
-`S + ∑ cᵢ Nᵢ` is onto at every solution `(x, c)` near `(x₀, c₀)`. -/
+/-- **Local parametric transversality for finitely many variations.** Let `S` and `Nᵢ` be maps
+between Banach spaces that are `Cⁿ` at `x₀`, let `(x₀, c₀)` solve `S x + ∑ cᵢ Nᵢ x = y`, let the
+derivative `D` of `S + ∑ c₀ᵢ Nᵢ` at `x₀` be Fredholm with `n > max (index D, 0)`, and let the range
+of `D` and the vectors `Nᵢ x₀` together span `F`. Then for `c` outside a nowhere dense set, the
+derivative of `S + ∑ cᵢ Nᵢ` is onto at every solution `(x, c)` near `(x₀, c₀)`. -/
 theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul {ι : Type*}
     [Fintype ι] {S : E → F} {N : ι → E → F} {n : ℕ} {x₀ : E} {c₀ : ι → ℝ} {y : F}
-    (hS : ContDiff ℝ n S) (hN : ∀ i, ContDiff ℝ n (N i)) (h₀ : S x₀ + ∑ i, c₀ i • N i x₀ = y)
+    (hS : ContDiffAt ℝ n S x₀) (hN : ∀ i, ContDiffAt ℝ n (N i) x₀)
+    (h₀ : S x₀ + ∑ i, c₀ i • N i x₀ = y)
     (hFred : (fderiv ℝ S x₀ + ∑ i, c₀ i • fderiv ℝ (N i) x₀).IsFredholm)
     (hspan : (fderiv ℝ S x₀ + ∑ i, c₀ i • fderiv ℝ (N i) x₀).range ⊔
       Submodule.span ℝ (range fun i ↦ N i x₀) = ⊤)
@@ -578,15 +579,25 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul {ι
       S x + ∑ i, c i • N i x = y → c ∉ Z →
         Surjective (fderiv ℝ S x + ∑ i, c i • fderiv ℝ (N i) x) := by
   have hn0 : (n : ℕ∞ω) ≠ 0 := by exact_mod_cast (Nat.zero_le _).trans_lt hn |>.ne'
-  have hf (x : E) (c : ι → ℝ) := (hS.hasStrictFDerivAt (x := x) hn0).add_sum_smul_snd c
-    fun i ↦ (hN i).hasStrictFDerivAt hn0
+  -- `S` and every `Nᵢ` stay `Cⁿ`, hence strictly differentiable, on a neighbourhood of `x₀`.
+  have hev : ∀ᶠ x in 𝓝 x₀, ContDiffAt ℝ n S x ∧ ∀ i, ContDiffAt ℝ n (N i) x :=
+    (hS.eventually (by simp)).and (Filter.eventually_all.2 fun i ↦ (hN i).eventually (by simp))
+  have hf {x : E} (hx : ContDiffAt ℝ n S x ∧ ∀ i, ContDiffAt ℝ n (N i) x) (c : ι → ℝ) :=
+    (hx.1.hasStrictFDerivAt_fderiv hn0).add_sum_smul_snd c
+      fun i ↦ (hx.2 i).hasStrictFDerivAt_fderiv hn0
+  have hcont : ContDiffAt ℝ n (fun q : E × (ι → ℝ) ↦ S q.1 + ∑ i, q.2 i • N i q.1) (x₀, c₀) :=
+    (hS.comp _ contDiffAt_fst).add (ContDiffAt.sum fun i _ ↦
+      ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp
+        (ContinuousLinearMap.snd ℝ E (ι → ℝ))).contDiff.contDiffAt.smul
+          ((hN i).comp _ contDiffAt_fst))
   obtain ⟨U, hU, Z, hZ, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl
-    (f := fun q : E × (ι → ℝ) ↦ S q.1 + ∑ i, q.2 i • N i q.1) (z := (x₀, c₀)) h₀
-    (hS.add_sum_smul_snd hN).contDiffAt (hf x₀ c₀).hasFDerivAt hFred
+    (f := fun q : E × (ι → ℝ) ↦ S q.1 + ∑ i, q.2 i • N i q.1) (z := (x₀, c₀)) h₀ hcont
+    (hf hev.self_of_nhds c₀).hasFDerivAt hFred
     (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]) hn
-  refine ⟨U, hU, Z, hZ, fun x c hxc h hc ↦ ?_⟩
-  have h' := hreg x c hxc h hc
-  rwa [(hf x c).hasFDerivAt.fderiv, ContinuousLinearMap.coprod_comp_inl] at h'
+  refine ⟨U ∩ Prod.fst ⁻¹' {x | ContDiffAt ℝ n S x ∧ ∀ i, ContDiffAt ℝ n (N i) x},
+    Filter.inter_mem hU (continuousAt_fst.preimage_mem_nhds hev), Z, hZ, fun x c hxc h hc ↦ ?_⟩
+  have h' := hreg x c hxc.1 h hc
+  rwa [(hf hxc.2 c).hasFDerivAt.fderiv, ContinuousLinearMap.coprod_comp_inl] at h'
 
 end Real
 

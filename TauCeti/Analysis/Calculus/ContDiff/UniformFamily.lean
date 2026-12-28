@@ -10,8 +10,8 @@ public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Operator.Equicontinuity
 import TauCeti.Topology.Algebra.Equicontinuity
 import TauCeti.Topology.MetricSpace.Equicontinuity
 import TauCeti.Topology.UniformSpace.Equicontinuity
@@ -87,8 +87,9 @@ theorem const (U : Set X) (s : Set V) (y₀ : Y) :
   continuousOn_fderiv := by
     simpa only [fderiv_fun_const, uncurry_def, Pi.zero_apply] using continuousOn_const
   exists_norm_fderiv_le := ⟨0, by simp⟩
-  uniformEquicontinuousOn_fderiv W hW := .of_forall fun _ _ ↦ by
-    simpa using refl_mem_uniformity hW
+  uniformEquicontinuousOn_fderiv := by
+    simpa only [fderiv_fun_const, Pi.zero_def] using
+      (uniformEquicontinuous_const (ι := U) (β := V) (0 : V →L[ℝ] Y)).uniformEquicontinuousOn s
 
 /-- For an open set `s` of fibre points, being uniformly `C¹` depends only on the values of the
 family on `U × s`. -/
@@ -220,36 +221,6 @@ theorem smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
   exact (hw'.smul ((hH.continuousOn_fderiv_of_isOpen hopen le_rfl).clm_comp
     continuousOn_const)).congr fun q hq ↦ ((hd q.1 hq.1 q.2 hq.2).const_smul (w q.1)).fderiv
 
-/-- Composing two bounded families of continuous linear maps, uniformly equicontinuous on a set,
-gives a family uniformly equicontinuous on that set. -/
-private theorem uniformEquicontinuousOn_comp {ι β : Type*} [UniformSpace β] {S : Set β}
-    {A : ι → β → V →L[ℝ] Y} {B : ι → β → V →L[ℝ] V} {K C : ℝ≥0}
-    (hA : UniformEquicontinuousOn A S) (hB : UniformEquicontinuousOn B S)
-    (hK : ∀ i, ∀ y ∈ S, ‖A i y‖ ≤ K) (hC : ∀ i, ∀ y ∈ S, ‖B i y‖ ≤ C) :
-    UniformEquicontinuousOn (fun i y ↦ (A i y).comp (B i y)) S := by
-  intro U hU
-  obtain ⟨ε, hε, hεU⟩ := Metric.mem_uniformity_dist.1 hU
-  have hη : 0 < ε / (2 * (C + K + 1)) := by positivity
-  filter_upwards [hA _ (dist_mem_uniformity hη), hB _ (dist_mem_uniformity hη),
-    mem_inf_of_right (mem_principal_self (S ×ˢ S))] with ⟨y, y'⟩ h₁ h₂ hS i
-  refine hεU ?_
-  have e₁ := (h₁ i).le
-  have e₂ := (h₂ i).le
-  dsimp only at e₁ e₂ ⊢
-  rw [dist_eq_norm] at e₁ e₂ ⊢
-  -- The composite varies by the variation of each factor times a bound on the other.
-  have hid : (A i y).comp (B i y) - (A i y').comp (B i y') =
-      (A i y - A i y').comp (B i y) + (A i y').comp (B i y - B i y') := by ext v; simp
-  rw [hid]
-  calc _ ≤ _ := norm_add_le_of_le (ContinuousLinearMap.opNorm_comp_le _ _)
-        (ContinuousLinearMap.opNorm_comp_le _ _)
-    _ ≤ ε / (2 * (C + K + 1)) * C + K * (ε / (2 * (C + K + 1))) := by
-        gcongr
-        · exact hC i y hS.1
-        · exact hK i y' hS.2
-    _ ≤ ε / 2 := div_mul_add_mul_div_le_half hε.le (by positivity) (by linarith)
-    _ < ε := half_lt_self hε
-
 /-- **Extension by a cutoff in the fibre.** If `H` is uniformly `C¹` on `s` and `κ` is a compactly
 supported `C¹` map with values in `s`, then `(z, y) ↦ H z (κ y)` is uniformly `C¹` on the whole
 fibre. -/
@@ -287,7 +258,7 @@ theorem comp_right (h : IsUniformlyC1On U s H) {κ : V → V} (hκ : ContDiff �
   · rw [(hd z hz y).fderiv, NNReal.coe_mul]
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
       (mul_le_mul (hK z hz _ (hκs y)) (hC' y) (norm_nonneg _) K.coe_nonneg)
-  · exact (uniformEquicontinuousOn_comp hA hB (fun z y _ ↦ hK z z.property _ (hκs y))
+  · exact (hA.clm_comp hB (fun z y _ ↦ hK z z.property _ (hκs y))
       fun _ y _ ↦ hC' y).congr fun z y _ ↦ (hd z z.property y).fderiv.symm
 
 end IsUniformlyC1On
