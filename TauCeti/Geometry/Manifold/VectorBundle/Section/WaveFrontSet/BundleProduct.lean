@@ -29,6 +29,11 @@ point** (`TauCeti.BundleDistribution.NoOppositeCovectors`). Then they have a pro
 (Hörmander I, Theorem 8.2.10) for distributional sections of vector bundles. The scalar case is
 `TauCeti.BundleDistribution.product`.
 
+The values of `S` and `T` may be real or complex, or more generally in a field `𝕜` between `ℝ` and
+`ℂ` (`TauCeti.BundleDistribution I M F V 𝕜`); the bundles `V` and `W` are real. The product does not
+depend on the choice of `𝕜` (`TauCeti.BundleDistribution.bundleProduct_algebraMap_postcomp`), and
+commutes with complex conjugation (`TauCeti.BundleDistribution.bundleProduct_conj_postcomp`).
+
 The product is characterized by contraction with tensor products of covector fields. Smooth
 sections `α` of `V* = Hom(V, ℝ)` and `β` of `W*` give the covector field `α ⊗ β` of `V ⊗ W`,
 `v ⊗ w ↦ α v * β w` (`TauCeti.bundleTensorCovector`, smooth by
@@ -96,7 +101,12 @@ since contractions do not enlarge wave front sets.
   a covector field `γ` of `V ⊗ W`, expanded in a pair of cut-off frames.
 * `TauCeti.BundleDistribution.ofSection_bundleProduct`,
   `TauCeti.BundleDistribution.bundleProduct_ofSection`: the products with a smooth section `u` are
-  `u ⊗ T` and `S ⊗ u`.
+  `u ⊗ T` and `S ⊗ u`, with
+  `TauCeti.BundleDistribution.algebraMap_postcomp_ofSection_bundleProduct` and
+  `TauCeti.BundleDistribution.bundleProduct_algebraMap_postcomp_ofSection` for values in `𝕜`.
+* `TauCeti.BundleDistribution.bundleProduct_algebraMap_postcomp`,
+  `TauCeti.BundleDistribution.bundleProduct_conj_postcomp`: the product does not depend on the field
+  of values, and commutes with complex conjugation.
 
 ## References
 
@@ -173,7 +183,8 @@ namespace BundleDistribution
 
 open BundleTest
 
-variable {S : BundleDistribution I M F V} {T : BundleDistribution I M F' W}
+variable {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  {S : BundleDistribution I M F V 𝕜} {T : BundleDistribution I M F' W 𝕜}
 
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
@@ -198,7 +209,7 @@ variable [MeasurableSpace E] [BorelSpace E] (h : NoOppositeCovectors S T)
 /-- The product over the domain of a pair `(d, d')` of cut-off frames of `V` and `W`:
 `∑ᵢⱼ (⟨S, εⁱ⟩ ⟨T, φʲ⟩) eᵢ ⊗ fⱼ`, for the cut-off frames `eᵢ`, `fⱼ` and dual frames `εⁱ`, `φʲ`. -/
 private def localProduct (d : FrameCutoff I F V × FrameCutoff I F' W) :
-    BundleDistribution I M (ProjectiveTensor ℝ F F') (fun x ↦ V x ⊗[ℝ] W x) :=
+    BundleDistribution I M (ProjectiveTensor ℝ F F') (fun x ↦ V x ⊗[ℝ] W x) 𝕜 :=
   ∑ i, ∑ j, mapCLM (contMDiff_toSpanSingletonSection
       (ContMDiffSection.tmul (d.1.frame i) (d.2.frame j)))
     ((mapCLM (d.1.contMDiff_dualFrame i) S).product (mapCLM (d.2.contMDiff_dualFrame j) T)
@@ -402,7 +413,7 @@ contraction with the tensor product `ε ⊗ φ` of smooth covector fields of `V`
 `∑ᵢⱼ (⟨S, εⁱ⟩ ⟨T, φʲ⟩) eᵢ ⊗ fⱼ` for local frames `eᵢ` of `V` and `fⱼ` of `W` with dual frames
 `εⁱ` and `φʲ`. -/
 def bundleProduct :
-    BundleDistribution I M (ProjectiveTensor ℝ F F') (fun x ↦ V x ⊗[ℝ] W x) :=
+    BundleDistribution I M (ProjectiveTensor ℝ F F') (fun x ↦ V x ⊗[ℝ] W x) 𝕜 :=
   BundleTest.glue (iSup_frameSet I F V F' W) (localProduct_compatible h)
 
 /-- **The product contracted with a tensor product of covector fields.** For smooth covector fields
@@ -428,7 +439,7 @@ theorem mapCLM_bundleTensorCovector_bundleProduct {α : ∀ x, V x →L[ℝ] Tri
 when, for all smooth covector fields `α` of `V` and `β` of `W`, its contraction with `α ⊗ β` is the
 product of the contractions `⟨S, α⟩` and `⟨T, β⟩`. -/
 theorem eq_bundleProduct_iff
-    {R : BundleDistribution I M (ProjectiveTensor ℝ F F') (fun x ↦ V x ⊗[ℝ] W x)} :
+    {R : BundleDistribution I M (ProjectiveTensor ℝ F F') (fun x ↦ V x ⊗[ℝ] W x) 𝕜} :
     R = S.bundleProduct T h ↔ ∀ (α : ∀ x, V x →L[ℝ] Trivial M ℝ x)
       (β : ∀ x, W x →L[ℝ] Trivial M ℝ x)
       (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
@@ -511,7 +522,7 @@ theorem smulLeftDualCLM_mapCLM_bundleProduct (d : FrameCutoff I F V × FrameCuto
 
 omit h in
 /-- The product is additive in the first factor. -/
-theorem bundleProduct_add_left {S' : BundleDistribution I M F V} (h : NoOppositeCovectors S T)
+theorem bundleProduct_add_left {S' : BundleDistribution I M F V 𝕜} (h : NoOppositeCovectors S T)
     (h' : NoOppositeCovectors S' T) :
     (S + S').bundleProduct T (h.add_left h') = S.bundleProduct T h + S'.bundleProduct T h' := by
   refine ((eq_bundleProduct_iff _).2 fun α β hα hβ ↦ ?_).symm
@@ -521,7 +532,7 @@ theorem bundleProduct_add_left {S' : BundleDistribution I M F V} (h : NoOpposite
 
 omit h in
 /-- The product is additive in the second factor. -/
-theorem bundleProduct_add_right {T' : BundleDistribution I M F' W} (h : NoOppositeCovectors S T)
+theorem bundleProduct_add_right {T' : BundleDistribution I M F' W 𝕜} (h : NoOppositeCovectors S T)
     (h' : NoOppositeCovectors S T') :
     S.bundleProduct (T + T') (h.add_right h') = S.bundleProduct T h + S.bundleProduct T' h' := by
   refine ((eq_bundleProduct_iff _).2 fun α β hα hβ ↦ ?_).symm
@@ -530,23 +541,23 @@ theorem bundleProduct_add_right {T' : BundleDistribution I M F' W} (h : NoOpposi
     product_add_right (h.mapCLM_mapCLM hα hβ) (h'.mapCLM_mapCLM hα hβ)]
 
 /-- The product is homogeneous in the first factor. -/
-theorem bundleProduct_smul_left (a : ℝ) :
+theorem bundleProduct_smul_left (a : 𝕜) :
     (a • S).bundleProduct T (h.smul_left a) = a • S.bundleProduct T h := by
   refine ((eq_bundleProduct_iff _).2 fun α β hα hβ ↦ ?_).symm
-  rw [map_smul, mapCLM_bundleTensorCovector_bundleProduct,
-    product_congr (map_smul (mapCLM hα) a S) rfl, product_smul_left a (h.mapCLM_mapCLM hα hβ)]
+  rw [mapCLM_smul, mapCLM_bundleTensorCovector_bundleProduct,
+    product_congr (mapCLM_smul hα a S) rfl, product_smul_left a (h.mapCLM_mapCLM hα hβ)]
 
 /-- The product is homogeneous in the second factor. -/
-theorem bundleProduct_smul_right (a : ℝ) :
+theorem bundleProduct_smul_right (a : 𝕜) :
     S.bundleProduct (a • T) (h.smul_right a) = a • S.bundleProduct T h := by
   refine ((eq_bundleProduct_iff _).2 fun α β hα hβ ↦ ?_).symm
-  rw [map_smul, mapCLM_bundleTensorCovector_bundleProduct,
-    product_congr rfl (map_smul (mapCLM hβ) a T), product_smul_right a (h.mapCLM_mapCLM hα hβ)]
+  rw [mapCLM_smul, mapCLM_bundleTensorCovector_bundleProduct,
+    product_congr rfl (mapCLM_smul hβ a T), product_smul_right a (h.mapCLM_mapCLM hα hβ)]
 
 omit h in
 /-- The product with zero on the left vanishes. -/
 @[simp]
-theorem bundleProduct_zero_left (h : NoOppositeCovectors (0 : BundleDistribution I M F V) T) :
+theorem bundleProduct_zero_left (h : NoOppositeCovectors (0 : BundleDistribution I M F V 𝕜) T) :
     bundleProduct 0 T h = 0 := by
   refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
   rw [map_zero, product_congr (map_zero (mapCLM hα)) rfl, product_zero_left]
@@ -554,14 +565,14 @@ theorem bundleProduct_zero_left (h : NoOppositeCovectors (0 : BundleDistribution
 omit h in
 /-- The product with zero on the right vanishes. -/
 @[simp]
-theorem bundleProduct_zero_right (h : NoOppositeCovectors S (0 : BundleDistribution I M F' W)) :
+theorem bundleProduct_zero_right (h : NoOppositeCovectors S (0 : BundleDistribution I M F' W 𝕜)) :
     S.bundleProduct 0 h = 0 := by
   refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
   rw [map_zero, product_congr rfl (map_zero (mapCLM hβ)), product_zero_right]
 
 omit h in
 /-- The product is additive over finite sums in the first factor. -/
-theorem bundleProduct_sum_left {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution I M F V)
+theorem bundleProduct_sum_left {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution I M F V 𝕜)
     (h : ∀ i, NoOppositeCovectors (S i) T) :
     (∑ i ∈ s, S i).bundleProduct T (NoOppositeCovectors.sum_left s h) =
       ∑ i ∈ s, (S i).bundleProduct T (h i) := by
@@ -574,7 +585,7 @@ theorem bundleProduct_sum_left {ι : Type*} (s : Finset ι) (S : ι → BundleDi
 
 omit h in
 /-- The product is additive over finite sums in the second factor. -/
-theorem bundleProduct_sum_right {ι : Type*} (s : Finset ι) (T : ι → BundleDistribution I M F' W)
+theorem bundleProduct_sum_right {ι : Type*} (s : Finset ι) (T : ι → BundleDistribution I M F' W 𝕜)
     (h : ∀ i, NoOppositeCovectors S (T i)) :
     S.bundleProduct (∑ i ∈ s, T i) (NoOppositeCovectors.sum_right s h) =
       ∑ i ∈ s, S.bundleProduct (T i) (h i) := by
@@ -584,6 +595,36 @@ theorem bundleProduct_sum_right {ι : Type*} (s : Finset ι) (T : ι → BundleD
   | insert a s ha ih =>
     simp only [Finset.sum_insert ha]
     rw [bundleProduct_add_right (h a) (NoOppositeCovectors.sum_right s h), ih]
+
+/-! ### Extension of the values and conjugation -/
+
+/-- **The product does not depend on the field of values**: the product of `S` and `T`, read as a
+complex-valued distributional section, is the product of `S` and `T` read as complex-valued
+distributional sections. -/
+theorem bundleProduct_algebraMap_postcomp :
+    bundleProduct (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ S)
+        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T)
+        (noOppositeCovectors_algebraMap_postcomp_iff.2 h) =
+      ((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _
+        (S.bundleProduct T h) := by
+  refine ((eq_bundleProduct_iff _).2 fun α β hα hβ ↦ ?_).symm
+  rw [mapCLM_postcomp, mapCLM_bundleTensorCovector_bundleProduct,
+    product_congr (mapCLM_postcomp hα _ S) (mapCLM_postcomp hβ _ T),
+    product_algebraMap_postcomp (h.mapCLM_mapCLM hα hβ)]
+
+omit h in
+/-- **The product commutes with complex conjugation.** -/
+theorem bundleProduct_conj_postcomp {S : BundleDistribution I M F V ℂ}
+    {T : BundleDistribution I M F' W ℂ} (h : NoOppositeCovectors S T) :
+    bundleProduct (Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ S)
+        (Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T)
+        (noOppositeCovectors_conj_postcomp_iff.2 h) =
+      Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _
+        (S.bundleProduct T h) := by
+  refine ((eq_bundleProduct_iff _).2 fun α β hα hβ ↦ ?_).symm
+  rw [mapCLM_postcomp, mapCLM_bundleTensorCovector_bundleProduct,
+    product_congr (mapCLM_postcomp hα _ S) (mapCLM_postcomp hβ _ T),
+    product_conj_postcomp (h.mapCLM_mapCLM hα hβ)]
 
 /-! ### The wave front set of the product -/
 
@@ -649,48 +690,109 @@ theorem waveFrontSet_bundleProduct_subset_productCone {Γ₁ Γ₂ : Set (Cotang
 
 section OfSection
 
+/-- Let `R` be a distributional section of `V` whose contractions multiply scalar distributions as
+those of a smooth section `u` do, that is, `u` read with values in `𝕜`. Then its product with a
+distributional section `T` of `W` is `u ⊗ T`. -/
+private theorem bundleProduct_eq_mapCLM_of_mapCLM_product_eq (u : Cₛ^∞⟮I; F, V⟯)
+    {R : BundleDistribution I M F V 𝕜}
+    (hR : ∀ {α : ∀ x, V x →L[ℝ] Trivial M ℝ x} (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+        (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (α x)))
+      {T' : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜} (h' : NoOppositeCovectors (mapCLM hα R) T'),
+      (mapCLM hα R).product T' h' = BundleTest.smulLeftDualCLM (contractSection hα u) T')
+    (h : NoOppositeCovectors R T) :
+    R.bundleProduct T h =
+      mapCLM ((contMDiff_bundleTmul (IB := I) (n := ∞) (E₁ := V) (E₂ := W)).clm_bundle_apply
+        u.contMDiff) T := by
+  refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
+  rw [hR hα, mapCLM_comp, mapCLM_eq_smulLeftDualCLM _ (contractSection hα u) hβ fun x ↦ ?_]
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  simp [bundleTmul_apply]
+
+/-- Let `R` be a distributional section of `W` whose contractions multiply scalar distributions as
+those of a smooth section `u` do, that is, `u` read with values in `𝕜`. Then the product of a
+distributional section `S` of `V` with it is `S ⊗ u`. -/
+private theorem bundleProduct_eq_mapCLM_of_product_mapCLM_eq (u : Cₛ^∞⟮I; F', W⟯)
+    {R : BundleDistribution I M F' W 𝕜}
+    (hR : ∀ {β : ∀ x, W x →L[ℝ] Trivial M ℝ x} (hβ : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] ℝ)) ∞
+        (fun x ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] Trivial M ℝ x) x (β x)))
+      {S' : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜} (h' : NoOppositeCovectors S' (mapCLM hβ R)),
+      S'.product (mapCLM hβ R) h' = BundleTest.smulLeftDualCLM (contractSection hβ u) S')
+    (h : NoOppositeCovectors S R) :
+    S.bundleProduct R h = mapCLM (contMDiff_bundleTmulRight (V := V) u.contMDiff) S := by
+  refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
+  rw [hR hβ, mapCLM_comp, mapCLM_eq_smulLeftDualCLM _ (contractSection hβ u) hα fun x ↦ ?_]
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp [mul_comm]
+
 variable [SigmaCompactSpace M]
 
+omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- The contraction of a smooth section `u`, viewed as a distributional section, with a smooth
+covector field `α` is the smooth function `α (u)`. -/
+private theorem mapCLM_ofSection_eq_ofSection_contractSection (u : Cₛ^∞⟮I; F, V⟯)
+    {α : ∀ x, V x →L[ℝ] Trivial M ℝ x}
+    (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (α x))) :
+    mapCLM hα (ofSection I F u) = ofSection I ℝ (W := Trivial M ℝ) (contractSection hα u) :=
+  (mapCLM_ofSection hα (u.contMDiff.continuous.locallyIntegrableSection I)).trans
+    (congrArg _ (funext fun x ↦ (contractSection_apply hα u x).symm))
+
 /-- **The product with a smooth section.** The product of a smooth section `u` of `V`, viewed as a
-distributional section, with a distributional section `T` of `W` is `u ⊗ T`, the image of `T`
-under the bundle map `w ↦ u x ⊗ w`. -/
+distributional section, with a real distributional section `T` of `W` is `u ⊗ T`, the image of `T`
+under the bundle map `w ↦ u x ⊗ w`. For values in a larger field, see
+`TauCeti.BundleDistribution.algebraMap_postcomp_ofSection_bundleProduct`. -/
 @[simp]
 theorem ofSection_bundleProduct (u : Cₛ^∞⟮I; F, V⟯) (T : BundleDistribution I M F' W)
     (h : NoOppositeCovectors (ofSection I F u) T) :
     (ofSection I F u).bundleProduct T h =
       mapCLM ((contMDiff_bundleTmul (IB := I) (n := ∞) (E₁ := V) (E₂ := W)).clm_bundle_apply
-        u.contMDiff) T := by
-  refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
-  have hαu : ofSection I ℝ (W := Trivial M ℝ) (fun x ↦ α x (u x)) =
-      ofSection I ℝ (W := Trivial M ℝ) (contractSection hα u) :=
-    congrArg _ (funext fun x ↦ (contractSection_apply hα u x).symm)
-  rw [mapCLM_comp, mapCLM_eq_sum_smulLeftDualCLM _ (Finset.univ : Finset Unit)
-      (fun _ ↦ contractSection hα u) (fun _ ↦ hβ) fun x ↦ ?_,
-    product_congr ((mapCLM_ofSection hα
-      (u.contMDiff.continuous.locallyIntegrableSection I)).trans hαu) rfl, ofSection_product]
-  · simp
-  · refine ContinuousLinearMap.ext fun w ↦ ?_
-    simp [bundleTmul_apply]
+        u.contMDiff) T :=
+  bundleProduct_eq_mapCLM_of_mapCLM_product_eq u (fun hα T' h' ↦ by
+    rw [product_congr (mapCLM_ofSection_eq_ofSection_contractSection u hα) rfl,
+      ofSection_product]) h
 
-/-- **The product with a smooth section, on the right.** The product of a distributional section
-`S` of `V` with a smooth section `u` of `W`, viewed as a distributional section, is `S ⊗ u`, the
-image of `S` under the bundle map `v ↦ v ⊗ u x`. -/
+/-- **The product with a smooth section, on the right.** The product of a real distributional
+section `S` of `V` with a smooth section `u` of `W`, viewed as a distributional section, is `S ⊗ u`,
+the image of `S` under the bundle map `v ↦ v ⊗ u x`. For values in a larger field, see
+`TauCeti.BundleDistribution.bundleProduct_algebraMap_postcomp_ofSection`. -/
 @[simp]
 theorem bundleProduct_ofSection (S : BundleDistribution I M F V) (u : Cₛ^∞⟮I; F', W⟯)
     (h : NoOppositeCovectors S (ofSection I F' u)) :
     S.bundleProduct (ofSection I F' u) h =
-      mapCLM (contMDiff_bundleTmulRight (V := V) u.contMDiff) S := by
-  refine ((eq_bundleProduct_iff h).2 fun α β hα hβ ↦ ?_).symm
-  have hβu : ofSection I ℝ (W := Trivial M ℝ) (fun x ↦ β x (u x)) =
-      ofSection I ℝ (W := Trivial M ℝ) (contractSection hβ u) :=
-    congrArg _ (funext fun x ↦ (contractSection_apply hβ u x).symm)
-  rw [mapCLM_comp, mapCLM_eq_sum_smulLeftDualCLM _ (Finset.univ : Finset Unit)
-      (fun _ ↦ contractSection hβ u) (fun _ ↦ hα) fun x ↦ ?_,
-    product_congr rfl ((mapCLM_ofSection hβ
-      (u.contMDiff.continuous.locallyIntegrableSection I)).trans hβu), product_ofSection]
-  · simp
-  · refine ContinuousLinearMap.ext fun v ↦ ?_
-    simp [mul_comm]
+      mapCLM (contMDiff_bundleTmulRight (V := V) u.contMDiff) S :=
+  bundleProduct_eq_mapCLM_of_product_mapCLM_eq u (fun hβ S' h' ↦ by
+    rw [product_congr rfl (mapCLM_ofSection_eq_ofSection_contractSection u hβ),
+      product_ofSection]) h
+
+/-- **The product with a smooth section, for values in `𝕜`.** The product of a smooth section `u` of
+`V`, viewed as a distributional section with values in `𝕜`, with a distributional section `T` of `W`
+with values in `𝕜`, for instance a complex-valued one, is `u ⊗ T`. -/
+theorem algebraMap_postcomp_ofSection_bundleProduct (u : Cₛ^∞⟮I; F, V⟯)
+    (h : NoOppositeCovectors (((algebraMapCLM ℝ 𝕜).restrictScalars ℝ).postcompCompactConvergenceCLM
+      _ (ofSection I F u)) T) :
+    bundleProduct (((algebraMapCLM ℝ 𝕜).restrictScalars ℝ).postcompCompactConvergenceCLM
+      _ (ofSection I F u)) T h =
+      mapCLM ((contMDiff_bundleTmul (IB := I) (n := ∞) (E₁ := V) (E₂ := W)).clm_bundle_apply
+        u.contMDiff) T :=
+  bundleProduct_eq_mapCLM_of_mapCLM_product_eq u (fun hα T' h' ↦ by
+    rw [product_congr ((mapCLM_postcomp hα _ _).trans (congrArg _
+      (mapCLM_ofSection_eq_ofSection_contractSection u hα))) rfl,
+      algebraMap_postcomp_ofSection_product]) h
+
+/-- **The product with a smooth section, on the right, for values in `𝕜`.** The product of a
+distributional section `S` of `V` with values in `𝕜` with a smooth section `u` of `W`, viewed as a
+distributional section with values in `𝕜`, is `S ⊗ u`. -/
+theorem bundleProduct_algebraMap_postcomp_ofSection (u : Cₛ^∞⟮I; F', W⟯)
+    (h : NoOppositeCovectors S
+      (((algebraMapCLM ℝ 𝕜).restrictScalars ℝ).postcompCompactConvergenceCLM
+        _ (ofSection I F' u))) :
+    S.bundleProduct (((algebraMapCLM ℝ 𝕜).restrictScalars ℝ).postcompCompactConvergenceCLM
+      _ (ofSection I F' u)) h =
+      mapCLM (contMDiff_bundleTmulRight (V := V) u.contMDiff) S :=
+  bundleProduct_eq_mapCLM_of_product_mapCLM_eq u (fun hβ S' h' ↦ by
+    rw [product_congr rfl ((mapCLM_postcomp hβ _ _).trans (congrArg _
+      (mapCLM_ofSection_eq_ofSection_contractSection u hβ))),
+      product_algebraMap_postcomp_ofSection]) h
 
 end OfSection
 

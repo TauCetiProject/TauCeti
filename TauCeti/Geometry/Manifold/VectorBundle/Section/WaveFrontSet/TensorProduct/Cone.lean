@@ -283,12 +283,13 @@ end Chart
 
 variable [T2Space M] [T2Space N] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E']
   [BorelSpace E']
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-- **The wave front set of a tensor product in a fixed cone** (Hörmander I, Theorem 8.2.9). If
 `WF(S) ⊆ Γ₁` and `WF(T) ⊆ Γ₂`, then the wave front set of the tensor product `S ⊗ T` of scalar
 distributions lies in the cone `tensorCone Γ₁ Γ₂`, which does not depend on `S` and `T`. -/
-theorem waveFrontSet_tensorProduct_subset_tensorCone {S : BundleDistribution I M ℝ (Trivial M ℝ)}
-    {T : BundleDistribution J N ℝ (Trivial N ℝ)} (hS : BundleTest.waveFrontSet I S ⊆ Γ₁)
+theorem waveFrontSet_tensorProduct_subset_tensorCone {S : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜}
+    {T : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜} (hS : BundleTest.waveFrontSet I S ⊆ Γ₁)
     (hT : BundleTest.waveFrontSet J T ⊆ Γ₂) :
     BundleTest.waveFrontSet (I.prodWithLp J) (S.tensorProduct T) ⊆ tensorCone Γ₁ Γ₂ := by
   rintro ⟨q, ζ⟩ hp
