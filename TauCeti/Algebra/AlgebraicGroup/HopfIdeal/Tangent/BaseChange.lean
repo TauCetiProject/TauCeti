@@ -41,6 +41,8 @@ cotangent space of the subgroup is finite projective.
 * `CommHopfAlgCat.cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff`:
   along an injective map `k → K`, the extension `1 ⊗ x` lies in the Lie algebra of `J_K` exactly
   when `x` lies in the Lie algebra of `J`.
+* `TauCeti.HopfIdeal.mapValue_mem_lieSubalgebra_iff`: tangency of a coefficient-valued tangent
+  vector to a closed subgroup can be tested after an injective map of coefficients.
 * `TauCeti.HopfIdeal.toSubmodule_lieSubalgebra_eq_span_mapValue`: the coefficient-valued tangent
   vectors of a closed subgroup with finite projective cotangent space are spanned by the
   coefficient extensions of its tangent vectors.
@@ -135,6 +137,19 @@ namespace TauCeti.HopfIdeal
 
 variable {R : Type*} {H : Type*} {B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing B] [Algebra R B]
+
+/-- **Tangency to a closed subgroup descends along injective coefficient maps** `φ : B → C`: a
+`B`-valued tangent vector belongs to the Lie algebra of the subgroup exactly when its image with
+values in `C` does. -/
+theorem mapValue_mem_lieSubalgebra_iff (J : HopfIdeal R H) {C : Type*} [CommRing C] [Algebra R C]
+    {φ : B →ₐ[R] C} (hφ : Function.Injective φ)
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    Derivation.mapValue φ d ∈ J.lieSubalgebra (B := C) ↔ d ∈ J.lieSubalgebra (B := B) := by
+  rw [mem_lieSubalgebra_iff, mem_lieSubalgebra_iff]
+  refine forall₂_congr fun x _ ↦ ?_
+  rw [← map_eq_zero_iff _ (Bialgebra.CounitAlgebra.algEquivSelf R H C).injective,
+    Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, map_eq_zero_iff φ hφ,
+    map_eq_zero_iff _ (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective]
 
 /-- **Coefficient-valued tangent vectors of a closed subgroup are scalar extensions.** Let `J` be
 a Hopf ideal of `H` whose quotient has a finite projective cotangent space, for instance any Hopf

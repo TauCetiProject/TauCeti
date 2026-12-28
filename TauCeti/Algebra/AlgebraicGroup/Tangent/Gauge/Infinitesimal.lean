@@ -93,6 +93,7 @@ action of the loop group on the affine Kac–Moody algebra.
   first-order part `C` of `A + ε C` by `-∇_ad x`.
 * `Derivation.dualNumberPoint_mem_pointGaugeStabilizer_iff`: `1 + ε x` fixes `A` exactly when
   `∇_ad x = 0`.
+* `Derivation.mapValue_adConnection`: the adjoint connection is natural in the coefficient algebra.
 * `Derivation.adConnection_pointGauge_adDerivation`: gauge covariance of the adjoint connection.
 * `Derivation.tangentDeriv_adDerivation`: `(Ad g x)′ = Ad g x′ + [dlog g, Ad g x]`.
 
@@ -318,6 +319,15 @@ theorem adConnection_apply (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)
 theorem adConnection_zero : D.adConnection (H := H) 0 = D.tangentDeriv := by
   ext x : 1
   simp [adConnection_apply]
+
+/-- **Naturality of the adjoint connection** in the coefficient algebra, along an algebra map
+`f : B → C` intertwining the derivations `D` of `B` and `D'` of `C`. -/
+theorem mapValue_adConnection {C : Type*} [CommRing C] [Algebra R C] (f : B →ₐ[R] C)
+    (D' : Derivation R C C) (hf : ∀ b, D' (f b) = f (D b))
+    (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    mapValue f (D.adConnection A x) = D'.adConnection (mapValue f A) (mapValue f x) := by
+  rw [adConnection_apply, adConnection_apply, map_add, D.mapValue_tangentDeriv f D' hf,
+    mapValue_lie]
 
 /-- For a commutative group the bracket vanishes, so the adjoint connection of every connection
 is the derivative of tangent vectors. -/

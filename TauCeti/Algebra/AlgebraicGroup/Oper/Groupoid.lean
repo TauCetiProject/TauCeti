@@ -41,6 +41,7 @@ isomorphism classes are the tuples of coordinates (`IsSl2Triple.operClassEquiv`)
 
 * `Derivation.OperGroupoid D e`: the groupoid of opers on the trivial torsor.
 * `Derivation.OperGroupoid.homEquiv`: its arrows as elements of `T(B) N(B)`.
+* `Derivation.OperGroupoid.toGaugeGroupoid`: the functor sending an oper to its connection.
 * `Derivation.OperGroupoid.map`: base change along an algebra map intertwining the derivations.
 * `IsSl2Triple.operOfCoordsEquivalence`: the equivalence with the discrete category of coordinates.
 * `IsSl2Triple.operClassEquiv`: the bijection from isomorphism classes of opers to coordinates.
@@ -225,6 +226,35 @@ theorem isIsomorphic_objEquiv_iff :
       ∃ g ∈ π.operGaugeGroup b B, D.pointGauge g A = A' :=
   Groupoid.isIsomorphic_iff_nonempty_hom.trans <| homEquiv.nonempty_congr.trans nonempty_subtype
 
+variable (D e) in
+/-- **The connection of an oper**, as a functor from the groupoid of opers to the gauge groupoid. It
+is the inclusion into the isomonodromy groupoid of opers followed by its comparison functor. -/
+noncomputable def toGaugeGroupoid : D.OperGroupoid e ⥤ D.GaugeGroupoid H :=
+  wideSubcategoryInclusion (operGauge D e) ⋙ IsomonodromyGroupoid.toGaugeGroupoid D Subtype.val
+
+/-- The functor sends an oper to its connection. -/
+@[simp]
+theorem toGaugeGroupoid_obj_objEquiv
+    (A : {A : Derivation R H (Bialgebra.CounitAlgebra R H B) // IsOper e A}) :
+    (toGaugeGroupoid D e).obj (objEquiv D e A) = GaugeGroupoid.objEquiv D A.val :=
+  IsomonodromyGroupoid.toGaugeGroupoid_obj_objEquiv A
+
+/-- The connection of the oper underlying `a`. -/
+@[simp]
+theorem objEquiv_symm_toGaugeGroupoid_obj (a : D.OperGroupoid e) :
+    (GaugeGroupoid.objEquiv D).symm ((toGaugeGroupoid D e).obj a) =
+      ((objEquiv D e).symm a).val :=
+  IsomonodromyGroupoid.objEquiv_symm_toGaugeGroupoid_obj a.obj
+
+/-- The functor does not change the gauge transformations. -/
+@[simp]
+theorem gauge_toGaugeGroupoid_map {a b' : D.OperGroupoid e} (f : a ⟶ b') :
+    GaugeGroupoid.gauge ((toGaugeGroupoid D e).map f) = gauge f :=
+  IsomonodromyGroupoid.gauge_toGaugeGroupoid_map f.hom
+
+instance : (toGaugeGroupoid D e).Faithful where
+  map_injective h := hom_ext <| by simpa using congrArg GaugeGroupoid.gauge h
+
 section Map
 
 variable {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C) {D' : Derivation R C C}
@@ -250,6 +280,13 @@ theorem map_comp_inclusion :
       wideSubcategoryInclusion (operGauge D e) ⋙ IsomonodromyGroupoid.map φ hφ
         (fun A ↦ ⟨Derivation.mapValue φ A.val, A.property.mapValue φ⟩) fun _ ↦ rfl :=
   (rfl)
+
+/-- The connection of an oper commutes with base change. -/
+theorem map_comp_toGaugeGroupoid :
+    map φ hφ ⋙ toGaugeGroupoid D' e = toGaugeGroupoid D e ⋙ GaugeGroupoid.map φ D' hφ :=
+  (congrArg (· ⋙ IsomonodromyGroupoid.toGaugeGroupoid D' Subtype.val)
+    (map_comp_inclusion φ hφ)).trans <| congrArg (wideSubcategoryInclusion (operGauge D e) ⋙ ·)
+      (IsomonodromyGroupoid.map_comp_toGaugeGroupoid _ _ _ _)
 
 @[simp]
 theorem map_obj_objEquiv

@@ -30,6 +30,8 @@ which extend over the additional part of the divisor.
 * `CategoryTheory.Limits.CategoricalPullback.essImage_mapBase_iff`: its essential image.
 * `CategoryTheory.Limits.CategoricalPullback.isEquivalence_mapBase`: it is an equivalence for `H`
   fully faithful.
+* `CategoryTheory.Limits.CategoricalPullback.mapBaseEquivalence`: this equivalence, whose
+  inverse `CategoryTheory.Limits.CategoricalPullback.liftBase` keeps both components.
 
 ## References
 
@@ -142,5 +144,76 @@ instance essSurj_mapBase [H.Full] [H.ReflectsIsomorphisms] : (mapBase F G H).Ess
 
 /-- Changing the base along a fully faithful functor is an equivalence. -/
 instance isEquivalence_mapBase [H.Full] [H.Faithful] : (mapBase F G H).IsEquivalence where
+
+/-- For a fully faithful functor `H`, the functor `(F ⋙ H) ⊡ (G ⋙ H) ⥤ F ⊡ G` which keeps both
+components of an object and lifts its structural isomorphism along `H`. It is the inverse of the
+equivalence `CategoricalPullback.mapBaseEquivalence`. -/
+-- As for `mapBase`, the projections must reduce in the types of the lemmas below.
+@[expose]
+noncomputable def liftBase [H.Full] [H.Faithful] : (F ⋙ H) ⊡ (G ⋙ H) ⥤ F ⊡ G where
+  obj y := ⟨y.fst, y.snd, H.preimageIso y.iso⟩
+  map f := ⟨f.fst, f.snd, H.map_injective (by simpa using f.w)⟩
+
+section LiftBase
+
+variable [H.Full] [H.Faithful]
+
+@[simp]
+theorem liftBase_obj_fst (y : (F ⋙ H) ⊡ (G ⋙ H)) : ((liftBase F G H).obj y).fst = y.fst :=
+  (rfl)
+
+@[simp]
+theorem liftBase_obj_snd (y : (F ⋙ H) ⊡ (G ⋙ H)) : ((liftBase F G H).obj y).snd = y.snd :=
+  (rfl)
+
+/-- The structural isomorphism after lifting the base is the preimage under `H`. -/
+@[simp]
+theorem liftBase_obj_iso (y : (F ⋙ H) ⊡ (G ⋙ H)) :
+    ((liftBase F G H).obj y).iso = H.preimageIso y.iso :=
+  (rfl)
+
+@[simp]
+theorem liftBase_map_fst {y z : (F ⋙ H) ⊡ (G ⋙ H)} (f : y ⟶ z) :
+    ((liftBase F G H).map f).fst = f.fst :=
+  (rfl)
+
+@[simp]
+theorem liftBase_map_snd {y z : (F ⋙ H) ⊡ (G ⋙ H)} (f : y ⟶ z) :
+    ((liftBase F G H).map f).snd = f.snd :=
+  (rfl)
+
+/-- **Changing the base along a fully faithful functor** is an equivalence, whose inverse
+`CategoricalPullback.liftBase` keeps both components. -/
+-- As for `mapBase`, the projections must reduce in the types of lemmas about composites.
+@[expose]
+noncomputable def mapBaseEquivalence : F ⊡ G ≌ (F ⋙ H) ⊡ (G ⋙ H) where
+  functor := mapBase F G H
+  inverse := liftBase F G H
+  -- The squares for `mkIso` are stated for the components of `x` and of `y`.
+  unitIso := NatIso.ofComponents
+    (fun x ↦
+      have w : F.map (𝟙 x.fst) ≫ H.preimage (H.map x.iso.hom) = x.iso.hom ≫ G.map (𝟙 x.snd) := by
+        simp
+      mkIso (Iso.refl x.fst) (Iso.refl x.snd) w)
+    fun f ↦ hom_ext ((Category.comp_id f.fst).trans (Category.id_comp f.fst).symm)
+      ((Category.comp_id f.snd).trans (Category.id_comp f.snd).symm)
+  counitIso := NatIso.ofComponents
+    (fun y ↦
+      have w : (F ⋙ H).map (𝟙 y.fst) ≫ y.iso.hom =
+          H.map (H.preimageIso y.iso).hom ≫ (G ⋙ H).map (𝟙 y.snd) := by simp
+      mkIso (Iso.refl y.fst) (Iso.refl y.snd) w)
+    fun f ↦ hom_ext ((Category.comp_id f.fst).trans (Category.id_comp f.fst).symm)
+      ((Category.comp_id f.snd).trans (Category.id_comp f.snd).symm)
+  functor_unitIso_comp x := hom_ext (Category.comp_id (𝟙 x.fst)) (Category.comp_id (𝟙 x.snd))
+
+@[simp]
+theorem mapBaseEquivalence_functor : (mapBaseEquivalence F G H).functor = mapBase F G H :=
+  (rfl)
+
+@[simp]
+theorem mapBaseEquivalence_inverse : (mapBaseEquivalence F G H).inverse = liftBase F G H :=
+  (rfl)
+
+end LiftBase
 
 end CategoryTheory.Limits.CategoricalPullback

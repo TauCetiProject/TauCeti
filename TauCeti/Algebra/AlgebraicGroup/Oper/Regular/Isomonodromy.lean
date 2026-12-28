@@ -1,0 +1,239 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RegularConnection
+public import TauCeti.Algebra.AlgebraicGroup.Oper.Groupoid
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Discrete
+
+/-!
+# The isomonodromy groupoid of regular opers
+
+Let `G = Spec H` be an affine group scheme with a homomorphism `T → G` from the split torus of a
+root datum with a base, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`, and let `S` be a
+commutative algebra over the base ring. This file compares opers on the formal disc `Spec S⟦t⟧` with
+opers on the punctured disc `Spec S⸨t⸩`. An oper on the punctured disc is **regular** when it is the
+restriction of an oper on the disc.
+
+When `S` has no additive torsion, every isomorphism over the punctured disc between the connections
+of two opers on the disc extends to the disc. So restriction is a fully faithful functor between the
+isomonodromy groupoids `Derivation.OperIsomonodromyGroupoid`, whose arrows are all isomorphisms of
+the underlying connections.
+
+The regular isomonodromy groupoid of Frenkel and Gaitsgory takes opers up to isomorphism of opers.
+It is the 2-fibre product `Op(D) ×_{Loc(D^×)} Op(D)`, where `Op(D)` is the groupoid of opers on the
+disc and `Loc(D^×)` the gauge groupoid of the punctured disc: an object is a pair of opers on the
+disc with an isomorphism of their connections over the punctured disc. Over a `ℚ`-algebra `S` such
+an isomorphism is given by its value in `G(S)` at `t = 0`, so by
+`TauCeti.HopfAlgebra.puncturedPullbackEquivalence` this is equivalent to the 2-fibre product
+`Op(D) ×_{BG} Op(D)` for the fibre functor at `t = 0`. In general an oper on a torsor over the disc
+gives a `G`-torsor over `S`, the fibre at `t = 0`; here all torsors are trivial, and in place of the
+stack `BG` there is the one-object groupoid of `G(S)`.
+
+For an adjoint root datum in characteristic zero, opers on the disc have no nontrivial automorphisms
+and are classified by their Drinfeld–Sokolov coordinates. So the regular isomonodromy groupoid is
+equivalent to the set of triples `(q, q', g)`, with `q` and `q'` tuples of coordinates in `S⟦t⟧` and
+`g ∈ G(S)`.
+
+## Main definitions
+
+* `TauCeti.HopfAlgebra.regularToPuncturedOperIsomonodromyGroupoid e S`,
+  `TauCeti.HopfAlgebra.regularToPuncturedOperGroupoid e S`: restriction of opers to the punctured
+  disc.
+* `TauCeti.HopfAlgebra.regularOperConnection e S`: the functor `Op(D) → Loc(D^×)`.
+* `IsSl2Triple.regularIsomEquivalence`: the description of `Op(D) ×_{Loc(D^×)} Op(D)` by triples.
+
+## Main results
+
+* `TauCeti.HopfAlgebra.full_regularToPuncturedOperIsomonodromyGroupoid`: the isomonodromy groupoid
+  of opers on the disc is a full subgroupoid of that on the punctured disc.
+* `TauCeti.HopfAlgebra.regularToPuncturedOperGroupoid_comp_toGaugeGroupoid`: the functor
+  `Op(D) → Loc(D^×)` is also restriction of opers followed by their connection.
+
+## References
+
+* E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
+  algebras*, [arXiv:math/0508382](https://arxiv.org/abs/math/0508382), §4.4, Lemma 4.4.2 and the
+  discussion of the regular isomonodromy groupoid there.
+-/
+
+public section
+
+open TauCeti RootPairing WithConv CategoryTheory Limits PowerSeries
+open scoped LaurentSeries CategoricalPullback
+
+universe u v w x y
+
+-- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+namespace TauCeti.HopfAlgebra
+
+variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
+  [CommRing H] [_root_.HopfAlgebra R H] [AddCommGroup M] [AddCommGroup N]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
+  [Finite ι] {P : RootDatum ι M N} {b : P.Base}
+  (e : ∀ i : b.support,
+    R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i))))
+  (S : Type y) [CommRing S] [Algebra R S]
+
+/-- **Restriction of opers from the disc to the punctured disc**, as a functor between isomonodromy
+groupoids: it restricts opers and isomorphisms of their connections along `S⟦t⟧ → S⸨t⸩`. -/
+noncomputable def regularToPuncturedOperIsomonodromyGroupoid :
+    (d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).OperIsomonodromyGroupoid e ⥤
+      (relativeLaurentSeriesDerivation R S).OperIsomonodromyGroupoid e :=
+  Derivation.IsomonodromyGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ R)
+    (relativeLaurentSeriesDerivation_ofPowerSeriesAlg R S)
+    (fun A ↦ ⟨Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) A.val, A.property.mapValue _⟩)
+    fun _ ↦ rfl
+
+/-- **Restriction of opers from the disc to the punctured disc**, as a functor between groupoids of
+opers. -/
+noncomputable def regularToPuncturedOperGroupoid :
+    (d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).OperGroupoid e ⥤
+      (relativeLaurentSeriesDerivation R S).OperGroupoid e :=
+  Derivation.OperGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ R)
+    (relativeLaurentSeriesDerivation_ofPowerSeriesAlg R S)
+
+variable {S}
+
+/-- The functor restricts the connection of an oper on the disc. -/
+@[simp]
+theorem regularToPuncturedOperIsomonodromyGroupoid_obj_objEquiv
+    (A : {A : Derivation R H (Bialgebra.CounitAlgebra R H S⟦X⟧) // Derivation.IsOper e A}) :
+    (regularToPuncturedOperIsomonodromyGroupoid e S).obj
+        (Derivation.IsomonodromyGroupoid.objEquiv _ Subtype.val A) =
+      Derivation.IsomonodromyGroupoid.objEquiv _ Subtype.val
+        ⟨Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) A.val, A.property.mapValue _⟩ :=
+  Derivation.IsomonodromyGroupoid.map_obj_objEquiv _ _ _ _ A
+
+/-- The functor sends a gauge transformation over the disc to the loop it defines. -/
+@[simp]
+theorem gauge_regularToPuncturedOperIsomonodromyGroupoid_map
+    {a b' : (d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).OperIsomonodromyGroupoid e}
+    (f : a ⟶ b') :
+    Derivation.IsomonodromyGroupoid.gauge
+        ((regularToPuncturedOperIsomonodromyGroupoid e S).map f) =
+      AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R)
+        (Derivation.IsomonodromyGroupoid.gauge f) :=
+  Derivation.IsomonodromyGroupoid.gauge_map _ _ _ _ f
+
+/-- The functor restricts the connection of an oper on the disc. -/
+@[simp]
+theorem regularToPuncturedOperGroupoid_obj_objEquiv
+    (A : {A : Derivation R H (Bialgebra.CounitAlgebra R H S⟦X⟧) // Derivation.IsOper e A}) :
+    (regularToPuncturedOperGroupoid e S).obj (Derivation.OperGroupoid.objEquiv _ e A) =
+      Derivation.OperGroupoid.objEquiv _ e
+        ⟨Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) A.val, A.property.mapValue _⟩ :=
+  Derivation.OperGroupoid.map_obj_objEquiv _ _ A
+
+/-- The functor sends an isomorphism of opers over the disc to the loop it defines. -/
+@[simp]
+theorem gauge_regularToPuncturedOperGroupoid_map
+    {a b' : (d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).OperGroupoid e} (f : a ⟶ b') :
+    Derivation.OperGroupoid.gauge ((regularToPuncturedOperGroupoid e S).map f) =
+      AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) (Derivation.OperGroupoid.gauge f) :=
+  Derivation.OperGroupoid.gauge_map _ _ f
+
+/-- Restriction of opers lies over restriction of connections, for the isomonodromy groupoids. -/
+theorem regularToPuncturedOperIsomonodromyGroupoid_comp_toGaugeGroupoid :
+    regularToPuncturedOperIsomonodromyGroupoid e S ⋙
+        Derivation.IsomonodromyGroupoid.toGaugeGroupoid _ _ =
+      Derivation.IsomonodromyGroupoid.toGaugeGroupoid _ _ ⋙
+        regularToPuncturedGaugeGroupoid R H S := by
+  rw [regularToPuncturedGaugeGroupoid_eq_map]
+  exact Derivation.IsomonodromyGroupoid.map_comp_toGaugeGroupoid _ _ _ _
+
+/-- Restriction of opers lies over restriction of connections, for the groupoids of opers. -/
+theorem regularToPuncturedOperGroupoid_comp_toGaugeGroupoid :
+    regularToPuncturedOperGroupoid e S ⋙ Derivation.OperGroupoid.toGaugeGroupoid _ e =
+      Derivation.OperGroupoid.toGaugeGroupoid _ e ⋙ regularToPuncturedGaugeGroupoid R H S := by
+  rw [regularToPuncturedGaugeGroupoid_eq_map]
+  exact Derivation.OperGroupoid.map_comp_toGaugeGroupoid _ _
+
+/-- Isomorphisms of connections of opers on the disc are determined by their restriction to the
+punctured disc. -/
+instance faithful_regularToPuncturedOperIsomonodromyGroupoid :
+    (regularToPuncturedOperIsomonodromyGroupoid e S).Faithful :=
+  Derivation.IsomonodromyGroupoid.faithful_map _ _ _ _ HahnSeries.ofPowerSeries_injective
+
+/-- **The isomonodromy groupoid of opers on the disc is a full subgroupoid of that on the punctured
+disc**, when `S` has no additive torsion: every isomorphism over the punctured disc between the
+connections of two opers on the disc extends to the disc. -/
+instance full_regularToPuncturedOperIsomonodromyGroupoid [HasUniqueDiv S] :
+    (regularToPuncturedOperIsomonodromyGroupoid e S).Full :=
+  .of_comp_faithful_iso
+    (eqToIso (regularToPuncturedOperIsomonodromyGroupoid_comp_toGaugeGroupoid e))
+
+/-- Isomorphisms of opers on the disc are determined by their restriction to the punctured disc. -/
+instance faithful_regularToPuncturedOperGroupoid :
+    (regularToPuncturedOperGroupoid e S).Faithful where
+  map_injective h := Derivation.OperGroupoid.hom_ext <|
+    AlgHom.mapValue_injective HahnSeries.ofPowerSeries_injective <| by
+      simpa using congrArg Derivation.OperGroupoid.gauge h
+
+variable (S) in
+/-- **The connection of an oper on the disc, restricted to the punctured disc**, as a functor from
+the groupoid of opers on the disc to the gauge groupoid of the punctured disc. It is also the
+connection of the restricted oper, see
+`TauCeti.HopfAlgebra.regularToPuncturedOperGroupoid_comp_toGaugeGroupoid`. -/
+noncomputable abbrev regularOperConnection :
+    (d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).OperGroupoid e ⥤
+      (relativeLaurentSeriesDerivation R S).GaugeGroupoid H :=
+  Derivation.OperGroupoid.toGaugeGroupoid _ e ⋙ regularToPuncturedGaugeGroupoid R H S
+
+end TauCeti.HopfAlgebra
+
+namespace IsSl2Triple
+
+open TauCeti.HopfAlgebra Derivation
+
+variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZero k]
+  [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [AddCommGroup M] [AddCommGroup N]
+  {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
+  [Finite ι] {P : RootDatum ι M N} {b : P.Base}
+  {e : ∀ i : b.support,
+    k ≃ₗ[k] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
+  {e₀ : Module.Dual k (Bialgebra.CotangentSpace k H)}
+  (t : IsSl2Triple ((cotangentDualLieEquiv (R := k) (H := H)).symm
+      (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))
+    e₀ (∑ i, (e i 1 : Module.Dual k (Bialgebra.CotangentSpace k H))))
+  (hspan : P.rootSpan ℤ = ⊤) {κ : Type*} [Fintype κ]
+  (p : Module.Basis κ k (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e₀).ker)
+  (S : Type y) [CommRing S] [Algebra k S] [Algebra ℚ S]
+
+/-- **The regular isomonodromy groupoid of opers.** For an adjoint root datum and a `ℚ`-algebra `S`,
+the groupoid of pairs of opers on the disc with an isomorphism of their connections over the
+punctured disc is equivalent to the discrete category on the triples `(q, q', g)`, where `q` and
+`q'` are tuples of coordinates in `S⟦t⟧` and `g ∈ G(S)`. The triple corresponds to the opers
+`∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ` and `∑ᵢ fᵢ + ∑ⱼ q'ⱼ pⱼ` and to the isomorphism whose extension to the disc has
+the value `g` at `t = 0`. -/
+noncomputable def regularIsomEquivalence :
+    Discrete ((κ → S⟦X⟧) × (κ → S⟦X⟧) × WithConv (H →ₐ[k] S)) ≌
+      (regularOperConnection e S) ⊡ (regularOperConnection e S) :=
+  let F : Discrete (κ → S⟦X⟧) ⥤ (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧).OperGroupoid e :=
+    t.operOfCoordsFunctor _ p
+  have : F.IsEquivalence := t.isEquivalence_operOfCoordsFunctor hspan _ p
+  CategoricalPullback.discreteEquivalence F F _ _ fun _ _ ↦ puncturedIsoEquiv _ _
+
+/-- The equivalence sends `(q, q', g)` to the opers with coordinates `q` and `q'` and to the
+isomorphism over the punctured disc with value `g` at `t = 0`. -/
+@[simp]
+theorem regularIsomEquivalence_functor :
+    (t.regularIsomEquivalence hspan p S).functor =
+      CategoricalPullback.ofDiscrete
+        (t.operOfCoordsFunctor (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p)
+        (t.operOfCoordsFunctor (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p)
+        (regularOperConnection e S) (regularOperConnection e S)
+        fun _ _ ↦ puncturedIsoEquiv _ _ :=
+  have := t.isEquivalence_operOfCoordsFunctor hspan
+    (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p
+  CategoricalPullback.discreteEquivalence_functor ..
+
+end IsSl2Triple

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Naturality
 public import TauCeti.RingTheory.HahnSeries.DualNumber
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # The Lie algebra of the formal loop group
@@ -68,6 +69,10 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.mem_range_mapValue_ofPowerSeriesAlg_iff`,
+  `TauCeti.HopfAlgebra.mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff`: a tangent vector
+  with values in `R⸨t⸩` comes from `R⟦t⟧` exactly when its values have no polar part, and this can
+  be tested after an injective map of coefficients.
 * `TauCeti.HopfAlgebra.mem_loopTangentKer_iff`: a loop over `R[ε]` lies in the kernel exactly when
   its coefficientwise classical part is the identity loop.
 * `TauCeti.HopfAlgebra.coeff_derivationMulEquivLoopTangentKer_apply_ofConv`: the coefficients of
@@ -96,7 +101,7 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
 public section
 
 open CategoryTheory WithConv TrivSqZeroExt
-open scoped LaurentSeries DualNumber TensorProduct commutatorElement
+open scoped LaurentSeries PowerSeries DualNumber TensorProduct commutatorElement
 
 universe u v w
 
@@ -107,6 +112,51 @@ namespace TauCeti.HopfAlgebra
 
 variable (k : Type u) [CommRing k] (H : Type v) [CommRing H] [_root_.HopfAlgebra k H]
   (R : Type w) [CommRing R] [Algebra k R]
+
+section Regular
+
+variable {k H R}
+
+/-- **Regularity of tangent vectors over Laurent series.** A tangent vector of `G` with values in
+`R⸨t⸩` comes from one with values in `R⟦t⟧` exactly when its values have no polar part. This is the
+infinitesimal version of `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_iff`. -/
+theorem mem_range_mapValue_ofPowerSeriesAlg_iff
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
+    x ∈ LinearMap.range (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
+      ∀ h : H, ∀ n < 0, (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x h)).coeff n = 0 := by
+  constructor
+  · rintro ⟨y, rfl⟩ h
+    rw [Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map]
+    exact TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.mp ⟨_, rfl⟩
+  · intro hx
+    -- Taking the part of nonnegative degree is linear, so it acts on tangent vectors.
+    let ρ : R⸨X⸩ →ₗ[k] R⟦X⟧ :=
+      { toFun f := PowerSeries.mk fun n ↦ f.coeff n
+        map_add' _ _ := by ext; simp
+        map_smul' _ _ := by ext; simp }
+    refine ⟨Derivation.mapValueLinear ρ x, Derivation.ext fun h ↦
+      (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩).injective ?_⟩
+    rw [Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+      Derivation.algEquivSelf_mapValueLinear_apply]
+    obtain ⟨p, hp⟩ := TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.mpr (hx h)
+    rw [← hp]
+    refine congrArg (HahnSeries.ofPowerSeries ℤ R) (PowerSeries.ext fun n ↦ ?_)
+    simp [ρ]
+
+/-- **Regularity of tangent vectors descends along injective maps** `f : R → S` of coefficients. -/
+theorem mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff {S : Type*} [CommRing S]
+    [Algebra k S] {f : R →ₐ[k] S} (hf : Function.Injective f)
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
+    Derivation.mapValue (HahnSeries.mapAlgHom f) x ∈
+        LinearMap.range (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
+      x ∈ LinearMap.range (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) := by
+  rw [mem_range_mapValue_ofPowerSeriesAlg_iff, mem_range_mapValue_ofPowerSeriesAlg_iff]
+  refine forall₃_congr fun h n _ ↦ ?_
+  rw [Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    HahnSeries.mapAlgHom_apply, HahnSeries.map_coeff]
+  exact map_eq_zero_iff f hf
+
+end Regular
 
 /-- The **tangent kernel** of the formal loop group at `R`: the loops over the dual numbers `R[ε]`,
 points of `G(R[ε]⸨t⸩)`, that are the identity modulo `ε`. This is the kernel of the reduction

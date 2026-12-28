@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Discrete.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+
+/-!
+# Categorical pullbacks of discrete categories
+
+Let `F : A ⥤ B` and `G : C ⥤ B` be functors, and suppose that `A` and `C` are equivalent to the
+discrete categories on types `X` and `Y`. An object of the categorical pullback `F ⊡ G` is then
+given up to a unique isomorphism by `x : X`, `y : Y` and an isomorphism in `B` between the images of
+`x` and `y`, and there are no other morphisms. So if all these sets of isomorphisms are identified
+with one type `W`, then `F ⊡ G` is equivalent to the discrete category on `X × Y × W`.
+
+That `F ⊡ G` is itself discrete when `A` and `C` are is
+`CategoryTheory.Limits.CategoricalPullback.isDiscrete`; here `A` and `C` need only be equivalent to
+discrete categories.
+
+For example, this applies to two maps from sets to the classifying groupoid of a group `W`.
+
+## Main definitions
+
+* `CategoryTheory.Limits.CategoricalPullback.ofDiscrete`: the functor from the discrete category on
+  `X × Y × W` to `F ⊡ G`.
+* `CategoryTheory.Limits.CategoricalPullback.discreteEquivalence`: it is an equivalence.
+-/
+
+public section
+
+namespace CategoryTheory.Limits.CategoricalPullback
+
+universe v₁ v₂ v₃ u₁ u₂ u₃
+
+variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
+  [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C]
+  {X Y W : Type*} (P : Discrete X ⥤ A) (Q : Discrete Y ⥤ C) (F : A ⥤ B) (G : C ⥤ B)
+  (Φ : ∀ x y, (F.obj (P.obj ⟨x⟩) ≅ G.obj (Q.obj ⟨y⟩)) ≃ W)
+
+/-- The functor sending `(x, y, w)` to the images of `x` and `y`, with the isomorphism labelled by
+`w`. -/
+-- The components of the image of an object must reduce in the statements about them.
+@[expose] def ofDiscrete : Discrete (X × Y × W) ⥤ F ⊡ G :=
+  Discrete.functor fun x ↦ ⟨P.obj ⟨x.1⟩, Q.obj ⟨x.2.1⟩, (Φ x.1 x.2.1).symm x.2.2⟩
+
+@[simp]
+theorem ofDiscrete_obj_fst (x : Discrete (X × Y × W)) :
+    ((ofDiscrete P Q F G Φ).obj x).fst = P.obj ⟨x.as.1⟩ :=
+  (rfl)
+
+@[simp]
+theorem ofDiscrete_obj_snd (x : Discrete (X × Y × W)) :
+    ((ofDiscrete P Q F G Φ).obj x).snd = Q.obj ⟨x.as.2.1⟩ :=
+  (rfl)
+
+@[simp]
+theorem ofDiscrete_obj_iso (x : Discrete (X × Y × W)) :
+    ((ofDiscrete P Q F G Φ).obj x).iso = (Φ x.as.1 x.as.2.1).symm x.as.2.2 :=
+  (rfl)
+
+instance faithful_ofDiscrete : (ofDiscrete P Q F G Φ).Faithful :=
+  ⟨fun _ ↦ Subsingleton.elim _ _⟩
+
+/-- Morphisms between the images of `(x, y, w)` and `(x', y', w')` come from equalities, because
+this holds for `P` and `Q`. -/
+instance full_ofDiscrete [P.Full] [Q.Full] : (ofDiscrete P Q F G Φ).Full where
+  map_surjective {x x'} f := by
+    obtain ⟨x, y, w⟩ := x
+    obtain ⟨x', y', w'⟩ := x'
+    obtain ⟨p, hp⟩ : ∃ p : Discrete.mk x ⟶ ⟨x'⟩, P.map p = f.fst := P.map_surjective f.fst
+    obtain ⟨q, hq⟩ : ∃ q : Discrete.mk y ⟶ ⟨y'⟩, Q.map q = f.snd := Q.map_surjective f.snd
+    have hw : F.map (P.map p) ≫ ((Φ x' y').symm w').hom =
+        ((Φ x y).symm w).hom ≫ G.map (Q.map q) := by
+      rw [hp, hq]
+      exact f.w
+    obtain rfl : x = x' := Discrete.eq_of_hom p
+    obtain rfl : y = y' := Discrete.eq_of_hom q
+    obtain rfl := Subsingleton.elim p (𝟙 _)
+    obtain rfl := Subsingleton.elim q (𝟙 _)
+    simp only [Functor.map_id, Category.id_comp, Category.comp_id] at hw
+    obtain rfl : w' = w := (Φ x y).symm.injective (Iso.ext hw)
+    exact ⟨𝟙 _, hom_ext ((P.map_id _).symm.trans hp) ((Q.map_id _).symm.trans hq)⟩
+
+instance essSurj_ofDiscrete [P.EssSurj] [Q.EssSurj] : (ofDiscrete P Q F G Φ).EssSurj where
+  mem_essImage a := by
+    obtain ⟨⟨x⟩, ⟨i⟩⟩ := Functor.EssSurj.mem_essImage P a.fst
+    obtain ⟨⟨y⟩, ⟨j⟩⟩ := Functor.EssSurj.mem_essImage Q a.snd
+    let f := F.mapIso i ≪≫ a.iso ≪≫ G.mapIso j.symm
+    have w : F.map i.hom ≫ a.iso.hom = ((Φ x y).symm (Φ x y f)).hom ≫ G.map j.hom := by
+      rw [Equiv.symm_apply_apply]
+      simp [f, ← G.map_comp]
+    exact ⟨⟨x, y, Φ x y f⟩, ⟨mkIso i j w⟩⟩
+
+/-- **The categorical pullback of discrete categories is discrete.** If `P` and `Q` are equivalences
+from the discrete categories on `X` and `Y`, and `Φ` identifies all sets of isomorphisms between the
+images in `B` of `x : X` and `y : Y` with one type `W`, then the categorical pullback `F ⊡ G` is
+equivalent to the discrete category on `X × Y × W`. -/
+noncomputable def discreteEquivalence [P.IsEquivalence] [Q.IsEquivalence] :
+    Discrete (X × Y × W) ≌ F ⊡ G :=
+  have : (ofDiscrete P Q F G Φ).IsEquivalence := {}
+  (ofDiscrete P Q F G Φ).asEquivalence
+
+@[simp]
+theorem discreteEquivalence_functor [P.IsEquivalence] [Q.IsEquivalence] :
+    (discreteEquivalence P Q F G Φ).functor = ofDiscrete P Q F G Φ :=
+  (rfl)
+
+end CategoryTheory.Limits.CategoricalPullback
