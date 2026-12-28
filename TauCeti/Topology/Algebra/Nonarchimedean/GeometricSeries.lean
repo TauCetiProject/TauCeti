@@ -73,7 +73,7 @@ were written for Tau Ceti, the latter as the operator form of the ported geometr
 
 `LinearMap.surjective_sub_of_forall_exists` was also written for Tau Ceti; it is the successive
 approximation step behind Kiehl's Lemma 1.3 on small perturbations of surjections.
-'
+
 ## References
 
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Proposition 5.38.
