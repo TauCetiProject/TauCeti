@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.RingTheory.HahnSeries.MvPolynomial
 import TauCeti.RingTheory.Algebraic.Specialization
 import TauCeti.RingTheory.HahnSeries.NonZeroDivisors
+import TauCeti.RingTheory.HahnSeries.Summable
 import TauCeti.RingTheory.MvPolynomial.Kronecker
 
 /-!
@@ -19,10 +20,11 @@ in a ring `S` mapped to the Hahn series, such as the rational functions `K(t)` i
 value `y(1, 1, …)` is defined when the coefficients of `y` form a summable family of Hahn series,
 and it is then the formal sum of the family. This is the relation `MvPowerSeries.HasSumAtOne y z`.
 
-With its coefficients read as Hahn series, such a series comes from a unique Hahn series over the
-polynomial ring `MvPolynomial σ R`, and its value at `1` is taken coefficientwise there
-(`MvPowerSeries.hasSumAtOne_iff_exists_hahnSeries`). So the values at `1` are compatible with sums
-and products, and they agree with the usual ones on polynomials.
+The values at `1` are compatible with sums and products, and they agree with the usual ones on
+polynomials. This holds over every semiring `R`. When `R` is commutative, such a series, with its
+coefficients read as Hahn series, comes from a unique Hahn series over the polynomial ring
+`MvPolynomial σ R`, and its value at `1` is taken coefficientwise there
+(`MvPowerSeries.hasSumAtOne_iff_exists_hahnSeries`).
 
 The main theorem says that specialization at `1` preserves algebraicity: if `y` is algebraic over
 the polynomials `MvPolynomial σ F` and `y(1, 1, …) = z`, then `z` is algebraic over `F`. For
@@ -97,6 +99,18 @@ theorem HasSumAtOne.add {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasS
   obtain ⟨t, ht, rfl⟩ := h'
   exact ⟨s + t, fun m ↦ by simp [hs, ht], SummableFamily.hsum_add⟩
 
+/-- Setting the variables to `1` is multiplicative. In particular the value of a product at `1` is
+defined when those of the factors are. The Hahn series need not commute. -/
+theorem HasSumAtOne.mul {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasSumAtOne y z)
+    (h' : HasSumAtOne y' z') : HasSumAtOne (y * y') (z * z') := by
+  classical
+  obtain ⟨s, hs, rfl⟩ := h
+  obtain ⟨t, ht, rfl⟩ := h'
+  refine ⟨(s.mul t).mapDomain fun p ↦ p.1 + p.2, fun m ↦ ?_, by
+    rw [SummableFamily.hsum_mapDomain, SummableFamily.hsum_mul]⟩
+  rw [SummableFamily.mapDomain_apply_eq_sum _ _ fun _ ↦ Finset.HasAntidiagonal.mem_antidiagonal]
+  simp [hs, ht, coeff_mul]
+
 /-- The value at `1` of a polynomial, regarded as a power series, is its usual value. -/
 theorem _root_.MvPolynomial.hasSumAtOne_coe (p : MvPolynomial σ S) :
     HasSumAtOne (p : MvPowerSeries σ S) (algebraMap S R⟦Γ⟧ (MvPolynomial.eval 1 p)) :=
@@ -152,15 +166,6 @@ theorem hasSumAtOne_iff_exists_hahnSeries {y : MvPowerSeries σ S} {z : R⟦Γ�
         mapRingHom (MvPolynomial.eval 1) x = z := by
   rw [HasSumAtOne, summableFamilyEquivMvPolynomial.surjective.exists]
   simp [MvPowerSeries.ext_iff]
-
-/-- Setting the variables to `1` is multiplicative. In particular the value of a product at `1` is
-defined when those of the factors are. -/
-theorem HasSumAtOne.mul {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasSumAtOne y z)
-    (h' : HasSumAtOne y' z') : HasSumAtOne (y * y') (z * z') := by
-  rw [hasSumAtOne_iff_exists_hahnSeries] at *
-  obtain ⟨x, hx, rfl⟩ := h
-  obtain ⟨x', hx', rfl⟩ := h'
-  exact ⟨x * x', by simp [hx, hx'], map_mul _ _ _⟩
 
 variable (σ) in
 /-- The ring homomorphism `S[σ] → R[σ]⟦Γ⟧` that extends the algebra map `S → R⟦Γ⟧` of the
