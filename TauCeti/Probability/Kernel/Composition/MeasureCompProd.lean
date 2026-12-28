@@ -60,6 +60,8 @@ in the kernel, and homogeneous in the base.
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
 * `AEMeasurable.lintegral_compProd` — the inner integrals of the iterated integral of an almost
   everywhere measurable function against `μ ⊗ₘ κ` are almost everywhere measurable for `μ`.
+* `MeasureTheory.Measure.sigmaFinite_compProd` — `μ ⊗ₘ κ` is σ-finite if `μ` is σ-finite and `κ` is
+  a finite kernel.
 * `MeasureTheory.Measure.compProd_mono` — `μ ⊗ₘ κ` is monotone in `μ` and in `κ`.
 * `MeasureTheory.Measure.compProd_smul_left'` — `(c • μ) ⊗ₘ κ = c • (μ ⊗ₘ κ)` without
   s-finiteness hypotheses.
@@ -89,6 +91,13 @@ in the kernel, and homogeneous in the base.
 Apache 2.0, Copyright 2026 Anthropic, PBC), folder `grh`, file
 `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean` (`New.Floors.setLIntegral_comp_fst_le`), with
 the mass bound required only for almost every point of `s`.
+
+`MeasureTheory.Measure.sigmaFinite_compProd` is adapted from Statlib
+(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
+Apache 2.0, Copyright (c) 2024 Rémy Degenne: file
+`Statlib/ForMathlib/Probability/Kernel/Composition/RadonNikodym.lean` by Rémy Degenne and Lorenzo
+Luccioli, which is adapted from testing-lower-bounds
+(https://github.com/RemyDegenne/testing-lower-bounds).
 -/
 
 public section
@@ -159,6 +168,19 @@ theorem _root_.AEMeasurable.lintegral_compProd {μ : Measure W} [SFinite μ] {κ
   obtain ⟨g, hg, hfg⟩ := hf
   exact ⟨fun x ↦ ∫⁻ z, g (x, z) ∂κ x, hg.lintegral_kernel_prod_right',
     (ae_ae_of_ae_compProd hfg).mono fun x hx ↦ lintegral_congr_ae hx⟩
+
+/-- The composition-product of a σ-finite measure and a finite kernel is σ-finite. -/
+instance sigmaFinite_compProd {μ : Measure W} [SigmaFinite μ] {κ : Kernel W Z} [IsFiniteKernel κ] :
+    SigmaFinite (μ ⊗ₘ κ) := by
+  refine ⟨⟨⟨fun n ↦ spanningSets μ n ×ˢ Set.univ, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
+  · rw [compProd_apply_prod (measurableSet_spanningSets μ n) .univ]
+    calc ∫⁻ a in spanningSets μ n, κ a .univ ∂μ
+        ≤ ∫⁻ _ in spanningSets μ n, κ.bound ∂μ :=
+          lintegral_mono fun a ↦ κ.measure_le_bound a .univ
+      _ < ∞ := by
+          rw [setLIntegral_const]
+          exact ENNReal.mul_lt_top κ.bound_lt_top (measure_spanningSets_lt_top μ n)
+  · rw [← Set.iUnion_prod_const, iUnion_spanningSets, Set.univ_prod_univ]
 
 /-- The composition-product is monotone in the base measure and in the kernel. Only the larger base
 measure and the larger kernel have to be s-finite. -/
