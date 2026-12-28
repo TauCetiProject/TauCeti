@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+import Mathlib.Topology.Separation.Connected
+import TauCeti.Geometry.Lie.Exponential.Classification
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
 
 /-!
@@ -46,6 +48,8 @@ normed algebra, the same statements are `TauCeti.mgaugeAction_eq_self_iff` and
 * `forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: the same, with `H⁰_A(ad P)` the kernel of the
   covariant derivative on sections of the adjoint bundle.
+* `TauCeti.PrincipalBundle.IsConnectionForm.ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer`:
+  if the stabilizer of `A` is finite, then `H⁰_A(ad P) = 0`.
 
 ## References
 
@@ -129,6 +133,38 @@ theorem forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantD
       ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA) := by
   rw [forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff hβ hA
     (mem_adTensorialForms.1 ξ.property), mem_ker_adCovariantDeriv_iff hβ hA]
+
+omit [IB.Boundaryless] in
+/-- **A connection with finite stabilizer has no parallel sections**: if only finitely many gauge
+transformations fix `A`, then `H⁰_A(ad P) = 0`. For a parallel section `ξ` and a point `x`, the
+curve `t ↦ exp(t ξ(x))` takes only finitely many values, so it is constant and `ξ(x) = 0`. -/
+theorem ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer [Finite (gaugeStabilizer A)]
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) :
+    LinearMap.ker (adCovariantDeriv hβ hA) = ⊥ := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  refine (Submodule.eq_bot_iff _).2 fun ξ hξ ↦ Subtype.ext <| SmoothBundleForm.ext fun x v ↦ ?_
+  rw [Subsingleton.elim v 0]
+  set X : GroupLieAlgebra IG G :=
+    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0
+  have hmem := (forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv
+    hβ hA ξ).2 hξ
+  have hfin : (Set.range fun t : ℝ ↦ mulInvariantExp (I := IG) (G := G) (t • X)).Finite := by
+    refine (Set.finite_range fun u : gaugeStabilizer A ↦
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x).subset ?_
+    rintro _ ⟨t, rfl⟩
+    exact ⟨⟨_, hmem t⟩, rfl⟩
+  have hcont : Continuous fun t : ℝ ↦ mulInvariantExp (I := IG) (G := G) (t • X) := by
+    simp only [← mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul]
+    exact (map_continuous _).comp continuous_ofAdd
+  -- A connected finite subset of a Hausdorff group has at most one point.
+  have hsub := Set.not_nontrivial_iff.1 fun h ↦
+    (isPreconnected_range hcont).infinite_of_nontrivial h hfin
+  have hX : X = 0 := mulInvariantOneParameterSubgroup_injective (I := IG) (G := G)
+    (ContinuousMonoidHom.ext fun t ↦ by
+      rw [← ofAdd_toAdd t, mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul,
+        mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul, smul_zero, ← zero_smul ℝ X]
+      exact hsub ⟨_, rfl⟩ ⟨_, rfl⟩)
+  exact hX
 
 end Infinitesimal
 

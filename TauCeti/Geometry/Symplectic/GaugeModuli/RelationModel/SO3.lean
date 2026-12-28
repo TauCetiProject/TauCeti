@@ -55,7 +55,8 @@ flat `SO(3)`-connections of class `w₂ ≠ 0` is the quotient of that manifold 
 acting continuously, whose stabilizer at each point is the `SO(3)`-stabilizer of the corresponding
 holonomy. These stabilizers need not be trivial: some are Klein four-groups
 (`TauCeti.exists_mem_relationSetSO3_neg_one_nonempty_stabilizer_mulEquiv`). The comparison of the
-holonomy model with flat `SO(3)`-connections modulo gauge is not treated here.
+holonomy model with flat `SO(3)`-connections modulo gauge is in
+`TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.FlatModuli`.
 
 ## Main definitions
 
