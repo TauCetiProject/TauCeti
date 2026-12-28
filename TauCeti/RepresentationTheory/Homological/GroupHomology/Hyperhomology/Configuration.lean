@@ -177,12 +177,9 @@ lemma homologyZeroCoinvariantsAugmentation_apply [Nonempty X]
       Representation.Coinvariants.mk (Rep.trivial k G k).ρ ∘ₗ
         coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) := by
     refine coinvariants_X_hom_ext fun w ↦ ?_
-    have haug : (permutationAugmentation k G (Fin 1 ↪ X)).hom (MonoidAlgebra.single w 1) = 1 := by
-      rw [permutationAugmentation_apply, ← MonoidAlgebra.basis_apply,
-        Module.Basis.sumCoords_self_apply]
     rw [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
       coinvariantsFunctor_map_eqToHom_coinvariantsWord]
-    simp [haug]
+    simp
   rw [coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass, moduleCatKerHomologyClass_apply]
   refine (ConcreteCategory.congr_hom h _).trans ?_
   -- without the exclusions, `simp` would rewrite the map in `hw` before it can use `hw`
