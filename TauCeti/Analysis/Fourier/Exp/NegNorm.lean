@@ -182,7 +182,7 @@ theorem fourier_exp_neg_two_pi_norm (ξ : V) :
   have h := fourier_exp_neg_two_pi_mul_norm (V := V) one_pos ξ
   simp only [mul_one, one_pow] at h
   rw [h, rpow_neg pi_pos.le, rpow_neg (by positivity)]
-  congr 1
+  simp only [div_eq_mul_inv]
 
 /-- **The Fourier transform of the Poisson kernel.** For `t > 0`, the Euclidean Poisson kernel
 `P_t` on `ℝⁿ` has Fourier transform `𝓕 P_t(ξ) = e^{-2πt‖ξ‖}`. -/

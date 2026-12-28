@@ -9,7 +9,6 @@ public import TauCeti.Probability.Distributions.Levy.Basic
 public import Mathlib.Probability.Moments.Basic
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.InverseGaussian.Transforms
-import TauCeti.Probability.Distributions.Levy.Moments
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -81,18 +80,6 @@ theorem cgf_id_levyMeasure (hc : 0 < c) (m : ℝ) (ht : t ≤ 0) :
     cgf id (levyMeasure m c) t = m * t - √(-2 * c * t) := by
   rw [cgf, mgf_id_levyMeasure hc m ht, log_exp]
 
-/-- For `t ≤ 0`, the Lévy density times `exp (t x)` is integrable. At a nonpositive scale the
-density vanishes identically. -/
-theorem integrable_levyPDFReal_mul_exp (m : ℝ) (ht : t ≤ 0) :
-    Integrable (fun x ↦ levyPDFReal m c x * exp (t * x)) := by
-  rcases le_or_gt c 0 with hc | hc
-  · simp [levyPDFReal_of_nonpos hc]
-  have h : Integrable (fun x ↦ exp (t * id x)) (levyMeasure m c) :=
-    integrable_of_mem_integrableExpSet (by rw [integrableExpSet_id_levyMeasure hc]; exact ht)
-  rwa [levyMeasure_eq_withDensity, funext (levyPDF_eq_ofReal m c),
-    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
-      (measurable_levyPDFReal m c).aemeasurable (ae_of_all _ (levyPDFReal_nonneg m c))] at h
-
 /-- **The Laplace transform of the Lévy density.** For a positive scale `c` and `t ≤ 0`,
 `∫ levyPDFReal m c x * exp (t x) dx = exp (m t - √(-2 c t))`. -/
 theorem integral_levyPDFReal_mul_exp (hc : 0 < c) (m : ℝ) (ht : t ≤ 0) :
@@ -101,6 +88,16 @@ theorem integral_levyPDFReal_mul_exp (hc : 0 < c) (m : ℝ) (ht : t ≤ 0) :
     funext (levyPDF_eq_ofReal m c), TauCeti.MeasureTheory.integral_withDensity_ofReal
       (measurable_levyPDFReal m c).aemeasurable (ae_of_all _ (levyPDFReal_nonneg m c))]
   simp only [id_eq, smul_eq_mul]
+
+/-- For `t ≤ 0`, the Lévy density times `exp (t x)` is integrable. At a nonpositive scale the
+density vanishes identically. -/
+theorem integrable_levyPDFReal_mul_exp (m : ℝ) (ht : t ≤ 0) :
+    Integrable (fun x ↦ levyPDFReal m c x * exp (t * x)) := by
+  rcases le_or_gt c 0 with hc | hc
+  · simp [levyPDFReal_of_nonpos hc]
+  exact Integrable.of_integral_ne_zero (by
+    rw [integral_levyPDFReal_mul_exp hc m ht]
+    exact Real.exp_ne_zero _)
 
 section RandomVariables
 
