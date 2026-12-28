@@ -26,20 +26,22 @@ candidate for a continuous representative.
 
 The second half of the file turns bounds on the essential oscillation of `f` on small balls into
 continuity and Hölder estimates for the precise representative. There `f` has values in a Banach
-space. If `f` is integrable near `x` and takes values almost everywhere on `ball x r` in a closed
-convex set `S`, and the closed balls around `x` have positive measure, then the averages over the
-closed balls around `x` of sufficiently small radius lie in `S`, and so does their limit when it
-exists. For `f` integrable near the points in question and a measure positive on open sets this
-gives:
+space. If `f` is integrable near `x` and, for some `r > 0`, takes values almost everywhere on
+`ball x r` in a closed convex set `S`, and the closed balls around `x` have positive measure, then
+the averages over the closed balls around `x` of sufficiently small radius lie in `S`, and so does
+their limit when it exists. For `f` integrable near the points in question and a measure positive on
+open sets this gives:
 
 * if the essential oscillation of `f` on `ball x r` tends to `0` with `r`, the averages converge
   at `x`, and the precise representative is their limit there;
 * if the essential oscillation of `f` on `ball x r` is at most `C r^α`, with `α > 0`, for the points
-  `x` of a set `s` and all radii `r ≤ ρ`, and `f` is essentially bounded near `s`, then the precise
-  representative is Hölder continuous on `s` with exponent `α`;
-* if `f` is bounded, decays like `(r / R)^α` on the balls `ball z r` centred outside a set `U`, and
-  satisfies an interior oscillation estimate on the balls inside `U`, then the precise
-  representative is Hölder continuous on the whole space with exponent `α`.
+  `x` of a set `s` and all radii `0 < r ≤ ρ`, where `ρ > 0`, and `f` is essentially bounded on the
+  balls `ball x ρ`, `x ∈ s`, then the precise representative is Hölder continuous on `s` with
+  exponent `α`;
+* if `f` is bounded, decays like `(r / R)^α`, with `α > 0` and `R > 0`, on the balls `ball z r`
+  centred outside a set `U` with `0 < r ≤ R`, and satisfies an interior oscillation estimate on the
+  balls inside `U`, then the precise representative is Hölder continuous on the whole space with
+  exponent `α`.
 
 The second statement is how an a-priori estimate on the decay of the oscillation, such as the one
 for solutions of elliptic equations in De Giorgi's theorem, becomes Hölder continuity of a
@@ -93,12 +95,13 @@ measurable.
   at any `y ∈ ball x r` are at distance at most `2 L`, provided `f` is integrable near both and the
   averages converge at both.
 * `TauCeti.MeasureTheory.holderOnWith_preciseRepresentative`: if `f` is integrable near every point
-  of a set `s` and essentially bounded by `M` on the balls `ball x ρ`, `x ∈ s`, then oscillation
-  decaying like `r^α`, `α > 0`, at the points of `s` makes the precise representative Hölder
-  continuous on `s`.
+  of a set `s` and essentially bounded by `M` on the balls `ball x ρ`, `x ∈ s`, where `ρ > 0`, then
+  oscillation decaying like `r^α`, `α > 0`, at the points of `s` makes the precise representative
+  Hölder continuous on `s`.
 * `TauCeti.MeasureTheory.holderWith_preciseRepresentative_of_forall_notMem`: for a locally
   integrable, essentially bounded `f`, interior oscillation estimates in `U` and decay at the points
-  outside `U` combine into a global Hölder bound.
+  outside `U`, both with an exponent `α > 0` and up to a radius `R > 0`, combine into a global
+  Hölder bound.
 
 ## References
 
@@ -236,10 +239,10 @@ section PositiveBalls
 
 variable [CompleteSpace E]
 
-/-- If `f` is integrable near `x` and takes values almost everywhere on `ball x r` in a closed
-convex set `S`, and the closed balls around `x` have positive measure, then the averages of `f` over
-the closed balls around `x` of small radius lie in `S`. The positivity holds at every point for a
-measure positive on open sets, and at the points of the closure of an open set `Ω` for the
+/-- If `f` is integrable near `x` and takes values almost everywhere on `ball x r`, `r > 0`, in a
+closed convex set `S`, and the closed balls around `x` have positive measure, then the averages of
+`f` over the closed balls around `x` of small radius lie in `S`. The positivity holds at every point
+for a measure positive on open sets, and at the points of the closure of an open set `Ω` for the
 restriction `μ.restrict Ω` of such a measure. Here `E` is complete. -/
 theorem eventually_setAverage_closedBall_mem_of_measure_closedBall_ne_zero
     (hμ : ∀ ε > 0, μ (closedBall x ε) ≠ 0) {S : Set E} (hSc : Convex ℝ S) (hS : IsClosed S)
@@ -298,9 +301,9 @@ section Oscillation
 
 variable [CompleteSpace E] [μ.IsOpenPosMeasure]
 
-/-- If `f` is integrable near `x` and takes values almost everywhere on `ball x r` in a closed
-convex set `S`, then so do its averages over the closed balls around `x` of small radius. Here `E`
-is complete and `μ` is positive on open sets. -/
+/-- If `f` is integrable near `x` and takes values almost everywhere on `ball x r`, `r > 0`, in a
+closed convex set `S`, then so do its averages over the closed balls around `x` of small radius.
+Here `E` is complete and `μ` is positive on open sets. -/
 theorem eventually_setAverage_closedBall_mem {S : Set E} (hSc : Convex ℝ S) (hS : IsClosed S)
     {r : ℝ} (hr : 0 < r) (hf : IntegrableAtFilter f (𝓝 x) μ)
     (hfS : ∀ᵐ y ∂μ.restrict (ball x r), f y ∈ S) :
@@ -308,9 +311,10 @@ theorem eventually_setAverage_closedBall_mem {S : Set E} (hSc : Convex ℝ S) (h
   eventually_setAverage_closedBall_mem_of_measure_closedBall_ne_zero
     (fun _ hε => (measure_closedBall_pos μ x hε).ne') hSc hS hr hf hfS
 
-/-- If `f` is integrable near `x` and takes values almost everywhere on `ball x r` in a closed
-convex set `S`, and the averages of `f` over the closed balls around `x` converge, then the precise
-representative of `f` at `x` lies in `S`. Here `E` is complete and `μ` is positive on open sets. -/
+/-- If `f` is integrable near `x` and takes values almost everywhere on `ball x r`, `r > 0`, in a
+closed convex set `S`, and the averages of `f` over the closed balls around `x` converge, then the
+precise representative of `f` at `x` lies in `S`. Here `E` is complete and `μ` is positive on open
+sets. -/
 theorem preciseRepresentative_mem {S : Set E} (hSc : Convex ℝ S) (hS : IsClosed S) {r : ℝ}
     (hr : 0 < r) (hf : IntegrableAtFilter f (𝓝 x) μ)
     (hfS : ∀ᵐ y ∂μ.restrict (ball x r), f y ∈ S)
@@ -394,9 +398,9 @@ theorem dist_preciseRepresentative_le {y : X} {c : E} {r L : ℝ} (hxy : dist x 
     _ ≤ L + L := add_le_add hxc hyc
     _ = 2 * L := by ring
 
-/-- If `f` is essentially bounded by `M` on `ball x r` and the averages of `f` over the closed balls
-around `x` converge, then the precise representative of `f` at `x` has norm at most `M`. Here `E` is
-complete and `μ` is positive on open sets. -/
+/-- If `f` is essentially bounded by `M` on `ball x r`, `r > 0`, and the averages of `f` over the
+closed balls around `x` converge, then the precise representative of `f` at `x` has norm at most
+`M`. Here `E` is complete and `μ` is positive on open sets. -/
 theorem norm_preciseRepresentative_le {r M : ℝ} (hr : 0 < r)
     (hbdd : ∀ᵐ y ∂μ.restrict (ball x r), ‖f y‖ ≤ M)
     (hlim : Tendsto (fun ε => ⨍ y in closedBall x ε, f y ∂μ) (𝓝[>] 0)
@@ -440,11 +444,11 @@ theorem tendsto_setAverage_closedBall_preciseRepresentative_of_rpow {C α ρ : �
   obtain ⟨c, hc⟩ := hosc r hr.1 hr.2
   exact ⟨r, hr.1, c, by filter_upwards [hc] with y hy using closedBall_subset_closedBall hrε.le hy⟩
 
-/-- **An almost-everywhere oscillation bound holds everywhere for the precise representative.** If
-`f` is integrable near every point of `ball z r`, and `‖f a - f b‖ ≤ C s ^ α` for almost all
-`a, b ∈ ball w s`, for every ball `ball w s ⊆ ball z r`, then the precise representative of `f`
-satisfies `‖f*(x) - f*(y)‖ ≤ C r ^ α` for all `x, y ∈ ball z r`. Here `E` is complete and `μ` is
-positive on open sets. -/
+/-- **An almost-everywhere oscillation bound holds everywhere for the precise representative.** Let
+`α > 0`. If `f` is integrable near every point of `ball z r`, and `‖f a - f b‖ ≤ C s ^ α` for
+almost all `a, b ∈ ball w s`, for every ball `ball w s ⊆ ball z r`, then the precise representative
+of `f` satisfies `‖f*(x) - f*(y)‖ ≤ C r ^ α` for all `x, y ∈ ball z r`. Here `E` is complete and `μ`
+is positive on open sets. -/
 theorem dist_preciseRepresentative_le_of_ae_ae_dist_le {z y : X} {r C α : ℝ}
     (hα : 0 < α)
     (hf : ∀ w ∈ ball z r, IntegrableAtFilter f (𝓝 w) μ)
@@ -535,9 +539,9 @@ section BoundaryDecay
 
 omit [NormedSpace ℝ E] in
 /-- The interior step of `TauCeti.MeasureTheory.holderWith_preciseRepresentative_of_forall_notMem`
-at a point `x` whose distance `d` to the complement of `U` lies in `[4 s, R / 4)`: the interior
-estimate on `ball x d ⊆ U`, where the decay at a point of the complement within `2 d` of `x`
-bounds `f`. -/
+at a point `x` whose distance `d` to the complement of `U` lies in `[4 s, R / 4)`, where `s > 0`:
+the interior estimate on `ball x d ⊆ U`, where the decay at a point of the complement within `2 d`
+of `x` bounds `f`. -/
 private theorem exists_ae_mem_closedBall_of_le_infDist_compl {U : Set X} {C₀ K N α R : ℝ≥0}
     (hbdry : ∀ z ∉ U, ∀ r : ℝ, 0 < r → r ≤ R →
       ∀ᵐ y ∂μ.restrict (ball z r), ‖f y‖ ≤ N * (r / R) ^ (α : ℝ))
