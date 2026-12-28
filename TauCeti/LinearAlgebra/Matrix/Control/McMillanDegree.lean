@@ -9,21 +9,21 @@ public import TauCeti.LinearAlgebra.Matrix.Control.BlockHankel
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The McMillan degree as the rank of a block Hankel matrix
 
 The McMillan degree of a realizable Markov sequence `M` is the least element of
-`TauCeti.realizationDims M`, the set of possible state dimensions. Every block Hankel matrix
-has rank at most this degree. Once both block horizons reach the degree, its rank is exactly
-the degree (`IsLeast.rank_blockHankelMatrix`).
+`TauCeti.realizationDims M`, the set of possible state dimensions. Over a field, every block
+Hankel matrix has rank at most this degree. Once both block horizons reach the degree, its
+rank is exactly the degree (`IsLeast.rank_blockHankelMatrix`).
 
-A minimal realization must be controllable: choosing a basis of the reachable subspace
+Over a field, a minimal realization must be controllable: a basis of the reachable subspace
 gives a realization on just that many states, with no need to extend the basis. Applying
 the same argument to the transposed system gives observability. Conversely, for a
 controllable and observable system the rank of a sufficiently large block Hankel matrix
-rules out any smaller realization.
+rules out any smaller realization. This full-rank statement alone holds over every nontrivial
+commutative ring: the controllability map is surjective and the observation map is injective.
 
 ## References
 
@@ -90,28 +90,30 @@ private theorem isControllable_of_minimal {A : Matrix n n K} {B : Matrix n m K}
   rw [rank_ctrbMatrix]
   exact hmin _ U V W h
 
-/-- A controllable and observable realization over an integral domain attains its state
-dimension as the rank of every block Hankel matrix with enough block rows and block columns.
+/-- A controllable and observable realization over a nontrivial commutative ring has
+state dimension equal to the rank of every block Hankel matrix with enough rows and columns
+of blocks.
 The output index type need not be finite. -/
-theorem IsControllable.rank_blockHankelMatrix {R : Type*} [CommRing R] [IsDomain R]
+theorem IsControllable.rank_blockHankelMatrix {R : Type*} [CommRing R] [Nontrivial R]
     {A : Matrix n n R} {B : Matrix n m R} {C : Matrix p n R}
     (hc : IsControllable A B) (ho : IsObservable A C)
     {s t : ℕ} (hs : Fintype.card n ≤ s) (ht : Fintype.card n ≤ t) :
     (blockHankelMatrix (fun k => C * A ^ k * B) s t).rank = Fintype.card n := by
-  rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix,
-    rank_mul_eq_right_of_rank_eq_card]
-  · rw [rank_extendedCtrbMatrix A B ht, (isControllable_iff A B).mp hc, finrank_top,
-      finrank_fintype_fun_eq_card]
-  · rw [rank_eq_card_iff_mulVec_injective]
+  have hr : LinearMap.range (extendedCtrbMatrix A B t).mulVecLin = ⊤ := by
+    rw [range_mulVecLin_extendedCtrbMatrix A B ht, (isControllable_iff A B).mp hc]
+  have hi : Function.Injective (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ.mulVecLin := by
     intro x y hxy
     apply (isObservable_iff_injective A C).mp ho
     funext k i
-    simpa only [transpose_extendedCtrbMatrix_mulVec, Fin.val_castLE] using
+    simpa only [mulVecLin_apply, transpose_extendedCtrbMatrix_mulVec, Fin.val_castLE] using
       congrFun hxy (Fin.castLE hs k, i)
+  rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix, ← finrank_range_mulVecLin,
+    mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _ hr, LinearMap.finrank_range_of_inj hi,
+    finrank_fintype_fun_eq_card]
 
 variable [Finite p]
 
-/-- **Minimality criterion.** A realization has the least possible number of states
+/-- **Minimality over a field.** A realization has the least possible number of states
 exactly when it is controllable and observable. -/
 theorem _root_.TauCeti.Matrix.isLeast_iff_isControllable_and_isObservable
     {M : ℕ → Matrix p m K} {A : Matrix n n K} {B : Matrix n m K} {C : Matrix p n K}
@@ -146,8 +148,8 @@ theorem _root_.TauCeti.Matrix.isLeast_iff_isControllable_and_isObservable
       exact he.symm.le.trans hl
 
 omit [Fintype m] in
-/-- **The McMillan degree is the eventual Hankel rank.** If the least dimension of a
-realization of `M` is `r`, every block Hankel matrix has rank at most `r`. Equality holds
+/-- **Over a field, the McMillan degree is the eventual Hankel rank.** If the least dimension
+of a realization of `M` is `r`, every block Hankel matrix has rank at most `r`. Equality holds
 as soon as each of the two block horizons reaches `r`. -/
 theorem _root_.IsLeast.rank_blockHankelMatrix [Finite m] {M : ℕ → Matrix p m K} {r : ℕ}
     (h : IsLeast (realizationDims M) r) :
