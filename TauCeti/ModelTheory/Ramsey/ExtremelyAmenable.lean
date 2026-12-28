@@ -72,7 +72,7 @@ theorem EmbeddingRamsey.extremelyAmenable_autGroup (h : EmbeddingRamsey (L.age M
   let φ := hM.quotientFixingSubgroupEquiv hs
   have hA := (Substructure.fg_iff_structure_fg _).1 (Substructure.fg_closure (L := L) hs)
   -- the embeddings given by `T` have their ranges in a finitely generated substructure `B`
-  obtain ⟨B, hB, hTB⟩ := Embedding.exists_fg_forall_mem hA (T.map φ.toEmbedding)
+  obtain ⟨B, hB, hTB⟩ := hA.exists_fg_forall_mem (T.map φ.toEmbedding)
   replace hTB : ∀ q ∈ T, ∀ a, φ q a ∈ B := fun q hq => hTB _ (Finset.mem_map_of_mem _ hq)
   rw [Substructure.fg_iff_structure_fg] at hB
   -- move `B` by an automorphism `g` so that the colouring is constant on the embeddings through it

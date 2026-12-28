@@ -88,14 +88,18 @@ theorem embeddingRamsey_age_iff (hfin : ∀ A ∈ L.age M, Finite A) :
   -- finitely many `f` have their ranges in a finitely generated substructure `S` of `M`, and a bad
   -- colouring for `S` extends to a colouring for `M` that is not constant along any of these `f`
   have hfinite : ∀ s : Finset (B ↪[L] M), (⋂ f ∈ s, Z f).Nonempty := fun s => by
-    obtain ⟨S, hS, hsS⟩ := Embedding.exists_fg_forall_mem hB.1 s
+    obtain ⟨S, hS, hsS⟩ := hB.1.exists_fg_forall_mem s
     obtain ⟨c, hc⟩ := hbad (.of S) ⟨(Substructure.fg_iff_structure_fg S).1 hS, ⟨S.subtype⟩⟩
-    refine ⟨fun e => if he : ∀ a, e a ∈ S then c (e.codRestrict S he) else Classical.arbitrary _,
-      Set.mem_iInter₂.2 fun f hf => ?_⟩
+    let c' : (A ↪[L] M) → Fin k := fun e =>
+      if he : ∀ a, e a ∈ S then c (e.codRestrict S he) else Classical.arbitrary _
+    have hc' (f : B ↪[L] M) (hf : ∀ b, f b ∈ S) (e : A ↪[L] B) :
+        c' (f.comp e) = c ((f.codRestrict S hf).comp e) := by
+      rw [Embedding.comp_codRestrict]
+      exact dite_eq_left fun a => hf (e a)
+    refine ⟨c', Set.mem_iInter₂.2 fun f hf => ?_⟩
     obtain ⟨e₁, e₂, he⟩ := hc (f.codRestrict S (hsS f hf))
     refine Set.mem_iUnion₂.2 ⟨e₁, e₂, ?_⟩
-    simpa only [Set.mem_ofPred_eq, Embedding.comp_apply, hsS f hf, implies_true, ↓reduceDIte,
-      ← Embedding.comp_codRestrict _ _ _ (hsS f hf)] using he
+    rwa [Set.mem_ofPred_eq, hc' f (hsS f hf), hc' f (hsS f hf)]
   obtain ⟨c, hc⟩ := CompactSpace.iInter_nonempty hZ hfinite
   obtain ⟨f, hf⟩ := h A hA B hB k c
   obtain ⟨e₁, e₂, he⟩ := Set.mem_iUnion₂.1 (Set.mem_iInter.1 hc f)
