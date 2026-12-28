@@ -22,11 +22,15 @@ Injectivity holds for a free full lattice `L` (`Submodule.tensorProductMap_injec
 flat submodule `L` and a flat `K`-module `W` when `K` is a localization of `R`
 (`Submodule.tensorProductMap_injective_of_flat`).
 
+For an ideal `I` of `R`, the image of `M ⊗[R] I • N` in `M ⊗[R] N` is `I • (M ⊗[R] N)`
+(`LinearMap.range_lTensor_subtype_smul_top`).
+
 ## Main results
 
 * `Submodule.span_map₂_tensorProductMk_eq_top`: the image spans `V ⊗[K] W`.
 * `Submodule.tensorProductEquivOfInjective`: the isomorphism of `L ⊗[R] M` with the image.
 * `Submodule.free_map₂_tensorProductMk_of_injective`: the image is free if `L` and `M` are.
+* `LinearMap.range_lTensor_subtype_smul_top`: the image of `M ⊗[R] I • N` in `M ⊗[R] N`.
 -/
 
 public section
@@ -89,5 +93,19 @@ theorem free_map₂_tensorProductMk_of_injective [Module.Free R L] [Module.Free 
   .of_equiv (L.tensorProductEquivOfInjective M h)
 
 end OfInjective
+
+/-- The image of `M ⊗[R] I N` in `M ⊗[R] N` is `I (M ⊗[R] N)`. This is
+`LinearMap.range_lTensor_inclusion_smul` for the submodule `⊤` of `N`. -/
+theorem _root_.LinearMap.range_lTensor_subtype_smul_top {R : Type*} (M N : Type*) [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (I : Ideal R) :
+    LinearMap.range ((I • ⊤ : Submodule R N).subtype.lTensor M) =
+      (I • ⊤ : Submodule R (M ⊗[R] N)) := by
+  have h : (I • ⊤ : Submodule R N).subtype =
+      topEquiv.toLinearMap ∘ₗ inclusion smul_le_right := by
+    ext x
+    simp
+  rw [h, LinearMap.lTensor_comp, LinearMap.range_comp, LinearMap.range_lTensor_inclusion_smul,
+    map_smul'', map_top, LinearMap.range_eq_top.2 (LinearMap.lTensor_surjective M
+      topEquiv.surjective)]
 
 end Submodule
