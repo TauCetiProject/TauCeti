@@ -40,12 +40,12 @@ its Fricke image is divisible by a large power of `p`
 * `TauCeti.frickeOperator_levelRaise_one_sub_smul_levelRaise`,
   `TauCeti.normalizedFrickeOperator_levelRaise_one_sub_smul_levelRaise`: the Fricke image of
   `V₁ f - N ^ k · V_N f`, raw and normalized.
-* `TauCeti.qExpansion_levelRaise_sub_levelRaise_one`: the `q`-expansion of `V_Q f - V₁ f` at
-  level `Γ₁(N)`, for any raise index `Q`.
-* `TauCeti.qExpansion_levelRaise_one_sub_smul_levelRaise`,
-  `TauCeti.qExpansion_frickeOperator_levelRaise_one_sub_smul_levelRaise`,
+* `TauCeti.qExpansion_frickeOperator_levelRaise_one_sub_smul_levelRaise`,
   `TauCeti.qExpansion_normalizedFrickeOperator_levelRaise_one_sub_smul_levelRaise`: the
-  `q`-expansions of this form and of its Fricke images.
+  `q`-expansions of its Fricke images. The expansions of `V_N f - V₁ f` and of
+  `V₁ f - N ^ k · V_N f` themselves are `TauCeti.qExpansion_levelRaise_sub_levelRaise_one` and
+  `TauCeti.qExpansion_levelRaise_one_sub_smul_levelRaise` in
+  `TauCeti/NumberTheory/ModularForms/Degeneracy.lean`.
 
 ## References
 
@@ -117,36 +117,6 @@ theorem normalizedFrickeOperator_levelRaise_one_sub_smul_levelRaise (hk : Even k
   rw [normalizedFrickeOperator_def, LinearMap.smul_apply,
     frickeOperator_levelRaise_one_sub_smul_levelRaise h₁ hN, smul_smul,
     atkinLehnerNormalizer_mul_zpow_sub_one (NeZero.ne N) hk]
-
-omit [NeZero N] in
-/-- **The `q`-expansion of `V_Q f - V₁ f`** at level `Γ₁(N)` is `F(q ^ Q) - F`, where `F` is the
-`q`-expansion of the level-one form `f`. -/
-theorem qExpansion_levelRaise_sub_levelRaise_one {Q : ℕ} [NeZero Q]
-    (h₁ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • (Gamma1 1).map (mapGL ℝ))
-    (hQ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL Q)⁻¹ • (Gamma1 1).map (mapGL ℝ))
-    (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
-    qExpansion 1 ⇑(ModularForm.levelRaise Q hQ f - ModularForm.levelRaise 1 h₁ f) =
-      (qExpansion 1 f).expand Q (NeZero.ne Q) - qExpansion 1 f := by
-  have h1 := one_mem_strictPeriods_Gamma1_map 1
-  rw [FunLike.coe_sub, ModularForm.qExpansion_sub one_pos (one_mem_strictPeriods_Gamma1_map N),
-    ModularForm.qExpansion_levelRaise h1 h₁, ModularForm.qExpansion_levelRaise h1 hQ, expand_one,
-    AlgHom.id_apply]
-
-omit [NeZero N] in
-/-- **The `q`-expansion of `V₁ f - Q ^ k · V_Q f`** at level `Γ₁(N)` is `F - Q ^ k · F(q ^ Q)`,
-where `F` is the `q`-expansion of the level-one form `f`. -/
-theorem qExpansion_levelRaise_one_sub_smul_levelRaise {Q : ℕ} [NeZero Q]
-    (h₁ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • (Gamma1 1).map (mapGL ℝ))
-    (hQ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL Q)⁻¹ • (Gamma1 1).map (mapGL ℝ))
-    (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
-    qExpansion 1 ⇑(ModularForm.levelRaise 1 h₁ f - (Q : ℂ) ^ k • ModularForm.levelRaise Q hQ f) =
-      qExpansion 1 f - C ((Q : ℂ) ^ k) * (qExpansion 1 f).expand Q (NeZero.ne Q) := by
-  have h1 := one_mem_strictPeriods_Gamma1_map 1
-  have hN1 := one_mem_strictPeriods_Gamma1_map N
-  rw [FunLike.coe_sub, ModularForm.qExpansion_sub one_pos hN1, FunLike.coe_smul,
-    ModularForm.qExpansion_smul one_pos hN1, ModularForm.qExpansion_levelRaise h1 h₁,
-    ModularForm.qExpansion_levelRaise h1 hQ]
-  simp [smul_eq_C_mul]
 
 /-- **The `q`-expansion of the Fricke image of `V₁ f - N ^ k · V_N f`** is
 `N ^ (k - 1) · (F(q ^ N) - F)`, where `F` is the `q`-expansion of the level-one form `f`. -/

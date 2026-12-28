@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ModularForms.AtkinLehner.Trace
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DeligneCongruence
 
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.ModularForms.Fricke.LevelOne
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Expand
@@ -21,10 +20,16 @@ import TauCeti.RingTheory.PowerSeries.Expand
 
 Let `p` be a prime exactly dividing `N` and `f ∈ S_k(Γ₁(N), χ₀ ∘ π)` a cusp form whose nebentypus
 comes from a character `χ₀` modulo `N / p`, so that `f` is a form on `Γ₁(N / p) ∩ Γ₀(p)`. Suppose
-the `q`-expansion of `f` has coefficients in a ring `O` mapping to `ℂ`, and let `red : O → R` be a
-reduction to a ring of characteristic `p`. Then some cusp form of **level `Γ₁(N / p)`**, nebentypus
-`χ₀` and larger weight has `q`-expansion with coefficients in `O` reducing to that of `f`. This is
-Step 4 of Ribet's removal of the coefficient prime from the level.
+the `q`-expansion of `f` has coefficients in the algebraic integers `O = integralClosure ℤ ℂ`, and
+let `red : O → R` be a reduction to a ring of characteristic `p`. Then some cusp form of
+**level `Γ₁(N / p)`**, nebentypus `χ₀` and larger weight has `q`-expansion with coefficients in `O`
+reducing to that of `f`. This is Step 4 of Ribet's removal of the coefficient prime from the level.
+
+The same holds over any ring `O` with a map `ι : O → ℂ` carrying the coefficients of `f`, provided
+two further conditions hold: some `D • W_p f` with `D ≠ 0` has `q`-expansion coefficients in
+`ι(O)`, for the Atkin–Lehner operator `W_p`, and `χ₀(p)⁻¹ ∈ ι(O)`. Over the algebraic integers both
+are automatic: the first is the denominator bound cited below, which is proved only for algebraic
+coefficients, and the second holds because character values are roots of unity.
 
 The form is a multiple of the trace of `F = f g ^ i` to level `N / p`
 (`TauCeti.exists_qExpansion_coeff_eq_add_mul_atkinLehnerOperatorGamma1Cusp`), whose `n`-th
@@ -41,8 +46,8 @@ Atkin–Lehner image `p ^ (a - 1) (V_p e - V₁ e)` is divisible by `p ^ a`
 (`TauCeti.atkinLehnerOperatorGamma1_levelRaise_one_sub_smul_levelRaise`). Since
 `W_p F = p ^ i (W_p f) (W_p g) ^ i`, the Atkin–Lehner term is `p ^ (2 - k + i)` times a coefficient
 of `(W_p f) ((W_p g) / p ^ a) ^ i`. The denominators of `W_p f` are bounded by an integer `D`
-independent of `i`
-(`TauCeti.exists_integral_multiple_qExpansion_coeff_atkinLehnerOperatorGamma1Cusp`).
+independent of `i`: over a general `O` this is the hypothesis above, and over the algebraic
+integers it is `TauCeti.exists_integral_multiple_qExpansion_coeff_atkinLehnerOperatorGamma1Cusp`.
 Once `i` exceeds `k` plus the `p`-adic valuation of `D`, the Atkin–Lehner term is divisible by `p`
 after the prime-to-`p` part `D'` of `D` is cleared. Scaling by `m D'` with `m D' ≡ 1` modulo `p`
 gives the form.
@@ -53,9 +58,8 @@ gives the form.
   auxiliary form `g` of level `N` with integral expansion congruent to `1` and Atkin–Lehner image
   divisible by `p ^ a`.
 * `TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_isAtkinLehnerMatrix`: the
-  trace step
-  over a coefficient ring `O`, given the auxiliary level-one form and bounded denominators of the
-  Atkin–Lehner image of `f`.
+  trace step over a coefficient ring `O`, given the auxiliary level-one form, bounded denominators
+  of the Atkin–Lehner image of `f` in `ι(O)`, and `χ₀(p)⁻¹ ∈ ι(O)`.
 * `TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_isExactDivisor`: the trace
   step for coefficients in the algebraic integers, with no further hypotheses.
 

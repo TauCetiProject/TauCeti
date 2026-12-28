@@ -36,9 +36,12 @@ algebraic when those of `f` are (`ModularForm.isAlgebraic_qExpansion_slash_coeff
 Galois action on `q`-expansions), and bounded denominators then come from
 `ModularForm.exists_integral_multiple_qExpansion_coeff`.
 
-In Ribet's trace step removing a factor `Γ₀(ℓ)` from the level of a cusp form `f`, this is the
-input saying that the Atkin–Lehner contribution `ℓ ^ (2 - w) χ(ℓ)⁻¹ U_ℓ(W_ℓ F)` to the trace of
-a weight-`w` form `F = f g ^ i` has denominators bounded independently of `i`.
+In Ribet's trace step removing a factor `Γ₀(ℓ)` from the level of a cusp form `f`, this file
+bounds the denominators of `W_ℓ f` by an integer `D` depending only on `f` and `W`. The
+Atkin–Lehner contribution `ℓ ^ (2 - w) χ(ℓ)⁻¹ U_ℓ(W_ℓ F)` to the trace of a weight-`w` form
+`F = f g ^ i` then has denominators bounded independently of `i`, because
+`W_ℓ F = ℓ ^ i (W_ℓ f) (W_ℓ g) ^ i` and `W_ℓ g` is divisible by `ℓ ^ a`, where `a` is the weight
+of `g` (see `TauCeti/NumberTheory/ModularForms/Integral/Trace/Congruence.lean`).
 
 ## Main results
 
