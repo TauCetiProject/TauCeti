@@ -31,8 +31,8 @@ derivative of order `i ≤ k` of `x ↦ B (u x) (v x)` satisfies
 provided `p ≠ n` or `n = 1` (`TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le_of_ne_finrank`).
 This is the estimate behind the algebra property of `W^{k,p}` for `k p > n`. Unlike the Moser
 product estimate `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le`, which rests on the
-Gagliardo–Nirenberg inequality and needs `p > 1`, it holds for every `p ≥ 1` except `p = n ≥ 2`;
-the price is the full `W^{k,p}` norm of both factors on the right.
+Gagliardo–Nirenberg inequality, it follows from Sobolev embeddings, except at `p = n ≥ 2`; the price
+is the full `W^{k,p}` norm of both factors on the right.
 
 ## The argument
 
@@ -305,17 +305,8 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le_of_finrank_lt_mul {p : ℝ≥0
           (eLpNorm v ∞ μ + ∑ l ∈ Finset.range (k + 1), eLpNorm (iteratedFDeriv ℝ l v) p μ) := by
   by_cases hpn : (p : ℝ) ≠ finrank ℝ E ∨ finrank ℝ E = 1
   · exact exists_eLpNorm_iteratedFDeriv_bilinear_le_of_ne_finrank hp hpn hk hik
-  -- `p = n` is an integer, at least one and not one, so at least two.
-  obtain ⟨hpn, hn⟩ : (p : ℝ) = finrank ℝ E ∧ finrank ℝ E ≠ 1 := by tauto
-  have hp2 : (2 : ℝ≥0∞) ≤ p := by
-    have h1 : (1 : ℝ) ≤ finrank ℝ E := hpn ▸ by exact_mod_cast hp
-    have h2 : 2 ≤ finrank ℝ E := by
-      have : 1 ≤ finrank ℝ E := by exact_mod_cast h1
-      omega
-    have h2' : (2 : ℝ) ≤ p := hpn ▸ by exact_mod_cast h2
-    exact_mod_cast h2'
   obtain ⟨c, hc⟩ := exists_eLpNorm_iteratedFDeriv_bilinear_le (μ := μ) (F := F) (G := G) (H := H)
-    (ENNReal.one_lt_two.trans_le hp2) ENNReal.coe_ne_top i
+    (by exact_mod_cast hp) ENNReal.coe_ne_top i
   refine ⟨2 * c, fun B u v hu hcu hv hcv ↦ (hc B u v (hu.of_le (by exact_mod_cast hik)) hcu
     (hv.of_le (by exact_mod_cast hik)) hcv).trans ?_⟩
   have hu₀ := eLpNorm_iteratedFDeriv_le_eLpNorm_top_add_sum (μ := μ) u p hik

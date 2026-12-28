@@ -27,6 +27,7 @@ import TauCeti.Data.ENNReal.Holder
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Sobolev.Dilation
+import TauCeti.Analysis.Sobolev.GagliardoNirenberg.ExponentOne
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.MaximalFunction
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -34,7 +35,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 # The Gagliardo–Nirenberg interpolation inequality and the Moser product estimate
 
 Let `E` be a finite-dimensional real normed space with an additive Haar measure `μ`, and let
-`1 < p < ∞`. This file proves the Gagliardo–Nirenberg inequality for intermediate derivatives with
+`1 ≤ p < ∞`. This file proves the Gagliardo–Nirenberg inequality for intermediate derivatives with
 an `L^∞` endpoint: for `0 ≤ j ≤ k`, `k ≠ 0`, and `1 / q = (j / k) (1 / p)`,
 
 `‖D^j u‖_{L^q} ≤ C ‖u‖_{L^∞} ^ (1 - j / k) ‖D^k u‖_{L^p} ^ (j / k)`
@@ -54,10 +55,13 @@ which `B (u, u)` is shown to be as regular as `u`.
 The `L^{k p / n}` norms `a_n` of the derivatives `D^n u` satisfy `a_n ^ 2 ≤ c a_{n-1} a_{n+1}` for
 `0 < n < k`. This is the one-step interpolation inequality `‖DU‖_q ^ 2 ≤ C ‖U‖_a ‖D²U‖_b`,
 `2 / q = 1 / a + 1 / b`, applied to `U = D^{n-1} u` with `q = k p / n`, `a = k p / (n - 1)` and
-`b = k p / (n + 1)`. Since `p > 1`, both `a` and `b` exceed `1`, and the one-step inequality holds
-for such exponents by the pointwise bound `‖DU(x)‖ ^ 2 ≤ C M U(x) M (D²U)(x)` with the
-Hardy–Littlewood maximal function `M` (`TauCeti.exists_eLpNorm_fderiv_sq_le`, in
-`TauCeti.Analysis.Sobolev.GagliardoNirenberg.MaximalFunction`). Such a sequence is logarithmically
+`b = k p / (n + 1)`. Here `a > 1` and `b ≥ 1`. If `b > 1`, the one-step inequality follows from the
+pointwise bound `‖DU(x)‖ ^ 2 ≤ C M U(x) M (D²U)(x)` with the Hardy–Littlewood maximal function `M`
+(`TauCeti.exists_eLpNorm_fderiv_sq_le`, in
+`TauCeti.Analysis.Sobolev.GagliardoNirenberg.MaximalFunction`). The value `b = 1` occurs only for
+`p = 1` and `n = k - 1`; the maximal function is not bounded on `L¹`, and the one-step inequality is
+proved on lines instead (`TauCeti.exists_eLpNorm_fderiv_sq_le_mul_eLpNorm_one`, in
+`TauCeti.Analysis.Sobolev.GagliardoNirenberg.ExponentOne`). Such a sequence is logarithmically
 convex up to a constant, so `a_j ^ k ≤ C a_0 ^ (k - j) a_k ^ j`
 (`TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`), with `a_0 = ‖u‖_∞`.
 
@@ -65,9 +69,6 @@ The product estimate follows from the Leibniz rule in `L^p`
 `ContinuousLinearMap.eLpNorm_iteratedFDeriv_le_of_bilinear`, with the exponents
 `k p / i` and `k p / (k - i)`, the Gagliardo–Nirenberg inequality for both factors, and the
 interpolation step `TauCeti.rpow_mul_rpow_mul_rpow_mul_rpow_le`.
-
-The inequality also holds for `p = 1`, which is not covered here: in the last step `b = p = 1`,
-where the maximal function is not bounded.
 
 For `2 ≤ q < ∞` and values in a real inner product space, the one-step inequality along a
 direction `v` also holds with the explicit constant `q - 1` and every pair of exponents
@@ -377,17 +378,22 @@ private theorem holderTriple_gnExponent {k : ℕ} {p : ℝ} (hkp : 0 < k * p) (m
   field_simp
   ring
 
-
-private theorem one_lt_gnExponent {k : ℕ} {p : ℝ} (hp : 1 < p) {n : ℕ} (hnk : n ≤ k) :
+private theorem one_lt_gnExponent {k : ℕ} {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (hnk : n < k) :
     1 < gnExponent k p n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [gnExponent_zero]
-  have hk : (0 : ℝ) < k := by exact_mod_cast hn.trans_le hnk
+  have hk : (0 : ℝ) < k := by exact_mod_cast hn.trans hnk
   rw [gnExponent_of_pos (by positivity) hn, ← ENNReal.ofReal_one]
   refine (ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 ?_
   rw [lt_div_iff₀ (by exact_mod_cast hn)]
-  have : (n : ℝ) ≤ k := by exact_mod_cast hnk
+  have : (n : ℝ) < k := by exact_mod_cast hnk
   nlinarith
+
+private theorem one_le_gnExponent {k : ℕ} {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (hnk : n ≤ k) :
+    1 ≤ gnExponent k p n := by
+  rw [gnExponent, ENNReal.one_le_inv, ENNReal.ofReal_le_one]
+  have : (n : ℝ) ≤ k := by exact_mod_cast hnk
+  exact div_le_one_of_le₀ (by nlinarith) (by positivity)
 
 /-- The exponent `gnExponent k p (m + 1)` is twice the exponent of the Hölder triple
 `holderTriple_gnExponent`. -/
@@ -399,14 +405,18 @@ private theorem ofReal_div_two_mul_two_eq_gnExponent {k : ℕ} {p : ℝ} (hkp : 
   ring
 
 /-- The one-step inequality for iterated derivatives: `D^(m + 1) u` in `L^(2 s)` is controlled by
-`D^m u` in `L^a` and `D^(m + 2) u` in `L^b`, for `1 < a, b` and `1 / s = 1 / a + 1 / b`. -/
+`D^m u` in `L^a` and `D^(m + 2) u` in `L^b`, for `1 < a`, `1 ≤ b` and `1 / s = 1 / a + 1 / b`. -/
 private theorem exists_eLpNorm_iteratedFDeriv_succ_sq_le {a b s : ℝ≥0∞} (ha : 1 < a)
-    (hb : 1 < b) [ENNReal.HolderTriple a b s] (m : ℕ) :
+    (hb : 1 ≤ b) [ENNReal.HolderTriple a b s] (m : ℕ) :
     ∃ C : ℝ≥0, ∀ {k : ℕ} (u : E → F), ContDiff ℝ k u → HasCompactSupport u → m + 2 ≤ k →
       eLpNorm (iteratedFDeriv ℝ (m + 1) u) (s * 2) μ ^ 2 ≤
         C * eLpNorm (iteratedFDeriv ℝ m u) a μ * eLpNorm (iteratedFDeriv ℝ (m + 2) u) b μ := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_fderiv_sq_le
-    (G := ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ E) F) (s := s) μ ha hb
+  obtain ⟨C, hC⟩ : ∃ C : ℝ≥0, ∀ U : E → ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ E) F,
+      ContDiff ℝ 2 U → HasCompactSupport U → eLpNorm (fderiv ℝ U) (s * 2) μ ^ 2 ≤
+        C * eLpNorm U a μ * eLpNorm (iteratedFDeriv ℝ 2 U) b μ := by
+    rcases hb.eq_or_lt with rfl | hb
+    · exact exists_eLpNorm_fderiv_sq_le_mul_eLpNorm_one μ ha.le
+    · exact exists_eLpNorm_fderiv_sq_le μ ha hb
   refine ⟨C, fun {k} u hu hc hk ↦ ?_⟩
   have hU : ContDiff ℝ 2 (iteratedFDeriv ℝ m u) :=
     hu.iteratedFDeriv_right (by exact_mod_cast (show m + 2 ≤ k from hk).trans_eq' (add_comm _ _))
@@ -423,7 +433,7 @@ private theorem exists_eLpNorm_iteratedFDeriv_succ_sq_le {a b s : ℝ≥0∞} (h
 /-- **The geometric interpolation bound** for the `L^{k p / n}` norms `a n` of the derivatives of
 order `n`: they satisfy `a n ^ 2 ≤ c a (n - 1) a (n + 1)`, hence
 `a j ^ k ≤ c ^ (j (k - j) k / 2) a 0 ^ (k - j) a k ^ j`. -/
-private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ} (hp : 1 < p) (k : ℕ) :
+private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ} (hp : 1 ≤ p) (k : ℕ) :
     ∃ c : ℝ, 1 ≤ c ∧ ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u → ∀ j ≤ k,
       (eLpNorm (iteratedFDeriv ℝ j u) (gnExponent k p j) μ).toReal ^ k ≤
         c ^ (j * (k - j) * k / 2) * (eLpNorm u ∞ μ).toReal ^ (k - j) *
@@ -442,7 +452,7 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ} (hp : 1 < 
     obtain ⟨C, hC⟩ := exists_eLpNorm_iteratedFDeriv_succ_sq_le (μ := μ) (F := F)
       (s := ENNReal.ofReal (k * p / (m + 1 : ℕ) / 2))
       (one_lt_gnExponent (k := k) (n := m) hp (by omega))
-      (one_lt_gnExponent (k := k) (n := m + 2) hp hm) m
+      (one_le_gnExponent (k := k) (n := m + 2) hp hm) m
     refine ⟨C, fun u hu hc ↦ ?_⟩
     rw [← ofReal_div_two_mul_two_eq_gnExponent hkp m]
     exact hC u hu hc hm
@@ -496,7 +506,7 @@ private theorem eq_gnExponent {p q : ℝ≥0∞} (hp : p ≠ ∞) (hp0 : p ≠ 0
 
 /-- The Gagliardo–Nirenberg inequality for the `toReal` values of the norms, with the exponent
 `gnExponent k p j = k p / j` of `D^j u`. -/
-private theorem exists_toReal_eLpNorm_iteratedFDeriv_le {p : ℝ} (hp : 1 < p) {j k : ℕ}
+private theorem exists_toReal_eLpNorm_iteratedFDeriv_le {p : ℝ} (hp : 1 ≤ p) {j k : ℕ}
     (hk : k ≠ 0) (hjk : j ≤ k) :
     ∃ C : ℝ, ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u →
       (eLpNorm (iteratedFDeriv ℝ j u) (gnExponent k p j) μ).toReal ≤
@@ -510,7 +520,7 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_le {p : ℝ} (hp : 1 < p) {
   gcongr
   exact Nat.div_le_self _ _
 
-/-- **The Gagliardo–Nirenberg interpolation inequality** with an `L^∞` endpoint. Let `1 < p < ∞`,
+/-- **The Gagliardo–Nirenberg interpolation inequality** with an `L^∞` endpoint. Let `1 ≤ p < ∞`,
 `0 ≤ j ≤ k` with `k ≠ 0`, and let `q` be given by `1 / q = (j / k) (1 / p)`. There is a constant
 `C` such that every `C^k` function `u` with compact support satisfies
 
@@ -518,14 +528,14 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_le {p : ℝ} (hp : 1 < p) {
 
 For `j = 0` this is `‖u‖_∞ ≤ C ‖u‖_∞` (with `q = ∞`), for `j = k` it is `‖D^k u‖_p ≤ C ‖D^k u‖_p`.
 -/
-theorem exists_eLpNorm_iteratedFDeriv_le {p q : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {j k : ℕ}
+theorem exists_eLpNorm_iteratedFDeriv_le {p q : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) {j k : ℕ}
     (hk : k ≠ 0) (hjk : j ≤ k) (hq : (k : ℝ≥0∞) * q⁻¹ = j * p⁻¹) :
     ∃ C : ℝ≥0, ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u →
       eLpNorm (iteratedFDeriv ℝ j u) q μ ≤
         C * eLpNorm u ∞ μ ^ (1 - (j : ℝ) / k) *
           eLpNorm (iteratedFDeriv ℝ k u) p μ ^ ((j : ℝ) / k) := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  have hpr : 1 < p.toReal := by simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hpr : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
   have hkpos : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk
   have hgk : gnExponent k p.toReal k = p := by
     rw [gnExponent_of_pos (by positivity) (Nat.pos_of_ne_zero hk), mul_div_cancel_left₀ _
@@ -574,7 +584,7 @@ theorem rpow_mul_rpow_mul_rpow_mul_rpow_le {k a b : ℕ} (hab : a + b ≤ k) (X 
         · exact le_self_add
         · exact le_add_self
 
-/-- **The Moser product estimate.** For `1 < p < ∞`, every order `k` and every continuous bilinear
+/-- **The Moser product estimate.** For `1 ≤ p < ∞`, every order `k` and every continuous bilinear
 map `B`, the `k`-th derivative of `x ↦ B (u x) (v x)` is controlled in `L^p` by the endpoint
 products of `u` and `v`: there is a constant `C`, independent of `B`, `u` and `v`, with
 
@@ -583,13 +593,12 @@ products of `u` and `v`: there is a constant `C`, independent of `B`, `u` and `v
 for all `C^k` functions `u` and `v` with compact support. The intermediate terms of the Leibniz
 expansion are estimated by Hölder's inequality and the Gagliardo–Nirenberg inequality
 `TauCeti.exists_eLpNorm_iteratedFDeriv_le`. -/
-theorem exists_eLpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) (k : ℕ) :
+theorem exists_eLpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) (k : ℕ) :
     ∃ C : ℝ≥0, ∀ (B : F →L[ℝ] G →L[ℝ] H) (u : E → F) (v : E → G), ContDiff ℝ k u →
       HasCompactSupport u → ContDiff ℝ k v → HasCompactSupport v →
       eLpNorm (iteratedFDeriv ℝ k (fun x ↦ B (u x) (v x))) p μ ≤
         C * ‖B‖ₑ * (eLpNorm u ∞ μ * eLpNorm (iteratedFDeriv ℝ k v) p μ +
           eLpNorm (iteratedFDeriv ℝ k u) p μ * eLpNorm v ∞ μ) := by
-  have hp1 : 1 ≤ p := hp.le
   rcases eq_or_ne k 0 with rfl | hk
   · -- `‖B (u, v)‖_p ≤ ‖B‖ ‖u‖_∞ ‖v‖_p`.
     refine ⟨1, fun B u v hu _ hv _ ↦ ?_⟩
@@ -600,21 +609,13 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 < p) 
     rw [mul_assoc]
     exact mul_le_mul_right le_self_add _
   set q : ℕ → ℝ≥0∞ := fun i ↦ ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹
-  have hGNu : ∀ i ≤ k, ∃ C : ℝ≥0, ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u →
-      eLpNorm (iteratedFDeriv ℝ i u) (q i) μ ≤ C * eLpNorm u ∞ μ ^ (1 - (i : ℝ) / k) *
-        eLpNorm (iteratedFDeriv ℝ k u) p μ ^ ((i : ℝ) / k) := fun i hi ↦
-    exists_eLpNorm_iteratedFDeriv_le hp hp' hk hi (ENNReal.natCast_mul_inv_inv_div hk i)
-  have hGNv : ∀ i ≤ k, ∃ C : ℝ≥0, ∀ v : E → G, ContDiff ℝ k v → HasCompactSupport v →
-      eLpNorm (iteratedFDeriv ℝ (k - i) v) (q (k - i)) μ ≤
-        C * eLpNorm v ∞ μ ^ (1 - ((k - i : ℕ) : ℝ) / k) *
-          eLpNorm (iteratedFDeriv ℝ k v) p μ ^ (((k - i : ℕ) : ℝ) / k) := fun i _ ↦
-    exists_eLpNorm_iteratedFDeriv_le hp hp' hk (Nat.sub_le k i)
-      (ENNReal.natCast_mul_inv_inv_div hk _)
-  choose! CF hCF using hGNu
-  choose! CG hCG using hGNv
-  refine ⟨∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ≥0) * CF i * CG i,
+  choose! CF hCF using fun i (hi : i ≤ k) ↦ exists_eLpNorm_iteratedFDeriv_le (μ := μ) (F := F)
+    (q := q i) hp hp' hk hi (ENNReal.natCast_mul_inv_inv_div hk i)
+  choose! CG hCG using fun i (hi : i ≤ k) ↦ exists_eLpNorm_iteratedFDeriv_le (μ := μ) (F := G)
+    (q := q i) hp hp' hk hi (ENNReal.natCast_mul_inv_inv_div hk i)
+  refine ⟨∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ≥0) * CF i * CG (k - i),
     fun B u v hu hc hv hc' ↦ ?_⟩
-  refine (B.eLpNorm_iteratedFDeriv_le_of_bilinear (μ := μ) hu hv le_rfl hp1 (q := q)
+  refine (B.eLpNorm_iteratedFDeriv_le_of_bilinear (μ := μ) hu hv le_rfl hp (q := q)
     (r := fun i ↦ q (k - i)) (fun i hi ↦ ENNReal.HolderTriple.natCast_mul_inv_div hk hi)).trans ?_
   rw [ENNReal.ofNNReal_finsetSum, Finset.sum_mul, Finset.sum_mul]
   refine Finset.sum_le_sum fun i hi ↦ ?_
@@ -624,16 +625,16 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 < p) 
       ≤ ‖B‖ₑ * (k.choose i : ℝ≥0∞) *
           (CF i * eLpNorm u ∞ μ ^ (1 - (i : ℝ) / k) *
             eLpNorm (iteratedFDeriv ℝ k u) p μ ^ ((i : ℝ) / k)) *
-          (CG i * eLpNorm v ∞ μ ^ (1 - ((k - i : ℕ) : ℝ) / k) *
+          (CG (k - i) * eLpNorm v ∞ μ ^ (1 - ((k - i : ℕ) : ℝ) / k) *
             eLpNorm (iteratedFDeriv ℝ k v) p μ ^ (((k - i : ℕ) : ℝ) / k)) := by
         gcongr
-        exacts [hCF i hik u hu hc, hCG i hik v hv hc']
-    _ = ‖B‖ₑ * (k.choose i : ℝ≥0∞) * CF i * CG i *
+        exacts [hCF i hik u hu hc, hCG _ (Nat.sub_le k i) v hv hc']
+    _ = ‖B‖ₑ * (k.choose i : ℝ≥0∞) * CF i * CG (k - i) *
           (eLpNorm u ∞ μ ^ (1 - (i : ℝ) / k) *
             eLpNorm (iteratedFDeriv ℝ k u) p μ ^ ((i : ℝ) / k) *
           (eLpNorm v ∞ μ ^ (1 - ((k - i : ℕ) : ℝ) / k) *
             eLpNorm (iteratedFDeriv ℝ k v) p μ ^ (((k - i : ℕ) : ℝ) / k))) := by ring
-    _ ≤ ‖B‖ₑ * (k.choose i : ℝ≥0∞) * CF i * CG i *
+    _ ≤ ‖B‖ₑ * (k.choose i : ℝ≥0∞) * CF i * CG (k - i) *
           (eLpNorm u ∞ μ * eLpNorm (iteratedFDeriv ℝ k v) p μ +
             eLpNorm (iteratedFDeriv ℝ k u) p μ * eLpNorm v ∞ μ) := by
         gcongr
@@ -644,14 +645,14 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 < p) 
         ring
     _ = _ := by push_cast; ring
 
-/-- **The Moser product estimate**, for the real-valued norms `lpNorm`: for `1 < p < ∞` and every
+/-- **The Moser product estimate**, for the real-valued norms `lpNorm`: for `1 ≤ p < ∞` and every
 order `k` there is a constant `C ≥ 0`, independent of `B`, `u` and `v`, with
 
 `‖D^k (B (u, v))‖_{L^p} ≤ C ‖B‖ (‖u‖_{L^∞} ‖D^k v‖_{L^p} + ‖D^k u‖_{L^p} ‖v‖_{L^∞})`
 
 for all `C^k` functions `u` and `v` with compact support. Every norm involved is finite, so this
 is `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le` read through `ENNReal.toReal`. -/
-theorem exists_lpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) (k : ℕ) :
+theorem exists_lpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) (k : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ (B : F →L[ℝ] G →L[ℝ] H) (u : E → F) (v : E → G), ContDiff ℝ k u →
       HasCompactSupport u → ContDiff ℝ k v → HasCompactSupport v →
       lpNorm (iteratedFDeriv ℝ k (fun x ↦ B (u x) (v x))) p μ ≤
