@@ -108,6 +108,15 @@ theorem randomHaarShiftPiece_eq_smul_gridPiece (k : ℝ → ℝ) (hr : 0 < r)
   rw [randomHaarShiftPiece_eq_integral k f hr, gridPiece_def, he,
     hf.haarPiece_left_eq_integral_haarStep_smul (by positivity)]
 
+/-- For a generator supported on `[0, 1)`, cell `(m, n)` contributes zero unless
+`n` is the floor of the normalized coordinate relative to the grid offset. -/
+theorem randomHaarShiftPiece_eq_zero_of_ne_floor (hk : Function.support k ⊆ Ico 0 1)
+    (f : ℝ → X) (r : ℝ) {m n : ℤ} {ω : ℤ → Fin 2} {x : ℝ}
+    (hn : n ≠ ⌊x / ((2 : ℝ) ^ (-m) * r) - randomDyadicOffset ω (-m) / (2 : ℝ) ^ (-m)⌋) :
+    randomHaarShiftPiece k f r (m, n) ω x = 0 := by
+  rw [randomHaarShiftPiece_def]
+  exact haarShiftTerm_eq_zero_of_ne_floor hk _ hn
+
 /-- A generation is the single cell selected by the integer part of the normalized
 coordinate, also at the grid points. -/
 theorem randomHaarShiftGeneration_eq_randomHaarShiftPiece (hk : Function.support k ⊆ Ico 0 1)

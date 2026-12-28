@@ -55,8 +55,7 @@ private theorem sum_randomHaarShiftPiece_filter (hk : Function.support k ⊆ Ico
   have hm : -m = j := (Finset.mem_filter.mp h).2
   subst j
   simp only [neg_neg, ne_eq, Prod.mk.injEq, true_and] at ht
-  rw [randomHaarShiftPiece_def]
-  exact haarShiftTerm_eq_zero_of_ne_floor hk _ ht
+  exact randomHaarShiftPiece_eq_zero_of_ne_floor hk f r ht
 
 variable [CompleteSpace X] {p : ℝ≥0∞}
 
