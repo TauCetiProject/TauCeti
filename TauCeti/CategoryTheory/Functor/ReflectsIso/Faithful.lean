@@ -18,6 +18,11 @@ For a family of functors the same criteria give joint faithfulness. Reflection o
 isomorphisms is needed only on monomorphisms for the limit criterion and on
 epimorphisms for the colimit criterion.
 
+The equalizer criterion generalizes Mathlib's
+`JointlyFaithful.of_jointly_reflects_isIso_of_mono` in
+`Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly`. Only pairs identified by every
+functor need an equalizer preserved by the family. The coequalizer criterion is its dual.
+
 ## Main results
 
 * `CategoryTheory.JointlyFaithful.of_hasCoequalizer_of_map_eq`: the joint coequalizer criterion.

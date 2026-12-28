@@ -13,9 +13,9 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 # Faithfulness of additive functors that reflect isomorphisms
 
 For each pair of morphisms identified by an additive functor, the functor kills their difference.
-A preserved kernel of this difference gives a preserved equalizer of the pair. Dually, a preserved
-cokernel gives a preserved coequalizer. These criteria only require kernels or cokernels of
-morphisms killed by the functor.
+If the functor preserves a kernel of this difference, the image of the kernel arrow is
+an isomorphism. The dual argument uses a cokernel. These criteria only require kernels
+or cokernels of morphisms killed by the functor.
 
 For a family of functors the same criteria give joint faithfulness. Reflection of
 isomorphisms is needed only on monomorphisms for the limit criterion and on
@@ -55,20 +55,15 @@ theorem of_hasKernel_of_map_eq_zero
     (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), (∀ i, (F i).map f = 0) →
       HasKernel f ∧ ∀ i, PreservesLimit (parallelPair f 0) (F i)) :
     JointlyFaithful F := by
-  apply of_hasEqualizer_of_map_eq F hF
+  constructor
   intro X Y f g hfg
-  obtain ⟨_, hp⟩ := h (f - g) (fun i ↦ by rw [(F i).map_sub, hfg i, sub_self])
-  refine ⟨Preadditive.hasEqualizer_of_hasKernel f g, ?_⟩
-  intro i
-  have := hp i
-  apply preservesLimit_of_preserves_limit_cone
-    (Preadditive.isLimitForkOfKernelFork (kernelIsKernel (f - g)))
-  refine (isLimitMapConeForkEquiv (F i) (f := f) (g := g) (h := kernel.ι (f - g))
-    (by rw [← sub_eq_zero, ← Preadditive.comp_sub, kernel.condition])).symm ?_
-  have hk := KernelFork.mapIsLimit _ (kernelIsKernel (f - g)) (F i)
-  exact Preadditive.isLimitForkOfKernelFork
-    (KernelFork.isLimitOfIsLimitOfIff' hk ((F i).map f - (F i).map g)
-      (by simp [(F i).map_sub]))
+  have h0 i : (F i).map (f - g) = 0 := by rw [(F i).map_sub, hfg i, sub_self]
+  obtain ⟨_, hp⟩ := h (f - g) h0
+  have := hF (kernel.ι (f - g)) fun i ↦ by
+    have := hp i
+    exact KernelFork.IsLimit.isIso_ι _
+      (KernelFork.mapIsLimit _ (kernelIsKernel (f - g)) (F i)) (h0 i)
+  exact sub_eq_zero.mp (eq_zero_of_epi_kernel (f - g))
 
 /-- The family is jointly faithful if it reflects isomorphisms on epis and every
 morphism killed by all functors has a cokernel preserved by each functor. -/
@@ -77,20 +72,15 @@ theorem of_hasCokernel_of_map_eq_zero
     (h : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), (∀ i, (F i).map f = 0) →
       HasCokernel f ∧ ∀ i, PreservesColimit (parallelPair f 0) (F i)) :
     JointlyFaithful F := by
-  apply of_hasCoequalizer_of_map_eq F hF
+  constructor
   intro X Y f g hfg
-  obtain ⟨_, hp⟩ := h (f - g) (fun i ↦ by rw [(F i).map_sub, hfg i, sub_self])
-  refine ⟨Preadditive.hasCoequalizer_of_hasCokernel f g, ?_⟩
-  intro i
-  have := hp i
-  apply preservesColimit_of_preserves_colimit_cocone
-    (Preadditive.isColimitCoforkOfCokernelCofork (cokernelIsCokernel (f - g)))
-  refine (isColimitMapCoconeCoforkEquiv (F i) (f := f) (g := g) (h := cokernel.π (f - g))
-    (by rw [← sub_eq_zero, ← Preadditive.sub_comp, cokernel.condition])).symm ?_
-  have hk := CokernelCofork.mapIsColimit _ (cokernelIsCokernel (f - g)) (F i)
-  exact Preadditive.isColimitCoforkOfCokernelCofork
-    (CokernelCofork.isColimitOfIsColimitOfIff' hk ((F i).map f - (F i).map g)
-      (by simp [(F i).map_sub]))
+  have h0 i : (F i).map (f - g) = 0 := by rw [(F i).map_sub, hfg i, sub_self]
+  obtain ⟨_, hp⟩ := h (f - g) h0
+  have := hF (cokernel.π (f - g)) fun i ↦ by
+    have := hp i
+    exact CokernelCofork.IsColimit.isIso_π _
+      (CokernelCofork.mapIsColimit _ (cokernelIsCokernel (f - g)) (F i)) (h0 i)
+  exact sub_eq_zero.mp (eq_zero_of_mono_cokernel (f - g))
 
 end CategoryTheory.JointlyFaithful
 

@@ -97,6 +97,12 @@ theorem isWalshIntegral_iff : IsWalshIntegral ℱ t₀ W P T g I ↔
         TendstoInMeasure P (fun n ↦ (p n).2 T) atTop I :=
   Iff.rfl
 
+/-- A Walsh integral stays one when the filtration is enlarged. -/
+theorem IsWalshIntegral.mono_filtration {𝒢 : Filtration ℝ≥0 mΩ}
+    (hI : IsWalshIntegral ℱ t₀ W P T g I) (h : ℱ ≤ 𝒢) : IsWalshIntegral 𝒢 t₀ W P T g I := by
+  obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
+  exact ⟨hg.mono_filtration h, p, fun n ↦ elementaryWalsh.mono_filtration h (hp n), hpg, hpI⟩
+
 /-- **Translation in time.** The Walsh integrals against the noise translated by `c`, read after
 `t₀ + c`, are the Walsh integrals against the original noise after `t₀`. -/
 @[simp]

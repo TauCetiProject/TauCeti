@@ -81,6 +81,8 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
   `σ(u) χ(b) u⁻¹ = π ^ m` for some `u ≠ 0`, then `χ ∘ ν_b` is the character of slope `m`.
 * `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_iSup_slopeSpace`: the weight spaces of a
   cocharacter `r ν_b` in terms of slope spaces.
+* `TauCeti.SlopeProtorus.slopeSpace_le_cocharacterWeightSpace_floor`: vectors of slope `q` have
+  weight `⌊q r⌋` for a cocharacter `r ν_b`.
 
 ## References
 
@@ -406,6 +408,21 @@ theorem cocharacterWeightSpace_eq_iSup_slopeSpace {r : ℚ} {l : L ⊗[E] H →�
       ⨆ (q : ℚ) (_ : q * r = m), (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q := by
   rw [cocharacterWeightSpace_eq_iSup_weightSpace _ hl]
   simp only [weightSpace_newtonHom]
+
+variable (V) in
+/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`: if there is one which is
+not `0`, then `q r` is an integer. -/
+theorem slopeSpace_le_cocharacterWeightSpace_floor {r : ℚ}
+    {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
+    (hl : (character L 1).comp l = (scale L r).comp (newtonHom hπ hσπ h)) (q : ℚ) :
+    (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q ≤
+      l.cocharacterWeightSpace (L ⊗[E] V) ⌊q * r⌋ := by
+  rw [cocharacterWeightSpace_eq_iSup_slopeSpace V hπ hσπ h hl]
+  by_cases hq : (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q = ⊥
+  · exact hq ▸ bot_le
+  · rw [← weightSpace_newtonHom V hπ hσπ h] at hq
+    obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl hq
+    exact le_iSup₂_of_le q (by rw [← hm, Int.floor_intCast]) le_rfl
 
 end Bialgebra
 
