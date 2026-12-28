@@ -9,6 +9,7 @@ public import Mathlib.Order.SuccPred.Archimedean
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+public import TauCeti.Topology.Order.Jump
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Topology.Order.Cadlag
 
@@ -17,10 +18,10 @@ import TauCeti.Topology.Order.Cadlag
 
 The value of a càdlàg path `f : ι → E` just before a time `t` is its left limit at `t`, or its value
 at `s` when `t` has an immediate predecessor `s`. The jump of `f` at `t` is the difference between
-`f t` and this value. On `ℕ` it is the increment `f n - f (n - 1)`, although every function on `ℕ`
-is continuous. A càdlàg path has no jumps exactly when it is continuous and takes the same value at
-the two ends of every gap `s ⋖ t`. This file studies the functions with these two properties, on an
-arbitrary time set.
+`f t` and this value (`Function.jump`). On `ℕ` it is the increment `f n - f (n - 1)`, although every
+function on `ℕ` is continuous. A càdlàg path has no jumps exactly when it is continuous and takes
+the same value at the two ends of every gap `s ⋖ t`. This file studies the functions with these two
+properties, on an arbitrary time set.
 
 On a densely ordered time set such as `[0, ∞)` they are the continuous functions, and on `ℕ` they
 are the constant functions. They replace continuous paths in the decomposition of a martingale into
@@ -35,6 +36,8 @@ time.
   is constant.
 * `IsCadlag.hasNoJumps_iff`: a càdlàg function has no jumps if and only if, at every time, its value
   is its left limit and its value at the predecessor, when there is one.
+* `IsCadlag.hasNoJumps_iff_jump_eq_zero`: a càdlàg function has no jumps if and only if its jump is
+  `0` at every time.
 * `TendstoLocallyUniformly.hasNoJumps`: a locally uniform limit of functions without jumps has no
   jumps.
 -/
@@ -42,6 +45,7 @@ time.
 public section
 
 open Filter Function Set Topology
+open scoped TauCeti.Jump
 
 namespace TauCeti
 
@@ -140,6 +144,23 @@ theorem _root_.IsCadlag.hasNoJumps_iff [OrderTopology ι] [T2Space E] (hf : IsCa
   refine ⟨fun h t ↦ ⟨h.continuous.continuousWithinAt.leftLim_eq, fun s hst ↦ h.eq_of_covBy hst⟩,
     fun h ↦ ⟨continuous_iff_continuousAt.2 fun t ↦ ?_, fun s t hst ↦ (h t).2 s hst⟩⟩
   exact hf.inseparable_leftLim_iff.1 (.of_eq (h t).1)
+
+/-- The left value of a function without jumps is its value. -/
+theorem HasNoJumps.leftLimOrPred_eq [OrderTopology ι] [T2Space E] (hf : HasNoJumps f) (t : ι) :
+    leftLimOrPred f t = f t :=
+  hf.continuous.continuousWithinAt.leftLimOrPred_eq fun _ hst ↦ hf.eq_of_covBy hst
+
+/-- The jump of a function without jumps is `0` at every time. -/
+theorem HasNoJumps.jump_eq_zero [OrderTopology ι] [T2Space E] [AddGroup E] (hf : HasNoJumps f)
+    (t : ι) : Δ f t = 0 :=
+  jump_eq_zero_iff.2 (hf.leftLimOrPred_eq t)
+
+/-- A càdlàg function has no jumps if and only if its jump is `0` at every time. -/
+theorem _root_.IsCadlag.hasNoJumps_iff_jump_eq_zero [OrderTopology ι] [T2Space E] [AddGroup E]
+    (hf : IsCadlag f) : HasNoJumps f ↔ ∀ t, Δ f t = 0 := by
+  refine ⟨HasNoJumps.jump_eq_zero, fun h ↦ hf.hasNoJumps_iff.2 fun t ↦ ⟨?_, fun s hst ↦ ?_⟩⟩
+  · exact (continuousWithinAt_Iic_of_jump_eq_zero (hf.tendsto_nhdsLT t) (h t)).leftLim_eq
+  · exact sub_eq_zero.1 (jump_of_covBy hst f ▸ h t)
 
 end LinearOrder
 

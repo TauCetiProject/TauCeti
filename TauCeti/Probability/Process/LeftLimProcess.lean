@@ -8,9 +8,8 @@ module
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
-import Mathlib.Topology.Order.AtTopBotIxx
+public import TauCeti.Topology.Order.Jump
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.LeftStep
 
 /-!
@@ -21,7 +20,9 @@ path just before each time. At a time `t` which covers a time `s`, that is when 
 predecessor of `t`, it is `X s`; at any other time `t` which is not the least one it is the
 topological left limit of the path; at the least time `⊥`, it is `X ⊥`. With this convention
 `X₋ n = X (n - 1)` on `ℕ`, and `X₋ t = X_{t-}` on `ℝ≥0`. Mathlib's `Function.leftLim` differs from
-it at a time `t` with an immediate predecessor, where its value is `X t`.
+it at a time `t` with an immediate predecessor, where its value is `X t`. The path of `X₋` at `ω` is
+the function of left values `Function.leftLimOrPred` of the path of `X`, and the difference `X - X₋`
+is the process of the jumps `Function.jump` of the paths of `X`.
 
 If the path has a topological left limit at `t`, then `X₋ t` is the limit of `X s` as `s` increases
 to `t` in the set of times strictly before `t`, whether `t` has a predecessor or not. This describes
@@ -39,6 +40,7 @@ adapted process in discrete time.
 
 * `MeasureTheory.tendsto_coe_Iio_leftLimProcess`, `MeasureTheory.leftLimProcess_eq_of_tendsto`:
   `X₋ t` is the limit of `X s` along the times `s < t`.
+* `MeasureTheory.leftLimProcess_add_jump`: the sum of `X₋` and of the jumps of the paths is `X`.
 * `MeasureTheory.leftLimProcess_eq_pred`: `X₋ t = X (Order.pred t)` in discrete time, and in
   particular `X₋ n = X (n - 1)` on `ℕ` (`MeasureTheory.leftLimProcess_nat`).
 * `MeasureTheory.leftLimProcess_mem_of_isClosed`: if `t` is not the least time and the path has a
@@ -65,7 +67,7 @@ topological space.
 public section
 
 open Filter Set
-open scoped ENNReal Topology
+open scoped ENNReal TauCeti.Jump Topology
 
 namespace MeasureTheory
 
@@ -75,30 +77,37 @@ section Values
 
 variable [TopologicalSpace E] {X : ι → Ω → E} {s t : ι} {ω : Ω}
 
-open Classical in
-/-- The **left-limit process** `X₋` of a process `X`. At a time `t` which covers a time `s` it is
-`X s`, and at any other time it is `Function.leftLim` of the path: the topological left limit of the
-path at `t` if `t` is not the least time and this limit exists, and `X t` otherwise. On `ℕ`,
+/-- The **left-limit process** `X₋` of a process `X`, whose value at time `t` is the left value
+`Function.leftLimOrPred` of the path at `t`. At a time `t` which covers a time `s` it is `X s`, and
+at any other time it is `Function.leftLim` of the path: the topological left limit of the path at
+`t` if `t` is not the least time and this limit exists, and `X t` otherwise. On `ℕ`,
 `X₋ n = X (n - 1)`. -/
 noncomputable def leftLimProcess (X : ι → Ω → E) : ι → Ω → E :=
-  fun t ω ↦ if h : ∃ s, s ⋖ t then X h.choose ω else Function.leftLim (X · ω) t
+  fun t ω ↦ Function.leftLimOrPred (X · ω) t
+
+/-- The path of the left-limit process at `ω` is the function of left values of the path of the
+process. -/
+theorem leftLimProcess_apply (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    leftLimProcess X t ω = Function.leftLimOrPred (X · ω) t := (rfl)
+
+/-- The left-limit process added to the jumps of the paths is the process. -/
+theorem leftLimProcess_add_jump {E : Type*} [TopologicalSpace E] [AddCommGroup E] (X : ι → Ω → E)
+    (t : ι) (ω : Ω) : leftLimProcess X t ω + Δ (X · ω) t = X t ω := by
+  rw [leftLimProcess_apply, TauCeti.leftLimOrPred_add_jump]
 
 /-- At a time `t` which covers `s`, the left-limit process is the value of the process at `s`. -/
-theorem leftLimProcess_of_covBy (h : s ⋖ t) (X : ι → Ω → E) : leftLimProcess X t = X s := by
-  have h' : ∃ s, s ⋖ t := ⟨s, h⟩
-  ext ω
-  rw [leftLimProcess, dite_eq_left h', h'.choose_spec.unique_left h]
+theorem leftLimProcess_of_covBy (h : s ⋖ t) (X : ι → Ω → E) : leftLimProcess X t = X s :=
+  funext fun ω ↦ TauCeti.leftLimOrPred_of_covBy h (X · ω)
 
 /-- At a time without an immediate predecessor, the left-limit process is the strict left limit of
 the path in the sense of Mathlib. -/
 theorem leftLimProcess_of_not_covBy (h : ∀ s, ¬ s ⋖ t) (X : ι → Ω → E) (ω : Ω) :
     leftLimProcess X t ω = Function.leftLim (X · ω) t :=
-  dite_eq_right (not_exists.2 h)
+  TauCeti.leftLimOrPred_of_not_covBy h (X · ω)
 
 /-- At the least time, the left-limit process is the process itself. -/
-theorem leftLimProcess_of_isMin (ht : IsMin t) (X : ι → Ω → E) : leftLimProcess X t = X t := by
-  ext ω
-  rw [leftLimProcess_of_not_covBy (fun _ h ↦ ht.not_lt h.lt), leftLim_eq_of_isBot ht.isBot]
+theorem leftLimProcess_of_isMin (ht : IsMin t) (X : ι → Ω → E) : leftLimProcess X t = X t :=
+  funext fun ω ↦ TauCeti.leftLimOrPred_of_isMin ht (X · ω)
 
 /-- At the bottom time, the left-limit process is the process itself. -/
 @[simp]
@@ -108,37 +117,24 @@ theorem leftLimProcess_bot [OrderBot ι] (X : ι → Ω → E) : leftLimProcess 
 /-- In discrete time, that is when every time but the least one has an immediate predecessor, the
 left-limit process at time `t` is the process at the predecessor of `t`. -/
 theorem leftLimProcess_eq_pred [PredOrder ι] (X : ι → Ω → E) (t : ι) :
-    leftLimProcess X t = X (Order.pred t) := by
-  by_cases ht : IsMin t
-  · rw [leftLimProcess_of_isMin ht, ht.pred_eq]
-  · exact leftLimProcess_of_covBy (Order.pred_covBy_of_not_isMin ht) X
+    leftLimProcess X t = X (Order.pred t) :=
+  funext fun ω ↦ TauCeti.leftLimOrPred_eq_pred (X · ω) t
 
 /-- On `ℕ`, the left-limit process at time `n` is the process at time `n - 1`. -/
 @[simp]
-theorem leftLimProcess_nat (X : ℕ → Ω → E) (n : ℕ) : leftLimProcess X n = X (n - 1) := by
-  rw [leftLimProcess_eq_pred, Order.pred_eq_sub_one]
+theorem leftLimProcess_nat (X : ℕ → Ω → E) (n : ℕ) : leftLimProcess X n = X (n - 1) :=
+  funext fun ω ↦ TauCeti.leftLimOrPred_nat (X · ω) n
 
 /-- The value of the left-limit process at time `t` depends only on the path up to time `t`. -/
 theorem leftLimProcess_congr {Y : ι → Ω → E} {ω' : Ω} (h : ∀ s ≤ t, X s ω = Y s ω') :
-    leftLimProcess X t ω = leftLimProcess Y t ω' := by
-  by_cases hcov : ∃ s, s ⋖ t
-  · obtain ⟨s, hs⟩ := hcov
-    simpa only [leftLimProcess_of_covBy hs] using h s hs.le
-  · rw [leftLimProcess_of_not_covBy (not_exists.1 hcov),
-      leftLimProcess_of_not_covBy (not_exists.1 hcov), TauCeti.leftLim_congr h]
+    leftLimProcess X t ω = leftLimProcess Y t ω' :=
+  TauCeti.leftLimOrPred_congr h
 
 /-- A process constant in time is its own left-limit process. -/
 @[simp]
-theorem leftLimProcess_const [T2Space E] (Y : Ω → E) :
-    leftLimProcess (fun _ : ι ↦ Y) = fun _ ↦ Y := by
-  ext t ω
-  by_cases hcov : ∃ s, s ⋖ t
-  · obtain ⟨s, hs⟩ := hcov
-    rw [leftLimProcess_of_covBy hs]
-  · let _ : TopologicalSpace ι := Preorder.topology ι
-    have : OrderTopology ι := ⟨rfl⟩
-    rw [leftLimProcess_of_not_covBy (not_exists.1 hcov)]
-    exact (continuousWithinAt_const (b := Y ω)).leftLim_eq
+theorem leftLimProcess_const [T1Space E] (Y : Ω → E) :
+    leftLimProcess (fun _ : ι ↦ Y) = fun _ ↦ Y :=
+  funext₂ fun t ω ↦ TauCeti.leftLimOrPred_const (Y ω) t
 
 /-- Indistinguishable processes have indistinguishable left-limit processes. -/
 protected theorem _root_.ProbabilityTheory.Indistinguishable.leftLimProcess
@@ -156,62 +152,41 @@ variable [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] {X : ι �
 /-- If a path has a left limit at `t`, then the left-limit process at `t` is the limit of the path
 along the times strictly before `t`, whether `t` has an immediate predecessor or not. -/
 theorem tendsto_coe_Iio_leftLimProcess (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
-    Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 (leftLimProcess X t ω)) := by
-  by_cases hcov : ∃ s, s ⋖ t
-  · obtain ⟨s, hs⟩ := hcov
-    rw [leftLimProcess_of_covBy hs]
-    exact hs.tendsto_coe_Iio_atTop (X · ω)
-  · rw [leftLimProcess_of_not_covBy (not_exists.1 hcov)]
-    exact (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2 (tendsto_leftLim_of_tendsto hX)
+    Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 (leftLimProcess X t ω)) :=
+  TauCeti.tendsto_coe_Iio_leftLimOrPred hX
 
 /-- If a path converges to `l` along the times strictly before `t`, and there are such times, then
 the left-limit process at `t` is `l`. -/
 theorem leftLimProcess_eq_of_tendsto [T2Space E] {l : E} (ht : ¬ IsMin t)
-    (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l)) : leftLimProcess X t ω = l := by
-  have : Nonempty (Iio t) := nonempty_subtype.2 (not_isMin_iff.1 ht)
-  refine tendsto_nhds_unique (tendsto_coe_Iio_leftLimProcess ?_) h
-  by_cases hcov : ∃ s, s ⋖ t
-  · exact ⟨l, by simp [nhdsLT_eq_bot_iff.2 (.inr hcov)]⟩
-  · exact ⟨l, (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).1 h⟩
+    (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l)) : leftLimProcess X t ω = l :=
+  TauCeti.leftLimOrPred_eq_of_tendsto ht h
 
 /-- At a time which is not isolated on the left, the left-limit process is the topological left
 limit of the path. -/
 theorem leftLimProcess_eq_of_tendsto_nhdsLT [T2Space E] [(𝓝[<] t).NeBot] {l : E}
     (h : Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) : leftLimProcess X t ω = l := by
-  have hcov : ¬ ∃ s, s ⋖ t := fun hs ↦ NeBot.ne ‹_› (nhdsLT_eq_bot_iff.2 (.inr hs))
-  rw [leftLimProcess_of_not_covBy (not_exists.1 hcov), leftLim_eq_of_tendsto h]
+  rw [leftLimProcess_apply, TauCeti.leftLimOrPred_eq_leftLim, leftLim_eq_of_tendsto h]
 
 /-- If a path is left-continuous at `t`, and takes the same value at `t` and at the immediate
 predecessor of `t` when there is one, then the left-limit process at `t` is the value of the
 path. -/
 theorem leftLimProcess_eq_self [T2Space E] (hX : ContinuousWithinAt (X · ω) (Iio t) t)
-    (hcov : ∀ s, s ⋖ t → X t ω = X s ω) : leftLimProcess X t ω = X t ω := by
-  by_cases h : ∃ s, s ⋖ t
-  · obtain ⟨s, hs⟩ := h
-    rw [leftLimProcess_of_covBy hs, hcov s hs]
-  · rw [leftLimProcess_of_not_covBy (not_exists.1 h)]
-    exact (continuousWithinAt_Iio_iff_Iic.1 hX).leftLim_eq
+    (hcov : ∀ s, s ⋖ t → X t ω = X s ω) : leftLimProcess X t ω = X t ω :=
+  hX.leftLimOrPred_eq hcov
 
 /-- At a time `t` which is not the least one, two paths which agree strictly before `t` and have a
 left limit at `t` have the same left value at `t`. -/
 theorem leftLimProcess_congr_of_lt {Y : ι → Ω → E} {ω' : Ω} (ht : ¬ IsMin t)
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (h : ∀ s < t, X s ω = Y s ω') :
-    leftLimProcess X t ω = leftLimProcess Y t ω' := by
-  by_cases hcov : ∃ s, s ⋖ t
-  · obtain ⟨s, hs⟩ := hcov
-    simpa only [leftLimProcess_of_covBy hs] using h s hs.lt
-  · have : (𝓝[<] t).NeBot := neBot_iff.2 fun hbot ↦
-      (nhdsLT_eq_bot_iff.1 hbot).elim (fun hb ↦ ht hb.isMin) hcov
-    rw [leftLimProcess_of_not_covBy (not_exists.1 hcov),
-      leftLimProcess_of_not_covBy (not_exists.1 hcov), TauCeti.leftLim_congr_of_lt hX h]
+    leftLimProcess X t ω = leftLimProcess Y t ω' :=
+  TauCeti.leftLimOrPred_congr_of_lt ht hX h
 
 /-- At a time `t` which is not the least one and where the path has a left limit, the left-limit
 process belongs to every closed set containing the path strictly before `t`. -/
 theorem leftLimProcess_mem_of_isClosed {A : Set E} (hA : IsClosed A) (ht : ¬ IsMin t)
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (h : ∀ s < t, X s ω ∈ A) :
-    leftLimProcess X t ω ∈ A := by
-  have : Nonempty (Iio t) := nonempty_subtype.2 (not_isMin_iff.1 ht)
-  exact hA.mem_of_tendsto (tendsto_coe_Iio_leftLimProcess hX) (.of_forall fun s ↦ h s s.property)
+    leftLimProcess X t ω ∈ A :=
+  TauCeti.leftLimOrPred_mem_of_forall_lt hA ht hX h
 
 /-- For a path vanishing at the bottom time and with a left limit at `t`, the extended norm of the
 left-limit process at `t` is at most the supremum of the extended norm of the path strictly before
@@ -229,11 +204,8 @@ theorem eNorm_leftLimProcess_le_iSup {E : Type*} [TopologicalSpace E] [ESeminorm
 left limit. -/
 theorem leftLimProcess_comp [TopologicalSpace F] [T2Space F] {g : E → F} (hg : Continuous g)
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
-    leftLimProcess (fun t ω ↦ g (X t ω)) t ω = g (leftLimProcess X t ω) := by
-  by_cases ht : IsMin t
-  · simp only [leftLimProcess_of_isMin ht]
-  · exact leftLimProcess_eq_of_tendsto ht
-      ((hg.tendsto _).comp (tendsto_coe_Iio_leftLimProcess hX))
+    leftLimProcess (fun t ω ↦ g (X t ω)) t ω = g (leftLimProcess X t ω) :=
+  TauCeti.leftLimOrPred_comp hg hX
 
 /-- Taking the left-limit process commutes with a continuous operation, at a time where both paths
 have a left limit. -/
@@ -241,29 +213,26 @@ theorem leftLimProcess_comp₂ [TopologicalSpace F] [TopologicalSpace G] [T2Spac
     {Y : ι → Ω → F} {g : E → F → G} (hg : Continuous g.uncurry)
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (hY : ∃ l, Tendsto (Y · ω) (𝓝[<] t) (𝓝 l)) :
     leftLimProcess (fun t ω ↦ g (X t ω) (Y t ω)) t ω =
-      g (leftLimProcess X t ω) (leftLimProcess Y t ω) := by
-  by_cases ht : IsMin t
-  · simp only [leftLimProcess_of_isMin ht]
-  · exact leftLimProcess_eq_of_tendsto ht ((hg.tendsto (_, _)).comp
-      ((tendsto_coe_Iio_leftLimProcess hX).prodMk_nhds (tendsto_coe_Iio_leftLimProcess hY)))
+      g (leftLimProcess X t ω) (leftLimProcess Y t ω) :=
+  TauCeti.leftLimOrPred_comp₂ hg hX hY
 
 /-- The left-limit process of a sum. -/
 theorem leftLimProcess_add [T2Space E] [Add E] [ContinuousAdd E] {Y : ι → Ω → E}
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (hY : ∃ l, Tendsto (Y · ω) (𝓝[<] t) (𝓝 l)) :
     leftLimProcess (X + Y) t ω = leftLimProcess X t ω + leftLimProcess Y t ω :=
-  leftLimProcess_comp₂ continuous_add hX hY
+  TauCeti.leftLimOrPred_add hX hY
 
 /-- The left-limit process of a difference. -/
 theorem leftLimProcess_sub [T2Space E] [Sub E] [ContinuousSub E] {Y : ι → Ω → E}
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (hY : ∃ l, Tendsto (Y · ω) (𝓝[<] t) (𝓝 l)) :
     leftLimProcess (X - Y) t ω = leftLimProcess X t ω - leftLimProcess Y t ω :=
-  leftLimProcess_comp₂ continuous_sub hX hY
+  TauCeti.leftLimOrPred_sub hX hY
 
 /-- The left-limit process of a scalar multiple. -/
 theorem leftLimProcess_const_smul [T2Space E] {R : Type*} [SMul R E] [ContinuousConstSMul R E]
     (c : R) (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
     leftLimProcess (c • X) t ω = c • leftLimProcess X t ω :=
-  leftLimProcess_comp (continuous_const_smul c) hX
+  TauCeti.leftLimOrPred_const_smul c hX
 
 end Limit
 
