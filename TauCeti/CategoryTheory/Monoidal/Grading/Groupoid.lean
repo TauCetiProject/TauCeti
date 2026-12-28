@@ -372,6 +372,7 @@ theorem map_degree {H : Type*} [Category* H] (d : GroupoidGrading C G) (F : G �
 theorem map_id (d : GroupoidGrading C G) : d.map (𝟭 G) = d := (rfl)
 
 /-- The image of a grading under a composite functor. -/
+@[simp]
 theorem map_comp {H K : Type*} [Category* H] [Category* K] (d : GroupoidGrading C G) (F : G ⥤ H)
     (F' : H ⥤ K) : d.map (F ⋙ F') = (d.map F).map F' := (rfl)
 
@@ -587,7 +588,7 @@ theorem map_universal_equivFunctor (h1 : IsSemisimpleObject (𝟙_ C)) (d : Grou
 theorem equivFunctor_map {H : Type*} [Groupoid H] (h1 : IsSemisimpleObject (𝟙_ C))
     (d : GroupoidGrading C G) (F : G ⥤ H) :
     equivFunctor h1 (d.map F) = equivFunctor h1 d ⋙ F :=
-  (equivFunctor h1).symm.injective (by simp [map_comp])
+  (equivFunctor h1).symm.injective (by simp)
 
 /-- **Universality of the universal grading**: if the tensor unit is semisimple and the tensor
 product is additive in each variable, every grading by a groupoid factors through it by a unique
