@@ -50,6 +50,8 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
   root of unity of order `torsionOrder K`.
 * `TauCeti.NumberField.Units.hasEnoughRootsOfUnity_torsionOrder`: the same as an instance of
   `HasEnoughRootsOfUnity`.
+* `TauCeti.NumberField.Units.exists_isPrimitiveRoot_iff_dvd_torsionOrder`: `K` contains a primitive
+  `n`-th root of unity iff `n` divides `torsionOrder K`.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
 * `TauCeti.NumberField.Units.exists_forall_exists_isPrimitiveRoot_pow_iff_le`: for `1 < p` there
   is a largest `d` such that `K` contains a primitive `p ^ d`-th root of unity.
@@ -104,6 +106,22 @@ instance hasEnoughRootsOfUnity_torsionOrder : HasEnoughRootsOfUnity K (torsionOr
   prim := exists_isPrimitiveRoot_torsionOrder
   cyc := rootsOfUnity.isCyclic K _
 
+/-- A number field `K` contains a primitive `n`-th root of unity, for `n ≠ 0`, exactly when `n`
+divides the torsion order of `K`. -/
+theorem exists_isPrimitiveRoot_iff_dvd_torsionOrder {n : ℕ} [NeZero n] :
+    (∃ ζ : K, IsPrimitiveRoot ζ n) ↔ n ∣ torsionOrder K := by
+  refine ⟨fun ⟨ζ, hζ⟩ ↦ dvd_torsionOrder_of_isPrimitiveRoot hζ, fun h ↦ ?_⟩
+  have := HasEnoughRootsOfUnity.of_dvd K h
+  exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
+
+/-- For a prime `p`, a number field `K` contains a primitive `p ^ m`-th root of unity exactly when
+`m` is at most the exponent of `p` in the torsion order of `K`. -/
+theorem exists_isPrimitiveRoot_pow_iff_le_factorization {p : ℕ} (hp : p.Prime) {m : ℕ} :
+    (∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)) ↔ m ≤ (torsionOrder K).factorization p := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [exists_isPrimitiveRoot_iff_dvd_torsionOrder,
+    hp.pow_dvd_iff_le_factorization (torsionOrder_ne_zero K)]
+
 /-- The totient of the torsion order is at most the degree: a primitive root of unity of order
 `torsionOrder K` generates a subfield of degree `φ(torsionOrder K)`. -/
 theorem totient_torsionOrder_le_finrank : (torsionOrder K).totient ≤ Module.finrank ℚ K := by
@@ -116,23 +134,10 @@ a largest `d` such that `K` contains a primitive `p ^ d`-th root of unity: `K` c
 primitive `p ^ m`-th root of unity exactly when `m ≤ d`. -/
 theorem exists_forall_exists_isPrimitiveRoot_pow_iff_le {p : ℕ} (hp : 1 < p) :
     ∃ d, ∀ m, (∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)) ↔ m ≤ d := by
-  classical
-  -- The order of a root of unity divides the torsion order, which bounds the exponent.
-  have hbound {m : ℕ} (h : ∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)) : m ≤ torsionOrder K := by
-    obtain ⟨ζ, hζ⟩ := h
-    have : NeZero (p ^ m) := ⟨pow_ne_zero _ (by omega)⟩
-    exact ((Nat.lt_pow_self hp).trans_le
-      (Nat.le_of_dvd (torsionOrder_pos K) (dvd_torsionOrder_of_isPrimitiveRoot hζ))).le
-  -- A power of a primitive `p ^ m`-th root of unity is a primitive `p ^ k`-th root for `k ≤ m`.
-  have hmono {k m : ℕ} (hkm : k ≤ m) (h : ∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)) :
-      ∃ ζ : K, IsPrimitiveRoot ζ (p ^ k) := by
-    obtain ⟨ζ, hζ⟩ := h
-    exact ⟨ζ ^ p ^ (m - k), hζ.pow (pow_pos (by omega) _)
-      (by rw [← pow_add, Nat.sub_add_cancel hkm])⟩
-  set P : ℕ → Prop := fun m ↦ ∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)
-  have hP0 : P 0 := ⟨1, by simp⟩
-  exact ⟨Nat.findGreatest P (torsionOrder K), fun m ↦ ⟨fun h ↦ Nat.le_findGreatest (hbound h) h,
-    fun h ↦ hmono h (Nat.findGreatest_spec (P := P) (Nat.zero_le _) hP0)⟩⟩
+  have : NeZero p := ⟨by omega⟩
+  refine ⟨multiplicity p (torsionOrder K), fun m ↦ ?_⟩
+  rw [exists_isPrimitiveRoot_iff_dvd_torsionOrder,
+    (Nat.finiteMultiplicity_iff.2 ⟨hp.ne', torsionOrder_pos K⟩).pow_dvd_iff_le_multiplicity]
 
 /-- **Every unit is a root of unity if and only if the unit rank is zero.** By Dirichlet's unit
 theorem, `(𝓞 K)ˣ ⧸ torsion K` is a free `ℤ`-module of rank `rank K`, so it is trivial if and only
@@ -171,10 +176,8 @@ theorem torsion_le_range_powMonoidHom_iff {p : ℕ} (hp : p.Prime) :
     torsion K ≤ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range ↔
       ¬ ∃ ζ : K, IsPrimitiveRoot ζ p := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  rw [torsion_le_range_powMonoidHom_iff_coprime, hp.coprime_iff_not_dvd, not_iff_not]
-  refine ⟨fun h ↦ ?_, fun ⟨ζ, hζ⟩ ↦ dvd_torsionOrder_of_isPrimitiveRoot hζ⟩
-  obtain ⟨μ, hμ⟩ := exists_isPrimitiveRoot_torsionOrder (K := K)
-  exact ⟨_, hμ.pow (torsionOrder_pos K) (Nat.div_mul_cancel h).symm⟩
+  rw [torsion_le_range_powMonoidHom_iff_coprime, hp.coprime_iff_not_dvd,
+    exists_isPrimitiveRoot_iff_dvd_torsionOrder]
 
 /-- **The torsion units survive modulo `p`.** If `K` contains a primitive `p`-th root of unity, then
 a generator `μ` of the torsion units is not a `p`-th power, and its class in the units modulo `p`-th

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Direction
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Broken
 import TauCeti.Analysis.Normed.Module.Orientation
-import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
 # The orientation near the broken ends of a one-dimensional Y-slice, read through crossing times
@@ -233,7 +232,7 @@ private theorem levelPoint_mem_of_mem_morseRootBrokenDiagonalSet
   obtain ⟨hpa, -, hz, -⟩ := (mem_morseRootBrokenDiagonalSet hX₀).1 hx
   obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
   obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀ hpa ⟨hz₁, hz₂⟩
-  exact ⟨hpa', hac, hX₀.mapsTo_levelPoint hpa' hac hc₀ ⟨hz₁, hz₂⟩⟩
+  exact ⟨hpa', hac, hX₀.mapsTo_levelPoint hac hc₀ ⟨hz₁, hz₂⟩⟩
 
 include hc₀ hgap₀ in
 /-- **Crossing times near a Y-flow line broken at the root.** At the records `w` of points of the
@@ -257,32 +256,25 @@ theorem tendsto_of_mem_morseRootBrokenDiagonalSet {x : criticalPoints 𝓘(ℝ, 
           (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ x.2.2,
             hX₂.lowerLevelPoint c₂ x.2.2),
         w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ f₀ w.2.1 < c₀ := by
-  obtain ⟨-, hac, ha₁, ha₁c⟩ := levelPoint_mem_of_mem_morseRootBrokenDiagonalSet hc₀ hgap₀ hx
+  obtain ⟨-, hac, -⟩ := levelPoint_mem_of_mem_morseRootBrokenDiagonalSet hc₀ hgap₀ hx
   obtain ⟨a, z, y⟩ := x
-  obtain ⟨-, -, -, hy⟩ := (mem_morseRootBrokenDiagonalSet hX₀).1 hx
-  dsimp only at hac ha₁ ha₁c hy ⊢
-  have hcont₀ : Continuous f₀ := hX₀.mdifferentiable.continuous
-  have hya' := ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).1
-  have hya : f₀ y < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hya' hcont₀.continuousAt
-    (hX₀.antitone_flow y)).trans_lt hac
-  set σ := Flow.levelCrossingTime hX₀.flow f₀ c₀
+  obtain ⟨-, -, hz, hy⟩ := (mem_morseRootBrokenDiagonalSet hX₀).1 hx
+  obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
+  dsimp only at hac hz₁ hz₂ hy ⊢
   set l := 𝓝[hX₀.yRecord hX₁ hX₂ c₀ c₁ c₂ '' hX₀.morseYSlice hX₁ hX₂ p q r]
     (hX₀.levelPoint c₀ z, y, hX₁.lowerLevelPoint c₁ y, hX₂.lowerLevelPoint c₂ y)
   have hw : Tendsto (fun w : M × M × M × M ↦ w.2.1) l (𝓝 y) :=
     continuous_snd.fst.continuousWithinAt.tendsto
-  have hev : ∀ᶠ w in l, (w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ f₀ w.2.1 < c₀) ∧
-      hX₀.flow (σ w.2.1) w.2.1 = w.1 := by
-    filter_upwards [self_mem_nhdsWithin, ((hcont₀.tendsto y).comp hw).eventually (gt_mem_nhds hya)]
-      with w ⟨x', hx', hw⟩ hwc
-    rw [← hw, yRecord_apply] at hwc ⊢
-    exact ⟨⟨hx', hwc⟩, by rw [hX₀.upperLevelPoint_of_lt hwc, levelPoint_def]⟩
-  -- Near the record, the first component is the point of the `X₀`-orbit on the level `c₀`.
-  have hy₀ : Tendsto (fun w : M × M × M × M ↦ hX₀.flow (σ w.2.1) w.2.1) l
-      (𝓝 (hX₀.levelPoint c₀ z)) :=
-    ((continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm)
-  refine ⟨tendsto_neg_atTop_iff.1 (hX₀.tendsto_atTop_of_tendsto_flow_of_mem_stableSet ha₁.2 hya'
-    (by rw [ha₁c]; exact hya) hy₀ ?_), hy₀, hev.mono fun _ h ↦ h.1⟩
-  simpa only [Flow.map_neg_apply_map] using hw
+  have hev : ∀ᶠ w in l, w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧
+      hX₀.upperLevelPoint c₀ w.2.1 = w.1 := by
+    filter_upwards [self_mem_nhdsWithin] with w ⟨x', hx', hw⟩
+    rw [← hw, yRecord_apply]
+    exact ⟨hx', rfl⟩
+  -- Near the record, the first component is the upper level point of the vertex on `c₀`.
+  obtain ⟨hσ, hy₀, hlt⟩ := hX₀.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint hac hc₀
+    ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).1 ⟨hz₁, hz₂⟩ hw
+    (((continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm))
+  exact ⟨hσ, hy₀, (hev.and hlt).mono fun _ h ↦ ⟨h.1.1, h.2⟩⟩
 
 include h h₀ hf₀ hind hc₀ hgap₀ in
 /-- **The orientation near a Y-flow line broken at the root, read through the crossing time.** Let
@@ -406,7 +398,7 @@ private theorem levelPoint_mem_of_mem_morseFirstLeafBrokenDiagonalSet
   obtain ⟨-, hbq, -, hz⟩ := (mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx
   obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
   obtain ⟨hbq', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁ hbq ⟨hz₁, hz₂⟩
-  exact ⟨hbq', hcb, hX₁.mapsTo_levelPoint hbq' hc₁ hcb ⟨hz₁, hz₂⟩⟩
+  exact ⟨hbq', hcb, hX₁.mapsTo_levelPoint hc₁ hcb ⟨hz₁, hz₂⟩⟩
 
 include hc₁ hgap₁ in
 /-- **Crossing times near a Y-flow line broken at the first leaf.** At the records `w` of points of
@@ -430,32 +422,26 @@ theorem tendsto_of_mem_morseFirstLeafBrokenDiagonalSet {x : criticalPoints 𝓘(
           (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.levelPoint c₁ x.2.2,
             hX₂.lowerLevelPoint c₂ x.2.1),
         w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ c₁ < f₁ w.2.1 := by
-  obtain ⟨-, hcb, ha₂, ha₂c⟩ := levelPoint_mem_of_mem_morseFirstLeafBrokenDiagonalSet hc₁ hgap₁ hx
+  obtain ⟨-, hcb, -⟩ := levelPoint_mem_of_mem_morseFirstLeafBrokenDiagonalSet hc₁ hgap₁ hx
   obtain ⟨b, y, z⟩ := x
-  obtain ⟨-, -, hy, -⟩ := (mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx
-  dsimp only at hcb ha₂ ha₂c hy ⊢
-  have hcont₁ : Continuous f₁ := hX₁.mdifferentiable.continuous
-  have hyb' := ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.1
-  have hyb : c₁ < f₁ y := hcb.trans_le (Flow.le_of_mem_stableSet_of_antitone hyb'
-    hcont₁.continuousAt (hX₁.antitone_flow y))
-  set τ := Flow.levelCrossingTime hX₁.flow f₁ c₁
+  obtain ⟨-, -, hy, hz⟩ := (mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx
+  obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
+  dsimp only at hcb hz₁ hz₂ hy ⊢
   set l := 𝓝[hX₀.yRecord hX₁ hX₂ c₀ c₁ c₂ '' hX₀.morseYSlice hX₁ hX₂ p q r]
     (hX₀.upperLevelPoint c₀ y, y, hX₁.levelPoint c₁ z, hX₂.lowerLevelPoint c₂ y)
   have hw : Tendsto (fun w : M × M × M × M ↦ w.2.1) l (𝓝 y) :=
     continuous_snd.fst.continuousWithinAt.tendsto
-  have hev : ∀ᶠ w in l, (w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ c₁ < f₁ w.2.1) ∧
-      hX₁.flow (τ w.2.1) w.2.1 = w.2.2.1 := by
-    filter_upwards [self_mem_nhdsWithin, ((hcont₁.tendsto y).comp hw).eventually (lt_mem_nhds hyb)]
-      with w ⟨x', hx', hw⟩ hwc
-    rw [← hw, yRecord_apply] at hwc ⊢
-    exact ⟨⟨hx', hwc⟩, by rw [hX₁.lowerLevelPoint_of_lt hwc, levelPoint_def]⟩
-  -- Near the record, the third component is the point of the `X₁`-orbit on the level `c₁`.
-  have hz₀ : Tendsto (fun w : M × M × M × M ↦ hX₁.flow (τ w.2.1) w.2.1) l
-      (𝓝 (hX₁.levelPoint c₁ z)) :=
-    (((continuous_fst.comp (continuous_snd.comp continuous_snd)).tendsto _).mono_left
-      nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm)
-  exact ⟨hX₁.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hyb' ha₂.1 (by rw [ha₂c]; exact hyb)
-    hw hz₀, hz₀, hev.mono fun _ h ↦ h.1⟩
+  have hev : ∀ᶠ w in l, w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧
+      hX₁.lowerLevelPoint c₁ w.2.1 = w.2.2.1 := by
+    filter_upwards [self_mem_nhdsWithin] with w ⟨x', hx', hw⟩
+    rw [← hw, yRecord_apply]
+    exact ⟨hx', rfl⟩
+  -- Near the record, the third component is the lower level point of the vertex on `c₁`.
+  obtain ⟨hτ, hz₀, hlt⟩ := hX₁.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint hc₁ hcb
+    ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.1 ⟨hz₁, hz₂⟩ hw
+    ((((continuous_fst.comp (continuous_snd.comp continuous_snd)).tendsto _).mono_left
+      nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm))
+  exact ⟨hτ, hz₀, (hev.and hlt).mono fun _ h ↦ ⟨h.1.1, h.2⟩⟩
 
 include h h₁ hf₀ hf₁ hind hc₁ hgap₁ in
 /-- **The orientation near a Y-flow line broken at the first leaf, read through the crossing
@@ -577,7 +563,7 @@ private theorem levelPoint_mem_of_mem_morseSecondLeafBrokenDiagonalSet
   obtain ⟨-, hcr, -, hz⟩ := (mem_morseSecondLeafBrokenDiagonalSet hX₂).1 hx
   obtain ⟨hz₁, hz₂, -⟩ := (hX₂.mem_morseTrajectorySlice).1 hz
   obtain ⟨hcr', hcc⟩ := hX₂.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₂ hcr ⟨hz₁, hz₂⟩
-  exact ⟨hcr', hcc, hX₂.mapsTo_levelPoint hcr' hc₂ hcc ⟨hz₁, hz₂⟩⟩
+  exact ⟨hcr', hcc, hX₂.mapsTo_levelPoint hc₂ hcc ⟨hz₁, hz₂⟩⟩
 
 include hc₂ hgap₂ in
 /-- **Crossing times near a Y-flow line broken at the second leaf.** At the records `w` of points of
@@ -601,33 +587,26 @@ theorem tendsto_of_mem_morseSecondLeafBrokenDiagonalSet {x : criticalPoints 𝓘
           (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.lowerLevelPoint c₁ x.2.1,
             hX₂.levelPoint c₂ x.2.2),
         w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ c₂ < f₂ w.2.1 := by
-  obtain ⟨-, hcc, ha₃, ha₃c⟩ :=
-    levelPoint_mem_of_mem_morseSecondLeafBrokenDiagonalSet hc₂ hgap₂ hx
+  obtain ⟨-, hcc, -⟩ := levelPoint_mem_of_mem_morseSecondLeafBrokenDiagonalSet hc₂ hgap₂ hx
   obtain ⟨c, y, z⟩ := x
-  obtain ⟨-, -, hy, -⟩ := (mem_morseSecondLeafBrokenDiagonalSet hX₂).1 hx
-  dsimp only at hcc ha₃ ha₃c hy ⊢
-  have hcont₂ : Continuous f₂ := hX₂.mdifferentiable.continuous
-  have hyc' := ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.2
-  have hyc : c₂ < f₂ y := hcc.trans_le (Flow.le_of_mem_stableSet_of_antitone hyc'
-    hcont₂.continuousAt (hX₂.antitone_flow y))
-  set τ := Flow.levelCrossingTime hX₂.flow f₂ c₂
+  obtain ⟨-, -, hy, hz⟩ := (mem_morseSecondLeafBrokenDiagonalSet hX₂).1 hx
+  obtain ⟨hz₁, hz₂, -⟩ := (hX₂.mem_morseTrajectorySlice).1 hz
+  dsimp only at hcc hz₁ hz₂ hy ⊢
   set l := 𝓝[hX₀.yRecord hX₁ hX₂ c₀ c₁ c₂ '' hX₀.morseYSlice hX₁ hX₂ p q r]
     (hX₀.upperLevelPoint c₀ y, y, hX₁.lowerLevelPoint c₁ y, hX₂.levelPoint c₂ z)
   have hw : Tendsto (fun w : M × M × M × M ↦ w.2.1) l (𝓝 y) :=
     continuous_snd.fst.continuousWithinAt.tendsto
-  have hev : ∀ᶠ w in l, (w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧ c₂ < f₂ w.2.1) ∧
-      hX₂.flow (τ w.2.1) w.2.1 = w.2.2.2 := by
-    filter_upwards [self_mem_nhdsWithin, ((hcont₂.tendsto y).comp hw).eventually (lt_mem_nhds hyc)]
-      with w ⟨x', hx', hw⟩ hwc
-    rw [← hw, yRecord_apply] at hwc ⊢
-    exact ⟨⟨hx', hwc⟩, by rw [hX₂.lowerLevelPoint_of_lt hwc, levelPoint_def]⟩
-  -- Near the record, the fourth component is the point of the `X₂`-orbit on the level `c₂`.
-  have hz₀ : Tendsto (fun w : M × M × M × M ↦ hX₂.flow (τ w.2.1) w.2.1) l
-      (𝓝 (hX₂.levelPoint c₂ z)) :=
-    (((continuous_snd.comp (continuous_snd.comp continuous_snd)).tendsto _).mono_left
-      nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm)
-  exact ⟨hX₂.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hyc' ha₃.1 (by rw [ha₃c]; exact hyc)
-    hw hz₀, hz₀, hev.mono fun _ h ↦ h.1⟩
+  have hev : ∀ᶠ w in l, w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p q r ∧
+      hX₂.lowerLevelPoint c₂ w.2.1 = w.2.2.2 := by
+    filter_upwards [self_mem_nhdsWithin] with w ⟨x', hx', hw⟩
+    rw [← hw, yRecord_apply]
+    exact ⟨hx', rfl⟩
+  -- Near the record, the fourth component is the lower level point of the vertex on `c₂`.
+  obtain ⟨hτ, hz₀, hlt⟩ := hX₂.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint hc₂ hcc
+    ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.2 ⟨hz₁, hz₂⟩ hw
+    ((((continuous_snd.comp (continuous_snd.comp continuous_snd)).tendsto _).mono_left
+      nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm))
+  exact ⟨hτ, hz₀, (hev.and hlt).mono fun _ h ↦ ⟨h.1.1, h.2⟩⟩
 
 include h h₂ hf₀ hf₂ hind hc₂ hgap₂ in
 /-- **The orientation near a Y-flow line broken at the second leaf, read through the crossing

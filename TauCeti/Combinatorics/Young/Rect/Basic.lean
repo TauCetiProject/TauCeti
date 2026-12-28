@@ -25,6 +25,7 @@ half turn of the rectangle carries it to a cell of hook length `i + j + 1`.
 ## Main definitions
 
 * `YoungDiagram.rect d m`: the `d × m` rectangular Young diagram.
+* `YoungDiagram.rectCellsOrderIso d m`: its cells are the product of the chains `Fin d` and `Fin m`.
 * `TauCeti.BoundedSSYT.rectColsEquiv n d m`: the equivalence
   `(Fin m →o (Fin d ↪o Fin n)) ≃ TauCeti.BoundedSSYT n (YoungDiagram.rect d m)` between monotone
   chains of `m` column embeddings and bounded rectangular semistandard tableaux.
@@ -62,6 +63,30 @@ theorem mem_rect {d m : ℕ} {c : ℕ × ℕ} : c ∈ rect d m ↔ c.1 < d ∧ c
 rectangle. -/
 theorem mk_val_mem_rect {d m : ℕ} (i : Fin d) (j : Fin m) : ((i : ℕ), (j : ℕ)) ∈ rect d m :=
   mem_rect.2 ⟨i.isLt, j.isLt⟩
+
+/-- The cells of the `d × m` rectangle, with the componentwise order, are the product of the chains
+`Fin d` and `Fin m`. -/
+def rectCellsOrderIso (d m : ℕ) : Fin d × Fin m ≃o ↥(rect d m).cells where
+  toFun p := ⟨(p.1, p.2), mk_val_mem_rect p.1 p.2⟩
+  invFun c := (⟨c.val.1, (mem_rect.1 c.property).1⟩, ⟨c.val.2, (mem_rect.1 c.property).2⟩)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+theorem coe_rectCellsOrderIso_apply {d m : ℕ} (p : Fin d × Fin m) :
+    (rectCellsOrderIso d m p : ℕ × ℕ) = (↑p.1, ↑p.2) :=
+  (rfl)
+
+@[simp]
+theorem val_fst_rectCellsOrderIso_symm_apply {d m : ℕ} (c : ↥(rect d m).cells) :
+    ((rectCellsOrderIso d m).symm c).1.val = c.val.1 :=
+  (rfl)
+
+@[simp]
+theorem val_snd_rectCellsOrderIso_symm_apply {d m : ℕ} (c : ↥(rect d m).cells) :
+    ((rectCellsOrderIso d m).symm c).2.val = c.val.2 :=
+  (rfl)
 
 @[simp]
 theorem transpose_rect (d m : ℕ) : (rect d m).transpose = rect m d := by ext; simp [and_comm]

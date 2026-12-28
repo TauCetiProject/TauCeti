@@ -28,6 +28,9 @@ An optimal constant is often the infimum of the constants `B` satisfying estimat
 finite infimum satisfies the same estimates when the quantities `v` are finite, so the optimal
 constant is attained (`ENNReal.le_mul_of_iInf_le`).
 
+A random time with values in `ℝ≥0∞` can be a stopping time, whose finite value is read by
+`WithTop.untopA`. For a finite value this is `ENNReal.toNNReal` (`ENNReal.untopA_eq_toNNReal`).
+
 ## References
 
 * R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
@@ -115,5 +118,12 @@ theorem le_mul_of_iInf_le {ι : Sort*} {f : ι → ℝ≥0∞} {a u v : ℝ≥0�
   calc u ≤ ⨅ i, f i * v := le_iInf hf
     _ = (⨅ i, f i) * v := (iInf_mul fun hv' ↦ absurd hv' hv).symm
     _ ≤ a * v := by gcongr
+
+/-- The finite value of `x ≠ ∞`, read in `WithTop ℝ≥0`, is `x.toNNReal`. At `∞` the left side is an
+arbitrary element of `ℝ≥0`. -/
+theorem untopA_eq_toNNReal {x : ℝ≥0∞} (hx : x ≠ ∞) : WithTop.untopA x = x.toNNReal := by
+  lift x to NNReal using hx
+  -- The coercion to `ℝ≥0∞` is by definition the one to `WithTop ℝ≥0`.
+  exact (WithTop.untopD_coe _ x).trans (ENNReal.toNNReal_coe x).symm
 
 end ENNReal

@@ -145,8 +145,9 @@ theorem IsExtreme.trace_inv_mul_pos {A : PosDefForm n} (hA : A.IsExtreme)
   -- Its determinant is smaller, by the strict trace inequality for `log det`.
   have hdet : (B t).val.det < A.val.det := by
     have hne : A.val ≠ (B t).val := by simp [hB htpos, ht0.ne', hH0]
-    have hlt := ((B t).prop.log_det_add_card_le_log_det_add_trace_mul_inv A.prop).lt_of_ne
-      (((B t).prop.log_det_add_card_eq_log_det_add_trace_mul_inv_iff A.prop).not.2 hne)
+    have hlt := ((B t).prop.log_re_det_add_card_le_log_re_det_add_re_trace_mul_inv A.prop).lt_of_ne
+      (((B t).prop.log_re_det_add_card_eq_log_re_det_add_re_trace_mul_inv_iff A.prop).not.2 hne)
+    simp only [RCLike.re_to_real] at hlt
     have htr : ((B t).val * A.val⁻¹).trace = n + t * (A.val⁻¹ * H).trace := by
       rw [hB htpos, add_mul, trace_add, mul_nonsing_inv _ A.prop.det_pos.ne'.isUnit, trace_one,
         smul_mul_assoc, trace_smul, trace_mul_comm H, Fintype.card_fin, smul_eq_mul]
