@@ -101,8 +101,9 @@ instance (d n : ℕ) : FiniteDimensional ℝ (sparseGridSpace d n) := by
 the corresponding hierarchical increments. -/
 theorem mem_sparseGridSpace_iff {f : (Fin d → ℝ) → ℝ} :
     f ∈ sparseGridSpace d n ↔ ∃ g : ∀ l : Fin d → ℕ, incrementSpace l,
-      ∑ l ∈ sparseLevels d n, (g l : (Fin d → ℝ) → ℝ) = f :=
-  Submodule.mem_iSup_finset_iff_exists_sum incrementSpace f
+      ∑ l ∈ sparseLevels d n, (g l : (Fin d → ℝ) → ℝ) = f := by
+  rw [sparseGridSpace_def]
+  exact Submodule.mem_iSup_finset_iff_exists_sum incrementSpace f
 
 /-- The full-grid space is a finite sum of finite-dimensional increments. -/
 instance (d n : ℕ) : FiniteDimensional ℝ (fullGridSpace d n) := by
@@ -113,8 +114,9 @@ instance (d n : ℕ) : FiniteDimensional ℝ (fullGridSpace d n) := by
 the corresponding hierarchical increments. -/
 theorem mem_fullGridSpace_iff {f : (Fin d → ℝ) → ℝ} :
     f ∈ fullGridSpace d n ↔ ∃ g : ∀ l : Fin d → ℕ, incrementSpace l,
-      ∑ l ∈ fullLevels d n, (g l : (Fin d → ℝ) → ℝ) = f :=
-  Submodule.mem_iSup_finset_iff_exists_sum incrementSpace f
+      ∑ l ∈ fullLevels d n, (g l : (Fin d → ℝ) → ℝ) = f := by
+  rw [fullGridSpace_def]
+  exact Submodule.mem_iSup_finset_iff_exists_sum incrementSpace f
 
 /-- A level vector is a sparse-grid level exactly when all its entries are at least `1` and their
 sum is at most `n + d − 1`. -/
@@ -163,7 +165,8 @@ private theorem card_filter_sparseLevels (hd : 1 ≤ d) {i : ℕ} (hi : i < n) :
     ext l
     simp only [mem_filter, mem_sparseLevels, mem_piAntidiag, mem_univ, implies_true, and_true,
       true_implies, Nat.one_le_iff_ne_zero]
-    change ((_ ∧ _) ∧ _) ↔ (∑ j, l j) = d + i ∧ _
+    -- Match the sum from piAntidiag with the lambda in sparseLevels so omega sees one term.
+    rw [show univ.sum l = ∑ j, l j from rfl]
     constructor
     · rintro ⟨⟨hl, _⟩, he⟩
       have h : ∑ _ : Fin d, 1 ≤ ∑ j, l j := sum_le_sum fun j _ ↦ Nat.one_le_iff_ne_zero.2 (hl j)
