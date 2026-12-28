@@ -81,8 +81,9 @@ killed by a power of it are those killed by a power of `s`. -/
 theorem isPowTorsion_span_singleton_iff {R : Type u} [Ring R] {s : R}
     [(Ideal.span {s}).IsTwoSided] (M : FGModuleCat.{v} R) :
     isPowTorsion (Ideal.span {s}) M ↔ ∃ n : ℕ, ∀ m : M, s ^ n • m = 0 := by
-  simp_rw [isPowTorsion_iff, ← le_bot_iff, Submodule.ideal_span_singleton_pow_smul_le_iff,
-    Submodule.mem_top, true_imp_iff, Submodule.mem_bot]
+  simp_rw [isPowTorsion_iff, ← le_bot_iff,
+    TauCeti.Submodule.ideal_span_singleton_pow_smul_le_iff, Submodule.mem_top, true_imp_iff,
+    Submodule.mem_bot]
 
 end FGModuleCat
 
