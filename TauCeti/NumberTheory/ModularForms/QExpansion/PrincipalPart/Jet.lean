@@ -59,13 +59,6 @@ open TauCeti.HahnModule _root_.HahnModule
 
 variable {h : ℝ} {f g : ℍ → ℂ} {a : ℤ}
 
-/-- The pole bound `a`: the Laurent expansion, read in the Hahn module, lies in the lattice at
-`a` exactly when its order is at least `a`. -/
-theorem of_laurentQExpansion_mem_lattice_iff :
-    of ℂ (laurentQExpansion h f) ∈ lattice ℂ ℂ a ↔
-      (a : WithTop ℤ) ≤ (laurentQExpansion h f).orderTop := by
-  rw [mem_lattice_iff_le_orderTop, Equiv.symm_apply_apply]
-
 /-- The **principal jet** of `f` at period `h`, for a pole bound `a`: the class of the Laurent
 expansion in the window `[a, 1)`, which keeps the degree-`0` coefficient. -/
 def principalJet (h : ℝ) (a : ℤ) (f : ℍ → ℂ)
@@ -73,14 +66,21 @@ def principalJet (h : ℝ) (a : ℤ) (f : ℍ → ℂ)
     latticeQuotient ℂ ℂ a 1 :=
   Submodule.Quotient.mk ⟨_, hf⟩
 
+/-- The principal jet is the class of the Laurent expansion. -/
+theorem principalJet_def (h : ℝ) (a : ℤ) (f : ℍ → ℂ)
+    (hf : of ℂ (laurentQExpansion h f) ∈ lattice ℂ ℂ a) :
+    principalJet h a f hf = Submodule.Quotient.mk ⟨_, hf⟩ :=
+  (rfl)
+
 /-- The coordinates of the principal jet are the principal coefficients: the coordinate in degree
 `k ≤ 0` is `principalPart h f (-k)`. -/
+@[simp]
 theorem latticeQuotientEquiv_principalJet (hf : of ℂ (laurentQExpansion h f) ∈ lattice ℂ ℂ a)
     (k : Finset.Ico a 1) :
     latticeQuotientEquiv ℂ ℂ a 1 (principalJet h a f hf) k =
       principalPart h f (-(k : ℤ)).toNat := by
   have hk : (k : ℤ) < 1 := (Finset.mem_Ico.mp k.property).2
-  rw [principalJet, latticeQuotientEquiv_mk, principalPart_apply, Equiv.symm_apply_apply,
+  rw [principalJet_def, latticeQuotientEquiv_mk, principalPart_apply, Equiv.symm_apply_apply,
     Int.toNat_of_nonneg (by omega), neg_neg]
 
 /-- Two principal jets with the same pole bound agree exactly when the principal parts agree. -/
@@ -128,7 +128,7 @@ theorem principalJet_mul (hg : AnalyticAt ℂ (cuspFunction h g) 0)
     (hf : MeromorphicAt (cuspFunction h f) 0) (ha : of ℂ (laurentQExpansion h f) ∈ lattice ℂ ℂ a) :
     principalJet h a (g * f) (of_laurentQExpansion_mul_mem_lattice hg hf ha) =
       qExpansion h g • principalJet h a f ha := by
-  rw [principalJet, principalJet, smul_latticeQuotient_mk]
+  rw [principalJet_def, principalJet_def, smul_latticeQuotient_mk]
   congr 1
   exact Subtype.ext (of_laurentQExpansion_mul hg hf)
 
@@ -174,11 +174,10 @@ theorem principalJet_vadd (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
         (of_laurentQExpansion_vadd_mem_lattice hh hfper hf x ha) =
       latticeQuotientRescale ℂ (Units.mk0 (Periodic.qParam h x) (Periodic.qParam_ne_zero _)) a 1
         (principalJet h a f ha) := by
-  rw [principalJet, principalJet, latticeQuotientRescale_mk]
+  rw [principalJet_def, principalJet_def, latticeQuotientRescale_mk]
   congr 1
   apply Subtype.ext
-  change of ℂ (laurentQExpansion h fun τ ↦ f (x +ᵥ τ)) =
-    _root_.HahnModule.rescale ℂ _ (of ℂ (laurentQExpansion h f))
+  dsimp only
   rw [rescale_of, laurentQExpansion_vadd hh hfper hf x]
 
 /-- Refining the period from `h` to `d h` moves the pole bound from `a` to `d a`. -/
@@ -197,10 +196,10 @@ theorem principalJet_pnat_mul (hfper : Periodic (f ∘ ofComplex) h)
         (of_laurentQExpansion_pnat_mul_mem_lattice hfper hf d ha) =
       latticeQuotientExpand d a (by rw [mul_one]; exact_mod_cast d.pos)
         (principalJet h a f ha) := by
-  rw [principalJet, principalJet, latticeQuotientExpand_mk]
+  rw [principalJet_def, principalJet_def, latticeQuotientExpand_mk]
   congr 1
   apply Subtype.ext
-  change of ℂ (laurentQExpansion ((d : ℕ) * h) f) = expandHahn d (of ℂ (laurentQExpansion h f))
+  dsimp only
   rw [expandHahn_of, laurentQExpansion_pnat_mul hfper hf d]
 
 end TauCeti.UpperHalfPlane

@@ -30,20 +30,21 @@ open UpperHalfPlane TauCeti.UpperHalfPlane HahnSeries
 
 namespace TauCeti.Examples.PrincipalJet
 
-/-- The parameter `q = exp (2 π i τ)` at period `1`. -/
+/-- The parameter `q = exp (2 π i τ)` at period `1`, the function these checks are about. The
+facts about it used below are private to this file. -/
 noncomputable abbrev q : ℍ → ℂ := fun τ ↦ Function.Periodic.qParam 1 τ
 
-theorem meromorphicAt_q : MeromorphicAt (cuspFunction 1 q) 0 :=
+private theorem meromorphicAt_q : MeromorphicAt (cuspFunction 1 q) 0 :=
   (analyticAt_cuspFunction_qParam 1).meromorphicAt
 
-theorem laurentQExpansion_q : laurentQExpansion 1 q = single 1 1 := by
+private theorem laurentQExpansion_q : laurentQExpansion 1 q = single 1 1 := by
   rw [laurentQExpansion_of_analyticAt (analyticAt_cuspFunction_qParam 1),
     qExpansion_qParam one_pos, HahnSeries.ofPowerSeries_X]
 
-theorem laurentQExpansion_q_inv : laurentQExpansion 1 q⁻¹ = single (-1) 1 := by
+private theorem laurentQExpansion_q_inv : laurentQExpansion 1 q⁻¹ = single (-1) 1 := by
   rw [laurentQExpansion_inv meromorphicAt_q, laurentQExpansion_q, inv_single, inv_one]
 
-theorem meromorphicAt_one : MeromorphicAt (cuspFunction 1 (1 : ℍ → ℂ)) 0 :=
+private theorem meromorphicAt_one : MeromorphicAt (cuspFunction 1 (1 : ℍ → ℂ)) 0 :=
   meromorphicAt_cuspFunction_const 1
 
 /-- `1 + q` agrees with `1` modulo `q`, but multiplying `q⁻¹` by them gives different principal
@@ -83,19 +84,6 @@ example : principalPart 1 (q⁻¹ + q) = principalPart 1 q⁻¹ ∧
     simp only [add_mul, mul_add, single_mul_single, coeff_add, coeff_single]
     norm_num
 
-/-- A function whose Laurent expansion is a power series `P` has analytic cusp function and
-`q`-expansion `P`. -/
-theorem analyticAt_and_qExpansion_eq {F : ℍ → ℂ} (hF : MeromorphicAt (cuspFunction 1 F) 0)
-    {P : PowerSeries ℂ} (hP : laurentQExpansion 1 F = HahnSeries.ofPowerSeries ℤ ℂ P) :
-    AnalyticAt ℂ (cuspFunction 1 F) 0 ∧ qExpansion 1 F = P := by
-  have han : AnalyticAt ℂ (cuspFunction 1 F) 0 := by
-    rw [analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg hF, hP]
-    refine HahnSeries.le_orderTop_iff_forall.mpr fun m hm ↦ ?_
-    have hm' : m < 0 := by exact_mod_cast hm
-    simp [PowerSeries.coeff_coe, hm']
-  refine ⟨han, HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := ℂ) ?_⟩
-  rw [← laurentQExpansion_of_analyticAt han, hP]
-
 /-- `1 + q` and `1 + q + q²` agree modulo `q ^ 2`, so they give `q⁻¹` the same principal part. -/
 example : principalPart 1 ((1 + q) * q⁻¹) = principalPart 1 ((1 + q + q * q) * q⁻¹) := by
   have hm₁ := meromorphicAt_cuspFunction_add meromorphicAt_one meromorphicAt_q
@@ -111,15 +99,17 @@ example : principalPart 1 ((1 + q) * q⁻¹) = principalPart 1 ((1 + q + q * q) 
     rw [laurentQExpansion_add hm₁ (meromorphicAt_cuspFunction_mul meromorphicAt_q meromorphicAt_q),
       laurentQExpansion_mul meromorphicAt_q meromorphicAt_q, hL₁, laurentQExpansion_q]
     simp [HahnSeries.ofPowerSeries_X]
-  obtain ⟨han₁, hq₁⟩ := analyticAt_and_qExpansion_eq hm₁ hL₁
-  obtain ⟨han₂, hq₂⟩ := analyticAt_and_qExpansion_eq hm₂ hL₂
   have hmem : _root_.HahnModule.of ℂ (laurentQExpansion 1 q⁻¹) ∈
       TauCeti.HahnModule.lattice ℂ ℂ (-1) := by
-    rw [of_laurentQExpansion_mem_lattice_iff, laurentQExpansion_q_inv,
-      HahnSeries.orderTop_single one_ne_zero]
-  refine principalPart_mul_eq_of_trunc_eq han₁ han₂ (meromorphicAt_cuspFunction_inv meromorphicAt_q)
+    rw [laurentQExpansion_q_inv]
+    exact TauCeti.HahnModule.of_single_mem_lattice ℂ ℂ le_rfl 1
+  refine principalPart_mul_eq_of_trunc_eq
+    (analyticAt_cuspFunction_of_laurentQExpansion_eq_coe hm₁ hL₁)
+    (analyticAt_cuspFunction_of_laurentQExpansion_eq_coe hm₂ hL₂)
+    (meromorphicAt_cuspFunction_inv meromorphicAt_q)
     (meromorphicAt_cuspFunction_inv meromorphicAt_q) hmem hmem rfl ?_
-  rw [hq₁, hq₂, ← pow_two]
+  rw [qExpansion_eq_of_laurentQExpansion_eq_coe hL₁, qExpansion_eq_of_laurentQExpansion_eq_coe hL₂,
+    ← pow_two]
   ext n
   rcases n with _ | _ | n <;>
     simp [PowerSeries.coeff_trunc, PowerSeries.coeff_X_pow]

@@ -68,7 +68,10 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.orderTop_laurentQExpansion`: the order at `i∞`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_zero_iff`: uniqueness of the expansion.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
-  cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`.
+  cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`;
+  `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_of_laurentQExpansion_eq_coe` and
+  `TauCeti.UpperHalfPlane.qExpansion_eq_of_laurentQExpansion_eq_coe` read off analyticity and the
+  `q`-expansion from an expansion that is a power series.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
 * `TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero`: without negative powers, the
   function tends to the constant coefficient at `i∞`.
@@ -358,6 +361,28 @@ theorem analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg
   rw [orderTop_laurentQExpansion hf]
   refine ⟨fun han ↦ han.meromorphicOrderAt_nonneg, fun h0 ↦ ?_⟩
   simpa using analyticAt_cuspFunction_qParam_pow_mul (k := 0) hf (by simpa using h0)
+
+/-- A function meromorphic at `i∞` whose Laurent `q`-expansion is a power series has a cusp
+function analytic at `0`. -/
+theorem analyticAt_cuspFunction_of_laurentQExpansion_eq_coe
+    (hf : MeromorphicAt (cuspFunction h f) 0) {P : PowerSeries ℂ} (hP : laurentQExpansion h f = P) :
+    AnalyticAt ℂ (cuspFunction h f) 0 := by
+  rw [analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg hf, hP,
+    HahnSeries.zero_le_orderTop_iff]
+  exact TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨P, rfl⟩
+
+/-- A function whose Laurent `q`-expansion is a power series `P` has `q`-expansion `P`. No
+meromorphy is needed: without it the Laurent `q`-expansion is the `q`-expansion itself. -/
+theorem qExpansion_eq_of_laurentQExpansion_eq_coe {P : PowerSeries ℂ}
+    (hP : laurentQExpansion h f = P) : qExpansion h f = P := by
+  refine HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := ℂ) ?_
+  by_cases hf : MeromorphicAt (cuspFunction h f) 0
+  · rw [← laurentQExpansion_of_analyticAt
+      (analyticAt_cuspFunction_of_laurentQExpansion_eq_coe hf hP), hP]
+  · have hk : cuspPoleOrder h f = 0 := by
+      simp [cuspPoleOrder, meromorphicOrderAt_of_not_meromorphicAt hf]
+    rw [← hP, laurentQExpansion, hk]
+    simp
 
 /-! ### Field operations -/
 

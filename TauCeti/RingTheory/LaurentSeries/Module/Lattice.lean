@@ -39,6 +39,11 @@ noncomputable instance powerSeriesModule : Module R⟦X⟧ (HahnModule ℤ R V) 
 theorem powerSeries_smul (p : R⟦X⟧) (f : HahnModule ℤ R V) :
     p • f = (p : R⸨X⸩) • f := rfl
 
+/-- The power-series action on scalar Laurent series is multiplication. -/
+theorem of_symm_powerSeries_smul (p : R⟦X⟧) (f : HahnModule ℤ R R) :
+    (of R).symm (p • f) = (p : R⸨X⸩) * (of R).symm f := by
+  rw [powerSeries_smul, ← HahnSeries.of_symm_smul_of_eq_mul, Equiv.apply_symm_apply]
+
 /-- Constant power series act by the original coefficient action. -/
 @[simp]
 theorem C_smul (r : R) (f : HahnModule ℤ R V) : PowerSeries.C r • f = r • f := by
