@@ -16,8 +16,7 @@ For the quadratic algebra `R[√r]` over any commutative semiring, powers of the
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
-quadratic algebra, and a quadratic algebra over a finite type is a `Fintype` through its
-coordinates.
+quadratic algebra. A quadratic algebra over a finite type is a `Fintype` through its coordinates.
 An element with zero imaginary part is the image of its real part
 (`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`).
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
