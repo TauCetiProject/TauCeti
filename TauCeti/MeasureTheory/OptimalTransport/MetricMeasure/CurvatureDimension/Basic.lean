@@ -56,13 +56,13 @@ The condition constrains the geometry of `X`:
 
 ## The finite-dimensional condition `CD(K, N)`
 
-For a dimension bound `N ≥ 1`, Sturm's condition `CD(K, N)`
-(`TauCeti.MetricMeasureSpace.CurvatureDimension M K N`) replaces the Boltzmann entropy by the
-Rényi entropies `S_{N'}(· | m)` (`TauCeti.renyiEntropy`) for `N' ≥ N`, and the term
-`(K / 2) t (1 - t) W₂²` by the distortion coefficients `τ_{K,N'}` (`TauCeti.distortionTau`). Write
-`P_∞(m)` for the laws absolutely continuous with respect to `m` with bounded support. Any
-`μ₀ = ρ₀ m` and `μ₁ = ρ₁ m` in `P_∞(m)` admit a quadratically optimal coupling `q` and a
-`W₂`-geodesic `(μ_t)` in `P_∞(m)` from `μ₀` to `μ₁` with
+For a dimension bound `N ≥ 1`, the condition `CD(K, N)` of Sturm, in the form of Bacher and Sturm
+with laws of bounded support (`TauCeti.MetricMeasureSpace.CurvatureDimension M K N`), replaces the
+Boltzmann entropy by the Rényi entropies `S_{N'}(· | m)` (`TauCeti.renyiEntropy`) for `N' ≥ N`, and
+the term `(K / 2) t (1 - t) W₂²` by the distortion coefficients `τ_{K,N'}`
+(`TauCeti.distortionTau`). Write `P_∞(m)` for the laws absolutely continuous with respect to `m`
+with bounded support. Any `μ₀ = ρ₀ m` and `μ₁ = ρ₁ m` in `P_∞(m)` admit a quadratically optimal
+coupling `q` and a `W₂`-geodesic `(μ_t)` in `P_∞(m)` from `μ₀` to `μ₁` with
 
 `S_{N'}(μ_t | m) ≤ -∫ (τ₀ ρ₀(x₀)^{-1/N'} + τ₁ ρ₁(x₁)^{-1/N'}) dq(x₀, x₁)`,
 
@@ -71,6 +71,10 @@ where `τ₀ = τ_{K,N'}^{(1-t)}(d(x₀, x₁))` and `τ₁ = τ_{K,N'}^{(t)}(d(
 `m`. As in Sturm's definition, the geodesic need not be induced by `q`, and full support of `m` is
 not part of the condition, as for the measure-contraction property
 `TauCeti.MetricMeasureSpace.MeasureContraction`.
+
+In Sturm's Definition 1.3 the endpoints and the geodesic range over all absolutely continuous laws
+of finite second moment, not only those of bounded support. The version with bounded support is the
+one of Bacher and Sturm; by their Remark 2.12 it implies Sturm's condition on non-branching spaces.
 
 Following Sturm, the coefficient `τ_{K,N'}^{(s)}(θ)` is infinite at every time `s`, including
 `s = 1`, once `K > 0` and `θ` exceeds the Bonnet–Myers distance `π √((N' - 1) / K)`. Hence the
@@ -106,7 +110,10 @@ with `K > 0` and `N ≥ 1`, the support of `m` has diameter at most `π √((N -
 
 * K.-T. Sturm, *On the geometry of metric measure spaces. I*, Acta Math. 196 (2006), 65–131.
 * K.-T. Sturm, *On the geometry of metric measure spaces. II*, Acta Math. 196 (2006), 133–177,
-  Definition 1.3 and Corollary 2.6.
+  Definition 1.3 (with endpoints of finite second moment) and Corollary 2.6.
+* K. Bacher and K.-T. Sturm, *Localization and tensorization properties of the curvature-dimension
+  condition for metric measure spaces*, arXiv:1003.2116, §1, (1.1), and Remark 2.12, for `CD(K, N)`
+  with laws of bounded support.
 * M.-K. von Renesse and K.-T. Sturm, *Transport inequalities, gradient estimates, entropy, and
   Ricci curvature*, Comm. Pure Appl. Math. 58 (2005), 923–940.
 * J. Lott and C. Villani, *Ricci curvature for metric-measure spaces via optimal transport*,
@@ -300,11 +307,12 @@ theorem not_curvatureDimensionInfinity_of_support_eq_pair {x₀ x₁ : X} (hne :
 
 variable {N N' : ℝ}
 
-/-- The **curvature-dimension condition** `CD(K, N)` of Sturm for the metric-measure space `M`
-with reference measure `m`. Write `P_∞(m)` for the laws absolutely continuous with respect to `m`
-with bounded support. Any two laws `μ₀ = ρ₀ m` and `μ₁ = ρ₁ m` in `P_∞(m)` admit a coupling `q`
-that is optimal for the quadratic cost and a `W₂`-geodesic `(μ_t)` from `μ₀` to `μ₁` running in
-`P_∞(m)` such that, for every `t ∈ [0, 1]` and every `N' ≥ N`,
+/-- The **curvature-dimension condition** `CD(K, N)` of Sturm, in the form of Bacher and Sturm with
+laws of bounded support, for the metric-measure space `M` with reference measure `m`. Write `P_∞(m)`
+for the laws absolutely continuous with respect to `m` with bounded support. Any two laws
+`μ₀ = ρ₀ m` and `μ₁ = ρ₁ m` in `P_∞(m)` admit a coupling `q` that is optimal for the quadratic cost
+and a `W₂`-geodesic `(μ_t)` from `μ₀` to `μ₁` running in `P_∞(m)` such that, for every `t ∈ [0, 1]`
+and every `N' ≥ N`,
 
 `S_{N'}(μ_t | m) ≤ -∫ (τ₀ ρ₀(x₀)^{-1/N'} + τ₁ ρ₁(x₁)^{-1/N'}) dq(x₀, x₁)`,
 
@@ -313,8 +321,9 @@ where `τ₀ = τ_{K,N'}^{(1-t)}(d(x₀, x₁))` and `τ₁ = τ_{K,N'}^{(t)}(d(
 Here `S_{N'}` is the Rényi entropy `TauCeti.renyiEntropy`, `τ_{K,N'}` is the distortion
 coefficient `TauCeti.distortionTau` and `ρᵢ` is the Radon–Nikodym derivative of `μᵢ` with respect
 to `m`. Laws of bounded support have finite second moment, so the laws involved are points of
-`TauCeti.WassersteinSpace 2 X`. As in Sturm's definition, the geodesic need not be induced by `q`,
-and `m` need not have full support. The condition is meaningful for `N ≥ 1`. -/
+`TauCeti.WassersteinSpace 2 X`. Sturm's original definition instead ranges over all absolutely
+continuous laws of finite second moment. As there, the geodesic need not be induced by `q`, and `m`
+need not have full support. The condition is meaningful for `N ≥ 1`. -/
 def CurvatureDimension (M : MetricMeasureSpace X) (K N : ℝ) : Prop :=
   ∀ ⦃μ₀ μ₁ : WassersteinSpace 2 X⦄,
     ((μ₀ : ProbabilityMeasure X) : Measure X) ≪ M.reference →
