@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.WrappedCauchy.Basic
-public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier
 
 /-!
 # The Haar limit of wrapped Cauchy laws

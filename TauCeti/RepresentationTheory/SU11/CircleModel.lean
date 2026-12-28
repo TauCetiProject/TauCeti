@@ -18,7 +18,7 @@ import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.Circle.Haar
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier
 
 /-!
 # The circle as an `SU(1,1)`-space and the principal-series multiplier
@@ -481,16 +481,7 @@ theorem map_circleAct_haar (g : SU11) :
         (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
     simp_rw [ENNReal.toReal_ofReal (hρ0 _)]
     exact integral_fourier_natCast_circleAct g n
-  have hint (n : ℤ) : ∫ θ, AddCircle.fourier n θ ∂(Measure.map (circleAct g) haarAddCircle) =
-      ∫ θ, AddCircle.fourier n θ ∂ν := by
-    obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
-    · exact hnat m
-    · simp only [AddCircle.fourier_neg, integral_conj, hnat]
-  have : IsProbabilityMeasure ν := by
-    rw [isProbabilityMeasure_iff_real]
-    simpa using (hint 0).symm
-  exact congrArg Subtype.val (ProbabilityMeasure.ext_of_forall_integral_fourier_eq
-    (μ := ⟨_, inferInstance⟩) (ν := ⟨ν, inferInstance⟩) hint)
+  exact Measure.ext_of_forall_integral_fourier_eq hnat
 
 /-- **Quasi-invariance.** Under the left action `g • θ = circleAct g⁻¹ θ` the Haar probability
 measure of the circle is quasi-invariant, with density `|b e^{iθ} + conj a|⁻²`, where `(a, b)` is
