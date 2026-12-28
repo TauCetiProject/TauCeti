@@ -153,6 +153,14 @@ theorem permutationAugmentation_apply (v : MonoidAlgebra k X) :
     (permutationAugmentation k G X).hom v = (MonoidAlgebra.basis X k).sumCoords v :=
   (rfl)
 
+/-- The permutation augmentation sends `r` times the basis vector at `x` to `r`. -/
+@[simp]
+theorem permutationAugmentation_hom_single (x : X) (r : k) :
+    (dsimp% only ((permutationAugmentation k G X).hom (MonoidAlgebra.single x r))) = r := by
+  rw [permutationAugmentation_apply]
+  simp only [Module.Basis.coe_sumCoords, MonoidAlgebra.basis_repr, MonoidAlgebra.coeff_single,
+    id_eq, Finsupp.sum_single_index]
+
 /-- Read on coefficients, the permutation augmentation sums the coefficients. -/
 theorem forget₂_map_permutationAugmentation :
     (forget₂ (Rep k G) (ModuleCat k)).map (permutationAugmentation k G X) =

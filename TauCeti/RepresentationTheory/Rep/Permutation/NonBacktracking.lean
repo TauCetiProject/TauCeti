@@ -284,12 +284,10 @@ theorem graphTwoStepEdge_comp_permutationAugmentation {q : ℕ}
       (q ^ 2) • permutationAugmentation k G E := by
   classical
   refine Rep.ofMulAction_hom_ext fun e ↦ ?_
-  have hε (x : E) : (permutationAugmentation k G E).hom (MonoidAlgebra.single x 1) = 1 := by
-    rw [permutationAugmentation_apply, ← MonoidAlgebra.basis_apply,
-      Module.Basis.sumCoords_self_apply]
   rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, graphTwoStepEdge_hom_single,
-    Rep.nsmul_hom, Representation.IntertwiningMap.coe_nsmul, Pi.smul_apply, hε, map_sum]
-  simp only [map_sum, hε, Finset.sum_const,
+    Rep.nsmul_hom, Representation.IntertwiningMap.coe_nsmul, Pi.smul_apply,
+    permutationAugmentation_hom_single, map_sum]
+  simp only [map_sum, permutationAugmentation_hom_single, Finset.sum_const,
     card_erase_finite_preimage_singleton_toFinset s _ (hs _),
     card_erase_finite_preimage_singleton_toFinset t _ (ht _), smul_smul, ← pow_two]
 

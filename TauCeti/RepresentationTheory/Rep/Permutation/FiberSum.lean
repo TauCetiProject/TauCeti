@@ -117,8 +117,8 @@ theorem toRepFiberSum_hom_single (f : X →[G] Y) [Filter.TendstoCofinite f] (y 
 theorem toRepFiberSum_id :
     (MulActionHom.id G (X := X)).toRepFiberSum k = 𝟙 (Rep.ofMulAction k G X) := by
   refine Rep.ofMulAction_hom_ext fun x ↦ MonoidAlgebra.ext <| Finsupp.ext fun x' ↦ ?_
-  rw [coeff_toRepFiberSum_hom_apply, Rep.hom_id, Representation.IntertwiningMap.id_apply]
-  rfl
+  rw [coeff_toRepFiberSum_hom_apply, Rep.hom_id, Representation.IntertwiningMap.id_apply,
+    MulActionHom.id_apply]
 
 /-- The fibre sum of `g ∘ f` is the fibre sum of `g` followed by the fibre sum of `f`. -/
 @[simp]
@@ -127,8 +127,7 @@ theorem toRepFiberSum_comp (g : Y →[G] Z) (f : X →[G] Y) [Filter.TendstoCofi
     (g.comp f).toRepFiberSum k = g.toRepFiberSum k ≫ f.toRepFiberSum k := by
   refine Rep.ofMulAction_hom_ext fun z ↦ MonoidAlgebra.ext <| Finsupp.ext fun x ↦ ?_
   rw [coeff_toRepFiberSum_hom_apply, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
-    coeff_toRepFiberSum_hom_apply, coeff_toRepFiberSum_hom_apply]
-  rfl
+    coeff_toRepFiberSum_hom_apply, coeff_toRepFiberSum_hom_apply, MulActionHom.comp_apply]
 
 /-- The linear extension followed by the fibre sum sends the basis vector at `x` to the sum of the
 basis vectors over the fibre through `x`. -/
