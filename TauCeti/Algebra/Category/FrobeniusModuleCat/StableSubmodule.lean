@@ -421,7 +421,7 @@ theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K →+* K}
       (RingHom.Flat.of_isField (Field.toIsField K) σ)
     have : Mono j := ModuleCat.mono_as_hom'_subtype W
     have hc : (ModuleCat.extendScalars σ).map j ≫ M.linearization.hom = L ≫ j :=
-      M.submodule_square hN
+      M.extendScalars_map_subtype_comp_linearization_hom hN
     have : Mono L := mono_of_mono_fac hc.symm
     have hi := (ModuleCat.mono_iff_injective L).mp inferInstance
     have := ModuleCat.finite_extendScalars_obj σ V

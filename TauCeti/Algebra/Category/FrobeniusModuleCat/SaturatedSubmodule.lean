@@ -35,7 +35,8 @@ on `N`.
 
 ## Main declarations
 
-* `submodule_square` gives the naturality square for the inclusion of any stable submodule.
+* `extendScalars_map_subtype_comp_linearization_hom` gives the naturality square
+  for the inclusion of any stable submodule.
 * `TauCeti.FrobeniusModuleCat.isIso_linearization_quotient`: the quotient by a stable submodule
   has invertible linearization if it is finite flat with `σ`-invariant rank.
 * `TauCeti.FrobeniusModuleCat.stableQuotient` and `stableQuotientπ`: the quotient and
@@ -70,7 +71,7 @@ variable {S : Type u} [CommRing S] {σ : S →+* S} (M : FrobeniusModuleCat σ)
   {N : Submodule S M.carrier} (hN : ∀ x ∈ N, M.frobenius x ∈ N)
 
 /-- Linearization of the restricted Frobenius commutes with the submodule inclusion. -/
-theorem submodule_square :
+theorem extendScalars_map_subtype_comp_linearization_hom :
     (ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype) ≫ M.linearization.hom =
       (ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S N) (.of S N)).symm
         (M.frobenius.restrict hN) ≫ ModuleCat.ofHom N.subtype := by
@@ -78,7 +79,7 @@ theorem submodule_square :
   exact (ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff σ
     (ModuleCat.ofHom N.subtype) (ModuleCat.ofHom N.subtype) _ _).2 fun _ ↦ rfl
 
-private theorem quotient_square :
+private theorem extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm :
     (ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.mkQ) ≫
         (ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
           (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN) =
@@ -100,7 +101,7 @@ theorem isIso_linearization_quotient :
     IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
       (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN)) := by
   have : Epi (ModuleCat.ofHom N.mkQ) := (ModuleCat.epi_iff_surjective _).2 N.mkQ_surjective
-  have := epi_of_epi_fac (M.quotient_square hN)
+  have := epi_of_epi_fac (M.extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm hN)
   refine (ConcreteCategory.isIso_iff_bijective _).2 ?_
   refine Module.bijective_of_surjective_of_rankAtStalk_eq
     ((ModuleCat.epi_iff_surjective _).1 this) fun m _ ↦ ?_
@@ -123,8 +124,9 @@ theorem isIso_linearization_quotient_of_epi
     ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype)).hom
     ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.mkQ)).hom N.subtype N.mkQ
     _ M.linearization.hom.hom _
-    (congrArg ModuleCat.Hom.hom (M.submodule_square hN)).symm
-    (congrArg ModuleCat.Hom.hom (M.quotient_square hN)).symm
+    (congrArg ModuleCat.Hom.hom (M.extendScalars_map_subtype_comp_linearization_hom hN)).symm
+    (congrArg ModuleCat.Hom.hom
+      (M.extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm hN)).symm
     ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hσX)
     (LinearMap.exact_subtype_mkQ N)
     ((ModuleCat.epi_iff_surjective ((ModuleCat.extendScalarsHomEquivSemilinearMap σ
@@ -213,8 +215,9 @@ theorem isIso_linearization_submodule :
     ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype)).hom
     ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.mkQ)).hom N.subtype N.mkQ
     _ M.linearization.hom.hom _
-    (congrArg ModuleCat.Hom.hom (M.submodule_square hN)).symm
-    (congrArg ModuleCat.Hom.hom (M.quotient_square hN)).symm
+    (congrArg ModuleCat.Hom.hom (M.extendScalars_map_subtype_comp_linearization_hom hN)).symm
+    (congrArg ModuleCat.Hom.hom
+      (M.extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm hN)).symm
     ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hσX.exact)
     (LinearMap.exact_subtype_mkQ N)
     ((ConcreteCategory.isIso_iff_bijective M.linearization.hom).1 inferInstance)
