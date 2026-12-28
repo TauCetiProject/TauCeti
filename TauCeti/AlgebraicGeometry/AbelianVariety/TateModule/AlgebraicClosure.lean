@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.Torsion.TateModule.Equiv
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Galois
 
@@ -46,9 +47,7 @@ variable {A} {B : AbelianVariety K}
 theorem proj_tateModuleAlgebraicClosureEquiv (x : A.tateModule ℓ) (n : ℕ) :
     TateModule.proj n (A.tateModuleAlgebraicClosureEquiv ℓ x) =
       A.algebraicClosurePointsEquiv.torsionByCongr (↑(ℓ ^ n : ℕ)) (TateModule.proj n x) := by
-  apply Subtype.ext
-  rw [tateModuleAlgebraicClosureEquiv, TateModule.mapLinearEquiv_apply, TateModule.proj_map,
-    TateModule.levelMap_apply, AddEquiv.coe_toAddMonoidHom, AddEquiv.torsionByCongr_apply_coe]
+  rw [tateModuleAlgebraicClosureEquiv, TateModule.proj_mapLinearEquiv]
 
 /-- The inverse comparison restricts to the inverse on each torsion level. -/
 @[simp]
@@ -57,21 +56,17 @@ theorem proj_tateModuleAlgebraicClosureEquiv_symm
     TateModule.proj n ((A.tateModuleAlgebraicClosureEquiv ℓ).symm x) =
       (A.algebraicClosurePointsEquiv.torsionByCongr (↑(ℓ ^ n : ℕ))).symm
         (TateModule.proj n x) := by
-  rw [AddEquiv.eq_symm_apply, ← proj_tateModuleAlgebraicClosureEquiv,
-    LinearEquiv.apply_symm_apply]
+  rw [tateModuleAlgebraicClosureEquiv, TateModule.proj_mapLinearEquiv_symm]
 
 /-- The change of closure commutes with the Tate map of any homomorphism. -/
 theorem tateModuleAlgebraicClosureEquiv_tateMap (f : A ⟶ B) (x : A.tateModule ℓ) :
     B.tateModuleAlgebraicClosureEquiv ℓ (tateMap ℓ f x) =
       TateModule.mapLinearMap (Points.mapHom (AlgebraicClosure K) f)
         (A.tateModuleAlgebraicClosureEquiv ℓ x) := by
-  refine TateModule.ext fun n ↦ Subtype.ext ?_
-  have h : (TateModule.proj n (tateMap ℓ f x) : B.Points (SeparableClosure K)) =
-      Points.mapHom (SeparableClosure K) f (TateModule.proj n x) :=
-    Additive.toMul.injective ((coe_proj_tateMap ℓ f x n).trans (Points.toMul_mapHom f _).symm)
-  simp only [TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
-    proj_tateModuleAlgebraicClosureEquiv, AddEquiv.torsionByCongr_apply_coe, h,
-    algebraicClosurePointsEquiv_mapHom]
+  simp only [tateModuleAlgebraicClosureEquiv, tateMap_apply, TateModule.mapLinearEquiv_apply,
+    TateModule.mapLinearMap_apply]
+  refine TateModule.map_commSq ?_ x
+  exact algebraicClosurePointsEquiv_mapHom f
 
 /-- The action on algebraic-closure points is through the unique extension of the
 automorphism of the separable closure. -/
@@ -80,13 +75,11 @@ theorem tateModuleAlgebraicClosureEquiv_galois (σ : AbsoluteGaloisGroup K) (x :
       TateModule.mapLinearMap (Points.map (AlgEquiv.toAlgHom (A₁ := AlgebraicClosure K)
         ((absoluteGaloisGroupRestrictEquiv K).symm σ)))
         (A.tateModuleAlgebraicClosureEquiv ℓ x) := by
-  refine TateModule.ext fun n ↦ Subtype.ext ?_
-  have h : (TateModule.proj n (A.tateModuleGaloisRepresentation ℓ σ x) :
-      A.Points (SeparableClosure K)) = Points.map σ.toAlgHom (TateModule.proj n x) :=
-    Additive.toMul.injective ((coe_proj_tateModuleGaloisRepresentation ℓ σ x n).trans
-      (Points.toMul_map_algEquiv σ _).symm)
-  simp only [TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
-    proj_tateModuleAlgebraicClosureEquiv, AddEquiv.torsionByCongr_apply_coe, h,
+  simp only [tateModuleAlgebraicClosureEquiv, tateModuleGaloisRepresentation_apply,
+    TateModule.mapLinearEquiv_apply, TateModule.mapLinearMap_apply]
+  refine TateModule.map_commSq ?_ x
+  intro P
+  rw [AddEquiv.coe_toAddMonoidHom, algebraicClosurePointsEquiv_apply,
     algebraicClosurePointsEquiv_apply, Points.map_separableClosure_val_map]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
