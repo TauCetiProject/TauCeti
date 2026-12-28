@@ -18,7 +18,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.Finiteness.Basic
-public import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.ModuleCat.Biprod
 
 /-!
 # Totally acyclic complexes and Gorenstein-projective modules
@@ -186,8 +186,7 @@ theorem biprod (hP : P.IsTotallyAcyclic) (hQ : Q.IsTotallyAcyclic) :
   finite n := by
     have := hP.finite n
     have := hQ.finite n
-    exact Module.Finite.equiv
-      (HomologicalComplex.biprodXIso P Q n ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
+    exact HomologicalComplex.finite_X_biprod P Q n
   projective n := by
     have := hP.projective n
     have := hQ.projective n
