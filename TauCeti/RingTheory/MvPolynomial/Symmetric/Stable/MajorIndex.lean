@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.Enumerative.PPartition.GeneratingFunction
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PrincipalSpecialization
 import Mathlib.RingTheory.Polynomial.Basic
-import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Combinatorics.Young.CellPoset
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.PPartition
@@ -110,13 +109,13 @@ private theorem sum_descentSet_bottomUpLabel_comp {M : Type*} [AddCommMonoid M]
 
 /-- Stanley's theorem for the poset of cells of `μ`, with its linear extensions written as standard
 Young tableaux. -/
-private theorem sum_X_pow_comajorIndex :
-    ∑ T : StandardYoungTableau μ, (X : ℤ⟦X⟧) ^ T.comajorIndex =
-      pPartitionGenFun ℤ (bottomUpLabel (μ := μ)) * ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
+private theorem sum_X_pow_comajorIndex {R : Type*} [CommRing R] :
+    ∑ T : StandardYoungTableau μ, (X : R⟦X⟧) ^ T.comajorIndex =
+      pPartitionGenFun R (bottomUpLabel (μ := μ)) * ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
   simp only [StandardYoungTableau.comajorIndex_eq_comaj]
   rw [pPartitionGenFun_mul_prod_one_sub_X_pow bottomUpLabel_injective (n := μ.card)
       (Fintype.card_coe μ.cells),
-    sum_descentSet_bottomUpLabel_comp μ fun D => (X : ℤ⟦X⟧) ^ comaj D μ.card]
+    sum_descentSet_bottomUpLabel_comp μ fun D => (X : R⟦X⟧) ^ comaj D μ.card]
 
 /-- Stanley's theorem for the dual of the poset of cells of `μ`, with the linear extensions of the
 poset of cells written as standard Young tableaux. -/
@@ -237,18 +236,9 @@ theorem stablePrincipalSpecialization_of_stableSchur_mul_qPochhammer {R : Type*}
     stablePrincipalSpecialization R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) *
         qPochhammer PowerSeries.X PowerSeries.X μ.card =
       ∑ T : StandardYoungTableau μ, PowerSeries.X ^ T.majorIndex := by
-  have hhook (k : ℕ) : 1 - (PowerSeries.X : PowerSeries R) ^ k =
-      qInteger PowerSeries.X k * (1 - PowerSeries.X) := by
-    linear_combination qInteger_mul_sub_one (PowerSeries.X : PowerSeries R) k
-  -- the product of the `1 - q^(h(u))` is a unit, as the hook lengths are positive
-  have hunit : IsUnit (∏ c ∈ μ.cells, (1 - (PowerSeries.X : PowerSeries R) ^ μ.hookLength c)) := by
-    refine IsUnit.prod_iff.mpr fun c _ => PowerSeries.isUnit_iff_constantCoeff.mpr ?_
-    simp [(μ.hookLength_pos c).ne']
-  refine hunit.mul_right_cancel ?_
-  have hps := stablePrincipalSpecialization_of_stableSchur_mul_prod (R := R) μ
-  have hmaj := μ.sum_pow_majorIndex_mul_prod_hookLength (PowerSeries.X : PowerSeries R)
-  rw [mul_right_comm, hps, ← one_sub_pow_mul_qFactorial]
-  simp only [hhook, prod_mul_distrib, prod_const]
-  linear_combination (-(1 - PowerSeries.X) ^ μ.card : PowerSeries R) * hmaj
+  rw [qPochhammer_self, stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun
+      (fun _ _ => YoungDiagram.bottomUpLabel_lt_of_row)
+      fun _ _ _ => YoungDiagram.bottomUpLabel_lt_of_lt,
+    ← YoungDiagram.sum_X_pow_comajorIndex, YoungDiagram.sum_pow_majorIndex_eq_sum_pow_comajorIndex]
 
 end TauCeti.SymmetricFunction

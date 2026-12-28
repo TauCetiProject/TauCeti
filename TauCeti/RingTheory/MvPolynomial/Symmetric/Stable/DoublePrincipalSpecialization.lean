@@ -9,8 +9,10 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PrincipalSpecialization
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 
@@ -39,7 +41,9 @@ the second equality over a `ℚ`-algebra. The product converges coefficientwise,
 `q^i t^j` is that of the `d²` products with `i, j < d`.
 
 The variables `q` and `t` are `MvPowerSeries.X 0` and `MvPowerSeries.X 1` in
-`MvPowerSeries (Fin 2) R`, and the series in `z` have their coefficients in this ring.
+`MvPowerSeries (Fin 2) R`, and the series in `z` have their coefficients in this ring. The
+generating series of the `ps_(q,t)(h_n)` is the value of
+`TauCeti.SymmetricFunction.hsymmSeriesHom` at `ps_(q,t)`.
 
 ## Main definitions
 
@@ -47,25 +51,29 @@ The variables `q` and `t` are `MvPowerSeries.X 0` and `MvPowerSeries.X 1` in
 
 ## Main results
 
+* `TauCeti.SymmetricFunction.coeff_doublePrincipalSpecialization`: for `a, b < d`, the coefficient
+  of `q^a t^b` in `ps_(q,t)(f)` is its coefficient in the value of `f` at the `d²` products
+  `q^i t^j` with `i, j < d`.
 * `TauCeti.SymmetricFunction.doublePrincipalSpecialization_of_stableHsymm`,
   `TauCeti.SymmetricFunction.doublePrincipalSpecialization_of_stablePsum_mul`: the values on the
   complete homogeneous symmetric functions and on the power sums.
-* `TauCeti.SymmetricFunction.hasProd_one_sub_doublePrincipalSpecialization`,
-  `TauCeti.SymmetricFunction.mk_doublePrincipalSpecialization_mul_tprod`: the product formula.
-* `TauCeti.SymmetricFunction.mk_doublePrincipalSpecialization_eq_subst_exp`: the exponential
+* `TauCeti.SymmetricFunction.hasProd_invOfUnit_hsymmSeriesHom_doublePrincipalSpecialization`,
+  `TauCeti.SymmetricFunction.hsymmSeriesHom_doublePrincipalSpecialization_mul_tprod`: the product
   formula.
+* `TauCeti.SymmetricFunction.hsymmSeriesHom_doublePrincipalSpecialization_eq_subst_exp`: the
+  exponential formula.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Cambridge University Press, 1999, §7.23,
   the proof of Corollary 7.23.9.
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 2, Example 5 and Section 4.
+  Sections 2 and 4.
 -/
 
 public section
 
-open MvPolynomial TensorProduct
+open MvPolynomial TensorProduct WithConv
 
 namespace TauCeti
 
@@ -73,30 +81,29 @@ namespace SymmetricFunction
 
 variable (R : Type*) [CommRing R]
 
-/-- The stable principal specialization `f ↦ f(1, x, x², …)` at the variable `x = X i` of
-`R⟦q, t⟧`. -/
-private noncomputable def principalAt (i : Fin 2) :
-    SymmetricFunction R →ₐ[R] MvPowerSeries (Fin 2) R :=
-  (PowerSeries.substAlgHom (PowerSeries.HasSubst.X i)).comp (stablePrincipalSpecialization R)
-
 /-- **The principal specialization in two parameters** `ps_(q,t)(f) = f(q^i t^j : i, j ≥ 0)`, an
 algebra homomorphism from the symmetric functions to the power series in `q = X 0` and `t = X 1`:
 the internal coproduct, followed by the stable principal specializations in `q` and in `t` of the
-two tensor factors. -/
+two tensor factors. Its coefficients are those of the values of `f` at the finite alphabets of the
+`q^i t^j` with `i, j < d` (`TauCeti.SymmetricFunction.coeff_doublePrincipalSpecialization`). -/
 noncomputable def doublePrincipalSpecialization :
     SymmetricFunction R →ₐ[R] MvPowerSeries (Fin 2) R :=
-  (Algebra.TensorProduct.productMap (principalAt R 0) (principalAt R 1)).comp (internalComul R)
+  (Algebra.TensorProduct.productMap
+    ((PowerSeries.substAlgHom (PowerSeries.HasSubst.X 0)).comp (stablePrincipalSpecialization R))
+    ((PowerSeries.substAlgHom (PowerSeries.HasSubst.X 1)).comp
+      (stablePrincipalSpecialization R))).comp (internalComul R)
 
 variable {R}
 
-private theorem principalAt_apply (i : Fin 2) (f : SymmetricFunction R) :
-    principalAt R i f =
-      (stablePrincipalSpecialization R f).subst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) := by
-  rw [principalAt, AlgHom.comp_apply, PowerSeries.coe_substAlgHom]
-
-private theorem doublePrincipalSpecialization_apply (f : SymmetricFunction R) :
+/-- The principal specialization in two parameters is the internal coproduct, followed by the stable
+principal specializations in `q = X 0` and in `t = X 1` of the two tensor factors. -/
+theorem doublePrincipalSpecialization_apply (f : SymmetricFunction R) :
     doublePrincipalSpecialization R f =
-      Algebra.TensorProduct.productMap (principalAt R 0) (principalAt R 1) (internalComul R f) :=
+      Algebra.TensorProduct.productMap
+        ((PowerSeries.substAlgHom (PowerSeries.HasSubst.X 0)).comp
+          (stablePrincipalSpecialization R))
+        ((PowerSeries.substAlgHom (PowerSeries.HasSubst.X 1)).comp
+          (stablePrincipalSpecialization R)) (internalComul R f) :=
   (rfl)
 
 /-- **The value on `h_n`**: `ps_(q,t)(h_n) = ∑_(μ ⊢ n) ps_q(s_μ) ps_t(s_μ)`, by the Cauchy
@@ -109,27 +116,29 @@ theorem doublePrincipalSpecialization_of_stableHsymm (n : ℕ) :
           (stablePrincipalSpecialization R (DirectSum.of _ n (stableSchur R μ))).subst
             (MvPowerSeries.X 1 : MvPowerSeries (Fin 2) R) := by
   simp [doublePrincipalSpecialization_apply, internalComul_of_stableHsymm, map_lof_stableCauchy,
-    principalAt_apply]
+    PowerSeries.coe_substAlgHom]
 
 /-- **The value on `p_n`**: `ps_(q,t)(p_n) (1 - q^n)(1 - t^n) = 1` for `n ≥ 1`. -/
 theorem doublePrincipalSpecialization_of_stablePsum_mul {n : ℕ} (hn : n ≠ 0) :
     doublePrincipalSpecialization R (DirectSum.of _ n (stablePsum R hn)) *
       ((1 - MvPowerSeries.X 0 ^ n) * (1 - MvPowerSeries.X 1 ^ n)) = 1 := by
-  have h (i : Fin 2) : principalAt R i (DirectSum.of _ n (stablePsum R hn)) *
-      (1 - MvPowerSeries.X i ^ n) = 1 := by
+  have h (i : Fin 2) : (stablePrincipalSpecialization R (DirectSum.of _ n (stablePsum R hn))).subst
+      (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) * (1 - MvPowerSeries.X i ^ n) = 1 := by
     have h := congrArg (PowerSeries.substAlgHom (S := R) (PowerSeries.HasSubst.X i))
       (stablePrincipalSpecialization_of_stablePsum_mul (R := R) hn)
     simpa only [map_mul, map_sub, map_one, map_pow, PowerSeries.coe_substAlgHom,
-      PowerSeries.subst_X (PowerSeries.HasSubst.X i), ← principalAt_apply] using h
+      PowerSeries.subst_X (PowerSeries.HasSubst.X i)] using h
   rw [doublePrincipalSpecialization_apply, internalComul_of_stablePsum hn,
-    Algebra.TensorProduct.productMap_apply_tmul, mul_mul_mul_comm, h, h, one_mul]
+    Algebra.TensorProduct.productMap_apply_tmul, AlgHom.comp_apply, AlgHom.comp_apply,
+    PowerSeries.coe_substAlgHom, PowerSeries.coe_substAlgHom, mul_mul_mul_comm, h, h, one_mul]
 
-/-! ### The product formula -/
+/-! ### The values at finite alphabets -/
 
 /-- Modulo `(X i)^d`, the stable principal specialization at `X i` is the evaluation at the finite
 alphabet `1, X i, …, (X i)^(d-1)`. -/
-private theorem X_pow_dvd_principalAt_sub (i : Fin 2) (d : ℕ) (f : SymmetricFunction R) :
-    MvPowerSeries.X i ^ d ∣ principalAt R i f -
+private theorem X_pow_dvd_subst_X_sub (i : Fin 2) (d : ℕ) (f : SymmetricFunction R) :
+    MvPowerSeries.X i ^ d ∣
+      (stablePrincipalSpecialization R f).subst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) -
       aeval (fun j : Fin d => (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) ^ (j : ℕ))
         (specialization R d f) := by
   have hX := PowerSeries.HasSubst.X (S := R) i
@@ -140,42 +149,62 @@ private theorem X_pow_dvd_principalAt_sub (i : Fin 2) (d : ℕ) (f : SymmetricFu
     rw [map_sub, coeff_stablePrincipalSpecialization f hk, Polynomial.coeff_coe, sub_self]
   have h' := map_dvd (PowerSeries.substAlgHom (R := R) hX) h
   simpa only [map_pow, map_sub, PowerSeries.coe_substAlgHom, PowerSeries.subst_X hX,
-    PowerSeries.subst_coe hX, comp_aeval_apply, Polynomial.aeval_X, ← principalAt_apply] using h'
+    PowerSeries.subst_coe hX, comp_aeval_apply, Polynomial.aeval_X] using h'
 
 variable {J : Ideal (MvPowerSeries (Fin 2) R)} {d : ℕ}
 
-/-- Modulo `q^d` and `t^d`, the value `ps_(q,t)(h_n)` is `h_n` of the `d²` products `q^i t^j` with
-`i, j < d`. -/
-private theorem mk_doublePrincipalSpecialization_of_stableHsymm
-    (hJ : ∀ i : Fin 2, MvPowerSeries.X i ^ d ∈ J) (n : ℕ) :
-    Ideal.Quotient.mk J (doublePrincipalSpecialization R (DirectSum.of _ n (stableHsymm R n))) =
+/-- Modulo `q^d` and `t^d`, the value `ps_(q,t)(f)` is `f` evaluated at the `d²` products `q^i t^j`
+with `i, j < d`. -/
+private theorem mk_doublePrincipalSpecialization
+    (hJ : ∀ i : Fin 2, MvPowerSeries.X i ^ d ∈ J) (f : SymmetricFunction R) :
+    Ideal.Quotient.mk J (doublePrincipalSpecialization R f) =
       Ideal.Quotient.mk J (aeval (fun p : Fin d × Fin d =>
         (MvPowerSeries.X 0 ^ (p.1 : ℕ) * MvPowerSeries.X 1 ^ (p.2 : ℕ) :
-          MvPowerSeries (Fin 2) R)) (hsymm (Fin d × Fin d) R n)) := by
+          MvPowerSeries (Fin 2) R))
+        (rename finProdFinEquiv.symm (specialization R (d * d) f))) := by
   let ev : MvPolynomial (Fin d ⊕ Fin d) R →ₐ[R] MvPowerSeries (Fin 2) R :=
     aeval (Sum.elim (fun j => MvPowerSeries.X 0 ^ (j : ℕ)) fun j => MvPowerSeries.X 1 ^ (j : ℕ))
-  have hmk (i : Fin 2) (f : SymmetricFunction R) : Ideal.Quotient.mk J (principalAt R i f) =
+  have hmk (i : Fin 2) (g : SymmetricFunction R) : Ideal.Quotient.mk J
+      ((stablePrincipalSpecialization R g).subst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R)) =
       Ideal.Quotient.mk J (aeval (fun j : Fin d =>
-        (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) ^ (j : ℕ)) (specialization R d f)) :=
-    Ideal.Quotient.eq.mpr (Ideal.mem_of_dvd _ (X_pow_dvd_principalAt_sub i d f) (hJ i))
-  have h : (Ideal.Quotient.mkₐ R J).comp
-      (Algebra.TensorProduct.productMap (principalAt R 0) (principalAt R 1)) =
+        (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) ^ (j : ℕ)) (specialization R d g)) :=
+    Ideal.Quotient.eq.mpr (Ideal.mem_of_dvd _ (X_pow_dvd_subst_X_sub i d g) (hJ i))
+  have h : (Ideal.Quotient.mkₐ R J).comp (Algebra.TensorProduct.productMap
+      ((PowerSeries.substAlgHom (PowerSeries.HasSubst.X 0)).comp (stablePrincipalSpecialization R))
+      ((PowerSeries.substAlgHom (PowerSeries.HasSubst.X 1)).comp
+        (stablePrincipalSpecialization R))) =
         ((Ideal.Quotient.mkₐ R J).comp ev).comp (splitSpecialization R d d) :=
-    Algebra.TensorProduct.ext' fun f g => by
-      simp [ev, hmk, aeval_rename, Function.comp_def]
-  have h' := DFunLike.congr_fun h (internalComul R (DirectSum.of _ n (stableHsymm R n)))
+    Algebra.TensorProduct.ext' fun g g' => by
+      simp [ev, hmk, aeval_rename, Function.comp_def, PowerSeries.coe_substAlgHom]
+  have h' := DFunLike.congr_fun h (internalComul R f)
   simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at h'
-  rw [doublePrincipalSpecialization_apply, h', internalComul_of_stableHsymm,
-    splitSpecialization_map_lof_stableCauchy, comp_aeval_apply]
+  rw [doublePrincipalSpecialization_apply, h', splitSpecialization_internalComul, comp_aeval_apply]
   simp [ev]
+
+/-- **The coefficients of the principal specialization in two parameters** `ps_(q,t)(f)`: if both
+exponents of `e` are less than `d`, then the coefficient at `e` is that of `f` evaluated at the `d²`
+products `q^i t^j` with `i, j < d`, its specialization to `Fin (d * d) ≃ Fin d × Fin d` being
+evaluated there. -/
+theorem coeff_doublePrincipalSpecialization (f : SymmetricFunction R) {e : Fin 2 →₀ ℕ}
+    (he : ∀ i, e i < d) :
+    MvPowerSeries.coeff e (doublePrincipalSpecialization R f) =
+      MvPowerSeries.coeff e (aeval (fun p : Fin d × Fin d =>
+        (MvPowerSeries.X 0 ^ (p.1 : ℕ) * MvPowerSeries.X 1 ^ (p.2 : ℕ) :
+          MvPowerSeries (Fin 2) R))
+        (rename finProdFinEquiv.symm (specialization R (d * d) f))) := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact MvPowerSeries.coeff_eq_zero_of_mem_span_range_X_pow (d := fun _ => d)
+    (Ideal.Quotient.eq.mp (mk_doublePrincipalSpecialization
+      (fun i => Ideal.subset_span (Set.mem_range_self i)) f)) he
+
+/-! ### The product formula -/
 
 /-- Modulo `q^d` and `t^d`, the series `∑ₙ ps_(q,t)(h_n) zⁿ` is inverse to every finite product of
 the factors `1 - q^i t^j z` that contains all those with `i, j < d`. -/
 private theorem map_mk_mul_prod_eq_one (hJ : ∀ i : Fin 2, MvPowerSeries.X i ^ d ∈ J)
     {s : Finset (ℕ × ℕ)} (hs : Finset.range d ×ˢ Finset.range d ⊆ s) :
     PowerSeries.map (Ideal.Quotient.mk J)
-      (PowerSeries.mk (fun n =>
-          doublePrincipalSpecialization R (DirectSum.of _ n (stableHsymm R n))) *
+      (hsymmSeriesHom R _ (toConv (doublePrincipalSpecialization R)) *
         ∏ p ∈ s, (1 - PowerSeries.C (MvPowerSeries.X 0 ^ p.1 * MvPowerSeries.X 1 ^ p.2) *
           PowerSeries.X)) = 1 := by
   have hfin := congrArg (PowerSeries.map (Ideal.Quotient.mk J))
@@ -185,8 +214,7 @@ private theorem map_mk_mul_prod_eq_one (hJ : ∀ i : Fin 2, MvPowerSeries.X i ^ 
   rw [map_mul, ← hfin]
   congr 1
   · ext n
-    simp only [PowerSeries.coeff_map, PowerSeries.coeff_mk,
-      mk_doublePrincipalSpecialization_of_stableHsymm hJ]
+    simp [mk_doublePrincipalSpecialization hJ, rename_hsymm]
   · -- the factors outside the box are `1` modulo `J`
     rw [map_prod, map_prod, ← Finset.prod_subset hs, Finset.prod_product, Fintype.prod_prod_type,
       Finset.prod_range]
@@ -201,24 +229,6 @@ private theorem map_mk_mul_prod_eq_one (hJ : ∀ i : Fin 2, MvPowerSeries.X i ^ 
     rw [map_sub, map_one, map_mul, PowerSeries.map_C, Ideal.Quotient.eq_zero_iff_mem.mpr hmem,
       map_zero, zero_mul, sub_zero]
 
-/-- The coefficients in degrees `e` with `e 0 < d` and `e 1 < d` vanish on the ideal
-`(q^d, t^d)`. -/
-private theorem coeff_eq_zero_of_mem_span {e : Fin 2 →₀ ℕ} (he : ∀ i, e i < d)
-    {x : MvPowerSeries (Fin 2) R}
-    (hx : x ∈ Ideal.span (Set.range fun i : Fin 2 => MvPowerSeries.X i ^ d)) :
-    MvPowerSeries.coeff e x = 0 := by
-  obtain ⟨c, rfl⟩ := Ideal.mem_span_range_iff_exists_fun.mp hx
-  rw [map_sum]
-  exact Finset.sum_eq_zero fun i _ =>
-    MvPowerSeries.X_pow_dvd_iff.mp (dvd_mul_left _ (c i)) e (he i)
-
-/-- The generating series of the `ps_(q,t)(h_n)` has constant coefficient `1`. -/
-private theorem constantCoeff_mk_doublePrincipalSpecialization :
-    PowerSeries.constantCoeff (PowerSeries.mk fun n =>
-      doublePrincipalSpecialization R (DirectSum.of _ n (stableHsymm R n))) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_mk, stableHsymm_zero,
-    of_stableSymmetricOne, map_one]
-
 section Topology
 
 open Filter
@@ -229,16 +239,16 @@ variable [TopologicalSpace R]
 variable (R) in
 /-- **The product `∏_(i,j ≥ 0) (1 - q^i t^j z)` converges coefficientwise** in `R⟦q, t⟧⟦z⟧`, for any
 topology on `R`, to the inverse of the series `∑ₙ ps_(q,t)(h_n) zⁿ`. -/
-theorem hasProd_one_sub_doublePrincipalSpecialization :
+theorem hasProd_invOfUnit_hsymmSeriesHom_doublePrincipalSpecialization :
     HasProd (fun p : ℕ × ℕ => 1 -
         PowerSeries.C (MvPowerSeries.X 0 ^ p.1 * MvPowerSeries.X 1 ^ p.2 :
           MvPowerSeries (Fin 2) R) * PowerSeries.X)
-      (PowerSeries.invOfUnit (PowerSeries.mk fun n =>
-        doublePrincipalSpecialization R (DirectSum.of _ n (stableHsymm R n))) 1) := by
-  set H : PowerSeries (MvPowerSeries (Fin 2) R) := PowerSeries.mk fun n =>
-    doublePrincipalSpecialization R (DirectSum.of _ n (stableHsymm R n))
+      (PowerSeries.invOfUnit
+        (hsymmSeriesHom R _ (toConv (doublePrincipalSpecialization R))) 1) := by
+  set H : PowerSeries (MvPowerSeries (Fin 2) R) :=
+    hsymmSeriesHom R _ (toConv (doublePrincipalSpecialization R))
   have hinv : H * PowerSeries.invOfUnit H 1 = 1 :=
-    PowerSeries.mul_invOfUnit H 1 constantCoeff_mk_doublePrincipalSpecialization
+    PowerSeries.mul_invOfUnit H 1 (constantCoeff_hsymmSeriesHom _)
   rw [HasProd, SummationFilter.unconditional_filter,
     PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto]
   refine fun n => (MvPowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto _ _ _).mpr fun e => ?_
@@ -258,16 +268,15 @@ theorem hasProd_one_sub_doublePrincipalSpecialization :
   rw [PowerSeries.coeff_map, PowerSeries.coeff_map, Ideal.Quotient.eq] at hcoeff
   rw [eq_comm, ← sub_eq_zero, ← map_sub]
   have he : ∀ i, e i < d := Fin.forall_fin_two.mpr ⟨by omega, by omega⟩
-  exact coeff_eq_zero_of_mem_span he hcoeff
+  exact MvPowerSeries.coeff_eq_zero_of_mem_span_range_X_pow hcoeff he
 
 /-- **The product formula**: `(∑ₙ ps_(q,t)(h_n) zⁿ) ∏_(i,j ≥ 0) (1 - q^i t^j z) = 1`. -/
-theorem mk_doublePrincipalSpecialization_mul_tprod [T2Space R] :
-    PowerSeries.mk (fun n =>
-        doublePrincipalSpecialization R (DirectSum.of _ n (stableHsymm R n))) *
+theorem hsymmSeriesHom_doublePrincipalSpecialization_mul_tprod [T2Space R] :
+    hsymmSeriesHom R _ (toConv (doublePrincipalSpecialization R)) *
       ∏' p : ℕ × ℕ, (1 - PowerSeries.C (MvPowerSeries.X 0 ^ p.1 * MvPowerSeries.X 1 ^ p.2) *
         PowerSeries.X) = 1 := by
-  rw [(hasProd_one_sub_doublePrincipalSpecialization R).tprod_eq]
-  exact PowerSeries.mul_invOfUnit _ 1 constantCoeff_mk_doublePrincipalSpecialization
+  rw [(hasProd_invOfUnit_hsymmSeriesHom_doublePrincipalSpecialization R).tprod_eq]
+  exact PowerSeries.mul_invOfUnit _ 1 (constantCoeff_hsymmSeriesHom _)
 
 end Topology
 
@@ -276,9 +285,8 @@ end Topology
 /-- **The exponential formula**: over a `ℚ`-algebra,
 `∑ₙ ps_(q,t)(h_n) zⁿ = exp (∑_(n ≥ 1) zⁿ / (n (1 - q^n)(1 - t^n)))`. The term for `n = 0` of the
 series in the exponent is `0`, since `(0 : ℚ)⁻¹ = 0`. -/
-theorem mk_doublePrincipalSpecialization_eq_subst_exp [Algebra ℚ R] :
-    PowerSeries.mk (fun n =>
-        doublePrincipalSpecialization R (DirectSum.of _ n (stableHsymm R n))) =
+theorem hsymmSeriesHom_doublePrincipalSpecialization_eq_subst_exp [Algebra ℚ R] :
+    hsymmSeriesHom R _ (toConv (doublePrincipalSpecialization R)) =
       (PowerSeries.exp R).subst (PowerSeries.mk fun n => algebraMap ℚ R (n : ℚ)⁻¹ •
         Ring.inverse ((1 - MvPowerSeries.X 0 ^ n) * (1 - MvPowerSeries.X 1 ^ n) :
           MvPowerSeries (Fin 2) R)) := by

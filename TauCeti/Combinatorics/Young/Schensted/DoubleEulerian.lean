@@ -56,8 +56,8 @@ For example `F_2(q, t) = 1 + q t` and
   quotients, as polynomials and in a field.
 * `TauCeti.doublePrincipalSpecialization_of_stableHsymm_mul_qPochhammer`: the value of `h_n` at the
   products `q^i t^j` is `F_n(q, t) / ((q; q)_n (t; t)_n)`.
-* `TauCeti.hasProd_doubleEulerianSeries`, `TauCeti.doubleEulerianSeries_mul_tprod`: the product
-  formula.
+* `TauCeti.hasProd_invOfUnit_doubleEulerianSeries`, `TauCeti.doubleEulerianSeries_mul_tprod`: the
+  product formula.
 * `TauCeti.doubleEulerianSeries_eq_subst_exp`: the exponential formula.
 
 ## References
@@ -196,11 +196,11 @@ theorem doublePrincipalSpecialization_of_stableHsymm_mul_qPochhammer (n : ℕ) :
 variable (R) in
 /-- The generating series of the double Eulerian polynomials is the generating series of the values
 of the `h_n` at the alphabet of the products `q^i t^j`. -/
-theorem doubleEulerianSeries_eq_mk :
-    doubleEulerianSeries R = PowerSeries.mk fun n =>
-      doublePrincipalSpecialization R (DirectSum.of _ n (stableHsymm R n)) := by
+theorem doubleEulerianSeries_eq_hsymmSeriesHom :
+    doubleEulerianSeries R =
+      hsymmSeriesHom R _ (WithConv.toConv (doublePrincipalSpecialization R)) := by
   ext1 n
-  rw [coeff_doubleEulerianSeries, PowerSeries.coeff_mk, eq_comm,
+  rw [coeff_doubleEulerianSeries, coeff_hsymmSeriesHom, WithConv.ofConv_toConv, eq_comm,
     Ring.eq_mul_inverse_iff_mul_eq _ _ _
       ((isUnit_qPochhammer_X 0 n).mul (isUnit_qPochhammer_X 1 n)),
     doublePrincipalSpecialization_of_stableHsymm_mul_qPochhammer]
@@ -215,13 +215,13 @@ variable (R) in
 /-- **The product `∏_(i,j ≥ 0) (1 - q^i t^j z)` converges coefficientwise**, for any topology on
 `R`, to the inverse of the generating series `∑ₙ F_n(q, t) zⁿ / ((q; q)_n (t; t)_n)` of the double
 Eulerian polynomials. -/
-theorem hasProd_doubleEulerianSeries :
+theorem hasProd_invOfUnit_doubleEulerianSeries :
     HasProd (fun p : ℕ × ℕ => 1 -
         PowerSeries.C (MvPowerSeries.X 0 ^ p.1 * MvPowerSeries.X 1 ^ p.2 :
           MvPowerSeries (Fin 2) R) * PowerSeries.X)
       (PowerSeries.invOfUnit (doubleEulerianSeries R) 1) := by
-  rw [doubleEulerianSeries_eq_mk]
-  exact hasProd_one_sub_doublePrincipalSpecialization R
+  rw [doubleEulerianSeries_eq_hsymmSeriesHom]
+  exact hasProd_invOfUnit_hsymmSeriesHom_doublePrincipalSpecialization R
 
 /-- **The generating function of the double Eulerian polynomials as a product** (Garsia and Gessel):
 `(∑ₙ F_n(q, t) zⁿ / ((q; q)_n (t; t)_n)) ∏_(i,j ≥ 0) (1 - q^i t^j z) = 1`, where
@@ -230,8 +230,8 @@ theorem doubleEulerianSeries_mul_tprod [T2Space R] :
     doubleEulerianSeries R *
       ∏' p : ℕ × ℕ, (1 - PowerSeries.C (MvPowerSeries.X 0 ^ p.1 * MvPowerSeries.X 1 ^ p.2) *
         PowerSeries.X) = 1 := by
-  rw [doubleEulerianSeries_eq_mk]
-  exact mk_doublePrincipalSpecialization_mul_tprod
+  rw [doubleEulerianSeries_eq_hsymmSeriesHom]
+  exact hsymmSeriesHom_doublePrincipalSpecialization_mul_tprod
 
 end Topology
 
@@ -244,6 +244,7 @@ theorem doubleEulerianSeries_eq_subst_exp [Algebra ℚ R] :
       (PowerSeries.exp R).subst (PowerSeries.mk fun n => algebraMap ℚ R (n : ℚ)⁻¹ •
         Ring.inverse ((1 - MvPowerSeries.X 0 ^ n) * (1 - MvPowerSeries.X 1 ^ n) :
           MvPowerSeries (Fin 2) R)) := by
-  rw [doubleEulerianSeries_eq_mk, mk_doublePrincipalSpecialization_eq_subst_exp]
+  rw [doubleEulerianSeries_eq_hsymmSeriesHom,
+    hsymmSeriesHom_doublePrincipalSpecialization_eq_subst_exp]
 
 end TauCeti
