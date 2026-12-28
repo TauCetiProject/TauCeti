@@ -67,14 +67,17 @@ theorem spectrum_complex_spiral :
     spectrum ℂ (spiral.map (algebraMap ℝ ℂ)) = {1 + Complex.I, 1 - Complex.I} := by
   refine Matrix.spectrum_eq_pair_fin_two ?_ ?_
   · simp [trace_fin_two]
-  · simp [det_fin_two]
+  · simp only [Complex.coe_algebraMap, det_map_ofReal, det_fin_two, Fin.isValue, of_apply,
+      cons_val', cons_val_zero, cons_val_fin_one, cons_val_one, mul_one, sub_neg_eq_add,
+      Complex.ofReal_add, Complex.ofReal_one]
     linear_combination Complex.I_sq
 
 /-- The matrix `spiral` has no real eigenvalue. -/
 theorem spectrum_real_spiral : spectrum ℝ spiral = ∅ := by
   refine Set.eq_empty_iff_forall_notMem.2 fun μ hμ ↦ ?_
   rw [Matrix.mem_spectrum_iff_fin_two] at hμ
-  simp [trace_fin_two, det_fin_two] at hμ
+  simp only [trace_fin_two, Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+    cons_val_one, det_fin_two, mul_one, sub_neg_eq_add] at hμ
   nlinarith [sq_nonneg (μ - 1)]
 
 /-- The origin is not Lyapunov stable for the linear field of the matrix `spiral`. -/
@@ -91,7 +94,10 @@ private theorem hasFDerivAt_sub_cube (x : Fin 1 → ℝ) :
   have h := hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 1) x
   rw [Subsingleton.elim i 0]
   exact (h.fun_sub (h.pow 3)).congr_fderiv (ContinuousLinearMap.ext fun v ↦ by
-    simp [dotProduct]
+    simp only [Fin.isValue, Nat.add_one_sub_one, nsmul_eq_mul, Nat.cast_ofNat, sub_apply,
+      ContinuousLinearMap.proj_apply, smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply,
+      LinearMap.coe_toContinuousLinearMap', mulVecBilin_apply, cons_mulVec, dotProduct,
+      Finset.univ_unique, Fin.default_eq_zero, cons_val_fin_one, Finset.sum_singleton, empty_mulVec]
     ring)
 
 /-- The origin is not Lyapunov stable for the field `x - x ^ 3`. -/
