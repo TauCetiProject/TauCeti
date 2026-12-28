@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Data.Fin.Sum
 
 /-!
 # Placing a square matrix in the upper-left block of the next size
@@ -45,6 +46,9 @@ the last basis vector.
 * `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
+* `Matrix.submatrix_fromBlocks_finSumUnitEquiv_symm`: `blockSucc M` is the block matrix
+  `fromBlocks M 0 0 1` on `Fin n ⊕ Unit` reindexed along `TauCeti.finSumUnitEquiv n`, the bijection
+  `Fin n ⊕ Unit ≃ Fin (n + 1)` keeping the first `n` indices and sending the extra one to the last.
 -/
 
 public section
@@ -259,6 +263,16 @@ the identity matrix. -/
 theorem trace_blockSucc (M : Matrix (Fin n) (Fin n) k) :
     (blockSucc M).trace = M.trace + 1 := by
   simp [Matrix.trace, Matrix.diag, Fin.sum_univ_castSucc]
+
+/-- `blockSucc M` is the block matrix `diag(M, 1)` on `Fin n ⊕ Unit` reindexed along
+`TauCeti.finSumUnitEquiv n`. -/
+theorem submatrix_fromBlocks_finSumUnitEquiv_symm (M : Matrix (Fin n) (Fin n) k) :
+    (fromBlocks M 0 0 (1 : Matrix Unit Unit k)).submatrix (TauCeti.finSumUnitEquiv n).symm
+      (TauCeti.finSumUnitEquiv n).symm = blockSucc M := by
+  ext i j
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [blockSucc_castSucc_castSucc, blockSucc_castSucc_last, blockSucc_last_castSucc,
+      blockSucc_last_last]
 
 end Semiring
 

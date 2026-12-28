@@ -8,12 +8,14 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 public import Mathlib.Data.Finset.Card
+public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Fintype.Lattice
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Sums under a weakened triangle inequality
@@ -27,6 +29,9 @@ The same inequality bounds one step of elimination with partial pivoting: subtra
 multiple `p / q * b` of a pivot column, whose pivot `q` dominates `b` relative to the row weights,
 costs only the factor `c` (`AbsoluteValue.apply_sub_div_mul_le`), and a maximizing pivot exists
 (`AbsoluteValue.exists_pos_forall_apply_div_le`).
+
+The largest absolute value `⨆ i, v (f i)` of a finite nonzero family is attained at a nonzero member
+(`AbsoluteValue.exists_ne_zero_and_apply_eq_ciSup`).
 -/
 
 public section
@@ -119,5 +124,15 @@ theorem exists_pos_forall_apply_div_le {ρ T : Type*} [Finite ρ]
   obtain ⟨r₀, hr₀⟩ := Finite.exists_max fun r ↦ v (f r) / ν r
   exact ⟨r₀, (div_pos_iff_of_pos_right (hν r₀)).mp
     ((div_pos (v.pos hr₁) (hν r₁)).trans_le (hr₀ r₁)), hr₀⟩
+
+/-- The largest absolute value of a member of a finite nonzero family is attained at a nonzero
+member. -/
+theorem exists_ne_zero_and_apply_eq_ciSup {ι R S : Type*} [Finite ι] [Semiring R] [Semiring S]
+    [ConditionallyCompleteLinearOrder S] (v : AbsoluteValue R S) {f : ι → R} (hf : f ≠ 0) :
+    ∃ i, f i ≠ 0 ∧ v (f i) = ⨆ j, v (f j) := by
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hf
+  have : Nonempty ι := ⟨j⟩
+  obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i ↦ v (f i))
+  exact ⟨i, v.pos_iff.mp ((v.pos hj).trans_le (hi ▸ Finite.le_ciSup (fun i ↦ v (f i)) j)), hi⟩
 
 end AbsoluteValue

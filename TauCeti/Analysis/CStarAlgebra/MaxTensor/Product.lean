@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MaxTensor.Norm
 public import TauCeti.Analysis.CStarAlgebra.TensorProduct
+import TauCeti.Analysis.CStarAlgebra.MaxTensor.Comparison
 
 /-!
 # The maximal C*-tensor product
@@ -20,10 +21,10 @@ literature; this file declares no notation for it), the C*-tensor product
 injective, isometric for the maximal norm and has dense range.
 
 **Universal property.** Commuting star homomorphisms `φ : A → C` and `ψ : B → C` into a
-C*-algebra `C` in the universe `max u v` integrate to a star homomorphism `a ⊗ b ↦ φ a * ψ b` on
-`A ⊗[ℂ] B` bounded by the maximal norm (`TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm`),
-which extends uniquely to `TauCeti.MaxTensorProduct A B` (`TauCeti.MaxTensorProduct.lift`, with
-`TauCeti.MaxTensorProduct.lift_of_tmul` and the uniqueness
+C*-algebra `C` in any universe integrate to a star homomorphism `a ⊗ b ↦ φ a * ψ b` on
+`A ⊗[ℂ] B` bounded by the maximal norm (`TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm`).
+When `C` lies in the universe `max u v`, it extends uniquely to `TauCeti.MaxTensorProduct A B`
+(`TauCeti.MaxTensorProduct.lift`, with `TauCeti.MaxTensorProduct.lift_of_tmul` and the uniqueness
 `TauCeti.CStarTensorProduct.starAlgHom_ext`).
 In particular every commuting pair of representations of `A` and `B` integrates to a
 representation of `TauCeti.MaxTensorProduct A B`

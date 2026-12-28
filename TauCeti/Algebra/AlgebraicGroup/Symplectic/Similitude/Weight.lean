@@ -43,6 +43,8 @@ The roots, coroots and root order are not built anew: they are those of the base
 * `TauCeti.SymplecticSimilitude.Weight`: the lattice `X_g = ℤ × (Fin g → ℤ)`.
 * `TauCeti.SymplecticSimilitude.multiplierWeight`, `TauCeti.SymplecticSimilitude.standardWeight`
   and `TauCeti.SymplecticSimilitude.pairedWeight`: the weights `e_t`, `eᵢ` and `e_t - eᵢ`.
+* `TauCeti.SymplecticSimilitude.closure_insert_multiplierWeight_range_standardWeight`: `e_t` and
+  the `eᵢ` generate `X_g` as a group.
 * `TauCeti.SymplecticSimilitude.centralDegree`: the homomorphism `d(m, u) = 2m + ∑ uᵢ`.
 * `TauCeti.SymplecticSimilitude.dominantWeights`: the monoid of dominant weights.
 * `TauCeti.SymplecticSimilitude.coverPullback`: the pullback along the central cover, with
@@ -140,6 +142,17 @@ theorem eq_zsmul_multiplierWeight_add_sum (wt : Weight g) :
   · simp [Prod.fst_sum]
   · simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_sum, multiplierWeight_snd, standardWeight_snd,
       smul_zero, zero_add, ← Pi.single_smul, smul_eq_mul, mul_one, Finset.univ_sum_single]
+
+/-- **The multiplier weight and the standard weights generate the weight lattice** as a group:
+every weight is `m e_t + ∑ᵢ uᵢ eᵢ` (`eq_zsmul_multiplierWeight_add_sum`). -/
+theorem closure_insert_multiplierWeight_range_standardWeight :
+    AddSubgroup.closure (insert (multiplierWeight g) (Set.range standardWeight)) = ⊤ := by
+  refine eq_top_iff.mpr fun wt _ ↦ ?_
+  rw [eq_zsmul_multiplierWeight_add_sum wt]
+  exact AddSubgroup.add_mem _
+    (AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Set.mem_insert _ _)) _)
+    (AddSubgroup.sum_mem _ fun i _ ↦ AddSubgroup.zsmul_mem _
+      (AddSubgroup.subset_closure (Set.mem_insert_of_mem _ (Set.mem_range_self i))) _)
 
 /-- **The central degree** `d(m, u) = 2m + ∑ uᵢ`. The scalar matrix `c • 1` has torus coordinates
 `t = c²` and `zᵢ = c`, so it acts on the weight `(m, u)` by `c ^ d(m, u)`. -/

@@ -62,7 +62,9 @@ on affine opens disjoint from the support (`ker_ideal_eq_top_of_disjoint_support
 
 Combining affine pullback with localization at maximal ideals shows that containment and vanishing
 of ideal sheaves are detected on morphisms from spectra of local rings
-(`le_of_comap_Spec_isLocalRing`, `eq_bot_of_le_ker_Spec_isLocalRing`).
+(`le_of_comap_Spec_isLocalRing`, `eq_bot_of_le_ker_Spec_isLocalRing`). Hence the kernel of a
+morphism is determined by the morphisms from spectra of local rings that lift along it
+(`ker_eq_of_forall_le_ker_iff_exists_lift`).
 -/
 
 public section
@@ -416,6 +418,26 @@ theorem eq_bot_of_le_ker_Spec_isLocalRing {I : X.IdealSheafData}
   le_bot_iff.mp <| le_of_comap_Spec_isLocalRing fun R _ _ φ ↦ by
     rw [comap_bot, ← le_map_iff_comap_le, map_bot]
     exact h R φ
+
+/-- **The kernel of a morphism from its local points.** If the morphisms `a : Spec B ⟶ Y` from
+spectra of local rings that factor through the closed subscheme of an ideal sheaf `I` are exactly
+those that lift along `f : X ⟶ Y`, then `I` is the kernel of `f`, that is, the scheme-theoretic
+image of `f` is the closed subscheme of `I`. -/
+theorem ker_eq_of_forall_le_ker_iff_exists_lift {Y : Scheme.{u}} {f : X ⟶ Y} {I : Y.IdealSheafData}
+    (h : ∀ (B : Type u) [CommRing B] [IsLocalRing B] (a : Spec (.of B) ⟶ Y),
+      I ≤ a.ker ↔ ∃ g : Spec (.of B) ⟶ X, g ≫ f = a) :
+    f.ker = I := by
+  apply le_antisymm
+  · rw [← ker_subschemeι I, ← map_bot I.subschemeι, le_map_iff_comap_le, le_bot_iff]
+    refine eq_bot_of_le_ker_Spec_isLocalRing fun A _ _ φ ↦ ?_
+    obtain ⟨g, hg⟩ := (h A (φ ≫ I.subschemeι)).1
+      ((ker_subschemeι I).ge.trans (Scheme.Hom.le_ker_comp _ _))
+    rw [← le_map_iff_comap_le, map_ker, ← hg]
+    exact Scheme.Hom.le_ker_comp _ _
+  · rw [← map_bot f, le_map_iff_comap_le, le_bot_iff]
+    refine eq_bot_of_le_ker_Spec_isLocalRing fun A _ _ φ ↦ ?_
+    rw [← le_map_iff_comap_le, map_ker]
+    exact (h A _).2 ⟨φ, rfl⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

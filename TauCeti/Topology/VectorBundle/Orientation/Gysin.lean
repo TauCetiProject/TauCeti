@@ -32,7 +32,8 @@ image of `e(E, o)` (`TauCeti.VectorBundleOrientation.singularCohomologyValueMap_
 
 ## Main results
 
-* `TauCeti.VectorBundleOrientation.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`:
+*
+  `TauCeti.VectorBundleOrientation.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`:
   over a compact base, if `e(E, o) = 0`, the pullback `Hᵐ(B; ℤ) ⟶ Hᵐ(E₀; ℤ)` is injective for
   `m ≥ n + 1`.
 

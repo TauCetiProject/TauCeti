@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+
 /-!
 # Totally positive matrices
 
@@ -25,6 +27,8 @@ generous sign-change count of `A x` with the sparing count of `x`.
 * `Matrix.IsTotallyPos.isTotallyNonneg`: a totally positive matrix is totally nonnegative.
 * `Matrix.IsTotallyPos.submatrix`, `Matrix.IsTotallyPos.transpose`: total positivity passes to
   submatrices with strictly increasing rows and columns, and to the transpose.
+* `Matrix.IsTotallyPos.diagonal_mul`, `Matrix.IsTotallyPos.mul_diagonal`: scaling the rows or the
+  columns by positive factors preserves total positivity.
 * `Matrix.IsTotallyPos.pos`, `Matrix.IsTotallyPos.det_pos`: the entries and, for a finite index
   type, the determinant of a totally positive matrix are positive.
 
@@ -87,6 +91,24 @@ theorem IsTotallyPos.pos (hM : M.IsTotallyPos) (i j : ι) : 0 < M i j := by
   have h := hM hrows hcols
   rw [det_fin_one] at h
   simpa using h
+
+/-- Scaling the rows of a totally positive matrix by positive factors gives a totally positive
+matrix. -/
+protected theorem IsTotallyPos.diagonal_mul [IsStrictOrderedRing R] [Fintype ι] [DecidableEq ι]
+    (hM : M.IsTotallyPos) {d : ι → R} (hd : ∀ i, 0 < d i) : (diagonal d * M).IsTotallyPos := by
+  intro n rows cols hrows hcols
+  have h : (diagonal d * M).submatrix rows cols =
+      diagonal (d ∘ rows) * M.submatrix rows cols := by
+    ext i j
+    simp
+  rw [h, det_mul, det_diagonal]
+  exact mul_pos (Finset.prod_pos fun i _ ↦ hd _) (hM hrows hcols)
+
+/-- Scaling the columns of a totally positive matrix by positive factors gives a totally positive
+matrix. -/
+protected theorem IsTotallyPos.mul_diagonal [IsStrictOrderedRing R] [Fintype ι] [DecidableEq ι]
+    (hM : M.IsTotallyPos) {d : ι → R} (hd : ∀ i, 0 < d i) : (M * diagonal d).IsTotallyPos := by
+  simpa [transpose_mul] using (hM.transpose.diagonal_mul hd).transpose
 
 /-- The determinant of a finite square totally positive matrix is positive. -/
 theorem IsTotallyPos.det_pos {ι : Type*} [LinearOrder ι] [Fintype ι] [DecidableEq ι]

@@ -10,9 +10,11 @@ public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Finite
 public import TauCeti.AlgebraicGeometry.Curves.AffineCover
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
+public import TauCeti.AlgebraicGeometry.Modules.InternalHom.FinitePresentation
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 
 /-!
 # Vanishing above degree one and finiteness of quasi-coherent cohomology on a curve
@@ -27,8 +29,9 @@ the cover then shows that every quasi-coherent sheaf `M` on `X` has `Hⁿ(X, M) 
 
 Through the long exact cohomology sequence, this vanishing makes `H¹(X, -)` right exact on
 quasi-coherent sheaves. For a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of sheaves of modules
-with `M₁` quasi-coherent, the map `H¹(X, M₂) ⟶ H¹(X, M₃)` is surjective; in particular an
-epimorphism of quasi-coherent sheaves is surjective on `H¹`, and a quotient of a quasi-coherent
+with `M₁` quasi-coherent, the map `H¹(X, M₂) ⟶ H¹(X, M₃)` is surjective. By
+`AlgebraicGeometry.Scheme.Modules.cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one`
+epimorphisms of quasi-coherent sheaves are surjective on `H¹`, so a quotient of a quasi-coherent
 sheaf with finite-dimensional `H¹` again has finite-dimensional `H¹`. The vanishing of `H²` is also
 the vanishing hypothesis in `Scheme.Modules.finrank_cohomology_zero_sub_one_eq_add`; together with
 finite-dimensional `H¹` of the first term and finite-dimensional `H⁰` and `H¹` of the middle term,
@@ -48,11 +51,13 @@ Neither a rational point nor a perfect base field is assumed.
   `Hⁿ(X, M) = 0` for `n ≥ 2` and `M` quasi-coherent on a regular proper curve;
 * `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_two_le_of_smooth_of_connected`:
   the same on a smooth proper connected curve of relative dimension one;
-* `AlgebraicGeometry.Scheme.Modules.cohomologyMap_one_surjective_of_isCurveOver` and
-  `AlgebraicGeometry.Scheme.Modules.cohomologyMap_one_surjective_of_epi_of_isCurveOver`:
+* `AlgebraicGeometry.Scheme.Modules.cohomologyMap_one_surjective_of_isCurveOver`:
   right exactness of `H¹` on such a curve;
 * `AlgebraicGeometry.Scheme.Modules.finiteDimensional_cohomology_one_of_epi_of_isCurveOver`:
   finite-dimensionality of `H¹` passes to quotients;
+* `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_one_ihom_of_mono`:
+  the vanishing of `H¹(X, 𝓗om(-, G))` passes to coherent subsheaves, on a curve which may be
+  singular;
 * `AlgebraicGeometry.Scheme.Modules.finiteDimensional_cohomology_of_isCurveOver` and
   `AlgebraicGeometry.Scheme.Modules.finiteDimensional_cohomology_of_smooth_of_connected`:
   `Hⁿ(X, M)` is finite-dimensional for `M` quasi-coherent of finite type, on a regular proper curve
@@ -101,25 +106,37 @@ theorem cohomologyMap_one_surjective_of_isCurveOver {S : ShortComplex X.Modules}
   cohomologyMap_surjective hS 1 2 rfl
     (subsingleton_cohomology_of_two_le_of_isCurveOver k S.X₁ 2 le_rfl)
 
-/-- On a proper integral curve over a field whose codimension-one local rings are discrete
-valuation rings, an epimorphism of quasi-coherent sheaves of modules is surjective on `H¹`. -/
-theorem cohomologyMap_one_surjective_of_epi_of_isCurveOver {M N : X.Modules}
-    [M.IsQuasicoherent] [N.IsQuasicoherent] (f : M ⟶ N) [Epi f] :
-    Function.Surjective (cohomologyMap f 1) := by
-  have : (ShortComplex.kernelSequence f).X₁.IsQuasicoherent := isQuasicoherent_kernel f
-  have : Epi (ShortComplex.kernelSequence f).g := ‹Epi f›
-  exact cohomologyMap_one_surjective_of_isCurveOver k
-    (.mk' (ShortComplex.kernelSequence_exact f) inferInstance inferInstance)
-
-/-- On a proper integral curve over a field whose codimension-one local rings are discrete
-valuation rings, a quotient of a quasi-coherent sheaf of modules with finite-dimensional `H¹`
-again has finite-dimensional `H¹`. -/
+omit [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))] in
+/-- On a proper integral curve over a field, a quotient of a quasi-coherent sheaf of modules with
+finite-dimensional `H¹` again has finite-dimensional `H¹`. -/
 theorem finiteDimensional_cohomology_one_of_epi_of_isCurveOver {M N : X.Modules}
     [M.IsQuasicoherent] [N.IsQuasicoherent] (f : M ⟶ N) [Epi f]
     [FiniteDimensional k (Cohomology M 1)] : FiniteDimensional k (Cohomology N 1) := by
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   apply Module.Finite.of_surjective (cohomologyMapBaseLinear k X f 1)
   simpa only [coe_cohomologyMapBaseLinear] using
-    cohomologyMap_one_surjective_of_epi_of_isCurveOver k f
+    cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one
+      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le f
+
+omit [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))] in
+/-- On a curve over `k`, which may be singular, let `i : K ⟶ P` be a monomorphism of coherent
+sheaves. If `H¹(X, 𝓗om(P, G))` vanishes, so does `H¹(X, 𝓗om(K, G))`: the restriction map
+`𝓗om(P, G) ⟶ 𝓗om(K, G)` is surjective at the generic point, hence surjective on `H¹`. -/
+theorem subsingleton_cohomology_one_ihom_of_mono
+    {K P G : X.Modules} [K.IsFinitePresentation] [P.IsFinitePresentation]
+    [G.IsFinitePresentation] (i : K ⟶ P) [Mono i]
+    (h : Subsingleton (Cohomology ((ihom P).obj G) 1)) :
+    Subsingleton (Cohomology ((ihom K).obj G) 1) := by
+  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
+  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
+  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
+  obtain ⟨r, hr⟩ := LinearMap.exists_leftInverse_of_injective (K := X.functionField)
+    (i.stalkₗ (genericPoint X))
+    (LinearMap.ker_eq_bot.2 (Hom.stalkₗ_injective_of_mono i (genericPoint X)))
+  exact (cohomologyMap_one_surjective_of_surjective_stalkₗ_genericPoint
+    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le ((MonoidalClosed.pre i).app G)
+    (stalkₗ_pre_app_surjective i G _ r hr)).subsingleton
 
 /-- **Finiteness of coherent cohomology on a curve.** On a proper integral curve over a field `k`
 whose codimension-one local rings are discrete valuation rings, the cohomology of a quasi-coherent

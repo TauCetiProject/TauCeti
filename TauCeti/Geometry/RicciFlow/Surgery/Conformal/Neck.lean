@@ -186,10 +186,10 @@ private theorem neck_sectionalCurvature_rescale
       (contMDiff_exp_neg_two hF) (fun _ ↦ exp_pos _)
     let κ' := letI : RiemannianBundle (TangentSpace I : M → Type _) :=
         ⟨g'.toRiemannianMetric⟩
-      (leviCivitaConnection I M).sectionalCurvature
+      (CovariantDerivative.leviCivitaConnection I M).sectionalCurvature
         (isMetricCompatible_leviCivitaConnection I) x u v
     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let κ := (leviCivitaConnection I M).sectionalCurvature
+    let κ := (CovariantDerivative.leviCivitaConnection I M).sectionalCurvature
       (isMetricCompatible_leviCivitaConnection I) x u v
     let f := neckConformalProfile C q ε (s x)
     let p := deriv (neckConformalProfile C q ε) (s x)
@@ -240,10 +240,10 @@ theorem exists_neckConformalProfile_scalarCurvature_le_and_min_sectionalCurvatur
             (Real.contDiff_exp.contMDiff.comp (contMDiff_const.mul hF.neg)) (fun _ ↦ exp_pos _)
           let K' := letI : RiemannianBundle (TangentSpace I : M → Type _) :=
               ⟨g'.toRiemannianMetric⟩
-            (leviCivitaConnection I M).sectionalCurvature
+            (CovariantDerivative.leviCivitaConnection I M).sectionalCurvature
               (isMetricCompatible_leviCivitaConnection I) x
           letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-          let Kₛ := (leviCivitaConnection I M).sectionalCurvature
+          let Kₛ := (CovariantDerivative.leviCivitaConnection I M).sectionalCurvature
             (isMetricCompatible_leviCivitaConnection I) x
           1 / 2 ≤ ‖mgradient I s x‖ ^ 2 → ‖mgradient I s x‖ ^ 2 ≤ 2 →
           -(K * ε) ≤ laplaceBeltrami I s x →

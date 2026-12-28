@@ -154,6 +154,13 @@ theorem stageLimit_domStage_setAnswers (Z : Set ℕ) (c : Code) :
     stageLimit (c.domStage (setAnswers Z)) = (eval Z.oracle c).Dom :=
   stageLimit_domStage (by simp [eq_comm]) c
 
+/-- A number belongs to the domain of `eval Z.oracle c` exactly when it enters
+`c.domStage (setAnswers Z)` at some stage. -/
+theorem exists_mem_domStage_setAnswers_iff {Z : Set ℕ} :
+    (∃ s, x ∈ c.domStage (setAnswers Z) s) ↔ (eval Z.oracle c x).Dom := by
+  rw [exists_mem_domStage_iff (O := Z.oracle) (by simp [eq_comm]), PFun.mem_dom,
+    ← Part.dom_iff_mem]
+
 /-- For a query-free program, the relative domain stages have the same limit as Mathlib's ordinary
 code domain stages, for every oracle answer table `σ`. -/
 theorem stageLimit_domStage_toSingleOracleCode (σ : ℕ → Option ℕ) (c : Nat.Partrec.Code) :

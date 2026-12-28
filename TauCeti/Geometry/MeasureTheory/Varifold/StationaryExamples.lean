@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
+public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
+public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
+import Mathlib.Analysis.Normed.Module.Span
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Subtype
@@ -41,6 +43,9 @@ variation is `∫_S tr (P ∘ DX(a + s)) dν(s) = ∫_S tr (Dg(s)) dν(s) = 0`, 
   constant plane field contained in it, is stationary.
 * `Euclidean.firstVariation_map_prodMk_right_eq_zero`: a Haar measure with a constant plane field
   is stationary.
+* `Euclidean.isStationary_lineVarifold`: a line carrying its own direction is stationary.
+* `Euclidean.not_isStationary_verticalLift`: the vertical lift of a line along an orthogonal vector
+  is not stationary.
 
 ## References
 
@@ -52,7 +57,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace Filter Module
-open scoped Distributions
+open scoped Distributions RealInnerProductSpace
 
 namespace Euclidean
 
@@ -123,5 +128,49 @@ theorem firstVariation_map_prodMk_right_eq_zero (μ : Measure E) [μ.IsAddHaarMe
     simp [e]
   rw [← hμ]
   exact firstVariation_map_affinePlane_eq_zero ⊤ 0 (μ.map e) W P fun _ => trivial
+
+/-! ### Lines -/
+
+/-- **A line carrying its own direction is stationary.** -/
+theorem isStationary_lineVarifold (a : E) {u : E} (hu : u ≠ 0) :
+    IsStationary (lineVarifold a u (grassmannian.spanLine ℝ u hu)) := by
+  -- The line is the image of a Haar measure on `ℝ ∙ u` under `s ↦ a + s`.
+  let e := ContinuousLinearEquiv.toSpanNonzeroSingleton ℝ u hu
+  -- The linear equivalence underlying `e` is `LinearEquiv.toSpanNonzeroSingleton`.
+  have he (t : ℝ) : (e t : E) = t • u :=
+    congrArg Subtype.val (LinearEquiv.toSpanNonzeroSingleton_apply ℝ E u hu t)
+  have hline : lineVarifold a u (grassmannian.spanLine ℝ u hu) =
+      ((((volume : Measure ℝ).map e).map fun s : ℝ ∙ u ↦ a + (s : E)).comap
+        ((↑) : (⊤ : Opens E) → E)).map fun x ↦ (x, grassmannian.spanLine ℝ u hu) := by
+    let g : ℝ → (⊤ : Opens E) := fun t ↦ ⟨a + t • u, by simp⟩
+    have hg : Measurable g := Measurable.subtype_mk (by fun_prop)
+    have hcoe : (fun s : ℝ ∙ u ↦ a + (s : E)) ∘ e = ((↑) : (⊤ : Opens E) → E) ∘ g := by
+      funext t
+      simp [g, he]
+    have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens E) → E) :=
+      .subtypeVal (⊤ : Opens E).isOpen.measurableSet
+    rw [Measure.map_map (by fun_prop) e.continuous.measurable, hcoe,
+      ← Measure.map_map hemb.measurable hg, hemb.comap_map, Measure.map_map (by fun_prop) hg,
+      lineVarifold_def]
+    exact congrArg (Measure.map · volume) (funext fun t ↦ lineVarifoldParam_apply a u _ t)
+  have := e.isAddHaarMeasure_map (volume : Measure ℝ)
+  refine isStationary_iff.2 fun X ↦ ?_
+  rw [hline, firstVariation_map_affinePlane_eq_zero (ℝ ∙ u) a _ ⊤ _ fun x ↦ ?_, zero_apply]
+  rw [← grassmannian.range_coe_spanLine u hu]
+  exact LinearMap.mem_range_self _ x
+
+/-- **The vertical lift of a line along an orthogonal vector is not stationary.** -/
+theorem not_isStationary_verticalLift (a : E) {u w : E} (hu : u ≠ 0) (hw : w ≠ 0)
+    (huw : ⟪w, u⟫ = 0) : ¬IsStationary (verticalLift a u w hw) := fun h ↦ by
+  have hw₁ : ‖‖w‖⁻¹ • w‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hw
+  have hw₀ : ‖w‖⁻¹ • w ≠ 0 := norm_ne_zero_iff.1 (hw₁ ▸ one_ne_zero)
+  have hspan : grassmannian.spanLine ℝ w hw = grassmannian.spanLine ℝ (‖w‖⁻¹ • w) hw₀ :=
+    grassmannian.ext_range <| by
+      rw [grassmannian.range_coe_spanLine, grassmannian.range_coe_spanLine,
+        Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (inv_ne_zero (norm_ne_zero_iff.2 hw)))]
+  rw [verticalLift_def, hspan, ← verticalLift_def] at h
+  exact not_exists_abs_firstVariation_verticalLift_le (a := a) hu
+    (by rw [real_inner_smul_left, huw, mul_zero]) hw₁ one_pos
+    ⟨0, fun X _ M _ ↦ by rw [isStationary_iff.1 h X, abs_zero, zero_mul]⟩
 
 end Euclidean

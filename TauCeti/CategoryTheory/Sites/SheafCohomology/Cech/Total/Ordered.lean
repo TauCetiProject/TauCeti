@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.Homotopy
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Augmentation
 import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 import Mathlib.Data.Int.Interval
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.Extend
 
 /-!
 # Total Čech complexes of finite families in thin categories
@@ -64,23 +65,6 @@ instance quasiIso_total_map_extendMap_toStrictMonoCechComplex [LinearOrder ι] :
     ComplexShape.embeddingUpNat).totalMap (ComplexShape.up ℤ)).quasiIso_hom
   rwa [HomotopyEquiv.totalMap_hom, HomotopyEquiv.extend_hom,
     strictMonoCechComplexHomotopyEquiv_hom] at this
-
-omit [HasFiniteProducts C] [Quiver.IsThin C] [Abelian A] [HasProducts.{w} A]
-  [HasCoproducts.{0} A] in
-/-- The ordered Čech complex of a finite family, extended by zero to the integers, vanishes in
-negative degrees and in degrees at least the number of members. -/
-lemma isZero_strictMonoCechComplexFunctor_obj_extend_X [HasFiniteProducts C] [Preorder ι]
-    [Finite ι] {B : Type*} [Category* B] [Preadditive B] [HasProducts.{w} B] [HasZeroObject B]
-    (P : Cᵒᵖ ⥤ B) (p : ℤ) (hp : p < 0 ∨ Nat.card ι ≤ p) :
-    IsZero ((((strictMonoCechComplexFunctor U).obj P).extend ComplexShape.embeddingUpNat).X p) := by
-  by_cases h0 : 0 ≤ p
-  · exact IsZero.of_iso (isZero_strictMonoCechComplexFunctor_obj_X U (n := p.toNat) (by omega) P)
-      (((strictMonoCechComplexFunctor U).obj P).extendXIso ComplexShape.embeddingUpNat
-        (i := p.toNat) (by simpa using Int.toNat_of_nonneg h0))
-  · exact ((strictMonoCechComplexFunctor U).obj P).isZero_extend_X _ p fun i hi ↦ by
-      -- the nonnegative-grading embedding sends a natural number to its integer cast
-      change (i : ℤ) = p at hi
-      omega
 
 omit [Quiver.IsThin C] [HasCoproducts.{0} A] in
 /-- The zero-column map of the total Čech augmentation followed by restriction to the strictly

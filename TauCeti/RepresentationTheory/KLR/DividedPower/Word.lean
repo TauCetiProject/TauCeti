@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Finsupp.DividedPowerWord
 public import TauCeti.RepresentationTheory.KLR.DividedPower.Grading
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Grading
 public import TauCeti.RepresentationTheory.KLR.Content.Induction
@@ -14,8 +15,8 @@ public import TauCeti.RepresentationTheory.KLR.Content.Induction
 
 A word with divided powers `i₁^(m₁) ⋯ i_s^(m_s)` is recorded as the list
 `[(i₁, m₁), …, (i_s, m_s)] : List (I × ℕ)`. It has `m₁ + ⋯ + m_s` strands
-(`TauCeti.KLR.dividedPowerWordLength`), content `m₁α_(i₁) + ⋯ + m_sα_(i_s)`
-(`TauCeti.KLR.dividedPowerWordContent`), and underlying colour sequence
+(`TauCeti.dividedPowerWordLength`), content `m₁α_(i₁) + ⋯ + m_sα_(i_s)`
+(`TauCeti.dividedPowerWordContent`), and underlying colour sequence
 `i₁^(m₁) ⋯ i_s^(m_s)` with each colour repeated (`TauCeti.KLR.dividedPowerWordSequence`).
 
 Its idempotent `e(i₁^(m₁) ⋯ i_s^(m_s))`
@@ -68,32 +69,6 @@ variable {I : Type*}
 
 /-! ### Words with divided powers -/
 
-/-- The number of strands `m₁ + ⋯ + m_s` of the word with divided powers
-`i₁^(m₁) ⋯ i_s^(m_s)`, recorded as `[(i₁, m₁), …, (i_s, m_s)]`. -/
--- The body is exposed: the idempotent of `(i, m) :: w` is a concatenation in the algebra on
--- `m + dividedPowerWordLength w` strands, so this strand count must reduce definitionally.
-@[expose] def dividedPowerWordLength (w : List (I × ℕ)) : ℕ := (w.map Prod.snd).sum
-
-@[simp]
-theorem dividedPowerWordLength_nil : dividedPowerWordLength ([] : List (I × ℕ)) = 0 := (rfl)
-
-@[simp]
-theorem dividedPowerWordLength_cons (c : I) (m : ℕ) (w : List (I × ℕ)) :
-    dividedPowerWordLength ((c, m) :: w) = m + dividedPowerWordLength w := (rfl)
-
-/-- The content `m₁α_(i₁) + ⋯ + m_sα_(i_s)` of the word with divided powers
-`i₁^(m₁) ⋯ i_s^(m_s)`. -/
-def dividedPowerWordContent (w : List (I × ℕ)) : I →₀ ℕ :=
-  (w.map fun p => Finsupp.single p.1 p.2).sum
-
-@[simp]
-theorem dividedPowerWordContent_nil : dividedPowerWordContent ([] : List (I × ℕ)) = 0 := (rfl)
-
-@[simp]
-theorem dividedPowerWordContent_cons (c : I) (m : ℕ) (w : List (I × ℕ)) :
-    dividedPowerWordContent ((c, m) :: w) = Finsupp.single c m + dividedPowerWordContent w :=
-  (rfl)
-
 /-- The colour sequence `i₁ ⋯ i₁ ⋯ i_s ⋯ i_s` underlying the word with divided powers
 `i₁^(m₁) ⋯ i_s^(m_s)`, each colour `iₐ` repeated `mₐ` times. -/
 def dividedPowerWordSequence : (w : List (I × ℕ)) → Fin (dividedPowerWordLength w) → I
@@ -126,14 +101,6 @@ theorem content_dividedPowerWordSequence (w : List (I × ℕ)) :
     obtain ⟨c, m⟩ := p
     rw [dividedPowerWordContent_cons, ← ih, ← content_const]
     exact content_append _ _
-
-omit [DecidableEq I] in
-/-- The content of a word with divided powers has height its number of strands. -/
-@[simp]
-theorem degree_dividedPowerWordContent (w : List (I × ℕ)) :
-    (dividedPowerWordContent w).degree = dividedPowerWordLength w := by
-  classical
-  rw [← content_dividedPowerWordSequence, degree_content]
 
 namespace QuiverHeckeAlgebra
 

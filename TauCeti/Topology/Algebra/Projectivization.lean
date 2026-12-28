@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Analysis.RCLike.Lemmas
+public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Projectivization
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # The quotient topology on projective space
@@ -52,6 +54,8 @@ of projective space.
   is Hausdorff, the incidence relation is closed in `ℙ K V × V`.
 * `ContinuousLinearEquiv.mapProjectivization`: a continuous semilinear equivalence
   `V ≃SL[σ] W` induces a homeomorphism `ℙ K V ≃ₜ ℙ L W`.
+* `Projectivization.reindex`: an equivalence `ι ≃ ι'` induces a homeomorphism
+  `ℙ K (ι → K) ≃ₜ ℙ K (ι' → K)`, by relabelling the homogeneous coordinates.
 * `Projectivization.continuousAt_linearProjection`: the map induced by a linear map depends
   jointly continuously on the linear map and the point, where it is defined.
 * `Projectivization.continuous_map_family`: the maps induced by a jointly continuous family of
@@ -206,6 +210,36 @@ theorem _root_.ContinuousLinearEquiv.mapProjectivization_trans {M U : Type*} [Di
     ContinuousLinearEquiv.trans_apply]
 
 end MapProjectivization
+
+section Reindex
+
+variable (K : Type*) [DivisionRing K] [TopologicalSpace K] {ι ι' : Type*}
+
+/-- The homeomorphism `ℙ K (ι → K) ≃ₜ ℙ K (ι' → K)` that relabels the homogeneous coordinates along
+an equivalence `ι ≃ ι'` of index types. -/
+def reindex (e : ι ≃ ι') : ℙ K (ι → K) ≃ₜ ℙ K (ι' → K) :=
+  (ContinuousLinearEquiv.piCongrLeft K (fun _ ↦ K) e).mapProjectivization
+
+variable {K}
+
+/-- Relabelling the homogeneous coordinates in terms of representatives. -/
+@[simp]
+theorem reindex_mk (e : ι ≃ ι') {v : ι → K} (hv : v ≠ 0) :
+    reindex K e (mk K v hv) =
+      mk K (v ∘ e.symm) (fun h ↦ hv (e.symm.surjective.injective_comp_right h)) := by
+  rw [reindex, ContinuousLinearEquiv.mapProjectivization_mk]
+  congr 1
+  exact funext (ContinuousLinearEquiv.piCongrLeft_const_apply K K e v)
+
+/-- The inverse of the relabelling along `e` is the relabelling along `e.symm`. -/
+@[simp]
+theorem reindex_symm (e : ι ≃ ι') : (reindex K e).symm = reindex K e.symm := by
+  rw [reindex, ContinuousLinearEquiv.mapProjectivization_symm, reindex]
+  congr 1
+  ext v i
+  simp
+
+end Reindex
 
 variable [ContinuousConstSMul Kˣ V]
 

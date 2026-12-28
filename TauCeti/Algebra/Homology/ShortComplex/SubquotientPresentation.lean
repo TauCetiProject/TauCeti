@@ -210,24 +210,25 @@ variable {S : ShortComplex C} (hS : S.ShortExact)
 include hS
 
 /-- For a short exact sequence `S`, the subobjects of `S.X₂` below the kernel of `S.g` are the
-subobjects of `S.X₁`: by exactness that kernel is the subobject represented by `S.f`. -/
+subobjects of `S.X₁`. By exactness that kernel is the subobject represented by `S.f`, so this is the
+correspondence theorem for the presentation `TauCeti.SubquotientPresentation.ofMono S.f` of `S.X₁`
+inside `S.X₂`. -/
 noncomputable def subobjectIicOrderIso : Set.Iic (kernelSubobject S.g) ≃o Subobject S.X₁ :=
   haveI := hS.mono_f
-  (subobjectOrderIso _).symm.trans <| mapIsoToOrderIso <| isoOfEqMk _ S.f <| by
-    rw [← imageSubobject_mono]
-    exact (S.exact_iff_image_eq_kernel.1 hS.exact).symm
+  (Set.orderIsoOfEq _ _ (by
+    rw [TauCeti.SubquotientPresentation.ofMono_B, TauCeti.SubquotientPresentation.ofMono_Z,
+      Set.Icc_bot, ← imageSubobject_mono, S.exact_iff_image_eq_kernel.1 hS.exact])).trans
+    (TauCeti.SubquotientPresentation.ofMono S.f).orderIso.symm
 
 /-- For a short exact sequence `S`, the subobjects of `S.X₂` above the kernel of `S.g` are the
-subobjects of `S.X₃`. This is the correspondence theorem for the presentation of `S.X₃` inside
-`S.X₂` by `kernelSubobject S.g ≤ ⊤` with projection `S.g`. -/
+subobjects of `S.X₃`. This is the correspondence theorem for the presentation
+`TauCeti.SubquotientPresentation.ofEpiTop S.g` of `S.X₃` inside `S.X₂`. -/
 noncomputable def subobjectIciOrderIso : Set.Ici (kernelSubobject S.g) ≃o Subobject S.X₃ :=
   haveI := hS.epi_g
   (Set.orderIsoOfEq _ _ (by
-    rw [TauCeti.SubquotientPresentation.ofEpi_B, TauCeti.SubquotientPresentation.ofEpi_Z,
+    rw [TauCeti.SubquotientPresentation.ofEpiTop_B, TauCeti.SubquotientPresentation.ofEpiTop_Z,
       Set.Icc_top])).trans
-    (TauCeti.SubquotientPresentation.ofEpi (le_top : kernelSubobject S.g ≤ ⊤)
-      ((⊤ : Subobject S.X₂).arrow ≫ S.g)
-      (by rw [← pullback_bot, pullback_comp, pullback_bot])).orderIso.symm
+    (TauCeti.SubquotientPresentation.ofEpiTop S.g).orderIso.symm
 
 /-- A subobject `T` of `S.X₁` corresponds to its image `(Subobject.map S.f).obj T` in `S.X₂`. -/
 @[simp]
@@ -237,13 +238,10 @@ lemma coe_subobjectIicOrderIso_symm_apply (T : Subobject S.X₁) :
       (Subobject.map S.f).obj T := by
   have := hS.mono_f
   rw [subobjectIicOrderIso, OrderIso.symm_trans_apply, OrderIso.symm_symm]
-  -- Unfold `subobjectOrderIso` and the inverse of `mapIsoToOrderIso`, which are images under
-  -- `(kernelSubobject S.g).arrow` and under the inverse of the isomorphism onto `S.X₁`.
-  change Subobject.mk (_ ≫ _) = _
-  rw [← Subobject.map_mk, mk_arrow]
-  change (Subobject.map _).obj ((Subobject.map _).obj T) = _
-  rw [← Subobject.map_comp]
-  simp only [isoOfEqMk_inv, ofMkLE_arrow]
+  -- `Set.orderIsoOfEq` does not change the underlying subobject.
+  change ((TauCeti.SubquotientPresentation.ofMono S.f).orderIso T).val = _
+  rw [TauCeti.SubquotientPresentation.coe_orderIso_apply,
+    TauCeti.SubquotientPresentation.preimage_ofMono]
 
 /-- A subobject `T` of `S.X₂` below the kernel of `S.g` corresponds to its pullback along `S.f`. -/
 @[simp]
@@ -261,14 +259,9 @@ lemma coe_subobjectIciOrderIso_symm_apply (T : Subobject S.X₃) :
   have := hS.epi_g
   rw [subobjectIciOrderIso, OrderIso.symm_trans_apply, OrderIso.symm_symm]
   -- `Set.orderIsoOfEq` does not change the underlying subobject.
-  change ((TauCeti.SubquotientPresentation.ofEpi (le_top : kernelSubobject S.g ≤ ⊤)
-    ((⊤ : Subobject S.X₂).arrow ≫ S.g) _).orderIso T).val = _
+  change ((TauCeti.SubquotientPresentation.ofEpiTop S.g).orderIso T).val = _
   rw [TauCeti.SubquotientPresentation.coe_orderIso_apply,
-    ← map_pullback_arrow_of_le (TauCeti.SubquotientPresentation.preimage_le_Z _ T),
-    TauCeti.SubquotientPresentation.pullback_Z_arrow_preimage,
-    TauCeti.SubquotientPresentation.π_ofEpi', pullback_comp, pullback_comp, ← pullback_comp,
-    ofLE_arrow]
-  exact map_pullback_arrow_of_le le_top
+    TauCeti.SubquotientPresentation.preimage_ofEpiTop]
 
 /-- A subobject `T` of `S.X₂` above the kernel of `S.g` corresponds to its image along `S.g`. -/
 @[simp]

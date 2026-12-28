@@ -403,7 +403,7 @@ private theorem exists_comp_boundaryShear (hs : ⟪ν, conormalShearVector A ν�
 
 /-- The energy integrand of the reflected constant coefficient `B` is that of `B` itself. -/
 private theorem energyIntegrand_reflectPrincipal_pullbackPrincipal
-    (hν : ν ≠ 0) (hq : matrixBilinearForm A ν ν ≠ 0)
+    (hq : matrixBilinearForm A ν ν ≠ 0)
     (hAs : ∀ η ξ : EuclideanSpace ℝ ι, matrixBilinearForm A η ξ = matrixBilinearForm A ξ η)
     (hs : ⟪ν, conormalShearVector A ν⟫_ℝ = 0) (x : EuclideanSpace ℝ ι) :
     energyIntegrand
@@ -420,7 +420,7 @@ private theorem energyIntegrand_reflectPrincipal_pullbackPrincipal
     rw [pullbackDrift_zero, pullbackDensity_zero, Pi.zero_apply, Pi.zero_apply] at h
     rw [h]
     simp only [energyIntegrand_apply, Pi.zero_apply, driftForm_apply, inner_zero_left,
-      matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq hν hq hAs
+      matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq hq hAs
         (fderiv_boundaryShear hs z)]
   · rw [reflectPrincipal_of_le hx]
 
@@ -471,7 +471,7 @@ private theorem toQuadraticForm'_pullbackPrincipal_boundaryShear_bounds {lam Lam
 /-- **The odd reflection solves the constant-coefficient equation.** If `h ∈ H¹(B(z, R))`
 vanishes off `H` and solves weakly on `B(z, R) ∩ H` the equation with the pulled-back matrix
 `B`, then its odd reflection `h - h ∘ ρ` solves the same equation weakly on all of `B(z, R)`. -/
-private theorem energyFormH1_sub_compHyperplaneReflectionL_eq_zero (hν : ν ≠ 0)
+private theorem energyFormH1_sub_compHyperplaneReflectionL_eq_zero
     (hq : matrixBilinearForm A ν ν ≠ 0)
     (hAs : ∀ η ξ : EuclideanSpace ℝ ι, matrixBilinearForm A η ξ = matrixBilinearForm A ξ η)
     (hs : ⟪ν, conormalShearVector A ν⟫_ℝ = 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
@@ -487,9 +487,10 @@ private theorem energyFormH1_sub_compHyperplaneReflectionL_eq_zero (hν : ν ≠
       (h - W1p.compHyperplaneReflectionL (U := ⟨ball z R, isOpen_ball⟩) ENNReal.ofNat_ne_top ν c₀
         (mapsTo_hyperplaneReflection_ball hz R) h)
       (v : W1p volume (⟨ball z R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) 2) = 0 := by
+  have hν : ν ≠ 0 := by rintro rfl; simp at hq
   -- The reflected coefficient has the energy integrand of `B`, so the reflection principle
   -- applies with the constant coefficient `B` on the whole ball.
-  have hint := energyIntegrand_reflectPrincipal_pullbackPrincipal (z := z) (c₀ := c₀) hν hq hAs hs
+  have hint := energyIntegrand_reflectPrincipal_pullbackPrincipal (z := z) (c₀ := c₀) hq hAs hs
   have hcoeff : MemLp (fun x => energyIntegrand (reflectPrincipal ν c₀
       (fun _ => pullbackPrincipal (boundaryShear A ν c₀ hs) (fun _ => A) z) x)
         (reflectDrift ν c₀ 0 x) (reflectDensity ν c₀ 0 x)) ⊤ (volume.restrict (ball z R)) := by
@@ -650,7 +651,7 @@ private theorem exists_boundaryReflection {lam Lam : ℝ} (hlam : 0 < lam)
       (fun v => (energyFormH1_const_coefficientSymmetricPart A _ v).trans (hu v))
       (coefficientSymmetricPart_isSymm A)
   have hq := (matrixBilinearForm_self_pos hlam hν hA).ne'
-  have hs := inner_conormalShearVector_right_eq_zero hν hq
+  have hs := inner_conormalShearVector_right_eq_zero hq
   have hL := norm_transvectionL_conormalShearVector_right_le hlam hν hA hA'
   have hL' := norm_transvectionL_neg_conormalShearVector_right_le hlam hν hA hA'
   have hK := norm_transvectionL_conormalShearVector_left_le hlam hν hA hA'
@@ -687,7 +688,7 @@ private theorem exists_boundaryReflection {lam Lam : ℝ} (hlam : 0 < lam)
   refine ⟨_, _, _, fun ξ => (toQuadraticForm'_pullbackPrincipal_boundaryShear_bounds (z := z)
     hlam hs hA hA' hLam hκ hK hK' ξ).1, fun ξ =>
     (toQuadraticForm'_pullbackPrincipal_boundaryShear_bounds hlam hs hA hA' hLam hκ hK hK' ξ).2,
-    energyFormH1_sub_compHyperplaneReflectionL_eq_zero hν hq hAs' hs hH hz heq hvan,
+    energyFormH1_sub_compHyperplaneReflectionL_eq_zero hq hAs' hs hH hz heq hvan,
     fun ρ hρ hρU c => setIntegral_ball_inter_norm_gradient_sub_sq_le_of_boundaryShear hs hH hz hκ
       hL' hK' hρU hw1 hρ c, fun t => ?_,
     W1p.gradient_sub_compHyperplaneReflectionL_hyperplaneReflection_ae ENNReal.ofNat_ne_top hYρ h,

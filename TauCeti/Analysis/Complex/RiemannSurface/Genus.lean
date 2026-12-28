@@ -164,6 +164,11 @@ theorem surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint :
     surfaceGenus X = 0 ↔ Nonempty (X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) := by
   rw [← analyticGenus_eq_surfaceGenus, analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint]
 
+/-- **The Riemann sphere has genus zero**: `TauCeti.surfaceGenus (OnePoint ℂ) = 0`. -/
+@[simp]
+theorem surfaceGenus_onePoint_complex : surfaceGenus (OnePoint ℂ) = 0 :=
+  surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.mpr ⟨Diffeomorph.refl _ _ _⟩
+
 /-- **A Riemann surface of genus zero is simply connected.** A compact connected Hausdorff Riemann
 surface with `TauCeti.surfaceGenus X = 0` is biholomorphic, hence homeomorphic, to the Riemann
 sphere, which is simply connected. -/

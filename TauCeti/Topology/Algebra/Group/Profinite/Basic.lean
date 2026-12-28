@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.ResiduallyFinite
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Topology.Separation.Connected
 
 /-!
@@ -40,12 +42,15 @@ carry the hypothesis, while the clopen-image statement is valid for an arbitrary
   subgroups whose infimum lies in an open subgroup has a member lying in it.
 * `Subgroup.exists_openSubgroup_le_subset_of_isClosed`: an open set containing a closed subgroup
   contains an open subgroup containing it.
-* `Subgroup.exists_openNormalSubgroup_comap_le`: open normal subgroups of a subgroup are
-  refined by pullbacks of ambient open normal subgroups.
+* `Subgroup.exists_openNormalSubgroup_comap_le`: open subgroups of a subgroup are refined by
+  pullbacks of ambient open normal subgroups.
+* `Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem`: elements agreeing modulo a subgroup `K` have
+  equal nonzero powers modulo any open subgroup of `K`, for `K` normal.
 * `QuotientGroup.connectedComponent_one`, `QuotientGroup.instTotallyDisconnectedSpace`:
   the quotient of a profinite group by a closed normal subgroup is totally disconnected.
 * `exists_openNormalSubgroup_lt_card_quotient`: an infinite profinite group has finite
   quotients of arbitrarily large order.
+* `TauCeti.residuallyFinite_of_profinite`: profinite groups are residually finite.
 * `Subgroup.iInf_openNormalSubgroup_eq_bot`: the infimum of the open normal subgroups of a
   profinite group is trivial.
 * `Subgroup.exists_openNormalSubgroup_inf_eq_bot`: a finite subgroup of a profinite group meets
@@ -154,20 +159,33 @@ theorem _root_.Subgroup.exists_openSubgroup_le_subset_of_isClosed (H : Subgroup 
       SetLike.coe_subset_coe.mpr (sup_le_sup_left inf_le_right _)⟩)
   exact ⟨⟨H ⊔ U.toSubgroup, hopen U⟩, le_sup_left, Set.disjoint_compl_left_iff_subset.mp hU⟩
 
-/-- Every open normal subgroup of a subgroup of a profinite group contains the pullback of
-an ambient open normal subgroup. -/
+/-- Every open subgroup of a subgroup of a profinite group contains the pullback of an ambient
+open normal subgroup. -/
 theorem _root_.Subgroup.exists_openNormalSubgroup_comap_le (H : Subgroup G)
-    (V : OpenNormalSubgroup H) :
+    (V : OpenSubgroup H) :
     ∃ N : OpenNormalSubgroup G, N.toSubgroup.comap H.subtype ≤ V.toSubgroup := by
-  obtain ⟨s, hs, hpre⟩ := isOpen_induced_iff.mp V.toOpenSubgroup.isOpen
-  have h_one : (1 : G) ∈ s := by
-    have : (1 : H) ∈ V := V.toSubgroup.one_mem
-    exact hpre.symm.subset this
+  obtain ⟨s, hs, hpre⟩ := isOpen_induced_iff.mp V.isOpen
+  have h_one : (1 : G) ∈ s := by simpa using (Set.ext_iff.1 hpre 1).2 V.one_mem
   obtain ⟨N, hN⟩ :=
     ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hs h_one
   refine ⟨N, fun x hx ↦ ?_⟩
-  have : (x : G) ∈ s := hN hx
-  exact hpre.subset this
+  rw [OpenSubgroup.mem_toSubgroup, ← SetLike.mem_coe, ← hpre, Set.mem_preimage]
+  exact hN (Subgroup.mem_comap.1 hx)
+
+/-- If `x` and `y` agree modulo a normal subgroup `K` of a profinite group, then for every open
+subgroup `U` of `K` some nonzero power of `y` is the same power of `x` times an element of `U`. -/
+theorem _root_.Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem {K : Subgroup G} [K.Normal]
+    (U : Subgroup K) (hU : IsOpen (U : Set K)) {x y : G} (hxy : x⁻¹ * y ∈ K) :
+    ∃ m ≠ 0, ∃ σ ∈ U, y ^ m = x ^ m * σ := by
+  -- An open normal subgroup `W` of `G` meets `K` inside `U`, and contains the `m`-th power of
+  -- every element for `m` its index.
+  obtain ⟨W, hW⟩ := K.exists_openNormalSubgroup_comap_le ⟨U, hU⟩
+  have : Finite (G ⧸ W.toSubgroup) :=
+    W.toSubgroup.quotient_finite_of_isOpen W.toOpenSubgroup.isOpen
+  refine ⟨W.toSubgroup.index, Subgroup.index_ne_zero_of_finite, ⟨(x ^ _)⁻¹ * y ^ _, ?_⟩,
+    hW (Subgroup.mem_comap.2 ?_), (mul_inv_cancel_left _ _).symm⟩
+  · rw [← QuotientGroup.eq, QuotientGroup.mk_pow, QuotientGroup.mk_pow, QuotientGroup.eq.2 hxy]
+  · exact mul_mem (inv_mem (W.toSubgroup.pow_index_mem x)) (W.toSubgroup.pow_index_mem y)
 
 /-- In a profinite group, an element that lies in every open normal subgroup is `1`. -/
 theorem _root_.Subgroup.eq_one_of_mem_iInf_openNormalSubgroup {x : G}
@@ -178,6 +196,15 @@ theorem _root_.Subgroup.eq_one_of_mem_iInf_openNormalSubgroup {x : G}
   obtain ⟨U₀, hU₀⟩ :=
     ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hopen hone
   exact (Set.mem_compl_singleton_iff.mp (hU₀ (hx U₀))) rfl
+
+/-- Profinite groups are residually finite since open normal subgroups have finite index
+and separate points. -/
+instance (priority := low) residuallyFinite_of_profinite (G : Type*) [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] :
+    Group.ResiduallyFinite G :=
+  Group.residuallyFinite_iff_forall_finiteIndex.mpr fun _ hx ↦
+    Subgroup.eq_one_of_mem_iInf_openNormalSubgroup fun U ↦
+      @hx U.toSubgroup Subgroup.finiteIndex_of_finite_quotient
 
 /-- In a profinite group, the infimum of the open normal subgroups is trivial. -/
 @[simp]

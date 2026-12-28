@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
@@ -123,7 +125,6 @@ lemma isAdmissibleCubeSupport_univ_of_dim_le [IsLocallyNoetherian X] {d : ℕ}
     IsAdmissibleCubeSupport X d n Set.univ := by
   have bound (m : ℕ) (y : 𝔸(ULift.{u} (Fin m); X)) : height y ≤ d + m := by
     let f := 𝔸(ULift.{u} (Fin m); X) ↘ X
-    have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); X) := LocallyOfFiniteType.isLocallyNoetherian f
     exact_mod_cast (height_le_topologicalKrullDim y).trans
       ((topologicalKrullDim_le_add_of_relativeDimensionLE (d := m) f).trans (add_le_add hX le_rfl))
   induction n with
@@ -158,6 +159,22 @@ lemma mem_admissibleCubePoints_iff_of_isClosed {x : 𝔸(ULift.{u} (Fin (n + 1))
     isAdmissibleCubeSupport_succ_iff]
   simp [hj, height_eq_zero.mp (Scheme.height_of_isClosed hx),
     isAdmissibleCubeSupport_iff_of_neg hface, Set.preimage_singleton_eq_empty]
+
+/-- An admissible generic point does not lie on a face: its closure meets the face in smaller
+dimension. -/
+lemma notMem_range_cubeFace_of_mem_admissibleCubePoints {x : 𝔸(ULift.{u} (Fin (n + 1)); X)}
+    (hx : x ∈ admissibleCubePoints X j (n + 1)) (i : Fin (n + 1)) (ε : Bool) :
+    x ∉ Set.range (cubeFace X i (if ε then 1 else 0)) := by
+  rintro ⟨y, rfl⟩
+  obtain ⟨hdim, hadm⟩ := mem_admissibleCubePoints_iff.mp hx
+  obtain ⟨m, hm, hmj⟩ := mem_pointsOfDimension.mp hdim
+  obtain ⟨b, hb, hbj⟩ := ((isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε).exists_height_le
+    (y := y) (subset_closure rfl)
+  rw [Scheme.Hom.height_apply_eq_height] at hm
+  rw [hm] at hb
+  norm_cast at hb
+  push_cast at hmj
+  omega
 
 /-- The raw dimension-`j` cubical cycles in degree `n`, as a subgroup of native integral
 algebraic cycles. Their coefficients may be nonzero only at admissible generic points. -/
@@ -314,32 +331,43 @@ lemma cubicalCyclesZeroEquiv_apply (α : cubicalCycles X j 0) (y : 𝔸(ULift.{u
       (α : AlgebraicCycle _ ℤ) y :=
   cyclesPushforward_apply _ _
 
+/-- Inverse images under a change of base that raises the dimensions of point closures in the cubes
+by at most `e` satisfy the dimension bounds in the grading shifted by `e`. -/
+lemma IsAdmissibleCubeSupport.preimage_of_height_le {Z : Set 𝔸(ULift.{u} (Fin n); X)}
+    (hZ : IsAdmissibleCubeSupport X j n Z) (f : U ⟶ X) {e : ℕ}
+    (hdim : ∀ (m : ℕ) (y : 𝔸(ULift.{u} (Fin m); U)),
+      height y ≤ height (AffineSpace.map _ f y) + e) :
+    IsAdmissibleCubeSupport U (j + e) n (AffineSpace.map _ f ⁻¹' Z) := by
+  have hbound {m : ℕ} {y : 𝔸(ULift.{u} (Fin m); U)} {c : ℤ}
+      (h : ∃ b : ℕ, height (AffineSpace.map _ f y) ≤ b ∧ (b : ℤ) ≤ c) :
+      ∃ b : ℕ, height y ≤ b ∧ (b : ℤ) ≤ c + e := by
+    obtain ⟨b, hb, hc⟩ := h
+    exact ⟨b + e, by push_cast; exact (hdim m y).trans (by gcongr), by push_cast; omega⟩
+  induction n with
+  | zero =>
+    exact isAdmissibleCubeSupport_zero_iff.mpr fun y hy ↦
+      hbound (isAdmissibleCubeSupport_zero_iff.mp hZ _ hy)
+  | succ n ih =>
+    rw [isAdmissibleCubeSupport_succ_iff] at hZ
+    refine isAdmissibleCubeSupport_succ_iff.mpr
+      ⟨fun y hy ↦ add_right_comm j (e : ℤ) _ ▸ hbound (hZ.1 _ hy), fun i ε ↦ ?_⟩
+    have h := ih (hZ.2 i ε)
+    have w := map_cubeFace i (if ε then 1 else 0) f
+    have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
+    rw [he] at w
+    apply h.mono
+    intro y hy
+    simpa only [Set.mem_preimage, ← Scheme.Hom.comp_apply, w] using hy
+
 /-- Inverse images under locally quasi-finite changes of base preserve the dimension bounds
 on the whole cube and on each iterated face. -/
 lemma IsAdmissibleCubeSupport.preimage {Z : Set 𝔸(ULift.{u} (Fin n); X)}
     (hZ : IsAdmissibleCubeSupport X j n Z) (f : U ⟶ X) [LocallyQuasiFinite f] :
     IsAdmissibleCubeSupport U j n (AffineSpace.map _ f ⁻¹' Z) := by
-  have hdim (m : ℕ) (y : 𝔸(ULift.{u} (Fin m); U)) :
-      height y ≤ height (AffineSpace.map _ f y) := by
-    let : LocallyQuasiFinite (AffineSpace.map (ULift.{u} (Fin m)) f) :=
+  simpa using hZ.preimage_of_height_le f (e := 0) fun m y ↦ by
+    have : LocallyQuasiFinite (AffineSpace.map (ULift.{u} (Fin m)) f) :=
       MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-    exact height_le_height_apply_of_strictMono _ (Scheme.Hom.strictMono _) _
-  induction n with
-  | zero =>
-    intro y hy
-    obtain ⟨b, hb, hj⟩ := hZ _ hy
-    exact ⟨b, (hdim 0 y).trans hb, hj⟩
-  | succ n ih =>
-    refine ⟨fun y hy ↦ ?_, fun i ε ↦ ?_⟩
-    · obtain ⟨b, hb, hj⟩ := hZ.1 _ hy
-      exact ⟨b, (hdim _ y).trans hb, hj⟩
-    · have h := ih (hZ.2 i ε)
-      have w := map_cubeFace i (if ε then 1 else 0) f
-      have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
-      rw [he] at w
-      apply h.mono
-      intro y hy
-      simpa only [Set.mem_preimage, ← Scheme.Hom.comp_apply, w] using hy
+    simpa using height_le_height_apply_of_strictMono _ (Scheme.Hom.strictMono _) y
 
 section Restriction
 
@@ -352,8 +380,6 @@ lemma mem_admissibleCubePoints_of_map_mem (f : U ⟶ X) [IsOpenImmersion f]
     x ∈ admissibleCubePoints U j n := by
   let g := AffineSpace.map (ULift.{u} (Fin n)) f
   let : IsOpenImmersion g := MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-  let : LocallyOfFiniteType (𝔸(ULift.{u} (Fin n); X) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin n); X) ↘ X) ≫ X ↘ Spec (.of k)))
   obtain ⟨hx, hZ⟩ := mem_admissibleCubePoints_iff.mp hx
   refine mem_admissibleCubePoints_iff.mpr ⟨?_, (hZ.preimage f).mono ?_⟩
   · rw [mem_pointsOfDimension] at hx ⊢
@@ -365,8 +391,6 @@ def cubicalCyclesRestrict (f : U ⟶ X) [IsOpenImmersion f] (j : ℤ) (n : ℕ) 
     cubicalCycles X j n →+ cubicalCycles U j n := by
   let g := AffineSpace.map (ULift.{u} (Fin n)) f
   letI : IsOpenImmersion g := MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-  letI : LocallyOfFiniteType (𝔸(ULift.{u} (Fin n); X) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin n); X) ↘ X) ≫ X ↘ Spec (.of k)))
   let res := (cyclesRestrict k g (n := j + n)).comp (AddSubgroup.inclusion
     (cubicalCycles_le_cyclesOfDimension (X := X)))
   refine (((cyclesOfDimension _ (j + n)).subtype).comp res).codRestrict _ fun α ↦ ?_

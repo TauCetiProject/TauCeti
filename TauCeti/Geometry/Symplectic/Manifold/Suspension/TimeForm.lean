@@ -41,7 +41,7 @@ exchanges the two forms: `J₁ ds = dt` and `J₁ dt = -ds`. So `(ds, dt)` is th
 Taubes's complex orientation of the deformation operator `δ_ω = (δ₀ - J′ δ₀ J₁) / 2` orients its
 kernel by such complex frames `(a₀, J₁ a₀, …)`
 (`TauCeti.SeibergWitten.`
-`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`). When the
+`isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem`). When the
 circle and time forms lie in that kernel, the results here identify `(ds, dt)`, with `ds` first,
 as a complex frame of the plane they span: this is the `H¹` frame `(ds, dt)` of the comparison
 of the canonical homology orientation of `S¹ × Y_φ` with its product orientation.

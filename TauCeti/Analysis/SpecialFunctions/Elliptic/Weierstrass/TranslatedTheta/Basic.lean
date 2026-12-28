@@ -9,11 +9,15 @@ public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.ReducedSigma
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The translated theta function of a plane lattice
 
-Translate reduced sigma by a point `t` outside the lattice and normalize its value at zero.
+Translate reduced sigma by a point `t` outside the lattice and normalize its value at zero, so
+its Taylor series at zero has constant coefficient one
+(`PeriodPair.constantCoeff_taylorSeries_translatedTheta`), also when it is read through a ring
+homomorphism (`PeriodPair.constantCoeff_map_taylorSeries_translatedTheta`).
 So the twisted translate of reduced sigma by `t` is the translated theta function times its
 value `c₀` at zero (`PeriodPair.twistedTranslate_reducedSigma_eq_smul_translatedTheta`).
 Its zeros are simple and lie on the coset `-t + Λ`; hence `u + t ∉ Λ` whenever the value
@@ -73,6 +77,18 @@ theorem translatedTheta_def (t z : ℂ) :
 /-- Outside the lattice, normalization makes the value at zero one. -/
 @[simp] theorem translatedTheta_zero (ht : t ∉ L.lattice) : L.translatedTheta t 0 = 1 := by
   simp [L.translatedTheta_def, mt L.reducedSigma_eq_zero_iff.mp ht]
+
+/-- For `t ∉ Λ`, the Taylor series of `θ` at `0` has constant coefficient `θ(0) = 1`. -/
+theorem constantCoeff_taylorSeries_translatedTheta (ht : t ∉ L.lattice) :
+    PowerSeries.constantCoeff (taylorSeries (L.translatedTheta t) 0) = 1 := by
+  rw [constantCoeff_taylorSeries, L.translatedTheta_zero ht]
+
+/-- For `t ∉ Λ`, the Taylor series of `θ` at `0`, read through any ring homomorphism, has constant
+coefficient `θ(0) = 1`. -/
+theorem constantCoeff_map_taylorSeries_translatedTheta (ht : t ∉ L.lattice) {R : Type*}
+    [Semiring R] (ι : ℂ →+* R) :
+    PowerSeries.constantCoeff ((taylorSeries (L.translatedTheta t) 0).map ι) = 1 := by
+  rw [PowerSeries.constantCoeff_map, L.constantCoeff_taylorSeries_translatedTheta ht, map_one]
 
 /-- **`T_t σ = c₀ θ`.** For `t ∉ Λ`, the twisted translate of `σ` by `t` is the translated theta
 function times `c₀ = (T_t σ) (0)`. -/

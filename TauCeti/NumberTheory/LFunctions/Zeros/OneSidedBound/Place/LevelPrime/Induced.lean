@@ -82,12 +82,9 @@ theorem conjPlace_hostPadicPrime (ι : ℂ →+* F) (u : (ZMod (P.q₁ (22 * D.e
       (ι.comp (ComplexEmbedding.conjugate (P.hostEmbedding (22 * D.e) u))).padicPrime D.N := by
   let : FiniteDimensional ℚ E := (P.instNumberFieldHostField _).to_finiteDimensional
   let : Algebra.IsIntegral ℚ E := Algebra.IsIntegral.of_finite ℚ E
-  -- `IsConj.eq`: the conjugate embedding is the embedding precomposed with `complexConj E`.
-  have hconj : ComplexEmbedding.conjugate (P.hostEmbedding (22 * D.e) u : E →+* ℂ) =
-      (P.hostEmbedding (22 * D.e) u : E →+* ℂ).comp (complexConj E : E →+* E) :=
-    RingHom.ext fun x ↦ ((isConj_complexConj E _).eq x).symm
-  rw [hconj, ← RingHom.comp_assoc,
-    RingHom.padicPrime_comp_complexConj, Parameters.hostPadicPrime_def, AlgHom.toRingHom_eq_coe]
+  rw [Parameters.hostPadicPrime_def, AlgHom.toRingHom_eq_coe]
+  -- `ComplexEmbedding.conjugate φ` is `star φ`
+  exact (RingHom.padicPrime_comp_star D.N ι _).symm
 
 /-- **Every place of `Σ_N` lies above `N`.** -/
 theorem liesOver_of_mem_conjInducedLevelPlaces {ι : ℂ →+* F} {w : HeightOneSpectrum (𝓞 E)}

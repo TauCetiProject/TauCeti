@@ -47,6 +47,8 @@ the image of the parameter, for maps of parameter spaces differentiable at the p
 * `TauCeti.SchemePointTopology.isAnalyticImmersionAt_homEquivAlgHom_symm_iff`: on an affine
   scheme, a family is an analytic immersion exactly when its coordinates are analytic and their
   derivatives vanish together only on the direction `0`.
+* `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.eq_of_isJet`: directions with a common jet of
+  an analytic immersion are equal.
 * `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.of_map`,
   `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.comp`: a family analytic at `w` whose image
   under a morphism is an immersion at `w` is an immersion at `w`, and immersions compose with maps
@@ -58,6 +60,11 @@ the image of the parameter, for maps of parameter spaces differentiable at the p
   folder `grh` of https://github.com/lsernau/grh-lean, commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), cited for
   holomorphic immersions of families of complex points.
+* `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.eq_of_isJet` is adapted from
+  `New.IsHolomorphicImmersionAt.eq_of_isJet_applyₗ_eq` in
+  `src/Lib/Shimura/IntegralModel/TowerExistence.lean` of the Riemann Hypothesis project of the Lean
+  community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
+  `bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -100,14 +107,10 @@ theorem sectionValue_mapAlgHom_inl_eq_jetDualNumber_iff {U : X.Opens} (s : Γ(X,
     rw [mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _
       (Scheme.preimage_eq_top_of_closedPoint_mem _ hU)]
     simp
-  · -- Off `U` both values are `0` by convention: the constant point has the closed point of `φ w`,
-    -- since `Spec 𝕜` has one point.
-    have e : Spec.map (CommRingCat.ofHom (inlAlgHom k 𝕜 𝕜).toRingHom) (closedPoint 𝕜[ε]) =
-        closedPoint 𝕜 := Subsingleton.elim _ _
+  · -- Off `U` both values are `0` by convention: the constant point is supported at `φ w`.
+    have : IsLocalHom (inlAlgHom k 𝕜 𝕜) := ⟨fun _ h ↦ isUnit_inl_iff.1 h⟩
     have h : (mapAlgHom (inlAlgHom k 𝕜 𝕜) (φ w)).val (closedPoint 𝕜[ε]) ∉ U := by
-      rw [mapAlgHom_val]
-      -- `▸` unfolds the composition (`Scheme.Hom.comp_apply`) to rewrite along `e`.
-      exact fun h' ↦ hU (e ▸ h')
+      rwa [mapAlgHom_val_closedPoint]
     rw [Scheme.Hom.sectionValue_of_apply_closedPoint_notMem _ h,
       Scheme.Hom.sectionValue_of_apply_closedPoint_notMem _ hU, inl_zero]
 
@@ -225,6 +228,16 @@ theorem isAnalyticFamilyAt (h : IsAnalyticImmersionAt φ w) : IsAnalyticFamilyAt
 /-- An analytic immersion at `w` is constant to first order at `w` only in the direction `0`. -/
 theorem eq_zero (h : IsAnalyticImmersionAt φ w) (hv : IsFirstOrderConstAt φ w v) : v = 0 :=
   h.2 v hv
+
+/-- **The jets of an analytic immersion determine the direction**: at a parameter `w` at which `φ`
+is an analytic immersion, directions `v` and `v'` with a common jet of `φ` are equal. -/
+theorem eq_of_isJet {v' : P} {x : Points (R := 𝕜[ε]) f} (h : IsAnalyticImmersionAt φ w)
+    (hx : IsJet φ w v x) (hx' : IsJet φ w v' x) : v = v' :=
+  sub_eq_zero.1 <| h.eq_zero <| isFirstOrderConstAt_iff.2 fun U hU s ↦ by
+    have h₁ := congrArg TrivSqZeroExt.snd ((isJet_iff.1 hx U hU s).symm.trans
+      (isJet_iff.1 hx' U hU s))
+    rw [snd_jetDualNumber, snd_jetDualNumber] at h₁
+    rw [map_sub, h₁, sub_self]
 
 /-- A family analytic at `w` whose image under a morphism of schemes is an analytic immersion at
 `w` is an analytic immersion at `w`. -/

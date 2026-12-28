@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyFullyFaithful
 
 /-!
-# Precomposition with a locally essentially surjective strong transformation
+# Locally essentially surjective strong transformations into and out of a prestack
 
 Let `η : F ⟶ P` be a strong transformation of pseudofunctors `LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` which is
 locally essentially surjective for a Grothendieck topology `J` (`StrongTrans.IsLocallyEssSurj`):
@@ -32,10 +32,19 @@ Applied to the unit of the stackification of a prestack, which has fully faithfu
 is locally essentially surjective, this gives the full faithfulness part of the universal property
 of the stackification (`TauCeti.Stack.stackificationUniversal`).
 
+The file also shows that thinness of fibres passes along `η` when `P` is a prestack and `η` is
+locally full: if parallel morphisms in the fibres of `F` are equal, the same holds in the fibres of
+`P` (`StrongTrans.isThin_obj_of_isLocallyEssSurj`).
+
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.StrongTrans.IsLocallyEssSurj`: local essential surjectivity
   of a strong transformation for a Grothendieck topology.
+* `CategoryTheory.Pseudofunctor.StrongTrans.exists_covering_nonempty`: a strong transformation
+  carries local nonemptiness of its source to its target.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_exists_covering_iso`: a strong
+  transformation from a locally nonempty pseudofunctor to a locally connected one is locally
+  essentially surjective.
 * `CategoryTheory.Pseudofunctor.StrongTrans.localImageSieve`: the sieve of arrows along which an
   object of `G` lifts along `η` up to isomorphism; `η` is locally essentially surjective exactly
   when these sieves are covering (`isLocallyEssSurj_iff_localImageSieve_mem`).
@@ -47,6 +56,9 @@ of the stackification (`TauCeti.Stack.stackificationUniversal`).
   `CategoryTheory.Pseudofunctor.StrongTrans.full_precomp`: precomposition with a locally
   essentially surjective strong transformation, respectively one which is also locally full,
   is faithful, respectively full, on strong transformations into a prestack.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isThin_obj_of_isLocallyEssSurj`: a prestack that
+  receives a locally full and locally essentially surjective strong transformation, from a
+  pseudofunctor with thin fibres, has thin fibres.
 
 ## References
 
@@ -109,6 +121,31 @@ theorem restrictImageIso_hom {U V W : C} {z : G.obj (.mk (op U))} {f : V ⟶ U}
       (η.naturalityObjIso g.op.toLoc x).hom ≫ e.hom ≫
         (G.mapComp' f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc).inv.toNatTrans.app z := by
   simp [restrictImageIso]
+
+include η in
+/-- **Local nonemptiness passes along any strong transformation** `η : F ⟶ G`: if `F` has objects
+over the arrows of a covering sieve of `U`, then so does `G`. -/
+theorem exists_covering_nonempty {U : C}
+    (h : ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → Nonempty (F.obj (.mk (op V)))) :
+    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → Nonempty (G.obj (.mk (op V))) :=
+  h.imp fun _ ⟨hR, h⟩ ↦ ⟨hR, fun V f hf ↦ (h f hf).map (η.app (.mk (op V))).toFunctor.obj⟩
+
+/-- A strong transformation from a locally nonempty pseudofunctor to a pseudofunctor in which
+any two objects are locally isomorphic is locally essentially surjective. -/
+theorem isLocallyEssSurj_of_exists_covering_iso
+    (hne : ∀ U : C, ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      Nonempty (F.obj (.mk (op V))))
+    (hiso : ∀ {U : C} (x y : G.obj (.mk (op U))), ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      Nonempty ((G.map f.op.toLoc).toFunctor.obj x ≅ (G.map f.op.toLoc).toFunctor.obj y)) :
+    η.IsLocallyEssSurj J where
+  exists_covering_lift {U} z := by
+    obtain ⟨R, hR, hne⟩ := hne U
+    choose S hS hiso using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦
+      hiso ((η.app (.mk (op V))).toFunctor.obj (hne f hf).some) ((G.map f.op.toLoc).toFunctor.obj z)
+    refine ⟨Sieve.bind R S, J.bind_covering hR hS, ?_⟩
+    rintro W _ ⟨V, g, f, hf, hg, rfl⟩
+    obtain ⟨e⟩ := hiso hf g hg
+    exact ⟨_, ⟨η.restrictImageIso g e⟩⟩
 
 /-- The **local-image sieve** of `z` over `U`: the arrows `f : V ⟶ U` such that `G(f) z` is
 isomorphic to the image `η_V x` of some object `x` over `V`, that is, lies in the essential image
@@ -187,6 +224,11 @@ theorem isLocallyEssSurj_of_isLocallyEssSurj_fac {H : LocallyDiscrete Cᵒᵖ �
     obtain ⟨x, ⟨a⟩⟩ := h f hf
     exact ⟨(α.app (.mk (op V))).toFunctor.obj x,
       ⟨(Cat.Hom.toNatIso (isoApp e (.mk (op V)))).app x ≪≫ a⟩⟩
+
+/-- Local essential surjectivity is invariant under invertible modifications. -/
+theorem isLocallyEssSurj_of_iso {J : GrothendieckTopology C} {η η' : F ⟶ G} (e : η ≅ η')
+    [η.IsLocallyEssSurj J] : η'.IsLocallyEssSurj J :=
+  isLocallyEssSurj_of_isLocallyEssSurj_fac (α := 𝟙 F) (λ_ η' ≪≫ e.symm)
 
 variable {P : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {η : F ⟶ P} {Φ Φ' : P ⟶ G} (Γ : η ≫ Φ ⟶ η ≫ Φ')
@@ -462,5 +504,35 @@ theorem full_precomp (J : GrothendieckTopology C) [η.IsLocallyFull J]
   map_surjective Γ := ⟨glue Γ J, whiskerLeft_glue Γ J⟩
 
 end Prestack
+
+/-- Two morphisms between images under a locally full strong transformation `η : F ⟶ G` into a
+prestack are equal if `F` has thin fibres. -/
+private lemma subsingleton_hom_obj (η : StrongTrans F G) [η.IsLocallyFull J] [G.IsPrestack J]
+    (hF : ∀ V : C, Quiver.IsThin (F.obj (.mk (op V)))) {V : C} (x y : F.obj (.mk (op V))) :
+    Subsingleton ((η.app (.mk (op V))).toFunctor.obj x ⟶ (η.app (.mk (op V))).toFunctor.obj y) := by
+  refine ⟨fun φ ψ ↦ ?_⟩
+  obtain ⟨R, hR, hφ⟩ := IsLocallyFull.exists_covering_lift (η := η) (J := J) φ
+  obtain ⟨S, hS, hψ⟩ := IsLocallyFull.exists_covering_lift (η := η) (J := J) ψ
+  refine IsPrestack.hom_ext (J.intersection_covering hR hS) fun W f hf ↦ ?_
+  obtain ⟨a, ha⟩ := hφ f hf.1
+  obtain ⟨b, hb⟩ := hψ f hf.2
+  rw [← ha, ← hb, (hF W _ _).elim a b]
+
+variable (J) in
+/-- A prestack that receives a strong transformation which is locally full and locally essentially
+surjective, from a pseudofunctor with thin fibres, has thin fibres. -/
+theorem isThin_obj_of_isLocallyEssSurj (η : StrongTrans F G) [η.IsLocallyEssSurj J]
+    [η.IsLocallyFull J] [G.IsPrestack J]
+    (hF : ∀ V : C, Quiver.IsThin (F.obj (.mk (op V)))) (U : C) :
+    Quiver.IsThin (G.obj (.mk (op U))) := by
+  intro M N
+  refine ⟨fun φ ψ ↦ ?_⟩
+  obtain ⟨R, hR, hM⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) M
+  obtain ⟨S, hS, hN⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) N
+  refine IsPrestack.hom_ext (J.intersection_covering hR hS) fun V f hf ↦ ?_
+  obtain ⟨x, ⟨ex⟩⟩ := hM f hf.1
+  obtain ⟨y, ⟨ey⟩⟩ := hN f hf.2
+  have := subsingleton_hom_obj (J := J) η hF x y
+  exact (ex.homCongr ey).symm.subsingleton.elim _ _
 
 end CategoryTheory.Pseudofunctor.StrongTrans

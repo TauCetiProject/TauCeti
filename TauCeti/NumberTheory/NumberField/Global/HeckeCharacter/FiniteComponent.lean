@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Conductor
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence.Basic
 
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -525,6 +525,19 @@ theorem finiteComponent_normPow_of_valued_eq_one (s : ℂ) (v : HeightOneSpectru
   simp [IdeleClassGroup.ofAdicCompletion_apply,
     FinitePlace.norm_adicCompletion_eq_absNorm_zpow v u.ne_zero, hu]
 
+/-- At a uniformizer `ϖ`, the finite component of `‖·‖ ^ s` is `N(v) ^ (-s)`. -/
+theorem coe_finiteComponent_normPow_of_valued_eq_exp_neg_one (s : ℂ)
+    (v : HeightOneSpectrum (𝓞 K)) {ϖ : (v.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) :
+    ((normPow K s).finiteComponent v ϖ : ℂ) = (v.asIdeal.absNorm : ℂ) ^ (-s) := by
+  -- `N(v)` is a positive natural number, so `(N(v)⁻¹) ^ σ = N(v) ^ (-σ)`.
+  have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
+    rw [Complex.natCast_arg]
+    exact Real.pi_ne_zero.symm
+  simp [IdeleClassGroup.ofAdicCompletion_apply,
+    coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hϖ, Complex.inv_cpow _ _ harg,
+    Complex.cpow_neg]
+
 /-- **Every norm-power Hecke character is unramified at every finite place.** -/
 @[simp]
 theorem conductorExponent_normPow (s : ℂ) (v : HeightOneSpectrum (𝓞 K)) :
@@ -580,13 +593,7 @@ theorem coe_finiteComponent_eq_unitaryPart_mul_cpow (χ : HeckeCharacter K)
   conv_lhs => rw [← χ.unitaryPart_mul_normPow_shift]
   rw [finiteComponent_mul, mul_apply, Units.val_mul]
   congr 1
-  -- `N(v)` is a positive natural number, so `(N(v)⁻¹) ^ σ = N(v) ^ (-σ)`.
-  have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
-    rw [Complex.natCast_arg]
-    exact Real.pi_ne_zero.symm
-  simp [IdeleClassGroup.ofAdicCompletion_apply,
-    coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hϖ, Complex.inv_cpow _ _ harg,
-    Complex.cpow_neg]
+  exact coe_finiteComponent_normPow_of_valued_eq_exp_neg_one _ v hϖ
 
 /-- **The size of a Hecke character at a uniformizer**: `|χ(ϖ)| = N(v) ^ (-σ)` for a uniformizer
 `ϖ` of `K_v`, where `σ` is the shift of `χ`. -/

@@ -17,7 +17,7 @@ the Hilbert functor of finite degree divisors on the curve.
 
 public section
 
-open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory
 
 namespace TauCeti.AlgebraicGeometry
 

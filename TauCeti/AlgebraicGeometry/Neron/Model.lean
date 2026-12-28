@@ -47,6 +47,7 @@ to a Néron model using the group law.
 * `Model.ofIso`: a model with its marking transported along an isomorphism of generic fibres.
 * `Model.ofLE`: a model for a class of test morphisms, regarded as a model for a smaller class.
 * `WeakNeronModel.ofNeronModel`: a Néron model, regarded as a weak Néron model.
+* `Model.ofIsPullback`: a model whose marking is given by a cartesian square.
 * `Model.ofIsTerminal`: the base `S` is the model of a terminal object of `Over η`.
 * `NeronModel.extendHom`, `NeronModel.extendIso`: the extension of a generic morphism or
   isomorphism to Néron models.
@@ -61,7 +62,8 @@ to a Néron model using the group law.
   a Néron model this compares extensions along the canonical morphism between them.
 * `NeronModel.extendHom_id`, `NeronModel.extendHom_comp`: extension is functorial.
 * `NeronModel.existsUnique_iso`: uniqueness of marked Néron models up to unique marked
-  isomorphism.
+  isomorphism; `NeronModel.existsUnique_iso_genericι` states the compatibility with the markings
+  through the maps from the marked fibre.
 
 ## References
 
@@ -388,6 +390,40 @@ theorem ofIsTerminal_model (P : ∀ ⦃X Y : Scheme.{u}⦄, (X ⟶ Y) → Prop) 
     (hA : IsTerminal A) : (ofIsTerminal P j hA).model = Over.mk (𝟙 S) :=
   (rfl)
 
+section OfIsPullback
+
+variable {X : Scheme.{u}} {q : X ⟶ S} [Smooth q] [IsSeparated q] [QuasiCompact q] {γ : A.left ⟶ X}
+
+/-- The model with structure morphism `q : X ⟶ S` whose marking is given by a cartesian square
+exhibiting `A` as the base change of `X` along `j`. The body is exposed so that
+`(ofIsPullback sq h).model` is definitionally `Over.mk q`. -/
+@[expose]
+def ofIsPullback (sq : IsPullback γ A.hom q j) (h : MappingProperty P j (Over.mk q)) :
+    Model P j A where
+  model := Over.mk q
+  genericIso := Over.isoMk sq.isoPullback.symm sq.isoPullback_inv_snd
+  smooth := ‹_›
+  isSeparated := ‹_›
+  quasiCompact := ‹_›
+  mappingProperty := h
+
+@[simp]
+theorem ofIsPullback_model (sq : IsPullback γ A.hom q j) (h : MappingProperty P j (Over.mk q)) :
+    (ofIsPullback sq h).model = Over.mk q :=
+  (rfl)
+
+/-- The marked fibre map of `Model.ofIsPullback` is the given morphism. -/
+@[simp]
+theorem ofIsPullback_genericι (sq : IsPullback γ A.hom q j)
+    (h : MappingProperty P j (Over.mk q)) : (ofIsPullback sq h).genericι = γ := by
+  -- By the definition of `ofIsPullback`, the total space is `Over.mk q` and the inverse of the
+  -- marking is `sq.isoPullback.hom`. `rw` cannot make this step, because the base change of the
+  -- total space is the chosen pullback of `q` and `j` only after unfolding `ofIsPullback`.
+  change sq.isoPullback.hom ≫ pullback.fst q j = γ
+  exact sq.isoPullback_hom_fst
+
+end OfIsPullback
+
 end Model
 
 /-- A Néron model, regarded as a weak Néron model with the same total space and marking: étale
@@ -426,6 +462,13 @@ theorem eq_extendHom_iff {N : NeronModel j B} {φ : A ⟶ B} {g : M.model ⟶ N.
     g = M.extendHom N φ ↔
       (Over.pullback j).map g ≫ N.genericIso.hom = M.genericIso.hom ≫ φ :=
   N.eq_extend_iff
+
+/-- A morphism of Néron models is the extension of `φ` if and only if it commutes with `φ` along the
+maps from the marked fibres to the total spaces. -/
+theorem eq_extendHom_iff_genericι {N : NeronModel j B} {φ : A ⟶ B} {g : M.model ⟶ N.model} :
+    g = M.extendHom N φ ↔ M.genericι ≫ g.left = φ.left ≫ N.genericι := by
+  rw [extendHom, N.eq_extend_iff_genericι, ← M.genericIso_hom_left_genericι, Over.comp_left,
+    Category.assoc, Category.assoc, cancel_epi]
 
 /-- Extending a generic morphism and then a morphism `φ : A ⟶ B` to models is the extension of
 the composite. -/
@@ -473,6 +516,14 @@ theorem existsUnique_iso (N : NeronModel j A) :
       (Over.pullback j).map e.hom ≫ N.genericIso.hom = M.genericIso.hom :=
   ⟨M.extendIso N (Iso.refl A), by simp, fun e he ↦
     Iso.ext (M.eq_extendHom_iff.2 (by simpa using he))⟩
+
+/-- Uniqueness of marked Néron models, in terms of the maps from the marked fibre to the total
+spaces: two Néron models of the same `A` are related by exactly one isomorphism carrying
+`M.genericι` to `N.genericι`. -/
+theorem existsUnique_iso_genericι (N : NeronModel j A) :
+    ∃! e : M.model ≅ N.model, M.genericι ≫ e.hom.left = N.genericι :=
+  ⟨M.extendIso N (Iso.refl A), by simp, fun e he ↦
+    Iso.ext (M.eq_extendHom_iff_genericι.2 (by simpa using he))⟩
 
 end NeronModel
 

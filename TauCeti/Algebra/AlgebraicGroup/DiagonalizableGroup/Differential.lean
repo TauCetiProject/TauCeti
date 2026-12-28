@@ -24,7 +24,8 @@ formula works over any commutative ring and even for a commutative monoid `X`, w
 antipode. In positive characteristic distinct characters can have the same differential;
 the weight-space inclusion in an eigenspace need not be an equality. On a torsion-free comodule
 over a domain, equality holds whenever the tangent vector separates characters
-(`weightSpace_eq_eigenspace_differential_of_injective`).
+(`weightSpace_eq_eigenspace_differential_of_injective`); it is enough that it separates a set of
+characters containing all the weights (`weightSpace_eq_eigenspace_differential_of_injOn`).
 
 ## References
 
@@ -83,6 +84,39 @@ theorem iSup_eigenspace_differential_eq_top (π : H →ₐc[R] MonoidAlgebra R X
   refine iSup_le fun x ↦ (weightSpace_le_eigenspace_differential V π d x).trans ?_
   exact le_iSup _ _
 
+/-- The differential of the trivial character is zero. -/
+@[simp↓]
+theorem _root_.Derivation.algEquivSelf_apply_single_one {R B X : Type*} [CommSemiring R]
+    [Ring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B)) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+      (d (MonoidAlgebra.single 1 1)) = 0 := by
+  rw [← MonoidAlgebra.one_def, d.map_one_eq_zero, map_zero]
+
+/-- When a tangent vector of `D(X)` separates the characters of a set `s` in a domain `R`, `V` is
+torsion-free, and every character outside `s` has zero character space in `V`, the character space
+of each character in `s` equals the corresponding eigenspace of the differentiated action. -/
+theorem weightSpace_eq_eigenspace_differential_of_injOn [IsDomain R] [Module.IsTorsionFree R V]
+    (π : H →ₐc[R] MonoidAlgebra R X)
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) R))
+    {s : Set X} (hs : ∀ x ∉ s, weightSpace V π.toCoalgHom x = ⊥)
+    (hd : s.InjOn fun x : X ↦ Bialgebra.CounitAlgebra.algEquivSelf R
+      (MonoidAlgebra R X) R (d (MonoidAlgebra.single x 1))) {x : X} (hx : x ∈ s) :
+    weightSpace V π.toCoalgHom x =
+      Module.End.eigenspace (Comodule.differential (R := R) (H := H) (M := V) (derivationComp π d))
+        (Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) R
+          (d (MonoidAlgebra.single x 1))) := by
+  classical
+  have htop : ⨆ y : s, weightSpace V π.toCoalgHom y = ⊤ := by
+    rw [← (isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top]
+    refine le_antisymm (iSup_le fun y ↦ le_iSup _ _) (iSup_le fun y ↦ ?_)
+    by_cases hy : y ∈ s
+    · exact le_iSup (fun y : s ↦ weightSpace V π.toCoalgHom y) ⟨y, hy⟩
+    · exact (hs y hy).trans_le bot_le
+  exact congrFun ((((Comodule.differential (R := R) (H := H) (M := V)
+    (derivationComp π d)).eigenspaces_iSupIndep.comp hd.injective).le_iff_eq_of_iSup_eq_top
+    htop).mp fun y ↦ weightSpace_le_eigenspace_differential V π d y) ⟨x, hx⟩
+
 /-- When a tangent vector of `D(X)` separates characters in a domain `R` and `V` is torsion-free,
 each character space equals the corresponding eigenspace of the differentiated action. -/
 theorem weightSpace_eq_eigenspace_differential_of_injective [IsDomain R] [Module.IsTorsionFree R V]
@@ -93,12 +127,9 @@ theorem weightSpace_eq_eigenspace_differential_of_injective [IsDomain R] [Module
     weightSpace V π.toCoalgHom x =
       Module.End.eigenspace (Comodule.differential (R := R) (H := H) (M := V) (derivationComp π d))
         (Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) R
-          (d (MonoidAlgebra.single x 1))) := by
-  classical
-  exact congrFun ((((Comodule.differential (R := R) (H := H) (M := V)
-    (derivationComp π d)).eigenspaces_iSupIndep.comp hd).le_iff_eq_of_iSup_eq_top
-    (isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top).mp
-    (weightSpace_le_eigenspace_differential V π d)) x
+          (d (MonoidAlgebra.single x 1))) :=
+  weightSpace_eq_eigenspace_differential_of_injOn V π d (s := Set.univ)
+    (fun x hx ↦ (hx (Set.mem_univ x)).elim) hd.injOn (Set.mem_univ x)
 
 variable {k : Type*} [Field k] {A : Type*} [CommRing A] [Bialgebra k A]
 variable [Module k V] [Comodule k A V]

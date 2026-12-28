@@ -28,7 +28,9 @@ chosen left dual pairing for `n < 0`, and `TauCeti.iteratedDualLeftExactPairing 
 pairing indexed by its right member, between the levels `n - 1` and `n`. These are the cup and cap
 of a strand whose endpoints have consecutive levels. The level shifts are exactly the comparisons
 between duals that these pairings determine (`TauCeti.iteratedDualRightDualIso_eq_rightDualIso`,
-`TauCeti.iteratedDualLeftDualIso_eq_leftDualIso`).
+`TauCeti.iteratedDualLeftDualIso_eq_leftDualIso`). The two indexings pair the same objects: the
+mate of the identity between them is a transport
+(`TauCeti.rightMate_iteratedDualLeftExactPairing_id`).
 
 An isomorphism `e : X ≅ Y` induces isomorphisms of the iterated duals at every level
 (`TauCeti.iteratedRightDualMapIso`, `TauCeti.iteratedLeftDualMapIso` and
@@ -461,5 +463,50 @@ theorem iteratedDualLeftDualIso_hom_naturality (n : ℤ) {X Y : C} (e : X ≅ Y)
   rw [iteratedDualLeftDualIso_eq_leftDualIso, iteratedDualLeftDualIso_eq_leftDualIso,
     ← leftMate_iteratedDualMapIso_inv, leftAdjointMate_eq_leftMate]
   exact ExactPairing.leftDualIso_hom_comp_leftMate _ _ _ _ _
+
+open ExactPairing in
+/-- The mate into the pairing of the iterated duals at levels `m` and `m + 1` only depends on the
+level `m` up to transport. -/
+theorem rightMate_iteratedDualExactPairing_congr {X X' : C} (p : ExactPairing X X') {m m' : ℤ}
+    (h : m = m') (Y : C) (φ : X ⟶ iteratedDual m Y) :
+    rightMate p (iteratedDualExactPairing m Y) φ =
+      eqToHom (congrArg (fun k ↦ iteratedDual (k + 1) Y) h) ≫
+        rightMate p (iteratedDualExactPairing m' Y)
+          (φ ≫ eqToHom (congrArg (fun k ↦ iteratedDual k Y) h)) := by
+  subst h
+  simp
+
+open ExactPairing in
+/-- The pairing `iteratedDualLeftExactPairing n X`, indexed by its right member, and the pairing
+`iteratedDualExactPairing (n - 1) X`, indexed by its left member, pair the same iterated duals:
+the mate of the identity between them is a transport. -/
+theorem rightMate_iteratedDualLeftExactPairing_id (n : ℤ) (X : C) :
+    rightMate (iteratedDualLeftExactPairing n X) (iteratedDualExactPairing (n - 1) X)
+      (𝟙 _) = eqToHom (congrArg (fun k ↦ iteratedDual k X) (Int.sub_add_cancel n 1)) := by
+  -- The cases are those of the definitions of the two pairings. In each, the pairing at level
+  -- `n - 1` is first moved to the level spelled as in the definition; the unfolded pairings pair
+  -- `iteratedDual` objects that agree with the chosen duals only up to unfolding `iteratedDual`,
+  -- so the mate lemmas are rewritten with `erw`.
+  match n with
+  | .ofNat 0 =>
+    have h0 : (Int.ofNat 0 : ℤ) - 1 = Int.negSucc 0 := by rw [Int.ofNat_eq_natCast]; omega
+    have h0' : Int.ofNat 0 = 0 := by omega
+    rw [h0', iteratedDualLeftExactPairing_zero]
+    erw [rightMate_iteratedDualExactPairing_congr _ h0]
+    rw [iteratedDualExactPairing_negSucc_zero, Category.id_comp]
+    erw [eqToHom_refl, rightMate_id, Category.comp_id]
+  | .ofNat (k + 1) =>
+    have hk : Int.ofNat (k + 1) = (k : ℤ) + 1 := by rw [Int.ofNat_eq_natCast]; omega
+    rw [hk, iteratedDualLeftExactPairing_natCast_add_one]
+    erw [rightMate_iteratedDualExactPairing_congr _ (show (k : ℤ) + 1 - 1 = k by omega)]
+    rw [iteratedDualExactPairing_natCast]
+    erw [rightMate_exactPairingCongrLeft_left]
+    simp
+  | .negSucc j =>
+    have hj : Int.negSucc j - 1 = Int.negSucc (j + 1) := by omega
+    rw [iteratedDualLeftExactPairing_negSucc]
+    erw [rightMate_iteratedDualExactPairing_congr _ hj]
+    rw [iteratedDualExactPairing_negSucc_succ, Category.id_comp]
+    erw [eqToHom_refl, rightMate_id, Category.comp_id]
 
 end TauCeti

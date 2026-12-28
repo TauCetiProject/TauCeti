@@ -145,8 +145,8 @@ theorem two_mul_killingForm_root_root_of_add_eq_zero (hB : B.PosDef)
       (B.orderedSignForm a b).negOnePow *
         killingForm ℤ (ShellLieAlgebra B) (cartan B a) (cartan B a) := by
   let _ := lieRing hB hev
-  have hp : (a : I → ℤ) ⬝ᵥ B *ᵥ (b : I → ℤ) = -2 := by
-    rw [eq_neg_of_add_eq_zero_right hab, mulVec_neg, dotProduct_neg, mem_normTwoShell.mp a.property]
+  have hp := (hB.dotProduct_mulVec_eq_neg_two_iff a.property b.property).2
+    (eq_neg_of_add_eq_zero_left hab)
   have key : killingForm ℤ (ShellLieAlgebra B) ⁅root B a, root B b⁆ (cartan B a) =
       killingForm ℤ (ShellLieAlgebra B) (root B a) ⁅root B b, cartan B a⁆ :=
     LieModule.traceForm_apply_lie_apply ℤ _ _ _ _ _

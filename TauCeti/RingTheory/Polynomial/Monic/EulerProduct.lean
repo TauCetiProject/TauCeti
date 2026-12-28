@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 public import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 public import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.FieldTheory.Finite.Irreducible.Count
+import TauCeti.NumberTheory.Divisors
 import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Monic.Factorization
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
@@ -146,8 +147,7 @@ private theorem neg_moebius_div_eq_neg_ncard [Finite F] (r : ℕ+) :
     -(∑ d ∈ (r : ℕ).divisors, μ d * (Nat.card F : ℤ) ^ ((r : ℕ) / d)) / (r : ℤ) =
       -((Polynomial.monicIrreduciblesOfDegree F r).ncard : ℤ) := by
   have h := Polynomial.natCast_mul_ncard_monicIrreduciblesOfDegree (K := F) (r : ℕ)
-  rw [← Nat.sum_divisorsAntidiagonal' (fun a b ↦ μ a * (Nat.card F : ℤ) ^ b),
-    Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * (Nat.card F : ℤ) ^ b)] at h
+  rw [Nat.sum_divisors_apply_div_left _ fun a b ↦ μ a * (Nat.card F : ℤ) ^ b] at h
   rw [← h, ← mul_neg, Int.mul_ediv_cancel_left _ (by exact_mod_cast r.ne_zero)]
 
 private theorem natCard_monicIrreducibleDegree_fiber (r : ℕ+) :

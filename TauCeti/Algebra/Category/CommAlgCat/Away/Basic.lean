@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 import TauCeti.RingTheory.Localization.Away.Gluing
 
 /-!
@@ -34,6 +35,8 @@ For a commutative `R`-algebra `A` and `f : A`, this file packages the localizati
   a unique algebra map into `A`.
 * `CommAlgCat.exists_principalLocalizationMap_comp_comp_eq`: an iterated principal localization
   is dominated by a single principal localization.
+* `TauCeti.CommAlgCat.exists_restrictScalars_map_principalLocalizationMap_comp_eq`: a map from the
+  restriction of scalars of `A` which inverts `a` factors through that of `A[1/a]`.
 -/
 
 public section
@@ -81,6 +84,11 @@ instance (A : CommAlgCat.{u} R) (f : A) : Epi (principalLocalizationMap A f) :=
 theorem isUnit_principalLocalizationMap_comp_apply {A B : CommAlgCat.{u} R} (f : A)
     (u : of R (Localization.Away f) ⟶ B) : IsUnit ((principalLocalizationMap A f ≫ u) f) :=
   (IsLocalization.Away.algebraMap_isUnit f).map u.hom
+
+/-- The localization map `A ⟶ A[1/f]` sends `f` to a unit. -/
+theorem isUnit_principalLocalizationMap_apply {A : CommAlgCat.{u} R} (f : A) :
+    IsUnit (principalLocalizationMap A f f) :=
+  IsLocalization.Away.algebraMap_isUnit f
 
 /-- The image of an ideal under the principal localization map is its image under the algebra
 map. -/
@@ -321,5 +329,22 @@ theorem existsUnique_comp_principalLocalizationMap_eq {A B : CommAlgCat.{u} R} {
     refine hinj _ _ fun i ↦ ?_
     rw [← principalLocalizationMap_apply, ← CommAlgCat.comp_apply, ht' i]
     exact (ht b i).symm
+
+/-- Let `A` be an `R`-algebra and `f : R₀ →+* R`. A map of `R₀`-algebras from `A` which inverts an
+element `a` of `A` factors through the localization of `A` at `a` over `R`. -/
+theorem exists_restrictScalars_map_principalLocalizationMap_comp_eq {R₀ : Type u} [CommRing R₀]
+    (f : R₀ →+* R) {A : CommAlgCat.{u} R} {D : CommAlgCat.{u} R₀} (a : A)
+    (l : restrictScalarsObj f A ⟶ D) (hl : IsUnit (l.hom a)) :
+    ∃ r, (restrictScalars f).map (principalLocalizationMap A a) ≫ r = l := by
+  have hr (b : A) : IsLocalization.Away.lift (S := Localization.Away a) a
+      (g := (l.hom : A →+* D)) hl (algebraMap A _ b) = l.hom b :=
+    IsLocalization.Away.lift_eq a hl b
+  refine ⟨restrictScalarsHomMk f (A := of R (Localization.Away a))
+    (IsLocalization.Away.lift a (g := (l.hom : A →+* D)) hl) (RingHom.ext fun r ↦ ?_), ?_⟩
+  · refine (congrArg _ (IsScalarTower.algebraMap_apply R A _ (f r))).trans ((hr _).trans ?_)
+    exact (congrArg l.hom (algebraMap_restrictScalarsObj f A r)).symm.trans (l.hom.commutes r)
+  · ext b
+    exact (restrictScalarsHomMk_hom_apply f _ _ _).trans
+      ((congrArg _ (principalLocalizationMap_hom_apply A a b)).trans (hr b))
 
 end TauCeti.CommAlgCat

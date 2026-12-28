@@ -30,10 +30,11 @@ structure is stated through its unsuspended Stasheff identities rather than a sq
 coderivation of the bar construction: with curvature, the bar coderivation has a component on
 the empty word, so it lives on the coaugmented tensor coalgebra.
 
-A strict unit `e` of a curved `A∞` algebra is defined as in the uncurved case. When the curvature
-is a scalar multiple `λ e` of a strict unit, the two terms of the arity-one identity cancel and the
-unary operation squares to zero
-(`CurvedAInfinityAlgebra.StrictUnit.differential_differential_eq_zero_of_curvature_eq_smul`).
+A strict unit `e` of a curved `A∞` algebra is defined as in the uncurved case. It has degree zero,
+so in the `ℤ`-graded setting of this file a curvature of the form `λ e` is zero
+(`TauCeti.CurvedAInfinityAlgebra.curvature_eq_zero_of_mem_piece`). The weakly unobstructed objects
+of Floer theory, whose curvature is a nonzero multiple of the unit, need scalars of nonzero degree
+or degrees taken modulo two.
 
 ## Main definitions
 
@@ -54,8 +55,8 @@ unary operation squares to zero
   `m₁(m₁(a)) = m₂(a, m₀) - m₂(m₀, a)`.
 * `TauCeti.CurvedAInfinityAlgebra.stasheff_arity_two_of_m_three_eq_zero`: when `m₃` vanishes, the
   unary operation is a graded derivation of `m₂`.
-* `CurvedAInfinityAlgebra.StrictUnit.differential_differential_eq_zero_of_curvature_eq_smul`:
-  for curvature a scalar multiple of a strict unit, the unary operation squares to zero.
+* `TauCeti.CurvedAInfinityAlgebra.curvature_eq_zero_of_mem_piece`: a curvature lying in a degree
+  other than two, for instance a scalar multiple of a strict unit, is zero.
 
 ## References
 
@@ -119,6 +120,13 @@ theorem m_zero_eq_zero_iff : 𝒜.m 0 = 0 ↔ 𝒜.curvature = 0 :=
 /-- The curvature has degree two. -/
 theorem curvature_mem : 𝒜.curvature ∈ 𝒜.grading.piece 2 := by
   simpa using (𝒜.m_degree 0).map_mem (fun i ↦ i.elim0) ![] fun i ↦ i.elim0
+
+/-- A curvature which also lies in a degree other than two is zero. In particular a curvature
+`c • e` with `e` a strict unit is zero, because `e` has degree zero. -/
+theorem curvature_eq_zero_of_mem_piece {p : ℤ} (hp : p ≠ 2)
+    (h : 𝒜.curvature ∈ 𝒜.grading.piece p) : 𝒜.curvature = 0 :=
+  (Submodule.disjoint_def.mp (𝒜.grading.isInternal.submodule_iSupIndep.pairwiseDisjoint hp))
+    _ h 𝒜.curvature_mem
 
 /-- The unary operation, regarded as a linear map on the total module. -/
 def differential : A →ₗ[R] A :=
@@ -205,18 +213,6 @@ theorem eq (h : 𝒜.StrictUnit e) (h' : 𝒜.StrictUnit e') : e = e' := by
   calc
     e = 𝒜.m 2 ![e', e] := (h'.binary_left e).symm
     _ = e' := h.binary_right e'
-
-/-- **Scalar curvature.** If the curvature is a scalar multiple `c • e` of a strict unit, the two
-curvature terms of the arity-one identity cancel, and the unary operation squares to zero. -/
-theorem differential_differential_eq_zero_of_curvature_eq_smul (h : 𝒜.StrictUnit e) {c : R}
-    (hc : 𝒜.curvature = c • e) (x : A) : 𝒜.differential (𝒜.differential x) = 0 := by
-  have hr : 𝒜.m 2 ![x, c • e] = c • x := by
-    have hu (y : A) : Function.update ![x, e] 1 y = ![x, y] := by ext i; fin_cases i <;> rfl
-    rw [← hu (c • e), (𝒜.m 2).map_update_smul, hu, h.binary_right, RingHom.id_apply]
-  have hl : 𝒜.m 2 ![c • e, x] = c • x := by
-    have hu (y : A) : Function.update ![e, x] 0 y = ![y, x] := Fin.update_cons_zero ..
-    rw [← hu (c • e), (𝒜.m 2).map_update_smul, hu, h.binary_left, RingHom.id_apply]
-  rw [differential_differential, hc, hr, hl, sub_self]
 
 end StrictUnit
 

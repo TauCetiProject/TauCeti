@@ -321,6 +321,14 @@ theorem polyDerivOpKer_le_of_dvd (h : q ∣ p) : polyDerivOpKer q ≤ polyDerivO
   rw [mul_comm, polyDerivOp_mul hv.1, polyDerivOp_eq_zero_of_mem_polyDerivOpKer hv]
   simp
 
+/-- On the solutions of `p(D_t) v = 0`, the operator `q(D_t)` only depends on the remainder of `q`
+modulo `p`: `(q %ₘ p)(D_t) v = q(D_t) v`. -/
+theorem polyDerivOp_modByMonic_of_mem_polyDerivOpKer (hv : v ∈ polyDerivOpKer p) (q : ℂ[X]) :
+    polyDerivOp (q %ₘ p) v = polyDerivOp q v := by
+  conv_rhs => rw [← modByMonic_add_div q p]
+  rw [polyDerivOp_add, mul_comm, polyDerivOp_mul hv.1,
+    polyDerivOp_eq_zero_of_mem_polyDerivOpKer hv, polyDerivOp_zero_right, add_zero]
+
 /-- Derivatives of solutions are solutions. -/
 theorem deriv_mem_polyDerivOpKer (hv : v ∈ polyDerivOpKer p) : deriv v ∈ polyDerivOpKer p :=
   ⟨(contDiff_infty_iff_deriv.mp hv.1).2, fun t ↦ by

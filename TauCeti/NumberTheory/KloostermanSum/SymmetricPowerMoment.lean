@@ -63,6 +63,8 @@ The first three moments are explicit. As `h₀ = 1` the zeroth moment is `#Fˣ =
 * `TauCeti.symPowerKloostermanMoment_zero`, `TauCeti.symPowerKloostermanMoment_one`,
   `TauCeti.symPowerKloostermanMoment_two`: the moments `q - 1`, `-1` and `-1` for `k = 0, 1, 2`,
   the last two for `ψ ≠ 1`.
+* `TauCeti.symPowerKloostermanMomentAt_eq_sum`: for `m ≠ 0`, the moment over `𝔽_{p^m}` written
+  out through `ZMod.stdAddChar`, the trace to `ZMod p` and `p ^ m`.
 * `TauCeti.symPowerKloostermanMomentAt_zero`, `TauCeti.symPowerKloostermanMomentAt_one`,
   `TauCeti.symPowerKloostermanMomentAt_two`: the extension moments `p^m - 1`, `-1` and `-1`.
   The zeroth evaluation requires `m ≠ 0`; the first and second hold for every `m` because
@@ -211,6 +213,22 @@ field, with no additional choice of additive character. -/
 theorem symPowerKloostermanMomentAt_def (k m : ℕ) :
     symPowerKloostermanMomentAt p k m =
       symPowerKloostermanMoment (FiniteField.stdAddChar (GaloisField p m)) k := (rfl)
+
+/-- **The extension moment as an explicit sum.** For `m ≠ 0`, the moment over `𝔽_{p^m}` is
+`∑_{a ∈ 𝔽_{p^m}ˣ} h_k(-∑_{x ∈ 𝔽_{p^m}ˣ} e(Tr(x + a x⁻¹)), p^m)`, where `e = ZMod.stdAddChar` and
+`Tr` is the trace of `𝔽_{p^m}` to `ZMod p`: the moment `m₂ᵏ(p^m)` of Fresán, Sabbah and Yu
+written out from its definition. -/
+theorem symPowerKloostermanMomentAt_eq_sum {m : ℕ} (hm : m ≠ 0) (k : ℕ)
+    [Fintype (GaloisField p m)ˣ] :
+    symPowerKloostermanMomentAt p k m =
+      ∑ a : (GaloisField p m)ˣ, lucasU
+        (-∑ x : (GaloisField p m)ˣ, ZMod.stdAddChar
+          (Algebra.trace (ZMod p) (GaloisField p m) (x + a * (x : GaloisField p m)⁻¹)))
+        ((p : ℂ) ^ m) (k + 1) := by
+  rw [symPowerKloostermanMomentAt_def, symPowerKloostermanMoment_def, GaloisField.card p m hm,
+    Nat.cast_pow]
+  refine sum_congr rfl fun a _ ↦ ?_
+  simp [kloostermanSum_def, FiniteField.stdAddChar_apply (p := p)]
 
 /-- The zeroth symmetric-power moment counts the nonzero elements of `𝔽_{p^m}`. -/
 theorem symPowerKloostermanMomentAt_zero {m : ℕ} (hm : m ≠ 0) :

@@ -25,16 +25,17 @@ the subtype of net points without any measurability assumption on open sets.
   measure on the net whose pushforward has Lévy–Prokhorov edistance at most `ε` from the original
   measure, with no measurability assumption on open sets.
 
+* `TotallyBounded.exists_finite_forall_measure_le_thickening`: a finitely supported approximation of
+  a measure carried by a totally bounded set, compared on thickenings of arbitrary sets.
+
 ## Implementation notes
 
 The first construction uses a nearest-point map, obtained from
 `TauCeti.exists_measurable_edist_eq_infEDist`, which is built on Mathlib's
 `MeasureTheory.SimpleFunc.nearestPt`. The probability construction uses measurable hulls of the
-closed `ε`-balls `Metric.closedEBall` about the net points.
-
-The second Lévy–Prokhorov inequality of the corollary adapts the complement argument of Mathlib's
-`MeasureTheory.levyProkhorovEDist_le_of_forall_le`, with measurable hulls in place of measurable
-open sets.
+closed `ε`-balls `Metric.closedEBall` about the net points. Only one of the two Lévy–Prokhorov
+inequalities is checked, by
+`MeasureTheory.Measure.levyProkhorovEDist_le_of_forall_le_of_measure_univ_le`.
 
 ## References
 
@@ -80,6 +81,37 @@ theorem exists_measurable_edist_le_and_levyProkhorovEDist_map_le {s : Finset X} 
   simpa only [Measure.map_id] using
     Measure.levyProkhorovEDist_map_le_of_edist_le μ hTm.aemeasurable
       measurable_id.aemeasurable (.of_forall hcomm)
+
+/-- A measure `ν` carried by a totally bounded set `s` is approximated, for every
+`δ > 0`, by a measure `ρ` carried by a finite subset of `s`, of total mass at most that of `ν`, with
+`ν t ≤ ρ (thickening δ t)` for every set `t`. -/
+theorem _root_.TotallyBounded.exists_finite_forall_measure_le_thickening {X : Type*}
+    [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSingletonClass X]
+    {ν : Measure X} {s : Set X} (hb : TotallyBounded s) (hν : ν sᶜ = 0) {δ : ℝ}
+    (hδ : 0 < δ) :
+    ∃ (F : Set X) (ρ : Measure X), F.Finite ∧ F ⊆ s ∧ ρ Fᶜ = 0 ∧ ρ Set.univ ≤ ν Set.univ ∧
+      ∀ t, ν t ≤ ρ (Metric.thickening δ t) := by
+  -- Replace `s` by a measurable subset of full measure.
+  have hts : (toMeasurable ν sᶜ)ᶜ ⊆ s := Set.compl_subset_comm.1 (subset_toMeasurable ν sᶜ)
+  have hνt : ν (toMeasurable ν sᶜ)ᶜᶜ = 0 := by rwa [compl_compl, measure_toMeasurable]
+  obtain ⟨n, c, P, hc, hPm, hPs, hPd, hPU⟩ :=
+    (hb.subset hts).exists_measurable_partition_ball (measurableSet_toMeasurable ν sᶜ).compl hδ
+  refine ⟨Set.range c, ∑ i, ν (P i) • Measure.dirac (c i), Set.finite_range c,
+    Set.range_subset_iff.2 fun i ↦ hts (hc i), ?_, ?_, fun t ↦ ?_⟩
+  · simp [(Set.finite_range c).measurableSet]
+  · simp only [sum_apply, smul_apply, measure_univ, smul_eq_mul, mul_one]
+    rw [← tsum_fintype (L := .unconditional _), ← measure_iUnion hPd hPm]
+    exact measure_mono (Set.subset_univ _)
+  · calc ν t = ν (⋃ i, t ∩ P i) := by rw [← Set.inter_iUnion, hPU, measure_inter_conull hνt]
+      _ ≤ ∑ i, ν (t ∩ P i) := measure_iUnion_fintype_le ν _
+      _ ≤ ∑ i, (ν (P i) • Measure.dirac (c i)) (Metric.thickening δ t) := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        rcases (t ∩ P i).eq_empty_or_nonempty with h | ⟨y, hyt, hyP⟩
+        · simp [h]
+        have hci : c i ∈ Metric.thickening δ t :=
+          Metric.mem_thickening_iff.2 ⟨y, hyt, by simpa [dist_comm] using (hPs i hyP).2⟩
+        simpa [hci] using measure_mono (μ := ν) (Set.inter_subset_right (s := t) (t := P i))
+      _ = _ := by simp
 
 end TauCeti
 
@@ -131,21 +163,8 @@ theorem exists_probabilityMeasure_levyProkhorovEDist_map_le
     simpa only [q, Function.comp_apply, Equiv.apply_symm_apply] using hac x
   refine ⟨(μ.map q).toProbabilityMeasure, ?_⟩
   rw [Measure.coe_toProbabilityMeasure, Measure.map_map measurable_subtypeVal hqm]
-  apply MeasureTheory.levyProkhorovEDist_le_of_forall _ _ ε
-  intro r A hεr hr hA
-  refine ⟨le_add_right (map_apply_le_thickening_of_net μ hqm hq hεr hr hA), ?_⟩
-  let ρ := μ.map (((↑) : s → X) ∘ q)
-  let C := toMeasurable ρ (Metric.thickening r.toReal A)
-  have hCm : MeasurableSet C := measurableSet_toMeasurable _ _
-  have hρC : ρ Cᶜ ≤ μ Aᶜ := by
-    refine (map_apply_le_thickening_of_net μ hqm hq hεr hr hCm.compl).trans ?_
-    apply measure_mono
-    exact (Metric.thickening_subset_of_subset r.toReal
-      (Set.compl_subset_compl.2 (subset_toMeasurable ρ _))).trans
-      (Metric.thickening_compl_thickening_self_subset_compl _ _)
-  have hμρ : μ A ≤ ρ C := by
-    simpa only [← prob_compl_eq_one_sub (μ := ρ) hCm.compl, compl_compl] using
-      prob_compl_le_one_sub_of_le_prob hρC hA.compl
-  exact le_add_right (hμρ.trans_eq (measure_toMeasurable _))
+  exact levyProkhorovEDist_le_of_forall_le_of_measure_univ_le _ μ
+    (map_apply (measurable_subtypeVal.comp hqm) .univ).ge ε
+    fun r A hεr hr hA ↦ le_add_right (map_apply_le_thickening_of_net μ hqm hq hεr hr hA)
 
 end MeasureTheory.Measure

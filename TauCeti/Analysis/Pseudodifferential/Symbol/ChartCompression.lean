@@ -29,9 +29,10 @@ the chart. This file shows:
   Schwartz input `u`, the quantization of this symbol is exactly the chart compression of `D`
   applied to `u`, componentwise for vector-valued `u` and through the real and imaginary parts for
   complex-valued `u`. There is no smoothing remainder.
-* `hasCompactSpatialSupport_toSymbol_ofDifferentialOperator_chartCompression` (in the namespace
-  `TauCeti.ClassicalSymbol`): the symbol vanishes at positions outside the support of `φ`, so it
-  has compact spatial support, and hence its estimates are uniform in the position
+* `coefficient_toSymbol_ofDifferentialOperator_chartCompression_eq_zero` and
+  `hasCompactSpatialSupport_toSymbol_ofDifferentialOperator_chartCompression` (in the namespace
+  `TauCeti.ClassicalSymbol`): the symbol vanishes at positions at which `φ` vanishes, so it has
+  compact spatial support, and hence its estimates are uniform in the position
   (`TauCeti.Symbol.HasCompactSpatialSupport.isUniform`).
 * `TauCeti.ClassicalSymbol.coefficient_principal_ofDifferentialOperator_chartCompression`: at a
   point `x` of the chart target and a nonzero frequency `ξ`, its principal symbol is
@@ -53,8 +54,9 @@ operators, and their matrix has the matrix-valued classical symbol
 
 * `map_quantizeSchwartzValue_ofDifferentialOperatorMatrix_sectionChartCompression`: on Schwartz
   input, its quantization is exactly the chart compression of `P`;
-* `hasCompactSpatialSupport_toSymbol_ofDifferentialOperatorMatrix_sectionChartCompression`: the
-  symbol vanishes at positions outside the support of `φ`;
+* `coefficient_toSymbol_ofDifferentialOperatorMatrix_sectionChartCompression_eq_zero` and
+  `hasCompactSpatialSupport_toSymbol_ofDifferentialOperatorMatrix_sectionChartCompression`: the
+  symbol vanishes at positions at which `φ` vanishes, so it has compact spatial support;
 * `coefficient_principal_ofDifferentialOperatorMatrix_sectionChartCompression`: at a point `x` of
   the chart target and a nonzero frequency `ξ`, the entries of its principal symbol are
   `i ^ m φ(x) ψ(x)` times those of the geometric principal symbol `σ(P)` of `P`
@@ -120,14 +122,24 @@ theorem quantizeSchwartzValue_ofDifferentialOperator_chartCompression
   · simpa using map_quantizeSchwartzValue_ofDifferentialOperator_chartCompression he φ ψ D
       Complex.imCLM u x
 
-/-- The classical symbol of the chart compression of `D` vanishes at the positions outside the
-support of the cutoff `φ`, so it has compact spatial support. -/
+/-- The classical symbol of the chart compression of `D` vanishes at the positions at which the
+cutoff `φ` vanishes. -/
+theorem coefficient_toSymbol_ofDifferentialOperator_chartCompression_eq_zero
+    {x : CoordinateSpace n} (hx : φ x = 0) (ξ : CoordinateSpace n) :
+    (ofDifferentialOperator V
+      (e.chartCompressionDifferentialOperators he φ ψ m D)).toSymbol.coefficient (x, ξ) = 0 :=
+  coefficient_toSymbol_ofDifferentialOperator_eq_zero _ (fun f ↦ by
+    rw [e.chartCompressionDifferentialOperators_apply, hx, zero_mul]) ξ
+
+/-- The classical symbol of the chart compression of `D` has compact spatial support: it vanishes at
+the positions outside the support of the cutoff `φ`
+(`TauCeti.ClassicalSymbol.coefficient_toSymbol_ofDifferentialOperator_chartCompression_eq_zero`). -/
 theorem hasCompactSpatialSupport_toSymbol_ofDifferentialOperator_chartCompression :
     (ofDifferentialOperator V
       (e.chartCompressionDifferentialOperators he φ ψ m D)).toSymbol.HasCompactSpatialSupport :=
-  hasCompactSpatialSupport_toSymbol_ofDifferentialOperator _ φ.hasCompactSupport fun x hx f ↦
-    (e.chartCompressionDifferentialOperators_apply he φ ψ D f x).trans <| by
-      rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]
+  Symbol.hasCompactSpatialSupport_iff.2 ⟨_, φ.hasCompactSupport, fun _ hx ↦
+    coefficient_toSymbol_ofDifferentialOperator_chartCompression_eq_zero he φ ψ D
+      (image_eq_zero_of_notMem_tsupport hx)⟩
 
 /-- **The principal symbol of a differential operator in a chart.** At a point `x` of the chart
 target and a nonzero frequency `ξ`, the principal symbol of the classical symbol of the chart
@@ -191,17 +203,28 @@ theorem map_quantizeSchwartzValue_ofDifferentialOperatorMatrix_sectionChartCompr
   exact Finset.sum_congr rfl fun j _ ↦
     e.sectionChartCompressionDifferentialOperators_apply he t₁ h₁ t₂ h₂ φ ψ _ _ P _ x
 
-/-- The classical symbol of the matrix of compressions of `P` vanishes at positions outside the
-support of the cutoff `φ`, so it has compact spatial support. -/
+/-- The classical symbol of the matrix of compressions of `P` vanishes at the positions at which the
+cutoff `φ` vanishes. -/
+theorem coefficient_toSymbol_ofDifferentialOperatorMatrix_sectionChartCompression_eq_zero
+    (ℓ : κ → F₂ →L[ℝ] ℝ) (v : ι → F₁) {x : CoordinateSpace n} (hx : φ x = 0)
+    (ξ : CoordinateSpace n) :
+    (ofDifferentialOperatorMatrix fun i j ↦
+      e.sectionChartCompressionDifferentialOperators he t₁ h₁ t₂ h₂ φ ψ (ℓ i) (v j) m P
+      ).toSymbol.coefficient (x, ξ) = 0 :=
+  coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_zero _ (fun i j f ↦ by
+    rw [e.sectionChartCompressionDifferentialOperators_apply, hx, zero_mul]) ξ
+
+/-- The classical symbol of the matrix of compressions of `P` has compact spatial support: it
+vanishes at the positions outside the support of the cutoff `φ`, by
+`coefficient_toSymbol_ofDifferentialOperatorMatrix_sectionChartCompression_eq_zero`. -/
 theorem hasCompactSpatialSupport_toSymbol_ofDifferentialOperatorMatrix_sectionChartCompression
     (ℓ : κ → F₂ →L[ℝ] ℝ) (v : ι → F₁) :
     (ofDifferentialOperatorMatrix fun i j ↦
       e.sectionChartCompressionDifferentialOperators he t₁ h₁ t₂ h₂ φ ψ (ℓ i) (v j) m P
       ).toSymbol.HasCompactSpatialSupport :=
-  hasCompactSpatialSupport_toSymbol_ofDifferentialOperatorMatrix _ φ.hasCompactSupport
-    fun x hx i j f ↦
-      (e.sectionChartCompressionDifferentialOperators_apply he t₁ h₁ t₂ h₂ φ ψ _ _ P f x).trans <|
-        by rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]
+  Symbol.hasCompactSpatialSupport_iff.2 ⟨_, φ.hasCompactSupport, fun _ hx ↦
+    coefficient_toSymbol_ofDifferentialOperatorMatrix_sectionChartCompression_eq_zero he φ ψ t₁ h₁
+      t₂ h₂ P ℓ v (image_eq_zero_of_notMem_tsupport hx)⟩
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F₁]
 

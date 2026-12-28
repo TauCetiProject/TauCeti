@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Strings
-import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.RingTheory.GradedAlgebra.Basic
@@ -77,7 +76,7 @@ private theorem serreForm_eq_zero_of_degree_ne (hq : IsGenericQuantumParameter q
   have hn : φ ν ≠ φ μ := hq.pow_injective.ne hj
   have heigen {κ : I →₀ ℕ} {a : H} (ha : a ∈ G κ) : a ∈ s.eigenspace (φ κ) :=
     Module.End.mem_eigenspace_iff.mpr (GradedAlgebra.rescale_of_mem _ _ ha)
-  exact hs.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hn).isUnit
+  exact hs.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero (sub_ne_zero.mpr hn))
     (Module.End.eigenspace_le_genEigenspace (k := 1) zero_lt_one (heigen hx))
     (Module.End.eigenspace_le_genEigenspace (k := 1) zero_lt_one (heigen hy))
 
@@ -159,12 +158,9 @@ private theorem weight_nonpos_of_skew_eq_zero {i : I}
     (hL : halfSerreRemove D q hfac i x = 0) (hR : halfSerreRemoveRight D q hfac i x = 0) :
     Finsupp.weight (D.cartan i) ν ≤ 0 := by
   classical
-  have hgeom (n : ℕ) : ∑ m ∈ Finset.range (n + 1), cartanBraiding D q i i ^ m ≠ 0 := by
-    rw [cartanBraiding_self]
-    exact fun h => (ht.pow (by decide : 0 < 2)).pow_ne_one n.succ_pos
-      (pow_eq_one_of_geom_sum_eq_zero h)
   have hc : x ∈ halfSerreStringSubalgebra D q i := by
-    rw [← Subalgebra.mem_toSubmodule, toSubmodule_halfSerreStringSubalgebra hfac i hgeom]
+    rw [← Subalgebra.mem_toSubmodule, toSubmodule_halfSerreStringSubalgebra hfac i
+      (geom_sum_cartanBraiding_self_ne_zero ht)]
     exact LinearMap.mem_ker.mpr hR
   obtain ⟨n, hn'⟩ := exists_halfSerreAd_iterate_eq_zero (hfac i) hc
   have hz : ∃ n, (halfSerreAd D q i)^[n] x = 0 := ⟨n, hn' 0⟩

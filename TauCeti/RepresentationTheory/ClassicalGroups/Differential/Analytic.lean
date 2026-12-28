@@ -24,6 +24,9 @@ coordinate-algebra comodule. The comparison uses the native open-submanifold cha
 
 * `TauCeti.IsRationalRep.mvfderiv_dual_apply_one`: the comparison for matrix coefficients,
   without a norm on the representation space.
+* `TauCeti.IsRationalRep.exists_forall_eq_and_contDiffAt_and_fderiv_eq`: a matrix coefficient is the
+  restriction of a function on the matrices that is analytic at invertible matrices, with derivative
+  at `1` the matrix coefficient of the algebraic differential.
 * `TauCeti.IsRationalRep.mvfderiv_apply_one`: the comparison for the orbit of each vector.
 * `TauCeti.IsRationalRep.mvfderiv_toContinuousLinearMap_one`: the operator-valued comparison.
 * `TauCeti.IsRationalRep.exists_linearEquiv_mvfderiv_glIrreducible`: the actual analytic
@@ -168,6 +171,33 @@ theorem mvfderiv_dual_apply_one (hρ : IsRationalRep ρ) (φ : Module.Dual ℂ W
       rw [analyticTangent_eq]
       exact congrArg (fun L : Module.End ℂ W => φ (L w))
         (hρ.differential_apply (v : Matrix (Fin n) (Fin n) ℂ)).symm
+
+/-- A matrix coefficient `g ↦ φ (ρ g w)` of a rational representation is the restriction of a
+function on the space of matrices that is analytic at every invertible matrix, and whose derivative
+at `1` is `X ↦ φ (dρ X w)`. -/
+theorem exists_forall_eq_and_contDiffAt_and_fderiv_eq (hρ : IsRationalRep ρ) (φ : Module.Dual ℂ W)
+    (w : W) :
+    ∃ F : Matrix (Fin n) (Fin n) ℂ → ℂ, (∀ g : GL (Fin n) ℂ, F g = φ (ρ g w)) ∧
+      (∀ g : GL (Fin n) ℂ, ContDiffAt ℂ ω F g) ∧
+      ∀ X, fderiv ℂ F 1 X = φ (hρ.differential X w) := by
+  have he : Topology.IsOpenEmbedding (Units.val : GL (Fin n) ℂ → Matrix (Fin n) (Fin n) ℂ) :=
+    Units.isOpenEmbedding_val
+  let F : Matrix (Fin n) (Fin n) ℂ → ℂ := fun A ↦
+    φ (ρ ((he.toOpenPartialHomeomorph Units.val).symm A) w)
+  have hF (g : GL (Fin n) ℂ) : F g = φ (ρ g w) := by
+    simp only [F]
+    rw [he.toOpenPartialHomeomorph_left_inv]
+  have hFd (g : GL (Fin n) ℂ) : ContDiffAt ℂ ω F g :=
+    (contMDiffOn_iff_contDiffOn.1 ((hρ.contMDiff_dual_apply φ w).comp_contMDiffOn
+      (contMDiffOn_isOpenEmbedding_symm he))).contDiffAt (he.isOpen_range.mem_nhds ⟨g, rfl⟩)
+  refine ⟨F, hF, hFd, fun X ↦ ?_⟩
+  have h1 : HasFDerivAt F (fderiv ℂ F 1) ((1 : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) :=
+    ((hFd 1).differentiableAt (by simp)).hasFDerivAt
+  have h2 := h1.hasMFDerivAt.comp (1 : GL (Fin n) ℂ) (Units.hasMFDerivAt_val 1)
+  have hcomp : F ∘ Units.val = fun g : GL (Fin n) ℂ ↦ φ (ρ g w) := funext hF
+  rw [hcomp] at h2
+  rw [← hρ.mvfderiv_dual_apply_one φ w X]
+  exact (DFunLike.congr_fun h2.mfderiv X).symm
 
 section Normed
 

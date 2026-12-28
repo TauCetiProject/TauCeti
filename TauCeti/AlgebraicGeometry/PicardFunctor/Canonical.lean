@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Differentials
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Period
 
 /-!
@@ -19,9 +20,9 @@ hence defined over `k`, and it has degree `2g - 2`
 component `Pic^{2g-2}_{X/k}` of the relative Picard fppf sheaf. Two consequences:
 
 * the period of `X` divides `2g - 2` (`curvePeriod_dvd_two_mul_genus_sub_two`);
-* when `Pic^{2g-2}_{X/k}` is representable, `Ω_{X/k}` gives a canonical `k`-point of the
-  representing scheme `picardComponent (X ↘ Spec k) (2g - 2)`
-  (`picardComponentCanonicalPoint`), the point representing the class of `Ω_{X/k}`.
+* the scheme `picardComponent (X ↘ Spec k) (2g - 2)` representing `Pic^{2g-2}_{X/k}` has a
+  canonical `k`-point (`picardComponentCanonicalPoint`), the point representing the class of
+  `Ω_{X/k}`.
 
 ## Main declarations
 
@@ -78,12 +79,10 @@ theorem curvePeriod_dvd_two_mul_genus_sub_two :
     curvePeriod_dvd_eulerDegree (k := k)
       (LineBundleClass.mk (InvertibleSheaf.relativeDifferentials k X))
 
-variable [HasPicardComponent (X ↘ Spec (.of k)) (2 * X.genus k - 2)]
-
 /-- **The canonical point of `Pic^{2g-2}_{X/k}`.** For a smooth proper geometrically connected
-curve `X` of genus `g` over `k` whose degree-`(2g - 2)` Picard component is representable, the
-`k`-point of `picardComponent (X ↘ Spec k) (2g - 2)` representing the class of the sheaf of
-differentials `Ω_{X/k}`. It exists without a rational point on `X`. -/
+curve `X` of genus `g` over `k`, the `k`-point of `picardComponent (X ↘ Spec k) (2g - 2)`
+representing the class of the sheaf of differentials `Ω_{X/k}`. It exists without a rational point
+on `X`. -/
 def picardComponentCanonicalPoint :
     Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) (2 * X.genus k - 2) :=
   (picardComponentRepresentableBy _ _).homEquiv.symm ⟨_,

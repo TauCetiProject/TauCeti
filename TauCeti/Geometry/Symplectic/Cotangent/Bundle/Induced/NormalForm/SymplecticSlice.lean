@@ -212,6 +212,23 @@ theorem sliceComplementProjection_modelSubmoduleEquiv
   Subtype.ext ((sliceComplementProjection_apply_of_mem h𝔪 h𝔪' h𝔮
     (modelSubmoduleEquiv 𝔪.toSubmodule m).property).trans (coe_modelSubmoduleEquiv_apply _ m))
 
+/-- A linear form on `𝔤` which vanishes on `𝔤_p` and on `𝔮` factors through the projection `P`:
+`η (P ξ) = η ξ`. -/
+theorem apply_modelSubmoduleEquiv_sliceComplementProjection {η : Dual ℝ (GroupLieAlgebra I G)}
+    (hη : ∀ ξ ∈ (InfinitesimalAction.fundamental I G IM M).isotropy p, η ξ = 0)
+    (hη𝔮 : ∀ ξ ∈ 𝔮.toSubmodule, η ξ = 0) (ξ : GroupLieAlgebra I G) :
+    η (modelSubmoduleEquiv 𝔪.toSubmodule (sliceComplementProjection h𝔪 h𝔪' h𝔮 ξ)) = η ξ := by
+  have hmem : ξ - modelSubmoduleEquiv 𝔪.toSubmodule (sliceComplementProjection h𝔪 h𝔪' h𝔮 ξ) ∈
+      ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔ 𝔮.toSubmodule :=
+    (sliceComplementProjection_apply_eq_zero_iff h𝔪 h𝔪' h𝔮).1 <|
+      -- The subtraction of `𝔤` is that of its model space `E`, on which `P` is defined; the two
+      -- agree only definitionally, so `map_sub` is applied by `.trans` rather than by `rw`.
+      (map_sub (sliceComplementProjection h𝔪 h𝔪' h𝔮) ξ _).trans <|
+        sub_eq_zero.2 (sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮 _).symm
+  have hle : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔
+      𝔮.toSubmodule ≤ LinearMap.ker η := sup_le hη hη𝔮
+  exact (sub_eq_zero.1 ((map_sub η _ _).symm.trans (hle hmem))).symm
+
 omit h𝔪 h𝔮 in
 /-- `𝔪` lies in the coadjoint stabilizer of `μ(p)`: `μ(p) ⁅m, ζ⁆ = 0` for every vector `m` of
 `modelSubmodule 𝔪`, read in `𝔤`. -/

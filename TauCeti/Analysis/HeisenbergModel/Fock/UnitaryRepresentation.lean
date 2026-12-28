@@ -231,7 +231,7 @@ theorem bargmannWeilRep_bargmannUnitary (u : unitaryGroup ε)
     (bargmannWeilRep ε u : bargmannSpace ι →L[ℂ] bargmannSpace ι) (bargmannUnitary ε f) =
       bargmannUnitary ε
         ((ReproducingModel.hilbertWeilRep (multiplier ε) cocycle_multiplier u : _ →L[ℂ] _) f) := by
-  refine ReproducingModel.denseRange_toHilbertCompletion.induction_on f
+  refine ContinuousLinearMap.denseRange_toHilbertCompletion.induction_on f
     (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
   simp
 

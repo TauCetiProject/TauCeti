@@ -263,6 +263,16 @@ theorem leftInvariantDerivationEquivGroupLieAlgebra_symm_apply
   rw [LeftInvariantDerivation.evalAt_one_tangentToLeftInvariantDerivation,
     pointDerivationEquivTangentSpace_tangentToPointDerivation]
 
+/-- The left-invariant derivation built from the value of `D` at the identity is `D`. -/
+@[simp]
+theorem tangentToLeftInvariantDerivation_pointDerivationEquivTangentSpace_evalAt_one
+    [FiniteDimensional ℝ E] [ContMDiffMul I ∞ G] [T2Space G]
+    (h₁ : I.IsInteriorPoint (1 : G)) (D : LeftInvariantDerivation I G) :
+    tangentToLeftInvariantDerivation
+      (pointDerivationEquivTangentSpace 1 h₁ (LeftInvariantDerivation.evalAt 1 D)) = D := by
+  rw [← leftInvariantDerivationEquivGroupLieAlgebra_apply,
+    ← leftInvariantDerivationEquivGroupLieAlgebra_symm_apply h₁, LinearEquiv.symm_apply_apply]
+
 /-- Evaluation at the identity identifies left-invariant derivations isometrically with the
 manifold model vector space. -/
 noncomputable def leftInvariantDerivationLinearIsometryEquivModelVectorSpace

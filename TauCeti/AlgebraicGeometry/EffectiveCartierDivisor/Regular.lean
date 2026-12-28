@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.RegularImmersion
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk.Regular
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
@@ -23,7 +24,8 @@ If an effective Cartier divisor on a locally Noetherian scheme has regular local
 then the ambient local rings at points of the divisor are regular. No regularity is required
 away from the divisor. A regular effective Cartier divisor has stalk order one everywhere
 on its support. This supplies the local regularity condition needed to extend covers
-across a regular divisor.
+across a regular divisor. The order-one statement is derived from the general one for closed
+immersions, `AlgebraicGeometry.Scheme.Hom.stalkOrder_ker_apply_eq_one_of_isRegularLocalRing`.
 
 On an affine chart with equation `a`, the divisor has coordinate ring `A/(a)`. Regularity of
 the divisor makes this quotient regular, and regularity lifts at primes containing `a`
@@ -94,6 +96,7 @@ theorem IsEffectiveCartier.isRegularLocalRing_stalk_of_mem_support
   exact .of_ringEquiv (IsLocalization.algEquiv P.primeCompl
     (Localization.AtPrime P) (X.presheaf.stalk x)).toRingEquiv
 
+omit [IsLocallyNoetherian X] in
 /-- An effective Cartier divisor has order one at the image of a point where its local ring
 is regular. -/
 @[simp]
@@ -101,28 +104,13 @@ theorem IsEffectiveCartier.stalkOrder_subschemeι_eq_one_of_isRegularLocalRing
     (hI : I.IsEffectiveCartier) (z : I.subscheme)
     [IsRegularLocalRing (I.subscheme.presheaf.stalk z)] :
     I.stalkOrder (I.subschemeι z) = 1 := by
-  have hx : I.subschemeι z ∈ I.support := I.range_subschemeι.le (Set.mem_range_self z)
-  have : IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸
-      I.stalkIdeal (I.subschemeι z)) :=
-    .of_ringEquiv (I.stalkQuotientStalkIdealEquiv z).symm
-  obtain ⟨a, ha, heq⟩ := hI.exists_stalkIdeal_eq_span_singleton (I.subschemeι z)
-  have : IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸ Ideal.span {a}) :=
-    heq ▸ ‹IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸ _)›
-  have ham : a ∈ IsLocalRing.maximalIdeal (X.presheaf.stalk (I.subschemeι z)) :=
-    IsLocalRing.le_maximalIdeal ((I.mem_support_iff_stalkIdeal_ne_top _).mp hx)
-      (heq ▸ Ideal.mem_span_singleton_self a)
-  have := TauCeti.IsRegularLocalRing.of_quotient_nonZeroDivisor _ ham
-    (isLeftRegular_iff_isRegular.mp ha.isLeftRegular).mem_nonZeroDivisors
-  have hne : I.stalkIdeal (I.subschemeι z) ≠ ⊥ := by
-    rw [heq, ne_eq, Ideal.span_singleton_eq_bot]
-    exact ha.isLeftRegular.ne_zero
-  obtain ⟨b, hb, hb₂⟩ :=
-    (I.stalkIdeal (I.subschemeι z)).exists_mem_notMem_maximalIdeal_sq_of_quotient hne
-  have hlt : I.stalkOrder (I.subschemeι z) < 2 :=
-    lt_of_not_ge fun h ↦ hb₂ (((I.natCast_le_stalkOrder_iff _ 2).mp h) hb)
-  have hle := (I.one_le_stalkOrder_iff _).mpr hx
-  exact le_antisymm (Order.le_of_lt_add_one hlt) hle
+  obtain ⟨a, -, ha⟩ := hI.exists_stalkIdeal_eq_span_singleton (I.subschemeι z)
+  simpa only [ker_subschemeι] using
+    I.subschemeι.stalkOrder_ker_apply_eq_one_of_isRegularLocalRing z
+      (by rw [ker_subschemeι, ha]; exact Submodule.fg_span_singleton a)
+      (by simpa only [ker_subschemeι] using hI.stalkIdeal_ne_bot (I.subschemeι z))
 
+omit [IsLocallyNoetherian X] in
 /-- A regular effective Cartier divisor has order one at every point of its support. -/
 @[simp]
 theorem IsEffectiveCartier.stalkOrder_eq_one_of_isRegular (hI : I.IsEffectiveCartier)

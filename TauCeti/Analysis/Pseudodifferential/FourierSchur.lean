@@ -415,7 +415,7 @@ private theorem norm_iteratedFDeriv_smul_le_of_norm_mixedDeriv_le {ψ : Coordina
       ‖iteratedFDeriv ℝ k (fun y ↦ g (y, ξ)) x‖ ≤ (n + 1) ^ l * A := by
     have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0 (Nat.zero_le l) Fin.elim0)
     refine (norm_iteratedFDeriv_le_sum_coordinateDeriv
-      (hgξ.of_le (by exact_mod_cast le_top)) x).trans ?_
+      (hgξ.of_le (by exact_mod_cast le_top)).contDiffAt).trans ?_
     refine (Finset.sum_le_sum (g := fun _ ↦ A) fun w _ ↦ ?_).trans ?_
     · simpa only [mixedDeriv_def, coordinateDeriv_nil] using hA k hk w
     · simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,

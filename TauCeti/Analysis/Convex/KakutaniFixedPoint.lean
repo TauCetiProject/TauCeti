@@ -105,7 +105,7 @@ theorem kakutani_fixedPoint (hK : IsCompact K) (hconv : Convex ℝ K) (hne : K.N
   -- The correspondence `φ` cut down to `K` has the closed graph `hgraph` and values in the compact
   -- set `K`, so it is upper hemicontinuous at `z`.
   have huhc : UpperHemicontinuousAt (fun x ↦ {y | x ∈ K ∧ y ∈ φ x}) z :=
-    upperHemicontinuousAt_of_isClosed_graph hgraph hK (.of_forall fun x y hy ↦ hφK x hy.1 hy.2)
+    upperHemicontinuousAt_of_isClosed_graph hgraph hK (.of_forall fun x y hy ↦ hφK x hy.1.1 hy.1.2)
   rw [← hcl.closure_eq, Metric.mem_closure_iff]
   intro δ hδ
   obtain ⟨η, hη, hηG⟩ := Metric.eventually_nhds_iff.1 <| huhc.forall_isOpen _ isOpen_thickening

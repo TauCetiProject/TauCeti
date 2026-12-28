@@ -189,25 +189,26 @@ theorem mem_cyclicDistanceCutTimes {L : ℝ≥0} {δ : Fin (m + 1) → ℝ} {τ 
       ∀ i : Fin m, (τ i.succ : ℝ) - τ i.castSucc ≤ δ i.succ :=
   Iff.rfl
 
-/-- **Sample times for a distance cut are stable under convex combinations.** For times `a` and `b`
-for the distance cut with cut-offs `δ` and `s ∈ [0, 1]`, so are the times `(1 - s) a + s b`. -/
-theorem combo_mem_cyclicDistanceCutTimes {L : ℝ≥0} {δ : Fin (m + 1) → ℝ}
+/-- **Convex combinations of sample times for distance cuts.** For times `a` for the distance cut
+with cut-offs `δ`, times `b` for the one with cut-offs `δ'`, and `s ∈ [0, 1]`, the times
+`(1 - s) a + s b` are times for the distance cut with cut-offs `(1 - s) δ + s δ'`. -/
+theorem combo_mem_cyclicDistanceCutTimes {L : ℝ≥0} {δ δ' : Fin (m + 1) → ℝ}
     {a b : Fin (m + 1) → ℝ≥0} (ha : a ∈ cyclicDistanceCutTimes L δ)
-    (hb : b ∈ cyclicDistanceCutTimes L δ) (s : unitInterval) :
+    (hb : b ∈ cyclicDistanceCutTimes L δ') (s : unitInterval) :
     (fun i ↦ unitInterval.toNNReal (unitInterval.symm s) * a i + unitInterval.toNNReal s * b i) ∈
-      cyclicDistanceCutTimes L δ := by
+      cyclicDistanceCutTimes L (fun i ↦ (1 - s) * δ i + s * δ' i) := by
   obtain ⟨ha, haL, ha₀, ha'⟩ := ha
   obtain ⟨hb, hbL, hb₀, hb'⟩ := hb
-  -- A convex combination of two numbers below `c` is below `c`.
-  have hcombo : ∀ {x y c : ℝ}, x ≤ c → y ≤ c → (1 - s) * x + s * y ≤ c := fun hx hy ↦ by
-    nlinarith [mul_le_mul_of_nonneg_left hx (sub_nonneg.2 s.property.2),
-      mul_le_mul_of_nonneg_left hy s.property.1]
+  have hcombo : ∀ {x y c d : ℝ}, x ≤ c → y ≤ d → (1 - s) * x + s * y ≤ (1 - s) * c + s * d :=
+    fun hx hy ↦ add_le_add (mul_le_mul_of_nonneg_left hx (sub_nonneg.2 s.property.2))
+      (mul_le_mul_of_nonneg_left hy s.property.1)
   have hcoe : ∀ i, ((unitInterval.toNNReal (unitInterval.symm s) * a i +
       unitInterval.toNNReal s * b i : ℝ≥0) : ℝ) = (1 - s) * a i + s * b i := fun i ↦ by
     simp
   refine ⟨(ha.const_mul zero_le).add (hb.const_mul zero_le), ?_, ?_, fun i ↦ ?_⟩
   · rw [← NNReal.coe_le_coe, hcoe]
-    exact hcombo (NNReal.coe_le_coe.2 haL) (NNReal.coe_le_coe.2 hbL)
+    refine (hcombo (NNReal.coe_le_coe.2 haL) (NNReal.coe_le_coe.2 hbL)).trans_eq ?_
+    ring
   · rw [hcoe, hcoe]
     convert hcombo ha₀ hb₀ using 1
     ring

@@ -13,6 +13,7 @@ import Mathlib.Algebra.FiveLemma
 import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -73,6 +74,8 @@ the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equ
 ## Main results
 
 * `LinearMap.liftBaseChange_injective_of_isBaseChange`: injectivity of `S ⊗[R] M₁ → N₁`.
+* `AlgHom.rTensor_toLinearMap_injective`: an injective algebra homomorphism `A → B` induces an
+  injection `A ⊗[R] V → B ⊗[R] V` if `A ⊗[R] V` is flat over `A`.
 * `LinearMap.injective_liftBaseChange_snd_ker_coprod`: injectivity of the comparison from
   compatible pairs to the second factor.
 * `LinearMap.surjective_liftBaseChange_snd_ker_coprod`: surjectivity of that comparison.
@@ -84,6 +87,8 @@ the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equ
   injective right base-change map.
 * `IsBaseChange.of_left_exact_of_surjective`: the variant for an arbitrary `R`-algebra `S`, when
   the top row is short exact with flat right term.
+* `IsBaseChange.injective_of_exact_of_flat`: an injection with flat cokernel stays injective after
+  base change to an arbitrary `R`-algebra `S`.
 * `IsBaseChange.exists_surjective_ker_equiv`: the base change of a surjection `Aᵏ → M` onto an
   `R`-flat module is a surjection `Bᵏ → N` whose kernel is the base change of the original kernel.
 * `IsBaseChange.span_image_inf_of_flat`: along a flat ring map, spans of images under a base change
@@ -175,7 +180,38 @@ theorem IsBaseChange.of_left_exact_of_surjective [Module.Flat R M₃]
   IsBaseChange.of_left_exact_of_lTensor S comm₁ comm₂ isb₂ inj₃ (lTensor_exact S exact₁ surj₁)
     (LinearMap.lTensor_injective_of_exact_of_flat g surj₁ f inj₁ exact₁ S) exact₂ inj₂
 
+/-- **An injection with flat cokernel stays injective after base change.** Let `S` be any
+`R`-algebra and let `0 → M₁ → M₂ → M₃ → 0` be a short exact sequence of `R`-modules with `M₃`
+flat. If `h₁ : M₁ → N₁` and `h₂ : M₂ → N₂` are base changes and the `S`-linear map
+`f' : N₁ → N₂` extends `f : M₁ → M₂`, then `f'` is injective. -/
+theorem IsBaseChange.injective_of_exact_of_flat [Module.Flat R M₃]
+    (comm : h₂.comp f = (f'.restrictScalars R).comp h₁) (isb₁ : IsBaseChange S h₁)
+    (isb₂ : IsBaseChange S h₂) (exact : Function.Exact f g) (inj : Function.Injective f)
+    (surj : Function.Surjective g) : Function.Injective f' := by
+  refine (Function.Injective.of_comp_iff' f' isb₁.liftBaseChange_bijective).mp ?_
+  rw [← LinearMap.coe_comp, ← LinearMap.liftBaseChange_comp_baseChange S comm,
+    LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
+  exact isb₂.liftBaseChange_injective.comp
+    (LinearMap.lTensor_injective_of_exact_of_flat g surj f inj exact S)
+
 end LeftExact
+
+/-- An injective homomorphism `σ : A → B` of `R`-algebras induces an injection
+`A ⊗[R] V → B ⊗[R] V` if `A ⊗[R] V` is flat over `A`. This holds if `V` is flat over `R`, and also
+for every `V` if `A` is a field. -/
+theorem AlgHom.rTensor_toLinearMap_injective {R A B V : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [CommSemiring B] [Algebra R B] [AddCommMonoid V] [Module R V]
+    [Module.Flat A (A ⊗[R] V)] {σ : A →ₐ[R] B} (hσ : Function.Injective σ) :
+    Function.Injective (σ.toLinearMap.rTensor V) := by
+  let := σ.toRingHom.toAlgebra
+  have : IsScalarTower R A B := .of_algebraMap_eq' σ.comp_algebraMap.symm
+  have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).2 hσ
+  have hσ' : IsScalarTower.toAlgHom R A B = σ := AlgHom.ext fun _ ↦ rfl
+  convert (TensorProduct.AlgebraTensorModule.cancelBaseChange R A B B V).injective.comp
+    (Module.Flat.tensorProduct_mk_injective (R := A) (S := B) (M := A ⊗[R] V)) using 1
+  funext x
+  rw [Function.comp_apply, TensorProduct.mk_apply,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul, hσ']
 
 namespace LinearMap
 

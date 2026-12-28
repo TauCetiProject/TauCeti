@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.BoundedVariation.Space
+public import TauCeti.Analysis.BoundedVariation.WeakDerivative
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.BoundedVariation.Approximation
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
@@ -24,6 +26,17 @@ additive Haar measure `μ`:
   `W1p.gradient u`. Bundling this construction produces the continuous linear map
   `TauCeti.W1p.toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω` of operator norm at most `2` satisfying
   `BV.toL1CLM ∘L W1p.toBVL = W1p.value`.
+* Under `[BorelSpace E]`, the bound is an equality: the total variation of `u ∈ W^{1,p}(Ω)` is
+  `∫_Ω ‖∇u‖` (`TauCeti.W1p.totalVariationOn_value`), and its variation measure is `‖∇u‖ μ_Ω`,
+  where `μ_Ω = μ.comap (↑)` is `μ` seen on the subtype `Ω`
+  (`TauCeti.W1p.variationMeasure_value`). For `p = 1` the BV norm of `W1p.toBVL u` is
+  `‖u‖_{L¹(Ω)} + ‖∇u‖_{L¹(Ω)}` (`TauCeti.W1p.norm_toBVL`). The map `W1p.toBVL` is injective
+  (`TauCeti.W1p.toBVL_injective`), and its image consists exactly of the `u ∈ BV μ Ω` whose
+  variation measure `|Du|` is absolutely continuous with respect to `μ_Ω`
+  (`TauCeti.BV.mem_range_toBVL_iff`). So `W^{1,1}(Ω)` is the part of `BV(Ω)` without singular
+  derivative. The indicator of an interval, whose derivative has atoms at the endpoints, lies in
+  `BV(ℝ)` but outside this image
+  (`TauCeti.Examples.IntervalIndicatorNotW11.indicator_Ioo_notMem_range_toBVL`).
 * Conversely, under `[BorelSpace E]`, smooth strict approximation
   (`TauCeti.Analysis.BoundedVariation.Approximation`) produces for every `u ∈ BV μ Ω` a sequence
   `w : ℕ → W1p μ Ω 1` with `W1p.value (w n) → u.toL1` in `L¹(Ω)` and
@@ -41,6 +54,10 @@ No boundedness or boundary regularity of `Ω` is assumed in this file.
 * `TauCeti.W1p.totalVariationOn_value_le` and `TauCeti.W1p.totalVariationOn_value_one_le`: upper
   bound on the total variation of `u ∈ W^{1,p}(Ω)` in terms of `W1p.gradient u`.
 * `TauCeti.W1p.toBVL`: the continuous linear map `W1p μ Ω 1 →L[ℝ] BV μ Ω`.
+* `TauCeti.W1p.totalVariationOn_value`, `TauCeti.W1p.variationMeasure_value` and
+  `TauCeti.W1p.norm_toBVL`: the variation, variation measure and BV norm of a Sobolev function.
+* `TauCeti.W1p.toBVL_injective` and `TauCeti.BV.mem_range_toBVL_iff`: `W1p.toBVL` is injective,
+  with image the elements of `BV μ Ω` whose variation measure is absolutely continuous.
 * `TauCeti.BV.exists_w1p_tendsto_value_and_norm_gradient`: strict approximation of any
   `u ∈ BV μ Ω` by elements of `W1p μ Ω 1`.
 * `TauCeti.BV.toL1CLM_image_closedBall_subset_closure_value_image_closedBall`: density of the
@@ -164,6 +181,65 @@ section BorelSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
 
+namespace W1p
+
+/-- **The total variation of a Sobolev function** is the `L¹(Ω)` mass of its weak gradient:
+`|Du|(Ω) = ∫_Ω ‖∇u‖`, for every exponent `p`. -/
+theorem totalVariationOn_value {p : ENNReal} [Fact (1 ≤ p)] (u : W1p μ Ω p) :
+    totalVariationOn μ Ω (value u) = ∫⁻ x in Ω, ‖gradient u x‖ₑ ∂μ := by
+  rw [(hasWeakFDerivOn u).totalVariationOn_eq_setLIntegral_enorm]
+  refine lintegral_congr fun x => ?_
+  simp [← ofReal_norm, innerSL_apply_norm]
+
+/-- For `u ∈ W^{1,1}(Ω)`, the total variation of `W1p.value u` on `Ω` is the extended `L¹` norm
+of `W1p.gradient u`. -/
+@[simp]
+theorem totalVariationOn_value_one (u : W1p μ Ω 1) :
+    totalVariationOn μ Ω (value u) = ‖gradient u‖ₑ := by
+  rw [totalVariationOn_value, ← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _),
+    ← Lp.eNorm_def]
+
+/-- The BV norm of `W1p.toBVL u` is `‖W1p.value u‖ + ‖W1p.gradient u‖`, the `L¹(Ω)` norm of the
+function plus that of its weak gradient. -/
+theorem norm_toBVL (u : W1p μ Ω 1) : ‖toBVL u‖ = ‖value u‖ + ‖gradient u‖ := by
+  rw [BV.norm_def, toL1_toBVL, totalVariationOn_value_one, toReal_eNorm]
+
+/-- **The variation measure of a Sobolev function.** For `u ∈ W^{1,p}(Ω)`, the variation measure
+`|Du|` has the norm of the weak gradient as density with respect to `μ` on `Ω`:
+`|Du| = ‖∇u‖ μ_Ω`. -/
+theorem variationMeasure_value {p : ENNReal} [Fact (1 ≤ p)] (u : W1p μ Ω p) :
+    variationMeasure μ Ω (value u) =
+      (μ.comap ((↑) : Ω → E)).withDensity fun x => ‖gradient u x‖ₑ := by
+  rw [(hasWeakFDerivOn u).variationMeasure_eq_withDensity]
+  congr 1
+  funext x
+  simp [← ofReal_norm, innerSL_apply_norm]
+
+/-- The variation measure of a Sobolev function `u ∈ W^{1,p}(Ω)` is absolutely continuous with
+respect to `μ` on `Ω`. -/
+theorem variationMeasure_value_absolutelyContinuous {p : ENNReal} [Fact (1 ≤ p)]
+    (u : W1p μ Ω p) : variationMeasure μ Ω (value u) ≪ μ.comap ((↑) : Ω → E) := by
+  rw [variationMeasure_value]
+  exact withDensity_absolutelyContinuous _ _
+
+/-- For `u ∈ W^{1,1}(Ω)`, the total variation of `W1p.toBVL u` on `Ω` is the extended `L¹` norm
+of `W1p.gradient u`. -/
+theorem totalVariationOn_toBVL (u : W1p μ Ω 1) :
+    totalVariationOn μ Ω (toBVL u) = ‖gradient u‖ₑ := by
+  rw [coeFn_toBVL, totalVariationOn_value_one]
+
+/-- For `u ∈ W^{1,1}(Ω)`, the variation measure of `W1p.toBVL u` is `‖∇u‖ μ_Ω`. -/
+theorem variationMeasure_toBVL (u : W1p μ Ω 1) :
+    variationMeasure μ Ω (toBVL u) =
+      (μ.comap ((↑) : Ω → E)).withDensity fun x => ‖gradient u x‖ₑ := by
+  rw [coeFn_toBVL, variationMeasure_value]
+
+/-- **`W^{1,1}(Ω)` embeds into `BV(Ω)`.** The map `W1p.toBVL` is injective. -/
+theorem toBVL_injective : Function.Injective (toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω) :=
+  fun u v h => value_injective <| by rw [← toL1_toBVL, ← toL1_toBVL, h]
+
+end W1p
+
 namespace BV
 
 /-- Assemble an element of `W1p μ Ω 1` from a `C¹` approximation `f` of `u ∈ BV μ Ω` whose `L¹`
@@ -279,6 +355,21 @@ theorem isCompactOperator_toL1CLM_iff_isCompactOperator_value :
       (toL1CLM : BV μ Ω →L[ℝ] _).toLinearMap zero_lt_one).mpr
       ((h.totallyBounded_image_closedBall 1).closure.subset
         (toL1CLM_image_closedBall_subset_closure_value_image_closedBall 1))
+
+/-- **The image of `W^{1,1}(Ω)` in `BV(Ω)`.** An element `u` of `BV(Ω)` comes from `W^{1,1}(Ω)`
+under `W1p.toBVL` exactly when its variation measure `|Du|` is absolutely continuous with
+respect to `μ` on `Ω`. -/
+theorem mem_range_toBVL_iff {u : BV μ Ω} :
+    u ∈ range (W1p.toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω) ↔
+      variationMeasure μ Ω u ≪ μ.comap ((↑) : Ω → E) := by
+  refine ⟨?_, fun hac => ?_⟩
+  · rintro ⟨w, rfl⟩
+    rw [W1p.variationMeasure_toBVL]
+    exact withDensity_absolutelyContinuous _ _
+  obtain ⟨g, hg, hgi⟩ := u.memBV.exists_hasWeakFDerivOn_integrableOn hac
+  obtain ⟨w, hw, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn_innerSL
+    (memLp_one_iff_integrable.2 u.integrableOn) (memLp_one_iff_integrable.2 hgi) hg
+  exact ⟨w, BV.ext <| by rw [W1p.coeFn_toBVL]; exact hw⟩
 
 end BV
 

@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.Local.Compactness
 public import TauCeti.Analysis.Sobolev.Local.Morrey
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Sobolev.Wkp.Chain
-import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 
 /-!
@@ -26,29 +24,17 @@ uniformly on every compact subset of `Ω`. These are the representatives that ar
 Morrey's embedding (`TauCeti.MemWkpLoc.continuousOn_preciseRepresentative`), so this is `C^k`
 convergence on compact subsets in the precise-representative form.
 
-The argument is an interpolation between the `W^{1,p}` bound and the `Lᵖ` convergence. The local
-Morrey sup bound `TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le` states that for
-`w ∈ W^{1,p}_loc` with weak derivative `D` and `closedBall x (2 r) ⊆ Ω`,
-
-`‖w*(x)‖ ≤ r^{-2/p} ‖w‖_{Lᵖ(B(x, r))} + C ‖D‖_{Lᵖ(B(x, 2 r))} r^{1 - 2/p}`.
-
-Applied to differences of members of a sequence whose derivatives are bounded in `Lᵖ` on compact
-sets, the second term is made small by choosing `r` small, and the first by the `Lᵖ` Cauchy
-property. This gives
-`TauCeti.tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm`: a locally `Lᵖ`
-sequence with weak derivatives bounded in `Lᵖ` on compact sets which converges in `Lᵖ` on compact
-sets to some `g` converges locally uniformly to the precise representative of `g`. Nothing is
-assumed about the limit `g`; this matters at the top order `k`, where the limit of the order-`k`
-derivatives is not known to have a weak derivative.
+The argument is an interpolation between the `W^{1,p}` bound and the `Lᵖ` convergence, made in
+`TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey` for domains of any finite dimension:
+`TauCeti.tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm` states that a locally
+`Lᵖ` sequence with weak derivatives bounded in `Lᵖ` on compact sets which converges in `Lᵖ` on
+compact sets to some `g` converges locally uniformly to the precise representative of `g`. Nothing
+is assumed about the limit `g`; this matters at the top order `k`, where the limit of the order-`k`
+derivatives is not known to have a weak derivative. This file applies it on planar domains, where
+`2 < p` is the condition that `p` exceed the dimension.
 
 ## Main declarations
 
-* `TauCeti.uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNorm_sub`: the `Lᵖ` Cauchy
-  property on compact sets and `W^{1,p}` bounds make the precise representatives uniformly Cauchy
-  on compact sets.
-* `TauCeti.tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm`: `Lᵖ` convergence
-  on compact sets and `W^{1,p}` bounds give locally uniform convergence of precise
-  representatives.
 * `TauCeti.tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_wkp` and
   `TauCeti.tendstoLocallyUniformlyOn_preciseRepresentative_iteratedGradient_of_tendsto_wkp`: for
   real functions, convergence in `W^{k,p}` together with bounds in `W^{k+1,p}` on relatively
@@ -76,159 +62,6 @@ open Filter Metric Set MeasureTheory TopologicalSpace TauCeti.MeasureTheory
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
-
-section Morrey
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {p : ℝ≥0∞} {Ω : Opens ℂ}
-
-omit [FiniteDimensional ℝ F] in
-/-- Locally `Lᵖ` maps `f m` with weak derivatives `D m` on `Ω` bounded in `Lᵖ(K)` uniformly in `m`
-for every compact `K ⊆ Ω` lie in `MemWkpLoc p Ω 1`. -/
-private theorem memWkpLoc_one_of_forall_eLpNorm_le {f : ℕ → ℂ → F} {D : ℕ → ℂ → ℂ →L[ℝ] F}
-    (hf : ∀ m, MemLpLoc p Ω (f m)) (hD : ∀ m, HasWeakFDerivOn volume Ω (f m) (D m))
-    (hDbdd : ∀ K : Set ℂ, IsCompact K → K ⊆ Ω →
-      ∃ M : ℝ≥0, ∀ m, eLpNorm (D m) p (volume.restrict K) ≤ M) (m : ℕ) :
-    MemWkpLoc p Ω 1 (f m) :=
-  memWkpLoc_succ_iff_of_isOpen.2 ⟨hf m, D m, hD m, memWkpLoc_zero_iff.2 <| memLpLoc_iff.2
-    fun K hKΩ hK =>
-      have : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.2 hK.measure_ne_top
-      memLp_iff_eLpNorm_of_isFiniteMeasure.2
-        (((hDbdd K hK hKΩ).choose_spec m).trans_lt ENNReal.coe_lt_top)⟩
-
-/-- **Uniform Cauchy property from `Lᵖ` Cauchy property and `W^{1,p}` bounds.** Let `2 < p ≤ ∞`.
-Let `f m` be locally `Lᵖ` on `Ω` with weak derivatives `D m` on `Ω` which are bounded in `Lᵖ(K)`
-uniformly in `m` for every compact `K ⊆ Ω`, and suppose that `‖f m - f n‖_{Lᵖ(K)} → 0` as
-`m, n → ∞` for every compact `K ⊆ Ω`. Then the precise representatives of the `f m` are uniformly
-Cauchy on every compact subset of `Ω`. The proof applies the local Morrey sup bound
-`TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le` to `f m - f n` on balls of a small
-radius `r`: the derivative term is small for small `r`, and the `Lᵖ` term for large `m` and `n`. -/
-theorem uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNorm_sub (hp : 2 < p)
-    {f : ℕ → ℂ → F} {D : ℕ → ℂ → ℂ →L[ℝ] F} (hf : ∀ m, MemLpLoc p Ω (f m))
-    (hD : ∀ m, HasWeakFDerivOn volume Ω (f m) (D m))
-    (hDbdd : ∀ K : Set ℂ, IsCompact K → K ⊆ Ω →
-      ∃ M : ℝ≥0, ∀ m, eLpNorm (D m) p (volume.restrict K) ≤ M)
-    (hfc : ∀ K : Set ℂ, IsCompact K → K ⊆ Ω →
-      Tendsto (fun mn : ℕ × ℕ => eLpNorm (f mn.1 - f mn.2) p (volume.restrict K))
-        (atTop ×ˢ atTop) (𝓝 0))
-    {K : Set ℂ} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-    UniformCauchySeqOn (fun m => preciseRepresentative volume (f m)) atTop K := by
-  have hp1 : 1 ≤ p := one_le_two.trans hp.le
-  have hf1 := memWkpLoc_one_of_forall_eLpNorm_le hf hD hDbdd
-  set α : ℝ := (((1 : ℝ≥0∞) - 2 / p).toNNReal : ℝ)
-  have hα : 0 < α := NNReal.coe_pos.2 (ENNReal.toNNReal_one_sub_div_pos hp)
-  obtain ⟨C, hC, hsup⟩ := MemWkpLoc.exists_norm_preciseRepresentative_le (F := F) hp
-  obtain ⟨R, hR, hRK⟩ := hK.exists_cthickening_subset_open Ω.isOpen hKΩ
-  obtain ⟨M, hM⟩ := hDbdd _ hK.cthickening hRK
-  rw [Metric.uniformCauchySeqOn_iff]
-  intro ε hε
-  -- Fix a radius `r` making the derivative term of the Morrey bound less than `ε / 2`, then an
-  -- index `N` beyond which the `Lᵖ` term is at most `ε / 2`, and bound pointwise by `hsup`.
-  obtain ⟨r, ⟨hr0, hrR⟩, hrε⟩ := (Filter.Eventually.and (Ioc_mem_nhdsGT (half_pos hR))
-    (eventually_mul_rpow_lt_nhdsGT_zero hα (C * (2 * M)) (half_pos hε))).exists
-  set T := r ^ (-(2 / p.toReal))
-  have hT : 0 < T := Real.rpow_pos_of_pos hr0 _
-  have hev := (hfc _ hK.cthickening hRK).eventually
-    (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < ε / (2 * T) by positivity)))
-  rw [prod_atTop_atTop_eq] at hev
-  obtain ⟨N, hN⟩ := eventually_atTop_prod_self.1 hev
-  refine ⟨N, fun m hm n hn x hx => ?_⟩
-  have hxr : closedBall x (2 * r) ⊆ cthickening R K :=
-    (closedBall_subset_cthickening hx _).trans (cthickening_mono (by linarith) K)
-  have hball : ball x (2 * r) ⊆ cthickening R K := ball_subset_closedBall.trans hxr
-  have hb := hsup ((hf1 m).sub (hf1 n)) ((hD m).sub (hD n)) hr0 (hxr.trans hRK)
-  rw [(hf1 m).eqOn_preciseRepresentative_sub hp (hf1 n) (hRK (self_subset_cthickening K hx))]
-    at hb
-  -- The `Lᵖ` term.
-  have h1 : (eLpNorm (f m - f n) p (volume.restrict (ball x r))).toReal ≤ ε / (2 * T) :=
-    ENNReal.toReal_le_of_le_ofReal (by positivity) ((eLpNorm_mono_measure _
-      (Measure.restrict_mono ((ball_subset_ball (by linarith)).trans hball) le_rfl)).trans
-        (hN m n hm hn).le)
-  -- The derivative term.
-  have h2 : (eLpNorm (D m - D n) p (volume.restrict (ball x (2 * r)))).toReal ≤ 2 * M := by
-    have hle : eLpNorm (D m - D n) p (volume.restrict (ball x (2 * r))) ≤ 2 * (M : ℝ≥0∞) :=
-      calc _ ≤ eLpNorm (D m - D n) p (volume.restrict (cthickening R K)) :=
-            eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)
-        _ ≤ eLpNorm (D m) p (volume.restrict (cthickening R K)) +
-            eLpNorm (D n) p (volume.restrict (cthickening R K)) :=
-            eLpNorm_sub_le hp1
-        _ ≤ M + M := add_le_add (hM m) (hM n)
-        _ = 2 * (M : ℝ≥0∞) := (two_mul _).symm
-    simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofNat, ENNReal.coe_toReal] using
-      ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.coe_ne_top) hle
-  rw [dist_eq_norm]
-  calc _ ≤ T * (eLpNorm (f m - f n) p (volume.restrict (ball x r))).toReal +
-        C * (eLpNorm (D m - D n) p (volume.restrict (ball x (2 * r)))).toReal * r ^ α := hb
-    _ ≤ T * (ε / (2 * T)) + C * (2 * M) * r ^ α := by gcongr
-    _ < ε / 2 + ε / 2 := by
-        rw [show T * (ε / (2 * T)) = ε / 2 by field_simp]
-        gcongr
-    _ = ε := add_halves ε
-
-/-- **Locally uniform convergence from `Lᵖ` convergence and `W^{1,p}` bounds.** Let `2 < p ≤ ∞`.
-Let `f m` be locally `Lᵖ` on `Ω` with weak derivatives `D m` on `Ω` which are bounded in `Lᵖ(K)`
-uniformly in `m` for every compact `K ⊆ Ω`, and suppose that `f m` converges in `Lᵖ(K)` to a
-function `g` for every compact `K ⊆ Ω`. Then the precise representatives of the `f m` converge to
-the precise representative of `g` locally uniformly on `Ω`; in particular the latter is continuous
-on `Ω`. No derivative of `g` is assumed. -/
-theorem tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm (hp : 2 < p)
-    {f : ℕ → ℂ → F} {D : ℕ → ℂ → ℂ →L[ℝ] F} {g : ℂ → F} (hf : ∀ m, MemLpLoc p Ω (f m))
-    (hD : ∀ m, HasWeakFDerivOn volume Ω (f m) (D m))
-    (hDbdd : ∀ K : Set ℂ, IsCompact K → K ⊆ Ω →
-      ∃ M : ℝ≥0, ∀ m, eLpNorm (D m) p (volume.restrict K) ≤ M)
-    (hfg : ∀ K : Set ℂ, IsCompact K → K ⊆ Ω →
-      Tendsto (fun m => eLpNorm (f m - g) p (volume.restrict K)) atTop (𝓝 0)) :
-    TendstoLocallyUniformlyOn (fun m => preciseRepresentative volume (f m))
-      (preciseRepresentative volume g) atTop Ω := by
-  have hp1 : 1 ≤ p := one_le_two.trans hp.le
-  -- `Lᵖ` convergence to `g` makes `g` locally `Lᵖ` and the sequence `Lᵖ` Cauchy.
-  have hg : MemLpLoc p Ω g := memLpLoc_iff.2 fun K hKΩ hK => by
-    obtain ⟨m, hm⟩ := ((hfg K hK hKΩ).eventually (Iio_mem_nhds ENNReal.zero_lt_top)).exists
-    simpa only [sub_sub_cancel] using (memLpLoc_iff.1 (hf m) K hKΩ hK).sub
-      ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2 hm)
-  have hfc : ∀ K : Set ℂ, IsCompact K → K ⊆ Ω →
-      Tendsto (fun mn : ℕ × ℕ => eLpNorm (f mn.1 - f mn.2) p (volume.restrict K))
-        (atTop ×ˢ atTop) (𝓝 0) := fun K hK hKΩ =>
-    tendsto_eLpNorm_sub_prod_of_tendsto_eLpNorm_sub (hfg K hK hKΩ)
-  have hcauchy : ∀ K : Set ℂ, IsCompact K → K ⊆ Ω →
-      UniformCauchySeqOn (fun m => preciseRepresentative volume (f m)) atTop K := fun K hK hKΩ =>
-    uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNorm_sub hp hf hD hDbdd hfc hK hKΩ
-  -- The pointwise limit `h`, which is continuous on `Ω`.
-  set h : ℂ → F := fun y => limUnder atTop fun m => preciseRepresentative volume (f m) y
-  have hpt : ∀ y ∈ (Ω : Set ℂ),
-      Tendsto (fun m => preciseRepresentative volume (f m) y) atTop (𝓝 (h y)) :=
-    fun y hy => tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete
-      ((hcauchy {y} isCompact_singleton (singleton_subset_iff.2 hy)).cauchySeq
-        (mem_singleton y)))
-  have hloc : TendstoLocallyUniformlyOn (fun m => preciseRepresentative volume (f m)) h atTop Ω :=
-    (tendstoLocallyUniformlyOn_iff_forall_isCompact Ω.isOpen).2 fun K hKΩ hK =>
-      (hcauchy K hK hKΩ).tendstoUniformlyOn_of_tendsto fun y hy => hpt y (hKΩ hy)
-  have hcont : ContinuousOn h Ω :=
-    hloc.continuousOn (Eventually.of_forall fun m =>
-      (memWkpLoc_one_of_forall_eLpNorm_le hf hD hDbdd m).continuousOn_preciseRepresentative
-        hp).frequently
-  -- The limit `h` agrees with `g` almost everywhere near every point of `Ω`.
-  refine hloc.congr_right fun x hx => ?_
-  obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
-  have hKΩ : closedBall x (ρ / 2) ⊆ Ω := (closedBall_subset_ball (half_lt_self hρ)).trans hρΩ
-  obtain ⟨ψ, hψ, hψae⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans_le hp1).ne'
-    (hfg _ (isCompact_closedBall _ _) hKΩ)).exists_seq_tendsto_ae
-  have hfae : ∀ᵐ y ∂volume.restrict (closedBall x (ρ / 2)),
-      ∀ j, f (ψ j) y = preciseRepresentative volume (f (ψ j)) y :=
-    ae_all_iff.2 fun j => ae_restrict_of_ae_restrict_of_subset hKΩ
-      ((hf (ψ j)).ae_eq_preciseRepresentative hp1)
-  have hgh : g =ᵐ[volume.restrict (ball x (ρ / 2))] h := by
-    refine ae_restrict_of_ae_restrict_of_subset ball_subset_closedBall ?_
-    filter_upwards [hψae, hfae, self_mem_ae_restrict measurableSet_closedBall]
-      with y hy hy' hyK
-    refine tendsto_nhds_unique hy ?_
-    simpa only [hy', Function.comp_def] using (hpt y (hKΩ hyK)).comp hψ.tendsto_atTop
-  exact (eqOn_preciseRepresentative_of_continuousOn isOpen_ball
-    ((hg.locallyIntegrableOn hp1 Ω.isOpen.isLocallyClosed).mono_set
-      (ball_subset_closedBall.trans hKΩ)) hgh (hcont.mono (ball_subset_closedBall.trans hKΩ))
-    (mem_ball_self (half_pos hρ))).symm
-
-end Morrey
 
 section Rellich
 
@@ -311,15 +144,13 @@ theorem tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_wkp (hp : 2 <
       (preciseRepresentative volume v) atTop Ω := by
   have hum := memWkpLoc_of_forall_exists_wkp_norm_le hu
   choose _ G hG0 hG _ using fun m => (memWkpLoc_succ_iff_exists_iteratedGradient k).1 (hum m)
-  refine tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm hp
+  refine tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm
+    (by rwa [Complex.finrank_real_complex, Nat.cast_ofNat])
     (D := fun m z => innerSL ℝ (G m 0 z)) (fun m => (hum m).memLpLoc) hG0
     (fun K hK hKΩ => ?_) (fun K hK hKΩ => ?_)
   · obtain ⟨M, hM⟩ := exists_memLp_and_eLpNorm_le_of_chain hu hG0 hG hK hKΩ
     refine ⟨M, fun m => ?_⟩
-    have hmeas := (hM m 0 (Nat.zero_le _)).1.aestronglyMeasurable
-    exact (eLpNorm_congr_norm_ae ((innerSL ℝ).continuous.comp_aestronglyMeasurable hmeas) hmeas
-      (Eventually.of_forall fun z => innerSL_apply_norm _ _)).trans_le
-        (hM m 0 (Nat.zero_le _)).2
+    exact (eLpNorm_innerSL_comp (𝕜 := ℝ) (G m 0) _ _).trans_le (hM m 0 (Nat.zero_le _)).2
   · obtain ⟨W, hKW, -, y, w, hy, hw, hyw⟩ := exists_wkp_tendsto_of_isCompact hu hv hlim hK hKΩ
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (Wkp.tendsto_eLpNorm_sub_of_tendsto hyw hy hw) (fun _ => bot_le)
@@ -352,7 +183,8 @@ theorem tendstoLocallyUniformlyOn_preciseRepresentative_iteratedGradient_of_tend
     TendstoLocallyUniformlyOn (fun m => preciseRepresentative volume (G m i))
       (preciseRepresentative volume (H i)) atTop Ω := by
   obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by omega⟩
-  refine tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm hp
+  refine tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm
+    (by rwa [Complex.finrank_real_complex, Nat.cast_ofNat])
     (D := fun m => G m (i + 1))
     (fun m => memLpLoc_iff.2 fun K hKΩ hK =>
       ((exists_memLp_and_eLpNorm_le_of_chain hu hG0 hG hK hKΩ).choose_spec m i (by omega)).1)

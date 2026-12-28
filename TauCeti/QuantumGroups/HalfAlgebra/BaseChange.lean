@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.FreeAlgebra.BaseChange
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.IsTensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -26,6 +28,18 @@ the original half as the subalgebra generated over the original coefficients by 
 generators. When the extended coefficient ring is free over the original ring, taking the
 radical commutes with extension, giving a scalar-extension isomorphism. This identification
 preserves the descended form, augmentation, skew derivatives and diagonal scalings.
+For the same extensions, and without symmetry, elements satisfying the relations in the radical over
+the original ring satisfy those over the extended ring
+(`lift_one_tmul_eq_zero_of_mem_halfRadical`).
+Without freeness, scalars that are independent over the original ring are independent over the
+image of the original half (`LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero`).
+
+The parameters over the extended ring need not be written as images. If parameters `χ'` are the
+images of `χ`, then an algebra map between the two half algebras which preserves the generators
+commutes with the skew derivatives (`halfRemove_map_of_generator`,
+`halfRemoveRight_map_of_generator`). Without a hypothesis on the parameters it commutes with the
+reversal and intertwines diagonal scalings (`halfReverse_map_of_generator`,
+`halfScale_map_of_generator`).
 
 The free pairing and radical construction are from G. Lusztig, *Introduction to Quantum Groups*,
 Birkhäuser, 1993, §1.2.
@@ -161,6 +175,26 @@ theorem comap_halfRadical_baseChangeEquiv :
       (halfRadical χ).baseChange S :=
   Submodule.ext (freeAlgebra_baseChangeEquiv_mem_halfRadical_iff S χ)
 
+variable [Module.Free R S] in
+/-- Let `S` be free as an `R`-module. If the elements `g i` of an `R`-algebra satisfy the relations
+in the radical of the form for `χ`, then the elements `1 ⊗ g i` of its extension to `S` satisfy the
+relations in the radical of the form for the extended parameters. -/
+theorem lift_one_tmul_eq_zero_of_mem_halfRadical {A : Type*} [Semiring A] [Algebra R A] {g : I → A}
+    (hg : ∀ x ∈ halfRadical χ, FreeAlgebra.lift R g x = 0) {x : FreeAlgebra S I}
+    (hx : x ∈ halfRadical χₛ) : FreeAlgebra.lift S (fun i => (1 : S) ⊗ₜ[R] g i) x = 0 := by
+  obtain ⟨w, rfl⟩ := (FreeAlgebra.baseChangeEquiv R S (X := I)).surjective x
+  let φ := (FreeAlgebra.lift S fun i => (1 : S) ⊗ₜ[R] g i).comp
+    (FreeAlgebra.baseChangeEquiv R S).toAlgHom
+  have hφ : (φ.restrictScalars R).comp Algebra.TensorProduct.includeRight =
+      Algebra.TensorProduct.includeRight.comp (FreeAlgebra.lift R g) := by
+    ext i
+    simp [φ]
+  have hle : (halfRadical χ).baseChange S ≤ LinearMap.ker φ.toLinearMap := by
+    refine Submodule.baseChange_le_iff_le_comap.mpr fun y hy => ?_
+    have h : φ (1 ⊗ₜ y) = 1 ⊗ₜ FreeAlgebra.lift R g y := DFunLike.congr_fun hφ y
+    simpa [hg y hy] using h
+  exact hle ((freeAlgebra_baseChangeEquiv_mem_halfRadical_iff S χ w).mp hx)
+
 end Free
 
 section Half
@@ -266,6 +300,20 @@ private theorem halfMap_liftEquiv_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R 
   rw [hfree] at h
   simpa only [← AlgHom.liftEquiv_toLinearMap, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
     AlgEquiv.toLinearMap_apply] using LinearMap.congr_fun h x
+
+variable {S χ hχ} in
+/-- Scalars that are independent over `R` stay independent over the image of the half algebra. -/
+theorem _root_.LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero {κ : Type*} [Fintype κ]
+    {t : κ → S} (ht : LinearIndependent R t) {z : κ → Half χ hχ}
+    (hz : ∑ k, t k • halfMap S χ hχ (z k) = 0) : z = 0 := by
+  funext k
+  refine (halfPairing_nondegenerate χ hχ).1 (z k) fun y => ?_
+  refine Fintype.linearIndependent_iff.1 ht (fun k => halfPairing χ hχ (z k) y) ?_ k
+  have h := congrArg (fun w => halfPairing χₛ hχₛ w (halfMap S χ hχ y)) hz
+  simp only [map_sum, map_smul, map_zero, LinearMap.sum_apply, LinearMap.smul_apply,
+    LinearMap.zero_apply, halfPairing_halfMap] at h
+  refine (Finset.sum_congr rfl fun k _ => ?_).trans h
+  rw [smul_eq_mul, Algebra.smul_def, mul_comm]
 
 variable [Module.Free R S]
 
@@ -420,5 +468,134 @@ theorem halfAugmentation_halfBaseChangeEquiv (x : S ⊗[R] Half χ hχ) :
       (fun z => (halfAugmentation_halfMap S χ hχ z).symm) x
 
 end Half
+
+section MapOfGenerator
+
+variable {R S I : Type*} [CommRing R] [CommRing S] [Algebra R S] [DecidableEq I]
+  {χ : I → I → R} {hχ : ∀ i j, χ i j = χ j i} {χ' : I → I → S} {hχ' : ∀ i j, χ' i j = χ' j i}
+  {ρ : Half χ hχ →ₐ[R] Half χ' hχ'}
+
+/-- If the parameters `χ'` are the images of `χ`, an algebra map of half algebras which preserves
+the generators is `halfMap`. -/
+private theorem eq_halfMap (hχχ' : ∀ i j, χ' i j = algebraMap R S (χ i j))
+    (hρ : ∀ i, ρ (halfGenerator χ hχ i) = halfGenerator χ' hχ' i)
+    {P : ∀ (χ' : I → I → S) (hχ' : ∀ i j, χ' i j = χ' j i),
+      (Half χ hχ →ₐ[R] Half χ' hχ') → Prop}
+    (hP : P _ (fun i j => congrArg (algebraMap R S) (hχ i j)) (halfMap S χ hχ)) : P χ' hχ' ρ := by
+  obtain rfl : χ' = fun i j => algebraMap R S (χ i j) := funext₂ hχχ'
+  obtain rfl : ρ = halfMap S χ hχ :=
+    half_algHom_ext_generators χ hχ fun i => by rw [hρ, halfMap_generator]
+  exact hP
+
+variable (hχχ' : ∀ i j, χ' i j = algebraMap R S (χ i j))
+  (hρ : ∀ i, ρ (halfGenerator χ hχ i) = halfGenerator χ' hχ' i)
+
+include hχχ' hρ
+
+/-- If the parameters `χ'` over `S` are the images of the parameters `χ` over `R`, an algebra map of
+half algebras which preserves the generators commutes with `Rᵢ`. -/
+theorem halfRemoveRight_map_of_generator (i : I) (x : Half χ hχ) :
+    halfRemoveRight χ' hχ' i (ρ x) = ρ (halfRemoveRight χ hχ i x) :=
+  eq_halfMap hχχ' hρ (P := fun χ' hχ' ρ =>
+    halfRemoveRight χ' hχ' i (ρ x) = ρ (halfRemoveRight χ hχ i x)) (halfRemoveRight_halfMap ..)
+
+/-- If the parameters `χ'` over `S` are the images of the parameters `χ` over `R`, an algebra map of
+half algebras which preserves the generators commutes with `Lᵢ`. -/
+theorem halfRemove_map_of_generator (i : I) (x : Half χ hχ) :
+    halfRemove χ' hχ' i (ρ x) = ρ (halfRemove χ hχ i x) :=
+  eq_halfMap hχχ' hρ (P := fun χ' hχ' ρ =>
+    halfRemove χ' hχ' i (ρ x) = ρ (halfRemove χ hχ i x)) (halfRemove_halfMap ..)
+
+omit hχχ' in
+/-- An algebra map of half algebras which preserves the generators intertwines the diagonal scaling
+by `c` over `R` with the diagonal scaling by the image of `c` in `S`. -/
+theorem halfScale_map_of_generator {c : I → R} {c' : I → S}
+    (hc : ∀ i, c' i = algebraMap R S (c i)) (x : Half χ hχ) :
+    halfScale χ' hχ' c' (ρ x) = ρ (halfScale χ hχ c x) :=
+  DFunLike.congr_fun (half_algHom_ext_generators χ hχ
+    (f := ((halfScale χ' hχ' c').restrictScalars R).comp ρ) (g := ρ.comp (halfScale χ hχ c))
+    fun i => by simp [hρ, hc, algebraMap_smul]) x
+
+omit hχχ' in
+/-- An algebra map of half algebras which preserves the generators commutes with the reversal. -/
+theorem halfReverse_map_of_generator (x : Half χ hχ) :
+    halfReverse χ' hχ' (ρ x) = ρ (halfReverse χ hχ x) := by
+  have h : ((halfReverseOpHom χ' hχ').restrictScalars R).comp ρ =
+      (AlgHom.op ρ).comp (halfReverseOpHom χ hχ) :=
+    half_algHom_ext_generators χ hχ fun j => by simp [hρ]
+  simpa using congrArg MulOpposite.unop (DFunLike.congr_fun h x)
+
+end MapOfGenerator
+
+section RingHom
+
+variable {R S I : Type*} [CommRing R] [CommRing S] [DecidableEq I]
+variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
+
+/-- Extension of coefficients of half algebras along a ring homomorphism `τ`, as a ring
+homomorphism: `halfMap` for the algebra structure given by `τ`. -/
+def halfMapRingHom (τ : R →+* S) :
+    Half χ hχ →+* Half (fun i j ↦ τ (χ i j)) (fun i j ↦ congrArg τ (hχ i j)) :=
+  letI := τ.toAlgebra
+  (halfMap S χ hχ).toRingHom
+
+/-- Extension of coefficients along a ring homomorphism fixes the simple generators. -/
+@[simp]
+theorem halfMapRingHom_generator (τ : R →+* S) (i : I) :
+    halfMapRingHom χ hχ τ (halfGenerator χ hχ i) = halfGenerator _ _ i :=
+  let := τ.toAlgebra
+  halfMap_generator S χ hχ i
+
+/-- Extension of coefficients along `τ` acts by `τ` on scalars. -/
+@[simp]
+theorem halfMapRingHom_algebraMap (τ : R →+* S) (r : R) :
+    halfMapRingHom χ hχ τ (algebraMap R _ r) = algebraMap S _ (τ r) := by
+  let := τ.toAlgebra
+  exact ((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)
+
+/-- For an `R`-algebra `S`, extension of coefficients along `algebraMap R S` is `halfMap`. -/
+theorem halfMapRingHom_algebraMap_eq_halfMap [Algebra R S] :
+    halfMapRingHom χ hχ (algebraMap R S) = (halfMap S χ hχ).toRingHom :=
+  half_ringHom_ext χ hχ
+    (fun r ↦ (halfMapRingHom_algebraMap χ hχ _ r).trans
+      (((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)).symm)
+    fun i ↦ (halfMapRingHom_generator χ hχ _ i).trans (halfMap_generator S χ hχ i).symm
+
+/-- `halfMapRingHom τ` is `halfMap` for the algebra structure given by `τ`. -/
+private theorem halfMapRingHom_eq_halfMap (τ : R →+* S) (x : Half χ hχ) :
+    halfMapRingHom χ hχ τ x =
+      letI := τ.toAlgebra
+      halfMap S χ hχ x := by
+  let := τ.toAlgebra
+  exact RingHom.congr_fun (halfMapRingHom_algebraMap_eq_halfMap χ hχ) x
+
+/-- Extension of scalars along `τ` commutes with the left skew derivatives. -/
+@[simp↓]
+theorem halfRemove_halfMapRingHom (τ : R →+* S) (i : I) (x : Half χ hχ) :
+    halfRemove (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j)) i
+      (halfMapRingHom χ hχ τ x) = halfMapRingHom χ hχ τ (halfRemove χ hχ i x) := by
+  let := τ.toAlgebra
+  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
+  exact halfRemove_halfMap S χ hχ i x
+
+/-- Extension of scalars along `τ` commutes with the right skew derivatives. -/
+@[simp↓]
+theorem halfRemoveRight_halfMapRingHom (τ : R →+* S) (i : I) (x : Half χ hχ) :
+    halfRemoveRight (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j)) i
+      (halfMapRingHom χ hχ τ x) = halfMapRingHom χ hχ τ (halfRemoveRight χ hχ i x) := by
+  let := τ.toAlgebra
+  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
+  exact halfRemoveRight_halfMap S χ hχ i x
+
+/-- Extension of scalars along `τ` applies `τ` to the values of the form. -/
+@[simp]
+theorem halfPairing_halfMapRingHom (τ : R →+* S) (x y : Half χ hχ) :
+    halfPairing (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j))
+      (halfMapRingHom χ hχ τ x) (halfMapRingHom χ hχ τ y) = τ (halfPairing χ hχ x y) := by
+  let := τ.toAlgebra
+  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
+  exact halfPairing_halfMap S χ hχ x y
+
+end RingHom
 
 end TauCeti

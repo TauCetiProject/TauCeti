@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 public import TauCeti.LinearAlgebra.Quotient.Prod
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -33,6 +34,9 @@ search cannot use it, so this file records it for `M ⧸ p` as a theorem, and th
 an instance. This is the same bridge from `QuotientAddGroup` to `Submodule.Quotient` that
 Mathlib's own `Submodule.isTopologicalAddGroup_quotient` and `Submodule.t3_quotient_of_isClosed`
 provide.
+
+The quotient by a dense submodule is indiscrete (`Submodule.Quotient.indiscreteTopology_of_dense`),
+so its separation quotient is trivial.
 
 The orbit space `AddAction.orbitRel.Quotient p M` of translation by a submodule, the standard
 carrier for quotients such as complex tori, is second countable when `M` is
@@ -105,6 +109,12 @@ omit [SeparatelyContinuousAdd M] in
 /-- The quotient of a discrete topological module by a submodule is discrete. -/
 instance discreteTopology [DiscreteTopology M] (p : Submodule R M) : DiscreteTopology (M ⧸ p) :=
   discreteTopology_of_isOpen p (isOpen_discrete _)
+
+/-- The quotient of a topological module by a dense submodule is indiscrete. In particular its
+separation quotient is trivial. -/
+theorem indiscreteTopology_of_dense (p : Submodule R M) (hp : Dense (p : Set M)) :
+    IndiscreteTopology (M ⧸ p) :=
+  QuotientAddGroup.indiscreteTopology_of_dense (N := p.toAddSubgroup) hp
 
 end Submodule.Quotient
 

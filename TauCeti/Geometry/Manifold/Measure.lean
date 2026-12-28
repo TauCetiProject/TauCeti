@@ -96,6 +96,12 @@ theorem IsNullSet.mono {I : ModelWithCorners ℝ E H} [MeasurableSpace E] [hE : 
   apply measure_mono_null _ (ht x μ)
   exact image_mono (inter_subset_inter_left _ hst)
 
+/-- The empty set is null. -/
+@[simp]
+theorem isNullSet_empty {I : ModelWithCorners ℝ E H} [MeasurableSpace E] [BorelSpace E] :
+    IsNullSet I (∅ : Set M) := by
+  simp [isNullSet_iff]
+
 /-- The union of two null sets is null. -/
 theorem IsNullSet.union {I : ModelWithCorners ℝ E H} [MeasurableSpace E] [hE : BorelSpace E]
     {s t : Set M} (hs : IsNullSet I s) (ht : IsNullSet I t) : IsNullSet I (s ∪ t) := by

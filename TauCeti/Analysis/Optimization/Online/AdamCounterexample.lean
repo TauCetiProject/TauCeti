@@ -47,6 +47,8 @@ against `-1` grows linearly: Adam does not converge to the optimum.
   `(0, 1]` and return to `1` at every round `3 * s + 1`.
 * `TauCeti.OnlineConvexOptimization.reddi_regret`: the regret of these iterates against `-1`
   after `3 * n` rounds is at least `(2 * C - 4) * n`.
+* `TauCeti.OnlineConvexOptimization.reddi_not_tendsto_regret_div`: for `C > 2` their average
+  regret against `-1` does not tend to `0`.
 
 ## Implementation notes
 
@@ -63,7 +65,7 @@ bounds `(1 - b) * C ^ 2 ≤ v (3 * s + 1)` and `v (3 * s + 2), v (3 * s + 3) ≤
 
 public section
 
-open Finset
+open Filter Finset Topology
 
 namespace TauCeti.OnlineConvexOptimization
 
@@ -330,7 +332,8 @@ hypotheses of `TauCeti.OnlineConvexOptimization.reddi_iterate`, the regret of th
 against the point `-1` over the rounds `1, …, 3 * n`, that is
 `∑_{t = 1}^{3 n} (reddiLoss C t (x t) - reddiLoss C t (-1))`, is at least `(2 * C - 4) * n`.
 By `TauCeti.OnlineConvexOptimization.isMinOn_sum_range_reddiLoss`, `-1` is the best fixed point
-in `[-1, 1]`, so for `C > 2` the average regret does not tend to `0`. -/
+in `[-1, 1]`, so for `C > 2` the average regret does not tend to `0`
+(`TauCeti.OnlineConvexOptimization.reddi_not_tendsto_regret_div`). -/
 theorem reddi_regret {C α : ℝ} (hC : 2 ≤ C) (hα : 0 ≤ α) (hα' : α < √(1 - 1 / (1 + C ^ 2)))
     (x v : ℕ → ℝ) (hx1 : x 1 = 1) (hv0 : v 0 = 0)
     (hv : ∀ t, 1 ≤ t → v t = 1 / (1 + C ^ 2) * v (t - 1) +
@@ -351,5 +354,28 @@ theorem reddi_regret {C α : ℝ} (hC : 2 ≤ C) (hα : 0 ≤ α) (hα' : α < �
       reddiGrad_of_mod_ne_one C (t := 3 * n + 2 + 1) (by omega), hret n] at ih ⊢
     push_cast
     linarith
+
+/-- **The average regret of Adam on the Reddi–Kale–Kumar losses does not tend to `0`.** Under
+the hypotheses of `TauCeti.OnlineConvexOptimization.reddi_iterate` with `C > 2`, the regret of
+the iterates against `-1` over the rounds `1, …, T`, divided by `T`, does not tend to `0`: by
+`TauCeti.OnlineConvexOptimization.reddi_regret` it is at least `(2 * C - 4) / 3 > 0` at every
+`T = 3 * n` with `n ≥ 1`. -/
+theorem reddi_not_tendsto_regret_div {C α : ℝ} (hC : 2 < C) (hα : 0 ≤ α)
+    (hα' : α < √(1 - 1 / (1 + C ^ 2))) (x v : ℕ → ℝ) (hx1 : x 1 = 1) (hv0 : v 0 = 0)
+    (hv : ∀ t, 1 ≤ t → v t = 1 / (1 + C ^ 2) * v (t - 1) +
+      (1 - 1 / (1 + C ^ 2)) * reddiGrad C t ^ 2)
+    (hx : ∀ t, 1 ≤ t →
+      x (t + 1) = max (-1) (min 1 (x t - α / √t * reddiGrad C t / √(v t)))) :
+    ¬Tendsto (fun T : ℕ ↦
+      regret (fun t ↦ reddiLoss C (t + 1)) (fun t ↦ x (t + 1)) T (-1) / T) atTop (𝓝 0) := by
+  intro h
+  -- Along the rounds `T = 3 * n`, the average regret stays above `(2 * C - 4) / 3`.
+  have h₃ : Tendsto (fun n : ℕ ↦ 3 * n) atTop atTop := tendsto_id.const_mul_atTop' (by norm_num)
+  have hle : (2 * C - 4) / 3 ≤ 0 := by
+    refine ge_of_tendsto (h.comp h₃) (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
+    have hn : (0 : ℝ) < 3 * n := by positivity
+    rw [Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat, le_div_iff₀ hn]
+    linarith [reddi_regret hC.le hα hα' x v hx1 hv0 hv hx n]
+  linarith
 
 end TauCeti.OnlineConvexOptimization

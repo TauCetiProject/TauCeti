@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Surjectivity from geometric points
@@ -30,13 +31,7 @@ theorem CategoryTheory.Functor.RepresentableBy.surjective_of_homEquiv_comp
     (hα : ∀ (K : Type u) [Field K] [IsAlgClosed K] (g : Spec (.of K) ⟶ S),
       Function.Surjective (α.app (op (Over.mk g)))) :
     Surjective φ.left := by
-  apply Scheme.Hom.surjective_of_geometricPoint_lifts
-  intro K _ _ p
+  refine φ.left.surjective_of_geometricPoint_lifts fun K _ _ p ↦ ?_
   let q : Over.mk (p ≫ P.hom) ⟶ P := Over.homMk p rfl
-  obtain ⟨a, ha⟩ := hα K (p ≫ P.hom) (rP.homEquiv q)
-  let x := rD.homEquiv.symm a
-  have h : x ≫ φ = q := by
-    apply rP.homEquiv.injective
-    rw [hφ, Equiv.apply_symm_apply]
-    exact ha
-  exact ⟨x.left, congrArg (fun z : Over.mk (p ≫ P.hom) ⟶ P ↦ z.left) h⟩
+  obtain ⟨x, hx⟩ := rD.exists_comp_eq_of_homEquiv_comp rP α φ hφ q (hα K (p ≫ P.hom))
+  exact ⟨x.left, congrArg (fun z ↦ z.left) hx⟩

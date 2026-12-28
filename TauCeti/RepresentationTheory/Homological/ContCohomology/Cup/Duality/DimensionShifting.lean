@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZMod.Injective
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.FiniteIndex
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.FourLemma
 
 /-!

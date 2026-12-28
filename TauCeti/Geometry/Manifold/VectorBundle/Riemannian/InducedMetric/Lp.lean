@@ -33,6 +33,8 @@ The file is the `Lᵖ` companion of
 
 * `TauCeti.LpSection.withInducedMetricEquiv_toLp`: the isometry of `Lᵖ` sections on classes
   of smooth sections.
+* `TauCeti.LpSection.withInducedMetricEquiv_toLp_eq_toLp_symm_trans`: the same, for an operator
+  `T : Γ(E) ≃ Γ(E')` acting on smooth sections by `G`, read on the sections of the copy.
 -/
 
 public section
@@ -74,5 +76,19 @@ theorem withInducedMetricEquiv_toLp
     ContMDiffSection.coeFn_toLp p μ (contMDiffSectionEquiv IB G ∞ s),
     ContMDiffSection.coeFn_toLp p μ t] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃, hst, contMDiffSectionEquiv_apply, linearIsometryEquiv_toWithInducedMetric]
+
+/-- **Operators acting by `G` on smooth sections.** If `T : Γ(E) ≃ Γ(E')` acts on smooth sections
+by `G`, the isometry `Lᵖ(E, h_G, μ) ≃ₗᵢ Lᵖ(E', μ)` induced by `G` acts on classes of smooth
+sections as `T`, read on the sections of the copy carrying the induced metric. -/
+theorem withInducedMetricEquiv_toLp_eq_toLp_symm_trans
+    (hG : Continuous fun z : TotalSpace V E ↦ TotalSpace.mk' V' z.proj (G z.proj z.snd))
+    (hG' : Continuous fun z : TotalSpace V' E' ↦ TotalSpace.mk' V z.proj ((G z.proj).symm z.snd))
+    {T : Cₛ^∞⟮IB; V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮IB; V', E'⟯} (hT : ∀ s x, T s x = G x (s x))
+    (u : Cₛ^∞⟮IB; V, WithInducedMetric G⟯) :
+    withInducedMetricEquiv p μ hG hG' (ContMDiffSection.toLp p μ u) =
+      ContMDiffSection.toLp p μ ((contMDiffSectionEquiv IB G ∞).symm.trans T u) := by
+  have := withInducedMetricEquiv_toLp p μ hG hG' ((contMDiffSectionEquiv IB G ∞).symm u)
+    ((contMDiffSectionEquiv IB G ∞).symm.trans T u) fun x ↦ hT _ x
+  rwa [LinearEquiv.apply_symm_apply] at this
 
 end TauCeti.LpSection

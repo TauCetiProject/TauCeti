@@ -120,11 +120,11 @@ private theorem sub_mem_of_abs_sub_le_quantum {s : ℝ} (ha : a ∈ F.numbers)
   nlinarith [show (2 : ℤ) ≤ F.radix by exact_mod_cast F.two_le_radix]
 
 /-- In radix two or three, the first subtraction in Fast2Sum is exact for representable
-inputs `a` and `b` when `b = 0` or `F.exponent b ≤ F.exponent a`. This holds even when
-the rounded sum saturates at a finite endpoint. -/
+inputs `a` and `b` when `a = 0`, `b = 0` or `F.exponent b ≤ F.exponent a`. This holds even
+when the rounded sum saturates at a finite endpoint. -/
 theorem round_add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
     (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
-    (he : b = 0 ∨ F.exponent b ≤ F.exponent a) : rnd (a + b) - a ∈ F.numbers := by
+    (he : a = 0 ∨ b = 0 ∨ F.exponent b ≤ F.exponent a) : rnd (a + b) - a ∈ F.numbers := by
   obtain rfl | ha0 := eq_or_ne a 0
   · simpa using h.mem_numbers b
   obtain rfl | hb0 := eq_or_ne b 0
@@ -138,7 +138,7 @@ theorem round_add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (hβ : F.radix �
   rw [add_comm] at hn'
   obtain ⟨hab, has, -, -⟩ := h.exponents_of_round_add_sub_not_mem_numbers hb ha hn'
   rw [add_comm] at has
-  have heq := le_antisymm (he.resolve_left hb0) hab
+  have heq := le_antisymm ((he.resolve_left ha0).resolve_left hb0) hab
   have hmax := has.trans_le (exponent_le_emax_of_abs_le_maxFinite hs0 (F.abs_le_maxFinite hs))
   have hma := (F.valid_iff.mp (F.valid_integralSignificand ha ha0)).1
   have hmb := (F.valid_iff.mp (F.valid_integralSignificand hb hb0)).1
@@ -150,17 +150,25 @@ theorem round_add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (hβ : F.radix �
 
 end IsRoundToNearest
 
+/-- Under rounding to nearest, in every radix, **Fast2Sum** recovers the exact sum of
+representable inputs `a` and `b` as soon as its first subtraction `rnd (a + b) - a` is exact:
+the second subtraction then computes the rounding error of the sum, which is a number. -/
+theorem fastTwoSum_add_of_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
+    (hb : b ∈ F.numbers) (hsub : rnd (a + b) - a ∈ F.numbers) :
+    (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b := by
+  have hres : b - (rnd (a + b) - a) = a + b - rnd (a + b) := by abel
+  rw [fastTwoSum_fst, fastTwoSum_snd, h.eq_of_mem hsub, hres,
+    h.eq_of_mem (h.add_sub_mem_numbers ha hb)]
+  abel
+
 /-- In radix two or three, **Fast2Sum** recovers the exact sum of representable inputs
-`a` and `b` when `b = 0` or `F.exponent b ≤ F.exponent a`. Rounding to nearest may break
-ties arbitrarily and saturates at the endpoints outside the finite range. -/
+`a` and `b` when `a = 0`, `b = 0` or `F.exponent b ≤ F.exponent a`. Rounding to nearest may
+break ties arbitrarily and saturates at the endpoints outside the finite range. -/
 theorem fastTwoSum_add (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
     (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
-    (he : b = 0 ∨ F.exponent b ≤ F.exponent a) :
-    (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b := by
-  have hsub := h.eq_of_mem (h.round_add_sub_mem_numbers hβ ha hb he)
-  have hres : b - (rnd (a + b) - a) = a + b - rnd (a + b) := by abel
-  rw [fastTwoSum_fst, fastTwoSum_snd, hsub, hres, h.eq_of_mem (h.add_sub_mem_numbers ha hb)]
-  abel
+    (he : a = 0 ∨ b = 0 ∨ F.exponent b ≤ F.exponent a) :
+    (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b :=
+  fastTwoSum_add_of_sub_mem_numbers h ha hb (h.round_add_sub_mem_numbers hβ ha hb he)
 
 end FloatingPointFormat
 

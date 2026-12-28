@@ -17,6 +17,8 @@ A native nondegenerate metric identifies covectors and vectors. Composing its in
 with a connection's native Ricci tensor gives the Ricci endomorphism. Lowering the index
 recovers the original Ricci tensor. The connection need not be compatible with the metric.
 An orthonormal basis computes the lowered square of the Ricci endomorphism by a coefficient sum.
+For a metric-compatible torsion-free connection, raising the index by the tangent metric
+gives a fibrewise self-adjoint endomorphism.
 -/
 
 public noncomputable section
@@ -93,6 +95,18 @@ theorem inner_ricciEndomorphism_ofRiemannianBundle (x : M) (u v : TangentSpace I
     ⟪cov.ricciEndomorphism g x u, v⟫_ℝ = cov.ricciTensor x u v := by
   simpa only [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply] using
     cov.inner_ricciEndomorphism g x u v
+
+/-- The Ricci endomorphism raised by the tangent metric is self-adjoint when the connection
+is metric-compatible and torsion-free. -/
+theorem IsMetricCompatible.inner_ricciEndomorphism_eq_inner
+    {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
+    [ContMDiffCovariantDerivative cov ∞]
+    (hcov : CovariantDerivative.IsMetricCompatible
+      (V := fun y : M ↦ TangentSpace I y) cov) (ht : cov.torsion = 0)
+    (x : M) (u v : TangentSpace I x) :
+    ⟪cov.ricciEndomorphism g x u, v⟫_ℝ = ⟪u, cov.ricciEndomorphism g x v⟫_ℝ := by
+  rw [← real_inner_comm u, cov.inner_ricciEndomorphism_ofRiemannianBundle,
+    cov.inner_ricciEndomorphism_ofRiemannianBundle, hcov.ricciTensor_comm (cov := cov) ht x u v]
 
 /-- Raising one index of Ricci curvature gives a smooth endomorphism field. -/
 theorem contMDiff_ricciEndomorphism_ofRiemannianBundle :

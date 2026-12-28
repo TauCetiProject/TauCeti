@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
+public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 
+import Mathlib.MeasureTheory.Group.GeometryOfNumbers
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
 # Closed-ball boxes and the closed unit ball in the mixed space
@@ -31,6 +34,13 @@ When `f` is the constant radius `r`, the box coincides with `Metric.closedBall (
 
 ## Main results
 
+* `NumberField.mixedEmbedding.minkowskiBound_eq_ofReal`: the Minkowski bound of a fractional ideal
+  `I` is `N(I) * 2 ^ (r₁ + r₂) * √|discr K|`.
+* `NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_le`: Minkowski's theorem for a fractional
+  ideal and a closed box. If `minkowskiBound K I` is at most the volume of the box, then `I` has a
+  nonzero element `a` with `w a ≤ f w` at every infinite place.
+* `NumberField.mixedEmbedding.minkowskiBound_le_volume_setOf_forall_normAtPlace_le`: the box reaches
+  the Minkowski bound of `I` when `N(I) * (2 / π) ^ r₂ * √|discr K| ≤ ∏ w, f w ^ mult w`.
 * `NumberField.mixedEmbedding.setOf_forall_normAtPlace_le_eq_prod`: the set
   `{x : mixedSpace K | ∀ w : InfinitePlace K, normAtPlace w x ≤ f w}` is the product of the closed
   balls of radii `f w` at the real and complex places.
@@ -144,6 +154,89 @@ theorem volume_real_setOf_forall_normAtPlace_le {f : InfinitePlace K → ℝ} (h
     coe_convexBodyLTFactor, ENNReal.toReal_prod]
   congr 1
   exact Finset.prod_congr rfl fun w _ ↦ by rw [ENNReal.toReal_pow, toReal_ofReal (hf w)]
+
+open scoped nonZeroDivisors in
+/-- The Minkowski bound of a fractional ideal `I` is `N(I) * 2 ^ (r₁ + r₂) * √|discr K|`, where
+`(r₁, r₂)` is the signature of `K`. -/
+theorem minkowskiBound_eq_ofReal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    minkowskiBound K I = ENNReal.ofReal (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+      2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)|) := by
+  classical
+  have hN : (0 : ℝ) ≤ FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) := by
+    exact_mod_cast FractionalIdeal.absNorm_nonneg _
+  have hsqrt : ENNReal.ofReal √|(discr K : ℝ)| = NNReal.sqrt ‖discr K‖₊ := by
+    rw [← ENNReal.ofReal_coe_nnreal, Real.coe_sqrt, coe_nnNorm, Int.norm_eq_abs]
+  have hofReal : ENNReal.ofReal (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+      2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)|) =
+      ENNReal.ofReal (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K)) *
+        2 ^ (nrRealPlaces K + nrComplexPlaces K) * NNReal.sqrt ‖discr K‖₊ := by
+    rw [ENNReal.ofReal_mul (mul_nonneg hN (by positivity)), ENNReal.ofReal_mul hN,
+      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, hsqrt]
+  have htwo : (2 : ℝ≥0∞) ^ nrComplexPlaces K =
+      2⁻¹ ^ nrComplexPlaces K * (2 ^ 2) ^ nrComplexPlaces K := by
+    rw [← mul_pow, pow_two, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ofNat_ne_top, one_mul]
+  rw [hofReal, minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
+    volume_fundamentalDomain_latticeBasis]
+  rw [mixedEmbedding.finrank, ← card_add_two_mul_card_eq_rank]
+  simp only [pow_add, pow_mul, htwo]
+  ring
+
+open scoped Classical nonZeroDivisors in
+/-- **Minkowski's theorem for a fractional ideal and a closed box.** If `minkowskiBound K I` is at
+most the volume of the box `{x | ∀ w, normAtPlace w x ≤ f w}`, then the fractional ideal `I` has a
+nonzero element `a` with `w a ≤ f w` at every infinite place `w`. This is the closed version of
+`NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_lt`: equality of the volumes suffices. -/
+theorem exists_ne_zero_mem_ideal_le (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {f : InfinitePlace K → ℝ}
+    (h : minkowskiBound K I ≤ volume {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w}) :
+    ∃ a ∈ (I : FractionalIdeal (𝓞 K)⁰ K), a ≠ 0 ∧ ∀ w : InfinitePlace K, w a ≤ f w := by
+  set L := Submodule.span ℤ (Set.range (fractionalIdealLatticeBasis K I))
+  set B := {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w} with hB
+  have hfund := ZSpan.isAddFundamentalDomain' (fractionalIdealLatticeBasis K I) volume
+  -- The subtypes of `L.toAddSubgroup` and `L` agree definitionally, so the instances on `L`
+  -- transfer, as in Mathlib's `NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_lt`.
+  have : Countable L.toAddSubgroup := inferInstanceAs (Countable L)
+  have : DiscreteTopology L.toAddSubgroup := inferInstanceAs (DiscreteTopology L)
+  have hsymm : ∀ x ∈ B, -x ∈ B := fun x hx w ↦ by
+    simpa only [normAtPlace_neg] using hx w
+  have hconv : Convex ℝ B := by
+    rw [hB, setOf_forall_normAtPlace_le_eq_prod]
+    exact (convex_pi fun _ _ ↦ convex_closedBall _ _).prod
+      (convex_pi fun _ _ ↦ convex_closedBall _ _)
+  have hcpt : IsCompact B := by
+    rw [hB, setOf_forall_normAtPlace_le_eq_prod]
+    exact (isCompact_univ_pi fun _ ↦ isCompact_closedBall _ _).prod
+      (isCompact_univ_pi fun _ ↦ isCompact_closedBall _ _)
+  obtain ⟨⟨x, hx⟩, hx0, hxf⟩ := exists_ne_zero_mem_lattice_of_measure_mul_two_pow_le_measure
+    hfund hsymm hconv hcpt h
+  rw [Submodule.mem_toAddSubgroup, mem_span_fractionalIdealLatticeBasis] at hx
+  obtain ⟨a, ha, rfl⟩ := hx
+  refine ⟨a, ha, by simpa using hx0, fun w ↦ ?_⟩
+  simpa only [Set.mem_ofPred_eq, normAtPlace_apply] using hxf w
+
+open scoped Classical nonZeroDivisors in
+/-- **The Minkowski bound and a closed box.** For nonnegative radii `f`, the box
+`{x | ∀ w, normAtPlace w x ≤ f w}` has volume at least `minkowskiBound K I` as soon as
+`N(I) * (2 / π) ^ r₂ * √|discr K| ≤ ∏ w, f w ^ mult w`, where `r₂` is the number of complex places
+of `K`. Combined with `NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_le`, this produces a
+nonzero element `a ∈ I` with `w a ≤ f w` at every infinite place. -/
+theorem minkowskiBound_le_volume_setOf_forall_normAtPlace_le (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    {f : InfinitePlace K → ℝ} (hf : ∀ w, 0 ≤ f w)
+    (h : FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+      ((2 / Real.pi) ^ nrComplexPlaces K * √|(discr K : ℝ)|) ≤ ∏ w, f w ^ mult w) :
+    minkowskiBound K I ≤ volume {x : mixedSpace K | ∀ w, normAtPlace w x ≤ f w} := by
+  rw [minkowskiBound_eq_ofReal, volume_setOf_forall_normAtPlace_le, ← ofReal_coe_nnreal,
+    coe_convexBodyLTFactor]
+  simp_rw [← ofReal_pow (hf _)]
+  rw [← ofReal_prod_of_nonneg fun w _ ↦ pow_nonneg (hf w) _, ← ofReal_mul (by positivity)]
+  refine ofReal_le_ofReal ?_
+  calc (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
+        2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)|
+      = 2 ^ nrRealPlaces K * Real.pi ^ nrComplexPlaces K *
+          (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
+            ((2 / Real.pi) ^ nrComplexPlaces K * √|(discr K : ℝ)|)) := by
+        rw [div_pow, pow_add]
+        field_simp
+    _ ≤ 2 ^ nrRealPlaces K * Real.pi ^ nrComplexPlaces K * ∏ w, f w ^ mult w := by gcongr
 
 end NumberField.mixedEmbedding
 

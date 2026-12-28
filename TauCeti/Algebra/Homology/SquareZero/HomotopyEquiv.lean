@@ -48,6 +48,8 @@ not change whether an equivalence is graded (`TauCeti.LinearHomotopyEquiv.isGrad
 * `TauCeti.LinearHomotopyEquiv.rTensor`: the tensor product of an equivalence with a module.
 * `TauCeti.LinearHomotopyEquiv.IsGraded`: a chain homotopy equivalence whose maps have degree zero
   and whose homotopies have degree `c`.
+* `TauCeti.LinearHomotopyEquiv.homologyEquiv`: the induced isomorphism on homology, when the
+  endomorphisms square to zero.
 -/
 
 public section
@@ -334,6 +336,61 @@ theorem trans_homotopyInvHomId :
     (E.trans E').homotopyInvHomId =
       E'.homotopyInvHomId + E'.hom ∘ₗ E.homotopyInvHomId ∘ₗ E'.inv :=
   (rfl)
+
+section Homology
+
+variable (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
+
+/-- **A chain homotopy equivalence induces an isomorphism on homology** when the endomorphisms
+square to zero: the maps induced by its two chain maps are mutually inverse. This is
+`LinearMap.homologyEquivOfHomotopy`. -/
+noncomputable def homologyEquiv : d.homology hd ≃ₗ[R] e.homology he :=
+  LinearMap.homologyEquivOfHomotopy E.hom E.inv hd he E.hom_comm E.inv_comm
+    ⟨_, E.homotopyHomInvId_comm⟩ ⟨_, E.homotopyInvHomId_comm⟩
+
+/-- The isomorphism of homologies is the map induced by the chain map `hom`. -/
+@[simp]
+theorem homologyEquiv_apply (c : d.homology hd) :
+    E.homologyEquiv hd he c = LinearMap.homologyMap E.hom hd he E.hom_comm c :=
+  LinearMap.homologyEquivOfHomotopy_apply _ _ _ _ _ _ _ _ c
+
+/-- The inverse isomorphism of homologies is the map induced by the chain map `inv`. -/
+@[simp]
+theorem homologyEquiv_symm_apply (c : e.homology he) :
+    (E.homologyEquiv hd he).symm c = LinearMap.homologyMap E.inv he hd E.inv_comm c :=
+  LinearMap.homologyEquivOfHomotopy_symm_apply _ _ _ _ _ _ _ _ c
+
+/-- The inverse equivalence induces the inverse isomorphism of homologies. -/
+@[simp]
+theorem homologyEquiv_symm : E.symm.homologyEquiv he hd = (E.homologyEquiv hd he).symm := by
+  ext c
+  simp
+
+variable (d) in
+/-- The identity induces the identity on homology. -/
+@[simp]
+theorem homologyEquiv_refl : (refl d).homologyEquiv hd hd = LinearEquiv.refl R (d.homology hd) := by
+  ext c
+  simp
+
+/-- A composite of equivalences induces the composite of the isomorphisms of homologies. -/
+@[simp]
+theorem homologyEquiv_trans (hq : q ∘ₗ q = 0) :
+    (E.trans E').homologyEquiv hd hq = (E.homologyEquiv hd he).trans (E'.homologyEquiv he hq) := by
+  ext c
+  simp
+
+/-- The chain homotopy equivalence of an isomorphism of complexes `f` induces the isomorphism of
+homologies `LinearEquiv.homologyEquiv` of `f`. -/
+@[simp]
+theorem homologyEquiv_ofLinearEquiv (f : M ≃ₗ[R] N)
+    (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearMap) :
+    (ofLinearEquiv f hf).homologyEquiv hd he = f.homologyEquiv hd he hf := by
+  ext c
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  simp
+
+end Homology
 
 /-- The composite of graded chain homotopy equivalences, with homotopies of the same degree `c`,
 is graded. -/

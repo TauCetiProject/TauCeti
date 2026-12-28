@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Order.Lattice
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Ring.Finset
 import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
@@ -44,6 +45,8 @@ least nonnegative constant `L` with
   `∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ windowOverlap S * ∑ i, (x i - y i) ^ 2`.
 * `TauCeti.isLeast_sum_sq_maxPool_sub_maxPool`: `windowOverlap S` is the least such nonnegative
   constant.
+* `TauCeti.windowOverlap_product`: the overlap of a family of product windows is the product of the
+  overlaps of its factors.
 
 ## References
 
@@ -195,6 +198,9 @@ when `ι` is empty. -/
 def windowOverlap : ℕ :=
   univ.sup fun i => #{k | i ∈ S k}
 
+theorem windowOverlap_def : windowOverlap S = univ.sup fun i => #{k | i ∈ S k} := by
+  rw [windowOverlap]
+
 theorem card_filter_mem_le_windowOverlap (i : ι) : #{k | i ∈ S k} ≤ windowOverlap S :=
   le_sup (f := fun i => #{k | i ∈ S k}) (mem_univ i)
 
@@ -210,6 +216,12 @@ theorem windowOverlap_le_iff {n : ℕ} : windowOverlap S ≤ n ↔ ∀ i, #{k | 
 @[simp]
 theorem windowOverlap_of_isEmpty [IsEmpty ι] : windowOverlap S = 0 := by
   simp [windowOverlap]
+
+/-- The windows consisting of one position each have overlap `1`. -/
+@[simp]
+theorem windowOverlap_singleton [Nonempty ι] :
+    windowOverlap (fun i : ι => ({i} : Finset ι)) = 1 := by
+  simp [windowOverlap, filter_eq, sup_const univ_nonempty]
 
 /-- The squared `ℓ²` distance of two pooled arrays is at most `windowOverlap S` times the squared
 `ℓ²` distance of the inputs. -/
@@ -243,5 +255,28 @@ theorem isLeast_sum_sq_maxPool_sub_maxPool [Ring R] [LinearOrder R] [IsOrderedRi
   simpa [maxPool_single S i₀ zero_le_one, ← hi₀, Pi.single_apply] using this
 
 end Overlap
+
+/-! ### Product windows -/
+
+section Product
+
+variable {ι' κ' : Type*} [DecidableEq ι] [DecidableEq ι'] [Fintype κ] [Fintype κ']
+  (S : κ → Finset ι) (T : κ' → Finset ι')
+
+/-- The number of product windows `S k ×ˢ T k'` containing a position is the product of the numbers
+of windows of `S` and of `T` containing its coordinates. -/
+theorem card_filter_mem_product (x : ι × ι') :
+    #{k : κ × κ' | x ∈ S k.1 ×ˢ T k.2} = #{k | x.1 ∈ S k} * #{k | x.2 ∈ T k} := by
+  simp_rw [mem_product, ← univ_product_univ]
+  rw [filter_product (x.1 ∈ S ·) (x.2 ∈ T ·), card_product]
+
+/-- The largest number of product windows `S k ×ˢ T k'` containing one position is the product of
+the largest numbers of windows of `S` and of `T` containing one position. -/
+theorem windowOverlap_product [Fintype ι] [Fintype ι'] :
+    windowOverlap (fun k : κ × κ' => S k.1 ×ˢ T k.2) = windowOverlap S * windowOverlap T := by
+  simp_rw [windowOverlap, card_filter_mem_product, ← univ_product_univ, sup_product_left,
+    Finset.sup_mul₀, Finset.mul_sup₀]
+
+end Product
 
 end TauCeti

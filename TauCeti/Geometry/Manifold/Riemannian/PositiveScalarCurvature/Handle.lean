@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Torpedo
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius.Basic
 
 /-!
 # Surgery handles of positive scalar curvature

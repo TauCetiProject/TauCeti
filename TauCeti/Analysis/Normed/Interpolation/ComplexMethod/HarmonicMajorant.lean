@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 public import TauCeti.Analysis.Complex.VerticalStrip.Disk
+public import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.HarmonicMajorant
+import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.CircleAverage
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
@@ -26,7 +28,12 @@ centre. If `φ` is a continuous function on the circle with
 for all real `t`, then `‖u‖_θ ≤ exp (⨍ φ)`, where `⨍ φ` is the average of `φ` over the unit
 circle (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_exp_circleAverage`). Since the
 average over the circle is the harmonic measure of the strip seen from `θ`, the continuous
-majorant `φ` of the logarithmic boundary norms is averaged against that harmonic measure.
+majorant `φ` of the logarithmic boundary norms is averaged against that harmonic measure. Written
+on the strip, `⨍ φ` is the sum of the integrals of `φ ∘ stripToDisk θ` along the two boundary
+lines against the strip Poisson kernels `P(θ, ·)` and `P(1 - θ, ·)`
+(`TauCeti.Complex.HadamardThreeLines.circleAverage_eq_stripPoisson_integrals`), so the bound reads
+`‖u‖_θ ≤ exp (∫ P(θ, ·) φ∘stripToDisk + ∫ P(1 - θ, ·) φ∘stripToDisk)`
+(`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_exp_stripPoisson_integrals`).
 
 Taking the infimum over such majorants bounds `log ‖u‖_θ` by the integrals of the logarithms of
 the boundary norms against the Poisson kernels of the strip. That is the estimate which compares
@@ -106,5 +113,18 @@ theorem norm_le_exp_circleAverage (hθ : θ ∈ Ioo 0 1) {u : C.ComplexMethodSpa
     · exact BoundedContinuousFunction.norm_ofNormedAddCommGroup_le hc₁ (Real.exp_pos η).le hB₁
   rw [← le_div_iff₀' (Real.exp_pos _), Real.exp_neg, div_inv_eq_mul] at hle
   rwa [mul_one]
+
+/-- **Harmonic majorant bound, Poisson form.** Under the hypotheses of `norm_le_exp_circleAverage`,
+`‖u‖_θ` is at most the exponential of the integrals of `φ ∘ stripToDisk θ` along the two boundary
+lines against the strip Poisson kernels `P(θ, ·)` and `P(1 - θ, ·)`. -/
+theorem norm_le_exp_stripPoisson_integrals (hθ : θ ∈ Ioo 0 1) {u : C.ComplexMethodSpace θ}
+    {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)} (hF : C.IsBoundedStripFunction F g)
+    (hu : toSum u = F θ) {φ : ℂ → ℝ} (hφ : ContinuousOn φ (sphere 0 1))
+    (h₀ : ∀ t : ℝ, ‖g.1 t‖ ≤ Real.exp (φ (stripToDisk θ (t * I))))
+    (h₁ : ∀ t : ℝ, ‖g.2 t‖ ≤ Real.exp (φ (stripToDisk θ (1 + t * I)))) :
+    ‖u‖ ≤ Real.exp ((∫ t : ℝ, stripPoissonKernel θ t * φ (stripToDisk θ (t * I))) +
+      ∫ t : ℝ, stripPoissonKernel (1 - θ) t * φ (stripToDisk θ (1 + t * I))) := by
+  simpa only [circleAverage_eq_stripPoisson_integrals hθ (hφ.circleIntegrable zero_le_one),
+    smul_eq_mul] using norm_le_exp_circleAverage hθ hF hu hφ h₀ h₁
 
 end TauCeti.CompatibleCouple.ComplexMethodSpace

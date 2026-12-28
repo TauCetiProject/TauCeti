@@ -31,7 +31,9 @@ For a Hausdorff real topological vector space with separately continuous ring mu
 `NonUnitalNonAssocRing.isScalarTower_real` and `NonUnitalNonAssocRing.smulCommClass_real`.
 Likewise, a monoid acting on a Hausdorff real topological vector space by continuous additive maps
 acts by real-linear maps, so its action commutes with real scalars
-(`ContinuousConstSMul.smulCommClass_real`).
+(`ContinuousConstSMul.smulCommClass_real`), and a ring that is a real topological vector space
+acting continuously on a Hausdorff real topological vector space forms a scalar tower with `ℝ`
+(`ContinuousSMul.isScalarTower_real`).
 -/
 
 public section
@@ -90,3 +92,16 @@ theorem smulCommClass_real (M F : Type*) [Monoid M] [AddCommGroup F] [Topologica
   ⟨fun m r x ↦ map_real_smul (DistribSMul.toAddMonoidHom F m) (continuous_const_smul m) r x⟩
 
 end ContinuousConstSMul
+
+namespace ContinuousSMul
+
+/-- A ring that is a real topological vector space acting continuously on a Hausdorff real
+topological vector space forms a scalar tower with `ℝ`. -/
+theorem isScalarTower_real (R F : Type*) [Ring R] [TopologicalSpace R] [Module ℝ R]
+    [ContinuousSMul ℝ R] [AddCommGroup F] [TopologicalSpace F] [Module ℝ F]
+    [ContinuousSMul ℝ F] [T2Space F] [Module R F] [ContinuousSMul R F] :
+    IsScalarTower ℝ R F :=
+  ⟨fun c r x ↦
+    map_real_smul ((smulAddHom R F).flip x) (continuous_id.smul continuous_const) c r⟩
+
+end ContinuousSMul

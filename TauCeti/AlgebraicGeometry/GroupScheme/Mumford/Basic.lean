@@ -97,8 +97,7 @@ def mumfordAxisEvaluation (L : InvertibleSheaf G.left) :
   let F := pullback (toUnit G ≫ η[G]).left
   let A := (pullback (𝟙 G.left)).obj L
   let C := (pullback (𝟙 G.left)).obj L.dual
-  let evaluation :=
-    (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫ trivialIsoTensorUnit G.left
+  let evaluation := tensorDualUnitIso L
   exact
     (Functor.Monoidal.μIso (tensor (InvertibleSheaf G.left)) (A, F.obj L) (C, F.obj L.dual)) ≪≫
       ((((pullbackId G.left).app L ⊗ᵢ (pullbackId G.left).app L.dual) ≪≫

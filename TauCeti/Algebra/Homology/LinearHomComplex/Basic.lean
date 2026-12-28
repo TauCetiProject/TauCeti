@@ -225,6 +225,11 @@ def linearHomComplexFunctor :
   map_id F := by ext G : 2; exact linearHomComplexPrecomp_id R F.unop G
   map_comp φ φ' := by ext G : 2; exact linearHomComplexPrecomp_comp R φ'.unop φ.unop G
 
+/-- Precomposition by an isomorphism of cochain complexes is an isomorphism of Hom complexes. -/
+instance isIso_linearHomComplexPrecomp (φ : F₁ ⟶ F₂) [IsIso φ] (G : CochainComplex C ℤ) :
+    IsIso (linearHomComplexPrecomp R φ G) :=
+  inferInstanceAs (IsIso (((linearHomComplexFunctor R).map φ.op).app G))
+
 end Functoriality
 
 end TauCeti

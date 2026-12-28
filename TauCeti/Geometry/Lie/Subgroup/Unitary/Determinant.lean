@@ -404,8 +404,7 @@ theorem mfderiv_coe_detCircle_one
         ξ = trace (TauCeti.unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ) := by
   -- Jacobi's formula `d det_1 = trace`, proved for the operator norm. Derivatives only see the
   -- topology of the matrices, which the `ℓ²` operator norm shares, so it transfers unchanged.
-  have hdet : HasFDerivAt (det : Matrix n n ℂ → ℂ) ((traceLinearMap n ℝ ℂ).toContinuousLinearMap)
-      1 :=
+  have hdet : HasFDerivAt (det : Matrix n n ℂ → ℂ) ((traceCLM n ℂ ℂ).restrictScalars ℝ) 1 :=
     .of_isLittleOTVS ((hasFDerivAt_det_one (n := n) (𝕜 := ℂ)).restrictScalars ℝ).isLittleOTVS
   have hcomp : (fun U : unitaryGroup n ℂ ↦ (detCircle U : ℂ)) =
       (det : Matrix n n ℂ → ℂ) ∘ Subtype.val := funext coe_detCircle
@@ -418,7 +417,7 @@ theorem mfderiv_coe_detCircle_one
   simp only [OneMemClass.coe_one, hdet.fderiv]
   -- The tangent spaces of the matrices are the matrices: both sides are the trace of the same
   -- matrix, up to the identity casts `NormedSpace.fromTangentSpace` and `tangentSpaceCastModel`.
-  rfl
+  exact traceCLM_apply (n := n) (A := ℂ) ℂ _
 
 /-- **The real weight of the determinant is the imaginary part of the trace.** Under the
 identification `TauCeti.unitaryLieAlgebraEquiv` of the Lie algebra of `U(n)` with the

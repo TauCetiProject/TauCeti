@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
+public import TauCeti.Analysis.Normed.Lp.Indicator
 public import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -96,14 +97,11 @@ projection onto the closed span of the basis vectors `b i` with `i ∈ s`, which
 coordinates `⟪b i, x⟫` with `i ∈ s` and replaces the others by zero. It is the diagonal operator
 whose entries are the indicator function of `s`. -/
 def projection : E →L[𝕜] E :=
-  b.diagonal ⟨s.indicator 1, memℓp_infty ⟨1, by
-    rintro _ ⟨i, rfl⟩
-    by_cases hi : i ∈ s <;> simp [hi]⟩⟩
+  b.diagonal (lp.indicatorOne 𝕜 s)
 
 /-- The coordinate projection is the diagonal operator whose entries are the indicator function
 of `s`. -/
-theorem projection_eq_diagonal (hs : Memℓp (s.indicator (1 : ι → 𝕜)) ∞) :
-    b.projection s = b.diagonal ⟨s.indicator 1, hs⟩ := by
+theorem projection_eq_diagonal : b.projection s = b.diagonal (lp.indicatorOne 𝕜 s) := by
   rw [projection]
 
 /-- The coordinates of `b.projection s x` are those of `x` on `s` and zero off `s`. -/

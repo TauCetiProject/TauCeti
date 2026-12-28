@@ -22,7 +22,9 @@ Over the same fields, if every cycle mean of a matrix is strictly negative, each
 is eventually at most any prescribed finite threshold
 (`Matrix.eventually_mpPow_apply_le_of_forall_cycleMeans_neg`). If the maximum cycle mean is
 zero, each finite spectral-projector entry eventually bounds the corresponding power entry
-(`Matrix.eventually_mpPow_apply_le_spectralProjector`).
+(`Matrix.eventually_mpPow_apply_le_spectralProjector`); if moreover the critical cyclicity is
+one, the two entries are eventually equal (`Matrix.eventually_mpPow_apply_eq_spectralProjector`),
+irreducible or not.
 
 ## References
 
@@ -176,13 +178,32 @@ theorem eventually_mpPow_apply_le_spectralProjector [Archimedean R]
   exact (mpPow_apply_le_sup_spectralProjector_eraseCriticalRows h0 k i j).trans
     (sup_le le_rfl hk')
 
+/-- Over an Archimedean ordered field, if the maximum cycle mean is zero and the critical
+cyclicity is one, each finite spectral-projector entry is eventually equal to the corresponding
+max-plus power entry. The matrix need not be irreducible. -/
+theorem eventually_mpPow_apply_eq_spectralProjector [Archimedean R]
+    (h0 : IsGreatest A.cycleMeans 0) (hσ : A.criticalCyclicity = 1) {i j : n}
+    (hfin : A.spectralProjector i j ≠ ⊥) :
+    ∀ᶠ k in atTop, A.mpPow k i j = A.spectralProjector i j := by
+  classical
+  have hlower : ∀ᶠ k in atTop, ∀ s : {s // A.IsCriticalNode s},
+      A.kleenePlus i s + A.kleenePlus s j ≤ A.mpPow k i j :=
+    eventually_all.mpr fun ⟨s, hs⟩ ↦ by
+      have hperiod : (criticalPattern A).period s = 1 := Nat.dvd_one.mp
+        (hσ ▸ period_criticalPattern_dvd_criticalCyclicity hs)
+      have hdiag := eventually_mpPow_period_mul_apply_self_eq_zero h0 hs
+      simp only [hperiod, one_mul] at hdiag
+      exact eventually_kleenePlus_add_kleenePlus_le_mpPow_of_eventually_apply_self_nonneg
+        (hdiag.mono fun _ hk ↦ hk.ge) i j
+  filter_upwards [eventually_mpPow_apply_le_spectralProjector h0 i j hfin, hlower] with k hu hl
+  exact le_antisymm hu ((A.spectralProjector_apply_le_iff i j _).mpr fun s hs ↦ hl ⟨s, hs⟩)
+
 /-- Over an Archimedean ordered field, the powers of an irreducible max-plus matrix with maximum
 cycle mean zero eventually equal the spectral projector exactly when its critical cyclicity is
 one. -/
 theorem eventually_eq_spectralProjector_iff [Archimedean R]
     (h0 : IsGreatest A.cycleMeans 0) (hA : A.mpPattern.IsIrreducible) :
     (∀ᶠ k in atTop, A.mpPow k = A.spectralProjector) ↔ A.criticalCyclicity = 1 := by
-  classical
   constructor
   · intro h
     apply Nat.dvd_one.mp
@@ -190,21 +211,9 @@ theorem eventually_eq_spectralProjector_iff [Archimedean R]
     filter_upwards [h, (tendsto_add_atTop_nat 1).eventually h] with k hk hsucc
     simpa using hsucc.trans hk.symm
   · intro hσ
-    have hpoint (i j : n) : ∀ᶠ k in atTop, A.mpPow k i j = A.spectralProjector i j := by
-      have hlower : ∀ᶠ k in atTop, ∀ s : {s // A.IsCriticalNode s},
-          A.kleenePlus i s + A.kleenePlus s j ≤ A.mpPow k i j :=
-        eventually_all.mpr fun ⟨s, hs⟩ ↦ by
-          have hperiod : (criticalPattern A).period s = 1 := Nat.dvd_one.mp
-            (hσ ▸ period_criticalPattern_dvd_criticalCyclicity hs)
-          have hdiag := eventually_mpPow_period_mul_apply_self_eq_zero h0 hs
-          simp only [hperiod, one_mul] at hdiag
-          exact eventually_kleenePlus_add_kleenePlus_le_mpPow_of_eventually_apply_self_nonneg
-            (hdiag.mono fun _ hk ↦ hk.ge) i j
-      have hfin := A.spectralProjector_apply_ne_bot_of_isIrreducible hA i j
-      filter_upwards [eventually_mpPow_apply_le_spectralProjector h0 i j hfin, hlower]
-        with k hu hl
-      exact le_antisymm hu ((A.spectralProjector_apply_le_iff i j _).mpr fun s hs ↦ hl ⟨s, hs⟩)
-    exact (eventually_all.mpr fun i ↦ eventually_all.mpr (hpoint i)).mono
+    exact (eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦
+      eventually_mpPow_apply_eq_spectralProjector h0 hσ
+        (A.spectralProjector_apply_ne_bot_of_isIrreducible hA i j)).mono
       fun _ h ↦ Matrix.ext h
 
 end Matrix

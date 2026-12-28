@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.Data.Finsupp.Weight
+import Mathlib.Algebra.Order.Sub.Prod
+import TauCeti.Algebra.Order.Pi
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -30,6 +32,8 @@ and shows that every tuple with sum at least `k` dominates one with sum exactly 
   `s` summing to `k`.
 * `Finset.Nat.update_update_sub_one_add_one_mem_antidiagonalTuple`: moving one unit between two
   entries of an antidiagonal tuple gives an antidiagonal tuple with the same sum.
+* `Finset.Nat.map_addRightEmbedding_single_antidiagonalTuple`: adding `r` to one entry maps the
+  tuples summing to `k` onto the tuples summing to `k + r` in which that entry is at least `r`.
 -/
 
 public section
@@ -124,5 +128,27 @@ theorem update_update_sub_one_add_one_mem_antidiagonalTuple {d k : ℕ} {x : Fin
   have := congrArg (fun f : Fin d → ℕ ↦ ∑ i, f i) (update_update_sub_one_add_one_add_single hab ha)
   simp only [Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ, ite_true] at this
   omega
+
+/-- Adding `r` to one entry of a tuple raises its sum by `r`: `x + Pi.single a r` lies in
+`antidiagonalTuple d (k + r)` exactly when `x` lies in `antidiagonalTuple d k`. -/
+@[simp]
+theorem add_single_mem_antidiagonalTuple_iff {d k r : ℕ} {x : Fin d → ℕ} {a : Fin d} :
+    x + Pi.single a r ∈ antidiagonalTuple d (k + r) ↔ x ∈ antidiagonalTuple d k := by
+  simp [mem_antidiagonalTuple, sum_add_distrib]
+
+/-- Adding `r` to the entry `a` maps `antidiagonalTuple d k` onto the tuples of
+`antidiagonalTuple d (k + r)` whose entry `a` is at least `r`. -/
+theorem map_addRightEmbedding_single_antidiagonalTuple (d k r : ℕ) (a : Fin d) :
+    (antidiagonalTuple d k).map (addRightEmbedding (Pi.single a r)) =
+      {x ∈ antidiagonalTuple d (k + r) | r ≤ x a} := by
+  ext x
+  simp only [mem_map, addRightEmbedding_apply, mem_filter]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨add_single_mem_antidiagonalTuple_iff.2 hy, by simp⟩
+  · rintro ⟨hx, hr⟩
+    have h : x - Pi.single a r + Pi.single a r = x :=
+      tsub_add_cancel_of_le (Pi.single_le_iff.2 hr)
+    exact ⟨_, add_single_mem_antidiagonalTuple_iff.1 (by rwa [h]), h⟩
 
 end Finset.Nat

@@ -592,6 +592,28 @@ theorem eq_boundedRepresentation {hA : ∀ a : A, Continuous (φ.leftMul a)}
 
 end Unital
 
+section ClassMap
+
+variable {B : Type*} [NonUnitalRing B] [Module ℂ B] [StarRing B] [StarModule ℂ B]
+  [IsScalarTower ℂ B B] [TopologicalSpace B] [IsTopologicalAddGroup B] [ContinuousMul B]
+  [ContinuousStar B] (ψ : StarPositiveFunctional B)
+
+/-- For a continuous positive functional on a topological star algebra, the map sending an
+element to its class in the completed GNS space is continuous: the square of the norm of the
+class of `x` is `(ψ (star x * x)).re`. -/
+theorem continuous_hilbertClassMap (hψ : Continuous ψ) : Continuous ψ.hilbertClassMap := by
+  have hnorm : Continuous fun x => ‖ψ.hilbertClassMap x‖ := by
+    have hsq : (fun x => ‖ψ.hilbertClassMap x‖) = fun x => √(ψ (star x * x)).re := by
+      funext x
+      rw [← ψ.norm_hilbertClassMap_sq x, Real.sqrt_sq (norm_nonneg _)]
+    rw [hsq]
+    fun_prop
+  refine continuous_of_continuousAt_zero ψ.hilbertClassMap ?_
+  rw [ContinuousAt, map_zero, tendsto_zero_iff_norm_tendsto_zero]
+  simpa using hnorm.tendsto 0
+
+end ClassMap
+
 end StarPositiveFunctional
 
 end TauCeti

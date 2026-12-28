@@ -240,14 +240,19 @@ theorem exists_finite_compl_fixedBy_apply_eq {ι β : Type*} [Finite ι] (f g : 
   obtain ⟨σ, hsub, hval⟩ := exists_compl_fixedBy_subset_apply_eq f g
   exact ⟨σ, ((Set.finite_range f).union (Set.finite_range g)).subset hsub, hval⟩
 
-/-- A permutation can be matched on a finite set by a finitely supported permutation. -/
-theorem exists_finite_compl_fixedBy_apply_eq_on_finset {β : Type*} (π : Equiv.Perm β)
-    (s : Finset β) :
+/-- A map injective on a finite set agrees there with a finitely supported permutation. In
+particular any permutation can be matched on a finite set by a finitely supported one.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/Exchangeable/FinitePermutation.lean`
+(`Function.Injective.exists_perm_finite_eqOn`), which assumes injectivity on the whole type. -/
+theorem exists_finite_compl_fixedBy_apply_eq_on_finset {β : Type*} (s : Finset β) {π : β → β}
+    (hπ : Set.InjOn π s) :
     ∃ σ : Equiv.Perm β, (MulAction.fixedBy β σ)ᶜ.Finite ∧ ∀ b ∈ s, σ b = π b := by
-  let f : ↥s ↪ β := Function.Embedding.subtype _
-  let g : ↥s ↪ β := f.trans π.toEmbedding
-  obtain ⟨σ, hσ, hval⟩ := exists_finite_compl_fixedBy_apply_eq f g
-  exact ⟨σ, hσ, fun b hb => by simpa [f, g] using hval ⟨b, hb⟩⟩
+  obtain ⟨σ, hσ, hval⟩ := exists_finite_compl_fixedBy_apply_eq (Function.Embedding.subtype (· ∈ s))
+    ⟨fun b ↦ π b, hπ.injective⟩
+  exact ⟨σ, hσ, fun b hb => hval ⟨b, hb⟩⟩
 
 /-- The support of a row-wise family, read on the product, is the set of cells that the family
 moves in their own row. -/
@@ -300,7 +305,8 @@ theorem exists_prodCongrRight_mem_finitary_apply_eq_on_finset {ι β : Type*}
   classical
   -- match `π a` on the points of row `a` listed in `F`, and use the identity on unlisted rows
   choose σ hσfin hσ using fun a =>
-    exists_finite_compl_fixedBy_apply_eq_on_finset (π a) ((F.filter (·.1 = a)).image Prod.snd)
+    exists_finite_compl_fixedBy_apply_eq_on_finset ((F.filter (·.1 = a)).image Prod.snd)
+      (π a).injective.injOn
   let rows : Finset ι := F.image Prod.fst
   refine ⟨fun a => if a ∈ rows then σ a else 1,
     mem_finitary_prodCongrRight_iff.mpr ⟨rows.finite_toSet.subset fun a ha =>

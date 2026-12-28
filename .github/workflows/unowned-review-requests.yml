@@ -1,0 +1,137 @@
+name: Unowned review requests
+
+# Withdraw a `humans` team review request from a PR that changes no human-owned path.
+#
+# `*` in .github/CODEOWNERS makes TauCetiProject/humans the code owner of everything except
+# the AI-reviewed paths that CODEOWNERS leaves unowned (/TauCeti/, the root aggregator, the pins
+# and the bibliography). GitHub nonetheless requests the team on a PR that changes only those
+# paths, typically right after its author merges main into the branch: the request appears to
+# follow main's own human-owned changes in that merge. Such a request blocks nothing, since no
+# owner has to approve, but it lands in all three humans' review queues. This job removes it.
+#
+# Ownership is judged by CODEOWNERS read through the API from the PR's live base branch, never
+# from the PR head, with GitHub's last-match-wins rule. A changed path, or the old path of a
+# rename, that an owned rule covers keeps the request. So does anything this job cannot judge:
+# a CODEOWNERS rule outside the small grammar parsed below, a file list that does not match
+# the PR's changed_files count, a PR that moved (new head, new base, closed) while it was being
+# read, or any failed read. The only write is the one DELETE, and only for `humans`.
+#
+# Nothing from the PR is checked out or run, and no PR-controlled text reaches the shell: file
+# names and branch names stay inside JSON files read by Python. The job holds only the workflow
+# token, with pull-requests: write for the DELETE and contents: read for CODEOWNERS.
+
+on:
+  pull_request_target:
+    # review_requested is the request itself. synchronize covers a PR whose owned change was
+    # pushed away after the request was made.
+    types: [review_requested, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  withdraw:
+    if: >-
+      github.repository == 'TauCetiProject/TauCeti' &&
+      ((github.event.action == 'review_requested' && github.event.requested_team.slug == 'humans') ||
+       (github.event.action == 'synchronize' &&
+        contains(github.event.pull_request.requested_teams.*.slug, 'humans')))
+    # Job-level, so a skipped run for an unrelated request cannot cancel a live one.
+    concurrency:
+      group: unowned-review-requests-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Remove the humans request when no changed path is human-owned
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[1-9][0-9]*$ ]] || exit 1
+          work="$(mktemp -d)"
+          # One snapshot of the PR's state, compared again just before the DELETE.
+          state() {
+            gh api "repos/$REPO/pulls/$PR" --jq '{state, head: .head.sha, base: .base.ref,
+              changed_files, humans: any(.requested_teams[]; .slug == "humans")}'
+          }
+          state > "$work/before.json"
+          base="$(jq -r '.base | @uri' "$work/before.json")"
+          gh api --paginate --slurp "repos/$REPO/pulls/$PR/files?per_page=100" > "$work/files.json"
+          gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/$REPO/contents/.github/CODEOWNERS?ref=$base" > "$work/CODEOWNERS"
+          if ! python3 -I - "$work" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          work = Path(sys.argv[1])
+          before = json.loads((work / "before.json").read_text())
+          if before["state"] != "open" or not before["humans"]:
+              sys.exit("the PR is closed or no longer requests humans")
+
+          # The grammar TauCeti's CODEOWNERS uses, and nothing more: `*` alone, or a literal
+          # path anchored at the root (`/dir/` for a directory, `/file` for a file or a
+          # directory). Any other rule makes this job keep the request rather than guess.
+          rules = []
+          for line in (work / "CODEOWNERS").read_text(encoding="utf-8").splitlines():
+              tokens = line.split("#", 1)[0].split()
+              if not tokens:
+                  continue
+              pattern, owners = tokens[0], tokens[1:]
+              literal = pattern.startswith("/") and pattern != "/" and not any(
+                  c in pattern for c in "*?[]!\\") and "//" not in pattern
+              if pattern != "*" and not literal:
+                  sys.exit(f"CODEOWNERS rule {pattern!r} is outside the parsed grammar")
+              rules.append((pattern, bool(owners)))
+
+          def covers(pattern, path):
+              if pattern == "*":
+                  return True
+              body = pattern.strip("/")
+              if pattern.endswith("/"):
+                  return path.startswith(body + "/")
+              return path == body or path.startswith(body + "/")
+
+          def owned(path):
+              verdict = False
+              for pattern, has_owners in rules:  # last match wins
+                  if covers(pattern, path):
+                      verdict = has_owners
+              return verdict
+
+          records = [f for page in json.loads((work / "files.json").read_text()) for f in page]
+          if not records or len(records) != before["changed_files"]:
+              sys.exit(f"listed {len(records)} files, the PR reports {before['changed_files']}")
+          paths = {f["filename"] for f in records}
+          paths |= {f["previous_filename"] for f in records if f.get("previous_filename")}
+          human = sorted(p for p in paths if owned(p))
+          if human:
+              sys.exit(f"{len(human)} human-owned path(s), first: {human[0]!r}")
+          print(f"none of {len(paths)} changed path(s) is human-owned")
+          PY
+          then
+            echo "Keeping the humans review request."
+            exit 0
+          fi
+          # The PR must not have moved while it was being read. The API has no conditional
+          # DELETE, so a push landing between this read and the DELETE is still possible; the
+          # synchronize run it triggers sees a missing request and does nothing, and GitHub
+          # requests the team again if that push made an owned change.
+          state > "$work/after.json"
+          if ! cmp -s "$work/before.json" "$work/after.json"; then
+            echo "PR $PR changed while it was being read; keeping the humans review request."
+            exit 0
+          fi
+          jq -n '{reviewers: [], team_reviewers: ["humans"]}' \
+            | gh api -X DELETE "repos/$REPO/pulls/$PR/requested_reviewers" --input - > /dev/null
+          left="$(gh api "repos/$REPO/pulls/$PR/requested_reviewers" \
+            --jq 'any(.teams[]; .slug == "humans")')"
+          if [[ "$left" != "false" ]]; then
+            echo "::error::the humans request is still on PR $PR after the DELETE"
+            exit 1
+          fi
+          echo "Removed the humans review request from PR $PR."

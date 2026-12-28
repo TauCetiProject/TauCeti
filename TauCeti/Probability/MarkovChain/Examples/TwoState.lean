@@ -12,6 +12,8 @@ public import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 public import TauCeti.Probability.Kernel.Invariance
 public import TauCeti.Probability.MarkovChain.Examples.Absorbing
 public import TauCeti.Probability.MarkovChain.Invariant
+public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.Probability.MarkovChain.Dobrushin
 
 /-!
 # The general two-state chain
@@ -25,10 +27,12 @@ invariance, detailed balance, Kac's formula and convergence in total variation.
   (`twoStateChain_false_real_true`, `twoStateChain_false_real_false`,
   `twoStateChain_true_real_false`, `twoStateChain_true_real_true`).
 * After one step the mass at `true` is `a` times the mass at `false` plus `1 - b` times the mass
-  at `true` (`twoStateChain_comp_real_true`). Hence, for two initial measures of the same total
-  mass, the difference of the masses at `true` is multiplied by `1 - a - b` at every step
-  (`twoStateChain_pow_comp_real_true_sub`), and the total variation distance is multiplied by
-  exactly `|1 - a - b|` (`tvDist_twoStateChain_pow_comp`).
+  at `true` (`twoStateChain_comp_real_true`); the mass at `false` is `1 - a` times the mass at
+  `false` plus `b` times the mass at `true` (`twoStateChain_comp_real_false`). Hence, for two
+  initial measures of the same total mass, the difference of the masses at `true` is multiplied by
+  `1 - a - b` at every step (`twoStateChain_pow_comp_real_true_sub`), and the total variation
+  distance is multiplied by exactly `|1 - a - b|` (`tvDist_twoStateChain_pow_comp`). This factor
+  is the Dobrushin coefficient of the chain (`dobrushinCoeff_twoStateChain`).
 * A finite measure `π` satisfies detailed balance exactly when `π {false} * a = π {true} * b`
   (`twoStateChain_isReversible_iff`). The law `twoStateEquilibrium a b`, with mass `a / (a + b)` at
   `true`, satisfies it and is invariant; when `a + b ≠ 0` it is the only invariant probability
@@ -129,6 +133,15 @@ theorem twoStateChain_comp_real_true (ν : Measure Bool) [IsFiniteMeasure ν] :
   simp only [← measureReal_def, twoStateChain_false_real_true, twoStateChain_true_real_true]
   ring
 
+/-- **One step of the two-state chain.** The new mass at `false` is the mass `1 - a` that stays at
+`false` plus the flow `b` out of `true`. -/
+theorem twoStateChain_comp_real_false (ν : Measure Bool) [IsFiniteMeasure ν] :
+    (twoStateChain a b ∘ₘ ν).real {false} = (1 - a) * ν.real {false} + b * ν.real {true} := by
+  -- One step preserves the total mass, so the mass at `false` is what `true` does not receive.
+  rw [measureReal_singleton_false, twoStateChain_comp_real_true, measureReal_def,
+    Measure.comp_apply_univ, ← measureReal_def, measureReal_singleton_false (μ := ν)]
+  ring
+
 /-- **Geometric contraction.** For two finite initial measures of the same total mass, the
 difference of the masses at `true` after `n` steps is `(1 - a - b) ^ n` times the initial
 difference. -/
@@ -162,6 +175,24 @@ theorem tvDist_twoStateChain_pow_comp (n : ℕ) {ν ν' : Measure Bool} [IsFinit
     twoStateChain_pow_comp_real_true_sub a b n h, tvDist_eq_two_mul_abs_measureReal_true h,
     abs_mul, abs_pow]
   ring
+
+/-- **The Dobrushin coefficient of the two-state chain** is `|1 - a - b|`: one step multiplies
+the distance between the point masses at two states by `|1 - a - b|`, and the identity kernel has
+coefficient `1`. -/
+@[simp] theorem dobrushinCoeff_twoStateChain :
+    (twoStateChain a b).dobrushinCoeff = |1 - (a : ℝ) - b| := by
+  have hrow (z : Bool × Bool) : tvDist (twoStateChain a b z.1) (twoStateChain a b z.2) / 2 =
+      |1 - (a : ℝ) - b| *
+        (tvDist ((1 : Kernel Bool Bool) z.1) ((1 : Kernel Bool Bool) z.2) / 2) := by
+    have h := tvDist_twoStateChain_pow_comp a b 1 (ν := Measure.dirac z.1)
+      (ν' := Measure.dirac z.2) (by simp)
+    rw [pow_one, pow_one, Measure.dirac_bind (twoStateChain a b).measurable,
+      Measure.dirac_bind (twoStateChain a b).measurable] at h
+    rw [h, Kernel.one_apply, Kernel.one_apply, mul_div_assoc]
+  rw [Kernel.dobrushinCoeff_eq_iSup]
+  simp only [hrow]
+  rw [← Real.mul_iSup_of_nonneg (abs_nonneg _), ← Kernel.dobrushinCoeff_eq_iSup,
+    Kernel.dobrushinCoeff_one, mul_one]
 
 /-- The weight `a / (a + b)` of `true` at equilibrium, as a point of the unit interval. It is zero
 when `a = b = 0`. -/

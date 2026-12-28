@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
-import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Probability.McDiarmid.Basic
+import TauCeti.Probability.Concentration.SubgaussianTail
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Colorings with small discrepancy on every test set
@@ -43,11 +42,9 @@ sets in which every color has nearly the same density on every large rectangle.
 
 ## Implementation notes
 
-The color count is a function of the coloring with bounded differences: recoloring one point of
-`T` changes it by at most one. McDiarmid's inequality
-`TauCeti.Probability.hasSubgaussianMGF_of_bounded_differences` therefore makes it sub-Gaussian
-with variance proxy `#T / 4` under the product measure, and Mathlib's Chernoff bound
-`ProbabilityTheory.HasSubgaussianMGF.measure_ge_le` gives both tails. The existence statement
+The events that the points of `T` have color `c` are independent under the product measure, so the
+bound on a color count is Hoeffding's inequality for a number of independent events,
+`ProbabilityTheory.iIndepSet.measureReal_le_abs_card_filter_sub_le`. The existence statement
 first restricts to the finite union of the test sets, where the product measure exists, and
 extends the coloring found there by an arbitrary color.
 
@@ -61,24 +58,11 @@ extends the coloring found there by an arbitrary color.
 
 public section
 
-open Finset Real MeasureTheory
+open Finset Real MeasureTheory ProbabilityTheory
 
 namespace TauCeti
 
 variable {ι κ : Type*} [DecidableEq κ]
-
-open scoped Classical in
-/-- Recoloring one point changes the count of points of `T` with color `c` by at most one, and
-only if the point lies in `T`. -/
-private theorem abs_sum_ite_sub_sum_ite_le (T : Finset ι) (c : κ) (i : ι) (x x' : ι → κ)
-    (hxx' : ∀ l, l ≠ i → x l = x' l) :
-    |(∑ e ∈ T, if x e = c then (1 : ℝ) else 0) - ∑ e ∈ T, if x' e = c then (1 : ℝ) else 0| ≤
-      if i ∈ T then 1 else 0 := by
-  rw [← sum_sub_distrib]
-  split_ifs with hi
-  · rw [sum_eq_single_of_mem i hi fun e _ he ↦ by simp [hxx' e he]]
-    split_ifs <;> norm_num
-  · rw [sum_eq_zero fun e he ↦ by simp [hxx' e (ne_of_mem_of_not_mem he hi)], abs_zero]
 
 /-- **Hoeffding's inequality for a color count.** Color the points of a finite type `ι`
 independently according to a `PMF` `q` on `κ`. The number of points of `T` with color `c`
@@ -89,55 +73,21 @@ theorem measureReal_le_abs_card_filter_sub_le [Fintype ι] [MeasurableSpace κ]
     (Measure.pi fun _ : ι ↦ q.toMeasure).real
         {x | a ≤ |(#{e ∈ T | x e = c} : ℝ) - (q c).toReal * #T|} ≤
       2 * exp (-2 * a ^ 2 / #T) := by
-  classical
-  set μ := Measure.pi fun _ : ι ↦ q.toMeasure
-  have hind (e : ι) : (fun x : ι → κ ↦ if x e = c then (1 : ℝ) else 0) =
-      ((Function.eval e : (ι → κ) → κ) ⁻¹' {c}).indicator 1 := by
-    ext x
-    simp only [Set.indicator_apply, Set.mem_preimage, Function.eval, Set.mem_singleton_iff,
-      Pi.one_apply]
-  have hmeas (e : ι) : MeasurableSet ((Function.eval e : (ι → κ) → κ) ⁻¹' {c}) :=
-    measurable_pi_apply e (measurableSet_singleton c)
-  set f : (ι → κ) → ℝ := fun x ↦ ∑ e ∈ T, if x e = c then (1 : ℝ) else 0 with hf
-  have hfm : Measurable f := Finset.measurable_sum T fun e _ ↦ by
-    rw [hind]
-    exact measurable_one.indicator (hmeas e)
-  -- Recoloring one point changes the count by at most one, and only for points of `T`.
-  have hbd (i : ι) (x x' : ι → κ) (hxx' : ∀ l, l ≠ i → x l = x' l) :
-      |f x - f x'| ≤ if i ∈ T then 1 else 0 := abs_sum_ite_sub_sum_ite_le T c i x x' hxx'
-  have hsub := Probability.hasSubgaussianMGF_of_bounded_differences
-    (fun _ => q.toMeasure) f hfm _ hbd
-  -- The mean of the count is `q c * #T`, and the variance proxy is `#T / 4`.
-  have hmean : ∫ x, f x ∂μ = (q c).toReal * #T := by
-    rw [hf, integral_finsetSum _ fun e _ ↦ by
-      rw [hind]; exact (integrable_const 1).indicator (hmeas e)]
-    rw [sum_congr rfl fun e _ ↦ by
-      rw [hind, integral_indicator_one (hmeas e), measureReal_def,
-        (measurePreserving_eval _ e).measure_preimage (measurableSet_singleton c).nullMeasurableSet,
-        PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton c)]]
-    rw [sum_const, nsmul_eq_mul, mul_comm]
-  have hvar : (((∑ e, (if e ∈ T then (1 : ℝ) else 0).toNNReal ^ 2 / 4 : NNReal)) : ℝ) = #T / 4 := by
-    rw [Probability.coe_sum_toNNReal_sq_div_four fun e ↦ by split_ifs <;> norm_num]
-    have h1 (e : ι) : ((if e ∈ T then (1 : ℝ) else 0) / 2) ^ 2 = if e ∈ T then 1 / 4 else 0 := by
-      split_ifs <;> norm_num
-    simp_rw [h1]
-    rw [sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul]
-    ring
-  have hexp : -a ^ 2 / (2 * (#T / 4 : ℝ)) = -2 * a ^ 2 / #T := by ring
-  have h₁ := hsub.measure_ge_le ha
-  have h₂ := hsub.neg.measure_ge_le ha
-  rw [hmean, hvar, hexp] at h₁ h₂
-  -- A deviation of at least `a` is an excess or a shortfall of at least `a`.
-  calc μ.real {x | a ≤ |(#{e ∈ T | x e = c} : ℝ) - (q c).toReal * #T|}
-      ≤ μ.real ({x | a ≤ f x - (q c).toReal * #T} ∪
-          {x | a ≤ (-fun x ↦ f x - (q c).toReal * #T) x}) := by
-        refine measureReal_mono fun x (hx : a ≤ |_|) ↦ ?_
-        rw [← sum_boole] at hx
-        rcases le_abs'.1 hx with h | h
-        · exact Or.inr (by simp only [Pi.neg_apply, Set.mem_ofPred_eq]; linarith)
-        · exact Or.inl h
-    _ ≤ _ := measureReal_union_le _ _
-    _ ≤ 2 * exp (-2 * a ^ 2 / #T) := by linarith
+  obtain rfl | hT := T.eq_empty_or_nonempty
+  · simpa using measureReal_le_one.trans one_le_two
+  have hT0 : (#T : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hT.card_ne_zero
+  have hm : MeasurableSet ({c} : Set κ) := measurableSet_singleton c
+  have hind : iIndepSet (fun (e : ι) ↦ Function.eval e ⁻¹' {c})
+      (Measure.pi fun _ : ι ↦ q.toMeasure) :=
+    (iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).iIndepSet_preimage fun _ ↦ hm
+  have h := (hind.precomp Subtype.val_injective).measureReal_le_abs_card_filter_sub_le (s := T)
+    (fun e _ ↦ (measurable_pi_apply e hm).nullMeasurableSet) (div_nonneg ha (Nat.cast_nonneg #T))
+  have hp (e : ι) := (measurePreserving_eval (fun _ : ι ↦ q.toMeasure) e).measureReal_preimage
+    hm.nullMeasurableSet
+  rw [sum_congr rfl fun e _ ↦ hp e, sum_const, nsmul_eq_mul, measureReal_def q.toMeasure,
+    PMF.toMeasure_apply_singleton _ _ hm, div_mul_cancel₀ _ hT0, mul_comm (#T : ℝ)] at h
+  have hexp : -(2 * (a / #T) ^ 2 * #T) = -2 * a ^ 2 / #T := by field_simp
+  simpa only [hexp, Set.mem_preimage, Function.eval, Set.mem_singleton_iff] using h
 
 /-- The finite case of `TauCeti.exists_forall_abs_card_filter_sub_mul_card_lt`, by a union bound
 under the product measure. -/

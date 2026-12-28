@@ -7,25 +7,34 @@ module
 
 public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.FieldTheory.Separable
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # Roots of unity in a local ring and its residue field
 
 Reduction modulo the maximal ideal maps the roots of unity of a local ring to those of its
-residue field. This map is injective when the order is invertible in the ring.
+residue field. This map is injective when the order is invertible in the ring and bijective when
+the local ring also has enough roots of unity of that order.
 
 ## Main results
 
 * `TauCeti.rootsOfUnityResidue`: the reduction homomorphism on roots of unity.
 * `TauCeti.rootsOfUnityResidue_injective`: reduction is injective on roots of unity of invertible
   order.
+* `TauCeti.rootsOfUnityResidue_bijective_of_hasEnoughRootsOfUnity`: reduction is bijective given
+  enough roots of unity of invertible order.
 * `TauCeti.eq_of_residue_eq_of_pow_eq_one`, `IsPrimitiveRoot.map_residue`,
   `IsPrimitiveRoot.le_natCard_residueField`: the same statement for elements of the ring, its
   consequence that reduction preserves primitive roots of unity of invertible order, and the
   resulting cardinality lower bound `n ≤ Nat.card (ResidueField R)`.
+* `TauCeti.exists_pow_eq_of_isRoot_cyclotomic`: when `n` is invertible, a root `ζ` of the
+  cyclotomic polynomial `Φ_n` generates all `n`-th roots of unity of the local ring, since its
+  residue is a primitive `n`-th root of unity.
 * `TauCeti.aeval_minpoly_eq_zero_of_aeval_residue_eq_zero`: a root of unity of invertible order
   whose residue is a root of the minimal polynomial of an integral root of unity is itself a root
   of that minimal polynomial.
@@ -92,6 +101,22 @@ theorem eq_of_residue_eq_of_pow_eq_one {n : ℕ} (hn : IsUnit (n : R)) {x y : R}
     rootsOfUnityResidue_injective hn (Subtype.ext (Units.ext (by simpa using h)))
   simpa using congrArg (fun u : rootsOfUnity n R ↦ ((u : Rˣ) : R)) h'
 
+/-- **A root of `Φ_n` generates the `n`-th roots of unity of a local ring.** If `n` is invertible
+in the local ring `R` and `ζ` is a root of the cyclotomic polynomial `Φ_n`, then every `n`-th root
+of unity of `R` is a power `ζ ^ i` with `i < n`. -/
+theorem exists_pow_eq_of_isRoot_cyclotomic {n : ℕ} (hn : IsUnit (n : R)) {ζ t : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) (ht : t ^ n = 1) : ∃ i < n, ζ ^ i = t := by
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  have : NeZero (n : ResidueField R) :=
+    ⟨by simpa only [map_natCast] using (residue_ne_zero_iff_isUnit _).2 hn⟩
+  have hζn : ζ ^ n = 1 := ((isRoot_cyclotomic_iff_isUnit_pow_sub_one hn).mp hζ).1
+  -- The residue of `ζ` is a primitive `n`-th root of unity, so it generates that of `t`.
+  obtain ⟨i, hi, he⟩ :=
+    (isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (residue R)).eq_pow_of_pow_eq_one
+      (ξ := residue R t) (by rw [← map_pow, ht, map_one])
+  refine ⟨i, hi, eq_of_residue_eq_of_pow_eq_one hn ?_ ht (by rw [map_pow, he])⟩
+  rw [← pow_mul, mul_comm, pow_mul, hζn, one_pow]
+
 /-- Let `A` be an integrally closed domain, let `ζ` be an `n`-th root of unity of a domain `S`
 over `A` such that `ζ` is integral over `A`, and let `R` be a local domain over `A` in which `n` is
 invertible. An `n`-th root of unity `ξ` of `R` whose residue is a root of the minimal polynomial of
@@ -143,3 +168,18 @@ theorem le_natCard_residueField [Finite (ResidueField R)] {n : ℕ} {ζ : R}
   (hζ.map_residue hn).eq_orderOf.le.trans orderOf_le_card
 
 end IsPrimitiveRoot
+
+namespace TauCeti
+
+/-- If `n` is invertible in the local ring `R` and `R` has enough `n`-th roots of unity
+(a primitive `n`-th root and a cyclic group of `n`-th roots), reduction is bijective on
+the `n`-th roots of unity. -/
+theorem rootsOfUnityResidue_bijective_of_hasEnoughRootsOfUnity
+    {R : Type*} [CommRing R] [IsLocalRing R] {n : ℕ} [HasEnoughRootsOfUnity R n]
+    (hn : IsUnit (n : R)) : Function.Bijective (rootsOfUnityResidue (R := R) n) := by
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot R n
+  apply (rootsOfUnityResidue_injective hn).bijective_of_nat_card_le
+  rw [(hζ.map_residue hn).card_rootsOfUnity, HasEnoughRootsOfUnity.natCard_rootsOfUnity R n]
+
+end TauCeti

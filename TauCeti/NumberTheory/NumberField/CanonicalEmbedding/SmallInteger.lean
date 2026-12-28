@@ -15,10 +15,10 @@ Let `K` be a number field of degree `d` and discriminant `D_K`. Minkowski's conv
 applied to the lattice `𝓞 K` and the box of the mixed space cut out by `‖x w‖ < f w`, produces a
 nonzero algebraic integer `a` with `w a < f w` at every infinite place `w` as soon as the volume
 `∏ w, f w ^ mult w` of the box, up to the factor `convexBodyLTFactor K`, exceeds the Minkowski
-bound of `𝓞 K`. This file fixes the explicit threshold
-`TauCeti.NumberField.unitConst K = 2 ^ d · √|D_K|`, which is at least that bound. A box with
-`unitConst K ≤ ∏ w, f w ^ mult w` therefore suffices: the strict inequality that Minkowski's
-theorem needs comes from `2 ≤ convexBodyLTFactor K`.
+bound of `𝓞 K`. That bound is `2 ^ (r₁ + r₂) · √|D_K|` and the factor is `2 ^ r₁ · π ^ r₂`, for
+`r₁` real and `r₂` complex places, so a box with `√|D_K| < ∏ w, f w ^ mult w` suffices. This file
+also fixes the coarser threshold `TauCeti.NumberField.unitConst K = 2 ^ d · √|D_K|`, which is at
+least the Minkowski bound, so that a box with `unitConst K ≤ ∏ w, f w ^ mult w` suffices too.
 
 The balanced form moves size from all infinite places to one. Given an infinite place `w₀` and a
 positive real `t`, it produces a nonzero algebraic integer `a` with `w a · t` bounded at every
@@ -33,6 +33,8 @@ successive minima of a parallelepiped at one infinite place.
   `unitConst ℚ = 2`.
 * `TauCeti.NumberField.minkowskiBound_one_le_ofReal_unitConst`: the Minkowski bound of `𝓞 K` is at
   most `unitConst K`.
+* `TauCeti.NumberField.exists_ne_zero_forall_infinitePlace_lt_of_sqrt_abs_discr_lt`: if `f ≥ 0` and
+  `√|D_K| < ∏ w, f w ^ mult w`, some nonzero `a : 𝓞 K` has `w a < f w` at every infinite place.
 * `TauCeti.NumberField.exists_ne_zero_forall_infinitePlace_lt`: if `f ≥ 0` and
   `unitConst K ≤ ∏ w, f w ^ mult w`, some nonzero `a : 𝓞 K` has `w a < f w` at every infinite
   place `w`.
@@ -92,19 +94,51 @@ theorem unitConst_rat : unitConst ℚ = 2 := by
 theorem minkowskiBound_one_le_ofReal_unitConst :
     minkowskiBound K ↑1 ≤ ENNReal.ofReal (unitConst K) := by
   classical
-  -- The Minkowski bound is `2⁻¹ ^ r₂ · √|D_K| · 2 ^ d`, and `2⁻¹ ^ r₂ ≤ 1`.
-  have hmb : minkowskiBound K ↑1 =
-      (2 : ℝ≥0∞)⁻¹ ^ nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊ * 2 ^ finrank ℚ K := by
-    rw [minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
-      volume_fundamentalDomain_latticeBasis, mixedEmbedding.finrank]
-    simp
-  have hu : ENNReal.ofReal (unitConst K) = NNReal.sqrt ‖discr K‖₊ * 2 ^ finrank ℚ K := by
-    rw [unitConst_def, mul_comm, ENNReal.ofReal_mul (by positivity)]
-    simp [← Int.norm_eq_abs, ← coe_nnNorm, ← Real.coe_sqrt]
-  rw [hmb, hu, mul_assoc]
-  exact mul_le_of_le_one_left bot_le (pow_le_one₀ bot_le (ENNReal.inv_le_one.2 one_le_two))
+  -- The Minkowski bound is `2 ^ (r₁ + r₂) · √|D_K|`, and `r₁ + r₂ ≤ [K : ℚ]`.
+  rw [minkowskiBound_eq_ofReal, unitConst_def]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simp only [Units.val_one, map_one, Rat.cast_one, one_mul]
+  have hle : nrRealPlaces K + nrComplexPlaces K ≤ finrank ℚ K := by
+    have := card_add_two_mul_card_eq_rank K
+    omega
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hle) (Real.sqrt_nonneg _)
 
 variable {K}
+
+/-- **Minkowski's theorem for one algebraic integer, with the threshold `√|D_K|`**: if the radii
+`f w ≥ 0` at the infinite places have `√|D_K| < ∏ w, f w ^ mult w`, some nonzero algebraic
+integer `a` has `w a < f w` at every infinite place `w`. Compared with Minkowski's condition
+`minkowskiBound K 1 < convexBodyLTFactor K · ∏ w, f w ^ mult w`, this threshold gives up only the
+factor `(2 / π) ^ r₂ ≤ 1`, where `r₂` is the number of complex places. -/
+theorem exists_ne_zero_forall_infinitePlace_lt_of_sqrt_abs_discr_lt {f : InfinitePlace K → ℝ}
+    (hf : ∀ w, 0 ≤ f w) (h : √|(discr K : ℝ)| < ∏ w, f w ^ mult w) :
+    ∃ a : 𝓞 K, a ≠ 0 ∧ ∀ w : InfinitePlace K, w (a : K) < f w := by
+  classical
+  let g : InfinitePlace K → ℝ≥0 := fun w ↦ (f w).toNNReal
+  have hg : ((∏ w, g w ^ mult w : ℝ≥0) : ℝ) = ∏ w, f w ^ mult w := by
+    simp only [g, NNReal.coe_prod, NNReal.coe_pow, Real.coe_toNNReal _ (hf _)]
+  have hd : 0 < √|(discr K : ℝ)| :=
+    Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K)))
+  -- The real inequality `2 ^ (r₁ + r₂) · √|D_K| < 2 ^ r₁ · π ^ r₂ · ∏ w, f w ^ mult w`.
+  have hreal : 2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| <
+      (convexBodyLTFactor K : ℝ) * ∏ w, f w ^ mult w := by
+    rw [coe_convexBodyLTFactor, pow_add, mul_assoc, mul_assoc]
+    refine mul_lt_mul_of_pos_left ?_ (by positivity)
+    calc 2 ^ nrComplexPlaces K * √|(discr K : ℝ)| < 2 ^ nrComplexPlaces K * ∏ w, f w ^ mult w :=
+          mul_lt_mul_of_pos_left h (by positivity)
+      _ ≤ Real.pi ^ nrComplexPlaces K * ∏ w, f w ^ mult w := by
+          gcongr
+          · exact hd.le.trans h.le
+          · exact Real.two_le_pi
+  -- The volume of the box is the right-hand side.
+  have hvol : MeasureTheory.volume (convexBodyLT K g) =
+      ENNReal.ofReal ((convexBodyLTFactor K : ℝ) * ∏ w, f w ^ mult w) := by
+    rw [convexBodyLT_volume, ← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_mul, hg]
+  obtain ⟨a, ha, hlt⟩ := exists_ne_zero_mem_ringOfIntegers_lt K (f := g) <| by
+    rw [hvol, minkowskiBound_eq_ofReal,
+      ENNReal.ofReal_lt_ofReal_iff ((mul_nonneg (by positivity) hd.le).trans_lt hreal)]
+    simpa only [Units.val_one, map_one, Rat.cast_one, one_mul] using hreal
+  exact ⟨a, ha, fun w ↦ (hlt w).trans_eq (Real.coe_toNNReal _ (hf w))⟩
 
 /-- **Minkowski's theorem for one algebraic integer**: if the radii `f w ≥ 0` at the infinite
 places have `unitConst K ≤ ∏ w, f w ^ mult w`, some nonzero algebraic integer `a` has `w a < f w`
@@ -112,26 +146,10 @@ at every infinite place `w`. -/
 theorem exists_ne_zero_forall_infinitePlace_lt {f : InfinitePlace K → ℝ} (hf : ∀ w, 0 ≤ f w)
     (h : unitConst K ≤ ∏ w, f w ^ mult w) :
     ∃ a : 𝓞 K, a ≠ 0 ∧ ∀ w : InfinitePlace K, w (a : K) < f w := by
-  classical
-  let g : InfinitePlace K → ℝ≥0 := fun w ↦ (f w).toNNReal
-  have hprod : ENNReal.ofReal (unitConst K) ≤ ((∏ w, g w ^ mult w : ℝ≥0) : ℝ≥0∞) := by
-    rw [← ENNReal.ofReal_coe_nnreal]
-    refine ENNReal.ofReal_le_ofReal (h.trans_eq ?_)
-    simp only [g, NNReal.coe_prod, NNReal.coe_pow, Real.coe_toNNReal _ (hf _)]
-  have hfin : ENNReal.ofReal (unitConst K) ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hne : ENNReal.ofReal (unitConst K) ≠ 0 := by
-    simpa using unitConst_pos K
-  obtain ⟨a, ha, hlt⟩ := exists_ne_zero_mem_ringOfIntegers_lt K (f := g) <| by
-    rw [convexBodyLT_volume]
-    calc minkowskiBound K ↑1 ≤ ENNReal.ofReal (unitConst K) :=
-          minkowskiBound_one_le_ofReal_unitConst K
-      _ < 2 * ENNReal.ofReal (unitConst K) := by
-        rw [two_mul]
-        exact ENNReal.lt_add_right hfin hne
-      _ ≤ (convexBodyLTFactor K : ℝ≥0∞) * ((∏ w, g w ^ mult w : ℝ≥0) : ℝ≥0∞) := by
-        gcongr
-        exact_mod_cast two_le_convexBodyLTFactor K
-  exact ⟨a, ha, fun w ↦ (hlt w).trans_eq (Real.coe_toNNReal _ (hf w))⟩
+  refine exists_ne_zero_forall_infinitePlace_lt_of_sqrt_abs_discr_lt hf (lt_of_lt_of_le ?_ h)
+  rw [unitConst_def]
+  exact lt_mul_of_one_lt_left (Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K))))
+    (one_lt_pow₀ one_lt_two finrank_pos.ne')
 
 /-- **Balancing one algebraic integer at an infinite place** (after Evertse–Schlickewei 2002, §9):
 for an infinite place `w₀` and `t > 0` there is a nonzero algebraic integer `a` with

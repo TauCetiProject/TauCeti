@@ -8,6 +8,9 @@ module
 public import Mathlib.Order.Filter.Ultrafilter.Defs
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+public import Mathlib.Topology.Compactness.Compact
+
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Families whose distances tend to zero
@@ -15,12 +18,13 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 `TauCeti.TendstoDistZero` relates families of points in varying pseudometric spaces when their
 distances tend to zero along a filter. This equivalence relation is used to identify families
 in metric limit constructions. Along an ultrafilter, unrelated families are eventually separated
-by a positive distance.
+by a positive distance. A family in the images of one compact parameter set under uniformly
+Lipschitz maps is asymptotic to the images of a single parameter.
 -/
 
 public section
 
-open Filter Metric
+open Filter Metric Set
 open scoped Topology
 
 namespace TauCeti
@@ -74,5 +78,24 @@ theorem exists_eventually_le_dist_of_not_tendstoDistZero {𝒰 : Ultrafilter ι}
   exact h
 
 end TendstoDistZero
+
+/-- If a family of points lies eventually in images of one compact parameter set under
+uniformly Lipschitz maps, it is asymptotic to the family obtained from a single parameter. -/
+theorem _root_.IsCompact.exists_tendstoDistZero_of_eventually_mem_image
+    {ι X : Type*} [PseudoMetricSpace X] {𝒰 : Ultrafilter ι}
+    {M : ι → Type*} [∀ i, PseudoMetricSpace (M i)] {s : Set X} (hs : IsCompact s)
+    {P : (i : ι) → X → M i} {C : ℝ}
+    (hP : ∀ᶠ i in 𝒰, ∀ x ∈ s, ∀ y ∈ s, dist (P i x) (P i y) ≤ C * dist x y)
+    {z : (i : ι) → M i} (hz : ∀ᶠ i in 𝒰, z i ∈ P i '' s) :
+    ∃ x ∈ s, TendstoDistZero 𝒰 z (fun i ↦ P i x) := by
+  obtain ⟨w, hw⟩ := Filter.Eventually.choice (r := fun i x ↦ x ∈ s ∧ P i x = z i) hz
+  obtain ⟨x, hx, hlim⟩ := hs.exists_tendsto_of_eventually_mem (hw.mono fun _ hi ↦ hi.1)
+  have hdist : Tendsto (fun i ↦ C * dist (w i) x) 𝒰 (𝓝 0) := by
+    simpa only [dist_self, mul_zero] using (hlim.dist (tendsto_const_nhds (x := x))).const_mul C
+  refine ⟨x, hx, tendstoDistZero_def.2 (squeeze_zero' (Eventually.of_forall fun _ ↦ dist_nonneg)
+    ?_ hdist)⟩
+  filter_upwards [hP, hw] with i hi hwi
+  rw [← hwi.2]
+  exact hi _ hwi.1 _ hx
 
 end TauCeti

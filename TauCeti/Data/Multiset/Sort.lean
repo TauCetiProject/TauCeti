@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
+public import Mathlib.Data.Multiset.Dedup
 public import Mathlib.Data.Multiset.Sort
+import Mathlib.Data.List.Pairwise
 
 /-!
 # Sorting multisets
 
 A list is the sorted form of a multiset exactly when it is sorted and has that multiset as its
 underlying multiset (`Multiset.eq_sort_iff`). This is how a stored list of numbers is checked
-against the sorting of a multiset of computed values.
+against the sorting of a multiset of computed values. For instance, `n` copies of one element are
+sorted as the constant list (`Multiset.sort_replicate`).
 
 If every element of a multiset `s` precedes every element of a multiset `t`, then sorting `s + t`
 lists the sorted elements of `s` followed by the sorted elements of `t` (`Multiset.sort_add`).
@@ -36,6 +39,12 @@ Mapping a sorted multiset by a function preserving its sorting relation on the m
 the sorted image, even when distinct elements merge (`Multiset.map_sort_of_imp`). In particular,
 a monotone function maps an increasing sort to the increasing sort of its image, reindexing
 ordered monomials.
+
+In a linear order, the increasing sort of a multiset is weakly increasing
+(`Multiset.sortedLE_sort`).
+
+The sorted list of a multiset has as many distinct entries as the multiset
+(`Multiset.length_dedup_sort`).
 -/
 
 public section
@@ -54,6 +63,11 @@ theorem eq_sort_iff {l : List α} {s : Multiset α} :
     exact ⟨pairwise_sort _ _, sort_eq _ _⟩
   · rintro ⟨hl, rfl⟩
     rw [coe_sort, List.mergeSort_eq_self r hl]
+
+/-- Sorting `n` copies of one element lists that element `n` times. -/
+@[simp]
+theorem sort_replicate (n : ℕ) (a : α) : (replicate n a).sort r = List.replicate n a :=
+  ((eq_sort_iff r).2 ⟨List.pairwise_replicate_of_refl, coe_replicate n a⟩).symm
 
 /-- Sorting the sum of two multisets, every element of the first related to every element of the
 second, appends the two sorted lists. -/
@@ -82,6 +96,12 @@ theorem prod_map_sort {M : Type*} [CommMonoid M] (g : α → M) (s : Multiset α
     ((s.sort r).map g).prod = (s.map g).prod := by
   rw [← prod_coe, ← map_coe, sort_eq]
 
+/-- The sorted list of a multiset has as many distinct entries as the multiset. -/
+@[simp]
+theorem length_dedup_sort [DecidableEq α] (s : Multiset α) :
+    (s.sort r).dedup.length = card s.dedup := by
+  rw [← coe_card, ← coe_dedup, sort_eq]
+
 /-- Reversing the list obtained by sorting a multiset with respect to the swapped relation gives
 the sorted list for the original relation. -/
 @[simp]
@@ -100,5 +120,9 @@ theorem map_sort_of_imp {β : Type*} (r' : β → β → Prop) [DecidableRel r']
     ((pairwise_sort s r).imp_of_mem fun {a b} ha hb hab ↦
       hs a ((mem_sort _).1 ha) b ((mem_sort _).1 hb) hab), by
       rw [← map_coe, sort_eq]⟩
+
+/-- In a linear order, the increasing sort of a multiset is weakly increasing. -/
+theorem sortedLE_sort [LinearOrder α] (s : Multiset α) : (s.sort (· ≤ ·)).SortedLE :=
+  (pairwise_sort s _).sortedLE
 
 end Multiset

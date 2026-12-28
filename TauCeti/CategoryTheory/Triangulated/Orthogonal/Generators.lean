@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Triangulated.Generators
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 public import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
+public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 
 import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 import Mathlib.CategoryTheory.ObjectProperty.OrthogonalLimits
@@ -18,7 +19,9 @@ import Mathlib.CategoryTheory.ObjectProperty.OrthogonalLimits
 A class `P` of objects of a triangulated category is a *weak generator* if an object `Y` is zero
 as soon as there is no nonzero morphism from a shift of an object of `P` to `Y`. In terms of
 orthogonals, the right orthogonal of `P.shiftClosure ℤ` consists of the zero objects. This file
-proves that a classical generator is a weak generator.
+proves that a classical generator is a weak generator. More generally, passing from `P` to the thick
+or to the localizing subcategory that it generates does not change the right orthogonal of the
+shifts.
 
 The file `TauCeti.CategoryTheory.ObjectProperty.Orthogonal` proves that a left adjoint functor which
 commutes with the shifts preserves weak generators if and only if its right adjoint detects zero
@@ -30,6 +33,8 @@ because the induction of a perfect complex need not be perfect.
 
 * `CategoryTheory.ObjectProperty.rightOrthogonal_triangEnvelope`: the right orthogonal of the
   triangulated envelope of `P` is the right orthogonal of the shifts of the objects of `P`.
+* `CategoryTheory.ObjectProperty.rightOrthogonal_localizingClosure`: the same for the localizing
+  closure of `P`.
 * `CategoryTheory.ObjectProperty.IsClassicalTriangulatedGenerator.rightOrthogonal_shiftClosure`: a
   classical generator is a weak generator.
 
@@ -59,6 +64,17 @@ theorem ObjectProperty.rightOrthogonal_triangEnvelope (P : ObjectProperty C) :
     exact P.le_triangEnvelope
   · rw [← le_leftOrthogonal_iff_le_rightOrthogonal]
     rw [triangEnvelope_le_iff]
+    exact (P.le_shiftClosure (A := ℤ)).trans (le_leftOrthogonal_rightOrthogonal _)
+
+/-- The localizing closure of `P` has the same right orthogonal as the class of the shifts of the
+objects of `P`. -/
+theorem ObjectProperty.rightOrthogonal_localizingClosure (P : ObjectProperty C) :
+    P.localizingClosure.rightOrthogonal = (P.shiftClosure ℤ).rightOrthogonal := by
+  apply le_antisymm
+  · apply antitone_rightOrthogonal
+    rw [shiftClosure_le_iff]
+    exact P.le_localizingClosure
+  · rw [← le_leftOrthogonal_iff_le_rightOrthogonal, localizingClosure_le_iff]
     exact (P.le_shiftClosure (A := ℤ)).trans (le_leftOrthogonal_rightOrthogonal _)
 
 /-- **A classical generator is a weak generator.** -/

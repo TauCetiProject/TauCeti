@@ -557,7 +557,7 @@ theorem exists_analyticAt_one_primeEulerProduct_ne_zero
     let ⟨c, hc⟩ := hχ₂; ⟨c, fun h ↦ hc (by simp [h])⟩
   have hχ₂₀ : (χ ^ 2).shift = 0 := by rw [sq, shift_mul, hχ₀, add_zero]
   have hχ₂' : ∃ c : IdeleClassGroup.normOne K, (χ ^ 2) c ≠ 1 := by
-    simpa only [pow_apply] using hχ₂
+    simpa only [_root_.pow_apply] using hχ₂
   obtain ⟨F, hF_ana, hF_nhds, hF_real⟩ := exists_analyticAt_one_primeEulerProduct hχ₀ hχ₁ hϖ hS
   obtain ⟨G, hG_ana, -, hG_real⟩ := exists_analyticAt_one_primeEulerProduct hχ₂₀ hχ₂' hϖ hS
   have ha := norm_indicator_finiteComponent_le_one hχ₀ ϖ S

@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 
 /-!
 # Joins of standard simplices
@@ -39,6 +40,8 @@ projections are right and left fibrations.
   `SSet.join.joinVertexIso_zero` identifies `joinVertexIso ⦋0⦌` with `coneIso 0`.
 * `SSet.join.coneEdgeEquiv x y`: maps `Δ[0] ⋆ Δ[0] ⟶ X` sending the cone point to `y` and the base
   to `x` are the edges from `y` to `x`.
+* `SSet.join.lastCocone n`: the cocone `Δ[n] ⋆ Δ[0] ⟶ Δ[n]` that is the identity on the base
+  (`SSet.join.lastCocone_inl`) and has the last vertex as its apex (`SSet.join.lastCocone_inr`).
 
 ## Main results
 
@@ -65,6 +68,10 @@ projections are right and left fibrations.
 * `SSet.join.hom_ext_of_isStrictSegal`: maps from the cone `Δ[0] ⋆ Δ[n]` to a strict Segal
   simplicial set are determined by their restrictions to the base `Δ[n]` and to the edge from the
   cone point to the vertex `0`.
+* `SSet.join.exists_eq_map_const`: an edge of `X ⋆ K` from the first factor to the second is the
+  join of its two end points.
+* `SSet.join.hom_ext_of_edge`: maps from a join to a strict Segal simplicial set agree when they
+  agree on the two factors and on the edges between them.
 * `SSet.join.exists_iso_stdSimplex`: a standard simplex over `Δ[1]` whose vertex `0` lies over `0`
   is the join of a standard simplex with an empty simplicial set or a standard simplex.
 * `SSet.join.exists_eq_comp_map`: a map from such a join `Δ[a] ⋆ Y` to `Δ[k] ⋆ L` over `Δ[1]` is
@@ -410,6 +417,36 @@ lemma val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom (F : Δ[d] ⟶ Δ[m]) (j :
       n + 1 + yonedaEquiv F j := by
   rw [stdSimplex.yonedaEquiv_comp_apply, val_yonedaEquiv_inr_comp_stdSimplexIso_hom]
 
+/-- The cocone on a standard simplex whose apex is its last vertex. -/
+noncomputable def lastCocone (n : ℕ) : join (Δ[n] : SSet.{u}) Δ[0] ⟶ Δ[n] :=
+  (join.stdSimplexIso n 0).hom ≫ stdSimplex.σ (Fin.last n)
+
+/-- The restriction of the last-vertex cocone to its base is the identity. -/
+@[reassoc (attr := simp)]
+lemma lastCocone_inl (n : ℕ) : join.inl _ _ ≫ lastCocone.{u} n = 𝟙 _ := by
+  apply yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
+    join.yonedaEquiv_inl_comp_stdSimplexIso_hom (n := n) (m := 0), stdSimplex.yonedaEquiv_id_apply]
+  exact Fin.predAbove_last_castSucc
+
+/-- The apex of the last-vertex cocone is the last vertex. -/
+@[reassoc (attr := simp)]
+lemma lastCocone_inr (n : ℕ) : join.inr _ _ ≫ lastCocone.{u} n =
+    const (stdSimplex.const n (Fin.last n) _) := by
+  apply yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  obtain rfl : j = 0 := Fin.fin_one_eq_zero j
+  rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
+    join.yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 0),
+    yonedaEquiv_const, stdSimplex.const_apply]
+  have h : Fin.cast (by omega) (Fin.natAdd (n + 1) (0 : Fin 1)) = Fin.last (n + 1) := by
+    ext
+    simp
+  rw [h, Fin.predAbove_right_last]
+
 section cone
 
 /-! ### Cones `Δ[0] ⋆ Δ[n]` -/
@@ -646,6 +683,50 @@ theorem hom_ext_of_isStrictSegal {X : SSet.{u}} [X.IsStrictSegal] {n : ℕ}
   | succ j => simp only [reassoc_of% mkOfSucc_succ_comp_stdSimplexIso_inv, h]
 
 end cone
+
+/-- An edge of a join from the first factor to the second is the join of its two end points. -/
+lemma exists_eq_map_const {X K : SSet.{u}} (y : Δ[1] ⟶ join X K)
+    (h₀ : yonedaEquiv (y ≫ π X K) 0 = 0) (h₁ : yonedaEquiv (y ≫ π X K) 1 = 1) :
+    ∃ (x : X _⦋0⦌) (k : K _⦋0⦌), y = (stdSimplexIso.{u} 0 0).inv ≫
+      map (const x : Δ[0] ⟶ X) (const k : Δ[0] ⟶ K) := by
+  have hy : y ≫ π X K = (stdSimplexIso.{u} 0 0).inv ≫ π _ _ := by
+    apply yonedaEquiv.injective
+    refine stdSimplex.ext _ _ fun t ↦ ?_
+    refine Eq.trans ?_ (yonedaEquiv_stdSimplexIso_inv_comp_π.{u} (n := 0) (m := 0) t).symm
+    fin_cases t
+    · simpa using h₀
+    · simpa using h₁
+  obtain ⟨a, b, hab⟩ := exists_eq_map (F := (stdSimplexIso.{u} 0 0).hom ≫ y)
+    (by rw [Category.assoc, hy, Iso.hom_inv_id_assoc])
+  refine ⟨yonedaEquiv a, yonedaEquiv b, ?_⟩
+  rw [← yonedaEquiv_symm_zero, ← yonedaEquiv_symm_zero, Equiv.symm_apply_apply,
+    Equiv.symm_apply_apply, ← hab, Iso.inv_hom_id_assoc]
+
+/-- Maps from a join to a strict Segal simplicial set agree when they agree on the two factors and
+on the edges between them. -/
+lemma hom_ext_of_edge {X K C : SSet.{u}} [C.IsStrictSegal] {f g : join X K ⟶ C}
+    (hl : inl X K ≫ f = inl X K ≫ g) (hr : inr X K ≫ f = inr X K ≫ g)
+    (h : ∀ (x : X _⦋0⦌) (k : K _⦋0⦌), map (const x : Δ[0] ⟶ X) (const k : Δ[0] ⟶ K) ≫ f =
+      map (const x) (const k) ≫ g) : f = g := by
+  refine IsStrictSegal.hom_ext fun y ↦ ?_
+  obtain ⟨y, rfl⟩ := yonedaEquiv.surjective y
+  rw [← yonedaEquiv_comp, ← yonedaEquiv_comp]
+  congr 1
+  have hm : yonedaEquiv (y ≫ π X K) 0 ≤ yonedaEquiv (y ≫ π X K) 1 :=
+    stdSimplex.monotone_apply _ (Fin.zero_le _)
+  -- The edge lies in the first factor, in the second factor, or goes from the first to the second.
+  have hconst (i : Fin 2) (h₀ : yonedaEquiv (y ≫ π X K) 0 = i)
+      (h₁ : yonedaEquiv (y ≫ π X K) 1 = i) : y ≫ π X K = const (stdSimplex.const 1 i _) :=
+    stdSimplex.eq_const_of_forall_yonedaEquiv_apply (Fin.forall_fin_two.2 ⟨h₀, h₁⟩)
+  by_cases h₁ : yonedaEquiv (y ≫ π X K) 1 = 0
+  · obtain ⟨a, rfl⟩ := exists_comp_inl_eq_iff.2 (hconst 0 (Fin.le_zero_iff.1 (hm.trans h₁.le)) h₁)
+    rw [Category.assoc, Category.assoc, hl]
+  replace h₁ := Fin.eq_one_of_ne_zero _ h₁
+  by_cases h₀ : yonedaEquiv (y ≫ π X K) 0 = 0
+  · obtain ⟨x, k, rfl⟩ := exists_eq_map_const y h₀ h₁
+    rw [Category.assoc, Category.assoc, h]
+  · obtain ⟨a, rfl⟩ := exists_comp_inr_eq_iff.2 (hconst 1 (Fin.eq_one_of_ne_zero _ h₀) h₁)
+    rw [Category.assoc, Category.assoc, hr]
 
 /-- A standard simplex over `Δ[1]` whose vertex `0` lies over `0` is, over `Δ[1]`, the join of the
 standard simplex on its vertices over `0` with a simplicial set which is either empty or a standard

@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Order.IntermediateValue
 public import Mathlib.Topology.UniformSpace.HeineCantor
+public import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
 
 /-!
 # Short arcs of a regular curve are graphs over their chords
@@ -230,12 +230,8 @@ theorem exists_graph_over_chord_of_norm_smul_deriv_sub_sub_le {γ γ' : ℝ → 
   set u := γ b - γ a with hu_def
   have hu0 : 0 < ‖u‖ := norm_pos_iff.2 (sub_ne_zero.2 hu)
   -- The functional `φ`, normalized by `φ u = 1`, and the projection `P` onto its kernel along `u`.
-  obtain ⟨φ₀, hφ₀, hφ₀u⟩ := exists_dual_vector ℝ u hu0.ne'
-  set φ : StrongDual ℝ E := ‖u‖⁻¹ • φ₀
-  have hφu : φ u = 1 := by
-    simp [φ, hφ₀u, inv_mul_cancel₀ hu0.ne']
-  have hφnorm : ‖φ‖ = ‖u‖⁻¹ := by
-    simp [φ, norm_smul, hφ₀]
+  obtain ⟨φ, hφu, hφnorm⟩ :=
+    exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField (𝕜 := ℝ) hu0.ne'
   have hright : Function.RightInverse (ContinuousLinearMap.toSpanSingleton ℝ u) φ := fun r ↦ by
     simp [hφu]
   set P := φ.projKerOfRightInverse _ hright

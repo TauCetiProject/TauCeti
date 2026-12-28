@@ -28,10 +28,16 @@ polynomial `QuadraticMap.toMvPolynomial`.
 * `QuadraticForm.anisotropic_extendScalars_mvPolynomial_iff`,
   `QuadraticForm.anisotropic_extendScalars_polynomial_iff`: `Q` is anisotropic over the
   polynomial rings `K[T]`, in any set of variables, and `K[t]` exactly when it is anisotropic.
+* `QuadraticForm.coeff_extendScalars_polynomial_of_natDegree_le`: at a vector of polynomials of
+  degree at most `d`, the coefficient of the value of `Q` at `2 d` is the value of `Q` at the
+  vector of coefficients at `d`.
+* `QuadraticForm.natDegree_extendScalars_polynomial`: the value of an anisotropic `Q` at a vector
+  of polynomials has degree exactly twice the largest degree of a coordinate. In particular it
+  has even degree.
 * `QuadraticForm.anisotropic_extendScalars_isFractionRing_mvPolynomial_iff`,
-  `QuadraticForm.anisotropic_extendScalars_isFractionRing_polynomial_iff`: the same over the total
-  rings of fractions `K(T)` of `K[T]` and `K(t)` of `K[t]` (the rational function fields when `K`
-  is a domain), in any model.
+  `QuadraticForm.anisotropic_extendScalars_isFractionRing_polynomial_iff`: `Q` is anisotropic
+  over the total rings of fractions `K(T)` of `K[T]` and `K(t)` of `K[t]` (the rational function
+  fields when `K` is a domain), in any model, exactly when it is anisotropic.
 * `QuadraticForm.anisotropic_extendScalars_fractionRing_mvPolynomial_iff`,
   `QuadraticForm.anisotropic_extendScalars_ratFunc_iff`: the simp forms for the models
   `FractionRing (MvPolynomial σ K)` and, for a domain `K`, the field `RatFunc K`.
@@ -71,6 +77,25 @@ theorem anisotropic_extendScalars_polynomial_iff :
   rw [anisotropic_extendScalars_iff_map_toMvPolynomial,
     Q.toMvPolynomial_isHomogeneous.anisotropic_map_algebraMap_polynomial_iff,
     anisotropic_toMvPolynomial_iff]
+
+/-- **The top coefficient of a quadratic form at a polynomial vector**: if every coordinate of
+`f` has degree at most `d`, then the coefficient at `2 d` of the value of `Q` at `f` is the value
+of `Q` at the vector of coefficients of `f` at `d`. -/
+theorem coeff_extendScalars_polynomial_of_natDegree_le (Q : QuadraticForm K (ι → K))
+    {f : ι → K[X]} {d : ℕ} (hf : ∀ i, (f i).natDegree ≤ d) :
+    (extendScalars K[X] Q f).coeff (2 * d) = Q fun i ↦ (f i).coeff d := by
+  rw [extendScalars_apply_eq_aeval, Q.toMvPolynomial_isHomogeneous.coeff_aeval_of_natDegree_le hf,
+    eval_toMvPolynomial]
+
+/-- **The degree of an anisotropic quadratic form at a polynomial vector**: the value of an
+anisotropic quadratic form `Q` at a vector `f` of polynomials has degree exactly twice the largest
+degree of a coordinate of `f`. In particular it has even degree. This is the degree count behind
+Elman--Karpenko--Merkurjev, Lemma 7.15. -/
+theorem natDegree_extendScalars_polynomial (hQ : Q.Anisotropic) (f : ι → K[X]) :
+    (extendScalars K[X] Q f).natDegree = 2 * Finset.univ.sup fun i ↦ (f i).natDegree := by
+  rw [extendScalars_apply_eq_aeval]
+  exact Q.toMvPolynomial_isHomogeneous.natDegree_aeval_of_anisotropic
+    ((anisotropic_toMvPolynomial_iff Q).mpr hQ) f
 
 /-- **Anisotropic forms stay anisotropic over purely transcendental extensions**
 (Elman--Karpenko--Merkurjev, Lemma 7.15): a quadratic form `Q` over a commutative ring `K` is

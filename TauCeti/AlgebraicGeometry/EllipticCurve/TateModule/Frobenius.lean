@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 -- Proof-only: a Frobenius element satisfies `X² - a_q X + q` on prime-to-`u` torsion.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Frobenius.Reduction
 -- Proof-only: a multiplicative reduction is a nodal cubic.
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 -- Proof-only: local-field structures on finite subextensions, and descent of points to them.
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Inertia
 

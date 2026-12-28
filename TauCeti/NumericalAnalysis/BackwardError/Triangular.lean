@@ -20,11 +20,11 @@ quotient (`TauCeti.IsComputedResidualQuotient`), its inner sum evaluated in any 
 lower triangular matrix the division is omitted, and back substitution for an upper triangular
 `U` is forward substitution with the indices reversed by `Fin.rev`.
 
-Under the standard model with unit roundoff `u` and `n u < 1`, the computed solution `x̂` solves a
-nearby system exactly: `(T + E) x̂ = b` with `|eᵢⱼ| ≤ γ_(i+1) |tᵢⱼ| ≤ γₙ |tᵢⱼ|`, where
-`γ_k = k u / (1 - k u)`. The bound is `γᵢ` in the unit case and `γ_(n-i)` for back substitution.
-With Skeel's condition numbers this gives the forward error bound
-`‖x - x̂‖∞ ≤ cond(T, x) γₙ / (1 - cond(T) γₙ) · ‖x‖∞`.
+If no diagonal entry of the matrix is zero, then under the standard model with unit roundoff `u` and
+`n u < 1` the computed solution `x̂` solves a nearby system exactly: `(T + E) x̂ = b` with
+`|eᵢⱼ| ≤ γ_(i+1) |tᵢⱼ| ≤ γₙ |tᵢⱼ|`, where `γ_k = k u / (1 - k u)`. The bound is `γᵢ` in the unit
+case and `γ_(n-i)` for back substitution. With Skeel's condition numbers this gives, if
+`cond(T) γₙ < 1`, the forward error bound `‖x - x̂‖∞ ≤ cond(T, x) γₙ / (1 - cond(T) γₙ) · ‖x‖∞`.
 
 ## Main definitions
 

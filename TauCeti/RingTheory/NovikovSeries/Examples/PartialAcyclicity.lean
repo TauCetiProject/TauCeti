@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.NovikovSeries.Reduced
 public import TauCeti.RingTheory.NovikovSeries.TotalQuotient
 public import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.Algebra.CharP.Two
-import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.Algebra.Homology.ReidemeisterTorsion.SquareMinor
 
@@ -319,80 +318,24 @@ section Field
 
 variable {K : Type*} [Field K] (φ : NovikovSeries ℤ (ZMod 2) 0 →+* K)
 
-/-- The first block of the split bases for the square-minor formula: the generator in degree `0`.
--/
-private abbrev minorRows (i : ℤ) : ℕ :=
-  if i = 0 then 1 else 0
-
-/-- The second block of the split bases for the square-minor formula: the generator in degree `1`.
--/
-private abbrev minorCols (i : ℤ) : ℕ :=
-  if i = 1 then 1 else 0
-
-private theorem twoTermRank_eq_add (i : ℤ) : twoTermRank i = minorRows i + minorCols i := by
-  simp only [twoTermRank, minorRows, minorCols]
-  split_ifs <;> omega
-
-private theorem minorCols_add_one (j : ℤ) : minorCols (j + 1) = minorRows j := by
-  simp only [minorRows, minorCols]
-  split_ifs <;> omega
-
-private theorem det_torsionMinor (j : ℤ) :
-    (torsionMinor (twoTermComplex.matrixBaseChangeBasis twoTermBasis φ) twoTermRank_eq_add
-      minorCols_add_one j).det = if j = 0 then φ (1 - deck) else 1 := by
-  split_ifs with hj
-  · subst hj
-    rw [Matrix.det_eq_elem_of_card_eq_one (by simp) ⟨0, by simp [minorRows]⟩, torsionMinor_apply,
-      ← LinearMap.toMatrix_apply, toMatrix_matrixBaseChange_d, toMatrix_twoTermComplex_d]
-    simp [twoTermMatrix]
-  · exact Matrix.det_eq_one_of_card_eq_zero (by simp [hj])
-
-private theorem det_torsionMinor_ne_zero (h : φ (1 - deck) ≠ 0) (j : ℤ) :
-    (torsionMinor (twoTermComplex.matrixBaseChangeBasis twoTermBasis φ) twoTermRank_eq_add
-      minorCols_add_one j).det ≠ 0 := by
-  rw [det_torsionMinor]
-  split_ifs
-  exacts [h, one_ne_zero]
-
-/-- The coordinate base change of the two-term complex to a field `K` along `φ` is acyclic exactly
-when `φ (1 - g) ≠ 0`. -/
-theorem acyclic_matrixBaseChange_iff :
-    (twoTermComplex.matrixBaseChange twoTermBasis φ).Acyclic ↔ φ (1 - deck) ≠ 0 := by
-  refine ⟨fun h h0 ↦ ?_, fun h ↦ acyclic_of_det_torsionMinor_ne_zero
-    (c := twoTermComplex.matrixBaseChangeBasis twoTermBasis φ) (hn := twoTermRank_eq_add)
-    (hpq := minorCols_add_one) (det_torsionMinor_ne_zero φ h)⟩
-  · -- In degree `0` the incoming differential `φ (1 - g) = 0` and the outgoing one, to the zero
-    -- space in degree `-1`, both vanish, while the term is one-dimensional.
-    let D := twoTermComplex.matrixBaseChange twoTermBasis φ
-    let b := twoTermComplex.matrixBaseChangeBasis twoTermBasis φ
-    have (i : ℤ) : Module.Finite K (D.X i) := Module.Finite.of_basis (b i)
-    have hX (i : ℤ) : finrank K (D.X i) = twoTermRank i := by
-      rw [finrank_eq_card_basis (b i), Fintype.card_fin]
-    have hin : (D.d (0 + 1) 0).hom = 0 := by
-      rw [hom_matrixBaseChange_d, toMatrix_twoTermComplex_d]
-      convert map_zero (Matrix.toLin (b (0 + 1)) (b 0))
-      ext r k
-      simp [twoTermMatrix, h0]
-    have hout : finrank K (LinearMap.range (D.d 0 (0 - 1)).hom) = 0 :=
-      Nat.eq_zero_of_le_zero ((Submodule.finrank_le _).trans (by simp [hX, twoTermRank]))
-    have := (exactAt_iff_finrank_add_finrank D (ChainComplex.prev ℤ 0)
-      (ChainComplex.next ℤ 0)).1 (h 0)
-    rw [hin, LinearMap.range_zero, finrank_bot, hout, hX] at this
-    simp [twoTermRank] at this
-
 /-- The torsion of the coordinate base change of the two-term complex to a field `K` along `φ` is
 `φ (1 - g)⁻¹`. This is the normalization `τ = a⁻¹` of a differential `a ≠ 0` from degree `1` to
 degree `0`; when `φ (1 - g) = 0` the base change is not acyclic, and both sides are `0`. -/
 theorem reidemeisterTorsion_matrixBaseChange :
     (twoTermComplex.matrixBaseChange twoTermBasis φ).reidemeisterTorsion
-      (twoTermComplex.matrixBaseChangeBasis twoTermBasis φ) = (φ (1 - deck))⁻¹ := by
-  by_cases h : φ (1 - deck) = 0
-  · rw [h, inv_zero, reidemeisterTorsion_eq_zero_iff _ _ finite_twoTermRank,
-      acyclic_matrixBaseChange_iff, not_not, h]
-  · rw [reidemeisterTorsion_eq_finprod_det_torsionMinor (det_torsionMinor_ne_zero φ h)
-        finite_twoTermRank,
-      finprod_eq_single _ 0 fun j hj ↦ by simp [det_torsionMinor, hj]]
-    simp [det_torsionMinor]
+      (twoTermComplex.matrixBaseChangeBasis twoTermBasis φ) = (φ (1 - deck))⁻¹ :=
+  reidemeisterTorsion_eq_inv_of_rank_one (n := twoTermRank) (fun _ ↦ rfl) fun r k ↦ by
+    -- `toMatrix_twoTermComplex_d 0` is stated in degree `0 + 1`, which is `1` by evaluation.
+    rw [toMatrix_matrixBaseChange_d, Matrix.map_apply]
+    exact congrArg φ ((congrFun (congrFun (toMatrix_twoTermComplex_d 0) r) k).trans
+      (by simp [twoTermMatrix]))
+
+/-- The coordinate base change of the two-term complex to a field `K` along `φ` is acyclic exactly
+when `φ (1 - g) ≠ 0`. -/
+theorem acyclic_matrixBaseChange_iff :
+    (twoTermComplex.matrixBaseChange twoTermBasis φ).Acyclic ↔ φ (1 - deck) ≠ 0 := by
+  rw [← not_iff_not, not_not, ← reidemeisterTorsion_eq_zero_iff _ _ finite_twoTermRank,
+    reidemeisterTorsion_matrixBaseChange, inv_eq_zero]
 
 end Field
 

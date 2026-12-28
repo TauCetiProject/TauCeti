@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.Complex.System
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 
@@ -78,39 +79,36 @@ theorem isSolution_iff (y : ℂ → ℂ) :
       iteratedDeriv n y z + ∑ j, HolomorphicFunctions.extend (E.coeff j) z *
         iteratedDeriv j y z = 0 := (Iff.rfl)
 
-/-- The companion matrix: superdiagonal ones, followed by the negative coefficient row. -/
+/-- The companion matrix: superdiagonal ones, followed by the negative coefficient row. It is
+`Matrix.equationCompanion` for the values at `z` of the coefficients and the leading coefficient
+`1`. -/
 def companion (z : ℂ) : Matrix (Fin n) (Fin n) ℂ :=
-  fun i j ↦ if i.val + 1 < n then
-    if j.val = i.val + 1 then 1 else 0
-  else -HolomorphicFunctions.extend (E.coeff j) z
+  Matrix.equationCompanion
+    (Fin.snoc (α := fun _ ↦ ℂ) (fun j ↦ HolomorphicFunctions.extend (E.coeff j) z) 1)
 
 /-- Each companion-matrix entry is a superdiagonal entry or a negative coefficient. -/
 @[simp]
 theorem companion_apply (z : ℂ) (i j : Fin n) :
     E.companion z i j = if i.val + 1 < n then
       if j.val = i.val + 1 then 1 else 0
-    else -HolomorphicFunctions.extend (E.coeff j) z := (rfl)
+    else -HolomorphicFunctions.extend (E.coeff j) z := by
+  have := i.isLt
+  simp only [companion, Matrix.equationCompanion_apply, Fin.snoc_castSucc, Fin.snoc_last]
+  split_ifs <;> first | rfl | omega
 
 /-- The nonfinal rows of the companion matrix shift coordinates to the left. -/
 @[simp]
 theorem companion_mulVec_of_lt (z : ℂ) (v : Fin n → ℂ) (i : Fin n)
     (hi : i.val + 1 < n) :
     (E.companion z *ᵥ v) i = v ⟨i.val + 1, hi⟩ := by
-  classical
-  simp only [companion, hi, ↓reduceIte, Matrix.mulVec, dotProduct, ite_mul,
-    one_mul, zero_mul]
-  rw [Finset.sum_eq_single (⟨i.val + 1, hi⟩ : Fin n)]
-  · simp
-  · intro j _ hj
-    simp [show j.val ≠ i.val + 1 from fun h ↦ hj (Fin.ext h)]
-  · simp
+  simp [companion, Matrix.equationCompanion_mulVec_apply, hi]
 
 /-- The final row gives the negative coefficient-weighted sum. -/
 @[simp]
 theorem companion_mulVec_of_not_lt (z : ℂ) (v : Fin n → ℂ) (i : Fin n)
     (hi : ¬i.val + 1 < n) :
     (E.companion z *ᵥ v) i = -∑ j, HolomorphicFunctions.extend (E.coeff j) z * v j := by
-  simp [companion, Matrix.mulVec, dotProduct, hi, Finset.sum_neg_distrib]
+  simp [companion, Matrix.equationCompanion_mulVec_apply, hi]
 
 /-- The companion matrix is analytic on the domain, entry by entry. -/
 theorem analyticOnNhd_companion (i j : Fin n) :

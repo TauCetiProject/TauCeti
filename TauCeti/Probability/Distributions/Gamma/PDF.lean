@@ -37,6 +37,15 @@ theorem continuousOn_gammaPDFReal (a r : ℝ) :
   · intro x hx
     rw [gammaPDFReal, ite_eq_left (le_of_lt hx)]
 
+/-- For shape `a > 1` the real Gamma density is continuous on the whole line: it vanishes at the
+origin. -/
+@[fun_prop]
+theorem continuous_gammaPDFReal {a : ℝ} (ha : 1 < a) (r : ℝ) : Continuous (gammaPDFReal a r) := by
+  have := Real.continuous_rpow_const (sub_nonneg.2 ha.le)
+  refine Continuous.if_le (by fun_prop) continuous_const continuous_const continuous_id
+    fun x hx ↦ ?_
+  simp [← hx, Real.zero_rpow (sub_pos.2 ha).ne']
+
 /-- The Gamma density at a natural shape is the corresponding Erlang density formula. -/
 theorem gammaPDFReal_nat_eq {k : ℕ} (hk : 1 ≤ k) {r x : ℝ} (hx : 0 ≤ x) :
     gammaPDFReal k r x = r ^ k / (k - 1).factorial * x ^ (k - 1) * Real.exp (-(r * x)) := by

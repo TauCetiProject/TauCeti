@@ -8,11 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.RCLike.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Differentiable maps with constant derivative in one direction
@@ -22,6 +24,10 @@ then it moves along every line `t ↦ p + t • v` by the affine amount `t • w
 `ℝ` and `ℂ` (any `RCLike` field). For a function of one variable, taking `v = 1` says that a
 function whose `deriv` is constant is affine. Dually, a map which is even along a real line has
 zero derivative in that direction.
+
+If a set with nonempty interior is star-convex about the differentiation point `x`, then
+invariance under translations along a direction forces the derivative within the set at `x`
+to vanish on it, even at the boundary.
 -/
 
 public section
@@ -78,3 +84,47 @@ theorem fderiv_apply_eq_zero_of_apply_add_smul_neg {G : Type*} [NormedAddCommGro
     simp
 
 end TauCeti
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+open Function Filter Set
+open scoped Topology
+
+/-- Suppose `s` is star-convex about `x` and has nonempty interior. If `f` is locally
+invariant near `x` under translations along `v` within `s`, its derivative within `s` at
+`x` vanishes on `v`. This includes boundary points where `v` points out of `s`. -/
+theorem HasFDerivWithinAt.apply_eq_zero_of_add_smul_eq {s U : Set E} {f : E → G}
+    {L : E →L[ℝ] G} {x v : E} (hf : HasFDerivWithinAt f L s x)
+    (hs : StarConvex ℝ x s) (hi : (interior s).Nonempty)
+    (hU : U ∈ 𝓝[s] x)
+    (he : ∀ y ∈ U, ∀ r : ℝ, y + r • v ∈ U → f (y + r • v) = f y) : L v = 0 := by
+  -- Compare the segments from x to two points differing by a nonzero multiple of v.
+  obtain ⟨a, ha⟩ := hi
+  have hmem := (TauCeti.tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) a v).eventually_mem
+    (mem_interior_iff_mem_nhds.mp ha)
+  obtain ⟨r, hr, hr₀⟩ := (hmem.and self_mem_nhdsWithin).exists
+  have hm (y : E) (hy : y ∈ s) : MapsTo (AffineMap.lineMap x y) (Icc (0 : ℝ) 1) s :=
+    fun _ hu ↦ hs.segment_subset hy (lineMap_mem_segment ℝ x y hu)
+  have hd (y : E) (hy : y ∈ s) :
+      HasDerivWithinAt (f ∘ AffineMap.lineMap x y) (L (y - x)) (Icc (0 : ℝ) 1) 0 :=
+    hf.comp_hasDerivWithinAt_of_eq 0 AffineMap.hasDerivWithinAt_lineMap (hm y hy) (by simp)
+  have ht (y : E) (hy : y ∈ s) :
+      ∀ᶠ u in 𝓝[Icc (0 : ℝ) 1] 0, AffineMap.lineMap x y u ∈ U := by
+    have hh : Tendsto (AffineMap.lineMap x y) (𝓝[Icc (0 : ℝ) 1] 0) (𝓝[s] x) := by
+      simpa only [AffineMap.lineMap_apply_zero] using
+        AffineMap.lineMap_continuous.continuousWithinAt.tendsto_nhdsWithin (x := (0 : ℝ)) (hm y hy)
+    exact hh hU
+  have ha' := interior_subset ha
+  have hEq : f ∘ AffineMap.lineMap x (a + r • v) =ᶠ[𝓝[Icc (0 : ℝ) 1] 0]
+      f ∘ AffineMap.lineMap x a := by
+    filter_upwards [ht a ha', ht _ hr] with u hu hv'
+    have heq : AffineMap.lineMap x (a + r • v) u = AffineMap.lineMap x a u + (u * r) • v := by
+      simp [AffineMap.lineMap_apply_module, smul_add, mul_smul, add_assoc]
+    rw [comp_apply, heq]
+    exact he _ hu _ (heq ▸ hv')
+  have huniq := uniqueDiffOn_Icc_zero_one (0 : ℝ) (left_mem_Icc.mpr zero_le_one)
+  have hzero : r • L v = 0 := by
+    simpa only [map_sub, map_add, map_smul, sub_left_inj, add_eq_left] using
+      huniq.eq_deriv _ (hd _ hr) ((hd a ha').congr_of_eventuallyEq hEq (by simp))
+  exact (smul_eq_zero.mp hzero).resolve_left (ne_of_gt hr₀)

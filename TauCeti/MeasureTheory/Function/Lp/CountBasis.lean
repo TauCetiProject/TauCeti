@@ -25,7 +25,10 @@ a Hilbert basis `MeasureTheory.L2.countHilbertBasis 𝕜 α` whose coordinates a
 (`MeasureTheory.L2.inner_countHilbertBasis_left`, `MeasureTheory.L2.countHilbertBasis_repr_apply`,
 `MeasureTheory.L2.hasSum_countHilbertBasis`). It is nonzero for nonempty `α`
 (`MeasureTheory.L2.instNontrivialLpCount`) and finite-dimensional of dimension `#α` for finite `α`
-(`MeasureTheory.L2.instFiniteDimensionalLpCount`, `MeasureTheory.L2.finrank_Lp_count`).
+(`MeasureTheory.L2.instFiniteDimensionalLpCount`, `MeasureTheory.L2.finrank_Lp_count`). For
+finite `α`, `L²(α)` is the Euclidean space `𝕜^α`: `MeasureTheory.L2.countEuclideanEquiv` is the
+linear isometric equivalence `f ↦ (f a)_a`, sending the point masses to the standard basis vectors
+(`MeasureTheory.L2.countEuclideanEquiv_countHilbertBasis`).
 
 On any measurable space `α` (without measurable singletons), every vector-valued
 `f : Lp E 2 (Measure.count : Measure α)` satisfies the unconditional norm-square and polarized
@@ -150,6 +153,32 @@ instance instFiniteDimensionalLpCount [Finite α] :
 theorem finrank_Lp_count [Fintype α] :
     Module.finrank 𝕜 (Lp 𝕜 2 (Measure.count : Measure α)) = Fintype.card α :=
   Module.finrank_eq_card_basis (countHilbertBasis 𝕜 α).toOrthonormalBasis.toBasis
+
+variable [Fintype α]
+
+variable (𝕜 α) in
+/-- **`L²` of a finite set is Euclidean space.** For counting measure on a finite type `α`, the
+map `f ↦ (f a)_a` is a linear isometric equivalence from `L²(α)` onto `EuclideanSpace 𝕜 α`. -/
+noncomputable def countEuclideanEquiv :
+    Lp 𝕜 2 (Measure.count : Measure α) ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 α :=
+  (countHilbertBasis 𝕜 α).toOrthonormalBasis.repr
+
+@[simp]
+theorem countEuclideanEquiv_apply (f : Lp 𝕜 2 (Measure.count : Measure α)) (a : α) :
+    countEuclideanEquiv 𝕜 α f a = f a := by
+  rw [countEuclideanEquiv, OrthonormalBasis.repr_apply_apply, HilbertBasis.coe_toOrthonormalBasis,
+    inner_countHilbertBasis_left]
+
+@[simp]
+theorem countEuclideanEquiv_symm_apply (v : EuclideanSpace 𝕜 α) (a : α) :
+    (countEuclideanEquiv 𝕜 α).symm v a = v a := by
+  rw [← countEuclideanEquiv_apply, LinearIsometryEquiv.apply_symm_apply]
+
+/-- The point mass at `a` is the `a`-th standard basis vector. -/
+@[simp]
+theorem countEuclideanEquiv_countHilbertBasis [DecidableEq α] (a : α) :
+    countEuclideanEquiv 𝕜 α (countHilbertBasis 𝕜 α a) = EuclideanSpace.single a 1 := by
+  rw [countEuclideanEquiv, ← HilbertBasis.coe_toOrthonormalBasis, OrthonormalBasis.repr_self]
 
 end Basis
 

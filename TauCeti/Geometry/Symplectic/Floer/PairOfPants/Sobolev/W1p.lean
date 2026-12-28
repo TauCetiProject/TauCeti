@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p.ContinuousValue
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
@@ -44,7 +44,9 @@ the cylindrical metric is at least `2π`
 cutoff at the height `1` this gives the **far-end transfer on `W^{1,p}`**
 (`TauCeti.Floer.farEndTransferW1p`), for `2 ≤ p < ∞`, bounded by any bound of the jet coefficient of
 the `W^{1,2}` far-end transfer `TauCeti.Floer.farEndTransfer`, independently of `p`
-(`TauCeti.Floer.norm_farEndTransferW1p_apply_le`).
+(`TauCeti.Floer.norm_farEndTransferW1p_apply_le`). For `p > 2` it preserves the values of the
+continuous representatives beyond the height `2`
+(`TauCeti.Floer.continuousValue_farEndTransferW1p_positiveEndChart`).
 
 Conversely, `Lᵖ` norms of orthonormal jets on an end are read in its end chart
 (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). On the part `s ≥ 0` of the
@@ -55,7 +57,9 @@ most `5π (5π + 2)` times the `Lᵖ` norm on the strip of the jet of `f ∘ φ'
 `1 ≤ p < ∞`. Together with the truncation
 `S_T`, these parts of the three ends cover `S`, so for `1 ≤ p` the `Lᵖ(S, ρ ds dt)` norm of any
 function is at most its norm on `S_T` plus its norms beyond the height `T` on the three ends
-(`TauCeti.Floer.eLpNorm_le_indicator_truncation_add_sum`).
+(`TauCeti.Floer.eLpNorm_le_indicator_truncation_add_sum`). So functions whose norms on `S_T` and
+on the three ends tend to zero converge to zero in `Lᵖ(S, ρ ds dt)`
+(`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator`).
 
 ## References
 
@@ -184,6 +188,33 @@ theorem norm_farEndTransferW1p_apply_le {q : Puncture} (hp : 2 ≤ p) (hpt : p �
     (memLp_areaTransferCoeff_endCutoff q hp le_rfl)
     (ae_of_all _ fun ζ ↦ (norm_areaTransferCoeff_positiveEndBandChart_le q hp _ ζ).trans (hτ ζ)) _
 
+/-- **The value of a far-end transfer.** For `2 < p < ∞`, beyond the height `2` of the end `q` the
+continuous representative of the far-end transfer of `x ∈ W^{1,p}(ℝ × S¹, V)`, read in the positive
+end chart, is that of `x`. -/
+theorem continuousValue_farEndTransferW1p_positiveEndChart [CompleteSpace V] (q : Puncture)
+    (hp : 2 < p) (hpt : p ≠ ∞) (x : CylinderSobolev.W1p V p) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    ConformalSobolev.continuousValue p hasBoundedGeometry_cylindricalWeight
+        (farEndTransferW1p q hp.le hpt x) (positiveEndChart q ζ) =
+      CylinderSobolev.continuousValue p x ζ := by
+  have hψ (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
+      (z : ℝ × ℝ) (hz : z ≠ (positiveEndBandChart q).center) :
+      ContDiffAt ℝ 2 (ξ ∘ (positiveEndBandChart q).bandCoord) z :=
+    positiveEndBandChart_bandCoord q ▸
+      contDiffAt_comp_endBandCoord q hξ hξp (ne_positiveEndBandChart_center_iff.1 hz)
+  have hβU (z : ℝ × ℝ) (hz : z ∈ tsupport (endCutoff q 1))
+      (hc : z ≠ (positiveEndBandChart q).center) : z ∈ thricePuncturedSphereReal :=
+    mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q le_rfl hz
+      (ne_positiveEndBandChart_center_iff.1 hc)
+  have hx : farEndTransferW1p q hp.le hpt x = (positiveEndBandChart q).transferW1p
+      isWeight_cylindricalWeight hpt hψ (contDiff_endCutoff q 1) hβU
+        (memLp_areaTransferCoeff_endCutoff q hp.le le_rfl) x :=
+    Subtype.ext (by rw [coe_farEndTransferW1p, ConformalBandChart.coe_transferW1p])
+  have h := (positiveEndBandChart q).continuousValue_transferW1p_chart
+    hasBoundedGeometry_cylindricalWeight hp hpt hψ (contDiff_endCutoff q 1) hβU
+      (memLp_areaTransferCoeff_endCutoff q hp.le le_rfl) x ζ
+  rw [hx, ← positiveEndBandChart_chart, h, positiveEndBandChart_chart,
+    endCutoff_positiveEndChart_eq_one q (by linarith), one_smul]
+
 end FarEndTransferW1p
 
 /-! ### Orthonormal jets read in an end chart -/
@@ -226,6 +257,30 @@ theorem eLpNorm_le_indicator_truncation_add_sum {E : Type*} [NormedAddCommGroup 
       exact mem_iUnion.2 ⟨some r, hr⟩
   simpa only [Fintype.sum_option, Option.elim_none, Option.elim_some] using
     eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
+
+/-- **Convergence in `Lᵖ` of the pair of pants, from the core and the ends.** For `1 ≤ p`, if the
+`Lᵖ(S)` norms of functions `F_k` on `S` on the truncation `S_T` and beyond the height `T` on each of
+the three ends tend to zero, then the `F_k` eventually lie in `Lᵖ(S)`, and their `Lᵖ(S)` norms tend
+to zero. -/
+theorem eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator {ι E : Type*}
+    [NormedAddCommGroup E] {l : Filter ι} {F : ι → ℝ × ℝ → E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ}
+    (hcore : Tendsto (fun k ↦ eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' truncation T).indicator
+      (F k)) p (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0))
+    (hend : ∀ r, Tendsto (fun k ↦ eLpNorm ({z | T < (positiveEndCoord r z).1}.indicator (F k)) p
+      (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0)) :
+    (∀ᶠ k in l, MemLp (F k) p (areaMeasure thricePuncturedSphereReal cylindricalWeight)) ∧
+      Tendsto (fun k ↦ eLpNorm (F k) p (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l
+        (𝓝 0) := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have htend : Tendsto (fun k ↦ eLpNorm (F k) p
+      (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (by simpa using hcore.add (tendsto_finsetSum Finset.univ fun r _ ↦ hend r))
+      (.of_forall fun _ ↦ bot_le)
+      (.of_forall fun k ↦ eLpNorm_le_indicator_truncation_add_sum (F k) T)
+  refine ⟨?_, htend⟩
+  filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
+  exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
 
 end EndChart
 

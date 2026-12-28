@@ -43,7 +43,7 @@ so every subcomodule is stable under symplectic matrices.
 
 * J. S. Milne, *Algebraic Groups* (2017), §§2.3 and 24.6.
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
-* `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`, for the parallel
+* `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`, for the parallel
   corestriction, faithfulness, point-action, and subcomodule-stability arguments.
 -/
 

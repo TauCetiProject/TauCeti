@@ -91,6 +91,8 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
 * `normOnePartialLValueProd_union_mul_inv`: for `ν` of nonzero weight, uniformizers `ϖ`, finite
   `S` and finite `T` disjoint from `S`,
   `L_*(S ∪ T, (ν ξ)⁻¹, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`.
+* `normOnePartialLValueProd_union_mul`: the same for `ν ξ` of the weight of `ν`,
+  `L_*(S ∪ T, ν ξ, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`.
 * `normOnePartialLRatioProd_one_empty`: for `ν` of nonzero weight, uniformizers `ϖ` and finite
   `S`, `Λ(ν, s; 1) = 1` when `T = ∅`.
 
@@ -463,6 +465,21 @@ theorem normOnePartialLValueProd_union_mul_inv (ξ : normOneAutomorphicCharacter
     exact (map_ne_zero _).mpr (normOnePartialLValue_ne_zero he hne hϖ hS z)
   rw [normOnePartialLValueProd_union_eq_mul_prod_div ν⁻¹ ϖ S (ν * ξ)⁻¹ hS hT s hL,
     normOnePartialLValueProd_inv he hne hϖ hS, hST.sdiff_eq_right, normOnePartialLRatioProd_def]
+
+/-- **The L-value product of a twisted character.** For a character `ν` of nonzero weight `μ`,
+uniformizers `ϖ`, a finite set `S`, a character `ξ` with `ν ξ` of weight `μ` and a finite set `T`
+disjoint from `S`, `L_*(S ∪ T, ν ξ, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`. -/
+theorem normOnePartialLValueProd_union_mul (ξ : normOneAutomorphicCharacters E)
+    (heξ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
+      ((ν * ξ).val x : ℂ) = ∏ w, InfinitePlace.Completion.extensionEmbedding w
+        (w.ideleInfiniteCoord x.val : w.Completion) ^ μ w)
+    {T : Set (HeightOneSpectrum (𝓞 E))} (hT : T.Finite) (hST : Disjoint S T) (s : ℕ) :
+    normOnePartialLValueProd (ν * ξ) ϖ (S ∪ T) s =
+      normOnePartialLValueProd ν ϖ S s * (∏ᶠ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ s ^ 2 *
+        normOnePartialLRatioProd ν ϖ S ξ T s ^ 2 := by
+  rw [← normOnePartialLValueProd_inv heξ hne hϖ (hS.union hT),
+    normOnePartialLValueProd_union_mul_inv he hne hϖ hS ξ hT hST]
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the ratio
 product at the trivial character with `T = ∅` is `1`. -/

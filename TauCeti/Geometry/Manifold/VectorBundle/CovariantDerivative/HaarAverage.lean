@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Topology.VectorBundle.FiberNorm
 
 /-!
 # Invariant connections by Haar averaging
@@ -493,15 +494,9 @@ theorem LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section
         cov (fun z ↦ Φ g z (σ (g⁻¹ • z))) y =
           (Φ g y : E (g⁻¹ • y) →L[ℝ] E y) ∘L cov σ (g⁻¹ • y) ∘L
             mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y := by
-  -- Norm each fibre compatibly with its topology and its linear structure: it is linearly
-  -- homeomorphic to `F` by a trivialization, hence normable and Hausdorff.
-  have (x : B) : IsNormableSpace ℝ (E x) :=
-    (VectorBundle.continuousLinearEquivAt ℝ F E x).isNormableSpace
-  have (x : B) : T2Space (E x) := FiberBundle.t2Space F E x
-  let _ (x : B) : SeminormedAddCommGroup (E x) := IsNormableSpace.toSeminormedAddCommGroup ℝ (E x)
-  let _ (x : B) : NormedAddCommGroup (E x) :=
-    NormedAddCommGroup.ofSeparation fun _ hv ↦ (inseparable_zero_iff_norm.2 hv).eq
-  let _ (x : B) : NormedSpace ℝ (E x) := IsNormableSpace.toNormedSpace ℝ (E x)
+  -- Norm each fibre compatibly with its topology and its linear structure.
+  let _ (x : B) : NormedAddCommGroup (E x) := fiberNormedAddCommGroup F x
+  let _ (x : B) : NormedSpace ℝ (E x) := fiberNormedSpace F x
   obtain ⟨cov, hcov⟩ := CovariantDerivative.exists_contMDiffCovariantDerivative
     (I := IB) (F := F) (V := E) (n := ⊤) (k := ∞) (by simp)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞

@@ -52,6 +52,8 @@ square, so `{6}` is a nonzero class of `K_1ᴹ(ℚ) / 2` with `λ_5{6} = {1} = 0
 
 ## Main results
 
+* `Valuation.exists_nsmul_eq_of_serreMap_eq_zero`: the kernel of `d_t` on `K_{n+1}ᴹ(F)` is divisible
+  by `q`.
 * `Valuation.exists_nsmul_eq_serreMap_iff`: for `x ∈ K_nᴹ(F)`, `d_t x ∈ q L(k)_n` exactly when
   `x ∈ q K_nᴹ(F)`.
 
@@ -60,8 +62,8 @@ square, so `{6}` is a nonzero class of `K_1ᴹ(ℚ) / 2` with `λ_5{6} = {1} = 0
 Three facts combine. Serre's map sends `K_nᴹ(F)` onto `L(k)_n` (`Valuation.serreMap_surjOn_degree`).
 Its kernel on `K_{n+1}ᴹ(F)` is `U¹ · K_nᴹ(F)` (`Valuation.serreMap_eq_zero_iff_of_mem_degree`),
 and it is injective on `K_0ᴹ(F) = ℤ`. By Hensel's lemma every principal unit is a `q`-th power
-(`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`), so `U¹ · K_nᴹ(F) ⊆ q K_{n+1}ᴹ(F)`
-(`TauCeti.MilnorK.exists_nsmul_eq_of_mem_span_mul`).
+(`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`) of a principal unit, so
+`U¹ · K_nᴹ(F) ⊆ q (U¹ · K_nᴹ(F))` (`TauCeti.MilnorK.exists_mem_span_mul_nsmul_eq`).
 
 ## References
 
@@ -99,6 +101,19 @@ variable [HenselianRing v.valuationSubring (IsLocalRing.maximalIdeal v.valuation
   (hq : (q : IsLocalRing.ResidueField v.valuationSubring) ≠ 0)
 include hq
 
+/-- **The kernel of Serre's map is `q`-divisible** in positive degrees if the valuation ring of `v`
+is henselian and `q` is invertible in the residue field: a class `x ∈ K_{n+1}ᴹ(F)` with `d_t x = 0`
+is `q y` for some `y ∈ K_{n+1}ᴹ(F)` with `d_t y = 0`. -/
+theorem exists_nsmul_eq_of_serreMap_eq_zero {n : ℕ} {x : MilnorK F} (hxn : x ∈ degree F (n + 1))
+    (hx : v.serreMap t ht x = 0) :
+    ∃ y ∈ degree F (n + 1), v.serreMap t ht y = 0 ∧ q • y = x := by
+  -- The kernel is `U¹ · K_nᴹ(F)`, and every principal unit is the `q`-th power of a principal unit.
+  rw [v.serreMap_eq_zero_iff_of_mem_degree t ht hxn] at hx
+  obtain ⟨y, hy, hyx⟩ := exists_mem_span_mul_nsmul_eq
+    (fun a ha ↦ v.valuationSubring.exists_pow_eq_of_mem_principalUnitGroup hq ha) hx
+  have hyn := span_ofUnit_mul_degree_le _ n hy
+  exact ⟨y, hyn, (v.serreMap_eq_zero_iff_of_mem_degree t ht hyn).2 hy, hyx⟩
+
 /-- **Rigidity**: if the valuation ring is henselian and `q` is invertible in the residue field,
 then `x ∈ K_nᴹ(F)` is divisible by `q` in `K_nᴹ(F)` exactly when its image under Serre's map is
 divisible by `q` in the degree-`n` piece `L(k)_n` of Serre's algebra. -/
@@ -115,11 +130,9 @@ theorem exists_nsmul_eq_serreMap_iff {n : ℕ} {x : MilnorK F} (hx : x ∈ degre
       exact ⟨0, zero_mem _, by rw [smul_zero, v.eq_zero_of_mem_degree_zero_of_serreMap_eq_zero t
         ht (sub_mem hx (nsmul_mem hy q)) h0]⟩
     | succ n =>
-      -- The kernel is `U¹ · K_nᴹ(F)`, and every principal unit is a `q`-th power.
-      exact MilnorK.exists_nsmul_eq_of_mem_span_mul
-        (fun a ha ↦ (v.valuationSubring.exists_pow_eq_of_mem_principalUnitGroup hq ha).imp
-          fun _ hb ↦ hb.2)
-        ((v.serreMap_eq_zero_iff_of_mem_degree t ht (sub_mem hx (nsmul_mem hy q))).1 h0)
+      obtain ⟨w, hw, -, hwx⟩ :=
+        v.exists_nsmul_eq_of_serreMap_eq_zero t ht hq (sub_mem hx (nsmul_mem hy q)) h0
+      exact ⟨w, hw, hwx⟩
   exact ⟨w + y, add_mem hw hy, by rw [smul_add, hwx, sub_add_cancel]⟩
 
 private theorem bijective_serreMapModN (n : ℕ) :

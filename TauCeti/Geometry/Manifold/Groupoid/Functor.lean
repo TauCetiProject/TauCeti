@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.Groupoid.Prod
 public import TauCeti.Topology.CategoryTheory.Functor.Continuous
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Smooth functors and smooth natural transformations of Lie groupoids
@@ -16,10 +17,11 @@ A functor `F : C ⥤ D` between categories whose objects and total arrows carry 
 is `C^n` (`CategoryTheory.Functor.IsContMDiff`) when it is `C^n` on objects and on total arrows,
 the map `F.toPrefunctor.mapTotal : Quiver.Total C → Quiver.Total D`. This is the smooth
 counterpart of `CategoryTheory.Functor.IsTopologicallyContinuous`, and a `C^n` functor is
-continuous in that sense. A natural transformation `α : F ⟶ G` is `C^n` when its components
-`α.totalApp : C → Quiver.Total D` depend `C^n` on the object. Smooth functors and natural
-transformations are the morphisms and 2-morphisms of Lie groupoids, and the morphisms that the
-Lie functor differentiates to morphisms of Lie algebroids.
+continuous in that sense; its object map is a bundled `C^n` map
+(`CategoryTheory.Functor.IsContMDiff.objContMDiffMap`). A natural transformation `α : F ⟶ G` is
+`C^n` when its components `α.totalApp : C → Quiver.Total D` depend `C^n` on the object. Smooth
+functors and natural transformations are the morphisms and 2-morphisms of Lie groupoids, and the
+morphisms that the Lie functor differentiates to morphisms of Lie algebroids.
 
 ## Main results
 
@@ -42,6 +44,11 @@ Lie functor differentiates to morphisms of Lie algebroids.
   groupoid related by a `C^n` natural transformation are `C^n` together, since each is the
   conjugate of the other by the components. The source category only needs `C^n` source and
   target maps.
+* `CategoryTheory.Functor.mfderiv_obj_comp_mfderiv_left`,
+  `CategoryTheory.Functor.mfderiv_obj_comp_mfderiv_right`: the chain rule along the source and
+  target maps at an arrow `a`, when the source (resp. target) map of the source category is a
+  local diffeomorphism at `a` and that of the target category is differentiable at `K.map a`.
+  Only differentiability on total arrows is assumed of the functor.
 
 For the examples of `TauCeti.Geometry.Manifold.Groupoid.Examples`, smoothness of a functor is
 smoothness of the underlying map: a functor between unit groupoids or between pair groupoids is
@@ -106,6 +113,54 @@ theorem IsContMDiff.of_le {m : ℕ∞ω} {K : C ⥤ D} (hK : K.IsContMDiff I I' 
 theorem IsContMDiff.isTopologicallyContinuous {K : C ⥤ D} (hK : K.IsContMDiff I I' J J' n) :
     K.IsTopologicallyContinuous :=
   ⟨hK.contMDiff_obj.continuous, hK.contMDiff_mapTotal.continuous⟩
+
+/-- The object map of a `C^n` functor, as a bundled `C^n` map. Its coercion is `K.obj` by
+definition, so the pullback of a bundle `V` along it has fibre `V (K.obj x)` over `x`. -/
+@[expose]
+def IsContMDiff.objContMDiffMap {K : C ⥤ D} (hK : K.IsContMDiff I I' J J' n) :
+    C^n⟮I, C; I', D⟯ :=
+  ⟨K.obj, hK.contMDiff_obj⟩
+
+/-- The bundled object map of a `C^n` functor is its object map. -/
+@[simp]
+theorem IsContMDiff.coe_objContMDiffMap {K : C ⥤ D} (hK : K.IsContMDiff I I' J J' n) :
+    ⇑hK.objContMDiffMap = K.obj :=
+  (rfl)
+
+/-- The derivative of the object map of a functor `K`, composed with the derivative of the source
+at an arrow `a`, is the derivative of the source at `K.map a` composed with the derivative of the
+map `K` induces on total arrows, when the source of the source category is a `C^n` local
+diffeomorphism at `a` (`n ≠ 0`), the source of the target category is differentiable at `K.map a`,
+and `K` is differentiable on total arrows at `a`. Both sides are the derivative of
+`K.obj ∘ s = s ∘ K.mapTotal`; no differentiability of `K.obj` is assumed. -/
+theorem mfderiv_obj_comp_mfderiv_left {K : C ⥤ D} {x y : C} (a : x ⟶ y) (hn : n ≠ 0)
+    (hs : IsLocalDiffeomorphAt J I n (Quiver.Total.left : Quiver.Total C → C) ⟨x, y, a⟩)
+    (hs' : MDifferentiableAt J' I' (Quiver.Total.left : Quiver.Total D → D)
+      (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D))
+    (hKa : MDifferentiableAt J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :
+    (mfderiv I I' K.obj x).comp (mfderiv J I Quiver.Total.left (⟨x, y, a⟩ : Quiver.Total C)) =
+      (mfderiv J' I' Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D)).comp
+        (mfderiv J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :=
+  -- The chain rule along the local diffeomorphism `s` holds whether or not `K.obj` is
+  -- differentiable.
+  (hs.mfderiv_comp hn K.obj).symm.trans (mfderiv_comp (⟨x, y, a⟩ : Quiver.Total C) hs' hKa)
+
+/-- The derivative of the object map of a functor `K`, composed with the derivative of the target
+at an arrow `a`, is the derivative of the target at `K.map a` composed with the derivative of the
+map `K` induces on total arrows, when the target of the source category is a `C^n` local
+diffeomorphism at `a` (`n ≠ 0`), the target of the target category is differentiable at `K.map a`,
+and `K` is differentiable on total arrows at `a`. Both sides are the derivative of
+`K.obj ∘ t = t ∘ K.mapTotal`; no differentiability of `K.obj` is assumed. -/
+theorem mfderiv_obj_comp_mfderiv_right {K : C ⥤ D} {x y : C} (a : x ⟶ y) (hn : n ≠ 0)
+    (ht : IsLocalDiffeomorphAt J I n (Quiver.Total.right : Quiver.Total C → C) ⟨x, y, a⟩)
+    (ht' : MDifferentiableAt J' I' (Quiver.Total.right : Quiver.Total D → D)
+      (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D))
+    (hKa : MDifferentiableAt J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :
+    (mfderiv I I' K.obj y).comp (mfderiv J I Quiver.Total.right (⟨x, y, a⟩ : Quiver.Total C)) =
+      (mfderiv J' I' Quiver.Total.right (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D)).comp
+        (mfderiv J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :=
+  -- As for the source, the chain rule along the local diffeomorphism `t`.
+  (ht.mfderiv_comp hn K.obj).symm.trans (mfderiv_comp (⟨x, y, a⟩ : Quiver.Total C) ht' hKa)
 
 variable {E'' H'' F'' G'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
   [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''} [NormedAddCommGroup F'']
@@ -372,12 +427,10 @@ from `x` to `y` is the pair `(y, x)`. -/
 theorem PairGroupoid.isContMDiff_iff (K : Codiscrete M ⥤ Codiscrete N) :
     K.IsContMDiff I I' (I.prod I) (I'.prod I') n ↔ ContMDiff I I' n K.obj := by
   refine ⟨fun hK ↦ hK.contMDiff_obj, fun hK ↦ ⟨hK, ?_⟩⟩
-  rw [← (arrowDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl,
-    ← (arrowDiffeomorph I n M).symm.contMDiff_comp_diffeomorph_iff le_rfl]
-  have hf := ((objectDiffeomorph I' n N).contMDiff.comp hK).comp
-    (objectDiffeomorph I n M).symm.contMDiff
-  refine (hf.prodMap hf).congr fun p ↦ ?_
-  simp [Prod.map]
+  have h := contMDiff_arrows_iff.1
+    (contMDiff_id (I := I.prod I) (M := Quiver.Total (Codiscrete M)) (n := n))
+  exact contMDiff_arrows_iff.2 ⟨(hK.comp h.1).congr (Prefunctor.mapTotal_left K.toPrefunctor),
+    (hK.comp h.2).congr (Prefunctor.mapTotal_right K.toPrefunctor)⟩
 
 /-- A natural transformation between functors into a pair groupoid is `C^n` exactly when both
 functors are `C^n` on objects: its component at `x` is the unique arrow `K.obj x ⟶ L.obj x`. -/
@@ -385,11 +438,9 @@ theorem PairGroupoid.contMDiff_totalApp_iff {E'' H'' : Type*} [NormedAddCommGrou
     [NormedSpace 𝕜 E''] [TopologicalSpace H''] {J : ModelWithCorners 𝕜 E'' H''} {C : Type*}
     [Category C] [TopologicalSpace C] [ChartedSpace H'' C] {K L : C ⥤ Codiscrete N}
     (α : K ⟶ L) :
-    ContMDiff J (I'.prod I') n α.totalApp ↔ ContMDiff J I' n K.obj ∧ ContMDiff J I' n L.obj := by
-  rw [← (arrowDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl, contMDiff_prod_iff,
-    ← (objectDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl (f := K.obj),
-    ← (objectDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl (f := L.obj), and_comm]
-  exact and_congr (contMDiff_congr fun x ↦ by simp) (contMDiff_congr fun x ↦ by simp)
+    ContMDiff J (I'.prod I') n α.totalApp ↔ ContMDiff J I' n K.obj ∧ ContMDiff J I' n L.obj :=
+  contMDiff_arrows_iff.trans <| and_congr
+    (contMDiff_congr (NatTrans.totalApp_left α)) (contMDiff_congr (NatTrans.totalApp_right α))
 
 /-- The functor `SingleObj.mapHom f` between one-object groupoids of a monoid homomorphism `f` is
 `C^n` exactly when `f` is `C^n`. -/

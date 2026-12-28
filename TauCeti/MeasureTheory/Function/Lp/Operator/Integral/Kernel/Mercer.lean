@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import TauCeti.Topology.Algebra.InfiniteSum.UniformTail
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Mercer's theorem
@@ -135,8 +136,8 @@ private theorem exists_mercer_data (Φ : C(D, H)) :
       ((sq_nonneg _).eq_of_not_lt hi).symm)) hx
   have hs := Φ.hasSum_norm_featureToLp_sq 𝕜 μ b
   obtain ⟨j, hj, ha⟩ := exists_antitone_enumeration (fun i : P ↦ ‖J (b i)‖ ^ 2)
-    (fun i ↦ i.property) fun _ ↦ finite_setOf_le_of_tendsto_cofinite_zero
-      (hs.summable.comp_injective Subtype.val_injective).tendsto_cofinite_zero
+    (fun i ↦ i.property) fun _ ↦
+      (hs.summable.comp_injective Subtype.val_injective).tendsto_cofinite_zero.finite_setOf_le
   let a : ℕ → ℝ := Sum.elim (fun i : P ↦ ‖J (b i)‖ ^ 2) (fun _ ↦ 0) ∘ j
   let u : ℕ → H := Sum.elim (fun i : P ↦ b i) (fun _ ↦ 0) ∘ j
   have hleft {n : ℕ} (hn : 0 < a n) : ∃ i, j n = Sum.inl i := by

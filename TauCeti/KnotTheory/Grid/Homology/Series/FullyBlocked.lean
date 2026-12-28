@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bigraded.InternalGrading
-public import TauCeti.Algebra.Bigraded.Stabilization
+public import TauCeti.Algebra.Bigraded.StableEquiv
 public import TauCeti.KnotTheory.Grid.Homology.PartiallyBlocked.Bigraded
 public import TauCeti.KnotTheory.Grid.Homology.Series.SimplyBlocked
 import TauCeti.LinearAlgebra.Dimension.DirectSum
@@ -28,6 +27,10 @@ It refines the dimension count `dim GH~ = 2 ^ (n - ℓ) dim G-hat`
 (`TauCeti.GridDiagram.finrank_fullyBlockedHomology_eq_two_pow_sub_componentCount_mul`) to each
 bidegree. In particular the two series have the same class modulo `W`-stabilization
 (`TauCeti.Bigraded.stableMk_mul_W_pow`).
+Since finite-dimensional bigraded vector spaces are determined by their Poincaré series, this is
+an isomorphism `GH~(G) ≅ G-hat(G) ⊗ W^{⊗ (n - ℓ)}` of bidegree zero
+(`TauCeti.GridDiagram.exists_linearEquiv_fullyBlockedHomology_tensorProduct`), with `W = 𝔽 × 𝔽`
+graded by `TauCeti.stableFactorBaseGrading`.
 
 * **Partially blocked series.** The partially blocked homology
   `TauCeti.GridDiagram.partiallyBlockedHomology S` of a set `S` of columns meeting every link
@@ -70,6 +73,8 @@ bidegree. In particular the two series have the same class modulo `W`-stabilizat
 * `TauCeti.GridDiagram.collapsedBigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow`: the
   Poincaré series of `GH~` of a grid of size `n` presenting an `ℓ`-component link is that of
   `G-hat` times `W ^ (n - ℓ)`.
+* `TauCeti.GridDiagram.exists_linearEquiv_fullyBlockedHomology_tensorProduct`: `GH~` is
+  isomorphic to `G-hat ⊗ W^{⊗ (n - ℓ)}` as a bigraded vector space.
 * `TauCeti.GridDiagram.collapsedBigradedPartiallyBlockedHomologyPoincareSeries_eq_of_bijOn`: the
   Poincaré series of `G-hat` of a link does not depend on the blocked markings.
 * `TauCeti.OddComponentGridDiagram.collapsedBigradedFullyBlockedHomologyPoincareSeries_eq`: for an
@@ -91,6 +96,8 @@ bidegree. In particular the two series have the same class modulo `W`-stabilizat
 -/
 
 public section
+
+open scoped TensorProduct TensorPower
 
 namespace TauCeti.GridDiagram
 
@@ -228,6 +235,36 @@ theorem collapsedBigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow {S : Fi
     G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries_eq_mul_W_pow
       (G.exists_mem_sameCycle_of_surjOn hS.surjOn) (Finset.subset_univ S),
     Finset.card_univ, Fintype.card_fin, G.card_eq_componentCount_of_bijOn hS]
+
+/-- **Fully blocked grid homology is `G-hat ⊗ W^{⊗ (n - ℓ)}` as a bigraded vector space.** For a
+grid diagram of size `n` presenting an `ℓ`-component link and a set `S` containing exactly one
+column of each component, fully blocked grid homology `GH~` with its (`O`-Maslov, collapsed
+Alexander) bigrading is isomorphic, by a linear equivalence of bidegree zero, to the partially
+blocked homology of `S`, which is simply blocked grid homology `G-hat` of the link, tensored with
+`n - ℓ` copies of `W = 𝔽 × 𝔽`, whose generators have bidegrees `(0, 0)` and `(-1, -1)`. -/
+theorem exists_linearEquiv_fullyBlockedHomology_tensorProduct {S : Finset (Fin n)}
+    (hS : Set.BijOn G.componentOfColumn S Set.univ) :
+    ∃ e : G.fullyBlockedHomology ≃ₗ[F]
+        G.partiallyBlockedHomology S ⊗[F] ⨂[F]^(n - G.componentCount) (F × F),
+      LinearMap.IsHomogeneous e.toLinearMap G.collapsedBigradedFullyBlockedHomologyGrading.piece
+        ((G.collapsedBigradedPartiallyBlockedHomologyGrading S).tensorProduct
+          (stableFactorGrading F (ℤ × ℤ) (n - G.componentCount))).piece 0 := by
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS.surjOn
+  -- Both gradings have the series of the theorem above, which determine them up to isomorphism.
+  have hfull : G.collapsedBigradedFullyBlockedHomologyGrading.poincareSeries =
+      G.collapsedBigradedFullyBlockedHomologyPoincareSeries :=
+    AddMonoidAlgebra.coeff_injective (Finsupp.ext fun g => by
+      rw [InternalGrading.coeff_poincareSeries,
+        coeff_collapsedBigradedFullyBlockedHomologyPoincareSeries])
+  have hhat : (G.collapsedBigradedPartiallyBlockedHomologyGrading S).poincareSeries =
+      G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries
+        (G.exists_mem_sameCycle_of_surjOn hS.surjOn) :=
+    AddMonoidAlgebra.coeff_injective (Finsupp.ext fun g => by
+      rw [InternalGrading.coeff_poincareSeries,
+        coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries])
+  rw [← InternalGrading.poincareSeries_eq_iff_exists_linearEquiv,
+    InternalGrading.poincareSeries_tensorProduct_stableFactorGrading, hfull, hhat,
+    G.collapsedBigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow hS]
 
 end TauCeti.GridDiagram
 

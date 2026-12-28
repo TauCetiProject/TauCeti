@@ -88,13 +88,14 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure
   [ESeminormedAddMonoid G] {T : (α → G) → β → ℝ≥0∞} {v : α → G}
   {p p₀ p₁ q q₀ b c d e t γ : ℝ} {A₀ : ℝ≥0∞}
 
-/-- If an `L^∞`-type bound with constant `b = 0` holds for `u`, then `u` vanishes almost
+/-- If an `L^∞`-type bound with constant `b ≤ 0` holds for `u`, then `u` vanishes almost
 everywhere, so every positive power of it has integral `0`. -/
-private theorem lintegral_rpow_eq_zero_of_ae_le_ofReal_zero_mul {u : β → ℝ≥0∞} {X : ℝ≥0∞}
-    (hq : 0 < q) (h : u ≤ᵐ[ν] fun _ => ENNReal.ofReal 0 * X) : ∫⁻ y, u y ^ q ∂ν = 0 := by
+private theorem lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos {u : β → ℝ≥0∞} {X : ℝ≥0∞}
+    (hq : 0 < q) (hb : b ≤ 0) (h : u ≤ᵐ[ν] fun _ => ENNReal.ofReal b * X) :
+    ∫⁻ y, u y ^ q ∂ν = 0 := by
   refine (lintegral_congr_ae ?_).trans lintegral_zero
   filter_upwards [h] with y hy
-  rw [ENNReal.ofReal_zero, zero_mul, nonpos_iff_eq_zero] at hy
+  rw [ENNReal.ofReal_of_nonpos hb, zero_mul, nonpos_iff_eq_zero] at hy
   rw [hy, ENNReal.zero_rpow_of_pos hq]
 
 omit [OpensMeasurableSpace G] in
@@ -271,7 +272,7 @@ theorem `TauCeti.lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup` at its
 `c = e / b`, with the same constant. -/
 theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup (hv : AEMeasurable v μ)
     (hTv : AEMeasurable (T v) ν) (hp₀ : 0 < p₀) (hpq₀ : p₀ ≤ q₀) {θ : ℝ} (hθ₀ : 0 < θ)
-    (hθ₁ : θ < 1) (hp : p⁻¹ = (1 - θ) / p₀) (hq : q⁻¹ = (1 - θ) / q₀) (hb : 0 ≤ b)
+    (hθ₁ : θ < 1) (hp : p⁻¹ = (1 - θ) / p₀) (hq : q⁻¹ = (1 - θ) / q₀)
     (hd : 0 < d) (he : 0 < e) (hde : d + e ≤ 1)
     (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
       T (g + h) ≤ᵐ[ν] T g + T h)
@@ -284,9 +285,9 @@ theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup (hv : 
         ENNReal.ofReal ((b / e) ^ (q - q₀)) * (∫⁻ x, ‖v x‖ₑ ^ p ∂μ) ^ (q / p) := by
   obtain ⟨hlt₀, hqq, hpq, hγ₀, hE, hratio⟩ := exponents_top hp₀ hpq₀ hθ₀ hθ₁ hp hq
   have hq : 0 < q := (hp₀.trans hlt₀).trans_le hpq
-  rcases hb.eq_or_lt with rfl | hb
-  · -- With `b = 0` the operator vanishes almost everywhere.
-    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_zero_mul hq (hinfty v hv)]
+  rcases le_or_gt b 0 with hb | hb
+  · -- With `b ≤ 0` the operator vanishes almost everywhere.
+    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos hq hb (hinfty v hv)]
     exact zero_le
   -- Below the height `(e / b) t` the part of `v` is mapped under `e t`.
   refine (lintegral_rpow_le_of_ae_le_lower hv hTv hp₀ hlt₀ hpq₀ hpq le_rfl hγ₀ (div_pos he hb) hd
@@ -501,7 +502,7 @@ for any splitting parameters `d, e > 0` with `d + e ≤ 1`. The case `p₁ = ∞
 theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_lintegral_rpow
     (hv : AEMeasurable v μ) (hTv : AEMeasurable (T v) ν) (hpp : p₀ ≠ p₁) (hp₀ : 0 < p₀)
     (hp₁ : 0 < p₁) (hpq₀ : p₀ ≤ q₀) {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1)
-    (hp : p⁻¹ = (1 - θ) / p₀ + θ / p₁) (hq : q⁻¹ = (1 - θ) / q₀) (hb : 0 ≤ b) (hd : 0 < d)
+    (hp : p⁻¹ = (1 - θ) / p₀ + θ / p₁) (hq : q⁻¹ = (1 - θ) / q₀) (hd : 0 < d)
     (he : 0 < e) (hde : d + e ≤ 1)
     (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
       T (g + h) ≤ᵐ[ν] T g + T h)
@@ -514,9 +515,9 @@ theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_lintegral_rpow
         ENNReal.ofReal ((b / e) ^ (q - q₀)) * (∫⁻ x, ‖v x‖ₑ ^ p ∂μ) ^ (q / p) := by
   obtain ⟨hp0, hqq, hpq, -, -, -⟩ := exponents_finite hp₀ hp₁ hpq₀ hθ₀ hθ₁ hp hq
   have hq0 : 0 < q := hp0.trans_le hpq
-  rcases hb.eq_or_lt with rfl | hb
-  · -- With `b = 0` the operator vanishes almost everywhere.
-    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_zero_mul hq0 (hstrong v hv)]
+  rcases le_or_gt b 0 with hb | hb
+  · -- With `b ≤ 0` the operator vanishes almost everywhere.
+    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos hq0 hb (hstrong v hv)]
     exact zero_le
   by_cases h0 : A₀ * (∫⁻ x, ‖v x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀) = 0
   · rw [lintegral_rpow_eq_zero_of_mul_eq_zero hv hTv hq0 hweak₀ h0]
@@ -552,7 +553,7 @@ for any splitting parameters `c, d > 0` with `b c + d ≤ 1`. This is the case `
 distributional form is `TauCeti.lintegral_rpow_le_of_mul_meas_ofReal_lt_le`. -/
 theorem lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup {A : ℝ≥0∞}
     (hv : AEMeasurable v μ) (hTv : AEMeasurable (T v) ν) (hp : 1 < p)
-    (hb : 0 ≤ b) (hc : 0 < c) (hd : 0 < d) (hbcd : b * c + d ≤ 1)
+    (hc : 0 < c) (hd : 0 < d) (hbcd : b * c + d ≤ 1)
     (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
       T (g + h) ≤ᵐ[ν] T g + T h)
     (hweak : ∀ (g : α → G), AEMeasurable g μ → ∀ s : ℝ≥0∞,
@@ -563,14 +564,14 @@ theorem lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup {A : ℝ≥0∞}
       ENNReal.ofReal (p * c ^ (1 - p) / (p - 1)) * (ENNReal.ofReal d⁻¹ * A) *
         ∫⁻ x, ‖v x‖ₑ ^ p ∂μ := by
   have hp0 : 0 < p := one_pos.trans hp
-  rcases hb.eq_or_lt with rfl | hb
-  · -- With `b = 0` the operator vanishes almost everywhere.
-    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_zero_mul hp0 (hinfty v hv)]
+  rcases le_or_gt b 0 with hb | hb
+  · -- With `b ≤ 0` the operator vanishes almost everywhere.
+    rw [lintegral_rpow_eq_zero_of_ae_le_ofReal_mul_of_nonpos hp0 hb (hinfty v hv)]
     exact zero_le
   -- Interpolate at `θ = 1 - 1 / p` with the splitting parameter `e = b c`.
   have h := lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup (p := p) (q := p)
     (θ := 1 - p⁻¹) (e := b * c) hv hTv one_pos le_rfl (sub_pos.2 (inv_lt_one_of_one_lt₀ hp))
-    (sub_lt_self _ (inv_pos.2 hp0)) (by ring) (by ring) hb.le hd (mul_pos hb hc)
+    (sub_lt_self _ (inv_pos.2 hp0)) (by ring) (by ring) hd (mul_pos hb hc)
     (by linarith) hadd (fun g hg r => by simpa only [ENNReal.rpow_one, div_one] using hweak g hg r)
     hinfty
   have hbc : (b / (b * c)) ^ (p - 1) = c ^ (1 - p) := by

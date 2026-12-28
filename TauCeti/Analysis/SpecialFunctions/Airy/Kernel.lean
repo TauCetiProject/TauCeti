@@ -5,10 +5,13 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # The Airy kernel
@@ -30,6 +33,7 @@ on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, which is positive and, wi
 
 ## Main results
 
+* `TauCeti.abs_airyAi_add_mul_airyAi_add_le`: the exponential decay of the integrand.
 * `TauCeti.integrableOn_airyAi_add_mul_airyAi_add`: the defining integral converges absolutely.
 * `TauCeti.airyKernel_comm`: the kernel is symmetric.
 * `TauCeti.sub_mul_airyKernel`, `TauCeti.airyKernel_eq_of_ne`: the closed form off the diagonal.
@@ -37,6 +41,7 @@ on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, which is positive and, wi
   the value on the diagonal, its positivity and its monotonicity.
 * `TauCeti.abs_airyKernel_le`, `TauCeti.exists_abs_airyKernel_le`: exponential bounds on
   `[s, ∞) × [s, ∞)`.
+* `TauCeti.posSemidef_airyKernel`: the kernel is positive semidefinite.
 * `TauCeti.continuous_airyKernel`: the kernel is jointly continuous.
 * `TauCeti.integrableOn_airyKernel_self_Ioi`: the diagonal is integrable on every half-line
   `(s, ∞)`, so the Airy kernel has finite trace there.
@@ -69,8 +74,10 @@ theorem airyKernel_def (x y : ℝ) :
 theorem airyKernel_comm (x y : ℝ) : airyKernel x y = airyKernel y x := by
   simp only [airyKernel_def, mul_comm]
 
-/-- The integrand of the Airy kernel decays like `e^{-2t}`. -/
-private theorem abs_airyAi_add_mul_airyAi_add_le {s C x y t : ℝ}
+/-- The integrand of the Airy kernel decays like `e^{-2t}`: if `|Ai(u)| ≤ C e^{-u}` on `[s, ∞)`,
+then `|Ai(x + t) Ai(y + t)| ≤ C² e^{-x-y} e^{-2t}` for `x, y ≥ s` and `t ≥ 0`. Such a constant
+exists by `Real.exists_abs_airyAi_le_mul_exp_neg`. -/
+theorem abs_airyAi_add_mul_airyAi_add_le {s C x y t : ℝ}
     (hC : ∀ u, s ≤ u → |Real.airyAi u| ≤ C * Real.exp (-u)) (hx : s ≤ x) (hy : s ≤ y)
     (ht : 0 ≤ t) :
     |Real.airyAi (x + t) * Real.airyAi (y + t)| ≤
@@ -226,6 +233,17 @@ theorem exists_abs_airyKernel_le (s : ℝ) :
     ∃ C, ∀ x y, s ≤ x → s ≤ y → |airyKernel x y| ≤ C * Real.exp (-x - y) := by
   obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg s
   exact ⟨C ^ 2 / 2, fun x y hx hy ↦ abs_airyKernel_le (fun u hu ↦ (hC u hu).1) hx hy⟩
+
+/-- **The Airy kernel is positive semidefinite**: it is the Gram kernel of the functions
+`t ↦ Ai(x + t)` in `L²(0, ∞)`. -/
+theorem posSemidef_airyKernel : (Matrix.of airyKernel).PosSemidef := by
+  have hL2 (x : ℝ) : MemLp (fun t ↦ Real.airyAi (x + t)) 2 (volume.restrict (Ioi 0)) := by
+    have := Real.differentiable_airyAi.continuous
+    rw [memLp_two_iff_integrable_sq (by fun_prop : Continuous _).aestronglyMeasurable]
+    simpa only [sq, IntegrableOn] using integrableOn_airyAi_add_mul_airyAi_add x x
+  convert posSemidef_integral_mul_star hL2 using 1
+  ext x y
+  simp only [Matrix.of_apply, airyKernel_def, star_trivial]
 
 /-- **Continuity of the Airy kernel**: `K_Ai` is jointly continuous on `ℝ × ℝ`. -/
 theorem continuous_airyKernel : Continuous (Function.uncurry airyKernel) := by

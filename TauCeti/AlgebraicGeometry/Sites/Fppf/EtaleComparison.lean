@@ -55,7 +55,9 @@ to the small étale site (`AlgebraicGeometry.Scheme.aXPushforwardIsoComp`), so i
 the inverse image `AlgebraicGeometry.Scheme.piXPullback X A` followed by fppf sheafification
 (`AlgebraicGeometry.Scheme.aXPullbackIsoComp`). Since the sections of `π_X⁻¹ F` over an
 `X`-scheme `f : T ⟶ X` are `Γ(T_ét, f⁻¹ F)` (`AlgebraicGeometry.Scheme.piXPullbackObjIso`), Stacks,
-Lemma 59.100.1, `a_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)`, reduces to `π_X⁻¹ F` being an fppf sheaf.
+Lemma 59.100.1, `a_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)`, reduces to `π_X⁻¹ F` being an fppf sheaf; it is
+`AlgebraicGeometry.Scheme.aXPullbackObjIso`, in
+`TauCeti/AlgebraicGeometry/Sites/Fppf/InverseImage.lean`.
 
 The morphism `a_X` is compatible with base change along a morphism `f : Y ⟶ X`: restricting to
 étale `X`-schemes after the big direct image along `f` (`T ↦ F(T ×_X Y)`) is the small étale
@@ -217,7 +219,6 @@ noncomputable abbrev aXAdjunction : aXPullback X A ⊣ aXPushforward X A :=
 /-- The inclusion of étale `X`-schemes among all `X`-schemes is final, as it preserves finite
 limits and so is representably flat. -/
 instance final_etaleForget : (Etale.forget X).Final :=
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
   final_of_representablyFlat _
 
 /-- **`a_X⁻¹ = ε⁻¹ ∘ π_X⁻¹`.** The inverse image of `a_X` is the inverse image of
@@ -265,7 +266,6 @@ instance preservesFiniteLimits_aXPullback [HasFiniteLimits A]
     [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
     [HasSheafify (fppfTopology.over X) A] :
     PreservesFiniteLimits (aXPullback X A) := by
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
   have : PreservesFiniteLimits
       ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A) :=
     Functor.lanOp_preservesFiniteLimits_of_representablyFlat (Etale.forget X)

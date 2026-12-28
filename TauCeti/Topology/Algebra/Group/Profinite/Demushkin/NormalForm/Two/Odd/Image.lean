@@ -191,8 +191,7 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoOdd_of_range_eq (hn :
   have hn₃ := ((range_demushkinCharacter_eq_zpowers_neg_one_or_unitsPlusMinus_of_odd hn
     hG).resolve_left fun h => unitsPlusMinus_ne_zpowers_neg_one f (hrange.symm.trans h)).1
   obtain ⟨e, he | ⟨f', hf', he⟩⟩ :=
-    exists_continuousMulEquiv_apply_eq_demushkinWordTwoOdd_of_odd hn
-      hG.mem_proPFrattini_of_presentedProP_singleton hG
+    exists_continuousMulEquiv_apply_eq_demushkinWordTwoOdd_of_odd hn hG
   · exact absurd (hrange.symm.trans
       (range_demushkinCharacter_eq_zpowers_neg_one_of_equiv_demushkinWordTwoOddTop hG hn
         (presentedProP.congrSingleton e he))) (unitsPlusMinus_ne_zpowers_neg_one f)
@@ -212,8 +211,7 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoOddTop_of_range_eq (h
     ∃ e : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
       e r = demushkinWordTwoOddTop n (freeProPGen 2 n) := by
   obtain ⟨e, he | ⟨f, hf, he⟩⟩ :=
-    exists_continuousMulEquiv_apply_eq_demushkinWordTwoOdd_of_odd hn
-      hG.mem_proPFrattini_of_presentedProP_singleton hG
+    exists_continuousMulEquiv_apply_eq_demushkinWordTwoOdd_of_odd hn hG
   · exact ⟨e, he⟩
   rcases le_or_gt n 1 with hn₁ | hn₁
   · -- At rank one the level-`f` word is `x₁²`, the level-`∞` word.

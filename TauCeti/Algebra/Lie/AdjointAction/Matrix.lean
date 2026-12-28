@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.LinearAlgebra.Matrix.Exponential.Truncated
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Matrices of nilpotent adjoint exponentials
@@ -16,6 +19,10 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 `exp(ad(t • e))` as `Matrix.expSeries` in the matrix of `ad e`. Any truncation degree
 annihilating `ad e` suffices. This identifies adjoint exponentials with polynomial matrix
 families in the scalar parameter, without assumptions on Cartan subalgebras or roots.
+
+Over any commutative ring, the matrix of a nilpotent `ad y` is nilpotent
+(`Module.Basis.isNilpotent_toMatrixAlgEquiv_ad`), and the invertible matrix `Module.Basis.toGL` of
+the inner automorphism `exp (ad y)` is the exponential of that matrix (`Module.Basis.toGL_expAd`).
 -/
 
 public section
@@ -24,11 +31,33 @@ namespace Module.Basis
 
 open LieAlgebra Matrix TauCeti
 
-variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+variable {L : Type*} [LieRing L]
+
+section NilpotentAd
+
+variable {R : Type*} [CommRing R] [LieAlgebra R L] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  (b : Module.Basis ι R L)
+
+/-- The matrix of `ad x` in a basis is nilpotent when `ad x` is. -/
+theorem isNilpotent_toMatrixAlgEquiv_ad {x : L} (hx : IsNilpotent (ad R L x)) :
+    IsNilpotent (LinearMap.toMatrixAlgEquiv b (ad R L x)) :=
+  hx.map (LinearMap.toMatrixAlgEquiv b)
+
+/-- The invertible matrix in the basis `b` of the inner automorphism `exp (ad y)` is the
+exponential of the matrix of `ad y`. -/
+theorem toGL_expAd [Algebra ℚ R] [LieAlgebra ℚ L] {y : L} (hy : IsNilpotent (ad R L y)) :
+    b.toGL (expAd y hy.exists_pow_apply_eq_zero).toLinearEquiv =
+      nilpotentExpUnit (b.isNilpotent_toMatrixAlgEquiv_ad hy) := by
+  refine Units.ext ?_
+  rw [coe_toGL, coe_nilpotentExpUnit, ← LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+    ← IsNilpotent.map_exp hy (LinearMap.toMatrixAlgEquiv b)]
+  exact congrArg _ (LinearMap.ext (expAd_apply y hy))
+
+end NilpotentAd
 
 section Exponential
 
-variable [LieAlgebra ℚ L]
+variable {K : Type*} [Field K] [LieAlgebra K L] [LieAlgebra ℚ L]
 
 /-- The truncated exponential series of the matrix of `ad e` is the matrix of `exp (ad (t • e))`,
 once the truncation degree kills `ad e`. -/

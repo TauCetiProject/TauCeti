@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
+public import Mathlib.Topology.Algebra.Module.Cardinality
 public import TauCeti.NumberTheory.LocalField.NormedField
 public import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
@@ -26,7 +27,9 @@ Second countability is proved through the normalized absolute value
 proper metric space, and proper metric spaces are second countable. The same transport shows that
 no point of `K` is isolated, as in every nontrivially normed field; through Mathlib's
 `MeasureTheory.Measure.IsAddHaarMeasure.nullSingletonClass`, an additive Haar measure on `K` then
-gives every singleton mass zero.
+gives every singleton mass zero. Since `K` is complete for this norm, it has at least the
+cardinality of the continuum, by Mathlib's `continuum_le_cardinal_of_nontriviallyNormedField`;
+in particular `K` is uncountable.
 
 ## Main declarations
 
@@ -34,6 +37,9 @@ gives every singleton mass zero.
   is second countable.
 * `TauCeti.instNeBotNhdsNEOfIsNonarchimedeanLocalField`: no point of a nonarchimedean local field
   is isolated.
+* `TauCeti.continuum_le_cardinal_of_isNonarchimedeanLocalField`,
+  `TauCeti.instUncountableOfIsNonarchimedeanLocalField`: a nonarchimedean local field has at least
+  the cardinality of the continuum, and is uncountable.
 -/
 
 public section
@@ -65,6 +71,19 @@ instance instNeBotNhdsNEOfIsNonarchimedeanLocalField (x : K) : (𝓝[≠] x).NeB
   have h : @NeBot K (@nhdsWithin K (normalizedNormedFieldTopology K) x {x}ᶜ) :=
     NormedField.nhdsNE_neBot x
   rwa [normalizedNormedField_topology_eq] at h
+
+/-- A nonarchimedean local field has at least the cardinality of the continuum, as every complete
+nontrivially normed field does. -/
+theorem continuum_le_cardinal_of_isNonarchimedeanLocalField :
+    Cardinal.continuum ≤ Cardinal.mk K := by
+  let _ := normalizedNontriviallyNormedField K
+  have := normalizedNormedField_completeSpace (K := K)
+  exact continuum_le_cardinal_of_nontriviallyNormedField K
+
+/-- A nonarchimedean local field is uncountable. -/
+instance instUncountableOfIsNonarchimedeanLocalField : Uncountable K :=
+  Cardinal.aleph0_lt_mk_iff.1
+    (Cardinal.aleph0_lt_continuum.trans_le continuum_le_cardinal_of_isNonarchimedeanLocalField)
 
 /- A nonarchimedean local field is totally disconnected, by
 `TauCeti.instNonarchimedeanRingOfIsValuativeTopology`, Mathlib's

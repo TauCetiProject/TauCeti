@@ -149,6 +149,13 @@ theorem distortion_le_iff {C : Set (X × Y)} {c : ℝ≥0∞} :
     distortion C ≤ c ↔ ∀ u ∈ C, ∀ v ∈ C, ENNReal.ofReal |dist u.1 v.1 - dist u.2 v.2| ≤ c := by
   simp only [distortion_def, iSup_le_iff]
 
+/-- Upper bounds on the distortion of the relation `{(p s, q s)}` traced by two maps with a common
+source compare the distances of `p s, p t` with those of `q s, q t`. -/
+theorem distortion_range_prodMk_le_iff {S : Type*} {p : S → X} {q : S → Y} {c : ℝ≥0∞} :
+    distortion (range fun s ↦ (p s, q s)) ≤ c ↔
+      ∀ s t, ENNReal.ofReal |dist (p s) (p t) - dist (q s) (q t)| ≤ c := by
+  simp only [distortion_le_iff, forall_mem_range]
+
 /-- The distortion dominates the discrepancy of each two pairs of the relation. -/
 theorem ofReal_abs_dist_sub_dist_le_distortion {C : Set (X × Y)} {u v : X × Y} (hu : u ∈ C)
     (hv : v ∈ C) : ENNReal.ofReal |dist u.1 v.1 - dist u.2 v.2| ≤ distortion C :=

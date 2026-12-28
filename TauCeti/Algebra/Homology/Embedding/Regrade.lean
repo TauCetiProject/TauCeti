@@ -496,6 +496,16 @@ noncomputable def restrictionDownIntUpIntHomologyIso :
     (i' := j - 1) (k' := j + 1) (by simp; omega) (by simp; omega) (by simp; omega)
     ((up ℤ).prev_eq' (by simp)) ((up ℤ).next_eq' (by simp))
 
+/-- The homology identification for a cochain complex returned to homological indexing
+is natural in the complex. -/
+@[reassoc]
+lemma restrictionDownIntUpIntHomologyIso_hom_naturality {L : CochainComplex C ℤ}
+    (φ : K ⟶ L) [L.HasHomology j] [(L.restriction embeddingDownIntUpInt).HasHomology i] :
+    homologyMap (restrictionMap φ embeddingDownIntUpInt) i ≫
+        (L.restrictionDownIntUpIntHomologyIso i j h).hom =
+      (K.restrictionDownIntUpIntHomologyIso i j h).hom ≫ homologyMap φ j :=
+  restrictionHomologyIso_hom_naturality φ _ ..
+
 /-- Under `CochainComplex.restrictionDownIntUpIntHomologyIso`, the homology class of a cycle of
 `K⁻` is the homology class of the corresponding cycle of `K`. -/
 @[reassoc (attr := simp)]

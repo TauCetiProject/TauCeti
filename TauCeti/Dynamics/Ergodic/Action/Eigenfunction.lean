@@ -16,6 +16,7 @@ public import TauCeti.MeasureTheory.Group.ErgodicExtreme
 Let `ℝ` act jointly measurably on `X`, preserving a measure `μ`. A class `g` in complex `L²(μ)`
 lies in the eigenspace at angular frequency `ω` of the Koopman group exactly when, for every `t`,
 `g(t +ᵥ x) = exp(iωt) g(x)` for almost every `x` (`TauCeti.mem_eigenspace_koopmanGroup_iff`).
+Its frequency in cycles is then `ω / (2π)` (`TauCeti.ae_eq_of_mem_eigenspace_koopmanGroup`).
 
 Now let the action be ergodic and `μ` finite. An a.e. strongly measurable `f : X → ℂ` is an
 eigenfunction of frequency `a` when, for every `t`, `f(t +ᵥ x) = exp(2πiat) f(x)` for almost
@@ -94,6 +95,20 @@ theorem mem_eigenspace_koopmanGroup_iff [MeasurableVAdd₂ ℝ X] [SFinite μ]
   rw [Lp.ext_iff, (Lp.coeFn_compMeasurePreserving g (measurePreserving_vadd t μ)).congr_left,
     (Lp.coeFn_smul (Complex.exp (ω * t * Complex.I)) g).congr_right]
   rfl
+
+/-- **Koopman eigenvectors have frequency `ω / (2π)`.** A class in the eigenspace at angular
+frequency `ω` of the Koopman group satisfies the eigenfunction equation of frequency
+`a = ω / (2π)`. -/
+theorem ae_eq_of_mem_eigenspace_koopmanGroup [MeasurableVAdd₂ ℝ X] [SFinite μ]
+    [VAddInvariantMeasure ℝ X μ] {ω : ℝ} {g : Lp ℂ 2 μ}
+    (hg : g ∈ (koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top).eigenspace
+      (koopmanGroup_isUnitary μ ℂ).isComplexLinear ω) (t : ℝ) :
+    (fun x => g (t +ᵥ x)) =ᵐ[μ]
+      fun x => Complex.exp (2 * Real.pi * (ω / (2 * Real.pi) : ℝ) * t * Complex.I) * g x := by
+  have hω : (2 * Real.pi * (ω / (2 * Real.pi) : ℝ) : ℂ) = ω := by
+    push_cast
+    field_simp
+  simpa only [hω] using (mem_eigenspace_koopmanGroup_iff ω g).1 hg t
 
 variable [ErgodicVAdd ℝ X μ]
 

@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Infinitesimal
 
 /-!

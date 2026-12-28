@@ -31,6 +31,8 @@ automorphism of `A`, so it preserves irreducibility.
   pushed forward along a monoid homomorphism `f : A →* B`.
 * `TauCeti.isUnit_coe_fixedPoints_submonoid_iff`: inclusion `FixedPoints.submonoid G B →* B`
   reflects and preserves units.
+* `TauCeti.commute_smul_smul_iff`: a multiplicative distributive group action preserves and reflects
+  commuting pairs.
 * `Irreducible.smul`: irreducibility is preserved by a multiplicative distributive group action.
 -/
 
@@ -43,6 +45,12 @@ on itself by left multiplication. -/
 instance smulDistribClass_self (G A : Type*) [Monoid G] [Monoid A] [MulDistribMulAction G A] :
     SMulDistribClass G A A :=
   ⟨smul_mul'⟩
+
+/-- Acting on both elements by the same group element preserves and reflects commuting pairs. -/
+@[simp]
+theorem commute_smul_smul_iff {G A : Type*} [Group G] [Monoid A] [MulDistribMulAction G A] {g : G}
+    {a b : A} : Commute (g • a) (g • b) ↔ Commute a b := by
+  rw [commute_iff_eq, commute_iff_eq, ← smul_mul', ← smul_mul', smul_left_cancel_iff]
 
 /-- If `g` fixes a unit `u : Bˣ` under a multiplicative action, `g` also fixes `u⁻¹`. -/
 theorem smul_val_inv_eq_of_smul_eq {B G : Type*} [Monoid B] [Monoid G] [MulDistribMulAction G B]

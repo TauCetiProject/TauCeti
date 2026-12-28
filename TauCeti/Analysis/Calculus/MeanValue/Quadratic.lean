@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.AffineMap
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # The quadratic mean value inequality
@@ -57,6 +62,12 @@ the parameter (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`).
 * `Convex.norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le`: the quadratic mean value
   inequality.
 * `Convex.norm_image_sub_sub_le_of_lipschitzOnWith`: its form for a Lipschitz derivative.
+* `TauCeti.norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball`: its form on a ball around `z`
+  with `φ = f' z`, for a normed space over `𝕜 = ℝ` or `ℂ`.
+* `TauCeti.summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball`: along pairs of
+  points with summable distances to `z`, the remainders divided by `‖y - x‖` are summable.
+* `ContDiffAt.isBigO_sub_sub_fderiv`: for `f` of class `C²` at `x`,
+  `f y - f z - Df(z) (y - z) = O(‖y - z‖ ^ 2)` as `(y, z) → (x, x)`.
 
 ## References
 
@@ -241,3 +252,66 @@ theorem norm_image_sub_sub_le_of_lipschitzOnWith {K : ℝ≥0}
     (fun _ hw ↦ lipschitzOnWith_iff_norm_sub_le.1 hf' hw zs) xs ys
 
 end Convex
+
+namespace TauCeti
+
+variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **The quadratic mean value inequality on a ball.** If `f` has derivative `f' w` at every `w`
+of the ball `B(z, r)`, with `‖f' w - f' z‖ ≤ L ‖w - z‖` there, then for `x, y` in the ball
+`‖f y - f x - f' z (y - x)‖ ≤ (L / 2) (‖x - z‖ + ‖y - z‖) ‖y - x‖`. Here `E` is a normed space
+over `𝕜`, and the ball is convex for the underlying real structure. -/
+theorem norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball {f : E → G} {f' : E → E →L[𝕜] G}
+    {z : E} {r L : ℝ} (hf : ∀ w ∈ ball z r, HasFDerivAt f (f' w) w)
+    (bound : ∀ w ∈ ball z r, ‖f' w - f' z‖ ≤ L * ‖w - z‖) {x y : E}
+    (hx : x ∈ ball z r) (hy : y ∈ ball z r) :
+    ‖f y - f x - f' z (y - x)‖ ≤ L / 2 * (‖x - z‖ + ‖y - z‖) * ‖y - x‖ := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  exact (convex_ball z r).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
+    (fun w hw ↦ (hf w hw).hasFDerivWithinAt) bound hx hy
+
+/-- **Summable relative remainders.** Let `f` have derivative `f' w` at every `w` of the ball
+`B(z, r)`, `r > 0`, with `‖f' w - f' z‖ ≤ L ‖w - z‖` there. If the distances `‖x i - z‖` and
+`‖y i - z‖` are summable, then so are the quotients
+`‖f (y i) - f (x i) - f' z (y i - x i)‖ / ‖y i - x i‖`: all but finitely many of the points lie in
+the ball, where the quotient is at most `(|L| / 2) (‖x i - z‖ + ‖y i - z‖)`. For an iteration
+`x` with summable errors, take `y k = x (k + 1)`. -/
+theorem summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball {ι : Type*} {f : E → G}
+    {f' : E → E →L[𝕜] G} {z : E} {r L : ℝ} (hr : 0 < r)
+    (hf : ∀ w ∈ ball z r, HasFDerivAt f (f' w) w)
+    (bound : ∀ w ∈ ball z r, ‖f' w - f' z‖ ≤ L * ‖w - z‖) {x y : ι → E}
+    (hx : Summable fun i ↦ ‖x i - z‖) (hy : Summable fun i ↦ ‖y i - z‖) :
+    Summable fun i ↦ ‖f (y i) - f (x i) - f' z (y i - x i)‖ / ‖y i - x i‖ := by
+  refine .of_norm_bounded_eventually ((hx.add hy).mul_left (|L| / 2)) ?_
+  filter_upwards [hx.tendsto_cofinite_zero.eventually_lt_const hr,
+    hy.tendsto_cofinite_zero.eventually_lt_const hr] with i hxi hyi
+  rw [Real.norm_of_nonneg (by positivity)]
+  refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity)
+    ((norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball hf bound (mem_ball_iff_norm.2 hxi)
+      (mem_ball_iff_norm.2 hyi)).trans ?_)
+  gcongr
+  exact le_abs_self L
+
+end TauCeti
+
+/-- **The first-order expansion of a `C²` map at a moving point.** If `f` is `C²` at `x`, then
+`f y - f z - Df(z) (y - z) = O(‖y - z‖ ^ 2)` as `(y, z) → (x, x)`. -/
+theorem ContDiffAt.isBigO_sub_sub_fderiv {𝕜 E G : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E → G} {x : E}
+    (hf : ContDiffAt 𝕜 2 f x) :
+    (fun p : E × E ↦ f p.1 - f p.2 - fderiv 𝕜 f p.2 (p.1 - p.2)) =O[𝓝 (x, x)]
+      fun p ↦ ‖p.1 - p.2‖ ^ 2 := by
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  obtain ⟨K, t, ht, hK⟩ := (hf.fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith
+  have hd : ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y :=
+    (hf.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hd.and ht)
+  refine .of_bound (K / 2) ?_
+  filter_upwards [prod_mem_nhds (ball_mem_nhds x hr) (ball_mem_nhds x hr)] with p hp
+  have := (convex_ball x r).norm_image_sub_sub_le_of_lipschitzOnWith
+    (fun y hy ↦ (hball y hy).1.hasFDerivAt.hasFDerivWithinAt)
+    (hK.mono fun y hy ↦ (hball y hy).2) hp.2 hp.2 hp.1
+  rwa [sub_self, norm_zero, zero_add, mul_assoc, ← sq, ← Real.norm_of_nonneg (sq_nonneg _)]
+    at this

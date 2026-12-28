@@ -7,7 +7,9 @@ module
 
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 
 /-!
 # The tangent Lie algebra of the additive group
@@ -36,6 +38,8 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
 * `TauCeti.AdditiveGroup.gaTangentLinearEquiv`: the tangent module of `𝔾ₐ` is the coefficient
   algebra `B`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
+* `TauCeti.AdditiveGroup.leftInvariantDerivation_eq_pderiv`: the left-invariant derivations are the
+  directional derivatives.
 -/
 
 public section
@@ -163,6 +167,23 @@ theorem tangent_bracket_eq_zero
   trivial_lie_zero _ _ d e
 
 end Lie
+
+section InvariantDerivation
+
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommMonoid M] [Module R M]
+
+/-- The left-invariant derivation of a tangent vector `d` of a vector group is the directional
+derivative along the linear form that corresponds to `d`. This is not a simp lemma, because it would
+rewrite the left sides of the simp lemmas on `leftInvariantDerivation`. -/
+theorem leftInvariantDerivation_eq_pderiv (d : Derivation R (SymmetricAlgebra R M)
+    (CounitAlgebra R (SymmetricAlgebra R M) R)) :
+    leftInvariantDerivation d = SymmetricAlgebra.pderiv (tangentLinearEquiv d) := by
+  refine SymmetricAlgebra.derivation_ext fun x ↦ ?_
+  -- Unfolding `algEquivSelf` would leave a scalar in the counit-coefficient synonym.
+  simp [leftInvariantDerivation_apply, Algebra.algebraMap_eq_smul_one,
+    -CounitAlgebra.algEquivSelf_apply]
+
+end InvariantDerivation
 
 end AdditiveGroup
 

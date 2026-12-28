@@ -192,17 +192,48 @@ variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 X] [SMulCommClass �
 
 /-- Finite weighted sums can be averaged using the same grid at every scale.
 No independence between the offsets of different generations is asserted or needed. -/
-theorem integral_sum_randomHaarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ}
+theorem integral_sum_randomHaarShiftGeneration {ι : Type*} {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ}
     (hr : 0 < r) (hk : Measurable k) (hM : ∀ t, ‖k t‖ ≤ M)
     (hks : support k ⊆ Ico 0 1) (hf : LocallyIntegrable f)
-    (s : Finset ℤ) (c : ℤ → 𝕜) (x : ℝ) :
-    (∫ ω, ∑ j ∈ s, c j • randomHaarShiftGeneration k f r j ω x ∂randomDyadicGridLaw) =
-      ∑ j ∈ s, c j •
-        ((fun t ↦ ((2 : ℝ) ^ j * r)⁻¹ * shiftCorrelation k (t / ((2 : ℝ) ^ j * r))) ⋆ f) x := by
+    (s : Finset ι) (j : ι → ℤ) (c : ι → 𝕜) (x : ℝ) :
+    (∫ ω, ∑ i ∈ s, c i • randomHaarShiftGeneration k f r (j i) ω x ∂randomDyadicGridLaw) =
+      ∑ i ∈ s, c i •
+        ((fun t ↦ ((2 : ℝ) ^ j i * r)⁻¹ *
+          shiftCorrelation k (t / ((2 : ℝ) ^ j i * r))) ⋆ f) x := by
   rw [integral_finsetSum]
   · simp_rw [integral_smul, integral_randomHaarShiftGeneration hr hk hM hks hf]
-  · intro j _
-    exact (integrable_randomHaarShiftGeneration hr hk hM hks hf j x).smul (c j)
+  · intro i _
+    exact (integrable_randomHaarShiftGeneration hr hk hM hks hf (j i) x).smul (c i)
+
+/-- Averaging random-grid Haar generations preserves a bound after evaluation along a
+measurable spatial map, with a.e. strongly measurable scalar coefficients. The parameter
+measure may be s-finite, the finite scales may repeat, and the generator may have any uniform
+bound. -/
+theorem eLpNorm_sum_smul_dyadic_convolution_comp_le_of_randomHaarShiftGeneration_bound
+    {ι T : Type*} [MeasurableSpace T] {ν : Measure T} [SFinite ν]
+    {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hr : 0 < r) (hk : Measurable k)
+    (hM : ∀ t, ‖k t‖ ≤ M) (hks : support k ⊆ Ico 0 1) (hf : LocallyIntegrable f)
+    (s : Finset ι) (j : ι → ℤ) (g : T → ℝ) (hg : Measurable g) (c : ι → T → 𝕜)
+    (hc : ∀ i, AEStronglyMeasurable (c i) ν) (C : ℝ≥0∞)
+    (hC : ∀ᵐ ω ∂randomDyadicGridLaw,
+      eLpNorm (fun t ↦ ∑ i ∈ s,
+        c i t • randomHaarShiftGeneration k f r (j i) ω (g t)) p ν ≤ C) :
+    eLpNorm (fun t ↦ ∑ i ∈ s, c i t •
+      ((fun y ↦ ((2 : ℝ) ^ j i * r)⁻¹ *
+        shiftCorrelation k (y / ((2 : ℝ) ^ j i * r))) ⋆ f) (g t)) p ν ≤ C := by
+  have hmeas : AEStronglyMeasurable
+      (fun z : T × (ℤ → Fin 2) ↦ ∑ i ∈ s, c i z.1 •
+        randomHaarShiftGeneration k f r (j i) z.2 (g z.1))
+      (ν.prod randomDyadicGridLaw) := by
+    refine Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ ?_
+    exact (hc i).comp_fst.smul
+      (((stronglyMeasurable_randomHaarShiftGeneration
+        hk hf.aestronglyMeasurable r (j i)).comp_measurable
+          ((hg.comp measurable_fst).prodMk measurable_snd)).aestronglyMeasurable)
+  simp_rw [← integral_sum_randomHaarShiftGeneration hr hk hM hks hf s j]
+  exact (eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top hmeas hp hp_top).trans
+    (lintegral_le_const hC)
 
 /-- Averaging a uniformly bounded finite sum of random-grid Haar shifts yields the same
 bound for the corresponding weighted sum of dyadic convolutions. The exponent is arbitrary
@@ -217,14 +248,29 @@ theorem eLpNorm_sum_dyadic_convolution_le_of_randomHaarShiftGeneration_bound
     eLpNorm (fun x ↦ ∑ j ∈ s, c j •
       ((fun t ↦ ((2 : ℝ) ^ j * r)⁻¹ * shiftCorrelation k (t / ((2 : ℝ) ^ j * r))) ⋆ f) x)
         p volume ≤ C := by
-  have hmeas : StronglyMeasurable (fun z : ℝ × (ℤ → Fin 2) ↦
-      ∑ j ∈ s, c j • randomHaarShiftGeneration k f r j z.2 z.1) :=
-    Finset.stronglyMeasurable_fun_sum s fun j _ ↦
-      (stronglyMeasurable_randomHaarShiftGeneration hk hf.aestronglyMeasurable r j).const_smul
-        (c j)
-  simp_rw [← integral_sum_randomHaarShiftGeneration hr hk hM hks hf s c]
-  exact (eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top
-    hmeas.aestronglyMeasurable hp hp_top).trans
-      (lintegral_le_const hC)
+  exact eLpNorm_sum_smul_dyadic_convolution_comp_le_of_randomHaarShiftGeneration_bound
+    hp hp_top hr hk hM hks hf s (fun j ↦ j) id measurable_id (fun j _ ↦ c j)
+    (fun _ ↦ aestronglyMeasurable_const) C hC
+
+/-- Averaging random-grid Haar generations preserves a bound for their joint spatial and
+coefficient seminorm. The finite scales may repeat, the coefficients may be any a.e. strongly
+measurable scalar functions on an s-finite measure space, and the generator may have any
+uniform bound. -/
+theorem eLpNorm_sum_smul_dyadic_convolution_prod_le_of_randomHaarShiftGeneration_bound
+    {ι Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
+    {k : ℝ → ℝ} {f : ℝ → X} {M r : ℝ} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hr : 0 < r) (hk : Measurable k)
+    (hM : ∀ t, ‖k t‖ ≤ M) (hks : support k ⊆ Ico 0 1) (hf : LocallyIntegrable f)
+    (s : Finset ι) (j : ι → ℤ) (c : ι → Ω → 𝕜)
+    (hc : ∀ i, AEStronglyMeasurable (c i) μ) (C : ℝ≥0∞)
+    (hC : ∀ᵐ ω ∂randomDyadicGridLaw,
+      eLpNorm (fun z : ℝ × Ω ↦ ∑ i ∈ s,
+        c i z.2 • randomHaarShiftGeneration k f r (j i) ω z.1) p (volume.prod μ) ≤ C) :
+    eLpNorm (fun z : ℝ × Ω ↦ ∑ i ∈ s, c i z.2 •
+      ((fun t ↦ ((2 : ℝ) ^ j i * r)⁻¹ *
+        shiftCorrelation k (t / ((2 : ℝ) ^ j i * r))) ⋆ f) z.1) p (volume.prod μ) ≤ C := by
+  exact eLpNorm_sum_smul_dyadic_convolution_comp_le_of_randomHaarShiftGeneration_bound
+    hp hp_top hr hk hM hks hf s j Prod.fst measurable_fst (fun i z ↦ c i z.2)
+    (fun i ↦ (hc i).comp_snd) C hC
 
 end TauCeti

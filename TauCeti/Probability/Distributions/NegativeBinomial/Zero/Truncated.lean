@@ -64,7 +64,7 @@ is a probability law. -/
 theorem isProbabilityMeasure_negativeBinomialMeasure_cond_compl_zero (hr : 0 < r) (hp : 0 < p)
     (hp1 : p < 1) : IsProbabilityMeasure (negativeBinomialMeasure r p)[|{0}ᶜ] := by
   let _ := isProbabilityMeasure_negativeBinomialMeasure hr.le hp hp1.le
-  exact isProbabilityMeasure_cond_compl_singleton
+  exact isProbabilityMeasure_cond_compl_of_ne_one
     (negativeBinomialMeasure_singleton_zero_ne_one hr hp hp1)
 
 /-- The masses of the zero-truncated negative-binomial law away from zero are the

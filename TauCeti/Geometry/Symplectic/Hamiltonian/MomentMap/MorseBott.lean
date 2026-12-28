@@ -519,9 +519,10 @@ theorem exists_isNondegenerateCriticalSubmanifold_orbit [CompactSpace G] [SigmaC
       (Subgroup.centralizer_le_normalizer _ (hZ k.property))).2
       (mem_fixedPointsOfFinrank.2 ⟨hcrit ▸ hp, hd⟩)
   -- Finitely many closed `Z`-orbits meet `M^{T_ξ}_d`, so each of them is open in it.
-  have hU := (isClopen_preimage_val_orbit_of_finite (hfin.subset <| image_mono <|
-    hcrit ▸ fixedPointsOfFinrank_subset_fixedPoints (I := 𝓘(ℝ, E')) d) (fun q _ ↦ hclosed q)
-      p).isOpen
+  have hU := ((hfin.subset <| image_mono <|
+    hcrit ▸ fixedPointsOfFinrank_subset_fixedPoints (I := 𝓘(ℝ, E')) d)
+      |>.isClopen_preimage_val_orbit
+        (fun q _ ↦ (hclosed q).preimage continuous_subtypeVal) p).isOpen
   refine ⟨C, hman, hi, ⟨_, hU⟩, ?_, hMB.compLocalDiffeomorph (by simp) _ _, fun y ↦ ?_⟩
   · rw [range_comp, Subtype.range_coe, TopologicalSpace.Opens.coe_mk,
       Subtype.image_preimage_coe, inter_eq_right.2 hsub]

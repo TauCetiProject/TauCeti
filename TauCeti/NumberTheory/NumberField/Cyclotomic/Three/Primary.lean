@@ -50,6 +50,8 @@ negative is primary (`TauCeti.isPrimaryEisenstein_neg_iff`), and its content for
 
 * `IsPrimitiveRoot.isOneModThree_add_mul_iff`: `a + b ω ≡ 1 (mod 3)` if and only if `a ≡ 1` and
   `b ≡ 0` modulo `3`;
+* `IsPrimitiveRoot.isOneModThree_iff_exists_mod_nine`: the expansion of such elements modulo nine
+  in powers of `λ = 1 + 2ω`;
 * `IsPrimitiveRoot.existsUnique_isOneModThree_unit_mul`,
   `IsPrimitiveRoot.exists_isOneModThree_unit_mul_iff`: an element has a unit multiple
   `≡ 1 (mod 3)` exactly when it is not divisible by `ω - 1`, and then exactly one;
@@ -281,6 +283,25 @@ theorem isOneModThree_add_mul_iff [CharZero K] {a b : ℤ} :
   rw [← isPrimaryEisenstein_neg_iff, h, hζ.isPrimaryEisenstein_add_mul_iff]
   simp only [Int.ModEq]
   omega
+
+/-- An Eisenstein integer is one modulo three exactly when it can be written as
+`1 + aλ² + bλ³` modulo `λ⁴ = 9`, with `λ = 1 + 2ζ` and rational integers `a, b`. -/
+theorem isOneModThree_iff_exists_mod_nine [CharZero K] [IsCyclotomicExtension {3} ℚ K]
+    {d : 𝓞 K} :
+    IsOneModThree d ↔ ∃ a b : ℤ, (9 : 𝓞 K) ∣ d - (1 + a * (1 + 2 * hζ.toInteger) ^ 2 +
+      b * (1 + 2 * hζ.toInteger) ^ 3) := by
+  rw [isOneModThree_iff]
+  constructor
+  · rintro ⟨t, ht⟩
+    obtain ⟨x, y, he⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) t
+    refine ⟨-x - y, y, y * hζ.toInteger, ?_⟩
+    rw [pow_succ _ 2, hζ.one_add_two_mul_toInteger_sq]
+    push_cast
+    linear_combination ht - 3 * he
+  · rintro ⟨a, b, t, ht⟩
+    rw [pow_succ _ 2, hζ.one_add_two_mul_toInteger_sq] at ht
+    refine ⟨3 * t - a - b * (1 + 2 * hζ.toInteger), ?_⟩
+    linear_combination ht
 
 variable [NumberField K] [IsCyclotomicExtension {3} ℚ K]
 

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FrameSaturation
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Frame.Saturation
 
 /-!
 # Point lattices with the same intersection with a subspace

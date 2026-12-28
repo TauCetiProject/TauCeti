@@ -452,13 +452,12 @@ theorem coeffMap_res_smoothTensorInducedDiagonalClass [Fintype I] [LinearOrder I
             (smoothGradedResolutionResMap (mackeyToH (r (e.symm i)) U V)
               (U.continuous_mackeyToH V (r (e.symm i))) A).hom.hom z)
         (tprod_smoothGradedResolutionResMap_mem_totalDegreePiece U V hU r hr t A e hz)
-        (piTensorProduct_ρ_tprod_tprod_const _ _ _ _ fun i u ↦
-          (TopRep.hom_comm_apply (smoothGradedResolutionResMap (mackeyToH (r (e.symm i)) U V)
-            (U.continuous_mackeyToH V (r (e.symm i))) A).hom u z).symm.trans
-              (congrArg _ (hinv _)))
-        (smoothPiTensorProductDifferential_tprod_tprod_const_eq_zero _ _ _ _ fun _ ↦
-          (smoothGradedResolutionResMap_differential _ _ A z).symm.trans
-            (by rw [hdz]; exact map_zero _)) := by
+        (piTensorProduct_ρ_tprod_tprod_const _ _ _ _ fun i ↦
+          smoothGradedResolutionResMap_invariant (mackeyToH (r (e.symm i)) U V)
+            (U.continuous_mackeyToH V (r (e.symm i))) A hinv)
+        (smoothPiTensorProductDifferential_tprod_tprod_const_eq_zero _ _ _ _ fun i ↦
+          smoothGradedResolutionResMap_differential_eq_zero (mackeyToH (r (e.symm i)) U V)
+            (U.continuous_mackeyToH V (r (e.symm i))) A hdz) := by
   -- The norm is computed for any order on the cosets of `U`, and the class of the Mackey
   -- contraction needs `V` to be locally compact, which an open compact subgroup provides.
   have : Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G)) := Fintype.ofEquiv I e.symm

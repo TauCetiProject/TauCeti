@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Adjunction.Evaluation
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
+public import TauCeti.CategoryTheory.Functor.Const
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
@@ -27,6 +28,11 @@ functors at projective presentations of `M.obj X`
 projectives and pushouts, so does `C ⥤ A` (`CategoryTheory.functorCategoryEnoughProjectives`); for
 abelian `A` this gives projective resolutions of functors by coproducts of free corepresentable
 functors, for instance of coefficient systems for the homology of a small category.
+
+When `C` has an initial object `i`, the constant functor functor is left adjoint to evaluation at
+`i` (`CategoryTheory.Limits.IsInitial.constEvaluationAdj`). So constant functors at projective
+objects are projective (`CategoryTheory.Limits.IsInitial.preservesProjectiveObjects_const`), and
+`Ext` out of them vanishes in positive degrees (`CategoryTheory.Abelian.Ext.eq_zero_of_projective`).
 
 ## References
 
@@ -96,6 +102,20 @@ instance functorCategoryEnoughProjectives [EnoughProjectives A] [HasPushouts A] 
 end
 
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
+
+/-- If `i` is an initial object of `C` and evaluation at `i` preserves epimorphisms, for instance
+when `A` has pushouts, a constant functor `C ⥤ A` at a projective object is projective. -/
+theorem Limits.IsInitial.preservesProjectiveObjects_const {i : C} (h : IsInitial i)
+    [((evaluation C A).obj i).PreservesEpimorphisms] :
+    (Functor.const C : A ⥤ C ⥤ A).PreservesProjectiveObjects :=
+  Functor.preservesProjectiveObjects_of_adjunction_of_preservesEpimorphisms
+    (h.constEvaluationAdj A)
+
+/-- If `C` has an initial object and `A` has pushouts, a constant functor `C ⥤ A` at a projective
+object is projective. -/
+instance preservesProjectiveObjects_const [HasInitial C] [HasPushouts A] :
+    (Functor.const C : A ⥤ C ⥤ A).PreservesProjectiveObjects :=
+  initialIsInitial.preservesProjectiveObjects_const
 
 /-- An abelian functor category admits projective resolutions when the coefficient category
 has enough projectives and coproducts of size `max u v`. -/

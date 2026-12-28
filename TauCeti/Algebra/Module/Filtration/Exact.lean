@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.Module.Filtration.Basic
+import TauCeti.Algebra.Exact.Basic
 
 /-!
-# Exactness from the associated graded
+# Exactness of filtered modules
+
+## Exactness from the associated graded
 
 Let `f : M → N` and `g : N → P` be linear maps with `g ∘ f = 0` that respect filtrations `F`,
 `G` and `H` by submodules indexed by `ℤ`. If the filtration `G` of `N` is increasing, exhaustive
@@ -33,10 +36,22 @@ For a cochain complex of modules filtered by subcomplexes, the corresponding sta
 with subobjects in the category of complexes and the cohomology of the graded pieces, is
 `CochainComplex.isZero_homology_cokernel_arrow_of_exhaustive`.
 
+## Exactness on filtration steps
+
+Exactness passes to filtration steps along strict maps. Let `u : M → N` be strict for
+`F` and `G`, meaning `u (F_p M) = u M ∩ G_p N` for every `p` (`LinearMap.IsStrict`). Then an element
+of `G_p N` lifts to `F_p M` as soon as it lifts to `M`. So if `u` is surjective, its restriction
+`F_p M → G_p N` is surjective, and if `M → N → P` is exact, it stays exact after restricting to the
+submodules of index `p`. These statements hold over a semiring and for any index type, so they
+apply to gradings as well as to filtrations.
+
 ## Main results
 
 * `TauCeti.exact_of_exact_gradedPiece_map`: exactness on all graded pieces implies exactness,
   when the filtration of the middle term is exhaustive and bounded below.
+* `LinearMap.IsStrict.mem_range_restrict_iff`, `LinearMap.IsStrict.surjective_restrict`,
+  `LinearMap.IsStrict.exact_restrict`: lifting, surjectivity and exactness on each step for a
+  strict map.
 -/
 
 public section
@@ -79,3 +94,31 @@ theorem exact_of_exact_gradedPiece_map {f : M →ₗ[R] N} {g : N →ₗ[R] P}
   exact key (p - p₀).toNat y (hG (by omega) hp) hy
 
 end TauCeti
+
+namespace LinearMap.IsStrict
+
+variable {R M N P ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P] {u : M →ₗ[R] N} {v : N →ₗ[R] P}
+  {F : ι → Submodule R M} {G : ι → Submodule R N}
+
+/-- For a strict map, an element of `G_p N` is the image of an element of `F_p M` exactly when it
+is the image of an element of `M`. -/
+theorem mem_range_restrict_iff (h : u.IsStrict F G) (p : ι) (y : G p) :
+    y ∈ range (u.restrict (h.le_comap p)) ↔ (y : N) ∈ range u := by
+  rw [range_restrict, Submodule.mem_comap, isStrict_iff.mp h p, Submodule.mem_inf,
+    Submodule.subtype_apply, and_iff_left y.property]
+
+/-- A strict surjective map is surjective on each filtration step. -/
+theorem surjective_restrict (h : u.IsStrict F G) (hu : Function.Surjective u) (p : ι) :
+    Function.Surjective (u.restrict (h.le_comap p)) :=
+  (surjective_restrict_iff _).mpr (h.map_eq_of_surjective hu p)
+
+/-- **A strict map preserves exactness on each filtration step.** If `M → N → P` is exact and
+`u : M → N` is strict, then `F_p M → G_p N → K` is exact for every submodule `K` of `P` containing
+the image of `G_p N`. -/
+theorem exact_restrict (h : u.IsStrict F G) (huv : Function.Exact u v) (p : ι)
+    {K : Submodule R P} (hv : ∀ y ∈ G p, v y ∈ K) :
+    Function.Exact (u.restrict (h.le_comap p)) (v.restrict hv) := by
+  rw [exact_restrict_iff, isStrict_iff.mp h p, exact_iff.mp huv, inf_comm]
+
+end LinearMap.IsStrict

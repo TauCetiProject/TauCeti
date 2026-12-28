@@ -85,6 +85,15 @@ theorem coe_lowerTriRep (π : Kˣ) (c : R) :
     simp [lowerTriRep_def, Matrix.mul_apply, Fin.sum_univ_two, -coe_transvectionUnit,
       coe_transvectionUnit_eq_one_add_single]
 
+/-- The representative `x_c = !![π, 0; c, 1]` is the image of the integral matrix
+`!![ϖ, 0; c, 1]` when `ϖ` maps to `π`. -/
+theorem coe_lowerTriRep_eq_map {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π) (c : R) :
+    (lowerTriRep π c : Matrix (Fin 2) (Fin 2) K) = (!![ϖ, 0; c, 1] : Matrix (Fin 2) (Fin 2) R).map
+      (algebraMap R K) := by
+  rw [coe_lowerTriRep, ← hπ]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
 /-- Two representatives differ by the conjugate under `diag(π, 1)` of a lower unipotent matrix:
 `x_c x_{c'}⁻¹ = diag(π, 1) !![1, 0; c - c', 1] diag(π, 1)⁻¹`. -/
 theorem lowerTriRep_mul_inv_lowerTriRep (π : Kˣ) (c c' : R) :

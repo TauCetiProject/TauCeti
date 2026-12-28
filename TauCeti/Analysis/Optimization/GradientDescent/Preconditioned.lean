@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Coercive
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Analysis.Real.Sqrt
@@ -34,6 +35,11 @@ The terms are therefore summable and the gradients tend to `0`.
 * `TauCeti.preconditioned_sum_le`: `∑_{i < k} ⟪∇ f (x i), d (x i)⟫ ≤ 2 * (f (x 0) - m) / η`.
 * `TauCeti.preconditioned_summable`, `TauCeti.tendsto_gradient_preconditioned`: the terms
   `⟪∇ f (x i), d (x i)⟫` are summable, and the gradients along the iterates tend to `0`.
+* `LinearMap.IsSymmetric.symm_gradient_inner_apply_self_div_two`,
+  `LinearMap.IsSymmetric.sub_smul_symm_gradient_inner_apply_self_div_two`: preconditioning the
+  quadratic form `x ↦ ⟪P x, x⟫ / 2` of a symmetric `P` by `P` itself, the scaled gradient is `x`,
+  so a step of size `η` multiplies the iterate by `1 - η`, and
+  `LinearMap.IsSymmetric.sub_symm_gradient_inner_apply_self_div_two`: the step `1` reaches `0`.
 
 The quadratic upper bound along a general direction and the resulting sufficient decrease are
 `TauCeti.LipschitzSmoothWith.apply_sub_smul_le` and
@@ -128,3 +134,33 @@ theorem tendsto_gradient_preconditioned (hf : LipschitzSmoothWith ℝ K f) (hm :
     simpa only [Function.comp_def, ContinuousLinearEquiv.apply_symm_apply, map_zero] using h
 
 end TauCeti
+
+namespace LinearMap.IsSymmetric
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {P : E ≃L[ℝ] E}
+
+/-- For a symmetric invertible operator `P`, the scaled gradient `P.symm (∇ f x)` of the quadratic
+form `f x = ⟪P x, x⟫ / 2` is `x`. -/
+theorem symm_gradient_inner_apply_self_div_two
+    (hP : ((P : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    P.symm (∇ (fun y ↦ ⟪P y, y⟫_ℝ / 2) x) = x := by
+  have h := hP.gradient_inner_apply_self_div_two x
+  rw [ContinuousLinearEquiv.coe_coe] at h
+  rw [h, ContinuousLinearEquiv.symm_apply_apply]
+
+/-- For a symmetric invertible operator `P`, preconditioned descent with preconditioner `P` and
+step `η` on `x ↦ ⟪P x, x⟫ / 2` multiplies the iterate by `1 - η`. -/
+theorem sub_smul_symm_gradient_inner_apply_self_div_two
+    (hP : ((P : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric) (η : ℝ) (x : E) :
+    x - η • P.symm (∇ (fun y ↦ ⟪P y, y⟫_ℝ / 2) x) = (1 - η) • x := by
+  rw [hP.symm_gradient_inner_apply_self_div_two, sub_smul, one_smul]
+
+/-- For a symmetric invertible operator `P`, preconditioned descent with preconditioner `P` and
+step `1` on `x ↦ ⟪P x, x⟫ / 2` reaches `0` in one step, from every starting point. -/
+theorem sub_symm_gradient_inner_apply_self_div_two
+    (hP : ((P : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    x - P.symm (∇ (fun y ↦ ⟪P y, y⟫_ℝ / 2) x) = 0 := by
+  rw [hP.symm_gradient_inner_apply_self_div_two, sub_self]
+
+end LinearMap.IsSymmetric

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint
+public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Schur
 
 import TauCeti.LinearAlgebra.TensorProduct.Basic

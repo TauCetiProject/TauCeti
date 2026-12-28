@@ -68,6 +68,13 @@ theorem valStructure_relMap_valDvd_iff_exists {K : Type*} [Field K] (V : Valuati
     (x : Fin 2 → K) :
     @Structure.RelMap valLang K V.valStructure 2 valDvd x ↔ ∃ a ∈ V, a * x 0 = x 1 := Iff.rfl
 
+/-- In `V.valStructure`, `x` divides `y` exactly when `|y| ≤ |x|`. -/
+theorem valStructure_relMap_valDvd_iff_valuation_le {K : Type*} [Field K] (V : ValuationSubring K)
+    (x : Fin 2 → K) :
+    @Structure.RelMap valLang K V.valStructure 2 valDvd x ↔
+      V.valuation (x 1) ≤ V.valuation (x 0) := by
+  simp [valStructure_relMap_valDvd_iff_exists, valuation_le_iff]
+
 /-- In `V.valStructure`, one divides `x` exactly when `x` belongs to `V`. -/
 @[simp high] -- Apply before `valStructure_relMap_valDvd_iff`.
 theorem valStructure_relMap_valDvd_one_iff {K : Type*} [Field K] (V : ValuationSubring K)

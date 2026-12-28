@@ -60,8 +60,7 @@ theorem exists_isChevalleySystem :
       TauCeti.IsChevalleySystem (t.chevalleyInvolution ht) x ∧
         ∀ i : Fin t.rank, x ((t.lieBasis ht).baseSupportEquiv i) = (t.lieBasis ht).e i ∧
           x (-(t.lieBasis ht).baseSupportEquiv i) = (t.lieBasis ht).f i :=
-  (TauCeti.exists_isSl2System ℚ (t.cartanSubalgebra ht)).elim fun _ hx =>
-    (hx.exists_isChevalleySystem_of_lieBasis (t.chevalleyInvolution ht)
+  (TauCeti.exists_isChevalleySystem_of_lieBasis (t.chevalleyInvolution ht)
       (fun y hy => t.chevalleyInvolution_cartan ht ⟨y, hy⟩) (t.lieBasis ht)
       (t.chevalleyInvolution_lieBasis_e ht)).elim fun _ hy =>
     hy.exists_isChevalleySystem_simple_eq_lieBasis (t.lieBasis ht)

@@ -62,6 +62,8 @@ one. Every cycle stays inside one of the two halves, so all the cycle data simpl
   block subgroup, of order `m! n!` (`Equiv.Perm.card_range_finSumPermHom`), whose elements are
   characterized by preserving `{x | (x : ℕ) < m}` (`Equiv.Perm.mem_range_finSumPermHom_iff`).
 * `Equiv.Perm.sign_finSumPerm`: its sign is the product of the signs of the two blocks.
+* `Equiv.Perm.sum_sum_mul_finSumPerm`: summing over all permutations composed with all block
+  permutations counts each permutation `m! n!` times.
 * `Equiv.Perm.finRotate_add_eq_swap_mul_finSumPerm`: the cyclic rotation of `Fin (m + n)` is the
   blockwise rotation followed by one transposition between the blocks.
 * `Fin.append_comp_finSumPerm`: it permutes the two halves of an appended tuple separately.
@@ -645,6 +647,15 @@ theorem orbitCount_finSumPerm (σ : Perm (Fin m)) (τ : Perm (Fin n)) :
 theorem sign_finSumPerm (σ : Perm (Fin m)) (τ : Perm (Fin n)) :
     sign (finSumPerm σ τ) = sign σ * sign τ := by
   rw [finSumPerm, sign_permCongr, sign_sumCongr]
+
+/-- Summing `G (σ * finSumPerm τ₁ τ₂)` over all permutations `σ` of `Fin (m + n)` and all block
+permutations `(τ₁, τ₂)` gives `m! n!` times the sum of `G`. -/
+theorem sum_sum_mul_finSumPerm {M : Type*} [AddCommMonoid M] (G : Perm (Fin (m + n)) → M) :
+    ∑ σ, ∑ τ : Perm (Fin m) × Perm (Fin n), G (σ * finSumPerm τ.1 τ.2) =
+      (m.factorial * n.factorial) • ∑ σ, G σ := by
+  rw [Finset.sum_comm, Finset.sum_congr rfl fun τ _ ↦
+    Equiv.sum_comp (Equiv.mulRight (finSumPerm τ.1 τ.2)) G, Finset.sum_const, Finset.card_univ,
+    Fintype.card_prod, Fintype.card_perm, Fintype.card_perm, Fintype.card_fin, Fintype.card_fin]
 
 /-- Under `Equiv.Perm.finSumPerm σ τ`, a point of the first block and a point of the second block
 never lie in the same cycle. -/

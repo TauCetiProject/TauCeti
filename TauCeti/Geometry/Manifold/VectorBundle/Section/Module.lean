@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # The smooth-function module of bundle sections
@@ -40,10 +41,14 @@ a `𝕜`-manifold form a module over the `𝕜'`-valued functions
 (`ContMDiffSection.instModuleContMDiffMapOfNormedAlgebra`). This action extends the `𝕜`-valued
 function action and the `𝕜'`-scalar action through constant functions, and commutes with pullback
 and restriction. For `𝕜 = ℝ` and `𝕜' = ℂ` it makes the sections of a complex bundle over a real
-manifold a module over the complex-valued functions.
+manifold a module over the complex-valued functions. A map of sections acting fibrewise by linear
+maps commutes with this action (`ContMDiffSection.map_smul_of_apply_eq`).
 
 A `C^n` bundle map `φ : V₁ → V₂` over the identity acts on `C^n` sections linearly over the `C^n`
 functions (`ContMDiffSection.clmApplyLinearMap`).
+
+The sections of a finite-rank bundle over a finite manifold form a finite-dimensional space
+(`ContMDiffSection.finiteDimensional_of_finite`).
 -/
 
 public section
@@ -351,6 +356,17 @@ instance (priority := low) instSMulContMDiffMapOfNormedAlgebra :
 theorem smul_apply_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) (s : Cₛ^n⟮I; F, V⟯) (x : M) :
     (f • s) x = f x • s x := (rfl)
 
+/-- A map of sections acting fibrewise by linear maps `Φ x : V x → V' x` commutes with the
+multiplication by `𝕜'`-valued functions. -/
+theorem map_smul_of_apply_eq {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [NormedSpace 𝕜' F'] [IsScalarTower 𝕜 𝕜' F'] {V' : M → Type*} [∀ x, TopologicalSpace (V' x)]
+    [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V'] [∀ x, AddCommGroup (V' x)]
+    [∀ x, Module 𝕜' (V' x)] [VectorBundle 𝕜' F' V'] {Φ : ∀ x, V x →ₗ[𝕜'] V' x}
+    {G : Cₛ^n⟮I; F, V⟯ → Cₛ^n⟮I; F', V'⟯} (hGΦ : ∀ s x, G s x = Φ x (s x))
+    (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) (s : Cₛ^n⟮I; F, V⟯) :
+    G (f • s) = f • G s :=
+  ext fun x ↦ by simp only [hGΦ, smul_apply_of_normedAlgebra, map_smul]
+
 /-- Constant `𝕜'`-scalars commute with `𝕜'`-valued functions acting on sections. -/
 instance instSMulCommClassContMDiffMapOfNormedAlgebra :
     SMulCommClass 𝕜' C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯ Cₛ^n⟮I; F, V⟯ where
@@ -429,6 +445,17 @@ instance (priority := low) instModuleContMDiffMapOfNormedAlgebra [ContMDiffRing 
   smul_add f s t := by ext x; simp [smul_add]
   add_smul f g s := by ext x; simp [add_smul]
   zero_smul s := by ext x; simp
+
+variable (𝕜' I F n V) in
+/-- The `C^n` sections of a finite-rank `𝕜'`-vector bundle over a finite `𝕜`-manifold form a
+finite-dimensional space over `𝕜'`, since they embed into the product of the fibres. -/
+theorem finiteDimensional_of_finite [Finite M] [FiniteDimensional 𝕜' F] :
+    FiniteDimensional 𝕜' Cₛ^n⟮I; F, V⟯ :=
+  have : FiniteDimensional 𝕜' (Π x, V x) := VectorBundle.finiteDimensional_pi 𝕜' F V id
+  FiniteDimensional.of_injective
+    { coeAddHom I F n V with map_smul' := coe_smul_of_normedAlgebra :
+      Cₛ^n⟮I; F, V⟯ →ₗ[𝕜'] Π x, V x }
+    coe_injective
 
 /-- Ground-field scalars, acting on `𝕜'`-valued functions, and these functions form a tower on
 sections. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.Wave.Operator
+import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -33,6 +34,7 @@ The symbol of `Q₀` on the light cone is treated in
 ## Main statements
 
 * `TauCeti.nullFormQ₀_comm`, `TauCeti.nullFormQ₀_self`: symmetry, and `Q₀(φ, φ) = (∂ₜφ)² - ‖∇φ‖²`.
+* `TauCeti.waveOp_comp`: the scalar chain rule `P(F(u)) = F''(u) Q₀(u, u) + F'(u) Pu`.
 * `TauCeti.two_mul_nullFormQ₀`: `2 Q₀(φ, ψ) = P(φψ) - φ Pψ - ψ Pφ`, and its form
   `TauCeti.two_mul_nullFormQ₀_of_contDiffAt` for functions that are jointly `C²` at `(t, x)`.
 
@@ -76,6 +78,21 @@ theorem nullFormQ₀_comm [CompleteSpace E] (φ ψ : ℝ → E → ℝ) (t : ℝ
 theorem nullFormQ₀_self [CompleteSpace E] (φ : ℝ → E → ℝ) (t : ℝ) (x : E) :
     nullFormQ₀ φ φ t x = timeDeriv φ t x ^ 2 - ‖gradient (φ t) x‖ ^ 2 := by
   rw [nullFormQ₀_def, real_inner_self_eq_norm_sq]
+  ring
+
+/-- **The scalar chain rule for the wave operator.** At a point where the time and space
+sections of `u` and the outer profile `F` are `C²`,
+`P(F(u)) = F''(u) Q₀(u, u) + F'(u) Pu`. -/
+theorem waveOp_comp [FiniteDimensional ℝ E] {F : ℝ → ℝ} {u : ℝ → E → ℝ} {t : ℝ} {x : E}
+    (hF : ContDiffAt ℝ 2 F (u t x)) (hut : ContDiffAt ℝ 2 (fun s ↦ u s x) t)
+    (hux : ContDiffAt ℝ 2 (u t) x) :
+    waveOp (fun s y ↦ F (u s y)) t x =
+      deriv (deriv F) (u t x) * nullFormQ₀ u u t x + deriv F (u t x) * waveOp u t x := by
+  have ht := iteratedDeriv_comp_two hF hut
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, Function.comp_def] at ht
+  have hx := hF.laplacian_comp hux
+  simp only [Function.comp_def] at hx
+  rw [waveOp_def, ht, hx, nullFormQ₀_self, timeDeriv_def, waveOp_def]
   ring
 
 /-- **Leibniz's rule for the wave operator.** If the time sections of `φ` and `ψ` through `x` are

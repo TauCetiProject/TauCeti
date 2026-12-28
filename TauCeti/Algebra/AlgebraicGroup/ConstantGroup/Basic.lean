@@ -35,6 +35,10 @@ stated for a finite monoid.
 * `TauCeti.ConstantGroup.eval`: evaluation at a group element as an algebra homomorphism.
 * `TauCeti.ConstantGroup.delta`: the indicator function of a group element, an idempotent
   (`TauCeti.ConstantGroup.isIdempotentElem_delta`).
+* `TauCeti.ConstantGroup.eval_delta_self`, `TauCeti.ConstantGroup.eval_delta_of_ne`: the values of
+  the indicator functions.
+* `TauCeti.ConstantGroup.ringHom_eq_of_map_delta_eq_one`: a ring homomorphism sending the indicator
+  function of `g` to `1` factors through evaluation at `g`.
 * `TauCeti.ConstantGroup.eq_sum_smul_delta`: the expansion in indicator functions.
 * `TauCeti.ConstantGroup.completeOrthogonalIdempotents_map_delta`: the values of a ring
   homomorphism at the indicator functions.
@@ -139,6 +143,16 @@ theorem functionAlgEquiv_delta [DecidableEq G] (g : G) :
     functionAlgEquiv R G (delta R G g) = Pi.single g 1 := by
   ext h
   simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
+
+/-- The value of the indicator function of `g` at `g` is `1`. -/
+theorem eval_delta_self (g : G) : eval R G g (delta R G g) = 1 := by
+  classical
+  rw [eval_apply, functionAlgEquiv_delta, Pi.single_eq_same]
+
+/-- The value of the indicator function of `h` at `g ≠ h` is `0`. -/
+theorem eval_delta_of_ne {g h : G} (hgh : g ≠ h) : eval R G g (delta R G h) = 0 := by
+  classical
+  rw [eval_apply, functionAlgEquiv_delta, Pi.single_eq_of_ne hgh]
 
 /-- The indicator function of `g` is idempotent. -/
 theorem isIdempotentElem_delta (g : G) : IsIdempotentElem (delta R G g) := by
@@ -392,6 +406,15 @@ theorem mul_delta [Finite Γ] (x : coordinateRing R Γ) (γ : Γ) :
   classical
   have h := (functionAlgEquiv R Γ).mul_symm_single_one γ x
   rwa [← functionAlgEquiv_delta, AlgEquiv.symm_apply_apply, ← eval_apply] at h
+
+/-- A ring homomorphism from the functions on `Γ` that sends the indicator function of `γ` to `1`
+factors through evaluation at `γ`. -/
+theorem ringHom_eq_of_map_delta_eq_one [Finite Γ] {B : Type*} [NonAssocSemiring B]
+    {ψ : coordinateRing R Γ →+* B} {γ : Γ} (h : ψ (delta R Γ γ) = 1) :
+    ψ = (ψ.comp (algebraMap R _)).comp (eval R Γ γ).toRingHom := by
+  ext f
+  have hf := mul_delta f γ
+  simpa [h] using congrArg ψ hf
 
 /-- Images of the delta functions form a complete family of orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_comp_delta [Semiring A] [Algebra R A] [Fintype Γ]

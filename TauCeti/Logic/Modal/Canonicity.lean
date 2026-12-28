@@ -22,6 +22,8 @@ that a common successor of `y` and `z` must contain are jointly consistent.
 
 * `TauCeti.Modal.convergent_canonicalRel`: if every instance of the Geach schema with parameters
   `(h, i, j, k)` is a theorem, the canonical relation is `(h, i, j, k)`-convergent.
+* `TauCeti.Modal.equivalence_canonicalRel`: if every instance of T and of 5 is a theorem, as in
+  S5, the canonical relation is an equivalence relation.
 
 ## References
 
@@ -65,5 +67,12 @@ theorem convergent_canonicalRel {h i j k : ℕ} (hAx : ∀ φ ∈ geachAxioms h 
   obtain ⟨u, hsub, hu⟩ := exists_isMaxConsistent_of_consistent hc
   exact ⟨⟨u, hu⟩, relPow_canonicalRel_iff.mpr fun φ hφ => hsub (Or.inl hφ),
     relPow_canonicalRel_iff.mpr fun φ hφ => hsub (Or.inr hφ)⟩
+
+/-- If every instance of T and of 5 is a theorem, as in S5, the canonical relation is an
+equivalence relation. -/
+theorem equivalence_canonicalRel (hT : ∀ φ ∈ (axT : Set (Formula α)), Proves Ax φ)
+    (h5 : ∀ φ ∈ (ax5 : Set (Formula α)), Proves Ax φ) : Equivalence (canonicalRel Ax) :=
+  equivalence_iff_convergent.mpr ⟨convergent_canonicalRel (geachAxioms_eq_axT (α := α) ▸ hT),
+    convergent_canonicalRel (geachAxioms_eq_ax5 (α := α) ▸ h5)⟩
 
 end TauCeti.Modal

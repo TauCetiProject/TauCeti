@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.SecondDerivative
 
 /-!
 # Hamilton's three-tensor
@@ -15,6 +16,8 @@ term of Hamilton's matrix Harnack quadratic. Its trace is half the scalar-curvat
 differential by the contracted second Bianchi identity.
 If the two relevant Ricci derivative evaluations are bounded in absolute value by `K`,
 the corresponding mixed coefficient is bounded by `2 * K`.
+The covariant derivative of the three-tensor is the antisymmetrized second derivative of Ricci;
+contracting the derivative of the curvature tensor gives the three-tensor by contracted Bianchi.
 
 ## References
 
@@ -25,8 +28,8 @@ the corresponding mixed coefficient is bounded by `2 * K`.
 
 public noncomputable section
 
-open Bundle
-open scoped ContDiff Manifold
+open Bundle TauCeti.Manifold
+open scoped ContDiff InnerProductSpace Manifold
 
 namespace CovariantDerivative
 
@@ -85,6 +88,39 @@ theorem abs_harnackP_le_of_bound (x : M) (u v w : TangentSpace I x) {K : ℝ}
     _ ≤ |cov.derivRicciTensor x v w u| + |cov.derivRicciTensor x u w v| := abs_sub _ _
     _ ≤ _ := by linarith only [h₁, h₂]
 
+/-- The covariant derivative of Hamilton's three-tensor, with the derivative direction first.
+The remaining slots are ordered as in `harnackP`. -/
+def derivHarnackP (x : M) (e a b c : TangentSpace I x) : ℝ :=
+  cov.secondCovariantDerivativeRicciTensor x e a b c -
+    cov.secondCovariantDerivativeRicciTensor x e b a c
+
+/-- The derivative of Hamilton's three-tensor is the antisymmetrized Ricci second derivative. -/
+theorem derivHarnackP_def (x : M) (e a b c : TangentSpace I x) :
+    cov.derivHarnackP x e a b c = cov.secondCovariantDerivativeRicciTensor x e a b c -
+      cov.secondCovariantDerivativeRicciTensor x e b a c := (rfl)
+
+/-- On vector fields, the derivative of the three-tensor is the derivative of its scalar
+evaluation minus the connection correction for each of the three input fields. -/
+theorem derivHarnackP_apply (x : M) (e : TangentSpace I x)
+    {U V W : Π y : M, TangentSpace I y} (hU : MDiffAt (T% U) x)
+    (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x) :
+    cov.derivHarnackP x e (U x) (V x) (W x) =
+      mvfderiv I (fun y ↦ cov.harnackP y (U y) (V y) (W y)) x e -
+        cov.harnackP x (cov U x e) (V x) (W x) -
+        cov.harnackP x (U x) (cov V x e) (W x) -
+        cov.harnackP x (U x) (V x) (cov W x e) := by
+  simp only [harnackP_def, derivHarnackP_def]
+  rw [mvfderiv_fun_sub (cov.mdifferentiableAt_derivRicciTensor_apply hU hV hW)
+    (cov.mdifferentiableAt_derivRicciTensor_apply hV hU hW), sub_apply,
+    cov.mvfderiv_derivRicciTensor_apply hU hV hW,
+    cov.mvfderiv_derivRicciTensor_apply hV hU hW]
+  ring
+
+/-- Antisymmetry in the first two three-tensor arguments survives differentiation. -/
+theorem derivHarnackP_antisymm (x : M) (e a b c : TangentSpace I x) :
+    cov.derivHarnackP x e a b c = -cov.derivHarnackP x e b a c := by
+  simp only [derivHarnackP_def, neg_sub]
+
 variable [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
 
@@ -112,5 +148,19 @@ theorem IsLeviCivitaConnection.two_mul_sum_harnackP_eq_mvfderiv_scalarCurvature
     hcov.isMetricCompatible.two_mul_sum_derivRicciTensor_eq_mvfderiv_scalarCurvature
       hcov.torsion x b v]
   ring
+
+variable {cov} in
+/-- Contracting the derivative of the metric-lowered curvature over the
+derivative and first curvature slots gives Hamilton's three-tensor. -/
+theorem IsLeviCivitaConnection.sum_inner_derivCurvatureTensor_self_eq_harnackP
+    (hcov : CovariantDerivative.IsLeviCivitaConnection (I := I) (M := M) cov)
+    (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (u v w : TangentSpace I x) :
+    (∑ i, inner ℝ (cov.derivCurvatureTensor cov x (b i) (b i) u w) v) =
+      cov.harnackP x v w u := by
+  rw [hcov.isMetricCompatible.sum_inner_derivCurvatureTensor_self_eq_sub hcov.torsion,
+    cov.harnackP_def,
+    hcov.isMetricCompatible.derivRicciTensor_comm hcov.torsion x u w,
+    hcov.isMetricCompatible.derivRicciTensor_comm hcov.torsion x u v]
 
 end CovariantDerivative
