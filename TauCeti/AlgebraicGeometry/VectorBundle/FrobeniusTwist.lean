@@ -31,6 +31,9 @@ identities and composites. A vector bundle pulled back from `X` is its own Frobe
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusBaseChangeIso`: the Frobenius twist
   commutes with base change, compatibly with identities (`frobeniusBaseChangeIso_id`) and
   composites (`frobeniusBaseChangeIso_comp`).
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusBaseChangeIso_id_hom_app_comp_map`,
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusBaseChangeIso_comp_hom_app_comp_map`:
+  base change of a morphism `(Frob_S × id_X)^* E ⟶ F` along identities and composites.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwistIso`: the Frobenius twist is the
   base change along the `q`-power Frobenius of `S`.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isElementaryModification_frobeniusTwist_map`:
@@ -138,6 +141,54 @@ theorem isElementaryModification_frobeniusTwist_map [IsSeparated f]
     ((frobeniusTwist f S ha).map φ).hom.IsElementaryModification (graphSection x') := by
   rw [frobeniusTwist, partialFrobenius_eq_baseChangeMap]
   exact hφ.pullback_baseChangeMap _ hx
+
+/-! Base change of a morphism `e : (Frob_S × id_X)^* E ⟶ F` from a Frobenius twist, as in the
+definition of a shtuka: the base change along `φ` is
+`(frobeniusBaseChangeIso f ha φ).hom.app E ≫ (φ × id_X)^* e`. -/
+
+/-- Base change of morphisms from Frobenius twists is functorial: it preserves commutative squares.
+-/
+theorem frobeniusBaseChangeIso_hom_app_comp_map_naturality (φ : S' ⟶ S)
+    {E E' F F' : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
+    {e : (frobeniusTwist f S ha).obj E ⟶ F} {e' : (frobeniusTwist f S ha).obj E' ⟶ F'}
+    {u : E ⟶ E'} {v : F ⟶ F'}
+    (h : e ≫ v = (frobeniusTwist f S ha).map u ≫ e') :
+    ((frobeniusBaseChangeIso f ha φ).hom.app E ≫ (pullback (baseChangeMap f φ)).map e) ≫
+        (pullback (baseChangeMap f φ)).map v =
+      (frobeniusTwist f S' ha).map ((pullback (baseChangeMap f φ)).map u) ≫
+        (frobeniusBaseChangeIso f ha φ).hom.app E' ≫ (pullback (baseChangeMap f φ)).map e' := by
+  have hn := (frobeniusBaseChangeIso f ha φ).hom.naturality u
+  simp only [Functor.comp_map] at hn
+  rw [Category.assoc, ← Functor.map_comp, h, Functor.map_comp, reassoc_of% hn]
+
+/-- Base change along the identity of a morphism from a Frobenius twist is that morphism, up to the
+comparison of the pullback along the identity. -/
+theorem frobeniusBaseChangeIso_id_hom_app_comp_map
+    {E F : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
+    (e : (frobeniusTwist f S ha).obj E ⟶ F) :
+    ((frobeniusBaseChangeIso f ha (𝟙 S)).hom.app E ≫
+        (pullback (baseChangeMap f (𝟙 S))).map e) ≫
+          (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app F =
+      (frobeniusTwist f S ha).map ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E) ≫ e := by
+  rw [← frobeniusBaseChangeIso_id, Category.assoc, Category.assoc]
+  exact congrArg _ ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality e)
+
+/-- Base change along a composite of a morphism from a Frobenius twist is the iterated base change,
+up to the comparison of the pullbacks. -/
+theorem frobeniusBaseChangeIso_comp_hom_app_comp_map (ψ : S'' ⟶ S') (φ : S' ⟶ S)
+    {E F : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
+    (e : (frobeniusTwist f S ha).obj E ⟶ F) :
+    ((frobeniusBaseChangeIso f ha ψ).hom.app ((pullback (baseChangeMap f φ)).obj E) ≫
+        (pullback (baseChangeMap f ψ)).map
+          ((frobeniusBaseChangeIso f ha φ).hom.app E ≫ (pullback (baseChangeMap f φ)).map e)) ≫
+          (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app F =
+      (frobeniusTwist f S'' ha).map
+          ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E) ≫
+        (frobeniusBaseChangeIso f ha (ψ ≫ φ)).hom.app E ≫
+          (pullback (baseChangeMap f (ψ ≫ φ))).map e := by
+  have h := (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality e
+  simp only [Functor.comp_map] at h
+  simp only [Functor.map_comp, Category.assoc, h, frobeniusBaseChangeIso_comp_assoc]
 
 end FiniteLocallyFreeSheaf
 

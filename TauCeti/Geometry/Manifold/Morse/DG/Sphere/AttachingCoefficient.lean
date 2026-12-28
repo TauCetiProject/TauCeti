@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Sphere.Suspension
 public import TauCeti.Geometry.Manifold.Morse.DG.Sphere.PathLoop
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Sweep
+import TauCeti.Geometry.Manifold.Morse.DG.Sphere.Sweep
 
 /-!
 # The Barraud–Cornea entry of the sphere is a unit multiple of the attaching cycle
@@ -30,17 +30,18 @@ the path fibration, is the homology of a point, with no hypothesis on the coeffi
 `TauCeti.IsAdaptedPseudoGradient`).
 
 The coefficient `a` is read off by the homology suspension `H_{n-1}(Ω_b Sⁿ) ⟶ Hₙ(Sⁿ, {b})`: the
-class of the entry is `a [x]` exactly when minus the sweep of its loops represents `a [χ]`, for the
-characteristic cube `χ` of the top cell
-(`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`). The loops
-of the entry are the trajectories, parametrized by the height and mapped by `θ`, so their sweep is
-the sweep `(t, w) ↦ w(t)` of the trajectories followed by `θ`, chain by chain
+sweep of the loops of the entry represents `a [χ]`, for the characteristic cube `χ` of the top cell
+(`TauCeti.IsAdaptedPseudoGradient.isCubicalRepresentative_sweepChain_sphereHeight`), so `a` is a
+unit exactly when the class of this sweep generates `Hₙ(Sⁿ, {b})`
+(`TauCeti.IsAdaptedPseudoGradient.isUnit_iff_span_eq_top_of_isCubicalRepresentative_sweepChain`).
+The loops of the entry are the trajectories, parametrized by the height and mapped by `θ`, so their
+sweep is the sweep `(t, w) ↦ w(t)` of the trajectories followed by `θ`, chain by chain
 (`TauCeti.IsAdaptedPseudoGradient.map_endpoint_cone_map_eq_cast_map_crossProduct`). The sweep of a
 fundamental class generates `Hₙ(Sⁿ, {p, q})`
 (`TauCeti.IsAdaptedPseudoGradient.span_homologyMap_sphereHeightCubeSweep_poles_eq_top`), and `θ`,
 homotopic to the identity, carries generators of `Hₙ(Sⁿ, {p, q})` to generators of `Hₙ(Sⁿ, {b})`
-(`TauCeti.span_homologyMap_ofSubsetMap_eq_top_of_homotopic`). So `a [χ]` generates
-`Hₙ(Sⁿ, {b}) ≅ k`, and `a` is a unit.
+(`TauCeti.span_homologyMap_ofSubsetMap_eq_top_of_homotopic`). So the class of the sweep of the entry
+generates `Hₙ(Sⁿ, {b}) ≅ k`, and `a` is a unit.
 
 ## Main results
 
@@ -169,66 +170,84 @@ variable (h : Fintype.card ι = m + 3)
       (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) x : ℤ))
     (hX.morseBrokenTrajectorySpaceComp hc) k)
 
-include hp hq in
-/-- If the entry of the Barraud–Cornea cocycle of the sphere, the push-forward of a chain `s` of
-trajectories to the Moore loops, is `a x + d y` for the attaching cycle `x`, then the push-forward
-of `s` is a cycle `z` with class `a [x]`. -/
-private theorem exists_homologyπ_eq_smul_of_barraudCorneaCocycle_m_eq_smul_add
-    {s : NormalizedCubicalChain (hX.morseBrokenTrajectorySpace c p q) k (m + 1)}
-    (hs : cubicalChainLof _ k (m + 1) s = S.chain p q) {a : k}
-    {y : loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k}
-    (hS : (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m p q =
-      a • sphereAttachingChain h k +
-        cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k y) :
-    ∃ z : ((normalizedCubicalChainComplex k).obj (TopCat.of
-        (MooreLoopSpace (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)))).cycles (m + 1),
-      ConcreteCategory.hom (iCycles ((normalizedCubicalChainComplex k).obj (TopCat.of
-        (MooreLoopSpace (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)))) (m + 1)) z =
-        NormalizedCubicalChain.map k
-        ((hX.morseLoopEvaluation (isMorse_sphereHeight v) hdense hθ p q).comp
-          (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _))) (m + 1) s ∧
-      ((normalizedCubicalChainComplex k).obj _).homologyπ (m + 1) z =
-        a • ((normalizedCubicalChainComplex k).obj _).homologyπ (m + 1)
-          (sphereAttachingCycle h k) := by
-  -- The entry is the push-forward of `s`, a cycle.
-  have hentry : (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m p q =
-      cubicalChainLof _ k (m + 1) (NormalizedCubicalChain.map k
-        ((hX.morseLoopEvaluation (isMorse_sphereHeight v) hdense hθ p q).comp
-          (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _))) (m + 1) s) := by
-    rw [barraudCorneaCocycle_m, ← hs, cubicalChainSumMap_lof]
-  have hd : cubicalChainDifferential _ k (cubicalChainLof _ k (m + 1) (NormalizedCubicalChain.map k
-      ((hX.morseLoopEvaluation (isMorse_sphereHeight v) hdense hθ p q).comp
-        (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _))) (m + 1) s)) = 0 := by
-    rw [← hentry]
-    exact TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq
-      (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S)
-      (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq)
-  obtain ⟨z, hz⟩ := exists_iCycles_eq_of_cubicalChainDifferential_lof_eq_zero (m + 1) hd
-  rw [normalizedCubicalChainComplexXEquiv_apply] at hz
-  refine ⟨z, hz, ?_⟩
-  -- In dimension `m + 1`, the push-forward of `s` is `a x + ∂ y`.
-  have hcomp := congrArg (fun t ↦ t (m + 1)) (hentry.symm.trans hS)
-  simp only [DirectSum.add_apply, DirectSum.smul_apply, cubicalChainDifferential_apply,
-    cubicalChainLof, DirectSum.lof_apply] at hcomp
-  -- The attaching cycle, read as a cycle of the chains on the Moore loops.
-  obtain ⟨x, hx⟩ : ∃ x : ((normalizedCubicalChainComplex k).obj
-      (TopCat.of (MooreLoopSpace (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)))).cycles
-        (m + 1), x = sphereAttachingCycle h k := ⟨_, rfl⟩
-  have hcx : sphereAttachingChain h k (m + 1) = ConcreteCategory.hom
-      (iCycles ((normalizedCubicalChainComplex k).obj (TopCat.of
-        (MooreLoopSpace (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)))) (m + 1)) x := by
-    rw [hx, sphereAttachingChain_def]
-    exact DirectSum.lof_apply _ _ _
-  rw [hcx] at hcomp
-  have hza : ((normalizedCubicalChainComplex k).obj _).homologyπ (m + 1) z =
-      a • ((normalizedCubicalChainComplex k).obj _).homologyπ (m + 1) x := by
-    rw [← map_smul]
-    refine (normalizedCubicalChainComplex_homologyπ_eq_iff (m + 1) z _).2 ⟨y (m + 1 + 1), ?_⟩
-    rw [map_smul, LinearEquiv.map_smul, normalizedCubicalChainComplexXEquiv_apply, hz, hcomp,
-      normalizedCubicalChainComplexXEquiv_apply]
-    abel
-  subst hx
-  exact hza
+omit [Fintype (criticalPoints (𝓡 (m + 2)) (sphereHeight v))] in
+/-- The swept chain of the evaluated trajectories from the north to the south pole is the
+push-forward, along the sweep of the trajectories followed by `θ`, of the cross product of the
+identity path with the chain. -/
+private theorem sweepChain_morseLoopEvaluation_eq_map_crossProduct
+    (hv : v ∈ criticalPoints (𝓡 (m + 2)) (sphereHeight v))
+    (hv' : -v ∈ criticalPoints (𝓡 (m + 2)) (sphereHeight v)) {r : ℕ}
+    (s : NormalizedCubicalChain (hX.morseBrokenTrajectorySpace c v (-v)) k r) :
+    MoorePathFrom.sweepChain k (MooreLoopSpace.toMoorePathFrom.comp
+        ((hX.morseLoopEvaluation (isMorse_sphereHeight v) hdense hθ ⟨v, hv⟩ ⟨-v, hv'⟩).comp
+          (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)))) r s =
+      NormalizedCubicalChain.map k (θ.comp (hX.sphereHeightCubeSweep (hdense ⟨v, hv⟩ ⟨-v, hv'⟩)))
+        (r + 1) (NormalizedCubicalChain.cast k (by omega)
+          (NormalizedCubicalChain.crossProduct _ _ k 1 r
+            (NormalizedCubicalChain.ofCube _ k (upCube.{0} 1)) s)) := by
+  rw [← MoorePathFrom.map_endpoint_cone_map_eq_sweepChain,
+    map_endpoint_cone_map_eq_cast_map_crossProduct hX (hdense ⟨v, hv⟩ ⟨-v, hv'⟩) θ k _ (fun w ↦ by
+      rw [ContinuousMap.comp_apply, MooreLoopSpace.toMoorePath_toMoorePathFrom,
+        ContinuousMap.comp_apply, toMoorePath_morseLoopEvaluation]
+      -- `ContinuousMap.inclusion _ w` is `⟨w, _⟩` by definition (it applies `Set.inclusion`).
+      rfl), NormalizedCubicalChain.map_cast]
+
+omit [Fintype (criticalPoints (𝓡 (m + 2)) (sphereHeight v))] in
+/-- **The swept trajectories generate.** If a chain `s` of trajectories from the north to the south
+pole represents a class generating the local homology at some trajectory, and `θ` is homotopic to
+the identity, then the swept chain of the evaluated trajectories represents a generator of
+`Hₙ(Sⁿ, {b}; k)`. -/
+private theorem exists_isCubicalRepresentative_sweepChain_and_span_eq_top
+    (hv : v ∈ criticalPoints (𝓡 (m + 2)) (sphereHeight v))
+    (hv' : -v ∈ criticalPoints (𝓡 (m + 2)) (sphereHeight v))
+    (hθh : θ.Homotopic (ContinuousMap.id _))
+    {s : NormalizedCubicalChain (hX.morseBrokenTrajectorySpace c v (-v)) k (m + 1)}
+    {μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c v (-v)))
+      (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ →
+        hX.morseBrokenTrajectorySpace c v (-v)))ᶜ).cubicalChainComplex k).homology (m + 1)}
+    (hsμ : TopPair.IsCubicalRepresentative k _ s μ)
+    (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ)
+    (hμ : (k ∙ localHomologyRestriction (ModuleCat.of k k)
+      (singleton_subset_iff.2 (mem_range_self w)) (m + 1)
+        ((TopPair.singularCubicalHomologyIso k _ (m + 1)).inv.hom μ)) = ⊤) :
+    ∃ ν, (TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of
+        (sphere (0 : EuclideanSpace ℝ ι) 1)))).IsCubicalRepresentative k
+      (MoorePathFrom.sweepChain k (MooreLoopSpace.toMoorePathFrom.comp
+        ((hX.morseLoopEvaluation (isMorse_sphereHeight v) hdense hθ ⟨v, hv⟩ ⟨-v, hv'⟩).comp
+          (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)))) (m + 1) s) ν ∧
+      (k ∙ ν) = ⊤ := by
+  -- `θ` collapses the poles to `b`.
+  have hθAB : MapsTo (TopCat.ofHom θ)
+      ({v, -v} : Set (TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1))) {spherePolePoint h} := by
+    rintro z (rfl | rfl | _)
+    · exact hθ ⟨_, hv⟩
+    · exact hθ ⟨_, hv'⟩
+  -- The source of the sweep is named as in `mapsTo_sphereHeightCubeSweep_prodSubspace_poles`, so
+  -- that the classes below are syntactically those of the sweep.
+  have hΦ : MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset
+      (X := TopCat.of (ULift.{0} (I^(Fin 1)))) (range cubeOneInteriorEmbedding)ᶜ).fst ⊗
+        (TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c v (-v)))
+          (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ →
+            hX.morseBrokenTrajectorySpace c v (-v)))ᶜ).fst))
+      (hX.sphereHeightCubeSweep (hdense ⟨v, hv⟩ ⟨-v, hv'⟩)) ≫ TopCat.ofHom θ) _ _ := fun _ hz ↦
+    hθAB (hX.mapsTo_sphereHeightCubeSweep_prodSubspace_poles (hdense ⟨v, hv⟩ ⟨-v, hv'⟩) hz)
+  -- The sweep of `μ` followed by `θ` generates `Hₙ(Sⁿ, {b})`: the sweep generates `Hₙ(Sⁿ, {p, q})`,
+  -- and `θ` is homotopic to the identity.
+  have hgen := span_homologyMap_ofSubsetMap_eq_top_of_homotopic (k := k) (θ := TopCat.ofHom θ) hθh
+    hθAB (d := m + 2) (by omega) (hX.span_homologyMap_sphereHeightCubeSweep_poles_eq_top
+      (hdense ⟨v, hv⟩ ⟨-v, hv'⟩) k (q := m + 1) (by omega) (by omega) μ w hμ)
+  rw [TopPair.homologyMap_cubicalChainComplexMap_ofSubsetMap_apply_of_comp_eq
+    (hX.mapsTo_sphereHeightCubeSweep_prodSubspace_poles _) hθAB hΦ rfl] at hgen
+  -- The cross product of the identity path with `s` represents the Künneth class of `μ`, so the
+  -- sweep of `s` followed by `θ` represents the generator above.
+  have hrep := ((isCubicalRepresentative_ofCube_upCube_cubeOneInteriorClass k).crossProduct
+    (by omega : 1 + (m + 1) = m + 2) hsμ).map (TopPair.ofSubsetMap _ hΦ)
+  rw [TopPair.ofSubsetMap_fst _ hΦ, TopCat.hom_comp] at hrep
+  refine ⟨_, (sweepChain_morseLoopEvaluation_eq_map_crossProduct h hX hdense hθ hv hv' s).symm ▸
+    hrep, ?_⟩
+  -- The classes in `hgen` and `hrep` apply the same maps through different coercions, which `exact`
+  -- would compare by unfolding them.
+  convert hgen using 2
 
 include hp hq in
 /-- **The coefficient of the Barraud–Cornea entry of the sphere on the attaching cycle is a
@@ -254,64 +273,18 @@ theorem isUnit_of_barraudCorneaCocycle_m_eq_smul_add
         cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k y) :
     IsUnit a := by
   obtain ⟨s, hs, hsμ⟩ := (isRepresentingChain_iff _ _).1 hμS
-  obtain ⟨z, hz, hza⟩ :=
-    exists_homologyπ_eq_smul_of_barraudCorneaCocycle_m_eq_smul_add hp hq h hX hc hdense hθ S hs hS
   obtain ⟨p, hp'⟩ := p
   obtain ⟨q, hq'⟩ := q
   simp only at hp hq
   subst hp hq
-  -- By the suspension, minus the sweep of the loops of `z` represents `a [χ]` in `Hₙ(Sⁿ, {b})`;
-  -- it is minus the sweep of `s` followed by `θ`.
-  have hsusp := (homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative h k
-    z a).1 hza
-  rw [hz, NormalizedCubicalChain.map_map, map_endpoint_cone_map_eq_cast_map_crossProduct hX
-    (hdense ⟨p, hp'⟩ ⟨-p, hq'⟩) θ k _ (fun w ↦ by
-      rw [ContinuousMap.comp_apply, MooreLoopSpace.toMoorePath_toMoorePathFrom,
-        ContinuousMap.comp_apply, toMoorePath_morseLoopEvaluation]
-      -- `ContinuousMap.inclusion _ w` is `⟨w, _⟩` by definition (it applies `Set.inclusion`).
-      rfl), ← NormalizedCubicalChain.map_cast] at hsusp
-  -- `θ` collapses the poles to `b`.
-  have hθAB : MapsTo (TopCat.ofHom θ)
-      ({p, -p} : Set (TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1))) {spherePolePoint h} := by
-    rintro z (rfl | rfl | _)
-    · exact hθ ⟨_, hp'⟩
-    · exact hθ ⟨_, hq'⟩
-  -- The source of the sweep is named as in `mapsTo_sphereHeightCubeSweep_prodSubspace_poles`, so
-  -- that the classes below are syntactically those of the sweep.
-  have hΦ : MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset
-      (X := TopCat.of (ULift.{0} (I^(Fin 1)))) (range cubeOneInteriorEmbedding)ᶜ).fst ⊗
-        (TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c p (-p)))
-          (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c p (-p))ᶜ →
-            hX.morseBrokenTrajectorySpace c p (-p)))ᶜ).fst))
-      (hX.sphereHeightCubeSweep (hdense ⟨p, hp'⟩ ⟨-p, hq'⟩)) ≫ TopCat.ofHom θ) _ _ := fun _ hz ↦
-    hθAB (hX.mapsTo_sphereHeightCubeSweep_prodSubspace_poles (hdense ⟨p, hp'⟩ ⟨-p, hq'⟩) hz)
-  -- The sweep of `μ` followed by `θ` generates `Hₙ(Sⁿ, {b})`: the sweep generates `Hₙ(Sⁿ, {p, q})`,
-  -- and `θ` is homotopic to the identity.
-  have hgen := span_homologyMap_ofSubsetMap_eq_top_of_homotopic (k := k) (θ := TopCat.ofHom θ) hθh
-    hθAB (d := m + 2) (by omega) (hX.span_homologyMap_sphereHeightCubeSweep_poles_eq_top
-      (hdense ⟨p, hp'⟩ ⟨-p, hq'⟩) k (q := m + 1) (by omega) (by omega) μ w hμ)
-  rw [TopPair.homologyMap_cubicalChainComplexMap_ofSubsetMap_apply_of_comp_eq
-    (hX.mapsTo_sphereHeightCubeSweep_prodSubspace_poles _) hθAB hΦ rfl] at hgen
-  -- The cross product of the identity path with `s` represents the Künneth class of `μ`, so the
-  -- sweep of `s` followed by `θ` represents the generator above.
-  have hrep := ((isCubicalRepresentative_ofCube_upCube_cubeOneInteriorClass k).crossProduct
-    (by omega : 1 + (m + 1) = m + 2) hsμ).map (TopPair.ofSubsetMap _ hΦ)
-  rw [TopPair.ofSubsetMap_fst _ hΦ] at hrep
-  -- So `a [χ]` is minus this generator, and `[χ]` is a multiple `t • (-(a • [χ]))`.
-  have hcl := hrep.neg.unique hsusp
-  obtain ⟨χ, hχ⟩ : ∃ χ, χ = ((TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of
-      (sphere (0 : EuclideanSpace ℝ ι) 1)))).cubicalChainComplex k).homologyπ (m + 2)
-        (sphereCubeCycle h k) := ⟨_, rfl⟩
-  obtain ⟨t, ht⟩ := (Submodule.span_singleton_eq_top_iff k _).1 hgen χ
-  have key : t • -(a • χ) = χ := by
-    subst hχ
-    rw [← hcl, neg_neg]
-    -- `ht` carries the module structure through the ring `k` rather than the commutative ring.
-    convert ht using 2
-  rw [smul_neg, ← neg_smul, smul_smul] at key
-  subst hχ
-  exact IsUnit.of_mul_eq_one_right (-t)
-    ((bijective_smul_homologyπ_sphereCubeCycle h k).1 (key.trans (one_smul k _).symm))
+  obtain ⟨ν, hν, hgen⟩ := exists_isCubicalRepresentative_sweepChain_and_span_eq_top h hX hdense hθ
+    hp' hq' hθh hsμ w hμ
+  -- `s` is the component of dimension `m + 1` of the chain of `S`.
+  have hs' : S.chain ⟨p, hp'⟩ ⟨-p, hq'⟩ (m + 1) = s := by
+    rw [← hs]
+    exact DirectSum.lof_apply _ _ _
+  exact (isUnit_iff_span_eq_top_of_isCubicalRepresentative_sweepChain h hX hc hdense hθ S hS
+    (hs' ▸ hν)).2 hgen
 
 /-! ### The homology of a point -/
 

@@ -15,7 +15,7 @@ import Mathlib.CategoryTheory.Sites.Coherent.CoherentTopology
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import TauCeti.Algebra.Homology.Ext.ChainResolution
 import TauCeti.Algebra.Homology.Ext.Basic
-import TauCeti.AlgebraicTopology.CechNerve
+import TauCeti.AlgebraicTopology.CechNerve.Basic
 import TauCeti.CategoryTheory.Sites.CechNerve
 import TauCeti.Condensed.Projective
 

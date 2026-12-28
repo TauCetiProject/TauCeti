@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Conjugation
 
 /-!
 # Inner automorphisms act trivially on nonabelian cohomology
@@ -22,12 +22,11 @@ so its image is the twist of `f` by the value `f g`. The abelian case, in every 
 ## Main results
 
 * `TauCeti.NonabelianH1.Cocycle.smul_apply_conj`: the displayed identity.
-* `TauCeti.NonabelianH1.map_eq_map_of_conj`: conjugating a compatible pair by an element of
-  `G` gives a compatible pair inducing the same map on `H¹`.
 * `TauCeti.NonabelianH1.map_eq_id_of_inner`: inner automorphisms act trivially on `H¹(G, A)`.
 
 ## References
 
+* The comparison of compatible pairs is `TauCeti.NonabelianH1.map_eq_map_of_conj`.
 * The cocycle identity is `TauCeti.CrossedCocycle.action_apply_inv_mul_mul`.
 * J.-P. Serre, *Galois Cohomology*, Chapter I, §5.
 -/
@@ -36,9 +35,8 @@ public section
 
 namespace TauCeti.NonabelianH1
 
-variable {G A G' A' : Type*} [Group G] [TopologicalSpace G] [Group A] [TopologicalSpace A]
-  [MulDistribMulAction G A] [Group G'] [TopologicalSpace G'] [Group A'] [TopologicalSpace A']
-  [MulDistribMulAction G' A']
+variable {G A : Type*} [Group G] [TopologicalSpace G] [Group A] [TopologicalSpace A]
+  [MulDistribMulAction G A]
 
 /-- The conjugate `x ↦ g • f (g⁻¹ * x * g)` of a cocycle `f` is its twist by the value `f g`. -/
 theorem Cocycle.smul_apply_conj (f : Cocycle G A) (g x : G) :
@@ -46,20 +44,6 @@ theorem Cocycle.smul_apply_conj (f : Cocycle G A) (g x : G) :
   have hα : ∀ y a, MulDistribMulAction.toMulAut G A y a = y • a := fun _ _ ↦ rfl
   simpa only [coe_toCrossedCocycle, hα] using
     (f.toCrossedCocycle hα).action_apply_inv_mul_mul g x
-
-/-- For a compatible pair `(ψ, φ)` and `g : G`, the formulas `ψ' x = g⁻¹ * ψ x * g` and
-`φ' a = φ (g • a)` give a compatible pair inducing the same map `H¹(G, A) → H¹(G', A')`. -/
-theorem map_eq_map_of_conj {ψ ψ' : G' →ₜ* G} {φ φ' : A →ₜ* A'}
-    (h : ∀ (x : G') (a : A), φ (ψ x • a) = x • φ a)
-    (g : G) (hψ : ∀ x, ψ' x = g⁻¹ * ψ x * g) (hφ : ∀ a, φ' a = φ (g • a)) :
-    map ψ' φ' (fun x a ↦ by simp only [hφ, hψ, mul_smul, smul_inv_smul, h]) =
-      map ψ φ h := by
-  funext c
-  induction c using induction_on with | mk f =>
-  rw [map_mk, map_mk, eq_comm, mk_eq_mk_iff]
-  refine ⟨φ (f g), fun x ↦ ?_⟩
-  rw [Cocycle.map_apply, Cocycle.map_apply, hφ, hψ, f.smul_apply_conj]
-  rw [map_mul, map_mul, map_inv, h]
 
 /-- **Inner automorphisms act trivially on nonabelian cohomology.** The compatible pair of the inner
 automorphism `x ↦ g⁻¹ * x * g` of `G` and the action of `g` on `A` induces the identity of
@@ -69,6 +53,7 @@ theorem map_eq_id_of_inner {ψ : G →ₜ* G} {φ : A →ₜ* A}
     map ψ φ (fun x a ↦ by simp only [hφ, hψ, mul_smul, smul_inv_smul]) =
       (id : NonabelianH1 G A → NonabelianH1 G A) :=
   (map_eq_map_of_conj (ψ := .id G) (φ := .id A) (ψ' := ψ) (φ' := φ)
-    (fun _ _ ↦ rfl) g hψ hφ).trans map_id
+    (fun _ _ ↦ rfl) (fun x a ↦ by simp only [hφ, hψ, mul_smul, smul_inv_smul])
+    g hψ hφ).trans map_id
 
 end TauCeti.NonabelianH1

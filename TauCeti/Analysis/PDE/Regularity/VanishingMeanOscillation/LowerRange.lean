@@ -76,7 +76,7 @@ uniqueness from the estimate with datum `0`
 domain the two classes of test functions agree
 (`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff`), because the complement of
 a Reifenberg-flat set has positive density at its points
-(`Set.IsReifenbergFlat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem`).
+(`Set.IsReifenbergFlat.mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl`).
 
 ## References
 
@@ -286,9 +286,10 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_isReifenbe
   -- of test functions give the same equation.
   have hθ : 0 < ((1 - δ) / 4) ^ (n + 1) := pow_pos (div_pos (sub_pos.2 hδ1) four_pos) _
   have hu' := (forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff hb hθ
-    (mul_pos two_pos hR₀) (fun z hz r hr hrR => by
+    (mul_pos two_pos hR₀) (fun z hz r _ hrR => by
       simpa only [finrank_euclideanSpace_fin] using
-        hflat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem volume hδ.le hδ1 hz hr hrR)
+        hflat.mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl volume hδ.le hδ1
+          (subset_closure hz) hrR)
     hq hq_top a F _).1 hu
   exact eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose ha ham hfin
     (hadj ha ham hfin hR₀ hflat hosc) hu'
