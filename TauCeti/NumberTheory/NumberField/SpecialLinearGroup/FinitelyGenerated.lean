@@ -46,6 +46,8 @@ These three facts give finite generation (`MulAction.isMulFG_of_eqvGen`).
 
 ## Main results
 
+* `NumberField.isMulFG_specialLinearGroup_of_isLocalization_away`: `SL(2, A)` is finitely generated
+  for every localization `A = 𝓞 K[1/s]`.
 * `NumberField.isMulFG_specialLinearGroup_integer`: `SL(2, A)` is finitely generated for the ring
   `A` of `S`-integers, `S` finite.
 * `NumberField.isMulFG_of_finiteIndex_specialLinearGroup_integer`: so are its subgroups of finite
@@ -197,7 +199,8 @@ private theorem exists_forall_eqvGen_cuspInfty (K : Type*) [Field K] [NumberFiel
   rw [← cusp_of_ne_zero hv0]
   exact key _ v hv0 rfl
 
-/-- `SL(2, A)` is finitely generated for `A = 𝓞 K[1/s]`. -/
+/-- The case of `NumberField.isMulFG_specialLinearGroup_of_isLocalization_away` in which `A` is given
+with an embedding into `K`. -/
 private theorem isMulFG_specialLinearGroup_of_away [IsFractionRing A K] (s : 𝓞 K)
     [IsLocalization.Away s A] : IsMulFG SL(2, A) := by
   obtain ⟨C, hC⟩ := exists_forall_eqvGen_cuspInfty K
@@ -212,20 +215,36 @@ private theorem isMulFG_specialLinearGroup_of_away [IsFractionRing A K] (s : �
 
 end Action
 
-variable (K) [NumberField K]
+variable [NumberField K]
+
+/-- **`SL₂` over `𝓞 K[1/s]` is finitely generated**, for every number field `K` and `s ∈ 𝓞 K`. -/
+theorem isMulFG_specialLinearGroup_of_isLocalization_away {A : Type*} [CommRing A]
+    [Algebra (𝓞 K) A] (s : 𝓞 K) [IsLocalization.Away s A] : IsMulFG SL(2, A) := by
+  obtain rfl | hs := eq_or_ne s 0
+  · -- `A` is the zero ring
+    have : Subsingleton A := IsLocalization.subsingleton (Submonoid.mem_powers (0 : 𝓞 K))
+    infer_instance
+  · have hsK : IsUnit (algebraMap (𝓞 K) K s) := .mk0 _ (by simpa using hs)
+    let _ : Algebra A K := (IsLocalization.Away.lift s hsK).toAlgebra
+    have : IsScalarTower (𝓞 K) A K := .of_algebraMap_eq' (IsLocalization.Away.lift_comp s hsK).symm
+    have : IsFractionRing A K :=
+      IsFractionRing.isFractionRing_of_isDomain_of_isLocalization (.powers s) A K
+    exact isMulFG_specialLinearGroup_of_away (K := K) s
+
+variable (K)
 
 /-- **`SL₂` over the ring of integers of a number field is finitely generated.** -/
 instance isMulFG_specialLinearGroup_ringOfIntegers : IsMulFG SL(2, 𝓞 K) := by
   have : IsLocalization.Away (1 : 𝓞 K) (𝓞 K) :=
     IsLocalization.away_of_isUnit_of_bijective _ isUnit_one Function.bijective_id
-  exact isMulFG_specialLinearGroup_of_away (K := K) 1
+  exact isMulFG_specialLinearGroup_of_isLocalization_away (1 : 𝓞 K)
 
 /-- **`SL₂` over the `S`-integers of a number field is finitely generated**, for every finite set
 `S` of finite primes. There is no assumption on the rank of the group of `S`-units. -/
 instance isMulFG_specialLinearGroup_integer (S : Set (HeightOneSpectrum (𝓞 K))) [Finite S] :
     IsMulFG SL(2, S.integer K) := by
   obtain ⟨s, -, hs⟩ := exists_integer_isLocalization_away K S
-  exact isMulFG_specialLinearGroup_of_away (K := K) s
+  exact isMulFG_specialLinearGroup_of_isLocalization_away s
 
 /-- **Subgroups of finite index in `SL₂` over the `S`-integers of a number field are finitely
 generated**, for every finite set `S` of finite primes. -/
