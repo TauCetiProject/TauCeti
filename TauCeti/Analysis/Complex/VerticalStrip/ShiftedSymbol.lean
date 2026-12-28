@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.VerticalStrip.Symbol
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import TauCeti.Analysis.Complex.VerticalStrip.Seminorm
+import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -36,8 +39,9 @@ Everything here is stated in coordinates `ι → ℂ`, and only the pair `(h*_ϑ
 data are an arbitrary real subspace `V` of `ι → ℝ` and an arbitrary set `Y ⊆ ι → ℝ`. The
 complexification of `V` consists of the `α : ι → ℂ` with real and imaginary parts in `V`. A set `Θ`
 of involutions becomes a set of such pairs. The trivial involution gives the pair `(⊤, {0})`, whose
-strips are the vertical strips, so that the spaces of this file for `Θ = {(⊤, {0})}` are
-`TauCeti.moderateSymbols` and `TauCeti.rapidSymbols`.
+strips are the vertical strips, and the vertical strip symbols `TauCeti.moderateSymbols` and
+`TauCeti.rapidSymbols` are defined in `TauCeti.Analysis.Complex.VerticalStrip.Symbol` as the spaces
+of this file for `Θ = {(⊤, {0})}`.
 
 The seminorm `p_{V,Y,M,r}` is the weighted sup seminorm `TauCeti.eWeightedSupSeminorm` over the
 strip `TauCeti.shiftedStrip V Y M`, whose extended-seminorm, monotonicity and submultiplicativity
@@ -58,9 +62,8 @@ algebraic closure properties of the symbol spaces below are applications of it.
 * `TauCeti.shiftedModerateSymbols_anti`, `TauCeti.shiftedRapidSymbols_anti`: enlarging `Θ` shrinks
   both spaces; `TauCeti.shiftedModerateSymbols_union` and `TauCeti.shiftedRapidSymbols_union`
   compute them for a union.
-* `TauCeti.shiftedModerateSymbols_singleton_top_zero`,
-  `TauCeti.shiftedRapidSymbols_singleton_top_zero`: for the trivial involution these are the
-  vertical strip symbols.
+* `TauCeti.eWeightedSupSeminorm_shiftedStrip_top_singleton_zero`: for the trivial involution the
+  seminorms are the vertical strip seminorms.
 * `TauCeti.shiftedRapidSymbols_le_shiftedModerateSymbols`, `TauCeti.mul_mem_shiftedRapidSymbols`:
   rapid symbols are moderate, and the product of a moderate and a rapid symbol is rapid.
 
@@ -184,23 +187,6 @@ theorem shiftedModerateSymbols_union :
       (shiftedModerateSymbols_anti Set.subset_union_right))
     fun _ hμ ↦ ⟨hμ.1.1, fun VY hVY ↦ hVY.elim (hμ.1.2 VY) (hμ.2.2 VY)⟩
 
-/-- For the trivial involution, whose pair is `(⊤, {0})`, the moderate symbols are the moderate
-symbols on vertical strips. -/
-@[simp]
-theorem shiftedModerateSymbols_singleton_top_zero :
-    shiftedModerateSymbols {((⊤ : Submodule ℝ (ι → ℝ)), ({0} : Set (ι → ℝ)))} =
-      moderateSymbols ι := by
-  ext μ
-  simp [mem_shiftedModerateSymbols_iff, mem_moderateSymbols_iff, eVerticalStripSeminorm_def]
-
-/-- If `Θ` contains the trivial pair `(⊤, {0})`, its moderate symbols are moderate symbols on
-vertical strips. -/
-theorem shiftedModerateSymbols_le_moderateSymbols (h : ((⊤ : Submodule ℝ (ι → ℝ)),
-    ({0} : Set (ι → ℝ))) ∈ Θ) :
-    shiftedModerateSymbols Θ ≤ moderateSymbols ι :=
-  shiftedModerateSymbols_singleton_top_zero (ι := ι) ▸
-    shiftedModerateSymbols_anti (Set.singleton_subset_iff.2 h)
-
 end TauCeti
 
 namespace MvPolynomial
@@ -213,7 +199,7 @@ variable {ι : Type*} [Fintype ι]
 theorem eval_mem_shiftedModerateSymbols (p : MvPolynomial ι ℂ)
     (Θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ))) :
     (fun z ↦ eval z p) ∈ shiftedModerateSymbols Θ :=
-  ⟨differentiable_of_mem_moderateSymbols p.eval_mem_moderateSymbols, fun _ _ _ ↦
+  ⟨differentiableOn_univ.mp (AnalyticOnNhd.eval_mvPolynomial p).differentiableOn, fun _ _ _ ↦
     ⟨_, ne_top_of_le_ne_top ENNReal.ofReal_ne_top (p.eWeightedSupSeminorm_eval_le _)⟩⟩
 
 end MvPolynomial
@@ -288,22 +274,6 @@ theorem shiftedRapidSymbols_union :
   le_antisymm (le_inf (shiftedRapidSymbols_anti Set.subset_union_left)
       (shiftedRapidSymbols_anti Set.subset_union_right))
     fun _ hμ ↦ ⟨hμ.1.1, fun VY hVY ↦ hVY.elim (hμ.1.2 VY) (hμ.2.2 VY)⟩
-
-/-- For the trivial involution, whose pair is `(⊤, {0})`, the rapid symbols are the rapid symbols
-on vertical strips. -/
-@[simp]
-theorem shiftedRapidSymbols_singleton_top_zero :
-    shiftedRapidSymbols {((⊤ : Submodule ℝ (ι → ℝ)), ({0} : Set (ι → ℝ)))} = rapidSymbols ι := by
-  ext μ
-  simp [mem_shiftedRapidSymbols_iff, mem_rapidSymbols_iff, eVerticalStripSeminorm_def]
-
-/-- If `Θ` contains the trivial pair `(⊤, {0})`, its rapid symbols are rapid symbols on vertical
-strips. -/
-theorem shiftedRapidSymbols_le_rapidSymbols (h : ((⊤ : Submodule ℝ (ι → ℝ)),
-    ({0} : Set (ι → ℝ))) ∈ Θ) :
-    shiftedRapidSymbols Θ ≤ rapidSymbols ι :=
-  shiftedRapidSymbols_singleton_top_zero (ι := ι) ▸
-    shiftedRapidSymbols_anti (Set.singleton_subset_iff.2 h)
 
 end TauCeti
 

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Basic.ENNReal.Real
 public import TauCeti.Analysis.Asymptotics.RapidDecay
+public import TauCeti.Analysis.MvPolynomial.L1Norm
 import Mathlib.Basic.ENNReal.Operations
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 
@@ -43,6 +45,8 @@ cases where `S` is such a strip.
 * `TauCeti.eWeightedSupSeminorm_add_le`, `TauCeti.eWeightedSupSeminorm_smul`,
   `TauCeti.eWeightedSupSeminorm_mul_le`: `p_{S,r}` is an extended seminorm, and is submultiplicative
   when the exponents add.
+* `MvPolynomial.eWeightedSupSeminorm_eval_le`: a polynomial `p` on `ι → ℂ` has seminorm at most
+  `‖p‖₁` with the exponent `-deg p`, on every set.
 -/
 
 public section
@@ -216,3 +220,18 @@ theorem eWeightedSupSeminorm_mul_le (S : Set E) (r s : ℝ) (μ ν : E → F) :
 end Ring
 
 end TauCeti
+
+namespace MvPolynomial
+
+open TauCeti
+
+variable {ι : Type*} [Fintype ι]
+
+/-- A polynomial `p` has weighted sup seminorm at most `‖p‖₁` with the exponent `-deg p`, on
+every set, in particular on every vertical strip: `‖p z‖ ≤ ‖p‖₁ (1 + ‖z‖) ^ deg p` everywhere. -/
+theorem eWeightedSupSeminorm_eval_le (p : MvPolynomial ι ℂ) (S : Set (ι → ℂ)) :
+    eWeightedSupSeminorm S (-p.totalDegree) (fun z ↦ eval z p) ≤ ENNReal.ofReal p.l1Norm :=
+  (eWeightedSupSeminorm_neg_natCast_le_ofReal_iff p.l1Norm_nonneg).2 fun z _ ↦
+    p.norm_eval_le_l1Norm_mul_one_add_norm_pow z
+
+end MvPolynomial
