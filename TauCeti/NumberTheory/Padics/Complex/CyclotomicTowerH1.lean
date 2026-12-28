@@ -82,8 +82,8 @@ private theorem exists_fixedPoints_sum_smul_eq_one (U : OpenNormalSubgroup 𝓗)
     induction q using QuotientGroup.induction_on with
     | H σ =>
       rw [coe_quotient_smul_fixedPoints_addSubgroup,
-        InfiniteGalois.coe_quotientOpenNormalSubgroupEquiv_apply]
-      rfl
+        InfiniteGalois.coe_quotientOpenNormalSubgroupEquiv_apply, coe_smul_fixedPoints_addSubgroup,
+        AlgEquiv.smul_def]
   refine ⟨α, ?_, fun q ↦ ?_⟩
   · have hU : F.fixingSubgroup = U.toSubgroup :=
       fixingSubgroup_fixedField_of_isOpen U.toOpenSubgroup.isOpen
@@ -101,13 +101,6 @@ private theorem exists_fixedPoints_sum_smul_eq_one (U : OpenNormalSubgroup 𝓗)
         ← AlgEquiv.restrictScalars_apply ℚ_[p], AlgEquiv.norm_apply]
       exact hy.le
 
-/-- The inclusion of `Ω = PadicAlgCl p` into its completion `ℂ_p`, as a map of `H`-modules. -/
-private noncomputable def coeHom : Ω →+[𝓗] ℂ_[p] where
-  toFun x := x
-  map_smul' σ x := (UniformSpace.Completion.algEquiv_smul_coe σ x).symm
-  map_zero' := UniformSpace.Completion.coe_zero
-  map_add' := UniformSpace.Completion.coe_add
-
 /-- **Tate's bounded primitives.** Let `H = Gal(Ω / ℚ_p(μ_{p^∞}))` with
 `Ω = PadicAlgCl p`. Every continuous `1`-cocycle `f : H → ℂ_p` bounded by `R` is a coboundary
 `f = d b`, `f(g) = g(b) - b`, with `‖b‖ ≤ c R`, for any prescribed `c > 1`. -/
@@ -115,14 +108,14 @@ theorem exists_d0_eq_and_norm_le_of_cyclotomicTower {f : 𝓗 → ℂ_[p]} (hf :
     {R : ℝ} (hR : ∀ g, ‖f g‖ ≤ R) {c : ℝ} (hc : 1 < c) :
     ∃ b : ℂ_[p], d0 𝓗 ℂ_[p] b = f ∧ ‖b‖ ≤ c * R :=
   exists_d0_eq_and_norm_le_of_bounded_trace_one
-    (fun U ↦ exists_fixedPoints_sum_smul_eq_one U hc) coeHom
-    UniformSpace.Completion.denseRange_coe (fun x ↦ UniformSpace.Completion.norm_coe x) hf hR
+    (fun U ↦ exists_fixedPoints_sum_smul_eq_one U hc) (_root_.PadicComplex.coeHom K∞)
+    (_root_.PadicComplex.denseRange_coeHom K∞) (_root_.PadicComplex.norm_coeHom K∞) hf hR
 
 /-- **Tate's theorem.** The first continuous cohomology of
 `H = Gal(Ω / ℚ_p(μ_{p^∞}))`, `Ω = PadicAlgCl p`, with coefficients in `ℂ_p` vanishes. -/
 theorem subsingleton_H1_cyclotomicTower : Subsingleton (H1 𝓗 ℂ_[p]) :=
   subsingleton_H1_of_bounded_trace_one
-    (fun U ↦ exists_fixedPoints_sum_smul_eq_one U one_lt_two) coeHom
-    UniformSpace.Completion.denseRange_coe fun x ↦ UniformSpace.Completion.norm_coe x
+    (fun U ↦ exists_fixedPoints_sum_smul_eq_one U one_lt_two) (_root_.PadicComplex.coeHom K∞)
+    (_root_.PadicComplex.denseRange_coeHom K∞) (_root_.PadicComplex.norm_coeHom K∞)
 
 end TauCeti.PadicComplex

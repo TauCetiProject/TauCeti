@@ -21,19 +21,14 @@ import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 An intermediate field `L` between `ℚ_[p]` and its algebraic closure `PadicAlgCl p` carries two
 norms: the restriction of the spectral norm of `PadicAlgCl p`, and the norm
 `algebraicExtensionNormedField ℚ_[p] L` that `L` has as an algebraic extension of `ℚ_[p]`. Both
-extend the norm of `ℚ_[p]`, so uniqueness of such extensions makes them equal. Consequently a
-valuative relation on `L` extending that of `ℚ_[p]` is the order of the norm of `PadicAlgCl p`, and
-on a finite `L`, viewed as a nonarchimedean local field, norm bounds are valuation bounds.
+extend the norm of `ℚ_[p]`, so uniqueness of such extensions makes them equal. Consequently, on a
+finite `L` viewed as a nonarchimedean local field, norm bounds are valuation bounds.
 
 The intermediate fields finite over `ℚ_[p]` are countably many.
 
 ## Main results
 
 * `IntermediateField.norm_coe_padicAlgCl`: the two norms on an intermediate field agree.
-* `IntermediateField.vle_iff_norm_coe_padicAlgCl_le`: a valuative relation extending that of
-  `ℚ_[p]` is the order of the norm of `PadicAlgCl p`.
-* `IntermediateField.valuativeExtension_of_isScalarTower_padicAlgCl`: an algebra map between
-  intermediate fields compatible with their inclusions is a valuative extension.
 * `IntermediateField.norm_coe_padicAlgCl_le_rpow_iff`: on a finite intermediate field with
   absolute ramification index `e`, `‖x‖ ≤ p ^ (-r / e)` exactly when `r ≤ v(x)`.
 * `TauCeti.PadicAlgCl.countable_setOf_finiteDimensional`: `PadicAlgCl p` has countably many
@@ -65,25 +60,6 @@ section Valuation
 open ValuativeRel
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- On an intermediate field of `PadicAlgCl p`, a valuative relation extending that of `ℚ_[p]`
-is the order of the norm of `PadicAlgCl p`. -/
-theorem vle_iff_norm_coe_padicAlgCl_le (F : IntermediateField ℚ_[p] (PadicAlgCl p))
-    [ValuativeRel F] [ValuativeExtension ℚ_[p] F] (a b : F) :
-    a ≤ᵥ b ↔ ‖(a : PadicAlgCl p)‖ ≤ ‖(b : PadicAlgCl p)‖ := by
-  rw [TauCeti.vle_iff_algebraicExtensionNormedField_norm_le ℚ_[p] a b, norm_coe_padicAlgCl,
-    norm_coe_padicAlgCl]
-
-/-- An algebra map between intermediate fields of `PadicAlgCl p` compatible with their
-inclusions is a valuative extension, for any valuative relations extending that of `ℚ_[p]`. -/
-theorem valuativeExtension_of_isScalarTower_padicAlgCl
-    (F F' : IntermediateField ℚ_[p] (PadicAlgCl p)) [ValuativeRel F] [ValuativeExtension ℚ_[p] F]
-    [ValuativeRel F'] [ValuativeExtension ℚ_[p] F'] [Algebra F F']
-    [IsScalarTower F F' (PadicAlgCl p)] : ValuativeExtension F F' where
-  vle_iff_vle {a b} := by
-    rw [vle_iff_norm_coe_padicAlgCl_le, vle_iff_norm_coe_padicAlgCl_le, ← algebraMap_apply,
-      ← algebraMap_apply, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
-      algebraMap_apply, algebraMap_apply]
 
 /-- **Norm bounds are valuation bounds.** On a finite intermediate field `F` of `PadicAlgCl p`,
 viewed as a nonarchimedean local field with absolute ramification index `e`, the norm of
