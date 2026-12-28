@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
-public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.KostantPartition.Multiplicity
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
@@ -36,6 +35,7 @@ conjugates of `λ` are `1`.
 * `RootPairing.sum_weylSign_mul_kostantPartition`: the Kostant partition function satisfies the
   condition on `p` in that criterion.
 * `RootPairing.exists_rootLE_smul_of_coeff_weylCharacter_ne_zero`,
+  `RootPairing.exists_smul_mem_dominantChamber_and_rootLE_smul_of_coeff_weylCharacter_ne_zero`,
   `RootPairing.rootLE_of_coeff_weylCharacter_ne_zero`: the bounds on the weights of `χ(λ)`.
 * `RootPairing.coeff_weylCharacter_smul_self`: for dominant `λ`, the coefficient of `χ(λ)` at `w λ`
   is `1`.
@@ -82,15 +82,6 @@ section Weights
 
 omit [Fintype P.weylGroup]
 
-omit [P.IsReduced] in
-/-- The translate `w ⬝ x` for the dot action lies below `w x`, since `w x - w ⬝ x` is a sum of
-positive roots. -/
-theorem rootLE_latticeDotAction_smul (w : P.weylGroup) (x : M) :
-    P.rootLE b (latticeDotAction P b w x) (w • x) := by
-  rw [rootLE_iff_sub_mem_posRootCone, latticeDotAction_def, sub_sub_cancel]
-  refine sum_mem fun i hi ↦ root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b i).mpr ?_)
-  exact ((mem_inversions P b _ i).mp ((mem_inversionsFinset P b _ i).mp hi)).1
-
 variable {P b} {lam mu : M}
 
 /-- **Every weight of the Weyl character `χ(λ)` lies below a Weyl conjugate of `λ`**, in the order
@@ -106,22 +97,28 @@ theorem exists_rootLE_smul_of_coeff_weylCharacter_ne_zero
   exact mem_posRootCone_of_kostantPartition_ne_zero P b
     (Nat.cast_ne_zero.mp (right_ne_zero_of_mul hw))
 
-/-- A dominant weight of a root datum lies above its Weyl conjugates, in the order by sums of simple
-roots. -/
-private theorem rootLE_smul_of_mem_dominantChamber (hlam : lam ∈ dominantChamber P b)
-    (w : P.weylGroup) : P.rootLE b (w • lam) lam :=
-  rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hlam
-    (P.flip.mem_coweightLattice.mpr fun _ ↦ ⟨_, rfl⟩) w
+/-- **Every weight `μ` of the Weyl character `χ(λ)` has a dominant Weyl conjugate, which lies below
+a Weyl conjugate of `λ`**, in the order by sums of simple roots. Here `λ` is any weight, dominant or
+not. -/
+theorem exists_smul_mem_dominantChamber_and_rootLE_smul_of_coeff_weylCharacter_ne_zero
+    (h : (weylCharacter P b lam).coeff mu ≠ 0) :
+    ∃ v w : P.weylGroup, v • mu ∈ dominantChamber P b ∧ P.rootLE b (v • mu) (w • lam) := by
+  have := P.finite_weylGroup_of_base b
+  obtain ⟨v, hv⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b mu
+  rw [← (isWeylInvariant_weylCharacter P b lam).coeff_smul v] at h
+  obtain ⟨w, hw⟩ := exists_rootLE_smul_of_coeff_weylCharacter_ne_zero h
+  exact ⟨v, w, hv, hw⟩
 
 /-- **Every weight of the Weyl character `χ(λ)` of a dominant weight lies below `λ`**, in the order
 by sums of simple roots. -/
 theorem rootLE_of_coeff_weylCharacter_ne_zero (hlam : lam ∈ dominantChamber P b)
     (h : (weylCharacter P b lam).coeff mu ≠ 0) : P.rootLE b mu lam := by
   obtain ⟨w, hw⟩ := exists_rootLE_smul_of_coeff_weylCharacter_ne_zero h
-  exact P.rootLE_trans b hw (rootLE_smul_of_mem_dominantChamber hlam w)
+  exact P.rootLE_trans b hw (rootLE_weylGroup_smul_of_mem_dominantChamber b hlam w)
 
 /-- **The highest weight `λ` has multiplicity `1` in the Weyl character `χ(λ)`**, for dominant
 `λ`. -/
+@[simp]
 theorem coeff_weylCharacter_self (hlam : lam ∈ dominantChamber P b) :
     (weylCharacter P b lam).coeff lam = 1 := by
   have := P.finite_weylGroup_of_base b
@@ -134,10 +131,11 @@ theorem coeff_weylCharacter_self (hlam : lam ∈ dominantChamber P b) :
       (Nat.cast_ne_zero.mp (right_ne_zero_of_mul h))
     rw [← latticeDotAction_def, ← rootLE_iff_sub_mem_posRootCone] at h1
     have h2 := P.rootLE_antisymm b h1 (P.rootLE_trans b (P.rootLE_latticeDotAction_smul b w lam)
-      (rootLE_smul_of_mem_dominantChamber hlam w))
+      (rootLE_weylGroup_smul_of_mem_dominantChamber b hlam w))
     exact hw (P.eq_one_of_latticeDotAction_mem_dominantChamber b hlam (h2 ▸ hlam))
 
 /-- **The Weyl conjugates of a dominant weight `λ` have multiplicity `1` in `χ(λ)`.** -/
+@[simp]
 theorem coeff_weylCharacter_smul_self (hlam : lam ∈ dominantChamber P b) (w : P.weylGroup) :
     (weylCharacter P b lam).coeff (w • lam) = 1 := by
   rw [(isWeylInvariant_weylCharacter P b lam).coeff_smul, coeff_weylCharacter_self hlam]
