@@ -48,8 +48,8 @@ on:
         type: boolean
         default: false
 
-# The default GITHUB_TOKEN is used only to check out the trusted base script; every
-# write goes through the scoped App token below.
+# The default GITHUB_TOKEN reads the trusted base and compares main commits.
+# All PR writes go through the scoped App token below.
 permissions:
   contents: read
 
@@ -92,9 +92,21 @@ jobs:
         with:
           tools-repository: TauCetiProject/TauCetiTools
           project-directory: .
+      # Only an ordering hint. Validate every selected head and merge tree from scratch.
+      - name: Restore dependency hints
+        uses: actions/cache@v4
+        continue-on-error: true
+        if: github.ref == 'refs/heads/main' && !inputs.dry-run
+        with:
+          path: ${{ runner.temp }}/import-index.json
+          key: import-index-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: import-index-v1-
       - name: Label conflicting PRs
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
+          STALE_IMPORT_INDEX: ${{ runner.temp }}/import-index.json
+          STALE_IMPORT_READ_TOKEN: ${{ github.token }}
+          STALE_IMPORT_REPAIR_AUTHORS: ${{ vars.STALE_IMPORT_REPAIR_AUTHORS }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
         run: python3 scripts/pr_status/conflicts.py sweep $DRY_RUN
