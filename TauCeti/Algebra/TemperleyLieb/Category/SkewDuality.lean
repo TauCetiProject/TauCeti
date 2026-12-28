@@ -29,6 +29,8 @@ but the composites of their triangle identities are `-1` times the identity.
 
 * `TauCeti.TLCat.parityTwistExactPairing`: the self-duality of each object of the twist.
 * `TauCeti.TLCat.parityTwistRigidCategory`: the twist is rigid.
+* `TauCeti.TLCat.parityTwist_evaluation_rightDual`, `TauCeti.TLCat.parityTwist_evaluation_leftDual`:
+  the evaluations of the rigid structure.
 * `TauCeti.TLCat.parityTwist_coevaluation_comp_evaluation_one`: the circle is `-δ`.
 * `TauCeti.TLCat.parityTwist_cup_whiskerRight_comp_whiskerLeft_cap`,
   `TauCeti.TLCat.parityTwist_whiskerLeft_cup_comp_cap_whiskerRight`: the sign in the triangle
@@ -155,5 +157,34 @@ theorem parityTwist_rightDual (X : (parityTwist R δ).Twisted) : Xᘁ = X := (rf
 @[simp]
 theorem parityTwist_leftDual (X : (parityTwist R δ).Twisted) :
     (ᘁX : (parityTwist R δ).Twisted) = X := (rfl)
+
+/-- The coevaluation of an object of the twist and its right dual is that of `TLCat R δ`. -/
+@[simp]
+theorem parityTwist_coevaluation_rightDual (T : (parityTwist R δ).Twisted) :
+    η_ T Tᘁ = η_ ((parityTwist R δ).ofTwisted.obj T) ((parityTwist R δ).ofTwisted.obj T) :=
+  parityTwist_coevaluation T
+
+/-- The evaluation of an object of the twist and its right dual is `(-1) ^ n` times that of
+`TLCat R δ`, for the object `of n`. -/
+@[simp]
+theorem parityTwist_evaluation_rightDual (T : (parityTwist R δ).Twisted) :
+    ε_ T Tᘁ = ((-1) ^ ((parityTwist R δ).ofTwisted.obj T).as : R) •
+      ε_ ((parityTwist R δ).ofTwisted.obj T) ((parityTwist R δ).ofTwisted.obj T) :=
+  parityTwist_evaluation T
+
+/-- The coevaluation of the left dual of an object of the twist and the object is that of
+`TLCat R δ`. -/
+@[simp]
+theorem parityTwist_coevaluation_leftDual (T : (parityTwist R δ).Twisted) :
+    η_ (ᘁT) T = η_ ((parityTwist R δ).ofTwisted.obj T) ((parityTwist R δ).ofTwisted.obj T) :=
+  parityTwist_coevaluation T
+
+/-- The evaluation of the left dual of an object of the twist and the object is `(-1) ^ n`
+times that of `TLCat R δ`, for the object `of n`. -/
+@[simp]
+theorem parityTwist_evaluation_leftDual (T : (parityTwist R δ).Twisted) :
+    ε_ (ᘁT) T = ((-1) ^ ((parityTwist R δ).ofTwisted.obj T).as : R) •
+      ε_ ((parityTwist R δ).ofTwisted.obj T) ((parityTwist R δ).ofTwisted.obj T) :=
+  parityTwist_evaluation T
 
 end TauCeti.TLCat

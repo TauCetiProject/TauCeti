@@ -7,9 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Monoidal.InvolutionTwist
+import Mathlib.CategoryTheory.Bicategory.SingleObj
 import Mathlib.Tactic.Module
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Triangle
 import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
-import TauCeti.CategoryTheory.Monoidal.Rigid.Triangle
 
 /-!
 # Duals in a monoidal category with twisted associator
@@ -20,8 +22,8 @@ since the associator occurs in the triangle identities. If the triangle identity
 the twisted category for `η` and some `ε' : Y ⊗ X ⟶ 𝟙`, then so does the one on `Y`, and `η` and
 `ε'` are an exact pairing of the twisted category
 (`TauCeti.AssociatorTwist.exactPairingOfEvaluation`), by
-`Quiver.Hom.coevaluation_comp_whiskerLeft_triangle`. This file corrects the evaluation in two
-cases, for a linear category `C`.
+`CategoryTheory.Bicategory.right_triangle_of_left_triangle_of_injective_unit`. This file corrects
+the evaluation in two cases, for a linear category `C`.
 
 * The twist is multiplication by a unit `u` on `X ⊗ Y ⊗ X`. Then `η` and `u⁻¹ • ε` are an exact
   pairing of the twisted category (`TauCeti.AssociatorTwist.exactPairingOfSmul`).
@@ -39,6 +41,9 @@ cases, for a linear category `C`.
   `TauCeti.AssociatorTwist.ofInvolutionHasLeftDual`: the duals of one object in that twist.
 * `TauCeti.AssociatorTwist.ofInvolutionRigidCategory`: the twist of a rigid category by an
   involution is rigid.
+* `TauCeti.AssociatorTwist.ofInvolutionRightRigidCategory_evaluation`,
+  `TauCeti.AssociatorTwist.ofInvolutionLeftRigidCategory_evaluation`: the evaluations of the rigid
+  structure.
 
 ## References
 
@@ -66,17 +71,14 @@ variable (w : AssociatorTwist C) (X Y : C) [ExactPairing X Y] (ε' : Y ⊗ X ⟶
 include h in
 private theorem evaluation_triangle :
     Y ◁ η_ X Y ≫ ((w.app Y X Y).inv ≫ (α_ Y X Y).inv) ≫ ε' ▷ Y = (ρ_ Y).hom ≫ (λ_ Y).inv := by
-  have e : (ρ_ Y).inv ≫ Y ◁ η_ X Y ≫ ((w.app Y X Y).inv ≫ (α_ Y X Y).inv) ≫ ε' ▷ Y ≫
-      (λ_ Y).hom = 𝟙 Y := by
-    -- The data of the twisted category are those of `C`, with the associator of `associator_hom`.
-    have t := Quiver.Hom.coevaluation_comp_whiskerLeft_triangle (C := w.Twisted)
-      (X := w.toTwisted.obj X) (Y := w.toTwisted.obj Y) (by exact η_ X Y) (by exact ε')
-      (by exact h)
-    refine ExactPairing.rightDualHom_ext (X := X) ?_
-    rw [MonoidalCategory.whiskerLeft_id, Category.comp_id]
-    exact t
-  rw [← cancel_epi (ρ_ Y).inv, ← cancel_mono (λ_ Y).hom]
-  simpa using e
+  -- The twisted category as a bicategory with one object. Its data are those of `C`, with the
+  -- associator of `associator_hom`.
+  let b := MonoidalSingleObj.star w.Twisted
+  have t := Bicategory.right_triangle_of_left_triangle_of_injective_unit (a := b) (b := b)
+    (f := w.toTwisted.obj X) (g := w.toTwisted.obj Y) (by exact η_ X Y) (by exact ε')
+    ((Bicategory.leftZigzag_eq _ _).trans (by exact h))
+    (fun _ _ e ↦ ExactPairing.rightDualHom_ext (C := C) (X := X) (Y := Y) e)
+  exact (Bicategory.rightZigzag_eq _ _).symm.trans t
 
 /-- **An exact pairing in the twisted category from a corrected evaluation.** Let `X` and `Y` be an
 exact pairing in `C` and `ε' : Y ⊗ X ⟶ 𝟙` a morphism that satisfies, with the coevaluation of `C`
@@ -236,7 +238,8 @@ theorem ofInvolutionExactPairing_evaluation_of_odd (hX : z.app X = -𝟙 X) :
 /-- An object with a right dual in `C` has one in the twist by a monoidal involution: the same
 object, with the pairing `ofInvolutionExactPairing`. This is not an instance: if `C` is right rigid,
 then `ofInvolutionRightRigidCategory` gives the same right dual. -/
-@[implicit_reducible]
+-- The body is exposed: the types of the lemmas on the pairing need the dual object.
+@[expose, implicit_reducible]
 def ofInvolutionHasRightDual (X : C) [HasRightDual X] :
     HasRightDual ((ofInvolution R z hz).toTwisted.obj X) where
   rightDual := (ofInvolution R z hz).toTwisted.obj Xᘁ
@@ -245,11 +248,20 @@ def ofInvolutionHasRightDual (X : C) [HasRightDual X] :
 /-- An object with a left dual in `C` has one in the twist by a monoidal involution: the same
 object, with the pairing `ofInvolutionExactPairing`. This is not an instance: if `C` is left rigid,
 then `ofInvolutionLeftRigidCategory` gives the same left dual. -/
-@[implicit_reducible]
+-- The body is exposed: the types of the lemmas on the pairing need the dual object.
+@[expose, implicit_reducible]
 def ofInvolutionHasLeftDual (X : C) [HasLeftDual X] :
     HasLeftDual ((ofInvolution R z hz).toTwisted.obj X) where
   leftDual := (ofInvolution R z hz).toTwisted.obj (ᘁX)
   exact := ofInvolutionExactPairing R hz (ᘁX) X
+
+/-- The pairing of `ofInvolutionHasRightDual` is `ofInvolutionExactPairing`. -/
+theorem ofInvolutionHasRightDual_exact (X : C) [HasRightDual X] :
+    (ofInvolutionHasRightDual R hz X).exact = ofInvolutionExactPairing R hz X Xᘁ := (rfl)
+
+/-- The pairing of `ofInvolutionHasLeftDual` is `ofInvolutionExactPairing`. -/
+theorem ofInvolutionHasLeftDual_exact (X : C) [HasLeftDual X] :
+    (ofInvolutionHasLeftDual R hz X).exact = ofInvolutionExactPairing R hz (ᘁX) X := (rfl)
 
 /-- The right dual of one object in the twist is that in `C`. -/
 @[simp]
@@ -284,6 +296,40 @@ theorem ofInvolutionRightRigidCategory_rightDual [RightRigidCategory C]
 theorem ofInvolutionLeftRigidCategory_leftDual [LeftRigidCategory C]
     (T : (ofInvolution R z hz).Twisted) :
     (ᘁT) = (ofInvolution R z hz).toTwisted.obj (ᘁ((ofInvolution R z hz).ofTwisted.obj T)) := (rfl)
+
+/-- The coevaluation of an object and its right dual in the twist is that of the category. -/
+@[simp]
+theorem ofInvolutionRightRigidCategory_coevaluation [RightRigidCategory C]
+    (T : (ofInvolution R z hz).Twisted) :
+    η_ T Tᘁ = η_ ((ofInvolution R z hz).ofTwisted.obj T)
+      ((ofInvolution R z hz).ofTwisted.obj T)ᘁ := (rfl)
+
+/-- The evaluation of an object and its right dual in the twist is that of the category, multiplied
+by `-1` on the tensor product of the odd parts. -/
+@[simp]
+theorem ofInvolutionRightRigidCategory_evaluation [RightRigidCategory C]
+    (T : (ofInvolution R z hz).Twisted) :
+    ε_ T Tᘁ = NatTrans.oddScale z (-1 : R) ((ofInvolution R z hz).ofTwisted.obj T)ᘁ
+      ((ofInvolution R z hz).ofTwisted.obj T) ≫
+        ε_ ((ofInvolution R z hz).ofTwisted.obj T) ((ofInvolution R z hz).ofTwisted.obj T)ᘁ := (rfl)
+
+/-- The coevaluation of the left dual of an object and the object in the twist is that of the
+category. -/
+@[simp]
+theorem ofInvolutionLeftRigidCategory_coevaluation [LeftRigidCategory C]
+    (T : (ofInvolution R z hz).Twisted) :
+    η_ (ᘁT) T = η_ (ᘁ((ofInvolution R z hz).ofTwisted.obj T))
+      ((ofInvolution R z hz).ofTwisted.obj T) := (rfl)
+
+/-- The evaluation of the left dual of an object and the object in the twist is that of the
+category, multiplied by `-1` on the tensor product of the odd parts. -/
+@[simp]
+theorem ofInvolutionLeftRigidCategory_evaluation [LeftRigidCategory C]
+    (T : (ofInvolution R z hz).Twisted) :
+    ε_ (ᘁT) T = NatTrans.oddScale z (-1 : R) ((ofInvolution R z hz).ofTwisted.obj T)
+      (ᘁ((ofInvolution R z hz).ofTwisted.obj T)) ≫
+        ε_ (ᘁ((ofInvolution R z hz).ofTwisted.obj T)) ((ofInvolution R z hz).ofTwisted.obj T) :=
+  (rfl)
 
 /-- **The twist of a rigid category by a monoidal involution is rigid.** -/
 instance ofInvolutionRigidCategory [RigidCategory C] :
