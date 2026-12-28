@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
+public import TauCeti.Analysis.Normed.Lp.Finsupp
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.EMetricSpace.Paracompact
 import Mathlib.Topology.Homotopy.Affine
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PartitionOfUnity
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
-import TauCeti.Analysis.Normed.Lp.Finsupp
 import TauCeti.Analysis.Normed.Lp.Infty
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.PartitionOfUnity.Shrink
@@ -42,6 +42,8 @@ retract of a polyhedron.
 
 ## Main results
 
+* `AbstractSimplicialComplex.continuous_toLp_val`: the barycentric coordinates define a continuous
+  map from the realization to `ℓᵖ`.
 * `AbstractSimplicialComplex.exists_isOpen_homotopic_id`: every polyhedron is dominated by
   an open subset of a real normed space.
 * `IsOpen.exists_realization_homotopic_id`: every open subset of a real normed space is dominated by
@@ -68,6 +70,16 @@ namespace TauCeti
 /-! ### Polyhedra -/
 
 variable {ι : Type u}
+
+/-- The barycentric coordinates define a continuous map from the realization, with the weak
+topology, to `ℓᵖ` on the vertices, for every `1 ≤ p ≤ ∞`. -/
+theorem _root_.AbstractSimplicialComplex.continuous_toLp_val {ι : Type*}
+    (K : AbstractSimplicialComplex ι) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Continuous fun x : Realization K ↦ Finsupp.toLp p x.val := by
+  classical
+  refine (K.continuous_linearExtension fun v ↦ lp.single p v (1 : ℝ)).congr fun x ↦ ?_
+  rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.toLp_eq_sum_single]
+  simp only [Finsupp.sum, ← lp.single_smul, smul_eq_mul, mul_one]
 
 /-- The nonzero bounded functions whose coordinates outside some face of `K` stay below half of the
 norm by a fixed positive amount: an open neighbourhood of the points of `|K|`. -/
