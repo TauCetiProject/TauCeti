@@ -28,8 +28,6 @@ independent labelled tree of the same size is an involution.
 
 ## Main definitions
 
-* `TauCeti.LabelledTree.positive n i`: the labelled trees with `n` edges whose labels are positive
-  when `i` is added to them.
 * `TauCeti.LabelledTree.positiveLaw n i`: the uniform law on `positive n i`.
 
 ## Main statements
@@ -56,42 +54,13 @@ namespace TauCeti.LabelledTree
 
 variable {n m i : ℕ} {u : List ℕ}
 
-/-! ### Labelled trees with positive labels -/
-
-/-- The labelled trees with `n` edges all of whose labels become positive when `i` is added to
-them. -/
-def positive (n i : ℕ) : Set (LabelledTree n) :=
-  {x | ∀ v ∈ x.val.1.vertices, 0 < (i : ℤ) + x.val.2 v}
-
-@[simp] theorem mem_positive_iff {x : LabelledTree n} :
-    x ∈ positive n i ↔ ∀ v ∈ x.val.1.vertices, 0 < (i : ℤ) + x.val.2 v :=
-  Iff.rfl
-
-/-- The number of labelled trees with positive labels is `positiveLabelCount i n`. -/
-@[simp] theorem ncard_positive (n i : ℕ) : (positive n i).ncard = positiveLabelCount i n := by
-  rw [positiveLabelCount_def, ← Nat.card_coe_set_eq]
-  rfl
-
-/-- There is a labelled tree with positive labels exactly when the label of the root is positive:
-then all labels may be equal. -/
-@[simp] theorem positive_nonempty_iff : (positive n i).Nonempty ↔ 0 < i := by
-  refine ⟨fun ⟨x, hx⟩ ↦ by simpa [x.property.2.apply_nil] using hx [] (by simp), fun hi ↦ ?_⟩
-  have : 0 < positiveLabelCount (n + 1) n := by
-    rw [positiveLabelCount_eq_of_lt n.lt_succ_self]
-    have := succ_mul_catalan_eq_centralBinom n
-    have := n.centralBinom_pos
-    exact Nat.mul_pos (by positivity) (Nat.pos_of_ne_zero fun h ↦ by simp_all)
-  rw [← ncard_positive, Set.ncard_pos] at this
-  obtain ⟨x, -⟩ := this
-  -- The anonymous constructor unfolds the `@[expose]` definition `LabelledTree` to its subtype, as
-  -- recorded by `labelledTree_def`.
-  exact ⟨⟨(x.val.1, 0), x.property.1, (isLabelling_def _ _).2 (by simp)⟩,
-    fun v _ ↦ by simpa using hi⟩
+/-! ### Fringe subtrees of trees with positive labels -/
 
 /-- The fringe subtree of a tree with positive labels has positive labels, when started at the label
 of its root. -/
 theorem HasFringe.mem_positive {x : LabelledTree n} {y : LabelledTree m} (h : x.HasFringe u y)
     (hx : x ∈ positive n i) {b : ℕ} (hb : (i : ℤ) + x.val.2 u = b) : y ∈ positive m b := by
+  rw [mem_positive_iff] at hx ⊢
   intro v hv
   have := hx _ (h.append_mem_vertices_iff.2 hv)
   rw [h.apply_append hv] at this
@@ -102,6 +71,7 @@ the fringe subtree, keeps the labels positive. -/
 theorem graft_mem_positive {x : LabelledTree n} {y : LabelledTree m}
     {h : ∃ z : LabelledTree m, x.HasFringe u z} (hx : x ∈ positive n i) {b : ℕ}
     (hb : (i : ℤ) + x.val.2 u = b) (hy : y ∈ positive m b) : x.graft u y h ∈ positive n i := by
+  rw [mem_positive_iff] at hx hy ⊢
   intro v hv
   have hgr := hasFringe_graft (h := h) (y := y)
   have hag := agreeOff_graft (h := h) (y := y)
@@ -145,6 +115,12 @@ theorem positiveLaw_real_apply (n i : ℕ) (A : Set (LabelledTree n)) :
 @[simp] theorem positiveLaw_zero_right (n : ℕ) : positiveLaw n 0 = 0 := by
   rw [positiveLaw_def, uniformOn_eq_zero]
   exact .inr (Set.not_nonempty_iff_eq_empty.1 (by simp))
+
+/-- Every law `positiveLaw n i` is either the zero measure or a probability measure. -/
+instance isZeroOrProbabilityMeasure_positiveLaw (n i : ℕ) :
+    IsZeroOrProbabilityMeasure (positiveLaw n i) := by
+  rw [positiveLaw_def]
+  infer_instance
 
 /-- For a positive label of the root, `positiveLaw n i` is a probability measure. -/
 theorem isProbabilityMeasure_positiveLaw (n : ℕ) (hi : 0 < i) :

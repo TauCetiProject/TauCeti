@@ -91,20 +91,25 @@ theorem mem_vertices (h : IsFirstHit i b x u) : u ∈ x.val.1.vertices := h.1
 /-- The label of a first hit of `b` is `b`. -/
 theorem add_apply_eq (h : IsFirstHit i b x u) : (i : ℤ) + x.val.2 u = b := h.2.1
 
+/-- The labels of the strict ancestors of a first hit of `b` are below `b`. -/
+theorem add_apply_lt (h : IsFirstHit i b x u) (hv : v <+: u) (hne : v ≠ u) :
+    (i : ℤ) + x.val.2 v < b :=
+  h.2.2 v hv hne
+
 /-- A first hit does not strictly extend a first hit. -/
 theorem eq_of_prefix (hu : IsFirstHit i b x u) (hv : IsFirstHit i b x v) (h : u <+: v) :
     u = v := by
   by_contra hne
-  exact (hv.2.2 u h hne).ne hu.2.1
+  exact (hv.add_apply_lt h hne).ne hu.add_apply_eq
 
 /-- If two trees agree off the strict descendants of `u`, and `u` is a first hit in one of them,
 then it is a first hit in the other. -/
 theorem of_agreeOff (h : IsFirstHit i b x u) (hx : AgreeOff {u} x x') : IsFirstHit i b x' u := by
   rw [agreeOff_def] at hx
   have hu := hx u (by simp)
-  refine ⟨hu.1.1 h.1, hu.2 ▸ h.2.1, fun v hv hne ↦ ?_⟩
+  refine ⟨hu.1.1 h.mem_vertices, hu.2 ▸ h.add_apply_eq, fun v hv hne ↦ ?_⟩
   rw [← (hx v (by simpa using fun h' ↦ hv.eq_of_length_le h'.length_le)).2]
-  exact h.2.2 v hv hne
+  exact h.add_apply_lt hv hne
 
 end IsFirstHit
 
@@ -176,14 +181,15 @@ theorem firstHits_eq_of_agreeOff (h : AgreeOff (firstHits i b x : Set (List ℕ)
   · have hoff : ∀ u, IsFirstHit i b x u → u <+: v → v = u := by
       intro u hu huv
       by_contra hne
-      have := hv.2.2 u huv (Ne.symm hne)
+      have := hv.add_apply_lt huv (Ne.symm hne)
       rw [← (hanc (hself hu) (List.prefix_refl u)).2, hu.add_apply_eq] at this
       exact this.false
     have hvv := hanc hoff (List.prefix_refl v)
-    exact ⟨hvv.1.2 hv.1, hvv.2 ▸ hv.2.1, fun w hw hne ↦ (hanc hoff hw).2 ▸ hv.2.2 w hw hne⟩
+    exact ⟨hvv.1.2 hv.mem_vertices, hvv.2 ▸ hv.add_apply_eq, fun w hw hne ↦
+      (hanc hoff hw).2 ▸ hv.add_apply_lt hw hne⟩
   · have hvv := hanc (hself hv) (List.prefix_refl v)
-    exact ⟨hvv.1.1 hv.1, hvv.2 ▸ hv.2.1, fun w hw hne ↦
-      (hanc (hself hv) hw).2 ▸ hv.2.2 w hw hne⟩
+    exact ⟨hvv.1.1 hv.mem_vertices, hvv.2 ▸ hv.add_apply_eq, fun w hw hne ↦
+      (hanc (hself hv) hw).2 ▸ hv.add_apply_lt hw hne⟩
 
 /-- **The fringe subtree at a first hit.** Take a uniform labelled tree with `n` edges started at
 the label `i` and conditioned to have positive labels. Given that the address `u` is a first hit of

@@ -57,15 +57,6 @@ namespace LabelledTree
 
 variable {n m k : ℕ} {x x' x'' : LabelledTree n} {u v : List ℕ}
 
-/-- Two labelled trees with the same vertices and the same labels at the vertices are equal. -/
-theorem ext_of_vertices (hv : ∀ v, v ∈ x.val.1.vertices ↔ v ∈ x'.val.1.vertices)
-    (hl : ∀ v ∈ x.val.1.vertices, x.val.2 v = x'.val.2 v) : x = x' := by
-  refine Subtype.ext (Prod.ext (eq_of_forall_mem_vertices_iff hv) (funext fun v ↦ ?_))
-  by_cases h : v ∈ x.val.1.vertices
-  · exact hl v h
-  · rw [x.property.2.apply_eq_zero_of_notMem h,
-      x'.property.2.apply_eq_zero_of_notMem (mt (hv v).2 h)]
-
 /-! ### Fringe subtrees -/
 
 /-- The labelled tree `y` is the fringe subtree of `x` at `u`: the descendants of `u` in `x`,
@@ -285,10 +276,13 @@ variable {y : LabelledTree m} {h : ∃ z : LabelledTree m, x.HasFringe u z}
 /-- The underlying plane tree of a graft is the graft of the underlying plane trees. -/
 @[simp] theorem graft_val_fst : (x.graft u y h).val.1 = x.val.1.graft u y.val.1 := (rfl)
 
+/-- The label function of a graft is `graftLabel`. -/
+private theorem graft_val_snd : (x.graft u y h).val.2 = graftLabel x u y := rfl
+
 /-- After the replacement, the fringe subtree at `u` is `y`. -/
 theorem hasFringe_graft : (x.graft u y h).HasFringe u y := by
   refine ⟨fringe?_graft_self h.choose_spec.mem_vertices _, fun v hv ↦ ?_⟩
-  exact (graftLabel_append x u hv).trans (congrArg (· + _) (graftLabel_self x u y).symm)
+  rw [graft_val_snd, graftLabel_append x u hv, graftLabel_self]
 
 /-- The replacement of the fringe subtree at `u` changes nothing off the strict descendants of
 `u`. -/
@@ -297,9 +291,10 @@ theorem agreeOff_graft : AgreeOff {u} x (x.graft u y h) := by
   have hu := h.choose_spec.mem_vertices
   by_cases huv : u <+: v
   · obtain rfl : v = u := hv u rfl huv
-    exact ⟨iff_of_true hu hasFringe_graft.mem_vertices, (graftLabel_self x v y).symm⟩
-  · refine ⟨?_, (graftLabel_of_not_prefix x y huv).symm⟩
-    rw [graft_val_fst, mem_vertices_graft_iff hu, ite_eq_right huv]
+    exact ⟨iff_of_true hu hasFringe_graft.mem_vertices, by rw [graft_val_snd, graftLabel_self]⟩
+  · rw [graft_val_fst, graft_val_snd, mem_vertices_graft_iff hu, ite_eq_right huv,
+      graftLabel_of_not_prefix x y huv]
+    exact ⟨Iff.rfl, rfl⟩
 
 /-- The replacement of the fringe subtree at `u` by `y` is the only tree that agrees with `x` off
 the strict descendants of `u` and has the fringe subtree `y` at `u`. -/
