@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMType.Generalized.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.RingTheory.Algebraic.Denominator
 
 /-!
 # The positive imaginary cone of a CM type
@@ -62,7 +63,11 @@ cone. Thus every CM type of a CM number field is the type of some purely imagina
   field the cones are described through complex conjugation, and when there are finitely many
   complex embeddings they partition the nonzero elements with `conj a = -a`.
 * `TauCeti.GeneralizedCMType.positiveImaginaryCone_nonempty`: every cone of a CM number field is
-  nonempty.
+  nonempty, and `TauCeti.GeneralizedCMType.exists_ringOfIntegers_mem_positiveImaginaryCone`: it
+  contains an algebraic integer.
+* `TauCeti.CMType.exists_nat_im_add_mul_pos`: shifting any element by a sufficiently large natural
+  multiple of an element with positive imaginary parts under `Φ` makes all imaginary parts under
+  `Φ` positive.
 
 ## References
 
@@ -268,6 +273,40 @@ theorem positiveImaginaryCone_nonempty (Ψ : GeneralizedCMType K 1) :
   have hτΦ : τ ∈ Φ := mem_toCMType.2 hτ
   simpa [Φ.embedding_mk hτΦ] using hb (InfinitePlace.mk τ) (Set.mem_univ _)
 
+/-- **The positive imaginary cone of a CM number field contains an algebraic integer.** Clearing
+the denominator of any element of `Ψ.positiveImaginaryCone` produces `z ∈ 𝓞 K` lying in the cone. -/
+theorem exists_ringOfIntegers_mem_positiveImaginaryCone (Ψ : GeneralizedCMType K 1) :
+    ∃ z : 𝓞 K, (z : K) ∈ Ψ.positiveImaginaryCone := by
+  obtain ⟨w, hw⟩ := Ψ.positiveImaginaryCone_nonempty
+  let d : ℕ := Algebra.natDenominator w
+  have hd_pos : 0 < d := Nat.pos_of_ne_zero
+    (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat (.of_finite ℚ w))
+  refine ⟨⟨d • w, Algebra.isIntegral_natDenominator_smul w⟩, ?_⟩
+  simpa [nsmul_eq_mul, Algebra.smul_def] using
+    smul_mem_positiveImaginaryCone (q := (d : ℚ)) (Nat.cast_pos.mpr hd_pos) hw
+
 end NumberField
 
 end TauCeti.GeneralizedCMType
+
+namespace TauCeti.CMType
+
+/-- **Positive imaginary shift.** Given a CM type `Φ` on a ring `E` with finitely many complex
+embeddings, an element `x : E`, and `z : E` with `Im φ(z) > 0` for every `φ ∈ Φ`, some natural
+multiple `k * z` shifts `x` into `{y | ∀ φ ∈ Φ, 0 < Im φ(y)}`. -/
+theorem exists_nat_im_add_mul_pos {E : Type*} [CommRing E] [Finite (E →+* ℂ)]
+    (Φ : CMType E) (x z : E) (hz : ∀ φ : Φ, 0 < ((φ : E →+* ℂ) z).im) :
+    ∃ k : ℕ, ∀ φ : Φ, 0 < ((φ : E →+* ℂ) (x + (k : E) * z)).im := by
+  obtain ⟨B, hB⟩ := Finite.exists_le fun φ : Φ ↦ |((φ : E →+* ℂ) x).im| / ((φ : E →+* ℂ) z).im
+  obtain ⟨k, hk⟩ := exists_nat_gt B
+  refine ⟨k, fun φ ↦ ?_⟩
+  have hmul : |((φ : E →+* ℂ) x).im| < (k : ℝ) * ((φ : E →+* ℂ) z).im :=
+    (div_lt_iff₀ (hz φ)).mp ((hB φ).trans_lt hk)
+  have hneg : -((φ : E →+* ℂ) x).im < (k : ℝ) * ((φ : E →+* ℂ) z).im :=
+    (neg_le_abs _).trans_lt hmul
+  have him_term : ((φ : E →+* ℂ) ((k : E) * z)).im = (k : ℝ) * ((φ : E →+* ℂ) z).im := by
+    simp [Complex.mul_im]
+  rw [map_add, Complex.add_im, him_term]
+  linarith
+
+end TauCeti.CMType

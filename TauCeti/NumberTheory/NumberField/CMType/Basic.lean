@@ -368,6 +368,17 @@ theorem mem_flipPair {Φ : CMType E} {φ ψ : E →+* ℂ} :
     ψ ∈ flipPair Φ φ ↔ (ψ ∈ Φ ↔ ¬(ψ = φ ∨ ψ = star φ)) :=
   Iff.rfl
 
+/-- Flipping the pair of `φ` toggles membership of `φ`. -/
+@[simp]
+theorem mem_flipPair_self (Φ : CMType E) (φ : E →+* ℂ) :
+    φ ∈ flipPair Φ φ ↔ φ ∉ Φ := by
+  simp [mem_flipPair]
+
+/-- Flipping the pair of `φ` does not change membership of embeddings outside `{φ, star φ}`. -/
+theorem mem_flipPair_of_ne {Φ : CMType E} {φ ψ : E →+* ℂ} (h₁ : ψ ≠ φ) (h₂ : ψ ≠ star φ) :
+    ψ ∈ flipPair Φ φ ↔ ψ ∈ Φ := by
+  simp [mem_flipPair, h₁, h₂]
+
 /-- Exchanging the choice in the same conjugate pair twice gives back the original CM type. -/
 @[simp]
 theorem flipPair_flipPair (Φ : CMType E) (φ : E →+* ℂ) :
@@ -382,15 +393,14 @@ containing `φ` but not `ψ`. If there are infinitely many CM types, both sides 
 theorem four_mul_ncard_mem_and_mem {φ ψ : E →+* ℂ} (h₁ : ψ ≠ φ) (h₂ : ψ ≠ star φ) :
     4 * {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ}.ncard = Nat.card (CMType E) := by
   have h₃ : φ ≠ star ψ := fun h ↦ h₂ (by rw [h, star_star])
-  have hφ (Ψ : CMType E) : φ ∈ flipPair Ψ ψ ↔ φ ∈ Ψ := by simp [mem_flipPair, h₁.symm, h₃]
-  have hψ (Ψ : CMType E) : ψ ∈ flipPair Ψ ψ ↔ ψ ∉ Ψ := by simp [mem_flipPair]
+  have hφ (Ψ : CMType E) : φ ∈ flipPair Ψ ψ ↔ φ ∈ Ψ := mem_flipPair_of_ne h₁.symm h₃
   have hmem : ∀ Ψ ∈ {Ψ : CMType E | φ ∈ Ψ} \ {Ψ | ψ ∈ Ψ},
-      flipPair Ψ ψ ∈ {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ} := fun Ψ hΨ ↦ by simpa [hφ, hψ] using hΨ
+      flipPair Ψ ψ ∈ {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ} := fun Ψ hΨ ↦ by simpa [hφ] using hΨ
   have h : ({Ψ : CMType E | φ ∈ Ψ} \ {Ψ | ψ ∈ Ψ}).ncard =
       {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ}.ncard :=
     Set.ncard_congr (fun Ψ _ ↦ flipPair Ψ ψ) hmem
       (fun Ψ Ψ' _ _ h ↦ by rw [← flipPair_flipPair Ψ ψ, h, flipPair_flipPair])
-      fun Ψ hΨ ↦ ⟨flipPair Ψ ψ, by simpa [hφ, hψ] using hΨ, flipPair_flipPair Ψ ψ⟩
+      fun Ψ hΨ ↦ ⟨flipPair Ψ ψ, by simpa [hφ] using hΨ, flipPair_flipPair Ψ ψ⟩
   by_cases hfin : Finite (CMType E)
   · rw [← two_mul_ncard_mem φ,
       ← Set.ncard_inter_add_ncard_sdiff_eq_ncard {Ψ : CMType E | φ ∈ Ψ} {Ψ | ψ ∈ Ψ}, h]

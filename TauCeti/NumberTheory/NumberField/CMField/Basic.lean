@@ -502,6 +502,16 @@ theorem ringOfIntegersComplexConj_eq_neg_one_sub_of_sq_add_add_one {ω : 𝓞 K}
     (by linear_combination (ω - 1) * hω)
   linear_combination ω ^ 2 * h - (ω - 1) * ringOfIntegersComplexConj K ω * hω + hω
 
+/-- An algebraic integer `β` of a CM field satisfying `conj β = 1 - β` is not fixed by complex
+conjugation (otherwise `2 β = 1` in `𝓞 K`). -/
+theorem ringOfIntegersComplexConj_ne_self_of_eq_one_sub {β : 𝓞 K}
+    (hβ : ringOfIntegersComplexConj K β = 1 - β) :
+    ringOfIntegersComplexConj K β ≠ β := fun hEq ↦ by
+  have h2 : ((2 : ℕ) : 𝓞 K) * β = 1 := by
+    push_cast
+    linear_combination hβ - hEq
+  exact absurd (isUnit_natCast_iff_eq_one.mp (IsUnit.of_mul_eq_one β h2)) (by norm_num)
+
 /-- **Real-times-power decomposition in a CM field.** A unit `x` of a CM field is a totally real
 unit times an `n`-th power if and only if `x / conj x` is an `n`-th power. -/
 theorem exists_mem_maximalRealSubfield_div_eq_pow_iff {x : Kˣ} {n : ℕ} :

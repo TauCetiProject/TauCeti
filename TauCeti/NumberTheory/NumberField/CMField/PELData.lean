@@ -60,7 +60,7 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
 PEL data with a given `β` satisfying the conditions above exist once an element `ξ` with the
 right signs is given (`TauCeti.exists_forall_dvd_exists_pelData`). Let `ξ ∈ E` lie in the
 inverse different, with `conj ξ = -ξ` and `Im φ(ξ) > 0` for `φ ∈ Φ`, let `κ = m ξ` with `m` in
-the different and `N(κ)` odd, and let `r ≥ 3` be odd and a padded norm of `1` and of `β`.
+the different and `N(κ)` odd, and let `r` be odd and a padded norm of `1` and of `β`.
 Replacing `ξ` by `r² ξ`, the dual `T` of the integral vectors is killed by `r² κ`, so `#T`
 divides the odd number `N(r² κ) ^ #n`. The pairing `ψ_f(r² ξ zᴴ y)` is alternating, as `ψ_f` is
 trivial on skew-adjoint finite adeles, and the classes killed by `r` are isotropic for it, so
@@ -183,6 +183,15 @@ theorem hasPadding_of_fintype {ι : Type*} [Fintype ι] {r : ℕ} {c : 𝓞 E} (
   simp only [Function.comp_apply]
   congr 1
   exact e.symm.sum_comp fun l ↦ ringOfIntegersComplexConj E (a l) * a l
+
+/-- Every padded norm satisfies `3 ≤ r`, since `r - 3` elements span `𝓞_E` over `ℤ`. -/
+theorem HasPadding.three_le {r : ℕ} {c : 𝓞 E} (h : HasPadding E r c) : 3 ≤ r := by
+  obtain ⟨a, hspan, -⟩ := h
+  by_contra hr
+  have h1 : (1 : 𝓞 E) ∈ Submodule.span ℤ (Set.range a) := hspan ▸ Submodule.mem_top
+  have hrange : Set.range a = ∅ := Set.range_eq_empty_iff.mpr ⟨fun i ↦ absurd i.isLt (by omega)⟩
+  rw [hrange, Submodule.span_empty, Submodule.mem_bot] at h1
+  exact one_ne_zero h1
 
 variable (E) in
 /-- **Existence of paddings.** Every large enough natural number is a padded norm of `c ∈ 𝓞_E`. -/
@@ -393,6 +402,22 @@ theorem rTorsion_eq_ker_nsmulAddMonoidHom :
     D.rTorsion = (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) D.paddedNorm).ker :=
   le_antisymm (fun _ hs ↦ (D.mem_rTorsion_iff.1 hs).2) fun _ hs ↦ D.mem_rTorsion_iff.2
     ⟨D.lagrangian_le_dualTorsion (D.mem_lagrangian_of_nsmul_eq_zero _ hs), hs⟩
+
+/-- `r` divides `#T`, since `T[r] ⊆ T` has `r ^ ([E : ℚ] * #n)` elements and `n` is nonempty. -/
+theorem paddedNorm_dvd_natCard_dualTorsion : D.paddedNorm ∣ Nat.card D.dualTorsion := by
+  have hle : (Submodule.torsionBy ℤ (n → AdeleQuotient (𝓞 E) E)
+      (D.paddedNorm : ℤ)).toAddSubgroup ≤ D.dualTorsion := fun s hs ↦
+    D.lagrangian_le_dualTorsion <| D.mem_lagrangian_of_nsmul_eq_zero s <| by
+      simpa only [Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, natCast_zsmul] using hs
+  have hcard := AddSubgroup.card_dvd_of_le hle
+  have heq : Nat.card (Submodule.torsionBy ℤ (n → AdeleQuotient (𝓞 E) E)
+      (D.paddedNorm : ℤ)).toAddSubgroup =
+      D.paddedNorm ^ (Module.finrank ℚ E * Fintype.card n) :=
+    natCard_torsionBy_pi_adeleQuotient D.paddedNorm
+  have : Nonempty n := D.nonempty
+  have hpos : Module.finrank ℚ E * Fintype.card n ≠ 0 :=
+    mul_ne_zero Module.finrank_pos.ne' Fintype.card_ne_zero
+  exact (dvd_pow_self D.paddedNorm hpos).trans (heq ▸ hcard)
 
 /-- The integer `β₁ = #T β - ⌊#T / 2⌋` of `E`. As `#T` is odd, `conj β₁ = 1 - β₁`
 (`TauCeti.PELData.conj_rescaledBeta`), like `β`. -/
@@ -670,13 +695,13 @@ private theorem exists_dualTorsion {ξ : E}
   have h := algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal hk hm
   rwa [← mul_assoc, ← hκ', ← Algebra.smul_def] at h
 
-/-- **PEL data from a skew element.** Let `β ∈ 𝓞_E` with `conj β = 1 - β`, `φ(β) = φ₀(conj β)` for
-`φ ∈ Φ` other than `φ₀` and `φ₀(conj β) ≠ φ₀(β)`. Let `ξ ∈ E` lie in the inverse different, with
+/-- **PEL data from a skew element.** Let `β ∈ 𝓞_E` with `conj β = 1 - β` and
+`φ(β) = φ₀(conj β)` for `φ ∈ Φ` other than `φ₀`. Let `ξ ∈ E` lie in the inverse different, with
 `conj ξ = -ξ` and `Im φ(ξ) > 0` for every `φ ∈ Φ`, and let `κ = m ξ` with `m` in the different,
-of odd norm `N(κ)`. Let `r ≥ 3` be odd and a padded norm of `1` and of `β`. Then there is
-`N > 0` whose prime factors divide `r N(κ)` such that every level `𝔑 ≠ 0` divisible by `N`
-carries PEL data of rank `#n` with this `β`, the element `r² ξ` and the padded norm `r`, for which
-`#T` divides `N(r² κ) ^ #n = (N(κ) (r²) ^ [E : ℚ]) ^ #n`.
+of odd norm `N(κ)`. Let `r` be odd and a padded norm of `1` and of `β`. Then there is `N > 0`
+whose prime factors divide `r N(κ)` such that every level `𝔑 ≠ 0` divisible by `N` carries PEL
+data of rank `#n` with this `β`, the element `r² ξ` and the padded norm `r`, for which `#T`
+divides `N(r² κ) ^ #n = (N(κ) (r²) ^ [E : ℚ]) ^ #n`.
 
 The group `T` of the data is the dual of the integral vectors for `ψ_f(r² ξ zᴴ y)`, and it is
 killed by `r² κ`, so `#T` divides the odd number `N(r² κ) ^ #n`. The Lagrangian `Λ` is a subgroup
@@ -685,19 +710,22 @@ through the classes killed by `r` that is its own annihilator, `i` is a degree b
 theorem exists_forall_dvd_exists_pelData {Φ : CMType E} {φ₀ : Φ} (n : Type v) [Fintype n]
     [Nonempty n] {β : 𝓞 E} (hβ : ringOfIntegersComplexConj E β = 1 - β)
     (hβΦ : ∀ φ : Φ, φ ≠ φ₀ →
-      (φ : E →+* ℂ) β = (φ₀ : E →+* ℂ) (ringOfIntegersComplexConj E β))
-    (hβφ₀ : (φ₀ : E →+* ℂ) (ringOfIntegersComplexConj E β) ≠ (φ₀ : E →+* ℂ) β) {ξ : E}
+      (φ : E →+* ℂ) β = (φ₀ : E →+* ℂ) (ringOfIntegersComplexConj E β)) {ξ : E}
     (hξ : complexConj E ξ = -ξ) (hξΦ : ∀ φ : Φ, 0 < ((φ : E →+* ℂ) ξ).im)
     (hξ_int : ∀ u ∈ integralAdeles (𝓞 E) E, finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] ξ * u) = 1)
     {m κ : 𝓞 E} (hm : m ∈ differentIdeal ℤ (𝓞 E))
     (hκ : algebraMap (𝓞 E) E κ = algebraMap (𝓞 E) E m * ξ)
-    (hκ_odd : Odd (Ideal.absNorm (Ideal.span {κ}))) {r : ℕ} (hr : 3 ≤ r) (hr_odd : Odd r)
+    (hκ_odd : Odd (Ideal.absNorm (Ideal.span {κ}))) {r : ℕ} (hr_odd : Odd r)
     (hr_one : HasPadding E r 1) (hr_beta : HasPadding E r β) :
     ∃ N : ℕ, 0 < N ∧ N.primeFactors ⊆ (r * Ideal.absNorm (Ideal.span {κ})).primeFactors ∧
       ∀ 𝔑 : 𝓞 E, 𝔑 ≠ 0 → (N : 𝓞 E) ∣ 𝔑 → ∃ D : PELData E Φ φ₀ n,
         D.beta = β ∧ D.level = 𝔑 ∧ D.xi = r ^ 2 * ξ ∧ D.paddedNorm = r ∧
           Nat.card D.dualTorsion ∣ (Ideal.absNorm (Ideal.span {κ}) *
             (r ^ 2) ^ Module.finrank ℤ (𝓞 E)) ^ Fintype.card n := by
+  have hr : 3 ≤ r := hr_one.three_le
+  have hβφ₀ : (φ₀ : E →+* ℂ) (ringOfIntegersComplexConj E β) ≠ (φ₀ : E →+* ℂ) β := fun heq ↦
+    ringOfIntegersComplexConj_ne_self_of_eq_one_sub hβ
+      (FaithfulSMul.algebraMap_injective (𝓞 E) E ((φ₀ : E →+* ℂ).injective heq))
   obtain ⟨T, hT, hTκ⟩ := exists_dualTorsion (n := n) hξ_int hm hκ r
   obtain ⟨Λ, hΛ, hΛr⟩ := exists_lagrangian (n := n) hξ hξ_int r
   -- `T` is killed by `r² κ`, so `#T` divides `N(r² κ) ^ #n`
