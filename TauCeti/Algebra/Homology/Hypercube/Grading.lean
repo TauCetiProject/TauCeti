@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.Hypercube.Transfer
 public import TauCeti.LinearAlgebra.Graded.PiShift
+public import Mathlib.Data.ZMod.Defs
+import Mathlib.Algebra.CharP.Two
+import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Finset.Grade
 
 /-!
@@ -68,6 +71,8 @@ hypothesis: they have degree `-e` because `dN S = p_S D_{S,S} i_S`.
   their maps and their homotopies are gradings of the total differential, maps and homotopies.
 * `TauCeti.ChainHypercube.IsGraded.isHomogeneous_arrow_of_subset`: the degree of `D_{S,T}` is
   `(|T \ S| - 1) • e`, the form of Manolescu and Ozsváth.
+* `TauCeti.ChainHypercube.IsGraded.arrow_eq_zero_of_even`: an arrow of even length between vertex
+  modules concentrated in even degree vanishes.
 * `TauCeti.ChainHypercube.IsGraded.transfer`: transferring a graded hypercube along graded
   contractions of its vertices gives a graded hypercube, and
   `TauCeti.ChainHypercube.IsGraded.transferIncl`, `TauCeti.ChainHypercube.IsGraded.transferProj`
@@ -174,6 +179,33 @@ theorem isHomogeneous_arrow_of_covBy (hH : H.IsGraded Cg e) {S T : Finset ι} (h
     (H.arrow S T).IsHomogeneous (Cg S) (Cg T) 0 := by
   classical
   simpa [(covBy_iff_card_sdiff_eq_one.1 h).2] using hH.isHomogeneous_arrow_of_subset h.le
+
+/-- **Arrows into degrees where the target vanishes are zero.** If the vertex module `C S` of a
+graded hypercube is concentrated in degree `p` and `C T` has nothing in the degree
+`p + (|T| - |S| - 1) • e`, then the arrow `D_{S,T}` vanishes. -/
+theorem arrow_eq_zero_of_eq_top_of_eq_bot (hH : H.IsGraded Cg e) {S T : Finset ι} {p : Γ}
+    (hS : Cg S p = ⊤) (hT : Cg T (p + ((#T : ℤ) - #S - 1) • e) = ⊥) : H.arrow S T = 0 :=
+  LinearMap.ext fun _ ↦ (isGraded_iff.1 hH S T).apply_eq_zero_of_eq_bot hT (hS ▸ Submodule.mem_top)
+
+/-- **Parity cancellation.** Let a hypercube be graded modulo two, with step `1`, and let the
+vertex modules `C S` and `C T` be concentrated in even degree. Then the arrow `D_{S,T}` vanishes
+when its length `|T \ S|` is even: it changes the parity. So when all vertex modules are
+concentrated in even degree the vertex differentials vanish, and the only arrows besides the edge
+maps are those of odd length at least three. -/
+theorem arrow_eq_zero_of_even [DecidableEq ι] {Cg : ∀ S, ZMod 2 → Submodule R (C S)}
+    (hH : H.IsGraded Cg 1) {S T : Finset ι} (hS : Cg S 0 = ⊤) (hT : Cg T 1 = ⊥)
+    (h : Even #(T \ S)) : H.arrow S T = 0 := by
+  by_cases hST : S ⊆ T
+  · refine hH.arrow_eq_zero_of_eq_top_of_eq_bot hS ?_
+    obtain ⟨m, hm⟩ := h
+    have hcard : (#T : ℤ) - #S - 1 = 2 * (m - 1) + 1 := by
+      have := card_sdiff_add_card_eq_card hST
+      omega
+    have hdeg : ((#T : ℤ) - #S - 1) • (1 : ZMod 2) = 1 := by
+      rw [hcard]
+      simp [add_smul, CharTwo.two_eq_zero]
+    rwa [zero_add, hdeg]
+  · exact H.arrow_eq_zero hST
 
 /-- The direct sum of the vertex differentials of a graded hypercube has degree `-e` for the total
 grading. -/

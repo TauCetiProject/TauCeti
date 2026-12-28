@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.NumberTheory.ModularForms.DirectSum
-public import TauCeti.NumberTheory.ModularForms.LevelOne.E4Discriminant
+public import TauCeti.NumberTheory.ModularForms.LevelOne.E4.Discriminant
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeakForm.PoleOrder
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeakForm.QExpansion

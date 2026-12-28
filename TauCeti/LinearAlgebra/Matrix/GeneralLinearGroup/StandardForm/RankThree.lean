@@ -71,7 +71,7 @@ theorem nonempty_standardForm_fin_three [Ring.DimensionLEOne A]
     {g : GL (Fin 3) A}
     (hg : g ∈ (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker) :
     Nonempty (I.StandardForm g) :=
-  (hasStableRangeLE_two_of_dimensionLEOne A).nonempty_standardForm_fin_three hg
+  (hasStableRangeLE_two_of_dimensionLEOne A).nonempty_standardForm_add_three hg
 
 /-- The matrix identity behind the interchange: for `a = [[x, b], [c, d]]` of determinant `1`, the
 conjugate of `L(a, 0) e₂₀(t)` by the signed transposition of the last two coordinates is

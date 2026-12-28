@@ -22,6 +22,8 @@ By convexity, the real exponential lies below its chord over an interval.
   `0` and `1`.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
+* `Real.mul_le_one_sub_exp_neg_mul`: a bound `ρ x ≤ 1 - exp (-c x)` at `x = a` holds on `[0, a]`.
+* `Real.lt_one_sub_exp_neg_mul`: a bound `x ≤ 1 - exp (-c x)` at `x = a` is strict on `(0, a)`.
 * `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
   at most `1`.
 * `Real.expChordIntercept`, `Real.expChordSlope`, `Real.expChordIntercept_def`,
@@ -81,6 +83,35 @@ theorem exp_mul_sub_one_lt_div_mul {b t s : ℝ} (hb : b ≠ 0) (ht : 0 < t) (ht
   rw [show t / s * (b * s) = b * t by field_simp] at h
   linarith
 
+/-- By concavity of `x ↦ 1 - exp (-c x)`, which vanishes at `0`, a linear lower bound
+`ρ x ≤ 1 - exp (-c x)` at `x = a` holds on `[0, a]`. -/
+theorem mul_le_one_sub_exp_neg_mul {ρ a c x : ℝ} (hx0 : 0 ≤ x) (hxa : x ≤ a)
+    (h : ρ * a ≤ 1 - exp (-(c * a))) : ρ * x ≤ 1 - exp (-(c * x)) := by
+  rcases hx0.eq_or_lt with rfl | hx0
+  · simp
+  have ha : 0 < a := hx0.trans_le hxa
+  have hchord := exp_mul_le_one_sub_mul ⟨by positivity, (div_le_one ha).2 hxa⟩ (-(c * a))
+  rw [show -(c * a) * (x / a) = -(c * x) by field_simp] at hchord
+  calc ρ * x = x / a * (ρ * a) := by field_simp
+    _ ≤ x / a * (1 - exp (-(c * a))) := by gcongr
+    _ ≤ 1 - exp (-(c * x)) := by linarith
+
+/-- By strict concavity of `x ↦ 1 - exp (-c x)`, which vanishes at `0`, a bound
+`x ≤ 1 - exp (-c x)` at `x = a` is strict on `(0, a)`. In particular it is strict between `0` and a
+positive root of `1 - x = exp (-c x)`. -/
+theorem lt_one_sub_exp_neg_mul {a c x : ℝ} (hx0 : 0 < x) (hxa : x < a)
+    (h : a ≤ 1 - exp (-(c * a))) : x < 1 - exp (-(c * x)) := by
+  have ha : 0 < a := hx0.trans hxa
+  have hc : -c ≠ 0 := fun hc ↦ by
+    rw [← neg_mul, hc, zero_mul, exp_zero] at h
+    linarith
+  have hlt := exp_mul_sub_one_lt_div_mul hc hx0 hxa
+  rw [neg_mul, neg_mul] at hlt
+  have hle : x / a * (exp (-(c * a)) - 1) ≤ x / a * -a := by
+    gcongr
+    linarith
+  rw [mul_neg, div_mul_cancel₀ _ ha.ne'] at hle
+  linarith
 
 /-- If `a` and `b` do not have strictly opposite signs (`0 ≤ a * b`), the chord value
 `(b e^{ta} - a e^{tb}) / (b - a)` is at most `1`. For `0 ≤ a < b` this is convexity of the

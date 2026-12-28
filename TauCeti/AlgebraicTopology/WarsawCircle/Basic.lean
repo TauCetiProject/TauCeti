@@ -10,6 +10,7 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
 
 /-!
 # The Warsaw circle and lifting of maps from compact locally path-connected spaces
@@ -161,21 +162,10 @@ theorem warsawCircleSet_eq_union :
 `x ∈ (0, a]`. -/
 theorem exists_mem_Ioc_warsawCircleSineGraph {y : ℝ} (hy : y ∈ Icc (-1) 1) {a : ℝ} (ha : 0 < a) :
     ∃ x ∈ Ioc 0 a, (x, y) ∈ warsawCircleSineGraph := by
-  have hb : 0 < min a 1 := lt_min ha zero_lt_one
-  obtain ⟨n, hn⟩ := exists_nat_gt (((min a 1)⁻¹ - Real.arcsin y) / (2 * Real.pi))
-  have hpi : 0 < 2 * Real.pi := by positivity
-  have ht_gt : (min a 1)⁻¹ < Real.arcsin y + n * (2 * Real.pi) := by
-    have := (div_lt_iff₀ hpi).mp hn
-    linarith
-  have ht_pos : 0 < Real.arcsin y + n * (2 * Real.pi) :=
-    lt_trans (inv_pos.mpr hb) ht_gt
-  have hx_lt : (Real.arcsin y + n * (2 * Real.pi))⁻¹ < min a 1 :=
-    (inv_lt_comm₀ hb ht_pos).mp ht_gt
-  refine ⟨(Real.arcsin y + n * (2 * Real.pi))⁻¹,
-    ⟨inv_pos.mpr ht_pos, hx_lt.le.trans (min_le_left a 1)⟩,
-    mem_warsawCircleSineGraph_iff.mpr ⟨⟨inv_pos.mpr ht_pos, hx_lt.le.trans (min_le_right a 1)⟩, ?_⟩⟩
-  dsimp
-  rw [inv_inv, Real.sin_add_nat_mul_two_pi, Real.sin_arcsin hy.1 hy.2]
+  obtain ⟨x, hx, hx0, hxb⟩ := ((Real.frequently_sin_inv_eq (Real.arcsin y)).and_eventually
+    (Ioc_mem_nhdsGT (lt_min ha zero_lt_one))).exists
+  exact ⟨x, ⟨hx0, hxb.trans (min_le_left a 1)⟩, mem_warsawCircleSineGraph_iff.mpr
+    ⟨⟨hx0, hxb.trans (min_le_right a 1)⟩, (hx.trans (Real.sin_arcsin hy.1 hy.2)).symm⟩⟩
 
 /-- **The closure of the oscillatory sine graph on `(0, 1]` is `warsawCircleSineCurve`.** -/
 theorem closure_warsawCircleSineGraph :

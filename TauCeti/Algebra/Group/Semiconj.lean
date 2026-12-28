@@ -21,6 +21,10 @@ iterating gives `F ^ k * T ^ q ^ k = T * F ^ k`. In a group with `F = φ⁻¹` t
 consequence `φ ^ k τ φ⁻ᵏ = τ ^ q ^ k` of the relation `φ τ φ⁻¹ = τ ^ q` between a Frobenius
 element and a tame inertia generator.
 
+If `u * f x = f (φ x) * u` for every `x`, then iterating gives `u ^ n * f x = f (φ^[n] x) * u ^ n`.
+This moves a power of `u` past the coefficients `f x` in a skew polynomial ring, a cyclic algebra
+or a crossed product.
+
 For endomorphism-like maps whose multiplication is composition (`IsMulApplyEqComp`), a
 semiconjugation `g * A = B * g` acts pointwise as `g (A v) = B (g v)` (`SemiconjBy.apply_apply`,
 with the `Commute` specialization `Commute.apply_apply`). When the maps also preserve `0`
@@ -33,12 +37,16 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
   semiconjugates `T ^ q ^ k` to `T`.
 * `TauCeti.inv_pow_mul_mul_pow_pow_pow_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` in a group,
   then `s⁻⁽ⁱ⁺ʲ⁾ * t * sⁱ⁺ʲ` is a `q ^ j`-th root of `s⁻ⁱ * t * sⁱ`.
+* `SemiconjBy.pow_left_iterate`: if `u` semiconjugates `f x` to `f (φ x)` for every `x`, then
+  `u ^ n` semiconjugates `f x` to `f (φ^[n] x)`.
 * `SemiconjBy.exists_iterate_pow_pow`: if `F * θ u = u ^ q * F` for an endomorphism `θ`, then some
   `F'` satisfies `F' * θ^[k] u = u ^ q ^ k * F'`.
 * `SemiconjBy.conj_map_pow`: in a group, the relation `F * θ u = u ^ q * F` is preserved when
   `(u, F)` is replaced by `(g * u * g⁻¹, g * F * (θ g)⁻¹)`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
   hom `u` out of a group, then `u φ⁻¹` semiconjugates `u τ ^ q` to `u τ`.
+* `TauCeti.pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` in a group, then
+  `s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j`.
 * `Set.pow_mul_mul_inv_mem_of_forall`, `Set.inv_pow_mul_mul_mem_of_forall`: a set stable under
   conjugation by `t`, or by `t⁻¹`, is stable under conjugation by its powers.
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
@@ -75,6 +83,17 @@ theorem TauCeti.inv_pow_mul_mul_pow_pow_pow_of_mul_mul_inv_eq_pow {G : Type*} [G
   rw [hc, add_comm, pow_add, mul_inv_rev, mul_assoc _ _ (t ^ q ^ j), ← inv_pow s j, hj]
   group
 
+/-- **Iterated semiconjugation along a self-map.** If `u * f x = f (φ x) * u` for every `x`, then
+`u ^ n * f x = f (φ^[n] x) * u ^ n` for every `n` and `x`. -/
+theorem SemiconjBy.pow_left_iterate {M α : Type*} [Monoid M] {u : M} {f : α → M} {φ : α → α}
+    (h : ∀ x, SemiconjBy u (f x) (f (φ x))) (n : ℕ) (x : α) :
+    SemiconjBy (u ^ n) (f x) (f (φ^[n] x)) := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, Function.iterate_succ_apply]
+    exact (ih (φ x)).mul_left (h x)
+
 /-- **Iterating a twisted semiconjugation onto a power.** Let `θ` be an endomorphism of a monoid. If
 `F * θ u = u ^ q * F`, then some `F'` satisfies `F' * θ^[k] u = u ^ q ^ k * F'`. -/
 theorem SemiconjBy.exists_iterate_pow_pow {M : Type*} [Monoid M] {θ : M →* M} {u F : M} {q : ℕ}
@@ -106,6 +125,18 @@ theorem MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow {G M : Type*} [Group G] 
   rw [SemiconjBy, ← h, ← map_mul, ← map_mul]
   congr 1
   group
+
+namespace TauCeti
+
+/-- If `s * t * s⁻¹ = t ^ q` in a group, then `s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j`. -/
+theorem pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow {G : Type*} [Group G] {s t : G} {q : ℕ}
+    (h : s * t * s⁻¹ = t ^ q) (j : ℕ) : s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j := by
+  have h1 := (MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow (u := MonoidHom.id G) h)
+    |>.pow_left_pow_pow j
+  rw [MonoidHom.id_apply, MonoidHom.id_apply, inv_pow] at h1
+  rw [mul_assoc, ← h1.eq, mul_inv_cancel_left]
+
+end TauCeti
 
 /-- A set stable under conjugation by `t` is stable under conjugation by the powers of `t`. -/
 theorem Set.pow_mul_mul_inv_mem_of_forall {G : Type*} [Group G] {s : Set G} {t : G}

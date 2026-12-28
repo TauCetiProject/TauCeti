@@ -52,6 +52,8 @@ basis `b` of `U`, and hence by `‖A‖ ^ Module.finrank 𝕜 U`. Equality holds
   the Jacobian `normDet` and the coarea Jacobian `A ↦ A†.normDet` are continuous.
 * `LinearMap.normDet_eq_sqrt_det_gram`: `normDet A` is the square root of the Gram determinant of
   the images of an orthonormal basis.
+* `LinearMap.normDet_eq_of_inner_eq`: `normDet` depends only on the inner products of the values.
+* `LinearMap.normDet_pos_iff`: `normDet` is positive exactly for injective maps.
 * `ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self`: `normDet B = √(det (B† B))`.
 * `LinearMap.normDet_eq_norm_apply_one`, `LinearMap.normDet_toSpanSingleton`: for a map from an
   `RCLike` scalar field `𝕜`, the Jacobian is the norm of the image of `1`.
@@ -129,6 +131,24 @@ theorem normDet_eq_sqrt_det_gram {ι U V : Type*} [Fintype ι] [DecidableEq ι] 
   have hsq := A.normDet_sq_eq_det_gram b
   simp only [RCLike.ofReal_real_eq_id, _root_.id] at hsq
   exact (hsq ▸ Real.sqrt_sq A.normDet_nonneg).symm
+
+/-- The norm determinant depends only on the inner products of the values. -/
+theorem normDet_eq_of_inner_eq {𝕜 U V W : Type*} [RCLike 𝕜] [NormedAddCommGroup U]
+    [InnerProductSpace 𝕜 U] [FiniteDimensional 𝕜 U] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+    [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] {f : U →ₗ[𝕜] V} {g : U →ₗ[𝕜] W}
+    (h : ∀ x y, inner 𝕜 (f x) (f y) = inner 𝕜 (g x) (g y)) : f.normDet = g.normDet := by
+  refine (sq_eq_sq₀ f.normDet_nonneg g.normDet_nonneg).1 (RCLike.ofReal_injective (K := 𝕜) ?_)
+  rw [f.normDet_sq_eq_det_gram (stdOrthonormalBasis 𝕜 U),
+    g.normDet_sq_eq_det_gram (stdOrthonormalBasis 𝕜 U)]
+  congr 1
+  ext i j
+  exact h _ _
+
+/-- The norm determinant is positive exactly for injective maps. -/
+theorem normDet_pos_iff {𝕜 U V : Type*} [RCLike 𝕜] [NormedAddCommGroup U] [InnerProductSpace 𝕜 U]
+    [FiniteDimensional 𝕜 U] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] {f : U →ₗ[𝕜] V} :
+    0 < f.normDet ↔ Injective f :=
+  f.normDet_nonneg.lt_iff_ne'.trans (f.normDet_ne_zero_tfae.out 1 5)
 
 /-- Over any `RCLike` scalar field, the one-dimensional `normDet` of `a ↦ a • y` is `‖y‖`. -/
 @[simp]

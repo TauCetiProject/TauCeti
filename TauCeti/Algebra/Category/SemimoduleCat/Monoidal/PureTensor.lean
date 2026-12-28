@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.CategoryTheory.Monoidal.Braided.TensorPow
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import TauCeti.Algebra.Category.SemimoduleCat.Iso
 import TauCeti.Algebra.Category.SemimoduleCat.Monoidal.Basic
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
@@ -37,9 +38,10 @@ of a tensor product of sheaves need not be a sum of pure tensors.
 
 * `CategoryTheory.Functor.tensorMk`: the bilinear map `(x, y) ↦ x ⊗ y`.
 * `CategoryTheory.Functor.mapTensorPowMk`: the multilinear map `(x₁, …, xₙ) ↦ x₁ ⊗ ⋯ ⊗ xₙ`.
-* `CategoryTheory.Functor.mapTensorPowEquiv`: for `F` strong monoidal, the isomorphism of
-  `⨂[A]^n (F X)` with `F (Xⁿ)`. Its inverse followed by `PiTensorProduct.lift f` is the linear map
-  on `F (Xⁿ)` with value `f (x₁, …, xₙ)` at `x₁ ⊗ ⋯ ⊗ xₙ`, for a multilinear map `f`.
+* `CategoryTheory.Functor.mapTensorPowEquiv`: the isomorphism of `⨂[A]^n (F X)` with `F (Xⁿ)`, for
+  `F` strong monoidal, or lax monoidal such that the unit map and the tensorators
+  `F X ⊗ F (Xⁿ) ⟶ F (Xⁿ⁺¹)` are bijective. Its inverse followed by `PiTensorProduct.lift f` is the
+  linear map on `F (Xⁿ)` with value `f (x₁, …, xₙ)` at `x₁ ⊗ ⋯ ⊗ xₙ`, for a multilinear map `f`.
 
 ## Main results
 
@@ -292,6 +294,46 @@ theorem app_mapTensorPowMk {G : D ⥤ SemimoduleCat.{u} A} [G.LaxMonoidal] (τ :
     rw [mapTensorPowMk_succ_apply, app_tensorMk, ih, mapTensorPowMk_succ_apply]
     exact congrArg (fun z ↦ G.tensorMk _ _ _ (G.mapTensorPowMk X n z)) (Fin.comp_tail (τ.app X) x)
 
+section Equiv
+
+variable (X) (hε : Function.Bijective (LaxMonoidal.ε F))
+  (hμ : ∀ n, Function.Bijective (LaxMonoidal.μ F X (tensorPow X n)))
+
+/-- `F (Xⁿ)` is the `n`-th tensor power of the semimodule `F X` if the unit map of `F` and the
+tensorators `F X ⊗ F (Xⁿ) ⟶ F (Xⁿ⁺¹)` are bijective. For `F` strong monoidal, both hypotheses are
+`ConcreteCategory.bijective_of_isIso _`. -/
+def mapTensorPowEquiv : (n : ℕ) → (⨂[A]^n (F.obj X)) ≃ₗ[A] F.obj (tensorPow X n)
+  | 0 => PiTensorProduct.isEmptyEquiv (Fin 0) ≪≫ₗ .ofBijective (LaxMonoidal.ε F).hom hε
+  | n + 1 => (PiTensorProduct.finConsEquiv A fun _ ↦ F.obj X).symm ≪≫ₗ
+      TensorProduct.congr (LinearEquiv.refl A _) (mapTensorPowEquiv n) ≪≫ₗ
+        .ofBijective (LaxMonoidal.μ F X (tensorPow X n)).hom (hμ n)
+
+/-- `F.mapTensorPowEquiv X hε hμ n` sends pure tensors to pure tensors. -/
+@[simp]
+theorem mapTensorPowEquiv_tprod (n : ℕ) (x : Fin n → F.obj X) :
+    F.mapTensorPowEquiv X hε hμ n (PiTensorProduct.tprod A x) = F.mapTensorPowMk X n x := by
+  induction n with
+  | zero =>
+    rw [mapTensorPowEquiv, LinearEquiv.trans_apply, PiTensorProduct.isEmptyEquiv_apply_tprod,
+      mapTensorPowMk_zero_apply]
+    exact LinearEquiv.ofBijective_apply _ _
+  | succ n ih =>
+    rw [mapTensorPowEquiv]
+    -- These two lemmas are applied as terms: the tensorator starts at the object `M ⊗ N` of
+    -- `SemimoduleCat A`, which rewriting does not identify with `M ⊗[A] N`.
+    refine (LinearEquiv.trans_apply _).trans ((LinearEquiv.ofBijective_apply _ _).trans ?_)
+    rw [LinearEquiv.trans_apply, PiTensorProduct.finConsEquiv_symm_tprod,
+      TensorProduct.congr_tmul, LinearEquiv.refl_apply, ih, mapTensorPowMk_succ_apply]
+    exact (F.tensorMk_apply X (tensorPow X n) _ _).symm
+
+/-- The inverse of `F.mapTensorPowEquiv X hε hμ n` sends pure tensors to pure tensors. -/
+@[simp]
+theorem mapTensorPowEquiv_symm_mapTensorPowMk (n : ℕ) (x : Fin n → F.obj X) :
+    (F.mapTensorPowEquiv X hε hμ n).symm (F.mapTensorPowMk X n x) = PiTensorProduct.tprod A x :=
+  (F.mapTensorPowEquiv X hε hμ n).symm_apply_eq.2 (F.mapTensorPowEquiv_tprod X hε hμ n x).symm
+
+end Equiv
+
 end Lax
 
 section Braided
@@ -404,44 +446,14 @@ theorem linearMap_ext_tensorMk {Y : D} {Q : Type*} [AddCommMonoid Q] [Module A Q
       exact (LinearMap.comp_apply f _ _).trans <| (congrArg f e).trans <| (h x y).trans <|
         (congrArg g e).symm.trans (LinearMap.comp_apply g _ _).symm
 
-/-- For `F` strong monoidal, `F (Xⁿ)` is the `n`-th tensor power of the semimodule `F X`. -/
-def mapTensorPowEquiv : (n : ℕ) → (⨂[A]^n (F.obj X)) ≃ₗ[A] F.obj (tensorPow X n)
-  | 0 => PiTensorProduct.isEmptyEquiv (Fin 0) ≪≫ₗ (Monoidal.εIso F).toLinearEquivₛ
-  | n + 1 => (PiTensorProduct.finConsEquiv A fun _ ↦ F.obj X).symm ≪≫ₗ
-      TensorProduct.congr (LinearEquiv.refl A _) (mapTensorPowEquiv n) ≪≫ₗ
-        (Monoidal.μIso F X (tensorPow X n)).toLinearEquivₛ
-
-/-- `F.mapTensorPowEquiv X n` sends pure tensors to pure tensors. -/
-@[simp]
-theorem mapTensorPowEquiv_tprod (n : ℕ) (x : Fin n → F.obj X) :
-    F.mapTensorPowEquiv X n (PiTensorProduct.tprod A x) = F.mapTensorPowMk X n x := by
-  induction n with
-  | zero =>
-    rw [mapTensorPowEquiv, LinearEquiv.trans_apply, PiTensorProduct.isEmptyEquiv_apply_tprod,
-      mapTensorPowMk_zero_apply, Iso.toLinearEquivₛ_apply, Monoidal.εIso_hom]
-  | succ n ih =>
-    rw [mapTensorPowEquiv]
-    -- These two lemmas are applied as terms: the tensorator starts at the object `M ⊗ N` of
-    -- `SemimoduleCat A`, which rewriting does not identify with `M ⊗[A] N`.
-    refine (LinearEquiv.trans_apply _).trans
-      ((Iso.toLinearEquivₛ_apply (Monoidal.μIso F X (tensorPow X n)) _).trans ?_)
-    rw [Monoidal.μIso_hom, LinearEquiv.trans_apply, PiTensorProduct.finConsEquiv_symm_tprod,
-      TensorProduct.congr_tmul, LinearEquiv.refl_apply, ih, mapTensorPowMk_succ_apply,
-      tensorMk_apply]
-
-/-- The inverse of `F.mapTensorPowEquiv X n` sends pure tensors to pure tensors. -/
-@[simp]
-theorem mapTensorPowEquiv_symm_mapTensorPowMk (n : ℕ) (x : Fin n → F.obj X) :
-    (F.mapTensorPowEquiv X n).symm (F.mapTensorPowMk X n x) = PiTensorProduct.tprod A x :=
-  (F.mapTensorPowEquiv X n).symm_apply_eq.2 (F.mapTensorPowEquiv_tprod X n x).symm
-
 variable {F X} in
 /-- For `F` strong monoidal, two linear maps out of `F (Xⁿ)` which agree on the pure tensors
 `x₁ ⊗ ⋯ ⊗ xₙ` are equal. -/
 theorem linearMap_ext_mapTensorPowMk {Q : Type*} [AddCommMonoid Q] [Module A Q] {n : ℕ}
     {f g : F.obj (tensorPow X n) →ₗ[A] Q}
     (h : ∀ x : Fin n → F.obj X, f (F.mapTensorPowMk X n x) = g (F.mapTensorPowMk X n x)) : f = g :=
-  (LinearMap.cancel_right (F.mapTensorPowEquiv X n).surjective).1 <|
+  (LinearMap.cancel_right (F.mapTensorPowEquiv X (ConcreteCategory.bijective_of_isIso _)
+    (fun _ ↦ ConcreteCategory.bijective_of_isIso _) n).surjective).1 <|
     PiTensorProduct.ext <| MultilinearMap.ext fun x ↦ by simpa using h x
 
 end Strong
@@ -450,15 +462,22 @@ section ModuleCat
 
 variable {R : Type u} [CommRing R] (G : D ⥤ ModuleCat.{u} R) [G.LaxMonoidal]
 
+/-- For a module-valued functor `G`, read as a functor to semimodules, the tensorator is that of
+`G`. -/
+theorem μ_comp_equivalenceSemimoduleCat_apply (X Y : D) (t : G.obj X ⊗[R] G.obj Y) :
+    LaxMonoidal.μ (G ⋙ ModuleCat.equivalenceSemimoduleCat.functor) X Y t =
+      LaxMonoidal.μ G X Y t := by
+  rw [LaxMonoidal.comp_μ]
+  -- The equivalence keeps the underlying linear maps, and its own tensorator is the identity.
+  rfl
+
 /-- For a module-valued functor `G`, read as a functor to semimodules, `x ⊗ y` is the image of
 `x ⊗ₜ y` under the tensorator of `G`. -/
 theorem comp_equivalenceSemimoduleCat_tensorMk_apply (X Y : D) (x : G.obj X) (y : G.obj Y) :
     (G ⋙ ModuleCat.equivalenceSemimoduleCat.functor).tensorMk X Y x y =
-      LaxMonoidal.μ G X Y (x ⊗ₜ y) := by
-  refine ((G ⋙ ModuleCat.equivalenceSemimoduleCat.functor).tensorMk_apply X Y x y).trans ?_
-  rw [LaxMonoidal.comp_μ]
-  -- The equivalence keeps the underlying linear maps, and its own tensorator is the identity.
-  rfl
+      LaxMonoidal.μ G X Y (x ⊗ₜ y) :=
+  ((G ⋙ ModuleCat.equivalenceSemimoduleCat.functor).tensorMk_apply X Y x y).trans
+    (G.μ_comp_equivalenceSemimoduleCat_apply X Y (x ⊗ₜ y))
 
 /-- For a module-valued functor `G`, read as a functor to semimodules, the unit map is that of
 `G`. -/

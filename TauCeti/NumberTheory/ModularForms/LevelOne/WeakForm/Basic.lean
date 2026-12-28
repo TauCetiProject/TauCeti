@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
+public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 
 /-!
 # Level-one weak forms
 
-This file provides the basic level-one weak forms. On the existing generic carrier
-`weakFormCarrier ⊤ k`, polynomials act through evaluation at the modular invariant `j`, giving
-the natural `ℂ[j]`-module structure.
+On the existing generic carrier `weakFormCarrier ⊤ k`, polynomials act through evaluation at
+the modular invariant `j`, using `isWeakForm_j`. This gives the natural `ℂ[j]`-module
+structure on level-one weak forms.
 -/
 
 public noncomputable section
@@ -22,17 +22,6 @@ open Polynomial UpperHalfPlane ModularForm ModularFormClass EisensteinSeries
 open scoped MatrixGroups
 
 namespace TauCeti.ModularForm
-
-/-- The modular invariant `j` is a level-one weak form of weight zero. -/
-theorem isWeakForm_j : IsWeakForm ⊤ 0 j := by
-  have hE4cube : IsWeakForm ⊤ 12 (fun τ : ℍ ↦ E₄ τ ^ 3) := by
-    convert E₄.isWeakForm_top.pow 3 using 1
-    norm_num
-  convert hE4cube.mul (isWeakForm_discriminant_zpow (-1)) using 1
-  · norm_num
-  · funext τ
-    rw [j_apply]
-    simp [div_eq_mul_inv]
 
 /-- Polynomials act on weak forms by multiplication with their evaluations at `j`. -/
 instance : SMul ℂ[X] (weakFormCarrier ⊤ k) where
