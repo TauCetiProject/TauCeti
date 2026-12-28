@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.AssociationScheme.DualInnerDistribution
+public import TauCeti.Combinatorics.AssociationScheme.Inequalities
 public import TauCeti.Combinatorics.AssociationScheme.PerfectSet
 
 /-!
