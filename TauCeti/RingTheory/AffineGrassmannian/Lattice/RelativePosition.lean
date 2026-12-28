@@ -349,6 +349,13 @@ theorem hasRelativePositionLE_zero_iff_hasRelativePosition_zero :
     HasRelativePositionLE hξ 0 Λ Λ' ↔ HasRelativePosition hξ 0 Λ Λ' := by
   simp only [hasRelativePositionLE_iff, majorizes_zero_iff, exists_eq_right]
 
+/-- If `ξ` is not a unit and `Λ` and `Λ'` are in relative position `a`, then `Λ'` is contained in
+`Λ` exactly when the entries of `a` are nonnegative. -/
+theorem HasRelativePosition.ge_iff_nonneg (ha : HasRelativePosition hξ a Λ Λ')
+    (hξB : ¬ IsUnit ξ) : Λ' ≤ Λ ↔ 0 ≤ a := by
+  obtain ⟨g, rfl, rfl⟩ := ha
+  rw [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ, diagonal_le_diagonal_iff hξB]
+
 /-- If the bound has nonnegative entries, the second lattice is contained in the first. -/
 theorem HasRelativePositionLE.ge (h : HasRelativePositionLE hξ μ Λ Λ') (hμ : 0 ≤ μ) : Λ' ≤ Λ := by
   obtain ⟨_, ⟨g, rfl, rfl⟩, haμ⟩ := h
@@ -620,11 +627,7 @@ theorem hasRelativePositionLE_natCast_iff_sum_min_le (hϖ : Irreducible ϖ) (hΛ
     HasRelativePositionLE hξ (fun i ↦ (μ i : ℤ)) Λ Λ' ↔
       ∑ i, μ i = ∑ l, ν l ∧ ∀ k, ∑ i, min k (μ i) ≤ ∑ l, min k (ν l) := by
   obtain ⟨a, ha⟩ := exists_hasRelativePosition hξ Λ Λ' hϖ
-  have ha₀ : 0 ≤ a := by
-    obtain ⟨g, rfl, rfl⟩ := ha
-    rwa [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ,
-      diagonal_le_diagonal_iff hϖ.not_isUnit] at hΛ
-  lift a to ι → ℕ using ha₀
+  lift a to ι → ℕ using (ha.ge_iff_nonneg hϖ.not_isUnit).mp hΛ
   obtain ⟨e'⟩ := ha.nonempty_relQuotient_equiv_maximalIdeal hϖ
   -- Both `f` and `e'` decompose `Λ ⧸ Λ'`, and the condition on the truncated sums depends only on
   -- this module: it says that a Demazure filtration of type `μ` exists. So `a` may replace `ν`.
