@@ -36,8 +36,8 @@ along `i` to `A`, and such attachments preserve homotopy equivalences.
 So the cube theorem for double mapping cylinders gives **Mather's second cube theorem** for such
 pushouts: in a commutative cube whose bottom and top faces are pushouts of this kind and whose back
 faces are homotopy-cartesian, the front faces are homotopy-cartesian
-(`TauCeti.isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_left`,
-`TauCeti.isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_right`).
+(`CategoryTheory.IsPushout.isHomotopyCartesian_left_of_isHomotopyCartesian`,
+`CategoryTheory.IsPushout.isHomotopyCartesian_right_of_isHomotopyCartesian`).
 
 ## References
 
@@ -173,7 +173,7 @@ commutative cube of topological spaces whose top face `h` and bottom face `h'` a
 along embeddings `i` and `i'` whose images have the homotopy extension property. If the two vertical
 faces over `i'` and `a'` are homotopy-cartesian, then so is the vertical face over the first
 inclusion `j'` into the pushout. -/
-theorem isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_left
+theorem _root_.CategoryTheory.IsPushout.isHomotopyCartesian_left_of_isHomotopyCartesian
     (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
     (hi : IsEmbedding i) (hi' : IsEmbedding i') (hB : HasHomotopyExtensionProperty (Set.range i))
     (hB' : HasHomotopyExtensionProperty (Set.range i'))
@@ -189,7 +189,7 @@ commutative cube of topological spaces whose top face `h` and bottom face `h'` a
 along embeddings `i` and `i'` whose images have the homotopy extension property. If the two vertical
 faces over `i'` and `a'` are homotopy-cartesian, then so is the vertical face over the second
 inclusion `k'` into the pushout. -/
-theorem isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_right
+theorem _root_.CategoryTheory.IsPushout.isHomotopyCartesian_right_of_isHomotopyCartesian
     (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
     (hi : IsEmbedding i) (hi' : IsEmbedding i') (hB : HasHomotopyExtensionProperty (Set.range i))
     (hB' : HasHomotopyExtensionProperty (Set.range i'))

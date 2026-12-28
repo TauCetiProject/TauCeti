@@ -32,8 +32,8 @@ simplices one at a time. In one step `K` is the pushout of `A` and `Δ[n]` along
 base change of `X` to `K` is the pushout of the base changes. The squares over `∂Δ[n] ⟶ A` and
 `∂Δ[n] ⟶ Δ[n]` are homotopy-cartesian by induction and by hypothesis, so those over `A ⟶ K` and
 `Δ[n] ⟶ K` are too, by the second cube theorem of Mather
-(`TauCeti.isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_left`,
-`TauCeti.isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_right`). For general `K` we
+(`CategoryTheory.IsPushout.isHomotopyCartesian_left_of_isHomotopyCartesian`,
+`CategoryTheory.IsPushout.isHomotopyCartesian_right_of_isHomotopyCartesian`). For general `K` we
 use that a compact subset of the realization lies in a finite subcomplex. Finally,
 homotopy-cartesian squares are detected on homotopy fibres over the vertices, so the case of
 vertices implies the general one.
@@ -130,9 +130,9 @@ private lemma FiberwiseWeak.vertexCartesian_of_finite (K : SSet.{u}) [K.Finite] 
     have ebd := (isClosedEmbedding_toTop_map ∂Δ[n].ι).isEmbedding
     have hg := hasHomotopyExtensionProperty_range_toTop_map g
     have hbd' := hasHomotopyExtensionProperty_range_toTop_map ∂Δ[n].ι
-    have hD := isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_left (sq'.flip.map toTop)
+    have hD := (sq'.flip.map toTop).isHomotopyCartesian_left_of_isHomotopyCartesian
       (sq.flip.map toTop) eg ebd hg hbd' (pb.toCommSq.map toTop) (pi.toCommSq.map toTop) hsg hst
-    have hB := isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_right (sq'.flip.map toTop)
+    have hB := (sq'.flip.map toTop).isHomotopyCartesian_right_of_isHomotopyCartesian
       (sq.flip.map toTop) eg ebd hg hbd' (pb.toCommSq.map toTop) (pi.toCommSq.map toTop) hsg hst
     intro v F f c h
     -- The vertex `v` lies in `A` or in the attached simplex.

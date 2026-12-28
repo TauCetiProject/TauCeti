@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.Basic
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
+import TauCeti.Topology.Homotopy.DeformationRetract
 import TauCeti.Topology.Homotopy.HomotopyPullback.OpenCover
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
 import TauCeti.Topology.UnitInterval.Basic
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The cube theorem for double mapping cylinders
@@ -155,15 +157,16 @@ private theorem isWeakHomotopyEquivalence_codRestrict_of_height {M : Type*} [Top
     ⟨fun x ↦ hι.toHomeomorph.symm ⟨segmentReparam f g k h₀ h₁ 1 x, hΦ₁ x⟩, by fun_prop⟩
   have hr (x) : ι (r x) = segmentReparam f g k h₀ h₁ 1 x :=
     congrArg Subtype.val (hι.toHomeomorph.apply_symm_apply ⟨_, hΦ₁ x⟩)
-  have hrι : r.comp (ι.codRestrict _ hιU) = .id M := ContinuousMap.ext fun m ↦
+  have hrι : Function.LeftInverse r (ι.codRestrict _ hιU) := fun m ↦
     hι.injective <| by simp [hr, segmentReparam_eq_self, hheight, hk t (ht m)]
-  refine ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence
-    ⟨ι.codRestrict _ hιU, r, by rw [hrι], .symm ⟨⟨⟨fun x ↦
-      ⟨segmentReparam f g k h₀ h₁ x.1 x.2, hΦ x.1 x.2⟩, ?_⟩, ?_, ?_⟩⟩⟩
-  · exact ((continuous_segmentReparam k h₀ h₁).comp
-      (f := fun x : I × (segmentHeight f g ⁻¹' J) ↦ (x.2.val, x.1)) (by fun_prop)).subtype_mk _
-  · exact fun x ↦ Subtype.ext (segmentReparam_zero k h₀ h₁ _)
-  · exact fun x ↦ Subtype.ext (by simp [hr])
+  have hιr : ((ι.codRestrict _ hιU).comp r).Homotopic (.id _) := by
+    refine .symm ⟨⟨⟨fun x ↦ ⟨segmentReparam f g k h₀ h₁ x.1 x.2, hΦ x.1 x.2⟩, ?_⟩, ?_, ?_⟩⟩
+    · exact ((continuous_segmentReparam k h₀ h₁).comp
+        (f := fun x : I × (segmentHeight f g ⁻¹' J) ↦ (x.2.val, x.1)) (by fun_prop)).subtype_mk _
+    · exact fun x ↦ Subtype.ext (segmentReparam_zero k h₀ h₁ _)
+    · exact fun x ↦ Subtype.ext (by simp [hr])
+  rw [← ContinuousMap.HomotopyEquiv.ofDeformationRetraction_toFun _ r hrι hιr]
+  exact ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence _
 
 /-! ### The lower, middle and upper part of the double mapping cylinder -/
 
@@ -220,8 +223,7 @@ private theorem isWeakHomotopyEquivalence_segmentMid_codRestrict
     {U : Set (segment f g).TotalSpace} (hU : U = segmentHeight f g ⁻¹' (lower ∩ upper))
     (h : ∀ c, segmentMid f g c ∈ U) :
     ((segmentMid f g).codRestrict U h).IsWeakHomotopyEquivalence := by
-  have h₀ : 0 < half := Subtype.coe_lt_coe.1 (by simp)
-  have h₁ : half < 1 := Subtype.coe_lt_coe.1 (by rw [coe_half]; norm_num)
+  obtain ⟨h₀, h₁⟩ := half_mem_Ioo
   refine isWeakHomotopyEquivalence_codRestrict_of_height
     ⟨fun t ↦ projIcc 0 1 zero_le_one (max (min (3 * t / 2) (1 / 2)) ((3 * t - 1) / 2)),
       by fun_prop⟩ (projIcc_of_le_left zero_le_one (by norm_num))
