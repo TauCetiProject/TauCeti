@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Normalize.Prod
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.ProductStop
 
 /-!
@@ -25,47 +26,6 @@ namespace TauCeti.Radial
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The mixed direction with prescribed log ratio of the second radius to the first. -/
-noncomputable def mixedDirection (p : E × F × ℝ) : E × F :=
-  NormedSpace.normalize (p.1, exp p.2.2 • p.2.1)
-
-/-- The two directions and the log ratio recover the parameters on the mixed stratum. -/
-theorem mixedDirection_coordinates {x : E} {y : F} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (r : ℝ) :
-    let p := mixedDirection (x, y, r)
-    (NormedSpace.normalize p.1, NormedSpace.normalize p.2, log (‖p.2‖ / ‖p.1‖)) = (x, y, r) := by
-  have h : (x, exp r • y) ≠ 0 := fun e ↦
-    (norm_ne_zero_iff.mp (by simp [hx]) : x ≠ 0) (congrArg Prod.fst e)
-  have ha := inv_pos.mpr (norm_pos_iff.mpr h)
-  change (NormedSpace.normalize (‖(x, exp r • y)‖⁻¹ • x),
-    NormedSpace.normalize (‖(x, exp r • y)‖⁻¹ • exp r • y), _) = _
-  rw [normalize_smul_of_pos ha, normalize_smul_of_pos ha, normalize_smul_of_pos (exp_pos r),
-    normalize_eq_self_of_norm_eq_one hx, normalize_eq_self_of_norm_eq_one hy]
-  simp only [mixedDirection, NormedSpace.normalize, Prod.smul_fst, Prod.smul_snd,
-    norm_smul, Real.norm_of_nonneg ha.le, Real.norm_of_nonneg (exp_pos r).le,
-    hx, hy, mul_one, mul_div_cancel_left₀ _ ha.ne', log_exp]
-
-/-- Normalizing each nonzero component and recording its relative scale loses no
-information on the unit section. -/
-theorem mixedDirection_normalize {x : E} {y : F} (h : ‖(x, y)‖ = 1) :
-    mixedDirection (NormedSpace.normalize x, NormedSpace.normalize y, log (‖y‖ / ‖x‖)) =
-      (x, y) := by
-  have hp := normalize_eq_self_of_norm_eq_one h
-  by_cases hx : x = 0
-  · subst x
-    have hy : ‖y‖ = 1 := by simpa [Prod.norm_def, max_eq_right (norm_nonneg y)] using h
-    simpa [mixedDirection, normalize_eq_self_of_norm_eq_one hy] using hp
-  by_cases hy : y = 0
-  · subst y
-    have hu : ‖x‖ = 1 := by simpa [Prod.norm_def, max_eq_left (norm_nonneg x)] using h
-    simpa [mixedDirection, normalize_eq_self_of_norm_eq_one hu] using hp
-  have hx' := norm_pos_iff.mpr hx
-  have hy' := norm_pos_iff.mpr hy
-  have he : exp (log (‖y‖ / ‖x‖)) • NormedSpace.normalize y = ‖x‖⁻¹ • y := by
-    rw [exp_log (div_pos hy' hx'), div_eq_inv_mul, mul_smul, norm_smul_normalize]
-  change NormedSpace.normalize (NormedSpace.normalize x, exp _ • NormedSpace.normalize y) = _
-  rw [he]
-  exact (normalize_smul_of_pos (inv_pos.mpr hx') (x, y)).trans hp
 
 /-- A radial product stop consists of two axial stops and the mixed directions
 parametrized by the two stopped unit directions and a real number. -/
@@ -94,6 +54,7 @@ theorem productStop_eq_union (s : Set E) (t : Set F) :
       rw [relativeSkeleton_productStop, mem_prod, smul_mem_relativeSkeleton_iff (exp_pos r),
         mem_relativeSkeleton_iff_of_norm_eq_one hx, mem_relativeSkeleton_iff_of_norm_eq_one hy]
       exact ⟨hs, ht⟩
+    rw [mixedDirection_def]
     exact (mem_relativeSkeleton.mp hm).resolve_left hn
 
 end TauCeti.Radial
