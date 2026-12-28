@@ -45,7 +45,7 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
 * `TauCeti.WInvariant.primary_eq_bot_iff`: the `ℓ`-primary part is trivial exactly when
   `[F(μ_ℓ) : F]` does not divide `i`.
 * `TauCeti.WInvariant.primary_ne_bot_of_isPrimitiveRoot`: the `ℓ`-primary part is nontrivial when
-  `F` contains a primitive `ℓ`-th root of unity.
+  `F` contains a primitive `ℓ`-th root of unity and `ℓ > 1`.
 * `TauCeti.WInvariant.infinite_primary`: the `ℓ`-primary part is infinite when `[F(μ_ℓ) : F]`
   divides `i` and `F(μ_ℓ)` contains all roots of unity of `ℓ`-power order.
 
@@ -253,18 +253,18 @@ theorem primary_eq_bot_iff [Normal F K] [Fact ℓ.Prime] [HasEnoughRootsOfUnity 
     exact Submodule.subsingleton_iff_eq_bot.1
       (Nat.card_eq_one_iff_unique.1 (hcard.trans (pow_zero ℓ))).1
 
-/-- If `F` contains a primitive `ℓ`-th root of unity for a prime `ℓ`, then the `ℓ`-primary part of
+/-- If `F` contains a primitive `ℓ`-th root of unity, where `ℓ > 1`, then the `ℓ`-primary part of
 `W_i(F)` is nontrivial for every `i`. -/
-theorem primary_ne_bot_of_isPrimitiveRoot (hℓ : ℓ.Prime) {ζ : F} (hζ : IsPrimitiveRoot ζ ℓ) :
+theorem primary_ne_bot_of_isPrimitiveRoot (hℓ : 1 < ℓ) {ζ : F} (hζ : IsPrimitiveRoot ζ ℓ) :
     primary F K i ℓ ≠ ⊥ := by
-  have : NeZero ℓ := ⟨hℓ.ne_zero⟩
+  have : NeZero ℓ := ⟨by omega⟩
   obtain ⟨x, hx, hord⟩ := (hζ.map_of_injective (algebraMap F K).injective).exists_addOrderOf_eq
   have hxW : x ∈ WInvariant F K i := mem_iff.2 fun σ ↦ by rw [hx, AlgEquiv.commutes]
   have hxP : (⟨x, hxW⟩ : WInvariant F K i) ∈ primary F K i ℓ :=
     mem_primary_iff.2 ⟨1, Subtype.ext (by simp [← hord])⟩
   intro h
   rw [h, Submodule.mem_bot, Submodule.mk_eq_zero] at hxP
-  exact hℓ.ne_one (hord.symm.trans (by rw [hxP, addOrderOf_zero]))
+  exact hℓ.ne' (hord.symm.trans (by rw [hxP, addOrderOf_zero]))
 
 /-- **Unbounded roots of unity.** Let `E` be an `ℓ`-th cyclotomic extension of `F` containing
 primitive `ℓ ^ a`-th roots of unity for all `a`. If `[E : F]` divides `i`, the `ℓ`-primary part of

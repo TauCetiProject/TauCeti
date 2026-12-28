@@ -15,7 +15,6 @@ import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Restriction
-import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
 import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -111,21 +110,23 @@ private theorem nsmul_eq_zero_of_mem_rat {K : Type*} [Field K] [Algebra ℚ K] [
     (WInvariant ℚ K i).subtype.toAddMonoidHom.isOfFinAddOrder (isAddTorsion ℚ K i ⟨x, hx⟩)
   obtain ⟨k, m, hm, hord⟩ := Nat.exists_eq_two_pow_mul_odd hfin.addOrderOf_pos.ne'
   have hzero : (2 ^ k * m) • x = 0 := hord ▸ addOrderOf_nsmul_eq_zero x
-  -- The element `2 ^ k • x` has odd order, so squaring gives `m ∣ 2 ^ i - 1`.
+  -- The element `2 ^ k • x` has odd order, so squaring shows that `2 ^ i - 1` kills it.
   have h2 : (2 ^ i - 1) • 2 ^ k • x = 0 := by
     rw [sub_nsmul _ Nat.one_le_two_pow, one_nsmul, add_neg_eq_zero]
     exact pow_nsmul_eq_self_of_mem_rat hm.coprime_two_right
       (by rw [smul_smul, mul_comm, hzero]) (nsmul_mem hx _)
-  -- The element `m • x` has order a power of two, so cubing gives `2 ^ k ∣ 3 ^ i - 1`.
+  -- The element `m • x` has order a power of two, so cubing shows that `3 ^ i - 1`
+  -- kills it.
   have h3 : (3 ^ i - 1) • m • x = 0 := by
     rw [sub_nsmul _ (Nat.one_le_pow _ _ (by norm_num)), one_nsmul, add_neg_eq_zero]
     exact pow_nsmul_eq_self_of_mem_rat (Nat.Coprime.pow_left k (by norm_num : Nat.Coprime 2 3))
       (by rw [smul_smul, hzero]) (nsmul_mem hx _)
-  rw [smul_smul, ← addOrderOf_dvd_iff_nsmul_eq_zero, hord] at h2 h3
-  rw [← addOrderOf_dvd_iff_nsmul_eq_zero, hord, mul_comm (2 ^ i - 1)]
-  rw [mul_comm (2 ^ i - 1)] at h2
-  exact mul_dvd_mul (Nat.dvd_of_mul_dvd_mul_right hm.pos h3)
-    (Nat.dvd_of_mul_dvd_mul_left (Nat.two_pow_pos k) h2)
+  -- As `2 ^ k` and `m` are coprime, it is enough that both kill `((2 ^ i - 1) * (3 ^ i - 1)) • x`.
+  have h := gcd_nsmul_eq_zero.2
+    ⟨(by rw [smul_comm, mul_comm, mul_smul, h2, smul_zero] :
+      2 ^ k • ((2 ^ i - 1) * (3 ^ i - 1)) • x = 0),
+      (by rw [smul_comm, mul_smul, h3, smul_zero] : m • ((2 ^ i - 1) * (3 ^ i - 1)) • x = 0)⟩
+  rwa [(hm.coprime_two_left.pow_left k).gcd_eq_one, one_nsmul] at h
 
 private theorem finite_of_numberField_of_normal_rat (F K : Type*) [Field F] [NumberField F]
     [Field K] [CharZero K] [Algebra F K] [Normal ℚ K] {i : ℤ} (hi : i ≠ 0) :
@@ -227,7 +228,7 @@ private theorem apply_eq_self_of_forall_torsionBy_le [∀ n, HasEnoughRootsOfUni
       (isOfFinOrder_iff_zpow_eq_one.2 ⟨i, hi, hχi⟩)
     rintro rfl
     by_contra! hlt
-    interval_cases m <;> simp_all
+    interval_cases m <;> norm_num at hm
   exact (cyclotomicCharacter_eq_one_iff ℓ).1 hχ1 n ξ hξ
 
 omit [Fact ℓ.Prime] in
@@ -249,18 +250,11 @@ extension of `F`, where `ℓ ^ m > 2`, with only finitely many roots of unity of
 theorem finite_primary_of_finite_pPowerRootsOfUnity [Normal F K] {m : ℕ} (hm : 2 < ℓ ^ m)
     (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ ^ m} F E]
     [hE : Finite (pPowerRootsOfUnity ℓ E)] (hi : i ≠ 0) : Finite (primary F K i ℓ) := by
-  by_cases hK : ∀ n, ∃ ζ : K, IsPrimitiveRoot ζ (ℓ ^ n)
-  swap
-  · -- If `K` does not contain all roots of unity of `ℓ`-power order, it contains finitely many.
-    obtain ⟨n, hn⟩ := not_forall.1 hK
-    have : Finite (pPowerRootsOfUnity ℓ K) := by
-      refine .of_injective _ (Subgroup.inclusion_injective (K := rootsOfUnity (ℓ ^ n) K)
-        fun x hx ↦ ?_)
-      obtain ⟨m, hm⟩ := (mem_pPowerRootsOfUnity_iff ℓ K x).1 hx
-      refine (mem_rootsOfUnity' _ _).2 (pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot
-        Fact.out (fun ζ hζ ↦ hn ⟨_, hζ.pow_pow_sub (NeZero.ne ℓ) n.le_succ⟩) (n := m) ?_)
-      exact (mem_rootsOfUnity' _ _).1 ((mem_rootsOfUnity _ _).2 hm)
-    exact finite_primary
+  have hℓ : ℓ.Prime := Fact.out
+  by_cases hfin : Finite (pPowerRootsOfUnity ℓ K)
+  · exact finite_primary
+  have hK := (finite_pPowerRootsOfUnity_iff hℓ).not.1 hfin
+  push Not at hK
   have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := ⟨hK n, rootsOfUnity.isCyclic K _⟩
   refine finite_primary_iff.2 ?_
   by_contra! h
@@ -269,18 +263,16 @@ theorem finite_primary_of_finite_pPowerRootsOfUnity [Normal F K] {m : ℕ} (hm :
   have : IsCyclotomicExtension {ℓ ^ m} F M := hζ.intermediateField_adjoin_isCyclotomicExtension F
   let e := IsCyclotomicExtension.algEquiv {ℓ ^ m} F M E
   -- Every root of unity `ξ` of `ℓ`-power order is fixed by `Gal(K / M)`, so it lies in `M ≃ E`.
-  have hroot (n : ℕ) : ∃ ξ : E, IsPrimitiveRoot ξ (ℓ ^ n) := by
-    obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (ℓ ^ n)
-    have : NeZero ((ℓ ^ n : ℕ) : K) := hξ.neZero'
-    obtain ⟨y, rfl⟩ := mem_range_algebraMap_of_isSeparable_of_fixed (F := M) (x := ξ)
-      ((isOfFinOrder_iff_pow_eq_one.2 ⟨_, NeZero.pos _, hξ.pow_eq_one⟩).isSeparable M) fun σ ↦
-        apply_eq_self_of_forall_torsionBy_le (σ := σ.restrictScalars F) h hi hm hζ
-          (σ.commutes ⟨ζ, IntermediateField.mem_adjoin_simple_self F ζ⟩) hξ.pow_eq_one
-    exact ⟨e y, (hξ.of_map_of_injective (algebraMap M K).injective).map_of_injective e.injective⟩
-  have hdvd := (primitiveRoot_pow_iff_dvd_localRootOfUnityOrder_of_finite ℓ E hE _).1
-    (hroot (localRootOfUnityOrder ℓ E hE))
-  exact (localRootOfUnityOrder_pos ℓ E hE).ne'
-    (Nat.eq_zero_of_dvd_of_lt hdvd (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt))
+  obtain ⟨n, hn⟩ := (finite_pPowerRootsOfUnity_iff hℓ).1 hE
+  obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (ℓ ^ n)
+  have : NeZero ((ℓ ^ n : ℕ) : K) := hξ.neZero'
+  obtain ⟨y, rfl⟩ := mem_range_algebraMap_of_isSeparable_of_fixed (F := M) (x := ξ)
+    ((isOfFinOrder_iff_pow_eq_one.2 ⟨_, NeZero.pos _, hξ.pow_eq_one⟩).isSeparable M) fun σ ↦ by
+      have hσ : σ.restrictScalars F ζ = ζ := by
+        rw [AlgEquiv.restrictScalars_apply]
+        simpa using σ.commutes ⟨ζ, IntermediateField.mem_adjoin_simple_self F ζ⟩
+      simpa using apply_eq_self_of_forall_torsionBy_le h hi hm hζ hσ hξ.pow_eq_one
+  exact hn _ ((hξ.of_map_of_injective (algebraMap M K).injective).map_of_injective e.injective)
 
 end Primary
 

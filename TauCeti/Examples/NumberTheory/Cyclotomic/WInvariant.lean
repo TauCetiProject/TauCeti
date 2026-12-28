@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 import Mathlib.NumberTheory.Cyclotomic.Gal
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
-import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 
 /-!
 # Checks for `w_i(ℚ)` and for `w_i` of local fields
@@ -27,8 +26,6 @@ import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
   trivial for `p` odd.
 * For an unramified extension `L` of `ℚ_p`, the `p`-primary part of `W_2(L)` has the same order as
   for `ℚ_p`, namely `3` if `p = 3` and `1` if `p ≥ 5`.
-* For a local field `F` whose residue field has `q` elements and characteristic `p`, the number
-  `w_1(F)` is `(q - 1) · #μ_{p^∞}(F)`, the number of roots of unity of `F`.
 -/
 
 public section
@@ -126,14 +123,6 @@ theorem natCard_primary_two_of_isUnramified {p : ℕ} [hp : Fact p.Prime] (hp2 :
     omega
   · exact absurd (by subst h3; norm_num) hdvd
   · rfl
-
-/-- The number `w_1(F)` of a local field `F` is `(q - 1) * #μ_{p^∞}(F)`, the number of roots of
-unity of `F`. -/
-theorem wInvariant_one_of_isNonarchimedeanLocalField (F K : Type*) [Field F] [ValuativeRel F]
-    [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Field K] [Algebra F K] [Normal F K] :
-    wInvariant F K 1 = (Nat.card 𝓀[F] - 1) * Nat.card (pPowerRootsOfUnity (ringChar 𝓀[F]) F) := by
-  rw [wInvariant_def, Nat.card_congr (oneEquivRootsOfUnity F K).toEquiv,
-    Nat.card_congr Additive.toMul, natCard_torsion_units]
 
 end LocalField
 

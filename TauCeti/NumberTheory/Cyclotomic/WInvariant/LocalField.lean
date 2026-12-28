@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
@@ -37,9 +38,10 @@ when `ζ ^ (q ^ |i| - 1) = 1`, as for the finite field with `q` elements.
 *The `p`-primary part.* It is trivial if `F` has characteristic `p`. In characteristic zero it is
 finite because a finite extension of `F` has only finitely many roots of unity. For `p` odd, let
 `E = F(μ_p)`. Then `w_i^{(p)}(F)` is `#μ_{p^∞}(E) * p ^ v_p(i)` if `[E : F]` divides `i`, and `1`
-otherwise. If `p` is a uniformizer of `F`, for instance if `F = ℚ_p`, this is `p ^ (1 + v_p(i))` if
-`p - 1` divides `i`, and `1` otherwise. For `p = 2` the group `Gal(F(μ_{2^n}) / F)` need not be
-cyclic, and these formulas fail.
+otherwise. This is `TauCeti.WInvariant.natCard_primary_of_ne_two`, which holds over every field of
+characteristic different from `p`. If `p` is a uniformizer of `F`, for instance if `F = ℚ_p`, the
+order is `p ^ (1 + v_p(i))` if `p - 1` divides `i`, and `1` otherwise. For `p = 2` the group
+`Gal(F(μ_{2^n}) / F)` need not be cyclic, and these formulas fail.
 
 ## Main results
 
@@ -48,12 +50,12 @@ cyclic, and these formulas fail.
 * `TauCeti.WInvariant.finite_of_isNonarchimedeanLocalField`: `W_i(F)` is finite for `i ≠ 0`.
 * `TauCeti.WInvariant.natCard_primary_of_ne_ringChar`: for a prime `ℓ ≠ p`, the `ℓ`-primary part of
   `W_i(F)` has order the full power of `ℓ` dividing `q ^ |i| - 1`.
-* `TauCeti.WInvariant.natCard_primary_of_isNonarchimedeanLocalField`: the order of the `ℓ`-primary
-  part for every odd prime `ℓ`, in terms of `F(μ_ℓ)`.
 * `TauCeti.WInvariant.natCard_primary_of_irreducible_natCast`,
   `TauCeti.WInvariant.natCard_primary_ratPadic`: the `p`-primary part for `p` odd when `p` is a
   uniformizer of `F`, and for `F = ℚ_p`.
 * `TauCeti.wInvariant_eq_mul_natCard_primary_ringChar`: `w_i(F) = (q ^ |i| - 1) * w_i^{(p)}(F)`.
+* `TauCeti.wInvariant_one_of_isNonarchimedeanLocalField`: `w_1(F) = (q - 1) * #μ_{p^∞}(F)`, the
+  number of roots of unity of `F`.
 * `TauCeti.wInvariant_of_natCast_ringChar_eq_zero`: `w_i(F) = q ^ |i| - 1` in equal characteristic.
 * `TauCeti.wInvariant_of_irreducible_natCast`, `TauCeti.wInvariant_ratPadic`: the number `w_i(F)`
   for `p` odd when `p` is a uniformizer of `F`, and for `F = ℚ_p`.
@@ -116,22 +118,9 @@ theorem natCard_primary_of_ne_ringChar [Normal F K] {ℓ : ℕ} [hℓ : Fact ℓ
   have key (n : ℕ) := torsionBy_le_iff_dvd_natCard_pow_sub_one (F := F) (K := K) (i := i)
     (((Nat.coprime_primes hℓ.out (CharP.prime_ringChar 𝓀[F])).2 h).pow_left n)
   have h0 : Nat.card 𝓀[F] ^ i.natAbs - 1 ≠ 0 :=
-    ne_zero_of_coprime_ringChar <|
-      coprime_natCard_residueField_pow_sub_one_ringChar F (Int.natAbs_ne_zero.2 hi)
+    Nat.sub_ne_zero_of_lt (Nat.one_lt_pow (Int.natAbs_ne_zero.2 hi) Finite.one_lt_card)
   exact natCard_primary_eq_pow ((key _).2 (Nat.ordProj_dvd _ _))
     ((key _).not.2 (Nat.pow_succ_factorization_not_dvd h0 hℓ.out))
-
-/-- **The odd primary parts of `w_i(F)` for a local field `F`.** Let `ℓ` be an odd prime,
-`E = F(μ_ℓ)` and `i ≠ 0`. The `ℓ`-primary part of `W_i(F)` has order `#μ_{ℓ^∞}(E) * ℓ ^ v_ℓ(i)` if
-`[E : F]` divides `i`, and is trivial otherwise. -/
-theorem natCard_primary_of_isNonarchimedeanLocalField [Normal F K] {ℓ : ℕ} [Fact ℓ.Prime]
-    [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ : ℓ ≠ 2) (E : Type*) [Field E] [Algebra F E]
-    [IsCyclotomicExtension {ℓ} F E] (hi : i ≠ 0) :
-    Nat.card (primary F K i ℓ) = if (Module.finrank F E : ℤ) ∣ i then
-      Nat.card (pPowerRootsOfUnity ℓ E) * ℓ ^ padicValInt ℓ i else 1 :=
-  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {ℓ} F E
-  have := finite_pPowerRootsOfUnity_of_finiteDimensional F ℓ E
-  natCard_primary_of_finite_pPowerRootsOfUnity hℓ E hi
 
 /-- **The `p`-primary part of `w_i(F)` when `p` is a uniformizer.** Let `p` be an odd prime that
 is a uniformizer of `F`, that is, `F` is an unramified extension of `ℚ_p`. For `i ≠ 0`, the
@@ -194,14 +183,16 @@ private theorem nsmul_eq_zero_of_mem [Normal F K]
   have h2 : Nat.card (primary F K i p) • m • x = 0 := by
     have hy : m • (⟨x, hx⟩ : WInvariant F K i) ∈ primary F K i p :=
       mem_primary_iff.2 ⟨k, Subtype.ext <| by simp [smul_smul, ← hord]⟩
-    exact congrArg (fun z : primary F K i p ↦
-      ((z : WInvariant F K i) : Additive (CommGroup.torsion Kˣ)))
-      (card_nsmul_eq_zero' (x := (⟨_, hy⟩ : primary F K i p)))
-  rw [smul_smul, ← addOrderOf_dvd_iff_nsmul_eq_zero, hord] at h1 h2
-  rw [← addOrderOf_dvd_iff_nsmul_eq_zero, hord, mul_comm]
-  rw [mul_comm] at h1
-  exact mul_dvd_mul (Nat.dvd_of_mul_dvd_mul_right (pow_pos hp.pos k) h1)
-    (Nat.dvd_of_mul_dvd_mul_right (Nat.pos_of_ne_zero <| by rintro rfl; exact hm (dvd_zero p)) h2)
+    have h := congrArg Subtype.val <| congrArg Subtype.val <|
+      card_nsmul_eq_zero' (x := (⟨_, hy⟩ : primary F K i p))
+    simpa only [AddSubmonoidClass.coe_nsmul, Submodule.coe_zero] using h
+  -- As `p ^ k` and `m` are coprime, it is enough that both kill the multiple of `x` in question.
+  set a := Nat.card 𝓀[F] ^ i.natAbs - 1
+  set c := Nat.card (primary F K i p)
+  have h := gcd_nsmul_eq_zero.2
+    ⟨(by rw [smul_comm, mul_comm, mul_smul, h1, smul_zero] : p ^ k • (a * c) • x = 0),
+      (by rw [smul_comm, mul_smul, h2, smul_zero] : m • (a * c) • x = 0)⟩
+  rwa [((hp.coprime_iff_not_dvd.2 hm).pow_left k).gcd_eq_one, one_nsmul] at h
 
 /-- **`W_i(F)` is finite for a nonarchimedean local field `F` and `i ≠ 0`.** Here `K` can be any
 normal extension of `F`, for instance a separable closure. -/
@@ -210,8 +201,7 @@ theorem finite_of_isNonarchimedeanLocalField (F K : Type*) [Field F] [ValuativeR
     {i : ℤ} (hi : i ≠ 0) : Finite (WInvariant F K i) := by
   have := finite_primary_ringChar (F := F) (K := K) hi
   have : NeZero (Nat.card 𝓀[F] ^ i.natAbs - 1) :=
-    ⟨ne_zero_of_coprime_ringChar <|
-      coprime_natCard_residueField_pow_sub_one_ringChar F (Int.natAbs_ne_zero.2 hi)⟩
+    ⟨Nat.sub_ne_zero_of_lt (Nat.one_lt_pow (Int.natAbs_ne_zero.2 hi) Finite.one_lt_card)⟩
   have : NeZero (Nat.card (primary F K i (ringChar 𝓀[F]))) := ⟨Nat.card_pos.ne'⟩
   exact finite_of_forall_nsmul_eq_zero fun _ ↦ nsmul_eq_zero_of_mem
 
@@ -230,7 +220,9 @@ theorem wInvariant_eq_mul_natCard_primary_ringChar [IsSepClosure F K] :
   · have := WInvariant.infinite_zero F K
     rw [wInvariant_def, Nat.card_eq_zero_of_infinite, Int.natAbs_zero, pow_zero, Nat.sub_self,
       zero_mul]
-  have hcop := coprime_natCard_residueField_pow_sub_one_ringChar F (Int.natAbs_ne_zero.2 hi)
+  have hcop : (Nat.card 𝓀[F] ^ i.natAbs - 1).Coprime (ringChar 𝓀[F]) :=
+    ((CharP.prime_ringChar 𝓀[F]).coprime_iff_not_dvd.2 <| IsLocalRing.isUnit_natCast_iff_not_dvd.1
+      (isUnit_natCast_natCard_pow_sub_one F (Int.natAbs_ne_zero.2 hi))).symm
   have := WInvariant.finite_of_isNonarchimedeanLocalField F K hi
   have hc := WInvariant.natCard_primary F K i (CharP.prime_ringChar 𝓀[F])
   refine Nat.dvd_antisymm ?_ ((hc ▸ hcop.pow_right _).mul_dvd_of_dvd_of_dvd ?_
@@ -238,7 +230,9 @@ theorem wInvariant_eq_mul_natCard_primary_ringChar [IsSepClosure F K] :
   · -- A generator of the cyclic group `W_i(F)` is killed by the right-hand side.
     obtain ⟨x, hx⟩ := IsAddCyclic.exists_ofOrder_eq_natCard (α := WInvariant F K i)
     rw [wInvariant_def, ← hx, addOrderOf_dvd_iff_nsmul_eq_zero]
-    exact Subtype.ext (WInvariant.nsmul_eq_zero_of_mem x.property)
+    refine Subtype.ext ?_
+    rw [AddSubmonoidClass.coe_nsmul, Submodule.coe_zero]
+    exact WInvariant.nsmul_eq_zero_of_mem x.property
   · -- The field `K` contains the roots of unity of order `q ^ |i| - 1`, and they lie in `W_i(F)`.
     have : NeZero (Nat.card 𝓀[F] ^ i.natAbs - 1) := ⟨ne_zero_of_coprime_ringChar hcop⟩
     have : NeZero ((Nat.card 𝓀[F] ^ i.natAbs - 1 : ℕ) : F) :=
@@ -247,6 +241,14 @@ theorem wInvariant_eq_mul_natCard_primary_ringChar [IsSepClosure F K] :
       NeZero.nat_of_injective (algebraMap F K).injective
     rw [wInvariant_def, ← torsionBy_le_iff_dvd_natCard,
       WInvariant.torsionBy_le_iff_dvd_natCard_pow_sub_one hcop]
+
+/-- The number `w_1(F)` of a local field `F` is `(q - 1) * #μ_{p^∞}(F)`, the number of roots of
+unity of `F`. Here `q` is the cardinality and `p` the characteristic of the residue field, and `K`
+can be any normal extension of `F`. -/
+theorem wInvariant_one_of_isNonarchimedeanLocalField [Normal F K] :
+    wInvariant F K 1 = (Nat.card 𝓀[F] - 1) * Nat.card (pPowerRootsOfUnity (ringChar 𝓀[F]) F) := by
+  rw [wInvariant_def, Nat.card_congr (WInvariant.oneEquivRootsOfUnity F K).toEquiv,
+    Nat.card_congr Additive.toMul, natCard_torsion_units]
 
 /-- **The number `w_i(F)` in equal characteristic.** If the residue characteristic is zero in the
 local field `F`, then `w_i(F) = q ^ |i| - 1`, as for the residue field. -/

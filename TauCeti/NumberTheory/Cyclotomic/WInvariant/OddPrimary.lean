@@ -13,7 +13,6 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 
 /-!
@@ -40,8 +39,8 @@ then `r = ℓ - 1` and `a = 1`.
 * `TauCeti.WInvariant.torsionBy_prime_pow_le_iff`: for `ν ≥ 1`, `W_i(F)` contains the `ℓ ^ ν`-th
   roots of unity exactly when `r ℓ ^ (ν - a)` divides `i`.
 * `TauCeti.WInvariant.natCard_primary_of_odd`: the order of the `ℓ`-primary part of `W_i(F)`.
-* `TauCeti.WInvariant.natCard_primary_of_finite_pPowerRootsOfUnity`: the same order, in terms of the
-  number of roots of unity of `ℓ`-power order of `F(μ_ℓ)`.
+* `TauCeti.WInvariant.natCard_primary_of_ne_two`: the same order, in terms of the number
+  of roots of unity of `ℓ`-power order of `F(μ_ℓ)`.
 * `TauCeti.WInvariant.natCard_primary_of_irreducible_cyclotomic`: the case where `Φ_{ℓ ^ 2}` is
   irreducible over `F`.
 * `TauCeti.WInvariant.natCard_primary_of_numberField`, `TauCeti.WInvariant.natCard_primary_rat`: the
@@ -122,23 +121,31 @@ theorem natCard_primary_of_odd [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ 
   · have : HasEnoughRootsOfUnity K ℓ := by simpa using ‹∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)› 1
     rw [(primary_eq_bot_iff E).2 h, Nat.card_unique]
 
-/-- **The odd primary parts of `w_i(F)` when `F(μ_ℓ)` has finitely many roots of unity of `ℓ`-power
-order.** Let `ℓ` be an odd prime, `E = F(μ_ℓ)` and `i ≠ 0`. The `ℓ`-primary part of `W_i(F)` has
-order `#μ_{ℓ^∞}(E) * ℓ ^ v_ℓ(i)` if `[E : F]` divides `i`, and is trivial otherwise. -/
-theorem natCard_primary_of_finite_pPowerRootsOfUnity
-    [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ : ℓ ≠ 2) (E : Type*)
-    [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ} F E] [hE : Finite (pPowerRootsOfUnity ℓ E)]
-    (hi : i ≠ 0) :
+/-- **The odd primary parts of `w_i(F)` in terms of the roots of unity of `F(μ_ℓ)`.** Let `ℓ` be an
+odd prime different from the characteristic of `F` such that `K` contains all roots of unity of
+`ℓ`-power order. Let `E = F(μ_ℓ)` and `i ≠ 0`. The `ℓ`-primary part of `W_i(F)` has order
+`#μ_{ℓ^∞}(E) * ℓ ^ v_ℓ(i)` if `[E : F]` divides `i`, and is trivial otherwise. If `μ_{ℓ^∞}(E)` is
+infinite and `[E : F]` divides `i`, both sides are `0`. -/
+theorem natCard_primary_of_ne_two [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ : ℓ ≠ 2) (E : Type*)
+    [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ} F E] (hi : i ≠ 0) :
     Nat.card (primary F K i ℓ) = if (Module.finrank F E : ℤ) ∣ i then
       Nat.card (pPowerRootsOfUnity ℓ E) * ℓ ^ padicValInt ℓ i else 1 := by
-  obtain ⟨a, ha⟩ := localRootOfUnityOrder_isPow ℓ E hE
-  have key (n : ℕ) : (∃ ζ : E, IsPrimitiveRoot ζ (ℓ ^ n)) ↔ n ≤ a := by
-    rw [primitiveRoot_pow_iff_dvd_localRootOfUnityOrder_of_finite ℓ E hE, ha,
-      Nat.pow_dvd_pow_iff_le_right (Fact.out : ℓ.Prime).one_lt]
-  obtain ⟨ζ, hζ⟩ := (key a).2 le_rfl
-  rw [localRootOfUnityOrder_def] at ha
-  rw [natCard_primary_of_odd hℓ E hζ (fun ξ hξ ↦ Nat.not_succ_le_self a ((key _).1 ⟨ξ, hξ⟩)) hi,
-    ha, pow_add]
+  have hp : ℓ.Prime := Fact.out
+  by_cases hE : ∃ n, ∀ ζ : E, ¬ IsPrimitiveRoot ζ (ℓ ^ n)
+  · obtain ⟨a, ha, hmax⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+      (fun h ↦ h 1 (by simp)) hE
+    obtain ⟨ζ, hζ⟩ := not_forall_not.1 ha
+    rw [natCard_primary_of_odd hℓ E hζ hmax hi, pow_add,
+      pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot hp hmax,
+      hζ.card_rootsOfUnity]
+  · have : Infinite (pPowerRootsOfUnity ℓ E) :=
+      not_finite_iff_infinite.1 ((finite_pPowerRootsOfUnity_iff hp).not.2 hE)
+    have : HasEnoughRootsOfUnity K ℓ := by simpa using ‹∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)› 1
+    push Not at hE
+    split_ifs with h
+    · have := infinite_primary (K := K) E hE h
+      rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, zero_mul]
+    · rw [(primary_eq_bot_iff E).2 h, Nat.card_unique]
 
 /-- **The odd primary parts of `w_i(F)` when `Φ_{ℓ ^ 2}` is irreducible over `F`.** Let `ℓ` be an
 odd prime such that the cyclotomic polynomial `Φ_{ℓ ^ 2}` is irreducible over `F`. For `i ≠ 0`, the

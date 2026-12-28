@@ -16,7 +16,9 @@ group. In a reduced ring of exponential characteristic `p` this subgroup is triv
 in a domain, it is cyclic by Mathlib's instance `isCyclic_subgroup_units`. For `m ≤ n`, the power
 `ζ ^ p ^ (n - m)` of a primitive `p ^ n`-th root of unity `ζ` is a primitive `p ^ m`-th root of
 unity. If a commutative monoid has no primitive `p ^ (k + 1)`-th root of unity, for a prime `p`,
-then each of its roots of unity of `p`-power order is a `p ^ k`-th root of unity.
+then each of its roots of unity of `p`-power order is a `p ^ k`-th root of unity. So a domain has
+finitely many roots of unity of `p`-power order exactly when it has no primitive `p ^ n`-th root of
+unity for some `n`.
 -/
 
 public section
@@ -76,5 +78,35 @@ theorem pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot {M : Type*} [CommMono
     exact pow_dvd_pow p hjk
   · -- otherwise `ζ ^ p ^ (j - (k + 1))` is a primitive `p ^ (k + 1)`-th root of unity
     exact (h _ ((hj ▸ IsPrimitiveRoot.orderOf ζ).pow_pow_sub hp.ne_zero hkj)).elim
+
+/-- If a commutative monoid has no primitive `p ^ (k + 1)`-th root of unity, for a prime `p`, then
+its roots of unity of `p`-power order are its `p ^ k`-th roots of unity. -/
+theorem pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot {M : Type*} [CommMonoid M]
+    {p k : ℕ} (hp : p.Prime) (h : ∀ ζ : M, ¬IsPrimitiveRoot ζ (p ^ (k + 1))) :
+    pPowerRootsOfUnity p M = rootsOfUnity (p ^ k) M := by
+  ext x
+  refine ⟨fun hx ↦ ?_, fun hx ↦ (mem_pPowerRootsOfUnity_iff p M x).2 ⟨k, hx⟩⟩
+  obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p M x).1 hx
+  exact (mem_rootsOfUnity _ _).2 <| pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot hp
+    (fun ζ hζ ↦ h _ (IsPrimitiveRoot.coe_units_iff.2 hζ)) hn
+
+/-- A domain has finitely many roots of unity of `p`-power order, for a prime `p`, exactly when it
+has no primitive `p ^ n`-th root of unity for some `n`. -/
+theorem finite_pPowerRootsOfUnity_iff {p : ℕ} (hp : p.Prime) {R : Type*} [CommRing R]
+    [IsDomain R] :
+    Finite (pPowerRootsOfUnity p R) ↔ ∃ n, ∀ ζ : R, ¬IsPrimitiveRoot ζ (p ^ n) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  refine ⟨fun hfin ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
+  · -- The order of a primitive `p ^ c`-th root of unity cannot divide the order `c` of the group.
+    refine ⟨Nat.card (pPowerRootsOfUnity p R), fun ζ hζ ↦ ?_⟩
+    have hu := hζ.isUnit_unit (NeZero.ne _)
+    have hdvd := (pPowerRootsOfUnity p R).orderOf_dvd_natCard
+      ((mem_pPowerRootsOfUnity_iff p R _).2 ⟨_, hu.pow_eq_one⟩)
+    rw [← hu.eq_orderOf] at hdvd
+    exact (Nat.le_of_dvd Nat.card_pos hdvd).not_gt (Nat.lt_pow_self hp.one_lt)
+  · have h (ζ : R) : ¬IsPrimitiveRoot ζ (p ^ (n + 1)) := fun hζ ↦
+      hn _ (hζ.pow_pow_sub hp.ne_zero n.le_succ)
+    rw [pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot hp h]
+    infer_instance
 
 end TauCeti
