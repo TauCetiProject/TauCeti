@@ -21,7 +21,7 @@ triangulated category whose shift by one is the cohomological shift, although in
 modules have no homology.
 
 No centrality of the curvature is assumed. The distinguished triangles are, up to isomorphism, the
-images of Happel's standard triangles of graded-split conflations: short sequences of closed maps
+images of the standard triangles of graded-split conflations: short sequences of closed maps
 of curved modules which split after forgetting the differentials.
 
 ## Main definitions
@@ -70,7 +70,7 @@ variable {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
   {h : IsCurvedDGAlgebra 𝒜 d w}
 
 /-- The curved homotopy category is pretriangulated: its distinguished triangles are the triangles
-isomorphic to images of Happel's distinguished triangles under the equivalence with the
+isomorphic to images of distinguished triangles under the equivalence with the
 graded-split stable category. -/
 noncomputable instance homotopyPretriangulated :
     Pretriangulated (DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)) :=

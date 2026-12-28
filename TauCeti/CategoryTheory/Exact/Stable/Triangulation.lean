@@ -26,6 +26,13 @@ stable category are handled by choosing a representative in the exact category.
 
 The isomorphism-closed class of distinguished triangles records the triangles arising from
 conflations. The cone construction shows that the standard cone triangles belong to this class.
+
+## References
+
+* Dieter Happel, *Triangulated Categories in the Representation Theory of Finite Dimensional
+  Algebras*, Chapter I, Section 2.
+* Bernhard Keller, *Chain complexes and stable categories*, Manuscripta Mathematica **67**
+  (1990), 379–417, Section 1.
 -/
 
 public section

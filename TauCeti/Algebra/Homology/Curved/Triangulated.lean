@@ -74,7 +74,7 @@ namespace CurvedDuplex.HomotopyCategory
 variable (C w)
 
 /-- The homotopy category of curved duplexes is pretriangulated: its distinguished triangles are
-the images of Happel's distinguished triangles under the equivalence with the componentwise split
+the images of the distinguished triangles under the equivalence with the componentwise split
 stable category. -/
 noncomputable instance instPretriangulated : Pretriangulated (HomotopyCategory C w) :=
   (curvedDuplex_split_isFrobenius C w).pretriangulatedOfCommShiftEquivalence
@@ -113,7 +113,7 @@ instance instIsTriangulated : IsTriangulated (HomotopyCategory C w) :=
 
 variable {S : ShortComplex (CurvedDuplex C w)}
 
-/-- The image of Happel's standard triangle of a componentwise split conflation is isomorphic to
+/-- The image of the standard triangle of a componentwise split conflation is isomorphic to
 the triangle of homotopy classes whose third map is induced by an extension to the disk sum. -/
 private noncomputable def mapStableConflationTriangleIso
     (hS : ((split C).curvedDuplex w).Conflation S) (a : S.X₂ ⟶ diskSum S.X₁)

@@ -149,7 +149,7 @@ theorem projectiveStableFunctor_map_eq_connectingMap_comp (P : E.InjectivePresen
       by simp [InjectivePresentation.i_comp_middleMap],
       by simp [InjectivePresentation.p_comp_cokernelMap]⟩) rfl
 
-/-- The composite `Y ⟶ Z ⟶ ΣX` of the standard triangle vanishes in the stable category: it
+/-- The composite `Y ⟶ Z ⟶ ΣX` of the triangle of the conflation vanishes in the stable category: it
 factors through the injective `I(X)`. -/
 @[simp]
 theorem projectiveStableFunctor_map_g_comp_connectingMap :
@@ -160,7 +160,8 @@ theorem projectiveStableFunctor_map_g_comp_connectingMap :
   exact ObjectProperty.factorsThrough_comp E.isProjective
     ((hE.projective_iff_injective _).mpr (hE.suspensionPresentation S.X₁).isInjective) _ _
 
-/-- The composite `Z ⟶ ΣX ⟶ ΣY` of the standard triangle vanishes in the stable category. -/
+/-- The composite `Z ⟶ ΣX ⟶ ΣY` of the triangle of the conflation vanishes in the stable
+category. -/
 @[simp]
 theorem projectiveStableFunctor_map_connectingMap_comp_cokernelMap :
     E.projectiveStableFunctor.map (hE.connectingMap hS) ≫
