@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Binary
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.MulAction
+import TauCeti.Analysis.Normed.Operator.NonlinearRightInverse
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Topology.MetricSpace.Contracting
 import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
@@ -211,10 +212,8 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
         ∃ z ∈ (e).symm '' closedBall (e 1) r, z ^ n = ⁅x, y⁆ := by
   have hn' := norm_pos_iff.mpr hn
   let R : ((n : 𝕜) • ContinuousLinearMap.id 𝕜 E).NonlinearRightInverse :=
-    { toFun := fun x ↦ (n : 𝕜)⁻¹ • x
-      nnNorm := ‖(n : 𝕜)‖₊⁻¹
-      bound' := fun x ↦ by simp [norm_smul]
-      right_inv' := fun x ↦ smul_inv_smul₀ hn x }
+    .ofAntilipschitzWith ((lipschitzWith_smul (n : 𝕜)⁻¹).to_rightInverse (inv_smul_smul₀ hn))
+      (MulAction.surjective₀ hn)
   obtain ⟨s, hs, h⟩ := (I.hasStrictFDerivAt_extChartAt_pow G n).approximates_deriv_on_nhds
     (c := ‖(n : 𝕜)‖₊ / 2) (Or.inr (by simpa using half_pos hn'))
   filter_upwards [eventually_closedBall_subset hs,
@@ -224,7 +223,10 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
   obtain ⟨a, ha, he⟩ := hc x hx y hy
   have hr0 := dist_nonneg.trans (mem_closedBall.mp hx.choose_spec.1)
   have hsurj := h.surjOn_closedBall_of_nonlinearRightInverse R hr0 hr
-  simp only [R, NNReal.coe_inv, coe_nnNorm, inv_inv, NNReal.coe_div, NNReal.coe_ofNat,
+  have hR : R.nnNorm = ‖(n : 𝕜)‖₊⁻¹ := by
+    unfold R
+    erw [ContinuousLinearMap.NonlinearRightInverse.ofAntilipschitzWith_nnNorm, nnNorm_inv]
+  simp only [hR, NNReal.coe_inv, coe_nnNorm, inv_inv, NNReal.coe_div, NNReal.coe_ofNat,
     sub_half, extChartAt_to_inv, one_pow] at hsurj
   obtain ⟨b, hb, hba⟩ := hsurj ha
   exact ⟨_, mem_image_of_mem _ hb, ((e).left_inv (ht hb)).symm.trans
