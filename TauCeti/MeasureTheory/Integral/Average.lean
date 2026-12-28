@@ -129,6 +129,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `2 (1 + θ⁻¹)` times the mean of `‖f - c‖²` when `f` vanishes on a proportion `θ` of the set.
 * `TauCeti.exists_lt_of_measure_lt_of_le_setIntegral`: a set of measure below `δ / c` with
   integral at least `δ` contains a point where the function exceeds `c`.
+* `TauCeti.measure_le_two_mul_measure_inter_of_two_mul_setLIntegral_le`: a set that contains almost
+  every point of `s` where `f < c` contains half of `s`, if `f` has average at most `c / 2` on `s`.
 * `TauCeti.setAverage_mul_setAverage_le_of_setLIntegral_mul_le`: a bound `C μ(B)²` on the product of
   the integrals of two almost everywhere nonnegative functions over `B` is a bound `C` on the
   product of their averages.
@@ -393,6 +395,28 @@ theorem setLAverage_ne_zero_of_ae_pos {s : Set X} {f : X → ℝ≥0∞}
   refine ⟨?_, hs⟩
   have hlt := lintegral_strict_mono (Measure.restrict_eq_zero.not.mpr hs0) hf (by simp) hpos
   simpa using hlt.ne'
+
+/-- **Chebyshev's inequality on half of a set.** If the average of `f` over a set `s` of finite
+measure is at most `c / 2`, with `0 < c < ∞`, and almost every point of `s` with `f x < c` lies in
+`t`, then `t` contains at least half of `s`. Neither `s` nor `t` needs to be measurable. -/
+theorem measure_le_two_mul_measure_inter_of_two_mul_setLIntegral_le {s t : Set X} {f : X → ℝ≥0∞}
+    {c : ℝ≥0∞} (hs : μ s ≠ ∞) (hf : AEMeasurable f (μ.restrict s)) (hc0 : c ≠ 0) (hc : c ≠ ∞)
+    (hint : 2 * ∫⁻ x in s, f x ∂μ ≤ c * μ s) (ht : ∀ᵐ x ∂μ, x ∈ s → f x < c → x ∈ t) :
+    μ s ≤ 2 * μ (s ∩ t) := by
+  have hbad : 2 * μ (s ∩ {x | c ≤ f x}) ≤ μ s := by
+    refine (ENNReal.mul_le_mul_iff_right hc0 hc).1 ?_
+    calc c * (2 * μ (s ∩ {x | c ≤ f x})) ≤ 2 * (c * μ.restrict s {x | c ≤ f x}) := by
+          rw [mul_left_comm, Set.inter_comm s]
+          exact mul_le_mul_right (mul_le_mul_right (Measure.le_restrict_apply _ _) c) 2
+      _ ≤ 2 * ∫⁻ x in s, f x ∂μ := by gcongr; exact mul_meas_ge_le_lintegral₀ hf c
+      _ ≤ c * μ s := hint
+  have hcov : μ s ≤ μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t) := by
+    refine (measure_mono_ae ?_).trans (measure_union_le _ _)
+    filter_upwards [ht] with x hx hxs
+    exact (le_or_gt c (f x)).imp (fun h ↦ ⟨hxs, h⟩) fun h ↦ ⟨hxs, hx hxs h⟩
+  refine (ENNReal.add_le_add_iff_left hs).1 ?_
+  calc μ s + μ s ≤ 2 * (μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t)) := by rw [← two_mul]; gcongr
+    _ ≤ μ s + 2 * μ (s ∩ t) := by rw [mul_add]; gcongr
 
 /-- The lower average of the extended norm is subadditive. Only the norm of the first summand need
 be measurable. -/

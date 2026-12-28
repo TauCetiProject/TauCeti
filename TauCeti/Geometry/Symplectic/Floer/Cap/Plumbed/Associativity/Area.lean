@@ -48,6 +48,8 @@ those of the sphere of the member `0` from the middle of the neck on
 * `TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue`:
   the integrals of `u^* σ` over the truncations converge to the area of the glued cap class minus
   the areas of the input cap classes.
+* `TauCeti.Floer.SphericalCapClass.setIntegral_eq_area_associativityGlue_sub`: if `u^* σ` is
+  integrable, this difference of areas is its integral over the sphere.
 
 ## References
 
@@ -210,6 +212,57 @@ theorem tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue (hL
     (fun w _ ↦ (det_fderiv_realChart_associativityFlow_pos hL₀ τ w).le) fun w hw ↦ ?_).symm
   exact (hu.of_le (by simp)).mdifferentiableAt_realChart_associativityFlow_apply hL₀ τ
     (preimage_puncturedSphereTruncation_subset ha R hw)
+
+/-- **The area of a member of the associativity family through cap classes.** Let `u` be a smooth
+map of the sphere of the member `τ` of the associativity family of neck length `L > 4` into a closed
+manifold, whose loops along the input ends converge to `γ₁`, `γ₂`, `γ₃` and along the output end to
+`γ`, in `C¹` to smooth loops, and let `σ` be a closed `C¹` two-form such that `u^* σ` is integrable.
+Then the integral of `u^* σ` over the sphere is the area of the cap class of `γ` glued from cap
+classes `q₁`, `q₂`, `q₃` of the inputs along `u`, minus the areas of `q₁`, `q₂` and `q₃`. -/
+theorem setIntegral_eq_area_associativityGlue_sub (hL : 4 < L)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
+      (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))
+    (hA : IntegrableOn (fun z ↦ σ (u z)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+      (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ₂ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
+    (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hg₁ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w)) g₁)
+    (hg₂ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w)) g₂)
+    (hg₃ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w)) g₃)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
+    (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
+    (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
+    (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂)
+    (q₃ : SphericalCapClass ω c γ₃) :
+    ∫ z in movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ),
+        σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
+      area hσ hdσ (hω y) h (associativityGlue hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ q₁ q₂ q₃) -
+        area hσ hdσ (hω y₁) hc₁ q₁ - area hσ hdσ (hω y₂) hc₂ q₂ - area hσ hdσ (hω y₃) hc₃ q₃ :=
+  tendsto_nhds_unique
+    (tendsto_setIntegral_puncturedSphereTruncation
+      (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
+        (show 0 ≤ L by linarith) τ).1 hA)
+    (tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue hL hu hγ₁ hγ₂ hγ₃ hγ hg₁
+      hg₂ hg₃ hg hω hc₁ hc₂ hc₃ h q₁ q₂ q₃)
 
 end SphericalCapClass
 
