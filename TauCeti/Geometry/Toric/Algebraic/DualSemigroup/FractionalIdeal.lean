@@ -50,7 +50,8 @@ inverse `ψ ↦ J_ψ`.
   `J_ψ` is saturated.
 * `TauCeti.Toric.functionIdeal_realCharacter`: `J_g = P + g`, the fractional ideal of a character's
   real extension is principal.
-* `TauCeti.Toric.add_mem_functionIdeal_add_realCharacter_iff`: translation, `J_{ψ + p} = J_ψ + p`.
+* `TauCeti.Toric.functionIdeal_add_realCharacter`,
+  `TauCeti.Toric.add_mem_functionIdeal_add_realCharacter_iff`: translation, `J_{ψ + p} = J_ψ + p`.
 * `TauCeti.Toric.subset_functionIdeal_iff_forall_le_orderFunction`: for `G` nonempty, `G ⊆ J_ψ`
   exactly when `ψ ≤ ord_G` on `σ`.
 * `TauCeti.Toric.orderFunction_eq_of_dualSemigroup_add_eq`: the order function, restricted to `σ`,
@@ -164,20 +165,24 @@ theorem nsmulSaturation_functionIdeal :
     obtain ⟨_, hc, hm⟩ := Set.mem_nsmulSaturation.mp hm
     exact (nsmul_mem_nsmul_functionIdeal_iff hc).mp hm) (Set.subset_nsmulSaturation _)
 
+/-- **Translation of `J_ψ`**: `m + p ∈ J_{ψ + p}` exactly when `m ∈ J_ψ`. The set form
+`J_{ψ + p} = J_ψ + p` is `TauCeti.Toric.functionIdeal_add_realCharacter`. -/
+theorem add_mem_functionIdeal_add_realCharacter_iff {p : N →+ ℤ} :
+    m + p ∈ functionIdeal hi σ (ψ + ⇑(hi.realCharacter p)) ↔ m ∈ functionIdeal hi σ ψ := by
+  simp only [mem_functionIdeal, Pi.add_apply, map_add, LinearMap.add_apply, add_le_add_iff_right]
+
+/-- **Translation of `J_ψ`**, in set form: `J_{ψ + p} = J_ψ + p` for a character `p`. -/
+theorem functionIdeal_add_realCharacter (p : N →+ ℤ) :
+    functionIdeal hi σ (ψ + ⇑(hi.realCharacter p)) = functionIdeal hi σ ψ + {p} := by
+  ext m
+  rw [Set.add_singleton, Set.image_add_right, Set.mem_preimage,
+    ← add_mem_functionIdeal_add_realCharacter_iff (m := m + -p), neg_add_cancel_right]
+
 /-- The fractional ideal of the real extension of a character `g` is the principal fractional
 ideal `P + g`. -/
 theorem functionIdeal_realCharacter (g : N →+ ℤ) :
     functionIdeal hi σ (hi.realCharacter g) = (dualSemigroup hi σ : Set (N →+ ℤ)) + {g} := by
-  ext m
-  rw [Set.add_singleton, Set.image_add_right, Set.mem_preimage, SetLike.mem_coe,
-    mem_dualSemigroup, mem_functionIdeal]
-  simp
-
-/-- **Translation of `J_ψ`**: `m + p ∈ J_{ψ + p}` exactly when `m ∈ J_ψ`, that is,
-`J_{ψ + p} = J_ψ + p`. -/
-theorem add_mem_functionIdeal_add_realCharacter_iff {p : N →+ ℤ} :
-    m + p ∈ functionIdeal hi σ (ψ + ⇑(hi.realCharacter p)) ↔ m ∈ functionIdeal hi σ ψ := by
-  simp only [mem_functionIdeal, Pi.add_apply, map_add, LinearMap.add_apply, add_le_add_iff_right]
+  rw [← functionIdeal_zero, ← functionIdeal_add_realCharacter, zero_add]
 
 /-! ### Order functions of coherent fractional ideals -/
 
