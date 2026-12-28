@@ -276,11 +276,6 @@ open SymmetricPoincareComplex
 
 /-! ### The short symmetric L-groups -/
 
-/-- A Poincaré complex and its negative add up to a boundary. -/
-private lemma exists_boundary_eq_self_orthogonalSum_neg (X : J.SymmetricPoincareComplex n) :
-    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-X) :=
-  SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg (.refl X.complex) (by simp)
-
 /-- An additive invariant of Poincaré complexes that vanishes on boundaries takes the same value on
 `X` and `Y` if a homotopy equivalence carries the symmetric structure of `X` to that of `Y`:
 `X ⊕ (-Y)` and `Y ⊕ (-Y)` are both boundaries. -/
@@ -292,7 +287,7 @@ private lemma eq_of_homotopyEquiv {A : Type*} [AddCommMonoid A]
     (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
       Y.form) : f X = f Y := by
   obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg e he
-  obtain ⟨Q, hQ⟩ := exists_boundary_eq_self_orthogonalSum_neg Y
+  obtain ⟨Q, hQ⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self Y
   have hX : f X + f (-Y) = 0 := by rw [← hf, ← hP, hf₀]
   have hY : f (-Y) + f Y = 0 := by rw [add_comm, ← hf, ← hQ, hf₀]
   exact left_neg_eq_right_neg hX hY
@@ -302,7 +297,7 @@ private lemma exists_add_eq_zero (x : (IsometryClass.boundaries J n).quotientAdd
   let c := (IsometryClass.boundaries J n).quotientAddCon
   obtain ⟨x, rfl⟩ := c.mk'_surjective x
   obtain ⟨X, rfl⟩ := IsometryClass.mk_surjective x
-  obtain ⟨P, hP⟩ := exists_boundary_eq_self_orthogonalSum_neg X
+  obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
   refine ⟨c.mk' (.mk (-X)), ?_⟩
   rw [← map_add, add_comm, ← IsometryClass.mk_orthogonalSum, ← hP]
   exact c.eq.2
@@ -402,7 +397,7 @@ theorem mk_eq_zero_iff {X : J.SymmetricPoincareComplex n} :
 /-- The class of the negative of a Poincaré complex is the negative of its class. -/
 @[simp]
 theorem mk_neg (X : J.SymmetricPoincareComplex n) : mk (-X) = -mk X := by
-  obtain ⟨P, hP⟩ := exists_boundary_eq_self_orthogonalSum_neg X
+  obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
   exact eq_neg_of_add_eq_zero_right (by rw [← mk_orthogonalSum, ← hP, mk_boundary])
 
 /-- **Homotopy invariance.** If a homotopy equivalence `C ≃ C'` carries the symmetric structure of

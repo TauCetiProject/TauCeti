@@ -58,6 +58,8 @@ nonsingular pairing of `Q` with `DC'`
 * `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg`:
   symmetric Poincaré complexes related by a homotopy equivalence that carries one symmetric
   structure to the other are cobordant.
+* `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self`:
+  `X ⊕ (-X)` is a boundary.
 
 ## References
 
@@ -378,6 +380,12 @@ theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.SymmetricPoincareComplex n
   -- Negation does not change the underlying complex, so `e` is also an equivalence to that of `-Y`.
   exists_boundary_eq_orthogonalSum (Y := -Y) e (by
     rw [SymmetricPoincareComplex.neg_form, neg_neg]; exact he)
+
+/-- For every symmetric Poincaré complex `X`, the orthogonal sum `X ⊕ (-X)` is the boundary of a
+Poincaré pair. -/
+theorem exists_boundary_eq_orthogonalSum_neg_self (X : J.SymmetricPoincareComplex n) :
+    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-X) :=
+  exists_boundary_eq_orthogonalSum_neg (.refl X.complex) (by simp)
 
 end SymmetricPoincarePair
 
