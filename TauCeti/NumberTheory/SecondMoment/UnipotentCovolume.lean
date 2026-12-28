@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.SecondMoment.Filling
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
@@ -89,11 +90,9 @@ theorem unipotentCovolume_eq :
             Fintype.card (InfinitePlace E) /
           (GlobalNumberFields.volIntegralAdeles E : ℝ) ^ (ϱ * (ϱ + Fintype.card κ)) *
         √√|(NumberField.discr E : ℝ)| ^ ϱ / S.frameScaleProd := by
-  have hd : ∀ n : ℕ, ∑ a ∈ Finset.range n, (a + (Fintype.card κ + 1) + a) =
-      n * (n + Fintype.card κ) := fun n ↦ by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [Finset.sum_range_succ, ih]; ring
+  have hd : ∑ a ∈ Finset.range ϱ, (a + (Fintype.card κ + 1) + a) = ϱ * (ϱ + Fintype.card κ) := by
+    simpa only [two_mul, add_assoc, add_left_comm, add_comm] using
+      Finset.sum_range_add_two_mul (Fintype.card κ) ϱ
   rw [unipotentCovolume_def, hd]
 
 /-- The unipotent covolume is positive. -/
