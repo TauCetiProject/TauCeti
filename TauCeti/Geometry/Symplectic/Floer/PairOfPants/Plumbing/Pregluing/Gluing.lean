@@ -86,6 +86,26 @@ open Filter Set Function MeasureTheory ContinuousLinearMap Real TauCeti.ThricePu
 open TauCeti.Complex (realChart)
 open scoped ENNReal NNReal
 
+namespace TauCeti.Floer
+
+/-- In the real coordinates, the components of the plumbed perturbation of Hamiltonians of class
+`C^n` are `C^n` on the sphere with the three moving input ends `c_q`, `ψ(1)` and `c_r`, times the
+target. This is `TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation`, for the description of the
+plumbed four-punctured sphere by the centers of its ends. -/
+theorem contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {q r : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ} {n : ℕ∞} (hq : q ≠ inf)
+    (hrq : r ≠ q) (hr : r ≠ inf) (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
+    (hHas : ∀ p, ContDiff ℝ n (uncurry (Ha p))) (hHbs : ∀ p, ContDiff ℝ n (uncurry (Hb p)))
+    (hab : Hb q = Ha inf) {L : ℝ} (hL : 4 < L) (v : ℂ) :
+    ContDiffOn ℝ n
+      (uncurry fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x v)
+      (movingEndsDomain ![q.endCenter, q.plumbingMap L 1, r.endCenter] ×ˢ univ) := by
+  rw [movingEndsDomain, ← Puncture.plumbedCenters_def,
+    setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+  exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL v
+
+end TauCeti.Floer
+
 namespace TauCeti.SymplecticForm
 
 open Floer
@@ -479,13 +499,9 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (hHbs q) hx).of_le le_self_add
   have hw := eventually_contDiffOn_preglueComposition hq hrq hr hxℓ hxp hu hu'
-  have hK (v : ℂ) : ∀ᶠ R in atTop, ContDiffOn ℝ (ℓ + 1)
-      (uncurry fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x v)
-      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ) := by
-    filter_upwards [eventually_gt_atTop 2] with R hR
-    rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
-    exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab (by linarith) v
+  have hK (v : ℂ) := (eventually_gt_atTop (2 : ℝ)).mono fun R hR ↦
+    contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain hq hrq hr hHa hHb hHas hHbs hab
+      (by linarith : 4 < 2 * R) v
   exact ω.exists_eventually_exists_floerOperator_eq_zero_of_forall_hasBoundedGeometry
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
