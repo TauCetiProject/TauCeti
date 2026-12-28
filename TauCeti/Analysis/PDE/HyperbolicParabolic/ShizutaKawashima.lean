@@ -18,7 +18,9 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.Analysis.PDE.HyperbolicParabolic.Compensator
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The Shizuta–Kawashima condition
@@ -61,47 +63,6 @@ namespace TauCeti
 variable {ι m : Type*} [Fintype ι]
 
 section Symbols
-
-/-- The symbol `A(σ) = ∑ⱼ σⱼ Aʲ` of the first-order part `∑ⱼ Aʲ ∂ⱼ` of a system. -/
-noncomputable def advectionSymbol (A : ι → Matrix m m ℝ) (σ : EuclideanSpace ℝ ι) :
-    Matrix m m ℝ :=
-  ∑ j, σ j • A j
-
-/-- The defining formula of the advection symbol. -/
-theorem advectionSymbol_def (A : ι → Matrix m m ℝ) (σ : EuclideanSpace ℝ ι) :
-    advectionSymbol A σ = ∑ j, σ j • A j := by
-  rw [advectionSymbol]
-
-/-- The spacetime symbol `ζ₀ A₀ + ∑ⱼ ζⱼ Aʲ` of the first-order operator `A₀ ∂ₜ + ∑ⱼ Aʲ ∂ⱼ` is
-`ζ₀ A₀` plus the advection symbol at the spatial part of the covector. -/
-theorem firstOrderSymbol_eq_add_advectionSymbol [DecidableEq ι] (A₀ : Matrix m m ℝ)
-    (A : ι → Matrix m m ℝ) (ζ : (ℝ × EuclideanSpace ℝ ι) →L[ℝ] ℝ) :
-    firstOrderSymbol A₀ A ζ = ζ (1, 0) • A₀ +
-      advectionSymbol A (WithLp.toLp 2 fun j ↦ ζ (0, EuclideanSpace.single j 1)) := by
-  rw [firstOrderSymbol_def, advectionSymbol_def]
-
-/-- The advection symbol is homogeneous of degree one. -/
-@[simp]
-theorem advectionSymbol_smul (A : ι → Matrix m m ℝ) (r : ℝ) (σ : EuclideanSpace ℝ ι) :
-    advectionSymbol A (r • σ) = r • advectionSymbol A σ := by
-  simp [advectionSymbol, Finset.smul_sum, smul_smul]
-
-/-- The advection symbol is odd. -/
-@[simp]
-theorem advectionSymbol_neg (A : ι → Matrix m m ℝ) (σ : EuclideanSpace ℝ ι) :
-    advectionSymbol A (-σ) = -advectionSymbol A σ := by
-  simpa using advectionSymbol_smul A (-1) σ
-
-/-- The advection symbol is continuous in the covector. -/
-@[fun_prop]
-theorem continuous_advectionSymbol (A : ι → Matrix m m ℝ) : Continuous (advectionSymbol A) := by
-  unfold advectionSymbol
-  fun_prop
-
-/-- The advection symbol of symmetric matrices is symmetric. -/
-theorem isSymm_advectionSymbol {A : ι → Matrix m m ℝ} (hA : ∀ j, (A j).IsSymm)
-    (σ : EuclideanSpace ℝ ι) : (advectionSymbol A σ).IsSymm := by
-  simp only [Matrix.IsSymm, advectionSymbol, transpose_sum, transpose_smul, (hA _).eq]
 
 variable [Fintype m] [DecidableEq m]
 
@@ -167,11 +128,11 @@ structure IsCompensatingSymbol (A₀ : Matrix m m ℝ) (A : ι → Matrix m m �
   /-- The entries of `K` are smooth away from the origin. -/
   contDiffOn (i j : m) : ContDiffOn ℝ ∞ (fun σ ↦ K σ i j) {0}ᶜ
   /-- `K` is homogeneous of degree zero. -/
-  map_smul {r : ℝ} (hr : 0 < r) (σ : EuclideanSpace ℝ ι) : K (r • σ) = K σ
+  map_smul_of_pos {r : ℝ} (hr : 0 < r) (σ : EuclideanSpace ℝ ι) : K (r • σ) = K σ
   /-- `K` is odd. -/
   map_neg (σ : EuclideanSpace ℝ ι) : K (-σ) = -K σ
   /-- `K(σ) A₀` is skew-symmetric. -/
-  transpose_mul (σ : EuclideanSpace ℝ ι) : (K σ * A₀)ᵀ = -(K σ * A₀)
+  transpose_mul_eq_neg (σ : EuclideanSpace ℝ ι) : (K σ * A₀)ᵀ = -(K σ * A₀)
   /-- On the unit sphere, the symmetric part of `K(σ) A(σ)` compensates the kernel of `B(σ)`. -/
   posDef {σ : EuclideanSpace ℝ ι} (hσ : ‖σ‖ = 1) :
     ((1 / 2 : ℝ) • (K σ * advectionSymbol A σ + (K σ * advectionSymbol A σ)ᵀ) +
@@ -245,9 +206,9 @@ private theorem ShizutaKawashimaCondition.exists_eventually_mem_compensatingSet
       (h σ (norm_ne_zero_iff.1 (hσ ▸ one_ne_zero)))
     have hsa (τ : EuclideanSpace ℝ ι) : (1 / 2 : ℝ) • (K * advectionSymbol A τ +
         (K * advectionSymbol A τ)ᵀ) + systemSymbol B τ.ofLp ∈ selfAdjoint (Matrix m m ℝ) := by
-      rw [selfAdjoint.mem_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-        transpose_add, transpose_smul, transpose_add, transpose_transpose,
-        (hB τ.ofLp).isHermitian.isSymm.eq, add_comm (K * advectionSymbol A τ)ᵀ]
+      rw [selfAdjoint.mem_iff, star_eq_conjTranspose]
+      exact isHermitian_iff_isSymm.2
+        (((isSymm_add_transpose_self _).smul _).add (hB τ.ofLp).isHermitian.isSymm)
     have hcont : Continuous fun τ ↦ (⟨_, hsa τ⟩ : selfAdjoint (Matrix m m ℝ)) := by
       refine Continuous.subtype_mk ?_ hsa
       fun_prop
@@ -306,10 +267,8 @@ private theorem mul_dotProduct_eq_neg {A₀ A B : Matrix m m ℝ} (hA₀ : A₀.
     p * (x ⬝ᵥ A₀ *ᵥ x + y ⬝ᵥ A₀ *ᵥ y) = -(r ^ 2 * (x ⬝ᵥ B *ᵥ x + y ⬝ᵥ B *ᵥ y)) := by
   have h₁ := congrArg (x ⬝ᵥ ·) hx
   have h₂ := congrArg (y ⬝ᵥ ·) hy
-  have h₃ : y ⬝ᵥ A₀ *ᵥ x = x ⬝ᵥ A₀ *ᵥ y := by
-    rw [← dotProduct_transpose_mulVec, hA₀.eq, dotProduct_comm]
-  have h₄ : y ⬝ᵥ A *ᵥ x = x ⬝ᵥ A *ᵥ y := by
-    rw [← dotProduct_transpose_mulVec, hA.eq, dotProduct_comm]
+  have h₃ : y ⬝ᵥ A₀ *ᵥ x = x ⬝ᵥ A₀ *ᵥ y := hA₀.dotProduct_mulVec_comm
+  have h₄ : y ⬝ᵥ A *ᵥ x = x ⬝ᵥ A *ᵥ y := hA.dotProduct_mulVec_comm
   simp only [mulVec_add, mulVec_sub, mulVec_smul, dotProduct_add, dotProduct_sub,
     dotProduct_smul, smul_eq_mul, dotProduct_zero] at h₁ h₂
   linear_combination h₁ + h₂ - q * h₃ - r * h₄
@@ -322,10 +281,6 @@ private theorem mul_dotProduct_add_eq_zero {A₀ A B K : Matrix m m ℝ}
     p * (x ⬝ᵥ (K * A₀) *ᵥ y - y ⬝ᵥ (K * A₀) *ᵥ x) +
       r * (x ⬝ᵥ (K * A) *ᵥ x + y ⬝ᵥ (K * A) *ᵥ y) +
       r ^ 2 * (Kᵀ *ᵥ x ⬝ᵥ B *ᵥ y - Kᵀ *ᵥ y ⬝ᵥ B *ᵥ x) = 0 := by
-  have hskew (u : m → ℝ) : u ⬝ᵥ (K * A₀) *ᵥ u = 0 := by
-    have h := dotProduct_transpose_mulVec (K * A₀) u u
-    rw [hK, neg_mulVec, dotProduct_neg] at h
-    linarith
   have hKB (u v : m → ℝ) : Kᵀ *ᵥ u ⬝ᵥ B *ᵥ v = u ⬝ᵥ (K * B) *ᵥ v := by
     rw [mulVec_transpose, ← dotProduct_mulVec, mulVec_mulVec]
   have h₁ := congrArg (fun v ↦ y ⬝ᵥ K *ᵥ v) hx
@@ -333,18 +288,8 @@ private theorem mul_dotProduct_add_eq_zero {A₀ A B K : Matrix m m ℝ}
   simp only [mulVec_add, mulVec_sub, mulVec_smul, mulVec_mulVec, dotProduct_add, dotProduct_sub,
     dotProduct_smul, smul_eq_mul, mulVec_zero, dotProduct_zero] at h₁ h₂
   rw [hKB, hKB]
-  linear_combination h₂ - h₁ - q * hskew x - q * hskew y
-
-/-- Young's inequality for the form of a positive semidefinite matrix. -/
-private theorem two_mul_dotProduct_le {B : Matrix m m ℝ} (hB : B.PosSemidef) (u v : m → ℝ)
-    (t r : ℝ) :
-    -(2 * t * r * (u ⬝ᵥ B *ᵥ v)) ≤ t ^ 2 * (u ⬝ᵥ B *ᵥ u) + r ^ 2 * (v ⬝ᵥ B *ᵥ v) := by
-  have h := hB.dotProduct_mulVec_nonneg (t • u + r • v)
-  have hs : v ⬝ᵥ B *ᵥ u = u ⬝ᵥ B *ᵥ v := by
-    rw [← dotProduct_transpose_mulVec, hB.isHermitian.isSymm.eq, dotProduct_comm]
-  simp only [star_trivial, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
-    smul_dotProduct, dotProduct_smul, smul_eq_mul, hs] at h
-  linarith
+  linear_combination h₂ - h₁ - q * dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hK x -
+    q * dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hK y
 
 /-- The bilinear form of a matrix is bounded by the squared lengths. -/
 private theorem dotProduct_mulVec_sub_le {T : Matrix m m ℝ} {κ : ℝ}
@@ -353,9 +298,9 @@ private theorem dotProduct_mulVec_sub_le {T : Matrix m m ℝ} {κ : ℝ}
   have hsq (v : m → ℝ) : T *ᵥ v ⬝ᵥ T *ᵥ v ≤ κ * (v ⬝ᵥ v) := by
     refine (hT v).trans_eq' ?_
     rw [← mulVec_mulVec, dotProduct_transpose_mulVec]
-  have h₁ := dotProduct_self_star_nonneg (x - T *ᵥ y)
-  have h₂ := dotProduct_self_star_nonneg (y + T *ᵥ x)
-  simp only [star_trivial, sub_dotProduct, dotProduct_sub, add_dotProduct, dotProduct_add,
+  have h₁ := dotProduct_self_nonneg (x - T *ᵥ y)
+  have h₂ := dotProduct_self_nonneg (y + T *ᵥ x)
+  simp only [sub_dotProduct, dotProduct_sub, add_dotProduct, dotProduct_add,
     dotProduct_comm (T *ᵥ y) x, dotProduct_comm (T *ᵥ x) y] at h₁ h₂
   linarith [hsq x, hsq y]
 
@@ -421,14 +366,11 @@ private theorem mul_sq_le_neg_mul_of_mulVec_eq_zero {A₀ A B K : Matrix m m ℝ
     (hy : A₀ *ᵥ (p • y + q • x) + r • A *ᵥ x + r ^ 2 • B *ᵥ y = 0) :
     c₀ * τ * r ^ 2 ≤ -p * (2 * τ * r * ((1 + κ) / 2) + r ^ 2 * a₁ + 2 * τ * a₁) := by
   have hn : 0 < x ⬝ᵥ x + y ⬝ᵥ y := by
-    have hx0 : 0 ≤ x ⬝ᵥ x := by simpa using dotProduct_self_star_nonneg x
-    have hy0 : 0 ≤ y ⬝ᵥ y := by simpa using dotProduct_self_star_nonneg y
     rcases hxy with h | h
-    · exact add_pos_of_pos_of_nonneg (hx0.lt_of_ne' (by simpa using h)) hy0
-    · exact add_pos_of_nonneg_of_pos hx0 (hy0.lt_of_ne' (by simpa using h))
+    · exact add_pos_of_pos_of_nonneg (dotProduct_self_pos_iff.2 h) (dotProduct_self_nonneg y)
+    · exact add_pos_of_nonneg_of_pos (dotProduct_self_nonneg x) (dotProduct_self_pos_iff.2 h)
   have hKB' (v : m → ℝ) : Kᵀ *ᵥ v ⬝ᵥ B *ᵥ (Kᵀ *ᵥ v) ≤ k₂ * (v ⬝ᵥ v) := by
-    refine (hKB v).trans_eq' ?_
-    rw [mulVec_mulVec, mulVec_transpose, ← dotProduct_mulVec, mulVec_mulVec, Matrix.mul_assoc]
+    simpa only [transpose_transpose, ← dotProduct_transpose_mul_mul_mulVec] using hKB v
   have hc' (v : m → ℝ) : c₀ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (K * A) *ᵥ v + v ⬝ᵥ B *ᵥ v := by
     have h := hc v
     rw [add_mulVec, smul_mulVec, add_mulVec, dotProduct_add, dotProduct_smul, dotProduct_add,
@@ -444,8 +386,8 @@ private theorem mul_sq_le_neg_mul_of_mulVec_eq_zero {A₀ A B K : Matrix m m ℝ
   · linarith [mul_dotProduct_eq_neg hA₀.isHermitian.isSymm hA hx hy]
   · linarith [mul_dotProduct_add_eq_zero hK hx hy]
   · linarith [hc' x, hc' y]
-  · have h₁ := two_mul_dotProduct_le hB (Kᵀ *ᵥ x) y τ r
-    have h₂ := two_mul_dotProduct_le hB (Kᵀ *ᵥ y) x (-τ) r
+  · have h₁ := hB.neg_two_mul_dotProduct_mulVec_le (Kᵀ *ᵥ x) y τ r
+    have h₂ := hB.neg_two_mul_dotProduct_mulVec_le (Kᵀ *ᵥ y) x (-τ) r
     have h₃ := mul_le_mul_of_nonneg_left (hKB' x) (sq_nonneg τ)
     have h₄ := mul_le_mul_of_nonneg_left (hKB' y) (sq_nonneg τ)
     linarith
@@ -498,7 +440,7 @@ theorem IsCompensatingSymbol.exists_re_le {K : EuclideanSpace ℝ ι → Matrix 
   rw [advectionSymbol_smul, WithLp.ofLp_smul, systemSymbol_smul_right, smul_mulVec,
     smul_mulVec] at hx hy
   have key := mul_sq_le_neg_mul_of_mulVec_eq_zero hA₀ (isSymm_advectionSymbol hA σ) (hB σ.ofLp)
-    (hK.transpose_mul σ) (hA₁ σ hσ) (hT σ hσ) (hKB σ hσ) (hc σ hσ) hτ hτk hxy hp hr.le hx hy
+    (hK.transpose_mul_eq_neg σ) (hA₁ σ hσ) (hT σ hσ) (hKB σ hσ) (hc σ hσ) hτ hτk hxy hp hr.le hx hy
   rw [hrσ, le_div_iff₀ (by positivity), neg_mul, le_neg, div_mul_eq_mul_div, div_le_iff₀ hΛ,
     ← neg_mul]
   refine key.trans ?_
@@ -509,15 +451,15 @@ theorem IsCompensatingSymbol.exists_re_le {K : EuclideanSpace ℝ ι → Matrix 
   have h₃ : 0 ≤ 2 * τ * a₁ * r ^ 2 := by positivity
   linear_combination h₂ + h₃ + ha₁
 
-/-- A uniform decay estimate for the eigenvalues of the Fourier symbol implies the
-Shizuta–Kawashima condition: an eigenvector of `A₀⁻¹ A(σ)` in the kernel of `B(σ)` gives an
-eigenvalue on the imaginary axis. -/
+/-- For invertible `A₀`, if every eigenvalue of the Fourier symbol at every frequency `ξ ≠ 0` has
+negative real part, then the Shizuta–Kawashima condition holds. No uniform rate is needed. -/
 theorem shizutaKawashimaCondition_of_re_neg (hA₀ : IsUnit A₀)
     (h : ∀ (ξ : EuclideanSpace ℝ ι) (ν : ℂ), ξ ≠ 0 →
       HasEigenvalue (hyperbolicParabolicSymbol A₀ A B ξ).mulVecLin ν → ν.re < 0) :
     ShizutaKawashimaCondition A₀ A B := by
   intro σ hσ φ hφ hB μ hA
   refine lt_irrefl (0 : ℝ) ?_
+  -- An eigenvector of `A₀⁻¹ A(σ)` in the kernel of `B(σ)` gives an imaginary eigenvalue.
   have hν : HasEigenvalue (hyperbolicParabolicSymbol A₀ A B σ).mulVecLin (-(μ * Complex.I)) := by
     refine (hasEigenvalue_hyperbolicParabolicSymbol_iff hA₀ A B σ).2 ⟨fun i ↦ (φ i : ℂ), ?_, ?_⟩
     · obtain ⟨i, hi⟩ := Function.ne_iff.1 hφ

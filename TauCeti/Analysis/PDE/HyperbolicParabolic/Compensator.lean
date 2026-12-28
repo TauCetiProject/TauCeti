@@ -40,33 +40,6 @@ namespace Matrix
 
 variable {m : Type*} [Fintype m]
 
-/-- The block diagonal part of a positive semidefinite matrix `B` is positive definite if `B` kills
-no nonzero vector supported in a block. -/
-private theorem PosSemidef.posDef_blockDiagonalPart {B : Matrix m m ℝ} (hB : B.PosSemidef)
-    {lam : m → ℝ} (h : ∀ c : ℝ, ∀ x : m → ℝ, x ≠ 0 → (∀ i, lam i ≠ c → x i = 0) → B *ᵥ x ≠ 0) :
-    (B.blockDiagonalPart lam).PosDef := by
-  classical
-  have hB' := hB.blockDiagonalPart lam
-  refine .of_dotProduct_mulVec_pos hB'.isHermitian fun x hx ↦
-    (hB'.dotProduct_mulVec_nonneg x).lt_of_ne' fun h0 ↦ ?_
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
-  -- The restriction `D x` of `x` to the block of `i` is in the kernel of the block diagonal part.
-  let D : Matrix m m ℝ := diagonal fun j ↦ if lam j = lam i then 1 else 0
-  have hD (j : m) : (D *ᵥ x) j = if lam j = lam i then x j else 0 := by simp [D, mulVec_diagonal]
-  have hBD : B.blockDiagonalPart lam * D = D * B.blockDiagonalPart lam := by
-    ext j k
-    simp only [D, mul_diagonal, diagonal_mul, blockDiagonalPart_apply]
-    split_ifs <;> simp_all
-  have hy : D *ᵥ x ⬝ᵥ B *ᵥ (D *ᵥ x) = D *ᵥ x ⬝ᵥ B.blockDiagonalPart lam *ᵥ (D *ᵥ x) := by
-    generalize D *ᵥ x = y at hD
-    simp only [mulVec, dotProduct, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hj : lam j = lam i <;> by_cases hk : lam k = lam i <;> simp [hD, hj, hk]
-  refine h (lam i) (D *ᵥ x) (Function.ne_iff.2 ⟨i, by simpa [hD] using hi⟩)
-    (fun j hj ↦ by simp [hD, hj]) (hB.dotProduct_mulVec_zero_iff.1 ?_)
-  rw [star_trivial, hy, mulVec_mulVec, hBD, ← mulVec_mulVec, hB'.dotProduct_mulVec_zero_iff.1 h0,
-    mulVec_zero, dotProduct_zero]
-
 /-- The compensating matrix in coordinates in which `A₀` is the identity and `A` is diagonal. -/
 private theorem PosSemidef.exists_transpose_eq_neg_diagonal [DecidableEq m] {B : Matrix m m ℝ}
     (hB : B.PosSemidef) {lam : m → ℝ}
@@ -112,9 +85,8 @@ theorem PosDef.exists_compensatingMatrix {A₀ A B : Matrix m m ℝ} (hA₀ : A�
   have hQR : Q * R = 1 := P.mul_inv
   have hRQ : R * Q = 1 := P.inv_mul
   have hQRt : Qᵀ * Rᵀ = 1 := by rw [← transpose_mul, hRQ, transpose_one]
-  have hRQt : Rᵀ * Qᵀ = 1 := by rw [← transpose_mul, hQR, transpose_one]
-  have hinj : Function.Injective (Qᵀ *ᵥ ·) := fun u v huv ↦ by
-    simpa [mulVec_mulVec, hRQt] using congrArg (Rᵀ *ᵥ ·) huv
+  have hinj : Function.Injective (Qᵀ *ᵥ ·) :=
+    mulVec_injective_of_isUnit (IsUnit.of_mul_eq_one _ hQRt)
   have hB' : (Qᵀ * B * Q).PosSemidef := by
     simpa [conjTranspose_eq_transpose_of_trivial] using hB.conjTranspose_mul_mul_same Q
   obtain ⟨S, hS, hSB⟩ := hB'.exists_transpose_eq_neg_diagonal (lam := lam) fun c x hx hxc h0 ↦ by
