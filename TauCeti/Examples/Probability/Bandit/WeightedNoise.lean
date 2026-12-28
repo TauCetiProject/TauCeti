@@ -260,15 +260,8 @@ example (π : Policy Unit) (c : ℝ≥0) :
   have hae : ∀ᵐ x ∂Probability.rademacherMeasure, ‖x‖ = 1 :=
     HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
   refine ⟨fun b ↦ ?_, ?_⟩
-  · have h := hasSubgaussianMGF_of_mem_Icc (X := id) (μ := Probability.rademacherMeasure)
-      (a := -1) (b := 1) aemeasurable_id (by
-        filter_upwards [hae] with x hx
-        exact abs_le.1 hx.le)
-    have h2 : (‖(1 : ℝ) - -1‖₊ / 2) ^ 2 = 1 := by
-      ext
-      norm_num
-    simpa only [mean_rademacherArm, rademacherArm_toMeasure, id,
-      Probability.integral_id_rademacherMeasure, h2] using h
+  · simp only [mean_rademacherArm, rademacherArm_toMeasure, sub_zero]
+    exact Probability.hasSubgaussianMGF_id_rademacherMeasure
   · refine not_hasSubgaussianMGF_sign_mul_sub_mean (Measure.eq_dirac_of_subsingleton π.first ())
       one_ne_zero ?_ c
     rw [rademacherArm_toMeasure]
