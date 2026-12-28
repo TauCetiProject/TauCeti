@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Data.Finset.Card
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
-import TauCeti.MeasureTheory.Group.Convolution.Energy
+import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Opposite
 import TauCeti.MeasureTheory.Measure.AEMeasurable
