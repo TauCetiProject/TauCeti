@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 import TauCeti.Geometry.Manifold.Instances.PunctureFilling
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
 /-!
 # The normalization of a multisection over a compact Riemann surface
@@ -256,8 +257,8 @@ private theorem isOpenEmbedding_endDisc (hπ : Continuous π) (hR : ∀ y, ∀ e
     fun w ↦ ?_)
   · refine Continuous.subtype_mk (continuous_iff_continuousAt.2 fun w ↦ ?_) _
     exact ContinuousAt.comp (g := (B i.1).disc i.2) (continuousAt_disc (hdom w)) (by fun_prop)
-  · have := (eq_and_eq_of_disc_eq (hdom w) (hdom w') (h.scale_mul_ne_zero i w.property.2)
-      (congrArg Subtype.val hw)).2
+  · have := ((B i.1).disc_eq_disc _ _ _ _ (mem_domain.1 (hdom w)) (mem_domain.1 (hdom w'))
+      (h.scale_mul_ne_zero i w.property.2) (congrArg Subtype.val hw)).2
     exact Subtype.ext (mul_left_cancel₀ (by exact_mod_cast (h.scale_pos i).ne') this)
   · -- both filters have the same image in `E`
     refine (Filter.map_injective Subtype.val_injective ?_).ge
@@ -308,9 +309,9 @@ private theorem t2Space_filling (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y
       refine disjoint_of_disjoint_of_mem (Set.disjoint_left.2 ?_) range_mem_map range_mem_map
       rintro _ ⟨w, rfl⟩ ⟨w', hw'⟩
       refine hij (Sigma.ext rfl (heq_of_eq ?_))
-      exact (eq_and_eq_of_disc_eq
-        (h.scale_mul_mem_domain ⟨x, a⟩ (mem_ball_zero_iff.1 w.property.1))
-        (h.scale_mul_mem_domain ⟨x, a'⟩ (mem_ball_zero_iff.1 w'.property.1))
+      exact ((B x).disc_eq_disc _ _ _ _
+        (mem_domain.1 (h.scale_mul_mem_domain ⟨x, a⟩ (mem_ball_zero_iff.1 w.property.1)))
+        (mem_domain.1 (h.scale_mul_mem_domain ⟨x, a'⟩ (mem_ball_zero_iff.1 w'.property.1)))
         (h.scale_mul_ne_zero ⟨x, a⟩ w.property.2) (congrArg Subtype.val hw').symm).1
     · refine disjoint_of_map (f := fun e : puncturedMultigraph R π T ↦ π e) ?_
       rw [map_map, map_map]
@@ -484,12 +485,12 @@ private theorem exists_fillingMap_eventuallyEq (hπ : Continuous π)
         PunctureFilling.chartAt_center_apply_disc (h.isOpenEmbedding_endDisc hπ hR) i w
       rw [comp_apply, hw, h.fillingMap_disc hR]
 
+omit [IsManifold 𝓘(ℂ) ω M] in
 private theorem continuous_fillingMap (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y, π e = y) :
-    Continuous (h.fillingMap hR) := by
-  let := h.chartedSpaceFilling hπ hR
-  refine continuous_iff_continuousAt.2 fun s ↦ ?_
-  obtain ⟨x, a, ψ, hψ, hψs, hev⟩ := h.exists_fillingMap_eventuallyEq hπ hR s
-  exact ((continuousAt_disc hψs).comp hψ.continuousAt).congr hev.symm
+    Continuous (h.fillingMap hR) :=
+  PunctureFilling.continuous_extend_iff.2 ⟨continuous_subtypeVal, fun i ↦
+    ⟨continuous_subtypeVal.comp (h.isOpenEmbedding_endDisc hπ hR i).continuous,
+      h.tendsto_endDisc hR i⟩⟩
 
 /-- The projection of the filled surface to the base is holomorphic. -/
 private theorem mdifferentiable_proj_fillingMap (hπ : Continuous π)
@@ -800,12 +801,9 @@ variable {M : Type u} {E : Type v} [TopologicalSpace M] [ChartedSpace ℂ M] [To
 over `y`. -/
 theorem mem_iff [IsManifold 𝓘(ℂ) 1 M] {y : M} {e : E} :
     e ∈ R y ↔ ∃ c, ∃ s : 𝒩.Surface c, 𝒩.proj c s = y ∧ 𝒩.map c s = e := by
-  have hpos (c) (s : 𝒩.Surface c) : 0 < localMultiplicity (𝒩.proj c) s :=
-    (localMultiplicity_pos_iff (.of_forall (𝒩.proj c).holomorphic)).2
-      ((𝒩.proj c).not_eventuallyConst s)
   simp only [𝒩.apply_eq_sum y, Multiset.mem_sum, Finset.mem_univ, true_and, Multiset.mem_nsmul,
     Multiset.mem_map, mem_fiberMultiset ((𝒩.proj _).finite_fiber y), ne_eq,
-    (𝒩.mult_pos _).ne', not_false_eq_true, hpos, and_true]
+    (𝒩.mult_pos _).ne', not_false_eq_true, localMultiplicity_pos, and_true]
 
 /-- **The total degree of a normalization.** The number of points of a multisection over any point
 of the base is the sum of the degrees of the components of its normalization, counted with
@@ -826,14 +824,6 @@ variable {M : Type u} {E : Type v} [TopologicalSpace M] [ChartedSpace ℂ M] [To
 
 private instance (c : ConnectedComponents X) : CompactSpace c.opens :=
   isCompact_iff_compactSpace.1 (ConnectedComponents.isClopen_opens c).isClosed.isCompact
-
-omit [ChartedSpace ℂ X] [CompactSpace X] in
-private theorem injective_component_val :
-    Injective fun s : Σ c : ConnectedComponents X, c.opens ↦ (s.snd : X) := by
-  rintro ⟨c, s⟩ ⟨c', s'⟩ (hss' : (s : X) = s')
-  obtain rfl : c = c' := (ConnectedComponents.mem_opens.1 s.property).symm.trans
-    ((congrArg _ hss').trans (ConnectedComponents.mem_opens.1 s'.property))
-  rw [Subtype.ext hss']
 
 variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 M] {P : X → M}
   (hP : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) P)
@@ -859,13 +849,14 @@ private def componentMap (c : ConnectedComponents X) : FiniteHolomorphicMap c.op
   have hnec (s : c.opens) : ¬ EventuallyConst (fun s : c.opens ↦ P s) (𝓝 s) := by
     rw [← localMultiplicity_pos_iff (.of_forall hmd), localMultiplicity_comp_val hP]
     exact (localMultiplicity_pos_iff (.of_forall hP)).2 (hne s)
-  { toFun := fun s ↦ P s
-    holomorphic := hmd
-    nonconstant := by
-      by_contra! hc
-      obtain ⟨s⟩ := (inferInstance : Nonempty c.opens)
-      exact hnec s ((EventuallyConst.const (P s)).congr (.of_forall fun s' ↦ hc s s'))
-    finite_fiber := finite_preimage_singleton hmd hnec }
+  FiniteHolomorphicMap.ofMDifferentiable hmd (by
+    by_contra! hc
+    obtain ⟨s⟩ := (inferInstance : Nonempty c.opens)
+    exact hnec s ((EventuallyConst.const (P s)).congr (.of_forall fun s' ↦ hc s s')))
+
+private theorem componentMap_apply (c : ConnectedComponents X) (s : c.opens) :
+    componentMap hP hne c s = P s :=
+  congrFun (FiniteHolomorphicMap.coe_ofMDifferentiable _ _) s
 
 omit [TopologicalSpace E] in
 /-- The part of a fibre sum in one component is the fibre sum of the component. -/
@@ -879,13 +870,14 @@ private theorem sum_filter_eq_map_fiberMultiset [DecidableEq (ConnectedComponent
       hy'.toFinset.map (Function.Embedding.subtype (· ∈ c.opens)) := by
     ext s
     simp only [Finset.mem_filter, Finite.mem_toFinset, Finset.mem_map, mem_preimage,
-      mem_singleton_iff, Function.Embedding.subtype_apply]
+      mem_singleton_iff, Function.Embedding.subtype_apply, componentMap_apply]
     exact ⟨fun hs ↦ ⟨⟨s, ConnectedComponents.mem_opens.2 hs.right⟩, hs.left, rfl⟩,
       fun ⟨s', hs', hs⟩ ↦ hs ▸ ⟨hs', ConnectedComponents.mem_opens.1 s'.property⟩⟩
   rw [hfib, Finset.sum_map, fiberMultiset_eq_sum hy', ← Multiset.coe_mapAddMonoidHom, map_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Multiset.coe_mapAddMonoidHom, Multiset.map_replicate]
-  exact congrArg (Multiset.replicate · (F s)) (localMultiplicity_comp_val hP c s).symm
+  rw [Multiset.coe_mapAddMonoidHom, Multiset.map_replicate,
+    funext (componentMap_apply hP hne c), localMultiplicity_comp_val hP c s]
+  rfl
 
 omit [LocallyConnectedSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- The normalization given by the components of a compact, possibly disconnected, surface. -/
@@ -896,17 +888,23 @@ private def ofSurface [IsManifold 𝓘(ℂ) ω X] [T2Space X] {R : M → Multise
     (hinj : {s | ∃ s' ≠ s, F s = F s'}.Finite) : MultisectionNormalization.{u, v, w} R :=
   have : LocallyConnectedSpace X := ChartedSpace.locallyConnectedSpace ℂ X
   have : IsManifold 𝓘(ℂ) 1 X := .of_le (n := ω) le_top
-  let rep (c : ConnectedComponents X) : X := (ConnectedComponents.surjective_coe c).choose
-  have hrep (c) : ConnectedComponents.mk (rep c) = c :=
-    (ConnectedComponents.surjective_coe c).choose_spec
+  have hmult := LocallyConstant.exists_eq_comp_connectedComponentsMk ⟨N, hN⟩
+  have hinjval : Injective fun s : Σ c : ConnectedComponents X, c.opens ↦ (s.snd : X) := by
+    simpa only [comp_def, connectedComponentsSigmaHomeomorph_apply, Sigma.map] using
+      connectedComponentsSigmaHomeomorph.injective.comp <| injective_id.sigma_map
+        (β₂ := fun c ↦ (ConnectedComponents.mk ⁻¹' {c} : Set X))
+        (f₂ := fun c (s : c.opens) ↦ ⟨s, ConnectedComponents.mem_opens.1 s.property⟩)
+        fun _ _ _ hss' ↦ Subtype.ext (Subtype.mk.inj hss')
   { Component := ConnectedComponents X
     fintypeComponent := .ofFinite _
     Surface := fun c ↦ c.opens
     proj := componentMap hP hne
     map := fun c s ↦ F s
-    mult := fun c ↦ N (rep c)
+    mult := hmult.choose
     continuous_map := fun c ↦ hF.comp continuous_subtypeVal
-    mult_pos := fun c ↦ hNpos _
+    mult_pos := fun c ↦ by
+      obtain ⟨s, rfl⟩ := ConnectedComponents.surjective_coe c
+      exact (hNpos s).trans_eq (congrFun hmult.choose_spec s)
     apply_eq_sum := fun y ↦ by
       classical
       let : Fintype (ConnectedComponents X) := .ofFinite _
@@ -915,14 +913,12 @@ private def ofSurface [IsManifold 𝓘(ℂ) ω X] [T2Space X] {R : M → Multise
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       rw [← sum_filter_eq_map_fiberMultiset hP hne hy F c, Finset.smul_sum]
       refine Finset.sum_congr rfl fun s hs ↦ congrArg (· • _) ?_
-      exact hN.apply_eq_of_isPreconnected (isConnected_iff_connectedSpace.2
-        (ConnectedComponents.connectedSpace_opens c)).isPreconnected
-        (ConnectedComponents.mem_opens.2 (Finset.mem_filter.1 hs).right)
-        (ConnectedComponents.mem_opens.2 (hrep c))
+      exact (congrFun hmult.choose_spec s).trans
+        (congrArg hmult.choose (Finset.mem_filter.1 hs).right)
     finite_setOf_map_eq := by
-      refine (hinj.preimage injective_component_val.injOn).subset ?_
+      refine (hinj.preimage hinjval.injOn).subset ?_
       rintro s ⟨s', hss', hs⟩
-      exact ⟨s'.snd, injective_component_val.ne hss', hs⟩ }
+      exact ⟨s'.snd, hinjval.ne hss', hs⟩ }
 
 end Component
 
@@ -946,12 +942,15 @@ theorem exists_multisectionNormalization {M : Type u} {E : Type v} [TopologicalS
   have : IsManifold 𝓘(ℂ) 1 M := .of_le (n := ω) le_top
   have : T2Space (PunctureFilling (h.endDisc hR)) := h.t2Space_filling hπ hR
   have : CompactSpace (PunctureFilling (h.endDisc hR)) := h.compactSpace_filling hπ hR
+  have : LocallyConnectedSpace (PunctureFilling (h.endDisc hR)) :=
+    ChartedSpace.locallyConnectedSpace ℂ _
   let 𝒩 : MultisectionNormalization R := ofSurface (h.mdifferentiable_proj_fillingMap hπ hR)
     (h.not_eventuallyConst_proj_fillingMap hπ hR) (h.continuous_fillingMap hπ hR)
     (h.isLocallyConstant_fillingMult hπ hR) (h.fillingMult_pos hR)
     (h.apply_eq_sum_fillingMap hπ hR) ((finite_range (center (h.endDisc hR))).subset
       fun s ⟨s', hss', hs⟩ ↦ h.mem_range_center_of_fillingMap_eq hR hss'.symm hs)
-  refine ⟨𝒩, fun c s ↦ rfl, fun c s ↦ ?_⟩
+  refine ⟨𝒩, fun c s ↦ componentMap_apply (h.mdifferentiable_proj_fillingMap hπ hR)
+    (h.not_eventuallyConst_proj_fillingMap hπ hR) c s, fun c s ↦ ?_⟩
   obtain ⟨x, a, ψ, hψ, hψs, hev⟩ := h.exists_fillingMap_eventuallyEq hπ hR s.val
   exact ⟨x, a, ψ ∘ Subtype.val, hψ.comp s (contMDiff_subtypeVal (n := ω) s), hψs,
     continuous_subtypeVal.continuousAt.eventually hev⟩

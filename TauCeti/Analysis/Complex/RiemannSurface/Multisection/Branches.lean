@@ -8,13 +8,12 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Power
+import TauCeti.Topology.Algebra.Polynomial.Basic
 
 /-!
 # Branches of a multisection over a Riemann surface
@@ -188,11 +187,6 @@ theorem disc_mem (ht : t ∈ B.domain a) : B.disc a t ∈ R (B.base a t) := by
 
 theorem disc_mem_multigraph (ht : t ∈ B.domain a) : B.disc a t ∈ multigraph R := ⟨_, disc_mem ht⟩
 
-/-- Distinct points of the branches off their centres are distinct points of the multigraph. -/
-theorem eq_and_eq_of_disc_eq {a' : B.Branch} {t' : ℂ} (ht : t ∈ B.domain a)
-    (ht' : t' ∈ B.domain a') (h0 : t ≠ 0) (h : B.disc a t = B.disc a' t') : a = a' ∧ t = t' :=
-  B.disc_eq_disc a a' t t' ht ht' h0 h
-
 /-- A branch lies over its base point. -/
 theorem proj_disc (hR : ∀ y, ∀ e ∈ R y, π e = y) (ht : t ∈ B.domain a) :
     π (B.disc a t) = B.base a t := hR _ _ (disc_mem ht)
@@ -212,13 +206,8 @@ theorem exists_disc_eq {y : M} (hy : y ∈ B.chart.source)
 /-- The closed subdiscs of the parameter domains are compact. -/
 theorem isCompact_setOf_norm_pow_le (a : B.Branch) (r : ℝ) :
     IsCompact {t : ℂ | ‖t ^ B.sheets a‖ ≤ r} := by
-  refine (isCompact_closedBall (0 : ℂ) (max 1 r)).of_isClosed_subset
-    (isClosed_le (by fun_prop) continuous_const) fun t ht ↦ ?_
-  rw [mem_closedBall_zero_iff]
-  by_contra! h
-  rw [max_lt_iff] at h
-  rw [mem_ofPred_eq, norm_pow] at ht
-  exact (h.2.trans_le (le_self_pow₀ h.1.le (B.sheets_pos a).ne')).not_ge ht
+  simpa only [preimage, mem_closedBall_zero_iff] using
+    (isProperMap_pow (R := ℂ) (B.sheets_pos a).ne').isCompact_preimage (isCompact_closedBall 0 r)
 
 theorem setOf_norm_pow_le_subset_domain (a : B.Branch) {r : ℝ} (hr : r < B.radius) :
     {t : ℂ | ‖t ^ B.sheets a‖ ≤ r} ⊆ B.domain a := fun _ ht ↦ lt_of_le_of_lt ht hr
@@ -278,33 +267,27 @@ theorem contMDiffAt_base (ht : t ∈ B.domain a) :
 /-- Off its centre, a branch has a holomorphic local inverse. -/
 theorem exists_contMDiffAt_leftInverse_base (ht : t ∈ B.domain a) (h0 : t ≠ 0) :
     ∃ ψ : M → ℂ, ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω ψ (B.base a t) ∧ ∀ᶠ t' in 𝓝 t, ψ (B.base a t') = t' := by
-  set k := B.sheets a
-  have hd : HasDerivAt (fun t : ℂ ↦ t ^ k) (k * t ^ (k - 1)) t := hasDerivAt_pow k t
-  have hne : (k : ℂ) * t ^ (k - 1) ≠ 0 :=
-    mul_ne_zero (by exact_mod_cast (B.sheets_pos a).ne') (pow_ne_zero _ h0)
-  have hc : ContDiffAt ℂ ω (fun t : ℂ ↦ t ^ k) t := by fun_prop
-  let L := hc.localInverse (hd.hasFDerivAt_equiv hne) (by simp)
-  have hL : ContDiffAt ℂ ω L (t ^ k) := hc.to_localInverse (hd.hasFDerivAt_equiv hne) (by simp)
-  refine ⟨fun y ↦ L (B.chart y - B.chart x), ?_, ?_⟩
+  have hd := isLocalDiffeomorphAt_pow (n := ω) le_top (B.sheets_pos a).ne' h0
+  refine ⟨fun y ↦ hd.localInverse (B.chart y - B.chart x), ?_, ?_⟩
   · have h1 : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω (fun y ↦ B.chart y - B.chart x) (B.base a t) :=
       (contDiff_id.sub contDiff_const).contMDiff.contMDiffAt.comp _
         (contMDiffAt_of_mem_maximalAtlas (B.chart_mem_maximalAtlas)
           (base_mem_source ht))
-    refine ContMDiffAt.comp (g := L) _ ?_ h1
+    refine ContMDiffAt.comp (g := hd.localInverse) _ ?_ h1
     rw [chart_base ht, add_sub_cancel_left]
-    exact hL.contMDiffAt
-  · filter_upwards [(hc.hasStrictFDerivAt (hd.hasFDerivAt_equiv hne)
-      (by simp)).eventually_left_inverse, (isOpen_domain a).mem_nhds ht] with t' ht' hdom
+    exact hd.contMDiffAt_localInverse
+  · filter_upwards [hd.localInverse_eventuallyEq_left, (isOpen_domain a).mem_nhds ht]
+      with t' ht' hdom
     rw [chart_base hdom, add_sub_cancel_left]
     exact ht'
 
 /-- Off its centre, the base coordinate of a branch is a local homeomorphism. -/
 theorem map_base_nhds (ht : t ∈ B.domain a) (h0 : t ≠ 0) :
     map (B.base a) (𝓝 t) = 𝓝 (B.base a t) := by
-  have hne : (B.sheets a : ℂ) * t ^ (B.sheets a - 1) ≠ 0 :=
-    mul_ne_zero (by exact_mod_cast (B.sheets_pos a).ne') (pow_ne_zero _ h0)
+  have hd : IsLocalDiffeomorphOn 𝓘(ℂ) 𝓘(ℂ) ω (fun t : ℂ ↦ t ^ B.sheets a) {0}ᶜ :=
+    fun z ↦ isLocalDiffeomorphAt_pow le_top (B.sheets_pos a).ne' z.property
   have h1 : map (fun t ↦ t ^ B.sheets a) (𝓝 t) = 𝓝 (t ^ B.sheets a) :=
-    HasStrictDerivAt.map_nhds_eq (hasStrictDerivAt_pow (B.sheets a) t) hne
+    hd.isLocalHomeomorphOn.map_nhds_eq h0
   have h2 : B.base a = B.chart.symm ∘ (B.chart x + ·) ∘ (fun t ↦ t ^ B.sheets a) := rfl
   rw [h2, ← Filter.map_map, ← Filter.map_map, h1, map_add_left_nhds]
   exact B.chart.symm.map_nhds_eq (add_mem_target ht)
