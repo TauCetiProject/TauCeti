@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.MihlinHormander.Kernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.EssentiallyBounded
-import TauCeti.Analysis.Fourier.MihlinHormander
 
 /-!
 # Mihlin multipliers on `L^∞`, and their commutators with `BMO` functions
@@ -86,7 +85,7 @@ theorem _root_.ContDiffBump.exists_bmoSeminorm_le_of_isApplyModConst_multiplierK
       linarith)
   obtain ⟨D, hD⟩ := exists_bmoSeminorm_le_mul_of_isApplyModConst (V := V) (F := F) C (1 / 2)
   exact ⟨D, fun {m} hm {A} hA m' hm' {f g} hf hg ↦
-    hD _ _ (norm_fourierMultiplierCLM_le_of_norm_le (fun ξ hξ ↦ by
+    hD _ _ (Lp.norm_fourierMultiplierCLM_le_of_norm_le (fun ξ hξ ↦ by
       simpa using hA 0 (Nat.zero_le _) ξ hξ) hm') (hC hm hA m' hm') hf hg⟩
 
 /-- **The Coifman–Rochberg–Weiss theorem for Mihlin multipliers.** Let `V` have dimension `n ≥ 1`,
@@ -113,7 +112,7 @@ theorem exists_eLpNorm_smul_sub_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_l
   obtain ⟨D, hD⟩ := exists_eLpNorm_smul_sub_le_mul_of_hasStandardKernel (V := V) (F := F) C (1 / 2)
     hp hp_top
   exact ⟨D, fun {m} hm {A} hA m' hm' {b B} hb hB f g hg ↦
-    hD _ _ (norm_fourierMultiplierCLM_le_of_norm_le (fun ξ hξ ↦ by
+    hD _ _ (Lp.norm_fourierMultiplierCLM_le_of_norm_le (fun ξ hξ ↦ by
       simpa using hA 0 (Nat.zero_le _) ξ hξ) hm') (hC hm hA m' hm') hb hB f g hg⟩
 
 end TauCeti

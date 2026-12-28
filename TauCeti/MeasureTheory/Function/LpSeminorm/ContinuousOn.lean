@@ -29,9 +29,10 @@ of `Continuous.memLp_top_of_hasCompactSupport`.
 Without compactness, a function continuous on a measurable set `s` and bounded there lies in
 `L^∞(μ.restrict s)` (`ContinuousOn.memLp_top_restrict_of_bound`); so does one continuous on `s`
 that agrees off a compact `K ⊆ s` with a function in `L^∞(μ.restrict s)`
-(`ContinuousOn.memLp_top_restrict_of_eqOn_diff`). When `s` is null-measurable of finite measure,
-extending a function continuous and bounded on `s` by zero outside `s` lies in every `Lᵖ`
-(`TauCeti.memLp_indicator_of_continuousOn_of_norm_le`). Multiplication by such a function
+(`ContinuousOn.memLp_top_restrict_of_eqOn_diff`). A function continuous and bounded off a point lies
+in `L^∞(μ)` (`ContinuousOn.memLp_top_of_bound_compl_singleton`). When `s` is null-measurable of
+finite measure, extending a function continuous and bounded on `s` by zero outside `s` lies in every
+`Lᵖ` (`TauCeti.memLp_indicator_of_continuousOn_of_norm_le`). Multiplication by such a function
 `φ`, with `‖φ‖ ≤ C` on `s`, scales the `Lᵖ(s)` seminorm by at most `C`
 (`ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le`, the restricted form of
 `MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`).
@@ -86,6 +87,23 @@ theorem ContinuousOn.memLp_top_restrict_of_bound [SecondCountableTopologyEither 
     (hC : ∀ x ∈ s, ‖f x‖ ≤ C) : MemLp f ∞ (μ.restrict s) :=
   memLp_top_of_bound_eNorm (hf.aestronglyMeasurable hs) C.toNNReal <| (ae_restrict_iff' hs).2 <|
     .of_forall fun x hx ↦ (ofReal_norm (f x)).symm.trans_le (ENNReal.ofReal_le_ofReal (hC x hx))
+
+/-- A function continuous and bounded off a point `a` is essentially bounded, for every measure,
+even one with an atom at `a`. For example, a Fourier multiplier symbol that is singular only at the
+origin, such as a symbol satisfying Mihlin's condition, defines an element of `L^∞`. -/
+theorem ContinuousOn.memLp_top_of_bound_compl_singleton [T1Space X]
+    [SecondCountableTopologyEither X E] {f : X → E} {a : X} {μ : Measure X}
+    (hf : ContinuousOn f {a}ᶜ) (C : ℝ) (hC : ∀ x ≠ a, ‖f x‖ ≤ C) : MemLp f ∞ μ := by
+  have ha : AEStronglyMeasurable f (μ.restrict {a}) :=
+    (aestronglyMeasurable_const (b := f a)).congr <|
+      (ae_restrict_mem (measurableSet_singleton a)).mono fun x hx ↦ congrArg f hx.symm
+  have hmeas : AEStronglyMeasurable f μ := by
+    simpa using aestronglyMeasurable_union_iff.2
+      ⟨ha, hf.aestronglyMeasurable (measurableSet_singleton a).compl⟩
+  refine memLp_top_of_bound_eNorm hmeas (max C.toNNReal ‖f a‖₊) (.of_forall fun x ↦ ?_)
+  rcases eq_or_ne x a with rfl | hx
+  · exact eNorm_le_coe.2 (le_max_right _ _)
+  · exact eNorm_le_coe.2 ((NNReal.le_toNNReal_of_coe_le (hC x hx)).trans (le_max_left _ _))
 
 /-- **Changing an essentially bounded function over a compact set.** A function `f` continuous on a
 measurable set `s` that agrees off a compact set `K ⊆ s` with a function `g` essentially bounded

@@ -19,9 +19,9 @@ import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L2Multiplier.IntegrableSymbol
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
-import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.ScaleSum
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.Uniqueness
 
@@ -475,8 +475,9 @@ private theorem multiplierKernel_eq_multiplierKernel_of_complex (φ φ' : ContDi
     one_half_lt_one.le hN'
   obtain ⟨_, h'⟩ := φ'.exists_hasStandardKernel_fourierMultiplierCLM ℂ one_half_pos
     one_half_lt_one.le hN'
-  have hmem := memLp_top_of_norm_le hm.continuousOn fun ξ hξ ↦ by
-    simpa using hA 0 (Nat.zero_le _) ξ hξ
+  have hmem : MemLp m ∞ volume :=
+    hm.continuousOn.memLp_top_of_bound_compl_singleton A fun ξ hξ ↦ by
+      simpa using hA 0 (Nat.zero_le _) ξ hξ
   simpa using (h hm hA (hmem.toLp m) hmem.coeFn_toLp).unique
     (h' hm hA (hmem.toLp m) hmem.coeFn_toLp) hx
 
