@@ -209,12 +209,8 @@ private theorem LikelihoodRatioLE.eq_zero_of_measureReal_eq_zero [IsFiniteMeasur
     rw [hνs, zero_mul] at this
     nlinarith [measureReal_nonneg (μ := ν) (s := ⋂ x ∈ s, Ici x)]
   have hcover : (⋂ y ∈ t, Iic y) ∪ ⋂ x ∈ s, Ici x = univ := by
-    refine eq_univ_of_forall fun z ↦ ?_
-    by_cases hz : ∀ x ∈ s, x ≤ z
-    · exact Or.inr (mem_iInter₂.2 hz)
-    · simp only [not_forall, not_le] at hz
-      obtain ⟨x, hx, hzx⟩ := hz
-      exact Or.inl (mem_iInter₂.2 fun y hy ↦ hzx.le.trans (hst x hx y hy))
+    simp only [Set.iInter₂_union_iInter₂, Set.iInter_eq_univ]
+    exact fun y hy x hx ↦ Set.Iic_union_Ici_of_le (hst x hx y hy)
   refine Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff).1 ?_)
   rw [← hcover]
   exact measureReal_union_null hνT hνS
@@ -233,22 +229,14 @@ theorem LikelihoodRatioLE.trans [IsFiniteMeasure ν] [NeZero ν]
   have hρt : 0 ≤ ρ.real t := measureReal_nonneg
   have hρs : 0 ≤ ρ.real s := measureReal_nonneg
   have hνt : 0 ≤ ν.real t := measureReal_nonneg
-  have hνs : 0 ≤ ν.real s := measureReal_nonneg
-  rcases hνs.eq_or_lt with hνs0 | hνs0 <;> rcases hνt.eq_or_lt with hνt0 | hνt0
-  · -- `ν(s) = ν(t) = 0`: then `μ(t) = 0` or `ρ(s) = 0`, as `ν ≠ 0`.
+  rcases hνt.eq_or_lt with hνt0 | hνt0
+  · -- If ν(t) = 0, a strict violation would force ν = 0.
     by_contra hlt
     exact NeZero.ne ν (h₁.eq_zero_of_measureReal_eq_zero h₂ hs ht hst hνt0.symm
       (by nlinarith) (by nlinarith))
-  · -- `ν(s) = 0 < ν(t)`: then `ρ(s) = 0` by `ν ≤lr ρ`.
-    have : ρ.real s = 0 := by nlinarith
-    rw [this, mul_zero]
-    positivity
-  · -- `ν(t) = 0 < ν(s)`: then `μ(t) = 0` by `μ ≤lr ν`.
-    have : μ.real t = 0 := by nlinarith
-    rw [this, zero_mul]
-    positivity
-  · refine le_of_mul_le_mul_left ?_ (mul_pos hνs0 hνt0)
-    nlinarith [mul_le_mul e₁ e₂ (mul_nonneg hνt hρs) (mul_nonneg hμs hνt)]
+  · -- Multiply both sides by ν(t) and compare through μ(t) ν(s) ρ(t).
+    refine le_of_mul_le_mul_left ?_ hνt0
+    nlinarith [mul_le_mul_of_nonneg_right e₁ hρt, mul_le_mul_of_nonneg_left e₂ hμt]
 
 /-! ### Implications -/
 
