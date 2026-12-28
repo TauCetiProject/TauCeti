@@ -20,7 +20,9 @@ image centers the target chart. The power identity holds on the entire source ch
 and that domain maps into the given target chart. It can be chosen inside any prescribed
 neighbourhood of the source point.
 
-`TauCeti.RiemannSurface.exists_chart_sub_eq_pow_localMultiplicity` gives the power form for a
+`TauCeti.RiemannSurface.exists_chart_symm_eq_add_pow_localMultiplicity` states the normal form on a
+disc about `0` in the source chart, where all points other than the centre have local multiplicity
+one. `TauCeti.RiemannSurface.exists_chart_sub_eq_pow_localMultiplicity` gives the power form for a
 complex-valued function after subtracting its value at the centre.
 
 This supplies actual biholomorphic coordinates at ramification points, rather than just a count
@@ -111,6 +113,32 @@ theorem exists_chart_eq_pow_localMultiplicity
     have h := hpow (c y) hy.2
     simpa only [F, c.left_inv hy.1, c.left_inv hx, b,
       OpenPartialHomeomorph.trans_apply] using h
+
+/-- **The local power-map normal form on a disc.** For a target chart `e'` at the image of a point
+`x` near which a holomorphic map `f` is not constant and a neighbourhood `U` of `f x`, there is a
+centred source chart in which `f` reads as `ζ ↦ e' (f x) + ζ ^ d`, for `d` the local multiplicity of
+`f` at `x`, on a disc about `0` which `f` maps into `U`; off `0` this disc consists of points of
+local multiplicity one. -/
+theorem exists_chart_symm_eq_add_pow_localMultiplicity
+    (hf : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f y)
+    (hne : ¬ EventuallyConst f (𝓝 x)) {e' : OpenPartialHomeomorph Y ℂ}
+    (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 Y) (hfx : f x ∈ e'.source)
+    {U : Set Y} (hU : U ∈ 𝓝 (f x)) :
+    ∃ e : OpenPartialHomeomorph X ℂ, e ∈ maximalAtlas 𝓘(ℂ) 1 X ∧ x ∈ e.source ∧ e x = 0 ∧
+      ∃ ρ > 0, Metric.ball 0 ρ ⊆ e.target ∧ ∀ ζ ∈ Metric.ball 0 ρ,
+        f (e.symm ζ) ∈ U ∧ e' (f (e.symm ζ)) = e' (f x) + ζ ^ localMultiplicity f x ∧
+          (ζ ≠ 0 → localMultiplicity f (e.symm ζ) = 1) := by
+  have hW : {y | y ≠ x → localMultiplicity f y = 1} ∩ f ⁻¹' U ∈ 𝓝 x :=
+    inter_mem (eventually_nhdsWithin_iff.1 (eventually_localMultiplicity_eq_one hf hne))
+      (hf.self_of_nhds.continuousAt hU)
+  obtain ⟨e, he, hxe, he0, heW, hpow⟩ :=
+    exists_chart_eq_pow_localMultiplicity hf hne he' hfx hW
+  obtain ⟨ρ, hρ, hρe⟩ := Metric.isOpen_iff.1 e.open_target 0 (he0 ▸ e.map_source hxe)
+  refine ⟨e, he, hxe, he0, ρ, hρ, hρe, fun ζ hζ ↦ ?_⟩
+  have hs := e.map_target (hρe hζ)
+  have hr := e.right_inv (hρe hζ)
+  refine ⟨(heW hs).2, ?_, fun h ↦ (heW hs).1 fun hx ↦ h (by rw [← hr, hx, he0])⟩
+  rw [← sub_eq_iff_eq_add', (hpow _ hs).2, hr]
 
 /-- A complex-valued function holomorphic and nonconstant near `x`, after subtracting its value
 at `x`, is a power in a centred holomorphic chart with source in any prescribed neighbourhood. -/
