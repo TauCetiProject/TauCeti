@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Sobolev.Wkp.Kernel
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Polynomial classes in `W^{k,p}(Ω)` and the quotient by them
@@ -48,6 +49,7 @@ on the quotient.
 ## Main declarations
 
 * `TauCeti.Wkp.polynomialClasses`: the subspace of polynomial classes of degree at most `m`.
+* `TauCeti.Wkp.mem_polynomialClasses_one_iff`: the scalar affine formula in one dimension.
 * `TauCeti.Wkp.ker_iteratedGradientL`: on a preconnected domain, the kernel of the top weak
   derivative on `W^{m+1,p}(Ω)` is `polynomialClasses (m + 1) m`.
 * `TauCeti.Wkp.seminorm_top_eq_zero_iff`: on a preconnected domain, the top seminorm
@@ -109,6 +111,27 @@ theorem mem_polynomialClasses_iff {k m : ℕ} {u : Wkp mu Omega p k} :
     u ∈ polynomialClasses k m ↔ ∃ q ∈ polynomialsDegLE ι m,
       (value k u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] q :=
   Iff.rfl
+
+/-- In one dimension the polynomial classes of degree at most one are exactly the functions
+whose values agree almost everywhere with an affine function of the single coordinate. -/
+theorem mem_polynomialClasses_one_iff [Subsingleton ι] (i : ι) {k : ℕ} {u : Wkp mu Omega p k} :
+    u ∈ polynomialClasses k 1 ↔ ∃ a b : ℝ,
+      (value k u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a * x i + b := by
+  rw [mem_polynomialClasses_iff]
+  constructor
+  · rintro ⟨q, hq, hu⟩
+    obtain ⟨g, rfl⟩ := mem_polynomialsDegLE_one_iff.mp hq
+    let : Unique ι := uniqueOfSubsingleton i
+    let e := PiLp.equivOfUnique 2 ℝ (fun _ : ι => ℝ)
+    let F := g.comp e.symm.toLinearEquiv.toLinearMap.toAffineMap
+    refine ⟨F 1 - F 0, F 0, hu.trans (Filter.Eventually.of_forall fun x => ?_)⟩
+    calc
+      g x = F (x i) := congrArg g (e.symm_apply_apply x).symm
+      _ = (F 1 - F 0) * x i + F 0 := by rw [F.apply_eq_add_mul_sub (x i), add_comm, mul_comm]
+  · rintro ⟨a, b, hu⟩
+    refine ⟨_, ?_, hu⟩
+    exact add_mem ((polynomialsDegLE ι 1).smul_mem a
+      ((coordinate_mem_polynomialsDegLE_iff ι 1 i).2 le_rfl)) (const_mem_polynomialsDegLE ι 1 b)
 
 /-- Increasing the degree bound enlarges the subspace of polynomial classes. -/
 theorem polynomialClasses_mono (k : ℕ) :
