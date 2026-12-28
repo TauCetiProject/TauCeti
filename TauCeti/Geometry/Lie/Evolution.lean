@@ -9,13 +9,13 @@ public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
+import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
-import TauCeti.Topology.Algebra.Group.Separation
 
 /-!
 # The right evolution of a curve in the Lie algebra
@@ -44,7 +44,7 @@ open subset of `ℝ`, which is all of `ℝ`. No compactness of `G` and no bound 
 
 The group is automatically Hausdorff. A chart supplies a Hausdorff neighborhood of `1`, and
 separate continuity of multiplication suffices to transport separation across the group
-(`SeparatelyContinuousMul.t2Space_of_mem_nhds`).
+(`ModelWithCorners.t2Space_of_contMDiffMul`).
 
 The solution from `1` at time `s` is the **right evolution** `TauCeti.rightEvolution I G a s t` of
 `a`. Every solution is a right translate of it: the time-dependent flow of `X` from `s` to `t` is
@@ -158,16 +158,6 @@ end TauCeti
 
 open TauCeti
 
-/-- The chart at the identity and continuous multiplication suffice for separation.
-No regularity of inversion is required. -/
-private theorem t2Space_of_contMDiffMul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (J : ModelWithCorners 𝕜 F H) (n : ℕ∞ω) [ContMDiffMul J n G] : T2Space G := by
-  have : T2Space H := J.isClosedEmbedding.toIsEmbedding.t2Space
-  have : ContinuousMul G := continuousMul_of_contMDiffMul J n
-  obtain ⟨U, h, hU⟩ := ChartedSpace.exists_opens_mem_t2Space H (1 : G)
-  exact SeparatelyContinuousMul.t2Space_of_mem_nhds (U.isOpen.mem_nhds h)
-
 section Evolution
 
 variable [ContMDiffMul I 2 G] {a : ℝ → E}
@@ -183,7 +173,7 @@ right translation preserves the domain and the flow fixes the initial point outs
 theorem timeDependentFlowOf_mulRightInvariantVectorField (g : G) :
     timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t g =
       rightEvolution I G a s t * g := by
-  have : T2Space G := t2Space_of_contMDiffMul I 2
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
   have hf : MDifferentiable I I (· * g) := contMDiff_mul_right.mdifferentiable one_ne_zero
   have hXY (u : ℝ) (x : G) := mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) x g
   have h := hf.apply_timeDependentFlowOf_of_mem_imp (s := s) (t := t) (x := 1)
@@ -200,7 +190,7 @@ theorem eq_rightEvolution_mul_of_hasMFDerivAt {γ : ℝ → G} {b₁ b₂ : ℝ}
       ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u))))
     (hs : s ∈ Ioo b₁ b₂) (ht : t ∈ Ioo b₁ b₂) :
     γ t = rightEvolution I G a s t * γ s := by
-  have : T2Space G := t2Space_of_contMDiffMul I 2
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
   rw [← ha.timeDependentFlowOf_mulRightInvariantVectorField hS,
     timeDependentFlowOf_eq_of_hasMFDerivAt
       (fun u hu ↦ (ha.contDiffAt (hS u hu)).contMDiffAt_mulRightInvariantVectorField_comp
@@ -242,7 +232,7 @@ theorem isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVect
   set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
   have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
     (by norm_num) ha
-  have : T2Space G := t2Space_of_contMDiffMul I 2
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have hopen := isOpen_timeDependentFlowDomain (X := X) hX
   -- From every initial time `s`, the flow from `1` reaches every time `t`: the times it reaches
@@ -279,7 +269,7 @@ theorem hasMFDerivAt_rightEvolution (s t : ℝ) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I (rightEvolution I G a s) t
       ((1 : ℝ →L[ℝ] ℝ).smulRight
         (mulRightInvariantVectorField (I := I) (a t) (rightEvolution I G a s t))) :=
-  have : T2Space G := t2Space_of_contMDiffMul I 2
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
   hasMFDerivAt_timeDependentFlowOf
     (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha)
     (ha.mem_timeDependentFlowDomain_mulRightInvariantVectorField s t 1)
@@ -290,7 +280,7 @@ theorem rightEvolution_mul_rightEvolution (s t u : ℝ) :
     rightEvolution I G a t u * rightEvolution I G a s t = rightEvolution I G a s u := by
   rw [← ha.contDiffOn.timeDependentFlowOf_mulRightInvariantVectorField (fun _ _ ↦ Filter.univ_mem)]
   simp only [rightEvolution_def]
-  have : T2Space G := t2Space_of_contMDiffMul I 2
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
   exact timeDependentFlowOf_trans
     ha.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
     (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha) s t u 1
@@ -315,7 +305,7 @@ theorem contMDiff_rightEvolution_param [CompleteSpace E]
       fun p : N × ℝ × ℝ ↦ rightEvolution I G (a p.1) p.2.1 p.2.2 := by
   have hn₁ : ((1 : ℕ∞) : ℕ∞ω) + 1 ≤ (n : ℕ∞ω) + 1 := by gcongr
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le hn₁
-  have : T2Space G := t2Space_of_contMDiffMul I 2
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have : IsManifold I n G := IsManifold.of_le (n := n + 1) le_self_add
   have : IsManifold J 1 N := IsManifold.of_le (n := n) (by exact_mod_cast hn)

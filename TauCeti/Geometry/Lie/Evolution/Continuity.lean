@@ -17,9 +17,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 /-!
 # Continuous dependence of the right evolution on its coefficient
 
-Let `G` be a real Lie group. The right evolution `TauCeti.rightEvolution I G a s t` of a curve `a`
-in the Lie algebra is the value at time `t` of the solution of the group equation `g' = dR_g (a t)`
-with `g s = 1`. This file proves that it depends continuously on the coefficient `a` for uniform
+Let `G` be a real Lie group modeled on a complete normed space. For a `C¹` coefficient `a` in its
+Lie algebra, `TauCeti.rightEvolution I G a s t` is the value at time `t` of the solution of the
+group equation `g' = dR_g (a t)` with `g s = 1`. It depends continuously on `a` for uniform
 convergence on the interval between `s` and `t` (`TauCeti.tendsto_rightEvolution`). Unlike the
 smooth dependence on parameters (`TauCeti.contMDiff_rightEvolution_param`), this needs no
 convergence of derivatives of `a`: the parameter ranges over an arbitrary topological space, or
@@ -48,15 +48,17 @@ global existence. Outside the domain the flow fixes its starting point.
 
 ## Main results
 
+* `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt`:
+  an integrable majorant of the coefficient norm with small integral keeps any solution starting
+  at `1` near `1` throughout the interval.
 * `TauCeti.exists_pos_forall_rightEvolution_mem`: smallness in `L¹` keeps the evolution near `1`.
-
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField`: solutions with a
   small coefficient stay near `1`.
 * `TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the group equation of
   the quotient of two solutions.
-* `TauCeti.tendsto_rightEvolution`: the right evolution is continuous in its coefficient.
-* `TauCeti.continuous_rightEvolution_param`: the right evolution is continuous in a parameter on
-  which its coefficient depends continuously.
+* `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: on a real Lie
+  group with complete model space, the right evolution is continuous in its coefficient and
+  hence in any parameter on which the coefficient depends jointly continuously with time.
 
 ## References
 
@@ -160,9 +162,12 @@ private theorem norm_extChartAt_sub_le_of_hasMFDerivAt [IsManifold I 1 G]
 
 variable [ContMDiffMul I 1 G] [RegularSpace G]
 
-/-- A solution stays near the identity while the integral of a majorant of its coefficient norm
-is small. The majorant need only bound the norm almost everywhere. -/
-private theorem exists_pos_forall_mem_of_integral_lt {U : Set G} (hU : U ∈ 𝓝 1) :
+/-- **Small integral of a majorant keeps every solution near the identity.** For every
+neighborhood `U` of `1` there is `δ > 0` such that every solution of the right-invariant group
+equation starting at `1` stays in `U` on `[s, t]` if the norm of its coefficient is bounded almost
+everywhere there by an integrable function of integral less than `δ`. -/
+theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt
+    {U : Set G} (hU : U ∈ 𝓝 1) :
     ∃ δ > 0, ∀ (a : ℝ → E) (γ : ℝ → G) (s t : ℝ), γ s = 1 →
       (∀ u ∈ Icc s t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
         ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u)))) →
@@ -215,7 +220,9 @@ coefficient, and applies even when the solution is not unique. -/
 theorem exists_pos_forall_rightEvolution_mem {U : Set G} (hU : U ∈ 𝓝 1) :
     ∃ δ > 0, ∀ (a : ℝ → E) (s t : ℝ), IntervalIntegrable (fun u ↦ ‖a u‖) volume s t →
       |∫ u in s..t, ‖a u‖| < δ → rightEvolution I G a s t ∈ U := by
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_mem_of_integral_lt (I := I) hU
+  obtain ⟨δ, hδ, h⟩ :=
+    exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt
+      (I := I) hU
   refine ⟨δ, hδ, fun a s t ha hsmall ↦ ?_⟩
   set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
   rw [rightEvolution_def]
@@ -255,7 +262,9 @@ theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField
       (∀ u ∈ Icc s t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
         ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u)))) →
       (∀ᵐ u, u ∈ Icc s t → ‖a u‖ ≤ δ) → ∀ u ∈ Icc s t, γ u ∈ U := by
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_mem_of_integral_lt (I := I) hU
+  obtain ⟨δ, hδ, h⟩ :=
+    exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt
+      (I := I) hU
   refine ⟨δ / (|T| + 1), by positivity, fun a γ s t hT hγs hγ ha ↦
     h a γ s t hγs hγ (fun _ ↦ δ / (|T| + 1)) intervalIntegrable_const ha ?_⟩
   rw [intervalIntegral.integral_const, smul_eq_mul, ← mul_div_assoc]

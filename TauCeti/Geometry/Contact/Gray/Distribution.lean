@@ -349,7 +349,7 @@ theorem contMDiffAt_distributionGrayVectorField (hα : IsLocalContactFormFamily 
     by simpa only [grayVectorField_def] using
       contMDiffOn_contactMoserVectorField_mpullback_prodMk α α.timeDeriv hTo fun t ht ↦ (hT t ht).1
   -- On `T × U`, the glued field is the local field pushed forward to `M`.
-  exact contMDiffAt_timeDependentField_of_opens hTo hloc
+  exact hTo.contMDiffAt_timeDependentField_of_opens hloc
     (fun t ht z ↦ distributionGrayVectorField_eq
       (Filter.eventually_of_mem (hTo.mem_nhds ht) hT) z.property) ht₀ hx₀
 

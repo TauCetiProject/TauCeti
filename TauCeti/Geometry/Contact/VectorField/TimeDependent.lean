@@ -156,7 +156,7 @@ theorem IsContactDistribution.contMDiff_contactVectorField_uncurry :
   rintro ⟨u₀, x₀⟩
   obtain ⟨U, hx₀, γ, hγ, hγD, -⟩ := hD.exists_opens_isContactForm x₀
   -- On `ℝ × U` the field is the contact Hamiltonian field of the `γ`-components of `V`.
-  exact contMDiffAt_timeDependentField_of_opens isOpen_univ
+  exact isOpen_univ.contMDiffAt_timeDependentField_of_opens
     (hγ.contMDiff_contactHamiltonianVectorField_uncurry (n := ∞) le_rfl
       (contMDiff_apply_restrict hV γ)).contMDiffOn
     (fun u _ ↦ contactVectorField_apply_eq_of_opens hV hD hγ hγD u) (mem_univ u₀) hx₀

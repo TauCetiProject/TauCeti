@@ -12,8 +12,8 @@ public import Mathlib.Topology.UniformSpace.Uniformizable
 # Separation and complete regularity of groups
 
 A group with separately continuous multiplication is Hausdorff as soon as one point has a
-Hausdorff neighborhood (`SeparatelyContinuousMul.t2Space_of_mem_nhds`). This applies to charted
-groups even without continuous inversion.
+Hausdorff neighborhood (`SeparatelyContinuousMul.t2Space_of_mem_nhds`). This applies to groups
+charted over a Hausdorff model space, even without continuous inversion.
 
 The right uniformity of a topological group induces its original topology. Uniformizability
 therefore makes every topological group completely regular, and a T0 topological group is T35.

@@ -28,7 +28,7 @@ sections restricted to open products and for restricted vector fields
 The time-dependent version
 (`ContMDiffOn.contMDiffOn_timeDependentField_opens`) only needs joint regularity over the open
 submanifold and the chosen times. Conversely, joint regularity can be checked on open submanifolds
-(`TauCeti.contMDiffAt_timeDependentField_of_opens`). Likewise a field of linear maps between
+(`IsOpen.contMDiffAt_timeDependentField_of_opens`). Likewise a field of linear maps between
 tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
 regular when both maps are read as maps into open submanifolds
 (`TauCeti.Manifold.contMDiff_pullback_codRestrict`) or restricted to an open subset of their source
@@ -384,7 +384,8 @@ theorem _root_.ContMDiffOn.contMDiff_timeDependentField_opens {n : ℕ∞ω}
 submanifold.** Suppose that for every parameter in an open set `T`, the field `X` agrees on `U`
 with the image of `Y` under the tangent map of the inclusion `U → M`. If `Y` is jointly `C^n` on
 `T × U`, then `X` is jointly `C^n` at every point of `T × U`. -/
-theorem contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω} {X : P → (x : M) → TangentSpace I x}
+theorem _root_.IsOpen.contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω}
+    {X : P → (x : M) → TangentSpace I x}
     {Y : P → (x : U) → TangentSpace I x} {T : Set P} (hT : IsOpen T)
     (hY : ContMDiffOn (J.prod I) I.tangent n
       (fun q : P × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) (T ×ˢ univ))

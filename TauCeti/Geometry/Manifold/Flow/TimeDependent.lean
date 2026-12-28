@@ -255,7 +255,8 @@ theorem exists_hasMFDerivAt_timeDependentFlowOf_eq (h : ((s, t), x) ∈ timeDepe
       timeDependentFlowOf X s t x = γ t ∧
       ∀ u ∈ Ioo a b, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u))) := by
   obtain ⟨Γ, a, b, hΓ, hΓ0, h0, ht, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 h)
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq
+      (mem_flowDomain.1 (mem_timeDependentFlowDomain.1 h))
   refine ⟨fun u ↦ (Γ (u - s)).2, a + s, b + s, ?_, ?_, by simp [hΓ0], ?_, ?_⟩
   · exact ⟨by linarith [h0.1], by linarith [h0.2]⟩
   · exact ⟨lt_sub_iff_add_lt.mp ht.1, sub_lt_iff_lt_add.mp ht.2⟩
