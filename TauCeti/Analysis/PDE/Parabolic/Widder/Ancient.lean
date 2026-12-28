@@ -104,14 +104,7 @@ private theorem represents_appellTransform_iff (u : ℝ → ℝ → ℝ) (ν : M
       ∀ t < 0, ∀ x, Integrable (fun z ↦ exp (x * z + t * z ^ 2)) (ν.map halve) := by
     refine ⟨fun h t ht x ↦ (hint t x).2 ?_, fun h c hc ↦ ?_⟩
     · have hs : 0 < -t⁻¹ := neg_pos.2 (inv_lt_zero.2 ht)
-      have hct : 4 * (-t / 8) * -t⁻¹ < 1 := by
-        have : 4 * (-t / 8) * -t⁻¹ = 1 / 2 := by
-          field_simp [ht.ne]
-          norm_num
-        rw [this]
-        norm_num
-      have hK := integrable_heatKernel_sub (c := -t / 8) (ν := ν)
-        (by simpa only [Real.norm_eq_abs, sq_abs] using h _ (by linarith)) hs hct (-x / t)
+      have hK := integrable_heatKernel_sub_of_forall_real h (-t⁻¹) (-x / t)
       simp only [heatKernel_neg_inv_sub ht.ne] at hK
       exact (integrable_const_mul_iff (heatKernel_pos hs _).ne'.isUnit _).1 hK
     · refine ((hint (-(4 * c)) 0).1 (h _ (by linarith) 0)).congr (ae_of_all _ fun y ↦ ?_)

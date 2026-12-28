@@ -9,7 +9,10 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 
 /-!
 # Sections of products of modules on a scheme
@@ -23,6 +26,8 @@ assembled as products of modules supported on disjoint open sets: if every facto
 
 For a finite biproduct the comparison is linear over `Γ(X, U)`, and its inverse is the sum of the
 inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`).
+`AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_iff` tests bijectivity of a map
+from a binary biproduct on the direct sum of the sections.
 
 -/
 
@@ -107,6 +112,26 @@ theorem sectionsLinearEquivPi_apply (hb : b.IsBilimit) (U : X.Opens) (s : Γ(b.p
 theorem sectionsLinearEquivPi_symm_apply (hb : b.IsBilimit) (U : X.Opens) (t : ∀ i, Γ(N i, U)) :
     (sectionsLinearEquivPi hb U).symm t = ∑ i, (b.ι i).app U (t i) :=
   (rfl)
+
+/-- A morphism out of a direct sum of `𝒪_X`-modules is bijective on the sections over `U` if and
+only if its two components together are. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_iff {X : Scheme.{u}}
+    {M N K : X.Modules} (φ : M ⟶ K) (ψ : N ⟶ K) (U : X.Opens) :
+    Function.Bijective ((biprod.desc φ ψ).app U) ↔ Function.Bijective
+      (((sectionsFunctor U).map φ).hom.coprod
+        ((sectionsFunctor U).map ψ).hom) := by
+  let F := sectionsFunctor U
+  have := preservesBinaryBiproducts_of_preservesBiproducts F
+  have h : (F.mapBiprod M N).hom ≫ (ModuleCat.biprodIsoProd _ _).hom ≫
+      ModuleCat.ofHom ((F.map φ).hom.coprod (F.map ψ).hom) = F.map (biprod.desc φ ψ) := by
+    rw [ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod, biprod.mapBiprod_hom_desc]
+  have happ : ⇑(F.map (biprod.desc φ ψ)).hom = (biprod.desc φ ψ).app U :=
+    funext (sectionsFunctor_map_hom_apply U _)
+  rw [← happ]
+  refine (ConcreteCategory.isIso_iff_bijective (F.map (biprod.desc φ ψ))).symm.trans ?_
+  rw [← h, isIso_comp_left_iff, isIso_comp_left_iff, ConcreteCategory.isIso_iff_bijective]
+  -- The concrete coercion of ModuleCat.ofHom is definitionally the underlying function.
+  rfl
 
 end Biproduct
 

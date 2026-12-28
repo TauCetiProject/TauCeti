@@ -6,6 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Probability.MarkovChain.Separation
+import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 
 /-!
 # Mixing from a coupon-collector bound on the separation distance
@@ -71,8 +72,7 @@ theorem tvToStationary_le_exp_neg_of_sepDist_le {t : ℕ} {c : ℝ}
         tvToStationary_le_mul_exp_neg_of_sepDist_le h
     _ ≤ n * Real.exp (-(Real.log n + c)) := by gcongr
     _ = Real.exp (-c) := by
-      rw [neg_add, Real.exp_add, Real.exp_neg (Real.log n), Real.exp_log hn,
-        mul_inv_cancel_left₀ hn.ne']
+      rw [Real.exp_neg_log_add hn, mul_div_cancel₀ _ hn.ne']
 
 /-- If the separation distance is at most `n (1 - 1/n) ^ t` for every starting point and time,
 then for `ε > 0` the mixing time is at most `⌈n log n + n log (1/ε)⌉₊`. -/

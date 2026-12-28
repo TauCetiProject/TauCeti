@@ -122,6 +122,33 @@ lemma reducedFreeBasis_repr_mk {x : X} (hx : x ≠ X.point) :
     (reducedFreeBasis (R := R)).repr (reducedFreeMk x) = Finsupp.single ⟨x, hx⟩ 1 :=
   ReducedFreeModule.basis_repr_mk R X.point hx
 
+variable (R X) in
+/-- The reduced free module on a pointed type with only one element is zero. -/
+lemma isZero_reducedFree_obj [Subsingleton X] : Limits.IsZero ((reducedFree R).obj X) :=
+  (Limits.IsZero.iff_id_eq_zero _).2 <| reducedFree_hom_ext fun x ↦ by
+    rw [Subsingleton.elim x X.point, reducedFreeMk_point, map_zero, map_zero]
+
+variable (R) in
+/-- The image of an induced map is spanned by the generators of its set-theoretic image. -/
+lemma range_reducedFree_map (f : X ⟶ Y) :
+    LinearMap.range ((reducedFree R).map f).hom =
+      Submodule.span R (reducedFreeMk '' Set.range f.toFun) :=
+  ReducedFreeModule.range_map R f.toFun f.map_point
+
+variable (R X) in
+/-- The generators of all points span the reduced free module. -/
+lemma span_range_reducedFreeMk :
+    Submodule.span R (Set.range (reducedFreeMk : X → (reducedFree R).obj X)) = ⊤ :=
+  ReducedFreeModule.span_range_mk R
+
+variable (R) in
+/-- If two sets of points have at most the basepoint in common, then the spans of their generators
+are disjoint. -/
+lemma disjoint_span_reducedFreeMk_image {s t : Set X} (h : s ∩ t ⊆ {X.point}) :
+    Disjoint (Submodule.span R ((reducedFreeMk : X → (reducedFree R).obj X) '' s))
+      (Submodule.span R (reducedFreeMk '' t)) :=
+  ReducedFreeModule.disjoint_span_mk_image R h
+
 /-- The linear map out of the reduced free module with given values on the generators. -/
 def reducedFreeDesc (f : X ⟶ (forgetToPointed R).obj M) : (reducedFree R).obj X ⟶ M :=
   ofHom (ReducedFreeModule.lift R ⟨f.toFun, f.map_point⟩)

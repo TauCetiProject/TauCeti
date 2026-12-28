@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
-import TauCeti.Algebra.Category.ModuleCat.Biproducts
+public import TauCeti.AlgebraicGeometry.Modules.Products
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.RingTheory.Kaehler.Pushout
-import Mathlib.AlgebraicGeometry.Morphisms.Flat
 
 /-!
 # Relative differentials of a fibre product
@@ -27,7 +25,7 @@ The proof reduces to the affine opens `p⁻¹ U ∩ q⁻¹ V` of `P`, for `U` an
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.bijective_app_biprod_desc_iff`: sections of a morphism out of a
+* `AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_iff`: sections of a morphism out of a
   direct sum.
 * `CategoryTheory.IsPullback.isPushout_baseRingToStructurePresheaf_appLE`: the coordinate ring of
   `p⁻¹ U ∩ q⁻¹ V` is the pushout of the coordinate rings of `U` and `V`.
@@ -48,42 +46,12 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- A morphism out of a direct sum of `𝒪_X`-modules is bijective on the sections over `U` if and
-only if its two components together are. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.bijective_app_biprod_desc_iff {X : Scheme.{u}}
-    {M N K : X.Modules} (φ : M ⟶ K) (ψ : N ⟶ K) (U : X.Opens) :
-    Function.Bijective ((biprod.desc φ ψ).app U) ↔ Function.Bijective
-      (((Scheme.Modules.sectionsFunctor U).map φ).hom.coprod
-        ((Scheme.Modules.sectionsFunctor U).map ψ).hom) := by
-  let F := Scheme.Modules.sectionsFunctor U
-  have := preservesBinaryBiproducts_of_preservesBiproducts F
-  have h : (F.mapBiprod M N).hom ≫ (ModuleCat.biprodIsoProd _ _).hom ≫
-      ModuleCat.ofHom ((F.map φ).hom.coprod (F.map ψ).hom) = F.map (biprod.desc φ ψ) := by
-    rw [ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod, biprod.mapBiprod_hom_desc]
-  -- `(biprod.desc φ ψ).app U` is the function underlying `F.map (biprod.desc φ ψ)`
-  refine (ConcreteCategory.isIso_iff_bijective (F.map (biprod.desc φ ψ))).symm.trans ?_
-  rw [← h, isIso_comp_left_iff, isIso_comp_left_iff, ConcreteCategory.isIso_iff_bijective]
-  rfl
-
 variable {X Y P : Scheme.{u}} {p : P ⟶ X} {q : P ⟶ Y}
 
 variable {R : Type u} [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
   (H : IsPullback p q (X ↘ Spec (.of R)) (Y ↘ Spec (.of R)))
 
 include H
-
-/-- In a fibre product over `Spec R`, the coordinate ring of `p⁻¹ U ∩ q⁻¹ V`, for affine opens `U`
-and `V` of the factors, is the pushout over `R` of the coordinate rings of `U` and `V`. -/
-theorem _root_.CategoryTheory.IsPullback.isPushout_baseRingToStructurePresheaf_appLE
-    {U : X.Opens} {V : Y.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) :
-    IsPushout ((X.baseRingToStructurePresheaf R).app (op U))
-      ((Y.baseRingToStructurePresheaf R).app (op V))
-      (p.appLE U (p ⁻¹ᵁ U ⊓ q ⁻¹ᵁ V) inf_le_left) (q.appLE V (p ⁻¹ᵁ U ⊓ q ⁻¹ᵁ V) inf_le_right) := by
-  have := (isIso_pushoutSection_iff ..).mp (isIso_pushoutSection_of_isAffineOpen H (US := ⊤)
-    le_top le_top rfl (isAffineOpen_top _) hV hU)
-  refine this.of_iso (Scheme.ΓSpecIso (.of R)) (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
-  all_goals simp only [Scheme.baseRingToStructurePresheaf_app_eq_appLE, Iso.hom_inv_id_assoc,
-    Iso.refl_hom, Category.comp_id, Category.id_comp]
 
 /-- **Differentials of a fibre product.** For `P = X ×_R Y` with projections `p` and `q`, the
 cotangent maps give an isomorphism `p^* Ω_{X/R} ⊞ q^* Ω_{Y/R} ≅ Ω_{P/R}`. -/
@@ -94,11 +62,9 @@ theorem _root_.CategoryTheory.IsPullback.isIso_biprod_desc_cotangentMap [P.Over 
   have hW (i) : IsAffineOpen (W i) :=
     H.isAffineOpen_preimage_inf_preimage (isAffineOpen_top _) i.1.property i.2.property le_top
       le_top
-  have hcover : ⨆ i, W i = ⊤ := by
-    refine top_le_iff.mp fun x _ ↦ ?_
-    obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := p x) trivial
-    obtain ⟨V, hV, hxV, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := q x) trivial
-    exact Opens.mem_iSup.mpr ⟨(⟨U, hU⟩, ⟨V, hV⟩), hxU, hxV⟩
+  have hcover : ⨆ i, W i = ⊤ :=
+    top_le_iff.mp (H.toCommSq.iSup_preimage_inf_preimage_affineOpens_eq_top.ge.trans
+      (iSup_le fun i ↦ le_iSup W i.val.2))
   refine Scheme.Modules.Hom.isIso_of_bijective_app _ hW hcover fun i ↦ ?_
   obtain ⟨U, V⟩ := i
   let W' : P.affineOpens := ⟨W (U, V), hW (U, V)⟩
@@ -127,10 +93,12 @@ theorem _root_.CategoryTheory.IsPullback.isIso_biprod_desc_cotangentMap [P.Over 
       (KaehlerDifferential.mapBaseChange R Γ(X, U) Γ(P, W')).coprod
         (KaehlerDifferential.mapBaseChange R Γ(Y, V) Γ(P, W')) := funext fun ⟨x, y⟩ ↦
     (congrArg₂ (· + ·)
-      (cotangentMap_app_pullbackRelativeDifferentialsSectionsEquiv R p U W' hU x)
-      (cotangentMap_app_pullbackRelativeDifferentialsSectionsEquiv R q V W' hV y)).trans
+      ((Scheme.Modules.sectionsFunctor_map_hom_apply W'.val (cotangentMap R p) _).trans
+        (cotangentMap_app_pullbackRelativeDifferentialsSectionsEquiv R p U W' hU x))
+      ((Scheme.Modules.sectionsFunctor_map_hom_apply W'.val (cotangentMap R q) _).trans
+        (cotangentMap_app_pullbackRelativeDifferentialsSectionsEquiv R q V W' hV y))).trans
       (map_add e _ _).symm
-  apply (Scheme.Modules.bijective_app_biprod_desc_iff ..).mpr
+  apply (Scheme.Modules.Hom.bijective_app_biprod_desc_iff ..).mpr
   apply (Function.Bijective.of_comp_iff (f₁.coprod f₂) (e₁.prodCongr e₂).bijective).mp
   rw [hcomp]
   exact e.bijective.comp (KaehlerDifferential.bijective_coprod_mapBaseChange ..)

@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.FreeAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Image
 
 /-!
 # The ab-index of a graded poset
@@ -47,6 +48,10 @@ the substitutions are instances of the general statements.
 
 * `TauCeti.abWord_add_self_left`: `u_S(a + b, b) = ∑_{S ⊆ T ⊆ (0, n)} u_T(a, b)` for
   `S ⊆ (0, n)`.
+* `TauCeti.abWord_union_image_add`: the word of `S₁ ∪ (S₂ + (p - 1))` is the product of the words of
+  `S₁` and `S₂`.
+* `TauCeti.sum_smul_abWord_add_self_left`: the substitution `a ↦ a + b` in `∑_S v(S) u_S(a, b)`
+  replaces each coefficient `v(S)` by `∑_{T ⊆ S} v(T)`.
 * `TauCeti.sum_flagH_smul_abWord_add_self_left`: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`.
 * `TauCeti.abIndex_eq_abChainSum`: `Ψ_P` is the sum over the chains from `⊥` to `⊤` of the words of
   their grade sets in `a - b` and `b`.
@@ -153,6 +158,29 @@ theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) 
   simp [abWord_def, hIco, List.map_congr_left hlt, List.map_congr_left hgt, mul_assoc,
     Nat.sub_sub, -mem_insert, mem_insert_self]
 
+/-- **Words of joined rank sets.** If `q ≥ 1`, every element of `S₁` is less than `p`, and
+`0 ∉ S₂`, then the word of length `p - 1 + q - 1` of `S₁ ∪ (S₂ + (p - 1))` is the word of length
+`p - 1` of `S₁` followed by the word of length `q - 1` of `S₂`. The grade sets of a join of posets
+of ranks `p` and `q` have this form. -/
+theorem abWord_union_image_add (a b : M) {p q : ℕ} (hq : 0 < q) {S₁ S₂ : Finset ℕ}
+    (h₁ : ∀ i ∈ S₁, i < p) (h₂ : 0 ∉ S₂) :
+    abWord a b (p - 1 + q) (S₁ ∪ S₂.image (· + (p - 1))) = abWord a b p S₁ * abWord a b q S₂ := by
+  obtain rfl | hp := p.eq_zero_or_pos
+  · obtain rfl : S₁ = ∅ := eq_empty_of_forall_notMem fun i hi => (h₁ i hi).not_ge (Nat.zero_le _)
+    simp [abWord_def]
+  have hIco : List.Ico 1 (p - 1 + q) = List.Ico 1 p ++ (List.Ico 1 q).map ((p - 1) + ·) := by
+    rw [List.Ico.map_add, show 1 + (p - 1) = p by omega, show q + (p - 1) = p - 1 + q by omega,
+      List.Ico.append_consecutive hp (by omega)]
+  rw [abWord_def, hIco, List.map_append, List.prod_append, List.map_map, abWord_def, abWord_def]
+  congr 1
+  · refine congrArg List.prod (List.map_congr_left fun i hi => ?_)
+    have hi := List.Ico.mem.1 hi
+    simp only [mem_union_image_add_iff_of_le h₂ (Nat.le_sub_one_of_lt hi.2)]
+  · refine congrArg List.prod (List.map_congr_left fun i hi => ?_)
+    have hi := List.Ico.mem.1 hi
+    simp only [Function.comp_apply, add_comm (p - 1) i,
+      add_mem_union_image_add_iff (fun j hj => Nat.le_sub_one_of_lt (h₁ j hj)) hi.1]
+
 end Monoid
 
 /-- A rank-set word in the free generators is the corresponding free-monoid basis vector. -/
@@ -196,6 +224,19 @@ theorem abWord_add_self_left {A : Type*} [Semiring A] (a b : A) {n : ℕ} {S : F
     · simp [hi]
     · have hiS : i ∉ S := fun h => hi ((mem_Icc.1 hT).1 h)
       simp [hi, hiS]
+
+/-- The substitution `a ↦ a + b` replaces the coefficients of a combination of words by their sums
+over subsets: `∑_S v(S) u_S(a + b, b) = ∑_S (∑_{T ⊆ S} v(T)) u_S(a, b)`, with `S` ranging over the
+subsets of `(0, n)`. -/
+theorem sum_smul_abWord_add_self_left {R A : Type*} [Semiring R] [Semiring A] [Module R A]
+    (v : Finset ℕ → R) (a b : A) (n : ℕ) :
+    ∑ S ∈ (Ioo 0 n).powerset, v S • abWord (a + b) b n S =
+      ∑ S ∈ (Ioo 0 n).powerset, (∑ T ∈ S.powerset, v T) • abWord a b n S := by
+  calc _ = ∑ S ∈ (Ioo 0 n).powerset, ∑ T ∈ Icc S (Ioo 0 n), v S • abWord a b n T :=
+        sum_congr rfl fun S hS => by rw [abWord_add_self_left a b (mem_powerset.1 hS), smul_sum]
+    _ = ∑ T ∈ (Ioo 0 n).powerset, ∑ S ∈ T.powerset, v S • abWord a b n T :=
+        (sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc _ _).symm
+    _ = _ := sum_congr rfl fun T _ => (sum_smul ..).symm
 
 end Words
 
@@ -274,11 +315,7 @@ of `(0, n)`. -/
 theorem sum_flagH_smul_abWord_add_self_left {A : Type*} [Ring A] (a b : A) (n : ℕ) :
     ∑ S ∈ (Ioo 0 n).powerset, flagH P S • abWord (a + b) b n S =
       ∑ S ∈ (Ioo 0 n).powerset, flagF P S • abWord a b n S := by
-  calc _ = ∑ S ∈ (Ioo 0 n).powerset, ∑ T ∈ Icc S (Ioo 0 n), flagH P S • abWord a b n T :=
-        sum_congr rfl fun S hS => by rw [abWord_add_self_left a b (mem_powerset.1 hS), smul_sum]
-    _ = ∑ T ∈ (Ioo 0 n).powerset, ∑ S ∈ T.powerset, flagH P S • abWord a b n T :=
-        (sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc _ _).symm
-    _ = _ := sum_congr rfl fun T _ => by rw [← sum_smul, sum_powerset_flagH, natCast_zsmul]
+  simp only [sum_smul_abWord_add_self_left, sum_powerset_flagH, natCast_zsmul]
 
 /-- The **ab-index** of a bounded graded poset `P` of rank `n = grade ℕ ⊤`, with coefficients
 in `R`: the noncommutative polynomial `∑_{S ⊆ (0, n)} β(S) u_S` in the letters `a = ι 0` and
@@ -300,6 +337,16 @@ theorem flagPolynomial_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
     [OrderTop P] [CommRing R] :
     flagPolynomial R (grade ℕ (⊤ : P)) (fun S => (flagH P S : R)) = abIndex P R := by
   simp only [flagPolynomial_apply, abIndex_def, Int.cast_smul_eq_zsmul]
+
+/-- Encoding the flag h-vector of a graded poset, extended by zero outside the interior rank sets,
+gives its ab-index. -/
+@[simp]
+theorem flagPolynomial_ite_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
+    [OrderTop P] [CommRing R] :
+    flagPolynomial R (grade ℕ (⊤ : P))
+      (fun S => if S ⊆ Ioo 0 (grade ℕ (⊤ : P)) then (flagH P S : R) else 0) = abIndex P R := by
+  rw [← flagPolynomial_flagH, flagPolynomial_eq_iff]
+  exact fun S hS => ite_eq_left hS
 
 /-- The ab-index is homogeneous of degree one less than the rank. -/
 theorem abIndex_mem_wordSpan (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]

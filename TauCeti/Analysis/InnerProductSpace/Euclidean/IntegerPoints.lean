@@ -58,7 +58,8 @@ coefficients.
   `j : ι → ℤ` is at most the Euclidean norm of its lattice point, which is at most `card ι` times
   the supremum norm.
 * `TauCeti.finite_setOf_norm_latticePoint_le`: a closed ball contains finitely many lattice
-  points.
+  points, so a family on `ι → ℤ` that vanishes outside a ball is summable
+  (`TauCeti.summable_of_forall_lt_norm_latticePoint`).
 * `TauCeti.card_le_of_forall_norm_latticePoint_le`: the bound `(e (1 + √π R / √n))ⁿ`.
 * `TauCeti.exists_finset_le_card_and_forall_norm_latticePoint_mem`: conversely, for
   `R ≥ 8 √n` the annulus `3R/4 ≤ ‖latticePoint p‖ ≤ R` contains at least `(R / (8 √n))ⁿ` lattice
@@ -267,6 +268,13 @@ theorem finite_setOf_norm_latticePoint_le (R : ℝ) :
     {p : ι → ℤ | ‖latticePoint p‖ ≤ R}.Finite :=
   (Set.Finite.pi' fun _ ↦ (Icc (-(⌈R⌉₊ : ℤ)) ⌈R⌉₊).finite_toSet).subset
     fun _ hp i ↦ mem_Icc_of_norm_latticePoint_le hp i
+
+/-- A family indexed by the integer vectors that vanishes at the lattice points outside a ball about
+the origin is summable, since only finitely many of its terms are nonzero. -/
+theorem summable_of_forall_lt_norm_latticePoint {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    {c : (ι → ℤ) → M} {R : ℝ} (hc : ∀ p, R < ‖latticePoint p‖ → c p = 0) : Summable c :=
+  summable_of_hasFiniteSupport <| (finite_setOf_norm_latticePoint_le R).subset fun p hp ↦
+    not_lt.1 fun h ↦ hp (hc p h)
 
 /-- A finite set of lattice points of the closed ball of radius `R ≥ 0` about the origin of
 `EuclideanSpace ℝ ι` has at most `(e (1 + √π R / √n))ⁿ` elements, where `n` is the cardinality
