@@ -213,12 +213,12 @@ theorem _root_.WeierstrassCurve.torsionReduction_bijective [IsSepClosed F] {n : 
   have : W.IsElliptic := baseChange_integralModel_eq v.valuationSubring W ▸ inferInstance
   have hv : v ((n : ℤ) : F) = 1 := by
     simpa using v.map_natCast_eq_one_of_natCast_ne_zero_residueField hn
-  have hnk : ((n : ℤ) : ResidueField v.valuationSubring) ≠ 0 := by simpa using hn
+  have hn₀ : (n : ℤ) ≠ 0 := fun h ↦ hn (by simp [Int.natCast_eq_zero.mp h])
   have := ((integralModel v.valuationSubring W).map
-    (residue v.valuationSubring)).finite_torsionBy (n := n) (by rintro h; simp [h] at hnk)
+    (residue v.valuationSubring)).finite_torsionBy hn₀
   refine Function.Injective.bijective_of_nat_card_le (fun P Q hPQ ↦ Subtype.ext ?_)
-    ((natCard_torsionBy_le_natAbs_sq _ hnk).trans_eq
-      (W.natCard_submodule_torsionBy (v.ne_zero_iff.mp (hv ▸ one_ne_zero))).symm)
+    ((natCard_torsionBy_le_natAbs_sq _ hn₀).trans_eq
+      (W.natCard_torsionBy (v.ne_zero_iff.mp (hv ▸ one_ne_zero))).symm)
   exact injOn_reductionHom_torsionBy_of_valuation_eq_one v hv P.property Q.property
     (by simpa using congrArg Subtype.val hPQ)
 

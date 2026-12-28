@@ -12,11 +12,15 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 /-!
 # An integral-root criterion for the division polynomials `Φₙ` and `ΨSqₙ`
 
-This file is pure polynomial algebra about Mathlib's division polynomials. Its content is that
+This file is pure polynomial algebra about Mathlib's division polynomials. Its first result is that
 `Φₙ − C c * ΨSqₙ` is **monic**, for every `n` and `c` — `Φₙ` is monic of degree `n²` while `ΨSqₙ`
 has degree at most `n² - 1` — together with the integral-root consequence: a solution of
 `c * ΨSqₙ(x) = Φₙ(x)` is a root of that monic polynomial, so it is integral over `R`, and lies in
 `R` when `R` is integrally closed in the ambient algebra.
+
+The second result concerns the roots of `ΨSqₙ` itself, when `n` is a unit of `R`. The coefficient of
+`ΨSqₙ` in degree `n² - 1` is `n²`, so scaling `ΨSqₙ` by the inverse of the unit `n²` gives a monic
+polynomial of degree `n² - 1`. Hence the roots of `ΨSqₙ` are integral over `R` as well.
 
 No point of a curve occurs here. The `x`-coordinates of `P` and `n • P` satisfy exactly the
 identity `x' * ΨSqₙ(x) = Φₙ(x)`; combining the two is the descent step of Nagell–Lutz,

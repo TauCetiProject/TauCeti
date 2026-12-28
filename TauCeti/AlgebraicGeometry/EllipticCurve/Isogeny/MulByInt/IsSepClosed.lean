@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Torsion.IsSepClosed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Rank
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Surjective
--- Proof-only: the torsion of the nonsingular points of a singular cubic.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Singular
 
 /-!
 # Torsion over a separably closed field
@@ -25,8 +23,7 @@ with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSep
 * `TauCeti.Isogeny.card_ker_mulByIntIsogeny` and `WeierstrassCurve.Affine.natCard_torsionBy`:
   `#E[n] = n ²`, in the kernel and the torsion-subgroup forms.
 * `WeierstrassCurve.natCard_torsionBy`: the same count read on `W.toAffine.Point` itself,
-  rather than on the trivial base change `W⁄K`; `WeierstrassCurve.natCard_submodule_torsionBy`
-  counts Mathlib's submodule `Submodule.torsionBy ℤ` instead of the subgroup.
+  rather than on the trivial base change `W⁄K`.
 * `WeierstrassCurve.torsionMapAlong_bijective`: the `N`-torsion does not grow from a separably
   closed field to any field with a field map from it.
 * `WeierstrassCurve.torsionMapAlong_bijective_of_natCard`: nor from any field already having all
@@ -172,73 +169,37 @@ namespace WeierstrassCurve
 
 variable {K : Type*} [Field K] [IsSepClosed K] (W : WeierstrassCurve K) [W.IsElliptic]
 
-open scoped Classical in
 /-- The `n`-torsion read on `W.toAffine.Point` itself, rather than on the trivial base change
-`W⁄K`, has order `n.natAbs ^ 2` when `n` is invertible in `K`. -/
-theorem natCard_torsionBy {n : ℤ} (hn : (n : K) ≠ 0) :
+`W⁄K`, has order `n.natAbs ^ 2` when `n` is invertible in `K`. The decidable equality of `K` is an
+argument, so that the statement applies to whichever instance the points are built with. -/
+theorem natCard_torsionBy [DecidableEq K] {n : ℤ} (hn : (n : K) ≠ 0) :
     Nat.card (AddSubgroup.torsionBy W.toAffine.Point n) = n.natAbs ^ 2 := by
   have h := W.toAffine.natCard_torsionBy hn
   rwa [Affine.baseChange_self] at h
-
-/-- The `n`-torsion of `W`, as a `ℤ`-submodule, has order `n.natAbs ^ 2` when `n` is invertible
-in `K`. -/
-theorem natCard_submodule_torsionBy [DecidableEq K] {n : ℤ} (hn : (n : K) ≠ 0) :
-    Nat.card (Submodule.torsionBy ℤ W.toAffine.Point n) = n.natAbs ^ 2 := by
-  -- `natCard_torsionBy` is stated for the group law with classical equality decisions
-  cases Subsingleton.elim (inferInstance : DecidableEq K)
-    (fun a b ↦ Classical.propDecidable (a = b))
-  -- `AddSubgroup.torsionBy` is by definition the subgroup underlying `Submodule.torsionBy ℤ`
-  exact W.natCard_torsionBy hn
 
 section MapAlong
 
 variable {F : Type*} [Field F] [DecidableEq F] [DecidableEq K] (W : WeierstrassCurve F)
   [W.IsElliptic] (f : F →+* K)
 
-omit [W.IsElliptic] in
-/-- **There are at most `N²` points of order dividing `N`** over any field in which `N` is
-invertible: they embed into the `N²` points of order dividing `N` over a separable closure. For a
-singular cubic, the number of such nonsingular points even divides `N`. -/
-theorem natCard_torsionBy_le_natAbs_sq {N : ℤ} (hN : (N : F) ≠ 0) :
-    Nat.card (Submodule.torsionBy ℤ W.toAffine.Point N) ≤ N.natAbs ^ 2 := by
-  classical
-  have hN0 : N ≠ 0 := by rintro rfl; exact hN Int.cast_zero
-  by_cases hΔ : W.Δ = 0
-  · have hdvd : Nat.card (AddSubgroup.torsionBy W.toAffine.Point N) ∣ N.natAbs := by
-      obtain ⟨n, rfl | rfl⟩ := N.eq_nat_or_neg
-      · simpa using Affine.Point.natCard_torsionBy_dvd_of_Δ_eq_zero hΔ (by simpa using hN)
-      · rw [AddSubgroup.torsionBy.neg]
-        simpa using Affine.Point.natCard_torsionBy_dvd_of_Δ_eq_zero hΔ (by simpa using hN)
-    -- `AddSubgroup.torsionBy` is by definition the subgroup underlying `Submodule.torsionBy ℤ`
-    exact (Nat.le_of_dvd (Int.natAbs_pos.mpr hN0) hdvd).trans (Nat.le_self_pow two_ne_zero _)
-  have : W.IsElliptic := ⟨isUnit_iff_ne_zero.mpr hΔ⟩
-  let g : F →+* SeparableClosure F := algebraMap F (SeparableClosure F)
-  have hFs : Nat.card (Submodule.torsionBy ℤ (W.map g).toAffine.Point N) = N.natAbs ^ 2 :=
-    (W.map g).natCard_submodule_torsionBy (by rwa [← map_intCast g, map_ne_zero])
-  have : Finite (Submodule.torsionBy ℤ (W.map g).toAffine.Point N) :=
-    (W.map g).finite_torsionBy hN0
-  exact hFs ▸ Nat.card_le_card_of_injective _ (W.torsionMapAlong_injective g N)
-
 omit [IsSepClosed K] in
 /-- **`E[N](F) → E[N](K)` is bijective once `E(F)` has `N²` points of order dividing `N`**: for
-`N` invertible, the map is injective and `E[N](K)` has at most `N²` elements, as it embeds into the
-`N²` elements of the torsion over a separable closure of `K`. -/
+`N` invertible, the map is injective and `E[N](K)` has at most `N²` elements. -/
 theorem torsionMapAlong_bijective_of_natCard {N : ℤ} (hN : (N : F) ≠ 0)
     (hF : Nat.card (AddSubgroup.torsionBy W.toAffine.Point N) = N.natAbs ^ 2) :
     Function.Bijective (W.torsionMapAlong f N) := by
-  have hNK : (N : K) ≠ 0 := by rwa [← map_intCast f, map_ne_zero]
+  have hN₀ : N ≠ 0 := by rintro rfl; exact hN Int.cast_zero
   have : Finite (Submodule.torsionBy ℤ (W.map f).toAffine.Point N) :=
-    (W.map f).finite_torsionBy (by rintro rfl; exact hN Int.cast_zero)
+    (W.map f).finite_torsionBy hN₀
   exact (W.torsionMapAlong_injective f N).bijective_of_nat_card_le
-    (((W.map f).natCard_torsionBy_le_natAbs_sq hNK).trans_eq hF.symm)
+    (((W.map f).natCard_torsionBy_le_natAbs_sq hN₀).trans_eq hF.symm)
 
 omit [IsSepClosed K] in
 /-- **The `N`-torsion does not grow from a separably closed field `F` to any field `K`**: for `N`
 invertible, `E[N](F) → E[N](K)` is bijective, both groups having `N²` elements. -/
 theorem torsionMapAlong_bijective [IsSepClosed F] {N : ℤ} (hN : (N : F) ≠ 0) :
     Function.Bijective (W.torsionMapAlong f N) :=
-  W.torsionMapAlong_bijective_of_natCard f hN <| by
-    convert W.natCard_torsionBy hN
+  W.torsionMapAlong_bijective_of_natCard f hN (W.natCard_torsionBy hN)
 
 end MapAlong
 

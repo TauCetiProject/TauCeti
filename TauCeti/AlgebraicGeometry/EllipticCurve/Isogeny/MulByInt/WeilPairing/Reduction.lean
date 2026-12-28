@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Basic
+public import TauCeti.RingTheory.Henselian.IntegrallyClosed
 public import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Reduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
-import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -74,8 +74,6 @@ theorem coe_weilPairing_mem_valuationSubring (N : ℕ) [NeZero N] (hN : (N : F) 
   have h := ((weilPairing W N hN S T).toMul : rootsOfUnity N F).property
   rw [mem_rootsOfUnity, Units.ext_iff, Units.val_pow_eq_pow_val, Units.val_one] at h
   exact (v.mem_valuationSubring_iff _).mpr (v.map_eq_one_of_pow_eq_one (NeZero.ne N) h).le
-
-variable [IsSepClosed (ResidueField v.valuationSubring)]
 
 -- Evaluating at a point with generic reduction: if `g` reduces to `g'`, and their divisors are
 -- those of the Weil pairing at `T` and at its reduction, then the Weil pairings agree.

@@ -142,8 +142,7 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq [IsSepClosed Ω]
     rw [hL]
     -- the codomain is `(W_k⁄Ω).toAffine.Point`, written through `Affine.baseChange` by `map`
     convert (((integralModel A W).map π)⁄Ω).natCard_torsionBy hnΩ |>.le using 3
-    · congr!
-    · exact (Int.natAbs_natCast n).symm
+    exact (Int.natAbs_natCast n).symm
   refine ⟨LinearEquiv.ofBijective (f.torsionByZModLinearMap n) hbij, fun g σ hgσ ↦ ?_⟩
   -- reduction carries `g` to `σ`
   have key (P : (W⁄L).toAffine.Point) :
