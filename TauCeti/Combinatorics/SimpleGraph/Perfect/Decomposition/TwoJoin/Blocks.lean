@@ -153,14 +153,11 @@ private theorem exists_fits (J : TwoJoin G X Y) [Finite U] [NeZero k]
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (R c).toFinset Iᶜ.toFinset (by
     rw [← Set.ncard_eq_toFinset_card', ← Set.ncard_eq_toFinset_card', hrc, Set.ncard_compl,
       Nat.card_fin])
-  have hex (x : V) : ∃ i : Fin k, x ∈ X ∩ U → i ∈ R x := by
-    by_cases hx : x ∈ X ∩ U
-    · simp only [hx, true_implies]
-      rw [← Set.nonempty_def, ← Set.ncard_pos, hw x (.inr (.inr hx.1))]
-      simp only [w, ite_eq_left hx]
-      omega
-    exact ⟨0, fun h ↦ (hx h).elim⟩
-  choose f hf using hex
+  have hex (x : V) (hx : x ∈ X ∩ U) : ∃ i : Fin k, i ∈ R x := by
+    rw [← Set.nonempty_def, ← Set.ncard_pos, hw x (.inr (.inr hx.1))]
+    simp only [w, ite_eq_left hx]
+    omega
+  choose! f hf using hex
   have avoid {x y : V} (hx : x ∈ X ∩ U) (e : G.Adj x y) : f x ∉ R y :=
     Set.disjoint_left.mp (hdis ((sdiff_adj ..).mpr ⟨e, by
       simp [edge_adj, ne_of_mem_of_not_mem hx.1 hxc, ne_of_mem_of_not_mem hx.1 hxd]⟩)) (hf x hx)
@@ -329,7 +326,7 @@ private theorem isPerfect_of_representatives (J : TwoJoin G X Y)
   let U : Set V := s
   let k := (G.induce U).cliqueNum
   cases isEmpty_or_nonempty U
-  · exact (colorable_zero_iff.mpr inferInstance).mono (Nat.zero_le _)
+  · exact .of_isEmpty _
   have : NeZero k := ⟨(G.induce U).cliqueNum_ne_zero_of_finite⟩
   have bound {A B : Set V} (e : G.IsCompleteBetween A B) :
       (G.induce (A ∩ U)).cliqueNum + (G.induce (B ∩ U)).cliqueNum ≤ k :=
