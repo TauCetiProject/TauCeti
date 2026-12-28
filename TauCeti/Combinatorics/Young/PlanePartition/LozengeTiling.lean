@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tiling.Lozenge.Height
 public import TauCeti.Combinatorics.Young.PlanePartition.Solid
 import Mathlib.Order.Int.ConditionallyCompleteOrder
+import TauCeti.Combinatorics.Young.PlanePartition.Box
 
 /-!
 # The lozenges seen on a plane partition
@@ -35,6 +36,7 @@ them of each type depends only on the box.
 
 ## Main results
 
+* `TauCeti.PlanePartition.finite_boxTiling`: finitely many lozenges are seen.
 * `TauCeti.PlanePartition.isHeightFunction_lozengeHeight`,
   `TauCeti.PlanePartition.boxTiling_subset_tilingOfHeight`: the height function of `π` is a height
   function, and its plane tiling contains the lozenges seen on `π`.
@@ -44,6 +46,8 @@ them of each type depends only on the box.
   `TauCeti.PlanePartition.ncard_boxTiling_inter_edgesOfDir_one`: there are `a * b` of them of type
   `e₃`, `b * c` of type `e₁` if `π` has at most `a` rows, and `a * c` of type `e₂` if `π` has at
   most `b` columns.
+* `TauCeti.PlanePartition.strictMono_sub_apply_diag`: the projections of the tops of the
+  columns along a diagonal are in the order of the cells.
 * `TauCeti.PlanePartition.injOn_boxTiling`: a plane partition with at most `a` rows and at most `b`
   columns is determined by `π.boxTiling a b c`.
 
@@ -96,18 +100,33 @@ theorem mk_one_mem_boxTiling : ⟨v, 1⟩ ∈ π.boxTiling a b c ↔
       v = ((i : ℤ) - k, (j : ℤ) - k - 1) := by
   simp [boxTiling]
 
+variable (π) in
+/-- Only finitely many lozenges are seen on a plane partition in a box. -/
+theorem finite_boxTiling (a b c : ℕ) : (π.boxTiling a b c).Finite := by
+  rw [boxTiling]
+  refine .union (.union ?_ ?_) ?_
+  · exact (((Set.finite_Iio a).prod (Set.finite_Iio b)).image fun x =>
+      (⟨(x.1 - π x, x.2 - π x), 2⟩ : TriEdge)).subset
+        fun _ ⟨i, hi, j, hj, he⟩ => ⟨(i, j), ⟨hi, hj⟩, he.symm⟩
+  · exact (((Set.finite_Iic a).prod ((Set.finite_Iio b).prod (Set.finite_Iio c))).image fun x =>
+      (⟨(x.1 - x.2.2 - 1, x.2.1 - x.2.2), 0⟩ : TriEdge)).subset
+        fun _ ⟨i, hi, j, hj, k, hk, _, _, he⟩ => ⟨(i, j, k), ⟨hi, hj, hk⟩, he.symm⟩
+  · exact (((Set.finite_Iio a).prod ((Set.finite_Iic b).prod (Set.finite_Iio c))).image fun x =>
+      (⟨(x.1 - x.2.2, x.2.1 - x.2.2 - 1), 1⟩ : TriEdge)).subset
+        fun _ ⟨i, hi, j, hj, k, hk, _, _, he⟩ => ⟨(i, j, k), ⟨hi, hj, hk⟩, he.symm⟩
+
 /-- Transposing the plane partition reflects the lozenges seen, exchanging the directions `e₁` and
 `e₂`. -/
 theorem mem_boxTiling_transpose {e : TriEdge} : e ∈ π.transpose.boxTiling b a c ↔
     ⟨e.v.swap, Equiv.swap 0 1 e.k⟩ ∈ π.boxTiling a b c := by
   obtain ⟨v, k⟩ := e
   obtain rfl | rfl | rfl : k = 0 ∨ k = 1 ∨ k = 2 := by omega
-  on_goal 3 => simpa [Prod.ext_iff, Equiv.swap_apply_of_ne_of_ne] using
-    ⟨fun ⟨i, hi, j, hj, hx, hy⟩ => ⟨j, hj, i, hi, hy, hx⟩,
-      fun ⟨i, hi, j, hj, hx, hy⟩ => ⟨j, hj, i, hi, hy, hx⟩⟩
-  all_goals simpa [Prod.ext_iff] using
-    ⟨fun ⟨i, hi, j, hj, k, hk, h, h', hx, hy⟩ => ⟨j, hj, i, hi, k, hk, h, h', hy, hx⟩,
-      fun ⟨i, hi, j, hj, k, hk, h, h', hx, hy⟩ => ⟨j, hj, i, hi, k, hk, h, h', hy, hx⟩⟩
+  all_goals
+    simp only [mk_zero_mem_boxTiling, mk_one_mem_boxTiling, mk_two_mem_boxTiling,
+      Equiv.swap_apply_left, Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne, ne_eq,
+      Fin.reduceEq, not_false_eq_true, ← exists_prop (a := _ < _), ← exists_prop (a := _ ≤ _)]
+    rw [exists₂_comm]
+    simp [Prod.ext_iff, and_comm]
 
 /-! ### The height function -/
 
@@ -148,6 +167,7 @@ theorem neg_le_lozengeHeight_iff {i j k : ℕ} :
     -(k : ℤ) ≤ π.lozengeHeight ((i : ℤ) - k, (j : ℤ) - k) ↔ π (i, j) ≤ k := by
   simp [le_lozengeHeight_iff]
 
+/-- Transposing the plane partition reflects its height function. -/
 @[simp]
 theorem lozengeHeight_transpose (v : ℤ × ℤ) :
     π.transpose.lozengeHeight v = π.lozengeHeight v.swap :=
@@ -253,9 +273,9 @@ private theorem ncard_inter_edgesOfDir_eq_mul (σ : PlanePartition) {m n : ℕ} 
   rw [himage, Set.ncard_image_of_injective _ hinj, Set.ncard_coe_finset, Finset.card_product,
     Finset.card_range, Finset.card_range]
 
-/-- The walls of type `e₁` are indexed by their column `j` and their height `k`: the wall over
-column `j` at height `k` stands in front of the row whose index is the number of rows `i` with
-`k < π (i, j)`. -/
+/-- The walls of type `e₁` are indexed by their column `j` and their height `k`: the first
+coordinate of the wall over column `j` at height `k` is the number of rows `i` with `k < π (i, j)`.
+The wall is the front of the last of these rows, or a part of the back wall if there are none. -/
 theorem mk_zero_mem_boxTiling_iff_rowConj (h : π.numRows ≤ a) : ⟨v, 0⟩ ∈ π.boxTiling a b c ↔
     ∃ j < b, ∃ k < c, v = ((π.transpose.rowConj (j, k) : ℤ) - k - 1, (j : ℤ) - k) := by
   have hwall (i j k : ℕ) : π (i, j) ≤ k ∧ (i = 0 ∨ k < π (i - 1, j)) ↔
@@ -272,9 +292,9 @@ theorem mk_zero_mem_boxTiling_iff_rowConj (h : π.numRows ≤ a) : ⟨v, 0⟩ �
     obtain ⟨hi, hi'⟩ := (hwall _ j k).2 rfl
     exact ⟨_, (apply_le_maxPart _ _).trans (by simpa using h), j, hj, k, hk, hi, hi', rfl⟩
 
-/-- The walls of type `e₂` are indexed by their row `i` and their height `k`: the wall over row `i`
-at height `k` stands in front of the column whose index is the number of columns `j` with
-`k < π (i, j)`. -/
+/-- The walls of type `e₂` are indexed by their row `i` and their height `k`: the second coordinate
+of the wall over row `i` at height `k` is the number of columns `j` with `k < π (i, j)`. The wall is
+the front of the last of these columns, or a part of the back wall if there are none. -/
 theorem mk_one_mem_boxTiling_iff_rowConj (h : π.numCols ≤ b) : ⟨v, 1⟩ ∈ π.boxTiling a b c ↔
     ∃ i < a, ∃ k < c, v = ((i : ℤ) - k, (π.rowConj (i, k) : ℤ) - k - 1) := by
   have := mem_boxTiling_transpose (π := π.transpose) (a := b) (b := a) (c := c) (e := ⟨v, 1⟩)
@@ -297,25 +317,27 @@ plane partition with at most `a` rows in the `a × b × c` box. -/
 @[simp]
 theorem ncard_boxTiling_inter_edgesOfDir_zero (h : π.numRows ≤ a) :
     (π.boxTiling a b c ∩ edgesOfDir 0).ncard = b * c :=
-  ncard_inter_edgesOfDir_eq_mul π.transpose.rowConj (g := fun v => (-v.2 - 1, v.1 - v.2))
-    (fun v w h => by rw [Prod.mk.injEq] at h; ext <;> omega) fun v => by
-      rw [mk_zero_mem_boxTiling_iff_rowConj h]
-      simp only [neg_sub, sub_sub_sub_cancel_right]
+  ncard_inter_edgesOfDir_eq_mul π.transpose.rowConj (g := fun v => latticeRot v - (1, 0))
+    (sub_left_injective.comp latticeRot.injective) fun v => by
+      simp [mk_zero_mem_boxTiling_iff_rowConj h]
 
 /-- **The number of walls facing the column axis.** There are `a * c` lozenges of type `e₂` seen on
 a plane partition with at most `b` columns in the `a × b × c` box. -/
 @[simp]
 theorem ncard_boxTiling_inter_edgesOfDir_one (h : π.numCols ≤ b) :
     (π.boxTiling a b c ∩ edgesOfDir 1).ncard = a * c :=
-  ncard_inter_edgesOfDir_eq_mul π.rowConj (g := fun v => (v.1 - v.2, -v.2 - 1))
-    (fun v w h => by rw [Prod.mk.injEq] at h; ext <;> omega) fun v => by
-      rw [mk_one_mem_boxTiling_iff_rowConj h]
-      simp only [neg_sub, sub_sub_sub_cancel_right]
+  ncard_inter_edgesOfDir_eq_mul π.rowConj (g := fun v => (latticeRot v - (1, 0)).swap)
+    (Prod.swap_injective.comp (sub_left_injective.comp latticeRot.injective)) fun v => by
+      simp [mk_one_mem_boxTiling_iff_rowConj h]
 
 /-! ### The plane partition is determined by the lozenges -/
 
-/-- Along a diagonal, the projections of the tops of the columns move to the right. -/
-private theorem strictMono_sub_apply_diag (p q : ℕ) :
+variable (π) in
+/-- Along the diagonal of the cells `(p + n, q + n)`, the projections of the tops of the columns
+move to the right: `n - π (p + n, q + n)`, which is the first coordinate of the projection minus
+`p`, is strictly increasing in `n`. So the `n`-th entry on the diagonal is recovered from the
+`n`-th of these projections in increasing order. -/
+theorem strictMono_sub_apply_diag (p q : ℕ) :
     StrictMono fun n : ℕ => (n : ℤ) - π (p + n, q + n) := fun m n h => by
   have := π.antitone (show (p + m, q + m) ≤ (p + n, q + n) from ⟨by simp [h.le], by simp [h.le]⟩)
   dsimp only
@@ -325,7 +347,8 @@ private theorem strictMono_sub_apply_diag (p q : ℕ) :
 columns. -/
 theorem injOn_boxTiling (a b c : ℕ) :
     Set.InjOn (boxTiling a b c) {π | π.numRows ≤ a ∧ π.numCols ≤ b} := by
-  -- on each diagonal of the rectangle, the tops of the columns have the same set of projections
+  -- an inclusion of the sets of lozenges gives, on each diagonal of the rectangle, an inclusion of
+  -- the sets of projections of the tops of the columns
   have hsub {π ρ : PlanePartition} (h : π.boxTiling a b c ⊆ ρ.boxTiling a b c) {p q : ℕ}
       (hpq : p = 0 ∨ q = 0) :
       Set.range (fun n : Fin (min (a - p) (b - q)) => (n : ℤ) - π (p + n, q + n)) ⊆
@@ -341,14 +364,12 @@ theorem injOn_boxTiling (a b c : ℕ) :
   by_cases hij : i < a ∧ j < b
   · have hpq : i - min i j = 0 ∨ j - min i j = 0 := by omega
     have hdiag := congrFun
-      ((((strictMono_sub_apply_diag _ _).comp Fin.val_strictMono).range_inj_of_wellFoundedLT
-        ((strictMono_sub_apply_diag _ _).comp Fin.val_strictMono)).1
+      ((((π.strictMono_sub_apply_diag _ _).comp Fin.val_strictMono).range_inj_of_wellFoundedLT
+        ((ρ.strictMono_sub_apply_diag _ _).comp Fin.val_strictMono)).1
         ((hsub h.subset hpq).antisymm (hsub h.superset hpq))) ⟨min i j, by omega⟩
     simpa [Nat.sub_add_cancel (min_le_left i j), Nat.sub_add_cancel (min_le_right i j)] using hdiag
-  · rw [not_and_or, not_lt, not_lt] at hij
-    rcases hij with hi | hj
-    · rw [numRows_le_iff.1 hπ.1 i j hi, numRows_le_iff.1 hρ.1 i j hi]
-    · rw [numCols_le_iff.1 hπ.2 i j hj, numCols_le_iff.1 hρ.2 i j hj]
+  · rw [(isInBox_def.2 ⟨hπ.1, hπ.2, le_rfl⟩).apply_eq_zero hij,
+      (isInBox_def.2 ⟨hρ.1, hρ.2, le_rfl⟩).apply_eq_zero hij]
 
 end PlanePartition
 
