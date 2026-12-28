@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.WeightedNorm
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
@@ -36,7 +37,7 @@ the orthogonality of `u - p` to its derivatives and iterates the Poincaré inequ
 
 ## Main statements
 
-* `TauCeti.IsWeightedProjection.eq`, `TauCeti.existsUnique_isWeightedProjection`: a square
+* `TauCeti.IsWeightedProjection.eq`, `TauCeti.existsUnique_isWeightedProjection`: an
   integrable function has exactly one weighted projection.
 * `TauCeti.IsWeightedProjection.weightedNormSq_sub_le` gives the best-approximation property.
 * `TauCeti.IsWeightedProjection.prod_mul_weightedNormSq_iteratedDeriv_le`: the error bound with
@@ -115,41 +116,49 @@ theorem IsWeightedProjection.smul (hp : IsWeightedProjection α β N u p) (c : �
   simp only [Pi.smul_apply, eval_smul, smul_eq_mul, ← mul_sub, mul_assoc]
   rw [integral_const_mul, hp.integral_eq_zero hr, mul_zero]
 
-/-- The sum of weighted projections projects the sum of square integrable inputs. -/
+private theorem integrable_mul_eval_jacobiMeasure (hu : Integrable u (jacobiMeasure α β))
+    (r : ℝ[X]) : Integrable (fun x ↦ u x * r.eval x) (jacobiMeasure α β) := by
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    r.continuous.continuousOn
+  exact hu.mul_bdd r.continuous.aestronglyMeasurable
+    ((ae_mem_Ioo_jacobiMeasure α β).mono fun x hx ↦ hC x (Ioo_subset_Icc_self hx))
+
+/-- The sum of weighted projections projects the sum of integrable inputs. -/
 theorem IsWeightedProjection.add (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ} {q : ℝ[X]}
     (hq : IsWeightedProjection α β N v q) (hα : -1 < α) (hβ : -1 < β)
-    (hu : MemLp u 2 (jacobiMeasure α β)) (hv : MemLp v 2 (jacobiMeasure α β)) :
+    (hu : Integrable u (jacobiMeasure α β)) (hv : Integrable v (jacobiMeasure α β)) :
     IsWeightedProjection α β N (u + v) (p + q) := by
   refine ⟨(natDegree_add_le _ _).trans (max_le hp.natDegree_le hq.natDegree_le), fun r hr ↦ ?_⟩
-  have hm (s : ℝ[X]) := (isOrthogonalityMeasure_jacobiMeasure hα hβ).memLp_eval
-    (p := 2) ENNReal.ofNat_ne_top s
+  have hm := integrable_eval_jacobiMeasure hα hβ
   simp only [Pi.add_apply, eval_add, add_sub_add_comm, add_mul]
   rw [integral_add (f := fun x ↦ (u x - p.eval x) * r.eval x)
-    (g := fun x ↦ (v x - q.eval x) * r.eval x) ((hu.sub (hm p)).integrable_mul (hm r))
-    ((hv.sub (hm q)).integrable_mul (hm r)), hp.integral_eq_zero hr, hq.integral_eq_zero hr,
-    zero_add]
+    (g := fun x ↦ (v x - q.eval x) * r.eval x)
+    (integrable_mul_eval_jacobiMeasure (hu.sub (hm p)) r)
+    (integrable_mul_eval_jacobiMeasure (hv.sub (hm q)) r),
+    hp.integral_eq_zero hr, hq.integral_eq_zero hr, zero_add]
 
-/-- The difference of weighted projections projects the difference of square integrable inputs. -/
+/-- The difference of weighted projections projects the difference of integrable inputs. -/
 theorem IsWeightedProjection.sub (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ} {q : ℝ[X]}
     (hq : IsWeightedProjection α β N v q) (hα : -1 < α) (hβ : -1 < β)
-    (hu : MemLp u 2 (jacobiMeasure α β)) (hv : MemLp v 2 (jacobiMeasure α β)) :
+    (hu : Integrable u (jacobiMeasure α β)) (hv : Integrable v (jacobiMeasure α β)) :
     IsWeightedProjection α β N (u - v) (p - q) := by
   simpa only [neg_one_smul, sub_eq_add_neg] using
-    hp.add (hq.smul (-1)) hα hβ hu (hv.const_smul (-1 : ℝ))
+    hp.add (hq.smul (-1)) hα hβ hu (hv.smul (-1 : ℝ))
 
-/-- A square integrable function has at most one weighted projection of each degree. -/
-theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : MemLp u 2 (jacobiMeasure α β))
+/-- An integrable function has at most one weighted projection of each degree. -/
+theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : Integrable u (jacobiMeasure α β))
     (hp : IsWeightedProjection α β N u p) {q : ℝ[X]} (hq : IsWeightedProjection α β N u q) :
     p = q :=
   let hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
   eq_of_integral_sub_mul_eval_eq_zero hμ.integrable_pow (by simp [hμ.encard_support])
-    hu hp.natDegree_le hq.natDegree_le hp.2 hq.2
+    (fun t _ ↦ integrable_mul_eval_jacobiMeasure hu t) hp.natDegree_le hq.natDegree_le hp.2 hq.2
 
-/-- A square integrable function has exactly one weighted projection of each degree. -/
+/-- An integrable function has exactly one weighted projection of each degree. -/
 theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
-    (hu : MemLp u 2 (jacobiMeasure α β)) (N : ℕ) : ∃! p, IsWeightedProjection α β N u p := by
+    (hu : Integrable u (jacobiMeasure α β)) (N : ℕ) : ∃! p, IsWeightedProjection α β N u p := by
   obtain ⟨p, hp, -, horth⟩ := exists_partialSum_eq_eval
-    (isOrthogonalityMeasure_jacobiMeasure hα hβ).integrable_pow (isOrthogonal_jacobi hα hβ) hu N
+    (isOrthogonalityMeasure_jacobiMeasure hα hβ).integrable_pow (isOrthogonal_jacobi hα hβ) N
+    (fun t _ ↦ integrable_mul_eval_jacobiMeasure hu t)
   exact existsUnique_of_exists_of_unique ⟨p, hp, horth⟩ fun _ _ h₁ h₂ ↦ h₁.eq hα hβ hu h₂
 
 /-- The weighted projection minimizes squared error among polynomials of degree at most `N`. -/
@@ -166,8 +175,10 @@ theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α
     have hsub := (weightedNormSq_lt_top_iff (hu.sub hqL.aestronglyMeasurable)).mp h
     simpa only [sub_add_cancel] using hsub.add hqL
   obtain ⟨s, hs, heval, horth⟩ := exists_partialSum_eq_eval hμ.integrable_pow
-    (isOrthogonal_jacobi hα hβ) hu N
-  have heq : p = s := hp.eq hα hβ hu ⟨hs, horth⟩
+    (isOrthogonal_jacobi hα hβ) N (fun t _ ↦ hu.integrable_mul
+      (hμ.memLp_eval (p := 2) ENNReal.ofNat_ne_top t))
+  have := isFiniteMeasure_jacobiMeasure hα hβ
+  have heq : p = s := hp.eq hα hβ (hu.integrable (by norm_num)) ⟨hs, horth⟩
   have h := integral_sq_sub_partialSum_le hμ.integrable_pow (isOrthogonal_jacobi hα hβ)
     hu.aestronglyMeasurable hq
   simp_rw [heval, ← heq] at h
