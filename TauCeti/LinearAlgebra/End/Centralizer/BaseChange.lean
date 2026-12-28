@@ -33,6 +33,12 @@ representation. So the result is a case of `Representation.intertwiningMapBaseCh
 * `Subalgebra.centralizerBaseChange`: the algebra homomorphism `R ⊗[F] Z →ₐ[R] Z_R`.
 * `Subalgebra.centralizerBaseChangeEquiv`: it is an isomorphism if `R` is free over `F` and `V` is
   finitely generated over `S`.
+* `Subalgebra.centralizerBaseChangeEquivOfFinite`: the same isomorphism when `V` is finite over `F`.
+
+## Main results
+
+* `Subalgebra.centralizerBaseChange_injective_of_finite`: if `R` is free over `F` and `V` is finite
+  over `F`, an element of `R ⊗[F] Z` is determined by its action on `R ⊗[F] V`.
 -/
 
 public section
@@ -115,5 +121,42 @@ theorem centralizerBaseChangeEquiv_symm_baseChange {s : Set V} (hs : s.Finite)
     (centralizerBaseChangeEquiv (R := R) hs h).symm ⟨(f : Module.End F V).baseChange R, hf⟩ =
       1 ⊗ₜ f :=
   (centralizerBaseChangeEquiv hs h).symm_apply_eq.2 (Subtype.ext (by simp))
+
+private theorem centralizerBaseChange_bijective_of_finite [Module.Finite F V] :
+    Function.Bijective (centralizerBaseChange R S) := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := F) (M := V)
+  exact centralizerBaseChange_bijective s.finite_toSet fun P hP _ ↦
+    top_unique (hs.symm.le.trans (Submodule.span_le.mpr hP))
+
+variable (R S) in
+/-- **The centralizer commutes with base change, for finite modules.** If `R` is free over `F` and
+`V` is finite over `F`, then `r ⊗ f ↦ r • (1 ⊗ f)` is an isomorphism from the base change of the
+centralizer of `S` to the centralizer of the base change of `S`. -/
+noncomputable def centralizerBaseChangeEquivOfFinite [Module.Finite F V] :
+    R ⊗[F] centralizer F S ≃ₐ[R] centralizer R (LinearMap.baseChange R '' S) :=
+  .ofBijective (centralizerBaseChange R S) centralizerBaseChange_bijective_of_finite
+
+@[simp]
+theorem centralizerBaseChangeEquivOfFinite_apply [Module.Finite F V]
+    (t : R ⊗[F] centralizer F S) :
+    centralizerBaseChangeEquivOfFinite R S t = centralizerBaseChange R S t :=
+  (rfl)
+
+/-- The inverse of `Subalgebra.centralizerBaseChangeEquivOfFinite` sends the base change of an
+element `f` of the centralizer to `1 ⊗ f`. -/
+@[simp]
+theorem centralizerBaseChangeEquivOfFinite_symm_baseChange [Module.Finite F V]
+    (f : centralizer F S)
+    (hf : (f : Module.End F V).baseChange R ∈ centralizer R (LinearMap.baseChange R '' S)) :
+    (centralizerBaseChangeEquivOfFinite R S).symm ⟨(f : Module.End F V).baseChange R, hf⟩ =
+      1 ⊗ₜ f :=
+  (centralizerBaseChangeEquivOfFinite R S).symm_apply_eq.2 (Subtype.ext (by simp))
+
+/-- If `R` is free over `F` and `V` is finite over `F`, an element of the base change of the
+centralizer of `S` is determined by its image in the centralizer of the base change of `S`, that
+is, by its action on `R ⊗[F] V`. -/
+theorem centralizerBaseChange_injective_of_finite [Module.Finite F V] :
+    Function.Injective (centralizerBaseChange R S) :=
+  centralizerBaseChange_bijective_of_finite.1
 
 end Subalgebra
