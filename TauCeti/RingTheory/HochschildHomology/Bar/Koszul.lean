@@ -42,6 +42,9 @@ of the permutation is needed: the unsigned chain `1 ⊗ X₁ ⊗ X₂ ⊗ 1 + 1 
 
 * `TauCeti.hochschildBarBoundary_antisymmetrizedHochschildChain`: the boundary of an
   antisymmetrized bar chain of a commutative algebra.
+* `TauCeti.hochschildBarChainsTensorEquiv_tmul_antisymmetrizedHochschildChain`: for every algebra
+  `A` and bimodule `M`, `M ⊗_{Aᵉ} -` sends `x ⊗ Alt(1 ⊗ 1; a)` to the antisymmetrized Hochschild
+  chain `Alt(x; a)`.
 * `MvPolynomial.diagonalKoszulBarMap_f_hom_ιMulti`: the values of `ι` on wedges of basis vectors.
 * `MvPolynomial.diagonalKoszulBarMap_comp_hochschildBarπ`: `ι` is compatible with the
   augmentations.
@@ -88,6 +91,33 @@ theorem hochschildBarBoundary_antisymmetrizedHochschildChain (n : ℕ) (m : Inne
     antisymmetrizedHochschildChain_apply, Finset.smul_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [smul_comm, TensorProduct.smul_tmul']
+
+section Tensor
+
+variable {k A M : Type u} [CommRing k] [Ring A] [Algebra k A] [AddCommGroup M] [Module k M]
+  [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M]
+
+-- The right action `x (a ⊗ op b) = b x a` of the enveloping algebra on a bimodule.
+attribute [local instance 10] envelopingRightModule
+
+/-- Tensoring with a bimodule `M` sends the antisymmetrized bar chain
+`∑_σ sgn(σ) 1 ⊗ a_σ(1) ⊗ ⋯ ⊗ a_σ(n) ⊗ 1` to the antisymmetrized Hochschild chain: the equivalence
+`M ⊗_{Aᵉ} Bₙ(A) ≃ Cₙ(A, M)` sends `x ⊗ Alt(1 ⊗ 1; a)` to `Alt(x; a)`. -/
+theorem hochschildBarChainsTensorEquiv_tmul_antisymmetrizedHochschildChain (n : ℕ) (x : M)
+    (a : Fin n → A) :
+    hochschildBarChainsTensorEquiv k A M n (BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) x
+        (antisymmetrizedHochschildChain k A (InnerBimodule k A) n (.of 1) a)) =
+      antisymmetrizedHochschildChain k A M n x a := by
+  have h₁ : (1 : A ⊗[k] Aᵐᵒᵖ) = (1 : A) ⊗ₜ[k] op (1 : A) := by
+    rw [op_one, Algebra.TensorProduct.one_def]
+  rw [antisymmetrizedHochschildChain_apply, antisymmetrizedHochschildChain_apply,
+    BalancedTensorProduct.tmul_sum, map_sum]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  rw [BalancedTensorProduct.tmul_units_smul, map_zsmul_unit, h₁,
+    hochschildBarChainsTensorEquiv_tmul, op_one, one_smul, one_smul]
+
+end Tensor
 
 end TauCeti
 
@@ -203,12 +233,8 @@ theorem hochschildBarChainsTensorEquiv_tmul_diagonalKoszulBarMap (j : ℕ) (x : 
         (((diagonalKoszulBarMap k m).f j).hom
           (exteriorPower.ιMulti E j fun p ↦ Pi.single (i p) 1))) =
       antisymmetrizedHochschildChain k P M j x fun p ↦ X (i p) := by
-  have h₁ : (1 : E) = (1 : P) ⊗ₜ[k] op (1 : P) := by rw [op_one, Algebra.TensorProduct.one_def]
-  rw [diagonalKoszulBarMap_f_hom_ιMulti, antisymmetrizedHochschildChain_apply,
-    antisymmetrizedHochschildChain_apply, BalancedTensorProduct.tmul_sum, map_sum]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [BalancedTensorProduct.tmul_units_smul, map_zsmul_unit, h₁,
-    hochschildBarChainsTensorEquiv_tmul, op_one, one_smul, one_smul]
+  rw [diagonalKoszulBarMap_f_hom_ιMulti,
+    hochschildBarChainsTensorEquiv_tmul_antisymmetrizedHochschildChain]
 
 end Tensor
 
