@@ -13,11 +13,12 @@ import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 /-!
 # The rank of the conormal sheaf in a smooth tower
 
-Let `i : X ⟶ P` and `j : X ⟶ Q` be immersions over `Spec R`, with ideals `I` and `J`, and let
-`p : Q ⟶ P` be a smooth morphism with `j ≫ p = i`. By the short exact sequence
+Let `i : X ⟶ P` and `j : X ⟶ Q` be immersions with ideals `I` and `J`, and let `p : Q ⟶ P` be a
+smooth morphism with `j ≫ p = i`. By the short exact sequence
 `0 ⟶ I/I² ⟶ J/J² ⟶ j^* Ω_{Q/P} ⟶ 0`, if `I/I²` is finite locally free, for instance if `i` is a
-regular immersion, then so is `J/J²`. If moreover `P` and `Q` are smooth over `Spec R` of relative
-dimensions `n` and `n + r` and `I/I²` has rank `c`, then `J/J²` has rank `c + r`.
+regular immersion, then so is `J/J²`. If moreover `p` is a morphism over `Spec R`, `P` and `Q`
+are smooth over `Spec R` of relative dimensions `n` and `n + r`, and `I/I²` has rank `c`, then
+`J/J²` has rank `c + r`.
 
 ## Main declarations
 
@@ -38,18 +39,24 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 noncomputable section
 
-variable (R : Type u) [CommRing R] {X P Q : Scheme.{u}} [P.Over (Spec (.of R))]
-  [Q.Over (Spec (.of R))] {p : Q ⟶ P}
-  [p.IsOver (Spec (.of R))] [Smooth p] {i : X ⟶ P} {j : X ⟶ Q} [IsImmersion i] [IsImmersion j]
+variable {X P Q : Scheme.{u}} {p : Q ⟶ P} [Smooth p] {i : X ⟶ P} {j : X ⟶ Q} [IsImmersion i]
+  [IsImmersion j]
 
-include R in
-/-- Let `i = j ≫ p` for immersions `i : X ⟶ P` and `j : X ⟶ Q` and a smooth morphism `p : Q ⟶ P`
-over `Spec R`. The conormal sheaf of `j` is finite locally free when that of `i` is. -/
+/-- Let `i = j ≫ p` for immersions `i : X ⟶ P` and `j : X ⟶ Q` and a smooth morphism `p : Q ⟶ P`.
+The conormal sheaf of `j` is finite locally free when that of `i` is. -/
 theorem isFiniteLocallyFree_conormal_of_comp_eq
     (hi : Scheme.Modules.isFiniteLocallyFree X i.conormalModule) (h : j ≫ p = i) :
-    Scheme.Modules.isFiniteLocallyFree X j.conormalModule :=
-  (Scheme.Modules.isFiniteLocallyFree X).prop_X₂_of_shortExact (shortExact_conormalHom R h) hi
-    (Scheme.Modules.isFiniteLocallyFree_pullback j (isFiniteLocallyFree_cokernel_cotangentMap R p))
+    Scheme.Modules.isFiniteLocallyFree X j.conormalModule := by
+  -- The conormal sequence is stated over a base ring; every scheme is a scheme over `Spec ℤ`.
+  let : P.Over (Spec (.of (ULift.{u} ℤ))) := ⟨specULiftZIsTerminal.from P⟩
+  let : Q.Over (Spec (.of (ULift.{u} ℤ))) := ⟨specULiftZIsTerminal.from Q⟩
+  have : p.IsOver (Spec (.of (ULift.{u} ℤ))) := ⟨specULiftZIsTerminal.hom_ext _ _⟩
+  exact (Scheme.Modules.isFiniteLocallyFree X).prop_X₂_of_shortExact
+    (shortExact_conormalHom (ULift.{u} ℤ) h) hi (Scheme.Modules.isFiniteLocallyFree_pullback j
+      (isFiniteLocallyFree_cokernel_cotangentMap (ULift.{u} ℤ) p))
+
+variable (R : Type u) [CommRing R] [P.Over (Spec (.of R))] [Q.Over (Spec (.of R))]
+  [p.IsOver (Spec (.of R))]
 
 include R in
 /-- **The rank of the conormal sheaf in a smooth tower.** Let `P` and `Q` be smooth over `Spec R` of

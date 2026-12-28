@@ -636,7 +636,7 @@ theorem mk_adjunctionLineBundle_eq
   -- Compute both classes in the immersion `(i₁, i₂)` into the product.
   have : Smooth (product R P₁ P₂ ↘ Spec (.of R)) :=
     inferInstanceAs (Smooth (pullback.fst (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R)) ≫ _))
-  have hJ := isFiniteLocallyFree_conormal_of_comp_eq R h₁.isFiniteLocallyFree_conormal
+  have hJ := isFiniteLocallyFree_conormal_of_comp_eq h₁.isFiniteLocallyFree_conormal
     (pullback.lift_fst i₁ i₂ w)
   rw [h₁.mk_adjunctionLineBundle_eq_of_comp_eq R (pullback.lift_fst i₁ i₂ w) hJ,
     h₂.mk_adjunctionLineBundle_eq_of_comp_eq R (pullback.lift_snd i₁ i₂ w) hJ]
