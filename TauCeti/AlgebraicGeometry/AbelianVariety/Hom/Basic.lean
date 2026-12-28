@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # Homomorphisms of abelian varieties
@@ -178,11 +179,10 @@ lemma Hom.toSchemeHom_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C
 @[simp]
 lemma toSchemeHom_zeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
     (Hom.toSchemeHom f) A.zeroPoint = B.zeroPoint := by
-  have h : A.zeroSection ≫ (Hom.toSchemeHom f) = B.zeroSection :=
-    congrArg Over.Hom.left (Hom.one_hom f)
-  rw [A.zeroPoint_def, B.zeroPoint_def, ← h]
-  exact (Scheme.Hom.comp_apply A.zeroSection (Hom.toSchemeHom f)
-    (IsLocalRing.closedPoint K)).symm
+  rw [A.zeroPoint_def, B.zeroPoint_def]
+  let p : Spec (CommRingCat.of K) := IsLocalRing.closedPoint K
+  exact (Scheme.Hom.comp_apply A.zeroSection (Hom.toSchemeHom f) p).symm.trans
+    (congrArg (fun g : Spec (.of K) ⟶ B.toScheme ↦ g p) (Over.one_hom_left (Hom.toOverHom f)))
 
 /-- Pull back germs at the identity along an abelian variety homomorphism `f`. -/
 noncomputable def stalkMapZeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
@@ -236,11 +236,10 @@ lemma stalkMapZeroPoint_stalkClosedPointTo {A B : AbelianVariety K} (f : A ⟶ B
         Scheme.stalkClosedPointTo A.zeroSection =
       (B.toScheme.presheaf.stalkCongr (.of_eq B.zeroPoint_def)).hom ≫
         Scheme.stalkClosedPointTo B.zeroSection := by
-  have h : B.zeroSection = A.zeroSection ≫ (Hom.toSchemeHom f) :=
-    (congrArg Over.Hom.left (Hom.one_hom f)).symm
   simp only [stalkMapZeroPoint_eq_stalkCongr_comp, Scheme.stalkClosedPointTo]
   let p : Spec (CommRingCat.of K) := IsLocalRing.closedPoint (CommRingCat.of K)
-  rw [Scheme.Hom.stalkMap_congr_hom _ _ h p, Scheme.Hom.stalkMap_comp]
+  rw [Scheme.Hom.stalkMap_congr_hom _ _ (Over.one_hom_left (Hom.toOverHom f)).symm p,
+    Scheme.Hom.stalkMap_comp]
   simp only [Category.assoc]
   rw [Scheme.Hom.stalkMap_congr_assoc _ _ rfl A.zeroPoint (A.zeroSection p) A.zeroPoint_def]
   simp only [TopCat.Presheaf.stalkCongr_hom]

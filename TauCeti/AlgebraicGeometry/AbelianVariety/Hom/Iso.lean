@@ -42,6 +42,13 @@ noncomputable section
 def isoToOver {A B : AbelianVariety K} (e : A ≅ B) : A.toOver ≅ B.toOver :=
   Hom.toOverFunctor.mapIso e
 
+/-- Lifting a group isomorphism over the base preserves its forward map over the base. -/
+lemma toOverHom_isoMk_hom {A B : AbelianVariety K} (e : A.toOver ≅ B.toOver) [IsMonHom e.hom] :
+    Hom.toOverHom (InducedCategory.isoMk (CommGrp.mkIso' e) : A ≅ B).hom = e.hom := by
+  -- `InducedCategory.isoMk` takes the underlying group homomorphism, and `Hom.toOverFunctor`
+  -- forgets the group structure. These projections reduce to the map of `CommGrp.mkIso'`.
+  rfl
+
 /-- The isomorphism of schemes underlying an isomorphism of abelian varieties. -/
 def isoToScheme {A B : AbelianVariety K} (e : A ≅ B) : A.toScheme ≅ B.toScheme :=
   (Over.forget (Spec (.of K))).mapIso (isoToOver e)

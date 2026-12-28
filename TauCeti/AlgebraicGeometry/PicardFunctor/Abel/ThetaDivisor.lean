@@ -56,6 +56,7 @@ In genus zero there is no theta divisor. There `thetaDivisor` has the junk value
   translates to degree zero, by any section of `Pic^{g-1}_{X/k}`;
 * `TauCeti.AlgebraicGeometry.thetaDivisor`: the theta divisor on the Jacobian of a pointed curve;
 * `TauCeti.AlgebraicGeometry.isEffectiveCartier_thetaDivisor`: it is an effective Cartier divisor;
+* `TauCeti.AlgebraicGeometry.thetaLineBundle`: the line bundle `𝒪(Θ)`, dual to the ideal of `Θ`;
 * `TauCeti.AlgebraicGeometry.exists_comp_subschemeι_thetaDivisor_eq_iff`,
   `TauCeti.AlgebraicGeometry.exists_comp_subschemeι_thetaDivisor_eq_iff_exists`: its field-valued
   points, in terms of line bundles with a nonzero global section.
@@ -240,6 +241,25 @@ positive genus. -/
 theorem isEffectiveCartier_thetaDivisor (hg : 0 < X.genus k) :
     (thetaDivisor k X hx₀).IsEffectiveCartier :=
   isEffectiveCartier_effectivePicardLocusTranslate (by omega) _ _
+
+/-- The line bundle `𝒪(Θ)` of the theta divisor of a pointed curve of positive genus:
+the dual of its invertible ideal sheaf. -/
+def thetaLineBundle (hg : 0 < X.genus k) :
+    InvertibleSheaf (jacobian (X ↘ Spec (.of k))).toScheme :=
+  (isEffectiveCartier_thetaDivisor k X hx₀ hg).toInvertibleSheaf.dual
+
+/-- The theta line bundle is dual to the invertible ideal sheaf of the theta divisor. -/
+theorem thetaLineBundle_eq_dual (hg : 0 < X.genus k)
+    (hD : (thetaDivisor k X hx₀).IsEffectiveCartier) :
+    thetaLineBundle k X hx₀ hg = hD.toInvertibleSheaf.dual :=
+  (rfl)
+
+/-- The theta line-bundle class is the inverse of its ideal-sheaf class. -/
+theorem mk_thetaLineBundle (hg : 0 < X.genus k)
+    (hD : (thetaDivisor k X hx₀).IsEffectiveCartier) :
+    LineBundleClass.mk (thetaLineBundle k X hx₀ hg) =
+      (LineBundleClass.mk hD.toInvertibleSheaf)⁻¹ := by
+  rw [thetaLineBundle_eq_dual k X hx₀ hg hD, LineBundleClass.inv_mk]
 
 /-- The closed subscheme of the theta divisor is geometrically integral. In particular the theta
 divisor is reduced and irreducible, also after extension of the base field. -/
