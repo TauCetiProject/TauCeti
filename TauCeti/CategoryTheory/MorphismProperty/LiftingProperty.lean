@@ -31,6 +31,11 @@ left lifting property against `T` (`CategoryTheory.Adjunction.llp_strictMap` and
 with the left lifting property against a class `P` to maps with the left lifting property against
 every class whose image under `G` lies in `P` (`CategoryTheory.Adjunction.strictMap_llp_le_llp`).
 
+Hence the class of morphisms `i` such that `F.map i` lies in `T.llp` is determined by its right
+lifting class (`CategoryTheory.Adjunction.llp_rlp_inverseImage_llp`), and the class of morphisms `p`
+such that `G.map p` lies in `T.rlp` is determined by its left lifting class
+(`CategoryTheory.Adjunction.rlp_llp_inverseImage_rlp`).
+
 These are the formal steps that transfer generating cofibrations along a left adjoint, as in the
 construction of projective model structures on diagram categories or on module categories. The
 image of a small class of morphisms is small (`MorphismProperty.isSmall_strictMap`), so such
@@ -188,6 +193,20 @@ right adjoint `G` exactly when its image under the left adjoint has the left lif
 against `T`. -/
 lemma llp_map (T : MorphismProperty D) : (T.map G).llp = T.llp.inverseImage F := by
   rw [map_eq_isoClosure, llp_isoClosure, adj.llp_strictMap]
+
+/-- For an adjunction `F ⊣ G` and a class `T` of morphisms of the target of `F`, the class of
+morphisms `i` such that `F.map i` has the left lifting property against `T` consists of all
+morphisms with the left lifting property against its right lifting class. -/
+lemma llp_rlp_inverseImage_llp (T : MorphismProperty D) :
+    (T.llp.inverseImage F).rlp.llp = T.llp.inverseImage F := by
+  rw [← adj.llp_strictMap, llp_rlp_llp]
+
+/-- For an adjunction `F ⊣ G` and a class `T` of morphisms of the source of `F`, the class of
+morphisms `p` such that `G.map p` has the right lifting property against `T` consists of all
+morphisms with the right lifting property against its left lifting class. -/
+lemma rlp_llp_inverseImage_rlp (T : MorphismProperty C) :
+    (T.rlp.inverseImage G).llp.rlp = T.rlp.inverseImage G := by
+  rw [← adj.rlp_strictMap, rlp_llp_rlp]
 
 /-- A left adjoint `F` carries maps with the left lifting property against `P` to maps with the
 left lifting property against every class `W` whose image under the right adjoint lies in `P`. -/
