@@ -29,8 +29,10 @@ so `F / k(x)` has exactly `2g + 2` ramified places, each the only place over its
 their restrictions, the **branch places** of `k(x)`, are `2g + 2` rational places.
 
 When moreover `g ≥ 2`, every automorphism of `F / k` preserves `k(x)` and permutes the branch
-places through its restriction to `k(x)`: this is the invariant finite set of rational places of
-`k(x)` on which `Aut(F / k)` acts, the input to the finiteness of `Aut(F / k)`.
+places through its restriction to `k(x)`, preserving their degrees. Over an algebraically closed
+`k` this is the invariant finite set of rational places of `k(x)` on which `Aut(F / k)` acts, the
+input to the finiteness of `Aut(F / k)`. Over any `k`, the branch places of degree one, the
+**rational branch places**, form such an invariant set.
 
 ## Main results
 
@@ -45,6 +47,9 @@ places through its restriction to `k(x)`: this is the invariant finite set of ra
 * `TauCeti.card_branchPlaces`: the branch places of `k(x)` number `2g + 2`.
 * `TauCeti.smul_mem_branchPlaces`: for `g ≥ 2` the restriction of an automorphism of `F / k`
   permutes the branch places.
+* `TauCeti.rationalBranchPlaces`: the branch places of degree one, which correspond to the
+  ramified places of `F` of degree one (`TauCeti.card_rationalBranchPlaces`) and are permuted by
+  the automorphisms (`TauCeti.smul_mem_rationalBranchPlaces`).
 
 ## References
 
@@ -204,6 +209,65 @@ theorem smul_mem_branchPlaces (hg : 2 ≤ genus k F) (σ : F ≃ₐ[k] F) {P : P
       ← mem_support_different_adjoin_iff hdeg hx]
     exact hQ
   · rw [Place.restrict_smul_of_map_eq k⟮x⟯ hE, hρ]
+
+/-- **The rational branch places** of `k(x)`: the branch places of degree one. Over an
+algebraically closed `k` these are all the branch places
+(`TauCeti.rationalBranchPlaces_eq_branchPlaces`). -/
+noncomputable def rationalBranchPlaces : Finset (Place k k⟮x⟯) :=
+  (branchPlaces hx).filter fun P ↦ P.degree = 1
+
+omit hdeg [NeZero (2 : k)] in
+@[simp]
+theorem mem_rationalBranchPlaces_iff {P : Place k k⟮x⟯} :
+    P ∈ rationalBranchPlaces hx ↔ P ∈ branchPlaces hx ∧ P.degree = 1 :=
+  Finset.mem_filter
+
+include hdeg in
+/-- **The rational branch places count the rational ramified places of `F`**: restriction to
+`k(x)` is a bijection from the places of `F` of degree one that ramify over `k(x)` onto the
+rational branch places, since a ramified place is totally ramified and so has the degree of the
+place below it. -/
+theorem card_rationalBranchPlaces : (rationalBranchPlaces hx).card =
+    ((Divisor.different k F hx.isFunctionField_adjoin).support.filter
+      fun Q ↦ Q.degree = 1).card := by
+  classical
+  obtain ⟨y, u, _, hy, hgen⟩ := exists_sq_eq_algebraMap_adjoin_simple_eq_top hdeg
+  have hdeg_eq {Q : Place k F}
+      (hQ : Q ∈ (Divisor.different k F hx.isFunctionField_adjoin).support) :
+      Q.degree = (Q.restrict k k⟮x⟯).degree :=
+    Place.degree_eq_degree_restrict_of_isTotallyRamified k k⟮x⟯
+      (Divisor.isTotallyRamified_of_mem_support_different_of_pow_eq_of_prime
+        hx.isFunctionField_adjoin Nat.prime_two hgen hy
+        (by exact_mod_cast (NeZero.ne (2 : k))) hQ)
+  have himage : rationalBranchPlaces hx =
+      ((Divisor.different k F hx.isFunctionField_adjoin).support.filter
+        fun Q ↦ Q.degree = 1).image fun Q ↦ Q.restrict k k⟮x⟯ := by
+    ext P
+    simp only [mem_rationalBranchPlaces_iff, mem_branchPlaces_iff, Finset.mem_image,
+      Finset.mem_filter]
+    constructor
+    · rintro ⟨⟨Q, hQ, rfl⟩, hP⟩
+      exact ⟨Q, ⟨hQ, (hdeg_eq hQ).trans hP⟩, rfl⟩
+    · rintro ⟨Q, ⟨hQ, hQ1⟩, rfl⟩
+      exact ⟨⟨Q, hQ, rfl⟩, (hdeg_eq hQ).symm.trans hQ1⟩
+  rw [himage, Finset.card_image_of_injOn fun Q hQ Q' _ h ↦
+    eq_of_restrict_eq_of_mem_support_different hx hdeg (Finset.mem_filter.mp hQ).1 h]
+
+omit hdeg [NeZero (2 : k)] in
+/-- Over an algebraically closed field every branch place is rational. -/
+theorem rationalBranchPlaces_eq_branchPlaces [IsAlgClosed k] :
+    rationalBranchPlaces hx = branchPlaces hx :=
+  Finset.filter_true_of_mem fun P _ ↦
+    P.degree_eq_one_of_isAlgClosed_of_isFunctionField hx.isFunctionField_adjoin
+
+include hF hex hdeg in
+/-- **The automorphisms of `F / k` permute the rational branch places** through their restriction
+to `k(x)`, for `g ≥ 2`: they permute the branch places and preserve degrees. -/
+theorem smul_mem_rationalBranchPlaces (hg : 2 ≤ genus k F) (σ : F ≃ₐ[k] F)
+    {P : Place k k⟮x⟯} (hP : P ∈ rationalBranchPlaces hx) :
+    restrictAdjoinHom hF hex hg hx hdeg σ • P ∈ rationalBranchPlaces hx := by
+  rw [mem_rationalBranchPlaces_iff] at hP ⊢
+  exact ⟨smul_mem_branchPlaces hF hex hx hdeg hg σ hP.1, (Place.degree_smul _ P).trans hP.2⟩
 
 end BranchPlaces
 

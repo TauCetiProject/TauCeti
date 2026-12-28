@@ -78,7 +78,7 @@ private theorem charP_three (K : Type*) [Field K] [Algebra (RatFunc (ZMod 3)) K]
   charP_of_injective_algebraMap' (RatFunc (ZMod 3)) 3
 
 /-- `2 ≠ 0` in every field containing `k = 𝔽₃(t)`. -/
-private theorem two_ne_zero_of_algebra (K : Type*) [Field K] [Algebra (RatFunc (ZMod 3)) K] :
+theorem two_ne_zero_of_algebra (K : Type*) [Field K] [Algebra (RatFunc (ZMod 3)) K] :
     (2 : K) ≠ 0 :=
   have := charP_three K
   CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_two (by decide)
