@@ -141,7 +141,8 @@ private theorem exists_centralChart [T2Space B] (b₀ : B) {N : Set B} (hN : N �
   have hZ (x : ManifoldTotalSpace G P) (hx : proj G P x ∈ U₀) : ∃ g : G, ∀ v,
       (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
         Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G v) := by
-    obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (proj_preferredSection (hU₀V hx))
+    obtain ⟨g, hg⟩ :=
+      ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (proj_preferredSection (hU₀V hx))
     refine ⟨g⁻¹, fun v ↦ ?_⟩
     rw [LinearMap.comp_apply, adCenterProjection_val_apply, ← hg, hZ₀ v _ hx g]
     exact Lie.centerProjection_adjointContinuousLinearMap (I := IG) g⁻¹ v

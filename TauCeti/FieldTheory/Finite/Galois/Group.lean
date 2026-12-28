@@ -29,6 +29,8 @@ Frobenius on the roots is `TauCeti.FiniteField.fullCycleType_eq_map_natDegree_no
 * `Polynomial.splits_map_iff_lcm_natDegree_dvd_finrank`: `f` splits in a finite extension `L` of
   `K` if and only if the least common multiple of the degrees of its irreducible factors divides
   `[L : K]`.
+* `Irreducible.splits_map_iff_natDegree_dvd_finrank`: an irreducible polynomial over `K` splits in
+  a finite extension `L` if and only if its degree divides `[L : K]`.
 * `Polynomial.finrank_eq_lcm_of_isSplittingField`: a splitting field of `f` has degree the least
   common multiple of the degrees of the irreducible factors of `f`.
 * `Polynomial.natCard_gal_eq_lcm`: the Galois group of `f` has that order, and `f.SplittingField`
@@ -79,6 +81,17 @@ theorem splits_map_iff_lcm_natDegree_dvd_finrank (f : K[X]) (L : Type*) [Field L
     exact hX.of_dvd (map_ne_zero hX0) (map_dvd _
       ((irreducible_of_normalized_factor p hp).natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.1
         (h p hp)))
+
+omit [DecidableEq K] in
+/-- **Splitting of an irreducible polynomial over an extension of a finite field.** An
+irreducible polynomial over a finite field `K` splits in a finite extension `L` if and only if its
+degree divides `[L : K]`. In particular it then splits as soon as it has one root in `L`. -/
+theorem _root_.Irreducible.splits_map_iff_natDegree_dvd_finrank {f : K[X]} (hf : Irreducible f)
+    (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L] :
+    (f.map (algebraMap K L)).Splits ↔ f.natDegree ∣ finrank K L := by
+  classical
+  rw [splits_map_iff_lcm_natDegree_dvd_finrank, normalizedFactors_irreducible hf]
+  simp [natDegree_normalize]
 
 /-- **The degree of a splitting field over a finite field.** If `L` is a splitting field of a
 polynomial `f` over a finite field `K`, then `[L : K]` is the least common multiple of the degrees

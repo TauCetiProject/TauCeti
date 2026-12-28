@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import TauCeti.CategoryTheory.Abelian.FunctorialResolution
+import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -72,11 +73,32 @@ instance preservesHomology_cokernelFunctor [G.Additive] [∀ X, Mono (ι.app X)]
     have := hS.epi_g
     ι.shortExact_map_cokernelFunctor hS.exact (hS.map_of_exact G)
 
-variable [G.Additive] [ι.cokernelFunctor.PreservesHomology]
+section Iterates
+
+variable {D : Type*} [Category* D] [HasZeroMorphisms D] [HasCokernels D] {F : D ⥤ D}
+  (η : 𝟭 D ⟶ F) [η.cokernelFunctor.PreservesZeroMorphisms]
+
+/-- Iterating a cokernel functor preserving zero morphisms preserves zero morphisms. -/
+instance preservesZeroMorphisms_cosyzygyFunctor (n : ℕ) :
+    (η.cosyzygyFunctor n).PreservesZeroMorphisms := by
+  induction n with
+  | zero => rw [cosyzygyFunctor_zero]; infer_instance
+  | succ n ih => rw [cosyzygyFunctor_succ]; infer_instance
+
+/-- If the cokernel functor preserves homology, so does each iterate. -/
+instance preservesHomology_cosyzygyFunctor [η.cokernelFunctor.PreservesHomology] (n : ℕ) :
+    (η.cosyzygyFunctor n).PreservesHomology := by
+  induction n with
+  | zero => exact inferInstanceAs (𝟭 D).PreservesHomology
+  | succ n ih =>
+    exact inferInstanceAs (η.cosyzygyFunctor n ⋙ η.cokernelFunctor).PreservesHomology
+
+end Iterates
 
 /-- If `X ↦ coker (ι_X)` is exact, then the cosyzygies of a short exact sequence form short exact
 sequences. -/
-theorem shortExact_map_cosyzygyFunctor {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
+theorem shortExact_map_cosyzygyFunctor [ι.cokernelFunctor.Additive]
+    [ι.cokernelFunctor.PreservesHomology] {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
     (S.map (ι.cosyzygyFunctor n)).ShortExact := by
   induction n with
   | zero => exact hS
@@ -84,12 +106,7 @@ theorem shortExact_map_cosyzygyFunctor {S : ShortComplex C} (hS : S.ShortExact) 
     have h := (Functor.exact_tfae ι.cokernelFunctor).out 1 3
     exact h.2 inferInstance _ ih
 
-/-- If `X ↦ coker (ι_X)` is exact, then so is `X ↦ Zⁿ X`. -/
-instance preservesHomology_cosyzygyFunctor (n : ℕ) :
-    (ι.cosyzygyFunctor n).PreservesHomology :=
-  ((Functor.exact_tfae (ι.cosyzygyFunctor n)).out 1 3).1 fun _ hS ↦
-    ι.shortExact_map_cosyzygyFunctor hS n
-
+variable [G.Additive] [ι.cokernelFunctor.PreservesHomology]
 variable [PreservesFiniteLimits G] [PreservesFiniteColimits G]
 
 /-- If `G` and `X ↦ coker (ι_X)` are exact, then the resolutions of a short exact sequence form a

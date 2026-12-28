@@ -27,7 +27,8 @@ it is the least upper bound of the level energies (`ofReal_energy_le_energyLimit
 `energyLimit_add_const`, `energyLimit_neg`, `energyLimit_const_sub`), and it vanishes exactly on
 the functions that are constant on `V_*` (`energyLimit_eq_zero_iff`). It also characterises the
 functions whose energy is attained at a level `m`: they are those following the `(2/5, 2/5, 1/5)`
-rule in every cell of level at least `m` (`energyLimit_eq_ofReal_energy_iff`).
+rule in every cell of level at least `m` (`energyLimit_eq_ofReal_energy_iff`). The energy is
+infinite when the level energies tend to infinity (`energyLimit_eq_top_of_tendsto`).
 
 ## Main definitions
 
@@ -95,6 +96,11 @@ theorem tendsto_energy_toReal {f : Plane → ℝ} (hf : energyLimit f ≠ ⊤) :
     Tendsto (fun m ↦ energy m f) atTop (𝓝 (energyLimit f).toReal) :=
   ((ENNReal.tendsto_toReal hf).comp (tendsto_ofReal_energy f)).congr fun m ↦
     ENNReal.toReal_ofReal (energy_nonneg m f)
+
+/-- A function whose level energies tend to infinity has infinite energy. -/
+theorem energyLimit_eq_top_of_tendsto {f : Plane → ℝ}
+    (hf : Tendsto (fun m ↦ energy m f) atTop atTop) : energyLimit f = ⊤ :=
+  tendsto_nhds_unique (tendsto_ofReal_energy f) (ENNReal.tendsto_ofReal_atTop.comp hf)
 
 /-- The energy depends only on the values on the vertex set `V_*`. -/
 theorem energyLimit_congr {f g : Plane → ℝ} (h : Set.EqOn f g vertexSet) :
