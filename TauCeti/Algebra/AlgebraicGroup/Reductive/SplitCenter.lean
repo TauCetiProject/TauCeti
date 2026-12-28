@@ -66,8 +66,8 @@ theorem mapGroupLike_mkQuotient_splitCenterDefiningIdeal_injective
   have hmem : (χ.val - 1 : G.obj) ∈ FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal G := by
     refine HopfIdeal.mem_toIdeal.1 (Ideal.Quotient.eq.1 ?_)
     have h := congrArg GroupLike.val hχ
-    rwa [BialgHom.val_mapGroupLike, GroupLike.val_one,
-      ← map_one (Bialgebra.Quotient.mkBialgHom (R := k) _)] at h
+    rwa [BialgHom.val_mapGroupLike, GroupLike.val_one, Bialgebra.Quotient.mkBialgHom_apply,
+      ← map_one (Ideal.Quotient.mk _)] at h
   -- So the restriction of `χ` to the centre has finite order, and `χ` is trivial.
   have hfin : IsOfFinOrder
       ((_root_.CommHopfAlgCat.mkQuotient G.obj Z).hom.mapGroupLike χ) := by

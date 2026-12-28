@@ -136,9 +136,13 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
   have hm (h : H) : m h = TensorProduct.map p.toCoalgHom.toLinearMap q.toCoalgHom.toLinearMap
       (Coalgebra.comul ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h)) := rfl
   have hp (h : H) : p ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h) =
-      Ideal.Quotient.mk I.toIdeal h := _root_.CommHopfAlgCat.quotientMapOfLe_mk H.obj _ h
+      Ideal.Quotient.mk I.toIdeal h := by
+    rw [_root_.CommHopfAlgCat.mkQuotient_apply, _root_.CommHopfAlgCat.quotientMapOfLe_mk,
+      Ideal.Quotient.mkₐ_eq_mk]
   have hq (h : H) : q ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h) =
-      Ideal.Quotient.mk J.toIdeal h := _root_.CommHopfAlgCat.quotientMapOfLe_mk H.obj _ h
+      Ideal.Quotient.mk J.toIdeal h := by
+    rw [_root_.CommHopfAlgCat.mkQuotient_apply, _root_.CommHopfAlgCat.quotientMapOfLe_mk,
+      Ideal.Quotient.mkₐ_eq_mk]
   -- The two factors are recovered from the product by the counits.
   have hl (h : H) : TensorProduct.rid k _ ((Coalgebra.counit (R := k)).lTensor _ (m h)) =
       Ideal.Quotient.mk I.toIdeal h := by
@@ -201,8 +205,10 @@ private theorem eq_of_le_of_finrank_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCe
       obtain ⟨n, hn, χ, hχ⟩ := hI.exists_mapGroupLike_eq_pow ψ
       refine ⟨n, hn, (Bialgebra.Quotient.mkBialgHom J.toIdeal).mapGroupLike χ, hχ ▸ ?_⟩
       refine GroupLike.val_injective ?_
-      rw [BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike]
-      exact _root_.CommHopfAlgCat.quotientMapOfLe_mk H.obj hle _
+      rw [BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike,
+        Bialgebra.Quotient.mkBialgHom_apply, Bialgebra.Quotient.mkBialgHom_apply,
+        ← Ideal.Quotient.mkₐ_eq_mk k, ← Ideal.Quotient.mkₐ_eq_mk k,
+        _root_.CommHopfAlgCat.quotientMapOfLe_mk]
   have hsurj : Function.Surjective (RealCharacterSpace.map φ) :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (le_antisymm (LinearMap.finrank_le_finrank_of_injective hφ) hrank)).1 hφ

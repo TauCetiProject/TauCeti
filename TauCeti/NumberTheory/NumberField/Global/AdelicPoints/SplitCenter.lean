@@ -117,9 +117,9 @@ theorem splitComponent_le_centerPoints : splitComponent H ≤ centerPoints (𝓞
   obtain ⟨s, -, rfl⟩ := mem_splitComponent_iff.1 hx
   refine (mem_quotientPointsSubgroup_iff H.obj _ _ _).2 fun h hh ↦ ?_
   have h0 : Bialgebra.Quotient.mkBialgHom (R := K)
-      (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal h = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.2 <|
-      FiniteTypeCommHopfAlgCat.centerDefiningIdeal_le_splitCenterDefiningIdeal hh
+      (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal h = 0 := by
+    rw [Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal]
+    exact FiniteTypeCommHopfAlgCat.centerDefiningIdeal_le_splitCenterDefiningIdeal hh
   rw [BialgHom.mapDomain_apply_apply, h0, map_zero]
 
 variable (H) in
@@ -337,7 +337,7 @@ theorem range_splitComponentSection :
       Multiplicative (RealCharacterSpace K H) →* AdelicPoints (𝓞 K) K H).range =
         splitComponent H := by
   rw [← range_splitCenterExp]
-  refine le_antisymm (by rintro _ ⟨a, rfl⟩; exact ⟨_, rfl⟩) ?_
+  refine le_antisymm (by rintro _ ⟨a, rfl⟩; exact ⟨_, (splitComponentSection_apply hH a).symm⟩) ?_
   rintro _ ⟨b, rfl⟩
   refine ⟨.ofAdd ((splitComponentScale hH).symm b.toAdd), ?_⟩
   refine (splitComponentSection_apply hH _).trans ?_

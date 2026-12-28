@@ -54,9 +54,11 @@ variable {K}
 /-- The underlying adele of `positiveRealIdele K t`. -/
 theorem coe_positiveRealIdele (t : ℝ≥0ˣ) :
     (positiveRealIdele K t : AdeleRing (𝓞 K) K) =
-      ((fun w ↦ Completion.ofReal w (t : ℝ≥0) : InfiniteAdeleRing K), 1) :=
-  (IdeleGroup.coe_ofInfiniteIdele (𝓞 K) K _).trans <|
-    congrArg (·, 1) <| funext fun w ↦ infiniteAdeleOfReal_apply _ w
+      ((fun w ↦ Completion.ofReal w (t : ℝ≥0) : InfiniteAdeleRing K), 1) := by
+  rw [positiveRealIdele, MonoidHom.comp_apply, IdeleGroup.coe_ofInfiniteIdele]
+  refine congrArg (·, 1) (funext fun w ↦ ?_)
+  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.comp_apply,
+    NNReal.coe_toRealHom, infiniteAdeleOfReal_apply]
 
 /-- The component of `positiveRealIdele K t` at an infinite place is `t`. -/
 @[simp]
