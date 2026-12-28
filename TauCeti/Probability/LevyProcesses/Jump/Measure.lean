@@ -35,7 +35,7 @@ near `0` is a strongly measurable function of the centred path `s ↦ X s - X a`
 sizes in a measurable set bounded away from `0` is a measurable function of it
 (`TauCeti.exists_measurable_measureReal_levyJumpMeasure_eq`). Every linear functional of the numbers
 of jumps with sizes in finitely many measurable sets bounded away from `0` is such an integral
-(`TauCeti.exists_setIntegral_levyJumpMeasure_eq_linearMap`).
+(`TauCeti.exists_linearMap_measureReal_levyJumpMeasure_eq_setIntegral`).
 
 ## References
 
@@ -151,8 +151,9 @@ theorem _root_.IsCadlag.setIntegral_levyJumpMeasure_Ioc_prod {F : Type*} [Normed
 /-- A linear functional of the numbers of jumps in a window with sizes in finitely many measurable
 sets bounded away from `0` is the integral over the jumps in the window of a strongly measurable
 function `h` vanishing near `0`. The same `h` serves for all processes, outcomes and windows. -/
-theorem exists_setIntegral_levyJumpMeasure_eq_linearMap {ι : Type*} [Finite ι] {B : ι → Set E}
-    (hB : ∀ i, MeasurableSet (B i)) (hB0 : ∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i) (L : (ι → ℝ) →ₗ[ℝ] ℝ) :
+theorem exists_linearMap_measureReal_levyJumpMeasure_eq_setIntegral {ι : Type*} [Finite ι]
+    {B : ι → Set E} (hB : ∀ i, MeasurableSet (B i)) (hB0 : ∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i)
+    (L : (ι → ℝ) →ₗ[ℝ] ℝ) :
     ∃ h : E → ℝ, StronglyMeasurable h ∧ (∀ᶠ r in 𝓝 0, h r = 0) ∧
       ∀ (X : ℝ≥0 → Ω → E) (ω : Ω) (a b : ℝ≥0),
         L (fun i ↦ (levyJumpMeasure X ω).real (Ioc a b ×ˢ B i)) =

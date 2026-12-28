@@ -51,7 +51,7 @@ triplet; another convention would change the drift of `G`. For instance, a Poiss
 
 * `TauCeti.levyGaussianPart`: the Gaussian part `G = X - M - L`.
 * `TauCeti.levyGaussianPart_add_compensatedSmallJumps_add_largeJumpSum`: `G + M + L = X`.
-* `TauCeti.levyGaussianPart_measure_zero_of_continuous`: a process with continuous paths is its own
+* `TauCeti.levyGaussianPart_zero_measure_of_continuous`: on a continuous path, a process is its own
   Gaussian part.
 * `TauCeti.IsLevyProcess.isLevyProcess_levyGaussianPart`: `G` is a Lévy process.
 * `TauCeti.IsLevyProcess.hasLaw_levyGaussianPart`: `G_t ∼ N(t b, t σ²)`.
@@ -128,14 +128,13 @@ theorem levyGaussianPart_time_zero (X : ℝ≥0 → Ω → ℝ) (ν : Measure �
   ext ω
   simp [levyGaussianPart_def]
 
-/-- A process with continuous paths has no jumps, and is its own Gaussian part. -/
-theorem levyGaussianPart_measure_zero_of_continuous {X : ℝ≥0 → Ω → ℝ}
-    (hc : ∀ ω, Continuous fun t ↦ X t ω) : levyGaussianPart X 0 = X := by
-  have hN (ω : Ω) : levyJumpMeasure X ω = 0 := by
-    rw [levyJumpMeasure_def, Cadlag.jumpPointMeasure_eq_zero_iff,
-      Cadlag.coe_ofFun (hc ω).isCadlag]
-    exact hc ω
-  ext t ω
+/-- A continuous path has no jumps, so on it a process agrees with its own Gaussian part, taken with
+the Lévy measure `0`. -/
+theorem levyGaussianPart_zero_measure_of_continuous {X : ℝ≥0 → Ω → ℝ} {ω : Ω}
+    (hc : Continuous fun t ↦ X t ω) (t : ℝ≥0) : levyGaussianPart X 0 t ω = X t ω := by
+  have hN : levyJumpMeasure X ω = 0 := by
+    rw [levyJumpMeasure_def, Cadlag.jumpPointMeasure_eq_zero_iff, Cadlag.coe_ofFun hc.isCadlag]
+    exact hc
   have hM : compensatedSmallJumps (levyJumpMeasure X) 0 t ω = 0 :=
     compensatedSmallJumps_eq_of_tendsto (by simp [compensatedShellSum_def, hN])
   simp [levyGaussianPart_def, hM, largeJumpSum_def, hN]
@@ -433,7 +432,8 @@ private lemma indepFun_levyGaussianPart_sub (hX : IsLevyProcess X P)
       (measurable_levyJumpMeasure hX.measurable hc)).ennreal_toReal
   refine (indepFun_iff_charFunDual_prod hG.aemeasurable hC.aemeasurable).2 fun L ↦ ?_
   obtain ⟨h, hh, hh0, hLC'⟩ :=
-    exists_setIntegral_levyJumpMeasure_eq_linearMap hB hB0 (L.comp (.inr ℝ ℝ (Fin k → ℝ)))
+    exists_linearMap_measureReal_levyJumpMeasure_eq_setIntegral hB hB0
+      (L.comp (.inr ℝ ℝ (Fin k → ℝ)))
   have hLC (ω : Ω) : L.comp (.inr ℝ ℝ (Fin k → ℝ))
       (fun i ↦ (levyJumpMeasure X ω).real (Ioc a b ×ˢ B i)) =
         ∫ p in Ioc a b ×ˢ univ, h p.2 ∂levyJumpMeasure X ω := hLC' X ω a b

@@ -35,7 +35,7 @@ variable {Ω : Type*}
 
 -- A process with continuous paths has no jumps, and is its own Gaussian part.
 example {X : ℝ≥0 → Ω → ℝ} (hc : ∀ ω, Continuous (X · ω)) : levyGaussianPart X 0 = X :=
-  levyGaussianPart_measure_zero_of_continuous hc
+  funext₂ fun t ω ↦ levyGaussianPart_zero_measure_of_continuous (hc ω) t
 
 section Poisson
 
