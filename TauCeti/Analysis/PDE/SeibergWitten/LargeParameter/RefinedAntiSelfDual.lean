@@ -121,9 +121,8 @@ theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientation o)
     (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x)
       (hPadj x)).norm_sq_eq_add_norm_sub_apply_sq (χ x)
   have hχc : Continuous fun x ↦ ‖χ x‖ ^ 2 := ((contMDiff_norm_sq_bundle I ∞ F V).comp hχ).continuous
-  refine ⟨?_, hφ, ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
-  · rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, map_neg, neg_eq_zero]
-    exact LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I 1) θ
+  refine ⟨(SmoothForm.isClosed_mextDerivₗ θ).neg, hφ, ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_,
+    fun x ↦ ?_, fun x ↦ ?_⟩
   · have h : (fun x ↦ ‖χ x - P x (χ x)‖) = fun x ↦ √(‖χ x‖ ^ 2 - ‖P x (χ x)‖ ^ 2) := by
       funext x
       rw [hsplit, add_sub_cancel_left, Real.sqrt_sq (norm_nonneg _)]
