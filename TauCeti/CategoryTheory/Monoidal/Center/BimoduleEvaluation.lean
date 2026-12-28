@@ -183,6 +183,64 @@ instance regularBimoduleAction : BimoduleAction C C where
 
 variable [BimoduleAction C M]
 
+namespace BimoduleAction
+
+/-- Naturality of the mixed comparison in the right actor. -/
+@[reassoc]
+theorem naturalityRight (c : C) (m : M) {d d' : C} (g : d ⟶ d') :
+    (c ⊙ₗ m) ⊴ᵣ g ≫ (χ c m d').hom = (χ c m d).hom ≫ c ⊴ₗ (m ⊴ᵣ g) := by
+  simpa using naturality (𝟙 c) (𝟙 m) g
+
+/-- Naturality of the inverse mixed comparison in the right actor. -/
+@[reassoc]
+theorem naturalityRight_inv (c : C) (m : M) {d d' : C} (g : d ⟶ d') :
+    c ⊴ₗ (m ⊴ᵣ g) ≫ (χ c m d').inv = (χ c m d).inv ≫ (c ⊙ₗ m) ⊴ᵣ g := by
+  rw [Iso.comp_inv_eq, Category.assoc, naturalityRight, Iso.inv_hom_id_assoc]
+
+/-- Naturality of the mixed comparison in the left actor. -/
+@[reassoc]
+theorem naturalityLeft {c c' : C} (f : c ⟶ c') (m : M) (d : C) :
+    (f ⊵ₗ m) ⊵ᵣ d ≫ (χ c' m d).hom = (χ c m d).hom ≫ f ⊵ₗ (m ⊙ᵣ d) := by
+  simpa using naturality f (𝟙 m) (𝟙 d)
+
+/-- Naturality of the inverse mixed comparison in the left actor. -/
+@[reassoc]
+theorem naturalityLeft_inv {c c' : C} (f : c ⟶ c') (m : M) (d : C) :
+    f ⊵ₗ (m ⊙ᵣ d) ≫ (χ c' m d).inv = (χ c m d).inv ≫ (f ⊵ₗ m) ⊵ᵣ d := by
+  rw [Iso.comp_inv_eq, Category.assoc, naturalityLeft, Iso.inv_hom_id_assoc]
+
+/-- Naturality of the inverse mixed comparison in the module object. -/
+@[reassoc]
+theorem naturalityModule_inv (c : C) {m m' : M} (h : m ⟶ m') (d : C) :
+    c ⊴ₗ (h ⊵ᵣ d) ≫ (χ c m' d).inv = (χ c m d).inv ≫ (c ⊴ₗ h) ⊵ᵣ d := by
+  have hn : (c ⊴ₗ h) ⊵ᵣ d ≫ (χ c m' d).hom = (χ c m d).hom ≫ c ⊴ₗ (h ⊵ᵣ d) := by
+    simpa using naturality (𝟙 c) h (𝟙 d)
+  rw [Iso.comp_inv_eq, Category.assoc, hn, Iso.inv_hom_id_assoc]
+
+/-- The right mixed pentagon with the mixed comparisons inverted. -/
+@[reassoc]
+theorem pentagonRight_inv (c d e : C) (m : M) :
+    (χ c m (d ⊗ e)).inv ≫ (αᵣ (c ⊙ₗ m) d e).hom =
+      c ⊴ₗ (αᵣ m d e).hom ≫ (χ c (m ⊙ᵣ d) e).inv ≫ (χ c m d).inv ⊵ᵣ e := by
+  rw [← cancel_epi (χ c m (d ⊗ e)).hom]
+  simp only [Iso.hom_inv_id_assoc]
+  rw [pentagonRight_assoc]
+  simp only [Iso.hom_inv_id_assoc, MonoidalRightAction.hom_inv_actionHomLeft,
+    Category.comp_id]
+
+/-- The left mixed pentagon transports the inverse comparisons through left associativity. -/
+@[reassoc]
+theorem pentagonLeft_inv (c d e : C) (m : M) :
+    (αₗ c d (m ⊙ᵣ e)).hom ≫ c ⊴ₗ (χ d m e).inv ≫ (χ c (d ⊙ₗ m) e).inv =
+      (χ (c ⊗ d) m e).inv ≫ (αₗ c d m).hom ⊵ᵣ e := by
+  rw [← cancel_epi (χ (c ⊗ d) m e).hom]
+  simp only [Iso.hom_inv_id_assoc]
+  rw [pentagonLeft_assoc]
+  simp only [MonoidalLeftAction.actionHomRight_hom_inv_assoc, Iso.hom_inv_id,
+    Category.comp_id]
+
+end BimoduleAction
+
 /-- A central structure on an object of a bimodule category, in the ENO orientation. -/
 structure BimoduleHalfBraiding (m : M) where
   /-- The comparison moving an actor from the left of `m` to its right. -/
@@ -240,6 +298,236 @@ theorem hom_ext {X Y : BimoduleCenter C M} {f g : X ⟶ Y} (h : f.hom = g.hom) :
 
 @[simp] theorem comp_hom {X Y Z : BimoduleCenter C M} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).hom = f.hom ≫ g.hom := rfl
+
+variable (Z : BimoduleCenter C M)
+
+/-- The right oplax comparison for the functor sending `c` to `c ⊙ₗ Z.obj`. -/
+def actionRightComparison (c d : C) :
+    (c ⊗ d) ⊙ₗ Z.obj ≅ (c ⊙ₗ Z.obj) ⊙ᵣ d :=
+  αₗ c d Z.obj ≪≫ (MonoidalLeftAction.actionLeft M c).mapIso (Z.halfBraiding.β d) ≪≫
+    (BimoduleAction.χ c Z.obj d).symm
+
+/-- The right oplax comparison has the prescribed associator, central and mixed components. -/
+theorem actionRightComparison_hom (c d : C) :
+    (Z.actionRightComparison c d).hom = (αₗ c d Z.obj).hom ≫
+      c ⊴ₗ (Z.halfBraiding.β d).hom ≫ (BimoduleAction.χ c Z.obj d).inv := (rfl)
+
+/-- The inverse comparison first commutes the native actions, then moves the actor back. -/
+theorem actionRightComparison_inv (c d : C) :
+    (Z.actionRightComparison c d).inv = (BimoduleAction.χ c Z.obj d).hom ≫
+      c ⊴ₗ (Z.halfBraiding.β d).inv ≫ (αₗ c d Z.obj).inv := by
+  refine Iso.inv_ext ?_
+  rw [actionRightComparison_hom]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc,
+    MonoidalLeftAction.actionHomRight_hom_inv_assoc, Iso.hom_inv_id]
+
+/-- The right oplax comparison is natural in the right actor. -/
+@[reassoc]
+theorem actionRightComparison_naturality_right (c : C) {d d' : C} (g : d ⟶ d') :
+    (c ◁ g) ⊵ₗ Z.obj ≫ (Z.actionRightComparison c d').hom =
+      (Z.actionRightComparison c d).hom ≫ (c ⊙ₗ Z.obj) ⊴ᵣ g := by
+  rw [actionRightComparison_hom, actionRightComparison_hom,
+    MonoidalLeftAction.whiskerLeft_actionHomLeft]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc,
+    ← MonoidalLeftAction.actionHomRight_comp_assoc]
+  rw [Z.halfBraiding.naturality]
+  simp only [MonoidalLeftAction.actionHomRight_comp, Category.assoc]
+  rw [BimoduleAction.naturalityRight_inv]
+
+/-- The right oplax comparison is natural in the left actor. -/
+@[reassoc]
+theorem actionRightComparison_naturality_left {c c' : C} (f : c ⟶ c') (d : C) :
+    (f ▷ d) ⊵ₗ Z.obj ≫ (Z.actionRightComparison c' d).hom =
+      (Z.actionRightComparison c d).hom ≫ (f ⊵ₗ Z.obj) ⊵ᵣ d := by
+  rw [actionRightComparison_hom, actionRightComparison_hom,
+    MonoidalLeftAction.whiskerRight_actionHomLeft]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  rw [← MonoidalLeftAction.action_exchange_assoc, BimoduleAction.naturalityLeft_inv]
+
+/-- The right oplax comparison satisfies tensor coherence for the two native actions. -/
+@[reassoc]
+theorem actionRightComparison_associativity (c d e : C) :
+    (Z.actionRightComparison c (d ⊗ e)).hom ≫ (αᵣ (c ⊙ₗ Z.obj) d e).hom =
+      (α_ c d e).inv ⊵ₗ Z.obj ≫ (Z.actionRightComparison (c ⊗ d) e).hom ≫
+        (Z.actionRightComparison c d).hom ⊵ᵣ e := by
+  have hA : (αₗ c (d ⊗ e) Z.obj).hom ≫ c ⊴ₗ (αₗ d e Z.obj).hom =
+      (α_ c d e).inv ⊵ₗ Z.obj ≫ (αₗ (c ⊗ d) e Z.obj).hom ≫
+        (αₗ c d (e ⊙ₗ Z.obj)).hom := by
+    rw [← cancel_epi (αₗ c (d ⊗ e) Z.obj).inv]
+    simp only [Iso.inv_hom_id_assoc]
+    rw [MonoidalLeftAction.associator_actionHom_inv_hom_assoc]
+    simp only [Iso.inv_hom_id, Category.comp_id]
+  have hN : (αₗ c d (e ⊙ₗ Z.obj)).hom ≫ c ⊴ₗ d ⊴ₗ (Z.halfBraiding.β e).hom =
+      (c ⊗ d) ⊴ₗ (Z.halfBraiding.β e).hom ≫ (αₗ c d (Z.obj ⊙ᵣ e)).hom := by
+    simp
+  rw [actionRightComparison_hom, actionRightComparison_hom, actionRightComparison_hom,
+    Z.halfBraiding.multiplication]
+  simp only [MonoidalLeftAction.actionHomRight_comp, Category.assoc]
+  rw [BimoduleAction.pentagonRight_inv]
+  simp only [MonoidalLeftAction.actionHomRight_inv_hom_assoc]
+  rw [BimoduleAction.naturalityModule_inv_assoc]
+  rw [reassoc_of% hA, reassoc_of% hN, BimoduleAction.pentagonLeft_inv_assoc]
+  simp only [MonoidalRightAction.comp_actionHomLeft]
+
+/-- The right oplax comparison intertwines the two unitors. -/
+@[reassoc]
+theorem actionRightComparison_unitality (c : C) :
+    (Z.actionRightComparison c (𝟙_ C)).hom ≫ (ρᵣ (c ⊙ₗ Z.obj)).hom =
+      (ρ_ c).hom ⊵ₗ Z.obj := by
+  have hu : (BimoduleAction.χ c Z.obj (𝟙_ C)).inv ≫ (ρᵣ (c ⊙ₗ Z.obj)).hom =
+      c ⊴ₗ (ρᵣ Z.obj).hom := by
+    rw [Iso.inv_comp_eq]
+    exact (BimoduleAction.unitRight c Z.obj).symm
+  rw [actionRightComparison_hom, Category.assoc, Category.assoc, hu,
+    ← MonoidalLeftAction.actionHomRight_comp, Z.halfBraiding.unitality,
+    ← MonoidalLeftAction.rightUnitor_actionHom]
+
+/-- The central object's action functor is right oplax-linear. -/
+@[instance_reducible]
+def actionRightOplax : (MonoidalLeftAction.actionRight C Z.obj).OplaxRightLinear C where
+  δᵣ := fun c d ↦ (Z.actionRightComparison c d).hom
+  δᵣ_naturality_right c {d d'} g := by
+    change (c ◁ g) ⊵ₗ Z.obj ≫ (Z.actionRightComparison c d').hom =
+      (Z.actionRightComparison c d).hom ≫ (c ⊙ₗ Z.obj) ⊴ᵣ g
+    exact Z.actionRightComparison_naturality_right c g
+  δᵣ_naturality_left {c c'} f d := by
+    change (f ▷ d) ⊵ₗ Z.obj ≫ (Z.actionRightComparison c' d).hom =
+      (Z.actionRightComparison c d).hom ≫ (f ⊵ₗ Z.obj) ⊵ᵣ d
+    exact Z.actionRightComparison_naturality_left f d
+  δᵣ_associativity c d e := by
+    change (Z.actionRightComparison c (d ⊗ e)).hom ≫ (αᵣ (c ⊙ₗ Z.obj) d e).hom =
+      (α_ c d e).inv ⊵ₗ Z.obj ≫ (Z.actionRightComparison (c ⊗ d) e).hom ≫
+        (Z.actionRightComparison c d).hom ⊵ᵣ e
+    exact Z.actionRightComparison_associativity c d e
+  δᵣ_unitality_inv c := by
+    change (ρᵣ (c ⊙ₗ Z.obj)).inv = (ρ_ c).inv ⊵ₗ Z.obj ≫
+      (Z.actionRightComparison c (𝟙_ C)).hom
+    rw [← cancel_mono (ρᵣ (c ⊙ₗ Z.obj)).hom]
+    rw [Iso.inv_hom_id, Category.assoc, actionRightComparison_unitality]
+    simp only [MonoidalLeftAction.inv_hom_actionHomLeft]
+
+/-- The oplax structure retains the prescribed mixed comparison. -/
+theorem actionRightOplax_δᵣ (c d : C) :
+    letI := Z.actionRightOplax
+    δᵣ (MonoidalLeftAction.actionRight C Z.obj) c d =
+      (Z.actionRightComparison c d).hom := (rfl)
+
+/-- Invertible right oplax comparisons give the central object's right-linear action functor. -/
+@[instance_reducible]
+noncomputable def actionRightLinear :
+    (MonoidalLeftAction.actionRight C Z.obj).RightLinear C := by
+  let F := MonoidalLeftAction.actionRight C Z.obj
+  letI : F.OplaxRightLinear C := Z.actionRightOplax
+  letI (c d : C) : IsIso (δᵣ F c d) := by
+    dsimp only [F]
+    rw [actionRightOplax_δᵣ]
+    exact Iso.isIso_hom (Z.actionRightComparison c d)
+  exact
+    { Z.actionRightOplax with
+      μᵣ c d := CategoryTheory.inv (δᵣ F c d)
+      μᵣ_naturality_right c {d d'} g :=
+        (CommSq.vert_inv (g := asIso (δᵣ F c d)) (h := asIso (δᵣ F c d'))
+          ⟨δᵣ_naturality_right F c g⟩).w
+      μᵣ_naturality_left {c c'} f d :=
+        (CommSq.vert_inv (g := asIso (δᵣ F c d)) (h := asIso (δᵣ F c' d))
+          ⟨δᵣ_naturality_left F f d⟩).w
+      μᵣ_associativity c d e := by
+        rw [IsIso.inv_comp_eq, δᵣ_associativity_assoc]
+        simp [F, MonoidalLeftAction.actionRight, MonoidalLeftAction.curriedAction]
+      μᵣ_unitality c := by
+        rw [IsIso.eq_inv_comp, δᵣ_unitality_hom]
+      μᵣ_comp_δᵣ _ _ := IsIso.inv_hom_id _
+      δᵣ_comp_μᵣ _ _ := IsIso.hom_inv_id _ }
+
+/-- The right-linear structure retains the prescribed oplax component. -/
+theorem actionRightLinear_δᵣ (c d : C) :
+    letI := Z.actionRightLinear
+    δᵣ (MonoidalLeftAction.actionRight C Z.obj) c d =
+      (Z.actionRightComparison c d).hom := (rfl)
+
+/-- The right-linear component is the inverse of the prescribed oplax comparison. -/
+theorem actionRightLinear_μᵣ (c d : C) :
+    letI := Z.actionRightLinear
+    μᵣ (MonoidalLeftAction.actionRight C Z.obj) c d =
+      (Z.actionRightComparison c d).inv := by
+  let := Z.actionRightLinear
+  symm
+  refine Iso.inv_ext ?_
+  have h := Functor.RightLinear.δᵣ_comp_μᵣ (MonoidalLeftAction.actionRight C Z.obj) c d
+  rw [actionRightLinear_δᵣ] at h
+  exact h
+
+/-- The left and right oplax comparisons commute through the mixed action. -/
+@[reassoc]
+theorem actionRightComparison_mixed (c m d : C) :
+    (α_ c m d).hom ⊵ₗ Z.obj ≫ (αₗ c (m ⊗ d) Z.obj).hom ≫
+        c ⊴ₗ (Z.actionRightComparison m d).hom =
+      (Z.actionRightComparison (c ⊗ m) d).hom ≫ (αₗ c m Z.obj).hom ⊵ᵣ d ≫
+        (BimoduleAction.χ c (m ⊙ₗ Z.obj) d).hom := by
+  have hn : (αₗ c m (d ⊙ₗ Z.obj)).hom ≫ c ⊴ₗ m ⊴ₗ (Z.halfBraiding.β d).hom =
+      (c ⊗ m) ⊴ₗ (Z.halfBraiding.β d).hom ≫ (αₗ c m (Z.obj ⊙ᵣ d)).hom := by
+    simp
+  rw [actionRightComparison_hom, actionRightComparison_hom]
+  simp only [MonoidalLeftAction.actionHomRight_comp, Category.assoc]
+  rw [MonoidalLeftAction.associator_actionHom_assoc]
+  rw [reassoc_of% hn]
+  rw [← BimoduleAction.pentagonLeft_inv_assoc]
+  simp only [Iso.inv_hom_id, Category.comp_id]
+
+/-- Both native lineators of the central action satisfy the bimodule mixed law. -/
+theorem actionRightLinear_mixed (c m d : C) :
+    letI := MonoidalLeftAction.actionRightLeftLinear (C := C) Z.obj
+    letI := Z.actionRightLinear
+    μₗ (MonoidalLeftAction.actionRight C Z.obj) c m ⊵ᵣ d ≫
+        μᵣ (MonoidalLeftAction.actionRight C Z.obj) (c ⊗ m) d ≫
+        (MonoidalLeftAction.actionRight C Z.obj).map (α_ c m d).hom =
+      (BimoduleAction.χ c (m ⊙ₗ Z.obj) d).hom ≫
+        c ⊴ₗ μᵣ (MonoidalLeftAction.actionRight C Z.obj) m d ≫
+        μₗ (MonoidalLeftAction.actionRight C Z.obj) c (m ⊗ d) := by
+  let := MonoidalLeftAction.actionRightLeftLinear (C := C) Z.obj
+  let := Z.actionRightLinear
+  rw [MonoidalLeftAction.actionRightLeftLinear_μₗ,
+    MonoidalLeftAction.actionRightLeftLinear_μₗ, actionRightLinear_μᵣ, actionRightLinear_μᵣ]
+  change (αₗ c m Z.obj).inv ⊵ᵣ d ≫ (Z.actionRightComparison (c ⊗ m) d).inv ≫
+      (α_ c m d).hom ⊵ₗ Z.obj =
+    (BimoduleAction.χ c (m ⊙ₗ Z.obj) d).hom ≫
+      c ⊴ₗ (Z.actionRightComparison m d).inv ≫ (αₗ c (m ⊗ d) Z.obj).inv
+  rw [← cancel_mono ((αₗ c (m ⊗ d) Z.obj).hom ≫
+    c ⊴ₗ (Z.actionRightComparison m d).hom)]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc,
+    MonoidalLeftAction.actionHomRight_inv_hom, Category.comp_id]
+  rw [actionRightComparison_mixed]
+  simp only [Iso.inv_hom_id_assoc, MonoidalRightAction.inv_hom_actionHomLeft_assoc]
+
+/-- Central morphisms intertwine the right oplax comparisons. -/
+@[reassoc]
+theorem actionRightComparison_map {Y : BimoduleCenter C M} (f : Z ⟶ Y) (c d : C) :
+    (Z.actionRightComparison c d).hom ≫ (c ⊴ₗ f.hom) ⊵ᵣ d =
+      (c ⊗ d) ⊴ₗ f.hom ≫ (Y.actionRightComparison c d).hom := by
+  have hn : (αₗ c d Z.obj).hom ≫ c ⊴ₗ d ⊴ₗ f.hom =
+      (c ⊗ d) ⊴ₗ f.hom ≫ (αₗ c d Y.obj).hom := by simp
+  rw [actionRightComparison_hom, actionRightComparison_hom, Category.assoc,
+    Category.assoc, ← BimoduleAction.naturalityModule_inv]
+  simp only [← MonoidalLeftAction.actionHomRight_comp_assoc]
+  rw [← f.comm]
+  simp only [MonoidalLeftAction.actionHomRight_comp, Category.assoc]
+  rw [reassoc_of% hn]
+
+/-- Central morphisms intertwine the right linear comparisons. -/
+theorem actionRightLinear_map {Y : BimoduleCenter C M} (f : Z ⟶ Y) (c d : C) :
+    letI := Z.actionRightLinear
+    letI := Y.actionRightLinear
+    μᵣ (MonoidalLeftAction.actionRight C Z.obj) c d ≫ (c ⊗ d) ⊴ₗ f.hom =
+      (c ⊴ₗ f.hom) ⊵ᵣ d ≫ μᵣ (MonoidalLeftAction.actionRight C Y.obj) c d := by
+  let := Z.actionRightLinear
+  let := Y.actionRightLinear
+  rw [actionRightLinear_μᵣ, actionRightLinear_μᵣ]
+  change (Z.actionRightComparison c d).inv ≫ (c ⊗ d) ⊴ₗ f.hom =
+    (c ⊴ₗ f.hom) ⊵ᵣ d ≫ (Y.actionRightComparison c d).inv
+  rw [← cancel_epi (Z.actionRightComparison c d).hom]
+  simp only [Iso.hom_inv_id_assoc]
+  rw [actionRightComparison_map_assoc]
+  simp only [Iso.hom_inv_id, Category.comp_id]
 
 end BimoduleCenter
 
@@ -396,13 +684,99 @@ theorem evaluationComparison_unitality :
     ← h, Iso.inv_hom_id, Category.comp_id, μₗUnitIso_unit_hom]
 
 /-- The central structure on the value at the unit of a bimodule functor. -/
+@[expose]
 def evaluationHalfBraiding : BimoduleHalfBraiding (C := C) (F.toFunctor.obj (𝟙_ C)) where
   β := F.evaluationComparison
   naturality := F.evaluationComparison_naturality
   multiplication := F.evaluationComparison_multiplication
   unitality := F.evaluationComparison_unitality
 
+variable {F} in
+/-- The right unit comparisons are natural in bimodule natural transformations. -/
+@[reassoc]
+theorem app_actionRight_comp_μᵣUnitIso_hom {G : BimoduleFunctor C M} (τ : F ⟶ G) (c : C) :
+    τ.hom.app (𝟙_ C) ⊵ᵣ c ≫ (G.μᵣUnitIso c).hom =
+      (F.μᵣUnitIso c).hom ≫ τ.hom.app c := by
+  rw [μᵣUnitIso_hom, μᵣUnitIso_hom, ← τ.rightLinear_assoc, Category.assoc,
+    τ.hom.naturality]
+  simp only [selfRightAction_actionObj]
+
+variable {F} in
+/-- Unit evaluation of a bimodule transformation commutes with the central comparisons. -/
+theorem evaluationComparison_map {G : BimoduleFunctor C M} (τ : F ⟶ G) (c : C) :
+    c ⊴ₗ τ.hom.app (𝟙_ C) ≫ (G.evaluationComparison c).hom =
+      (F.evaluationComparison c).hom ≫ τ.hom.app (𝟙_ C) ⊵ᵣ c := by
+  rw [← cancel_mono (G.μᵣUnitIso c).hom]
+  simp only [evaluationComparison, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id]
+  rw [app_actionRight_comp_μᵣUnitIso_hom, Iso.inv_hom_id_assoc]
+  exact actionHomRight_app_comp_μₗUnitIso_hom τ.hom c
+
 end UnitEvaluation
+
+variable (C M) in
+/-- Evaluation at the tensor unit sends bimodule functors to central objects. -/
+@[expose]
+def unitEvaluation : BimoduleFunctor C M ⥤ BimoduleCenter C M where
+  obj F := ⟨F.toFunctor.obj (𝟙_ C), F.evaluationHalfBraiding⟩
+  map τ := ⟨τ.hom.app (𝟙_ C), fun c ↦ evaluationComparison_map τ c⟩
+  map_id F := by ext; rfl
+  map_comp τ σ := by ext; rfl
+
+/-- Unit evaluation retains the value of the original functor. -/
+theorem unitEvaluation_obj_obj (F : BimoduleFunctor C M) :
+    ((unitEvaluation C M).obj F).obj = F.toFunctor.obj (𝟙_ C) := rfl
+
+/-- Unit evaluation retains the prescribed ENO comparison. -/
+theorem unitEvaluation_obj_β (F : BimoduleFunctor C M) (d : C) :
+    ((unitEvaluation C M).obj F).halfBraiding.β d = F.evaluationComparison d := rfl
+
+end BimoduleFunctor
+
+namespace BimoduleCenter
+
+variable (C M) in
+/-- A central object acts on the regular bimodule, with both native linear structures. -/
+@[expose]
+noncomputable def toBimoduleFunctor : BimoduleCenter C M ⥤ BimoduleFunctor C M where
+  obj Z :=
+    { toFunctor := MonoidalLeftAction.actionRight C Z.obj
+      leftLinear := MonoidalLeftAction.actionRightLeftLinear (C := C) Z.obj
+      rightLinear := Z.actionRightLinear
+      mixed := Z.actionRightLinear_mixed }
+  map {X Y} f := by
+    letI := MonoidalLeftAction.actionRightLeftLinear (C := C) X.obj
+    letI := MonoidalLeftAction.actionRightLeftLinear (C := C) Y.obj
+    letI := X.actionRightLinear
+    letI := Y.actionRightLinear
+    refine
+      { hom := (MonoidalLeftAction.curriedAction C M).flip.map f.hom
+        isLeftLinear := isLeftLinear_curriedAction_flip_map f.hom
+        rightLinear := ?_ }
+    intro c d
+    change μᵣ (MonoidalLeftAction.actionRight C X.obj) c d ≫ (c ⊗ d) ⊴ₗ f.hom =
+      (c ⊴ₗ f.hom) ⊵ᵣ d ≫ μᵣ (MonoidalLeftAction.actionRight C Y.obj) c d
+    exact X.actionRightLinear_map f c d
+  map_id Z := by ext c; simp
+  map_comp f g := by ext c; simp
+
+end BimoduleCenter
+
+namespace BimoduleFunctor
+
+variable (F : BimoduleFunctor C M)
+
+/-- The central structure recovered from `F` reconstructs its essential right lineators. -/
+theorem evaluationRightComparison_comp_μₗUnitIso (m d : C) :
+    (((unitEvaluation C M).obj F).actionRightComparison m d).inv ≫
+        (μₗUnitIso F.toFunctor (m ⊗ d)).hom =
+      (μₗUnitIso F.toFunctor m).hom ⊵ᵣ d ≫ μᵣ F.toFunctor m d := by
+  rw [BimoduleCenter.actionRightComparison_inv, μₗUnitIso_tensor_hom,
+    μₗUnitIso_hom_actionRight_μᵣ]
+  dsimp only [unitEvaluation, evaluationHalfBraiding]
+  simp only [evaluationComparison, Iso.trans_inv, Iso.symm_inv,
+    MonoidalLeftAction.actionHomRight_comp, Category.assoc, Iso.inv_hom_id_assoc,
+    MonoidalLeftAction.actionHomRight_inv_hom_assoc]
 
 end BimoduleFunctor
 
