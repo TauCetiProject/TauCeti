@@ -24,7 +24,7 @@ On the endomorphisms of `n` strands the negligible morphisms are the radical of 
 Under the comparison map `TauCeti.TemperleyLieb.toTLAlg`, the isomorphism underlying the
 presentation `TauCeti.TemperleyLieb.presentedTLEquiv`, this radical is the trace radical of any
 Markov trace on the presented algebra
-(`TauCeti.TemperleyLieb.IsMarkovTrace.map_toTLAlg_traceRadical`,
+(`TauCeti.TemperleyLieb.IsMarkovTrace.map_traceRadical_toTLAlg`,
 `TauCeti.TemperleyLieb.IsMarkovTrace.asHom_toTLAlg_mem_negligibleIdeal_iff`). So the quotient of the
 presented algebra by its trace radical, the Jones quotient when `δ` is admissible, is the
 endomorphism algebra of `n` strands in the quotient category
@@ -142,7 +142,7 @@ variable {R : Type u} [CommRing R] {δ : R} {tr : ∀ n : ℕ, TemperleyLieb R �
 include htr in
 /-- The trace radical of a Markov trace on the presented algebra is the pullback along `toTLAlg` of
 the radical of the trace form of the diagram algebra. -/
-theorem comap_toTLAlg_traceRadical (n : ℕ) :
+theorem comap_traceRadical_toTLAlg (n : ℕ) :
     Ideal.comap (toTLAlg R δ n) ((TLAlg.trace R δ n).traceRadical TLAlg.trace_mul_comm) =
       htr.traceRadical n :=
   LinearMap.comap_traceRadical_of_surjective (htr.map_mul_comm n) TLAlg.trace_mul_comm _
@@ -151,10 +151,10 @@ theorem comap_toTLAlg_traceRadical (n : ℕ) :
 include htr in
 /-- The presentation of the diagram algebra carries the trace radical of a Markov trace onto the
 radical of the trace form of the diagram algebra. -/
-theorem map_toTLAlg_traceRadical (n : ℕ) :
+theorem map_traceRadical_toTLAlg (n : ℕ) :
     Ideal.map (toTLAlg R δ n) (htr.traceRadical n) =
       (TLAlg.trace R δ n).traceRadical TLAlg.trace_mul_comm := by
-  rw [← htr.comap_toTLAlg_traceRadical n]
+  rw [← htr.comap_traceRadical_toTLAlg n]
   exact Ideal.map_comap_of_surjective _ (toTLAlg_surjective R δ n) _
 
 include htr in
@@ -164,7 +164,7 @@ endomorphism of `n` strands. -/
 theorem asHom_toTLAlg_mem_negligibleIdeal_iff {n : ℕ} {x : TemperleyLieb R δ n} :
     (toTLAlg R δ n x).asHom ∈ (TLCat.negligibleIdeal R δ).hom (TLCat.of n) (TLCat.of n) ↔
       x ∈ htr.traceRadical n := by
-  rw [TLAlg.asHom_mem_negligibleIdeal_iff, ← htr.comap_toTLAlg_traceRadical n, Ideal.mem_comap,
+  rw [TLAlg.asHom_mem_negligibleIdeal_iff, ← htr.comap_traceRadical_toTLAlg n, Ideal.mem_comap,
     RingHom.coe_coe]
 
 /-- The algebra map from the presented algebra on `n` strands to the endomorphisms of `n` strands
