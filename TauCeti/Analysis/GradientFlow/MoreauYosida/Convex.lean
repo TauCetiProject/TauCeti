@@ -17,12 +17,12 @@ import TauCeti.Topology.MetricSpace.Pseudo.Cauchy
 Let `φ : X → EReal` be an energy on a pseudometric space, `m : ℝ` and `τ > 0` a time step. The
 convexity hypothesis under which Ambrosio–Gigli–Savaré prove that minimizing movements converge to
 the `EVI_m` gradient flow (their Assumption 4.0.1) is that the penalized energies of the resolvent
-are uniformly convex along some curve: for every base point `w` and any two points `v₀`, `v₁` of
-the effective domain `{x | φ x ≠ ⊤}` there is a curve `γ` from `v₀` to `v₁` along which
+are uniformly convex along some curve: for every base point `w` and any two points `v₀`, `v₁`, all
+three in the effective domain `{x | φ x ≠ ⊤}`, there is a curve `γ` from `v₀` to `v₁` along which
 
 `z ↦ φ z + d(w, z)² / (2τ)` is `(m + 1 / τ)`-convex
 
-This condition at a single base point `w` is `TauCeti.PenalizedConvexAt m τ φ w`, and
+This condition at a single base point `w` is `TauCeti.PenalizedConvexAt m τ φ w`. The stronger
 `TauCeti.PenalizedConvex m τ φ` asks it at every `w : X`, in the effective domain or not. The
 results below ask it only at the base points of the resolvent steps that they concern, so that the
 convergence theorems of `TauCeti.Analysis.GradientFlow.EVI.MinimizingMovement` need it only in the
@@ -129,6 +129,8 @@ has `φ_τ(x) ≠ ⊥` at every base point `x` when `1 + m τ > 0`
 * L. Ambrosio, N. Gigli, G. Savaré, *Gradient Flows in Metric Spaces and in the Space of
   Probability Measures*, 2nd ed., Birkhäuser 2008, Lemma 2.4.8, Assumption 4.0.1, Theorem 4.1.2,
   and Section 4.1.
+* S. Daneri, G. Savaré, *Lecture notes on gradient flows and optimal transport*, arXiv:1009.3737,
+  Theorem 3.3.
 -/
 
 public section
@@ -145,9 +147,9 @@ variable {X : Type*} [PseudoMetricSpace X] {m m' : ℝ} {τ : ℝ≥0} {φ : X �
 /-- The energy `φ` is *penalized convex at the base point `w`* with parameter `m` and time step
 `τ`: for any two points `v₀`, `v₁` with `φ v₀ ≠ ⊤` and `φ v₁ ≠ ⊤` (energy `⊥` is allowed), some
 curve `γ` from `v₀` to `v₁` makes the penalized energy `z ↦ φ z + d(w, z)² / (2τ)` of the resolvent
-`(m + 1 / τ)`-convex along it. Assumption 4.0.1 of Ambrosio–Gigli–Savaré at the time step `τ` is
-this condition at every `w` with `φ w ≠ ⊤`, stated there with the coefficient
-`(1 + m τ) / τ = m + 1 / τ`. -/
+`(m + 1 / τ)`-convex along it. Assumption 4.0.1 of Ambrosio–Gigli–Savaré (see also
+Daneri–Savaré, Theorem 3.3) at the time step `τ` is this condition at every `w` with `φ w ≠ ⊤`,
+stated there with the coefficient `(1 + m τ) / τ = m + 1 / τ`. -/
 def PenalizedConvexAt (m : ℝ) (τ : ℝ≥0) (φ : X → EReal) (w : X) : Prop :=
   ∀ ⦃v₀ v₁ : X⦄, φ v₀ ≠ ⊤ → φ v₁ ≠ ⊤ → ∃ γ : ℝ → X, γ 0 = v₀ ∧ γ 1 = v₁ ∧
     ConvexAlong (m + (τ : ℝ)⁻¹) (fun z ↦ φ z + ((dist w z ^ 2 / (2 * τ) : ℝ) : EReal)) γ

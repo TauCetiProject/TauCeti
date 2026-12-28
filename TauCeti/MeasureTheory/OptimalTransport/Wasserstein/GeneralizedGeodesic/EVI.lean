@@ -46,6 +46,8 @@ interpolants converge uniformly to `u` on compact time intervals as the time ste
   Probability Measures*, 2nd ed., Birkhäuser 2008, Chapters 4 and 11 (Theorems 4.0.4 and 11.2.1).
 * L. Ambrosio, N. Gigli, *A user's guide to optimal transport*, in *Modelling and Optimisation of
   Flows on Networks*, Lecture Notes in Math. 2062, Springer 2013, Theorem 3.25.
+* S. Daneri, G. Savaré, *Lecture notes on gradient flows and optimal transport*, arXiv:1009.3737,
+  Definition 4.17.
 * R. Jordan, D. Kinderlehrer, F. Otto, *The variational formulation of the Fokker–Planck
   equation*, SIAM J. Math. Anal. 29 (1998), 1--17.
 -/
@@ -90,7 +92,7 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_generalizedGeodesicallyConvex
       rw [abs_mul, abs_of_nonneg (NNReal.coe_nonneg δ)]
       exact (mul_le_mul_of_nonneg_left hδr (abs_nonneg lam)).trans hlr₀.le
     linarith [(abs_le.1 habs).1]
-  exact exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex hφ hτ₀ hτ₀
+  exact exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt hφ hτ₀ hτ₀
     (fun τ hτ hττ₀ ν hν ↦ (hconv ν hν).penalizedConvexAt hτ (hpos hττ₀.le).le)
     ((hconv μ₀ hμ₀).moreauYosida_ne_bot (hφ.lowerSemicontinuousAt μ₀) hμ₀ hμ₀bot (hpos le_rfl) μ₀)
     hμ₀

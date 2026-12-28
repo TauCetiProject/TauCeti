@@ -61,14 +61,14 @@ Cross-testing the one-step variational inequalities of two schemes with time ste
 comparing with a discrete heat-equation barrier (Crandall–Liggett, Kobayashi) bounds the squared
 distance of their interpolants on `[0, T]` by a multiple of `√(τ + σ)`. Hence `t ↦ J ⌈t / τ⌉₊`
 converges uniformly on `[0, T]` as `τ → 0` to an `EVI_m` solution starting at `x₀`
-(`TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex`).
+(`TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt`).
 
 Since `TauCeti.eviDomain m φ` is closed on a complete space (`TauCeti.isClosed_eviDomain`),
 existence on `{x | φ x ≠ ⊤}` extends to every `x₀ ∈ closure {x | φ x ≠ ⊤}`
 (`TauCeti.eviDomain_eq_closure_of_subset`,
-`TauCeti.exists_isEVISolution_of_mem_closure_of_penalizedConvex`), giving
+`TauCeti.exists_isEVISolution_of_mem_closure_of_penalizedConvexAt`), giving
 `TauCeti.eviDomain m φ = closure {x | φ x ≠ ⊤}`
-(`TauCeti.eviDomain_eq_closure_of_penalizedConvex`). On a complete CAT(0) pseudometric space,
+(`TauCeti.eviDomain_eq_closure_of_penalizedConvexAt`). On a complete CAT(0) pseudometric space,
 `m`-geodesically convex lower semicontinuous energies that never take the value `⊥` satisfy both
 hypotheses automatically whenever the effective domain is nonempty.
 
@@ -83,11 +83,11 @@ hypotheses automatically whenever the effective domain is nonempty.
   the same point agree on `[0, ∞)`.
 * `TauCeti.exists_isEVISolution`: existence of the `EVI_m` flow from every point of finite energy
   when bounded subsets of sublevels are relatively compact.
-* `TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex`: existence of the `EVI_m`
+* `TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt`: existence of the `EVI_m`
   solution and uniform convergence on compact time intervals of minimizing movement interpolants
   as `τ → 0`, on a complete space (Ambrosio–Gigli–Savaré, Theorem 4.0.4).
-* `TauCeti.exists_isEVISolution_of_mem_closure_of_penalizedConvex` and
-  `TauCeti.eviDomain_eq_closure_of_penalizedConvex`: existence on `closure {x | φ x ≠ ⊤}` and
+* `TauCeti.exists_isEVISolution_of_mem_closure_of_penalizedConvexAt` and
+  `TauCeti.eviDomain_eq_closure_of_penalizedConvexAt`: existence on `closure {x | φ x ≠ ⊤}` and
   `TauCeti.eviDomain m φ = closure {x | φ x ≠ ⊤}` under penalized convexity
   (Ambrosio–Gigli–Savaré, Theorem 4.0.4).
 * `TauCeti.GeodesicallyConvex.exists_isEVISolution_tendstoUniformlyOn`,
@@ -102,6 +102,8 @@ hypotheses automatically whenever the effective domain is nonempty.
 * L. Ambrosio, N. Gigli, *A user's guide to optimal transport*, in *Modelling and Optimisation of
   Flows on Networks*, Lecture Notes in Math. 2062, Springer 2013, Section 3.3 (Assumption 3.24 and
   Theorem 3.25).
+* S. Daneri, G. Savaré, *Lecture notes on gradient flows and optimal transport*, arXiv:1009.3737,
+  Theorem 3.3.
 * M. G. Crandall, T. M. Liggett, *Generation of semi-groups of nonlinear transformations on general
   Banach spaces*, Amer. J. Math. 93 (1971), 265--298, Lemma 1.2.
 * Y. Kobayashi, *Difference approximation of Cauchy problems for quasi-dissipative operators and
@@ -864,7 +866,7 @@ and, for all sufficiently small `τ > 0`, penalized convex with parameter `lam` 
 movement scheme eventually starting at `x₀` with positive time steps `τ j → 0` converge to `u`
 uniformly on `[0, T]` for every `T : ℝ`.
 -/
-theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex [CompleteSpace X]
+theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt [CompleteSpace X]
     (hφ : LowerSemicontinuous φ) {τ₀ τ₁ : ℝ≥0} (hτ₀ : 0 < τ₀) (hτ₁ : 0 < τ₁)
     (hconv : ∀ τ : ℝ≥0, 0 < τ → τ < τ₁ → ∀ w, φ w ≠ ⊤ → PenalizedConvexAt lam τ φ w)
     {x₁ : X} (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) {x₀ : X} (hx₀ : φ x₀ ≠ ⊤) :
@@ -919,29 +921,29 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex [CompleteSpac
       hj0 (hJc j) hjJ ht)
 
 /-- **Characterization of the `EVI_λ` domain** (Ambrosio–Gigli–Savaré, Theorem 4.0.4). Under
-the hypotheses of `TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex`, the set
+the hypotheses of `TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt`, the set
 of initial points of `EVI_λ` solutions equals `closure {x | φ x ≠ ⊤}`. -/
-theorem eviDomain_eq_closure_of_penalizedConvex [CompleteSpace X]
+theorem eviDomain_eq_closure_of_penalizedConvexAt [CompleteSpace X]
     (hφ : LowerSemicontinuous φ) {τ₀ τ₁ : ℝ≥0} (hτ₀ : 0 < τ₀) (hτ₁ : 0 < τ₁)
     (hconv : ∀ τ : ℝ≥0, 0 < τ → τ < τ₁ → ∀ w, φ w ≠ ⊤ → PenalizedConvexAt lam τ φ w)
     {x₁ : X} (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) :
     eviDomain lam φ = closure {x | φ x ≠ ⊤} :=
   eviDomain_eq_closure_of_subset hφ fun _ hx ↦
     let ⟨u, hu0, hu, _⟩ :=
-      exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex hφ hτ₀ hτ₁ hconv h₀ hx
+      exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt hφ hτ₀ hτ₁ hconv h₀ hx
     mem_eviDomain.2 ⟨u, hu, hu0⟩
 
 /-- **Existence of `EVI_λ` flows on the closure of the effective domain**
 (Ambrosio–Gigli–Savaré, Theorem 4.0.4). Under the hypotheses of
-`TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex`, every point `x₀` in
+`TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt`, every point `x₀` in
 `closure {x | φ x ≠ ⊤}` is the initial point of an `EVI_λ` solution. -/
-theorem exists_isEVISolution_of_mem_closure_of_penalizedConvex [CompleteSpace X]
+theorem exists_isEVISolution_of_mem_closure_of_penalizedConvexAt [CompleteSpace X]
     (hφ : LowerSemicontinuous φ) {τ₀ τ₁ : ℝ≥0} (hτ₀ : 0 < τ₀) (hτ₁ : 0 < τ₁)
     (hconv : ∀ τ : ℝ≥0, 0 < τ → τ < τ₁ → ∀ w, φ w ≠ ⊤ → PenalizedConvexAt lam τ φ w)
     {x₁ : X} (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) {x₀ : X}
     (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤}) :
     ∃ u : ℝ → X, IsEVISolution lam φ u ∧ u 0 = x₀ :=
-  mem_eviDomain.1 (eviDomain_eq_closure_of_penalizedConvex hφ hτ₀ hτ₁ hconv h₀ ▸ hx₀)
+  mem_eviDomain.1 (eviDomain_eq_closure_of_penalizedConvexAt hφ hτ₀ hτ₁ hconv h₀ ▸ hx₀)
 
 end Existence
 
@@ -967,7 +969,7 @@ theorem GeodesicallyConvex.exists_isEVISolution_tendstoUniformlyOn
           (fun j (t : ℝ) ↦ J j ⌈t / (τ j : ℝ)⌉₊) u atTop (Icc 0 T) := by
   obtain ⟨τ₀, hτ₀, h₀⟩ :=
     hconv.exists_moreauYosida_ne_bot (hφ.lowerSemicontinuousAt x₀) hx₀ hx₀bot x₀
-  exact exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex hφ hτ₀ one_pos
+  exact exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt hφ hτ₀ one_pos
     (fun _ _ _ w _ ↦ hconv.penalizedConvex.penalizedConvexAt w) h₀ hx₀
 
 /-- **Characterization of the `EVI_λ` domain for geodesically convex energies on CAT(0) spaces**
