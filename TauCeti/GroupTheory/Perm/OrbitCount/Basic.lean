@@ -39,6 +39,9 @@ permutations of the same type.
 * `TauCeti.orbitCount_prodCongrRight_const`: permuting the second factor of a product by the same
   permutation over every point of the first multiplies the number of orbits by the size of the
   first factor.
+* `Equiv.Perm.orbitCount_eq_sum_subtypePerm`: if a permutation with finitely many orbits preserves
+  the fibres of a function to a finite type, then its orbit count is the sum of those of its
+  restrictions to the fibres.
 * `Equiv.Perm.orbitCount_eq_card_parts_partition`: on a finite type, the orbit count is the number
   of parts in Mathlib's full, fixed-point-aware permutation partition, through
   `Equiv.Perm.card_fullCycleType` of `TauCeti.GroupTheory.Perm.Partition`.
@@ -51,6 +54,8 @@ permutations of the same type.
   moves a point to another orbit of `σ`.
 * `Equiv.Perm.orbitCount_le_card`: on a finite type, a permutation has at most as many orbits as
   the type has points, the orbits being the classes of a partition of it.
+* `TauCeti.orbitCount_eq_zero_of_infinite_fixedBy`: a permutation with infinitely many fixed points
+  has orbit count zero.
 * `Equiv.Perm.card_image_invariantColouringEquiv_le_orbitCount` and
   `Equiv.Perm.card_image_invariantColouringEquiv_eq_orbitCount_iff`: an invariant colouring uses at
   most one colour per orbit and attains the bound exactly when its orbit labels are injective.
@@ -234,6 +239,20 @@ theorem _root_.Equiv.Perm.orbitCount_pos [Finite α] [Nonempty α] (σ : Equiv.P
   rw [orbitCount_def]
   exact Nat.card_pos
 
+/-- A permutation with infinitely many fixed points has infinitely many orbits, so its `orbitCount`
+is `0`. -/
+theorem orbitCount_eq_zero_of_infinite_fixedBy {σ : Equiv.Perm α}
+    (h : (MulAction.fixedBy α σ).Infinite) : orbitCount σ = 0 := by
+  have := h.to_subtype
+  have := Infinite.of_injective
+    (fun x : MulAction.fixedBy α σ ↦ Quotient.mk (SameCycle.setoid σ) x.val) fun x _ hxy ↦ by
+      have hx : σ x.val = x.val := by
+        rw [← Perm.smul_def, MulAction.mem_fixedBy.1 x.property]
+      -- `Quotient.eq` produces the relation of `SameCycle.setoid σ`, which is `σ.SameCycle` by
+      -- definition.
+      exact Subtype.ext ((Quotient.eq.1 hxy).eq_of_left hx)
+  rw [orbitCount_def, Nat.card_eq_zero_of_infinite]
+
 /-- Conjugate permutations have the same number of orbits: conjugation by `g` relabels the points
 by `g`, hence relabels the orbits. -/
 @[simp]
@@ -313,6 +332,22 @@ theorem orbitCount_prodCongrRight_const (τ : Equiv.Perm β) :
   rw [orbitCount_def, Nat.card_congr ((Quotient.congr (rb := (SameCycle.setoid 1).prod
     (SameCycle.setoid τ)) (Equiv.refl _) hsc).trans (Setoid.prodQuotientEquiv _ _).symm),
     Nat.card_prod, ← orbitCount_def, ← orbitCount_def, orbitCount_one]
+
+/-- If `σ` has finitely many cycles and preserves the fibres of `π : α → ι`, then the number of
+cycles of `σ` is the sum, over the fibres, of the numbers of cycles of the restrictions of `σ` to
+them. An empty fibre contributes `0`. -/
+theorem _root_.Equiv.Perm.orbitCount_eq_sum_subtypePerm {ι : Type*} [Fintype ι] (σ : Perm α)
+    [Finite (Quotient (SameCycle.setoid σ))] (π : α → ι) (hπ : ∀ x, π (σ x) = π x) :
+    orbitCount σ =
+      ∑ i, orbitCount (σ.subtypePerm (p := fun x ↦ π x = i) fun x ↦ by rw [hπ]) := by
+  obtain ⟨g, hg⟩ := (invariantColouringEquiv σ).surjective ⟨π, funext hπ⟩
+  obtain rfl : (invariantColouringEquiv σ g).val = π := congrArg Subtype.val hg
+  simp only [orbitCount_def]
+  -- Count the cycles by the value of `π` on them.
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv g), Nat.card_sigma]
+  exact Finset.sum_congr rfl fun i _ ↦ Nat.card_congr <|
+    Equiv.subtypeQuotientEquivQuotientSubtype _ _
+      (fun x ↦ by rw [invariantColouringEquiv_apply_coe]) fun _ _ ↦ sameCycle_subtypePerm
 
 section Finite
 

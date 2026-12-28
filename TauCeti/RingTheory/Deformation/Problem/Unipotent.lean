@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Deformation.Problem.Basic
+public import TauCeti.RingTheory.Deformation.Problem.Complete
 
 /-!
 # The deformation problem of lifts that are unipotent at an element
@@ -25,6 +25,8 @@ equal to two, this is the condition that inertia acts unipotently on a rank-two 
 
 * `TauCeti.Deformation.DeformationProblem.comap_unipotentAt`: pulling back the lifts unipotent at
   `x` along `ι` gives the lifts unipotent at `ι x`.
+* `TauCeti.Deformation.DeformationProblem.mem_unipotentAt_continuousLiftSubfunctor_obj_iff`: over a
+  complete coefficient ring the problem is again the condition `(ρ g - 1) ^ m = 0`.
 
 ## References
 
@@ -108,6 +110,29 @@ theorem comap_unipotentAt {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H �
     (m : ℕ) (h : ((ρbar (ι x) : Matrix n n k) - 1) ^ m = 0) :
     (unipotentAt Λ (ρbar := ρbar.comp (ι : H →* G)) x m h).comap ι = unipotentAt Λ (ι x) m h :=
   ext fun _ _ ↦ by simp
+
+/-- A continuous lift to a complete coefficient ring satisfies `unipotentAt g m h` exactly when
+`(ρ g - 1) ^ m = 0`. -/
+@[simp high]
+theorem mem_unipotentAt_continuousLiftSubfunctor_obj_iff {C : CompleteLocalAlg Λ k} {g : G} {m : ℕ}
+    {h : ((ρbar g : Matrix n n k) - 1) ^ m = 0} {ρ : ContinuousLift ρbar C} :
+    ρ ∈ (unipotentAt Λ g m h).continuousLiftSubfunctor.obj C ↔
+      ((ρ g : Matrix n n C.obj.left) - 1) ^ m = 0 := by
+  have key (l : ℕ) (f : C.obj.left →ₐ[Λ] (C.truncation l).obj.left)
+      (hf : ∀ x, f x = Ideal.Quotient.mk (IsLocalRing.maximalIdeal C.obj.left ^ (l + 1)) x) :
+      ((ρ.truncation l g : Matrix n n (C.truncation l).obj.left) - 1) ^ m =
+        (((ρ g : Matrix n n C.obj.left) - 1) ^ m).map f := by
+    rw [ρ.coe_truncation_apply l g f hf, ← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply,
+      map_pow, map_sub, map_one]
+  simp only [mem_continuousLiftSubfunctor_obj_iff, mem_unipotentAt_obj_iff]
+  refine ⟨fun hρ ↦ ?_, fun hρ l ↦ ?_⟩
+  · ext i j
+    refine CompleteLocalAlg.eq_of_forall_algHom_truncation_eq fun l f hf ↦ ?_
+    simpa using (congrFun₂ (key l f hf) i j).symm.trans (congrFun₂ (hρ l) i j)
+  · obtain ⟨f, hf⟩ := C.exists_algHom_truncation_apply_eq_mk l
+    rw [key l f hf, hρ]
+    -- The carrier of the truncation is the quotient ring by definition.
+    exact Matrix.map_zero _ (map_zero _)
 
 end DeformationProblem
 

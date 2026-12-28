@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.SpectralObject.PageHomology
 public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 public import TauCeti.CategoryTheory.Abelian.ImageSubobject
+import TauCeti.CategoryTheory.Subobject.Image
 
 /-!
 # The cycle and boundary towers of the spectral sequence of a spectral object
@@ -275,7 +276,7 @@ private lemma preimage_kernelSubobject_eq (r : ℤ) (hr : r₀ ≤ r)
     rw [← X.towerι_towerα data pq r hr, ← reassoc_of% hz,
       ← ofLE_arrow (P.preimage_le_Z (imageSubobject ι)), hαe, Iso.hom_inv_id_assoc]
   · apply Subobject.le_of_factors
-    rw [← Subobject.factors_epi_comp_iff _ (factorThruImageSubobject _),
+    rw [← Subobject.factors_comp_iff_of_epi _ (factorThruImageSubobject _),
       imageSubobject_arrow_comp, ← X.towerι_towerα data pq r hr, hαe, ← Category.assoc,
       P.factors_preimage_iff, Category.assoc, hπ, Iso.inv_hom_id_assoc,
       X.towerι_towerπ data pq r hr]
