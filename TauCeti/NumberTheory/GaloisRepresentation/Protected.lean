@@ -185,35 +185,6 @@ theorem exists_ne_apply_ne_zero (h1 : ρ σ ≠ 1) : ∃ i j, i ≠ j ∧ (ρ σ
 
 end IsProtectedAt
 
-/-- **Unipotent elements at a protected place.** Let `ρ` be a two-dimensional representation over a
-field, protected at a normal subgroup `I`. In a basis in which some `τ ∈ I` acts as the standard
-transvection, every `φ` acting unipotently, for instance a Frobenius lift, acts as an upper
-transvection. -/
-theorem IsProtectedAt.exists_conj_eq_upperRightHom {k : Type*} [Field k] [hI : I.Normal]
-    {ρ : G →* GL (Fin 2) k} (h : ρ.IsProtectedAt I) {τ φ : G} (hτ : τ ∈ I) {P : GL (Fin 2) k}
-    (hP : MulAut.conj P (ρ τ) = upperRightHom 1) (hu : IsNilpotent ((ρ φ).val - 1)) :
-    ∃ b : k, MulAut.conj P (ρ φ) = upperRightHom b := by
-  have hconj (σ : G) (hσ : IsNilpotent ((ρ σ).val - 1)) :
-      IsNilpotent ((MulAut.conj P (ρ σ)).val - 1) := by
-    rwa [MulAut.conj_apply, Units.val_mul, Units.val_mul, Units.isNilpotent_conj_sub_one_iff]
-  refine ⟨_, eq_upperRightHom_of_isNilpotent_sub_one (hconj φ hu) ?_⟩
-  -- `τ * (φ * τ * φ⁻¹) ∈ I` is unipotent, and has trace `2 - c ^ 2 / det` for the lower left
-  -- entry `c` of `φ`.
-  have ht := (isNilpotent_trace_of_isNilpotent (hconj (τ * (φ * τ * φ⁻¹))
-    (h.isNilpotent_sub_one _ (I.mul_mem hτ (hI.conj_mem τ hτ φ))))).eq_zero
-  simp only [map_mul, map_inv, hP] at ht
-  generalize MulAut.conj P (ρ φ) = g at ht ⊢
-  have hd : g.val.det ≠ 0 := g.det.ne_zero
-  rw [Units.val_mul, Units.val_mul, Units.val_mul, coe_units_inv, inv_def, Ring.inverse_eq_inv',
-    adjugate_fin_two] at ht
-  simp only [trace_fin_two, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
-    upperRightHom_apply, of_apply, cons_val', cons_val_zero, cons_val_fin_one, mul_one,
-    cons_val_one, mul_zero, add_zero, Matrix.smul_apply, smul_eq_mul, mul_neg, one_mul,
-    one_apply_eq, zero_mul, zero_add] at ht
-  rw [det_fin_two] at hd ht
-  field_simp at ht
-  exact (pow_eq_zero_iff two_ne_zero).1 (show g 1 0 ^ 2 = 0 by linear_combination -ht)
-
 end Group
 
 namespace IsProtectedAt
@@ -400,9 +371,11 @@ theorem IsProtectedAt.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one {K : Typ
       ρ (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
   obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp hτ).2
   rw [← MulAut.conj_apply] at hP
-  obtain ⟨b, hF⟩ := h.exists_conj_eq_upperRightHom τ.property hP hu
+  have hF := eq_upperRightHom_of_isNilpotent_sub_one (g := MulAut.conj P (ρ φ))
+    (by rwa [MulAut.conj_apply, Units.val_mul, Units.val_mul, Units.isNilpotent_conj_sub_one_iff])
+    (h.frobenius_entries hc hp hP hφ).1
   obtain ⟨m, hm, he⟩ := (hφ.exists_mul_zpow_eq_scalar_iff (a := 1) hP (by
-    rw [hF, map_one, one_mul])).2 ⟨b.val, by simp⟩
+    rw [hF, map_one, one_mul])).2 ⟨(MulAut.conj P (ρ φ) 0 1).val, by simp⟩
   exact ⟨m, hm, (MulAut.conj P).injective (by rw [he, map_one, map_one])⟩
 
 /-- **Normal form of inertia and Frobenius over `𝔽_p`.** Let `ρ` be a two-dimensional locally
@@ -424,7 +397,9 @@ theorem IsProtectedAt.exists_conj_eq_upperRightHom_and_forall_frobenius {K : Typ
           ρ (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
   obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp hτ).2
   rw [← MulAut.conj_apply] at hP
-  exact ⟨P, hP, fun φ hφ ↦ ⟨h.exists_conj_eq_upperRightHom τ.property hP (hu φ hφ),
+  exact ⟨P, hP, fun φ hφ ↦ ⟨⟨_, eq_upperRightHom_of_isNilpotent_sub_one
+      (by simpa only [MulAut.conj_apply, Units.val_mul, Units.isNilpotent_conj_sub_one_iff]
+        using hu φ hφ) (h.frobenius_entries hc hp hP hφ).1⟩,
     h.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one hc hp hτ hφ (hu φ hφ)⟩⟩
 
 end MonoidHom
