@@ -147,12 +147,12 @@ private theorem injective_toNormalFiber_verticalDeriv
       letI := f.normalSpaceVectorBundle hn hdim
       letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
       ∀ y, Function.Injective fun v ↦
-        f.isImmersion.normalClass y hn (verticalDeriv (I := I') f.toContMDiffMap Θ y v)) :
+        f.isImmersion.normalClass y hn (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v)) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
     ∀ y, Function.Injective fun v ↦
-      f.toNormalFiber J hn hdim hJ y (verticalDeriv (I := I') f.toContMDiffMap Θ y v) := by
+      f.toNormalFiber J hn hdim hJ y (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v) := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
@@ -178,7 +178,7 @@ private theorem eventually_norm_coord_normalCauchyRiemannOperator_le
       letI := f.normalSpaceVectorBundle hn hdim
       letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
       ∀ y, Function.Injective fun v ↦
-        f.isImmersion.normalClass y hn (verticalDeriv (I := I') f.toContMDiffMap Θ y v))
+        f.isImmersion.normalClass y hn (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v))
     (A : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       FiniteBundleAtlas ℂ S G (JN).Fiber)
@@ -194,7 +194,7 @@ private theorem eventually_norm_coord_normalCauchyRiemannOperator_le
       (∀ y, MapsTo (J (Θ ⟨y, s y⟩)) (range (mfderiv 𝓘(ℝ, ℂ) I' (fun y ↦ Θ ⟨y, s y⟩) y))
         (range (mfderiv 𝓘(ℝ, ℂ) I' (fun y ↦ Θ ⟨y, s y⟩) y))) →
       let t := fun y ↦ f.toNormalFiber J hn hdim hJ y
-        (verticalDeriv (I := I') f.toContMDiffMap Θ y (s y))
+        (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y (s y))
       ‖A.tangentHom.coord i
           (f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ t) z‖ ≤
         ε * (‖A.coord i t z‖ + ‖fderiv ℝ (A.coord i t) z‖) := by
@@ -250,7 +250,7 @@ theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSp
       letI := f.normalSpaceVectorBundle hn hdim
       letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
       ∀ y, Function.Injective fun v ↦
-        f.isImmersion.normalClass y hn (verticalDeriv (I := I') f.toContMDiffMap Θ y v)) :
+        f.isImmersion.normalClass y hn (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y v)) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     ∃ A : FiniteBundleAtlas ℂ S G (JN).Fiber, ∃ r > 0, ∀ s : Π y, (JN).Fiber y,
@@ -289,7 +289,7 @@ theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSp
   have hξ := contMDiff_verticalDeriv (f := f.toContMDiffMap) hΘ h0 hs
   have hs' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) ∞
       (fun y ↦ TotalSpace.mk' G y (f.toNormalFiber J hn hdim hJ y
-        (verticalDeriv (I := I') f.toContMDiffMap Θ y (s y)))) := fun y ↦
+        (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap Θ y (s y)))) := fun y ↦
     ContMDiffAt.clm_bundle_apply (f.contMDiff_toNormalFiber J hn hdim hJ y) (hξ y)
   have hzero := hrig _ (hs'.of_le (by simp)) (fun i ↦ by simp only [hsx i, map_zero])
     fun i z hz ↦ hQr (y := (A.coord i s z, fderiv ℝ (A.coord i s) z))

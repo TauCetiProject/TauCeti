@@ -25,8 +25,10 @@ its kernel. Then `u` is isolated among the pseudoholomorphic curves through the 
   `u' ∘ ψ` is close to `u` for some diffeomorphism `ψ : Σ → Σ'` has the same image as `u`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.eventually_range_eq_of_comp_diffeomorph`).
 
-The nonzero terms of Taubes's count are the images of such curves, so this is the discreteness of
-the set which is counted.
+Each connected embedded curve counted by Taubes has nonzero incidence sign, so this is the local
+isolation used to prove that the counted set is discrete. The discreteness itself also needs a
+compactness theorem, to make nearby counted curves close in the weak Whitney topology, and a
+treatment of disconnected and multiply covered curves; neither is part of this file.
 
 ## References
 
@@ -82,9 +84,7 @@ theorem eventually_range_eq_of_isPseudoholomorphic (C : EmbeddedPseudoholomorphi
       ∀ j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) C.carrier, IsPseudoholomorphic j J w →
         (∀ i, C.toFun (x i) ∈ range w) → range w = range C.toFun := by
   filter_upwards [C.eventually_range_eq_of_mapsTo hE h] with w hw j hj
-  refine hw fun y ↦ ?_
-  rintro _ ⟨v, rfl⟩
-  exact ⟨j y v, (hj.isPseudoholomorphicAt y).mfderiv_apply_commute v⟩
+  exact hw fun y ↦ (hj.isPseudoholomorphicAt y).mapsTo_range_mfderiv
 
 /-- **An embedded curve with nonzero incidence sign is isolated among embedded curves.** Let
 `u : Σ → X` be an embedded pseudoholomorphic curve in an almost complex four-manifold whose
@@ -101,10 +101,8 @@ theorem eventually_range_eq_of_comp_diffeomorph (C : EmbeddedPseudoholomorphicCu
   have hr : range w = range C'.toFun := by rw [hψ]; exact ψ.surjective.range_comp _
   rw [← hr] at hx ⊢
   refine hw (fun y ↦ ?_) hx
-  rw [hψ, (ψ.isLocalDiffeomorph y).mfderiv_comp (by simp) C'.toFun, ContinuousLinearMap.coe_comp,
-    (ψ.isInvertible_mfderiv (by simp)).bijective.surjective.range_comp]
-  rintro _ ⟨v, rfl⟩
-  exact ⟨ofComplexManifold ℂ C'.carrier (ψ y) v,
-    ((isPseudoholomorphic_iff.1 C'.isPseudoholomorphic) (ψ y)).mfderiv_apply_commute v⟩
+  rw [hψ]
+  exact (J.mapsTo_range_mfderiv_comp_diffeomorph_iff (by simp) ψ y).2
+    (C'.isPseudoholomorphic.isPseudoholomorphicAt (ψ y)).mapsTo_range_mfderiv
 
 end TauCeti.EmbeddedPseudoholomorphicCurve

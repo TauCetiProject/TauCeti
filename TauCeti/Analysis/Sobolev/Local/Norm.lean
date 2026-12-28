@@ -178,6 +178,38 @@ theorem exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top (hf : eLpNormWkp p U (k
     simpa [iInf_lt_iff, lt_top_iff_ne_top] using hf.2
   exact ⟨D, hD, hlt.ne⟩
 
+/-- **A pointwise bound by the one-jet bounds the `Lᵖ` norm by the `W^{1,p}` norm.** If `f` is `C¹`
+on the open set `Ω` and `‖v‖ ≤ ε (‖f‖ + ‖df‖)` there, then `‖v‖_{Lᵖ(Ω)} ≤ ε ‖f‖_{W^{1,p}(Ω)}`. -/
+theorem eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le {G : Type*} [NormedAddCommGroup G]
+    (hp : 1 ≤ p) {Ω : Opens ℂ} (hf : ContDiffOn ℝ 1 f Ω) {v : ℂ → G}
+    (hv : AEStronglyMeasurable v (volume.restrict Ω)) {ε : ℝ} (hε : 0 ≤ ε)
+    (hbd : ∀ y ∈ Ω, ‖v y‖ ≤ ε * (‖f y‖ + ‖fderiv ℝ f y‖)) :
+    eLpNorm v p (volume.restrict Ω) ≤ ENNReal.ofReal ε * eLpNormWkp p Ω 1 f := by
+  have hΩ := Ω.isOpen.measurableSet
+  by_cases hF : CompleteSpace F
+  swap
+  · -- Without completeness `f` has no weak derivative, so its `W^{1,p}` norm is infinite.
+    have htop : eLpNormWkp p Ω 1 f = ∞ := by
+      by_contra h
+      obtain ⟨D, hD, -⟩ := exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top (k := 0) h
+      exact hF hD.completeSpace
+    obtain rfl | hε' := hε.eq_or_lt
+    · have hv0 : v =ᵐ[volume.restrict Ω] 0 :=
+        ae_restrict_of_forall_mem hΩ fun y hy ↦ norm_le_zero_iff.1 (by simpa using hbd y hy)
+      simp [eLpNorm_congr_ae hv0]
+    · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hε').ne']
+      exact le_top
+  have hm₀ : AEStronglyMeasurable f (volume.restrict Ω) := hf.continuousOn.aestronglyMeasurable hΩ
+  have hm₁ : AEStronglyMeasurable (fderiv ℝ f) (volume.restrict Ω) :=
+    (hf.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl).aestronglyMeasurable hΩ
+  rw [← zero_add 1, eLpNormWkp_succ_eq_of_hasWeakFDerivOn hf.hasWeakFDerivOn_fderiv,
+    eLpNormWkp_zero, ← eLpNorm_norm _ hm₀, ← eLpNorm_norm _ hm₁]
+  refine (eLpNorm_mono_ae_real (g := ε • ((fun y ↦ ‖f y‖) + fun y ↦ ‖fderiv ℝ f y‖))
+    hv (ae_restrict_of_forall_mem hΩ hbd)).trans ((eLpNorm_const_smul_le).trans ?_)
+  rw [Real.eNorm_of_nonneg hε]
+  gcongr
+  exact eLpNorm_add_le hp
+
 /-- Let `c ≠ ∞`, and if `c = 0` let `f` have finite `W^{k+1,p}(U)` norm. To bound `b` by
 `a + c ‖f‖_{W^{k+1,p}(U)}` it suffices to bound it by `a + c (‖f‖_{Lᵖ(U)} + ‖D‖_{W^{k,p}(U)})`
 for every weak derivative `D` of `f` on `interior U` of finite `W^{k,p}(U)` norm. -/

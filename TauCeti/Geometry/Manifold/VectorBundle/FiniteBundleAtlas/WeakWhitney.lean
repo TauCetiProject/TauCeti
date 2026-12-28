@@ -55,16 +55,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
 
-omit [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
-/-- The graph of a section in the preferred chart of the total space at a zero vector. -/
-private theorem extChartAt_zeroSection_mk (A : FiniteBundleAtlas E M F V) (i : Fin A.n)
-    (s : ∀ x, V x) {z : E}
-    (hz : z ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :
-    extChartAt (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (zeroSection F V (A.center i))
-        (TotalSpace.mk' F ((A.chart i).symm z) (s ((A.chart i).symm z))) =
-      (z, A.coord i s z) :=
-  A.extend_chartAt_mk_chart_symm s i hz.1 hz.2
-
 omit [NormedSpace ℝ E] in
 /-- The coordinates of the zero section vanish. -/
 private theorem coord_zero_of_mem (A : FiniteBundleAtlas E M F V) (i : Fin A.n) {z : E}
@@ -95,7 +85,7 @@ private theorem fderivWithin_extChartAt_zeroSection (A : FiniteBundleAtlas E M F
   rw [fderivWithin_of_mem_nhds ht]
   refine (((hasFDerivAt_id z).prodMk hd.hasFDerivAt).congr_of_eventuallyEq ?_).fderiv
   filter_upwards [hO.mem_nhds hz] with w hw
-  exact A.extChartAt_zeroSection_mk i s hw
+  exact A.extend_chartAt_mk_chart_symm s i hw.1 hw.2
 
 omit [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVectorBundle n F V 𝓘(ℝ, E)] in
 /-- The derivatives of the coordinates of the zero section vanish. -/
@@ -160,8 +150,8 @@ theorem eventually_norm_coord_lt (A : FiniteBundleAtlas E M F V) (hn : 1 ≤ n)
     A.fderiv_coord_zero i (hsub i hz), dist_comm, dist_eq_norm] at h1
   rw [hfun, hfun₀, iteratedFDerivWithin_zero_eq_comp, iteratedFDerivWithin_zero_eq_comp] at h0
   have h0' : dist ((z, A.coord i (fun x ↦ (0 : V x)) z) : E × F) (z, A.coord i s z) < r := by
-    rw [← A.extChartAt_zeroSection_mk i _ (hsub i hz),
-      ← A.extChartAt_zeroSection_mk i s (hsub i hz)]
+    rw [← A.extend_chartAt_mk_chart_symm _ i (hsub i hz).1 (hsub i hz).2,
+      ← A.extend_chartAt_mk_chart_symm s i (hsub i hz).1 (hsub i hz).2]
     exact ((continuousMultilinearCurryFin0 ℝ E (E × F)).symm.dist_map _ _).symm.trans_lt h0
   constructor
   · rw [A.coord_zero_of_mem i (hsub i hz), dist_comm, dist_eq_norm] at h0'
@@ -169,7 +159,7 @@ theorem eventually_norm_coord_lt (A : FiniteBundleAtlas E M F V) (hn : 1 ≤ n)
   · let T : E →L[ℝ] E × F := (ContinuousLinearMap.id ℝ E).prod (fderiv ℝ (A.coord i s) z) -
       (ContinuousLinearMap.id ℝ E).prod 0
     refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) fun v ↦ ?_).trans_lt h1
-    have h2 : (T v).2 = fderiv ℝ (A.coord i s) z v := sub_zero (fderiv ℝ (A.coord i s) z v)
+    have h2 : (T v).2 = fderiv ℝ (A.coord i s) z v := by simp [T]
     rw [← h2]
     exact (norm_snd_le (T v)).trans (T.le_opNorm v)
 

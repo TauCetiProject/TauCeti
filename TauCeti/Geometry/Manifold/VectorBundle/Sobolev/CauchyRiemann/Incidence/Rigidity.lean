@@ -110,26 +110,6 @@ private theorem continuousOn_coord_tangentHom {s : Π y, V y}
   exact A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
     ((hs _).mdifferentiableAt one_ne_zero)
 
-omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] in
-/-- A pointwise bound by `ε` times the one-jet of a `C¹` function integrates to a bound of the `Lᵖ`
-norm by `ε` times the `W^{1,p}` norm. -/
-private theorem eLpNorm_le_eLpNormWkp_one {G : Type*} [NormedAddCommGroup G]
-    {U : Opens ℂ} {u : ℂ → F} (hu : ContDiffOn ℝ 1 u U) {v : ℂ → G} (hv : ContinuousOn v U)
-    {ε : ℝ} (hε : 0 ≤ ε) (hbd : ∀ y ∈ U, ‖v y‖ ≤ ε * (‖u y‖ + ‖fderiv ℝ u y‖)) :
-    eLpNorm v p (volume.restrict U) ≤ ENNReal.ofReal ε * eLpNormWkp p U 1 u := by
-  have hU := U.isOpen.measurableSet
-  have hm₀ : AEStronglyMeasurable u (volume.restrict U) := hu.continuousOn.aestronglyMeasurable hU
-  have hm₁ : AEStronglyMeasurable (fderiv ℝ u) (volume.restrict U) :=
-    (hu.continuousOn_fderiv_of_isOpen U.isOpen le_rfl).aestronglyMeasurable hU
-  rw [← zero_add 1, eLpNormWkp_succ_eq_of_hasWeakFDerivOn hu.hasWeakFDerivOn_fderiv,
-    eLpNormWkp_zero, ← eLpNorm_norm _ hm₀, ← eLpNorm_norm _ hm₁]
-  refine (eLpNorm_mono_ae_real (g := ε • ((fun y ↦ ‖u y‖) + fun y ↦ ‖fderiv ℝ u y‖))
-    (hv.aestronglyMeasurable hU) (ae_restrict_of_forall_mem hU hbd)).trans
-    ((eLpNorm_const_smul_le).trans ?_)
-  rw [Real.eNorm_of_nonneg hε]
-  gcongr
-  exact eLpNorm_add_le Fact.out
-
 /-- If, in every chart, `D s` is bounded pointwise by `ε` times the one-jet of the `C¹` section `s`,
 then the `Lᵖ` norm of `D s` is at most a constant times `ε` times the `W^{1,p}` norm of `s`, with a
 constant which depends only on the atlas and on `p`. -/
@@ -168,7 +148,8 @@ private theorem exists_norm_sobolevL_ofContMDiffSection_le :
   calc _ ≤ c₀ * (ENNReal.ofReal ε * (c₁ * ENNReal.ofReal ‖w‖)) := by
         refine h₀.trans ?_
         gcongr
-        refine (eLpNorm_le_eLpNormWkp_one hu hv hε (hbd i)).trans ?_
+        refine (eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le Fact.out hu
+          (hv.aestronglyMeasurable (A.image i).isOpen.measurableSet) hε (hbd i)).trans ?_
         gcongr
         exact h₁.trans (by gcongr)
     _ = ENNReal.ofReal (ε * (c₀ * c₁) * ‖w‖) := by
@@ -205,8 +186,7 @@ theorem exists_pos_forall_eq_zero_of_norm_coord_le (hp : 1 < p) (hp_top : p ≠ 
     have h1 : ‖w‖ ≤ C * c / K * ‖w‖ := by
       refine hw.trans ((mul_le_mul_of_nonneg_left
         (hcσ K⁻¹ (inv_nonneg.2 hK.le) σ hbd) hC).trans_eq ?_)
-      field_simp
-      rfl
+      ring
     have h2 : C * c / K < 1 := (div_lt_one hK).2 (lt_add_one _)
     exact norm_le_zero_iff.1 (by nlinarith [norm_nonneg w])
   have h0 : σ = 0 :=

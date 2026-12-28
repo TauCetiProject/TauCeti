@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 
 /-!
@@ -25,11 +27,18 @@ derivative of `γ`, plus a commutator term from the motion of the operator. For 
 If a family `K` of left inverses of a family `L` is differentiable, differentiating
 `K y (L y v) = v` gives the derivative of `K` on the range of `L x`:
 `K' a (L x v) = -K x (L' a v)` (`HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id`).
+
+A `C¹` family `A` whose member `A x` is injective on a finite-dimensional space controls one-jets:
+near `x`, the one-jet of `σ` is bounded by a constant times that of `y ↦ A y (σ y)`
+(`ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le`). This uses that a bound below for a
+linear map persists, with any larger constant, for the nearby linear maps
+(`AntilipschitzWith.eventually_nhds_continuousLinearMap`).
 -/
 
 public section
 
-open scoped ContDiff
+open Filter
+open scoped ContDiff NNReal Topology
 
 variable {𝕜 E F G X : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -111,3 +120,70 @@ theorem HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id {K : X → F →
   simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.flip_apply, zero_apply, map_zero, zero_add] at h0
   rw [eq_neg_iff_add_eq_zero, add_comm, h0]
+
+/-- **A bound below for a linear map persists nearby.** If `T₀` is antilipschitz with constant `K`,
+then the continuous linear maps close to `T₀` are antilipschitz with any larger constant. -/
+theorem AntilipschitzWith.eventually_nhds_continuousLinearMap {T₀ : E →L[𝕜] F} {K K' : ℝ≥0}
+    (h : AntilipschitzWith K T₀) (hK : K < K') :
+    ∀ᶠ T : E →L[𝕜] F in 𝓝 T₀, AntilipschitzWith K' T := by
+  obtain ⟨M, hKM, hMK⟩ := exists_between hK
+  have hM : 0 < M := pos_of_gt hKM
+  have hinv : K'⁻¹ < M⁻¹ := (inv_lt_inv₀ (hM.trans hMK) hM).2 hMK
+  have hM₀ : AntilipschitzWith M T₀ := fun x y ↦ (h x y).trans (by gcongr)
+  filter_upwards [eventually_nnNorm_sub_lt T₀ (tsub_pos_of_lt hinv)] with T hT
+  have hT' : ‖T - T₀‖₊ < M⁻¹ := hT.trans_le tsub_le_self
+  have hle : (M⁻¹ - ‖T - T₀‖₊)⁻¹ ≤ K' :=
+    inv_le_of_inv_le₀ (hM.trans hMK) (le_tsub_of_add_le_left (lt_tsub_iff_right.1 hT).le)
+  have hT₁ := hM₀.add_sub_lipschitzWith (T - T₀).lipschitzWith hT'
+  exact fun x y ↦ (hT₁ x y).trans (mul_le_mul_left (ENNReal.coe_le_coe.2 hle) _)
+
+/-- The derivative of a `C¹` function is close to its value at a point. -/
+theorem ContDiffAt.eventually_norm_fderiv_sub_lt {f : X → F} {x : X} (hf : ContDiffAt 𝕜 1 f x)
+    {η : ℝ} (hη : 0 < η) : ∀ᶠ y in 𝓝 x, ‖fderiv 𝕜 f y - fderiv 𝕜 f x‖ < η :=
+  (tendsto_iff_norm_sub_tendsto_zero.1
+    (hf.fderiv_right (m := 0) (by norm_num)).continuousAt).eventually (gt_mem_nhds hη)
+
+/-- **A `C¹` family of injective linear maps controls one-jets.** If `A x` is injective and `A` is
+`C¹` at `x`, then near `x` the one-jet of a function `σ` is bounded by a constant times the one-jet
+of `z ↦ A z (σ z)`. -/
+theorem ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le [CompleteSpace 𝕜]
+    [FiniteDimensional 𝕜 E] {A : X → E →L[𝕜] F} {x : X} (hA : ContDiffAt 𝕜 1 A x)
+    (hinj : Function.Injective (A x)) :
+    ∃ C > 0, ∀ᶠ z in 𝓝 x, ∀ σ : X → E, DifferentiableAt 𝕜 σ z →
+      ‖σ z‖ + ‖fderiv 𝕜 σ z‖ ≤ C * (‖A z (σ z)‖ + ‖fderiv 𝕜 (fun y ↦ A y (σ y)) z‖) := by
+  obtain ⟨K₀, -, hK₀⟩ := (A x).injective_iff_antilipschitz.1 hinj
+  set K := K₀ + 1
+  set B : ℝ := ‖fderiv 𝕜 A x‖ + 1
+  have _ : 0 < B := by positivity
+  refine ⟨K + K * (B * K), by positivity, ?_⟩
+  filter_upwards [hA.continuousAt.eventually
+      (hK₀.eventually_nhds_continuousLinearMap (lt_add_one K₀)),
+    hA.eventually_norm_fderiv_sub_lt one_pos, hA.eventually (by simp)] with z hz hz1 hAz σ hσ
+  -- `A z` is bounded below uniformly in `z`.
+  have hlow (v : E) : ‖v‖ ≤ K * ‖A z v‖ := (A z).bound_of_antilipschitz hz v
+  have hBz : ‖fderiv 𝕜 A z‖ ≤ B := by
+    have := norm_le_norm_add_norm_sub' (fderiv 𝕜 A z) (fderiv 𝕜 A x)
+    linarith
+  set a : ℝ := ‖A z (σ z)‖
+  set b : ℝ := ‖fderiv 𝕜 (fun y ↦ A y (σ y)) z‖
+  have hd : ‖fderiv 𝕜 σ z‖ ≤ K * (b + B * (K * a)) := by
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ (hlow _).trans ?_
+    have h : A z (fderiv 𝕜 σ z w) =
+        fderiv 𝕜 (fun y ↦ A y (σ y)) z w - fderiv 𝕜 A z w (σ z) := by
+      rw [fderiv_clm_apply (hAz.differentiableAt one_ne_zero) hσ]
+      simp
+    have h1 : ‖A z (fderiv 𝕜 σ z w)‖ ≤ (b + B * (K * a)) * ‖w‖ := by
+      rw [h]
+      calc _ ≤ b * ‖w‖ + B * ‖w‖ * (K * a) :=
+            (norm_sub_le _ _).trans (add_le_add (ContinuousLinearMap.le_opNorm _ _)
+              ((ContinuousLinearMap.le_opNorm _ _).trans
+                (mul_le_mul ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)) (hlow _)
+                  (norm_nonneg _) (by positivity))))
+        _ = _ := by ring
+    calc _ ≤ K * ((b + B * (K * a)) * ‖w‖) := by gcongr
+      _ = _ := by ring
+  have hs := hlow (σ z)
+  have _ : 0 ≤ b := norm_nonneg _
+  have : 0 ≤ K * (B * K) * b := by positivity
+  calc _ ≤ K * a + K * (b + B * (K * a)) := add_le_add hs hd
+    _ ≤ _ := by linarith

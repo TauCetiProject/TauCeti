@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Isolation.Graph
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.WeakWhitney
-import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 
 /-!
 # Pseudoholomorphic curves with nonzero incidence sign are isolated
@@ -78,7 +77,7 @@ private theorem exists_diffeomorph_complexNormalBundle :
     ∃ W : Opens X, ∃ Φ : TotalSpace G (JN).Fiber ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, G), I'⟯ W,
       (∀ y, (Φ (zeroSection G (JN).Fiber y) : X) = f y) ∧
       ∀ y, Function.Injective fun v ↦ f.isImmersion.normalClass y hn
-        (verticalDeriv (I := I') f.toContMDiffMap (fun p ↦ (Φ p : X)) y v) := by
+        (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap (fun p ↦ (Φ p : X)) y v) := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
@@ -98,38 +97,18 @@ private theorem exists_diffeomorph_complexNormalBundle :
   refine ⟨W, Ψ.trans Φ, fun y ↦ (congrArg (fun p ↦ (Φ p : X)) (hΨ₀ y)).trans (hΦ y),
     fun y v w hvw ↦ ?_⟩
   have key (v : (JN).Fiber y) : f.isImmersion.normalClass y hn
-      (verticalDeriv (I := I') f.toContMDiffMap (fun p ↦ ((Ψ.trans Φ) p : X)) y v) =
+      (verticalDeriv 𝓘(ℝ, ℂ) I' f.toContMDiffMap (fun p ↦ ((Ψ.trans Φ) p : X)) y v) =
         c y • (JN).fiberEquiv y v := by
     have h1 := (contMDiff_subtypeVal.comp Φ.contMDiff : ContMDiff _ I' ∞ fun p ↦ (Φ p : X))
       |>.mdifferentiable (by simp) (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) y)
     have h2 := Ψ.contMDiff.mdifferentiable (by simp) (zeroSection G (JN).Fiber y)
-    have h3 := HasMFDerivAt.comp (zeroSection G (JN).Fiber y) (g := fun p ↦ (Φ p : X))
-      (by rw [hΨ₀]; exact h1.hasMFDerivAt) h2.hasMFDerivAt
-    have h4 := TauCeti.Bundle.zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm
-      (I := 𝓘(ℝ, ℂ)) hΨ₀ (L := ((JN).fiberEquiv y : (JN).Fiber y →ₗ[ℝ] _))
-      (fun v ↦ (JN).totalSpaceDiffeomorph_apply G hJN _) h2 0 v
-    rw [verticalDeriv_apply]
-    refine Eq.trans ?_ (hcΦ y ((JN).fiberEquiv y v))
-    refine congrArg (f.isImmersion.normalClass y hn) ?_
-    refine (DFunLike.congr_fun h3.mfderiv _).trans ?_
-    exact congrArg (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, P)) I' (fun p ↦ (Φ p : X))
-      (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) y))
-      ((ContinuousLinearEquiv.eq_symm_apply _).2 h4)
+    exact (congrArg (f.isImmersion.normalClass y hn) ((verticalDeriv_comp f.toContMDiffMap hΨ₀
+      (L := ((JN).fiberEquiv y : (JN).Fiber y →ₗ[ℝ] _))
+      (fun v ↦ (JN).totalSpaceDiffeomorph_apply G hJN _) h1 h2 v).trans
+        (verticalDeriv_apply _ _ _ _))).trans (hcΦ y ((JN).fiberEquiv y v))
   have h : c y • (JN).fiberEquiv y v = c y • (JN).fiberEquiv y w :=
     (key v).symm.trans (hvw.trans (key w))
   exact ((JN).fiberEquiv y).injective (smul_right_injective _ (hc y).ne' h)
-
-omit [FiniteDimensional ℝ V] [I'.Boundaryless] [T2Space X] [SecondCountableTopology X]
-  [IsManifold 𝓘(ℂ) ∞ S] in
-/-- Reparametrizing a map by a diffeomorphism of the source does not change its tangent planes. -/
-private theorem mapsTo_range_mfderiv_comp_diffeomorph {w : S → X}
-    (hw : ∀ y, MapsTo (J (w y)) (range (mfderiv 𝓘(ℝ, ℂ) I' w y)) (range (mfderiv 𝓘(ℝ, ℂ) I' w y)))
-    (φ : S ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S) (y : S) :
-    MapsTo (J ((w ∘ φ) y)) (range (mfderiv 𝓘(ℝ, ℂ) I' (w ∘ φ) y))
-      (range (mfderiv 𝓘(ℝ, ℂ) I' (w ∘ φ) y)) := by
-  rw [(φ.isLocalDiffeomorph y).mfderiv_comp (by simp) w, ContinuousLinearMap.coe_comp,
-    (φ.isInvertible_mfderiv (by simp)).bijective.surjective.range_comp]
-  exact hw _
 
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
@@ -165,7 +144,7 @@ theorem eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero [T2Space S]
           MapsTo (J (F y)) (range (mfderiv 𝓘(ℝ, ℂ) I' F y)) (range (mfderiv 𝓘(ℝ, ℂ) I' F y)) from
         this _ hgraph
       rintro _ rfl
-      exact mapsTo_range_mfderiv_comp_diffeomorph J hinv φ.symm
+      exact fun y ↦ (J.mapsTo_range_mfderiv_comp_diffeomorph_iff (by simp) φ.symm y).2 (hinv _)
     · -- The point `f (x i)` is on the graph of `s`, over `x i`.
       obtain ⟨y, hy⟩ := hx i
       have h1 := Φ.injective (Subtype.ext ((hw y).symm.trans (hy.trans (hΦ (x i)).symm)))

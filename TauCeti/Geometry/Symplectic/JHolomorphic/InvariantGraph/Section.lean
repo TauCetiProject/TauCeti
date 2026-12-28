@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.PreferredChartReading
-public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
+public import TauCeti.Geometry.Manifold.VectorBundle.VerticalDeriv
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Linearization
+import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
@@ -28,23 +29,17 @@ variation of `f` whose first-order part is the field `ξ = dΘ s` along `f`, whe
 If the graph is the image of a pseudoholomorphic map, for whatever complex structure on `S`, then
 its tangent planes are `J`-invariant, but it does not solve the Cauchy–Riemann equation for the
 complex structure of `S`. We show that `s` nevertheless solves the linearized equation in the
-directions normal to `f`, to first order: if `R` is a field of linear maps `T_{f y} X → N y` which
-vanishes on the tangent planes of `f`, then `R ∘ D_f ξ` is bounded by `ε` times the one-jet of
+directions normal to `f`, to first order. Let `R` be a field of linear maps `T_{f y} X → N y` which
+vanishes on the tangent planes of `f`, and let `y₀` be a point at which `f` is an immersion and
+`v ↦ R y₀ (dΘ v)` is injective. Then, near `y₀`, `R ∘ D_f ξ` is bounded by `ε` times the one-jet of
 `R ξ`, where `D_f` is the linearized Cauchy–Riemann operator, wherever the one-jet of `s` is small
 and the tangent plane of the graph is invariant
 (`TauCeti.eventually_norm_inCoordinates_comp_linearization_le`). The bound is read in the charts of
 `S` and `N` centred at a point `b`, and reduces to the estimate
 `TauCeti.eventually_norm_comp_cauchyRiemannLinearization_le` for maps of normed spaces.
 
-## Main definitions
-
-* `TauCeti.verticalDeriv`: the vertical derivative along the zero section of a map from the total
-  space of a vector bundle.
-
 ## Main results
 
-* `TauCeti.contMDiff_verticalDeriv`: the vertical derivative sends smooth sections to smooth
-  fields along `f`.
 * `TauCeti.eventually_norm_inCoordinates_comp_linearization_le`: small sections whose graphs have
   invariant tangent planes almost solve the linearized equation in the normal directions.
 
@@ -72,31 +67,7 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
   {N : S → Type*} [TopologicalSpace (TotalSpace F N)] [∀ y, AddCommGroup (N y)]
   [∀ y, Module ℝ (N y)] [∀ y, TopologicalSpace (N y)] [FiberBundle F N] [VectorBundle ℝ F N]
 
-/-- The **vertical derivative** at `y`, along the zero section, of a map `Θ` from the total space of
-a vector bundle `N` to `X`: the restriction of the differential of `Θ` at the zero vector `0_y` to
-the fibre `N y`. If `Θ` is `f` on the zero section, its values are tangent vectors of `X` at
-`f y`. -/
-def verticalDeriv (f : S → X) (Θ : TotalSpace F N → X) (y : S) :
-    N y →L[ℝ] (f *ᵖ (TangentSpace I)) y :=
-  ((mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) I Θ (zeroSection F N y)).comp
-    (((TauCeti.Bundle.zeroSectionTangentEquiv (I := 𝓘(ℝ, ℂ)) (F := F) (V := N) y).symm :
-      TangentSpace 𝓘(ℝ, ℂ) y × N y →L[ℝ] _).comp
-      (ContinuousLinearMap.inr ℝ (TangentSpace 𝓘(ℝ, ℂ) y) (N y))) : N y →L[ℝ] E)
-
-/-- The vertical derivative is the differential on the vertical tangent vectors `(0, v)`. -/
-theorem verticalDeriv_apply (f : S → X) (Θ : TotalSpace F N → X) (y : S) (v : N y) :
-    verticalDeriv (I := I) f Θ y v =
-      (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) I Θ (zeroSection F N y)
-        ((TauCeti.Bundle.zeroSectionTangentEquiv (I := 𝓘(ℝ, ℂ)) y).symm (0, v)) : E) :=
-  (rfl)
-
 variable {f : C^∞⟮𝓘(ℝ, ℂ), S; I, X⟯} {Θ : TotalSpace F N → X}
-
-/-- Vectors of the model space over equal points define equal tangent vectors. -/
-private theorem tangentBundle_mk_congr {p q : X} (h : p = q) (v : E) :
-    (⟨p, v⟩ : TangentBundle I X) = ⟨q, v⟩ := by
-  subst h
-  rfl
 
 variable (I f Θ) in
 /-- The map `Θ` read in the chart of the total space at `0_b` and the chart of `X` at `f b`. -/
@@ -110,6 +81,16 @@ private def patch (b : S) : Set S :=
   {y | y ∈ (chartAt ℂ b).source ∧ y ∈ (trivializationAt F N b).baseSet ∧
     f y ∈ (extChartAt I (f b)).source}
 
+omit [∀ y, Module ℝ (N y)] [VectorBundle ℝ F N] [NormedSpace ℝ F] [∀ y, AddCommGroup (N y)] in
+/-- Over the patch, the pullback of the tangent bundle of `X` is trivialized at `b`. -/
+private theorem mem_baseSet_pullback_tangentSpace [IsManifold I ∞ X] {b y : S}
+    (hy : y ∈ patch I F N f b) :
+    y ∈ (trivializationAt E ((f : S → X) *ᵖ (TangentSpace I)) b).baseSet := by
+  have h := hy.2.2
+  rw [extChartAt_source, ← TangentBundle.trivializationAt_baseSet (I := I)] at h
+  simpa only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_baseSet, mem_preimage] using h
+
 omit [∀ y, Module ℝ (N y)] [VectorBundle ℝ F N] in
 private theorem mem_source_extChartAt_zeroSection {b : S} {p : TotalSpace F N}
     (hp : p.proj ∈ (chartAt ℂ b).source) (hp' : p.proj ∈ (trivializationAt F N b).baseSet) :
@@ -117,18 +98,14 @@ private theorem mem_source_extChartAt_zeroSection {b : S} {p : TotalSpace F N}
   (Bundle.mem_extChartAt_source_iff _ _).2 ⟨hp', by rw [extChartAt_source]; exact hp⟩
 
 omit [∀ y, Module ℝ (N y)] [VectorBundle ℝ F N] in
-private theorem extChartAt_zeroSection_apply {b : S} {p : TotalSpace F N}
-    (hp' : p.proj ∈ (trivializationAt F N b).baseSet) :
-    extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b) p =
-      (chartAt ℂ b p.proj, (trivializationAt F N b p).2) :=
-  Bundle.extChartAt_apply_of_mem_baseSet _ hp'
-
-omit [∀ y, Module ℝ (N y)] [VectorBundle ℝ F N] in
 private theorem totalChartReading_apply {b : S} {p : TotalSpace F N}
     (hp : p.proj ∈ (chartAt ℂ b).source) (hp' : p.proj ∈ (trivializationAt F N b).baseSet) :
     totalChartReading I f Θ b (chartAt ℂ b p.proj, (trivializationAt F N b p).2) =
       extChartAt I (f b) (Θ p) := by
-  rw [totalChartReading, ← extChartAt_zeroSection_apply hp',
+  have h : extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b) p =
+      (chartAt ℂ b p.proj, (trivializationAt F N b p).2) :=
+    Bundle.extChartAt_apply_of_mem_baseSet _ hp'
+  rw [totalChartReading, ← h,
     (extChartAt _ _).left_inv (mem_source_extChartAt_zeroSection hp hp')]
 
 omit [ChartedSpace ℂ S] in
@@ -143,12 +120,6 @@ private theorem totalChartReading_zero {b y : S} (h0 : ∀ y, Θ (zeroSection F 
   have h := totalChartReading_apply (I := I) (f := f) (Θ := Θ) (p := zeroSection F N y)
     hy.1 hy.2.1
   rwa [trivializationAt_zeroSection_snd hy.2.1, h0] at h
-
-private theorem extChartAt_zeroSection_zeroSection {b y : S}
-    (hy : y ∈ (trivializationAt F N b).baseSet) :
-    extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b) (zeroSection F N y) =
-      (chartAt ℂ b y, 0) :=
-  Bundle.extChartAt_zeroSection_of_mem_baseSet b hy
 
 omit [∀ y, Module ℝ (N y)] [VectorBundle ℝ F N] [NormedSpace ℝ F] [∀ y, AddCommGroup (N y)] in
 private theorem isOpen_patch (b : S) : IsOpen (patch I F N f b) :=
@@ -176,7 +147,8 @@ private theorem eventually_mem_source (hΘ : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘
         Θ ((extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b)).symm q) ∈
           (extChartAt I (f b)).source := by
   have hs := mem_source_extChartAt_zeroSection (p := zeroSection F N y) hy.1 hy.2.1
-  have he := extChartAt_zeroSection_zeroSection (F := F) (N := N) hy.2.1
+  have he : extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b) (zeroSection F N y) =
+      (chartAt ℂ b y, 0) := Bundle.extChartAt_zeroSection_of_mem_baseSet b hy.2.1
   have ht := (extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b)).map_source hs
   rw [he] at ht
   have hopen := isOpen_extChartAt_target (I := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b)
@@ -201,19 +173,6 @@ section Smooth
 
 variable [IsManifold 𝓘(ℂ) ∞ S] [IsManifold I ∞ X] [ContMDiffVectorBundle ∞ F N 𝓘(ℝ, ℂ)]
 
-/-- The vertical derivative of a smooth map `Θ` which is `f` on the zero section sends smooth
-sections `s` to smooth fields `y ↦ dΘ (s y)` along `f`. -/
-theorem contMDiff_verticalDeriv (hΘ : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) I ∞ Θ)
-    (h0 : ∀ y, Θ (zeroSection F N y) = f y) {s : Π y, N y}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun y ↦ TotalSpace.mk' F y (s y)) :
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞ fun y ↦
-      TotalSpace.mk' E (E := (f : S → X) *ᵖ (TangentSpace I)) y
-        (verticalDeriv (I := I) f Θ y (s y)) := by
-  refine (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_id, ?_⟩
-  refine ((hΘ.contMDiff_tangentMap (m := ∞) (by simp)).comp
-    (TauCeti.Bundle.contMDiff_zeroSectionTangentEquiv_symm_inr.comp hs)).congr fun y ↦ ?_
-  exact tangentBundle_mk_congr (h0 y).symm _
-
 private theorem contDiffAt_totalChartReading
     (hΘ : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) I ∞ Θ)
     {b : S} {q : ℂ × F}
@@ -234,8 +193,9 @@ private theorem fderiv_totalChartReading_apply
     (h0 : ∀ y, Θ (zeroSection F N y) = f y) {b y : S} (hy : y ∈ patch I F N f b) (v : N y) :
     fderiv ℝ (totalChartReading I f Θ b) (chartAt ℂ b y, 0) (0, (trivializationAt F N b ⟨y, v⟩).2) =
       (trivializationAt E (TangentSpace I) (f b)).continuousLinearMapAt ℝ (f y)
-        (verticalDeriv (I := I) f Θ y v) := by
-  have he := extChartAt_zeroSection_zeroSection (F := F) (N := N) hy.2.1
+        (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y v) := by
+  have he : extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b) (zeroSection F N y) =
+      (chartAt ℂ b y, 0) := Bundle.extChartAt_zeroSection_of_mem_baseSet b hy.2.1
   have hw : writtenInExtChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) I (zeroSection F N b) Θ =
       totalChartReading I f Θ b := by
     ext q
@@ -257,7 +217,7 @@ private theorem fderiv_totalChartReading_apply
   refine Eq.trans ?_ (Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _
     (by simpa only [TangentBundle.trivializationAt_baseSet] using hsrc) _).symm
   exact congrArg (fun p ↦ (trivializationAt E (TangentSpace I) (f b) p).2)
-    (tangentBundle_mk_congr (h0 y) _)
+    (mk_verticalDeriv (h0 y) v).symm
 
 section Operator
 
@@ -275,14 +235,11 @@ private theorem homReading_apply {b y : S} (hy : y ∈ patch I F N f b)
     homReading R b (chartAt ℂ b y)
         ((trivializationAt E (TangentSpace I) (f b)).continuousLinearMapAt ℝ (f y) e) =
       (trivializationAt F N b ⟨y, R y e⟩).2 := by
-  have hy' : y ∈ (trivializationAt E ((f : S → X) *ᵖ (TangentSpace I)) b).baseSet := by
-    change f y ∈ (trivializationAt E (TangentSpace I) (f b)).baseSet
-    simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source] using hy.2.2
+  have hy' := mem_baseSet_pullback_tangentSpace hy
   have h1 : (trivializationAt E (TangentSpace I) (f b)).continuousLinearMapAt ℝ (f y) e =
-      (trivializationAt E ((f : S → X) *ᵖ (TangentSpace I)) b).continuousLinearMapAt ℝ y e := by
-    simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
-      Trivialization.continuousLinearMapAt_pullback]
-    rfl
+      (trivializationAt E ((f : S → X) *ᵖ (TangentSpace I)) b).continuousLinearMapAt ℝ y e :=
+    (DFunLike.congr_fun ((trivializationAt E (TangentSpace I) (f b)).continuousLinearMapAt_pullback
+      (𝕜 := ℝ) f y) e).symm
   rw [homReading, (chartAt ℂ b).left_inv hy.1, h1, ContinuousLinearMap.inCoordinates,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     Trivialization.symmL_continuousLinearMapAt _ hy',
@@ -294,7 +251,7 @@ private theorem reading_comp_verticalDeriv
     (hΘ : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) I ∞ Θ) (h0 : ∀ y, Θ (zeroSection F N y) = f y)
     {b : S} {z : ℂ} (hz : z ∈ (chartAt ℂ b).target ∧ (chartAt ℂ b).symm z ∈ patch I F N f b)
     (s : Π y, N y) :
-    preferredChartReading ℂ F (fun y ↦ R y (verticalDeriv (I := I) f Θ y (s y))) b z =
+    preferredChartReading ℂ F (fun y ↦ R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y (s y))) b z =
       ((homReading R b z).comp ((fderiv ℝ (totalChartReading I f Θ b) (z, 0)).comp
         (ContinuousLinearMap.inr ℝ ℂ F))) (preferredChartReading ℂ F s b z) := by
   obtain ⟨y, hy, rfl⟩ : ∃ y, y ∈ patch I F N f b ∧ chartAt ℂ b y = z :=
@@ -313,15 +270,13 @@ private theorem inCoordinates_comp_linearization [I.Boundaryless]
     (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun y ↦ TotalSpace.mk' F y (s y)) :
     ContinuousLinearMap.inCoordinates ℂ (TangentSpace 𝓘(ℝ, ℂ)) F N b y b y
         ((R y).comp (normalizedManifoldCauchyRiemannLinearization f J
-          (fun y ↦ verticalDeriv (I := I) f Θ y (s y)) y)) =
+          (fun y ↦ verticalDeriv 𝓘(ℝ, ℂ) I f Θ y (s y)) y)) =
       (homReading R b (chartAt ℂ b y)).comp
         (normalizedCauchyRiemannLinearization (ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
           (J.inChart (f b)) (fun z ↦ totalChartReading I f Θ b (z, 0))
           (fun z ↦ fderiv ℝ (totalChartReading I f Θ b) (z, 0)
             (0, preferredChartReading ℂ F s b z)) (chartAt ℂ b y)) := by
-  have hy' : y ∈ (trivializationAt E ((f : S → X) *ᵖ (TangentSpace I)) b).baseSet := by
-    change f y ∈ (trivializationAt E (TangentSpace I) (f b)).baseSet
-    simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source] using hy.2.2
+  have hy' := mem_baseSet_pullback_tangentSpace hy
   have hev := eventually_symm_mem_patch hy
   have h0' := inCoordinates_normalizedManifoldCauchyRiemannLinearization f J
     ((contMDiff_verticalDeriv hΘ h0 hs y).mdifferentiableAt (by simp))
@@ -330,7 +285,7 @@ private theorem inCoordinates_comp_linearization [I.Boundaryless]
     (W := (f : S → X) *ᵖ (TangentSpace I)) (F'' := F) (U := N) (x₀ := b) (y₀ := b) (z₀ := b)
     (R y) _ hy').trans ?_
   have h1 : (Manifold.sectionCoord ℝ (F := E) f
-      (fun y ↦ verticalDeriv (I := I) f Θ y (s y)) (f b) ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm)
+      (fun y ↦ verticalDeriv 𝓘(ℝ, ℂ) I f Θ y (s y)) (f b) ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm)
       =ᶠ[𝓝 (chartAt ℂ b y)] fun z ↦ fderiv ℝ (totalChartReading I f Θ b) (z, 0)
         (0, preferredChartReading ℂ F s b z) := by
     filter_upwards [hev] with z hz
@@ -506,8 +461,11 @@ private theorem extChartAt_symm_reading (s : Π y, N y) {b : S} {z : ℂ}
     (extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b)).symm
         (z, preferredChartReading ℂ F s b z) =
       ⟨(chartAt ℂ b).symm z, s ((chartAt ℂ b).symm z)⟩ := by
-  have hp := extChartAt_zeroSection_apply
-    (p := (⟨(chartAt ℂ b).symm z, s ((chartAt ℂ b).symm z)⟩ : TotalSpace F N)) hz.2.2.1
+  have hp : extChartAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (zeroSection F N b)
+        (⟨(chartAt ℂ b).symm z, s ((chartAt ℂ b).symm z)⟩ : TotalSpace F N) =
+      (chartAt ℂ b ((chartAt ℂ b).symm z), (trivializationAt F N b
+        ⟨(chartAt ℂ b).symm z, s ((chartAt ℂ b).symm z)⟩).2) :=
+    Bundle.extChartAt_apply_of_mem_baseSet _ hz.2.2.1
   rw [(chartAt ℂ b).right_inv hz.1] at hp
   rw [preferredChartReading_apply, ← hp, (extChartAt _ _).left_inv
     (mem_source_extChartAt_zeroSection hz.2.1 hz.2.2.1)]
@@ -604,7 +562,7 @@ private theorem eventually_norm_homReading_comp_le [I.Boundaryless] {b y₀ : S}
 include hΘ h0 in
 /-- The readings at `b` of the maps `v ↦ R y (dΘ v)` are injective where these maps are. -/
 private theorem injective_homReading_comp_fderiv {b y : S} (hy : y ∈ patch I F N f b)
-    (hRinj : Function.Injective fun v ↦ R y (verticalDeriv (I := I) f Θ y v)) :
+    (hRinj : Function.Injective fun v ↦ R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y v)) :
     Function.Injective ((homReading (F := F) R b (chartAt ℂ b y)).comp
       ((fderiv ℝ (totalChartReading I f Θ b) (chartAt ℂ b y, 0)).comp
         (ContinuousLinearMap.inr ℝ ℂ F))) := by
@@ -613,13 +571,13 @@ private theorem injective_homReading_comp_fderiv {b y : S} (hy : y ∈ patch I F
   have huv : (trivializationAt F N b ⟨y, v⟩).2 = u := by
     rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hy.2.1,
       Trivialization.continuousLinearMapAt_symmL _ hy.2.1]
-  have h1 : (trivializationAt F N b ⟨y, R y (verticalDeriv (I := I) f Θ y v)⟩).2 = 0 := by
-    rw [← hu, ← homReading_apply hy, ← fderiv_totalChartReading_apply hΘ h0 hy, huv]
-    rfl
-  have h2 : R y (verticalDeriv (I := I) f Θ y v) = 0 := by
+  have h1 : (trivializationAt F N b ⟨y, R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y v)⟩).2 = 0 := by
+    rw [← hu, ← homReading_apply hy, ← fderiv_totalChartReading_apply hΘ h0 hy, huv,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+  have h2 : R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y v) = 0 := by
     rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hy.2.1] at h1
     rw [← Trivialization.symmL_continuousLinearMapAt (R := ℝ) _ hy.2.1
-      (R y (verticalDeriv (I := I) f Θ y v)), h1, map_zero]
+      (R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y v)), h1, map_zero]
   have h3 : v = 0 := hRinj (by simp only [h2, map_zero])
   rw [← huv, h3]
   exact trivializationAt_zeroSection_snd hy.2.1
@@ -644,9 +602,7 @@ private theorem contDiffAt_homReading
     (((chartAt ℂ b).isOpen_inter_preimage_symm e.open_baseSet).mem_nhds
       ⟨(chartAt ℂ b).map_source hy.1, ?_⟩)
   rw [mem_preimage, (chartAt ℂ b).left_inv hy.1]
-  refine ⟨?_, hy.2.1⟩
-  change f y ∈ (trivializationAt E (TangentSpace I) (f b)).baseSet
-  simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source] using hy.2.2
+  exact ⟨mem_baseSet_pullback_tangentSpace hy, hy.2.1⟩
 
 variable [FiniteDimensional ℝ F]
 
@@ -666,7 +622,7 @@ theorem eventually_norm_inCoordinates_comp_linearization_le [I.Boundaryless]
         y (R y)) {b y₀ : S} (hb : y₀ ∈ (chartAt ℂ b).source)
     (hbN : y₀ ∈ (trivializationAt F N b).baseSet) (hfb : f y₀ ∈ (extChartAt I (f b)).source)
     (hfinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) I f y₀))
-    (hRinj : Function.Injective fun v ↦ R y₀ (verticalDeriv (I := I) f Θ y₀ v))
+    (hRinj : Function.Injective fun v ↦ R y₀ (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y₀ v))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ q : ℂ × F × (ℂ →L[ℝ] F) in 𝓝 (chartAt ℂ b y₀, 0, 0), ∀ s : Π y, N y,
       ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (s y)) →
@@ -678,11 +634,11 @@ theorem eventually_norm_inCoordinates_comp_linearization_le [I.Boundaryless]
       ‖ContinuousLinearMap.inCoordinates ℂ (TangentSpace 𝓘(ℝ, ℂ)) F N b ((chartAt ℂ b).symm q.1)
           b ((chartAt ℂ b).symm q.1)
           ((R ((chartAt ℂ b).symm q.1)).comp (normalizedManifoldCauchyRiemannLinearization f J
-            (fun y ↦ verticalDeriv (I := I) f Θ y (s y)) ((chartAt ℂ b).symm q.1)))‖ ≤
+            (fun y ↦ verticalDeriv 𝓘(ℝ, ℂ) I f Θ y (s y)) ((chartAt ℂ b).symm q.1)))‖ ≤
         ε * (‖preferredChartReading ℂ F
-              (fun y ↦ R y (verticalDeriv (I := I) f Θ y (s y))) b q.1‖ +
+              (fun y ↦ R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y (s y))) b q.1‖ +
           ‖fderiv ℝ (preferredChartReading ℂ F
-              (fun y ↦ R y (verticalDeriv (I := I) f Θ y (s y))) b) q.1‖) := by
+              (fun y ↦ R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y (s y))) b) q.1‖) := by
   have hy₀ : y₀ ∈ patch I F N f b := ⟨hb, hbN, hfb⟩
   set z₀ := chartAt ℂ b y₀
   have hR' := contDiffAt_homReading hR hy₀
@@ -696,13 +652,13 @@ theorem eventually_norm_inCoordinates_comp_linearization_le [I.Boundaryless]
     have h2 : ContDiffAt ℝ 1 (fun z ↦ fderiv ℝ (totalChartReading I f Θ b) (z, 0)) z₀ :=
       ContDiffAt.comp (f := fun z : ℂ ↦ (z, (0 : F))) z₀ h1 (contDiffAt_id.prodMk contDiffAt_const)
     exact (hR'.of_le (by simp)).clm_comp (h2.clm_comp contDiffAt_const)
-  obtain ⟨C, hC, hCA⟩ := exists_pos_eventually_norm_add_norm_fderiv_le hA
+  obtain ⟨C, hC, hCA⟩ := hA.exists_pos_eventually_norm_add_norm_fderiv_le
     (injective_homReading_comp_fderiv hΘ h0 hy₀ hRinj)
   have hfst := continuous_fst.tendsto (z₀, (0 : F), (0 : ℂ →L[ℝ] F))
   filter_upwards [eventually_norm_homReading_comp_le hf hΘ h0 hRf hy₀ hR' hfinj (div_pos hε hC),
     hfst.eventually hCA, hfst.eventually (eventually_symm_mem_patch hy₀)]
     with q hq hqA hqp s hs hs0 hs1 hinv
-  have hev : preferredChartReading ℂ F (fun y ↦ R y (verticalDeriv (I := I) f Θ y (s y))) b
+  have hev : preferredChartReading ℂ F (fun y ↦ R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y (s y))) b
       =ᶠ[𝓝 q.1] fun z ↦ A z (preferredChartReading ℂ F s b z) := by
     have h := eventually_symm_mem_patch hqp.2
     rw [(chartAt ℂ b).right_inv hqp.1] at h
