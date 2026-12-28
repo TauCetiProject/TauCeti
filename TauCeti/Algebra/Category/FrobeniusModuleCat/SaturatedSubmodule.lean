@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.CategoryTheory.Exact.KernelCokernelPair
-import Mathlib.Algebra.FiveLemma
+import Mathlib.CategoryTheory.Abelian.Opposite
+import TauCeti.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.RingTheory.Flat.LocallyFree
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Basic
@@ -22,7 +23,7 @@ it is bijective if `M ⧸ N` is finite flat and its rank function is invariant u
 which is short exact both before and after forgetting the Frobenius.
 
 The linearization of `M ⧸ N` is surjective, because that of `M` is. It is a map between finite flat
-modules of the same rank, so it is bijective. The statement for `N` follows from the five lemma:
+modules of the same rank, so it is bijective. The four lemma in the opposite category applies:
 extension of scalars along `σ` preserves the short exact sequence `0 → N → M → M ⧸ N → 0`, because
 `M ⧸ N` is flat.
 
@@ -50,7 +51,7 @@ on `N`.
   `stableSubLift` factors morphisms with image in `N` through this inclusion.
   Even surjectivity on `N` suffices for `isIso_linearization_quotient_of_epi`, which gives
   invertibility on the quotient without flatness.
-* With both linearizations invertible, `stableShortComplex` is short exact in the Frobenius category
+* Given invertibility on `N`, `stableShortComplex` is short exact in the Frobenius category
   (`shortExact_stableShortComplex`) and on underlying modules
   (`shortExact_stableShortComplex_map_forget`). Under the same hypotheses,
   `isKernelCokernelPair_stableShortComplex` gives both universal properties.
@@ -103,7 +104,6 @@ is invariant under `σ`, then its linearization is an isomorphism. -/
 theorem isIso_linearization_quotient :
     IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
       (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN)) := by
-  have : Epi (ModuleCat.ofHom N.mkQ) := (ModuleCat.epi_iff_surjective _).2 N.mkQ_surjective
   have := epi_of_epi_fac (M.extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm hN)
   refine (ConcreteCategory.isIso_iff_bijective _).2 ?_
   refine Module.bijective_of_surjective_of_rankAtStalk_eq
@@ -112,31 +112,31 @@ theorem isIso_linearization_quotient :
 
 end
 
+private noncomputable def quotientShortComplexLinearization :
+    N.quotientShortComplex.map (ModuleCat.extendScalars σ) ⟶ N.quotientShortComplex :=
+  ShortComplex.homMk
+    ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S N) (.of S N)).symm
+      (M.frobenius.restrict hN))
+    M.linearization.hom
+    ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
+      (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN))
+    (M.extendScalars_map_subtype_comp_linearization_hom hN).symm
+    (M.extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm hN).symm
+
 /-- If the linearization on a stable submodule is surjective, the quotient linearization
-is invertible. Extension of scalars preserves the right exact quotient sequence. -/
+is invertible by the four lemma applied to the quotient sequence. -/
 theorem isIso_linearization_quotient_of_epi
     [Epi ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S N) (.of S N)).symm
       (M.frobenius.restrict hN))] :
     IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
       (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN)) := by
-  have hσX := N.shortExact_quotientShortComplex.exact.map_of_epi_of_preservesCokernel
-    (ModuleCat.extendScalars σ) N.shortExact_quotientShortComplex.epi_g inferInstance
-  have : Epi (ModuleCat.ofHom N.mkQ) := (ModuleCat.epi_iff_surjective _).2 N.mkQ_surjective
-  refine (ConcreteCategory.isIso_iff_bijective _).2 ?_
-  exact LinearMap.bijective_of_surjective_of_bijective_of_right_exact
-    ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype)).hom
-    ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.mkQ)).hom N.subtype N.mkQ
-    _ M.linearization.hom.hom _
-    (congrArg ModuleCat.Hom.hom (M.extendScalars_map_subtype_comp_linearization_hom hN)).symm
-    (congrArg ModuleCat.Hom.hom
-      (M.extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm hN)).symm
-    ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hσX)
-    (LinearMap.exact_subtype_mkQ N)
-    ((ModuleCat.epi_iff_surjective ((ModuleCat.extendScalarsHomEquivSemilinearMap σ
-      (.of S N) (.of S N)).symm (M.frobenius.restrict hN))).1 inferInstance)
-    ((ConcreteCategory.isIso_iff_bijective M.linearization.hom).1 inferInstance)
-    ((ModuleCat.epi_iff_surjective ((ModuleCat.extendScalars σ).map
-      (ModuleCat.ofHom N.mkQ))).1 inferInstance) N.mkQ_surjective
+  refine @ShortComplex.isIso_τ₃_of_epi_of_isIso _ _ _ _ _
+    (M.quotientShortComplexLinearization hN) N.shortExact_quotientShortComplex.exact
+    ?_ N.shortExact_quotientShortComplex.epi_g ?_ ?_
+  · exact (ModuleCat.extendScalars σ).map_epi (ModuleCat.ofHom N.mkQ)
+  · exact inferInstanceAs (Epi ((ModuleCat.extendScalarsHomEquivSemilinearMap σ
+      (.of S N) (.of S N)).symm (M.frobenius.restrict hN)))
+  · exact inferInstanceAs (IsIso M.linearization.hom)
 
 section
 
@@ -172,7 +172,7 @@ theorem stableQuotientπ_hom_f :
 instance : Epi (M.stableQuotientπ hN) := by
   apply (forget σ).epi_of_epi_map
   rw [forget_map, stableQuotientπ_hom_f]
-  exact (ModuleCat.epi_iff_surjective _).2 N.mkQ_surjective
+  exact ModuleCat.epi_as_hom''_mkQ N
 
 section
 
@@ -196,7 +196,7 @@ theorem stableQuotientπ_stableQuotientDesc :
     M.stableQuotientπ hN ≫ M.stableQuotientDesc hN f hf = f := by
   apply hom_ext
   rw [comp_hom_f, stableQuotientπ_hom_f, stableQuotientDesc_hom_f]
-  exact ModuleCat.hom_ext (LinearMap.ext fun x ↦ N.liftQ_apply f.hom.f.hom (h := hf) x)
+  exact ModuleCat.hom_ext (N.liftQ_mkQ f.hom.f.hom hf)
 
 end
 
@@ -207,24 +207,19 @@ then the linearization of the submodule is an isomorphism. -/
 theorem isIso_linearization_submodule :
     IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S N) (.of S N)).symm
       (M.frobenius.restrict hN)) := by
-  have hQ := (ConcreteCategory.isIso_iff_bijective _).1
-    (inferInstance : IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ
-      (.of S (M.carrier ⧸ N)) (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN)))
   have : Module.Flat S N.quotientShortComplex.X₃ :=
     inferInstanceAs (Module.Flat S (M.carrier ⧸ N))
   have hσX := N.shortExact_quotientShortComplex.map_extendScalars σ
-  refine (ConcreteCategory.isIso_iff_bijective _).2 ?_
-  exact LinearMap.bijective_of_bijective_of_injective_of_left_exact
-    ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype)).hom
-    ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.mkQ)).hom N.subtype N.mkQ
-    _ M.linearization.hom.hom _
-    (congrArg ModuleCat.Hom.hom (M.extendScalars_map_subtype_comp_linearization_hom hN)).symm
-    (congrArg ModuleCat.Hom.hom
-      (M.extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm hN)).symm
-    ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hσX.exact)
-    (LinearMap.exact_subtype_mkQ N)
-    ((ConcreteCategory.isIso_iff_bijective M.linearization.hom).1 inferInstance)
-    hQ.1 hσX.moduleCat_injective_f N.subtype_injective
+  have := hσX.mono_f
+  have := N.shortExact_quotientShortComplex.mono_f
+  refine @isIso_of_op _ _ _ _ _ ?_
+  refine @ShortComplex.isIso_τ₃_of_epi_of_isIso _ _ _ _ _
+    (ShortComplex.opMap (M.quotientShortComplexLinearization hN)) hσX.exact.op ?_ ?_ ?_ ?_
+  · exact inferInstanceAs (Epi N.quotientShortComplex.f.op)
+  · exact inferInstanceAs (Epi (N.quotientShortComplex.map (ModuleCat.extendScalars σ)).f.op)
+  · exact inferInstanceAs (Epi ((ModuleCat.extendScalarsHomEquivSemilinearMap σ
+      (.of S (M.carrier ⧸ N)) (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN)).op)
+  · exact isIso_op M.linearization.hom
 
 end
 
@@ -255,7 +250,7 @@ theorem stableSubι_hom_f : (M.stableSubι hN).hom.f = ModuleCat.ofHom N.subtype
 instance : Mono (M.stableSubι hN) := by
   apply (forget σ).mono_of_mono_map
   rw [forget_map, stableSubι_hom_f]
-  exact (ModuleCat.mono_iff_injective _).2 N.subtype_injective
+  exact ModuleCat.mono_as_hom'_subtype N
 
 section
 
@@ -281,8 +276,9 @@ theorem stableSubLift_stableSubι :
 
 end
 
-variable [IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
-  (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN))]
+section
+
+attribute [local instance] isIso_linearization_quotient_of_epi
 
 @[reassoc (attr := simp)]
 theorem stableSubι_comp_stableQuotientπ :
@@ -292,7 +288,7 @@ theorem stableSubι_comp_stableQuotientπ :
   exact N.quotientShortComplex.zero
 
 /-- The short complex `N → M → M ⧸ N` of linearized Frobenius modules, for a stable
-submodule `N`. -/
+submodule `N` with invertible restricted linearization. -/
 @[expose, simps]
 noncomputable def stableShortComplex : ShortComplex (FrobeniusModuleCat σ) where
   f := M.stableSubι hN
@@ -311,16 +307,18 @@ theorem shortExact_stableShortComplex_map_forget :
   · exact (Category.id_comp _).trans
       ((M.stableQuotientπ_hom_f hN).trans (Category.comp_id _).symm)
 
-/-- For a stable submodule with both end linearizations invertible,
+/-- For a stable submodule with invertible restricted linearization,
 the inclusion and projection form a short exact sequence of linearized Frobenius modules. -/
 theorem shortExact_stableShortComplex :
     (M.stableShortComplex hN).ShortExact :=
   .of_map (forget σ) (M.shortExact_stableShortComplex_map_forget hN)
 
-/-- When both end linearizations are invertible, the inclusion is the kernel of the
+/-- When the restricted linearization is invertible, the inclusion is the kernel of the
 projection and the projection is the cokernel of the inclusion. -/
 theorem isKernelCokernelPair_stableShortComplex :
     IsKernelCokernelPair (M.stableShortComplex hN) :=
   .of_map (forget σ) (.of_shortExact (M.shortExact_stableShortComplex_map_forget hN))
+
+end
 
 end TauCeti.FrobeniusModuleCat
