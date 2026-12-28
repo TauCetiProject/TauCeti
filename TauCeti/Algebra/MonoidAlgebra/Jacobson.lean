@@ -13,15 +13,15 @@ import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.PGroupInvariants
 import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.Jacobson.Finite
 
 /-!
 # The Jacobson radical of a monoid algebra under coefficient and group maps
 
 For a finite monoid `G`, the monoid algebra `O[G]` is a finite `O`-module, so the extension of an
 ideal in the Jacobson radical of `O` lies in the Jacobson radical of `O[G]`
-(`TauCeti.Ring.map_algebraMap_le_jacobson`).
+(`Ideal.map_le_ringJacobson_of_isIntegral`).
 
 On the group side, let `f : G →* H` be a group homomorphism whose kernel `N` is a finite `p`-group,
 and let `k` be a field of characteristic `p`. Then the kernel of the induced map `k[G] → k[H]` lies
@@ -65,7 +65,7 @@ theorem ker_mapRingHom_le_jacobson {φ : O →+* k} (hφ : RingHom.ker φ ≤ Ri
     RingHom.ker (MonoidAlgebra.mapRingHom G φ) ≤ Ring.jacobson (MonoidAlgebra O G) := by
   intro x hx
   rw [RingHom.mem_ker, mapRingHom_eq_zero_iff, ← Ideal.mem_map_algebraMap_iff] at hx
-  exact Ring.map_algebraMap_le_jacobson hφ hx
+  exact Ideal.map_le_ringJacobson_of_isIntegral hφ hx
 
 end Coefficients
 

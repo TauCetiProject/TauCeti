@@ -129,8 +129,8 @@ continuous cohomology induced by the compatible pair of the inclusion `U ↪ G` 
 `Coind_U^G A → A`, evaluation at `1`, that is, the map `shapiroCochainMap` induces on homology.
 It is defined for any topological group `G` and any subgroup `U`; Shapiro's lemma is the
 statement that it is bijective, proved here in degree `0` in this generality
-(`bijective_shapiroMap_zero`) and in degrees at most `2` for a closed subgroup of a profinite
-group (`bijective_shapiroMap_of_le_two`). -/
+(`bijective_shapiroMap_zero`) and in degrees `1` and `2` for a closed subgroup of a profinite
+group (`bijective_shapiroMap_one`, `bijective_shapiroMap_two`). -/
 noncomputable def shapiroMap (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ G (DiscreteCoind G U A)) ⟶
       continuousCohomology n (ofDiscreteModule ℤ U A) :=
@@ -286,16 +286,6 @@ theorem bijective_shapiroMap_two (hU : IsClosed (U : Set G)) :
     funext (explicitH2AddEquivContinuousCohomology_shapiroMap U A)]
   exact (explicitH2AddEquivContinuousCohomology U A).bijective.comp
     (bijective_explicitShapiroMap2 G U A hU)
-
-/-- **Shapiro's lemma in degrees at most two on the canonical carrier**, in one statement: for a
-closed subgroup `U` of a profinite group `G` and `n ≤ 2`, the canonical Shapiro map
-`Hⁿ(G, Coind_U^G A) ⟶ Hⁿ(U, A)` is bijective. -/
-theorem bijective_shapiroMap_of_le_two (hU : IsClosed (U : Set G)) {n : ℕ} (hn : n ≤ 2) :
-    Function.Bijective (shapiroMap U A n) := by
-  match n, hn with
-  | 0, _ => exact bijective_shapiroMap_zero U A
-  | 1, _ => exact bijective_shapiroMap_one U A hU
-  | 2, _ => exact bijective_shapiroMap_two U A hU
 
 end CanonicalMap
 
