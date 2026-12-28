@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -31,8 +31,8 @@ checked and used.
   compact set, multiplied by a continuous weight in `z`, is uniformly `C¹` on smaller balls.
 * `TauCeti.IsUniformlyC1On.comp_right`: precomposition with a compactly supported `C¹` map `κ` into
   `s` gives a family uniformly `C¹` on the whole fibre. With the cutoffs `κ` of
-  `TauCeti.exists_contDiff_hasCompactSupport_eventuallyEq_id_mem_ball`, which are the identity near
-  the origin, this extends the germ at `y = 0` of a family given on a ball.
+  `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`, which are the identity near the
+  origin, this extends the germ at `y = 0` of a family given on a ball.
 -/
 
 public section
@@ -156,17 +156,6 @@ theorem smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
   exact (hw'.smul ((hH.continuousOn_fderiv_of_isOpen hopen le_rfl).clm_comp
     continuousOn_const)).congr fun q hq ↦ ((hd q.1 hq.1 q.2 hq.2).const_smul (w q.1)).fderiv
 
-/-- The choice of tolerances in `IsUniformlyC1On.comp_right`. -/
-private theorem div_mul_add_mul_div_lt {ε a b : ℝ} (hε : 0 < ε) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    ε / (2 * (a + 1)) * a + b * (ε / (2 * (b + 1))) < ε := by
-  have k₁ : ε / (2 * (a + 1)) * a < ε / 2 := by
-    rw [div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) two_pos]
-    nlinarith
-  have k₂ : b * (ε / (2 * (b + 1))) < ε / 2 := by
-    rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) two_pos]
-    nlinarith
-  linarith
-
 /-- **Extension by a cutoff in the fibre.** If `H` is uniformly `C¹` on `s` and `κ` is a compactly
 supported `C¹` map with values in `s`, then `(z, y) ↦ H z (κ y)` is uniformly `C¹` on the whole
 fibre. -/
@@ -197,8 +186,9 @@ theorem comp_right (h : IsUniformlyC1On U s H) {κ : V → V} (hκ : ContDiff �
       (mul_le_mul (hK z hz _ (hκs y)) (hC' y) (norm_nonneg _) K.coe_nonneg)
   -- The derivative of `H z ∘ κ` varies by the variation of each factor times a bound on the other.
   · obtain ⟨δ₁, hδ₁, h₁⟩ := Metric.uniformEquicontinuousOn_iff.1 h.uniformEquicontinuousOn_fderiv
-      (ε / (2 * (C.toNNReal + 1))) (by positivity)
-    obtain ⟨δ₂, hδ₂, h₂⟩ := uniformContinuous_iff.1 hκ'u (ε / (2 * (K + 1))) (by positivity)
+      (ε / (2 * (C.toNNReal + K + 1))) (by positivity)
+    obtain ⟨δ₂, hδ₂, h₂⟩ := uniformContinuous_iff.1 hκ'u (ε / (2 * (C.toNNReal + K + 1)))
+      (by positivity)
     refine ⟨min (δ₁ / (C.toNNReal + 1)) δ₂, by positivity, fun y _ y' _ hyy' z ↦ ?_⟩
     have hκy : dist (κ y) (κ y') < δ₁ := by
       calc dist (κ y) (κ y') ≤ C.toNNReal * dist y y' := hκL.dist_le_mul y y'
@@ -215,11 +205,13 @@ theorem comp_right (h : IsUniformlyC1On U s H) {κ : V → V} (hκ : ContDiff �
     rw [hid]
     calc _ ≤ _ := norm_add_le_of_le (ContinuousLinearMap.opNorm_comp_le _ _)
           (ContinuousLinearMap.opNorm_comp_le _ _)
-      _ ≤ ε / (2 * (C.toNNReal + 1)) * C.toNNReal + K * (ε / (2 * (K + 1))) := by
+      _ ≤ ε / (2 * (C.toNNReal + K + 1)) * C.toNNReal +
+          K * (ε / (2 * (C.toNNReal + K + 1))) := by
           gcongr
           · exact hC' y
           · exact hK z z.property _ (hκs y')
-      _ < ε := div_mul_add_mul_div_lt hε C.toNNReal.coe_nonneg K.coe_nonneg
+      _ ≤ ε / 2 := div_mul_add_mul_div_le_half hε.le (by positivity) (by linarith)
+      _ < ε := half_lt_self hε
 
 end IsUniformlyC1On
 

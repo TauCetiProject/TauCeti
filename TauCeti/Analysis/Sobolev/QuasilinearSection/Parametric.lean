@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Sobolev.QuasilinearSection
-import TauCeti.Analysis.Calculus.BumpFunction.TruncatedIdentity
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
-import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.LevelSet.Parametric
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
 # Local parametric transversality for quasilinear first-order equations
@@ -38,7 +40,7 @@ coefficients themselves.
 (`TauCeti.IsUniformlyC1On.comp_right`) makes them defined and uniformly `C¹` for all values, without
 changing them near `ξ = 0`. The sections of `TauCeti.Analysis.Sobolev.QuasilinearSection` are then
 strictly differentiable, and the local form of the Sard-Smale theorem
-(`TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl`) applies. For index at
+(`TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_add_sum_smul`) applies. For index at
 most `0` it needs no more than `C¹` regularity.
 
 ## References
@@ -78,26 +80,23 @@ private theorem IsUniformlyC1On.exists_forall_eq_of_mem_ball {U : Set X} {r δ :
   classical
   have hc := h.comp_right hκ hκc hκr
   obtain ⟨K, hK⟩ := hc.exists_norm_fderiv_le
-  refine ⟨fun z y ↦ if z ∈ U then H z (κ y) else 0,
-    fun z y ↦ if z ∈ U then fderiv ℝ (fun y ↦ H z (κ y)) y else 0, fun z hz y hy ↦ ?_,
+  refine ⟨U.indicator fun z y ↦ H z (κ y), U.indicator fun z ↦ fderiv ℝ (fun y ↦ H z (κ y)),
+    fun z hz y hy ↦ ?_,
     hc.continuousOn.congr fun q hq ↦ by simp [uncurry, hq.1],
     hc.continuousOn_fderiv.congr fun q hq ↦ by simp [uncurry, hq.1], fun z y ↦ ?_,
-    ⟨K, fun z y ↦ ?_⟩, fun W hW ↦ ?_, fun C hC hHC z y ↦ ?_⟩
+    ⟨K, fun z y ↦ ?_⟩,
+    ((uniformEquicontinuousOn_univ _).1 hc.uniformEquicontinuousOn_fderiv).indicator,
+    fun C hC hHC z y ↦ ?_⟩
   · have hev : (fun y ↦ H z (κ y)) =ᶠ[𝓝 y] H z := by
       filter_upwards [isOpen_ball.mem_nhds hy] with y' hy'
       rw [hκδ y' hy']
     simp [hz, hκδ y hy, hev.fderiv_eq]
   · by_cases hz : z ∈ U
     · simpa [hz] using (hc.differentiableAt z hz y (mem_univ y)).hasFDerivAt
-    · simpa [hz] using hasFDerivAt_const (0 : Y) y
+    · simpa [hz] using hasFDerivAt_zero (𝕜 := ℝ) (F := Y) y
   · by_cases hz : z ∈ U
     · simpa [hz] using hK z hz y (mem_univ y)
     · simp [hz]
-  · filter_upwards [(uniformEquicontinuousOn_univ _).1 hc.uniformEquicontinuousOn_fderiv W hW]
-      with q hq z
-    by_cases hz : z ∈ U
-    · simpa [hz] using hq ⟨z, hz⟩
-    · simpa [hz] using refl_mem_uniformity hW
   · by_cases hz : z ∈ U
     · simpa [hz] using hHC z hz _ (hκr y)
     · simpa [hz] using hC
@@ -150,40 +149,33 @@ private theorem exists_section (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V
       (hA₁ z hzU _ hxz).2, (hG₁ z hzU _ hxz).2]
     abel
 
-/-- Local parametric transversality for the family `S + ∑ cᵢ Nᵢ` of maps between Banach spaces near
-a zero of `S` at which `S` is Fredholm of index at most `0` and the vectors `Nᵢ 0` span the
-cokernel. -/
-private theorem exists_mem_nhds_isNowhereDense_forall_surjective_add_sum_smul {B Y ι : Type*}
-    [NormedAddCommGroup B] [NormedSpace ℝ B] [CompleteSpace B] [NormedAddCommGroup Y]
-    [NormedSpace ℝ Y] [CompleteSpace Y] [Fintype ι] {S : B → Y} {S' : B → B →L[ℝ] Y}
-    {N : ι → B → Y} {N' : ι → B → B →L[ℝ] Y} (hS : ∀ x, HasStrictFDerivAt S (S' x) x)
-    (hN : ∀ i x, HasStrictFDerivAt (N i) (N' i x) x) (hS0 : S 0 = 0) (hDF : (S' 0).IsFredholm)
-    (hind : (S' 0).index ≤ 0)
-    (hspan : (S' 0).range ⊔ Submodule.span ℝ (range fun i ↦ N i 0) = ⊤) :
-    ∃ U' ∈ 𝓝 (0 : B × (ι → ℝ)), ∃ Z : Set (ι → ℝ), IsNowhereDense Z ∧ ∀ x c, (x, c) ∈ U' →
-      S x + ∑ i, c i • N i x = 0 → c ∉ Z → Surjective (S' x + ∑ i, c i • N' i x) := by
-  have hf (x : B) (c : ι → ℝ) := (hS x).add_sum_smul_snd c (hN · x)
-  obtain ⟨U', hU', Z, hZ, hreg⟩ :=
-    exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl
-      (f := fun q : B × (ι → ℝ) ↦ S q.1 + ∑ i, q.2 i • N i q.1) (c := 0) (n := 1) (D := S' 0)
-      (z := 0) (T := (Fintype.linearCombination ℝ fun i ↦ N i 0).toContinuousLinearMap)
-      (by simp [hS0]) (((contDiff_one_of_forall_hasStrictFDerivAt hS).add_sum_smul_snd
-        fun i ↦ contDiff_one_of_forall_hasStrictFDerivAt (hN i)).contDiffAt)
-      (by simpa using! (hf 0 0).hasFDerivAt) hDF
-      (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination])
-      (by rw [Int.toNat_eq_zero.2 hind]; exact one_pos)
-  refine ⟨U', hU', Z, hZ, fun x c hxc h0 hc ↦ ?_⟩
-  have h := hreg x c hxc h0 hc
-  rwa [(hf x c).hasFDerivAt.fderiv, ContinuousLinearMap.coprod_comp_inl] at h
+/-- The superposition section of a variation `g` given on a ball in the fibre: a strictly
+differentiable map `N` with `N 0 = d`, the class of `g(z, 0)`, which on the `x` with values in the
+ball `B(0, δ)` where the cutoff is the identity is `g(z, ξ)`, with derivative `h ↦ ∂_y g(z, ξ) h`.
 
-omit [Fact (1 ≤ p)] in
-/-- The class of a finite linear combination in `Lᵖ`, computed almost everywhere. -/
-private theorem coeFn_add_sum_smul {ι : Type*} [Fintype ι] (s : Lp V p μ) (c : ι → ℝ)
-    (w : ι → Lp V p μ) : ⇑(s + ∑ i, c i • w i) =ᵐ[μ] fun z ↦ s z + ∑ i, c i • w i z := by
-  filter_upwards [Lp.coeFn_add s (∑ i, c i • w i), Lp.coeFn_finsetSum Finset.univ fun i ↦ c i • w i,
-    ae_all_iff.2 fun i ↦ Lp.coeFn_smul (c i) (w i)] with z h₁ h₂ h₃
-  rw [h₁, Pi.add_apply, h₂, Finset.sum_apply]
-  exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ h₃ i)
+It is a difference of two sections of the form in `exists_section`, which cancels `ξ_s`. -/
+private theorem exists_variation (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) {g : ℝ × ℝ → V → V} (hg : IsUniformlyC1On U (ball 0 r) g)
+    {d : Lp V p μ} (hd : d =ᵐ[μ] fun z ↦ g z 0) {κ : V → V} {δ : ℝ} (hκ : ContDiff ℝ 1 κ)
+    (hκc : HasCompactSupport κ) (hκr : ∀ y, κ y ∈ ball 0 r) (hκδ : ∀ y ∈ ball 0 δ, κ y = y)
+    (hδ : 0 < δ) :
+    ∃ (N : X → Lp V p μ) (N' : X → X →L[ℝ] Lp V p μ), (∀ x, HasStrictFDerivAt N (N' x) x) ∧
+      N 0 = d ∧ ∀ x, (∀ z, ‖e x z‖ < δ) → (N x =ᵐ[μ] fun z ↦ g z (e x z)) ∧
+        ∀ h, N' x h =ᵐ[μ] fun z ↦ fderiv ℝ (g z) (e x z) (e h z) := by
+  have h0 := IsUniformlyC1On.const (V := V) U (ball 0 r) (0 : V →L[ℝ] V)
+  obtain ⟨S₀, S₀', hS₀, hS₀0, hS₀x⟩ := exists_section he hU h0 (C := 0) (by simp)
+    (IsUniformlyC1On.const U (ball 0 r) (0 : V)) hκ hκc hκr hκδ hδ
+  obtain ⟨T, T', hT, hT0, hTx⟩ := exists_section he hU h0 (C := 0) (by simp) hg hκ hκc hκr hκδ hδ
+  refine ⟨fun x ↦ T x - S₀ x + d, fun x ↦ T' x - S₀' x, fun x ↦ ((hT x).sub (hS₀ x)).add_const _,
+    by simp [hT0, hS₀0], fun x hx ↦ ⟨?_, fun h ↦ ?_⟩⟩
+  · filter_upwards [(hTx x hx).1, (hS₀x x hx).1, Lp.coeFn_sub (T x) (S₀ x),
+      Lp.coeFn_add (T x - S₀ x) d, hd] with z h₁ h₂ h₃ h₄ h₅
+    rw [h₄, Pi.add_apply, h₃, Pi.sub_apply, h₁, h₂, h₅]
+    simp
+  · filter_upwards [(hTx x hx).2 h, (hS₀x x hx).2 h, Lp.coeFn_sub (T' x h) (S₀' x h)]
+      with z h₁ h₂ h₃
+    rw [sub_apply, h₃, Pi.sub_apply, h₁, h₂]
+    simp
 
 /-- **Local parametric transversality for quasilinear first-order equations.** Let the coefficients
 `A`, `G` and the variations `gᵢ` be uniformly `C¹` on the ball `B(0, r)` for `z ∈ U`, with
@@ -217,54 +209,47 @@ theorem exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq [Finite
             fderiv ℝ (G z) (e x z) (e h z) + ∑ i, c i • fderiv ℝ (g i z) (e x z) (e h z) =
               φ z) := by
   -- Cut the coefficients off in the fibre, keeping them on a small ball `ball 0 δ`.
-  obtain ⟨κ, hκ, hκc, hκr, hκ1⟩ := exists_contDiff_hasCompactSupport_eventuallyEq_id_mem_ball V hr
+  obtain ⟨κ, hκ, hκ1, hκr, hκs⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := V) hr
+  have hκc : HasCompactSupport κ := (isCompact_closedBall 0 r).of_isClosed_subset
+    (isClosed_tsupport κ) hκs
   obtain ⟨δ, hδ, hκδ⟩ := Metric.eventually_nhds_iff_ball.1 hκ1
   replace hκ := hκ.of_le (m := 1) (by simp)
-  -- The sections of the equation and of the variations. The first component `ξ_s` is itself the
-  -- section `S₀` with zero coefficients, and is subtracted from the sections of the variations.
-  have h0 := IsUniformlyC1On.const (V := V) U (ball 0 r) (0 : V →L[ℝ] V)
+  -- The sections of the equation and of the variations.
   obtain ⟨S, S', hS, hS0, hSx⟩ := exists_section he hU hA hAC hG hκ hκc hκr hκδ hδ
-  obtain ⟨S₀, S₀', hS₀, hS₀0, hS₀x⟩ := exists_section he hU h0 (C := 0) (by simp)
-    (IsUniformlyC1On.const U (ball 0 r) (0 : V)) hκ hκc hκr hκδ hδ
-  choose T T' hT hT0 hTx using fun i ↦
-    exists_section he hU h0 (C := 0) (by simp) (hg i) hκ hκc hκr hκδ hδ
-  have hN (i : ι) (x : X) : HasStrictFDerivAt (fun x ↦ T i x - S₀ x + d i) (T' i x - S₀' x) x :=
-    ((hT i x).sub (hS₀ x)).add_const _
+  choose N N' hN hN0 hNx using fun i ↦ exists_variation he hU (hg i) (hd i) hκ hκc hκr hκδ hδ
   have hSD : S' 0 = D := by
     refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
     filter_upwards [hD h, (hSx 0 (by simpa using hδ)).2 h, he h, Lp.coeFn_zero (V × V × V) p μ]
       with z h₁ h₂ h₃ h₄
     rw [Submodule.coe_zero, h₄] at h₂
     simp [h₁, h₂, h₃]
-  obtain ⟨U₁, hU₁, N, hNd, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_add_sum_smul
-    hS hN hS0 (hSD ▸ hDF) (hSD ▸ hind) (by simpa [hSD, hT0, hS₀0] using hspan)
+  have hS' (x : X) := (hS x).hasFDerivAt.fderiv
+  have hN' (i : ι) (x : X) := (hN i x).hasFDerivAt.fderiv
+  obtain ⟨U₁, hU₁, Z, hZ, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_add_sum_smul
+    (n := 1) (x₀ := 0) (c₀ := 0) (y := 0) (contDiff_one_of_forall_hasStrictFDerivAt hS)
+    (fun i ↦ contDiff_one_of_forall_hasStrictFDerivAt (hN i)) (by simp [hS0])
+    (by simpa [hS', hSD] using hDF) (by simpa [hS', hSD, hN0] using hspan)
+    (by simp [hS', hSD, Int.toNat_eq_zero.2 hind])
+  simp only [hS', hN'] at hreg
   have hVo : ∀ᶠ q : X × (ι → ℝ) in 𝓝 0, ‖e q.1‖ < δ :=
     ((e.continuous.comp continuous_fst).norm.tendsto' 0 0 (by simp)).eventually_lt_const hδ
-  refine ⟨_, inter_mem hU₁ hVo, N, hNd, fun x c hxc ↦ ?_⟩
+  refine ⟨_, inter_mem hU₁ hVo, Z, hZ, fun x c hxc ↦ ?_⟩
   have hx (z : ℝ × ℝ) : ‖e x z‖ < δ := ((e x).norm_coe_le_norm z).trans_lt hxc.2
   refine ⟨fun z ↦ by simpa [hκδ _ (mem_ball_zero_iff.2 (hx z))] using hκr (e x z),
     fun hsol hcN φ ↦ ?_⟩
   -- A solution of the equation is a zero of the perturbed section, hence regular.
-  have hzero : S x + ∑ i, c i • (T i x - S₀ x + d i) = 0 := by
+  have hzero : S x + ∑ i, c i • N i x = 0 := by
     refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
-    filter_upwards [coeFn_add_sum_smul (S x) c fun i ↦ T i x - S₀ x + d i, (hSx x hx).1,
-      ae_all_iff.2 fun i ↦ (hTx i x hx).1, (hS₀x x hx).1,
-      ae_all_iff.2 fun i ↦ Lp.coeFn_sub (T i x) (S₀ x),
-      ae_all_iff.2 fun i ↦ Lp.coeFn_add (T i x - S₀ x) (d i), ae_all_iff.2 hd, hsol, hU]
-      with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ hzU
-    rw [h₁, h₂, Pi.zero_apply, hG0 z hzU, sub_zero]
-    refine Eq.trans (congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)) h₈
-    rw [h₆, Pi.add_apply, h₅, Pi.sub_apply, h₃, h₄, h₇]
-    simp
+    filter_upwards [Lp.coeFn_add (S x) (∑ i, c i • N i x),
+      Lp.coeFn_finsetSum_smul Finset.univ c (N · x), (hSx x hx).1,
+      ae_all_iff.2 fun i ↦ (hNx i x hx).1, hsol, hU] with z h₁ h₂ h₃ h₄ h₅ hzU
+    simp only [h₁, Pi.add_apply, h₂, h₃, h₄, hG0 z hzU, sub_zero, Pi.zero_apply, h₅]
   obtain ⟨h, rfl⟩ := hreg x c hxc.1 hzero hcN φ
   refine ⟨h, ?_⟩
-  simp only [add_apply, sum_apply, smul_apply, sub_apply]
-  filter_upwards [coeFn_add_sum_smul (S' x h) c fun i ↦ T' i x h - S₀' x h, (hSx x hx).2 h,
-    ae_all_iff.2 fun i ↦ (hTx i x hx).2 h, (hS₀x x hx).2 h,
-    ae_all_iff.2 fun i ↦ Lp.coeFn_sub (T' i x h) (S₀' x h)] with z h₁ h₂ h₃ h₄ h₅
-  rw [h₁, h₂]
-  refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [h₅, Pi.sub_apply, h₃, h₄]
-  simp
+  simp only [add_apply, sum_apply, smul_apply]
+  filter_upwards [Lp.coeFn_add (S' x h) (∑ i, c i • N' i x h),
+    Lp.coeFn_finsetSum_smul Finset.univ c (N' · x h), (hSx x hx).2 h,
+    ae_all_iff.2 fun i ↦ (hNx i x hx).2 h] with z h₁ h₂ h₃ h₄
+  simp only [h₁, Pi.add_apply, h₂, h₃, h₄]
 
 end TauCeti

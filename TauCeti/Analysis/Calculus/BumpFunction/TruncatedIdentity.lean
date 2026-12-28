@@ -19,10 +19,6 @@ identity near every given point for large `n`
 (`TauCeti.exists_seq_contDiff_hasCompactSupport_eventuallyEq_id`). Composition with `Φ n`
 truncates an unbounded map `u` into `F` to a bounded map `Φ n ∘ u`, with
 `‖D(Φ n ∘ u)‖ ≤ C ‖Du‖` for a constant `C` that does not depend on `n`.
-
-Near a single point there are such maps with values in a prescribed ball
-(`TauCeti.exists_contDiff_hasCompactSupport_eventuallyEq_id_mem_ball`). Composing with one of them
-extends the germ at the origin of a map given on a ball to a map on the whole space.
 -/
 
 public section
@@ -69,22 +65,5 @@ theorem exists_seq_contDiff_hasCompactSupport_eventuallyEq_id (F : Type*) [Norme
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (hpos n).le)]
       exact inv_mul_le_one_of_le₀ hz.le (hpos n).le)
     simp only [Φ₀, hb, one_smul, smul_inv_smul₀ (hpos n).ne', id]
-
-/-- On a finite-dimensional space there is a smooth compactly supported map with values in the ball
-`B(0, r)` which is the identity near the origin. -/
-theorem exists_contDiff_hasCompactSupport_eventuallyEq_id_mem_ball (V : Type*)
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {r : ℝ} (hr : 0 < r) :
-    ∃ κ : V → V, ContDiff ℝ ∞ κ ∧ HasCompactSupport κ ∧ (∀ y, κ y ∈ ball 0 r) ∧
-      κ =ᶠ[𝓝 0] id := by
-  let b : ContDiffBump (0 : V) := ⟨r / 4, r / 2, by positivity, by linarith⟩
-  refine ⟨fun y ↦ b y • y, b.contDiff.smul contDiff_id, b.hasCompactSupport.smul_right,
-    fun y ↦ ?_, b.eventuallyEq_one.mono fun y hy ↦ by simp [hy]⟩
-  by_cases hy : y ∈ ball (0 : V) r
-  · rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg b.nonneg] at *
-    exact (mul_le_of_le_one_left (norm_nonneg y) b.le_one).trans_lt hy
-  · dsimp only
-    rw [b.zero_of_le_dist (by rw [mem_ball, not_lt] at hy; exact (half_le_self hr.le).trans hy),
-      zero_smul]
-    exact mem_ball_self hr
 
 end TauCeti
