@@ -41,27 +41,12 @@ namespace FirstOrder.Language
 open Cardinal Ordinal Set BoundedFormulaInf Fragment
 
 variable {L : Language.{u, v}} {Γ : L.Fragment} {wit : L.WitnessAssignment Γ}
-  {σ : L.Sentenceω} {Φ : L.EMTemplate} {pos neg Δ : Set (Σ n, L.BoundedFormulaω Empty n)}
-
-/-- An infinite approximation of the two parts of a template on `Δ` gives an injective
-sequence realizing the template there, in a model of the ambient sentence. -/
-theorem EMTemplate.exists_realizesOn_of_approximated
-    (h : IsApproximatedAt σ {p ∈ Δ | p.2 ∈ Φ.formulas p.1}
-      {p ∈ Δ | p.2 ∉ Φ.formulas p.1} (ℵ₀ : Cardinal.{w})) :
-    ∃ (N : Type w) (_ : L.Structure N) (I : Type w) (_ : LinearOrder I) (_ : Infinite I)
-      (a : I → N), SentenceInf.Realize σ N ∧ Function.Injective a ∧ Φ.RealizesOn a Δ := by
-  obtain ⟨N, _, _, H, hσ, hH, ha⟩ := isApproximatedAt_iff.mp h
-  refine ⟨N, _, H, inferInstance, infinite_iff.2 hH, Subtype.val, hσ, Subtype.val_injective, ?_⟩
-  apply realizesOn_def.mpr
-  intro p hp t
-  obtain ⟨ht, hf⟩ := isApproximatedOn_iff.mp ha p
-    (t.trans (OrderEmbedding.subtype (· ∈ H))) fun i ↦ (t i).property
-  exact ⟨fun hr ↦ Classical.byContradiction fun hn ↦ hf ⟨hp, hn⟩ hr, fun hm ↦ ht ⟨hp, hm⟩⟩
+  {σ : L.Sentenceω} {Φ : L.EMTemplate} {pos neg : Set (Σ n, L.BoundedFormulaω Empty n)}
 
 /-- A template with countable witnesses on instances is Skolem if each finite part on
 instances is approximated at `ℵ₀` in models obeying the given witness assignment. -/
 theorem EMTemplate.isSkolemTemplate_of_approximated
-    (hob : ∀ (N : Type w) [L.Structure N], SentenceInf.Realize σ N →
+    (hob : ∀ (N : Type w) [L.Structure N] [Infinite N], SentenceInf.Realize σ N →
       ObeysWitnesses (L := L) Γ wit N)
     (hfin : ∀ Δ ⊆ Γ.substInstances, Δ.Finite →
       IsApproximatedAt σ {p ∈ Δ | p.2 ∈ Φ.formulas p.1} {p ∈ Δ | p.2 ∉ Φ.formulas p.1}
@@ -79,8 +64,9 @@ theorem EMTemplate.isSkolemTemplate_of_approximated
       (hfin {p, ⟨m, p.2.mapBound r⟩} (insert_subset hp (singleton_subset_iff.2 hr)) (by simp))
     exact ha.mapBound_mem_iff (by simp) (by simp)
   · intro m D hD hsub
-    obtain ⟨N, _, I, _, _, a, hσ, -, ha⟩ := exists_realizesOn_of_approximated
+    obtain ⟨N, _, I, _, _, a, hσ, hinj, ha⟩ := exists_realizesOn_of_approximated
       (hfin (Sigma.mk m '' D) (image_subset_iff.2 hsub) (hD.image _))
+    have : Infinite N := Infinite.of_injective a hinj
     obtain ⟨t⟩ := nonempty_orderEmbedding_of_finite_infinite (Fin m) I
     exact ⟨N, _, hob N hσ, a ∘ t, fun φ hφ ↦ ha.realize_iff (mem_image_of_mem _ hφ) t⟩
   · intro n ψs hψ m τ ht
@@ -97,7 +83,7 @@ substitution instances has to be countable. The initial decisions are preserved 
 for formulas outside that set. -/
 theorem IsCofinallyApproximated.exists_isSkolemTemplate
     (h : IsCofinallyApproximated.{u, v, w} σ pos neg) (hc : Γ.substInstances.Countable)
-    (hob : ∀ (N : Type w) [L.Structure N], SentenceInf.Realize σ N →
+    (hob : ∀ (N : Type w) [L.Structure N] [Infinite N], SentenceInf.Realize σ N →
       ObeysWitnesses (L := L) Γ wit N) :
     ∃ Φ : L.EMTemplate, EMTemplate.IsSkolemTemplate.{u, v, w} Γ wit Φ ∧
       (∀ p ∈ pos, p.2 ∈ Φ.formulas p.1) ∧ (∀ p ∈ neg, p.2 ∉ Φ.formulas p.1) := by
@@ -121,18 +107,18 @@ theorem IsCofinallyApproximated.exists_isSkolemTemplate
 open EMTemplate Term
 
 /-- Extract an injective Ehrenfeucht–Mostowski source in a language already equipped
-with witnesses. The ambient sentence enforces the witnesses in the approximating
-models. The distinguished sentence `ψ` need only be a substitution instance. -/
+with witnesses. Only infinite models of the ambient sentence must obey the witness
+assignment. The distinguished sentence `ψ` need only be a substitution instance. -/
 theorem exists_isEMSource_of_forall_beth_of_obeysWitnesses {ψ : L.Sentenceω}
     (hc : Γ.substInstances.Countable)
     (hEq : (⟨2, equal (var (Sum.inr 0)) (var (Sum.inr 1))⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ Γ)
     (hR : ∀ ⦃l : ℕ⦄ (R : L.Relations l),
       (⟨l, rel R fun i ↦ var (Sum.inr i)⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ Γ)
     (hψ : ⟨0, ψ⟩ ∈ Γ.substInstances)
-    (hob : ∀ (N : Type w) [L.Structure N], SentenceInf.Realize σ N →
-      ObeysWitnesses (L := L) Γ wit N)
     (h : ∀ α : Ordinal.{w}, α < ω₁ → ∃ (N : Type w) (_ : L.Structure N),
-      SentenceInf.Realize σ N ∧ SentenceInf.Realize ψ N ∧ ℶ_ α ≤ #N) :
+      SentenceInf.Realize σ N ∧ SentenceInf.Realize ψ N ∧ ℶ_ α ≤ #N)
+    (hob : ∀ (N : Type w) [L.Structure N] [Infinite N], SentenceInf.Realize σ N →
+      ObeysWitnesses (L := L) Γ wit N) :
     ∃ (M : Type u) (_ : L.Structure M) (a : ℕ → M),
       IsEMSource Γ a ∧ Function.Injective a ∧ SentenceInf.Realize ψ M := by
   -- Record equality negatively so the fragment need not contain its negation.
