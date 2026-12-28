@@ -111,8 +111,7 @@ theorem mapValue_comp_iterateFrobeniusPoints (φ : A →ₐ[ℤ] B) :
     have h := congrArg RingHom.toIntAlgHom (φ.toRingHom.iterateFrobenius_comm p n)
     simpa only [RingHom.toIntAlgHom_comp, AlgHom.toRingHom_eq_coe,
       AlgHom.toRingHom_toIntAlgHom] using h
-  rw [iterateFrobeniusPoints, iterateFrobeniusPoints, ← AlgHom.mapValue_comp,
-    ← AlgHom.mapValue_comp, hφ]
+  exact AlgHom.mapValue_comp_mapValue_eq hφ
 
 end Bialgebra
 

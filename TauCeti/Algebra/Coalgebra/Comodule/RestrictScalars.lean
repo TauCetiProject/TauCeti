@@ -5,8 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.BaseChange
-public import TauCeti.Algebra.Coalgebra.Comodule.Cat
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 
 /-!
@@ -18,6 +17,9 @@ changing its carrier. Its coaction uses the tensor cancellation equivalence
 This permits exactness of invariants to be transported to an extension field,
 even when a finite-dimensional representation becomes infinite dimensional after
 restriction to the original field.
+
+The restricted coaction is `A`-linear, and an `A`-linear map that respects the restricted
+coactions is a morphism of comodules over `A ⊗[R] C` (`Comodule.Hom.ofRestrictScalars`).
 
 `ComoduleCat.restrictScalars` packages the construction as a functor between the
 categories of all comodules. It restricts the module action along `algebraMap R A`
@@ -58,6 +60,27 @@ theorem restrictScalarsCoact_apply (m : M) :
     restrictScalarsCoact (R := R) (A := A) (C := C) m =
       cancelBaseChange R A A M C (coact (R := A) (C := A ⊗[R] C) m) :=
   (rfl)
+
+/-- The restricted coaction is linear over the extended coefficient ring, which acts on the first
+factor of `M ⊗[R] C`. -/
+@[simp]
+theorem restrictScalarsCoact_smul (a : A) (m : M) :
+    restrictScalarsCoact (R := R) (A := A) (C := C) (a • m) =
+      a • restrictScalarsCoact (R := R) (A := A) (C := C) m := by
+  simp only [restrictScalarsCoact_apply, map_smul]
+
+/-- The restricted coaction of a scalar extension `A ⊗[R] V` sends `a ⊗ v` to `(a ⊗ v₀) ⊗ v₁`. -/
+@[simp]
+theorem restrictScalarsCoact_baseChange_tmul {V : Type*} [AddCommMonoid V] [Module R V]
+    [Comodule R C V] (a : A) (v : V) :
+    letI := baseChange (R := R) (H := C) (M := V) A
+    restrictScalarsCoact (R := R) (A := A) (C := C) (a ⊗ₜ[R] v) =
+      (TensorProduct.mk R A V a).rTensor C (coact (R := R) (C := C) v) := by
+  let := baseChange (R := R) (H := C) (M := V) A
+  rw [restrictScalarsCoact_apply, baseChange_coact, baseChangeCoact_tmul]
+  induction coact (R := R) (C := C) v with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul v c => simp
 
 private theorem cancelBaseChangeTensor_coact (z : M ⊗[A] (A ⊗[R] C)) :
     cancelBaseChangeTensor R A M C C
@@ -157,6 +180,34 @@ theorem Hom.restrictScalars_toLinearMap (f : Hom A (A ⊗[R] C) M N) :
 @[simp]
 theorem Hom.restrictScalars_apply (f : Hom A (A ⊗[R] C) M N) (m : M) :
     f.restrictScalars (R := R) m = f m :=
+  (rfl)
+
+/-- An `A`-linear map which respects the restricted coactions is a morphism of comodules over the
+scalar-extended coalgebra. -/
+noncomputable def Hom.ofRestrictScalars (f : M →ₗ[A] N)
+    (hf : ∀ m, restrictScalarsCoact (R := R) (A := A) (C := C) (f m) =
+      (f.restrictScalars R).rTensor C (restrictScalarsCoact (R := R) (A := A) (C := C) m)) :
+    Hom A (A ⊗[R] C) M N where
+  toLinearMap := f
+  map_coact := LinearMap.ext fun m ↦ (cancelBaseChange R A A N C).injective <| by
+    have h := hf m
+    rw [restrictScalarsCoact_apply, restrictScalarsCoact_apply] at h
+    exact (cancelBaseChange_rTensor f _).trans h.symm
+
+/-- The linear map underlying `Hom.ofRestrictScalars f hf` is `f`. -/
+@[simp]
+theorem Hom.ofRestrictScalars_toLinearMap (f : M →ₗ[A] N)
+    (hf : ∀ m, restrictScalarsCoact (R := R) (A := A) (C := C) (f m) =
+      (f.restrictScalars R).rTensor C (restrictScalarsCoact (R := R) (A := A) (C := C) m)) :
+    (Hom.ofRestrictScalars f hf).toLinearMap = f :=
+  (rfl)
+
+/-- The function underlying `Hom.ofRestrictScalars f hf` is `f`. -/
+@[simp]
+theorem Hom.ofRestrictScalars_apply (f : M →ₗ[A] N)
+    (hf : ∀ m, restrictScalarsCoact (R := R) (A := A) (C := C) (f m) =
+      (f.restrictScalars R).rTensor C (restrictScalarsCoact (R := R) (A := A) (C := C) m)) (m : M) :
+    Hom.ofRestrictScalars f hf m = f m :=
   (rfl)
 
 /-- Restriction of scalars preserves the identity comodule morphism. -/

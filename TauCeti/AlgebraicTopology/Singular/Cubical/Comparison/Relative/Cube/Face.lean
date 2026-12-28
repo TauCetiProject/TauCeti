@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cub
 # The boundary of the fundamental class of the cube at the points of its faces
 
 The connecting morphism `Hₘ₊₂(Iᵐ⁺², ∂Iᵐ⁺²) ⟶ Hₘ₊₁(∂Iᵐ⁺²)` of normalized cubical homology sends the
-class of the identity cube to the class of its boundary, the signed sum `∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ¹)` of
+class of the identity cube to the class of its boundary, the signed sum `∑ᵢ (-1)ⁱ (∂ᵢ¹ - ∂ᵢ⁰)` of
 the faces of the cube (`TauCeti.cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle`). This file reads
 that class in the local homology of `∂Iᵐ⁺²` at a point of the interior of one face.
 
@@ -23,9 +23,9 @@ read in the boundary `∂Iᵐ⁺²` (`TauCeti.cubeBoundaryFace`). Let `a = ∂�
 fundamental class `[Iᵐ⁺², ∂Iᵐ⁺²]` is therefore the image of the fundamental class
 `[Iᵐ⁺¹, ∂Iᵐ⁺¹]` under this face, with the sign of the face in the boundary of the identity cube:
 
-* `(-1)ⁱ` for the face `t = 0`
+* `-(-1)ⁱ` for the face `t = 0`
   (`TauCeti.homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_zero`);
-* `-(-1)ⁱ` for the face `t = 1`
+* `(-1)ⁱ` for the face `t = 1`
   (`TauCeti.homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_one`).
 
 This is the cube case of the comparison that fundamental chains of manifolds with corners need
@@ -44,10 +44,10 @@ compactified trajectory spaces, whose faces are products. Over a ring in which `
 ## Main results
 
 * `TauCeti.cubicalBoundaryChainOfCube_upCube`: the boundary of the identity cube of `Iᵐ⁺²` is the
-  signed sum `∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ¹)` of the faces `cubeBoundaryFace`.
+  signed sum `∑ᵢ (-1)ⁱ (∂ᵢ¹ - ∂ᵢ⁰)` of the faces `cubeBoundaryFace`.
 * `TauCeti.homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_zero`,
   `TauCeti.homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_one`: at an interior
-  point of the face `∂ᵢᵗ`, the boundary of `[Iᵐ⁺², ∂Iᵐ⁺²]` is `(-1)ⁱ`, respectively `-(-1)ⁱ`, times
+  point of the face `∂ᵢᵗ`, the boundary of `[Iᵐ⁺², ∂Iᵐ⁺²]` is `-(-1)ⁱ`, respectively `(-1)ⁱ`, times
   the image of `[Iᵐ⁺¹, ∂Iᵐ⁺¹]` under the face.
 
 ## References
@@ -162,12 +162,12 @@ variable (k : Type u) [Ring k] {m : ℕ} (i : Fin (m + 2)) {t : I} (ht : t = 0 �
   {y : I^(Fin (m + 1))} (hy : y ∉ Cube.boundary (Fin (m + 1)))
 
 /-- **The boundary of the identity cube of `Iᵐ⁺²`**, as a chain of `∂Iᵐ⁺²`, is the signed sum
-`∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ¹)` of its faces. -/
+`∑ᵢ (-1)ⁱ (∂ᵢ¹ - ∂ᵢ⁰)` of its faces. -/
 theorem cubicalBoundaryChainOfCube_upCube (m : ℕ) :
     TopPair.cubicalBoundaryChainOfCube k _ (mapsTo_upCube_boundary.{u} (m + 1 + 1)) =
       ∑ i : Fin (m + 2), (-1 : k) ^ (i : ℕ) •
-        (NormalizedCubicalChain.ofCube _ k (cubeBoundaryFace m i (.inl rfl)) -
-          NormalizedCubicalChain.ofCube _ k (cubeBoundaryFace m i (.inr rfl))) :=
+        (NormalizedCubicalChain.ofCube _ k (cubeBoundaryFace m i (.inr rfl)) -
+          NormalizedCubicalChain.ofCube _ k (cubeBoundaryFace m i (.inl rfl))) :=
   TopPair.cubicalBoundaryChainOfCube_def k _ _
 
 include hy in
@@ -188,14 +188,14 @@ private lemma cubicalChainOfCube_cubeBoundaryFace_eq_zero (j : Fin (m + 2)) {s :
 
 include hy in
 /-- **The boundary of the identity cube at a point of a face, at the chain level.** In the relative
-chains of `(∂Iᵐ⁺², ∂Iᵐ⁺² ∖ {∂ᵢᵗ(y)})`, the boundary `∑ⱼ (-1)ʲ (∂ⱼ⁰ - ∂ⱼ¹)` of the identity cube
-of `Iᵐ⁺²` is the term `(-1)ⁱ (∂ᵢ⁰ - ∂ᵢ¹)` of the direction `i` alone. -/
+chains of `(∂Iᵐ⁺², ∂Iᵐ⁺² ∖ {∂ᵢᵗ(y)})`, the boundary `∑ⱼ (-1)ʲ (∂ⱼ¹ - ∂ⱼ⁰)` of the identity cube
+of `Iᵐ⁺²` is the term `(-1)ⁱ (∂ᵢ¹ - ∂ᵢ⁰)` of the direction `i` alone. -/
 private lemma cokernel_π_f_cubicalBoundaryChainOfCube_upCube :
     ((cokernel.π ((normalizedCubicalChainComplex k).map
         (cubeBoundaryFaceLocalPair i ht y).map)).f (m + 1)).hom
       (TopPair.cubicalBoundaryChainOfCube k _ (mapsTo_upCube_boundary.{u} (m + 1 + 1))) =
-      (-1 : k) ^ (i : ℕ) • (TopPair.cubicalChainOfCube k (cubeBoundaryFace m i (.inl rfl)) -
-        TopPair.cubicalChainOfCube k (cubeBoundaryFace m i (.inr rfl))) := by
+      (-1 : k) ^ (i : ℕ) • (TopPair.cubicalChainOfCube k (cubeBoundaryFace m i (.inr rfl)) -
+        TopPair.cubicalChainOfCube k (cubeBoundaryFace m i (.inl rfl))) := by
   -- The relative chains of the pair are a quotient of the chains of `∂Iᵐ⁺²`, which is the ambient
   -- space of the pair only after unfolding `TopPair.ofSubset`, so the boundary chain is expanded by
   -- terms rather than by `rw`.
@@ -257,7 +257,7 @@ include hy in
 /-- **The boundary of the fundamental class of the cube at a point of a face `∂ᵢ⁰`.** Let `y` be a
 point of the interior of `Iᵐ⁺¹` and `a = ∂ᵢ⁰(y)` the corresponding point of the face
 `x ↦ i.insertNth 0 x` of `Iᵐ⁺²`. In the local homology `Hₘ₊₁(∂Iᵐ⁺², ∂Iᵐ⁺² ∖ {a}; k)`, the image
-of the boundary of the fundamental class `[Iᵐ⁺², ∂Iᵐ⁺²]` is `(-1)ⁱ` times the image of the
+of the boundary of the fundamental class `[Iᵐ⁺², ∂Iᵐ⁺²]` is `-(-1)ⁱ` times the image of the
 fundamental class `[Iᵐ⁺¹, ∂Iᵐ⁺¹]` under the face, read as a map of pairs
 `(Iᵐ⁺¹, ∂Iᵐ⁺¹) ⟶ (∂Iᵐ⁺², ∂Iᵐ⁺² ∖ {a})`. -/
 theorem homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_zero :
@@ -266,7 +266,7 @@ theorem homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_zero
       (((cubeBoundaryPair.{u} (m + 1 + 1)).cubicalHomologyδ k (m + 1 + 1) (m + 1)).hom
         (((cubeBoundaryPair.{u} (m + 1 + 1)).cubicalChainComplex k).homologyπ (m + 1 + 1)
           (cubeBoundaryPairCycle k (m + 1)))) =
-      (-1 : k) ^ (i : ℕ) •
+      -((-1 : k) ^ (i : ℕ)) •
         HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
             (cubeBoundaryPairHom (cubeBoundaryFace m i (.inl rfl))
               (mapsTo_cubeBoundaryFace hy))) (m + 1)
@@ -276,13 +276,13 @@ theorem homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_zero
     -- The opposite face `∂ᵢ¹` misses the point of `∂ᵢ⁰`.
     rw [cokernel_π_f_cubicalBoundaryChainOfCube_upCube k i (.inl rfl) hy,
       cubicalChainOfCube_cubeBoundaryFace_eq_zero k i (.inl rfl) hy i (.inr rfl)
-        (.inr zero_ne_one.symm), sub_zero])
+        (.inr zero_ne_one.symm), zero_sub, smul_neg, neg_smul])
 
 include hy in
 /-- **The boundary of the fundamental class of the cube at a point of a face `∂ᵢ¹`.** Let `y` be a
 point of the interior of `Iᵐ⁺¹` and `a = ∂ᵢ¹(y)` the corresponding point of the face
 `x ↦ i.insertNth 1 x` of `Iᵐ⁺²`. In the local homology `Hₘ₊₁(∂Iᵐ⁺², ∂Iᵐ⁺² ∖ {a}; k)`, the image
-of the boundary of the fundamental class `[Iᵐ⁺², ∂Iᵐ⁺²]` is `-(-1)ⁱ` times the image of the
+of the boundary of the fundamental class `[Iᵐ⁺², ∂Iᵐ⁺²]` is `(-1)ⁱ` times the image of the
 fundamental class `[Iᵐ⁺¹, ∂Iᵐ⁺¹]` under the face, read as a map of pairs
 `(Iᵐ⁺¹, ∂Iᵐ⁺¹) ⟶ (∂Iᵐ⁺², ∂Iᵐ⁺² ∖ {a})`. -/
 theorem homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_one :
@@ -291,7 +291,7 @@ theorem homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_one 
       (((cubeBoundaryPair.{u} (m + 1 + 1)).cubicalHomologyδ k (m + 1 + 1) (m + 1)).hom
         (((cubeBoundaryPair.{u} (m + 1 + 1)).cubicalChainComplex k).homologyπ (m + 1 + 1)
           (cubeBoundaryPairCycle k (m + 1)))) =
-      -((-1 : k) ^ (i : ℕ)) •
+      (-1 : k) ^ (i : ℕ) •
         HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
             (cubeBoundaryPairHom (cubeBoundaryFace m i (.inr rfl))
               (mapsTo_cubeBoundaryFace hy))) (m + 1)
@@ -301,7 +301,7 @@ theorem homologyMap_cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle_face_one 
     -- The opposite face `∂ᵢ⁰` misses the point of `∂ᵢ¹`.
     rw [cokernel_π_f_cubicalBoundaryChainOfCube_upCube k i (.inr rfl) hy,
       cubicalChainOfCube_cubeBoundaryFace_eq_zero k i (.inr rfl) hy i (.inl rfl)
-        (.inr zero_ne_one), zero_sub, smul_neg, neg_smul])
+        (.inr zero_ne_one), sub_zero])
 
 end Boundary
 

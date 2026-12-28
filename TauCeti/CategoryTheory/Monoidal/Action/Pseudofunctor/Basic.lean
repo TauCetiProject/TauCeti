@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
+public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
@@ -30,7 +31,8 @@ pseudofunctor is exactly the associativity and unit axioms of the action, and co
 ## Main declarations
 
 * `CategoryTheory.MonoidalCategory.MonoidalLeftAction.pseudofunctor`: the pseudofunctor
-  `LocallyDiscrete (SingleObj M) ⥤ᵖ Cat` attached to an action of `Discrete M` on `C`;
+  `LocallyDiscrete (SingleObj M) ⥤ᵖ Cat` attached to an action of `Discrete M` on `C`. Its value is
+  preadditive or linear if `C` is;
 * `CategoryTheory.Pseudofunctor.monoidalLeftAction`: conversely, the action of `Discrete M` on
   the value of a pseudofunctor `LocallyDiscrete (SingleObj M) ⥤ᵖ Cat` at the unique object,
   whose associator and unitor are given by the composition and unit comparisons of the
@@ -111,6 +113,23 @@ def pseudofunctor : LocallyDiscrete (SingleObj M) ⥤ᵖ Cat.{v, w} :=
       refine (congrArg (_ ≫ ·) (Category.comp_id _)).trans ?_
       exact (leftUnitor_actionHom (⟨f⟩ : Discrete M) (D := C) X).symm.trans
         (actionHomLeft_eq_eqToHom _ _))
+
+section Linear
+
+-- The action is found by unification, since it is part of the type of the instances.
+variable {M : Type u} [Monoid M] {C : Type w} [Category.{v} C] [Preadditive C]
+  {_ : MonoidalLeftAction (Discrete M) C} (x : LocallyDiscrete (SingleObj M))
+
+/-- The value of the pseudofunctor of an action on a preadditive category is preadditive. -/
+instance preadditivePseudofunctorObj : Preadditive ((pseudofunctor M C).obj x) :=
+  inferInstanceAs (Preadditive C)
+
+/-- The value of the pseudofunctor of an action on an `R`-linear category is `R`-linear. -/
+instance linearPseudofunctorObj (R : Type*) [Semiring R] [Linear R C] :
+    Linear R ((pseudofunctor M C).obj x) :=
+  inferInstanceAs (Linear R C)
+
+end Linear
 
 variable {M C}
 

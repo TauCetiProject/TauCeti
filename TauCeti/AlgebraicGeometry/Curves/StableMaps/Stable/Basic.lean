@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.PointedPrestable.Stable
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Category
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Contracted.Vertex
 
@@ -36,7 +37,8 @@ when its base change `F.pullback x` to every geometric point `x : Spec Ω ⟶ S`
 algebraically closed, is a stable fibre.
 
 A constant map contracts every component of a curve over a field, so it is stable exactly when
-the dual graphs of the geometric fibres of its pointed source are stable. Postcomposition with a
+its pointed source is a stable pointed family
+(`TauCeti.AlgebraicGeometry.PointedPrestableFamily.IsStable`). Postcomposition with a
 morphism of targets can only contract more components, so it can only make stability harder, and
 it does not change stability when the morphism of targets has discrete fibres after every base
 change, for instance when it is locally quasi-finite (finite morphisms, immersions) or
@@ -52,8 +54,9 @@ universally injective.
 
 In the namespace `TauCeti.AlgebraicGeometry.PrestableMap`:
 
-* `isStableFiber_const_iff` and `isStableMap_const_iff`: a constant map is stable exactly when the
-  dual graphs of the geometric fibres of its pointed source are stable.
+* `isStableFiber_const_iff` and `isStableMap_const_iff`: over a separably closed field, a constant
+  map is a stable fibre exactly when the dual graph of its pointed source is stable, and over any
+  base a constant map is stable exactly when its pointed source is.
 * `IsStableFiber.of_postcomp` and `IsStableMap.of_postcomp`: if the postcomposition of a map with
   a morphism of targets is stable, so is the map.
 * `isStableFiber_postcomp_iff_of_isDiscrete`: over a separably closed field, postcomposition with
@@ -189,14 +192,12 @@ theorem isStableMap_iff (F : PrestableMap q n) :
         (F.pullback x).IsStableFiber :=
   Iff.rfl
 
-/-- A constant map is stable exactly when the dual graphs of the geometric fibres of its pointed
-source curve are stable. -/
+/-- A constant map is stable exactly when its pointed source family is stable. -/
 @[simp]
 theorem isStableMap_const_iff (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ ≫ q = 𝟙 S) :
-    (const P σ hσ).IsStableMap ↔
-      ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S),
-        (P.pullback x).dualGraph.IsStable := by
-  simp only [isStableMap_iff, pullback_const, isStableFiber_const_iff]
+    (const P σ hσ).IsStableMap ↔ P.IsStable := by
+  simp only [isStableMap_iff, pullback_const, isStableFiber_const_iff,
+    PointedPrestableFamily.isStable_iff]
 
 /-- If the postcomposition of a map with a morphism of targets is stable, so is the map. -/
 theorem IsStableMap.of_postcomp {F : PrestableMap q n} {r : W ⟶ S} (h : V ⟶ W) (hh : h ≫ r = q)

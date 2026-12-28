@@ -31,7 +31,8 @@ invariant under homotopy equivalences
 
 When moreover the homology of `K` is a single copy of `R`, in one degree `r` and with basis `o`,
 only one summand of the Künneth map survives, so the cross product `x ↦ o × x` is a bijection
-`H_q(L) ≅ H_{r+q}(K ⊗ L)` (`HomologicalComplex.bijective_homologyCross_tmul`). For the relative
+`H_q(L) ≅ H_{r+q}(K ⊗ L)` (`HomologicalComplex.bijective_homologyCross_tmul`), and so is
+`x ↦ x × o` (`HomologicalComplex.bijective_homologyCross_tmul_right`). For the relative
 chains of `(ℝʳ, ℝʳ ∖ 0)` this is the suspension isomorphism by a local orientation.
 
 By the symmetry of the Künneth map (`ChainComplex.isIso_homologyKunneth_comm`), the same
@@ -86,6 +87,20 @@ theorem isIso_homologyKunneth_of_projective_right (n : ℕ) : IsIso (homologyKun
     (isIso_homologyKunneth_of_projective K L n)
 
 open Limits in
+omit [∀ p, Module.Projective R (K.X p)] [∀ p, Module.Projective R (K.homology p)] in
+/-- A complex whose homology vanishes outside degree `r` and is free of rank one in degree `r` has
+projective homology. -/
+theorem projective_homology_of_bijective_toSpanSingleton {r : ℕ}
+    (hK : ∀ p ≠ r, IsZero (K.homology p)) {o : K.homology r}
+    (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) (p : ℕ) :
+    Module.Projective R (K.homology p) := by
+  by_cases hp : p = r
+  · subst hp
+    exact .of_equiv (LinearEquiv.ofBijective _ ho)
+  · have := ModuleCat.subsingleton_of_isZero (hK p hp)
+    infer_instance
+
+open Limits in
 omit [∀ p, Module.Projective R (K.homology p)] in
 /-- **The cross product with a basis of homology concentrated in one degree is bijective.** Let `K`
 be a complex of projective modules indexed by `ℕ` whose homology vanishes outside degree `r` and
@@ -96,12 +111,7 @@ theorem bijective_homologyCross_tmul {r : ℕ} (hK : ∀ p ≠ r, IsZero (K.homo
     (h : r + q = n) :
     Function.Bijective fun x : L.homology q ↦ homologyCross K L r q n h (o ⊗ₜ x) := by
   let e : R ≃ₗ[R] K.homology r := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R _ o) ho
-  have (p : ℕ) : Module.Projective R (K.homology p) := by
-    by_cases hp : p = r
-    · subst hp
-      exact .of_equiv e
-    · have := ModuleCat.subsingleton_of_isZero (hK p hp)
-      infer_instance
+  have := projective_homology_of_bijective_toSpanSingleton K hK ho
   -- Only the summand `H_r(K) ⊗ H_q(L)` of the Künneth sum in degree `n` is nonzero.
   have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left (fun p ↦ K.homology p)
     (fun q ↦ L.homology q) hK q n h
@@ -116,5 +126,31 @@ theorem bijective_homologyCross_tmul {r : ℕ} (hK : ∀ p ≠ r, IsZero (K.homo
   ext x
   -- `e 1 = 1 • o` by definition of `e`.
   exact congrArg (· ⊗ₜ[R] x) (one_smul R o).symm
+
+open Limits in
+omit [∀ p, Module.Projective R (K.homology p)] in
+/-- **The cross product with a basis of homology concentrated in one degree is bijective**, with
+that basis as the second factor: under the hypotheses of
+`HomologicalComplex.bijective_homologyCross_tmul`, the cross product `x ↦ x × o` is a bijection
+`H_q(L) → H_n(L ⊗ K)` for `q + r = n`. -/
+theorem bijective_homologyCross_tmul_right {r : ℕ} (hK : ∀ p ≠ r, IsZero (K.homology p))
+    {o : K.homology r} (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) (q n : ℕ)
+    (h : q + r = n) :
+    Function.Bijective fun x : L.homology q ↦ homologyCross L K q r n h (x ⊗ₜ o) := by
+  let e : R ≃ₗ[R] K.homology r := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R _ o) ho
+  have := projective_homology_of_bijective_toSpanSingleton K hK ho
+  have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_right (fun p ↦ L.homology p)
+    (fun p ↦ K.homology p) hK q n h
+  have := isIso_homologyKunneth_of_projective_right K L n
+  have hc : IsIso (homologyCross L K q r n h) := by
+    rw [← ι_homologyKunneth]
+    infer_instance
+  refine ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp ?_
+  -- `x ↦ x ⊗ o` is `x ↦ x ⊗ 1 ↦ x ⊗ e 1`, a composite of linear equivalences.
+  convert ((TensorProduct.rid R (L.homology q)).symm.trans
+    (TensorProduct.congr (LinearEquiv.refl R _) e)).bijective using 1
+  ext x
+  -- `e 1 = 1 • o` by definition of `e`.
+  exact congrArg (x ⊗ₜ[R] ·) (one_smul R o).symm
 
 end HomologicalComplex

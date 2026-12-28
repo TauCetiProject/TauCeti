@@ -188,9 +188,8 @@ theorem monotoneOn_endSign_mul_hamiltonianAction_of_plumbedPerturbation (ω : Sy
       linarith
     have hq0 := endSign_mul_re_endCoord_nonpos hr hpos
     rw [endSign_eq_one hq, one_mul] at hq0
-    refine ⟨⟨r.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos hpos, fun h ↦ ?_⟩, hq0⟩
-    rw [h, re_endCoord_plumbingMap q L one_ne_zero] at hq0
-    linarith [re_endCoord_inf_one_pos]
+    exact ⟨⟨r.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos hpos,
+      q.ne_plumbingMap_one_of_re_endCoord_le (by linarith)⟩, hq0⟩
   refine ω.monotoneOn_endSign_mul_hamiltonianAction hHb hHbs (q := r) (isOpen_plumbedSphere q L) hu
     (fun ζ hζ ↦ (hend hζ).1) (fun ζ hζ ↦ hJ _ (hend hζ).1) fun ζ hζ ↦ ?_
   -- There the plumbed datum is the datum of the receiving pair of pants.
@@ -253,7 +252,7 @@ theorem monotoneOn_hamiltonianAction_plumbingMap_of_plumbedPerturbation (ω : Sy
     rw [endSign_inf, neg_one_mul, neg_nonpos] at hinf
     refine ⟨⟨hS, hinf⟩, ?_⟩
     rw [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
-    exact mapsTo_plumbingMap hq (by linarith) ⟨hS, by linarith⟩
+    exact mapsTo_plumbingMap hq ⟨hS, by linarith⟩
   -- Along `ψ`, `u ∘ ψ` solves the Floer equation for the datum of the inserted pair of pants.
   have hfloer' (ζ : ℝ × ℝ) (hζ : 2 ≤ r.endSign * ζ.1) :
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (ψ (endChart r ζ)))

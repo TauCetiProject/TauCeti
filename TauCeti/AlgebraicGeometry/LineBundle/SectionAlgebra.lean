@@ -46,7 +46,9 @@ morphisms of polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_hom_nat
   and morphisms `sectionAlgebra_map_hom_hom_hom`;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pushforwardTensorPowIsoSectionAlgebraObjX`: the
   degree-`n` component of the section algebra of `L` is `f_* L^{⊗n}`, naturally in `L`
-  (`pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality`);
+  (`pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality`), and is the direct image of the
+  multiplication `L^{⊗n} ⟶ Symⁿ L`
+  (`pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra`);
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso`: its flat base change,
   described by `sectionAlgebraBaseChangeIso_hom`, naturally in the invertible sheaf
   (`sectionAlgebraBaseChangeNatIso`).
@@ -154,6 +156,25 @@ theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom (f : X ⟶ S) [QuasiCompac
     ObjectProperty.ι_map]
   rw [objTensorPowIsoSymmetricPower_hom_hom]
   -- `eqToIso.hom` only applies up to the category instances of `X.Modules` and `SheafOfModules`.
+  rfl
+
+/-- The identification of `f_* L^{⊗n}` with the degree-`n` component of the section algebra is
+the direct image of the multiplication `L^{⊗n} ⟶ Symⁿ L` into the degree-`n` component of the
+graded symmetric algebra (`tensorPowToGradedSymmetricAlgebra`), followed by the identification of
+the degree-`n` component of a direct image. -/
+theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra
+    (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] (L : InvertibleSheaf X) (n : ℕ) :
+    (pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom =
+      (Scheme.Modules.pushforward f).map
+          (tensorPowToGradedSymmetricAlgebra ((toQuasicoherent X).obj L) n) ≫
+        eqToHom (GradedQuasicoherentAlgebra.pushforward_obj_obj_X f _ n).symm := by
+  rw [pushforwardTensorPowIsoSectionAlgebraObjX_hom, tensorPowToGradedSymmetricAlgebra_def]
+  -- the composite mixes the category structures of `X.Modules` and of `SheafOfModules`, so
+  -- `Functor.map_comp` and `eqToHom_map` only apply up to instances
+  erw [Functor.map_comp, eqToHom_map]
+  rw [Category.assoc, eqToHom_trans]
+  -- both sides are `f_* (L^{⊗ n} ⟶ Symⁿ L)` followed by a transport between the same modules,
+  -- written in the category structures of `X.Modules` and of `SheafOfModules`
   rfl
 
 /-- The identification of `f_* L^{⊗n}` with the degree-`n` component of the section algebra is

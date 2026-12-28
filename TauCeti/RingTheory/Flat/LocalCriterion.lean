@@ -42,7 +42,7 @@ Let `R` be a Noetherian ring, `S` a Noetherian `R`-algebra, `M` a finite `S`-mod
 ideal of `R` whose extension `I S` lies in the Jacobson radical of `S`. If `I ⊗[R] M → M` is
 injective, that is `Tor₁ᴿ(R ⧸ I, M) = 0`, and `M ⧸ I M` is flat over `R ⧸ I`, then `M` is flat
 over `R` (`Module.Flat.of_subtype_rTensor_injective`). This is the local criterion for flatness
-(Stacks, Tag 00MK), stated with the Jacobson radical in place of a local homomorphism of local
+(Stacks, Tag 00ML), stated with the Jacobson radical in place of a local homomorphism of local
 rings. For a local homomorphism `R → S` and `I` the maximal ideal of `R`, the quotient `M ⧸ I M`
 is a vector space over the residue field, so flatness of `M` reduces to the vanishing of
 `Tor₁ᴿ(κ, M)`. In its infinitesimal form the criterion needs no `Tor₁` hypothesis: `M` is flat
@@ -190,7 +190,7 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   case is extended here to arbitrary local rings. See also
   [Tag 046Y](https://stacks.math.columbia.edu/tag/046Y) for the finitely presented variant.
 * [The Stacks Project, Tag 00MK](https://stacks.math.columbia.edu/tag/00MK), the local criterion
-  for flatness, and Tag 00ML, its variant along a regular element.
+  for flatness, and Tag 00ML, its variant for an arbitrary proper ideal.
 * [The Stacks Project, Tag 00MP](https://stacks.math.columbia.edu/tag/00MP), flatness over the
   fibres.
 * [The Stacks Project, Tag 00R4](https://stacks.math.columbia.edu/tag/00R4), miracle flatness,
@@ -465,11 +465,11 @@ section
 
 variable {I : Ideal R} [Flat (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M))]
 
-/-- **Local criterion for flatness** (Stacks, Tag 00MK). Let `R` and `S` be Noetherian, `M` a finite
+/-- **Local criterion for flatness** (Stacks, Tag 00ML). Let `R` and `S` be Noetherian, `M` a finite
 `S`-module and `I` an ideal of `R` with `I S` in the Jacobson radical of `S`. If `I ⊗[R] M → M` is
 injective, that is `Tor₁ᴿ(R ⧸ I, M) = 0`, and `M ⧸ I M` is flat over `R ⧸ I`, then `M` is flat over
 `R`. -/
-@[stacks 00MK "with `I S` in the Jacobson radical in place of a local homomorphism"]
+@[stacks 00ML "with `I S` in the Jacobson radical in place of a local homomorphism"]
 theorem Flat.of_subtype_rTensor_injective [IsNoetherianRing R] {S : Type*} [CommRing S]
     [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M] [Module.Finite S M]
     (hIS : I.map (algebraMap R S) ≤ Ring.jacobson S)

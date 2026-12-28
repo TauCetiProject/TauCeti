@@ -22,6 +22,7 @@ the pointwise actions of automorphisms of `A` and `B` that `algebraMap A B` inte
 ## Main results
 
 * `Ideal.IsMaximal.smul`: the translate of a maximal ideal is maximal.
+* `Ideal.natCast_mem_pointwise_smul_iff`: `g • I` and `I` contain the same natural numbers.
 * `Ideal.pairwise_isCoprime_orbit_of_isMaximal`: distinct ideals in the orbit of a maximal ideal
   are pairwise coprime.
 * `Ideal.map_le_comap_toAlgHom`: an extended ideal from `A` is mapped into itself by any `A`-linear
@@ -49,6 +50,12 @@ under a ring automorphism, so it is maximal whenever `I` is. -/
 instance IsMaximal.smul {I : Ideal R} [I.IsMaximal] (g : M) : (g • I).IsMaximal := by
   rw [I.pointwise_smul_eq_comap]
   infer_instance
+
+/-- A natural number lies in a translate `g • I` exactly when it lies in `I`. -/
+@[simp]
+theorem natCast_mem_pointwise_smul_iff {g : M} {I : Ideal R} {n : ℕ} :
+    (n : R) ∈ g • I ↔ (n : R) ∈ I := by
+  rw [mem_pointwise_smul_iff_inv_smul_mem, ← MulSemiringAction.toRingHom_apply, map_natCast]
 
 end Semiring
 

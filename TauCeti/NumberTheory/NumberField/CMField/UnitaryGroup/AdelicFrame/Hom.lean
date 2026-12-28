@@ -80,6 +80,8 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   `x ↦ h x g⁻¹` acts as `X ↦ h_f⁻¹ X g_f`, and
   `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_eq_uncurry`: the same for a vector `x`
   on `n′ × n`, read as the matrix `Matrix.of (Function.curry x)`.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_inv_smul_eq_uncurry`: for finite points
+  `(1, k)`, `(1, k′)`, the same action is `X ↦ k′⁻¹ X k`.
 * `TauCeti.FramedHermitianSpace.homIsometry`: the homomorphism sending `(γ, γ′)` to the rational
   isometry `x ↦ γ′ x γ⁻¹` of `Hom(S, T)`, the Kronecker product `γ′ ⊗ (γ⁻¹)ᵀ`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_homIsometry`,
@@ -576,6 +578,16 @@ theorem finitePart_onHom_inv_smul_eq_uncurry
   have hx : Function.uncurry (Matrix.of (Function.curry x)) = x :=
     funext fun ij ↦ Matrix.of_apply (Function.curry x) ij.1 ij.2
   rw [← finitePart_onHom_inv_smul_uncurry, hx]
+
+/-- For finite points `(1, k)` and `(1, k′)`, the inverse of the finite part of
+`x ↦ (1, k′) x (1, k)⁻¹` acts on a vector on `n′ × n`, read as a matrix `X`, by `X ↦ k′⁻¹ X k`. -/
+theorem finitePart_onHom_ofFinite_inv_smul_eq_uncurry
+    (k : finiteAdelicUnitaryGroup E n) (k' : finiteAdelicUnitaryGroup E n')
+    (x : n' × n → 𝔸ᶠ[E]) :
+    (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')))⁻¹ • x =
+      Function.uncurry ((((k' : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
+        Matrix.of (Function.curry x) * ((k : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
+  simp only [finitePart_onHom_inv_smul_eq_uncurry, coe_ofFinite]
 
 /-- `x ↦ h x g⁻¹` for real points `g = (x, 1)`, `h = (y, 1)` has finite part `1`. -/
 @[simp]
