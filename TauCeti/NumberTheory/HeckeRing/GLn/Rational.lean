@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.HeckeRing.GLn.TransposeAntiInvolution
 public import TauCeti.NumberTheory.HeckeRing.Map.SubgroupExtension
-public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 import Mathlib.Algebra.Algebra.Subalgebra.Lattice

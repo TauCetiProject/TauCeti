@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
@@ -145,8 +146,8 @@ theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
 monomial. -/
 theorem exists_fourier_one_apply_eq (hT : T ≠ 0) {z : ℂ} (hz : ‖z‖ = 1) :
     ∃ x : AddCircle T, AddCircle.fourier 1 x = z := by
-  obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle hT).surjective ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
-  exact ⟨x, by rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply hT, hx]⟩
+  obtain ⟨x, hx⟩ := AddCircle.surjective_toCircle hT ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
+  exact ⟨x, by rw [AddCircle.fourier_one, hx]⟩
 
 /-- A Fourier monomial turns a sum of points into a product:
 `fourier n (x + y) = fourier n x * fourier n y`. -/

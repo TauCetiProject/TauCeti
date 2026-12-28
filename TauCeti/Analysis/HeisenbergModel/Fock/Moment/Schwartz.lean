@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment.Seminorm
 public import TauCeti.Analysis.HeisenbergModel.Fock.SchwartzCoefficient
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
+import TauCeti.Analysis.Distribution.SchwartzSpace.Superposition
+import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
 /-!
-# Coefficients of Schwartz functions have finite moments
+# Fock vectors with finite moments are the coefficients of Schwartz functions
 
 Let `ε` be signs on a finite type `ι`, `E = EuclideanSpace ℝ ι`, `ϱ` the Schrödinger
 representation of the Fock datum on `L²(E)`, `φ_e` its vacuum vector, and
@@ -23,6 +26,15 @@ continuous into `𝓢(ℂ^ι)`, each `M_N ∘ ℐ` is a continuous seminorm on `
 finite supremum of Schwartz seminorms of `φ`: `ℐ` is continuous from `𝓢(E)` to the vectors of
 finite moments with the moments as seminorms.
 
+Conversely, a Fock vector `v` with finite moments is `ℐ Φ` for a Schwartz function `Φ`. The
+Schwartz functions `G y` with classes `ϱ(y) φ_e` have seminorms of polynomial growth in `y`, so
+the moments of `v` dominate every Schwartz seminorm of `v(y) • G y` by an integrable function of
+`y`, and the pointwise integral `Φ u = ∫ v(y) G y u dμ(y)` is a Schwartz function
+(`SchwartzMap.exists_apply_eq_integral_and_seminorm_le`). Its class in `L²(E)` is the
+`L²`-valued integral `∫ v(y) ϱ(y) φ_e dμ(y)` (`MeasureTheory.Integrable.coeFn_integral_Lp`), and
+as `φ_e` is a vacuum vector the coefficients of that integral are those of `v`
+(`TauCeti.HeisenbergDatum.Representation.inner_apply_integrated`).
+
 ## Main definitions
 
 * `TauCeti.Fock.schwartzToFiniteMoments`: `ℐ` as a continuous linear map into the subspace of
@@ -33,11 +45,19 @@ finite moments with the moments as seminorms.
 * `TauCeti.Fock.hasFiniteMoments_schwartzToFockSpace`: `ℐ φ` has finite moments.
 * `TauCeti.Fock.isBounded_schwartzToFiniteMoments`: each moment of `ℐ φ` is at most a constant
   times a finite supremum of Schwartz seminorms of `φ`.
+* `TauCeti.Fock.exists_schwartzToFockSpace_eq_of_hasFiniteMoments`: a Fock vector with finite
+  moments is `ℐ Φ` for a Schwartz function `Φ`.
+* `TauCeti.Fock.hasFiniteMoments_iff_exists_schwartzToFockSpace_eq`: the Fock vectors with finite
+  moments are the coefficients of Schwartz functions.
 
 ## References
 
 * `ℐ` is the map of `TauCeti.Analysis.HeisenbergModel.Fock.SchwartzCoefficient`, and the moments
   are those of `TauCeti.Analysis.HeisenbergModel.Fock.Moment.Seminorm`.
+* The superposition of Schwartz functions is that of
+  `TauCeti.Analysis.Distribution.SchwartzSpace.Superposition`, and the `L²`-valued integral of
+  the vacuum orbit is `TauCeti.HeisenbergDatum.Representation.integrated` of
+  `TauCeti.Analysis.HeisenbergModel.Model`.
 -/
 
 public noncomputable section
@@ -113,5 +133,55 @@ theorem isBounded_schwartzToFiniteMoments :
   obtain ⟨t, D, -, hD⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℂ _ ℂ) _
     (Seminorm.continuous_of_le h_cont h_le)
   exact ⟨t, D, hD⟩
+
+/-- **Fock vectors with finite moments are coefficients of Schwartz functions**: if `v` has
+finite moments, then `v = ℐ Φ` for a Schwartz function `Φ`. -/
+theorem exists_schwartzToFockSpace_eq_of_hasFiniteMoments {v : FockSpace ε}
+    (hv : HasFiniteMoments v) : ∃ Φ : 𝓢(EuclideanSpace ℝ ι, ℂ), schwartzToFockSpace ε Φ = v := by
+  obtain ⟨G, hG, hcont, hbound⟩ := exists_toLp_eq_schroedingerRep ε (schroedingerVacuum ι)
+  choose C hC using hbound
+  -- The superposition `Φ = ∫ v(y) G(y) dμ(y)` is a Schwartz function: the seminorms of `G y` grow
+  -- polynomially in `y`, and `v` has finite moments.
+  have hmeas (n : ℕ) (u : EuclideanSpace ℝ ι) : AEStronglyMeasurable
+      (fun y ↦ iteratedFDeriv ℝ n (v y • G y) u) (measure ι) := by
+    simp_rw [FunLike.coe_smul, iteratedFDeriv_const_smul_apply ((G _).smooth n).contDiffAt]
+    exact (v.continuous.smul ((hcont n).comp (.prodMk_left u))).aestronglyMeasurable
+  have hle (k n : ℕ) (y : ι → ℂ) : SchwartzMap.seminorm ℂ k n (v y • G y) ≤
+      C k n * ((1 + ‖y‖) ^ (k + n) * ‖v y‖) := by
+    calc _ = ‖v y‖ * SchwartzMap.seminorm ℂ k n (G y) := map_smul_eq_mul _ _ _
+      _ ≤ ‖v y‖ * (C k n * (1 + ‖y‖) ^ (k + n)) := by gcongr; exact hC k n y
+      _ = _ := by ring
+  have hint (k n : ℕ) : Integrable (fun y ↦ C k n * ((1 + ‖y‖) ^ (k + n) * ‖v y‖)) (measure ι) :=
+    (integrable_pow_mul_norm (hasFiniteMoments_iff.1 hv _)).const_mul _
+  obtain ⟨Φ, hΦ, -⟩ := exists_apply_eq_integral_and_seminorm_le (𝕜 := ℂ) hmeas
+    fun k n ↦ ⟨_, hint k n, .of_forall (hle k n)⟩
+  -- The class of `Φ` is the `L²`-valued integral `∫ v(y) ϱ(y) φ_e dμ(y)`: pointwise, both are
+  -- `∫ v(y) G y u dμ(y)`.
+  have hjoint : Continuous fun p : (ι → ℂ) × EuclideanSpace ℝ ι ↦ G p.1 p.2 :=
+    ((continuous_eval_const (fun _ : Fin 0 ↦ (0 : EuclideanSpace ℝ ι))).comp
+      (hcont 0)).congr fun p ↦ iteratedFDeriv_zero_apply _
+  have hL := ((schroedingerRep ε).integrable_smul_apply v
+    ((schroedingerVacuum ι).toLp 2)).coeFn_integral_Lp (X := fun y u ↦ (v y • G y) u)
+    ((v.continuous.comp continuous_fst).smul hjoint).aestronglyMeasurable
+    (.of_forall fun y ↦ by rw [← hG y, ← toLp_smul]; exact coeFn_toLp _ two_ne_zero volume)
+  have hΦL : Φ.toLp 2 = (schroedingerRep ε).integrated (measure ι) (gaussian ι) v
+      ((schroedingerVacuum ι).toLp 2) := by
+    refine Lp.ext ?_
+    rw [HeisenbergDatum.Representation.integrated_apply]
+    filter_upwards [Φ.coeFn_toLp two_ne_zero, hL] with u h₁ h₂
+    rw [h₁, hΦ]
+    exact h₂.symm
+  -- The coefficients of `∫ v(y) ϱ(y) φ_e dμ(y)` are those of `v`, as `φ_e` is a vacuum vector.
+  refine ⟨Φ, ReproducingModel.ext fun x ↦ ?_⟩
+  rw [schwartzToFockSpace_apply, schwartzCoefficient_apply, hΦL]
+  exact HeisenbergDatum.Representation.inner_apply_integrated _
+    (inner_toLp_schroedingerVacuum_schroedingerRep ε) v x
+
+/-- **The Fock vectors with finite moments are the coefficients of Schwartz functions**: `v` has
+finite moments if and only if `v = ℐ φ` for a Schwartz function `φ`. -/
+theorem hasFiniteMoments_iff_exists_schwartzToFockSpace_eq {v : FockSpace ε} :
+    HasFiniteMoments v ↔ ∃ φ : 𝓢(EuclideanSpace ℝ ι, ℂ), schwartzToFockSpace ε φ = v :=
+  ⟨exists_schwartzToFockSpace_eq_of_hasFiniteMoments ε, fun ⟨φ, hφ⟩ ↦
+    hφ ▸ hasFiniteMoments_schwartzToFockSpace ε φ⟩
 
 end TauCeti.Fock

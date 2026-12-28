@@ -268,7 +268,8 @@ private theorem grayVectorField_apply_eq_zero (q : Q) (u : ℝ) : α.grayVectorF
 /-- Gray's isotopy fixes the submanifold. -/
 private theorem timeDependentFlowOf_grayVectorField_apply_eq_self (q : Q) (s u : ℝ) :
     timeDependentFlowOf α.grayVectorField s u (i q) = i q :=
-  timeDependentFlowOf_eq_self_of_forall_eq_zero ((contMDiff_grayVectorField hc).of_le (by simp))
+  timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun _ ↦ ((contMDiff_grayVectorField hc).of_le (by simp)).contMDiffAt)
     (grayVectorField_apply_eq_zero hc hx q) s u
 
 /-- Gray's partial isotopy is defined along the submanifold. -/

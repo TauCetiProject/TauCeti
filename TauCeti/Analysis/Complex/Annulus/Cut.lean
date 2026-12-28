@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Complex.Annulus.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
@@ -26,10 +27,11 @@ relates its integrals over the two boundary circles to the integral of the jump 
 
 `∮_{|z| = r} z ^ s F(z) dz - ∮_{|z| = ε} z ^ s F(z) dz = -2 i sin (π s) ∫_ε^r t ^ s F(-t) dt`
 
-(`TauCeti.Complex.circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul`). Under `z = e^w` the cut
-annulus is the image of the rectangle `[log ε, log r] × [-π, π]`, on which
-`w ↦ e^{(1 + s) w} F(e^w)` is continuous and holomorphic in the interior, so the identity is the
-Cauchy–Goursat theorem for this rectangle
+(`TauCeti.Complex.circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul`), where
+`-2 i sin (π s) = e^{-i π s} - e^{i π s}` (`Complex.neg_two_mul_I_mul_sin`) is the difference of
+the phases of the power below and above the cut. Under `z = e^w` the cut annulus is the image of the
+rectangle `[log ε, log r] × [-π, π]`, on which `w ↦ e^{(1 + s) w} F(e^w)` is continuous and
+holomorphic in the interior, so the identity is the Cauchy–Goursat theorem for this rectangle
 (`Complex.integral_boundary_rect_eq_zero_of_continuousOn_of_differentiableOn`): its vertical sides
 give the two circle integrals and its horizontal sides the two edges of the cut.
 
@@ -45,6 +47,14 @@ This is the identity behind Seeley's contour integral `(i / 2π) ∫_Γ λ ^ s (
 complex powers of a positive operator `A`: the contour `Γ` runs in along the upper edge of the cut,
 around a circle of radius `r` and out along the lower edge, and the identity shows that the
 integral does not depend on `r` and collapses onto the cut as `r → 0`.
+
+The coordinate `z = e^w` on a single circle is
+`TauCeti.Complex.circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp`. Integration by parts in it
+gives, for `F` with continuous derivative `F'` on the circle, the boundary term at the cut:
+
+`∮_{|z| = r} z ^ s F'(z) dz + s ∮_{|z| = r} z ^ (s - 1) F(z) dz = 2 i sin (π s) r ^ s F(-r)`
+
+(`TauCeti.Complex.circleIntegral_cpow_smul_deriv_add`).
 
 ## References
 
@@ -63,8 +73,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The circle integral of `z ^ s F(z)` over `|z| = ρ` is `i ∫_{-π}^{π} g(log ρ + i y) dy` for
 `g(w) = e^{(1 + s) w} F(e^w)`: on `(-π, π]` the principal power of `ρ e^{i y}` is
-`e^{s (log ρ + i y)}`. -/
-private theorem circleIntegral_cpow_smul_eq {ρ : ℝ} (hρ : 0 < ρ) (s : ℂ) (F : ℂ → E) :
+`e^{s (log ρ + i y)}`. When `F` is continuous on `|z| = ρ`, the integrand on the right is continuous
+in `y ∈ ℝ` (`TauCeti.Complex.continuous_exp_mul_smul_comp_exp`), unlike the principal power on the
+left, which jumps at the cut. -/
+theorem circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp {ρ : ℝ} (hρ : 0 < ρ)
+    (s : ℂ) (F : ℂ → E) :
     (∮ z in C(0, ρ), z ^ s • F z) =
       I • ∫ y in -π..π, exp ((1 + s) * (Real.log ρ + y * I)) • F (exp (Real.log ρ + y * I)) := by
   rw [← TauCeti.integral_neg_pi_pi_eq_circleIntegral, ← intervalIntegral.integral_smul]
@@ -79,6 +92,66 @@ private theorem circleIntegral_cpow_smul_eq {ρ : ℝ} (hρ : 0 < ρ) (s : ℂ) 
   rw [show ∀ w : ℂ, exp ((1 + s) * w) = exp w * exp (w * s) from fun w ↦ by
     rw [← exp_add]; ring_nf]
   ring
+
+/-- If `F` is continuous on the circle `|z| = ρ`, then for every `c` the function
+`e^{c w} F(e^w)` is continuous along `w = log ρ + i y`, `y ∈ ℝ`. For `c = 1 + s` it is the integrand
+on the right of `TauCeti.Complex.circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp`. -/
+theorem continuous_exp_mul_smul_comp_exp {ρ : ℝ} (hρ : 0 < ρ) (c : ℂ) {F : ℂ → E}
+    (hF : ContinuousOn F (sphere 0 ρ)) :
+    Continuous fun y : ℝ ↦ exp (c * (Real.log ρ + y * I)) • F (exp (Real.log ρ + y * I)) := by
+  refine Continuous.smul (by fun_prop) (hF.comp_continuous (by fun_prop) fun y ↦ ?_)
+  simp [norm_exp, Real.exp_log hρ]
+
+/-- **Integration by parts on the circle for a principal power.** Let `F` have derivative `F'` at
+every point of the circle `|z| = r`, `r > 0`, with `F'` continuous on the circle. Then, with the
+principal branch of the powers,
+
+`∮_{|z| = r} z ^ s F'(z) dz + s ∮_{|z| = r} z ^ (s - 1) F(z) dz = 2 i sin (π s) r ^ s F(-r)`.
+
+The right side is the jump of `z ^ s F(z)` across the cut at `-r`: its boundary value from above
+minus that from below. -/
+theorem circleIntegral_cpow_smul_deriv_add [CompleteSpace E] {r : ℝ} (hr : 0 < r) (s : ℂ)
+    {F F' : ℂ → E} (hF : ∀ z ∈ sphere (0 : ℂ) r, HasDerivAt F (F' z) z)
+    (hF' : ContinuousOn F' (sphere 0 r)) :
+    (∮ z in C(0, r), z ^ s • F' z) + s • (∮ z in C(0, r), z ^ (s - 1) • F z) =
+      (2 * I * sin (π * s)) • ((r : ℂ) ^ s • F (-r)) := by
+  have hexp : exp (Real.log r) = r := by rw [← ofReal_exp, Real.exp_log hr]
+  have hpow : (r : ℂ) ^ s = exp (Real.log r * s) := by rw [← ofReal_exp_cpow, Real.exp_log hr]
+  have hFc : ContinuousOn F (sphere 0 r) := fun z hz ↦ (hF z hz).continuousAt.continuousWithinAt
+  have hd (y : ℝ) : HasDerivAt
+      (fun y : ℝ ↦ exp (s * (Real.log r + y * I)) • F (exp (Real.log r + y * I)))
+      (I • (exp ((1 + s) * (Real.log r + y * I)) • F' (exp (Real.log r + y * I))) +
+        (s * I) • (exp ((1 + (s - 1)) * (Real.log r + y * I)) • F (exp (Real.log r + y * I))))
+      y := by
+    have hw : HasDerivAt (fun y : ℝ ↦ (Real.log r : ℂ) + y * I) I y := by
+      simpa using ((hasDerivAt_id y).ofReal_comp.mul_const I).const_add (Real.log r : ℂ)
+    have hmem : exp (Real.log r + y * I) ∈ sphere (0 : ℂ) r := by
+      simp [norm_exp, Real.exp_log hr]
+    refine ((hw.const_mul s).cexp.smul ((hF _ hmem).scomp y hw.cexp)).congr_deriv ?_
+    rw [show (1 + s) * (Real.log r + y * I) = s * (Real.log r + y * I) + (Real.log r + y * I) by
+      ring, exp_add (s * _), add_sub_cancel]
+    simp only [Function.comp_apply]
+    module
+  have hi₁ := ((continuous_exp_mul_smul_comp_exp hr (1 + s) hF').fun_const_smul
+    I).intervalIntegrable (μ := volume) (-π) π
+  have hi₂ := ((continuous_exp_mul_smul_comp_exp hr (1 + (s - 1)) hFc).fun_const_smul
+    (s * I)).intervalIntegrable (μ := volume) (-π) π
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y _ ↦ hd y)
+    (hi₁.add hi₂)
+  rw [intervalIntegral.integral_add hi₁ hi₂,
+    intervalIntegral.integral_smul, intervalIntegral.integral_smul, mul_smul,
+    ← circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr,
+    ← circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr] at hftc
+  have hend {c : ℝ} (hc : exp (c * I) = -1) :
+      exp (s * (Real.log r + c * I)) • F (exp (Real.log r + c * I)) =
+        exp (c * s * I) • ((r : ℂ) ^ s • F (-r)) := by
+    rw [exp_add, hexp, hc, mul_neg_one, smul_smul, hpow, ← exp_add]
+    ring_nf
+  rw [hend (by simp), hend (c := -π) (by simp)] at hftc
+  rw [hftc, ← sub_smul]
+  congr 1
+  rw [ofReal_neg, neg_mul, neg_mul]
+  linear_combination neg_two_mul_I_mul_sin (π * s)
 
 /-- Along a horizontal side `Im w = c` of the rectangle with `e^{i c} = -1`, the function
 `w ↦ e^{(1 + s) w} F(e^w)` is `-e^{i c s} e^x ((e^x) ^ s F(-e^x))` at `w = x + i c`. -/
@@ -134,7 +207,8 @@ theorem circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul {F : ℂ → E}
     (hexp.differentiableOn.smul (hFd.comp differentiable_exp.differentiableOn hmo))
   simp only [hg] at hrect
   -- The vertical sides are the two circle integrals.
-  rw [← circleIntegral_cpow_smul_eq hr, ← circleIntegral_cpow_smul_eq hε] at hrect
+  rw [← circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr,
+    ← circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hε] at hrect
   -- The horizontal sides are the edges of the cut, after the substitution `t = e^x`.
   have hside {c : ℝ} (hc : exp (c * I) = -1) :
       (∫ x in Real.log ε..Real.log r, exp ((1 + s) * (x + c * I)) • F (exp (x + c * I))) =
@@ -151,9 +225,8 @@ theorem circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul {F : ℂ → E}
   rw [hside hnπ, hside hπ] at hrect
   -- What remains is `e^{-i π s} - e^{i π s} = -2 i sin (π s)`.
   have hsin : -exp ((π : ℝ) * I * s) - -exp ((-π : ℝ) * I * s) = -2 * I * sin (π * s) := by
-    rw [show ((-π : ℝ) : ℂ) * I * s = -(π * s) * I by push_cast; ring,
-      show (π : ℂ) * I * s = π * s * I by ring]
-    linear_combination I * two_sin (π * s) + (exp (-(π * s) * I) - exp (π * s * I)) * I_sq
+    rw [neg_two_mul_I_mul_sin, ofReal_neg]
+    ring_nf
   rw [← hsin, sub_smul]
   linear_combination (norm := module) hrect
 

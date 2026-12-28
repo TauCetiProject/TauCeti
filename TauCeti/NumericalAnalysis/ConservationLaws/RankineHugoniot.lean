@@ -104,7 +104,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 datum `u₀`: `u₀` is locally integrable, `u` is measurable and essentially bounded on
 `(0, ∞) × ℝ`, and
 `∫₀^∞ ∫ (∂ₜφ u + ∂ₓφ f(u)) dx dt + ∫ φ(0, x) u₀(x) dx = 0` for every `C¹` function `φ` of compact
-support on `ℝ × ℝ` (time first, then space). -/
+support on `ℝ × ℝ` (time first, then space).
+
+The integrals are Bochner integrals, which are `0` for a function that is not integrable and when
+`E` is not complete. So the definition is meant for complete `E` and for a flux with `f(u)` locally
+integrable on `[0, ∞) × ℝ`; for other fluxes the identity can hold without content. The textbooks
+take `f` continuous (or smooth) and `E` finite-dimensional, and then `f(u)` is bounded because `u`
+is. -/
 def IsWeakConservationLaw (f : E → E) (u₀ : ℝ → E) (u : ℝ → ℝ → E) : Prop :=
   LocallyIntegrable u₀ volume ∧
   AEStronglyMeasurable (Function.uncurry u) ((volume.restrict (Ioi 0)).prod volume) ∧

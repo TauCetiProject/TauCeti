@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.Order.KrullDimension
 
 /-!
@@ -23,6 +24,11 @@ upper modularity implies upper modularity, and weak lower modularity implies low
 hypothesis holds in lattices graded by `ℕ` and in locally finite lattices; the file
 `TauCeti/Order/ModularLattice/LocallyFinite.lean` states the upper case for the latter.
 
+In a lattice that is both weakly upper and weakly lower modular, two distinct elements `a` and `b`
+have as many common upper covers as common lower covers: the only candidates are `a ⊔ b` and
+`a ⊓ b`, and `a ⊔ b` covers both exactly when both cover `a ⊓ b`. This is axiom (D3) of a
+differential poset, so modular lattices, distributive ones in particular, satisfy it.
+
 ## Main results
 
 * `WCovBy.sup_right`, `WCovBy.inf_right`: joins and meets with a fixed element preserve `⩿` in
@@ -32,6 +38,8 @@ hypothesis holds in lattices graded by `ℕ` and in locally finite lattices; the
 * `TauCeti.isUpperModularLattice_of_reflTransGen_covBy`,
   `TauCeti.isLowerModularLattice_of_reflTransGen_covBy`: weak modularity implies the strong form
   when comparable elements are joined by finitely many covers.
+* `TauCeti.encard_commonUpperCovers_eq_encard_commonLowerCovers`: in a weakly upper and weakly
+  lower modular lattice, distinct elements have as many common upper covers as common lower covers.
 
 ## References
 
@@ -130,5 +138,32 @@ theorem isLowerModularLattice_of_reflTransGen_covBy [IsWeakLowerModularLattice L
     Relation.reflTransGen_swap.1 <| Relation.ReflTransGen.lift OrderDual.toDual
       (fun _ _ hcov ↦ hcov.toDual) _ _ (h (OrderDual.ofDual b) (OrderDual.ofDual a) hab)
   exact ⟨fun hab ↦ (covBy_sup_of_inf_covBy_left hab.toDual).ofDual⟩
+
+/-- In a weakly upper and weakly lower modular lattice, two distinct elements have as many common
+upper covers as common lower covers. Both numbers are `0` or `1`: a common upper cover can only be
+`a ⊔ b` and a common lower cover only `a ⊓ b`, and `a ⊔ b` covers `a` and `b` exactly when both
+cover `a ⊓ b`. -/
+theorem encard_commonUpperCovers_eq_encard_commonLowerCovers [IsWeakUpperModularLattice L]
+    [IsWeakLowerModularLattice L] (hab : a ≠ b) :
+    {u | a ⋖ u ∧ b ⋖ u}.encard = {u | u ⋖ a ∧ u ⋖ b}.encard := by
+  have hU : {u | a ⋖ u ∧ b ⋖ u} = {u | u = a ⊔ b ∧ a ⋖ a ⊔ b ∧ b ⋖ a ⊔ b} := by
+    ext u
+    refine ⟨fun h ↦ ?_, fun ⟨rfl, h⟩ ↦ h⟩
+    obtain rfl := h.1.wcovBy.sup_eq h.2.wcovBy hab
+    exact ⟨rfl, h⟩
+  have hL : {u | u ⋖ a ∧ u ⋖ b} = {u | u = a ⊓ b ∧ a ⊓ b ⋖ a ∧ a ⊓ b ⋖ b} := by
+    ext u
+    refine ⟨fun h ↦ ?_, fun ⟨rfl, h⟩ ↦ h⟩
+    obtain rfl := h.1.wcovBy.inf_eq h.2.wcovBy hab
+    exact ⟨rfl, h⟩
+  have hiff : (a ⋖ a ⊔ b ∧ b ⋖ a ⊔ b) ↔ (a ⊓ b ⋖ a ∧ a ⊓ b ⋖ b) :=
+    ⟨fun h ↦ ⟨inf_covBy_of_covBy_sup_of_covBy_sup_left h.1 h.2,
+        inf_covBy_of_covBy_sup_of_covBy_sup_right h.1 h.2⟩,
+      fun h ↦ ⟨covBy_sup_of_inf_covBy_of_inf_covBy_left h.1 h.2,
+        covBy_sup_of_inf_covBy_of_inf_covBy_right h.1 h.2⟩⟩
+  rw [hU, hL]
+  by_cases h : a ⊓ b ⋖ a ∧ a ⊓ b ⋖ b
+  · simp [h, hiff.2 h]
+  · simp [h, mt hiff.1 h]
 
 end TauCeti

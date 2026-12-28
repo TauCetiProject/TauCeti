@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.LocalHomeomorph
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Basic
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice.Basic
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!

@@ -31,8 +31,11 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
 * `PowerSeries.expand_injective`: expansion `f ↦ f (X ^ p)` is injective.
 * `PowerSeries.expand_coe`, `PowerSeries.expand_polynomial_smul`: expansion of a polynomial is its
   polynomial expansion, and expansion is semilinear for the action of polynomials.
+* `PowerSeries.X_mul_expand_pow`, `PowerSeries.X_mul_expand_mul_pow`: the `p`-th power of
+  `X f(X ^ p)` is `X f ^ p` read in `X ^ p`, and the compatibility of these series for `p ∣ p q`.
 * `PowerSeries.X_notMem_range_map_comp_expand`: for `p ≠ 0, 1`, `X` is not of the form
   `σ(f (X ^ p))` for a ring endomorphism `σ` of the coefficients.
+* `PowerSeries.hasSum_expand_iff`: the value of `f (X ^ p)` at `x` is that of `f` at `x ^ p`.
 * `PowerSeries.rescale_expand`: rescaling `f (X ^ p)` by `a` rescales `f` by `a ^ p`.
 * `PowerSeries.subst_expand`: substituting into `f(X ^ p)` substitutes the `p`-th power.
 * `PowerSeries.subst_C_mul_X_pow`: substituting `a X ^ k` is expanding the series rescaled by `a`.
@@ -90,6 +93,23 @@ theorem expand_injective (p : ℕ) (hp : p ≠ 0) :
   ext m
   rw [← coeff_expand_mul p hp f, h, coeff_expand_mul]
 
+/-- The `p`-th power of `X f(X ^ p)` is the series `X f ^ p` read in `X ^ p`. -/
+theorem X_mul_expand_pow (p : ℕ) (hp : p ≠ 0) (f : R⟦X⟧) :
+    (X * expand p hp f) ^ p = expand p hp (X * f ^ p) := by
+  rw [mul_pow, map_mul, expand_X, map_pow]
+
+/-- The `q`-th power of `X f(X ^ (p q))` is `X g(X ^ p)` read in `X ^ q`, where `g = f ^ q`. -/
+theorem X_mul_expand_mul_pow (p q : ℕ) (hp : p ≠ 0) (hq : q ≠ 0) (f : R⟦X⟧) :
+    (X * expand (p * q) (mul_ne_zero hp hq) f) ^ q = expand q hq (X * expand p hp (f ^ q)) := by
+  simp only [mul_comm p q]
+  rw [expand_mul q hq p hp, X_mul_expand_pow, map_pow]
+
+/-- The coefficient of `X ^ (p + 1)` in `X f(X ^ p)` is the linear coefficient of `f`. -/
+theorem coeff_succ_X_mul_expand (p : ℕ) (hp : p ≠ 0) (f : R⟦X⟧) :
+    coeff (p + 1) (X * expand p hp f) = coeff 1 f := by
+  rw [coeff_succ_X_mul]
+  simpa using coeff_expand_mul p hp f 1
+
 /-- **`X` is not a Frobenius image**: for every ring endomorphism `σ` of a nontrivial ring `R`
 and every `p ≠ 0, 1`, the coefficient of `X` in `σ(f(X ^ p))` vanishes, so `X` is not in the
 image of `f ↦ σ(f(X ^ p))`. -/
@@ -114,6 +134,18 @@ theorem expand_polynomial_smul {S : Type*} [CommRing S] [Algebra S R] (p : ℕ) 
     expand p hp (a • f) = Polynomial.expand S p a • expand p hp f := by
   rw [Algebra.smul_def, Algebra.smul_def, map_mul, algebraMap_apply', algebraMap_apply',
     ← map_expand, expand_coe]
+
+/-- **The value of an expanded series.** For `φ : R → S`, the series `f (X ^ p)` sums to `a` at `x`
+exactly when `f` sums to `a` at `x ^ p`. -/
+theorem hasSum_expand_iff {S : Type*} [Semiring S] [TopologicalSpace S] (φ : R →+* S) (p : ℕ)
+    (hp : p ≠ 0) {f : R⟦X⟧} {x a : S} :
+    HasSum (fun n ↦ φ (coeff n (expand p hp f)) * x ^ n) a ↔
+      HasSum (fun n ↦ φ (coeff n f) * (x ^ p) ^ n) a := by
+  rw [← (mul_right_injective₀ hp).hasSum_iff fun n hn ↦ ?_]
+  · simp [Function.comp_def, pow_mul]
+  · rw [coeff_expand_of_not_dvd, map_zero, zero_mul]
+    rintro ⟨m, rfl⟩
+    exact hn ⟨m, rfl⟩
 
 /-- Rescaling an expanded series by `a` is expanding the series rescaled by `a ^ p`:
 `f ((a X) ^ p) = (f (a ^ p X)) (X ^ p)`. -/

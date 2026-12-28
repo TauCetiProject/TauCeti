@@ -71,12 +71,8 @@ theorem isLocallyConstant_iff_finite_support_vanDerPutCoeff [T2Space E] (f : C(�
     IsLocallyConstant f ↔ (Function.support (vanDerPutCoeff f)).Finite := by
   constructor
   · intro hf
-    obtain ⟨h, g, hg⟩ := (TauCeti.FiniteQuotientTower.padicTower p).exists_comp_q_eq
-      (hf.comp_continuous continuous_toAdd)
-    have hfactor (x : ℤ_[p]) :
-        g (Multiplicative.ofAdd (toZModPow h x)) = f x := by
-      simpa only [Function.comp_apply, TauCeti.FiniteQuotientTower.padicTower_q_ofAdd,
-        toAdd_ofAdd] using congrFun hg (Multiplicative.ofAdd x)
+    obtain ⟨h, g, hg⟩ := hf.exists_comp_toZModPow_eq
+    have hfactor (x : ℤ_[p]) : g (toZModPow h x) = f x := congrFun hg x
     have htrunc : ∀ x : ℤ_[p], f (x.appr h) = f x := by
       intro x
       rw [← hfactor, map_natCast, ← toZModPow_eq_natCast_appr, hfactor]

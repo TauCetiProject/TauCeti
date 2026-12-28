@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
-import Mathlib.Algebra.Group.Submonoid.Finsupp
 
 /-!
 # Highest-weight modules lie in the category `O(U)`
@@ -50,7 +49,7 @@ theorem isCategoryO_of_span_singleton_eq_top {M : Type*} [AddCommGroup M] [Modul
     refine ⟨{lam}, Set.finite_singleton lam, fun mu hmu => ⟨lam, Set.mem_singleton lam, ?_⟩⟩
     obtain ⟨γ, hγ⟩ := exists_add_eq_of_weightSpace_ne_bot hq hv he hspan hmu
     rw [← hγ, add_sub_cancel_left]
-    exact AddSubmonoid.mem_closure_range_iff.mpr ⟨γ, Finsupp.linearCombination_apply ℕ γ⟩
+    exact D.degreeWeight_mem_closure γ
 
 variable (D) in
 /-- **Verma modules lie in `O(U)`** for generic `q`. -/

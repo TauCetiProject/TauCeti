@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PuncturedNeighborhoodComponents
-public import TauCeti.Topology.Covering.PuncturedDisc
+public import TauCeti.Topology.Covering.Punctured.Disc
 
 import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.Topology.Covering.Finite.Basic

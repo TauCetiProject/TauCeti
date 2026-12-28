@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.ToIntervalMod
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Algebra.Order.Interval.Set.Group
@@ -28,9 +29,11 @@ integral over one period (`TauCeti.integrableOn_prod_Ico_sub_add_of_periodic`,
 `TauCeti.setIntegral_prod_Ico_sub_add_of_periodic`). For `c > 0` every band `s ×ˢ [a, a + c)` of
 width one period has the integrability and the integral of the period band `s ×ˢ [0, c)`
 (`TauCeti.integrableOn_prod_Ico_iff_of_periodic`, `TauCeti.setIntegral_prod_Ico_eq_of_periodic`):
-cut the band at the multiple of `c` it contains and move the lower piece up by one period. This is
-the strip form of the invariance of the integral of a periodic function over an interval of
-length one period (`Function.Periodic.intervalIntegral_add_eq`), without integrability hypotheses.
+cut the band at the multiple of `c` it contains and move the lower piece up by one period. So `f`
+is locally integrable as soon as it is integrable over one period
+(`TauCeti.locallyIntegrable_of_periodic`). The equality of the integrals is the strip form of the
+invariance of the integral of a periodic function over an interval of length one period
+(`Function.Periodic.intervalIntegral_add_eq`), without integrability hypotheses.
 
 Translating by `n c` carries integrability on, and the integral over, the band
 `s ×ˢ [a + n c, a + (n + 1) c)` to those of the translate `(x, t) ↦ f (x, t + n c)` on the band
@@ -240,6 +243,18 @@ theorem integrableOn_prod_Ico_iff_of_periodic (hc : 0 < c) (hf : ∀ x t, f (x, 
   obtain ⟨b, hb, d, hd, h⟩ := exists_mem_Icc_Ico_eq_add_of_periodic hc hf a
   rw [h, integrableOn_prod_Ico_add_iff_of_periodic hd]
   exact integrableOn_prod_Ico_iff_of_periodic_of_mem_Icc hf hb
+
+omit [NormedSpace ℝ E] in
+/-- A function periodic in the second variable with period `c > 0` and integrable over one period
+`univ ×ˢ [0, c)` is locally integrable: a point `(x, t)` is interior to the two periods
+`univ ×ˢ [t - c, t + c)`. -/
+theorem locallyIntegrable_of_periodic [TopologicalSpace α] (hc : 0 < c)
+    (hf : ∀ x t, f (x, t + c) = f (x, t)) (h : IntegrableOn f (univ ×ˢ Ico 0 c) (μ.prod volume)) :
+    LocallyIntegrable f (μ.prod volume) := fun z ↦
+  ⟨univ ×ˢ Ico (z.2 - c) (z.2 + c),
+    prod_mem_nhds Filter.univ_mem (Ico_mem_nhds (sub_lt_self _ hc) (lt_add_of_pos_right _ hc)),
+    integrableOn_prod_Ico_sub_add_of_periodic hf
+      ((integrableOn_prod_Ico_iff_of_periodic hc hf z.2).2 h)⟩
 
 /-- A function periodic in the second variable with period `c > 0` has the same integral over every
 band `s ×ˢ [a, a + c)` of width one period as over `s ×ˢ [0, c)`. No integrability hypothesis is

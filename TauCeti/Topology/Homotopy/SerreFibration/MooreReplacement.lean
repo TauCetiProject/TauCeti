@@ -27,8 +27,9 @@ equivalence from the fibre `p⁻¹(b)` to the fibre of the end point map over `b
 form of `TauCeti.TopCat.isWeakHomotopyEquivalence_ofFiber` for the mapping-path replacement.
 
 The end point map `P_b X → X` of the Moore paths starting at `b` is a Hurewicz fibration too, so
-its base change along a weak homotopy equivalence `f : Y → X`, the space
-`TauCeti.MoorePathPullback f b`, is weakly equivalent to `P_b X`
+its base change along any map `f : Y → X`, the space `TauCeti.MoorePathPullback f b`, is a Hurewicz
+fibration over `Y` (`TauCeti.MoorePathPullback.isHurewiczFibration_proj`), and when `f` is a weak
+homotopy equivalence it is weakly equivalent to `P_b X`
 (`TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`).
 
 ## Main results
@@ -99,13 +100,8 @@ theorem isWeakHomotopyEquivalence_toMoorePathFrom (hf : f.IsWeakHomotopyEquivale
     _root_.TopCat.ofHom (MoorePathFrom.endpoint X b)
   have h := TopCat.isWeakHomotopyEquivalence_pullbackSnd (g := _root_.TopCat.ofHom f)
     ((MoorePathFrom.isHurewiczFibration_endpoint.{0} b).mem_serreFibrations (p := p)) hf
-  -- the two pullbacks are cut out of `Y × P_b X` by the same equation, read in both directions
-  let e : MoorePathPullback f b ≃ₜ {z : Y × MoorePathFrom X b // f z.1 = p z.2} :=
-    Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
-      simp [p, MoorePathFrom.endpoint_apply, eq_comm]
-  convert h.comp e.isWeakHomotopyEquivalence using 1
+  convert h.comp (homeomorphPullback f b).isWeakHomotopyEquivalence using 1
   ext x : 1
-  -- the right-hand side is the second coordinate of `e x`, which is that of `x` by definition
-  exact toMoorePathFrom_apply x
+  simp
 
 end TauCeti.MoorePathPullback
