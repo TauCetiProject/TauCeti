@@ -109,6 +109,7 @@ theorem mixedDerivative_def (F : ℍ → ι → ℂ) (y x : ℝ) :
     mixedDerivative F y x = horizontalDerivative (verticalField F) y x :=
   mixedDerivative.eq_def F y x
 
+omit [DecidableEq ι] in
 /-- Horizontal differentiation of the vertical derivative gives `mixedDerivative`. -/
 theorem IsRealAnalytic.hasDerivAt_verticalDerivative_horizontal {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) {y : ℝ} (hy : 0 < y) (x : ℝ) :
@@ -119,6 +120,7 @@ theorem IsRealAnalytic.hasDerivAt_verticalDerivative_horizontal {F : ℍ → ι 
   simpa only [heq, mixedDerivative_def] using
     hF.verticalField_isRealAnalytic.hasDerivAt_sample_horizontal hy x
 
+omit [DecidableEq ι] in
 /-- The mixed derivative is the ambient horizontal derivative of the vertical derivative. -/
 theorem IsRealAnalytic.mixedDerivative_eq_fderiv {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) {y : ℝ} (hy : 0 < y) (x : ℝ) :
@@ -129,11 +131,12 @@ theorem IsRealAnalytic.mixedDerivative_eq_fderiv {F : ℍ → ι → ℂ}
   have hd := (hc.hasFDerivAt_fderiv_apply (by simp) I).differentiableAt.hasFDerivAt
   have hs := hd.hasDerivAt_re_slice
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
-    Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero,
+    Complex.I_re, Complex.I_im, mul_zero, sub_zero, add_zero,
     Complex.add_im, Complex.mul_im, zero_add, mul_one] at hs
   exact (hF.hasDerivAt_verticalDerivative_horizontal hy x).unique
     (by simpa [verticalDerivative_def, Complex.mk_eq_add_mul_I] using hs)
 
+omit [DecidableEq ι] in
 /-- Vertical differentiation of the horizontal derivative gives the same mixed derivative. -/
 theorem IsRealAnalytic.hasDerivAt_horizontalDerivative_vertical {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) (x : ℝ) {y : ℝ} (hy : 0 < y) :
