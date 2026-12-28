@@ -98,7 +98,7 @@ lemma mono_H_map_twoδ₂Toδ₁_of_mono (n : ℤ) {i₀ i₁ j k : ι} (f₀ : 
 
 /-- Projecting the target of the connecting morphism along the last face map
 restricts the lower interval to its final segment. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma δ_comp_H_map_twoδ₁Toδ₀ {i j k l : ι} (f : i ⟶ j) (g : j ⟶ k) (h : k ⟶ l)
     (fg : i ⟶ k) (hfg : f ≫ g = fg) (n m : ℤ) (hn : n + 1 = m) :
     X.δ fg h n m hn ≫ (X.H m).map (twoδ₁Toδ₀ f g fg hfg) = X.δ g h n m hn := by

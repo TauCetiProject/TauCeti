@@ -329,7 +329,7 @@ private lemma δ_comp_gradedProjection (q q' n m : ℤ) (hq : q = q' + 1) (hn : 
 
 /-- The exact-couple differential is the connecting morphism of
 `y.2 ≤ x.2 ≤ x.2 + 1`, with its target identified using `x.2 = y.2 + 1`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma exactCouple_d {x y : ℤ × ℤ} (h : x + (2, -1) + 0 = y) :
     X.exactCouple.d h ≫ eqToHom (X.exactCouple_E y) =
       eqToHom (X.exactCouple_E x) ≫
