@@ -48,11 +48,16 @@ values of this map lie in the image under `P` of the `(0, 1)`-forms along `f`, s
   which is `P ∘ ∂bar f` when `f` is of class `C¹`.
 * `TauCeti.SobolevSection.cauchyRiemannExpChart_eq`: on the source of the exponential chart it does
   not depend on the connection.
+* `TauCeti.SobolevSection.cauchyRiemannExpChart_eq_zero_iff`: it vanishes at `ξ` in the source of
+  the exponential chart exactly when `Df + J(f) ∘ Df ∘ j = 0` almost everywhere.
+* `TauCeti.SobolevSection.cauchyRiemannExpChart_eq_zero_iff_isPseudoholomorphic_of_contMDiff`: when
+  `f` is of class `C¹`, it vanishes at `ξ` exactly when `f` is pseudoholomorphic.
 * `TauCeti.SobolevSection.cauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic`: if
   `u(M) ⊆ U`, it vanishes at the zero section exactly when `u` is pseudoholomorphic.
-* `TauCeti.SobolevSection.bijOn_expChart_cauchyRiemannExpChart_eq_zero`: on a closed Riemann
-  surface and for `p > 2`, the exponential chart is a bijection from its zeros onto the smooth
-  pseudoholomorphic curves in the target of the chart.
+* `TauCeti.SobolevSection.cauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic`,
+  `TauCeti.SobolevSection.bijOn_expChart_cauchyRiemannExpChart_eq_zero`: on a closed Riemann
+  surface and for `p > 2`, the exponential chart is a bijection from its zeros in the source onto
+  the smooth pseudoholomorphic curves in the target of the chart.
 
 ## References
 
@@ -178,27 +183,52 @@ theorem cauchyRiemannExpChart_eq
     (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply])
     (by simpa only [mapChart_source, mem_ofPred_eq] using hξ) cov'
 
+/-- Let `ξ` lie in the source of the exponential chart. The Cauchy–Riemann section in the
+exponential chart vanishes at `ξ` exactly when a weak differential `Df` of the map
+`f x = exp_{u x} (ξ x)` satisfies `Df + J(f) ∘ Df ∘ j = 0` almost everywhere. -/
+theorem cauchyRiemannExpChart_eq_zero_iff {ξ : SobolevSection A volume p 1}
+    (hξ : ξ ∈ (expChart (A := A) hu (.of_finrank_lt hp) hU hr).source)
+    {Df : ∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ]
+      TangentSpace I' (expChart (A := A) hu (.of_finrank_lt hp) hU hr ξ x)}
+    (hDf : HasWeakMFDerivMap 𝓘(ℝ, E) I' (expChart (A := A) hu (.of_finrank_lt hp) hU hr ξ) Df) :
+    cauchyRiemannExpChart hu j J cov hp hU hr ξ = 0 ↔
+      ∀ᶠ x in Manifold.ae 𝓘(ℝ, E) M, Df x +
+        (J.toEndomorphism (expChart (A := A) hu (.of_finrank_lt hp) hU hr ξ x)).comp
+          ((Df x).comp (j.toEndomorphism x)) = 0 := by
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, E) :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart] at hξ hDf ⊢
+  rw [funext (mapChart_apply _ _ _ ξ)] at hDf ⊢
+  exact cauchyRiemannMapChart_eq_zero_iff j J cov hp
+    (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply])
+    (by simpa only [mapChart_source, mem_ofPred_eq] using hξ) hDf
+
+/-- If the map `f x = exp_{u x} (ξ x)` is of class `C¹`, then the Cauchy–Riemann section in the
+exponential chart vanishes at `ξ` exactly when `f` is pseudoholomorphic. -/
+theorem cauchyRiemannExpChart_eq_zero_iff_isPseudoholomorphic_of_contMDiff
+    {ξ : SobolevSection A volume p 1}
+    (hξ : ξ ∈ (expChart (A := A) hu (.of_finrank_lt hp) hU hr).source)
+    (hf : ContMDiff 𝓘(ℝ, E) I' 1 (expChart (A := A) hu (.of_finrank_lt hp) hU hr ξ)) :
+    cauchyRiemannExpChart hu j J cov hp hU hr ξ = 0 ↔
+      IsPseudoholomorphic j J (expChart (A := A) hu (.of_finrank_lt hp) hU hr ξ) := by
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, E) :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart] at hξ hf ⊢
+  rw [funext (mapChart_apply _ _ _ ξ)] at hf ⊢
+  exact cauchyRiemannMapChart_eq_zero_iff_isPseudoholomorphic_of_contMDiff j J cov hp
+    (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply])
+    (by simpa only [mapChart_source, mem_ofPred_eq] using hξ) hf
+
 /-- Let `u(M) ⊆ U`. Then the Cauchy–Riemann section in the exponential chart at the smooth map `u`
 vanishes at the zero section exactly when `u` is pseudoholomorphic. -/
 theorem cauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic (huU : ∀ x, u x ∈ U) :
     cauchyRiemannExpChart (A := A) hu j J cov hp hU hr 0 = 0 ↔ IsPseudoholomorphic j J u := by
-  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, E) :=
-    Bundle.Pullback.contMDiffVectorBundle hu
-  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
-  have h0 := zero_mem_expChart_source (A := A) hu (.of_finrank_lt hp) hU hr huU
   have hu0 := expChart_zero (A := A) hu (.of_finrank_lt hp) hU hr
-  rw [expChart_eq_mapChart] at h0 hu0
-  rw [funext (mapChart_apply _ _ _ 0)] at hu0
-  have hf : ContMDiff 𝓘(ℝ, E) I' 1 fun x ↦
-      (Manifold.riemannianExpGraphTube hu hU hr (TotalSpace.mk' E' x (toSection (A := A)
-        (0 : SobolevSection A volume p 1) x))).2 := by
-    rw [hu0]
-    exact hu.of_le (by simp)
-  rw [cauchyRiemannExpChart_eq_cauchyRiemannMapChart,
-    cauchyRiemannMapChart_eq_zero_iff_isPseudoholomorphic_of_contMDiff j J cov hp
-      (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply])
-      (by simpa only [mapChart_source, mem_ofPred_eq] using h0)
-      hf, hu0]
+  rw [cauchyRiemannExpChart_eq_zero_iff_isPseudoholomorphic_of_contMDiff hu j J cov hp hU hr
+    (zero_mem_expChart_source hu (.of_finrank_lt hp) hU hr huU)
+    (by rw [hu0]; exact hu.of_le (by simp)), hu0]
 
 end General
 
@@ -220,6 +250,26 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(
   {U : Set N} {r : ℝ} (hU : IsOpen U)
   (hr : ∀ q ∈ U, Manifold.IsNormalDomain I' N q (Metric.ball 0 r))
 
+/-- On a closed Riemann surface and for `p > 2`, the Cauchy–Riemann section in the exponential chart
+vanishes at `ξ` in the source of the chart exactly when the map `f x = exp_{u x} (ξ x)` is a smooth
+pseudoholomorphic curve. The smoothness is elliptic regularity. -/
+theorem cauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic
+    {ξ : SobolevSection A volume p 1}
+    (hξ : ξ ∈ (expChart (A := A) hu (.of_finrank_lt hp) hU hr).source) :
+    cauchyRiemannExpChart hu (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J cov hp hU hr ξ =
+        0 ↔
+      ContMDiff 𝓘(ℝ, ℂ) I' ∞ (expChart (A := A) hu (.of_finrank_lt hp) hU hr ξ) ∧
+        IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J
+          (expChart (A := A) hu (.of_finrank_lt hp) hU hr ξ) := by
+  have : ContMDiffVectorBundle ∞ E' ((u : S → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, ℂ) :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart] at hξ ⊢
+  rw [funext (mapChart_apply _ _ _ ξ)]
+  exact cauchyRiemannMapChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic J cov hp
+    (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply])
+    (by simpa only [mapChart_source, mem_ofPred_eq] using hξ)
+
 /-- **Pseudoholomorphic curves near a smooth map.** For a smooth map `u` from a closed Riemann
 surface and `p > 2`, the exponential chart at `u` is a bijection from the zeros of the
 Cauchy–Riemann section in its source onto the smooth pseudoholomorphic curves in its target. -/
@@ -230,11 +280,14 @@ theorem bijOn_expChart_cauchyRiemannExpChart_eq_zero :
         (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J cov hp hU hr ξ = 0}
       {f ∈ e.target | ContMDiff 𝓘(ℝ, ℂ) I' ∞ f ∧
         IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f} := by
-  have : ContMDiffVectorBundle ∞ E' ((u : S → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, ℂ) :=
-    Bundle.Pullback.contMDiffVectorBundle hu
-  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
-  rw [expChart_eq_mapChart]
-  exact bijOn_mapChart_cauchyRiemannMapChart_eq_zero J cov hp _
+  have hI : (expChart (A := A) hu (.of_finrank_lt hp) hU hr).IsImage
+      {ξ | cauchyRiemannExpChart hu
+        (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J cov hp hU hr ξ = 0}
+      {f | ContMDiff 𝓘(ℝ, ℂ) I' ∞ f ∧
+        IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f} :=
+    fun _ hξ ↦ (cauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic hu J cov hp hU
+      hr hξ).symm
+  exact hI.restr.bijOn
 
 end RiemannSurface
 

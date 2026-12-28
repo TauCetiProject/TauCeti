@@ -92,7 +92,7 @@ theorem IsSobolevMap.isWeakPseudoholomorphic_const_zero_iff_ae {ℓ : ℕ∞}
 
 /-- **Elliptic regularity for the weak differential.** For `p > 2`, the weak differential of a map
 `u` of class `W^{1,p}` from a Riemann surface satisfies `Du + J(u) ∘ Du ∘ j = 0` almost everywhere
-exactly when `u` is a pseudoholomorphic map; in particular `u` is then smooth. -/
+exactly when `u` is smooth and pseudoholomorphic. -/
 theorem IsSobolevMap.ae_add_comp_eq_zero_iff_contMDiff_and_isPseudoholomorphic
     [FiniteDimensional ℝ E] (J : SmoothAlmostComplexStructure I M) (hp : 2 < p)
     (hu : IsSobolevMap 𝓘(ℝ, ℂ) I p u) (hDu : HasWeakMFDerivMap 𝓘(ℝ, ℂ) I u Du) :
