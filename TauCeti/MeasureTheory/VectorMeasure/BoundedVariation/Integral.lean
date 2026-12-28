@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # The Lebesgue-Stieltjes integral up to a point
@@ -468,9 +469,9 @@ theorem locallyBoundedVariationOn_stieltjesIntegral (hf : LocallyBoundedVariatio
   exact ne_top_of_le_ne_top (measure_ne_top _ _)
     (hf.eVariationOn_stieltjesIntegral_Icc_le_variation_withDensity hf_rc (hv b) le_rfl)
 
-/-- The Stieltjes vector measure up to `t` of the Stieltjes integral `∫ B (v, df)` is the vector
-measure with density `v` with respect to the Stieltjes vector measure of `f` up to `t`. -/
-theorem stieltjesMeasureIic_stieltjesIntegral [CompleteSpace G]
+/-- Auxiliary version of `stieltjesMeasureIic_stieltjesIntegral`, for a function `v` which is
+integrable up to every point. -/
+private theorem stieltjesMeasureIic_stieltjesIntegral_of_forall_integrable [CompleteSpace G]
     (hf : LocallyBoundedVariationOn f univ) (hf_rc : IsRightContinuous f)
     (hv : ∀ t, (stieltjesMeasureIic f t).Integrable v) (t : ι) :
     stieltjesMeasureIic (stieltjesIntegral B v f) t =
@@ -494,6 +495,21 @@ theorem stieltjesMeasureIic_stieltjesIntegral [CompleteSpace G]
   · rw [hI.stieltjesMeasureIic_botSet hI_rc, botSet_eq_singleton_of_isBot isBot_bot,
       VectorMeasure.withDensity_apply (hv t), VectorMeasure.integral_singleton,
       hf.stieltjesMeasureIic_singleton_bot hf_rc, _root_.map_zero]
+
+/-- The Stieltjes vector measure up to `t` of the Stieltjes integral `∫ B (v, df)` is the vector
+measure with density `v` with respect to the Stieltjes vector measure of `f` up to `t`. -/
+theorem stieltjesMeasureIic_stieltjesIntegral [CompleteSpace G]
+    (hf : LocallyBoundedVariationOn f univ) (hf_rc : IsRightContinuous f)
+    (hv : (stieltjesMeasureIic f t).Integrable v) :
+    stieltjesMeasureIic (stieltjesIntegral B v f) t =
+      (stieltjesMeasureIic f t).withDensity v B := by
+  -- `v` is integrable up to every point against `f` stopped at `t`
+  have h := (hf.comp_min_const t).stieltjesMeasureIic_stieltjesIntegral_of_forall_integrable
+    (B := B) (v := v) (hf_rc.comp_min_const t) (fun s ↦ by
+      rw [stieltjesMeasureIic_comp_min]
+      exact hf.integrable_stieltjesMeasureIic_of_le hf_rc (min_le_right s t) hv) t
+  rwa [funext (stieltjesIntegral_comp_min B v f t), stieltjesMeasureIic_comp_min,
+    stieltjesMeasureIic_comp_min, min_self] at h
 
 /-- **Dominated convergence theorem** for the Stieltjes integral, uniformly in the upper bound: if
 `V n → v` almost everywhere and `‖V n‖ ≤ bound` with `bound` integrable against the variation of
