@@ -53,11 +53,12 @@ namespace TauCeti
 
 /-- **`γ₂(τ_D)` lies in `K(j(τ_D))` when `3 ∤ D`** (Weber). Let `D < 0` be a discriminant not
 divisible by `3`. Then `γ₂(τ_D)` lies in every subfield of `ℂ` containing the CM point `τ_D` and
-`j(τ_D)`: the point `τ_D` is a root of `X² + B X + C` with `B ∈ {0, -3}` and `4 C = B² - D`, so
-`3 ∣ B` and `3 ∤ C`. -/
+`j(τ_D)`. -/
 theorem ModularForm.gammaTwo_cmPoint_mem {D : ℤ} (hD0 : D < 0) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (h3 : ¬ 3 ∣ D) {k : Subfield ℂ} (hτk : (cmPoint D hD0 : ℂ) ∈ k)
     (hjk : ModularForm.j (cmPoint D hD0) ∈ k) : gammaTwo (cmPoint D hD0) ∈ k := by
+  -- `τ_D` is a root of `X² + B X + C` with `B ∈ {0, -3}` and `4 C = B² - D`, so `3 ∣ B` and
+  -- `3 ∤ C`.
   obtain ⟨b, hb⟩ : 3 ∣ cmTraceCoeff D := by
     rcases cmTraceCoeff_eq_zero_or_neg_three D with hB | hB <;> simp [hB]
   refine gammaTwo_mem_of_quadratic (cmPoint_quadratic hD0 hD) ⟨b, hb⟩ (fun ⟨c, hc⟩ ↦ h3 ?_) hτk hjk
@@ -66,13 +67,8 @@ theorem ModularForm.gammaTwo_cmPoint_mem {D : ℤ} (hD0 : D < 0) (hD : D % 4 = 0
   exact ⟨3 * b ^ 2 - 4 * c, by linear_combination h4 - 4 * hc⟩
 
 /-- **`γ₂(τ_D)` is a rational integer when the class number is one.** Let `K` be an imaginary
-quadratic field of discriminant `D` and class number one. If `3 ∣ D`, then `D = -3`
-(`TauCeti.NumberField.discr_eq_neg_three_of_classNumber_eq_one_of_three_dvd_discr`) and
-`γ₂(τ_D)³ = j(τ_D) = 0`. Otherwise `γ₂(τ_D)` is an algebraic integer lying in `K`
-(`TauCeti.ModularForm.gammaTwo_cmPoint_mem`), with rational cube `j(τ_D)`; as `D ≠ -3`, an
-element of `K` with rational cube is rational
-(`TauCeti.NumberField.mem_range_algebraMap_of_pow_three_mem_range`), so `γ₂(τ_D)` is a rational
-integer. -/
+quadratic field of discriminant `D` and class number one. Then `γ₂(τ_D)` is a rational integer;
+it is `0` when `D = -3`. -/
 theorem NumberField.exists_intCast_eq_gammaTwo_cmPoint_of_classNumber_eq_one {K : Type*} [Field K]
     [NumberField K] [IsTotallyComplex K] (hK : finrank ℚ K = 2) (h : classNumber K = 1) :
     ∃ n : ℤ, ModularForm.gammaTwo (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) = n := by

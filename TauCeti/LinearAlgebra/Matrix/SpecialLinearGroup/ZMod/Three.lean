@@ -73,6 +73,10 @@ corresponding character `TauCeti.sl2ZModThreeChar` is given by the explicit form
   `ModularGroup.S` and `ModularGroup.T`.
 * `TauCeti.sl2ZModThreeChar_sl2ZModThreeT`, `TauCeti.sl2ZModThreeChar_sl2ZModThreeI`: the values of
   the character of order three on the generators.
+* `TauCeti.eq_sl2ZModThreeChar_of_apply`: the character of order three is the only homomorphism
+  to `Multiplicative (ZMod 3)` sending `T` to `1`.
+* `TauCeti.surjective_sl2ZModThreeChar`, `TauCeti.ker_sl2ZModThreeChar`: the character of order
+  three is surjective, with kernel `TauCeti.sl2ZModThreeQuaternionSubgroup`.
 
 ## References
 
@@ -505,9 +509,10 @@ theorem not_exists_isComplement'_center_sl2_zmod_three :
 /-- **The character of order three of `SL(2, ZMod 3)`**, the homomorphism to `ℤ/3ℤ` given by
 `!![a, b; c, d] ↦ (a + d) c - b d (c² - 1)`. It sends the upper transvection
 `TauCeti.sl2ZModThreeT` to `1` (`TauCeti.sl2ZModThreeChar_sl2ZModThreeT`) and the rotation
-`TauCeti.sl2ZModThreeI` to `0` (`TauCeti.sl2ZModThreeChar_sl2ZModThreeI`). Since these two
-matrices generate `SL(2, ZMod 3)` (`TauCeti.closure_sl2ZModThreeI_sl2ZModThreeT`), it is the only
-homomorphism `SL(2, ZMod 3) →* Multiplicative (ZMod 3)` with these values. Composed with the
+`TauCeti.sl2ZModThreeI` to `0` (`TauCeti.sl2ZModThreeChar_sl2ZModThreeI`). It is the only
+homomorphism `SL(2, ZMod 3) →* Multiplicative (ZMod 3)` sending `T` to `1`
+(`TauCeti.eq_sl2ZModThreeChar_of_apply`), and its kernel is
+`TauCeti.sl2ZModThreeQuaternionSubgroup` (`TauCeti.ker_sl2ZModThreeChar`). Composed with the
 reduction `SL(2, ℤ) → SL(2, ZMod 3)`, it is the reduction modulo `3` of the abelianization
 character `SL(2, ℤ) → ℤ/12ℤ` that sends `T` to `1`. -/
 def sl2ZModThreeChar : SL(2, ZMod 3) →* Multiplicative (ZMod 3) where
@@ -543,5 +548,50 @@ theorem sl2ZModThreeChar_sl2ZModThreeT :
 theorem sl2ZModThreeChar_sl2ZModThreeI : sl2ZModThreeChar sl2ZModThreeI = 1 := by
   rw [sl2ZModThreeChar_apply]
   decide
+
+/-- `TauCeti.sl2ZModThreeChar` sends `TauCeti.sl2ZModThreeJ` to `0`. -/
+@[simp]
+theorem sl2ZModThreeChar_sl2ZModThreeJ : sl2ZModThreeChar sl2ZModThreeJ = 1 := by
+  rw [sl2ZModThreeChar_apply]
+  decide
+
+/-- **Uniqueness of the character of order three.** A homomorphism
+`SL(2, ZMod 3) →* Multiplicative (ZMod 3)` sending `TauCeti.sl2ZModThreeT` to `1` is
+`TauCeti.sl2ZModThreeChar`. -/
+theorem eq_sl2ZModThreeChar_of_apply {f : SL(2, ZMod 3) →* Multiplicative (ZMod 3)}
+    (hT : f sl2ZModThreeT = Multiplicative.ofAdd 1) : f = sl2ZModThreeChar := by
+  -- `f` kills `TauCeti.sl2ZModThreeI`, whose order `4` is prime to `3`.
+  have hI : f sl2ZModThreeI = 1 := by
+    have h4 : f sl2ZModThreeI ^ 4 = 1 := by
+      rw [← map_pow, ← orderOf_sl2ZModThreeI, pow_orderOf_eq_one, map_one]
+    revert h4
+    generalize f sl2ZModThreeI = x
+    revert x
+    decide
+  refine MonoidHom.eq_of_eqOn_dense closure_sl2ZModThreeI_sl2ZModThreeT ?_
+  rintro g (rfl | rfl)
+  · rw [hI, sl2ZModThreeChar_sl2ZModThreeI]
+  · rw [hT, sl2ZModThreeChar_sl2ZModThreeT]
+
+/-- `TauCeti.sl2ZModThreeChar` is surjective. -/
+theorem surjective_sl2ZModThreeChar : Function.Surjective sl2ZModThreeChar := fun x ↦
+  ⟨sl2ZModThreeT ^ (Multiplicative.toAdd x).val, by
+    rw [map_pow, sl2ZModThreeChar_sl2ZModThreeT, ← ofAdd_nsmul, nsmul_one, ZMod.natCast_zmod_val,
+      ofAdd_toAdd]⟩
+
+/-- **The kernel of the character of order three** is the quaternion subgroup
+`TauCeti.sl2ZModThreeQuaternionSubgroup`. -/
+theorem ker_sl2ZModThreeChar : sl2ZModThreeChar.ker = sl2ZModThreeQuaternionSubgroup := by
+  have hle : sl2ZModThreeQuaternionSubgroup ≤ sl2ZModThreeChar.ker := by
+    rw [sl2ZModThreeQuaternionSubgroup_eq_closure, Subgroup.closure_le]
+    rintro g (rfl | rfl) <;> simp
+  have hindex : sl2ZModThreeChar.ker.index = 3 := by
+    rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr surjective_sl2ZModThreeChar,
+      Subgroup.card_top, Nat.card_eq_fintype_card, Fintype.card_multiplicative, ZMod.card]
+  have hcard := sl2ZModThreeChar.ker.card_mul_index
+  rw [hindex, natCard_sl2_zmod_three] at hcard
+  refine (Subgroup.eq_of_le_of_card_ge hle ?_).symm
+  rw [natCard_sl2ZModThreeQuaternionSubgroup]
+  omega
 
 end TauCeti

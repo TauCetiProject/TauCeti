@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Three
+public import TauCeti.NumberTheory.ModularForms.LevelOne.CubeRootJ
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.JInvariant
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
@@ -33,9 +32,10 @@ of `j`. Weber's cubic `(g¹² + 16)³ = j g¹²`
 the three quotients is a cube root of `j`; Weber's identity and `g₀ g₁ g₂ = 2 ζ₈` show that they are
 the same function. The function `γ₂` is invariant under `S : τ ↦ -1/τ`, is multiplied by
 `e^{-2π i / 3}` under `T : τ ↦ τ + 1`, and has leading Fourier term `q^{-1/3}`:
-`γ₂(τ) e^{2π i τ / 3} → 1` at `i∞`. More generally `γ₂(γ τ) = e^{-2π i ψ(γ) / 3} γ₂(τ)` for
-`γ ∈ SL₂(ℤ)`, where `ψ` is the character of order three of `SL₂(ℤ/3ℤ)`. Its values at imaginary
-quadratic points enter the class number one problem; they are studied in
+`γ₂(τ) e^{2π i τ / 3} → 1` at `i∞`. More generally `γ₂(γ τ) = χ(γ) γ₂(τ)` for `γ ∈ SL₂(ℤ)`,
+where `χ = TauCeti.ModularForm.cubeRootJCharacter` is the cubic character of `E₄ / η⁸`, whose value
+`e^{-2π i ψ(γ) / 3}` is given by the character of order three `ψ` of `SL₂(ℤ/3ℤ)`. Its values at
+imaginary quadratic points enter the class number one problem; they are studied in
 `TauCeti.NumberTheory.ModularForms.SiegelFunction.GammaTwo.FunctionField`, which realizes `γ₂` as a
 modular function of level `6`.
 
@@ -59,8 +59,8 @@ Hence `F³` is a holomorphic `SL₂(ℤ)`-invariant function. With `s = e^{π i 
 * `TauCeti.ModularForm.mdifferentiable_gammaTwo`: `γ₂` is holomorphic on the upper half-plane.
 * `TauCeti.ModularForm.gammaTwo_S_smul`, `TauCeti.ModularForm.gammaTwo_T_smul`: `γ₂ ∘ S = γ₂` and
   `γ₂ ∘ T = e^{-2π i / 3} γ₂`.
-* `TauCeti.ModularForm.gammaTwo_smul`: `γ₂(γ τ) = e^{-2π i ψ(γ) / 3} γ₂(τ)` for `γ ∈ SL₂(ℤ)`, with
-  `ψ = TauCeti.sl2ZModThreeChar`.
+* `TauCeti.ModularForm.gammaTwo_smul`: `γ₂(γ τ) = χ(γ) γ₂(τ)` for `γ ∈ SL₂(ℤ)`, with
+  `χ = TauCeti.ModularForm.cubeRootJCharacter`.
 * `TauCeti.ModularForm.tendsto_gammaTwo_mul_qParam_atImInfty`: `γ₂(τ) e^{2π i τ / 3} → 1` at `i∞`,
   so the leading Fourier term of `γ₂` is `q^{-1/3}`.
 
@@ -246,41 +246,28 @@ theorem gammaTwo_T_smul (τ : ℍ) :
   have := (siegelFunction_pow_four_ne_zero τ).1
   field_simp
 
-/-- **The transformation of `γ₂` under `SL₂(ℤ)`.** For `γ ∈ SL₂(ℤ)`,
-`γ₂(γ τ) = e^{-2π i ψ(γ) / 3} γ₂(τ)`, where `ψ(γ) ∈ ℤ/3ℤ` is the value of the character
-`TauCeti.sl2ZModThreeChar` at the reduction of `γ` modulo `3`: for `γ = !![a, b; c, d]`,
-`ψ(γ) = (a + d) c - b d (c² - 1) mod 3`. Both sides are multiplicative in `γ`, and they agree on
-the generators `S` and `T` (`TauCeti.ModularForm.gammaTwo_S_smul`,
-`TauCeti.ModularForm.gammaTwo_T_smul`). In particular `γ₂` is invariant under `Γ(3)`. -/
+/-- **The transformation of `γ₂` under `SL₂(ℤ)`.** For `γ ∈ SL₂(ℤ)`, `γ₂(γ τ) = χ(γ) γ₂(τ)`,
+where `χ = TauCeti.ModularForm.cubeRootJCharacter` is the cubic character of `E₄ / η⁸`. Its value
+is `e^{-2π i ψ(γ) / 3}`, with `ψ = TauCeti.sl2ZModThreeChar` evaluated at the reduction of `γ`
+modulo `3` (`TauCeti.ModularForm.coe_cubeRootJCharacter_eq_stdAddChar`). In particular `γ₂` is
+invariant under `Γ(3)`. -/
 theorem gammaTwo_smul (γ : SL(2, ℤ)) (τ : ℍ) :
-    gammaTwo (γ • τ) = ZMod.stdAddChar (-Multiplicative.toAdd (sl2ZModThreeChar
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3)) γ))) * gammaTwo τ := by
-  obtain ⟨χ, hχ⟩ : ∃ χ : SL(2, ℤ) → ℂ, ∀ g, χ g = ZMod.stdAddChar (-Multiplicative.toAdd
-      (sl2ZModThreeChar (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3)) g))) :=
-    ⟨_, fun _ ↦ rfl⟩
-  rw [← hχ]
-  have hmul (g h : SL(2, ℤ)) : χ (g * h) = χ g * χ h := by
-    simp only [hχ, map_mul, toAdd_mul, neg_add, AddChar.map_add_eq_mul]
-  have hone : χ 1 = 1 := by simp [hχ]
+    gammaTwo (γ • τ) = cubeRootJCharacter γ * gammaTwo τ := by
+  -- Both sides are multiplicative in `γ`, and they agree on the generators `S` and `T`.
   have hγ : γ ∈ Subgroup.closure {ModularGroup.S, ModularGroup.T} := by
     simp [_root_.SpecialLinearGroup.SL2Z_generators]
   induction hγ using Subgroup.closure_induction generalizing τ with
-  | one => rw [one_smul, hone, one_mul]
+  | one => rw [one_smul, map_one, Units.val_one, one_mul]
   | mem g hg =>
     rcases hg with rfl | rfl
-    · rw [gammaTwo_S_smul, hχ, map_S_eq_sl2ZModThreeI, sl2ZModThreeChar_sl2ZModThreeI, toAdd_one,
-        neg_zero, AddChar.map_zero_eq_one, one_mul]
-    · rw [gammaTwo_T_smul]
-      congr 1
-      rw [hχ, map_T_eq_sl2ZModThreeT, sl2ZModThreeChar_sl2ZModThreeT, toAdd_ofAdd,
-        show (-1 : ZMod 3) = ((-1 : ℤ) : ZMod 3) by simp, ZMod.stdAddChar_coe]
-      push_cast
-      ring_nf
-  | mul g h _ _ hg hh => rw [mul_smul, hg, hh, hmul, mul_assoc]
+    · rw [gammaTwo_S_smul, cubeRootJCharacter_S, Units.val_one, one_mul]
+    · rw [gammaTwo_T_smul, coe_cubeRootJCharacter_T]
+  | mul g h _ _ hg hh => rw [mul_smul, hg, hh, map_mul, Units.val_mul, mul_assoc]
   | inv g _ hg =>
     have h := hg (g⁻¹ • τ)
     rw [smul_inv_smul] at h
-    rw [h, ← mul_assoc, ← hmul, inv_mul_cancel, hone, one_mul]
+    rw [h, ← mul_assoc, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one, Units.val_one,
+      one_mul]
 
 /-- **The leading Fourier term of `γ₂` is `q^{-1/3}`**: `γ₂(τ) e^{2π i τ / 3} → 1` as
 `Im τ → ∞`. -/

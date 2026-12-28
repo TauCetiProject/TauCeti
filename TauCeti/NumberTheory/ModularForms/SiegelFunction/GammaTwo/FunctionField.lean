@@ -42,6 +42,11 @@ value `γ₂(τ) = e^{-2π i / 3} γ₂(τ - 1) = -15 e^{-2π i / 3}` does not l
 
 ## Main definitions and results
 
+* `TauCeti.ModularForm.siegelZeroHalfPowFourModularFunction`: `g₀⁴` as an element of `F_6`, with
+  value `g₀(τ)⁴` at the orbit of `τ`
+  (`TauCeti.ModularForm.siegelZeroHalfPowFourModularFunction_apply_ofQuotient`) and fixed by
+  `diag(1, d)`
+  (`TauCeti.ModularForm.modularFunctionFieldDiagAction_siegelZeroHalfPowFourModularFunction`).
 * `TauCeti.ModularForm.gammaTwoModularFunction`: `γ₂` as an element of `F_6`, with value
   `γ₂(τ)` at the orbit of `τ` (`TauCeti.ModularForm.gammaTwoModularFunction_apply_ofQuotient`).
 * `TauCeti.ModularForm.coe_unop_modularFunctionFieldActionZMod_gammaTwoModularFunction`: the
@@ -76,34 +81,42 @@ private theorem isSiegelUnitData_zero_three :
     IsSiegelUnitData 6 Finset.univ (fun _ : Unit ↦ ![0, 3]) fun _ ↦ 4 := by
   refine ⟨by decide, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
-/-- `g₀⁴ = g_{(0, 3/6)}⁴` as an element of `F_6`. -/
-private noncomputable def siegelZeroHalfPowFour : modularFunctionField 6 :=
+/-- **`g₀⁴` as a modular function of level `6`**: the Siegel modular unit `g_{(0, 3/6)}⁴` of level
+`6`, as an element of `F_6`. It equals `g₀⁴` for `g₀ = g_{(0, 1/2)}`
+(`TauCeti.ModularForm.siegelZeroHalfPowFourModularFunction_apply_ofQuotient`). -/
+noncomputable def siegelZeroHalfPowFourModularFunction : modularFunctionField 6 :=
   ⟨siegelMeromorphicFunction 6 Finset.univ (fun _ : Unit ↦ ![0, 3]) fun _ ↦ 4,
     siegelMeromorphicFunction_mem_modularFunctionField_of_two_mul_dvd (by simp)⟩
 
-/-- The value of `g₀⁴` at the orbit of `τ`. -/
-private theorem siegelZeroHalfPowFour_apply (τ : UpperHalfPlane) :
-    (siegelZeroHalfPowFour :
+/-- The value of `TauCeti.ModularForm.siegelZeroHalfPowFourModularFunction` at the orbit of `τ` is
+`g₀(τ)⁴` for `g₀ = g_{(0, 1/2)}`. -/
+@[simp]
+theorem siegelZeroHalfPowFourModularFunction_apply_ofQuotient (τ : UpperHalfPlane) :
+    (siegelZeroHalfPowFourModularFunction :
         MeromorphicFunction ((Gamma 6).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) = (siegelFunction ![0, 1 / 2] τ ^ 4 : ℂ) := by
-  rw [siegelZeroHalfPowFour, siegelMeromorphicFunction_ofQuotient_mk isSiegelUnitData_zero_three]
+  rw [siegelZeroHalfPowFourModularFunction,
+    siegelMeromorphicFunction_ofQuotient_mk isSiegelUnitData_zero_three]
   simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.prod_singleton]
   have hr : (fun j ↦ ((![(0 : ℤ), 3] j : ℤ) : ℝ) / ((6 : ℕ) : ℝ)) = ![0, 1 / 2] := by
     funext j
     fin_cases j <;> norm_num
   rw [hr, zpow_ofNat]
 
-/-- `diag(1, d)` fixes `g₀⁴`: it sends `g_{(0, 3/6)}⁴` to `g_{(0, 3e/6)}⁴` for an odd lift `e` of
-`d`, and `g_{(0, 1/2 + k)} = ± g_{(0, 1/2)}` for every integer `k`. -/
-private theorem modularFunctionFieldDiagAction_siegelZeroHalfPowFour (d : (ZMod 6)ˣ) :
-    modularFunctionFieldDiagAction 6 d siegelZeroHalfPowFour = siegelZeroHalfPowFour := by
+/-- **`diag(1, d)` fixes `g₀⁴`**: the Fourier coefficients of `g₀⁴` are rational. -/
+@[simp]
+theorem modularFunctionFieldDiagAction_siegelZeroHalfPowFourModularFunction (d : (ZMod 6)ˣ) :
+    modularFunctionFieldDiagAction 6 d siegelZeroHalfPowFourModularFunction =
+      siegelZeroHalfPowFourModularFunction := by
+  -- `diag(1, d)` sends `g_{(0, 3/6)}⁴` to `g_{(0, 3e/6)}⁴` for an odd lift `e` of `d`, and
+  -- `g_{(0, 1/2 + k)} = ± g_{(0, 1/2)}` for every integer `k`.
   obtain ⟨_, hcop, ⟨k, rfl⟩, rfl⟩ := ZMod.exists_odd_unitOfCoprime_eq d
   have he : (((2 * k + 1 : ℕ) : ℤ) : ZMod 6) = ZMod.unitOfCoprime (2 * k + 1) hcop := by
     simp [ZMod.coe_unitOfCoprime]
   have h' := (isSiegelUnitData_diag_iff (d := ((2 * k + 1 : ℕ) : ℤ))
     (Nat.isCoprime_iff_coprime.mpr hcop)).mpr isSiegelUnitData_zero_three
   apply Subtype.ext
-  rw [siegelZeroHalfPowFour,
+  rw [siegelZeroHalfPowFourModularFunction,
     coe_modularFunctionFieldDiagAction_siegelMeromorphicFunction he (by simp [parity_simps])]
   refine meromorphicFunction_ext fun τ ↦ ?_
   rw [siegelMeromorphicFunction_ofQuotient_mk h',
@@ -127,7 +140,7 @@ private theorem modularFunctionFieldDiagAction_siegelZeroHalfPowFour (d : (ZMod 
 `g₀⁴ = g_{(0, 3/6)}⁴` is a Siegel modular unit of level `6`. Its value at the orbit of `τ` is
 `γ₂(τ)` (`TauCeti.ModularForm.gammaTwoModularFunction_apply_ofQuotient`). -/
 noncomputable def gammaTwoModularFunction : modularFunctionField 6 :=
-  (siegelZeroHalfPowFour ^ 3 + 16) / siegelZeroHalfPowFour
+  (siegelZeroHalfPowFourModularFunction ^ 3 + 16) / siegelZeroHalfPowFourModularFunction
 
 /-- The value of `TauCeti.ModularForm.gammaTwoModularFunction` at the orbit of `τ` is `γ₂(τ)`. -/
 @[simp]
@@ -135,7 +148,7 @@ theorem gammaTwoModularFunction_apply_ofQuotient (τ : UpperHalfPlane) :
     (gammaTwoModularFunction :
         MeromorphicFunction ((Gamma 6).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) = (gammaTwo τ : ℂ) := by
-  have hG := siegelZeroHalfPowFour_apply τ
+  have hG := siegelZeroHalfPowFourModularFunction_apply_ofQuotient τ
   have h16 : (16 : MeromorphicFunction ((Gamma 6).map sl2zToPSL2R).CompactifiedQuotient)
       (ofQuotient (Quotient.mk _ τ)) = ((16 : ℂ) : OnePoint ℂ) := by
     rw [← map_ofNat (algebraMap ℂ (MeromorphicFunction _)) 16,
@@ -144,9 +157,9 @@ theorem gammaTwoModularFunction_apply_ofQuotient (τ : UpperHalfPlane) :
     pow_ne_zero 4 (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) τ.im_pos)
   have hcoe : (gammaTwoModularFunction :
       MeromorphicFunction ((Gamma 6).map sl2zToPSL2R).CompactifiedQuotient) =
-      ((siegelZeroHalfPowFour :
+      ((siegelZeroHalfPowFourModularFunction :
         MeromorphicFunction ((Gamma 6).map sl2zToPSL2R).CompactifiedQuotient) ^ 3 + 16) /
-        (siegelZeroHalfPowFour :
+        (siegelZeroHalfPowFourModularFunction :
           MeromorphicFunction ((Gamma 6).map sl2zToPSL2R).CompactifiedQuotient) := by
     simp [gammaTwoModularFunction, ← map_ofNat (modularFunctionField 6).subtype 16]
   rw [hcoe, MeromorphicFunction.div_apply_of_eq_coe
@@ -160,7 +173,7 @@ theorem gammaTwoModularFunction_apply_ofQuotient (τ : UpperHalfPlane) :
 theorem modularFunctionFieldDiagAction_gammaTwoModularFunction (d : (ZMod 6)ˣ) :
     modularFunctionFieldDiagAction 6 d gammaTwoModularFunction = gammaTwoModularFunction := by
   rw [gammaTwoModularFunction, map_div₀, map_add, map_pow, map_ofNat,
-    modularFunctionFieldDiagAction_siegelZeroHalfPowFour]
+    modularFunctionFieldDiagAction_siegelZeroHalfPowFourModularFunction]
 
 /-- **The conjugates of `γ₂` under `SL(2, ℤ/6ℤ)`.** The fractional linear action of
 `g ∈ SL(2, ℤ/6ℤ)` multiplies `γ₂` by `e^{-2π i ψ(g) / 3}`, where `ψ(g)` is the value of the
@@ -182,7 +195,8 @@ theorem coe_unop_modularFunctionFieldActionZMod_gammaTwoModularFunction (g : SL(
   rw [modularFunctionAction_apply_ofQuotient, gammaTwoModularFunction_apply_ofQuotient,
     MeromorphicFunction.mul_apply_of_eq_coe
       (congrFun (MeromorphicFunction.coe_algebraMap _) _)
-      (gammaTwoModularFunction_apply_ofQuotient τ), gammaTwo_smul]
+      (gammaTwoModularFunction_apply_ofQuotient τ), gammaTwo_smul,
+    coe_cubeRootJCharacter_eq_stdAddChar]
 
 /-- `γ₂` is not zero in `F_6`: it does not vanish at `i`, where `γ₂(i)³ = j(i) = 1728`. -/
 private theorem gammaTwoModularFunction_ne_zero : gammaTwoModularFunction ≠ 0 := by
@@ -261,12 +275,12 @@ private theorem sl2ZModThreeChar_map_slFactor_eq_one {a b : ℤ} (hb : 3 ∣ b) 
 
 /-- **`γ₂(τ)` lies in `K(j(τ))` when `3 ∣ B` and `3 ∤ C`** (Weber). Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0` with `3 ∣ B` and `3 ∤ C`. Then `γ₂(τ)` lies in every subfield of `ℂ` containing
-`τ` and `j(τ)`: every automorphism of `ℂ` fixing `τ` and `j(τ)` acts on `γ₂(τ)` through a
-multiplication matrix modulo `6`, and these matrices fix `γ₂`
-(`TauCeti.ModularForm.unop_modularFunctionFieldGLAction_gammaTwoModularFunction_eq_iff`). -/
+`τ` and `j(τ)`. -/
 theorem gammaTwo_mem_of_quadratic {τ : UpperHalfPlane} {B C : ℤ}
     (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (hB : 3 ∣ B) (hC : ¬ 3 ∣ C) {k : Subfield ℂ}
     (hτk : (τ : ℂ) ∈ k) (hjk : j τ ∈ k) : gammaTwo τ ∈ k :=
+  -- Every automorphism of `ℂ` fixing `τ` and `j(τ)` acts on `γ₂(τ)` through a multiplication
+  -- matrix modulo `6`, and these matrices fix `γ₂`.
   mem_of_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq (N := 6) hτ hτk hjk
     (F := gammaTwoModularFunction) fun M hM ↦ by
       rw [(unop_modularFunctionFieldGLAction_gammaTwoModularFunction_eq_iff M).mpr

@@ -437,10 +437,7 @@ theorem finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
 /-- **Values fixed by the multiplication matrices lie in `K(j(τ))`.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0`, and let `F ∈ F_N` be such that every conjugate `F^M` by a multiplication matrix
 `M ∈ periodMatrixGroup (-C) (-B)`, including `F` itself, takes the same finite value `z` at `τ`.
-Then `z` lies in every subfield `k` of `ℂ` containing `τ` and `j(τ)`: every automorphism of `ℂ`
-over `k` sends `z = F(τ)` to the value of some `F^M` at `τ`, by
-`exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`, so it
-fixes `z`, and the fixed field of these automorphisms is `k`. -/
+Then `z` lies in every subfield `k` of `ℂ` containing `τ` and `j(τ)`. -/
 theorem mem_of_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
     {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {k : Subfield ℂ} (hτk : (τ : ℂ) ∈ k)
     (hjk : ModularForm.j τ ∈ k) {F : modularFunctionField N} {z : ℂ}
@@ -452,6 +449,8 @@ theorem mem_of_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
   have hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
       (ofQuotient (Quotient.mk _ τ)) = z := by
     simpa using hv 1 (Subgroup.one_mem _)
+  -- Every automorphism of `ℂ` over `k` sends `z = F(τ)` to the value of some `F^M` at `τ`, so it
+  -- fixes `z`, and the fixed field of these automorphisms is `k`.
   obtain ⟨y, hy⟩ := (IsAlgClosed.mem_range_algebraMap_iff_fixed (K := k) z).mpr fun σ ↦ by
     obtain ⟨M, hM, hlaw⟩ :=
       exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
