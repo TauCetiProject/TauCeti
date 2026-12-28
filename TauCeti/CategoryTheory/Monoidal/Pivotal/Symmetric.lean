@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Braided.TensorPow
 public import TauCeti.CategoryTheory.Monoidal.Braided.Trace
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Drinfeld
 
 /-!

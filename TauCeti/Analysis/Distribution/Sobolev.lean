@@ -10,7 +10,7 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
-import TauCeti.Analysis.Fourier.MihlinHormander
+import TauCeti.Analysis.Fourier.MihlinHormander.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularization
@@ -491,11 +491,6 @@ theorem MemSobolev.fourierMultiplierCLM_of_norm_iteratedFDeriv_le (hp : 1 < p)
     {N : ℕ} (hN : finrank ℝ E < 2 * N) {A : ℝ≥0}
     (hgA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k g ξ‖ ≤ A / ‖ξ‖ ^ k) :
     MemSobolev s p (fourierMultiplierCLM F g f) := by
-  -- without temperate growth the symbol acts as `0`
-  by_cases hg : g.HasTemperateGrowth
-  swap
-  · rw [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hg]
-    exact (sobolevSubmodule E F s p).zero_mem
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- On the zero space every symbol is constant.
     have hconst : g = fun _ ↦ g 0 := funext fun x ↦ congrArg g (Subsingleton.elim x 0)
@@ -507,7 +502,7 @@ theorem MemSobolev.fourierMultiplierCLM_of_norm_iteratedFDeriv_le (hp : 1 < p)
   obtain ⟨C, hC⟩ :=
     TauCeti.exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le (F := F) hN hp
       hp_top
-  obtain ⟨g', hg', -⟩ := hC hg hgA f'
+  obtain ⟨g', hg', -⟩ := hC hgA f'
   refine ⟨g', ?_⟩
   rw [besselPotential_fourierMultiplierCLM, hf', hg']
 

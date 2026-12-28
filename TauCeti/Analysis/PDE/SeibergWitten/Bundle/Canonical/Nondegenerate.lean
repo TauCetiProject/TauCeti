@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Cokernel
 
 /-!
-# Injectivity of the linearization at Taubes's canonical solution for large `r`
+# The linearization at Taubes's canonical solution: kernel and orthogonal complement of the image
 
 Let `B` be a closed Riemannian four-manifold with an orthogonal almost complex structure `J`, and
 let `u₀` be the canonical spinor of its canonical `Spinᶜ` structure
@@ -22,12 +22,16 @@ Seiberg–Witten equations with perturbation `F_(A₀)⁺ - q(√r u₀)`, for e
 This file proves that for large `r` the gauge-fixed linearization at `(A₀, √r u₀)`
 (`TauCeti.SpinCStructure.gaugeFixedLinearization`) has trivial kernel on smooth variations
 (`TauCeti.OrthonormalFrameBundle.`
-`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero`). The
-canonical spinor has constant norm, so this is `TauCeti.SpinCStructure.`
-`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero`. The argument uses neither the
-closedness of the Kähler form nor the choice of `A₀`, and the statement holds for every connection
-on the determinant circle bundle. This is the kernel half of the nondegeneracy of the solution; the
-surjectivity of the linearization is not proved here.
+`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero`), and that no
+nonzero smooth triple of a function, a self-dual two-form and a negative spinor is `L²`-orthogonal
+to the image of the smooth variations (`TauCeti.OrthonormalFrameBundle.`
+`exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_canonicalSpinor_eq_zero`).
+The canonical spinor has constant norm, so these are the corresponding statements for
+nowhere-vanishing spinors in `TauCeti.SpinCStructure`. The arguments use neither the closedness of
+the Kähler form nor the choice of `A₀`, and the statements hold for every connection on the
+determinant circle bundle. The surjectivity of the linearization on Sobolev completions, which
+would make the solution nondegenerate, also needs the ellipticity of the gauge-fixed operator and is
+not proved here.
 
 ## References
 
@@ -41,7 +45,7 @@ public section
 
 noncomputable section
 
-open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
+open Bundle Manifold Module MeasureTheory CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
 open CovariantDerivative (leviCivitaConnection isMetricCompatible_leviCivitaConnection)
 open TauCeti.ManifoldTotalSpace (fiberwiseMap)
@@ -89,6 +93,18 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensi
 local instance finiteDimensionalCanonicalNondegenerateModel : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
 
+-- The tangent spaces have the dimension of the model space.
+local instance instFactFinrankTangentSpaceNondegenerate (x : B) :
+    Fact (finrank ℝ (TangentSpace IB x) = 4) :=
+  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB).symm.trans
+    finrank_euclideanSpace_fin⟩
+
+-- The Riemannian volume is defined for a continuous metric, which the smooth one is.
+local instance instIsContinuousRiemannianBundleTangentSpaceNondegenerate :
+    IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
+
 variable {JV : AlmostComplexStructure V}
   (hJV : ∀ w, JV (b.repr.symm w) =
     b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
@@ -129,6 +145,38 @@ theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpin
       (∀ x, (s_J).gaugeFixedLinearization hs A' (√r • u₀) (θ, φ) x = 0) → θ = 0 ∧ φ = 0 :=
   (s_J).exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero hs hW hA'
     (contMDiff_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
+    (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀)
+
+include hJV hu in
+/-- **No nonzero smooth triple is `L²`-orthogonal to the image of the linearization at Taubes's
+canonical solution for large `r`.** On the canonical `Spinᶜ` structure of a closed almost
+Hermitian four-manifold let `u₀` be the canonical spinor of a nonzero model spinor `u` on the
+canonical line, and let `A` be a connection on the determinant circle bundle, for instance Taubes's
+`A₀`. For every sufficiently large `r`, a smooth
+function `f`, a smooth self-dual two-form `β` and a smooth negative spinor `χ` that are together
+`L²`-orthogonal to the gauge-fixed linearization at `(A, √r u₀)`
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`) of every smooth variation `(θ, φ)` all vanish. -/
+theorem
+    exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_canonicalSpinor_eq_zero
+    [MeasurableSpace B] [BorelSpace B] (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0)
+    (hA' : IsConnectionForm A') :
+    ∃ R, ∀ r ≥ R, ∀ (f : B → ℝ) (β : SmoothForm IB B ℝ 2)
+      (χ : ∀ y, (s_J).halfSpinorBundle o hQ b ρ hρ (-1) y), ContMDiff IB 𝓘(ℝ) ∞ f →
+      (∀ x, (alternatingFormEquiv (TangentSpace IB x) 2).symm (β.val x) ∈
+        (s_J).selfDualForms o b x) →
+      ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ (-1))) ∞
+        (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ (-1)) y (χ y)) →
+      (∀ (θ : SmoothForm IB B ℝ 1) (φ : ∀ y, (s_J).halfSpinorBundle o hQ b ρ hρ 1 y),
+        ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+          (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (φ y)) →
+        ∫ x, (f x * ((s_J).gaugeFixedLinearization hs A' (√r • u₀) (θ, φ) x).1 +
+          ⟪(alternatingFormEquiv (TangentSpace IB x) 2).symm (β.val x),
+            ((s_J).gaugeFixedLinearization hs A' (√r • u₀) (θ, φ) x).2.1⟫_ℝ +
+          (⟪χ x, ((s_J).gaugeFixedLinearization hs A' (√r • u₀) (θ, φ) x).2.2⟫_ℂ).re)
+          ∂riemannianVolume IB B = 0) →
+      f = 0 ∧ β = 0 ∧ χ = 0 :=
+  (s_J).exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_sqrt_smul_eq_zero hs
+    hW hA' (contMDiff_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
     (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀)
 
 end TauCeti.OrthonormalFrameBundle

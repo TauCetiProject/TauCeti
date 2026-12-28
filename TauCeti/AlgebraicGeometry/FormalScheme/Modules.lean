@@ -10,8 +10,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
-public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
+public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
 public import TauCeti.Topology.Sheaves.Functors
@@ -70,9 +71,10 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
 ## Main results
 
 * `TauCeti.FormalScheme.Modules.preservesFiniteLimits_pullback_of_flat`: inverse image along a
-  morphism with flat stalk maps preserves finite limits.
-* `TauCeti.FormalScheme.Modules.isFinitePresentation_pullback_obj_of_presentation`: the inverse
-  image of a module with a finite global presentation is coherent.
+  flat morphism preserves finite limits.
+* `TauCeti.FormalScheme.Modules.isFiniteType_pullback`,
+  `TauCeti.FormalScheme.Modules.isFinitePresentation_pullback`: the inverse image of a module of
+  finite type is of finite type, and the inverse image of a coherent module is coherent.
 * `TauCeti.FormalScheme.Modules.isFiniteLocallyFree_pullback`: the inverse image of a finite locally
   free module is finite locally free.
 * `TauCeti.FormalScheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`: inverse image
@@ -119,6 +121,11 @@ abbrev Coh.ι (X : FormalScheme.{u}) : X.Coh ⥤ X.Modules :=
 /-- The underlying `𝒪_X`-module of a coherent module is finitely presented. -/
 instance (F : X.Coh) : F.obj.IsFinitePresentation :=
   F.property
+
+/-- The coherent modules on a formal scheme form a category in `Type (u + 1)`, so it is essentially
+small one universe up. This is what its Grothendieck groups need. -/
+instance essentiallySmall_coh (X : FormalScheme.{u}) : EssentiallySmall.{u + 1} X.Coh :=
+  essentiallySmallSelf.{u + 1, u, u + 1} _
 
 /-- The structure sheaf `𝒪_X` is coherent: it is the unit of the monoidal category `Coh X`. -/
 instance isFinitePresentation_unit (X : FormalScheme.{u}) :
@@ -364,19 +371,24 @@ theorem pullbackObjUnitIso_hom :
     (pullbackObjUnitIso f).hom = SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom f) :=
   (rfl)
 
-/-- **Flat inverse image is exact.** If the stalk maps `𝒪_{Y,f(x)} → 𝒪_{X,x}` of a morphism of
-formal schemes `f : X ⟶ Y` are flat, then the inverse image of `𝒪_Y`-modules along `f` preserves
-finite limits. It always preserves colimits, being a left adjoint. -/
-theorem preservesFiniteLimits_pullback_of_flat (hf : ∀ x, (f.hom.stalkMap x).hom.Flat) :
-    PreservesFiniteLimits (pullback f) :=
+/-- **Flat inverse image is exact.** The inverse image of `𝒪_Y`-modules along a flat morphism
+`f : X ⟶ Y` of formal schemes preserves finite limits. It always preserves colimits, being a left
+adjoint. -/
+instance preservesFiniteLimits_pullback_of_flat [Flat f] : PreservesFiniteLimits (pullback f) :=
   TauCeti.SheafOfModules.preservesFiniteLimits_pullback_of_flat _ fun x ↦ by
-    simpa using hf x
+    simpa using Flat.flat_stalkMap f x
 
-/-- The inverse image of an `𝒪_Y`-module with a finite global presentation is coherent: the
-inverse image of the presentation is a finite global presentation. -/
-theorem isFinitePresentation_pullback_obj_of_presentation {M : Y.Modules} (P : M.Presentation)
-    [P.IsFinite] : ((pullback f).obj M).IsFinitePresentation :=
-  (P.map (pullback f) (pullbackObjUnitIso f).symm).isFinitePresentation
+/-- The inverse image of an `𝒪_Y`-module of finite type is of finite type. -/
+instance isFiniteType_pullback (M : Y.Modules) [M.IsFiniteType] :
+    ((pullback f).obj M).IsFiniteType :=
+  TauCeti.SheafOfModules.isFiniteType_pullback (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (toRingCatSheafHom f) M
+
+/-- **The inverse image of a coherent module is coherent**, along any morphism of formal schemes. -/
+instance isFinitePresentation_pullback (M : Y.Modules) [M.IsFinitePresentation] :
+    ((pullback f).obj M).IsFinitePresentation :=
+  TauCeti.SheafOfModules.isFinitePresentation_pullback (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (toRingCatSheafHom f) M
 
 /-- The inverse image of a finite locally free module is finite locally free. -/
 theorem isFiniteLocallyFree_pullback {F : Y.Modules}
@@ -458,5 +470,12 @@ identity. -/
 noncomputable def toFormalSchemeCohEquiv (S : Scheme.{u}) :
     S.toFormalScheme.Coh ≌ TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf S :=
   CategoryTheory.Equivalence.refl
+
+/-- The comparison of coherent modules on a scheme and on the associated formal scheme is
+additive. -/
+instance additive_toFormalSchemeCohEquiv_functor (S : Scheme.{u}) :
+    S.toFormalSchemeCohEquiv.functor.Additive where
+  -- `toFormalSchemeCohEquiv` is by definition the identity equivalence.
+  map_add := rfl
 
 end AlgebraicGeometry.Scheme

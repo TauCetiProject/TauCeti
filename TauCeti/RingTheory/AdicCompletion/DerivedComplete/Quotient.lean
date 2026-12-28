@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.LinearAlgebra.Finsupp.Span
 import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 import TauCeti.RingTheory.QuotSMulTop
@@ -28,6 +29,8 @@ import TauCeti.RingTheory.QuotSMulTop
 * `TauCeti.IsDerivedComplete.quotient_of_fg`: the quotient of a derived `I`-complete module by
   a finitely generated submodule is derived `I`-complete when the ring is, as the cokernel of a
   map from a finite free module.
+* `TauCeti.IsDerivedComplete.quotient_smul_top`: the quotient `M ⧸ J M` of a derived `I`-complete
+  module by a finitely generated ideal `J` is derived `I`-complete, over any ring.
 * `TauCeti.IsDerivedComplete.mem_of_forall_mem_sup_span_pow`: a finitely generated ideal `F` of
   a derived `(g)`-complete ring is `g`-adically closed if `g` is a nonzerodivisor on `R ⧸ F`.
 * `TauCeti.IsDerivedComplete.bijective_of_bijective_quotSMulTop_map`: a map `M → N` of derived
@@ -108,6 +111,15 @@ theorem quotient_of_fg {I : Ideal R} (hR : IsDerivedComplete I R) (hM : IsDerive
     {L : Submodule R M} (hL : L.FG) : IsDerivedComplete I (M ⧸ L) := by
   obtain ⟨n, f, rfl⟩ := (Submodule.fg_iff_exists_fin_linearMap R M).mp hL
   exact (IsDerivedComplete.pi fun _ : Fin n ↦ hR).quotient_range hM f
+
+/-- The quotient `M ⧸ J M` of a derived `I`-complete module by a finitely generated ideal `J` is
+derived `I`-complete, as the cokernel of a map `Mⁿ → M`. The ring need not be derived complete. -/
+theorem quotient_smul_top {I J : Ideal R} (hM : IsDerivedComplete I M) (hJ : J.FG) :
+    IsDerivedComplete I (M ⧸ J • (⊤ : Submodule R M)) := by
+  obtain ⟨s, rfl⟩ := hJ
+  rw [Submodule.span_smul_eq, Submodule.smul_top_eq_range_lsum]
+  exact ((IsDerivedComplete.pi fun _ ↦ hM).of_linearEquiv
+    (Finsupp.linearEquivFunOnFinite R M _).symm).quotient_range hM _
 
 /-- A finitely generated ideal `F` of a derived `(g)`-complete ring `R` is closed for the
 `g`-adic topology if `g` is a nonzerodivisor on `R ⧸ F`: `⋂_n (F + (g ^ n)) = F`. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Normal.Defs
-public import Mathlib.RingTheory.AlgebraTower
 import TauCeti.Algebra.Algebra.Equiv
 
 /-!

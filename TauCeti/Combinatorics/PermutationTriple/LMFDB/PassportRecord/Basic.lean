@@ -33,7 +33,8 @@ sheets the certificate data are read. Each field is tied to the invariant it rec
 * `pass_size` is the passport size, the number of isomorphism classes of connected triples in the
   passport, rather than a count of stored rows;
 * `is_primitive` records primitivity of the monodromy action;
-* the primitivization block is a maximal proper block of the monodromy action of `t`;
+* the primitivization block is a maximal proper block of the monodromy action of `t`, or the set of
+  all sheets when the degree is one;
 * the automorphism-group generators generate the automorphism group of `t`;
 * every stored triple lies in the passport of `t`.
 
