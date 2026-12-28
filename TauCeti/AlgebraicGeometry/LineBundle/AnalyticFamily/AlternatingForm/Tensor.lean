@@ -124,10 +124,16 @@ theorem lineBundleClassForm_ofMul_mk (N : InvertibleSheaf A.left) :
 
 /-- **The form of the dual line bundle** is the negative of the form. -/
 @[simp]
-theorem lineBundleForm_dual (N : InvertibleSheaf A.left) :
-    h.lineBundleForm hL (InvertibleSheaf.dual N).obj = -h.lineBundleForm hL N.obj := by
-  rw [← lineBundleClassForm_ofMul_mk, ← LineBundleClass.inv_mk, ofMul_inv, map_neg,
-    lineBundleClassForm_ofMul_mk]
+theorem lineBundleForm_dual (M : A.left.Modules)
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] :
+    haveI : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left (SheafOfModules.dual M) :=
+      SheafOfModules.IsInvertible.dual M
+    h.lineBundleForm hL (SheafOfModules.dual M) = -h.lineBundleForm hL M := by
+  let N : InvertibleSheaf A.left := ⟨M, inferInstance⟩
+  have hN : h.lineBundleForm hL (InvertibleSheaf.dual N).obj = -h.lineBundleForm hL N.obj := by
+    rw [← lineBundleClassForm_ofMul_mk, ← LineBundleClass.inv_mk, ofMul_inv, map_neg,
+      lineBundleClassForm_ofMul_mk]
+  simpa only [InvertibleSheaf.dual_obj] using hN
 
 end IsUniformization
 
