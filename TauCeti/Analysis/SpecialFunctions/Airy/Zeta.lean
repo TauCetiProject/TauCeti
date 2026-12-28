@@ -26,6 +26,8 @@ inverse, used in the Bessel representations of DLMF §9.6.
 * `Real.le_airyZeta_add_third`: `x ≤ ζ(x) + 1/3`.
 * `Real.ofReal_airyZeta`, `Real.airyZeta_rpow_two_thirds`: the complex cast and real inverse.
 * `TauCeti.two_thirds_mul_cpow_three_halves_sq_div_four`: square of the complex coordinate.
+* `TauCeti.norm_two_thirds_mul_cpow_three_halves`: `|ζ| = (2/3) |z|^{3/2}`.
+* `TauCeti.hasDerivAt_two_thirds_mul_cpow_three_halves`: `ζ′ = z^{1/2}` on the slit plane.
 * `TauCeti.two_thirds_mul_cpow_three_halves_div_two_cpow`: principal powers of the half coordinate.
 * `TauCeti.arg_three_mul_div_two_cpow_two_thirds`: principal phase bounds for the inverse.
 * `TauCeti.two_thirds_mul_three_mul_div_two_cpow_two_thirds_cpow_three_halves`: the complex
@@ -127,6 +129,19 @@ theorem two_thirds_mul_cpow_three_halves_sq_div_four {z : ℂ} :
     rw [← Complex.cpow_nat_mul]
     norm_num
   linear_combination (1 / 9 : ℂ) * h
+
+/-- `|ζ| = (2/3) |z|^{3/2}` for the complex Airy coordinate `ζ = (2/3) z^{3/2}`. -/
+theorem norm_two_thirds_mul_cpow_three_halves (z : ℂ) :
+    ‖(2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)‖ = 2 / 3 * ‖z‖ ^ (3 / 2 : ℝ) := by
+  rw [norm_mul, ← Complex.norm_cpow_real]
+  norm_num
+
+/-- The complex Airy coordinate `ζ = (2/3) z^{3/2}` satisfies `ζ′ = z^{1/2}` on the slit plane. -/
+theorem hasDerivAt_two_thirds_mul_cpow_three_halves {z : ℂ} (hz : z ∈ Complex.slitPlane) :
+    HasDerivAt (fun z : ℂ ↦ (2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) (z ^ (1 / 2 : ℂ)) z := by
+  refine (((hasDerivAt_id z).cpow_const (c := 3 / 2) hz).const_mul (2 / 3 : ℂ)).congr_deriv ?_
+  rw [id, show (3 / 2 : ℂ) - 1 = 1 / 2 by norm_num]
+  ring
 
 /-- For `−2π/3 < arg z ≤ 2π/3`, the half Airy coordinate has principal power
 `(ζ/2)^ν = 3^{−ν} z^{3ν/2}`. -/

@@ -19,8 +19,8 @@ argument, and the Gamma-function multiplier `χ` of their error bounds (DLMF 9.7
 * `TauCeti.airyU`: `u_k = (2k + 1)(2k + 3)⋯(6k − 1) / (216^k k!)`, with `u₀ = 1`,
   `u₁ = 5/72` and the recurrence
   `u_{k+1} = (6k + 1)(6k + 3)(6k + 5) / ((2k + 1) · 216 · (k + 1)) · u_k` (`Nat.airyU_succ`);
-* `TauCeti.airyV`: `v_k = −(6k + 1)/(6k − 1) · u_k`, with `v₀ = 1`, `v₁ = −7/72` and `v_k < 0`
-  for `k ≥ 1`;
+* `TauCeti.airyV`: `v_k = −(6k + 1)/(6k − 1) · u_k`, with `v₀ = 1`, `v₁ = −7/72`, `v_k < 0`
+  for `k ≥ 1` and `v_{k+1} = u_{k+1} − (k + 1/6) u_k` (`Nat.airyV_succ`);
 * `Real.airyChi`: `χ(x) = π^{1/2} Γ(x/2 + 1) / Γ(x/2 + ½)`, with `χ(0) = 1`,
   `χ(1) = π/2`, `χ(2) = 2`, strictly increasing on `(-1, ∞)`
   (`Real.strictMonoOn_airyChi`), positive on `(-1, ∞)` (`Real.airyChi_pos`) and
@@ -129,6 +129,18 @@ theorem airyV_zero : airyV 0 = 1 := by
 @[simp]
 theorem airyV_one : airyV 1 = -7 / 72 := by
   norm_num [Nat.airyV_def]
+
+/-- The recurrence `v_{k+1} = u_{k+1} − (k + 1/6) u_k`, which relates the coefficients of the
+expansion of a derivative to those of the function. -/
+theorem _root_.Nat.airyV_succ (k : ℕ) :
+    airyV (k + 1) = airyU (k + 1) - (k + 1 / 6) * airyU k := by
+  have h : (6 * (k + 1) - 1 : ℝ) ≠ 0 := by
+    have : (0 : ℝ) ≤ k := k.cast_nonneg
+    linarith
+  rw [Nat.airyV_def, Nat.airyU_succ]
+  push_cast
+  field_simp
+  ring
 
 /-- For `k ≥ 1`, `v_k` is negative: its sign is opposite to that of `u_k`. -/
 theorem airyV_neg {k : ℕ} (hk : 1 ≤ k) : airyV k < 0 := by
