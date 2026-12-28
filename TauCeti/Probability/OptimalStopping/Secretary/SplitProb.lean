@@ -24,8 +24,7 @@ of `2 V`; both problems have their optimal threshold at `⌊n/2⌋`, where `V` i
 
 ## Main results
 
-* `TauCeti.secretarySplitProb_le_half`: among the numbers `V r` with `r ≤ n`, the greatest is
-  `V ⌊n/2⌋`.
+* `TauCeti.secretarySplitProb_le_middle`: among the numbers `V r`, the greatest is `V ⌊n/2⌋`.
 -/
 
 public section
@@ -67,11 +66,11 @@ theorem secretarySplitProb_nonneg (hr : r ≤ n) : 0 ≤ secretarySplitProb n r 
   have h : (1 : ℝ) ≤ n := mod_cast hn
   exact div_nonneg (by positivity) (mul_nonneg n.cast_nonneg (sub_nonneg.2 h))
 
-/-- Among the numbers `V r` with `r ≤ n`, the greatest is `V ⌊n/2⌋`. -/
-theorem secretarySplitProb_le_half (hr : r ≤ n) :
+/-- Among the numbers `V r`, the greatest is `V ⌊n/2⌋`. -/
+theorem secretarySplitProb_le_middle (n r : ℕ) :
     secretarySplitProb n r ≤ secretarySplitProb n (n / 2) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [Nat.le_zero.1 hr]
+  · simp [secretarySplitProb_def]
   have h : (1 : ℝ) ≤ n := mod_cast hn
   rw [secretarySplitProb_def, secretarySplitProb_def]
   refine div_le_div_of_nonneg_right ?_ (mul_nonneg n.cast_nonneg (sub_nonneg.2 h))

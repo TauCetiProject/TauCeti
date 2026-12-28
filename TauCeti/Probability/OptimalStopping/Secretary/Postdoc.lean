@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.FinalRank
-public import TauCeti.Probability.OptimalStopping.Secretary.RankRule
-import TauCeti.Probability.OptimalStopping.Secretary.RankReward
+public import TauCeti.Probability.OptimalStopping.Secretary.Rank.Rule
+import TauCeti.Probability.OptimalStopping.Secretary.Rank.Reward
 import TauCeti.Probability.OptimalStopping.Secretary.SplitProb
 
 /-!
@@ -108,9 +108,9 @@ private theorem postdocProb_nonneg (hn : 2 ≤ n) (hi : i < n) (r : ℕ) : 0 ≤
 private theorem postdocProb_le_half (hn : 2 ≤ n) (hi : i < n / 2) (r : ℕ) :
     postdocProb n i r ≤ secretarySplitProb n (n / 2) := by
   match r with
-  | 0 => exact (postdocProb_zero n i).trans_le (secretarySplitProb_le_half (by omega))
+  | 0 => exact (postdocProb_zero n i).trans_le (secretarySplitProb_le_middle _ _)
   | 1 =>
-    refine le_trans ?_ (secretarySplitProb_le_half (show i + 1 ≤ n by omega))
+    refine le_trans ?_ (secretarySplitProb_le_middle n (i + 1))
     have h1 : (i : ℝ) + 1 + i ≤ n := by exact_mod_cast (by omega : i + 1 + i ≤ n)
     have h3 : (2 : ℝ) ≤ n := mod_cast hn
     simp only [postdocProb, secretarySplitProb_def, one_ne_zero, ite_false, ite_true]
@@ -213,7 +213,7 @@ private theorem max_postdocProb_zero (hn : 2 ≤ n) :
     max (postdocProb n 0 0) (secretarySplitProb n (max (0 + 1) (n / 2))) =
       secretarySplitProb n (n / 2) := by
   rw [postdocProb_zero, max_eq_right (show 0 + 1 ≤ n / 2 by omega),
-    max_eq_right (secretarySplitProb_le_half (by omega))]
+    max_eq_right (secretarySplitProb_le_middle _ _)]
 
 /-- **The optimal rule of the postdoc problem.** For relative ranks of `n ≥ 2` candidates in
 uniformly random order, passing over the first `⌊n/2⌋` candidates and then taking the first one who

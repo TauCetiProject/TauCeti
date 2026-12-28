@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.FinalRank
-public import TauCeti.Probability.OptimalStopping.Secretary.RankRule
+public import TauCeti.Probability.OptimalStopping.Secretary.Rank.Rule
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.OptimalStopping.Secretary.RankReward
+import TauCeti.Probability.OptimalStopping.Secretary.Rank.Reward
 import TauCeti.Probability.OptimalStopping.Secretary.SplitProb
 
 /-!
@@ -115,7 +115,7 @@ private theorem bestOrWorstProb_le_half (hn : 2 ≤ n) (hi : i < n / 2) (r : ℕ
     bestOrWorstProb n i r ≤ 2 * secretarySplitProb n (n / 2) := by
   -- It suffices to compare with `2 V (i + 1)`.
   refine le_trans ?_ (mul_le_mul_of_nonneg_left
-    (secretarySplitProb_le_half (show i + 1 ≤ n by omega)) zero_le_two)
+    (secretarySplitProb_le_middle n (i + 1)) zero_le_two)
   have h1 : (n : ℝ) ≠ 0 := by positivity
   have h2 : (0 : ℝ) < n - 1 := sub_pos.2 (by exact_mod_cast (by omega : 1 < n))
   rcases Nat.eq_zero_or_pos i with rfl | hi0

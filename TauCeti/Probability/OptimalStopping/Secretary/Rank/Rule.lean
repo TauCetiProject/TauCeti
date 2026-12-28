@@ -73,6 +73,7 @@ theorem le_rankRule (hk : k ≤ n - 1) (S : ℕ → Set ℕ) (R : ℕ → Ω →
 
 /-- If the rule passes over at least `n - 1` candidates, it always stops at `n - 1`, the last
 candidate when `n ≥ 1`. -/
+@[simp]
 theorem rankRule_of_le (hk : n - 1 ≤ k) (S : ℕ → Set ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
     rankRule n k S R ω = (n - 1 : ℕ) := by
   rw [rankRule_apply, Function.hittingBtwn_of_le hk]

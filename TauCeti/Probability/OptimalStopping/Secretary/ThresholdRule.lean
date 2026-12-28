@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Bernoulli.UniqueSuccess
-public import TauCeti.Probability.OptimalStopping.Secretary.RankRule
+public import TauCeti.Probability.OptimalStopping.Secretary.Rank.Rule
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.OptimalStopping.Odds.LastSuccess
@@ -87,8 +87,7 @@ first record event is null-measurable. At horizon zero the rule returns zero by 
 theorem IsRelativeRanks.ae_thresholdRule_one_eq_zero (h : IsRelativeRanks μ n R)
     (hm : NullMeasurableSet {ω | R 0 ω = 0} μ) : ∀ᵐ ω ∂μ, thresholdRule n 1 R ω = 0 := by
   rcases eq_or_ne n 0 with rfl | hn
-  · exact Filter.Eventually.of_forall fun ω ↦ by
-      simpa [thresholdRule] using rankRule_of_le (n := 0) le_rfl _ R ω
+  · exact Filter.Eventually.of_forall fun ω ↦ by simp
   filter_upwards [h.ae_rank_zero_eq_zero hn hm] with ω hω
   rw [thresholdRule, rankRule_const_apply, Nat.sub_self,
     Function.hittingBtwn_eq_start (Nat.zero_le _) (Set.mem_singleton_iff.mpr hω), Nat.cast_zero]
