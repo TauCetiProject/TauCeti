@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.Statistics.Bayes.HamiltonianFlow
 public import TauCeti.Statistics.Bayes.Liouville
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
