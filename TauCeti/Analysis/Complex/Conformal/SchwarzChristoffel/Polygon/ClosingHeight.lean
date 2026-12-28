@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.EdgeIntersection.Criterion
+import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.ClosingVertexSeparation
 import TauCeti.Analysis.Complex.PlaneSeparation.Segment
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
@@ -85,7 +86,8 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_eq_endpoint_of_im_le
       exact False.elim (not_lt_of_ge hzim hlt)
 
 /-- Strict intermediate vertex heights discharge both closing-side intersection
-hypotheses of the polygonal simplicity criterion. The prevertices may coincide, and only the total
+hypotheses of the polygonal simplicity criterion. This packages the two one-side statements of
+`ClosingVertexSeparation` in the form the criterion takes. The prevertices may coincide, and only the total
 exponents at the first and last prevertex have to be greater than `-1`, so exponents may be
 positive. -/
 theorem schwarzChristoffelPolygon_closing_intersections_of_vertex_heights
@@ -102,36 +104,12 @@ theorem schwarzChristoffelPolygon_closing_intersections_of_vertex_heights
       z ∈ (schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc →
       z ∈ (schwarzChristoffelPolygon a e z₀).edgeSet ℝ (Fin.last (n + 2)).castSucc →
         z = schwarzChristoffelVertex a e z₀ (Fin.last (n + 2))) := by
-  obtain ⟨hr, hl⟩ :=
-    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast hsum
-  have hends : (schwarzChristoffelVertex a e z₀ (Fin.last (n + 2))).im =
-      (schwarzChristoffelVertex a e z₀ 0).im :=
-    (Complex.lt_def.mp hr).2.trans (Complex.lt_def.mp hl).2
-  constructor
-  · intro i z hz hzleft
-    rw [schwarzChristoffelPolygon_edgeSet_last] at hzleft
-    have hzbound := segment_subset_Icc hl.le hzleft
-    have hzim : z.im ≤ (schwarzChristoffelVertex a e z₀ 0).im := by
-      rw [← (Complex.lt_def.mp hl).2]
-      exact (Complex.le_def.mp hzbound.1).2.ge
-    rcases schwarzChristoffelPolygon_bounded_edgeSet_eq_endpoint_of_im_le
-      a e z₀ hends hheight i hz hzim with hfirst | hlast
-    · exact hfirst
-    · have hle := hzbound.1
-      rw [hlast] at hle
-      exact False.elim (hr.not_ge hle)
-  · intro i z hz hzright
-    rw [schwarzChristoffelPolygon_edgeSet_last_prevertex] at hzright
-    have hzbound := segment_subset_Icc hr.le hzright
-    have hzim : z.im ≤ (schwarzChristoffelVertex a e z₀ 0).im := by
-      rw [← hends]
-      exact (Complex.le_def.mp hzbound.1).2.ge
-    rcases schwarzChristoffelPolygon_bounded_edgeSet_eq_endpoint_of_im_le
-      a e z₀ hends hheight i hz hzim with hfirst | hlast
-    · have hle := hzbound.2
-      rw [hfirst] at hle
-      exact False.elim (hl.not_ge hle)
-    · exact hlast
+  exact ⟨fun i z hz hzleft =>
+      schwarzChristoffelPolygon_bounded_edgeSet_last_eq_first_vertex_of_heights a e z₀ ha h0 hlast
+        hsum hheight i z hz hzleft,
+    fun i z hz hzright =>
+      schwarzChristoffelPolygon_bounded_edgeSet_last_prevertex_eq_last_vertex_of_heights a e z₀ ha
+        h0 hlast hsum hheight i z hz hzright⟩
 
 /-- A bounded-side intersection check and strict interior vertex heights make the
 compactified Schwarz--Christoffel boundary simple, including for reentrant corners. -/
