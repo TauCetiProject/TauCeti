@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Edge.Coordinates
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
+public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Parahoric
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Edge.Localization
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.GeneralLinearGroup
 
@@ -15,15 +17,16 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.GeneralLinearGroup
 
 Let `E` be a CM field and `v` a split finite place of `E`
 (`IsDedekindDomain.HeightOneSpectrum (𝓞 E)`).
-The edge-Hecke machinery in `TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.EdgeHecke` operates over
-the localization `Localization.AtPrime v.asIdeal` rather than the completion
-`v.adicCompletionIntegers E`, because the embeddings into integral scalars `𝒪 ⊆ ℂ` are defined on
-the localization.
+The general edge-Hecke API in `TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.EdgeHecke` works over
+an arbitrary local ring `W`. In this application we specialize it to the localization
+`W = Localization.AtPrime v.asIdeal` rather than the completion `v.adicCompletionIntegers E`,
+because the letter embeddings into integral scalars `𝒪 ⊆ ℂ` are defined on the localization.
 
 This file lifts the completion-based edge coordinates of `T_{v,j}` on the standard definite space
 in `SplitHecke.Edge.Coordinates` to `Localization.AtPrime v.asIdeal`:
 * `Subgroup.locEdgeCosetSystem`: the coset system at `v` attached to localized parahoric
-  representatives and a uniformizer in `Eˣ`.
+  representatives and a uniformizer in `Eˣ`, together with `isCosetSystem_locEdgeCosetSystem` and
+  the localized Hecke sum formula `splitHeckeOperator_apply_rep_eq_sum_locEdge`.
 * `Subgroup.splitEdgeCoordinatesLoc`: the `EdgeCoordinates` of `T_{v,j}` on the standard definite
   space over `Localization.AtPrime v.asIdeal`, together with computation lemmas for its origin,
   target change, extra factor, and origin change over both `E` and `v.adicCompletionIntegers E`.
@@ -33,7 +36,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum HeckeRing.GLn IsLocalRing Matrix
-  NumberField TauCeti TauCeti.FrobeniusCycle TauCeti.GeneralLinear
+  NumberField Representation TauCeti TauCeti.FrobeniusCycle TauCeti.GeneralLinear
   TauCeti.finiteAdelicUnitaryGroup
 
 namespace Subgroup
@@ -88,6 +91,88 @@ theorem locEdgeCosetSystem_def
           minusculeDiag (Units.map (algebraMap E (v.adicCompletion E)).toMonoidHom πE) n j) :=
   (rfl)
 
+include hϖ hπE hg in
+/-- `locEdgeCosetSystem` is a coset system for the minuscule double coset of `πE` at `v`. -/
+theorem isCosetSystem_locEdgeCosetSystem
+    {x : DoubleCoset.Quotient ((FramedHermitianSpace.standard E (Fin n)).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E (Fin n)))
+      (J : Set (finiteAdelicUnitaryGroup E (Fin n)))}
+    (hcvx : c x ∈ integralOn E (Fin n) {v}) :
+    Subgroup.IsCosetSystem
+      (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n))
+      (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n))
+      (minusculeDiag (Units.map (algebraMap E (v.adicCompletion E)).toMonoidHom πE) n j)
+      (J.locEdgeCosetSystem c πE j g x) := by
+  let ϖc := v.localizationToCompletionIntegers (K := E) ϖ
+  let πc := Units.map (algebraMap E (v.adicCompletion E)).toMonoidHom πE
+  have hϖc : Irreducible ϖc := v.irreducible_localizationToCompletionIntegers_iff.mpr hϖ
+  have hπc : algebraMap (v.adicCompletionIntegers E) (v.adicCompletion E) ϖc = πc := by
+    have h := RingHom.congr_fun (v.algebraMap_comp_localizationToCompletionIntegers (K := E)) ϖ
+    simp only [RingHom.comp_apply] at h
+    exact h.trans (by rw [hπE]; rfl)
+  let e := v.parahoricCosetsEquiv (K := E) (twoBlockLabel (k := n) j)
+  let gc : ParahoricCosets (v.adicCompletionIntegers E) n j →
+      GL (Fin n) (v.adicCompletionIntegers E) :=
+    fun b ↦ GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := E)) (g (e.symm b))
+  have hgc : ∀ b, QuotientGroup.mk (gc b) = b := fun b ↦ by
+    rw [← e.apply_symm_apply b]
+    simp [gc, e, ← parahoricCosetsEquiv_mk, hg]
+  have hd : (proj E (Fin n) v (c x))⁻¹ ∈
+      integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) :=
+    inv_mem (mem_integralOn_iff.mp hcvx v rfl)
+  have hbase : Subgroup.IsCosetSystem
+      (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n))
+      (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n))
+      (minusculeDiag πc n j)
+      (fun b ↦ (proj E (Fin n) v (c x))⁻¹ *
+        (GeneralLinearGroup.map (algebraMap _ _) (gc b) * minusculeDiag πc n j)) := by
+    refine (Subgroup.isCosetSystem_congr_of_mem ?_).mp <|
+      Subgroup.IsCosetSystem.mul_left_of_mem_normalizer (Subgroup.le_normalizer hd)
+        (isCosetSystem_minusculeDiag_of_parahoric hϖc hπc hgc)
+    exact DoubleCoset.mem_doubleCoset.mpr ⟨_, hd, 1, one_mem _, (mul_one _).symm⟩
+  have hfun : (fun b ↦ (proj E (Fin n) v (c x))⁻¹ *
+      (GeneralLinearGroup.map (algebraMap _ _) (gc b) * minusculeDiag πc n j)) ∘ e =
+      J.locEdgeCosetSystem c πE j g x :=
+    funext fun b ↦ by simp [gc, locEdgeCosetSystem_def, πc]
+  exact hfun ▸ hbase.comp_equiv e
+
+include hJ hϖ hπE hg in
+/-- **The split Hecke operator at a class representative, summed over localized parahoric cosets.**
+For any coefficient representation `ρ`, if `J` contains `K_v` and `c x` is integral at `v`, then
+`(T_{v,j} F)(c x)` is the finite sum over `b : ParahoricCosets (Localization.AtPrime v.asIdeal) n j`
+of `γ_{x,b} · F(c(origin(x, b)))`. -/
+theorem splitHeckeOperator_apply_rep_eq_sum_locEdge
+    {A V : Type*} [CommSemiring A] [AddCommMonoid V] [Module A V]
+    (ρ : Representation A (infiniteAdelicUnitaryGroup E (fun _ : Fin n ↦ (1 : ℤˣ))) V)
+    {x : DoubleCoset.Quotient ((FramedHermitianSpace.standard E (Fin n)).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E (Fin n)))
+      (J : Set (finiteAdelicUnitaryGroup E (Fin n)))}
+    (hcvx : c x ∈ integralOn E (Fin n) {v})
+    {F : (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel ρ J 1} :
+    let _ := v.finite_residueField
+    let _ := Fintype.ofFinite (ParahoricCosets (Localization.AtPrime v.asIdeal) n j)
+    ((coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep ρ)).splitHeckeOperator
+        v hv j F.val).val (c x) =
+      ∑ b : ParahoricCosets (Localization.AtPrime v.asIdeal) n j,
+        (FramedHermitianSpace.standard E (Fin n)).coefficientRep ρ
+          ((FramedHermitianSpace.standard E (Fin n)).splitEdgeRationalPart J c hc hv x
+            (J.locEdgeCosetSystem c πE j g x) b)
+          (F.val.val (c ((FramedHermitianSpace.standard E (Fin n)).splitEdgeOrigin J c hv x
+            (J.locEdgeCosetSystem c πE j g x) b))) := by
+  intro _ _
+  let ϖc := v.localizationToCompletionIntegers (K := E) ϖ
+  let πc := Units.map (algebraMap E (v.adicCompletion E)).toMonoidHom πE
+  have hϖc : Irreducible ϖc := v.irreducible_localizationToCompletionIntegers_iff.mpr hϖ
+  have hπc : algebraMap (v.adicCompletionIntegers E) (v.adicCompletion E) ϖc = πc := by
+    have h := RingHom.congr_fun (v.algebraMap_comp_localizationToCompletionIntegers (K := E)) ϖ
+    simp only [RingHom.comp_apply] at h
+    exact h.trans (by rw [hπE]; rfl)
+  rw [(FramedHermitianSpace.standard E (Fin n)).splitHeckeOperator_apply_rep_eq_finsum ρ J c hc hv
+    (J.locEdgeCosetSystem c πE j g x) hϖc hπc
+    (J.isCosetSystem_locEdgeCosetSystem c πE hϖ hπE j g hg hcvx) hJ F.property,
+    finsum_eq_sum_of_fintype]
+
 /-- The change of basis at the origin of an edge `(x, b)` lifted to
 `GL (Fin n) (Localization.AtPrime v.asIdeal)`. -/
 private lemma exists_splitEdgeOriginChangeLoc
@@ -109,21 +194,16 @@ private lemma exists_splitEdgeOriginChangeLoc
   rw [FramedHermitianSpace.map_splitEdgeOriginChange, locEdgeCosetSystem, mul_inv_cancel_left]
   simp only [map_mul, map_inv, FramedHermitianSpace.proj_finiteRationalEmbedding_standard,
     map_minusculeDiag, mul_assoc]
-  have hcomp : GeneralLinearGroup.map (algebraMap E (v.adicCompletion E))
-      (GeneralLinearGroup.map (algebraMap (Localization.AtPrime v.asIdeal) E) (g e.2)) =
-      GeneralLinearGroup.map (algebraMap (v.adicCompletionIntegers E) (v.adicCompletion E))
-        (GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := E)) (g e.2)) := by
-    refine Units.ext (Matrix.ext fun a b ↦ ?_)
-    have h := RingHom.congr_fun (v.algebraMap_comp_localizationToCompletionIntegers (K := E))
-      ((g e.2).val a b)
-    simpa [GeneralLinearGroup.val_map_apply] using h.symm
-  rw [hcomp]
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp, ← GeneralLinearGroup.map_comp,
+    v.algebraMap_comp_localizationToCompletionIntegers (K := E)]
   rfl
 
 include hcv hJv hJ hfree hϖ hπE hg in
 /-- **Edge coordinates of `T_{v,j}` on the standard definite space over
-`Localization.AtPrime v.asIdeal`.** The origin, change of basis at the origin, and target change of
-basis live over `𝒪_{E,v}`, so this pairs directly with a
+`Localization.AtPrime v.asIdeal`.** The origin of each edge is the double-coset class
+`splitEdgeOrigin` in `Γ_{V,f} \ G_f / J`, while both change-of-basis matrices (`originChange` and
+`targetChange`) live in `GL_n(𝒪_{E,v})`, so this pairs directly with a
 `FrobeniusCycle (Localization.AtPrime v.asIdeal) R N`. -/
 def splitEdgeCoordinatesLoc :
     EdgeCoordinates (Localization.AtPrime v.asIdeal) R
@@ -155,7 +235,7 @@ def splitEdgeCoordinatesLoc :
         QuotientGroup.mk (GeneralLinearGroup.inverseTranspose
           ((FramedHermitianSpace.standard E (Fin n)).splitEdgeOriginChange J c hc hv x'
             (J.locEdgeCosetSystem c πE j g x') b' (horigin ▸ hcv _) hJv)) := by
-      have hmap := congrArg (v.parahoricCosetsEquiv (K := E) n j) hchange
+      have hmap := congrArg (v.parahoricCosetsEquiv (K := E) (twoBlockLabel (k := n) j)) hchange
       simp only [parahoricCosetsEquiv_mk, GeneralLinearGroup.map_inverseTranspose, hch1,
         hch2] at hmap
       exact hmap
@@ -164,10 +244,11 @@ def splitEdgeCoordinatesLoc :
         hJ hϖc hπc (hcv x) (hcv x') (hcv _) (hfree x)
         (by rw [locEdgeCosetSystem, mul_inv_cancel_left])
         (by rw [locEdgeCosetSystem, mul_inv_cancel_left]) horigin hchange'
-    have hb' : v.parahoricCosetsEquiv (K := E) n j b = v.parahoricCosetsEquiv (K := E) n j b' := by
+    have hb' : v.parahoricCosetsEquiv (K := E) (twoBlockLabel (k := n) j) b =
+        v.parahoricCosetsEquiv (K := E) (twoBlockLabel (k := n) j) b' := by
       rw [← hg b, ← hg b', parahoricCosetsEquiv_mk, parahoricCosetsEquiv_mk]
       exact hb
-    exact Prod.ext rfl ((v.parahoricCosetsEquiv (K := E) n j).injective hb')
+    exact Prod.ext rfl ((v.parahoricCosetsEquiv (K := E) (twoBlockLabel (k := n) j)).injective hb')
 
 @[simp]
 theorem splitEdgeCoordinatesLoc_origin

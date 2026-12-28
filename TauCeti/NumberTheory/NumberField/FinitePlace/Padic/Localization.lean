@@ -94,6 +94,7 @@ theorem coe_localizationToIntegralScalars_algebraMap (z : 𝓞 E) :
 
 /-- Viewed in `K`, `localizationToIntegralScalars` agrees with `τ` composed with the inclusion
 `Localization.AtPrime _ → E`. -/
+@[simp low]
 theorem coe_localizationToIntegralScalars
     (y : Localization.AtPrime ((ι.comp τ).padicPrime p).asIdeal) :
     (localizationToIntegralScalars τ ι p y : K) =

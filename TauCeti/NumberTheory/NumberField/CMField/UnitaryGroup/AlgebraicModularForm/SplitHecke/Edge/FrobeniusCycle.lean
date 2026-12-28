@@ -10,31 +10,35 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Edge.Localization
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Level
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.OneRow
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
-import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Edge.Localization
+import TauCeti.NumberTheory.NumberField.CMType.SchurMatrix
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Split Hecke operators as edge Hecke operators for a Frobenius cycle
 
 Let `E` be a CM field with a CM type `Φ`, `j : ℂ → F` an embedding into an ultrametric normed
-field over `ℚ_[p]` with valuation ring `𝒪 = {z | ‖j z‖ ≤ 1}`, and `v` a split finite place of `E`
-at which `p` is a uniformizer. Given a Frobenius cycle `T` of length `N` from the localization
-`𝒪_{E,v}` to `𝒪` whose prime is `p`, suppose that `t : ZMod N ≃ Subtype Q` indexes a set `Q` of
-infinite places of `E` at which the weight diagram `μ` is a single row of length `a`, that `T.ι s`
-agrees with `Φ_{t s}` on `𝒪_{E,v}` for even `s` and with `conj ∘ Φ_{t s}` for odd `s`, and that
-every place outside `Q` with nonempty diagram induces a `p`-adic prime distinct from `v` and
-`conj v`.
+field over `ℚ_[p]` with valuation ring `𝒪 = {z | ‖j z‖ ≤ 1}`, and `v` a split finite place of `E`.
+Given a Frobenius cycle `T` of length `N` from the localization `𝒪_{E,v}` to `𝒪`, suppose that
+`t : ZMod N ≃ Subtype Q` indexes a set `Q` of infinite places of `E` at which the weight diagram
+`μ` is a single row of length `a`, that `T.ι s` agrees with `Φ_{t s}` on `𝒪_{E,v}` for even `s`
+and with `conj ∘ Φ_{t s}` for odd `s`, and that every place outside `Q` with nonempty diagram
+induces a `p`-adic prime distinct from `v` and `conj v`. (The existence of `T` into `𝒪` already
+forces `T.p = p` and `Irreducible (p : 𝒪_{E,v})`.)
 
 Let `J` be a free open level containing `K_v` and integral at `v` and at the `p`-adic primes
 induced by nonempty places outside `Q`, and let `c` be class representatives integral at `v` and
-at those same remaining primes. This file identifies the scaled split Hecke operator
-`p ^ (a * #{even letters}) • T_{v,r}` on integral algebraic modular forms of weight `(μ, 0)` at
-level `J` with the edge Hecke operator `C.edgeHeckeOperator T a`
-(`TauCeti.FrobeniusCycle.EdgeCoordinates.edgeHeckeOperator`) through
-`TauCeti.CMType.formOfIntegralValues` and the splitting `oneRowCoordEquivExponentProd` of the
-tableau coordinates into `Exponent N n a × H`.
+at those same remaining primes. This file proves that the scaled split Hecke operator
+`p ^ (a * #{even letters}) • T_{v,r}` intertwines with the edge Hecke operator
+`C.edgeHeckeOperator T a` (`TauCeti.FrobeniusCycle.EdgeCoordinates.edgeHeckeOperator`) on forms
+with `𝒪`-integral coordinates at the chosen representatives — that is, on the image of
+`TauCeti.CMType.formOfIntegralValues` via the coordinate splitting `oneRowCoordEquivExponentProd`
+into `Exponent N n a × H`. Under the additional hypotheses of
+`TauCeti.CMType.range_formOfIntegralValues` (that `J` and `c` are integral at the induced `p`-adic
+primes of all infinite places of `E`), this image coincides with `integralFormsOfLevel`.
 
 ## Main results
 
@@ -122,17 +126,11 @@ private lemma smul_transpose_map_eq_letterMatrix_of_not_isEven
   let πE : Eˣ := Units.mk0 (T.p : E) (Nat.cast_ne_zero.mpr T.prime.ne_zero)
   have hπE : algebraMap W E (T.p : W) = πE := by simp [πE]
   let d : Fin n → W := fun i ↦ (T.p : W) ^ (if T.IsDeep r (i, s) then 1 else 0)
-  have hγ_gl : γ.val =
-      GeneralLinearGroup.map (algebraMap W E) g * minusculeDiag πE n r *
-        (GeneralLinearGroup.map (algebraMap W E) h)⁻¹ := by
-    dsimp only [W, πE]; rw [hγ]; group
   have hγ_eq : γ.val.val =
       ((g : Matrix (Fin n) (Fin n) W) * diagonal d * (↑h⁻¹ : Matrix (Fin n) (Fin n) W)).map
         (algebraMap W E) := by
-    rw [hγ_gl, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply,
-      ← map_inv (GeneralLinearGroup.map (algebraMap W E)), GeneralLinearGroup.val_map_apply,
-      ← map_minusculeDiagLift hπE, ← T.diagonal_depthDiag_eq_minusculeDiagLift hs,
-      Matrix.map_mul, Matrix.map_mul]
+    rw [T.diagonal_depthDiag_eq_minusculeDiagLift hs]
+    exact (HeckeRing.GLn.map_mul_minusculeDiagLift_mul_inv_eq hπE hγ).symm
   rw [← T.map_depthDiag_eq s, T.letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven hs d h g⁻¹,
     inv_inv, Matrix.transpose_map, Matrix.map_map, hγ_eq, Matrix.map_map]
   congr 1; ext i k; simpa [hs] using (hι _).symm
@@ -157,25 +155,11 @@ private lemma smul_transpose_map_eq_letterMatrix_of_isEven
   let πE : Eˣ := Units.mk0 (T.p : E) (Nat.cast_ne_zero.mpr T.prime.ne_zero)
   have hπE : algebraMap W E (T.p : W) = πE := by simp [πE]
   let d : Fin n → W := fun i ↦ (T.p : W) ^ (if T.IsDeep r (i, s) then 1 else 0)
-  have hmap_prod :
-      ((h : Matrix (Fin n) (Fin n) W) * diagonal d * (↑g⁻¹ : Matrix (Fin n) (Fin n) W)).map
-        (algebraMap W E) =
-      (↑γ.val⁻¹ : Matrix (Fin n) (Fin n) E) *
-        (↑(GeneralLinearGroup.map (algebraMap W E) g) : Matrix (Fin n) (Fin n) E) *
-        ((↑(minusculeDiag πE n r) : Matrix (Fin n) (Fin n) E) *
-          (minusculeDiagLiftCompl (T.p : W) n r).map (algebraMap W E)) *
-        (↑(GeneralLinearGroup.map (algebraMap W E) g)⁻¹ : Matrix (Fin n) (Fin n) E) := by
-    rw [T.diagonal_depthDiag_eq_minusculeDiagLiftCompl hs, Matrix.map_mul, Matrix.map_mul,
-      ← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv, hγ]
-    simp only [Units.val_mul, Matrix.mul_assoc]
-    rfl
   have hγ_inv : (T.p : E) • γ.val⁻¹.val =
       ((h : Matrix (Fin n) (Fin n) W) * diagonal d * (↑g⁻¹ : Matrix (Fin n) (Fin n) W)).map
         (algebraMap W E) := by
-    rw [hmap_prod, minusculeDiag_mul_map_minusculeDiagLiftCompl hπE n r]
-    simp only [Matrix.smul_mul, Matrix.one_mul, Matrix.mul_smul, Matrix.mul_assoc]
-    rw [← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one]
-    rfl
+    rw [T.diagonal_depthDiag_eq_minusculeDiagLiftCompl hs]
+    exact (HeckeRing.GLn.map_mul_minusculeDiagLiftCompl_mul_inv_eq_smul_inv hπE hγ).symm
   have hunitary : γ.val⁻¹.val = γ.val.valᴴ := by
     simpa [FramedHermitianSpace.gram_standard, Matrix.star_eq_conjTranspose] using
       Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf γ.property
@@ -222,7 +206,7 @@ theorem smul_transpose_map_eq_letterMatrix
 `(T.letterRep a h * diag(p^{depth}) * T.letterRep a g⁻¹).map toC`.** Applying `blockLetterRep a`
 to the family `s ↦ (if T.isEven s then p else 1) • ((conj ∘ φ s) γ)ᵀ` yields the `a`-th symmetric
 power factorization of the edge action across all letters. -/
-theorem blockLetterRep_eq_letterRep_mul_depth [NeZero N]
+theorem blockLetterRep_eq_letterRep_mul_depth
     (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) R N) (toC : R →+* ℂ)
     (a : ℕ) (φ : ZMod N → E →+* ℂ)
     (hι : ∀ (s : ZMod N) (y : Localization.AtPrime v.asIdeal),
@@ -234,11 +218,13 @@ theorem blockLetterRep_eq_letterRep_mul_depth [NeZero N]
       γ.val⁻¹ *
         GeneralLinearGroup.map (algebraMap (Localization.AtPrime v.asIdeal) E) g *
         minusculeDiag (Units.mk0 (T.p : E) (Nat.cast_ne_zero.mpr T.prime.ne_zero)) n r) :
+    letI := T.neZero
     blockLetterRep a (fun s : ZMod N ↦
         (if T.isEven s then (T.p : ℂ) else 1) •
           (γ.val.val.map (ComplexEmbedding.conjugate (φ s)))ᵀ) =
       (T.letterRep a h * diagonal (fun β : Exponent N n a ↦ (T.p : R) ^ T.depth r β.val) *
         T.letterRep a g⁻¹).map toC := by
+  let := T.neZero
   classical
   have hstep : (fun s : ZMod N ↦
       (if T.isEven s then (T.p : ℂ) else 1) •
@@ -270,6 +256,103 @@ local notation "X" => FramedHermitianSpace.standard E (Fin n)
 local notation "𝒪" => RingHom.integralScalarSubring j
 local notation "vOf" => fun τ : InfinitePlace E ↦
   RingHom.padicPrime (RingHom.comp j (ComplexEmbedding.conjugate (Φ.embedding τ))) p
+
+private lemma frobeniusCycle_p_eq_of_not_isUnit {W R : Type*} [CommRing W] [IsLocalRing W]
+    [CommRing R] {p N : ℕ} [Fact p.Prime] (T : FrobeniusCycle W R N)
+    (hp : ¬IsUnit (p : W)) : T.p = p := by
+  have := T.neZero
+  have := T.finite_residueField
+  have hp0 : (p : ResidueField W) = 0 := by
+    rw [← map_natCast (residue W)]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_maximalIdeal _).mpr hp)
+  have hord_dvd : addOrderOf (1 : ResidueField W) ∣ p :=
+    addOrderOf_dvd_of_nsmul_eq_zero (by simpa using hp0)
+  have hord_ne : addOrderOf (1 : ResidueField W) ≠ 1 := fun h ↦
+    (one_ne_zero : (1 : ResidueField W) ≠ 0)
+      (by simpa [h] using addOrderOf_nsmul_eq_zero (1 : ResidueField W))
+  have hord : addOrderOf (1 : ResidueField W) = p :=
+    ((Fact.out : p.Prime).eq_one_or_self_of_dvd _ hord_dvd).resolve_left hord_ne
+  have hdvd_card : p ∣ T.p ^ (T.e * N) := by
+    rw [pow_mul, ← T.card_residueField, ← hord]
+    exact addOrderOf_dvd_natCard _
+  have hdvd : p ∣ T.p := (Fact.out : p.Prime).dvd_of_dvd_pow hdvd_card
+  exact ((Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) T.prime).mp hdvd).symm
+
+omit [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)] in
+private lemma not_isUnit_natCast_of_frobeniusCycle_integralScalarSubring
+    {v : HeightOneSpectrum (𝓞 E)}
+    (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) 𝒪 N) :
+    ¬IsUnit (p : Localization.AtPrime v.asIdeal) := fun hu ↦ by
+  have hp_prime : p.Prime := Fact.out
+  have hnorm_p : ‖j (p : ℂ)‖ = (p : ℝ)⁻¹ := by
+    rw [map_natCast, ← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap, Padic.norm_p, norm_one,
+      mul_one]
+  have hnorm_p_lt : ‖j (p : ℂ)‖ < 1 := by
+    rw [hnorm_p]; exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp_prime.one_lt)
+  have hu' : IsUnit (p : 𝒪) := by simpa only [map_natCast] using hu.map (T.ι 0)
+  have h1 : ‖j (p : ℂ)‖ = 1 := by simpa using j.isUnit_integralScalarSubring_iff.mp hu'
+  linarith
+
+omit [IsCMField E] [DecidableEq (InfinitePlace E)] in
+private lemma irreducible_of_frobeniusCycle_integralScalarSubring
+    {v : HeightOneSpectrum (𝓞 E)}
+    (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) 𝒪 N) :
+    Irreducible (p : Localization.AtPrime v.asIdeal) := by
+  let W := Localization.AtPrime v.asIdeal
+  have hp_prime : p.Prime := Fact.out
+  have hnorm_p : ‖j (p : ℂ)‖ = (p : ℝ)⁻¹ := by
+    rw [map_natCast, ← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap, Padic.norm_p, norm_one,
+      mul_one]
+  have hnorm_p_lt : ‖j (p : ℂ)‖ < 1 := by
+    rw [hnorm_p]; exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp_prime.one_lt)
+  have hnorm_p_pos : 0 < ‖j (p : ℂ)‖ := by
+    rw [hnorm_p]; exact inv_pos.mpr (by exact_mod_cast hp_prime.pos)
+  have hp_not_unit := not_isUnit_natCast_of_frobeniusCycle_integralScalarSubring p j T
+  have hTp : T.p = p := frobeniusCycle_p_eq_of_not_isUnit T hp_not_unit
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible W
+  have hp_ne : (p : W) ≠ 0 := fun h0 ↦ hp_prime.ne_zero (by
+    simpa [map_natCast] using congrArg (algebraMap W E) h0)
+  obtain ⟨k, u, hu⟩ := IsDiscreteValuationRing.associated_pow_irreducible hp_ne hϖ
+  have hnorm_eq (s : ZMod N) : ‖j ((T.ι s ϖ : 𝒪) : ℂ)‖ ^ k = ‖j (p : ℂ)‖ := by
+    have hmap : j (p : ℂ) * j ((T.ι s (u : W) : 𝒪) : ℂ) = j ((T.ι s ϖ : 𝒪) : ℂ) ^ k := by
+      simpa [map_mul, map_pow, map_natCast] using congrArg (fun x : W ↦ j ((T.ι s x : 𝒪) : ℂ)) hu
+    have hu1 : ‖j ((T.ι s (u : W) : 𝒪) : ℂ)‖ = 1 :=
+      j.isUnit_integralScalarSubring_iff.mp (u.isUnit.map (T.ι s))
+    rw [← norm_pow, ← hmap, norm_mul, hu1, mul_one]
+  have hk_ne : k ≠ 0 := fun h0 ↦ hp_not_unit
+    (isUnit_of_mul_isUnit_left (by rw [hu, h0, pow_zero]; exact isUnit_one))
+  have hnorm_01 : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ = ‖j ((T.ι 0 ϖ : 𝒪) : ℂ)‖ :=
+    (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hk_ne).mp ((hnorm_eq 1).trans (hnorm_eq 0).symm)
+  have hnorm_lt_one : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ < 1 := by
+    by_contra! hge; linarith [hnorm_eq 1 ▸ one_le_pow₀ hge]
+  have hnorm_pos : 0 < ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ := by
+    by_contra! hle
+    have h0 : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ = 0 := le_antisymm hle (norm_nonneg _)
+    have : ‖j (p : ℂ)‖ = 0 := by rw [← hnorm_eq 1, h0, zero_pow hk_ne]
+    linarith
+  obtain ⟨c, hc⟩ := T.dvd_ι_add_one_sub_pow 0 ϖ
+  have hdiff_le : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ) - j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e)‖ ≤ ‖j (p : ℂ)‖ := by
+    have hhc : j ((T.ι 1 ϖ : 𝒪) : ℂ) - j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e) =
+        j (p : ℂ) * j (c : ℂ) := by
+      simpa [hTp, map_sub, map_pow, map_mul, map_natCast] using congrArg (fun x : 𝒪 ↦ j (x : ℂ)) hc
+    rw [hhc, norm_mul]
+    exact mul_le_of_le_one_right (norm_nonneg _) (RingHom.mem_integralScalarSubring.mp c.property)
+  have hpow_lt : ‖j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e)‖ < ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ := by
+    rw [norm_pow, ← hnorm_01]
+    exact pow_lt_self_of_lt_one₀ hnorm_pos hnorm_lt_one (by linarith [T.five_le_pow])
+  have hle_diff : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ ≤
+      ‖j ((T.ι 1 ϖ : 𝒪) : ℂ) - j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e)‖ := by
+    have hmax := IsUltrametricDist.norm_add_le_max
+      (j ((T.ι 1 ϖ : 𝒪) : ℂ) - j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e))
+      (j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e))
+    rw [sub_add_cancel] at hmax
+    exact (le_max_iff.mp hmax).resolve_right (not_le.mpr hpow_lt)
+  have hk_eq : k = 1 := by
+    by_contra hne
+    have hlt : ‖j (p : ℂ)‖ < ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ := by
+      rw [← hnorm_eq 1]; exact pow_lt_self_of_lt_one₀ hnorm_pos hnorm_lt_one (by omega)
+    linarith
+  exact (Associated.symm ⟨u, by simpa [hk_eq] using hu⟩).irreducible hϖ
 
 private lemma exists_extra_matrix_of_edge
     {v : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
@@ -318,64 +401,11 @@ private lemma exists_extra_matrix_of_edge
           ((X).splitEdgeLevelPart J c hc hv e.1 _ e.2).property) _ rfl)))
         (inv_mem (mem_integralOn_iff.mp (hc_rem τ.val τ.property hμτ _) _ rfl))
 
-private lemma splitHeckeOperator_apply_rep_eq_sum_locEdge
-    {v : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
-    (hϖ : Irreducible (p : Localization.AtPrime v.asIdeal))
-    [Finite (ResidueField (Localization.AtPrime v.asIdeal))]
-    {J : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
-    (hJ_sph : sphericalSubgroup E (Fin n) v hv ≤ J)
-    {c : DoubleCoset.Quotient ((X).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n)))
-      (J : Set (finiteAdelicUnitaryGroup E (Fin n))) → finiteAdelicUnitaryGroup E (Fin n)}
-    (hc : ∀ q, DoubleCoset.mk (X).finiteRationalPoints J (c q) = q)
-    (hcv : ∀ q, c q ∈ integralOn E (Fin n) {v})
-    (g : ParahoricCosets (Localization.AtPrime v.asIdeal) n r →
-      GL (Fin n) (Localization.AtPrime v.asIdeal))
-    (hg : ∀ b, QuotientGroup.mk (g b) = b)
-    {F : (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n μ 0) J 1}
-    (x : DoubleCoset.Quotient ((X).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n)))
-      (J : Set (finiteAdelicUnitaryGroup E (Fin n)))) :
-    let πE : Eˣ := Units.mk0 (p : E) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-    let _ := Fintype.ofFinite (ParahoricCosets (Localization.AtPrime v.asIdeal) n r)
-    ((coind (X).finiteRationalEmbedding
-      ((X).coefficientRep (Φ.schurWeightRep n μ 0))).splitHeckeOperator v hv r F.val).val (c x) =
-      ∑ b : ParahoricCosets (Localization.AtPrime v.asIdeal) n r,
-        (X).coefficientRep (Φ.schurWeightRep n μ 0)
-          ((X).splitEdgeRationalPart J c hc hv x (J.locEdgeCosetSystem c πE r g x) b)
-          (F.val.val (c ((X).splitEdgeOrigin J c hv x (J.locEdgeCosetSystem c πE r g x) b))) := by
-  intro πE _
-  let W := Localization.AtPrime v.asIdeal
-  let ϖc := v.localizationToCompletionIntegers (K := E) (p : W)
-  let πc := Units.map (algebraMap E (v.adicCompletion E)).toMonoidHom πE
-  have hϖc : Irreducible ϖc := v.irreducible_localizationToCompletionIntegers_iff.mpr hϖ
-  have hπc : algebraMap (v.adicCompletionIntegers E) (v.adicCompletion E) ϖc = πc := by
-    have h :=
-      RingHom.congr_fun (v.algebraMap_comp_localizationToCompletionIntegers (K := E)) (p : W)
-    simp only [RingHom.comp_apply] at h
-    exact h.trans (by simp [πE, πc])
-  let gc : ParahoricCosets (v.adicCompletionIntegers E) n r →
-      GL (Fin n) (v.adicCompletionIntegers E) :=
-    fun b ↦ GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := E))
-      (g ((v.parahoricCosetsEquiv (K := E) n r).symm b))
-  have hgc : ∀ b, QuotientGroup.mk (gc b) = b := fun b ↦ by
-    rw [← (v.parahoricCosetsEquiv (K := E) n r).apply_symm_apply b]
-    simp [gc, ← parahoricCosetsEquiv_mk, hg]
-  rw [(X).splitHeckeOperator_apply_rep_eq_finsum_parahoric (Φ.schurWeightRep n μ 0) J c hc hv hϖc
-    hπc gc hgc (hcv x) hJ_sph F.property,
-    ← finsum_comp_equiv (v.parahoricCosetsEquiv (K := E) n r), finsum_eq_sum_of_fintype]
-  refine Finset.sum_congr rfl fun b _ ↦ ?_
-  have hreidx : ((proj E (Fin n) v (c x))⁻¹ *
-      (GeneralLinearGroup.map (algebraMap _ _)
-        (gc (v.parahoricCosetsEquiv (K := E) n r b)) * minusculeDiag πc n r)) =
-      J.locEdgeCosetSystem c πE r g x b := by
-    simp [gc, Subgroup.locEdgeCosetSystem_def, πc]
-  simp only [FramedHermitianSpace.splitEdgeRationalPart_def,
-    FramedHermitianSpace.splitEdgeOrigin_def, hreidx]
-
 omit [NormedAlgebra ℚ_[p] F] in
-private lemma scaled_prodSchurMatrix_eq_edgeHeckeBlock [NeZero N]
+private lemma scaled_prodSchurMatrix_eq_edgeHeckeBlock
     {v : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
     (hϖ : Irreducible (p : Localization.AtPrime v.asIdeal))
-    (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) 𝒪 N) (hTp : T.p = p)
+    (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) 𝒪 N)
     {Q : InfinitePlace E → Prop} [DecidablePred Q] (t : ZMod N ≃ Subtype Q)
     (hμ : ∀ s, μ (t s) = YoungDiagram.rect 1 a)
     (hι : ∀ (s : ZMod N) (y : Localization.AtPrime v.asIdeal),
@@ -409,6 +439,7 @@ private lemma scaled_prodSchurMatrix_eq_edgeHeckeBlock [NeZero N]
       (J : Set (finiteAdelicUnitaryGroup E (Fin n))))
     (b : ParahoricCosets (Localization.AtPrime v.asIdeal) n r)
     (A B : ∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) :
+    letI := T.neZero
     let πE : Eˣ := Units.mk0 (p : E) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
     let C := J.splitEdgeCoordinatesLoc c hc hv hcv hJv hJ_sph hfree πE hϖ (by simp [πE]) r g hg
       extra
@@ -419,11 +450,12 @@ private lemma scaled_prodSchurMatrix_eq_edgeHeckeBlock [NeZero N]
           (ComplexEmbedding.conjugate (Φ.embedding τ))) A B =
     ((C.edgeHeckeBlock T a (x, b) (oneRowCoordEquivExponentProd (n := n) t μ hμ A)
       (oneRowCoordEquivExponentProd (n := n) t μ hμ B) : 𝒪) : ℂ) := by
+  let := T.neZero
   intro πE C
+  have hTp : T.p = p := frobeniusCycle_p_eq_of_not_isUnit T hϖ.not_isUnit
   have hpow_eq : ((p : ℂ) ^ (a * Fintype.card {s : ZMod N // T.isEven s = true})) =
       (∏ s : ZMod N, if T.isEven s then (p : ℂ) else 1) ^ a := by
-    rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const, ← pow_mul, mul_comm]
-    congr 2; exact Fintype.card_subtype _
+    rw [Fintype.prod_ite_eq_pow_card (f := fun _ ↦ (p : ℂ)) (fun _ _ ↦ rfl), ← pow_mul, mul_comm]
   rw [hpow_eq, prodSchurMatrix_eq_mul_blockLetterRep t μ hμ, hextra (x, b)]
   have hγ : GeneralLinearGroup.map (algebraMap (Localization.AtPrime v.asIdeal) E)
       (C.originChange (x, b)) =
@@ -447,21 +479,21 @@ private lemma scaled_prodSchurMatrix_eq_edgeHeckeBlock [NeZero N]
 private lemma coords_smul_splitHeckeOperator_apply_rep
     {v : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
     (hϖ : Irreducible (p : Localization.AtPrime v.asIdeal))
-    [Finite (ResidueField (Localization.AtPrime v.asIdeal))]
     {J : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
     (hJ_sph : sphericalSubgroup E (Fin n) v hv ≤ J)
     {c : DoubleCoset.Quotient ((X).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n)))
       (J : Set (finiteAdelicUnitaryGroup E (Fin n))) → finiteAdelicUnitaryGroup E (Fin n)}
     (hc : ∀ q, DoubleCoset.mk (X).finiteRationalPoints J (c q) = q)
-    (hcv : ∀ q, c q ∈ integralOn E (Fin n) {v})
     (g : ParahoricCosets (Localization.AtPrime v.asIdeal) n r →
       GL (Fin n) (Localization.AtPrime v.asIdeal))
     (hg : ∀ b, QuotientGroup.mk (g b) = b)
     (s : ℂ) {F : (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n μ 0) J 1}
     (x : DoubleCoset.Quotient ((X).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n)))
       (J : Set (finiteAdelicUnitaryGroup E (Fin n))))
+    (hcvx : c x ∈ integralOn E (Fin n) {v})
     (A : ∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) :
     let πE : Eˣ := Units.mk0 (p : E) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+    let _ := v.finite_residueField
     let _ := Fintype.ofFinite (ParahoricCosets (Localization.AtPrime v.asIdeal) n r)
     ((s • (coind (X).finiteRationalEmbedding
       ((X).coefficientRep (Φ.schurWeightRep n μ 0))).splitHeckeOperator v hv r F.val).val
@@ -471,26 +503,25 @@ private lemma coords_smul_splitHeckeOperator_apply_rep
           ((X).splitEdgeRationalPart J c hc hv x (J.locEdgeCosetSystem c πE r g x) b)
           (F.val.val (c ((X).splitEdgeOrigin J c hv x (J.locEdgeCosetSystem c πE r g x) b)))).coords
             A := by
-  intro πE _
+  intro πE _ _
   rw [Submodule.coe_smul, Pi.smul_apply,
-    Φ.splitHeckeOperator_apply_rep_eq_sum_locEdge μ p hv hϖ hJ_sph hc hcv g hg x,
+    J.splitHeckeOperator_apply_rep_eq_sum_locEdge c hc hv hJ_sph πE hϖ (by simp [πE]) r g hg
+      (Φ.schurWeightRep n μ 0) hcvx,
     WeylCoord.coords_smul, Pi.smul_apply, smul_eq_mul, ← WeylCoord.toCoords_apply, map_sum,
     Finset.sum_apply, Finset.mul_sum]
   simp only [WeylCoord.toCoords_apply]
-  rfl
 
 /-- **The scaled split Hecke operator as an edge Hecke operator.** Given a Frobenius cycle `T` on
-`Localization.AtPrime v.asIdeal` with prime `p` (a uniformizer at `v`) matching the places in `Q`
-(where `μ` is a single row of length `a`), a free open level `J` containing `K_v` and integral at
-`v` and at the `p`-adic primes induced by nonempty places outside `Q`, and class representatives
-`c` integral at `v` and at those same remaining primes — with each such remaining prime distinct
-from `v` and `v.conjPlace` — there exist edge coordinates `C` over `Localization.AtPrime v.asIdeal`
-such that `p ^ (a * #{even letters}) • T_{v,r}` intertwines with `C.edgeHeckeOperator T a` through
+`Localization.AtPrime v.asIdeal` with target `𝒪` matching the places in `Q` (where `μ` is a single
+row of length `a`), a free open level `J` containing `K_v` and integral at `v` and at the `p`-adic
+primes induced by nonempty places outside `Q`, and class representatives `c` integral at `v` and at
+those same remaining primes — with each such remaining prime distinct from `v` and `v.conjPlace` —
+there exist edge coordinates `C` over `Localization.AtPrime v.asIdeal` such that
+`p ^ (a * #{even letters}) • T_{v,r}` intertwines with `C.edgeHeckeOperator T a` through
 `formOfIntegralValues` and the coordinate splitting `oneRowCoordEquivExponentProd`. -/
-theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq [NeZero N]
+theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq
     {v : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
-    (hϖ : Irreducible (p : Localization.AtPrime v.asIdeal))
-    (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) 𝒪 N) (hTp : T.p = p)
+    (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) 𝒪 N)
     {Q : InfinitePlace E → Prop} [DecidablePred Q] (t : ZMod N ≃ Subtype Q)
     (hμ : ∀ s, μ (t s) = YoungDiagram.rect 1 a)
     (hι : ∀ (s : ZMod N) (y : Localization.AtPrime v.asIdeal),
@@ -509,6 +540,7 @@ theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq [NeZero N]
     (hcv : ∀ q, c q ∈ integralOn E (Fin n) {v})
     (hc_rem : ∀ τ, ¬Q τ → μ τ ≠ ⊥ → ∀ q, c q ∈ integralOn E (Fin n) {vOf τ})
     (hrem : ∀ τ, ¬Q τ → μ τ = ⊥ ∨ (vOf τ ≠ v ∧ vOf τ ≠ v.conjPlace)) :
+    letI := T.neZero
     let H := ∀ τ : {τ : InfinitePlace E // ¬Q τ}, BoundedSSYT n (μ τ)
     let J_eq := oneRowCoordEquivExponentProd (n := n) t μ hμ
     let f : (DoubleCoset.Quotient ((X).finiteRationalPoints :
@@ -524,7 +556,9 @@ theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq [NeZero N]
           ((coind (X).finiteRationalEmbedding
             ((X).coefficientRep (Φ.schurWeightRep n μ 0))).splitHeckeOperator v hv r (f F).val) =
         (f (C.edgeHeckeOperator T a F)).val := by
+  let := T.neZero
   intro H J_eq f
+  have hϖ := irreducible_of_frobeniusCycle_integralScalarSubring p j T
   let W := Localization.AtPrime v.asIdeal
   let πE : Eˣ := Units.mk0 (p : E) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
   let g : ParahoricCosets W n r → GL (Fin n) W := fun b ↦ b.out
@@ -540,13 +574,13 @@ theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq [NeZero N]
     ((p : ℂ) ^ (a * Fintype.card {s : ZMod N // T.isEven s = true}))
     (FramedHermitianSpace.splitHeckeOperator_apply_mem_algebraicModularFormsOfLevel
       hv hJ_sph (fun _ _ ↦ rfl) hJv' (f F).property r)
-  have : Finite (ResidueField W) := T.finite_residueField
+  have : Finite (ResidueField W) := v.finite_residueField
   let _ := Fintype.ofFinite (ParahoricCosets W n r)
   suffices hsub : (⟨_, hmem_lhs⟩ : (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n μ 0) J 1) =
       f (C.edgeHeckeOperator T a F) from congrArg Subtype.val hsub
   refine (X).algebraicModularFormsOfLevel_ext _ c hc fun x ↦ WeylCoord.ext <| funext fun A ↦ ?_
-  have hlhs := Φ.coords_smul_splitHeckeOperator_apply_rep μ p hv hϖ hJ_sph hc hcv g hg
-    ((p : ℂ) ^ (a * Fintype.card {s : ZMod N // T.isEven s = true})) (F := f F) x A
+  have hlhs := Φ.coords_smul_splitHeckeOperator_apply_rep μ p hv hϖ hJ_sph hc g hg
+    ((p : ℂ) ^ (a * Fintype.card {s : ZMod N // T.isEven s = true})) (F := f F) x (hcv x) A
   have hrhs : ((f (C.edgeHeckeOperator T a F)).val.val (c x)).coords A =
       ∑ b : ParahoricCosets W n r,
         ((C.edgeHeckeBlock T a (x, b) *ᵥ F (C.origin (x, b))) (J_eq A) : ℂ) := by
@@ -562,7 +596,7 @@ theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq [NeZero N]
   refine Fintype.sum_equiv J_eq _ _ fun B ↦ ?_
   simp only [coe_prodSchurRep_apply, Pi.zero_apply, zpow_zero, Finset.prod_const_one, Units.val_one,
     one_smul, GeneralLinearGroup.val_map_apply, Subring.coe_subtype]
-  rw [← mul_assoc, Φ.scaled_prodSchurMatrix_eq_edgeHeckeBlock μ p j hv hϖ T hTp t hμ hι hJ_sph
+  rw [← mul_assoc, Φ.scaled_prodSchurMatrix_eq_edgeHeckeBlock μ p j hv hϖ T t hμ hι hJ_sph
     hJv hc hfree hcv g hg extra hextra x b A B, Subring.coe_mul]
   have horig : C.origin (x, b) =
       (X).splitEdgeOrigin J c hv x (J.locEdgeCosetSystem c πE r g x) b :=

@@ -16,8 +16,9 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 Let `R` be a Dedekind domain with fraction field `K`, and let `w` be a height-one prime of `R`.
 This file provides two comparison results between `GL_ι(R_w)` and `GL_ι(𝒪_w)`:
 
-* `IsDedekindDomain.HeightOneSpectrum.exists_lift_gl_localization`: every matrix in `GL_ι(𝒪_w)`
-  lifts modulo the maximal ideal of `𝒪_w` to a matrix in `GL_ι(R_w)`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_gl_localization_map_residue_eq`: every matrix in
+  `GL_ι(𝒪_w)` has the same reduction modulo the maximal ideal of `𝒪_w` as the image of a matrix in
+  `GL_ι(R_w)`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_gl_localization_of_map_eq`: an invertible matrix over
   `K` whose image in `GL_ι(K_w)` lies in `GL_ι(𝒪_w)` descends to `GL_ι(R_w)`.
 -/
@@ -35,7 +36,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 /-- Every matrix in `GL_ι(𝒪_w)` has the same reduction modulo the maximal ideal of `𝒪_w` as the
 image of some matrix in `GL_ι(R_w)`. -/
-theorem exists_lift_gl_localization (u : GL ι (w.adicCompletionIntegers K)) :
+theorem exists_gl_localization_map_residue_eq (u : GL ι (w.adicCompletionIntegers K)) :
     ∃ g : GL ι (Localization.AtPrime w.asIdeal),
       (GeneralLinearGroup.map (w.localizationToCompletionIntegers (K := K)) g).val.map
         (residue (w.adicCompletionIntegers K)) =

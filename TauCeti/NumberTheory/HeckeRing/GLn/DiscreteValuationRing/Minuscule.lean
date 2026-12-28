@@ -246,6 +246,41 @@ theorem minusculeDiag_mul_map_minusculeDiagLiftCompl (hπ : algebraMap R K ϖ = 
     Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
     Matrix.map_one _ (map_zero _) (map_one _), ← hπ, algebraMap_smul]
 
+/-- From an integral relation `h = γ⁻¹ · g · diag(π 1_j, 1_{n-j})` over `K`, multiplying `h` on
+the right by the complementary integral diagonal `diag(1_j, ϖ 1_{n-j})` and `g⁻¹` yields
+`π • γ⁻¹`. -/
+theorem map_mul_minusculeDiagLiftCompl_mul_inv_eq_smul_inv (hπ : algebraMap R K ϖ = π)
+    {n j : ℕ} {γ : GL (Fin n) K} {h g : GL (Fin n) R}
+    (hγ : GeneralLinearGroup.map (algebraMap R K) h =
+      γ⁻¹ * GeneralLinearGroup.map (algebraMap R K) g * minusculeDiag π n j) :
+    ((h : Matrix (Fin n) (Fin n) R) * minusculeDiagLiftCompl ϖ n j *
+        (↑g⁻¹ : Matrix (Fin n) (Fin n) R)).map (algebraMap R K) =
+      (π : K) • (↑γ⁻¹ : Matrix (Fin n) (Fin n) K) := by
+  have hη' (M : Matrix (Fin n) (Fin n) K) :
+      M * (minusculeDiag π n j : Matrix (Fin n) (Fin n) K) *
+        (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) = (π : K) • M := by
+    rw [Matrix.mul_assoc, minusculeDiag_mul_map_minusculeDiagLiftCompl hπ, Matrix.mul_smul,
+      Matrix.mul_one]
+  rw [Matrix.map_mul, Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
+    ← GeneralLinearGroup.val_map_apply, map_inv, hγ]
+  simp only [Units.val_mul, hη']
+  rw [Matrix.smul_mul, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+/-- From an integral relation `h = γ⁻¹ · g · diag(π 1_j, 1_{n-j})` over `K`, multiplying `g` on
+the right by the integral diagonal `diag(ϖ 1_j, 1_{n-j})` and `h⁻¹` recovers `γ`. -/
+theorem map_mul_minusculeDiagLift_mul_inv_eq (hπ : algebraMap R K ϖ = π)
+    {n j : ℕ} {γ : GL (Fin n) K} {h g : GL (Fin n) R}
+    (hγ : GeneralLinearGroup.map (algebraMap R K) h =
+      γ⁻¹ * GeneralLinearGroup.map (algebraMap R K) g * minusculeDiag π n j) :
+    ((g : Matrix (Fin n) (Fin n) R) * minusculeDiagLift ϖ n j *
+        (↑h⁻¹ : Matrix (Fin n) (Fin n) R)).map (algebraMap R K) =
+      (γ : Matrix (Fin n) (Fin n) K) := by
+  rw [Matrix.map_mul, Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
+    map_minusculeDiagLift hπ, ← GeneralLinearGroup.val_map_apply, map_inv, hγ, ← Units.val_mul,
+    ← Units.val_mul]
+  congr 1
+  group
+
 /-- For any element `x` of the minuscule double coset `GL_n(R) η_j GL_n(R)`, scaling `x⁻¹` by `ϖ`
 produces a matrix with entries in `R`. -/
 theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMap R K ϖ = π)

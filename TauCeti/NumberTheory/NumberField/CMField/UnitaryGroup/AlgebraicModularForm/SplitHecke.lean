@@ -198,17 +198,8 @@ theorem map_splitEdgeOriginChange_mul_minusculeDiagLiftCompl_mul :
       (π : w.adicCompletion E) • (↑(proj E (Fin n) w (V.finiteRationalEmbedding
         (V.splitEdgeRationalPart J c hc hw x t b)))⁻¹ : Matrix (Fin n) (Fin n) _) := by
   have hG := V.map_splitEdgeOriginChange J c hc hw x t b hco hJw
-  rw [ht] at hG
-  -- `η_j` times the image of the complementary diagonal is `π`.
-  have hη' (M : Matrix (Fin n) (Fin n) (w.adicCompletion E)) :
-      M * (minusculeDiag π n j : Matrix (Fin n) (Fin n) (w.adicCompletion E)) *
-        (minusculeDiagLiftCompl ϖ n j).map (algebraMap _ _) = (π : w.adicCompletion E) • M := by
-    rw [Matrix.mul_assoc, minusculeDiag_mul_map_minusculeDiagLiftCompl hπ, Matrix.mul_smul,
-      Matrix.mul_one]
-  rw [Matrix.map_mul, Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
-    ← GeneralLinearGroup.val_map_apply, map_inv, hG]
-  simp only [Units.val_mul, ← Matrix.mul_assoc, hη']
-  rw [Matrix.smul_mul, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+  rw [ht, ← mul_assoc] at hG
+  exact HeckeRing.GLn.map_mul_minusculeDiagLiftCompl_mul_inv_eq_smul_inv hπ hG
 
 include hπ ht in
 /-- **The rational part of an edge at `w`.** If the point of the edge `(x, b)` has component
@@ -222,12 +213,8 @@ theorem map_mul_minusculeDiagLift_mul_splitEdgeOriginChange_inv :
       (proj E (Fin n) w (V.finiteRationalEmbedding
         (V.splitEdgeRationalPart J c hc hw x t b)) : Matrix (Fin n) (Fin n) _) := by
   have hG := V.map_splitEdgeOriginChange J c hc hw x t b hco hJw
-  rw [ht] at hG
-  rw [Matrix.map_mul, Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
-    map_minusculeDiagLift hπ, ← GeneralLinearGroup.val_map_apply, map_inv, hG, ← Units.val_mul,
-    ← Units.val_mul]
-  congr 1
-  group
+  rw [ht, ← mul_assoc] at hG
+  exact HeckeRing.GLn.map_mul_minusculeDiagLift_mul_inv_eq hπ hG
 
 end EdgeFactorization
 

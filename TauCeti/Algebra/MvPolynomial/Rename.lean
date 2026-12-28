@@ -324,7 +324,7 @@ theorem apply_eval₂_intCastRingHom_of_comp_eq {ι κ L L' : Type*} [CommRing L
 
 /-- A product of polynomials renamed into disjoint variable blocks `(·, s)` for `s ∈ S` is
 supported on exponents whose second coordinates lie in `S`. -/
-theorem second_mem_of_coeff_prod_rename_ne_zero {ι κ R : Type*} [CommSemiring R]
+theorem snd_mem_of_coeff_prod_rename_ne_zero {ι κ R : Type*} [CommSemiring R]
     (S : Finset κ) (p : κ → MvPolynomial ι R) {v : ι × κ →₀ ℕ}
     (hv : (∏ s ∈ S, rename (fun b : ι ↦ (b, s)) (p s)).coeff v ≠ 0)
     {x : ι × κ} (hx : x ∈ v.support) : x.2 ∈ S := by
@@ -358,17 +358,15 @@ theorem coeff_prod_rename_mapDomain {ι κ R : Type*} [CommSemiring R]
       obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hx)
       rfl
     have hu₂ : ↑u₂.support ⊆ {x : ι × κ | x.2 ∈ S} := fun x hx ↦ by
-      rw [Finset.mem_coe, Finsupp.mem_support_iff, _root_.sum_apply] at hx
-      obtain ⟨t, ht, hxt⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
-      obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp
-        (Finsupp.mapDomain_support (Finsupp.mem_support_iff.mpr hxt))
+      obtain ⟨t, ht, hxt⟩ := Finsupp.mem_support_finsetSum x hx
+      obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hxt)
       exact ht
     have huniq : UniqueAdd p₁.support p₂.support u₁ u₂ := fun v₁ v₂ hv₁ hv₂ hsum ↦ by
       have h1 : ↑v₁.support ⊆ {x : ι × κ | x.2 = s} := fun x hx ↦
-        Finset.mem_singleton.mp (second_mem_of_coeff_prod_rename_ne_zero {s} p
+        Finset.mem_singleton.mp (snd_mem_of_coeff_prod_rename_ne_zero {s} p
           (by simpa [p₁] using mem_support_iff.mp hv₁) hx)
       have h2 : ↑v₂.support ⊆ {x : ι × κ | x.2 ∈ S} := fun x hx ↦
-        second_mem_of_coeff_prod_rename_ne_zero S p (mem_support_iff.mp hv₂) hx
+        snd_mem_of_coeff_prod_rename_ne_zero S p (mem_support_iff.mp hv₂) hx
       exact Prod.mk.inj (Finsupp.injOn_add_of_disjoint hdisj ⟨h1, h2⟩ ⟨hu₁, hu₂⟩ hsum)
     rw [AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd huniq,
       coeff_rename_mapDomain _ (Prod.mk_left_injective s)]

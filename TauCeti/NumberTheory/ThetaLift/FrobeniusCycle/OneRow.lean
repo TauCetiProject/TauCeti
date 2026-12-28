@@ -56,15 +56,12 @@ section Splitting
 
 variable {Φ : Type*} {N n a : ℕ}
 
-private lemma colLen_rect_one_le_one (a : ℕ) : (YoungDiagram.rect 1 a).colLen 0 ≤ 1 := by
-  rw [YoungDiagram.colLen_rect]; split_ifs <;> omega
-
 /-- A family of one-row tableaux of length `a` indexed by `ZMod N` is equivalent to a
 Frobenius-cycle exponent of degree `a` in each letter. -/
 def piOneRowEquivExponent [NeZero N] :
     (ZMod N → BoundedSSYT n (YoungDiagram.rect 1 a)) ≃ Exponent N n a :=
   (Equiv.piCongrRight fun _ ↦
-      (BoundedSSYT.rowMultisetEquiv (colLen_rect_one_le_one a)).trans
+      (BoundedSSYT.rowMultisetEquiv (YoungDiagram.le_rect_iff.mp le_rfl).1).trans
         (Sym.cast (by rw [YoungDiagram.card_rect, one_mul]))).trans
     (Exponent.equivPiSym (N := N) n a).symm
 
@@ -73,10 +70,12 @@ def piOneRowEquivExponent [NeZero N] :
 theorem piOneRowEquivExponent_apply_val [NeZero N]
     (f : ZMod N → BoundedSSYT n (YoungDiagram.rect 1 a)) (b : Fin n) (s : ZMod N) :
     (piOneRowEquivExponent f).val (b, s) = (f s).weight b := by
-  rw [BoundedSSYT.weight_eq_toFinsupp (colLen_rect_one_le_one a), Multiset.toFinsupp_apply]
+  rw [BoundedSSYT.weight_eq_toFinsupp (YoungDiagram.le_rect_iff.mp le_rfl).1,
+    Multiset.toFinsupp_apply]
   simp [piOneRowEquivExponent, BoundedSSYT.rowMultisetEquiv_apply_coe]
 
 /-- The weight of `b` in the `s`-th tableau of `piOneRowEquivExponent.symm β` is `β.val (b, s)`. -/
+@[simp high]
 theorem piOneRowEquivExponent_symm_apply_weight [NeZero N]
     (β : Exponent N n a) (s : ZMod N) (b : Fin n) :
     ((piOneRowEquivExponent (N := N) (n := n) (a := a)).symm β s).weight b = β.val (b, s) := by
@@ -121,6 +120,7 @@ theorem oneRowCoordEquivExponentProd_apply_snd [NeZero N] {Q : Φ → Prop} [Dec
 
 /-- At a place `t s` in `Q`, the weight of the inverse image under `oneRowCoordEquivExponentProd`
 is the `s`-th slice of its exponent component. -/
+@[simp high]
 theorem weight_oneRowCoordEquivExponentProd_symm_apply [NeZero N] {Q : Φ → Prop} [DecidablePred Q]
     (t : ZMod N ≃ Subtype Q) (μ : Φ → YoungDiagram) (hμ : ∀ s, μ (t s) = YoungDiagram.rect 1 a)
     (p : Exponent N n a × (∀ τ : {τ : Φ // ¬Q τ}, BoundedSSYT n (μ τ))) (s : ZMod N) (b : Fin n) :
@@ -178,7 +178,8 @@ theorem prodSchurMatrix_eq_mul_blockLetterRep [Fintype Φ] [NeZero N] {R : Type*
     simp_rw [polynomialAction_blockDiagonal_rename]
     rw [coeff_prod_rename_mapDomain]
     refine Finset.prod_congr rfl fun s _ ↦ ?_
-    have hrow : (μ (t s)).colLen 0 ≤ 1 := by rw [hμ s]; exact colLen_rect_one_le_one a
+    have hrow : (μ (t s)).colLen 0 ≤ 1 := by
+      rw [hμ s]; exact (YoungDiagram.le_rect_iff.mp le_rfl).1
     have hcard : (μ (t s)).card = a := by rw [hμ s, YoungDiagram.card_rect, one_mul]
     rw [← Matrix.transpose_smul,
       ← schurMatrix_apply_eq_coeff_polynomialAction_of_colLen_le_one hrow,
@@ -186,7 +187,7 @@ theorem prodSchurMatrix_eq_mul_blockLetterRep [Fintype Φ] [NeZero N] {R : Type*
   rw [hblock, prodSchurMatrix_apply, prodSchurMatrix_apply,
     ← Fintype.prod_subtype_mul_prod_subtype Q, ← t.prod_comp, ← mul_assoc, ← Finset.prod_pow,
     ← Finset.prod_mul_distrib, mul_comm]
-  rfl
+  simp only [J, oneRowCoordEquivExponentProd_apply_snd]
 
 end Splitting
 
