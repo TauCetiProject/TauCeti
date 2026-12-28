@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Obstruction
 
 import Mathlib.FieldTheory.Fixed
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.CrossedProduct.Noncommutative.Module.Classification
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Center
 
@@ -62,8 +63,8 @@ private def twistedOperator (z : Lˣ) (b : G → V ≃ₗ[L] V) (g : G) :
   toFun v := z⁻¹ • b g (g • v)
   map_add' v w := by simp
   map_smul' r v := by
-    have hr : g • (r : L) = r := r.property g
-    simp only [Subfield.smul_def, smul_distrib_smul, hr, map_smul, RingHom.id_apply]
+    have := MulSemiringAction.smulCommClass_of_smulDistribClass (FixedPoints.subfield G L) L G V
+    rw [smul_comm g r v, Subfield.smul_def, map_smul]
     exact smul_comm _ _ _
 
 /-- The value of the normalized operator on a vector. -/

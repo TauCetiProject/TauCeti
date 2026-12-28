@@ -7,13 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.RingTheory.SimpleModule.WedderburnArtin
--- Non-public: `Module.finrank_pi_fintype` and `Module.Finite.of_restrictScalars_finite` are used
--- only inside proofs, and no exported statement here mentions a product module or `Module.Finite`
--- over the ring, so downstream importers do not pay for either module.
+-- The rank proof uses the rank of a Finsupp module, reindexing by Finsupp.domLCongr
+-- and cancellation of a positive finite cardinal.
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Finsupp.LSum
 import Mathlib.SetTheory.Cardinal.Arithmetic
-import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.RingTheory.SimpleRing.FiniteDimensional
 
 /-!
@@ -30,8 +28,9 @@ This file turns that into the working statement: if `R` is moreover an algebra o
 
   `M ≃ₗ[R] N ↔ finrank K M = finrank K N`.
 
-For arbitrary modules over a finite-dimensional simple algebra, the same count uses cardinal
-multiplicities of the simple summands.
+For arbitrary modules over a simple ring finite over a division ring `K`, the same count uses
+cardinal multiplicities of the simple summands. The scalar action need only associate with
+multiplication in the ring.
 
 The dimension count is the bookkeeping that converts "the same number of simple summands" into a
 condition that can be checked, and it is what makes the classification usable: two `R`-module
@@ -45,8 +44,8 @@ is exactly the input the Skolem-Noether theorem needs, in
   of the type of any fixed simple module. This upgrades Mathlib's `IsSimpleRing.isIsotypic`, which
   compares simple submodules of a single module, to a comparison against a fixed simple module,
   which is what lets two different modules be compared with each other.
-* `IsSimpleRing.nonempty_linearEquiv_of_lift_rank_eq`: for a simple algebra finite-dimensional
-  over `K`, equal `K`-rank suffices, even for modules of infinite rank.
+* `IsSimpleRing.nonempty_linearEquiv_of_lift_rank_eq`: for a simple ring finite over a division
+  ring `K` with compatible scalar action, equal `K`-rank suffices even for infinite rank.
 * `IsSimpleRing.nonempty_linearEquiv_of_finrank_eq`: two finite-dimensional modules over a
   simple `K`-algebra with the same `K`-dimension are isomorphic.
 * `IsSimpleRing.nonempty_linearEquiv_iff_finrank_eq`: the two-way form, the classification
@@ -108,13 +107,15 @@ theorem IsIsotypicOfType.of_isSimpleRing [IsArtinianRing R] (S : Type*) [AddComm
 
 namespace IsSimpleRing
 
-variable (K : Type*) [Field K] [Algebra K R]
+section Rank
+
+variable (K : Type*) [DivisionRing K] [Module K R] [IsScalarTower K R R]
   {M : Type v} [AddCommGroup M] [Module K M] [Module R M] [IsScalarTower K R M]
   {N : Type w} [AddCommGroup N] [Module K N] [Module R N] [IsScalarTower K R N]
 
-/-- Modules of equal rank over the ground field are isomorphic over a finite-dimensional
-simple algebra. The modules can have infinite rank and lie in different universes. -/
-theorem nonempty_linearEquiv_of_lift_rank_eq [FiniteDimensional K R]
+/-- Modules of equal rank over a division ring are isomorphic over a simple ring finite over it.
+The scalar actions must form towers. The modules may have infinite rank in different universes. -/
+theorem nonempty_linearEquiv_of_lift_rank_eq [Module.Finite K R]
     (h : Cardinal.lift.{w} (Module.rank K M) = Cardinal.lift.{v} (Module.rank K N)) :
     Nonempty (M ≃ₗ[R] N) := by
   have : IsArtinianRing R := IsArtinianRing.of_finite K R
@@ -122,6 +123,7 @@ theorem nonempty_linearEquiv_of_lift_rank_eq [FiniteDimensional K R]
   obtain ⟨ι, ⟨eM⟩⟩ := (IsIsotypicOfType.of_isSimpleRing R ↥S M).linearEquiv_finsupp
   obtain ⟨κ, ⟨eN⟩⟩ := (IsIsotypicOfType.of_isSimpleRing R ↥S N).linearEquiv_finsupp
   have : Nontrivial S := IsSimpleModule.nontrivial R S
+  have : Module.Finite K S := inferInstanceAs (Module.Finite K (S.restrictScalars K))
   -- Cancel the positive finite rank of the common minimal left ideal.
   have hm := (eM.restrictScalars K).lift_rank_eq
   have hn := (eN.restrictScalars K).lift_rank_eq
@@ -139,7 +141,12 @@ theorem nonempty_linearEquiv_of_lift_rank_eq [FiniteDimensional K R]
   obtain ⟨e⟩ := Cardinal.lift_mk_eq.mp he
   exact ⟨eM.trans ((Finsupp.domLCongr e).trans eN.symm)⟩
 
-variable [FiniteDimensional K M] [FiniteDimensional K N]
+end Rank
+
+variable (K : Type*) [Field K] [Algebra K R]
+  {M : Type v} [AddCommGroup M] [Module K M] [Module R M] [IsScalarTower K R M]
+  {N : Type w} [AddCommGroup N] [Module K N] [Module R N] [IsScalarTower K R N]
+  [FiniteDimensional K M] [FiniteDimensional K N]
 
 /-- **Modules over a simple Artinian algebra are classified by their dimension.** If `R` is a
 simple `K`-algebra and `M`, `N` are `R`-modules which are finite-dimensional over `K`, then equal

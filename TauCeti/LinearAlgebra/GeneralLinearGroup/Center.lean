@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 
 import Mathlib.LinearAlgebra.Center
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Basis.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
@@ -46,27 +47,21 @@ theorem mem_center_iff_exists_units_smul {e : V ≃ₗ[R] V} :
       obtain ⟨u, hu⟩ := hφ
       rw [← b.toGL_smulOfUnit] at hu
       exact ⟨u, fun v ↦ by rw [← b.toGL.injective hu, smulOfUnit_apply, Units.smul_def]⟩
-    have scalar (g : V ≃ₗ[R] V) (hg : g ∈ Subgroup.center (V ≃ₗ[R] V)) :
-        ∃ a : R, ∀ v, g v = a • v := by
-      obtain ⟨a, ha⟩ := LinearMap.commute_transvections_iff_of_basis b
-        (f := g.toLinearMap) fun i j r hij ↦ by
-          have hz : b.coord i (r • b j) = 0 := by simp [hij]
-          have hc := Subgroup.mem_center_iff.1 hg (LinearEquiv.transvection hz)
-          apply LinearMap.ext
-          intro v
-          simpa only [LinearEquiv.transvection.apply,
-            LinearMap.transvection.apply, LinearEquiv.coe_toLinearMap, mul_apply_eq_comp] using
-            (DFunLike.congr_fun hc v).symm
-      exact ⟨a.val, fun v ↦ by
-        simpa [Subring.smul_def] using LinearMap.congr_fun ha v⟩
-    obtain ⟨a, ha⟩ := scalar e he
-    obtain ⟨c, hc⟩ := scalar e⁻¹ (Subgroup.inv_mem _ he)
-    have hca : c * a = 1 := by
-      let i := Classical.arbitrary (Module.Free.ChooseBasisIndex R V)
-      have hv : e⁻¹ (e (b i)) = b i := e.symm_apply_apply _
-      rw [ha, hc, smul_smul] at hv
-      simpa using congrArg (b.coord i) hv
-    exact ⟨⟨a, c, (mul_comm a c).trans hca, hca⟩, fun v ↦ by rw [ha, Units.smul_def]⟩
+    obtain ⟨a, ha⟩ := LinearMap.commute_transvections_iff_of_basis b
+      (f := e.toLinearMap) fun i j r hij ↦ by
+        have hz : b.coord i (r • b j) = 0 := by simp [hij]
+        have hc := Subgroup.mem_center_iff.1 he (LinearEquiv.transvection hz)
+        apply LinearMap.ext
+        intro v
+        simpa only [LinearEquiv.transvection.apply,
+          LinearMap.transvection.apply, LinearEquiv.coe_toLinearMap, mul_apply_eq_comp] using
+          (DFunLike.congr_fun hc v).symm
+    have hscalar (v : V) : e v = a.val • v := by
+      simpa [Subring.smul_def] using LinearMap.congr_fun ha v
+    have hu : IsUnit a.val :=
+      (b.surjective_iff_forall_isUnit_of_apply_eq_smul b (g := e.toLinearMap)
+        (w := fun _ ↦ a.val) fun i ↦ hscalar (b i)).1 e.surjective (Classical.arbitrary _)
+    exact ⟨hu.unit, fun v ↦ by rw [hscalar, Units.smul_def, IsUnit.unit_spec]⟩
   · rintro ⟨u, hu⟩
     exact Subgroup.mem_center_iff.2 fun g ↦ LinearEquiv.ext fun v ↦ by
       simp [hu, Units.smul_def]
