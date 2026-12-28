@@ -19,11 +19,15 @@ normalized Hochschild mixed complex induces comparison maps
 
 `S ⊗[R] HH_n(A/R) → HH_n(S ⊗[R] A / S)` and `S ⊗[R] HC_n(A/R) → HC_n(S ⊗[R] A / S)`
 
-for every `S`. They are natural in `A` and compatible with the map `I : HH_n → HC_n`, and the map on
-`HH_n` commutes with Connes' operator `B : HH_n → HH_{n+1}`. If `S` is flat over `R` they are
-bijective. Flatness cannot be dropped: for `R = ℤ`, `S = ℤ/2` and `A = ℤ[x]/(x²)`, the groups `HH_1`
-and `HC_1` of `A` have `2`-torsion, so by the universal coefficient theorem the maps for `n = 2` are
-not surjective.
+with no flatness hypothesis. They are natural in `A` and compatible with the map
+`I : HH_n → HC_n`, and the map on `HH_n` commutes with Connes' operator `B : HH_n → HH_{n+1}`. If `S`
+is flat over `R` they are bijective. Flatness cannot be dropped: for `R = ℤ`, `S = ℤ/2` and
+`A = ℤ[x]/(x²)`, the groups `HH_1` and `HC_1` of `A` have `2`-torsion, so by the universal
+coefficient theorem the maps for `n = 2` are not surjective.
+
+The universe of `S` is assumed to contain that of `R`. The statements on the cyclic complex and on
+`HC_n` assume moreover that the universes of `R` and `A` together contain that of `S`. Extension of scalars then preserves coproducts by Mathlib's adjunction
+`ModuleCat.extendRestrictScalarsAdj`, which has this restriction.
 
 Here `HH_n` is the homology of the normalized Hochschild complex, which is the Hochschild homology
 of `A` with coefficients in `A` by `TauCeti.hochschildHomologySelfIso`. No hypothesis is made on
@@ -33,7 +37,7 @@ of `A` with coefficients in `A` by `TauCeti.hochschildHomologySelfIso`. No hypot
 
 * `TauCeti.normalizedHochschildChains.homologyBaseChange`: the comparison map for `HH_n`.
 * `TauCeti.normalizedHochschildChains.homologyBaseChangeEquiv`: it is an equivalence for flat `S`.
-* `TauCeti.normalizedHochschildChains.cyclicBaseChangeIso`: the cyclic complex commutes with every
+* `TauCeti.normalizedHochschildChains.cyclicBaseChangeIso`: the cyclic complex commutes with
   extension of scalars.
 * `TauCeti.normalizedHochschildChains.cyclicHomologyBaseChange`: the comparison map for `HC_n`.
 * `TauCeti.normalizedHochschildChains.cyclicHomologyBaseChangeEquiv`: it is an equivalence for
@@ -74,7 +78,7 @@ variable (R : Type u) (S : Type max u v) (A : Type w) [CommRing R] [CommRing S] 
 section Hochschild
 
 /-- **The base change map on normalized Hochschild homology**
-`S ⊗[R] HH_n(A/R) → HH_n(S ⊗[R] A / S)`, defined for every `R`-algebra `S`. -/
+`S ⊗[R] HH_n(A/R) → HH_n(S ⊗[R] A / S)`, with no flatness hypothesis. -/
 def homologyBaseChange (n : ℕ) :
     S ⊗[R] (chainComplex R A).homology n →ₗ[S] (chainComplex S (S ⊗[R] A)).homology n :=
   (HomologicalComplex.homologyMap (chainComplexBaseChangeIso R S A).hom n).hom ∘ₗ
@@ -212,7 +216,8 @@ variable (R : Type u) (S : Type max u v) (A : Type max v w) [CommRing R] [CommRi
   [Ring A] [Algebra R A]
 
 /-- **Base change of the cyclic complex**: extending the scalars of the cyclic complex of `A` along
-`R → S` gives the cyclic complex of the `S`-algebra `S ⊗[R] A`. No flatness is needed. -/
+`R → S` gives the cyclic complex of the `S`-algebra `S ⊗[R] A`. No flatness is needed, but the
+universes of `R` and `A` together must contain that of `S`. -/
 def cyclicBaseChangeIso :
     ((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex _).obj
         (mixedComplex R A).cyclic ≅ (mixedComplex S (S ⊗[R] A)).cyclic :=
@@ -227,8 +232,8 @@ theorem cyclicBaseChangeIso_hom :
         MixedComplex.cyclicMap (mixedComplexBaseChangeIso R S A).hom :=
   (rfl)
 
-/-- **The base change map on cyclic homology** `S ⊗[R] HC_n(A/R) → HC_n(S ⊗[R] A / S)`, defined for
-every `R`-algebra `S`. -/
+/-- **The base change map on cyclic homology** `S ⊗[R] HC_n(A/R) → HC_n(S ⊗[R] A / S)`, with no
+flatness hypothesis. The universes of `R` and `A` together must contain that of `S`. -/
 def cyclicHomologyBaseChange (n : ℤ) :
     S ⊗[R] (mixedComplex R A).cyclic.homology n →ₗ[S]
       (mixedComplex S (S ⊗[R] A)).cyclic.homology n :=

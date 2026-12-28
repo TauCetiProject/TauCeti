@@ -21,8 +21,9 @@ Hochschild chains of the `S`-algebra `S ⊗[R] A` over `S` are the extension of 
 `s ⊗ (a₀ ⊗ ⋯ ⊗ aₙ) ↦ s • ((1 ⊗ a₀) ⊗ ⋯ ⊗ (1 ⊗ aₙ))`,
 
 and this identification commutes with the Hochschild boundary `b` and with Connes' operator `B`.
-Hence the normalized Hochschild mixed complex commutes with every extension of scalars, with no
-flatness hypothesis on `S` or on `A`. Flatness of `S` is needed only to pass to homology, which is
+Hence the normalized Hochschild mixed complex commutes with extension of scalars, with no flatness
+hypothesis on `S` or on `A`; the statements on complexes assume that the universe of `S` contains
+that of `R`. Flatness of `S` is needed only to pass to homology, which is
 done in `TauCeti.RingTheory.CyclicCohomology.Normalized.BaseChange.Homology`.
 
 ## Main definitions
@@ -57,8 +58,9 @@ namespace TauCeti
 
 section Cochains
 
-variable {R A M : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S] [Ring A] [Algebra R A]
-  [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M] {n : ℕ}
+variable {R A M : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoidWithOne A] [Module R A] [AddCommMonoid M] [Module R M] [Module S M]
+  [IsScalarTower R S M] {n : ℕ}
 
 /-- The extension of scalars of a normalized cochain is normalized. -/
 theorem liftBaseChange_mem_normalizedHochschildCochains
@@ -81,7 +83,10 @@ end Cochains
 
 namespace normalizedHochschildChains
 
-variable (R S A : Type*) [CommRing R] [CommRing S] [Algebra R S] [Ring A] [Algebra R A]
+section Chains
+
+variable (R S A : Type*) [CommRing R] [CommRing S] [Algebra R S] [AddCommGroupWithOne A]
+  [Module R A]
 
 /-- The `S`-linear map `S ⊗[R] C_n(A/R) → C_n(S ⊗[R] A / S)` underlying `baseChangeEquiv`. -/
 private def baseChangeHom (n : ℕ) :
@@ -118,10 +123,10 @@ theorem baseChange_hom_ext {M : Type*} [AddCommGroup M] [Module S M] {n : ℕ}
   (cochainEquiv S (S ⊗[R] A) M n).injective <| Subtype.ext <|
     MultilinearMap.ext_one_tmul fun a ↦ by simpa using h a
 
-variable {R S A} in
 /-- An `S`-linear map on `S ⊗[R] C_n(A/R)` is determined by its values on the elements
 `1 ⊗ (a₀ ⊗ ⋯ ⊗ aₙ)`. -/
-theorem baseChange_tensor_hom_ext {M : Type*} [AddCommGroup M] [Module S M] {n : ℕ}
+theorem baseChange_tensor_hom_ext {R S A M : Type*} [CommRing R] [CommSemiring S] [Algebra R S]
+    [AddCommGroup A] [One A] [Module R A] [AddCommGroup M] [Module S M] {n : ℕ}
     {f g : S ⊗[R] normalizedHochschildChains R A n →ₗ[S] M}
     (h : ∀ a : Fin (n + 1) → A, f (1 ⊗ₜ tensor R A n a) = g (1 ⊗ₜ tensor R A n a)) : f = g := by
   let := Module.restrictScalars R S M
@@ -129,8 +134,9 @@ theorem baseChange_tensor_hom_ext {M : Type*} [AddCommGroup M] [Module S M] {n :
   exact (LinearMap.liftBaseChangeEquiv S).symm.injective <| hom_ext fun a ↦ by simpa using h a
 
 /-- **Base change of normalized Hochschild chains**: extending the scalars of `C_n(A/R)` along
-`R → S` gives the normalized chains of the `S`-algebra `S ⊗[R] A`, by
-`s ⊗ (a₀ ⊗ ⋯ ⊗ aₙ) ↦ s • ((1 ⊗ a₀) ⊗ ⋯ ⊗ (1 ⊗ aₙ))`. -/
+`R → S` gives the normalized chains of `S ⊗[R] A` over `S`, by
+`s ⊗ (a₀ ⊗ ⋯ ⊗ aₙ) ↦ s • ((1 ⊗ a₀) ⊗ ⋯ ⊗ (1 ⊗ aₙ))`. This involves only the module `A` and its
+element `1`, not a multiplication. -/
 def baseChangeEquiv (n : ℕ) :
     S ⊗[R] normalizedHochschildChains R A n ≃ₗ[S] normalizedHochschildChains S (S ⊗[R] A) n :=
   LinearEquiv.ofLinearMap (baseChangeHom R S A n) (baseChangeInv R S A n)
@@ -152,6 +158,12 @@ theorem baseChangeEquiv_symm_tensor_tmul (n : ℕ) (s : Fin (n + 1) → S) (a : 
     (baseChangeEquiv R S A n).symm (tensor S (S ⊗[R] A) n fun i ↦ s i ⊗ₜ a i) =
       (∏ i, s i) ⊗ₜ tensor R A n a :=
   baseChangeInv_tensor_tmul R S A n s a
+
+end Chains
+
+section Operators
+
+variable (R S A : Type*) [CommRing R] [CommRing S] [Algebra R S] [Ring A] [Algebra R A]
 
 /-- Base change of normalized chains commutes with the Hochschild boundary. -/
 theorem b_comp_baseChangeEquiv (n : ℕ) :
@@ -180,6 +192,8 @@ theorem baseChangeEquiv_comp_baseChange_map {A' : Type*} [Ring A'] [Algebra R A'
       map (Algebra.TensorProduct.map (AlgHom.id S S) f) n ∘ₗ
         (baseChangeEquiv R S A n).toLinearMap :=
   baseChange_tensor_hom_ext fun a ↦ by simp [Function.comp_def]
+
+end Operators
 
 section Complex
 
