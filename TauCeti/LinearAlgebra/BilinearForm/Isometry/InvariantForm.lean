@@ -16,10 +16,11 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 For an alternating bilinear form `ω` and a vector `v`, the transvection `x ↦ x + ω v x • v`
 (Mathlib's `LinearMap.transvection (ω v) v`) preserves `ω`
-(`LinearMap.BilinForm.IsAlt.isIsometry_transvection`). Over a commutative ring, if `ω` maps a
-free module onto its dual, the bilinear forms preserved by all these transvections are exactly
-the multiples of `ω`. Over a field, the forward implication only requires that `ω` be
-left-separating, without alternation or a dimension bound.
+(`LinearMap.BilinForm.IsAlt.isIsometry_transvection`). Over a commutative ring, if `ω x y = 1`
+for some `x, y`, the bilinear forms preserved by all these transvections are exactly the
+multiples of `ω`. The module need not be free and `ω` may be degenerate. Over a field, the
+forward implication also holds for any left-separating form, without alternation or a dimension
+bound.
 
 ## Main results
 
@@ -27,9 +28,10 @@ left-separating, without alternation or a dimension bound.
   if `T = LinearMap.transvection f v` preserves `B`, then `f x • B v = -B (T x) v • f`.
 * `LinearMap.BilinForm.IsAlt.isIsometry_transvection`: the transvections
   `x ↦ x + (r * ω v x) • v` are isometries of an alternating form `ω`.
-* `LinearMap.BilinForm.IsAlt.forall_isIsometry_transvection_iff_of_surjective`: if `ω` maps a
-  free module onto its dual, invariance under the transvections with `r = 1` characterizes
-  scalar multiples of `ω`.
+* `LinearMap.BilinForm.IsAlt.forall_isIsometry_transvection_iff_of_apply_eq_one`: if `ω` takes
+  the value `1`, invariance under the transvections with `r = 1` characterizes multiples of `ω`.
+* `LinearMap.BilinForm.IsAlt.forall_isIsometry_transvection_iff_of_surjective`: the same
+  criterion when `ω` maps a free module onto its dual, including the zero module.
 * `LinearMap.BilinForm.exists_eq_smul_of_isIsometry_transvection`: conversely, over a field, a
   transvection `x ↦ x + f x • u` preserving a bilinear form `ω` with `ω u ≠ 0` has
   `f = r • ω u` for some scalar `r`.
@@ -71,37 +73,51 @@ theorem IsAlt.isIsometry_transvection {R M : Type*} [CommRing R] [AddCommGroup M
     LinearMap.smul_apply, hω.self_eq_zero, smul_eq_mul, ← hxv]
   ring
 
-/-- Let `ω` be an alternating form on a free module over a commutative ring such that
-`v ↦ ω v` is onto the dual. The transvections `z ↦ z + ω v z • v` preserve a bilinear form `B`
-exactly when `B` is a scalar multiple of `ω`. -/
-theorem IsAlt.forall_isIsometry_transvection_iff_of_surjective {R M : Type*} [CommRing R]
-    [AddCommMonoid M] [Module R M] [Module.Free R M] {ω B : LinearMap.BilinForm R M}
-    (hω : ω.IsAlt) (hsurj : Function.Surjective ω) :
+/-- If an alternating form `ω` takes the value `1` on a single pair of vectors, the transvections
+`z ↦ z + ω v z • v` preserve `B` exactly when `B` is a scalar multiple of `ω`. This holds even
+for a degenerate form on a nonfree module. -/
+theorem IsAlt.forall_isIsometry_transvection_iff_of_apply_eq_one {R M : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] {ω B : LinearMap.BilinForm R M} (hω : ω.IsAlt)
+    {x y : M} (hxy : ω x y = 1) :
     (∀ v, IsIsometry B (LinearMap.transvection (ω v) v)) ↔ ∃ c : R, B = c • ω := by
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
   constructor
   · intro hB
-    have hrow {v y : M} (hy : ω v y = 1) : B v = -B y v • ω v := by
-      -- The transvection sends `y - v` to `y`.
-      have hy' : ω v (y - v) = 1 := by rw [map_sub, hy, hω.self_eq_zero, sub_zero]
-      simpa only [LinearMap.transvection.apply, hy', one_smul, sub_add_cancel] using
-        (hB v).smul_apply_eq_smul_of_transvection (y - v)
-    obtain ⟨⟨ι, b⟩⟩ := Module.Free.exists_basis R M
-    rcases isEmpty_or_nonempty ι with h | ⟨⟨j⟩⟩
-    · exact ⟨0, b.ext fun i => isEmptyElim i⟩
-    -- One vector pairs to `1` with every basis vector, so all the rows have the same scalar.
-    obtain ⟨x, hdual⟩ := hsurj b.sumCoords
-    have hx (i) : ω x (b i) = 1 := by rw [hdual, b.sumCoords_self_apply]
-    have hc (i) : B x (b i) = -B (b j) x := by
-      rw [hrow (hx j), LinearMap.smul_apply, hx, smul_eq_mul, mul_one]
-    refine ⟨-B (b j) x, b.ext fun i => ?_⟩
-    have hi : ω (b i) (-x) = 1 := by rw [map_neg, hω.neg_eq, hx]
+    have hrow {v w : M} (hw : ω v w = 1) : B v = -B w v • ω v := by
+      -- The transvection sends `w - v` to `w`.
+      have hw' : ω v (w - v) = 1 := by rw [map_sub, hw, hω.self_eq_zero, sub_zero]
+      simpa only [LinearMap.transvection.apply, hw', one_smul, sub_add_cancel] using
+        (hB v).smul_apply_eq_smul_of_transvection (w - v)
+    -- The fiber of `ω x` over `1` spans the module, and every vector in it pairs to `1` with `-x`.
+    have hspan : Submodule.span R (ω x ⁻¹' {1}) = ⊤ := by
+      have hr : ({1} : Set R) ⊆ LinearMap.range (ω x) := Set.singleton_subset_iff.mpr ⟨y, hxy⟩
+      have hone : Submodule.span R {(1 : R)} = ⊤ := Ideal.span_singleton_one
+      rw [Submodule.span_preimage_eq (Set.singleton_nonempty _) hr, hone, Submodule.comap_top]
+    refine ⟨-B y x, LinearMap.ext_on hspan fun v hv => ?_⟩
+    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hv
+    have hc : B x v = -B y x := by
+      rw [hrow hxy, LinearMap.smul_apply, hv, smul_eq_mul, mul_one]
+    have hi : ω v (-x) = 1 := by rw [map_neg, hω.neg_eq, hv]
     rw [hrow hi, LinearMap.map_neg₂, neg_neg, hc, LinearMap.smul_apply]
   · rintro ⟨c, rfl⟩ v
     have hv : IsIsometry ω (LinearMap.transvection (ω v) v) := by
       simpa only [one_smul] using hω.isIsometry_transvection v 1
-    refine isIsometry_iff.mpr fun x y => ?_
-    simp only [LinearMap.smul_apply, hv.apply x y]
+    refine isIsometry_iff.mpr fun u w => ?_
+    simp only [LinearMap.smul_apply, hv.apply u w]
+
+/-- On a free module, if the alternating form `ω` maps onto the dual, its transvections preserve
+exactly the multiples of `ω`. This includes the empty basis, when every bilinear form is zero. -/
+theorem IsAlt.forall_isIsometry_transvection_iff_of_surjective {R M : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] [Module.Free R M] {ω B : LinearMap.BilinForm R M}
+    (hω : ω.IsAlt) (hsurj : Function.Surjective ω) :
+    (∀ v, IsIsometry B (LinearMap.transvection (ω v) v)) ↔ ∃ c : R, B = c • ω := by
+  obtain ⟨⟨ι, b⟩⟩ := Module.Free.exists_basis R M
+  rcases isEmpty_or_nonempty ι with h | ⟨⟨i⟩⟩
+  · exact ⟨fun _ => ⟨0, b.ext fun i => isEmptyElim i⟩,
+      fun _ _ => isIsometry_iff_comp.mpr (b.ext fun i => isEmptyElim i)⟩
+  obtain ⟨x, hx⟩ := hsurj b.sumCoords
+  have hxi : ω x (b i) = 1 := by rw [hx, b.sumCoords_self_apply]
+  exact hω.forall_isIsometry_transvection_iff_of_apply_eq_one hxi
 
 /-- **Isometric transvections are symplectic.** Over a field, if the transvection
 `x ↦ x + f x • u` preserves a bilinear form `ω` and `ω u ≠ 0`, then `f = r • ω u` for some
