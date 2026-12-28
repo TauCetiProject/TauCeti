@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 public import Mathlib.LinearAlgebra.Finsupp.Pi
+public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.Finsupp.Pi
@@ -20,8 +21,7 @@ For a ring `R`, consider the inclusion tower of the direct sums of copies of `R`
 indexed by `j ≥ n`. The cokernel of the product difference is the product modulo the
 direct sum. At coordinate `j` the comparison adds the entries of the first `j + 1`
 tails. For rational coefficients the constant sequence of ones gives a nonzero class
-with nonzero tensor square. This is the ordinary module calculation in the tail tower
-check of the Tau Ceti roadmap, EnhancedDerivedSheaves, E2:towers.1.
+with nonzero tensor square.
 -/
 
 public section
@@ -32,74 +32,73 @@ open CategoryTheory Opposite TensorProduct
 
 variable (R : Type*) [Ring R]
 
-/-- The finitely supported sequences vanishing below `n`. -/
-@[expose] def finiteSupportTail (n : ℕ) : Submodule R (ℕ →₀ R) where
-  carrier := {x | ∀ j < n, x j = 0}
-  zero_mem' := by simp
-  add_mem' := by
-    intro x y hx hy j hj
-    simp [hx j hj, hy j hj]
-  smul_mem' := by
-    intro r x hx j hj
-    simp [hx j hj]
-
 /-- The inclusion tower of finite-support tails. -/
 @[expose] noncomputable def finiteSupportTailTower : ModuleTower R :=
-  Functor.ofOpSequence (X := fun n ↦ ModuleCat.of R (finiteSupportTail R n)) fun _ ↦
-    ModuleCat.ofHom (Submodule.inclusion (fun _ hx j hj ↦ hx j (Nat.lt_succ_of_lt hj)))
+  Functor.ofOpSequence (X := fun n ↦ ModuleCat.of R (Finsupp.supported R R (Set.Ici n))) fun n ↦
+    ModuleCat.ofHom (Submodule.inclusion (Finsupp.supported_mono (Set.Ici_subset_Ici.2 n.le_succ)))
 
 /-- The sum of the entries in column `j` of a family of tails. -/
-noncomputable def tailDiagonal : (finiteSupportTailTower R).Product →ₗ[R] (ℕ → R) where
-  toFun x j := ∑ i ∈ Finset.range (j + 1), (x i).val j
-  map_add' x y := by
-    funext j
-    exact Finset.sum_add_distrib (f := fun i ↦ (x i).val j) (g := fun i ↦ (y i).val j)
-  map_smul' r x := by
-    funext j
-    exact (Finset.smul_sum (r := r) (s := Finset.range (j + 1)) (f := fun i ↦ (x i).val j)).symm
+noncomputable def tailDiagonal : (finiteSupportTailTower R).Product →ₗ[R] (ℕ → R) :=
+  LinearMap.pi fun j ↦ ∑ i ∈ Finset.range (j + 1),
+    FunLike.evalLinearMap R (ℕ →₀ R) j ∘ₗ
+      (Finsupp.supported R R (Set.Ici i)).subtype ∘ₗ LinearMap.proj i
 
+/-- At coordinate `j`, the diagonal sums the entries from tails indexed by `i ≤ j`. -/
+theorem tailDiagonal_apply (x : (finiteSupportTailTower R).Product) (j : ℕ) :
+    tailDiagonal R x j = ∑ i ∈ Finset.range (j + 1), (x i).val j := by
+  rw [tailDiagonal, LinearMap.pi_apply, LinearMap.sum_apply]
+  exact Finset.sum_congr rfl fun _ _ ↦ rfl
+
+/-- The diagonal of a product difference is the zeroth tail. -/
 private lemma tailDiagonal_shift (x : (finiteSupportTailTower R).Product) :
     tailDiagonal R ((finiteSupportTailTower R).shift x) = (x 0).val := by
   funext j
-  have ht (n : ℕ) : ∑ i ∈ Finset.range n, ((finiteSupportTailTower R).shift x i).val j =
-      (x 0).val j - (x n).val j := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Finset.sum_range_succ, ih, shift_apply]
+  rw [tailDiagonal_apply]
+  have hzero := (Finsupp.mem_supported' R _).mp (x (j + 1)).property j
+    (not_le.mpr (Nat.lt_succ_self j))
+  calc
+    _ = ∑ i ∈ Finset.range (j + 1), ((x i).val j - (x (i + 1)).val j) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [shift_apply]
       simp only [finiteSupportTailTower, transition_def, Functor.ofOpSequence_map_homOfLE_succ]
-      -- The transition is the inclusion of the next tail.
-      change _ + ((x n).val j - (x (n + 1)).val j) = _
-      abel
-  exact (ht (j + 1)).trans (sub_eq_self.mpr ((x (j + 1)).property j (Nat.lt_succ_self j)))
+      -- The transition is an inclusion, so the underlying sequence is unchanged.
+      change ((x i).val - (x (i + 1)).val) j = _
+      exact sub_apply _ _ _
+    _ = (x 0).val j - (x (j + 1)).val j :=
+      Finset.sum_range_sub' (fun i ↦ (x i).val j) (j + 1)
+    _ = (x 0).val j := sub_eq_self.mpr hzero
 
+/-- Placing each entry in its own tail gives a preimage under the diagonal. -/
 private lemma tailDiagonal_surjective : Function.Surjective (tailDiagonal R) := by
   intro f
-  refine ⟨fun i ↦ ⟨Finsupp.single i (f i), fun j hj ↦
-    Finsupp.single_eq_of_ne (Nat.ne_of_lt hj)⟩, ?_⟩
+  let u : (finiteSupportTailTower R).Product := fun i ↦
+    ⟨Finsupp.single i (f i), Finsupp.single_mem_supported R _ (Set.mem_Ici.mpr (Nat.le_refl i))⟩
+  refine ⟨u, ?_⟩
   funext j
+  refine (tailDiagonal_apply R u j).trans ?_
   exact (Finset.sum_eq_single_of_mem j (Finset.mem_range.mpr (Nat.lt_succ_self j))
     (fun i _ hi ↦ Finsupp.single_eq_of_ne hi.symm)).trans Finsupp.single_eq_same
 
+/-- The diagonal has finite support exactly on the range of the product difference. -/
 private lemma tailDiagonal_range (x : (finiteSupportTailTower R).Product) :
     tailDiagonal R x ∈ LinearMap.range (Finsupp.lcoeFun (R := R)) ↔
       x ∈ LinearMap.range (finiteSupportTailTower R).shift := by
   constructor
   · rintro ⟨z, hz⟩
     let y (n : ℕ) := z - ∑ i ∈ Finset.range n, (x i).val
-    have hy (n : ℕ) : y n ∈ finiteSupportTail R n := by
+    have hy (n : ℕ) : y n ∈ Finsupp.supported R R (Set.Ici n) := by
+      apply (Finsupp.mem_supported' R _).mpr
       intro j hj
       dsimp only [y]
-      rw [sub_apply, sub_eq_zero]
-      let eval : (ℕ →₀ R) →+ R := FunLike.evalAddMonoidHom (ℕ →₀ R) j
-      have hs := map_sum eval (fun i ↦ (x i).val) (Finset.range n)
-      refine (congrFun hz j).trans (Eq.trans ?_ hs.symm)
-      apply Finset.sum_subset (Finset.range_mono hj)
+      rw [sub_apply, sub_eq_zero, _root_.sum_apply]
+      refine (congrFun hz j).trans ((tailDiagonal_apply R x j).trans ?_)
+      apply Finset.sum_subset (Finset.range_mono (Nat.lt_of_not_ge hj))
       intro i _ hi
-      exact (x i).property j (Nat.lt_of_not_ge (fun hle ↦ hi (Finset.mem_range.mpr
-        (Nat.lt_succ_of_le hle))))
+      exact (Finsupp.mem_supported' R _).mp (x i).property j
+        (fun hle ↦ hi (Finset.mem_range.mpr (Nat.lt_succ_of_le hle)))
     let u : (finiteSupportTailTower R).Product := fun n ↦
-      (⟨y n, hy n⟩ : finiteSupportTail R n)
+      (⟨y n, hy n⟩ : Finsupp.supported R R (Set.Ici n))
     refine ⟨u, ?_⟩
     funext n
     rw [shift_apply]
@@ -121,7 +120,7 @@ noncomputable def finiteSupportTailLimOneEquiv :
   let f := P.mkQ.comp (tailDiagonal R)
   have hk : LinearMap.range (finiteSupportTailTower R).shift = LinearMap.ker f := by
     ext x
-    -- Membership in the kernel means the diagonal is zero modulo the direct sum.
+    -- The quotient map and the composite are local definitions, so use their defining equality.
     change x ∈ LinearMap.range (finiteSupportTailTower R).shift ↔
       Submodule.Quotient.mk (tailDiagonal R x) = (0 : (ℕ → R) ⧸ P)
     rw [Submodule.Quotient.mk_eq_zero]
@@ -129,18 +128,32 @@ noncomputable def finiteSupportTailLimOneEquiv :
   exact (Submodule.quotEquivOfEq _ _ hk).trans
     (f.quotKerEquivOfSurjective (P.mkQ_surjective.comp (tailDiagonal_surjective R)))
 
+/-- The comparison sends a family of tails to the class of its diagonal sum. -/
+theorem finiteSupportTailLimOneEquiv_apply_mk (x : (finiteSupportTailTower R).Product) :
+    finiteSupportTailLimOneEquiv R (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (tailDiagonal R x) := by
+  rfl
+
+/-- The class of the constant sequence of ones transported to the tower cokernel. -/
+noncomputable def finiteSupportTailLimOneOnes : (finiteSupportTailTower ℚ).limOne :=
+  (finiteSupportTailLimOneEquiv ℚ).symm (Submodule.Quotient.mk fun _ ↦ 1)
+
+/-- The transported class maps to the class of the constant sequence of ones. -/
+theorem finiteSupportTailLimOneEquiv_ones :
+    finiteSupportTailLimOneEquiv ℚ finiteSupportTailLimOneOnes =
+      Submodule.Quotient.mk (fun _ ↦ 1) :=
+  (finiteSupportTailLimOneEquiv ℚ).apply_symm_apply _
+
 /-- The class of the constant sequence of ones is nonzero and has nonzero tensor square. -/
 theorem finiteSupportTailLimOne_tensorSquare :
-    ∃ v : (finiteSupportTailTower ℚ).limOne, v ≠ 0 ∧ v ⊗ₜ[ℚ] v ≠ 0 := by
-  let e := finiteSupportTailLimOneEquiv ℚ
-  let v := e.symm (Submodule.Quotient.mk (fun _ ↦ (1 : ℚ)))
-  have hv : v ≠ 0 := by
+    finiteSupportTailLimOneOnes ≠ 0 ∧
+      finiteSupportTailLimOneOnes ⊗ₜ[ℚ] finiteSupportTailLimOneOnes ≠ 0 := by
+  have hv : finiteSupportTailLimOneOnes ≠ 0 := by
     intro h
-    have he := congrArg e h
-    rw [map_zero, show e v = _ from e.apply_symm_apply _, Submodule.Quotient.mk_eq_zero,
+    have he := congrArg (finiteSupportTailLimOneEquiv ℚ) h
+    rw [map_zero, finiteSupportTailLimOneEquiv_ones, Submodule.Quotient.mk_eq_zero,
       Finsupp.mem_range_lcoeFun_iff] at he
     exact Set.infinite_univ (by simpa [Function.support] using he)
-  exact ⟨v, hv, TauCeti.tmul_ne_zero hv hv⟩
+  exact ⟨hv, TauCeti.tmul_ne_zero hv hv⟩
 
 end TauCeti.ModuleTower
-
