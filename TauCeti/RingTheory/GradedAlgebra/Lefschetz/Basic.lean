@@ -39,6 +39,8 @@ extension of the degree map works.
   For commutative multiplication, `summand_le_orthogonal` gives pairwise orthogonality.
 * Over a division ring, `finrank_primitive_succ_add_finrank` computes the primitive dimension
   in a finite-dimensional piece up to the middle under hard Lefschetz in the preceding degree.
+  Under hard Lefschetz in every degree up to the middle, `finrank_sub_eq_of_powMul_bijective`
+  equates the dimensions of the pieces of complementary degrees `i` and `r - i`.
 * Suppose the scalars form a division ring and left multiplication commutes with scalars.
   Assume the pieces from `a` to `b` have the same finite dimension and the power from
   `a` to `b` is injective. For `a < q ≤ (a + b) / 2`, the complementary
@@ -97,6 +99,14 @@ variable {ℓ} in
   simp [ht]
 
 variable [SetLike.GradedMul A] {ℓ}
+
+/-- If the pieces above the top degree `r` vanish, a product `ℓ ^ n * z` landing above `r`
+vanishes. -/
+theorem pow_mul_eq_zero_of_eq_bot (hA : ∀ n, r < n → A n = ⊥) {n i : ℕ} {z : R} (hz : z ∈ A i)
+    (h : r < n + i) : (ℓ : R) ^ n * z = 0 := by
+  have hm := (powMul ℓ i (i + n) (Nat.le_add_right i n) ⟨z, hz⟩).property
+  rw [coe_powMul, Nat.add_sub_cancel_left, hA _ (by omega)] at hm
+  exact (Submodule.mem_bot K).mp hm
 
 /-- The image of `primitive ℓ r i` in degree `q` under multiplication by `ℓ ^ (q - i)`. -/
 def summand (ℓ : A 1) (r q : ℕ) (i : Fin (q + 1)) : Submodule K (A q) :=
@@ -378,6 +388,17 @@ theorem finrank_primitive_succ_add_finrank {K R : Type*} [DivisionRing K] [Semir
   have hi := powMul_succ_injective_of_powMul_injective (by omega) hl.injective
   simpa only [finrank_range_of_inj hi] using
     Submodule.finrank_add_eq_of_isCompl (isCompl_range_powMul_primitive hq hl).symm
+
+/-- Under hard Lefschetz in every degree up to the middle, the pieces of complementary degrees
+`i` and `r - i` have the same dimension. -/
+theorem finrank_sub_eq_of_powMul_bijective {K R : Type*} [Semiring K] [Semiring R] [Module K R]
+    [SMulCommClass K R R] {A : ℕ → Submodule K R} [SetLike.GradedMul A] {ℓ : A 1} {r i : ℕ}
+    (hl : ∀ p (hp : 2 * p ≤ r), Bijective (powMul ℓ p (r - p) (by omega))) (hi : i ≤ r) :
+    finrank K (A (r - i)) = finrank K (A i) := by
+  rcases le_total (2 * i) r with h | h
+  · exact (LinearEquiv.ofBijective _ (hl i h)).finrank_eq.symm
+  · have := (LinearEquiv.ofBijective _ (hl (r - i) (by omega))).finrank_eq
+    rwa [show r - (r - i) = i by omega] at this
 
 variable {K R : Type*} [Semiring K] [AddCommMonoid R] [Module K R]
 

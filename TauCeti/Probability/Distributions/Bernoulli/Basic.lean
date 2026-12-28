@@ -31,6 +31,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   the counting measure `δ_x + δ_y`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
+* `measureReal_bernoulliMeasure_singleton`: the masses of the points under `Ber(x, y, p)` are the
+  values of the finitely supported function `single x p + single y (1 - p)`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
 * `covariance_bernoulliMeasure`: on a space with measurable singletons, the covariance of any real
@@ -48,6 +50,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   Bernoulli variables to their real casts;
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
+* `measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true`: two distinct coordinates under a
+  product of Boolean Bernoulli laws are both true with the product of their probabilities;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
   `measureReal_pi_bernoulliMeasure_singleton_eq_pow`,
   `map_pi_bernoulliMeasure`, `integrable_pi_bernoulliMeasure`,
@@ -66,6 +70,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `norm_one_sub_charFun_bernoulliMeasure_le` bounds its distance to `1`.
 * `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
   of a natural-valued Bernoulli random variable;
+* `ProbabilityTheory.HasLaw.integral_mul_comp_eq_of_bernoulliMeasure`: a natural-valued Bernoulli
+  random variable `W` satisfies `E[W f(W)] = p f(1)`;
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
   of a real-valued two-point random variable;
 * `ProbabilityTheory.HasLaw.mgf_bernoulliMeasure` and
@@ -145,6 +151,17 @@ theorem bernoulliMeasure_singleton_right_ne_zero {α : Type*} [MeasurableSpace �
       (by simpa [eq_comm] using h) rfl]
     simpa [← NNReal.coe_eq_zero, sub_eq_zero] using hp.ne'
 
+/-- The point masses of the Bernoulli law `Ber(x, y, p)`, as a finitely supported function: `p` at
+`x` plus `1 - p` at `y`. The points `x` and `y` may be equal. -/
+theorem measureReal_bernoulliMeasure_singleton {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (x y : α) (p : I) (z : α) :
+    Ber(x, y, p).real {z} = (Finsupp.single x (p : ℝ) + Finsupp.single y (1 - p : ℝ)) z := by
+  classical
+  rw [bernoulliMeasure_real_apply p (measurableSet_singleton z), add_apply,
+    Finsupp.single_apply, Finsupp.single_apply]
+  simp only [Set.mem_singleton_iff, eq_comm (b := z)]
+  split_ifs <;> simp
+
 /-- The fair Boolean Bernoulli law gives each outcome the mass `1 / 2`. -/
 @[simp]
 theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
@@ -188,6 +205,20 @@ theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
     (measurePreserving_eval (fun a ↦ bernoulliMeasure true false (q a)) a).map_eq,
     ← measureReal_def]
   simp
+
+/-- Under independent Boolean Bernoulli trials with success probabilities `q`, two distinct
+coordinates `a` and `b` are both `true` with probability `q a * q b`. -/
+theorem measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true {α : Type*} [Fintype α]
+    (q : α → unitInterval) {a b : α} (hab : a ≠ b) :
+    (Measure.pi fun a ↦ bernoulliMeasure true false (q a)).real {x | x a = true ∧ x b = true} =
+      q a * q b := by
+  have h := (iIndepFun_pi (μ := fun a ↦ bernoulliMeasure true false (q a)) (X := fun _ ↦ id)
+    fun _ ↦ aemeasurable_id).indepFun hab
+  have h' := congrArg ENNReal.toReal (indepFun_iff_measure_inter_preimage_eq_mul.1 h {true} {true}
+    (measurableSet_singleton _) (measurableSet_singleton _))
+  rw [ENNReal.toReal_mul] at h'
+  simpa only [← measureReal_def, id_eq, Set.preimage, Set.mem_singleton_iff, ← Set.ofPred_and,
+    measureReal_pi_bernoulliMeasure_eval_eq_true] using h'
 
 /-- Under independent Boolean Bernoulli trials with success probabilities `q`, the outcome `x`
 has probability `∏ a, (q a or 1 - q a)`, according as `x a` is true or false. -/
@@ -505,6 +536,17 @@ theorem pgf_bernoulliMeasure {X : Ω → ℕ} {p : unitInterval}
     pgf X P t = 1 - (p : ℝ) + (p : ℝ) * t :=
   (TauCeti.Probability.HasLaw.pgf_eq hX t).trans
     (TauCeti.Probability.pgf_bernoulliMeasure p t)
+
+/-- A natural-valued Bernoulli random variable `W` with success probability `p` satisfies
+`E[W f(W)] = p f(1)`: only the value `1` contributes. -/
+theorem integral_mul_comp_eq_of_bernoulliMeasure {W : Ω → ℕ} {p : unitInterval}
+    (hW : HasLaw W Ber((1 : ℕ), 0, p) P) (f : ℕ → ℝ) :
+    ∫ ω, (W ω : ℝ) * f (W ω) ∂P = p * f 1 := by
+  have h := hW.integral_comp (f := fun k : ℕ ↦ (k : ℝ) * f k)
+    (measurable_of_countable _).aestronglyMeasurable
+  simp only [Function.comp_def] at h
+  rw [h, integral_bernoulliMeasure]
+  simp
 
 /-- Every real exponential moment of a real-valued two-point random variable is integrable. -/
 theorem integrable_exp_mul_bernoulliMeasure {X : Ω → ℝ} {a b : ℝ} {p : unitInterval}
