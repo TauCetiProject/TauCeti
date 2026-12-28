@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.Unramified
 public import TauCeti.NumberTheory.LocalField.Tame.Cohomology
 public import TauCeti.RepresentationTheory.OfGL.UpperUnipotent
+import TauCeti.Algebra.CharP.LinearMaps
 
 /-!
 # The tangent line of the unipotent-inertia condition
@@ -36,6 +37,8 @@ in continuous cohomology left open by the discrete form in
 
 ## Main results
 
+* `TauCeti.eq_zero_of_ringChar_nsmul_eq_zero_of_coprime`: `M ≅ ad⁰ ρ` has no residue characteristic
+  torsion when `k` has characteristic prime to the residue characteristic.
 * `TauCeti.absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker`: the kernel of `ρ` acts
   trivially on `M ≅ ad⁰ ρ`.
 * `TauCeti.mem_unramifiedH1_iff_apply_one_zero_eq_zero`: if `ρ(τ) = U`, a class is unramified
@@ -75,6 +78,18 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   (hw : wildInertiaSubgroup K ≤ ρ.ker) (hM : ∀ m : M, ringChar 𝓀[K] • m = 0 → m = 0)
   (h2 : IsUnit (2 : k)) {τ : inertiaSubgroup K}
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+
+variable (k) in
+omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]
+  [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+/-- If the characteristic `p` of `k` is prime to the residue characteristic of `K`, then a group
+isomorphic to a `k`-module, such as `M ≅ ad⁰ ρ`, has no residue characteristic torsion. -/
+theorem eq_zero_of_ringChar_nsmul_eq_zero_of_coprime {p : ℕ} [CharP k p]
+    (hp : p.Coprime (ringChar 𝓀[K])) {V : Type*} [AddCommGroup V] [Module k V] (e : M ≃+ V)
+    (m : M) (hm : ringChar 𝓀[K] • m = 0) : m = 0 := by
+  refine (nsmul_eq_zero_iff_of_coprime hp).1 ⟨?_, hm⟩
+  rw [← e.map_eq_zero_iff, map_nsmul]
+  exact Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero k p) _
 
 omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [TopologicalSpace M]
   [IsTopologicalAddGroup M] [DiscreteTopology M] [ContinuousSMul (AbsoluteGaloisGroup K) M] in

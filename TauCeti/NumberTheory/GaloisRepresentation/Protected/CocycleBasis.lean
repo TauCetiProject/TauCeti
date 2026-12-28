@@ -10,7 +10,7 @@ import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.RepresentationTheory.OfGL.SpecialLinear
 
 /-!
-# A basis of the first cohomology at a protected place with scalar Frobenius
+# Coordinates on the first cohomology at a protected place with scalar Frobenius
 
 Let `K` be a finite extension of `ℚ_ℓ` with residue field of order `q`, let `k` be a finite field
 of characteristic `p ≠ ℓ` in which `2 ≠ 0`, and let `ρ : G_K → GL₂(k)` be locally constant and
@@ -30,8 +30,8 @@ on which the first coordinate vanishes.
 
 When moreover `6 ≠ 0` in `k`, that is `p ≥ 5`, every cocycle takes at `φ` a value in the line
 `k e`, and the class with coordinates `(a, b)` is the class of a cocycle with `c(τ) = a f` and
-`c(φ) = b e`. Recording cocycle values on `(τ, φ)`, this is
-`H¹(K, M) = k [(f, 0)] ⊕ k [(0, e)]` with `L_v = k [(0, e)]`.
+`c(φ) = b e`. So, as an additive group, `H¹(K, M)` is the direct sum of the classes of the cocycles
+with values `(a f, 0)` at `(τ, φ)` and of those with values `(0, b e)`, and the latter form `L_v`.
 
 The relation `φ τ φ⁻¹ = τ ^ q` of the tame quotient gives
 `c(φ) + c(τ) = c(τ ^ q) + Ad(U) c(φ)`, and `ρ(τ ^ q) = U ^ q = U`. A cocycle vanishing at `τ`
@@ -162,27 +162,28 @@ private theorem exists_coe_apply_eq_upperRight_of_sum_eq (c : Z1 (AbsoluteGalois
           ψ ((c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ)) := by
     rw [map_mul, (mem_Z1_iff.1 c.property).2, map_add, hψ]
   have hτq : ρ ((τ : Field.absoluteGaloisGroup K) ^ Nat.card 𝓀[K]) = ρ τ := by
-    rw [map_pow, hρτ, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one,
-      h.natCast_natCard_residueField_eq_one_of_apply_mem_center hc hp hφ hρφ]
+    rw [apply_pow_of_upperRightHom ρ hρτ,
+      h.natCast_natCard_residueField_eq_one_of_apply_mem_center hc hp hφ hρφ, one_mul, hρτ]
   -- The relation `φ τ = τ ^ q φ` of the tame quotient, read through `ψ`.
   have hrel := congrArg ψ <|
     apply_absoluteGaloisGroupRestrictEquiv_mul_eq_apply_pow_mul_of_isArithFrobeniusLift
       (fun _ hg ↦ absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker hψ
         (h.wildInertiaSubgroup_le_ker hc hp hg))
-      (eq_zero_of_ringChar_nsmul_eq_zero hp ψ) c hφ τ.property
+      (eq_zero_of_ringChar_nsmul_eq_zero_of_coprime k hp ψ) c hφ τ.property
   rw [hf, hf, (adZeroRepresentation ρ).apply_pow_of_apply_mul
       (f := fun σ ↦ ψ ((c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ))) hf,
-    hsum, adZeroRepresentation_eq_one_of_mem_center ρ hρφ, one_apply_eq_self, add_comm,
-    add_left_inj] at hrel
+    hsum, adZeroRepresentation_eq_one_of_mem_center ρ hρφ, one_apply_eq_self] at hrel
   refine (adZeroRepresentation_apply_eq_self_iff_of_upperUnipotent ρ
     (u := (τ : Field.absoluteGaloisGroup K) ^ Nat.card 𝓀[K])
-    (by rw [hτq, hρτ, upperRightHom_apply]) (mem_nonZeroDivisors_of_ne_zero h2) _).1 hrel.symm
+    (by rw [hτq, hρτ, upperRightHom_apply]) (mem_nonZeroDivisors_of_ne_zero h2) _).1
+    (add_right_cancel ((add_comm _ _).trans hrel)).symm
 
 omit [ContinuousSMul (AbsoluteGaloisGroup K) M] in
 /-- **Frobenius values of cocycles for `p ≥ 5`.** Let `ρ` be locally constant and protected over a
-field of characteristic `p` prime to the residue characteristic with `6 ≠ 0`, let a tame generator
-`τ` act by `U = [[1, 1], [0, 1]]` and an arithmetic Frobenius lift `φ` act by a scalar, and let
-`M ≅ ad⁰ ρ`. Every cocycle takes at `φ` a value `[[0, b], [0, 0]]`, that is, in the line `k e`. -/
+field of characteristic `p` prime to the residue characteristic with `6 ≠ 0`, let an inertia
+element `τ` act by `U = [[1, 1], [0, 1]]` and an arithmetic Frobenius lift `φ` act by a scalar, and
+let `M ≅ ad⁰ ρ`. Every cocycle takes at `φ` a value `[[0, b], [0, 0]]`, that is, in the line
+`k e`. -/
 theorem exists_coe_apply_eq_upperRight_of_isArithFrobeniusLift_of_six_ne_zero (h6 : (6 : k) ≠ 0)
     (c : Z1 (AbsoluteGaloisGroup K) M) :
     ∃ b : k, (ψ ((c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K φ)) :
@@ -209,16 +210,19 @@ theorem mem_unramifiedH1_iff_unipotentH1Coord_fst_eq_zero
     rw [unipotentH1Coord_mk]
     exact TauCeti.mem_unramifiedH1_iff_apply_one_zero_eq_zero hψ
       (h.wildInertiaSubgroup_le_ker hc hp)
-      (eq_zero_of_ringChar_nsmul_eq_zero hp ψ) (Ne.isUnit h2) hτ hρτ c
+      (eq_zero_of_ringChar_nsmul_eq_zero_of_coprime k hp ψ) (Ne.isUnit h2) hτ hρτ c
 
 include h2 hτ in
-/-- **The coordinates of `H¹` are injective.** A class whose cocycles have lower left entry `0`
-at `τ` and upper right entry `0` at `φ` is zero. -/
+/-- **The coordinates of `H¹` are injective.** Let `ρ` be locally constant and protected over a
+field of characteristic `p` prime to the residue characteristic with `2 ≠ 0`, let a tame generator
+`τ` act by `U = [[1, 1], [0, 1]]` and an arithmetic Frobenius lift `φ` act by a scalar, and let
+`M ≅ ad⁰ ρ`. A class of `H¹(K, M)` is zero if its cocycles have lower left entry `0` at `τ` and
+upper right entry `0` at `φ`. -/
 theorem unipotentH1Coord_injective :
     Function.Injective (unipotentH1Coord hψ hρτ hρφ) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   -- The class is unramified, so it has a representative vanishing at `τ`.
-  have hM := eq_zero_of_ringChar_nsmul_eq_zero hp ψ
+  have hM := eq_zero_of_ringChar_nsmul_eq_zero_of_coprime k hp ψ
   have hP (g : Field.absoluteGaloisGroup K) (hg : g ∈ wildInertiaSubgroup K) :=
     absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker hψ
       (h.wildInertiaSubgroup_le_ker hc hp hg)
@@ -273,20 +277,20 @@ theorem unipotentH1Coord_bijective (ℓ : ℕ) [Fact ℓ.Prime] [FinitePadicExte
   -- `q = 1` in `k`, so `p ∣ q - 1` and `K` contains the `p`-th roots of unity.
   have hq : (Nat.card 𝓀[K] : k) = 1 := h.natCast_natCard_residueField_eq_one_of_apply_mem_center
     hc hp hφ hρφ
-  have hq1 : 1 < Nat.card 𝓀[K] := Finite.one_lt_card
-  have : NeZero (Nat.card 𝓀[K] - 1) := ⟨by omega⟩
-  have : HasEnoughRootsOfUnity K p := HasEnoughRootsOfUnity.of_dvd K
-    ((CharP.cast_eq_zero_iff k p _).1 (by rw [Nat.cast_sub hq1.le, hq, Nat.cast_one, sub_self]))
+  have hdvd : p ∣ Nat.card 𝓀[K] - 1 := (CharP.cast_eq_zero_iff k p _).1 (by
+    rw [Nat.cast_sub Nat.card_pos, hq, Nat.cast_one, sub_self])
+  have : HasEnoughRootsOfUnity K p := HasEnoughRootsOfUnity.of_dvd K hdvd
   refine (Nat.bijective_iff_injective_and_card _).2
     ⟨h.unipotentH1Coord_injective hc hp h2 hψ hτ hρτ hφ hρφ, ?_⟩
   rw [h.natCard_H1_eq_natCard_sq_of_hasEnoughRootsOfUnity hc hp h2 hψ ℓ, Nat.card_prod, sq]
 
-/-- **A basis of `H¹` at a protected place for `p ≥ 5`.** Let `K` be a finite extension of `ℚ_ℓ`,
-let `ρ` be locally constant and protected over a finite field of characteristic `p ≠ ℓ` with
-`6 ≠ 0`, let a tame generator `τ` act by `U = [[1, 1], [0, 1]]` and an arithmetic Frobenius lift `φ`
-act by a scalar, and let `M ≅ ad⁰ ρ`. For all `a` and `b` there is a cocycle with `c(τ) = a f` and
-`c(φ) = b e`, where `e = E₁₂` and `f = E₂₁`; its class has coordinates `(a, b)`. So
-`H¹(K, M) = k [(f, 0)] ⊕ k [(0, e)]`, recording cocycle values on `(τ, φ)`. -/
+/-- **Cocycles with prescribed values at a protected place for `p ≥ 5`.** Let `K` be a finite
+extension of `ℚ_ℓ`, let `ρ` be locally constant and protected over a finite field of characteristic
+`p ≠ ℓ` with `6 ≠ 0`, let a tame generator `τ` act by `U = [[1, 1], [0, 1]]` and an arithmetic
+Frobenius lift `φ` act by a scalar, and let `M ≅ ad⁰ ρ`. For all `a` and `b` there is a cocycle with
+`c(τ) = a f` and `c(φ) = b e`, where `e = E₁₂` and `f = E₂₁`. Its class has coordinates `(a, b)`, so
+by `MonoidHom.IsProtectedAt.unipotentH1Coord_bijective` every class of `H¹(K, M)` is the class of
+such a cocycle for exactly one pair `(a, b)`. -/
 theorem exists_Z1_coe_apply_eq_lowerLeft_and_coe_apply_eq_upperRight (ℓ : ℕ)
     [Fact ℓ.Prime] [FinitePadicExtension K ℓ] [Finite k] (h6 : (6 : k) ≠ 0) (a b : k) :
     ∃ c : Z1 (AbsoluteGaloisGroup K) M,
