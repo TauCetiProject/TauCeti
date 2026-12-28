@@ -141,6 +141,14 @@ instance isIso_hom_left {T T' : Equivariant φ} (f : T ⟶ T') [IsIso f] : IsIso
   have : IsIso f.hom := inferInstanceAs (IsIso ((forget φ).map f))
   inferInstance
 
+/-- The square formed by a morphism of equivariant schemes and the endomorphisms is cartesian. -/
+theorem isPullback_hom_left {T T' : Equivariant φ} (α : T ⟶ T') :
+    IsPullback T.act α.hom.hom.left α.hom.hom.left T'.act := by
+  refine .of_bot ?_ α.comm T'.isPullback
+  have h : α.hom.hom.left ≫ T'.cover.obj.hom = T.cover.obj.hom := Over.w α.hom.hom
+  rw [h]
+  exact T.isPullback
+
 /-- An isomorphism of finite étale schemes commuting with the endomorphisms is an isomorphism of
 equivariant schemes. -/
 def isoMk {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
@@ -178,11 +186,6 @@ theorem isIso_of_isIso_pullback_map_of_forall_exists {T T' : Equivariant φ} (α
     {W : Scheme.{u}} (x : W ⟶ S) [IsIso ((pullback x).map α.hom)]
     (hx : ∀ C : Set S, IsClopen C → φ ⁻¹' C = C → C.Nonempty → ∃ w, x w ∈ C) : IsIso α := by
   let d := α.hom.hom.left
-  have hd : IsPullback T.act d d T'.act := by
-    refine .of_bot ?_ α.comm T'.isPullback
-    have hw : d ≫ T'.cover.obj.hom = T.cover.obj.hom := Over.w α.hom.hom
-    rw [hw]
-    exact T.isPullback
   -- The set `C` of points of `S` over which `d` is not an isomorphism is open, closed and stable.
   let C : Set S := T'.cover.obj.hom '' {t | d.finrank t ≠ 1}
   have hC : IsClopen C := by
@@ -193,7 +196,7 @@ theorem isIso_of_isIso_pullback_map_of_forall_exists {T T' : Equivariant φ} (α
     (Scheme.image_preimage_eq_of_isPullback T'.isPullback _).symm.trans <| congrArg _ <| by
       ext t
       rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-        ← Scheme.Hom.finrank_of_isPullback _ _ _ _ hd]
+        ← Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_hom_left α)]
   -- Over a point `x w` the morphism `d` is an isomorphism, so `C` is empty.
   obtain h₀ | h₁ := C.eq_empty_or_nonempty
   · have : IsIso d := d.isIso_iff_finrank_eq.mpr <| funext fun t ↦ by_contra fun ht ↦
@@ -203,16 +206,7 @@ theorem isIso_of_isIso_pullback_map_of_forall_exists {T T' : Equivariant φ} (α
       (isIso_iff_of_reflects_iso _ ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)).mp this
     exact isIso_of_reflects_iso α (forget _)
   · obtain ⟨w, t, ht, htw⟩ := hx C hC hCφ h₁
-    obtain ⟨r, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback t w htw
-    let β := (pullback x).map α.hom
-    -- By definition `β.hom.left` is the image of `β` under the functor to schemes.
-    have hβ : IsIso β.hom.left := inferInstanceAs
-      (IsIso (((finiteEtaleSchemeProperty W).ι ⋙ Over.forget W).map β))
-    -- By definition `pullback x` is `Over.pullback x` on underlying schemes.
-    have hd' : IsPullback β.hom.left (pullback.fst _ _) (pullback.fst _ _) d :=
-      Over.isPullback_pullback_map_left x α.hom.hom
-    exact absurd ((Scheme.Hom.finrank_of_isPullback _ _ _ _ hd'.flip r).symm.trans
-      (congrFun ((Scheme.Hom.isIso_iff_finrank_eq β.hom.left).mp hβ) r)) ht
+    exact absurd (finrank_hom_left_eq_one_of_isIso_pullback_map α.hom x ⟨w, htw.symm⟩) ht
 
 section Stable
 

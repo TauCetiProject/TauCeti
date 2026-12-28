@@ -138,6 +138,35 @@ theorem isIso_pullback_map_of_isPullback (f : T ⟶ S) {X Y : FiniteEtaleScheme 
     isIso_of_reflects_iso ((Over.pullback f).map α.hom) (Over.forget T)
   exact isIso_of_reflects_iso _ (finiteEtaleSchemeProperty T).ι
 
+/-- A morphism `α : X ⟶ Y` of finite étale `S`-schemes which becomes an isomorphism after base
+change along `x : W ⟶ S` has rank one at the points of `Y` over the image of `x`. -/
+theorem finrank_hom_left_eq_one_of_isIso_pullback_map {X Y : FiniteEtaleScheme S} (α : X ⟶ Y)
+    {W : Scheme.{u}} (x : W ⟶ S) [IsIso ((pullback x).map α)] {t : Y.obj.left}
+    (ht : Y.obj.hom t ∈ Set.range x) : α.hom.left.finrank t = 1 := by
+  obtain ⟨w, hw⟩ := ht
+  obtain ⟨r, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback t w hw.symm
+  let β := (pullback x).map α
+  -- By definition `β.hom.left` is the image of `β` under the functor to schemes.
+  have hβ : IsIso β.hom.left := inferInstanceAs
+    (IsIso (((finiteEtaleSchemeProperty W).ι ⋙ Over.forget W).map β))
+  -- By definition `pullback x` is `Over.pullback x` on underlying schemes.
+  have hα : IsPullback β.hom.left (pullback.fst _ _) (pullback.fst _ _) α.hom.left :=
+    Over.isPullback_pullback_map_left x α.hom
+  exact (Scheme.Hom.finrank_of_isPullback _ _ _ _ hα.flip r).symm.trans
+    (congrFun ((Scheme.Hom.isIso_iff_finrank_eq β.hom.left).mp hβ) r)
+
+/-- **Isomorphisms of finite étale schemes are detected on a jointly surjective family** of test
+schemes, for instance on geometric points. -/
+theorem isIso_of_forall_isIso_pullback_map {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) {ι : Type*}
+    {W : ι → Scheme.{u}} (x : ∀ i, W i ⟶ S) (hx : ∀ s, ∃ i, s ∈ Set.range (x i))
+    (h : ∀ i, IsIso ((pullback (x i)).map α)) : IsIso α := by
+  have : IsIso (((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).map α) :=
+    α.hom.left.isIso_iff_finrank_eq.mpr <| funext fun t ↦ by
+      obtain ⟨i, hi⟩ := hx (Y.obj.hom t)
+      have := h i
+      exact finrank_hom_left_eq_one_of_isIso_pullback_map α (x i) hi
+  exact isIso_of_reflects_iso α ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)
+
 /-- Base change along the identity is the identity, with components those of
 `Over.pullbackId`. -/
 noncomputable def pullbackId : pullback (𝟙 S) ≅ 𝟭 _ :=
