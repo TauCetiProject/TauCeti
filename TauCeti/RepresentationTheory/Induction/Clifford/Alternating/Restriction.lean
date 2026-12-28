@@ -8,22 +8,17 @@ module
 public import TauCeti.RepresentationTheory.Induction.Clifford.Alternating.Basic
 public import TauCeti.RepresentationTheory.Induction.LiesOver
 import TauCeti.RepresentationTheory.Induction.IndexTwo
-import TauCeti.RepresentationTheory.Induction.InnerConjugation
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Adjunction
-import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # Restricting an induced alternating-group character
 
-An odd permutation inverts every linear character `χ` of the alternating group. Since induction
-is invariant under conjugation, `χ` and `χ⁻¹` induce isomorphic representations of the symmetric
-group over every field. With at most one label, the alternating group is trivial and the two
-characters already agree.
-
-With at least two labels, the two cosets give the character `χ + χ⁻¹` on the alternating group
-and zero on odd permutations. The index-two isomorphism
+With at least two labels, inducing a linear character `χ` of the alternating group gives
+the character `χ + χ⁻¹` on that subgroup and zero on odd permutations. This calculation uses
+the two cosets directly, so it holds over every field. The index-two isomorphism
 `TauCeti.nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two` identifies the
-restriction with `χ ⊕ χ⁻¹`, also over every field.
+restriction with `χ ⊕ χ⁻¹`, since odd permutations invert `χ` by
+`MonoidHom.map_conjNormal_alternatingGroup_eq_inv`.
 
 Over an algebraically closed field of characteristic zero, a nontrivial linear character of
 `A₄` induces a two-dimensional irreducible of `S₄`. Frobenius reciprocity shows that this is the
@@ -45,43 +40,7 @@ open TauCeti
 
 universe u v
 
-variable {k : Type u} {α : Type v} [Field k] [DecidableEq α] [Fintype α]
-
-/-- Inverse linear characters of the alternating group induce isomorphic representations
-of the symmetric group over every field. -/
-theorem nonempty_iso_indFDRep_ofLinearCharacter_alternatingGroup_inv
-    (χ : alternatingGroup α →* kˣ) :
-    Nonempty (indFDRep (FDRep.ofLinearCharacter χ⁻¹) ≅
-      indFDRep (FDRep.ofLinearCharacter χ)) := by
-  rcases subsingleton_or_nontrivial α with hα | hα
-  · rw [Subsingleton.elim χ⁻¹ χ]
-    exact ⟨Iso.refl _⟩
-  obtain ⟨i, j, hij⟩ := exists_pair_ne α
-  let s := Equiv.swap i j
-  have hs : s ∉ alternatingGroup α := Equiv.Perm.swap_notMem_alternatingGroup i j hij
-  let e : MulAut (alternatingGroup α) := MulAut.conjNormal s
-  let A := FDRep.ofLinearCharacter χ
-  let B : FDRep k (alternatingGroup α) := (Action.res (FGModuleCat k) e.toMonoidHom).obj A
-  -- Pullback by conjugation by `s` uses `s⁻¹` in the induction square.
-  let E : (Representation.ind (alternatingGroup α).subtype B.ρ).Equiv
-      (Representation.ind (alternatingGroup α).subtype A.ρ) :=
-    Representation.indEquivOfConj (e := e.toMonoidHom) e.surjective s⁻¹
-      (fun x ↦ by simp [e, mul_assoc]) fun _ ↦ rfl
-  let F : Representation.Equiv (indFDRep B).ρ (indFDRep A).ρ :=
-    (indFDRepForgetEquiv B).trans (E.trans (indFDRepForgetEquiv A).symm)
-  rw [← χ.comp_conjNormal_alternatingGroup_eq_inv hs, ← FDRep.actionRes_obj_ofLinearCharacter]
-  exact ⟨F.toFDRepIso⟩
-
-/-- Inducing inverse linear characters of the alternating group gives the same character
-on the entire symmetric group. -/
-@[simp]
-theorem character_indFDRep_ofLinearCharacter_alternatingGroup_inv
-    (χ : alternatingGroup α →* kˣ) :
-    (indFDRep (FDRep.ofLinearCharacter χ⁻¹)).character =
-      (indFDRep (FDRep.ofLinearCharacter χ)).character :=
-  χ.nonempty_iso_indFDRep_ofLinearCharacter_alternatingGroup_inv.elim FDRep.char_iso
-
-variable [Nontrivial α]
+variable {k : Type u} {α : Type v} [Field k] [DecidableEq α] [Fintype α] [Nontrivial α]
 
 /-- On the alternating subgroup, induction of a linear character has character `χ + χ⁻¹`.
 This division-free formula holds over every field. -/
@@ -91,9 +50,8 @@ theorem character_indFDRep_ofLinearCharacter_alternatingGroup
     (indFDRep (FDRep.ofLinearCharacter χ)).character (g : Equiv.Perm α) =
       (χ g : k) + ((χ g)⁻¹ : kˣ) := by
   classical
-  obtain ⟨i, j, hij⟩ := exists_pair_ne α
-  let s := Equiv.swap i j
-  have hs : s ∉ alternatingGroup α := Equiv.Perm.swap_notMem_alternatingGroup i j hij
+  obtain ⟨s, hs, -⟩ := Subgroup.index_eq_two_iff_exists_notMem_and.mp
+    (alternatingGroup.index_eq_two (α := α))
   have hsinv : s⁻¹ ∉ alternatingGroup α := by simpa using hs
   have hnormal : (alternatingGroup α).Normal := inferInstance
   have hconj : s⁻¹ * (g : Equiv.Perm α) * s ∈ alternatingGroup α := by
@@ -111,11 +69,11 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
     (χ : alternatingGroup α →* kˣ) :
     Nonempty ((alternatingGroup α).resFDRep (indFDRep (FDRep.ofLinearCharacter χ)) ≅
       FDRep.ofLinearCharacter χ ⊞ FDRep.ofLinearCharacter χ⁻¹) := by
-  obtain ⟨i, j, hij⟩ := exists_pair_ne α
-  have hs := Equiv.Perm.swap_notMem_alternatingGroup i j hij
+  obtain ⟨s, hs, -⟩ := Subgroup.index_eq_two_iff_exists_notMem_and.mp
+    (alternatingGroup.index_eq_two (α := α))
   refine nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two
     (φ := χ⁻¹) alternatingGroup.index_eq_two hs fun x y hy ↦ ?_
-  rw [show y = MulAut.conjNormal (Equiv.swap i j) x from
+  rw [show y = MulAut.conjNormal s x from
     Subtype.ext (hy.trans (MulAut.conjNormal_apply _ x).symm)]
   exact χ.map_conjNormal_alternatingGroup_eq_inv hs x
 

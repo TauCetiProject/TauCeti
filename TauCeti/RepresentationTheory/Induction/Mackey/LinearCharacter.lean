@@ -64,11 +64,11 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe u
+universe u v
 
 section Conjugation
 
-variable {k G : Type u} [CommRing k] [Group G] {N : Subgroup G} [N.Normal]
+variable {k : Type u} {G : Type v} [CommRing k] [Group G] {N : Subgroup G} [N.Normal]
 
 /-- **Conjugating a one-dimensional representation conjugates its linear character.**  Both sides
 are the line `k` with `x : N` acting by the scalar `χ (g⁻¹ x g)`, so this is an equality of
