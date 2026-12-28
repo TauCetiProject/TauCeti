@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Measure.Haar.Basic
 /-!
 # Equivariant operators with a prescribed invariant principal symbol
 
-Let a compact group `G` which is a manifold, for instance a compact Lie group, act on a compact
+Let a compact group `G` which is a manifold, for instance a compact Lie group, act on a
 manifold `M` of positive dimension by diffeomorphisms `ρ g`, and on smooth complex vector bundles
 `E` and `F` of finite rank over `M` by linear isometries of the fibres covering this action
 (`TauCeti.IsometricBundleAction`). A `Hom(E, F)`-valued function `s` on the cotangent bundle is
@@ -75,7 +75,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℂ V E] [VectorBundle ℝ V E]
@@ -95,7 +95,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {Φa : IsometricBundleAction ℂ V E G} {Ψa : IsometricBundleAction ℂ W F G} {m : ℝ}
 
 /-- **Equivariant operators agreeing with a given operator in principal order.** Let a compact
-group `G` which is a boundaryless manifold, for instance a compact Lie group, act on a compact
+group `G` which is a boundaryless manifold, for instance a compact Lie group, act on a
 manifold `M` of positive dimension by diffeomorphisms `ρ g`, with `(g, x) ↦ (ρ g)⁻¹ x` smooth, and
 on the bundles `E` and `F` by linear isometries `Φa` and `Ψa` of the fibres. Read this action
 through fibre maps `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}`, smooth in
@@ -153,13 +153,14 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_sub_mem_and_apply
   exact ⟨Q, hQ, h, hQG⟩
 
 /-- **Equivariant quantization of invariant symbols.** In the setting of
-`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_sub_mem_and_apply_eq`, every
+`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_sub_mem_and_apply_eq`, for a
+`σ`-compact `M`, so that every homogeneous symbol has a quantization, every
 invariant smooth positively homogeneous `Hom(E, F)`-valued symbol `s` of degree `m`,
 `Φ_g(x) ∘ s((ρ g)⁻¹ x, ξ ∘ dρ_g) ∘ Ψ_g(x) = s(x, ξ)`, is the principal symbol of a classical
 pseudodifferential operator `Q` of order `m` which commutes with the actions: if
 `v y = Φa h y (u (h⁻¹ • y))` for all `y`, then `Q v y = Ψa h y (Q u (h⁻¹ • y))`. It is the Haar
 average of any quantization of `s`. -/
-theorem exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq
+theorem exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq [SigmaCompactSpace M]
     (hρ : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
       fun p : G × M ↦ (ρ p.1).symm p.2)
     (hΦ : ∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
