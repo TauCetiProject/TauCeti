@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.Order.Fin.Basic
+import Mathlib.Order.Fin.Tuple
 
 /-!
 # Concatenating directed geodesics
 
-Inserting a cut can only decrease a partition sum. This gives superadditivity of
+Under the reverse triangle inequality across a cut, inserting that cut can only decrease
+a partition sum. This gives superadditivity of
 directed path length and a gluing criterion without finiteness assumptions.
 -/
 
@@ -41,17 +42,19 @@ private theorem le_partition_of_cut
   case zero =>
     have K := add_le_add direct (directedPathLength_le e γ ht)
     rw [add_assoc] at K
-    simpa [Fin.last, h₀, show τ 1 = t from hn] using
+    have h₁ : τ 1 = t := by simpa using hn
+    simpa [h₀, h₁] using
       K.trans (add_le_add_right (h s t le_rfl hs ht le_rfl) a)
   case succ n ih =>
     let σ : Fin (n + 2) → ℝ := fun i ↦ τ i.succ
+    have hσt : σ (Fin.last (n + 1)) = t := by simpa only [σ, Fin.succ_last] using hn
     have hσ : StrictMono σ := hm.comp Fin.strictMono_succ
     have hl : s < σ 0 := h₀ ▸ hm (show (0 : Fin (n + 3)) < Fin.succ 0 by simp)
     rw [Fin.sum_univ_succ]
     simp only [Fin.castSucc_zero, h₀, ← Fin.succ_castSucc]
     rcases lt_trichotomy (σ 0) u with hu | hu | hu
     · rw [← add_assoc]
-      refine ih (fun r v hr ↦ h r v (hl.le.trans hr)) hu ?_ σ hσ rfl hn
+      refine ih (fun r v hr ↦ h r v (hl.le.trans hr)) hu ?_ σ hσ rfl hσt
       intro m ρ hρ h₁ h₂
       have hc : StrictMono (Fin.cons s ρ : Fin (m + 3) → ℝ) :=
         Fin.strictMono_cons.mpr
@@ -60,20 +63,19 @@ private theorem le_partition_of_cut
       rw [Fin.sum_univ_succ, ← add_assoc] at H
       simpa [← Fin.succ_castSucc, h₁, σ] using H
     · rw [← add_assoc]
-      refine add_le_add ?_ (directedPathLength_le_sum hσ hu hn)
+      refine add_le_add ?_ (directedPathLength_le_sum hσ hu hσt)
       rw [← hu] at direct
       exact direct
     · have hc : StrictMono (Fin.cons u σ : Fin (n + 3) → ℝ) :=
         Fin.strictMono_cons.mpr ⟨fun i ↦ hu.trans_le (hσ.monotone (Fin.zero_le i)), hσ⟩
       have H := directedPathLength_le_sum (e := e) (γ := γ) hc
-        (s := u) (t := t) (by simp) (by
-          simpa using (show σ (Fin.last (n + 1)) = t from hn))
+        (s := u) (t := t) (by simp) (by simpa using hσt)
       rw [Fin.sum_univ_succ] at H
       simp only [← Fin.succ_castSucc, Fin.castSucc_zero, Fin.cons_zero, Fin.cons_succ] at H
       apply (add_le_add direct H).trans
       rw [add_assoc, ← add_assoc (e _ _)]
       have hv : σ 0 ≤ t :=
-        (hσ.monotone (Fin.le_last 0)).trans (show σ (Fin.last _) = t from hn).le
+        (hσ.monotone (Fin.le_last 0)).trans hσt.le
       exact add_le_add le_rfl (add_le_add (h s _ le_rfl hs hu hv) le_rfl)
 
 /-- Directed length is superadditive at a cut. Only the reverse triangle inequalities
@@ -89,18 +91,45 @@ theorem directedPathLength_add_le
     (fun _ _ hσ h₁ h₂ ↦ by rw [zero_add]; exact directedPathLength_le_sum hσ h₁ h₂)
     n τ hm h₀ hn
 
-/-- Two geodesic pieces of a path concatenate to a geodesic when the join realizes
-the endpoint value. This applies even to infinite lengths. -/
+/-- Under the reverse triangle inequalities across the cut, two geodesic pieces form
+a geodesic when the join realizes the endpoint value. Lengths may be infinite. -/
 theorem IsDirectedGeodesic.concat (hl : IsDirectedGeodesic e γ s u)
     (hr : IsDirectedGeodesic e γ u t)
     (h : ∀ r v, s ≤ r → r < u → u < v → v ≤ t →
       e (γ r, r) (γ u, u) + e (γ u, u) (γ v, v) ≤ e (γ r, r) (γ v, v))
-    (hs : s < u) (ht : u < t)
+    (hs : s ≤ u) (ht : u ≤ t)
     (he : e (γ s, s) (γ u, u) + e (γ u, u) (γ t, t) = e (γ s, s) (γ t, t)) :
     IsDirectedGeodesic e γ s t := by
-  have H := directedPathLength_add_le h hs ht
-  rw [isDirectedGeodesic_iff] at hl hr ⊢
-  rw [hl, hr, he] at H
-  exact le_antisymm (directedPathLength_le e γ (hs.trans ht)) H
+  obtain hs | rfl := hs.lt_or_eq
+  · obtain ht | rfl := ht.lt_or_eq
+    · have H := directedPathLength_add_le h hs ht
+      rw [isDirectedGeodesic_iff] at hl hr ⊢
+      rw [hl, hr, he] at H
+      exact le_antisymm (directedPathLength_le e γ (hs.trans ht)) H
+    · exact hl
+  · exact hr
+
+/-- Glue separate geodesics meeting at a cut. The reverse triangle inequalities
+across the cut and equality for the outer endpoints suffice. -/
+theorem IsDirectedGeodesic.piecewise {δ : ℝ → X} (hl : IsDirectedGeodesic e γ s u)
+    (hr : IsDirectedGeodesic e δ u t) (hs : s ≤ u) (ht : u ≤ t) (hu : γ u = δ u)
+    (h : ∀ r v, s ≤ r → r < u → u < v → v ≤ t →
+      e (γ r, r) (γ u, u) + e (γ u, u) (δ v, v) ≤ e (γ r, r) (δ v, v))
+    (he : e (γ s, s) (γ u, u) + e (γ u, u) (δ t, t) = e (γ s, s) (δ t, t)) :
+    IsDirectedGeodesic e (fun r ↦ if r ≤ u then γ r else δ r) s t := by
+  let η := fun r ↦ if r ≤ u then γ r else δ r
+  have left : Set.EqOn η γ (Set.Icc s u) := fun _ hr ↦ ite_eq_left hr.2
+  have right : Set.EqOn η δ (Set.Icc u t) := by
+    intro r hr
+    obtain hru | rfl := hr.1.lt_or_eq
+    · exact ite_eq_right hru.not_ge
+    · exact (ite_eq_left le_rfl).trans hu
+  refine ((isDirectedGeodesic_congr hs left).mpr hl).concat
+    ((isDirectedGeodesic_congr ht right).mpr hr) ?_ hs ht ?_
+  · intro r v hsr hru huv hvt
+    rw [left ⟨hsr, hru.le⟩, left ⟨hs, le_rfl⟩, right ⟨huv.le, hvt⟩]
+    exact h r v hsr hru huv hvt
+  · rw [left ⟨le_rfl, hs⟩, left ⟨hs, le_rfl⟩, right ⟨ht, le_rfl⟩]
+    exact he
 
 end TauCeti
