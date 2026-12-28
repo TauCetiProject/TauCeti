@@ -146,14 +146,16 @@ def algebraicClosureRingEquiv : AlgebraicClosure L ≃+* AlgebraicClosure K :=
 /-- Restriction to the separable closure recovers the original identification. -/
 @[simp]
 theorem algebraicClosureRingEquiv_coe (x : SeparableClosure L) :
-    algebraicClosureRingEquiv K L σ x = separableClosureRingEquiv K L σ x :=
-  IsAlgClosure.equivOfEquiv_algebraMap _ _ (separableClosureRingEquiv K L σ) x
+    algebraicClosureRingEquiv K L σ x = separableClosureRingEquiv K L σ x := by
+  rw [algebraicClosureRingEquiv, ← IntermediateField.algebraMap_apply _ x,
+    IsAlgClosure.equivOfEquiv_algebraMap, IntermediateField.algebraMap_apply]
 
 /-- The inverse identification also restricts to the separable closure. -/
 @[simp]
 theorem algebraicClosureRingEquiv_symm_coe (x : SeparableClosure K) :
-    (algebraicClosureRingEquiv K L σ).symm x = (separableClosureRingEquiv K L σ).symm x :=
-  IsAlgClosure.equivOfEquiv_symm_algebraMap _ _ (separableClosureRingEquiv K L σ) x
+    (algebraicClosureRingEquiv K L σ).symm x = (separableClosureRingEquiv K L σ).symm x := by
+  rw [algebraicClosureRingEquiv, ← IntermediateField.algebraMap_apply _ x,
+    IsAlgClosure.equivOfEquiv_symm_algebraMap, IntermediateField.algebraMap_apply]
 
 /-- The identification extends the given embedding of L. -/
 @[simp]

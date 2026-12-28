@@ -22,7 +22,7 @@ coefficients in `L`** are the direct sum, over the singular `n`-cubes `c` of `X`
 `L` at the origin `c 0` of the cube.  The boundary of a cube `c` carrying a coefficient `a` is the
 alternating sum of its faces,
 
-`∂ (c, a) = Σᵢ (-1) ^ i ((face i 0 c, a) - (face i 1 c, τᵢ a))`,
+`∂ (c, a) = Σᵢ (-1) ^ i ((face i 1 c, τᵢ a) - (face i 0 c, a))`,
 
 where `τᵢ` transports `a` from the origin of `c` to the origin of its face `face i 1 c` along the
 image under `c` of a path in the cube.  The cube is simply connected, so the path class it
@@ -217,12 +217,12 @@ section Boundary
 variable (L : LocalCoefficientSystem.{u, v₁, w} R X)
 
 /-- The boundary of a single `(n+1)`-cube with a coefficient:
-`∂ (c, a) = Σᵢ (-1) ^ i ((face i 0 c, τ a) - (face i 1 c, τ' a))`, the coefficient being
+`∂ (c, a) = Σᵢ (-1) ^ i ((face i 1 c, τ' a) - (face i 0 c, τ a))`, the coefficient being
 transported to the origins of the faces. -/
 private def boundaryCube {n : ℕ} (c : SingularCube X (n + 1)) :
     L.obj (FundamentalGroupoid.mk (c 0)) →ₗ[R] L.TwistedCubicalChain n :=
   ∑ i : Fin (n + 1), ((-1 : ℤ) ^ (i : ℕ)) •
-    (ofSubcube L c (face i 0 (ContinuousMap.id _)) - ofSubcube L c (face i 1 (ContinuousMap.id _)))
+    (ofSubcube L c (face i 1 (ContinuousMap.id _)) - ofSubcube L c (face i 0 (ContinuousMap.id _)))
 
 /-- The **boundary** of cubical chains with local coefficients. -/
 def boundary (n : ℕ) : L.TwistedCubicalChain (n + 1) →ₗ[R] L.TwistedCubicalChain n :=
@@ -238,8 +238,8 @@ theorem boundary_ofCube {n : ℕ} (c : SingularCube X (n + 1))
     (a : L.obj (FundamentalGroupoid.mk (c 0))) :
     boundary L n (ofCube L c a) =
       ∑ i : Fin (n + 1), ((-1 : ℤ) ^ (i : ℕ)) •
-        (ofSubcube L c (face i 0 (ContinuousMap.id _)) a -
-          ofSubcube L c (face i 1 (ContinuousMap.id _)) a) := by
+        (ofSubcube L c (face i 1 (ContinuousMap.id _)) a -
+          ofSubcube L c (face i 0 (ContinuousMap.id _)) a) := by
   rw [boundary, desc_ofCube, boundaryCube]
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.sub_apply]
 
@@ -247,8 +247,8 @@ private theorem boundary_ofSubcube {m n : ℕ} (c : SingularCube X n)
     (ι : C(Fin (m + 1) → I, Fin n → I)) (a : L.obj (FundamentalGroupoid.mk (c 0))) :
     boundary L m (ofSubcube L c ι a) =
       ∑ j : Fin (m + 1), ((-1 : ℤ) ^ (j : ℕ)) •
-        (ofSubcube L c (ι.comp (face j 0 (ContinuousMap.id _))) a -
-          ofSubcube L c (ι.comp (face j 1 (ContinuousMap.id _))) a) := by
+        (ofSubcube L c (ι.comp (face j 1 (ContinuousMap.id _))) a -
+          ofSubcube L c (ι.comp (face j 0 (ContinuousMap.id _))) a) := by
   rw [ofSubcube_apply, boundary, desc_ofCube, boundaryCube]
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.sub_apply, ofSubcube_comp]
 

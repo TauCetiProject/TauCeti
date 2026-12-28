@@ -47,8 +47,8 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 * `tensorTwistingSheafIso S E F h`: the isomorphism `(F ⊗ 𝒪(m)) ⊗ 𝒪(n) ≅ F ⊗ 𝒪(k)` for
   `m + n = k`, natural in the module `F`.
 
-When `E` is of finite type, the projection `P(E) ⟶ S` is proper, in particular quasi-compact, so
-the positive twists `𝒪(n)` are relatively ample for it.
+When the projection `P(E) ⟶ S` is quasi-compact, for instance when `E` is of finite type, the
+positive twists `𝒪(n)` are relatively ample for it.
 
 ## Main results
 
@@ -58,8 +58,11 @@ the positive twists `𝒪(n)` are relatively ample for it.
   `π^* V ⊗ 𝒪(n)` are vector bundles.
 * `lineBundleClass_twistingSheaf_eq_zpow`: the class of `𝒪(m)` is the `m`-th power of the class of
   `𝒪(1)`.
-* `isRelativelyAmple_twistingSheaf`: for `E` of finite type and `n > 0`, the twist `𝒪(n)` is
-  relatively ample for the projection `P(E) ⟶ S`.
+* `isRelativelyAmple_twistingSheaf`: if the projection `P(E) ⟶ S` is quasi-compact and `n > 0`, the
+  twist `𝒪(n)` is relatively ample for it.
+* `AlgebraicGeometry.Scheme.isRelativelyAmple_pullback_twistingSheaf`: if `Y` is affine over `P(E)`
+  and quasi-compact over `S`, and `n > 0`, the pullback of `𝒪(n)` to `Y` is relatively ample over
+  `S`.
 
 ## References
 
@@ -298,17 +301,29 @@ theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
   CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow _
     (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) m
 
-/-- **The positive twists of the projective bundle of a finite-type module are relatively
-ample.** For `E` of finite type and `n > 0`, the twisting sheaf `𝒪(n)` of `P(E)` is relatively
-ample for the projection `P(E) ⟶ S`. -/
-theorem isRelativelyAmple_twistingSheaf [E.IsFiniteType] {n : ℤ} (hn : 0 < n) :
+/-- **Positive twists on a scheme affine over a projective bundle are relatively ample.** If
+`g : Y ⟶ P(E)` is an affine morphism, `Y` is quasi-compact over `S` and `n > 0`, the pullback to `Y`
+of the twisting sheaf `𝒪(n)` of `P(E)` is relatively ample over `S`. The projective bundle itself
+need not be quasi-compact over `S`. -/
+theorem _root_.AlgebraicGeometry.Scheme.isRelativelyAmple_pullback_twistingSheaf {Y : Scheme.{u}}
+    (g : Y ⟶ projectiveBundle S E) [IsAffineHom g] [QuasiCompact (g ≫ projection S E)]
+    {n : ℤ} (hn : 0 < n) :
+    (LineBundleClass.pullback g (LineBundleClass.mk (twistingSheaf S E n))).IsRelativelyAmple
+      (g ≫ projection S E) :=
+  -- The projection of `P(E)` is that of the relative `Proj` of `Sym E`.
+  (@CommMon.isRelativelyAmple_pullback_relativeProjTwistingSheaf_iff_of_iSup_eq_top _ _ _
+    (iSup_basicOpen_symAlg_eq_top S E) _ g ‹IsAffineHom g› _ hn).mpr
+    ‹QuasiCompact (g ≫ projection S E)›
+
+/-- **The positive twists of a projective bundle quasi-compact over the base are relatively
+ample.** If the projection `P(E) ⟶ S` is quasi-compact, for instance if `E` is of finite type, and
+`n > 0`, the twisting sheaf `𝒪(n)` of `P(E)` is relatively ample for this projection. -/
+theorem isRelativelyAmple_twistingSheaf [QuasiCompact (projection S E)] {n : ℤ} (hn : 0 < n) :
     (LineBundleClass.mk (twistingSheaf S E n)).IsRelativelyAmple (projection S E) :=
-  -- `Sym E` is generated in degree one, and the projection is proper, so quasi-compact.
+  -- `Sym E` is generated in degree one, and the projection is that of its relative `Proj`.
   (CommMon.isRelativelyAmple_relativeProjTwistingSheaf_iff _
-    (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) hn).mpr <|
-    have : IsProper (projection S E) :=
-      isProper_relativeProjToBase_gradedSymmetricAlgebra ⟨E, inferInstance⟩
-    inferInstance
+    (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) hn).mpr
+      ‹QuasiCompact (projection S E)›
 
 end projectiveBundle
 

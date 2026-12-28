@@ -33,6 +33,8 @@ one which makes the energy density `|∇χ|²` cancel in Taubes's comparison of 
 
 * `ContinuousAlternatingMap.inner_apply_apply_of_formHodgeStar_eq_or_eq_neg`: the endomorphism of
   a self-dual or anti-self-dual two-form in dimension four is a multiple of an isometry.
+* `ContinuousAlternatingMap.abs_apply_vecCons_le_of_formHodgeStar_eq_or_eq_neg`: the comass of
+  such a form is at most `|ψ| / √2`.
 * `ContinuousAlternatingMap.abs_alternatingFormInner_le_hilbertSchmidtInner_mul_sqrt`: the estimate
   above for a self-dual or anti-self-dual `ψ` in dimension four.
 
@@ -71,6 +73,22 @@ theorem inner_apply_apply_of_formHodgeStar_eq_or_eq_neg [Fact (finrank ℝ W = 4
   rw [hKu, hKu, inner_twoVectorContraction_apply_twoVectorContraction_apply o hkl hF,
     alternatingFormInner_apply, real_inner_self_eq_norm_sq]
 
+/-- **The comass of a self-dual or anti-self-dual two-form.** In dimension four a two-form `ψ` with
+`⋆ψ = ±ψ` satisfies `|ψ(u, w)| ≤ (|ψ| / √2) |u| |w|`. For a general two-form the factor `1 / √2`
+has to be replaced by `1`. -/
+theorem abs_apply_vecCons_le_of_formHodgeStar_eq_or_eq_neg [Fact (finrank ℝ W = 4)]
+    (o : Orientation ℝ W (Fin 4)) (hkl : 2 + 2 = finrank ℝ W)
+    (hψ : o.formHodgeStar hkl ψ = ψ ∨ o.formHodgeStar hkl ψ = -ψ) (u w : W) :
+    |ψ ![u, w]| ≤ √(alternatingFormInner W 2 ψ ψ) / √2 * ‖u‖ * ‖w‖ := by
+  obtain ⟨K, hK⟩ := exists_apply_vecCons_eq_inner ψ
+  have hKu : ‖K u‖ = √(alternatingFormInner W 2 ψ ψ) / √2 * ‖u‖ := by
+    rw [← Real.sqrt_div' _ zero_le_two, ← Real.sqrt_sq (norm_nonneg u),
+      ← Real.sqrt_mul' _ (sq_nonneg _), ← real_inner_self_eq_norm_sq u,
+      ← inner_apply_apply_of_formHodgeStar_eq_or_eq_neg o hkl hψ hK, real_inner_self_eq_norm_sq,
+      Real.sqrt_sq (norm_nonneg _)]
+  rw [hK, ← hKu]
+  exact abs_real_inner_le_norm _ _
+
 section Quadratic
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -87,11 +105,7 @@ theorem abs_alternatingFormInner_le_hilbertSchmidtInner_mul_sqrt [Fact (finrank 
     |alternatingFormInner W 2 φ ψ| ≤
       A.hilbertSchmidtInner A * √(alternatingFormInner W 2 ψ ψ) / (2 * √2) := by
   let b := stdOrthonormalBasis ℝ W
-  let K : W →L[ℝ] W := LinearMap.toContinuousLinearMap
-    (twoVectorContraction ((alternatingFormEquiv W 2).symm ψ))
-  have hK (u w : W) : ψ ![u, w] = ⟪K u, w⟫ := by
-    rw [LinearMap.coe_toContinuousLinearMap', inner_twoVectorContraction_apply,
-      inner_alternatingFormEquiv_symm_ιMulti]
+  obtain ⟨K, hK⟩ := exists_apply_vecCons_eq_inner ψ
   set e := A.hilbertSchmidtInner A
   have he : 0 ≤ e := A.hilbertSchmidtInner_self_nonneg
   -- Contracting the second index turns the pairing into `∑ᵢ ⟪J A eᵢ, A K eᵢ⟫`.

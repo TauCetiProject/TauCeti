@@ -38,8 +38,10 @@ The interior of a sum of two convex sets with nonempty interiors is the sum of t
 interiors. In particular, this describes the interior of the sum of two interval supports.
 
 A closed segment `segment 𝕜 x y` is compact, being the continuous image of `Icc 0 1`
-(`TauCeti.isCompact_segment`). More generally, for segments from a fixed apex `x₀`, the union
-`⋃ x ∈ K, segment 𝕜 x₀ x` over a compact set `K` is compact (`IsCompact.biUnion_segment`), and if a
+(`TauCeti.isCompact_segment`). More generally, for maps `f` and `g` continuous on a compact set `K`,
+the union `⋃ x ∈ K, segment 𝕜 (f x) (g x)` is compact
+(`IsCompact.biUnion_segment_of_continuousOn`). For segments from a fixed apex `x₀`, the union
+`⋃ x ∈ K, segment 𝕜 x₀ x` is compact (`IsCompact.biUnion_segment`), and if a
 closed set `C` misses `⋃ x ∈ s, segment 𝕜 x₀ x` for an arbitrary set `s`, then `C` also misses
 `[x₀, y]` for all `y` in a neighbourhood of `s` (`IsClosed.eventually_disjoint_segment`). In a
 topological additive group, the convex join of any two compact sets is compact
@@ -246,19 +248,29 @@ variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddRightMono 𝕜] [T
   [CompactIccSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E]
   [ContinuousSMul 𝕜 E]
 
+/-- The union of the segments from `f x` to `g x` over a compact set is compact if `f` and `g` are
+continuous on it. -/
+theorem IsCompact.biUnion_segment_of_continuousOn {X : Type*} [TopologicalSpace X] {K : Set X}
+    {f g : X → E} (hK : IsCompact K) (hf : ContinuousOn f K) (hg : ContinuousOn g K) :
+    IsCompact (⋃ x ∈ K, segment 𝕜 (f x) (g x)) := by
+  have h : (⋃ x ∈ K, segment 𝕜 (f x) (g x)) =
+      (fun p : X × 𝕜 ↦ f p.1 + p.2 • (g p.1 - f p.1)) '' (K ×ˢ Icc (0 : 𝕜) 1) := by
+    ext y
+    simp only [segment_eq_image', mem_iUnion, mem_image, Prod.exists, mem_prod]
+    exact ⟨fun ⟨x, hx, t, ht, h⟩ ↦ ⟨x, t, ⟨hx, ht⟩, h⟩, fun ⟨x, t, ⟨hx, ht⟩, h⟩ ↦ ⟨x, hx, t, ht, h⟩⟩
+  rw [h]
+  have : ContinuousNeg E := ContinuousNeg.of_continuousConstSMul 𝕜 E
+  have : IsTopologicalAddGroup E := ⟨⟩
+  have hfst : MapsTo Prod.fst (K ×ˢ Icc (0 : 𝕜) 1) K := fun p hp ↦ hp.1
+  have hf := hf.comp continuousOn_fst hfst
+  exact (hK.prod isCompact_Icc).image_of_continuousOn
+    (hf.add (continuousOn_snd.smul ((hg.comp continuousOn_fst hfst).sub hf)))
+
 /-- The union of segments `[x₀, x]` from a fixed point `x₀` to the points of a compact set is
 compact. -/
 theorem IsCompact.biUnion_segment {K : Set E} (hK : IsCompact K) (x₀ : E) :
-    IsCompact (⋃ x ∈ K, segment 𝕜 x₀ x) := by
-  have heq : (⋃ x ∈ K, segment 𝕜 x₀ x) =
-      (fun p : E × 𝕜 ↦ x₀ + p.2 • (p.1 + -x₀)) '' (K ×ˢ Icc (0 : 𝕜) 1) := by
-    ext z
-    simp only [mem_iUnion, exists_prop, segment_eq_image', sub_eq_add_neg, mem_image, Prod.exists,
-      mem_prod]
-    exact ⟨fun ⟨x, hx, t, ht, hxt⟩ ↦ ⟨x, t, ⟨hx, ht⟩, hxt⟩,
-      fun ⟨x, t, ⟨hx, ht⟩, hxt⟩ ↦ ⟨x, hx, t, ht, hxt⟩⟩
-  rw [heq]
-  exact (hK.prod isCompact_Icc).image (by fun_prop)
+    IsCompact (⋃ x ∈ K, segment 𝕜 x₀ x) :=
+  hK.biUnion_segment_of_continuousOn continuousOn_const continuousOn_id
 
 /-- If a closed set `C` is disjoint from every segment `[x₀, x]` for `x ∈ s`, then `C` is disjoint
 from `[x₀, y]` for all `y` in a neighbourhood of `s`, with no compactness assumption on `s` or

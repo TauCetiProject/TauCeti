@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Naturality of time-dependent flows under related maps
@@ -64,14 +65,9 @@ private theorem hasMFDerivAt_apply_timeDependentFlowOf (hf : MDifferentiable I I
     (hu : ((s, u), x) ∈ timeDependentFlowDomain X) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun u ↦ f (timeDependentFlowOf X s u x)) u
       ((1 : ℝ →L[ℝ] ℝ).smulRight (Y u (f (timeDependentFlowOf X s u x)))) := by
-  have hder : (mfderiv I I' f (timeDependentFlowOf X s u x)).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (timeDependentFlowOf X s u x))) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (Y u (f (timeDependentFlowOf X s u x))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hXY]
-  rw [← hder]
-  exact (hf _).hasMFDerivAt.comp u (hasMFDerivAt_timeDependentFlowOf hX hu)
+  refine ((hf _).hasMFDerivAt.comp u (hasMFDerivAt_timeDependentFlowOf hX hu)).congr_mfderiv ?_
+  simpa only [hXY] using! (mfderiv I I' f (timeDependentFlowOf X s u x)).comp_smulRight
+    (1 : ℝ →L[ℝ] ℝ) (X u (timeDependentFlowOf X s u x))
 
 omit [T2Space M'] [IsManifold I' 1 M'] in
 /-- **Related maps preserve the domain of time-dependent flows.** Let `f` be a differentiable map

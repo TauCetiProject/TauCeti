@@ -13,13 +13,16 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 /-!
 # Orbit averages of probability measures
 
-Averaging the pushforwards of an arbitrary probability measure over a finite orbit segment
-gives another probability measure. Weak cluster points of long such averages are invariant,
-even when the initial probability law varies with the horizon.
+For a measurable map, averaging the pushforwards of an arbitrary probability measure over a nonempty
+finite orbit segment gives another probability measure. For a continuous map of a space with
+`HasOuterApproxClosed`, such as a metrizable one, weak cluster points of long such averages are
+invariant, even when the initial probability law varies with the horizon.
 
-The mass of a set under an orbit average is bounded above by a common bound for the masses of its
-preimages (`TauCeti.measureReal_measureOrbitAverage_le_add_div`), and below by a common bound for
-their sums over short windows of times
+The mass of a measurable set under the orbit average of length `N > 0` for a measurable map is at
+most `D + n / N` for a probability measure, when its preimages have mass at most `D`, with `D ≥ 0`,
+at all times `j ≤ N - n` (`TauCeti.measureReal_measureOrbitAverage_le_add_div`). It is at least
+`(1 - q / N) E / (τ + 1)` for a finite measure, when the masses of the preimages sum to at least `E`
+over each of `N - q` consecutive windows of `τ + 1` times below `N`
 (`TauCeti.sub_mul_le_mul_measureReal_measureOrbitAverage`).
 -/
 
@@ -70,8 +73,9 @@ theorem measureReal_measureOrbitAverage (T : X → X) (μ : Measure X) [IsFinite
     ENNReal.toReal_natCast, ENNReal.toReal_sum fun j _ ↦ measure_ne_top _ _]
   simp only [measureReal_def]
 
-/-- If the preimages of `s` under `T^[j]` have mass at most `D` at every time `j` with
-`j + n ≤ N`, then `s` has mass at most `D + n / N` under the orbit average of length `N`. -/
+/-- Let `T` and `s` be measurable and `μ` a probability measure, and let `D ≥ 0`. If the preimages
+of `s` under `T^[j]` have mass at most `D` at every time `j` with `j + n ≤ N`, then `s` has mass at
+most `D + n / N` under the orbit average of length `N`. -/
 theorem measureReal_measureOrbitAverage_le_add_div {T : X → X} (hT : Measurable T) (μ : Measure X)
     [IsProbabilityMeasure μ] {s : Set X} (hs : MeasurableSet s) {D : ℝ} (hD : 0 ≤ D) {n N : ℕ}
     (h : ∀ j, j + n ≤ N → μ.real (T^[j] ⁻¹' s) ≤ D) :
@@ -98,8 +102,9 @@ theorem measureReal_measureOrbitAverage_le_add_div {T : X → X} (hT : Measurabl
   push_cast
   linarith [mul_nonneg n.cast_nonneg hD]
 
-/-- If the preimages of `s` under `T^[a], …, T^[a + τ]` have total mass at least `E` for each of the
-`N - q` times `a = l, …, l + N - q - 1`, where `l + τ ≤ q`, then the mass of `s` under the orbit
+/-- Let `T` and `s` be measurable and `μ` finite. If the preimages of `s` under
+`T^[a], …, T^[a + τ]` have total mass at least `E` for each of the `N - q` times
+`a = l, …, l + N - q - 1`, where `l + τ ≤ q ≤ N` and `N > 0`, then the mass of `s` under the orbit
 average of length `N` is at least `(1 - q / N) E / (τ + 1)`. -/
 theorem sub_mul_le_mul_measureReal_measureOrbitAverage {T : X → X} (hT : Measurable T)
     (μ : Measure X) [IsFiniteMeasure μ] {s : Set X} (hs : MeasurableSet s) {E : ℝ} {τ l q N : ℕ}
@@ -136,7 +141,8 @@ theorem sub_mul_le_mul_measureReal_measureOrbitAverage {T : X → X} (hT : Measu
     _ = _ := by
         simp only [t, Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
 
-/-- For a nonzero horizon, the orbit average of a probability measure is a probability. -/
+/-- For a measurable map and a nonzero horizon, the orbit average of a probability measure is a
+probability measure. -/
 theorem isProbabilityMeasure_measureOrbitAverage {T : X → X} (hT : Measurable T)
     (μ : Measure X) [IsProbabilityMeasure μ] {n : ℕ} (hn : n ≠ 0) :
     IsProbabilityMeasure (measureOrbitAverage T μ n) := by
@@ -152,8 +158,8 @@ section Topological
 variable [TopologicalSpace X] [BorelSpace X]
   {T : X → X}
 
-/-- The integral of a bounded continuous function against an orbit average is the average
-of its integrals along the orbit. -/
+/-- For a measurable map, the integral of a bounded continuous function against an orbit average is
+the average of its integrals along the orbit. -/
 theorem integral_measureOrbitAverage_bounded (hT : Measurable T) (μ : ProbabilityMeasure X)
     (g : X →ᵇ ℝ) (n : ℕ) :
     ∫ x, g x ∂(measureOrbitAverage T μ n) =
@@ -168,8 +174,8 @@ theorem integral_measureOrbitAverage_bounded (hT : Measurable T) (μ : Probabili
       (Measure.isProbabilityMeasure_map_iff (hT.iterate j).aemeasurable).2 inferInstance
     exact BoundedContinuousFunction.integrable _ g
 
-/-- Applying the time-one map to an orbit average changes a bounded continuous integral
-by at most the two endpoint contributions divided by the horizon. -/
+/-- For a continuous map, applying the time-one map to an orbit average changes a bounded continuous
+integral by at most the two endpoint contributions divided by the horizon. -/
 theorem norm_integral_comp_sub_integral_measureOrbitAverage_le
     (hT : Continuous T) (μ : ProbabilityMeasure X) (g : X →ᵇ ℝ) (n : ℕ) :
     ‖(∫ x, g (T x) ∂(measureOrbitAverage T μ n)) -
@@ -197,7 +203,8 @@ theorem norm_integral_comp_sub_integral_measureOrbitAverage_le
   exact mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (by linarith [hF n, hF 0]))
     (by positivity)
 
-/-- A weak cluster point of long orbit averages is invariant, even if the input laws vary. -/
+/-- For a continuous map of a space with `HasOuterApproxClosed`, such as a metrizable one, a weak
+cluster point of long orbit averages is invariant, even if the input laws vary. -/
 theorem mem_invariantProbabilities_of_mapClusterPt_measureOrbitAverage [HasOuterApproxClosed X]
     (hT : Continuous T) {F : Filter ℕ} (hF : F ≤ atTop) {μ : ℕ → ProbabilityMeasure X}
     {ν : ProbabilityMeasure X}
@@ -222,15 +229,17 @@ section Compact
 
 variable [TopologicalSpace X] [CompactSpace X] [BorelSpace X] {T : X → X}
 
-/-- Integration against an orbit average is the ordinary average of integrals along its orbit. -/
+/-- On a compact space, integration of a continuous function against an orbit average of a
+measurable map is the ordinary average of integrals along its orbit. -/
 theorem integral_measureOrbitAverage (hT : Measurable T) (μ : ProbabilityMeasure X)
     (g : C(X, ℝ)) (n : ℕ) :
     ∫ x, g x ∂(measureOrbitAverage T μ n) =
       (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, ∫ x, g (T^[j] x) ∂(μ : Measure X) :=
   integral_measureOrbitAverage_bounded hT μ (BoundedContinuousFunction.mkOfCompact g) n
 
-/-- The integral of the length-`n` Birkhoff sum equals `n` times the mean of the potential
-under the length-`n` orbit average. -/
+/-- On a compact space, for a continuous map `T`, a continuous potential `φ` and `n > 0`, the
+integral of the length-`n` Birkhoff sum against a probability measure equals `n` times the mean of
+`φ` under the length-`n` orbit average of that measure. -/
 theorem integral_birkhoffSum_eq_mul_integral_orbitAverage {φ : X → ℝ} (hT : Continuous T)
     (hφ : Continuous φ) (σ : ProbabilityMeasure X) {n : ℕ} (hn : 0 < n) :
     (∫ x, birkhoffSum T φ n x ∂(σ : Measure X)) =

@@ -123,6 +123,11 @@ theorem monotone_runningSup : Monotone x.runningSup :=
   le_antisymm ((x.runningSup_le_iff).2 fun s hs ↦ by rw [nonpos_iff_eq_zero.1 hs])
     (x.self_le_runningSup 0)
 
+/-- The running supremum at `t` depends only on the path on `[0, t]`. -/
+theorem runningSup_congr {x y : Cadlag ℝ} (h : ∀ s ≤ t, x s = y s) :
+    x.runningSup t = y.runningSup t := by
+  rw [runningSup_apply, runningSup_apply, image_congr fun s (hs : s ∈ Iic t) ↦ h s hs]
+
 /-- The running supremum of a constant path is the same constant path. -/
 @[simp] theorem runningSup_const (a : ℝ) : (const a).runningSup = const a := by
   ext t
