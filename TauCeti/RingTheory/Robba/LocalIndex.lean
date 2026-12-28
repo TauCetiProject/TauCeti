@@ -178,7 +178,7 @@ theorem logIndex_zero_mk_left (a : R) (G : LaurentOn R I × R) :
   simp [logIndex_apply, mul_comm]
 
 /-- **The local index is alternating**: `B(F, F) = 0` for every `F`, over every complete
-ultrametric coefficient ring. -/
+ultrametric commutative coefficient ring (no 2-torsion hypothesis). -/
 @[simp]
 theorem logIndex_self (F : LaurentOn R I × R) : logIndex R I F F = 0 := by
   rw [logIndex_apply, residue_mul_derivative_self]

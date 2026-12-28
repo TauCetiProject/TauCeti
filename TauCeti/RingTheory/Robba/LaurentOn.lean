@@ -46,10 +46,12 @@ derivative.
 * `TauCeti.LaurentOn.restrict_derivative`, `TauCeti.LaurentOn.map_derivative`,
   `TauCeti.LaurentOn.derivative_rescale`: compatibility of `d / dt` with these operations.
 * `TauCeti.LaurentOn.derivative_ne_monomial_neg_one`: `c dt / t` is not exact for `c ≠ 0`.
-* `TauCeti.LaurentOn.residue_mul_derivative_self`: `Res(f df) = 0`, over every coefficient ring.
-* `TauCeti.LaurentOn.derivative_invert`, `TauCeti.LaurentOn.residue_monomial_neg_two_mul_invert`,
-  `TauCeti.LaurentOn.residue_invert_mul_derivative_invert`: the chain rule for `t ↦ t⁻¹`, and the
-  sign change of residues under it.
+* `TauCeti.LaurentOn.residue_mul_derivative_self`: `Res(f df) = 0`, over every commutative
+  coefficient ring.
+* `TauCeti.LaurentOn.derivative_invert`, `TauCeti.LaurentOn.residue_invert`,
+  `TauCeti.LaurentOn.residue_monomial_neg_two_mul_invert`,
+  `TauCeti.LaurentOn.residue_invert_mul_derivative_invert`: the chain rule for `t ↦ t⁻¹`, the
+  residue of a substituted series, and the sign change of residues under it.
 * `TauCeti.LaurentOn.exists_derivative_eq_iff`: a series on an open set of radii is a derivative
   exactly when its residue vanishes.
 * `TauCeti.LaurentOn.exists_eq_residue_smul_add_derivative`: every series on an open set of radii
@@ -307,8 +309,8 @@ theorem residue_restrict (h : J ⊆ I) (f : LaurentOn R I) :
   (rfl)
 
 /-- **The residue of `f df` vanishes**: `Res(f f' dt) = 0`, over every complete ultrametric
-coefficient ring. In the setting of `TauCeti.LaurentOn.exists_derivative_eq_iff` this makes `f df`
-exact. -/
+commutative coefficient ring, without a 2-torsion hypothesis. In the setting of
+`TauCeti.LaurentOn.exists_derivative_eq_iff` this makes `f df` exact. -/
 @[simp]
 theorem residue_mul_derivative_self (f : LaurentOn R I) :
     residue R I (f * derivative R I f) = 0 := by
@@ -404,6 +406,11 @@ theorem derivative_invert (f : LaurentOn R I) :
   IsConvolutionRing.ext fun n ↦ by
     simp only [coe_derivative, laurentDerivative_apply, coe_invert_apply, coe_monomial_mul_apply]
     rw [show -(n - -2) + 1 = -(n + 1) by ring, neg_one_mul, ← neg_smul, neg_neg]
+
+/-- The coefficient of `t⁻¹` in `f(t⁻¹)` is the coefficient of `t` in `f`. -/
+@[simp]
+theorem residue_invert (f : LaurentOn R I) : residue R J (invert h f) = (f : ℤ → R) 1 :=
+  (rfl)
 
 /-- **The residue under `t ↦ t⁻¹`**: the coefficient of `t⁻¹` in `c t⁻² w(t⁻¹)` is `c` times the
 residue of `w`. With `c = -1` this says that the differential `w(t⁻¹) d(t⁻¹)` obtained from
