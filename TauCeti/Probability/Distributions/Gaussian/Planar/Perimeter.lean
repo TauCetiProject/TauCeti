@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.OddSymmetric
-import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
@@ -28,12 +27,16 @@ integral of `φ(x) φ(f x) √(1 + f'(x)²)`, where `φ` is the standard normal 
 profile this graph integral is the Gaussian arc length of the graph. The bound is an
 inequality of extended nonnegative numbers, and the graph integral may be infinite.
 
+For a hypograph in a strip of half-width `w`, the vertical sides at `w` and `-w` contribute
+`φ(w) (γ(S₁) + γ(S₂))` in addition, where `γ` is the standard normal law and `S₁`, `S₂` are sets
+of heights in the closure on the right and left side. This contribution comes from points whose
+first coordinate lies outside the strip.
+
 Suppose moreover that the difference quotients of the Gaussian mass of the closed
-neighborhoods have a finite limit. Then the graph density is integrable, and the two
-vertical sides at `±w` give an additional contribution from points whose first coordinate
-lies outside the strip. Under this hypothesis the graph integral of an even profile is
-twice the real number `boundaryIntegral w f 0`. Evenness alone does not give this: when the
-density is not integrable, the graph integral is infinite but `boundaryIntegral w f 0 = 0`.
+neighborhoods have a finite limit. Then the graph density is integrable, and the graph integral
+of an even profile is twice the real number `boundaryIntegral w f 0`. Evenness alone does not
+give this: when the density is not integrable, the graph integral is infinite but
+`boundaryIntegral w f 0 = 0`.
 
 At each differentiability point, translate a nearby vertical section by a vector of length
 `h` in the outward normal direction. The resulting section gains height
@@ -82,7 +85,8 @@ private theorem le_liminf_section (hD : IsOpen D)
   have hz : !₂[x + h * a, y - h * b] ∈ A := (hf _ hxh _).2 (sub_le_iff_le_add.mpr hy.2)
   have hu : ‖!₂[h * a, -(h * b)]‖ ≤ h := by
     rw [← sq_le_sq₀ (norm_nonneg _) hh.le, EuclideanSpace.norm_sq_fin_two]
-    exact le_of_eq (by simp; linear_combination h ^ 2 * hab)
+    have hn : (h * a) ^ 2 + (-(h * b)) ^ 2 = h ^ 2 := by linear_combination h ^ 2 * hab
+    exact hn.le
   convert sub_mem_cthickening hz (mem_closedBall_zero_iff.2 hu) using 1
   ext i
   fin_cases i <;> simp
@@ -90,7 +94,7 @@ private theorem le_liminf_section (hD : IsOpen D)
 /-- The lower Gaussian Minkowski content above an open horizontal domain dominates the
 Gaussian graph integral there. Only the vertical sections inside the domain are prescribed.
 At points of nondifferentiability the integrand counts the horizontal projection. -/
-theorem _root_.MeasurableSet.lintegral_le_liminf_stdGaussian_cthickening_sdiff
+theorem _root_.MeasurableSet.setLIntegral_le_liminf_stdGaussian_cthickening_sdiff
     (hA : MeasurableSet A) (hD : IsOpen D) (hf : ∀ x ∈ D, ∀ y, !₂[x, y] ∈ A ↔ y ≤ f x) :
     (∫⁻ x in D, ENNReal.ofReal (gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 (f x) *
         √(1 + deriv f x ^ 2))) ≤
@@ -121,98 +125,117 @@ theorem _root_.MeasurableSet.lintegral_le_liminf_stdGaussian_cthickening_sdiff
   gcongr
   exact le_liminf_section hD hf hx
 
-variable {w d : ℝ} {S : Set ℝ}
+variable {w d : ℝ} {S S₁ S₂ : Set ℝ}
 
-private theorem side_subset (hw : 0 ≤ w) (hstrip : ∀ z ∈ A, |z 0| ≤ w)
-    (hside : ∀ y ∈ S, ∀ t : ℝ, |t| = w → !₂[t, y] ∈ closure A) {h : ℝ} :
-    ((|·|) ⁻¹' Ioc w (w + h)) ×ˢ S ⊆ (fun p : ℝ × ℝ ↦ !₂[p.1, p.2]) ⁻¹'
-      ((cthickening h A \ A) \ {z | z 0 ∈ Ioo (-w) w}) := by
-  rintro ⟨x, y⟩ ⟨hx₁, hy⟩
-  obtain ⟨hx, hx'⟩ : w < |x| ∧ |x| ≤ w + h := hx₁
-  have ht : ∃ t : ℝ, |t| = w ∧ |x - t| ≤ h := by
-    rcases le_total 0 x with hx₀ | hx₀
-    · rw [abs_of_nonneg hx₀] at hx hx'
-      exact ⟨w, abs_of_nonneg hw, abs_le.mpr ⟨by linarith, by linarith⟩⟩
-    · rw [abs_of_nonpos hx₀] at hx hx'
-      exact ⟨-w, by rw [abs_neg, abs_of_nonneg hw], abs_le.mpr ⟨by linarith, by linarith⟩⟩
-  obtain ⟨t, ht, hxt⟩ := ht
-  refine ⟨⟨?_, fun hz ↦ hx.not_ge (hstrip _ hz)⟩, fun hz ↦ hx.not_ge (abs_lt.mpr hz).le⟩
-  rw [← cthickening_closure]
-  refine mem_cthickening_of_dist_le !₂[x, y] _ _ _ (hside y hy t ht) ?_
-  rw [← sq_le_sq₀ dist_nonneg ((abs_nonneg _).trans hxt), dist_eq_norm,
-    EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
-  simpa using pow_le_pow_left₀ (abs_nonneg _) hxt 2
-
-private theorem interior_mass_le (hA : MeasurableSet A) (hw : 0 ≤ w)
-    (hstrip : ∀ z ∈ A, |z 0| ≤ w)
-    (hside : ∀ y ∈ S, ∀ t : ℝ, |t| = w → !₂[t, y] ∈ closure A) {h : ℝ} (hh : 0 < h) :
-    (stdGaussian _).real ((cthickening h A \ A) ∩ {z | z 0 ∈ Ioo (-w) w}) / h ≤
-      ((stdGaussian _).real (cthickening h A) - (stdGaussian _).real A) / h -
-        2 * ((cdf (gaussianReal 0 1) (w + h) - cdf (gaussianReal 0 1) w) / h) *
-          (gaussianReal 0 1).real S := by
-  let B := cthickening h A \ A
-  let U := {z : EuclideanSpace ℝ (Fin 2) | z 0 ∈ Ioo (-w) w}
-  have hU : MeasurableSet U := measurableSet_Ioo.preimage (by fun_prop)
+/-- If the closure of `A` contains the heights `S` over `t`, and `I` lies within distance `h` of
+`t`, then every set `T` containing the part of the closed `h`-neighborhood over `I` has Gaussian
+mass at least that of `I ×ˢ S`. -/
+private theorem side_mass_le {t h : ℝ} {I : Set ℝ} {T : Set (EuclideanSpace ℝ (Fin 2))}
+    (hside : ∀ y ∈ S, !₂[t, y] ∈ closure A) (hI : ∀ x ∈ I, |x - t| ≤ h)
+    (hT : ∀ z ∈ cthickening h A, z 0 ∈ I → z ∈ T) :
+    gaussianReal 0 1 I * gaussianReal 0 1 S ≤ stdGaussian _ T := by
   have hp := measurePreserving_toLp_prod_gaussianReal
-  have hB : MeasurableSet (B \ U) := (isClosed_cthickening.measurableSet.diff hA).diff hU
-  have hs := measureReal_mono (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
-    (side_subset (h := h) hw hstrip hside)
-  have habs : Measurable (fun x : ℝ ↦ |x|) := by fun_prop
-  rw [hp.measureReal_preimage hB.nullMeasurableSet, measureReal_prod_prod,
-    ← map_measureReal_apply habs measurableSet_Ioc,
-    Measure.measureReal_Ioc_eq_cdf_sub _ (by linarith : w ≤ w + h),
-    Measure.cdf_map_abs_of_isNegInvariant _ (by linarith : 0 ≤ w + h),
-    Measure.cdf_map_abs_of_isNegInvariant _ hw] at hs
-  have hadd := measureReal_inter_add_sdiff (μ := stdGaussian _) (s := B) hU
-  simp only [U, B] at hs hadd
-  rw [measureReal_sdiff (self_subset_cthickening A) hA] at hadd
-  field_simp
-  linarith
+  rw [← Measure.prod_prod, ← hp.map_eq]
+  refine (measure_mono ?_).trans (Measure.le_map_apply hp.aemeasurable T)
+  rintro ⟨x, y⟩ ⟨hx, hy⟩
+  refine hT !₂[x, y] ?_ (by simpa using hx)
+  rw [← cthickening_closure]
+  refine mem_cthickening_of_dist_le !₂[x, y] _ _ _ (hside y hy) ?_
+  rw [← sq_le_sq₀ dist_nonneg ((abs_nonneg _).trans (hI x hx)), dist_eq_norm,
+    EuclideanSpace.norm_sq_fin_two]
+  simpa using pow_le_pow_left₀ (abs_nonneg _) (hI x hx) 2
 
-private theorem lintegral_le_of_tendsto (hA : MeasurableSet A) (hw : 0 ≤ w)
-    (hstrip : ∀ z ∈ A, |z 0| ≤ w)
-    (hf : ∀ x ∈ Ioo (-w) w, ∀ y, !₂[x, y] ∈ A ↔ y ≤ f x)
-    (hside : ∀ y ∈ S, ∀ t : ℝ, |t| = w → !₂[t, y] ∈ closure A)
-    (hd : Tendsto (fun h : ℝ ↦
-      ((stdGaussian _).real (cthickening h A) - (stdGaussian _).real A) / h)
-      (𝓝[>] 0) (𝓝 d)) :
-    (∫⁻ x in Ioo (-w) w, ENNReal.ofReal (gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 (f x) *
-      √(1 + deriv f x ^ 2))) ≤
-      ENNReal.ofReal (d - 2 * gaussianPDFReal 0 1 w * (gaussianReal 0 1).real S) ∧
-    0 ≤ d - 2 * gaussianPDFReal 0 1 w * (gaussianReal 0 1).real S := by
-  have ht : Tendsto (fun h ↦ (cdf (gaussianReal 0 1) (w + h) - cdf (gaussianReal 0 1) w) / h)
-      (𝓝[>] 0) (𝓝 (gaussianPDFReal 0 1 w)) := by
-    simpa only [smul_eq_mul, div_eq_inv_mul] using
-      (hasDerivAt_cdf_gaussianReal 0 one_ne_zero w).tendsto_slope_zero_right
-  have hl := hd.sub ((ht.const_mul 2).mul_const ((gaussianReal 0 1).real S))
-  constructor
-  · refine (hA.lintegral_le_liminf_stdGaussian_cthickening_sdiff isOpen_Ioo hf).trans
-      (le_trans (liminf_le_liminf ?_) (ENNReal.tendsto_ofReal hl).liminf_eq.le)
-    filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
-    have hi := ENNReal.ofReal_le_ofReal (interior_mass_le hA hw hstrip hside hh)
-    rw [ENNReal.ofReal_div_of_pos hh, ofReal_measureReal] at hi
-    exact hi
-  · refine ge_of_tendsto hl ?_
-    filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
-    exact (div_nonneg measureReal_nonneg hh.le).trans (interior_mass_le hA hw hstrip hside hh)
+private theorem interior_add_side_mass_le (hw : 0 ≤ w) (hstrip : ∀ z ∈ A, |z 0| ≤ w)
+    (hright : ∀ y ∈ S₁, !₂[w, y] ∈ closure A) (hleft : ∀ y ∈ S₂, !₂[-w, y] ∈ closure A)
+    (h : ℝ) :
+    stdGaussian _ ((cthickening h A \ A) ∩ {z | z 0 ∈ Ioo (-w) w}) +
+        gaussianReal 0 1 (Ioc w (w + h)) * (gaussianReal 0 1 S₁ + gaussianReal 0 1 S₂) ≤
+      stdGaussian _ (cthickening h A \ A) := by
+  have hU : MeasurableSet {z : EuclideanSpace ℝ (Fin 2) | z 0 ∈ Ioo (-w) w} :=
+    measurableSet_Ioo.preimage (by fun_prop)
+  have hV : MeasurableSet {z : EuclideanSpace ℝ (Fin 2) | z 0 ∈ Ioi w} :=
+    measurableSet_Ioi.preimage (by fun_prop)
+  rw [← measure_inter_add_sdiff (cthickening h A \ A) hU,
+    ← measure_inter_add_sdiff ((cthickening h A \ A) \ _) hV, mul_add]
+  gcongr
+  · refine side_mass_le hright (fun x hx ↦ abs_le.2 ⟨?_, ?_⟩) fun z hz hzI ↦
+      ⟨⟨⟨hz, fun hzA ↦ ?_⟩, fun hzU ↦ ?_⟩, hzI.1⟩
+    · linarith [hx.1, hx.2]
+    · linarith [hx.2]
+    · exact (hzI.1.trans_le (le_abs_self _)).not_ge (hstrip z hzA)
+    · exact hzU.2.not_gt hzI.1
+  · rw [← Measure.measure_preimage_neg (gaussianReal 0 1) (Ioc w (w + h))]
+    refine side_mass_le hleft (fun x hx ↦ abs_le.2 ⟨?_, ?_⟩) fun z hz hzI ↦
+      ⟨⟨⟨hz, fun hzA ↦ ?_⟩, fun hzU ↦ ?_⟩, fun hzV ↦ ?_⟩
+    · linarith [hx.2]
+    · linarith [hx.1, hx.2]
+    · exact (hzI.1.trans_le (neg_le_abs _)).not_ge (hstrip z hzA)
+    · linarith [hzU.1, hzI.1]
+    · linarith [mem_Ioi.1 hzV, hzI.1]
 
-/-- For a hypograph in a strip of half-width `w`, the Gaussian graph integral over the
-open strip plus the two vertical contributions is at most the outer Gaussian content
-`d`. The two sides can contain an arbitrary common set of heights `S` in the closure.
-Taking `S = ∅` covers profiles tending to minus infinity at both ends. Finiteness of
-the content implies integrability of the graph density, even at unbounded slopes. -/
-theorem _root_.MeasurableSet.integrableOn_and_integral_add_le_of_tendsto_stdGaussian_cthickening
+/-- For a hypograph in a strip of half-width `w`, the Gaussian graph integral over the open
+strip plus the contributions of the two vertical sides is at most the lower outer Gaussian
+Minkowski content. The closure may contain different sets of heights, `S₁` on the right side
+and `S₂` on the left side. Neither set has to be measurable. Taking both empty covers profiles
+tending to minus infinity at both ends. -/
+theorem _root_.MeasurableSet.setLIntegral_add_le_liminf_stdGaussian_cthickening_sdiff
     (hA : MeasurableSet A) (hw : 0 ≤ w) (hstrip : ∀ z ∈ A, |z 0| ≤ w)
     (hf : ∀ x ∈ Ioo (-w) w, ∀ y, !₂[x, y] ∈ A ↔ y ≤ f x)
-    (hside : ∀ y ∈ S, ∀ t : ℝ, |t| = w → !₂[t, y] ∈ closure A)
+    (hright : ∀ y ∈ S₁, !₂[w, y] ∈ closure A) (hleft : ∀ y ∈ S₂, !₂[-w, y] ∈ closure A) :
+    (∫⁻ x in Ioo (-w) w, ENNReal.ofReal (gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 (f x) *
+        √(1 + deriv f x ^ 2))) +
+      ENNReal.ofReal (gaussianPDFReal 0 1 w) * (gaussianReal 0 1 S₁ + gaussianReal 0 1 S₂) ≤
+      liminf (fun h : ℝ ↦ stdGaussian _ (cthickening h A \ A) / ENNReal.ofReal h) (𝓝[>] 0) := by
+  have ht : Tendsto (fun h ↦ gaussianReal 0 1 (Ioc w (w + h)) / ENNReal.ofReal h) (𝓝[>] 0)
+      (𝓝 (ENNReal.ofReal (gaussianPDFReal 0 1 w))) := by
+    refine (ENNReal.tendsto_ofReal
+      (hasDerivAt_cdf_gaussianReal 0 one_ne_zero w).tendsto_slope_zero_right).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
+    rw [smul_eq_mul, ← div_eq_inv_mul, ENNReal.ofReal_div_of_pos hh,
+      ← StieltjesFunction.measure_Ioc, measure_cdf]
+  have hs := ENNReal.Tendsto.mul_const (b := gaussianReal 0 1 S₁ + gaussianReal 0 1 S₂) ht
+    (.inr (by finiteness))
+  rw [← hs.liminf_eq]
+  refine (add_le_add_left (hA.setLIntegral_le_liminf_stdGaussian_cthickening_sdiff
+    isOpen_Ioo hf) _).trans ((ENNReal.le_liminf_add _ _).trans
+      (liminf_le_liminf (.of_forall fun h ↦ ?_)))
+  rw [Pi.add_apply, ← ENNReal.mul_div_right_comm, ENNReal.div_add_div_same]
+  exact ENNReal.div_le_div_right (interior_add_side_mass_le hw hstrip hright hleft h) _
+
+/-- Let the outer Gaussian content `d` of a hypograph in a strip of half-width `w` exist as a
+finite limit. Then the Gaussian graph density is integrable on the open strip, even at unbounded
+slopes, and its integral plus the contributions of the two vertical sides is at most `d`. The
+closure may contain different sets of heights, `S₁` on the right side and `S₂` on the left side.
+Taking both empty covers profiles tending to minus infinity at both ends. -/
+theorem _root_.MeasurableSet.integrableOn_and_setIntegral_add_le_of_tendsto_stdGaussian_cthickening
+    (hA : MeasurableSet A) (hw : 0 ≤ w) (hstrip : ∀ z ∈ A, |z 0| ≤ w)
+    (hf : ∀ x ∈ Ioo (-w) w, ∀ y, !₂[x, y] ∈ A ↔ y ≤ f x)
+    (hright : ∀ y ∈ S₁, !₂[w, y] ∈ closure A) (hleft : ∀ y ∈ S₂, !₂[-w, y] ∈ closure A)
     (hd : Tendsto (fun h : ℝ ↦
       ((stdGaussian _).real (cthickening h A) - (stdGaussian _).real A) / h)
       (𝓝[>] 0) (𝓝 d)) :
     IntegrableOn (fun x ↦ gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 (f x) *
       √(1 + deriv f x ^ 2)) (Ioo (-w) w) ∧
     (∫ x in Ioo (-w) w, gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 (f x) *
-      √(1 + deriv f x ^ 2)) + 2 * gaussianPDFReal 0 1 w * (gaussianReal 0 1).real S ≤ d := by
-  obtain ⟨hl, hpos⟩ := lintegral_le_of_tendsto hA hw hstrip hf hside hd
+      √(1 + deriv f x ^ 2)) + gaussianPDFReal 0 1 w *
+        ((gaussianReal 0 1).real S₁ + (gaussianReal 0 1).real S₂) ≤ d := by
+  have hd0 : 0 ≤ d := by
+    refine ge_of_tendsto hd ?_
+    filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
+    exact div_nonneg (sub_nonneg.2 (measureReal_mono (self_subset_cthickening A))) hh.le
+  have hlim : liminf (fun h : ℝ ↦ stdGaussian _ (cthickening h A \ A) / ENNReal.ofReal h)
+      (𝓝[>] 0) = ENNReal.ofReal d := by
+    refine ((ENNReal.tendsto_ofReal hd).congr' ?_).liminf_eq
+    filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
+    rw [ENNReal.ofReal_div_of_pos hh, ← measureReal_sdiff (self_subset_cthickening A) hA,
+      ofReal_measureReal]
+  have hl := hA.setLIntegral_add_le_liminf_stdGaussian_cthickening_sdiff hw hstrip hf hright hleft
+  have hφ := gaussianPDFReal_nonneg 0 1 w
+  rw [hlim, ← ofReal_measureReal (s := S₁), ← ofReal_measureReal (s := S₂),
+    ← ENNReal.ofReal_add measureReal_nonneg measureReal_nonneg, ← ENNReal.ofReal_mul hφ] at hl
+  have hpos := sub_nonneg.2 ((ENNReal.ofReal_le_ofReal_iff hd0).1 (le_add_self.trans hl))
+  replace hl := ENNReal.le_sub_of_add_le_right ENNReal.ofReal_ne_top hl
+  rw [← ENNReal.ofReal_sub _ (by positivity)] at hl
   have hm : AEMeasurable f (volume.restrict (Ioo (-w) w)) := by
     refine aemeasurable_restrict_of_measurable_subtype measurableSet_Ioo (measurable_of_Ici ?_)
     intro y
@@ -234,9 +257,11 @@ theorem _root_.MeasurableSet.integrableOn_and_integral_add_le_of_tendsto_stdGaus
   exact integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le hg.aestronglyMeasurable hn
     Subset.rfl hpos hl
 
-/-- For an even profile the graph contribution is twice the half-boundary integral
-used in the strip comparison. A vertical side with heights `S` contributes
-`φ(w) γ(S)` on each end. No differentiability or endpoint limits are assumed. -/
+/-- For an even profile, twice `boundaryIntegral w f 0` plus `2 φ(w) γ(S)` for the two vertical
+sides is at most the outer Gaussian content `d`, the right derivative at zero of the mass of the
+closed neighborhoods. Here `φ` is the standard normal density, `γ` is the standard normal law and
+the closure contains the heights `S` on both sides. No differentiability or endpoint limits of the
+profile are assumed. -/
 theorem _root_.MeasurableSet.two_mul_boundaryIntegral_add_le_of_tendsto_stdGaussian_cthickening
     (hA : MeasurableSet A) (hw : 0 ≤ w) (hstrip : ∀ z ∈ A, |z 0| ≤ w)
     (hf : ∀ x ∈ Ioo (-w) w, ∀ y, !₂[x, y] ∈ A ↔ y ≤ f x)
@@ -246,10 +271,12 @@ theorem _root_.MeasurableSet.two_mul_boundaryIntegral_add_le_of_tendsto_stdGauss
       ((stdGaussian _).real (cthickening h A) - (stdGaussian _).real A) / h)
       (𝓝[>] 0) (𝓝 d)) :
     2 * boundaryIntegral w f 0 + 2 * gaussianPDFReal 0 1 w * (gaussianReal 0 1).real S ≤ d := by
-  obtain ⟨-, hle⟩ := hA.integrableOn_and_integral_add_le_of_tendsto_stdGaussian_cthickening
-    hw hstrip hf hside hd
-  rw [boundaryIntegral_def]
-  rwa [setIntegral_Ioo_eq_two_smul_of_even hw, smul_eq_mul] at hle
+  obtain ⟨-, hle⟩ := hA.integrableOn_and_setIntegral_add_le_of_tendsto_stdGaussian_cthickening
+    hw hstrip hf (fun y hy ↦ hside y hy w (abs_of_nonneg hw))
+    (fun y hy ↦ hside y hy (-w) (by rw [abs_neg, abs_of_nonneg hw])) hd
+  rw [setIntegral_Ioo_eq_two_smul_of_even hw, smul_eq_mul] at hle
+  · rw [boundaryIntegral_def]
+    linarith
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
   rw [gaussianPDFReal_zero_neg, heven x hx,
     deriv_neg_eq_neg_of_eventually_even ((isOpen_Ioo.eventually_mem hx).mono heven), neg_sq]

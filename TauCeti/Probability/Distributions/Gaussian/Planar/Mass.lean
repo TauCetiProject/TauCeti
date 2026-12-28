@@ -48,11 +48,11 @@ theorem _root_.MeasurableSet.stdGaussian_fin_two_eq_lintegral
     stdGaussian _ A = ∫⁻ x, gaussianPDF 0 1 x *
       gaussianReal 0 1 {y | !₂[x, y] ∈ A} := by
   have hp := measurePreserving_toLp_prod_gaussianReal
-  rw [← hp.measure_preimage hA.nullMeasurableSet, Measure.prod_apply (hp.measurable hA)]
-  nth_rw 1 [gaussianReal_of_var_ne_zero 0 one_ne_zero]
-  rw [lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _)
-    (measurable_measure_prodMk_left (hp.measurable hA))]
-  rfl
+  have hs := lintegral_withDensity_eq_lintegral_mul volume (measurable_gaussianPDF 0 1)
+    (measurable_measure_prodMk_left (ν := gaussianReal 0 1) (hp.measurable hA))
+  rw [← gaussianReal_of_var_ne_zero 0 one_ne_zero] at hs
+  rw [← hp.measure_preimage hA.nullMeasurableSet, Measure.prod_apply (hp.measurable hA), hs]
+  simp only [Pi.mul_apply, Set.preimage, mem_ofPred_eq]
 
 /-- The mass of a hypograph over any measurable horizontal domain, for a Gaussian horizontal
 law with nonzero variance and any vertical probability law. The profile only needs to be
