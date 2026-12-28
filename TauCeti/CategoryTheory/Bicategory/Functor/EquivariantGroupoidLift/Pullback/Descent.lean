@@ -342,6 +342,7 @@ theorem exists_isLinear_iff_of_equivalence :
       ∃ (M : EquivariantGroupoidLift Λ fun l ↦ actions (e.inverse.obj l))
         (φ : ∀ p, actions (e.inverse.obj (e.functor.obj p)) ⟶ actions p),
         M.IsLinear R ∧ ∀ p, ((φ p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence ∧
+          -- The explicit fiber types keep instance search on the prescribed scalar structures.
           Functor.Linear R (show fiber actions (e.inverse.obj (e.functor.obj p)) ⥤ fiber actions p
             from ((φ p).app ⟨SingleObj.star H⟩).toFunctor) := by
   constructor

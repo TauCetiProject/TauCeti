@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Action
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.LeftLinear
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Descent
-import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.EquivariantTransport
 
 /-!
 # Linear equivariant lifts of a family of strict central character fibers
@@ -23,7 +22,8 @@ An arrow `p ⟶ q` does not relate the characters `χ p` and `χ q`, so such a s
 and this file does not construct any. For a given one it proves:
 
 * the transport functors are `R`-linear and equivariant, and those along isomorphisms are
-  equivalences (`MonoidHom.DiscreteCentralCharacterLift.transportEquivalence`);
+  equivalences (`MonoidHom.DiscreteCentralCharacterLift.transportEquivalence`), so that isomorphic
+  parameters have equivalent fibers (`MonoidHom.DiscreteCentralCharacterLift.exists_equivalence`);
 * the endomorphisms of `p`, and every monoid mapping to them, act on `C(χ p)` by functors commuting
   coherently with `H` (`MonoidHom.DiscreteCentralCharacterLift.actionOfHom`);
 * a lift along `Γ` exists exactly when one exists along an equivalent category `Λ` and its fibers
@@ -42,7 +42,8 @@ noncomputable section
 
 universe v u v₁ u₁ v₃ u₃
 
-open CategoryTheory Bicategory MonoidalCategory MonoidalLeftAction
+open CategoryTheory Bicategory MonoidalCategory MonoidalLeftAction Functor.LaxLeftLinear
+  Functor.OplaxLeftLinear
 open scoped Pseudofunctor.StrongTrans
 open TauCeti (EquivariantGroupoidLift discreteCentralCharacterModules)
 open scoped ModuleCat.Algebra
@@ -79,11 +80,7 @@ variable {a χ ha hχ} (L : a.DiscreteCentralCharacterLift.{v} χ ha hχ)
     (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory ⥤
       (discreteCentralCharacterModules.{v} (χ q)).FullSubcategory :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransport g
-
-/-- The transport functor is that of the underlying equivariant lift. -/
-lemma transport_eq_val_transport {p q : Γ} (g : p ⟶ q) : L.transport g = L.val.transport g :=
-  (rfl)
+  L.val.actionTransport g
 
 /-- The transport functors are `R`-linear. -/
 instance linear_transport {p q : Γ} (g : p ⟶ q) : (L.transport g).Linear R :=
@@ -95,24 +92,44 @@ instance leftLinearTransport {p q : Γ} (g : p ⟶ q) :
     letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ q) ha (hχ q)
     (L.transport g).LeftLinear (Discrete H) :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearLeftLinearTransport g
+  L.val.leftLinearActionTransport g
+
+/-- The oplax lineators of a transport functor are the isomorphisms of the underlying lift commuting
+transport with the twists. -/
+lemma δₗ_transport {p q : Γ} (g : p ⟶ q) (h : H)
+    (M : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ q) ha (hχ q)
+    δₗ (L.transport g) (Discrete.mk h) M = (L.val.transportCommIso g h).hom.app M :=
+  letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+  L.val.δₗ_actionTransport g h M
+
+/-- The lax lineators of a transport functor are the inverses of the isomorphisms of the underlying
+lift commuting transport with the twists. -/
+lemma μₗ_transport {p q : Γ} (g : p ⟶ q) (h : H)
+    (M : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ q) ha (hχ q)
+    μₗ (L.transport g) (Discrete.mk h) M = (L.val.transportCommIso g h).inv.app M :=
+  letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+  L.val.μₗ_actionTransport g h M
 
 /-- Transport along an identity is isomorphic to the identity functor. -/
 def transportId (p : Γ) : L.transport (𝟙 p) ≅ 𝟭 _ :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportId p
+  L.val.actionTransportId p
 
 /-- The identity isomorphism is that of the underlying equivariant lift. -/
 lemma transportId_eq_val_transportId (p : Γ) : L.transportId p = L.val.transportId p :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportId_eq_transportId p
+  L.val.actionTransportId_eq_transportId p
 
 /-- The isomorphism of transport along an identity with the identity functor is equivariant. -/
 instance isLeftLinear_transportId_hom (p : Γ) :
     letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
     NatTrans.IsLeftLinear (L.transportId p).hom (Discrete H) :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.isLeftLinear_leftLinearTransportId_hom p
+  L.val.isLeftLinear_actionTransportId_hom p
 
 /-- The composite of the transports along `g` and `h` is isomorphic to transport along
 `g ≫ h = gh`. -/
@@ -120,13 +137,13 @@ def transportComp {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
     (hgh : g ≫ h = gh := by cat_disch) :
     L.transport g ⋙ L.transport h ≅ L.transport gh :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportComp g h gh hgh
+  L.val.actionTransportComp g h gh hgh
 
 /-- The composition isomorphisms are those of the underlying equivariant lift. -/
 lemma transportComp_eq_val_transportComp {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
     (hgh : g ≫ h = gh) : L.transportComp g h gh hgh = L.val.transportComp g h gh hgh :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportComp_eq_transportComp g h gh hgh
+  L.val.actionTransportComp_eq_transportComp g h gh hgh
 
 /-- The composition isomorphisms of transport are equivariant. -/
 instance isLeftLinear_transportComp_hom {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
@@ -136,33 +153,7 @@ instance isLeftLinear_transportComp_hom {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r)
     letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ r) ha (hχ r)
     NatTrans.IsLeftLinear (L.transportComp g h gh hgh).hom (Discrete H) :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.isLeftLinear_leftLinearTransportComp_hom g h gh hgh
-
-/-- The composition isomorphisms of transport are associative. -/
-@[reassoc]
-lemma transportComp_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h : r ⟶ s)
-    (fg : p ⟶ r) (gh : q ⟶ s) (fgh : p ⟶ s) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (M : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
-    (L.transport h).map ((L.transportComp f g fg hfg).hom.app M) ≫
-        (L.transportComp fg h fgh hfgh).hom.app M =
-      (L.transportComp g h gh hgh).hom.app ((L.transport f).obj M) ≫
-        (L.transportComp f gh fgh (by rw [← hgh, ← hfgh, ← hfg, Category.assoc])).hom.app M :=
-  letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportComp_associativity f g h fg gh fgh hfg hgh hfgh M
-
-/-- Left unitality of the composition isomorphisms of transport. -/
-lemma transportComp_left_unitality {p q : Γ} (g : p ⟶ q)
-    (M : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
-    (L.transportComp (𝟙 p) g g).hom.app M = (L.transport g).map ((L.transportId p).hom.app M) :=
-  letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportComp_left_unitality g M
-
-/-- Right unitality of the composition isomorphisms of transport. -/
-lemma transportComp_right_unitality {p q : Γ} (g : p ⟶ q)
-    (M : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
-    (L.transportComp g (𝟙 q) g).hom.app M = (L.transportId q).hom.app ((L.transport g).obj M) :=
-  letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportComp_right_unitality g M
+  L.val.isLeftLinear_actionTransportComp_hom g h gh hgh
 
 /-- **Transport along an isomorphism is an equivalence** `C(χ p) ≌ C(χ q)`. By
 `MonoidHom.DiscreteCentralCharacterLift.leftLinearTransport` and
@@ -171,7 +162,7 @@ lemma transportComp_right_unitality {p q : Γ} (g : p ⟶ q)
     (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory ≌
       (discreteCentralCharacterModules.{v} (χ q)).FullSubcategory :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportEquivalence g
+  L.val.actionTransportEquivalence g
 
 @[simp]
 lemma transportEquivalence_functor {p q : Γ} (g : p ≅ q) :
@@ -183,17 +174,34 @@ lemma transportEquivalence_inverse {p q : Γ} (g : p ≅ q) :
     (L.transportEquivalence g).inverse = L.transport g.inv :=
   rfl
 
-lemma transportEquivalence_unitIso {p q : Γ} (g : p ≅ q) :
-    (L.transportEquivalence g).unitIso =
-      (L.transportId p).symm ≪≫ (L.transportComp g.hom g.inv (𝟙 p)).symm :=
+/-- The unit of transport along an isomorphism is equivariant. -/
+instance isLeftLinear_transportEquivalence_unitIso_hom {p q : Γ} (g : p ≅ q) :
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ q) ha (hχ q)
+    NatTrans.IsLeftLinear (F₂ := L.transport g.hom ⋙ L.transport g.inv)
+      (L.transportEquivalence g).unitIso.hom (Discrete H) :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportEquivalence_unitIso g
+  L.val.isLeftLinear_actionTransportEquivalence_unitIso_hom g
 
-lemma transportEquivalence_counitIso {p q : Γ} (g : p ≅ q) :
-    (L.transportEquivalence g).counitIso =
-      L.transportComp g.inv g.hom (𝟙 q) ≪≫ L.transportId q :=
+/-- The counit of transport along an isomorphism is equivariant. -/
+instance isLeftLinear_transportEquivalence_counitIso_hom {p q : Γ} (g : p ≅ q) :
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ q) ha (hχ q)
+    NatTrans.IsLeftLinear (F₁ := L.transport g.inv ⋙ L.transport g.hom)
+      (L.transportEquivalence g).counitIso.hom (Discrete H) :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.leftLinearTransportEquivalence_counitIso g
+  L.val.isLeftLinear_actionTransportEquivalence_counitIso_hom g
+
+include L in
+/-- **Isomorphic parameters have equivalent fibers**: if a lift exists and `p ≅ q`, then `C(χ p)`
+and `C(χ q)` are equivalent, by an `R`-linear equivalence that is equivariant for `H`. -/
+theorem exists_equivalence {p q : Γ} (g : p ≅ q) :
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ q) ha (hχ q)
+    ∃ E : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory ≌
+        (discreteCentralCharacterModules.{v} (χ q)).FullSubcategory,
+      E.functor.Linear R ∧ Nonempty (E.functor.LeftLinear (Discrete H)) :=
+  ⟨L.transportEquivalence g, L.linear_transport _, ⟨L.leftLinearTransport _⟩⟩
 
 /-! ### Actions of monoids of endomorphisms -/
 
@@ -228,7 +236,9 @@ end Action
 variable {Λ : Type u₃} [Category.{v₃} Λ]
 
 /-- The pullback of a lift along a functor `ψ : Λ ⥤ Γ`, a lift of the fibers `C(χ (ψ l))`. -/
-def pullback (ψ : Λ ⥤ Γ) :
+-- Exposed so that the transport functors of the pullback are definitionally those of `L`, as the
+-- statement of `pullback_transportComp` requires.
+@[expose] def pullback (ψ : Λ ⥤ Γ) :
     a.DiscreteCentralCharacterLift.{v} (fun l ↦ χ (ψ.obj l)) ha fun l ↦ hχ (ψ.obj l) where
   val := L.val.pullback ψ
   isLinear := have := L.isLinear; EquivariantGroupoidLift.isLinear_pullback R L.val ψ
@@ -241,6 +251,27 @@ lemma pullback_val (ψ : Λ ⥤ Γ) : (L.pullback ψ).val = L.val.pullback ψ :=
 lemma pullback_transport (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') :
     (L.pullback ψ).transport g = L.transport (ψ.map g) :=
   L.val.pullback_transport ψ g
+
+/-- The composition isomorphisms of the pullback along `ψ` are those of `L` along the image of
+`ψ`. -/
+@[simp]
+lemma pullback_transportComp (ψ : Λ ⥤ Γ) {l l' l'' : Λ} (g : l ⟶ l') (h : l' ⟶ l'')
+    (gh : l ⟶ l'') (hgh : g ≫ h = gh) :
+    (L.pullback ψ).transportComp g h gh hgh =
+      L.transportComp (ψ.map g) (ψ.map h) (ψ.map gh) (by rw [← hgh, ψ.map_comp]) := by
+  rw [transportComp_eq_val_transportComp, transportComp_eq_val_transportComp]
+  -- The transport functors of a lift are by definition those of its underlying lift.
+  exact L.val.pullback_transportComp ψ g h gh hgh
+
+/-- The identity isomorphism of the pullback along `ψ` at `l` is that of `L` at `ψ l`, after
+identifying `ψ.map (𝟙 l)` with `𝟙 (ψ l)`. -/
+lemma pullback_transportId_hom_app (ψ : Λ ⥤ Γ) (l : Λ)
+    (M : (discreteCentralCharacterModules.{v} (χ (ψ.obj l))).FullSubcategory) :
+    ((L.pullback ψ).transportId l).hom.app M =
+      eqToHom (by rw [pullback_transport, ψ.map_id]) ≫ (L.transportId (ψ.obj l)).hom.app M := by
+  rw [transportId_eq_val_transportId, transportId_eq_val_transportId]
+  -- The transport functors of a lift are by definition those of its underlying lift.
+  exact L.val.pullback_transportId_hom_app ψ l M
 
 end DiscreteCentralCharacterLift
 
@@ -260,8 +291,7 @@ theorem nonempty_discreteCentralCharacterLift_iff {Λ : Type u₃} [Category.{v�
   let (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
   constructor
   · rintro ⟨L⟩
-    exact ⟨⟨L.pullback e.inverse⟩, fun p ↦ ⟨L.transportEquivalence (e.unitIso.app p).symm,
-      L.linear_transport _, ⟨L.leftLinearTransport _⟩⟩⟩
+    exact ⟨⟨L.pullback e.inverse⟩, fun p ↦ L.exists_equivalence (e.unitIso.app p).symm⟩
   · rintro ⟨⟨M⟩, hE⟩
     choose E hlin hE using hE
     have (p : Γ) := (hE p).some

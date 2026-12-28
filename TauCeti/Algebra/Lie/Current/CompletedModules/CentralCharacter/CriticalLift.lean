@@ -182,7 +182,7 @@ theorem exists_equivalence {q q' : K⸨X⸩}
   obtain ⟨p, rfl⟩ := (oper).symm.surjective q
   obtain ⟨p', rfl⟩ := (oper).symm.surjective q'
   rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at g
-  exact ⟨L.transportEquivalence g, L.linear_transport _, ⟨L.leftLinearTransport _⟩⟩
+  exact L.exists_equivalence g
 
 /-- **Any two opers without a pole have equivalent critical fibers**, if the critical
 categorical-lift conjecture holds, by a `K`-linear equivalence that is equivariant for
