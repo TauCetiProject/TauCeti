@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Minkowski
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortIsotropic.Height
 
 /-!
 # Short cusp frames with covered unipotent radical
@@ -293,9 +292,8 @@ theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {M : ℕ} (hM : M ≠ 0) 
   set δ : ℝ := (κ * V.firstMinimum) ^ (Fintype.card ι : ℝ)⁻¹
   have hδ : 0 < δ := Real.rpow_pos_of_pos (mul_pos (zero_lt_one.trans_le hκ) hmin) _
   have hδ₁ : δ ≤ 1 := Real.rpow_le_one (by positivity) hV.le (by positivity)
-  have hδ_pow : δ ^ Fintype.card ι = κ * V.firstMinimum := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity),
-      inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn₀), Real.rpow_one]
+  have hδ_pow : δ ^ Fintype.card ι = κ * V.firstMinimum :=
+    Real.rpow_inv_natCast_pow (by positivity) hn₀
   have hshort : V.firstMinimum < (δ / c) ^ Fintype.card ι := by
     rw [div_pow, hδ_pow, lt_div_iff₀ (pow_pos (zero_lt_one.trans_le hc) _)]
     nlinarith [pow_pos (zero_lt_one.trans_le hc) (Fintype.card ι)]
