@@ -38,6 +38,8 @@ the triple is balanced when that cohomology vanishes.
 
 ## Main results
 
+* `TauCeti.isBalancedTriple_of_span_latticeSections_eq_top`: if `E` spans `V` and `E → L₀ / T L₀` is
+  bijective, then the triple is balanced.
 * `TauCeti.isBalancedTriple_iff_disjoint_and_sup_eq`: the criterion by the decomposition of `Q`.
 * `TauCeti.isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice`: the criterion at infinity.
 
@@ -370,6 +372,19 @@ private theorem bijective_latticeSectionsToInftyLattice_iff_isBalancedAt :
     mem_latticeSections, Submodule.restrictScalars_mem, and_assoc, and_imp]
   exact and_congr (forall₂_congr fun e _ => forall_comm)
     (forall₂_congr fun x _ => exists_congr fun e => and_congr_right fun _ => and_left_comm)
+
+/-- If `E` spans `V` and `E → L₀ / T L₀` is bijective, then the triple is balanced. -/
+theorem isBalancedTriple_of_span_latticeSections_eq_top
+    (hE : Submodule.span (RatFunc K) (latticeSections Q L₀ L_inf : Set V) = ⊤)
+    (h : Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf)) :
+    IsBalancedTriple Q L₀ L_inf where
+  span_form_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
+    (mem_latticeSections.1 hx).1) hE
+  span_zeroLattice_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
+    (mem_latticeSections.1 hx).2.1) hE
+  span_inftyLattice_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
+    (mem_latticeSections.1 hx).2.2) hE
+  bijective_latticeSectionsToZeroLattice := h
 
 section Criteria
 

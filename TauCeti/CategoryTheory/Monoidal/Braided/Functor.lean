@@ -173,6 +173,12 @@ def isoMk {F G : BraidedFunctor C D} (e : F.toFunctor ≅ G.toFunctor)
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 
+/-- A morphism of strong braided functors is an isomorphism as soon as its underlying natural
+transformation is one. -/
+theorem isIso_of_isIso_hom {F G : BraidedFunctor C D} (α : F ⟶ G) [IsIso α.hom] : IsIso α :=
+  have : NatTrans.IsMonoidal (asIso α.hom).hom := α.isMonoidal
+  (isoMk (asIso α.hom)).isIso_hom
+
 /-- Construct an isomorphism in `BraidedFunctor C D` from objectwise isomorphisms compatible with
 morphisms, the unit comparison, and the tensor comparison. -/
 @[expose, simps! hom_hom_app inv_hom_app]

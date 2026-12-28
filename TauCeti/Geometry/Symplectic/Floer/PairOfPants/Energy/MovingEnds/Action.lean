@@ -358,10 +358,7 @@ theorem lintegral_floerEnergyDensity_puncturedSpherePerturbation_eq (ω : Symple
   set T : ℝ → Set (ℝ × ℝ) :=
     fun R ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R
   have hSo : IsOpen S := isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
-  have hTm (R : ℝ) : MeasurableSet (T R) :=
-    (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
   have hTsub : ∀ R, T R ⊆ S := preimage_puncturedSphereTruncation_subset ha
-  have hTS : ⋃ R, T R = S := iUnion_preimage_puncturedSphereTruncation ha
   -- The curvature is integrable over `S`, so its integrals over the truncations converge.
   have hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -372,21 +369,13 @@ theorem lintegral_floerEnergyDensity_puncturedSpherePerturbation_eq (ω : Symple
         (fun i ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs i).contMDiff) hHout
         (contMDiff_prod_modelWithCornersSelf_iff.2 hHouts.contMDiff) ha hsep hout hB hBout
         hu.continuousOn
-  have hRlim : Tendsto (fun R ↦ ∫ z in T R, ω.hamiltonianCurvature
-      (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
-        Complex.I) z (u z)) atTop (𝓝 (∫ z in S, ω.hamiltonianCurvature
-      (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
-        Complex.I) z (u z))) := by
-    simpa only [hTS] using tendsto_setIntegral_of_monotone hTm
-      (fun _ _ h ↦ preimage_mono (puncturedSphereTruncation_mono h)) (hTS ▸ hR)
   -- Both sides of the identity on the truncations converge as `R → ∞`.
   refine tendsto_nhds_unique (tendsto_ofReal_integral_floerEnergyDensity_puncturedSphereTruncation
     ω hH hHs hHout hHouts ha (hu.of_le one_le_two) fun z hz ↦
       ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz)) ?_
   refine (ENNReal.continuous_ofReal.tendsto _).comp
-    (((tendsto_finsetSum _ fun i _ ↦ ha' i).sub haout).sub hRlim) |>.congr' ?_
+    (((tendsto_finsetSum _ fun i _ ↦ ha' i).sub haout).sub
+      (tendsto_setIntegral_puncturedSphereTruncation ha hR)) |>.congr' ?_
   filter_upwards [eventually_ge_atTop 2] with R hR2
   rw [comp_apply,
     integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_eq_sum_hamiltonianAction

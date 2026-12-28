@@ -37,6 +37,8 @@ integral `Hh_n`, which gives DLMF 12.7.7.
 ## Main results
 
 * `TauCeti.parabolicCylinderU_eq_integral`: the Laplace form DLMF 12.5.1, for `−½ < Re a`.
+* `TauCeti.exp_sq_div_four_mul_parabolicCylinderU_eq_integral`: the same form for
+  `e^{z²/4} U(a, z)`, without the Gaussian factor in front of the integral.
 * `TauCeti.parabolicCylinderU_nat_add_one_half`: `U(n + ½, z) = e^{z²/4} Hh_n(z)` for `n : ℕ`
   (DLMF 12.7.7).
 
@@ -171,6 +173,14 @@ theorem parabolicCylinderU_eq_integral {a : ℂ} (ha : -1 / 2 < a.re) (z : ℂ) 
       show 1 / 2 + a = 2 * (a / 2 + 1 / 4) by ring, show a / 2 - 1 / 4 = a / 2 + 1 / 4 - 1 / 2 by
         ring, show 1 / 4 + a / 2 = a / 2 + 1 / 4 by ring]
     exact h₁
+
+/-- **The Laplace form of `e^{z²/4} U(a, z)`** (DLMF 12.5.1): for `−½ < Re a` and every complex `z`,
+`e^{z²/4} U(a, z) = Γ(½ + a)⁻¹ ∫₀^∞ t^{a−½} e^{−t²/2 − z t} dt`. -/
+theorem exp_sq_div_four_mul_parabolicCylinderU_eq_integral {a : ℂ} (ha : -1 / 2 < a.re) (z : ℂ) :
+    exp (z ^ 2 / 4) * parabolicCylinderU a z = (Gamma (1 / 2 + a))⁻¹ *
+      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (a - 1 / 2) * exp (-(t : ℂ) ^ 2 / 2 - z * t) := by
+  rw [parabolicCylinderU_eq_integral ha, ← mul_assoc, ← mul_div_assoc,
+    exp_sq_div_four_mul_exp_neg_sq_div_four, one_div]
 
 /-- **Hermite-type values of `U`** (DLMF 12.7.7): for every `n : ℕ` and complex `z`,
 `U(n + ½, z) = e^{z²/4} Hh_n(z)`, with the repeated Gaussian integral

@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.InfinitelyDivisible.Affine
+import TauCeti.Probability.InfinitelyDivisible.Existence
 
 /-!
 # Convergence of infinitely divisible laws through their triplets
@@ -63,17 +64,27 @@ preserve convergence away from the origin.
 * `TauCeti.TendstoAwayFromZero.measure_sdiff_singleton_eq_zero_of_isOpen`: if the limit is
   finite on `{x | r ≤ |x|}` for every `r > 0`, an open set which is null for infinitely many of
   the measures is null for the limit, up to the origin.
+* `TauCeti.TendstoAwayFromZero.tendsto_integral_abs_truncate_add_sub`: if measures `ν n` that are
+  finite on `{1 / 2 ≤ |x|}` converge away from the origin to a limit that does not charge
+  `{|x| = 1}`, then `∫ |truncate 1 (x + δ n) - (truncate 1 x + δ n)| dν n → 0` when `δ n → 0`.
 * `TauCeti.tendstoAwayFromZero_map_mul_iff`: for `a ≠ 0`, convergence away from the origin is
   unchanged by the dilation `x ↦ a x`.
 * `TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`: when `ν₀ {|x| = 1} = 0`, weak convergence
   of the sinc measures is convergence of the Lévy measures away from the origin together with
   convergence of the truncated second moments.
+* `TauCeti.tendsto_of_tendsto_exponent`: pointwise convergence of the Lévy–Khintchine exponents
+  gives weak convergence.
 * `TauCeti.tendsto_of_tendsto_levyTriplet`: the conditions are sufficient without the hypothesis
   on `{|x| = 1}`, if the Lévy masses of `(1, ∞)` and `(-∞, -1)` converge.
 * `TauCeti.tendsto_iff_levyTriplet`: weak convergence of infinitely divisible laws through their
   triplets.
 * `TauCeti.tendstoAwayFromZero_levyMeasure_of_tendsto`: weak convergence of laws with triplets
   gives convergence of their Lévy measures away from the origin.
+* `TauCeti.LevyTriplet.tendstoAwayFromZero_of_tendsto_exponent`,
+  `TauCeti.LevyTriplet.tendsto_truncVar_of_tendsto_exponent` and
+  `TauCeti.LevyTriplet.tendsto_drift_of_tendsto_exponent`: pointwise convergence of the exponents
+  gives convergence of the Lévy measures away from the origin and, when the limit does not charge
+  `{|x| = 1}`, of the truncated second moments and of the drifts.
 
 ## References
 
@@ -215,6 +226,117 @@ theorem map_mul (h : TendstoAwayFromZero ν ν₀) (a : ℝ) :
   · rw [lt_div_iff₀ (by positivity)] at hx
     rw [abs_mul]
     nlinarith [abs_nonneg a, abs_nonneg x]
+
+/-- The error of truncating after a shift by `δ`, for `|δ| ≤ η ≤ 1`, is at most `3` in the shell
+`||x| - 1| ≤ η`. Outside the shell it is `|δ|` for `|x| > 1` and `0` for `|x| < 1`. The right-hand
+side is a continuous function of `x` that dominates it. -/
+private theorem abs_truncate_add_sub_le {δ η : ℝ} (hη : η ≤ 1) (hδ : |δ| ≤ η) (x : ℝ) :
+    |Real.truncate 1 (x + δ) - (Real.truncate 1 x + δ)| ≤
+      |δ| * max 0 (min 1 (2 * |x| - 1)) + 3 * max 0 (2 - |(|x| - 1)| / η) := by
+  have hg : 0 ≤ |δ| * max 0 (min 1 (2 * |x| - 1)) := by positivity
+  have hf : 0 ≤ 3 * max 0 (2 - |(|x| - 1)| / η) := by positivity
+  have hadd := abs_add_le x δ
+  have hsub : |x| - |δ| ≤ |x + δ| := by simpa using abs_sub_abs_le_abs_sub x (-δ)
+  rcases le_or_gt |(|x| - 1)| η with hx | hx
+  · -- In the shell the error is at most `1 + 1 + |δ|`.
+    have h1 : 1 ≤ max 0 (2 - |(|x| - 1)| / η) :=
+      le_max_of_le_right (by linarith [div_le_one_of_le₀ hx ((abs_nonneg _).trans hδ)])
+    have h2 := abs_sub (Real.truncate 1 (x + δ)) (Real.truncate 1 x + δ)
+    linarith [abs_add_le (Real.truncate 1 x) δ, Real.abs_truncate_le zero_le_one (x + δ),
+      Real.abs_truncate_le zero_le_one x]
+  rcases lt_abs.1 hx with hx | hx
+  · have h1 : min 1 (2 * |x| - 1) = 1 := min_eq_left (by linarith [(abs_nonneg _).trans hδ])
+    rw [Real.truncate_of_lt_abs (by linarith), Real.truncate_of_lt_abs
+      (by linarith [(abs_nonneg _).trans hδ]), h1]
+    simp
+  · rw [Real.truncate_of_abs_le (by linarith), Real.truncate_of_abs_le
+      (by linarith [(abs_nonneg _).trans hδ]), sub_self, abs_zero]
+    exact add_nonneg hg hf
+
+/-- The tent `max 0 (2 - ||x| - 1| / η)`, a continuous majorant of the indicator of the shell
+`||x| - 1| ≤ η`, vanishes at every `x` whose distance `||x| - 1|` to `{|x| = 1}` is at least
+`2 η`. -/
+private theorem tent_eq_zero {η x : ℝ} (hη : 0 < η) (hx : 2 * η ≤ |(|x| - 1)|) :
+    max 0 (2 - |(|x| - 1)| / η) = 0 :=
+  max_eq_left (sub_nonpos.2 ((le_div_iff₀ hη).2 hx))
+
+private theorem tent_le_two {η : ℝ} (hη : 0 < η) (x : ℝ) : max 0 (2 - |(|x| - 1)| / η) ≤ 2 :=
+  max_le zero_le_two (sub_le_self _ (by positivity))
+
+/-- The shells `||x| - 1| ≤ η` shrink to `{|x| = 1}` as `η ↓ 0`, so the integrals of the tents tend
+to `0` if that set is null. If no tent is integrable, all these integrals are `0` by convention. -/
+private theorem tendsto_integral_tent (h1 : ν₀ {x | |x| = 1} = 0) :
+    Tendsto (fun η ↦ ∫ x, max 0 (2 - |(|x| - 1)| / η) ∂ν₀) (𝓝[>] 0) (𝓝 0) := by
+  by_cases hint : ∃ η₀ > 0, Integrable (fun x ↦ max 0 (2 - |(|x| - 1)| / η₀)) ν₀
+  swap
+  · push Not at hint
+    exact tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun η hη ↦
+      (integral_undef (hint η hη)).symm)
+  obtain ⟨η₀, hη₀, hbound⟩ := hint
+  have hlim := tendsto_integral_filter_of_dominated_convergence (μ := ν₀)
+    (F := fun η x ↦ max 0 (2 - |(|x| - 1)| / η)) (f := 0) (l := 𝓝[>] 0) _
+    (.of_forall fun η ↦ (by fun_prop : Continuous _).aestronglyMeasurable) ?_ hbound ?_
+  · simpa using hlim
+  · filter_upwards [Ioc_mem_nhdsGT hη₀] with η hη
+    refine .of_forall fun x ↦ ?_
+    have := hη.1
+    rw [Real.norm_of_nonneg (le_max_left _ _)]
+    gcongr
+    exact hη.2
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 h1] with x hx
+    have hpos : 0 < |(|x| - 1)| := abs_pos.2 (sub_ne_zero.2 hx)
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Ioc_mem_nhdsGT (half_pos hpos)] with η hη
+    exact (tent_eq_zero hη.1 (by linarith [hη.2])).symm
+
+/-- **Truncation and small shifts.** Let measures `ν n`, finite on `{x | 1 / 2 ≤ |x|}`, converge
+away from the origin to a measure `ν₀` that does not charge `{x | |x| = 1}`. If `δ n → 0`, then the
+integral under `ν n` of the absolute value of `(x + δ n) 1{|x + δ n| ≤ 1} - (x 1{|x| ≤ 1} + δ n)`
+tends to `0`, although the masses of the `ν n` may tend to infinity. -/
+theorem tendsto_integral_abs_truncate_add_sub (h : TendstoAwayFromZero ν ν₀)
+    (hν : ∀ n, ν n {x | 1 / 2 ≤ |x|} ≠ ∞) (h1 : ν₀ {x | |x| = 1} = 0) {δ : ℕ → ℝ}
+    (hδ : Tendsto δ atTop (𝓝 0)) :
+    Tendsto (fun n ↦ ∫ x, |Real.truncate 1 (x + δ n) - (Real.truncate 1 x + δ n)| ∂ν n) atTop
+      (𝓝 0) := by
+  let f (η x : ℝ) : ℝ := max 0 (2 - |(|x| - 1)| / η)
+  let g (x : ℝ) : ℝ := max 0 (min 1 (2 * |x| - 1))
+  have hfc (η : ℝ) : Continuous (f η) := by fun_prop
+  have hgc : Continuous g := by fun_prop
+  have hg (x : ℝ) : |g x| ≤ 1 := by
+    rw [abs_of_nonneg (le_max_left _ _)]
+    exact max_le zero_le_one (min_le_left _ _)
+  refine tendsto_order.2 ⟨fun c hc ↦ .of_forall fun n ↦
+    hc.trans_le (integral_nonneg fun _ ↦ abs_nonneg _), fun ε hε ↦ ?_⟩
+  -- Choose a shell of small mass under `ν₀`; its mass under `ν n` is then small too.
+  obtain ⟨η, hηε, hη0, hη⟩ := (((tendsto_integral_tent h1).const_mul 3).eventually_lt_const
+    (by simpa using hε) |>.and (Ioc_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 4))).exists
+  have hf (x : ℝ) : |f η x| ≤ 2 := by
+    rw [abs_of_nonneg (le_max_left _ _)]
+    exact tent_le_two hη0 x
+  have hg0 (x : ℝ) (hx : |x| < 1 / 2) : g x = 0 :=
+    max_eq_left ((min_le_right _ _).trans (by linarith))
+  have hf0 (x : ℝ) (hx : |x| < 1 / 2) : f η x = 0 :=
+    tent_eq_zero hη0 (by linarith [neg_abs_le (|x| - 1)])
+  have hlim : Tendsto (fun n ↦ |δ n| * ∫ x, g x ∂ν n + 3 * ∫ x, f η x ∂ν n) atTop
+      (𝓝 (0 * ∫ x, g x ∂ν₀ + 3 * ∫ x, f η x ∂ν₀)) :=
+    .add (.mul (by simpa using hδ.abs) (h.tendsto_integral hgc hg one_half_pos hg0))
+      (.const_mul _ (h.tendsto_integral (hfc η) hf one_half_pos hf0))
+  rw [zero_mul, zero_add] at hlim
+  filter_upwards [hlim.eventually_lt_const hηε, hδ.abs.eventually_le_const
+    (by rwa [abs_zero])] with n hn hδn
+  have hint {u : ℝ → ℝ} {C : ℝ} (huc : Continuous u) (hu : ∀ x, |u x| ≤ C)
+      (hu0 : ∀ x, |x| < 1 / 2 → u x = 0) : Integrable u (ν n) :=
+    (integrableOn_iff_integrable_of_support_subset (s := {x | 1 / 2 ≤ |x|})
+      fun x hx ↦ not_lt.1 fun hx' ↦ hx (hu0 x hx')).1
+        (Measure.integrableOn_of_bounded (hν n) huc.aestronglyMeasurable (.of_forall hu))
+  have hgint := hint hgc hg hg0
+  have hfint := hint (hfc η) hf hf0
+  refine lt_of_le_of_lt ?_ hn
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hgint.const_mul _)
+    (hfint.const_mul _)]
+  exact integral_mono_of_nonneg (.of_forall fun _ ↦ abs_nonneg _)
+    ((hgint.const_mul _).add (hfint.const_mul _))
+    (.of_forall fun x ↦ abs_truncate_add_sub_le (by linarith) hδn x)
 
 end TendstoAwayFromZero
 
@@ -688,6 +810,17 @@ end Sequence
 
 end LevyTriplet
 
+/-- **Convergence of exponents.** Let the laws `μ n` and `μ₀` on `ℝ` have triplets `T n` and `T₀`.
+If the Lévy–Khintchine exponents of the `T n` converge pointwise to that of `T₀`, then `μ n → μ₀`
+weakly. -/
+theorem tendsto_of_tendsto_exponent {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : ProbabilityMeasure ℝ}
+    {T : ℕ → LevyTriplet} {T₀ : LevyTriplet} (hT : ∀ n, HasLevyTriplet (μ n) (T n))
+    (hT₀ : HasLevyTriplet μ₀ T₀)
+    (h : ∀ t, Tendsto (fun n ↦ (T n).exponent t) atTop (𝓝 (T₀.exponent t))) :
+    Tendsto μ atTop (𝓝 μ₀) :=
+  ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ by
+    simpa only [(hT _).charFun_eq t, hT₀.charFun_eq t] using (h t).cexp
+
 /-- **Sufficient conditions for convergence of infinitely divisible laws.** Let the laws `μ n` and
 `μ₀` on `ℝ` have triplets `T n` and `T₀`. If the Lévy measures converge away from the origin, the
 Lévy masses of `(1, ∞)` and of `(-∞, -1)` converge, and the truncated second moments and the drifts
@@ -707,9 +840,7 @@ theorem tendsto_of_tendsto_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ
     Tendsto μ atTop (𝓝 μ₀) := by
   have hκ := LevyTriplet.tendsto_sincFiniteMeasure_of_tendstoAwayFromZero hν hv
     (by simpa only [LevyTriplet.measureReal_abs_gt_eq_add _ one_pos] using hright.add hleft)
-  refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
-  simp only [(hT _).charFun_eq t, hT₀.charFun_eq t]
-  apply (continuous_exp.tendsto _).comp
+  refine tendsto_of_tendsto_exponent hT hT₀ fun t ↦ ?_
   have hc := hright.sub hleft
   simp only [← LevyTriplet.integral_max_neg_min_sub_truncate_one] at hc
   simpa only [LevyTriplet.toMeasure_sincFiniteMeasure, ofReal_add,
@@ -777,5 +908,49 @@ theorem tendstoAwayFromZero_levyMeasure_of_tendsto {μ : ℕ → ProbabilityMeas
   have hlim := ((tendsto_iff_levyTriplet (fun n ↦ hmap _ _ (hT n)) (hmap _ _ hT₀) h1).1
     (((ProbabilityMeasure.continuous_map (continuous_const_mul r⁻¹)).tendsto μ₀).comp h)).1
   simpa only [LevyTriplet.mapAffine_levyMeasure, tendstoAwayFromZero_map_mul_iff ha] using hlim
+
+namespace LevyTriplet
+
+/-! ### Convergence of triplets from their exponents -/
+
+variable {T : ℕ → LevyTriplet} {T₀ : LevyTriplet}
+
+/-- Triplets whose exponents converge pointwise are the triplets of laws that converge weakly. -/
+private theorem exists_tendsto_of_tendsto_exponent
+    (h : ∀ t, Tendsto (fun n ↦ (T n).exponent t) atTop (𝓝 (T₀.exponent t))) :
+    ∃ (μ : ℕ → ProbabilityMeasure ℝ) (μ₀ : ProbabilityMeasure ℝ),
+      (∀ n, HasLevyTriplet (μ n) (T n)) ∧ HasLevyTriplet μ₀ T₀ ∧ Tendsto μ atTop (𝓝 μ₀) := by
+  have hex (S : LevyTriplet) : ∃ μ : ProbabilityMeasure ℝ, HasLevyTriplet μ S := by
+    obtain ⟨μ, -, hμ⟩ := S.exists_hasLevyTriplet
+    exact ⟨⟨μ, hμ.isProbabilityMeasure⟩, hμ⟩
+  choose μ hμ using hex
+  exact ⟨_, _, fun n ↦ hμ (T n), hμ T₀, tendsto_of_tendsto_exponent (fun n ↦ hμ (T n)) (hμ T₀) h⟩
+
+/-- If the exponents of the triplets `T n` converge pointwise to that of `T₀`, then the Lévy
+measures of the `T n` converge to that of `T₀` away from the origin. -/
+theorem tendstoAwayFromZero_of_tendsto_exponent
+    (h : ∀ t, Tendsto (fun n ↦ (T n).exponent t) atTop (𝓝 (T₀.exponent t))) :
+    TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure := by
+  obtain ⟨μ, μ₀, hμ, hμ₀, hlim⟩ := exists_tendsto_of_tendsto_exponent h
+  exact tendstoAwayFromZero_levyMeasure_of_tendsto hμ hμ₀ hlim
+
+/-- If the exponents of the triplets `T n` converge pointwise to that of `T₀`, and the Lévy measure
+of `T₀` does not charge `{|x| = 1}`, then the truncated second moments of the `T n` converge to that
+of `T₀`. -/
+theorem tendsto_truncVar_of_tendsto_exponent (h1 : T₀.levyMeasure {x | |x| = 1} = 0)
+    (h : ∀ t, Tendsto (fun n ↦ (T n).exponent t) atTop (𝓝 (T₀.exponent t))) :
+    Tendsto (fun n ↦ (T n).truncVar) atTop (𝓝 T₀.truncVar) := by
+  obtain ⟨μ, μ₀, hμ, hμ₀, hlim⟩ := exists_tendsto_of_tendsto_exponent h
+  exact ((tendsto_iff_levyTriplet hμ hμ₀ h1).1 hlim).2.1
+
+/-- If the exponents of the triplets `T n` converge pointwise to that of `T₀`, and the Lévy measure
+of `T₀` does not charge `{|x| = 1}`, then the drifts of the `T n` converge to that of `T₀`. -/
+theorem tendsto_drift_of_tendsto_exponent (h1 : T₀.levyMeasure {x | |x| = 1} = 0)
+    (h : ∀ t, Tendsto (fun n ↦ (T n).exponent t) atTop (𝓝 (T₀.exponent t))) :
+    Tendsto (fun n ↦ (T n).drift) atTop (𝓝 T₀.drift) := by
+  obtain ⟨μ, μ₀, hμ, hμ₀, hlim⟩ := exists_tendsto_of_tendsto_exponent h
+  exact ((tendsto_iff_levyTriplet hμ hμ₀ h1).1 hlim).2.2
+
+end LevyTriplet
 
 end TauCeti

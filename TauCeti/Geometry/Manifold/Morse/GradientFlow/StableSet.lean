@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 /-!
 # Stable sets of negative gradient flows under isometries and products
 
-Let `f` be a `C²` function on a Hausdorff boundaryless manifold with a `C¹` Riemannian metric. The
+Let `f` be a `C²` function on a Hausdorff manifold with a `C¹` Riemannian metric. The
 stable set of a set `C` for the negative gradient flow of `f` (`TauCeti.negGradientStableSet`) is
 the set of points whose trajectory of `-grad f` exists for all positive time and converges to a
 point of `C`. It depends on the metric through the gradient, and this file records how it behaves
@@ -144,9 +144,9 @@ theorem maximalIntegralCurveInterval_neg_mgradient_comp_fst_add_comp_snd [IsMani
   rw [mgradient_comp_fst_add_comp_snd hf hg, ← prodVectorField_neg,
     maximalIntegralCurveInterval_prodVectorField]
 
-variable [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  [T2Space N] [IsManifold J 2 N] [BoundarylessManifold J N]
+  [T2Space N] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
 
 /-- **The negative gradient flow of a separated sum is the product of the flows.** For `C²`

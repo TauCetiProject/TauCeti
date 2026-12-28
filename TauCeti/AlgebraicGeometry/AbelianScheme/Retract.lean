@@ -38,7 +38,8 @@ file does not identify the splitting object with a particular subgroup scheme of
 
 This is the geometric input for realising the Serre tensor construction `M ⊗_R A`, for a
 finite projective right `R`-module `M`, as the image of a projector on a finite power `Aⁿ`
-(Conrad, §7); that construction is not part of this file.
+(Conrad, §7); that construction is `TauCeti.AlgebraicGeometry.AbelianScheme.serreTensor`, in
+`TauCeti.AlgebraicGeometry.AbelianScheme.SerreTensor.Basic`.
 
 ## Main declarations
 

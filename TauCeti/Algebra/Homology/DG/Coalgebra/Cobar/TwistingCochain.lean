@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Coalgebra.Cobar
-public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Adjoin
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 
 /-!
 # Twisting cochains and the cobar universal property
@@ -145,18 +145,22 @@ private theorem map_cobar_quadratic {F : Type*} [FunLike F (TensorAlgebra R C) A
     TensorProduct.map_map, LinearMap.comp_assoc, AlgHom.toLinearMap_eq_coe,
     AlgHomClass.linearMapOfClass_ofClass, LinearMap.coe_ofClass] using h
 
+/-- The universal twisting cochain is minus the inclusion of desuspended generators. No condition
+on the coproduct and the differential of `C` is needed. -/
+theorem isTwistingCochain_neg_ι :
+    IsTwistingCochain G Δ dC (tensorAlgebraPiece (G.shift (-1))) (cobarDifferential G Δ dC)
+      (-ι R) where
+  isHomogeneous := LinearMap.isHomogeneous_def.mpr fun p c hc ↦
+    neg_mem (ι_mem_tensorAlgebraPiece (G.shift (-1)) (p := p + 1)
+      (by simpa [InternalGrading.shift_piece, add_assoc] using hc))
+  equation c := by
+    rw [quadratic_neg]
+    simp only [LinearMap.neg_apply, map_neg, cobarDifferential_ι]
+    abel
+
 namespace IsNonCounitalDGCoalgebra
 
 variable (hC : IsNonCounitalDGCoalgebra G Δ dC) (hA : IsDGAlgebra 𝒜 dA)
-
-include hC hA in
-/-- A graded algebra map out of the cobar construction commutes with differentials if and
-only if it does so on the desuspended generators. -/
-theorem map_cobarDifferential_iff (φ : tensorAlgebraPiece (G.shift (-1)) →ₐᵍ[R] 𝒜) :
-    (∀ x, dA (φ x) = φ (cobarDifferential G Δ dC x)) ↔
-      ∀ c, dA (φ (ι R c)) = φ (cobarDifferential G Δ dC (ι R c)) :=
-  ⟨fun h _ ↦ h _, fun h _ ↦ hC.isDGAlgebra_cobarDifferential.map_d_eq_of_mem_adjoin hA φ
-    (Set.forall_mem_range.mpr h) (adjoin_range_ι (R := R) (M := C) ▸ Algebra.mem_top)⟩
 
 /-- The unique graded algebra extension of `-τ` is a DG algebra map when `τ` is a twisting
 cochain. -/
@@ -166,7 +170,7 @@ noncomputable def cobarLift (τ : C →ₗ[R] A) (hτ : IsTwistingCochain G Δ d
     (LinearMap.isHomogeneous_def.mpr fun p c hc ↦ by
       rw [InternalGrading.shift_piece] at hc
       simpa [add_assoc] using hτ.isHomogeneous.neg.map_mem hc)
-  map_d' := (hC.map_cobarDifferential_iff hA _).2 fun c ↦ by
+  map_d' := (map_cobarDifferential_iff G Δ dC hA.leibniz _).2 fun c ↦ by
     rw [coe_tensorAlgebraGradedLift, lift_ι_apply, LinearMap.neg_apply, map_neg dA,
       cobarDifferential_ι, map_sub, map_cobar_quadratic]
     simp only [← AlgHom.toLinearMap_eq_coe, ι_comp_lift, quadratic_neg, lift_ι_apply,
@@ -201,17 +205,8 @@ theorem eq_cobarLift_iff (τ : C →ₗ[R] A) (hτ : IsTwistingCochain G Δ dC �
 cochain. -/
 theorem isTwistingCochain_restrict (φ : DGAlgHom hC.isDGAlgebra_cobarDifferential hA) :
     IsTwistingCochain G Δ dC 𝒜 dA
-      (-((φ : TensorAlgebra R C →ₗ[R] A) ∘ₗ ι R)) where
-  isHomogeneous := LinearMap.isHomogeneous_def.mpr fun p c hc ↦ by
-    have hmem := φ.map_mem (ι_mem_tensorAlgebraPiece (G.shift (-1))
-      (p := p + 1) (by simpa [InternalGrading.shift_piece, add_assoc] using hc))
-    exact neg_mem hmem
-  equation c := by
-    have he := φ.map_d (ι R c)
-    rw [cobarDifferential_ι, map_sub, map_cobar_quadratic] at he
-    rw [quadratic_neg]
-    simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.coe_ofClass, map_neg]
-    grind
+      (-((φ : TensorAlgebra R C →ₗ[R] A) ∘ₗ ι R)) := by
+  simpa only [LinearMap.comp_neg] using isTwistingCochain_neg_ι.map φ φ.map_d
 
 /-- The **cobar universal property**: DG algebra maps `ΩC → A` correspond bijectively to
 cohomological twisting cochains `C → A`. The forward map is negative restriction to
@@ -236,19 +231,6 @@ theorem cobarTwistingCochainEquiv_symm_apply_ι
     (τ : {τ : C →ₗ[R] A // IsTwistingCochain G Δ dC 𝒜 dA τ}) (c : C) :
     (hC.cobarTwistingCochainEquiv hA).symm τ (ι R c) = -τ.val c :=
   hC.cobarLift_ι hA τ.val τ.property c
-
-include hC in
-/-- The universal twisting cochain is minus the inclusion of desuspended generators. -/
-theorem isTwistingCochain_neg_ι :
-    IsTwistingCochain G Δ dC (tensorAlgebraPiece (G.shift (-1))) (cobarDifferential G Δ dC)
-      (-ι R) := by
-  have hid : (DGAlgHom.id hC.isDGAlgebra_cobarDifferential :
-      TensorAlgebra R C →ₗ[R] TensorAlgebra R C) = LinearMap.id := by
-    ext x
-    simp
-  simpa only [hid, LinearMap.id_comp] using
-    hC.isTwistingCochain_restrict hC.isDGAlgebra_cobarDifferential
-      (DGAlgHom.id hC.isDGAlgebra_cobarDifferential)
 
 section Naturality
 
@@ -284,7 +266,7 @@ noncomputable def cobarMap (hD : IsNonCounitalDGCoalgebra GD ΔD dD)
     (hf_comul : Δ ∘ₗ f = TensorProduct.map f f ∘ₗ ΔD) (hf_d : dC ∘ₗ f = f ∘ₗ dD) :
     DGAlgHom hD.isDGAlgebra_cobarDifferential hC.isDGAlgebra_cobarDifferential :=
   hD.cobarLift hC.isDGAlgebra_cobarDifferential ((-ι R) ∘ₗ f)
-    (hC.isTwistingCochain_neg_ι.comap hf_hom hf_comul hf_d)
+    (isTwistingCochain_neg_ι.comap hf_hom hf_comul hf_d)
 
 /-- `cobarMap` sends a desuspended generator `ι x` to `ι (f x)`. -/
 @[simp] theorem cobarMap_ι (hD : IsNonCounitalDGCoalgebra GD ΔD dD)
