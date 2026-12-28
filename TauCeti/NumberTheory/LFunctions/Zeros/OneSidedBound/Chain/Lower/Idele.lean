@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Idele
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 
 /-!
 # The ideles of the lower theta chain
@@ -37,6 +38,8 @@ the auxiliary idele.
 
 * `TauCeti.OneSidedBound.AdmissibleData.chainIdele`: the idele `a = α / conj ϖ_M`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainIdele_def`: defining quotient of `chainIdele`.
+* `TauCeti.OneSidedBound.AdmissibleData.valued_weilData_α_mul_star`: `α (conj α)` has the
+  valuations of `a ā · p₀ p₁`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainScale`: the scale `u_j`.
 * `TauCeti.OneSidedBound.AdmissibleData.coe_chainScale`: underlying finite adele of `chainScale`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainScale_eq_one_of_le`: `u_j = 1` for `m ≤ j`.
@@ -44,7 +47,8 @@ the auxiliary idele.
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/New/UpperBound/Objects/Rows.lean`, declarations `New.Data.ideleA` and
-`New.Data.latticeScale`.
+`New.Data.latticeScale`, and file `grh/src/New/UpperBound/Seesaw/LevelIdeles.lean`, declaration
+`New.Data.v_alpha_mul_star_eq_ideleA_norm_mul_M`.
 -/
 
 public noncomputable section
@@ -69,6 +73,30 @@ idele `D.auxiliaryIdele`. -/
 theorem chainIdele_def (W : WeilData (P.hostCMType (22 * D.e))) :
     D.chainIdele W = W.α / star D.auxiliaryIdele :=
   (rfl)
+
+/-- At every finite place `w`, the norm `α (conj α)` of the Weil idele has the valuation of
+`a ā · (p₀ p₁)`, where `a = α / conj ϖ_M` is the chain idele. -/
+theorem valued_weilData_α_mul_star (W : WeilData (P.hostCMType (22 * D.e)))
+    (w : HeightOneSpectrum (𝓞 E)) :
+    Valued.v (((W.α : 𝔸ᶠ[E]) * star (W.α : 𝔸ᶠ[E])) w) =
+      Valued.v (((D.chainIdele W : 𝔸ᶠ[E]) * star (D.chainIdele W : 𝔸ᶠ[E])) w) *
+        w.valuation E ((D.p₀ : E) * D.p₁) := by
+  have hα : (W.α : 𝔸ᶠ[E]) = (D.chainIdele W : 𝔸ᶠ[E]) * star (D.auxiliaryIdele : 𝔸ᶠ[E]) := by
+    rw [chainIdele_def, ← Units.coe_star, ← Units.val_mul, div_mul_cancel]
+  have hconj : w.conjPlace.intValuation D.auxiliaryLevelFactor =
+      w.intValuation (algebraMap (𝓞 P.baseField) (𝓞 E) D.πM) := by
+    rw [← HeightOneSpectrum.intValuation_conjPlace w.conjPlace,
+      HeightOneSpectrum.conjPlace_conjPlace,
+      D.ringOfIntegersComplexConj_auxiliaryLevelFactor]
+  have hnorm : Valued.v (((D.auxiliaryIdele : 𝔸ᶠ[E]) * star (D.auxiliaryIdele : 𝔸ᶠ[E])) w) =
+      w.valuation E ((D.p₀ : E) * D.p₁) := by
+    rw [FiniteAdeleRing.mul_apply, map_mul, FiniteAdeleRing.valued_star_apply,
+      D.valued_auxiliaryIdele w, D.valued_auxiliaryIdele w.conjPlace, hconj, ← map_mul,
+      D.auxiliaryLevelFactor_mul, ← w.valuation_of_algebraMap (K := E)]
+    simp only [map_mul, map_natCast]
+  rw [hα, star_mul, star_star, ← hnorm, ← map_mul, ← FiniteAdeleRing.mul_apply]
+  congr 2
+  ring
 
 /-- The scale `u_j = (a / ā) ^ ⌈(m - j) / 2⌉` of the `j`-th lower space, where `a` is the chain
 idele and `m - j` is truncated natural subtraction (so `u_j = 1` for `m ≤ j`). -/

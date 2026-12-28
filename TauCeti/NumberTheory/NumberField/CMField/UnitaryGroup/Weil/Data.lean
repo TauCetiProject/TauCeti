@@ -74,6 +74,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
   part `a` and finite part `b` is the product of the phases of `a` and `υ_f(b)`.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
+* `TauCeti.WeilData.valued_scaleIdele_mul_valuation_eq_one`: at every finite place, `j α (conj α)`
+  has the inverse valuation of a generator of `𝔇`.
 * `TauCeti.WeilData.genIndex_α_sq_mul_abs_norm_j`: `[α]² |N(j)| = |D_E|⁻¹`, from
   `j 𝔞 conj(𝔞) = 𝔇⁻¹` for the ideal `𝔞` of `α`.
 * `TauCeti.WeilData.toFractionalIdeal_mul_star_eq_dual` and
@@ -254,6 +256,24 @@ theorem toFractionalIdeal_scaleIdele :
   refine Units.ext ?_
   rw [scaleIdele, map_mul, toFractionalIdeal_unitEmbedding, Units.val_mul, coe_toPrincipalIdeal,
     Units.val_mk0, Units.val_mk0, W.spanSingleton_mul_toFractionalIdeal]
+
+/-- If `δ` generates the different `𝔇`, then `t = j α (conj α)` has the valuation of `δ⁻¹` at every
+finite place. -/
+theorem valued_scaleIdele_mul_valuation_eq_one {δ : 𝓞 E}
+    (hδ : differentIdeal ℤ (𝓞 E) = Ideal.span {δ}) (w : HeightOneSpectrum (𝓞 E)) :
+    Valued.v ((W.scaleIdele : FiniteAdeleRing (𝓞 E) E) w) * w.valuation E (δ : E) = 1 := by
+  have hδ_ne : (δ : E) ≠ 0 := algebraMap_ne_zero_of_differentIdeal_eq_span (K := ℚ) (L := E) hδ
+  let uδ : (FiniteAdeleRing (𝓞 E) E)ˣ := unitEmbedding (𝓞 E) E (Units.mk0 (δ : E) hδ_ne)
+  have hprod : toFractionalIdeal (W.scaleIdele * uδ) = 1 := by
+    refine Units.ext ?_
+    rw [map_mul, W.toFractionalIdeal_scaleIdele, toFractionalIdeal_unitEmbedding, Units.val_mul,
+      Units.val_mk0, Units.val_one, coe_toPrincipalIdeal, Units.val_mk0,
+      RingOfIntegers.coe_eq_algebraMap, ← FractionalIdeal.coeIdeal_span_singleton, ← hδ,
+      coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (B := 𝓞 E) E,
+      mul_inv_cancel₀ (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)]
+  simpa [uδ, FiniteAdeleRing.mul_apply, unitEmbedding_apply, FiniteAdeleRing.algebraMap_apply,
+    HeightOneSpectrum.valuedAdicCompletion_eq_valuation', -coe_scaleIdele]
+    using adicOrd_eq_zero_iff.mp (toFractionalIdeal_eq_one_iff.mp hprod w)
 
 open NumberField.FiniteAdeleRing in
 /-- Taking absolute norms in `j 𝔞 conj(𝔞) = 𝔇⁻¹`, where `𝔞` is the ideal of `α`: the index of `α`
