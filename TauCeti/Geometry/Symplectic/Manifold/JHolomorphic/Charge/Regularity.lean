@@ -101,7 +101,7 @@ private theorem exists_forall_charge_eq_zeroCharge_mul (hf : ContMDiffAt I 𝓘(
   obtain ⟨W, hW, hfW⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).1 hf
   have hfV : ContMDiffOn I 𝓘(ℝ, ℂ) 1 f (interior (W ∩ {x | x ∈ Z ↔ f x = 0})) :=
     hfW.mono (interior_subset.trans inter_subset_left)
-  obtain ⟨e, p₀, r, hr, hsrc, hy, hU, hef⟩ :=
+  obtain ⟨e, p₀, r, hr, hsrc, hy, hU, -, -, hef⟩ :=
     hfV.exists_openPartialHomeomorph_symm_snd_eq_of_isRegularPoint isOpen_interior
       (mem_interior_iff_mem_nhds.2 (inter_mem hW hZ)) le_rfl
       (isRegularPoint_iff_surjective_mvfderiv.2 hsurj)
