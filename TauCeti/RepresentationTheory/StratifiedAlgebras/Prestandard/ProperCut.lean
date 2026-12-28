@@ -35,9 +35,15 @@ namespace TauCeti.StratifiedAlgebras.IsPrestandardlyStratified
 
 universe t u v w
 
-variable {R : Type u} [Ring R] {I : Type w} [Preorder I]
+variable {R : Type u} [Ring R] {I : Type w}
   {D : LabelledCovers.{u, v} R I} {E : I → ModuleCat.{v} R}
-  {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
+  {ι : ∀ i, D.L i ⟶ E i}
+
+private theorem exists_ne_zero_to_properCostandard [LT I] (i : I) (hι : Mono (ι i)) :
+    ∃ f : D.L i ⟶ properCostandard ι i, f ≠ 0 :=
+  ⟨properCostandardSocle ι i, fun e ↦ Simple.not_isZero _ (IsZero.of_mono_eq_zero _ e)⟩
+
+variable [Preorder I] [∀ i, Injective (E i)]
   [HasExt.{t} (ModuleCat.{v} R)] {s : Set I} {j i : I}
 
 private theorem simple_ext_one (h : IsPrestandardlyStratified D)
@@ -89,8 +95,8 @@ private theorem simple_ext_of_lower (hlen : IsFiniteLength R (properCostandard �
       (∀ x : Ext.{t} (D.L k) (properCostandard ι i) 1, x = 0) ∧
       ∀ x : Ext.{t} (D.L k) (properCostandard ι i) 2, x = 0)
     (hi : i ∉ s) (x : Ext.{t} (D.L j) (properCostandard ι i) 1) : x = 0 := by
-  have : ∀ k, Mono (ι k) := fun k ↦ (hι k).mono
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hlen
+  have := (hι j).mono
   let a := properCostandardSocle ι j
   have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_cokernel a)
     inferInstance inferInstance
@@ -100,7 +106,8 @@ private theorem simple_ext_of_lower (hlen : IsFiniteLength R (properCostandard �
   have hl : D.supportedOn (Set.Iio j) (cokernel a) :=
     (D.supportedOn_iff _ _).mpr fun k hk ↦ hom_cokernel_properCostandardSocle_eq_zero (hι k) hk
   have hm : D.supportedOn s (cokernel a) := by
-    refine D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
+    refine D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
+      (fun k _ ↦ exists_ne_zero_to_properCostandard (ι := ι) k (hι k).mono)
       (fun k hk f ↦ (comp_eq_zero_iff_of_epi (cokernel.π a)).mp (hh k hk _)) ?_
     rintro k hk ⟨f, hf⟩ l hl'
     exact (ih k (D.mem_of_supportedOn_of_ne_zero hl f hf) hk l hl').1
@@ -125,7 +132,6 @@ private theorem simple_ext_pair (h : IsPrestandardlyStratified D)
     (j : I) (hj : j ∈ s) (i : I) (hi : i ∉ s) :
     (∀ x : Ext.{t} (D.L j) (properCostandard ι i) 1, x = 0) ∧
     ∀ x : Ext.{t} (D.L j) (properCostandard ι i) 2, x = 0 := by
-  have : ∀ k, Mono (ι k) := fun k ↦ (hι k).mono
   have : Finite I := D.finite
   induction j using WellFoundedLT.induction generalizing i with
   | ind j ih =>
@@ -136,7 +142,8 @@ private theorem simple_ext_pair (h : IsPrestandardlyStratified D)
         (fun a ha ↦ (hv a ha k hk).2)
         (fun b hb ↦ ih b (lt_of_lt_of_le hb hkj)) hl
     have hΔ : D.supportedOn s (standardQuotient D.P j) := by
-      refine D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
+      refine D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
+        (fun k _ ↦ exists_ne_zero_to_properCostandard (ι := ι) k (hι k).mono)
         (fun l hl ↦ hom_standardQuotient_properCostandard_eq_zero hι
           (fun e : j = l ↦ hl (e ▸ hj))) ?_
       rintro k hk ⟨f, hf⟩
@@ -156,7 +163,6 @@ theorem supportedOn_iff_properCostandard_vanishing (h : IsPrestandardlyStratifie
     ∀ i ∉ s, ∀ j ∈ s,
       (∀ f : properCostandard ι j ⟶ properCostandard ι i, f = 0) ∧
       ∀ x : Ext.{t} (properCostandard ι j) (properCostandard ι i) 1, x = 0 := by
-  have : ∀ k, Mono (ι k) := fun k ↦ (hι k).mono
   constructor
   · intro hs i hi j hj
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).2
@@ -170,10 +176,12 @@ theorem supportedOn_iff_properCostandard_vanishing (h : IsPrestandardlyStratifie
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).2
     have he (k : I) (hk : k ∈ s) (i : I) (hi : i ∉ s) :=
       (h.simple_ext_pair hlen hι hv k hk i hi).1
-    exact ⟨D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
+    exact ⟨D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
+      (fun k _ ↦ exists_ne_zero_to_properCostandard (ι := ι) k (hι k).mono)
       (fun i hi ↦ hom_standardQuotient_properCostandard_eq_zero hι
         (fun e : j = i ↦ hi (e ▸ hj))) (fun k hk _ ↦ he k hk),
-      D.supportedOn_of_hom_eq_zero (properCostandardSocle ι)
+      D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
+        (fun k _ ↦ exists_ne_zero_to_properCostandard (ι := ι) k (hι k).mono)
         (fun i hi ↦ (hv i hi j hj).1) (fun k hk _ ↦ he k hk)⟩
 
 end TauCeti.StratifiedAlgebras.IsPrestandardlyStratified

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Basic
@@ -52,6 +53,20 @@ theorem finite_of_hasFiniteFlag_standardObjects {s : Set I}
   obtain ⟨j, hj, ⟨e⟩⟩ := (standardObjects_iff P).mp hX
   have := hP j hj
   exact Module.Finite.equiv e.symm.toLinearEquiv
+
+/-- A flag by finite-length standards has finite length. It suffices to check
+the standards at labels allowed in this flag. -/
+theorem isFiniteLength_of_hasFiniteFlag_standardObjects {s : Set I}
+    (hlen : ∀ i ∈ s, IsFiniteLength R (standardQuotient P i)) {M : ModuleCat.{v} R}
+    (h : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M) :
+    IsFiniteLength R M := by
+  rw [← ModuleCat.isFiniteLength_iff]
+  refine ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions
+    (Q := ModuleCat.isFiniteLength R) ?_ _ h
+  intro X hX
+  obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff P).mp hX
+  exact (ModuleCat.isFiniteLength R).prop_of_iso e.symm ((ModuleCat.isFiniteLength_iff _).mpr
+    (hlen i hi))
 
 /-- Each allowed standard belongs to the family. -/
 theorem standardObjects_standardQuotient {s : Set I} {j : I} (hj : j ∈ s) :

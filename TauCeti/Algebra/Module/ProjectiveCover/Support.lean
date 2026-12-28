@@ -205,26 +205,34 @@ section
 
 variable {s : Set I} {M : ModuleCat.{v} R} [IsNoetherian R M] [IsArtinian R M]
 
+/-- Prove a property of a finite-length module by removing one labelled simple
+quotient at a time, starting from the zero modules. -/
+theorem induction_simple_quotient (P : ObjectProperty (ModuleCat.{v} R))
+    (hz : ∀ X, IsZero X → P X)
+    (hs : ∀ (S : ShortComplex (ModuleCat.{v} R)), S.ShortExact →
+      ∀ j, (S.X₃ ≅ D.L j) → P S.X₁ → P S.X₂) : P M := by
+  have hfin : IsFiniteLength R M :=
+    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
+  refine M.induction_simple_quotient hfin P hz ?_
+  intro S hS hsimple ih
+  obtain ⟨j, ⟨e⟩⟩ := D.complete S.X₃
+  exact hs S hS j e ih
+
 /-- An extension-closed property containing zero can be checked on the allowed
 simple labels of a finite-length module. -/
 theorem prop_of_supportedOn (hM : D.supportedOn s M) (P : ObjectProperty (ModuleCat.{v} R))
     [P.ContainsZero] [P.IsClosedUnderExtensions]
     (h : ∀ i ∈ s, P (D.L i)) : P M := by
   have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
-  have hfin : IsFiniteLength R M :=
-    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
-  refine M.prop_of_isFiniteLength hfin (fun X ↦ D.supportedOn s X → P X)
-    (fun _ hX _ ↦ P.prop_of_isZero hX) ?_ ?_ hM
-  · intro X hX hs
-    have : Simple X := (simple_iff_isSimpleModule' X).mpr hX
-    obtain ⟨i, ⟨e⟩⟩ := D.complete X
-    exact P.prop_of_iso e.symm (h i ((D.supportedOn_simple_iff s i).mp
-      ((D.supportedOn s).prop_of_iso e hs)))
-  · intro S hS h₁ h₃ hs
-    have := hS.mono_f
-    have := hS.epi_g
-    exact P.prop_X₂_of_shortExact hS (h₁ ((D.supportedOn s).prop_of_mono S.f hs))
-      (h₃ ((D.supportedOn s).prop_of_epi S.g hs))
+  refine D.induction_simple_quotient (M := M) (fun X ↦ D.supportedOn s X → P X)
+    (fun _ hX _ ↦ P.prop_of_isZero hX) ?_ hM
+  intro S hS i e ih hs
+  have := hS.mono_f
+  have := hS.epi_g
+  have hi := (D.supportedOn_simple_iff s i).mp
+    ((D.supportedOn s).prop_of_iso e ((D.supportedOn s).prop_of_epi S.g hs))
+  exact P.prop_X₂_of_shortExact hS (ih ((D.supportedOn s).prop_of_mono S.f hs))
+    (P.prop_of_iso e.symm (h i hi))
 
 end
 

@@ -86,32 +86,34 @@ variable {D} [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- Given any standard flag on a projective cover, the labels can be restricted to
 a set containing its label and closed under outgoing first extensions between standards.
+Only labels in the original flag set need to satisfy the extension condition.
 Zero factors can be discarded even if the original relation is not reflexive. -/
 theorem hasFiniteFlag_P_of_ext_eq_zero {i : I} {s r : Set I}
     (h : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P r) (D.P i))
-    (he : ∀ k ∈ s, ∀ j ∉ s, ∀ x : Ext.{t} (standardQuotient D.P k) (standardQuotient D.P j) 1,
-      x = 0) (hi : i ∈ s) :
-    (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) (D.P i) := by
+    (he : ∀ k ∈ r ∩ s, ∀ j ∈ r \ s,
+      ∀ x : Ext.{t} (standardQuotient D.P k) (standardQuotient D.P j) 1, x = 0)
+    (hi : i ∈ s) :
+    (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P (r ∩ s)) (D.P i) := by
   let E := ExactStructure.abelian (ModuleCat.{v} R)
-  let P := standardObjects D.P {j | j ≤ j}
+  let P := standardObjects D.P {j | j ∈ r ∧ j ≤ j}
   have hP : E.hasFiniteFlag P (D.P i) := by
     refine ExactStructure.hasFiniteFlag_le (E.isExtensionClosed_hasFiniteFlag P) ?_ _ h
     intro X hX
-    obtain ⟨j, _, ⟨e⟩⟩ := (standardObjects_iff D.P).mp hX
+    obtain ⟨j, hjr, ⟨e⟩⟩ := (standardObjects_iff D.P).mp hX
     by_cases hj : j ≤ j
-    · exact E.le_hasFiniteFlag P _ ((standardObjects_iff D.P).mpr ⟨j, hj, ⟨e⟩⟩)
+    · exact E.le_hasFiniteFlag P _ ((standardObjects_iff D.P).mpr ⟨j, ⟨hjr, hj⟩, ⟨e⟩⟩)
     exact (E.hasFiniteFlag P).prop_of_isZero (((isZero_standardQuotient_iff D j).mpr hj).of_iso e)
   refine hP.restrict_of_epi_mem
-    (Q := fun X ↦ ∀ j, j ≤ j → ∀ q : X ⟶ standardQuotient D.P j, Epi q → j ∈ s)
-    ?_ (fun _ hx ↦ hx) ?_
-  · intro j hj q hq
+    (Q := fun X ↦ ∀ j ∈ r, j ≤ j → ∀ q : X ⟶ standardQuotient D.P j, Epi q → j ∈ s)
+    ?_ (fun _ hx j hj q hq ↦ ⟨hj.1, hx j hj.1 hj.2 q hq⟩) ?_
+  · intro j _ hj q hq
     exact (eq_and_exists_iso_of_epi_standardQuotient D i hj q).1 ▸ hi
-  intro S hS h₃ h₂ j hjj q hq
+  intro S hS h₃ h₂ j hjr hjj q hq
   by_contra hj
   obtain ⟨k, hk, ⟨e⟩⟩ := (standardObjects_iff D.P).mp h₃
   have hs := (ExactStructure.abelian_conflation S).mp hS
   obtain ⟨g, hg⟩ := hs.exists_f_comp_eq_of_ext_eq_zero
-    (ext_eq_zero_of_iso e (he k hk j hj)) q
-  exact hj (h₂ j hjj g (epi_of_epi_fac hg))
+    (ext_eq_zero_of_iso e (he k hk j ⟨hjr, hj⟩)) q
+  exact hj (h₂ j hjr hjj g (epi_of_epi_fac hg))
 
 end TauCeti.StratifiedAlgebras
