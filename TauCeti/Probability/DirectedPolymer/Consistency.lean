@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import TauCeti.Algebra.BigOperators.Fin.ConsecutivePairs
+public import TauCeti.LinearAlgebra.Matrix.PathWeight
 
 /-!
 # Consistency of finite-dimensional directed polymer densities
@@ -33,12 +33,12 @@ variable {α β : Type*} {n : ℕ}
 /-- Product of successive partition functions divided by the endpoint partition function.
 The density is set to zero when the denominator vanishes. -/
 noncomputable def density (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) : ℝ≥0 :=
-  (∏ j : Fin n, Z (x j.castSucc) (x j.succ)) / Z (x 0) (x (Fin.last n))
+  (Matrix.of Z).pathWeight x / Z (x 0) (x (Fin.last n))
 
 /-- Express the density in terms of the edge weights and the endpoint weight. -/
 theorem density_def (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) :
     density Z x = (∏ j : Fin n, Z (x j.castSucc) (x j.succ)) / Z (x 0) (x (Fin.last n)) :=
-  (rfl)
+  by simp only [density, Matrix.pathWeight_def, Matrix.of_apply]
 
 /-- Splitting the edge indexed by `k` only changes its own factor in the density. -/
 theorem density_insertNth (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) (k : Fin n) (a : α) :
@@ -46,10 +46,11 @@ theorem density_insertNth (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) (
       Z (x k.castSucc) a * Z a (x k.succ) *
         ((∏ j ∈ Finset.univ.erase k, Z (x j.castSucc) (x j.succ)) / Z (x 0) (x (Fin.last n))) := by
   set y := k.castSucc.succ.insertNth (α := fun _ ↦ α) a x with hy
-  obtain ⟨hprev, hnext, hzero, hlast⟩ := Fin.succAbove_castSucc_succ_indices k
   rw [density_def, Fin.prod_castSucc_succ_eq_mul_prod_erase (fun b c ↦ Z (y b) (y c)) k,
-    hprev, hnext, hzero, hlast, mul_div_assoc]
-  simp only [hy, Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
+    ← Fin.succAbove_succ_self k.castSucc, ← Fin.succAbove_castSucc_self k.succ,
+    ← Fin.succ_succAbove_zero k.castSucc, ← Fin.succAbove_ne_last_last (Fin.castSucc_ne_last k.succ),
+    mul_div_assoc]
+  simp only [hy, Fin.succ_castSucc, Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
 
 /-- If the Chapman–Kolmogorov identity holds on edge `k`, integrating out the inserted
 position recovers the density at the remaining times, including when no observations remain. -/
