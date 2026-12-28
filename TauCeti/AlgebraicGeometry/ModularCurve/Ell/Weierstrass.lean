@@ -170,11 +170,8 @@ theorem chartArrow_total (X : EllObj B)
 variable {A A' : Type u} [CommRing A] [CommRing A'] {W : WeierstrassCurve A} [W.IsElliptic]
   {V : WeierstrassCurve A'} [V.IsElliptic]
 
--- The body is exposed since pullback of sections along this arrow has types which mention its base,
--- and they match those of a pullback along `Spec φ` only if the base unfolds to `Spec φ`.
 /-- The arrow `(V/A') ⟶ (W/A)` of `Ell/B` over `Spec φ` given by a homomorphism `φ : A →+* A'` and a
 change of variables `C` with `C • W.map φ = V`. -/
-@[expose, simps base total]
 def equationArrow (φ : A →+* A') (C : VariableChange A') (hC : C • W.map φ = V)
     {b : Spec (.of A) ⟶ B} {b' : Spec (.of A') ⟶ B}
     (hb : Spec.map (CommRingCat.ofHom φ) ≫ b = b') :
@@ -187,6 +184,21 @@ def equationArrow (φ : A →+* A') (C : VariableChange A') (hC : C • W.map φ
     (by simp [Iso.eq_inv_comp]) (by simp)
   zero_total := by simp [reassoc_of% V.zero_toEllipticCurveGeomIso_hom,
     projModelZero_projModelHom_assoc, Iso.comp_inv_eq]
+
+@[simp]
+theorem equationArrow_base (φ : A →+* A') (C : VariableChange A') (hC : C • W.map φ = V)
+    {b : Spec (.of A) ⟶ B} {b' : Spec (.of A') ⟶ B}
+    (hb : Spec.map (CommRingCat.ofHom φ) ≫ b = b') :
+    (equationArrow φ C hC hb).base = Spec.map (CommRingCat.ofHom φ) :=
+  (rfl)
+
+@[simp]
+theorem equationArrow_total (φ : A →+* A') (C : VariableChange A') (hC : C • W.map φ = V)
+    {b : Spec (.of A) ⟶ B} {b' : Spec (.of A') ⟶ B}
+    (hb : Spec.map (CommRingCat.ofHom φ) ≫ b = b') :
+    (equationArrow φ C hC hb).total =
+      V.toEllipticCurveGeomIso.hom ≫ projModelHom φ C hC ≫ W.toEllipticCurveGeomIso.inv :=
+  (rfl)
 
 /-- The arrow given by the identity and the trivial change of variables is the identity. -/
 @[simp]

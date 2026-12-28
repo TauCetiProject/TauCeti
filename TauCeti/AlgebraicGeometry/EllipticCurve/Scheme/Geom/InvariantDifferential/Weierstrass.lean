@@ -89,18 +89,23 @@ elliptic curve of `V` to that of `W` over `Spec φ` given by a change of variabl
 with `C • W.map φ = V`. The pullback of `ω_W` along `g`, multiplied by `u`, is `ω_V`. -/
 theorem smul_baseChange_invariantDifferential {V : WeierstrassCurve R'} [V.IsElliptic]
     {φ : R →+* R'} {C : VariableChange R'} (hC : C • W.map φ = V)
+    {f : Spec (.of R') ⟶ Spec (.of R)}
     {g : V.toEllipticCurveGeom.carrier ⟶ W.toEllipticCurveGeom.carrier}
-    (hg : IsPullback g V.toEllipticCurveGeom.structureMap W.toEllipticCurveGeom.structureMap
-      (Spec.map (CommRingCat.ofHom φ)))
-    (h0 : V.toEllipticCurveGeom.zero ≫ g =
-      Spec.map (CommRingCat.ofHom φ) ≫ W.toEllipticCurveGeom.zero)
+    (hg : IsPullback g V.toEllipticCurveGeom.structureMap W.toEllipticCurveGeom.structureMap f)
+    (h0 : V.toEllipticCurveGeom.zero ≫ g = f ≫ W.toEllipticCurveGeom.zero)
     (hgC : g ≫ W.toEllipticCurveGeomIso.hom =
       V.toEllipticCurveGeomIso.hom ≫ projModelHom φ C hC) :
     (Scheme.ΓSpecIso (.of R')).inv (C.u : R') •
         (invariantDifferentialLineBaseChangeIso hg h0).hom.app ⊤
-          ((Spec.map (CommRingCat.ofHom φ)).pullbackSectionsLE _ ⊤ ⊤
-            (Scheme.Hom.preimage_top _).ge W.invariantDifferential) =
+          (f.pullbackSectionsLE _ ⊤ ⊤ f.preimage_top.ge W.invariantDifferential) =
       V.invariantDifferential := by
+  -- the morphism of bases is `Spec φ`, since `g` lies over both and the curve of `V` has a section
+  obtain rfl : f = Spec.map (CommRingCat.ofHom φ) := by
+    have h : V.toEllipticCurveGeom.structureMap ≫ f =
+        V.toEllipticCurveGeom.structureMap ≫ Spec.map (CommRingCat.ofHom φ) := by
+      rw [← hg.w, ← W.toEllipticCurveGeomIso_hom_projModelOver, reassoc_of% hgC,
+        (isPullback_projModelHom φ C hC).w, V.toEllipticCurveGeomIso_hom_projModelOver_assoc]
+    simpa using congr(V.toEllipticCurveGeom.zero ≫ $h)
   -- the chart of the curve of `V` with equation `W.map φ` is a base change of the chart of `W`, and
   -- `C` is its change of variables to the chart with equation `V`
   let e' : V.toEllipticCurveGeom.carrier ≅ (W.map φ).projModel :=
