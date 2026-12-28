@@ -14,6 +14,7 @@ import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 import TauCeti.RingTheory.Valuation.Annulus
 import TauCeti.Topology.Algebra.Ring.Ideal
+import TauCeti.Topology.Maps.GeneralizingMap
 
 /-!
 # The rational basis of the adic spectrum
@@ -51,6 +52,15 @@ the basis arguments uses it.
 
 ## Main results
 
+* `GeneralizingMap.exists_mem_spaRationalFamily_image_eq_univ`:
+  for a generalizing map
+  from the spectrum of a Huber ring, any neighborhood of a point over a common specialization of
+  the target contains a rational neighborhood of that point with full image.
+
+* `TauCeti.ValuationSpectrum.exists_span_eq_top_and_mem_rationalSubset_insert_pow`: if `A` has a
+  pseudo-uniformiser, then at a point `x` of `Spa(A,A⁺)` finitely many elements bounded by
+  `d ∉ supp x` are among the numerators of a rational subset `R(T/d)` containing `x`, with
+  `T · A = A`.
 * `TauCeti.ValuationSpectrum.val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit_mem`:
   if some numerator `u ∈ T` is a unit, then `R(T/s)` belongs to the rational family.
 * `TauCeti.ValuationSpectrum.val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit`: a
@@ -60,6 +70,8 @@ the basis arguments uses it.
 * `TauCeti.ValuationSpectrum.setOf_vle_or_vle_mem_spaRationalFamily`: for units `r, σ` with
   `v(r) < v(σ)` on `Spa(A,A⁺)`, the complement `{v : v(f) ≤ v(r) or v(σ) ≤ v(f)}` of an open
   annulus is the rational subset `R({σ f, f² - r σ} / (f² - r σ))`.
+* `TauCeti.ValuationSpectrum.exists_unit_spaBasicOpen_le`: over a Tate ring, a unit `u` satisfies
+  `v(u) ≤ v(s)` on the rational open `R(T/s)`.
 * `TauCeti.ValuationSpectrum.inter_mem_spaRationalFamily`: the family is closed under binary
   intersections, which is Wedhorn Remark 7.30(5).
 * `TauCeti.ValuationSpectrum.biInter_mem_spaRationalFamily`: the family is closed under *finite*
@@ -95,6 +107,7 @@ the basis arguments uses it.
 
 ## References
 
+* Peter Scholze, *Étale cohomology of diamonds*, §9, proof of Lemma 9.5.
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Definition 7.29, Remark 7.30, Theorem 7.35,
   Corollaries 7.32 and 7.53, Lemmas 6.6 and 8.34.
 
@@ -402,6 +415,17 @@ theorem isTopologicalBasis_spaRationalFamily [IsHuberRing A] (Aplus : Subring A)
   (IsHuberRing.nonempty_pairOfDefinition (A := A)).elim
     fun P ↦ isTopologicalBasis_spaRationalFamily_of_pairOfDefinition P Aplus
 
+/-- Let `f` be a generalizing map from `Spa(A,A⁺)` for a Huber ring `A`.
+If every point of the target specializes to `f x`, then each neighborhood `V` of
+`x` contains a rational neighborhood of `x` whose image is the whole target. -/
+theorem _root_.GeneralizingMap.exists_mem_spaRationalFamily_image_eq_univ
+    [IsHuberRing A]
+    {Aplus : Subring A} {Y : Type v} [TopologicalSpace Y] {f : spa Aplus → Y}
+    (hf : GeneralizingMap f) {x : spa Aplus} (hx : ∀ y, y ⤳ f x)
+    {V : Set (spa Aplus)} (hV : V ∈ 𝓝 x) :
+    ∃ U ∈ spaRationalFamily Aplus, x ∈ U ∧ U ⊆ V ∧ f '' U = Set.univ :=
+  hf.exists_mem_image_eq_univ (isTopologicalBasis_spaRationalFamily Aplus) hx hV
+
 /-- Every member of the rational family of `Spa(A,A⁺)` is quasi-compact. Its counterpart in
 `Spv(A,IA)` is a quasi-compact open, and its intersection with the pro-constructible trace of
 `spa Aplus` stays quasi-compact. -/
@@ -542,6 +566,26 @@ theorem exists_finite_spaRationalFamily_refinement [IsHuberRing A] {Aplus : Subr
 
 /-! ### Standard rational covers -/
 
+omit [IsTopologicalRing A] in
+/-- **A rational neighbourhood with prescribed numerators.** Let `x ∈ Spa(A, A⁺)`, let `ϖ` be a
+pseudo-uniformiser, and let `d` be outside `supp x`. If `x.valuation a ≤ x.valuation d` for every
+`a ∈ F`, then for some `n` the numerators `F` and `ϖ ^ n` generate the unit ideal and
+`R((F ∪ {ϖ ^ n}) / d)` contains `x`. -/
+theorem exists_span_eq_top_and_mem_rationalSubset_insert_pow [DecidableEq A] {Aplus : Subring A}
+    {x : Spv A} (hx : x ∈ spa Aplus) {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {F : Finset A} {d : A}
+    (hd : x.valuation d ≠ 0) (hF : ∀ a ∈ F, x.valuation a ≤ x.valuation d) :
+    ∃ n : ℕ, Ideal.span ((insert (ϖ ^ n) F : Finset A) : Set A) = ⊤ ∧
+      x ∈ rationalSubset Aplus (insert (ϖ ^ n) F) d := by
+  have hv : x.IsContinuous := ((mem_spa_iff _ _).mp hx).1
+  obtain ⟨n, hn⟩ := hv.exists_pow_vlt_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
+    (f := d) (fun h0 ↦ hd ((mem_supp_iff_valuation_eq_zero x d).mp h0))
+  refine ⟨n, Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Finset.mem_insert_self _ _))
+    (hϖ.isUnit.pow n), (mem_rationalSubset_iff _ _ _ _).mpr ⟨hx, fun a ha ↦ ?_, fun h0 ↦ hd ?_⟩⟩
+  · rcases Finset.mem_insert.mp ha with rfl | ha
+    · exact (x.toValuativeRel.vle_total _ _).resolve_right hn
+    · exact (valuation_le_iff x a d).mp (hF a ha)
+  · rwa [← valuation_le_iff, map_zero, nonpos_iff_eq_zero] at h0
+
 section Tate
 
 variable [IsTateRing A]
@@ -600,6 +644,20 @@ theorem exists_unit_forall_mem_spa_exists_vlt (Aplus : Subring A) {T : Finset A}
   obtain ⟨t, ht, hvt⟩ := Set.mem_iUnion₂.mp
     ((spa_eq_biUnion_rationalSubset_of_span_eq_top Aplus hT).subset hv)
   exact ⟨t, ht, hIt t ϖ (by simpa using Set.mem_iInter₂.mp hϖ t ht) v hvt⟩
+
+/-- **A unit below the denominator.** Over a Tate ring, let `R(T/s)` be a rational open, that is,
+`T` generates an open ideal. Then some unit `u` of `A` satisfies `v(u) ≤ v(s)` for every
+`v ∈ R(T/s)`. -/
+theorem exists_unit_spaBasicOpen_le {Aplus : Subring A} {T : Finset A} {s : A}
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
+    ∃ u : Aˣ, spaBasicOpen Aplus T s ≤ spaBasicOpen Aplus {(u : A)} s := by
+  obtain ⟨u, hu⟩ := exists_unit_forall_mem_spa_exists_vlt Aplus (IsTateRing.eq_top_of_isOpen hT)
+  refine ⟨u, fun v hv ↦ ?_⟩
+  obtain ⟨hvT, hvs⟩ := mem_spaBasicOpen_iff_vle.mp hv
+  obtain ⟨t, ht, hut⟩ := hu v v.property
+  let := (v : Spv A).toValuativeRel
+  simp only [mem_spaBasicOpen_iff_vle, Finset.mem_singleton, forall_eq]
+  exact ⟨(ValuativeRel.vlt.trans_vle hut (hvT t ht)).vle, hvs⟩
 
 end Tate
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
 public import TauCeti.AlgebraicTopology.Quasicategory.Spaces.HomotopyCategory
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
@@ -94,10 +95,9 @@ lemma postcomp (h : HasLiftOver p e a b) (g : E ⟶ F) (hg : g ≫ q = p) :
 lemma exists_source (p : E ⟶ S) [HasLiftingProperty (ι₁ : K ⟶ K ⊗ Δ[1]) p] (e : Edge x y)
     (b : K ⟶ fiber p y) : ∃ a : K ⟶ fiber p x, HasLiftOver p e a b := by
   have sq : CommSq (b ≫ (fiber p y).ι) ι₁ p (snd K Δ[1] ≫ yonedaEquiv.symm e.edge) :=
-    ⟨by rw [ι₁_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_one, Category.assoc,
-      ι_comp, comp_const]⟩
+    ⟨by rw [e.ι₁_snd_yonedaEquiv_symm_edge, Category.assoc, ι_comp, comp_const]⟩
   have hx : (ι₀ ≫ sq.lift) ≫ p = const x := by
-    rw [Category.assoc, sq.fac_right, ι₀_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_zero]
+    rw [Category.assoc, sq.fac_right, e.ι₀_snd_yonedaEquiv_symm_edge]
   exact ⟨fiber.lift _ p x hx, Homotopy.mk' sq.lift (lift_ι _ _ _ _).symm sq.fac_left,
     by rw [Homotopy.mk'_h, sq.fac_right]⟩
 

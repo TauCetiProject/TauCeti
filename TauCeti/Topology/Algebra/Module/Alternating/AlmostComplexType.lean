@@ -84,6 +84,8 @@ differential forms on an almost complex manifold.
 * `ContinuousAlternatingMap.isOfType_one_zero_iff`,
   `ContinuousAlternatingMap.isOfType_zero_one_iff`, `ContinuousLinearMap.typeProjection_one_zero`
   and `ContinuousLinearMap.typeProjection_zero_one`: one-forms.
+* `ContinuousLinearMap.typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff`: the `(0,1)`-part of a
+  real covector vanishes only for the zero covector.
 * `ContinuousAlternatingMap.IsOfType.map_smul_complex` and
   `ContinuousAlternatingMap.IsOfType.map_smul_conj`: on a complex vector space, one-forms of type
   `(1,0)` are complex-linear and one-forms of type `(0,1)` are conjugate-linear.
@@ -109,6 +111,8 @@ differential forms on an almost complex manifold.
   `ContinuousLinearMap.typeProjection_one_one_apply` and
   `ContinuousLinearMap.typeProjection_zero_two_apply`: the type components of two-forms, in terms
   of the values of the form with `J` applied to its arguments.
+* `ContinuousAlternatingMap.isOfType_one_one_iff`: a two-form has type `(1,1)` exactly when it is
+  invariant under `J`.
 
 ## Implementation notes
 
@@ -557,6 +561,26 @@ theorem typeProjection_zero_one (J : V →L[ℝ] V) :
   match_scalars <;> ring_nf
   norm_num
 
+/-- The `(0,1)`-part of a real covector `ξ`, for an endomorphism `J` of the vector space, is
+`v ↦ (ξ v + i ξ (J v)) / 2`. -/
+theorem typeProjection_zero_one_ofRealCLM_comp_apply (J : V →L[ℝ] V) (ξ : V →L[ℝ] ℝ) (v : V) :
+    J.typeProjection 0 1 (ContinuousAlternatingMap.ofSubsingleton ℝ V ℂ (0 : Fin 1)
+      (Complex.ofRealCLM ∘L ξ)) ![v] = (2 : ℂ)⁻¹ * (ξ v + Complex.I * ξ (J v)) := by
+  rw [typeProjection_zero_one]
+  simp [alternatingDerivation_apply_vecCons_fin_one, mul_add]
+
+/-- The `(0,1)`-part of a real covector `ξ` vanishes only for `ξ = 0`, since its real part is
+`ξ / 2`. -/
+@[simp]
+theorem typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff (J : V →L[ℝ] V) {ξ : V →L[ℝ] ℝ} :
+    J.typeProjection 0 1 (ContinuousAlternatingMap.ofSubsingleton ℝ V ℂ (0 : Fin 1)
+      (Complex.ofRealCLM ∘L ξ)) = 0 ↔ ξ = 0 := by
+  refine ⟨fun h ↦ ext fun v ↦ ?_, fun h ↦ by
+    rw [h, comp_zero, (ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff _).2 rfl, map_zero]⟩
+  have hv := J.typeProjection_zero_one_ofRealCLM_comp_apply ξ v
+  rw [h] at hv
+  simpa using (congrArg Complex.re hv).symm
+
 /-- On two-forms, for `J² = -1`, the square of the derivation sends `β` to
 `2 • (β ∘ (J × J) - β)`. -/
 theorem alternatingDerivation_alternatingDerivation_apply_vecCons_fin_two
@@ -906,6 +930,18 @@ theorem isOfType_iff_typeProjection_eq (hJ : ∀ v, J (J v) = -v) :
     ω.IsOfType J p q ↔ p + q = k ∧ J.typeProjection p q ω = ω :=
   ⟨fun h ↦ ⟨h.1, h.typeProjection_self⟩, fun ⟨hpq, h⟩ ↦ h ▸ isOfType_typeProjection hJ hpq ω⟩
 
+/-- For `J² = -1`, a two-form has type `(1,1)` exactly when it is invariant under `J`. -/
+theorem _root_.ContinuousAlternatingMap.isOfType_one_one_iff (hJ : ∀ v, J (J v) = -v)
+    {β : V [⋀^Fin 2]→L[ℝ] F} : β.IsOfType J 1 1 ↔ ∀ v w, β ![J v, J w] = β ![v, w] := by
+  rw [isOfType_iff_typeProjection_eq hJ]
+  refine ⟨fun ⟨_, h⟩ v w ↦ ?_, fun h ↦ ⟨rfl, ?_⟩⟩
+  · have hvw := typeProjection_one_one_apply hJ β v w
+    rw [h, eq_inv_smul_iff₀ two_ne_zero, two_smul] at hvw
+    exact (add_left_cancel hvw).symm
+  · ext a
+    obtain ⟨v, w, rfl⟩ : ∃ v w, a = ![v, w] := ⟨a 0, a 1, by ext i; fin_cases i <;> rfl⟩
+    rw [typeProjection_one_one_apply hJ, h, ← two_smul ℂ, inv_smul_smul₀ two_ne_zero]
+
 /-- The type projections are complementary idempotents. -/
 @[simp]
 theorem typeProjection_typeProjection (hJ : ∀ v, J (J v) = -v) (ω : V [⋀^Fin k]→L[ℝ] F) :
@@ -1131,16 +1167,19 @@ theorem IsOfType.map_update_smul (h : ω.IsOfType (I • ContinuousLinearMap.id 
 conjugate-linear in all arguments at once. -/
 theorem IsOfType.map_smul_univ_conj (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) 0 k)
     (c : Fin k → ℂ) (v : Fin k → U) :
-    ω (fun a ↦ c a • v a) = (∏ a, conj (c a)) • ω v := by
-  classical
-  have key (s : Finset (Fin k)) :
-      ω (s.piecewise (fun a ↦ c a • v a) v) = (∏ a ∈ s, conj (c a)) • ω v := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.piecewise_insert, Finset.prod_insert ha, mul_smul, ← ih,
-        ← Finset.piecewise_eq_of_notMem s (fun a ↦ c a • v a) v ha, h.map_update_smul_conj]
-  simpa using key Finset.univ
+    ω (fun a ↦ c a • v a) = (∏ a, conj (c a)) • ω v :=
+  (MultilinearMap.mk' (σ := starRingEnd ℂ) ω (fun m i x y ↦ ω.map_update_add m i x y)
+    fun m i a x ↦ by
+      simpa using h.map_update_smul_conj (Function.update m i x) i a).map_smul_univ c v
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is complex-linear
+in all arguments at once. -/
+theorem IsOfType.map_smul_univ (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (c : Fin k → ℂ) (v : Fin k → U) :
+    ω (fun a ↦ c a • v a) = (∏ a, c a) • ω v :=
+  (MultilinearMap.mk' (σ := RingHom.id ℂ) ω (fun m i x y ↦ ω.map_update_add m i x y)
+    fun m i a x ↦ by
+      simpa using h.map_update_smul (Function.update m i x) i a).map_smul_univ c v
 
 /-- A form of type `(0,k)` on a finite complex coordinate space is determined by its values on
 families of coordinate vectors: its value on `v` is the sum, over all families `f` of

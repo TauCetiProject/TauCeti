@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.Exchangeability.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fintype.Fin
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Process.Cylinder
 
 /-!
 # Pólya urns: the word probabilities and exchangeability
@@ -36,6 +40,8 @@ definition.
   `k_c` the number of letters `c` in `w` and `A = ∑ c, a c`; no hypothesis on `a`.
 * `polyaWordProb_snoc`: appending a letter multiplies the probability by the predictive
   probability of that letter.
+* `polyaWordProb_append`: appending a word `v` multiplies the probability by that of `v` in the
+  urn with the weights reached so far.
 * `polyaWordProb_comp_equiv`: the word probability is invariant under permuting the letters.
 * `sum_polyaWordProb_comp_eq`: merging colours along any map `f` gives the word probabilities
   of the urn with the merged weights.
@@ -43,6 +49,8 @@ definition.
   probability space, and the prefix of length `n` lies in a set `T` of words with probability
   `∑ w ∈ T, polyaWordProb a w`.
 * `IsPolyaUrn.exchangeable`: the draws of a Pólya urn are exchangeable.
+* `IsPolyaUrn.cond_prefix`: given the first `n` draws, the later draws form a Pólya urn started
+  from the weights reached after those draws.
 * `IsPolyaUrn.comp_surjective`: merging colours along a surjection gives a Pólya urn.
 
 ## References
@@ -57,7 +65,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Finset
+open MeasureTheory Finset ProbabilityTheory
 
 namespace TauCeti.Probability
 
@@ -128,6 +136,30 @@ theorem polyaWordProb_eq (a : ι → K) {n : ℕ} (w : Fin n → ι) :
       · rw [hk, add_zero, mul_one]
     rw [polyaWordProb_snoc, ih, ascPochhammer_succ_eval, Fintype.prod_congr _ _ hcount,
       prod_mul_distrib, Fintype.prod_ite_eq, mul_div_mul_comm]
+
+/-- **Restarting an urn, for words.** The probability of the word `w` followed by the word `v` is
+the probability of `w` times that of `v` in the urn whose initial weights are the weights
+`a c + #{i | w i = c}` reached after drawing `w`. -/
+theorem polyaWordProb_append (a : ι → K) {m n : ℕ} (w : Fin m → ι) (v : Fin n → ι) :
+    polyaWordProb a (Fin.append w v) =
+      polyaWordProb a w * polyaWordProb (fun c => a c + (#{i | w i = c} : ℕ)) v := by
+  induction v using Fin.snocInduction with
+  | elim0 => simp
+  | @snoc n v c ih =>
+    have htotal : ∑ d, (a d + (#{i | w i = d} : ℕ)) = ∑ d, a d + (m : K) := by
+      rw [sum_add_distrib, ← Nat.cast_sum, ← card_eq_sum_card_fiberwise fun i _ => mem_univ (w i),
+        card_univ, Fintype.card_fin]
+    rw [Fin.append_snoc, polyaWordProb_snoc a (Fin.append w v), ih, polyaWordProb_snoc,
+      Fin.card_filter_append w v (· = c), htotal, mul_assoc]
+    push_cast
+    simp only [add_assoc]
+
+/-- With positive weights in an ordered semifield, every word has positive probability. -/
+theorem polyaWordProb_pos [LinearOrder K] [IsStrictOrderedRing K] {a : ι → K} (ha : ∀ c, 0 < a c)
+    {n : ℕ} (w : Fin n → ι) : 0 < polyaWordProb a w := by
+  rw [polyaWordProb_def]
+  exact prod_pos fun i _ => div_pos (add_pos_of_pos_of_nonneg (ha _) (Nat.cast_nonneg _))
+    (add_pos_of_pos_of_nonneg (sum_pos (fun c _ => ha c) ⟨w i, mem_univ _⟩) (Nat.cast_nonneg _))
 
 /-- Permuting the letters of a word does not change its probability. -/
 theorem polyaWordProb_comp_equiv (a : ι → K) {n : ℕ} (w : Fin n → ι) (σ : Fin n ≃ Fin n) :
@@ -231,6 +263,25 @@ theorem IsPolyaUrn.exchangeable [MeasurableSingletonClass ι] (h : IsPolyaUrn μ
   rw [prefixLaw_singleton_eq_measure (fun i => hX i),
     blockLaw_apply_of_measurable μ X _ (fun i => hX _) (measurableSet_singleton w), hset,
     ← ofReal_measureReal, h.word, ← ofReal_measureReal, h.word, polyaWordProb_comp_equiv]
+
+/-- **Restarting an urn.** Given that the first `n` draws of a Pólya urn with initial weights `a`
+spell the word `w`, the later draws are those of a Pólya urn whose initial weights are the weights
+`a c + #{i | w i = c}` reached after drawing `w`. -/
+theorem IsPolyaUrn.cond_prefix [MeasurableSingletonClass ι] (h : IsPolyaUrn μ X a) {n : ℕ}
+    (w : Fin n → ι) :
+    IsPolyaUrn (μ[|{ω | ∀ i : Fin n, X i ω = w i}]) (fun i => X (n + i))
+      (fun c => a c + (#{i | w i = c} : ℕ)) where
+  pos c := add_pos_of_pos_of_nonneg (h.pos c) (Nat.cast_nonneg _)
+  measurable i := h.measurable (n + i)
+  word m v := by
+    have hE : MeasurableSet {ω | ∀ i : Fin n, X i ω = w i} :=
+      measurableSet_setOf_forall_fin_eq (fun i : Fin n => h.measurable i) w
+    have hset : {ω | ∀ i : Fin n, X i ω = w i} ∩ {ω | ∀ i : Fin m, X (n + i) ω = v i} =
+        {ω | ∀ i : Fin (n + m), X i ω = Fin.append w v i} := by
+      ext ω
+      simp [Fin.forall_fin_add]
+    rw [ProbabilityTheory.cond_real_apply hE.nullMeasurableSet, hset, h.word, h.word,
+      polyaWordProb_append, mul_div_cancel_left₀ _ (polyaWordProb_pos h.pos w).ne']
 
 /-- Merging the colours of a Pólya urn along a surjection `f : ι → κ` gives a Pólya urn whose
 initial weight of a colour `j` is the sum of the weights of the colours sent to `j`.

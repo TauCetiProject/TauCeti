@@ -31,6 +31,9 @@ the `e j` at that level lie in the span of the `v k` at that level or above.
 * `Submodule.span_range_eq_top_of_triangular`: a triangular family spans.
 * `Submodule.mem_span_image_of_triangular`: its level-by-level form, which needs no spanning
   hypothesis on `e`.
+* `Submodule.mem_of_smul_eq_sum_smul`: the solutions of a triangular linear system whose diagonal
+  gaps are units lie in a given submodule, by induction along the triangularity order. Here the
+  scalars form any ring, and the order is any strict order on the indices.
 -/
 
 public section
@@ -123,5 +126,26 @@ theorem span_range_eq_top_of_triangular (he : span R (Set.range e) = ⊤)
     span R (Set.range v) = ⊤ :=
   eq_top_iff.mpr <| he.ge.trans <| span_le.mpr <| Set.range_subset_iff.mpr fun j ↦
     span_mono (Set.image_subset_range _ _) (mem_span_image_of_triangular hv hv' j)
+
+/-- **Solutions of a triangular linear system lie in a submodule.** Let `S` be a submodule of a
+module over a ring, `r` a strict order on a finite index type, and `c` a family of vectors. Suppose
+that for every index `i` with `c i ∉ S`, the equation `e • c i = ∑ j, a i j • c j` holds, the
+diagonal gap `e - a i i` is a unit, and `a i j = 0` for `j ≠ i` unless `r j i`. Then every `c i`
+lies in `S`. For instance, `S` may be the image of a ring `A` in an `A`-algebra. -/
+theorem mem_of_smul_eq_sum_smul {A V T : Type*} [Ring A] [AddCommGroup V] [Module A V] [Fintype T]
+    {r : T → T → Prop} [IsTrans T r] [Std.Irrefl r] {S : Submodule A V} {c : T → V} {e : A}
+    {a : T → T → A} (h : ∀ i, c i ∉ S → e • c i = ∑ j, a i j • c j)
+    (hu : ∀ i, c i ∉ S → IsUnit (e - a i i))
+    (ha : ∀ i j, c i ∉ S → j ≠ i → a i j ≠ 0 → r j i) (i : T) : c i ∈ S := by
+  classical
+  induction i using (Finite.wellFounded_of_trans_of_irrefl r).induction with
+  | _ i ih
+  by_contra hi
+  refine hi ((S.smul_mem_iff_of_isUnit (hu i hi)).1 ?_)
+  rw [sub_smul, h i hi, ← Finset.add_sum_erase _ _ (Finset.mem_univ i), add_sub_cancel_left]
+  refine sum_mem fun j hj ↦ ?_
+  by_cases haj : a i j = 0
+  · simp [haj]
+  · exact S.smul_mem _ (ih j (ha i j hi (Finset.ne_of_mem_erase hj) haj))
 
 end Submodule

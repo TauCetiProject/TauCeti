@@ -28,12 +28,15 @@ instance under base change and norm.
 * `IsDedekindDomain.continuous_finiteAdeleExtension`: it is continuous.
 * `IsDedekindDomain.finiteAdeleExtension_mem_integralAdeles_iff`: it preserves and reflects
   integrality.
+* `IsDedekindDomain.finiteAdeleExtension_injective`: it is injective.
 * `IsDedekindDomain.finiteAdeleExtension_algebraMap`: it extends `K → L` along the diagonal
   embeddings.
 * `IsDedekindDomain.eq_finiteAdeleExtension_of_continuous`: it is the only continuous ring
   homomorphism with that property, because `K` is dense in its finite adeles.
 * `IsDedekindDomain.finiteAdeleExtension_comp`,
   `IsDedekindDomain.finiteAdeleExtension_self`: the tower composition and identity laws.
+* `IsDedekindDomain.finiteAdeleExtensionEquiv`: for an integral extension `B / R` of Dedekind
+  domains with the same fraction field, the extension map is an isomorphism of topological algebras.
 * `IsDedekindDomain.finiteAdeleExtensionAlgebra`: the induced algebra structure, available in the
   `FiniteAdeleExtension` scope.
 
@@ -116,6 +119,15 @@ theorem finiteAdeleExtension_algebraMap (x : K) :
   rw [finiteAdeleExtension_apply, FiniteAdeleRing.algebraMap_apply,
     FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.adicCompletionExtension_coe]
 
+/-- The extension map of finite adele rings is injective. -/
+theorem finiteAdeleExtension_injective : Function.Injective (finiteAdeleExtension R K B L) := by
+  -- the image of a finite adele `a` is zero only if all the multiples `x a`, `x ∈ K`, are
+  -- integral, which forces `a = 0`
+  refine (injective_iff_map_eq_zero _).2 fun a ha ↦
+    FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_
+  rw [← finiteAdeleExtension_mem_integralAdeles_iff (B := B) (L := L), map_mul, ha, mul_zero]
+  exact zero_mem _
+
 /-- `finiteAdeleExtension` is the only continuous ring homomorphism of finite adele rings extending
 `K → L` along the diagonal embeddings: by strong approximation `K` is dense in its finite adeles,
 and the finite adeles of `L` are Hausdorff. -/
@@ -166,5 +178,52 @@ theorem algebraMap_finiteAdeleExtensionAlgebra :
     algebraMap (FiniteAdeleRing R K) (FiniteAdeleRing B L) =
       finiteAdeleExtension R K B L :=
   RingHom.algebraMap_toAlgebra _
+
+section ChangeOfIntegers
+
+variable (R K B : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra.IsIntegral R B]
+  [Algebra B K] [IsFractionRing B K] [IsScalarTower R B K]
+
+/-- **Change of the ring of integers.** If `B / R` is an integral extension of Dedekind domains with
+the same fraction field `K`, for example `𝓞 ℚ / ℤ`, then the extension map is an isomorphism between
+the finite adele rings of `K` formed with `R` and with `B`. -/
+noncomputable def finiteAdeleExtensionEquiv : FiniteAdeleRing R K ≃A[K] FiniteAdeleRing B K :=
+  -- Both rings are the integral closure of `R` in `K`, so `R` is an integral extension of `B` too.
+  have : IsIntegralClosure B R K := .of_isIntegrallyClosed B R K
+  let e : R ≃ₐ[R] B := IsIntegralClosure.equiv R R K B
+  letI : Algebra B R := e.symm.toRingHom.toAlgebra
+  have h (b : B) : algebraMap R B (algebraMap B R b) = b :=
+    (e.commutes _).symm.trans (e.apply_symm_apply b)
+  have : IsScalarTower B R K := .of_algebraMap_eq fun b ↦ by
+    rw [IsScalarTower.algebraMap_apply R B K, h]
+  have : Algebra.IsIntegral B R := .of_surjective (Algebra.ofId B R) e.symm.surjective
+  { RingEquiv.ofRingHom (finiteAdeleExtension R K B K) (finiteAdeleExtension B K R K)
+      (by simp) (by simp) with
+    map_smul' x a := by simp [Algebra.smul_def]
+    continuous_toFun := continuous_finiteAdeleExtension R K B K
+    continuous_invFun := continuous_finiteAdeleExtension B K R K }
+
+/-- The change of the ring of integers is the extension map. -/
+@[simp]
+theorem coe_finiteAdeleExtensionEquiv :
+    ⇑(finiteAdeleExtensionEquiv R K B) = finiteAdeleExtension R K B K :=
+  (rfl)
+
+variable {R K B}
+
+/-- The inverse of the change of the ring of integers is a left inverse of the extension map. -/
+@[simp]
+theorem finiteAdeleExtensionEquiv_symm_finiteAdeleExtension (a : FiniteAdeleRing R K) :
+    (finiteAdeleExtensionEquiv R K B).symm (finiteAdeleExtension R K B K a) = a :=
+  (finiteAdeleExtensionEquiv R K B).symm_apply_apply a
+
+/-- The inverse of the change of the ring of integers is a right inverse of the extension map. -/
+@[simp]
+theorem finiteAdeleExtension_finiteAdeleExtensionEquiv_symm (b : FiniteAdeleRing B K) :
+    finiteAdeleExtension R K B K ((finiteAdeleExtensionEquiv R K B).symm b) = b :=
+  (finiteAdeleExtensionEquiv R K B).apply_symm_apply b
+
+end ChangeOfIntegers
 
 end IsDedekindDomain

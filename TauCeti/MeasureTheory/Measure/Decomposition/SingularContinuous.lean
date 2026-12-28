@@ -36,6 +36,9 @@ pure point, absolutely continuous and singular continuous spectral types.
   σ-finite measure on a countably separated space has no atoms.
 * `MeasureTheory.Measure.singularContinuousPart_eq_restrict_singularPart`: it is the restriction
   of the singular part to the points of zero singleton mass.
+* `MeasureTheory.Measure.AbsolutelyContinuous.singularContinuousPart`: a measure with zero
+  singleton masses, absolutely continuous with respect to `ρ` and mutually singular to `ν`, is
+  absolutely continuous with respect to the singular continuous part of `ρ`.
 * `MeasureTheory.Measure.atomicPart_add_withDensity_rnDeriv_add_singularContinuousPart`: the
   pure point, absolutely continuous and singular continuous split.
 * `eq_atomicPart_and_eq_withDensity_rnDeriv_and_eq_singularContinuousPart_of_eq_add` (in
@@ -160,6 +163,23 @@ theorem singularContinuousPart_eq_restrict_singularPart [MeasurableSingletonClas
     singularContinuousPart μ ν = (μ.singularPart ν).restrict (positiveSingletons μ)ᶜ := by
   rw [singularContinuousPart_def, diffusePart_def,
     singularPart_restrict μ ν (measurableSet_positiveSingletons μ).compl]
+
+/-- A measure with zero singleton masses that is absolutely continuous with respect to an s-finite
+measure `ρ` and mutually singular to `ν` is absolutely continuous with respect to the singular
+continuous part of `ρ` relative to `ν`, provided the diffuse part of `ρ` has a Lebesgue
+decomposition relative to `ν` (for instance, `ν` σ-finite). -/
+theorem AbsolutelyContinuous.singularContinuousPart [MeasurableSingletonClass X] {ρ : Measure X}
+    [SFinite ρ] [(diffusePart ρ).HaveLebesgueDecomposition ν] (h : μ ≪ ρ) (hμν : μ ⟂ₘ ν)
+    [NullSingletonClass μ] : μ ≪ ρ.singularContinuousPart ν := by
+  -- First discard the atomic part of `ρ`, then the absolutely continuous part of the rest.
+  have hdiff : μ ≪ diffusePart ρ := by
+    refine absolutelyContinuous_of_add_of_mutuallySingular (ν₂ := ρ.atomicPart) ?_
+      (mutuallySingular_atomicPart _ _).symm
+    rwa [add_comm, atomicPart_add_diffusePart]
+  refine absolutelyContinuous_of_add_of_mutuallySingular
+    (ν₂ := ν.withDensity ((diffusePart ρ).rnDeriv ν)) ?_
+    (hμν.mono_ac .rfl (withDensity_absolutelyContinuous _ _))
+  rwa [singularContinuousPart_def, singularPart_add_rnDeriv]
 
 /-- The singular continuous part of a σ-finite measure on a countably separated space has no
 atoms. -/

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
 # Kolmogorov decomposition of a positive-definite kernel
@@ -222,27 +223,11 @@ theorem kolmogorovFeature_dense (hK : Matrix.PosSemidef K) :
     (Submodule.span 𝕜 (Set.range (kolmogorovFeature hK))).topologicalClosure = ⊤ := by
   let : Fact (positiveDefiniteKernelOperator K).PosSemidef :=
     ⟨posSemidef_positiveDefiniteKernelOperator hK⟩
-  have hspan :
-      Submodule.span 𝕜
-          {y | ∃ (a : α) (z : 𝕜), RKHS.kerFun (KolmogorovSpace hK) a z = y} =
-        Submodule.span 𝕜 (Set.range (kolmogorovFeature hK)) := by
-    apply le_antisymm
-    · refine Submodule.span_le.2 ?_
-      rintro y ⟨a, z, rfl⟩
-      have hfeature :
-          RKHS.kerFun (KolmogorovSpace hK) a z =
-            z • RKHS.kerFun (KolmogorovSpace hK) a 1 := by
-        rw [← map_smul]
-        simp
-      rw [hfeature]
-      exact (Submodule.span 𝕜 (Set.range (kolmogorovFeature hK))).smul_mem z
-        (Submodule.subset_span ⟨a, by rw [kolmogorovFeature]⟩)
-    · refine Submodule.span_le.2 ?_
-      rintro y ⟨a, rfl⟩
-      exact Submodule.subset_span ⟨a, 1, by rw [kolmogorovFeature]⟩
-  have hdense := RKHS.kerFun_dense (H := KolmogorovSpace hK)
-  rw [hspan] at hdense
-  exact hdense
+  have hspan := RKHS.span_range_kerFun_eq_span_range_kerFun_one (H := KolmogorovSpace hK)
+    (id : α → α)
+  simp only [Set.range, Prod.exists, id_eq] at hspan
+  simpa only [hspan, Set.range, kolmogorovFeature] using
+    RKHS.kerFun_dense (H := KolmogorovSpace hK)
 
 private theorem denseRange_featureCombination (hK : Matrix.PosSemidef K) :
     DenseRange (Finsupp.linearCombination 𝕜 (kolmogorovFeature hK)) := by

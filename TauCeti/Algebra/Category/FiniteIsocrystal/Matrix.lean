@@ -133,7 +133,7 @@ theorem nonempty_iso_iff_mk_frobeniusMatrix_eq (e : Basis ι L D) (e' : Basis ι
       TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map (σ : L →+* L)) (D.frobeniusMatrix e) =
         TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map (σ : L →+* L))
           (D'.frobeniusMatrix e') := by
-  rw [isoEquivLinearEquiv.nonempty_congr, nonempty_subtype]
+  rw [nonempty_iso_iff_exists_linearEquiv]
   simpa only [frobeniusEquiv_apply, frobeniusMatrix] using
     LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq (Φ := D.frobeniusEquiv)
       (Ψ := D'.frobeniusEquiv) e e'

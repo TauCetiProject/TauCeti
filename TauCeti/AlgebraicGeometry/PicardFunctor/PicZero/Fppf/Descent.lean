@@ -7,15 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
 
 /-!
 # Fpqc descent for the degree-zero Picard sheaf
 
 The degree-zero condition on a Picard class is local for jointly surjective
 families because the degree at a geometric point can be computed over its
-image's residue field. With a section and universal surjectivity on global
-functions, the rigidified Picard descent theorem therefore gives the fpqc
+image's residue field. With a section and trivial rigidified automorphisms,
+the rigidified Picard descent theorem therefore gives the fpqc
 sheaf condition for the degree-zero fppf sheaf.
 -/
 
@@ -65,25 +65,19 @@ theorem isSheaf_relativePicardDegreeZeroFunctor_fpqc_of_isSheaf_relativePicardPr
   exact fun _ _ hcover ↦ mem_relativePicardDegreeZeroSubfunctor_of_cover f hcover
 
 /-- The degree-zero Picard fppf sheaf satisfies fpqc descent for a pointed
-family whose global functions come from the base after all base changes. -/
-theorem isSheaf_relativePicardDegreeZeroFppfSheaf_fpqc_of_surjective_appTop
+family with trivial rigidified automorphisms. -/
+theorem isSheaf_relativePicardDegreeZeroFppfSheaf_fpqc_of_hasTrivialRigidifiedAutomorphisms
     (s : S ⟶ X) (hs : s ≫ f = 𝟙 S)
-    (hΓ : ∀ T : Over S, Function.Surjective (pullback.fst T.hom f).appTop) :
+    (hRigid : HasTrivialRigidifiedAutomorphisms f s hs) :
     Presheaf.IsSheaf (Scheme.fpqcTopology.over S) (relativePicardDegreeZeroFppfSheaf f).obj := by
   have hPic := (Presheaf.isSheaf_of_iso_iff (rigidifiedPicardFunctorIso f s hs)).mp
-    (isSheaf_rigidifiedPicardFunctor_fpqc_of_surjective_appTop f s hs hΓ)
+    (isSheaf_rigidifiedPicardFunctor_fpqc_of_hasTrivialRigidifiedAutomorphisms f s hs hRigid)
   have h₀ := isSheaf_relativePicardDegreeZeroFunctor_fpqc_of_isSheaf_relativePicardPresheaf f hPic
   have hAdd : Presheaf.IsSheaf (Scheme.fpqcTopology.over S)
       (relativePicardDegreeZeroAddPresheaf f) := by
     rw [relativePicardDegreeZeroAddPresheaf_eq]
     exact Presheaf.isSheaf_comp_of_isSheaf _ _ commGroupAddCommGroupEquivalence.functor h₀
-  have hfppf : Presheaf.IsSheaf (Scheme.fppfTopology.over S)
-      (relativePicardDegreeZeroAddPresheaf f) := fun E ↦ Presieve.isSheaf_of_le _
-        (GrothendieckTopology.over_mono Scheme.fppfTopology_le_fpqcTopology S) (hAdd E)
-  have : IsIso (relativePicardDegreeZeroToFppfSheaf f) := by
-    rw [relativePicardDegreeZeroToFppfSheaf_eq]
-    have := isIso_toSheafify _ hfppf
-    infer_instance
+  have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms f s hs hRigid
   exact (Presheaf.isSheaf_of_iso_iff (asIso (relativePicardDegreeZeroToFppfSheaf f))).mp hAdd
 
 end TauCeti.AlgebraicGeometry

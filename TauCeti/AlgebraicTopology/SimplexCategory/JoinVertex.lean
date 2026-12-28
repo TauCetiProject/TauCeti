@@ -51,6 +51,8 @@ simplicial object containing right mapping spaces and slices of simplicial sets.
 * `SimplexCategory.hom_ext_castSucc_last`, `SimplexCategory.hom_ext_zero_succ`: a map out of
   `⦋m.len + 1⦌` is determined by its values on the vertices of `m` and on the final, respectively
   initial, vertex.
+* `SimplexCategory.joinVertex_map_joinVertexInr`: joining `⦋0⦌ ⟶ m ⋆ ⦋0⦌` with a final vertex gives
+  the last edge of `(m ⋆ ⦋0⦌) ⋆ ⦋0⦌`.
 * `SimplexCategory.joinVertexCollapse_comp_joinVertex_map`,
   `SimplexCategory.vertexJoinCollapse_comp_vertexJoin_map`: the collapses are natural in the
   simplex `e`; at the constant simplices they are the identity or factor through the joined
@@ -169,6 +171,19 @@ theorem joinVertexInr_comp_joinVertex_map {m n : SimplexCategory} (f : m ⟶ n) 
     joinVertexInr m ≫ joinVertex.map f = joinVertexInr n :=
   Hom.ext_zero_left _ _ (joinVertex_map_last f)
 
+/-- Adjoining a second final vertex to the final vertex of `m ⋆ ⦋0⦌` gives the last edge of
+`(m ⋆ ⦋0⦌) ⋆ ⦋0⦌`, joining the two adjoined vertices. -/
+theorem joinVertex_map_joinVertexInr (m : SimplexCategory) :
+    joinVertex.map (joinVertexInr m) = mkOfSucc (Fin.last (m.len + 1)) := by
+  ext i : 3
+  fin_cases i
+  · -- `joinVertexInr m` is by definition constant at the last vertex.
+    have h : (joinVertexInr m).toOrderHom 0 = Fin.last (m.len + 1) := (rfl)
+    exact (joinVertex_map_castSucc (joinVertexInr m) 0).trans
+      ((congrArg Fin.castSucc h).trans (mkOfSucc_homToOrderHom_zero _).symm)
+  · exact (joinVertex_map_last (joinVertexInr m)).trans
+      ((mkOfSucc_homToOrderHom_one _).trans (Fin.succ_last _)).symm
+
 /-- The inclusions `m ⟶ m ⋆ ⦋0⦌`, as a natural transformation from the identity functor to the
 join with a final vertex. -/
 def joinVertexInlNatTrans : 𝟭 SimplexCategory ⟶ joinVertex where
@@ -200,6 +215,39 @@ theorem joinVertexInl_comp_σ_last (m : SimplexCategory) :
   -- `m` is `⦋m.len⦌` by definition, the form in which the inclusion is `δ`.
   rw [show joinVertexInl m = δ (Fin.last (m.len + 1)) from joinVertexInl_mk m.len]
   exact δ_comp_σ_succ' (Fin.succ_last _).symm
+
+/-- An operator extended by a final vertex has exactly one preimage of the new final vertex. -/
+@[simp]
+theorem joinVertex_map_eq_last_iff {m n : SimplexCategory} (f : m ⟶ n)
+    (i : Fin (m.len + 2)) :
+    (joinVertex.map f).toOrderHom i = Fin.last (n.len + 1) ↔
+      i = Fin.last (m.len + 1) := by
+  cases i using Fin.lastCases with
+  | last =>
+    rw [joinVertex_map_last]
+    exact iff_of_true rfl rfl
+  | cast i =>
+    rw [joinVertex_map_castSucc]
+    exact iff_of_false (Fin.castSucc_ne_last _) (Fin.castSucc_ne_last _)
+
+/-- The codegeneracy collapsing the final vertex commutes with maps that fix that vertex. -/
+theorem joinVertex_map_comp_σ_last {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
+    (hf : f.toOrderHom (Fin.last m) = Fin.last n) :
+    joinVertex.map f ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f := by
+  let α : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := joinVertex.map f
+  -- Write the objects `joinVertex.obj ⦋m⦌` and `joinVertex.obj ⦋n⦌` as `⦋m + 1⦌` and `⦋n + 1⦌`.
+  change α ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f
+  apply hom_ext_castSucc_last
+  · intro i
+    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
+    rw [show α.toOrderHom i.castSucc = (f.toOrderHom i).castSucc
+      from joinVertex_map_castSucc f i]
+    -- Both codegeneracies restrict to the identity on all earlier vertices.
+    rw [σ_last_apply_castSucc, σ_last_apply_castSucc]
+  · simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
+    rw [show α.toOrderHom (Fin.last (m + 1)) = Fin.last (n + 1) from joinVertex_map_last f]
+    -- Both codegeneracies send the final vertex to the old last vertex.
+    rw [σ_last_apply_last, σ_last_apply_last, hf]
 
 /-- The inclusion `m ⟶ m ⋆ ⦋0⦌` is a split monomorphism. -/
 instance (m : SimplexCategory) : IsSplitMono (joinVertexInl m) :=

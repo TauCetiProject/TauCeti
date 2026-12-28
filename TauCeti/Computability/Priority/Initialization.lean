@@ -18,8 +18,10 @@ import Mathlib.Order.Interval.Finset.Nat
 In a priority schedule `action : ℕ → Option ℕ`, an action of `i < e` at stage `s` initializes `e`
 at run index `s + 1 ∈ initializationStages action e = ⋃ i < e, attentionStages action i`. When `e`
 acts at most once per epoch between higher-priority actions, every action of `e` after its first is
-preceded by a distinct initialization stage, giving `(attentionStages action e).ncard ≤
-(initializationStages action e).ncard + 1` and the inductive `2 ^ e` / `2 ^ e - 1` bounds.
+preceded by a distinct initialization stage. If `e` is also initialized only finitely often, this
+gives `(attentionStages action e).ncard ≤ (initializationStages action e).ncard + 1`. When every
+requirement acts at most once per epoch, induction on `e` gives the bounds `2 ^ e` for the attention
+stages of `e` and `2 ^ e - 1` for its initialization stages.
 
 ## References
 

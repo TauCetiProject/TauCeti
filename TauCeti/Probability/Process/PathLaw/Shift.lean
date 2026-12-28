@@ -19,7 +19,7 @@ This file records the elementary path-space API for iterating the one-sided shif
 `TauCeti.Probability.shift`: the shift-invariant σ-algebra on path space is built on them, as are
 comparisons of finite-dimensional path laws after discarding an initial block. Under the action
 of the iterates of the shift, `n` reindexes coordinates by `k ↦ k + n`
-(`iterateMulAct_shift_smul_eq_comp`).
+(`iterateMulAct_shift_smul_eq_comp`). Every iterate is surjective (`shift_iterate_surjective`).
 
 It also records how *shift-fixed sets* behave under time reindexing:
 `preimage_reindex_eq_of_preimage_shift_eq_of_eventually_add` shows that a reindexing which is
@@ -33,6 +33,9 @@ Partial sums of a path split along the shift (`sum_range_add_eq_add_sum_shift_it
 over the first `j + k` coordinates is the sum over the first `j` plus the sum over the first `k`
 coordinates of the path shifted `j` times. So the two partial sums of the path agree when the
 shifted one vanishes, and only then in a cancellative monoid (`sum_range_add_eq_left_iff`).
+Likewise, in a monoid that need not be commutative, the ordered product of the first `j + k`
+coordinates is the ordered product of the first `j` times that of the first `k` coordinates of the
+path shifted `j` times (`prod_ofFn_add_eq_mul_prod_shift_iterate`).
 
 Along the shift, the Birkhoff average of an observable of the coordinate `r` is the average of
 that observable over the coordinates `r, r + 1, …` (`birkhoffAverage_shift_comp_eval`).
@@ -45,8 +48,9 @@ entrance after time `m + 1` is entrance after time `m` by the shifted path, plus
 (`hittingAfter_coord_succ`). This is the pathwise identity behind first-step analysis of Markov
 chains. Its iterate `hittingAfter_coord_add` compares entrance after time `m + n` with entrance
 after time `m` by the path seen from time `n`, as strong Markov arguments need. In particular, a
-path that does not enter `s` before time `n` enters it at time `n` plus the entrance time of the
-path seen from time `n` (`hittingAfter_eq_hittingAfter_shift_iterate_add`).
+path that does not enter `s` at a time in `[m, m + n)` enters it after time `m` at time `n` plus the
+entrance time after time `m` of the path seen from time `n`
+(`hittingAfter_eq_hittingAfter_shift_iterate_add`).
 
 The shift-specialized statements reuse the general time-reindexing path-law lemmas
 (`measurable_reindex`, `map_reindex_pathLaw`, `map_reindex_prefixProj_pathLaw`) from
@@ -77,6 +81,12 @@ theorem shift_iterate_apply (n k : ℕ) (x : ℕ → α) :
       rw [Function.iterate_succ_apply]
       simpa [shift_apply, Nat.add_assoc] using ih k (shift α x)
 
+omit [MeasurableSpace α] in
+/-- Every iterate of the one-sided shift is surjective: any path is the future, from time `n` on,
+of some path. -/
+theorem shift_iterate_surjective (n : ℕ) : Function.Surjective ((shift α)^[n]) :=
+  fun y => ⟨fun k => y (k - n), funext fun k => by simp⟩
+
 /-- The partial sum of `ω` over `range (j + k)` is the partial sum over `range j` plus the
 partial sum over `range k` of `ω` shifted `j` times. -/
 theorem sum_range_add_eq_add_sum_shift_iterate {G : Type*} [AddCommMonoid G] (ω : ℕ → G) (j k : ℕ) :
@@ -98,6 +108,16 @@ theorem sum_range_add_eq_left_iff {G : Type*} [AddCancelCommMonoid G] {ω : ℕ 
     ∑ i ∈ Finset.range (j + k), ω i = ∑ i ∈ Finset.range j, ω i ↔
       ∑ i ∈ Finset.range k, (shift G)^[j] ω i = 0 := by
   rw [sum_range_add_eq_add_sum_shift_iterate, add_eq_left]
+
+/-- The ordered product of the first `j + k` coordinates of `ω` is the ordered product of the first
+`j` coordinates times the ordered product of the first `k` coordinates of `ω` shifted `j` times.
+The monoid need not be commutative. -/
+theorem prod_ofFn_add_eq_mul_prod_shift_iterate {G : Type*} [Monoid G] (ω : ℕ → G) (j k : ℕ) :
+    (List.ofFn fun i : Fin (j + k) => ω i).prod =
+      (List.ofFn fun i : Fin j => ω i).prod *
+        (List.ofFn fun i : Fin k => (shift G)^[j] ω i).prod := by
+  simp only [List.ofFn_add, List.prod_append, shift_iterate_apply, Fin.val_castLE,
+    Fin.val_natAdd, add_comm _ j]
 
 omit [MeasurableSpace α] in
 /-- The `n`th shift iterate is the coordinate reindexing `k ↦ k + n`. -/
@@ -310,13 +330,13 @@ theorem hittingAfter_coord_add (s : Set α) (m n : ℕ) (x : ℕ → α) :
       add_assoc]
 
 omit [MeasurableSpace α] in
-/-- If a path does not enter `s` before time `n`, then its entrance time into `s` is that of the
-path seen from time `n`, plus `n`. -/
-theorem hittingAfter_eq_hittingAfter_shift_iterate_add {s : Set α} {x : ℕ → α} {n : ℕ}
-    (hn : (n : WithTop ℕ) ≤ Function.hittingAfter x s 0) :
-    Function.hittingAfter x s 0 = Function.hittingAfter ((shift α)^[n] x) s 0 + n := by
-  rw [← hittingAfter_coord_add, zero_add,
-    Function.hittingAfter_eq_of_le_hittingAfter (Nat.zero_le n) hn]
+/-- If a path does not enter `s` at a time in `[m, m + n)`, then its entrance time into `s` after
+time `m` is that of the path seen from time `n`, plus `n`. -/
+theorem hittingAfter_eq_hittingAfter_shift_iterate_add {s : Set α} {x : ℕ → α} {m n : ℕ}
+    (hn : ((m + n : ℕ) : WithTop ℕ) ≤ Function.hittingAfter x s m) :
+    Function.hittingAfter x s m = Function.hittingAfter ((shift α)^[n] x) s m + n := by
+  rw [← hittingAfter_coord_add,
+    Function.hittingAfter_eq_of_le_hittingAfter (Nat.le_add_right m n) hn]
 
 end Probability
 

@@ -95,7 +95,7 @@ include hm
 theorem summable_norm_natCast_mul_logDerivWeierstrassFactorOneMul (z : ℂ) :
     Summable (fun i ↦ ‖(m i : ℂ) * (logDerivWeierstrassFactorOneMul (a i) z)‖) := by
   have hs := (summable_norm_logDerivWeierstrassFactorOneMul (fun p : Σ i, Fin (m i) ↦ a p.1)
-    ((TauCeti.summable_sigma_fin_iff (fun i ↦ sq_nonneg ‖a i‖) m).mpr hm) z).sigma
+    ((TauCeti.summable_sigma_fin_iff m).mpr hm) z).sigma
   simpa only [tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, norm_mul, norm_natCast] using hs
 
@@ -105,7 +105,7 @@ theorem hasSumUniformlyOn_natCast_mul_logDerivWeierstrassFactorOneMul
     HasSumUniformlyOn (fun i z ↦ (m i : ℂ) * (logDerivWeierstrassFactorOneMul (a i) z))
       (fun z ↦ ∑' i, (m i : ℂ) * (logDerivWeierstrassFactorOneMul (a i) z)) K := by
   have h := (hasSumUniformlyOn_logDerivWeierstrassFactorOneMul (fun p : Σ i, Fin (m i) ↦ a p.1)
-    ((TauCeti.summable_sigma_fin_iff (fun i ↦ sq_nonneg ‖a i‖) m).mpr hm) hK).sigma_of_finite
+    ((TauCeti.summable_sigma_fin_iff m).mpr hm) hK).sigma_of_finite
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
   exact h.summableUniformlyOn.hasSumUniformlyOn
 

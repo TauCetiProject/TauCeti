@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Transport
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cocycle
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
@@ -261,13 +262,6 @@ theorem apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt {v : HeightOneSpe
   have hcoc : IsCocycle₁ (G := Field.absoluteGaloisGroup E) z := fun g h ↦ by
     rw [hsmul]
     exact (hz g h).trans (add_comm _ _)
-  -- the inertia group of a prime of the integral closure centring a place above `v`
-  have hinertia {B : ValuationSubring (AlgebraicClosure E)} (hB : B.IsCenteredAt v.asIdeal)
-      {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime] (hBQ : B.IsCenteredAt Q)
-      {i : Field.absoluteGaloisGroup E} (hi : i ∈ inertiaGroup E Q) :
-      i ∈ inertiaAbove E (AlgebraicClosure E) {v} := by
-    rw [inertiaGroup_eq_map_inertiaSubgroup Q, ← hBQ.eq_valuationSubringAtPrime] at hi
-    exact map_inertiaSubgroup_subset_inertiaAbove (Set.mem_singleton v) hB hi
   -- `A` is the localization of the integral closure at its centre `Q`, a prime over `v`
   set Q := A.valuation.centerIdeal (integralClosure (𝓞 E) (AlgebraicClosure E))
     A.valuation_algebraMap_integralClosure_le_one
@@ -276,7 +270,7 @@ theorem apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt {v : HeightOneSpe
   have : Q.LiesOver v.asIdeal := ⟨(hAQ.under.unique hA).symm⟩
   have hexp : ∀ i ∈ inertiaGroup E Q, ∀ x : V, i ^ 1 • x = x := fun i hi x ↦ by
     rw [pow_one, hsmul]
-    exact hρ i (hinertia hA hAQ hi) x
+    exact hρ i (inertiaGroup_subset_inertiaAbove Q (Set.mem_singleton v) (hAQ.under.unique hA) hi) x
   have hM : ∀ x : V, ringChar (𝓞 E ⧸ v.asIdeal) • x = 0 → x = 0 := fun x hx ↦
     Ideal.eq_zero_of_pow_smul_eq_zero_of_ringChar_smul_eq_zero (r := 1) hN
       (by rw [pow_one]; exact hV x) hx
@@ -301,7 +295,10 @@ theorem apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt {v : HeightOneSpe
     exact hgA'
   exact hcoc.apply_eq_zero_of_mem_inertiaGroup_of_under_eq
     ((hAQ.under.unique hA).trans (hA'Q'.under.unique hA').symm) hzQ
-    (fun i hi x ↦ by rw [hsmul]; exact hρ i (hinertia hA' hA'Q' hi) x) hg'
+    (fun i hi x ↦ by
+      rw [hsmul]
+      exact hρ i (inertiaGroup_subset_inertiaAbove Q' (Set.mem_singleton _)
+        (hA'Q'.under.unique hA') hi) x) hg'
 
 /-- **Killing a transported tame generator removes the ramification at the transported place.** Let
 `c` be a ring automorphism of `E^alg` restricting to an automorphism `τ` of the number field `E`,
@@ -326,7 +323,7 @@ theorem apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt 
   apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt
     ((HeightOneSpectrum.natCast_mem_asIdeal_equivOfRingEquiv_iff _ v N).not.mpr hN) hV hρ hlc hz
     (hA.ringEquiv_smul_equivOfRingEquiv hc)
-    (hγ.of_semiconj hc (τ.valuation_equivOfRingEquiv v) (τ.semiconj_algAutCongr c hc γ)).inv hzγ hg
+    (hγ.algAutCongr hc).inv hzγ hg
 
 end TameAbove
 

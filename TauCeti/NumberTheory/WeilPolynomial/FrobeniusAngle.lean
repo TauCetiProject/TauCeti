@@ -120,19 +120,11 @@ theorem frobeniusAngles_X_sq_sub_C_two_mul_X_add_C_two :
     have h3 : (1 + I) * (1 - I) = 2 := by linear_combination -I_sq
     rw [h1, h2, h3]
     simp [map_ofNat]
-  have harg : arg (1 + I) = Real.pi / 4 := by
-    have h : ((Real.sqrt 2 / 2 : ℝ) : ℂ) * (1 + I) =
-        cos ↑(Real.pi / 4) + sin ↑(Real.pi / 4) * I := by
-      rw [← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
-      push_cast
-      ring
-    rw [← arg_ofReal_mul (r := Real.sqrt 2 / 2) (by positivity), h]
-    exact arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
   have hπ : Real.pi / 4 / Real.pi = 1 / 4 := by field_simp
   rw [frobeniusAngles_def, aroots_def, hfac,
     roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)), roots_X_sub_C,
     roots_X_sub_C]
-  norm_num [harg, hπ, Multiset.filter_singleton]
+  norm_num [arg_one_add_I, hπ, Multiset.filter_singleton]
 
 /-- The Frobenius angles of a nonzero product are the sum, with multiplicity, of the Frobenius
 angles of the factors. -/
@@ -327,8 +319,7 @@ theorem IsWeilPolynomial.exists_arg_div_pi_eq_ratCast_iff {q : ℕ} {P : ℤ[X]}
     (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ P.aroots ℂ) :
     (∃ r : ℚ, arg z / Real.pi = r) ↔ ∃ m : ℕ, 0 < m ∧ z ^ (2 * m) = (q : ℂ) ^ m := by
   have h (m : ℕ) : (‖z‖ : ℂ) ^ (2 * m) = (q : ℂ) ^ m := by
-    rw [pow_mul, hP.norm_eq_of_mem_aroots hz, ← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg q),
-      ofReal_natCast]
+    rw [pow_mul, ← conj_mul', ← star_def, hP.star_mul_self_of_mem_aroots hz]
   simp only [Complex.exists_arg_div_pi_eq_ratCast_iff, h]
 
 /-- A Weil `q`-polynomial has angle rank zero exactly when there is one positive `m` with

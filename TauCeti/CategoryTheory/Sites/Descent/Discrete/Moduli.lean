@@ -20,8 +20,15 @@ exactly when these maps agree, and composing with the transformation induced by 
 presheaves composes these maps with it. This is how morphisms from a stack to a sheaf, such as the
 morphism from a gerbe to its base, are compared.
 
+When the isomorphism classes of a groupoid-valued pseudofunctor are `w`-small, it has a
+comparison to the discrete pseudofunctor of its shrunk moduli presheaf. This comparison is
+full and essentially surjective, and is an equivalence on each thin fibre
+([Stacks Project, Section 4.39](https://stacks.math.columbia.edu/tag/04S9)).
+
 ## Main declarations
 
+* `CategoryTheory.Pseudofunctor.toModuliPresheaf`: the comparison of a groupoid-valued
+  pseudofunctor with the discrete pseudofunctor of its small presheaf of isomorphism classes.
 * `CategoryTheory.Pseudofunctor.ofPresheaf.moduliFunctorIso`: the isomorphism classes of the
   fibres of `ofPresheaf P` are the sections of `P`.
 * `CategoryTheory.Pseudofunctor.StrongTrans.moduliToPresheaf`: the map from isomorphism classes
@@ -41,9 +48,93 @@ open CategoryTheory Opposite
 
 namespace CategoryTheory.Pseudofunctor
 
+open scoped StrongTrans
+
 attribute [local instance] uliftCategory
 
 variable {C : Type u} [Category.{v} C]
+
+section
+
+variable (X : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, max w w'})
+  [FunctorToTypes.Small.{w} X.moduliFunctor]
+
+/-- The comparison functor from a groupoid fibre to the discrete category of its shrunk
+isomorphism classes. -/
+private noncomputable def toModuliApp (a : LocallyDiscrete Cᵒᵖ) [IsGroupoid (X.obj a)] :
+    X.obj a ⥤ (ofPresheaf.{w'} (FunctorToTypes.shrink.{w} X.moduliFunctor)).obj a where
+  obj x := (ofPresheaf.objEquiv a.as).symm (equivShrink _ (X.moduliClass x))
+  map f := ofPresheaf.homMk (X := a.as) (by
+    simp only [Equiv.apply_symm_apply]
+    exact congrArg (equivShrink _) ((X.moduliClass_eq_iff).2 ⟨asIso f⟩))
+  map_id _ := Subsingleton.elim _ _
+  map_comp _ _ := Subsingleton.elim _ _
+
+private lemma objEquiv_toModuliApp_obj (a : LocallyDiscrete Cᵒᵖ) [IsGroupoid (X.obj a)]
+    (x : X.obj a) :
+    ofPresheaf.objEquiv a.as ((toModuliApp X a).obj x) =
+      equivShrink.{w} (X.moduliFunctor.obj a.as) (X.moduliClass x) :=
+  Equiv.apply_symm_apply _ _
+
+variable [∀ a, IsGroupoid (X.obj a)]
+
+/-- The comparison functors commute with pullback on objects: pulling back an object and then
+taking its isomorphism class is restricting its isomorphism class. -/
+private lemma objEquiv_toModuliApp_map_obj {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
+    (x : X.obj a) :
+    ofPresheaf.objEquiv b.as ((toModuliApp X b).obj ((X.map f).toFunctor.obj x)) =
+      ofPresheaf.objEquiv b.as (((ofPresheaf.{w'} _).map f).toFunctor.obj
+        ((toModuliApp X a).obj x)) := by
+  rw [ofPresheaf.objEquiv_map_toFunctor_obj, objEquiv_toModuliApp_obj, objEquiv_toModuliApp_obj]
+  simp only [FunctorToTypes.shrink_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
+    Function.comp_apply, Equiv.symm_apply_apply]
+  exact congrArg (equivShrink _) (X.moduliFunctor_map_moduliClass f.as x).symm
+
+/-- The strong transformation from a groupoid-valued pseudofunctor to the discrete pseudofunctor
+of its `w`-small moduli presheaf, sending an object to its isomorphism class (Stacks, Section
+4.39, Tag 04S9). The target is obtained using Mathlib's `FunctorToTypes.shrink`. -/
+noncomputable def toModuliPresheaf :
+    X ⟶ ofPresheaf.{w'} (FunctorToTypes.shrink.{w} X.moduliFunctor) where
+  app a := (toModuliApp X a).toCatHom
+  naturality {a b} f := Cat.Hom.isoMk (NatIso.ofComponents
+    (fun x ↦ ofPresheaf.isoMk (X := b.as) (objEquiv_toModuliApp_map_obj X f x))
+    (fun _ ↦ Subsingleton.elim _ _))
+  naturality_naturality _ := by ext; exact Subsingleton.elim _ _
+  naturality_id _ := by ext; exact Subsingleton.elim _ _
+  naturality_comp _ _ := by ext; exact Subsingleton.elim _ _
+
+/-- The comparison to the shrunk moduli presheaf sends each object to its isomorphism class. -/
+@[simp]
+lemma objEquiv_toModuliPresheaf_app_obj {U : Cᵒᵖ} (x : X.obj (.mk U)) :
+    ofPresheaf.objEquiv U (((toModuliPresheaf X).app (.mk U)).toFunctor.obj x) =
+      equivShrink.{w} (X.moduliFunctor.obj U) (X.moduliClass x) :=
+  objEquiv_toModuliApp_obj X (.mk U) x
+
+/-- For a groupoid-valued pseudofunctor with `w`-small isomorphism classes, the comparison to
+the discrete pseudofunctor of its shrunk moduli presheaf is essentially surjective on fibres. -/
+instance essSurj_toModuliPresheaf_app (a : LocallyDiscrete Cᵒᵖ) :
+    ((toModuliPresheaf X).app a).toFunctor.EssSurj := by
+  refine ⟨fun c ↦ ?_⟩
+  obtain ⟨x, hx⟩ := X.moduliClass_surjective a.as
+    ((equivShrink.{w} (X.moduliFunctor.obj a.as)).symm (ofPresheaf.objEquiv a.as c))
+  exact ⟨x, ⟨ofPresheaf.isoMk (X := a.as) (by
+    rw [objEquiv_toModuliPresheaf_app_obj, hx, Equiv.apply_symm_apply])⟩⟩
+
+/-- The comparison to the shrunk moduli presheaf is full on groupoid fibres. -/
+instance full_toModuliPresheaf_app (a : LocallyDiscrete Cᵒᵖ) :
+    ((toModuliPresheaf X).app a).toFunctor.Full := by
+  refine ⟨fun {x y} φ ↦ ?_⟩
+  have h := ofPresheaf.eq_of_hom (X := a.as) φ
+  rw [objEquiv_toModuliPresheaf_app_obj, objEquiv_toModuliPresheaf_app_obj] at h
+  obtain ⟨e⟩ := (X.moduliClass_eq_iff).1 ((equivShrink _).injective h)
+  exact ⟨e.hom, Subsingleton.elim _ _⟩
+
+/-- For thin groupoid fibres with `w`-small isomorphism classes, the comparison to the
+discrete pseudofunctor of the shrunk moduli presheaf is a componentwise equivalence. -/
+instance isEquivalence_toModuliPresheaf_app (a : LocallyDiscrete Cᵒᵖ) [Quiver.IsThin (X.obj a)] :
+    ((toModuliPresheaf X).app a).toFunctor.IsEquivalence where
+
+end
 
 namespace ofPresheaf
 

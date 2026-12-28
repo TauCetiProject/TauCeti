@@ -158,9 +158,6 @@ theorem invariantsBaseChangeMap_bijective_of_id_mem_range_norm_linHom {A : Type*
   obtain ⟨ψ, hψ⟩ := h
   -- The scalar extension of `ψ` is a norm decomposition of the identity of `A ⊗_k V`, and the
   -- scalar extension of the projection `N ∘ ψ` is the corresponding projection.
-  have hnorm : (baseChange A ρ).norm = ρ.norm.baseChange A := by
-    simp only [Representation.norm, baseChange_apply]
-    exact (map_sum (LinearMap.baseChangeHom k A V V) _ _).symm
   have hψA : (linHom (baseChange A ρ) (baseChange A ρ)).norm (ψ.baseChange A) =
       LinearMap.id := by
     have hg (g : G) : linHom (baseChange A ρ) (baseChange A ρ) g (ψ.baseChange A) =
@@ -174,7 +171,7 @@ theorem invariantsBaseChangeMap_bijective_of_id_mem_range_norm_linHom {A : Type*
           exact (map_sum (LinearMap.baseChangeHom k A V V) _ _).symm
       _ = LinearMap.id := by rw [hψ, LinearMap.baseChange_id]
   have hA : LinearMap.IsProj (baseChange A ρ).invariants ((ρ.norm ∘ₗ ψ).baseChange A) := by
-    rw [LinearMap.baseChange_comp, ← hnorm]
+    rw [LinearMap.baseChange_comp, ← norm_baseChange]
     exact isProj_norm_comp hψA
   exact ρ.invariantsBaseChangeMap_bijective_of_isProj (isProj_norm_comp hψ) hA
 
@@ -257,8 +254,7 @@ theorem invariantsBaseChangeMap_bijective_of_projective {A : Type*} [CommRing A]
 /-- **The invariants of a projective representation are a projective `k`-module**, being a direct
 summand of `V`, which is projective over `k` because `k[G]` is free over `k`. -/
 instance moduleProjective_invariants_of_projective : Module.Projective k ρ.invariants := by
-  have : Module.Projective k ρ.asModule := .trans k k[G] ρ.asModule
-  have : Module.Projective k V := .of_equiv ρ.asModuleEquiv
+  have := ρ.moduleProjective_of_asModule
   obtain ⟨q, hq⟩ := isComplemented_invariants_of_projective ρ
   exact .of_isCompl hq
 

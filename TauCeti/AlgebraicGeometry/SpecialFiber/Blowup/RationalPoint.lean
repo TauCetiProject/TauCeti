@@ -431,8 +431,8 @@ theorem specialFiberMultiplicity_pointBlowup_pointBlowup [IsDomain R] [IsBezout 
     (Set.Finite.mem_toFinset _).mp (toBase.pointBlowupSpecialFiberComponentEquiv hη hx hdim hxc
       none).property
   have hqc : ((X.fromSpecResidueField x).ker.blowupToBase ≫ toBase) q = closedPoint R :=
-    closure_minimal (Set.singleton_subset_iff.mpr hEc) ((isClosed_singleton_closedPoint R).preimage
-      ((X.fromSpecResidueField x).ker.blowupToBase ≫ toBase).continuous) hqmem.2
+    ((X.fromSpecResidueField x).ker.blowupToBase ≫
+      toBase).closure_singleton_subset_preimage_closedPoint hEc hqmem.2
   have : Flat ((X.fromSpecResidueField x).ker.blowupToBase ≫ toBase) :=
     IdealSheafData.flat_blowupToBase_comp _ toBase
   have : Flat ((((X.fromSpecResidueField x).ker.blowup).fromSpecResidueField q).ker.blowupToBase ≫

@@ -7,8 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 public import TauCeti.CategoryTheory.Comma.Over.OverClass
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 
 /-!
@@ -18,9 +21,9 @@ Let `p : Y' ⟶ Y` be a modification: a proper morphism which is an isomorphism 
 `Y` with dense preimage, for instance the finite normalization of an integral scheme in its
 function field, or a blow-up. A morphism `h : X ⟶ Y'` is dominant as soon as `h ≫ p` is
 (`TauCeti.AlgebraicGeometry.IsModification.isDominant_of_isDominant_comp`), and when `X` is
-integral two morphisms `h₁ h₂ : X ⟶ Y'` with `h₁ ≫ p = h₂ ≫ p` dominant are equal
-(`TauCeti.AlgebraicGeometry.IsModification.hom_ext`): `p` induces an isomorphism of function
-fields, so `h₁` and `h₂` pull back rational functions in the same way.
+integral, two morphisms `h₁ h₂ : X ⟶ Y'` with `h₁ ≫ p = h₂ ≫ p` dominant are equal
+(`TauCeti.AlgebraicGeometry.IsModification.hom_ext`). They agree over the iso locus of `p`,
+whose preimage is dense in `X`.
 
 When moreover every local ring of `X` is a valuation ring, for instance when `X` is a regular
 integral scheme of dimension one (a normal curve), every dominant morphism `f : X ⟶ Y` lifts along
@@ -79,27 +82,20 @@ theorem isDominant_of_isDominant_comp (h : X ⟶ Y') [IsDominant (h ≫ p)] : Is
   rw [Category.assoc, IsIso.hom_inv_id, Category.comp_id] at hres
   exact (isDominant_morphismRestrict_iff h hpre).mp hres
 
+/-- The lift through a modification of a dominant morphism into its iso locus is dominant. -/
+instance isDominant_liftOfRangeSubsetIsoLocus (j : X ⟶ Y) [IsDominant j]
+    (hj : Set.range j ⊆ p.isoLocus) : IsDominant (p.liftOfRangeSubsetIsoLocus j hj) :=
+  have : IsDominant (p.liftOfRangeSubsetIsoLocus j hj ≫ p) :=
+    (p.liftOfRangeSubsetIsoLocus_comp j hj).symm ▸ ‹IsDominant j›
+  isDominant_of_isDominant_comp p _
+
 /-- **Morphisms are determined after a modification**: for a modification `p : Y' ⟶ Y`, two
 morphisms `h₁ h₂ : X ⟶ Y'` from an integral scheme with `h₁ ≫ p = h₂ ≫ p` dominant are equal. -/
 theorem hom_ext [IsIntegral X] {h₁ h₂ : X ⟶ Y'} [IsDominant (h₁ ≫ p)] (e : h₁ ≫ p = h₂ ≫ p) :
     h₁ = h₂ := by
-  have : IsDominant (h₂ ≫ p) := e ▸ ‹_›
-  have := isDominant_of_isDominant_comp p h₁
-  have := isDominant_of_isDominant_comp p h₂
-  have : IrreducibleSpace Y' := h₁.irreducibleSpace_of_isDominant
-  have : IrreducibleSpace Y := p.irreducibleSpace_of_isDominant
-  -- `h₁` and `h₂` pull back rational functions in the same way, as `p^*` is an isomorphism
-  have hff : h₁.functionFieldMap = h₂.functionFieldMap := by
-    rw [← cancel_epi p.functionFieldMap, ← Scheme.Hom.functionFieldMap_comp,
-      ← Scheme.Hom.functionFieldMap_comp]
-    congr 1
-  -- view `h₁` and `h₂` as morphisms over `Y`, where `Y' ↘ Y` is `p` by definition
-  let : Y'.Over Y := ⟨p⟩
-  let : X.Over Y := ⟨h₁ ≫ p⟩
-  have : IsSeparated (Y' ↘ Y) := inferInstanceAs (IsSeparated p)
-  have : h₁.IsOver Y := ⟨rfl⟩
-  have : h₂.IsOver Y := ⟨e.symm⟩
-  exact Scheme.Hom.ext_of_functionFieldMap_eq Y hff
+  have : Nonempty Y := ⟨(h₁ ≫ p) (Classical.arbitrary X)⟩
+  exact p.ext_of_dense_preimage_isoLocus e
+    ((h₁ ≫ p).dense_preimage_of_isDominant (dense_isoLocus p).nonempty)
 
 section Lift
 

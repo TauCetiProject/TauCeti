@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Rule
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.PosSemidef.Kronecker

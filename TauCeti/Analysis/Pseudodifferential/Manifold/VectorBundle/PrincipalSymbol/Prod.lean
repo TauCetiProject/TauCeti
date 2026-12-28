@@ -419,6 +419,34 @@ theorem sectionConicCutoffSndCotangentSymbol_eq_smul
   (rfl)
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
+/-- The cut-off lift from the first factor is odd in the symbol. It is not a `simp` lemma: on
+pure tensors, `TauCeti.sectionConicCutoffFstCotangentSymbol_tmul` already evaluates the lift of
+`-s`, and the two rewrites would not be confluent. -/
+theorem sectionConicCutoffFstCotangentSymbol_neg
+    (s : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ (-s) p ζ =
+      -sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ s p ζ := by
+  refine ExternalTensor.linearMap_ext fun u w ↦ ?_
+  rw [LinearMap.neg_apply, sectionConicCutoffFstCotangentSymbol_tmul,
+    sectionConicCutoffFstCotangentSymbol_tmul, Pi.neg_apply, Pi.neg_apply, LinearMap.neg_apply,
+    ExternalTensor.neg_tmul, smul_neg]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ y, TopologicalSpace (G y)] [∀ y, TopologicalSpace (H y)] in
+/-- The cut-off lift from the second factor is odd in the symbol. It is not a `simp` lemma: on
+pure tensors, `TauCeti.sectionConicCutoffSndCotangentSymbol_tmul` already evaluates the lift of
+`-s`, and the two rewrites would not be confluent. -/
+theorem sectionConicCutoffSndCotangentSymbol_neg
+    (s : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → G y →ₗ[ℂ] H y)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ (-s) p ζ =
+      -sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ s p ζ := by
+  refine ExternalTensor.linearMap_ext fun u w ↦ ?_
+  rw [LinearMap.neg_apply, sectionConicCutoffSndCotangentSymbol_tmul,
+    sectionConicCutoffSndCotangentSymbol_tmul, Pi.neg_apply, Pi.neg_apply, LinearMap.neg_apply,
+    ExternalTensor.tmul_neg, smul_neg]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
 /-- On the cone `0 ≤ q₂(y, η) ≤ q₁(x, ξ)` with `q₁(x, ξ) > 0`, the cut-off lift of `s` from the
 first factor is `s(x, ξ) ⊗ 1`. -/
 theorem sectionConicCutoffFstCotangentSymbol_of_le

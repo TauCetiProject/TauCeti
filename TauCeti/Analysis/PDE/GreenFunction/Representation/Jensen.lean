@@ -49,7 +49,9 @@ of `v` by the mean-value property, which gives **Jensen's formula** for `C²` fu
 
 These are the representation formulas behind the exponential integrability of subharmonic
 functions of one complex variable: the Laplacian of a subharmonic `v` is a nonnegative density,
-Jensen's formula bounds its mass by `circleAverage v c ρ - v(c)`, and the representation writes
+Jensen's formula bounds its mass on a smaller disc `ball c R'` by
+`log (ρ / R') ∫_{ball c R'} Δv ≤ 2π (circleAverage v c ρ - v(c))`
+(`TauCeti.log_div_mul_setIntegral_laplacian_le`), and the representation writes
 `v` as a harmonic function minus the Green potential of this density.
 
 ## The argument
@@ -147,9 +149,7 @@ theorem integrableOn_planarGreenKernelDisk {y : ℂ} (hy : y ∈ closedBall c ρ
 theorem setIntegral_planarGreenKernelDisk_mul_eq_zero (g : ℂ → ℝ) {a : ℂ}
     (ha : a ∈ sphere c ρ) :
     ∫ w in ball c ρ, planarGreenKernelDisk c ρ w a * g w = 0 := by
-  rcases le_or_gt ρ 0 with hρ | hρ
-  · rw [ball_eq_empty.2 hρ, Measure.restrict_empty, integral_zero_measure]
-  · simp [planarGreenKernelDisk_eq_zero_of_norm_sub_eq hρ (mem_sphere_iff_norm.1 ha)]
+  simp [planarGreenKernelDisk_eq_zero_of_norm_sub_eq (mem_sphere_iff_norm.1 ha)]
 
 /-- **Continuity of the Green potential.** For `g` bounded and measurable on the disc, the Green
 potential `a ↦ ∫_D G(w, a) g(w) dw` is continuous on the closed disc. -/
@@ -333,6 +333,52 @@ theorem eq_circleAverage_sub_setIntegral_log_mul_laplacian (hρ : 0 ≤ ρ)
   rw [eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian hv hh hhc hhv
     (mem_closedBall_self hρ.le), hmean, ← integral_const_mul]
   simp only [planarGreenKernelDisk_center_right, mul_assoc]
+
+/-- **The Riesz mass bound from Jensen's formula.** If `v` is `C²` on a neighbourhood of the closed
+disc `closedBall c R` and `Δv ≥ 0` on the open disc, then for `0 ≤ R' ≤ R` the mass of `Δv` on the
+smaller disc `ball c R'` is controlled by the gap between the circle average of `v` and its value
+at the centre:
+
+`log (R / R') ∫_{ball c R'} Δv ≤ 2π (circleAverage v c R - v(c))`. -/
+theorem log_div_mul_setIntegral_laplacian_le {R' R : ℝ} (hR' : 0 ≤ R') (hR'R : R' ≤ R)
+    (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x) (hΔ : ∀ x ∈ ball c R, 0 ≤ Δ v x) :
+    Real.log (R / R') * ∫ w in ball c R', Δ v w ≤ 2 * Real.pi * (circleAverage v c R - v c) := by
+  have hR : 0 ≤ R := hR'.trans hR'R
+  have hΔc : ContinuousOn (Δ v) (closedBall c R) := fun x hx ↦
+    (hv x hx).continuousAt_laplacian.continuousWithinAt
+  -- The logarithmic weight is `2π` times the Green kernel with pole at the centre.
+  have hint : IntegrableOn (fun w ↦ Real.log (R / ‖w - c‖) * Δ v w) (ball c R) := by
+    have h := IntegrableOn.mul_continuousOn_of_subset
+      ((integrableOn_planarGreenKernelDisk (c := c) (mem_closedBall_self hR)).const_mul
+        (2 * Real.pi)) hΔc measurableSet_ball (isCompact_closedBall c R) ball_subset_closedBall
+    refine IntegrableOn.congr_fun h (fun w _ ↦ ?_) measurableSet_ball
+    simp only [planarGreenKernelDisk_center_left]
+    field_simp
+  have hΔint : IntegrableOn (Δ v) (ball c R') :=
+    (hΔc.integrableOn_compact (isCompact_closedBall c R)).mono_set
+      (ball_subset_closedBall.trans (closedBall_subset_closedBall hR'R))
+  have hJ := eq_circleAverage_sub_setIntegral_log_mul_laplacian hR hv
+  calc Real.log (R / R') * ∫ w in ball c R', Δ v w
+      = ∫ w in ball c R', Real.log (R / R') * Δ v w := (integral_const_mul _ _).symm
+    _ ≤ ∫ w in ball c R', Real.log (R / ‖w - c‖) * Δ v w := by
+        refine integral_mono_ae (hΔint.const_mul _) (hint.mono_set (ball_subset_ball hR'R)) ?_
+        filter_upwards [ae_restrict_mem measurableSet_ball,
+          ae_restrict_of_ae (volume.ae_ne c)] with w hw hwc
+        have hd : 0 < ‖w - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hwc)
+        have hwR' : ‖w - c‖ < R' := mem_ball_iff_norm.1 hw
+        refine mul_le_mul_of_nonneg_right (Real.log_le_log (div_pos (by linarith) (by linarith))
+          (div_le_div_of_nonneg_left hR hd hwR'.le)) (hΔ w (ball_subset_ball hR'R hw))
+    _ ≤ ∫ w in ball c R, Real.log (R / ‖w - c‖) * Δ v w := by
+        refine setIntegral_mono_set hint ?_ (Eventually.of_forall (ball_subset_ball hR'R))
+        filter_upwards [ae_restrict_mem measurableSet_ball,
+          ae_restrict_of_ae (volume.ae_ne c)] with w hw hwc
+        have hd : 0 < ‖w - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hwc)
+        exact mul_nonneg (Real.log_nonneg ((one_le_div hd).2 (mem_ball_iff_norm.1 hw).le))
+          (hΔ w hw)
+    _ = 2 * Real.pi * (circleAverage v c R - v c) := by
+        rw [hJ]
+        field_simp
+        ring
 
 end Representation
 
