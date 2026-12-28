@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
 public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Adjoint
+import TauCeti.CategoryTheory.Monoidal.UnitRetract
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Decomposition
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.ExtensionProduct
@@ -86,34 +87,6 @@ public section
 namespace TauCeti
 
 open CategoryTheory Limits MonoidalCategory Pretriangulated
-
-section Whisker
-
-variable {C : Type*} [Category* C] [MonoidalCategory C]
-
-/-- If `X ◁ f` and `X ◁ g` are isomorphisms for morphisms `f : A ⟶ 𝟙` and `g : B ⟶ 𝟙`, then so is
-`X ◁ (A ⊗ B ⟶ 𝟙)`. -/
-lemma isIso_whiskerLeft_tensorHom_comp_leftUnitor_hom (X : C) {A B : C} (f : A ⟶ 𝟙_ C)
-    (g : B ⟶ 𝟙_ C) [IsIso (X ◁ f)] [IsIso (X ◁ g)] :
-    IsIso (X ◁ ((f ⊗ₘ g) ≫ (λ_ (𝟙_ C)).hom)) := by
-  have : X ◁ ((f ⊗ₘ g) ≫ (λ_ (𝟙_ C)).hom) =
-      (α_ X A B).inv ≫ (X ◁ f) ▷ B ≫ (α_ X (𝟙_ C) B).hom ≫ X ◁ (λ_ B).hom ≫ X ◁ g := by
-    simp [MonoidalCategory.tensorHom_def, ← MonoidalCategory.whiskerLeft_comp]
-  rw [this]
-  infer_instance
-
-/-- If `X ◁ f` and `X ◁ g` are isomorphisms for morphisms `f : 𝟙 ⟶ A` and `g : 𝟙 ⟶ B`, then so is
-`X ◁ (𝟙 ⟶ A ⊗ B)`. -/
-lemma isIso_whiskerLeft_leftUnitor_inv_comp_tensorHom (X : C) {A B : C} (f : 𝟙_ C ⟶ A)
-    (g : 𝟙_ C ⟶ B) [IsIso (X ◁ f)] [IsIso (X ◁ g)] :
-    IsIso (X ◁ ((λ_ (𝟙_ C)).inv ≫ (f ⊗ₘ g))) := by
-  have : X ◁ ((λ_ (𝟙_ C)).inv ≫ (f ⊗ₘ g)) =
-      X ◁ g ≫ X ◁ (λ_ B).inv ≫ (α_ X (𝟙_ C) B).inv ≫ (X ◁ f) ▷ B ≫ (α_ X A B).hom := by
-    simp [MonoidalCategory.tensorHom_def', ← MonoidalCategory.whiskerLeft_comp]
-  rw [this]
-  infer_instance
-
-end Whisker
 
 variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [MonoidalCategory C]

@@ -50,6 +50,9 @@ or a right dual.
 * `TauCeti.IsCompactForCoproducts.obj_of_hasRightDual` and
   `TauCeti.IsCompactForCoproducts.obj_of_hasLeftDual`: for braided `C`, the functor `T.obj X`
   preserves compact objects if `X` has a right or a left dual.
+* `TauCeti.IsCompactForCoproducts.obj_of_rightRigidCategory` and
+  `TauCeti.map_le_isCompactForCoproducts`: if the unit is compact, then the values of a strong
+  monoidal functor on a right rigid category are compact.
 * `TauCeti.tensorLE_isCompactForCoproducts`: in a braided category, the tensor products of
   dualizable objects with compact objects are compact, without a hypothesis on coproducts.
 
@@ -137,6 +140,16 @@ theorem obj_of_exactPairing_of_hasRightDual (hA : IsCompactForCoproducts A) (T :
   have := T.isLeftAdjoint_obj_of_hasRightDual Y
   hA.map_of_adjunction (T.exactPairingAdjunction X Y)
 
+/-- If the unit is compact, then the values of a strong monoidal functor `F : C ⥤ D` on a right
+rigid category are compact. This is the case of the action of `C` on `D` by the functors
+`- ⊗ F.obj X`. No braiding is needed, and no hypothesis on coproducts. -/
+theorem obj_of_rightRigidCategory [MonoidalCategory D] (h : IsCompactForCoproducts (𝟙_ D))
+    [RightRigidCategory C] (F : C ⥤ D) [F.Monoidal] (X : C) :
+    IsCompactForCoproducts (F.obj X) := by
+  have := h.obj_of_exactPairing_of_hasRightDual (F ⋙ tensoringRight D) X Xᘁ
+  simp only [Functor.comp_obj, Functor.flip_obj_obj, curriedTensor_obj_obj] at this
+  exact this.of_iso (λ_ (F.obj X))
+
 variable [BraidedCategory C]
 
 /-- For a strong monoidal functor `T : C ⥤ (D ⥤ D)` with `C` braided and an object `X` with a left
@@ -169,5 +182,12 @@ theorem tensorLE_isCompactForCoproducts [BraidedCategory C] {P Q : ObjectPropert
   prop_tensor X Y hX hY :=
     have ⟨_⟩ := hP X hX
     by simpa only [curriedTensor_obj_obj] using (hQ Y hY).obj_of_hasRightDual (tensoringLeft C) X
+
+/-- If the unit is compact, then a strong monoidal functor on a right rigid category maps every
+class of objects to compact objects. -/
+theorem map_le_isCompactForCoproducts (h : IsCompactForCoproducts (𝟙_ C)) {K : Type*}
+    [Category* K] [MonoidalCategory K] [RightRigidCategory K] (F : K ⥤ C) [F.Monoidal]
+    (P : ObjectProperty K) : P.map F ≤ IsCompactForCoproducts :=
+  (ObjectProperty.map_le_iff _ _ _).2 fun X _ ↦ h.obj_of_rightRigidCategory F X
 
 end TauCeti

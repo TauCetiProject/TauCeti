@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.SupportedOn
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Compact
 
-import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Subcategory
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 import TauCeti.CategoryTheory.ObjectProperty.Map
 import TauCeti.CategoryTheory.ObjectProperty.Small
 import TauCeti.CategoryTheory.Triangulated.Triangle.Tensor
@@ -42,7 +42,7 @@ to any other left idempotent of `T_(Y ∩ Z)`.
 
 Instead of the full subcategory of compact objects, we allow any fully faithful monoidal triangle
 functor `i : K ⥤ T` from a rigid category `K` whose image generates `T` as a localizing subcategory.
-The unit of `T` is assumed to be compact, so all values of `i` are compact. As in Mathlib and
+The unit of `T` is assumed to be compact, so all values of `i` are compact. As in
 `TauCeti.isOpen_inverseTopology_iff_sUnion`, a Thomason subset is an open subset of the inverse
 topology.
 
@@ -50,8 +50,9 @@ topology.
 
 * `TauCeti.Spc.localizingSupportedOn`: the localizing tensor ideal `T_Y`;
 * `TauCeti.Spc.localizingSupportedOn_obj_iff`: the objects of `K` in `T_Y`;
-* `TauCeti.Spc.localizingSupportedOn_le_iff`, `TauCeti.Spc.localizingSupportedOn_inter` and
-  `TauCeti.Spc.localizingSupportedOn_union`: the rules for the ideals;
+* `TauCeti.Spc.localizingSupportedOn_le_localizingSupportedOn_iff`,
+  `TauCeti.Spc.localizingSupportedOn_inter` and `TauCeti.Spc.localizingSupportedOn_union`: the rules
+  for the ideals;
 * `TauCeti.Spc.isLocalizingTensorIdeal_rightOrthogonal_localizingSupportedOn`: the ideal `T_Y` is
   smashing;
 * `TauCeti.Spc.exists_isLeftIdempotent_localizingSupportedOn`: the existence of the idempotents;
@@ -74,28 +75,6 @@ universe v u
 namespace TauCeti.Spc
 
 open CategoryTheory Limits MonoidalCategory ObjectProperty Pretriangulated Topology
-
-section Compact
-
-variable {K : Type*} [Category* K] [MonoidalCategory K] [RightRigidCategory K] {T : Type u}
-  [Category.{v} T] [Preadditive T] [MonoidalCategory T] [BraidedCategory T]
-  [∀ (X : T) (J : Type v), PreservesColimitsOfShape (Discrete J) (tensorLeft X)] (i : K ⥤ T)
-  [i.Monoidal] (h₁ : IsCompactForCoproducts (𝟙_ T))
-
-include h₁
-
-/-- The values of a strong monoidal functor on a rigid category are dualizable. So they are compact
-if the unit is compact. -/
-private lemma isCompactForCoproducts_obj (X : K) : IsCompactForCoproducts (i.obj X) :=
-  let := i.mapHasRightDual X
-  let := BraidedCategory.hasLeftDualOfHasRightDual (X := i.obj X)
-  h₁.of_hasLeftDual _
-
-private lemma map_le_isCompactForCoproducts (A : ObjectProperty K) :
-    A.map i ≤ IsCompactForCoproducts :=
-  (map_le_iff _ _ _).2 fun X _ ↦ isCompactForCoproducts_obj i h₁ X
-
-end Compact
 
 variable {K : Type*} [Category* K] [HasZeroObject K] [Preadditive K] [HasShift K ℤ]
   [∀ n : ℤ, (shiftFunctor K n).Additive] [Pretriangulated K] [MonoidalCategory K]
@@ -154,7 +133,7 @@ include hi h₁
 theorem isLocalizingTensorIdeal_rightOrthogonal_localizingSupportedOn (Y : Set (Spc K)) :
     (localizingSupportedOn i Y).rightOrthogonal.IsLocalizingTensorIdeal :=
   isLocalizingTensorIdeal_rightOrthogonal_localizingTensorIdealClosure hi
-    (fun _ ↦ i.nonempty_hasRightDual_of_essImage) (map_le_isCompactForCoproducts i h₁ _)
+    (fun _ ↦ i.nonempty_hasRightDual_of_essImage) (map_le_isCompactForCoproducts h₁ i _)
 
 /-- The ideal `T_Y` has a left idempotent `e_Y`. By
 `CategoryTheory.ObjectProperty.exists_isLeftIdempotent_iff_exists_isRightIdempotent`, it also has a
@@ -164,7 +143,7 @@ theorem exists_isLeftIdempotent_localizingSupportedOn [HasCoproducts.{v} T]
     ∃ E, (localizingSupportedOn i Y).IsLeftIdempotent E :=
   exists_isLeftIdempotent_localizingTensorIdealClosure hi
     (tensorLE_isCompactForCoproducts (fun _ ↦ i.nonempty_hasRightDual_of_essImage)
-      (map_le_isCompactForCoproducts i h₁ _))
+      (map_le_isCompactForCoproducts h₁ i _))
 
 variable [i.Full] [i.Faithful]
 
@@ -175,8 +154,8 @@ theorem localizingSupportedOn_inter [HasCoproducts.{v} T] [EssentiallySmall.{v} 
   refine le_antisymm (le_inf (localizingSupportedOn_mono i Set.inter_subset_left)
     (localizingSupportedOn_mono i Set.inter_subset_right)) ?_
   simp only [localizingSupportedOn_def]
-  rw [localizingTensorIdealClosure_inf hi (fun _ ↦ i.nonempty_hasRightDual_of_essImage)
-    (map_le_isCompactForCoproducts i h₁ _)]
+  rw [localizingTensorIdealClosure_inf_localizingTensorIdealClosure hi
+    (fun _ ↦ i.nonempty_hasRightDual_of_essImage) (map_le_isCompactForCoproducts h₁ i _)]
   refine monotone_localizingTensorIdealClosure ((tensorProduct_le_iff _ _).2 ⟨?_⟩)
   rintro _ _ ⟨X, hX, ⟨e⟩⟩ ⟨X', hX', ⟨e'⟩⟩
   refine ⟨X ⊗ X', ?_, ⟨(Functor.Monoidal.μIso i X X').symm ≪≫ (e ⊗ᵢ e')⟩⟩
@@ -197,22 +176,23 @@ theorem isLeftIdempotent_tensorObj_inter [HasCoproducts.{v} T] [EssentiallySmall
 
 variable [i.CommShift ℤ] [i.IsTriangulated]
 
-/-- **The compact objects of the ideal `T_Y`.** An object of `K` lies in the localizing tensor ideal
+/-- **The objects of `K` in the ideal `T_Y`.** An object of `K` lies in the localizing tensor ideal
 of `T` generated by the objects supported on `Y` exactly when it is supported on `Y`. -/
 theorem localizingSupportedOn_obj_iff [HasCoproductsOfShape ℕ T] (Y : Set (Spc K)) (X : K) :
     localizingSupportedOn i Y (i.obj X) ↔ supp X ⊆ Y := by
   rw [localizingSupportedOn_def, localizingTensorIdealClosure_map_obj_iff i hi
-    (isCompactForCoproducts_obj i h₁),
+    (h₁.obj_of_rightRigidCategory i),
     thickTensorIdealClosure_eq_self, supportedOn_iff]
 
 /-- For a Thomason subset `Y`, the ideal `T_Y` is contained in `T_Z` exactly when `Y` is contained
 in `Z`. -/
-theorem localizingSupportedOn_le_iff [HasCoproductsOfShape ℕ T] {Y Z : Set (Spc K)}
-    (hY : IsOpen[inverseTopology (Spc K)] Y) :
+theorem localizingSupportedOn_le_localizingSupportedOn_iff [HasCoproductsOfShape ℕ T]
+    {Y Z : Set (Spc K)} (hY : IsOpen[inverseTopology (Spc K)] Y) :
     localizingSupportedOn i Y ≤ localizingSupportedOn i Z ↔ Y ⊆ Z := by
   let := BraidedCategory.ofFullyFaithful i
   rw [localizingSupportedOn_def, localizingSupportedOn_def,
-    localizingTensorIdealClosure_map_le_iff i hi (isCompactForCoproducts_obj i h₁),
+    localizingTensorIdealClosure_map_le_localizingTensorIdealClosure_map_iff i hi
+      (h₁.obj_of_rightRigidCategory i),
     thickTensorIdealClosure_eq_self, thickTensorIdealClosure_eq_self,
     supportedOn_le_supportedOn_iff hY]
 
@@ -230,18 +210,17 @@ theorem localizingSupportedOn_union [HasCoproducts.{v} T] [EssentiallySmall.{v} 
   rw [supportedOn_union hY hZ, radicalThickTensorIdealClosure_eq_thickTensorIdealClosure,
     localizingTensorIdealClosure_map_thickTensorIdealClosure, ObjectProperty.map_sup,
     localizingTensorIdealClosure_sup hi (fun _ ↦ i.nonempty_hasRightDual_of_essImage)
-      (map_le_isCompactForCoproducts i h₁ _) (map_le_isCompactForCoproducts i h₁ _)]
+      (map_le_isCompactForCoproducts h₁ i _) (map_le_isCompactForCoproducts h₁ i _)]
 
 /-- **Orthogonality of the idempotents of Thomason subsets.** For `Y` Thomason, `e_Y ⊗ f_Z` is zero
 exactly when `Y` is contained in `Z`. -/
-theorem isZero_tensorObj_iff_subset [HasCoproducts.{v} T] {Y Z : Set (Spc K)}
+theorem isZero_tensorObj_iff_subset [HasCoproductsOfShape ℕ T] {Y Z : Set (Spc K)}
     (hY : IsOpen[inverseTopology (Spc K)] Y) {E F : T}
     (hE : (localizingSupportedOn i Y).IsLeftIdempotent E)
     (hF : (localizingSupportedOn i Z).IsRightIdempotent F) : IsZero (E ⊗ F) ↔ Y ⊆ Z := by
-  have := hasCoproductsOfShape_of_small.{v} T ℕ
   have := isLocalizingTensorIdeal_rightOrthogonal_localizingSupportedOn i hi h₁ Y
   have := isLocalizingTensorIdeal_rightOrthogonal_localizingSupportedOn i hi h₁ Z
-  rw [hE.isZero_tensorObj_iff hF, localizingSupportedOn_le_iff i hi h₁ hY]
+  rw [hE.isZero_tensorObj_iff hF, localizingSupportedOn_le_localizingSupportedOn_iff i hi h₁ hY]
 
 /-- **The right idempotent of a union**: `f_Y ⊗ f_Z ≅ f_(Y ∪ Z)` for Thomason subsets `Y` and
 `Z`. -/

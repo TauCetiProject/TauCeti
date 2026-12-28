@@ -91,6 +91,8 @@ equivalence.
   image of the evaluation of `(ᘁR, R)`;
 * `CategoryTheory.Functor.mapHasLeftDual` and `CategoryTheory.Functor.mapHasRightDual`: the image
   of an object with a left or right dual has the image of that dual as a dual;
+* `CategoryTheory.Functor.nonempty_hasRightDual_of_essImage`: if every object of `C` has a right
+  dual, then so does every object in the essential image of `F`;
 * `CategoryTheory.Functor.mapRightDualIso`: the comparison `F.obj Xᘁ ≅ (F.obj X)ᘁ`, characterized
   by `CategoryTheory.Functor.mapRightDualIso_hom_whiskerRight_evaluation`, natural by
   `CategoryTheory.Functor.mapRightDualIso_hom_naturality`, and computed for identities and
@@ -303,6 +305,15 @@ of the right dual of `X`. -/
 theorem mapHasRightDual_rightDual (X : C) [HasRightDual X] :
     @HasRightDual.rightDual D _ _ (F.obj X) (F.mapHasRightDual X) = F.obj (Xᘁ) :=
   (rfl)
+
+variable (F) in
+/-- Let `F` be a strong monoidal functor on a category with right duals. Then every object in the
+essential image of `F` has a right dual. -/
+theorem nonempty_hasRightDual_of_essImage [RightRigidCategory C] {Y : D} (hY : F.essImage Y) :
+    Nonempty (HasRightDual Y) := by
+  obtain ⟨X, ⟨e⟩⟩ := hY
+  let := F.mapExactPairing X Xᘁ
+  exact ⟨{ rightDual := F.obj Xᘁ, exact := exactPairingCongrLeft e.symm }⟩
 
 /-! ### The comparison between the image of a dual and the dual of an image -/
 
