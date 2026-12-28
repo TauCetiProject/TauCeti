@@ -235,6 +235,9 @@ theorem NatTrans.intHomotopyFiber_app {F G : D ⥤ ChainComplex C ℕ} (τ : F �
 theorem NatTrans.intHomotopyFiber_id (F : D ⥤ ChainComplex C ℕ) :
     NatTrans.intHomotopyFiber (𝟙 F) = 𝟙 F.intHomotopyFiber := by
   ext φ : 2
+  rw [NatTrans.intHomotopyFiber_app]
+  -- The components of an identity transformation are identities by definition; `rw` cannot replace
+  -- them, because the proof that the square commutes mentions them.
   exact intHomotopyFiber.map_id _
 
 @[reassoc, simp]
@@ -242,6 +245,9 @@ theorem NatTrans.intHomotopyFiber_comp {F G H : D ⥤ ChainComplex C ℕ} (τ : 
     NatTrans.intHomotopyFiber (τ ≫ σ) =
       NatTrans.intHomotopyFiber τ ≫ NatTrans.intHomotopyFiber σ := by
   ext φ : 2
+  rw [NatTrans.comp_app, NatTrans.intHomotopyFiber_app, NatTrans.intHomotopyFiber_app,
+    NatTrans.intHomotopyFiber_app]
+  -- As for the identity, the components of `τ ≫ σ` are the composites by definition.
   exact intHomotopyFiber.map_comp _ _ (τ.naturality φ.hom) _ _ (σ.naturality φ.hom)
 
 end CategoryTheory

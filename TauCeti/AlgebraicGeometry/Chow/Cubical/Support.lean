@@ -118,6 +118,10 @@ with supports is a **homotopy equivalence**, with integral coefficients and over
 def refinedCubicalCycleSupportHomotopyEquiv :
     HomotopyEquiv (refinedCubicalCycleSupportComplex k X U j)
       (cubicalCycleSupportComplex k X U j) :=
+  -- Here and below, the compatibility of the pullback with the connections is used for the arrow
+  -- `cubicalCycleRestrictionArrow k X U j`, whose map is this pullback by definition
+  -- (`cubicalCycleRestrictionArrow_hom`). `rw` does not apply, because the types of the connections
+  -- depend on the arrow.
   CubicalModule.Connection.refinedFiberHomotopyEquiv (φ := cubicalCycleRestrictionArrow k X U j)
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k U.ι 0 (add_zero j))
 
@@ -173,8 +177,9 @@ variable {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
 /-- With empty support, the complex of cubical cycles is acyclic. -/
 theorem acyclic_cubicalCycleSupportComplex_top :
     (cubicalCycleSupportComplex k X ⊤ j).Acyclic := by
-  have : IsIso (cubicalCycleRestrictionArrow k X ⊤ j).hom :=
-    isIso_cubicalCycleModulePullback (Scheme.Opens.ι ⊤) (add_zero j)
+  have : IsIso (cubicalCycleRestrictionArrow k X ⊤ j).hom := by
+    rw [cubicalCycleRestrictionArrow_hom]
+    exact isIso_cubicalCycleModulePullback (Scheme.Opens.ι ⊤) (add_zero j)
   rw [cubicalCycleSupportComplex, Functor.intHomotopyFiber_obj,
     ChainComplex.acyclic_intHomotopyFiber_iff_quasiIso]
   infer_instance
@@ -261,6 +266,9 @@ theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_comp_inv :
           (cubicalCycleRestrictionArrowPullback k f e h hV) := by
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
   rw [refinedCubicalCycleSupportHomotopyEquiv_inv, refinedCubicalCycleSupportHomotopyEquiv_inv]
+  -- The components of the morphism of arrows are these pullbacks by definition
+  -- (`cubicalCycleRestrictionArrowPullback_left` and `cubicalCycleRestrictionArrowPullback_right`);
+  -- the types of the connections depend on the arrows, so `rw` does not apply.
   exact CubicalModule.Connection.refinedFiberRetraction_naturality _ _ _
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k f e h)
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k (f.resLE U V hV) e h)
@@ -279,6 +287,7 @@ theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_f_comp_homotop
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
   rw [refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom,
     refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom]
+  -- As for the retractions, the components are these pullbacks by definition.
   exact CubicalModule.Connection.refinedFiberHomotopy_hom_naturality _ _ _
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k f e h)
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k (f.resLE U V hV) e h) p q
@@ -347,6 +356,8 @@ theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_comp_inv :
       (refinedCubicalCycleSupportHomotopyEquiv k X (f ⁻¹ᵁ U) j).inv ≫
         refinedComplexFunctor.intHomotopyFiber.map (cubicalCycleRestrictionArrowMap k f U j) := by
   rw [refinedCubicalCycleSupportHomotopyEquiv_inv, refinedCubicalCycleSupportHomotopyEquiv_inv]
+  -- As for the pullback, the components of the morphism of arrows are these pushforwards by
+  -- definition (`cubicalCycleRestrictionArrowMap_left` and `cubicalCycleRestrictionArrowMap_right`).
   exact CubicalModule.Connection.refinedFiberRetraction_naturality _ _ _
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k f)
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k (f ∣_ U))
@@ -363,6 +374,7 @@ theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_f_comp_homotopyInvH
           (cubicalCycleRestrictionArrowMap k f U j)).f q := by
   rw [refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom,
     refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom]
+  -- As for the retractions, the components are these pushforwards by definition.
   exact CubicalModule.Connection.refinedFiberHomotopy_hom_naturality _ _ _
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k f)
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k (f ∣_ U)) p q
