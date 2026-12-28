@@ -16,18 +16,19 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
 # Tuples of vectors in general position
 
 Vectors `v₁, …, v_p` of `Rⁿ` are in **general position** when any `r ≤ n` of them form a unimodular
-frame. For `p ≤ n` this says that `(v₁, …, v_p)` is a frame, but unlike frames, tuples in general
-position may have more than `n` entries. They form a `TauCeti.ColumnSystem`, the system
-`TauCeti.generalPositionSystem R n`, whose augmented chain complex agrees with the complex of frames
-in degrees `≤ n`.
+frame. For `p ≤ n` this says that `(v₁, …, v_p)` is a frame. Tuples in general position may have
+more than `n` entries, which frames cannot if `R` satisfies the rank condition (`RankCondition`),
+for instance if it is commutative and nontrivial. The tuples in general position form a
+`TauCeti.ColumnSystem`, the system `TauCeti.generalPositionSystem R n`, whose augmented chain
+complex agrees with the complex of frames in degrees `≤ n`.
 
 If finitely many tuples in general position with the same number of entries always have a common
 vector prepending to each of them (`TauCeti.HasGeneralPositionVector`), this complex is exact in
 every degree (`TauCeti.generalPositionSystem_chainComplex_exactAt`). This is the case over a
 commutative ring with finitely many maximal ideals and infinite residue fields, for instance an
 infinite field, and over every ring if `n ≤ 1`. The terms in degrees `n + 1` and `n + 2` then give
-generators and, if the ring satisfies the rank condition (`RankCondition`), for instance if it is
-commutative and nontrivial, relations for the homology of the complex of frames in degree `n`.
+generators and, if the ring satisfies the rank condition, relations for the homology of the complex
+of frames in degree `n`.
 
 Over a commutative ring these terms are described up to the action of `GL_n(R)`:
 

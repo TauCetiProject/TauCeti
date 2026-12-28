@@ -26,7 +26,8 @@ the description of the top homology by cycles over rings satisfying the rank con
 
 From here on let `R` be commutative. The faces of an `(n + 1)`-tuple in general position are frames,
 and their alternating sum is a cycle of the complex of frames. The class `⟨a₁, …, aₙ⟩`,
-`TauCeti.topFrameClass k a`, is that of the cycle of `(e₁, …, eₙ, ∑ aᵢ eᵢ)`. The classes satisfy Suslin's exchange relation
+`TauCeti.topFrameClass k a`, is that of the cycle of `(e₁, …, eₙ, ∑ aᵢ eᵢ)`. The classes satisfy
+Suslin's exchange relation
 
 `⟨l₁ a₁, …, lₙ aₙ⟩ - ⟨a₁, …, aₙ⟩ = ∑ᵢ (-1) ^ (n + i) ⟨a₁ (l₁ - lᵢ), …, aₙ (lₙ - lᵢ), lᵢ⟩`,
 
@@ -455,8 +456,8 @@ theorem topFrameCoinvariants_addHom_ext {f g : topFrameCoinvariants ℤ R n →+
   have hL : L f = L g := topFrameCoinvariants_hom_ext h
   exact AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hL x
 
-/-- **The presentation of the coinvariants of the top homology**, for a nontrivial ring `R` for
-which tuples in general position have common extensions (`TauCeti.HasGeneralPositionVector`): a
+/-- **The presentation of the coinvariants of the top homology**, for a nontrivial
+commutative ring `R` for which tuples in general position have common extensions (`TauCeti.HasGeneralPositionVector`): a
 function `f` of `n` units which satisfies the exchange relation
 `TauCeti.topFrameClass_mul_sub_topFrameClass` extends to a linear map sending `⟨a₁, …, aₙ⟩` to
 `f a`. -/
@@ -489,8 +490,8 @@ section LowDegrees
 
 variable (k : Type w) [CommRing k] (R : Type u) [CommRing R]
 
-/-- For `n = 0` and a nontrivial ring the coinvariants are the coefficient ring, with basis the
-class `⟨⟩` of the empty frame. -/
+/-- For `n = 0` and a nontrivial commutative ring the coinvariants are the coefficient ring, with
+basis the class `⟨⟩` of the empty frame. -/
 def topFrameCoinvariantsZeroEquiv [Nontrivial R] : topFrameCoinvariants k R 0 ≃ₗ[k] k :=
   .ofLinearMap (topFrameCoinvariantsLift (fun _ ↦ 1) fun _ _ _ _ ↦ by simp)
     (LinearMap.toSpanSingleton k _ (topFrameClass k ![]))

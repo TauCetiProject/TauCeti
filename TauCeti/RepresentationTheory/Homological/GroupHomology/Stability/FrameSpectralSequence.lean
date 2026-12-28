@@ -38,7 +38,8 @@ file identifies its first page and first differential, and a range in which its 
   `(e₁, …, e_p)` (`TauCeti.standardUnimodularFrame`) is the affine group `A_{n-p,p}(R)` of block
   matrices `(g 0; u 1)` (`TauCeti.stabilizerStandardUnimodularFrameEquivAffineGroup`). By Shapiro's
   lemma `E¹_(p,q) ≅ H_q(A_{n-p,p}(R), k)` (`TauCeti.frameSpectralSequenceFirstPageXIso`). For
-  `p > n` there are no frames with `p` columns over a nontrivial ring, and `E¹_(p,q) = 0`
+  `p > n` there are no frames with `p` columns over a nontrivial commutative ring, and
+  `E¹_(p,q) = 0`
   (`TauCeti.isZero_frameSpectralSequenceFirstPageX_of_lt`).
 * **The abutment.** The frame complex is exact in every degree `p < n`
   (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`), so the hyperhomology vanishes in every
@@ -146,8 +147,8 @@ def frameSpectralSequenceFirstPageXIso [Finite (MaximalSpectrum R)] {p n : ℕ} 
     (groupHomology.functor k _ q).mapIso ((frameSystem R (Fin n)).chainComplexXIso k p) ≪≫
     groupHomologyFrameSystemIso k R h q
 
-/-- **The frame spectral sequence has no columns beyond the rank.** Over a nontrivial ring there are
-no frames of `Rᵐ` with more than `card m` columns, so `E¹_(p,q) = 0` for `p > card m`. -/
+/-- **The frame spectral sequence has no columns beyond the rank.** Over a nontrivial commutative
+ring there are no frames of `Rᵐ` with more than `card m` columns, so `E¹_(p,q) = 0` for `p > card m`. -/
 theorem isZero_frameSpectralSequenceFirstPageX_of_lt [Nontrivial R] {m : Type u} [Fintype m]
     [DecidableEq m] {p : ℕ} (h : Fintype.card m < p) (q : ℕ) :
     IsZero ((((frameSystem R m).chainComplex k).groupHyperhomologySpectralSequence.page 2).X
