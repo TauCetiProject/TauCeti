@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.CategoryTheory.Adjunction.Restrict
+import TauCeti.CategoryTheory.ConcreteCategory.Basic
 import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
 import TauCeti.Topology.Algebra.Group.OpenQuotient
@@ -30,8 +31,10 @@ exact, since surjections are surjective on the invariants. Averaging over the ke
 projection onto the invariants. This projection is the unit of a second adjunction, with the
 invariants on the left and inflation on the right.
 
-This is the smooth version of the adjunction `Rep.resKerInvariantsAdjunction` for abstract
-representations. The left adjoint of inflation along the projection `G → G ⧸ N` is the functor of
+The first adjunction is the smooth version of `Rep.resKerInvariantsAdjunction`. For a finite
+kernel of invertible order, `Rep.kerAverage` and `Rep.kerInvariantsResAdjunction` are the
+analogues of the averaging projection and the second adjunction. The left adjoint of inflation
+along the projection `G → G ⧸ N` is the functor of
 coinvariants `TauCeti.SmoothRep.quotientToCoinvariantsFunctor`.
 
 ## Main definitions
@@ -292,16 +295,10 @@ theorem kerInvariantsResAdjunction_counit_app_hom_hom_apply (M : SmoothRep.{w} A
     (v : invariants (((resFunctor A φ).obj M).obj.ρ.comp (φ : G →* Q).ker.subtype)) :
     ((kerInvariantsResAdjunction hφ hU).counit.app M).hom.hom v = v.val := by
   let η := (resKerInvariantsAdjunction A φ hφ).unit
-  have h : η.app M ≫ (kerInvariantsResAdjunction hφ hU).counit.app M = 𝟙 M := by
-    rw [kerInvariantsResAdjunction_counit]
-    exact congrArg (fun t ↦ t.app M) (IsIso.hom_inv_id η)
   have hv : (η.app M).hom.hom v.val = v :=
     Subtype.ext (coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply A φ hφ M _)
-  have he := congrArg (fun f : M ⟶ M ↦ f.hom.hom v.val) h
-  -- The composite under the coercion is not in the form needed to rewrite with hv.
-  change ((kerInvariantsResAdjunction hφ hU).counit.app M).hom.hom
-    ((η.app M).hom.hom v.val) = v.val at he
-  exact (congrArg ((kerInvariantsResAdjunction hφ hU).counit.app M).hom.hom hv.symm).trans he
+  rw [kerInvariantsResAdjunction_counit]
+  exact ((ι A Q).map_inv_apply_eq_iff ((asIso η).app M)).2 hv
 
 /-- The inverse hom-set equivalence restricts a map `V → M` to the invariant vectors of `V`. -/
 @[simp]
