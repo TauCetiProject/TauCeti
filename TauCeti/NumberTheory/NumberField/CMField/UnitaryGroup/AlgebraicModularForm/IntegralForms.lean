@@ -108,9 +108,9 @@ local notation "𝔓" => Set.range fun τ : InfinitePlace E ↦
 
 /-- A coinduced function `φ` of the weight `(μ, e)` is *bounded by `c` at the base point `d`*
 (reference `New.GaugeLe`) if for every finite adelic point `g`, the value `φ(g)` has gauge at most
-`c` at `g * d`. Integrality at `d` is the case `c = 1` (`TauCeti.CMType.mem_integralFormsAt_iff`),
-and the divisibility bounds of a theta-lift chain are stated as gauge bounds with `c` a power of the
-prime. -/
+`c` at `g * d`. Integrality at `d` is the case `c = 1`
+(`TauCeti.CMType.mem_integralFormsAt_iff_gaugeLe`), and the divisibility bounds of a theta-lift
+chain are stated as gauge bounds with `c` a power of the prime. -/
 def GaugeLe (d : finiteAdelicUnitaryGroup E (Fin n)) (c : ℝ)
     (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)) : Prop :=
   ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d) (φ.val g).coords ≤ c
@@ -133,8 +133,21 @@ theorem GaugeLe.mono (hφ : Φ.GaugeLe μ e p j d c φ) (hc : c ≤ c') : Φ.Gau
   fun g ↦ (hφ g).trans hc
 
 omit [IsUltrametricDist F] in
+/-- The zero form has gauge at most `c` at `d` if and only if `0 ≤ c`. -/
+@[simp]
+theorem gaugeLe_zero : Φ.GaugeLe μ e p j d c 0 ↔ 0 ≤ c :=
+  ⟨fun h ↦ by simpa using h 1, fun hc g ↦ by simpa using hc⟩
+
+omit [IsUltrametricDist F] in
 /-- The zero form is bounded by every nonnegative constant. -/
-theorem GaugeLe.zero (hc : 0 ≤ c) : Φ.GaugeLe μ e p j d c 0 := fun g ↦ by simpa using hc
+theorem GaugeLe.zero (hc : 0 ≤ c) : Φ.GaugeLe μ e p j d c 0 := gaugeLe_zero.2 hc
+
+omit [IsUltrametricDist F] in
+/-- Negating a form preserves its gauge bound. -/
+@[simp]
+theorem gaugeLe_neg {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} :
+    Φ.GaugeLe μ e p j d c (-φ) ↔ Φ.GaugeLe μ e p j d c φ := by
+  simp [gaugeLe_iff, WeylCoord.coords_neg]
 
 omit [IsUltrametricDist F] in
 /-- The gauge is ultrametric: if two forms have gauge at most `c` at `d`, so does their sum. -/
@@ -142,6 +155,14 @@ theorem GaugeLe.add (hφ : Φ.GaugeLe μ e p j d c φ) (hψ : Φ.GaugeLe μ e p 
     Φ.GaugeLe μ e p j d c (φ + ψ) := by
   have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
   exact fun g ↦ by simpa using (isNonarchimedean_weylGauge _ _ _).trans (max_le (hφ g) (hψ g))
+
+omit [IsUltrametricDist F] in
+/-- The gauge is ultrametric: if two forms have gauge at most `c` at `d`, so does their
+difference. -/
+theorem GaugeLe.sub (hφ : Φ.GaugeLe μ e p j d c φ) (hψ : Φ.GaugeLe μ e p j d c ψ) :
+    Φ.GaugeLe μ e p j d c (φ - ψ) := by
+  rw [sub_eq_add_neg]
+  exact hφ.add (gaugeLe_neg.2 hψ)
 
 omit [IsUltrametricDist F] in
 /-- If `φ` has gauge at most `c` at `d`, then `a • φ` has gauge at most `‖j a‖ * c` at `d`. -/
@@ -156,6 +177,25 @@ theorem GaugeLe.sum {ι : Type*} {s : Finset ι}
     {f : ι → coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} (hc : 0 ≤ c)
     (hf : ∀ i ∈ s, Φ.GaugeLe μ e p j d c (f i)) : Φ.GaugeLe μ e p j d c (∑ i ∈ s, f i) :=
   Finset.sum_induction f (Φ.GaugeLe μ e p j d c) (fun _ _ ↦ GaugeLe.add) (GaugeLe.zero hc) hf
+
+omit [IsUltrametricDist F] in
+/-- Right translation by `k` carries a gauge bound at `d` to the same gauge bound at `k * d`. -/
+@[simp]
+theorem gaugeLe_coind {k : finiteAdelicUnitaryGroup E (Fin n)}
+    {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} :
+    Φ.GaugeLe μ e p j (k * d) c (coind (X).finiteRationalEmbedding ((X).coefficientRep ρ) k φ) ↔
+      Φ.GaugeLe μ e p j d c φ := by
+  simp only [gaugeLe_iff, coe_coind_apply, ← mul_assoc]
+  exact ⟨fun h g ↦ by simpa using h (g * k⁻¹), fun h g ↦ h (g * k)⟩
+
+omit [IsUltrametricDist F] in
+/-- A gauge bound at `d * k` is equivalent to the same gauge bound at `d`, for `k` integral at
+the primes induced by the embeddings. -/
+theorem gaugeLe_mul_of_mem_integralOn {k : finiteAdelicUnitaryGroup E (Fin n)}
+    (hk : k ∈ integralOn E (Fin n) 𝔓)
+    {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} :
+    Φ.GaugeLe μ e p j (d * k) c φ ↔ Φ.GaugeLe μ e p j d c φ := by
+  simp_rw [gaugeLe_iff, ← mul_assoc, weylGauge_padicComponents_mul p σ _ hk]
 
 end GaugeLe
 
@@ -183,7 +223,7 @@ theorem mem_integralFormsAt {d : finiteAdelicUnitaryGroup E (Fin n)}
   Iff.rfl
 
 /-- Integrality at `d` is the gauge bound `TauCeti.CMType.GaugeLe` with constant `1`. -/
-theorem mem_integralFormsAt_iff {d : finiteAdelicUnitaryGroup E (Fin n)}
+theorem mem_integralFormsAt_iff_gaugeLe {d : finiteAdelicUnitaryGroup E (Fin n)}
     {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} :
     φ ∈ Φ.integralFormsAt μ e p j d ↔ Φ.GaugeLe μ e p j d 1 φ :=
   Iff.rfl
@@ -207,9 +247,8 @@ theorem coind_apply_mem_integralFormsAt {k d : finiteAdelicUnitaryGroup E (Fin n
     (hφ : φ ∈ Φ.integralFormsAt μ e p j d) :
     coind (X).finiteRationalEmbedding ((X).coefficientRep ρ) k φ ∈
       Φ.integralFormsAt μ e p j (k * d) :=
-  (mem_integralFormsAt ..).2 fun g ↦ by
-    rw [coe_coind_apply, ← mul_assoc]
-    exact (mem_integralFormsAt ..).1 hφ (g * k)
+  (Φ.mem_integralFormsAt_iff_gaugeLe μ e p j).2 <|
+    gaugeLe_coind.2 ((Φ.mem_integralFormsAt_iff_gaugeLe μ e p j).1 hφ)
 
 /-- Integrality at a base point `d` is integrality at `d * k`, for `k` integral at the primes
 induced by the embeddings. -/
@@ -217,8 +256,8 @@ theorem integralFormsAt_mul_of_mem_integralOn {d k : finiteAdelicUnitaryGroup E 
     (hk : k ∈ integralOn E (Fin n) 𝔓) :
     Φ.integralFormsAt μ e p j (d * k) = Φ.integralFormsAt μ e p j d := by
   ext φ
-  rw [mem_integralFormsAt, mem_integralFormsAt]
-  simp_rw [← mul_assoc, weylGauge_padicComponents_mul p σ _ hk]
+  rw [mem_integralFormsAt_iff_gaugeLe, mem_integralFormsAt_iff_gaugeLe,
+    gaugeLe_mul_of_mem_integralOn hk]
 
 /-- Right translation by an element integral at the primes induced by the embeddings keeps the
 coinduced functions integral at `1`. -/
