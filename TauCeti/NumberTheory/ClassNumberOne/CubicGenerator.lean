@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassNumberOne.HeegnerQuartic
 public import TauCeti.NumberTheory.ClassNumberOne.SingularValue
-public import TauCeti.NumberTheory.ModularForms.SiegelFunction.GammaTwo
+public import TauCeti.NumberTheory.ModularForms.SiegelFunction.GammaTwo.Basic
 public import TauCeti.NumberTheory.NumberField.Quadratic.MaximalRealSubfield
 import TauCeti.Algebra.Polynomial.Cubic.Basic
 
