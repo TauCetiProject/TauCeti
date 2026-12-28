@@ -143,9 +143,14 @@ theorem IsMaxChain.isMin_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ �
   by_cases h : ∃ c ∈ C, c < a
   · obtain ⟨x, ⟨hx, hxa⟩, hge⟩ := (hC.isChain.mono (sep_subset C (· < a))).exists_isGreatest
       (hfin.sep _) h
-    -- `x ⋖ a` holds in the chain, and covers in a maximal chain are covers of the whole order
-    exact .inr ⟨x, hx, Flag.coe_covBy_coe (s := .ofIsMaxChain C hC) (a := ⟨x, hx⟩) (b := ⟨a, ha⟩)
-      |>.2 ⟨hxa, fun z hxz hza => hxz.not_ge (hge ⟨z.property, hza⟩)⟩⟩
+    refine .inr ⟨x, hx, hxa, fun z hxz hza => ?_⟩
+    -- An element strictly between `x` and `a` is comparable to all of `C`, so it lies in `C`.
+    have hz : z ∈ C := (isMaxChain_le_iff_forall.mp hC).2 z fun c hc => by
+      by_cases hca : c < a
+      · exact .inr ((hge ⟨hc, hca⟩).trans hxz.le)
+      · exact .inl (hza.le.trans ((hC.isChain.total ha hc).elim id
+          fun h => (h.eq_or_lt.resolve_right hca).ge))
+    exact hxz.not_ge (hge ⟨hz, hza⟩)
   · refine .inl (hC.isMin_of_isLeast ⟨ha, fun c hc => ?_⟩)
     exact (hC.isChain.total ha hc).elim id fun hca => (hca.eq_or_lt.resolve_right
       fun hlt => h ⟨c, hc, hlt⟩).ge
@@ -157,8 +162,14 @@ theorem IsMaxChain.isMax_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ �
   by_cases h : ∃ c ∈ C, a < c
   · obtain ⟨x, ⟨hx, hax⟩, hle⟩ := (hC.isChain.mono (sep_subset C (a < ·))).exists_isLeast
       (hfin.sep _) h
-    exact .inr ⟨x, hx, Flag.coe_covBy_coe (s := .ofIsMaxChain C hC) (a := ⟨a, ha⟩) (b := ⟨x, hx⟩)
-      |>.2 ⟨hax, fun z haz hzx => hzx.not_ge (hle ⟨z.property, haz⟩)⟩⟩
+    refine .inr ⟨x, hx, hax, fun z haz hzx => ?_⟩
+    -- An element strictly between `a` and `x` is comparable to all of `C`, so it lies in `C`.
+    have hz : z ∈ C := (isMaxChain_le_iff_forall.mp hC).2 z fun c hc => by
+      by_cases hac : a < c
+      · exact .inl (hzx.le.trans (hle ⟨hc, hac⟩))
+      · exact .inr (((hC.isChain.total hc ha).elim id
+          fun h => (h.eq_or_lt.resolve_right hac).ge).trans haz.le)
+    exact hzx.not_ge (hle ⟨hz, haz⟩)
   · refine .inl (hC.isMax_of_isGreatest ⟨ha, fun c hc => ?_⟩)
     exact (hC.isChain.total hc ha).elim id fun hac => (hac.eq_or_lt.resolve_right
       fun hlt => h ⟨c, hc, hlt⟩).ge

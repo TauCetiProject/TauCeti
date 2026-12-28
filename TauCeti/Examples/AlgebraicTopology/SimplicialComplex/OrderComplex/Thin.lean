@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.ThinPoset
+public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Thin
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Powerset
 

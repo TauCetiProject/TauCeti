@@ -20,7 +20,8 @@ common coercion that is itself bounded, for instance a common exponent `m ≤ -1
 of several meromorphic functions. In a nonempty linear order, truncating a `WithTop α` element at
 `(s : WithTop α)` gives a finite value, which `WithTop.untopA` recovers and which is monotone in
 `s`. A function with values in `WithTop α` is finite exactly where some coercion bounds it from
-above. The elements of `WithBot ℕ` other than `⊥` are the casts of natural numbers.
+above. The elements of `WithBot ℕ` other than `⊥` are the casts of natural numbers. In general the
+coercion of `α` into `WithBot α` or `WithTop α` reaches everything except the adjoined element.
 
 ## Main results
 
@@ -31,6 +32,8 @@ above. The elements of `WithBot ℕ` other than `⊥` are the casts of natural n
 * `WithTop.iUnion_setOf_le_coe`: `⋃ a : α, {x | f x ≤ a} = {x | f x < ⊤}`.
 * `WithBot.ne_bot_iff_exists_natCast`: `w : WithBot ℕ` is not `⊥` exactly when `w = n` for some
   `n : ℕ`.
+* `WithBot.range_coe_eq_compl`, `WithTop.range_coe_eq_compl`: the range of the coercion is the
+  complement of the adjoined element.
 -/
 
 public section
@@ -71,6 +74,11 @@ theorem iUnion_setOf_le_coe [Preorder α] {β : Type*} (f : β → WithTop α) :
   lift f x to α using WithTop.lt_top_iff_ne_top.1 hx with a
   exact ⟨a, le_rfl⟩
 
+/-- The elements of `α` are the elements of `WithTop α` other than `⊤`. -/
+theorem range_coe_eq_compl (α : Type*) : Set.range ((↑) : α → WithTop α) = {⊤}ᶜ := by
+  ext x
+  cases x <;> simp
+
 end WithTop
 
 namespace WithBot
@@ -79,5 +87,10 @@ namespace WithBot
 `WithBot.ne_bot_iff_exists` with the coercion `WithBot.some` replaced by `Nat.cast`. -/
 theorem ne_bot_iff_exists_natCast {w : WithBot ℕ} : w ≠ ⊥ ↔ ∃ n : ℕ, w = n := by
   simp only [ne_bot_iff_exists, Nat.cast_withBot, eq_comm]
+
+/-- The elements of `α` are the elements of `WithBot α` other than `⊥`. -/
+theorem range_coe_eq_compl (α : Type*) : Set.range ((↑) : α → WithBot α) = {⊥}ᶜ := by
+  ext x
+  cases x <;> simp
 
 end WithBot

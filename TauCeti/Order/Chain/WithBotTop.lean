@@ -9,8 +9,9 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Order.WithBot
 import Mathlib.Order.Hom.WithTopBot
+import TauCeti.Data.Set.Card
 import TauCeti.Order.Chain.Maximal
-import TauCeti.Order.Interval.Set.Card
+import TauCeti.Order.WithBot
 
 /-!
 # Maximal chains after adjoining a least or a greatest element
@@ -21,6 +22,9 @@ elements if and only if all maximal chains of `WithBot α`, or of `WithTop α`, 
 
 ## Main results
 
+* `OrderEmbedding.isMaxChain_iff_of_range_eq_compl`: the maximal chains after adjoining any one
+  element that is comparable to all others.
+* `OrderEmbedding.forall_isMaxChain_ncard_eq_iff_of_range_eq_compl`: their common size.
 * `WithBot.isMaxChain_iff`, `WithTop.isMaxChain_iff`: the maximal chains.
 * `WithBot.forall_isMaxChain_ncard_eq_iff`, `WithTop.forall_isMaxChain_ncard_eq_iff`: their common
   size.
@@ -32,13 +36,13 @@ open Set TauCeti
 
 variable {α : Type*} [Preorder α]
 
-section Adjoin
+namespace OrderEmbedding
 
-variable {β : Type*} [Preorder β] {f : α ↪o β} {t : β}
+variable {β : Type*} [Preorder β] {t : β}
 
 /-- Let `β` be `α` with one element `t` added that is comparable to every element. The maximal
 chains of `β` are those of `α` with `t` added. -/
-private theorem isMaxChain_iff_of_range_eq_compl (hf : range f = {t}ᶜ)
+theorem isMaxChain_iff_of_range_eq_compl (f : α ↪o β) (hf : range f = {t}ᶜ)
     (ht : ∀ x, t ≤ x ∨ x ≤ t) {D : Set β} :
     IsMaxChain (· ≤ ·) D ↔ t ∈ D ∧ IsMaxChain (· ≤ ·) (f ⁻¹' D) := by
   have eq_or (x : β) : x = t ∨ ∃ a, f a = x :=
@@ -62,8 +66,8 @@ private theorem isMaxChain_iff_of_range_eq_compl (hf : range f = {t}ᶜ)
 
 /-- Let `β` be `α` with one element `t` added that is comparable to every element. All maximal
 chains of `β` have `n + 2` elements if and only if all maximal chains of `α` have `n + 1`. -/
-private theorem forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (hf : range f = {t}ᶜ)
-    (ht : ∀ x, t ≤ x ∨ x ≤ t) {n : ℕ} :
+theorem forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (f : α ↪o β)
+    (hf : range f = {t}ᶜ) (ht : ∀ x, t ≤ x ∨ x ≤ t) {n : ℕ} :
     (∀ D : Set β, IsMaxChain (· ≤ ·) D → D.ncard = n + 2) ↔
       ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 := by
   refine ⟨fun h C hC => ?_, fun h D hD => ?_⟩
@@ -72,16 +76,16 @@ private theorem forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (hf : range f =
       ext
       simp [hne]
     have hcard := h (insert t (f '' C))
-      ((isMaxChain_iff_of_range_eq_compl hf ht).mpr ⟨mem_insert _ _, hpre.symm ▸ hC⟩)
+      ((f.isMaxChain_iff_of_range_eq_compl hf ht).mpr ⟨mem_insert _ _, hpre.symm ▸ hC⟩)
     have hfin := (finite_of_ncard_ne_zero (hcard.trans_ne (by omega))).preimage f.injective.injOn
     rw [f.injective.ncard_eq_ncard_preimage_add_one hf (mem_insert _ _) hfin, hpre] at hcard
     omega
-  · obtain ⟨htD, hC⟩ := (isMaxChain_iff_of_range_eq_compl hf ht).mp hD
+  · obtain ⟨htD, hC⟩ := (f.isMaxChain_iff_of_range_eq_compl hf ht).mp hD
     have hcard := h _ hC
     have hfin := finite_of_ncard_ne_zero (hcard.trans_ne (by omega))
     rw [f.injective.ncard_eq_ncard_preimage_add_one hf htD hfin, hcard]
 
-end Adjoin
+end OrderEmbedding
 
 namespace WithBot
 
@@ -89,14 +93,14 @@ namespace WithBot
 `α` form a maximal chain. -/
 theorem isMaxChain_iff {D : Set (WithBot α)} :
     IsMaxChain (· ≤ ·) D ↔ ⊥ ∈ D ∧ IsMaxChain (· ≤ ·) ((↑) ⁻¹' D : Set α) :=
-  isMaxChain_iff_of_range_eq_compl (f := coeOrderHom) (range_coe_eq_compl α) fun _ => .inl bot_le
+  coeOrderHom.isMaxChain_iff_of_range_eq_compl (range_coe_eq_compl α) fun _ => .inl bot_le
 
 /-- All maximal chains of `WithBot α` have `n + 2` elements if and only if all maximal chains of `α`
 have `n + 1` elements. -/
 theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
     (∀ D : Set (WithBot α), IsMaxChain (· ≤ ·) D → D.ncard = n + 2) ↔
       ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 :=
-  forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (f := coeOrderHom) (range_coe_eq_compl α)
+  coeOrderHom.forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (range_coe_eq_compl α)
     fun _ => .inl bot_le
 
 end WithBot
@@ -107,14 +111,14 @@ namespace WithTop
 `α` form a maximal chain. -/
 theorem isMaxChain_iff {D : Set (WithTop α)} :
     IsMaxChain (· ≤ ·) D ↔ ⊤ ∈ D ∧ IsMaxChain (· ≤ ·) ((↑) ⁻¹' D : Set α) :=
-  isMaxChain_iff_of_range_eq_compl (f := coeOrderHom) (range_coe_eq_compl α) fun _ => .inr le_top
+  coeOrderHom.isMaxChain_iff_of_range_eq_compl (range_coe_eq_compl α) fun _ => .inr le_top
 
 /-- All maximal chains of `WithTop α` have `n + 2` elements if and only if all maximal chains of `α`
 have `n + 1` elements. -/
 theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
     (∀ D : Set (WithTop α), IsMaxChain (· ≤ ·) D → D.ncard = n + 2) ↔
       ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 :=
-  forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (f := coeOrderHom) (range_coe_eq_compl α)
+  coeOrderHom.forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (range_coe_eq_compl α)
     fun _ => .inr le_top
 
 end WithTop

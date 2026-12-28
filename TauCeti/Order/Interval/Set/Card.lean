@@ -11,27 +11,22 @@ public import Mathlib.Order.WithBotTop
 import Mathlib.Order.Interval.Set.WithBotTop
 
 /-!
-# Cardinalities of intervals and of sets with an adjoined endpoint
+# Cardinalities of intervals
 
 For `a < b` the closed interval `Icc a b` has two more elements than the open interval `Ioo a b`.
 No local finiteness is assumed; Mathlib's `Finset.card_Ioo_eq_card_Icc_sub_two` is the version for
 locally finite orders.
 
-A subset of `WithBot α` that contains `⊥` has one more element than its part in `α`, and an interval
-of `WithBot α` whose elements all come from `α` has as many elements as the corresponding interval
-of `α`. The same holds for `WithTop α`.
+An interval of `WithBot α` whose elements all come from `α` has as many elements as the
+corresponding interval of `α`. The same holds for `WithTop α`.
 
 ## Main results
 
 * `Set.encard_Icc_eq_encard_Ioo_add_two`, `Set.ncard_Icc_eq_ncard_Ioo_add_two`: closed and open
   intervals.
-* `Function.Injective.encard_eq_encard_preimage_add_one` and its `ncard` version: sets that contain
-  the only point outside the range of an injective map.
-* `WithBot.range_coe_eq_compl`, `WithTop.range_coe_eq_compl`: `α` is everything except the adjoined
-  element.
-* `WithBot.encard_eq_encard_preimage_coe_add_one`, `WithTop.encard_eq_encard_preimage_coe_add_one`
-  and their `ncard` versions: sets that contain the adjoined element.
 * `WithBot.ncard_Ioo_bot_coe`, `WithTop.ncard_Ioo_coe_top`: intervals with an adjoined endpoint.
+* `WithBot.ncard_Ioi_coe`, `WithTop.ncard_Iio_coe`: the elements on the side away from the adjoined
+  one.
 * `WithBotTop.ncard_Ioo_bot_top`: the interval between the two adjoined elements.
 -/
 
@@ -60,43 +55,7 @@ theorem ncard_Icc_eq_ncard_Ioo_add_two (h : a < b) (hfin : (Ioo a b).Finite) :
 
 end Set
 
-namespace Function.Injective
-
-variable {β : Type*} {f : α → β} {t : β} {D : Set β}
-
-/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
-one more element than its preimage under `f`. -/
-theorem encard_eq_encard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
-    (ht : t ∈ D) : D.encard = (f ⁻¹' D).encard + 1 := by
-  rw [← hf.encard_image, image_preimage_eq_inter_range, hrange, ← sdiff_eq,
-    encard_sdiff_singleton_add_one ht]
-
-/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
-one more element than its preimage under `f`, if that preimage is finite. -/
-theorem ncard_eq_ncard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
-    (ht : t ∈ D) (hfin : (f ⁻¹' D).Finite) : D.ncard = (f ⁻¹' D).ncard + 1 := by
-  rw [ncard_def, hf.encard_eq_encard_preimage_add_one hrange ht, ← hfin.cast_ncard_eq]
-  exact_mod_cast ENat.toNat_natCast (_ + 1)
-
-end Function.Injective
-
 namespace WithBot
-
-/-- The elements of `α` are the elements of `WithBot α` other than `⊥`. -/
-theorem range_coe_eq_compl (α : Type*) : range ((↑) : α → WithBot α) = {⊥}ᶜ := by
-  ext x
-  cases x <;> simp
-
-/-- A subset of `WithBot α` that contains `⊥` has one more element than its part in `α`. -/
-theorem encard_eq_encard_preimage_coe_add_one {D : Set (WithBot α)} (hD : ⊥ ∈ D) :
-    D.encard = ((↑) ⁻¹' D : Set α).encard + 1 :=
-  WithBot.coe_injective.encard_eq_encard_preimage_add_one (range_coe_eq_compl α) hD
-
-/-- A subset of `WithBot α` that contains `⊥` has one more element than its part in `α`, if that
-part is finite. -/
-theorem ncard_eq_ncard_preimage_coe_add_one {D : Set (WithBot α)} (hD : ⊥ ∈ D)
-    (hfin : ((↑) ⁻¹' D : Set α).Finite) : D.ncard = ((↑) ⁻¹' D : Set α).ncard + 1 :=
-  WithBot.coe_injective.ncard_eq_ncard_preimage_add_one (range_coe_eq_compl α) hD hfin
 
 variable [Preorder α]
 
@@ -110,25 +69,14 @@ theorem ncard_Ioo_coe_coe (a b : α) : (Ioo (a : WithBot α) b).ncard = (Ioo a b
 theorem ncard_Ioo_bot_coe (b : α) : (Ioo ⊥ (b : WithBot α)).ncard = (Iio b).ncard := by
   rw [← image_coe_Iio, ncard_image_of_injective _ WithBot.coe_injective]
 
+/-- An element of `α` has as many elements above it in `WithBot α` as in `α`. -/
+@[simp]
+theorem ncard_Ioi_coe (a : α) : (Ioi (a : WithBot α)).ncard = (Ioi a).ncard := by
+  rw [← image_coe_Ioi, ncard_image_of_injective _ WithBot.coe_injective]
+
 end WithBot
 
 namespace WithTop
-
-/-- The elements of `α` are the elements of `WithTop α` other than `⊤`. -/
-theorem range_coe_eq_compl (α : Type*) : range ((↑) : α → WithTop α) = {⊤}ᶜ := by
-  ext x
-  cases x <;> simp
-
-/-- A subset of `WithTop α` that contains `⊤` has one more element than its part in `α`. -/
-theorem encard_eq_encard_preimage_coe_add_one {D : Set (WithTop α)} (hD : ⊤ ∈ D) :
-    D.encard = ((↑) ⁻¹' D : Set α).encard + 1 :=
-  WithTop.coe_injective.encard_eq_encard_preimage_add_one (range_coe_eq_compl α) hD
-
-/-- A subset of `WithTop α` that contains `⊤` has one more element than its part in `α`, if that
-part is finite. -/
-theorem ncard_eq_ncard_preimage_coe_add_one {D : Set (WithTop α)} (hD : ⊤ ∈ D)
-    (hfin : ((↑) ⁻¹' D : Set α).Finite) : D.ncard = ((↑) ⁻¹' D : Set α).ncard + 1 :=
-  WithTop.coe_injective.ncard_eq_ncard_preimage_add_one (range_coe_eq_compl α) hD hfin
 
 variable [Preorder α]
 
