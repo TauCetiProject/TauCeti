@@ -229,7 +229,9 @@ theorem existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff (d : ℕ) :
   have hι : ι.toLinearMap = (polynomialCoordinateBialgHom k n).toCoalgHom.toLinearMap ∘ₗ
       (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) d).toSubmodule.subtype :=
     LinearMap.ext fun x ↦ by simp [ι]
-  have hιinj : Function.Injective ι := fun x y h ↦ Subtype.ext (hj (by simpa [ι] using h))
+  have hιinj : Function.Injective ι := by
+    rw [CoalgHom.coe_comp]
+    exact hj.comp (MatrixMonoid.homogeneousSubcoalgebraInclusion_injective k (Fin n) d)
   rw [← hι, CoalgHom.existsUnique_comoduleFactor_iff ι hιinj, hι, Submodule.eq_top_iff']
   constructor
   · intro h

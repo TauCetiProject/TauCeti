@@ -182,6 +182,13 @@ theorem homogeneousSubcoalgebraInclusion_apply (d : ℕ)
     Module.Free.of_equiv (coordinateBialgebraAlgEquiv R ι).toLinearEquiv
   (homogeneousSubcoalgebra R ι d).subtypeCoalgHom_apply p
 
+/-- The coalgebra map `homogeneousSubcoalgebraInclusion` is injective. -/
+theorem homogeneousSubcoalgebraInclusion_injective (d : ℕ) :
+    Function.Injective (homogeneousSubcoalgebraInclusion R ι d) :=
+  letI : Module.Free R (coordinateBialgebra R ι) :=
+    Module.Free.of_equiv (coordinateBialgebraAlgEquiv R ι).toLinearEquiv
+  (homogeneousSubcoalgebra R ι d).subtypeCoalgHom_injective
+
 /-- The monomial basis of the homogeneous matrix-coordinate coalgebra. -/
 noncomputable def homogeneousSubcoalgebraBasis (d : ℕ) :
     Module.Basis {s : (ι × ι) →₀ ℕ // s.degree = d} R

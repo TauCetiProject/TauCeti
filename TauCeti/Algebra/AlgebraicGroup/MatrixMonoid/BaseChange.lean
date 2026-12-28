@@ -114,9 +114,7 @@ private def homogeneousBaseChangeCoalgHom (d : ℕ) :
       (homogeneousSubcoalgebra R ι d).toSubmodule.subtype.baseChange S := by
     ext p
     simp [J, jR]
-  have hjS : Function.Injective jS.toLinearMap := by
-    intro x y h
-    exact Subtype.ext (by simpa [jS] using h)
+  have hjS : Function.Injective jS.toLinearMap := homogeneousSubcoalgebraInclusion_injective S ι d
   refine jS.ofComp (homogeneousBaseChangeLinearEquiv R S ι d).toLinearMap
     ((baseChangeBialgEquiv R S ι).toCoalgEquiv.toCoalgHom.comp J)
     (TensorProduct.map_injective_of_flat_flat _ _ hjS hjS) ?_
