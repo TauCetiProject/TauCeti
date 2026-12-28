@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
+public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.Calculus.Gradient
@@ -18,6 +19,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
@@ -56,7 +58,10 @@ gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estima
 `m = l = 0` and `q = ∞` it bounds the values of a polynomial on the closed cell by its `Lᵖ` norm
 (`TauCeti.exists_abs_apply_le_mul_lpNorm`). For an affine function `A` and any constant `c`, the
 case `m = 0`, `l = 1`, `p = ∞`, `q = d` bounds `‖∇A‖_{L^d(K)}` by the largest value of `|A - c|` at
-the vertices of `K` (`TauCeti.exists_lpNorm_gradient_affine_le`).
+the vertices of `K` (`TauCeti.exists_lpNorm_gradient_affine_le`). With `m = l = 1` and `q = ∞` it
+bounds, on a union `V` of cells of diameter at least `h`, a field `g` that is on each cell the
+gradient of a polynomial: `‖g‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖g‖_{Lᵖ(V)}`, with no condition between
+different cells (`TauCeti.exists_eLpNorm_top_le_of_ae_eq_gradient`).
 
 The same two steps give the **discrete trace inequality** (`TauCeti.exists_discrete_trace`): for
 `1 ≤ p ≤ ∞`, a polynomial `v` of degree at most `k` and a facet `F` of a cell `K` with
@@ -301,6 +306,47 @@ theorem exists_lpNorm_gradient_affine_le {d : ℕ} [NeZero d] (σ : ℝ) :
   refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
   rw [ENNReal.ofReal_mul hC]
   exact key.trans (by gcongr)
+
+/-- **Inverse estimate for piecewise polynomial gradients in the maximum norm.** For `1 ≤ p ≤ ∞`
+there is a constant `C`, depending only on `d`, `k`, `p` and `σ`, such that
+`‖g‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖g‖_{Lᵖ(V)}` for every union `V` of closed cells of a mesh with
+`h_K ≤ σ ρ_K` and `h ≤ h_K`, and every field `g` that is almost everywhere on each of these cells
+the gradient of a polynomial of degree at most `k`. The polynomials on different cells are
+unrelated, so that `g` may be the broken gradient of a discontinuous function. -/
+theorem exists_eLpNorm_top_le_of_ae_eq_gradient {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d) (s : Set (Fin M.numCells)),
+      (∀ i ∈ s, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ h : ℝ, 0 < h → (∀ i ∈ s, h ≤ (M.cell i).cellDiam) →
+      ∀ g : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d),
+        (∀ i ∈ s, ∃ q ∈ polynomialsDegLE (Fin d) k,
+          g =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ q) →
+        eLpNorm g ∞ (volume.restrict (⋃ i ∈ s, (M.cell i).closedInterior)) ≤
+          ENNReal.ofReal (C * h ^ (-((d : ℝ) / p.toReal))) *
+            eLpNorm g p (volume.restrict (⋃ i ∈ s, (M.cell i).closedInterior)) := by
+  obtain ⟨C, hC, hloc⟩ := exists_inverse_estimate (d := d) k (le_refl 1) hp le_top σ
+  refine ⟨C, hC, fun M s hσ h hh hhs g hg => ?_⟩
+  simp only [biUnion_eq_iUnion]
+  rw [eLpNorm_exponent_top_restrict_iUnion]
+  refine iSup_le fun ⟨i, hi⟩ => ?_
+  obtain ⟨q, hq, hgq⟩ := hg i hi
+  have hdiff := contDiff_of_mem_polynomialsDegLE (n := 1) hq
+  have hnorm (r : ℝ≥0∞) : eLpNorm g r (volume.restrict (M.cell i).closedInterior) =
+      eLpNorm (iteratedFDeriv ℝ 1 q) r (volume.restrict (M.cell i).closedInterior) := by
+    rw [eLpNorm_congr_ae hgq]
+    exact eLpNorm_congr_norm_ae (hdiff.continuous_gradient one_ne_zero).aestronglyMeasurable
+      (hdiff.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
+      (ae_of_all _ fun x => by simp [norm_gradient_eq_norm_fderiv])
+  have hexp : ((1 : ℕ) : ℝ) - (1 : ℕ) + d * ((∞ : ℝ≥0∞)⁻¹.toReal - p⁻¹.toReal) =
+      -((d : ℝ) / p.toReal) := by
+    simp [div_eq_mul_inv]
+  rw [hnorm]
+  refine (hloc _ (hσ i hi) q hq).trans ?_
+  rw [← hnorm, hexp]
+  refine mul_le_mul' (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ hC))
+    (eLpNorm_mono_measure _ (Measure.restrict_mono_set _
+      (subset_iUnion (fun i : s => (M.cell i).closedInterior) ⟨i, hi⟩)))
+  exact Real.rpow_le_rpow_of_nonpos hh (hhs i hi) (neg_nonpos.2 (by positivity))
 
 /-- Transfer of a trace inequality from the reference simplex to a cell `K`: an estimate
 `‖v ∘ F_K‖_{Lᵖ(F̂ᵢ)} ≤ C₀ ‖v ∘ F_K‖_{Lᵖ(K̂)}` on the facet `F̂ᵢ` of `K̂` opposite its vertex `i`

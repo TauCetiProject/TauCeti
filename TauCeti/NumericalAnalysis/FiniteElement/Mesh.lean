@@ -188,6 +188,22 @@ theorem cellOpen_le_domainOpens (i : Fin M.numCells) : (M.cell i).cellOpen ≤ M
   rw [← SetLike.coe_subset_coe, Affine.Simplex.coe_cellOpen]
   exact M.interior_closedInterior_subset_domainOpens i
 
+/-- A union of closed cells over a nonempty set of indices has nonempty interior. -/
+theorem nonempty_interior_biUnion_closedInterior {s : Set (Fin M.numCells)} (hs : s.Nonempty) :
+    (interior (⋃ i ∈ s, (M.cell i).closedInterior)).Nonempty := by
+  obtain ⟨i, hi⟩ := hs
+  exact ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin).mono
+    (interior_mono (subset_biUnion_of_mem (u := fun i => (M.cell i).closedInterior) hi))
+
+/-- The diameter of a union of closed cells is at least the diameter of each of them. -/
+theorem cellDiam_le_diam_biUnion_closedInterior {s : Set (Fin M.numCells)} {i : Fin M.numCells}
+    (hi : i ∈ s) :
+    (M.cell i).cellDiam ≤ Metric.diam (⋃ i ∈ s, (M.cell i).closedInterior) := by
+  rw [Affine.Simplex.cellDiam_def]
+  exact Metric.diam_mono (subset_biUnion_of_mem (u := fun i => (M.cell i).closedInterior) hi)
+    (M.isCompact_domain.isBounded.subset
+      (iUnion₂_subset fun i _ => M.closedInterior_subset_domain i))
+
 /-- The closed mesh region is the closure of its open domain. -/
 theorem closure_domainOpens :
     closure (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) = M.domain := by

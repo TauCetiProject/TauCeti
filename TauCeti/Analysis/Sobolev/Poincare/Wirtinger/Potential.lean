@@ -9,10 +9,11 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.Poincare.Potential
-import TauCeti.Analysis.Sobolev.W1p.Restriction
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.RieszPotential.Logarithmic
 
@@ -32,14 +33,16 @@ theorem, because the potential is bounded from `L¹(Ω)` to `L¹(Ω)`.
 
 In the borderline case `p = n`, the gradient norm in `Lⁿ` does not bound the supremum of `u` when
 `n ≥ 2`. The logarithmic bound for the potential shows that it does so up to a power of a
-logarithm: for `n < r ≤ ∞`, with `K = TauCeti.rieszDiamConst μ 1 r ∞`, and for every `ε > 0`,
+logarithm: for `n < r ≤ ∞`, with `K = TauCeti.rieszDiamConst μ 1 r ∞`, and for `0 < ε ≤ diam Ω`,
 
 `|u x - ⨍_S u| ≤ (diam Ω)ⁿ / (n μ(S)) (K ε ^ (1 - n/r) ‖∇u‖_{Lʳ(Ω)}
     + (n ω log (diam Ω / ε)) ^ (1 - 1/n) ‖∇u‖_{Lⁿ(Ω)})`.
 
-This is an inequality of Brezis–Gallouet type. For finite element functions on a mesh of size `h`,
-an inverse estimate bounds the first term with `ε = h` by the norm in `Lⁿ`, which gives the
-discrete Sobolev inequality.
+This is an inequality of Brezis–Gallouet type. The formal statement allows every `ε > 0`. For
+`ε > diam Ω` the logarithm is negative, the coefficient of `‖∇u‖_{Lⁿ(Ω)}` is only the
+`ENNReal.ofReal` of a real power of a negative number, and the first term alone is a bound. For
+finite element functions on a mesh of size `h`, an inverse estimate bounds the first term with
+`ε = h` by the norm in `Lⁿ`, which gives the discrete Sobolev inequality.
 
 ## Main declarations
 
@@ -61,7 +64,7 @@ noncomputable section
 namespace TauCeti
 
 open Filter MeasureTheory Metric Module Set TopologicalSpace
-open scoped ENNReal Topology
+open scoped ENNReal Gradient Topology
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -76,12 +79,6 @@ private theorem W1p.ae_enorm_value_sub_setAverage_le_of_contDiffOn
     ∀ᵐ x ∂mu.restrict Omega, ‖W1p.value w x - ⨍ y in S, W1p.value w y ∂mu‖ₑ ≤
       ENNReal.ofReal (diam (Omega : Set E) ^ finrank ℝ E / finrank ℝ E) / mu S *
         rieszPotential (mu.restrict Omega) 1 (W1p.gradient w) x := by
-  have hcont : ContinuousOn (fderiv ℝ f) Omega :=
-    hf.continuousOn_fderiv_of_isOpen Omega.isOpen le_rfl
-  have hgrad : ∀ᵐ y ∂mu.restrict Omega, innerSL ℝ (W1p.gradient w y) = fderiv ℝ f y :=
-    ((W1p.hasWeakFDerivOn w).congr_ae hwf).ae_eq_fderiv
-      (hcont.locallyIntegrableOn Omega.isOpen.measurableSet) fun y hy =>
-        (hf.differentiableOn one_ne_zero y hy).differentiableAt (Omega.isOpen.mem_nhds hy)
   have havg : ⨍ y in S, W1p.value w y ∂mu = ⨍ y in S, f y ∂mu :=
     average_congr (hwf.filter_mono (ae_mono (Measure.restrict_mono hS le_rfl)))
   filter_upwards [hwf, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxO
@@ -89,8 +86,8 @@ private theorem W1p.ae_enorm_value_sub_setAverage_le_of_contDiffOn
   refine (enorm_sub_setAverage_le_of_convex Omega.isOpen hconv hb hf hxO hS hS0).trans_eq ?_
   rw [rieszPotential_def]
   congr 1
-  refine lintegral_congr_ae (hgrad.mono fun y hy => ?_)
-  simp only [← hy, ← ofReal_norm (innerSL ℝ _), innerSL_apply_norm, ofReal_norm, mul_comm]
+  refine lintegral_congr_ae ((W1p.gradient_ae_eq_of_contDiffOn w hf hwf).mono fun y hy => ?_)
+  simp only [hy, ← ofReal_norm (∇ f y), norm_gradient_eq_norm_fderiv, ofReal_norm, mul_comm]
 
 omit [FiniteDimensional ℝ E] in
 /-- If `w` satisfies the potential bound with constant `c`, then the excess of `u` in the same bound
@@ -109,7 +106,7 @@ private theorem W1p.ae_enorm_value_sub_setAverage_tsub_le {c : ℝ≥0∞} (hS :
   have havg : ⨍ y in S, W1p.value w y ∂mu - ⨍ y in S, W1p.value u y ∂mu =
       ⨍ y in S, W1p.value (w - u) y ∂mu := by
     rw [average_congr (hsub.filter_mono (ae_mono (Measure.restrict_mono hS le_rfl)))]
-    simp only [setAverage_eq, Pi.sub_apply, integral_sub (hint w) (hint u), smul_sub]
+    exact (setAverage_sub (hint w) (hint u)).symm
   filter_upwards [hsub, hw] with x hx hwx
   have hP : rieszPotential (mu.restrict Omega) 1 (W1p.gradient w) x ≤
       rieszPotential (mu.restrict Omega) 1 (W1p.gradient u) x +
@@ -192,6 +189,9 @@ theorem W1p.ae_enorm_value_sub_setAverage_le_of_convex (hconv : Convex ℝ (Omeg
   obtain ⟨v, f, hf, hvf, hv⟩ : ∃ (v : ℕ → W1p mu Omega 1) (f : ℕ → E → ℝ),
       (∀ j, ContDiffOn ℝ 1 (f j) Omega) ∧ (∀ j, W1p.value (v j) =ᵐ[mu.restrict Omega] f j) ∧
         Tendsto v atTop (𝓝 u) := by
+    -- `Wkp mu Omega 1 1` is the first Sobolev stage, which is `W1p mu Omega 1` by definition but
+    -- not reducibly, because `sobolevStage` is a recursive definition. The type ascription makes
+    -- `u` an element of the order-one space, to which the Meyers–Serrin theorem applies.
     obtain ⟨v, f, hf, hvf, hv⟩ := Wkp.exists_contDiffOn_approximation ENNReal.one_ne_top 1
       (show Wkp mu Omega 1 1 from u)
     exact ⟨v, f, fun j => (hf j).of_le (by simp),
@@ -211,11 +211,15 @@ theorem W1p.ae_enorm_value_sub_setAverage_le_of_convex (hconv : Convex ℝ (Omeg
 
 /-- **The borderline Sobolev bound with a logarithm.** Let `Ω` be a bounded convex open set in a
 real inner product space of finite dimension `n`, let `ω = μ(B(0, 1))`, let `S ⊆ Ω` have positive
-measure, and let `n < r ≤ ∞` and `K = TauCeti.rieszDiamConst μ 1 r ∞`. For every `ε > 0`, every
+measure, and let `n < r ≤ ∞` and `K = TauCeti.rieszDiamConst μ 1 r ∞`. For `0 < ε ≤ diam Ω`, every
 `u ∈ W^{1,p}(Ω)` satisfies almost everywhere on `Ω`
 
 `|u - ⨍_S u| ≤ (diam Ω)ⁿ / (n μ(S)) (K ε ^ (1 - n/r) ‖∇u‖_{Lʳ(Ω)}
-    + (n ω log (diam Ω / ε)) ^ (1 - 1/n) ‖∇u‖_{Lⁿ(Ω)})`. -/
+    + (n ω log (diam Ω / ε)) ^ (1 - 1/n) ‖∇u‖_{Lⁿ(Ω)})`.
+
+The statement also holds for `ε > diam Ω`, where the logarithm is negative and the coefficient of
+`‖∇u‖_{Lⁿ(Ω)}` is only the `ENNReal.ofReal` of a real power of a negative number; there the first
+term alone is a bound. -/
 theorem W1p.ae_enorm_value_sub_setAverage_le_log_of_convex (hconv : Convex ℝ (Omega : Set E))
     (hb : Bornology.IsBounded (Omega : Set E)) (hS : S ⊆ (Omega : Set E)) (hS0 : mu S ≠ 0)
     {r : ℝ≥0∞} (hr : (finrank ℝ E : ℝ≥0∞) < r) {ε : ℝ} (hε : 0 < ε) (u : W1p mu Omega p) :
@@ -233,11 +237,7 @@ theorem W1p.ae_enorm_value_sub_setAverage_le_log_of_convex (hconv : Convex ℝ (
   · simp [finrank_zero_of_subsingleton]
   have hn : 1 ≤ finrank ℝ E := finrank_pos
   have hnr : (finrank ℝ E : ℝ) * r.toReal⁻¹ < 1 := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp
-    · have h : (finrank ℝ E : ℝ) < r.toReal := by
-        simpa using (ENNReal.toReal_lt_toReal (ENNReal.natCast_ne_top _) hr').2 hr
-      rwa [← div_eq_mul_inv, div_lt_one ((Nat.cast_nonneg _).trans_lt h)]
+    simpa [div_eq_mul_inv] using sub_pos.1 (ENNReal.one_sub_toReal_div_toReal_pos hr)
   have hn0 : (finrank ℝ E : ℝ) ≠ 0 := by positivity
   have hn' : (1 : ℝ≥0∞) ≤ finrank ℝ E := by exact_mod_cast hn
   gcongr

@@ -88,7 +88,8 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integral_annulus_norm_rpow_neg_finrank`,
   `TauCeti.integral_annulus_norm_sub_rpow_neg_finrank`: at the critical exponent `s = -d`, the
   integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`, with any
-  centre.
+  centre; `TauCeti.setLIntegral_enorm_sub_rpow_neg_finrank_le_of_subset_annulus`: the same bound for
+  the lower integral over any subset of the annulus.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
 * `ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm`: local integrability
   from a power bound near zero and continuity away from zero.
@@ -736,6 +737,35 @@ theorem integral_annulus_norm_sub_rpow_neg_finrank (x : E) {a b : ℝ} (ha : 0 <
     funext z
     simp [norm_neg]
   rw [hfun, integral_annulus_norm_rpow_neg_finrank ha hab]
+
+/-- The lower integral of the critical kernel `y ↦ ‖x - y‖ ^ (-dim E)` over a subset `A` of the
+annulus `a < ‖x - y‖ ≤ b`, `a > 0`, is at most `d * μ.real (ball 0 1) * log (b / a)`. The set `A`
+need not be measurable. -/
+theorem setLIntegral_enorm_sub_rpow_neg_finrank_le_of_subset_annulus {A : Set E} {x : E} {a b : ℝ}
+    (ha : 0 < a) (hA : A ⊆ closedBall x b \ closedBall x a) :
+    ∫⁻ y in A, ‖x - y‖ₑ ^ (-(Module.finrank ℝ E : ℝ)) ∂mu ≤
+      ENNReal.ofReal (Module.finrank ℝ E * mu.real (ball (0 : E) 1) * Real.log (b / a)) := by
+  rcases A.eq_empty_or_nonempty with rfl | ⟨y₀, hy₀⟩
+  · simp
+  have hy₀' := hA hy₀
+  simp only [mem_sdiff, mem_closedBall, not_le] at hy₀'
+  have : Nontrivial E := ⟨y₀, x, dist_pos.1 (ha.trans hy₀'.2)⟩
+  calc
+    _ ≤ ∫⁻ y in closedBall x b \ closedBall x a, ‖x - y‖ₑ ^ (-(Module.finrank ℝ E : ℝ)) ∂mu :=
+        lintegral_mono_set hA
+    _ = ∫⁻ y in ball x b \ closedBall x a, ‖x - y‖ₑ ^ (-(Module.finrank ℝ E : ℝ)) ∂mu := by
+        rw [Measure.restrict_congr_set
+          ((mu.addHaar_closedBall_ae_eq_ball x b).diff Filter.EventuallyEqSet.rfl)]
+    _ = ∫⁻ y in ball x b \ closedBall x a,
+          ENNReal.ofReal (‖x - y‖ ^ (-(Module.finrank ℝ E : ℝ))) ∂mu := by
+        refine setLIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall)
+          fun y hy => ?_
+        have hy' : 0 < ‖x - y‖ := ha.trans (by simpa [dist_eq_norm, norm_sub_rev] using hy.2)
+        rw [← ofReal_norm, ENNReal.ofReal_rpow_of_pos hy']
+    _ = _ := by
+        rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_annulus_norm_sub_rpow _ x ha b)
+          (ae_of_all _ fun y => by positivity),
+          integral_annulus_norm_sub_rpow_neg_finrank x ha (hy₀'.2.le.trans hy₀'.1)]
 
 /-- The integral of `‖x - x₀‖ ^ 2` over the ball of radius `R` about `x₀` in dimension `n` is
 `n / (n + 2) * R ^ 2` times the measure of the ball. -/

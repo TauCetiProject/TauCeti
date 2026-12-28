@@ -7,9 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.NormRpow
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The Riesz potential at the critical exponent, with a logarithm
@@ -23,12 +23,15 @@ logarithm. This file quantifies the failure. Over a set `A` in the annulus `ε <
 `I_α f (x) ≤ (n ω log (D / ε)) ^ (1 - 1/p) ‖f‖_{Lᵖ(A)}`, `p = n / α`,
 
 and if `A` lies in the closed ball of radius `D` around `x` and `f` also lies in `Lʳ` for some
-`r > n / α`, then for every `ε > 0`
+`r > n / α`, then for `0 < ε ≤ D`
 
 `I_α f (x) ≤ K ε ^ (α - n/r) ‖f‖_{Lʳ(A)} + (n ω log (D / ε)) ^ (1 - 1/p) ‖f‖_{Lᵖ(A)}`,
 
 where `K = TauCeti.rieszDiamConst μ α r ∞`. The higher norm enters with a factor that can be made
-small at the cost of a logarithm in the critical norm. This is the estimate behind the inequalities
+small at the cost of a logarithm in the critical norm. The formal statement allows every `ε > 0`,
+with the second coefficient written as `ENNReal.ofReal` of the real power. For `ε > D` the logarithm
+is negative, so this coefficient no longer has the classical meaning, and the first term alone is
+already a bound. This is the estimate behind the inequalities
 of Brezis–Gallouet type for functions with gradient in `Lⁿ`, which is the case `α = 1`.
 
 ## Main declarations
@@ -56,29 +59,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [TopologicalSpace F] [ContinuousENorm F] {A : Set E} {x : E} {D ε α : ℝ} {p : ℝ≥0∞}
 
-/-- The integral of the critical kernel `‖x - y‖ ^ (-n)` over a subset of the annulus
-`ε < ‖x - y‖ ≤ D` is at most `n μ(B(0, 1)) log (D / ε)`. -/
-private theorem setLIntegral_enorm_sub_rpow_neg_finrank_le [Nontrivial E] (hε : 0 < ε)
-    (hεD : ε ≤ D) (hA : A ⊆ closedBall x D \ closedBall x ε) :
-    ∫⁻ y in A, ‖x - y‖ₑ ^ (-(finrank ℝ E : ℝ)) ∂μ ≤
-      ENNReal.ofReal (finrank ℝ E * μ.real (ball 0 1) * Real.log (D / ε)) := by
-  calc
-    _ ≤ ∫⁻ y in closedBall x D \ closedBall x ε, ‖x - y‖ₑ ^ (-(finrank ℝ E : ℝ)) ∂μ :=
-        lintegral_mono_set hA
-    _ = ∫⁻ y in ball x D \ closedBall x ε, ‖x - y‖ₑ ^ (-(finrank ℝ E : ℝ)) ∂μ := by
-        rw [Measure.restrict_congr_set
-          ((μ.addHaar_closedBall_ae_eq_ball x D).diff Filter.EventuallyEqSet.rfl)]
-    _ = ∫⁻ y in ball x D \ closedBall x ε,
-          ENNReal.ofReal (‖x - y‖ ^ (-(finrank ℝ E : ℝ))) ∂μ := by
-        refine setLIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall)
-          fun y hy => ?_
-        have hy' : 0 < ‖x - y‖ := hε.trans (by simpa [dist_eq_norm, norm_sub_rev] using hy.2)
-        rw [← ofReal_norm, ENNReal.ofReal_rpow_of_pos hy']
-    _ = _ := by
-        rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_annulus_norm_sub_rpow _ x hε D)
-          (ae_of_all _ fun y => by positivity),
-          integral_annulus_norm_sub_rpow_neg_finrank x hε hεD]
-
 /-- **The Riesz potential at the critical exponent on an annulus.** Let `n` be the dimension, let
 `1 ≤ p ≤ ∞` and `α = n / p`, and let `A` lie in the annulus `ε < ‖x - y‖ ≤ D`, `ε > 0`. The
 potential of order `α` of `f` over `A` is at most
@@ -95,23 +75,18 @@ theorem rieszPotential_restrict_le_log_of_subset_annulus (hε : 0 < ε)
   have hy₀' := hA hy₀
   simp only [mem_sdiff, mem_closedBall, not_le] at hy₀'
   have hεD : ε ≤ D := hy₀'.2.le.trans hy₀'.1
-  have : Nontrivial E := ⟨y₀, x, dist_pos.1 (hε.trans hy₀'.2)⟩
   rcases hp.eq_or_lt with rfl | hp1
   · -- For `p = 1` the kernel is constant.
     have hα' : α - finrank ℝ E = 0 := by simp [← hα]
     simpa [rieszPotential_def, hα'] using lintegral_eNorm_le_eLpNorm_one (f := f)
-  have ht : 0 < 1 - p.toReal⁻¹ := by
-    rcases eq_or_ne p ∞ with rfl | hp'
-    · simp
-    · refine sub_pos.2 (inv_lt_one_of_one_lt₀ ?_)
-      simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp1
+  have ht : 0 < 1 - p.toReal⁻¹ := sub_pos.2 (ENNReal.toReal_inv_lt_one hp1)
   have hexp : (α - finrank ℝ E) * (1 - p.toReal⁻¹)⁻¹ = -finrank ℝ E := by
     rw [← hα, ← div_eq_mul_inv, div_eq_iff ht.ne']
     ring
   have hk : ∫⁻ y in A, (‖x - y‖ₑ ^ (α - finrank ℝ E)) ^ (1 - p.toReal⁻¹)⁻¹ ∂μ ≤
       ENNReal.ofReal (finrank ℝ E * μ.real (ball 0 1) * Real.log (D / ε)) := by
     simp_rw [← ENNReal.rpow_mul, hexp]
-    exact setLIntegral_enorm_sub_rpow_neg_finrank_le hε hεD hA
+    exact setLIntegral_enorm_sub_rpow_neg_finrank_le_of_subset_annulus hε hA
   have hkm : AEMeasurable (fun y => ‖x - y‖ₑ ^ (α - finrank ℝ E)) (μ.restrict A) := by fun_prop
   have hlog : 0 ≤ Real.log (D / ε) := Real.log_nonneg ((one_le_div hε).2 hεD)
   rw [rieszPotential_def, ← ENNReal.ofReal_rpow_of_nonneg (by positivity) ht.le]
@@ -126,9 +101,11 @@ theorem rieszPotential_restrict_le_log_of_subset_annulus (hε : 0 < ε)
 
 /-- **The logarithmic bound for the Riesz potential at the critical exponent.** Let `n` be the
 dimension, let `1 ≤ p ≤ ∞` and `α = n / p`, let `r ≥ 1` satisfy `n / r < α`, and let `A` lie in the
-closed ball of radius `D` around `x`. For every `ε > 0`, the potential of order `α` of `f` over `A`
+closed ball of radius `D` around `x`. For `0 < ε ≤ D`, the potential of order `α` of `f` over `A`
 is at most `K ε ^ (α - n/r) ‖f‖_{Lʳ(A)} + (n μ(B(0, 1)) log (D / ε)) ^ (1 - 1/p) ‖f‖_{Lᵖ(A)}` at
-`x`, where `K = TauCeti.rieszDiamConst μ α r ∞`. -/
+`x`, where `K = TauCeti.rieszDiamConst μ α r ∞`. The statement also holds for `ε > D`, where the
+logarithm is negative and the second coefficient is only the `ENNReal.ofReal` of a real power of a
+negative number: then `A` lies in the ball of radius `ε`, and the first term alone is a bound. -/
 theorem rieszPotential_restrict_le_add_log_of_subset_closedBall {r : ℝ≥0∞} (hε : 0 < ε)
     (hA : A ⊆ closedBall x D) (hp : 1 ≤ p) (hα : finrank ℝ E * p.toReal⁻¹ = α) (hr : 1 ≤ r)
     (hαr : finrank ℝ E * r.toReal⁻¹ < α) (f : E → F) :

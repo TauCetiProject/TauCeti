@@ -8,8 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
@@ -24,7 +22,8 @@ of the integrals.
 
 On a union `V` of closed cells `K` whose diameters `h_K` are at least `h`, with inscribed balls of
 diameter `ρ_K ≥ h_K / σ`, the gradient also satisfies the inverse estimate from `Lᵖ` to the maximum
-norm, `‖∇v‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖∇v‖_{Lᵖ(V)}`.
+norm, `‖∇v‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖∇v‖_{Lᵖ(V)}`. This is the case `g = ∇v` of
+`TauCeti.exists_eLpNorm_top_le_of_ae_eq_gradient`.
 
 ## Main declarations
 
@@ -48,17 +47,6 @@ namespace TauCeti
 
 variable {d : ℕ}
 
-/-- On a closed cell, the classical gradient of a Lagrange function is almost everywhere the
-gradient of a polynomial of degree at most `k`. -/
-private theorem exists_gradient_ae_eq_gradient_polynomial {k : ℕ} (M : SimplicialMesh d)
-    {v : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace k) (i : Fin M.numCells) :
-    ∃ q ∈ polynomialsDegLE (Fin d) k,
-      ∇ v =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ q := by
-  obtain ⟨q, hq, heq⟩ := (M.mem_lagrangeSpace_iff.1 hv).2 i
-  refine ⟨q, hq, ?_⟩
-  filter_upwards [(M.cell i).convex_closedInterior.ae_restrict_mem_interior volume] with x hx
-  exact (heq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 hx)).gradient_eq
-
 variable [NeZero d]
 
 /-- **Inverse estimate for the gradient in the maximum norm.** For `1 ≤ p ≤ ∞` there is a constant
@@ -72,44 +60,10 @@ theorem exists_eLpNorm_gradient_top_le (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p)
         eLpNorm (∇ v) ∞ (volume.restrict (⋃ i ∈ s, (M.cell i).closedInterior)) ≤
           ENNReal.ofReal (C * h ^ (-((d : ℝ) / p.toReal))) *
             eLpNorm (∇ v) p (volume.restrict (⋃ i ∈ s, (M.cell i).closedInterior)) := by
-  obtain ⟨C, hC, hloc⟩ := exists_inverse_estimate (d := d) k (le_refl 1) hp le_top σ
-  refine ⟨C, hC, fun M s hσ h hh hhs v hv => ?_⟩
-  set V := ⋃ i ∈ s, (M.cell i).closedInterior
-  have hcell (i) (hi : i ∈ s) : eLpNorm (∇ v) ∞ (volume.restrict (M.cell i).closedInterior) ≤
-      ENNReal.ofReal (C * h ^ (-((d : ℝ) / p.toReal))) * eLpNorm (∇ v) p (volume.restrict V) := by
-    obtain ⟨q, hq, hvq⟩ := exists_gradient_ae_eq_gradient_polynomial M hv i
-    have hdiff := contDiff_of_mem_polynomialsDegLE (n := 1) hq
-    have hnorm (r : ℝ≥0∞) : eLpNorm (∇ v) r (volume.restrict (M.cell i).closedInterior) =
-        eLpNorm (iteratedFDeriv ℝ 1 q) r (volume.restrict (M.cell i).closedInterior) := by
-      rw [eLpNorm_congr_ae hvq]
-      exact eLpNorm_congr_norm_ae (hdiff.continuous_gradient one_ne_zero).aestronglyMeasurable
-        (hdiff.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
-        (ae_of_all _ fun x => by simp [norm_gradient_eq_norm_fderiv])
-    have hexp : ((1 : ℕ) : ℝ) - (1 : ℕ) + d * ((∞ : ℝ≥0∞)⁻¹.toReal - p⁻¹.toReal) =
-        -((d : ℝ) / p.toReal) := by
-      simp [div_eq_mul_inv]
-    rw [hnorm]
-    refine (hloc _ (hσ i hi) q hq).trans ?_
-    rw [← hnorm, hexp]
-    refine mul_le_mul' (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ hC))
-      (eLpNorm_mono_measure _ (Measure.restrict_mono_set _
-        (subset_biUnion_of_mem (u := fun i => (M.cell i).closedInterior) hi)))
-    exact Real.rpow_le_rpow_of_nonpos hh (hhs i hi) (neg_nonpos.2 (by positivity))
-  have hm : AEStronglyMeasurable (∇ v) (volume.restrict V) := by
-    rw [show V = ⋃ i : s, (M.cell i).closedInterior from biUnion_eq_iUnion s _]
-    refine aestronglyMeasurable_iUnion_iff.2 fun i => ?_
-    obtain ⟨q, hq, hvq⟩ := exists_gradient_ae_eq_gradient_polynomial M hv i
-    exact ((contDiff_of_mem_polynomialsDegLE (n := 1) hq).continuous_gradient
-      one_ne_zero).aestronglyMeasurable.congr hvq.symm
-  rw [eLpNorm_exponent_top hm]
-  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-  refine (ae_restrict_biUnion_iff _ s.to_countable _).2 fun i hi => ?_
-  filter_upwards [ae_le_eLpNormEssSup (f := ∇ v)
-    (μ := volume.restrict (M.cell i).closedInterior)] with x hx
-  refine hx.trans ?_
-  rw [← eLpNorm_exponent_top (hm.mono_measure (Measure.restrict_mono_set _
-    (subset_biUnion_of_mem (u := fun i => (M.cell i).closedInterior) hi)))]
-  exact hcell i hi
+  obtain ⟨C, hC, hCM⟩ := exists_eLpNorm_top_le_of_ae_eq_gradient (d := d) k hp σ
+  exact ⟨C, hC, fun M s hσ h hh hhs v hv => hCM M s hσ h hh hhs _ fun i _ =>
+    ⟨_, (M.cellPolynomial k i ⟨v, hv⟩).property,
+      M.gradient_coe_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ i⟩⟩
 
 /-- **Global inverse estimate.** For a positive dimension, `1 ≤ p ≤ ∞`, a polynomial degree bound
 `k`, and real shape-regularity and quasi-uniformity parameters `σ` and `τ`, there is a nonnegative

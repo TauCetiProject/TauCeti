@@ -12,11 +12,8 @@ public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Potential
-import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.InverseEstimate
 
 /-!
@@ -32,7 +29,9 @@ a simplicial mesh with `h_K ≤ σ ρ_K` and `h ≤ h_K`, where `h_K` is the dia
 
 at every point `x` of `V`, for every Lagrange function `v` of degree at most `k`, with a constant
 depending only on `d`, `k` and `σ`. In the plane this bounds the deviation from the mean in the
-maximum norm by `(1 + log (H / h)) ^ (1/2)` times the energy norm.
+maximum norm by `(H ^ 2 / |V|) (1 + log (H / h)) ^ (1/2)` times the energy norm. The factor
+`H ^ d / |V|` is not bounded in terms of `σ`, since `V` may be long and thin; when `V` is itself a
+simplex with `H ≤ σ ρ_V`, it is (`Affine.Simplex.cellDiam_pow_div_measureReal_closedInterior_le`).
 
 In a nonoverlapping domain decomposition `V` is one of the subdomains, and the inequality is what
 makes the condition numbers of the two-level substructuring methods grow only like a power of
@@ -73,21 +72,6 @@ namespace TauCeti
 
 variable {d : ℕ}
 
-/-- A Lagrange function represents a Sobolev function on every open subset of the mesh region, with
-its classical gradient as the weak gradient. -/
-private theorem exists_W1p_restrict_ae_eq {k : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (M : SimplicialMesh d)
-    {v : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace k)
-    {V : Set (EuclideanSpace ℝ (Fin d))} (hVo : IsOpen V) (hV : V ⊆ M.domain) :
-    ∃ w : W1p volume ⟨V, hVo⟩ p, W1p.value w =ᵐ[volume.restrict V] v ∧
-      W1p.gradient w =ᵐ[volume.restrict V] ∇ v := by
-  have hΩ : (⟨V, hVo⟩ : Opens (EuclideanSpace ℝ (Fin d))) ≤ M.domainOpens := by
-    rw [← SetLike.coe_subset_coe, M.coe_domainOpens]
-    exact interior_maximal hV hVo
-  obtain ⟨u, huv, hug⟩ := M.exists_W1p_of_mem_lagrangeSpace (p := p) hv
-  exact ⟨W1p.restrictL hΩ u,
-    (W1p.value_restrictL_ae hΩ u).trans (ae_restrict_of_ae_restrict_of_subset hΩ huv),
-    (W1p.gradient_restrictL_ae hΩ u).trans (ae_restrict_of_ae_restrict_of_subset hΩ hug)⟩
-
 /-- The logarithmic bound for the deviation of a Lagrange function from its mean over a closed
 convex subset `V` of the mesh region, with the maximum norm of the gradient, at every point of
 `V`. -/
@@ -107,8 +91,11 @@ private theorem enorm_sub_setAverage_le_log {k : ℕ} (M : SimplicialMesh d)
     (hV.restrict_eq_restrict_interior volume).symm
   have hvol : volume (interior V) = volume V := by
     simpa using congrArg (fun μ => μ univ) hres
-  obtain ⟨w, hwv, hwg⟩ := exists_W1p_restrict_ae_eq (p := 1) M hv isOpen_interior
-    (interior_subset.trans hsub)
+  obtain ⟨w, hwv, hwg⟩ : ∃ w : W1p volume ⟨interior V, isOpen_interior⟩ 1,
+      W1p.value w =ᵐ[volume.restrict (interior V)] v ∧
+        W1p.gradient w =ᵐ[volume.restrict (interior V)] ∇ v :=
+    M.exists_W1p_of_mem_lagrangeSpace_of_le
+      (by simpa [← SetLike.coe_subset_coe] using interior_mono hsub) hv
   have key := W1p.ae_enorm_value_sub_setAverage_le_log_of_convex
     (Omega := ⟨interior V, isOpen_interior⟩) hV.interior
     (M.isCompact_domain.isBounded.subset (interior_subset.trans hsub)) subset_rfl
@@ -126,39 +113,6 @@ private theorem enorm_sub_setAverage_le_log {k : ℕ} (M : SimplicialMesh d)
   rw [← hres]
   filter_upwards [key, hwv] with y hy hyv
   rwa [hyv] at hy
-
-/-- The gradient of a Lagrange function has a finite `Lᵖ` norm on every convex subset of the mesh
-region. -/
-private theorem eLpNorm_gradient_eq_ofReal_lpNorm {k : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (M : SimplicialMesh d) {v : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace k)
-    {V : Set (EuclideanSpace ℝ (Fin d))} (hV : Convex ℝ V) (hsub : V ⊆ M.domain) :
-    eLpNorm (∇ v) p (volume.restrict V) =
-      ENNReal.ofReal (lpNorm (∇ v) p (volume.restrict V)) := by
-  have : Fact (1 ≤ p) := ⟨hp⟩
-  obtain ⟨w, -, hwg⟩ := exists_W1p_restrict_ae_eq (p := p) M hv isOpen_interior
-    (interior_subset.trans hsub)
-  rw [← toReal_eLpNorm, ENNReal.ofReal_toReal]
-  rw [hV.restrict_eq_restrict_interior volume, ← eLpNorm_congr_ae hwg]
-  exact Lp.eLpNorm_ne_top _
-
-/-- A nonempty union of closed cells of diameter at least `h` has nonempty interior and diameter at
-least `h`. -/
-private theorem interior_nonempty_and_le_diam (M : SimplicialMesh d) {s : Set (Fin M.numCells)}
-    {V : Set (EuclideanSpace ℝ (Fin d))} (hVs : V = ⋃ i ∈ s, (M.cell i).closedInterior)
-    (hV : V.Nonempty) {h : ℝ} (hhs : ∀ i ∈ s, h ≤ (M.cell i).cellDiam) :
-    (interior V).Nonempty ∧ h ≤ diam V := by
-  obtain ⟨x, hx⟩ := hV
-  obtain ⟨i, hi, -⟩ := mem_iUnion₂.1 (hVs ▸ hx)
-  have hiV : (M.cell i).closedInterior ⊆ V :=
-    hVs ▸ subset_biUnion_of_mem (u := fun i => (M.cell i).closedInterior) hi
-  have hb : Bornology.IsBounded V := M.isCompact_domain.isBounded.subset
-    (hVs ▸ iUnion₂_subset fun i _ => M.closedInterior_subset_domain i)
-  refine ⟨((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i)).mono ?_,
-    (hhs i hi).trans ?_⟩
-  · rw [(M.cell i).coe_cellOpen]
-    exact interior_mono hiV
-  · rw [Simplex.cellDiam_def]
-    exact diam_mono hiV hb
 
 /-- The arithmetic of the discrete Sobolev inequality: the near part `a h · C h⁻¹` and the far part
 `(a log t) ^ e` of the potential are both controlled by `(1 + log t) ^ e`. -/
@@ -200,7 +154,9 @@ theorem exists_abs_sub_setAverage_le_log (k : ℕ) (σ : ℝ) :
   have hVc : IsCompact V := hVs ▸ s.toFinite.isCompact_biUnion fun i _ =>
     (M.cell i).isCompact_closedInterior
   have hsub : V ⊆ M.domain := hVs ▸ iUnion₂_subset fun i _ => M.closedInterior_subset_domain i
-  obtain ⟨hne, hhV⟩ := interior_nonempty_and_le_diam M hVs ⟨x, hx⟩ hhs
+  obtain ⟨i, hi, -⟩ := mem_iUnion₂.1 (hVs ▸ hx)
+  have hne : (interior V).Nonempty := hVs ▸ M.nonempty_interior_biUnion_closedInterior ⟨i, hi⟩
+  have hhV : h ≤ diam V := (hhs i hi).trans (hVs ▸ M.cellDiam_le_diam_biUnion_closedInterior hi)
   have hhD : 1 ≤ diam V / h := (one_le_div hh).2 hhV
   have hinf := hinv M s hσ h hh hhs v hv
   rw [← hVs, ENNReal.toReal_natCast, div_self (by positivity), Real.rpow_neg_one] at hinf
@@ -208,17 +164,18 @@ theorem exists_abs_sub_setAverage_le_log (k : ℕ) (σ : ℝ) :
     ((isOpen_interior.measure_pos _ hne).trans_le (measure_mono interior_subset)).ne'
     hVc.measure_lt_top.ne
   have hlog := Real.log_nonneg hhD
-  have hfin := eLpNorm_gradient_eq_ofReal_lpNorm hd' M hv hV hsub
+  have hfin := (ofReal_lpNorm ((M.memLp_gradient_of_mem_lagrangeSpace hv d).mono_measure
+    (Measure.restrict_mono_set _ hsub))).symm
   set G := lpNorm (∇ v) d (volume.restrict V)
   have hG : 0 ≤ G := lpNorm_nonneg
   have _hD : 0 ≤ diam V := diam_nonneg
   have key := (enorm_sub_setAverage_le_log M hv hVc.isClosed hV hne hsub hh hx).trans
     (mul_le_mul_right (add_le_add_left (mul_le_mul_right hinf _) _) _)
-  rw [hfin, ← ofReal_measureReal hVc.measure_lt_top.ne, ← ENNReal.ofReal_div_of_pos hV0,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ofReal_norm,
-    ENNReal.ofReal_le_ofReal_iff (by positivity), Real.norm_eq_abs] at key
+  -- Collect the right-hand side into one `ENNReal.ofReal`, then compare real numbers.
+  simp (disch := positivity) only [hfin, ← ofReal_measureReal hVc.measure_lt_top.ne,
+    ← ENNReal.ofReal_div_of_pos, ← ENNReal.ofReal_mul, ← ENNReal.ofReal_add,
+    ← ofReal_norm (v x - _), Real.norm_eq_abs] at key
+  rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at key
   calc |v x - ⨍ y in V, v y|
       ≤ diam V ^ d / d / volume.real V *
           ((a * h * (C₁ * h⁻¹) + (a * Real.log (diam V / h)) ^ (1 - (d : ℝ)⁻¹)) * G) :=
@@ -249,37 +206,6 @@ theorem exists_abs_sub_le_log (k : ℕ) (σ : ℝ) :
   rw [abs_sub_comm] at h₂
   linarith [abs_sub_le (v x) (⨍ z in V, v z) (v y)]
 
-/-- On a simplex with `h_K ≤ σ ρ_K` the ratio `h_K ^ d / |K|` is bounded in terms of `σ`. -/
-private theorem cellDiam_pow_div_measureReal_closedInterior_le
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) :
-    K.cellDiam ^ d / volume.real K.closedInterior ≤
-      (2 * |σ|) ^ d / volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1) := by
-  have hr := K.inradius_pos
-  have hω : 0 < volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1) :=
-    ENNReal.toReal_pos (measure_ball_pos _ _ one_pos).ne' measure_ball_lt_top.ne
-  have hball : ball K.incenter K.inradius ⊆ K.closedInterior := by
-    refine (K.ball_subset_cellOpen (K.affineSpan_eq_top finrank_euclideanSpace_fin)).trans ?_
-    rw [K.coe_cellOpen]
-    exact interior_subset
-  have hvol : K.inradius ^ d * volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1) ≤
-      volume.real K.closedInterior := by
-    have h := volume.addHaar_real_ball_of_pos K.incenter hr
-    rw [finrank_euclideanSpace_fin] at h
-    exact h ▸ measureReal_mono hball K.isCompact_closedInterior.measure_lt_top.ne
-  have hdiam : K.cellDiam ≤ 2 * |σ| * K.inradius := by
-    rw [K.cellInball_def] at hK
-    calc K.cellDiam ≤ σ * (2 * K.inradius) := hK
-      _ ≤ |σ| * (2 * K.inradius) := by gcongr; exact le_abs_self σ
-      _ = _ := by ring
-  rw [div_le_div_iff₀ (lt_of_lt_of_le (by positivity) hvol) hω]
-  calc K.cellDiam ^ d * volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)
-      ≤ (2 * |σ| * K.inradius) ^ d * volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1) := by
-        gcongr
-        exact K.cellDiam_nonneg
-    _ = (2 * |σ|) ^ d *
-          (K.inradius ^ d * volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)) := by ring
-    _ ≤ _ := by gcongr
-
 /-- **Logarithmic stability of the interpolation at the vertices of a coarse simplex.** There is a
 constant `C`, depending only on `d`, `k` and `σ`, with the following property. Let `K` be a simplex
 with `h_K ≤ σ ρ_K` that is a union of cells of a mesh, which also satisfy this bound and have
@@ -303,8 +229,10 @@ theorem exists_lpNorm_gradient_affine_le_log (k : ℕ) (σ : ℝ) :
   have hosc (j) := hsob M s K.closedInterior hKs K.convex_closedInterior hσ h hh hhs v hv
     (K.points j) (K.point_mem_closedInterior j)
   simp only [← K.cellDiam_def, ← hA] at hosc
-  have hhK : h ≤ K.cellDiam := K.cellDiam_def ▸ (interior_nonempty_and_le_diam M hKs
-    ⟨_, K.point_mem_closedInterior 0⟩ hhs).2
+  have hhK : h ≤ K.cellDiam := by
+    obtain ⟨i, hi, -⟩ := mem_iUnion₂.1 (hKs ▸ K.point_mem_closedInterior 0)
+    rw [K.cellDiam_def, hKs]
+    exact (hhs i hi).trans (M.cellDiam_le_diam_biUnion_closedInterior hi)
   have hlog : 0 ≤ Real.log (K.cellDiam / h) := Real.log_nonneg ((one_le_div hh).2 hhK)
   refine (hinv K hK A _ _ hosc).trans ?_
   have hG : 0 ≤ lpNorm (∇ v) d (volume.restrict K.closedInterior) := lpNorm_nonneg
@@ -312,8 +240,10 @@ theorem exists_lpNorm_gradient_affine_le_log (k : ℕ) (σ : ℝ) :
     _ ≤ C₁ * (C₀ * ((2 * |σ|) ^ d / volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)) *
           (1 + Real.log (K.cellDiam / h)) ^ (1 - (d : ℝ)⁻¹) *
             lpNorm (∇ v) d (volume.restrict K.closedInterior)) := by
+        have hσ := K.pos_of_cellDiam_le_mul_cellInball hK
         gcongr C₁ * (C₀ * ?_ * _ * _)
-        exact cellDiam_pow_div_measureReal_closedInterior_le K hK
+        simpa only [abs_of_pos hσ] using
+          K.cellDiam_pow_div_measureReal_closedInterior_le volume hK
     _ = _ := by ring
 
 end TauCeti
