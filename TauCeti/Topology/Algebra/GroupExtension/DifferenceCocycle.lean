@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 public import TauCeti.Topology.Algebra.GroupExtension.TopologicalExtension
 
-import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
+import TauCeti.GroupTheory.GroupExtension.Over
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Conjugation
 
 /-!
@@ -53,24 +53,6 @@ variable {M N E E' G : Type*} [Group M] [TopologicalSpace M] [Group N] [Topologi
 
 variable [MulDistribMulAction G N]
 
-private noncomputable def sectionDifference
-    (hr : ∀ x, T'.rightHom (e x) = T.rightHom x)
-    (hr' : ∀ x, T'.rightHom (e' x) = T.rightHom x) : G → N :=
-  GroupExtension.sectionDiff
-    (T.surjInvRightHom.monoidHomComp e'.toMonoidHom (MonoidHom.ext hr'))
-    (T.surjInvRightHom.monoidHomComp e.toMonoidHom (MonoidHom.ext hr))
-
-omit [MulDistribMulAction G N] in
-private theorem inl_sectionDifference (he : ∀ m, e (T.inl m) = e' (T.inl m))
-    (hr : ∀ x, T'.rightHom (e x) = T.rightHom x)
-    (hr' : ∀ x, T'.rightHom (e' x) = T.rightHom x) (x : E) :
-    T'.inl (sectionDifference hr hr' (T.rightHom x)) = e' x * (e x)⁻¹ := by
-  rw [sectionDifference, GroupExtension.inl_sectionDiff,
-    _root_.GroupExtension.Section.monoidHomComp_apply,
-    _root_.GroupExtension.Section.monoidHomComp_apply]
-  exact T.toGroupExtension.mul_inv_eq_of_rightHom_eq
-    (e := e.toMonoidHom) (e' := e'.toMonoidHom) he (T.surjInvRightHom.rightHom_section _)
-
 variable [IsTopologicalGroup E']
 
 /-- The **difference cocycle** of two maps `e, e' : E → E'` of topological extensions over `G`
@@ -78,20 +60,21 @@ that agree on the source kernel: its value at the image of `x : E` in `G` is `e'
 noncomputable def differenceCocycle (hact : T'.InducesAction) (he : ∀ m, e (T.inl m) = e' (T.inl m))
     (hr : ∀ x, T'.rightHom (e x) = T.rightHom x)
     (hr' : ∀ x, T'.rightHom (e' x) = T.rightHom x) : Cocycle G N :=
-  have hd := inl_sectionDifference he hr hr'
-  { toFun := sectionDifference hr hr'
+  let σ := T.surjInvRightHom
+  let u := GroupExtension.sectionDiff
+    (σ.monoidHomComp e'.toMonoidHom (MonoidHom.ext hr'))
+    (σ.monoidHomComp e.toMonoidHom (MonoidHom.ext hr))
+  have hd := σ.inl_sectionDiff_monoidHomComp e.toMonoidHom e'.toMonoidHom he
+    (MonoidHom.ext hr) (MonoidHom.ext hr')
+  { toFun := u
     continuous_toFun := by
       rw [T.isQuotientMap_rightHom.continuous_iff, T'.isEmbedding_inl.continuous_iff]
-      have h : T'.inl ∘ sectionDifference hr hr' ∘ T.rightHom =
+      have h : T'.inl ∘ u ∘ T.rightHom =
           fun x ↦ e' x * (e x)⁻¹ := funext hd
       rw [h]
       fun_prop
-    map_mul' := fun g g' ↦ by
-      obtain ⟨x, rfl⟩ := T.rightHom_surjective g
-      obtain ⟨y, rfl⟩ := T.rightHom_surjective g'
-      apply T'.inl_injective
-      rw [← map_mul, hd, map_mul T'.inl, hd, ← hr x, hact.inl_smul, hd, map_mul, map_mul]
-      group }
+    map_mul' := σ.sectionDiff_monoidHomComp_mul e.toMonoidHom e'.toMonoidHom he
+      (MonoidHom.ext hr) (MonoidHom.ext hr') hact }
 
 /-- The value of the difference cocycle at the image of `x : E` is `e' x * (e x)⁻¹`. -/
 @[simp]
@@ -100,8 +83,8 @@ theorem inl_differenceCocycle_rightHom (hact : T'.InducesAction)
     (hr : ∀ x, T'.rightHom (e x) = T.rightHom x) (hr' : ∀ x, T'.rightHom (e' x) = T.rightHom x)
     (x : E) :
     T'.inl (differenceCocycle hact he hr hr' (T.rightHom x)) = e' x * (e x)⁻¹ :=
-  -- The underlying function of differenceCocycle is sectionDifference.
-  inl_sectionDifference he hr hr' x
+  T.surjInvRightHom.inl_sectionDiff_monoidHomComp e.toMonoidHom e'.toMonoidHom he
+    (MonoidHom.ext hr) (MonoidHom.ext hr') x
 
 /-- **Maps of extensions are unique up to conjugation by the kernel.** Suppose that `E'` is a
 topological group inducing the given action of `G` on `N`. If `H¹(G, N)` is trivial, then two

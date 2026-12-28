@@ -49,9 +49,10 @@ variable {M N W W' Γ A : Type*} [Group M] [TopologicalSpace M] [Group N] [Topol
   [MulDistribMulAction W A] {T : TopologicalExtension N W Γ} {T' : TopologicalExtension M W' Γ}
 
 /-- **Independence of the extension.** Suppose that `W` is a topological group inducing the
-given action of `Γ` on `N`. If `H¹(Γ, N)` is trivial and `N` acts trivially on `A`, then the
-bijection `H¹(N → W, Z → A) ≃ H¹(M → W', Z → A)` is the same for all isomorphisms `W' ≃ W` of
-topological extensions over `Γ` with the same restriction to the source kernel. -/
+given action of `Γ` on `N`. Suppose that `H¹(Γ, N)` is trivial, that `N` acts trivially on `A`,
+and that one isomorphism `W' ≃ W` of topological extensions over `Γ` preserves the actions on `A`.
+Every such isomorphism over `Γ` with the same restriction to the source kernel then preserves
+the actions on `A` and gives the same bijection `H¹(N → W, Z → A) ≃ H¹(M → W', Z → A)`. -/
 theorem centralRestrictionCongr_eq_of_topologicalExtension [MulDistribMulAction W' A]
     (hact : T.InducesAction) (hA : ∀ (n : N) (a : A), T.inl n • a = a) {e e' : W' ≃ₜ* W}
     (hl : ∀ m, e (T'.inl m) = e' (T'.inl m))
