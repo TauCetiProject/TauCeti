@@ -13,6 +13,7 @@ import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.Compact
 import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
 
 /-!
@@ -198,32 +199,13 @@ theorem exists_inv_eval_T_le_abs_eval {α β : ℝ} (hα : 0 ≤ α) (hαβ : α
   rw [eval_mul, eval_C, hp0, mul_one] at h
   exact inv_le_of_inv_le₀ hc h
 
-/-- For `0 < α < β` and `ρ = (√κ + 1)/(√κ - 1)` with `κ = β/α`, the point `(β + α)/(β - α)` is
-`(ρ + ρ⁻¹)/2`, and `1 < ρ`. -/
-private theorem one_lt_and_add_div_sub_eq {α β : ℝ} (hα : 0 < α) (hαβ : α < β) :
-    1 < (√(β / α) + 1) / (√(β / α) - 1) ∧ (β + α) / (β - α) =
-      ((√(β / α) + 1) / (√(β / α) - 1) + ((√(β / α) + 1) / (√(β / α) - 1))⁻¹) / 2 := by
-  set r := √(β / α) with hr
-  have hr1 : 1 < r := by
-    rw [hr, ← sqrt_one]
-    exact sqrt_lt_sqrt zero_le_one ((one_lt_div hα).2 hαβ)
-  have hβ : β = α * r ^ 2 := by
-    rw [hr, sq_sqrt (div_pos (hα.trans hαβ) hα).le]
-    field_simp
-  refine ⟨(one_lt_div (by linarith)).2 (by linarith), ?_⟩
-  have h1 : r - 1 ≠ 0 := by linarith
-  have h2 : r + 1 ≠ 0 := by linarith
-  have h4 : r ^ 2 - 1 ≠ 0 := (by nlinarith [hr1] : (0 : ℝ) < r ^ 2 - 1).ne'
-  rw [hβ]
-  field_simp
-  ring
-
 /-- The closed-form bound: for `0 < α < β` and `κ = β/α`,
 `1 / T_k((β + α)/(β - α)) ≤ 2 ((√κ - 1)/(√κ + 1))^k`. -/
 theorem inv_eval_T_le_two_mul_pow {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : ℕ) :
     ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ ≤
       2 * ((√(β / α) - 1) / (√(β / α) + 1)) ^ k := by
-  obtain ⟨hρ, hμ⟩ := one_lt_and_add_div_sub_eq hα hαβ
+  have hρ := one_lt_sqrt_add_one_div_sqrt_sub_one ((one_lt_div hα).2 hαβ)
+  have hμ := add_div_sub_eq_sqrt_add_one_div_sqrt_sub_one hα (hα.trans hαβ).le
   have hρ₀ := one_pos.trans hρ
   have h := Chebyshev.pow_div_two_le_eval_T_real k hρ₀
   rw [← hμ] at h
@@ -236,7 +218,8 @@ theorem inv_eval_T_le_two_mul_pow {α β : ℝ} (hα : 0 < α) (hαβ : α < β)
 theorem pow_le_inv_eval_T {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : ℕ) :
     ((√(β / α) - 1) / (√(β / α) + 1)) ^ k ≤
       ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ := by
-  obtain ⟨hρ, hμ⟩ := one_lt_and_add_div_sub_eq hα hαβ
+  have hρ := one_lt_sqrt_add_one_div_sqrt_sub_one ((one_lt_div hα).2 hαβ)
+  have hμ := add_div_sub_eq_sqrt_add_one_div_sqrt_sub_one hα (hα.trans hαβ).le
   have h := Chebyshev.eval_T_real_le_pow k hρ.le
   rw [← hμ] at h
   rw [← inv_div (√(β / α) + 1), inv_pow]

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.PowerBasis
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Krylov spaces of a matrix
@@ -43,6 +44,8 @@ that is exact on its search space terminates after at most `g` steps.
 * `Matrix.mul_krylovMatrix`: if `P A = B P`, then `P K(A, x) = K(B, P x)`.
 
 * `Matrix.mem_krylov_iff`: `K_k(A, r)` consists of the vectors `p(A) r` with `deg p < k`.
+* `Matrix.exists_sub_inv_mulVec_eq_aeval_mulVec`: for invertible `A`, the error `x - A⁻¹ b` of a
+  point `x` of `x₀ + K_k(A, b - A x₀)` is `p(A) (x₀ - A⁻¹ b)` with `deg p ≤ k` and `p(0) = 1`.
 * `Matrix.map_mulVecLin_krylov`: if `T A = B T`, then `T` maps `K_k(A, r)` onto `K_k(B, T r)`.
 * `Matrix.krylov_eq_of_krylov_succ_eq`: once two consecutive Krylov spaces agree, all later
   ones agree with them.
@@ -226,6 +229,25 @@ theorem mem_krylov_iff {k : ℕ} {v : ι → R} :
 theorem aeval_mulVec_mem_krylov {k : ℕ} {p : R[X]} (hp : p.degree < k) :
     aeval A p *ᵥ r ∈ krylov A r k :=
   mem_krylov_iff.2 ⟨p, hp, rfl⟩
+
+/-- **Polynomial form of the error of a Krylov method.** For invertible `A`, the error of a point
+`x` of the affine Krylov space `x₀ + K_k(A, b - A x₀)` is `p(A) e₀`, where `e₀ = x₀ - A⁻¹ b`, for a
+polynomial `p` of degree at most `k` with `p(0) = 1`. -/
+theorem exists_sub_inv_mulVec_eq_aeval_mulVec (hA : IsUnit A) {b x₀ x : ι → R} {k : ℕ}
+    (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
+    ∃ p : R[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
+      x - A⁻¹ *ᵥ b = aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b) := by
+  obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx
+  refine ⟨1 - q * X, ?_, by simp, ?_⟩
+  · refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
+    rcases eq_or_ne q 0 with rfl | hq0
+    · simp
+    · exact (natDegree_mul_le.trans (Nat.add_le_add_left natDegree_X_le _)).trans
+        ((natDegree_lt_iff_degree_lt hq0).2 hq)
+  · -- `A e₀ = -r₀`, so `(1 - q(A) A) e₀ = e₀ + q(A) r₀ = e₀ + (x - x₀)`.
+    have hqx' : aeval A q *ᵥ (A *ᵥ x₀ - b) = x₀ - x := by
+      rw [← neg_sub, mulVec_neg, hqx, neg_sub]
+    simp [sub_mulVec, ← mulVec_mulVec, mulVec_sub_nonsing_inv_mulVec hA _ b, hqx']
 
 /-- Multiplication by `A` maps `K_k(A, r)` into `K_(k+1)(A, r)`. -/
 theorem mulVec_mem_krylov_succ {k : ℕ} {v : ι → R} (hv : v ∈ krylov A r k) :

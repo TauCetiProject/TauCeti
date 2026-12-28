@@ -168,25 +168,6 @@ theorem star_step_dotProduct_mulVec_step_eq_zero (hA : A.PosDef) {x : ℕ → ι
   · exact key h
   · rw [← hA.isHermitian.star_dotProduct_mulVec_comm, key h, star_zero]
 
-/-- **Polynomial form of the error.** For invertible `A`, the error of a point `x` of the affine
-Krylov space `x₀ + K_k(A, b − A x₀)`, for instance of the `k`-th conjugate gradient iterate, is
-`p(A) e₀`, where `e₀ = x₀ − A⁻¹ b`, for a polynomial `p` of degree at most `k` with `p(0) = 1`. -/
-theorem exists_sub_inv_mulVec_eq_aeval_mulVec (hA : IsUnit A)
-    (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
-    ∃ p : 𝕜[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
-      x - A⁻¹ *ᵥ b = aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b) := by
-  obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx
-  refine ⟨1 - q * X, ?_, by simp, ?_⟩
-  · refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simp
-    · rw [natDegree_mul_X hq0]
-      exact (natDegree_lt_iff_degree_lt hq0).2 hq
-  · -- `A e₀ = −r₀`, so `(1 − q(A) A) e₀ = e₀ + q(A) r₀ = e₀ + (x − x₀)`.
-    have hqx' : aeval A q *ᵥ (A *ᵥ x₀ - b) = x₀ - x := by
-      rw [← neg_sub, mulVec_neg, hqx, neg_sub]
-    simp [sub_mulVec, ← mulVec_mulVec, mulVec_sub_nonsing_inv_mulVec hA _ b, hqx']
-
 /-- **Polynomial optimality.** For invertible `A`, the error of a `k`-th conjugate gradient iterate
 has energy norm at most that of `p(A) e₀`, where `e₀ = x₀ − A⁻¹ b`, for every polynomial `p` of
 degree at most `k` with `p(0) = 1`. -/

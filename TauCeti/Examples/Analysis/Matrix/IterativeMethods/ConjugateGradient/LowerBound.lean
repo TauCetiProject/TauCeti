@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient.LowerBound
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Checks for the lower bound for Krylov methods
@@ -31,21 +33,15 @@ namespace TauCeti.Examples.ConjugateGradient
 
 /-- At `0`, the Lebesgue function of the points `1, 3` is `3/2 + 1/2 = 2`. -/
 theorem lebesgueFunction_one_three : lebesgueFunction Finset.univ ![(1 : ℝ), 3] 0 = 2 := by
-  have h₀ : (Finset.univ : Finset (Fin 2)).erase 0 = {1} := by decide
-  have h₁ : (Finset.univ : Finset (Fin 2)).erase 1 = {0} := by decide
-  rw [lebesgueFunction_zero, Fin.sum_univ_two, h₀, h₁]
-  norm_num
+  rw [lebesgueFunction_zero]
+  simp only [← Fin.prod_univ_succAbove_eq_erase, Fin.sum_univ_two, Fin.prod_univ_one]
+  norm_num [Fin.succAbove]
 
 /-- At `0`, the Lebesgue function of the points `1, 2, 3` is `3 + 3 + 1 = 7`. -/
 theorem lebesgueFunction_one_two_three : lebesgueFunction Finset.univ ![(1 : ℝ), 2, 3] 0 = 7 := by
-  have h₀ : (Finset.univ : Finset (Fin 3)).erase 0 = {1, 2} := by decide
-  have h₁ : (Finset.univ : Finset (Fin 3)).erase 1 = {0, 2} := by decide
-  have h₂ : (Finset.univ : Finset (Fin 3)).erase 2 = {0, 1} := by decide
-  rw [lebesgueFunction_zero, Fin.sum_univ_three, h₀, h₁, h₂]
-  simp only [Finset.prod_pair (show (1 : Fin 3) ≠ 2 by decide),
-    Finset.prod_pair (show (0 : Fin 3) ≠ 2 by decide),
-    Finset.prod_pair (show (0 : Fin 3) ≠ 1 by decide)]
-  norm_num
+  rw [lebesgueFunction_zero]
+  simp only [← Fin.prod_univ_succAbove_eq_erase, Fin.sum_univ_three, Fin.prod_univ_two]
+  norm_num [Fin.succAbove]
 
 /-- `diag(1, 3)` is positive definite. -/
 theorem posDef_diagonal_one_three : (diagonal ![(1 : ℝ), 3]).PosDef :=
@@ -57,8 +53,8 @@ theorem inv_diagonal_one_three_mulVec :
   have h : diagonal ![(1 : ℝ), 3] *ᵥ ![1, 1 / 3] = ![1, 1] := by
     ext i
     fin_cases i <;> norm_num [mulVec_diagonal]
-  rw [← h, mulVec_mulVec, nonsing_inv_mul _
-    ((isUnit_iff_isUnit_det _).1 posDef_diagonal_one_three.isUnit), one_mulVec]
+  rw [← h, nonsing_inv_mulVec_mulVec
+    ((isUnit_iff_isUnit_det _).1 posDef_diagonal_one_three.isUnit)]
 
 /-- The spectral measure of `diag(1, 3)` at the initial error `(-1, -1/3)` is `δ₁ + δ₃/9`: it has
 the masses `2 |c_l| / t_l²` of the lower bound at the points `1, 3`, where `|c_l| = 1/2`. -/
@@ -68,13 +64,12 @@ theorem vectorSpectralMeasure_diagonal_one_three :
       ∑ l, ENNReal.ofReal
         (2 * |Lagrange.nodalWeight Finset.univ ![(1 : ℝ), 3] l| / ![(1 : ℝ), 3] l ^ 2) •
           Measure.dirac (![(1 : ℝ), 3] l) := by
-  have h₀ : (Finset.univ : Finset (Fin 2)).erase 0 = {1} := by decide
-  have h₁ : (Finset.univ : Finset (Fin 2)).erase 1 = {0} := by decide
   rw [inv_diagonal_one_three_mulVec]
   refine (vectorSpectralMeasure_diagonal (𝕜 := ℝ) ![1, 3] _).trans
     (Finset.sum_congr rfl fun l _ ↦ ?_)
   congr 2
-  fin_cases l <;> simp [Lagrange.nodalWeight, h₀, h₁] <;> norm_num [abs_of_nonpos, abs_of_nonneg]
+  rw [Lagrange.nodalWeight, ← Fin.prod_univ_succAbove_eq_erase, Fin.prod_univ_one]
+  fin_cases l <;> norm_num [Fin.succAbove, abs_of_nonpos, abs_of_nonneg]
 
 /-- Every multiple of `b = (1, 1)`, that is every point of `K_1(A, b)`, has an error of energy norm
 at least half of the initial one. -/

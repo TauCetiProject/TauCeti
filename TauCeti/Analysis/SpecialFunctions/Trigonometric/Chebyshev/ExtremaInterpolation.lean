@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Chebyshev interpolation at extrema and aliasing
@@ -26,6 +27,9 @@ polynomial agree at all extrema nodes, so that the latter is the interpolant of 
 and `TauCeti.chebyshevInterp_node` proves agreement with the data there. At degree zero,
 the alias leaves indices unchanged, while all node values equal the sole interpolation
 point `1`, represented by index `0`.
+
+At every `x ≥ 1` the signs of the Lagrange basis polynomials of these nodes alternate with the index
+(`TauCeti.abs_eval_basis_range_node`).
 
 ## References
 
@@ -261,5 +265,22 @@ theorem abs_chebyshevInterp_T_le_one (n k : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (
   · simp
   · rw [chebyshevInterp_T hn]
     exact Chebyshev.abs_eval_T_real_le_one _ (abs_le.2 hx)
+
+/-- For `1 ≤ x`, the Lagrange basis polynomial `ℓ_i` of the extremal point `cos(iπ/n)` satisfies
+`|ℓ_i(x)| = (-1)^i ℓ_i(x)`, that is `(-1)^i ℓ_i(x) ≥ 0`. At `x = 1` every `ℓ_i` with `i ≠ 0`
+vanishes. -/
+theorem abs_eval_basis_range_node {n i : ℕ} (hi : i ≤ n) {x : ℝ} (hx : 1 ≤ x) :
+    |(Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) i).eval x| =
+      (Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) i).eval x * (-1) ^ i := by
+  have hnum : 0 ≤ ∏ j ∈ (Finset.range (n + 1)).erase i, (x - Chebyshev.node n j) :=
+    Finset.prod_nonneg fun j _ ↦ sub_nonneg.2 (Chebyshev.node_mem_Icc.2.trans hx)
+  have hden := Chebyshev.zero_lt_prod_node_sub_node hi
+  have h : (Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) i).eval x * (-1) ^ i =
+      (∏ j ∈ (Finset.range (n + 1)).erase i, (x - Chebyshev.node n j)) /
+        ((-1) ^ i *
+          ∏ j ∈ (Finset.range (n + 1)).erase i, (Chebyshev.node n i - Chebyshev.node n j)) := by
+    rw [Lagrange.eval_basis, Finset.prod_div_distrib]
+    rcases neg_one_pow_eq_or ℝ i with h | h <;> rw [h] <;> simp [div_neg]
+  rw [h, ← abs_of_nonneg (div_nonneg hnum hden.le), ← h, abs_mul, abs_neg_one_pow, mul_one]
 
 end TauCeti

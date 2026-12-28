@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 public import TauCeti.Analysis.Polynomial.LebesgueConstant
+import TauCeti.Analysis.Matrix.SpectralMeasure.EnergyNorm
+import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector.Diagonal
 import TauCeti.Analysis.Polynomial.LebesgueConstant.ExtremalNodes
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
@@ -36,8 +38,9 @@ the Lagrange basis polynomials of the points. The lower bound is then the Cauchy
 for `p(0) = ∑_l ℓ_l(0) p(t_l)`, and equality holds for the `p` with values `V · sign ℓ_l(0)`.
 
 At the Chebyshev extremal points of `[α, β]`, `0 < α < β`, the number `V` is
-`1 / T_k((β + α)/(β − α))`, the factor by which Chebyshev iteration on `[α, β]` reduces every error.
-This lies between `q^k` and `2 q^k`, for `q = (√κ − 1)/(√κ + 1)` and `κ = β/α`. So the bound
+`1 / T_k((β + α)/(β − α))`. The energy error after `k` steps of Chebyshev iteration on `[α, β]` is
+at most this number times the initial one, with equality on the systems constructed here. The
+number `V` lies between `q^k` and `2 q^k`, for `q = (√κ − 1)/(√κ + 1)` and `κ = β/α`. So the bound
 `‖e_k‖_A ≤ 2 q^k ‖e₀‖_A` for conjugate gradients (`Matrix.IsCGIterate.energyNorm_sub_le`) is sharp
 up to the factor `2` at every step `k`. The same instances bound every method whose `k`-th iterate
 lies in `x₀ + K_k(A, b − A x₀)`, such as gradient descent with any step sizes or the heavy-ball
@@ -71,9 +74,10 @@ section General
 variable {ι κ 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq κ] [RCLike 𝕜]
   {A : Matrix ι ι 𝕜} {b x₀ x y : ι → 𝕜} {k : ℕ} {s : Finset κ} {t : κ → ℝ} {r : ℝ}
 
-/-- If the scalar spectral measure of `A` at `e` has the masses `r |c_l| / t_l²` at the points
-`t_l`, with `c_l = ∏_{j ≠ l} (t_l - t_j)⁻¹`, then `‖p(A) e‖_A²` is a fixed nonnegative multiple of
-`∑ l, |ℓ_l(0)| |p(t_l)|²`, where `ℓ_l` are the Lagrange basis polynomials of the points. -/
+/-- If the scalar spectral measure of `A` at `e` is the sum of the masses `r |c_l| / t_l²` at the
+points `t_l`, with `c_l = ∏_{j ≠ l} (t_l - t_j)⁻¹`, then `‖p(A) e‖_A²` is a fixed nonnegative
+multiple of `∑ l, |ℓ_l(0)| |p(t_l)|²`, where `ℓ_l` are the Lagrange basis polynomials of the
+points. -/
 private theorem exists_energyNorm_aeval_mulVec_sq_eq (hA : A.PosDef) (ht₀ : ∀ l ∈ s, 0 < t l)
     {e : ι → 𝕜} (hμ : hA.isHermitian.vectorSpectralMeasure e =
       ∑ l ∈ s, ENNReal.ofReal (r * |Lagrange.nodalWeight s t l| / t l ^ 2) •
@@ -82,37 +86,35 @@ private theorem exists_energyNorm_aeval_mulVec_sq_eq (hA : A.PosDef) (ht₀ : �
       C * ∑ l ∈ s, |(Lagrange.basis s t l).eval 0| * ‖p.eval (t l : 𝕜)‖ ^ 2 := by
   have hT : 0 < ∏ j ∈ s, t j := prod_pos ht₀
   refine ⟨max r 0 / ∏ j ∈ s, t j, by positivity, fun p ↦ ?_⟩
-  have hint : ∫ u, u * ‖aeval (u : 𝕜) p‖ ^ 2 ∂(∑ l ∈ s,
-      ENNReal.ofReal (r * |Lagrange.nodalWeight s t l| / t l ^ 2) • Measure.dirac (t l)) =
-      ∑ l ∈ s, (r * |Lagrange.nodalWeight s t l| / t l ^ 2).toNNReal •
-        (t l * ‖aeval (t l : 𝕜) p‖ ^ 2) :=
-    (Continuous.stronglyMeasurable
-      (by simp only [coe_aeval_eq_eval]; fun_prop)).integral_finsetSum_smul_dirac _ _ _
-  rw [hA.posSemidef.energyNorm_aeval_mulVec_sq, hμ, hint, mul_sum]
+  have hf : Continuous fun u : ℝ ↦ u * ‖aeval (u : 𝕜) p‖ ^ 2 := by
+    simp only [coe_aeval_eq_eval]
+    fun_prop
+  rw [hA.posSemidef.energyNorm_aeval_mulVec_sq, hμ]
+  simp_rw [← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul]
+  rw [hf.stronglyMeasurable.integral_finsetSum_smul_dirac, mul_sum]
   refine sum_congr rfl fun l hl ↦ ?_
   have htl := ht₀ l hl
-  -- `|ℓ_l(0)| t_l = |c_l| ∏ j, t_j`
-  have hℓ : |(Lagrange.basis s t l).eval 0| * t l =
-      |Lagrange.nodalWeight s t l| * ∏ j ∈ s, t j := by
-    rw [Lagrange.eval_basis, prod_div_distrib, Lagrange.nodalWeight, prod_inv_distrib, abs_div,
-      abs_inv, abs_prod, ← mul_prod_erase s t hl, prod_congr rfl fun j hj ↦ by
-        rw [zero_sub, abs_neg, abs_of_pos (ht₀ j (mem_of_mem_erase hj))]]
-    ring
-  have hℓ' : |(Lagrange.basis s t l).eval 0| =
+  have hℓ : |(Lagrange.basis s t l).eval 0| =
       |Lagrange.nodalWeight s t l| * (∏ j ∈ s, t j) / t l := by
-    rw [← hℓ, mul_div_cancel_right₀ _ htl.ne']
+    rw [Lagrange.eval_basis_not_at_node hl htl.ne, abs_mul,
+      Lagrange.abs_eval_nodal_of_forall_ge fun j hj ↦ (ht₀ j hj).le,
+      Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod, abs_mul, abs_inv, zero_sub, abs_neg,
+      abs_of_pos htl]
+    simp only [sub_zero]
+    ring
   have hr : max (r * |Lagrange.nodalWeight s t l| / t l ^ 2) 0 =
       max r 0 * |Lagrange.nodalWeight s t l| / t l ^ 2 := by
     rw [max_mul_of_nonneg _ _ (abs_nonneg _), zero_mul, ← max_div_div_right (sq_nonneg _), zero_div]
-  rw [NNReal.smul_def, Real.coe_toNNReal', hr, smul_eq_mul, coe_aeval_eq_eval, hℓ']
+  rw [Real.coe_toNNReal', hr, smul_eq_mul, coe_aeval_eq_eval, hℓ]
   field_simp
 
 /-- **A lower bound for all Krylov methods.** Let `A` be positive definite and let the scalar
-spectral measure of `A` at the initial error `e₀ = x₀ - A⁻¹ b` have the masses `r |c_l| / t_l²` at
-more than `k` distinct positive points `t_l`, `l ∈ s`, where `c_l = ∏_{j ≠ l} (t_l - t_j)⁻¹`. Then
-every point `y` of the affine Krylov space `x₀ + K_k(A, b - A x₀)` has an error of energy norm at
-least `V ‖e₀‖_A`. Here `V⁻¹ = ∑ l, ∏_{j ≠ l} t_j / |t_j - t_l|` is the value at `0` of the Lebesgue
-function of the points (`TauCeti.lebesgueFunction_zero`). -/
+spectral measure of `A` at the initial error `e₀ = x₀ - A⁻¹ b` be carried by more than `k` distinct
+positive points `t_l`, `l ∈ s`, with mass `r |c_l| / t_l²` at `t_l` and no other mass, where
+`c_l = ∏_{j ≠ l} (t_l - t_j)⁻¹`. Then every point `y` of the affine Krylov space
+`x₀ + K_k(A, b - A x₀)` has an error of energy norm at least `V ‖e₀‖_A`. Here
+`V⁻¹ = ∑ l, ∏_{j ≠ l} t_j / |t_j - t_l|` is the value at `0` of the Lebesgue function of the points
+(`TauCeti.lebesgueFunction_zero`). -/
 theorem PosDef.inv_lebesgueFunction_mul_energyNorm_le_of_sub_mem_krylov (hA : A.PosDef)
     (ht : Set.InjOn t s) (ht₀ : ∀ l ∈ s, 0 < t l) (hk : k < #s)
     (hμ : hA.isHermitian.vectorSpectralMeasure (x₀ - A⁻¹ *ᵥ b) =
@@ -135,10 +137,10 @@ theorem PosDef.inv_lebesgueFunction_mul_energyNorm_le_of_sub_mem_krylov (hA : A.
     _ ≤ _ := mul_le_mul_of_nonneg_left ((inv_le_iff_one_le_mul₀' hL).2 h) hC
 
 /-- **Conjugate gradients attains the lower bound for Krylov methods.** Let `A` be positive definite
-and let the scalar spectral measure of `A` at the initial error `e₀ = x₀ - A⁻¹ b` have the masses
-`r |c_l| / t_l²` at `k + 1` distinct positive points `t_l`, `l ∈ s`, where
-`c_l = ∏_{j ≠ l} (t_l - t_j)⁻¹`. Then the `k`-th conjugate gradient iterate has an error of energy
-norm exactly `V ‖e₀‖_A`, with `V⁻¹ = ∑ l, ∏_{j ≠ l} t_j / |t_j - t_l|` as in
+and let the scalar spectral measure of `A` at the initial error `e₀ = x₀ - A⁻¹ b` be carried by
+`k + 1` distinct positive points `t_l`, `l ∈ s`, with mass `r |c_l| / t_l²` at `t_l` and no other
+mass, where `c_l = ∏_{j ≠ l} (t_l - t_j)⁻¹`. Then the `k`-th conjugate gradient iterate has
+an error of energy norm exactly `V ‖e₀‖_A`, with `V⁻¹ = ∑ l, ∏_{j ≠ l} t_j / |t_j - t_l|` as in
 `Matrix.PosDef.inv_lebesgueFunction_mul_energyNorm_le_of_sub_mem_krylov`. -/
 theorem IsCGIterate.energyNorm_sub_eq_inv_lebesgueFunction_mul (hA : A.PosDef)
     (hx : IsCGIterate A b x₀ k x) (ht : Set.InjOn t s) (ht₀ : ∀ l ∈ s, 0 < t l) (hk : #s = k + 1)
@@ -148,24 +150,21 @@ theorem IsCGIterate.energyNorm_sub_eq_inv_lebesgueFunction_mul (hA : A.PosDef)
     energyNorm A (x - A⁻¹ *ᵥ b) = (lebesgueFunction s t 0)⁻¹ * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
   refine le_antisymm ?_ (hA.inv_lebesgueFunction_mul_energyNorm_le_of_sub_mem_krylov ht ht₀
     (by omega) hμ hx.sub_mem_krylov)
-  obtain ⟨C, hC, henergy⟩ := exists_energyNorm_aeval_mulVec_sq_eq hA ht₀ hμ
   obtain ⟨p, hp, hp0, hpt⟩ := exists_degree_lt_eval_eq_one_abs_eval_le_inv ht
     (card_pos.1 (by omega)) 0
-  have h₀ : energyNorm A (x₀ - A⁻¹ *ᵥ b) ^ 2 = C * lebesgueFunction s t 0 := by
-    simpa [lebesgueFunction_def] using henergy 1
   have hdeg : (p.map (algebraMap ℝ 𝕜)).natDegree ≤ k := natDegree_map_le.trans <|
     natDegree_le_iff_degree_le.2 <| Order.le_of_lt_succ <| by rw [hk] at hp; exact_mod_cast hp
   refine (hx.energyNorm_le_energyNorm_aeval_mulVec hA.isUnit hdeg
     (by rw [eval_zero_map, hp0, map_one])).trans ?_
-  have hV : 0 ≤ (lebesgueFunction s t 0)⁻¹ := inv_nonneg.2 (lebesgueFunction_nonneg 0)
-  refine le_of_sq_le_sq ?_ (mul_nonneg hV (energyNorm_nonneg _ _))
-  rw [henergy, mul_pow, h₀, mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ hC
-  conv_rhs => rw [lebesgueFunction_def s t 0, mul_sum, ← lebesgueFunction_def]
-  refine sum_le_sum fun l hl ↦ ?_
-  rw [mul_comm, ← RCLike.algebraMap_eq_ofReal, eval_map_apply, RCLike.algebraMap_eq_ofReal,
-    RCLike.norm_ofReal]
-  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hpt l hl) 2) (abs_nonneg _)
+  rw [aeval_map_algebraMap, energyNorm_def, energyNorm_def]
+  refine hA.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _ fun u hu ↦ ?_
+  -- the spectral measure is carried by the points `t_l`, where `|p| ≤ V`
+  have hclosed : IsClosed {u | |p.eval u| ≤ (lebesgueFunction s t 0)⁻¹} :=
+    isClosed_le p.continuous.abs continuous_const
+  refine Measure.support_subset_of_isClosed hclosed ?_ hu
+  rw [hμ, ← Filter.eventually_mem_set, ae_finsetSum_measure_iff]
+  exact fun l hl ↦ Measure.ae_smul_measure
+    ((ae_dirac_iff hclosed.measurableSet).2 (hpt l hl)) _
 
 end General
 

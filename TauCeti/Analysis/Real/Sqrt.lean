@@ -55,7 +55,9 @@ Whenever `0 ≤ a + b`, the inequality `√(ab) ≤ (a + b) / 2` holds (reducing
 inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`). For
 `p, q ≥ 0`, `2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes
 with `p`: the equality case of area at most energy for a Gram determinant. For
-nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. An eventually
+nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. For `a > 0` and
+`b ≥ 0`, `(b + a) / (b - a)` is the mean of `(√(b / a) + 1) / (√(b / a) - 1)` and its inverse, which
+relates Chebyshev polynomials outside `[-1, 1]` to rates in the condition number. An eventually
 nonnegative function tends to `0` along a filter exactly when its square root does, and any real
 function exactly when its square does (`Real.tendsto_sq_nhds_zero_iff`).
 
@@ -179,6 +181,9 @@ original number; this builds unit parameters from positive reals.
 * `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`, `Real.tendsto_sqrt_add_one_sub_sqrt`:
   `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
+* `Real.one_lt_sqrt_add_one_div_sqrt_sub_one`: `1 < (√x + 1) / (√x - 1)` for `1 < x`.
+* `Real.add_div_sub_eq_sqrt_add_one_div_sqrt_sub_one`: `(b + a) / (b - a) = (ρ + ρ⁻¹) / 2` for
+  `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, `0 < a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
   and `1 ≤ r`.
 * `Real.sqrt_le_quadratic_add_cubic`, `Real.exists_forall_sqrt_le_quadratic_add_cubic`: explicit
@@ -1021,6 +1026,33 @@ end Limits
 theorem sq_sqrt_sub_sqrt {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     (√a - √b) ^ 2 = a + b - 2 * √(a * b) := by
   rw [sub_sq, sq_sqrt ha, sq_sqrt hb, sqrt_mul ha]
+  ring
+
+/-- For `1 < x`, the ratio `(√x + 1) / (√x - 1)` is greater than `1`. For the condition number `x`
+of a positive definite matrix, its inverse is the convergence ratio of conjugate gradients. -/
+theorem one_lt_sqrt_add_one_div_sqrt_sub_one {x : ℝ} (hx : 1 < x) :
+    1 < (√x + 1) / (√x - 1) := by
+  have h : 1 < √x := lt_sqrt_of_sq_lt (by simpa using hx)
+  exact (one_lt_div (by linarith)).2 (by linarith)
+
+/-- For `0 < a`, `0 ≤ b` and `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, the ratio `(b + a) / (b - a)` is
+`(ρ + ρ⁻¹) / 2`. For `a = b` both sides are `0`, by the convention `x / 0 = 0`. -/
+theorem add_div_sub_eq_sqrt_add_one_div_sqrt_sub_one {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) :
+    (b + a) / (b - a) = ((√(b / a) + 1) / (√(b / a) - 1) +
+      ((√(b / a) + 1) / (√(b / a) - 1))⁻¹) / 2 := by
+  set r := √(b / a) with hr
+  have hr₀ : 0 ≤ r := sqrt_nonneg _
+  have hb' : b = a * r ^ 2 := by
+    rw [hr, sq_sqrt (div_nonneg hb ha.le), mul_div_cancel₀ _ ha.ne']
+  rcases eq_or_ne r 1 with h | h
+  · simp [hb', h]
+  have h₁ : r - 1 ≠ 0 := sub_ne_zero.2 h
+  have h₂ : r + 1 ≠ 0 := (add_pos_of_nonneg_of_pos hr₀ one_pos).ne'
+  have h₃ : r ^ 2 - 1 ≠ 0 := by
+    rw [show r ^ 2 - 1 = (r + 1) * (r - 1) by ring]
+    exact mul_ne_zero h₂ h₁
+  rw [hb']
+  field_simp
   ring
 
 /-- A relative error at most `1 - r⁻²` bounds square roots within the factor `r ≥ 1`.

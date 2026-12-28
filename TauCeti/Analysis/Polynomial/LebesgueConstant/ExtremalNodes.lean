@@ -7,19 +7,20 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import TauCeti.Analysis.Polynomial.LebesgueConstant
-import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation
 
 /-!
 # The Lebesgue function of the Chebyshev extremal points outside `[-1, 1]`
 
 At the extremal points `cos(jπ/n)`, `j ≤ n`, the Chebyshev polynomial `T_n` takes the values
-`(-1)^j`, which are the signs of the Lagrange basis polynomials at every point `x ≥ 1`. So the
-Lebesgue function of these points is `T_n` on `[1, ∞)`. This is why `T_n` grows fastest among the
-polynomials of degree at most `n` bounded by `1` at these points.
+`(-1)^j`, and the Lagrange basis polynomials `ℓ_j` satisfy `(-1)^j ℓ_j(x) ≥ 0` at every point
+`x ≥ 1` (`TauCeti.abs_eval_basis_range_node`). So the Lebesgue function of these points is `T_n` on
+`[1, ∞)`. This is why `T_n` grows fastest among the polynomials of degree at most `n` bounded by `1`
+at these points.
 
 After an affine change of variable, the extremal points of an interval `[α, β]` with `0 ≤ α < β`
-have the Lebesgue function `T_n((β + α)/(β - α))` at `0`, the reciprocal of the least maximum on
-`[α, β]` of a polynomial of degree at most `n` with value `1` at `0`.
+have the Lebesgue function `T_n((β + α)/(β - α))` at `0`. This is the reciprocal of the least value
+of `max_{t ∈ [α, β]} |p(t)|` over the polynomials `p` of degree at most `n` with `p(0) = 1`.
 
 ## Main results
 
@@ -38,21 +39,6 @@ public section
 open Finset Polynomial
 
 namespace TauCeti
-
-/-- For `1 ≤ x`, the Lagrange basis polynomial of the extremal point `cos(iπ/n)` has the sign
-`(-1)^i` at `x`. -/
-private theorem abs_eval_basis_range_node {n i : ℕ} (hi : i ≤ n) {x : ℝ} (hx : 1 ≤ x) :
-    |(Lagrange.basis (range (n + 1)) (Chebyshev.node n) i).eval x| =
-      (Lagrange.basis (range (n + 1)) (Chebyshev.node n) i).eval x * (-1) ^ i := by
-  have hnum : 0 ≤ ∏ j ∈ (range (n + 1)).erase i, (x - Chebyshev.node n j) :=
-    prod_nonneg fun j _ ↦ sub_nonneg.2 (Chebyshev.node_mem_Icc.2.trans hx)
-  have hden := Chebyshev.zero_lt_prod_node_sub_node hi
-  have h : (Lagrange.basis (range (n + 1)) (Chebyshev.node n) i).eval x * (-1) ^ i =
-      (∏ j ∈ (range (n + 1)).erase i, (x - Chebyshev.node n j)) /
-        ((-1) ^ i * ∏ j ∈ (range (n + 1)).erase i, (Chebyshev.node n i - Chebyshev.node n j)) := by
-    rw [Lagrange.eval_basis, prod_div_distrib]
-    rcases neg_one_pow_eq_or ℝ i with h | h <;> rw [h] <;> simp [div_neg]
-  rw [h, ← abs_of_nonneg (div_nonneg hnum hden.le), ← h, abs_mul, abs_neg_one_pow, mul_one]
 
 /-- **The Lebesgue function of the Chebyshev extremal points** `cos(jπ/n)`, `j ≤ n`, is the
 Chebyshev polynomial `T_n` on `[1, ∞)`. -/

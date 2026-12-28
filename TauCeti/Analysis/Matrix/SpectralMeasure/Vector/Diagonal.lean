@@ -54,9 +54,10 @@ theorem vectorSpectralMeasure_diagonal {ι 𝕜 : Type*} [Fintype ι] [Decidable
   · simp
   · refine RCLike.ofReal_injective (K := 𝕜) ?_
     have hr : ∫ x, x ^ k ∂(∑ i, ENNReal.ofReal (‖b i‖ ^ 2) • Measure.dirac (d i)) =
-        ∑ i, ‖b i‖ ^ 2 * d i ^ k :=
-      ((continuous_pow k).stronglyMeasurable.integral_finsetSum_smul_dirac Finset.univ
-        (fun i ↦ (‖b i‖ ^ 2).toNNReal) d).trans (by simp)
+        ∑ i, ‖b i‖ ^ 2 * d i ^ k := by
+      simp_rw [← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul]
+      rw [(continuous_pow k).stronglyMeasurable.integral_finsetSum_smul_dirac]
+      simp
     rw [hA.integral_pow_vectorSpectralMeasure, hr, diagonal_pow]
     simp only [dotProduct, mulVec_diagonal, Pi.star_apply, Pi.pow_apply, RCLike.star_def,
       RCLike.ofReal_sum, RCLike.ofReal_mul, RCLike.ofReal_pow, ← RCLike.conj_mul]
