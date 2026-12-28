@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.CycleSum
 import TauCeti.MeasureTheory.Integral.Bind
-import TauCeti.Probability.MarkovChain.Reachability
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -47,9 +46,10 @@ only up to a `λ_x`-null set.
 
 The expected entrance sums also describe the functions whose cycle sums vanish. On a countable
 state space, if `h` is a coboundary along the transitions, `h y = u y - u z` whenever
-`κ y {z} > 0`, then its cycle sum from `x` vanishes almost surely, by telescoping along the path.
-Conversely, if `x` is recurrent and the cycle sum of `h` from `x` vanishes almost surely, then
-`h y = g y - g z` along every transition `y → z` of positive mass from a state reachable from `x`.
+`κ y {z} > 0`, then its cycle sum from `x` vanishes almost surely
+(`ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub`). Conversely, if `x` is recurrent and the
+cycle sum of `h` from `x` vanishes almost surely, then `h y = g y - g z` along every transition
+`y → z` of positive mass from a state reachable from `x`.
 Indeed the cycle sum from every such state `y` is then almost surely the constant `g y`: this holds
 at `x`, and it passes along every transition of positive mass, because the cycle sum from `y` is
 `h y` plus the entrance sum of the path seen from time one.
@@ -74,10 +74,9 @@ at `x`, and it passes along every transition of positive mass, because the cycle
 * `ProbabilityTheory.Kernel.integrable_integral_entranceSum_of_reaches`: at such a state `y`, the
   expected entrance sum is integrable for `κ y`.
 * `ProbabilityTheory.Kernel.IsRecurrent.integral_entranceSum_sub_integral`: the first-step equation.
-* `ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub`: the cycle sum of a coboundary along
-  the transitions vanishes almost surely.
-* `ProbabilityTheory.Kernel.IsRecurrent.eq_integral_entranceSum_sub_of_cycleSum_ae_eq_zero`: if the
-  cycle sum of `h` vanishes almost surely, then `h y = g y - g z` whenever `κ y {z} > 0`.
+* `ProbabilityTheory.Kernel.IsRecurrent.eq_integral_entranceSum_sub_of_cycleSum_ae_eq_zero`: at a
+  recurrent `x`, if the cycle sum of `h` vanishes almost surely, then `h y = g y - g z` whenever `y`
+  is reachable from `x` and `κ y {z} > 0`.
 
 ## References
 
@@ -443,27 +442,7 @@ end Integrable
 
 section Coboundary
 
-variable [Countable α]
-
-variable (x) in
-/-- **Coboundaries have vanishing cycle sums.** On a countable state space, if `h y = u y - u z`
-along every transition `y → z` of positive mass, then the cycle sum of `h` from `x` vanishes almost
-surely for the chain started at `x`: on a path that returns to `x` it telescopes to `u x - u x`, and
-on a path that does not return it is the empty sum. -/
-theorem cycleSum_ae_eq_zero_of_eq_sub {G : Type*} [AddCommGroup G] {h u : α → G}
-    (hu : ∀ y z, 0 < κ y {z} → h y = u y - u z) :
-    cycleSum x h =ᵐ[markovChainLaw (Measure.dirac x) κ] 0 := by
-  filter_upwards [κ.ae_forall_sum_range_eq_sub hu (Measure.dirac x),
-    markovChainLaw_dirac_ae_apply_zero κ x] with w hw h0
-  by_cases hT : Function.hittingAfter w {x} 1 = ⊤
-  · exact cycleSum_of_hittingAfter_eq_top hT h
-  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hT
-  have hwn : w n = x := by
-    have hmem := Function.hittingAfter_mem_of_ne_top hT
-    rwa [← hn, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe] at hmem
-  rw [cycleSum_of_hittingAfter_eq hn.symm, hw n, h0, hwn, sub_self, Pi.zero_apply]
-
-variable [NormedAddCommGroup E] {h : α → E}
+variable [Countable α] [NormedAddCommGroup E] {h : α → E}
 
 /-- If the chain started at `y` returns to `x` almost surely and its cycle sum of `h` is almost
 surely the constant `c`, then after a step `y → z` of positive mass the entrance sum of `h` to `x`
