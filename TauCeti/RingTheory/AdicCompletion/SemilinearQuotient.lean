@@ -42,21 +42,13 @@ theorem smul_top_le_comap_of_map_le :
     f.reduceAtPair h (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f x) :=
   Submodule.mapQ_apply _ _ _ _
 
-/-- Compatible reductions at the `n`-th powers. -/
-@[expose] def reduceAtPower : M ⧸ (I ^ n • ⊤ : Submodule R M) →ₛₗ[σ]
-    N ⧸ (J ^ n • ⊤ : Submodule S N) :=
-  f.reduceAtPair (by rw [Ideal.map_pow]; exact Ideal.pow_right_mono h n)
-
-@[simp] theorem reduceAtPower_mk (x : M) :
-    f.reduceAtPower h n (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f x) :=
-  f.reduceAtPair_mk _ x
-
-theorem transitionMap_reduceAtPower {m : ℕ} (hmn : m ≤ n)
+theorem transitionMap_reduceAtPair {m : ℕ} (hmn : m ≤ n)
+    (hn : (I ^ n).map σ ≤ J ^ n) (hm : (I ^ m).map σ ≤ J ^ m)
     (x : M ⧸ (I ^ n • ⊤ : Submodule R M)) :
-    AdicCompletion.transitionMap J N hmn (f.reduceAtPower h n x) =
-      f.reduceAtPower h m (AdicCompletion.transitionMap I M hmn x) := by
+    AdicCompletion.transitionMap J N hmn (f.reduceAtPair hn x) =
+      f.reduceAtPair hm (AdicCompletion.transitionMap I M hmn x) := by
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  rw [reduceAtPower_mk]
-  exact (f.reduceAtPower_mk h m x).symm
+  rw [reduceAtPair_mk]
+  exact (f.reduceAtPair_mk hm x).symm
 
 end LinearMap
