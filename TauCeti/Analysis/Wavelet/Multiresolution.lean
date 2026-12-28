@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Orthonormal multiresolution analyses and the refinement mask
@@ -38,6 +40,9 @@ this normalization the mask of the Haar scaling function, the indicator of `[0, 
 ## Main results
 
 * `TauCeti.coeFn_waveletAtom`: the atom is almost everywhere `2^{j/2} g(2^j · − k)`.
+* `TauCeti.setLIntegral_eNorm_waveletAtom_sq`: the energy of the atom on the preimage of a set `s`
+  under `x ↦ 2^j x − k` is the energy of `g` on `s`.
+* `TauCeti.waveletAtom_eq_translateLp`: `g_{j,k}` is the translate of `g_{j,0}` by `2^{−j} k`.
 * `TauCeti.orthonormal_waveletAtom` and
   `TauCeti.IsOrthonormalMRA.topologicalClosure_span_waveletAtom`: at every level `j : ℤ` the atoms
   `φ_{j,n}` are orthonormal with closed span `V j`.
@@ -109,6 +114,27 @@ theorem coeFn_waveletAtom (j k : ℤ) (g : L2R) :
     waveletAtom j k g =ᵐ[volume] fun x ↦ (2 : ℝ) ^ ((j : ℝ) / 2) * g (2 ^ j * x - k) :=
   coeFn_waveletAtom_of_ae_eq j k (Filter.EventuallyEq.refl _ _)
 
+/-- The energy of the atom `f_{j,k}` on the preimage of `s` under `x ↦ 2^j x - k` is the energy of
+`f` on `s`. The set `s` need not be measurable. -/
+theorem setLIntegral_eNorm_waveletAtom_sq (j k : ℤ) (f : L2R) (s : Set ℝ) :
+    ∫⁻ x in (fun x ↦ (2 : ℝ) ^ j * x - k) ⁻¹' s, ‖waveletAtom j k f x‖ₑ ^ 2 =
+      ∫⁻ x in s, ‖f x‖ₑ ^ 2 := by
+  have h2 : (0 : ℝ) < 2 ^ j := by positivity
+  have h := setLIntegral_comp_add_smul volume (fun x ↦ ‖f x‖ₑ ^ 2) (-(k : ℝ)) h2.ne' s
+  simp only [smul_eq_mul, neg_add_eq_sub, Module.finrank_self, pow_one] at h
+  have hsq : ‖(2 : ℝ) ^ ((j : ℝ) / 2)‖ₑ ^ 2 = ENNReal.ofReal (2 ^ j) := by
+    rw [Real.eNorm_of_nonneg (by positivity), ← ENNReal.ofReal_pow (by positivity),
+      Real.rpow_div_two_sq two_pos.le, Real.rpow_intCast]
+  calc _ = ∫⁻ x in (fun x ↦ (2 : ℝ) ^ j * x - k) ⁻¹' s,
+        ENNReal.ofReal (2 ^ j) * ‖f (2 ^ j * x - k)‖ₑ ^ 2 := by
+        refine lintegral_congr_ae (ae_restrict_of_ae ?_)
+        filter_upwards [coeFn_waveletAtom j k f] with x hx
+        rw [hx, eNorm_mul, mul_pow, hsq]
+    _ = _ := by
+        rw [lintegral_const_mul' _ _ (by finiteness), h, ← mul_assoc,
+          ← ENNReal.ofReal_mul h2.le, abs_of_pos (by positivity), mul_inv_cancel₀ h2.ne',
+          ENNReal.ofReal_one, one_mul]
+
 /-- The atom of level `0` and shift `0` is the function itself. -/
 @[simp]
 theorem waveletAtom_zero_zero (g : L2R) : waveletAtom 0 0 g = g := by
@@ -130,6 +156,16 @@ theorem waveletAtom_zero_left (k : ℤ) : waveletAtom 0 k = translateLp volume 2
   refine LinearIsometryEquiv.ext fun f ↦ ?_
   rw [waveletAtom_apply]
   simp only [neg_zero, zpow_zero, dilateLp_one]
+
+/-- The atom `g_{j,k}` is the translate of `g_{j,0}` by `2^{-j} k`. -/
+theorem waveletAtom_eq_translateLp (j k : ℤ) (g : L2R) :
+    waveletAtom j k g = translateLp volume 2 (-(k * (2 : ℝ) ^ (-j))) (waveletAtom j 0 g) := by
+  rw [waveletAtom_apply, waveletAtom_apply, translateLp_dilateLp]
+  congr 1
+  have : (2 : ℝ) ^ (-j) ≠ 0 := by positivity
+  rw [Int.cast_zero, neg_zero, translateLp_zero, smul_eq_mul]
+  congr 1
+  field_simp
 
 /-- Translating an atom of level `j ≥ 0` by an integer: `(g_{j,n})_{0,k} = g_{j,n+2^j k}`. -/
 theorem waveletAtom_level_zero_waveletAtom (j : ℕ) (k n : ℤ) (g : L2R) :
