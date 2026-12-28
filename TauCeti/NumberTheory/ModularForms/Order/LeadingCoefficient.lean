@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
 # Order and leading coefficient at `i∞` of functions meromorphic at the cusp
@@ -424,7 +425,7 @@ theorem leadingCoeffAtInfty_add_eq_add (hf : leadingCoeffAtInfty f ≠ 0)
 `q = exp (2 π i τ / h)`. -/
 theorem cexp_neg_two_pi_I_div_mul (h : ℝ) (n : ℤ) (τ : ℍ) :
     cexp (-(2 * π * I * (n / h : ℝ) * τ)) = 𝕢 h τ ^ (-n) := by
-  rw [Periodic.qParam, ← exp_intCast_mul]
+  rw [Periodic.qParam_zpow]
   push_cast
   ring_nf
 

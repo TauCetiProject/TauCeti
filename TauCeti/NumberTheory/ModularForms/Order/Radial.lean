@@ -82,8 +82,8 @@ cusp, then `f ∘ σ` and `f ∘ σ'` have the same order at infinity. -/
 theorem orderAtInfty_comp_smul_eq_of_smul_infty_eq {E : Type*} [Norm E] (f : ℍ → E)
     {σ σ' : SL(2, ℤ)} (h : mapGL ℝ σ • (∞ : OnePoint ℝ) = mapGL ℝ σ' • ∞) :
     orderAtInfty (fun τ ↦ f (σ • τ)) = orderAtInfty fun τ ↦ f (σ' • τ) := by
-  obtain ⟨n, hn⟩ := ModularGroup.exists_forall_smul_eq_mul_T_zpow_smul h
-  simp only [hn, orderAtInfty_comp_smul_mul_T_zpow]
+  obtain ⟨n, rfl | rfl⟩ := ModularGroup.mapGL_smul_infty_eq_mapGL_smul_infty_iff.mp h <;>
+    simp only [ModularGroup.SL_neg_smul, orderAtInfty_comp_smul_mul_T_zpow]
 
 /-! ### Approach to `i∞` along a vertical line -/
 
