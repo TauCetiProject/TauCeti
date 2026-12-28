@@ -85,15 +85,24 @@ theorem ind {motive : AnalyticPoints D K → Prop} (mk : ∀ x a, motive (mk K x
     (s : AnalyticPoints D K) : motive s :=
   BalancedProduct.ind (fun x ↦ Quotient.ind (mk x)) s
 
+/-- For any `G(ℚ)`-set `E`, two classes `[e, a K]` and `[f, b K]` in `G(ℚ)\(E × G(𝔸_f)/K)` agree
+exactly when `f = q e` and `b = q a k` for some `q ∈ G(ℚ)` and `k ∈ K`. -/
+theorem balancedProduct_mk_eq_mk_iff {E : Type*} [MulAction D.RationalPoints E] {e f : E}
+    {a b : D.FiniteAdelicPoints} :
+    BalancedProduct.mk D.RationalPoints e (a : D.FiniteAdelicPoints ⧸ K) =
+        BalancedProduct.mk D.RationalPoints f (b : D.FiniteAdelicPoints ⧸ K) ↔
+      ∃ q : D.RationalPoints, ∃ k ∈ K, f = q • e ∧ b = q • a * k := by
+  rw [eq_comm, BalancedProduct.mk_eq_mk_iff]
+  refine exists_congr fun q ↦ ?_
+  rw [AdelicPoints.rational_smul_mk, QuotientGroup.eq, ← AdelicPoints.rational_smul_def]
+  exact ⟨fun ⟨he, hk⟩ ↦ ⟨_, hk, he.symm, by group⟩,
+    by rintro ⟨k, hk, rfl, rfl⟩; exact ⟨rfl, by simpa using hk⟩⟩
+
 /-- **Equality of classes.** `[x, a]_K = [y, b]_K` exactly when `y = q x` and `b = q a k` for some
 `q ∈ G(ℚ)` and `k ∈ K`. -/
 theorem mk_eq_mk_iff {x y : D.Point} {a b : D.FiniteAdelicPoints} :
     mk K x a = mk K y b ↔ ∃ q : D.RationalPoints, ∃ k ∈ K, y = q • x ∧ b = q • a * k := by
-  rw [eq_comm, mk_def, mk_def, BalancedProduct.mk_eq_mk_iff]
-  refine exists_congr fun q ↦ ?_
-  rw [AdelicPoints.rational_smul_mk, QuotientGroup.eq, ← AdelicPoints.rational_smul_def]
-  exact ⟨fun ⟨hx, hk⟩ ↦ ⟨_, hk, hx.symm, by group⟩,
-    by rintro ⟨k, hk, rfl, rfl⟩; exact ⟨rfl, by simpa using hk⟩⟩
+  rw [mk_def, mk_def, balancedProduct_mk_eq_mk_iff]
 
 /-- The class is unchanged under right translation of the finite adelic point by the level. -/
 theorem mk_mul_of_mem (x : D.Point) (a : D.FiniteAdelicPoints) {k : D.FiniteAdelicPoints}
@@ -183,6 +192,13 @@ def levelMap (h : K' ≤ K) : AnalyticPoints D K' → AnalyticPoints D K :=
   BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) fun q a ↦
     QuotientGroup.induction_on a fun a ↦ by
       simp only [AdelicPoints.rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk]
+
+/-- The change-of-level map is the map of balanced products induced by `G(𝔸_f)/K' → G(𝔸_f)/K`. -/
+theorem levelMap_def (h : K' ≤ K) (s : AnalyticPoints D K') :
+    levelMap h s = BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) (fun q a ↦ by
+      induction a using QuotientGroup.induction_on
+      simp only [AdelicPoints.rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk]) s :=
+  (rfl)
 
 /-- The change-of-level map sends `[x, a]_{K'}` to `[x, a]_K`. -/
 @[simp]

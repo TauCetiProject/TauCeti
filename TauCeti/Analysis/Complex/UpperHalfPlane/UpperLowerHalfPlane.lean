@@ -322,22 +322,19 @@ the same component exactly when their imaginary parts have the same sign. -/
 theorem connectedComponents_mk_eq_mk_iff {z w : UpperLowerHalfPlane} :
     (z : ConnectedComponents UpperLowerHalfPlane) = w ↔
       (0 < (z : ℂ).im ↔ 0 < (w : ℂ).im) := by
-  -- The upper half-plane is clopen, because its complement is the open lower half-plane.
-  have hclopen : IsClopen {z : UpperLowerHalfPlane | 0 < (z : ℂ).im} := by
-    have him : Continuous fun z : UpperLowerHalfPlane ↦ (z : ℂ).im := by fun_prop
-    refine ⟨?_, isOpen_lt continuous_const him⟩
-    convert isClosed_le continuous_const him using 3 with z
-    exact ⟨le_of_lt, fun h ↦ h.lt_of_ne' z.im_ne_zero⟩
-  -- It is connected as the image of `ℍ`.
+  -- The upper half-plane is connected as the image of `ℍ`.
   have hpos {z w : UpperLowerHalfPlane} (hz : 0 < (z : ℂ).im) (hw : 0 < (w : ℂ).im) :
       (z : ConnectedComponents UpperLowerHalfPlane) = w := by
     have h (z : UpperLowerHalfPlane) (hz : 0 < (z : ℂ).im) : ofUpperHalfPlane ⟨z, hz⟩ = z := ext rfl
     rw [← h z hz, ← h w hw, ← continuous_ofUpperHalfPlane.connectedComponentsMap_mk,
       ← continuous_ofUpperHalfPlane.connectedComponentsMap_mk, Subsingleton.elim
         (ConnectedComponents.mk (⟨z, hz⟩ : ℍ)) (ConnectedComponents.mk ⟨w, hw⟩)]
-  refine ⟨fun h ↦ ⟨fun hz ↦ ?_, fun hw ↦ ?_⟩, fun h ↦ ?_⟩
-  · exact hclopen.connectedComponent_subset hz (ConnectedComponents.coe_eq_coe'.1 h.symm)
-  · exact hclopen.connectedComponent_subset hw (ConnectedComponents.coe_eq_coe'.1 h)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- The imaginary part has no zero, so its sign is constant on a component.
+    have him : Continuous fun z : UpperLowerHalfPlane ↦ (z : ℂ).im := by fun_prop
+    rw [← sign_eq_one_iff, ← sign_eq_one_iff,
+      isPreconnected_connectedComponent.sign_eq_of_continuousOn him.continuousOn
+        (fun z _ ↦ z.im_ne_zero) (ConnectedComponents.coe_eq_coe'.1 h) mem_connectedComponent]
   · rcases z.im_ne_zero.lt_or_gt with hz | hz
     · -- A matrix of negative determinant exchanges the two half-planes.
       have hw := (not_lt.1 (mt h.2 hz.not_gt)).lt_of_ne w.im_ne_zero

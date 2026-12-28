@@ -49,6 +49,9 @@ The statements are about topological spaces. No complex structure is involved. T
 * `TauCeti.Shimura.AnalyticPoints.ComponentClasses D K`: the set `G(ℚ)\(π₀(X) × G(𝔸_f)/K)`.
 * `TauCeti.Shimura.AnalyticPoints.componentMap K c a`: the map `Γ\c → Sh_K(G, X)`,
   `[x] ↦ [x, a]_K`.
+* `TauCeti.Shimura.AnalyticPoints.componentHomeomorph`: change of representatives, the
+  homeomorphism `Γ\c ≃ Γ'\(q c)`, `[x] ↦ [q x]`, between the quotients for `(c, a)` and for
+  `(q c, q a k)`.
 * `TauCeti.Shimura.AnalyticPoints.connectedComponentsEquiv`: the bijection
   `π₀(Sh_K(G, X)) ≃ G(ℚ)\(π₀(X) × G(𝔸_f)/K)`.
 * `TauCeti.Shimura.AnalyticPoints.sigmaComponentHomeomorph`: the decomposition of `Sh_K(G, X)` into
@@ -65,7 +68,8 @@ The statements are about topological spaces. No complex structure is involved. T
   `Sh_K(G, X)`, and it is a connected component.
 * `TauCeti.Shimura.AnalyticPoints.connectedComponents_mk_eq_mk_iff`: when `[x, a]_K` and `[y, b]_K`
   lie in the same component.
-* `TauCeti.Shimura.AnalyticPoints.componentMap_smul_smul_mul`: change of representatives.
+* `TauCeti.Shimura.AnalyticPoints.componentMap_componentHomeomorph`: the change of representatives
+  is compatible with the maps to `Sh_K(G, X)`.
 * `TauCeti.Shimura.AnalyticPoints.finite_connectedComponents` and
   `TauCeti.Shimura.AnalyticPoints.finite_componentDoubleCosets`: if `G(ℚ)\G(𝔸_f)/K` is finite, so
   are `π₀(Sh_K(G, X))` and `G(ℚ)₊\G(𝔸_f)/K`.
@@ -102,23 +106,20 @@ theorem componentClasses_mk_eq_mk_iff {c d : ConnectedComponents D.Point}
     {a b : D.FiniteAdelicPoints} :
     (BalancedProduct.mk _ c (a : D.FiniteAdelicPoints ⧸ K) : ComponentClasses D K) =
         BalancedProduct.mk _ d (b : D.FiniteAdelicPoints ⧸ K) ↔
-      ∃ q : D.RationalPoints, ∃ k ∈ K, d = q • c ∧ b = q • a * k := by
-  rw [eq_comm, BalancedProduct.mk_eq_mk_iff]
-  refine exists_congr fun q ↦ ?_
-  rw [AdelicPoints.rational_smul_mk, QuotientGroup.eq, ← AdelicPoints.rational_smul_def]
-  exact ⟨fun ⟨hc, hk⟩ ↦ ⟨_, hk, hc.symm, (mul_inv_cancel_left _ _).symm⟩, by
-    rintro ⟨k, hk, rfl, rfl⟩
-    exact ⟨rfl, by rwa [inv_mul_cancel_left]⟩⟩
+      ∃ q : D.RationalPoints, ∃ k ∈ K, d = q • c ∧ b = q • a * k :=
+  balancedProduct_mk_eq_mk_iff
 
-/-- The class of the connected component of `[x, a]_K` in `G(ℚ)\(π₀(X) × G(𝔸_f)/K)` is that of the
-connected component of `x` and the coset of `a`. -/
+/-- The projection `Sh_K(G, X) → G(ℚ)\(π₀(X) × G(𝔸_f)/K)` sends `[x, a]_K` to the class of the
+connected component of `x` and the coset of `a`. For open `K` this class determines the connected
+component of `[x, a]_K` (`TauCeti.Shimura.AnalyticPoints.connectedComponentsEquiv`). -/
 @[simp]
 theorem componentClass_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
     BalancedProduct.componentClass (mk K x a) =
       .mk _ (x : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints ⧸ K) := by
   rw [mk_def, BalancedProduct.componentClass_mk]
 
-/-- Change of level is compatible with the classes of the connected components. -/
+/-- Change of level is compatible with the projections to the classes `[c, a]` of a component `c` of
+`X` and a coset of `a`. -/
 @[simp]
 theorem componentClass_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
     BalancedProduct.componentClass (levelMap h s) =
@@ -126,9 +127,7 @@ theorem componentClass_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
         induction a using QuotientGroup.induction_on
         simp only [AdelicPoints.rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk])
         (BalancedProduct.componentClass s) := by
-  cases s
-  rw [levelMap_mk, componentClass_mk, componentClass_mk, BalancedProduct.mapRight_mk,
-    Subgroup.quotientMapOfLE_apply_mk]
+  rw [levelMap_def, BalancedProduct.componentClass_mapRight]
 
 /-! ### The quotients of the components by level subgroups -/
 
@@ -172,16 +171,11 @@ private theorem componentMap_eq (c : ConnectedComponents D.Point) (a : D.FiniteA
   rw [componentMap_mk, Function.comp_apply, componentQuotientCongr_mk,
     BalancedProduct.componentMap_mk, mk_def]
 
-/-- **Change of representatives.** For `q ∈ G(ℚ)` and `k ∈ K`, the pieces of `Sh_K(G, X)` attached
-to `(c, a)` and to `(q c, q a k)` correspond by `[x] ↦ [q x]`. -/
-theorem componentMap_smul_smul_mul (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints)
-    (q : D.RationalPoints) {k : D.FiniteAdelicPoints} (hk : k ∈ K)
-    (x : c.toSubMulAction (AdelicPoints.levelArithmetic a K))
-    (y : (q • c).toSubMulAction (AdelicPoints.levelArithmetic (q • a * k) K))
-    (hy : (y : D.Point) = q • (x : D.Point)) :
-    componentMap K (q • c) (q • a * k) (Quotient.mk _ y) =
-      componentMap K c a (Quotient.mk _ x) := by
-  rw [componentMap_mk, componentMap_mk, hy, mk_mul_of_mem _ _ hk, mk_smul_smul]
+/-- The map `Γ\c → Sh_K(G, X)` is injective. -/
+theorem componentMap_injective (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
+    Function.Injective (componentMap K c a) :=
+  componentMap_eq (K := K) c a ▸ (BalancedProduct.componentMap_injective c _).comp
+    (componentQuotientCongr _ c).injective
 
 /-- The image of `Γ\c` in `Sh_K(G, X)` is the fibre over the class `[c, a]`. -/
 theorem range_componentMap (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
@@ -197,6 +191,61 @@ theorem isOpenEmbedding_componentMap (hK : IsOpen (K : Set D.FiniteAdelicPoints)
   have := QuotientGroup.discreteTopology hK
   componentMap_eq (K := K) c a ▸ (BalancedProduct.isOpenEmbedding_componentMap c _).comp
     (componentQuotientCongr _ c).isOpenEmbedding
+
+/-! ### Change of representatives -/
+
+section ChangeOfRepresentatives
+
+variable {c d : ConnectedComponents D.Point} {a b k : D.FiniteAdelicPoints} {q : D.RationalPoints}
+
+/-- The coset of `q a k` is the translate by `q` of the coset of `a`. -/
+private theorem coe_eq_smul_coe (hk : k ∈ K) (hb : b = q • a * k) :
+    (b : D.FiniteAdelicPoints ⧸ K) = q • (a : D.FiniteAdelicPoints ⧸ K) := by
+  rw [hb, QuotientGroup.mk_mul_of_mem _ hk, AdelicPoints.rational_smul_mk,
+    AdelicPoints.rational_smul_def]
+
+/-- **Change of representatives.** If `d = q c` and `b = q a k` with `q ∈ G(ℚ)` and `k ∈ K`,
+translation by `q` is a homeomorphism `Γ\c ≃ Γ'\d`, `[x] ↦ [q x]`, where `Γ` and `Γ'` are the
+stabilizers of `c` and `d` in `G(ℚ) ∩ a K a⁻¹` and `G(ℚ) ∩ b K b⁻¹`. -/
+def componentHomeomorph (q : D.RationalPoints) (hk : k ∈ K) (hd : d = q • c) (hb : b = q • a * k) :
+    orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic a K) c)
+        (c.toSubMulAction (AdelicPoints.levelArithmetic a K)) ≃ₜ
+      orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic b K) d)
+        (d.toSubMulAction (AdelicPoints.levelArithmetic b K)) :=
+  (componentQuotientCongr (AdelicPoints.stabilizer_mk a K).symm c).trans <|
+    (BalancedProduct.componentHomeomorph q hd (coe_eq_smul_coe hk hb)).trans <|
+      componentQuotientCongr (AdelicPoints.stabilizer_mk b K) d
+
+/-- The change of representatives sends the orbit of `x` to that of `q x`. -/
+@[simp]
+theorem componentHomeomorph_mk (hk : k ∈ K) (hd : d = q • c) (hb : b = q • a * k)
+    (x : c.toSubMulAction (AdelicPoints.levelArithmetic a K)) :
+    componentHomeomorph q hk hd hb (Quotient.mk _ x) =
+      Quotient.mk _
+        ⟨q • (x : D.Point), ConnectedComponents.smul_mem_toSubMulAction hd x.property⟩ := by
+  rw [componentHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    componentQuotientCongr_mk, BalancedProduct.componentHomeomorph_mk, componentQuotientCongr_mk]
+
+/-- The change of representatives is compatible with the maps to `Sh_K(G, X)`. -/
+@[simp]
+theorem componentMap_componentHomeomorph (hk : k ∈ K) (hd : d = q • c) (hb : b = q • a * k)
+    (y : orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic a K) c)
+      (c.toSubMulAction (AdelicPoints.levelArithmetic a K))) :
+    componentMap K d b (componentHomeomorph q hk hd hb y) = componentMap K c a y := by
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
+  rw [componentHomeomorph_mk, componentMap_mk, componentMap_mk, hb, mk_mul_of_mem _ _ hk,
+    mk_smul_smul]
+
+/-- The inverse change of representatives sends the orbit of `y` to that of `q⁻¹ y`. -/
+@[simp]
+theorem componentHomeomorph_symm_mk (hk : k ∈ K) (hd : d = q • c) (hb : b = q • a * k)
+    (y : d.toSubMulAction (AdelicPoints.levelArithmetic b K)) :
+    (componentHomeomorph q hk hd hb).symm (Quotient.mk _ y) =
+      Quotient.mk _ ⟨q⁻¹ • (y : D.Point),
+        ConnectedComponents.smul_mem_toSubMulAction (eq_inv_smul_iff.2 hd.symm) y.property⟩ := by
+  simp only [Homeomorph.symm_apply_eq, componentHomeomorph_mk, smul_inv_smul]
+
+end ChangeOfRepresentatives
 
 /-! ### The connected components -/
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.ShimuraData.GL2
+public import TauCeti.Geometry.Shimura.ShimuraData.GL2.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.PointTopology
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Topology.Algebra.PointTopology.Group

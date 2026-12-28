@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Minimal
+public import TauCeti.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.Order.Zorn
 import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
-import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Compactness.Compact
@@ -42,8 +42,9 @@ open: transitivity on the components at infinite level is read off at a single f
 
 If the components of `X` are open, no compactness is needed. The components of `X / G` are then the
 orbit spaces `c / G_c` of the components `c` of `X` by their stabilizers `G_c`, embedded in `X / G`
-as open subspaces. If `X` is a homogeneous space of a topological group `G` with open components,
-the components of `X` are the orbits of the identity component of `G`.
+as open subspaces. As sets they are the images of the components of `X` as soon as the space of
+component orbits is totally disconnected. If `X` is a homogeneous space of a topological group `G`
+with open components, the components of `X` are the orbits of the identity component of `G`.
 
 ## Main results
 
@@ -71,16 +72,19 @@ the components of `X` are the orbits of the identity component of `G`.
   permutes the components transitively exactly when the orbit space is preconnected.
 * `ConnectedComponents.isPretransitive_iff_preconnectedSpace_orbitRelQuotient_of_discreteTopology`:
   the same for a group with a compact subgroup `K` for which the components of `X / K` are open.
-* `ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff_of_discreteTopology`: if the components of
-  `X` are open, the components of the orbit space are the orbits of components, for every group.
+* `ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff_of_totallyDisconnectedSpace`: if the
+  space of component orbits is totally disconnected, for instance if the components of `X` are open,
+  the components of the orbit space are the orbits of components, for every group.
 * `ConnectedComponents.toSubMulAction`: a component `c` with the action of its stabilizer `G_c`.
-* `ConnectedComponents.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction` and
-  `ConnectedComponents.range_orbitRelQuotientMap_toSubMulAction`: if the components of `X` are open,
-  `c / G_c → X / G` is an open embedding onto a component of `X / G`.
-* `ConnectedComponents.connectedComponentOfOne_le_stabilizer`: the identity component of a
-  topological group stabilizes every component.
-* `ConnectedComponents.isOpen_stabilizer`: if the components of the group are open, so are the
-  stabilizers of the components of the space.
+* `ConnectedComponents.orbitRelQuotientMap_toSubMulAction_injective`: the map `c / G_c → X / G` is
+  injective. By `ConnectedComponents.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction` it is an
+  open embedding if the components of `X` are open.
+* `ConnectedComponents.range_orbitRelQuotientMap_toSubMulAction`: if the space of component orbits
+  is totally disconnected, the image of `c / G_c → X / G` is a component of `X / G`.
+* `ConnectedComponents.connectedComponentOfOne_le_stabilizer`: for a jointly continuous action of a
+  topological group, the identity component of the group stabilizes every component.
+* `ConnectedComponents.isOpen_stabilizer`: for a jointly continuous action of a group with open
+  components, the stabilizers of the components of the space are open.
 * `IsOpenQuotientMap.connectedComponent_eq_orbit`: the components of a homogeneous space are the
   orbits of the identity component, if that is open.
 
@@ -590,8 +594,7 @@ def toSubMulAction (c : ConnectedComponents X) : SubMulAction (stabilizer G c) X
   carrier := mk ⁻¹' {c}
   smul_mem' g x hx := by
     rw [mem_preimage, mem_singleton_iff] at hx ⊢
-    rw [Subgroup.smul_def, ← smul_mk, hx]
-    exact g.property
+    rw [Subgroup.smul_def, ← smul_mk, hx, mem_stabilizer_iff.1 g.property]
 
 /-- The points of the component `c` are the points whose component is `c`. -/
 @[simp]
@@ -617,45 +620,65 @@ instance connectedSpace_toSubMulAction (c : ConnectedComponents X) :
   exact isConnected_iff_connectedSpace.1 (coe_toSubMulAction_mk (G := G) x ▸
     isConnected_connectedComponent)
 
-variable [DiscreteTopology (ConnectedComponents X)]
+/-- An element `g` of `G` carries the points of the component `c` to points of the component `g c`,
+whatever subgroups act on the two. -/
+theorem smul_mem_toSubMulAction {H H' : Subgroup G} {c d : ConnectedComponents X} {g : G} {x : X}
+    (hd : d = g • c) (hx : x ∈ c.toSubMulAction H) : g • x ∈ d.toSubMulAction H' := by
+  rw [mem_toSubMulAction] at hx ⊢
+  rw [← smul_mk, hx, hd]
+
+/-- An element of `G` carrying a point of the component `c` into `c` stabilizes `c`. -/
+theorem mem_stabilizer_of_smul_mem_toSubMulAction {c : ConnectedComponents X} {g : G} {x : X}
+    (hx : x ∈ c.toSubMulAction G) (hgx : g • x ∈ c.toSubMulAction G) : g ∈ stabilizer G c := by
+  rw [mem_toSubMulAction] at hx hgx
+  rw [mem_stabilizer_iff, ← hx, smul_mk, hgx, hx]
+
+/-- The map from the orbit space of a component `c` by its stabilizer to the orbit space of `X` is
+injective. -/
+theorem orbitRelQuotientMap_toSubMulAction_injective (c : ConnectedComponents X) :
+    Function.Injective (c.toSubMulAction G).orbitRelQuotientMap :=
+  (c.toSubMulAction G).orbitRelQuotientMap_injective fun _ _ ↦
+    mem_stabilizer_of_smul_mem_toSubMulAction
+
+/-- If the components of `X` are open, the orbit space of a component `c` by its stabilizer is an
+open subspace of the orbit space of `X`. -/
+theorem isOpenEmbedding_orbitRelQuotientMap_toSubMulAction
+    [DiscreteTopology (ConnectedComponents X)] (c : ConnectedComponents X) :
+    IsOpenEmbedding (c.toSubMulAction G).orbitRelQuotientMap :=
+  (c.toSubMulAction G).isOpenEmbedding_orbitRelQuotientMap
+    (coe_toSubMulAction (G := G) c ▸ (isOpen_discrete {c}).preimage continuous_coe) fun _ _ ↦
+      mem_stabilizer_of_smul_mem_toSubMulAction
+
+variable [TotallyDisconnectedSpace (orbitRel.Quotient G (ConnectedComponents X))]
 
 /-- **The components of the orbit space are the orbits of components**, for every group acting by
-continuous maps on a space with open components. Compactness replaces openness in
-`ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff`. -/
-theorem mk_quotientMk_eq_mk_quotientMk_iff_of_discreteTopology {x y : X} :
+continuous maps such that the space of component orbits is totally disconnected, for instance on a
+space with open components. In `ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff` the group is
+compact instead. -/
+theorem mk_quotientMk_eq_mk_quotientMk_iff_of_totallyDisconnectedSpace {x y : X} :
     (mk (Quotient.mk (orbitRel G X) x) : ConnectedComponents (orbitRel.Quotient G X)) =
       mk (Quotient.mk (orbitRel G X) y) ↔ ∃ g : G, g • mk x = mk y := by
   refine ⟨fun h ↦ ?_, fun ⟨_, hg⟩ ↦ mk_quotientMk_eq_of_smul_mk_eq hg⟩
-  have : DiscreteTopology (orbitRel.Quotient G (ConnectedComponents X)) :=
-    isQuotientMap_quotient_mk'.discreteTopology
   rw [← orbitRelQuotientMap_mk, ← orbitRelQuotientMap_mk] at h
   exact TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1
     (orbitRelQuotientMap_bijective.1 h)
 
-/-- If the components of `X` are open, the orbit space of a component `c` by its stabilizer is an
-open subspace of the orbit space of `X`. -/
-theorem isOpenEmbedding_orbitRelQuotientMap_toSubMulAction (c : ConnectedComponents X) :
-    IsOpenEmbedding (c.toSubMulAction G).orbitRelQuotientMap :=
-  (c.toSubMulAction G).isOpenEmbedding_orbitRelQuotientMap
-    ((isOpen_discrete {c}).preimage continuous_coe) fun g y hy hgy ↦ by
-      rw [mem_toSubMulAction] at hy hgy
-      rw [mem_stabilizer_iff, ← hy, smul_mk, hgy, hy]
-
-/-- If the components of `X` are open, the orbit space of the component of `x` by its stabilizer
-is the connected component of the orbit of `x`. -/
+/-- If the space of component orbits is totally disconnected, the image in the orbit space of the
+component of `x` is the connected component of the orbit of `x`. -/
 theorem range_orbitRelQuotientMap_toSubMulAction (x : X) :
     range ((mk x).toSubMulAction G).orbitRelQuotientMap =
       connectedComponent (Quotient.mk (orbitRel G X) x) := by
   ext z
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective z
-  rw [← coe_eq_coe', mk_quotientMk_eq_mk_quotientMk_iff_of_discreteTopology,
+  rw [← coe_eq_coe', mk_quotientMk_eq_mk_quotientMk_iff_of_totallyDisconnectedSpace,
     SubMulAction.range_orbitRelQuotientMap, mem_image]
   constructor
   · rintro ⟨w, hw, hwy⟩
     obtain ⟨g, rfl⟩ := TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hwy
-    exact ⟨g⁻¹, by rwa [smul_mk, inv_smul_smul]⟩
+    exact ⟨g⁻¹, by rw [smul_mk, inv_smul_smul, mem_toSubMulAction.1 (SetLike.mem_coe.1 hw)]⟩
   · rintro ⟨g, hg⟩
-    exact ⟨g • y, hg, orbitRel.Quotient.quotient_smul_eq⟩
+    refine ⟨g • y, ?_, orbitRel.Quotient.quotient_smul_eq⟩
+    rw [SetLike.mem_coe, mem_toSubMulAction, ← smul_mk g y, hg]
 
 end Slice
 
@@ -669,6 +692,7 @@ every connected component of the space. -/
 theorem connectedComponentOfOne_le_stabilizer [IsTopologicalGroup G] (c : ConnectedComponents X) :
     Subgroup.connectedComponentOfOne G ≤ stabilizer G c := fun g hg ↦ by
   obtain ⟨x, rfl⟩ := surjective_coe c
+  rw [Subgroup.mem_connectedComponentOfOne_iff] at hg
   rw [mem_stabilizer_iff, smul_mk, coe_eq_coe']
   simpa using (continuous_id.smul continuous_const : Continuous fun g : G ↦ g • x)
     |>.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
@@ -697,8 +721,9 @@ theorem IsOpenQuotientMap.connectedComponent_eq_orbit {G X : Type*} [Group G] [T
     [IsTopologicalGroup G] [DiscreteTopology (ConnectedComponents G)] [TopologicalSpace X]
     [MulAction G X] {x : X} (hx : IsOpenQuotientMap fun g : G ↦ g • x) :
     connectedComponent x = orbit (Subgroup.connectedComponentOfOne G) x := by
-  have hopen := hx.isOpen_orbit (H := Subgroup.connectedComponentOfOne G)
-    (ConnectedComponents.discreteTopology_iff.1 inferInstance 1)
+  have hopen := hx.isOpenMap.isOpen_orbit hx.surjective (H := Subgroup.connectedComponentOfOne G) <|
+    Subgroup.coe_connectedComponentOfOne (G := G) ▸
+      ConnectedComponents.discreteTopology_iff.1 inferInstance 1
   exact (IsPreconnected.eq_connectedComponent_of_isClopen
     (isPreconnected_range (hx.continuous.comp continuous_subtypeVal :
       Continuous fun g : Subgroup.connectedComponentOfOne G ↦ (g : G) • x))
