@@ -40,15 +40,13 @@ theorem memLp_iteratedFDeriv_of_memLp_coord [Finite ι] (b : Basis ι 𝕜 G) {f
     MemLp (iteratedFDeriv ℝ i f) p μ := by
   have := Fintype.ofFinite ι
   let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
-  have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
-  have : FiniteDimensional 𝕜 G := .of_basis b
   have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
-  set L : ι → G →L[ℝ] 𝕜 := fun l ↦
-    (LinearMap.toContinuousLinearMap (b.coord l)).restrictScalars ℝ
+  choose L hL using b.exists_continuousLinearMap_eq_coord
   set A : ι → 𝕜 →L[ℝ] G := fun l ↦
     (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).restrictScalars ℝ
   set c : ι → E → 𝕜 := fun l y ↦ b.coord l (f y)
-  have hc (l : ι) : ContDiff ℝ i (c l) := (L l).contDiff.comp hf
+  have hc (l : ι) : ContDiff ℝ i (c l) := by
+    simpa only [c, Function.comp_def, hL] using (L l).contDiff.comp hf
   have hf' : f = fun y ↦ ∑ l, (A l ∘ c l) y :=
     funext fun y ↦ by simp [A, c, b.sum_repr (f y)]
   -- The `i`-th derivative of `f` is the sum of those of the terms `A l ∘ c l`.
@@ -65,10 +63,7 @@ theorem lpNorm_iteratedFDeriv_le_sum [Fintype ι] (b : Basis ι 𝕜 G) {f : E �
     (hf : ContDiff ℝ i f) (hp : 1 ≤ p) :
     lpNorm (iteratedFDeriv ℝ i f) p μ ≤
       ∑ l, ‖b l‖ * lpNorm (iteratedFDeriv ℝ i fun y ↦ b.coord l (f y)) p μ := by
-  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
-  have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
-  have : FiniteDimensional 𝕜 G := .of_basis b
-  have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
+  choose L hL using b.exists_continuousLinearMap_eq_coord
   set D : ι → E → ContinuousMultilinearMap ℝ (fun _ : Fin i ↦ E) 𝕜 :=
     fun l ↦ iteratedFDeriv ℝ i fun y ↦ b.coord l (f y)
   by_cases hmemf : MemLp (iteratedFDeriv ℝ i f) p μ
@@ -76,9 +71,9 @@ theorem lpNorm_iteratedFDeriv_le_sum [Fintype ι] (b : Basis ι 𝕜 G) {f : E �
   · rw [lpNorm_of_not_memLp hmemf]
     exact Finset.sum_nonneg fun l _ ↦ mul_nonneg (norm_nonneg _) lpNorm_nonneg
   -- The coordinates are continuous, so their derivatives are in `Lᵖ` as well.
-  have hmem (l : ι) : MemLp (D l) p μ :=
-    ((LinearMap.toContinuousLinearMap (b.coord l)).restrictScalars ℝ).memLp_iteratedFDeriv_comp_left
-      hf le_rfl hmemf
+  have hmem (l : ι) : MemLp (D l) p μ := by
+    simpa only [D, Function.comp_def, hL] using
+      (L l).memLp_iteratedFDeriv_comp_left hf le_rfl hmemf
   set h : ι → E → ℝ := fun l ↦ ‖b l‖ • fun x ↦ ‖D l x‖
   have hterm (l : ι) : MemLp (h l) p μ := (hmem l).norm.const_smul _
   refine (lpNorm_mono_real (memLp_finsetSum' Finset.univ fun l _ ↦ hterm l)

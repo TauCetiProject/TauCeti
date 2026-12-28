@@ -32,25 +32,31 @@ namespace Module.Basis
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] {E : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  [NormedSpace ℝ G] {ι : Type*} [Fintype ι]
+  [NormedSpace ℝ G] {ι : Type*}
+
+/-- Each coordinate functional of a finite basis is a continuous `ℝ`-linear map. -/
+theorem exists_continuousLinearMap_eq_coord [Finite ι] (b : Basis ι 𝕜 G) (l : ι) :
+    ∃ L : G →L[ℝ] 𝕜, ∀ z, L z = b.coord l z := by
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
+  have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
+  have : FiniteDimensional 𝕜 G := .of_basis b
+  have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
+  exact ⟨(LinearMap.toContinuousLinearMap (b.coord l)).restrictScalars ℝ, fun _ ↦ rfl⟩
 
 /-- The `i`-th derivative at `x` of a map into a normed space that is `C^i` at `x` is bounded by
 the `i`-th derivatives at `x` of its coordinates in a finite basis `b`, weighted by the norms of the
 basis vectors. -/
-theorem norm_iteratedFDeriv_le_sum (b : Basis ι 𝕜 G) {f : E → G} {i : ℕ} {x : E}
+theorem norm_iteratedFDeriv_le_sum [Fintype ι] (b : Basis ι 𝕜 G) {f : E → G} {i : ℕ} {x : E}
     (hf : ContDiffAt ℝ i f x) :
     ‖iteratedFDeriv ℝ i f x‖ ≤ ∑ l, ‖b l‖ * ‖iteratedFDeriv ℝ i (fun y ↦ b.coord l (f y)) x‖ := by
   let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
-  have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
-  have : FiniteDimensional 𝕜 G := .of_basis b
   -- The coordinates and the maps `z ↦ z • b l`, as continuous `ℝ`-linear maps.
   have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
-  set L : ι → G →L[ℝ] 𝕜 := fun l ↦
-    (LinearMap.toContinuousLinearMap (b.coord l)).restrictScalars ℝ
+  choose L hL using b.exists_continuousLinearMap_eq_coord
   set A : ι → 𝕜 →L[ℝ] G := fun l ↦
     (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).restrictScalars ℝ
-  have hΛ (l : ι) : ContDiffAt ℝ i (fun y ↦ b.coord l (f y)) x :=
-    (L l).contDiff.contDiffAt.comp x hf
+  have hΛ (l : ι) : ContDiffAt ℝ i (fun y ↦ b.coord l (f y)) x := by
+    simpa only [Function.comp_def, hL] using (L l).contDiff.contDiffAt.comp x hf
   have hf' : f = fun y ↦ ∑ l, A l (b.coord l (f y)) :=
     funext fun y ↦ by simp [A, b.sum_repr (f y)]
   nth_rewrite 1 [hf']
