@@ -27,6 +27,8 @@ the `ϖ`-adic topology, and that `W_O(A)` is `(π, [ϖ])`-adically complete when
 
 * `TauCeti.RamifiedWittVector.mem_span_algebraMap_self_pow_teichmuller_pow_iff`: membership in
   `(π ^ n, [ϖ] ^ m)`.
+* `TauCeti.RamifiedWittVector.mem_span_algebraMap_self_teichmuller_pow_of_forall_dvd`: a criterion
+  for membership in `(π, [ϖ]) ^ n`.
 * `TauCeti.RamifiedWittVector.isHausdorff_span_algebraMap_self_teichmuller`: `W_O(A)` is
   `(π, [ϖ])`-adically Hausdorff.
 * `TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self_teichmuller`: `W_O(A)` is
@@ -108,6 +110,34 @@ theorem mem_span_algebraMap_self_pow_teichmuller_pow_iff (hπ : algebraMap O A �
   · exact (hz i ‹_›).symm
   · rw [coeff_mk]
     exact (ha _).trans (by rw [Nat.sub_add_cancel (by omega : n ≤ i)])
+
+/-- **A criterion for membership in `(π, [ϖ]) ^ n`.** If `π = 0` in `A` and the `q`-power map of `A`
+is surjective, a ramified Witt vector `x` lies in `(π, [ϖ]) ^ n` as soon as `ϖ ^ ((n - i) * q ^ i)`
+divides its `i`-th coordinate for all `i < n`: then `V ^ i [x_i]` is a multiple of
+`π ^ i [ϖ] ^ (n - i)`. -/
+theorem mem_span_algebraMap_self_teichmuller_pow_of_forall_dvd (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {ϖ : A} {x : W A} {n : ℕ}
+    (hx : ∀ i < n, ϖ ^ ((n - i) * q ^ i) ∣ x.coeff i) :
+    x ∈ span {algebraMap O (W A) π, teichmuller ϖ} ^ n := by
+  set I := span {algebraMap O (W A) π, teichmuller ϖ}
+  have hroot (i : ℕ) : Function.Surjective fun a : A ↦ a ^ q ^ i := by
+    simpa only [pow_iterate] using hA.iterate i
+  have hπI (i : ℕ) : algebraMap O (W A) π ^ i ∈ I ^ i :=
+    pow_mem_pow (subset_span (by simp)) i
+  rw [← sum_verschiebung_pow_teichmuller_add x n]
+  refine add_mem (sum_mem fun i hi ↦ ?_) ?_
+  · have hi := Finset.mem_range.1 hi
+    obtain ⟨b, hb⟩ := hx i hi
+    obtain ⟨a, rfl⟩ := hroot i b
+    have h : (verschiebung ^ i) (teichmuller (x.coeff i)) =
+        algebraMap O (W A) π ^ i * teichmuller ϖ ^ (n - i) * teichmuller a := by
+      rw [hb, pow_mul, map_mul, ← teichmuller_mul_verschiebung_pow, ← frobenius_pow_teichmuller,
+        verschiebung_pow_frobenius_pow hπ, map_pow]
+      ring
+    rw [h, ← Nat.add_sub_cancel' hi.le, pow_add, Nat.add_sub_cancel_left]
+    exact mul_mem_right _ _ (mul_mem_mul (hπI i) (pow_mem_pow (subset_span (by simp)) _))
+  · refine mem_of_dvd _ ((pow_dvd_iff_truncate_eq_zero hπ hA n _).2 ?_) (hπI n)
+    exact truncate_verschiebung_pow n _
 
 /-- The first `m` coordinates of an element of `(π, [ϖ]) ^ (m + n)` are divisible by `ϖ ^ n`. -/
 private theorem pow_dvd_coeff_of_mem_pow (hπ : algebraMap O A π = 0)

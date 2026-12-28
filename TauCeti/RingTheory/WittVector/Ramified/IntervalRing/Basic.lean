@@ -252,6 +252,15 @@ theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
   RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
     (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
 
+/-- Every element of the dense subring of `B_[r,s]` is a bounded vector after multiplication by a
+power of `π`. -/
+theorem exists_algebraMap_self_pow_mul_coe_eq (x : IntervalLocalization hpow hπ hc hr hs) :
+    ∃ (n : ℕ) (y : Wᵇ), algebraMap O B π ^ n * x = algebraMap Wᵇ B y := by
+  obtain ⟨n, y, hy⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) x
+  refine ⟨n, y, ?_⟩
+  rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
+    Completion.algebraMap_def, ← Completion.coe_mul, map_pow, mul_comm, hy]
+
 /-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
 vectors. -/
 theorem intervalRing_ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]

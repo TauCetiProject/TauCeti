@@ -189,6 +189,13 @@ theorem map_verschiebung (f : A →ₐ[O] B) (u : W A) :
     map f (verschiebung u) = verschiebung (map f u) :=
   map_shift f u
 
+/-- The powers of the Verschiebung are natural in the coefficient algebra. -/
+theorem map_verschiebung_pow (f : A →ₐ[O] B) (n : ℕ) (u : W A) :
+    map f ((verschiebung ^ n) u) = (verschiebung ^ n) (map f u) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ', ih]
+
 theorem ghostComponent_zero_verschiebung (u : W A) : ghostComponent 0 (verschiebung u) = 0 := by
   simp
 

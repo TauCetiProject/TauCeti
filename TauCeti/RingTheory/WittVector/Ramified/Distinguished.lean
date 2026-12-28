@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Uniformizer
 
+import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.RingTheory.Regular.Pair
 
 /-!
 # Distinguished elements of ramified Witt vectors
@@ -57,6 +60,15 @@ the `p`-typical file, and the proofs of the Teichmüller form and of the product
   criterion.
 * `TauCeti.RamifiedWittVector.IsDistinguished.mem_nonZeroDivisors`: distinguished elements are
   nonzerodivisors if `A` is reduced and `π` vanishes in it.
+* `TauCeti.RamifiedWittVector.isWeaklyRegular_algebraMap_self`: the pair `(π, ξ)` is weakly regular
+  if `A` is perfect and `ξ_0` is a nonzerodivisor of `A`.
+* `TauCeti.RamifiedWittVector.isAdicComplete_quotient_span_singleton`,
+  `TauCeti.RamifiedWittVector.mk_algebraMap_self_mem_nonZeroDivisors`: if `A` is perfect and `ξ_0`
+  is a nonzerodivisor of `A`, then `W_π(A) ⧸ (ξ)` is `π`-adically complete without `π`-torsion.
+* `TauCeti.RamifiedWittVector.IsDistinguished.associated_mk_teichmuller`: `[ξ_0]` and `π` are
+  associated in `W_π(A) ⧸ (ξ)`.
+* `TauCeti.RamifiedWittVector.map_span_algebraMap_self_teichmuller_coeff_zero`: the images of
+  `(π, [ξ_0])` and `(π)` in `W_π(A) ⧸ (ξ)` agree.
 
 ## References
 
@@ -245,6 +257,65 @@ theorem IsDistinguished.dvd_algebraMap_mul_teichmuller {ξ : W A} (h : ξ.IsDist
     rw [← map_mul, ha, teichmuller_zero]
   refine (Units.dvd_mul_left (u := u)).1 ⟨teichmuller a, ?_⟩
   linear_combination -(teichmuller a : W A) * hu - h₀
+
+/-! ### The quotient by a distinguished element -/
+
+/-- **The pair `(π, ξ)` is weakly regular** if `A` is perfect and `ξ_0` is a nonzerodivisor of `A`,
+because `W_π(A) ⧸ (π)` is `A` and the image of `ξ` in it is `ξ_0`. -/
+theorem isWeaklyRegular_algebraMap_self {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
+    RingTheory.Sequence.IsWeaklyRegular (W A) [algebraMap O (W A) π, ξ] := by
+  have hρ := isStrictLift_ghostComponent_zero (π := π) hπ
+  rw [RingTheory.Sequence.isWeaklyRegular_cons_iff,
+    RingTheory.Sequence.isWeaklyRegular_singleton_iff, isSMulRegular_quotSMulTop_iff]
+  refine ⟨(isRegular_iff_mem_nonZeroDivisors.2 hρ.mem_nonZeroDivisors).left.isSMulRegular,
+    fun x y h ↦ ?_⟩
+  simp only [smul_eq_mul] at h
+  have h₀ : ξ.coeff 0 * x.coeff 0 = 0 := by
+    rw [← mul_coeff_zero, ← h, mul_coeff_zero, ← ghostComponent_zero, AlgHom.commutes, hπ, zero_mul]
+  obtain ⟨z, rfl⟩ := hρ.apply_eq_zero_iff.1 <|
+    (ghostComponent_zero x).trans (mem_nonZeroDivisors_iff_left.1 hξ₀ _ h₀)
+  exact Submodule.smul_mem_pointwise_smul z _ ⊤ trivial
+
+/-- If `A` is perfect and `ξ_0` is a nonzerodivisor of `A`, then `W_π(A) ⧸ (ξ)` is `π`-adically
+complete. -/
+theorem isAdicComplete_quotient_span_singleton {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
+    IsAdicComplete (Ideal.span {Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π)})
+      (W A ⧸ Ideal.span {ξ}) := by
+  have := (isStrictLift_ghostComponent_zero (π := π) hπ).isAdicComplete
+  have h := (isWeaklyRegular_algebraMap_self hπ hξ₀).isAdicComplete_quotient_span_pow 1
+  rwa [pow_one] at h
+
+/-- If `A` is perfect and `ξ_0` is a nonzerodivisor of `A`, then `π` is a nonzerodivisor of
+`W_π(A) ⧸ (ξ)`. -/
+theorem mk_algebraMap_self_mem_nonZeroDivisors {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
+    Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π) ∈
+      nonZeroDivisors (W A ⧸ Ideal.span {ξ}) := by
+  have h := (isWeaklyRegular_algebraMap_self hπ hξ₀).isSMulRegular_mk_quotient_span_pow 1
+  rw [pow_one] at h
+  exact mem_nonZeroDivisors_iff_left.2 fun x hx ↦ h.right_eq_zero_of_smul hx
+
+/-- **`[ξ_0]` and `π` are associated modulo a distinguished element `ξ`** over a perfect algebra,
+because `ξ = [ξ_0] + π u` for a unit `u`. -/
+theorem IsDistinguished.associated_mk_teichmuller {ξ : W A} (h : ξ.IsDistinguished) :
+    Associated (Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π))
+      (Ideal.Quotient.mk (Ideal.span {ξ}) (teichmuller (ξ.coeff 0))) := by
+  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit hπ).1 h
+  refine ⟨(-u).map (Ideal.Quotient.mk (Ideal.span {ξ})).toMonoidHom, ?_⟩
+  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← map_mul,
+    Ideal.Quotient.mk_eq_mk_iff_sub_mem, Units.val_neg]
+  exact Ideal.mem_span_singleton'.2 ⟨-1, by linear_combination -hu⟩
+
+/-- **The images of `(π, [ξ_0])` and of `(π)` in `W_π(A) ⧸ (ξ)` agree** for every Witt vector `ξ`
+over a perfect algebra, because `ξ ≡ [ξ_0]` modulo `π`. -/
+theorem map_span_algebraMap_self_teichmuller_coeff_zero (ξ : W A) :
+    (Ideal.span {algebraMap O (W A) π, teichmuller (ξ.coeff 0)}).map
+        (Ideal.Quotient.mk (Ideal.span {ξ})) =
+      Ideal.span {Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π)} := by
+  rw [Ideal.map_span, Set.image_pair, Ideal.span_pair_eq_span_left_iff_dvd]
+  obtain ⟨u, hu⟩ := ((isStrictLift_ghostComponent_zero (π := π) hπ).apply_eq_zero_iff
+    (s := teichmuller (ξ.coeff 0) - ξ)).1 (by simp)
+  refine ⟨Ideal.Quotient.mk _ u, ?_⟩
+  rw [← map_mul, ← hu, map_sub, Ideal.Quotient.mk_singleton_self, sub_zero]
 
 end Residual
 

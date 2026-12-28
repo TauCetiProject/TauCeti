@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Order.Ring.IsPowMul
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Interval
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
+import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Smoothing
+
 /-!
 # Multiplicativity and power-multiplicativity of Gauss norms on ramified Witt vectors
 
@@ -35,6 +37,8 @@ the claim to `u`. In general the supremum need not be attained, but it is after 
   vectors `x`, `y` of finite Gauss norm.
 * `TauCeti.RamifiedWittVector.gaussMulRingSeminorm`: for multiplicative `f`, the Gauss norm as a
   multiplicative ring seminorm.
+* `TauCeti.RamifiedWittVector.gaussTerm_mul_gaussNorm_le`: if `f` is only power-multiplicative, but
+  multiplicative at the coordinate `xₘ`, then `cᵐ f(xₘ) ^ (ρ / qᵐ) |y|_ρ ≤ |x y|_ρ`.
 
 ## References
 
@@ -386,5 +390,62 @@ theorem isNonarchimedean_gaussMulRingSeminorm (hπ : algebraMap O A π = 0) (hc 
   exact isNonarchimedean_gaussSeminorm (f := f) _ _ hπ hc hc1 hρ
 
 end Mul
+
+/-! ### A lower bound for products -/
+
+/-- **A lower bound for the Gauss norm of a product.** Let `f` be power-multiplicative, and suppose
+that it is multiplicative at the coordinate `xₘ`, that is, `f(xₘ a) = f(xₘ) f(a)` for all `a`. Then
+the `m`-th term of the Gauss norm of `x`, times the Gauss norm of `y`, is at most `|x y|_ρ`.
+
+For each `n` there is a multiplicative seminorm `g ≤ f` with `g(xₘ yₙ) = f(xₘ yₙ)`. The `m`-th term
+of `x` and the `n`-th term of `y` are the same for `g` and for `f`, and the Gauss norm for `g` is
+multiplicative. -/
+theorem gaussTerm_mul_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 ≤ c)
+    (hc1 : c ≤ 1) (hρ : 0 ≤ ρ) (hx : HasGaussNorm f c ρ x) (y : W A)
+    {m : ℕ} (hm : ∀ a, f (x.coeff m * a) = f (x.coeff m) * f a) :
+    gaussTerm f c ρ x m * gaussNorm f c ρ y ≤ gaussNorm f c ρ (x * y) := by
+  rcases hρ.eq_or_lt with rfl | hρ
+  · have h (z : W A) : gaussNorm f c 0 z = 1 := by
+      rw [gaussNorm_eq_of_eq_zero (apply_nonneg f) hc hc1 (.inr rfl), Real.rpow_zero]
+    simpa [h] using hx.gaussTerm_le m
+  by_cases hy : HasGaussNorm f c ρ y
+  swap
+  · rw [gaussNorm_of_not_hasGaussNorm hy, mul_zero]
+    exact gaussNorm_nonneg (apply_nonneg f) _
+  rw [gaussNorm_def f c ρ y, Real.mul_iSup_of_nonneg (gaussTerm_nonneg (apply_nonneg f) hc x m)]
+  refine ciSup_le fun n ↦ ?_
+  by_cases h0 : f (x.coeff m) * f (y.coeff n) = 0
+  · refine (gaussNorm_nonneg (apply_nonneg f) _).trans_eq' ?_
+    have h (a : A) (k : ℕ) (ha : f a = 0) : f a ^ (ρ / (q : ℝ) ^ k) = 0 := by
+      rw [ha, Real.zero_rpow (div_ne_zero hρ.ne' (pow_ne_zero _ (by simp [Nat.card_pos.ne'])))]
+    rcases mul_eq_zero.1 h0 with h0 | h0 <;> simp [gaussTerm_def, h _ _ h0]
+  -- choose `g ≤ f` multiplicative with `g(xₘ yₙ) = f(xₘ yₙ)`
+  let f' : RingSeminorm A :=
+    { toFun := f, map_zero' := map_zero f, add_le' := map_add_le_add f, neg' := map_neg_eq_map f
+      mul_le' := map_mul_le_mul f }
+  obtain ⟨g, hgf, hg⟩ := RingSeminorm.exists_mulRingSeminorm_le_and_apply_eq (ρ := f') hpow
+    (fun h ↦ h0 (by rw [← hm]; exact congrArg (· (x.coeff m * y.coeff n)) h))
+    (x.coeff m * y.coeff n)
+  replace hg : g (x.coeff m) * g (y.coeff n) = f (x.coeff m) * f (y.coeff n) := by
+    rw [← map_mul, ← hm]; exact hg
+  replace hgf : ∀ a, g a ≤ f a := hgf
+  -- hence `g(xₘ) = f(xₘ)` and `g(yₙ) = f(yₙ)`
+  obtain ⟨hgx, hgy⟩ : g (x.coeff m) = f (x.coeff m) ∧ g (y.coeff n) = f (y.coeff n) :=
+    (mul_eq_mul_iff_eq_and_eq_of_pos (hgf _) (hgf _)
+      ((apply_nonneg g _).lt_of_ne' (left_ne_zero_of_mul (hg ▸ h0)))
+      ((apply_nonneg f _).lt_of_ne' (right_ne_zero_of_mul h0))).1 hg
+  have hxy : HasGaussNorm f c ρ (x * y) := by
+    rcases hc.eq_or_lt with rfl | hc
+    · exact hasGaussNorm_of_eq_zero (apply_nonneg f) le_rfl hc1 (.inl rfl) _
+    · exact hx.mul (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+        (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ hc hc1 hρ hy
+  calc _ = gaussTerm g c ρ x m * gaussTerm g c ρ y n := by simp only [gaussTerm_def, hgx, hgy]
+    _ ≤ gaussNorm g c ρ x * gaussNorm g c ρ y :=
+        mul_le_mul ((hx.of_le (apply_nonneg g) hgf hc hρ.le).gaussTerm_le m)
+          ((hy.of_le (apply_nonneg g) hgf hc hρ.le).gaussTerm_le n)
+          (gaussTerm_nonneg (apply_nonneg g) hc y n) (gaussNorm_nonneg (apply_nonneg g) x)
+    _ = gaussNorm g c ρ (x * y) := (gaussNorm_mul hπ hc hc1 hρ.le
+        (hx.of_le (apply_nonneg g) hgf hc hρ.le) (hy.of_le (apply_nonneg g) hgf hc hρ.le)).symm
+    _ ≤ gaussNorm f c ρ (x * y) := gaussNorm_le_gaussNorm hxy (apply_nonneg g) hgf hc hρ.le
 
 end TauCeti.RamifiedWittVector
