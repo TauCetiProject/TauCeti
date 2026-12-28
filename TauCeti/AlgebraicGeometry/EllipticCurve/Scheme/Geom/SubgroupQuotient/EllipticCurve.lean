@@ -128,6 +128,7 @@ theorem j_toEllipticCurveGeom_eq (Q' : E.SubgroupQuotient I) :
 /-- If the projection is an isomorphism, for instance if the subgroup is trivial
 (`isIso_π_of_subschemeι_comp_mulBy_one`), the quotient has the `j`-invariant of the original
 curve. -/
+@[simp]
 theorem j_toEllipticCurveGeom_of_isIso_π [IsIso Q.π] :
     Q.toEllipticCurveGeom.j = E.j :=
   let e : E.carrier ≅ Q.carrier := asIso Q.π

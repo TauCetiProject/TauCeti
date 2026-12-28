@@ -29,10 +29,10 @@ variable {K : Type u} [Field K] [DecidableEq K]
 
 namespace SubgroupQuotient
 
-variable [IsAlgClosed K] (Q : E.SubgroupQuotient I) (h : E.IsCyclicSubgroup I N)
+variable [IsSepClosed K] (Q : E.SubgroupQuotient I) (h : E.IsCyclicSubgroup I N)
 
 include h in
-/-- The projection of the geometric cyclic quotient over an algebraically closed field
+/-- The projection of the geometric cyclic quotient over a separably closed field
 with `N` invertible is an algebraic isogeny on Weierstrass models, with a cyclic kernel of order
 `N`. -/
 theorem exists_weierstrassIsogeny (hN : (N : K) ≠ 0) :
