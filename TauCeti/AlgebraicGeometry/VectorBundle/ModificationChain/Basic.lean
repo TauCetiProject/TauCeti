@@ -22,8 +22,8 @@ graphs of some points of the curve.
 
 This file defines the category of chains, the restriction of the modifications to smaller opens and
 the pullback of chains along a morphism of schemes, with the natural isomorphisms relating them.
-A morphism of chains is determined by its value on the last bundle as soon as restriction to every
-`U_j` is faithful.
+A morphism of chains is determined by its value on any one of the bundles as soon as restriction to
+every `U_j` is faithful.
 
 For lattices in a vector space, chains of modifications along ideals are the subject of
 `TauCeti/Algebra/Module/Submodule/Modification/Chain.lean`.
@@ -31,13 +31,19 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.ModificationChain`: chains of modifications of rank `n`;
-* `TauCeti.AlgebraicGeometry.ModificationChain.hom_ext_of_app_last`: morphisms of chains are
-  determined by their value on the last bundle;
+* `TauCeti.AlgebraicGeometry.ModificationChain.hom_ext_of_app`: morphisms of chains are determined
+  by their value on any one of the bundles;
+* `TauCeti.AlgebraicGeometry.ModificationChain.const`: the constant chain of a bundle;
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrict`: restriction to smaller opens;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackId`,
   `TauCeti.AlgebraicGeometry.ModificationChain.pullbackComp`: compatibility with identities and
-  composites.
+  composites;
+* `TauCeti.AlgebraicGeometry.ModificationChain.pullbackIsoRestrictOfEq`,
+  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCompIsoOfEq`: the same for a morphism only
+  propositionally equal to the identity or to a composite;
+* `TauCeti.AlgebraicGeometry.ModificationChain.restrictEquivalence`: replacing the opens `U_j` by
+  equal ones.
 
 ## References
 
@@ -149,18 +155,28 @@ instance {C D : ModificationChain n U} (f : C ⟶ D) [IsIso f] (j : Fin (k + 1))
     IsIso (f.app j) :=
   inferInstanceAs (IsIso ((bundleFunctor n U j ⋙ ObjectProperty.ι _).map f))
 
-/-- **A morphism of chains is determined by its value on the last bundle** when restriction to each
-of the opens `U_j` is faithful, for instance when each `U_j` is the complement of an effective
-Cartier divisor. -/
-theorem hom_ext_of_app_last {C D : ModificationChain n U}
-    (hU : ∀ j, (pullback (ι (U j))).Faithful) {f g : C ⟶ D}
-    (h : f.app (Fin.last k) = g.app (Fin.last k)) : f = g := by
-  ext1 j
-  induction j using Fin.reverseInduction with
-  | last => exact h
-  | cast j hj =>
-    apply (hU j).map_injective
-    rw [← cancel_mono (D.modification j).hom, ← f.comm, ← g.comm, hj]
+/-- **A morphism of chains is determined by its value on any one of the bundles** when restriction
+to each of the opens `U_j` is faithful, for instance when each `U_j` is the complement of an
+effective Cartier divisor. -/
+theorem hom_ext_of_app {C D : ModificationChain n U}
+    (hU : ∀ j, (pullback (ι (U j))).Faithful) {f g : C ⟶ D} (i : Fin (k + 1))
+    (h : f.app i = g.app i) : f = g := by
+  have step (j : Fin k) : f.app j.castSucc = g.app j.castSucc ↔ f.app j.succ = g.app j.succ := by
+    rw [← (hU j).map_injective.eq_iff, ← (hU j).map_injective.eq_iff,
+      ← cancel_mono (D.modification j).hom, ← f.comm, ← g.comm, cancel_epi]
+  have aux (j : Fin (k + 1)) : f.app j = g.app j ↔ f.app 0 = g.app 0 := by
+    induction j using Fin.induction with
+    | zero => rfl
+    | succ j hj => rw [← step, hj]
+  exact hom_ext fun j ↦ (aux j).mpr ((aux i).mp h)
+
+variable (n U) in
+/-- The functor sending a vector bundle `E` of rank `n` to the constant chain `E ⤳ E ⤳ ⋯ ⤳ E`, all
+of whose modifications are the identity. -/
+@[expose, simps]
+def const : FixedRank X n ⥤ ModificationChain n U where
+  obj E := { bundle _ := E, modification _ := Iso.refl _ }
+  map f := { app _ := f.hom }
 
 variable (n U) in
 /-- The trivial chain: every bundle is `𝒪_X^n` and every modification is the identity. -/
@@ -248,6 +264,19 @@ def restrictTrans {W : Fin k → X.Opens} (h : ∀ j, V j ≤ U j) (h' : ∀ j, 
     (h' : ∀ j, W j ≤ V j) (C : ModificationChain n U) (j : Fin (k + 1)) :
     ((restrictTrans (n := n) h h').inv.app C).app j =
       𝟙 (C.bundle j).obj := (rfl)
+
+/-- If the opens `V_j` and `U_j` agree, restriction of the modifications is an equivalence. -/
+@[expose, simps functor inverse]
+def restrictEquivalence (h : ∀ j, V j = U j) :
+    ModificationChain n U ≌ ModificationChain n V where
+  functor := restrict fun j ↦ (h j).le
+  inverse := restrict fun j ↦ (h j).ge
+  unitIso := restrictRefl.symm ≪≫ (restrictTrans _ _).symm
+  counitIso := restrictTrans _ _ ≪≫ restrictRefl
+  -- By definition both factors are composites of two identities on every bundle.
+  functor_unitIso_comp C := hom_ext fun j ↦ by
+    have h₁ : 𝟙 (C.bundle j).obj ≫ 𝟙 (C.bundle j).obj = 𝟙 _ := Category.comp_id _
+    exact (congr($h₁ ≫ $h₁)).trans h₁
 
 end Restrict
 
@@ -361,6 +390,53 @@ def pullbackComp (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g �
     (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U) (j : Fin (k + 1)) :
     ((pullbackComp (n := n) g f h h').inv.app C).app j =
       (FiniteLocallyFreeSheaf.pullbackComp f g).inv.app (C.bundle j).obj := (rfl)
+
+/-- Pulling back along a morphism equal to the identity is restricting the modifications. On bundles
+it is `FiniteLocallyFreeSheaf.pullbackIsoIdOfEq`. -/
+def pullbackIsoRestrictOfEq {g : X ⟶ X} (hg : g = 𝟙 X) (h : ∀ j, V j ≤ U j) :
+    pullback (n := n) g (fun j ↦ (h j).trans (by rw [hg]; rfl)) ≅ restrict h :=
+  NatIso.ofComponents (fun C ↦ isoMk
+    (fun j ↦ (pullbackIsoIdOfEq hg).app (C.bundle j).obj) fun j ↦ by
+      subst hg
+      rw [pullbackIsoIdOfEq_rfl]
+      exact pullbackOpenHom_id_comp_pullbackId_hom_app (h j) (C.modification j).hom)
+    fun f ↦ hom_ext fun j ↦ (pullbackIsoIdOfEq hg).hom.naturality (f.app j)
+
+@[simp] lemma pullbackIsoRestrictOfEq_hom_app_app {g : X ⟶ X} (hg : g = 𝟙 X)
+    (h : ∀ j, V j ≤ U j) (C : ModificationChain n U) (j : Fin (k + 1)) :
+    ((pullbackIsoRestrictOfEq hg h).hom.app C).app j =
+      (pullbackIsoIdOfEq hg).hom.app (C.bundle j).obj := (rfl)
+
+@[simp] lemma pullbackIsoRestrictOfEq_inv_app_app {g : X ⟶ X} (hg : g = 𝟙 X)
+    (h : ∀ j, V j ≤ U j) (C : ModificationChain n U) (j : Fin (k + 1)) :
+    ((pullbackIsoRestrictOfEq hg h).inv.app C).app j =
+      (pullbackIsoIdOfEq hg).inv.app (C.bundle j).obj := (rfl)
+
+/-- Pulling back along `g` and then along `f` is pulling back along a morphism equal to `f ≫ g`. On
+bundles it is `FiniteLocallyFreeSheaf.pullbackCompIsoOfEq`. -/
+def pullbackCompIsoOfEq {f : Z ⟶ Y} {g : Y ⟶ X} {g' : Z ⟶ X} (hg : f ≫ g = g')
+    {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) :
+    pullback (n := n) g h ⋙ pullback f h' ≅ pullback g' fun j ↦
+      ((h' j).trans (f.preimage_mono (h j))).trans (by rw [← hg]; rfl) :=
+  NatIso.ofComponents (fun C ↦ isoMk
+    (fun j ↦ (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).app (C.bundle j).obj) fun j ↦ by
+      subst hg
+      rw [FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_rfl]
+      exact pullbackOpenHom_comp_base g f (h j) (h' j) (C.modification j).hom)
+    fun φ ↦ hom_ext fun j ↦
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).hom.naturality (φ.app j)
+
+@[simp] lemma pullbackCompIsoOfEq_hom_app_app {f : Z ⟶ Y} {g : Y ⟶ X} {g' : Z ⟶ X}
+    (hg : f ≫ g = g') {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U)
+    (j : Fin (k + 1)) : ((pullbackCompIsoOfEq hg h h').hom.app C).app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).hom.app (C.bundle j).obj := (rfl)
+
+@[simp] lemma pullbackCompIsoOfEq_inv_app_app {f : Z ⟶ Y} {g : Y ⟶ X} {g' : Z ⟶ X}
+    (hg : f ≫ g = g') {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U)
+    (j : Fin (k + 1)) : ((pullbackCompIsoOfEq hg h h').inv.app C).app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).inv.app (C.bundle j).obj := (rfl)
 
 end Pullback
 

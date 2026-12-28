@@ -89,8 +89,8 @@ central gauge transformation `-1`
 
 ## Main results
 
-* `TauCeti.SpinCStructure.toFrame_chargeConj_inl`, `TauCeti.SpinCStructure.frameAt_chargeConjInl`:
-  the frame of `[p, 1]` is the frame of `p`.
+* `TauCeti.SpinCStructure.toFrame_chargeConj_inl`, `TauCeti.SpinCStructure.frameAt_chargeConjInl`,
+  `TauCeti.SpinCStructure.frameFiber_chargeConjInl`: the frame of `[p, 1]` is the frame of `p`.
 * `TauCeti.SpinCStructure.determinantLineChargeConjEquiv_mk`: the formula
   `[[p, h], w] ↦ [p, conj (det h w)]`.
 * `TauCeti.SpinCStructure.continuous_determinantLineChargeConjEquiv`: it is continuous on total
@@ -209,6 +209,14 @@ theorem frameAt_chargeConjInl (s : SpinCStructure F V n) {x : X} (p : s.P x) :
     s.chargeConj.frameAt (s.chargeConjInl x p) = s.frameAt p := by
   rw [chargeConjInl_def]
   exact s.frameAt_extend_inl χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
+    spinCGroup.continuous_toSpecialOrthogonal_apply p
+
+/-- The frame of `[p, 1]` in the charge conjugate is the frame of `p`, as points of the orthonormal
+frame bundle. -/
+@[simp]
+theorem frameFiber_chargeConjInl (s : SpinCStructure F V n) {x : X} (p : s.P x) :
+    s.chargeConj.frameFiber x (s.chargeConjInl x p) = s.frameFiber x p :=
+  s.frameFiber_extend_inl χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
     spinCGroup.continuous_toSpecialOrthogonal_apply p
 
 /-- **The frame of `[p, h]`** in the charge conjugate of a `Spinᶜ` structure is the frame of `p`

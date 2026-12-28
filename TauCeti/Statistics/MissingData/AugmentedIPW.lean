@@ -138,8 +138,9 @@ theorem integral_aipwScore_sub (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure
   have h1 : ∫ w, (if w.1 then (w.2.2 - m w.2.1) / π w.2.1 else 0) ∂Q =
       ∫ w, π₀ w.2.1 / π w.2.1 * w.2.2 ∂Q - ∫ w, π₀ w.2.1 / π w.2.1 * m w.2.1 ∂Q := by
     rw [← integral_sub (hkb hY) (hkb hm),
-      hmar.integral_ite_eq (g := fun p : X × ℝ ↦ (p.2 - m p.1) / π p.1) (by fun_prop) hitei]
+      hmar.integral_ite_eq (fun p ↦ (p.2 - m p.1) / π p.1)]
     refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
+    simp only [smul_eq_mul]
     field_simp [(hπ0 w.2.1).ne']
   -- The regression identities: `E[π₀(X) Y / π(X)] = E[π₀(X) m₀(X) / π(X)]` and `E Y = E m₀(X)`.
   have hX : Measurable fun w : Bool × X × ℝ ↦ w.2.1 := by fun_prop

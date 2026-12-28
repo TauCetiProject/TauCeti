@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Opposition
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
@@ -39,6 +40,8 @@ this, since `2ω₁` is not in the root lattice.
   `TauCeti.DynkinType.longestElement_smul_root_simpleIndex`: the involution is the opposition
   involution of the pinned base, so `w₀ αᵢ = -α_{i*}`.
 * `TauCeti.DynkinType.opposition_mem_diagramSymmetry`: it is a symmetry of the Cartan matrix.
+* `TauCeti.DynkinType.opposition_apply_of_cartanMatrix_eq`: it is the opposition involution of
+  every base of type `t`, numbered compatibly with the Cartan matrix.
 * `TauCeti.DynkinType.opposition_G2`, `TauCeti.DynkinType.opposition_F4`,
   `TauCeti.DynkinType.opposition_E7` and `TauCeti.DynkinType.opposition_E8`: it is trivial in
   these types.
@@ -114,6 +117,28 @@ theorem opposition_mem_diagramSymmetry : t.opposition ht ∈ t.diagramSymmetry :
 theorem cartanMatrix_opposition (i j : Fin t.rank) :
     t.cartanMatrix (t.opposition ht i) (t.opposition ht j) = t.cartanMatrix i j :=
   mem_diagramSymmetry_iff.mp (t.opposition_mem_diagramSymmetry ht) i j
+
+/-- **The opposition involution of any base of type `t`.** Let `σ` number the simple roots of a
+base `b` of a finite reduced crystallographic root pairing, over any characteristic-zero domain,
+so that its Cartan matrix is the Bourbaki-numbered one of `t`. Then `σ` carries the opposition
+involution of `b` to that of the Bourbaki nodes. -/
+theorem opposition_apply_of_cartanMatrix_eq {ι R M N : Type*} [CommRing R] [IsDomain R]
+    [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+    (σ : b.support ≃ Fin t.rank) (hσ : ∀ i j, b.cartanMatrix i j = t.cartanMatrix (σ i) (σ j))
+    (i : b.support) :
+    t.opposition ht (σ i) = σ (oppositionPerm P b i) := by
+  have := t.isReduced_simplyConnectedRootDatum ht
+  set S := t.simpleSupportEquivSimplyConnectedBase ht
+  have hτ (i j : b.support) :
+      (t.simplyConnectedBase ht).cartanMatrix ((σ.trans S) i) ((σ.trans S) j) =
+        b.cartanMatrix i j := by
+    rw [hσ]
+    exact t.cartanMatrix_simplyConnectedBase_apply ht (σ i) (σ j)
+  have h := b.oppositionPerm_apply_of_cartanMatrix_eq _ (σ.trans S) hτ i
+  simp only [Equiv.trans_apply] at h
+  simp only [opposition, Equiv.permCongr_apply, Equiv.symm_symm]
+  exact (congrArg S.symm h).trans (S.symm_apply_apply _)
 
 /-- On a diagram without nontrivial symmetries, the opposition involution is trivial. -/
 theorem opposition_eq_one_of_diagramSymmetry_eq_bot (h : t.diagramSymmetry = ⊥) :

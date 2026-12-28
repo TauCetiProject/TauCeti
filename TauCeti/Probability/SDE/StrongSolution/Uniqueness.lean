@@ -6,21 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.SDE.StrongSolution.Basic
-import TauCeti.Probability.BrownianMotion.Integral.Ito.Gronwall
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
+import TauCeti.Probability.Process.ContinuousAE
+import TauCeti.Probability.SDE.StrongSolution.Stability
 
 /-!
 # Pathwise uniqueness for stochastic differential equations with Lipschitz coefficients
 
 Two strong solutions of `dX = b(t, X) dt + σ(t, X) dW`, driven by the same filtered pre-Brownian
 motion and with the same initial value, are indistinguishable when `b` and `σ` are Lipschitz in
-space, uniformly over each finite time horizon. The Lipschitz constant may depend on the horizon, no
-growth condition is needed, and the initial value need not have any moments.
+space, uniformly over almost all times of each finite horizon. The Lipschitz constant may depend on
+the horizon, no growth condition is needed, and the initial value need not have any moments. This is
+the case of equal initial values in the stability estimate
+`TauCeti.Probability.IsStrongSolution.lintegral_iSup_eNorm_sub_sq_le`.
 
 ## Main results
 
 * `TauCeti.Probability.IsStrongSolution.indist_of_lipschitz`: pathwise uniqueness of strong
   solutions driven by a filtered pre-Brownian motion, for coefficients Lipschitz in space uniformly
-  on finite horizons.
+  over almost all times of each finite horizon.
 
 ## References
 
@@ -40,34 +44,27 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   {W X Y : ℝ≥0 → Ω → ℝ} {b σ : ℝ≥0 → ℝ → ℝ} {ξ : Ω → ℝ}
 
-/-- **Pathwise uniqueness.** If on every finite horizon the coefficients `b` and `σ` are Lipschitz
-in space, uniformly in time, then two strong solutions driven by the same filtered pre-Brownian
-motion and with the same initial value are indistinguishable. -/
+/-- **Pathwise uniqueness.** If on every finite horizon the coefficients `b t` and `σ t` are
+Lipschitz with a common constant for almost every time `t`, then two strong solutions driven by the
+same filtered pre-Brownian motion and with the same initial value are indistinguishable. -/
 theorem IsStrongSolution.indist_of_lipschitz (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hLip : ∀ T : ℝ≥0, ∃ L : ℝ≥0, ∀ t ≤ T, ∀ x y,
+    (hLip : ∀ T : ℝ≥0, ∃ L : ℝ≥0, ∀ᵐ t ∂timeMeasure T, ∀ x y,
       |b t x - b t y| + |σ t x - σ t y| ≤ L * |x - y|)
     (hX : IsStrongSolution ℱ P W b σ ξ X) (hY : IsStrongSolution ℱ P W b σ ξ Y) :
     X ≡ᵐ[P] Y := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨H, I, hI, hH, hXeq⟩ := hX.exists_isItoIntegral
-  obtain ⟨K, J, hJ, hK, hYeq⟩ := hY.exists_isItoIntegral
-  have key : ∀ᵐ ω ∂P, ∀ t, (X - Y) t ω = 0 := by
-    refine (hI.sub hJ).indist_zero_of_abs_le (β := fun s ω ↦ b s (X s ω) - b s (Y s ω)) hW
-      ?_ (fun T ↦ ?_) fun T ↦ ?_
-    · filter_upwards [hXeq, hYeq, hX.ae_integrable_drift, hY.ae_integrable_drift]
-        with ω h₁ h₂ i₁ i₂ t
-      rw [integral_sub (i₁ t) (i₂ t), Pi.sub_apply, Pi.sub_apply, h₁, h₂, Pi.sub_apply,
-        Pi.sub_apply]
-      ring
-    · obtain ⟨L, hL⟩ := hLip T
-      exact ⟨L, .of_forall fun ω ↦ (ae_mem_Ioc_timeMeasure T).mono fun s hs ↦
-        (le_add_of_nonneg_right (abs_nonneg _)).trans (hL s hs.2 _ _)⟩
-    · obtain ⟨L, hL⟩ := hLip T
-      refine ⟨L, ?_⟩
-      filter_upwards [hH T, hK T, ae_mem_Ioc_timeMeasure_prod P T] with p h₁ h₂ hp
-      simp only [Function.uncurry] at h₁ h₂
-      rw [Pi.sub_apply, Pi.sub_apply, ← h₁, ← h₂]
-      exact (le_add_of_nonneg_left (abs_nonneg _)).trans (hL p.1 hp.2 _ _)
-  filter_upwards [key] with ω hω t using sub_eq_zero.1 (hω t)
+  refine indist_of_forall_ae_eq hX.ae_continuous hY.ae_continuous fun T ↦ ?_
+  obtain ⟨L, hL⟩ := hLip T
+  have h := hX.lintegral_iSup_eNorm_sub_sq_le (T := T) (L₁ := L) (L₂ := L) hW
+    (hL.mono fun t ht ↦ .of_dist_le_mul fun x y ↦
+      (le_add_of_nonneg_right (abs_nonneg _)).trans (ht x y))
+    (hL.mono fun t ht ↦ .of_dist_le_mul fun x y ↦
+      (le_add_of_nonneg_left (abs_nonneg _)).trans (ht x y)) hY
+  have h0 : ∫⁻ ω, ‖X T ω - Y T ω‖ₑ ^ 2 ∂P = 0 := by
+    refine le_antisymm ((lintegral_mono fun ω ↦ ?_).trans (h.trans (by simp))) zero_le
+    gcongr
+    exact le_iSup₂ (f := fun t (_ : t ≤ T) ↦ ‖X t ω - Y t ω‖ₑ) T le_rfl
+  have hm : Measurable fun ω ↦ ‖X T ω - Y T ω‖ₑ ^ 2 :=
+    (((hX.stronglyAdapted T).sub (hY.stronglyAdapted T)).mono (ℱ.le T)).eNorm.pow_const 2
+  exact (TauCeti.ae_eq_iff_lintegral_enorm_sub_sq_eq_zero hm.aemeasurable).2 h0
 
 end TauCeti.Probability

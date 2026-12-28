@@ -21,7 +21,9 @@ iterates it by structural recursion on the number of polynomials, starting with 
 oracle's value on `1`. Both are noncomputable: independent query rows are chosen by
 classical choice. No assumption of realizability is used to choose rows or candidates.
 When the oracle supplies exact sign sums, the resulting rational entries are the exact
-natural counts, so positive entries characterize all realized sign conditions.
+natural counts, so positive entries characterize all realized sign conditions. The recursion
+commutes with coefficient maps (`determineSigns_map`), so an oracle on polynomials over a
+subring may be evaluated through their images in a larger ring.
 
 The root specialization uses Tarski queries and counts distinct roots with arbitrary
 multiplicities. A zero root polynomial gives an empty sample, not its infinite zero set.
@@ -125,6 +127,30 @@ theorem determineSigns_zero (query : R[X] → ℚ) (Q : Fin 0 → R[X])
 theorem determineSigns_succ (query : R[X] → ℚ) (Q : Fin (n + 1) → R[X]) :
     determineSigns query (n + 1) Q = refineCounts query (Fin.tail Q) (Q 0)
       (determineSigns query n (Fin.tail Q)) := (rfl)
+
+/-- The update commutes with a coefficient map: querying the images of polynomials under `f` is
+querying the images of the tuple and of the new polynomial. -/
+theorem refineCounts_map {S : Type*} [CommSemiring S] (f : R →+* S) (query : S[X] → ℚ)
+    (Q : Fin n → R[X]) (q : R[X]) (c : (Fin n → SignType) → ℚ) :
+    refineCounts (fun r => query (r.map f)) Q q c =
+      refineCounts query (fun j => (Q j).map f) (q.map f) c := by
+  have hcons (j : Fin (n + 1)) : (Fin.cons (α := fun _ => R[X]) q Q j).map f =
+      Fin.cons (α := fun _ => S[X]) (q.map f) (fun j => (Q j).map f) j :=
+    congrFun (Fin.comp_cons (Polynomial.map f) q Q) j
+  ext σ
+  simp only [refineCounts, Polynomial.map_prod, Polynomial.map_pow, hcons]
+
+/-- **Naturality of the recursion.** Running the recursion with an oracle that first maps the
+coefficients along `f` is running it with the original oracle on the mapped tuple. -/
+theorem determineSigns_map {S : Type*} [CommSemiring S] (f : R →+* S) (query : S[X] → ℚ) :
+    ∀ (n : ℕ) (Q : Fin n → R[X]), determineSigns (fun r => query (r.map f)) n Q =
+      determineSigns query n fun j => (Q j).map f
+  | 0, Q => by
+    ext σ
+    simp
+  | n + 1, Q => by
+    rw [determineSigns_succ, determineSigns_succ, determineSigns_map f query n, refineCounts_map]
+    simp only [Fin.tail_def]
 
 end Construction
 
