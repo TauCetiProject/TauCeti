@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
@@ -91,12 +92,9 @@ private theorem hasSum_laplaceTerm (a₀ : ℂ) {a b : Multiset ℂ} (h : a.card
   rw [laplaceTerm, show a₀ + n - 1 = a₀ - 1 + n by ring, cpow_add _ _ ht0, cpow_natCast, mul_pow]
   ring
 
-private theorem add_natCast_re_pos {a₀ : ℂ} (ha₀ : 0 < a₀.re) (n : ℕ) : 0 < (a₀ + n).re := by
-  simpa using add_pos_of_pos_of_nonneg ha₀ n.cast_nonneg
-
 private theorem integrableOn_laplaceTerm {a₀ : ℂ} (ha₀ : 0 < a₀.re) (a b : Multiset ℂ) (z : ℂ)
     (n : ℕ) : IntegrableOn (laplaceTerm a₀ a b z n) (Ioi 0) :=
-  (GammaIntegral_convergent (add_natCast_re_pos ha₀ n)).const_mul _
+  (GammaIntegral_convergent (add_comm a₀ n ▸ natCast_add_re_pos n ha₀)).const_mul _
 
 /-- With `cₙ` the coefficients of `𝐅(𝐚; 𝐛; ·)` and `σ = Re a₀`, the integral of the norm of the
 `n`-th term is `‖cₙ‖ ‖z‖ⁿ Γ(σ + n) = Γ(σ) ‖cₙ (σ)ₙ zⁿ‖`, the `n`-th term of `Γ(σ)` times the
@@ -108,7 +106,7 @@ private theorem summable_integral_norm_laplaceTerm {a₀ : ℂ} {a b : Multiset 
     (mem_eball_radius_regularizedHGFunSeries_cons h hz a₀.re)).mul_left (Real.Gamma a₀.re)).congr
     fun n => ?_
   simp only [laplaceTerm, norm_mul (regularizedHGFunCoeff a b n * z ^ n), integral_const_mul]
-  rw [integral_norm_exp_neg_mul_cpow (add_natCast_re_pos ha₀ n), add_re, natCast_re,
+  rw [integral_norm_exp_neg_mul_cpow (add_comm a₀ n ▸ natCast_add_re_pos n ha₀), add_re, natCast_re,
     Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul
       (fun m => by linarith [m.cast_nonneg (α := ℝ)]),
     regularizedHGFunCoeff_cons_left]
@@ -146,7 +144,7 @@ theorem regularizedHGFun_cons_eq_laplace {a₀ : ℂ} {a b : Multiset ℂ} (h : 
     (mem_eball_radius_regularizedHGFunSeries_cons h hz a₀)).mul_left (Gamma a₀)
   refine (eq_inv_mul_iff_mul_eq₀ hΓ).2 (hser.unique (hI.congr_fun fun n => ?_))
   simp only [laplaceTerm, integral_const_mul]
-  rw [← GammaIntegral, ← Gamma_eq_integral (add_natCast_re_pos ha₀ n),
+  rw [← GammaIntegral, ← Gamma_eq_integral (add_comm a₀ n ▸ natCast_add_re_pos n ha₀),
     Gamma_add_natCast_eq_ascPochhammer_eval_mul (fun m => ne_neg_natCast_of_re_pos ha₀ m),
     regularizedHGFunCoeff_cons_left]
   ring
