@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Measure.Hausdorff
-public import TauCeti.Topology.MetricSpace.BoxCountingDimension
+public import TauCeti.Topology.MetricSpace.BoxCounting.Basic
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 

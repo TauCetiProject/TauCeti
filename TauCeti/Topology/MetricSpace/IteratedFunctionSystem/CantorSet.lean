@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.CantorSet
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
-public import TauCeti.Topology.MetricSpace.BoxCountingDimension
+public import TauCeti.Topology.MetricSpace.BoxCounting.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound

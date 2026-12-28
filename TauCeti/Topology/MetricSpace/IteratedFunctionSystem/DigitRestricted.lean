@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
-public import TauCeti.Topology.MetricSpace.BoxCountingDimension
+public import TauCeti.Topology.MetricSpace.BoxCounting.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension

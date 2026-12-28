@@ -903,6 +903,20 @@ theorem eventually_mul_inv_rpow_le {c : ℝ≥0∞} (hc : c ≠ ∞) {d d' : ℝ
   calc c * (ε : ℝ≥0∞)⁻¹ ^ d ≤ (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d := by gcongr
     _ = (ε : ℝ≥0∞)⁻¹ ^ d' := by rw [← rpow_add _ _ h0 htop, sub_add_cancel]
 
+/-- For a nonzero constant and two real exponents in strictly increasing order, the larger
+power of the reciprocal radius eventually dominates the smaller one, even after scaling. -/
+theorem eventually_lt_mul_inv_rpow {c : ℝ≥0∞} (hc : c ≠ 0) {d d' : ℝ} (hdd' : d < d') :
+    ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, (ε : ℝ≥0∞)⁻¹ ^ d < c * (ε : ℝ≥0∞)⁻¹ ^ d' := by
+  have hm := Tendsto.const_mul (a := c)
+    (tendsto_inv_rpow_nhdsGT_zero (sub_pos.2 hdd')) (Or.inl top_ne_zero)
+  rw [mul_top hc] at hm
+  filter_upwards [hm.eventually_const_lt one_lt_top, self_mem_nhdsWithin] with ε he hε
+  have h0 : (ε : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 coe_ne_top
+  have ht : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
+  have h := ENNReal.mul_lt_mul_left (rpow_pos (pos_iff_ne_zero.mpr h0) ht (p := d)).ne'
+    (rpow_ne_top_of_ne_zero h0 ht) he
+  simpa only [one_mul, mul_assoc, ← rpow_add _ _ h0 ht, sub_add_cancel] using h
+
 /-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
 `c > 0`, is infinite. -/
 theorem eq_top_of_forall_mul_natCast_rpow_le {c : ℝ} (hc : 0 < c) {a T : ℝ≥0∞} (ha : a ≠ 0)

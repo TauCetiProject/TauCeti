@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Hausdorff
-public import TauCeti.Topology.MetricSpace.BoxCountingDimension
+public import TauCeti.Topology.MetricSpace.BoxCounting.Basic
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.StoppingWords
 
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation

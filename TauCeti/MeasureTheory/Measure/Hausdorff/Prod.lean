@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.BoxCountingDimension
+public import TauCeti.Topology.MetricSpace.BoxCounting.Basic
 import TauCeti.MeasureTheory.Measure.Hausdorff.BallCover
 import TauCeti.MeasureTheory.Measure.Hausdorff.Frostman
 import TauCeti.MeasureTheory.Measure.PowerBound
