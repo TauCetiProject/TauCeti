@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Rigid
 public import TauCeti.CategoryTheory.Semisimple.GrothendieckRing
 public import TauCeti.CategoryTheory.Simple.Rigid
+import TauCeti.CategoryTheory.Monoidal.Rigid.Biproduct
 
 /-!
 # Duality in a finite semisimple rigid category
@@ -22,7 +23,9 @@ to it.
 * **The involution.** If the category is moreover finite semisimple with simple tensor unit, then
   every simple object `X` is isomorphic to its double dual `Xᘁᘁ`. The coevaluation
   `𝟙_ C ⟶ X ⊗ Xᘁ` is nonzero, hence split by some `X ⊗ Xᘁ ⟶ 𝟙_ C`, and Frobenius reciprocity
-  turns that splitting into a nonzero morphism `X ⟶ Xᘁᘁ` between simple objects. So the duality
+  turns that splitting into a nonzero morphism `X ⟶ Xᘁᘁ` between simple objects. Since duals
+  commute with finite biproducts, every object is isomorphic to its double dual, and its left and
+  right duals are isomorphic. No naturality is claimed for these isomorphisms. So the duality
   on simple classes is an involution, and the duality `[X] ↦ [Xᘁ]` of the Grothendieck ring is an
   involutive anti-automorphism permuting the basis of simple classes.
 * **Frobenius reciprocity.** Over an algebraically closed field, with finite-dimensional morphism
@@ -43,7 +46,8 @@ No pivotal structure is used: the dual class is formed with right duals througho
 
 ## Main declarations
 
-* `TauCeti.nonempty_iso_rightDual_rightDual`: a simple object is isomorphic to its double dual.
+* `TauCeti.nonempty_iso_rightDual_rightDual`: every object is isomorphic to its double right dual.
+* `TauCeti.nonempty_iso_leftDual_rightDual`: the left and right duals of an object are isomorphic.
 * `TauCeti.SimpleClasses.dual_dual`: duality of simple classes is an involution.
 * `TauCeti.exists_nonzero_to_tensor_rightDual_of_nonzero_from_simple` and
   `TauCeti.exists_nonzero_rightDual_of_nonzero_from_simple`: Frobenius reciprocity and duality
@@ -84,9 +88,9 @@ section DoubleDual
 
 variable [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
 
-/-- In a finite semisimple rigid category with simple tensor unit, every simple object is
-isomorphic to its double right dual. -/
-theorem nonempty_iso_rightDual_rightDual (X : C) [Simple X] : Nonempty (X ≅ (Xᘁ)ᘁ) := by
+/-- The case of a simple object in `nonempty_iso_rightDual_rightDual`. -/
+private theorem nonempty_iso_rightDual_rightDual_of_simple (X : C) [Simple X] :
+    Nonempty (X ≅ (Xᘁ)ᘁ) := by
   -- The coevaluation is nonzero, by the zigzag identity, so it has a retraction `r`.
   have := isSplitMono_of_nonzero_from_simple
     (IsFiniteSemisimpleCategory.isSemisimpleObject (X ⊗ Xᘁ))
@@ -104,6 +108,27 @@ theorem nonempty_iso_rightDual_rightDual (X : C) [Simple X] : Nonempty (X ≅ (X
     exact CategoryTheory.id_ne_zero (𝟙_ C) (by rw [← IsSplitMono.id (η_ X Xᘁ)]; exact h0)
   have := isIso_of_hom_simple hg
   exact ⟨asIso g⟩
+
+attribute [local instance] Abelian.hasFiniteBiproducts in
+/-- In a finite semisimple rigid category with simple tensor unit, every object is isomorphic to
+its double right dual. -/
+theorem nonempty_iso_rightDual_rightDual (X : C) : Nonempty (X ≅ (Xᘁ)ᘁ) := by
+  obtain ⟨ι, _, S, _, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
+  have i (j : ι) : S j ≅ ((S j)ᘁ)ᘁ := (nonempty_iso_rightDual_rightDual_of_simple (S j)).some
+  -- Both `X` and `Xᘁᘁ` are right duals of `Xᘁ`, which is the biproduct of the duals of the `S j`.
+  let (j : ι) : ExactPairing (S j)ᘁ (S j) := exactPairingCongrRight (i j)
+  let p : ExactPairing X (⨁ fun j ↦ (S j)ᘁ) := exactPairingCongrLeft e
+  let q : ExactPairing Xᘁ X := exactPairingCongr (rightDualIso HasRightDual.exact p) e
+  exact ⟨rightDualIso q HasRightDual.exact⟩
+
+/-- In a finite semisimple rigid category with simple tensor unit, the left and right duals of
+every object are isomorphic. -/
+theorem nonempty_iso_leftDual_rightDual (X : C) : Nonempty ((ᘁX : C) ≅ Xᘁ) := by
+  obtain ⟨e⟩ := nonempty_iso_rightDual_rightDual (ᘁX : C)
+  -- The right dual of `ᘁX` is `X`, so its double right dual is `Xᘁ`.
+  exact ⟨e ≪≫ (rightDualIso HasLeftDual.exact
+    (RightRigidCategory.rightDual (ᘁX : C)).exact).rightAdjointMate⟩
 
 end DoubleDual
 
