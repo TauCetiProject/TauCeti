@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 public import Mathlib.RingTheory.Ideal.Colon
+import TauCeti.Algebra.Algebra.SMulDistribClass
 
 /-!
 # Regularity from simplicity under a monoid action
@@ -57,9 +58,10 @@ theorem of_stable_ideals (F E G B : Type*) [Field F] [Field E] [Monoid G] [CommR
     apply Ideal.span_singleton_eq_top.mp
     apply hs _ (by simpa using hb)
     intro g x hx
-    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.mp hx
-    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (h g)
-    rw [smul_mul', ← ha, Algebra.smul_def]
-    exact Ideal.mem_span_singleton.mpr (dvd_mul_of_dvd_left (dvd_mul_left _ _) _)
+    refine TauCeti.DistribMulAction.smul_mem_span_of_forall_smul_mem (L := B) ?_ hx
+    intro y hy
+    have hyb : y = b := hy
+    subst y
+    exact Submodule.span_subset_span F B {b} (h g)
 
 end TauCeti.IsRegularPeriodRing

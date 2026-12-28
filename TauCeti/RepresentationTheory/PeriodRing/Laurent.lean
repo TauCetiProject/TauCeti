@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Laurent.Character
 public import TauCeti.RepresentationTheory.PeriodRing.Simple
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Laurent period rings
@@ -40,12 +41,14 @@ theorem of_characterAction (F E : Type*) [Field F] [Field E]
   have : IsLeftCancelSMul G K[T;T⁻¹] := by
     constructor
     intro g f k h
-    apply LaurentPolynomial.ext_iff.mpr
-    intro n
-    have hn := LaurentPolynomial.ext_iff.mp h n
-    rw [χ.laurentCharacterAction_coeff, χ.laurentCharacterAction_coeff] at hn
-    exact (MulSemiringAction.toRingHom G K g).injective
-      (mul_left_cancel₀ (Units.ne_zero _) hn)
+    have act (p : K[T;T⁻¹]) : g • p = rescaleEquiv (χ g)
+        (AddMonoidAlgebra.mapRingHom ℤ (MulSemiringAction.toRingHom G K g) p) := by
+      apply LaurentPolynomial.ext_iff.mpr
+      intro n
+      simp [χ.laurentCharacterAction_coeff, coeff_rescale, AddMonoidAlgebra.coeff_mapRingHom]
+    rw [act, act] at h
+    exact AddMonoidAlgebra.mapRingHom_injective (M := ℤ)
+      (MulSemiringAction.toRingHom G K g).injective ((rescaleEquiv (χ g)).injective h)
   apply of_stable_ideals
   · intro I hI
     apply χ.laurentCharacterAction_eq_top_of_stable hχ I hI
