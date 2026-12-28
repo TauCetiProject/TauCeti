@@ -56,6 +56,11 @@ theorem abs_mul_abs [CompleteSpace E] (T : AdjointableMap A E F) :
     T.abs * T.abs = T.adjoint.comp T :=
   CFC.sqrt_mul_sqrt_self _ (adjoint_comp_self_nonneg T)
 
+/-- The modulus `|T|` is the only positive square root of `T* ∘ T`. -/
+theorem abs_unique [CompleteSpace E] {T : AdjointableMap A E F} {P : AdjointableMap A E E}
+    (hP : 0 ≤ P) (h : P * P = T.adjoint.comp T) : T.abs = P :=
+  CFC.sqrt_unique h hP
+
 @[simp]
 theorem abs_zero [CompleteSpace E] : (0 : AdjointableMap A E F).abs = 0 := by
   rw [abs, adjoint_zero, zero_comp, CFC.sqrt_zero]

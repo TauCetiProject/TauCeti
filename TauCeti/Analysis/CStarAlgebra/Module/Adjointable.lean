@@ -585,6 +585,15 @@ def toCoeffLinearMap (T : AdjointableMap A E F) : E →ₗ[A] F :=
 @[simp]
 theorem coe_toCoeffLinearMap (T : AdjointableMap A E F) : ⇑T.toCoeffLinearMap = T := (rfl)
 
+theorem toCoeffLinearMap_injective :
+    Function.Injective (toCoeffLinearMap : AdjointableMap A E F → E →ₗ[A] F) :=
+  fun _ _ h ↦ ext fun x ↦ by simpa using LinearMap.congr_fun h x
+
+@[simp]
+theorem toCoeffLinearMap_inj {S T : AdjointableMap A E F} :
+    S.toCoeffLinearMap = T.toCoeffLinearMap ↔ S = T :=
+  toCoeffLinearMap_injective.eq_iff
+
 @[simp]
 theorem toCoeffLinearMap_zero : (0 : AdjointableMap A E F).toCoeffLinearMap = 0 :=
   LinearMap.ext fun _ ↦ by simp
@@ -602,6 +611,11 @@ theorem toCoeffLinearMap_neg (T : AdjointableMap A E F) :
 @[simp]
 theorem toCoeffLinearMap_sub (S T : AdjointableMap A E F) :
     (S - T).toCoeffLinearMap = S.toCoeffLinearMap - T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_sum {ι : Type*} (s : Finset ι) (T : ι → AdjointableMap A E F) :
+    (∑ i ∈ s, T i).toCoeffLinearMap = ∑ i ∈ s, (T i).toCoeffLinearMap :=
   LinearMap.ext fun _ ↦ by simp
 
 @[simp]

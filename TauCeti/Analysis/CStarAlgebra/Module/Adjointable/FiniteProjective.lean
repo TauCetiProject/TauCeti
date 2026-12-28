@@ -78,13 +78,6 @@ variable {A E F G : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
 namespace LinearMap
 
-/-- In a Parseval frame `x`, an `A`-linear map is `T = ∑ i, θ_{T (x i), x i}`. -/
-private theorem coe_eq_sum_rankOne {ι : Type*} [Fintype ι] {x : ι → E} (hx : IsParsevalFrame A x)
-    (T : E →ₗ[A] F) : ⇑T = ⇑(∑ i, rankOne A (T (x i)) (x i)) := by
-  ext z
-  conv_lhs => rw [← isParsevalFrame_iff.mp hx z]
-  simp [map_sum]
-
 variable [CompleteSpace E] [Module.Finite A E]
 
 /-- An `A`-linear map out of a complete Hilbert C⋆-module that is finitely generated as an algebraic
@@ -95,15 +88,17 @@ noncomputable def toAdjointableMap (T : E →ₗ[A] F) : AdjointableMap A E F :=
 
 @[simp]
 theorem coe_toAdjointableMap (T : E →ₗ[A] F) : ⇑T.toAdjointableMap = T :=
-  (T.coe_eq_sum_rankOne
-    (exists_isParsevalFrame_of_finite (A := A) (E := E)).choose_spec.choose_spec).symm
+  funext fun z ↦ by
+    simpa [toAdjointableMap] using
+      (exists_isParsevalFrame_of_finite (A := A) (E := E)).choose_spec.choose_spec.sum_inner_smul_map
+        T z
 
 /-- In a Parseval frame `x` of the domain, an `A`-linear map is the sum of the rank-one operators
 `θ_{T (x i), x i}`. -/
 theorem toAdjointableMap_eq_sum_rankOne {ι : Type*} [Fintype ι] {x : ι → E}
     (hx : IsParsevalFrame A x) (T : E →ₗ[A] F) :
     T.toAdjointableMap = ∑ i, rankOne A (T (x i)) (x i) :=
-  DFunLike.coe_injective <| T.coe_toAdjointableMap.trans (T.coe_eq_sum_rankOne hx)
+  AdjointableMap.ext fun z ↦ by simp [hx.sum_inner_smul_map T z]
 
 /-- In a Parseval frame `x` of the domain, the adjoint of an `A`-linear map `T` is
 `y ↦ ∑ i, ⟪T (x i), y⟫_A • x i`. -/
@@ -135,6 +130,11 @@ theorem toAdjointableMap_neg (T : E →ₗ[A] F) : (-T).toAdjointableMap = -T.to
 @[simp]
 theorem toAdjointableMap_sub (S T : E →ₗ[A] F) :
     (S - T).toAdjointableMap = S.toAdjointableMap - T.toAdjointableMap :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toAdjointableMap_sum {ι : Type*} (s : Finset ι) (T : ι → E →ₗ[A] F) :
+    (∑ i ∈ s, T i).toAdjointableMap = ∑ i ∈ s, (T i).toAdjointableMap :=
   AdjointableMap.ext fun _ ↦ by simp
 
 @[simp]
@@ -192,6 +192,14 @@ theorem toAdjointableMapEquiv_symm_apply (T : AdjointableMap A E F) :
     (toAdjointableMapEquiv (A := A) (E := E) (F := F)).symm T = T.toCoeffLinearMap :=
   (rfl)
 
+theorem toAdjointableMap_injective :
+    Function.Injective (toAdjointableMap : (E →ₗ[A] F) → AdjointableMap A E F) :=
+  Function.LeftInverse.injective toCoeffLinearMap_toAdjointableMap
+
+@[simp]
+theorem toAdjointableMap_inj {S T : E →ₗ[A] F} : S.toAdjointableMap = T.toAdjointableMap ↔ S = T :=
+  toAdjointableMap_injective.eq_iff
+
 end LinearMap
 
 /-! ### Linear isomorphisms and unitaries -/
@@ -241,32 +249,16 @@ theorem toAdjointableMap_toCStarModuleUnitary_comp_abs (e : E ≃ₗ[A] F) :
 `A`-valued inner products. -/
 theorem coe_toCStarModuleUnitary_eq_iff {e : E ≃ₗ[A] F} :
     ⇑e.toCStarModuleUnitary = e ↔ ∀ x y, inner A (e x) (e y) = inner A x y := by
-  refine ⟨fun h x y ↦ by rw [← h, CStarModuleUnitary.inner_map_map], fun h ↦ funext fun x ↦ ?_⟩
-  have habs : (e : E →ₗ[A] F).toAdjointableMap.abs = .id A E :=
-    abs_eq_id_iff.mpr <| (adjoint_comp_self_eq_id_iff_inner_map_map _).mpr (by simpa using h)
-  simpa [habs] using e.toCStarModuleUnitary_apply_abs x
+  simpa [toCStarModuleUnitary] using
+    coe_polarUnitary_eq_iff (T := (e : E →ₗ[A] F).toAdjointableMap)
+      (hT := by simpa using e.surjective.denseRange)
+      (hT' := e.surjective_adjoint_toAdjointableMap.denseRange)
 
 /-- The unitary part of an `A`-linear isomorphism `e` is the only module unitary `U` for which
 `U⁻¹ ∘ e` is positive. -/
 theorem toCStarModuleUnitary_eq_iff {e : E ≃ₗ[A] F} {U : CStarModuleUnitary A E F} :
     e.toCStarModuleUnitary = U ↔ ∀ x, 0 ≤ inner A x (U.symm (e x)) := by
-  refine ⟨?_, fun h ↦ CStarModuleUnitary.ext fun z ↦ ?_⟩
-  · rintro rfl x
-    simpa using nonneg_iff_forall_inner_nonneg.mp (abs_nonneg (e : E →ₗ[A] F).toAdjointableMap) x
-  · let T := (e : E →ₗ[A] F).toAdjointableMap
-    let P := U.symm.toAdjointableMap.comp T
-    have hP : 0 ≤ P := nonneg_iff_forall_inner_nonneg.mpr (by simpa [P, T] using h)
-    -- Both sides are positive and have the square `T* T`.
-    have habs : T.abs = P := by
-      rw [← CFC.sqrt_mul_self T.abs (abs_nonneg T), abs_mul_abs, ← CFC.sqrt_mul_self P hP]
-      congr 1
-      nth_rw 1 [← hP.isSelfAdjoint.star_eq]
-      exact AdjointableMap.ext fun x ↦ by simp [P, star_eq_adjoint, mul_def]
-    obtain ⟨x, hx⟩ := e.surjective (e.toCStarModuleUnitary z)
-    have hz : T.abs x = z := by
-      rw [← toCStarModuleUnitary_symm_apply_apply, hx, CStarModuleUnitary.symm_apply_apply]
-    rw [← hx, ← hz, habs]
-    simp [P, T]
+  simp [toCStarModuleUnitary, polarUnitary_eq_iff]
 
 /-- A module unitary is its own unitary part. -/
 @[simp]
@@ -295,10 +287,12 @@ isomorphism, since a product of positive operators need not be positive. -/
 @[simp]
 theorem toCStarModuleUnitary_trans_toCoeffLinearEquiv [CompleteSpace G] (e : E ≃ₗ[A] F)
     (V : CStarModuleUnitary A F G) :
-    (e.trans V.toCoeffLinearEquiv).toCStarModuleUnitary = e.toCStarModuleUnitary.trans V :=
-  toCStarModuleUnitary_eq_iff.mpr fun x ↦ by
-    simpa using nonneg_iff_forall_inner_nonneg.mp
-      (abs_nonneg (e : E →ₗ[A] F).toAdjointableMap) x
+    (e.trans V.toCoeffLinearEquiv).toCStarModuleUnitary = e.toCStarModuleUnitary.trans V := by
+  have h : ((e.trans V.toCoeffLinearEquiv : E ≃ₗ[A] G) : E →ₗ[A] G).toAdjointableMap =
+      V.toAdjointableMap.comp (e : E →ₗ[A] F).toAdjointableMap :=
+    AdjointableMap.ext fun _ ↦ by simp
+  simp only [toCStarModuleUnitary, h]
+  exact polarUnitary_toAdjointableMap_comp V
 
 end LinearEquiv
 
