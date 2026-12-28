@@ -6,6 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import TauCeti.MeasureTheory.Group.Convolution.GelfandPair
+public import TauCeti.MeasureTheory.Group.Convolution.SphericalFunction
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.RepresentationTheory.SU2.Euler.Basic
@@ -55,7 +56,7 @@ The formalization follows the template of `TauCeti.RepresentationTheory.SU11.Gel
 public section
 
 open MeasureTheory Complex
-open scoped Real ComplexConjugate
+open scoped Real
 
 namespace TauCeti.SU2
 
@@ -112,32 +113,25 @@ theorem biInvariant_matrixElement_zonal (l : ℕ) :
   rintro ⟨a, ha⟩ ⟨b, hb⟩ x
   obtain ⟨θ, rfl⟩ := mem_torus_iff_exists_torusExp.1 ha
   obtain ⟨φ, rfl⟩ := mem_torus_iff_exists_torusExp.1 hb
-  have h0 : magneticWeight (2 * l) l = 0 := by
-    rw [magneticWeight_def]
-    push_cast
-    ring
-  simp [matrixElement_mul, h0]
+  simp [matrixElement_mul]
 
 /-- **The zonal matrix elements are convolution eigenfunctions.** For a left invariant measure `μ`
 and an integrable `f` that is invariant under left multiplication by the maximal torus,
 `f ⋆ₘ[μ] D^l_{0m} = (∫ f · conj D^l_{00}) D^l_{0m}` for every `m = j - l`, where the weight `0`
-is the index `l`. In particular `D^l_{00}` is an eigenfunction with eigenvalue
-`∫ f · conj D^l_{00}`. -/
+is the index `l`. In particular `D^l_{00}` is an eigenfunction with eigenvalue given by the
+spherical transform `μ.sphericalTransform D^l_{00} f = ∫ f · conj D^l_{00}`. -/
 theorem mconvolution_matrixElement_eq_smul (μ : Measure SU2) [μ.IsMulLeftInvariant]
     {f : SU2 → ℂ} (hf : Integrable f μ) (hfT : ∀ k ∈ torus, ∀ g, f (k * g) = f g) (l : ℕ)
     (j : Fin (2 * l + 1)) :
     f ⋆ₘ[μ] matrixElement (2 * l) ⟨l, by omega⟩ j =
-      (∫ h, f h * conj (matrixElement (2 * l) ⟨l, by omega⟩ ⟨l, by omega⟩ h) ∂μ) •
+      μ.sphericalTransform (matrixElement (2 * l) ⟨l, by omega⟩ ⟨l, by omega⟩) f •
         matrixElement (2 * l) ⟨l, by omega⟩ j := by
   set o : Fin (2 * l + 1) := ⟨l, by omega⟩
   have hint (k : Fin (2 * l + 1)) :
       Integrable (fun h ↦ f h * matrixElement (2 * l) o k h⁻¹) μ :=
     hf.mul_continuous_of_compactSpace ((continuous_matrixElement _ o k).comp continuous_inv)
-  have hw {k : Fin (2 * l + 1)} (hk : k ≠ o) : magneticWeight (2 * l) k ≠ 0 := fun h ↦ hk <| by
-    rw [magneticWeight_def, sub_eq_zero] at h
-    push_cast at h
-    have hkl : (k : ℝ) = l := by linarith
-    exact Fin.ext (by exact_mod_cast hkl)
+  have hw {k : Fin (2 * l + 1)} (hk : k ≠ o) : magneticWeight (2 * l) k ≠ 0 :=
+    fun h ↦ hk (Fin.ext (by simpa [magneticWeight_two_mul, sub_eq_zero] using h))
   ext g
   rw [mconvolution_def, Pi.smul_apply, smul_eq_mul]
   simp_rw [matrixElement_mul (h := g), Finset.mul_sum, ← mul_assoc]
@@ -145,6 +139,6 @@ theorem mconvolution_matrixElement_eq_smul (μ : Measure SU2) [μ.IsMulLeftInvar
   simp_rw [integral_mul_const]
   rw [Finset.sum_eq_single o (fun k _ hk ↦ by
     rw [integral_mul_matrixElement_inv_eq_zero μ hfT o k (hw hk), zero_mul]) (by simp)]
-  simp only [matrixElement_inv]
+  rw [Measure.sphericalTransform_def]
 
 end TauCeti.SU2
