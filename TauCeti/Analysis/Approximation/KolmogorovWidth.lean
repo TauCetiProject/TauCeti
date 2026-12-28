@@ -139,8 +139,7 @@ theorem le_kolmogorovWidth {K : Set V} {n : ℕ} {c : ℝ}
   le_ciInf fun W ↦ h W.val W.prop
 
 /-- If a bounded set `K` contains every vector of norm at most `r` of a subspace `U` of rank greater
-than `n`, then the Kolmogorov `n`-width of `K` is at least `r`: every subspace of rank at most `n`
-is orthogonal to a nonzero vector of `U`. -/
+than `n`, then the Kolmogorov `n`-width of `K` is at least `r`. -/
 theorem le_kolmogorovWidth_of_forall_norm_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {K : Set E} (hK : Bornology.IsBounded K) {U : Submodule ℝ E} {n : ℕ}
     (hU : n < Module.rank ℝ U) {r : ℝ} (hr : ∀ x ∈ U, ‖x‖ ≤ r → x ∈ K) :
@@ -150,14 +149,15 @@ theorem le_kolmogorovWidth_of_forall_norm_le {E : Type*} [NormedAddCommGroup E]
   refine le_kolmogorovWidth fun W hW ↦ ?_
   have : FiniteDimensional ℝ W :=
     Module.rank_lt_aleph0_iff.1 (hW.trans_lt Cardinal.natCast_lt_aleph0)
+  -- Every subspace of rank at most `n` is orthogonal to a nonzero vector of `U`.
   have hdisj : ¬Disjoint U Wᗮ := fun h ↦
     ((U.rank_le_of_disjoint_orthogonal W h).trans hW).not_gt hU
   obtain ⟨x, hxU, hxW, hx⟩ : ∃ x ∈ U, x ∈ Wᗮ ∧ x ≠ 0 := by
     simpa [Submodule.disjoint_def] using hdisj
   -- The multiple `y` of `x` of norm `r` lies in `K` and is at distance `r` from `W`.
   have hy : ‖(r / ‖x‖) • x‖ = r := by
-    rw [norm_smul, norm_div, norm_norm, Real.norm_of_nonneg hr0,
-      div_mul_cancel₀ _ (norm_ne_zero_iff.2 hx)]
+    simpa only [div_eq_mul_inv, RCLike.ofReal_real_eq_id, id_eq] using
+      norm_smul_inv_norm' (𝕜 := ℝ) hr0 hx
   have hdist : infDist ((r / ‖x‖) • x) (W : Set E) = r := by
     rw [← W.dist_starProjection_eq_infDist,
       W.starProjection_apply_eq_zero_iff.2 (Wᗮ.smul_mem _ hxW), dist_zero_right, hy]

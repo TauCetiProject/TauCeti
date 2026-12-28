@@ -15,7 +15,8 @@ import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
 Let `b` be a Hilbert basis of a real Hilbert space `V`, and write `xᵢ` for the coordinates of
 `x : V`. The **ellipsoid** with semi-axes `aᵢ` is the set of the `x` with `∑ᵢ (xᵢ / aᵢ)² ≤ 1`,
-where the sum is required to converge. It is closed; if the semi-axes are nonzero, it is bounded
+where the sum is required to converge. A zero semi-axis leaves its coordinate unconstrained.
+The ellipsoid is closed. If the semi-axes are nonzero, it is bounded
 when they are bounded and compact when they tend to `0`.
 
 For `V = ℓ²(ℕ, ℝ)` and its standard basis `HilbertBasis.ofRepr (LinearIsometryEquiv.refl _ _)`,
@@ -54,7 +55,9 @@ variable {ι V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] (b : Hi
   {a : ι → ℝ}
 
 /-- The **ellipsoid** with semi-axes `aᵢ` in the coordinates of the Hilbert basis `b`: the set of
-the `x` with `∑ᵢ (xᵢ / aᵢ)² ≤ 1`, where the sum is required to converge. -/
+the `x` with `∑ᵢ (xᵢ / aᵢ)² ≤ 1`, where the sum is required to converge.
+The intended semi-axes are nonzero. If `aᵢ = 0`, then `xᵢ / aᵢ = 0` in Lean, so the condition
+places no restriction on `xᵢ`. -/
 def ellipsoid (a : ι → ℝ) : Set V :=
   {x | Summable (fun i ↦ (b.repr x i / a i) ^ 2) ∧ ∑' i, (b.repr x i / a i) ^ 2 ≤ 1}
 
@@ -154,17 +157,15 @@ theorem norm_le_of_mem_ellipsoid {x y : V} {C : ℝ} (hC : 0 ≤ C)
         rw [← Finset.mul_sum]
         exact mul_le_of_le_one_right (sq_nonneg C) (b.mem_ellipsoid_iff_forall_finset_sum_le.1 hx s)
 
-/-- The distance from an ellipsoid point to a finite coordinate span is at most `C`
+/-- The distance from an ellipsoid point to a coordinate span is at most `C`
 if the remaining semi-axes are nonzero and have absolute value at most `C`. -/
-theorem infDist_span_image_le_of_mem_ellipsoid {s : Set ι} (hs : s.Finite) {x : V}
+theorem infDist_span_image_le_of_mem_ellipsoid {s : Set ι} {x : V}
     (hx : x ∈ b.ellipsoid a) {C : ℝ} (hC : 0 ≤ C)
     (ha : ∀ i ∉ s, 0 < |a i| ∧ |a i| ≤ C) :
     infDist x (Submodule.span ℝ (b '' s) : Set V) ≤ C := by
-  have hmem : b.projection s x ∈ Submodule.span ℝ (b '' s) := by
-    refine (b.mem_span_image_iff hs).2 fun i hi ↦ ?_
-    rw [← b.repr_apply_apply, repr_projection, indicator_of_notMem hi]
-  refine (infDist_le_dist_of_mem hmem).trans ?_
-  rw [dist_eq_norm]
+  have : CompleteSpace V := b.completeSpace
+  rw [← infDist_closure, ← Submodule.topologicalClosure_coe,
+    ← Submodule.dist_starProjection_eq_infDist, ← b.projection_eq_starProjection, dist_eq_norm]
   refine b.norm_le_of_mem_ellipsoid hC hx fun i ↦ ?_
   rw [map_sub, FunLike.coe_sub, Pi.sub_apply, repr_projection]
   by_cases hi : i ∈ s
@@ -174,7 +175,7 @@ theorem infDist_span_image_le_of_mem_ellipsoid {s : Set ι} (hs : s.Finite) {x :
     exact (mul_div_cancel₀ _ hpos.ne').symm.trans_le
       (mul_le_mul_of_nonneg_right hle (by positivity))
 
-/-- **Ellipsoids are closed**, for arbitrary semi-axes. -/
+/-- **Ellipsoids are closed**, for arbitrary `aᵢ`, including `0`. -/
 theorem isClosed_ellipsoid : IsClosed (b.ellipsoid a) := by
   -- The ellipsoid is the intersection of closed conditions on finitely many coordinates.
   have hK : b.ellipsoid a = ⋂ s : Finset ι, {x : V | ∑ i ∈ s, (b.repr x i / a i) ^ 2 ≤ 1} := by
@@ -208,8 +209,7 @@ theorem isBounded_ellipsoid (ha : ∀ i, a i ≠ 0) (hbd : BddAbove (range fun i
 /-- **Compactness of ellipsoids.** An ellipsoid whose semi-axes `aᵢ ≠ 0` tend to `0` is compact. -/
 theorem isCompact_ellipsoid (ha : ∀ i, a i ≠ 0) (h0 : Tendsto a cofinite (𝓝 0)) :
     IsCompact (b.ellipsoid a) := by
-  have : CompleteSpace V :=
-    (b.repr.isometry.isUniformInducing.completeSpace_congr b.repr.surjective).2 inferInstance
+  have : CompleteSpace V := b.completeSpace
   -- The ellipsoid is contained in the image of the unit ball under a compact diagonal operator.
   let m : ℓ^∞(ι, ℝ) := ⟨a, memℓp_infty h0.norm.bddAbove_range_of_cofinite⟩
   refine (((b.isCompactOperator_diagonal_iff m).2 h0).totallyBounded_image_closedBall 1).subset

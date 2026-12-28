@@ -53,8 +53,7 @@ theorem kolmogorovWidth_ellipsoid (b : HilbertBasis ℕ ℝ V) {a : ℕ → ℝ}
     have hW : Module.rank ℝ (Submodule.span ℝ (b '' Iio n)) ≤ n := by
       simp [b.rank_span_image (finite_Iio n), Set.ncard_eq_toFinset_card']
     refine (TauCeti.kolmogorovWidth_le hW).trans (Real.iSup_le (fun x ↦ ?_) (ha n).le)
-    refine b.infDist_span_image_le_of_mem_ellipsoid (finite_Iio n) x.property (ha n).le
-      fun i hi ↦ ?_
+    refine b.infDist_span_image_le_of_mem_ellipsoid x.property (ha n).le fun i hi ↦ ?_
     rw [abs_of_pos (ha i)]
     exact ⟨ha i, hanti (not_lt.1 hi)⟩
   · -- The vectors of norm at most `aₙ` in the span of the first `n + 1` basis vectors.
