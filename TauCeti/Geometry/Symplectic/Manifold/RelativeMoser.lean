@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
-import TauCeti.Geometry.Manifold.Diffeomorph.Extend
+import TauCeti.Geometry.Manifold.Diffeomorph.Extend.Basic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -556,9 +556,8 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff {σ₀ σ₁ : 
       (hnd x hx _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩)
   have hX := contMDiff_moserField β hρ hinv
   have hX₁ := hX.of_le (m := 1) (by simp)
-  have hzero (x : M) (hx : ∀ u, moserField σ₀ σ₁ β ρ u x = 0) (s t : ℝ) :
-      timeDependentFlowOf (moserField σ₀ σ₁ β ρ) s t x = x :=
-    timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ hx s t
+  have hzero (x : M) (hx : ∀ u, moserField σ₀ σ₁ β ρ u x = 0) :=
+    timeDependentFlowOf_eq_self_of_forall_eq_zero (fun _ ↦ hX₁.contMDiffAt) hx
   have hXρ (u : ℝ) (y : M) (hy : y ∉ tsupport ρ) : moserField σ₀ σ₁ β ρ u y = 0 := by
     simp [moserField, image_eq_zero_of_notMem_tsupport hy]
   have hc := isCompleteVectorField_timeDependentSuspensionField hX₁ hρc hXρ
@@ -570,14 +569,13 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff {σ₀ σ₁ : 
   refine ⟨Φ, fun x hx ↦ ?_, fun x hx ↦ ?_, ?_, fun x hx hjet ↦ hΦ ▸
     mfderiv_timeDependentFlowOf_moserField_eq_id hρ hinv (hKρ hx) (hβK x hx) hjet 0 1,
     fun g hg₀ hg₁ hgβ hgρ x ↦ ?_⟩
-  · rw [hΦ]
-    exact hzero x (moserField_eq_zero ρ (hβK x hx)) 0 1
-  · rw [hΦ]
-    exact hzero x (fun u ↦ hXρ u x hx) 0 1
+  · exact hΦ ▸ hzero x (moserField_eq_zero ρ (hβK x hx)) 0 1
+  · exact hΦ ▸ hzero x (fun u ↦ hXρ u x hx) 0 1
   rotate_left
   · -- The flow of a natural field commutes with the symmetry.
     rw [hΦ]
-    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf hX₁ hX₁
+    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf
+      (fun _ _ _ ↦ hX₁.contMDiffAt)
       (mfderiv_moserField hinv g hg₀ hg₁ hgβ hgρ)
       ((timeDependentFlowDomain_eq_univ hc).symm ▸ mem_univ _)).symm
   -- The trajectories starting near `K` stay, up to time `1`, where `ρ = 1` near each point.
@@ -683,7 +681,8 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub
   · exact (mem_timeDependentFlowPartialDiffeomorph_target_iff le_top hX).2
       (mem_timeDependentFlowDomain_of_forall_eq_zero (moserField_eq_zero ρ hx) 1 0)
   · rw [hΦ]
-    exact timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ (moserField_eq_zero ρ hx) 0 1
+    exact timeDependentFlowOf_eq_self_of_forall_eq_zero
+      (fun _ ↦ hX₁.contMDiffAt) (moserField_eq_zero ρ hx) 0 1
   · -- Moser's equation holds everywhere, so the flow carries `σ₁` back to `σ₀` along every
     -- trajectory defined up to time one.
     have h := mpullback_timeDependentFlowOf_mpullback_prodMk_apply_eq_of_forall_mem_uIcc_of_mem
@@ -695,10 +694,11 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub
     exact h
   · rw [hΦ]
     exact mfderiv_timeDependentFlowOf_moserField_eq_id hρ hinv (hρs x) hx hjet 0 1
-  · exact hsrc.2 ((g.mdifferentiable (by simp)).mem_timeDependentFlowDomain hX₁
+  · exact hsrc.2 ((g.mdifferentiable (by simp)).mem_timeDependentFlowDomain
       (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx))
   · rw [hΦ]
-    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf hX₁ hX₁
+    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf
+      (fun _ _ _ ↦ hX₁.contMDiffAt)
       (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx)).symm
 
 open TopologicalSpace in

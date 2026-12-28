@@ -13,6 +13,7 @@ public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Sets.Opens.SubtypeVal
+import Mathlib.Topology.Compactness.NhdsKer
 import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -87,7 +88,9 @@ set under each member of a family of open embeddings whose ranges form such a co
 If a map `G` has an inverse `Φ` continuous on a compact set `A`, with values in `W`, the part of `W`
 that `G` sends into `A` is the compact image `Φ '' A`, even when `G` is not continuous
 (`IsCompact.inter_preimage_of_continuousOn_inverse`). This reads compact subsets of a coordinate
-ball back on a manifold through the inverse chart.
+ball back on a manifold through the inverse chart. If a set `S` is given on a compact set `C` by a
+closed condition on the values of a map continuous on `C`, the part of `S` in `C` is compact as a
+subset of `S` (`IsCompact.preimage_subtypeVal_of_forall_mem_iff`).
 
 A map with compact fibres preserves nonempty downward directed intersections of closed sets
 (`TauCeti.image_iInter_of_isCompact_preimage_singleton`). In particular a continuous map from a
@@ -101,6 +104,12 @@ namespace TauCeti
 open Filter Set Topology
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- A compact set is finite if each of its points has a finite neighborhood relative to the set. -/
+theorem _root_.IsCompact.finite_of_finite_nhdsWithin {s : Set X} (hs : IsCompact s)
+    (h : ∀ x ∈ s, ∃ U ∈ 𝓝[s] x, U.Finite) : s.Finite :=
+  hs.induction_on (p := Set.Finite) finite_empty (fun _ _ hst ht ↦ ht.subset hst)
+    (fun _ _ hu hv ↦ hu.union hv) h
 
 /-- On a compact set, an open set containing the intersection of a family of closed sets
 already contains the intersection of a finite subfamily. -/
@@ -484,6 +493,18 @@ theorem _root_.IsCompact.inter_preimage {Y : Type*} [TopologicalSpace Y] {C : Se
   rw [← Subtype.image_preimage_coe]
   exact (hK.preimage hΦ.domRestrict).isCompact.image continuous_subtypeVal
 
+/-- If a set `S` is given on a compact set `C` by the condition `Φ x ∈ K`, with `Φ` continuous on
+`C` and `K` closed, then the part of `S` in `C` is compact, as a subset of `S`. The set `S` need not
+be closed. -/
+theorem _root_.IsCompact.preimage_subtypeVal_of_forall_mem_iff {Y : Type*} [TopologicalSpace Y]
+    {C S : Set X} {K : Set Y} {Φ : X → Y} (hC : IsCompact C) (hΦ : ContinuousOn Φ C)
+    (hK : IsClosed K) (hS : ∀ x ∈ C, x ∈ S ↔ Φ x ∈ K) :
+    IsCompact ((Subtype.val : S → X) ⁻¹' C) := by
+  rw [IsInducing.subtypeVal.isCompact_iff, Subtype.image_preimage_coe, inter_comm]
+  convert hC.inter_preimage hΦ hK using 1
+  ext x
+  exact and_congr_right (hS x)
+
 /-- Let `A` be compact and `Φ` continuous on `A` with values in `W`, and let `G` and `Φ` be inverse
 to each other, `G ∘ Φ = id` on `A` and `Φ ∘ G = id` on `W ∩ G ⁻¹' A`. Then the part of `W` that
 `G` maps into `A` is compact, since it is the image `Φ '' A`. `G` itself need not be continuous. -/
@@ -643,6 +664,20 @@ theorem _root_.IsCompact.exists_forall_specializes {K : Set X} (hK : IsCompact K
     · exact ⟨y, subset_rfl, specializes_iff_closure_subset.1 h⟩
   obtain ⟨y, hy⟩ := hK.elim_directed_family_closed _ (fun _ ↦ isClosed_closure) H hdir
   exact disjoint_left.1 hy y.property (subset_closure rfl)
+
+/-- A set is compact if one of its points is a specialization of every point of the set.
+No comparability among the other points is required. -/
+theorem _root_.IsCompact.of_forall_specializes {K : Set X} {y : X} (hy : y ∈ K)
+    (h : ∀ z ∈ K, z ⤳ y) : IsCompact K :=
+  isCompact_singleton.nhdsKer.of_subset_of_specializes
+    (fun _ hz ↦ mem_nhdsKer_singleton.2 (h _ hz))
+    fun _ hz ↦ ⟨y, hy, mem_nhdsKer_singleton.1 hz⟩
+
+/-- A nonempty specialization chain is compact exactly when it has a last point. -/
+theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
+    (hc : IsChain (· ⤳ ·) K) : IsCompact K ↔ ∃ y ∈ K, ∀ z ∈ K, z ⤳ y :=
+  ⟨fun h ↦ h.exists_forall_specializes hne hc,
+    fun ⟨_, hy, h⟩ ↦ IsCompact.of_forall_specializes hy h⟩
 
 /-- If maps `f i` converge to `g` continuously within a compact set `A` at every point of `A`,
 that is `f p.1 p.2 → g a` as `p → (l, a)` with the second coordinate in `A`, and `g` maps `A` into

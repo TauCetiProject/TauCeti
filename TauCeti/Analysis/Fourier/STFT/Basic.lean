@@ -101,6 +101,13 @@ theorem centeredShift_apply (z : E × E) (f : H) :
   simp [lift, FactorSet.canonicalSection_apply, LinearMap.BilinMap.polarizationEquiv_apply,
     LinearMap.polarizedForm_apply, fourierChar_coe, invOf_eq_inv, div_eq_mul_inv, mul_comm]
 
+/-- Each polarized shift is onto, since it differs from a centered shift by a phase. -/
+theorem shift_surjective (z : E × E) : Function.Surjective (shift z) := by
+  intro f
+  obtain ⟨g, rfl⟩ := (centeredShift z).surjective f
+  rw [centeredShift_apply]
+  exact ⟨_, map_smul (shift z) _ g⟩
+
 /-- The shift modulates the translate of any representative almost everywhere. -/
 theorem coeFn_shift (z : E × E) (f : H) :
     ⇑(shift z f) =ᵐ[volume] fun t ↦ (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * f (t - z.1) := by
@@ -198,6 +205,11 @@ theorem stft_shift (g f : H) (z w : E × E) :
   change _ = (c : ℂ) * _
   rw [stft, stft, ← h, ← mul_assoc, ← Circle.coe_inv_eq_conj]
   simp [c]
+
+/-- A time-frequency shift of the signal translates the modulus of the coefficient. -/
+@[simp] theorem norm_stft_shift (g f : H) (z w : E × E) :
+    ‖stft g (shift z f) w‖ = ‖stft g f (w - z)‖ := by
+  simp [stft_shift]
 
 /-- The windowed product is integrable at every position. -/
 theorem integrable_mul_conj_comp_sub (g f : H) (x : E) :

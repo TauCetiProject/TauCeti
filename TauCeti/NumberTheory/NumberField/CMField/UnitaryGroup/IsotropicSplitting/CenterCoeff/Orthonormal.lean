@@ -16,11 +16,11 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
 /-!
 # Coefficients along the centre of a radical at self-dual lattices
 
-Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity, `V` and
-`V₀` hermitian spaces over `E` with adelic frames, and `D` a rational isotropic splitting of `V`
-over `V₀` along `p`. Let `f` be a continuous function on the adelic unitary group of `V` that is
-left invariant under the rational points, and `f_{D,T}` its Fourier coefficient at `T ∈ M_p(E)`
-along the centre of the unipotent radical of `D` (`TauCeti.IsotropicSplitting.centerCoeff`).
+Let `E` be a CM field, `V` and `V₀` hermitian spaces over `E` with adelic frames, and `D` a
+rational isotropic splitting of `V` over `V₀` along `p`. Let `f` be a continuous function on the
+adelic unitary group of `V` that is left invariant under the rational points, and `f_{D,T}` its
+Fourier coefficient at `T ∈ M_p(E)` along the centre of the unipotent radical of `D`
+(`TauCeti.IsotropicSplitting.centerCoeff`).
 
 Let `J'` be the Gram matrix of a hermitian space with an adelic frame of signs `t`, let `μ ∈ E` and
 let `k ∈ GL_p(𝔸_f)`. Suppose that the coefficients at `μ J'` vanish at all points
@@ -34,15 +34,15 @@ point
 ## Main results
 
 * `TauCeti.IsotropicSplitting.centerCoeff_smul_eq_zero_of_orthonormal`: the vanishing.
-* `TauCeti.IsotropicSplitting.centerCoeff_j_smul_eq_zero_of_agreesOnCut`: for Weil data with
-  `t = j α (conj α)` and `J'` the Gram matrix of a hermitian space with an adelic frame of signs
-  `t'`, if `f_{D, j J'}` vanishes at the points `n(c, b) m(q, g₀)` at which the
-  lattice of `q_f κ`, `κ ∈ GL_p(Ô)`, is self-dual for `j J'`, then `f_{D, j β}` vanishes at every
-  point that fixes `k` at the places outside a set `S` of finite places stable under conjugation,
-  archimedean or finite, and has the same components at `S` as a point acting on `k` by some `γ`
-  (`TauCeti.IsotropicSplitting.AgreesOnCut`), when `(j β)[γ]` is unimodular at `S`, `(j β)[1]` is
-  unimodular off `S`, and `β` has a frame of signs `t'` at the infinite places: the lattice glued
-  from `γ` at `S` and `1` off `S` is self-dual.
+* `TauCeti.IsotropicSplitting.centerCoeff_j_smul_eq_zero_of_agreesOnCut`: for `E` containing
+  primitive fourth and seventh roots of unity and Weil data with `t = j α (conj α)` and `J'` the
+  Gram matrix of a hermitian space with an adelic frame of signs `t'`, if `f_{D, j J'}` vanishes at
+  the points `n(c, b) m(q, g₀)` at which the lattice of `q_f κ`, `κ ∈ GL_p(Ô)`, is self-dual for
+  `j J'`, then `f_{D, j β}` vanishes at every point that fixes `k` at the places outside a set `S`
+  of finite places stable under conjugation, archimedean or finite, and has the same components at
+  `S` as a point acting on `k` by some `γ` (`TauCeti.IsotropicSplitting.AgreesOnCut`), when
+  `(j β)[γ]` is unimodular at `S`, `(j β)[1]` is unimodular off `S`, and `β` has a frame of signs
+  `t'` at the infinite places: the lattice glued from `γ` at `S` and `1` off `S` is self-dual.
 
 ## References
 
@@ -77,14 +77,12 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 include hΓ hf
 
-/-- **Vanishing at self-dual lattices.** Let `E` contain a primitive fourth and a primitive seventh
-root of unity. Let `J'` be the Gram matrix of a hermitian space with an adelic frame of signs `t`,
-let `μ ∈ E` and let `k ∈ GL_p(𝔸_f)`. Suppose that `f_{D, μ J'}` vanishes at `n(c, b) m(q, g₀)`
-whenever the columns of `q_f k` are orthonormal for `J'`. Let `T ∈ M_p(E)` have a frame `x` of
-signs `t` at the infinite places, and let the columns of `q_f k` be orthonormal for `T`. Then
-`f_{D, μ T}` vanishes at `n(c, b) m(q, g₀)`. -/
-theorem centerCoeff_smul_eq_zero_of_orthonormal {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) {t : p → ℤˣ} (V' : FramedHermitianSpace E t) (μ : E)
+/-- **Vanishing at self-dual lattices.** Let `J'` be the Gram matrix of a hermitian space with an
+adelic frame of signs `t`, let `μ ∈ E` and let `k ∈ GL_p(𝔸_f)`. Suppose that `f_{D, μ J'}` vanishes
+at `n(c, b) m(q, g₀)` whenever the columns of `q_f k` are orthonormal for `J'`. Let `T ∈ M_p(E)`
+have a frame `x` of signs `t` at the infinite places, and let the columns of `q_f k` be orthonormal
+for `T`. Then `f_{D, μ T}` vanishes at `n(c, b) m(q, g₀)`. -/
+theorem centerCoeff_smul_eq_zero_of_orthonormal {t : p → ℤˣ} (V' : FramedHermitianSpace E t) (μ : E)
     (k : GL p 𝔸ᶠ[E])
     (h_gram : ∀ c b (q : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) g₀,
       star (↑(q.2 * k) : Matrix p p 𝔸ᶠ[E]) * V'.gram.map (algebraMap E 𝔸ᶠ[E]) *
@@ -100,7 +98,7 @@ theorem centerCoeff_smul_eq_zero_of_orthonormal {ζ₄ ζ₇ : E} (h₄ : IsPrim
       (↑(q.2 * k) : Matrix p p 𝔸ᶠ[E]) = 1) :
     D.centerCoeff (μ • T) f (D.adelicUnipotent hj c b * D.adelicLevi (q, g₀)) = 0 := by
   -- `T` is the Gram matrix of a space with frame `(x, q_f k)`, so `T = a* J' a` with `a` rational
-  obtain ⟨a, ha⟩ := V'.exists_star_mul_gram_mul_eq h₄ h₇
+  obtain ⟨a, ha⟩ := V'.exists_star_mul_gram_mul_eq
     { gram := T, frame := (x, q.2 * k), star_mul_gram_mul_fst := hx, star_mul_gram_mul_snd := hq }
   -- `ha` is about the Gram matrix of the space built from `T`, which is `T` by definition
   have hT : (a : Matrix p p E)ᴴ * V'.gram * a = T := ha
@@ -169,7 +167,7 @@ theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData 
   obtain ⟨c, b, g₀, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k hj (a := (1, Q)) h₁
     (by rw [hQ]; exact hXk)
   -- the columns of `Q κ α⁻¹` are orthonormal for `β`
-  refine D.centerCoeff_smul_eq_zero_of_orthonormal hj hΓ hf h₄ h₇ V' W.j
+  refine D.centerCoeff_smul_eq_zero_of_orthonormal hj hΓ hf V' W.j
     (κ * GeneralLinearGroup.scalar p W.α⁻¹)
     (fun c b q g₀ hq ↦ h_van c b q g₀ κ hκ hκ' ?_) x hx c b g₀ ?_
   · rw [W.siegelBracket_j_smul, ← Units.val_mul, ← GeneralLinearGroup.coe_mul_scalar, mul_assoc]

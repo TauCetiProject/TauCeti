@@ -20,7 +20,8 @@ to be treated separately in the construction of the adelic lattice.
 
 The lower-space Gram convention is that of `New.Data.spaceY_gram_eq` and
 `New.Data.isStd_spaceY_of_le` in `New/UpperBound/Objects/Rows.lean` of
-[lsernau/grh-lean][short-proof].
+[lsernau/grh-lean][short-proof]. The rank of `Y_j` relative to the terminal upper rank `n_m`
+follows `New.Data.card_Y_le` (`Rows.lean`) and `New.Data.card_Y_m` (`Columns.lean`) there.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/Rows.lean
 -/
@@ -103,6 +104,24 @@ theorem card_lowerChainIndex (j : ℕ) :
     omega
   · rw [D.lowerChainDefiniteRank_of_le (Nat.le_of_not_gt hj),
       D.lowerChainStringLength_eq_zero_iff.mpr (by omega), add_zero]
+
+/-- At every stage `j ≤ m` the rank `r + j t` of the lower space `Y_j` is at most the rank
+`r + 1 - m + m (t + 1)` of the terminal upper space `X_m = I_{n_m}`. -/
+theorem card_lowerChainIndex_le {j : ℕ} (hj : j ≤ m) :
+    Fintype.card (D.LowerChainIndex j) ≤ r + 1 - m + m * (t + 1) := by
+  have hm := D.chainLength_le_rank
+  have hjt : j * t ≤ m * t := by gcongr
+  rw [D.card_lowerChainIndex j, Nat.mul_succ]
+  omega
+
+/-- The terminal lower space `Y_m` has rank one less than the terminal upper space
+`X_m = I_{n_m}`: its rank `r + m t` and the extra last basis vector of `X_m` make up the full
+rank `n_m = r + 1 - m + m (t + 1)`. -/
+theorem card_lowerChainIndex_last_add_one :
+    Fintype.card (D.LowerChainIndex m) + 1 = r + 1 - m + m * (t + 1) := by
+  have hm := D.chainLength_le_rank
+  rw [D.card_lowerChainIndex m, Nat.mul_succ]
+  omega
 
 /-- The lower chain uses the graded Gram matrix with middle parameter `N`. -/
 theorem lowerChainGram_def (R : Type*) [AddGroupWithOne R] (j : ℕ) :

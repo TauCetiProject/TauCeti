@@ -62,10 +62,14 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ = (k choose n) (1 + t)ᵏ⁻ⁿ` in any semiring.
 * `Finset.sum_antidiagonal_choose_mul_pow`: the reindexing `l = k - t` of
   `∑_{l + r = k + n} C(k, l) aˡ C(e, r)` as `∑_{t ≤ k + e} C(k, t) C(e, t + n) a^(k - t)`.
+* `Nat.sum_range_sub_add_choose`: the hockey-stick identity summed downwards,
+  `∑_{i ≤ N} C(N - i + k, k) = C(N + (k + 1), k + 1)`.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
+* `Nat.sum_range_sub_le_choose_two`: the truncated sum bound
+  `∑ j ∈ range n, (m - j) ≤ (m + 1).choose 2` for any number `n` of terms.
 * `Int.sum_range_neg_one_pow_mul_choose_sub`: the partial alternating sum read from its last term,
   `∑_{i < k} (-1)ⁱ (n choose k - i - 1) = (n - 1 choose k - 1)` for `n, k ≥ 1`.
 * `Nat.sum_range_choose_right`: the hockey-stick identity over an initial segment,
@@ -154,6 +158,20 @@ theorem sum_range_add_one_eq_choose_two (n : ℕ) :
     ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
   rw [choose_two_right, ← sum_range_id, sum_range_succ']
   simp
+
+/-- The sum `m + (m - 1) + ⋯` with any number of terms, truncated at `0`, is at most
+`m (m + 1) / 2`. -/
+theorem sum_range_sub_le_choose_two (n m : ℕ) :
+    ∑ j ∈ range n, (m - j) ≤ (m + 1).choose 2 := by
+  induction n generalizing m with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ']
+    cases m with
+    | zero => simp
+    | succ m =>
+      rw [choose_succ_succ' (m + 1) 1, choose_one_right, Nat.add_comm]
+      simpa using ih m
 
 /-- **The hockey-stick identity over an initial segment**: `∑_{j < n} C(j, k) = C(n, k + 1)`.
 Mathlib's `Nat.sum_Icc_choose` sums over `k ≤ j ≤ n` instead. -/
@@ -323,6 +341,14 @@ theorem sum_antidiagonal_snd_add_choose (N k m : ℕ) :
       omega
     _ = (N + (m + 1)).choose (k + (m + 1)) := by
       simpa only [add_assoc] using sum_Icc_choose (N + m) (k + m)
+
+/-- **The hockey-stick identity summed downwards**:
+`∑_{i ≤ N} C(N - i + k, k) = C(N + (k + 1), k + 1)`. This is Mathlib's `Nat.sum_range_add_choose`
+with the order of summation reversed, the form in which iterated backward differences are summed. -/
+theorem sum_range_sub_add_choose (N k : ℕ) :
+    ∑ i ∈ range (N + 1), (N - i + k).choose k = (N + (k + 1)).choose (k + 1) := by
+  simpa [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] using
+    sum_antidiagonal_snd_add_choose N 0 k
 
 /-- Majorant bound from the hockey-stick identity `Nat.sum_range_add_choose` and absorption
 `Nat.choose_succ_right_eq`:

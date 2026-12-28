@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Monotone
 
@@ -20,8 +23,9 @@ For real convex functions on a set `I`, inequalities between slopes on adjacent 
 inequalities between their right derivatives at interior points. If the slopes interlace in
 both directions, the difference of the functions is constant on the interior of `I`. These
 results support uniqueness up to an additive constant when derivatives agree only on a dense set.
-A function concave on a right neighborhood has a finite right derivative at its endpoint
-when a right-differentiable majorant touches it there.
+At an interior contact with a differentiable minorant, a concave function has the same
+derivative as the minorant. A function concave on a right neighborhood has a finite right
+derivative at its endpoint when a right-differentiable majorant touches it there.
 
 A real function whose third derivative is positive on `(a, b)` and whose second derivative is
 continuous on `[a, b]` and nonnegative at `a` is strictly convex on `[a, b]`, since its second
@@ -44,8 +48,14 @@ positive derivative at the second.
   `Φ 0 ≤ 0`.
 * `ConcaveOn.exists_le_mul_add`: a supporting line with nonnegative slope and nonnegative
   intercept to a nonnegative concave function on `(0, ∞)`.
+* `ConvexOn.isMaxOn_Icc_of_hasDerivAt`: if `f'` is convex on `[l, b]`, `f' a = 0` and `f a = f b`,
+  where `l ≤ a < b`, then `f` is largest on `[l, b]` at `a`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
+* `Convex.convexOn_norm_sq_of_hasDerivWithinAt2_nonneg`: convexity of `‖f‖²` for a curve `f` in a
+  real inner product space with `‖f'‖² + ⟪f, f''⟫ ≥ 0`.
+* `ConcaveOn.hasDerivAt_of_isLocalMin_sub`: a differentiable lower support determines both
+  one-sided derivatives at an interior point.
 * `ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE`: a touching right-differentiable
   majorant ensures a finite right derivative where the concavity domain contains a right
   neighborhood.
@@ -56,12 +66,14 @@ positive derivative at the second.
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, §24
   (one-sided derivatives of convex functions).
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  §4.5 (the contact argument in `ConcaveOn.hasDerivAt_of_isLocalMin_sub`).
 -/
 
 public section
 
 open Filter Set
-open scoped Topology
+open scoped InnerProductSpace Topology
 
 namespace ConvexOn
 
@@ -147,6 +159,25 @@ end ConvexOn
 
 namespace ConcaveOn
 
+/-- At an interior point where `w - f` has a local minimum, a concave function `w` inherits
+the derivative of `f`. In particular this applies wherever a differentiable minorant touches
+`w`, without any differentiability assumption on `w`. -/
+theorem hasDerivAt_of_isLocalMin_sub {w f : ℝ → ℝ} {s : Set ℝ} {a D : ℝ}
+    (hw : ConcaveOn ℝ s w) (ha : a ∈ interior s) (hmin : IsLocalMin (w - f) a)
+    (hf : HasDerivAt f D a) : HasDerivAt w D a := by
+  have hl := (hw.neg.hasDerivWithinAt_leftDeriv_of_mem_interior ha).neg
+  have hr := (hw.neg.hasDerivWithinAt_rightDeriv_of_mem_interior ha).neg
+  simp only [neg_neg] at hl hr
+  -- Contact orders the one-sided derivatives in the opposite direction to concavity.
+  have hleft := (hmin.isLocalMinOn _).hasDerivWithinAt_Iic_nonpos
+    (hl.Iic_of_Iio.sub hf.hasDerivWithinAt)
+  have hright := (hmin.isLocalMinOn _).hasDerivWithinAt_Ici_nonneg
+    (hr.Ici_of_Ioi.sub hf.hasDerivWithinAt)
+  have hord := hw.neg.leftDeriv_le_rightDeriv_of_mem_interior ha
+  have hl' : HasDerivWithinAt w D (Iic a) a := hl.Iic_of_Iio.congr_deriv (by linarith)
+  have hr' : HasDerivWithinAt w D (Ici a) a := hr.Ici_of_Ioi.congr_deriv (by linarith)
+  simpa only [Iic_union_Ici, hasDerivWithinAt_univ] using hl'.union hr'
+
 /-- **A supporting line to a nonnegative concave function.** If `ψ` is concave and nonnegative on
 `(0, ∞)`, then at every `x > 0` it has a supporting line `r ↦ k * r + d` with slope `k ≥ 0` and
 intercept `d ≥ 0`: it lies above `ψ` on `(0, ∞)` and touches it at `x`. -/
@@ -175,6 +206,43 @@ theorem exists_le_mul_add {ψ : ℝ → ℝ} (hψ : ConcaveOn ℝ (Ioi 0) ψ)
   exact ⟨k, ψ x - k * x, hk, hd, htan, by ring⟩
 
 end ConcaveOn
+
+/-- Let `f` be continuous on `[l, b]` with derivative `f'` on `(l, b)`, where `f'` is convex on
+`[l, b]`. If `f' a = 0` and `f a = f b` for some `l ≤ a < b`, then `f` attains its maximum over
+`[l, b]` at `a`. -/
+theorem ConvexOn.isMaxOn_Icc_of_hasDerivAt {f f' : ℝ → ℝ} {l a b : ℝ}
+    (hf' : ConvexOn ℝ (Icc l b) f') (hf : ContinuousOn f (Icc l b))
+    (hd : ∀ x ∈ Ioo l b, HasDerivAt f (f' x) x) (hla : l ≤ a) (hab : a < b) (ha : f' a = 0)
+    (hfab : f a = f b) : IsMaxOn f (Icc l b) a := by
+  -- By Rolle's theorem `f'` has a second zero `c`, so by convexity `f'` is nonnegative on `[l, a]`,
+  -- nonpositive on `[a, c]` and nonnegative on `[c, b]`.
+  obtain ⟨c, hc, hc0⟩ := exists_hasDerivAt_eq_zero hab (hf.mono (Icc_subset_Icc_left hla)) hfab
+    fun x hx ↦ hd x ⟨hla.trans_lt hx.1, hx.2⟩
+  have haI : a ∈ Icc l b := ⟨hla, hab.le⟩
+  have hcI : c ∈ Icc l b := ⟨hla.trans hc.1.le, hc.2.le⟩
+  have hd' {u v : ℝ} (hu : l ≤ u) (hv : v ≤ b) :
+      ∀ x ∈ interior (Icc u v), HasDerivWithinAt f (f' x) (interior (Icc u v)) x := by
+    rw [interior_Icc]
+    exact fun x hx ↦ (hd x (Ioo_subset_Ioo hu hv hx)).hasDerivWithinAt
+  intro x hx
+  rcases le_total x a with hxa | hax
+  · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc l a)
+      (hf.mono (Icc_subset_Icc_right hab.le)) (hd' le_rfl hab.le) (fun y hy ↦ ?_)
+      ⟨hx.1, hxa⟩ ⟨hla, le_rfl⟩ hxa
+    have hy := interior_subset hy
+    exact ha.ge.trans (hf'.le_left_of_right_le'' ⟨hy.1, hy.2.trans hab.le⟩ hcI hy.2 hc.1
+      (hc0.trans ha.symm).le)
+  rcases le_total x c with hxc | hcx
+  · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc a c)
+      (hf.mono (Icc_subset_Icc hla hc.2.le)) (hd' hla hc.2.le) (fun y hy ↦ ?_)
+      ⟨le_rfl, hc.1.le⟩ ⟨hax, hxc⟩ hax
+    simpa only [ha, hc0, max_self] using hf'.le_max_of_mem_Icc haI hcI (interior_subset hy)
+  · refine (monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc c b)
+      (hf.mono (Icc_subset_Icc_left hcI.1)) (hd' hcI.1 le_rfl) (fun y hy ↦ ?_)
+      ⟨hcx, hx.2⟩ ⟨hc.2.le, le_rfl⟩ hx.2).trans hfab.ge
+    have hy := interior_subset hy
+    exact hc0.ge.trans (hf'.le_right_of_left_le'' haI ⟨hcI.1.trans hy.1, hy.2⟩ hc.1 hy.1
+      (ha.trans hc0.symm).le)
 
 /-- A strictly convex function, differentiable on `[l, u]`, positive at `l` and `u` and negative
 at `x ∈ (l, u)`, has exactly two zeros `p < x < q` in `(l, u)`. It is negative between them, with
@@ -207,6 +275,23 @@ theorem StrictConvexOn.exists_setOf_eq_zero_eq_pair {φ : ℝ → ℝ} {l u x : 
     rwa [slope_def_field, hp0, hq0, sub_self, zero_div] at h
   · have h := hφ.slope_lt_of_hasDerivAt hpI hqI hpq (hd q hqI).hasDerivAt
     rwa [slope_def_field, hp0, hq0, sub_self, zero_div] at h
+
+/-- **Convexity of the squared norm of a curve.** Let `f` be a curve in a real inner product space,
+continuous on a convex set `D` of parameters and twice differentiable in its interior. If
+`‖f'‖² + ⟪f, f''⟫ ≥ 0` there, for instance if `f'' = q • f` with `q ≥ 0`, then `‖f‖²` is convex
+on `D`. -/
+theorem Convex.convexOn_norm_sq_of_hasDerivWithinAt2_nonneg {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {D : Set ℝ} (hD : Convex ℝ D) {f f' f'' : ℝ → F}
+    (hf : ContinuousOn f D)
+    (hf' : ∀ x ∈ interior D, HasDerivWithinAt f (f' x) (interior D) x)
+    (hf'' : ∀ x ∈ interior D, HasDerivWithinAt f' (f'' x) (interior D) x)
+    (h : ∀ x ∈ interior D, 0 ≤ ‖f' x‖ ^ 2 + ⟪f x, f'' x⟫_ℝ) :
+    ConvexOn ℝ D fun x ↦ ‖f x‖ ^ 2 := by
+  refine convexOn_of_hasDerivWithinAt2_nonneg hD (hf.norm.pow 2)
+    (fun x hx ↦ (hf' x hx).norm_sq)
+    (fun x hx ↦ ((hf' x hx).inner ℝ (hf'' x hx)).const_mul 2) fun x hx ↦ ?_
+  rw [real_inner_self_eq_norm_sq]
+  linarith [h x hx]
 
 namespace TauCeti
 

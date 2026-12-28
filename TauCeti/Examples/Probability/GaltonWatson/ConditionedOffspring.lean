@@ -12,9 +12,8 @@ public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
-import TauCeti.Probability.Distributions.Sums
+import TauCeti.Probability.Distributions.Geometric.ConvolutionPower
 import TauCeti.Probability.GaltonWatson.OffspringSum.LowerBound
-import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -72,10 +71,8 @@ theorem offspringSpan_geometricMeasure_half : (geometricMeasure half).offspringS
 theorem convolutionPower_geometricMeasure_half (n k : ℕ) :
     (geometricMeasure half).convolutionPower (n + 1) {k} =
       (n + k).choose n * 2⁻¹ ^ (n + k + 1) := by
-  have hlaw := (map_sum_pi_eq_convolutionPower (ι := Fin (n + 1))
-    (geometricMeasure half)).symm.trans (Probability.map_sum_pi_geometricMeasure half_ne_zero)
-  rw [Fintype.card_fin] at hlaw
-  rw [← ofReal_measureReal, hlaw, Probability.negativeBinomialMeasure_real_singleton_natCast
+  rw [← ofReal_measureReal, Probability.geometricMeasure_convolutionPower half_ne_zero,
+    Probability.negativeBinomialMeasure_real_singleton_natCast
     (by norm_num) half.property.2, ofReal_natCast_mul_half_pow_mul,
     Nat.add_right_comm n 1 k, Nat.add_sub_cancel, Nat.choose_symm_add]
 
@@ -127,9 +124,8 @@ example {ℓ : ℕ} (y : Fin ℓ → ℕ) :
       ∑ i ∈ range (j + 1), x i + 1 = j + 1}] {x : ℕ → ℕ | ∀ i : Fin ℓ, x i = y i}) atTop
       (𝓝 (∏ i, 2⁻¹ ^ (y i + 1))) := by
   have h := tendsto_cond_offspring_prefix _ offspringMean_geometricMeasure_half
-    (by
-      rw [geometricMeasure_half_singleton]
-      exact (pow_lt_one₀ zero_le ENNReal.one_half_lt_one two_ne_zero).ne) y
+    (Probability.geometricMeasure_singleton_ne_one unitInterval.half_ne_zero
+      unitInterval.half_ne_one 1) y
   simpa only [offspringSpan_geometricMeasure_half, one_mul, geometricMeasure_half_singleton] using h
 
 /-! ### Criticality is needed -/

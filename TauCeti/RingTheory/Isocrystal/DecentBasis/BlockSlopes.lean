@@ -13,8 +13,9 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
@@ -58,8 +59,12 @@ multiset of their slopes is unique.
 
 ## Main results
 
+* `LinearMap.HasBlockSlopes.of_semilinearEquiv`: block slopes are transported by isomorphisms of the
+  base fields.
 * `LinearMap.hasBlockSlopes_map_div_iff`: the blocks may be given by any finite family of coprime
   pairs `(s i, r i)` with `r i > 0`.
+* `LinearMap.HasBlockSlopes.of_zero`: block slopes of an injective map with respect to `0` are block
+  slopes with respect to every `π`.
 * `LinearMap.HasBlockSlopes.piMap`: the block slopes of a finite direct sum are the sum of the
   multisets of block slopes.
 * `LinearMap.hasBlockSlopes_standardBlockFrobenius`: for coprime `s` and `r > 0`, the standard block
@@ -116,11 +121,21 @@ theorem hasBlockSlopes_iff : Φ.HasBlockSlopes π S ↔
       (if (j : ℕ) + 1 = (q : ℚ).den then π ^ (q : ℚ).num else 1) • e ⟨q, finRotate _ j⟩ :=
   Iff.rfl
 
+/-- Block slopes are transported by an isomorphism of the base fields: if `g` is semilinear over
+`τ : L → L'` and intertwines `Φ` and `Ψ`, block slopes of `Φ` with respect to `π` are block slopes
+of `Ψ` with respect to `τ π`. -/
+theorem HasBlockSlopes.of_semilinearEquiv {L' W : Type*} [Field L'] [AddCommGroup W] [Module L' W]
+    {σ' : L' →+* L'} {τ : L →+* L'} {τ' : L' →+* L} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
+    {Ψ : W →ₛₗ[σ'] W} (h : Φ.HasBlockSlopes π S) (g : V ≃ₛₗ[τ] W)
+    (hg : ∀ x, g (Φ x) = Ψ (g x)) : Ψ.HasBlockSlopes (τ π) S := by
+  obtain ⟨e, he⟩ := h
+  refine ⟨e.mapₛₗ g, fun q j => ?_⟩
+  simp only [Basis.mapₛₗ_apply, ← hg, he, map_smulₛₗ, apply_ite τ, map_zpow₀, map_one]
+
 /-- Block slopes are invariant under isomorphisms of semilinear maps. -/
 theorem HasBlockSlopes.of_linearEquiv (h : Φ.HasBlockSlopes π S) (g : V ≃ₗ[L] W)
-    (hg : ∀ x, g (Φ x) = Ψ (g x)) : Ψ.HasBlockSlopes π S := by
-  obtain ⟨e, he⟩ := h
-  exact ⟨e.map g, fun q j => by simp only [Basis.map_apply, ← hg, he, map_smul]⟩
+    (hg : ∀ x, g (Φ x) = Ψ (g x)) : Ψ.HasBlockSlopes π S :=
+  h.of_semilinearEquiv g hg
 
 /-- Two semilinear maps with the same block slopes are isomorphic. -/
 theorem HasBlockSlopes.exists_linearEquiv (hΦ : Φ.HasBlockSlopes π S)
@@ -196,6 +211,20 @@ theorem hasBlockSlopes_map_div_iff {I : Type*} [Fintype I] {s : I → ℤ} {r : 
 theorem hasBlockSlopes_zero_iff : Φ.HasBlockSlopes π 0 ↔ Subsingleton V := by
   refine ⟨fun ⟨e, _⟩ => e.repr.toEquiv.subsingleton, fun _ => ⟨Basis.empty V, fun q => ?_⟩⟩
   exact isEmptyElim q
+
+/-- If an injective map has block slopes `S` with respect to `0`, then it has block slopes `S` with
+respect to every `π`. -/
+theorem HasBlockSlopes.of_zero (hΦ : Injective Φ) (h : Φ.HasBlockSlopes 0 S) (π : L) :
+    Φ.HasBlockSlopes π S := by
+  obtain ⟨e, he⟩ := h
+  refine ⟨e, fun q j => ?_⟩
+  have h0 := (map_ne_zero_iff Φ hΦ).2 (e.ne_zero ⟨q, j⟩)
+  rw [he] at h0 ⊢
+  split_ifs at h0 ⊢
+  · -- The factor `0 ^ q.num` at the wraparound is nonzero, so `q.num = 0`.
+    have hq : (q : ℚ).num = 0 := by_contra fun hq => h0 (by rw [zero_zpow _ hq, zero_smul])
+    rw [hq, zpow_zero, zpow_zero]
+  · rfl
 
 /-- **Block slopes of a direct sum.** If `Ψ` acts on a finite product `∏ j, V j` coordinatewise by
 maps `Φ j` with block slopes `S j`, then `Ψ` has block slopes `∑ j, S j`. -/

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.DiagonalTorus
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
-public import TauCeti.LinearAlgebra.QuadraticForm.Split
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel.Split
 
 /-!
 # The diagonal torus of `ker(det) ⊆ O(q_l)` over every ring
@@ -56,8 +55,7 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (baseChangeForm)
-open TauCeti.QuadraticForm (splitForm splitForm_apply baseChangeForm_splitForm)
+open TauCeti.QuadraticForm (splitForm splitForm_apply)
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal
 
@@ -72,10 +70,8 @@ theorem diagGL_torusCharacter_mem_detKernelPointsSubgroup_splitForm {A : Type w}
     [Algebra R A] (s : ULift.{u} (Fin (l / 2)) → Aˣ) :
     GeneralLinearGroup.diagonal (fun i ↦ torusCharacter s (diagonalTorusWeight.{u} l i)) ∈
       QuadraticOrthogonal.detKernelPointsSubgroup R l (splitForm R l) A := by
-  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mpr ⟨?_, ?_⟩
-  · refine (QuadraticOrthogonal.mem_pointsSubgroup_iff _).mpr fun z ↦ ?_
-    rw [baseChangeForm_splitForm, splitForm_apply, splitForm_apply,
-        GeneralLinearGroup.coe_diagonal_apply]
+  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff _).mpr ⟨fun z ↦ ?_, ?_⟩
+  · rw [splitForm_apply, splitForm_apply, GeneralLinearGroup.coe_diagonal_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [mulVec_diagonal]
     split_ifs

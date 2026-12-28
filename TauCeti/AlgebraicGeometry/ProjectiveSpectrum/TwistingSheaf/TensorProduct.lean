@@ -192,13 +192,7 @@ private theorem isIso_sheafification_map_tensorPresheafHom :
       (𝟙 (Proj 𝒜).ringCatSheaf.obj)).map (tensorPresheafHom 𝒜 m n)) := by
   have := isLocallySurjective_tensorPresheafHom f hf hcover m n
   have := isLocallyInjective_tensorPresheafHom f hf hcover m n
-  -- Mathlib identifies local bijectivity with the inverse image of isomorphisms under
-  -- sheafification; the two sides have different categorical wrappers.
-  change ((MorphismProperty.isomorphisms _).inverseImage
-    (PresheafOfModules.sheafification (R := (Proj 𝒜).ringCatSheaf)
-      (𝟙 (Proj 𝒜).ringCatSheaf.obj))) (tensorPresheafHom 𝒜 m n)
-  rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms]
-  exact (Opens.grothendieckTopology (Proj 𝒜)).W_of_isLocallyBijective _
+  exact PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- **Multiplication identifies `𝒪(m) ⊗ 𝒪(n)` with `𝒪(m + n)`** when the standard opens of
 degree-one elements cover `Proj A`. -/

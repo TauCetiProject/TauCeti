@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import TauCeti.Analysis.Normed.Group.WeightedVariance
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.MetricSpace.Reach
 
 /-!
 # Completing the square for a weighted sum of squared distances
@@ -35,6 +37,9 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 
 ## Main declarations
 
+* `TauCeti.norm_add_smul_le_norm_sub_smul_iff`: the comparison `‖u + a v‖ ≤ ‖u - b v‖` for real
+  `a` and `b`, in a real or complex inner product space, as an inequality between `‖v‖²` and
+  `Re ⟪v, u⟫`.
 * `TauCeti.mul_norm_sq_add_mul_norm_sub_sq`: the completed-square identity above.
 * `TauCeti.sub_one_mul_norm_sub_center_sq`: the translated identity for weights `r` and `-1`
   when the two reference points have squared separation `(r - 1) ^ 2 * ρ ^ 2`.
@@ -74,6 +79,9 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `Finset.sum_mul_norm_sub_sq_update_add_update`: exchanging the `j`th points of two
   configurations changes the sum of their weighted variances by
   `2 w j (⟪m x - m y, x j - y j⟫ - w j ‖x j - y j‖ ^ 2)`, where `m` is the weighted mean.
+* `Finset.sum_norm_sub_sq_le_iff_dist_eq_infDist`: a point `p` of a set `S` minimizes the sum of
+  the squared distances to finitely many points `x i` over `S` exactly when it is a nearest point
+  of `S` to their mean.
 -/
 
 public section
@@ -81,6 +89,19 @@ public section
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+open scoped InnerProductSpace in
+/-- For real `a` and `b`, the inequality `‖u + a v‖ ≤ ‖u - b v‖` holds if and only if
+`(a² - b²) ‖v‖² ≤ -2 (a + b) Re ⟪v, u⟫`. The case `a = 1 - θ`, `b = θ` is the criterion behind the
+stability of the θ-method. -/
+theorem norm_add_smul_le_norm_sub_smul_iff {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (a b : ℝ) (u v : E) :
+    ‖u + (a : 𝕜) • v‖ ≤ ‖u - (b : 𝕜) • v‖ ↔
+      (a ^ 2 - b ^ 2) * ‖v‖ ^ 2 ≤ -2 * (a + b) * RCLike.re ⟪v, u⟫_𝕜 := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_sq (𝕜 := 𝕜), norm_sub_sq (𝕜 := 𝕜)]
+  simp only [inner_smul_right, RCLike.re_ofReal_mul, norm_smul, mul_pow, RCLike.norm_ofReal,
+    sq_abs, inner_re_symm u v]
+  constructor <;> intro h <;> linarith
 
 open scoped RealInnerProductSpace
 
@@ -462,5 +483,30 @@ theorem sum_mul_norm_sub_sq_update_add_update [DecidableEq ι] (s : Finset ι) {
   simp only [norm_add_sq_real, inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
     inner_sub_left, inner_sub_right, norm_sub_rev (y j) (x j)]
   ring
+
+/-- **Least squares on a set.** A point `p` of a set `S` minimizes `q ↦ ∑ i ∈ s, ‖x i - q‖ ^ 2`
+over `S` exactly when it is a nearest point of `S` to the mean `(#s)⁻¹ • ∑ i ∈ s, x i` of the
+finitely many points `x i`, `s` nonempty. -/
+theorem sum_norm_sub_sq_le_iff_dist_eq_infDist {s : Finset ι} (hs : s.Nonempty) (x : ι → F)
+    {S : Set F} {p : F} (hp : p ∈ S) :
+    (∀ q ∈ S, ∑ i ∈ s, ‖x i - p‖ ^ 2 ≤ ∑ i ∈ s, ‖x i - q‖ ^ 2) ↔
+      dist ((#s : ℝ)⁻¹ • ∑ i ∈ s, x i) p = Metric.infDist ((#s : ℝ)⁻¹ • ∑ i ∈ s, x i) S := by
+  set m := (#s : ℝ)⁻¹ • ∑ i ∈ s, x i
+  have hc : (0 : ℝ) < #s := by exact_mod_cast hs.card_pos
+  have hw : ∑ _i ∈ s, (#s : ℝ)⁻¹ = 1 := by
+    rw [sum_const, nsmul_eq_mul, mul_inv_cancel₀ hc.ne']
+  -- The sum of squares is `#s` times the squared distance to `m`, plus a constant.
+  have hsum (y : F) : ∑ i ∈ s, ‖x i - y‖ ^ 2 =
+      #s * (dist m y ^ 2 + ∑ i ∈ s, (#s : ℝ)⁻¹ * ‖m - x i‖ ^ 2) := by
+    have h := sum_mul_norm_sub_sq_eq s hw y x
+    rw [← smul_sum, ← mul_sum] at h
+    rw [dist_comm, dist_eq_norm, ← h, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+    exact sum_congr rfl fun i _ ↦ by rw [norm_sub_rev]
+  have hle (q : F) : ∑ i ∈ s, ‖x i - p‖ ^ 2 ≤ ∑ i ∈ s, ‖x i - q‖ ^ 2 ↔ dist m p ≤ dist m q := by
+    rw [hsum, hsum, mul_le_mul_iff_right₀ hc, add_le_add_iff_right,
+      pow_le_pow_iff_left₀ dist_nonneg dist_nonneg two_ne_zero]
+  simp only [hle]
+  simpa only [TauCeti.mem_nearestPoints_iff, and_iff_right hp] using
+    (TauCeti.mem_nearestPoints_iff_forall_dist_le (K := S) (x := m) (y := p)).symm
 
 end Finset

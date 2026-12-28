@@ -36,7 +36,7 @@ Frobenius and with the projection `q : 𝒴 → 𝒳`.
   descends along `q` to `𝒳 → Spa(ℚ_p, ℤ_p)`.
 
 Consequently every morphism from `𝒴` or `𝒳` to `Spa(ℤ_p, ℤ_p)` factors uniquely through
-`Spa(ℚ_p, ℤ_p)`, and `p` is a unit in the rings of global sections of `𝒴` and of `𝒳`.
+`Spa(ℚ_p, ℤ_p)`.
 
 ## Main definitions
 
@@ -59,8 +59,6 @@ Consequently every morphism from `𝒴` or `𝒳` to `Spa(ℤ_p, ℤ_p)` factors
   morphism over `Spa(ℚ_p, ℤ_p)`.
 * `TauCeti.FarguesFontaine.existsUnique_spaY_comp_spaPadicToSpaPadicInt_eq` and its `𝒳` analogue:
   every morphism to `Spa(ℤ_p, ℤ_p)` factors uniquely through `Spa(ℚ_p, ℤ_p)`.
-* `TauCeti.FarguesFontaine.isUnit_natCast_spaY` and its `𝒳` analogue: `p` is a unit in the ring of
-  global sections.
 
 ## References
 
@@ -257,19 +255,5 @@ theorem existsUnique_spaX_comp_spaPadicToSpaPadicInt_eq (h : (spaYPresheaf P ϖ)
       g ≫ PreAdicSpace.spaPadicToSpaPadicInt p = f :=
   PreAdicSpace.existsUnique_comp_spaPadicToSpaPadicInt_eq (isSheafy_spaXPreAdicSpace h)
     (spaXToSpaPadic hv hϖ hϖ' P hI h) f
-
-include hv hϖ hϖ' in
-/-- **`p` is invertible on `𝒴`**: `p` is a unit in the ring `𝒪_𝒴(𝒴)` of global sections of the
-period domain. -/
-theorem isUnit_natCast_spaY :
-    IsUnit (p : ((spaYPreAdicSpace P hI).toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj) :=
-  PreAdicSpace.isUnit_natCast_of_hom_spaPadic (spaYToSpaPadic hv hϖ hϖ' P hI)
-
-include hv hϖ hϖ' in
-/-- **`p` is invertible on `𝒳`**: `p` is a unit in the ring `𝒪_𝒳(𝒳)` of global sections of the
-Fargues–Fontaine curve. -/
-theorem isUnit_natCast_spaX (h : (spaYPresheaf P ϖ).IsSheaf) :
-    IsUnit (p : ((spaXPreAdicSpace P hI h).toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj) :=
-  PreAdicSpace.isUnit_natCast_of_hom_spaPadic (spaXToSpaPadic hv hϖ hϖ' P hI h)
 
 end TauCeti.FarguesFontaine

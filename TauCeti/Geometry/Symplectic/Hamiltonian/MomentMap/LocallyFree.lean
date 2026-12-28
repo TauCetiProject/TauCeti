@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 public import TauCeti.Geometry.Manifold.Submersion.ConvexChart
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Chart
+import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
 # Convexity charts of moment maps at locally free points
@@ -30,10 +30,9 @@ point, built from the local normal form at points with nontrivial stabilizers
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity`), from which the convexity theorem
 for such moment maps follows.
 
-For a circle, a compact connected commutative Lie group of dimension one, there are no other
-points: its isotropy algebras are `0` or all of `𝔤`, and a point whose isotropy algebra is `𝔤` is
-a critical point of every component of `μ`, hence fixed
-(`TauCeti.SmoothTwoForm.IsMomentMap.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`).
+For a circle these two cases cover every point. A smooth action of a connected one-dimensional
+Lie group is locally free away from its fixed points, even without a moment map
+(`TauCeti.Lie.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`).
 
 ## Main results
 
@@ -41,12 +40,14 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `contMDiff_toContinuousLinearMap`, `mfderiv_toContinuousLinearMap_apply`: a moment map read
   in the continuous dual is smooth, with differential `dμ_x`.
+* `exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq`: for a differentiable function `ψ`
+  on `𝔤*`, `σ(ξ_M, ·) = d(ψ ∘ μ)` with `ξ = dψ(μ x)`.
 * `surjective_mfderiv_toContinuousLinearMap_iff`: where `σ` is nondegenerate, a moment map is a
   submersion exactly at the locally free points.
+* `range_mfderiv_eq_ker_mfderiv_toContinuousLinearMap`: at a locally free point, the tangent space
+  of a level is the kernel of the differential of the moment map.
 * `exists_isConvexChart_subset_of_isotropy_eq_bot`: a moment map has arbitrarily small convexity
   charts around every point where the action is locally free and `σ` is nondegenerate.
-* `mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`: a circle action is locally free off its
-  fixed points.
 
 ## References
 
@@ -118,6 +119,39 @@ theorem mfderiv_toContinuousLinearMap_apply
     ((h.differential_apply x v ξ).symm.trans
       (congrFun (LinearMap.coe_toContinuousLinearMap' (h.differential x v)) ξ).symm))
 
+/-- **The components of a moment map are Hamiltonians of orbit directions.** For a differentiable
+function `ψ` on `𝔤*`, the derivative of `ψ` at `μ(x)` is an element `ξ ∈ 𝔤`, and
+`σ(ξ_M(x), ·) = d(ψ ∘ μ)_x`. -/
+theorem exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {ψ : StrongDual ℝ E → ℝ}
+    (hψ : Differentiable ℝ ψ) (x : M) :
+    ∃ ξ : GroupLieAlgebra I G,
+      (∀ ν : StrongDual ℝ E,
+        fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ν = ν ξ) ∧
+      ∀ v : TangentSpace I' x, σ.val x ![fundamentalVectorField I' ξ x, v] =
+        mfderiv I' 𝓘(ℝ)
+          (fun y ↦ ψ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x v := by
+  let T : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E := LinearMap.toContinuousLinearMap
+  obtain ⟨ξ, hξ⟩ := (Module.evalEquiv ℝ E).surjective
+    ((fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).toLinearMap ∘ₗ
+      T.toLinearMap)
+  have hν (ν : StrongDual ℝ E) :
+      fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ν = ν ξ := by
+    have := LinearMap.congr_fun hξ (T.symm ν)
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at this
+    exact this.symm
+  refine ⟨ξ, hν, fun v ↦ ?_⟩
+  have hμ := (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp) :
+    MDifferentiableAt _ _ (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x)
+  have hc := mfderiv_comp_apply x hψ.differentiableAt.mdifferentiableAt hμ v
+  rw [mfderiv_eq_fderiv, h.mfderiv_toContinuousLinearMap_apply x v] at hc
+  -- `d(ψ ∘ μ)(v) = ⟨dμ_x(v), ξ⟩ = σ(ξ_M(x), v)`.
+  refine Eq.trans ?_ ((hν _).symm.trans hc.symm)
+  refine Eq.trans ?_ (congrFun (LinearMap.coe_toContinuousLinearMap' (h.differential x v)) ξ).symm
+  have hd := h.differential_apply_eq_eval₂ x v (show GroupLieAlgebra I G from ξ)
+  rw [SmoothBundleForm.eval₂_apply, InfinitesimalAction.fundamental_apply] at hd
+  exact hd.symm
+
 end Regular
 
 section RegularChart
@@ -151,6 +185,30 @@ theorem surjective_mfderiv_toContinuousLinearMap_iff
   rw [hd]
   exact EquivLike.comp_surjective _ T
 
+omit [I'.Boundaryless] in
+/-- **The tangent space of a level of a moment map at a locally free point.** Let `i : Z → M` map
+into the level of the moment map `μ` over `c` near `z`, with injective differential at `z`, from a
+manifold of dimension `dim M - dim G`. If `σ` is nondegenerate and the isotropy algebra is trivial
+at `i z`, the image of the differential of `i` at `z` is the kernel of the differential of `μ`, read
+in the continuous dual `𝔤*`. -/
+theorem range_mfderiv_eq_ker_mfderiv_toContinuousLinearMap
+    {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ]
+    {HZ : Type*} [TopologicalSpace HZ] {IZ : ModelWithCorners ℝ EZ HZ}
+    {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z] {i : Z → M} {z : Z}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : (σ.bilinFormAt (i z)).Nondegenerate)
+    (hz : (InfinitesimalAction.fundamental I G I' M).isotropy (i z) = ⊥)
+    {c : StrongDual ℝ E}
+    (hi : ∀ᶠ z' in 𝓝 z, (LinearMap.toContinuousLinearMap (μ (i z')) : StrongDual ℝ E) = c)
+    (hinj : Injective (mfderiv IZ I' i z))
+    (hdim : Module.finrank ℝ EZ + Module.finrank ℝ E = Module.finrank ℝ E') :
+    (mfderiv IZ I' i z).range = (mfderiv I' 𝓘(ℝ, StrongDual ℝ E)
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (i z)).ker :=
+  IsRegularPoint.range_mfderiv_eq_ker_mfderiv hi
+    (isRegularPoint_iff.2 ((h.surjective_mfderiv_toContinuousLinearMap_iff hσ).2 hz)) hinj
+    (by rw [← hdim, ← (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).finrank_eq,
+      Subspace.dual_finrank_eq])
+
 /-- **Convexity charts at locally free points.** Let a Lie group `G` act smoothly on a
 finite-dimensional boundaryless manifold `M` with a two-form `σ`, with moment map `μ`. At a point
 `x` where `σ` is nondegenerate and the isotropy algebra `𝔤_x` is trivial, `μ` is a submersion, and
@@ -167,47 +225,5 @@ theorem exists_isConvexChart_subset_of_isotropy_eq_bot
       ((h.surjective_mfderiv_toContinuousLinearMap_iff hσ).2 hx) hN
 
 end RegularChart
-
-/-! ### Circle actions are locally free off their fixed points -/
-
-section Circle
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G] [T2Space G]
-  [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
-  {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-- **A circle action is locally free off its fixed points.** Let a compact connected commutative
-Lie group `G` of dimension one act smoothly on a boundaryless manifold `M` with a nondegenerate
-two-form `σ`, with moment map `μ`. Then every point of `M` is fixed by `G` or has trivial isotropy
-algebra. -/
-theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
-    (hE : Module.finrank ℝ E = 1) (x : M) :
-    x ∈ MulAction.fixedPoints G M ∨ (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
-  refine or_iff_not_imp_right.2 fun hx ↦ ?_
-  -- A nonzero subspace of the line `𝔤` is all of `𝔤`.
-  have htop : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊤ := by
-    rw [← LieSubalgebra.toSubmodule_inj, LieSubalgebra.top_toSubmodule]
-    refine Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) ?_)
-    -- `GroupLieAlgebra I G` is the tangent space at `1`, which is the model space `E` by
-    -- definition, so `hE` is its dimension.
-    rw [show Module.finrank ℝ (GroupLieAlgebra I G) = 1 from hE, Nat.one_le_iff_ne_zero,
-      Ne, Submodule.finrank_eq_zero, LieSubalgebra.toSubmodule_eq_bot]
-    exact hx
-  -- So `x` is critical for every component, in particular for a generic one, whose critical
-  -- set is the fixed-point set.
-  obtain ⟨ξ, hξ⟩ := (dense_setOf_criticalPoints_eq_fixedPoints G h hσ).nonempty
-  rw [← mem_ofPred_eq.mp hξ, h.mem_criticalPoints_iff_mem_isotropy (hσ.nondegenerate_bilinFormAt x),
-    htop]
-  exact LieSubalgebra.mem_top ξ
-
-end Circle
 
 end TauCeti.SmoothTwoForm.IsMomentMap

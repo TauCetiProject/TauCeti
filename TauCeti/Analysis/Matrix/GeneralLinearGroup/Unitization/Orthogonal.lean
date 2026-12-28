@@ -13,11 +13,17 @@ public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
 Let `α β : A →⋆ₙₐ[ℂ] B` be star homomorphisms of C⋆-algebras with orthogonal ranges in the sense
 that `α a * β b = 0` for all `a b : A`, and let `σ` be a star homomorphism with `σ a = α a + β a`.
 Then `σ` induces on `K₁` the product of the maps induced by `α` and `β`
-(`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`).
+(`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`, and
+`TauCeti.UnitizationKOne.map_eq_mul_of_mul_eq_zero` as an equality of homomorphisms).
 
 On a representative `u = 1 + x` of a class of `K₁(A)` with scalar part `1`, the entrywise images
 satisfy `(1 + α(x)) (1 + β(x)) = 1 + α(x) + β(x) + α(x) β(x) = 1 + σ(x)`, since the matrix
 product `α(x) β(x)` vanishes entrywise.
+
+## References
+
+* B. Blackadar, *K-Theory for Operator Algebras*, second edition, Mathematical Sciences Research
+  Institute Publications 5, Cambridge University Press (1998), 8.1.5.
 -/
 
 public section
@@ -43,21 +49,17 @@ theorem map_apply_eq_mul_of_mul_eq_zero {σ α β : A →⋆ₙₐ[ℂ] B} (hσ 
     ← map_mul]
   congr 1
   apply Units.ext
-  have hfst : (u : Matrix (Fin n) (Fin n) (Unitization ℂ A)).map (fun y ↦ y.fst) = 1 := by
-    ext i j
-    simpa using congr_fun₂ (mem_unitizationGLFstOne_iff.1 hu) i j
-  set X := (u : Matrix (Fin n) (Fin n) (Unitization ℂ A)).map fun y ↦ y.snd
-  have hu' : 1 + X.map ((↑) : A → Unitization ℂ A) = u := Matrix.one_add_map_inr_map_snd hfst
-  have h0 : X.map α * X.map β = 0 := by
-    ext i j
-    simp [Matrix.mul_apply, hαβ]
   simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     RingHom.mapMatrix_apply, RingHom.coe_coe]
-  rw [← hu', Matrix.map_starMap_one_add_map_inr, Matrix.map_starMap_one_add_map_inr,
-    Matrix.map_starMap_one_add_map_inr, Matrix.one_add_map_inr_mul_one_add_map_inr, h0, add_zero]
-  congr 2
-  ext i j
-  simp [hσ, add_comm]
+  exact Matrix.map_starMap_eq_mul_of_orthogonal hσ hαβ <| Matrix.ext fun i j ↦ by
+    simpa using congr_fun₂ (mem_unitizationGLFstOne_iff.1 hu) i j
+
+/-- **`K₁` is additive on orthogonal sums.** If `σ a = α a + β a` and `α a * β b = 0` for all
+`a b`, then `σ_* = α_* · β_*` as homomorphisms on `K₁`. This is the homomorphism form of
+`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`. -/
+theorem map_eq_mul_of_mul_eq_zero {σ α β : A →⋆ₙₐ[ℂ] B} (hσ : ∀ a, σ a = α a + β a)
+    (hαβ : ∀ a b, α a * β b = 0) : map σ = map α * map β :=
+  MonoidHom.ext (map_apply_eq_mul_of_mul_eq_zero hσ hαβ)
 
 end UnitizationKOne
 

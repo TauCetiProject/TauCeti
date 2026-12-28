@@ -34,6 +34,7 @@ The empty set is a truncation set; a nonempty truncation set contains `1`.
 * `TauCeti.BigWitt.TruncationSet.withoutMultiples S N`: the elements of `S` divisible by no
   element of `N`.
 * `⊥` and `⊤`: the empty truncation set and the set of all positive integers.
+* `S ⊓ T`: the intersection of two truncation sets.
 
 ## References
 
@@ -134,6 +135,26 @@ instance : OrderTop TruncationSet where
 theorem eq_bot_iff_one_notMem : S = ⊥ ↔ 1 ∉ S := by
   rw [one_mem_iff_nonempty, Set.not_nonempty_iff_eq_empty, ← coe_bot, SetLike.coe_set_eq]
 
+/-! ### Intersections -/
+
+/-- The intersection of two truncation sets is their infimum. -/
+instance : SemilatticeInf TruncationSet where
+  inf S T :=
+    { carrier := S ∩ T
+      positive _ hn := S.pos_of_mem hn.1
+      divisor_closed hn _ hd := ⟨S.mem_of_dvd hn.1 hd, T.mem_of_dvd hn.2 hd⟩ }
+  inf_le_left _ _ _ hn := hn.1
+  inf_le_right _ _ _ hn := hn.2
+  le_inf _ _ _ h₁ h₂ _ hn := ⟨h₁ hn, h₂ hn⟩
+
+@[simp]
+theorem mem_inf : n ∈ S ⊓ T ↔ n ∈ S ∧ n ∈ T :=
+  Iff.rfl
+
+@[simp]
+theorem coe_inf (S T : TruncationSet) : ((S ⊓ T : TruncationSet) : Set ℕ) = (S : Set ℕ) ∩ T :=
+  rfl
+
 /-- The truncation set of positive indices at most `N`. -/
 def Ioc (N : ℕ) : TruncationSet where
   carrier := Set.Ioc 0 N
@@ -175,6 +196,15 @@ theorem coe_divisors (m : ℕ) : (divisors m : Set ℕ) = m.divisors :=
 theorem mem_divisors_self (hm : m ≠ 0) : m ∈ divisors m :=
   mem_divisors.2 ⟨dvd_rfl, hm⟩
 
+/-- The only divisor of `1` is `1`. -/
+instance : Unique (divisors 1) where
+  default := ⟨1, mem_divisors_self one_ne_zero⟩
+  uniq n := Subtype.ext (Nat.dvd_one.1 (mem_divisors.1 n.property).1)
+
+@[simp]
+theorem coe_default_divisors_one : ((default : divisors 1) : ℕ) = 1 :=
+  (rfl)
+
 @[simp]
 theorem divisors_zero : divisors 0 = ⊥ := by
   ext; simp
@@ -185,6 +215,26 @@ theorem divisors_le_iff (hm : m ≠ 0) : divisors m ≤ S ↔ m ∈ S :=
 
 theorem divisors_le_divisors_of_dvd (hm : m ≠ 0) (h : k ∣ m) : divisors k ≤ divisors m :=
   fun _ hd ↦ mem_divisors.2 ⟨(mem_divisors.1 hd).1.trans h, hm⟩
+
+theorem mem_divisors_trans (he : e ∈ divisors d) (hd : d ∈ divisors m) : e ∈ divisors m :=
+  (divisors m).mem_of_dvd hd (mem_divisors.1 he).1
+
+theorem div_pos_of_mem_divisors (h : d ∈ divisors m) : 0 < m / d :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (mem_divisors.1 h).2) (mem_divisors.1 h).1)
+    (pos_of_mem h)
+
+/-- If `d` divides `m ≠ 0`, then `gcd(d, k)` lies in `Div(d)`. -/
+theorem gcd_mem_divisors_left (hd : d ∈ divisors m) (k : ℕ) : d.gcd k ∈ divisors d :=
+  mem_divisors.2 ⟨Nat.gcd_dvd_left d k, ne_zero_of_mem hd⟩
+
+/-- If `k` divides `m ≠ 0`, then `gcd(d, k)` lies in `Div(k)`. -/
+theorem gcd_mem_divisors_right (d : ℕ) (hk : k ∈ divisors m) : d.gcd k ∈ divisors k :=
+  mem_divisors.2 ⟨Nat.gcd_dvd_right d k, ne_zero_of_mem hk⟩
+
+/-- The codivisor of a divisor of `m ≠ 0` is a divisor of `m`. -/
+theorem div_mem_divisors (h : d ∈ divisors m) : m / d ∈ divisors m :=
+  (divisors m).mem_of_dvd (mem_divisors_self (mem_divisors.1 h).2)
+    (Nat.div_dvd_of_dvd (mem_divisors.1 h).1)
 
 /-! ### Powers of a prime -/
 
@@ -294,6 +344,11 @@ theorem bot_div (n : ℕ) : (⊥ : TruncationSet) / n = ⊥ := by
 theorem div_le_div (h : S ≤ T) (n : ℕ) : S / n ≤ T / n :=
   fun _ he ↦ h (mem_div.1 he)
 
+/-- Dividing by `n` commutes with intersections. -/
+@[simp]
+theorem inf_div (S T : TruncationSet) (n : ℕ) : (S ⊓ T) / n = S / n ⊓ T / n := by
+  ext; simp
+
 /-- The quotient `S / n` is contained in `S`. -/
 theorem div_le_self (S : TruncationSet) (n : ℕ) : S / n ≤ S :=
   fun e he ↦ S.mem_of_dvd (mem_div.1 he) (dvd_mul_left e n)
@@ -348,6 +403,11 @@ theorem divisors_div (h : n ∣ m) : divisors m / n = divisors (m / n) := by
   ext e
   simp [Nat.mul_div_cancel_left c (Nat.pos_of_ne_zero hn), Nat.mul_dvd_mul_iff_left
     (Nat.pos_of_ne_zero hn), hn]
+
+/-- For a divisor `d` of `m ≠ 0`, the truncation set `Div(m) / (m / d)` is `Div(d)`. -/
+theorem divisors_div_div (h : d ∈ divisors m) : divisors m / (m / d) = divisors d := by
+  rw [divisors_div (Nat.div_dvd_of_dvd (mem_divisors.1 h).1),
+    Nat.div_div_self (mem_divisors.1 h).1 (mem_divisors.1 h).2]
 
 /-- Dividing the powers of a prime `p` by `p` gives the powers of `p` again. -/
 @[simp]

@@ -33,6 +33,22 @@ theorem card_gridIndex (enlarged : Bool) (r t i j : ℕ) :
       (r + enlarged.toNat) + (i * (t + enlarged.toNat) + j * (t - enlarged.toNat)) := by
   simp [GridIndex, Nat.card_eq_fintype_card]
 
+/-- Moving one step along a column of either grid increases the rank by `t + enlarged.toNat`. -/
+theorem card_gridIndex_succ_left (enlarged : Bool) (r t i j : ℕ) :
+    Nat.card (GridIndex enlarged r t (i + 1) j) =
+      Nat.card (GridIndex enlarged r t i j) + (t + enlarged.toNat) := by
+  simp only [card_gridIndex]
+  ring
+
+/-- Along a column of either grid, the ranks are strictly increasing whenever the column step
+`t + enlarged.toNat` is positive. -/
+theorem strictMono_card_gridIndex_left (enlarged : Bool) (r t j : ℕ)
+    (ht : 0 < t + enlarged.toNat) :
+    StrictMono fun i ↦ Nat.card (GridIndex enlarged r t i j) :=
+  strictMono_nat_of_lt_succ fun i ↦ by
+    rw [card_gridIndex_succ_left]
+    omega
+
 /-- Along a row of either grid, the ranks form an arithmetic progression. -/
 theorem card_gridIndex_add_card_gridIndex (enlarged : Bool) (r t i j : ℕ) :
     Nat.card (GridIndex enlarged r t i j) + Nat.card (GridIndex enlarged r t i (j + 1 + 1)) =
@@ -60,6 +76,14 @@ theorem card_gridIndex_true_diag {r t m : ℕ} (ht : 0 < t) :
   rw [card_gridIndex, Bool.toNat_true, ← Nat.mul_add]
   have h : t + 1 + (t - 1) = 2 * t := by omega
   rw [h]
+  ring
+
+/-- On the diagonal, the enlarged node has rank one more than the ordinary node when `t` is
+positive. -/
+theorem card_gridIndex_true_diag_eq_false_add_one {r t j : ℕ} (ht : 0 < t) :
+    Nat.card (GridIndex true r t j j) = Nat.card (GridIndex false r t j j) + 1 := by
+  rw [card_gridIndex_true_diag ht, card_gridIndex]
+  simp only [Bool.toNat_false, Nat.add_zero, Nat.sub_zero]
   ring
 
 /-- Every node in either grid has rank at most `2 * (k + m * (t + 1))` when the enlarged stem

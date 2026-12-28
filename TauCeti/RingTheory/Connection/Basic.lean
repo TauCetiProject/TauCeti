@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.RingTheory.Derivation.Basic
 
@@ -23,6 +24,9 @@ one-forms `φ : Ω → Ω'` and connections relative to derivations `d : A → �
 (`TauCeti.ModuleConnection.IsSemilinearHorizontal`). This covers maps over a change of base ring,
 such as a comparison map from algebraic to overconvergent coefficients, and Frobenius structures,
 which are semilinear over a Frobenius lift `σ : A → A`.
+
+Every projective module has a connection, relative to any derivation
+(`TauCeti.ModuleConnection.instNonemptyOfProjective`).
 
 ## References
 
@@ -110,6 +114,99 @@ def _root_.Derivation.moduleConnection (d : Derivation R A Ω) : ModuleConnectio
 theorem _root_.Derivation.moduleConnection_apply (d : Derivation R A Ω) (a : A) :
     d.moduleConnection a = (1 : A) ⊗ₜ[A] d a := (rfl)
 
+/-- Twist a connection `c` by an `A`-linear map `θ : M →ₗ[A] M ⊗[A] Ω`. -/
+def addLinearMap (c : ModuleConnection d M) (θ : M →ₗ[A] M ⊗[A] Ω) :
+    ModuleConnection d M where
+  toAddMonoidHom := c.toAddMonoidHom + θ.toAddMonoidHom
+  leibniz' a m := by
+    simp only [_root_.add_apply, toAddMonoidHom_apply, LinearMap.toAddMonoidHom_coe,
+      leibniz, LinearMap.map_smul, smul_add]
+    abel
+
+@[simp]
+theorem addLinearMap_apply (c : ModuleConnection d M) (θ : M →ₗ[A] M ⊗[A] Ω) (m : M) :
+    c.addLinearMap θ m = c m + θ m := (rfl)
+
+@[simp]
+theorem addLinearMap_zero (c : ModuleConnection d M) : c.addLinearMap 0 = c := by
+  ext m
+  simp
+
+@[simp]
+theorem addLinearMap_addLinearMap (c : ModuleConnection d M) (θ₁ θ₂ : M →ₗ[A] M ⊗[A] Ω) :
+    (c.addLinearMap θ₁).addLinearMap θ₂ = c.addLinearMap (θ₁ + θ₂) := by
+  ext m
+  simp [add_assoc]
+/-- The **rank-one connection** on `A` determined by a one-form `ω : Ω` for a derivation `d`:
+`a ↦ 1 ⊗ da + a ⊗ ω`, obtained by twisting `d.moduleConnection` by `a ↦ a ⊗ ω`. -/
+def _root_.Derivation.rankOneConnection (d : Derivation R A Ω) (ω : Ω) : ModuleConnection d A :=
+  d.moduleConnection.addLinearMap ((TensorProduct.mk A A Ω).flip ω)
+
+/-- `d.rankOneConnection ω` is the twist of `d.moduleConnection` by `a ↦ a ⊗ ω`. -/
+theorem _root_.Derivation.rankOneConnection_eq_addLinearMap (d : Derivation R A Ω) (ω : Ω) :
+    d.rankOneConnection ω =
+      d.moduleConnection.addLinearMap ((TensorProduct.mk A A Ω).flip ω) := (rfl)
+
+@[simp]
+theorem _root_.Derivation.rankOneConnection_apply (d : Derivation R A Ω) (ω : Ω) (a : A) :
+    d.rankOneConnection ω a = (1 : A) ⊗ₜ[A] d a + a ⊗ₜ[A] ω := by
+  simp [Derivation.rankOneConnection_eq_addLinearMap]
+
+/-- The rank-one connection attached to the zero one-form is `d.moduleConnection`. -/
+@[simp]
+theorem _root_.Derivation.rankOneConnection_zero (d : Derivation R A Ω) :
+    d.rankOneConnection (0 : Ω) = d.moduleConnection := by
+  simp [Derivation.rankOneConnection_eq_addLinearMap]
+
+section Difference
+
+variable {M' : Type*} [AddCommGroup M'] [Module A M']
+
+/-- The difference of two connections on `M'` is an `A`-linear map `M' →ₗ[A] M' ⊗[A] Ω`. -/
+def difference (c₁ c₂ : ModuleConnection d M') : M' →ₗ[A] M' ⊗[A] Ω where
+  toFun m := c₁ m - c₂ m
+  map_add' m n := by simp only [map_add]; abel
+  map_smul' a m := by
+    simp only [leibniz, RingHom.id_apply, smul_sub]
+    abel
+
+@[simp]
+theorem difference_apply (c₁ c₂ : ModuleConnection d M') (m : M') :
+    c₁.difference c₂ m = c₁ m - c₂ m := (rfl)
+
+@[simp]
+theorem difference_self (c : ModuleConnection d M') : c.difference c = 0 := by
+  ext m
+  simp
+
+theorem neg_difference (c₁ c₂ : ModuleConnection d M') :
+    -c₁.difference c₂ = c₂.difference c₁ := by
+  ext m
+  simp
+
+@[simp]
+theorem addLinearMap_difference (c₁ c₂ : ModuleConnection d M') :
+    c₂.addLinearMap (c₁.difference c₂) = c₁ := by
+  ext m
+  simp
+
+@[simp]
+theorem difference_addLinearMap (c : ModuleConnection d M') (θ : M' →ₗ[A] M' ⊗[A] Ω) :
+    (c.addLinearMap θ).difference c = θ := by
+  ext m
+  simp
+
+/-- The difference of two rank-one connections is twisting by the difference of their forms. -/
+@[simp]
+theorem difference_rankOneConnection {A' Ω' : Type*} [CommRing A'] [Algebra R A'] [AddCommGroup Ω']
+    [Module A' Ω'] [Module R Ω'] (d : Derivation R A' Ω') (ω₁ ω₂ : Ω') :
+    (d.rankOneConnection ω₁).difference (d.rankOneConnection ω₂) =
+      (TensorProduct.mk A' A' Ω').flip (ω₁ - ω₂) := by
+  ext
+  simp
+
+end Difference
+
 /-- A linear map is horizontal if applying it to the coefficients commutes with the connections. -/
 def IsHorizontal (c : ModuleConnection d M) (c' : ModuleConnection d N) (f : M →ₗ[A] N) : Prop :=
   ∀ m, c' (f m) = f.rTensor Ω (c m)
@@ -190,6 +287,23 @@ theorem isSemilinearHorizontal_moduleConnection_iff (φ : Ω →ₛₗ[g] Ω') :
   exact (TensorProduct.lid B Ω').symm.injective.eq_iff
 
 end Semilinear
+
+/-- **Projective modules have connections**, relative to any derivation `d`: if `s : P → (P →₀ A)`
+is an `A`-linear section of the canonical map from the free module on `P`, then
+`p ↦ ∑ q, q ⊗ d (s p q)` is one. Some hypothesis on `P` is needed: over `ℚ[X]` the module
+`ℚ[X] ⧸ (X)` has no connection relative to the universal derivation, since `X • m = 0` would force
+`m ⊗ dX = 0`. -/
+instance instNonemptyOfProjective [Module.Projective A P] : Nonempty (ModuleConnection d P) := by
+  obtain ⟨s, hs⟩ := Module.projective_def.1 ‹Module.Projective A P›
+  let D : (P →₀ A) →+ P ⊗[A] Ω := Finsupp.liftAddHom fun q ↦
+    (TensorProduct.mk A P Ω q).toAddMonoidHom.comp d.toLinearMap.toAddMonoidHom
+  have hD (a : A) (f : P →₀ A) :
+      D (a • f) = a • D f + Finsupp.linearCombination A id f ⊗ₜ[A] d a := by
+    induction f using Finsupp.induction_linear with
+    | zero => simp
+    | add f g hf hg => simp only [smul_add, map_add, hf, hg, TensorProduct.add_tmul]; abel
+    | single q b => simp [D, TensorProduct.tmul_add, TensorProduct.smul_tmul']
+  exact ⟨{ toAddMonoidHom := D.comp s.toAddMonoidHom, leibniz' a p := by simp [hD, hs p] }⟩
 
 end ModuleConnection
 

@@ -51,7 +51,7 @@ element or a Cauchy sequence of `A j` may be placed in the `j`-th coordinate.
 * `TauCeti.exists_forall_pow_dvd_sub`: the special case of a principal ideal `(π)`, stated with
   divisibility by `π ^ m`.
 * `TauCeti.eq_zero_of_forall_pow_dvd`: over a Hausdorff ring, a coordinate family divisible by every
-  power of `π` vanishes; `IsHausdorff.eq_zero_of_forall_pow_dvd` is the case of a single element.
+  power of `π` vanishes, the coordinatewise form of `IsHausdorff.eq_zero_of_forall_pow_dvd`.
 * `TauCeti.sModEq_span_singleton_pow_iff`: congruence modulo `(π) ^ n` is divisibility by `π ^ n`.
 * `TauCeti.sModEq_span_singleton_pow_pi_iff`: in a product of rings, congruence modulo `(π) ^ n`
   is coordinatewise congruence modulo `(π i) ^ n`.
@@ -183,14 +183,7 @@ theorem exists_forall_pow_dvd_sub (π : R) [IsPrecomplete (Ideal.span {π}) R]
 every power of `π` vanishes. -/
 theorem eq_zero_of_forall_pow_dvd (π : R) [IsHausdorff (Ideal.span {π}) R] {x : ι → R}
     (hx : ∀ m i, π ^ m ∣ x i) : x = 0 :=
-  IsHausdorff.haus (I := Ideal.span {π}) inferInstance x fun m ↦ by
-    rw [SModEq.zero, mem_span_singleton_pow_smul_top_iff]
-    exact hx m
-
-/-- Over a `π`-adically Hausdorff ring, an element divisible by every power of `π` vanishes. -/
-theorem _root_.IsHausdorff.eq_zero_of_forall_pow_dvd (π : R) [IsHausdorff (Ideal.span {π}) R]
-    {x : R} (hx : ∀ m, π ^ m ∣ x) : x = 0 :=
-  congrFun (TauCeti.eq_zero_of_forall_pow_dvd (ι := Unit) π (x := fun _ ↦ x) fun m _ ↦ hx m) ()
+  _root_.funext fun i ↦ IsHausdorff.eq_zero_of_forall_pow_dvd π fun m ↦ hx m i
 
 end TauCeti
 

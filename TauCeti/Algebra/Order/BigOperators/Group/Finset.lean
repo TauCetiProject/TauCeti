@@ -37,6 +37,7 @@ disjoint block sums.
 * `Finset.abs_sum_inf_abs_sum_eq_zero`: finite sums of crosswise disjoint terms are disjoint.
 * `Finset.sum_inf_le_sum_inf_of_nonneg` and `Finset.abs_sum_le_sum_abs_lattice`: subadditivity
   for taking the infimum on the positive cone and for absolute value.
+* `Finset.abs_sum_le_sum_of_abs_le`: sum separate entrywise absolute-value bounds.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.abs_sub_le_sum_abs`: two terms of a finite family differ by at most `∑ k ∈ s, |f k|`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
@@ -54,10 +55,19 @@ disjoint block sums.
 * `Finset.prod_pow_self_le_sum_pow_sum`: `∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ (∑ i ∈ s, a i)`
   for natural numbers `a`.
 * `Finset.card_filter_odd_le_sum`: at most `∑ i ∈ s, d i` of the natural numbers `d i` are odd.
+* `Finset.eq_of_sum_le_one`: a family that is nonnegative on `s` and sums to at most `1` over `s`
+  takes the value `1` at most once on `s`.
+* `Finset.add_eq_and_forall_eq_and_sum_add_eq_of_sum_le_sum_add`: if `f ≤ g` termwise, the sums
+  differ by at most `a`, and the terms at `q` differ by at least `a`, then `f` and `g` differ by
+  exactly `a` at `q` and agree elsewhere.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
   nonnegative terms precede its negative terms is nonnegative.
 * `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
   bounded above by the sum over its nonnegative part.
+* `Multiset.card_sub_card_toFinset`: the entries of a multiset beyond the first copy of each
+  distinct entry number `∑ a ∈ s.toFinset, (s.count a - 1)`.
+* `Multiset.sum_count_sub_one_le_card_sub_card_toFinset`: the elements of any finset `t` account
+  for at least `∑ a ∈ t, (s.count a - 1)` of them.
 -/
 
 public section
@@ -95,6 +105,11 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 theorem abs_sum_le_sum_abs_lattice {ι : Type*} (u : ι → E) (s : Finset ι) :
     |∑ i ∈ s, u i| ≤ ∑ i ∈ s, |u i| :=
   le_sum_of_subadditive abs abs_zero.le abs_add_le s u
+
+/-- The absolute value of a finite sum is bounded by the sum of any entrywise bounds. -/
+theorem abs_sum_le_sum_of_abs_le {ι : Type*} {s : Finset ι} {f g : ι → E}
+    (h : ∀ i ∈ s, |f i| ≤ g i) : |∑ i ∈ s, f i| ≤ ∑ i ∈ s, g i :=
+  (abs_sum_le_sum_abs_lattice f s).trans (sum_le_sum h)
 
 /-- The infimum of a nonnegative sum with a nonnegative element is at most the sum of infima. -/
 theorem sum_inf_le_sum_inf_of_nonneg {ι : Type*} (S : Finset ι) (u : ι → E)
@@ -213,6 +228,43 @@ theorem card_filter_odd_le_sum {ι : Type*} (s : Finset ι) (d : ι → ℕ) :
   rw [card_filter]
   exact sum_le_sum fun i _ ↦ by split_ifs with h; exacts [h.pos, Nat.zero_le _]
 
+/-- Two entries equal to `1` of a family that is nonnegative on `s` and sums to at most `1` over
+`s` are the same entry. -/
+theorem eq_of_sum_le_one {ι M : Type*} [AddCommMonoidWithOne M] [PartialOrder M]
+    [IsOrderedCancelAddMonoid M] [NeZero (1 : M)] {s : Finset ι} {f : ι → M}
+    (h0 : ∀ i ∈ s, 0 ≤ f i) (hs : ∑ i ∈ s, f i ≤ 1) {a b : ι} (ha : a ∈ s) (hb : b ∈ s)
+    (hfa : f a = 1) (hfb : f b = 1) : a = b := by
+  classical
+  by_contra hab
+  have h := sum_le_sum_of_subset_of_nonneg (insert_subset ha (singleton_subset_iff.2 hb))
+    fun i hi _ ↦ h0 i hi
+  rw [sum_pair hab, hfa, hfb] at h
+  have h1 : (1 : M) ≤ 0 := le_of_add_le_add_left (a := 1) (by simpa using h.trans hs)
+  exact one_ne_zero (h1.antisymm (hfa ▸ h0 a ha))
+
+/-- If `f ≤ g` on `s`, the product of `g` exceeds that of `f` by at most the factor `a`, and `g`
+exceeds `f` at `q` by at least the factor `a`, then `q` accounts for the whole excess: it is exactly
+`a` at `q`, the other factors agree, and the products differ exactly by `a`. -/
+@[to_additive /-- If `f ≤ g` on `s`, the sum of `g` exceeds that of `f` by at most `a`, and `g`
+exceeds `f` at `q` by at least `a`, then `q` accounts for the whole excess: it is exactly `a` at
+`q`, the other terms agree, and the sums differ exactly by `a`. -/]
+theorem mul_eq_and_forall_eq_and_prod_mul_eq_of_prod_le_prod_mul {ι M : Type*} [CommMonoid M]
+    [PartialOrder M] [IsOrderedCancelMonoid M] {s : Finset ι} {f g : ι → M} {a : M} {q : ι}
+    (h : ∀ i ∈ s, f i ≤ g i) (hprod : ∏ i ∈ s, g i ≤ (∏ i ∈ s, f i) * a) (hq : q ∈ s)
+    (hfq : f q * a ≤ g q) :
+    f q * a = g q ∧ (∀ i ∈ s, i ≠ q → f i = g i) ∧ (∏ i ∈ s, f i) * a = ∏ i ∈ s, g i := by
+  classical
+  have hle : ∀ i ∈ s, f i * (if i = q then a else 1) ≤ g i := fun i hi ↦ by
+    split_ifs with hiq
+    · exact hiq ▸ hfq
+    · simpa using h i hi
+  have hmul : ∏ i ∈ s, f i * (if i = q then a else 1) = (∏ i ∈ s, f i) * a := by
+    rw [prod_mul_distrib, prod_ite_eq' s q, ite_eq_left hq]
+  have hprod' := (prod_le_prod hle).antisymm (hprod.trans_eq hmul.symm)
+  have heq := (prod_eq_prod_iff_of_le hle).1 hprod'
+  exact ⟨by simpa using heq q hq, fun i hi hiq ↦ by simpa [hiq] using heq i hi,
+    hmul.symm.trans hprod'⟩
+
 end Finset
 
 namespace Fintype
@@ -229,6 +281,27 @@ theorem exists_eq_ite_of_sum_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] {
   · exact Finset.sum_eq_zero_iff.mp (by omega) i (Finset.mem_erase.mpr ⟨hik, Finset.mem_univ i⟩)
 
 end Fintype
+
+namespace Multiset
+
+variable {α : Type*} [DecidableEq α]
+
+/-- The entries of a multiset beyond the first copy of each distinct entry number the sum, over
+the distinct entries, of their multiplicities minus one. -/
+theorem card_sub_card_toFinset (s : Multiset α) :
+    card s - s.toFinset.card = ∑ a ∈ s.toFinset, (s.count a - 1) := by
+  rw [← s.toFinset_sum_count_eq, s.toFinset.card_eq_sum_ones,
+    ← Finset.sum_tsub_distrib _ (by simp [one_le_count_iff_mem])]
+
+/-- The multiplicities minus one of the elements of any finset `t` add up to at most the number of
+entries of the multiset `s` beyond the first copy of each distinct entry. -/
+theorem sum_count_sub_one_le_card_sub_card_toFinset (s : Multiset α) (t : Finset α) :
+    ∑ a ∈ t, (s.count a - 1) ≤ card s - s.toFinset.card := by
+  rw [card_sub_card_toFinset]
+  exact Finset.sum_le_sum_of_ne_zero fun a _ ha ↦
+    mem_toFinset.mpr <| count_ne_zero.mp fun h ↦ ha (by simp [h])
+
+end Multiset
 
 namespace TauCeti
 

@@ -24,8 +24,10 @@ import Mathlib.Tactic.Positivity
 # Integer intervals: translation boundaries and absolute-value balls
 
 The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), so
-there are `2 n + 1` integers of absolute value at most `n` (`Int.natCard_abs_le`), and
-every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
+there are `2 n + 1` integers of absolute value at most `n` (`Int.natCard_abs_le`), every finite
+set `s` of integers lies in `[-n, n]` for `n = s.sup Int.natAbs`
+(`Finset.subset_Icc_neg_sup_natAbs`), and every member `k` of `[c - n, c + n]` satisfies
+`|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
 at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
 For `0 < n`, the `k < d` with `a < b + k n` are counted by
@@ -60,6 +62,8 @@ restricted to the integers satisfying a predicate `p` on one side and to the nat
 with `p (c - j)` on the other. With `p` a residue condition, it reindexes a sum over the degrees
 `c - j` of a graded object concentrated in the degrees `0, …, N` by those degrees `j`. Without a
 predicate, `Finset.sum_Icc_sub_eq_sum_range` reindexes a sum over `[c - N, c]` along `j ↦ c - j`.
+`Int.finSuccEquivIccSub` identifies `Fin (N + 1)` with `[c - N, c]` by the same reflection,
+with forward and inverse evaluation lemmas.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
@@ -288,6 +292,14 @@ theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearO
 
 namespace Finset
 
+/-- Every finite set `s` of integers lies in the symmetric interval `[-n, n]` for
+`n = s.sup Int.natAbs`. -/
+theorem subset_Icc_neg_sup_natAbs (s : Finset ℤ) :
+    s ⊆ Icc (-(s.sup Int.natAbs : ℕ) : ℤ) (s.sup Int.natAbs : ℕ) := fun i hi ↦
+  mem_Icc.2 <| by
+    have : i.natAbs ≤ s.sup Int.natAbs := le_sup (f := Int.natAbs) hi
+    omega
+
 section Reflection
 
 variable (c : ℤ) (N : ℕ) (p : ℤ → Prop) [DecidablePred p]
@@ -341,6 +353,34 @@ theorem coe_filterIccSubEquivFilterRange_symm_apply
 end Reflection
 
 end Finset
+
+namespace Int
+
+/-- Reflection identifies `Fin (N + 1)` with the inclusive integer interval `[c - N, c]`. -/
+def finSuccEquivIccSub (c : ℤ) (N : ℕ) : Fin (N + 1) ≃ Set.Icc (c - (N : ℤ)) c :=
+  ((Fin.equivSubtype : Fin (N + 1) ≃ {r : ℕ // r < N + 1}).trans
+    (Equiv.subtypeEquivRight (fun _ : ℕ ↦ by simp) :
+      {r : ℕ // r < N + 1} ≃ ({_r ∈ Finset.range (N + 1) | True} : Finset ℕ))).trans
+    ((Finset.filterIccSubEquivFilterRange c N (fun _ ↦ True)).symm.trans
+      (Equiv.subtypeEquivRight (fun _ : ℤ ↦ by simp [Set.mem_Icc]) :
+        ({_a ∈ Finset.Icc (c - N) c | True} : Finset ℤ) ≃ Set.Icc (c - (N : ℤ)) c))
+
+/-- The reflection sends the finite index `r` to `c - r`. -/
+@[simp]
+theorem coe_finSuccEquivIccSub_apply (c : ℤ) (N : ℕ) (r : Fin (N + 1)) :
+    (finSuccEquivIccSub c N r : ℤ) = c - r.val := by
+  unfold finSuccEquivIccSub
+  rfl
+
+/-- The inverse reflection sends an integer `a` in `[c - N, c]` to `(c - a).toNat`. -/
+@[simp]
+theorem coe_finSuccEquivIccSub_symm_apply (c : ℤ) (N : ℕ)
+    (a : Set.Icc (c - (N : ℤ)) c) :
+    ((finSuccEquivIccSub c N).symm a : ℕ) = (c - a.val).toNat := by
+  unfold finSuccEquivIccSub
+  rfl
+
+end Int
 
 namespace TauCeti
 

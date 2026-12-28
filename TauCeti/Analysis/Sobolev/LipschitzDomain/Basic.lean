@@ -63,10 +63,14 @@ support-containment lemmas provide the shared geometry for chart trace and exten
   frontier.
 * `TauCeti.fst_eq_of_mem_frontier_of_eventually_mem_iff`: a frontier point near which a set is
   the strict epigraph of a function continuous at the base point lies on the graph.
+* `TauCeti.eventually_mem_iff_lt_fst_of_symm_mem_iff`: a set which is the region above a graph
+  inside a chart cylinder is the strict epigraph near every point of the chart.
 * `Set.apply_fst_eq_of_mem_frontier_of_symm_mem_iff`: inside a chart with a continuous graph, the
   boundary lies on the graph.
 * `Set.IsLipschitzDomain.finiteDimensional_of_isCompact_frontier`: a nonempty compact Lipschitz
   boundary forces the model space to be finite-dimensional.
+* `Set.IsLipschitzDomain.discreteTopology_frontier`: the frontier of a one-dimensional Lipschitz
+  domain is discrete.
 * `Set.IsLipschitzChartWith`: a Lipschitz boundary chart with given coordinates, graph and radii.
 * `Set.IsLipschitzDomainAtWith`: the existence of a Lipschitz boundary chart centred at one point.
 * `Set.IsLipschitzDomainWith`: an open set with the local graph condition at every frontier point.
@@ -150,6 +154,28 @@ theorem normalCylinder_mono {a b a' b' : ℝ} (ha : a' ≤ a) (hb : b' ≤ b) :
   simp only [mem_normalCylinder] at hx ⊢
   exact ⟨lt_of_le_of_lt (neg_le_neg ha) hx.1, hx.2.1.trans_le ha, hx.2.2.trans_le hb⟩
 
+/-- Lowering the half-height `a` by `2 * L * b`, twice the height of an `L`-Lipschitz graph over the
+ball of radius `b`, shrinks the normal product cylinder. For `b ≤ 0` both cylinders are empty. -/
+theorem normalCylinder_sub_subset {a b : ℝ} {L : ℝ≥0} :
+    normalCylinder (E := E) (a - 2 * L * b) b ⊆ normalCylinder a b := fun z hz ↦ by
+  have hb : 0 < b := (norm_nonneg _).trans_lt (mem_normalCylinder.1 hz).2.2
+  exact normalCylinder_mono (by nlinarith [L.coe_nonneg]) le_rfl hz
+
+/-- Reflection `(t, y) ↦ (2 φ y - t, y)` across the graph of an `L`-Lipschitz function `φ` with
+`φ 0 = 0` maps the cylinder of normal radius `a - 2 L b` and tangential radius `b` into the
+cylinder of radii `a` and `b`: over `‖y‖ < b` the graph height satisfies `|φ y| ≤ L b`. -/
+theorem toLp_two_mul_sub_mem_normalCylinder {a b : ℝ} {L : ℝ≥0} {φ : E → ℝ} (h0 : φ 0 = 0)
+    (hφ : LipschitzWith L φ) {z : WithLp 2 (ℝ × E)} (hz : z ∈ normalCylinder (a - 2 * L * b) b) :
+    WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) ∈ normalCylinder a b := by
+  rw [mem_normalCylinder] at hz ⊢
+  obtain ⟨h1, h2, h3⟩ := hz
+  have hheight : |φ z.snd| ≤ L * b := by
+    have := hφ.dist_le_mul z.snd 0
+    rw [h0, Real.dist_eq, sub_zero, dist_zero_right] at this
+    exact this.trans (mul_le_mul_of_nonneg_left h3.le L.coe_nonneg)
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  refine ⟨?_, ?_, h3⟩ <;> linarith [abs_le.mp hheight]
+
 /-- If `|p.fst| + a' ≤ a` and `‖p.snd‖ + b' ≤ b`, the translate by `p` of a point of the
 cylinder with radii `a'`, `b'` lies in the cylinder with radii `a`, `b`. -/
 theorem add_mem_normalCylinder {a b a' b' : ℝ} {p w : WithLp 2 (ℝ × E)} (ha : |p.fst| + a' ≤ a)
@@ -219,6 +245,17 @@ theorem fst_eq_of_mem_frontier_of_eventually_mem_iff (hγ : ContinuousAt γ (e x
     (frontier_compl s ▸ hx)
   linarith
 
+/-- **A chart describes the set near each point of its cylinder.** If, inside the normal cylinder
+of radii `a` and `b`, the set `s` is in the coordinates `e` the region strictly above the graph of
+`γ`, then `s` is the strict epigraph `{z | γ (e z).snd < (e z).fst}` near every point `x` whose
+image `e x` lies in the cylinder. -/
+theorem eventually_mem_iff_lt_fst_of_symm_mem_iff {a b : ℝ}
+    (hs : ∀ z ∈ normalCylinder a b, (e.symm z ∈ s ↔ γ z.snd < z.fst))
+    (hx : e x ∈ normalCylinder a b) :
+    ∀ᶠ z in 𝓝 x, z ∈ s ↔ γ (e z).snd < (e z).fst :=
+  eventually_of_mem (((isOpen_normalCylinder a b).preimage e.continuous).mem_nhds hx)
+    fun z hz => by simpa using hs _ hz
+
 end TauCeti
 
 namespace Set
@@ -274,8 +311,7 @@ theorem apply_fst_eq_of_mem_frontier_of_symm_mem_iff {Ω : Set F} {y : F} (hyΩ 
     (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) (hφ : Continuous φ)
     (hy : e y ∈ normalCylinder a b) : (e y).fst = φ (e y).snd :=
   fst_eq_of_mem_frontier_of_eventually_mem_iff hφ.continuousAt
-    (eventually_of_mem (e.continuous.continuousAt.preimage_mem_nhds
-      ((isOpen_normalCylinder a b).mem_nhds hy)) fun z hz => by simpa using hΩ _ hz) hyΩ
+    (eventually_mem_iff_lt_fst_of_symm_mem_iff hΩ hy) hyΩ
 
 namespace IsLipschitzChart
 
@@ -306,6 +342,20 @@ theorem mem_iff (hc : IsLipschitzChart Ω e γ K h r) {x : F} (hxC : e x ∈ nor
   rw [← e.injective.mem_set_image]
   exact ⟨fun hx => (hc.image_inter_normalCylinder.subset ⟨hx, hxC⟩).1,
     fun hx => (hc.image_inter_normalCylinder.superset ⟨hx, hxC⟩).1⟩
+
+/-- A segment of chart coordinates that stays in the cylinder and strictly above the graph
+corresponds to a segment of `Ω`. -/
+theorem segment_symm_subset (hc : IsLipschitzChart Ω e γ K h r)
+    {z w : WithLp 2 (ℝ × E)}
+    (hzw : ∀ u ∈ segment ℝ z w, u ∈ normalCylinder h r ∧ γ u.snd < u.fst) :
+    segment ℝ (e.symm z) (e.symm w) ⊆ Ω := by
+  have himage : e.symm '' segment ℝ z w = segment ℝ (e.symm z) (e.symm w) :=
+    image_segment ℝ (e.symm.toAffineEquiv : WithLp 2 (ℝ × E) →ᵃ[ℝ] F) z w
+  rw [← himage]
+  rintro _ ⟨u, hu, rfl⟩
+  obtain ⟨huC, hug⟩ := hzw u hu
+  rw [hc.mem_iff (by simpa using huC)]
+  simpa using hug
 
 /-- A point whose image lies in the cylinder of a Lipschitz chart belongs to the closure of `Ω`
 exactly when its image lies on or above the graph. -/
@@ -612,6 +662,22 @@ theorem finiteDimensional_of_isCompact_frontier (hΩ : Ω.IsLipschitzDomain E)
     (WithLp.prod_continuous_ofLp 2 ℝ E).snd.comp e.continuous
   exact .of_isCompact_closedBall ℝ hρ <|
     (hcompact.image hcont).of_isClosed_subset isClosed_closedBall hball
+
+/-- The frontier of a one-dimensional Lipschitz domain, one modelled on `ℝ × E` with `E` a single
+point, is discrete. -/
+theorem discreteTopology_frontier [Subsingleton E] (hΩ : Ω.IsLipschitzDomain E) :
+    DiscreteTopology (frontier Ω) := by
+  refine discreteTopology_subtype_iff'.2 fun x hx => ?_
+  obtain ⟨e, γ, K, h, r, hc, hex⟩ := hΩ x hx
+  have hxC : e x ∈ normalCylinder h r := hex ▸ zero_mem_normalCylinder hc.height_pos hc.radius_pos
+  -- In the cylinder the frontier lies on the graph, which is a single point.
+  refine ⟨e ⁻¹' normalCylinder h r, (isOpen_normalCylinder h r).preimage e.continuous,
+    Subset.antisymm (fun y ⟨hyC, hy⟩ => e.injective (WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)))
+      (singleton_subset_iff.2 ⟨hxC, hx⟩)⟩
+  · have hyx := (hc.fst_apply_eq_of_mem_frontier hy hyC).trans
+      (congrArg γ (Subsingleton.elim (e y).snd (e x).snd))
+    exact hyx.trans (hc.fst_apply_eq_of_mem_frontier hx hxC).symm
+  · exact Subsingleton.elim _ _
 
 end IsLipschitzDomain
 

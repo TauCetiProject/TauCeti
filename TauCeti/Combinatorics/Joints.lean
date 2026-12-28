@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.RingTheory.MvPolynomial.VanishingOnFinset
 
 /-!
