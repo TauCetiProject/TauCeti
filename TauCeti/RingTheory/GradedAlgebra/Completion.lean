@@ -142,7 +142,10 @@ theorem mem_gradedCompletion_iff {f : PowerSeries A} :
   Iff.rfl
 
 variable {𝒜} in
-/-- The monomial `a X ^ n` lies in the completion exactly when `a` is homogeneous of degree `n`. -/
+/-- The monomial `a X ^ n` lies in the completion exactly when `a` is homogeneous of degree `n`.
+It has high priority so that `simp` tries it before the coefficientwise
+`mem_gradedCompletion_iff`. -/
+@[simp high]
 theorem monomial_mem_gradedCompletion_iff {n : ℕ} {a : A} :
     monomial n a ∈ gradedCompletion 𝒜 ↔ a ∈ 𝒜 n := by
   classical
