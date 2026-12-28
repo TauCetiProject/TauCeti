@@ -55,7 +55,9 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 ## Main results
 
 * `TauCeti.norm_mfderiv_sq_eq_sum_pullbackMetricCoeff`: the squared length `‖dφ_x v‖²` is the
-  quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
+  quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients, and
+  `TauCeti.inner_mfderiv_eq_inner_toEuclideanCLM_pullbackMetricCoeff` its polarization
+  `⟪dφ_x v, dφ_x w⟫ = Σᵢⱼ vᵢ g_ij(x) wⱼ`.
 * `TauCeti.pullbackMetricCoeff_comp_eq_coordinatePullback`: reparametrizing `φ` by a map `ψ`
   differentiable at `x`, when `φ` is manifold-differentiable at `ψ x`, pulls back the metric
   coefficients via `TauCeti.coordinatePullback` (adapted from
@@ -163,6 +165,21 @@ theorem norm_mfderiv_sq_eq_sum_pullbackMetricCoeff (φ : EuclideanSpace ℝ (Fin
     ← Matrix.star_dotProduct_gram_mulVec, star_trivial]
   simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- The inner product of the images of two vectors under the differential of `φ` is the bilinear
+form of the pulled-back metric coefficients: `⟪dφ_x v, dφ_x w⟫ = Σᵢⱼ vᵢ g_ij(x) wⱼ`. -/
+theorem inner_mfderiv_eq_inner_toEuclideanCLM_pullbackMetricCoeff
+    (φ : EuclideanSpace ℝ (Fin n) → M) (x v w : EuclideanSpace ℝ (Fin n)) :
+    inner ℝ (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x v)
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x w) =
+      inner ℝ v (Matrix.toEuclideanCLM (𝕜 := ℝ) (pullbackMetricCoeff I φ x) w) := by
+  set L := mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x
+  have hL (u : EuclideanSpace ℝ (Fin n)) :
+      L u = ∑ i, u i • L (EuclideanSpace.basisFun (Fin n) ℝ i) := by
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr u]
+    exact (map_sum L _ _).trans (Finset.sum_congr rfl fun i _ ↦ map_smul _ _ _)
+  rw [Matrix.inner_toEuclideanCLM, hL v, hL w, pullbackMetricCoeff_def,
+    ← Matrix.star_dotProduct_gram_mulVec, star_trivial]
 
 /-- Reparametrizing `φ` by a map `ψ` differentiable at `x` pulls back the metric coefficients by
 its coordinate derivative, when `φ` is manifold-differentiable at `ψ x`. -/

@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Calculus.MeanValue.Infinity
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -45,6 +49,9 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   (`IsSymbolAtInfinity.eventually_differentiableAt`);
 * on a proper space, global bounds by powers of `1 + ‖x‖` on the derivatives of a symbol that is
   `Cᵏ` everywhere (`IsSymbolAtInfinity.exists_norm_iteratedFDeriv_le`);
+* on a proper space, maps `Cᵏ` away from `0` and positively homogeneous of degree `ℓ`, such as
+  `x ↦ ‖x‖⁻¹ • x` of degree `0` (`TauCeti.isSymbolAtInfinity_norm_inv_smul`), are symbols of
+  order `ℓ` (`TauCeti.isSymbolAtInfinity_of_homogeneous`);
 * **composition with a map smooth at the limit**: if `f - c` has negative order `ℓ` and `G` is
   `Cᵏ` at `c`, then `G ∘ f` has order `0` (`IsSymbolAtInfinity.comp_of_contDiffAt`), and if `G`
   is moreover `C^(max k 1)` at `c`, then `G ∘ f - G c` has order `ℓ`
@@ -203,6 +210,53 @@ theorem exists_norm_iteratedFDeriv_le [ProperSpace E] (hf : IsSymbolAtInfinity k
   rwa [mul_comm]
 
 end IsSymbolAtInfinity
+
+/-! ### Homogeneous maps -/
+
+/-- **Homogeneous maps.** On a proper space, a map which is `Cᵏ` away from `0` and positively
+homogeneous of degree `ℓ` away from `0` is a symbol of order `ℓ` and regularity `k` at infinity:
+its `j`-th derivative at `x` is `‖x‖ ^ (ℓ - j)` times its value at `x / ‖x‖`, which is bounded on
+the unit sphere. -/
+theorem isSymbolAtInfinity_of_homogeneous [ProperSpace E] {k : ℕ} {ℓ : ℝ} {f : E → F}
+    (hf : ContDiffOn ℝ k f {0}ᶜ) (hhom : ∀ t : ℝ, 0 < t → ∀ x ≠ 0, f (t • x) = t ^ ℓ • f x) :
+    IsSymbolAtInfinity k ℓ f := by
+  classical
+  -- `update f 0 0` agrees with `f` away from `0` and is positively homogeneous everywhere.
+  have hhom' (t : ℝ) (ht : 0 < t) (x : E) :
+      Function.update f 0 0 (t • x) = t ^ ℓ • Function.update f 0 0 x := by
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · rw [Function.update_of_ne (smul_ne_zero ht.ne' hx), Function.update_of_ne hx,
+        hhom t ht x hx]
+  have hf' : ContDiffOn ℝ k (Function.update f 0 0) {0}ᶜ :=
+    hf.congr fun x hx ↦ Function.update_of_ne hx _ _
+  have hne : ∀ᶠ x in cobounded E, x ≠ 0 := by
+    filter_upwards [eventually_cobounded_le_norm 1] with x hx
+    exact norm_pos_iff.1 (one_pos.trans_le hx)
+  refine IsSymbolAtInfinity.congr (isSymbolAtInfinity_iff.2 ⟨hne.mono fun x hx ↦
+    hf'.contDiffAt (isOpen_compl_singleton.mem_nhds hx), fun j hj ↦ ?_⟩)
+    (hne.mono fun x hx ↦ Function.update_of_ne hx _ _)
+  -- The derivative is bounded on the unit sphere, and homogeneity scales it from there.
+  obtain ⟨M, -, hM⟩ := hf'.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_compl_singleton
+    (isCompact_sphere (0 : E) 1) fun x hx ↦ Metric.ne_of_mem_sphere hx one_ne_zero
+  refine IsBigO.of_bound M (hne.mono fun z hz ↦ ?_)
+  have hρ : 0 < ‖z‖ := norm_pos_iff.2 hz
+  have hu : ‖z‖⁻¹ • z ∈ Metric.sphere (0 : E) 1 := by
+    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hρ.ne']
+  have hscale := norm_iteratedFDeriv_smul_of_homogeneous hhom' hρ (x := ‖z‖⁻¹ • z) (j := j)
+  rw [smul_inv_smul₀ hρ.ne'] at hscale
+  rw [hscale, Real.norm_of_nonneg (by positivity), mul_comm M]
+  exact mul_le_mul_of_nonneg_left (hM j hj _ hu) (by positivity)
+
+/-- On a proper real inner product space, the radial unit vector `x ↦ ‖x‖⁻¹ • x` is homogeneous of
+degree `0`, hence a symbol of order `0` and any regularity at infinity. -/
+theorem isSymbolAtInfinity_norm_inv_smul {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [ProperSpace E] (k : ℕ) :
+    IsSymbolAtInfinity k 0 fun x : E ↦ ‖x‖⁻¹ • x :=
+  isSymbolAtInfinity_of_homogeneous (fun x hx ↦ (((contDiffAt_norm ℝ hx).inv
+    (norm_ne_zero_iff.2 hx)).smul contDiffAt_id).contDiffWithinAt) fun t ht x _ ↦ by
+      rw [norm_smul, Real.norm_of_nonneg ht.le, Real.rpow_zero, one_smul, smul_smul, mul_inv_rev,
+        mul_assoc, inv_mul_cancel₀ ht.ne', mul_one]
 
 /-! ### Composition with a map smooth at the limit -/
 
