@@ -67,7 +67,7 @@ representation of `S₄`: `E` lies over `L_ζ` and `L_{ζ²}` through the eigenv
   on the class representatives `1, (01)(23), (012), (021)` of `A₄`.
 * `TauCeti.alternatingGroupFourLinearCharacter_injective`: distinct cube roots of unity give
   distinct linear characters.
-* `TauCeti.map_alternatingGroupFourExactCharacterTable`: the specialized ordinary rows of
+* `RingHom.map_alternatingGroupFourExactCharacterTable`: the specialized ordinary rows of
   `A₄` are the trace characters of `L₁`, `L_ω`, `L_{ω²}` and `T`.
 * `TauCeti.symmetricGroupFourTwoDimensionalRepresentation_apply_eigenvector`: `g ∈ A₄` acts on
   `v_ζ` by `L_ζ(g)`.
@@ -187,7 +187,7 @@ of values, even when the rows are not distinct.
 Take `f := TauCeti.Cyclotomic.complexEmbedding` for the distinguished complex table:
 `TauCeti.complexEmbedding_alternatingGroupFourOmega` identifies `ω` with `exp (2πi/3)`,
 and `FDRep.character_ρ` identifies the last trace with the bundled character. -/
-theorem map_alternatingGroupFourExactCharacterTable {k : Type*} [CommRing k]
+theorem _root_.RingHom.map_alternatingGroupFourExactCharacterTable {k : Type*} [CommRing k]
     (f : Cyclotomic 6 →+* k) (ω : rootsOfUnity 3 k)
     (hω : ((ω : kˣ) : k) = f alternatingGroupFourOmega)
     (i j : AlternatingGroupFourClassIndex) :
