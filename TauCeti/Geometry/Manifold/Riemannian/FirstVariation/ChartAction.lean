@@ -35,6 +35,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace Manifold
 
+/-- The quadratic chart density agrees almost everywhere with the intrinsic density of a
+moving metric and potential when the coordinate velocity lifts to the curve velocity. -/
+theorem ae_chartMetricDensity_eq_movingMetricDensity_of_ae_lift
+    {n : ℕ∞ω} {g : ℝ → ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)}
+    {γ : ℝ → M} {a b : ℝ} (hab : a ≤ b) (x₀ : M) (U : ℝ → M → ℝ)
+    (hsrc : MapsTo γ (Icc a b) (extChartAt I x₀).source)
+    (w : ℝ → E) (hw : ∀ᵐ s ∂volume.restrict (Icc a b),
+      (trivializationAt E (TangentSpace I) x₀).symm (γ s) (w s) = curveVelocity I γ s) :
+    (fun s ↦ (g s).toNondegenerateMetric.chartMetric x₀ (extChartAt I x₀ (γ s)) (w s) (w s) / 2 +
+      U s ((extChartAt I x₀).symm (extChartAt I x₀ (γ s)))) =ᵐ[volume.restrict (uIoc a b)]
+    (fun s ↦ (g s).inner (γ s) (curveVelocity I γ s) (curveVelocity I γ s) / 2 + U s (γ s)) := by
+  rw [uIoc_of_le hab]
+  filter_upwards [ae_restrict_mem measurableSet_Ioc,
+    ae_mono (Measure.restrict_mono Ioc_subset_Icc_self le_rfl) hw] with s hs hws
+  have hs' := hsrc (Ioc_subset_Icc_self hs)
+  simp only [ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply
+      (g s).toNondegenerateMetric hs',
+    ContMDiffRiemannianMetric.toNondegenerateMetric_apply, (extChartAt I x₀).left_inv hs', hws]
+
 /-- A coordinate velocity that lifts to the curve velocity almost everywhere gives the native
 moving-metric action on an ordered interval contained in the chart source. -/
 theorem quadraticAction_chartMetric_eq_movingMetricAction_of_ae_lift
@@ -48,15 +67,8 @@ theorem quadraticAction_chartMetric_eq_movingMetricAction_of_ae_lift
       (extChartAt I x₀ ∘ γ) w a b =
       movingMetricAction I g U γ a b := by
   rw [quadraticAction_def, movingMetricAction_def]
-  apply intervalIntegral.integral_congr_ae_restrict
-  rw [uIoc_of_le hab]
-  filter_upwards [ae_restrict_mem measurableSet_Ioc,
-    ae_mono (Measure.restrict_mono Ioc_subset_Icc_self le_rfl) hw] with s hs hws
-  have hs' := hsrc (Ioc_subset_Icc_self hs)
-  simp only [Function.comp_def,
-    ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply (g s).toNondegenerateMetric hs',
-    ContMDiffRiemannianMetric.toNondegenerateMetric_apply,
-    (extChartAt I x₀).left_inv hs', hws]
+  exact intervalIntegral.integral_congr_ae_restrict
+    (ae_chartMetricDensity_eq_movingMetricDensity_of_ae_lift hab x₀ U hsrc w hw)
 
 variable [I.Boundaryless] [CompleteSpace E]
 

@@ -208,6 +208,7 @@ fundamental group identified with `ℤ^ι` by the winding numbers
 need not send `0` to the base point of the classifying space. The comparison is defined for a CW
 complex, and the torus has a CW structure by `TauCeti.exists_finite_cwComplex_pi`, applied to
 `TauCeti.addCircleCWComplex` on each factor. -/
+@[simp ←]
 theorem torusSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology
     [Topology.CWComplex (Set.univ : Set (∀ i, AddCircle (p i)))] (n : ℕ) :
     torusSingularHomologyIsoGroupHomology k p hp n =

@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Period
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.Probability.MarkovChain.Equilibrium
 import TauCeti.Probability.MarkovChain.PoissonEquation.Mixing
