@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
-
 /-!
 # The comparison morphisms from fppf sheaves to étale sheaves
 
@@ -263,7 +262,7 @@ instance preservesFiniteLimits_aXPullback [HasFiniteLimits A]
     [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
     [HasSheafify (fppfTopology.over X) A] :
     PreservesFiniteLimits (aXPullback X A) :=
-  preservesFiniteLimits_etaleForget_sheafPullback X A (fppfTopology.over X)
+  (Etale.forget X).preservesFiniteLimits_sheafPullback_of_representablyFlat _ _
 
 /-! ### Compatibility of `a_X` with base change -/
 

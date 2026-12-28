@@ -7,7 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Functor.Flat
 public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
+public import Mathlib.CategoryTheory.Sites.Pullback
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Sites.Limits
 
 /-!
 # Left exactness of left Kan extensions along representably flat functors
@@ -18,6 +20,13 @@ the source, target and coefficient categories to have different universe levels,
 for presheaves on the étale and pro-étale sites of a scheme. The evaluation isomorphism and the
 finite-limit theorem generalize Mathlib's `CategoryTheory.lanEvaluationIsoColim` and
 `CategoryTheory.lan_preservesFiniteLimits_of_flat`, respectively.
+
+Consequently, the inverse image of sheaves along a continuous representably flat functor preserves
+finite limits when sheafification on the target site is left exact
+(`CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_representablyFlat`). Unlike
+Mathlib's `CategoryTheory.Functor.sheafPullbackConstruction.preservesFiniteLimits`, this needs
+neither sheafification on the source site nor left exactness of the left Kan extension as a
+hypothesis.
 -/
 
 public section
@@ -111,4 +120,22 @@ theorem lanOp_preservesFiniteLimits_of_representablyFlat (F : C ⥤ D) [Represen
   have : IsFiltered (CostructuredArrow F.op X) :=
     IsFiltered.of_equivalence (structuredArrowOpEquivalence F (Opposite.unop X))
   exact preservesLimitsOfShape_of_natIso (lanEvaluationIsoColimOfHasColimits _ _).symm
+
+/-- The inverse image of sheaves along a continuous representably flat functor `F` preserves
+finite limits, when the colimits computing the left Kan extension along `F` exist and are exact
+and sheafification on the target site is left exact. -/
+theorem preservesFiniteLimits_sheafPullback_of_representablyFlat (F : C ⥤ D) [RepresentablyFlat F]
+    (J : GrothendieckTopology C) (K : GrothendieckTopology D) [F.IsContinuous J K]
+    [(F.sheafPushforwardContinuous A J K).IsRightAdjoint]
+    [∀ X : Dᵒᵖ, HasColimitsOfShape (CostructuredArrow F.op X) A] [HasFiniteLimits A]
+    [∀ (X : Dᵒᵖ) [IsFiltered (CostructuredArrow F.op X)],
+      HasExactColimitsOfShape (CostructuredArrow F.op X) A]
+    [HasSheafify K A] :
+    PreservesFiniteLimits (F.sheafPullback A J K) := by
+  -- The inverse image is sheafification of the left Kan extension of the underlying presheaf.
+  have := lanOp_preservesFiniteLimits_of_representablyFlat (A := A) F
+  have : PreservesFiniteLimits (sheafPullbackConstruction.sheafPullback F A J K) :=
+    comp_preservesFiniteLimits _ _
+  exact preservesFiniteLimits_of_natIso (sheafPullbackConstruction.sheafPullbackIso F A J K).symm
+
 end CategoryTheory.Functor

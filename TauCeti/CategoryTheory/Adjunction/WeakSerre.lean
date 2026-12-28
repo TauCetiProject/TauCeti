@@ -8,18 +8,16 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Adjunction.Limits
-public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
-public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # The essential image of an exact fully faithful left adjoint is a weak Serre subcategory
 
-Let `L : C ⥤ D` be fully faithful. If `C` has kernels (resp. cokernels) and `L` preserves them, the
-essential image of `L` is closed under kernels (resp. cokernels)
+Let `L : C ⥤ D` be fully faithful. If `C` has equalizers (resp. coequalizers) and `L` preserves
+them, the essential image of `L` is closed under kernels (resp. cokernels)
 (`CategoryTheory.Functor.isClosedUnderKernels_essImage`,
-`CategoryTheory.Functor.isClosedUnderCokernels_essImage`), by Mathlib's closure of the essential
-image under the limits and colimits that `L` preserves.
+`CategoryTheory.Functor.isClosedUnderCokernels_essImage`, in
+`TauCeti.CategoryTheory.ObjectProperty.Kernels`).
 
 If moreover `L` is left adjoint to `R`, with `L` left exact and `R` right exact, the essential image
 of `L` is closed under extensions (`CategoryTheory.Adjunction.isClosedUnderExtensions_essImage`).
@@ -48,39 +46,20 @@ open Limits
 
 variable {C D : Type*} [Category* C] [Category* D] {L : C ⥤ D} [L.Full] [L.Faithful]
 
-namespace Functor
-
-variable (L)
-
-/-- The essential image of a fully faithful functor preserving kernels is closed under kernels. -/
-instance isClosedUnderKernels_essImage [HasZeroMorphisms D]
-    [HasLimitsOfShape WalkingParallelPair C] [PreservesLimitsOfShape WalkingParallelPair L] :
-    L.essImage.IsClosedUnderKernels :=
-  L.essImage.isClosedUnderKernels_of_isClosedUnderLimitsOfShape
-
-/-- The essential image of a fully faithful functor preserving cokernels is closed under
-cokernels. -/
-instance isClosedUnderCokernels_essImage [HasZeroMorphisms D]
-    [HasColimitsOfShape WalkingParallelPair C] [PreservesColimitsOfShape WalkingParallelPair L] :
-    L.essImage.IsClosedUnderCokernels :=
-  L.essImage.isClosedUnderCokernels_of_isClosedUnderColimitsOfShape
-
-end Functor
-
 namespace Adjunction
 
 variable {R : D ⥤ C} (adj : L ⊣ R)
 include adj
 
 /-- **The essential image of a left exact fully faithful left adjoint with right exact right
-adjoint is closed under extensions.** The counit compares a short exact sequence with its image
-under `R ⋙ L`, which is short exact, and is an isomorphism at the outer terms when they lie in the
-essential image, so at the middle term by the five lemma. -/
+adjoint is closed under extensions**, when the target category is preadditive and balanced. -/
 theorem isClosedUnderExtensions_essImage [HasZeroMorphisms C] [Preadditive D] [Balanced D]
-    [L.PreservesZeroMorphisms] [R.PreservesZeroMorphisms]
     [PreservesFiniteLimits L] [PreservesFiniteColimits R] :
     L.essImage.IsClosedUnderExtensions where
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
+    -- The counit compares `S` with its image under `R ⋙ L`, which is short exact, and is an
+    -- isomorphism at the outer terms, so at the middle term by the five lemma.
+    have := adj.isRightAdjoint
     have := adj.leftAdjoint_preservesColimits
     have := adj.rightAdjoint_preservesLimits
     let φ := S.mapNatTrans adj.counit

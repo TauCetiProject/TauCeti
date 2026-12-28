@@ -182,15 +182,12 @@ variable (A : Type u') [Category.{u + 1} A] [Abelian A]
 local instance : HasColimitsOfSize.{u, u + 1} A :=
   hasColimitsOfSizeShrink.{u, u + 1, u + 1, u + 1} A
 local instance : AB5OfSize.{u, u + 1} A := AB5OfSize_shrink.{u, u + 1, u + 1, u + 1} A
-variable [HasSheafify (smallEtaleTopology X) A] [HasSheafify (ProEt.topology X) A]
+variable [HasSheafify (ProEt.topology X) A]
 /-- The inverse image from the étale site to the pro-étale site preserves finite limits
 with Grothendieck abelian coefficients. It is computed by a pointwise filtered colimit
 followed by sheafification. -/
-instance preservesFiniteLimits_proetalePullback : PreservesFiniteLimits (proetalePullback X A) := by
-  have : PreservesFiniteLimits
-      ((toProEt X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ X.ProEtᵒᵖ ⥤ A) :=
-    Functor.lanOp_preservesFiniteLimits_of_representablyFlat (toProEt X)
-  infer_instance
+instance preservesFiniteLimits_proetalePullback : PreservesFiniteLimits (proetalePullback X A) :=
+  (toProEt X).preservesFiniteLimits_sheafPullback_of_representablyFlat _ _
 end Exactness
 
 end AlgebraicGeometry.Scheme
