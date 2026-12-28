@@ -64,6 +64,13 @@ end MeasureTheory.Lp
 
 namespace MeasureTheory
 
+/-- Replacing `f` by the representative of its `Lᵖ` class preserves its integral against `φ`. -/
+theorem MemLp.integral_toLp_mul {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [Mul E] {p : ℝ≥0∞} {f : α → E}
+    (hf : MemLp f p μ) (φ : α → E) :
+    ∫ x, hf.toLp f x * φ x ∂μ = ∫ x, f x * φ x ∂μ :=
+  integral_congr_ae (hf.coeFn_toLp.mul Filter.EventuallyEq.rfl)
+
 /-- Pairing `L¹(μ; 𝕜)` with an essentially bounded function `F : α → E` (`MemLp F ∞ μ`) via
 `k ↦ ∫ u, k u • F u ∂μ` is Lipschitz with constant `lpNorm F ∞ μ`. -/
 theorem MemLp.lipschitzWith_integral_L1_smul {α 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α}
