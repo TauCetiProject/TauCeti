@@ -29,6 +29,8 @@ strongly measurable when the function is.
 
 * `QuotientGroup.instMeasurableMul`, `QuotientGroup.instMeasurableInv`: multiplication by a
   constant on either side and inversion are measurable on `G ⧸ N`.
+* `QuotientGroup.instMeasurableConstSMul`: the translations of `G ⧸ s` by elements of `G` are
+  measurable, for any subgroup `s`.
 * `QuotientGroup.isMulLeftInvariant_map_mk`, `QuotientGroup.isMulRightInvariant_map_mk`: the
   push-forward of an invariant measure is invariant.
 * `QuotientGroup.measurable_liftPeriodic`, `QuotientGroup.stronglyMeasurable_liftPeriodic`: the
@@ -74,6 +76,15 @@ instance instMeasurableInv [MeasurableInv G] (N : Subgroup G) [N.Normal] :
     refine measurable_from_quotient.mpr ?_
     simpa only [Function.comp_def, mk_inv] using
       (measurable_coe (S := N)).comp (measurable_inv (G := G))
+
+/-- The translations of the coset space `G ⧸ s`, with the quotient σ-algebra, by elements of `G` are
+measurable: they lift to left translations of `G`. -/
+@[to_additive /-- The translations of the coset space `G ⧸ s`, with the quotient σ-algebra, by
+elements of `G` are measurable. -/]
+instance instMeasurableConstSMul [MeasurableMul G] (s : Subgroup G) :
+    MeasurableConstSMul G (G ⧸ s) where
+  measurable_const_smul g :=
+    measurable_from_quotient.mpr ((measurable_coe (S := s)).comp (measurable_const_mul g))
 
 /-- The function on `G ⧸ s` induced by a measurable function invariant under right multiplication
 by `s` is measurable. -/
