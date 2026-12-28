@@ -8,9 +8,14 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Connected.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Product.Properties
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Closure
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 import TauCeti.Algebra.AlgebraicGroup.Solvable.NormalProduct
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
@@ -24,6 +29,8 @@ Borel candidate is a Borel subgroup over an algebraically closed field; over an 
 a Borel subgroup is one whose base change to an algebraic closure is such a subgroup. This file
 proves that every *normal* Borel candidate is contained in every maximal one; in particular the
 solvable radical `R(G)`, and hence the unipotent radical `R_u(G)`, lies inside every Borel subgroup.
+Over an algebraically closed field `R(G)` is the greatest smooth connected subgroup with this
+property: every smooth connected closed subgroup contained in all the Borel subgroups lies in it.
 
 The argument is the standard one and reuses the product machinery that built the two radicals.
 Let `B` be a Borel candidate and let `N` be a geometrically connected normal smooth geometrically
@@ -63,6 +70,9 @@ and the identity subgroup.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.le_solvableRadicalDefiningIdeal` and
   `TauCeti.HopfIdeal.IsBorelOverAlgClosed.le_unipotentRadicalDefiningIdeal`: the same two
   containments for the Borel-subgroup predicate over an algebraically closed field.
+* `TauCeti.FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_le_of_forall_isBorelOverAlgClosed`:
+  over an algebraically closed field, a smooth connected closed subgroup contained in every Borel
+  subgroup is contained in the solvable radical.
 * `TauCeti.HopfIdeal.isBorelOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot`:
   over an algebraically closed field, if the solvable radical is the whole group, the whole group
   is its only Borel subgroup.
@@ -227,6 +237,54 @@ theorem eq_bot_of_solvableRadicalDefiningIdeal_eq_bot
     H hH ((isBorelOverAlgClosed_iff k H I).mp hI).2
 
 end HopfIdeal.IsBorelOverAlgClosed
+
+namespace FiniteTypeCommHopfAlgCat
+
+variable {k : Type u} [Field k] [IsAlgClosed k]
+
+/-- **The radical is the greatest smooth connected subgroup contained in every Borel subgroup.**
+Over an algebraically closed field, a smooth connected closed subgroup lying in every Borel
+subgroup of a reduced group lies in the solvable radical. -/
+theorem solvableRadicalDefiningIdeal_le_of_forall_isBorelOverAlgClosed
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced H] {I : HopfIdeal k H}
+    [IsReduced (quotient H I)]
+    (hconn : geometricallyConnectedCommHopfAlgProperty k (quotient H I).obj)
+    (hI : ∀ B : HopfIdeal k H, HopfIdeal.IsBorelOverAlgClosed k H B → B ≤ I) :
+    solvableRadicalDefiningIdeal H ≤ I := by
+  -- Let `N` be the closure of the group `Γ` of rational points lying in every Borel subgroup.
+  let Γ : Subgroup (WithConv (H →ₐ[k] k)) :=
+    ⨅ (B : HopfIdeal k H) (_ : HopfIdeal.IsBorelOverAlgClosed k H B),
+      CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k)
+  let N := HopfIdeal.vanishingIdeal Γ
+  have hN : IsReduced (quotient H N) := HopfIdeal.isReduced_quotient_vanishingIdeal Γ
+  have hΓ : Γ.Normal := ⟨fun x hx g ↦ by
+    simp only [Γ, Subgroup.mem_iInf] at hx ⊢
+    intro B hB
+    have h := (CommHopfAlgCat.mul_mul_inv_mem_conjugate_iff (B.conjugate g⁻¹) g x).mpr
+      (hx _ (hB.conjugate g⁻¹))
+    rwa [HopfIdeal.conjugate_conjugate_inv] at h⟩
+  have hnormal : N.IsNormal := HopfIdeal.isNormal_of_forall_le_conjugate N fun g ↦
+    (HopfIdeal.conjugate_vanishingIdeal_eq_self_of_mem_normalizer
+      (Γ.normalizer_eq_top ▸ Subgroup.mem_top g)).ge
+  obtain ⟨B, hBmin⟩ := HopfIdeal.exists_minimal_isBorelCandidate H
+  have hB := (HopfIdeal.isBorelOverAlgClosed_iff k H B).mpr ⟨inferInstance, hBmin⟩
+  have hBN : B ≤ N := (HopfIdeal.le_vanishingIdeal_iff _ _).mpr (iInf₂_le B hB)
+  have hNI : N ≤ I := HopfIdeal.le_of_quotientPointsSubgroup_le (H := H.obj) (K := k)
+    ((le_iInf₂ fun B hB ↦ CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj (hI B hB) _).trans
+      (HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal Γ))
+  -- The identity component of `N` is smooth, connected, normal and, inside a Borel, solvable.
+  have : Algebra.Smooth k (quotient H N) := (smoothCommHopfAlgProperty_iff _).mp
+    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
+  refine (solvableRadicalDefiningIdeal_le H N.identityComponent
+    (HopfIdeal.IsSolvableRadicalCandidate.mk hnormal.identityComponent
+      N.geometricallyConnected_identityComponent N.smooth_identityComponent ?_)).trans
+    (HopfIdeal.identityComponent_le_of_le hNI hconn)
+  exact geometricallySolvablePointsCommHopfAlgProperty_of_surjective k
+    (CommHopfAlgCat.quotientMapOfLe H.obj (hBN.trans N.le_identityComponent))
+    (CommHopfAlgCat.quotientMapOfLe_surjective _ _)
+    hBmin.1.geometricallySolvable
+
+end FiniteTypeCommHopfAlgCat
 
 namespace HopfIdeal
 

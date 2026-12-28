@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cocentral
 
 /-!
@@ -32,10 +30,6 @@ simple subrepresentations, the coordinate ring of `Z` is spanned by characters, 
 group-like elements: `Z` is diagonalizable. Over a general field, linear reductivity and
 centrality both pass to an algebraic closure, which is where multiplicative type is tested.
 
-A reductive group over a field of characteristic zero is linearly reductive, so its center is of
-multiplicative type. In positive characteristic a reductive group is linearly reductive only
-when it is a torus, and this file says nothing about the center there.
-
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsCentral.groupLikeSetSpan_quotient_eq_top`: over an algebraically closed
@@ -50,13 +44,10 @@ when it is a torus, and this file says nothing about the center there.
   over an algebraically closed field the center is diagonalizable.
 * `exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow`, in the same namespace: over an
   algebraically closed field a positive power of every character of the center extends to the group.
-* `TauCeti.reductiveCommHopfAlgProperty.multiplicativeType_center`: the center of a reductive
-  group over a field of characteristic zero is of multiplicative type.
 
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Proposition 12.54, for the commutative case.
-* B. Conrad, *Reductive group schemes*, Theorem 3.3.4, for the center of a reductive group.
 -/
 
 public section
@@ -151,14 +142,5 @@ theorem exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
 end IsAlgClosed
 
 end linearlyReductiveCommHopfAlgProperty
-
-/-- **The center of a reductive group over a field of characteristic zero is of multiplicative
-type.** -/
-theorem reductiveCommHopfAlgProperty.multiplicativeType_center {k : Type u} [Field k]
-    [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (hH : reductiveCommHopfAlgProperty k H) :
-    multiplicativeTypeCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient H (CommHopfAlgCat.centerDefiningIdeal H.obj)) :=
-  hH.linearlyReductive.multiplicativeType_center
 
 end TauCeti

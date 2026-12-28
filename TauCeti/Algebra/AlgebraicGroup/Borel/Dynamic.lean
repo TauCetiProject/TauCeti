@@ -11,9 +11,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.RegularCocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
+import TauCeti.Algebra.AlgebraicGroup.Reductive.TorusCentralizer
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
@@ -27,10 +29,9 @@ split maximal torus `T`. A cocharacter `ψ` of `T` is *regular* when `⟨α, ψ�
 This file proves that the Borel subgroups of `G` containing `T` are exactly the dynamic parabolic
 subgroups `P(ψ)` of the regular cocharacters `ψ` of `T`.
 
-Over any field of characteristic zero, the zero weight space of a regular `ψ` on `𝔤` is the Lie
-algebra of `T`, so the connected group `Z(ψ)` is `T`. Hence `P(ψ)`, an extension of `Z(ψ)` by
-the unipotent group `U(ψ)`, is connected and solvable. For maximality, let `B` be a connected
-solvable subgroup containing `P(ψ)`,
+Over any field, the centralizer `Z(ψ)` of a regular `ψ` is the centralizer of `T`, which is `T`.
+Hence `P(ψ)`, an extension of `Z(ψ)` by the unipotent group `U(ψ)`, is connected and solvable. For
+maximality, let `B` be a connected solvable subgroup containing `P(ψ)`,
 and suppose that `B` has a positive root `α` with `⟨α, ψ⟩ < 0`. Then `-α` is positive for `P(ψ)`,
 hence for `B`. But a connected solvable subgroup has no pair of opposite positive roots: both root
 spaces would lie in the Lie algebra of its unipotent radical, and so would the bracket of two
@@ -103,8 +104,6 @@ theorem isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff (T : SplitMaxi
       (y := {χ | 0 ≤ DiagonalizableGroup.pairing χ ψ}) hα
   exact hx₀ (Submodule.disjoint_def.mp hdisj x hx ((hmem x).mp (h x hx)))
 
-variable [CharZero k]
-
 section Regular
 
 variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
@@ -115,26 +114,13 @@ variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
 include hH hψ
 
 /-- **The centralizer of a regular cocharacter is the maximal torus.** If `⟨α, ψ⟩ ≠ 0` for every
-root `α` of a reductive group over a field of characteristic zero with split maximal torus `T`,
-then `Z(ψ) = T`. -/
+root `α` of a reductive group over a field with split maximal torus `T`, then `Z(ψ) = T`. -/
 theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal :
     leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
   have := hH.smooth
   have := hH.geometricallyConnected.connectedSpace
-  refine le_antisymm (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) <|
-    HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected
-      ((T.coordinateMap.hom.cocharacter
-        ψ).geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal) ?_
-  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
-    BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
-    Submodule.map_le_iff_le_comap]
-  refine iSup₂_le fun χ hχ x hx ↦ ?_
-  by_cases h₁ : χ = 1
-  · exact (T.mem_adjointWeightSpace_one_iff hH).mp (h₁ ▸ hx)
-  · by_cases hx₀ : x = 0
-    · exact hx₀ ▸ zero_mem _
-    · exact absurd hχ (hψ χ ((Derivation.mem_nontrivialAdjointWeights ..).mpr
-        ⟨h₁, fun h ↦ hx₀ ((Submodule.eq_bot_iff _).mp h x hx)⟩))
+  exact (BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ).trans
+    (T.centralizerHopfIdeal_eq_definingIdeal hH)
 
 /-- The dynamic parabolic subgroup of a regular cocharacter is smooth, connected and solvable. -/
 private theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter :
@@ -160,7 +146,8 @@ private theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter :
 /-- **The dynamic parabolic subgroup of a regular cocharacter is a Borel subgroup.** If
 `⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group over an algebraically closed field of
 characteristic zero, then `P(ψ)` is a Borel subgroup. -/
-theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter [IsAlgClosed k] :
+theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter [CharZero k]
+    [IsAlgClosed k] :
     HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H)
       (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
   refine (HopfIdeal.isBorelOverAlgClosed_iff ..).mpr ⟨inferInstance,
