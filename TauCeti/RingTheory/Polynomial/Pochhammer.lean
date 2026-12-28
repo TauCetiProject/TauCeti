@@ -35,7 +35,7 @@ over general rings together with their backward differences, the Chu–Vandermon
 commutative rings, and the nonvanishing of ascending Pochhammer polynomials off the nonpositive
 integers.
 
-The monicity result holds over any ring, and the degree results require only a nontrivial ring.
+For `descPochhammer`, monicity holds over any ring and the degree results require a nontrivial ring.
 The summation identity also holds over arbitrary rings; no division by `m + 1` is needed.
 The Lah numbers `Nat.lah` express the ascending Pochhammer polynomials in the descending ones
 and, with alternating signs, the descending ones in the ascending ones, over every ring.
@@ -87,6 +87,14 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.pow_eq_sum_stirlingSecond_mul_descPochhammer_eval`: in any ring, `x ^ m` is
   the sum of the falling factorials of degree `j` at `x` weighted by the Stirling numbers of the
   second kind `S(m, j)`.
+* `RingHom.map_ascPochhammer_eval` shows that ring homomorphisms preserve rising factorials.
+* `TauCeti.isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X` shows that
+  `(−1)ⁿ (y − X)ₙ` is monic of degree `n` over a nontrivial ring.
+* `TauCeti.natDegree_ascPochhammer_eval_C_sub_X` computes the degree of `(y − X)ₙ`.
+* `TauCeti.coeff_mul_ascPochhammer_eval_C_sub_X` computes the coefficient of degree `m + n`
+  in `p (y − X)ₙ` when `p` has degree at most `m`.
+* `TauCeti.mul_ascPochhammer_eval_half_add_one` simplifies the very-well-poised factor
+  `a (a/2 + 1)ₖ (a/2 + k)ₙ₋ₖ` to `(a/2)ₙ (a + 2k)` for `k ≤ n`.
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with its form
   `TauCeti.ascPochhammer_eval_eq_mul_of_le`: `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`,
   `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`,
@@ -989,27 +997,27 @@ theorem prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul {K : Type*} [Field K] [Ne
 /-- Over a nontrivial ring, `(-1) ^ n` times the rising factorial of length `n` at `x - X` is
 monic of degree `n`: it is the rising factorial at `X + 1 - x - n`. -/
 theorem isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X
-    [CommRing R] [Nontrivial R] (x : R) (n : ℕ) :
+    [Ring R] [Nontrivial R] (x : R) (n : ℕ) :
     (C ((-1) ^ n) * (ascPochhammer R[X] n).eval (C x - X)).IsMonicOfDegree n := by
   have h : C ((-1) ^ n) * (ascPochhammer R[X] n).eval (C x - X) =
       (ascPochhammer R[X] n).eval (X + C (1 - x - n)) := by
     rw [C_pow, C_neg, C_1, ← ascPochhammer_eval_neg_sub_add_one]
     congr 1
     simp only [C_sub, C_1, C_eq_natCast]
-    ring
+    abel
   rw [h]
   simpa using (isMonicOfDegree_X_add_one (1 - x - n)).ascPochhammer_eval one_ne_zero n
 
-/-- The rising factorial of length `n` at `y - X` has degree `n`. -/
+/-- Over a nontrivial ring, the rising factorial of length `n` at `y - X` has degree `n`. -/
 @[simp]
-theorem natDegree_ascPochhammer_eval_C_sub_X [CommRing R] [Nontrivial R] (y : R) (n : ℕ) :
+theorem natDegree_ascPochhammer_eval_C_sub_X [Ring R] [Nontrivial R] (y : R) (n : ℕ) :
     ((ascPochhammer R[X] n).eval (C y - X)).natDegree = n := by
   have h := (isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X y n).natDegree_eq
   rwa [natDegree_C_mul_of_isUnit (isUnit_neg_one.pow n)] at h
 
 /-- Multiplication by the rising factorial at `y - X` shifts the top possible coefficient
 by `n` and multiplies it by `(-1) ^ n`, even when the degree bound is not sharp. -/
-theorem coeff_mul_ascPochhammer_eval_C_sub_X [CommRing R] {p : R[X]} {m : ℕ}
+theorem coeff_mul_ascPochhammer_eval_C_sub_X [Ring R] {p : R[X]} {m : ℕ}
     (hp : p.natDegree ≤ m) (y : R) (n : ℕ) :
     (p * (ascPochhammer R[X] n).eval (C y - X)).coeff (m + n) = p.coeff m * (-1) ^ n := by
   nontriviality R

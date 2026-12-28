@@ -12,7 +12,12 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Reversal of terminating generalized hypergeometric series
+# Terminating generalized hypergeometric sums
+
+Permuting the upper or lower parameters preserves the sum. For very-well-poised sums,
+clearing denominators lets us deduce closed forms from denominator-free identities.
+
+## Reversal of summation
 
 For lists `a = (a₁, …, a_p)` and `b = (b₁, …, b_q)` of parameters in a field of characteristic
 zero (for example `ℚ`, `ℝ` or `ℂ`), write
@@ -55,9 +60,10 @@ equivalent to `(a)ₘ ≠ 0`, and with the one on `b` it makes every denominator
 
 ## Implementation notes
 
-The term-by-term comparison uses the reflection `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ`
+The two reversal proofs compare terms using the reflection
+`(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ`
 (`TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`) and
-`(−m)ⱼ = (−1)ʲ j! C(m, j)`. The proof is adapted from
+`(−m)ⱼ = (−1)ʲ j! C(m, j)`. These proofs are adapted from
 `generalizedHypergeometricTruncated_inversion` and
 `generalizedHypergeometricTruncated_partial_sum_inversion` in
 `DLMF/GeneralizedHypergeometric/Basic/SeriesProperties.lean` of B. Braams' lean-DLMF
@@ -243,9 +249,12 @@ theorem terminatingSum_neg_natCast_cons_mul_prod {K : Type*} [Field K] [CharZero
   rw [map_cons, prod_cons, TauCeti.ascPochhammer_eval_neg_natCast, hsplit]
   field_simp
 
-/-- A terminating very-well-poised sum with upper parameters `−n, a, a/2 + 1` and `x ∈ l`, and
-lower parameters `a/2, a + n + 1` and `a − x + 1` for `x ∈ l`, multiplied by `a` and by its lower
-Pochhammer symbols of length `n` except `(a/2)ₙ`. -/
+/-- Let `S` be the terminating very-well-poised sum with upper parameters `−n, a, a/2 + 1`
+and `x ∈ l`, and lower parameters `a/2, a + n + 1` and `a − x + 1` for `x ∈ l`.
+If `(a/2)ₙ`, `(a + n + 1)ₙ` and every `(a − x + 1)ₙ` for `x ∈ l` are nonzero, then
+
+`S a (a + n + 1)ₙ ∏_{x ∈ l} (a − x + 1)ₙ
+  = ∑_{k ≤ n} (−1)ᵏ C(n, k) (a + 2k) (a)ₖ (a + n + 1 + k)ₙ₋ₖ ∏_{x ∈ l} (x)ₖ (a − x + 1 + k)ₙ₋ₖ`. -/
 theorem terminatingSum_veryWellPoised_mul {K : Type*} [Field K] [CharZero K]
     (n : ℕ) (a : K) (l : List K)
     (ha : (ascPochhammer K n).eval (a / 2) ≠ 0) (hn : (ascPochhammer K n).eval (a + n + 1) ≠ 0)

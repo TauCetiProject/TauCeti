@@ -27,8 +27,10 @@ sums (written with `List.terminatingSum`) have closed forms:
   parameters `a, a/2 + 1, b, c, −n` and lower parameters `a/2, a − b + 1, a − c + 1, a + n + 1` is
   `(a + 1)ₙ (a − b − c + 1)ₙ/((a − b + 1)ₙ (a − c + 1)ₙ)`, with no balance condition.
 
-Both hold whenever the lower Pochhammer symbols of length `n` do not vanish. Each follows from an
-identity without denominators, valid for all parameters in every commutative ring.
+Both hold whenever the lower Pochhammer symbols of length `n` do not vanish.
+The cleared identities hold in every commutative ring without nonvanishing hypotheses.
+Dougall's requires the balance condition `2a + 1 = b + c + d + f − n`, while the terminating
+Rogers–Dougall identity holds for all parameters.
 
 ## Main results
 
