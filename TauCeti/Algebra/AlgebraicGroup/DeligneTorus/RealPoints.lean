@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Connected
-import TauCeti.RingTheory.WeilRestriction.Smooth
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.ZariskiDense
 
 /-!

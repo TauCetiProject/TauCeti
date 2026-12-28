@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
 public import TauCeti.Algebra.Bialgebra.BaseChange
-public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RingTheory.TensorProduct.LiftEquiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 
