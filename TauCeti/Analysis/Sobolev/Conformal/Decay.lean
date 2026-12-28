@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Conformal.WeakDeriv
+public import TauCeti.Analysis.Sobolev.Conformal.W1p
 
 /-!
 # Decay of the elements of `W^{1,p}` of a conformal metric
@@ -22,8 +22,6 @@ Near the ends of a surface with cylindrical ends this is the statement that the 
 * `TauCeti.ConformalSobolev.exists_isCompact_norm_continuousValue_lt_and_eLpNorm_lt`: off a compact
   subset of `U` the continuous representative is less than `ε` and the jet has `Lᵖ` norm less than
   `ε`.
-* `TauCeti.ConformalSobolev.ae_eq_orthonormalJet_continuousValue`: an element whose continuous
-  representative is `C¹` on `U` is the class of the orthonormal jet of its representative.
 
 ## References
 
@@ -76,24 +74,5 @@ theorem exists_isCompact_norm_continuousValue_lt_and_eLpNorm_lt (hρ : HasBounde
     rw [← Lp.eNorm_def, ← ofReal_norm, Submodule.norm_coe]
     exact (ENNReal.ofReal_lt_ofReal_iff hε).2
       (by linarith [norm_nonneg (continuousValue p hρ (toW1p p hρ.isWeight ξ - x))])
-
-/-- **An element with a `C¹` representative is its jet.** For a weight of bounded geometry on `U`
-and `2 < p < ∞`, if the continuous representative of `x ∈ W^{1,p}_0(U, V)` is of class `C¹` on `U`,
-then `x` is the class of the orthonormal jet of the representative. -/
-theorem ae_eq_orthonormalJet_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
-    (hpt : p ≠ ∞) (x : W1p V U ρ p) (hx : ContDiffOn ℝ 1 (continuousValue p hρ x) U) :
-    (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
-      orthonormalJet ρ (continuousValue p hρ x) := by
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
-    rw [Measure.volume_eq_prod]
-    infer_instance
-  have hD := (ContDiffOn.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hρ.isWeight.isOpen⟩)
-    hx).ae_eq (hasWeakFDerivOn_continuousValue hρ hp hpt x)
-  filter_upwards [fst_ae_eq_continuousValue hρ hp hpt x,
-    (areaMeasure_absolutelyContinuous (U := U) (ρ := ρ)).ae_le hD,
-    ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet] with z h₁ h₂ hz
-  have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.isWeight.pos z hz)).ne'
-  rw [orthonormalJet_apply, h₂, ← h₁]
-  simp [smul_smul, inv_mul_cancel₀ hs]
 
 end TauCeti.ConformalSobolev

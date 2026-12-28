@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
-import TauCeti.Analysis.Sobolev.Conformal.Decay
+import TauCeti.Analysis.Sobolev.Conformal.WeakDeriv
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence.SameEnds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Perturbation
