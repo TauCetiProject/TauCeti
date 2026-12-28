@@ -59,7 +59,13 @@ supremum of an increasing sequence of functions with values in `[0, ∞]` is the
 seminorms (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`), also for `p = ∞`. The same holds for a
 family indexed by a directed order, possibly uncountable, whose filter `atTop` is countably
 generated, through its running suprema `⨆ t ≤ T, f t` when these are almost everywhere measurable
-(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le`). Fatou's lemma bounds
+(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le`). If the members of such a family are almost
+everywhere measurable and the family is monotone almost everywhere, each running supremum agrees
+almost everywhere with a member, and the seminorm of the supremum is the supremum of the seminorms
+(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone`). For two countable families of almost
+everywhere measurable functions, indexed by a directed order without maximal elements, this computes
+the seminorm of the larger of one supremum and a multiple of the other from the suprema up to each
+index (`MeasureTheory.eLpNorm_max_iSup_eq_iSup_eLpNorm`). Fatou's lemma bounds
 the seminorm of an almost everywhere limit of such functions by the `liminf` of their seminorms
 (`MeasureTheory.eLpNorm_le_liminf_eLpNorm_of_ae_tendsto`), also for `p = ∞`. More generally, a
 function dominated almost everywhere by the pointwise `liminf` of such functions has seminorm at
@@ -234,6 +240,38 @@ theorem eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le {ι : Type*} [Preorder ι] [IsDire
       simpa only [← iSup_apply] using eLpNorm_iSup_eq_iSup_eLpNorm (fun n ↦ hf (u n))
         (ae_of_all _ fun x _ _ hmn ↦ biSup_mono fun _ ht ↦ ht.trans (hu hmn))
   simpa only [← iSup_apply] using h
+
+/-- **Monotone convergence for the `Lᵖ` seminorm along a directed order.** For a family of almost
+everywhere measurable functions with values in `[0, ∞]` that is monotone almost everywhere and
+indexed by a directed order whose filter `atTop` is countably generated, the `Lᵖ` seminorm of the
+supremum is the supremum of the `Lᵖ` seminorms. The index need not be countable. -/
+theorem eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {f : ι → α → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
+    (hmono : ∀ᵐ x ∂μ, Monotone fun i ↦ f i x) {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ ⨆ i, f i x) p μ = ⨆ i, eLpNorm (f i) p μ := by
+  have h (i : ι) : (fun x ↦ ⨆ j ≤ i, f j x) =ᵐ[μ] f i :=
+    hmono.mono fun _ hx ↦ biSup_le_eq_of_monotone hx i
+  rw [eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le fun i ↦ (hf i).congr (h i).symm]
+  exact iSup_congr fun i ↦ eLpNorm_congr_ae (h i)
+
+/-- **Monotone convergence for the maximum of two suprema.** For two families of almost everywhere
+measurable functions with values in `[0, ∞]`, indexed by a countable directed order without maximal
+elements, the `Lᵖ` seminorm of `max (⨆ i, f i) (c * ⨆ i, g i)` is the supremum over `n` of those of
+`max (⨆ i ≤ n, f i) (c * ⨆ i < n, g i)`. -/
+theorem eLpNorm_max_iSup_eq_iSup_eLpNorm {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [NoMaxOrder ι] [Countable ι] {f g : ι → α → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
+    (hg : ∀ i, AEMeasurable (g i) μ) (c : ℝ≥0∞) {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ max (⨆ i, f i x) (c * ⨆ i, g i x)) p μ =
+      ⨆ n, eLpNorm (fun x ↦ max (⨆ i ≤ n, f i x) (c * ⨆ i < n, g i x)) p μ := by
+  have hsup (x : α) : max (⨆ i, f i x) (c * ⨆ i, g i x) =
+      ⨆ n, max (⨆ i ≤ n, f i x) (c * ⨆ i < n, g i x) := by
+    rw [iSup_sup_eq, ← ENNReal.mul_iSup, biSup_le_eq_iSup, biSup_lt_eq_iSup]
+  simp only [hsup]
+  refine eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone (fun n ↦ ?_) (ae_of_all _ fun x i j hij ↦ ?_)
+  · exact (AEMeasurable.iSup fun i ↦ .iSup fun _ ↦ hf i).max
+      ((AEMeasurable.iSup fun i ↦ .iSup fun _ ↦ hg i).const_mul c)
+  · exact max_le_max (biSup_mono fun _ hk ↦ hk.trans hij)
+      (mul_le_mul_right (biSup_mono fun _ hk ↦ hk.trans_le hij) c)
 
 /-- **Minkowski's inequality for series.** For `1 ≤ p`, the `Lᵖ` seminorm of the pointwise sum of
 a countable family of almost everywhere measurable functions with values in `[0, ∞]` is at most the
