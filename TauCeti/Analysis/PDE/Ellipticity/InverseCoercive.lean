@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Restrict
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.PDE.Ellipticity.AlmostEverywhere
 
 /-!
 # Inverse-coercive ellipticity
@@ -262,30 +263,25 @@ theorem ae_opNorm_matrixBilinearForm_le (h : IsUniformlyEllipticAE mu Ω a lam L
   filter_upwards [h.ae_upper_bound] with x hx
   exact matrixBilinearForm_opNorm_le_of_upper_bound (a x) (h.pos.le.trans h.le) hx
 
+/-- An inverse-coercive field satisfies the pointwise operator-bound predicate at almost every
+point, with the same constants. -/
+theorem ae_uniformlyEllipticOn_singleton (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
+    ∀ᵐ x ∂mu.restrict Ω, UniformlyEllipticOn {x} a lam Lam := by
+  filter_upwards [h.ae_bounds, h.ae_upper_bound] with x hx hu
+  rw [uniformlyEllipticOn_iff]
+  refine ⟨h.pos, h.le, ?_⟩
+  rintro y rfl
+  simpa only [Matrix.toQuadraticForm'_apply] using And.intro hx.1 hu
+
 /-- An inverse-coercive field has an almost-everywhere equal representative satisfying
 the pointwise operator-bound predicate everywhere, with the same constants. Thus pointwise
 energy and regularity estimates can be used without requiring an open full-measure subset.
 The representative is filled in by `λ I` where the bounds fail. -/
 theorem exists_ae_eq_uniformlyEllipticOn (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
     ∃ b : X → Matrix ι ι ℝ, a =ᵐ[mu.restrict Ω] b ∧
-      UniformlyEllipticOn univ b lam Lam := by
-  classical
-  let s := {x | (∀ ξ : EuclideanSpace ℝ ι,
-    lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ)) ∧ ∀ η ξ : EuclideanSpace ℝ ι,
-      |η ⬝ᵥ (a x *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖}
-  refine ⟨fun x => if x ∈ s then a x else lam • 1, ?_, ?_⟩
-  · filter_upwards [h.ae_bounds, h.ae_upper_bound] with x hx hu
-    have hxs : x ∈ s := ⟨hx.1, hu⟩
-    exact (ite_eq_left hxs).symm
-  · rw [uniformlyEllipticOn_iff]
-    refine ⟨h.pos, h.le, fun {x} _ => ?_⟩
-    by_cases hx : x ∈ s
-    · simp only [ite_eq_left hx]
-      simpa only [Matrix.toQuadraticForm'_apply, s, mem_ofPred_eq] using hx
-    · simp only [ite_eq_right hx]
-      have hc := uniformlyEllipticOn_const_smul_one (n := ι) (X := X) univ
-        h.pos le_rfl h.le
-      exact ⟨hc.lower_bound (mem_univ x), hc.upper_bound (mem_univ x)⟩
+      UniformlyEllipticOn univ b lam Lam :=
+  have ⟨b, hb, hab⟩ := exists_uniformlyEllipticOn_univ_and_forall_eq h.pos h.le a
+  ⟨b, h.ae_uniformlyEllipticOn_singleton.mono fun x hx => (hab x hx).symm, hb⟩
 
 end IsUniformlyEllipticAE
 

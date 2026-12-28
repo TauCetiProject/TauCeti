@@ -20,10 +20,11 @@ import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.ChangeOfVariables
 /-!
 # Interior `W^{2,q}` regularity for coefficients of vanishing mean oscillation
 
-Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `0 < λ ≤ Λ`,
-neither symmetric nor continuous in general, whose operators `a(x)` have vanishing mean
-oscillation, and let `1 < p, q < ∞`. This file proves the interior regularity of strong solutions
-of the non-divergence-form equation: if `Ω ⊆ ℝ^{n+1}` is open and `u ∈ W^{2,p}(Ω)` solves
+Let `Ω ⊆ ℝ^{n+1}` be open, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with
+constants `0 < λ ≤ Λ` at almost every point of `Ω`, neither symmetric nor continuous in general,
+whose operators `a(x)` have vanishing mean oscillation, and let `1 < p, q < ∞`. This file proves the
+interior regularity of strong solutions of the non-divergence-form equation: if `u ∈ W^{2,p}(Ω)`
+solves
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on `Ω`,
 
@@ -56,6 +57,9 @@ conclusion holds on every `U` compactly contained in `Ω`.
 
 ## The argument
 
+The coefficient may be changed off a null subset of `Ω` to be elliptic everywhere, which multiplies
+its VMO modulus by at most a constant depending only on `n`
+(`TauCeti.PDE.exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le`).
 Let `ζ` be a smooth cutoff equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`. The
 cutoff `ζ u`, extended by zero (`TauCeti.Wkp.exists_value_ae_eq_indicator_mul`), is an element `w`
 of `W^{2,p}(ℝ^{n+1})` whose weak Hessian is `ζ D²u + T` on `Ω` and `0` off `Ω`, where
@@ -90,16 +94,41 @@ open scoped ENNReal InnerProductSpace ContDiff
 
 variable {n : ℕ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
-/-- **Interior `W^{2,q}` regularity for coefficients of small mean oscillation.** Let
-`1 < p, q < ∞` and `ratio ∈ ℝ`. There is `δ > 0`, depending only on `n`, `p`, `q` and `ratio`, with
-the following property. Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on
-`ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither symmetric nor continuous in general,
-whose operators `a(x)` are locally integrable, with VMO modulus `η_a(16 r₀) ≤ λ δ` at some radius
-`r₀ > 0`. Let `Ω ⊆ ℝ^{n+1}` be open, and let `u ∈ W^{2,p}(Ω)` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost
-everywhere on `Ω`, where `f`, the value of `u` and its weak gradient
+/-- A coefficient `a₀` of small VMO modulus agrees, where it is elliptic, with one elliptic
+everywhere, whose VMO modulus is larger by at most a factor depending only on `n`. -/
+private theorem exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le_ofReal (n : ℕ) :
+    ∃ c : ℝ, 0 < c ∧
+      ∀ {lam Lam : ℝ}
+        {a₀ : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {δ r : ℝ},
+        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a₀ x)) volume →
+        0 < lam → lam ≤ Lam →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a₀ x)) volume r ≤
+          ENNReal.ofReal (lam * (c * δ)) →
+        ∃ a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+          LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume ∧
+          UniformlyEllipticOn univ a lam Lam ∧
+          vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r ≤
+            ENNReal.ofReal (lam * δ) ∧
+          ∀ x, UniformlyEllipticOn {x} a₀ lam Lam → a x = a₀ x := by
+  obtain ⟨L, hL, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le
+    (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1)) volume
+  refine ⟨(L : ℝ)⁻¹, by positivity, fun {lam Lam a₀ δ r} hloc₀ hlam hle hη₀ => ?_⟩
+  obtain ⟨a, hloc, hell, hηa, haa₀⟩ := hretr hlam hle hloc₀
+  refine ⟨a, hloc, hell, ((hηa r).trans (mul_le_mul_right hη₀ _)).trans_eq ?_, haa₀⟩
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg]
+  congr 1
+  field_simp
+
+/-- **Interior `W^{2,q}` regularity for coefficients of small mean oscillation.** Let `1 < p, q < ∞`
+and `ratio ∈ ℝ`. There is `δ > 0`, depending only on `n`, `p`, `q` and `ratio`, with the following
+property. Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly
+elliptic with constants `λ, Λ` almost everywhere on `Ω`, neither symmetric nor continuous in
+general, whose operators `a(x)` are locally integrable, with VMO modulus `η_a(16 r₀) ≤ λ δ` at some
+radius `r₀ > 0`. Let `Ω ⊆ ℝ^{n+1}` be open, and let `u ∈ W^{2,p}(Ω)` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f`
+almost everywhere on `Ω`, where `f`, the value of `u` and its weak gradient
 `∇u = TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)` lie in `L^q(Ω)`. Then on every
-open `U` whose closure is compact and contained in `Ω`, `u` lies in `W^{2,q}`: some
-`v ∈ W^{2,q}(U)` has the value and the weak Hessian of `u` there.
+open `U` whose closure is compact and contained in `Ω`, `u` lies in `W^{2,q}`: some `v ∈ W^{2,q}(U)`
+has the value and the weak Hessian of `u` there.
 
 On the whole space this is
 `TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul`. -/
@@ -109,11 +138,13 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_s
       ∀ {lam Lam : ℝ}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam → 0 < r₀ →
+        0 < lam → lam ≤ Lam → Lam ≤ ratio * lam → 0 < r₀ →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal (lam * δ) →
-      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-        (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
+      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))},
+        (∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          UniformlyEllipticOn {x} a lam Lam) →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
         {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ},
         MemLp f q (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
         MemLp (Wkp.value 2 u) q
@@ -135,8 +166,16 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_s
               Wkp.iteratedGradient 1 u := by
   obtain ⟨δ, hδ, H⟩ := exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul
     (n := n) hp hp_top hq hq_top ratio
-  refine ⟨δ, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη {Omega} u {f} hf huq hgq heq {U}
-    hU hUΩ => ?_⟩
+  obtain ⟨c, hc, hretr⟩ := exists_forall_uniformlyEllipticOn_univ_and_vmoModulus_le_ofReal n
+  refine ⟨c * δ, by positivity, fun {lam Lam a₀ r₀} hloc₀ hlam hle hratio hr₀ hη₀ {Omega} hell₀ u
+    {f} hf huq hgq heq₀ {U} hU hUΩ => ?_⟩
+  -- Replace the coefficient by one elliptic everywhere, equal to it almost everywhere on `Ω`.
+  obtain ⟨a, hloc, hell, hη, haa₀⟩ := hretr hloc₀ hlam hle hη₀
+  have heq : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+        EuclideanSpace.single j 1⟫_ℝ = f x := by
+    filter_upwards [heq₀, hell₀] with x hx hax
+    rw [haa₀ x hax, hx]
   have hΩm := Omega.isOpen.measurableSet
   -- A cutoff `ζ`, equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`.
   obtain ⟨zeta, hzeta, -, hone, hcpt, hts⟩ := hU.exists_contDiff_cutoff Omega.isOpen hUΩ
@@ -160,7 +199,7 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_s
     ((ae_restrict_iff' hΩm).1 (heq.mono fun x hx => by
       rw [← contraction_apply_eq_traceCLM, contraction_apply, hx])) hwD
   -- The whole-space integrability gain for `w`.
-  obtain ⟨v₀, hv₀, -⟩ := H hloc hell hratio hr₀ hη w hG hwq (htr.mono fun x hx => by
+  obtain ⟨v₀, hv₀, -⟩ := H hloc hell.ae hratio hr₀ hη w hG hwq (htr.mono fun x hx => by
     rw [← contraction_apply, contraction_apply_eq_traceCLM, hx])
   -- On `U`, where `ζ = 1`, the value of `w` is that of `u`.
   have hUK : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ K := fun x hx =>
@@ -177,13 +216,13 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_s
     Wkp.iteratedGradient_restrictL_ae_eq_of_value_ae_eq le_top hU' 1 hval⟩
 
 /-- **Interior `W^{2,q}` regularity for coefficients of vanishing mean oscillation.** Let
-`1 < p, q < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with
-constants `λ, Λ`, neither symmetric nor continuous in general, whose operators `a(x)` have
-vanishing mean oscillation. Let `Ω ⊆ ℝ^{n+1}` be open, and let `u ∈ W^{2,p}(Ω)` solve
+`1 < p, q < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
+`λ, Λ` almost everywhere on `Ω`, neither symmetric nor continuous in general, whose operators `a(x)`
+have vanishing mean oscillation. Let `Ω ⊆ ℝ^{n+1}` be open, and let `u ∈ W^{2,p}(Ω)` solve
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on `Ω`, where `f`, the value of `u` and its weak gradient
 `∇u = TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)` lie in `L^q(Ω)`. Then on every
-open `U` whose closure is compact and contained in `Ω`, `u` lies in `W^{2,q}`: some
-`v ∈ W^{2,q}(U)` has the value and the weak Hessian of `u` there.
+open `U` whose closure is compact and contained in `Ω`, `u` lies in `W^{2,q}`: some `v ∈ W^{2,q}(U)`
+has the value and the weak Hessian of `u` there.
 
 On the whole space this is
 `TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO`; for coefficients continuous on
@@ -193,7 +232,9 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset (
     (hp_top : p ≠ ⊤) (hq : 1 < q) (hq_top : q ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hlam : 0 < lam) (hle : lam ≤ Lam) {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      UniformlyEllipticOn {x} a lam Lam)
     (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
     {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     (hf : MemLp f q (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
@@ -214,14 +255,13 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset (
             IteratedGradient (EuclideanSpace ℝ (Fin (n + 1))) 1)
           =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))]
           Wkp.iteratedGradient 1 u := by
-  have hlam : 0 < lam := hell.pos
   obtain ⟨δ, hδ, H⟩ :=
     exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset_of_le_mul
     (n := n) hp hp_top hq hq_top (Lam / lam)
   obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))
     (by norm_num : (0 : ℝ) < 16)
-  exact H hvmo.memBMO.locallyIntegrable hell (div_mul_cancel₀ _ hlam.ne').ge hr₀ hη u hf huq hgq
-    heq hU hUΩ
+  exact H hvmo.memBMO.locallyIntegrable hlam hle (div_mul_cancel₀ _ hlam.ne').ge hr₀ hη hell u hf
+    huq hgq heq hU hUΩ
 
 /-! ### Coordinate-free form -/
 
@@ -335,8 +375,8 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of
   have hgrad := Wkp.iteratedGradient_compLinearIsometryEquiv_ae he hΩ' 0 (Wkp.lowerOrder 1 u)
   rw [← Wkp.lowerOrder_compLinearIsometryEquiv] at hgrad
   obtain ⟨v', hv', -⟩ := exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset
-    hp hp_top hq hq_top (by simpa only [StarAlgEquiv.apply_symm_apply] using hvmo') hell'
-    (Wkp.compLinearIsometryEquiv he hΩ' 2 u) (hf.comp_measurePreserving heΩ)
+    hp hp_top hq hq_top (by simpa only [StarAlgEquiv.apply_symm_apply] using hvmo') hell'.pos
+    hell'.le hell'.ae (Wkp.compLinearIsometryEquiv he hΩ' 2 u) (hf.comp_measurePreserving heΩ)
     ((huq.comp_measurePreserving heΩ).ae_eq (Wkp.value_compLinearIsometryEquiv_ae he hΩ' 2 u).symm)
     ((hgq.comp_measurePreserving heΩ).congr_norm (Lp.aestronglyMeasurable _) (by
       filter_upwards [hgrad] with y hy

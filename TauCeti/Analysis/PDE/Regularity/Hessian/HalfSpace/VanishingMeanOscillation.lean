@@ -105,7 +105,7 @@ Agmon's device of an extra variable applies in the whole-space estimate with a z
 
 * **Extension of the coefficients.** As in the interior, the coefficients are replaced by a
   uniformly elliptic field which agrees with `a` on `B_R` and has small mean oscillation on every
-  ball (`TauCeti.PDE.exists_eqOn_ball_and_forall_setAverage_matrixBilinearForm_sub_le`). On a ball
+  ball (`TauCeti.PDE.exists_forall_eq_and_forall_setAverage_matrixBilinearForm_sub_le`). On a ball
   centred in the closed half-space, `H` carries at least half of the ball's measure, so the mean
   deviation on the half-ball is at most twice that on the ball.
 * **Localization.** For a cutoff `ζ` between `B_{R/2}` and `B_{3R/4}`, the product `ζ u` has zero
@@ -423,9 +423,10 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le {p : ℝ�
   obtain ⟨C, δ, hδ, hloc⟩ :=
     exists_lpNorm_smul_iteratedGradient_inter_ball_le (n := n) hp hp_top lam Lam
   obtain ⟨c, hc0, hcut⟩ := exists_forall_contDiff_cutoff_closedBall («E» := E)
-  have hD : (0 : ℝ) < 2 + 20 * 8 ^ Module.finrank ℝ E := by positivity
+  obtain ⟨D, hD, hext⟩ :=
+    exists_forall_eq_and_forall_setAverage_matrixBilinearForm_sub_le (Fin (n + 1))
   set K : ℝ := C * ((n + 1 : ℕ) : ℝ) ^ 2 * Lam + 1
-  refine ⟨(C + 16 * c * K).toNNReal, δ / (2 + 20 * 8 ^ Module.finrank ℝ E), div_pos hδ hD,
+  refine ⟨(C + 16 * c * K).toNNReal, δ / D, div_pos hδ hD,
     fun {a x₀ R} hli hell hη {H ν c₀} hν hH {Omega} hΩH u hu0 f heq => ?_⟩
   have hK : 0 ≤ K := by
     have := hell.upper_nonneg
@@ -439,9 +440,7 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le {p : ℝ�
   have hSΩ : volume.restrict S ≤ volume.restrict (Omega : Set E) :=
     Measure.restrict_mono inter_subset_left le_rfl
   -- Extend the coefficients from `B_R`, and cut off between `B_{R/2}` and `B_{3R/4}`.
-  obtain ⟨a', ha'm, ha'Λ, ha'a, ha'osc⟩ :=
-    exists_eqOn_ball_and_forall_setAverage_matrixBilinearForm_sub_le (div_pos hδ hD).le hR hli
-      hell hη
+  obtain ⟨a', ha'm, ha'Λ, ha'a, ha'osc⟩ := hext hell.pos hell.le (div_pos hδ hD).le hR x₀ hli hη
   obtain ⟨ζ, hζ, hζr, hζ1, hζts, hζg, hζh⟩ :=
     hcut x₀ (show (0 : ℝ) ≤ R / 2 by positivity) (show R / 2 < 3 * R / 4 by linarith)
   have hζc : HasCompactSupport ζ :=
@@ -451,7 +450,8 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le {p : ℝ�
   have heq' : ∀ᵐ x ∂volume.restrict S,
       Matrix.contraction (a' x) (Wkp.iteratedGradient 1 u x) = f x := by
     filter_upwards [ae_restrict_mem hSm, heq] with x hx h
-    rw [Matrix.contraction_apply, ha'a hx.2, h]
+    rw [Matrix.contraction_apply, ha'a x hx.2 (hell.mono_set (singleton_subset_iff.2
+      (ball_subset_ball (by linarith) hx.2))), h]
   have hf : MemLp f p (volume.restrict S) :=
     (Matrix.memLp_contraction_and_lpNorm_le ha'm.restrict
       (ae_of_all _ fun x i j => ha'Λ.abs_apply_le (mem_univ x) i j)
