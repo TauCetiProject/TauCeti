@@ -28,21 +28,30 @@ solutions `W(a, x)` and `W(a, −x)` (`Real.parabolicCylinderW`) and the complex
 
 for all real `a` and `x`. Since `W` is real, this one complex identity determines both `W(a, x)` and
 `W(a, −x)` from the values of `U` on a single line. It is the form of the connection that yields the
-behaviour of both functions as `x → +∞`.
+behaviour of both functions as `x → +∞`. Its real part is the connection formula DLMF 12.14.4: with
+`ρ = π/8 + φ₂(a)/2`,
+
+`W(a, x) = √(k/2) e^{πa/4} (e^{iρ} U(ia, x e^{−iπ/4}) + e^{−iρ} U(−ia, x e^{iπ/4}))`,
+
+where the two terms are complex conjugates of each other.
 
 ## Main results
 
-* `Real.parabolicCylinderW_add_I_mul_parabolicCylinderW_neg`: the displayed identity.
-* `Real.sqrt_one_add_exp_sub_exp_pos`: `k > 0`.
+* `Real.parabolicCylinderW_add_I_mul_parabolicCylinderW_neg`: the first displayed identity.
+* `Real.parabolicCylinderW_eq`: the connection formula DLMF 12.14.4.
+* `Real.parabolicCylinderW_eq_mul_re`: the same as a real part,
+  `W(a, x) = 2 √(k/2) e^{πa/4} Re (e^{iρ} U(ia, x e^{−iπ/4}))`.
+* `Real.sqrt_one_add_exp_sub_exp_pos`, `Real.inv_sqrt_one_add_exp_sub_exp`: `k > 0` and
+  `1/k = √(1 + e^{2πa}) + e^{πa}` (DLMF 12.14.5).
 
 ## Implementation notes
 
-Both sides solve the same equation, so it is enough to compare values and derivatives at `x = 0`.
-The squares of the two values agree by the connection formula DLMF 12.2.17 at `z = 0`, which
-relates `U(ia, 0)` to its conjugate `U(−ia, 0)`. The values are continuous in `a` and never `0`, and
-they agree at `a = 0`, where both have positive real part; so they agree for every `a`. The
-derivatives follow, because the Wronskians DLMF 12.2.11 and 12.14.3 at `0` give the products of
-value and derivative.
+Both sides of the first identity solve the same equation, so it is enough to compare values and
+derivatives at `x = 0`. The squares of the two values agree by the connection formula DLMF 12.2.17
+at `z = 0`, which relates `U(ia, 0)` to its conjugate `U(−ia, 0)`. The values are continuous in `a`
+and never `0`, and they agree at `a = 0`, where both have positive real part; so they agree for
+every `a`. The derivatives follow, because the Wronskians DLMF 12.2.11 and 12.14.3 at `0` give the
+products of value and derivative.
 
 ## References
 
@@ -69,6 +78,17 @@ theorem sqrt_one_add_exp_sub_exp_pos (a : ℝ) :
   ring_nf
   linarith
 
+/-- The reciprocal of the constant `k = √(1 + e^{2πa}) − e^{πa}` of DLMF 12.14.5 is
+`1/k = √(1 + e^{2πa}) + e^{πa}`. -/
+theorem inv_sqrt_one_add_exp_sub_exp (a : ℝ) :
+    (√(1 + rexp (2 * π * a)) - rexp (π * a))⁻¹ = √(1 + rexp (2 * π * a)) + rexp (π * a) := by
+  have h := Real.sq_sqrt (show 0 ≤ 1 + rexp (2 * π * a) by positivity)
+  have hE : rexp (2 * π * a) = rexp (π * a) ^ 2 := by
+    rw [← Real.exp_natCast_mul]
+    ring_nf
+  refine inv_eq_of_mul_eq_one_right ?_
+  linear_combination h + hE
+
 /-- The constant `k = √(1 + e^{2πa}) − e^{πa}` of DLMF 12.14.5. -/
 private def weberK (a : ℝ) : ℝ := √(1 + rexp (2 * π * a)) - rexp (π * a)
 
@@ -77,14 +97,12 @@ private theorem weberK_pos (a : ℝ) : 0 < weberK a := sqrt_one_add_exp_sub_exp_
 
 /-- `k² = 1 − 2 e^{πa} k`. -/
 private theorem weberK_sq (a : ℝ) : weberK a ^ 2 = 1 - 2 * rexp (π * a / 2) ^ 2 * weberK a := by
-  have h := Real.sq_sqrt (show 0 ≤ 1 + rexp (2 * π * a) by positivity)
-  have hE : rexp (2 * π * a) = rexp (π * a) ^ 2 := by
-    rw [← Real.exp_natCast_mul]
-    ring_nf
+  have h := mul_inv_cancel₀ (sqrt_one_add_exp_sub_exp_pos a).ne'
+  rw [inv_sqrt_one_add_exp_sub_exp] at h
   have hA : rexp (π * a / 2) ^ 2 = rexp (π * a) := by
     rw [sq, Real.exp_half_mul_exp_half]
   rw [hA, weberK]
-  linear_combination h + hE
+  linear_combination h
 
 /-- `((k^{−1} + k)/2)² = 1 + e^{2πa}`. -/
 private theorem weberK_inv_add_sq (a : ℝ) :
@@ -397,5 +415,53 @@ theorem parabolicCylinderW_add_I_mul_parabolicCylinderW_neg (a x : ℝ) :
   linear_combination -u₁ * h₀ - cexp (-(π * I / 4)) * I * u₂ * h₁ +
     √2 * rexp (π * a / 4) * cexp (I * (π / 8 + gammaHalfPhase a / 2)) *
       deriv (parabolicCylinderU (I * a)) 0 * u₂ * (I * hc - I_sq)
+
+/-- **The connection of `W` with `U`**, in real form: with `k = √(1 + e^{2πa}) − e^{πa}` and
+`ρ = π/8 + φ₂(a)/2`,
+`W(a, x) = 2 √(k/2) e^{πa/4} Re (e^{iρ} U(ia, x e^{−iπ/4}))` for all real `a` and `x`. The two terms
+of DLMF 12.14.4 (`Real.parabolicCylinderW_eq`) are the complex conjugates of each other. -/
+theorem parabolicCylinderW_eq_mul_re (a x : ℝ) :
+    let k := √(1 + rexp (2 * π * a)) - rexp (π * a)
+    let ρ := π / 8 + gammaHalfPhase a / 2
+    parabolicCylinderW a x = 2 * √(k / 2) * rexp (π * a / 4) *
+      (cexp (I * ρ) * parabolicCylinderU (I * a) (x * cexp (-(π * I / 4)))).re := by
+  intro k ρ
+  have hk : √k ≠ 0 := (Real.sqrt_pos.2 (sqrt_one_add_exp_sub_exp_pos a)).ne'
+  have hk2 : 2 * √(k / 2) = √k * √2 := by
+    rw [Real.sqrt_div' k zero_le_two]
+    field_simp
+    rw [Real.sq_sqrt zero_le_two]
+  -- the real part of the identity for `W(a, x)` and `W(a, −x)`
+  have h : (√k)⁻¹ * parabolicCylinderW a x = √2 * rexp (π * a / 4) *
+      (cexp (I * ρ) * parabolicCylinderU (I * a) (x * cexp (-(π * I / 4)))).re := by
+    rw [← re_ofReal_mul]
+    convert congrArg Complex.re (parabolicCylinderW_add_I_mul_parabolicCylinderW_neg a x) using 1
+    · simp [k, ← ofReal_inv]
+    · push_cast [ρ]
+      ring_nf
+  rw [hk2, mul_assoc (√k), mul_assoc (√k), ← h, mul_inv_cancel_left₀ hk]
+
+/-- **The connection of `W` with `U`** (DLMF 12.14.4): with `k = √(1 + e^{2πa}) − e^{πa}` and
+`ρ = π/8 + φ₂(a)/2`, where `φ₂ = Real.gammaHalfPhase` is the continuous phase of `Γ(½ + ia)`,
+`W(a, x) = √(k/2) e^{πa/4} (e^{iρ} U(ia, x e^{−iπ/4}) + e^{−iρ} U(−ia, x e^{iπ/4}))`
+for all real `a` and `x`. -/
+theorem parabolicCylinderW_eq (a x : ℝ) :
+    let k := √(1 + rexp (2 * π * a)) - rexp (π * a)
+    let ρ := π / 8 + gammaHalfPhase a / 2
+    (parabolicCylinderW a x : ℂ) = √(k / 2) * rexp (π * a / 4) *
+      (cexp (I * ρ) * parabolicCylinderU (I * a) (x * cexp (-(π * I / 4))) +
+        cexp (-(I * ρ)) * parabolicCylinderU (-(I * a)) (x * cexp (π * I / 4))) := by
+  intro k ρ
+  -- the second term is the complex conjugate of the first
+  have hc : cexp (-(I * ρ)) * parabolicCylinderU (-(I * a)) (x * cexp (π * I / 4)) =
+      conj (cexp (I * ρ) * parabolicCylinderU (I * a) (x * cexp (-(π * I / 4)))) := by
+    rw [map_mul, ← parabolicCylinderU_conj, ← exp_conj]
+    simp only [map_mul, conj_exp_neg_pi_mul_I_div_four, conj_ofReal, conj_I, neg_mul]
+  have h : parabolicCylinderW a x = 2 * √(k / 2) * rexp (π * a / 4) *
+      (cexp (I * ρ) * parabolicCylinderU (I * a) (x * cexp (-(π * I / 4)))).re :=
+    parabolicCylinderW_eq_mul_re a x
+  rw [hc, add_conj, h]
+  push_cast
+  ring
 
 end Real

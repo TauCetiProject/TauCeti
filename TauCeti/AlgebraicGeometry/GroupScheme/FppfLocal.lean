@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
