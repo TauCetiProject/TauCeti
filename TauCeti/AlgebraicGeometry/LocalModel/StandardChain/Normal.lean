@@ -47,7 +47,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits _root_.AlgebraicGeometry
+open CategoryTheory Limits _root_.AlgebraicGeometry IsLocalRing
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -64,7 +64,6 @@ theorem isNormalScheme_pullback_standardChainScheme_one_hom (ha : StrictMono a)
   let X := (standardChainScheme O π 1 a).hom
   let L := FractionRing S
   have := flat_standardChainScheme_one_hom π ha
-  have := geometricallyReduced_standardChainScheme_one_hom π ha
   have : IsLocallyNoetherian (genericFiber O S X).left :=
     LocallyOfFiniteType.isLocallyNoetherian (pullback.snd X _)
   have hL : IsUnit (algebraMap O L π) := by
@@ -72,7 +71,9 @@ theorem isNormalScheme_pullback_standardChainScheme_one_hom (ha : StrictMono a)
     exact (map_ne_zero_iff _ (IsFractionRing.injective S L)).2 hπ
   have := smooth_pullback_snd_standardChainScheme_hom π a hL 1
   have : IsNormalScheme (genericFiber O L X).left := .of_smooth (pullback.snd X _)
-  exact Scheme.Hom.isNormalScheme_genericFiber_of_geometricallyReduced X S L
+  have : IsReduced (genericFiber O (ResidueField S) X).left :=
+    isReduced_pullback_standardChainScheme_one_hom (ResidueField S) π ha
+  exact Scheme.Hom.isNormalScheme_genericFiber_of_isReduced_genericFiber_residueField X S L
 
 /-- Over a discrete valuation ring in which `π` is not zero, the incidence scheme of a standard
 periodic lattice chain in quotient rank one is normal. Here `π` need not be a uniformizer. -/

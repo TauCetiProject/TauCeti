@@ -18,8 +18,9 @@ fields, and let `D` be an algebra with a presentation `Π b = g(b) Π`, `Π ^ n 
 `B ^ n`, indexed by the embeddings `gⁱ` of the coefficients. In these coordinates a coefficient `c`
 acts on the `i`th summand as the scalar `gⁱ c`, and `Π` maps the `(i + 1)`st summand to the `i`th
 one by the diagonal matrix with entry `π` at `i` and `1` elsewhere. These are the transition maps of
-the complete periodic lattice chain in `B ^ n`, so `B ⊗[R] D` is the order of the matrices
-over `B` which are upper triangular modulo `π`.
+the complete periodic lattice chain in `B ^ n`. If `π` is a nonzerodivisor, this identifies
+`B ⊗[R] D` with the order of the matrices over `B` which are upper triangular modulo `π`; this
+remark is not proved here.
 
 ## Main definitions
 
@@ -94,7 +95,7 @@ theorem splitCoords_mulLeft_gen (x : B ⊗[R] D) (i k : Fin n) :
     have hpow : g ^ ((i + 1 : Fin n) : ℕ) = g ^ (i : ℕ) * g := by
       rw [← pow_succ, ← pow_mod_orderOf g (i + 1), hn, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
     by_cases hk : k = i <;>
-      simp [coord_gen_mul, hpow, mul_smul, sub_sub, sub_eq_zero, hk, mul_left_comm]
+      simp [hpow, mul_smul, sub_sub, sub_eq_zero, hk, mul_left_comm]
 
 end CyclicAlgebraPresentation
 

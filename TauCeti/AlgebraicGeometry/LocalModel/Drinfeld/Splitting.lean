@@ -31,8 +31,9 @@ with the transitions of the chain.
 
 The rank condition is not a consequence of the total rank `n` as soon as `n ≥ 3`. Over a field in
 which `π = 0`, the stable families include one with quotients of ranks `0, 2, 1` for `n = 3`. The
-ranks are locally constant, and they are all equal to `1` where `π` is invertible, so without the
-condition the scheme is not flat.
+ranks are locally constant, and they are all equal to `1` where `π` is invertible. So for `n = 3`,
+if `O` is a discrete valuation ring with uniformizer `π`, the scheme without the condition is not
+flat.
 
 ## Main definitions
 
@@ -296,8 +297,9 @@ private theorem schemePointsEquiv_left_schemeπ
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O' A))) ⟶
         standardChainScheme O' (algebraMap O O' π) 1 (id : Fin n → Fin n)) (i : Fin 1) :
     (schemePointsEquiv hg hn h hb x).left ≫ ((drinfeldDatum h b).baseChange O').schemeπ i =
-      toSchemeHom (isotypicPoint (splitCoords hg hn h) rank_eq (transitionSchemeHomEquiv x).val) :=
-  NaiveModelDatum.homEquiv_symm_apply_schemeπ _ i
+      toSchemeHom (isotypicPoint (splitCoords hg hn h) rank_eq (transitionSchemeHomEquiv x).val) := by
+  simp only [schemePointsEquiv, Equiv.trans_apply, NaiveModelDatum.homEquiv_symm_apply_schemeπ,
+    pointsEquiv_apply_val]
 
 /-- The points of the complete chain classify those of the split Drinfeld model. -/
 private noncomputable def affineLiftEquiv :
@@ -365,8 +367,8 @@ theorem cancelBaseChange_mem_homEquiv_iff_of_comp_drinfeldSplittingHom {A : Type
     apply toSchemeHom_injective
     rw [NaiveModelDatum.toSchemeHom_homEquiv_apply, ← hxy, drinfeldSplittingHom, Category.assoc,
       Category.assoc, NaiveModelDatum.baseChangeHom_schemeπ, AffineLiftEquiv.comp_lift_assoc]
-    exact (schemePointsEquiv_left_schemeπ_assoc hg hn h hb x 0 _).trans
-      (toSchemeHom_comp_baseChangeHom _)
+    simp only [affineLiftEquiv, Equiv.trans_apply, Equiv.coe_fn_mk]
+    rw [schemePointsEquiv_left_schemeπ_assoc, toSchemeHom_comp_baseChangeHom]
   rw [key, cancelBaseChange_mem_baseChangeEquiv_iff]
 
 end Splitting

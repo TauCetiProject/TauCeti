@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.RingTheory.Finiteness.Finsupp
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.End.Adjoin
 
 /-!
@@ -27,8 +28,8 @@ presentation `TauCeti.CyclicAlgebraPresentation σ π n D` of an `R`-algebra `D`
 `Π b = σ(b) Π`, `Π ^ n = π`, and `D = B ⊕ B Π ⊕ ⋯ ⊕ B Π ^ (n - 1)`,
 
 the last sum being a free left `B`-module on the powers of `Π`. The element `π` need not be a unit.
-If `B / R` is a cyclic field extension with generator `σ` and `π ≠ 0`, then `D` is the cyclic
-algebra `(B / R, σ, π)`. If `R` is the ring of integers of a nonarchimedean local field, `B` that of
+If `B / R` is a cyclic field extension of degree `n` with generator `σ` and `π ≠ 0`, then `D` is the
+cyclic algebra `(B / R, σ, π)`. If `R` is the ring of integers of a nonarchimedean local field, `B` that of
 its unramified extension of degree `n`, `σ` the Frobenius and `π` a uniformizer, then `D` is the
 maximal order of the division algebra of invariant `1 / n`.
 
@@ -42,7 +43,8 @@ maximal order of the division algebra of invariant `1 / n`.
 * `TauCeti.CyclicAlgebraPresentation.algEquiv`: the isomorphism between two algebras with
   presentations for the same `σ`, `π` and `n`.
 * `TauCeti.cyclicAlgebra σ π n hσ`: for `σ ^ n = 1`, an algebra with such a presentation
-  (`TauCeti.cyclicAlgebraPresentation`).
+  (`TauCeti.cyclicAlgebraPresentation`), realized by endomorphisms of `B ^ n`
+  (`TauCeti.mem_cyclicAlgebra_iff`).
 
 ## Main results
 
@@ -96,8 +98,8 @@ noncomputable def coord : D ≃ₗ[R] (Fin n → B) :=
       LinearMap.proj j)
     (by convert h.bijective_sum with x; simp)).symm
 
-/-- The element with coordinates `x` is `∑ j, x j Π ^ j`. -/
-@[simp]
+/-- The element with coordinates `x` is `∑ j, x j Π ^ j`. This is not a simp lemma, because it would
+hide `h.coord.symm` from the cancellation lemmas for `h.coord (h.coord.symm x)`. -/
 theorem coord_symm_apply (x : Fin n → B) :
     h.coord.symm x = ∑ j, h.ι (x j) * h.gen ^ (j : ℕ) := by
   simp [coord]
@@ -148,6 +150,7 @@ private theorem mul_sum_mul_pow [NeZero n] {E : Type*} [Semiring E] [Algebra R E
 
 /-- Left multiplication by `Π` applies `σ` to the coordinates and shifts them cyclically by one
 place; the coordinate which comes back to the place `0` is multiplied by `π`. -/
+@[simp]
 theorem coord_gen_mul [NeZero n] (d : D) (j : Fin n) :
     h.coord (h.gen * d) j =
       (if j = 0 then algebraMap R B π else 1) * σ (h.coord d (j - 1)) := by
@@ -156,6 +159,17 @@ theorem coord_gen_mul [NeZero n] (d : D) (j : Fin n) :
     rw [this, LinearEquiv.apply_symm_apply]
   conv_lhs => rw [← h.sum_ι_coord_mul_gen_pow d]
   rw [mul_sum_mul_pow h.ι h.gen h.gen_mul_ι h.gen_pow, coord_symm_apply]
+
+/-- `Π` has only the coordinate at the place `1`. For `n = 1` this is the place `0`, and the
+coordinate is `π`. -/
+@[simp]
+theorem coord_gen [NeZero n] :
+    h.coord h.gen = Pi.single 1 (if (1 : Fin n) = 0 then algebraMap R B π else 1) := by
+  ext j
+  rw [← mul_one h.gen, coord_gen_mul, coord_one]
+  rcases eq_or_ne j 1 with rfl | hj
+  · simp
+  · simp [hj, sub_eq_zero]
 
 /-- The coefficients and `Π` generate the algebra. -/
 theorem adjoin_eq_top : Algebra.adjoin R (insert h.gen (Set.range h.ι)) = ⊤ := by
@@ -250,17 +264,15 @@ noncomputable def algEquiv : D ≃ₐ[R] D' :=
 /-- The comparison isomorphism preserves the coordinates. -/
 @[simp]
 theorem coord_algEquiv (d : D) : h'.coord (h.algEquiv h' d) = h.coord d := by
-  simp [algEquiv, -coord_symm_apply]
+  simp [algEquiv]
 
 @[simp]
 theorem algEquiv_ι (b : B) : h.algEquiv h' (h.ι b) = h'.ι b :=
   h'.eq_of_neZero fun _ ↦ h'.coord.injective (by simp)
 
 @[simp]
-theorem algEquiv_gen : h.algEquiv h' h.gen = h'.gen := by
-  refine h'.eq_of_neZero fun _ ↦ h'.coord.injective (funext fun j ↦ ?_)
-  rw [coord_algEquiv, ← mul_one h.gen, ← mul_one h'.gen, coord_gen_mul, coord_gen_mul, coord_one,
-    coord_one]
+theorem algEquiv_gen : h.algEquiv h' h.gen = h'.gen :=
+  h'.eq_of_neZero fun _ ↦ h'.coord.injective (by simp)
 
 @[simp]
 theorem algEquiv_self : h.algEquiv h = .refl :=
@@ -295,10 +307,8 @@ theorem forall_mulLeft_mem_invtSubmodule_iff {A κ : Type*} [Semiring A] [Algebr
   have hφ (d : D) : φ d = (LinearMap.mulLeft R d).baseChange A := rfl
   simp only [← hφ] at hu hc ⊢
   have htop : Algebra.adjoin R (insert h.gen (h.ι '' Set.range b)) = ⊤ := by
-    refine eq_top_iff.2 (h.adjoin_eq_top.ge.trans (Algebra.adjoin_le (Set.insert_subset
-      (Algebra.subset_adjoin (Set.mem_insert _ _)) ?_)))
-    rw [← AlgHom.coe_range, ← Algebra.map_top, ← hb, AlgHom.map_adjoin]
-    exact SetLike.coe_subset_coe.2 (Algebra.adjoin_mono (Set.subset_insert _ _))
+    rw [← Algebra.adjoin_insert_adjoin, ← AlgHom.map_adjoin, hb, Algebra.map_top,
+      AlgHom.coe_range, h.adjoin_eq_top]
   refine mem_invtSubmodule_of_mem_adjoin (R := R)
     (s := φ '' insert h.gen (h.ι '' Set.range b)) ?_ ?_
   · rintro _ ⟨_, rfl | ⟨_, ⟨k, rfl⟩, rfl⟩, rfl⟩
@@ -336,11 +346,16 @@ private theorem shift_smul [NeZero n] (b : B) (x : Fin n → B) :
   ext j
   simp [shift_apply]
 
+private theorem shift_mul_lsmul [NeZero n] (b : B) :
+    shift σ π n * Algebra.lsmul R R (Fin n → B) b =
+      Algebra.lsmul R R (Fin n → B) (σ b) * shift σ π n :=
+  LinearMap.ext fun x ↦ by simp [shift_smul]
+
 private theorem shift_pow_smul [NeZero n] (k : ℕ) (b : B) (x : Fin n → B) :
     (shift σ π n ^ k) (b • x) = (σ ^ k) b • (shift σ π n ^ k) x := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp [pow_succ', ih, shift_smul]
+  simpa [AlgHom.coe_pow] using
+    (SemiconjBy.pow_left_iterate (f := Algebra.lsmul R R (Fin n → B)) (φ := σ)
+      (shift_mul_lsmul σ π n) k b).apply_apply x
 
 private theorem shift_single [NeZero n] (j : Fin n) :
     shift σ π n (Pi.single j 1) = (if j + 1 = 0 then π else 1) • Pi.single (j + 1) 1 := by
@@ -388,11 +403,6 @@ private theorem lmulSum_apply_single [NeZero n] (x : Fin n → B) :
   rw [lmulSum_apply, LinearMap.sum_apply]
   simp only [mul_apply_eq_comp, shift_pow_single]
   exact (pi_eq_sum_univ' x).symm
-
-private theorem shift_mul_lsmul [NeZero n] (b : B) :
-    shift σ π n * Algebra.lsmul R R (Fin n → B) b =
-      Algebra.lsmul R R (Fin n → B) (σ b) * shift σ π n :=
-  LinearMap.ext fun x ↦ by simp [shift_smul]
 
 private theorem lsmul_mul_mem [NeZero n] (b : B) {f : Module.End R (Fin n → B)}
     (hf : f ∈ (lmulSum σ π n).range) :
@@ -476,6 +486,32 @@ noncomputable def cyclicAlgebraPresentation [NeZero n] (hσ : σ ^ n = 1) :
     have h := (val_sum_cyclicAlgebra σ π n hσ x).symm.trans
       ((congrArg Subtype.val hxy).trans (val_sum_cyclicAlgebra σ π n hσ y))
     rw [← lmulSum_apply_single σ π n x, h, lmulSum_apply_single]
+
+/-- A coefficient of the cyclic algebra acts on `B ^ n` by scalar multiplication. -/
+@[simp]
+theorem cyclicAlgebraPresentation_ι_apply [NeZero n] (hσ : σ ^ n = 1) (b : B) (x : Fin n → B) :
+    ((cyclicAlgebraPresentation σ π n hσ).ι b).val x = b • x := by
+  simp [cyclicAlgebraPresentation]
+
+/-- The generator `Π` of the cyclic algebra acts on `B ^ n` by applying `σ` to the coordinates and
+shifting them cyclically by one place, with a factor `π` at the place `0`. -/
+@[simp]
+theorem cyclicAlgebraPresentation_gen_apply [NeZero n] (hσ : σ ^ n = 1) (x : Fin n → B)
+    (j : Fin n) :
+    (cyclicAlgebraPresentation σ π n hσ).gen.val x j =
+      (if j = 0 then π else 1) • σ (x (j - 1)) := by
+  simp [cyclicAlgebraPresentation, shift_apply]
+
+/-- The cyclic algebra consists of the endomorphisms `∑ j, b_j Π ^ j` of `B ^ n`. -/
+theorem mem_cyclicAlgebra_iff [NeZero n] (hσ : σ ^ n = 1) {f : Module.End R (Fin n → B)} :
+    f ∈ cyclicAlgebra σ π n hσ ↔ ∃ x : Fin n → B,
+      f = ∑ j, ((cyclicAlgebraPresentation σ π n hσ).ι (x j)).val *
+        (cyclicAlgebraPresentation σ π n hσ).gen.val ^ (j : ℕ) := by
+  let h := cyclicAlgebraPresentation σ π n hσ
+  refine ⟨fun hf ↦ ⟨h.coord ⟨f, hf⟩, ?_⟩, ?_⟩
+  · simpa [h] using congrArg Subtype.val (h.sum_ι_coord_mul_gen_pow ⟨f, hf⟩).symm
+  · rintro ⟨x, rfl⟩
+    exact sum_mem fun j _ ↦ mul_mem (h.ι (x j)).property (pow_mem h.gen.property _)
 
 end Existence
 

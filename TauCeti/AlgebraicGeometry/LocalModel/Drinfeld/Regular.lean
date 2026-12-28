@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.RingTheory.Etale.Torsor.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
+import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Splitting
 import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.GenericFiber
 import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Rank.One
@@ -181,6 +182,8 @@ theorem isNormalScheme_pullback_drinfeldDatum_scheme_hom
     exact (map_ne_zero_iff _ (IsFractionRing.injective S L)).2 hπ
   have := smooth_pullback_snd_drinfeldDatum_scheme_hom hg hn h hb hL
   have : IsNormalScheme (genericFiber O L X).left := .of_smooth (pullback.snd X _)
-  exact Scheme.Hom.isNormalScheme_genericFiber_of_geometricallyReduced X S L
+  have : IsReduced (genericFiber O (IsLocalRing.ResidueField S) X).left :=
+    isReduced_pullback_of_geometricallyReduced X _
+  exact Scheme.Hom.isNormalScheme_genericFiber_of_isReduced_genericFiber_residueField X S L
 
 end TauCeti.AlgebraicGeometry
