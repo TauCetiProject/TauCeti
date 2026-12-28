@@ -139,9 +139,7 @@ theorem toConjAct_mem_stabilizer_holonomyTuple_iff {ρ : Γ →* G} {u : G} :
   rw [MulAction.mem_stabilizer_iff, ← holonomyTuple_conjAct_smul,
     (holonomyTuple_injective e).eq_iff, Subgroup.mem_centralizer_iff, Set.forall_mem_range,
     DFunLike.ext_iff]
-  refine forall_congr' fun γ ↦ ?_
-  rw [MonoidHom.conjAct_smul_def, ConjAct.ofConjAct_toConjAct, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mul_inv_eq_iff_eq_mul, eq_comm]
+  simp [MonoidHom.conjAct_smul_def, eq_mul_inv_iff_mul_eq, eq_comm]
 
 /-- The centralizer of the values of `ρ` is the stabilizer of its holonomy tuple under
 simultaneous conjugation. -/
