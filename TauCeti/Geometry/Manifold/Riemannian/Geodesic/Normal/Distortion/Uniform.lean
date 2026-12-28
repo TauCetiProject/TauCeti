@@ -57,26 +57,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The inverse of the trivialization of the tangent bundle at `p` is smooth over `p`. -/
-private theorem contMDiffAt_mk_symmL_trivializationAt (p : M) :
-    ContMDiffAt (I.prod 𝓘(ℝ, E)) I.tangent ∞ (fun a : M × E ↦
-      (⟨a.1, (trivializationAt E (TangentSpace I) p).symmL ℝ a.1 a.2⟩ : TangentBundle I M))
-      (p, 0) := by
-  let e := trivializationAt E (TangentSpace I) p
-  have hp : p ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' p
-  exact (e.contMDiffOn_symmL_comp contMDiffOn_fst contMDiffOn_snd
-    (s := Prod.fst ⁻¹' e.baseSet) fun _ ha ↦ ha).contMDiffAt
-      (continuousAt_fst.preimage_mem_nhds (e.open_baseSet.mem_nhds hp))
-
 /-- Near `(p, 0)`, the vectors `e_q⁻¹ y`, for the trivialization `e` of the tangent bundle at `p`,
 lie in the domain of the exponential map. -/
 private theorem eventually_symmL_mem_expDomain (p : M) :
     ∀ᶠ a : M × E in 𝓝 (p, 0),
       (trivializationAt E (TangentSpace I) p).symmL ℝ a.1 a.2 ∈ expDomain I M a.1 :=
-  (contMDiffAt_mk_symmL_trivializationAt p).continuousAt.preimage_mem_nhds
+  ((trivializationAt E (TangentSpace I) p).contMDiffAt_symmL_comp (IP := I.prod 𝓘(ℝ, E))
+    (IB := I) (n := ∞) contMDiffAt_fst contMDiffAt_snd
+    (FiberBundle.mem_baseSet_trivializationAt' p)).continuousAt.preimage_mem_nhds
     (isOpen_setOfPred_mem_expDomain.mem_nhds (by
       rw [mem_ofPred_eq, map_zero]
       exact zero_mem_expDomain p))
@@ -97,7 +85,8 @@ private theorem tendsto_mfderiv_riemannianExp_symmL (p : M) (v : E) :
       riemannianExp I M q (e.symmL ℝ q y)) (p, 0) :=
     (contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
       (isOpen_setOfPred_mem_expDomain.mem_nhds h0)).comp (p, 0)
-      (contMDiffAt_mk_symmL_trivializationAt p)
+      (e.contMDiffAt_symmL_comp contMDiffAt_fst contMDiffAt_snd
+        (FiberBundle.mem_baseSet_trivializationAt' p))
   -- The derivative in `y` is the derivative of the uncurried family on the vectors `(0, v)`.
   have hs : ContMDiffAt (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, E)).tangent 0 (fun a : M × E ↦
       (⟨a, ((0 : E), v)⟩ : TangentBundle (I.prod 𝓘(ℝ, E)) (M × E))) (p, 0) :=
@@ -113,7 +102,7 @@ private theorem tendsto_mfderiv_riemannianExp_symmL (p : M) (v : E) :
         (e.symmL ℝ a.1 v) := by
     refine ((ha.mdifferentiableAt one_ne_zero).mfderiv_uncurry_apply_zero_mk v).trans ?_
     exact congrArg (fun L ↦ L v)
-      (hasMFDerivAt_riemannianExp_comp_clm (e.symmL ℝ a.1) hv).mfderiv
+      (hasMFDerivAt_riemannianExp_comp_continuousLinearMap (e.symmL ℝ a.1) hv).mfderiv
   have h1 := hF.of_le (m := 1) (by simp)
   have hlim : (⟨riemannianExp I M p (e.symmL ℝ p 0),
       mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (e.symmL ℝ p 0)
@@ -167,7 +156,9 @@ private theorem eventually_forall_norm_mfderiv_riemannianExp_symmL_bounds (p : M
       (hT.eventually_lt (hN.tendsto.const_mul c) (by simpa using lt_mul_of_one_lt_left hpos hc))
   -- By homogeneity they hold weakly on the whole model space.
   filter_upwards [hsphere] with a ha v
-  change c⁻¹ * ‖e.symmL ℝ a.1 v‖ ≤ ‖D a v‖ ∧ ‖D a v‖ ≤ c * ‖e.symmL ℝ a.1 v‖
+  have hD : D a v = mfderiv 𝓘(ℝ, TangentSpace I a.1) I (riemannianExp I M a.1)
+      (e.symmL ℝ a.1 a.2) (e.symmL ℝ a.1 v) := ContinuousLinearMap.comp_apply _ _ _
+  rw [← hD]
   rcases eq_or_ne v 0 with rfl | hv
   · simp
   have hn : 0 < ‖v‖ := norm_pos_iff.2 hv

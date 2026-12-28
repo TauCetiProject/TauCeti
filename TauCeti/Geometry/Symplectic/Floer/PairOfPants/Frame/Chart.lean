@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.FrameChart
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Frame.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Compact

@@ -33,7 +33,8 @@ close to `x` that `(x, x')` lies in it, then `x' = exp_x (T y)` for a unique sma
 ## Main definitions and results
 
 * `TauCeti.Manifold.riemannianExpChart`: the exponential chart along a map in a frame.
-* `TauCeti.Manifold.mfderiv_riemannianExpChart`,
+* `TauCeti.Manifold.hasMFDerivAt_riemannianExpChart`,
+  `TauCeti.Manifold.mfderiv_riemannianExpChart`,
   `TauCeti.Manifold.totalSpaceMk_mfderiv_riemannianExpChart_zero`: its fibre derivative, which at
   `0` is the frame.
 * `TauCeti.Manifold.contMDiffOn_riemannianExpChart`: joint smoothness.
@@ -85,12 +86,20 @@ theorem riemannianExpChart_zero (z : Z) : riemannianExpChart I u τ z 0 = u z :=
 
 variable [I.Boundaryless] [T2Space M]
 
+/-- Where `τ z y` lies in the domain of the exponential map, the exponential chart along `u` is
+differentiable in the fibre variable, with derivative that of the exponential map at `τ z y`,
+composed with the frame. -/
+theorem hasMFDerivAt_riemannianExpChart (hy : τ z y ∈ expDomain I M (u z)) :
+    HasMFDerivAt 𝓘(ℝ, F) I (riemannianExpChart I u τ z) y
+      ((mfderiv 𝓘(ℝ, TangentSpace I (u z)) I (riemannianExp I M (u z)) (τ z y)).comp (τ z)) :=
+  hasMFDerivAt_riemannianExp_comp_continuousLinearMap (τ z) hy
+
 /-- The fibre derivative of the exponential chart along `u` is the derivative of the exponential map
 at `τ z y`, composed with the frame. -/
 theorem mfderiv_riemannianExpChart (hy : τ z y ∈ expDomain I M (u z)) :
     mfderiv 𝓘(ℝ, F) I (riemannianExpChart I u τ z) y =
       (mfderiv 𝓘(ℝ, TangentSpace I (u z)) I (riemannianExp I M (u z)) (τ z y)).comp (τ z) :=
-  (hasMFDerivAt_riemannianExp_comp_clm (τ z) hy).mfderiv
+  (hasMFDerivAt_riemannianExpChart hy).mfderiv
 
 /-- At `0` the fibre derivative of the exponential chart along `u` is the frame. The equality is in
 the tangent bundle, since the derivative takes values in the tangent space at `Φ z 0`, which equals
@@ -173,7 +182,8 @@ theorem IsCompact.exists_pos_forall_riemannianExp_comp_frame
   refine ⟨fun y hy y' hy' h ↦ T.injective ((hnormal x (hKU hx)).injOn (hT₁ y hy) (hT₁ y' hy') h),
     fun y hy ↦ ?_, fun x' hx' ↦ ?_⟩
   · obtain ⟨hdom, hexp⟩ := hbound x hx (T y) ((hTr y hy).trans_le (min_le_right _ _))
-    have hd := (hasMFDerivAt_riemannianExp_comp_clm (T : F →L[ℝ] TangentSpace I x) hdom).mfderiv
+    have hd := (hasMFDerivAt_riemannianExp_comp_continuousLinearMap
+      (T : F →L[ℝ] TangentSpace I x) hdom).mfderiv
     simp only [ContinuousLinearEquiv.coe_coe] at hd
     rw [hd]
     refine ⟨hdom, (((hnormal x (hKU hx)).isLocalDiffeomorphOn
