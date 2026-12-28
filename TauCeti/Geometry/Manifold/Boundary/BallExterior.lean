@@ -130,7 +130,7 @@ theorem sphereBicollar_apply [NormedSpace ℝ E] (φ : E → X) (r : ℝ) (q : s
     sphereBicollar φ r q = φ ((r * Real.exp q.2) • (q.1 : E)) :=
   (rfl)
 
-/-- The nonnegative half of the bicollar of the sphere of radius `r` is exactly the part lying in
+/-- The nonnegative half of the bicollar of the sphere of radius `r` is the part lying in
 the exterior of the ball of radius `r`. -/
 theorem preimage_sphereBicollar_ballExterior [NormedSpace ℝ E] (hφ : Function.Injective φ)
     (hr : 0 < r) : sphereBicollar φ r ⁻¹' ballExterior φ r = univ ×ˢ Ici 0 := by
@@ -179,8 +179,7 @@ theorem frontier_ballExterior [ProperSpace E] [T2Space X] (hφ : IsOpenEmbedding
     ← image_sdiff hφ.injective, closedBall_sdiff_ball]
 
 /-- In a preconnected Hausdorff space, the exterior of an embedded ball of positive radius is
-connected when the source has real dimension at least two. The explicit point witnessing
-nonemptiness lies on the boundary sphere. -/
+connected when the source has real dimension at least two. -/
 theorem connectedSpace_ballExterior [ProperSpace E] [T2Space X] [PreconnectedSpace X]
     (hφ : IsOpenEmbedding φ) (hr : 0 < r) (hdim : 1 < Module.rank ℝ E) :
     ConnectedSpace (ballExterior φ r) := by

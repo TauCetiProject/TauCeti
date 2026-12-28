@@ -11,13 +11,12 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 
-import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 
 /-!
 # Local diffeomorphisms onto open balls
 
 The radial parametrization `OpenPartialHomeomorph.univBall` is a local diffeomorphism onto its
-literal open-ball codomain.
+open-ball subtype.
 -/
 
 public section

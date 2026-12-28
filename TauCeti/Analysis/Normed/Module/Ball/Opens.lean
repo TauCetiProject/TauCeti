@@ -91,13 +91,17 @@ theorem compl_singleton_inf_compl_singleton_neg_eq_sphereWithoutPoles (v : spher
 
 end SphereWithoutPoles
 
-/-- The open metric ball as an open subtype; this is the actual bounded source. -/
+/-- The metric ball `ball c r`, regarded as an element of `Opens E`. -/
 def openBall {E : Type*} [PseudoMetricSpace E] (c : E) (r : ℝ) : Opens E :=
   ⟨ball c r, isOpen_ball⟩
 
 @[simp] theorem coe_openBall {E : Type*} [PseudoMetricSpace E] (c : E) (r : ℝ) :
     (openBall c r : Set E) = ball c r := by
   rw [openBall, Opens.coe_mk]
+
+@[simp] theorem mem_openBall {E : Type*} [PseudoMetricSpace E] {c : E} {r : ℝ} {x : E} :
+    x ∈ openBall c r ↔ x ∈ ball c r := by
+  rw [← SetLike.mem_coe, coe_openBall]
 
 variable (F : Type*) [NormedAddCommGroup F]
 
@@ -133,13 +137,18 @@ theorem normExterior_le_puncturedSpace {R : ℝ} (hR : 0 ≤ R) :
 def unitBallOpens : Opens F :=
   ⟨ball 0 1, isOpen_ball⟩
 
+
 /-- The open unit ball, as a set. -/
 @[simp]
 theorem coe_unitBallOpens : (unitBallOpens F : Set F) = ball 0 1 := by
   rw [unitBallOpens, Opens.coe_mk]
 
+@[simp] theorem openBall_zero_one : openBall (0 : F) 1 = unitBallOpens F := by
+  apply Opens.ext
+  simp only [coe_openBall, coe_unitBallOpens]
+
 variable {F} in
-/-- A point lies in the open unit ball exactly when its norm is less than `1`. -/
+/-- A point lies in the open unit ball when its norm is less than `1`, and conversely. -/
 @[simp]
 theorem mem_unitBallOpens {v : F} : v ∈ unitBallOpens F ↔ ‖v‖ < 1 := by
   rw [← SetLike.mem_coe, coe_unitBallOpens, mem_ball_zero_iff]
@@ -175,9 +184,10 @@ theorem unitBallOpens_le_ballOpens {E : Type*} [NormedAddCommGroup E] {r : ℝ} 
   simpa only [ballOpens_one] using (ballOpens_mono (E := E) hr)
 
 variable {F} in
-/-- A point lies in the open unit ball, as an open subset, exactly when it lies in `ball 0 1`. -/
+/-- A point lies in the open unit ball, as an open subset, when it lies in `ball 0 1`,
+and conversely. -/
 theorem mem_unitBallOpens_iff_mem_ball {v : F} : v ∈ unitBallOpens F ↔ v ∈ ball 0 1 := by
-  rw [← SetLike.mem_coe, coe_unitBallOpens]
+  rw [← openBall_zero_one, mem_openBall]
 
 /-- The centre of the open unit ball. -/
 theorem zero_mem_unitBallOpens : (0 : F) ∈ unitBallOpens F :=
@@ -214,8 +224,8 @@ theorem frontier_unitBallOpens : frontier (unitBallOpens F : Set F) = sphere 0 1
   rw [coe_unitBallOpens, frontier_ball 0 one_ne_zero]
 
 variable {F} in
-/-- A point of a real normed space lies in the closure of the open unit ball exactly when its norm
-is at most `1`. -/
+/-- A point of a real normed space lies in the closure of the open unit ball when its norm
+is at most `1`, and conversely. -/
 theorem mem_closure_unitBallOpens {v : F} : v ∈ closure (unitBallOpens F : Set F) ↔ ‖v‖ ≤ 1 := by
   rw [closure_unitBallOpens, mem_closedBall_zero_iff]
 

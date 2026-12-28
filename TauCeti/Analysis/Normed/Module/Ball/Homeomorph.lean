@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import Mathlib.Analysis.Convex.GaugeRescale
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -130,10 +131,10 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Mathlib's radial parametrization with its literal bounded open-ball codomain. -/
+/-- Mathlib's radial parametrization, with values in the open-ball subtype. -/
 def univBallToOpenBall (c : E) {r : ℝ} (hr : 0 < r) (x : E) : openBall c r :=
   ⟨OpenPartialHomeomorph.univBall c r x, by
-    rw [← SetLike.mem_coe, coe_openBall, ← OpenPartialHomeomorph.univBall_target c hr]
+    rw [mem_openBall, ← OpenPartialHomeomorph.univBall_target c hr]
     exact (OpenPartialHomeomorph.univBall c r).map_source (by
       rw [OpenPartialHomeomorph.univBall_source c r]; exact mem_univ x)⟩
 
@@ -141,7 +142,7 @@ def univBallToOpenBall (c : E) {r : ℝ} (hr : 0 < r) (x : E) : openBall c r :=
     (univBallToOpenBall c hr x : E) = OpenPartialHomeomorph.univBall c r x := by
   rw [univBallToOpenBall]
 
-/-- The radial parametrization covers its literal open-ball codomain. -/
+/-- The radial parametrization covers the open-ball subtype. -/
 theorem surjective_univBallToOpenBall (c : E) {r : ℝ} (hr : 0 < r) :
     Function.Surjective (univBallToOpenBall c hr) := by
   intro z
@@ -149,7 +150,7 @@ theorem surjective_univBallToOpenBall (c : E) {r : ℝ} (hr : 0 < r) :
   refine ⟨(OpenPartialHomeomorph.univBall c r).symm z, Subtype.ext ?_⟩
   rw [coe_univBallToOpenBall]
   exact (OpenPartialHomeomorph.univBall c r).right_inv (by
-    rw [OpenPartialHomeomorph.univBall_target c hr, ← coe_openBall]
+    rw [OpenPartialHomeomorph.univBall_target c hr, ← mem_openBall]
     exact hz)
 
 /-- The radial parametrization is a topological embedding. -/
@@ -166,29 +167,28 @@ theorem isOpenEmbedding_univBallToOpenBall (c : E) {r : ℝ} (hr : 0 < r) :
   (isEmbedding_univBallToOpenBall c hr).isOpenEmbedding_of_surjective
     (surjective_univBallToOpenBall c hr)
 
-/-- The parameter sphere mapped to the unit sphere by `univBall 0 R`. -/
+/-- The radial parameter `(√(R ^ 2 - 1))⁻¹`; it is zero when `R ≤ 1`. -/
 def unitBallParameter (R : ℝ) : ℝ := (√(R ^ 2 - 1))⁻¹
 
-/-- The parameter radius is positive when the bounded source has nonzero radial room. -/
+private theorem sq_sub_one_pos {R : ℝ} (hR : 1 < R) : 0 < R ^ 2 - 1 := by
+  have h₁ : 0 < R - 1 := sub_pos.mpr hR
+  have h₂ : 0 < R + 1 := by linarith
+  nlinarith [mul_pos h₁ h₂]
+
+/-- The radial parameter is positive when `1 < R`. -/
 theorem unitBallParameter_pos {R : ℝ} (hR : 1 < R) : 0 < unitBallParameter R := by
   rw [unitBallParameter]
-  exact inv_pos.mpr (Real.sqrt_pos.mpr (by nlinarith))
+  exact inv_pos.mpr (Real.sqrt_pos.mpr (sq_sub_one_pos hR))
 
 private theorem unitBallParameter_mul_sqrt_aux {R : ℝ} (hR : 1 < R) :
     unitBallParameter R * √(R ^ 2 - 1) = 1 := by
-  have hk : 0 < R ^ 2 - 1 := by
-    have h₁ : 0 < R - 1 := sub_pos.mpr hR
-    have h₂ : 0 < R + 1 := by linarith
-    nlinarith [mul_pos h₁ h₂]
+  have hk : 0 < R ^ 2 - 1 := sq_sub_one_pos hR
   have hD : 0 < √(R ^ 2 - 1) := Real.sqrt_pos.mpr hk
   simpa only [unitBallParameter] using inv_mul_cancel₀ hD.ne'
 
 private theorem unitBallParameter_sq_mul_aux {R : ℝ} (hR : 1 < R) :
     (unitBallParameter R) ^ 2 * (R ^ 2 - 1) = 1 := by
-  have hk : 0 < R ^ 2 - 1 := by
-    have h₁ : 0 < R - 1 := sub_pos.mpr hR
-    have h₂ : 0 < R + 1 := by linarith
-    nlinarith [mul_pos h₁ h₂]
+  have hk : 0 < R ^ 2 - 1 := sq_sub_one_pos hR
   calc
     (unitBallParameter R) ^ 2 * (R ^ 2 - 1) =
         (unitBallParameter R) ^ 2 * (√(R ^ 2 - 1)) ^ 2 := by
@@ -208,21 +208,35 @@ theorem norm_coe_univBallToOpenBall {R : ℝ} (hR : 0 < R) (x : E) :
   simp only [vadd_eq_add, add_zero, norm_smul, Real.norm_eq_abs, abs_of_nonneg hRdiv]
   ring
 
-/-- The parameter ball corresponds exactly to the actual open unit ball. -/
+private theorem norm_univBallToOpenBall_common {R : ℝ} (hR : 1 < R) (x : E) :
+    0 < R ∧ 0 < R ^ 2 - 1 ∧ 0 < √(1 + ‖x‖ ^ 2) ∧ 0 < unitBallParameter R ∧
+      (unitBallParameter R) ^ 2 * (R ^ 2 - 1) = 1 ∧
+      ‖(univBallToOpenBall 0 (zero_lt_one.trans hR) x : E)‖ =
+        R * ‖x‖ / √(1 + ‖x‖ ^ 2) := by
+  refine ⟨zero_lt_one.trans hR, sq_sub_one_pos hR, Real.sqrt_pos.mpr ?_,
+    unitBallParameter_pos hR, unitBallParameter_sq_mul_aux hR,
+    norm_coe_univBallToOpenBall (zero_lt_one.trans hR) x⟩
+  exact add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg ‖x‖)
+
+/-- The norm of the radial parametrization at time `t` is
+`R * (a * exp t) / √(1 + (a * exp t)^2)`, where `a = unitBallParameter R`. -/
+theorem norm_univBallToOpenBall_exp_unitBallParameter_smul {R : ℝ} (hR : 1 < R)
+    (q : sphere (0 : E) 1 × ℝ) :
+    ‖(univBallToOpenBall (0 : E) (zero_lt_one.trans hR)
+      ((unitBallParameter R * Real.exp q.2) • (q.1 : E)) : E)‖ =
+      R * (unitBallParameter R * Real.exp q.2) /
+        √(1 + (unitBallParameter R * Real.exp q.2) ^ 2) := by
+  have hr : 0 ≤ unitBallParameter R * Real.exp q.2 :=
+    (mul_pos (unitBallParameter_pos hR) (Real.exp_pos q.2)).le
+  rw [norm_coe_univBallToOpenBall, norm_smul, Real.norm_of_nonneg hr,
+    norm_eq_of_mem_sphere, mul_one]
+
+/-- Points below the radial parameter map into the unit ball. -/
 theorem norm_univBallToOpenBall_lt_one_iff {R : ℝ} (hR : 1 < R) (x : E) :
     ‖(univBallToOpenBall 0 (zero_lt_one.trans hR) x : E)‖ < 1 ↔
       ‖x‖ < unitBallParameter R := by
-  have hR0 : 0 < R := zero_lt_one.trans hR
-  have hk : 0 < R ^ 2 - 1 := by
-    have h₁ : 0 < R - 1 := sub_pos.mpr hR
-    have h₂ : 0 < R + 1 := by linarith
-    nlinarith [mul_pos h₁ h₂]
-  have hsum : 0 < 1 + ‖x‖ ^ 2 :=
-    add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg ‖x‖)
-  have hs : 0 < √(1 + ‖x‖ ^ 2) := Real.sqrt_pos.mpr hsum
-  have ha : 0 < unitBallParameter R := unitBallParameter_pos hR
-  have hscale := unitBallParameter_sq_mul_aux hR
-  rw [norm_coe_univBallToOpenBall hR0, div_lt_one hs,
+  obtain ⟨hR0, hk, hs, ha, hscale, hnorm⟩ := norm_univBallToOpenBall_common hR x
+  rw [hnorm, div_lt_one hs,
     Real.lt_sqrt (mul_nonneg hR0.le (norm_nonneg x)),
     ← sq_lt_sq₀ (norm_nonneg x) ha.le]
   constructor
@@ -235,23 +249,35 @@ theorem norm_univBallToOpenBall_lt_one_iff {R : ℝ} (hR : 1 < R) (x : E) :
     have hm := mul_lt_mul_of_pos_right h hk
     nlinarith only [h, hm, hscale]
 
-/-- The parameter sphere corresponds exactly to the actual unit sphere. -/
+/-- The radial time is nonnegative when the parametrized radius is at least one, and conversely. -/
+theorem time_nonneg_iff_one_le_norm_univBallToOpenBall {R : ℝ} (hR : 1 < R) (t : ℝ) :
+    0 ≤ t ↔ 1 ≤ R * (unitBallParameter R * Real.exp t) /
+      √(1 + (unitBallParameter R * Real.exp t) ^ 2) := by
+  have hR0 : 0 < R := zero_lt_one.trans hR
+  have hprofile : ∀ s : ℝ, 0 ≤ s →
+      (1 ≤ R * s / √(1 + s ^ 2) ↔ TauCeti.unitBallParameter R ≤ s) := by
+    intro s hs
+    have hnorm := TauCeti.norm_coe_univBallToOpenBall (E := ℝ) hR0 s
+    have hlt := TauCeti.norm_univBallToOpenBall_lt_one_iff (E := ℝ) hR s
+    simp only [Real.norm_eq_abs, abs_of_nonneg hs] at hnorm hlt
+    rw [← hnorm]
+    simpa only [not_lt] using not_congr hlt
+  have ha : 0 < TauCeti.unitBallParameter R := TauCeti.unitBallParameter_pos hR
+  have htime : TauCeti.unitBallParameter R ≤
+      TauCeti.unitBallParameter R * Real.exp t ↔ 0 ≤ t :=
+    (le_mul_iff_one_le_right ha).trans Real.one_le_exp_iff
+  have hp := hprofile (TauCeti.unitBallParameter R * Real.exp t)
+    (mul_nonneg ha.le (Real.exp_pos t).le)
+  exact htime.symm.trans hp.symm
+
+/-- Points on the radial-parameter sphere map to the unit sphere. -/
 theorem norm_univBallToOpenBall_eq_one_iff {R : ℝ} (hR : 1 < R) (x : E) :
     ‖(univBallToOpenBall 0 (zero_lt_one.trans hR) x : E)‖ = 1 ↔
       ‖x‖ = unitBallParameter R := by
-  have hR0 : 0 < R := zero_lt_one.trans hR
-  have hk : 0 < R ^ 2 - 1 := by
-    have h₁ : 0 < R - 1 := sub_pos.mpr hR
-    have h₂ : 0 < R + 1 := by linarith
-    nlinarith [mul_pos h₁ h₂]
-  have hsum : 0 < 1 + ‖x‖ ^ 2 :=
-    add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg ‖x‖)
-  have hs : 0 < √(1 + ‖x‖ ^ 2) := Real.sqrt_pos.mpr hsum
-  have ha : 0 < unitBallParameter R := unitBallParameter_pos hR
+  obtain ⟨hR0, hk, hs, ha, hscale, hnorm⟩ := norm_univBallToOpenBall_common hR x
   have hRs : 0 ≤ R * ‖x‖ := mul_nonneg hR0.le (norm_nonneg x)
-  have hscale := unitBallParameter_sq_mul_aux hR
-  rw [norm_coe_univBallToOpenBall hR0, div_eq_one_iff_eq hs.ne',
-    ← sq_eq_sq₀ hRs (Real.sqrt_nonneg _), Real.sq_sqrt hsum.le,
+  rw [hnorm, div_eq_one_iff_eq hs.ne',
+    ← sq_eq_sq₀ hRs (Real.sqrt_nonneg _), Real.sq_sqrt (by positivity),
     ← sq_eq_sq₀ (norm_nonneg x) ha.le]
   constructor
   · intro h
@@ -261,7 +287,7 @@ theorem norm_univBallToOpenBall_eq_one_iff {R : ℝ} (hR : 1 < R) (x : E) :
     have hm := congrArg (fun z : ℝ => z * (R ^ 2 - 1)) h
     nlinarith only [hm, hscale]
 
-/-- The radial parametrization maps the parameter sphere onto the actual bounded unit sphere. -/
+/-- The radial parametrization maps the parameter sphere to the unit sphere. -/
 theorem univBallToOpenBall_image_sphere (hR : 1 < R) :
     univBallToOpenBall (0 : E) (zero_lt_one.trans hR) '' sphere 0 (unitBallParameter R) =
       Subtype.val ⁻¹' sphere 0 1 := by
