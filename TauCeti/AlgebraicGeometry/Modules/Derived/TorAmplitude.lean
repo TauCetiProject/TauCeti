@@ -69,7 +69,7 @@ theorem torAmplitude_iff_exists_flat {K : DerivedCategory X.Modules} :
           Nonempty (Q.obj L ≅ K) :=
   -- `X.Modules` is by definition the category of sheaves of modules over `X.sheaf`, so this is the
   -- result for ringed sites.
-  @SheafOfModules.torAmplitude_iff_exists_flat _ _ _ _ _ _ X.sheaf dX a b K
+  @TauCeti.SheafOfModules.torAmplitude_iff_exists_flat _ _ _ _ _ _ X.sheaf dX a b K
 
 /-- For an open immersion `j : Y ⟶ X`, an object `K` of `D(𝒪_X)` and an `𝒪_X`-module `N`, the
 cohomology of `K|_Y ⊗ᴸ N|_Y` is the restriction of the cohomology of `K ⊗ᴸ N`. -/

@@ -54,7 +54,7 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   Consequently `τ_{≥n} f` is an isomorphism exactly when `f` induces isomorphisms on `Hᵠ` for
   `n ≤ q` (`DerivedCategory.isIso_truncGE_map_iff_isIso_homologyFunctor_map`), and an object `≥ n`
   is determined up to isomorphism by a morphism to it with this property
-  (`DerivedCategory.nonempty_iso_of_isIso_homology_of_isGE`).
+  (`DerivedCategory.exists_iso_of_isIso_homology_of_isGE`).
 * Let `G` be a triangulated functor from a pretriangulated category with a t-structure to `D(C)`,
   with its canonical t-structure. If `G` is left t-exact, the map `G(τ_{≤ n} X) ⟶ G(X)` induces an
   isomorphism on `Hᵠ` for `q ≤ n`
@@ -302,17 +302,23 @@ lemma isIso_truncGE_map_iff_isIso_homologyFunctor_map {X Y : DerivedCategory C} 
     exact (isZero_of_isGE _ n q hq).isIso (isZero_of_isGE _ n q hq) _
   · exact (key q hq).2 (h q hq)
 
-/-- Two objects `Y` and `Z` which are `≥ n` are isomorphic if they receive morphisms from a common
-object `X` which induce isomorphisms on `Hᵠ` for all `q ≥ n`: both are the truncation `τ_{≥n} X`. -/
-lemma nonempty_iso_of_isIso_homology_of_isGE {X Y Z : DerivedCategory C} (f : X ⟶ Y) (g : X ⟶ Z)
+/-- Let `Y` and `Z` be objects `≥ n`. If the morphisms `f : X ⟶ Y` and `g : X ⟶ Z` induce
+isomorphisms on `Hᵠ` for all `q ≥ n`, there is an isomorphism `Y ≅ Z` which carries `f` to `g`: both
+objects are the truncation `τ_{≥n} X`. -/
+lemma exists_iso_of_isIso_homology_of_isGE {X Y Z : DerivedCategory C} (f : X ⟶ Y) (g : X ⟶ Z)
     (n : ℤ) [Y.IsGE n] [Z.IsGE n] (hf : ∀ q, n ≤ q → IsIso ((homologyFunctor C q).map f))
-    (hg : ∀ q, n ≤ q → IsIso ((homologyFunctor C q).map g)) : Nonempty (Y ≅ Z) := by
+    (hg : ∀ q, n ≤ q → IsIso ((homologyFunctor C q).map g)) :
+    ∃ e : Y ≅ Z, f ≫ e.hom = g := by
   have := (isIso_truncGE_map_iff_isIso_homologyFunctor_map f n).2 hf
   have := (isIso_truncGE_map_iff_isIso_homologyFunctor_map g n).2 hg
   have := (t.isGE_iff_isIso_truncGEπ_app n Y).1 inferInstance
   have := (t.isGE_iff_isIso_truncGEπ_app n Z).1 inferInstance
-  exact ⟨asIso ((t.truncGEπ n).app Y) ≪≫ (asIso ((t.truncGE n).map f)).symm ≪≫
-    asIso ((t.truncGE n).map g) ≪≫ (asIso ((t.truncGEπ n).app Z)).symm⟩
+  refine ⟨asIso ((t.truncGEπ n).app Y) ≪≫ (asIso ((t.truncGE n).map f)).symm ≪≫
+    asIso ((t.truncGE n).map g) ≪≫ (asIso ((t.truncGEπ n).app Z)).symm, ?_⟩
+  have hf := (t.truncGEπ n).naturality f
+  have hg := (t.truncGEπ n).naturality g
+  rw [Functor.id_map] at hf hg
+  simp [reassoc_of% hf, ← reassoc_of% hg]
 
 section Heart
 

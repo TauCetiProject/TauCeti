@@ -67,7 +67,9 @@ theorem isFiniteLocallyFree_iff_preservesFiniteLimits_tensorLeft (M : X.Modules)
   refine ⟨inferInstance, ?_⟩
   have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
   let K : (Spec Γ(X, U)).Modules := M.restrict hU.fromSpec
-  have := preservesFiniteLimits_tensorLeft_restrict hU.fromSpec M
+  -- The functor `moduleSpecΓFunctor` evaluates at `⊤`, so `moduleSpecΓFunctor.obj K` is by
+  -- definition the module of global sections of `K` in the types of `fromTildeΓ` and
+  -- `fromSpecSectionsEquiv`.
   let e : K ≅ tilde (moduleSpecΓFunctor.obj K) :=
     (@asIso _ _ _ _ K.fromTildeΓ (isIso_fromTildeΓ_of_isQuasicoherent K)).symm
   have : PreservesFiniteLimits (tensorLeft (tilde (moduleSpecΓFunctor.obj K))) :=

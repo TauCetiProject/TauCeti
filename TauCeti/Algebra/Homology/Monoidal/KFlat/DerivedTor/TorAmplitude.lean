@@ -29,7 +29,7 @@ objects in degrees `[a + 1, b]`. So, placed in degree `a`, it has Tor amplitude 
   amplitude in `[n, n]` if and only if it is flat.
 * `CochainComplex.preservesFiniteLimits_tensorLeft_X_of_torAmplitude`: a complex with Tor amplitude
   in `[a, b]`, concentrated in these degrees and with flat terms above `a`, has a flat lowest term.
-* `CochainComplex.exists_flat_iso_of_torAmplitude`: flat representatives in degrees `[a, b]`.
+* `DerivedCategory.exists_flat_iso_of_torAmplitude`: flat representatives in degrees `[a, b]`.
 
 ## References
 
@@ -143,7 +143,7 @@ theorem preservesFiniteLimits_tensorLeft_truncGE_X_of_torAmplitude (P : CochainC
 /-- **Flat representatives.** If an object `K` with Tor amplitude in `[a, b]` is represented by a
 complex vanishing in degrees `> b` whose terms in degrees `> a` are flat, then it is represented by
 a complex of flat objects concentrated in degrees `[a, b]`. -/
-theorem exists_flat_iso_of_torAmplitude {K : DerivedCategory C} (hK : torAmplitude C a b K)
+theorem _root_.DerivedCategory.exists_flat_iso_of_torAmplitude {K : DerivedCategory C} (hK : torAmplitude C a b K)
     (P : CochainComplex C ℤ) [P.IsStrictlyLE b]
     (hP : ∀ i, a < i → PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i)))
     (e : Q.obj P ≅ K) :

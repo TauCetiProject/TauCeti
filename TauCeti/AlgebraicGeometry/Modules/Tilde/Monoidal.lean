@@ -342,7 +342,8 @@ instance preservesFiniteLimits_tensorLeft_tilde_free (R : CommRingCat.{u}) (I : 
 `N ↦ N~` is exact, faithful and monoidal. -/
 theorem _root_.ModuleCat.flat_of_preservesFiniteLimits_tensorLeft_tilde {R : CommRingCat.{u}}
     (M : ModuleCat.{u} R) [PreservesFiniteLimits (tensorLeft (tilde M))] : Module.Flat R M := by
-  have : PreservesFiniteLimits (tensorLeft ((tilde.functor R).obj M)) := ‹_›
+  have : PreservesFiniteLimits (tensorLeft ((tilde.functor R).obj M)) := by
+    rwa [tilde.functor_obj]
   have : PreservesFiniteLimits (tensorLeft M ⋙ tilde.functor R) :=
     preservesFiniteLimits_of_natIso (F := tilde.functor R ⋙ tensorLeft ((tilde.functor R).obj M))
       (Functor.Monoidal.commTensorLeft (tilde.functor R) M)

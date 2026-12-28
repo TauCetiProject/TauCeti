@@ -113,7 +113,7 @@ theorem exists_isStrictlyPerfect_of_torAmplitude {P : CochainComplex X.Modules �
     (E.isZero_of_isLE b i hi).of_iso (asIso ((homologyFunctor _ i).map f)))
   let P₁ := P.truncLE b
   have hP₁ : isStrictlyPerfect X P₁ := isStrictlyPerfect_truncLE hP ((P.isLE_iff b).1 hPb)
-  obtain ⟨e⟩ := nonempty_iso_of_isIso_homology_of_isGE (Q.map (P₁.πTruncGE a))
+  obtain ⟨e, _⟩ := exists_iso_of_isIso_homology_of_isGE (Q.map (P₁.πTruncGE a))
     (Q.map (P.ιTruncLE b) ≫ f) a (fun i hi ↦
       (isIso_homologyFunctor_map_Q_map_iff _ i).2 (P₁.quasiIsoAt_πTruncGE a i hi)) fun i hi ↦ by
       have := hf i hi

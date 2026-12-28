@@ -98,7 +98,7 @@ lemma restrictFunctorIsoPullback_inv_app_tensor (M N : Y.Modules) :
 
 /-- The restriction of a flat module along an open immersion is flat: tensoring with `M|_U` is the
 exact functor `N ↦ (M ⊗ j_* N)|_U`. -/
-theorem preservesFiniteLimits_tensorLeft_restrict (M : Y.Modules)
+instance preservesFiniteLimits_tensorLeft_restrict (M : Y.Modules)
     [PreservesFiniteLimits (tensorLeft M)] : PreservesFiniteLimits (tensorLeft (M.restrict j)) := by
   have : (pushforward j).IsRightAdjoint := (restrictAdjunction j).isRightAdjoint
   have : PreservesFiniteLimits (pullback j) :=

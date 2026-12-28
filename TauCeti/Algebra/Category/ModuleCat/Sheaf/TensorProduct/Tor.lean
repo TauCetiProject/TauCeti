@@ -15,7 +15,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.TorAmplitude
 Let `R` be a sheaf of commutative rings on a small site. An object of the derived category of
 sheaves of `R`-modules has Tor amplitude in `[a, b]` if and only if it is represented by a complex
 of flat sheaves of modules concentrated in degrees `[a, b]`
-(`SheafOfModules.torAmplitude_iff_exists_flat`).
+(`TauCeti.SheafOfModules.torAmplitude_iff_exists_flat`).
 
 Suppose that the site has pullbacks, and let `F` and `G` be sheaves of `R`-modules. If `F` or `G` is
 finite locally free, then `Tor_n(F, G)` vanishes for `n > 0`
@@ -48,7 +48,7 @@ variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
 /-- **Tor amplitude and flat representatives.** An object of the derived category of sheaves of
 modules has Tor amplitude in `[a, b]` if and only if it is represented by a complex of flat sheaves
 of modules concentrated in degrees `[a, b]`. -/
-theorem _root_.SheafOfModules.torAmplitude_iff_exists_flat {a b : ℤ}
+theorem torAmplitude_iff_exists_flat {a b : ℤ}
     {K : DerivedCategory (SheafOfModules.{u} (ringCatSheaf R))} :
     torAmplitude _ a b K ↔ ∃ L : CochainComplex (SheafOfModules.{u} (ringCatSheaf R)) ℤ,
       L.IsStrictlyGE a ∧ L.IsStrictlyLE b ∧
@@ -59,7 +59,7 @@ theorem _root_.SheafOfModules.torAmplitude_iff_exists_flat {a b : ℤ}
   obtain ⟨M, _, ⟨e⟩⟩ := K.exists_iso_Q_obj_of_isLE b
   obtain ⟨P, π, _, _, _, _⟩ :=
     CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE M b
-  exact CochainComplex.exists_flat_iso_of_torAmplitude hK P (fun _ _ ↦ inferInstance)
+  exact exists_flat_iso_of_torAmplitude hK P (fun _ _ ↦ inferInstance)
     (asIso (Q.map π) ≪≫ e.symm)
 
 end FlatRepresentatives
