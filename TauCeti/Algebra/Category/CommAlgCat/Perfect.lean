@@ -55,6 +55,8 @@ along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
 * `CommAlgCat.isPerfectFpAlgebra.localizationAway`, `CommAlgCat.isPerfectFpAlgebra.quotient`,
   `CommAlgCat.isPerfectFpAlgebra.tensorProduct`: closure under principal localizations, quotients by
   radical ideals and tensor products over a perfect algebra of characteristic `p`.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_eq_mk_of_isField`: an object whose ring is a field
+  comes from a type with a `Field` instance.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_comp_eq_comp`: two perfect extension fields of
   a perfect field have a common perfect extension field.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.existsUnique_toAway_comp_eq_iff`: a map out of a perfect
@@ -213,6 +215,17 @@ theorem map_toResidueField_eq_top_iff {I : Ideal A.obj} :
   have hmk : ((A.toResidueField m).hom.hom : A.obj →+* A.obj ⧸ m) = Ideal.Quotient.mk m :=
     congrArg (AlgHom.toRingHom (R := R)) (hom_quotientMk (R := R) m)
   rw [hmk, Ideal.map_mk_eq_top_iff_not_le]
+
+/-- Every object of `PerfectFpAlgCat p R` whose underlying ring is a field in the sense of `IsField`
+is the object defined by a type `F` with a `Field` instance, which is a perfect field of
+characteristic `p` and an `R`-algebra. This makes results about such types `F` available for `K`. -/
+theorem exists_eq_mk_of_isField {K : PerfectFpAlgCat.{w} p R} (hK : IsField K.obj) :
+    ∃ (F : Type w) (_ : Field F) (_ : CharP F p) (_ : PerfectRing F p) (_ : Algebra R F)
+      (hF : isPerfectFpAlgebra p (of R F)), K = ⟨of R F, hF⟩ := by
+  have := hK.nontrivial
+  -- The ring underlying `hK.toField` is the given one, so both sides have the same components.
+  exact ⟨K.obj, hK.toField, K.property.charP_of_nontrivial, K.property.perfectRing,
+    inferInstanceAs (Algebra R K.obj), K.property, rfl⟩
 
 /-- **Amalgamation of perfect fields.** Two perfect extension fields `L` and `M` of a perfect field
 `K` have a common perfect extension field in which the two embeddings of `K` agree. -/

@@ -133,11 +133,9 @@ theorem dimension_wittBoundedSphericalLocus_eq_iSup :
     (fun ν ↦ isFieldwiseEmbedding_wittSphericalLocus_ι b ν.val)
     (fun ν ↦ wittSphericalLocus_le_wittBoundedSphericalLocus.trans
       (wittBoundedSphericalLocus_mono ν.property)) fun K hK ↦ ?_
-  let := hK.toField
-  have := K.property.perfectRing
-  have := K.property.charP_of_nontrivial
+  obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
   rw [Set.iUnion_subtype]
-  exact (wittBoundedSphericalLocus_obj_field_eq_biUnion (K := K.obj) (hK := K.property)).le
+  exact wittBoundedSphericalLocus_obj_field_eq_biUnion.le
 
 /-! ### Translation -/
 
@@ -206,14 +204,12 @@ theorem dimension_wittSphericalLocus_eq_bot_iff :
     induction x using QuotientGroup.induction_on with | H g =>
     exact (h ⟨_, hK⟩ (Field.toIsField K)).false
       ⟨_, (smul_standard_mem_wittSphericalLocus_iff (hK := hK) g).2 hx⟩
-  · let := hK.toField
-    have := K.property.perfectRing
-    have := K.property.charP_of_nontrivial
-    obtain ⟨(Λ : ProjectiveLattice (𝕎 K.obj) (Localization.Away (p : 𝕎 K.obj))
-      (Fin n → Localization.Away (p : 𝕎 K.obj))), hΛ⟩ := Λ
-    obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K.obj)) Λ
-    exact Set.eq_empty_iff_forall_notMem.1 (h K.obj) _
-      ((smul_standard_mem_wittSphericalLocus_iff (hK := K.property) g).1 hΛ)
+  · obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
+    obtain ⟨(Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin n → Localization.Away (p : 𝕎 K))), hΛ⟩ := Λ
+    obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) Λ
+    exact Set.eq_empty_iff_forall_notMem.1 (h K) _
+      ((smul_standard_mem_wittSphericalLocus_iff g).1 hΛ)
 
 /-! ### The superbasic locus -/
 
@@ -248,14 +244,11 @@ theorem dimension_wittSphericalLocus_wittSuperbasicElement (d : ℤ) :
     (fun e ↦ isFieldwiseEmbedding_superbasicStratum_ι e.1 e.2)
     (fun e ↦ superbasicStratum_le_wittSphericalLocus) fun K hK Λ hΛ ↦ ?_, iSup_prod]
   · simp only [dimension_superbasicStratum_eq _ d, ciSup_const]
-  · let := hK.toField
-    have := K.property.perfectRing
-    have := K.property.charP_of_nontrivial
-    have hΛ' := (mem_wittSphericalLocus_field_iff (K := K.obj) (hK := K.property)).1 hΛ
+  · obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
+    have hΛ' := mem_wittSphericalLocus_field_iff.1 hΛ
     rw [wittMapGL_wittSuperbasicElement] at hΛ'
-    obtain ⟨E, hE, -⟩ := existsUnique_hasSuperbasicLabel (K := K.obj) (r := r) (m := m) (μ := μ) hΛ'
-    exact Set.mem_iUnion.2 ⟨(_, E),
-      (mem_superbasicStratum_field_iff (K := K.obj) (hK := K.property)).2 hE⟩
+    obtain ⟨E, hE, -⟩ := existsUnique_hasSuperbasicLabel (K := K) hΛ'
+    exact Set.mem_iUnion.2 ⟨(_, E), mem_superbasicStratum_field_iff.2 hE⟩
 
 /-- If the set of extended semi-modules for `μ` is finite and nonempty, then in every degree `d` the
 dimension of `X_μ(b)` is attained by one of the strata. For `m` coprime to `h` the set is finite, by
