@@ -26,6 +26,8 @@ target of a coalgebra map `f` with flat source over a commutative ring.
 
 * `ComoduleCat.GoodFiltration` records the subcomodules of an exhaustive filtration.
 * `ComoduleCat.GoodFiltration.ofFiltration` takes the images of a categorical filtration.
+* `ComoduleCat.GoodFiltration.ofStages` uses subcomodules directly.
+* `ComoduleCat.GoodFiltration.isSumOfInduced_cokernel` gives the quotient condition on the stages.
 * `ComoduleCat.hasOneStepGoodFiltration_iff` characterizes the case where stage one covers
   the ambient comodule.
 * `ComoduleCat.nonempty_goodFiltration_iff_of_iso` transports existence along an isomorphism.
@@ -140,10 +142,11 @@ noncomputable def GoodFiltration.ofFiltration (F : Filtration M ℕ) (h₀ : IsZ
       apply Comodule.Hom.range_le_iff.mpr
       intro z
       refine Comodule.Hom.mem_range.mpr ⟨F.diagram.map (homOfLE hij) z, ?_⟩
-      have hw : F.diagram.map (homOfLE hij) ≫ F.ι.app j = F.ι.app i :=
-        (F.ι.naturality (homOfLE hij)).trans (Category.comp_id _)
+      have hw := (FilteredObject.mk M F).stepMap_stepι (homOfLE hij)
+      rw [← FilteredObject.filtrationDiagram_map, ← FilteredObject.filtration_ι_app,
+        ← FilteredObject.filtration_ι_app] at hw
       exact (comp_apply k C (F.diagram.map (homOfLE hij)) (F.ι.app j) z).symm.trans
-        (congrArg (fun g : F.obj i ⟶ M ↦ g z) hw) }
+        (DFunLike.congr_fun hw z) }
   presentation := ⟨F, fun _ _ ↦ Comodule.Hom.mem_range, h₀, he, hq⟩
 
 /-- Membership in a stage of the image filtration means having a preimage at that stage. -/
@@ -168,6 +171,82 @@ theorem GoodFiltration.exhaustive (G : GoodFiltration f V M) (m : M) :
   obtain ⟨F, hs, _, he, _⟩ := G.presentation
   obtain ⟨n, z, hz⟩ := he m
   exact ⟨n, (hs n m).mpr ⟨z, hz⟩⟩
+
+/-- The categorical inclusion of nested stages commutes with their ambient inclusions. -/
+private theorem stage_inclusion_comp {S T : Subcomodule k C M} (h : S ≤ T) :
+    ofHom k C (Subcomodule.inclusion h) ≫ ofHom k C T.subtype = ofHom k C S.subtype :=
+  (ofHom_comp k C (Subcomodule.inclusion h) T.subtype).symm.trans
+    (congrArg (ofHom k C) (Subcomodule.subtype_comp_inclusion h))
+
+/-- The cokernel of each successive stage inclusion is a sum induced along `f` from `V`. -/
+theorem GoodFiltration.isSumOfInduced_cokernel (G : GoodFiltration f V M) (n : ℕ) :
+    IsSumOfInduced f V
+      (cokernel (ofHom k C (Subcomodule.inclusion (G.stage.monotone n.le_succ)))) := by
+  obtain ⟨F, hs, _, _, hq⟩ := G.presentation
+  let a (i : ℕ) : F.obj i ⟶ of k C (G.stage i) :=
+    ofHom k C ((hom k C (F.ι.app i)).codRestrict (G.stage i)
+      (fun z ↦ (hs i _).mpr ⟨z, rfl⟩))
+  have ha (i : ℕ) : a i ≫ ofHom k C (G.stage i).subtype = F.ι.app i :=
+    (ofHom_comp k C _ _).symm.trans
+      (congrArg (ofHom k C) (Comodule.Hom.subtype_comp_codRestrict _ _ _))
+  let _ (i : ℕ) : IsIso (a i) := by
+    let _ : Mono (a i) := mono_of_mono_fac (ha i)
+    let _ : Epi (a i) := ConcreteCategory.epi_of_surjective _ (by
+      intro m
+      obtain ⟨z, hz⟩ := (hs i _).mp m.property
+      refine ⟨z, Subtype.ext ?_⟩
+      rw [ofHom_apply, Comodule.Hom.codRestrict_apply]
+      exact hz)
+    exact isIso_of_mono_of_epi _
+  refine (hq n).of_iso (cokernel.mapIso _ _ (asIso (a n)) (asIso (a (n + 1))) ?_)
+  let _ := ConcreteCategory.mono_of_injective (ofHom k C (G.stage (n + 1)).subtype)
+    (G.stage (n + 1)).subtype_injective
+  apply (cancel_mono (ofHom k C (G.stage (n + 1)).subtype)).mp
+  rw [asIso_hom, asIso_hom, Category.assoc, Category.assoc, ha]
+  rw [stage_inclusion_comp (G.stage.monotone n.le_succ), ha]
+  simpa only [← FilteredObject.filtration_ι_app] using
+    (FilteredObject.mk M F).stepMap_stepι (homOfLE n.le_succ)
+
+/-- An exhaustive ascending chain starting at zero gives a good filtration if each successive
+cokernel is a sum induced along `f` from `V`. -/
+noncomputable def GoodFiltration.ofStages (stage : ℕ →o Subcomodule k C M)
+    (h₀ : stage 0 = ⊥) (he : ∀ m : M, ∃ n, m ∈ stage n)
+    (hq : ∀ n : ℕ, IsSumOfInduced f V
+      (cokernel (ofHom k C (Subcomodule.inclusion (stage.monotone n.le_succ))))) :
+    GoodFiltration f V M := by
+  let F : Filtration M ℕ := ⟨{
+    obj i := MonoOver.mk (hf := ConcreteCategory.mono_of_injective _
+      (stage i).subtype_injective) (ofHom k C (stage i).subtype)
+    map g := MonoOver.homMk (ofHom k C (Subcomodule.inclusion (stage.monotone (leOfHom g))))
+      (stage_inclusion_comp (stage.monotone (leOfHom g))) }⟩
+  refine GoodFiltration.ofFiltration F ?_ ?_ ?_
+  · have hz (x : stage 0) : (x : M) = 0 := by
+      have hx : (x : M) ∈ (⊥ : Subcomodule k C M) := by
+        rw [← h₀]
+        exact x.property
+      exact Subcomodule.mem_bot.mp hx
+    let _ : Subsingleton (stage 0) := ⟨fun x y ↦ Subtype.ext ((hz x).trans (hz y).symm)⟩
+    exact isZero_of_subsingleton k C (of k C (stage 0))
+  · intro m
+    obtain ⟨i, hm⟩ := he m
+    exact ⟨i, ⟨m, hm⟩, (stage i).subtype_apply _⟩
+  · intro n
+    unfold F
+    rw [FilteredObject.stepMap_mk]
+    exact hq n
+
+/-- The stages of the constructed good filtration are the original subcomodules. -/
+@[simp]
+theorem GoodFiltration.stage_ofStages (stage : ℕ →o Subcomodule k C M) (h₀ he hq) :
+    (GoodFiltration.ofStages (f := f) (V := V) stage h₀ he hq).stage = stage := by
+  apply OrderHom.ext
+  funext i
+  apply Subcomodule.ext
+  intro m
+  unfold GoodFiltration.ofStages
+  dsimp only
+  exact (GoodFiltration.mem_ofFiltration _ _ _ _ i m).trans
+    (Set.ext_iff.mp (stage i).range_subtype m)
 
 /-- A sum induced from `V` admits the filtration with zero initial stage and all subsequent
 stages equal to the ambient comodule. -/

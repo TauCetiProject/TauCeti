@@ -117,6 +117,20 @@ theorem wienerIntegral_indicatorConstLp_Iic (hB : IsPreBrownianReal B P) (T t : 
   simpa [wienerIntegral, timeStep, timeIndicator, brownianStep,
     ← TauCeti.indicatorConstLp_smul, smul_eq_mul] using h
 
+/-- The Wiener integral on `(0, T]` of a step function `∑ i ∈ I, c i • 1_{[0, t i]}` is the linear
+combination `∑ i ∈ I, c i * B (min (t i) T)` of Brownian values. -/
+theorem coeFn_wienerIntegral_sum_smul_indicatorConstLp_Iic (hB : IsPreBrownianReal B P) (T : ℝ≥0)
+    {ι : Type*} (I : Finset ι) (t : ι → ℝ≥0) (c : ι → ℝ) :
+    hB.wienerIntegral T (∑ i ∈ I, c i • indicatorConstLp 2 (measurableSet_Iic (a := t i))
+      (measure_ne_top (TauCeti.Probability.timeMeasure T) _) (1 : ℝ)) =ᵐ[P]
+      fun ω ↦ ∑ i ∈ I, c i * B (min (t i) T) ω := by
+  simp only [map_sum, map_smul, wienerIntegral_indicatorConstLp_Iic, one_smul]
+  have hsum : MemLp (fun ω ↦ ∑ i ∈ I, c i * B (min (t i) T) ω) 2 P :=
+    memLp_finsetSum I fun i _ ↦
+      ((hB.hasLaw_eval _).memLp (memLp_id_gaussianReal 2)).const_mul (c i)
+  rw [← hB.toLp_sum_mul_eval I (fun i ↦ min (t i) T) c hsum]
+  exact hsum.coeFn_toLp
+
 /-- The deterministic Wiener integral is uniquely determined among continuous real
 linear maps by its values on initial-interval indicators with endpoints up to the horizon. -/
 theorem eq_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)

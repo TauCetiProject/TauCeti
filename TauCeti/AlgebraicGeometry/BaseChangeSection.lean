@@ -15,6 +15,7 @@ import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Base change of a section of a scheme morphism
@@ -183,13 +184,9 @@ lemma graphSection_comp_baseChangeMap {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶
 /-- The graph of a `T`-point `x` and the graph of its base change `φ ≫ x` along `φ : T' ⟶ T` form
 a pullback square with `φ × id_X`. -/
 lemma isPullback_graphSection {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ Over.mk f) :
-    IsPullback (graphSection (φ ≫ x)) φ.left (baseChangeMap f φ) (graphSection x) := by
-  -- The square formed by `T' ×_S X ⟶ T ×_S X` and the two projections is a pullback square;
-  -- pasting with it gives a square whose horizontal composites are identities.
-  refine IsPullback.of_right ?_ (graphSection_comp_baseChangeMap φ x)
-    (isPullback_baseChangeMap f φ).flip
-  rw [graphSection_fst, graphSection_fst]
-  exact IsPullback.id_horiz φ.left
+    IsPullback (graphSection (φ ≫ x)) φ.left (baseChangeMap f φ) (graphSection x) :=
+  (isPullback_baseChangeMap f φ).of_sections (graphSection_fst x)
+    (graphSection_fst (φ ≫ x)) (graphSection_comp_baseChangeMap φ x)
 
 /-- If the graphs of two `T`-points `x` and `y` are disjoint, so are those of their base changes
 `x' = φ ≫ x` and `y' = φ ≫ y` along a morphism `φ : T' ⟶ T`. -/
@@ -310,9 +307,8 @@ along a morphism `T' ⟶ T` of schemes over `S`. -/
 lemma isPullback_baseChangeSection {T' T : Over S} (φ : T' ⟶ T) :
     IsPullback (baseChangeSection f x₀ hx₀ T') φ.left (baseChangeMap f φ)
       (baseChangeSection f x₀ hx₀ T) :=
-  IsPullback.of_right
-    (by simpa only [baseChangeSection_fst] using IsPullback.id_horiz φ.left)
-    (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ) (isPullback_baseChangeMap f φ).flip
+  (isPullback_baseChangeMap f φ).of_sections (baseChangeSection_fst f x₀ hx₀ T)
+    (baseChangeSection_fst f x₀ hx₀ T') (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ)
 
 /-- The morphism `P ×_S X ⟶ T ×_S X` induced by a `P`-valued point `t : P ⟶ T` of a scheme `T`
 over `S`. For `P = Spec Ω` it is the inclusion of the fibre of `X_T = T ×_S X` over `t`. -/
