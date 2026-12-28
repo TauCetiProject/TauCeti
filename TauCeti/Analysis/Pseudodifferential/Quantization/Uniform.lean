@@ -116,6 +116,12 @@ def quantizeCLM :
 theorem quantizeCLM_apply (a : UniformSymbol n V W m) :
     quantizeCLM n V W m a = a.toSymbol.quantizeUniformCLM a.isUniform := (rfl)
 
+/-- The quantization of a uniform symbol does not change when its order is raised. -/
+theorem quantizeCLM_inclusion {m' : ℝ} (h : m ≤ m') (a : UniformSymbol n V W m) :
+    quantizeCLM n V W m' (inclusion h a) = quantizeCLM n V W m a := by
+  simpa only [quantizeCLM_apply, toSymbol_inclusion] using
+    Symbol.quantizeUniformCLM_inclusion a.isUniform h
+
 /-- **Joint continuity of the quantization.** The Schwartz function `Op(a) u` depends continuously
 on the pair of the uniform symbol `a` and the Schwartz function `u`. -/
 theorem continuous_quantizeUniformCLM :

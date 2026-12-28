@@ -29,6 +29,10 @@ maps after completion, although a morphism of pairs contains no condition on the
 * `TauCeti.EtaleLambdaPair.completedFrobenius p`: the Frobenius of `R̂`, as a natural
   transformation.
 
+## Main results
+
+* `TauCeti.EtaleLambdaPair.completion_map_completedEtaleFrobenius`: its naturality on elements.
+
 ## References
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, §2.7, pp. 15–16.
@@ -108,5 +112,16 @@ theorem completedFrobenius_app (P : EtaleLambdaPair.{u, v}) :
     (completedFrobenius p).app P =
       CommRingCat.ofHom ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg) :=
   (rfl)
+
+/-- Naturality of the completed étale Frobenius on elements: the completion of a morphism of pairs
+commutes with the Frobenius maps. -/
+theorem completion_map_completedEtaleFrobenius {P Q : EtaleLambdaPair.{u, v}} (φ : P ⟶ Q)
+    (x : AdicCompletion (span {(p : P.alg)}) P.alg) :
+    ((completion p).map φ).hom
+        ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg x) =
+      (Q.isFrobeniusLift_adams_base p).completedEtaleFrobenius Q.alg
+        (((completion p).map φ).hom x) :=
+  -- By definition, a composite in `CommRingCat` is the composite of the ring homomorphisms.
+  congr(($((completedFrobenius p).naturality φ)).hom x).symm
 
 end TauCeti.EtaleLambdaPair

@@ -19,6 +19,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Topology.Instances.Matrix.Trace
 
@@ -31,7 +32,9 @@ matrix (`HasDerivAt.matrix_inv`, and entrywise `Matrix.hasDerivWithinAt_inv_of_e
 Entrywise derivatives obey the product rule `(A B)' = A' B + A B'`
 (`Matrix.hasDerivWithinAt_mul_of_entries`). These rules apply to finite matrix curves over a
 nontrivially normed field. Matrices carry the operator norm, and no completeness assumption is
-needed.
+needed. Over `ℝ` or `ℂ`, a product `A G B` of curves whose derivative
+`A' G B + A G' B + A G B'` vanishes everywhere is constant
+(`Matrix.mul_mul_eq_of_hasDerivAt_of_entries`).
 
 Along a curve whose entries are differentiable, the determinant satisfies Jacobi's formula
 `(det A)' = trace (adjugate A * A')` (`Matrix.hasDerivWithinAt_det_of_entries_adjugate`), which
@@ -219,6 +222,27 @@ theorem hasDerivWithinAt_mul_of_entries {𝕜 𝕜' l m p : Type*} [Nontrivially
   convert h using 1
   · exact funext fun τ ↦ by simp [Matrix.mul_apply]
   · simp [Matrix.mul_apply, Finset.sum_add_distrib]
+
+/-- **A product of three matrix curves with vanishing derivative is constant.** Let `A`, `G`
+and `B` be matrix curves over `RCLike 𝕜` whose entries have, at every `s`, the derivatives given
+by the corresponding entries of `A' s`, `G' s` and `B' s`. If the product rule derivative
+`A' s * G s * B s + A s * G' s * B s + A s * G s * B' s` vanishes for every `s`, then
+`A * G * B` is constant. -/
+theorem mul_mul_eq_of_hasDerivAt_of_entries {𝕜 𝕜' l m n p : Type*} [RCLike 𝕜] [NormedRing 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] [Fintype m] [Fintype n] {A A' : 𝕜 → Matrix l m 𝕜'}
+    {G G' : 𝕜 → Matrix m n 𝕜'} {B B' : 𝕜 → Matrix n p 𝕜'}
+    (hA : ∀ s i j, HasDerivAt (fun τ ↦ A τ i j) (A' s i j) s)
+    (hG : ∀ s i j, HasDerivAt (fun τ ↦ G τ i j) (G' s i j) s)
+    (hB : ∀ s i j, HasDerivAt (fun τ ↦ B τ i j) (B' s i j) s)
+    (h : ∀ s, A' s * G s * B s + A s * G' s * B s + A s * G s * B' s = 0) (x y : 𝕜) :
+    A x * G x * B x = A y * G y * B y := by
+  have hF (s : 𝕜) (i : l) (j : p) : HasDerivAt (fun τ ↦ (A τ * G τ * B τ) i j) 0 s := by
+    have h' := hasDerivWithinAt_mul_of_entries (s := Set.univ)
+      (hasDerivWithinAt_mul_of_entries (fun i j ↦ (hA s i j).hasDerivWithinAt)
+        fun i j ↦ (hG s i j).hasDerivWithinAt) (fun i j ↦ (hB s i j).hasDerivWithinAt) i j
+    rwa [hasDerivWithinAt_univ, Matrix.add_mul, h s, Matrix.zero_apply] at h'
+  ext i j
+  exact TauCeti.is_const_of_hasDerivAt_zero (fun t ↦ hF t i j) x y
 
 variable {𝕜 𝕜' ι : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
   [NormedAlgebra 𝕜 𝕜'] [Fintype ι] [DecidableEq ι]

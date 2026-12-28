@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Ideal.Colon
+public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import Mathlib.RingTheory.GradedAlgebra.Radical
 import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Submodule
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
@@ -54,6 +56,9 @@ ordered additive commutative grading monoid, the setting of Mathlib's
   left ideal it generates.
 * `Ideal.coe_mem_span_image_coe_iff`: a left ideal of the degree-zero part is the degree-zero part
   of the ideal it generates.
+* `Ideal.IsHomogeneous.of_mem_minimalPrimes`: for a linearly ordered cancellative grading,
+  every minimal prime over a homogeneous ideal is homogeneous. Indeed, its homogeneous core
+  is prime by `Ideal.IsPrime.homogeneousCore`.
 * `Ideal.IsHomogeneous.colon_singleton`: the colon ideal of a homogeneous ideal by a homogeneous
   element is homogeneous.
 * `DirectSum.homogeneousIdealOfComponents`: the homogeneous left ideal of a graded algebra
@@ -230,6 +235,17 @@ theorem coe_mem_span_image_coe_iff (J : Ideal (𝒜 0)) {a : 𝒜 0} :
 end Ideal
 
 namespace Ideal.IsHomogeneous
+
+/-- Every minimal prime over a homogeneous ideal is homogeneous. -/
+theorem of_mem_minimalPrimes {ι σ A : Type*} [CommRing A] [AddCommMonoid ι] [LinearOrder ι]
+    [IsOrderedCancelAddMonoid ι] [SetLike σ A] [AddSubmonoidClass σ A] {𝒜 : ι → σ}
+    [GradedRing 𝒜] {I J : Ideal A} (hI : I.IsHomogeneous 𝒜) (hJ : J ∈ I.minimalPrimes) :
+    J.IsHomogeneous 𝒜 := by
+  -- The homogeneous core of J is a prime between I and J.
+  rw [IsHomogeneous.iff_eq]
+  have hle := J.toIdeal_homogeneousCore_le 𝒜
+  refine le_antisymm hle (hJ.2 ⟨hJ.isPrime.homogeneousCore, ?_⟩ hle)
+  exact hI.toIdeal_homogeneousCore_eq_self.symm.trans_le (homogeneousCore_mono 𝒜 hJ.le)
 
 variable {ι σ A : Type*} [CommSemiring A] [DecidableEq ι] [AddLeftCancelMonoid ι] [SetLike σ A]
   [AddSubmonoidClass σ A] {𝒜 : ι → σ} [GradedRing 𝒜]

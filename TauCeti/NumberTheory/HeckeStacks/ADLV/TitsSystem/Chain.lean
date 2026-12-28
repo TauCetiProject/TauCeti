@@ -77,7 +77,7 @@ theorem affineDeligneLusztigPoints_nonempty_of_demazureMul {w₁ A B c d : T.Wey
     have hcd' : σ (nc * nd) ∈ T.bruhatCell (φ (QuotientGroup.mk nc * QuotientGroup.mk nd)) :=
       (hc _ _).mpr (T.bruhatCell_mk (nc * nd) ▸ mem_doubleCoset_self _ _ _)
     rw [← hBw] at hcd'
-    have := T.subset_bruhatCell_mul_right _ _ hcd'
+    have := T.subset_bruhatCell_mul _ _ hcd'
     rwa [weylEquiv_mk, bruhatCell_mk, bruhatCell_mk] at this
   · -- Apply `σ` to a factorization of a representative of the Demazure product.
     obtain ⟨x, hx, y, hy, hxy⟩ := ha (T.bruhatCell_mk na ▸ mem_doubleCoset_self _ _ _)

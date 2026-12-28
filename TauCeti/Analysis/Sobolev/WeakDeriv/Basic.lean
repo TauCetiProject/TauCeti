@@ -204,6 +204,9 @@ weaken them for no gain.
   derivative at every point of `Ω` whose classical derivative is locally integrable on `Ω` (for
   `TauCeti.hasWeakLineDerivOn_of_hasLineDerivAt`, the function `u` as well) has it as a weak
   derivative.
+* `TauCeti.hasWeakLineDerivOn_comp_of_hasDerivAt`: under the same assumptions, the weak derivatives
+  of `f ∘ L`, for a `C¹` function `f` of a real variable and a continuous linear form `L`, which may
+  be zero.
 * `ContDiffOn.hasWeakFDerivOn_fderiv`: for an additive Haar measure on a finite-dimensional `E`
   with its Borel σ-algebra and a complete `F`, a `C¹` function on `Ω` has its classical derivative
   as weak derivative.
@@ -966,6 +969,19 @@ theorem hasWeakLineDerivOn_of_hasLineDerivAt (hu : LocallyIntegrableOn u Ω μ)
     (fun x hx => h x (φ.tsupport_subset hx))
     (fun x _ => (hφd x).lineDifferentiableAt.hasLineDerivAt)
   simpa using key
+
+/-- **The weak derivative of a function of one linear coordinate.** For a continuous linear form `L`
+and a `C¹` function `f` of a real variable with derivative `f'`, the function `f ∘ L` has the weak
+derivative `L v • f' ∘ L` in the direction `v`, on every open set. -/
+theorem hasWeakLineDerivOn_comp_of_hasDerivAt (L : E →L[ℝ] ℝ) {f f' : ℝ → F}
+    (hf' : Continuous f') (h : ∀ t, HasDerivAt f (f' t) t) :
+    HasWeakLineDerivOn μ Ω (fun x ↦ f (L x)) (fun x ↦ L v • f' (L x)) v := by
+  have hf : Continuous f := continuous_iff_continuousAt.2 fun t ↦ (h t).continuousAt
+  refine hasWeakLineDerivOn_of_hasLineDerivAt
+    ((hf.comp L.continuous).locallyIntegrable.locallyIntegrableOn _)
+    (((hf'.comp L.continuous).const_smul _).locallyIntegrable.locallyIntegrableOn _) fun x _ ↦ ?_
+  simpa [Function.comp_def] using
+    ((h (L x)).hasFDerivAt.comp x L.hasFDerivAt).hasLineDerivAt v
 
 /-- A constant function has weak derivative `0` in every direction, for `μ` an additive Haar
 measure on a finite-dimensional `E` with its Borel σ-algebra: the first sanity check that
