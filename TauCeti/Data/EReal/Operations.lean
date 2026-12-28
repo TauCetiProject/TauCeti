@@ -525,17 +525,9 @@ theorem mul_iSup {a : EReal} (ha : 0 < a) (ha' : a ≠ ⊤) {ι : Sort*} (f : ι
 
 /-- Multiplication by a positive finite extended real commutes with infima. -/
 theorem mul_iInf {a : EReal} (ha : 0 < a) (ha' : a ≠ ⊤) {ι : Sort*} (f : ι → EReal) :
-    a * ⨅ i, f i = ⨅ i, a * f i := by
-  apply le_antisymm
-  · exact le_iInf fun i ↦ mul_le_mul_of_nonneg_left (iInf_le f i) ha.le
-  · rw [← div_le_iff_le_mul ha ha']
-    refine le_iInf fun i ↦ ?_
-    calc
-      (⨅ j, a * f j) / a ≤ (a * f i) / a := div_le_div_right_of_nonneg ha.le (iInf_le _ i)
-      _ = f i := by
-        simpa [EReal.mul_comm] using
-          (EReal.mul_div_mul_cancel (a := f i) (b := 1) (c := a)
-            (ne_bot_of_gt ha) ha' ha.ne')
+    a * ⨅ i, f i = ⨅ i, a * f i :=
+  GaloisConnection.u_iInf (l := (· / a)) (u := (a * ·))
+    (fun _ _ ↦ EReal.div_le_iff_le_mul ha ha')
 
 /-- A nonzero real factor `c` cancels against the same factor of a real denominator:
 `c * (x / (c * t)) = x / t`. -/

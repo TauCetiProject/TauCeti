@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Data.EReal.Operations
 
 /-!
@@ -14,7 +15,8 @@ import TauCeti.Data.EReal.Operations
 
 For a function `K : γ → EReal`, a measure `μ` and a real level `a`, the truncated integral uses
 `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a * μ.univ.toReal`: the lower integral of the part of `K`
-above `a`, plus `a` weighted by the total mass. For finite `μ`, this is the integral of `max K a`.
+above `a`, plus `a` weighted by the total mass. For finite `μ` and an integrable real
+representative of `K`, this is the integral of `max K a`.
 The infimum over all levels needs no integrability, vanishes for the zero measure, and scales
 linearly with the measure. For a probability measure, it is monotone in `a`, does not depend on `a`
 below an almost sure lower bound of `K`, and when `K` is almost everywhere an integrable real
@@ -26,8 +28,12 @@ function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
 
 ## Main statements
 
+* `MeasureTheory.truncatedIntegral_dirac`: the truncated integral against a point mass is the
+  value of the kernel at that point.
 * `MeasureTheory.truncatedIntegral_smul_measure`: scaling the measure scales the truncated
   integral, with the zero measure giving zero.
+* `MeasureTheory.truncatedIntegral_eq_integral`: for a finite measure and an integrable real
+  representative, the truncated integral agrees with the Bochner integral.
 * `MeasureTheory.monotone_coe_lintegral_toENNReal_sub_add`: the truncated integral is monotone in
   the level.
 * `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_of_ae_le`: below an almost sure lower bound,
@@ -62,9 +68,11 @@ namespace MeasureTheory
 
 variable {γ : Type*} [MeasurableSpace γ] {μ : Measure γ}
 
-/-- The integral of an extended-real kernel, defined through its lower truncations. The real offset
-is weighted by the total mass, so the zero measure has integral zero and scaling the measure scales
-the integral. -/
+/-- The mass-weighted integral of an extended-real kernel, defined through its lower truncations.
+For a finite measure and an integrable real representative, this agrees with the Bochner integral.
+For an infinite measure, the total-mass offset vanishes because `(μ Set.univ).toReal = 0`, so this
+construction need not agree with an ordinary integral. The mass weighting makes the zero measure
+have integral zero and makes scaling the measure scale the integral. -/
 def truncatedIntegral (K : γ → EReal) (μ : Measure γ) : EReal :=
   ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) +
     ((a * (μ Set.univ).toReal : ℝ) : EReal)
@@ -80,6 +88,31 @@ theorem truncatedIntegral_zero_measure (K : γ → EReal) :
     truncatedIntegral K (0 : Measure γ) = 0 := by
   simp [truncatedIntegral_def]
 
+/-- The truncated integral against a point mass is the kernel value at that point. -/
+@[simp]
+theorem truncatedIntegral_dirac [MeasurableSingletonClass γ] (K : γ → EReal) (z : γ) :
+    truncatedIntegral K (Measure.dirac z) = K z := by
+  simp only [truncatedIntegral_def, lintegral_dirac, measure_univ, ENNReal.toReal_one, mul_one]
+  induction h : K z using EReal.rec with
+  | bot =>
+      simp only [EReal.bot_sub, EReal.toENNReal_bot, EReal.coe_ennreal_zero, zero_add]
+      rw [iInf_eq_bot]
+      intro b hb
+      obtain ⟨r, -, hr⟩ := EReal.lt_iff_exists_real_btwn.mp hb
+      exact ⟨r, hr⟩
+  | coe r =>
+      apply le_antisymm
+      · calc
+          (⨅ a : ℝ, (((r : EReal) - a).toENNReal : EReal) + a) ≤
+              (((r : EReal) - r).toENNReal : EReal) + r := iInf_le _ r
+          _ = r := by simp
+      · refine le_iInf fun a ↦ ?_
+        rw [← EReal.coe_sub, EReal.real_coe_toENNReal, EReal.coe_ennreal_ofReal,
+          ← EReal.coe_add]
+        norm_cast
+        linarith [le_max_left (r - a) 0]
+  | top => simp
+
 /-- Scaling a measure by a nonnegative real scales its truncated integral. -/
 @[simp]
 theorem truncatedIntegral_smul_measure (K : γ → EReal) (μ : Measure γ) (c : ℝ≥0) :
@@ -92,7 +125,7 @@ theorem truncatedIntegral_smul_measure (K : γ → EReal) (μ : Measure γ) (c :
     rw [lintegral_smul_measure]
     exact ENNReal.smul_def _ _
   have hmass : ((c • μ) Set.univ).toReal = (c : ℝ) * (μ Set.univ).toReal := by
-    rw [Measure.coe_nnreal_smul_apply, ENNReal.toReal_mul, ENNReal.coe_toReal]
+    exact measureReal_nnreal_smul_apply (μ := μ) (s := Set.univ) c
   simp only [truncatedIntegral_def, hlint, hmass, EReal.coe_ennreal_mul,
     EReal.coe_nnreal_eq_coe_real]
   rw [EReal.mul_iInf (EReal.coe_pos.mpr hc) (EReal.coe_ne_top _)]
@@ -118,6 +151,8 @@ theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom [MeasurableSingleton
         simp [hz₀]
       _ ≤ _ := setLIntegral_le_lintegral _ _
   rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
+
+section Probability
 
 variable [IsProbabilityMeasure μ]
 
@@ -224,5 +259,41 @@ theorem iInf_coe_lintegral_toENNReal_sub_add_eq_integral {K : γ → EReal} {k :
   refine le_antisymm (ge_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp hlim)
     fun a ↦ iInf_le _ a) (le_iInf fun a ↦ EReal.coe_le_coe_iff.mpr ?_)
   exact integral_mono hk (hk.sup (integrable_const a)) fun z ↦ le_max_left _ _
+
+end Probability
+
+/-- For a finite measure, the truncated integral of an extended-real function with an integrable
+real representative almost everywhere is the Bochner integral of that representative. -/
+theorem truncatedIntegral_eq_integral [IsFiniteMeasure μ] {K : γ → EReal} {k : γ → ℝ}
+    (hk : Integrable k μ) (hK : ∀ᵐ z ∂μ, K z = k z) :
+    truncatedIntegral K μ = ((∫ z, k z ∂μ : ℝ) : EReal) := by
+  by_cases hμ : μ = 0
+  · subst μ
+    simp
+  have huniv : μ Set.univ ≠ 0 := by simpa using hμ
+  let _ : Nonempty γ :=
+    Set.nonempty_iff_univ_nonempty.mpr (nonempty_of_measure_ne_zero huniv)
+  let ν : FiniteMeasure γ := ⟨μ, inferInstance⟩
+  have hν : ν ≠ 0 := by
+    intro hν
+    apply hμ
+    simpa [ν] using congrArg FiniteMeasure.toMeasure hν
+  let _ : IsProbabilityMeasure (ν.normalize : Measure γ) := ν.normalize.property
+  have hnorm : (ν.normalize : Measure γ) = ν.mass⁻¹ • μ := by
+    simpa [ν] using ν.toMeasure_normalize_eq_of_ne_zero hν
+  have hμscale : μ = ν.mass • (ν.normalize : Measure γ) := by
+    simpa [ν] using congrArg FiniteMeasure.toMeasure ν.self_eq_mass_smul_normalize
+  have hkν : Integrable k (ν.normalize : Measure γ) := by
+    rw [hnorm]
+    exact hk.smul_measure_nnreal
+  have hKν : ∀ᵐ z ∂(ν.normalize : Measure γ), K z = k z := by
+    rw [hnorm]
+    exact Measure.ae_smul_measure hK _
+  have htrunc : truncatedIntegral K (ν.normalize : Measure γ) =
+      ((∫ z, k z ∂(ν.normalize : Measure γ) : ℝ) : EReal) := by
+    simpa [truncatedIntegral_def] using
+      iInf_coe_lintegral_toENNReal_sub_add_eq_integral hkν hKν
+  rw [hμscale, truncatedIntegral_smul_measure, integral_smul_nnreal_measure,
+    NNReal.smul_def, smul_eq_mul, EReal.coe_mul, htrunc]
 
 end MeasureTheory
