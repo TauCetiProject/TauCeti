@@ -53,8 +53,9 @@ theorem IsAdapted.isIso_pseudocostandardComparison (h : IsAdapted D) (i : I)
     ⟨costandardLift E i (pseudocostandardι E i) ?_, costandardLift_ι ..⟩
   intro j hj f
   by_cases hij : i ≤ j
-  · exact @costandardι_comp_eq_zero R _ I (LE.ofLT I) E i j
-      (by simpa only [LE.ofLT_le_iff, not_not] using lt_of_le_not_ge hij hj) f
+  · exact (Module.range_le_cotraceFamily_iff_comp_eq_zero
+      (fun k : {k // i < k} ↦ E k) (E i) _ (pseudocostandardι E i)).mp
+      (range_pseudocostandardι E i).le ⟨j, lt_of_le_not_ge hij hj⟩ f
   obtain ⟨t, ht⟩ := hess j hj hij
   refine h.comp_eq_zero_of_maximal hu ?_ _ hj ht f
   rintro k ⟨g, hg⟩
