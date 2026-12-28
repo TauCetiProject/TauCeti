@@ -38,6 +38,8 @@ polynomial ring shows that `Â[1/p]` is `(ξ - p a)`-adically separated for ever
   nonzerodivisor.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.mem_range_of_aeval_mul_mem_range`: if
   `F(ξ / p) z ∈ Â` for `z ∈ Â[1/p]`, then `z ∈ Â`.
+* `TauCeti.periodMaxEnvelopeOfIdeal.Completion.natCast_pow_mul_mem_range_of_pow_mul_mem_range`: if
+  `ξ ^ m z ∈ Â` for `z ∈ Â[1/p]`, then `p ^ m z ∈ Â`.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.eq_zero_of_forall_pow_dvd`: an element of `Â[1/p]`
   divisible by every power of `ξ - p a` is zero.
 
@@ -215,6 +217,21 @@ theorem mem_range_of_aeval_mul_mem_range {F : A[X]} (hF : F.Monic)
   refine ⟨d, ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : Completion p I))
     (p : Completion p I)).pow m).mul_left_cancel ?_⟩
   rw [mul_comm _ z, hb, map_mul, map_pow]
+
+/-- Let `ξ` generate `I`, with `p, ξ` weakly regular, and let `Â` be the completion of `A[I/p]`. If
+`ξ ^ m z ∈ Â` for some `z ∈ Â[1/p]`, then `p ^ m z ∈ Â`. -/
+theorem natCast_pow_mul_mem_range_of_pow_mul_mem_range {m : ℕ}
+    {z : Localization.Away (p : Completion p I)}
+    (h : algebraMap A (Localization.Away (p : Completion p I)) ξ ^ m * z ∈
+      (algebraMap (Completion p I) (Localization.Away (p : Completion p I))).range) :
+    (p : Localization.Away (p : Completion p I)) ^ m * z ∈
+      (algebraMap (Completion p I) (Localization.Away (p : Completion p I))).range := by
+  -- `ξ ^ m = p ^ m (ξ / p) ^ m`, and `(ξ / p) ^ m` is the monic `X ^ m` evaluated at `ξ / p`
+  refine mem_range_of_aeval_mul_mem_range hI hreg (monic_X_pow m) ?_
+  convert h using 1
+  rw [IsScalarTower.algebraMap_apply A (Completion p I), ← natCast_mul_divP p I ξ, map_mul,
+    map_natCast, aeval_X_pow, map_pow]
+  ring
 
 /-- Let `ξ` generate `I`, with `p, ξ` weakly regular. The localization at `p` of the completion of
 `A[I/p]` is `(ξ - p a)`-adically separated for every `a ∈ A`: an element divisible by every power of
