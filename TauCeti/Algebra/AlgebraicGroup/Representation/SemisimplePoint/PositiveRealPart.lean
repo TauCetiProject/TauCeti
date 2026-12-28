@@ -15,7 +15,6 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Ring.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
-import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Split
@@ -96,12 +95,8 @@ theorem IsPositiveRealPart.mul_of_commute {u r' : WithConv (H →ₐ[ℂ] ℂ)}
   intro M _ _ _ _ μ x hx
   let ρ := Comodule.basePointsRepresentation (R := ℂ) (H := H) M
   let E := (ρ (s * u)).eigenspace μ
-  have hstable : Set.MapsTo (ρ s) E E := by
-    intro y hy
-    have hc := ((Commute.refl s).mul_right h).map ρ
-    have hy' : ρ (s * u) y = μ • y := End.mem_eigenspace_iff.mp hy
-    apply End.mem_eigenspace_iff.mpr
-    rw [← mul_apply_eq_comp, hc.eq.symm, mul_apply_eq_comp, hy', map_smul]
+  have hstable : Set.MapsTo (ρ s) E E :=
+    End.mapsTo_genEigenspace_of_comm (((Commute.refl s).mul_right h).map ρ).symm μ 1
   -- Split the product eigenspace into its intersections with eigenspaces of the first factor.
   have hsplit : E = ⨆ α : ℂ, E ⊓ (ρ s).eigenspace α := by
     have htop : ⨆ α : ℂ, (ρ s).eigenspace α = ⊤ :=
@@ -198,9 +193,11 @@ end Semiring
 
 /-- Two positive real parts of a semisimple point agree, since the eigenspaces span each
 finite-dimensional representation. -/
-theorem IsPositiveRealPart.unique {H : Type} [Ring H] [_root_.HopfAlgebra ℂ H]
+theorem IsPositiveRealPart.unique {H : Type} [Semiring H] [_root_.HopfAlgebra ℂ H]
     {s r r' : WithConv (H →ₐ[ℂ] ℂ)} (hr : IsPositiveRealPart s r) (hr' : IsPositiveRealPart s r')
     (hs : IsSemisimplePoint s) : r = r' := by
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup ℂ
+  let : Module.Free ℂ H := inferInstance
   apply Tannaka.fgPoint_ext_of_forall_ofLinearEquiv_pointsAction ℂ H ℂ
   intro M
   have h :
@@ -216,11 +213,19 @@ theorem IsPositiveRealPart.unique {H : Type} [Ring H] [_root_.HopfAlgebra ℂ H]
 
 /-- Simultaneously conjugating the original point and its positive real part preserves the
 eigenspace condition. -/
-theorem IsPositiveRealPart.conj {H : Type*} [CommSemiring H] [_root_.HopfAlgebra ℂ H]
+theorem IsPositiveRealPart.conj {H : Type*} [Semiring H] [_root_.HopfAlgebra ℂ H]
     {s r : WithConv (H →ₐ[ℂ] ℂ)} (hr : IsPositiveRealPart s r) (g : WithConv (H →ₐ[ℂ] ℂ)) :
     IsPositiveRealPart (g * s * g⁻¹) (g * r * g⁻¹) := by
-  simpa only [mapDomain_pointConjugationBialgEquiv_self] using
-    hr.mapDomain (pointConjugationBialgEquiv g).toBialgHom
+  intro M _ _ _ _ μ x hx
+  let ρ := Comodule.basePointsRepresentation (R := ℂ) (H := H) M
+  have hintertwine : (ρ s).comp (ρ g⁻¹) = (ρ g⁻¹).comp (ρ (g * s * g⁻¹)) := by
+    simp only [← End.mul_eq_comp, ← map_mul, ← mul_assoc, inv_mul_cancel, one_mul]
+  have hy : ρ g⁻¹ x ∈ (ρ s).eigenspace μ :=
+    End.map_genEigenspace_le (ρ g⁻¹) hintertwine μ 1 (Submodule.mem_map_of_mem hx)
+  have hcancel : ρ g (ρ g⁻¹ x) = x := by
+    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+  simpa only [map_mul, mul_apply_eq_comp, map_smul, hcancel] using
+    congrArg (ρ g) (hr M μ (ρ g⁻¹ x) hy)
 
 variable {H : Type} [CommRing H] [_root_.HopfAlgebra ℂ H]
   {s r : WithConv (H →ₐ[ℂ] ℂ)}
@@ -357,13 +362,7 @@ end Diagonalizable
 @[simp]
 theorem positiveRealPart_one :
     (isSemisimplePoint_one (k := ℂ) (H := H) (K := ℂ)).positiveRealPart = 1 := by
-  apply IsPositiveRealPart.unique (IsSemisimplePoint.isPositiveRealPart_positiveRealPart _)
-    _ isSemisimplePoint_one
-  intro M _ _ _ _ μ x hx
-  by_cases hx₀ : x = 0
-  · simp [hx₀]
-  have hμ : μ = 1 := smul_left_injective ℂ hx₀
-    (by simpa using (End.mem_eigenspace_iff.mp hx).symm)
-  simp [hμ]
+  let h₁ := isSemisimplePoint_one (k := ℂ) (H := H) (K := ℂ)
+  simpa only [one_mul, left_eq_mul] using h₁.positiveRealPart_mul_of_commute h₁ (Commute.refl _)
 
 end TauCeti.HopfAlgebra
