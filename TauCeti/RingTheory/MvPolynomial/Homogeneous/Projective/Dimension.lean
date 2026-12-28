@@ -99,6 +99,29 @@ namespace Ideal.IsHomogeneous
 variable {σ k K : Type*} [Field k] [Field K] [Algebra k K] [Finite σ]
   {I : Ideal (MvPolynomial σ k)} {P : Polynomial ℚ}
 
+/-- The affine cone has dimension `deg P + 1` if it has a nonzero point over the
+algebraically closed extension `K`, even when it has no nonzero point over `k`. -/
+theorem
+    ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one_of_nonzero_point
+    [IsAlgClosed K] (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
+    (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ))
+    (hV : ∃ v ∈ zeroLocus K I, v ≠ 0) :
+    ringKrullDim (MvPolynomial σ k ⧸ vanishingIdeal k (zeroLocus K I)) =
+      (P.natDegree + 1 : ℕ) := by
+  obtain ⟨v, hv, hv0⟩ := hV
+  -- If the Hilbert polynomial vanishes, a power of each coordinate vanishes at v.
+  have hP0 : P ≠ 0 := fun h ↦ by
+    obtain ⟨r, hr⟩ := (hilbertPolynomial_eq_zero_iff hP).mp h
+    apply hv0
+    funext i
+    have hX : (X i : MvPolynomial σ k) ^ r ∈ I :=
+      hr (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range_self i)) r)
+    have hi := mem_zeroLocus_iff.mp hv _ hX
+    rw [map_pow, aeval_X] at hi
+    exact eq_zero_of_pow_eq_zero hi
+  rw [vanishingIdeal_zeroLocus_eq_radical, TauCeti.ringKrullDim_quotient_radical,
+    hI.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_one hP hP0]
+
 /-- **The dimension theorem for projective zero sets.** Let `I` be a homogeneous ideal of
 `k[X_i : i ∈ σ]` in finitely many variables with a projective zero over `k`, and let `P` agree
 with the Hilbert function of `I` in all large degrees. For every algebraically closed extension
@@ -110,11 +133,21 @@ theorem ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_
     (hV : (TauCeti.projectiveZeroLocus I).Nonempty) :
     ringKrullDim (MvPolynomial σ k ⧸ vanishingIdeal k (zeroLocus K I)) =
       (P.natDegree + 1 : ℕ) := by
-  -- A projective zero excludes `P = 0`.
-  have hP0 : P ≠ 0 := fun h ↦ by
-    obtain ⟨r, hr⟩ := (hilbertPolynomial_eq_zero_iff hP).mp h
-    exact hV.ne_empty (TauCeti.projectiveZeroLocus_eq_empty_of_pow_idealOfVars_le hr)
-  rw [vanishingIdeal_zeroLocus_eq_radical, TauCeti.ringKrullDim_quotient_radical,
-    hI.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_one hP hP0]
+  obtain ⟨p, hp⟩ := hV
+  apply
+    hI.ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one_of_nonzero_point
+      hP
+  refine ⟨algebraMap k K ∘ p.rep, ?_, ?_⟩
+  · intro f hf
+    have h := TauCeti.mem_projectiveZeroLocus_iff.mp hp f hf p.rep
+      (by rw [Projectivization.submodule_eq]; exact Submodule.mem_span_singleton_self _)
+    change eval₂ (algebraMap k K) (algebraMap k K ∘ p.rep) f = 0
+    rw [← eval₂_comp, h, map_zero]
+  · intro h
+    apply p.rep_ne_zero
+    funext i
+    apply (algebraMap k K).injective
+    rw [Pi.zero_apply, map_zero]
+    exact congrFun h i
 
 end Ideal.IsHomogeneous
