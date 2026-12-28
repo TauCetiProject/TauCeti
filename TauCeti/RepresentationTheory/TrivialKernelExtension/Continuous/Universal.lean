@@ -35,6 +35,9 @@ topology of its middle term. The two topologies agree because the completed homo
 generated (`TauCeti.CompletedRelativeBarH1.topology_eq_adicModuleTopology`). Finite generation is
 also necessary for the extension to be continuous.
 
+More generally, a continuous extension is initial as soon as its classifying map is bijective, and
+over a compact group only then.
+
 ## Main definitions
 
 * `TauCeti.ContinuousSectionedExtension.classifyingMap E`: the continuous linear map
@@ -46,8 +49,14 @@ also necessary for the extension to be continuous.
 ## Main results
 
 * `TauCeti.SectionedExtension.isContinuous_completedUniversal_iff`: when it is continuous.
-* `TauCeti.ContinuousSectionedExtension.universalIsInitial`: it is initial among the continuous
-  extensions with a section over `H`.
+* `TauCeti.ContinuousSectionedExtension.isInitialOfBijective`,
+  `TauCeti.ContinuousSectionedExtension.nonempty_isInitial_iff`: a continuous extension with
+  bijective classifying map is initial, and conversely if `Γ` is compact.
+* `TauCeti.ContinuousSectionedExtension.existsUnique_comp_cocycleLift_eq`: a linear map from
+  `H₁(Γ, H; M)` to a finitely generated module which is jointly continuous on the classes `[g] ⊗ m`
+  factors uniquely through the classifying map of an initial extension.
+* `TauCeti.ContinuousSectionedExtension.universalIsInitial`: the universal extension is initial
+  among the continuous extensions with a section over `H`.
 * `TauCeti.ContinuousSectionedExtension.universalForgetIsInitial`: it is initial among all
   continuous extensions if `H₀(H; M) = 0` and `H₁(H; M) = 0`.
 * `TauCeti.SectionedExtension.isSplitOver_top_completedUniversal_iff`: if `H₀(H; M) = 0`, it splits
@@ -72,6 +81,8 @@ open TrivialKernelExtension
 /-! ### The classifying map of a continuous extension -/
 
 namespace ContinuousSectionedExtension
+
+open SectionedExtension
 
 variable {R : Type u} {Γ : Type v} [CommRing R] [Group Γ] [TopologicalSpace Γ] {I : Ideal R}
   {H : Subgroup Γ} {M : Rep.{w} R Γ} [IsNoetherianRing R] [IsAdicComplete I R]
@@ -137,6 +148,58 @@ lemma kerMap_comp_classifyingMap {E E' : ContinuousSectionedExtension I H M} (f 
   eq_classifyingMap E'
     (((kerMap f.hom.toHom).continuous_adicModuleTopology I).comp E.continuous_classifyingMap)
     fun g m ↦ by simp
+
+/-- **A continuous extension with bijective classifying map is initial** among the continuous
+extensions of `M` with trivial action on the kernel and a section over `H`. See
+`nonempty_isInitial_iff` for the converse. -/
+def isInitialOfBijective {E : ContinuousSectionedExtension I H M}
+    (h : Function.Bijective E.classifyingMap) : IsInitial E :=
+  .ofUniqueHom (fun E' ↦ ObjectProperty.homMk <| homOfKerMap
+      (E'.classifyingMap ∘ₗ (LinearEquiv.ofBijective _ h).symm.toLinearMap) fun g m ↦ by
+        rw [← cocycleLift_mk, ← cocycleLift_mk, ← classifyingMap_of, ← classifyingMap_of,
+          LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.ofBijective_symm_apply_apply])
+    fun E' f ↦ ObjectProperty.hom_ext _ <| hom_ext_kerMap <| by
+      rw [ObjectProperty.homMk_hom, kerMap_homOfKerMap, ← kerMap_comp_classifyingMap f,
+        LinearEquiv.eq_comp_toLinearMap_symm]
+      exact congrArg _ (LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply _ x)
+
+/-- If the classifying map `H₁(Γ, H; M)^ → T` of a continuous extension is injective, then the
+completed relative homology is finitely generated. -/
+lemma finite_completedRelativeBarH1 {E : ContinuousSectionedExtension I H M}
+    (h : Function.Injective E.classifyingMap) :
+    Module.Finite R (CompletedRelativeBarH1 I H M) :=
+  have := SectionedExtension.isContinuous.finite_ker E.property
+  .of_injective E.classifyingMap h
+
+omit [IsNoetherianRing R] [IsAdicComplete I R] in
+/-- **An initial continuous extension classifies continuous cocycles**: if `E` is initial and `φ` is
+a linear map from `H₁(Γ, H; M)` to a finitely generated module `T'` for which `φ ([g] ⊗ m)` is
+jointly continuous in `g` and `m`, then `φ` factors uniquely through the classifying map
+`H₁(Γ, H; M) → T`, where `T` is the kernel of `E`. -/
+theorem existsUnique_comp_cocycleLift_eq {E : ContinuousSectionedExtension I H M}
+    (hE : IsInitial E) {T' : Type w} [AddCommGroup T'] [Module R T'] [Module.Finite R T']
+    (φ : RelativeBarH1 H M →ₗ[R] T')
+    (hφ : letI := I.adicModuleTopology M.V; letI := I.adicModuleTopology T'
+      Continuous fun p : Γ × M.V ↦ φ (RelativeBarH1.mk H M p.1 p.2)) :
+    ∃! ψ : ker E.obj.toTrivialKernelExtension →ₗ[R] T', ψ ∘ₗ E.obj.cocycleLift = φ := by
+  have hα := RelativeBarH1.comp_mk_mul_apply φ
+  have hH (h : Γ) (hh : h ∈ H) := RelativeBarH1.comp_mk_eq_zero_of_mem φ hh
+  let E' : ContinuousSectionedExtension I H M := ⟨ofCocycle _ hα hH,
+    (isContinuous_ofCocycle_iff _ _).2
+      ⟨(isContinuous_iff_continuous_cocycle.1 E.property).1, ‹_›, hφ⟩⟩
+  let e : ker E'.obj.toTrivialKernelExtension ≃ₗ[R] T' := ofCocycleKerEquiv hα hH
+  have he (g : Γ) (m : M.V) : e (E'.obj.cocycle g m) = φ (RelativeBarH1.mk H M g m) :=
+    ofCocycleKerEquiv_cocycle hα hH g m
+  refine ⟨e.toLinearMap ∘ₗ kerMap (hE.to E').hom.toHom, ?_, fun ψ hψ ↦ ?_⟩
+  · refine RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦ ?_
+    simp [he]
+  · have hψ' (g : Γ) (m : M.V) : ψ (E.obj.cocycle g m) = φ (RelativeBarH1.mk H M g m) := by
+      rw [← hψ, LinearMap.comp_apply, cocycleLift_mk]
+    let F : E ⟶ E' := ObjectProperty.homMk <| homOfKerMap (e.symm.toLinearMap ∘ₗ ψ) fun g m ↦
+      e.symm_apply_eq.2 ((hψ' g m).trans (he g m).symm)
+    rw [hE.hom_ext (hE.to E') F, ObjectProperty.homMk_hom, kerMap_homOfKerMap,
+      ← LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.id_comp]
 
 end ContinuousSectionedExtension
 
@@ -271,16 +334,75 @@ trivial action on the kernel and a section over `H`: the unique morphism to `E` 
 `M` and the classifying map `H₁(Γ, H; M)^ → T` on kernels. -/
 def universalIsInitial [IsAdicComplete I R] (hM : finiteAdicRepresentations I M) :
     IsInitial (universal (H := H) hM) :=
-  .ofUniqueHom (fun E ↦ ObjectProperty.homMk <| homOfKerMap (E := completedUniversal I H M)
-      (E.classifyingMap ∘ₗ (completedUniversalKerEquiv I H M).toLinearMap)
-      fun g m ↦ by simp)
-    -- The source of `f.hom` is `completedUniversal I H M` by `universal_obj`.
-    fun E f ↦ ObjectProperty.hom_ext _ <| hom_ext_kerMap (E := completedUniversal I H M) <|
-      (kerMap_eq_classifyingMap_comp f.hom).trans (kerMap_homOfKerMap _ _).symm
+  isInitialOfBijective <| by
+    -- The target `(universal hM).obj` of the identity is `completedUniversal I H M` by
+    -- `universal_obj`.
+    have h : LinearMap.id = (universal hM).classifyingMap ∘ₗ
+        (completedUniversalKerEquiv I H M).toLinearMap :=
+      (kerMap_id _).symm.trans <| (congrArg kerMap (id_toHom _)).symm.trans <|
+        kerMap_eq_classifyingMap_comp (E := universal hM) (𝟙 (completedUniversal I H M))
+    refine (Function.Bijective.of_comp_iff _ (completedUniversalKerEquiv I H M).bijective).1 ?_
+    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, ← h]
+    exact Function.bijective_id
 
 end ContinuousSectionedExtension
 
 end Universal
+
+/-! ### Initial continuous extensions -/
+
+namespace ContinuousSectionedExtension
+
+open SectionedExtension
+
+variable {R : Type u} {Γ : Type w} [CommRing R] [Group Γ] [TopologicalSpace Γ] {I : Ideal R}
+  {H : Subgroup Γ} {M : Rep.{w} R Γ} [IsNoetherianRing R] [IsAdicComplete I R]
+
+/-- **Initial continuous extensions**: over a compact group, a continuous extension is initial among
+the continuous extensions of `M` with trivial action on the kernel and a section over `H` if and
+only if its classifying map `H₁(Γ, H; M)^ → T` is bijective. -/
+theorem nonempty_isInitial_iff [CompactSpace Γ] [SeparatelyContinuousMul Γ]
+    {E : ContinuousSectionedExtension I H M} :
+    Nonempty (IsInitial E) ↔ Function.Bijective E.classifyingMap := by
+  refine ⟨fun ⟨hE⟩ ↦ ⟨?_, ?_⟩, fun h ↦ ⟨isInitialOfBijective h⟩⟩
+  · -- Every projection to a level factors through the kernel of `E`.
+    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ CompletedRelativeBarH1.ext fun U n ↦ ?_
+    let L := RelativeBarH1.Level (I ^ n) U.toSubgroup H M
+    have := (isContinuous_iff_continuous_cocycle.1 E.property).1.finite
+    let := I.adicModuleTopology M.V
+    let := I.adicModuleTopology (ker E.obj.toTrivialKernelExtension)
+    let := I.adicModuleTopology L
+    have := IsAdicComplete.of_finite I L
+    have := I.t2Space_adicModuleTopology (M := L)
+    have hproj := CompletedRelativeBarH1.isLocallyConstant_proj (I := I) (H := H) (M := M) U n
+    obtain ⟨ψ, hψ, -⟩ := existsUnique_comp_cocycleLift_eq hE
+      (RelativeBarH1.toLevel (I ^ n) U.toSubgroup H M) <|
+        (hproj.continuous.comp
+          (CompletedRelativeBarH1.continuous_of_mk (H := H) (M := M) le_rfl)).congr fun p ↦
+            CompletedRelativeBarH1.proj_of U n _
+    have h : (⟨ψ ∘ₗ E.classifyingMap, (ψ.continuous_adicModuleTopology I).comp
+        E.continuous_classifyingMap⟩ : CompletedRelativeBarH1 I H M →L[R] L) =
+          ⟨CompletedRelativeBarH1.proj I H M U n, hproj.continuous⟩ :=
+      CompletedRelativeBarH1.continuousLinearMap_ext fun g m ↦
+        (congrArg ψ (classifyingMap_of E _)).trans <|
+          (LinearMap.congr_fun hψ _).trans (CompletedRelativeBarH1.proj_of U n _).symm
+    have hx' := DFunLike.congr_fun h x
+    simpa [hx] using hx'.symm
+  · -- The projection of the kernel of `E` onto the cokernel of the classifying map is zero.
+    have := isContinuous.finite_ker E.property
+    let Q := ker E.obj.toTrivialKernelExtension ⧸ E.classifyingMap.range
+    have h := (existsUnique_comp_cocycleLift_eq hE (T' := Q) 0 (by
+      let := I.adicModuleTopology M.V
+      let := I.adicModuleTopology Q
+      exact continuous_const)).unique
+        (y₁ := E.classifyingMap.range.mkQ) (y₂ := 0) (LinearMap.ext fun y ↦ by
+          rw [LinearMap.comp_apply, ← classifyingMap_of]
+          exact (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range_self _ _)) rfl
+    rw [← LinearMap.range_eq_top, ← Submodule.ker_mkQ E.classifyingMap.range, h, LinearMap.ker_zero]
+
+end ContinuousSectionedExtension
+
+/-! ### Extensions without a chosen section -/
 
 namespace ContinuousSectionedExtension
 

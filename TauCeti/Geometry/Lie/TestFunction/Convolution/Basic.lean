@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
+import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Norm
 import TauCeti.MeasureTheory.Group.Convolution.Support
 import Mathlib.MeasureTheory.Integral.Prod
@@ -190,23 +191,9 @@ theorem convolution_assoc (a b c : LieTestFunction I G) :
     convolution μ (convolution μ a b) c = convolution μ a (convolution μ b c) := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   ext g
-  simp only [convolution_apply]
-  calc ∫ t, (∫ x, a x * b (x⁻¹ * t) ∂μ) * c (t⁻¹ * g) ∂μ
-      = ∫ t, ∫ x, a x * b (x⁻¹ * t) * c (t⁻¹ * g) ∂μ ∂μ := by
-        congr 1 with t
-        exact (integral_mul_const_of_integrable (integrable_mul_inv_mul μ a b t)).symm
-    _ = ∫ x, ∫ t, a x * b (x⁻¹ * t) * c (t⁻¹ * g) ∂μ ∂μ := by
-        refine integral_integral_swap_of_hasCompactSupport ?_
-          (hasCompactSupport_uncurry_of_inv_mul_mem a.hasCompactSupport b.hasCompactSupport
-            fun t x h ↦ mem_tsupport_of_mul_ne_zero a b (left_ne_zero_of_mul h))
-        rw [uncurry_def]
-        fun_prop
-    _ = ∫ x, a x * ∫ t, b t * c (t⁻¹ * (x⁻¹ * g)) ∂μ ∂μ := by
-        congr 1 with x
-        -- Substitute `t ↦ x * t` in the inner integral, then pull out `a x`.
-        rw [← integral_const_mul,
-          ← integral_mul_left_eq_self (fun t ↦ a x * b (x⁻¹ * t) * c (t⁻¹ * g)) x]
-        simp [mul_assoc]
+  simpa only [convolution_apply, mconvolution_def] using
+    mconvolution_assoc_apply_of_hasCompactSupport (μ := μ) (ν := μ) a.continuous
+      a.hasCompactSupport b.continuous b.hasCompactSupport c.continuous g
 
 /-- The integral of a convolution with respect to a left-invariant measure is the product of the
 integrals. -/

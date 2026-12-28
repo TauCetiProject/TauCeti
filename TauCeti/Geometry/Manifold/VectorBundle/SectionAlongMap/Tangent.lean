@@ -24,6 +24,8 @@ wherever the map lies in both base sets.
 
 ## Main results
 
+* `TauCeti.Manifold.sectionCoord_const_self`: a tangent field along the constant map with value `x`,
+  read in the trivialization at `x`, is the field itself.
 * `TauCeti.Manifold.sectionCoord_coordChange`: two chart readings of a tangent field along a map
   differ by the tangent coordinate change.
 * `TauCeti.Manifold.sectionCoord_eventuallyEq_coordChange`: the same relation near a parameter
@@ -66,6 +68,14 @@ variable
 section CoordChange
 
 variable [IsManifold I 1 M] {X : Type*} (γ : X → M) (V : Π t, TangentSpace I (γ t))
+
+/-- A tangent field along the constant map with value `x` is a map into `T_x M`, and its coordinate
+reading in the trivialization at `x` is this map. -/
+@[simp]
+theorem sectionCoord_const_self (x : M) (V : X → TangentSpace I x) :
+    sectionCoord 𝕜 (F := E) (V := (TangentSpace I : M → Type _)) (fun _ ↦ x) V x = V :=
+  funext fun t ↦ (sectionCoord_apply _ _ _ _).trans
+    (continuousLinearMapAt_trivializationAt_self x (V t))
 
 /-- The coordinate readings of a tangent field along a map in the trivializations at two points
 whose base sets contain `γ r` differ by the tangent coordinate change between them. -/

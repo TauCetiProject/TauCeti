@@ -788,7 +788,7 @@ theorem forall_isMicrolocallySmoothAt_chartComponent_iff {T : BundleTest I ℂ V
   constructor
   · intro h
     have h' (v : ℂ) : (t.chartComponent c hc hct T v).IsMicrolocallySmoothAt y (-η) := by
-      rw [← isMicrolocallySmoothAt_conj_iff, mapCLM_conj_chartComponent]
+      rw [← isMicrolocallySmoothAt_conj_iff, mapCLM_conj_chartComponent _ _ _ _ (by simp)]
       exact h v
     rw [complexChartComponent_def]
     exact ⟨(h 1).add ((h Complex.I).smul _), (h' 1).add ((h' Complex.I).smul _)⟩

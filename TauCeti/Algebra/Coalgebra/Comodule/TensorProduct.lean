@@ -40,6 +40,8 @@ resolution non-confluent.
   compatibility of coefficient combination with the tensor associator and unitors.
 * `TauCeti.Comodule.tensorCombine_comm`: compatibility of coefficient combination with
   swapping the two carrier factors when the coefficient algebra is commutative.
+* `TauCeti.Comodule.tensorCoact_tmul_of_coact_eq_tmul_one`: the diagonal coaction of `m ⊗ n` for
+  a vector `m` fixed by the coaction.
 * `TauCeti.Comodule.tensorCoact_natural`: the diagonal coaction commutes with tensoring
   comodule morphisms.
 * `TauCeti.Comodule.lTensor_comp_tensorCombine`: an algebra homomorphism on the coefficients
@@ -278,6 +280,32 @@ theorem tensorCoact_tmul [Semiring C] [Bialgebra R C]
         (coact (R := R) (C := C) (M := M) m ⊗ₜ[R]
           coact (R := R) (C := C) (M := N) n) := by
   simp [tensorCoact_def (R := R) (C := C) (M := M) (N := N)]
+
+/-- The tensor swap intertwines the diagonal coactions over a commutative bialgebra. -/
+theorem tensorCoact_comm [CommSemiring C] [Bialgebra R C]
+    [AddCommMonoid M] [Module R M] [Comodule R C M]
+    [AddCommMonoid N] [Module R N] [Comodule R C N] :
+    TensorProduct.map (TensorProduct.comm R M N).toLinearMap LinearMap.id ∘ₗ
+      tensorCoact (R := R) (C := C) (M := M) (N := N) =
+        tensorCoact (R := R) (C := C) (M := N) (N := M) ∘ₗ
+          (TensorProduct.comm R M N).toLinearMap := by
+  apply TensorProduct.ext'
+  intro m n
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    TensorProduct.comm_tmul, tensorCoact_tmul, tensorCoact_tmul]
+  exact tensorCombine_comm _ _
+
+/-- The coaction of `m ⊗ n` is `(m ⊗ n₀) ⊗ n₁` if `m` is fixed by the coaction. -/
+theorem tensorCoact_tmul_of_coact_eq_tmul_one [Semiring C] [Bialgebra R C]
+    [AddCommMonoid M] [Module R M] [Comodule R C M]
+    [AddCommMonoid N] [Module R N] [Comodule R C N] {m : M}
+    (hm : coact (R := R) (C := C) m = m ⊗ₜ 1) (n : N) :
+    tensorCoact (R := R) (C := C) (m ⊗ₜ[R] n) =
+      (TensorProduct.mk R M N m).rTensor C (coact (R := R) (C := C) n) := by
+  rw [tensorCoact_tmul, hm]
+  induction coact (R := R) (C := C) n with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul n c => simp
 
 variable {M' : Type y} {N' : Type z}
 

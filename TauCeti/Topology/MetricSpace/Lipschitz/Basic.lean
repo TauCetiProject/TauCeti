@@ -36,6 +36,9 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 * `LipschitzOnWith.dist_le_mul_of_le`: a bound on the distance between two points of the set
   gives a bound on the distance between their images.
 
+* `LipschitzOnWith.exists_mem_nhds_of_min_lt`: a bound for the local Lipschitz constants at a point
+  may be capped by a Lipschitz constant on a neighbourhood of it.
+
 * `Set.Nonempty.lipschitzOnWith_insert_endpoints`: increment bounds from a set meeting a real
   interval give a Lipschitz bound after adjoining both endpoints.
 
@@ -68,7 +71,7 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 
 public section
 
-open scoped NNReal
+open scoped NNReal Topology
 
 /-- A `K`-Lipschitz map on `s` sends two points of `s` at distance at most `r` to points at
 distance at most `K * r`. -/
@@ -77,6 +80,18 @@ theorem LipschitzOnWith.dist_le_mul_of_le {E F : Type*} [PseudoMetricSpace E] [P
     (hf : LipschitzOnWith K f s) (hx : x ∈ s) (hy : y ∈ s) (hr : dist x y ≤ r) :
     dist (f x) (f y) ≤ (K : ℝ) * r :=
   (hf.dist_le_mul x hx y hy).trans (mul_le_mul_of_nonneg_left hr K.coe_nonneg)
+
+/-- A Lipschitz constant `L` on a neighbourhood of `x` caps any bound `r` for the local Lipschitz
+constants at `x`: if every `M > r` is a Lipschitz constant of `f` near `x`, then so is every
+`M > min r L`. -/
+theorem LipschitzOnWith.exists_mem_nhds_of_min_lt {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f : X → Y} {U : Set X} {x : X} {r L M : ℝ≥0}
+    (hU : LipschitzOnWith L f U) (hx : U ∈ 𝓝 x)
+    (hf : ∀ M : ℝ≥0, r < M → ∃ V ∈ 𝓝 x, LipschitzOnWith M f V) (hM : min r L < M) :
+    ∃ V ∈ 𝓝 x, LipschitzOnWith M f V := by
+  rcases min_lt_iff.1 hM with h | h
+  · exact hf M h
+  · exact ⟨U, hx, hU.weaken h.le⟩
 
 namespace TauCeti
 

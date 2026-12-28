@@ -7,9 +7,13 @@ module
 
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 public import TauCeti.RingTheory.Valuation.ValuationIndependent
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Mathlib.RingTheory.Trace.Basic
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.RingTheory.Valuation.Approximation
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -36,11 +40,19 @@ algebraic, `b` spans the compositum `F(L)` over `F`, and so is a valuation basis
 These statements are the input of the base change of defectless extensions along immediate
 extensions.
 
+A finite Galois extension `L / K` of discretely valued fields with trivial decomposition group is
+immediate: given `c ∈ L`, weak approximation provides an `x ∈ L` close to `c` for the valuation of
+`L` and small for its other conjugates, and then the trace of `x` is close to `c`. The completion of
+a discretely valued field is an immediate extension too; see
+`TauCeti.RingTheory.DedekindDomain.AdicValuation.Immediate`.
+
 ## Main results
 
 * `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_iff`: an
   extension of valued fields is immediate exactly when every nonzero element is approximated by
   an element of the base, with `Valuation.HasExtension.exists_map_sub_lt` the forward direction.
+* `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompositionGroup_eq_bot`:
+  a finite Galois extension with trivial decomposition group is immediate.
 * `Valuation.ValuationIndependent.extendScalars_of_ramificationIdx_eq_one`: valuation independence
   over `K` implies valuation independence over an immediate extension `F` of `K`.
 * `Valuation.ValuationIndependent.linearDisjoint`: an intermediate field `F` of `Ω / K` with the
@@ -198,5 +210,57 @@ theorem ValuationIndependent.exists_basis_adjoin [Algebra.IsAlgebraic K L]
   exact ⟨b', hb', by simpa only [hb'] using hF⟩
 
 end IntermediateField
+
+section DecompositionGroup
+
+open scoped Pointwise WithZero
+
+namespace HasExtension
+
+/-- **A finite Galois extension with trivial decomposition group is immediate.** Let `L / K` be
+finite Galois and let `w` be a `ℤᵐ⁰`-valued valuation of `L` whose valuation ring is fixed by no
+automorphism of `L / K` other than the identity. Then `e = f = 1`. -/
+theorem ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompositionGroup_eq_bot
+    {K L Γ₀ : Type*} [Field K] [Field L] [Algebra K L] [LinearOrderedCommGroupWithZero Γ₀]
+    (v : Valuation K Γ₀) (w : Valuation L ℤᵐ⁰) [v.HasExtension w] [FiniteDimensional K L]
+    [IsGalois K L] (h : w.valuationSubring.decompositionGroup Gal(L/K) = ⊥) :
+    w.ramificationIdx K = 1 ∧ Function.Surjective
+      (algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring)) := by
+  classical
+  refine (ramificationIdx_eq_one_and_surjective_algebraMap_residueField_iff v).2
+    fun c hc ↦ ?_
+  by_cases hw : w.IsNontrivial
+  swap
+  · -- If `w` is trivial, then so is the Galois group, and `c ∈ K`.
+    have h1 (x : L) (hx : x ≠ 0) : w x = 1 := by
+      by_contra hx1
+      exact hw ⟨x, w.ne_zero_iff.2 hx, hx1⟩
+    obtain ⟨a, ha⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := K) c).2 fun σ ↦ by
+      rw [eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h (σ := σ) (τ := 1)
+        (.of_eq (Valuation.ext fun y ↦ ?_)), AlgEquiv.one_apply]
+      by_cases hy : y = 0 <;> simp [hy, h1]
+    exact ⟨a, by simpa [ha] using w.pos_iff.2 hc⟩
+  let u (σ : Gal(L/K)) : Valuation L ℤᵐ⁰ := w.comap (MulSemiringAction.toRingHom Gal(L/K) L σ)
+  have hu : Pairwise fun σ τ ↦ ¬ (u σ).IsEquiv (u τ) := fun σ τ hστ he ↦
+    hστ (eq_of_decompositionGroup_eq_bot_of_isEquiv_comap h he)
+  have hnt (σ : Gal(L/K)) : (u σ).IsNontrivial := by
+    obtain ⟨x, hx0, hx1⟩ := IsNontrivial.exists_val_nontrivial (v := w)
+    exact ⟨σ.symm x, by simpa [u] using hx0, by simpa [u] using hx1⟩
+  -- Let `x` be close to `a_1 = c` for `w` and to `a_σ = 0` for `w ∘ σ` if `σ ≠ 1`.
+  obtain ⟨x, hx⟩ := exists_forall_sub_lt u hnt hu (Pi.single 1 c) (fun _ ↦ w c)
+    fun _ ↦ w.ne_zero_iff.2 hc
+  refine ⟨Algebra.trace K L x, ?_⟩
+  -- As `σ a_σ = 0` for `σ ≠ 1`, the difference `c - Tr x` is the sum of the `σ (a_σ - x)`.
+  have hsum : c - algebraMap K L (Algebra.trace K L x) =
+      ∑ σ : Gal(L/K), σ (Pi.single (M := fun _ ↦ L) 1 c σ - x) := by
+    simp [trace_eq_sum_automorphisms, Finset.sum_sub_distrib, Pi.single_apply, apply_ite]
+  rw [hsum]
+  refine map_sum_lt _ (w.ne_zero_iff.2 hc) fun σ _ ↦ ?_
+  rw [_root_.map_sub, Valuation.map_sub_swap, ← _root_.map_sub]
+  exact hx σ -- `u σ` is `w ∘ σ` by definition
+
+end HasExtension
+
+end DecompositionGroup
 
 end Valuation

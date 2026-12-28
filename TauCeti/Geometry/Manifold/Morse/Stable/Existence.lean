@@ -287,7 +287,9 @@ private theorem isMorseSmaleAcross_of_level
   intro a b y hb ha hy
   -- Move `y` along its trajectory to the level `c`.
   obtain ⟨t, ht, -⟩ := hY.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy hb ha
-  rw [← hY.span_mtangentConeAt_flow_sup_eq_top_iff t]
+  rw [← Flow.span_mtangentConeAt_apply_sup_eq_top_iff
+    (fun t ↦ (hY.contMDiff_flow_apply t).of_le (by simp)) (Flow.isInvariant_unstableSet _ a)
+    (Flow.isInvariant_stableSet _ b) t]
   have hy' : hY.flow t y ∈ hY.flow.unstableSet a ∩ hY.flow.stableSet b :=
     ⟨(Flow.apply_mem_unstableSet_iff _ t).2 hy.1, (Flow.apply_mem_stableSet_iff _ t).2 hy.2⟩
   generalize hY.flow t y = z at ht hy'
