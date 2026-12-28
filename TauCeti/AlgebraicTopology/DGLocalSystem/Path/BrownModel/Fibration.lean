@@ -103,12 +103,9 @@ theorem coefficientPairing_appendFromMap_mapRange
         (coefficientPairing (G := MooreLoopSpace B b) c
           (MooreReplacement.Fiber.appendFromMap p b) f) := by
   -- Both sides pair the coefficients with `c` along the map `((e, γ), δ) ↦ (h e, γ · δ)`.
-  have hmap : (MooreReplacement.Fiber.appendFromMap p'' b).comp
-      ((MooreReplacement.Fiber.map h hh).prodMap (ContinuousMap.id (MoorePathFrom B b))) =
-        (MooreReplacement.mapOver h hh).comp (MooreReplacement.Fiber.appendFromMap p b) :=
-    ContinuousMap.ext fun q ↦ MooreReplacement.ext (by simp) (by simp)
   rw [coefficientPairing_mapRange_cubicalChainModuleLinearMap,
-    cubicalChainModuleLinearMap_coefficientPairing, hmap]
+    cubicalChainModuleLinearMap_coefficientPairing,
+    MooreReplacement.Fiber.mapOver_comp_appendFromMap]
 
 /-- **Pairing along appending paths, followed by the projection, is natural in maps over `B`.**
 Followed by the projections of the total spaces of the Moore-path replacements to `E''` and to
