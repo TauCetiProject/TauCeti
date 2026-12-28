@@ -86,6 +86,12 @@ private theorem linearMap_compLeft_apply {S ι : Type*} [CommRing S] (w : ι →
   ext i
   simp
 
+private theorem linearMap_compLeft_injective {S ι : Type*} [CommRing S]
+    [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))] : Function.Injective
+      ((Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι) := fun v w h ↦ by
+  rw [linearMap_compLeft_apply, linearMap_compLeft_apply] at h
+  exact (FaithfulSMul.algebraMap_injective _ _).comp_left h
+
 variable {S ι : Type*} [CommRing S] [Fintype ι]
   [FaithfulSMul (WittVector p S) (Localization.Away (p : WittVector p S))] {μ : ι → ℕ}
   (x : DemazureSublattice (Ideal.span {(p : WittVector p S)}) μ
@@ -261,27 +267,23 @@ variable (x)
 `L 1`. -/
 private noncomputable def coeffZeroPreimageEquiv :
     coeffZeroPreimage p (wittFirstStep x).toSubmodule ≃ₗ[𝕎 S] x.step 1 :=
-  have hinj : Function.Injective
-      ((Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_compLeft,
-      LinearMap.ker_eq_bot.mpr (FaithfulSMul.algebraMap_injective _ _), Submodule.pi_univ_bot]
-  (Submodule.equivMapOfInjective _ hinj _).trans <| .ofEq _ _ <| by
-      ext v
-      refine ⟨?_, fun hv ↦ ?_⟩
-      · rintro ⟨w, hw, rfl⟩
-        rw [linearMap_compLeft_apply]
-        exact coeff_zero_mem_wittFirstStep_iff.mp (mem_coeffZeroPreimage.mp hw)
-      · obtain ⟨w, hw, h⟩ := exists_eq_algebraMap x ⟨v, hv⟩
-        exact ⟨w, mem_coeffZeroPreimage.mpr (coeff_zero_mem_wittFirstStep_iff.mpr hw),
-          (linearMap_compLeft_apply w).trans (congrArg Subtype.val h).symm⟩
+  (LinearEquiv.ofEq _ ((x.step 1).comap
+    ((Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι)) <| by
+      ext w
+      rw [mem_coeffZeroPreimage, coeff_zero_mem_wittFirstStep_iff, Submodule.mem_comap,
+        linearMap_compLeft_apply]).trans <|
+    Submodule.comap_equiv_self_of_inj_of_le linearMap_compLeft_injective
+      ((x.step_le 1).trans_eq toSubmodule_standard)
 
 /-- `coeffZeroPreimageEquiv` is the inclusion of `W(S)^ι` in `W(S)[1/p]^ι`. -/
 private theorem coe_coeffZeroPreimageEquiv_apply
     (w : coeffZeroPreimage p (wittFirstStep x).toSubmodule) :
     (coeffZeroPreimageEquiv x w : ι → Localization.Away (p : 𝕎 S)) =
       fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w.val i) := by
-  rw [coeffZeroPreimageEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    Submodule.coe_equivMapOfInjective_apply, linearMap_compLeft_apply]
+  rw [coeffZeroPreimageEquiv, LinearEquiv.trans_apply,
+    Submodule.comap_equiv_self_of_inj_of_le_apply, LinearMap.codRestrict_apply,
+    LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_ofEq_apply,
+    linearMap_compLeft_apply]
 
 variable [Module.Invertible S (wittFirstStep x).toSubmodule]
 
