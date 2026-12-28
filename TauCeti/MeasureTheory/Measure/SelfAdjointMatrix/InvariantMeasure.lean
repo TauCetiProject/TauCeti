@@ -64,7 +64,9 @@ theorem finrank_eq_coneDim :
     (finrank ℝ (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ) = coneDim 𝕜 m := by
   have h : (m.choose 2 : ℝ) = m * (m - 1) / 2 := Nat.cast_choose_two ℝ m
   rw [selfAdjointCoordinates.toLinearEquiv.finrank_eq, coneDim_def, theta_def]
-  simp [finrank_pi_fintype, card_finStrictUpper, h]
+  simp only [finrank_prod, finrank_fintype_fun_eq_card, Fintype.card_fin, finrank_pi_fintype,
+    Finset.sum_const, Finset.card_univ, card_finStrictUpper, Nat.nsmul_eq_mul, Nat.cast_add,
+    Nat.cast_mul, h]
   ring
 
 /-- The coordinate measure scales Frobenius volume by a factor determined by the

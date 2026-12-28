@@ -70,6 +70,8 @@ identities for rectangular congruence are in `TauCeti.LinearAlgebra.Matrix.Congr
 
 public section
 
+open TauCeti.SelfAdjointMatrix (measurableSet_posCone)
+
 noncomputable section
 
 open MeasureTheory Module TauCeti
@@ -545,7 +547,7 @@ theorem map_symmetricCongruence_restrict_posDef :
           (A : Matrix (Fin p) (Fin p) ℝ).PosDef} := by
   conv_lhs => rw [← preimage_symmetricCongruence_posDef C]
   rw [← Measure.restrict_map (symmetricCongruence C).continuous.measurable
-      (measurableSet_posDefMatrix p),
+      (measurableSet_posCone (𝕜 := ℝ) (m := p)),
     map_symmetricCongruence_symmetricLebesgue, Measure.restrict_smul]
 
 /-- The congruence change of variables for lower integrals over the positive-definite cone. No

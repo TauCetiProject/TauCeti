@@ -29,8 +29,6 @@ positive-definite cone.
 ## Main declarations
 
 * `TauCeti.PosDefMatrix` — the positive-definite cone in the space of real symmetric matrices.
-* `TauCeti.isOpen_posDefMatrix` — the positive-definite cone is open in the symmetric subspace.
-* `TauCeti.measurableSet_posDefMatrix` — the positive-definite cone is measurable.
 * `TauCeti.closure_posDefMatrix` — its closure is the positive-semidefinite cone.
 -/
 
@@ -47,31 +45,16 @@ abbrev PosDefMatrix (p : ℕ) :=
   {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) //
     (A : Matrix (Fin p) (Fin p) ℝ).PosDef}
 
-/-- The positive-definite cone is open in the real submodule of symmetric matrices. -/
-theorem isOpen_posDefMatrix (p : ℕ) :
-    IsOpen {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
-      (A : Matrix (Fin p) (Fin p) ℝ).PosDef} := by
-  -- The selfAdjoint subgroup and its real submodule have definitionally equal carriers
-  -- and induced topologies, so the openness theorem applies to this subtype.
-  exact Matrix.isOpen_setOfPred_posDef_selfAdjoint
-
-/-- The positive-definite cone is measurable in the symmetric subspace. -/
-theorem measurableSet_posDefMatrix (p : ℕ) :
-    MeasurableSet {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
-      (A : Matrix (Fin p) (Fin p) ℝ).PosDef} :=
-  (isOpen_posDefMatrix p).measurableSet
-
 open Filter Set
 open scoped Topology in
 /-- The closure of the positive-definite cone in the symmetric subspace is the
 positive-semidefinite cone, also in dimension zero. -/
 theorem closure_posDefMatrix (p : ℕ) :
-    closure {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
-      (A : Matrix (Fin p) (Fin p) ℝ).PosDef} =
+    closure (SelfAdjointMatrix.posCone ℝ p) =
       {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
         (A : Matrix (Fin p) (Fin p) ℝ).PosSemidef} := by
   refine Subset.antisymm
-    (closure_minimal (fun _ hA ↦ hA.posSemidef)
+    (closure_minimal (fun _ hA ↦ (SelfAdjointMatrix.mem_posCone.mp hA).posSemidef)
       (isClosed_setOfPred_posSemidef.preimage continuous_subtypeVal)) ?_
   intro A hA
   -- Add a positive multiple of the identity while staying in the symmetric subspace.

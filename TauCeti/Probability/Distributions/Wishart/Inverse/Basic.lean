@@ -75,7 +75,8 @@ open scoped ENNReal Matrix MatrixOrder
 
 namespace TauCeti.Probability
 
-open SelfAdjointMatrix (hermInv coe_hermInv hermInv_hermInv measurable_hermInv)
+open SelfAdjointMatrix
+  (hermInv coe_hermInv hermInv_hermInv measurable_hermInv measurableSet_posCone)
 
 variable {p : ℕ} {n : ℝ} {S : Matrix (Fin p) (Fin p) ℝ}
 
@@ -230,7 +231,7 @@ private theorem measurable_inverseWishartPDFReal_comp {γ : Type*} [MeasurableSp
     exact Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun k _ =>
       (hT.eval_matrix (i := i) (j := k)).mul (hinv.eval_matrix (i := k) (j := i))
   simp only [inverseWishartPDFReal]
-  refine Measurable.ite (hg (measurableSet_posDefMatrix p)) ?_ measurable_const
+  refine Measurable.ite (hg (measurableSet_posCone (𝕜 := ℝ) (m := p))) ?_ measurable_const
   refine Measurable.div (Measurable.mul (Measurable.mul ?_ ?_) ?_) (Measurable.mul ?_ ?_)
   · exact hrpow.comp (hdetT.prodMk (by fun_prop))
   · exact hrpow.comp (hdetg.prodMk (by fun_prop))
@@ -315,7 +316,7 @@ theorem inverseWishartMeasure_compl_posDef (n : ℝ) (S : Matrix (Fin p) (Fin p)
         {B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
           (B : Matrix (Fin p) (Fin p) ℝ).PosDef}ᶜ = 0 := by
   rw [inverseWishartMeasure_def,
-    Measure.map_apply measurable_hermInv (measurableSet_posDefMatrix p).compl]
+    Measure.map_apply measurable_hermInv (measurableSet_posCone (𝕜 := ℝ) (m := p)).compl]
   refine measure_mono_null (fun A hA => ?_) (nonsingularWishartMeasure_compl_posDef n S⁻¹)
   -- Inversion maps the cone into itself, so a preimage point off the cone is itself off it.
   exact fun hAcone => hA (by simpa [coe_hermInv] using hAcone.inv)
@@ -370,7 +371,7 @@ theorem inverseWishartMeasure_of_posDef (hS : S.PosDef) (hn : (p : ℝ) - 1 < n)
       (symmetricLebesgue p).withDensity (inverseWishartPDF n S) := by
   set C : Set (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
     SelfAdjointMatrix.posCone ℝ p
-  have hC : MeasurableSet C := SelfAdjointMatrix.measurableSet_posCone
+  have hC : MeasurableSet C := measurableSet_posCone
   set w : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) → ℝ≥0∞ :=
     fun B => ENNReal.ofReal ((B : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1))) with hw_def
   have hw : Measurable w := by
@@ -494,13 +495,16 @@ theorem map_symmetricCongruence_inverseWishartMeasure (n : ℝ) (S : Matrix (Fin
   have hfun : (Matrix.GeneralLinearGroup.symmetricCongruence C) ∘ hermInv =
       hermInv ∘ (Matrix.GeneralLinearGroup.symmetricCongruence D) := by
     funext A
-    have h := SelfAdjointMatrix.hermInv_selfAdjointConjugate (M⁻¹)ᵀ A
-    apply Subtype.ext
-    simpa only [Function.comp_apply, Matrix.GeneralLinearGroup.coe_symmetricCongruence_apply,
-      coe_hermInv, Matrix.coe_selfAdjointConjugate_apply,
-      Matrix.conjTranspose_eq_transpose_of_trivial,
-      hDcoe, ← Matrix.transpose_nonsing_inv, Matrix.nonsing_inv_nonsing_inv M hMdet,
-      Matrix.transpose_transpose] using congrArg Subtype.val h.symm
+    have hcongr (E : Matrix.GeneralLinearGroup (Fin p) ℝ)
+        (X : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :
+        E.symmetricCongruence X = Matrix.selfAdjointConjugate ℝ (E : Matrix _ _ ℝ) X := by
+      apply Subtype.ext
+      rw [Matrix.GeneralLinearGroup.coe_symmetricCongruence_apply,
+        Matrix.coe_selfAdjointConjugate_apply, Matrix.conjTranspose_eq_transpose_of_trivial]
+    rw [Function.comp_apply, Function.comp_apply, hcongr, hcongr,
+      SelfAdjointMatrix.hermInv_selfAdjointConjugate, hDcoe,
+      Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.transpose_nonsing_inv,
+      Matrix.nonsing_inv_nonsing_inv M hMdet, Matrix.transpose_transpose]
   have hscale : (D : Matrix (Fin p) (Fin p) ℝ) * S⁻¹ * (D : Matrix (Fin p) (Fin p) ℝ)ᵀ =
       (M * S * Mᵀ)⁻¹ := by
     rw [hDcoe, hDt, Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.transpose_nonsing_inv,

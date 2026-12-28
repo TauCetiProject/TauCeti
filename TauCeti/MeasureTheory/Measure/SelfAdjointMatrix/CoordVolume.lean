@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Function.Jacobian
 
@@ -85,32 +84,7 @@ theorem theta_real : theta ℝ = 1 / 2 := by
 theorem theta_complex : theta ℂ = 1 := by
   rw [theta_def, Complex.finrank_real_complex, Nat.cast_ofNat, div_self two_ne_zero]
 
-/-- The cone of positive definite matrices, in the real space of self-adjoint matrices. -/
-def posCone : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
-  {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}
-
-/-- The cone of positive definite matrices as a set. -/
-theorem posCone_def :
-    posCone 𝕜 m = {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-      (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} :=
-  (rfl)
-
 variable {𝕜 m}
-
-/-- Membership in the cone is positive definiteness. -/
-@[simp]
-theorem mem_posCone {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
-    X ∈ posCone 𝕜 m ↔ (X : Matrix (Fin m) (Fin m) 𝕜).PosDef :=
-  Iff.rfl
-
-/-- The cone of positive definite matrices is open. -/
-theorem isOpen_posCone : IsOpen (posCone 𝕜 m) :=
-  isOpen_setOfPred_posDef_selfAdjoint
-
-/-- The cone of positive definite matrices is measurable. -/
-theorem measurableSet_posCone [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
-    MeasurableSet (posCone 𝕜 m) :=
-  isOpen_posCone.measurableSet
 
 /-! ### The real determinant -/
 

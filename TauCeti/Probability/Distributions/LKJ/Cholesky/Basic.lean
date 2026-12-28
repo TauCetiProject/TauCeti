@@ -31,6 +31,8 @@ dimensions zero and one, where the factor is the identity and the Beta family is
 
 public section
 
+open TauCeti.SelfAdjointMatrix (measurableSet_posCone)
+
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
@@ -63,7 +65,7 @@ theorem map_cholesky_comap_lkjMeasure (hη : 0 < η) :
       (map_correlationMatrix_map_correlationCoordinatesOfPartialCorrelation_pi_betaMeasure hη)
   have hemb : MeasurableEmbedding
       (Subtype.val : PosDefMatrix p → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
-    MeasurableEmbedding.subtypeVal (measurableSet_posDefMatrix p)
+    MeasurableEmbedding.subtypeVal (measurableSet_posCone (𝕜 := ℝ) (m := p))
   have hchol : Measurable (fun A : PosDefMatrix p ↦ (cholesky A).val) :=
     measurable_subtypeVal.comp measurable_cholesky
   ext s hs

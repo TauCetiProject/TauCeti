@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.SelfAdjoint
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -20,6 +21,7 @@ that `Matrix.UnitaryGroup.selfAdjointConj` preserves `volume`.
 ## Main declarations
 
 * `TauCeti.selfAdjointMatrixBorelSpace`.
+* `TauCeti.SelfAdjointMatrix.posCone` and its openness and measurability.
 * `Matrix.UnitaryGroup.measurePreserving_selfAdjointConj_volume`.
 -/
 
@@ -55,3 +57,39 @@ theorem measurePreserving_selfAdjointConj_volume {𝕜 : Type*} [RCLike 𝕜] [M
     MeasurePreserving (selfAdjointConj U) volume volume := (selfAdjointConj U).measurePreserving
 
 end Matrix.UnitaryGroup
+
+namespace TauCeti.SelfAdjointMatrix
+
+open Matrix
+open scoped ComplexOrder
+
+variable (𝕜 : Type*) [RCLike 𝕜] (m : ℕ)
+
+/-- The cone of positive definite matrices, in the real space of self-adjoint matrices. -/
+abbrev posCone : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
+  {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}
+
+/-- The cone of positive definite matrices as a set. -/
+theorem posCone_def :
+    posCone 𝕜 m = {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} :=
+  (rfl)
+
+variable {𝕜 m}
+
+/-- Membership in the cone is positive definiteness. -/
+@[simp]
+theorem mem_posCone {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
+    X ∈ posCone 𝕜 m ↔ (X : Matrix (Fin m) (Fin m) 𝕜).PosDef :=
+  Iff.rfl
+
+/-- The cone of positive definite matrices is open. -/
+theorem isOpen_posCone : IsOpen (posCone 𝕜 m) :=
+  isOpen_setOfPred_posDef_selfAdjoint
+
+/-- The cone of positive definite matrices is measurable. -/
+theorem measurableSet_posCone [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
+    MeasurableSet (posCone 𝕜 m) :=
+  isOpen_posCone.measurableSet
+
+end TauCeti.SelfAdjointMatrix
