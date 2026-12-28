@@ -18,6 +18,7 @@ import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.DeterminantTransfer
 import TauCeti.RingTheory.Ideal.CoprimeCoset
 import TauCeti.RingTheory.Ideal.Maps
@@ -83,17 +84,6 @@ invertible matrix over `k`. -/
 private noncomputable abbrev atGL (g : GL (Fin n) k) : MvPolynomial (Fin n × Fin n) A →+* A :=
   eval fun a ↦ algebraMap k A (g.val a.1 a.2)
 
-private theorem atGL_det (g : GL (Fin n) k) :
-    atGL g (mvPolynomialX (Fin n) (Fin n) A).det = algebraMap k A g.val.det := by
-  have h : (of fun i j ↦ algebraMap k A (g.val i j)) = g.val.map (algebraMap k A) := by
-    ext i j
-    rw [of_apply, Matrix.map_apply]
-  rw [eval_det_mvPolynomialX, RingHom.map_det, RingHom.mapMatrix_apply, ← h]
-
-private theorem atGL_det_pow (g : GL (Fin n) k) (s : ℕ) :
-    atGL g ((mvPolynomialX (Fin n) (Fin n) A).det ^ s) = algebraMap k A (g.val.det ^ s) := by
-  rw [map_pow, atGL_det, map_pow]
-
 /-- Evaluation at a matrix over `k` commutes with a change of coefficients that fixes `k`. -/
 private theorem atGL_map {A' : Type*} [CommRing A'] [Algebra k A'] (φ : A →+* A')
     (hφ : ∀ c : k, φ (algebraMap k A c) = algebraMap k A' c) (g : GL (Fin n) k)
@@ -118,7 +108,7 @@ private theorem exists_orbit_polynomials {p : ℕ} (hp : p.Prime)
     (Nat.le_sub_one_of_lt (Nat.lt_pow_self hp.one_lt))
   refine ⟨r, fun i ↦ P i * (mvPolynomialX (Fin n) (Fin n) A).det ^ (p ^ r - 1 - d i),
     fun i g ↦ ?_⟩
-  rw [map_mul, atGL_det_pow, hP, mul_right_comm, ← map_mul]
+  rw [map_mul, eval_map_det_mvPolynomialX_pow, hP, mul_right_comm, ← map_mul]
   rw [pow_mul_pow_sub g.val.det (hr i)]
 
 /-- Substituting `g * X` into the orbit polynomial `F` of an element gives `det g ^ s` times the
@@ -212,7 +202,7 @@ private theorem sum_smul_orbit [Infinite k] {ι : Type*} [Fintype ι] {s : ℕ}
   refine eq_of_eval_algebraMap_eq_on_gl (k := k) fun g ↦ ?_
   have hg := congrArg (g • ·) hbf
   simp only [Finset.smul_sum, smul_mul', hf, hh] at hg
-  rw [map_sum, smul_eval, atGL_det_pow, ← hg, Finset.sum_mul]
+  rw [map_sum, smul_eval, eval_map_det_mvPolynomialX_pow, ← hg, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [smul_eval, hF]
   ring
@@ -329,8 +319,8 @@ private theorem detTransfer_map_mk [Infinite k] {q s : ℕ} {F : MvPolynomial (F
   have hr : atGL g (Ideal.Quotient.mk J a • MvPolynomial.map (algebraMap k (A ⧸ J))
       ((mvPolynomialX (Fin n) (Fin n) k).det ^ s)) =
       Ideal.Quotient.mk J a * algebraMap k (A ⧸ J) (g.val.det ^ s) := by
-    rw [smul_eval, atGL_map _ (fun c ↦ by rw [Algebra.algebraMap_self_apply]), atGL_det_pow,
-      Algebra.algebraMap_self_apply]
+    rw [smul_eval, atGL_map _ (fun c ↦ by rw [Algebra.algebraMap_self_apply]),
+      eval_map_det_mvPolynomialX_pow, Algebra.algebraMap_self_apply]
   rw [hl, hr, mul_comm]
 
 omit [SMulCommClass (GL (Fin n) k) k A] in

@@ -194,9 +194,7 @@ private lemma genericPoint_mem_pointsOfDimension (f : X ⟶ W) [Flat f]
   obtain ⟨d, hd, hdm⟩ := mem_pointsOfDimension.mp hW
   refine mem_pointsOfDimension.mpr ⟨d + n, ?_, by push_cast; omega⟩
   -- A generic point of `X` is generic in its fibre, over the generic point of `W`.
-  have hg : f.IsFiberGenericPoint ξ.val :=
-    (f.isFiberGenericPoint_iff_forall_specializes _).mpr fun z _ hz ↦
-      TauCeti.mem_genericPoints_iff.mp ξ.property z hz
+  have hg := f.isFiberGenericPoint_of_mem_genericPoints ξ.property
   rw [← Scheme.Hom.height_apply_eq_height (vanishingIdeal _).subschemeι,
     subschemeι_genericPoint_vanishingIdeal_closure_singleton,
     height_eq_height_add_of_isFiberGenericPoint k f n hg,
@@ -275,10 +273,16 @@ private noncomputable abbrev overMember (j : F.ι) : (F.W j).Over (Spec (.of k))
 
 attribute [local instance] overMember
 
+omit [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+  [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
+private lemma isOver_member (j : F.ι) : (F.i j).IsOver (Spec (.of k)) := ⟨rfl⟩
+
+attribute [local instance] isOver_member
+
 omit [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] in
 private lemma locallyOfFiniteType_member (j : F.ι) :
     LocallyOfFiniteType (F.W j ↘ Spec (.of k)) :=
-  inferInstanceAs (LocallyOfFiniteType (F.i j ≫ Y ↘ Spec (.of k)))
+  (F.i j).locallyOfFiniteType_over_of_isOver _
 
 attribute [local instance] locallyOfFiniteType_member
 
@@ -292,18 +296,21 @@ private noncomputable abbrev overPullback (j : F.ι) : (pullback f (F.i j)).Over
 
 attribute [local instance] overPullback
 
+omit [LocallyOfFiniteType (X ↘ Spec (.of k))] [Y.Over (Spec (.of k))]
+  [LocallyOfFiniteType (Y ↘ Spec (.of k))] [f.IsOver (Spec (.of k))] in
+private lemma isOver_pullback_fst (j : F.ι) : (pullback.fst f (F.i j)).IsOver (Spec (.of k)) :=
+  ⟨rfl⟩
+
+attribute [local instance] isOver_pullback_fst
+
 omit [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] [f.IsOver (Spec (.of k))] in
 private lemma locallyOfFiniteType_pullback (j : F.ι) :
     LocallyOfFiniteType (pullback f (F.i j) ↘ Spec (.of k)) :=
-  inferInstanceAs (LocallyOfFiniteType (pullback.fst f (F.i j) ≫ X ↘ Spec (.of k)))
+  (pullback.fst f (F.i j)).locallyOfFiniteType_over_of_isOver _
 
 omit [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
 private lemma isOver_pullback_snd (j : F.ι) : (pullback.snd f (F.i j)).IsOver (Spec (.of k)) :=
-  ⟨by
-    -- Both structure morphisms are defined through `Y`, by `overMember` and `overPullback`.
-    change pullback.snd f (F.i j) ≫ F.i j ≫ Y ↘ Spec (.of k) =
-      pullback.fst f (F.i j) ≫ X ↘ Spec (.of k)
-    rw [← Category.assoc, ← pullback.condition, Category.assoc, comp_over]⟩
+  f.isOver_pullback_snd _ (F.i j)
 
 attribute [local instance] locallyOfFiniteType_pullback isOver_pullback_snd
 

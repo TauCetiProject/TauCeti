@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Integer
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
@@ -22,6 +23,8 @@ to the casts into any division ring of characteristic zero, and to symmetry.
 * `Matrix.num_apply_eq_den_mul`: entrywise, `A.num i j = A.den * A i j` in `ℚ`.
 * `Matrix.map_num_eq_den_smul_map`: `A.num = A.den • A` in a division ring of characteristic
   zero.
+* `Matrix.intCast_det_num`: `det A.num = A.den ^ n * det A` for a rational matrix `A` of size `n`,
+  so `det A.num` vanishes exactly when `det A` does (`Matrix.det_num_eq_zero_iff`).
 * `Matrix.map_intCast_eq_smul_map_of_map_intCast_eq_smul`: `M = c • A` over `ℚ` gives
   `M = c • A` in a division ring of characteristic zero.
 * `Matrix.isSymm_of_map_intCast_eq_smul`: an integer matrix that is a scalar multiple of a
@@ -62,5 +65,18 @@ theorem map_num_eq_den_smul_map {R : Type*} [DivisionRing R] [CharZero R] (A : M
     A.num.map ((↑) : ℤ → R) = (A.den : R) • A.map ((↑) : ℚ → R) := by
   ext i j
   simpa using congrArg ((↑) : ℚ → R) (A.num_apply_eq_den_mul i j)
+
+/-- The determinant of the numerator of a rational square matrix `A` of size `n` is
+`A.den ^ n * det A`. -/
+theorem intCast_det_num [DecidableEq n] (A : Matrix n n ℚ) :
+    (A.num.det : ℚ) = A.den ^ Fintype.card n * A.det := by
+  rw [Int.cast_det, map_num_eq_den_smul_map, det_smul]
+  simp
+
+/-- The numerator of a rational square matrix is singular exactly when the matrix is. -/
+@[simp]
+theorem det_num_eq_zero_iff [DecidableEq n] {A : Matrix n n ℚ} : A.num.det = 0 ↔ A.det = 0 := by
+  rw [← Int.cast_eq_zero (α := ℚ), intCast_det_num, mul_eq_zero_iff_left
+    (pow_ne_zero _ (Nat.cast_ne_zero.2 A.den_ne_zero))]
 
 end Matrix

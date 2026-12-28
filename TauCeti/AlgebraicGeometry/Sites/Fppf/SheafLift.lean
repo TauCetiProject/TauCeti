@@ -45,7 +45,13 @@ is fppf-locally surjective
 
 * `AlgebraicGeometry.Scheme.fppfSheafLift`: the lift of abelian fpqc sheaves on `Over S` in
   `AddCommGrpCat.{u}` to abelian fppf sheaves in `AddCommGrpCat.{u + 1}`.
+* `AlgebraicGeometry.Scheme.fppfSheafLiftObjEquiv`: the sections of the lift are the lifted
+  sections; `fppfSheafLift_obj_map_apply` and `fppfSheafLift_map_hom_app_apply` compute restriction
+  maps and lifted morphisms on them.
 * `AlgebraicGeometry.Scheme.fullyFaithfulFppfSheafLift`: the lift is fully faithful.
+* `AlgebraicGeometry.Scheme.fppfSheafLiftOverMapPullbackIso`: the lift commutes with restriction to
+  the big site of another base, and `AlgebraicGeometry.Scheme.fppfSheafLiftGmOverMapPullbackIso`:
+  the lift of `𝔾_m` restricts to the lift of `𝔾_m`.
 * `AlgebraicGeometry.Scheme.shortExact_map_fppfSheafLift`: it carries a kernel sequence with
   fppf-locally surjective second map to a short exact sequence.
 * `AlgebraicGeometry.Scheme.kummerSequence_map_fppfSheafLift_shortExact`: the lift of the Kummer
@@ -73,11 +79,52 @@ noncomputable abbrev fppfSheafLift :
       (fpqcTopology.over S) ⋙
     sheafCompose (fppfTopology.over S) AddCommGrpCat.uliftFunctor.{u + 1}
 
+/-- The sections of the fppf lift of `F` are the lifted sections of `F`. -/
+noncomputable def fppfSheafLiftObjEquiv (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u})
+    (T : Over S) :
+    ULift.{u + 1} (F.obj.obj (op T)) ≃+ ((fppfSheafLift S).obj F).obj.obj (op T) :=
+  AddEquiv.refl _
+
+variable {S} in
+/-- Sections of the fppf lift of `F` are restricted by restricting the underlying sections. -/
+@[simp↓]
+lemma fppfSheafLift_obj_map_apply (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u})
+    {T T' : Over S} (f : T ⟶ T') (a : ULift.{u + 1} (F.obj.obj (op T'))) :
+    ((fppfSheafLift S).obj F).obj.map f.op (fppfSheafLiftObjEquiv S F T' a) =
+      fppfSheafLiftObjEquiv S F T (ULift.up (F.obj.map f.op a.down)) := by
+  -- The section equivalences are definitionally the identity on lifted sections.
+  rfl
+
+variable {S} in
+/-- The fppf lift of a morphism `φ` acts on sections as `φ` does on the underlying sections. -/
+@[simp↓]
+lemma fppfSheafLift_map_hom_app_apply {F G : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}}
+    (φ : F ⟶ G) (T : Over S) (a : ULift.{u + 1} (F.obj.obj (op T))) :
+    ((fppfSheafLift S).map φ).hom.app (op T) (fppfSheafLiftObjEquiv S F T a) =
+      fppfSheafLiftObjEquiv S G T (ULift.up (φ.hom.app (op T) a.down)) := by
+  -- The section equivalences are definitionally the identity on lifted sections.
+  rfl
+
+/-- The sections of the fppf lift of the additive group are the lifted functions. -/
+noncomputable def fppfSheafLiftGaObjEquiv (T : Over S) :
+    ULift.{u + 1} Γ(T.left, ⊤) ≃+ ((fppfSheafLift S).obj (Ga S)).obj.obj (op T) :=
+  AddEquiv.refl _
+
+/-- Restriction of an arbitrary section is computed by passing to its lifted function. -/
+@[simp↓]
+lemma fppfSheafLift_Ga_map_apply {T T' : Over S} (f : T ⟶ T')
+    (a : ((fppfSheafLift S).obj (Ga S)).obj.obj (op T')) :
+    ((fppfSheafLift S).obj (Ga S)).obj.map f.op a =
+      fppfSheafLiftGaObjEquiv S T
+        (ULift.up (f.left.appTop.hom ((fppfSheafLiftGaObjEquiv S T').symm a).down)) := by
+  -- The section equivalences are definitionally the identity on lifted functions.
+  rfl
+
 /-- The sections of the fppf lift of the multiplicative group are the lifted units. -/
 noncomputable def fppfSheafLiftGmObjEquiv (T : Over S) :
     ULift.{u + 1} (Additive Γ(T.left, ⊤)ˣ) ≃+
       ((fppfSheafLift S).obj (Gm S)).obj.obj (op T) :=
-  AddEquiv.refl _
+  fppfSheafLiftObjEquiv S (Gm S) T
 
 /-- Restriction of an arbitrary section is computed by passing to its lifted unit. -/
 @[simp↓]
@@ -89,6 +136,59 @@ lemma fppfSheafLift_Gm_map_apply {T T' : Over S} (f : T ⟶ T')
           ((fppfSheafLiftGmObjEquiv S T').symm a).down.toMul))) := by
   -- The section equivalences are definitionally the identity on lifted units.
   rfl
+
+variable {S} in
+/-- The lift to fppf coefficients commutes with restriction to the big site of `T`, along
+`f : T ⟶ S`. -/
+noncomputable def fppfSheafLiftOverMapPullbackIso {T : Scheme.{u}} (f : T ⟶ S)
+    (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}) :
+    (fppfTopology.overMapPullback AddCommGrpCat.{u + 1} f).obj ((fppfSheafLift S).obj F) ≅
+      (fppfSheafLift T).obj ((fpqcTopology.overMapPullback AddCommGrpCat.{u} f).obj F) :=
+  -- Both sheaves have the same sections and restriction maps, by definition.
+  Iso.refl _
+
+variable {S} in
+@[simp↓]
+lemma fppfSheafLiftOverMapPullbackIso_hom_hom_app_apply {T : Scheme.{u}} (f : T ⟶ S)
+    (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}) (X : (Over T)ᵒᵖ)
+    (a : ((fppfTopology.overMapPullback AddCommGrpCat.{u + 1} f).obj
+      ((fppfSheafLift S).obj F)).obj.obj X) :
+    (fppfSheafLiftOverMapPullbackIso f F).hom.hom.app X a = a :=
+  (rfl)
+
+variable {S} in
+@[simp↓]
+lemma fppfSheafLiftOverMapPullbackIso_inv_hom_app_apply {T : Scheme.{u}} (f : T ⟶ S)
+    (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}) (X : (Over T)ᵒᵖ)
+    (a : ((fppfSheafLift T).obj
+      ((fpqcTopology.overMapPullback AddCommGrpCat.{u} f).obj F)).obj.obj X) :
+    (fppfSheafLiftOverMapPullbackIso f F).inv.hom.app X a = a :=
+  (rfl)
+
+variable {S} in
+/-- The restriction of the lift of `𝔾_m` of `S` to the big fppf site of `T`, along `f : T ⟶ S`, is
+the lift of `𝔾_m` of `T`. -/
+noncomputable def fppfSheafLiftGmOverMapPullbackIso {T : Scheme.{u}} (f : T ⟶ S) :
+    (fppfTopology.overMapPullback AddCommGrpCat.{u + 1} f).obj ((fppfSheafLift S).obj (Gm S)) ≅
+      (fppfSheafLift T).obj (Gm T) :=
+  fppfSheafLiftOverMapPullbackIso f (Gm S) ≪≫ (fppfSheafLift T).mapIso (GmOverMapPullbackIso f)
+
+variable {S} in
+@[simp↓]
+lemma fppfSheafLiftGmOverMapPullbackIso_hom_hom_app_apply {T : Scheme.{u}} (f : T ⟶ S)
+    (X : (Over T)ᵒᵖ) (a : ((fppfTopology.overMapPullback AddCommGrpCat.{u + 1} f).obj
+      ((fppfSheafLift S).obj (Gm S))).obj.obj X) :
+    (fppfSheafLiftGmOverMapPullbackIso f).hom.hom.app X a = a :=
+  -- the lift of a morphism of sheaves acts on the underlying section `a.down`
+  congrArg ULift.up (GmOverMapPullbackIso_hom_hom_app_apply f X a.down)
+
+variable {S} in
+@[simp↓]
+lemma fppfSheafLiftGmOverMapPullbackIso_inv_hom_app_apply {T : Scheme.{u}} (f : T ⟶ S)
+    (X : (Over T)ᵒᵖ) (a : ((fppfSheafLift T).obj (Gm T)).obj.obj X) :
+    (fppfSheafLiftGmOverMapPullbackIso f).inv.hom.app X a = a :=
+  -- the lift of a morphism of sheaves acts on the underlying section `a.down`
+  congrArg ULift.up (GmOverMapPullbackIso_inv_hom_app_apply f X a.down)
 
 /-- The generic lifted multiplicative group on the fppf site agrees with the fppf lift
 of the multiplicative group used in the lifted Kummer sequence. -/

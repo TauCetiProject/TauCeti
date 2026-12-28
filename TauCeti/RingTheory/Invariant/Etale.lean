@@ -66,6 +66,9 @@ in `k`, the displacement of `x` is `-2x` and that of `y` is `-2y`, so `k[x, y]` 
 
 * `TauCeti.Algebra.IsInvariant.exists_etale_away`: the locus where an element is distinct from
   its other conjugates is étale over the ring of invariants.
+* `Ideal.isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem`: a ring `S` between `Cᴳ` and
+  `Cᴴ` is étale over `Cᴳ` at the prime below `Q` if every `g` outside `H` displaces some element of
+  `S` modulo `Q`.
 * `Ideal.isEtaleAt_under_of_inertia_le`: if the inertia group of `Q` is contained in `H`, then
   `Cᴴ` is étale over `Cᴳ` at the prime below `Q`.
 * `Ideal.isEtaleAt_under_iff_inertia_le`, `Ideal.isUnramifiedAt_under_iff_inertia_le`: over a
@@ -320,15 +323,17 @@ private theorem smul_cosetHom (g : G) (q : G ⧸ H) (s : S) :
   induction q using QuotientGroup.induction_on with
   | H z => rw [MulAction.Quotient.smul_coe, cosetHom_mk, cosetHom_mk, smul_eq_mul, mul_smul]
 
-variable [Finite G] [Algebra.IsInvariant R C G] [Algebra.IsInvariant S C H] [FaithfulSMul S C]
+variable [Finite G] [Algebra.IsInvariant R C G] [FaithfulSMul S C]
 
-/-- **Intermediate rings are étale where the inertia is contained in the subgroup.** Let a finite
-group `G` act on a commutative ring `C`, let `R ⊆ S ⊆ C` be the invariants of `G` and of a
-subgroup `H`, and let `Q` be a prime of `C`. If the inertia group of `Q` in `G` is contained in
-`H`, then `S` is étale over `R` at `Q ∩ S`. No finiteness, normality or characteristic hypothesis
-on the rings is needed. -/
-theorem isEtaleAt_under_of_inertia_le [FaithfulSMul R C] (Q : Ideal C) [Q.IsPrime]
-    (hQ : Q.inertia G ≤ H) : Algebra.IsEtaleAt R (Q.under S) := by
+/-- **Intermediate rings are étale where the displacements are nonzero.** Let a finite group `G`
+act on a commutative ring `C` with ring of invariants `R ⊆ C`, let `R ⊆ S ⊆ C` be a ring fixed
+elementwise by a subgroup `H`, and let `Q` be a prime of `C`. If every `g : G` outside `H` displaces
+some element of `S` modulo `Q`, then `S` is étale over `R` at `Q ∩ S`. The ring `S` need not contain
+all invariants of `H`. -/
+theorem isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem [FaithfulSMul R C]
+    (Q : Ideal C) [Q.IsPrime]
+    (hQ : ∀ g ∉ H, ∃ s : S, g • algebraMap S C s - algebraMap S C s ∉ Q) :
+    Algebra.IsEtaleAt R (Q.under S) := by
   classical
   have := Fintype.ofFinite (G ⧸ H)
   have hone (s : S) : cosetHom R S C H (1 : G) s = algebraMap S C s := by
@@ -340,8 +345,7 @@ theorem isEtaleAt_under_of_inertia_le [FaithfulSMul R C] (Q : Ideal C) [Q.IsPrim
       (Ideal.Quotient.mk Q).comp (cosetHom R S C H q : S →+* C)) (by
     rintro ⟨q, hq⟩ heq
     induction q using QuotientGroup.induction_on with | H g => ?_
-    obtain ⟨s, hs⟩ := exists_smul_algebraMap_sub_notMem_of_inertia_le (S := S) H Q hQ
-      (g := g) fun hg ↦ hq (QuotientGroup.eq.mpr (by simpa using hg))
+    obtain ⟨s, hs⟩ := hQ g fun hg ↦ hq (QuotientGroup.eq.mpr (by simpa using hg))
     exact hs (Ideal.Quotient.eq.mp (by simpa [cosetHom_mk] using congr($heq s))))
   -- The product `d` of the differences is outside `Q`, and `S[1/d]` is étale over `R`.
   obtain ⟨d, hd, _⟩ := TauCeti.Algebra.IsInvariant.exists_etale_away (cosetHom R S C H)
@@ -352,6 +356,18 @@ theorem isEtaleAt_under_of_inertia_le [FaithfulSMul R C] (Q : Ideal C) [Q.IsPrim
   rintro ⟨q, hq, hmem⟩
   refine ha ⟨q, by simpa using hq⟩ ?_
   simpa [hone] using (Ideal.Quotient.eq.mpr hmem).symm
+
+variable [Algebra.IsInvariant S C H]
+
+/-- **Intermediate rings are étale where the inertia is contained in the subgroup.** Let a finite
+group `G` act on a commutative ring `C`, let `R ⊆ S ⊆ C` be the invariants of `G` and of a
+subgroup `H`, and let `Q` be a prime of `C`. If the inertia group of `Q` in `G` is contained in
+`H`, then `S` is étale over `R` at `Q ∩ S`. No finiteness, normality or characteristic hypothesis
+on the rings is needed. -/
+theorem isEtaleAt_under_of_inertia_le [FaithfulSMul R C] (Q : Ideal C) [Q.IsPrime]
+    (hQ : Q.inertia G ≤ H) : Algebra.IsEtaleAt R (Q.under S) :=
+  isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem H Q fun _ hg ↦
+    exists_smul_algebraMap_sub_notMem_of_inertia_le H Q hQ hg
 
 omit [SMulCommClass G R C] in
 /-- **Intermediate rings are unramified where the inertia is contained in the subgroup.** Let a

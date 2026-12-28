@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import TauCeti.Analysis.Complex.Circle.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+import TauCeti.Analysis.CStarAlgebra.Spectrum.Permanence
 
 /-!
 # Unital ⋆-homomorphisms out of `C(S¹, ℂ)`
@@ -36,12 +37,15 @@ by an action on the circle, such as the rotation C⋆-algebras.
 
 ## Main statements
 
+* `Circle.elemental_coordinate_eq_top`: the coordinate generates `C(S¹, ℂ)` as a C⋆-algebra.
 * `Circle.starAlgHom_ext`: unital ⋆-homomorphisms out of `C(S¹, ℂ)` agreeing on the coordinate
   are equal.
 * `Unitary.circleStarAlgHom_coordinate`: `Unitary.circleStarAlgHom u` sends the coordinate to `u`.
 * `Unitary.circleStarAlgHom_apply`: `Unitary.circleStarAlgHom u f` is `cfc g u` for any extension
   `g : ℂ → ℂ` of `f`.
 * `Unitary.eq_circleStarAlgHom_iff`: it is the only such ⋆-homomorphism.
+* `Unitary.circleStarAlgHom_injective_iff`: it is injective exactly when the spectrum of `u` is the
+  whole circle.
 * `Unitary.norm_aeval_le`: `‖p(u)‖ ≤ c` for a complex polynomial `p` with `|p| ≤ c` on the
   circle.
 
@@ -60,9 +64,17 @@ open scoped CStarAlgebra
 
 namespace Circle
 
+/-- The coordinate function `z ↦ z` generates `C(S¹, ℂ)` as a C⋆-algebra. -/
+@[simp]
+theorem elemental_coordinate_eq_top : StarAlgebra.elemental ℂ coordinate = ⊤ := by
+  rw [StarAlgebra.elemental]
+  exact ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ fun x y hxy =>
+    ⟨coordinate, ⟨coordinate, StarAlgebra.self_mem_adjoin_singleton ℂ coordinate, rfl⟩, by
+      simpa using Subtype.coe_injective.ne hxy⟩
+
 /-- **Continuous unital ⋆-homomorphisms out of `C(S¹, ℂ)` are determined by their value on the
-coordinate function** `z ↦ z`, which with its adjoint generates a dense ⋆-subalgebra by the
-Stone–Weierstrass theorem.
+coordinate function** `z ↦ z`, which with its adjoint generates a dense ⋆-subalgebra
+(`Circle.elemental_coordinate_eq_top`).
 
 The proof is adapted from Mathlib's `ContinuousMap.starAlgHom_ext_map_X`
 (`Mathlib.Topology.ContinuousMap.StoneWeierstrass`), with the Stone–Weierstrass theorem for the
@@ -70,14 +82,10 @@ coordinate in place of the density of polynomial functions. -/
 theorem starAlgHom_ext {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [TopologicalSpace A]
     [T2Space A] {φ ψ : C(Circle, ℂ) →⋆ₐ[ℂ] A} (hφ : Continuous φ) (hψ : Continuous ψ)
     (h : φ coordinate = ψ coordinate) : φ = ψ := by
-  have hsep : (StarAlgebra.adjoin ℂ {coordinate}).SeparatesPoints := fun x y hxy =>
-    ⟨coordinate, ⟨coordinate, StarAlgebra.self_mem_adjoin_singleton ℂ coordinate, rfl⟩, by
-      simpa using Subtype.coe_injective.ne hxy⟩
   suffices (⊤ : StarSubalgebra ℂ C(Circle, ℂ)) ≤ StarAlgHom.equalizer φ ψ from
     StarAlgHom.ext fun x => this (StarSubalgebra.mem_top)
-  rw [← ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ hsep]
-  exact StarSubalgebra.topologicalClosure_minimal
-    (StarAlgHom.adjoin_le_equalizer φ ψ (Set.eqOn_singleton.2 h)) (isClosed_eq hφ hψ)
+  rw [← elemental_coordinate_eq_top]
+  exact StarAlgebra.elemental.le_of_mem (isClosed_eq hφ hψ) ((StarAlgHom.mem_equalizer φ ψ _).2 h)
 
 end Circle
 
@@ -134,6 +142,21 @@ theorem eq_circleStarAlgHom_iff (u : unitary A) (φ : C(Circle, ℂ) →⋆ₐ[�
   ⟨fun h => h ▸ circleStarAlgHom_coordinate u, fun h =>
     Circle.starAlgHom_ext (map_continuous φ) (map_continuous _)
       (h.trans (circleStarAlgHom_coordinate u).symm)⟩
+
+/-- The continuous functional calculus of a unitary on the circle is injective exactly when the
+spectrum of the unitary is the whole circle. -/
+theorem circleStarAlgHom_injective_iff {u : unitary A} :
+    Function.Injective (circleStarAlgHom u) ↔ spectrum ℂ (u : A) = Metric.sphere 0 1 := by
+  refine ⟨fun h ↦ ?_, fun h f g hfg ↦ ContinuousMap.ext fun z ↦ ?_⟩
+  · rw [← circleStarAlgHom_coordinate, StarAlgHom.spectrum_apply_eq_of_injective _ h,
+      ContinuousMap.spectrum_eq_range]
+    ext z
+    exact ⟨fun ⟨w, hw⟩ ↦ by simp [← hw], fun hz ↦ ⟨⟨z, hz⟩, Circle.coordinate_apply _⟩⟩
+  · have hz : (z : ℂ) ∈ spectrum ℂ (u : A) := h ▸ z.property
+    rw [circleStarAlgHom, StarAlgHom.comp_apply, StarAlgHom.comp_apply] at hfg
+    have hz' : spectrumToCircle u ⟨z, hz⟩ = z := Subtype.ext (coe_spectrumToCircle_apply u _)
+    simpa [hz'] using
+      DFunLike.congr_fun (cfcHom_injective (isStarNormal_of_mem_unitary u.property) hfg) ⟨z, hz⟩
 
 /-- **Polynomials in a unitary are bounded by their values on the circle.** If `|p(z)| ≤ c` for
 every `z` on the unit circle, then `‖p(u)‖ ≤ c` for every unitary `u` of a unital C⋆-algebra,

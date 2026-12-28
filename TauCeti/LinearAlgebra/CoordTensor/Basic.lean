@@ -71,6 +71,10 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
   of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
   products of the matrices.
+* `TauCeti.CoordTensor.sum_abs_coeff_mul`, `TauCeti.CoordTensor.sum_abs_coeff_npowRec`: the sum of
+  the absolute values of the coordinates is multiplicative under the Kronecker product.
+* `TauCeti.CoordTensor.exists_coeff_npowRec_eq_pow`: every power `t_x ^ n` of a coordinate is a
+  coordinate of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -79,6 +83,8 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.antisymmRel_restrictLE_add_assoc`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_zero_add`: the direct sum is commutative and
   associative with unit `0`, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_unaryCast_one`: `Nat.unaryCast 1` is equivalent to
+  the unit tensor `1`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_comm`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_assoc`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_one_mul`,
@@ -254,7 +260,44 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
         exact absurd (h' p) (by omega)
     · exact if_congr (forall_congr' fun p => by have := hx p; omega) rfl rfl
 
+/-- Every power `t.coeff x ^ n` of a coordinate of `t` is a coordinate of the Kronecker power
+`npowRec n t`. -/
+theorem exists_coeff_npowRec_eq_pow [Monoid F] (t : CoordTensor F ι) (n : ℕ)
+    (x : ∀ p, Fin (t.dim p)) : ∃ y, (npowRec n t).coeff y = t.coeff x ^ n := by
+  induction n with
+  | zero =>
+    rw [npowRec]
+    exact ⟨fun _ => ⟨0, by simp⟩, by rw [coeff_one, pow_zero]⟩
+  | succ n ih =>
+    obtain ⟨y, hy⟩ := ih
+    rw [npowRec]
+    exact ⟨fun p => finProdFinEquiv (y p, x p), by
+      simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, hy, pow_succ]⟩
+
 end Operations
+
+section Abs
+
+variable [Ring F] [LinearOrder F] [IsOrderedRing F] [Fintype ι] [DecidableEq ι]
+
+/-- The sum of the absolute values of the coordinates of a Kronecker product is the product of
+those of the factors. -/
+theorem sum_abs_coeff_mul (s t : CoordTensor F ι) :
+    ∑ x, |(s * t).coeff x| = (∑ x, |s.coeff x|) * ∑ y, |t.coeff y| := by
+  rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  refine Fintype.sum_equiv ((Equiv.piCongrRight fun p => finProdFinEquiv.symm).trans
+    (Equiv.arrowProdEquivProdArrow _ _ _)) _ _ fun x => ?_
+  simp [coeff_mul, abs_mul, finProdFinEquiv_symm_apply]
+
+/-- The sum of the absolute values of the coordinates of the Kronecker power `npowRec n t` is the
+`n`-th power of that of `t`. -/
+theorem sum_abs_coeff_npowRec (t : CoordTensor F ι) (n : ℕ) :
+    ∑ x, |(npowRec n t).coeff x| = (∑ x, |t.coeff x|) ^ n := by
+  induction n with
+  | zero => rw [npowRec, pow_zero]; simp
+  | succ n ih => rw [npowRec, sum_abs_coeff_mul, ih, pow_succ]
+
+end Abs
 
 section Decomposition
 
@@ -525,6 +568,12 @@ theorem antisymmRel_restrictLE_zero_add (t : CoordTensor F ι) :
   simp only [coeff_zero, dite_eq_ite, ite_self, zero_add, dim_zero, Nat.zero_le, implies_true,
     dite_true, Nat.sub_zero]
   exact coeff_congr _ fun p => by simp
+
+/-- The natural number `Nat.unaryCast 1` is equivalent to the unit tensor `1`. -/
+theorem antisymmRel_restrictLE_unaryCast_one :
+    AntisymmRel restrictLE (Nat.unaryCast 1 : CoordTensor F ι) 1 := by
+  rw [Nat.unaryCast.eq_2, Nat.unaryCast.eq_1]
+  exact antisymmRel_restrictLE_zero_add 1
 
 /-- The direct sum is associative up to equivalence. -/
 theorem antisymmRel_restrictLE_add_assoc (s t u : CoordTensor F ι) :

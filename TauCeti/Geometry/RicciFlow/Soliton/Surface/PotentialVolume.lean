@@ -66,11 +66,13 @@ theorem exists_restrict_map_riemannianVolume_eq_smul_volume_of_surface_soliton
     (hn : Module.finrank ℝ E = 2) {f : M → ℝ} {ρ : ℝ}
     (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     (hsol : SatisfiesGradientRicciSolitonEquation (I := I) f ρ)
-    {a b : ℝ} (hab : a < b)
+    {a b : ℝ}
     (hcompact : ∀ K ⊆ Ioo a b, IsCompact K → IsCompact (f ⁻¹' K))
     (hreg : ∀ t ∈ Ioo a b, ∃ x, f x = t ∧ mgradient I f x ≠ 0) :
     ∃ c : ℝ≥0∞, c ≠ ⊤ ∧
       ((riemannianVolume I M).map f).restrict (Ioo a b) = c • volume.restrict (Ioo a b) := by
+  rcases le_or_gt b a with hba | hab
+  · exact ⟨0, ENNReal.zero_ne_top, by simp [Ioo_eq_empty_of_le hba]⟩
   obtain ⟨p, -, -⟩ := hreg ((a + b) / 2) ⟨by linarith, by linarith⟩
   let r := scalarProfile (I := I) p (f p)
   let C := ∇.scalarCurvature p + ‖mgradient I f p‖ ^ 2
@@ -87,7 +89,7 @@ theorem exists_restrict_map_riemannianVolume_eq_smul_volume_of_surface_soliton
     obtain ⟨x, rfl, hx⟩ := hreg t ht
     rw [← hgrad]
     exact pow_pos (norm_pos_iff.mpr hx) _
-  apply exists_restrict_map_riemannianVolume_eq_smul_volume (hf.of_le (by simp)) hab
+  apply exists_restrict_map_riemannianVolume_eq_smul_volume (hf.of_le (by simp))
     hcompact (by dsimp only [q, r, scalarProfile]; fun_prop) hqpos (fun x _ ↦ hgrad x)
   intro x _
   have h := hsol.scalarCurvature_add_laplaceBeltrami x

@@ -67,6 +67,8 @@ upper-left block is invertible, the symplectic defect modulo an ideal, the symme
 * `Matrix.isAlt_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is alternating.
 * `Matrix.nondegenerate_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is
   nondegenerate.
+* `Matrix.toBilin'_J_apply`: the standard symplectic form in coordinates,
+  `∑ i, (v (inr i) * w (inl i) - v (inl i) * w (inr i))`.
 * `Matrix.mem_symplecticGroup_iff_forall_toBilin'_J`: a matrix is symplectic exactly when its rows
   have Gram matrix `J` for the standard symplectic form.
 * `Matrix.J_apply_swap` and `Matrix.sum_J_mul_J`: the two entrywise identities for `J`, its
@@ -292,6 +294,16 @@ theorem isAlt_toBilin'_J : (toBilin' (J l R)).IsAlt := by
 theorem nondegenerate_toBilin'_J : (toBilin' (J l R)).Nondegenerate := by
   rw [nondegenerate_toBilin'_iff]
   exact Nondegenerate.of_det_mem_nonZeroDivisors (isUnit_det_J l R).mem_nonZeroDivisors
+
+variable {l R} in
+/-- The standard symplectic form in coordinates:
+`v ⬝ᵥ J *ᵥ w = ∑ i, (v (inr i) * w (inl i) - v (inl i) * w (inr i))`. -/
+@[simp]
+theorem toBilin'_J_apply (v w : l ⊕ l → R) :
+    toBilin' (J l R) v w =
+      ∑ i, (v (Sum.inr i) * w (Sum.inl i) - v (Sum.inl i) * w (Sum.inr i)) := by
+  simp [toBilin'_apply', J, fromBlocks_mulVec, neg_mulVec, dotProduct, Fintype.sum_sum_type,
+    Finset.sum_add_distrib, sub_eq_neg_add]
 
 omit [Fintype l] in
 /-- `J` is antisymmetric, entrywise: `Jᵀ = -J` read at a pair of indices. -/

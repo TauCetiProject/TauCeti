@@ -31,6 +31,10 @@ construction parallels `CategoryTheory.Functor.monObjOfFaithful` for monoid obje
 * `CategoryTheory.Functor.modObjObj_modObjOfFaithful`: its image under `F` is the given action.
 * `CategoryTheory.Functor.modObjObj_injective`: a faithful monoidal functor is injective on
   actions.
+* `CategoryTheory.Functor.FullyFaithful.modObjEquiv`: along a fully faithful monoidal functor, the
+  actions of `M` on `X` are the actions of `F.obj M` on `F.obj X`.
+* `CategoryTheory.Functor.modObj_eq_of_isModHom`: an action of `M` on `X` is determined by a
+  monomorphism from `F.obj X` to an object with an action of `F.obj M` which is equivariant for it.
 * `CategoryTheory.Functor.isModHom_map_iff`: a faithful monoidal functor reflects equivariant
   morphisms.
 * `CategoryTheory.Functor.map_lift_snd`: a monoidal functor carries `(m, x) ↦ (s (m, x), x)` to the
@@ -80,6 +84,23 @@ theorem modObjObj_injective (X : C) :
   have := congr(($e).smul)
   simpa [← cancel_epi (LaxMonoidal.μ F M X)] using this
 
+/-- **Uniqueness of an action through an equivariant monomorphism.** Let `f : F.obj X ⟶ Y` be a
+monomorphism to an object with an action of `F.obj M`. At most one action of `M` on `X` makes `f`
+equivariant for the transported action on `F.obj X`. -/
+theorem modObj_eq_of_isModHom {X : C} {Y : D} [ModObj (F.obj M) Y] (f : F.obj X ⟶ Y) [Mono f]
+    (m₁ m₂ : ModObj M X)
+    (h₁ : letI := m₁
+      letI := F.modObjObj M X
+      IsModHom (F.obj M) f)
+    (h₂ : letI := m₂
+      letI := F.modObjObj M X
+      IsModHom (F.obj M) f) : m₁ = m₂ := by
+  refine F.modObjObj_injective M X ?_
+  beta_reduce
+  refine ModObj.ext _ _ ?_
+  rw [← cancel_mono f]
+  exact h₁.smul_hom.trans h₂.smul_hom.symm
+
 /-- A faithful monoidal functor reflects equivariant morphisms. -/
 theorem isModHom_map_iff {X Y : C} [ModObj M X] [ModObj M Y] (f : X ⟶ Y) :
     letI := F.modObjObj M X
@@ -94,6 +115,47 @@ theorem isModHom_map_iff {X Y : C} [ModObj M X] [ModObj M Y] (f : X ⟶ Y) :
   simpa [← cancel_epi (LaxMonoidal.μ F M X)] using this
 
 end Faithful
+
+section FullyFaithful
+
+variable {C D : Type*} [Category C] [Category D] [MonoidalCategory C] [MonoidalCategory D]
+  {F : C ⥤ D} [F.Monoidal]
+
+/-- **Actions along a fully faithful monoidal functor.** For a fully faithful monoidal functor `F`,
+the actions of a monoid object `M` on `X` are the actions of `F.obj M` on `F.obj X`. -/
+def FullyFaithful.modObjEquiv (hF : F.FullyFaithful) (M X : C) [MonObj M] :
+    ModObj M X ≃ ModObj (F.obj M) (F.obj X) where
+  toFun _ := F.modObjObj M X
+  invFun _ :=
+    letI := hF.faithful
+    F.modObjOfFaithful M X (hF.preimage (δ F M X ≫ γ[F.obj M,F.obj X])) (hF.map_preimage _)
+  left_inv _ := by
+    have := hF.faithful
+    let := F.modObjObj M X
+    exact F.modObjObj_injective M X (F.modObjObj_modObjOfFaithful M X _ (hF.map_preimage _))
+  right_inv _ := by
+    have := hF.faithful
+    exact F.modObjObj_modObjOfFaithful M X _ (hF.map_preimage _)
+
+@[simp]
+theorem FullyFaithful.modObjEquiv_apply (hF : F.FullyFaithful) (M X : C) [MonObj M]
+    (m : ModObj M X) : hF.modObjEquiv M X m = letI := m; F.modObjObj M X :=
+  (rfl)
+
+/-- The action of `M` on `X` attached to the image under `F` of an action is this action. -/
+@[simp]
+theorem FullyFaithful.modObjEquiv_symm_modObjObj (hF : F.FullyFaithful) (M X : C) [MonObj M]
+    [m : ModObj M X] : (hF.modObjEquiv M X).symm (F.modObjObj M X) = m :=
+  (hF.modObjEquiv M X).symm_apply_apply m
+
+/-- The action morphism of the action of `M` on `X` that comes from an action of `F.obj M` on
+`F.obj X`. -/
+theorem FullyFaithful.map_modObjEquiv_symm_smul (hF : F.FullyFaithful) (M X : C) [MonObj M]
+    (m : ModObj (F.obj M) (F.obj X)) :
+    F.map ((hF.modObjEquiv M X).symm m).smul = δ F M X ≫ m.smul :=
+  hF.map_preimage _
+
+end FullyFaithful
 
 section Cartesian
 

@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.Exponential.Unitary.Commutant
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.KHighest
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
+import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor.ParametricIntegral
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
@@ -45,7 +45,7 @@ with a derived action and any functional `φ`.
 public section
 
 open Matrix MeasureTheory Set
-open scoped ComplexConjugate Topology Matrix.Norms.Operator
+open scoped ComplexConjugate ComplexOrder Topology Matrix.Norms.Operator
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -70,19 +70,12 @@ private theorem analyticAt_integral_smul_principalMinorProd {f : Fock.maxCompact
       ∂haarProb (Fock.maxCompact ε)) 1 := by
   have hκ : Continuous fun k : Fock.maxCompact ε ↦ invMat k :=
     Units.continuous_val.comp (continuous_subtypeVal.comp continuous_inv)
-  refine analyticAt_integral_smul (f := fun p : Matrix n n ℂ × Matrix n n ℂ ↦
-    (p.1 * p.2).principalMinorProd ν) (isCompact_range hκ) hκ (fun k ↦ mem_range_self k)
-    (fun m ⟨k, hk⟩ ↦ ?_) hf.integrable_of_compactSpace
-  have hentry₁ (i j : n) : AnalyticAt ℂ (fun p : Matrix n n ℂ × Matrix n n ℂ ↦ p.1 i j) (1, m) :=
-    by exact (LinearMap.toContinuousLinearMap
-      ((Matrix.entryLinearMap ℂ ℂ i j).comp (LinearMap.fst ℂ _ (Matrix n n ℂ)))).analyticAt (1, m)
-  have hentry₂ (i j : n) : AnalyticAt ℂ (fun p : Matrix n n ℂ × Matrix n n ℂ ↦ p.2 i j) (1, m) :=
-    by exact (LinearMap.toContinuousLinearMap
-      ((Matrix.entryLinearMap ℂ ℂ i j).comp (LinearMap.snd ℂ (Matrix n n ℂ) _))).analyticAt (1, m)
-  refine analyticAt_principalMinorProd
-    (fun i j ↦ AnalyticAt.matrix_mul_apply hentry₁ hentry₂ i j) ?_ ν
-  rw [← hk, one_mul]
-  exact (Matrix.isUnits_det_units ((k⁻¹ : Fock.maxCompact ε) : GL n ℂ)).ne_zero
+  have hκ_mem (k : Fock.maxCompact ε) : invMat k ∈ Matrix.unitaryGroup n ℂ :=
+    (Fock.mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k⁻¹.property).1
+  simpa using analyticAt_integral_principalMinorProd_mul_mul_inv (haarProb (Fock.maxCompact ε))
+    hf.integrable_of_compactSpace hκ hκ_mem ν 0 0 (A := id) (B := fun _ ↦ 1) (Z := fun _ ↦ 1)
+    (fun i j ↦ analyticAt_apply_apply i j 1) (fun _ _ ↦ analyticAt_const)
+    (fun _ _ ↦ analyticAt_const) (by simp) (by simp) PosDef.one.isStrictlyAccretive
 
 /-- On `K_ε` the extension is a mean against `conj m_ν`: by right invariance of the Haar measure,
 `∫_K F k m_ν (j k⁻¹) dk = ∫_K F (k j) conj (m_ν k) dk` for `j ∈ K_ε`. -/

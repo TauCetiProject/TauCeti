@@ -39,6 +39,14 @@ public noncomputable section
 
 namespace TauCeti.DynkinType
 
+/-- A root-counting formula for the profile using the explicit E₈ coroot table, which lists the
+simple-root coefficients since the type is simply laced. -/
+theorem adjointRootProfile_E8_apply (ht : E8.Valid) (a : Fin 8 → ℤ) (m : ℤ) :
+    E8.adjointRootProfile ht a m = (if m = 0 then 8 else 0) +
+      (Finset.univ.filter fun k : Fin 240 ↦ ∑ i, e8Coroot k i * a i = m).card := by
+  simpa +instances only [rank, numRoots, simpleRootCoefficients_E8] using
+    E8.adjointRootProfile_apply ht a m
+
 /-- The absolute-value weighting of the highest-root coefficients bounds the support,
 including for negative integral labels. -/
 theorem adjointRootProfile_E8_eq_zero_of_bound_lt_abs (ht : E8.Valid)

@@ -69,6 +69,8 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
   subquotients of the filtration are.
 * `Module.mem_freeLocus_of_surjective_of_ker_le_torsion`: if a surjection has torsion kernel, the
   free locus of its source is contained in the free locus of its target.
+* `Module.Basis.rankAtStalk_eq_nat_card`: a module with a basis indexed by `ι` has rank `Nat.card ι`
+  at every prime.
 * `Module.rankAtStalk_fin_fun`: the free module `R^k` has rank `k` at every prime.
 * `Module.rankAtStalk_eq_finrank_of_isDomain`: over a domain, the rank of a module at every prime
   is its rank over the domain.
@@ -310,6 +312,14 @@ theorem mem_freeLocus_of_surjective_of_ker_le_torsion {R M N : Type*} [CommRing 
   exact Module.Free.of_equiv (LinearEquiv.ofBijective _
     ⟨LocalizedModule.map_injective_of_ker_le_torsion p.asIdeal.primeCompl q htors,
       LocalizedModule.map_surjective p.asIdeal.primeCompl q hq⟩)
+
+/-- A module over a commutative ring `R` with a basis indexed by `ι` has rank `Nat.card ι` at every
+prime of `R`; this number is zero if `ι` is infinite. -/
+theorem Basis.rankAtStalk_eq_nat_card {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (b : Basis ι R M) (p : PrimeSpectrum R) : rankAtStalk M p = Nat.card ι := by
+  have : Nontrivial R := p.nontrivial
+  have := Free.of_basis b
+  rw [rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id, finrank_eq_nat_card_basis b]
 
 /-- The free module `R^k` has rank `k` at every prime of `R`. -/
 theorem rankAtStalk_fin_fun {R : Type*} [CommRing R] (k : ℕ) (p : PrimeSpectrum R) :

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Cech
-public import TauCeti.AlgebraicTopology.CechNerve
+public import TauCeti.AlgebraicTopology.CechNerve.Basic
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Homotopy
 public import TauCeti.CategoryTheory.Limits.FormalCoproducts.Cech
 public import TauCeti.CategoryTheory.Sites.IsSheafFor
+import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 
 /-!
@@ -136,7 +138,7 @@ def cechXIso (n : ℕ) :
   Iso.refl _
 
 /-- Product-coordinate readings agree with the native Čech term projections. -/
-@[reassoc]
+@[reassoc, elementwise nosimp]
 lemma cechXIso_hom_π (n : ℕ) (a : Fin (n + 1) → ι) :
     (cechXIso U P n).hom ≫ Pi.π _ a = (Pi.π _ a : ((cechComplexFunctor U).obj P).X n ⟶ _) :=
   Category.id_comp _
@@ -282,7 +284,7 @@ lemma cechComplexFunctor_obj_d_comp_cechXIso_hom_π (U : ι → C) (P : Cᵒᵖ 
     Finset.sum_congr rfl fun _ _ ↦ congrArg _ (Category.id_comp _).symm
 
 /-- A presheaf morphism acts on the product coordinates by its component maps. -/
-@[reassoc]
+@[reassoc, elementwise nosimp]
 lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π (V : ι → C) {P P' : Cᵒᵖ ⥤ A}
     (α : P ⟶ P') (n : ℕ) (a : Fin (n + 1) → ι) :
     ((cechComplexFunctor V).map α).f n ≫ (cechXIso V P' n).hom ≫ Pi.π _ a =
@@ -290,6 +292,35 @@ lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π (V : ι → C) {P P' : Cᵒ�
   -- `cechXIso` is the identity
   (_ ≫= Category.id_comp _).trans <|
     (cechComplexFunctor_map_f_π V P α n a).trans (Category.id_comp _).symm
+
+attribute [simp] cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply
+
+section Elements
+
+variable {FA : A → A → Type*} {CA : A → Type max w v'} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
+  [ConcreteCategory.{max w v'} A FA]
+
+/-- A Čech cochain lifts along a morphism of presheaves if all its product coordinates lift, when
+the forgetful functor preserves the products of the Čech complex. -/
+lemma exists_cechComplexFunctor_map_f_eq {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ)
+    [PreservesLimit (Discrete.functor fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j))))
+      (forget A)]
+    [PreservesLimit (Discrete.functor fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j))))
+      (forget A)]
+    (y : ToType (((cechComplexFunctor U).obj Q).X n))
+    (hy : ∀ a : Fin (n + 1) → ι, ∃ t : ToType (P.obj (op (∏ᶜ fun j ↦ U (a j)))),
+      α.app _ t = Pi.π (fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U Q n).hom y)) :
+    ∃ c : ToType (((cechComplexFunctor U).obj P).X n),
+      ((cechComplexFunctor U).map α).f n c = y := by
+  choose t ht using hy
+  let z : ToType (∏ᶜ fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) :=
+    (Concrete.productEquiv _).symm t
+  refine ⟨(cechXIso U P n).inv z, cechComplexFunctor_obj_X_ext U Q fun a ↦ ?_⟩
+  rw [cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply, Iso.inv_hom_id_apply]
+  exact (congrArg _ (Concrete.productEquiv_symm_apply_π _ t a)).trans (ht a)
+
+end Elements
 
 /-- The degree `n` component of `(cechComplexFunctor U).map α` is the product of the components of
 `α` at the products `U (a 0) × ⋯ × U (a n)`. -/
@@ -858,7 +889,7 @@ def cechAugmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
   (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0
 
 /-- The degree-zero Čech augmentation commutes with morphisms of presheaves. -/
-@[reassoc]
+@[reassoc, elementwise nosimp]
 theorem augmentation₀_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
     cechAugmentation₀ U hT P ≫ ((cechComplexFunctor U).map α).f 0 =
       α.app (op T) ≫ cechAugmentation₀ U hT Q := by
@@ -872,6 +903,17 @@ lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
       P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op :=
   (Category.assoc _ _ _).trans <| (_ ≫= cechAugmentation_f_zero_comp_π U hT P a).trans
     (Category.id_comp _)
+
+/-- In the product coordinates given by `cechXIso`, the degree-zero augmentation is the restriction
+to each Čech factor. -/
+@[elementwise nosimp]
+lemma cechAugmentation₀_comp_cechXIso_hom_π (a : Fin 1 → ι) :
+    cechAugmentation₀ U hT P ≫ (cechXIso U P 0).hom ≫ Pi.π _ a =
+      P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op := by
+  rw [cechXIso_hom_π]
+  exact cechAugmentation₀_comp_π U hT P a
+
+attribute [simp] cechAugmentation₀_comp_cechXIso_hom_π_apply
 
 @[reassoc]
 private lemma cechAugmentation₀_comp_restrict (a : Fin 1 → ι) :
@@ -932,6 +974,24 @@ theorem quasiIsoAt_cechAugmentation_zero_iff : QuasiIsoAt (cechAugmentation U hT
     ∀ E : Aᵒᵖ, (Presieve.ofArrows U fun i ↦ hT.from (U i)).IsSheafFor (P ⋙ coyoneda.obj E) :=
   (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT P).trans
     (isLimit_kernelFork_iff_isSheafFor U hT P)
+
+/-- If the augmentation of the Čech complex is a quasi-isomorphism in degree `0`, then its degree
+`0` component is a monomorphism. -/
+lemma mono_cechAugmentation₀_of_quasiIsoAt (h : QuasiIsoAt (cechAugmentation U hT P) 0) :
+    Mono (cechAugmentation₀ U hT P) :=
+  let ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT P).1 h
+  mono_of_isLimit_fork L
+
+/-- If the augmentation of the Čech complex of a presheaf of abelian groups is a quasi-isomorphism
+in degree `0`, then each Čech cocycle of degree `0` comes from a section over the terminal
+object. -/
+lemma exists_cechAugmentation₀_eq_of_d_eq_zero [HasProducts.{w} AddCommGrpCat.{w'}]
+    (hT : IsTerminal T) (Q : Cᵒᵖ ⥤ AddCommGrpCat.{w'}) (h : QuasiIsoAt (cechAugmentation U hT Q) 0)
+    (x : ((cechComplexFunctor U).obj Q).X 0) (hx : ((cechComplexFunctor U).obj Q).d 0 1 x = 0) :
+    ∃ s : Q.obj (op T), cechAugmentation₀ U hT Q s = x := by
+  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT Q).mp h
+  let S := ShortComplex.mk _ _ (cechAugmentation₀_comp_d U hT Q)
+  exact (ShortComplex.ab_exact_iff S).mp (S.exact_of_f_is_kernel L) x hx
 
 /-- The augmentation is a quasi-isomorphism, that is, the augmented Čech complex
 `0 ⟶ P(T) ⟶ Č⁰(U, P) ⟶ Č¹(U, P) ⟶ ⋯` is exact, if and only if `P` satisfies the sheaf condition

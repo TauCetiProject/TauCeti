@@ -59,6 +59,8 @@ and, for `c` coprime to `n`, `[n]_x ∣ [n]_{x ^ c}` and `[n k]_{x ^ c} ≡ k [n
   `S = ∑_{i < n} x ^ i`, in any semiring.
 * `TauCeti.pow_mul_geom_sum_of_pow_eq_one`, `TauCeti.geom_sum_mul_pow_of_pow_eq_one`: if
   `x ^ n = 1`, then `∑_{i < n} x ^ i` absorbs the powers of `x` on both sides, in any semiring.
+* `TauCeti.one_sub_mul_geom_sum_of_pow_eq_one`: if `x ^ n = 1`, then
+  `(1 - x) ∑_{i < n} x ^ i = 0`, in any ring.
 * `TauCeti.one_sub_mul_sum_geom_sum`, `TauCeti.sum_geom_sum_mul_one_sub`: the product of `1 - x`
   and `∑_{j < n} [j]_x`, in either order, is `n - [n]_x`, in any ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_sub`: `[m]_x` divides `[n]_{x ^ m} - n` in any ring.
@@ -157,6 +159,11 @@ theorem geom_sum_mul_pow_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ
   have h : Commute (x ^ k) (∑ i ∈ range n, x ^ i) :=
     Commute.sum_right _ _ _ fun i _ ↦ Commute.pow_pow_self x k i
   rw [← h.eq, pow_mul_geom_sum_of_pow_eq_one hx]
+
+/-- If `x ^ n = 1`, then `1 - x` annihilates `∑ i < n, x ^ i`, in any ring. -/
+theorem one_sub_mul_geom_sum_of_pow_eq_one {R : Type*} [Ring R] {x : R} {n : ℕ} (hx : x ^ n = 1) :
+    (1 - x) * ∑ i ∈ range n, x ^ i = 0 := by
+  rw [mul_neg_geom_sum, hx, sub_self]
 
 /-! ### Sums of geometric sums -/
 

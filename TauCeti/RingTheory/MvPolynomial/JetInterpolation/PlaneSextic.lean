@@ -75,13 +75,13 @@ than monomials. The certificates are evaluated by the kernel inside `decide +ker
 private def pts269 : List (List ℕ) :=
   [[0, 0], [0, 1], [0, 2], [1, 1], [1, 2], [1, 3], [2, 3], [3, 0], [3, 2]]
 
-private def cert269 : List ℕ × List (List ℕ) :=
+private def cert269 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 27 28 (table 9 2 6 (by norm_num) pts269)
 
 private def pts2610 : List (List ℕ) :=
   [[0, 0], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 3], [3, 0], [3, 2], [3, 3]]
 
-private def cert2610 : List ℕ × List (List ℕ) :=
+private def cert2610 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 28 30 (fun c ρ ↦ table 10 2 6 (by norm_num) pts2610 ρ c)
 
 end Configurations

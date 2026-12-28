@@ -11,6 +11,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.Algebra.Module.Projective
+import Mathlib.LinearAlgebra.Transvection.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
 # The negative index of a bilinear form
@@ -48,6 +51,9 @@ nullity is `LinearMap.BilinForm.finrank_ker_restrict_sup`.
   isomorphisms, restriction and positive scaling.
 * `LinearMap.BilinForm.negativeIndexOn_sup_eq_left`: the index on an orthogonal sum with a
   nonnegative summand.
+* `LinearMap.BilinForm.exists_ne_negDef_finrank_eq`: if a form is negative definite on a subspace
+  that is neither `0` nor the whole space, it is negative definite on another subspace of the same
+  dimension.
 
 ## References
 
@@ -358,5 +364,90 @@ theorem negativeIndexOn_sup_eq_left (hAC : ∀ a ∈ A, ∀ c ∈ C, B a c = 0)
     fun w hw0 ↦ (hle w).trans_lt (hneg w w.property (by simpa using hw0))
 
 end Splitting
+
+section Isolated
+
+variable {K M : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
+  [Module K M] {q : LinearMap.BilinForm K M}
+
+/-- **Shearing a negative definite subspace.** Let `q` be symmetric and negative definite on `N`,
+let `n ∈ N` be nonzero, and let `p ∉ N` be `q`-orthogonal to `N`. For small `t > 0`, the image of
+`N` under `x ↦ x + t q (n, x) p` is a subspace of the same dimension, other than `N`, on which `q`
+is negative definite. -/
+private theorem exists_ne_negDef_finrank_eq_of_isSymm (hq : q.IsSymm) {N : Submodule K M}
+    (hN : ∀ v ∈ N, v ≠ 0 → q v v < 0) {n p : M} (hn : n ∈ N) (hn0 : n ≠ 0) (hp : p ∉ N)
+    (hxp : ∀ x ∈ N, q x p = 0) :
+    ∃ W : Submodule K M, W ≠ N ∧ (∀ v ∈ W, v ≠ 0 → q v v < 0) ∧ finrank K W = finrank K N := by
+  have hnn : q n n < 0 := hN n hn hn0
+  -- Cauchy–Schwarz for the positive semidefinite form `-q` on `N`.
+  have hcs {x : M} (hx : x ∈ N) : q n x ^ 2 ≤ q n n * q x x := by
+    have hs (y : N) : 0 ≤ (-q).restrict N y y := by
+      rcases eq_or_ne y 0 with rfl | hy
+      · simp
+      · simpa using (hN y y.property (by simpa using hy)).le
+    simpa using apply_sq_le_of_symm _ hs (isSymm_iff.mp (hq.neg.restrict N)) ⟨n, hn⟩ ⟨x, hx⟩
+  set c := |q p p|
+  have hc : 0 ≤ c * -q n n := mul_nonneg (abs_nonneg _) (by linarith)
+  set t := (1 + c * -q n n)⁻¹
+  have ht : 0 < t := inv_pos.mpr (by linarith)
+  have ht' : t * (1 + c * -q n n) = 1 := inv_mul_cancel₀ (by linarith)
+  -- The shear is the transvection of the functional `t q (n, ·)`, which vanishes at `p`.
+  have h0 : (t • q n) p = 0 := by simp [hxp n hn]
+  let T : M ≃ₗ[K] M := LinearEquiv.transvection h0
+  have hT (x : M) : T x = x + (t * q n x) • p := LinearEquiv.transvection.apply h0 x
+  refine ⟨N.map T.toLinearMap, fun h ↦ hp ?_, ?_, T.finrank_map_eq N⟩
+  · -- `T n - n` is a nonzero multiple of `p`, so `T n` is not in `N`.
+    have hTn : T n ∈ N := h ▸ Submodule.mem_map_of_mem hn
+    have hmem : (t * q n n) • p ∈ N := by simpa [hT] using N.sub_mem hTn hn
+    exact (N.smul_mem_iff (mul_ne_zero ht.ne' hnn.ne)).mp hmem
+  · rintro _ ⟨x, hx, rfl⟩ hTx
+    rw [LinearEquiv.coe_toLinearMap] at hTx ⊢
+    have hx0 : x ≠ 0 := by
+      rintro rfl
+      simp at hTx
+    have hxx : q x x < 0 := hN x hx hx0
+    have hpx : q p x = 0 := by rw [hq.eq p x]; exact hxp x hx
+    have hexp : q (T x) (T x) = q x x + (t * q n x) ^ 2 * q p p := by
+      simp only [hT, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+        hxp x hx, hpx]
+      ring
+    rw [hexp]
+    -- `(t q (n, x))² q (p, p) ≤ t² |q (p, p)| (-q (n, n)) (-q (x, x)) < -q (x, x)`.
+    have h₁ : (t * q n x) ^ 2 * q p p ≤ t ^ 2 * (c * -q n n) * -q x x := by
+      have := mul_le_mul_of_nonneg_left (hcs hx) (mul_nonneg (sq_nonneg t) (abs_nonneg (q p p)))
+      nlinarith [mul_le_mul_of_nonneg_left (le_abs_self (q p p)) (sq_nonneg (t * q n x))]
+    have h₂ : t ^ 2 * (c * -q n n) < 1 := by nlinarith
+    nlinarith
+
+/-- **Negative definite subspaces are not unique in their dimension.** If a bilinear form `q` is
+negative definite on a subspace `N` which is neither `0` nor the whole space, then `q` is negative
+definite on another subspace of the same dimension. The dimension is `finrank`, so for `N` of
+infinite dimension the statement only says that the other subspace has `finrank` equal to `0`,
+which the subspace `0` satisfies. -/
+theorem exists_ne_negDef_finrank_eq {N : Submodule K M} (hN : ∀ v ∈ N, v ≠ 0 → q v v < 0)
+    (hbot : N ≠ ⊥) (htop : N ≠ ⊤) :
+    ∃ W : Submodule K M, W ≠ N ∧ (∀ v ∈ W, v ≠ 0 → q v v < 0) ∧ finrank K W = finrank K N := by
+  by_cases hfin : FiniteDimensional K N
+  swap
+  · exact ⟨⊥, hbot.symm, by simp +contextual,
+      by rw [finrank_bot, finrank_of_infinite_dimensional hfin]⟩
+  obtain ⟨n, hn, hn0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
+  obtain ⟨p, hp⟩ : ∃ p, p ∉ N := by simpa [Submodule.eq_top_iff'] using htop
+  -- The quadratic form `Q x = q x x` is anisotropic on `N`, hence nondegenerate there.
+  set Q := q.toQuadraticMap
+  have : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  have hani : (Q.restrict N).Anisotropic := fun x hx ↦ by
+    by_contra hx0
+    exact (hN x x.property (by simpa using hx0)).ne hx
+  have hQ (v : M) : Q.polarBilin v v = 2 * q v v := by
+    simp [Q, LinearMap.BilinMap.polarBilin_toQuadraticMap, two_mul]
+  -- So `N` has a polar-orthogonal complement; the component of `p` in it is not in `N`.
+  obtain ⟨m, p, hm, hp', rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp
+    hani.nondegenerate.isCompl_orthogonal.codisjoint p
+  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq_of_isSymm Q.isSymm_polarBilin
+    (fun v hv hv0 ↦ by linarith [hQ v, hN v hv hv0]) hn hn0 (fun h ↦ hp (N.add_mem hm h)) hp'
+  exact ⟨W, hW, fun v hv hv0 ↦ by linarith [hQ v, hWneg v hv hv0], hWr⟩
+
+end Isolated
 
 end LinearMap.BilinForm

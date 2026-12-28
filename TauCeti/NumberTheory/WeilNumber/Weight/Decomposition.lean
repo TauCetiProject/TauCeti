@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Polynomial.FieldDivision
+public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Pure
 
@@ -14,6 +15,7 @@ import TauCeti.Data.Multiset.Filter
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Eigenspace.RootsFactor
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Roots
@@ -64,8 +66,16 @@ equal weights both nonzero maps and nonsplit extensions occur.
 * `TauCeti.weightPart_eq_top_iff`, `TauCeti.weightPart_eq_bot_iff`: the weight-`n` part is
   everything exactly when `F` is pure of weight `n`, and zero exactly when no characteristic
   root has weight `n`.
+* `TauCeti.weightFactor_eq_rootsFactor`: if `P` splits, its weight-`n` factor is the product of the
+  linear factors at its roots of weight `n`.
+* `TauCeti.weightPart_eq_iSup_maxGenEigenspace`: if the characteristic polynomial of `F` splits, the
+  weight-`n` part is the sum of the generalized eigenspaces at the Weil numbers of weight `n`.
 * `TauCeti.le_weightPart_of_isPure`: the weight-`n` part contains every `F`-stable subspace on
   which `F` is pure of weight `n`.
+* `TauCeti.mem_weightPart_neg_two_of_apply_eq_inv_smul`: a vector on which `F` acts by `q⁻¹` has
+  weight `-2`.
+* `TauCeti.isPure_iff_forall_isPure_restrict`: purity is tested on a spanning family of stable
+  subspaces.
 * `TauCeti.isInternal_weightPart`: if every characteristic root is a Weil number, `V` is the
   internal direct sum of the weight parts of `F`.
 * `LinearMap.map_weightPart_le`: equivariant maps preserve weight parts.
@@ -173,6 +183,17 @@ theorem weightFactor_eq_self (hP : P.Monic)
   rw [weightFactor, Multiset.filter_eq_self.2 fun p hp α hα ↦
       h α (Multiset.mem_of_le (aroots_le_of_mem_normalizedFactors hp) hα),
     prod_normalizedFactors_eq hP.ne_zero, hP.normalize_eq_self]
+
+/-- If `P` splits, its weight-`n` factor is the product of the linear factors `X - α` over its roots
+`α` that are Weil `q`-numbers of weight `n`, with multiplicity. -/
+theorem weightFactor_eq_rootsFactor [DecidablePred (IsWeilNumber q n : K → Prop)]
+    (hP : P.Splits) : weightFactor q n P = rootsFactor (IsWeilNumber q n) P := by
+  rcases eq_or_ne P 0 with rfl | hP0
+  · simp [rootsFactor_def]
+  · have h := aroots_weightFactor (q := q) (n := n) (P := P) K
+    simp only [aroots_def, Algebra.algebraMap_self, map_id] at h
+    rw [(hP.of_dvd hP0 weightFactor_dvd).eq_prod_roots_of_monic weightFactor_monic, h,
+      rootsFactor_def]
 
 /-- If no root of `P` in an algebraic closure is a Weil `q`-number of weight `n`, the weight-`n`
 factor of `P` is `1`. -/
@@ -394,6 +415,23 @@ theorem isPure_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*} [∀ i, AddC
   rw [LinearMap.range_eq_map, ← weightPart_eq_top_iff.2 (hF i)]
   exact (u i).map_weightPart_le (hu i)
 
+/-- If the characteristic polynomial of `F` splits, the weight-`n` part of `F` is the sum of the
+maximal generalized eigenspaces of `F` at the Weil `q`-numbers of weight `n`. -/
+theorem weightPart_eq_iSup_maxGenEigenspace (hF : F.charpoly.Splits) :
+    weightPart q n F = ⨆ (α : K) (_ : IsWeilNumber q n α), F.maxGenEigenspace α := by
+  classical
+  rw [weightPart, weightFactor_eq_rootsFactor hF,
+    Module.End.ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace]
+
+/-- An endomorphism is pure of weight `n` exactly when its restrictions to the members of a spanning
+family of stable subspaces are. The family may be infinite, and its sum need not be direct. -/
+theorem isPure_iff_forall_isPure_restrict {ι : Type*} {U : ι → Submodule K V}
+    (hU : ∀ i, U i ≤ (U i).comap F) (htop : ⨆ i, U i = ⊤) :
+    IsPure q n F ↔ ∀ i, IsPure q n (F.restrict (hU i)) :=
+  ⟨fun h i ↦ h.of_injective (U i).injective_subtype (LinearMap.ext fun _ ↦ rfl),
+    fun h ↦ isPure_of_iSup_range_eq_top h (fun i ↦ (U i).subtype)
+      (fun _ ↦ LinearMap.ext fun _ ↦ rfl) (by simpa using htop)⟩
+
 /-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
 of a different weight `m`. -/
 theorem eq_zero_of_comp_eq_of_isPure (hF : IsPure q n F) (hG : IsPure q m G) (hnm : n ≠ m)
@@ -427,6 +465,22 @@ theorem le_weightPart_of_isPure {U : Submodule K V} (hU : U ≤ U.comap F)
   have := U.subtype.map_weightPart_le (q := q) (n := n) (F := F.restrict hU) (G := F)
     (by ext; simp)
   rwa [weightPart_eq_top_iff.2 h, Submodule.map_top, Submodule.range_subtype] at this
+
+/-- An eigenvector of `F` whose eigenvalue is a Weil `q`-number of weight `n` lies in the weight-`n`
+part of `F`. -/
+theorem mem_weightPart_of_apply_eq_smul {α : K} (hα : IsWeilNumber q n α) {x : V}
+    (hx : F x = α • x) : x ∈ weightPart q n F := by
+  have h := (LinearMap.toSpanSingleton K V x).map_weightPart_le (q := q) (n := n)
+    (F := α • (1 : End K K)) (G := F) (by ext; simp [hx])
+  rw [weightPart_eq_top_iff.2 (isPure_smul_one hα)] at h
+  exact h ⟨1, Submodule.mem_top, by simp⟩
+
+/-- Let `1 < q` be a natural number. A vector on which `F` acts by `q⁻¹` lies in the weight-`-2`
+part of `F`. -/
+theorem mem_weightPart_neg_two_of_apply_eq_inv_smul {q : ℕ} (hq : 1 < q) {x : V}
+    (hx : F x = (q : K)⁻¹ • x) : x ∈ weightPart q (-2) F := by
+  refine mem_weightPart_of_apply_eq_smul ?_ hx
+  simpa using isWeilNumber_ratCast_zpow (K := K) (q := (q : ℚ)) (by exact_mod_cast hq) (-1)
 
 /-- Let `U` be an `F`-stable subspace on which `F` is pure of weight `n`, such that `F` is pure of
 a different weight `m` on `V ⧸ U`. Then `U` has a unique `F`-stable complement, the weight-`m`

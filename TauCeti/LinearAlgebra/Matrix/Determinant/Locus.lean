@@ -42,6 +42,7 @@ vanish, so the truncation cannot see the leading unit of the determinant.
 ## Main definitions
 
 * `Matrix.detLocus n π N`: the `n × n` matrices whose determinant is associated to `π ^ N`.
+* `Matrix.detLocusZeroEquiv n π`: the determinant locus for `N = 0` is `GL n B`.
 * `Matrix.detLocusStabilizer n π N`: the pairs `(A, γ)` with `A` in the determinant locus and
   `γ ∈ GL n B` fixing `A` under right multiplication.
 * `Matrix.detLocusStabilizerEquiv n π N`: such pairs as pairs of matrices, the second of which has
@@ -106,6 +107,26 @@ theorem mem_detLocus_iff : A ∈ detLocus n π N ↔ ∃ u : Bˣ, A.det = u * π
 theorem detLocus_zero : detLocus n π 0 = {A | IsUnit A.det} := by
   ext A
   simp [mem_detLocus_iff_associated, Associated.comm, associated_one_iff_isUnit]
+
+variable (n π) in
+/-- The determinant locus for `N = 0` is the general linear group. -/
+noncomputable def detLocusZeroEquiv : detLocus n π 0 ≃ GL n B where
+  toFun A := GeneralLinearGroup.mk'' A.val (by simpa using A.property)
+  invFun g := ⟨g.val, by simp⟩
+  left_inv A := by ext; simp
+  right_inv g := by ext; simp
+
+/-- `detLocusZeroEquiv` does not change the matrix. -/
+@[simp]
+theorem coe_detLocusZeroEquiv_apply (A : detLocus n π 0) :
+    (detLocusZeroEquiv n π A : Matrix n n B) = A.val :=
+  (rfl)
+
+/-- The inverse of `detLocusZeroEquiv` does not change the matrix. -/
+@[simp]
+theorem coe_detLocusZeroEquiv_symm_apply (g : GL n B) :
+    ((detLocusZeroEquiv n π).symm g).val = g :=
+  (rfl)
 
 /-- The determinant locus is multiplicative: a product of matrices in the loci for `N` and `M`
 lies in the locus for `N + M`. -/

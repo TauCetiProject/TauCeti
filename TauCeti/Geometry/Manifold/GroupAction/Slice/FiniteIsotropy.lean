@@ -70,6 +70,8 @@ induced maps of slices.
 
 * `ProperSMul.finite_stabilizer_of_isotropy_eq_bot`: at a locally free point of a proper action,
   the stabilizer is finite.
+* `ProperSMul.finite_ker_of_isotropy_eq_bot`: a proper action through a homomorphism that is
+  locally free at one point has finite kernel.
 * `ProperSMul.exists_slice_of_isotropy_eq_bot`: a slice with finite isotropy at a locally free
   point.
 * `ProperSMul.exists_isOpenMap_quotientMk_slice_of_isotropy_eq_bot`: its orbit-space chart.
@@ -117,6 +119,16 @@ theorem _root_.ProperSMul.finite_stabilizer_of_isotropy_eq_bot {x : M}
   have : T2Space G := I.t2Space_of_lieGroup ∞
   exact (ProperSMul.isCompact_stabilizer x).finite (SetLike.isDiscrete_iff_discreteTopology.2
     (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot.2 hx))
+
+variable (I) in
+/-- **Kernels of locally free proper actions through a homomorphism are finite.** If `G` acts
+properly through a homomorphism `φ : G →* G'`, `g • y = φ g • y`, and the isotropy algebra `𝔤_x`
+is trivial at some point `x`, then `ker φ` is finite: it lies in the stabilizer of `x`. -/
+theorem _root_.ProperSMul.finite_ker_of_isotropy_eq_bot {G' : Type*} [Monoid G'] [MulAction G' M]
+    (φ : G →* G') (hsmul : ∀ (g : G) (y : M), g • y = φ g • y) {x : M}
+    (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) : Finite φ.ker :=
+  ((ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hx).subset fun g hg ↦ by
+    rw [SetLike.mem_coe, mem_stabilizer_iff, hsmul, MonoidHom.mem_ker.1 hg, one_smul]).to_subtype
 
 variable (I) in
 /-- **Slices with finite isotropy at locally free points.** Let `G` act properly, and let the

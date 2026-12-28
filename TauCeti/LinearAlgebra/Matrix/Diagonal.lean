@@ -14,6 +14,7 @@ import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -47,6 +48,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   whose diagonal contains it.
 * `Matrix.isDiag_fin_two_iff`: a `2 × 2` matrix is diagonal exactly when its two off-diagonal
   entries vanish.
+* `Matrix.IsDiag.eq_zero_of_isNilpotent`: over a reduced semiring, a nilpotent diagonal matrix is
+  zero.
 * `Matrix.vecMul_diagonal_vec2`: a row vector times `diag(a, b)` scales its two coordinates by
   `a` and `b`.
 * `Matrix.map_diagonal_mulSingle`: mapping `diag(1, …, a, …, 1)` entrywise by a function preserving
@@ -75,6 +78,10 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `v i` is nonzero.
 * `Matrix.isUnit_det_diagonal_iff`: the determinant of `diagonal v` is a unit exactly when every
   `v i` is a unit.
+* `Matrix.inv_inv_diagonal_mul`: `((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v` when every `v i` is
+  a unit.
+* `Matrix.isSymm_inv_diagonal_mul`: over a commutative ring, if `A i j * κ j = A j i * κ i` for
+  `i ≠ j`, then `(diagonal κ)⁻¹ * A` is symmetric.
 * `Matrix.sum_inv_diagonal_mul_transpose_mul`: over a field, row `i` of `D⁻¹ Qᵀ D` for
   `D = diagonal p` sums to `(p ᵥ* Q) i / p i` if `p i = 0` or all entries of `p` are nonzero.
 * `TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul`,
@@ -113,6 +120,13 @@ theorem isDiag_fin_two_iff {α : Type*} [Zero α] {A : Matrix (Fin 2) (Fin 2) α
     A.IsDiag ↔ A 0 1 = 0 ∧ A 1 0 = 0 := by
   refine ⟨fun h ↦ ⟨h (by decide), h (by decide)⟩, fun h i j hij ↦ ?_⟩
   fin_cases i <;> fin_cases j <;> simp_all
+
+/-- Over a reduced semiring, the only nilpotent diagonal matrix is zero. -/
+theorem IsDiag.eq_zero_of_isNilpotent {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R]
+    [IsReduced R] {A : Matrix n n R} (hA : A.IsDiag) (h : IsNilpotent A) : A = 0 := by
+  rw [← hA.diagonal_diag] at h ⊢
+  rw [← diagonalRingHom_apply, IsNilpotent.map_iff diagonal_injective] at h
+  rw [h.eq_zero, diagonal_zero']
 
 /-- A row vector times the diagonal matrix `diag(a, b)` has coordinates `v 0 * a` and `v 1 * b`. -/
 theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fin 2 → α)
@@ -394,6 +408,30 @@ theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field
 theorem isUnit_det_diagonal_iff {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     {v : n → R} : IsUnit (diagonal v).det ↔ ∀ i, IsUnit (v i) := by
   rw [← isUnit_iff_isUnit_det, isUnit_diagonal, Pi.isUnit_iff]
+
+/-- For any square matrix `A` and diagonal matrix `diagonal v` whose diagonal entries are units,
+`((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v`. -/
+theorem inv_inv_diagonal_mul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {v : n → R} (hv : ∀ i, IsUnit (v i)) (A : Matrix n n R) :
+    ((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v := by
+  rw [mul_inv_rev, nonsing_inv_nonsing_inv _ (isUnit_det_diagonal_iff.2 hv)]
+
+/-- Over a commutative ring, if `A i j * κ j = A j i * κ i` for all `i ≠ j`, then
+`(diagonal κ)⁻¹ * A` is symmetric (when `κ` is not a unit, `(diagonal κ)⁻¹ = 0`). -/
+theorem isSymm_inv_diagonal_mul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {A : Matrix n n R} {κ : n → R} (hsymm : ∀ i j, i ≠ j → A i j * κ j = A j i * κ i) :
+    ((diagonal κ)⁻¹ * A).IsSymm := by
+  rw [inv_diagonal]
+  by_cases hκ : IsUnit κ
+  · rw [Ring.inverse_of_isUnit hκ]
+    refine hasDetailedBalance_iff_isSymm_diagonal_mul.1 <| hasDetailedBalance_iff.2 fun i j ↦ ?_
+    rcases eq_or_ne i j with rfl | hij
+    · rfl
+    · rw [hκ.val_inv_apply i, hκ.val_inv_apply j]
+      exact (Units.inv_mul_eq_inv_mul_iff (A i j) (A j i) (hκ.apply i).unit (hκ.apply j).unit).2
+        (by rw [IsUnit.unit_spec, IsUnit.unit_spec]; exact hsymm i j hij)
+  · rw [Ring.inverse_non_unit _ hκ, Pi.zero_def, diagonal_zero, zero_mul]
+    exact isSymm_zero
 
 /-- For `D = diagonal p` with all diagonal entries nonzero, row `i` of `D⁻¹ Qᵀ D` sums to
 `(p ᵥ* Q) i / p i`. If `p i = 0`, both sides vanish regardless of the other entries. -/

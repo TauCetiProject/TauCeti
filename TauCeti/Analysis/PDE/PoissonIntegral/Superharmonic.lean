@@ -73,6 +73,10 @@ superharmonic functions proved almost everywhere pass to every point
   `TauCeti.IsSuperharmonicOn.rescaledBallPoissonIntegral_le` and
   `TauCeti.IsSuperharmonicOn.average_sphere_comp_add_smul_toReal_le`: the same statements on
   `ball c R`.
+* `TauCeti.IsSuperharmonicOn.ae_ne_top_sphere_comp_add_smul_of_isOpen` and
+  `TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul_of_isOpen`: on an open set
+  containing `closedBall c R`, the boundary values are finite almost everywhere and integrable,
+  with no point of finiteness assumed.
 * `TauCeti.IsSuperharmonicOn.sub_rescaledBallPoissonIntegral`: `s - P_{c,R}[g]` is
   superharmonic on `ball c R` for any boundary data `g`, in particular the Poisson remainder
   `s - P_{c,R}[s]`.
@@ -338,6 +342,40 @@ theorem IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul (hn : n ≠ 0)
   obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ
   exact ht.integrable_toReal_sphere hn hΩ' (inv_smul_sub_mem_ball_zero_one hx₀)
     (by rwa [smul_inv_smul₀ hR.ne', add_sub_cancel])
+
+/-- **A superharmonic function is finite almost everywhere on `sphere c R`.** If `s` is
+superharmonic on an open set `Ω` of `ℝⁿ` containing `closedBall c R`, `0 < R`, then
+`s (c + R • θ)` is finite for almost every `θ` in the unit sphere. Unlike
+`TauCeti.IsSuperharmonicOn.ae_ne_top_sphere_comp_add_smul`, no point of finiteness is needed. -/
+theorem IsSuperharmonicOn.ae_ne_top_sphere_comp_add_smul_of_isOpen
+    (hs : IsSuperharmonicOn s Ω) (hΩ : IsOpen Ω) (hR : 0 < R) (hsub : closedBall c R ⊆ Ω) :
+    ∀ᵐ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ∂volume.toSphere, s (c + R • (θ : _)) ≠ ⊤ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- The unit sphere of `ℝ⁰` is empty.
+    have : IsEmpty (sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) :=
+      Set.isEmpty_coe_sort.2 (sphere_eq_empty_of_subsingleton one_ne_zero)
+    exact .of_forall isEmptyElim
+  obtain ⟨x₀, hx₀, hfin⟩ := hs.exists_mem_ne_top_of_isOpen hΩ isOpen_ball
+    (nonempty_ball.2 hR) (ball_subset_closedBall.trans hsub)
+  exact hs.ae_ne_top_sphere_comp_add_smul hn hsub hx₀ hfin
+
+/-- **A superharmonic function is integrable on `sphere c R`.** If `s` is superharmonic on an
+open set `Ω` of `ℝⁿ` containing `closedBall c R`, `0 < R`, then `θ ↦ s (c + R • θ)` is
+integrable on the unit sphere. Unlike
+`TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul`, no point of finiteness is
+needed. -/
+theorem IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul_of_isOpen
+    (hs : IsSuperharmonicOn s Ω) (hΩ : IsOpen Ω) (hR : 0 < R) (hsub : closedBall c R ⊆ Ω) :
+    Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (s (c + R • (θ : _))).toReal)
+      volume.toSphere := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- The unit sphere of `ℝ⁰` is empty.
+    have : IsEmpty (sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) :=
+      Set.isEmpty_coe_sort.2 (sphere_eq_empty_of_subsingleton one_ne_zero)
+    exact .of_isEmpty
+  obtain ⟨x₀, hx₀, hfin⟩ := hs.exists_mem_ne_top_of_isOpen hΩ isOpen_ball
+    (nonempty_ball.2 hR) (ball_subset_closedBall.trans hsub)
+  exact hs.integrable_toReal_sphere_comp_add_smul hn hsub hx₀ hfin
 
 /-- **The Poisson inequality on `ball c R`.** A function `s` superharmonic on a set containing
 `closedBall c R` in `ℝⁿ`, `n ≠ 0`, dominates in `ball c R` the Poisson integral of its values on
