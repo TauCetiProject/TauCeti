@@ -163,7 +163,8 @@ private theorem IsWeakForm.exists_of_weight_zero {Γ : Subgroup SL(2, ℤ)} [Γ.
         HahnSeries.mapRingHom (σ : ℂ →+* ℂ) (UpperHalfPlane.laurentQExpansion (h : ℕ) f) := by
   obtain ⟨S, P, hfS, hS, hP, hPS⟩ := hf.exists_monic_map_aeval_j_eq_prod
   have hs : SplitsOverJ P :=
-    ModularForm.splits_map_aeval_mk_j (fun g hg ↦ (hS g hg).mdifferentiable) hPS
+    UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex ModularForm.j_mdifferentiable
+      (fun g hg ↦ (hS g hg).mdifferentiable) hPS
   have hh : (0 : ℝ) < (h : ℕ) := Nat.cast_pos.mpr h.pos
   have hPσ : (P.map (mapRingHom (σ : ℂ →+* ℂ))).Monic := hP.map _
   have hjper : Periodic (j ∘ ofComplex) (h : ℕ) := by
@@ -173,7 +174,7 @@ private theorem IsWeakForm.exists_of_weight_zero {Γ : Subgroup SL(2, ℤ)} [Γ.
   -- the relation `P (j, f) = 0`, on expansions, and its conjugate
   have hrel : aevalAeval (UpperHalfPlane.laurentQExpansion (h : ℕ) j)
       (UpperHalfPlane.laurentQExpansion (h : ℕ) f) P = 0 :=
-    ModularForm.aevalAeval_laurentQExpansion_j_eq_zero hjm hfm
+    UpperHalfPlane.aevalAeval_laurentQExpansion_eq_zero_of_map_aeval_eq_prod hjm hfm
       ((hfS f).mpr ⟨1, SlashAction.slash_one _ _⟩) hPS
   have hrelσ := Polynomial.map_aevalAeval_eq_aevalAeval_map (φ := (σ : ℂ →+* ℂ))
     (HahnSeries.mapRingHom (σ : ℂ →+* ℂ)) (by ext; simp [LaurentSeries.algebraMap_apply])

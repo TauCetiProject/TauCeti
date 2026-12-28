@@ -12,10 +12,9 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Perfect
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Algebraic.Integral
-import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.CommonXPower
 import TauCeti.Algebra.Polynomial.Expand
-import TauCeti.Algebra.Polynomial.Map.Basic
+import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -140,25 +139,6 @@ theorem isAlgebraic_map_algebraMap_iff [IsDomain R] {S : Type*} [CommRing S] [No
       (Polynomial.map_injective _ (FaithfulSMul.algebraMap_injective R S))
       (RingHom.ext fun p ↦ by simp)
 
-/-- Over a unique factorization domain `A`, an irreducible polynomial over `A[X]` with the root `f`
-divides every polynomial over `A[X]` with the root `f`. -/
-theorem _root_.Irreducible.dvd_of_aeval_powerSeries_eq_zero {A : Type*} [CommRing A]
-    [IsDomain A] [UniqueFactorizationMonoid A] {f : A⟦X⟧} {Q P : A[X][X]}
-    (hQ : Irreducible Q) (hQf : Polynomial.aeval f Q = 0) (hPf : Polynomial.aeval f P = 0) :
-    Q ∣ P := by
-  have hprim := hQ.isPrimitive (Polynomial.natDegree_pos_of_aeval_root hQ.ne_zero hQf
-    (by simp [algebraMap_polynomial_powerSeries])).ne'
-  have := Classical.choice (inferInstance : Nonempty (NormalizedGCDMonoid A[X]))
-  -- otherwise `Q` and `P` are coprime over the fraction field, and a combination of them is a
-  -- nonzero constant
-  by_contra hdvd
-  obtain ⟨a, b, r, hr, hab⟩ := (Polynomial.isCoprime_map_algebraMap_iff (F := FractionRing A[X])).mp
-    ((hprim.irreducible_iff_irreducible_map_fraction_map.mp hQ).coprime_iff_not_dvd.mpr
-      fun h ↦ hdvd (hprim.dvd_of_fraction_map_dvd_fraction_map h))
-  refine hr (Polynomial.coe_eq_zero_iff.mp ?_)
-  simpa [hQf, hPf, algebraMap_polynomial_powerSeries] using
-    (congrArg (Polynomial.aeval f) hab).symm
-
 /-- **Descent of the minimal equation.** Let `f` be a power series over a field `k` that is a root
 of a nonzero polynomial `P` over `L[X]`, for a commutative `k`-algebra `L`. Then `f` is a root of an
 irreducible polynomial over `k[X]` that divides `P` over `L[X]`. -/
@@ -168,6 +148,8 @@ theorem exists_irreducible_aeval_eq_zero_map_dvd {k L : Type*} [Field k] [CommRi
     ∃ Q : k[X][X], Irreducible Q ∧ Polynomial.aeval f Q = 0 ∧
       Q.map (Polynomial.mapRingHom (algebraMap k L)) ∣ P := by
   classical
+  have : FaithfulSMul k[X] k⟦X⟧ := (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    ((injective_iff_map_eq_zero _).mpr (by simp [algebraMap_polynomial_powerSeries]))
   -- the coordinates `p i` of `P` in a basis of `L` over `k` are equations for `f`
   let b := Module.Basis.ofVectorSpace k L
   choose p hp hpf using fun i ↦ exists_coeff_coeff_eq_and_aeval_map_eq_zero (b.coord i) hPf
@@ -202,7 +184,7 @@ theorem exists_irreducible_aeval_eq_zero_map_dvd {k L : Type*} [Field k] [CommRi
       exact ⟨m, fun h' ↦ h (by simp [h']), n, h, hi⟩
   rw [hPsum]
   exact Finset.dvd_sum fun i _ ↦ (Polynomial.map_dvd _
-    (hQ.dvd_of_aeval_powerSeries_eq_zero hQf (hpf i))).mul_left _
+    (hQ.dvd_of_aeval_eq_zero hQf (hpf i))).mul_left _
 
 /-! ### Rescaling, inverses and substitution -/
 
@@ -288,8 +270,8 @@ private theorem exists_aeval_derivative_ne_zero {K : Type*} [Field K] [PerfectFi
   by_cases h₁ : Polynomial.aeval g (Polynomial.derivative P) = 0
   swap
   · exact ⟨P, hPg, h₁⟩
-  have hd : P.natDegree ≠ 0 :=
-    (Polynomial.natDegree_pos_of_aeval_root hP hPg (by simp [algebraMap_polynomial_powerSeries])).ne'
+  have hd : P.natDegree ≠ 0 := (Polynomial.natDegree_pos_of_aeval_root hP hPg
+    (by simp [algebraMap_polynomial_powerSeries])).ne'
   by_cases h₂ : Polynomial.derivative P = 0
   swap
   · have := Polynomial.natDegree_derivative_lt hd

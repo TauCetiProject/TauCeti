@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import Mathlib.RingTheory.Derivation.MapCoeffs
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.RingTheory.Derivation.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
@@ -65,8 +64,6 @@ The matrix of the system attached to a scalar equation is `Matrix.equationCompan
 * `Derivation.isSystemSolution_equationCompanion_iff`: every solution of that system is of this
   form, if the leading coefficient is not a zero divisor.
 * `Derivation.exists_equation_linearForm`: the scalar equation of a linear form.
-* `Derivation.apply_mul_apply_eq_eval₂`: if a polynomial `P` and its derivative generate the
-  constant `r`, then `r` times the derivative of a root of `P` is a polynomial in that root.
 * `Derivation.isSystemSolution_pow_of_dvd`: if the derivatives of roots `g` of `P` are, up to one
   common factor, the values `R (g)` of one polynomial `R`, then the powers of these roots solve one
   linear system.
@@ -257,26 +254,6 @@ open Polynomial
 
 variable {A B S τ : Type*} [CommRing A] [CommRing B] [CommSemiring S] [Algebra S B]
   {D : Derivation S B B} {φ : A →+* B} {P : A[X]} {r : A}
-
-/-- **The derivative of a root of a polynomial.** Suppose that `a P + b P' = r` is constant and that
-`φ` is compatible with the derivations `δ` of `A` and `D` of `B`. Then for every root `g` of `P` in
-`B`, `r D(g)` is the value at `g` of the polynomial `-b P^δ`, where `P^δ` is `P` with its
-coefficients differentiated. -/
-theorem apply_mul_apply_eq_eval₂ {R : Type*} [CommRing R] [Algebra R A] {δ : Derivation R A A}
-    {a b : A[X]} (hD : ∀ x, D (φ x) = φ (δ x)) (h : a * P + b * derivative P = C r) {g : B}
-    (hg : P.eval₂ φ g = 0) :
-    φ r * D g = (-(b * PolynomialModule.equivPolynomial (δ.mapCoeffs P))).eval₂ φ g := by
-  let _ := φ.toAlgebra
-  have h₁ := (δ.restrictScalars ℤ).apply_aeval_eq' (D.restrictScalars ℤ) (Algebra.linearMap A B)
-    (fun x ↦ by simp [RingHom.algebraMap_toAlgebra, hD]) g P
-  have h₂ := congrArg (aeval g) h
-  rw [← RingHom.algebraMap_toAlgebra φ, ← aeval_def] at hg
-  have hδ : (δ.restrictScalars ℤ).mapCoeffs P = δ.mapCoeffs P := by ext; simp
-  simp only [hg, map_zero, ← PolynomialModule.aeval_equivPolynomial, smul_eq_mul,
-    restrictScalars_apply, hδ] at h₁
-  simp only [map_add, map_mul, hg, mul_zero, zero_add, aeval_C] at h₂
-  rw [← RingHom.algebraMap_toAlgebra φ, ← aeval_def, ← h₂, map_neg, map_mul]
-  linear_combination -aeval g b * h₁
 
 /-- **The system satisfied by the powers of the roots of a polynomial.** Let `g t` be roots of `P`
 in `B` such that `r D(g t)` is the value at `g t` of one polynomial `R` over `A`. If `M` expresses

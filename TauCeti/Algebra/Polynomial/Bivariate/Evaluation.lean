@@ -130,6 +130,14 @@ theorem map_evalRingHom_map_aeval {α R : Type*} [CommSemiring R] (f : α → R)
   congr 1
   ext <;> simp
 
+/-- If `P (f, Y)` is a product of linear factors `Y - v` over the functions on `α`, then
+`P (f y, Y)` is the product of the factors `Y - v y`, for every point `y`. -/
+theorem map_evalRingHom_eq_prod {α R ι : Type*} [CommRing R] {P : R[X][Y]} {f : α → R}
+    {s : Finset ι} {v : ι → α → R} (h : P.map (aeval f).toRingHom = ∏ i ∈ s, (X - C (v i)))
+    (y : α) : P.map (evalRingHom (f y)) = ∏ i ∈ s, (X - C (v i y)) := by
+  rw [← map_evalRingHom_map_aeval, h]
+  simp [Polynomial.map_prod]
+
 /-- Mapping coefficients preserves evaluation when the two coefficient maps into the target
 agree. -/
 theorem aevalAeval_map_of_comp_eq {R S A : Type*} [CommSemiring R] [CommSemiring S]

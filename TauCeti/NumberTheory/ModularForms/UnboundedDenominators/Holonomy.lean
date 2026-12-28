@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.ModularForms.ModularLambda.Kummer
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDenominatorSpan
 import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Algebraic
+import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
 import TauCeti.NumberTheory.ModularForms.WeakForm.IntegralOverJ
 import TauCeti.NumberTheory.ModularForms.WeakForm.SplittingOverJ
+import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.LaurentSeries.Substitution.Coordinate
 
 /-!
@@ -223,6 +225,7 @@ theorem _root_.TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq {H : Subgroup SL
   obtain ⟨b, Q, hb, hQ⟩ := exists_map_eq_C_mul_map_aeval P (jNum N) (jDen N)
   have hQt := hQ (kummerEval N)
   rw [kummerEval_jNum_div_jDen] at hQt
+  have hj := hmer (by simp) isWeakForm_j
   have hQ₀ : Q ≠ 0 := by
     rintro rfl
     exact mul_ne_zero (C_ne_zero.mpr ((map_ne_zero_iff _ kummerEval_injective).mpr hb))
@@ -230,12 +233,14 @@ theorem _root_.TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq {H : Subgroup SL
   refine .of_splits (L := ℂ) hQ₀ (aeval_eq_zero_of_eval_map_kummerEval (N := N) ?_) fun α hα ↦ ?_
   · rw [hQt, hF, eval_mul, eval_map]
     exact mul_eq_zero_of_right _ <| (aevalAeval_eq_eval₂ ..).symm.trans <|
-      aevalAeval_laurentQExpansion_j_eq_zero (hmer (by simp) isWeakForm_j) (hmer hH hg)
-        ((hS g).mpr ⟨1, SlashAction.slash_one _ _⟩) hPS
+      TauCeti.UpperHalfPlane.aevalAeval_laurentQExpansion_eq_zero_of_map_aeval_eq_prod hj
+        (hmer hH hg) ((hS g).mpr ⟨1, SlashAction.slash_one _ _⟩) hPS
   rcases eq_or_ne α 0 with rfl | hα₀
   · refine splits_map_ofPolynomial_zero (N := N) (hQt ▸ (Splits.C _).mul ?_)
-    simpa using splits_map_aeval_laurentQExpansion_j (n := 2 * N) (fun f hf ↦ by
-      simpa using hmer (by rwa [Subgroup.strictLevel_normalCore]) (hSH f hf)) hPS
+    rw [TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentSeries_mk (by positivity) hj,
+      ← map_map_aeval_algHom]
+    exact (TauCeti.UpperHalfPlane.splits_map_aeval_mk_cuspFunction hj
+      (fun f hf ↦ hmer (by rwa [Subgroup.strictLevel_normalCore]) (hSH f hf)) hPS).map _
   · obtain ⟨hJ, hJ₀, hJ₁⟩ := dvd_analyticOrderAt_jNum_div_jDen hα₀ hα
     let φ : ℂ[X] →ₐ[ℂ] meromorphicGerms ℂ α :=
       { meromorphicGerms.ofPolynomial ℂ α with commutes' := fun c ↦ by simp }
@@ -315,16 +320,15 @@ theorem boundedDenominatorSpan_le_span_integralHolonomicSeries (N : ℕ+) :
   refine boundedDenominatorSpan_le_iff.mpr fun f hf ↦ ?_
   obtain ⟨D, m, hD, F, hF, hFf⟩ := hf.exists_mem_integralHolonomicSeries
   let χ : ℂ⸨X⸩ := (PowerSeries.map (algebraMap ℚ ℂ) (modularLambdaKummerCoordinate N) : ℂ⸨X⸩)
-  have : CharZero ℂ⸨X⸩ :=
-    charZero_of_injective_algebraMap (algebraMap ℂ ℂ⸨X⸩).injective
+  have : CharZero ℂ⸨X⸩ := HahnSeries.charZero
   have hχ : χ ^ (N : ℕ) ∈ lambdaField N := by
     have h := laurentQExpansion_modularLambda_mem_lambdaField N
     rw [laurentQExpansion_modularLambda_eq_sixteen_mul_pow] at h
     simpa only [inv_mul_cancel_left₀ (OfNat.ofNat_ne_zero 16 : (16 : ℂ⸨X⸩) ≠ 0)] using
       mul_mem (inv_mem (ofNat_mem (lambdaField N) 16)) h
   have hχ₀ : χ ≠ 0 := by
-    have h : modularLambdaKummerCoordinate N ≠ 0 := fun h ↦ by
-      simpa [h] using coeff_one_modularLambdaKummerCoordinate N
+    have h : modularLambdaKummerCoordinate N ≠ 0 := by
+      simpa using (modularLambdaKummerFormalCoordinate N).toPowerSeries_ne_zero
     exact (map_ne_zero_iff _ HahnSeries.ofPowerSeries_injective).mpr
       ((map_ne_zero_iff _ (PowerSeries.map_injective _ (algebraMap ℚ ℂ).injective)).mpr h)
   let c : lambdaField N := ⟨D * χ ^ ((N : ℕ) * m),

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Meromorphic.BivariatePolynomial
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
-import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
 
 /-!
 # Polynomials over `ℂ[j]` that split over the functions on the upper half-plane
@@ -26,17 +25,17 @@ over `F w`. The map `j` has ramification index `3` over `0`, index `2` over `172
 unramified over the other values. So if `F` vanishes at `w` to an order divisible by `3` when
 `F w = 0`, and `F - 1728` to an order divisible by `2` when `F w = 1728`, then `P (F, Y)` splits
 over the meromorphic germs at `w` (`TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`). At the cusp,
-`P (j, Y)` splits over the Laurent series in `exp (2 π i τ / n)`, for an integral period `n`, if
-every `g` is meromorphic at `i∞` in this variable
-(`TauCeti.ModularForm.splits_map_aeval_laurentQExpansion_j`).
+`P (j, Y)` splits over the meromorphic germs in `exp (2 π i τ / h)` if `j` and every `g` are
+meromorphic at `i∞` in this variable.
 
 ## Main results
 
-* `TauCeti.ModularForm.splits_map_aeval_mk_j`: `P (j, Y)` splits at the points of `ℍ`.
+* `TauCeti.UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex`: `P (φ, Y)` splits at the points of
+  `ℍ`, for `j` and for any other holomorphic function `φ`.
+* `TauCeti.UpperHalfPlane.splits_map_aeval_mk_cuspFunction`: `P (φ, Y)` splits at the cusp, if `φ`
+  and every `g` are meromorphic there.
 * `TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`: `P (F, Y)` splits where the ramification of `F`
   is divisible by that of `j`.
-* `TauCeti.ModularForm.splits_map_aeval_laurentQExpansion_j`: `P (j, Y)` splits at the cusp if every
-  `g` is meromorphic there.
 
 ## References
 
@@ -48,30 +47,35 @@ public section
 
 open Filter Function Polynomial Topology UpperHalfPlane
 open TauCeti.RiemannSurface (localMultiplicity)
-open scoped LaurentSeries Manifold Polynomial.Bivariate
+open scoped Manifold Polynomial.Bivariate
 
-namespace TauCeti.ModularForm
+namespace TauCeti
 
 variable {P : ℂ[X][Y]} {S : Finset (ℍ → ℂ)}
 
-/-- If `P (j, Y)` is a product of linear factors `Y - g` over the functions on `ℍ`, then
-`P (j τ, Y)` is the product of the factors `Y - g τ`. -/
-private theorem map_evalRingHom_j_eq_prod
-    (hP : P.map (aeval j).toRingHom = ∏ g ∈ S, (X - C g)) (τ : ℍ) :
-    P.map (evalRingHom (j τ)) = ∏ g ∈ S, (X - C (g τ)) := by
-  have h := congrArg (Polynomial.map (Pi.evalRingHom (fun _ ↦ ℂ) τ)) hP
-  rw [Polynomial.map_evalRingHom_map_aeval] at h
-  simpa [Polynomial.map_prod] using h
-
-/-- If `P (j, Y)` is a product of linear factors `Y - g` with `g` holomorphic, then it splits over
-the meromorphic germs at every point of the upper half-plane. -/
-theorem splits_map_aeval_mk_j (hS : ∀ g ∈ S, MDiff g)
-    (hP : P.map (aeval j).toRingHom = ∏ g ∈ S, (X - C g)) (z : ℍ) :
+/-- Let `φ` be holomorphic on the upper half-plane. If `P (φ, Y)` is a product of linear factors
+`Y - g` with `g` holomorphic, then it splits over the meromorphic germs at every point of the upper
+half-plane. -/
+theorem UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex {φ : ℍ → ℂ} (hφ : MDiff φ)
+    (hS : ∀ g ∈ S, MDiff g) (hP : P.map (aeval φ).toRingHom = ∏ g ∈ S, (X - C g)) (z : ℍ) :
     (P.map (aeval (meromorphicGerms.mk _
-      (analyticAt_j_comp_ofComplex z).meromorphicAt)).toRingHom).Splits :=
+      (UpperHalfPlane.analyticAt_comp_ofComplex hφ z.im_pos).meromorphicAt)).toRingHom).Splits :=
   meromorphicGerms.splits_map_aeval_mk_of_eventually _ (v := fun g ↦ g ∘ ofComplex)
     (fun g hg ↦ (UpperHalfPlane.analyticAt_comp_ofComplex (hS g hg) z.im_pos).meromorphicAt)
-    (.of_forall fun w ↦ map_evalRingHom_j_eq_prod hP (ofComplex w))
+    (.of_forall fun w ↦ map_evalRingHom_eq_prod hP (ofComplex w))
+
+/-- If `P (φ, Y)` is a product of linear factors `Y - g`, where `φ` and all the `g` are meromorphic
+at `i∞` in `q = exp (2 π i τ / h)`, then it splits over the meromorphic germs at `q = 0`. -/
+theorem UpperHalfPlane.splits_map_aeval_mk_cuspFunction {h : ℝ} {φ : ℍ → ℂ}
+    (hφ : MeromorphicAt (cuspFunction h φ) 0) (hS : ∀ g ∈ S, MeromorphicAt (cuspFunction h g) 0)
+    (hP : P.map (aeval φ).toRingHom = ∏ g ∈ S, (X - C g)) :
+    (P.map (aeval (meromorphicGerms.mk _ hφ)).toRingHom).Splits := by
+  refine meromorphicGerms.splits_map_aeval_mk_of_eventually hφ hS ?_
+  filter_upwards [self_mem_nhdsWithin] with q hq
+  simp only [UpperHalfPlane.cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq)]
+  exact map_evalRingHom_eq_prod hP _
+
+namespace ModularForm
 
 /-- **Splitting along a function with the ramification of `j`.** Let `P (j, Y)` be a product of
 linear factors `Y - g` with `g` holomorphic on the upper half-plane. Let `F` be analytic at `w`,
@@ -93,11 +97,8 @@ theorem splits_map_aeval_mk_of_dvd (hS : ∀ g ∈ S, MDiff g)
   | coe m =>
     obtain ⟨z, hz⟩ := j_surjective (F w)
     have hdvd {n : ℕ} (h : (n : ℕ∞) ∣ analyticOrderAt (fun z ↦ F z - F w) w) : n ∣ m := by
-      obtain ⟨c, hc⟩ := h
-      rw [hord] at hc
-      induction c with
-      | top => rcases eq_or_ne n 0 with rfl | hn <;> simp_all
-      | coe c => exact ⟨c, by exact_mod_cast hc⟩
+      obtain ⟨c, hc⟩ := hord ▸ h
+      exact ⟨c.toNat, by simpa using congrArg ENat.toNat hc⟩
     have hm : localMultiplicity j z ∣ m := by
       by_cases hz₀ : j z = 0
       · rw [ModularGroup.localMultiplicity_j_eq_of_j_eq (hz₀.trans j_ρ.symm), localMultiplicity_j_ρ]
@@ -111,45 +112,9 @@ theorem splits_map_aeval_mk_of_dvd (hS : ∀ g ∈ S, MDiff g)
       exact one_dvd _
     simpa using meromorphicGerms.splits_map_mapRingHom_of_dvd (.id ℂ)
       (analyticAt_j_comp_ofComplex z) hF (by simpa using hz) hm
-      (ModularGroup.analyticOrderAt_j_comp_ofComplex_sub z) hord (splits_map_aeval_mk_j hS hP z)
+      (ModularGroup.analyticOrderAt_j_comp_ofComplex_sub z) hord
+      (UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex j_mdifferentiable hS hP z)
 
-/-- If `P (j, Y)` is a product of linear factors `Y - g` over functions `g` that are meromorphic
-at `i∞` in `exp (2 π i τ / n)`, for an integral period `n`, then it splits over the Laurent series
-in this variable. -/
-theorem splits_map_aeval_laurentQExpansion_j {n : ℕ}
-    (hS : ∀ g ∈ S, MeromorphicAt (cuspFunction n g) 0)
-    (hP : P.map (aeval j).toRingHom = ∏ g ∈ S, (X - C g)) :
-    (P.map (aeval (UpperHalfPlane.laurentQExpansion n j)).toRingHom).Splits := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · -- at period `0` the expansion of `j` is a constant, and `ℂ` is algebraically closed
-    rw [UpperHalfPlane.laurentQExpansion_of_nonpos Nat.cast_zero.le]
-    simpa only [LaurentSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] using
-      splits_map_aeval_algebraMap (A := ℂ⸨X⸩) P (j (Classical.choice inferInstance))
-  have hj : MeromorphicAt (cuspFunction n j) 0 :=
-    isWeakForm_j.meromorphicAt_cuspFunction (isWeakForm_j.periodic_of_strictLevel_dvd (by simp))
-  have hsplit := meromorphicGerms.splits_map_aeval_mk_of_eventually (P := P)
-    (v := fun g ↦ cuspFunction n g) hj hS <| by
-    filter_upwards [self_mem_nhdsWithin] with q hq
-    simp only [UpperHalfPlane.cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq)]
-    exact map_evalRingHom_j_eq_prod hP _
-  rw [UpperHalfPlane.laurentQExpansion_eq_laurentSeries_mk (Nat.cast_pos.mpr hn) hj,
-    ← map_map_aeval_algHom]
-  exact hsplit.map _
+end ModularForm
 
-/-- Let `P (j, Y)` be a product of linear factors `Y - g` over the functions on `ℍ`. Suppose that `j`
-is meromorphic at `i∞` in the variable `exp (2 π i τ / h)`, as it is when `h` is a positive integer.
-Then the expansion of each `g` that is also meromorphic at `i∞` in this variable is a root of
-`P (j, Y)` among the Laurent series. -/
-theorem aevalAeval_laurentQExpansion_j_eq_zero {h : ℝ}
-    (hj : MeromorphicAt (cuspFunction h j) 0)
-    {f : ℍ → ℂ} (hf : MeromorphicAt (cuspFunction h f) 0) (hfS : f ∈ S)
-    (hP : P.map (aeval j).toRingHom = ∏ g ∈ S, (X - C g)) :
-    aevalAeval (UpperHalfPlane.laurentQExpansion h j)
-      (UpperHalfPlane.laurentQExpansion h f) P = 0 := by
-  refine UpperHalfPlane.aevalAeval_laurentQExpansion_eq_zero_of_forall hj hf P fun τ ↦ ?_
-  have := congrArg (Polynomial.eval f) hP
-  rw [eval_map, ← aevalAeval_eq_eval₂, eval_prod, Finset.prod_eq_zero hfS (by simp)] at this
-  simpa only [this, map_zero, Pi.evalAlgHom_apply] using
-    aevalAeval_algHom_apply (Pi.evalAlgHom ℂ (fun _ : ℍ ↦ ℂ) τ) j f P
-
-end TauCeti.ModularForm
+end TauCeti

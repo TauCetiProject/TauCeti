@@ -109,15 +109,15 @@ theorem map_dvd_map_iff_mem_span_sup {R S : Type*} [CommRing R] [CommRing S] {f 
   rw [← ker_mapRingHom, ← Ideal.comap_map_of_surjective' _ (map_surjective f hf), Ideal.mem_comap,
     Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton, coe_mapRingHom]
 
-/-- If a constant `r` is a combination of `p` and `q`, then the images of `p` and `q` over a field
-in which `r` does not vanish are coprime. -/
-theorem isCoprime_map_of_mul_add_mul_eq_C {A F : Type*} [CommSemiring A] [Field F] {φ : A →+* F}
-    {p q a b : A[X]} {r : A} (hr : φ r ≠ 0) (h : a * p + b * q = C r) :
+/-- If a constant `r` is a combination of `p` and `q`, then the images of `p` and `q` under a ring
+homomorphism `φ` for which `φ r` is a unit are coprime. -/
+theorem isCoprime_map_of_mul_add_mul_eq_C {A B : Type*} [CommSemiring A] [CommSemiring B]
+    {φ : A →+* B} {p q a b : A[X]} {r : A} (hr : IsUnit (φ r)) (h : a * p + b * q = C r) :
     IsCoprime (p.map φ) (q.map φ) := by
-  have h' := congrArg (Polynomial.map φ) h
-  simp only [Polynomial.map_add, Polynomial.map_mul, map_C] at h'
-  have hC : C (φ r)⁻¹ * C (φ r) = 1 := by simp [← C_mul, hr]
-  exact ⟨C (φ r)⁻¹ * a.map φ, C (φ r)⁻¹ * b.map φ, by linear_combination C (φ r)⁻¹ * h' + hC⟩
+  obtain ⟨u, hu⟩ := hr.exists_left_inv
+  refine ⟨C u * a.map φ, C u * b.map φ, ?_⟩
+  simp only [mul_assoc, ← mul_add, ← Polynomial.map_mul, ← Polynomial.map_add, h, map_C, ← C_mul,
+    hu, C_1]
 
 open scoped nonZeroDivisors in
 /-- Two polynomials over a domain `A` are coprime over the fraction field `F` of `A` exactly when a
@@ -128,7 +128,7 @@ theorem isCoprime_map_algebraMap_iff {A F : Type*} [CommRing A] [Field F] [Algeb
       ∃ (a b : A[X]) (r : A), r ≠ 0 ∧ a * p + b * q = C r := by
   have : IsDomain A := IsFractionRing.isDomain_iff_isField (K := F) |>.mpr (Field.toIsField F)
   refine ⟨fun ⟨a, b, hab⟩ ↦ ?_, fun ⟨a, b, r, hr, hab⟩ ↦ isCoprime_map_of_mul_add_mul_eq_C
-    ((map_ne_zero_iff _ (IsFractionRing.injective A F)).mpr hr) hab⟩
+    ((map_ne_zero_iff _ (IsFractionRing.injective A F)).mpr hr).isUnit hab⟩
   obtain ⟨s, hs, ha⟩ := IsLocalization.integerNormalization_spec A⁰ a
   obtain ⟨t, ht, hb⟩ := IsLocalization.integerNormalization_spec A⁰ b
   refine ⟨C t * IsLocalization.integerNormalization A⁰ a,

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Basic
 import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Algebra.Polynomial.PseudoDivision
+import TauCeti.RingTheory.Derivation.MapCoeffs
 import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -83,7 +84,8 @@ private theorem IsHolonomicOn.of_irreducible {P : k[X][X]} (hP : Irreducible P)
     have hnodup : (P.map (ofPolynomial k α)).roots.Nodup := by
       refine nodup_roots ?_
       rw [Polynomial.separable_def, Polynomial.derivative_map]
-      exact Polynomial.isCoprime_map_of_mul_add_mul_eq_C ((map_ne_zero_iff _ hinj).mpr hr) hab
+      exact Polynomial.isCoprime_map_of_mul_add_mul_eq_C ((map_ne_zero_iff _ hinj).mpr hr).isUnit
+        hab
     have hcard : (P.map (ofPolynomial k α)).roots.toFinset.card = P.natDegree := by
       rw [Multiset.toFinset_card_of_nodup hnodup, ← (h α hα).natDegree_eq_card_roots,
         natDegree_map_eq_of_injective hinj]
