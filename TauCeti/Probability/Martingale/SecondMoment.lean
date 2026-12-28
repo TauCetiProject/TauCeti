@@ -40,6 +40,9 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.condExp_bilin_sub_sub`,
   `MeasureTheory.Martingale.integral_smul_bilin_sub_sub`: the product of two increments, given the
   past and integrated against a bounded weight known at time `i`.
+* `MeasureTheory.Martingale.bilin_sub_of_condExp_bilin_sub_sub`: if the increments of an adapted
+  integrable process `A` and the products `B (X j - X i) (Y j - Y i)` have the same conditional
+  expectations given `ℱ i`, then `B (X i) (Y i) - A i` is a martingale.
 * `MeasureTheory.Martingale.condExp_inner`: `E[⟪X i, X j⟫ | ℱ i] = ‖X i‖²`.
 * `MeasureTheory.Martingale.condExp_norm_sub_sq`,
   `MeasureTheory.Martingale.integral_mul_norm_sub_sq`,
@@ -150,6 +153,27 @@ theorem integral_smul_bilin_sub_sub (hX : Martingale X ℱ μ) (hY : Martingale 
     hX.condExp_bilin_sub_sub hY B hij hXj hYj, condExp_sub hjj hii (ℱ i)] with ω h₁ h₂ h₃ h₄
   rw [hii'] at h₄
   exact h₁.trans ((congrArg (g ω • ·) (h₃.trans h₄.symm)).trans h₂.symm)
+
+/-- **Compensating the product of two martingales.** Let `X` and `Y` be martingales in `L^p` and
+`L^q` for Hölder conjugate exponents `p` and `q`, `B` a continuous bilinear map, and `A` an adapted
+integrable process. If `E[B (X j - X i) (Y j - Y i) | ℱ i] = E[A j - A i | ℱ i]` for all `i ≤ j`,
+then `B (X i) (Y i) - A i` is a martingale. -/
+theorem bilin_sub_of_condExp_bilin_sub_sub [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
+    (hY : Martingale Y ℱ μ) (B : E →L[ℝ] F →L[ℝ] G) (hXp : ∀ i, MemLp (X i) p μ)
+    (hYq : ∀ i, MemLp (Y i) q μ) {A : ι → Ω → G} (hA : StronglyAdapted ℱ A)
+    (hAi : ∀ i, Integrable (A i) μ)
+    (h : ∀ ⦃i j⦄, i ≤ j → μ[fun ω ↦ B (X j ω - X i ω) (Y j ω - Y i ω) | ℱ i] =ᵐ[μ]
+      μ[fun ω ↦ A j ω - A i ω | ℱ i]) :
+    Martingale (fun i ω ↦ B (X i ω) (Y i ω) - A i ω) ℱ μ := by
+  refine ⟨fun i ↦ (B.continuous₂.comp_stronglyMeasurable
+    ((hX.stronglyMeasurable i).prodMk (hY.stronglyMeasurable i))).sub (hA i), fun {i j} hij ↦ ?_⟩
+  have hjj := memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 (hXp j) (hYq j))
+  filter_upwards [hX.condExp_bilin_sub_sub hY B hij (hXp j) (hYq j), h hij,
+    condExp_sub (hAi j) (hAi i) (ℱ i), condExp_sub hjj (hAi j) (ℱ i)] with ω h₁ h₂ h₃ h₄
+  rw [condExp_of_stronglyMeasurable (ℱ.le i) (hA i) (hAi i)] at h₃
+  have h₅ := h₁.symm.trans (h₂.trans h₃)
+  rw [Pi.sub_apply, sub_eq_sub_iff_sub_eq_sub] at h₅
+  exact h₄.trans h₅
 
 end Bilinear
 
