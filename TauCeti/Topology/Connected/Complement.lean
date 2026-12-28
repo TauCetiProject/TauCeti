@@ -39,42 +39,50 @@ variable {X : Type*} [TopologicalSpace X] {a b c s D : Set X}
 
 namespace IsPreconnected
 
+/-- To show that a set `T` with a preconnected subset `k` is preconnected, it is enough to rule out
+that `T` is the union of two nonempty sets `A` and `B`, neither of which meets the closure of the
+other, with `k ⊆ A`. -/
+private theorem of_forall_not_separated {k T : Set X} (hk : IsPreconnected k) (hkT : k ⊆ T)
+    (H : ∀ A B : Set X, T = A ∪ B → Disjoint (closure A) B → Disjoint A (closure B) → k ⊆ A →
+      A.Nonempty → B.Nonempty → False) : IsPreconnected T := by
+  rw [isPreconnected_iff_subset_of_disjoint]
+  intro u v hu hv hsub huv
+  -- By symmetry, `k` lies in `u`.
+  wlog hku : k ⊆ u generalizing u v
+  · have hkv : k ⊆ v := (isPreconnected_iff_subset_of_disjoint.1 hk u v hu hv (hkT.trans hsub)
+      (subset_empty_iff.1 (huv ▸ inter_subset_inter_left _ hkT))).resolve_left hku
+    exact (this v u hv hu (union_comm u v ▸ hsub) (inter_comm u v ▸ huv) hkv).symm
+  by_contra! hne
+  obtain ⟨⟨x, hx, hxu⟩, ⟨y, hy, hyv⟩⟩ := hne.imp not_subset.1 not_subset.1
+  have hdisj : ∀ z ∈ T, z ∈ u → z ∉ v := fun z hz hzu hzv ↦ huv.subset ⟨hz, hzu, hzv⟩
+  have huv' : Disjoint (T ∩ u) v := disjoint_left.2 fun z hz ↦ hdisj z hz.1 hz.2
+  have hvu : Disjoint u (T ∩ v) := disjoint_left.2 fun z hzu hz ↦ hdisj z hz.1 hzu hz.2
+  exact H (T ∩ u) (T ∩ v) (by rw [← inter_union_distrib_left, inter_eq_left.2 hsub])
+    ((huv'.closure_left hv).mono_right inter_subset_right)
+    ((hvu.closure_right hu).mono_left inter_subset_right) (subset_inter hkT hku)
+    ⟨y, hy, (hsub hy).resolve_right hyv⟩ ⟨x, hx, (hsub hx).resolve_left hxu⟩
+
 /-- Let `c` be a preconnected subset of a preconnected set `D`, and let `D \ c` be the union of two
 sets `a` and `b`, neither of which meets the closure of the other. Then `c ∪ b` is preconnected. -/
 theorem union_of_sdiff_eq_union (hD : IsPreconnected D) (hc : IsPreconnected c) (hcD : c ⊆ D)
     (h : D \ c = a ∪ b) (ha : Disjoint (closure a) b) (hb : Disjoint a (closure b)) :
     IsPreconnected (c ∪ b) := by
-  rw [isPreconnected_iff_subset_of_disjoint]
-  intro u v hu hv hsub huv
-  -- By symmetry, `c` lies in `u`.
-  wlog hcu : c ⊆ u generalizing u v
-  · have hcv : c ⊆ v := (isPreconnected_iff_subset_of_disjoint.1 hc u v hu hv
-      (subset_union_left.trans hsub)
-      (subset_empty_iff.1 (huv ▸ inter_subset_inter_left _ subset_union_left))).resolve_left hcu
-    exact (this v u hv hu (union_comm u v ▸ hsub) (inter_comm u v ▸ huv) hcv).symm
-  by_contra! hne
-  obtain ⟨⟨x, hx, hxu⟩, ⟨y, hy, hyv⟩⟩ := hne.imp not_subset.1 not_subset.1
-  -- Then `(c ∪ b) ∩ v ⊆ b` and `a ∪ (c ∪ b) ∩ u` are separated, nonempty and cover `D`.
-  have hdisj : ∀ z ∈ c ∪ b, z ∈ u → z ∉ v := fun z hz hzu hzv ↦ huv.subset ⟨hz, hzu, hzv⟩
-  have hvb : (c ∪ b) ∩ v ⊆ b := fun z hz ↦ hz.1.resolve_left fun hzc ↦ hdisj z hz.1 (hcu hzc) hz.2
-  have hvu : Disjoint ((c ∪ b) ∩ v) u := disjoint_left.2 fun z hz hzu ↦ hdisj z hz.1 hzu hz.2
-  have huv' : Disjoint v ((c ∪ b) ∩ u) := disjoint_left.2 fun z hzv hz ↦ hdisj z hz.1 hz.2 hzv
-  have h₁ : Disjoint (closure ((c ∪ b) ∩ v)) (a ∪ (c ∪ b) ∩ u) :=
-    disjoint_union_right.2 ⟨hb.symm.mono_left (closure_mono hvb),
-      (hvu.closure_left hu).mono_right inter_subset_right⟩
-  have h₂ : Disjoint ((c ∪ b) ∩ v) (closure (a ∪ (c ∪ b) ∩ u)) := by
+  refine hc.of_forall_not_separated subset_union_left fun A B hAB hA hB hcA ⟨y, hy⟩ ⟨x, hx⟩ ↦ ?_
+  -- Then `B ⊆ b`, so `a ∪ A` and `B` are separated; they are nonempty and cover `D`.
+  have hBb : B ⊆ b := fun z hz ↦ (hAB.ge (Or.inr hz)).resolve_left fun hzc ↦
+    disjoint_left.1 hA (subset_closure (hcA hzc)) hz
+  have h₁ : Disjoint (closure (a ∪ A)) B := by
     rw [closure_union]
-    exact disjoint_union_right.2 ⟨ha.symm.mono_left hvb,
-      (huv'.closure_right hv).mono_left inter_subset_right⟩
-  have hcover : D ⊆ (c ∪ b) ∩ v ∪ (a ∪ (c ∪ b) ∩ u) := fun z hz ↦ by
-    have : z ∈ c ∨ z ∈ a ∪ b := (em (z ∈ c)).imp_right fun hzc ↦ h ▸ ⟨hz, hzc⟩
-    have := @hsub z
-    grind
-  have hbD : c ∪ b ⊆ D := union_subset hcD (subset_union_right.trans (h ▸ sdiff_subset))
+    exact disjoint_union_left.2 ⟨ha.mono_right hBb, hA⟩
+  have h₂ : Disjoint (a ∪ A) (closure B) :=
+    disjoint_union_left.2 ⟨hb.mono_right (closure_mono hBb), hB⟩
+  have hcover : D ⊆ a ∪ A ∪ B := by
+    rw [union_assoc, ← hAB, union_left_comm, ← h]
+    exact fun z hz ↦ (em (z ∈ c)).imp_right fun hzc ↦ ⟨hz, hzc⟩
+  have hD' : A ∪ B ⊆ D := hAB ▸ union_subset hcD (subset_union_right.trans (h ▸ sdiff_subset))
   obtain ⟨z, hzD, hz₁, hz₂⟩ := isPreconnected_closed_iff.1 hD _ _ isClosed_closure isClosed_closure
     (hcover.trans (union_subset_union subset_closure subset_closure))
-    ⟨x, hbD hx, subset_closure ⟨hx, (hsub hx).resolve_left hxu⟩⟩
-    ⟨y, hbD hy, subset_closure (Or.inr ⟨hy, (hsub hy).resolve_right hyv⟩)⟩
+    ⟨y, hD' (Or.inl hy), subset_closure (Or.inr hy)⟩ ⟨x, hD' (Or.inr hx), subset_closure hx⟩
   exact (hcover hzD).elim (disjoint_left.1 h₂ · hz₂) (disjoint_left.1 h₁ hz₁)
 
 /-- Let `c` be a preconnected subset of a preconnected space, and let `cᶜ` be the union of two sets
@@ -93,26 +101,16 @@ theorem sdiff_connectedComponentIn_sdiff (hD : IsPreconnected D) (hs : IsPreconn
   set c := _root_.connectedComponentIn (D \ s) x
   have hcs : c ⊆ D \ s := connectedComponentIn_subset _ _
   have hsc : s ⊆ D \ c := fun z hz ↦ ⟨hsD hz, fun hzc ↦ (hcs hzc).2 hz⟩
-  rw [isPreconnected_iff_subset_of_disjoint]
-  intro u v hu hv hsub huv
-  -- By symmetry, `s` lies in `u`.
-  wlog hsu : s ⊆ u generalizing u v
-  · have hsv : s ⊆ v := (isPreconnected_iff_subset_of_disjoint.1 hs u v hu hv (hsc.trans hsub)
-      (subset_empty_iff.1 (huv ▸ inter_subset_inter_left _ hsc))).resolve_left hsu
-    exact (this v u hv hu (union_comm u v ▸ hsub) (inter_comm u v ▸ huv) hsv).symm
-  -- Then `c ∪ (D \ c) ∩ v` is a preconnected subset of `D \ s`, so it lies in the component `c`.
-  have hdisj : ∀ z ∈ D \ c, z ∈ u → z ∉ v := fun z hz hzu hzv ↦ huv.subset ⟨hz, hzu, hzv⟩
-  have huv' : Disjoint ((D \ c) ∩ u) v := disjoint_left.2 fun z hz hzv ↦ hdisj z hz.1 hz.2 hzv
-  have hvu : Disjoint u ((D \ c) ∩ v) := disjoint_left.2 fun z hzu hz ↦ hdisj z hz.1 hzu hz.2
-  have hunion : IsPreconnected (c ∪ (D \ c) ∩ v) :=
-    hD.union_of_sdiff_eq_union isPreconnected_connectedComponentIn (hcs.trans sdiff_subset)
-      (a := (D \ c) ∩ u) (by rw [← inter_union_distrib_left, inter_eq_left.2 hsub])
-      ((huv'.closure_left hv).mono_right inter_subset_right)
-      ((hvu.closure_right hu).mono_left inter_subset_right)
-  have hle : c ∪ (D \ c) ∩ v ⊆ c := hunion.subset_connectedComponentIn
-    (Or.inl (mem_connectedComponentIn hx))
-    (union_subset hcs fun z hz ↦ ⟨hz.1.1, fun hzs ↦ hdisj z hz.1 (hsu hzs) hz.2⟩)
-  exact Or.inl fun z hz ↦ (hsub hz).resolve_right fun hzv ↦ hz.2 (hle (Or.inr ⟨hz, hzv⟩))
+  refine hs.of_forall_not_separated hsc fun A B hAB hA hB hsA _ ⟨y, hy⟩ ↦ ?_
+  -- Then `c ∪ B` is a preconnected subset of `D \ s`, so it lies in the component `c`.
+  have hBc : B ⊆ D \ c := hAB ▸ subset_union_right
+  have hunion : IsPreconnected (c ∪ B) :=
+    hD.union_of_sdiff_eq_union isPreconnected_connectedComponentIn (hcs.trans sdiff_subset) hAB hA
+      hB
+  have hle : c ∪ B ⊆ c := hunion.subset_connectedComponentIn (Or.inl (mem_connectedComponentIn hx))
+    (union_subset hcs fun z hz ↦ ⟨(hBc hz).1, fun hzs ↦
+      disjoint_left.1 hA (subset_closure (hsA hzs)) hz⟩)
+  exact (hBc hy).2 (hle (Or.inr hy))
 
 /-- In a preconnected space, the complement of a connected component of the complement of a
 preconnected set is preconnected. -/
