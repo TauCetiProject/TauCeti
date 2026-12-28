@@ -19,6 +19,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.NormedSpace
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.BoundarySphere
+import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.NDRPair
 import TauCeti.AlgebraicTopology.Sphere.CubeQuotient
@@ -510,12 +511,15 @@ theorem joined_of_joined_eval {x x' : Model ℕ Y} (h : Joined (eval x) (eval x'
   obtain ⟨γ⟩ := (hy.symm.trans h).trans hy'
   -- Lift the path `γ`, read on the `1`-simplex.
   let L : AbstractSimplicialComplex (Fin 2) := ⊤
-  let ψ : C(Realization L, Y) := ⟨fun x ↦ γ.extend (L.linearExtension ![(0 : ℝ), 1] x),
-    γ.continuous_extend.comp (continuous_linearExtension _)⟩
-  have h₃ := (joined_vertex_top (0 : Fin 2) 1).map (lift j ψ).continuous
+  let e : Realization L ≃ₜ unitInterval := realizationOneSimplexHomeomorphUnitInterval
+  let ψ : C(Realization L, Y) := γ.toContinuousMap.comp e.toContinuousMap
+  have hL : Joined (vertex L 0) (vertex L 1) := joined_of_support_union_mem <|
+    AbstractSimplicialComplex.mem_top_iff.2 <|
+      (support_nonempty L _).mono Finset.subset_union_left
+  have h₃ := hL.map (lift j ψ).continuous
   rw [lift_vertex, lift_vertex] at h₃
-  have e₀ : ψ (vertex L 0) = y := by simp [ψ]
-  have e₁ : ψ (vertex L 1) = y' := by simp [ψ]
+  have e₀ : ψ (vertex L 0) = y := by simp [ψ, e, L]
+  have e₁ : ψ (vertex L 1) = y' := by simp [ψ, e, L]
   rw [e₀, e₁] at h₃
   exact (h₀.trans h₃).trans h₁.symm
 
