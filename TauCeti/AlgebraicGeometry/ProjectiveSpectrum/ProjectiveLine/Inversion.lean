@@ -91,6 +91,7 @@ lemma inversion_hom_over :
   simpa only [inversion, SymmetricAlgebra.over_eq_projToSpec] using
     Proj.symmetricAlgebraMapIso_hom_projToSpec R (coordSwap R)
 
+/-- The inversion is a morphism over `Spec R`, so the over-category API applies to it. -/
 instance : (inversion R).hom.IsOver (Spec (.of R)) :=
   ⟨inversion_hom_over R⟩
 
@@ -169,7 +170,8 @@ theorem functionFieldMap_inversion_coordinateFunction :
     (awayι R 1) (awayι R 0) φ hφ ((awayEquivPolynomial R 0).symm X)
   have hφX : φ ((awayEquivPolynomial R 0).symm X) = (awayEquivPolynomial R 1).symm X := by
     simp [φ, -awayEquivPolynomial_symm_X]
-  rw [hφX, germToFunctionField_chartSectionsEquiv_symm_X,
+  rw [hφX, ← chartSectionsEquiv_symm_apply, ← chartSectionsEquiv_symm_apply,
+    germToFunctionField_chartSectionsEquiv_symm_X,
     germToFunctionField_chartSectionsEquiv_symm_X, germToFunctionField_affineCoordinate_zero,
     germToFunctionField_affineCoordinate_one] at key
   exact key
