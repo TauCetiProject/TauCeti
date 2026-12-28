@@ -513,9 +513,7 @@ theorem binomialPow_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r s :
 /-- Raising a formal binomial power `f.binomialPow r` to `n : ℕ` scales the exponent by `n`. -/
 theorem pow_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) (n : ℕ) :
     f.binomialPow r ^ n = f.binomialPow (n • r) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, ih, succ_nsmul, binomialPow_add hf]
+  rw [binomialPow_def, binomialPow_def, binomialSeries_nsmul, subst_pow (HasSubst.sub_one hf)]
 
 /-- If `n • r = -1`, then `(f.binomialPow r) ^ n * f = 1`. -/
 theorem pow_binomialPow_mul_eq_one {f : A⟦X⟧} (hf : constantCoeff f = 1)

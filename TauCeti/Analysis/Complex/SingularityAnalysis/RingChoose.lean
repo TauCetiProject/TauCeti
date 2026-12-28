@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Complex.SingularityAnalysis.StandardScaleCoeff
 import Mathlib.Analysis.PSeries
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.Asymptotics.Sum.Telescoping
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.RingTheory.Binomial
@@ -53,8 +54,8 @@ and a bootstrap on the difference
   `Ring.choose (α + n - 1) n / n ^ (α - 1) → 1/Γ(α)`.
 * `TauCeti.isEquivalent_ringChoose_add_sub_one`:
   `Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)`.
-* `TauCeti.isBigO_ringChoose_add_sub_one_sub_sum`: the full expansion, to every order `N`.
-* `TauCeti.ringChoose_expansion`: the full expansion together with the leading term.
+* `TauCeti.ringChoose_expansion`: the full expansion, to every order `N`, together with the
+  leading term.
 * `TauCeti.isBigO_ringChoose_add_sub_one_sub`:
   `Ring.choose (α + n - 1) n - n ^ (α - 1) / Γ(α) = O(n ^ (Re α - 2))`, the case `N = 1`.
 * `TauCeti.isBigO_ringChoose_add_sub_one`: `Ring.choose (α + n - 1) n = O(n ^ (Re α - 1))`.
@@ -225,16 +226,10 @@ private theorem isBigO_standardScale_recurrence (α : ℂ) (M : ℕ) :
   have hpoly : (fun w : ℂ ↦ (t (-α)).eval w * (1 + α * w) * F w -
       ∑ k ∈ range M, standardScaleCoeff α k * w ^ k * (t (-(k : ℂ))).eval w)
         =O[𝓝 0] fun w ↦ w ^ M := by
-    obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, _ = Polynomial.X ^ M * R :=
-      X_pow_dvd_recurrence_poly α M
-    refine ((isBigO_refl (fun w : ℂ ↦ w ^ M) (𝓝 0)).mul (hbdd R.continuous)).congr (fun w ↦ ?_)
-      (fun w ↦ mul_one _)
-    have h := congrArg (Polynomial.eval w) hR
-    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_one,
+    simpa only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_one,
       Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_pow, Polynomial.eval_finsetSum,
-      PowerSeries.eval_trunc, PowerSeries.coeff_mk] at h
-    simp only [F, t, PowerSeries.eval_trunc]
-    exact h.symm
+      PowerSeries.eval_trunc, PowerSeries.coeff_mk, id_eq, F, t] using
+      Polynomial.isBigO_eval_of_X_pow_dvd tendsto_id (X_pow_dvd_recurrence_poly α M)
   -- Replacing each binomial series by its truncation costs `O(w ^ M)`.
   have hF : Continuous fun w ↦ (1 + α * w) * F w := by fun_prop
   have h1 : (fun w : ℂ ↦ ((1 + w) ^ (-α) - (t (-α)).eval w) * ((1 + α * w) * F w))
@@ -293,16 +288,20 @@ private theorem isBigO_ringChoose_div_cpow_sub_sum (α : ℂ) (N : ℕ) :
     · simp [norm_pow, norm_inv]
   exact isBigO_inv_pow_of_tendsto_of_isBigO_succ_sub_sub hr hstep hs
 
-/-- **Full expansion of the coefficients of `(1 - z) ^ (-α)`** (Flajolet–Sedgewick, Theorem VI.1):
-for every complex `α` and every `N`,
+/-- **The coefficients of `(1 - z) ^ (-α)`** (Flajolet–Sedgewick, Theorem VI.1): for every complex
+`α`, their full expansion in descending powers of `n`: for every `N`,
 `Ring.choose (α + n - 1) n = n ^ (α - 1) / Γ(α) * ∑_{k < N} eₖ(α) / n ^ k + O(n ^ (Re α - 1 - N))`,
-where `eₖ(α)` is `TauCeti.standardScaleCoeff α k`. At `α = 0, -1, -2, …` both sides vanish for large
+where `eₖ(α)` is `TauCeti.standardScaleCoeff α k`; together with the leading term
+`Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)`. At `α = 0, -1, -2, …` both sides vanish for large
 `n`, since `(Γ α)⁻¹ = 0`. -/
-theorem isBigO_ringChoose_add_sub_one_sub_sum (α : ℂ) (N : ℕ) :
-    (fun n : ℕ ↦ Ring.choose (α + n - 1) n -
+theorem ringChoose_expansion (α : ℂ) :
+    (∀ N : ℕ, (fun n : ℕ ↦ Ring.choose (α + n - 1) n -
         (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹ *
           ∑ k ∈ Finset.range N, standardScaleCoeff α k / (n : ℂ) ^ k)
-      =O[atTop] fun n ↦ (n : ℝ) ^ (α.re - 1 - N) := by
+      =O[atTop] fun n ↦ (n : ℝ) ^ (α.re - 1 - N)) ∧
+    (fun n : ℕ ↦ Ring.choose (α + n - 1) n) ~[atTop]
+      fun n ↦ (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹ := by
+  refine ⟨fun N ↦ ?_, isEquivalent_ringChoose_add_sub_one α⟩
   have hpow : (fun n : ℕ ↦ (n : ℂ) ^ (α - 1)) =O[atTop] fun n ↦ (n : ℝ) ^ (α.re - 1) := by
     refine IsBigO.of_bound 1 ?_
     filter_upwards [eventually_gt_atTop 0] with n hn
@@ -328,21 +327,9 @@ theorem isBigO_ringChoose_add_sub_one_sub_sum (α : ℂ) (N : ℕ) :
 theorem isBigO_ringChoose_add_sub_one_sub (α : ℂ) :
     (fun n : ℕ ↦ Ring.choose (α + n - 1) n - (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹) =O[atTop]
       fun n ↦ (n : ℝ) ^ (α.re - 2) := by
-  have h := isBigO_ringChoose_add_sub_one_sub_sum α 1
+  have h := (ringChoose_expansion α).1 1
   rw [show α.re - 1 - ((1 : ℕ) : ℝ) = α.re - 2 by push_cast; ring] at h
   simpa using h
-
-/-- **The coefficients of `(1 - z) ^ (-α)`**: their full expansion in descending powers of `n`,
-with coefficients `eₖ(α) = TauCeti.standardScaleCoeff α k`, together with the leading term
-`Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)`, for every complex `α`. -/
-theorem ringChoose_expansion (α : ℂ) :
-    (∀ N : ℕ, (fun n : ℕ ↦ Ring.choose (α + n - 1) n -
-        (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹ *
-          ∑ k ∈ Finset.range N, standardScaleCoeff α k / (n : ℂ) ^ k)
-      =O[atTop] fun n ↦ (n : ℝ) ^ (α.re - 1 - N)) ∧
-    (fun n : ℕ ↦ Ring.choose (α + n - 1) n) ~[atTop]
-      fun n ↦ (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹ :=
-  ⟨isBigO_ringChoose_add_sub_one_sub_sum α, isEquivalent_ringChoose_add_sub_one α⟩
 
 /-- The coefficients of `(1 - z) ^ (-α)` are `O(n ^ (Re α - 1))`. -/
 theorem isBigO_ringChoose_add_sub_one (α : ℂ) :

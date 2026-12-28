@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 
 /-!
@@ -157,11 +158,9 @@ theorem isBigO_inv_pow_of_tendsto_of_isBigO_succ_sub_sub {E : Type*} [NormedAddC
         fun n => by rw [← mul_inv, ← pow_add, add_comm 2 j]
     have h2 : (fun n : ℕ => ((n : ℝ) ^ (k + 1))⁻¹) =O[atTop]
         fun n => ((n : ℝ) ^ (j + 1 + 1))⁻¹ := by
-      refine IsBigO.of_bound 1 ?_
-      filter_upwards [eventually_ge_atTop 1] with n hn
-      have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-      rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-      exact inv_anti₀ (by positivity) (pow_le_pow_right₀ hn' (by omega))
+      simpa only [Function.comp_def, inv_pow] using
+        (isBigO_pow_pow_nhds_zero_of_le (𝕜 := ℝ) (by omega : j + 1 + 1 ≤ k + 1)).comp_tendsto
+          tendsto_inv_atTop_nhds_zero_nat
     have hinc := ((h.trans h1).add (hs.trans h2)).congr_left fun n => sub_add_cancel _ (s n)
     simpa using isBigO_sub_of_tendsto_of_isBigO_succ_sub hr hinc
 
