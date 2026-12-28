@@ -5,7 +5,6 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.Topology.Sheaves.Presheaf
