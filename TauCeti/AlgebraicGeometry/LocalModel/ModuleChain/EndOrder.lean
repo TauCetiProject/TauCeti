@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Chain
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Hom
+public import TauCeti.LinearAlgebra.End.Preserving
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
@@ -22,7 +23,7 @@ endomorphisms of `V` which map every lattice `Λ ∈ 𝓛` into itself form an `
 Over a discrete valuation ring the subalgebra is a finite free module, and it is an order in
 `End_B(V)`: a suitable multiple of a given endomorphism maps `Λ₀` into `p Λ₀`, for a lattice
 `Λ₀ ∈ 𝓛` and a prime element `p` of `O`, and it then preserves every lattice of the chain. The units
-of the order are the stabilizer of the chain in `GL_B(V)`.
+of the order are the elements of `GL_B(V)` which map every lattice of the chain onto itself.
 
 ## Main definitions
 
@@ -56,18 +57,15 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebr
 
 /-- The `O`-algebra of `B`-linear endomorphisms of `V` which map every lattice of an EL datum into
 itself. -/
-def endOrder : Subalgebra O (Module.End B V) where
-  carrier := {f | ∀ Λ : D.Lattice, ∀ v ∈ Λ.toSubmodule, f v ∈ Λ.toSubmodule}
-  mul_mem' hf hg Λ v hv := hf Λ _ (hg Λ v hv)
-  add_mem' hf hg Λ v hv := add_mem (hf Λ v hv) (hg Λ v hv)
-  algebraMap_mem' c Λ _ hv := Λ.toSubmodule.smul_mem c hv
+def endOrder : Subalgebra O (Module.End B V) :=
+  ⨅ Λ : D.Lattice, Λ.toSubmodule.endPreserving B
 
 variable {D}
 
 @[simp]
 theorem mem_endOrder_iff {f : Module.End B V} :
-    f ∈ D.endOrder ↔ ∀ Λ : D.Lattice, ∀ v ∈ Λ.toSubmodule, f v ∈ Λ.toSubmodule :=
-  Iff.rfl
+    f ∈ D.endOrder ↔ ∀ Λ : D.Lattice, ∀ v ∈ Λ.toSubmodule, f v ∈ Λ.toSubmodule := by
+  simp [endOrder, Algebra.mem_iInf]
 
 variable (D)
 
@@ -79,7 +77,7 @@ def endOrderToHom : D.endOrder →ₐ[O] D.latticeSystem.Hom D.latticeSystem :=
   .ofLinearMap
     { toFun f :=
         { hom Λ :=
-            { toLinearMap := (f.val.restrictScalars O).restrict (f.property Λ)
+            { toLinearMap := (f.val.restrictScalars O).restrict (mem_endOrder_iff.1 f.property Λ)
               isIntertwining' a := LinearMap.ext fun v ↦ Subtype.ext <|
                 f.val.map_smul (a : B) (v : Λ.toSubmodule).val }
           hom_map b Λ Λ' h v := Subtype.ext <|
@@ -95,6 +93,9 @@ theorem coe_endOrderToHom_hom (f : D.endOrder) (Λ : D.Lattice) (v : Λ.toSubmod
 
 section FractionRing
 
+/- In this section `D.latticeSystem.obj Λ` is `Λ.toSubmodule` by definition. The proofs regard vectors
+of the one as vectors of the other by type ascriptions, and compose equations between such vectors
+instead of rewriting them. -/
 variable [IsFractionRing O K]
 
 /-- A `B`-linear endomorphism of `V` which preserves the lattices is determined by its component at
@@ -159,10 +160,11 @@ theorem endOrderToHom_surjective : Function.Surjective D.endOrderToHom := fun φ
           rw [← map_smul, smul_assoc, smul_comm b c' v, mul_smul]
       _ = (c • b) • F (c' • v) :=
         (hF₀ _ (Λ₀.smul_mem hcb hcv)).trans <|
-          (congrArg Subtype.val (φ.hom_action Λ₀ ⟨_, hcb⟩ (⟨_, hcv⟩ : Λ₀.toSubmodule))).trans
-            (congrArg ((c • b) • ·) (hF₀ _ hcv).symm)
+          (congrArg Subtype.val (φ.hom_action Λ₀ ⟨_, hcb⟩ (⟨_, hcv⟩ : Λ₀.toSubmodule))).trans <|
+            (D.coe_latticeSystem_action Λ₀ ⟨_, hcb⟩ _).trans
+              (congrArg ((c • b) • ·) (hF₀ _ hcv).symm)
       _ = (c * c') • b • F v := by rw [map_smul, smul_assoc, smul_comm b c', mul_smul]
-  refine ⟨⟨{ F with map_smul' := hFB }, fun Λ v hv ↦ ?_⟩, ?_⟩
+  refine ⟨⟨{ F with map_smul' := hFB }, mem_endOrder_iff.2 fun Λ v hv ↦ ?_⟩, ?_⟩
   · exact (hF ⟨v, hv⟩).symm ▸ (φ.hom Λ (⟨v, hv⟩ : Λ.toSubmodule) : Λ.toSubmodule).property
   · ext Λ v
     exact Subtype.ext (hF v)
@@ -225,7 +227,7 @@ private theorem mem_endOrder_of_forall_zpow_smul {p : O} (hp : p ∈ maximalIdea
     {b : D.normalizer} (hb : ((b : Bˣ) : B) = algebraMap O B p) {Λ₀ : D.Lattice}
     {g : Module.End B V}
     (hg : ∀ (k : ℤ), ∀ v ∈ (b ^ k • Λ₀).toSubmodule, g v ∈ (b ^ (k + 1) • Λ₀).toSubmodule) :
-    g ∈ D.endOrder := fun Λ v hv ↦ by
+    g ∈ D.endOrder := mem_endOrder_iff.2 fun Λ v hv ↦ by
   obtain ⟨n, hn⟩ := Lattice.exists_pow_smul_le_of_mem_maximalIdeal hp hb Λ Λ₀
   obtain ⟨m, hm⟩ := Lattice.exists_pow_smul_le_of_mem_maximalIdeal hp hb Λ₀ Λ
   -- if `p ^ (k + 1) Λ₀ ≤ Λ` for some `k` with `v ∈ p ^ k Λ₀`, then `g v ∈ Λ`. Otherwise
@@ -273,6 +275,9 @@ theorem isOrder_endOrder : IsOrder K D.endOrder := by
 /-- The generic fibre of the order of endomorphisms preserving the lattices is `End_B(V)`, by the
 map `x ⊗ f ↦ x f`. -/
 noncomputable def endOrderBaseChangeEquiv : K ⊗[O] D.endOrder ≃ₐ[K] Module.End B V :=
+  -- The subalgebra `D.endOrder` and the submodule `Subalgebra.toSubmodule D.endOrder` have the same
+  -- elements, module structure and inclusion into `End_B(V)` by definition, so the statements on
+  -- freeness and base change for one of them are statements for the other.
   have : (Subalgebra.toSubmodule D.endOrder).IsFullLattice K :=
     isOrder_iff_isFullLattice.1 D.isOrder_endOrder
   have : Module.Free O (Subalgebra.toSubmodule D.endOrder) := D.free_endOrder
@@ -298,7 +303,8 @@ if and only if it maps every lattice onto itself. -/
 theorem mem_units_endOrder_iff {u : (Module.End B V)ˣ} :
     u ∈ D.endOrder.toSubmonoid.units ↔
       ∀ (Λ : D.Lattice) (v : V), u.val v ∈ Λ.toSubmodule ↔ v ∈ Λ.toSubmodule := by
-  rw [Submonoid.mem_units_iff]
+  simp only [Submonoid.mem_units_iff, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring,
+    mem_endOrder_iff]
   refine ⟨fun h Λ v ↦ ⟨fun hv ↦ ?_, h.1 Λ v⟩, fun h ↦ ⟨fun Λ v ↦ (h Λ v).2, fun Λ v hv ↦ ?_⟩⟩
   · simpa [← mul_apply_eq_comp] using h.2 Λ _ hv
   · refine (h Λ _).1 ?_

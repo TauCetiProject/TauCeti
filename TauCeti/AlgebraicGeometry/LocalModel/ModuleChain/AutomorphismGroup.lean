@@ -15,8 +15,8 @@ public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.StandardHom
 Let `(B, V, O_B, 𝓛)` be an EL datum over a henselian discrete valuation ring `O`, such that the
 maximal order `O_B` has a uniformizer. The functor which sends an `O`-algebra `R` to the group of
 automorphisms of the standard chain of modules `Λ ↦ R ⊗ Λ` is represented by a smooth affine group
-scheme over `O` with irreducible geometric fibres, whose group of `O`-points is the stabilizer of
-the chain `𝓛` in `GL_B(V)`.
+scheme over `O` with irreducible geometric fibres, whose `O`-points are the elements of `GL_B(V)`
+which map every lattice of the chain `𝓛` onto itself.
 
 The group scheme is the group of units of the order `E` of endomorphisms of `V` which preserve the
 lattices. Endomorphisms of the standard chain commute with extension of scalars, so those over `R`
@@ -27,7 +27,8 @@ form the algebra `R ⊗ E`, and the automorphisms are its units.
 * `TauCeti.ELDatum.autHopfAlgebra D`: the coordinate ring of the group scheme.
 * `TauCeti.ELDatum.autPointsEquiv hϖ R`: its `R`-points are the automorphisms of the standard chain
   over `R`.
-* `TauCeti.ELDatum.autBasePointsEquiv D`: its `O`-points are the stabilizer of the lattices.
+* `TauCeti.ELDatum.autBasePointsEquiv D`: its `O`-points are the `B`-linear automorphisms
+  of `V` which map every lattice onto itself.
 
 ## Main results
 
@@ -88,7 +89,7 @@ theorem val_autBasePointsEquiv (f : WithConv (D.autHopfAlgebra →ₐ[O] O)) :
   rw [autBasePointsEquiv, MulEquiv.trans_apply, Submonoid.val_unitsEquivUnitsType_symm_apply_coe]
 
 /-- The unit of the order of endomorphisms preserving the lattices given by the `O`-point which
-corresponds to an element `u` of the stabilizer of the lattices is `u`. -/
+corresponds to an automorphism `u` of `V` mapping every lattice onto itself is `u`. -/
 @[simp]
 theorem val_basePointsMulEquiv_autBasePointsEquiv_symm (u : D.endOrder.toSubmonoid.units) :
     (UnitGroup.basePointsMulEquiv O D.endOrder (D.autBasePointsEquiv.symm u)).val.val =
@@ -124,6 +125,7 @@ theorem standardEndOrderEquiv_tmul_hom_one_tmul (r : R) (f : D.endOrder) (Λ : D
     (v : D.latticeSystem.obj Λ) : (standardEndOrderEquiv hϖ R (r ⊗ₜ f)).hom Λ (1 ⊗ₜ[O] v) =
       r ⊗ₜ[O] (D.endOrderToHom f).hom Λ v := by
   rw [standardEndOrderEquiv_tmul, ← Hom.tensorProduct_tmul]
+  -- `1 ⊗ₜ v` lies in `(D.standard R).obj Λ` by definition (`baseChange_obj`)
   exact Hom.tensorProduct_tmul_hom_one_tmul R r _ Λ v
 
 end End
@@ -205,8 +207,8 @@ theorem autPointsEquiv_mapValue {S : Type u} [CommRing S] [Algebra O S] (g : R �
   rw [UnitGroup.pointsMulEquiv_mapValue, Units.coe_map, MonoidHom.coe_ofClass]
   exact standardEndOrderEquiv_comm_map hϖ g _ Λ v
 
-/-- The automorphism of the standard chain over `O` given by an element `u` of the stabilizer of the
-lattices is `1 ⊗ v ↦ 1 ⊗ u v`. -/
+/-- The automorphism of the standard chain over `O` given by an automorphism `u` of `V` mapping
+every lattice onto itself is `1 ⊗ v ↦ 1 ⊗ u v`. -/
 theorem autPointsEquiv_autBasePointsEquiv_symm (u : D.endOrder.toSubmonoid.units) (Λ : D.Lattice)
     (v : D.latticeSystem.obj Λ) :
     (autPointsEquiv hϖ O (D.autBasePointsEquiv.symm u)).equiv Λ (1 ⊗ₜ[O] v) =
@@ -219,6 +221,8 @@ theorem autPointsEquiv_autBasePointsEquiv_symm (u : D.endOrder.toSubmonoid.units
     refine Eq.trans ?_ <|
       congrArg (1 ⊗ₜ ·) (Subtype.ext (D.val_basePointsMulEquiv_autBasePointsEquiv_symm u))
     simp
+  -- the vectors `1 ⊗ₜ v` lie in the modules of the standard system by definition, so the equations
+  -- are composed instead of rewritten
   refine (autPointsEquiv_equiv_apply hϖ O _ Λ _).trans ?_
   rw [h]
   exact standardEndOrderEquiv_tmul_hom_one_tmul hϖ O 1 _ Λ v

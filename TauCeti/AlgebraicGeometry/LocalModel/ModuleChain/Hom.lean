@@ -309,40 +309,6 @@ end Hom
 
 namespace Iso
 
-/-- The automorphisms of a periodic system form a group, with `(e * e') m = e (e' m)`. -/
-instance : Group (P.Iso P) where
-  mul e e' := e'.trans e
-  one := refl P
-  inv := symm
-  mul_assoc _ _ _ := rfl
-  one_mul _ := rfl
-  mul_one _ := rfl
-  inv_mul_cancel e := by
-    ext Λ m
-    exact (e.equiv Λ).symm_apply_apply m
-
-@[simp]
-theorem one_equiv_apply (Λ : D.Lattice) (m : P.obj Λ) : (1 : P.Iso P).equiv Λ m = m :=
-  (rfl)
-
-@[simp]
-theorem mul_equiv_apply (e e' : P.Iso P) (Λ : D.Lattice) (m : P.obj Λ) :
-    (e * e').equiv Λ m = e.equiv Λ (e'.equiv Λ m) :=
-  (rfl)
-
-@[simp]
-theorem inv_equiv (e : P.Iso P) (Λ : D.Lattice) : e⁻¹.equiv Λ = (e.equiv Λ).symm :=
-  (rfl)
-
-theorem mul_def (e e' : P.Iso P) : e * e' = e'.trans e :=
-  (rfl)
-
-theorem one_def : (1 : P.Iso P) = refl P :=
-  (rfl)
-
-theorem inv_def (e : P.Iso P) : e⁻¹ = e.symm :=
-  (rfl)
-
 @[simp]
 theorem toHom_one : (1 : P.Iso P).toHom = 1 :=
   toHom_refl

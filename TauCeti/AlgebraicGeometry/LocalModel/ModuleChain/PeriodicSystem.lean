@@ -32,7 +32,8 @@ descriptions are equivalent: `transition` and `periodicity` recover the original
 * `TauCeti.ELDatum.PeriodicSystem.ofTransition`: a system from its transition maps and the `θ_b`.
 * `TauCeti.ELDatum.PeriodicSystem.quotient`: the cokernel of a transition map, as a representation
   of `O_B`.
-* `TauCeti.ELDatum.PeriodicSystem.Iso`: isomorphisms of periodic systems.
+* `TauCeti.ELDatum.PeriodicSystem.Iso`: isomorphisms of periodic systems. The automorphisms of a
+  system form a group.
 * `TauCeti.ELDatum.PeriodicSystem.baseChange`: extension of scalars, with
   `TauCeti.ELDatum.PeriodicSystem.baseChangeSelfIso` for the identity of `R` and
   `TauCeti.ELDatum.PeriodicSystem.baseChangeTowerIso` for a tower `R → S → T`.
@@ -393,6 +394,40 @@ def symm (e : P.Iso Q) : Q.Iso P where
 def trans (e : P.Iso Q) (e' : Q.Iso T) : P.Iso T where
   equiv Λ := (e.equiv Λ).trans (e'.equiv Λ)
   equiv_map b Λ Λ' h m := by simp [e.equiv_map, e'.equiv_map]
+
+/-- The automorphisms of a periodic system form a group, with `(e * e') m = e (e' m)`. -/
+instance : Group (P.Iso P) where
+  mul e e' := e'.trans e
+  one := refl P
+  inv := symm
+  mul_assoc _ _ _ := rfl
+  one_mul _ := rfl
+  mul_one _ := rfl
+  inv_mul_cancel e := by
+    ext Λ m
+    exact (e.equiv Λ).symm_apply_apply m
+
+@[simp]
+theorem one_equiv_apply (Λ : D.Lattice) (m : P.obj Λ) : (1 : P.Iso P).equiv Λ m = m :=
+  (rfl)
+
+@[simp]
+theorem mul_equiv_apply (e e' : P.Iso P) (Λ : D.Lattice) (m : P.obj Λ) :
+    (e * e').equiv Λ m = e.equiv Λ (e'.equiv Λ m) :=
+  (rfl)
+
+@[simp]
+theorem inv_equiv (e : P.Iso P) (Λ : D.Lattice) : e⁻¹.equiv Λ = (e.equiv Λ).symm :=
+  (rfl)
+
+theorem mul_def (e e' : P.Iso P) : e * e' = e'.trans e :=
+  (rfl)
+
+theorem one_def : (1 : P.Iso P) = refl P :=
+  (rfl)
+
+theorem inv_def (e : P.Iso P) : e⁻¹ = e.symm :=
+  (rfl)
 
 /-- Isomorphic periodic systems have isomorphic cokernels of transition maps. -/
 noncomputable def quotientEquiv (e : P.Iso Q) {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
