@@ -70,6 +70,8 @@ with families converging in measure
   measures to limits that differ almost everywhere makes the measures mutually singular.
 * `MeasureTheory.TendstoInMeasure.eLpNorm_le`: `Lᵖ` bounds pass to limits in measure along a
   countably generated filter, with measurability required only eventually.
+  `MeasureTheory.TendstoInMeasure.eLpNorm_le_of_tendsto` is the form for bounds that vary along the
+  filter and converge.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.TendstoInMeasure.of_norm_le_mul`: a family dominated, eventually in the filter
@@ -152,6 +154,7 @@ with families converging in measure
   when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
+* `MeasureTheory.TendstoInMeasure.pi`: the same for finite families of functions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
   finite measure spaces along arbitrary filters.
 * `MeasureTheory.TendstoInMeasure.continuous_comp₂`: the corresponding binary transformation
@@ -775,6 +778,17 @@ theorem TendstoInMeasure.eLpNorm_le [SeminormedAddGroup E] [l.NeBot] [l.IsCounta
   obtain ⟨n, hn, hP⟩ := exists_seq_forall_of_frequently (hbound.and hfm).frequently
   exact eLpNorm_le_of_tendstoInMeasure (.of_forall fun k ↦ (hP k).1) (hf.comp hn) fun k ↦ (hP k).2
 
+/-- **Convergent `Lᵖ` bounds pass to limits in measure.** If `f i → g` in measure along a countably
+generated filter, eventually `f i` is a.e. strongly measurable with `Lᵖ` seminorm at most `b i`,
+and `b i → C`, then the `Lᵖ` seminorm of `g` is at most `C`. -/
+theorem TendstoInMeasure.eLpNorm_le_of_tendsto [SeminormedAddGroup E] [l.NeBot]
+    [l.IsCountablyGenerated] {f : ι → α → E} {g : α → E} {p C : ℝ≥0∞} {b : ι → ℝ≥0∞}
+    (hf : TendstoInMeasure μ f l g) (hfm : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
+    (hbound : ∀ᶠ i in l, eLpNorm (f i) p μ ≤ b i) (hb : Tendsto b l (𝓝 C)) :
+    eLpNorm g p μ ≤ C :=
+  le_of_forall_gt_imp_ge_of_dense fun _ hc ↦
+    hf.eLpNorm_le hfm (hbound.mp ((hb.eventually_le_const hc).mono fun _ hi h ↦ h.trans hi))
+
 /-- Pointwise multiplication by a fixed scalar preserves convergence in measure whenever
 constant scalar multiplication is uniformly continuous, on any measure space. -/
 theorem TendstoInMeasure.const_smul [SMul 𝕜 E] [PseudoEMetricSpace E]
@@ -1178,6 +1192,15 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
     (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [hB] with i hi
   exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
+
+/-- Finite families converge in measure as soon as each component does, without measurability or
+finiteness assumptions on the measure, and along an arbitrary filter. -/
+theorem TendstoInMeasure.pi {α ι κ : Type*} [Fintype κ] {E : κ → Type*} [MeasurableSpace α]
+    {μ : Measure α} [∀ k, PseudoEMetricSpace (E k)] {l : Filter ι} {f : ι → ∀ k, α → E k}
+    {g : ∀ k, α → E k} (h : ∀ k, TendstoInMeasure μ (fun i ↦ f i k) l (g k)) :
+    TendstoInMeasure μ (fun i x k ↦ f i k x) l (fun x k ↦ g k x) := fun ε hε ↦
+  tendsto_measure_of_subset_biUnion_finset Finset.univ (fun k _ ↦ h k ε hε) <|
+    .of_forall fun i x hx ↦ by simpa [edist_pi_def, Finset.le_sup_iff hε] using hx
 
 /-- Moving-threshold tail-measure transfer along an arbitrary filter: if `E k x ≤ F k x`
 eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and

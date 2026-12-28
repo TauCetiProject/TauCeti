@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 
 /-!
 # Leading unit eigenvectors
@@ -26,12 +27,15 @@ every `v`. For a symmetric `M` such a vector is an eigenvector for the largest e
   `⟪w, M u⟫ + ⟪u, M w⟫ = 2 ⟪u, M u⟫ ⟪w, u⟫`.
 * `LinearMap.IsLeadingUnitEigenvector.apply_eq_smul`: for symmetric `M`,
   `M u = ⟪u, M u⟫ u`.
+* `LinearMap.IsSymmetric.apply_eq_smul_of_unit_minimum`: a unit minimizer of a symmetric
+  operator's quadratic form is an eigenvector.
 * `LinearMap.exists_isLeadingUnitEigenvector`: existence in a nonzero finite-dimensional space.
 * `LinearMap.IsLeadingUnitEigenvector.le_of_apply_eq_smul`: if the quadratic form is at most
   `c ‖v‖²` on the orthogonal complement of some vector, every eigenvalue carried by an
   eigenvector orthogonal to a leading unit eigenvector is at most `c`.
-* `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: if no nonzero eigenvector for the largest
-  eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to sign.
+* `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: for symmetric `M`, if no nonzero eigenvector
+  for the largest eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to
+  sign.
 * `LinearMap.IsLeadingUnitEigenvector.inner_self_apply_lt_of_forall_eq_or_eq_neg`: conversely, if
   the leading unit eigenvector is unique up to sign, the quadratic form is strictly below
   `⟪u, M u⟫ ‖y‖²` on the nonzero vectors orthogonal to `u`.
@@ -54,7 +58,9 @@ namespace LinearMap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {M : E →ₗ[ℝ] E} {u v : E}
 
 /-- A leading unit eigenvector of `M`: a unit vector `u` maximizing the Rayleigh quotient,
-`⟪v, M v⟫ ≤ ⟪u, M u⟫ ‖v‖²` for every `v`. -/
+`⟪v, M v⟫ ≤ ⟪u, M u⟫ ‖v‖²` for every `v`. For a symmetric `M` it is an eigenvector
+(`LinearMap.IsLeadingUnitEigenvector.apply_eq_smul`). For a general `M` it need not be one: for a
+quarter turn of the plane every unit vector qualifies. -/
 def IsLeadingUnitEigenvector (M : E →ₗ[ℝ] E) (u : E) : Prop :=
   ‖u‖ = 1 ∧ ∀ v, ⟪v, M v⟫ ≤ ⟪u, M u⟫ * ‖v‖ ^ 2
 
@@ -220,6 +226,17 @@ theorem inner_self_apply_lt_of_forall_eq_or_eq_neg (hu : M.IsLeadingUnitEigenvec
     exact one_ne_zero (neg_eq_zero.1 hvu)
 
 end IsLeadingUnitEigenvector
+
+/-- A unit minimizer `u` of a symmetric operator's quadratic form is an eigenvector for
+the eigenvalue `⟪M u, u⟫`. -/
+theorem IsSymmetric.apply_eq_smul_of_unit_minimum (hM : M.IsSymmetric) (hu : ‖u‖ = 1)
+    (hmin : ∀ v, ⟪M u, u⟫ * ‖v‖ ^ 2 ≤ ⟪M v, v⟫) : M u = ⟪M u, u⟫ • u := by
+  have hlead : (-M).IsLeadingUnitEigenvector u := by
+    refine IsLeadingUnitEigenvector.of_norm_eq_one_of_le hu fun v ↦ ?_
+    simpa only [LinearMap.neg_apply, inner_neg_right, real_inner_comm (M v) v,
+      real_inner_comm (M u) u, neg_mul, neg_le_neg_iff] using hmin v
+  simpa only [LinearMap.neg_apply, inner_neg_right, real_inner_comm (M u) u, neg_smul, neg_inj]
+    using hlead.apply_eq_smul hM.neg
 
 /-- In a nonzero finite-dimensional real inner product space every linear operator has a leading
 unit eigenvector: a maximizer of its quadratic form on the compact unit sphere. -/

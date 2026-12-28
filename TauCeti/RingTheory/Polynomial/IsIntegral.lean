@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Polynomial.IsIntegral
 
 /-!
@@ -18,6 +19,10 @@ integral over any ring `A` over which every coefficient `aᵢ rᵈ⁻ⁱ` with `
 For the element `r = tⁿ` of `R[t]` this says that `x tⁿ` is integral over `A` if all `aᵢ tⁿ⁽ᵈ⁻ⁱ⁾`
 are (`Polynomial.isIntegral_monomial_of_eval_eq_zero`). For the Rees algebra `A = R[It]` this is the
 easy half of the description of the integral closure of `R[It]` in `R[t]`.
+
+The roots of a monic polynomial are integral, so a monic polynomial over `R` that splits in an
+`R`-algebra `S` already splits over the integral closure of `R` in `S`
+(`Polynomial.Splits.map_integralClosure`).
 -/
 
 public section
@@ -64,5 +69,27 @@ theorem isIntegral_monomial_of_eval_eq_zero {x : R} {n : ℕ} {p : R[X]} (hp : p
       rw [hp.natDegree_map, coeff_map, ← pow_mul, C_mul_X_pow_eq_monomial]
       exact hcoeff i
   rwa [Algebra.algebraMap_self_apply, X_pow_mul_C, C_mul_X_pow_eq_monomial] at h
+
+/-- **A monic polynomial that splits splits over the integral closure.** If a monic polynomial `q`
+over `R` splits in an `R`-algebra `S`, it splits over the integral closure of `R` in `S`, since the
+roots of its linear factors are integral over `R`. -/
+theorem Splits.map_integralClosure {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {q : R[X]}
+    (hq : q.Monic) (hqs : (q.map (algebraMap R S)).Splits) :
+    (q.map (algebraMap R (integralClosure R S))).Splits := by
+  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.mp hqs
+  rw [(hq.map _).leadingCoeff, C_1, one_mul] at hm
+  have hint (a : S) (ha : a ∈ m) : IsIntegral R a := ⟨q, hq, by
+    rw [← eval_map, hm, eval_multiset_prod]
+    exact Multiset.prod_eq_zero (Multiset.mem_map.mpr ⟨_, Multiset.mem_map_of_mem _ ha, by simp⟩)⟩
+  refine splits_iff_exists_multiset.mpr
+    ⟨m.attach.map fun a : {x // x ∈ m} ↦ ⟨a.val, hint a.val a.property⟩, ?_⟩
+  rw [(hq.map _).leadingCoeff, C_1, one_mul]
+  refine map_injective _ (FaithfulSMul.algebraMap_injective (integralClosure R S) S) ?_
+  rw [map_map, ← IsScalarTower.algebraMap_eq, hm, Polynomial.map_multiset_prod, Multiset.map_map,
+    Multiset.map_map]
+  conv_lhs => rw [← Multiset.attach_map_val m, Multiset.map_map]
+  congr 1
+  refine Multiset.map_congr rfl fun a _ ↦ ?_
+  simp
 
 end Polynomial

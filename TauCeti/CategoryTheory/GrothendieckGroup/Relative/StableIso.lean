@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative
+public import TauCeti.CategoryTheory.Functor.SummandDense
 public import TauCeti.CategoryTheory.Preadditive.WhiteheadIso
 
 import TauCeti.CategoryTheory.GrothendieckGroup.Relative.StableClass
@@ -47,6 +48,9 @@ the criterion applies to the relative group `K₀(R, I)` of a ring and a two-sid
   they are stably isomorphic.
 * `TauCeti.RelativeK0.of_eq_zero_iff`: for a full additive `T`, a triple has class zero iff it is
   stably isomorphic to an identity triple.
+* `TauCeti.RelativeK0.exists_eq_of_and_mapIso_eq_of_map_eq_zero`: representatives of the kernel of
+  the map `K₀(T) → K₀(T')` induced by a commuting square, for `T'` full and
+  `F : C ⥤ C'` summand-dense.
 
 ## Implementation notes
 
@@ -72,7 +76,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Limits.CategoricalPullback
 
-universe w v v' u u'
+universe w w' v v' v'' v''' u u' u'' u'''
 
 namespace RelativeK0
 
@@ -91,7 +95,7 @@ noncomputable def tripleBiprodTransIso [T.Full] {P Q S : C} (α : T.obj P ≅ T.
     tripleBiprod T ⟨P, Q, α⟩ ⟨Q, S, β⟩ ≅ tripleBiprod T ⟨P, S, α ≪≫ β⟩ ⟨Q, Q, Iso.refl _⟩ :=
   mkIso (Iso.refl _) (Biprod.whiteheadIso (T.preimage β.hom) (T.preimage β.inv)) (by
     have := preservesBinaryBiproducts_of_preservesBiproducts T
-    dsimp only [tripleBiprod]
+    simp only [tripleBiprod, Functor.mapBiprodIso_def]
     refine Functor.map_biprod_hom_ext ?_ ?_ <;>
       simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom, Iso.refl_hom,
         T.map_id, Category.id_comp, Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst,
@@ -165,6 +169,50 @@ theorem of_eq_zero_iff {x : T ⊡ T} :
   exact ⟨S, x.fst ⊞ S', ⟨e ≪≫ tripleBiprodReflIso _ _⟩⟩
 
 end Criterion
+
+section Lift
+
+variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D] {T : C ⥤ D}
+  {C' : Type u''} [Category.{v''} C'] {D' : Type u'''} [Category.{v'''} D'] {T' : C' ⥤ D'}
+
+/-- If a triple `(P, α, Q)` is isomorphic to an identity triple, then `α` is the image of an
+isomorphism `P ≅ Q`. -/
+theorem exists_mapIso_eq_iso_of_iso_refl {x : T ⊡ T} {S : C} (e : x ≅ ⟨S, S, Iso.refl _⟩) :
+    ∃ γ : x.fst ≅ x.snd, T.mapIso γ = x.iso := by
+  refine ⟨asIso e.hom.fst ≪≫ (asIso e.hom.snd).symm, Iso.ext ?_⟩
+  rw [← cancel_mono (T.map e.hom.snd)]
+  simpa [← T.map_comp] using e.hom.w
+
+variable [Preadditive C] [HasBinaryBiproducts C] [HasZeroObject C] [Preadditive D] [T.Additive]
+  [Preadditive C'] [HasBinaryBiproducts C'] [Preadditive D'] [T'.Additive]
+  [EssentiallySmall.{w} C] [LocallySmall.{w} D] [EssentiallySmall.{w'} C'] [LocallySmall.{w'} D']
+
+/-- **Representatives of the kernel of an induced map.** Let `F : C ⥤ C'` be a summand-dense
+additive functor and `G : D ⥤ D'` a functor with `T ⋙ G ≅ F ⋙ T'`, where `T'` is full. An element of
+`K₀(T)` that vanishes in `K₀(T')` is the class of a triple `(P, α, Q)` whose image in `T' ⊡ T'` has
+as its isomorphism the image of an isomorphism `γ : F P ≅ F Q`. -/
+theorem exists_eq_of_and_mapIso_eq_of_map_eq_zero [T'.Full] {F : C ⥤ C'} {G : D ⥤ D'} [F.Additive]
+    {e : T ⋙ G ≅ F ⋙ T'} [F.IsSummandDense] {z : RelativeK0.{w} T}
+    (hz : map.{w, w'} F G e z = 0) :
+    ∃ (x : T ⊡ T) (γ : F.obj x.fst ≅ F.obj x.snd),
+      z = of x ∧ T'.mapIso γ = ((tripleMap F G e).obj x).iso := by
+  obtain ⟨x, rfl⟩ := exists_eq_of z
+  rw [map_of, of_eq_zero_iff] at hz
+  obtain ⟨S, S', ⟨g⟩⟩ := hz
+  -- Add an identity triple of `C` whose image contains the stabilizer `S` as a summand.
+  obtain ⟨R, P, ⟨f⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F S
+  have hf : T'.map f.inv ≫ 𝟙 (T'.obj (S ⊞ R)) =
+      (e.inv.app P ≫ G.map (𝟙 (T.obj P)) ≫ e.hom.app P) ≫ T'.map f.inv := by simp
+  let i : (tripleMap F G e).obj ⟨P, P, Iso.refl _⟩ ≅ ⟨S ⊞ R, S ⊞ R, Iso.refl _⟩ :=
+    mkIso f.symm f.symm (hf.trans
+      congr($(tripleMap_obj_iso_hom F G e ⟨P, P, Iso.refl _⟩) ≫ T'.map f.inv).symm)
+  obtain ⟨γ, hγ⟩ := exists_mapIso_eq_iso_of_iso_refl <|
+    tripleMapTripleBiprodIso F G e x ⟨P, P, Iso.refl _⟩ ≪≫ tripleBiprodMapIso (Iso.refl _) i ≪≫
+      (tripleBiprodReflAssoc _ S R).symm ≪≫ tripleBiprodMapIso g (Iso.refl _) ≪≫
+        tripleBiprodReflIso S' R
+  exact ⟨_, γ, by simp, hγ⟩
+
+end Lift
 
 end RelativeK0
 

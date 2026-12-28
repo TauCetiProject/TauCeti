@@ -43,7 +43,8 @@ character of the represented group: the determinant character of the comodule.
   characterizations of the matrix-coefficient submodule via entries of `coefficientMatrix`.
 * `TauCeti.Comodule.comul_coefficientMatrix_eq_sum`, `Module.Basis.coefficientMatrixRepr`, and
   `TauCeti.Comodule.counit_coefficientMatrix`: the coalgebra identities and `Coalgebra.Repr`
-  packaging.
+  packaging; `TauCeti.Comodule.comul_map_coefficientMatrix` is the first one after a coalgebra
+  morphism.
 * `TauCeti.Comodule.coefficientMatrix_mul_map_antipode` and
   `TauCeti.Comodule.map_antipode_mul_coefficientMatrix`: the two inverse-matrix identities.
 * `TauCeti.Comodule.isUnit_det_coefficientMatrix`: the determinant is a unit.
@@ -186,6 +187,16 @@ theorem comul_coefficientMatrix_eq_sum (b : Basis ι R M) (i j : ι) :
     Coalgebra.comul (R := R) (A := C) (coefficientMatrix (C := C) b i j) =
       ∑ k, coefficientMatrix (C := C) b i k ⊗ₜ[R] coefficientMatrix (C := C) b k j :=
   comul_matrixCoefficient_eq_sum (C := C) b (b.coord i) (b j)
+
+/-- Comultiplication of the image of a coefficient entry under a coalgebra morphism is matrix
+multiplication across the two tensor factors. -/
+@[simp]
+theorem comul_map_coefficientMatrix {F : Type*} [FunLike F C D] [CoalgHomClass F R C D] (f : F)
+    (b : Basis ι R M) (i j : ι) :
+    Coalgebra.comul (R := R) (f (coefficientMatrix (C := C) b i j)) =
+      ∑ k, f (coefficientMatrix (C := C) b i k) ⊗ₜ[R] f (coefficientMatrix (C := C) b k j) := by
+  simp only [← CoalgHomClass.map_comp_comul_apply, comul_coefficientMatrix_eq_sum, map_sum,
+    TensorProduct.map_tmul, LinearMap.coe_ofClass]
 
 /-- The finite-basis comultiplication expansion of `coefficientMatrix b i j`, packaged as a
 `Coalgebra.Repr`. -/

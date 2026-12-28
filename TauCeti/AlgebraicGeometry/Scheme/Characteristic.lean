@@ -20,10 +20,10 @@ The empty scheme is included: its section rings are zero rings, so we assert van
 `p` there, not `CharP` of its section rings. Nonempty opens do have characteristic `p`.
 
 The global-sections characterization supplies exactly the hypothesis of
-`AlgebraicGeometry.Scheme.frobenius`; no second Frobenius construction is introduced.
-Characteristic is inherited along arbitrary scheme morphisms, hence by open restrictions
-and arbitrary base changes. The target `Spec 𝔽_p` uses `ULift` to remain in the universe
-of `X`.
+`AlgebraicGeometry.Scheme.frobenius`; no second Frobenius construction is introduced. For prime `p`,
+characteristic `p` is inherited along arbitrary scheme morphisms, hence by arbitrary base changes.
+Open restrictions inherit every characteristic. The target `Spec 𝔽_p` uses `ULift` to remain in the
+universe of `X`.
 
 ## References
 
@@ -99,7 +99,7 @@ theorem iff_forall_natCast_eq_zero :
     SchemeCharP X p ↔ ∀ U : X.Opens, (p : Γ(X, U)) = 0 :=
   ⟨fun h ↦ h.natCast_eq_zero, fun h ↦ iff_natCast_eq_zero.mpr (h ⊤)⟩
 
-/-- Characteristic `p` can be checked on all affine opens. -/
+/-- For prime `p`, characteristic `p` can be checked on all affine opens. -/
 theorem iff_affineOpens : SchemeCharP X p ↔
     ∀ U : X.Opens, IsAffineOpen U → (p : Γ(X, U)) = 0 := by
   refine ⟨fun h U _ ↦ h.natCast_eq_zero U, fun h ↦ ⟨fun x ↦ ?_⟩⟩
@@ -108,20 +108,20 @@ theorem iff_affineOpens : SchemeCharP X p ↔
   apply (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).mpr
   simpa using congr((X.presheaf.germ U x hx) $(h U hU))
 
-/-- A scheme over a characteristic-`p` scheme has characteristic `p`. -/
+/-- For prime `p`, a scheme over a characteristic-`p` scheme has characteristic `p`. -/
 theorem of_hom (hY : SchemeCharP Y p) (f : X ⟶ Y) : SchemeCharP X p :=
   iff_natCast_eq_zero.mpr (Scheme.natCast_eq_zero_of_hom f (hY.natCast_eq_zero ⊤))
 
-/-- The spectrum of a ring has characteristic `p` exactly when `p` vanishes in the ring.
-This also applies to the zero ring. -/
+/-- For prime `p`, the spectrum of a ring has characteristic `p` exactly when `p` vanishes in the
+ring. This also applies to the zero ring. -/
 theorem spec_iff_natCast_eq_zero (R : CommRingCat.{u}) :
     SchemeCharP (Spec R) p ↔ (p : R) = 0 := by
   rw [iff_natCast_eq_zero]
   exact ⟨fun h ↦ by simpa using congr((Scheme.ΓSpecIso R).hom $h),
     fun h ↦ by simpa using congr((Scheme.ΓSpecIso R).inv $h)⟩
 
-/-- On the spectrum of a nontrivial ring, intrinsic characteristic agrees with ring
-characteristic. -/
+/-- On the spectrum of a nontrivial ring, intrinsic characteristic `p` agrees with ring
+characteristic `p`, for prime `p`. -/
 @[simp]
 theorem spec_iff (R : CommRingCat.{u}) [Nontrivial R] :
     SchemeCharP (Spec R) p ↔ CharP R p := by
@@ -158,13 +158,13 @@ instance (U : X.Opens) [SchemeCharP X p] : SchemeCharP U p :=
 
 variable [Fact p.Prime]
 
-/-- The base change of a characteristic-`p` scheme has characteristic `p`, with no
+/-- For prime `p`, the base change of a characteristic-`p` scheme has characteristic `p`, with no
 condition on the morphism used to change base. -/
 instance (f : X ⟶ S) (g : Y ⟶ S) [h : SchemeCharP X p] :
     SchemeCharP (Limits.pullback f g) p :=
   h.of_hom (Limits.pullback.fst f g)
 
-/-- Products inherit characteristic from either factor, here the first one. -/
+/-- For prime `p`, products inherit characteristic `p` from either factor, here the first one. -/
 instance [h : SchemeCharP X p] : SchemeCharP (Limits.prod X Y) p :=
   h.of_hom Limits.prod.fst
 

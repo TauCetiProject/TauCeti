@@ -6,7 +6,7 @@ Authors: jcguu95@gmail.com
 module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.OrdinaryIterate
-public import TauCeti.Analysis.ODE.Complex.LinearEquation
+public import TauCeti.Analysis.ODE.Complex.Continuation
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
@@ -18,6 +18,12 @@ coefficients have constant leading term `(2πi)⁻ˢ`. This file provides the co
 the normalized `LinearEquation`, its solution characterization, and pointwise transport
 for complex representatives. No holomorphic extension outside the chosen open subset
 is required.
+
+On a simply connected open subset `U` of the upper half-plane, the covariant initial jets at any
+point `a ∈ U` parametrize the solution space (`TauCeti.covariantInitialJetEquiv`): the ordinary
+initial-jet isomorphism `TauCeti.LinearEquation.initialJetEquivOfIsSimplyConnected` composed with
+the triangular jet change `TauCeti.covariantJetEquiv`. Its components are the changing-weight
+Serre iterates at `a` (`TauCeti.covariantInitialJetEquiv_apply`).
 -/
 
 public noncomputable section
@@ -161,5 +167,36 @@ theorem isSolution_covariantOrdinaryEquation_iff {U : TopologicalSpace.Opens ℂ
   refine and_congr_right fun hy ↦ forall₂_congr fun z hz ↦ ?_
   rw [serreIter_monic_sum_ofComplex_eq_sum k s b y (hU hz) (hy z hz)]
   rfl
+
+/-- Initial covariant jets parametrize the solutions of the monic Serre equation on a simply
+connected open subset `U` of the upper half-plane, at any point `a ∈ U`. This is the ordinary
+initial-jet equivalence at `a` followed by the triangular Serre change of coordinates. -/
+def covariantInitialJetEquiv {U : TopologicalSpace.Opens ℂ} {a : ℂ} {s : ℕ}
+    (hsc : IsSimplyConnected (U : Set ℂ)) (ha : a ∈ U) (hs : 0 < s)
+    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℂ) (b : Fin s → ℍ → ℂ)
+    (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U) :
+    (covariantOrdinaryEquation hs hU k b hb).solutionSpace ≃ₗ[ℂ] (Fin s → ℂ) :=
+  ((covariantOrdinaryEquation hs hU k b hb).initialJetEquivOfIsSimplyConnected hsc ha).trans
+    (covariantJetEquiv k s (ofComplex a))
+
+/-- The covariant initial jet of a solution has the changing-weight Serre iterates at `a` as
+components. -/
+@[simp]
+theorem covariantInitialJetEquiv_apply {U : TopologicalSpace.Opens ℂ} {a : ℂ} {s : ℕ}
+    (hsc : IsSimplyConnected (U : Set ℂ)) (ha : a ∈ U) (hs : 0 < s)
+    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℂ) (b : Fin s → ℍ → ℂ)
+    (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U)
+    (f : (covariantOrdinaryEquation hs hU k b hb).solutionSpace) :
+    covariantInitialJetEquiv hsc ha hs hU k b hb f =
+      fun j : Fin s ↦
+        serreIter k j (fun τ ↦ HolomorphicFunctions.extend f.val τ) (ofComplex a) := by
+  have hf : AnalyticAt ℂ (HolomorphicFunctions.extend f.val) a :=
+    HolomorphicFunctions.analyticOnNhd_extend Subset.rfl f.val a ha
+  have hj : (covariantOrdinaryEquation hs hU k b hb).initialJet ha f =
+      fun j : Fin s ↦ iteratedDeriv j (HolomorphicFunctions.extend f.val) a :=
+    funext fun j ↦ (covariantOrdinaryEquation hs hU k b hb).initialJet_apply ha f j
+  rw [covariantInitialJetEquiv, LinearEquiv.trans_apply,
+    LinearEquation.initialJetEquivOfIsSimplyConnected_apply, hj]
+  exact covariantJetEquiv_apply_ofComplex k s _ (hU ha) hf
 
 end TauCeti

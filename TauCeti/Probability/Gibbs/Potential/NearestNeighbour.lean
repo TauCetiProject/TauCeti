@@ -19,11 +19,12 @@ lies in `Λ` and its neighbours, so the Hamiltonian in `Λ` only sees the spins 
 
 A clique meets an independent set of `G` in at most one site. So for an independent `Λ`, every
 set with nonzero energy that meets `Λ` meets it in exactly one site, and the Hamiltonian in `Λ`
-is the sum of the single-site Hamiltonians
+is the sum of the single-site Hamiltonians wherever their series converge
 (`TauCeti.Potential.IsNearestNeighbour.hamiltonian_eq_sum_hamiltonian_singleton`). Evaluated at
 the configuration `ζ ω_{Λᶜ}` equal to `ζ` on `Λ` and to `ω` off `Λ`, the summand at `i` sees only
 the spin `ζ i` among those in `Λ`
-(`TauCeti.Potential.IsNearestNeighbour.hamiltonian_updateFinset_eq_sum`); this is the
+(`TauCeti.Potential.IsNearestNeighbour.hamiltonian_singleton_updateFinset`,
+`TauCeti.Potential.IsNearestNeighbour.hamiltonian_updateFinset_eq_sum`); this is the
 factorisation behind the coding method.
 
 ## References

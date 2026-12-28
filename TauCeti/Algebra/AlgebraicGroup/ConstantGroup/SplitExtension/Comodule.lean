@@ -49,38 +49,6 @@ namespace TauCeti.ConstantGroup
 
 namespace IsSplitExtension
 
-section TensorEquiv
-
-variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
-  [CommSemiring D] [Bialgebra R D] [Monoid Γ] [Finite Γ] {f : C →ₐc[R] D}
-  {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
-  {M : Type*} [AddCommMonoid M] [Module R M]
-
-variable (M) in
-/-- An element of `M ⊗ C`, that is, a function on `L` with values in `M`, is a family of functions
-on `N` indexed by `Γ`. -/
-noncomputable def tensorEquiv : M ⊗[R] C ≃ₗ[R] (Γ → M ⊗[R] D) := by
-  classical
-  let := Fintype.ofFinite Γ
-  exact (h.algEquiv.toLinearEquiv.lTensor M).trans (piRight R R M fun _ : Γ ↦ D)
-
-/-- The component at `γ` of a function `l ↦ t l` on `L` is `n ↦ t (n * γ)`. -/
-@[simp]
-theorem tensorEquiv_apply (t : M ⊗[R] C) (γ : Γ) :
-    h.tensorEquiv M t γ = (f.restrictMulRight (s γ)).toLinearMap.lTensor M t := by
-  induction t with
-  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  | tmul m x => simp [tensorEquiv]
-
-include h in
-/-- Two functions on `L` with values in `M` are equal if they agree on each translate `N * γ`. -/
-theorem tensor_ext {t t' : M ⊗[R] C}
-    (ht : ∀ γ, (f.restrictMulRight (s γ)).toLinearMap.lTensor M t =
-      (f.restrictMulRight (s γ)).toLinearMap.lTensor M t') : t = t' :=
-  (h.tensorEquiv M).injective <| funext fun γ ↦ by simpa using ht γ
-
-end TensorEquiv
-
 section Monoid
 
 variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
@@ -106,7 +74,7 @@ noncomputable def homOfCommute [Finite Γ] [Comodule R C M] [Comodule R C N] (φ
     (hΓ : ∀ γ, φ ∘ₗ basePointsRepresentation (H := C) M (s γ) =
       basePointsRepresentation (H := C) N (s γ) ∘ₗ φ) : Comodule.Hom R C M N where
   toLinearMap := φ
-  map_coact := LinearMap.ext fun m ↦ h.tensor_ext fun γ ↦ by
+  map_coact := LinearMap.ext fun m ↦ h.isRightTransversal.tensor_ext fun γ ↦ by
     have hΓ' := LinearMap.congr_fun (hΓ γ) m
     have hD' := LinearMap.congr_fun hD (basePointsRepresentation (H := C) M (s γ) m)
     rw [LinearMap.comp_apply, LinearMap.comp_apply] at hD' hΓ'
@@ -169,13 +137,13 @@ variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
 include h in
 /-- Two functions on `L × L` with values in `M` are equal if they agree at all
 `(n * γ, (γ⁻¹ * m * γ) * δ)`. -/
-private theorem tensor_tensor_ext {t t' : M ⊗[R] (C ⊗[R] C)}
+theorem tensor_tensor_ext {t t' : M ⊗[R] (C ⊗[R] C)}
     (ht : ∀ γ δ, (map (f.restrictMulRight (s γ)).toLinearMap
         (ρ γ ∘ₗ (f.restrictMulRight (s δ)).toLinearMap)).lTensor M t =
       (map (f.restrictMulRight (s γ)).toLinearMap
         (ρ γ ∘ₗ (f.restrictMulRight (s δ)).toLinearMap)).lTensor M t') : t = t' := by
-  refine (TensorProduct.assoc R M C C).symm.injective <| h.tensor_ext fun δ ↦
-      (rightComm R M C D).injective <| h.tensor_ext fun γ ↦ ?_
+  refine (TensorProduct.assoc R M C C).symm.injective <| h.isRightTransversal.tensor_ext fun δ ↦
+      (rightComm R M C D).injective <| h.isRightTransversal.tensor_ext fun γ ↦ ?_
   have hΦ (t : M ⊗[R] (C ⊗[R] C)) :
       (f.restrictMulRight (s γ)).toLinearMap.lTensor (M ⊗[R] D) (rightComm R M C D
         ((f.restrictMulRight (s δ)).toLinearMap.lTensor (M ⊗[R] C)
@@ -198,12 +166,12 @@ variable [Comodule R D M] (τ : Representation R Γ M)
 
 /-- The function `n * γ ↦ n • (τ γ m)` on `L`. -/
 private noncomputable def coactOfRepresentation : M →ₗ[R] M ⊗[R] C :=
-  (h.tensorEquiv M).symm.toLinearMap ∘ₗ LinearMap.pi fun γ ↦ coact ∘ₗ τ γ
+  (h.isRightTransversal.tensorEquiv M).symm.toLinearMap ∘ₗ LinearMap.pi fun γ ↦ coact ∘ₗ τ γ
 
 private theorem lTensor_coactOfRepresentation (γ : Γ) (m : M) :
     (f.restrictMulRight (s γ)).toLinearMap.lTensor M (h.coactOfRepresentation τ m) =
       coact (τ γ m) := by
-  rw [← h.tensorEquiv_apply, coactOfRepresentation, LinearMap.comp_apply,
+  rw [← h.isRightTransversal.tensorEquiv_apply, coactOfRepresentation, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.pi_apply,
     LinearMap.comp_apply]
 

@@ -318,8 +318,9 @@ private theorem semilocalBrLocalization_apply (P : AdeleSemilocal K F)
         (AbsoluteGaloisGroup F) (UnitsCoeff F) (absoluteGaloisGroupMap τ) (ideleComponent P τ)
         continuous_of_discreteTopology (ideleComponent_smul P τ) x) := by
   rw [semilocalBrLocalization,
-    explicitMap2_absoluteGaloisGroupMap_eq K F (fun τ ↦ ideleComponent P τ)
-    (ideleComponent_smul P) (ideleComponent_comp P) IsSepClosed.lift τ,
+    explicitMap2_absoluteGaloisGroupMap_eq (fun τ ↦ ideleComponent P τ)
+    (fun _ ↦ continuous_of_discreteTopology) (ideleComponent_smul P) (ideleComponent_comp P)
+    IsSepClosed.lift τ,
     AddMonoidHom.comp_apply, AddMonoidHom.coe_ofClass]
 
 private theorem semilocalBrLocalization_principalIdele (P : AdeleSemilocal K F)

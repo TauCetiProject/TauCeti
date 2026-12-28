@@ -8,8 +8,9 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedAction
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.Data.Finsupp.Interval
+import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Module.Submodule.Map
-import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -36,6 +37,9 @@ and to the modules `V(λ)`.
   highest-weight vector is its `U⁻`-span.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_eq_top`: a highest-weight module is
   spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ v`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finite_of_forall_list_prod_f_smul_eq_zero`: for finitely many
+  simple roots, a highest-weight module is finite-dimensional if all `F`-words of some length kill
+  `v`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_list_prod_f_smul_eq_zero`: on `v`, an
   `E`-word kills an `F`-word whose degree in `Q⁺` is not at least its own.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: the
@@ -154,6 +158,19 @@ theorem span_list_prod_f_smul_eq_top (hv : v ∈ weightSpace D q M lam)
     _).mpr ?_ ⟨_, negativeHalf_mem_span_list_prod_f _ _ x, rfl⟩
   rintro _ ⟨w, rfl⟩
   exact Submodule.subset_span ⟨w, rfl⟩
+
+/-- For finitely many simple roots, a highest-weight module is finite-dimensional if all `F`-words
+of some length kill `v`: it is spanned by the shorter ones. -/
+theorem finite_of_forall_list_prod_f_smul_eq_zero [Finite ι] (hv : v ∈ weightSpace D q M lam)
+    (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) {l : ℕ}
+    (hf : ∀ w : List ι, w.length = l → (w.map (f D q)).prod • v = 0) : Module.Finite K M := by
+  let F (w : List ι) : M := (w.map (f D q)).prod • v
+  have hF : Submodule.span K (Set.range F) = ⊤ := span_list_prod_f_smul_eq_top hv he hspan
+  have hfin : (Set.range F \ {0}).Finite := ((List.finite_length_lt ι l).image F).subset <| by
+    rintro _ ⟨⟨w, rfl⟩, hw⟩
+    exact ⟨w, not_le.mp fun h => hw (list_prod_map_smul_eq_zero_of_le_length hf h), rfl⟩
+  exact ⟨by simpa [hF] using Submodule.fg_span (R := K) hfin⟩
 
 /-- The degree in `Q⁺` of a word in the simple generators. -/
 local notation "deg" w => List.sum (List.map (fun i => Finsupp.single i (1 : ℕ)) w)
@@ -276,7 +293,7 @@ theorem isTypeOneWeightModule_of_span_singleton_eq_top
 theorem weightSpace_eq_map_negativeHalfSmul (hq : IsGenericQuantumParameter q)
     (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) {γ : ι →₀ ℕ}
-    (h : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    (h : mu + D.degreeWeight γ = lam) :
     weightSpace D q M mu = (𝒢 γ).map (negativeHalfSmul v) := by
   have hle : (𝒢 γ).map (negativeHalfSmul v) ≤ weightSpace D q M mu :=
     Submodule.map_le_iff_le_comap.mpr fun x hx => by
@@ -290,8 +307,7 @@ theorem weightSpace_eq_map_negativeHalfSmul (hq : IsGenericQuantumParameter q)
     · refine Submodule.mem_sup_right (Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem ?_
         (negativeHalf_smul_mem_weightSpace hv hx (sub_add_cancel lam _))))
       rintro rfl
-      refine hδ ((D.linearIndependent_root.restrict_scalars' ℕ) ?_)
-      exact (add_left_cancel ((sub_add_cancel lam _).trans h.symm)).symm ▸ rfl
+      exact hδ (D.degreeWeight_injective (add_left_cancel ((sub_add_cancel lam _).trans h.symm)))
   have hd := (iSupIndep_weightSpace (D := D) (M := M) hq).disjoint_biSup
     (x := mu) (y := {nu | nu ≠ mu}) (by simp)
   exact ((le_iff_eq_of_codisjoint_of_disjoint (codisjoint_iff.mpr htop) hd.symm).mp hle).symm
@@ -301,8 +317,8 @@ theorem exists_add_eq_of_weightSpace_ne_bot (hq : IsGenericQuantumParameter q)
     (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤)
     (h : weightSpace D q M mu ≠ ⊥) :
-    ∃ γ : ι →₀ ℕ, mu + Finsupp.linearCombination ℕ D.root γ = lam := by
-  have htop : ⨆ nu ∈ {nu : X | ∃ γ : ι →₀ ℕ, nu + Finsupp.linearCombination ℕ D.root γ = lam},
+    ∃ γ : ι →₀ ℕ, mu + D.degreeWeight γ = lam := by
+  have htop : ⨆ nu ∈ {nu : X | ∃ γ : ι →₀ ℕ, nu + D.degreeWeight γ = lam},
       weightSpace D q M nu = ⊤ :=
     eq_top_of_forall_mem hv he hspan fun γ x hx =>
       Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem ⟨γ, sub_add_cancel lam _⟩
@@ -362,14 +378,13 @@ theorem eq_of_span_singleton_eq_top [Nontrivial M] (hq : IsGenericQuantumParamet
     refine (Submodule.ne_bot_iff _).mpr ⟨x, hx, ?_⟩
     rintro rfl
     exact bot_ne_top ((Submodule.span_zero_singleton _).symm.trans h)
-  have key {a b : X} {γ : ι →₀ ℕ} (h : a + Finsupp.linearCombination ℕ D.root γ = b) :
-      b - a ∈ Submodule.span ℕ (Set.range D.root) := by
-    rw [← h, add_sub_cancel_left, ← Finsupp.range_linearCombination]
-    exact LinearMap.mem_range_self _ γ
   obtain ⟨γ, hγ⟩ := exists_add_eq_of_weightSpace_ne_bot hq hv he hspan (hne hw hspan')
   obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq hw he' hspan' (hne hv hspan)
-  exact (D.linearIndependent_root.restrict_scalars' ℕ).eq_of_sub_mem_natSpan_of_sub_mem
-    (key hγ) (key hδ)
+  refine sub_eq_zero.mp (D.eq_zero_of_mem_closure_of_neg_mem ?_ ?_)
+  · rw [← hγ, add_sub_cancel_left]
+    exact D.degreeWeight_mem_closure γ
+  · rw [neg_sub, ← hδ, add_sub_cancel_left]
+    exact D.degreeWeight_mem_closure δ
 
 /-- For generic `q`, **every `U`-linear endomorphism of a highest-weight module is a scalar**. -/
 theorem exists_eq_smul_of_span_singleton_eq_top (hq : IsGenericQuantumParameter q)
