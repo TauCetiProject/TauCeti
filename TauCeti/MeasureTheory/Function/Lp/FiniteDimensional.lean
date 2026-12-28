@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Pi
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Finite-basis reconstruction in `Lᵖ`
@@ -117,14 +118,7 @@ theorem eLpNorm_le_sum_enorm_mul_eLpNorm_apply {G : Type*} [NormedAddCommGroup G
   have hsum : g = ∑ i, fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i)) := by
     funext x
     rw [Finset.sum_apply]
-    ext v
-    have hfin : (∑ i, (b.coord i).toContinuousLinearMap.smulRight (g x (b i))) v =
-        ∑ i, ((b.coord i).toContinuousLinearMap.smulRight (g x (b i))) v :=
-      map_sum (ContinuousLinearMap.apply 𝕜 G v) _ _
-    rw [hfin]
-    conv_lhs => rw [← b.sum_repr v]
-    simp only [map_sum, map_smul, ContinuousLinearMap.smulRight_apply,
-      LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
+    exact (b.sum_coord_smulRight (g x)).symm
   have hterm (i : ι) :
       eLpNorm (fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i))) p μ ≤
         ‖(b.coord i).toContinuousLinearMap‖ₑ * eLpNorm (fun x ↦ g x (b i)) p μ := by
@@ -132,7 +126,7 @@ theorem eLpNorm_le_sum_enorm_mul_eLpNorm_apply {G : Type*} [NormedAddCommGroup G
         (fun x ↦ (b.coord i).toContinuousLinearMap.smulRight (g x (b i))) μ :=
       (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 F G
         (b.coord i).toContinuousLinearMap).continuous.comp_aestronglyMeasurable
-        ((ContinuousLinearMap.apply 𝕜 G (b i)).continuous.comp_aestronglyMeasurable hg)
+        (hg.apply_continuousLinearMap (b i))
     refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' _ hm (Filter.Eventually.of_forall fun x ↦ ?_)
     rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
       ContinuousLinearMap.norm_smulRight_apply]
@@ -159,9 +153,8 @@ theorem eLpNorm_le_sum_sum_enorm_mul_eLpNorm_coord_apply {G ι' : Type*}
       ∑ i, ∑ j, ‖(b.coord i).toContinuousLinearMap‖ₑ * ‖c j‖ₑ *
         eLpNorm (fun x ↦ c.coord j (g x (b i))) p μ := by
   refine (b.eLpNorm_le_sum_enorm_mul_eLpNorm_apply hg).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  have hmi : AEStronglyMeasurable (fun x ↦ g x (b i)) μ :=
-    (ContinuousLinearMap.apply 𝕜 G (b i)).continuous.comp_aestronglyMeasurable hg
-  refine (mul_le_mul_right (c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord hmi) _).trans_eq ?_
+  refine (mul_le_mul_right
+    (c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord (hg.apply_continuousLinearMap (b i))) _).trans_eq ?_
   rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ (mul_assoc _ _ _).symm
 

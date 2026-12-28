@@ -1227,11 +1227,12 @@ open Set intervalIntegral in
 is, when `0 ∉ [[a, a + b]]`. -/
 theorem integral_one_div_add_sq {a b : ℝ} (h : (0 : ℝ) ∉ uIcc a (a + b)) :
     ∫ t : ℝ in 0..b, 1 / (a + t) ^ 2 = a⁻¹ - (a + b)⁻¹ := by
-  rw [integral_comp_add_left (fun x : ℝ ↦ 1 / x ^ 2), add_zero]
-  simp_rw [one_div, ← zpow_natCast, ← zpow_neg]
-  rw [integral_zpow (Or.inr ⟨by norm_num, h⟩)]
-  norm_num
-  ring
+  have ha : a ≠ 0 := fun h0 ↦ h (h0 ▸ left_mem_uIcc)
+  have hab : a + b ≠ 0 := fun h0 ↦ h (h0 ▸ right_mem_uIcc)
+  have h1 := TauCeti.integral_one_div_add_mul_sq (a := a) (c := 0) (d := b) (r := 1)
+    (by simpa using h)
+  simp only [mul_one, add_zero, sub_zero] at h1
+  rw [h1, inv_sub_inv ha hab, add_sub_cancel_left]
 
 end Real
 

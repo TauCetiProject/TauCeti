@@ -278,24 +278,6 @@ private theorem hasFDerivAt_segmentKernel (a : E → ℝ) {b : E → ℝ} (hb : 
   congr 1
   ring
 
-private theorem integrable_segmentKernel_near [BorelSpace E] [FiniteDimensional ℝ E]
-    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {a b : E → ℝ} (ha : Continuous a)
-    (hac : HasCompactSupport a) (hb : Continuous b) (x : E) :
-    Integrable (segmentKernel a b x) (μ.prod (volume.restrict (Icc (1 : ℝ) 2))) :=
-  integrable_prod_restrict_of_continuous (continuous_segmentKernel ha hb x) hac isCompact_Icc
-    fun _ s _ hy ↦ segmentKernel_eq_zero b x hy s
-
-private theorem integrable_segmentKernelDeriv [BorelSpace E] [FiniteDimensional ℝ E]
-    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {a b : E → ℝ} (ha : Continuous a)
-    (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
-    Integrable (segmentKernelDeriv a b x) (μ.prod (volume.restrict (Icc (1 : ℝ) 2))) := by
-  refine integrable_prod_restrict_of_continuous ?_ hac isCompact_Icc fun y s _ hy ↦ by
-    simp [segmentKernelDeriv, image_eq_zero_of_notMem_tsupport hy]
-  have := hb.continuous
-  have := hb.continuous_fderiv one_ne_zero
-  unfold segmentKernelDeriv
-  fun_prop
-
 /-- The integrand defining `MeasureTheory.Measure.bogovskiiNearField` is integrable for any
 measure finite on compact sets when the density is continuous with compact support and the weight
 is continuous. -/
@@ -307,7 +289,8 @@ theorem integrable_bogovskiiNearField_integrand (μ : Measure E) [BorelSpace E]
       (μ.prod (volume.restrict (Icc (1 : ℝ) 2))) := by
   rcases hac.eq_zero_or_finiteDimensional ℝ ha with rfl | _
   · simp
-  exact integrable_segmentKernel_near ha hac hb x
+  exact integrable_prod_restrict_of_continuous (continuous_segmentKernel ha hb x) hac
+    isCompact_Icc fun _ s _ hy ↦ segmentKernel_eq_zero b x hy s
 
 /-- The derivative integrand in `MeasureTheory.Measure.hasFDerivAt_bogovskiiNearField` is
 integrable for any measure finite on compact sets when the density is continuous with compact
@@ -325,7 +308,11 @@ theorem integrable_fderiv_bogovskiiNearField_integrand (μ : Measure E) [BorelSp
           (p.2 • fderiv ℝ b (p.1 + p.2 • (x - p.1))).smulRight (x - p.1))) = 0 from
       funext fun _ ↦ by simp]
     exact integrable_zero (E × ℝ) (E →L[ℝ] E) _
-  exact integrable_segmentKernelDeriv ha hac hb x
+  refine integrable_prod_restrict_of_continuous ?_ hac isCompact_Icc fun y s _ hy ↦ by
+    simp [image_eq_zero_of_notMem_tsupport hy]
+  have := hb.continuous
+  have := hb.continuous_fderiv one_ne_zero
+  fun_prop
 
 /-- The near field is additive in the density. -/
 theorem bogovskiiNearField_add_left (μ : Measure E) [BorelSpace E] [IsFiniteMeasureOnCompacts μ]
@@ -384,11 +371,16 @@ theorem contDiff_bogovskiiNearField (μ : Measure E) [BorelSpace E] [IsFiniteMea
   exact contDiffOn_univ.1 <| contDiffOn_integral_smul_of_contDiffOn (μ := ν) hg
     continuous_subtypeVal isOpen_univ hF.contDiffOn fun _ _ _ ↦ trivial
 
-private theorem hasFDerivAt_nearField [BorelSpace E]
-    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {a b : E → ℝ} (ha : Continuous a)
-    (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
+/-- Differentiating `MeasureTheory.Measure.bogovskiiNearField` under the integral sign. Requires
+only a measure finite on compact sets, a continuous compactly supported density `a`, and a `C¹`
+weight `b`. -/
+theorem hasFDerivAt_bogovskiiNearField (μ : Measure E) [BorelSpace E] [IsFiniteMeasureOnCompacts μ]
+    {a b : E → ℝ} (ha : Continuous a) (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
     HasFDerivAt (μ.bogovskiiNearField a b)
-      (∫ p, segmentKernelDeriv a b x p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))) x := by
+      (∫ p, (a p.1 * p.2 ^ (finrank ℝ E - 1)) •
+        (b (p.1 + p.2 • (x - p.1)) • ContinuousLinearMap.id ℝ E +
+          (p.2 • fderiv ℝ b (p.1 + p.2 • (x - p.1))).smulRight (x - p.1))
+        ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))) x := by
   have hk : IsCompact (tsupport a ×ˢ Icc (1 : ℝ) 2) := hac.isCompact.prod isCompact_Icc
   have hF₃ : ContinuousOn
       (fun q : E × (E × ℝ) ↦ fderiv ℝ (fun y ↦ segmentKernel a b y q.2) q.1)
@@ -412,24 +404,11 @@ private theorem hasFDerivAt_nearField [BorelSpace E]
   simp only [(hasFDerivAt_segmentKernel a (hb.differentiable one_ne_zero) x _).fderiv] at h
   rw [setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc fun y s _ hy ↦ by
     simp [segmentKernelDeriv, image_eq_zero_of_notMem_tsupport hy]] at h
-  refine h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
-  exact (setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc
-    fun z s _ hz ↦ segmentKernel_eq_zero b y hz s).symm
-
-/-- Differentiating `MeasureTheory.Measure.bogovskiiNearField` under the integral sign. Requires
-only a measure finite on compact sets, a continuous compactly supported density `a`, and a `C¹`
-weight `b`. -/
-theorem hasFDerivAt_bogovskiiNearField (μ : Measure E) [BorelSpace E] [IsFiniteMeasureOnCompacts μ]
-    {a b : E → ℝ} (ha : Continuous a) (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
-    HasFDerivAt (μ.bogovskiiNearField a b)
-      (∫ p, (a p.1 * p.2 ^ (finrank ℝ E - 1)) •
-        (b (p.1 + p.2 • (x - p.1)) • ContinuousLinearMap.id ℝ E +
-          (p.2 • fderiv ℝ b (p.1 + p.2 • (x - p.1))).smulRight (x - p.1))
-        ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))) x := by
-  rcases hac.eq_zero_or_finiteDimensional ℝ ha with rfl | _
-  · rw [show μ.bogovskiiNearField 0 b = fun _ ↦ 0 from funext (μ.bogovskiiNearField_zero_left b)]
-    simpa using hasFDerivAt_const (0 : E) x
-  simpa only [segmentKernelDeriv] using hasFDerivAt_nearField (μ := μ) ha hac hb x
+  rw [funext (μ.bogovskiiNearField_def a b)]
+  simpa only [segmentKernelDeriv, segmentKernel] using
+    h.congr_of_eventuallyEq (.of_forall fun y ↦
+      (setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc
+        fun z s _ hz ↦ segmentKernel_eq_zero b y hz s).symm)
 
 /-! ### Reversing the segments
 
@@ -505,11 +484,11 @@ private theorem integrable_segmentKernel [BorelSpace E] [FiniteDimensional ℝ E
       (HasCompactSupport.intro hac fun y hy ↦ segmentKernel_eq_zero b x hy s)
   rw [← Ioc_union_Ioi_eq_Ioi one_le_two, ← IntegrableOn, integrableOn_union]
   constructor
-  · have h := (integrable_segmentKernel_near (μ := μ) ha hac hb x).norm.integral_prod_right
+  · have h := (μ.integrable_bogovskiiNearField_integrand ha hac hb x).norm.integral_prod_right
     exact IntegrableOn.mono_set (t := Icc 1 2) h Ioc_subset_Icc_self
   · have h : IntegrableOn (fun t ↦ ∫ p, ‖segmentKernel b a x (p, t)‖ ∂μ) (Ioo (1 : ℝ) 2) :=
       IntegrableOn.mono_set (t := Icc 1 2)
-        (integrable_segmentKernel_near (μ := μ) hb hbc ha x).norm.integral_prod_right
+        (μ.integrable_bogovskiiNearField_integrand hb hbc ha x).norm.integral_prod_right
         Ioo_subset_Icc_self
     rw [← image_div_sub_one_Ioi_two, integrableOn_image_iff_integrableOn_abs_deriv_smul
       measurableSet_Ioi (fun s hs ↦ hasDerivWithinAt_div_sub_one hs) injOn_div_sub_one] at h
@@ -537,7 +516,7 @@ theorem bogovskiiField_eq_sub_bogovskiiNearField (μ : Measure E) [BorelSpace E]
   have hint := integrable_segmentKernel (μ := μ) hf hfc hw hwc x
   have hnear {a b : E → ℝ} (ha : Continuous a) (hac : HasCompactSupport a) (hb : Continuous b) :
       μ.bogovskiiNearField a b x = ∫ s in Icc (1 : ℝ) 2, ∫ y, segmentKernel a b x (y, s) ∂μ :=
-    integral_prod_symm _ (integrable_segmentKernel_near ha hac hb x)
+    integral_prod_symm _ (μ.integrable_bogovskiiNearField_integrand ha hac hb x)
   have h₁ : TauCeti.bogovskiiField w f x μ =
       ∫ s in Ioi (1 : ℝ), ∫ y, segmentKernel f w x (y, s) ∂μ := by
     rw [← integral_integral_swap (f := fun y s ↦ segmentKernel f w x (y, s)) hint]
@@ -593,20 +572,27 @@ theorem trace_fderiv_bogovskiiNearField (μ : Measure E) [BorelSpace E] [IsFinit
   rcases hac.eq_zero_or_finiteDimensional ℝ ha with rfl | _
   · rw [show μ.bogovskiiNearField 0 b = 0 from funext (μ.bogovskiiNearField_zero_left b)]
     simp
-  have hint := integrable_segmentKernelDeriv (μ := μ) ha hac hb x
+  have hint := μ.integrable_fderiv_bogovskiiNearField_integrand ha hac hb x
   have hcb := hb.continuous
   have hi₁ : Integrable (fun y ↦ a y * b (y + (2 : ℝ) • (x - y))) μ :=
     Continuous.integrable_of_hasCompactSupport (by fun_prop) hac.mul_right
   have hi₂ : Integrable a μ := ha.integrable_of_hasCompactSupport hac
-  rw [← traceCLM_apply, (hasFDerivAt_nearField (μ := μ) ha hac hb x).fderiv,
+  rw [← traceCLM_apply, (μ.hasFDerivAt_bogovskiiNearField ha hac hb x).fderiv,
     ← (traceCLM ℝ E).integral_comp_comm hint,
     integral_prod _ ((traceCLM ℝ E).integrable_comp hint), ← integral_const_mul,
     ← integral_mul_const, ← integral_sub (hi₁.const_mul _) (hi₂.mul_const _)]
   refine integral_congr_ae ?_
   filter_upwards [((traceCLM ℝ E).integrable_comp hint).prod_right_ae] with y hy
+  have hderiv : ∀ s ∈ uIcc (1 : ℝ) 2,
+      HasDerivAt (fun s : ℝ ↦ a y * (s ^ finrank ℝ E * b (y + s • (x - y))))
+        (traceCLM ℝ E ((a y * s ^ (finrank ℝ E - 1)) •
+          (b (y + s • (x - y)) • ContinuousLinearMap.id ℝ E +
+            (s • fderiv ℝ b (y + s • (x - y))).smulRight (x - y)))) s :=
+    fun s _ ↦ by
+      simpa only [segmentKernelDeriv] using
+        hasDerivAt_trace_segmentKernelDeriv a (hb.differentiable one_ne_zero) x y s
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le one_le_two,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun s _ ↦ hasDerivAt_trace_segmentKernelDeriv a (hb.differentiable one_ne_zero) x y s)
+    intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
       ((intervalIntegrable_iff_integrableOn_Icc_of_le one_le_two).2 hy)]
   simp only [one_pow, one_smul, add_sub_cancel, one_mul]
   ring
@@ -622,18 +608,17 @@ theorem fderiv_bogovskiiNearField_apply (μ : Measure E) [BorelSpace E] [μ.IsAd
   rcases hac.eq_zero_or_finiteDimensional ℝ ha.continuous with rfl | _
   · rw [show μ.bogovskiiNearField 0 b = 0 from funext (μ.bogovskiiNearField_zero_left b)]
     simp [← Pi.zero_def]
-  have hint := integrable_segmentKernelDeriv (μ := μ) ha.continuous hac hb x
+  have hint := μ.integrable_fderiv_bogovskiiNearField_integrand ha.continuous hac hb x
   have hda : Continuous fun y ↦ fderiv ℝ a y v :=
     (ha.continuous_fderiv one_ne_zero).clm_apply continuous_const
   have hdb : Continuous fun y ↦ fderiv ℝ b y v :=
     (hb.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  have h₁ := integrable_segmentKernel_near (μ := μ) hda (hac.fderiv_apply (𝕜 := ℝ) v)
+  have h₁ := μ.integrable_bogovskiiNearField_integrand hda (hac.fderiv_apply (𝕜 := ℝ) v)
     hb.continuous x
-  have h₂ := integrable_segmentKernel_near (μ := μ) ha.continuous hac hdb x
+  have h₂ := μ.integrable_bogovskiiNearField_integrand ha.continuous hac hdb x
   have h₃ := hint.apply_continuousLinearMap v
-  rw [(hasFDerivAt_nearField (μ := μ) ha.continuous hac hb x).fderiv,
+  rw [(μ.hasFDerivAt_bogovskiiNearField ha.continuous hac hb x).fderiv,
     ContinuousLinearMap.integral_apply hint, bogovskiiNearField_def, bogovskiiNearField_def]
-  unfold segmentKernel at h₁ h₂
   rw [← integral_add h₁ h₂, ← sub_eq_zero, ← integral_sub h₃ (h₁.fun_add h₂)]
   refine (integral_prod_symm _ (h₃.sub (h₁.add h₂))).trans ?_
   refine integral_eq_zero_of_ae (.of_forall fun s ↦ ?_)
@@ -653,7 +638,7 @@ theorem fderiv_bogovskiiNearField_apply (μ : Measure E) [BorelSpace E] [μ.IsAd
   have hud' : fderiv ℝ u y = _ := hud.fderiv
   dsimp only [Pi.sub_apply]
   rw [show (fderiv ℝ u y) v = _ from congrArg (fun L ↦ L v) hud']
-  simp only [segmentKernelDeriv, smul_add, add_apply, smul_apply,
+  simp only [smul_add, add_apply, smul_apply,
     ContinuousLinearMap.id_apply, ContinuousLinearMap.smulRight_apply, smul_eq_mul, Pi.mul_apply,
     Function.comp_apply, Pi.add_apply, id_eq, Pi.smul_apply, smul_neg,
     ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_neg,

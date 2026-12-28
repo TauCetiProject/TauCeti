@@ -103,8 +103,12 @@ private theorem mulCoordI_apply {d : ℕ} (j : Fin d) (Φ : 𝓢(CoordinateSpace
   let L : CoordinateSpace d →L[ℝ] ℂ :=
     (ContinuousLinearMap.lsmul ℝ ℂ Complex.I).comp
       (Complex.ofRealCLM.comp (EuclideanSpace.proj j))
+  have hL : (L : CoordinateSpace d → ℂ) = fun ζ : CoordinateSpace d ↦ Complex.I * (ζ j : ℂ) := by
+    funext ζ
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.lsmul_apply, Complex.ofRealCLM_apply, PiLp.proj_apply, smul_eq_mul]
   have htemp : Function.HasTemperateGrowth
-      (fun ζ : CoordinateSpace d ↦ Complex.I * (ζ j : ℂ)) := L.hasTemperateGrowth
+      (fun ζ : CoordinateSpace d ↦ Complex.I * (ζ j : ℂ)) := hL ▸ L.hasTemperateGrowth
   rw [mulCoordI, SchwartzMap.smulLeftCLM_apply_apply htemp, smul_eq_mul]
 
 private theorem hasFDerivAt_phaseKernel_fst {d : ℕ}
@@ -465,8 +469,9 @@ private theorem eLpNorm_fderiv_smul_quantize_bogovskiiCoeff_le {d : ℕ}
   rw [← hveq]
   calc eLpNorm (fun x ↦ fderiv ℝ (v : CoordinateSpace d → ℂ) x (EuclideanSpace.single k 1)) 2 volume
       = eLpNorm ((∂_{(EuclideanSpace.single k 1 : CoordinateSpace d)} v :
-            𝓢(CoordinateSpace d, ℂ)) : CoordinateSpace d → ℂ) 2 volume := by
-          congr 1
+            𝓢(CoordinateSpace d, ℂ)) : CoordinateSpace d → ℂ) 2 volume :=
+          congrArg (fun f ↦ eLpNorm f 2 volume) <|
+            funext fun x ↦ (SchwartzMap.lineDerivOp_apply_eq_fderiv _ v x).symm
     _ ≤ ENNReal.ofReal (2 * π * ‖(EuclideanSpace.single k (1 : ℝ) : CoordinateSpace d)‖) *
           eLpNorm (fun ξ ↦ ((1 + ‖ξ‖ ^ 2) ^ ((1 : ℝ) / 2)) • (𝓕 v : 𝓢(CoordinateSpace d, ℂ)) ξ)
             2 volume :=
@@ -637,11 +642,17 @@ private theorem fderiv_bogovskiiNearField_coord_eq_sub {d : ℕ}
     rw [show b y = 1 from b.one_of_mem_closedBall (ball_subset_closedBall hy), one_mul, one_smul]
     exact (bogovskiiNearField_coord_eq_sub_quantize hw hwc hf hfc j y).symm
   rw [hev.fderiv_eq]
+  have hfn : (fun y ↦ ((Measure.bogovskiiNearField volume w f y) j : ℂ)) =
+      ⇑Complex.ofRealCLM ∘ ⇑(EuclideanSpace.proj (𝕜 := ℝ) j) ∘
+        Measure.bogovskiiNearField volume w f := by
+    funext y
+    rw [Function.comp_apply, Function.comp_apply, Complex.ofRealCLM_apply, PiLp.proj_apply]
   have hd := ((volume : Measure (CoordinateSpace d)).hasFDerivAt_bogovskiiNearField
     hw.continuous hwc (hf.of_le (by simp)) x).differentiableAt.hasFDerivAt
-  exact congrArg (fun L ↦ L (EuclideanSpace.single k 1))
-    (Complex.ofRealCLM.hasFDerivAt.comp x
-      ((EuclideanSpace.proj (𝕜 := ℝ) j).hasFDerivAt.comp x hd)).fderiv
+  rw [hfn, (Complex.ofRealCLM.hasFDerivAt.comp x
+      ((EuclideanSpace.proj (𝕜 := ℝ) j).hasFDerivAt.comp x hd)).fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply,
+    PiLp.proj_apply]
 
 private theorem eLpNorm_fderiv_bogovskiiNearField_right_coord_le {d : ℕ}
     {w f : CoordinateSpace d → ℝ} (hw : ContDiff ℝ ∞ w) (hwc : HasCompactSupport w)
@@ -812,12 +823,14 @@ private theorem norm_fderiv_bogovskiiNearField_left_le {d : ℕ}
     · exact norm_left_kernel_le hMw hMdw hx hy hp
     · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (hfs h), zero_mul, norm_smul,
         norm_zero, zero_mul, mul_zero]
-  refine (norm_integral_le_of_norm_le hdom hpt).trans_eq ?_
-  rw [integral_fun_fst (f := fun y ↦ B * ‖f y‖), Measure.real_def, Measure.restrict_apply_univ,
-    ← Measure.real_def, Real.volume_real_Icc_of_le (by norm_num : (1 : ℝ) ≤ 2),
-    show (2 : ℝ) - 1 = 1 by norm_num, one_smul, integral_const_mul,
+  have hmass : (volume.restrict (Icc (1 : ℝ) 2)).real univ = 1 := by
+    rw [measureReal_restrict_apply_univ, Real.volume_real_Icc_of_le (by norm_num : (1 : ℝ) ≤ 2)]
+    norm_num
+  have hsupp : ∫ y in closedBall 0 R, ‖f y‖ = ∫ y, ‖f y‖ :=
     setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
-      simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (hfs h)]]
+      rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (hfs h), norm_zero]
+  refine (norm_integral_le_of_norm_le hdom hpt).trans_eq ?_
+  rw [integral_fun_fst (f := fun y ↦ B * ‖f y‖), hmass, one_smul, integral_const_mul, hsupp]
 
 private theorem eLpNorm_fderiv_bogovskiiNearField_left_le {d : ℕ}
     {w : CoordinateSpace d → ℝ} (hw : ContDiff ℝ ∞ w) (hwc : HasCompactSupport w)

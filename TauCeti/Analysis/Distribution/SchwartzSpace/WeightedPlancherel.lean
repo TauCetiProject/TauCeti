@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.DistRpow
@@ -302,34 +303,21 @@ the `L²` norm of `ξ ↦ ‖ξ‖ • 𝓕 v ξ`. -/
 theorem eLpNorm_lineDerivOp_le_eLpNorm_norm_smul_fourier (v : 𝓢(V, H)) (m : V) :
     eLpNorm ((∂_{m} v : 𝓢(V, H)) : V → H) 2 volume ≤
       ENNReal.ofReal (2 * π * ‖m‖) * eLpNorm (fun ξ ↦ ‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ) 2 volume := by
-  have hL2 (g : 𝓢(V, H)) :
-      eLpNorm (g : V → H) 2 volume = eLpNorm ((𝓕 g : 𝓢(V, H)) : V → H) 2 volume := by
-    have hnorm (h : 𝓢(V, H)) :
-        eLpNorm (h : V → H) 2 volume = ENNReal.ofReal ‖h.toLp 2 (volume : Measure V)‖ := by
-      rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
-      exact eLpNorm_congr_ae (h.coeFn_toLp two_ne_zero).symm
-    rw [hnorm g, hnorm (𝓕 g), norm_fourier_toL2_eq]
-  rw [hL2 (∂_{m} v)]
-  have hsmul : (fun ξ ↦ (2 * π * ‖m‖ : ℝ) • (‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ)) =
-      (2 * π * ‖m‖ : ℝ) • fun ξ ↦ ‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ :=
-    funext fun ξ ↦ (Pi.smul_apply (2 * π * ‖m‖ : ℝ) (fun ξ ↦ ‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ) ξ).symm
-  refine (eLpNorm_mono_ae
-    (g := fun ξ ↦ (2 * π * ‖m‖ : ℝ) • (‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ))
-    (𝓕 (∂_{m} v) : 𝓢(V, H)).continuous.aestronglyMeasurable
-    (.of_forall fun ξ ↦ ?_)).trans_eq ?_
-  · calc ‖(𝓕 (∂_{m} v) : 𝓢(V, H)) ξ‖
-        = 2 * π * |⟪ξ, m⟫| * ‖(𝓕 v : 𝓢(V, H)) ξ‖ := by
-          simp only [fourier_lineDerivOp_apply, norm_smul, norm_mul, Complex.norm_ofNat,
-            Complex.norm_real, Complex.norm_I, mul_one, Real.norm_of_nonneg Real.pi_pos.le,
-            Real.norm_eq_abs]
-      _ ≤ 2 * π * (‖ξ‖ * ‖m‖) * ‖(𝓕 v : 𝓢(V, H)) ξ‖ := by
-          gcongr
-          exact abs_real_inner_le_norm ξ m
-      _ = ‖(2 * π * ‖m‖ : ℝ) • (‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ)‖ := by
-          rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
-            Real.norm_of_nonneg (norm_nonneg ξ)]
-          ring
-  · rw [hsmul, eLpNorm_const_smul, Real.eNorm_eq_ofReal (by positivity)]
+  let dv : 𝓢(V, H) := ∂_{m} v
+  rw [← dv.integrable.eLpNorm_fourier_two_eq (dv.memLp 2 two_ne_zero), ← fourier_coe]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (𝓕 dv : 𝓢(V, H)).continuous.aestronglyMeasurable (.of_forall fun ξ ↦ ?_) 2
+  calc ‖(𝓕 dv : 𝓢(V, H)) ξ‖
+      = 2 * π * |⟪ξ, m⟫| * ‖(𝓕 v : 𝓢(V, H)) ξ‖ := by
+        simp only [dv, fourier_lineDerivOp_apply, norm_smul, norm_mul, Complex.norm_ofNat,
+          Complex.norm_real, Complex.norm_I, mul_one, Real.norm_of_nonneg Real.pi_pos.le,
+          Real.norm_eq_abs]
+    _ ≤ 2 * π * (‖ξ‖ * ‖m‖) * ‖(𝓕 v : 𝓢(V, H)) ξ‖ := by
+        gcongr
+        exact abs_real_inner_le_norm ξ m
+    _ = (2 * π * ‖m‖) * ‖‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ‖ := by
+        rw [norm_smul, Real.norm_of_nonneg (norm_nonneg ξ)]
+        ring
 
 /-- The `L²` norm of a directional derivative of a Schwartz function is bounded by `2π ‖m‖` times
 the `L²` norm of the Japanese-bracket weighted Fourier transform
