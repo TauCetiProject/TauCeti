@@ -10,10 +10,7 @@ public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.CategoryTheory.Shift.Conjugate
 
 /-!
-# Shifts of homotopies and shifted conjugates
-
-The components of the shift of a homotopy between cochain maps (`Homotopy.shift`) are given by
-`Homotopy.shift_hom`.
+# Shifted conjugates of homotopic cochain maps
 
 For cochain complexes, the shifted conjugate `CategoryTheory.Iso.shiftedConjugate D₁ D₀ r` of a
 cochain map `r` by isomorphisms `D₁ : Y₁ ≅ X₁⟦d₁⟧` and `D₀ : Y₀ ≅ X₀⟦d₀⟧` depends on `r` only up
@@ -30,13 +27,6 @@ open CategoryTheory
 namespace Homotopy
 
 variable {C : Type*} [Category C] [Preadditive C]
-
-/-- The shift by `n` of a homotopy between cochain maps has the components of the homotopy, with the
-sign `(-1)^n`. -/
-@[simp]
-lemma shift_hom {K L : CochainComplex C ℤ} {φ₁ φ₂ : K ⟶ L} (h : Homotopy φ₁ φ₂) (n p q : ℤ) :
-    (h.shift n).hom p q = n.negOnePow • h.hom (p + n) (q + n) :=
-  (rfl)
 
 /-- A homotopy between cochain maps `r` and `r'` gives a homotopy between their shifted
 conjugates (`CategoryTheory.Iso.shiftedConjugate`) by `D₁ : Y₁ ≅ X₁⟦d₁⟧` and

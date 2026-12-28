@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Relative
-import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
 
 /-!
 # Fibre maps from specified square homotopies
