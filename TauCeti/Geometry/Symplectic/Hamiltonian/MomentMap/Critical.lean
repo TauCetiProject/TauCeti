@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+public import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 
@@ -62,6 +63,8 @@ so when `𝔤` is abelian, evaluating it at such a maximum shows that it vanishe
   group action, `x` is a critical point of `μ^ξ` exactly when `T_ξ` fixes `x`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints`: the critical set of `μ^ξ` is
   `M^{T_ξ}`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_iUnion_fixedPointsOfFinrank`: this set is
+  the union of the fixed sets grouped by the finrank of the fixed tangent subspace.
 * `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints_of_eq_top`: if `T_ξ = G`, the
   critical set of `μ^ξ` is `M^G`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.dense_setOf_criticalPoints_eq_fixedPoints`: for a torus, the
@@ -223,6 +226,16 @@ theorem criticalPoints_eq_fixedPoints
   rw [h.mem_criticalPoints_iff_closedOneParameterSubgroup_le (hσ.nondegenerate_bilinFormAt x),
     MulAction.mem_fixedPoints]
   exact ⟨fun hle g ↦ hle g.property, fun hfix g hg ↦ hfix ⟨g, hg⟩⟩
+
+/-- **The critical set of `μ^ξ` is the union of the fixed sets `M^{T_ξ}_d`**, the points fixed by
+the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` at which the fixed tangent subspace of `T_ξ` has
+finrank `d`. -/
+theorem criticalPoints_eq_iUnion_fixedPointsOfFinrank
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
+    criticalPoints I' (fun y ↦ μ y ξ) =
+      ⋃ d, fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d := by
+  rw [h.criticalPoints_eq_fixedPoints hσ, iUnion_fixedPointsOfFinrank]
 
 /-- **A component generating a dense one-parameter subgroup has critical set `M^G`.** If the
 one-parameter subgroup of `ξ` is dense in `G`, the critical set of `μ^ξ` is the fixed-point set of

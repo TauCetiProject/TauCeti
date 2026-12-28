@@ -74,6 +74,8 @@ vector field `-mulRightInvariantVectorField ξ`, which preserves the Lie bracket
   `f (x · g) = f x · φ g` for a homomorphism `φ` carries `ξ♯` to `(dφ ξ)♯`.
 * `TauCeti.mlieBracket_rightFundamentalVectorField`: Lie bracket homomorphism
   `[ξ♯, η♯] = ⁅ξ, η⁆♯`.
+* `MDifferentiableAt.hasMFDerivAt_op_mulInvariantExp_smul_zero`: the initial velocity of a
+  right exponential orbit, assuming differentiability of the orbit map at the identity.
 * `TauCeti.isMIntegralCurve_op_mulInvariantExp_smul`,
   `TauCeti.tangentMap_op_mulInvariantExp_smul_zero`,
   `MDifferentiableAt.op_mulInvariantExp_smul_eq_self_of_rightFundamentalVectorField_eq_zero`,
@@ -469,16 +471,16 @@ section MulInvariantExp
 variable [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
   [BoundarylessManifold I G]
 
-/-- The right exponential orbit `t ↦ op (mulInvariantExp (t • ξ)) • x` has manifold derivative
-`(1 : ℝ →L[ℝ] ℝ).smulRight (rightFundamentalVectorField I' ξ x)` at `0`. -/
-private theorem hasMFDerivAt_op_mulInvariantExp_smul_zero {x : M}
+/-- If the right orbit map `k ↦ op k • x` is differentiable at the identity, the exponential orbit
+`t ↦ op (mulInvariantExp (t • ξ)) • x` has initial velocity `rightFundamentalVectorField I' ξ x`. -/
+theorem _root_.MDifferentiableAt.hasMFDerivAt_op_mulInvariantExp_smul_zero {x : M}
     (horbit : MDifferentiableAt I I' (fun k : G => op k • x) 1) (ξ : GroupLieAlgebra I G) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun t : ℝ => op (mulInvariantExp (t • ξ)) • x) 0
       ((1 : ℝ →L[ℝ] ℝ).smulRight (rightFundamentalVectorField I' ξ x)) :=
   horbit.hasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
 
-/-- **Initial velocity of a right exponential orbit.** In the tangent bundle, the tangent map of
-`t ↦ op (exp(t ξ)) • x` sends the unit tangent vector `⟨0, 1⟩` at `0 : ℝ` to
+/-- **Initial velocity of a right exponential orbit.** If the orbit map is differentiable at the
+identity, the tangent map of `t ↦ op (exp(t ξ)) • x` sends the unit tangent vector `⟨0, 1⟩` to
 `⟨x, rightFundamentalVectorField I' ξ x⟩`. -/
 theorem tangentMap_op_mulInvariantExp_smul_zero {x : M}
     (horbit : MDifferentiableAt I I' (fun k : G => op k • x) 1) (ξ : GroupLieAlgebra I G) :
@@ -486,7 +488,7 @@ theorem tangentMap_op_mulInvariantExp_smul_zero {x : M}
       ⟨x, rightFundamentalVectorField I' ξ x⟩ := by
   have key : mfderiv 𝓘(ℝ, ℝ) I' (fun t : ℝ => op (mulInvariantExp (t • ξ)) • x) 0 (1 : ℝ) =
       rightFundamentalVectorField I' ξ x :=
-    (DFunLike.congr_fun (hasMFDerivAt_op_mulInvariantExp_smul_zero horbit ξ).mfderiv (1 : ℝ)).trans
+    (DFunLike.congr_fun (horbit.hasMFDerivAt_op_mulInvariantExp_smul_zero ξ).mfderiv (1 : ℝ)).trans
       (one_smul ℝ _)
   have hmk : ∀ (y : M) (v : E'), y = x → v = rightFundamentalVectorField I' ξ x →
       (⟨y, v⟩ : TangentBundle I' M) = ⟨x, rightFundamentalVectorField I' ξ x⟩ := by
@@ -524,7 +526,7 @@ theorem isMIntegralCurve_op_mulInvariantExp_smul
   have h0 : HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun s : ℝ => op (mulInvariantExp (s • ξ)) • y) (t + -t)
       (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (rightFundamentalVectorField I' ξ y)) := by
     rw [add_neg_cancel]
-    exact hasMFDerivAt_op_mulInvariantExp_smul_zero (horbit y) ξ
+    exact (horbit y).hasMFDerivAt_op_mulInvariantExp_smul_zero ξ
   refine (h0.comp_add_right).congr_of_eventuallyEq (Filter.Eventually.of_forall fun w => ?_)
   simp only [y, ← mul_smul, ← op_mul, ← mulInvariantExp_add_smul, ← sub_eq_add_neg,
     add_sub_cancel]
@@ -541,7 +543,7 @@ theorem
     op (mulInvariantExp (t • ξ)) • x = x := by
   let γ : ℝ → M := fun s => op (mulInvariantExp (s • ξ)) • x
   have hγ0 : HasMFDerivAt 𝓘(ℝ, ℝ) I' γ 0 0 :=
-    (hasMFDerivAt_op_mulInvariantExp_smul_zero horbit ξ).congr_mfderiv <|
+    (horbit.hasMFDerivAt_op_mulInvariantExp_smul_zero ξ).congr_mfderiv <|
       ContinuousLinearMap.ext_ring <| (one_smul ℝ _).trans hξ
   -- Near any `s`, `γ u = op (exp(s ξ)) • γ (u + -s)`, so its differential at `s` vanishes too.
   have hγ : ∀ s : ℝ, HasMFDerivAt 𝓘(ℝ, ℝ) I' γ s 0 := fun s => by

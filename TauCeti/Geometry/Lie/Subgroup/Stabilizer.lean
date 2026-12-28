@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
@@ -13,10 +14,10 @@ public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Effective
+import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
 # Stabilizers of smooth actions and their Lie algebras
@@ -53,8 +54,6 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
 
 ## Main results
 
-* `TauCeti.Lie.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`: a connected
-  one-dimensional group acts locally freely away from its fixed points.
 * `TauCeti.Lie.mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le`: `ξ ∈ 𝔤_x` exactly
   when the closed one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`.
 * `TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`: the stabilizer of a point of a `T₁` space under a
@@ -71,6 +70,10 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   inclusion `G_x → G` maps the Lie algebra of `G_x` onto `𝔤_x`.
 * `TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot`: the stabilizer is discrete
   exactly when the isotropy algebra is trivial.
+* `ProperSMul.finite_stabilizer_of_isotropy_eq_bot`: at a locally free point of a proper action,
+  the stabilizer is finite.
+* `ProperSMul.finite_ker_of_isotropy_eq_bot`: a proper action through a homomorphism that is
+  locally free at one point has finite kernel.
 * `TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`: a point with trivial stabilizer has
   trivial isotropy algebra.
 * `TauCeti.Lie.injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer`: the
@@ -232,24 +235,34 @@ theorem discreteTopology_stabilizer_iff_isotropy_eq_bot {x : M} :
   have h := eventually_ne_of_mfderiv_injective ((injective_mfderiv_smul_const_iff x 1).2 hx)
   exact h.mono fun g hg hmem ↦ hg ((MulAction.mem_stabilizer_iff.1 hmem).trans (one_smul G x).symm)
 
-attribute [local instance] lieGroupOne contMDiffSMulOneOfInfty in
-variable [LieGroup I (minSmoothness ℝ 3) G] [CompleteSpace E] [CompleteSpace E'] in
-/-- A smooth action of a connected one-dimensional Lie group on a Banach manifold has trivial
-isotropy algebra away from its fixed points. A nonzero isotropy algebra is the entire Lie algebra,
-so the orbit map has zero differential everywhere and is constant. -/
-theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one [PreconnectedSpace G]
-    (hE : Module.finrank ℝ E = 1) (x : M) :
-    x ∈ MulAction.fixedPoints G M ∨ (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-  refine or_iff_not_imp_right.mpr fun hx ↦ ?_
-  have horbit : MDifferentiable I I' (fun g : G ↦ g • x) :=
-    (ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiable one_ne_zero
-  intro g
-  refine (horbit.apply_eq_of_mfderiv_eq_zero (fun k ↦ ?_) g 1).trans (one_smul G x)
-  have : IsSimpleModule ℝ (TangentSpace I k) :=
-    isSimpleModule_iff_finrank_eq_one.mpr (by rwa [finrank_tangentSpace])
-  apply ContinuousLinearMap.coe_injective
-  exact (mfderiv I I' (fun g : G ↦ g • x) k).toLinearMap.injective_or_eq_zero.resolve_left
-    (mt (injective_mfderiv_smul_const_iff x k).1 hx)
+section Proper
+
+variable [LieGroup I (minSmoothness ℝ 3) G] [FiniteDimensional ℝ E]
+  [CompleteSpace E'] [ProperSMul G M]
+
+variable (I) in
+/-- **Locally free points of proper actions have finite stabilizers.** If the isotropy algebra
+`𝔤_x` is trivial, the stabilizer of `x` is discrete, and it is compact since the action is
+proper, so it is finite. -/
+theorem _root_.ProperSMul.finite_stabilizer_of_isotropy_eq_bot {x : M}
+    (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
+    (MulAction.stabilizer G x : Set G).Finite := by
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
+  exact (ProperSMul.isCompact_stabilizer x).finite (SetLike.isDiscrete_iff_discreteTopology.2
+    (discreteTopology_stabilizer_iff_isotropy_eq_bot.2 hx))
+
+variable (I) in
+/-- **Kernels of locally free proper actions through a homomorphism are finite.** If `G` acts
+properly through a homomorphism `φ : G →* G'`, `g • y = φ g • y`, and the isotropy algebra `𝔤_x`
+is trivial at some point `x`, then `ker φ` is finite: it lies in the stabilizer of `x`. -/
+theorem _root_.ProperSMul.finite_ker_of_isotropy_eq_bot {G' : Type*} [Monoid G'] [MulAction G' M]
+    (φ : G →* G') (hsmul : ∀ (g : G) (y : M), g • y = φ g • y) {x : M}
+    (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) : Finite φ.ker :=
+  ((ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hx).subset fun g hg ↦ by
+    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, hsmul, MonoidHom.mem_ker.1 hg,
+      one_smul]).to_subtype
+
+end Proper
 
 variable [LieGroup I ∞ G] [FiniteDimensional ℝ E] [T2Space G]
 

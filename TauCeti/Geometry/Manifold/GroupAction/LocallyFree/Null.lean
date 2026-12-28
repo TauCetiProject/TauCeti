@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Null
-import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!

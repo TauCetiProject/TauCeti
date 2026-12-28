@@ -91,8 +91,6 @@ Unless otherwise noted, declarations are in the namespace `TauCeti.SmoothTwoForm
 * `isNondegenerateCriticalSubmanifold_of_fixedTangentSubspace_le`: a smooth embedding into
   `M^{T_ξ}` whose tangent images contain the fixed tangent subspaces of `T_ξ` is a Morse–Bott
   critical submanifold of `μ^ξ`.
-* `criticalPoints_eq_iUnion_fixedPointsOfFinrank`: the critical set of `μ^ξ` is the union of the
-  sets `M^{T_ξ}_d`.
 * `exists_isNondegenerateCriticalSubmanifold_of_subset_fixedPointsOfFinrank`: if `T_ξ` acts by
   isometries of a smooth metric, each subset of `M^{T_ξ}_d` open in `M^{T_ξ}` is a Morse–Bott
   critical submanifold of `μ^ξ`, with tangent spaces the fixed tangent subspaces.
@@ -194,18 +192,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {ξ : GroupLieAlgebra I G}
-
-attribute [local instance] TauCeti.lieGroupOne in
-variable [LieGroup I (minSmoothness ℝ 3) G] in
-/-- **The critical set of `μ^ξ` is the union of the fixed sets `M^{T_ξ}_d`**, the points fixed by
-the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` at which the fixed tangent subspace of `T_ξ` has
-finrank `d`. -/
-theorem criticalPoints_eq_iUnion_fixedPointsOfFinrank [CompleteSpace E] [CompleteSpace E']
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
-    (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
-    criticalPoints I' (fun y ↦ μ y ξ) =
-      ⋃ d, fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d := by
-  rw [h.criticalPoints_eq_fixedPoints hσ, iUnion_fixedPointsOfFinrank]
 
 variable [LieGroup I ∞ G] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless]
   [T2Space M]
