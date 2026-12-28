@@ -189,8 +189,7 @@ variable (R A L)
 /-- The `A`-algebra map `A ⊗[R] U_R(L) → U_A(A ⊗[R] L)`, `a ⊗ u ↦ a • baseChangeRingHom u`. -/
 private noncomputable def tensorToBaseChange :
     A ⊗[R] UniversalEnvelopingAlgebra R L →ₐ[A] UniversalEnvelopingAlgebra A (A ⊗[R] L) :=
-  Algebra.TensorProduct.lift (Algebra.ofId A _) (lift R (baseChangeLieHom R A L))
-    fun a _ => by rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left a _
+  AlgHom.liftEquiv R A _ _ (lift R (baseChangeLieHom R A L))
 
 /-- The base change of `ι`, `a ⊗ x ↦ a ⊗ ι x`, sends brackets to commutators. -/
 private theorem baseChange_ι_lie (s t : A ⊗[R] L) :
@@ -225,8 +224,7 @@ private theorem baseChangeToTensor_ι_tmul (a : A) (x : L) :
 
 private theorem tensorToBaseChange_tmul (a : A) (u : UniversalEnvelopingAlgebra R L) :
     tensorToBaseChange R A L (a ⊗ₜ[R] u) = a • baseChangeRingHom R A L u := by
-  rw [tensorToBaseChange, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, ← Algebra.smul_def,
-    baseChangeRingHom_apply]
+  rw [tensorToBaseChange, AlgHom.liftEquiv_tmul, baseChangeRingHom_apply]
 
 /-- **Extension of scalars for universal enveloping algebras.** For a commutative `R`-algebra
 `A`, the enveloping algebra of the base change `A ⊗[R] L` is the base change of the enveloping
@@ -244,7 +242,7 @@ noncomputable def baseChangeAlgEquiv :
           AlgHom.coe_id, id_eq]
         rw [baseChangeToTensor_ι_tmul, tensorToBaseChange_tmul, baseChangeRingHom_ι, ← map_smul,
           smul_tmul', smul_eq_mul, mul_one])
-    (Algebra.TensorProduct.ext (Subsingleton.elim _ _) <| hom_ext R <| LieHom.ext fun x => by
+    (Algebra.TensorProduct.ext_ring <| hom_ext R <| LieHom.ext fun x => by
       simp only [LieHom.coe_comp, Function.comp_apply, AlgHom.coe_toLieHom, AlgHom.coe_comp,
         AlgHom.coe_restrictScalars', Algebra.TensorProduct.includeRight_apply, AlgHom.coe_id,
         id_eq]

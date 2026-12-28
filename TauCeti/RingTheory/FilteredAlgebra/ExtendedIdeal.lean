@@ -238,6 +238,25 @@ def extendedIdealCompletionCongr (e : A ≃ₐ[R] B) :
     (by rw [← extendedIdealCompletionMap_comp, AlgEquiv.comp_symm, extendedIdealCompletionMap_id])
     (by rw [← extendedIdealCompletionMap_comp, AlgEquiv.symm_comp, extendedIdealCompletionMap_id])
 
+/-- The isomorphism of completions is, as an algebra map, the map of completions induced by the
+underlying algebra map. -/
+theorem extendedIdealCompletionCongr_toAlgHom (e : A ≃ₐ[R] B) :
+    (I.extendedIdealCompletionCongr e).toAlgHom = I.extendedIdealCompletionMap e.toAlgHom :=
+  (rfl)
+
+/-- The identity isomorphism induces the identity isomorphism of completions. -/
+@[simp]
+theorem extendedIdealCompletionCongr_refl :
+    I.extendedIdealCompletionCongr (AlgEquiv.refl : A ≃ₐ[R] A) = AlgEquiv.refl :=
+  AlgEquiv.coe_toAlgHom_injective (I.extendedIdealCompletionMap_id (A := A))
+
+/-- The induced isomorphisms of completions compose. -/
+@[simp]
+theorem extendedIdealCompletionCongr_trans (e : A ≃ₐ[R] B) (e' : B ≃ₐ[R] C) :
+    I.extendedIdealCompletionCongr (e.trans e') =
+      (I.extendedIdealCompletionCongr e).trans (I.extendedIdealCompletionCongr e') :=
+  AlgEquiv.coe_toAlgHom_injective (I.extendedIdealCompletionMap_comp e'.toAlgHom e.toAlgHom)
+
 /-- The isomorphism of completions extends the original isomorphism. -/
 @[simp]
 theorem extendedIdealCompletionCongr_toCompletion (e : A ≃ₐ[R] B) (a : A) :

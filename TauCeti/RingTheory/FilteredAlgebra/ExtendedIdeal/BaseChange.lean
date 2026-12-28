@@ -88,8 +88,16 @@ extension `φ` of `a ↦ 1 ⊗ a`. -/
 private def tensorToBaseChange (hI : I.FG) :
     S ⊗[R] I.extendedIdealCompletion A →ₐ[S]
       (I.map (algebraMap R S)).extendedIdealCompletion (S ⊗[R] A) :=
-  Algebra.TensorProduct.lift (Algebra.ofId S _) (completionToBaseChange I S hI)
-    fun s _ => by rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left s _
+  AlgHom.liftEquiv R S _ _ (completionToBaseChange I S hI)
+
+omit [Module.Finite R S] [Module.Projective R S] in
+private theorem tensorToBaseChange_tmul_toCompletion (hI : I.FG) (s : S) (a : A) :
+    tensorToBaseChange I S hI (s ⊗ₜ (I.map (algebraMap R A)).algFiltration.toCompletion a) =
+      ((I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] A))).algFiltration.toCompletion
+        (s ⊗ₜ a) := by
+  rw [tensorToBaseChange, AlgHom.liftEquiv_tmul, completionToBaseChange_toCompletion,
+    ← AlgFiltration.toCompletionₐ_apply (R := S), ← map_smul, smul_tmul', smul_eq_mul, mul_one,
+    AlgFiltration.toCompletionₐ_apply]
 
 /-- The `S`-algebra map from the completion of `S ⊗[R] A` to `S ⊗[R] Â` extending
 `s ⊗ a ↦ s ⊗ a`. -/
@@ -127,19 +135,15 @@ def extendedIdealCompletionBaseChangeEquiv (hI : I.FG) :
   AlgEquiv.ofAlgHom (tensorToBaseChange I S hI) (baseChangeToTensor I S hI)
     ((I.map (algebraMap R S)).extendedIdealCompletion_algHom_ext (hI.map _) <|
       Algebra.TensorProduct.ext' fun s a => by
-        rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.id_apply,
-          extendedIdealToCompletionₐ, AlgFiltration.toCompletionₐ_apply,
-          baseChangeToTensor_toCompletion, tensorToBaseChange, Algebra.TensorProduct.lift_tmul,
-          completionToBaseChange_toCompletion, Algebra.ofId_apply, ← Algebra.smul_def,
-          ← AlgFiltration.toCompletionₐ_apply (R := S), ← map_smul, smul_tmul', smul_eq_mul,
-          mul_one, AlgFiltration.toCompletionₐ_apply])
-    (Algebra.TensorProduct.ext (Subsingleton.elim _ _) <|
+        simp only [AlgHom.comp_apply, AlgHom.id_apply, extendedIdealToCompletionₐ,
+          AlgFiltration.toCompletionₐ_apply, baseChangeToTensor_toCompletion,
+          tensorToBaseChange_tmul_toCompletion])
+    (Algebra.TensorProduct.ext_ring <|
       I.extendedIdealCompletion_algHom_ext hI <| AlgHom.ext fun a => by
         simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgHom.id_apply,
-          Algebra.TensorProduct.includeRight_apply]
-        rw [extendedIdealToCompletionₐ,
-          AlgFiltration.toCompletionₐ_apply, tensorToBaseChange, Algebra.TensorProduct.lift_tmul,
-          map_one, one_mul, completionToBaseChange_toCompletion, baseChangeToTensor_toCompletion])
+          Algebra.TensorProduct.includeRight_apply, extendedIdealToCompletionₐ,
+          AlgFiltration.toCompletionₐ_apply, tensorToBaseChange_tmul_toCompletion,
+          baseChangeToTensor_toCompletion])
 
 /-- The inverse of the base change isomorphism sends `s ⊗ a` to `s ⊗ a`, for `s ⊗ a` in the image
 of `S ⊗[R] A`. -/
@@ -159,7 +163,6 @@ theorem extendedIdealCompletionBaseChangeEquiv_tmul_toCompletion (hI : I.FG) (s 
         (s ⊗ₜ (I.map (algebraMap R A)).algFiltration.toCompletion a) =
       ((I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] A))).algFiltration.toCompletion
         (s ⊗ₜ a) :=
-  ((I.extendedIdealCompletionBaseChangeEquiv (A := A) S hI).symm_apply_eq.mp
-    (I.extendedIdealCompletionBaseChangeEquiv_symm_toCompletion_tmul S hI s a)).symm
+  tensorToBaseChange_tmul_toCompletion I S hI s a
 
 end Ideal
