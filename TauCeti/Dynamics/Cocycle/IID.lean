@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Dynamics.Cocycle.PositiveEntries
 public import TauCeti.Probability.Process.PathLaw.Basic
+import Mathlib.Dynamics.Ergodic.Function
+import TauCeti.Dynamics.Cocycle.FurstenbergKesten
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
@@ -20,9 +22,10 @@ integrable. On the path space `ℕ → (E →L[ℝ] E)` with the product law `ν
 shift is the product `A_n(ω) = g_{n-1} ∘ ⋯ ∘ g_0`. Since the Bernoulli shift is ergodic, the
 Furstenberg–Kesten theorem makes the Lyapunov exponents of these random products almost surely
 constant: each exponent is almost surely equal to its expectation `c_i`, and
-`(1 / n) E log ‖A_n‖ → c_0`. If moreover `ν` is carried by operators whose matrices in a fixed
-basis have positive entries, with integrable logarithms, then every entry of the matrix of `A_n`
-grows at the rate `c_0`, almost surely and in `L¹`.
+`(1 / n) E log ‖A_n‖ → c_0`. If instead `ν` is carried by operators whose matrices in a fixed
+basis have positive entries, with integrable logarithms, then, without any invertibility
+assumption, every entry of the matrix of `A_n` grows at the almost sure rate `c_0 = ∫ λ_0`,
+almost surely and in `L¹`.
 
 ## Main results
 
@@ -96,13 +99,11 @@ theorem tendsto_integral_log_norm_cocycle_iid (hinv : ∀ᵐ g ∂ν, IsUnit g)
   exact (hT.toMeasurePreserving.tendsto_integral_log_norm_cocycle hA hA₀ hA₁ hA₂).2
 
 /-- **Entries of i.i.d. products of positive matrices.** Let the operators `g_0, g_1, …` be
-independent with law `ν`, almost surely invertible with `log⁺ ‖g⁻¹‖` integrable, and suppose that
-`ν` is carried by operators whose matrices in a basis `b` have positive entries, the logarithm of
-each entry being integrable. Then for every pair of indices `(i, j)`, `(1 / n) log (A_n)_{ij}`
-converges, almost surely and in `L¹`, to the almost sure value `∫ λ_0` of the top Lyapunov exponent
-of `A_n = g_{n-1} ∘ ⋯ ∘ g_0`. -/
-theorem tendsto_log_repr_cocycle_iid {ι : Type*} (hinv : ∀ᵐ g ∂ν, IsUnit g)
-    (hν₂ : Integrable (fun g ↦ Real.posLog ‖g⁻¹ʳ‖) ν) (b : Basis ι ℝ E)
+independent with law `ν`, and suppose that `ν` is carried by operators whose matrices in a basis `b`
+have positive entries, the logarithm of each entry being integrable. Then for every pair of indices
+`(i, j)`, `(1 / n) log (A_n)_{ij}` converges, almost surely and in `L¹`, to the almost sure value
+`∫ λ_0` of the top Lyapunov exponent of `A_n = g_{n-1} ∘ ⋯ ∘ g_0`. No invertibility is assumed. -/
+theorem tendsto_log_repr_cocycle_iid {ι : Type*} (b : Basis ι ℝ E)
     (hpos : ∀ᵐ g ∂ν, ∀ k l, 0 < b.repr (g (b l)) k)
     (hlog : ∀ k l, Integrable (fun g ↦ Real.log (b.repr (g (b l)) k)) ν) :
     (∀ᵐ ω ∂(infinitePi fun _ : ℕ ↦ ν), ∀ i j, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ *
@@ -113,18 +114,27 @@ theorem tendsto_log_repr_cocycle_iid {ι : Type*} (hinv : ∀ᵐ g ∂ν, IsUnit
         Real.log (b.repr (cocycle (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) n ω (b j)) i) -
         ∫ ω, lyapunovExponent (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) 0 ω
           ∂(infinitePi fun _ : ℕ ↦ ν)| ∂(infinitePi fun _ : ℕ ↦ ν)) atTop (𝓝 0) := by
-  have hν₁ := measurable_id.aestronglyMeasurable.integrable_posLog_norm_of_integrable_log_repr
-    (μ := ν) b hpos hlog
-  obtain ⟨hT, hA, hA₀, hA₁, hA₂⟩ := ergodic_and_hypotheses_iid ν hinv hν₁ hν₂
+  have hT := ergodic_shift_infinitePi_const ν
+  have hA : AEStronglyMeasurable (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (infinitePi fun _ : ℕ ↦ ν) :=
+    (measurable_pi_apply 0).aestronglyMeasurable
   have h₀ := measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0
-  obtain ⟨hae, hL1⟩ := hT.toMeasurePreserving.tendsto_log_repr_cocycle hA hA₀ hA₂ b
-    (h₀.quasiMeasurePreserving.ae hpos) fun k l ↦ h₀.integrable_comp_of_integrable (hlog k l)
-  have hconst := hT.ae_lyapunovExponent_eq_integral hA hA₀ hA₁ hA₂
+  have hpos' := h₀.quasiMeasurePreserving.ae hpos
+  have hlog' k l := h₀.integrable_comp_of_integrable (hlog k l)
+  obtain ⟨hae, hL1⟩ := hT.toMeasurePreserving.tendsto_log_repr_cocycle hA b hpos' hlog'
+  -- The top exponent is invariant, hence almost surely equal to its integral by ergodicity.
+  obtain ⟨-, hint, hinvar, -⟩ :=
+    hT.toMeasurePreserving.tendsto_log_norm_cocycle_of_repr_pos hA b hpos' hlog'
+  obtain ⟨c, hc⟩ := hT.ae_eq_const_of_ae_eq_comp_ae hint.aestronglyMeasurable hinvar
+  have hc' : ∀ᵐ ω ∂(infinitePi fun _ : ℕ ↦ ν),
+      lyapunovExponent (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) 0 ω = c := hc
+  have hI : ∫ ω, lyapunovExponent (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) 0 ω
+      ∂(infinitePi fun _ : ℕ ↦ ν) = c := by
+    rw [integral_congr_ae hc', integral_const, probReal_univ, one_smul]
   refine ⟨?_, fun i j ↦ (hL1 i j).congr fun n ↦ integral_congr_ae ?_⟩
-  · filter_upwards [hae, hconst] with ω hω hc i j
-    rw [← hc 0]
+  · filter_upwards [hae, hc'] with ω hω hcω i j
+    rw [hI, ← hcω]
     exact hω i j
-  · filter_upwards [hconst] with ω hc
-    rw [hc 0]
+  · filter_upwards [hc'] with ω hcω
+    rw [hI, hcω]
 
 end MeasureTheory.Measure
