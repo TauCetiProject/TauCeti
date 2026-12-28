@@ -87,12 +87,6 @@ variable {s : P.obj (op V)} {q : V.base ⟶ M} {f : M ⟶ B} (h : IsCoarseAtlas 
 
 include h
 
-/-- Over an algebraically closed field, every level structure is a pullback of `s`. -/
-theorem exists_map_eq_of_isAlgClosed {K : Type u} [Field K] [IsAlgClosed K]
-    {b : Spec (.of K) ⟶ B} {E : EllipticCurveGeom (Spec (.of K))} (α : P.obj (op ⟨_, b, E⟩)) :
-    ∃ r : (⟨_, b, E⟩ : EllObj B) ⟶ V, P.map r.op s = α :=
-  (h.isFppfLocallyPullback _ α).exists_map_eq_of_isAlgClosed
-
 /-- The classifying morphism of a level structure `α` on `X`, descended from the composites with `q`
 of the morphisms to `V.base` along which `α` is fppf locally a pullback of `s`. -/
 noncomputable def classify (X : EllObj B) (α : P.obj (op X)) : X.base ⟶ M :=
@@ -178,8 +172,8 @@ theorem exists_iso_of_classify_eq {K : Type u} [Field K] [IsAlgClosed K] {b : Sp
     {E E' : EllipticCurveGeom (Spec (.of K))} {α : P.obj (op ⟨_, b, E⟩)}
     {α' : P.obj (op ⟨_, b, E'⟩)} (hα : h.classify ⟨_, b, E⟩ α = h.classify ⟨_, b, E'⟩ α') :
     ∃ σ : (⟨_, b, E⟩ : EllObj B) ≅ ⟨_, b, E'⟩, σ.hom.base = 𝟙 _ ∧ P.map σ.hom.op α' = α := by
-  obtain ⟨r, rfl⟩ := h.exists_map_eq_of_isAlgClosed α
-  obtain ⟨r', rfl⟩ := h.exists_map_eq_of_isAlgClosed α'
+  obtain ⟨r, rfl⟩ := (h.isFppfLocallyPullback _ α).exists_map_eq_of_isAlgClosed
+  obtain ⟨r', rfl⟩ := (h.isFppfLocallyPullback _ α').exists_map_eq_of_isAlgClosed
   obtain ⟨W, k, l, e, hkl, hk, hl⟩ := h.exists_lifts (x := r.base) (y := r'.base)
     (by rw [← h.classify_map, ← h.classify_map, hα])
   let p := W.baseChangeFunctorHom (Over.mk e)
