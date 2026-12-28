@@ -40,10 +40,14 @@ additive in each argument.
   and `TauCeti.HasCrossCov.sub_right` describe sums and differences of square-integrable
   vectors under a finite measure.
 * `TauCeti.HasCrossCov.map_left` and `TauCeti.HasCrossCov.map_right` describe the effect of
-  applying a matrix to either random vector.
+  applying a matrix to either random vector. `TauCeti.HasCrossCov.clm_apply_left` is the first of
+  these for a continuous linear map.
 * `TauCeti.HasCrossCov.posSemidef` shows that self-covariances are positive semidefinite.
   `TauCeti.HasCrossCov.eq_covMatrix_map` identifies them with covariance matrices of laws
   for almost everywhere measurable random vectors.
+* `TauCeti.HasCrossCov.toEuclideanLin_symm_mul_eq_of_indepFun`: if `A U - V` is independent of `V`
+  for a linear map `A` and square-integrable `U` and `V`, then the matrix of `A` times the
+  cross-covariance of `U` with `V` is the self-covariance of `V`.
 * `TauCeti.HasCrossCov.eq_one_of_indepFun_apply_sub`: if `V` has a nonsingular self-covariance and
   `A V - V` is independent of `V` for a linear operator `A`, then `A = 1`.
 * `TauCeti.HasCrossCov.integral_inner` computes the mean of `⟪U, V⟫` for square-integrable
@@ -134,6 +138,13 @@ theorem map_left [DecidableEq m] [Fintype p] (L : Matrix p m ℝ) (h : HasCrossC
   classical
   simp_rw [inner_toEuclideanLin_eq_inner_transpose L a]
   rw [h, ← inner_toEuclideanLin_eq_inner_transpose, toLpLin_mul_same, LinearMap.comp_apply]
+
+/-- Applying a continuous linear map `L` to the first random vector multiplies the cross-covariance
+by the matrix of `L` on the left. -/
+theorem clm_apply_left [DecidableEq m] [Fintype p]
+    (L : EuclideanSpace ℝ m →L[ℝ] EuclideanSpace ℝ p) (h : HasCrossCov P U V S) :
+    HasCrossCov P (fun ω ↦ L (U ω)) V (toEuclideanLin.symm L.toLinearMap * S) := by
+  simpa using h.map_left (toEuclideanLin.symm L.toLinearMap)
 
 /-- Applying a matrix `L` to the second random vector multiplies the cross-covariance by `Lᵀ` on
 the right. -/
@@ -249,6 +260,19 @@ theorem map_sub_map_left {m' : Type*} [Fintype m'] [DecidableEq m']
       (G * S - K * S') :=
   sub_left (memLp_toEuclideanLin G hU) (memLp_toEuclideanLin K hU') hV (h.map_left G)
     (h'.map_left K)
+
+omit [Fintype p] in
+/-- Let `U` and `V` be square integrable under a finite measure, with cross-covariance matrix `C`,
+and let `S` be the self-covariance matrix of `V`. If `A U - V` is independent of `V` for a
+continuous linear map `A`, then the matrix of `A` times `C` is `S`. -/
+theorem toEuclideanLin_symm_mul_eq_of_indepFun {C : Matrix m n ℝ} {S : Matrix n n ℝ}
+    (hC : HasCrossCov P U V C) (hS : HasCrossCov P V V S) (hU : MemLp U 2 P) (hV : MemLp V 2 P)
+    {A : EuclideanSpace ℝ m →L[ℝ] EuclideanSpace ℝ n}
+    (hA : IndepFun (fun ω ↦ A (U ω) - V ω) V P) :
+    toEuclideanLin.symm A.toLinearMap * C = S := by
+  have hAU : MemLp (fun ω ↦ A (U ω)) 2 P := A.comp_memLp' hU
+  have h0 := hA.hasCrossCov_zero (hAU.sub hV).aemeasurable hV.aemeasurable
+  exact sub_eq_zero.1 (((hC.clm_apply_left A).sub_left hAU hV hV hS).unique h0)
 
 end HasCrossCov
 
