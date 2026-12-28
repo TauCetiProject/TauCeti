@@ -56,7 +56,7 @@ theorem regularFirstOrderProblem_eval (a : ℂ) (u : ℂ → ℂ) (hu : Meromorp
     (regularFirstOrderProblem a).operator.eval (regularFirstOrderProblem a).derivation 0
       (TauCeti.meromorphicGerms.mk u hu) =
         TauCeti.meromorphicGerms.mk (deriv u) hu.deriv := by
-  simp [regularFirstOrderProblem, MonicOperator.eval, 
+  simp [regularFirstOrderProblem, MonicOperator.eval,
     WeightedDerivation.iterate]
 
 /-- The identity realization of `u′ = 0` has analytic zero coefficients and satisfies the

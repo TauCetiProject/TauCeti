@@ -315,7 +315,7 @@ theorem mem_puncturedLocalGaugeImage_iff (g : ℂ → ℂ) (a : ℂ)
   Iff.rfl
 
 /-- A realization of the actual field of meromorphic germs at the center. Arbitrary
-functions have no image: forming `meromorphicGerms.TauCeti.meromorphicGerms.mk` requires meromorphicity. -/
+functions have no image: forming `TauCeti.meromorphicGerms.mk` requires meromorphicity. -/
 structure PuncturedGermRealization (R : Type*) [Field R] (a : ℂ) where
   /-- The homomorphism from native meromorphic germs into the coefficient field. -/
   toGerm : TauCeti.meromorphicGerms ℂ a →+* R
@@ -345,7 +345,8 @@ private theorem eventually_ne_zero_of_realized_germ
 def Problem.oldLocalAnalyticSolutions {R : Type*} [Field R] (P : Problem R) (a : ℂ)
     (G : PuncturedGermRealization R a) : Set (ℂ → ℂ) :=
   {f | ∃ hf : AnalyticAt ℂ f a,
-    P.operator.eval P.derivation P.initialWeight (G.toGerm (TauCeti.meromorphicGerms.mk f hf.meromorphicAt)) = 0}
+    P.operator.eval P.derivation P.initialWeight
+      (G.toGerm (TauCeti.meromorphicGerms.mk f hf.meromorphicAt)) = 0}
 
 /-- Analytic conjugate solutions with the intrinsic divisibility jets. -/
 def Problem.conjugateLocalAnalyticSolutions {R : Type*} [Field R] (P : Problem R)
@@ -356,7 +357,8 @@ def Problem.conjugateLocalAnalyticSolutions {R : Type*} [Field R] (P : Problem R
 /-- Equation-only analytic representatives of conjugate solutions. -/
 def Problem.conjugateEquationAnalyticSolutions {R : Type*} [Field R] (P : Problem R)
     (a : ℂ) (G : PuncturedGermRealization R a) : Set (ℂ → ℂ) :=
-  {y | ∃ hy : AnalyticAt ℂ y a, P.conjugateEval (G.toGerm (TauCeti.meromorphicGerms.mk y hy.meromorphicAt)) = 0}
+  {y | ∃ hy : AnalyticAt ℂ y a,
+    P.conjugateEval (G.toGerm (TauCeti.meromorphicGerms.mk y hy.meromorphicAt)) = 0}
 
 /-- Meromorphic representatives of punctured conjugate solutions. Analytic extension at the
 center is not assumed. -/
@@ -524,7 +526,8 @@ theorem Problem.mem_puncturedLocalGaugeImage_of_conjugateEquation
     exact (P.conjugateEval_eq_zero_iff (G.toGerm (TauCeti.meromorphicGerms.mk y hy))).mp heq
   obtain ⟨f, hf, hdiv⟩ := H.oldEquationRegularAt (y / g) hdiv hold
   refine ⟨f, hf, ?_⟩
-  filter_upwards [hdiv, eventually_ne_zero_of_realized_germ G hg (hgerm ▸ P.gauge_ne_zero)] with z hzf hgz
+  filter_upwards [hdiv, eventually_ne_zero_of_realized_germ G hg (hgerm ▸ P.gauge_ne_zero)]
+    with z hzf hgz
   change y z = g z * f z
   rw [← hzf]
   change y z = g z * (y z / g z)
@@ -544,7 +547,8 @@ theorem Problem.mem_conjugateEquationPuncturedSolutions_of_mem_gaugeImage
     TauCeti.meromorphicGerms.mk y hy =
       TauCeti.meromorphicGerms.mk (g * f) (hg.mul hf.meromorphicAt)),
     mk_mul hg hf.meromorphicAt, map_mul, hgerm]
-  exact (P.conjugateEval_mul_eq_zero_iff (G.toGerm (TauCeti.meromorphicGerms.mk f hf.meromorphicAt))).2 heq
+  exact (P.conjugateEval_mul_eq_zero_iff
+    (G.toGerm (TauCeti.meromorphicGerms.mk f hf.meromorphicAt))).2 heq
 
 /-- The full meromorphic punctured solution space is exactly the old analytic scalar image. -/
 theorem Problem.mem_conjugateEquationPuncturedSolutions_iff
@@ -581,7 +585,8 @@ theorem Problem.mul_mem_conjugateLocalAnalyticSolutions
   obtain ⟨hf, heq⟩ := hf
   refine ⟨hg.1.mul hf, satisfiesDivisibilityJets_mul hg hf, ?_⟩
   rw [mk_mul hg.1.meromorphicAt hf.meromorphicAt, map_mul, hgerm]
-  exact (P.conjugateEval_mul_eq_zero_iff (G.toGerm (TauCeti.meromorphicGerms.mk f hf.meromorphicAt))).2 heq
+  exact (P.conjugateEval_mul_eq_zero_iff
+    (G.toGerm (TauCeti.meromorphicGerms.mk f hf.meromorphicAt))).2 heq
 
 /-- The regular old equation forces the divisibility jets of every analytic conjugate solution. -/
 theorem Problem.mem_conjugateLocalAnalyticSolutions_of_regular
@@ -597,7 +602,8 @@ theorem Problem.mem_conjugateLocalAnalyticSolutions_of_regular
       (G.toGerm (TauCeti.meromorphicGerms.mk (y / g) hdiv)) = 0 := by
     rw [mk_div hy.meromorphicAt hg.1.meromorphicAt, map_div₀, hgerm,
       div_eq_mul_inv, mul_comm]
-    exact (P.conjugateEval_eq_zero_iff (G.toGerm (TauCeti.meromorphicGerms.mk y hy.meromorphicAt))).mp heq
+    exact (P.conjugateEval_eq_zero_iff
+      (G.toGerm (TauCeti.meromorphicGerms.mk y hy.meromorphicAt))).mp heq
   obtain ⟨f, ⟨hf, _⟩, hdiv⟩ := hregular (y / g) hdiv hold
   have hmul : g * f =ᶠ[𝓝[≠] a] y := by
     filter_upwards [hdiv, hg.eventually_ne_zero_nhdsWithin] with z hzf hgz
@@ -657,7 +663,8 @@ theorem Problem.exists_oldLocalAnalyticSolution_of_conjugate
     TauCeti.meromorphicGerms.mk f hf.meromorphicAt = TauCeti.meromorphicGerms.mk (y / g) hdivmero)]
   rw [mk_div hy.meromorphicAt hg.1.meromorphicAt, map_div₀, hgerm,
     div_eq_mul_inv, mul_comm]
-  exact (P.conjugateEval_eq_zero_iff (G.toGerm (TauCeti.meromorphicGerms.mk y hy.meromorphicAt))).mp heq
+  exact (P.conjugateEval_eq_zero_iff
+    (G.toGerm (TauCeti.meromorphicGerms.mk y hy.meromorphicAt))).mp heq
 
 /-- The full analytic conjugate solution space is the analytic part of the old scalar image. -/
 theorem Problem.mem_conjugateEquationAnalyticSolutions_iff
