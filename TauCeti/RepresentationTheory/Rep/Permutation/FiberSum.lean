@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Finsupp.TendstoCofinite
+public import Mathlib.Order.Filter.TendstoCofinite
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
+import TauCeti.Algebra.MonoidAlgebra.ComapDomain
 
 /-!
 # Fibre sums of permutation representations
@@ -17,11 +18,11 @@ fibres (`Filter.TendstoCofinite f`). Besides the linear extension `k[X] ⟶ k[Y]
 representations in the other direction,
 `k[Y] ⟶ k[X]`, `[y] ↦ ∑_{f x = y} [x]`
 (`MulActionHom.toRepFiberSum`), the sum of the basis vectors over the fibre. On coefficients it is
-precomposition with `f`, the map `Filter.TendstoCofinite.lcomapDomain` of finitely supported
-functions (`MulActionHom.coeff_toRepFiberSum_hom_apply`): it is the transpose of the linear
-extension for the pairings of `k[X]` and `k[Y]` given by their standard bases. Like the linear
-extension, it is functorial: contravariantly, the fibre sum of `g ∘ f` being the fibre sum of `g`
-followed by that of `f` (`MulActionHom.toRepFiberSum_id`, `MulActionHom.toRepFiberSum_comp`).
+precomposition with `f`, the map `MonoidAlgebra.comapDomainOfFinite`
+(`MulActionHom.coeff_toRepFiberSum_hom_apply`): it is the transpose of the linear extension for
+the pairings of `k[X]` and `k[Y]` given by their standard bases. Like the linear extension, it is
+functorial: contravariantly, the fibre sum of `g ∘ f` being the fibre sum of `g` followed by that
+of `f` (`MulActionHom.toRepFiberSum_id`, `MulActionHom.toRepFiberSum_comp`).
 
 Composing the two maps counts or relates fibres. The linear extension followed by the fibre sum
 sends `[x]` to the sum over the fibre through `x`
@@ -62,41 +63,46 @@ open CategoryTheory
 
 namespace MulActionHom
 
+section FiniteFibres
+
+variable {M X Y Z : Type*} [SMul M X] [SMul M Y] [SMul M Z]
+
+/-- The identity has finite fibres. -/
+instance tendstoCofinite_id : Filter.TendstoCofinite (MulActionHom.id M (X := X)) :=
+  inferInstanceAs (Filter.TendstoCofinite _root_.id)
+
+/-- A composite of maps with finite fibres has finite fibres. -/
+instance tendstoCofinite_comp (g : Y →[M] Z) (f : X →[M] Y) [Filter.TendstoCofinite g]
+    [Filter.TendstoCofinite f] : Filter.TendstoCofinite (g.comp f) :=
+  inferInstanceAs (Filter.TendstoCofinite (g ∘ f))
+
+end FiniteFibres
+
 universe u v w
 
 variable (k : Type u) [Ring k] {G : Type v} [Group G] {X Y Z : Type w} [MulAction G X]
   [MulAction G Y] [MulAction G Z]
 
-/-- The identity has finite fibres. -/
-instance tendstoCofinite_id : Filter.TendstoCofinite (MulActionHom.id G (X := X)) :=
-  inferInstanceAs (Filter.TendstoCofinite _root_.id)
-
-/-- A composite of maps with finite fibres has finite fibres. -/
-instance tendstoCofinite_comp (g : Y →[G] Z) (f : X →[G] Y) [Filter.TendstoCofinite g]
-    [Filter.TendstoCofinite f] : Filter.TendstoCofinite (g.comp f) :=
-  inferInstanceAs (Filter.TendstoCofinite (g ∘ f))
-
 /-- **The fibre sum.** For an equivariant map `f : X →[G] Y` with finite fibres, the morphism of
 permutation representations `k[Y] ⟶ k[X]` sending the basis vector `[y]` to the sum of the basis
 vectors `[x]` over the fibre `f x = y` (`MulActionHom.toRepFiberSum_hom_single`). On coefficients
-it is precomposition with `f`, `Filter.TendstoCofinite.lcomapDomain`
+it is precomposition with `f`, `MonoidAlgebra.comapDomainOfFinite`
 (`MulActionHom.coeff_toRepFiberSum_hom_apply`), the transpose of the linear extension
 `MulActionHom.toRepRes` of `f`. -/
 def toRepFiberSum (f : X →[G] Y) [Filter.TendstoCofinite f] :
     Rep.ofMulAction k G Y ⟶ Rep.ofMulAction k G X :=
   Rep.ofHom
-    { toLinearMap := (MonoidAlgebra.coeffLinearEquiv k).symm.toLinearMap ∘ₗ
-        Filter.TendstoCofinite.lcomapDomain k k f ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
-      isIntertwining' g := LinearMap.ext fun c ↦ MonoidAlgebra.ext <| Finsupp.ext fun x ↦ by
-        simp [Representation.coeff_ofMulAction, map_smul] }
+    { toLinearMap := MonoidAlgebra.comapDomainOfFinite k f
+      isIntertwining' g := LinearMap.ext <|
+        MonoidAlgebra.comapDomainOfFinite_ofMulAction f (map_smul f) g }
 
 /-- On coefficients, the fibre sum is precomposition with `f`: the coefficient of the fibre sum of
 `c` at `x` is the coefficient of `c` at `f x`. -/
 @[simp]
 theorem coeff_toRepFiberSum_hom_apply (f : X →[G] Y) [Filter.TendstoCofinite f]
     (c : MonoidAlgebra k Y) (x : X) :
-    ((f.toRepFiberSum k).hom c).coeff x = c.coeff (f x) := by
-  simp [toRepFiberSum]
+    ((f.toRepFiberSum k).hom c).coeff x = c.coeff (f x) :=
+  MonoidAlgebra.coeff_comapDomainOfFinite f c x
 
 /-- The fibre sum sends `r` times the basis vector at `y` to the sum of `r` times the basis
 vectors over the fibre of `y`. -/

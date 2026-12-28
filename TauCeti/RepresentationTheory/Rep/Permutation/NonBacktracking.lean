@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Rep.Permutation.FiberSum
 public import TauCeti.RepresentationTheory.Rep.Permutation.Graph
+import TauCeti.Order.Filter.TendstoCofinite
 
 /-!
 # The two-step non-backtracking operator on the chains of a bipartite graph
@@ -25,8 +26,9 @@ edge `e` from `v₁ = s e` to `v₀ = t e`.
 * The edge map `ℰ` (`TauCeti.graphTwoStepEdge`) sends `e` to the sum of the edges `e₃ : w ⟶ u`
   over the paths `e, e₂, e₃` of length three that start with `e`, end with `e₃` and never use an
   edge twice in a row: `e₂ : w ⟶ v₀` with `e₂ ≠ e`, and `e₃` with source `w` and `e₃ ≠ e₂`
-  (`TauCeti.graphTwoStepEdge_hom_single`). If every vertex has `q + 1` edges, there are `q²` such
-  paths (`TauCeti.graphTwoStepEdge_comp_permutationAugmentation`).
+  (`TauCeti.graphTwoStepEdge_hom_single`). If every source vertex has `q + 1` outgoing edges and
+  every target vertex has `p + 1` incoming edges, there are `p q` such paths, so `q²` when every
+  vertex has `q + 1` edges (`TauCeti.graphTwoStepEdge_comp_permutationAugmentation`).
 * The vertex map `F` (`TauCeti.graphTwoStepVertex`) sends a source vertex `v₁` with `q + 1`
   outgoing edges to `A₁(v₁) - q v₁`, where `A₁(v₁)` is the sum of the other endpoints of its
   edges (`TauCeti.graphTwoStepVertex_hom_single_of_notMem_range_target`). It sends a target vertex
@@ -158,10 +160,14 @@ theorem graphTwoStepHomotopy_hom_single [DecidableEq E] (v : V) (r : k) :
     MulActionHom.toRepRes_comp_toRepFiberSum_sub_id_hom_single k s e r
 
 /-- **The vertex map of the two-step non-backtracking operator**, `𝟙 + h ≫ ∂` for the homotopy
-`h = TauCeti.graphTwoStepHomotopy`. It sends a source vertex `v₁` with `q + 1` outgoing edges to
-`A₁(v₁) - q v₁` and a target vertex `v₀` to `A₂(v₀) - q A₁(v₀) + v₀`
-(`TauCeti.graphTwoStepVertex_hom_single_of_notMem_range_target`,
-`TauCeti.graphTwoStepVertex_hom_single_of_notMem_range_source`). -/
+`h = TauCeti.graphTwoStepHomotopy`.
+
+If `v₁` is not a target and has `q + 1` outgoing edges, it goes to the sum of the targets of those
+edges minus `q v₁` (`TauCeti.graphTwoStepVertex_hom_single_of_notMem_range_target`). If `v₀` is not
+a source and the source of every edge into `v₀` has `q + 1` outgoing edges, it goes to
+`A₂(v₀) - q A₁(v₀) + v₀`, where `A₁(v₀)` is the sum of the sources of the edges into `v₀`, and
+`A₂(v₀)` is the sum, over the edges `e` into `v₀`, of the targets of the edges `e' ≠ e` with the
+source of `e` (`TauCeti.graphTwoStepVertex_hom_single_of_notMem_range_source`). -/
 def graphTwoStepVertex : Rep.ofMulAction k G V ⟶ Rep.ofMulAction k G V :=
   𝟙 _ + graphTwoStepHomotopy k s t ≫ graphBoundary k s t
 
@@ -278,12 +284,12 @@ theorem graphTwoStepVertex_hom_single_of_notMem_range_source [DecidableEq E] {v 
   rw [graphBoundary_hom_single, hse]
 
 /-- In a graph in which every source vertex has `q + 1` outgoing edges and every target vertex has
-`q + 1` incoming edges, the edge map multiplies the augmentation by `q²`: each edge goes to a sum
-of `q²` edges. -/
-theorem graphTwoStepEdge_comp_permutationAugmentation {q : ℕ}
-    (hs : ∀ e, (s ⁻¹' {s e}).ncard = q + 1) (ht : ∀ e, (t ⁻¹' {t e}).ncard = q + 1) :
+`p + 1` incoming edges, the edge map multiplies the augmentation by `p q`: each edge goes to a sum
+of `p q` edges. For `p = q` this is the `q²` of a `(q + 1)`-regular graph. -/
+theorem graphTwoStepEdge_comp_permutationAugmentation {p q : ℕ}
+    (hs : ∀ e, (s ⁻¹' {s e}).ncard = q + 1) (ht : ∀ e, (t ⁻¹' {t e}).ncard = p + 1) :
     graphTwoStepEdge k s t ≫ permutationAugmentation k G E =
-      (q ^ 2) • permutationAugmentation k G E := by
+      (p * q) • permutationAugmentation k G E := by
   classical
   refine Rep.ofMulAction_hom_ext fun e ↦ ?_
   rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, graphTwoStepEdge_hom_single,
@@ -291,7 +297,7 @@ theorem graphTwoStepEdge_comp_permutationAugmentation {q : ℕ}
     permutationAugmentation_hom_single, map_sum]
   simp only [map_sum, permutationAugmentation_hom_single, Finset.sum_const,
     card_erase_finite_preimage_singleton_toFinset s _ (hs _),
-    card_erase_finite_preimage_singleton_toFinset t _ (ht _), smul_smul, ← pow_two]
+    card_erase_finite_preimage_singleton_toFinset t _ (ht _), smul_smul]
 
 end Chains
 
