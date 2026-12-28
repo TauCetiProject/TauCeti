@@ -86,6 +86,8 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   and `θ ∈ [0, 1]`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_half_sq_le`: its case
   `|f|²_{\dot H^{1/2}} ≤ ‖f‖_{L²} |f|_{\dot H^1}`.
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_le_enorm_add`: its consequence
+  `|f|_{\dot H^s} ≤ ‖f‖_{L²} + |f|_{\dot H^t}` for `0 ≤ s ≤ t`.
 
 ## References
 
@@ -329,6 +331,27 @@ theorem eHomogeneousSobolevNorm_half_sq_le (f : Lp F 2 (volume : Measure E)) :
     ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)] at h
   calc _ ≤ ((‖f‖ₑ * eHomogeneousSobolevNorm f 1) ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left h _
     _ = _ := by rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+
+/-- **Lower homogeneous seminorms by the `L²` norm and a higher one.** For `0 ≤ s ≤ t` and
+`f ∈ L²(E, F)`, `|f|_{\dot H^s} ≤ ‖f‖₂ + |f|_{\dot H^t}`. -/
+theorem eHomogeneousSobolevNorm_le_enorm_add {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+    (f : Lp F 2 (volume : Measure E)) :
+    eHomogeneousSobolevNorm f s ≤ ‖f‖ₑ + eHomogeneousSobolevNorm f t := by
+  rcases hs.eq_or_lt with rfl | hs
+  · rw [eHomogeneousSobolevNorm_zero]
+    exact le_self_add
+  have ht : 0 < t := hs.trans_le hst
+  set θ := s / t
+  have hθ₀ : 0 ≤ θ := by positivity
+  have hθ₁ : θ ≤ 1 := (div_le_one ht).2 hst
+  -- Interpolate between `0` and `t`, then bound the geometric mean by the arithmetic mean.
+  have h := eHomogeneousSobolevNorm_le_rpow_mul_rpow le_rfl ht.le hθ₀ hθ₁ f
+  rw [mul_zero, zero_add, div_mul_cancel₀ s ht.ne', eHomogeneousSobolevNorm_zero] at h
+  have h1 := ENNReal.geom_mean_le_arith_mean2_weighted (1 - θ).toNNReal θ.toNNReal ‖f‖ₑ
+    (eHomogeneousSobolevNorm f t) (by rw [← Real.toNNReal_add (by linarith) hθ₀]; simp)
+  rw [Real.coe_toNNReal _ (by linarith), Real.coe_toNNReal _ hθ₀] at h1
+  refine h.trans (h1.trans (add_le_add ?_ ?_)) <;>
+  · exact mul_le_of_le_one_left' (ENNReal.coe_le_one_iff.2 (Real.toNNReal_le_one.2 (by linarith)))
 
 /-- **Dilations scale the homogeneous seminorms.** The normalized dilation
 `f ↦ r ^ (-n / 2) • f (r⁻¹ • ·)` of `L²` by `r > 0`, where `n` is the dimension of `E`, multiplies

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.QuaternionBasis
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
-public import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 public import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -114,8 +114,8 @@ variable [Module R X] [IsScalarTower R (QuadraticAlgebra R a b) X]
 private def basisAux (L : X →ₛₗ[starRingEnd E] X) (hL : ∀ x, L (L x) = algebraMap R E c • x) :
     Basis (Module.End R X)ᵐᵒᵖ a b c where
   i := op (Algebra.lsmul R R X (ω : E))
-  j := op (L.toLinearMapOfMapAlgebraMap QuadraticAlgebra.star_algebraMap)
-  k := op (L.toLinearMapOfMapAlgebraMap QuadraticAlgebra.star_algebraMap *
+  j := op (L.restrictScalarsₛₗ QuadraticAlgebra.star_algebraMap)
+  k := op (L.restrictScalarsₛₗ QuadraticAlgebra.star_algebraMap *
     Algebra.lsmul R R X (ω : E))
   i_mul_i := by
     rw [← op_mul, ← map_mul]

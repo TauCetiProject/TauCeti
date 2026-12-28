@@ -47,32 +47,6 @@ theorem coe_centralizerEquivStabilizer_symm_apply (x : H)
     rw [← ofConjAct_centralizerEquivStabilizer_apply x ((centralizerEquivStabilizer x).symm u),
       MulEquiv.apply_symm_apply]
 
-/-- An element conjugating `x` to `w` identifies the centralizer of `x` with all such elements. -/
-def centralizerEquivConjugators (h : y * x * y⁻¹ = w) :
-    Subgroup.centralizer {x} ≃ {z : H // z * x * z⁻¹ = w} :=
-  (centralizerEquivStabilizer x).toEquiv.trans <|
-    (MulAction.stabilizerEquivTransporter
-      (show toConjAct y • x = w by rw [toConjAct_smul, h])).trans
-      (toConjAct.toEquiv.subtypeEquiv fun z ↦ by simp [toConjAct_smul]).symm
-
-@[simp]
-theorem coe_centralizerEquivConjugators_apply (h : y * x * y⁻¹ = w)
-    (u : Subgroup.centralizer {x}) :
-    (centralizerEquivConjugators h u : H) = y * u.val := by
-  have he := congrArg ofConjAct (MulAction.coe_stabilizerEquivTransporter_apply
-    (show toConjAct y • x = w by rw [toConjAct_smul, h]) (centralizerEquivStabilizer x u))
-  rw [map_mul, ofConjAct_toConjAct, ofConjAct_centralizerEquivStabilizer_apply] at he
-  -- The final subtype equivalence applies ofConjAct to the transporter.
-  exact he
-
-@[simp]
-theorem coe_centralizerEquivConjugators_symm_apply (h : y * x * y⁻¹ = w)
-    (z : {z : H // z * x * z⁻¹ = w}) :
-    ((centralizerEquivConjugators h).symm z).val = y⁻¹ * z.val := by
-  have he := coe_centralizerEquivConjugators_apply h ((centralizerEquivConjugators h).symm z)
-  rw [Equiv.apply_symm_apply] at he
-  exact (inv_mul_eq_iff_eq_mul.mpr he).symm
-
 section Family
 
 variable {ι : Sort*} {f g : ι → H}
@@ -84,7 +58,7 @@ theorem forall_mul_conj_eq_iff_mem_centralizer_range (h : ∀ i, y * f i * y⁻�
   simp only [Subgroup.mem_centralizer_iff, Set.forall_mem_range]
   refine forall_congr' fun i ↦ ?_
   have hu : y * u * f i * (y * u)⁻¹ = y * (u * f i * u⁻¹) * y⁻¹ :=
-    mul_smul (toConjAct y) (toConjAct u) (f i)
+    by simp only [mul_inv_rev, mul_assoc]
   rw [hu, ← h i, mul_left_inj, mul_right_inj, mul_inv_eq_iff_eq_mul]
   exact eq_comm
 
@@ -109,5 +83,26 @@ theorem coe_centralizerRangeEquivConjugators_symm_apply (h : ∀ i, y * f i * y�
     Equiv.mulLeft_symm_apply]
 
 end Family
+
+/-- An element conjugating `x` to `w` identifies the centralizer of `x` with all such elements. -/
+def centralizerEquivConjugators (h : y * x * y⁻¹ = w) :
+    Subgroup.centralizer {x} ≃ {z : H // z * x * z⁻¹ = w} :=
+  (Equiv.mulLeft y).subtypeEquiv fun u ↦ by
+    simpa only [Equiv.coe_mulLeft, Set.range_const, forall_const] using
+      (forall_mul_conj_eq_iff_mem_centralizer_range (f := fun _ : Unit ↦ x)
+        (g := fun _ ↦ w) (fun _ ↦ h) u).symm
+
+@[simp]
+theorem coe_centralizerEquivConjugators_apply (h : y * x * y⁻¹ = w)
+    (u : Subgroup.centralizer {x}) :
+    (centralizerEquivConjugators h u : H) = y * u.val := by
+  simp only [centralizerEquivConjugators, Equiv.subtypeEquiv_apply, Equiv.coe_mulLeft]
+
+@[simp]
+theorem coe_centralizerEquivConjugators_symm_apply (h : y * x * y⁻¹ = w)
+    (z : {z : H // z * x * z⁻¹ = w}) :
+    ((centralizerEquivConjugators h).symm z).val = y⁻¹ * z.val := by
+  simp only [centralizerEquivConjugators, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply,
+    Equiv.mulLeft_symm_apply]
 
 end TauCeti
