@@ -33,6 +33,10 @@ the nonzero classes of the `𝐟_(i₁) ⋯ 𝐟_(iₗ) 1` modulo `q L(∞)`.
   and `L(∞)` is stable under the `𝐟ᵢ`.
 * `TauCeti.halfCrystalLattice_le`: `L(∞)` is the smallest such submodule.
 * `TauCeti.quantumDividedPower_mem_halfCrystalLattice`: `θᵢ^(n) ∈ L(∞)`.
+* `TauCeti.list_prod_map_halfKashiwaraF_one`: if there is only one index, a product of `n` operators
+  `𝐟ᵢ` maps `1` to `θᵢ^(n)`.
+* `TauCeti.halfCrystalLattice_eq_span_range_quantumDividedPower`: if there is only one index, `L(∞)`
+  is the span of the divided powers `θᵢ^(n)`.
 
 ## References
 
@@ -86,5 +90,27 @@ theorem quantumDividedPower_mem_halfCrystalLattice (i : I) (n : ℕ) :
   | succ n ih =>
     rw [← halfKashiwaraF_quantumDividedPower (ht i) (hgen i)]
     exact halfKashiwaraF_mem_halfCrystalLattice ht hgen i ih
+
+/-- If `i` is the only index, then a product of `n` of Kashiwara's lowering operators maps `1` to
+`θᵢ^(n)`. -/
+theorem list_prod_map_halfKashiwaraF_one [Subsingleton I] (i : I) (l : List I) :
+    (l.map 𝐟).prod 1 = quantumDividedPower (t i) (halfGenerator χ hχ i) l.length := by
+  induction l with
+  | nil => simp
+  | cons j l ih =>
+    obtain rfl := Subsingleton.elim i j
+    simp [ih]
+
+/-- If `i` is the only index, then `L(∞)` is the `O`-span of the divided powers `θᵢ^(n)`. -/
+theorem halfCrystalLattice_eq_span_range_quantumDividedPower [Subsingleton I] (i : I) :
+    halfCrystalLattice χ hχ ht hgen O =
+      Submodule.span O (Set.range (quantumDividedPower (t i) (halfGenerator χ hχ i))) := by
+  refine le_antisymm ?_ (Submodule.span_le.2 ?_)
+  · rw [halfCrystalLattice_def, wordLattice_le_iff]
+    intro l
+    rw [list_prod_map_halfKashiwaraF_one ht hgen i]
+    exact Submodule.subset_span ⟨_, rfl⟩
+  · rintro _ ⟨n, rfl⟩
+    exact quantumDividedPower_mem_halfCrystalLattice ht hgen i n
 
 end TauCeti

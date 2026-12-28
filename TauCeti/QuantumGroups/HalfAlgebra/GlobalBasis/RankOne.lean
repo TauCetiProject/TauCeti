@@ -5,16 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.RatFunc.BalancedTriple.Basic
-public import TauCeti.FieldTheory.RatFunc.Laurent.Regular
-public import TauCeti.QuantumGroups.HalfAlgebra.Bar
-public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Lattice
+public import TauCeti.QuantumGroups.HalfAlgebra.GlobalBasis.Basic
 
 import TauCeti.FieldTheory.RatFunc.BalancedTriple.Semilinear
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
+import TauCeti.QuantumGroups.QuantumInteger.Laurent.RatFunc
 import TauCeti.QuantumGroups.QuantumInteger.Span
-import TauCeti.QuantumGroups.QuantumInteger.Transcendental
 
 /-!
 # The global basis of the half quantum algebra in rank one
@@ -34,14 +30,7 @@ divided powers.
 
 ## Main results
 
-* `TauCeti.list_prod_halfKashiwaraF_one`: if there is only one index, a product of `n` operators
-  `Fᵢ` maps `1` to `θᵢ^(n)`.
-* `TauCeti.halfCrystalLattice_eq_span_range_quantumDividedPower`: if there is only one index, the
-  divided powers span `L(∞)`.
 * `TauCeti.isBalancedTriple_half_of_subsingleton`: the triple is balanced.
-* `TauCeti.globalBasis_quantumDividedPower`: for any number of indices, if `L(∞)` belongs to a
-  balanced triple of this form whose first member contains `θᵢ^(n)`, then the global basis map sends
-  the class of `θᵢ^(n)` to `θᵢ^(n)`.
 * `TauCeti.globalBasis_quantumDividedPower_of_subsingleton`: the global basis in rank one.
 
 ## References
@@ -55,54 +44,8 @@ namespace TauCeti
 
 open Equiv RationalSpecialization _root_.Submodule
 
-section Words
-
-variable {K I : Type*} [Field K] [DecidableEq I] [Subsingleton I] {χ : I → I → K}
-  {hχ : ∀ i j, χ i j = χ j i} {t : I → K}
-
-/-- If `i` is the only index, `χ i i = t²` and no quantum factorial at `t` is zero, then a product
-of `n` of Kashiwara's lowering operators maps `1` to `θᵢ^(n)`. -/
-theorem list_prod_halfKashiwaraF_one (ht : ∀ j, χ j j = t j ^ 2)
-    (hgen : ∀ j n, quantumFactorial (t j) n ≠ 0) (i : I) (l : List I) :
-    (l.map fun j => halfKashiwaraF χ hχ j (ht j) (hgen j)).prod 1 =
-      quantumDividedPower (t i) (halfGenerator χ hχ i) l.length := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    obtain rfl := Subsingleton.elim i j
-    simp [ih]
-
-/-- If `i` is the only index, `χ i i = t²` and no quantum factorial at `t` is zero, then the lattice
-`L(∞)` over any ring of scalars `O` is the `O`-span of the divided powers `θᵢ^(n)`. -/
-theorem halfCrystalLattice_eq_span_range_quantumDividedPower (ht : ∀ j, χ j j = t j ^ 2)
-    (hgen : ∀ j n, quantumFactorial (t j) n ≠ 0) (O : Type*) [CommSemiring O] [Algebra O K]
-    (i : I) : halfCrystalLattice χ hχ ht hgen O =
-      span O (Set.range (quantumDividedPower (t i) (halfGenerator χ hχ i))) := by
-  refine le_antisymm ?_ (span_le.2 ?_)
-  · rw [halfCrystalLattice_def, wordLattice_le_iff]
-    intro l
-    rw [list_prod_halfKashiwaraF_one ht hgen i]
-    exact subset_span ⟨_, rfl⟩
-  · rintro _ ⟨n, rfl⟩
-    exact quantumDividedPower_mem_halfCrystalLattice ht hgen i n
-
-end Words
-
 variable {k I X Y : Type*} [Field k] [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum I X Y)
-
-/-- No quantum factorial at the parameter `(T⁻¹)^(dᵢ)` of the half algebra is zero. -/
-theorem quantumFactorial_ratFunc_X_inv_pow_symmetrizer_ne_zero (i : I) (n : ℕ) :
-    quantumFactorial ((RatFunc.X : RatFunc k)⁻¹ ^ D.symmetrizer i) n ≠ 0 :=
-  quantumFactorial_ne_zero ((isGenericQuantumParameter_ratFunc_X k).inv.pow (D.symmetrizer_pos i)) n
-
-/-- The substitution `T ↦ T⁻¹` inverts the bicharacter `T^(-(αᵢ, αⱼ))`. -/
-theorem branchPointAut_cartanBraiding_ratFunc_X_inv_mul (i j : I) :
-    (RatFunc.branchPointAut k (swap 0 2) : RatFunc k →+* RatFunc k)
-        (cartanBraiding D (RatFunc.X : RatFunc k)⁻¹ i j) *
-      cartanBraiding D (RatFunc.X : RatFunc k)⁻¹ i j = 1 := by
-  simp [cartanBraiding_apply, RatFunc.X_ne_zero]
-
-variable [DecidableEq I]
+  [DecidableEq I]
 
 local notation "χ" => cartanBraiding D (RatFunc.X : RatFunc k)⁻¹
 local notation "hχ" => cartanBraiding_symm D (RatFunc.X : RatFunc k)⁻¹
@@ -121,78 +64,38 @@ local notation "L∞" => halfCrystalLattice (cartanBraiding D (RatFunc.X : RatFu
 local notation "L_bar" => span (Place.integers (Place.infty k))
   (halfBar (cartanBraiding D (RatFunc.X : RatFunc k)⁻¹) (cartanBraiding_symm D _)
     (RatFunc.branchPointAut k (swap 0 2) : RatFunc k →+* RatFunc k)
-    (branchPointAut_cartanBraiding_ratFunc_X_inv_mul D) '' (L∞ : Set _))
-
-omit [DecidableEq I] in
-private theorem quantumBinomial_mem_rangeS (i : I) (n m : ℕ) :
-    quantumBinomial ((RatFunc.X : RatFunc k)⁻¹ ^ D.symmetrizer i) n m ∈
-      (algebraMap (laurentToRatFunc k).range (RatFunc k)).rangeS := by
-  let u : (LaurentPolynomial k)ˣ := (LaurentPolynomial.isUnit_T (-(D.symmetrizer i : ℤ))).unit
-  have h := @RingHom.map_laurentEval _ _ _ _ _ (Ring.toIntAlgebra (RatFunc k))
-    (laurentToRatFunc k).toRingHom u (laurentQuantumBinomial n m)
-  refine ⟨⟨_, _, rfl⟩, (h.trans (laurentEval_laurentQuantumBinomial _ n m)).trans ?_⟩
-  congr 1
-  simp [u]
+    (map_cartanBraiding_mul_cartanBraiding D (inv_ne_zero RatFunc.X_ne_zero) (by simp)) ''
+      (L∞ : Set _))
 
 variable (i : I)
 
-private theorem halfBar_eq (n : ℕ) :
-    halfBar χ hχ (RatFunc.branchPointAut k (swap 0 2) : RatFunc k →+* RatFunc k)
-      (branchPointAut_cartanBraiding_ratFunc_X_inv_mul D) (P(i) n) = P(i) n :=
-  halfBar_quantumDividedPower_generator _ _ _ _ (by simp) i n
-
-/-- Let `Q` be a `k[T, T⁻¹]`-submodule of the half algebra that forms a balanced triple with `L(∞)`
-and the span of its image under the bar involution. If `Q` contains `θᵢ^(n)`, then the global basis
-map sends the class of `θᵢ^(n)` modulo `T L(∞)` to `θᵢ^(n)`. There may be any number of indices. -/
-theorem globalBasis_quantumDividedPower {Q : Submodule (laurentToRatFunc k).range (Half χ hχ)}
-    (h : IsBalancedTriple Q L∞ L_bar) {n : ℕ} (hQ : P(i) n ∈ Q) :
-    (h.globalBasis (Submodule.Quotient.mk
-      ⟨P(i) n, quantumDividedPower_mem_halfCrystalLattice _ _ i n⟩) : Half χ hχ) = P(i) n :=
-  h.coe_globalBasis_mk hQ _
-    (subset_span ⟨_, quantumDividedPower_mem_halfCrystalLattice _ _ i n, halfBar_eq D i n⟩)
-
 private theorem adjoin_eq :
-    Q(i) = span (laurentToRatFunc k).range (Set.range P(i)) :=
-  toSubmodule_adjoin_range_quantumDividedPower
-    (quantumFactorial_ratFunc_X_inv_pow_symmetrizer_ne_zero D i) (quantumBinomial_mem_rangeS D i) _
+    Q(i) = span (laurentToRatFunc k).range (Set.range P(i)) := by
+  refine toSubmodule_adjoin_range_quantumDividedPower
+    (quantumFactorial_ratFunc_X_inv_pow_symmetrizer_ne_zero D i) (fun n r => ?_) _
+  have h := quantumBinomial_ratFunc_X_zpow_mem_range_laurentToRatFunc k (-(D.symmetrizer i : ℤ)) n r
+  rw [zpow_neg, zpow_natCast, ← inv_pow] at h
+  exact ⟨⟨_, h⟩, rfl⟩
 
 variable [Subsingleton I]
-
-/-- The basis `θᵢ^(n)`. -/
-private theorem exists_basis : ∃ b : Module.Basis ℕ (RatFunc k) (Half χ hχ), ⇑b = P(i) := by
-  have hu := quantumFactorial_ratFunc_X_inv_pow_symmetrizer_ne_zero (k := k) D i
-  have hli : LinearIndependent (RatFunc k) P(i) := by
-    convert (linearIndependent_halfGenerator_pow χ hχ i fun n => (isUnit_iff_ne_zero.2
-      (freePairing_ι_pow_ι_pow_ne_zero D ((isGenericQuantumParameter_ratFunc_X k).inv.pow
-        (D.symmetrizer_pos i)) n)).isRegular.left).units_smul
-      (fun n => (Units.mk0 _ (hu n))⁻¹) using 1
-    ext n
-    simp [quantumDividedPower_def, Units.smul_def]
-  have hspan : span (RatFunc k) (Set.range P(i)) = ⊤ := by
-    rw [← toSubmodule_adjoin_range_quantumDividedPower hu (fun _ _ => ⟨_, rfl⟩),
-      ← Algebra.top_toSubmodule, ← adjoin_range_halfGenerator χ hχ]
-    refine congrArg _ (le_antisymm ?_ (Algebra.adjoin_mono ?_))
-    · rw [adjoin_range_halfGenerator]
-      exact le_top
-    · rintro _ ⟨j, rfl⟩
-      obtain rfl := Subsingleton.elim i j
-      exact ⟨1, quantumDividedPower_one
-        ((isGenericQuantumParameter_ratFunc_X k).inv.pow (D.symmetrizer_pos i)).sub_inv_ne_zero _⟩
-  exact ⟨.mk hli hspan.ge, Module.Basis.coe_mk _ _⟩
 
 /-- **The balanced triple of the half quantum algebra in rank one.** Let `i` be the only index. In
 the half algebra over `k(T)` at `T⁻¹`, the `k[T, T⁻¹]`-subalgebra generated by the divided powers
 `θᵢ^(n)`, Kashiwara's lattice `L(∞)` over the functions regular at `T = 0`, and the span of its
 image under the bar involution over the functions regular at `T = ∞` form a balanced triple. -/
 theorem isBalancedTriple_half_of_subsingleton : IsBalancedTriple Q(i) L∞ L_bar := by
-  obtain ⟨b, hb⟩ := exists_basis (k := k) D i
-  rw [adjoin_eq, halfCrystalLattice_eq_span_range_quantumDividedPower _ _ _ i, ← hb]
-  let ψ := halfBarₛₗ χ hχ _ (branchPointAut_cartanBraiding_ratFunc_X_inv_mul D)
-  have hψ : ⇑ψ = halfBar χ hχ _ (branchPointAut_cartanBraiding_ratFunc_X_inv_mul D) :=
-    funext (halfBarₛₗ_apply χ hχ _ _)
+  let b := halfDividedPowerBasis χ hχ i (cartanBraiding_self D _ i)
+    (quantumFactorial_ratFunc_X_inv_pow_symmetrizer_ne_zero D i)
+  have hb : ⇑b = P(i) := funext (halfDividedPowerBasis_apply _ _)
+  rw [adjoin_eq, halfCrystalLattice_eq_span_range_quantumDividedPower _ _ i, ← hb]
+  have hτ := map_cartanBraiding_mul_cartanBraiding D (q := (RatFunc.X : RatFunc k)⁻¹)
+    (σ := (RatFunc.branchPointAut k (swap 0 2) : RatFunc k →+* RatFunc k))
+    (inv_ne_zero RatFunc.X_ne_zero) (by simp)
+  let ψ := halfBarₛₗ χ hχ _ hτ
+  have hψ : ⇑ψ = halfBar χ hχ _ hτ := funext (halfBarₛₗ_apply χ hχ _ _)
   have h := b.isBalancedTriple_span_image
     (fun f hf => RatFunc.branchPointAut_swap_zero_two_mem_integers_infty_iff.2 hf) ψ
-    fun n => by rw [hψ, hb, halfBar_eq]
+    fun n => by rw [hψ, hb, halfBar_quantumDividedPower_generator _ _ _ _ (by simp)]
   rw [hψ] at h
   exact h
 

@@ -24,8 +24,6 @@ and let `ψ` be a `τ`-semilinear map of a vector space `V` over `K(T)`. In the 
 
 * `TauCeti.span_integers_infty_image_span_range`: the lattice at infinity is the `A_∞`-span of `b`.
 * `Module.Basis.isBalancedTriple_span_image`: the triple is balanced.
-* `TauCeti.IsBalancedTriple.coe_globalBasis_mk`: in a balanced triple, the global basis map sends
-  the class of `x ∈ Q ∩ L₀ ∩ L_∞` to `x`. This applies to the vectors of `b`.
 
 ## References
 
@@ -78,17 +76,5 @@ theorem _root_.Module.Basis.isBalancedTriple_span_image (b : Module.Basis ι (Ra
         (ψ '' (span (regularSubring (0 : K)) (Set.range b) : Set V))) := by
   rw [span_integers_infty_image_span_range hτ ψ hψ]
   exact b.isBalancedTriple_span_range
-
-/-- In a balanced triple, the global basis map sends the class of `x ∈ Q ∩ L₀ ∩ L_∞` to `x`. -/
-theorem IsBalancedTriple.coe_globalBasis_mk {Q : Submodule (laurentToRatFunc K).range V}
-    {L₀ : Submodule (regularSubring (0 : K)) V} {L_inf : Submodule (Place.infty K).integers V}
-    (h : IsBalancedTriple Q L₀ L_inf) {x : V} (hQ : x ∈ Q) (h₀ : x ∈ L₀) (h_inf : x ∈ L_inf) :
-    (h.globalBasis (Submodule.Quotient.mk ⟨x, h₀⟩) : V) = x := by
-  have hx : x ∈ latticeSections Q L₀ L_inf := mem_latticeSections.2 ⟨hQ, h₀, h_inf⟩
-  have h1 := congrArg Subtype.val (h.globalBasis_latticeSectionsToZeroLattice ⟨x, hx⟩)
-  rw [latticeSectionsToZeroLattice_apply] at h1
-  have h2 : latticeSectionsInclZeroLattice Q L₀ L_inf ⟨x, hx⟩ = ⟨x, h₀⟩ :=
-    Subtype.ext (coe_latticeSectionsInclZeroLattice Q L₀ L_inf _)
-  rwa [h2] at h1
 
 end TauCeti
