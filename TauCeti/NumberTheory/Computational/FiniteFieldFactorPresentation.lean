@@ -102,14 +102,13 @@ theorem factorMultiset_def :
 
 /-- A polynomial is in the factor multiset exactly when it is one of the listed factors. -/
 @[simp]
-theorem mem_factorMultiset {g : F[X]} : g ∈ P.factorMultiset ↔ g ∈ P.factors.map Prod.fst := by
-  simp only [factorMultiset_def, Multiset.mem_bind, Multiset.mem_coe, Multiset.mem_replicate,
-    List.mem_map]
+theorem mem_factorMultiset {g : F[X]} : g ∈ P.factorMultiset ↔ ∃ e, (g, e) ∈ P.factors := by
+  simp only [factorMultiset_def, Multiset.mem_bind, Multiset.mem_coe, Multiset.mem_replicate]
   constructor
   · rintro ⟨p, hp, -, rfl⟩
-    exact ⟨p, hp, rfl⟩
-  · rintro ⟨p, hp, rfl⟩
-    exact ⟨p, hp, (P.exponent_pos p hp).ne', rfl⟩
+    exact ⟨p.2, hp⟩
+  · rintro ⟨e, he⟩
+    exact ⟨(g, e), he, (P.exponent_pos _ he).ne', rfl⟩
 
 /-- The product of the factor multiset is the product `∏ᵢ gᵢ ^ eᵢ`. -/
 theorem prod_factorMultiset :
@@ -134,17 +133,17 @@ theorem count_factorMultiset [DecidableEq F] {g : F[X]} {e : ℕ} (h : (g, e) �
       absurd (List.inj_on_of_nodup_map P.nodup_map_fst (List.mem_toFinset.1 hp) h hg) hne
 
 /-- Every listed factor satisfies Rabin's conditions. -/
-theorem rabinCriterion_of_mem {g : F[X]} (hg : g ∈ P.factors.map Prod.fst) :
+theorem rabinCriterion_of_mem {g : F[X]} (hg : ∃ e, (g, e) ∈ P.factors) :
     RabinCriterion g := by
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hg
-  exact P.rabinCriterion p hp
+  obtain ⟨e, he⟩ := hg
+  exact P.rabinCriterion _ he
 
 /-- Every listed factor is monic. -/
-theorem monic_of_mem {g : F[X]} (hg : g ∈ P.factors.map Prod.fst) : g.Monic :=
+theorem monic_of_mem {g : F[X]} (hg : ∃ e, (g, e) ∈ P.factors) : g.Monic :=
   (P.rabinCriterion_of_mem hg).monic
 
 /-- Every listed factor is irreducible. -/
-theorem irreducible_of_mem {g : F[X]} (hg : g ∈ P.factors.map Prod.fst) : Irreducible g :=
+theorem irreducible_of_mem {g : F[X]} (hg : ∃ e, (g, e) ∈ P.factors) : Irreducible g :=
   (rabin_iff_irreducible g (P.monic_of_mem hg)).1 (P.rabinCriterion_of_mem hg)
 
 /-- The polynomial is the scalar times the product of the factor multiset. -/
@@ -199,7 +198,7 @@ theorem normalizedFactors_eq [DecidableEq F] : normalizedFactors f = P.factorMul
 /-- A polynomial is a normalized irreducible factor of `f` exactly when it is listed in a
 presentation of `f`. -/
 theorem mem_normalizedFactors_iff [DecidableEq F] {g : F[X]} :
-    g ∈ normalizedFactors f ↔ g ∈ P.factors.map Prod.fst := by
+    g ∈ normalizedFactors f ↔ ∃ e, (g, e) ∈ P.factors := by
   rw [P.normalizedFactors_eq, mem_factorMultiset]
 
 /-- The multiplicity of a listed factor in the factorization of `f` is its exponent. -/
@@ -215,9 +214,7 @@ theorem factors_perm (Q : FiniteFieldFactorPresentation f) : P.factors.Perm Q.fa
   -- and both exponents are its multiplicity there.
   have key : ∀ P Q : FiniteFieldFactorPresentation f, ∀ p ∈ P.factors, p ∈ Q.factors := by
     rintro P Q ⟨g, e⟩ hp
-    obtain ⟨⟨g', e'⟩, hq, rfl⟩ := List.mem_map.1
-      ((Q.mem_normalizedFactors_iff).1 ((P.mem_normalizedFactors_iff).2
-        (List.mem_map_of_mem (f := Prod.fst) hp)))
+    obtain ⟨e', hq⟩ := Q.mem_normalizedFactors_iff.1 (P.mem_normalizedFactors_iff.2 ⟨e, hp⟩)
     rwa [← P.count_normalizedFactors hp, Q.count_normalizedFactors hq]
   exact (List.perm_ext_iff_of_nodup P.nodup_factors Q.nodup_factors).2
     fun p => ⟨key P Q p, key Q P p⟩
