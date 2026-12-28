@@ -59,23 +59,6 @@ private theorem clockMarks_apply (h𝒢 : 𝒢 ≤ mΩ) (hξ : ∀ k, Measurable
   simp only [clockMarks, Filtration.coeFn_sup, Pi.sup_apply, Filtration.const_apply,
     Filtration.naturalOfMeasurable_apply, mem_Iic]
 
-/-- The mark of index `k + 1` is independent of the clock and of the marks up to index `k`. -/
-private theorem indep_comap_mark_succ (hξ : ∀ k, Measurable (ξ k))
-    (hind : iIndepFun ξ P) (h𝒢 : 𝒢 ≤ mΩ) (h𝒢ξ : Indep 𝒢 (⨆ k, .comap (ξ k) inferInstance) P)
-    (k : ℕ) : Indep (.comap (ξ (k + 1)) inferInstance) (clockMarks h𝒢 hξ k) P := by
-  have := hind.isProbabilityMeasure
-  have hle (i : ℕ) : MeasurableSpace.comap (ξ i) inferInstance ≤ mΩ := (hξ i).comap_le
-  have hmarks : Indep (⨆ i ∈ Iic k, .comap (ξ i) inferInstance)
-      (.comap (ξ (k + 1)) inferInstance) P := by
-    simpa using indep_iSup_of_disjoint hle hind.iIndep (S := Iic k) (T := {k + 1}) (by simp)
-  have hclock : Indep 𝒢
-      ((⨆ i ∈ Iic k, .comap (ξ i) inferInstance) ⊔ .comap (ξ (k + 1)) inferInstance) P :=
-    indep_of_indep_of_le_right h𝒢ξ (sup_le (iSup₂_le fun i _ ↦ le_iSup_of_le i le_rfl)
-      (le_iSup_of_le (k + 1) le_rfl))
-  have hsup := hmarks.sup_left hclock (iSup₂_le fun i _ ↦ hle i) h𝒢 (hle _)
-  rw [clockMarks_apply, sup_comm]
-  exact hsup.symm
-
 /-- The past of the process up to time `s` only depends, up to null sets, on the values
 `ξ (min (M r) (M s))` for `r ≤ s`. On the event that the clock is at most `k` at time `s`, these
 values only depend on the clock and on the marks up to index `k`. -/
@@ -156,8 +139,13 @@ private theorem hasLaw_restrict_comp_mark_of_indep [Preorder ι] (hind : iIndepF
     refine (hτ.measurableSet _).2 ⟨?_, hk⟩
     rw [← inter_univ (A' ∩ _), ← huniv, inter_iUnion]
     exact .iUnion fun k ↦ le_iSup (fun k ↦ clockMarks h𝒢 hξ k) k _ (hk k)
-  have hstop := hτ.hasLaw_restrict_stoppedValue_of_countable_range (to_countable _) hlaw
-    (indep_comap_mark_succ hξ hind h𝒢 h𝒢ξ) hB
+  -- The mark of index `k + 1` is independent of the clock and of the marks up to index `k`.
+  have hindep (k : ℕ) :
+      Indep (.comap (ξ (k + 1)) inferInstance) (clockMarks h𝒢 hξ k) P := by
+    rw [clockMarks_apply]
+    simpa using (hind.iIndep.indep_sup_iSup_of_disjoint h𝒢ξ (fun i ↦ (hξ i).comap_le) h𝒢
+      (S := Iic k) (T := {k + 1}) (by simp)).symm
+  have hstop := hτ.hasLaw_restrict_stoppedValue_of_countable_range (to_countable _) hlaw hindep hB
   have htop : {ω | WithTop.some (M t ω - 1) ≠ ⊤} = univ := by simp
   rw [htop, inter_univ] at hstop
   refine hstop.congr ?_

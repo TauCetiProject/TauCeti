@@ -37,6 +37,8 @@ Inverting these right cosets and translating by the central `π` gives the decom
 double coset into left cosets `x U`, the ones over which `T_v` sums on `U`-invariant vectors: the
 cosets `!![1, 0; α i, π] U` and `diag(π, 1) U` are distinct and fill `U diag(π, 1) U` when the
 residues of the `α i` enumerate `R ⧸ ϖ` without repetition (`TauCeti.isCosetSystem_diagGL`).
+Conjugating by the swap gives the upper triangular representatives `!![π, α i; 0, 1]` and
+`diag(1, π)` of the same left cosets (`TauCeti.isCosetSystem_diagGL_upperTriangular`).
 
 ## References
 
@@ -71,10 +73,8 @@ private theorem diagGL_one_pi_eq (π : Kˣ) :
     GeneralLinearGroup.diagonal ![1, π] = GeneralLinearGroup.map (algebraMap R K)
         (permutationGL (Equiv.swap (0 : Fin 2) 1)) * GeneralLinearGroup.diagonal ![π, 1] *
       (GeneralLinearGroup.map (algebraMap R K) (permutationGL (Equiv.swap (0 : Fin 2) 1)))⁻¹ := by
-  rw [map_permutationGL, permutationGL_mul_diagGL_mul_inv]
-  congr 1
-  funext i
-  fin_cases i <;> simp
+  rw [map_permutationGL, permutationGL_swap_inv,
+    permutationGL_swap_mul_diagGL_mul_permutationGL_swap]
 
 /-- **The right cosets of the `T_v` double coset.** If `ϖ R` is a maximal ideal and every residue
 modulo `ϖ` is the residue of some `α i`, then for `U` the image of `GL₂(R)` in `GL₂(K)`, the
@@ -220,5 +220,35 @@ theorem isCosetSystem_diagGL [(Ideal.span {ϖ}).IsMaximal] (hπ : algebraMap R K
     simp only [y, Option.elim_some]
     rw [lowerTriRep_def, _root_.mul_inv_rev, ← map_inv, transvectionUnit_inv,
       neg_neg, ← mul_assoc, GeneralLinearGroup.scalar_commute, mul_assoc, hscalar]
+
+/-- **An upper triangular coset system of `U diag(π, 1) U`.** If `ϖ R` is a maximal ideal, `π` is
+the image of `ϖ` in `K`, and the residues modulo `ϖ` of the `α i` enumerate `R ⧸ ϖ` without
+repetition, then for `U` the image of `GL₂(R)` in `GL₂(K)` the left cosets `!![π, α i; 0, 1] U` and
+`diag(1, π) U` are distinct and their union is `U diag(π, 1) U`. This is the conjugate of
+`isCosetSystem_diagGL` by the swap. -/
+theorem isCosetSystem_diagGL_upperTriangular [(Ideal.span {ϖ}).IsMaximal]
+    (hπ : algebraMap R K ϖ = π)
+    (hα : Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i)) :
+    (HeckeRing.GLn.integralGL R K (Fin 2)).IsCosetSystem (HeckeRing.GLn.integralGL R K (Fin 2))
+      (GeneralLinearGroup.diagonal ![π, 1]) fun o : Option ι ↦
+        o.elim (GeneralLinearGroup.diagonal ![1, π]) fun i ↦
+          transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K (α i)) *
+            GeneralLinearGroup.diagonal ![π, 1] := by
+  have hwU : permutationGL (k := K) (Equiv.swap (0 : Fin 2) 1) ∈
+      HeckeRing.GLn.integralGL R K (Fin 2) := MonoidHom.mem_range.mpr ⟨_, map_permutationGL _ _⟩
+  -- conjugate the lower triangular coset system by the swap
+  have h := ((isCosetSystem_diagGL (α := α) hπ hα).mul_left_of_mem hwU).mul_right
+    (k := fun _ ↦ permutationGL (Equiv.swap (0 : Fin 2) 1)) fun _ ↦ hwU
+  convert h using 2 with o
+  cases o with
+  | none =>
+    rw [Option.elim_none, Option.elim_none, permutationGL_swap_mul_diagGL_mul_permutationGL_swap]
+  | some i =>
+    rw [Option.elim_some, Option.elim_some, map_transvectionUnit,
+      ← permutationGL_swap_mul_diagGL_mul_permutationGL_swap 1 π,
+      ← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap one_ne_zero,
+      Equiv.swap_comm (1 : Fin 2) 0]
+    simp only [mul_assoc]
+    rw [← mul_assoc (permutationGL _) (permutationGL _), permutationGL_swap_mul_self, one_mul]
 
 end TauCeti

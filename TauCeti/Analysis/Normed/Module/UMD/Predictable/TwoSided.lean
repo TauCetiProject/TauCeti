@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Predictable.Martingale
-public import TauCeti.Probability.Martingale.Transform.OperatorField.LpExtension
+public import TauCeti.Probability.Martingale.Transform.OperatorField.Lp.Extension
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Topology.Instances.RealVectorSpace
 

@@ -44,6 +44,8 @@ natural values on the negative ones (`TauCeti.exists_nat_root_apply_eq_neg_of_me
 
 * `IsSl2Triple.root_apply_eq_zero_or_eq_one_or_eq_two`: the simple root values of a dominant
   neutral element lie in `{0, 1, 2}`.
+* `TauCeti.IsSl2TripleOrZero.root_apply_eq_zero_or_eq_one_or_eq_two`: the same for zero-inclusive
+  triples.
 
 ## References
 
@@ -156,3 +158,18 @@ theorem root_apply_eq_zero_or_eq_one_or_eq_two {h : H} {e f : L} (t : IsSl2Tripl
   rw [LinearMap.mem_ker, toEnd_apply_apply, ← lie_skew, hye, neg_zero]
 
 end IsSl2Triple
+
+namespace TauCeti.IsSl2TripleOrZero
+
+/-- **The simple root values of a dominant neutral element lie in `{0, 1, 2}`**, also for a
+zero-inclusive triple, where the zero triple has all values `0`. -/
+theorem root_apply_eq_zero_or_eq_one_or_eq_two {x : H} {e f : L}
+    (T : IsSl2TripleOrZero (x : L) e f)
+    (hx : ∀ j ∈ b.support, ∃ n : ℕ, (j : Weight K H L) x = n) {i : H.root} (hi : i ∈ b.support) :
+    (i : Weight K H L) x = 0 ∨ (i : Weight K H L) x = 1 ∨ (i : Weight K H L) x = 2 := by
+  by_cases h0 : (x : L) = 0
+  · left
+    rw [show x = 0 from Subtype.ext h0, map_zero]
+  · exact (T.isSl2Triple h0).root_apply_eq_zero_or_eq_one_or_eq_two hx hi
+
+end TauCeti.IsSl2TripleOrZero

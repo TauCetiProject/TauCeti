@@ -21,6 +21,10 @@ Independence is also preserved by joining across two independent blocks: if `m�
 then `m₁ ⊔ m₂` is independent of `n₁ ⊔ n₂`. Likewise two independent families of σ-algebras that
 are independent of each other can be joined index by index.
 
+If the σ-algebras `m i` are independent and `n` is independent of their join, then for disjoint
+sets `S` and `T` of indices `n ⊔ ⨆ i ∈ S, m i` is independent of `⨆ i ∈ T, m i`. In particular the
+next member of an independent sequence is independent of the past enlarged by `n`.
+
 If `ℬ, 𝓛 0, 𝓛 1, …` are independent, then `ℬ` is independent of the join `⨆ i < j, 𝓛 i` of the
 first `j` of the `𝓛 i`, and `𝓛 j` is independent of `ℬ ⊔ ⨆ i < j, 𝓛 i`.
 
@@ -31,6 +35,8 @@ first `j` of the `𝓛 i`, and `𝓛 j` is independent of `ℬ ⊔ ⨆ i < j, �
 * `ProbabilityTheory.Indep.sup_sup`: joining two independent pairs from independent blocks.
 * `ProbabilityTheory.iIndep.sup`: joining two independent families, independent of each other,
   index by index.
+* `ProbabilityTheory.iIndep.indep_sup_iSup_of_disjoint`: independence of `n ⊔ ⨆ i ∈ S, m i` and
+  `⨆ i ∈ T, m i`, for an independent family `m` whose join is independent of `n`.
 * `ProbabilityTheory.iIndep.indep_elim_none_iSup_lt`,
   `ProbabilityTheory.iIndep.indep_sup_iSup_lt_elim_some`: independence of `ℬ`, of the first `j`
   of the `𝓛 i` and of `𝓛 j`, for an independent family `ℬ, 𝓛 0, 𝓛 1, …`.
@@ -106,6 +112,20 @@ theorem iIndep.sup {ι : Type*} {m n : ι → MeasurableSpace Ω} (hm : iIndep m
     _ = ∏ i ∈ s, μ (a i) * μ (b i) := by rw [hsplit s subset_rfl, Finset.prod_mul_distrib]
     _ = ∏ i ∈ s, μ (f i) := Finset.prod_congr rfl fun i hi ↦ by
         simpa [hab i hi] using (hsplit {i} (Finset.singleton_subset_iff.2 hi)).symm
+
+/-- If the σ-algebras `m i` are independent and `n` is independent of their join `⨆ i, m i`, then
+for disjoint sets `S` and `T` of indices the join of `n` and of the `m i` with `i ∈ S` is
+independent of the join of the `m i` with `i ∈ T`. -/
+theorem iIndep.indep_sup_iSup_of_disjoint {ι : Type*} {m : ι → MeasurableSpace Ω}
+    {n : MeasurableSpace Ω} (hm : iIndep m μ) (hn : Indep n (⨆ i, m i) μ)
+    (hm_le : ∀ i, m i ≤ mΩ) (hn_le : n ≤ mΩ) {S T : Set ι} (hST : Disjoint S T) :
+    Indep (n ⊔ ⨆ i ∈ S, m i) (⨆ i ∈ T, m i) μ := by
+  have := hm.isProbabilityMeasure
+  rw [sup_comm]
+  exact (indep_iSup_of_disjoint hm_le hm hST).sup_left
+    (indep_of_indep_of_le_right hn (sup_le (iSup₂_le fun i _ ↦ le_iSup m i)
+      (iSup₂_le fun i _ ↦ le_iSup m i)))
+    (iSup₂_le fun i _ ↦ hm_le i) hn_le (iSup₂_le fun i _ ↦ hm_le i)
 
 section OptionElim
 

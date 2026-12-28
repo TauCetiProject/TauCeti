@@ -10,7 +10,9 @@ public import TauCeti.Probability.Process.MartingaleApproximation
 public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import Mathlib.Probability.Distributions.Bernoulli
+import Mathlib.Probability.Distributions.TwoValued
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
@@ -188,12 +190,6 @@ theorem comp_eq (h : IsTwoStateChain n F P X) (f : ℝ → ℝ) (ω : Ω) (t : �
     f (X ω t) = f 0 + (f 1 - f 0) * X ω t := by
   obtain hx | hx := h.apply_eq_zero_or_one ω t <;> simp [hx]
 
-/-- A path of the chain is the indicator function of the set of times at which it is at `1`. -/
-theorem apply_eq_indicator (h : IsTwoStateChain n F P X) (ω : Ω) :
-    (fun t ↦ X ω t) = {t | X ω t = 1}.indicator fun _ ↦ 1 := by
-  ext t
-  obtain hx | hx := h.apply_eq_zero_or_one ω t <;> simp [indicator, hx]
-
 /-- The set of times at which a path is at `1` is measurable. -/
 private theorem measurableSet_apply_eq_one (x : Cadlag ℝ) : MeasurableSet {t | x t = 1} :=
   x.isCadlag.isRightContinuous.measurable (measurableSet_singleton 1)
@@ -202,8 +198,8 @@ private theorem measurableSet_apply_eq_one (x : Cadlag ℝ) : MeasurableSet {t |
 theorem ofReal_setIntegral (h : IsTwoStateChain n F P X) (T : ℝ≥0) (ω : Ω) :
     ENNReal.ofReal (∫ t in Iic T, X ω t ∂nnvolume) =
       nnvolume.restrict (Iic T) {t | X ω t = 1} := by
-  rw [h.apply_eq_indicator, integral_indicator_const _ (measurableSet_apply_eq_one _), smul_eq_mul,
-    mul_one, ofReal_measureReal]
+  rw [integral_of_ae_eq_zero_or_one (X ω).isCadlag.isRightContinuous.measurable.aemeasurable
+    (ae_of_all _ (h.apply_eq_zero_or_one ω)), ofReal_measureReal]
 
 /-- The `L^p` norm on `[0, T]` of a path of the chain is at most the power `1 / p` of the time which
 it spends at `1`. For `p = 0` and `p = ∞` the exponent is `0` by convention, and the bound is
@@ -211,8 +207,9 @@ it spends at `1`. For `p = 0` and `p = ∞` the exponent is `0` by convention, a
 theorem eLpNorm_apply_le (h : IsTwoStateChain n F P X) (p : ℝ≥0∞) (T : ℝ≥0) (ω : Ω) :
     eLpNorm (fun t ↦ X ω t) p (nnvolume.restrict (Iic T)) ≤
       ENNReal.ofReal (∫ t in Iic T, X ω t ∂nnvolume) ^ (1 / p.toReal) := by
-  rw [h.ofReal_setIntegral, h.apply_eq_indicator]
-  simpa only [eNorm_one, one_mul] using
+  rw [h.ofReal_setIntegral]
+  conv_lhs => rw [eq_indicator_one_of_eq_zero_or_eq_one (h.apply_eq_zero_or_one ω)]
+  simpa only [eNorm_one, one_mul, Pi.one_def] using
     eLpNorm_indicator_const_le (c := (1 : ℝ)) p (measurableSet_apply_eq_one _).nullMeasurableSet
 
 /-- For `p ≠ 0`, the `L^p` norm on `[0, T]` of a path of the chain which spends a positive time at
@@ -222,8 +219,9 @@ theorem eLpNorm_apply (h : IsTwoStateChain n F P X) {p : ℝ≥0∞} (hp : p ≠
     eLpNorm (fun t ↦ X ω t) p (nnvolume.restrict (Iic T)) =
       ENNReal.ofReal (∫ t in Iic T, X ω t ∂nnvolume) ^ (1 / p.toReal) := by
   rw [← ENNReal.ofReal_pos, h.ofReal_setIntegral] at hω
-  rw [h.ofReal_setIntegral, h.apply_eq_indicator]
-  simpa only [eNorm_one, one_mul] using
+  rw [h.ofReal_setIntegral]
+  conv_lhs => rw [eq_indicator_one_of_eq_zero_or_eq_one (h.apply_eq_zero_or_one ω)]
+  simpa only [eNorm_one, one_mul, Pi.one_def] using
     eLpNorm_indicator_const' (c := (1 : ℝ)) (measurableSet_apply_eq_one _).nullMeasurableSet
       hω.ne' hp
 
@@ -316,10 +314,9 @@ theorem integral_apply_le (h : IsTwoStateChain n F P X) (t : ℝ≥0) :
 /-- The probability that the chain is at `1` at time `t` is `(1 - e^(-(n + 1) t)) / (n + 1)`. -/
 theorem measureReal_apply_eq_one (h : IsTwoStateChain n F P X) (t : ℝ≥0) :
     P.real {ω | X ω t = 1} = (1 - Real.exp (-((n + 1) * t))) / (n + 1) := by
-  have hm : MeasurableSet {ω | X ω t = 1} := h.measurable_apply t (measurableSet_singleton 1)
-  rw [← h.integral_apply t, ← integral_indicator_one hm]
-  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-  obtain hx | hx := h.apply_eq_zero_or_one ω t <;> simp [indicator, hx]
+  rw [← h.integral_apply t]
+  exact (integral_of_ae_eq_zero_or_one (h.measurable_apply t).aemeasurable
+    (ae_of_all _ (h.apply_eq_zero_or_one · t))).symm
 
 /-- The probability that the chain is not at `0` at time `t` is at most `1 / (n + 1)`. -/
 theorem measure_apply_ne_zero_le (h : IsTwoStateChain n F P X) (t : ℝ≥0) :
