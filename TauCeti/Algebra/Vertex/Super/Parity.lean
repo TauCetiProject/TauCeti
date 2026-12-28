@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Fedor K. Popov. All rights reserved.
-Released under the Apache 2.0 license; see the LICENSE file.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fedor K. Popov
 -/
 module
@@ -35,12 +35,12 @@ public section
 
 namespace TauCeti
 
-/-- An internal **`ℤ/2` (parity) grading** `𝒱 = 𝒱₀̄ ⊕ 𝒱₁̄` of a `ℂ`-vector space.
+/-- An internal **`ℤ/2` (parity) grading** `𝒱 = 𝒱₀ ⊕ 𝒱₁` of a `ℂ`-vector space.
 
 This bundle only records the parity decomposition, with no conformal weights or
 relation between weight and parity. -/
 structure ParityGrading (𝒱 : Type*) [AddCommGroup 𝒱] [Module ℂ 𝒱] where
-  /-- The two homogeneous components `𝒱₀̄` (even) and `𝒱₁̄` (odd). -/
+  /-- The two homogeneous components `𝒱₀` (even) and `𝒱₁` (odd). -/
   parity : ZMod 2 → Submodule ℂ 𝒱
   /-- The parity grading is a genuine internal direct-sum decomposition. -/
   isInternal : DirectSum.IsInternal parity
@@ -52,7 +52,7 @@ variable {𝒱 : Type*} [AddCommGroup 𝒱] [Module ℂ 𝒱]
 /-- `u` is **parity-homogeneous of parity `p`** when it lies in the `p`-component. -/
 def IsHomog (P : ParityGrading 𝒱) (u : 𝒱) (p : ZMod 2) : Prop := u ∈ P.parity p
 
-/-- The **purely even** parity grading: `𝒱₀̄ = 𝒱`, `𝒱₁̄ = 0`. -/
+/-- The **purely even** parity grading: `𝒱₀ = 𝒱`, `𝒱₁ = 0`. -/
 def even (𝒱 : Type*) [AddCommGroup 𝒱] [Module ℂ 𝒱] : ParityGrading 𝒱 where
   parity p := if p = 0 then ⊤ else ⊥
   isInternal := by
@@ -101,7 +101,7 @@ theorem exists_parity_decomp (P : ParityGrading 𝒱) (u : 𝒱) :
   rw [P.isCompl01.sup_eq_top]
   trivial
 
-/-- **The fermion-number involution `(-1)^F`**: `+1` on `𝒱₀̄`, `-1` on `𝒱₁̄`. -/
+/-- **The fermion-number involution `(-1)^F`**: `+1` on `𝒱₀`, `-1` on `𝒱₁`. -/
 noncomputable def parityInvol (P : ParityGrading 𝒱) : Module.End ℂ 𝒱 :=
   (2 : ℂ) • ((P.parity 0).projection (P.parity 1) P.isCompl01) - LinearMap.id
 
