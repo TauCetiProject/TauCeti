@@ -82,12 +82,12 @@ open Filter
 /-- Convert a lower bound for the von Mangoldt mass to a count, as in
 Dudek's §2.4. Apply `exists_psi_add_sub_psi_le` on the larger interval, so
 the proper powers and the cost per prime are paid for at the same endpoint. -/
-private theorem primeCounting_lower_of_psi_sub {A D x y z σ : ℝ}
+private theorem primeCounting_lower_of_psi_sub {D x y z σ : ℝ}
     (hx : 4 ≤ x) (hxz : x ≤ z) (hyz : y ≤ z) (hz : z ≤ 4 * x) (hl : 1 ≤ log x)
     (hs : √x ≤ x ^ σ) (hD : 0 ≤ D)
     (hm : ψ z - ψ x ≤
       log z * ((Nat.primeCounting ⌊z⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊) + D * √z)
-    (hmain : (A + 2 * D + 3) * x ^ σ * log x ≤ ψ y - ψ x + A * x ^ σ * log x) :
+    (hmain : (2 * D + 3) * x ^ σ * log x ≤ ψ y - ψ x) :
     x ^ σ < (Nat.primeCounting ⌊z⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊ := by
   have hx₀ : 0 < x := by linarith
   have hl₀ : 0 < log x := by linarith
@@ -169,9 +169,12 @@ theorem exists_lt_primeCounting_sub_of_mul_le_psi_sub_psi_add {σ A : ℝ} (hσ 
       (mul_le_mul_of_nonneg_right (le_max_left A 0) (by positivity : 0 ≤ x ^ σ)) hl₀.le) _)
     simpa only [y] using hψx hδ₀ hδ hδ₁
   rw [he] at hmain
+  have hmass : (2 * D + 3) * x ^ σ * log x ≤ ψ y - ψ x := by
+    unfold K at hmain
+    linarith only [hmain]
   have hxz : x ≤ z := le_add_of_nonneg_right (by positivity)
   have hw := hm x (z - x) (sub_nonneg.mpr hxz)
   rw [show x + (z - x) = z by ring] at hw
-  simpa only [z, mul_assoc] using primeCounting_lower_of_psi_sub hx hxz hyz hz hl hs hD hw hmain
+  simpa only [z, mul_assoc] using primeCounting_lower_of_psi_sub hx hxz hyz hz hl hs hD hw hmass
 
 end Chebyshev
