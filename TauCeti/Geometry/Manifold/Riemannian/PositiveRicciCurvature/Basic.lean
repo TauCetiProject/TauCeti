@@ -32,8 +32,10 @@ metric. The restriction to an open submanifold has positive Ricci curvature when
 metric does. On a disjoint union, the metric has positive Ricci curvature exactly when the
 metrics on both summands do.
 
-The Ricci curvature of round spheres and circles is computed in
-`TauCeti.Geometry.Manifold.Riemannian.PositiveRicciCurvature.Sphere`.
+Which round spheres and circles have positive Ricci curvature is determined in
+`TauCeti.Geometry.Manifold.Riemannian.PositiveRicciCurvature.Sphere`; the Ricci tensor of the round
+sphere is computed in `TauCeti.ricciTensor_sphereRoundMetricOfRadius` in
+`TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius.Basic`.
 
 ## Main definitions and results
 

@@ -19,8 +19,8 @@ dimension one.
 
 ## Main results
 
-* `TauCeti.hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff`: for `n ≥ 1`, the round
-  `n`-sphere of radius `r > 0` has positive Ricci curvature exactly when `2 ≤ n`.
+* `TauCeti.hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff`: the round `n`-sphere of
+  radius `r > 0` has positive Ricci curvature exactly when `n ≠ 1`.
 * `TauCeti.hasPositiveRicciCurvature_sphereRoundMetricOfRadius`: the round sphere of radius `r`
   has positive Ricci curvature when `2 ≤ n`.
 * `TauCeti.not_hasPositiveRicciCurvature_sphereRoundMetricOfRadius_one`: the round circle does
@@ -45,25 +45,29 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)] {r : ℝ}
 
-/-- The round `n`-sphere of radius `r > 0`, for `n ≥ 1`, has positive Ricci curvature exactly
-when `2 ≤ n`. -/
+/-- The round `n`-sphere of radius `r > 0` has positive Ricci curvature exactly when `n ≠ 1`. -/
 @[simp]
-theorem hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff (hr : 0 < r) (hn : 1 ≤ n) :
-    (sphereRoundMetricOfRadius (E := E) (n := n) r hr).HasPositiveRicciCurvature ↔ 2 ≤ n := by
-  constructor
-  · intro hpos
-    by_contra hlt
-    have hn1 : n = 1 := by omega
+theorem hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff (hr : 0 < r) :
+    (sphereRoundMetricOfRadius (E := E) (n := n) r hr).HasPositiveRicciCurvature ↔ n ≠ 1 := by
+  by_cases hn1 : n = 1
+  · subst hn1
+    rw [show ((1 : ℕ) ≠ 1) ↔ False by simp]
+    refine ⟨fun hpos ↦ ?_, False.elim⟩
     have hE : Nontrivial E :=
-      Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = n + 1)
+      Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = 1 + 1)
     let _ : Nontrivial E := hE
     have : Nonempty (sphere (0 : E) 1) :=
       (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-    have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = 1 := by
-      rw [finrank_euclideanSpace_fin, hn1]
-    exact not_hasPositiveRicciCurvature_of_finrank_eq_one (I := 𝓡 n)
-      (g := sphereRoundMetricOfRadius (E := E) (n := n) r hr) hdim hpos
-  · intro h2
+    have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin 1)) = 1 := by
+      rw [finrank_euclideanSpace_fin]
+    exact not_hasPositiveRicciCurvature_of_finrank_eq_one (I := 𝓡 1)
+      (g := sphereRoundMetricOfRadius (E := E) (n := 1) r hr) hdim hpos
+  · refine ⟨fun _ ↦ hn1, fun _ ↦ ?_⟩
+    rcases Nat.eq_zero_or_pos n with h0 | hpos
+    · subst h0
+      exact hasPositiveRicciCurvature_of_finrank_eq_zero (I := 𝓡 0)
+        (g := sphereRoundMetricOfRadius (E := E) (n := 0) r hr) (by simp)
+    have h2 : 2 ≤ n := by omega
     refine (Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_iff
       (g := sphereRoundMetricOfRadius (E := E) (n := n) r hr)).mpr ?_
     intro x v hv
@@ -80,14 +84,14 @@ theorem hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff (hr : 0 < r) (hn
 /-- The round `n`-sphere of every radius has positive Ricci curvature when `2 ≤ n`. -/
 theorem hasPositiveRicciCurvature_sphereRoundMetricOfRadius (hr : 0 < r) (hn : 2 ≤ n) :
     (sphereRoundMetricOfRadius (E := E) (n := n) r hr).HasPositiveRicciCurvature :=
-  (hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff hr (by omega)).2 hn
+  (hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff hr).2 (by omega)
 
 /-- The round circle of radius `r > 0` does not have positive Ricci curvature. -/
 theorem not_hasPositiveRicciCurvature_sphereRoundMetricOfRadius_one (hr : 0 < r)
     [Fact (finrank ℝ E = 1 + 1)] :
     ¬ (sphereRoundMetricOfRadius (E := E) (n := 1) r hr).HasPositiveRicciCurvature :=
-  fun h ↦ by
-    have hiff := (hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff (n := 1) hr le_rfl).1 h
-    norm_num at hiff
+  by
+    rw [hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff]
+    simp
 
 end TauCeti

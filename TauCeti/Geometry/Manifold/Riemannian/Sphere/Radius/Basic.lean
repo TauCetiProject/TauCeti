@@ -149,6 +149,7 @@ theorem scalarCurvature_sphereRoundMetricOfRadius (hr : 0 < r) (p : sphere (0 : 
   exact pow_pos hr 2
 
 /-- The round `n`-sphere of radius `r` is Einstein with constant `(n - 1) / r²`. -/
+@[simp]
 theorem ricciTensor_sphereRoundMetricOfRadius (hr : 0 < r) (p : sphere (0 : E) 1)
     (u v : TangentSpace (𝓡 n) p) :
     (sphereRoundMetricOfRadius (E := E) (n := n) r hr).ricciTensor p u v =
