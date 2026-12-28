@@ -12,10 +12,10 @@ import TauCeti.Algebra.Category.Grp.Products
 # Cohomology of a coproduct of sheaves of modules
 
 For a scheme over a commutative ring and a family of sheaves of modules with a coproduct,
-`Scheme.Modules.cohomologyDirectSum` maps the direct sum of the cohomology modules to the
+`Scheme.Modules.cohomologySigmaComparison` maps the direct sum of the cohomology modules to the
 cohomology of the coproduct. Its restriction to each summand is
-`Scheme.Modules.cohomologyDirectSum_lof`. The projections recover the components, so
-`Scheme.Modules.cohomologyDirectSum_injective` holds in every degree.
+`Scheme.Modules.cohomologySigmaComparison_lof`. The projections recover the components, so
+`Scheme.Modules.cohomologySigmaComparison_injective` holds in every degree.
 
 ## References
 
@@ -38,19 +38,20 @@ variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
 variable {ι : Type*} [DecidableEq ι] (F : ι → X.Modules) [HasCoproduct F] (n : ℕ)
 
 /-- The comparison induced by the coproduct inclusions. -/
-def cohomologyDirectSum :
+def cohomologySigmaComparison :
     (⨁ i, Cohomology (F i) n) →ₗ[R] Cohomology (∐ F) n :=
   DirectSum.toModule R ι _ fun i => cohomologyMapBaseLinear R X (Sigma.ι F i) n
 
+/-- On each summand the comparison is the linear map induced by the coproduct inclusion. -/
 @[simp]
-lemma cohomologyDirectSum_lof (i : ι) (x : Cohomology (F i) n) :
-    cohomologyDirectSum R X F n (DirectSum.lof R ι _ i x) =
+lemma cohomologySigmaComparison_lof (i : ι) (x : Cohomology (F i) n) :
+    cohomologySigmaComparison R X F n (DirectSum.lof R ι _ i x) =
       cohomologyMapBaseLinear R X (Sigma.ι F i) n x :=
-  by rw [cohomologyDirectSum, DirectSum.toModule_lof]
+  by rw [cohomologySigmaComparison, DirectSum.toModule_lof]
 
 /-- The underlying additive map is the comparison for the cohomology functor. -/
-private lemma cohomologyDirectSum_toAddMonoid :
-    (cohomologyDirectSum R X F n).toAddMonoidHom =
+lemma cohomologySigmaComparison_toAddMonoid :
+    (cohomologySigmaComparison R X F n).toAddMonoidHom =
       DirectSum.toAddMonoid fun j ↦ ((cohomologyFunctor X n).map (Sigma.ι F j)).hom := by
   have h : (fun i ↦ (cohomologyMapBaseLinear R X (Sigma.ι F i) n).toAddMonoidHom) =
       fun i ↦ ((cohomologyFunctor X n).map (Sigma.ι F i)).hom := by
@@ -62,11 +63,11 @@ private lemma cohomologyDirectSum_toAddMonoid :
 
 /-- Applying cohomology to a coproduct projection recovers the corresponding component. -/
 @[simp]
-lemma cohomologyMap_π_cohomologyDirectSum (i : ι) (z : ⨁ j, Cohomology (F j) n) :
-    cohomologyMap (Sigma.π F i) n (cohomologyDirectSum R X F n z) =
+lemma cohomologyMap_π_cohomologySigmaComparison (i : ι) (z : ⨁ j, Cohomology (F j) n) :
+    cohomologyMap (Sigma.π F i) n (cohomologySigmaComparison R X F n z) =
       DirectSum.component R ι _ i z := by
   have h := AddCommGrpCat.map_π_toAddMonoid F (cohomologyFunctor X n) i z
-  rw [← cohomologyDirectSum_toAddMonoid R, cohomologyFunctor_map] at h
+  rw [← cohomologySigmaComparison_toAddMonoid R, cohomologyFunctor_map] at h
   -- The carrier of the cohomology group uses the semireducible identification of
   -- `X.Modules` with sheaves of modules, so `rw` cannot match `hom_ofHom` here.
   erw [AddCommGrpCat.hom_ofHom (cohomologyMap (Sigma.π F i) n),
@@ -75,8 +76,9 @@ lemma cohomologyMap_π_cohomologyDirectSum (i : ι) (z : ⨁ j, Cohomology (F j)
 
 /-- The comparison from the direct sum of cohomology modules to the cohomology of the coproduct
 is injective. -/
-lemma cohomologyDirectSum_injective : Function.Injective (cohomologyDirectSum R X F n) := by
-  rw [← LinearMap.toAddMonoidHom_coe, cohomologyDirectSum_toAddMonoid]
+lemma cohomologySigmaComparison_injective :
+    Function.Injective (cohomologySigmaComparison R X F n) := by
+  rw [← LinearMap.toAddMonoidHom_coe, cohomologySigmaComparison_toAddMonoid]
   exact AddCommGrpCat.toAddMonoid_map_sigmaι_injective F (cohomologyFunctor X n)
 
 end
