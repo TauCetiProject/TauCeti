@@ -51,8 +51,9 @@ multiple of `ω_V(g) vac`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_eq_self`: if moreover `g ∈ K₀`, then `ω_V(g) f = f`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup`:
   `K₀` fixes the vacuum.
-* `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum`: `ω_V(g) vac` as a sum over
-  `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`.
+* `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum`,
+  `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_sum`: `ω_V(g) vac` as a sum over
+  `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)` or over any finite family of representatives of `g Ôⁿ` modulo `Ôⁿ`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum_units_smul`: the same sum with the
   representatives multiplied by a unit of `Ô`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum`:
@@ -91,6 +92,11 @@ of the community Riemann Hypothesis repository at the same commit, and
 `grh/src/New/Derivatives/Vacuum/JetIntegrality.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC), generalized from the integral vacuum to any scalar multiple `c • W.dataVacuum s`.
+
+`dataWeilRep_ofFinite_dataVacuum_eq_sum` is adapted from `New.Seesaw.exists_omega_vacElem_eq_sum`
+in `src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC), keeping the explicit scalar `Δ_f(g) / |Δ_f(g)|²`.
 -/
 
 public section
@@ -347,6 +353,42 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
     norm_finMultiplier_sq_eq_relIndexLattice, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
     Complex.ofReal_natCast, div_mul_cancel₀ _
       (Nat.cast_ne_zero.2 (finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g))]
+
+/-- **The moved vacuum as a sum over representatives of `g Ôⁿ` modulo `Ôⁿ`**: for `g ∈ G_f` and a
+finite family `r : R → 𝔸_fⁿ` of elements of `g Ôⁿ` such that every `z ∈ g Ôⁿ` differs from a unique
+`r a` by an integral vector, `ω_V(g) vac = (Δ_f(g) / |Δ_f(g)|²) · Σ_a ϱ_f(r a) vac`. -/
+theorem dataWeilRep_ofFinite_dataVacuum_eq_sum (g : finiteAdelicUnitaryGroup E n)
+    {R : Type*} [Fintype R] {r : R → n → 𝔸ᶠ[E]}
+    (hr_mem : ∀ a : R, r a ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g))
+    (hr_rep : ∀ z ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g),
+      ∃! a : R, z - r a ∈ Ôⁿ) :
+    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s) =
+      (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
+          ((‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ)) •
+        ∑ a : R, W.finHeisenbergOp s (r a) (W.dataVacuum s) := by
+  let K := (Ôⁿ.comap
+    ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ
+  have hpre (a : R) : ∃ x : Ôⁿ, g • (x : n → 𝔸ᶠ[E]) = r a :=
+    let ⟨x, hx, hgx⟩ := hr_mem a; ⟨⟨x, hx⟩, hgx⟩
+  choose x hx using hpre
+  have hclass (a : R) (z : Ôⁿ) : (x a : Ôⁿ ⧸ K) = z ↔ g • (z : n → 𝔸ᶠ[E]) - r a ∈ Ôⁿ := by
+    rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf,
+      finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff]
+    simp [smul_add, smul_neg, hx, sub_eq_neg_add]
+  have hbij : Function.Bijective fun a : R ↦ (x a : Ôⁿ ⧸ K) := by
+    refine (Function.bijective_iff_existsUnique _).2 fun q ↦ ?_
+    obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective q
+    simpa only [hclass] using hr_rep (g • (z : n → 𝔸ᶠ[E])) ⟨z, z.property, rfl⟩
+  let e : R ≃ Ôⁿ ⧸ K := Equiv.ofBijective _ hbij
+  have hcard := finiteAdelicUnitaryGroup.natCard_quotient_comap_addSubgroupOf_eq_relIndexLattice g
+  have : Finite (Ôⁿ ⧸ K) :=
+    Nat.finite_of_card_ne_zero (hcard ▸ finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g)
+  let := Fintype.ofFinite (Ôⁿ ⧸ K)
+  rw [W.dataWeilRep_ofFinite_dataVacuum_eq_finsum h₄ h₇ g (r := fun q ↦ x (e.symm q))
+    (fun q ↦ e.apply_symm_apply q), finsum_eq_sum_of_fintype]
+  congr 1
+  refine (Fintype.sum_equiv e _ _ fun a ↦ ?_).symm
+  simp only [e.symm_apply_apply, hx]
 
 /-- **The moved vacuum as a sum over scaled representatives**: for `g ∈ G_f`, a unit `a` of `Ô`,
 and representatives `r q ∈ Ôⁿ` of the classes `q ∈ Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`,

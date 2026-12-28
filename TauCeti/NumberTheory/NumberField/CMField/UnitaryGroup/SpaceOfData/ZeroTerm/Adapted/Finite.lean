@@ -40,6 +40,8 @@ pure tensor `ϱ(y)(v ⊗ f)` to `v₀ ⊗ Z_f(ϱ(0, y_f) f)` for a real Fock vec
   `TauCeti.IsotropicSplitting.IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero`: if
   `Z_f(ϱ_f(y) vac) ≠ 0`, the integral vectors `k c` pair trivially with `y`, and `y` is `ι w + k b`
   plus an integral vector.
+* `TauCeti.IsotropicSplitting.IsAdapted.finZeroTerm_mem_finitePart`: for `g` adapted to `t`,
+  `Z_f` sends the finite part `𝒮_f(V)` into `𝒮_f(V₀)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.finZeroTerm_dataVacuum_ne_zero`: for `g` adapted to the
   splitting and `T_0 ≠ 0`, `Z_f(vac) ≠ 0`.
 * `TauCeti.IsotropicSplitting.finZeroTerm_zeroTerm_dataWeilRep_ofFinite`: for the zero term of
@@ -58,7 +60,7 @@ integral vector. Then `Z_f(vac) = 0` would kill the finite part, but
 ## Provenance
 
 Adapted from `New.Seesaw.zeroTermFin`, `New.Seesaw.zeroTermFin_eq`,
-`New.Seesaw.exists_zeroTerm_rho_integrated_eq`,
+`New.Seesaw.zeroTermFin_mem_finitePart`, `New.Seesaw.exists_zeroTerm_rho_integrated_eq`,
 `New.Seesaw.zeroTermFin_finHeisenbergOp_finFrameVector`,
 `New.Seesaw.exists_sub_orthogonal_of_zeroTermFin_ne_zero`,
 `New.Seesaw.exists_eq_add_of_zeroTermFin_ne_zero` and `New.Seesaw.zeroTermFin_vacElem_ne_zero` in
@@ -237,6 +239,34 @@ theorem IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero
   obtain rfl : a' = a := by rw [← hKz, hz_eq, hKa]
   refine ⟨z, mem_piIntegralAdeles.2 hz, w - w', b - b', ?_⟩
   rw [hz_eq, ← finFrameVector_add, zero_add, sub_add_cancel, sub_add_cancel]
+
+include h₄ h₇ in
+/-- **The finite zero term preserves the finite part.** Let `T` have the mixed law of `D` and let
+`g` be adapted to `t`. Then `Z_f` sends `𝒮_f(V)` into `𝒮_f(V₀)`. -/
+theorem IsAdapted.finZeroTerm_mem_finitePart {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
+    (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) {f : W.spaceOfData s}
+    (hf : f ∈ W.finitePart s) :
+    W.finZeroTerm (T 0) g f ∈ W.finitePart s₀ := by
+  obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
+  have h_translate (x : n → 𝔸ᶠ[E]) :
+      T 0 (W.dataWeilRep s h₄ h₇ g (W.finHeisenbergOp s x (W.dataVacuum s))) ∈ W.finitePart s₀ := by
+    rw [dataWeilRep_finHeisenbergOp, finHeisenbergOp_apply, map_smul]
+    set y := adelicUnitaryGroup.finitePart E s g • x
+    obtain ⟨a, w, b, hy⟩ := D.exists_eq_finFrameVector 1 1 y
+    have hF := D.smul_adelicMulVec_adelicFramesAt 1 1 (W.finVec a) (W.finVec b) (W.finVec w)
+    rw [one_smul] at hF
+    rw [hy, finVec_finFrameVector, hF, (isMixedLaw_iff D W).1 hT, hc, map_smul]
+    exact Submodule.smul_mem _ _ <| Submodule.smul_mem _ _ <| Submodule.smul_mem _ _ <|
+      W.dataHeisenbergRep_finVec_mem_finitePart s₀ _ (W.dataVacuum_mem_finitePart s₀)
+  have h_le : W.finitePart s ≤
+      (W.finitePart s₀).comap ((T 0).comp (W.dataWeilRep s h₄ h₇ g)).toLinearMap := by
+    rw [finitePart_def, Submodule.span_le, Set.range_subset_iff]
+    exact h_translate
+  have hmem := W.dataWeilRep_ofFinite_mem_finitePart h₄ h₇
+    (adelicUnitaryGroup.finitePart E s g)⁻¹ hf
+  rw [W.finZeroTerm_apply_eq_apply_dataWeilRep_projReal h₄ h₇,
+    W.projReal_eq_self_of_mem_finitePart s hmem]
+  exact h_le hmem
 
 include h₄ h₇ in
 /-- **The finite zero term does not vanish at the vacuum.** Let `T` have the mixed law of `D`,
