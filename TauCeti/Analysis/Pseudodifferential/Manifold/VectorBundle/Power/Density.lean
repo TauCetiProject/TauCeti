@@ -157,6 +157,8 @@ private theorem smulEquiv_symm_mem :
   exact smul_mem_sectionClassicalPseudodifferentialOperators
     id_mem_sectionClassicalPseudodifferentialOperators _
 
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
 include hgν in
 /-- Multiplication by `g` on `L²` acts on smooth sections as `smulEquiv g`. -/
 private theorem smulWithDensityEquiv_toLp_smulEquiv (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
@@ -164,6 +166,8 @@ private theorem smulWithDensityEquiv_toLp_smulEquiv (u : Cₛ^∞⟮𝓘(ℝ, Co
       ContMDiffSection.toLp 2 μ (smulEquiv g u) := by
   rw [smulEquiv_apply, LpSection.smulWithDensityEquiv_toLp]
 
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
 include hgν in
 /-- Multiplication by `g` on `L²`, as a bounded linear isomorphism, acts on smooth sections as
 `smulEquiv g`. -/
