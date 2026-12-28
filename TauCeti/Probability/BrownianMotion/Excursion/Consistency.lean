@@ -183,13 +183,15 @@ private theorem integral_excursionDensity_insertNth_castSucc_succ {p : ℕ} {t :
   set c := ∏ j ∈ Finset.univ.erase k,
     killedHeatKernel (r j.succ - r j.castSucc) (x j.castSucc) (x j.succ) with hc
   have hrem (j : Fin (p + 1)) : t (i.succAbove j) = r j := (Fin.removeNth_apply _ _ _).symm
-  have hprev : k.castSucc.castSucc = i.succAbove k.castSucc :=
-    (Fin.succAbove_succ_self k.castSucc).symm
-  have hnext : k.succ.succ = i.succAbove k.succ :=
-    (Fin.succAbove_castSucc_self k.succ).symm
-  have hzero : (0 : Fin (p + 2)) = i.succAbove 0 := (Fin.succ_succAbove_zero k.castSucc).symm
-  have hlast : Fin.last (p + 1) = i.succAbove (Fin.last p) :=
-    (Fin.succAbove_ne_last_last (Fin.castSucc_ne_last k.succ)).symm
+  have hprev : k.castSucc.castSucc = i.succAbove k.castSucc := by
+    rw [hi, Fin.succ_castSucc, Fin.castSucc_succAbove_castSucc, Fin.succAbove_succ_self]
+  have hnext : k.succ.succ = i.succAbove k.succ := by
+    rw [hi, Fin.succ_succAbove_succ, Fin.succAbove_castSucc_self]
+  have hzero : (0 : Fin (p + 2)) = i.succAbove 0 := (Fin.succ_succAbove_zero _).symm
+  have hlast : Fin.last (p + 1) = i.succAbove (Fin.last p) := by
+    refine (Fin.succAbove_ne_last_last ?_).symm
+    rw [hi, Fin.succ_castSucc]
+    exact (Fin.castSucc_lt_last _).ne
   have h (y : ℝ) : excursionDensity t (i.insertNth y x) =
       2 * √(2 * π) * hittingDensity (r 0) (x 0) *
         hittingDensity (1 - r (Fin.last p)) (x (Fin.last p)) * c *
