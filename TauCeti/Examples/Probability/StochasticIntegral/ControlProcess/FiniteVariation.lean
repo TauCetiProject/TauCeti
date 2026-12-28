@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.StochasticIntegral.ControlProcess.FiniteVariation
+public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 
 /-!
 # Control processes of a drift, and in discrete time

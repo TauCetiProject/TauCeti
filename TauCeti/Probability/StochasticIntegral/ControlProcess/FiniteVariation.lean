@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
-import TauCeti.Probability.Process.SimpleProcess.Stieltjes
 
 /-!
 # Control processes of processes with finite variation
@@ -20,19 +19,14 @@ control process of `X` for every continuous bilinear map `B`
 integrability assumption, and the control process depends neither on the measure nor, apart from the
 strong adaptedness of `X`, on the filtration.
 
-Only the domination of the increments of `X` by those of `|X|` matters: if `A` is an adapted
-process with nonnegative, nondecreasing and right-continuous paths such that
-`‖X_t - X_s‖ ≤ A_t - A_s` for `s ≤ t`, then `‖B‖ A` is a control process of `X`. This form applies
-without computing a variation, for instance to a process with Lipschitz paths or to a process in
-discrete time.
+Only the domination of the increments of `X` by those of `|X|` matters: both statements follow from
+the criterion on increments `MeasureTheory.Adapted.isControlProcess_of_norm_sub_le`.
 
 The same inequality holds for the pathwise Stieltjes integrals `∫_{(⊥, t]} B(V, dX)` of an arbitrary
 process `V`, and not only for the elementary integrals of simple processes.
 
 ## Main statements
 
-* `MeasureTheory.Adapted.isControlProcess_of_norm_sub_le`: if the increments of `A` dominate those
-  of `X`, then `‖B‖ A` is a control process of `X`.
 * `MeasureTheory.StronglyAdapted.isControlProcess_variationProcess`: `‖B‖ |X|` is a control process
   of a strongly adapted process `X` with finite variation.
 * `MeasureTheory.StronglyAdapted.isControlProcess_one_add_variationProcess`: so is `‖B‖ (1 + |X|)`.
@@ -64,34 +58,6 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace 
 
 variable [CompactIccSpace ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-! ### Processes with dominated increments -/
-
-/-- **Control processes from increments.** Let `A` be adapted, with nonnegative, nondecreasing and
-right-continuous paths. If on almost every path the increments of `A` dominate those of `X`, that is
-`‖X_t - X_s‖ ≤ A_t - A_s` for `s ≤ t`, then `‖B‖ A` is a control process of `X`. -/
-theorem MeasureTheory.Adapted.isControlProcess_of_norm_sub_le {X : ι → Ω → F} {A : ι → Ω → ℝ}
-    (hA : Adapted 𝓕 A) (hA_nonneg : ∀ t ω, 0 ≤ A t ω) (hA_mono : ∀ ω, Monotone (A · ω))
-    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (h : ∀ᵐ ω ∂P, ∀ ⦃s t⦄, s ≤ t → ‖X t ω - X s ω‖ ≤ A t ω - A s ω) (B : E →L[ℝ] F →L[ℝ] G) :
-    B.IsControlProcess X (fun t ω ↦ ‖B‖ * A t ω) 𝓕 P where
-  adapted t := (hA t).const_mul ‖B‖
-  nonneg t ω := mul_nonneg (norm_nonneg B) (hA_nonneg t ω)
-  monotone ω := (hA_mono ω).const_mul (norm_nonneg B)
-  isRightContinuous ω := (hA_rc ω).const_smul ‖B‖
-  lintegral_iSup_le V τ _ := by
-    refine Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) ?_ τ
-    filter_upwards [h] with ω hω t
-    have h_Ioc := (hA_mono ω).stieltjesMeasureOfMono_Ioc (hA_rc ω)
-    have h_sq := V.eNorm_integral_apply_sub_sq_le_lintegral (X := X) (ω := ω)
-      (m := stieltjesMeasureOfMono (A · ω)) B (bot_le (a := t)) fun u v _ huv _ ↦ by
-        rw [h_Ioc, ← ofReal_norm]
-        exact ENNReal.ofReal_le_ofReal (hω huv)
-    rw [SimpleProcess.integral_bot, Pi.zero_apply, sub_zero, h_Ioc] at h_sq
-    rw [ofReal_norm]
-    refine h_sq.trans ?_
-    gcongr
-    exact sub_le_self _ (hA_nonneg ⊥ ω)
 
 /-! ### Processes with finite variation -/
 
