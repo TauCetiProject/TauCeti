@@ -23,8 +23,8 @@ distributional section represented by `w`.
 
 A manifold carries no canonical norm on the fibres of `V`, so the boundedness of the embedding is
 stated without one: `(w, x) ↦ w x` is continuous from `H^s(V) × M` to the total space of `V`
-(`TauCeti.SquareChartPartition.continuous_continuousSection`). If `w n → w` in `H^s(V)`, then
-`w n x → w x` jointly in `n` and `x`, that is, locally uniformly.
+(`TauCeti.SquareChartPartition.continuous_uncurry_continuousSection`). If `w n → w` in `H^s(V)`,
+then `w n x → w x` jointly in `n` and `x`, that is, locally uniformly.
 
 The representative is a Hölder section. By the Bernstein embedding
 `H^s ⊆ B^s_{2,∞} ⊆ B^(s - n/2)_{∞,∞}`, `n = dim M`, the elements of `H^s(V)` lie in a
@@ -40,7 +40,7 @@ sections depend jointly continuously on the section and the point
 
 ## Main results
 
-* `TauCeti.SquareChartPartition.continuous_continuousSection`: joint continuity.
+* `TauCeti.SquareChartPartition.continuous_uncurry_continuousSection`: joint continuity.
 * `TauCeti.SquareChartPartition.continuousSection_ofContMDiffSection`: on smooth sections the
   embedding is the identity.
 * `TauCeti.SquareChartPartition.ofSection_continuousSection`,
@@ -129,7 +129,7 @@ def continuousSection (hs : finrank ℝ E < 2 * s) : B.sobolevSpace s →ₗ[ℝ
 /-- **The Sobolev embedding is continuous**, in the form that `(w, x) ↦ w x` is continuous from
 `H^s(V) × M` to the total space of `V`. In particular each `continuousSection hs w` is a continuous
 section, and convergence in `H^s` implies locally uniform convergence. -/
-theorem continuous_continuousSection (hs : finrank ℝ E < 2 * s) :
+theorem continuous_uncurry_continuousSection (hs : finrank ℝ E < 2 * s) :
     Continuous fun p : B.sobolevSpace s × M ↦
       TotalSpace.mk' F p.2 (B.continuousSection hs p.1 p.2) :=
   (B.exists_continuousSection hs).choose_spec.1
@@ -147,7 +147,7 @@ theorem continuousSection_eq_of_ofSection_eq (hs : finrank ℝ E < 2 * s) {w : B
     (h : BundleDistribution.ofSection 𝓘(ℝ, E) F v = B.toDistribution s w) :
     B.continuousSection hs w = v :=
   BundleDistribution.ofSection_injective_of_continuous
-    ((B.continuous_continuousSection hs).comp (Continuous.prodMk_right w)) hv
+    ((B.continuous_uncurry_continuousSection hs).comp (Continuous.prodMk_right w)) hv
     ((B.ofSection_continuousSection hs w).trans h.symm)
 
 /-- An element of `H^s(V)` is determined by its continuous representative. -/
@@ -170,7 +170,7 @@ theorem continuousSection_inclusion {r : ℝ} (hr : finrank ℝ E < 2 * r) (h : 
     B.continuousSection hr (B.inclusion h w) =
       B.continuousSection (hr.trans_le (mul_le_mul_of_nonneg_left h zero_le_two)) w :=
   B.continuousSection_eq_of_ofSection_eq hr
-    ((B.continuous_continuousSection _).comp (Continuous.prodMk_right w)) <| by
+    ((B.continuous_uncurry_continuousSection _).comp (Continuous.prodMk_right w)) <| by
       rw [ofSection_continuousSection, toDistribution_inclusion]
 
 /-- The continuous representative does not depend on the square chart partition. -/
@@ -181,6 +181,6 @@ theorem continuousSection_sobolevSpaceCongr {ι : Type*} [Fintype ι]
     (hs : finrank ℝ E < 2 * s) (w : B.sobolevSpace s) :
     C.continuousSection hs (B.sobolevSpaceCongr C s w) = B.continuousSection hs w :=
   C.continuousSection_eq_of_ofSection_eq hs
-    ((B.continuous_continuousSection hs).comp (Continuous.prodMk_right w)) <| by
+    ((B.continuous_uncurry_continuousSection hs).comp (Continuous.prodMk_right w)) <| by
       rw [ofSection_continuousSection, toDistribution_sobolevSpaceCongr_apply]
 end TauCeti.SquareChartPartition

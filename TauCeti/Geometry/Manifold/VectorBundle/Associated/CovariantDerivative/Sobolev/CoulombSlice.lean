@@ -18,8 +18,8 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
 /-!
 # The nonlinear Coulomb slice at a principal connection of Sobolev class
 
-Let `P → M` be a principal `G`-bundle over a compact Riemannian manifold, `Θ` a smooth connection
-form on `P`, and `dim M < 2 s`. Connections of class `H^s` on `P` are the `Θ + a` for
+Let `P → M` be a principal `G`-bundle over a compact manifold, `Θ` a smooth connection form on `P`,
+and `dim M < 2 s`. Connections of class `H^s` on `P` are the `Θ + a` for
 `a ∈ H^s(T*M ⊗ ad P)`. The exponential of an infinitesimal gauge transformation
 `ξ ∈ H^(s + 1)(ad P)` acts on them by `Θ + a ↦ Θ + exp(ξ) · a`, where `a ↦ exp(ξ) · a` is the
 time-one flow of `a ↦ d_{Θ + a} ξ = d_Θ ξ + [a, ξ]` (`CovariantDerivative.sobolevGaugeExp`).
@@ -30,16 +30,18 @@ This file identifies this action on smooth data. For a smooth section `ξ` of `a
 `Θ + exp(ξ) · η = Φ_{exp ξ}^* (Θ + η)`
 
 is the pullback of the connection form `Θ + η` by the gauge transformation `exp ξ`
-(`TauCeti.AssociatedBundle.sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform`). In the frame
-of a local section of `P`, both sides are given by the power series of the exponential of the affine
-vector field `a ↦ dξ + [a, ξ]` on `𝔤`. For the left action `u • φ = Φ_{u⁻¹}^* φ` of the gauge group
-on forms, this pullback is `(exp ξ)⁻¹ • (Θ + η)`: the action of `exp ξ` on connections defined here
-is the left action of the inverse gauge function
+(`TauCeti.AssociatedBundle.sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform`). This holds for
+`M` modelled on any finite-dimensional real inner product space, without a metric on `M`. In the
+frame of a local section of `P`, both sides are given by the power series of the exponential of the
+affine vector field `a ↦ dξ + [a, ξ]` on `𝔤`. For the left action `u • φ = Φ_{u⁻¹}^* φ` of the gauge
+group on forms, this pullback is `(exp ξ)⁻¹ • (Θ + η)`: the action of `exp ξ` on connections defined
+here is the left action of the inverse gauge function
 (`TauCeti.AssociatedBundle.add_coe_expGaugeTransform_eq_inv_smul`).
 
-It then specializes the slice theorem for metric connections to principal connections. If the inner
-product of `𝔤` is `Ad`-invariant and `N` is a closed complement of the infinitesimal stabilizer
-`ker d_{Θ + a₀}` in `H^(s + 1)(ad P)`, then
+It then specializes the slice theorem for metric connections to principal connections. Here `M` is
+modelled on `ℝⁿ` and carries a Riemannian metric. If the inner product of `𝔤` is `Ad`-invariant and
+`N` is a closed complement of the infinitesimal stabilizer `ker d_{Θ + a₀}` in `H^(s + 1)(ad P)`,
+then
 
 `N × ker d_{Θ + a₀}* → H^s(T*M ⊗ ad P)`, `(ξ, b) ↦ exp(ξ) · (a₀ + b)`,
 
@@ -108,6 +110,67 @@ private theorem hasSum_map_affineExp_sub {V V' W F : Type*} [NormedAddCommGroup 
   have hk : J (T^[k] (b + T (c + a))) = q^[k] (J (b + T (c + a))) :=
     Function.Semiconj.iterate_right (f := J) (ga := T) (gb := q) (fun w ↦ (hq w).symm) k _
   rw [map_smul, hk, hq, ← map_add, map_add T, add_assoc]
+
+section GaugeTransform
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} [TopologicalSpace HB]
+  {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB M] [IsManifold IB ∞ M]
+  [NormedSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
+  [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+  {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+/-- **The gauge transform of `Θ + η` by `exp ξ`, seen from the connection form `Θ`**: the tensorial
+one-form `Φ_{exp ξ}^* (Θ + η) - Θ`, for a section `ξ` of the adjoint bundle and a tensorial one-form
+`η`, both given by their equivariant forms on the total space of `P`. For the left action
+`u • φ = Φ_{u⁻¹}^* φ` of the gauge group, `Φ_{exp ξ}^* (Θ + η)` is `(exp ξ)⁻¹ • (Θ + η)`
+(`TauCeti.AssociatedBundle.add_coe_expGaugeTransform_eq_inv_smul`). -/
+def expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P IB IG 0)
+    (η : adTensorialForms G P IB IG 1) : adTensorialForms G P IB IG 1 :=
+  haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+  ⟨SmoothForm.mpullback (gaugeMap fun y ↦ mulInvariantExp (I := IG) (G := G)
+      (ξ.val.val y 0 : GroupLieAlgebra IG G))
+      (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp) (Θ + η.val) - Θ,
+    mem_adTensorialForms.2 (((hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
+      ).mpullback_gaugeMap (mulInvariantExp_mem_gaugeGroup
+        (mem_adTensorialForms.1 ξ.property))).isAdTensorialForm_sub hΘ)⟩
+
+/-- The one-form underlying `expGaugeTransform hΘ ξ η` is `Φ_{exp ξ}^* (Θ + η) - Θ`. -/
+@[simp]
+theorem coe_expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P IB IG 0)
+    (η : adTensorialForms G P IB IG 1) :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    (expGaugeTransform hΘ ξ η).val =
+      SmoothForm.mpullback (gaugeMap fun y ↦ mulInvariantExp (I := IG) (G := G)
+        (ξ.val.val y 0 : GroupLieAlgebra IG G))
+        (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp) (Θ + η.val) - Θ :=
+  (rfl)
+
+/-- The connection form `Θ + expGaugeTransform hΘ ξ η` is the gauge transform of `Θ + η` by
+`exp ξ`. -/
+theorem add_coe_expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P IB IG 0)
+    (η : adTensorialForms G P IB IG 1) :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    Θ + (expGaugeTransform hΘ ξ η).val =
+      SmoothForm.mpullback (gaugeMap fun y ↦ mulInvariantExp (I := IG) (G := G)
+        (ξ.val.val y 0 : GroupLieAlgebra IG G))
+        (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp) (Θ + η.val) := by
+  rw [coe_expGaugeTransform, add_sub_cancel]
+
+/-- **The transform by `exp ξ` is the gauge-group action of `(exp ξ)⁻¹`.** For the left action
+`u • φ = Φ_{u⁻¹}^* φ` of the gauge group on forms, the connection form
+`Θ + expGaugeTransform hΘ ξ η = Φ_{exp ξ}^* (Θ + η)` is `(exp ξ)⁻¹ • (Θ + η)`. So the action
+`Θ + η ↦ Θ + exp(ξ) · η` on connections is the left action of the inverse of the gauge function
+`exp ξ`, not of `exp ξ` itself. -/
+theorem add_coe_expGaugeTransform_eq_inv_smul (hΘ : IsConnectionForm Θ)
+    (ξ : adTensorialForms G P IB IG 0) (η : adTensorialForms G P IB IG 1) :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    Θ + (expGaugeTransform hΘ ξ η).val =
+      (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ξ.property)⟩ :
+        gaugeGroup G P IB IG)⁻¹ • (Θ + η.val) := by
+  rw [inv_smul_eq_mpullback]
+  exact add_coe_expGaugeTransform hΘ ξ η
+
+end GaugeTransform
 
 section Fibre
 
@@ -180,57 +243,6 @@ private theorem oneFormAction_inFrame [FiniteDimensional ℝ E] [∀ x, Nonempty
 
 variable [IG.Boundaryless]
   {Θ : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1}
-
-/-- **The gauge transform of `Θ + η` by `exp ξ`, seen from the connection form `Θ`**: the tensorial
-one-form `Φ_{exp ξ}^* (Θ + η) - Θ`, for a section `ξ` of the adjoint bundle and a tensorial one-form
-`η`, both given by their equivariant forms on the total space of `P`. For the left action
-`u • φ = Φ_{u⁻¹}^* φ` of the gauge group, `Φ_{exp ξ}^* (Θ + η)` is `(exp ξ)⁻¹ • (Θ + η)`
-(`TauCeti.AssociatedBundle.add_coe_expGaugeTransform_eq_inv_smul`). -/
-def expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P I₀ IG 0)
-    (η : adTensorialForms G P I₀ IG 1) : adTensorialForms G P I₀ IG 1 :=
-  haveI : T2Space G := IG.t2Space_of_lieGroup ∞
-  ⟨SmoothForm.mpullback (gaugeMap fun y ↦ mulInvariantExp (I := IG) (G := G)
-      (ξ.val.val y 0 : GroupLieAlgebra IG G))
-      (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp) (Θ + η.val) - Θ,
-    mem_adTensorialForms.2 (((hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
-      ).mpullback_gaugeMap (mulInvariantExp_mem_gaugeGroup
-        (mem_adTensorialForms.1 ξ.property))).isAdTensorialForm_sub hΘ)⟩
-
-/-- The one-form underlying `expGaugeTransform hΘ ξ η` is `Φ_{exp ξ}^* (Θ + η) - Θ`. -/
-@[simp]
-theorem coe_expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P I₀ IG 0)
-    (η : adTensorialForms G P I₀ IG 1) :
-    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
-    (expGaugeTransform hΘ ξ η).val =
-      SmoothForm.mpullback (gaugeMap fun y ↦ mulInvariantExp (I := IG) (G := G)
-        (ξ.val.val y 0 : GroupLieAlgebra IG G))
-        (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp) (Θ + η.val) - Θ :=
-  (rfl)
-
-/-- The connection form `Θ + expGaugeTransform hΘ ξ η` is the gauge transform of `Θ + η` by
-`exp ξ`. -/
-theorem add_coe_expGaugeTransform (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P I₀ IG 0)
-    (η : adTensorialForms G P I₀ IG 1) :
-    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
-    Θ + (expGaugeTransform hΘ ξ η).val =
-      SmoothForm.mpullback (gaugeMap fun y ↦ mulInvariantExp (I := IG) (G := G)
-        (ξ.val.val y 0 : GroupLieAlgebra IG G))
-        (contMDiff_gaugeMap ξ.val.contMDiff_apply_zero.mulInvariantExp) (Θ + η.val) := by
-  rw [coe_expGaugeTransform, add_sub_cancel]
-
-/-- **The transform by `exp ξ` is the gauge-group action of `(exp ξ)⁻¹`.** For the left action
-`u • φ = Φ_{u⁻¹}^* φ` of the gauge group on forms, the connection form
-`Θ + expGaugeTransform hΘ ξ η = Φ_{exp ξ}^* (Θ + η)` is `(exp ξ)⁻¹ • (Θ + η)`. So the action
-`Θ + η ↦ Θ + exp(ξ) · η` on connections is the left action of the inverse of the gauge function
-`exp ξ`, not of `exp ξ` itself. -/
-theorem add_coe_expGaugeTransform_eq_inv_smul (hΘ : IsConnectionForm Θ)
-    (ξ : adTensorialForms G P I₀ IG 0) (η : adTensorialForms G P I₀ IG 1) :
-    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
-    Θ + (expGaugeTransform hΘ ξ η).val =
-      (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ξ.property)⟩ :
-        gaugeGroup G P I₀ IG)⁻¹ • (Θ + η.val) := by
-  rw [inv_smul_eq_mpullback]
-  exact add_coe_expGaugeTransform hΘ ξ η
 
 /-- In the frame `p`, the covariant derivative of the section of `ξ` is `dξ + [Θ, ξ(p)]`. -/
 private theorem smoothCovariantDerivative_eq_inFrame [FiniteDimensional ℝ E] [∀ x, Nonempty (P x)]
