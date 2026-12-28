@@ -53,8 +53,8 @@ theorem coeff_zero_kazhdanLusztigPolynomial : M.kazhdanLusztigPolynomial.coeff 0
   rw [hrec, sum_eq_single_of_mem ⊤ (by simp) fun F _ hF ↦ ?_]
   · -- The term of the ground set is the characteristic polynomial, monic of degree the rank.
     have hE : M ／ M.E = emptyOn α := ground_eq_empty_iff.1 (by simp)
-    have hχ := M.monic_characteristicPolynomial
-    rw [Monic, leadingCoeff, natDegree_characteristicPolynomial] at hχ
+    have hχ := M.monic_characteristicPolynomial.coeff_natDegree
+    rw [natDegree_characteristicPolynomial] at hχ
     simpa [hE] using hχ
   · -- The term of a proper flat has degree less than the rank.
     have := F.isFlat.contract_loopless

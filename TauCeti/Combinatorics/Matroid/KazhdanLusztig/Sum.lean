@@ -12,7 +12,6 @@ import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Sum
 import TauCeti.Combinatorics.Matroid.Flat.Sum
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.ConstantCoeff
-import TauCeti.Order.Interval.Set.Prod
 
 /-!
 # Kazhdan–Lusztig polynomials of direct sums and of free matroids
@@ -51,26 +50,6 @@ namespace Matroid
 
 variable {α β : Type*}
 
-/-- The flats of the restriction of `M.sum N` to a flat `F` are the pairs of flats of the
-restrictions to the two components of `F`. -/
-private def sumRestrictOrderIso (M : Matroid α) (N : Matroid β) (F : (M.sum N).Flat) :
-    (M.sum N ↾ (F : Set (α ⊕ β))).Flat ≃o
-      ((M ↾ ((Flat.sumOrderIso M N F).1 : Set α)).sum
-        (N ↾ ((Flat.sumOrderIso M N F).2 : Set β))).Flat :=
-  (Flat.iicOrderIso F).symm.trans <| ((Flat.sumOrderIso M N).Iic F).trans <|
-    (Prod.iicOrderIso _).trans <|
-      ((Flat.iicOrderIso _).prodCongr (Flat.iicOrderIso _)).trans (Flat.sumOrderIso _ _).symm
-
-/-- The flats of the contraction of `M.sum N` by a flat `F` are the pairs of flats of the
-contractions by the two components of `F`. -/
-private def sumContractOrderIso (M : Matroid α) (N : Matroid β) (F : (M.sum N).Flat) :
-    (M.sum N ／ (F : Set (α ⊕ β))).Flat ≃o
-      ((M ／ ((Flat.sumOrderIso M N F).1 : Set α)).sum
-        (N ／ ((Flat.sumOrderIso M N F).2 : Set β))).Flat :=
-  (Flat.iciOrderIso F).symm.trans <| ((Flat.sumOrderIso M N).Ici F).trans <|
-    (Prod.iciOrderIso _).trans <|
-      ((Flat.iciOrderIso _).prodCongr (Flat.iciOrderIso _)).trans (Flat.sumOrderIso _ _).symm
-
 /-- The product `P_M P_N` satisfies the degree bound for the Kazhdan–Lusztig polynomial of
 `M.sum N`. -/
 private theorem two_mul_natDegree_kazhdanLusztigPolynomial_mul_lt (M : Matroid α) (N : Matroid β)
@@ -105,7 +84,7 @@ private theorem reflect_kazhdanLusztigPolynomial_mul (M : Matroid α) (N : Matro
   have := (M.sum N).restrict_isRestriction F F.coe_subset_ground |>.loopless
   have := M.restrict_isRestriction _ (Flat.sumOrderIso M N F).1.coe_subset_ground |>.loopless
   have := N.restrict_isRestriction _ (Flat.sumOrderIso M N F).2.coe_subset_ground |>.loopless
-  rw [characteristicPolynomial_eq_of_orderIso (sumRestrictOrderIso M N F),
+  rw [characteristicPolynomial_eq_of_orderIso (Flat.sumRestrictOrderIso M N F),
     characteristicPolynomial_sum, RelIso.coe_fn_toEquiv]
   ring
 
@@ -139,7 +118,7 @@ theorem kazhdanLusztigPolynomial_sum (M : Matroid α) (N : Matroid β) [M.Finite
     have := F.isFlat.contract_loopless
     have := (Flat.sumOrderIso M N F).1.isFlat.contract_loopless
     have := (Flat.sumOrderIso M N F).2.isFlat.contract_loopless
-    rw [kazhdanLusztigPolynomial_eq_of_orderIso (sumContractOrderIso M N F), ih _ ?_ _ _ rfl]
+    rw [kazhdanLusztigPolynomial_eq_of_orderIso (Flat.sumContractOrderIso M N F), ih _ ?_ _ _ rfl]
     -- One of the two components of `F` is nonempty, so its contraction is a smaller matroid.
     have hle (G : M.Flat) : (M ／ (G : Set α)).E.ncard ≤ M.E.ncard :=
       Set.ncard_le_ncard Set.sdiff_subset M.ground_finite

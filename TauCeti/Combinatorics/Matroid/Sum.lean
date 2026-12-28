@@ -192,19 +192,15 @@ variable {M N : Matroid α} {h : Disjoint M.E N.E}
 
 /-- The two injections of the summands of `M.sum N` into the common type combine to a map that is
 injective on the ground set when the ground sets of `M` and `N` are disjoint. -/
-lemma injOn_elim_id_id_ground_sum (h : Disjoint M.E N.E) :
+lemma injOn_sumElim_id_id_sum_ground (h : Disjoint M.E N.E) :
     InjOn (Sum.elim id id) (M.sum N).E := by
-  rw [sum_ground]
-  rintro _ (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩) _ (⟨y, hy, rfl⟩ | ⟨y, hy, rfl⟩) (rfl : x = y)
-  · rfl
-  · exact (h.notMem_of_mem_left hx hy).elim
-  · exact (h.notMem_of_mem_left hy hx).elim
-  · rfl
+  rw [sum_ground, ← Set.sumEquiv_symm_apply (s := (M.E, N.E))]
+  exact (injOn_id _).sumElim (injOn_id _) fun x hx y hy ↦ h.ne_of_mem hx hy
 
 /-- The direct sum of two matroids on one type with disjoint ground sets is the image of their sum
 on the disjoint union of two copies of the type. -/
 lemma disjointSum_eq_map_sum (h : Disjoint M.E N.E) :
-    M.disjointSum N h = (M.sum N).map (Sum.elim id id) (injOn_elim_id_id_ground_sum h) := by
+    M.disjointSum N h = (M.sum N).map (Sum.elim id id) (injOn_sumElim_id_id_sum_ground h) := by
   have hpre (I : Set α) : Sum.elim id id '' (Sum.inl '' (I ∩ M.E) ∪ Sum.inr '' (I ∩ N.E)) =
       I ∩ (M.E ∪ N.E) := by
     simp [image_union, image_image, inter_union_distrib_left]
