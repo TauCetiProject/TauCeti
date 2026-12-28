@@ -13,7 +13,9 @@ public import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Generalizing
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
+import TauCeti.RingTheory.Huber.Perfect
 import TauCeti.RingTheory.Huber.TensorProduct.Perfect
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Images of affinoid tests in a sub-v-sheaf
@@ -22,10 +24,11 @@ For a prime `p`, use the opposite of the full subcategory of perfect complete Ha
 pairs in characteristic `p` defined by `isPerfectTate` as the affinoid test category.
 These are the affinoid perfectoid tests in characteristic `p` (Scholze, Proposition 3.5).
 The zero ring gives the empty test.
-The functor `perfectTateSpa` equips this category with the v-topology of adic spectra.
+The functor `spaToTopCat` assigns the adic spectrum to every Huber pair. Its restriction
+`perfectTateSpa` equips the test category with the v-topology of adic spectra.
 
 * `isPerfectTate_completedTensor`: the completed tensor product of two such pairs over a
-  perfect base along adic structure maps is again a test object.
+  topological ring with surjective `p`-th power along adic maps is again a test object.
 * `exists_vCover_of_range_perfectTateSpa_map_subset`: image inclusion for two affinoid tests
   gives a factorization after a singleton v-cover.
 * `range_perfectTateSpa_map_of_mem`: for an arrow in a v-closed sieve, its image is
@@ -50,24 +53,41 @@ namespace TauCeti.HuberPairCat
 
 open Huber ValuationSpectrum
 
+/-- Taking the adic spectrum is contravariant on all Huber pairs. -/
+-- Expose the object to type the dependent formula for the map of spectra.
+@[expose]
+def spaToTopCat : HuberPairCat.{u}ᵒᵖ ⥤ TopCat.{u} where
+  obj X := TopCat.of (spa X.unop.pair.plus)
+  map f := TopCat.ofHom ⟨f.unop.hom.spaComap, f.unop.hom.continuous_spaComap⟩
+  map_id X := by
+    ext x : 1
+    exact congrFun (Pair.Hom.spaComap_id X.unop.pair) x
+  map_comp f g := by
+    ext x : 1
+    exact congrFun (Pair.Hom.spaComap_comp f.unop.hom g.unop.hom) x
+
+/-- The space attached to a Huber pair is its adic spectrum. -/
+@[simp]
+theorem spaToTopCat_obj (X : HuberPairCat.{u}ᵒᵖ) :
+    spaToTopCat.obj X = TopCat.of (spa X.unop.pair.plus) := rfl
+
+/-- The map of spectra of a morphism of Huber pairs is pullback of valuations. -/
+@[simp]
+theorem spaToTopCat_map {X Y : HuberPairCat.{u}ᵒᵖ} (f : Y ⟶ X) :
+    spaToTopCat.map f = TopCat.ofHom ⟨f.unop.hom.spaComap, f.unop.hom.continuous_spaComap⟩ := rfl
+
 /-- Perfect complete Hausdorff Tate pairs in characteristic `p`, including the zero pair.
 The zero ring is allowed separately since it does not have prime characteristic in Lean. -/
 -- An abbreviation lets the full subcategory expose the four properties of a test pair.
 abbrev isPerfectTate (p : ℕ) : ObjectProperty HuberPairCat.{u} :=
   fun X ↦ isCompleteSeparated X ∧ IsTateRing X ∧ PerfectRing X p ∧ (CharP X p ∨ Subsingleton X)
 
-/-- The adic spectra of perfect complete Hausdorff Tate pairs in characteristic `p`. -/
+/-- The restriction of the adic spectrum to perfect complete Hausdorff Tate pairs in
+characteristic `p`. -/
 -- The source and target of the map formula must reduce to the corresponding adic spectra.
 @[expose]
-def perfectTateSpa (p : ℕ) : (isPerfectTate.{u} p).FullSubcategoryᵒᵖ ⥤ TopCat.{u} where
-  obj X := TopCat.of (spa X.unop.obj.pair.plus)
-  map f := TopCat.ofHom ⟨f.unop.hom.hom.spaComap, f.unop.hom.hom.continuous_spaComap⟩
-  map_id X := by
-    ext x : 1
-    exact congrFun (Pair.Hom.spaComap_id X.unop.obj.pair) x
-  map_comp f g := by
-    ext x : 1
-    exact congrFun (Pair.Hom.spaComap_comp f.unop.hom.hom g.unop.hom.hom) x
+def perfectTateSpa (p : ℕ) : (isPerfectTate.{u} p).FullSubcategoryᵒᵖ ⥤ TopCat.{u} :=
+  (isPerfectTate p).ι.op ⋙ spaToTopCat
 
 variable {p : ℕ} {X Y Z : (isPerfectTate.{u} p).FullSubcategoryᵒᵖ}
 
@@ -84,10 +104,13 @@ theorem perfectTateSpa_map (f : Y ⟶ X) :
 
 variable [Fact p.Prime]
 
-/-- Over a perfect base, the completed tensor product along adic maps of two perfect complete
-Hausdorff Tate pairs in characteristic `p` (possibly zero) has the same properties. -/
-theorem isPerfectTate_completedTensor {A B C : HuberPairCat.{u}} [Algebra A B] [Algebra A C]
-    [IsAdicHom (algebraMap A B)] [IsAdicHom (algebraMap A C)] [PerfectRing A p]
+/-- Over a topological ring with surjective `p`-th power, the completed tensor product along
+adic maps of two perfect complete Hausdorff Tate pairs in characteristic `p` (possibly zero)
+has the same properties. -/
+theorem isPerfectTate_completedTensor {A : Type u} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] {B C : HuberPairCat.{u}} [Algebra A B] [Algebra A C]
+    [IsAdicHom (algebraMap A B)] [IsAdicHom (algebraMap A C)]
+    (hA : Function.Surjective fun a : A ↦ a ^ p)
     (hB : isPerfectTate p B) (hC : isPerfectTate p C) :
     isPerfectTate p (of (Pair.completedTensor A B.pair C.pair)) := by
   obtain ⟨hB, htB, hpB, hcB⟩ := hB
@@ -99,12 +122,14 @@ theorem isPerfectTate_completedTensor {A B C : HuberPairCat.{u}} [Algebra A B] [
   refine ⟨(CompleteSeparatedHuberPairCat.of (Pair.completedTensor A B.pair C.pair)).property,
     IsTateRing.of_continuous (CompletedTensor.continuous_inl A B C), ?_⟩
   rcases subsingleton_or_nontrivial (CompletedTensor A B C) with h | h
-  · exact ⟨⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun x ↦ ⟨x, Subsingleton.elim _ _⟩⟩, .inr h⟩
+  · exact ⟨PerfectRing.of_subsingleton (CompletedTensor A B C) p, .inr h⟩
   have : Nontrivial B := (CompletedTensor.inl A B C).domain_nontrivial
   have : Nontrivial C := (CompletedTensor.inr A B C).domain_nontrivial
   have : CharP B p := hcB.resolve_right (not_subsingleton B)
   have : CharP C p := hcC.resolve_right (not_subsingleton C)
-  exact ⟨inferInstanceAs (PerfectRing (CompletedTensor A B C) p),
+  exact ⟨CompletedTensor.perfectRing_of_continuous (B := B) (C := C) hA
+      (by simpa using continuous_iterateFrobeniusEquiv_symm (R := B) p 1)
+      (by simpa using continuous_iterateFrobeniusEquiv_symm (R := C) p 1),
     .inl (charP_of_ringHom_of_prime (CompletedTensor.inl A B C) p)⟩
 
 /-- For two affinoid tests over the same base, if the image of the second is contained in the
@@ -126,7 +151,9 @@ theorem exists_vCover_of_range_perfectTateSpa_map_subset (f : Y ⟶ X) (g : Z �
     .of_isTateRing b.continuous_toRingHom
   -- Keep the two projections and their common completed tensor product in one local context.
   let W : (isPerfectTate.{u} p).FullSubcategory :=
-    ⟨_, isPerfectTate_completedTensor (A := X.unop.obj) Y.unop.property Z.unop.property⟩
+    ⟨_, isPerfectTate_completedTensor
+      (PerfectRing.bijective_frobenius (R := X.unop.obj) (p := p)).surjective
+      Y.unop.property Z.unop.property⟩
   let l := Pair.completedTensor.inl X.unop.obj Y.unop.obj.pair Z.unop.obj.pair
   let r := Pair.completedTensor.inr X.unop.obj Y.unop.obj.pair Z.unop.obj.pair
   let i : Y.unop ⟶ W := ObjectProperty.homMk (ofHom l)
