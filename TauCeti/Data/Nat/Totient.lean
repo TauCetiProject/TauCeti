@@ -27,6 +27,8 @@ positive powers of any `n > 1` are strictly increasing.
 * `TauCeti.Nat.totient_prime_pow_eq_one_iff`: for a prime `p`, `φ(p ^ k) = 1` iff `k = 0`, or
   `p = 2` and `k = 1`.
 * `TauCeti.Nat.totient_le_two_iff`: `φ(n) ≤ 2` iff `n ∈ {0, 1, 2, 3, 4, 6}`.
+* `TauCeti.Nat.mod_eq_one_or_eq_sub_one_of_totient_le_two`: when `φ(m) ≤ 2`, the only residues
+  modulo `m` prime to `m` are `1` and `m - 1`.
 * `Nat.cast_totient_mul_prod_primeFactors`: Mathlib's `Nat.totient_mul_prod_primeFactors`,
   `φ(n) ∏_{p ∣ n} p = n ∏_{p ∣ n} (p - 1)`, cast into a commutative ring.
 * `TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient`: if `n` is nonzero in the field `K`, then
@@ -93,6 +95,20 @@ theorem totient_le_two_iff {n : ℕ} :
     exact absurd (hdvd 9 (Dvd.dvd.mul_left (Dvd.dvd.mul_right (Nat.pow_dvd_pow 3 hb) _) _))
       (by decide)
   interval_cases a <;> interval_cases b <;> revert h <;> decide
+
+/-- When `φ(m) ≤ 2`, the only residues modulo `m` prime to `m` are `1` and `-1`: by
+`TauCeti.Nat.totient_le_two_iff`, `m` is one of `0, 1, 2, 3, 4, 6`. For `m = 0` the only `n` prime
+to `m` is `n = 1`. -/
+theorem mod_eq_one_or_eq_sub_one_of_totient_le_two {m n : ℕ} (hφ : m.totient ≤ 2)
+    (hn : n.Coprime m) : n % m = 1 % m ∨ n % m = m - 1 := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact Or.inl (by rw [(Nat.coprime_zero_right n).mp hn])
+  have hr : (n % m).Coprime m := (ZMod.coprime_mod_iff_coprime n m).mpr hn
+  have hlt := Nat.mod_lt n hm
+  generalize n % m = r at hr hlt ⊢
+  rcases totient_le_two_iff.mp hφ with rfl | rfl | rfl | rfl | rfl | rfl
+  · omega
+  all_goals interval_cases r <;> revert hr <;> decide
 
 /-- Mathlib's Euler product formula `Nat.totient_mul_prod_primeFactors`,
 `φ(n) ∏_{p ∣ n} p = n ∏_{p ∣ n} (p - 1)`, cast into a commutative ring, with each factor `p - 1`
