@@ -37,6 +37,8 @@ derived extension of scalars along the identity of `R` is the identity functor o
 * `TauCeti.unit_derivedExtendScalarsId_hom_app` and
   `TauCeti.derivedExtendScalarsId_hom_app_counit`: the isomorphism for the identity is compatible
   with the units and with the counits.
+* `TauCeti.derivedExtendScalarsComp_hom_app_Q_comp` and `TauCeti.derivedExtendScalarsId_hom_app_Q`:
+  on complexes, the two isomorphisms are induced by those of degreewise extension of scalars.
 -/
 
 public section
@@ -122,6 +124,50 @@ theorem derivedExtendScalarsComp_hom_app_counit (N : DerivedCategory (ModuleCat.
       (derivedExtendScalarsAdj (g.comp f)).counit.app N :=
   Adjunction.leftAdjointUniq_hom_app_counit ..
 
+/-- **The transitivity isomorphism on complexes.** On the class of a complex `K`, the isomorphism
+`derivedExtendScalarsComp` lies over the isomorphism `K ⊗_R T ≅ (K ⊗_R S) ⊗_S T` of complexes, for
+the comparisons `derivedExtendScalarsCounit` of derived with degreewise extension of scalars. -/
+@[reassoc]
+theorem derivedExtendScalarsComp_hom_app_Q_comp (K : CochainComplex (ModuleCat.{u} R) ℤ) :
+    (derivedExtendScalarsComp.{w₁, w₂, w₃} f g).hom.app (DerivedCategory.Q.obj K) ≫
+        (derivedExtendScalars g).map ((derivedExtendScalarsCounit f).app K) ≫
+          (derivedExtendScalarsCounit g).app ((complexBaseChange f).obj K) =
+      (derivedExtendScalarsCounit (g.comp f)).app K ≫ DerivedCategory.Q.map
+        ((Functor.mapHomologicalComplexCompIso
+          (ModuleCat.extendScalarsComp f g).symm (.up ℤ)).inv.app K) := by
+  let c := (Functor.mapHomologicalComplexCompIso
+    (ModuleCat.extendScalarsComp f g).symm (.up ℤ)).inv.app K
+  let u₁ := ((ModuleCat.extendRestrictScalarsAdj f).mapHomologicalComplex (.up ℤ)).unit.app K
+  let u₂ := ((ModuleCat.extendRestrictScalarsAdj g).mapHomologicalComplex (.up ℤ)).unit.app
+    ((complexBaseChange f).obj K)
+  have key := Functor.Q_map_comp_mapDerivedCategoryFactors_inv_app_eq
+    (ModuleCat.restrictScalarsComp f g) u₁ u₂ _
+    (complexBaseChange_unit_app_comp f g K)
+  have hc := (ModuleCat.restrictScalars (g.comp f)).mapDerivedCategoryFactors.inv.naturality c
+  have h₁ := derivedExtendScalarsAdj_unit_app_comp.{u, w₁, w₂} f K
+  have h₂ : (derivedExtendScalarsAdj g).unit.app _ ≫
+      (ModuleCat.restrictScalars g).mapDerivedCategory.map ((derivedExtendScalars g).map
+        ((derivedExtendScalarsCounit f).app K) ≫
+          (derivedExtendScalarsCounit g).app ((complexBaseChange f).obj K)) =
+      (derivedExtendScalarsCounit f).app K ≫ DerivedCategory.Q.map u₂ ≫
+        (ModuleCat.restrictScalars g).mapDerivedCategoryFactors.inv.app _ := by
+    rw [Functor.map_comp, ← derivedExtendScalarsAdj_unit_app_comp.{u, w₂, w₃} g]
+    exact ((derivedExtendScalarsAdj g).unit.naturality_assoc
+      ((derivedExtendScalarsCounit f).app K) _).symm
+  have hτ := ((Functor.mapDerivedCategoryCompIso _ _).hom ≫
+    NatTrans.mapDerivedCategory (ModuleCat.restrictScalarsComp.{u} f g).inv).naturality
+      ((derivedExtendScalars g).map ((derivedExtendScalarsCounit f).app K) ≫
+        (derivedExtendScalarsCounit g).app ((complexBaseChange f).obj K))
+  apply ((derivedExtendScalarsAdj (g.comp f)).homEquiv _ _).injective
+  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, Functor.map_comp,
+    unit_derivedExtendScalarsComp_hom_app_assoc,
+    Functor.map_comp _ ((derivedExtendScalarsCounit (g.comp f)).app K),
+    derivedExtendScalarsAdj_unit_app_comp_assoc, derivedExtendScalarsCompAdj_unit_app]
+  simp only [NatTrans.comp_app, Functor.comp_obj, Functor.comp_map, Category.assoc]
+    at hτ hc key h₂ ⊢
+  rw [← hτ, ← Functor.map_comp_assoc, h₂, Functor.map_comp, Category.assoc, reassoc_of% h₁, ← hc,
+    ← Functor.map_comp_assoc, key]
+
 section Id
 
 variable (R : Type u) [CommRing R] [HasDerivedCategory.{w₁} (ModuleCat.{u} R)]
@@ -176,6 +222,31 @@ theorem derivedExtendScalarsId_hom_app_counit (N : DerivedCategory (ModuleCat.{u
       (derivedExtendScalarsAdj (RingHom.id R)).counit.app N := by
   rw [← derivedExtendScalarsIdAdj_counit_app]
   exact Adjunction.leftAdjointUniq_hom_app_counit ..
+
+/-- On the class of a complex `K`, the isomorphism `derivedExtendScalarsId` is the comparison
+`derivedExtendScalarsCounit` with degreewise extension of scalars, followed by the isomorphism
+`K ⊗_R R ≅ K` of complexes. -/
+theorem derivedExtendScalarsId_hom_app_Q (K : CochainComplex (ModuleCat.{u} R) ℤ) :
+    (derivedExtendScalarsId.{w₁} R).hom.app (DerivedCategory.Q.obj K) =
+      (derivedExtendScalarsCounit (RingHom.id R)).app K ≫ DerivedCategory.Q.map
+        ((NatTrans.mapHomologicalComplex (ModuleCat.extendScalarsId R).hom (.up ℤ)).app K ≫
+          (Functor.mapHomologicalComplexIdIso _ (.up ℤ)).hom.app K) := by
+  apply ((derivedExtendScalarsAdj (RingHom.id R)).homEquiv _ _).injective
+  simp only [Adjunction.homEquiv_unit, Functor.map_comp, unit_derivedExtendScalarsId_hom_app,
+    derivedExtendScalarsAdj_unit_app_comp_assoc, derivedExtendScalarsIdAdj_unit_app,
+    restrictScalarsIdMapDerivedCategoryIso_def, NatIso.mapDerivedCategoryToId_inv]
+  let y := (NatTrans.mapHomologicalComplex (ModuleCat.extendScalarsId R).hom (.up ℤ)).app K ≫
+    (Functor.mapHomologicalComplexIdIso _ (.up ℤ)).hom.app K
+  have hy := (ModuleCat.restrictScalars (RingHom.id R)).mapDerivedCategoryFactors.inv.naturality y
+  simp only [Functor.comp_map, Functor.comp_obj] at hy
+  rw [NatTrans.comp_app, NatTrans.mapDerivedCategory_app_Q_obj,
+    Functor.mapDerivedCategoryIdIso_inv_app_Q_obj_fac_assoc,
+    ← complexBaseChange_unit_app_id, ← Functor.map_comp_assoc]
+  simp only [← Functor.map_comp]
+  rw [← hy, ← Functor.map_comp_assoc]
+  refine congr(DerivedCategory.Q.map $(?_) ≫ _)
+  ext n : 1
+  simp [y]
 
 end Id
 
