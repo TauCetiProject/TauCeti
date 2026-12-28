@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.EtaleAlgebra
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.SplittingSymbol
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.Transitive
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.Combinatorics.Enumerative.Partition.Small
+import TauCeti.Combinatorics.Enumerative.Partition.DivisorSum
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -695,8 +695,8 @@ theorem etaleMass_four :
   -- The partitions of `2` are `(2)` and `(1, 1)`, both into at most `4 - 2` parts.
   have h2 : ((Finset.univ : Finset (2 : ℕ).Partition).filter fun π ↦
       Multiset.card π.parts ≤ 4 - 2).card = 2 := by
-    rw [Finset.filter_true_of_mem fun μ _ ↦ μ.card_parts_le, _root_.Nat.Partition.univ_two]
-    exact Finset.card_pair fun h ↦ by simpa using congrArg _root_.Nat.Partition.parts h
+    rw [Finset.filter_true_of_mem fun μ _ ↦ μ.card_parts_le, Finset.card_univ,
+      _root_.Nat.Partition.card_two]
   rw [etaleMass_eq, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
     Finset.sum_range_succ, Finset.sum_range_one, h2]
   simp [Finset.univ_unique, Finset.filter_eq']

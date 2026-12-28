@@ -94,8 +94,8 @@ theorem natCard_monicIrreducible_partitionFamily (n : ℕ) :
   · obtain ⟨_, hn⟩ := h
     have := infinite_monicIrreducible_partitionFamily F hn
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, eq_comm]
-    refine Finset.sum_eq_zero fun μ _ ↦ zero_pow fun h0 ↦ hn ?_
-    rw [← μ.parts_sum, Multiset.card_eq_zero.1 h0, Multiset.sum_zero]
+    exact Finset.sum_eq_zero fun μ _ ↦
+      zero_pow (mt Multiset.card_eq_zero.1 (μ.parts_ne_zero hn))
   have hfin : {f : MonicIrreducible F | f.val.natDegree ≤ n}.Finite := by
     rcases finite_or_infinite F with _ | hF
     · exact finite_monicIrreducible_natDegree_le F n
