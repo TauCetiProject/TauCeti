@@ -87,7 +87,7 @@ theorem postcomp_conjNormal_mul (k l : K) (c : ConjugacyClass G N) :
       postcomp ((MulAut.conjNormal k : MulAut N) : N →* N)
         (postcomp ((MulAut.conjNormal l : MulAut N) : N →* N) c) := by
   rw [← postcomp_comp, map_mul]
-  exact congrArg (postcomp · c) (MonoidHom.ext fun _ ↦ MulAut.mul_apply ..)
+  exact congrArg (postcomp · c) (by ext; simp)
 
 /-- Two `N`-conjugacy classes of homomorphisms generate the same `K`-conjugacy class if and only if
 they are conjugate by an element of `K`. -/

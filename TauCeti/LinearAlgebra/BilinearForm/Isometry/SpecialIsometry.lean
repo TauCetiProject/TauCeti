@@ -112,7 +112,8 @@ theorem IsSymm.exists_isometryDet_eq_neg_one [Nontrivial V] (hB : B.IsSymm) :
   obtain ⟨x, hx⟩ := exists_bilinForm_self_ne_zero hB₀ (isSymm_iff.mp hB)
   have hr : IsReflective B x := ⟨.of_ne_zero hx, fun y ↦ (isUnit_iff_ne_zero.mpr hx).dvd⟩
   refine ⟨⟨Module.reflection (IsReflective.coroot_apply_self B hr),
-    mem_isometryGroup_iff.mpr (IsReflective.isOrthogonal_reflection B hr (isSymm_iff.mp hB))⟩, ?_⟩
+    mem_isometryGroup_iff.mpr fun y z ↦ by
+      simpa using IsReflective.isOrthogonal_reflection B hr (isSymm_iff.mp hB) y z⟩, ?_⟩
   rw [isometryDet_apply, det_reflection]
 
 /-- The determinant-one subgroup has index two in the isometry group of a nondegenerate symmetric

@@ -109,14 +109,14 @@ theorem postcomp_subtype_isometryGroup_injective (h2 : (2 : K) ≠ 0) (hB : B.No
     have := LinearEquiv.congr_fun (DFunLike.congr_fun hk g) (k x)
     simpa using this.symm
   have hadj (a : B.isometryGroup) :
-      LinearMap.IsAdjointPair B B (a : V ≃ₗ[K] V) (a : V ≃ₗ[K] V).symm :=
-    (LinearEquiv.isAdjointPair_symm_iff (f := (a : V ≃ₗ[K] V).toEquiv)).mpr
-      (LinearMap.mem_isometryGroup_iff.mp a.property)
+      LinearMap.IsAdjointPair B B (a : V ≃ₗ[K] V) (a : V ≃ₗ[K] V).symm := fun x y ↦ by
+    simpa using LinearMap.mem_isometryGroup_iff.mp a.property x ((a : V ≃ₗ[K] V).symm y)
   obtain ⟨e, he⟩ := exists_isometryEquiv_of_intertwine h2 hB hB hBε hBε
     (X := fun g ↦ (ψ g : V ≃ₗ[K] V)) (X' := fun g ↦ (ψ g : V ≃ₗ[K] V).symm)
     (Y := fun g ↦ (φ g : V ≃ₗ[K] V)) (Y' := fun g ↦ (φ g : V ≃ₗ[K] V).symm)
-    (fun g ↦ hadj (ψ g)) (fun g ↦ hadj (φ g)) k (fun g ↦ hφ g) fun g ↦
-      (hφ g).inverses_right (ψ g : V ≃ₗ[K] V).apply_symm_apply (φ g : V ≃ₗ[K] V).symm_apply_apply
+    (fun g ↦ hadj (ψ g)) (fun g ↦ hadj (φ g)) k (fun g x ↦ by simpa using hφ g x) fun g x ↦ by
+      simpa using (hφ g).inverses_right (ψ g : V ≃ₗ[K] V).apply_symm_apply
+        (φ g : V ≃ₗ[K] V).symm_apply_apply x
   have hcoe : ((isometryGroupEquivIsometryEquiv B).symm e : V ≃ₗ[K] V) = e.toLinearEquiv :=
     LinearEquiv.ext fun x ↦ by simp
   refine conjugacyClass_eq_iff.mpr ⟨(isometryGroupEquivIsometryEquiv B).symm e,

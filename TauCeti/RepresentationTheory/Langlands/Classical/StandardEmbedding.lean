@@ -135,7 +135,8 @@ theorem exists_standardEmbedding_comp_eq_iff {p : L →* W} {ρ : L →* (M ≃�
       ∀ g, ρ g ∈ B.isometryGroup ∧ LinearEquiv.det (ρ g) = B.isometryDet (s (p g)) := by
   constructor
   · rintro ⟨φ, rfl, rfl⟩ g
-    refine ⟨by simp [standardEmbedding_def], ?_⟩
+    refine ⟨by simp only [standardEmbedding_def, comp_apply, Subgroup.subtype_apply,
+      SetLike.coe_mem], ?_⟩
     have := mem_specialIsometryWithin_iff.mp (φ g).left.property
     simp [standardEmbedding_apply, this]
   · intro h
@@ -145,7 +146,7 @@ theorem exists_standardEmbedding_comp_eq_iff {p : L →* W} {ρ : L →* (M ≃�
       (ρ := ρ.codRestrict B.isometryGroup fun g ↦ (h g).1)).mpr fun g ↦ by
         rw [Subgroup.range_subtype, mem_specialIsometryWithin_iff, ← isometryDet_apply, map_mul,
           map_inv, mul_inv_eq_one, isometryDet_apply]
-        exact (h g).2
+        simpa using (h g).2
     refine ⟨φ, hφ, ?_⟩
     rw [standardEmbedding_def, comp_assoc, Subgroup.conjNormalLift_def, hφ']
     ext
