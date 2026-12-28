@@ -209,6 +209,12 @@ theorem lift_smul_diff {T : C} (x : T ⟶ X) (m : T ⟶ G) : lift x (m • x) �
 theorem lift_self_diff {T : C} (x : T ⟶ X) : lift x x ≫ diff G X = 1 :=
   ((eq_lift_diff_iff G x x 1).2 (one_smul _ x)).symm
 
+/-- Differences compose: `diff (y, z) * diff (x, y) = diff (x, z)`. -/
+@[simp]
+theorem lift_diff_mul_lift_diff {T : C} (x y z : T ⟶ X) :
+    (lift y z ≫ diff G X) * (lift x y ≫ diff G X) = lift x z ≫ diff G X := by
+  rw [eq_lift_diff_iff, SemigroupAction.mul_smul, lift_diff_smul, lift_diff_smul]
+
 /-- **A change of origin is a translation.** A point `β : T ⟶ X` of a pseudo-torsor identifies
 the points of `X` over `T` with those of `G`, by `x ↦ diff (β, x)`, with inverse `m ↦ m • β`.
 These bijections are compatible with base change along `g : T' ⟶ T` when `β` is replaced by
