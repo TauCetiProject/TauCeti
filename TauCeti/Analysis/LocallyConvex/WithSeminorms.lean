@@ -38,11 +38,6 @@ continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`). Similarly, a 
 seminormed group is continuous as soon as the norms of its differences are dominated by a
 continuous seminorm of the differences of a continuous family
 (`TauCeti.continuous_of_norm_sub_le_seminorm`).
-
-For finite covers of seminorm balls, componentwise `ε`-nets yield a joint `2 * ε`-net for a
-finite supremum (`Seminorm.exists_finite_cover_finset_sup_ball`), and relative precompactness of
-one seminorm ball with respect to another yields finite `ε`-nets on balls of arbitrary radius
-(`Seminorm.exists_finite_cover_ball_of_precompact`).
 -/
 
 public section
@@ -90,76 +85,6 @@ theorem exists_continuous_sum_mul_le {𝕜 E X ι : Type*} [SeminormedRing 𝕜]
   rw [smul_apply, NNReal.smul_def, smul_eq_mul, mul_comm]
   exact mul_le_mul_of_nonneg_right
     ((le_abs_self _).trans ((hB i x hx).trans (Real.le_coe_toNNReal _))) (apply_nonneg (p i) a)
-
-/-- If a set `A` admits a finite `ε`-net for each seminorm `p i` with `i ∈ s`, then `A` admits
-a finite `2 * ε`-net for the finite supremum `s.sup p`. -/
-theorem exists_finite_cover_finset_sup_ball {𝕜 E ι : Type*} [SeminormedRing 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] {p : ι → Seminorm 𝕜 E} {s : Finset ι} {A : Set E} {ε : ℝ}
-    (hε : 0 < ε)
-    (hnet : ∀ i ∈ s, ∃ F : Set E, F.Finite ∧ A ⊆ ⋃ y ∈ F, (p i).ball y ε) :
-    ∃ F : Set E, F.Finite ∧ A ⊆ ⋃ y ∈ F, (s.sup p).ball y (2 * ε) := by
-  classical
-  choose Fᵢ hFᵢ hcovᵢ using fun i : s ↦ hnet i.val i.property
-  have hxi (x : E) (hx : x ∈ A) (i : s) : ∃ y ∈ Fᵢ i, p i.val (x - y) < ε := by
-    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (hcovᵢ i hx)
-    exact ⟨y, hy, (mem_ball _).1 hxy⟩
-  choose! g hg hgx using hxi
-  have himg : g '' A ⊆ Set.univ.pi Fᵢ := by
-    rintro _ ⟨x, hx, rfl⟩ i _
-    exact hg x hx i
-  obtain ⟨F, hFA, hF, hFimg⟩ :=
-    ((Set.Finite.pi hFᵢ).subset himg).exists_subset_finite_image_eq Set.Subset.rfl
-  refine ⟨F, hF, fun x hx ↦ ?_⟩
-  have hmem : g x ∈ g '' F := hFimg.symm ▸ Set.mem_image_of_mem g hx
-  obtain ⟨z, hzF, hgz⟩ := hmem
-  refine Set.mem_iUnion₂.2 ⟨z, hzF, (mem_ball _).2 ?_⟩
-  refine finset_sup_apply_lt (by positivity) fun i hi ↦ ?_
-  have hz := hgx z (hFA hzF) ⟨i, hi⟩
-  rw [congr_fun hgz ⟨i, hi⟩] at hz
-  calc p i (x - z)
-      = p i ((x - g x ⟨i, hi⟩) + (g x ⟨i, hi⟩ - z)) := by congr 1; abel
-    _ ≤ p i (x - g x ⟨i, hi⟩) + p i (g x ⟨i, hi⟩ - z) := map_add_le_add _ _ _
-    _ = p i (x - g x ⟨i, hi⟩) + p i (z - g x ⟨i, hi⟩) := by
-        rw [map_sub_rev (p i) (g x ⟨i, hi⟩) z]
-    _ < ε + ε := add_lt_add (hgx x hx ⟨i, hi⟩) hz
-    _ = 2 * ε := by ring
-
-open scoped Pointwise in
-/-- If a ball `q.ball 0 r` (`r > 0`) is covered by finitely many translates of `c • p.ball 0 s`
-for every nonzero scalar `c`, then every ball `q.ball 0 R` admits a finite `ε`-net for `p`
-for every `ε > 0`. -/
-theorem exists_finite_cover_ball_of_precompact {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] {p q : Seminorm 𝕜 E} {r s R : ℝ} (hr : 0 < r)
-    (hpre : ∀ c : 𝕜, c ≠ 0 → ∃ F : Set E, F.Finite ∧
-      q.ball 0 r ⊆ ⋃ y ∈ F, y +ᵥ (c • p.ball 0 s))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ F : Set E, F.Finite ∧ q.ball 0 R ⊆ ⋃ y ∈ F, p.ball y ε := by
-  have hs : 0 < s := by
-    obtain ⟨F, _, hcov⟩ := hpre 1 one_ne_zero
-    obtain ⟨y, _, hy⟩ := Set.mem_iUnion₂.1 (hcov (q.mem_ball_self hr))
-    rw [one_smul, p.vadd_ball, vadd_eq_add, add_zero, mem_ball] at hy
-    exact (apply_nonneg p _).trans_lt hy
-  obtain ⟨a, ha0, har⟩ := NormedField.exists_norm_lt 𝕜 (div_pos hr (lt_max_of_lt_right one_pos))
-  have ha : a ≠ 0 := norm_pos_iff.1 ha0
-  obtain ⟨c, hc0, hc⟩ := NormedField.exists_norm_lt 𝕜 (div_pos (mul_pos ha0 hε) hs)
-  have hc_ne : c ≠ 0 := norm_pos_iff.1 hc0
-  obtain ⟨F₀, hF₀, hcov⟩ := hpre c hc_ne
-  refine ⟨(a⁻¹ • ·) '' F₀, hF₀.image _, ?_⟩
-  have hR : R ≤ r / ‖a‖ :=
-    (le_max_left R 1).trans (le_of_lt ((lt_div_iff₀' ha0).2
-      ((lt_div_iff₀ (lt_max_of_lt_right one_pos)).1 har)))
-  have hcs : ‖c‖ * s / ‖a‖ ≤ ε :=
-    (div_le_iff₀ ha0).2 (((lt_div_iff₀ hs).1 hc).le.trans_eq (mul_comm _ _))
-  calc q.ball 0 R
-      ⊆ q.ball 0 (r / ‖a‖) := ball_mono hR
-    _ = (a • ·) ⁻¹' q.ball 0 r := by rw [q.smul_ball_preimage 0 r a ha, smul_zero]
-    _ ⊆ (a • ·) ⁻¹' (⋃ y ∈ F₀, y +ᵥ (c • p.ball 0 s)) := Set.preimage_mono hcov
-    _ = ⋃ y ∈ F₀, (a • ·) ⁻¹' p.ball y (‖c‖ * s) := by
-        simp only [smul_ball_zero hc_ne, p.vadd_ball, vadd_eq_add, add_zero, Set.preimage_iUnion]
-    _ = ⋃ y ∈ F₀, p.ball (a⁻¹ • y) (‖c‖ * s / ‖a‖) := by
-        simp only [p.smul_ball_preimage _ _ a ha]
-    _ = ⋃ z ∈ (a⁻¹ • ·) '' F₀, p.ball z (‖c‖ * s / ‖a‖) := by rw [Set.biUnion_image]
-    _ ⊆ ⋃ z ∈ (a⁻¹ • ·) '' F₀, p.ball z ε := Set.iUnion₂_mono fun _ _ ↦ ball_mono hcs
 
 end Seminorm
 

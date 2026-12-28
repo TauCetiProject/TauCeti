@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.Montel
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
-import Mathlib.Analysis.LocallyConvex.BalancedCoreHull
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
-import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 
 /-!
 # Locally convex Schwartz spaces
@@ -115,10 +113,7 @@ theorem Bornology.IsVonNBounded.totallyBounded_of_schwartzSpace
   rw [totallyBounded_iff_subset_finite_iUnion_nhds_zero]
   intro U hU
   obtain ⟨V, hV, hpre⟩ := TauCeti.SchwartzSpace.exists_mem_nhds_precompact (𝕜 := 𝕜) U hU
-  obtain ⟨r, hr⟩ := absorbs_iff_norm.1 (hs hV)
-  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 (max r 0)
-  have ha0 : a ≠ 0 := norm_pos_iff.1 (lt_of_le_of_lt (le_max_right _ _) ha)
-  have hsa : s ⊆ a • V := hr a (le_of_lt (lt_of_le_of_lt (le_max_left _ _) ha))
+  obtain ⟨a, hsa, ha0⟩ := ((hs hV).and (Bornology.eventually_ne_cobounded 0)).exists
   obtain ⟨t, ht, hVt⟩ := hpre a⁻¹ (inv_ne_zero ha0)
   simp only [iUnion_vadd_set, vadd_eq_add] at hVt ⊢
   refine ⟨a • t, ht.smul_set, ?_⟩
@@ -164,17 +159,14 @@ theorem LinearMap.schwartzSpace_of_isInducing {𝕜 E F : Type*} [NontriviallyNo
     have hfy := hφW y hy
     have hfy₀ := hφW y₀ (hGV hy₀G)
     rw [hφeq] at hfy₀
-    simp only [mem_vadd_set, exists_mem_smul_set, vadd_eq_add] at hfy hfy₀
-    obtain ⟨w₁, hw₁, h1⟩ := hfy
-    obtain ⟨w₂, hw₂, h2⟩ := hfy₀
-    simp only [mem_iUnion, mem_vadd_set, exists_mem_smul_set, vadd_eq_add, exists_prop]
-    refine ⟨y₀, hy₀G, c⁻¹ • (y - y₀), hUsub ?_, by simp only [smul_inv_smul₀ hc, add_sub_cancel]⟩
-    have hfw : f (c⁻¹ • (y - y₀)) = w₁ - w₂ := by
-      rw [map_smul, map_sub, ← h1, ← h2]
-      have : φ y + c • w₁ - (φ y + c • w₂) = c • (w₁ - w₂) := by rw [smul_sub]; abel
-      rw [this, inv_smul_smul₀ hc]
-    rw [mem_preimage, hfw]
-    exact hWW w₁ hw₁ w₂ hw₂
+    simp only [mem_vadd_set_iff_neg_vadd_mem, mem_smul_set_iff_inv_smul_mem₀ hc, vadd_eq_add,
+      neg_add_eq_sub] at hfy hfy₀
+    refine mem_iUnion₂.2 ⟨y₀, hy₀G, ?_⟩
+    rw [mem_vadd_set_iff_neg_vadd_mem, mem_smul_set_iff_inv_smul_mem₀ hc, vadd_eq_add,
+      neg_add_eq_sub]
+    refine hUsub ?_
+    simpa only [mem_preimage, map_smul, map_sub, ← smul_sub, sub_sub_sub_cancel_right] using
+      hWW _ hfy _ hfy₀
 
 /-- Every submodule of a Schwartz space (with the subspace topology) is a Schwartz space. -/
 instance Submodule.schwartzSpace {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
@@ -279,20 +271,15 @@ instance pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommGroup (E i)] [∀ i, 
     have hS : (Set.univ.pi fun i : I ↦ tᵢ i.val).Finite :=
       Set.Finite.pi fun i ↦ htᵢ i.val
     refine ⟨ext '' (Set.univ.pi fun i : I ↦ tᵢ i.val), hS.image ext, fun v hv ↦ ?_⟩
-    have hvi (i : I) : ∃ y ∈ tᵢ i.val, ∃ u ∈ Uᵢ i.val, y + c • u = v i.val := by
-      simpa only [mem_iUnion, mem_vadd_set, exists_mem_smul_set, vadd_eq_add, exists_prop]
-        using hcov i.val (hv i.val i.property)
-    choose y hy u hu hyv using hvi
-    simp only [mem_iUnion, mem_vadd_set, exists_mem_smul_set, vadd_eq_add, exists_prop]
-    refine ⟨ext y, mem_image_of_mem ext (fun i _ ↦ hy i),
-      fun i ↦ if hi : i ∈ I then u ⟨i, hi⟩ else c⁻¹ • v i, hIU fun i hi ↦ ?_, ?_⟩
-    · simpa only [hi, ↓reduceDIte] using hu ⟨i, hi⟩
-    · ext i
-      by_cases hi : i ∈ I
-      · simp only [Pi.add_apply, Pi.smul_apply, ext, hi, ↓reduceDIte]
-        exact hyv ⟨i, hi⟩
-      · simp only [Pi.add_apply, Pi.smul_apply, ext, hi, ↓reduceDIte,
-          zero_add, smul_inv_smul₀ hc]
+    have hvi (i : I) : ∃ y ∈ tᵢ i.val, c⁻¹ • (v i.val - y) ∈ Uᵢ i.val := by
+      simpa only [mem_iUnion, mem_vadd_set_iff_neg_vadd_mem, mem_smul_set_iff_inv_smul_mem₀ hc,
+        vadd_eq_add, neg_add_eq_sub, exists_prop] using hcov i.val (hv i.val i.property)
+    choose y hy hyv using hvi
+    refine mem_iUnion₂.2 ⟨ext y, mem_image_of_mem ext (fun i _ ↦ hy i), ?_⟩
+    rw [mem_vadd_set_iff_neg_vadd_mem, mem_smul_set_iff_inv_smul_mem₀ hc, vadd_eq_add,
+      neg_add_eq_sub]
+    refine hIU fun i hi ↦ ?_
+    simpa only [Pi.smul_apply, Pi.sub_apply, ext, hi, ↓reduceDIte] using hyv ⟨i, hi⟩
 
 /-- A binary product of Schwartz spaces is a Schwartz space. -/
 instance prod [SchwartzSpace 𝕜 E] [SchwartzSpace 𝕜 F] : SchwartzSpace 𝕜 (E × F) where
@@ -344,7 +331,7 @@ theorem WithSeminorms.schwartzSpace_iff (hp : WithSeminorms p) :
   constructor
   · intro h i
     obtain ⟨⟨t, r⟩, hr, hpre⟩ := h ⟨{i}, 1⟩ one_pos
-    exact ⟨t, fun _ hε ↦ Seminorm.exists_finite_cover_ball_of_precompact hr
+    exact ⟨t, fun _ hε ↦ (t.sup p).exists_finite_cover_ball_of_precompact hr
       (by simpa only [Finset.sup_singleton] using hpre) hε⟩
   · intro h ⟨s, r⟩ hr
     classical
@@ -354,7 +341,7 @@ theorem WithSeminorms.schwartzSpace_iff (hp : WithSeminorms p) :
     have hε : 0 < ‖c‖ * r / 2 := by
       have := norm_pos_iff.2 hc
       positivity
-    obtain ⟨F, hF, hcov⟩ := Seminorm.exists_finite_cover_finset_sup_ball (p := p) (s := s)
+    obtain ⟨F, hF, hcov⟩ := TauCeti.exists_finite_cover_finset_sup_ball (p := p) (s := s)
       (A := (T.sup p).ball 0 1) hε fun i hi ↦ by
         obtain ⟨Fᵢ, hFᵢ, hcovᵢ⟩ := htᵢ i (‖c‖ * r / 2) hε
         exact ⟨Fᵢ, hFᵢ,

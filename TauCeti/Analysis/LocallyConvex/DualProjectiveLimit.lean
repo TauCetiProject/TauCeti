@@ -760,27 +760,18 @@ theorem schwartzSpace_of_totallyBounded
     (hT : ∀ n, TotallyBounded (T n '' Metric.closedBall 0 1)) :
     SchwartzSpace 𝕜 (dualProjectiveLimit T) := by
   refine (withSeminorms T).schwartzSpace_iff.2 fun n ↦ ⟨{n + 1}, fun ε hε ↦ ?_⟩
-  let q : ℕ → Seminorm 𝕜 (dualProjectiveLimit T) :=
-    fun j ↦ (normSeminorm 𝕜 (StrongDual 𝕜 (B j))).comp (coord T j).toLinearMap
-  let A : Set (dualProjectiveLimit T) := (({n + 1} : Finset ℕ).sup q).ball 0 1
-  have hsub : coord T n '' A ⊆ (T n).precomp 𝕜 '' Metric.closedBall 0 1 := by
-    rintro _ ⟨f, hf, rfl⟩
-    refine ⟨coord T (n + 1) f, ?_, ?_⟩
-    · have hf' : ‖coord T (n + 1) f‖ < 1 := by
-        simpa only [A, Finset.sup_singleton, Seminorm.mem_ball_zero, q, Seminorm.comp_apply,
-          coe_normSeminorm, ContinuousLinearMap.coe_coe] using hf
-      exact mem_closedBall_zero_iff.2 hf'.le
-    · simp only [coord_apply, ContinuousLinearMap.precomp_apply, apply_succ_comp]
-  have htb : TotallyBounded (coord T n '' A) :=
+  simp only [Finset.sup_singleton, Seminorm.ball_comp, ball_normSeminorm,
+    ContinuousLinearMap.coe_coe, map_zero]
+  have hsub : coord T n '' (coord T (n + 1) ⁻¹' Metric.ball 0 1) ⊆
+      (T n).precomp 𝕜 '' Metric.closedBall 0 1 := by
+    rw [← precomp_comp_coord n, ContinuousLinearMap.coe_comp, Set.image_comp]
+    exact Set.image_mono ((Set.image_preimage_subset _ _).trans Metric.ball_subset_closedBall)
+  have htb : TotallyBounded (coord T n '' (coord T (n + 1) ⁻¹' Metric.ball 0 1)) :=
     (ContinuousLinearMap.totallyBounded_precomp_image_closedBall (hT n)).subset hsub
   obtain ⟨S, hSA, hSfin, hScov⟩ := Metric.finite_approx_of_totallyBounded htb ε hε
   obtain ⟨F, _, hF, rfl⟩ := hSfin.exists_subset_finite_image_eq hSA
-  rw [Set.biUnion_image] at hScov
-  refine ⟨F, hF, fun f hf ↦ ?_⟩
-  obtain ⟨z, hz, hfz⟩ := Set.mem_iUnion₂.1 (hScov (Set.mem_image_of_mem (coord T n) hf))
-  refine Set.mem_iUnion₂.2 ⟨z, hz, (Seminorm.mem_ball _).2 ?_⟩
-  simpa only [q, Seminorm.comp_apply, coe_normSeminorm, ContinuousLinearMap.coe_coe,
-    map_sub, ← dist_eq_norm] using Metric.mem_ball.1 hfz
+  rw [Set.biUnion_image, Set.image_subset_iff, Set.preimage_iUnion₂] at hScov
+  exact ⟨F, hF, hScov⟩
 
 /-- When every bonding map `T n` is compact, `dualProjectiveLimit T` is a Schwartz space. -/
 theorem schwartzSpace (hT : ∀ n, IsCompactOperator (T n)) :
