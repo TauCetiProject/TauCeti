@@ -452,11 +452,31 @@ theorem isUnit_modifiedQFraming_coord {i : σ}
   modifiedQFraming_coord hΛ S i ▸ isUnit_algebraMap_X h
 
 /-- `D_i (x_i ^ n) = (q ^ n - 1) x_i ^ (n - 1)`. -/
+@[simp]
 theorem modifiedQFraming_qDeriv_algebraMap_X_pow (i : σ) (n : ℕ) :
     (modifiedQFraming hΛ σ S).qDeriv i (algebraMap (MvPolynomial σ A) _ (.X i) ^ n) =
       (CycloCompletion.fromPoly A {n | 0 < n} X ^ n - 1) •
         algebraMap (MvPolynomial σ A) _ (.X i) ^ (n - 1) := by
   simpa only [modifiedQFraming_coord] using (modifiedQFraming hΛ σ S).qDeriv_coord_pow i n
+
+/-- `D_i x_i = q - 1`. -/
+@[simp]
+theorem modifiedQFraming_qDeriv_algebraMap_X (i : σ) :
+    (modifiedQFraming hΛ σ S).qDeriv i (algebraMap (MvPolynomial σ A) _ (.X i)) =
+      algebraMap _ _ (CycloCompletion.fromPoly A {n | 0 < n} X - 1) := by
+  simpa only [modifiedQFraming_coord] using (modifiedQFraming hΛ σ S).qDeriv_coord_self i
+
+/-- `D_i x_j = 0` for `j ≠ i`. -/
+@[simp]
+theorem modifiedQFraming_qDeriv_algebraMap_X_of_ne {i j : σ} (h : j ≠ i) :
+    (modifiedQFraming hΛ σ S).qDeriv i (algebraMap (MvPolynomial σ A) _ (.X j)) = 0 := by
+  simpa only [modifiedQFraming_coord] using (modifiedQFraming hΛ σ S).qDeriv_coord_of_ne h
+
+/-- The operators `D_i` vanish on the constants. -/
+@[simp]
+theorem modifiedQFraming_qDeriv_algebraMap_C (i : σ) (c : A) :
+    (modifiedQFraming hΛ σ S).qDeriv i (algebraMap (MvPolynomial σ A) _ (.C c)) = 0 := by
+  rw [← algebraMap_cycloCompletion_algebraMap, ModifiedQFraming.qDeriv_algebraMap]
 
 end Koszul
 
