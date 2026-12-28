@@ -10,11 +10,20 @@ import Mathlib.CategoryTheory.Functor.Derived.RightDerivedCommShift
 import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 
 /-!
-# Shifts and the right derived functor of an exact functor
+# Shifts and comparisons of right derived functors
 
-The comparison from the right derived functor of an exact functor to its termwise derived
-action is compatible with shifts. This permits transporting derived adjunctions across the
-comparison while keeping the shift structures.
+The following comparisons of right derived functors commute with shifts:
+
+* `CategoryTheory.Functor.rightDerivedFunctorIsoMapDerivedCategory_commShift`: the comparison from
+  the right derived functor of an exact functor to its termwise derived action;
+* `CategoryTheory.Functor.rightDerivedFunctorIdIso_hom_commShift`: the identification
+  `CategoryTheory.Functor.rightDerivedFunctorIdIso` of the right derived functor of the identity
+  with the identity;
+* `CategoryTheory.NatIso.rightDerivedFunctor_hom_commShift`: the comparison
+  `CategoryTheory.NatIso.rightDerivedFunctor e` induced by an isomorphism `e` of additive functors.
+
+This permits transporting derived adjunctions across these comparisons while keeping the shift
+structures.
 -/
 
 public section
@@ -61,8 +70,9 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {D : Type u'} [Category.{v'} 
 commutes with shifts. -/
 instance rightDerivedFunctor_hom_commShift (e : F ≅ G) :
     NatTrans.CommShift (rightDerivedFunctor e).hom ℤ :=
-  have : NatTrans.CommShift (NatIso.mapHomotopyCategory e (.up ℤ)).hom ℤ :=
-    inferInstanceAs (NatTrans.CommShift (NatTrans.mapHomotopyCategory e.hom (.up ℤ)) ℤ)
+  have : NatTrans.CommShift (NatIso.mapHomotopyCategory e (.up ℤ)).hom ℤ := by
+    rw [mapHomotopyCategory_hom]
+    infer_instance
   NatTrans.CommShift.of_isRightDerivedFunctor F.rightDerivedFunctorUnith
     G.rightDerivedFunctorUnith (Functor.whiskerRight (mapHomotopyCategory e (.up ℤ)).hom Qh)
     (HomotopyCategory.quasiIso C (.up ℤ)) (by ext K; simp [comp_rightDerivedFunctor_hom_app])

@@ -225,8 +225,24 @@ variable (X) in
 /-- The derived pullback along the identity of `X` is the identity functor of `D(𝒪_X)`, as the left
 adjoint of the total direct image along the identity. -/
 def derivedPullbackIdIso : derivedPullback (𝟙 X) ≅ 𝟭 (DerivedCategory X.Modules) :=
-  (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointUniq
-    (Adjunction.id.ofNatIsoRight (totalDirectImageIdIso X).symm)
+  (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointIdIso (totalDirectImageIdIso X)
+
+/-- The component of `derivedPullbackIdIso` at `K` is `L(𝟙 X)^*` of the identification
+`K ≅ R(𝟙 X)_* K` of `totalDirectImageIdIso`, followed by the counit of `L(𝟙 X)^* ⊣ R(𝟙 X)_*`. -/
+lemma derivedPullbackIdIso_hom_app (K : DerivedCategory X.Modules) :
+    (derivedPullbackIdIso X).hom.app K =
+      (derivedPullback (𝟙 X)).map ((totalDirectImageIdIso X).inv.app K) ≫
+        (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).counit.app K :=
+  Adjunction.leftAdjointIdIso_hom_app _ _ K
+
+/-- The component of the inverse of `derivedPullbackIdIso` at `K` is the unit of
+`L(𝟙 X)^* ⊣ R(𝟙 X)_*`, followed by the identification `R(𝟙 X)_* L(𝟙 X)^* K ≅ L(𝟙 X)^* K` of
+`totalDirectImageIdIso`. -/
+lemma derivedPullbackIdIso_inv_app (K : DerivedCategory X.Modules) :
+    (derivedPullbackIdIso X).inv.app K =
+      (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).unit.app K ≫
+        (totalDirectImageIdIso X).hom.app ((derivedPullback (𝟙 X)).obj K) :=
+  Adjunction.leftAdjointIdIso_inv_app _ _ K
 
 /-- The unit of `L(𝟙 X)^* ⊣ R(𝟙 X)_*` followed by `R(𝟙 X)_*` of `derivedPullbackIdIso` is the
 identification `K ≅ R(𝟙 X)_* K` of `totalDirectImageIdIso`. -/
@@ -235,7 +251,7 @@ lemma unit_derivedPullbackIdIso_hom_app (K : DerivedCategory X.Modules) :
     (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).unit.app K ≫
         (totalDirectImage (𝟙 X)).map ((derivedPullbackIdIso X).hom.app K) =
       (totalDirectImageIdIso X).inv.app K := by
-  simp [derivedPullbackIdIso]
+  simp [derivedPullbackIdIso_hom_app]
 
 /-- `derivedPullbackIdIso` on `R(𝟙 X)_* K`, followed by the identification `R(𝟙 X)_* K ≅ K` of
 `totalDirectImageIdIso`, is the counit of `L(𝟙 X)^* ⊣ R(𝟙 X)_*`. -/
@@ -244,47 +260,17 @@ lemma derivedPullbackIdIso_hom_app_counit (K : DerivedCategory X.Modules) :
     (derivedPullbackIdIso X).hom.app ((totalDirectImage (𝟙 X)).obj K) ≫
         (totalDirectImageIdIso X).hom.app K =
       (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).counit.app K := by
-  simpa [derivedPullbackIdIso] using
-    (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointUniq_hom_app_counit
-      (Adjunction.id.ofNatIsoRight (totalDirectImageIdIso X).symm) K
-
-/-- The component of `derivedPullbackIdIso` at `K` is `L(𝟙 X)^*` of the identification
-`K ≅ R(𝟙 X)_* K` of `totalDirectImageIdIso`, followed by the counit of `L(𝟙 X)^* ⊣ R(𝟙 X)_*`. -/
-lemma derivedPullbackIdIso_hom_app (K : DerivedCategory X.Modules) :
-    (derivedPullbackIdIso X).hom.app K =
-      (derivedPullback (𝟙 X)).map ((totalDirectImageIdIso X).inv.app K) ≫
-        (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).counit.app K := by
-  rw [← derivedPullbackIdIso_hom_app_counit, ← Category.assoc,
-    (derivedPullbackIdIso X).hom.naturality]
-  simp
-
-/-- The component of the inverse of `derivedPullbackIdIso` at `K` is the unit of
-`L(𝟙 X)^* ⊣ R(𝟙 X)_*`, followed by the identification `R(𝟙 X)_* L(𝟙 X)^* K ≅ L(𝟙 X)^* K` of
-`totalDirectImageIdIso`. -/
-lemma derivedPullbackIdIso_inv_app (K : DerivedCategory X.Modules) :
-    (derivedPullbackIdIso X).inv.app K =
-      (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).unit.app K ≫
-        (totalDirectImageIdIso X).hom.app ((derivedPullback (𝟙 X)).obj K) := by
-  have h := (totalDirectImageIdIso X).hom.naturality ((derivedPullbackIdIso X).hom.app K)
+  have h := (derivedPullbackIdIso X).hom.naturality ((totalDirectImageIdIso X).hom.app K)
   dsimp at h
-  rw [← cancel_mono ((derivedPullbackIdIso X).hom.app K), Iso.inv_hom_id_app, Category.assoc,
-    ← h]
-  exact ((unit_derivedPullbackIdIso_hom_app_assoc K _).trans
-    ((totalDirectImageIdIso X).inv_hom_id_app K)).symm
+  rw [← h, derivedPullbackIdIso_hom_app, ← Functor.map_comp_assoc, Iso.hom_inv_id_app,
+    CategoryTheory.Functor.map_id, Category.id_comp]
 
 variable (X) in
 /-- The identification of the derived pullback along `𝟙 X` with the identity functor commutes with
 shifts. -/
 instance derivedPullbackIdIso_hom_commShift :
-    NatTrans.CommShift (derivedPullbackIdIso X).hom ℤ := by
-  -- Compare with Mathlib's identity comparison of a left adjoint, whose shift compatibility is
-  -- known.
-  have e : (derivedPullbackIdIso X).hom =
-      ((derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointIdIso
-        (totalDirectImageIdIso X)).hom := by
-    ext K
-    rw [derivedPullbackIdIso_hom_app, Adjunction.leftAdjointIdIso_hom_app]
-  rw [e]
-  infer_instance
+    NatTrans.CommShift (derivedPullbackIdIso X).hom ℤ :=
+  (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointIdIso_hom_commShift
+    (totalDirectImageIdIso X) ℤ
 
 end AlgebraicGeometry.Scheme.Hom

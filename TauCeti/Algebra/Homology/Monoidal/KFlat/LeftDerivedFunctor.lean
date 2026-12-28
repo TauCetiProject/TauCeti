@@ -84,8 +84,11 @@ by `F` on homotopy categories and `DerivedCategory.Qh`. -/
 private lemma derives_quotient_comp_mapHomotopyCategory_comp_Qh :
     (CochainComplex.KFlat.localizerMorphism C).Derives
       (HomotopyCategory.quotient C (.up ℤ) ⋙ F.mapHomotopyCategory (.up ℤ) ⋙ Qh) :=
-  F.derives_mapHomologicalComplex_comp_of_isKFlat hF (HomotopyCategory.quotient _ _ ⋙ Qh)
-    (Localization.inverts _ _)
+  (MorphismProperty.IsInvertedBy.iff_of_iso _ (isoWhiskerLeft _
+    ((associator _ _ _).symm ≪≫ isoWhiskerRight (F.mapHomotopyCategoryFactors _).symm Qh ≪≫
+      associator _ _ _))).1
+    (F.derives_mapHomologicalComplex_comp_of_isKFlat hF (HomotopyCategory.quotient _ _ ⋙ Qh)
+      (Localization.inverts _ _))
 
 variable [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
 
@@ -123,7 +126,8 @@ theorem isLeftDerivedFunctor_comp_of_isKFlat {E : Type*} [Category* E]
   have h := (derives_quotient_comp_mapHomotopyCategory_comp_Qh F hF).isLeftDerivedFunctor_comp
     ((associator _ _ _).hom ≫ whiskerLeft (HomotopyCategory.quotient _ _) α) G
   convert h using 1
-  · rfl
+  · -- The two functors differ only by associativity.
+    exact (Functor.assoc _ _ _).symm
   · ext K
     simp
 
