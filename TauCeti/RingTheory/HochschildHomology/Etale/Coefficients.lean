@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Etale.Weakly
 public import TauCeti.RingTheory.HochschildHomology.Functoriality
 import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.RingTheory.RingHom.Flat
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Commutative
 import TauCeti.RingTheory.Etale.Weakly.Basic
 import TauCeti.RingTheory.HochschildHomology.Bar.Tensor
 import TauCeti.RingTheory.HochschildHomology.LongExactSequence
@@ -47,7 +46,8 @@ If `N` is symmetric, every `s` with `μ s = 1` acts as the identity on `N`, so t
 cokernel vanish.
 
 If `B ⊗[k] B → B` is flat, the same exact sequences in `HH(B, -)` reduce the vanishing of
-`HHₙ₊₁(B, N)` to the case `n = 0`, where purity shows that `HH₀(B, K) → HH₀(B, E ⊗[k] N)` is injective.
+`HHₙ₊₁(B, N)` to the case `n = 0`, where purity shows that `HH₀(B, K) → HH₀(B, E ⊗[k] N)` is
+injective.
 
 ## Main results
 
@@ -133,12 +133,21 @@ variable (N) in
 /-- The identity of `N`, from the bimodule over `A` to the bimodule over `B`. -/
 private def twistId : Twist φ N →ₗ[k] Twist (AlgHom.id k B) N := (LinearMap.id : N →ₗ[k] N)
 
+-- `Twist φ N` is `N` by definition. On both sides of the next two equations `a` acts by definition
+-- as `φ a ⊗ 1`, respectively `1 ⊗ φ a` (`twist_smul`, `twist_op_smul`).
+omit [IsScalarTower k (B ⊗[k] B) N] in
+private theorem twistId_smul (a : A) (n : Twist φ N) :
+    twistId φ N (a • n) = φ a • twistId φ N n := rfl
+omit [IsScalarTower k (B ⊗[k] B) N] in
+private theorem twistId_op_smul (a : A) (n : Twist φ N) :
+    twistId φ N (op a • n) = op (φ a) • twistId φ N n := rfl
+
 variable (N) in
 /-- The comparison `HHₙ(A, N) → HHₙ(B, N)`. -/
 private noncomputable def algMap (n : ℕ) :
     hochschildHomology k A (Twist φ N) n →ₗ[k]
       hochschildHomology k B (Twist (AlgHom.id k B) N) n :=
-  hochschildHomologyMap φ (twistId φ N) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) n
+  hochschildHomologyMap φ (twistId φ N) (twistId_smul φ) (twistId_op_smul φ) n
 
 private theorem coeffMap_comp (g : N' →ₗ[B ⊗[k] B] N'') (f : N →ₗ[B ⊗[k] B] N') (n : ℕ)
     (x : hochschildHomology k A (Twist φ N) n) :
@@ -147,15 +156,19 @@ private theorem coeffMap_comp (g : N' →ₗ[B ⊗[k] B] N'') (f : N →ₗ[B �
     (twistMap φ f) (twistMap_smul φ g) (twistMap_op_smul φ g) (twistMap_smul φ f)
     (twistMap_op_smul φ f) (twistMap_smul φ (g ∘ₗ f)) (twistMap_op_smul φ (g ∘ₗ f)) n) x).symm
 
+/-- Both composites are `f`, as `Twist φ N` is `N` by definition. -/
+private theorem twistId_comp_twistMap (f : N →ₗ[B ⊗[k] B] N') :
+    twistId φ N' ∘ₗ twistMap φ f = twistMap (AlgHom.id k B) f ∘ₗ twistId φ N := rfl
+
 private theorem algMap_coeffMap (f : N →ₗ[B ⊗[k] B] N') (n : ℕ)
     (x : hochschildHomology k A (Twist φ N) n) :
     algMap φ N' n (coeffMap φ f n x) = coeffMap (AlgHom.id k B) f n (algMap φ N n x) := by
   refine (LinearMap.congr_fun (hochschildHomologyMap_comp φ (AlgHom.id k A) (twistId φ N')
-    (twistMap φ f) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (twistMap_smul φ f) (twistMap_op_smul φ f)
+    (twistMap φ f) (twistId_smul φ) (twistId_op_smul φ) (twistMap_smul φ f) (twistMap_op_smul φ f)
     (twistMap_smul φ f) (twistMap_op_smul φ f) n) x).symm.trans ?_
   exact LinearMap.congr_fun (hochschildHomologyMap_comp (AlgHom.id k B) φ
     (twistMap (AlgHom.id k B) f) (twistId φ N) (twistMap_smul _ f) (twistMap_op_smul _ f)
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (twistMap_smul φ f) (twistMap_op_smul φ f) n) x
+    (twistId_smul φ) (twistId_op_smul φ) (twistMap_smul φ f) (twistMap_op_smul φ f) n) x
 
 variable (N) in
 /-- The action of `s : B ⊗[k] B` on Hochschild homology through the coefficients. -/
@@ -189,86 +202,16 @@ private theorem coeffMap_act (f : N →ₗ[B ⊗[k] B] N') (s : B ⊗[k] B) (n :
 
 For a flat homomorphism `A → B` and a `k`-module `V`, the homology `HHₙ₊₁(A, E ⊗[k] V)` with
 `E = B ⊗[k] B` vanishes: over the enveloping algebra `Aᵉ` the Hochschild complex is the tensor
-product of `E ⊗[k] V` with the bar complex `B•(A)`, that is, of the flat module `E` with the complex
-`B•(A) ⊗[k] V`, and the bar complex is contractible over `k`. -/
+product of `E ⊗[k] V` with the bar complex `B•(A)`, and `E` is flat over `Aᵉ`
+(`TauCeti.isZero_hochschildHomology_succ_of_flat_tensor`). -/
 
 section Extended
-
-private theorem isZero_hochschildHomology_of_exact {M : Type u} [AddCommGroup M] [Module k M]
-    [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
-    [SMulCommClass A Aᵐᵒᵖ M] {n : ℕ}
-    (h : Function.Exact (hochschildBoundary k A M (n + 1)) (hochschildBoundary k A M n)) :
-    Limits.IsZero (hochschildHomology k A M (n + 1)) := by
-  refine (((hochschildChainComplex k A M).exactAt_iff_range_eq_ker (i := n + 2) (j := n + 1)
-    (k := n) (by simp) (by simp)).2 ?_).isZero_homology
-  rw [hochschildChainComplex_d, hochschildChainComplex_d]
-  exact (LinearMap.exact_iff.1 h).symm
 
 -- The right action `m (a ⊗ op b) = b m a` of the enveloping algebra on a bimodule.
 attribute [local instance 10] envelopingRightModule
 attribute [local instance] isScalarTower_envelopingRightModule
 
-variable {P V M X X' X'' : Type u} [AddCommGroup P] [Module (A ⊗[k] Aᵐᵒᵖ) P] [Module k P]
-  [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) P] [AddCommGroup V] [Module k V]
-  [AddCommGroup M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
-  [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] [Module (A ⊗[k] Aᵐᵒᵖ) M]
-  [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) M]
-  [AddCommGroup X] [Module (A ⊗[k] Aᵐᵒᵖ) X] [Module k X] [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) X]
-  [AddCommGroup X'] [Module (A ⊗[k] Aᵐᵒᵖ) X'] [Module k X'] [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) X']
-  [AddCommGroup X''] [Module (A ⊗[k] Aᵐᵒᵖ) X''] [Module k X''] [IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) X'']
-
-variable (X) in
-/-- The equivalence `P ⊗ (X ⊗[k] V) ≃ M ⊗ X` over the enveloping algebra, if `M` is `P ⊗[k] V`. -/
-private noncomputable def extendEquiv [IsCentralScalar (A ⊗[k] Aᵐᵒᵖ) M]
-    (e : P ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] M) :
-    P ⊗[A ⊗[k] Aᵐᵒᵖ] (X ⊗[k] V) ≃ₗ[k] BalancedTensorProduct k (A ⊗[k] Aᵐᵒᵖ) M X :=
-  (((TensorProduct.AlgebraTensorModule.assoc k _ _ P X V).symm.trans
-    (TensorProduct.AlgebraTensorModule.rightComm k _ _ P X V)).trans
-      (TensorProduct.congr e (.refl _ X))).restrictScalars k |>.trans
-    (BalancedTensorProduct.tensorProductEquiv k _ M X).symm
-
-private theorem extendEquiv_lTensor [IsCentralScalar (A ⊗[k] Aᵐᵒᵖ) M]
-    (e : P ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] M) (f : X →ₗ[A ⊗[k] Aᵐᵒᵖ] X')
-    (x : P ⊗[A ⊗[k] Aᵐᵒᵖ] (X ⊗[k] V)) :
-    BalancedTensorProduct.lTensor k M f (extendEquiv X e x) =
-      extendEquiv X' e ((TensorProduct.AlgebraTensorModule.rTensor k V f).lTensor P x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul p x =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul x v => simp [extendEquiv]
-
-/-- If `M` is `P ⊗[k] V` with `P` flat over the enveloping algebra, then `M ⊗ -` preserves every
-exact sequence that stays exact after applying `- ⊗[k] V`. -/
-private theorem exact_lTensor [IsCentralScalar (A ⊗[k] Aᵐᵒᵖ) M] [Module.Flat (A ⊗[k] Aᵐᵒᵖ) P]
-    (e : P ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] M) {f : X →ₗ[A ⊗[k] Aᵐᵒᵖ] X'} {g : X' →ₗ[A ⊗[k] Aᵐᵒᵖ] X''}
-    (h : Function.Exact ((f.restrictScalars k).rTensor V) ((g.restrictScalars k).rTensor V)) :
-    Function.Exact (BalancedTensorProduct.lTensor k M f) (BalancedTensorProduct.lTensor k M g) := by
-  -- The two forms of `f ⊗ V` are the same function (`TensorProduct.AlgebraTensorModule.coe_rTensor`).
-  have h' : Function.Exact (TensorProduct.AlgebraTensorModule.rTensor k V f)
-    (TensorProduct.AlgebraTensorModule.rTensor k V g) := h
-  exact (Function.Exact.iff_of_ladder_linearEquiv (e₁ := extendEquiv X e)
-    (e₂ := extendEquiv X' e) (e₃ := extendEquiv X'' e)
-    (f₁₂ := ((TensorProduct.AlgebraTensorModule.rTensor k V f).lTensor P).restrictScalars k)
-    (f₂₃ := ((TensorProduct.AlgebraTensorModule.rTensor k V g).lTensor P).restrictScalars k)
-    (LinearMap.ext (extendEquiv_lTensor e f)) (LinearMap.ext (extendEquiv_lTensor e g))).2
-      (Module.Flat.lTensor_exact P h')
-
-private theorem isZero_hochschildHomology_of_flat_tensor [IsCentralScalar (A ⊗[k] Aᵐᵒᵖ) M]
-    [Module.Flat (A ⊗[k] Aᵐᵒᵖ) P] (e : P ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] M) (n : ℕ) :
-    Limits.IsZero (hochschildHomology k A M (n + 1)) := by
-  have h := exact_lTensor (X := hochschildBarChains k A (n + 2))
-    (X' := hochschildBarChains k A (n + 1)) (X'' := hochschildBarChains k A n) e
-    (f := hochschildBarBoundary k A (n + 1)) (g := hochschildBarBoundary k A n)
-    (exact_rTensor_hochschildBarBoundary V n)
-  exact isZero_hochschildHomology_of_exact <| (Function.Exact.iff_of_ladder_linearEquiv
-    (e₁ := hochschildBarChainsTensorEquiv k A M (n + 2))
-    (e₂ := hochschildBarChainsTensorEquiv k A M (n + 1))
-    (e₃ := hochschildBarChainsTensorEquiv k A M n)
-    (LinearMap.ext fun x ↦ (hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary x).symm)
-    (LinearMap.ext fun x ↦
-      (hochschildBarChainsTensorEquiv_lTensor_hochschildBarBoundary x).symm)).2 h
+variable (V : Type u) [AddCommGroup V] [Module k V]
 
 /-- The homomorphism `a ⊗ op b ↦ φ b ⊗ φ a`, through which the enveloping algebra of `A` acts on
 `Twist φ N` from the right. -/
@@ -289,7 +232,6 @@ private theorem flat_envelopingHom (hφ : φ.toRingHom.Flat) : (envelopingHom φ
     (.of_bijective (AlgEquiv.toOpposite k A).symm.bijective) hφ)).comp
       (.of_bijective (Algebra.TensorProduct.comm k B B).bijective)
 
-variable (V) in
 /-- If `A → B` is flat, then `HHₙ₊₁(A, (B ⊗ B) ⊗ V)` vanishes, because `B ⊗ B` is flat over the
 enveloping algebra of `A`. -/
 private theorem isZero_hochschildHomology_twist_tensor (hφ : φ.toRingHom.Flat) (n : ℕ) :
@@ -308,7 +250,7 @@ private theorem isZero_hochschildHomology_twist_tensor (hφ : φ.toRingHom.Flat)
       (algebraMap_smul (B ⊗[k] B) s (show (B ⊗[k] B) ⊗[k] V from x))⟩
   -- `Twist φ N` is `N` by definition.
   let e : (B ⊗[k] B) ⊗[k] V ≃ₗ[A ⊗[k] Aᵐᵒᵖ] Twist φ ((B ⊗[k] B) ⊗[k] V) := .refl _ _
-  exact isZero_hochschildHomology_of_flat_tensor e n
+  exact isZero_hochschildHomology_succ_of_flat_tensor e n
 
 end Extended
 
@@ -363,8 +305,8 @@ private theorem conn_algMap (n : ℕ)
       algMap φ N n (conn φ hs hip hp n x) :=
   (LinearMap.congr_fun (hochschildHomologyδ_naturality (shortExact φ hs hip hp)
     (shortExact (AlgHom.id k B) hs hip hp) φ (twistId φ N) (twistId φ N') (twistId φ N'')
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun _ _ ↦ rfl) rfl rfl n) x).symm
+    (twistId_smul φ) (twistId_op_smul φ) (twistId_smul φ) (twistId_op_smul φ) (twistId_smul φ)
+    (twistId_op_smul φ) (twistId_comp_twistMap φ i) (twistId_comp_twistMap φ p) n) x).symm
 
 end LongExactSequence
 
@@ -380,18 +322,19 @@ private theorem actionMap_surjective : Function.Surjective (actionMap k B N) :=
   fun x ↦ ⟨_, actionMap_one_tmul x⟩
 
 variable (N) in
-/-- The kernel of the action map is a direct summand over `k`, as `x ↦ x - 1 ⊗ p x` is a retraction
-onto the kernel of `p`. -/
+/-- The kernel of the action map is a direct summand over `k`, as the action map has the `k`-linear
+section `x ↦ 1 ⊗ x`. -/
 private theorem exists_retraction_ker_actionMap :
     ∃ r : (B ⊗[k] B) ⊗[k] N →ₗ[k] LinearMap.ker (actionMap k B N),
       r ∘ₗ (LinearMap.ker (actionMap k B N)).subtype.restrictScalars k = .id := by
-  let p := actionMap k B N
-  let q : (B ⊗[k] B) ⊗[k] N →ₗ[k] (B ⊗[k] B) ⊗[k] N :=
-    LinearMap.id - TensorProduct.mk k (B ⊗[k] B) N 1 ∘ₗ p.restrictScalars k
-  have hq (x) : q x ∈ (LinearMap.ker p).restrictScalars k := by simp [q, p, actionMap_one_tmul]
-  refine ⟨q.codRestrict _ hq, LinearMap.ext fun x ↦ Subtype.ext ?_⟩
-  have hx : p x = 0 := LinearMap.mem_ker.1 x.property
-  exact (LinearMap.codRestrict_apply _ q _ (h := hq)).trans (by simp [q, hx])
+  let p := (actionMap k B N).restrictScalars k
+  let i := (LinearMap.ker (actionMap k B N)).subtype.restrictScalars k
+  have h : Function.Exact i p := LinearMap.exact_subtype_ker_map (actionMap k B N)
+  have hsplit : (Function.Injective i ∧ ∃ l, p ∘ₗ l = .id) ↔
+      (Function.Surjective p ∧ ∃ l, l ∘ₗ i = .id) :=
+    (Function.Exact.split_tfae' (M := LinearMap.ker (actionMap k B N)) (f := i) (g := p) h).out 1 2
+  exact (hsplit.1
+    ⟨Subtype.val_injective, TensorProduct.mk k _ N 1, LinearMap.ext actionMap_one_tmul⟩).2
 
 /-! ### The comparison up to elements of `B ⊗[k] B` with product one -/
 
@@ -454,7 +397,9 @@ private theorem smul_mem_bimoduleCommutator_of_mem_span {j : B ⊗[k] B}
   | add x y _ _ hx hy => rw [add_smul]; exact add_mem hx hy
   | smul r x _ hx => rw [smul_assoc]; exact smul_mem_bimoduleCommutator φ r hx
 
-/-- The kernel of `N / [A, N] → N / [B, N]` is killed elementwise by elements with product one. -/
+/-- The kernel of `N / [A, N] → N / [B, N]` is killed elementwise by elements with product one.
+Here `Twist (AlgHom.id k B) N` and `Twist φ N` are both `N` by definition, so that `s • n` can be
+regarded as an element of the second. -/
 private theorem exists_smul_mem_bimoduleCommutator
     (hφ : IsPureDiagonal φ)
     {n : Twist (AlgHom.id k B) N} (hn : n ∈ bimoduleCommutator k B (Twist (AlgHom.id k B) N)) :
@@ -484,23 +429,10 @@ private theorem exists_smul_mem_bimoduleCommutator
 private theorem isEquivUpTo_zero (hφ : IsPureDiagonal φ) : IsEquivUpTo φ 0 N := by
   constructor
   · intro y
-    obtain ⟨z, rfl⟩ :=
-      (hochschildChainComplex k B (Twist (AlgHom.id k B) N)).moduleCat_homologyπ_surjective 0 y
-    let m : Twist φ N := hochschildChainsZeroEquiv k B (Twist (AlgHom.id k B) N)
-      ((hochschildChainComplex k B (Twist (AlgHom.id k B) N)).iCycles 0 z)
-    let w := (hochschildChainComplex k A (Twist φ N)).moduleCatCyclesMk
-      ((hochschildChainsZeroEquiv k A (Twist φ N)).symm m) 0 ChainComplex.next_nat_zero
-      (by rw [HomologicalComplex.shape _ _ _ (by simp)]; exact LinearMap.zero_apply _)
-    refine ⟨1, map_one _, (hochschildChainComplex k A (Twist φ N)).homologyπ 0 w, ?_⟩
+    refine ⟨1, map_one _, ?_⟩
     rw [act_one]
-    refine (hochschildHomologyMap_homologyπ _ _ _ _ _ _).trans
-      (congrArg _ (HomologicalComplex.moduleCat_iCycles_injective _ _
-        ((hochschildChainsZeroEquiv k B (Twist (AlgHom.id k B) N)).injective ?_)))
-    refine (hochschildChainsZeroEquiv_iCycles_cyclesMap φ (twistId φ N) _ _ w).trans
-      (congrArg (twistId φ N) ?_)
-    exact (congrArg (hochschildChainsZeroEquiv k A (Twist φ N))
-      (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _)).trans
-        (LinearEquiv.apply_symm_apply _ m)
+    exact hochschildHomologyMap_zero_surjective φ Function.surjective_id (twistId_smul φ)
+      (twistId_op_smul φ) y
   · intro x hx
     obtain ⟨z, rfl⟩ := (hochschildChainComplex k A (Twist φ N)).moduleCat_homologyπ_surjective 0 x
     obtain ⟨s, hs, hsz⟩ := exists_smul_mem_bimoduleCommutator φ hφ
@@ -522,9 +454,9 @@ private theorem isEquivUpTo (hflat : φ.toRingHom.Flat) (hφ : IsPureDiagonal φ
 
 omit [IsScalarTower k (B ⊗[k] B) N] in
 private theorem eq_zero_of_mem_bimoduleCommutator (h : ∀ a, φ a ⊗ₜ[k] (1 : B) = 1 ⊗ₜ φ a)
-    {n : Twist φ N} (hn : n ∈ bimoduleCommutator k A (Twist φ N)) : n = 0 :=
-  (Submodule.mem_bot k).1 <| bimoduleCommutator_le_iff.2 (fun a n ↦ (Submodule.mem_bot k).2 <| by
-    rw [twist_smul, twist_op_smul, h, sub_self]) hn
+    {n : Twist φ N} (hn : n ∈ bimoduleCommutator k A (Twist φ N)) : n = 0 := by
+  have : IsCentralScalar A (Twist φ N) := ⟨fun a n ↦ by rw [twist_op_smul, twist_smul, h]⟩
+  rwa [bimoduleCommutator_eq_bot, Submodule.mem_bot] at hn
 
 /-- For an injective map `i : N → N'` of `B ⊗[k] B`-modules, the map `N / [B, N] → N' / [B, N']` is
 injective if the kernel of `B ⊗[k] B → B` is pure: if `i x` lies in `[B, N']`, then `s x = 0` for
@@ -633,6 +565,8 @@ variable (k B N) in
 `B ⊗[k] B`. -/
 private def toTwist : N →ₗ[k] Twist (AlgHom.id k B) N := LinearMap.id
 
+-- `toTwist` is the identity by definition, and `b` acts on the twist by definition as `b ⊗ 1` or
+-- `1 ⊗ b` (`twist_smul`, `twist_op_smul`). The final `rfl` of the next two proofs uses only this.
 private theorem toTwist_smul (b : B) (x : N) : toTwist k B N (b • x) = b • toTwist k B N x := by
   refine Eq.trans ?_ (bimoduleModule_tmul_smul (k := k) b 1 x).symm
   rw [op_one, one_smul]
@@ -673,11 +607,13 @@ private theorem bimoduleModule_smul_eq (s : B ⊗[k] B) (x : N) :
   induction s using TensorProduct.inductionOn with
   | add s t hs ht => rw [add_smul, map_add, add_smul, hs, ht]
   | tmul b c =>
-    rw [bimoduleModule_tmul_smul, op_smul_eq_smul, ← mul_smul, Algebra.TensorProduct.lmul'_apply_tmul]
+    rw [bimoduleModule_tmul_smul, op_smul_eq_smul, ← mul_smul,
+      Algebra.TensorProduct.lmul'_apply_tmul]
 
-/-- Let `A → B` be weakly étale, for instance étale. For a symmetric `B`-bimodule `N`, and an `A`-bimodule `M` identified with `N` by a bijective map `f` that
-intertwines the actions through `A → B`, the map `HHₙ(A, M) → HHₙ(B, N)` induced by `A → B` and `f`
-is bijective. In particular `HHₙ(A, N) → HHₙ(B, N)` is bijective. -/
+/-- Let `A → B` be weakly étale, for instance étale. For a symmetric `B`-bimodule `N`, and an
+`A`-bimodule `M` identified with `N` by a bijective map `f` that intertwines the actions through
+`A → B`, the map `HHₙ(A, M) → HHₙ(B, N)` induced by `A → B` and `f` is bijective. In particular
+`HHₙ(A, N) → HHₙ(B, N)` is bijective. -/
 theorem hochschildHomologyMap_bijective_of_weaklyEtale [Algebra A B] [IsScalarTower k A B]
     [Algebra.WeaklyEtale A B] {M : Type u} [AddCommGroup M] [Module k M]
     [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
@@ -693,12 +629,14 @@ theorem hochschildHomologyMap_bijective_of_weaklyEtale [Algebra A B] [IsScalarTo
       Algebra.TensorProduct.exists_lmul'_eq_one_and_mul_mem_span k
         (Algebra.WeaklyEtale.flat_lmul' A B) hx) n N)
       fun s hs x ↦ by rw [bimoduleModule_smul_eq, hs, one_smul]
+  -- `f`, as a map to `Twist φ N`, which is `N` by definition.
   let fA : M →ₗ[k] Twist φ N := f
   have hlφ (a : A) (m : M) : toTwist k B N (f (a • m)) = φ a • toTwist k B N (f m) :=
     (congrArg _ (hl a m)).trans (toTwist_smul _ _)
   have hrφ (a : A) (m : M) : toTwist k B N (f (op a • m)) = op (φ a) • toTwist k B N (f m) :=
     (congrArg _ (hr a m)).trans (toTwist_op_smul _ _)
-  -- The action of `a` on `Twist φ N` is that of `φ a` on `Twist (AlgHom.id k B) N`.
+  -- The action of `a` on `Twist φ N` is that of `φ a` on `Twist (AlgHom.id k B) N`, by
+  -- `twistId_smul` and `twistId_op_smul`.
   have hlA (a : A) (m : M) : fA (a • m) = a • fA m := hlφ a m
   have hrA (a : A) (m : M) : fA (op a • m) = op a • fA m := hrφ a m
   have hM := hochschildHomologyMap_bijective (AlgHom.id k A) fA hlA hrA Function.bijective_id hf n
@@ -708,7 +646,7 @@ theorem hochschildHomologyMap_bijective_of_weaklyEtale [Algebra A B] [IsScalarTo
   exact funext fun x ↦ (LinearMap.congr_fun (hochschildHomologyMap_comp (AlgHom.id k B) φ
     (toTwist k B N) f toTwist_smul toTwist_op_smul hl hr hlφ hrφ n) x).symm.trans
       (LinearMap.congr_fun (hochschildHomologyMap_comp φ (AlgHom.id k A) (twistId φ N) fA
-        (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) hlA hrA hlφ hrφ n) x)
+        (twistId_smul φ) (twistId_op_smul φ) hlA hrA hlφ hrφ n) x)
 
 end Bimodule
 

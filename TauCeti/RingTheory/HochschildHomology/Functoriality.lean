@@ -65,6 +65,8 @@ degeneracies only through `φ 1 = 1`.
   map of coefficients.
 * `TauCeti.hochschildHomologyMap_homologyπ_zero_eq_zero_iff`: when the image of a class of degree
   zero vanishes, in terms of commutators.
+* `TauCeti.hochschildHomologyMap_zero_surjective`: surjective maps of coefficients induce surjective
+  maps in degree zero.
 * `TauCeti.quasiIso_hochschildChainComplexMap_iff`: the chain map is a quasi-isomorphism exactly
   when the maps on Hochschild homology are bijective.
 * `TauCeti.hochschildHomologyMap_bijective`: isomorphisms of algebras and of coefficients induce
@@ -528,6 +530,7 @@ theorem hochschildHomologyMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k]
     HomologicalComplex.homologyMap_smul, ModuleCat.hom_smul]
 
 /-- Under `C₀(A, M) ≃ M`, the map induced on cycles of degree zero is `f`. -/
+@[simp]
 theorem hochschildChainsZeroEquiv_iCycles_cyclesMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
     (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
@@ -536,6 +539,8 @@ theorem hochschildChainsZeroEquiv_iCycles_cyclesMap (φ : A →ₐ[k] B) (f : M 
         (HomologicalComplex.cyclesMap (hochschildChainComplexMap φ f hl hr) 0 z)) =
       f (hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 z)) := by
   rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
+  -- The terms of the complexes are the modules of chains by definition
+  -- (`hochschildChainComplex_X`), so the steps are composed as terms.
   exact (congrArg (hochschildChainsZeroEquiv k B N)
     (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr 0) _)).trans
       (hochschildChainsZeroEquiv_hochschildChainsMap φ f _)
@@ -552,6 +557,30 @@ theorem hochschildHomologyMap_homologyπ_zero_eq_zero_iff (φ : A →ₐ[k] B) (
         bimoduleCommutator k B N := by
   rw [hochschildHomologyMap_homologyπ, hochschildChainComplex_homologyπ_zero_eq_zero_iff,
     hochschildChainsZeroEquiv_iCycles_cyclesMap]
+
+/-- Every element of `M` is a cycle of degree zero, so `HH₀(A, M) → HH₀(B, N)` is surjective if
+`M → N` is. -/
+theorem hochschildHomologyMap_zero_surjective (φ : A →ₐ[k] B) {f : M →ₗ[k] N}
+    (hf : Function.Surjective f) (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
+    Function.Surjective (hochschildHomologyMap φ f hl hr 0) := by
+  intro y
+  obtain ⟨z, rfl⟩ := (hochschildChainComplex k B N).moduleCat_homologyπ_surjective 0 y
+  obtain ⟨m, hm⟩ := hf
+    (hochschildChainsZeroEquiv k B N ((hochschildChainComplex k B N).iCycles 0 z))
+  let w := (hochschildChainComplex k A M).moduleCatCyclesMk
+    ((hochschildChainsZeroEquiv k A M).symm m) 0 ChainComplex.next_nat_zero
+    (by rw [HomologicalComplex.shape _ _ _ (by simp)]; exact LinearMap.zero_apply _)
+  -- The chain underlying `w`, an element of `C₀(A, M)` by `hochschildChainComplex_X`, is `m`.
+  have hw : hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 w) = m :=
+    (congrArg (hochschildChainsZeroEquiv k A M)
+      (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _)).trans
+        (LinearEquiv.apply_symm_apply _ m)
+  refine ⟨(hochschildChainComplex k A M).homologyπ 0 w, ?_⟩
+  rw [hochschildHomologyMap_homologyπ]
+  refine congrArg _ (HomologicalComplex.moduleCat_iCycles_injective _ _
+    ((hochschildChainsZeroEquiv k B N).injective ?_))
+  rw [hochschildChainsZeroEquiv_iCycles_cyclesMap, hw, hm]
 
 /-- The chain map induced by `φ` and `f` is a quasi-isomorphism exactly when the maps it induces on
 Hochschild homology are bijective. -/

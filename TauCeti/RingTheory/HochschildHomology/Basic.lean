@@ -75,6 +75,8 @@ when their difference is the Hochschild boundary of a chain
   commutators `[A, M]`, so a class in `HH₀(A, M)` vanishes exactly when it is represented by one.
 * `TauCeti.hochschildBoundary_hochschildBoundary`,
   `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
+* `TauCeti.isZero_hochschildHomology_succ_of_exact`: `HHₙ₊₁(A, M) = 0` if the cycles of degree
+  `n + 1` are boundaries.
 * `TauCeti.hochschildBoundary_zero_eq_zero`: for a symmetric bimodule, such as a commutative
   algebra with coefficients in itself, the boundary out of degree one vanishes.
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_matrix`: for `A = M = Mat₂(k)`,
@@ -564,6 +566,16 @@ theorem hochschildChainComplex_homologyπ_eq_iff {n : ℕ}
     hochschildChainComplex_d]
   exact Iff.rfl
 
+/-- The Hochschild homology `HHₙ₊₁(A, M)` vanishes if every cycle of degree `n + 1` is a boundary:
+`Cₙ₊₂(A, M) → Cₙ₊₁(A, M) → Cₙ(A, M)` is exact. -/
+theorem isZero_hochschildHomology_succ_of_exact {n : ℕ}
+    (h : Function.Exact (hochschildBoundary k A M (n + 1)) (hochschildBoundary k A M n)) :
+    Limits.IsZero (hochschildHomology k A M (n + 1)) := by
+  refine (((hochschildChainComplex k A M).exactAt_iff_range_eq_ker (ChainComplex.prev ℕ (n + 1))
+    (ChainComplex.next_nat_succ n)).2 ?_).isZero_homology
+  rw [hochschildChainComplex_d, hochschildChainComplex_d]
+  exact (LinearMap.exact_iff.1 h).symm
+
 end Boundary
 
 /-! ### Low degrees -/
@@ -605,6 +617,8 @@ theorem hochschildChainComplex_homologyπ_zero_eq_zero_iff [SMulCommClass A Aᵐ
   rw [← map_zero ((hochschildChainComplex k A M).homologyπ 0).hom]
   refine (hochschildChainComplex_homologyπ_eq_iff z 0).trans ?_
   rw [map_zero, sub_zero]
+  -- The term of degree zero of the complex is `C₀(A, M)` by definition
+  -- (`hochschildChainComplex_X`).
   exact h _
 
 /-- For a symmetric bimodule, one whose right action agrees with its left action, the Hochschild
