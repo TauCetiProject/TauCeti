@@ -10,12 +10,15 @@ public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.RingTheory.MennickeSymbol.RelativeK1.Equiv
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.Data.Nat.Factorization.PowDvd
 import TauCeti.NumberTheory.Chebotarev.Density.NormCongruence
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PrimesInProgressions
 import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+import TauCeti.RingTheory.DedekindDomain.Localization.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
@@ -37,7 +40,7 @@ divides the exponent `lcm (N 𝔭₁ - 1, N 𝔭₂ - 1)` of `(𝓞 K ⧸ 𝔭�
 ## Main results
 
 * `NumberField.exists_mennickePair_fst_span_eq_mul`: the two-prime denominator theorem.
-* `NumberField.orderOf_mennickeGroup_of_dvd_exponent`: the order of `[b/c]`, for `c ∈ 𝓞 K`,
+* `NumberField.orderOf_dvd_exponent_of_isMennickeSymbol`: the order of `[b/c]`, for `c ∈ 𝓞 K`,
   divides the exponent of `(𝓞 K ⧸ c)ˣ`.
 * `NumberField.orderOf_mennickeGroup_dvd_torsionOrder`: every element of `C_I` has order dividing
   the number of roots of unity in `K`.
@@ -62,16 +65,6 @@ namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {A : Type*} [CommRing A] [Algebra (𝓞 K) A]
   (M : Submonoid (𝓞 K)) [IsLocalization M A] {I : Ideal A}
-
-include M in
-/-- A nontrivial localization of `𝓞 K` is a Dedekind domain containing `𝓞 K`: it inverts only
-nonzero elements. -/
-private theorem isDedekindDomain_of_isLocalization [Nontrivial A] :
-    IsDedekindDomain A ∧ Function.Injective (algebraMap (𝓞 K) A) :=
-  have hM : M ≤ nonZeroDivisors (𝓞 K) := le_nonZeroDivisors_of_noZeroDivisors fun h ↦
-    not_isUnit_zero (M₀ := A) (map_zero (algebraMap (𝓞 K) A) ▸ IsLocalization.map_units A ⟨0, h⟩)
-  have := IsLocalization.isDomain_of_le_nonZeroDivisors A hM
-  ⟨IsLocalization.isDedekindDomain (𝓞 K) hM A, IsLocalization.injective A hM⟩
 
 include M in
 /-- **Lifting a denominator to `𝓞 K`.** Let `a ≡ 1` and `b ≡ 0` modulo `q ≠ 0` be coprime in `A`,
@@ -136,7 +129,8 @@ theorem exists_mennickePair_fst_span_eq_mul (hI : I ≠ ⊥) {q : ℕ}
       span {c} = v.asIdeal * w.asIdeal ∧ v ≠ w ∧ v ∉ T ∧ w ∉ T ∧
       (absNorm v.asIdeal : ZMod q) ≠ 1 ∧ (absNorm w.asIdeal : ZMod q) ≠ 1 := by
   have : Nontrivial A := (Submodule.nontrivial_iff A).mp ⟨I, ⊥, hI⟩
-  obtain ⟨_, hinj⟩ := isDedekindDomain_of_isLocalization (A := A) M
+  have := IsLocalization.isDedekindDomain_of_nontrivial M A
+  have hinj := IsLocalization.injective A (IsLocalization.le_nonZeroDivisors_of_nontrivial M A)
   have hq0 : q ≠ 0 := by rintro rfl; exact hq ⟨0, .zero⟩
   -- Descend to the level `J = q I`, with nonzero second entry.
   let J : Ideal A := I * span {(q : A)}
@@ -182,21 +176,20 @@ theorem exists_mennickePair_fst_span_eq_mul (hI : I ≠ ⊥) {q : ℕ}
 include M in
 /-- **The order of a symbol.** The order of a Mennicke symbol `[b/c]` with `c ∈ 𝓞 K`, over a
 localization of `𝓞 K`, divides the exponent of `(𝓞 K ⧸ c)ˣ`. -/
-theorem orderOf_mennickeGroup_of_dvd_exponent {p : MennickePair I} {c : 𝓞 K}
+theorem orderOf_dvd_exponent_of_isMennickeSymbol {C : Type*} [Group C] {s : MennickePair I → C}
+    (hs : IsMennickeSymbol s) {p : MennickePair I} {c : 𝓞 K}
     (hpc : p.fst = algebraMap (𝓞 K) A c) :
-    orderOf (MennickeGroup.of p) ∣ Monoid.exponent (𝓞 K ⧸ span {c})ˣ := by
-  have hs := MennickeGroup.isMennickeSymbol_of (I := I)
-  obtain ⟨s, t, hst⟩ := p.isCoprime
+    orderOf (s p) ∣ Monoid.exponent (𝓞 K ⧸ span {c})ˣ := by
   by_cases hp0 : p.fst = 0
   · -- The second entry is then a unit, and the symbol is trivial.
-    have hu : IsUnit p.snd := .of_mul_eq_one t (by linear_combination hst - s * hp0)
+    have hu : IsUnit p.snd := isCoprime_zero_left.mp (hp0 ▸ p.isCoprime)
     rw [hs.map_eq_one_of_dvd_snd_sub hu (by simp), orderOf_one]
     exact one_dvd _
   have hc0 : span {c} ≠ ⊥ := by
     rw [Ne, span_singleton_eq_bot]
     rintro rfl
     exact hp0 (hpc.trans (map_zero _))
-  -- The second entry of `p` is the image of a unit of the finite ring `𝓞 K ⧸ c`.
+  -- The units of the finite ring `𝓞 K ⧸ c` map onto those of `A ⧸ c`.
   let f := quotientMap (I := span {c}) (span {p.fst}) (algebraMap (𝓞 K) A) (by
     rw [span_singleton_le_iff_mem, mem_comap, hpc]
     exact mem_span_singleton_self _)
@@ -205,16 +198,8 @@ theorem orderOf_mennickeGroup_of_dvd_exponent {p : MennickePair I} {c : 𝓞 K}
       A M (by simpa using hp0) x
     exact ⟨Ideal.Quotient.mk _ y, quotientMap_mk⟩
   have : Finite (𝓞 K ⧸ span {c}) := Ring.HasFiniteQuotients.finiteQuotient hc0
-  have hb : Ideal.Quotient.mk (span {p.fst}) p.snd * Ideal.Quotient.mk _ t = 1 := by
-    rw [← map_mul, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq, mem_span_singleton']
-    exact ⟨-s, by linear_combination -hst⟩
-  obtain ⟨u, hu⟩ := f.surjective_units_map_of_surjective hf (Units.mkOfMulEqOne _ _ hb)
-  refine orderOf_dvd_of_pow_eq_one (hs.pow_eq_one_of_dvd_snd_pow_sub_one ?_)
-  have h := congrArg Units.val (congrArg (Units.map f.toMonoidHom)
-    (Monoid.pow_exponent_eq_one u))
-  rw [map_pow, hu, map_one, Units.val_pow_eq_pow_val, Units.val_mkOfMulEqOne, Units.val_one,
-    ← map_pow, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq] at h
-  exact mem_span_singleton.mp h
+  exact (hs.orderOf_dvd_exponent p).trans
+    (MonoidHom.exponent_dvd (f.surjective_units_map_of_surjective hf))
 
 include M in
 /-- If `K` contains no primitive `ℓ ^ k`-th root of unity, then `ℓ ^ k` divides the order of no
@@ -225,7 +210,7 @@ private theorem not_pow_dvd_orderOf_mennickeGroup {ℓ k : ℕ} (hℓ : ℓ.Prim
   · rw [Subsingleton.elim x 1, orderOf_one, Nat.dvd_one]
     exact fun h ↦ hk ⟨1, h ▸ IsPrimitiveRoot.one⟩
   have : Nontrivial A := (Submodule.nontrivial_iff A).mp ⟨I, ⊥, hI⟩
-  obtain ⟨_, -⟩ := isDedekindDomain_of_isLocalization (A := A) M
+  have := IsLocalization.isDedekindDomain_of_nontrivial M A
   obtain ⟨p, rfl⟩ := MennickeGroup.of_surjective x
   obtain ⟨p', c, v, w, hp, hpc, hc, hvw, -, -, hv, hw⟩ :=
     exists_mennickePair_fst_span_eq_mul M hI hk Set.finite_empty p
@@ -238,16 +223,11 @@ private theorem not_pow_dvd_orderOf_mennickeGroup {ℓ k : ℕ} (hℓ : ℓ.Prim
   intro hdvd
   have := v.isMaximal
   have := w.isMaximal
-  replace hdvd := (hdvd.trans (hp ▸ orderOf_mennickeGroup_of_dvd_exponent M hpc)).trans
+  replace hdvd := (hdvd.trans (hp ▸
+    orderOf_dvd_exponent_of_isMennickeSymbol M MennickeGroup.isMennickeSymbol_of hpc)).trans
     (hc ▸ Monoid.exponent_dvd_of_forall_pow_eq_one
       (pow_lcm_absNorm_sub_one_eq_one fun h ↦ hvw (HeightOneSpectrum.ext h)))
-  -- A prime power dividing the least common multiple divides one of `N 𝔭₁ - 1` and `N 𝔭₂ - 1`.
-  have hv0 := absNorm_sub_one_ne_zero v.asIdeal
-  have hw0 := absNorm_sub_one_ne_zero w.asIdeal
-  rw [hℓ.pow_dvd_iff_le_factorization (Nat.lcm_ne_zero hv0 hw0), Nat.factorization_lcm hv0 hw0,
-    Finsupp.sup_apply, le_sup_iff, ← hℓ.pow_dvd_iff_le_factorization hv0,
-    ← hℓ.pow_dvd_iff_le_factorization hw0] at hdvd
-  exact hdvd.elim (hnd hv) (hnd hw)
+  exact (hℓ.pow_dvd_lcm.mp hdvd).elim (hnd hv) (hnd hw)
 
 include M in
 /-- **The exponent of the universal Mennicke group of an arithmetic ring.** Let `A` be a
@@ -267,10 +247,7 @@ include M in
 localization `A` of `𝓞 K`. -/
 theorem specialIdealAlgebraicK1_pow_torsionOrder_eq_one (x : specialIdealAlgebraicK1 I.toTwoSided) :
     x ^ torsionOrder K = 1 := by
-  have : Ring.DimensionLEOne A := by
-    rcases subsingleton_or_nontrivial A with _ | _
-    · exact ⟨fun _ hp ↦ (hp.ne_top (Subsingleton.elim _ _)).elim⟩
-    · exact (isDedekindDomain_of_isLocalization (A := A) M).1.toDimensionLEOne
+  have := Ring.HasFiniteQuotients.of_isLocalization A M
   obtain ⟨y, rfl⟩ := specialIdealAlgebraicK1.ofMennickeGroup_surjective
     (hasStableRangeLE_two_of_dimensionLEOne A) x
   rw [← map_pow, orderOf_dvd_iff_pow_eq_one.mp (orderOf_mennickeGroup_dvd_torsionOrder M y),
@@ -289,7 +266,7 @@ theorem pow_torsionOrder_mem_commutator {n : ℕ} (hn : 3 ≤ n)
   · rw [show g ^ torsionOrder K = 1 from
       SpecialLinearGroup.ext _ _ fun _ _ ↦ Subsingleton.elim _ _]
     exact one_mem _
-  obtain ⟨_, -⟩ := isDedekindDomain_of_isLocalization (A := A) M
+  have := IsLocalization.isDedekindDomain_of_nontrivial M A
   have h := specialIdealAlgebraicK1_pow_torsionOrder_eq_one M
     (specialIdealAlgebraicK1.mkSL n I ⟨g, hg⟩)
   rw [← map_pow] at h

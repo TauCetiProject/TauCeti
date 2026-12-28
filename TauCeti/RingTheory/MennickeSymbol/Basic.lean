@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.EuclideanDomain.Basic
+public import Mathlib.GroupTheory.Exponent
 public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.RingTheory.Coprime.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -71,6 +73,8 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
 * `Ideal.IsMennickeSymbol.map_eq_pow_of_snd_eq_pow`: `[bⁿ/a] = [b/a]ⁿ`.
 * `Ideal.IsMennickeSymbol.pow_eq_one_of_dvd_snd_pow_sub_one`: `[b/a]ⁿ = 1` when `bⁿ ≡ 1`
   modulo `a`.
+* `Ideal.IsMennickeSymbol.orderOf_dvd_exponent`: the order of `[b/a]` divides the exponent of
+  `(A ⧸ a)ˣ`.
 * `Ideal.IsMennickeSymbol.map_mul_map_eq_one`: `[b/a] [c/a] = 1` whenever `a d - b c` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_one_sub`: `[b (1 - a) / a] = [b/a]`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`: `[b c / a] = [b/a]` for `c ∈ I` with
@@ -368,6 +372,14 @@ theorem pow_eq_one_of_dvd_snd_pow_sub_one (hs : IsMennickeSymbol s) {p : Mennick
   rw [← hs.map_eq_pow_of_snd_eq_pow (p := p) (q := ⟨p.fst, p.snd ^ n, p.fst_sub_one_mem,
     I.pow_mem_of_mem p.snd_mem n (Nat.pos_of_ne_zero hn), p.isCoprime.pow_right⟩) rfl rfl]
   exact hs.map_eq_one_of_dvd_snd_sub isUnit_one hdvd
+
+/-- The order of a symbol `[b/a]` divides the exponent of `(A ⧸ a)ˣ`. -/
+theorem orderOf_dvd_exponent (hs : IsMennickeSymbol s) (p : MennickePair I) :
+    orderOf (s p) ∣ Monoid.exponent (A ⧸ span {p.fst})ˣ := by
+  obtain ⟨u, hu⟩ := Quotient.isUnit_mk_span_singleton_iff.mpr p.isCoprime
+  refine orderOf_dvd_of_pow_eq_one (hs.pow_eq_one_of_dvd_snd_pow_sub_one ?_)
+  rw [← mem_span_singleton, ← Quotient.eq]
+  simpa [hu] using congrArg Units.val (Monoid.pow_exponent_eq_one u)
 
 /-- `[b/a] [c/a] = 1` for admissible pairs `(a, b)` and `(a, c)` such that `a d - b c` is a unit
 for some `d`. -/
