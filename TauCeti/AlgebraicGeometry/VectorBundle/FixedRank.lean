@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Core
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
@@ -33,7 +34,10 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
   rank `r` at one point, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.pullback`: pullback of fixed-rank sheaves, with its identity
   and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`, and
-  `FixedRank.pullbackFreeIso` identifying the pullback of a free sheaf;
+  `FixedRank.pullbackFreeIso` identifying the pullback of a free sheaf. It is an equivalence along
+  an isomorphism of schemes (`FixedRank.isEquivalence_pullback`), and commutative squares in the
+  groupoids of fixed-rank sheaves are those of the underlying sheaves
+  (`FixedRank.comp_pullback_core_map_eq_iff`);
 * `FiniteLocallyFreeSheaf.pullbackFixedRank`: the pullback of a finite locally free sheaf along a
   morphism into the locus where it has rank `r`, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.twist`: the twist `E ⊗ L` of a fixed-rank sheaf by an
@@ -231,6 +235,28 @@ theorem pullbackComp_inv_app_hom {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
         (FiniteLocallyFreeSheaf.pullbackComp f g).inv.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) :=
   ((Category.id_comp _).trans (congrArg _ (Category.comp_id _))).symm
+
+/-- Pullback of fixed-rank sheaves along an isomorphism of schemes is an equivalence. -/
+instance isEquivalence_pullback {Y : Scheme.{u}} (f : X ⟶ Y) [IsIso f] :
+    (pullback (r := r) f).IsEquivalence :=
+  (CategoryTheory.Equivalence.mk (pullback f) (pullback (inv f))
+    (pullbackComp (inv f) f ≪≫ eqToIso (by rw [IsIso.inv_hom_id]) ≪≫ pullbackId Y r).symm
+    (pullbackComp f (inv f) ≪≫ eqToIso (by rw [IsIso.hom_inv_id]) ≪≫
+      pullbackId X r)).isEquivalence_functor
+
+/-- A square in the groupoids of sheaves of fixed rank `r`, two of whose sides are pulled back along
+`f`, commutes if and only if the square of the underlying morphisms of finite locally free sheaves
+does. -/
+theorem comp_pullback_core_map_eq_iff {Y : Scheme.{u}} (f : X ⟶ Y)
+    {E E' F F' : Core (FixedRank Y r)}
+    (m : (pullback f).core.obj E ⟶ (pullback f).core.obj E')
+    (m' : (pullback f).core.obj F ⟶ (pullback f).core.obj F') (a : E ⟶ F) (b : E' ⟶ F') :
+    m ≫ (pullback f).core.map b = (pullback f).core.map a ≫ m' ↔
+      m.iso.hom.hom ≫ (FiniteLocallyFreeSheaf.pullback f).map b.iso.hom.hom =
+        (FiniteLocallyFreeSheaf.pullback f).map a.iso.hom.hom ≫ m'.iso.hom.hom :=
+  -- Composition in `Core` and in `FixedRank`, and `FixedRank.pullback` on morphisms, are those of
+  -- the underlying morphisms of sheaves by definition.
+  ⟨fun h ↦ congrArg (fun q ↦ q.iso.hom.hom) h, fun h ↦ Core.hom_ext (ObjectProperty.hom_ext _ h)⟩
 
 /-- On the empty scheme every sheaf of modules is zero, so there is exactly one morphism between any
 two finite locally free sheaves of fixed rank `r`. -/
