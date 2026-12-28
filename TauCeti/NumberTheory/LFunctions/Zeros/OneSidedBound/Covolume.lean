@@ -89,7 +89,12 @@ theorem weightedRemainder_le_log_pow_four {n d : ℕ} {b A H r c i : ℝ}
 
 /-- A cubic remainder estimate for a size cost of three units, a lower covolume
 cost of five units and an index cost of `512 * A * log b` per translate and source
-dimension, with at most `5 * log (1 + 2 * b²)` source dimensions per target dimension. -/
+dimension. Count source dimensions with multiplicity across translates, so the budget
+is `#t * dim U ≤ 5 * log (1 + 2 * b²) * d` for translates `t` of a source `U`.
+
+The costs 3, 5 and 512 are motivated by the estimates in
+leanprover-community/riemann-hypothesis#21075 and
+leanprover-community/riemann-hypothesis#21073. -/
 theorem weightedRemainder_le_log_cube {n d : ℕ} {b A H r c i : ℝ}
     (hb : 16384 ≤ log b) (hd : 0 < d) (hnd : n ≤ d)
     (hspan : (1 - 4 / b ^ 2) * (d : ℝ) ≤ n) (hA : 0 ≤ A) (hH : 0 ≤ H + 3 * (A * log b ^ 3))
