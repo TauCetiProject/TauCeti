@@ -16,6 +16,9 @@ The weight-k pullback is the inverse disc-coordinate pullback multiplied by `(1 
 If `g • z = z` and `f (g • τ) = denom g τ ^ k • f τ` for every `τ`, rotating the disc coordinate
 by `denom g z ^ (-2)` multiplies the pullback by the weight character `denom g z ^ k`.
 The API covers the centre value, linearity, products of weights and vector-valued Taylor support.
+The definition needs only a complex scalar action; algebraic and rotation laws use the
+corresponding action and addition laws. A norm on the target is used only for analytic and
+derivative results.
 
 At `w = discCoordinate z τ`, it is the automorphy untwist `((τ : ℂ) - conj z) ^ k • f τ`
 multiplied by the constant `((z : ℂ) - conj z) ^ (-k)`.
@@ -35,37 +38,39 @@ open scoped ComplexConjugate Manifold MatrixGroups Topology
 
 namespace UpperHalfPlane
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {E : Type*}
 
 /-- The weight-`k` pullback of a function on the upper half-plane along the inverse disc
 coordinate centred at `z`. -/
-public noncomputable def discPullback (z : ℍ) (k : ℤ) (f : ℍ → E) (w : ℂ) : E :=
+public noncomputable def discPullback [SMul ℂ E] (z : ℍ) (k : ℤ) (f : ℍ → E) (w : ℂ) : E :=
   (1 - w) ^ (-k) • f (ofComplex (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)))
 
-theorem discPullback_def (z : ℍ) (k : ℤ) (f : ℍ → E) (w : ℂ) :
+theorem discPullback_def [SMul ℂ E] (z : ℍ) (k : ℤ) (f : ℍ → E) (w : ℂ) :
     z.discPullback k f w =
       (1 - w) ^ (-k) • f (ofComplex (((z : ℂ) - conj (z : ℂ) * w) / (1 - w))) :=
   by rw [discPullback]
 
 @[simp]
-theorem discPullback_zero (z : ℍ) (k : ℤ) : z.discPullback k (0 : ℍ → E) = 0 := by
+theorem discPullback_zero [Zero E] [SMulZeroClass ℂ E]
+    (z : ℍ) (k : ℤ) : z.discPullback k (0 : ℍ → E) = 0 := by
   funext w
   simp [discPullback]
 
 /-- The disc pullback takes the value of the original function at its centre. -/
 @[simp]
-theorem discPullback_apply_zero (z : ℍ) (k : ℤ) (f : ℍ → E) :
+theorem discPullback_apply_zero [MulAction ℂ E] (z : ℍ) (k : ℤ) (f : ℍ → E) :
     z.discPullback k f 0 = f z := by
   simp [discPullback, ofComplex_apply]
 
 /-- The disc pullback preserves addition at a fixed weight. -/
-theorem discPullback_add (z : ℍ) (k : ℤ) (f g : ℍ → E) :
+theorem discPullback_add [AddZeroClass E] [DistribSMul ℂ E] (z : ℍ) (k : ℤ) (f g : ℍ → E) :
     z.discPullback k (f + g) = z.discPullback k f + z.discPullback k g := by
   funext w
   simp [discPullback, smul_add]
 
 /-- The disc pullback commutes with constant complex scalar multiplication. -/
-theorem discPullback_const_smul (z : ℍ) (k : ℤ) (c : ℂ) (f : ℍ → E) :
+theorem discPullback_const_smul [SMul ℂ E] [SMulCommClass ℂ ℂ E]
+    (z : ℍ) (k : ℤ) (c : ℂ) (f : ℍ → E) :
     z.discPullback k (c • f) = c • z.discPullback k f := by
   funext w
   simp only [discPullback, Pi.smul_apply]
@@ -79,7 +84,8 @@ theorem discPullback_mul (z : ℍ) (k l : ℤ) (f g : ℍ → ℂ) {w : ℂ} (hw
   ring
 
 /-- The disc pullback of a holomorphic function is analytic on the open unit disc. -/
-theorem analyticOnNhd_discPullback [CompleteSpace E] (z : ℍ) (k : ℤ) {f : ℍ → E}
+theorem analyticOnNhd_discPullback [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] (z : ℍ) (k : ℤ) {f : ℍ → E}
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) :
     AnalyticOnNhd ℂ (z.discPullback k f) (Metric.ball 0 1) := by
   intro w hw
@@ -109,7 +115,7 @@ theorem analyticOnNhd_discPullback [CompleteSpace E] (z : ℍ) (k : ℤ) {f : �
 
 /-- At a point represented by its disc coordinate, the disc pullback is a fixed nonzero scalar
 times the untwisted local section `((τ : ℂ) - conj z) ^ k • f τ`. -/
-theorem discPullback_discCoordinate (z τ : ℍ) (k : ℤ) (f : ℍ → E) :
+theorem discPullback_discCoordinate [MulAction ℂ E] (z τ : ℍ) (k : ℤ) (f : ℍ → E) :
     z.discPullback k f (discCoordinate z τ) =
       ((z : ℂ) - conj (z : ℂ)) ^ (-k) •
         (((τ : ℂ) - conj (z : ℂ)) ^ k • f τ) := by
@@ -136,7 +142,8 @@ theorem discPullback_discCoordinate (z τ : ℍ) (k : ℤ) (f : ℍ → E) :
 
 /-- If `g` fixes `z` and `f` satisfies the weight-`k` law under `g`, rotating the disc coordinate
 by `denom g z ^ (-2)` multiplies the disc pullback by `denom g z ^ k`. -/
-theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ}
+theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self [MulAction ℂ E]
+    {g : SL(2, ℝ)} {z : ℍ}
     (hg : g • z = z)
     {k : ℤ} {f : ℍ → E}
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ) (τ : ℍ) :
@@ -172,7 +179,8 @@ theorem discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self {g : SL(2, �
 
 /-- If `g` fixes `z` and `f` satisfies the weight-`k` law under `g`, then for `‖w‖ < 1`,
 `F (denom g z ^ (-2) * w) = denom g z ^ k • F w`, where `F = z.discPullback k f`. -/
-theorem discPullback_denom_zpow_mul_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hg : g • z = z)
+theorem discPullback_denom_zpow_mul_of_smul_eq_self [MulAction ℂ E]
+    {g : SL(2, ℝ)} {z : ℍ} (hg : g • z = z)
     {k : ℤ} {f : ℍ → E}
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ)
     {w : ℂ} (hw : ‖w‖ < 1) :
@@ -185,7 +193,8 @@ theorem discPullback_denom_zpow_mul_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (
   simpa only [hwτ] using discPullback_denom_zpow_mul_discCoordinate_of_smul_eq_self hg hf τ
 
 /-- The germ form of `UpperHalfPlane.discPullback_denom_zpow_mul_of_smul_eq_self`. -/
-theorem discPullback_eventuallyEq_smul {g : SL(2, ℝ)} {z : ℍ} (hg : g • z = z)
+theorem discPullback_eventuallyEq_smul [MulAction ℂ E]
+    {g : SL(2, ℝ)} {z : ℍ} (hg : g • z = z)
     {k : ℤ} {f : ℍ → E}
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ) :
     (fun w ↦ z.discPullback k f (denom (mapGL ℝ g) z ^ (-2 : ℤ) * w)) =ᶠ[𝓝 0]
@@ -196,7 +205,8 @@ theorem discPullback_eventuallyEq_smul {g : SL(2, ℝ)} {z : ℍ} (hg : g • z 
 
 /-- If `g • z = z` and `f (g • τ) = denom g τ ^ k • f τ` for every `τ`, the derivative of
 order `n` at `0` vanishes unless `(denom g z ^ (-2)) ^ n = denom g z ^ k`. -/
-theorem iteratedDeriv_discPullback_eq_zero_of_pow_ne {g : SL(2, ℝ)} {z : ℍ}
+theorem iteratedDeriv_discPullback_eq_zero_of_pow_ne
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {g : SL(2, ℝ)} {z : ℍ}
     (hg : g • z = z) {k : ℤ} {f : ℍ → E}
     (hf : ∀ τ : ℍ, f (g • τ) = denom (mapGL ℝ g) τ ^ k • f τ)
     {n : ℕ} (hn : (denom (mapGL ℝ g) z ^ (-2 : ℤ)) ^ n ≠
