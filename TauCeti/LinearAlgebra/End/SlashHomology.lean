@@ -70,7 +70,8 @@ theorem forall_subsingleton_iff :
 
 variable {f g : M →ₗ[R] N}
 
-private theorem boundaries_le_comap (hf : Function.Semiconj f d e) (p j : ℕ) :
+/-- Intertwiners preserve the denominator of slash homology. -/
+theorem boundaries_le_comap (hf : Function.Semiconj f d e) (p j : ℕ) :
     range (d ^ (p - j - 1)) ⊔ ker (d ^ j) ≤
       (range (e ^ (p - j - 1)) ⊔ ker (e ^ j)).comap f :=
   sup_le
@@ -82,6 +83,13 @@ def map (p j : ℕ) (f : M →ₗ[R] N) (hf : Function.Semiconj f d e) :
     SlashHomology p d j →ₗ[R] SlashHomology p e j :=
   Submodule.Subquotient.map f (Module.End.ker_pow_le_comap_ker_pow hf (j + 1))
     (boundaries_le_comap hf p j)
+
+/-- The induced map is the subquotient map on cycles modulo boundaries. -/
+theorem map_def (hf : Function.Semiconj f d e) :
+    map p j f hf = Submodule.Subquotient.map f (Module.End.ker_pow_le_comap_ker_pow hf (j + 1))
+      (boundaries_le_comap hf p j) := by
+  unfold map
+  rfl
 
 @[simp]
 theorem map_mk (hf : Function.Semiconj f d e) (x : ker (d ^ (j + 1))) :
@@ -95,6 +103,19 @@ theorem map_mk (hf : Function.Semiconj f d e) (x : ker (d ^ (j + 1))) :
 theorem map_id (d : Module.End R M) :
     map p j LinearMap.id (d := d) (e := d) Function.Semiconj.id_left = LinearMap.id :=
   Submodule.Subquotient.map_id _ _
+
+@[simp]
+theorem map_zero (d : Module.End R M) (e : Module.End R N) :
+    map p j (0 : M →ₗ[R] N) (d := d) (e := e) (by intro x; simp) = 0 := by
+  rw [map_def]
+  exact Submodule.Subquotient.map_zero _ _ _ _
+
+theorem map_add (hf : Function.Semiconj f d e) (hg : Function.Semiconj g d e) :
+    map p j (f + g) (d := d) (e := e)
+      (by intro x; simp only [LinearMap.add_apply, hf x, hg x, _root_.map_add]) =
+        map p j f hf + map p j g hg := by
+  rw [map_def, map_def hf, map_def hg]
+  exact Submodule.Subquotient.map_add f _ _ g _ _
 
 theorem map_comp {u : N →ₗ[R] L} (hu : Function.Semiconj u e b)
     (hf : Function.Semiconj f d e) :
