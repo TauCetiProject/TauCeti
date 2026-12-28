@@ -117,8 +117,8 @@ instance {T : Scheme.{u}} (f : T ⟶ S) : PreservesColimitsOfShape (SingleObj G)
       have : IsIso ((fiber x).map (colimit.post F (pullback f))) := by
         rw [← isIso_comp_left_iff (colimit.post (F ⋙ pullback f) (fiber x)), h]
         infer_instance
-      -- The geometric fibre is base change followed by an equivalence, see `fiber_def`.
-      exact @isIso_of_reflects_iso _ _ _ _ _ _ _ (equivOfIsSepClosed _).functor this _
+      rw [fiber_def, Functor.comp_map] at this
+      exact isIso_of_reflects_iso _ (equivOfIsSepClosed _).functor
     exact preservesColimit_of_isIso_post (pullback f) F
 
 end TauCeti.FiniteEtaleScheme

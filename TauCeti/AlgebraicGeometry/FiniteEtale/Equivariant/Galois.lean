@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.CategoryTheory.Extensive
 import TauCeti.CategoryTheory.Inserter.Limits
+import TauCeti.CategoryTheory.NatTrans.IsoLocus
 
 /-!
 # The Galois category of equivariant finite étale covers
@@ -67,29 +68,12 @@ variable (φ) in
 /-- The objects of the inserter of the identity and base change along `φ` with invertible structure
 morphism. -/
 private abbrev isIsoHom : ObjectProperty (Inserter (𝟭 (FiniteEtaleScheme S)) (pullback φ)) :=
-  fun E ↦ IsIso E.hom
-
--- The scheme underlying `(pullback φ).obj X` is `Limits.pullback X.obj.hom φ` only by unfolding
--- `FiniteEtaleScheme.pullback` (see `pullback_obj_obj`). The projection is given a name, so that
--- the unfolding is confined to the next three statements.
-variable (φ) in
-/-- The projection of the base change `φ^* X` to `X`. -/
-private noncomputable def pullbackFst (X : FiniteEtaleScheme S) :
-    ((pullback φ).obj X).obj.left ⟶ X.obj.left :=
-  pullback.fst X.obj.hom φ
-
-private theorem isPullback_pullbackFst (X : FiniteEtaleScheme S) :
-    IsPullback (pullbackFst φ X) ((pullback φ).obj X).obj.hom X.obj.hom φ :=
-  .of_hasPullback X.obj.hom φ
-
-private theorem pullback_map_fst {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) :
-    ((pullback φ).map α).hom.left ≫ pullbackFst φ Y = pullbackFst φ X ≫ α.hom.left :=
-  pullback.lift_fst ..
+  NatTrans.isoLocus (Inserter.τ (𝟭 _) (pullback φ))
 
 /-- The morphism `T ⟶ φ^* T` given by the endomorphism of an equivariant scheme `T`. -/
 private noncomputable def toPullback (T : Equivariant φ) : T.cover ⟶ (pullback φ).obj T.cover :=
   ObjectProperty.homMk (Over.homMk
-    ((isPullback_pullbackFst T.cover).lift T.act T.cover.obj.hom T.act_hom)
+    ((isPullback_pullbackFst φ T.cover).lift T.act T.cover.obj.hom T.act_hom)
     (IsPullback.lift_snd ..))
 
 private theorem toPullback_fst (T : Equivariant φ) :
@@ -97,9 +81,9 @@ private theorem toPullback_fst (T : Equivariant φ) :
   IsPullback.lift_fst ..
 
 private instance (T : Equivariant φ) : IsIso (toPullback T) := by
-  have : IsIso (((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).map (toPullback T)) :=
-    (IsPullback.isoIsPullback _ _ T.isPullback (isPullback_pullbackFst T.cover)).isIso_hom
-  exact isIso_of_reflects_iso _ ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)
+  rw [← ObjectProperty.isIso_hom_iff, ← isIso_iff_of_reflects_iso _ (Over.forget S),
+    Over.forget_map]
+  exact (IsPullback.isoIsPullback _ _ T.isPullback (isPullback_pullbackFst φ T.cover)).isIso_hom
 
 /-- A morphism of finite étale schemes commutes with the endomorphisms of equivariant schemes if and
 only if it commutes with the morphisms `T ⟶ φ^* T`. -/
@@ -113,7 +97,7 @@ private theorem comp_toPullback_iff {T T' : Equivariant φ} (α : T.cover ⟶ T'
     rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Category.assoc, pullback_map_fst,
       reassoc_of% toPullback_fst T]
   refine ⟨fun h ↦ by rw [← h₁, ← h₂, h], fun h ↦ ObjectProperty.hom_ext _
-    (Over.OverMorphism.ext ((isPullback_pullbackFst T'.cover).hom_ext (by rw [h₁, h₂, h]) ?_))⟩
+    (Over.OverMorphism.ext ((isPullback_pullbackFst φ T'.cover).hom_ext (by rw [h₁, h₂, h]) ?_))⟩
   rw [Over.w, Over.w]
 
 variable (φ) in
@@ -122,7 +106,7 @@ private noncomputable def toInserter : Equivariant φ ⥤ (isIsoHom φ).FullSubc
   (isIsoHom φ).lift
     { obj T := { obj := T.cover, hom := toPullback T }
       map α := { hom := α.hom, comm := (comp_toPullback_iff α.hom).mpr α.comm } }
-    fun T ↦ (inferInstance : IsIso (toPullback T))
+    fun T ↦ (NatTrans.isoLocus_iff _ _).mpr (inferInstance : IsIso (toPullback T))
 
 private instance : (toInserter φ).Faithful where
   map_injective h := hom_ext congr(($h).hom.hom)
@@ -132,15 +116,15 @@ private instance : (toInserter φ).Full where
 
 private instance : (toInserter φ).EssSurj where
   mem_essImage E := by
-    have hE : IsIso E.obj.hom := E.property
+    have hE : IsIso E.obj.hom := (NatTrans.isoLocus_iff _ _).mp E.property
     let e := ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).mapIso (asIso E.obj.hom)
     let T : Equivariant φ :=
       { cover := E.obj.obj
         act := E.obj.hom.hom.left ≫ pullbackFst φ E.obj.obj
-        isPullback := (isPullback_pullbackFst E.obj.obj).of_iso e.symm (.refl _) (.refl _) (.refl _)
-          (by simp [e]) (by simp [e]) (by simp) (by simp) }
+        isPullback := (isPullback_pullbackFst φ E.obj.obj).of_iso
+          e.symm (.refl _) (.refl _) (.refl _) (by simp [e]) (by simp [e]) (by simp) (by simp) }
     have hT : toPullback T = E.obj.hom := ObjectProperty.hom_ext _ (Over.OverMorphism.ext
-      ((isPullback_pullbackFst _).hom_ext (toPullback_fst T) (by rw [Over.w, Over.w])))
+      ((isPullback_pullbackFst φ _).hom_ext (toPullback_fst T) (by rw [Over.w, Over.w])))
     -- The structure morphism of `(toInserter φ).obj T` is `toPullback T` by definition.
     have h : (𝟭 _).map (𝟙 E.obj.obj) ≫ E.obj.hom = toPullback T ≫ (pullback φ).map (𝟙 _) := by
       simp [hT]
@@ -154,12 +138,15 @@ section
 
 variable [HasLimitsOfShape J (FiniteEtaleScheme S)] [PreservesLimitsOfShape J (pullback φ)]
 
+private instance : (isIsoHom φ).IsClosedUnderLimitsOfShape J := by
+  have h : isIsoHom φ = fun E ↦ IsIso E.hom := funext fun E ↦ propext (NatTrans.isoLocus_iff _ E)
+  rw [h]
+  exact Inserter.isClosedUnderLimitsOfShape_isIso_hom (𝟭 _) (pullback φ)
+
 private instance hasLimitsOfShape : HasLimitsOfShape J (Equivariant φ) :=
-  have := Inserter.isClosedUnderLimitsOfShape_isIso_hom (J := J) (𝟭 _) (pullback φ)
   Adjunction.hasLimitsOfShape_of_equivalence (toInserter φ)
 
 private instance preservesLimitsOfShape_forget : PreservesLimitsOfShape J (forget φ) :=
-  have := Inserter.isClosedUnderLimitsOfShape_isIso_hom (J := J) (𝟭 _) (pullback φ)
   -- `forget φ` is this composite by definition.
   inferInstanceAs (PreservesLimitsOfShape J (toInserter φ ⋙ (isIsoHom φ).ι ⋙ Inserter.proj _ _))
 
@@ -170,11 +157,9 @@ section
 variable [HasColimitsOfShape J (FiniteEtaleScheme S)] [PreservesColimitsOfShape J (pullback φ)]
 
 private instance hasColimitsOfShape : HasColimitsOfShape J (Equivariant φ) :=
-  have := Inserter.isClosedUnderColimitsOfShape_isIso_hom (J := J) (𝟭 _) (pullback φ)
   Adjunction.hasColimitsOfShape_of_equivalence (toInserter φ)
 
 private instance preservesColimitsOfShape_forget : PreservesColimitsOfShape J (forget φ) :=
-  have := Inserter.isClosedUnderColimitsOfShape_isIso_hom (J := J) (𝟭 _) (pullback φ)
   -- `forget φ` is this composite by definition.
   inferInstanceAs (PreservesColimitsOfShape J (toInserter φ ⋙ (isIsoHom φ).ι ⋙ Inserter.proj _ _))
 
@@ -203,10 +188,10 @@ end Limits
 
 /-- The scheme underlying a product of equivariant finite étale schemes is their fibre product over
 `S`. -/
-theorem isPullback_of_isLimit_binaryFan {T T' : Equivariant φ} {c : BinaryFan T T'}
+theorem isPullback_of_binaryFan_isLimit {T T' : Equivariant φ} {c : BinaryFan T T'}
     (hc : IsLimit c) :
     IsPullback c.fst.hom.hom.left c.snd.hom.hom.left T.cover.obj.hom T'.cover.obj.hom :=
-  FiniteEtaleScheme.isPullback_of_isLimit_binaryFan
+  FiniteEtaleScheme.isPullback_of_binaryFan_isLimit
     (mapIsLimitOfPreservesOfIsLimit (forget φ) _ _ (hc.ofIsoLimit (isoBinaryFanMk c)))
 
 section Clopen
@@ -235,11 +220,15 @@ private theorem range_comp_act_subset (U : T.cover.obj.left.Opens)
 
 /-- An open and closed subscheme `U` of an equivariant scheme `T` which is stable under the
 endomorphism of `T` is equivariant, through the restriction of the endomorphism. -/
+-- Exposed, since the two sides of `clopenSubschemeι_hom` have the same type only by unfolding
+-- `clopenSubscheme`.
+@[expose]
 noncomputable def clopenSubscheme (U : T.cover.obj.left.Opens)
     (hU : IsClosed (U : Set T.cover.obj.left)) (h : T.act ⁻¹ᵁ U = U) : Equivariant φ where
   cover := FiniteEtaleScheme.clopenSubscheme U hU
   act := IsOpenImmersion.lift (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left
-    ((FiniteEtaleScheme.clopenSubschemeι U hU).hom.left ≫ T.act) (range_comp_act_subset U hU h)
+    ((FiniteEtaleScheme.clopenSubschemeι U hU).hom.left ≫ T.act)
+    (by exact range_comp_act_subset U hU h)
   isPullback := by
     have hr : (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left.opensRange = U :=
       SetLike.coe_injective (FiniteEtaleScheme.range_clopenSubschemeι_hom_left U hU)
@@ -267,9 +256,16 @@ noncomputable def clopenSubschemeι (U : T.cover.obj.left.Opens)
   hom := FiniteEtaleScheme.clopenSubschemeι U hU
   comm := IsOpenImmersion.lift_fac _ _ (range_comp_act_subset U hU h)
 
-/-- The image of the inclusion of an equivariant open and closed subscheme `U` is `U`. -/
+/-- The finite étale morphism underlying the inclusion of an equivariant open and closed
+subscheme. -/
 @[simp]
-theorem range_clopenSubschemeι_hom_hom_left (U : T.cover.obj.left.Opens)
+theorem clopenSubschemeι_hom (U : T.cover.obj.left.Opens)
+    (hU : IsClosed (U : Set T.cover.obj.left)) (h : T.act ⁻¹ᵁ U = U) :
+    (clopenSubschemeι U hU h).hom = FiniteEtaleScheme.clopenSubschemeι U hU :=
+  (rfl)
+
+/-- The image of the inclusion of an equivariant open and closed subscheme `U` is `U`. -/
+theorem range_clopenSubschemeι_hom_left (U : T.cover.obj.left.Opens)
     (hU : IsClosed (U : Set T.cover.obj.left)) (h : T.act ⁻¹ᵁ U = U) :
     Set.range (clopenSubschemeι U hU h).hom.hom.left = U :=
   FiniteEtaleScheme.range_clopenSubschemeι_hom_left U hU
@@ -295,6 +291,15 @@ noncomputable def clopenSubschemeLift (U : T'.cover.obj.left.Opens)
     rw [hl, g.comm, ← hl, Category.assoc]
     exact congrArg _ (clopenSubschemeι U hU h).comm.symm
 
+/-- The finite étale morphism underlying the factorization through an equivariant open and closed
+subscheme. -/
+@[simp]
+theorem clopenSubschemeLift_hom (U : T'.cover.obj.left.Opens)
+    (hU : IsClosed (U : Set T'.cover.obj.left)) (h : T'.act ⁻¹ᵁ U = U) (g : T ⟶ T')
+    (hg : Set.range g.hom.hom.left ⊆ U) :
+    (clopenSubschemeLift U hU h g hg).hom = FiniteEtaleScheme.clopenSubschemeLift U hU g.hom hg :=
+  (rfl)
+
 /-- The factorization through an equivariant open and closed subscheme composes with the inclusion
 to the given morphism. -/
 @[reassoc (attr := simp)]
@@ -319,7 +324,7 @@ theorem exists_isColimit_binaryCofanMk_of_mono (i : T ⟶ T') [Mono i] :
     i.hom.hom.left.isOpenEmbedding.isOpen_range.isClosed_compl
   have h : T'.act ⁻¹ᵁ U = U := SetLike.coe_injective congr(($(act_preimage_range i))ᶜ)
   have hc : IsCompl (Set.range i.hom.hom.left) (Set.range (clopenSubschemeι U hU h).hom.hom.left) :=
-    (range_clopenSubschemeι_hom_hom_left U hU h).symm ▸ isCompl_compl
+    (range_clopenSubschemeι_hom_left U hU h).symm ▸ isCompl_compl
   obtain ⟨hc⟩ := nonempty_isColimit_binaryCofanMk_of_isCompl_range i.hom _ hc
   have : ReflectsColimitsOfShape (Discrete WalkingPair) (forget φ) :=
     reflectsColimitsOfShape_of_reflectsIsomorphisms
@@ -337,7 +342,7 @@ theorem epi_of_surjective (g : T ⟶ T') [Surjective g.hom.hom.left] : Epi g :=
   (forget φ).epi_of_epi_map (FiniteEtaleScheme.epi_of_surjective g.hom)
 
 /-- The morphism of schemes underlying an epimorphism of equivariant schemes is surjective. -/
-instance surjective_hom_hom_left (g : T ⟶ T') [Epi g] : Surjective g.hom.hom.left := by
+instance surjective_hom_left (g : T ⟶ T') [Epi g] : Surjective g.hom.hom.left := by
   -- The image `W` of `g` is a direct summand through which `g` factors, so its inclusion is an
   -- epimorphism, hence an isomorphism.
   let W : T'.cover.obj.left.Opens := ⟨_, g.hom.hom.left.isOpenMap.isOpen_range⟩
@@ -349,7 +354,7 @@ instance surjective_hom_hom_left (g : T ⟶ T') [Epi g] : Surjective g.hom.hom.l
   have : FinitaryExtensive (Equivariant φ) :=
     finitaryExtensive_of_preserves_and_reflects_isomorphism (forget φ)
   have : IsIso w := FinitaryExtensive.isIso_inl_of_epi hc
-  exact ⟨Set.range_eq_univ.mp <| (range_clopenSubschemeι_hom_hom_left W hW h).symm.trans
+  exact ⟨Set.range_eq_univ.mp <| (range_clopenSubschemeι_hom_left W hW h).symm.trans
     w.hom.hom.left.surjective.range_eq⟩
 
 /-- A morphism of equivariant finite étale schemes is an epimorphism if and only if its underlying
@@ -384,7 +389,7 @@ theorem isConnected_iff (T : Equivariant φ) :
       fun W hW hWT ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_⟩
     have hU : T.act ⁻¹ᵁ ⟨W, hW.isOpen⟩ = ⟨W, hW.isOpen⟩ := SetLike.coe_injective hWT
     let i := clopenSubschemeι ⟨W, hW.isOpen⟩ hW.isClosed hU
-    have hi : Set.range i.hom.hom.left = W := range_clopenSubschemeι_hom_hom_left _ hW.isClosed hU
+    have hi : Set.range i.hom.hom.left = W := range_clopenSubschemeι_hom_left _ hW.isClosed hU
     have : IsIso i := h.noTrivialComponent _ i fun h₀ ↦ hne <| by
       have := (isInitial_iff_isEmpty _).mp ⟨h₀⟩
       rw [← hi, Set.range_eq_empty]
@@ -416,9 +421,11 @@ theorem fiberFunctor_forget_comp_fiber {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (x : Spec (.of Ω) ⟶ S) : FiberFunctor (forget φ ⋙ fiber x) where
   preservesQuotientsByFiniteGroups _ := inferInstance
   reflectsIsos.reflects α h := by
-    -- The geometric fibre is base change followed by an equivalence, see `fiber_def`.
+    -- `(forget φ).map α` is `α.hom` by definition, see `forget_map`.
+    have h' : IsIso ((fiber x).map α.hom) := h
+    rw [fiber_def, Functor.comp_map] at h'
     have : IsIso ((pullback x).map α.hom) :=
-      @isIso_of_reflects_iso _ _ _ _ _ _ _ (equivOfIsSepClosed _).functor h _
+      isIso_of_reflects_iso _ (equivOfIsSepClosed _).functor
     exact isIso_of_isIso_pullback_map hφ α x
 
 /-- If `S` is nonempty and its only open and closed subsets stable under `φ` are the trivial ones,

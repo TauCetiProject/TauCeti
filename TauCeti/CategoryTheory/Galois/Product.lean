@@ -105,20 +105,9 @@ variable {A B : C} [HasBinaryProduct A B] [PreservesLimit (pair A B) F]
 
 /-- A point of the fibre of a product is determined by its two projections. -/
 theorem fiber_prod_ext {x y : F.obj (A ⨯ B)} (h₁ : F.map prod.fst x = F.map prod.fst y)
-    (h₂ : F.map prod.snd x = F.map prod.snd y) : x = y := by
-  have h := mapIsLimitOfPreservesOfIsLimit F _ _ (prodIsProd A B)
-  let c (z : F.obj (A ⨯ B)) : FintypeCat.of PUnit.{w + 1} ⟶ F.obj (A ⨯ B) :=
-    FintypeCat.homMk fun _ ↦ z
-  have hc : c x = c y := BinaryFan.IsLimit.hom_ext h (by ext; exact h₁) (by ext; exact h₂)
-  exact congr($hc ⟨⟩)
-
-/-- Points of the fibres of two objects come from a point of the fibre of the product. -/
-theorem exists_fiber_prod (a : F.obj A) (b : F.obj B) :
-    ∃ x : F.obj (A ⨯ B), F.map prod.fst x = a ∧ F.map prod.snd x = b := by
-  let c {X : C} (z : F.obj X) : FintypeCat.of PUnit.{w + 1} ⟶ F.obj X := FintypeCat.homMk fun _ ↦ z
-  obtain ⟨l, h₁, h₂⟩ := BinaryFan.IsLimit.lift'
-    (mapIsLimitOfPreservesOfIsLimit F _ _ (prodIsProd A B)) (c a) (c b)
-  exact ⟨l ⟨⟩, congr($h₁ ⟨⟩), congr($h₂ ⟨⟩)⟩
+    (h₂ : F.map prod.snd x = F.map prod.snd y) : x = y :=
+  Concrete.isLimit_ext _ (mapIsLimitOfPreservesOfIsLimit F _ _ (prodIsProd A B)) x y
+    (by rintro ⟨⟨⟩⟩ <;> assumption)
 
 end Prod
 
@@ -172,14 +161,15 @@ private theorem mapAutProd_surjective_of_isConnected [FiberFunctor (P₁ ⋙ F)]
   obtain ⟨A, i, a, rfl, _, _⟩ := fiber_in_connected_component (P₁ ⋙ F) Y₁ y₁
   obtain ⟨B, j, b, rfl, _, _⟩ := fiber_in_connected_component (P₂ ⋙ F) Y₂ y₂
   have := h A B
-  obtain ⟨x, hx₁, hx₂⟩ := exists_fiber_prod F (A := P₁.obj A) (B := P₂.obj B) a b
-  obtain ⟨y, hy₁, hy₂⟩ := exists_fiber_prod F (A := P₁.obj A) (B := P₂.obj B) (τ.1 • a) (τ.2 • b)
-  obtain ⟨σ, rfl⟩ := (FiberFunctor.isPretransitive_of_isConnected F
-    (P₁.obj A ⨯ P₂.obj B)).exists_smul_eq x y
+  let e := fiberBinaryProductEquiv F (P₁.obj A) (P₂.obj B)
+  obtain ⟨σ, hσ⟩ := (FiberFunctor.isPretransitive_of_isConnected F
+    (P₁.obj A ⨯ P₂.obj B)).exists_smul_eq (e.symm (a, b)) (e.symm (τ.1 • a, τ.2 • b))
   have h₁ : (mapAutProd P₁ P₂ F σ).1 • a = τ.1 • a := by
-    rw [mapAutProd_apply_fst_smul, ← hy₁, ← mulAction_naturality, hx₁]
+    rw [mapAutProd_apply_fst_smul, ← fiberBinaryProductEquiv_symm_fst_apply F (τ.1 • a) (τ.2 • b),
+      ← hσ, ← mulAction_naturality, fiberBinaryProductEquiv_symm_fst_apply]
   have h₂ : (mapAutProd P₁ P₂ F σ).2 • b = τ.2 • b := by
-    rw [mapAutProd_apply_snd_smul, ← hy₂, ← mulAction_naturality, hx₂]
+    rw [mapAutProd_apply_snd_smul, ← fiberBinaryProductEquiv_symm_snd_apply F (τ.1 • a) (τ.2 • b),
+      ← hσ, ← mulAction_naturality, fiberBinaryProductEquiv_symm_snd_apply]
   refine hY (a := τ⁻¹ * mapAutProd P₁ P₂ F σ) ⟨?_, ?_⟩ (by simp)
   · rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, mulAction_naturality, Prod.fst_mul,
       mul_smul, h₁, Prod.fst_inv, inv_smul_smul]
@@ -200,8 +190,7 @@ theorem mapAutProd_surjective_iff [FiberFunctor (P₁ ⋙ F)] [FiberFunctor (P�
   -- `Aut F` acts transitively on the product of the fibres of `A` and `B`
   obtain ⟨a⟩ := nonempty_fiber_of_isConnected (P₁ ⋙ F) A
   obtain ⟨b⟩ := nonempty_fiber_of_isConnected (P₂ ⋙ F) B
-  obtain ⟨x, -⟩ := exists_fiber_prod F (A := P₁.obj A) (B := P₂.obj B) a b
-  have : Nonempty (F.obj (P₁.obj A ⨯ P₂.obj B)) := ⟨x⟩
+  have : Nonempty (F.obj (P₁.obj A ⨯ P₂.obj B)) := ⟨(fiberBinaryProductEquiv F _ _).symm (a, b)⟩
   have : MulAction.IsPretransitive (Aut F) (F.obj (P₁.obj A ⨯ P₂.obj B)) := ⟨fun x y ↦ by
     obtain ⟨τ₁, h₁⟩ := (FiberFunctor.isPretransitive_of_isConnected (P₁ ⋙ F) A).exists_smul_eq
       (F.map prod.fst x) (F.map prod.fst y)

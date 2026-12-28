@@ -38,10 +38,9 @@ step which uses that `X` is smooth and `Y` is integral and normal.
 
 ## Main definitions
 
-* `TauCeti.FiniteEtaleScheme.pullbackEquivariantSnd`: base change of finite étale `Y`-schemes to
-  covers of `X ×_k Y` equivariant for `id × Frob_Y`. The base change from `X` is
-  `TauCeti.FiniteEtaleScheme.pullbackEquivariant`.
-* `TauCeti.FiniteEtaleScheme.externalProduct`: the external product of covers of `X` and of `Y`.
+* `TauCeti.FiniteEtaleScheme.externalProduct`: the external product of covers of `X` and of `Y`, the
+  product of their base changes `TauCeti.FiniteEtaleScheme.pullbackEquivariant` and
+  `TauCeti.FiniteEtaleScheme.pullbackEquivariantSnd`.
 * `TauCeti.FiniteEtaleScheme.autEquivariantFiberEquivProd`: the fundamental group of the category of
   equivariant covers is `π₁(X) × π₁(Y)`.
 * `TauCeti.FiniteEtaleScheme.equivariantEquivContAction`: Drinfeld's lemma, as an equivalence of
@@ -74,96 +73,13 @@ universe u
 
 namespace TauCeti.FiniteEtaleScheme
 
-section Fiber
-
-variable {S X : Scheme.{u}} {φ : S ⟶ S} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-
-/-- The geometric fibre at `z` of the base change along `p : S ⟶ X` of a finite étale `X`-scheme,
-as an equivariant scheme, is its geometric fibre at `z ≫ p`. -/
-noncomputable def pullbackEquivariantCompFiberIso (p : S ⟶ X) (hp : φ ≫ p = p)
-    (z : Spec (.of Ω) ⟶ S) :
-    pullbackEquivariant p hp ⋙ Equivariant.forget φ ⋙ fiber z ≅ fiber (z ≫ p) :=
-  -- By definition the left hand side is `pullback p ⋙ fiber z`, see
-  -- `pullbackEquivariant_comp_forget`.
-  pullbackCompFiberIso p z
-
-end Fiber
-
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {P X Y : Scheme.{u}}
   {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Spec (.of k)} {g : Y ⟶ Spec (.of k)}
   (h : IsPullback fst snd f g) {a : ℕ} (ha : Nat.card k = p ^ a)
 
-/-- **Base change from the second factor to equivariant covers.** For a finite étale `Y`-scheme `V`,
-the base change `X ×_k V` to `X ×_k Y` is equivariant for the partial Frobenius `id × Frob_Y`,
-through the partial Frobenius `id × Frob_V`. -/
--- Exposed, since the types of its values in later statements match only by unfolding it.
-@[expose]
-noncomputable def pullbackEquivariantSnd :
-    FiniteEtaleScheme Y ⥤ Equivariant (Scheme.partialFrobenius h ha) :=
-  pullbackEquivariant snd (Scheme.partialFrobenius_fst h.flip ha) ⋙
-    (partialFrobeniusFlipEquivalence h ha).inverse
-
-/-- Forgetting the endomorphism, `pullbackEquivariantSnd` is base change. -/
-theorem pullbackEquivariantSnd_comp_forget :
-    pullbackEquivariantSnd h ha ⋙ Equivariant.forget _ = pullback snd :=
-  (rfl)
-
-/-- The geometric fibre at `z` of the base change of a finite étale `Y`-scheme, as an equivariant
-scheme, is its geometric fibre at `z ≫ snd`. -/
-noncomputable def pullbackEquivariantSndCompFiberIso {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (z : Spec (.of Ω) ⟶ P) :
-    pullbackEquivariantSnd h ha ⋙ Equivariant.forget _ ⋙ fiber z ≅ fiber (z ≫ snd) :=
-  -- By definition the left hand side is `pullback snd ⋙ fiber z`, see
-  -- `pullbackEquivariantSnd_comp_forget`.
-  pullbackCompFiberIso snd z
-
-/-- The endomorphism of the base change of a finite étale `Y`-scheme `V` is the `q`-power Frobenius
-on `V`. -/
-theorem pullbackEquivariantSnd_obj_act_fst (V : FiniteEtaleScheme Y) :
-    ((pullbackEquivariantSnd h ha).obj V).act ≫ pullback.fst V.obj.hom snd =
-      pullback.fst V.obj.hom snd ≫ Scheme.qPowerFrobenius k (V.obj.hom ≫ g) a ha := by
-  let T := (pullbackEquivariant snd (Scheme.partialFrobenius_fst h.flip ha)).obj V
-  -- By definition the scheme underlying `T` is `Limits.pullback V.obj.hom snd`, and the
-  -- endomorphism in the statement is `complementAct` of `T`, see `complementFunctor_obj_act`.
-  let v : T.cover.obj.left ⟶ V.obj.left := pullback.fst V.obj.hom snd
-  have hT : T.act ≫ v = v := pullback.mapSnd_fst ..
-  change T.complementAct _ ≫ v = v ≫ _
-  conv_lhs => rw [← hT, Equivariant.complementAct_act_assoc]
-  rw [Scheme.qPowerFrobenius_eq_iterated, Scheme.iterateFrobenius_naturality]
-
 section ExternalProduct
 
 variable (U : FiniteEtaleScheme X) (V : FiniteEtaleScheme Y)
-
--- The schemes underlying the two base changes are pullbacks of schemes only by unfolding
--- `pullbackEquivariant` and `pullbackEquivariantSnd`. Their projections are given names, so that
--- the unfolding is confined to the next six statements.
-/-- The projection of the base change of `U` to `U`. -/
-private noncomputable def baseChangeFst : ((pullbackEquivariant fst
-    (Scheme.partialFrobenius_fst h ha)).obj U).cover.obj.left ⟶ U.obj.left :=
-  pullback.fst U.obj.hom fst
-
-/-- The projection of the base change of `V` to `V`. -/
-private noncomputable def baseChangeSnd :
-    ((pullbackEquivariantSnd h ha).obj V).cover.obj.left ⟶ V.obj.left :=
-  pullback.fst V.obj.hom snd
-
-private theorem isPullback_baseChangeFst : IsPullback (baseChangeFst h ha U) (((pullbackEquivariant
-    fst (Scheme.partialFrobenius_fst h ha)).obj U).cover.obj.hom) U.obj.hom fst :=
-  .of_hasPullback U.obj.hom fst
-
-private theorem isPullback_baseChangeSnd : IsPullback (baseChangeSnd h ha V)
-    (((pullbackEquivariantSnd h ha).obj V).cover.obj.hom) V.obj.hom snd :=
-  .of_hasPullback V.obj.hom snd
-
-private theorem act_baseChangeFst : ((pullbackEquivariant fst
-    (Scheme.partialFrobenius_fst h ha)).obj U).act ≫ baseChangeFst h ha U = baseChangeFst h ha U :=
-  pullback.mapSnd_fst ..
-
-private theorem act_baseChangeSnd :
-    ((pullbackEquivariantSnd h ha).obj V).act ≫ baseChangeSnd h ha V =
-      baseChangeSnd h ha V ≫ Scheme.qPowerFrobenius k (V.obj.hom ≫ g) a ha :=
-  pullbackEquivariantSnd_obj_act_fst h ha V
 
 /-- **The external product** `U ×_k V` of finite étale covers `U` of `X` and `V` of `Y`: the product
 of their base changes in the category of finite étale covers of `X ×_k Y` equivariant for the
@@ -172,44 +88,51 @@ noncomputable abbrev externalProduct : Equivariant (Scheme.partialFrobenius h ha
   (pullbackEquivariant fst (Scheme.partialFrobenius_fst h ha)).obj U ⨯
     (pullbackEquivariantSnd h ha).obj V
 
+-- The schemes underlying the two base changes are the sources of `pullbackFst fst U` and
+-- `pullbackFst snd V` only by unfolding `pullbackEquivariant` and `pullbackEquivariantSnd` (see
+-- `pullbackEquivariant_comp_forget` and `pullbackEquivariantSnd_comp_forget`). Rewriting does not
+-- see through this, so the next proofs compose equalities as terms.
 /-- The projection of the external product `U ×_k V` to `U`. -/
 noncomputable def externalProductFst : (externalProduct h ha U V).cover.obj.left ⟶ U.obj.left :=
-  (prod.fst : externalProduct h ha U V ⟶ _).hom.hom.left ≫ baseChangeFst h ha U
+  (prod.fst : externalProduct h ha U V ⟶ _).hom.hom.left ≫ pullbackFst fst U
 
 /-- The projection of the external product `U ×_k V` to `V`. -/
 noncomputable def externalProductSnd : (externalProduct h ha U V).cover.obj.left ⟶ V.obj.left :=
-  (prod.snd : externalProduct h ha U V ⟶ _).hom.hom.left ≫ baseChangeSnd h ha V
+  (prod.snd : externalProduct h ha U V ⟶ _).hom.hom.left ≫ pullbackFst snd V
 
 /-- The scheme underlying the external product of `U` and `V` is `U ×_k V`. -/
 theorem isPullback_externalProduct :
     IsPullback (externalProductFst h ha U V) (externalProductSnd h ha U V) (U.obj.hom ≫ f)
       (V.obj.hom ≫ g) :=
-  ((Equivariant.isPullback_of_isLimit_binaryFan (prodIsProd _ _)).paste_vert
-    (isPullback_baseChangeSnd h ha V).flip).paste_horiz
-      ((isPullback_baseChangeFst h ha U).paste_vert h)
+  ((Equivariant.isPullback_of_binaryFan_isLimit (prodIsProd _ _)).paste_vert
+    (isPullback_pullbackFst snd V).flip).paste_horiz
+      ((isPullback_pullbackFst fst U).paste_vert h)
 
 /-- The structure morphism `U ×_k V ⟶ X ×_k Y` is that of `U` on the first factor. -/
 @[reassoc]
 theorem externalProduct_hom_fst : (externalProduct h ha U V).cover.obj.hom ≫ fst =
-    externalProductFst h ha U V ≫ U.obj.hom := by
-  rw [externalProductFst, Category.assoc, (isPullback_baseChangeFst h ha U).w,
-    ← Over.w (prod.fst : externalProduct h ha U V ⟶ _).hom.hom, Category.assoc]
+    externalProductFst h ha U V ≫ U.obj.hom :=
+  ((Category.assoc _ _ _).trans
+    (hom_left_pullbackFst_hom fst (prod.fst : externalProduct h ha U V ⟶ _).hom)).symm
 
 /-- The structure morphism `U ×_k V ⟶ X ×_k Y` is that of `V` on the second factor. -/
 @[reassoc]
 theorem externalProduct_hom_snd : (externalProduct h ha U V).cover.obj.hom ≫ snd =
-    externalProductSnd h ha U V ≫ V.obj.hom := by
-  rw [externalProductSnd, Category.assoc, (isPullback_baseChangeSnd h ha V).w,
-    ← Over.w (prod.snd : externalProduct h ha U V ⟶ _).hom.hom, Category.assoc]
+    externalProductSnd h ha U V ≫ V.obj.hom :=
+  ((Category.assoc _ _ _).trans
+    (hom_left_pullbackFst_hom snd (prod.snd : externalProduct h ha U V ⟶ _).hom)).symm
 
 /-- The endomorphism of the external product `U ×_k V` is the partial Frobenius `id × Frob_V`. -/
 theorem externalProduct_act : (externalProduct h ha U V).act =
     Scheme.partialFrobenius (isPullback_externalProduct h ha U V) ha := by
   apply (isPullback_externalProduct h ha U V).hom_ext
-  · rw [Scheme.partialFrobenius_fst, externalProductFst, Equivariant.Hom.comm_assoc,
-      act_baseChangeFst]
-  · rw [Scheme.partialFrobenius_snd, externalProductSnd, Equivariant.Hom.comm_assoc,
-      act_baseChangeSnd, Category.assoc]
+  · rw [Scheme.partialFrobenius_fst]
+    exact (Equivariant.Hom.comm_assoc _ _).trans
+      (congrArg (_ ≫ ·) (pullbackEquivariant_obj_act_fst fst _ U))
+  · rw [Scheme.partialFrobenius_snd]
+    exact (Equivariant.Hom.comm_assoc _ _).trans
+      ((congrArg (_ ≫ ·) (pullbackEquivariantSnd_obj_act_fst h ha V)).trans
+        (Category.assoc _ _ _).symm)
 
 /-- The external product of connected finite étale covers of `X` and of `Y` is a connected
 equivariant cover of `X ×_k Y`. -/

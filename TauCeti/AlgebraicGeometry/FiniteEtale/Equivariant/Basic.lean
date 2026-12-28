@@ -35,7 +35,8 @@ For `S = X ×_k Y` a product of schemes over a finite field `k` and `φ` the par
   for `φ`, with the faithful functor `TauCeti.FiniteEtaleScheme.Equivariant.forget` to finite étale
   `S`-schemes, which reflects isomorphisms.
 * `TauCeti.FiniteEtaleScheme.pullbackEquivariant p hp`: base change along `p`, for `φ ≫ p = p`, as
-  a functor to equivariant finite étale schemes.
+  a functor to equivariant finite étale schemes, with its geometric fibres
+  `TauCeti.FiniteEtaleScheme.pullbackEquivariantCompFiberIso`.
 * `TauCeti.FiniteEtaleScheme.Equivariant.baseChange q hq`: base change along a morphism `q` which
   commutes with endomorphisms `φ'` and `φ`, as a functor from the finite étale schemes equivariant
   for `φ` to those equivariant for `φ'`.
@@ -302,6 +303,37 @@ noncomputable def pullbackEquivariant : FiniteEtaleScheme X ⥤ Equivariant φ w
 /-- Forgetting the endomorphism, `pullbackEquivariant` is base change. -/
 theorem pullbackEquivariant_comp_forget :
     pullbackEquivariant p hp ⋙ Equivariant.forget φ = pullback p :=
+  (rfl)
+
+/-- The endomorphism of the base change of `Y` does not change the projection to `Y`. -/
+@[reassoc]
+theorem pullbackEquivariant_obj_act_fst (Y : FiniteEtaleScheme X) :
+    ((pullbackEquivariant p hp).obj Y).act ≫ pullbackFst p Y = pullbackFst p Y := by
+  rw [pullbackFst_def]
+  exact pullback.mapSnd_fst ..
+
+/-- The geometric fibre at `z` of the base change along `p : S ⟶ X` of a finite étale `X`-scheme,
+as an equivariant scheme, is its geometric fibre at `z ≫ p`. -/
+noncomputable def pullbackEquivariantCompFiberIso {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ S) :
+    pullbackEquivariant p hp ⋙ Equivariant.forget φ ⋙ fiber z ≅ fiber (z ≫ p) :=
+  -- By definition the left hand side is `pullback p ⋙ fiber z`, see
+  -- `pullbackEquivariant_comp_forget`.
+  pullbackCompFiberIso p z
+
+/-- The components of `pullbackEquivariantCompFiberIso` are those of `pullbackCompFiberIso`. -/
+@[simp]
+theorem pullbackEquivariantCompFiberIso_hom_app {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ S) (Y : FiniteEtaleScheme X) :
+    (pullbackEquivariantCompFiberIso p hp z).hom.app Y = (pullbackCompFiberIso p z).hom.app Y :=
+  (rfl)
+
+/-- The components of the inverse of `pullbackEquivariantCompFiberIso` are those of the inverse of
+`pullbackCompFiberIso`. -/
+@[simp]
+theorem pullbackEquivariantCompFiberIso_inv_app {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ S) (Y : FiniteEtaleScheme X) :
+    (pullbackEquivariantCompFiberIso p hp z).inv.app Y = (pullbackCompFiberIso p z).inv.app Y :=
   (rfl)
 
 /-- `pullbackEquivariant` is faithful if base change along `p` is. -/

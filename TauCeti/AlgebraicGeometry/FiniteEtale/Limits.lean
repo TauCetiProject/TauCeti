@@ -159,7 +159,7 @@ variable {X Y : FiniteEtaleScheme S}
 
 /-- The scheme underlying a product of finite étale schemes over `S` is their fibre product over
 `S`. -/
-theorem isPullback_of_isLimit_binaryFan {c : BinaryFan X Y} (hc : IsLimit c) :
+theorem isPullback_of_binaryFan_isLimit {c : BinaryFan X Y} (hc : IsLimit c) :
     IsPullback c.fst.hom.left c.snd.hom.left X.obj.hom Y.obj.hom :=
   Over.isPullback_of_binaryFan_isLimit _
     (mapIsLimitOfPreservesOfIsLimit (finiteEtaleSchemeProperty S).ι _ _
