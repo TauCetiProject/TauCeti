@@ -23,6 +23,8 @@ A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω,
 
 ## Main results
 
+* `AEMeasurable.intensity_apply_eq_zero_iff`: a null-measurable set has zero intensity if and
+  only if almost every `N ω` gives it mass `0`.
 * `MeasureTheory.Measure.lintegral_intensity`: Campbell's formula
   `∫ f d(intensity) = 𝔼 ∫ f dN`.
 * `MeasureTheory.Measure.integrable_intensity_iff`: `f` is integrable against the intensity if and
@@ -68,6 +70,15 @@ theorem intensity_def (P : Measure Ω) (N : Ω → Measure X) : intensity P N = 
 theorem intensity_apply (hN : AEMeasurable N P) {B : Set X} (hB : MeasurableSet B) :
     intensity P N B = ∫⁻ ω, N ω B ∂P :=
   bind_apply hB hN
+
+/-- For an a.e. measurable random measure `N`, a null-measurable set has zero intensity if and only
+if almost every `N ω` gives it mass `0`. -/
+theorem _root_.AEMeasurable.intensity_apply_eq_zero_iff (hN : AEMeasurable N P) {B : Set X}
+    (hB : NullMeasurableSet B (intensity P N)) :
+    intensity P N B = 0 ↔ ∀ᵐ ω ∂P, N ω B = 0 := by
+  refine ⟨fun h ↦ (ae_ae_of_ae_bind hN (measure_eq_zero_iff_ae_notMem.1 h)).mono
+    fun _ ↦ measure_eq_zero_iff_ae_notMem.2, fun h ↦ ?_⟩
+  exact (bind_apply₀ hB hN).trans (lintegral_eq_zero_of_ae_eq_zero h)
 
 /-- **Campbell's formula**: `∫ f d(intensity P N) = 𝔼 ∫ f dN` for `f ≥ 0`, an identity in
 `ℝ≥0∞` with no integrability assumption. -/

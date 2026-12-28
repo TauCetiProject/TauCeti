@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.LowerBound
+import TauCeti.Analysis.Sobolev.Conformal.Evaluation
 
 /-!
 # Gluing a cylinder operator with a one-dimensional kernel into an end, with one constraint
@@ -27,9 +28,10 @@ solution of a nonlinear equation on `U` and a regular solution of index one on t
 `D'` is onto but not injective, and this file completes it by one scalar condition. For a point `z₀`
 of the cylinder and a functional `l` on `V`, the **end constraint** of a section `ξ` is the number
 `l (ξ (Φ.chart (z₀ + (2R, 0))))` (`TauCeti.ConformalBandChart.endConstraint`): the point is where
-the glued cylinder has its point `z₀`. If `l` does not vanish at `z₀` on the kernel of `D_N`, then
-for `2 < p < ∞` the operator `(D', end constraint)` onto `Lᵖ(U, W) × ℝ` has an inverse bounded
-independently of `R`
+the glued cylinder has its point `z₀`. It depends continuously on `R` in the operator norm
+(`TauCeti.ConformalBandChart.continuousOn_endConstraint`). If `l` does not vanish at `z₀` on the
+kernel of `D_N`, then for `2 < p < ∞` the operator `(D', end constraint)` onto `Lᵖ(U, W) × ℝ` has an
+inverse bounded independently of `R`
 (`TauCeti.ConformalBandChart.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint`).
 
 * **A right inverse.** The kernel element `y` of `D_N`, translated by `2R` and transferred to the
@@ -89,6 +91,19 @@ theorem norm_endConstraint_le (hρ : HasBoundedGeometry U ρ) (z₀ : ℝ × ℝ
   rw [endConstraint_apply, mul_assoc]
   exact l.le_opNorm_of_le ((BoundedContinuousFunction.norm_coe_le_norm _ _).trans
     (ContinuousLinearMap.le_opNorm _ ξ))
+
+/-- **The end constraint is continuous in the gluing parameter.** For `2 < p < ∞` the end
+constraints depend continuously on `R` in the operator norm, as long as the point
+`Φ.chart (z₀ + (2R, 0))` at which they read the section lies in `U`. -/
+theorem continuousOn_endConstraint (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) :
+    ContinuousOn (Φ.endConstraint hρ p z₀ l) {R | Φ.chart (z₀ + (2 * R, 0)) ∈ U} := by
+  have hc : Continuous fun R : ℝ ↦ Φ.chart (z₀ + (2 * R, 0)) :=
+    Φ.continuous_chart.comp (by fun_prop)
+  exact ((ContinuousLinearMap.compL ℝ _ V ℝ l).continuous.comp_continuousOn
+    ((ConformalSobolev.continuousOn_evalCLM_comp_continuousValue hρ hp hpt).comp hc.continuousOn
+      fun _ hR ↦ hR)).congr fun R _ ↦ ContinuousLinearMap.ext fun ξ ↦
+        Φ.endConstraint_apply hρ z₀ l R ξ
 
 /-! ### The glued operators with the end constraint -/
 

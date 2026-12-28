@@ -10,6 +10,15 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 
 /-!
 # Changing Čech lifts in arbitrary degree
+
+`Derivation.deRhamLieDeriv_variation_faces` computes the contribution of one simplex
+to the change-of-lifts homotopy on the Čech–de Rham total complex. The simplex and
+face values already lie in a common exterior algebra. This is the local calculation
+for independence of the chosen lifts up to homotopy.
+
+The signed correction is the second term of Katz (1972), p. 45, (3.4.1.5).
+For the Katz–Oda construction see Katz–Oda (1968), §3, Theorem 2, as cited in
+the GaussManinAndKatzPCurvature roadmap, §3.3.
 -/
 
 public section

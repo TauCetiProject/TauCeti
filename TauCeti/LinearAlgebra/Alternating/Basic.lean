@@ -38,6 +38,9 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
   `n + 1` arguments that changes sign under adjacent exchanges vanishes when two arguments agree.
 * `AlternatingMap.map_vecCons_self` and `AlternatingMap.map_vecCons_swap`: an alternating map of
   a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged.
+* `AlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul`: a rule for applying a self-map
+  to the first argument of an alternating map, multiplying its value by a scalar, holds for every
+  argument.
 * `AlternatingMap.constLinearEquivOfIsEmpty_symm_apply_nil`: the inverse constant-map equivalence
   evaluates an alternating map indexed by `Fin 0` on the empty tuple.
 * `AlternatingMap.domDomCongr_neg`, `AlternatingMap.domDomCongr_sub` and
@@ -144,6 +147,21 @@ theorem domDomCongr_finCongr_domDomCongr_finCongr {n m p : ℕ} (h₁ : n = m) (
     (f.domDomCongr (finCongr h₁)).domDomCongr (finCongr h₂) =
       f.domDomCongr (finCongr (h₁.trans h₂)) :=
   (rfl)
+
+/-- A rule for applying a self-map `J` to the first argument of an alternating map, multiplying its
+value by a scalar `c`, holds for every argument: a transposition moves argument `i` to the first
+place and changes the sign on both sides. -/
+theorem map_update_eq_smul_of_map_update_zero_eq_smul {N S : Type*} [AddCommGroup N] [Module R N]
+    [Monoid S] [DistribMulAction S N] {k : ℕ} (f : M [⋀^Fin (k + 1)]→ₗ[R] N) {J : M → M} {c : S}
+    (h : ∀ v : Fin (k + 1) → M, f (Function.update v 0 (J (v 0))) = c • f v)
+    (v : Fin (k + 1) → M) (i : Fin (k + 1)) :
+    f (Function.update v i (J (v i))) = c • f v := by
+  rcases eq_or_ne i 0 with rfl | hi
+  · exact h v
+  · have := h (v ∘ Equiv.swap 0 i)
+    rw [f.map_swap v hi.symm, Function.comp_apply, Equiv.swap_apply_left, smul_neg] at this
+    rw [← neg_inj, ← this, ← f.map_swap _ hi.symm, Function.update_comp_equiv]
+    simp
 
 end AlternatingMap
 

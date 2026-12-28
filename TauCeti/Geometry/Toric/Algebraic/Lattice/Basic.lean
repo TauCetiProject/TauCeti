@@ -76,6 +76,9 @@ forcing the integral and real ranks to agree.
   the real line through a primitive lattice vector are its integer multiples.
 * `TauCeti.Toric.IsIntegralLattice.eq_of_isPrimitive_of_eq_smul`: two primitive lattice vectors
   whose images point in the same direction are equal.
+* `TauCeti.Toric.IsIntegralLattice.exists_isPrimitive_eq_smul`: if the lattice vectors have
+  rational coordinates in a real basis `b`, the ray through each `b k` is spanned by a primitive
+  lattice vector.
 * `TauCeti.Toric.IsIntegralLattice.prod`: products of integral lattices are integral lattices for
   the componentwise lattice map.
 * `TauCeti.Toric.IsIntegralLattice.isZLattice`: in a normed space the image of an integral
@@ -461,6 +464,57 @@ theorem IsIntegralLattice.eq_of_isPrimitive_of_eq_smul (h : IsIntegralLattice i)
   obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (Int.cast_nonneg_iff.1 (hak ▸ ha))
   have hwv : w = m • v := by rw [← hk, natCast_zsmul]
   rw [hwv, hw.eq_one_of_eq_nsmul hwv, one_nsmul]
+
+/-- **Rational bases of an integral lattice.** Let `b` be a real basis of `V` such that every
+lattice vector has a positive multiple with integer coordinates in `b`. Then the ray through each
+`b k` is spanned by a primitive lattice vector. -/
+theorem IsIntegralLattice.exists_isPrimitive_eq_smul {ι : Type*}
+    (h : IsIntegralLattice i) (b : Module.Basis ι ℝ V)
+    (hb : ∀ n, ∃ m : ℕ, 0 < m ∧ ∀ k, ∃ z : ℤ, b.repr (i (m • n)) k = z) (k : ι) :
+    ∃ u : N, IsPrimitive u ∧ ∃ c : ℝ, 0 < c ∧ i u = c • b k := by
+  have := h.free
+  have := h.finite
+  have := h.finiteDimensional
+  have : Finite ι := Module.Finite.finite_basis b
+  choose m hm hint using hb
+  -- Scaling a `ℤ`-basis `c` of `N` by the `m (c j)` gives a sublattice `i ∘ f` of the lattice
+  -- spanned by `b`, which therefore contains a multiple of `b k`.
+  let c := Module.Free.chooseBasis ℤ N
+  let f : N →ₗ[ℤ] N := c.constr ℤ fun j ↦ m (c j) • c j
+  have hf : IsIntegralLattice (i.comp f.toAddMonoidHom) := by
+    refine isIntegralLattice_of_basis c ((h.isBaseChange.basis c).isUnitSMul fun j ↦
+      (Nat.cast_ne_zero.2 (hm (c j)).ne' : (m (c j) : ℝ) ≠ 0).isUnit) fun j ↦ ?_
+    rw [Module.Basis.isUnitSMul_apply, IsBaseChange.basis_apply, AddMonoidHom.comp_apply,
+      LinearMap.toAddMonoidHom_coe, c.constr_basis, map_nsmul, Nat.cast_smul_eq_nsmul]
+    simp
+  let L := Submodule.span ℤ (Set.range b)
+  have hL : IsIntegralLattice L.subtype.toAddMonoidHom :=
+    isIntegralLattice_of_basis (b.restrictScalars ℤ) b (b.restrictScalars_apply ℤ)
+  have hle : (i.comp f.toAddMonoidHom).range ≤ L.subtype.toAddMonoidHom.range := by
+    have hfL : ⊤ ≤ L.comap (i.toIntLinearMap ∘ₗ f) := by
+      rw [← c.span_eq, Submodule.span_le]
+      rintro _ ⟨j, rfl⟩
+      rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.comp_apply,
+        AddMonoidHom.coe_toIntLinearMap, c.constr_basis]
+      refine (b.mem_span_iff_repr_mem ℤ _).2 fun k ↦ ?_
+      obtain ⟨z, hz⟩ := hint (c j) k
+      exact ⟨z, by rw [hz, algebraMap_int_eq, eq_intCast]⟩
+    rintro _ ⟨n, rfl⟩
+    -- `i.comp f.toAddMonoidHom` and `i.toIntLinearMap ∘ₗ f` agree pointwise by definition, and
+    -- `L.subtype.toAddMonoidHom` sends `⟨v, hv⟩` to `v`, so both sides are `i (f n)`.
+    exact ⟨⟨_, hfL Submodule.mem_top⟩, rfl⟩
+  obtain ⟨d, hd, n, hn⟩ := hf.exists_nsmul_mem_range hL hle ⟨b k, Submodule.subset_span ⟨k, rfl⟩⟩
+  simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply]
+    at hn
+  have hd' : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero hd
+  obtain ⟨e, w, he, hw, hew⟩ := exists_eq_nsmul_isPrimitive (v := f n) <| by
+    intro h0
+    rw [h0, map_zero, ← Nat.cast_smul_eq_nsmul ℝ, eq_comm, smul_eq_zero] at hn
+    exact hn.elim hd'.ne' (b.ne_zero k)
+  have he' : (0 : ℝ) < e := by exact_mod_cast he
+  refine ⟨w, hw, d / e, by positivity, ?_⟩
+  rw [hew, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ← Nat.cast_smul_eq_nsmul ℝ] at hn
+  rw [div_eq_inv_mul, mul_smul, ← hn, inv_smul_smul₀ he'.ne']
 
 /-- Every additive real-valued function on the integral characters is evaluation at a point of
 the ambient real space: the real extensions of the characters identify `V` with the real-valued

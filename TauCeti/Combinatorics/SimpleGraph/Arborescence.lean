@@ -215,6 +215,22 @@ theorem IsArborescence.dist_parentGraph_eq_add_one (hp : IsArborescence r p) {v 
     · have := ih _ (hn ▸ hlt) hyr rfl
       omega
 
+/-- If the root is its own parent, following parents `k` times from a vertex `v` leads to a vertex
+at distance at most `k` from `v`. The inequality is strict when the root is reached in fewer than
+`k` steps. -/
+theorem dist_parentGraph_iterate_le (hr : p r = r) (k : ℕ) (v : V) :
+    (parentGraph r p).dist v (p^[k] v) ≤ k := by
+  refine ENat.toNat_le_of_le_natCast ?_
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', Nat.cast_add_one]
+    refine SimpleGraph.edist_triangle.trans
+      (add_le_add ih (SimpleGraph.edist_le_one_iff_adj_or_eq.2 ?_))
+    by_cases h : p^[k] v = p (p^[k] v)
+    · exact .inr h
+    · exact .inl (parentGraph_adj.2 ⟨h, .inl ⟨fun hv ↦ h (by rw [hv, hr]), rfl⟩⟩)
+
 /-- Among parent maps fixing the root, the graph of an arborescence determines the parent map.
 In fact, inclusion of the arborescence's graph already suffices. -/
 theorem IsArborescence.eq_of_parentGraph_le (hp : IsArborescence r p) (hq : q r = r)
