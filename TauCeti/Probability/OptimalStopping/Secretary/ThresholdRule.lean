@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Distributions.Bernoulli.UniqueSuccess
 public import TauCeti.Probability.OptimalStopping.Secretary.RelativeRanks
 import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.OptimalStopping.Odds.LastSuccess
 
@@ -53,9 +54,7 @@ probability; in particular `p (n + 1) = 0`.
   with probability `TauCeti.thresholdWinProb n r`. It needs the record events at indices
   `r - 1 ≤ i < n` to be null-measurable.
 * `TauCeti.thresholdWinProb_add_one_eq_oneSuccessProb` expresses the winning probability
-  after skipping `k < n` candidates as the probability of exactly one subsequent record;
-  `TauCeti.inv_add_one_div_one_sub_inv_add_one` gives the odds `1 / j` of candidate `j` being a
-  record.
+  after skipping `k < n` candidates as the probability of exactly one subsequent record.
 * `TauCeti.thresholdWinProb_of_lt` gives zero for the formula when `n < r`.
 * `TauCeti.thresholdWinProb_add_one_sub`: the increments of `TauCeti.thresholdWinProb n`.
 
@@ -154,13 +153,6 @@ theorem thresholdWinProb_of_lt (h : n < r) : thresholdWinProb n r = 0 := by
   · simp [Nat.lt_one_iff.mp h]
   simp [thresholdWinProb_of_ne_one hr, Finset.Icc_eq_empty_of_lt h]
 
-/-- The odds of candidate `j` being relatively best: a success probability `1 / (j + 1)` has odds
-`1 / j`. For `j = 0`, a certain success, both sides are `0` by the convention `1 / 0 = 0`. -/
-theorem inv_add_one_div_one_sub_inv_add_one (j : ℕ) :
-    ((j : ℝ) + 1)⁻¹ / (1 - ((j : ℝ) + 1)⁻¹) = (j : ℝ)⁻¹ := by
-  rw [← one_div, one_sub_div (Nat.cast_add_one_ne_zero j), add_sub_cancel_right,
-    div_div_div_cancel_right₀ (Nat.cast_add_one_ne_zero j), one_div]
-
 /-- For `k < n`, the winning probability after skipping `k` candidates equals the probability
 of exactly one success in independent trials `k, …, n - 1` with success probabilities
 `1 / (j + 1)`. For `n ≤ k` both formulas give zero. -/
@@ -178,8 +170,8 @@ theorem thresholdWinProb_add_one_eq_oneSuccessProb (n k : ℕ) :
     add_sub_cancel_right]
   have hp (j : ℕ) (hj : j ∈ Finset.Ico k n) : ((j : ℝ) + 1)⁻¹ ≠ 1 := by
     simpa using (hk.trans_le (Finset.mem_Ico.mp hj).1).ne'
-  rw [oneSuccessProb_eq_prod_mul_sum_div hp,
-    Finset.sum_congr rfl fun j _ ↦ inv_add_one_div_one_sub_inv_add_one j]
+  rw [oneSuccessProb_eq_prod_mul_sum_div hp, Finset.sum_congr rfl fun j _ ↦
+    inv_add_one_div_one_sub_inv_add_one (Nat.cast_add_one_ne_zero j)]
   simp only [hfail, Finset.prod_Ico_div_add_one hkn.le (hk.trans hkn).ne']
 
 /-- Waiting for the last candidate wins with probability `1 / n` for `n ≥ 1`.

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.OptimalStopping.Secretary.OptimalThreshold
 public import TauCeti.Probability.OptimalStopping.Odds.Threshold
 public import TauCeti.Probability.OptimalStopping.Secretary.ThresholdRule
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Probability.OptimalStopping.Odds.Optimality
 
 /-!
@@ -129,7 +130,7 @@ theorem le_oddsThreshold_inv_add_one_iff {k : ℕ} (hk : k ≠ 0) :
     (fun j _ ↦ ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩)
     (fun j hj ↦ inv_lt_one_of_one_lt₀ (by
       exact_mod_cast (by have := (mem_Ico.1 hj).1; omega : 1 < j + 1))) hk]
-  simp only [inv_add_one_div_one_sub_inv_add_one]
+  rw [sum_congr rfl fun j _ ↦ inv_add_one_div_one_sub_inv_add_one (Nat.cast_add_one_ne_zero j)]
 
 /-- **The secretary problem as an odds problem.** The value of the secretary problem with `n`
 candidates is the value of Bruss's odds problem for trials of success probabilities `1 / (j + 1)`,

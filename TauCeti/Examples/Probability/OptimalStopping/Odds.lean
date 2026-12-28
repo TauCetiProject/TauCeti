@@ -165,13 +165,9 @@ example : ∀ n ∈ Set.Icc 1 10, n ≠ 2 →
 example : oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 2 = 1 ∧ secretaryThreshold 2 = 1 ∧
     thresholdWinProb 2 (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 2 + 1) = 1 / 2 ∧
     thresholdWinProb 2 (secretaryThreshold 2) = 1 / 2 := by
-  have ht : secretaryThreshold 2 = 1 :=
-    le_antisymm ((secretaryThreshold_le_iff le_rfl).2 (by norm_num)) (one_le_secretaryThreshold 2)
-  refine ⟨oddsThreshold_inv_add_one_table.2.1, ht, ?_, ?_⟩
-  · rw [oddsThreshold_inv_add_one_table.2.1, thresholdWinProb_self]
-    norm_num
-  · rw [ht, thresholdWinProb_one]
-    norm_num
+  obtain ⟨ht, h1, h2, -⟩ := secretaryThreshold_two_table
+  rw [oddsThreshold_inv_add_one_table.2.1, ht]
+  exact ⟨rfl, rfl, h2, h1⟩
 
 -- The values of the odds problem with success probabilities `1 / (j + 1)` for one to ten
 -- trials, which are the values of the secretary problem.
@@ -196,12 +192,8 @@ example :
       341 / 840 ∧
     oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹) (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 10) 10 =
       3349 / 8400 := by
-  have h2 : secretaryValue 2 = 1 / 2 := by
-    rw [secretaryValue_eq_oneSuccessProb_oddsThreshold, oddsThreshold_inv_add_one_table.2.1,
-      oneSuccessProb_self_add_one]
-    norm_num
-  simp only [← secretaryValue_eq_oneSuccessProb_oddsThreshold, secretaryValue_one, h2,
-    secretaryThreshold_secretaryValue_table, and_self]
+  simp only [← secretaryValue_eq_oneSuccessProb_oddsThreshold, secretaryValue_one,
+    secretaryThreshold_two_table, secretaryThreshold_secretaryValue_table, and_self]
 
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {n : ℕ} {R : ℕ → Ω → ℕ}
 
