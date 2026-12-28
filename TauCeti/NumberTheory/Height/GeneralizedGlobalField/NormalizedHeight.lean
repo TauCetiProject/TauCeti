@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.Basic
-public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.GeneralizedGlobalField
 import Mathlib.FieldTheory.IntermediateField.Algebraic
 import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.BaseChange
@@ -39,10 +38,6 @@ heights (`Height.GeneralizedGlobalField.logHeight_algebraMap_of_isScalarTower`).
   (`Height.GeneralizedGlobalField.normalizedHeight_nonneg`,
   `Height.GeneralizedGlobalField.normalizedHeight_smul_eq_normalizedHeight`), so it descends to the
   points of projective space over `Ω` (`Projectivization.normalizedHeight`).
-
-For a finite extension `L` of `K` inside `Ω`, with the places extended from `K`, the normalized
-height relative to `L` is `[L : K]` times the one relative to `K`
-(`Height.GeneralizedGlobalField.normalizedHeight_extend`).
 
 Reindexing, coordinatewise powers and Segre products of tuples act on `h_K` as on the height of a
 fixed field: `h_K (x ^ n) = n h_K (x)`
@@ -186,26 +181,6 @@ theorem normalizedHeight_smul_eq_normalizedHeight (x : ι → Ω) {c : Ω} (hc :
   let := extendAbsValues K F
   rw [normalizedHeight_eq_of_forall_mem K F hcx, normalizedHeight_eq_of_forall_mem K F hx, hsmul,
     logHeight_smul_eq_logHeight _ hc']
-
-/-- **Change of the base field.** Let `L` be a finite extension of `K` inside `Ω`, with the places
-extended from `K`. The normalized height of a tuple relative to `L` is `[L : K]` times its
-normalized height relative to `K`. -/
-theorem normalizedHeight_extend (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L]
-    [Algebra L Ω] [IsScalarTower K L Ω] [Algebra.IsAlgebraic L Ω] (x : ι → Ω) :
-    (letI := extend K L; normalizedHeight L x) = finrank K L * normalizedHeight K x := by
-  let := extend K L
-  let E := IntermediateField.adjoin L (Set.range x)
-  have hx (i : ι) : x i ∈ E := IntermediateField.subset_adjoin L _ ⟨i, rfl⟩
-  have : FiniteDimensional L E :=
-    IntermediateField.finiteDimensional_adjoin fun _ _ ↦ Algebra.IsIntegral.isIntegral _
-  have : FiniteDimensional K E := .trans K L E
-  have hE : extendAbsValues L E = extendAbsValues K E := by
-    rw [← toAdmissibleAbsValues_extend, extend_trans, toAdmissibleAbsValues_extend]
-  have h : normalizedHeight K x = _ :=
-    normalizedHeight_algHom_comp K E (E.val.restrictScalars K) fun i ↦ ⟨x i, hx i⟩
-  have hL : (finrank K L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
-  rw [normalizedHeight_eq_of_forall_mem L E hx, hE, h, ← finrank_mul_finrank K L E,
-    Nat.cast_mul, mul_inv, mul_assoc, mul_inv_cancel_left₀ hL]
 
 section Operations
 

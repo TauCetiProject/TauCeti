@@ -9,10 +9,12 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.NumberTheory.Height.Class
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.GeneralizedGlobalField
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.NormalizedHeight
 import all Mathlib.NumberTheory.Height.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Integral
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.NormalizedHeight
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.IntegralEquation
 import TauCeti.RingTheory.MvPolynomial.Abv.IntegralEquation
 
