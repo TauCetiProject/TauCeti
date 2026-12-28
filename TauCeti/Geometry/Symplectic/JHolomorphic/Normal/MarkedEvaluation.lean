@@ -19,8 +19,8 @@ four-manifold with a smooth almost complex structure `J`, with linearized operat
 
 `0 → ker ∂bar → ker D_f × T_yS → T_{f y}X → 0`,
 
-with `∂bar` the operator of the holomorphic tangent bundle `TS`. The normal Chern number
-`d = c₁(N)[S]` decides its exactness.
+with `∂bar` the operator of the holomorphic tangent bundle `TS`. Let `d = c₁(N)[S]` be the
+normal Chern number.
 
 * If `d ≤ 0` the complex is exact in the middle (`TauCeti.SmoothEmbedding.`
   `exact_markedInfinitesimalReparametrization_markedEvaluationLinearization`).
@@ -71,8 +71,7 @@ variable {V P H' S X : Type}
   (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ V = 2 * finrank ℂ G')]
   (f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S X) {J : SmoothAlmostComplexStructure I' X}
-  (hn : (∞ : ℕ∞ω) ≠ 0) (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ ℂ)
-  (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
+  (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ ℂ)
   (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
 
 /-- The complex structure `x ↦ J (f x)` on the pullback of the tangent bundle of `X` along `f`. -/
@@ -90,16 +89,18 @@ local instance instVectorBundleRealPullbackMarkedEvaluation :
 local instance instVectorBundleRealTangentMarkedEvaluation : VectorBundle ℝ ℂ TS :=
   VectorBundle.restrictScalars ℝ ℂ ℂ _
 
-/-- The complex structure `J_N` on the normal bundle of `f`. -/
-local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
+/-- The complex structure `J_N` on the normal bundle of `f`, whose tangent spaces are `J`-invariant
+since `f` is pseudoholomorphic. -/
+local notation "JN" => (f.normalComplexStructure (by simp) J hdim
+  fun x ↦ mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp) (hf.isPseudoholomorphicAt x))
 
 /-- **Deformations fixing the image of the marked point are reparametrizations.** For a
 pseudoholomorphic embedding of a closed connected Riemann surface in a four-manifold with normal
 Chern number `c₁(N)[S] ≤ 0`, the kernel of the linearized one-marked evaluation map is the space of
 infinitesimal reparametrizations. -/
 theorem exact_markedInfinitesimalReparametrization_markedEvaluationLinearization
-    (hd : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
+    (hd : letI := f.normalSpaceFiberBundle (by simp) hdim
+      letI := f.normalSpaceVectorBundle (by simp) hdim
       ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S) (firstChernClass ℂ (JN).Fiber)).down ≤
         0) (y : S) :
@@ -111,7 +112,8 @@ theorem exact_markedInfinitesimalReparametrization_markedEvaluationLinearization
   rintro ⟨⟨ξ, hξ⟩, v⟩ h
   rw [LinearMap.mem_ker, markedEvaluationLinearization_apply] at h
   obtain ⟨a, ha, haξ, hav⟩ :=
-    f.exists_dbarSmoothL_eq_zero_of_apply_add_differentialSection_eq_zero G' hn hdim hJ hf hd hξ h
+    f.exists_dbarSmoothL_eq_zero_of_apply_add_differentialSection_eq_zero G' (by simp)
+      hdim _ hf hd hξ h
   exact ⟨⟨a, ha⟩, Prod.ext
     (Subtype.ext ((coe_markedInfinitesimalReparametrization_apply_fst G' _ y _).trans haξ))
     ((markedInfinitesimalReparametrization_apply_snd G' _ y _).trans (neg_eq_iff_eq_neg.2 hav))⟩
@@ -119,44 +121,44 @@ theorem exact_markedInfinitesimalReparametrization_markedEvaluationLinearization
 /-- **The linearized one-marked evaluation map of an embedded sphere is onto** when the normal Chern
 number `c₁(N)[S]` is nonnegative. -/
 theorem markedEvaluationLinearization_surjective (hχ : eulerChar S = 2)
-    (hd : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
+    (hd : letI := f.normalSpaceFiberBundle (by simp) hdim
+      letI := f.normalSpaceVectorBundle (by simp) hdim
       0 ≤ ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S) (firstChernClass ℂ (JN).Fiber)).down)
     (y : S) :
     Surjective (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := fun w ↦ by
   obtain ⟨ξ, hξ, v, h⟩ :=
-    f.exists_linearizedCauchyRiemannSmoothL_eq_zero_apply_add_differentialSection_eq G' hn hdim hJ
-      hf hχ hd y w
+    f.exists_linearizedCauchyRiemannSmoothL_eq_zero_apply_add_differentialSection_eq G' (by simp)
+      hdim _ hf hχ hd y w
   exact ⟨(⟨ξ, hξ⟩, v), (markedEvaluationLinearization_apply G' _ y _).trans h⟩
 
 /-- **The linearized one-marked evaluation of an embedded sphere with trivial normal bundle is an
-isomorphism.** For a pseudoholomorphic embedding `f` of a closed connected Riemann surface with
-`χ(S) = 2` in a four-manifold with `c₁(N)[S] = 0`, the map `(ξ, v) ↦ ξ y + df_y v` induces an
-isomorphism from the quotient of `ker D_f × T_yS` by the infinitesimal reparametrizations onto the
-tangent space of the four-manifold at `f y`. -/
+isomorphism modulo infinitesimal reparametrizations.** For a pseudoholomorphic embedding `f` of a
+closed connected Riemann surface with `χ(S) = 2` in a four-manifold with `c₁(N)[S] = 0`, the map
+`(ξ, v) ↦ ξ y + df_y v` induces an isomorphism from the quotient of `ker D_f × T_yS` by the
+infinitesimal reparametrizations onto the tangent space of the four-manifold at `f y`. -/
 def markedEvaluationLinearizationEquiv (hχ : eulerChar S = 2)
-    (hd : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
+    (hd : letI := f.normalSpaceFiberBundle (by simp) hdim
+      letI := f.normalSpaceVectorBundle (by simp) hdim
       ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S) (firstChernClass ℂ (JN).Fiber)).down =
         0) (y : S) :
     ((LinearMap.ker (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf) × TS y) ⧸
       LinearMap.range (markedInfinitesimalReparametrization G' (f := f.toContMDiffMap) hf y)) ≃ₗ[ℝ]
         (Jf).Fiber y :=
-  (f.exact_markedInfinitesimalReparametrization_markedEvaluationLinearization G' hn hdim hJ hf hd.le
+  (f.exact_markedInfinitesimalReparametrization_markedEvaluationLinearization G' hdim hf hd.le
     y).linearEquivOfSurjective
-      (f.markedEvaluationLinearization_surjective G' hn hdim hJ hf hχ hd.ge y)
+      (f.markedEvaluationLinearization_surjective G' hdim hf hχ hd.ge y)
 
 @[simp]
 theorem markedEvaluationLinearizationEquiv_mk (hχ : eulerChar S = 2)
-    (hd : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
+    (hd : letI := f.normalSpaceFiberBundle (by simp) hdim
+      letI := f.normalSpaceVectorBundle (by simp) hdim
       ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S) (firstChernClass ℂ (JN).Fiber)).down =
         0) (y : S)
     (p : LinearMap.ker (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf) × TS y) :
-    f.markedEvaluationLinearizationEquiv G' hn hdim hJ hf hχ hd y (Submodule.Quotient.mk p) =
+    f.markedEvaluationLinearizationEquiv G' hdim hf hχ hd y (Submodule.Quotient.mk p) =
       markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y p :=
   (rfl)
 

@@ -26,11 +26,12 @@ Let `S² = OnePoint ℂ` be the Riemann sphere and let `J` be any almost complex
 `B = [pt × S²]`, is regular.
 
 **Square zero.** If `m n = 0`, one component of `f` has degree zero, so it is null-homotopic by
-Hopf's theorem (`TauCeti.degree_onePoint_eq_zero_iff_nullhomotopic`). Moving that
+Hopf's theorem (`ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic`). Moving that
 component to two different constants makes `f` disjoint from itself, so the class of `f` has square
 zero. This only uses that `f` is `C¹`
-(`TauCeti.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`). For an embedded
-curve (`TauCeti.SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero`)
+(`ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`). For an
+embedded curve
+(`TauCeti.SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero`)
 the complex normal line bundle of `f` therefore has degree zero
 (`TauCeti.SmoothEmbedding.normalChernNumber_eq_zero_of_degree_mul_eq_zero`).
 
@@ -46,7 +47,7 @@ given a smooth structure here.
 
 ## Main results
 
-* `TauCeti.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`: a `C¹` sphere
+* `ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`: a `C¹` sphere
   of bidegree `(m, n)`, `m n = 0`, has square zero.
 * `TauCeti.SmoothEmbedding.normalChernNumber_eq_zero_of_degree_mul_eq_zero`: the normal bundle has
   degree zero.
@@ -108,7 +109,7 @@ local notation "oS" => (Manifold.Orientation.reindex
 /-- **Spheres of bidegree `(m, n)` with `m n = 0` have square zero** in `S² × S²`: if the components
 of a `C¹` map `u : S² → S² × S²` have degrees `m` and `n` with `m n = 0`, then the class `u_*[S²]`
 has square zero, for every orientation of `S² × S²`. -/
-theorem intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero
+theorem _root_.ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero
     {u : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)}
     (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
     (hdeg : degree oS oS (Prod.fst ∘ u) * degree oS oS (Prod.snd ∘ u) = 0)
@@ -119,11 +120,11 @@ theorem intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero
       ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
         Complex.finrank_real_complex u) = 0 := by
   rcases mul_eq_zero.1 hdeg with h | h
-  · have h0 := (degree_onePoint_eq_zero_iff_nullhomotopic (u := ContinuousMap.fst.comp u)
-      (contMDiff_fst.comp hu)).1 h
+  · have h0 := (ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
+      (u := ContinuousMap.fst.comp u) (contMDiff_fst.comp hu)).1 h
     exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst _ _ _ _ _ rfl h0 h0
-  · have h0 := (degree_onePoint_eq_zero_iff_nullhomotopic (u := ContinuousMap.snd.comp u)
-      (contMDiff_snd.comp hu)).1 h
+  · have h0 := (ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
+      (u := ContinuousMap.snd.comp u) (contMDiff_snd.comp hu)).1 h
     exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd _ _ _ _ _ rfl h0 h0
 
 variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
@@ -134,7 +135,7 @@ variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 
 include hdeg in
 /-- **Embedded spheres of bidegree `(m, n)` with `m n = 0` have square zero** in `S² × S²`, for
 every almost complex structure `J` and every orientation of `S² × S²`: the case of embedded curves
-of `TauCeti.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`. -/
+of `ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`. -/
 theorem SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero
     (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) :
     o.intersectionForm finrank_real_complex_prod rfl
@@ -145,7 +146,7 @@ theorem SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mu
     ContinuousMap.ext fun x ↦
       congrFun (EmbeddedPseudoholomorphicCurve.coe_toContinuousMap _) x
   rw [EmbeddedPseudoholomorphicCurve.homologyClass_def, hu]
-  exact intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero
+  exact ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero
     (f.contMDiff.of_le (by simp)) hdeg o
 
 include hdeg in

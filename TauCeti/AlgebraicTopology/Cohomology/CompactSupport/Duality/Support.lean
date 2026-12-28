@@ -302,10 +302,8 @@ theorem intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd [PathC
     oAB.intersectionForm hn h (oP.mapFundamentalClass hG f) (oP'.mapFundamentalClass hG' f') =
       0 := by
   obtain ⟨b, b', hb⟩ := exists_pair_ne B
-  rw [oP.mapFundamentalClass_eq_of_homotopic hG
-      (ContinuousMap.homotopic_prodMk_const_of_nullhomotopic_snd hf b),
-    oP'.mapFundamentalClass_eq_of_homotopic hG'
-      (ContinuousMap.homotopic_prodMk_const_of_nullhomotopic_snd hf' b')]
+  rw [oP.mapFundamentalClass_eq_of_homotopic hG (hf.homotopic_prodMk_const b),
+    oP'.mapFundamentalClass_eq_of_homotopic hG' (hf'.homotopic_prodMk_const b')]
   refine oAB.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint hn oP oP' hG hG' h ?_
   rw [Set.disjoint_left]
   rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
@@ -322,10 +320,8 @@ theorem intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst [PathC
     oAB.intersectionForm hn h (oP.mapFundamentalClass hG f) (oP'.mapFundamentalClass hG' f') =
       0 := by
   obtain ⟨a, a', ha⟩ := exists_pair_ne A
-  rw [oP.mapFundamentalClass_eq_of_homotopic hG
-      (ContinuousMap.homotopic_const_prodMk_of_nullhomotopic_fst hf a),
-    oP'.mapFundamentalClass_eq_of_homotopic hG'
-      (ContinuousMap.homotopic_const_prodMk_of_nullhomotopic_fst hf' a')]
+  rw [oP.mapFundamentalClass_eq_of_homotopic hG (hf.homotopic_const_prodMk a),
+    oP'.mapFundamentalClass_eq_of_homotopic hG' (hf'.homotopic_const_prodMk a')]
   refine oAB.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint hn oP oP' hG hG' h ?_
   rw [Set.disjoint_left]
   rintro _ ⟨x, rfl⟩ ⟨y, hy⟩

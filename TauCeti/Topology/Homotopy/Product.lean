@@ -32,8 +32,8 @@ which is concatenation of loops.
 
 A continuous map into `X × Y` with a null-homotopic component is homotopic to a map into any given
 slice, when the factor of that component is path connected
-(`ContinuousMap.homotopic_prodMk_const_of_nullhomotopic_snd`,
-`ContinuousMap.homotopic_const_prodMk_of_nullhomotopic_fst`).
+(`ContinuousMap.Nullhomotopic.homotopic_prodMk_const`,
+`ContinuousMap.Nullhomotopic.homotopic_const_prodMk`).
 
 ## References
 
@@ -50,7 +50,7 @@ variable {Z X Y : Type*} [TopologicalSpace Z] [TopologicalSpace X] [TopologicalS
 
 /-- A map into `X × Y` with null-homotopic second component is homotopic to a map into any given
 slice `X × {y}`, for `Y` path connected. -/
-theorem homotopic_prodMk_const_of_nullhomotopic_snd [PathConnectedSpace Y] {f : C(Z, X × Y)}
+theorem Nullhomotopic.homotopic_prodMk_const [PathConnectedSpace Y] {f : C(Z, X × Y)}
     (hf : (snd.comp f).Nullhomotopic) (y : Y) :
     f.Homotopic ((fst.comp f).prodMk (const Z y)) := by
   obtain ⟨c, hc⟩ := hf
@@ -59,7 +59,7 @@ theorem homotopic_prodMk_const_of_nullhomotopic_snd [PathConnectedSpace Y] {f : 
 
 /-- A map into `X × Y` with null-homotopic first component is homotopic to a map into any given
 slice `{x} × Y`, for `X` path connected. -/
-theorem homotopic_const_prodMk_of_nullhomotopic_fst [PathConnectedSpace X] {f : C(Z, X × Y)}
+theorem Nullhomotopic.homotopic_const_prodMk [PathConnectedSpace X] {f : C(Z, X × Y)}
     (hf : (fst.comp f).Nullhomotopic) (x : X) :
     f.Homotopic ((const Z x).prodMk (snd.comp f)) := by
   obtain ⟨c, hc⟩ := hf

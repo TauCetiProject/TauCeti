@@ -25,8 +25,9 @@ reparametrizations of the marked curve `(f, y)`, in the direction `(df · a, -a 
 
 (`TauCeti.markedEvaluationLinearization_comp_markedInfinitesimalReparametrization`), with `∂bar` the
 operator of the holomorphic tangent bundle `TS`. Its first map is injective when `f` is an immersion
-(`TauCeti.markedInfinitesimalReparametrization_injective`). For closed embedded curves in
-four-manifolds its exactness is decided by the normal Chern number, in
+(`TauCeti.markedInfinitesimalReparametrization_injective`). For a closed embedded
+curve in a four-manifold with normal Chern number `d`, the complex is exact in the middle if
+`d ≤ 0`, and `ev_y` is onto if `S` is a sphere and `d ≥ 0`; see
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.MarkedEvaluation`.
 
 ## Main definitions
@@ -80,6 +81,14 @@ def markedEvaluationLinearization (y : S) :
   (ContMDiffSection.evalLinearMap 𝓘(ℝ, ℂ) G ∞ (Jf).Fiber y ∘ₗ Submodule.subtype _).coprod
     (differentialSection G f J y : TS y →ₗ[ℝ] (Jf).Fiber y)
 
+/-- The linearized one-marked evaluation map as a coproduct: evaluation at `y` on `ker D_f` and the
+differential `df_y` on `T_yS`. -/
+theorem markedEvaluationLinearization_def (y : S) :
+    markedEvaluationLinearization G hf y =
+      (ContMDiffSection.evalLinearMap 𝓘(ℝ, ℂ) G ∞ (Jf).Fiber y ∘ₗ Submodule.subtype _).coprod
+        (differentialSection G f J y : TS y →ₗ[ℝ] (Jf).Fiber y) :=
+  (rfl)
+
 @[simp]
 theorem markedEvaluationLinearization_apply (y : S)
     (p : LinearMap.ker (linearizedCauchyRiemannSmoothL G hf) × TS y) :
@@ -97,6 +106,15 @@ def markedInfinitesimalReparametrization (y : S) :
   (((differentialSection G f J).clmApplyLinearMap.restrictScalars ℝ).restrict fun _ ↦
       differentialSection_clmApplyLinearMap_mem_ker_linearizedCauchyRiemannSmoothL G hf).prod
       (-(ContMDiffSection.evalLinearMap 𝓘(ℝ, ℂ) ℂ ∞ TS y ∘ₗ Submodule.subtype _))
+
+/-- The infinitesimal reparametrizations as a product: `a ↦ df · a` into `ker D_f` and `a ↦ -a y`
+into `T_yS`. -/
+theorem markedInfinitesimalReparametrization_def (y : S) :
+    markedInfinitesimalReparametrization G hf y =
+      (((differentialSection G f J).clmApplyLinearMap.restrictScalars ℝ).restrict fun _ ↦
+        differentialSection_clmApplyLinearMap_mem_ker_linearizedCauchyRiemannSmoothL G hf).prod
+        (-(ContMDiffSection.evalLinearMap 𝓘(ℝ, ℂ) ℂ ∞ TS y ∘ₗ Submodule.subtype _)) :=
+  (rfl)
 
 @[simp]
 theorem coe_markedInfinitesimalReparametrization_apply_fst (y : S)

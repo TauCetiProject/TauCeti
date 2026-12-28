@@ -157,7 +157,7 @@ theorem markedEvaluationLinearization_surjective_of_intersectionForm_nonneg
     Surjective (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := by
   rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
     EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at hA
-  exact f.markedEvaluationLinearization_surjective G' (P := ℂ) (by simp) (by simp [hE]) _ hf
+  exact f.markedEvaluationLinearization_surjective G' (P := ℂ) (by simp [hE]) hf
     (RiemannSurface.eulerChar_eq_two_of_genus_eq_zero hg) hA y
 
 /-- **Deformations of a marked embedded curve fixing the image of the marked point.** In a closed
@@ -173,6 +173,6 @@ exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_inte
   rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
     EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding] at hA
   exact f.exact_markedInfinitesimalReparametrization_markedEvaluationLinearization G'
-    (P := ℂ) (by simp) (by simp [hE]) _ hf hA y
+    (P := ℂ) (by simp [hE]) hf hA y
 
 end TauCeti.SmoothEmbedding

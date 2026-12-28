@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
 import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 import TauCeti.AlgebraicTopology.Sphere.PointedMap
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
+import TauCeti.Geometry.Manifold.InvarianceOfDomain
 
 /-!
 # Self-maps of a sphere of degree zero
@@ -40,6 +41,7 @@ manifolds homeomorphic to `Sⁿ⁺²`, such as the Riemann sphere
 public section
 
 open Metric Module
+open scoped Manifold
 
 namespace TauCeti
 
@@ -89,7 +91,7 @@ theorem degree_eq_zero_iff_nullhomotopic_of_homeomorph {M N E F : Type}
     [TopologicalSpace N] [T2Space N] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] [ChartedSpace F N]
     (o : HomologicalOrientation M E (n + 2)) (o' : HomologicalOrientation N F (n + 2))
-    (hE : finrank ℝ E = n + 2) (hF : finrank ℝ F = n + 2)
+    (hE : finrank ℝ E = n + 2)
     (e : M ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1)
     (e' : N ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1) (u : C(M, N)) :
     o.degree o' hE u = 0 ↔ u.Nullhomotopic := by
@@ -98,6 +100,8 @@ theorem degree_eq_zero_iff_nullhomotopic_of_homeomorph {M N E F : Type}
   have := e'.symm.surjective.compactSpace e'.symm.continuous
   have := e.symm.surjective.connectedSpace e.symm.continuous
   have := e'.symm.surjective.connectedSpace e'.symm.continuous
+  have hF : finrank ℝ F = n + 2 :=
+    ((e'.trans e.symm).finrank_eq_of_chartedSpace 𝓘(ℝ, F) 𝓘(ℝ, E)).trans hE
   obtain ⟨oS⟩ := nonempty_of_simplyConnectedSpace
     (M := sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1)
     (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n + 2))
