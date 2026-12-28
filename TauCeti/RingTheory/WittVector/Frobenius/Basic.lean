@@ -52,6 +52,8 @@ inverse of `V`, a frame in the sense of displays.
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
 * `WittVector.iterate_frobenius_iterate_verschiebung` : `φⁿ (Vⁿ x) = pⁿ x` for every commutative
   ring.
+* `WittVector.frobenius_pow_eq_map_iterateFrobenius` : `φⁿ = W(x ↦ x ^ p ^ n)` in characteristic
+  `p`.
 * `WittVector.frobenius_teichmuller` : `φ [r] = [r] ^ p` in characteristic `p`.
 * `WittVector.frobenius_eq_self_iff_forall_coeff` : `φ x = x` iff every coordinate of `x` is fixed
   by the `p`-power map, in characteristic `p`.
@@ -244,6 +246,15 @@ theorem frobenius_mem_span_natCast_self {R : Type*} [CommRing R] (x : WittVector
 end FrobeniusLift
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
+
+variable (p R) in
+/-- In characteristic `p`, the `n`-th power of the Witt-vector Frobenius is `W(φₙ)` for the
+`n`-th iterate `φₙ : x ↦ x ^ p ^ n` of the Frobenius of `R`. For `n = 1` this is
+`WittVector.frobenius_eq_map_frobenius`. -/
+theorem frobenius_pow_eq_map_iterateFrobenius (n : ℕ) :
+    (frobenius : WittVector p R →+* WittVector p R) ^ n = map (iterateFrobenius R p n) := by
+  ext x i
+  rw [RingHom.coe_pow, iterate_frobenius_coeff, map_coeff, iterateFrobenius_def]
 
 /-- In characteristic `p`, the Witt-vector Frobenius sends a Teichmüller representative `[r]` to
 its `p`-th power `[r ^ p]`. -/
