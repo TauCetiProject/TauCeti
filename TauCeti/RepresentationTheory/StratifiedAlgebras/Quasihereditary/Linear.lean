@@ -11,7 +11,7 @@ import Mathlib.Order.Extension.Linear
 /-!
 # Linear presentations of quasihereditary structures
 
-Every quasihereditary structure has a linear presentation. When injective envelopes are
+Each presenting order extends to a linear presentation. When injective envelopes are
 given, its linear presentations are exactly the linear extensions of its essential order.
 The presentation criterion in terms of standard filtrations requires no choice of envelopes.
 
@@ -100,14 +100,21 @@ theorem IsPresentation.mono (hx : X.IsPresentation r) (hrs : r.le ≤ s.le) :
   exact ((hasFiniteFlag_standardObjects_eq_iff (r := r.toPreorder.toLE) D
     (ExactStructure.abelian _) s.toPreorder.toLE).mpr (fun i _ ↦ ⟨e i⟩)).symm
 
+/-- A specified presentation extends to a linear presentation of the same structure. -/
+theorem IsPresentation.exists_linearOrder_extension (hx : X.IsPresentation r) :
+    ∃ t : LinearOrder I, r.le ≤ t.le ∧ X.IsPresentation t.toPartialOrder := by
+  let := r
+  -- Pull the chosen extension back along the identity map into the type synonym.
+  let t := LinearOrder.lift' (toLinearExtension : I → LinearExtension I) Function.injective_id
+  have hrt : r.le ≤ t.le := fun _ _ h ↦ toLinearExtension.monotone h
+  exact ⟨t, hrt, hx.mono (s := t.toPartialOrder) hrt⟩
+
 /-- Every structure can be presented by a linear order on the same labels. -/
 theorem exists_linearOrder_isPresentation (X : QuasihereditaryStructure D) :
     ∃ t : LinearOrder I, X.IsPresentation t.toPartialOrder := by
   obtain ⟨r, hr, rfl⟩ := X.exists_ofOrder_eq
-  let := r
-  -- Pull the chosen extension back along the identity map into the type synonym.
-  let t := LinearOrder.lift' (toLinearExtension : I → LinearExtension I) Function.injective_id
-  exact ⟨t, (isPresentation_ofOrder (r := r) hr).mono (fun _ _ h ↦ toLinearExtension.monotone h)⟩
+  obtain ⟨t, -, ht⟩ := (isPresentation_ofOrder (r := r) hr).exists_linearOrder_extension
+  exact ⟨t, ht⟩
 
 /-- Equality of structures can be tested by a single common linear presentation. -/
 theorem eq_iff_exists_linearOrder_isPresentation :
