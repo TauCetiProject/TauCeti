@@ -76,6 +76,44 @@ public section
 
 open MvPolynomial
 
+namespace MvPolynomial
+
+variable {k σ K : Type*} [Field k] [Field K] [Algebra k K] {s : K}
+
+/-- The deformation `f + s xᵢ ^ deg f` of `f`, for `s` transcendental over `k`, has the same total
+degree as `f`: the coefficient of `xᵢ ^ deg f` cannot cancel. -/
+private theorem totalDegree_map_add_C_mul_X_pow (hs : Transcendental k s) (f : MvPolynomial σ k)
+    (i : σ) : (map (algebraMap k K) f + C s * X i ^ f.totalDegree).totalDegree = f.totalDegree := by
+  classical
+  refine le_antisymm ((totalDegree_add _ _).trans (max_le (totalDegree_map_le _ f) ?_)) ?_
+  · rw [C_mul_X_pow_eq_monomial]
+    exact (totalDegree_monomial_le _ _).trans (by simp)
+  · have hcoeff : (map (algebraMap k K) f + C s * X i ^ f.totalDegree).coeff
+        (Finsupp.single i f.totalDegree) =
+          algebraMap k K (f.coeff (Finsupp.single i f.totalDegree)) + s := by
+      simp [C_mul_X_pow_eq_monomial, coeff_map]
+    have hne : (map (algebraMap k K) f + C s * X i ^ f.totalDegree).coeff
+        (Finsupp.single i f.totalDegree) ≠ 0 := by
+      rw [hcoeff]
+      intro h
+      refine hs ?_
+      rw [eq_neg_of_add_eq_zero_right h, ← map_neg]
+      exact isAlgebraic_algebraMap _
+    simpa using le_totalDegree (mem_support_iff.mpr hne)
+
+/-- The leading form of the deformation `f + s xᵢ ^ deg f` is the deformation of the leading form
+of `f`. -/
+private theorem homogeneousComponent_map_add_C_mul_X_pow (hs : Transcendental k s)
+    (f : MvPolynomial σ k) (i : σ) :
+    homogeneousComponent (map (algebraMap k K) f + C s * X i ^ f.totalDegree).totalDegree
+        (map (algebraMap k K) f + C s * X i ^ f.totalDegree) =
+      map (algebraMap k K) (homogeneousComponent f.totalDegree f) + C s * X i ^ f.totalDegree := by
+  rw [totalDegree_map_add_C_mul_X_pow hs, map_add, map_homogeneousComponent,
+    homogeneousComponent_of_mem (isHomogeneous_C_mul_X_pow s i _)]
+  simp
+
+end MvPolynomial
+
 namespace TauCeti.MvPolynomial
 
 variable {k σ : Type*} [Field k] [Fintype σ]
@@ -131,7 +169,7 @@ theorem moduleFinite_quotient_span_map_add_C_mul_X_pow [Finite σ] {K : Type*} [
       (g := β) (by rw [← Finsupp.degree_eq_sum]; omega)
     obtain ⟨g, hg, hmem⟩ := exists_isHomogeneous_and_C_mul_add_mem_span s hG
       (show d i ≤ β i by omega)
-    refine ⟨-g, Submodule.neg_mem _ (hβ ▸ hg), ?_⟩
+    refine ⟨-g, Submodule.neg_mem _ ((mem_homogeneousSubmodule _ _).mpr (hβ ▸ hg)), ?_⟩
     have h := (Ideal.Quotient.eq_zero_iff_mem (I := I)).mpr hmem
     rw [map_add, map_mul] at h
     rw [map_neg, hψ, hψ, Algebra.smul_def (A := MvPolynomial σ K ⧸ I),
@@ -142,8 +180,8 @@ theorem moduleFinite_quotient_span_map_add_C_mul_X_pow [Finite σ] {K : Type*} [
     rw [f.as_sum, map_sum, Finset.smul_sum]
     refine Submodule.sum_mem _ fun β hβ ↦ ?_
     have hβm : β.degree = m := by
-      rw [Finsupp.degree_eq_weight_one]
-      exact hf (mem_support_iff.mp hβ)
+      by_contra h
+      exact mem_support_iff.mp hβ (((mem_homogeneousSubmodule _ _).mp hf).coeff_eq_zero h)
     rw [← mul_one (f.coeff β), ← smul_eq_mul, ← smul_monomial, map_smul, smul_comm]
     exact U.smul_mem _ (hmono β hβm)
   -- As `s` is not integral over `k`, `U` is zero.
@@ -153,47 +191,14 @@ theorem moduleFinite_quotient_span_map_add_C_mul_X_pow [Finite σ] {K : Type*} [
       ((homogeneousSubmodule_fg σ k m).map ψ) s hU).isAlgebraic
   refine I.moduleFinite_quotient_of_forall_exists_ne_zero_and_toMvPolynomial_mem fun i ↦
     ⟨Polynomial.X ^ m, pow_ne_zero _ Polynomial.X_ne_zero, ?_⟩
-  have h : ψ (X i ^ m) ∈ U := Submodule.mem_map_of_mem (isHomogeneous_X_pow i m)
+  have h : ψ (X i ^ m) ∈ U :=
+    Submodule.mem_map_of_mem ((mem_homogeneousSubmodule _ _).mpr (isHomogeneous_X_pow i m))
   rw [hU0, Submodule.mem_bot, hψ, Ideal.Quotient.eq_zero_iff_mem] at h
   simpa using h
 
 section Deformation
 
 variable {K : Type*} [Field K] [Algebra k K] {s : K}
-
-omit [Fintype σ] in
-/-- The deformation `f + s xᵢ ^ deg f` of `f`, for `s` transcendental over `k`, has the same total
-degree as `f`: the coefficient of `xᵢ ^ deg f` cannot cancel. -/
-private theorem totalDegree_map_add_C_mul_X_pow (hs : Transcendental k s) (f : MvPolynomial σ k)
-    (i : σ) : (map (algebraMap k K) f + C s * X i ^ f.totalDegree).totalDegree = f.totalDegree := by
-  classical
-  refine le_antisymm ((totalDegree_add _ _).trans (max_le (totalDegree_map_le _ f) ?_)) ?_
-  · rw [C_mul_X_pow_eq_monomial]
-    exact (totalDegree_monomial_le _ _).trans (by simp)
-  · have hcoeff : (map (algebraMap k K) f + C s * X i ^ f.totalDegree).coeff
-        (Finsupp.single i f.totalDegree) =
-          algebraMap k K (f.coeff (Finsupp.single i f.totalDegree)) + s := by
-      simp [C_mul_X_pow_eq_monomial, coeff_map]
-    have hne : (map (algebraMap k K) f + C s * X i ^ f.totalDegree).coeff
-        (Finsupp.single i f.totalDegree) ≠ 0 := by
-      rw [hcoeff]
-      intro h
-      refine hs ?_
-      rw [eq_neg_of_add_eq_zero_right h, ← map_neg]
-      exact isAlgebraic_algebraMap _
-    simpa using le_totalDegree (mem_support_iff.mpr hne)
-
-omit [Fintype σ] in
-/-- The leading form of the deformation `f + s xᵢ ^ deg f` is the deformation of the leading form
-of `f`. -/
-private theorem homogeneousComponent_map_add_C_mul_X_pow (hs : Transcendental k s)
-    (f : MvPolynomial σ k) (i : σ) :
-    homogeneousComponent (map (algebraMap k K) f + C s * X i ^ f.totalDegree).totalDegree
-        (map (algebraMap k K) f + C s * X i ^ f.totalDegree) =
-      map (algebraMap k K) (homogeneousComponent f.totalDegree f) + C s * X i ^ f.totalDegree := by
-  rw [totalDegree_map_add_C_mul_X_pow hs, map_add, map_homogeneousComponent,
-    homogeneousComponent_of_mem (isHomogeneous_C_mul_X_pow s i _)]
-  simp
 
 /-- **Bézout's theorem for a deformed system.** Let `Eᵢ` be polynomials over a field `k`, one for
 each variable, and let `s` be an element of an extension field `K` transcendental over `k`. Over
