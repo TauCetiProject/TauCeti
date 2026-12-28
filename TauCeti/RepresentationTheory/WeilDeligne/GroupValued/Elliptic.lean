@@ -45,8 +45,9 @@ is elliptic** in the dual group, acts semisimply on its Lie algebra and preserve
 dual group is semisimple and of finite index in `J`
 (`TauCeti.GroupWeilDeligneParameter.isPure_of_isEllipticIn`). In fact `J` is then linearly
 reductive, because its semisimple subgroup of finite index is, and `γ` is pure of weight `0` by
-`Subgroup.IsEllipticIn.isPure_zero`. So purity at one unramified place gives purity of the local
-parameters at all places, including the ramified ones.
+`Subgroup.IsEllipticIn.isPure_zero`. So for such a `σ`, graded purity of a Frobenius element at one
+closed point of `U`, together with purity of the graded pieces of `D` at a given place, gives purity
+of `D` at that place, which may be ramified.
 
 ## References
 
