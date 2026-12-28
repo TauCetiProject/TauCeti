@@ -139,11 +139,9 @@ theorem weilTameCoordinate_mul (w w' : WeilGroup K) :
   generalize (weilDegree K w').toAdd = n at hσ'
   subst hσ hσ'
   have h : inertiaToWeil K σ * Φ ^ m * (inertiaToWeil K σ' * Φ ^ n) =
-      inertiaToWeil K (σ * MulAut.conjNormal (weilToAbsolute K (Φ ^ m)) σ') * Φ ^ (m + n) :=
-    injective_weilToAbsolute K <| by
-      rw [zpow_add]
-      simp only [map_mul, weilToAbsolute_inertiaToWeil, MulAut.conjNormal_apply]
-      group
+      inertiaToWeil K (σ * MulAut.conjNormal (weilToAbsolute K (Φ ^ m)) σ') * Φ ^ (m + n) := by
+    rw [map_mul, inertiaToWeil_conjNormal, zpow_add]
+    group
   have hσ : localCyclotomicCharacter ℓ K σ = 1 :=
     localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ σ.property
   rw [h]
@@ -293,17 +291,14 @@ theorem exists_mul_eq_pow_mul_of_openSubgroup_inertia {Q G : Type*} [Group Q] [F
     rw [map_mul, map_inv, map_pow, mul_inv_eq_one]
     refine Multiplicative.toAdd.injective (PadicInt.ext ?_)
     rw [h, toAdd_pow, nsmul_eq_mul, PadicInt.coe_mul, PadicInt.coe_natCast]
-  have hconj : Φ ^ m * inertiaToWeil K τ = inertiaToWeil K (κ τ) * Φ ^ m :=
-    injective_weilToAbsolute K <| by
-      simp only [κ, map_mul, weilToAbsolute_inertiaToWeil, MulAut.conjNormal_apply,
-        inv_mul_cancel_right]
   refine ⟨τ, hτ, fun h ↦ hσ0 (by simpa [hτσ, hm] using h), c (Φ ^ m), _, hq, ?_⟩
-  have hmul {w : WeilGroup K} (hw : β (η w) = 1) (w' : WeilGroup K) : c (w * w') = c w * c w' := by
-    simp [c.apply_mul, hw]
   have hu := hc _ (mul_mem hκτ (inv_mem (pow_mem hτ _))) ht
   rw [map_mul, map_inv, c.apply_mul_inv_eq_one_iff (by simp [hβκτ, hβτ]), map_pow,
     c.apply_pow_of_eq_one hβτ] at hu
-  rw [← hmul (hβ Φ), hconj, hmul hβκτ, hu]
+  -- Conjugation by `Φ ^ m` is the gauge transformation by `c (Φ ^ m)`.
+  have hconj := c.apply_smul_apply_of_eq_one (hβ Φ) (inertiaToWeil K τ)
+  rw [← inertiaToWeil_conjNormal, hu, CrossedCocycle.smul_apply] at hconj
+  simpa [hβτ, mul_inv_eq_iff_eq_mul] using hconj
 
 end Coordinate
 
