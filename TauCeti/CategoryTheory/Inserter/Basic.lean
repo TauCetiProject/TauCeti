@@ -39,6 +39,12 @@ variable {L R : C ⥤ D} {E E' : IsoInserter L R}
 abbrev forget (L R : C ⥤ D) : IsoInserter L R ⥤ C :=
   ObjectProperty.ι (fun E : Inserter L R ↦ IsIso E.hom) ⋙ Inserter.proj L R
 
+-- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
+/-- The object given by an object `X` of `C` and an isomorphism between its two images. -/
+@[expose, simps obj_obj obj_hom]
+def mk (X : C) (e : L.obj X ≅ R.obj X) : IsoInserter L R :=
+  ⟨{ obj := X, hom := e.hom }, inferInstanceAs (IsIso e.hom)⟩
+
 /-- The diagonal object with both components equal to the underlying object. -/
 -- Expose both projections so they reduce to the same object in dependent formulas.
 @[simps! fst snd iso_hom] abbrev diagonal (E : IsoInserter L R) : L ⊡ R :=

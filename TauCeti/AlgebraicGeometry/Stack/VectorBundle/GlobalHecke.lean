@@ -37,7 +37,8 @@ fibre of the global Hecke stack over a `T`-point `(x_i)_{i ∈ I}` of `X^I` cons
   and `TauCeti.AlgebraicGeometry.modificationChainStack.isEquivalence_bundle_app` that for the empty
   chain it is the stack of vector bundles;
 * `TauCeti.AlgebraicGeometry.heckeStack.bundle`: the projections to the bundles `E_j`;
-* `TauCeti.AlgebraicGeometry.heckeStack.objEquiv`: its points;
+* `TauCeti.AlgebraicGeometry.heckeStack.objEquiv`: its points, compatibly with the projections to
+  the bundles (`TauCeti.AlgebraicGeometry.heckeStack.objEquivCompBundleIso`);
 * `TauCeti.AlgebraicGeometry.heckeStack_comp_of_surjective`: repeating legs along a surjection does
   not change the Hecke stack;
 * `TauCeti.AlgebraicGeometry.globalHecke`: the global Hecke stack over `X^I`;
@@ -147,6 +148,54 @@ lemma objEquiv_inverse (hy : ∀ i, t ≫ x i = y i) :
       (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) (Over.mk t.left)).inverse)
     (ModificationChain.pullbackEquivOfIso_functor _ _
       fun j ↦ (inv_preimage_preimage_legsCompl p t hy j).ge)
+
+/-- The bundles of the chain on `T ×_B X` corresponding to a point of the Hecke stack are the vector
+bundles corresponding to the projections of the point. -/
+@[simp]
+lemma objEquiv_functor_obj_bundle (hy : ∀ i, t ≫ x i = y i)
+    (z : (heckeStack p n x).obj (.mk (op (Over.mk t.left)))) (j : Fin (k + 1)) :
+    ((objEquiv p n t hy).functor.obj z).of.bundle j =
+      ((vectorBundleStack.baseChangeObjEquiv n f t).functor.obj
+        (((bundle p n x j).app (.mk (op (Over.mk t.left)))).toFunctor.obj z)).of :=
+  -- The bundles of the pullback of a chain are the pullbacks of its bundles, by definition.
+  congrArg (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv).obj
+    (modificationChainStack.objEquiv_functor_obj_bundle z j)
+
+variable (p n) in
+/-- The `j`-th bundle of the chain on `T ×_B X` corresponding to a point of the Hecke stack is the
+vector bundle corresponding to the image of the point under `bundle p n x j`, naturally in the
+point. -/
+def objEquivCompBundleIso (hy : ∀ i, t ≫ x i = y i) (j : Fin (k + 1)) :
+    (objEquiv p n t hy).functor ⋙ (ModificationChain.bundleFunctor n (legsCompl p y) j).core ≅
+      ((bundle p n x j).app (.mk (op (Over.mk t.left)))).toFunctor ⋙
+        (vectorBundleStack.baseChangeObjEquiv n f t).functor :=
+  -- Pullback of chains is pullback of the bundles by definition, so this is the comparison
+  -- `modificationChainStack.objEquivCompBundleIso` pulled back along `pullbackFstBaseChangeIso`.
+  Functor.isoWhiskerRight (modificationChainStack.objEquivCompBundleIso n
+      (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) (Over.mk t.left) j)
+    (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv).core
+
+/-- The components of `objEquivCompBundleIso` are the equalities of
+`objEquiv_functor_obj_bundle`. -/
+@[simp]
+lemma objEquivCompBundleIso_hom_app (hy : ∀ i, t ≫ x i = y i) (j : Fin (k + 1))
+    (z : (heckeStack p n x).obj (.mk (op (Over.mk t.left)))) :
+    (objEquivCompBundleIso p n t hy j).hom.app z =
+      eqToHom (congrArg Core.mk (objEquiv_functor_obj_bundle t hy z j)) :=
+  -- By the definition of `objEquivCompBundleIso` as a whiskering.
+  (congrArg (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv).core.map
+    (modificationChainStack.objEquivCompBundleIso_hom_app j z)).trans (eqToHom_map _ _)
+
+/-- The components of the inverse of `objEquivCompBundleIso` are the equalities of
+`objEquiv_functor_obj_bundle`. -/
+@[simp]
+lemma objEquivCompBundleIso_inv_app (hy : ∀ i, t ≫ x i = y i) (j : Fin (k + 1))
+    (z : (heckeStack p n x).obj (.mk (op (Over.mk t.left)))) :
+    (objEquivCompBundleIso p n t hy j).inv.app z =
+      eqToHom (congrArg Core.mk (objEquiv_functor_obj_bundle t hy z j).symm) :=
+  -- By the definition of `objEquivCompBundleIso` as a whiskering.
+  (congrArg (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv).core.map
+    (modificationChainStack.objEquivCompBundleIso_inv_app j z)).trans (eqToHom_map _ _)
 
 end Fibre
 
