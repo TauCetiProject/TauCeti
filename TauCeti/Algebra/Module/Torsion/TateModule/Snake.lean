@@ -172,7 +172,9 @@ theorem tateModuleLevelδ_proj_tateModuleδEquiv_symm (hp : Bijective fun x : M�
     (c : AdicCompletion (Ideal.span {(p : ℤ)}) M₁) (n : ℕ) :
     tateModuleLevelδ p hfg hf hg n (TateModule.proj n ((tateModuleδEquiv p hfg hf hg hp).symm c)) =
       c.val n := by
-  rw [← tateModuleδ_apply_val, ← tateModuleδEquiv_apply p hfg hf hg hp, AddEquiv.apply_symm_apply]
+  rw [tateModuleLevelδ_apply, ← proj_equivAdicTateModule, tateModuleδEquiv,
+    AddEquiv.symm_trans_apply, AddEquiv.apply_symm_apply]
+  exact adicTateModuleLevelδ_proj_adicTateModuleδEquiv_symm (p : ℤ) hfg hf hg hp c n
 
 /-- The `n`-th level of the inverse image of `c` is the torsion point that the level map sends to
 the `n`-th class of `c`. -/

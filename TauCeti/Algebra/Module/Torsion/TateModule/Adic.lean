@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.PowerKernel
+public import TauCeti.Algebra.Module.Submodule.Pointwise.IdealSpanSingletonPow
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.Algebra.Module.Torsion.TateModule
@@ -53,9 +54,9 @@ an isomorphism from `T_ϖ M₃` to the `ϖ`-adic completion of `M₁`
 ring `O` with fraction field `E` this is `T_ϖ (E / O) ≅ Ô`, which is `O` when `O` is complete
 (compose with the inverse of `AdicCompletion.ofLinearEquiv`).
 
-The construction for a short exact sequence adapts the argument given for the `p`-adic Tate module
-in `TauCeti/Algebra/Module/Torsion/TateModule/Snake.lean`, whose `TauCeti.tateModuleδEquiv` is the
-case `R = ℤ`, `ϖ = p`.
+The equivalence `TauCeti.tateModuleδEquiv` for the `p`-adic Tate module in
+`TauCeti/Algebra/Module/Torsion/TateModule/Snake.lean` is the case `R = ℤ`, `ϖ = p` of this
+construction, transported along `TauCeti.adicTateModule.addEquivTateModule`.
 
 ## Main definitions
 
@@ -157,7 +158,7 @@ theorem tateTowerMap_id :
   ext n x
   exact coe_tateTowerMap_app_apply ϖ _ n.unop x
 
-/-- Torsion towers are functorial: a composite induces the composite morphism. -/
+/-- Tate towers are functorial: a composite induces the composite morphism. -/
 theorem tateTowerMap_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     tateTowerMap ϖ (g ∘ₗ f) = tateTowerMap ϖ f ≫ tateTowerMap ϖ g := by
   ext n x
@@ -450,17 +451,12 @@ variable {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGr
   [AddCommGroup M₃] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
   (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
 
-/-- `(ϖ) ^ n M = ϖ ^ n M`. -/
-private theorem span_pow_smul_top (n : ℕ) :
-    (Ideal.span {ϖ} ^ n • ⊤ : Submodule R M₁) = ϖ ^ n • ⊤ := by
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-
 /-- The connecting map `M₃[ϖ ^ n] → M₁ ⧸ (ϖ) ^ n M₁` of a short exact sequence
 `0 → M₁ → M₂ → M₃ → 0`, with the target written as the `n`-th level of the `ϖ`-adic completion of
 `M₁`. -/
 def adicTateModuleLevelδ (n : ℕ) :
     Submodule.torsionBy R M₃ (ϖ ^ n) →ₗ[R] M₁ ⧸ (Ideal.span {ϖ} ^ n • ⊤ : Submodule R M₁) :=
-  (Submodule.quotEquivOfEq _ _ (span_pow_smul_top ϖ n).symm).toLinearMap ∘ₗ
+  (Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_pow_smul ϖ n ⊤).symm).toLinearMap ∘ₗ
     torsionByδ (ϖ ^ n) hfg hf hg
 
 /-- The level map sends `g y` with `ϖ ^ n y = f z` to the class of `z`. -/
@@ -486,7 +482,7 @@ theorem adicTateModuleLevelδ_eq_factorPow_of_eq_smul {n : ℕ}
     rintro _ rfl _ x hy
     exact torsionByδ_apply_eq_factor_of_eq_smul hfg hf hg x y hy
   have hle : ϖ ^ (n + 1) • (⊤ : Submodule R M₁) ≤ ϖ ^ n • ⊤ := by
-    rw [← span_pow_smul_top, ← span_pow_smul_top]
+    rw [← Submodule.ideal_span_singleton_pow_smul, ← Submodule.ideal_span_singleton_pow_smul]
     exact Submodule.pow_smul_top_le _ M₁ n.le_succ
   simp only [adicTateModuleLevelδ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     key _ (pow_succ' ϖ n) hle x hy]
@@ -577,6 +573,37 @@ theorem adicTateModuleδEquiv_apply_val (hϖ : Bijective fun x : M₂ ↦ ϖ •
   rw [adicTateModuleδEquiv_apply, adicTateModuleδ_apply_val,
     adicTateModuleLevelδ_eq ϖ hfg hf hg _ hy hz]
 
+/-- The inverse equivalence sends a compatible family of classes to the Tate-module point whose
+`n`-th level is sent to the `n`-th class. -/
+@[simp]
+theorem adicTateModuleLevelδ_proj_adicTateModuleδEquiv_symm (hϖ : Bijective fun x : M₂ ↦ ϖ • x)
+    (c : AdicCompletion (Ideal.span {ϖ}) M₁) (n : ℕ) :
+    adicTateModuleLevelδ ϖ hfg hf hg n
+        (adicTateModule.proj n ((adicTateModuleδEquiv ϖ hfg hf hg hϖ).symm c)) =
+      c.val n := by
+  rw [← adicTateModuleδ_apply_val, ← adicTateModuleδEquiv_apply ϖ hfg hf hg hϖ,
+    LinearEquiv.apply_symm_apply]
+
+/-- The `n`-th level of the inverse image of `c` is the torsion point that the level map sends to
+the `n`-th class of `c`. -/
+theorem proj_adicTateModuleδEquiv_symm_eq_of_adicTateModuleLevelδ_eq
+    (hϖ : Bijective fun x : M₂ ↦ ϖ • x) (c : AdicCompletion (Ideal.span {ϖ}) M₁) {n : ℕ}
+    {y : Submodule.torsionBy R M₃ (ϖ ^ n)} (hy : adicTateModuleLevelδ ϖ hfg hf hg n y = c.val n) :
+    adicTateModule.proj n ((adicTateModuleδEquiv ϖ hfg hf hg hϖ).symm c) = y :=
+  (bijective_adicTateModuleLevelδ ϖ hfg hf hg hϖ n).1 <| by
+    rw [adicTateModuleLevelδ_proj_adicTateModuleδEquiv_symm, hy]
+
+/-- The `n`-th level of the inverse image of `c` is `g y`, where the `n`-th component of `c` is
+the class of `z` and `ϖ ^ n y = f z`. -/
+theorem coe_proj_adicTateModuleδEquiv_symm (hϖ : Bijective fun x : M₂ ↦ ϖ • x)
+    (c : AdicCompletion (Ideal.span {ϖ}) M₁) {n : ℕ} {z : M₁}
+    (hz : Submodule.Quotient.mk z = c.val n) {y : M₂} (hy : f z = ϖ ^ n • y) :
+    (adicTateModule.proj n ((adicTateModuleδEquiv ϖ hfg hf hg hϖ).symm c) : M₃) = g y := by
+  have hmem : g y ∈ Submodule.torsionBy R M₃ (ϖ ^ n) :=
+    (Submodule.mem_torsionBy_iff _ _).2 <| by rw [← map_smul, ← hy, hfg.apply_apply_eq_zero]
+  rw [proj_adicTateModuleδEquiv_symm_eq_of_adicTateModuleLevelδ_eq ϖ hfg hf hg hϖ c
+    (y := ⟨g y, hmem⟩) (by rw [adicTateModuleLevelδ_eq ϖ hfg hf hg _ rfl hy, hz])]
+
 end Cokernel
 
 /-! ### The Tate module of `R[1/ϖ] / R` -/
@@ -607,6 +634,16 @@ theorem adicTateModuleAwayQuotientEquiv_apply_val (hϖ : ϖ ∈ nonZeroDivisors 
     {a : R} (ha : algebraMap R E a = ϖ ^ n • z) :
     (adicTateModuleAwayQuotientEquiv ϖ E hϖ t).val n = Submodule.Quotient.mk a :=
   adicTateModuleδEquiv_apply_val ϖ _ _ _ _ t hz ha
+
+/-- The `n`-th component of the inverse image of `c ∈ R̂` is the class of `z ∈ E`, where the
+`n`-th component of `c` is the class of `a` and `ϖ ^ n z = a`, that is, `z = a / ϖ ^ n`. -/
+theorem coe_proj_adicTateModuleAwayQuotientEquiv_symm (hϖ : ϖ ∈ nonZeroDivisors R)
+    (c : AdicCompletion (Ideal.span {ϖ}) R) {n : ℕ} {a : R}
+    (ha : Submodule.Quotient.mk a = c.val n) {z : E} (hz : algebraMap R E a = ϖ ^ n • z) :
+    (adicTateModule.proj n ((adicTateModuleAwayQuotientEquiv ϖ E hϖ).symm c) :
+        E ⧸ LinearMap.range (Algebra.linearMap R E)) =
+      Submodule.Quotient.mk z :=
+  coe_proj_adicTateModuleδEquiv_symm ϖ _ _ _ _ c ha hz
 
 end Localization
 
