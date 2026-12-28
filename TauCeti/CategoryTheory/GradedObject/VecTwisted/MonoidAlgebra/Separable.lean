@@ -19,6 +19,18 @@ on the existing twisted monoid algebra.  On a homogeneous basis vector it is
 
 The section is proved to split multiplication and to be linear for both algebra actions, with the
 actual associator of `Vec^c_G` retained in the two action equations.
+
+## Implementation notes
+
+The componentwise equations below apply, in a fixed degree `n`, a morphism out of `A ⊗ A` for `A`
+an object of the full subcategory `Vec^c_G`.  The degree-`n` component of the domain of such a
+morphism is spelled `(A ⊗ A).obj n`, which `CategoryTheory.ObjectProperty.tensorObj_obj` rewrites
+to `(A.obj ⊗ A.obj) n`.  The first spelling is the one produced by the hom types of the full
+subcategory, so neither `μ[A]` nor `monoidAlgebraSection` can state such an equation without it,
+and the second can only be reached by pinning the implicit domain of the coercion, which stops
+`simp` from using the equation on a goal written in the `μ[A]`/`VecTwisted.tmul` spelling.  The
+equations are therefore kept in the spelling of that API and used with `rw`; they are deliberately
+not `@[simp]` lemmas.
 -/
 
 public section
@@ -46,8 +58,9 @@ def monoidAlgebraFiberSingle {n : Additive G} (a : {a : K // f a = n}) :
   Finsupp.single a 1
 
 omit [CharZero k] in
-/-- Multiplication on two homogeneous basis vectors. -/
-@[simp]
+/-- Multiplication on two homogeneous basis vectors.
+
+Not a `simp` lemma: see the implementation notes. -/
 lemma mul_tmul_monoidAlgebraFiberSingle {i j n : Additive G} (hij : i + j = n)
     (a : {a : K // f a = i}) (b : {b : K // f b = j}) :
     (μ[(monMonoidAlgebra ψ).X].hom n).hom
@@ -106,8 +119,9 @@ def monoidAlgebraSectionSingle {n : Additive G} (g : {a : K // f a = n}) :
       (monoidAlgebraSingle (c := c) (f := f) h)
       (monoidAlgebraSingle (c := c) (f := f) (-h + g.val))
 
-/-- Multiplying the two factors of the averaging section of a basis vector recovers that vector. -/
-@[simp]
+/-- Multiplying the two factors of the averaging section of a basis vector recovers that vector.
+
+Not a `simp` lemma: see the implementation notes. -/
 lemma mul_monoidAlgebraSectionSingle {n : Additive G} (g : {a : K // f a = n}) :
     (μ[(monMonoidAlgebra ψ).X].hom n).hom (monoidAlgebraSectionSingle ψ g) =
       monoidAlgebraFiberSingle (c := c) g := by
@@ -198,8 +212,9 @@ def monoidAlgebraSection :
 
 omit [CharZero k] in
 /-- The averaging section sends a scalar basis vector to the corresponding scalar multiple of
-`monoidAlgebraSectionSingle`. -/
-@[simp]
+`monoidAlgebraSectionSingle`.
+
+Not a `simp` lemma: see the implementation notes. -/
 lemma monoidAlgebraSection_single {n : Additive G} (g : {a : K // f a = n}) (r : k) :
     ((monoidAlgebraSection ψ).hom n).hom (Finsupp.single g r) =
       r • monoidAlgebraSectionSingle ψ g := by
