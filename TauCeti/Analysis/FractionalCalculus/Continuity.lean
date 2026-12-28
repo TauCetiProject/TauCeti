@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
+import TauCeti.Analysis.FractionalCalculus.Semigroup
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
-# Continuity and the elementary bound of the Riemann–Liouville integral
+# Continuity, differentiability and the elementary bound of the Riemann–Liouville integral
 
 For the Riemann–Liouville fractional integral
 `I^μ f(x) = Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) f(t) dt` (`TauCeti.fractionalIntegral`), the substitution
@@ -17,7 +19,9 @@ For the Riemann–Liouville fractional integral
 `v^(μ - 1)` no longer depends on `x`, so for `μ > 0` dominated convergence with the integrable
 majorant `M v^(μ - 1)` gives the continuity of `I^μ f`, and the same majorant, with
 `∫₀¹ v^(μ - 1) dv = 1/μ` and `μ Γ(μ) = Γ(μ + 1)`, gives the bound `M x^μ / Γ(μ + 1)`. The bound is
-attained by `f = 1`.
+attained by `f = 1`. For `μ ≥ 1` no continuity of `f` is needed: on `[0, T]`, `I^μ f` is the
+primitive of `f` or, by the semigroup law, of `I^(μ - 1) f`, so it is continuous for `f` integrable
+on `(0, T]`, and `I^(μ + 1) f` has derivative `I^μ f` on `(0, T)`.
 
 ## Main results
 
@@ -28,6 +32,12 @@ attained by `f = 1`.
 * `TauCeti.continuousOn_fractionalIntegral`: for `μ ≥ 0` and `f` continuous on `[0, T]`, `I^μ f`
   is continuous on `[0, T]` (for `μ = 0` through Mathlib's `Γ(0)⁻¹ = 0`, which makes `I^0 f`
   vanish).
+* `TauCeti.continuousOn_fractionalIntegral_of_one_le`: for `μ ≥ 1` and `f` integrable on
+  `(0, T]`, `I^μ f` is continuous on `[0, T]`.
+* `TauCeti.hasDerivAt_fractionalIntegral_add_one`: for `μ ≥ 1` and `f` integrable on `(0, T]`,
+  `(I^(μ + 1) f)' = I^μ f` on `(0, T)`.
+* `MeasureTheory.IntegrableOn.ae_hasDerivAt_fractionalIntegral_one`: for `f` integrable on
+  `(0, T]` with values in a Banach space, `(I^1 f)' = f` almost everywhere on `(0, T]`.
 
 ## References
 
@@ -37,7 +47,8 @@ attained by `f = 1`.
 
 public section
 
-open Set MeasureTheory
+open Filter Set MeasureTheory
+open scoped Topology
 
 namespace TauCeti
 
@@ -134,5 +145,68 @@ theorem continuousOn_fractionalIntegral {μ T : ℝ} (hμ : 0 ≤ μ) {f : ℝ �
         (f := fun y ↦ y - y * v) (by fun_prop) fun y hy ↦ hmem y hy (Ioc_subset_Icc_self hv))
   exact ((Real.continuous_rpow_const hμ.le).continuousOn.smul (continuousOn_const.smul hG)).congr
     fun x _ ↦ fractionalIntegral_eq_rpow_smul_integral μ f x
+
+/-- For `μ ≥ 1` and `f` integrable on `(0, T]`, the fractional integral `I^μ f` is continuous on
+`[0, T]`. -/
+theorem continuousOn_fractionalIntegral_of_one_le {μ T : ℝ} (hμ : 1 ≤ μ) {f : ℝ → E}
+    (hf : IntegrableOn f (Ioc 0 T)) : ContinuousOn (fractionalIntegral μ f) (Icc 0 T) := by
+  rcases lt_or_ge T 0 with hT | hT
+  · simp [Icc_eq_empty_of_lt hT]
+  -- on `[0, T]`, `I^μ f` is the primitive of `f` (for `μ = 1`) or of `I^(μ - 1) f` (for `μ > 1`)
+  obtain ⟨g, hg, hfg⟩ : ∃ g : ℝ → E, IntegrableOn g (Ioc 0 T) ∧
+      EqOn (fractionalIntegral μ f) (fun x ↦ ∫ t in (0 : ℝ)..x, g t) (Icc 0 T) := by
+    rcases hμ.eq_or_lt with rfl | hμ
+    · exact ⟨f, hf, fun x _ ↦ fractionalIntegral_one f x⟩
+    refine ⟨fractionalIntegral (μ - 1) f, integrableOn_fractionalIntegral (by linarith) hf,
+      fun x hx ↦ ?_⟩
+    rcases hx.1.eq_or_lt with rfl | hx0
+    · simp [fractionalIntegral_def]
+    have h := fractionalIntegral_fractionalIntegral (ν := μ - 1) one_pos (by linarith) hf
+      (Or.inl (by linarith)) ⟨hx0, hx.2⟩
+    rw [add_sub_cancel, fractionalIntegral_one] at h
+    exact h.symm
+  refine ContinuousOn.congr ?_ hfg
+  have hg' : IntegrableOn g (uIcc 0 T) := by
+    rw [uIcc_of_le hT]
+    exact (integrableOn_Icc_iff_integrableOn_Ioc).2 hg
+  simpa [uIcc_of_le hT] using intervalIntegral.continuousOn_primitive_interval hg'
+
+/-- For `μ ≥ 1` and `f` integrable on `(0, T]`, the derivative of `I^(μ + 1) f` is `I^μ f` at
+every point of `(0, T)`. -/
+theorem hasDerivAt_fractionalIntegral_add_one {μ T x : ℝ} (hμ : 1 ≤ μ) {f : ℝ → E}
+    (hf : IntegrableOn f (Ioc 0 T)) (hx : x ∈ Ioo 0 T) :
+    HasDerivAt (fractionalIntegral (μ + 1) f) (fractionalIntegral μ f x) x := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [fractionalIntegral_of_not_completeSpace hE]
+    exact hasDerivAt_const x 0
+  have hc := continuousOn_fractionalIntegral_of_one_le hμ hf
+  have hg : IntegrableOn (fractionalIntegral μ f) (Ioc 0 x) :=
+    (integrableOn_fractionalIntegral (by linarith) hf).mono_set (Ioc_subset_Ioc_right hx.2.le)
+  -- near `x`, `I^(μ + 1) f` is the primitive of `I^μ f`
+  have heq : fractionalIntegral (μ + 1) f =ᶠ[𝓝 x]
+      fun y ↦ ∫ t in (0 : ℝ)..y, fractionalIntegral μ f t := by
+    filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
+    rw [← fractionalIntegral_one, fractionalIntegral_fractionalIntegral one_pos (by linarith) hf
+      (Or.inl (by linarith)) (Ioo_subset_Ioc_self hy), add_comm 1 μ]
+  refine HasDerivAt.congr_of_eventuallyEq ?_ heq
+  exact intervalIntegral.integral_hasDerivAt_right
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hx.1.le).2 hg)
+    ((hc.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo x hx)
+    (hc.continuousAt (Icc_mem_nhds hx.1 hx.2))
+
+/-- **Lebesgue differentiation** for `I^1`: if `f` is integrable on `(0, T]` with values in a
+Banach space, then `I^1 f` has derivative `f(x)` at almost every `x ∈ (0, T]`. -/
+theorem _root_.MeasureTheory.IntegrableOn.ae_hasDerivAt_fractionalIntegral_one [CompleteSpace E]
+    {T : ℝ} {f : ℝ → E} (hf : IntegrableOn f (Ioc 0 T)) :
+    ∀ᵐ x ∂(volume.restrict (Ioc 0 T)), HasDerivAt (fractionalIntegral 1 f) (f x) x := by
+  rcases lt_or_ge T 0 with hT | hT
+  · simp [Ioc_eq_empty_of_le hT.le]
+  have hfi : IntervalIntegrable f volume 0 T :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hT).2 hf
+  rw [funext (fractionalIntegral_one f)]
+  filter_upwards [ae_restrict_of_ae hfi.ae_hasDerivAt_integral,
+    ae_restrict_mem measurableSet_Ioc] with x hx hxT
+  exact hx (Icc_subset_uIcc (Ioc_subset_Icc_self hxT)) 0 left_mem_uIcc
 
 end TauCeti
