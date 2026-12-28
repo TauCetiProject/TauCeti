@@ -107,22 +107,22 @@ example : vervaat ((twoValleys 0).comp ⟨σ, continuous_symm⟩) ≠
   norm_num at h
 
 /-- The path `s ↦ sin (2 π s) + c s + d`. -/
-def sinAddAffine (c d : ℝ) : C(I, ℝ) :=
+private def sinAddAffine (c d : ℝ) : C(I, ℝ) :=
   ⟨fun s ↦ Real.sin (2 * π * s) + c * s + d, by fun_prop⟩
 
 /-- Unfolding `sinAddAffine`. -/
-theorem sinAddAffine_apply (c d : ℝ) (s : I) :
-    sinAddAffine c d s = Real.sin (2 * π * s) + c * s + d := (rfl)
+private theorem sinAddAffine_apply (c d : ℝ) (s : I) :
+    sinAddAffine c d s = Real.sin (2 * π * s) + c * s + d := rfl
 
 /-- The drift correction removes the linear term. -/
-theorem driftCorrected_sinAddAffine (c d : ℝ) :
+private theorem driftCorrected_sinAddAffine (c d : ℝ) :
     driftCorrected (sinAddAffine c d) = sinAddAffine 0 d := by
   ext s
   simp [sinAddAffine_apply]
   ring
 
 /-- The first minimum time of `s ↦ sin (2 π s) + d` is `3 / 4`. -/
-theorem firstArgmin_sinAddAffine_zero (d : ℝ) :
+private theorem firstArgmin_sinAddAffine_zero (d : ℝ) :
     (firstArgmin (sinAddAffine 0 d) : ℝ) = 3 / 4 := by
   set s := firstArgmin (sinAddAffine 0 d) with hs
   have h := apply_firstArgmin_le (sinAddAffine 0 d) ⟨3 / 4, by norm_num, by norm_num⟩
