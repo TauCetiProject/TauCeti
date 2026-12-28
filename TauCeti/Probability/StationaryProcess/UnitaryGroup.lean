@@ -22,12 +22,13 @@ of `v` in the eigenspaces of `U`.
 
 ## Main results
 
-The names below are in the namespace `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary`.
+The first name below is in the namespace `TauCeti.Semigroups.StronglyContinuousGroup`, the others in
+`TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary`.
 
-* `inner_eq_integral_iff_eq_spectralMeasure_orbit`: `μ` is the only finite measure with
-  `⟪v, U_t v⟫ = ∫ exp (2πitξ) dμ(ξ)` for all `t`.
 * `map_spectralMeasure_orbit`: in angular frequency the spectral measure of the group at `v` is the
   finite measure `σ` with `⟪v, U_t v⟫ = ∫ exp (itω) dσ(ω)`; it is the image of `μ` under `ξ ↦ 2πξ`.
+* `inner_eq_integral_iff_eq_spectralMeasure_orbit`: `μ` is the only finite measure with
+  `⟪v, U_t v⟫ = ∫ exp (2πitξ) dμ(ξ)` for all `t`.
 * `spectralMeasure_orbit_eq_smul_dirac_iff`: `μ = ‖v‖² δ_ν`, the spectral measure of a tone, exactly
   when `U_t v = exp (2πiνt) v` for all `t`.
 * `spectralIsometry_orbit_indicatorConstLp_singleton`: for `H` complete, the part of `X` at the
@@ -61,6 +62,15 @@ theorem autocov_orbit (U : StronglyContinuousGroup H) (v : H) (τ : ℝ) :
     autocov (fun t ↦ U t v) τ = ⟪v, U τ v⟫_ℂ := by
   simp [autocov_def]
 
+/-- **Change to angular frequency.** If `σ` is the spectral measure of the group `U` at `v` in
+angular frequency, `⟪v, U t v⟫ = ∫ exp (itω) dσ(ω)`, then `σ` is the image under `ξ ↦ 2πξ` of the
+spectral measure of the family `t ↦ U t v`. For a unitary group such a `σ` exists
+(`IsUnitary.existsUnique_spectralMeasure`). -/
+theorem map_spectralMeasure_orbit (U : StronglyContinuousGroup H) (v : H) {σ : Measure ℝ}
+    [IsFiniteMeasure σ] (hσ : ∀ t : ℝ, ⟪v, U t v⟫_ℂ = charFun σ t) :
+    (spectralMeasure fun t ↦ U t v).map (2 * π * ·) = σ :=
+  map_spectralMeasure_of_autocov_eq_charFun fun t ↦ (autocov_orbit U v t).trans (hσ t)
+
 namespace IsUnitary
 
 variable {U : StronglyContinuousGroup H}
@@ -76,38 +86,14 @@ theorem inner_eq_integral_iff_eq_spectralMeasure_orbit (hU : U.IsUnitary) (v : H
     (hU.isInnerStationary_orbit v).autocov_eq_integral_iff_eq_spectralMeasure
       (U.continuous_orbit v).continuousAt μ
 
-/-- **Change to angular frequency.** If `σ` is the spectral measure of the unitary C₀-group `U` at
-`v` in angular frequency, `⟪v, U t v⟫ = ∫ exp (itω) dσ(ω)`, then `σ` is the image under `ξ ↦ 2πξ`
-of the spectral measure of the stationary family `t ↦ U t v`. -/
-theorem map_spectralMeasure_orbit (hU : U.IsUnitary) (v : H) {σ : Measure ℝ} [IsFiniteMeasure σ]
-    (hσ : ∀ t : ℝ, ⟪v, U t v⟫_ℂ = charFun σ t) :
-    (spectralMeasure fun t ↦ U t v).map (2 * π * ·) = σ := by
-  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
-  rw [charFun_map_mul, (hU.isInnerStationary_orbit v).charFun_spectralMeasure
-    (U.continuous_orbit v).continuousAt, autocov_orbit, hσ]
-
 /-- **Pure tones are eigenvectors.** The orbit `t ↦ U t v` of a unitary C₀-group has the spectral
 measure `‖v‖² δ_ν` exactly when `U t v = exp (2πiνt) • v` for all `t`, that is, when `v` is in the
 eigenspace of `U` at angular frequency `2πν`. -/
 theorem spectralMeasure_orbit_eq_smul_dirac_iff (hU : U.IsUnitary) (v : H) (ν : ℝ) :
     spectralMeasure (fun t ↦ U t v) = ENNReal.ofReal (‖v‖ ^ 2) • Measure.dirac ν ↔
       v ∈ U.eigenspace hU.isComplexLinear (2 * π * ν) := by
-  have hmem : v ∈ U.eigenspace hU.isComplexLinear (2 * π * ν) ↔
-      ∀ t : ℝ, U t v = cexp (2 * π * ν * t * I) • v := by
-    simp
-  rw [hmem]
-  refine ⟨fun h t ↦ ?_, fun h ↦ by simp_rw [h, spectralMeasure_exp_smul]⟩
-  have hinner : ⟪v, U t v⟫_ℂ = ‖v‖ ^ 2 * cexp (2 * π * ν * t * I) := by
-    have : IsFiniteMeasure (ENNReal.ofReal (‖v‖ ^ 2) • Measure.dirac ν) := h ▸ inferInstance
-    rw [(hU.inner_eq_integral_iff_eq_spectralMeasure_orbit v _).2 h.symm t, integral_smul_measure,
-      integral_dirac, ENNReal.toReal_ofReal (by positivity), real_smul, ofReal_pow]
-  have hnorm : ‖cexp (2 * π * ν * t * I)‖ = 1 := by
-    simpa using norm_exp_ofReal_mul_I (2 * π * ν * t)
-  -- `exp (2πiνt) • v` and `U t v` have the same norm, and their inner product is its square.
-  refine (eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := ℂ) ?_ ?_).symm
-  · rw [norm_smul, hnorm, one_mul, hU.norm_map]
-  · rw [inner_smul_left, hinner, hU.norm_map, mul_left_comm, conj_mul', hnorm]
-    simp [← ofReal_pow]
+  simpa using (hU.isInnerStationary_orbit v).spectralMeasure_eq_smul_dirac_iff
+    (U.continuous_orbit v).continuousAt ν
 
 section Complete
 
