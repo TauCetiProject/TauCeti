@@ -107,6 +107,9 @@ theorem BialgHom.exists_mapGroupLike_tensorProductMap_eq {k L A B : Type*} [Fiel
         TensorProduct.map σ.toLinearMap LinearMap.id (G x) := by
     rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
     exact (G.map_smul_iff_groupLike hA σ).mpr (fun χ ↦ by rw [hG, hφ]) x
+  -- This group structure serves only to find that `B` is free, which the descent needs.
+  let := Module.addCommMonoidToAddCommGroup k (M := B)
+  have : Module.Free k B := .of_divisionRing k B
   exact ⟨G.galoisDescend hequiv, by rw [map_galoisDescend, hG]⟩
 
 namespace TauCeti

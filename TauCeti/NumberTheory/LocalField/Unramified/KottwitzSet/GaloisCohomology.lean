@@ -33,9 +33,9 @@ of the class of `1` only, because a matrix `b` as above has all Newton slopes `0
 the image is the class with Newton point `0`, and not all of `B(G_m)`.
 
 The group `G(E^{ur})` with its discrete topology and its Galois action is
-`TauCeti.GaloisPoints E H E^{ur}`. Injectivity and the description of the image are proved when this
-action is continuous, that is, when each point is fixed by an open subgroup. This holds when `H` is
-of finite type over `E`.
+`TauCeti.GaloisPoints E H E^{ur}`. Injectivity holds for every `G`. The description of the image is
+proved when this action is continuous, that is, when each point is fixed by an open subgroup. This
+holds when `H` is of finite type over `E`.
 
 ## Main definitions
 
@@ -159,21 +159,19 @@ theorem mapDomain_nonabelianH1ToKottwitzSet {H' : Type*} [Semiring H'] [HopfAlge
     (pointsInclusion_smul E H) (.id _) rfl (GaloisPoints.map (Unramified E) φ) (by simp)
     (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ _) (mapDomain_pointsInclusion φ) x).symm
 
-section ContinuousSMul
-
-variable [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
-
 variable (E H) in
-/-- **`H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` is injective.** -/
+/-- **`H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` is injective.** The Galois action on `G(E^{ur})` need
+not be continuous, so `G` need not be of finite type. -/
 theorem nonabelianH1ToKottwitzSet_injective :
     Function.Injective (nonabelianH1ToKottwitzSet E H) :=
   NonabelianH1.toTwistedConjClasses_injective _
-    topologicalClosure_zpowers_maximalUnramifiedFrobenius (pointsInclusion_injective E H)
-    (periodicPts_subset_range_pointsInclusion E H)
+    topologicalClosure_zpowers_maximalUnramifiedFrobenius GaloisPoints.isClosed_setOfPred_smul_eq
+    (pointsInclusion_injective E H) (periodicPts_subset_range_pointsInclusion E H)
 
 /-- **The image of Galois cohomology in `B(G)`** consists of the classes of the `b ∈ G(Breve E)`
 with `b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`. -/
-theorem mem_range_nonabelianH1ToKottwitzSet_iff {x : KottwitzSet E H} :
+theorem mem_range_nonabelianH1ToKottwitzSet_iff
+    [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))] {x : KottwitzSet E H} :
     x ∈ Set.range (nonabelianH1ToKottwitzSet E H) ↔
       ∃ r ≠ 0, ∃ b, (mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b = 1 ∧
         .mk _ b = x :=
@@ -181,8 +179,6 @@ theorem mem_range_nonabelianH1ToKottwitzSet_iff {x : KottwitzSet E H} :
     topologicalClosure_zpowers_maximalUnramifiedFrobenius
     (fun _ ↦ exists_dvd_orderOf_mk_maximalUnramifiedFrobenius E (AlgebraicClosure E))
     (pointsInclusion_injective E H) (periodicPts_subset_range_pointsInclusion E H)
-
-end ContinuousSMul
 
 end Points
 

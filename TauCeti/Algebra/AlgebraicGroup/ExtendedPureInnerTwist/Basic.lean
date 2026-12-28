@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ExtendScalars
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
 
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.AutomorphismDescent
-import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 
 /-!
 # Extended pure inner twists of an affine group over a local field
@@ -39,6 +38,9 @@ but it has a solution in `E^{ur}` only if `u` is a root of unity.
 Affine groups are represented by their coordinate Hopf algebras, so `ψ` and `f` are given by
 coordinate maps in the opposite direction. The group `G` is arbitrary; for `G` connected reductive
 these are the extended pure inner twists of the Langlands programme.
+
+The groupoid structure and its interface are adapted from the formalization of pure inner twists in
+`TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Basic`.
 
 ## Main definitions
 
@@ -197,10 +199,8 @@ noncomputable instance : CategoryStruct (ExtendedPureInnerTwist H) where
   comp a b :=
     { iso := b.iso ≪≫ a.iso
       point := b.point * a.point
-      baseChangeMap_comp := by
-        rw [Iso.trans_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_comp,
-          Category.assoc, baseChangeFunctor_map, baseChangeFunctor_map, a.baseChangeMap_comp,
-          b.baseChangeMap_comp_assoc, conjIso_mul, Iso.trans_hom]
+      baseChangeMap_comp :=
+        baseChangeMap_comp_comp_eq_comp_conjIso_mul a.baseChangeMap_comp b.baseChangeMap_comp
       brevePoint_eq := by exact eq_mul_mul_mul_inv _ a.brevePoint_eq b.brevePoint_eq }
 
 /-- An isomorphism `(f, g)` of extended pure inner twists is determined by the point `g`. -/
@@ -294,7 +294,7 @@ theorem inv_iso (a : P ⟶ Q) : Hom.iso (inv a) = (Hom.iso a).symm := by
 /-- The trivial extended pure inner twist `(G, id, 1)`. -/
 -- Exposed because the types of the other components depend on the component `form`.
 @[expose, simps]
-noncomputable def trivial (H : _root_.CommHopfAlgCat.{u} E) : ExtendedPureInnerTwist H where
+noncomputable def trivial : ExtendedPureInnerTwist H where
   form := H
   iso := Iso.refl _
   point := 1
@@ -303,11 +303,11 @@ noncomputable def trivial (H : _root_.CommHopfAlgCat.{u} E) : ExtendedPureInnerT
     exact KottwitzSet.isBasic_mk_one E H
   scalarConj_iso := by exact scalarConj_refl_hom_of_conjIso_eq_refl conjIso_one
 
-noncomputable instance : Inhabited (ExtendedPureInnerTwist H) := ⟨trivial H⟩
+noncomputable instance : Inhabited (ExtendedPureInnerTwist H) := ⟨trivial⟩
 
 /-- The point of `G(Breve E)` of the trivial extended pure inner twist is `1`. -/
 @[simp]
-theorem brevePoint_trivial : (trivial H).brevePoint = 1 := by
+theorem brevePoint_trivial : (trivial : ExtendedPureInnerTwist H).brevePoint = 1 := by
   rw [brevePoint_def, trivial_point, map_one]
 
 /-- For a commutative affine group `G`, every point `b` of `G(E^{ur})` gives an extended pure inner

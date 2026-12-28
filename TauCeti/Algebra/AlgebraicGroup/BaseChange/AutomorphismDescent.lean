@@ -7,17 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 
-import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.Algebra.TensorProduct.Galois
-
 /-!
 # Descent of homomorphisms along one automorphism
 
-Let `L/k` be an extension of fields and let `σ` be an automorphism of `L` whose fixed field is `k`.
-A homomorphism `G_L → G'_L` between affine groups over `k` is defined over `k` if and only if it is
-equal to its conjugate by `σ`. In contrast to Galois descent, `L/k` need not be algebraic, and only
-the automorphism `σ` is considered. For example, `L` is the completed maximal unramified extension
-of a nonarchimedean local field `k` and `σ` is its Frobenius.
+Let `L/k` be an injective extension of commutative rings and let `σ` be an automorphism of `L` whose
+fixed elements come from `k`, for instance an extension of fields with an automorphism whose fixed
+field is `k`. A homomorphism `G_L → G'_L` between affine groups over `k`, with flat coordinate
+rings, is defined over `k` if and only if it is equal to its conjugate by `σ`. In contrast to
+Galois descent, only the automorphism `σ` is considered, and flat coordinate rings suffice. The
+extension `L/k` need not be algebraic. For example, `L` is the completed maximal unramified
+extension of a nonarchimedean local field `k` and `σ` is its Frobenius.
 
 ## Main results
 
@@ -34,23 +33,15 @@ namespace TauCeti.CommHopfAlgCat
 
 universe u
 
-variable {k L : Type u} [Field k] [Field L] [Algebra k L] {H G : _root_.CommHopfAlgCat.{u} k}
-  {σ : L ≃ₐ[k] L}
+variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H G : _root_.CommHopfAlgCat.{u} k}
+  [Module.Flat k G] {σ : L ≃ₐ[k] L}
 
-/-- If `k` is the fixed field of `σ`, the tensors fixed by `σ` are the tensors `1 ⊗ a`. -/
-private theorem exists_one_tmul_eq (hσ : {x | σ x = x} = Set.range (algebraMap k L))
-    {A : Type*} [AddCommGroup A] [Module k A] {x : L ⊗[k] A} (hx : σ • x = x) :
-    ∃ a : A, 1 ⊗ₜ[k] a = x := by
-  have : Algebra.IsInvariant k L (Subgroup.zpowers σ) :=
-    ⟨fun y hy ↦ hσ.subset (hy ⟨σ, Subgroup.mem_zpowers σ⟩)⟩
-  refine (GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq
-    (Subgroup.zpowers σ) x).mp fun g ↦ ?_
-  exact (Subgroup.zpowers_le (H := MulAction.stabilizer (L ≃ₐ[k] L) x)).mpr hx g.property
+variable [FaithfulSMul k L]
 
-/-- **Descent of homomorphisms along one automorphism.** If `k` is the fixed field of the
-automorphism `σ` of `L`, a homomorphism between scalar extensions to `L` is defined over `k` exactly
-when it is fixed by scalar conjugation by `σ`. By `baseChangeMap_injective_hom` the homomorphism
-over `k` is unique. -/
+/-- **Descent of homomorphisms along one automorphism.** If the scalars fixed by the automorphism
+`σ` of `L` come from `k`, for instance if `k` is the fixed field of `σ`, a homomorphism between
+scalar extensions to `L` is defined over `k` exactly when it is fixed by scalar conjugation by `σ`.
+By `baseChangeMap_injective_hom` the homomorphism over `k` is unique. -/
 theorem exists_baseChangeMap_eq_iff_scalarConj_eq
     (hσ : {x | σ x = x} = Set.range (algebraMap k L))
     {F : baseChange (K := L) H ⟶ baseChange (K := L) G} :
@@ -59,44 +50,45 @@ theorem exists_baseChangeMap_eq_iff_scalarConj_eq
   · rintro ⟨f, rfl⟩
     rw [hom_baseChangeMap, BialgHom.scalarConj_baseChange]
   intro hF
-  have hinj : Function.Injective (Algebra.TensorProduct.includeRight : G →ₐ[k] L ⊗[k] G) :=
-    Algebra.TensorProduct.includeRight_injective (algebraMap k L).injective
-  -- The elements `F (1 ⊗ a)` are fixed by `σ`, hence of the form `1 ⊗ f a`.
-  let F₀ : H →ₐ[k] (Algebra.TensorProduct.includeRight : G →ₐ[k] L ⊗[k] G).range :=
-    ((F.hom.toAlgHom.restrictScalars k).comp Algebra.TensorProduct.includeRight).codRestrict _
-      fun a ↦ exists_one_tmul_eq hσ (by
+  -- The element `F (1 ⊗ a)` is fixed by `σ`, hence of the form `1 ⊗ b`.
+  obtain ⟨f, hf⟩ := AlgHom.exists_forall_one_tmul_eq
+    ((F.hom.toAlgHom.restrictScalars k).comp Algebra.TensorProduct.includeRight) fun a ↦
+      (GaloisDescent.tensorProduct_smul_eq_self_iff_exists_one_tmul_eq hσ _).mp <| by
         have h := DFunLike.congr_fun hF (1 ⊗ₜ a)
-        rwa [BialgHom.scalarConj_one_tmul] at h)
-  let f : H →ₐ[k] G := (AlgEquiv.ofInjective _ hinj).symm.toAlgHom.comp F₀
-  have hf (a : H) : F.hom (1 ⊗ₜ a) = 1 ⊗ₜ f a :=
-    (congrArg Subtype.val ((AlgEquiv.ofInjective _ hinj).apply_symm_apply (F₀ a))).symm
+        rwa [BialgHom.scalarConj_one_tmul] at h
+  have hf' (a : H) : F.hom (1 ⊗ₜ a) = 1 ⊗ₜ f a := (hf a).symm
   refine ⟨_root_.CommHopfAlgCat.ofHom
-    (.ofBaseChange (algebraMap k L).injective f F.hom hf), ?_⟩
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  apply (AlgHom.liftEquiv k L H _).symm.injective
-  ext a
-  simp [hf]
+    (.ofBaseChange (FaithfulSMul.algebraMap_injective k L) f F.hom hf'),
+    baseChange_hom_ext fun a ↦ ?_⟩
+  rw [baseChangeMap_apply_tmul, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.ofBaseChange_apply, hf']
 
-/-- **Descent of isomorphisms along one automorphism.** If `k` is the fixed field of the
-automorphism `σ` of `L`, an isomorphism between scalar extensions to `L` that is fixed by scalar
-conjugation by `σ` is defined over `k`. -/
-theorem exists_iso_baseChangeMap_eq (hσ : {x | σ x = x} = Set.range (algebraMap k L))
+/-- **Descent of isomorphisms along one automorphism.** If the scalars fixed by the automorphism `σ`
+of `L` come from `k`, for instance if `k` is the fixed field of `σ`, an isomorphism between scalar
+extensions to `L` that is fixed by scalar conjugation by `σ` is defined over `k`. -/
+theorem exists_iso_baseChangeMap_eq [Module.Flat k H]
+    (hσ : {x | σ x = x} = Set.range (algebraMap k L))
     (e : baseChange (K := L) H ≅ baseChange (K := L) G)
     (he : e.hom.hom.scalarConj σ = e.hom.hom) :
     ∃ f : H ≅ G, baseChangeMap (K := L) f.hom = e.hom := by
   have he' : e.inv.hom.scalarConj σ = e.inv.hom := by
-    rw [BialgHom.scalarConj_eq_self_iff] at he ⊢
-    exact fun y ↦ Function.Semiconj.inverse_left he
-      (fun x ↦ by rw [← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id]; rfl)
-      (fun x ↦ by rw [← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id]; rfl) y
+    -- Conjugate `e.inv ≫ e.hom = 𝟙` by `σ` and cancel `e.hom`.
+    have h := congrArg (fun f ↦ BialgHom.scalarConj σ (_root_.CommHopfAlgCat.Hom.hom f))
+      e.inv_hom_id
+    simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, he,
+      hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id] at h
+    have h' : _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) ≫ e.hom = e.inv ≫ e.hom := by
+      rw [e.inv_hom_id]
+      exact _root_.CommHopfAlgCat.hom_ext h
+    rw [← _root_.CommHopfAlgCat.hom_ofHom (e.inv.hom.scalarConj σ), (cancel_mono _).mp h']
   obtain ⟨f, hf⟩ := (exists_baseChangeMap_eq_iff_scalarConj_eq hσ).mpr he
   obtain ⟨g, hg⟩ := (exists_baseChangeMap_eq_iff_scalarConj_eq hσ).mpr he'
-  refine ⟨⟨f, g, ?_, ?_⟩, hf⟩ <;>
-    apply baseChangeMap_injective_hom (K := L) (algebraMap k L).injective <;>
-    rw [← baseChangeFunctor_map, ← baseChangeFunctor_map, CategoryTheory.Functor.map_comp,
-      CategoryTheory.Functor.map_id, baseChangeFunctor_map, baseChangeFunctor_map, hf, hg]
-  · exact e.hom_inv_id
-  · exact e.inv_hom_id
+  have hinj := FaithfulSMul.algebraMap_injective k L
+  have hcomp {A B C : _root_.CommHopfAlgCat.{u} k} (a : A ⟶ B) (b : B ⟶ C) :
+      baseChangeMap (K := L) (a ≫ b) = baseChangeMap (K := L) a ≫ baseChangeMap (K := L) b :=
+    (baseChangeFunctor (K := L)).map_comp a b
+  have hid (A : _root_.CommHopfAlgCat.{u} k) : baseChangeMap (K := L) (𝟙 A) = 𝟙 _ :=
+    (baseChangeFunctor (K := L)).map_id A
+  exact ⟨⟨f, g, baseChangeMap_injective_hom hinj (by rw [hcomp, hf, hg, e.hom_inv_id, hid]),
+    baseChangeMap_injective_hom hinj (by rw [hcomp, hf, hg, e.inv_hom_id, hid])⟩, hf⟩
 
 end TauCeti.CommHopfAlgCat

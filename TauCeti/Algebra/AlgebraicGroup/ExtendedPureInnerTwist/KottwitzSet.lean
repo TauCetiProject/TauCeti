@@ -18,6 +18,9 @@ groupoid of representatives of `B(G)`, whose arrows `b₁ ⟶ b₂` are the `g �
 exactly when their classes in `B(G)` are equal, and the isomorphism classes embed in the set of
 basic elements of `B(G)`.
 
+The classification results and their interface are adapted from the formalization for pure inner
+twists in `TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Cohomology`.
+
 ## Main definitions
 
 * `TauCeti.ExtendedPureInnerTwist.kottwitzClass`: the class of an extended pure inner twist in
@@ -90,7 +93,7 @@ theorem isBasic_kottwitzClass (P : ExtendedPureInnerTwist H) : P.kottwitzClass.I
 
 /-- The trivial extended pure inner twist has the class of `1`. -/
 @[simp]
-theorem kottwitzClass_trivial : (trivial H).kottwitzClass = .mk _ 1 := by
+theorem kottwitzClass_trivial : (trivial : ExtendedPureInnerTwist H).kottwitzClass = .mk _ 1 := by
   rw [kottwitzClass_def, brevePoint_trivial, map_one]
 
 /-- The class of the extended pure inner twist `(G, id, b)` of a commutative group is the class
@@ -101,13 +104,14 @@ theorem kottwitzClass_ofIsCocomm [Coalgebra.IsCocomm E H] (b : GaloisPoints E H 
       .mk _ ((equiv E H (Breve E)).symm (extendScalars E (Unramified E) (Breve E) H b)) := by
   rw [kottwitzClass_def, brevePoint_def, ofIsCocomm_point]
 
-variable (H) in
 /-- The functor from the groupoid of extended pure inner twists of `G` to the groupoid of
 representatives of `B(G)`. It sends `(G', ψ, b)` to `b` and an isomorphism `(f, g)` to `g`. -/
-noncomputable def toKottwitzGroupoid : ExtendedPureInnerTwist H ⥤ KottwitzGroupoid E H where
+-- Exposed because the type of the automorphisms of the image of a twist depends on the objects.
+@[expose] noncomputable def toKottwitzGroupoid :
+    ExtendedPureInnerTwist H ⥤ KottwitzGroupoid E H where
   obj P := objEquiv _ ((equiv E H (Breve E)).symm P.brevePoint)
   map a := homMk ((equiv E H (Breve E)).symm (Hom.point a))
-    (equiv_symm_eq_iff.mpr (Hom.brevePoint_eq a))
+    (by exact equiv_symm_eq_iff.mpr (Hom.brevePoint_eq a))
   map_id P := by
     ext1
     rw [conjugator_homMk, id_point, map_one, conjugator_id]
@@ -118,19 +122,19 @@ noncomputable def toKottwitzGroupoid : ExtendedPureInnerTwist H ⥤ KottwitzGrou
 /-- The representative of `(G', ψ, b)` is `b`. -/
 @[simp]
 theorem toKottwitzGroupoid_obj (P : ExtendedPureInnerTwist H) :
-    (toKottwitzGroupoid H).obj P = objEquiv _ ((equiv E H (Breve E)).symm P.brevePoint) :=
+    (toKottwitzGroupoid (H := H)).obj P = objEquiv _ ((equiv E H (Breve E)).symm P.brevePoint) :=
   (rfl)
 
 /-- The conjugator of the image of an isomorphism `(f, g)` is `g`. -/
 @[simp]
 theorem conjugator_toKottwitzGroupoid_map (a : P ⟶ Q) :
-    conjugator ((toKottwitzGroupoid H).map a) = (equiv E H (Breve E)).symm (Hom.point a) :=
+    conjugator ((toKottwitzGroupoid (H := H)).map a) = (equiv E H (Breve E)).symm (Hom.point a) :=
   conjugator_homMk _ _
 
-variable (H) in
 /-- **The functor `(G', ψ, b) ↦ b` is fully faithful**: the isomorphisms of extended pure inner
 twists `(G'₁, ψ₁, b₁) ≅ (G'₂, ψ₂, b₂)` are the `g ∈ G(Breve E)` with `b₂ = g b₁ σ(g)⁻¹`. -/
-noncomputable def fullyFaithfulToKottwitzGroupoid : (toKottwitzGroupoid H).FullyFaithful where
+noncomputable def fullyFaithfulToKottwitzGroupoid :
+    (toKottwitzGroupoid (H := H)).FullyFaithful where
   preimage {P Q} a := homOfPoint (equiv E H (Breve E) (conjugator a)) <|
     equiv_symm_eq_iff.mp <| by
       rw [MulEquiv.symm_apply_apply]
@@ -145,14 +149,13 @@ noncomputable def fullyFaithfulToKottwitzGroupoid : (toKottwitzGroupoid H).Fully
 /-- Two extended pure inner twists are isomorphic exactly when their classes in `B(G)` are equal. -/
 theorem nonempty_iso_iff : Nonempty (P ≅ Q) ↔ P.kottwitzClass = Q.kottwitzClass := by
   rw [(Groupoid.isoEquivHom P Q).nonempty_congr,
-    (fullyFaithfulToKottwitzGroupoid H).homEquiv.nonempty_congr]
+    (fullyFaithfulToKottwitzGroupoid (H := H)).homEquiv.nonempty_congr]
   exact nonempty_hom_iff
 
 /-- An extended pure inner twist is trivial exactly when its class is the class of `1`. -/
-theorem nonempty_iso_trivial_iff : Nonempty (P ≅ trivial H) ↔ P.kottwitzClass = .mk _ 1 := by
+theorem nonempty_iso_trivial_iff : Nonempty (P ≅ trivial) ↔ P.kottwitzClass = .mk _ 1 := by
   rw [nonempty_iso_iff, kottwitzClass_trivial]
 
-variable (H) in
 /-- The basic element of `B(G)` attached to an isomorphism class of extended pure inner twists. -/
 noncomputable def isoClassToKottwitzSet :
     Quotient (isIsomorphicSetoid (ExtendedPureInnerTwist H)) →
@@ -164,13 +167,13 @@ noncomputable def isoClassToKottwitzSet :
 class. -/
 @[simp]
 theorem coe_isoClassToKottwitzSet_mk (P : ExtendedPureInnerTwist H) :
-    (isoClassToKottwitzSet H (Quotient.mk _ P) : KottwitzSet E H) = P.kottwitzClass :=
+    (isoClassToKottwitzSet (H := H) (Quotient.mk _ P) : KottwitzSet E H) = P.kottwitzClass :=
   (rfl)
 
-variable (H) in
 /-- **Isomorphism classes of extended pure inner twists of `G` embed in the set of basic elements of
 `B(G)`.** -/
-theorem isoClassToKottwitzSet_injective : Function.Injective (isoClassToKottwitzSet H) := by
+theorem isoClassToKottwitzSet_injective :
+    Function.Injective (isoClassToKottwitzSet (H := H)) := by
   rintro ⟨P⟩ ⟨Q⟩ h
   exact Quotient.sound (nonempty_iso_iff.mpr (congrArg Subtype.val h))
 

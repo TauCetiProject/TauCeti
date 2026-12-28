@@ -35,6 +35,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeAlgEquiv`: the underlying algebra of base change, available as
   `H.baseChangeAlgEquiv`.
 * `CommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism.
+* `CommHopfAlgCat.baseChange_hom_ext`: morphisms out of a scalar extension are determined by their
+  values on the elements `1 ⊗ h`.
 * `CommHopfAlgCat.baseChangeMap_injective_hom`: scalar extension along an injective algebra map
   distinguishes coordinate morphisms whose target is flat over the ground ring.
 * `CommHopfAlgCat.baseChangeMap_unit_comp_counit`: base change preserves the trivial morphism.
@@ -115,6 +117,16 @@ lemma baseChangeMap_apply_tmul {H L : _root_.CommHopfAlgCat.{v} k}
     (baseChangeMap (K := K) φ).hom (s ⊗ₜ[k] h) = s ⊗ₜ[k] φ.hom h := by
   rw [hom_baseChangeMap, _root_.Bialgebra.TensorProduct.map_tmul,
     _root_.BialgHom.id_apply]
+
+/-- Two morphisms out of a scalar extension agree if they agree on the elements `1 ⊗ h`. -/
+theorem baseChange_hom_ext {H : _root_.CommHopfAlgCat.{v} k} {M : _root_.CommHopfAlgCat.{max w v} K}
+    {f g : baseChange (K := K) H ⟶ M} (h : ∀ a : H, f.hom (1 ⊗ₜ[k] a) = g.hom (1 ⊗ₜ[k] a)) :
+    f = g := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  refine _root_.BialgHom.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul s a => rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul, h]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- Scalar extension along an injective algebra map distinguishes coordinate morphisms
 whose target is flat over the ground ring. In particular this applies to field extensions. -/

@@ -130,10 +130,8 @@ noncomputable instance : CategoryStruct (PureInnerTwist H L) where
   comp a b :=
     { iso := b.iso ≪≫ a.iso
       point := b.point * a.point
-      baseChangeMap_comp := by
-        rw [Iso.trans_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_comp,
-          Category.assoc, baseChangeFunctor_map, baseChangeFunctor_map, a.baseChangeMap_comp,
-          b.baseChangeMap_comp_assoc, conjIso_mul, Iso.trans_hom]
+      baseChangeMap_comp :=
+        baseChangeMap_comp_comp_eq_comp_conjIso_mul a.baseChangeMap_comp b.baseChangeMap_comp
       cocycle_eq := fun σ ↦ by
         rw [b.cocycle_eq, a.cocycle_eq, smul_mul', mul_inv_rev]
         simp only [mul_assoc] }

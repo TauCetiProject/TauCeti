@@ -29,6 +29,8 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.scalarConj_conjIso`: Galois conjugates of inner automorphisms.
 * `TauCeti.GaloisPoints.smul_mapOver`: Galois conjugates of the map on points.
 * `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
+* `TauCeti.GaloisPoints.baseChangeMap_comp_comp_eq_comp_conjIso_mul`: composition of homomorphisms
+  over `k` that commute up to inner automorphisms with given homomorphisms over `L`.
 * `TauCeti.GaloisPoints.scalarConj_eq_self_of_comp_eq`: a homomorphism between two inner twists that
   relates their cocycles is fixed by the Galois action.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
@@ -215,6 +217,21 @@ theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
   rw [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, ← baseChangeFunctor_map (𝟙 H),
     CategoryTheory.Functor.map_id, Category.comp_id] at h
   rw [h, conjIso, baseChangeEquiv_ofRational]
+
+/-- Let `ψᵢ : G_L → Gᵢ_L` for `i = 1, 2, 3` be homomorphisms over `L`, and let `f : G₁ → G₂` and
+`f' : G₂ → G₃` be homomorphisms over `k` with `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` and `f' ∘ ψ₂ = ψ₃ ∘ Ad(g')`.
+Then `(f' ∘ f) ∘ ψ₁ = ψ₃ ∘ Ad(g' g)`. -/
+theorem baseChangeMap_comp_comp_eq_comp_conjIso_mul {G₁ G₂ G₃ : _root_.CommHopfAlgCat.{u} k}
+    {ψ₁ : baseChange (K := L) G₁ ⟶ baseChange (K := L) H}
+    {ψ₂ : baseChange (K := L) G₂ ⟶ baseChange (K := L) H}
+    {ψ₃ : baseChange (K := L) G₃ ⟶ baseChange (K := L) H} {f : G₂ ⟶ G₁} {f' : G₃ ⟶ G₂}
+    {g g' : GaloisPoints k H L} (h : baseChangeMap (K := L) f ≫ ψ₁ = ψ₂ ≫ (conjIso g).hom)
+    (h' : baseChangeMap (K := L) f' ≫ ψ₂ = ψ₃ ≫ (conjIso g').hom) :
+    baseChangeMap (K := L) (f' ≫ f) ≫ ψ₁ = ψ₃ ≫ (conjIso (g' * g)).hom := by
+  have hcomp : baseChangeMap (K := L) (f' ≫ f) =
+      baseChangeMap (K := L) f' ≫ baseChangeMap (K := L) f :=
+    (baseChangeFunctor (K := L)).map_comp f' f
+  rw [hcomp, Category.assoc, h, reassoc_of% h', conjIso_mul, Iso.trans_hom]
 
 /-- If `Ad(g)` is trivial, then the identity `ψ` of `G_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`. -/
 theorem scalarConj_refl_hom_of_conjIso_eq_refl {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}

@@ -92,6 +92,11 @@ theorem mk_formCocycle_eq_iff (φ : L ⊗[k] A ≃ₐ[L] L ⊗[k] B) (ψ : L ⊗
   rw [NonabelianH1.mk_eq_mk_iff]
   constructor
   · rintro ⟨a, ha⟩
+    -- These group structures serve only to find that `B` and `C` are free, for the descent.
+    let := Module.addCommMonoidToAddCommGroup k (M := B)
+    let := Module.addCommMonoidToAddCommGroup k (M := C)
+    have : Module.Free k B := .of_divisionRing k B
+    have : Module.Free k C := .of_divisionRing k C
     refine ⟨galoisDescend (φ.symm.trans (a.symm.trans ψ)) fun σ y ↦ ?_⟩
     have h := DFunLike.congr_fun (ha σ) (σ • a.symm (φ.symm y))
     simp only [formCocycle_apply, AlgEquiv.mul_apply, scalarConj_smul_apply,

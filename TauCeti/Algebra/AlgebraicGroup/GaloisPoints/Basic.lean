@@ -23,7 +23,8 @@ discrete topology on `G(L)` this is the coefficient group of the Galois cohomolo
 This file defines `TauCeti.GaloisPoints k A L`, a copy of `G(L)` with the discrete topology and the
 Galois action. It is a separate type because `L` may carry a topology of its own, for instance as
 an algebraic extension of a local field, and `G(L)` then has another topology. The action is
-continuous when `G` is of finite type and `L/k` is algebraic, and over a Galois extension its
+continuous when `G` is of finite type and `L/k` is algebraic. For algebraic `L/k` and arbitrary `G`
+the automorphisms carrying one given point to another form a closed set. Over a Galois extension its
 fixed points are the rational points `G(k)`.
 
 ## Main definitions
@@ -277,6 +278,19 @@ instance [Algebra.FiniteType k A] [Algebra.IsIntegral k L] :
   convert AlgHom.stabilizer_isOpen_of_finiteType ((equiv k A L).symm x).ofConv
     fun a ↦ Algebra.IsIntegral.isIntegral _ using 1
   exact Set.ext fun _ ↦ smul_eq_self_iff
+
+/-- For an algebraic extension `L/k`, the automorphisms carrying a point `x` of `G(L)` to a point
+`y` form a closed set. In contrast to the continuity of the action, this does not need `G` to be of
+finite type. -/
+theorem isClosed_setOfPred_smul_eq [Algebra.IsIntegral k L] (x y : GaloisPoints k A L) :
+    IsClosed {σ : L ≃ₐ[k] L | σ • x = y} := by
+  have h : {σ : L ≃ₐ[k] L | σ • x = y} = ⋂ a : A,
+      {σ | σ (((equiv k A L).symm x).ofConv a) = ((equiv k A L).symm y).ofConv a} := by
+    ext σ
+    simp [GaloisPoints.ext_iff]
+  rw [h]
+  exact isClosed_iInter fun a ↦
+    (Algebra.IsIntegral.isIntegral (R := k) _).isLocallyConstant_apply.isClosed_fiber _
 
 end GaloisPoints
 

@@ -16,6 +16,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Morphism
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
@@ -46,6 +47,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 * `IsBasic.newtonHom_eq`: elements of one basic class have the same Newton morphism.
 * `isBasic_mk_one`, `isBasic_of_isCocomm`: the class of `1` is basic, and if `G` is commutative,
   then every class is basic.
+* `isBasic_mk_of_twistedNorm_eq_one`: the class of `b` is basic if `b σ(b) ⋯ σ^(r-1)(b) = 1` for
+  some `r ≠ 0`.
 * `isBasic_mk_iff_slopeSpace_adjoint_eq_top`: the criterion in terms of the adjoint representation.
 * `IsBasic.mapDomain`, `IsBasic.of_mapDomain`: basic classes under a homomorphism `G → G'` which is
   dominant, respectively has central kernel.
@@ -127,6 +130,14 @@ theorem isBasic_mk_one : IsBasic (.mk _ 1 : KottwitzSet E H) := by
   refine isBasic_mk_iff_forall_mem_centerDefiningIdeal.mpr fun x hx ↦ ?_
   rw [newtonHom_one, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply,
     TensorProduct.counit_tmul, HopfIdeal.counit_eq_zero _ hx, zero_smul, map_zero]
+
+/-- **Points with trivial norm are basic.** If `b σ(b) ⋯ σ^(r-1)(b) = 1` for some `r ≠ 0`, then the
+class of `b` in `B(G)` is basic. -/
+theorem isBasic_mk_of_twistedNorm_eq_one {b : WithConv (H →ₐ[E] Breve E)} {r : ℕ} (hr : r ≠ 0)
+    (hb : (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b = 1) :
+    IsBasic (.mk _ b : KottwitzSet E H) := by
+  rw [isBasic_mk_iff, newtonHom_eq_newtonHom_one_of_twistedNorm_eq_one hr hb, ← isBasic_mk_iff]
+  exact isBasic_mk_one E H
 
 /-- **Every class is basic if `G` is commutative**, for instance if `G` is a torus. -/
 theorem isBasic_of_isCocomm [Coalgebra.IsCocomm E H] (x : KottwitzSet E H) : x.IsBasic := by

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ExtendedPureInnerTwist.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.TwistedCentralizer
 
-import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+import TauCeti.Algebra.AlgebraicGroup.ExtendedPureInnerTwist.KottwitzSet
 
 /-!
 # Automorphisms of extended pure inner twists
@@ -23,6 +23,9 @@ with `G'(E)`. The automorphisms of `(G', ψ, b)` are the pairs `(f, g)` with `g 
 is the conjugation by `ψ(g) ∈ G'(E)`. In particular every automorphism of `(G', ψ, b)` acts on `G'`
 by an inner automorphism of a rational point, and fixes the isomorphism class of every
 representation of `G'(E)`.
+
+The statements on automorphisms are adapted from the formalization for pure inner twists in
+`TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Automorphism`.
 
 ## Main definitions
 
@@ -54,70 +57,6 @@ universe u
 
 open TauCeti.CommHopfAlgCat GaloisPoints MaxUnramifiedCompletion
 
-section Points
-
-/- The results of this section are stated over arbitrary fields `k` and `L`. Over `Breve E` itself,
-unification does not identify the several paths to the ring structure. -/
-
-variable {k L : Type u} [Field k] [Field L] [Algebra k L] {σ : L ≃ₐ[k] L}
-  {G H : _root_.CommHopfAlgCat.{u} k} {ψ : baseChange (K := L) G ≅ baseChange (K := L) H}
-  {b : GaloisPoints k H L}
-
-/-- If `σ(ψ) = ψ ∘ Ad(b)`, then `σ(ψ(g)) = ψ(b σ(g) b⁻¹)`. -/
-private theorem smul_mapOver_of_scalarConj_eq
-    (hψ : ψ.hom.hom.scalarConj σ = (ψ.hom ≫ (conjIso b).hom).hom) (g : GaloisPoints k H L) :
-    σ • mapOver ψ.hom g = mapOver ψ.hom (b * σ • g * b⁻¹) := by
-  rw [smul_mapOver, hψ, _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp, mapOver_conjIso_hom]
-
-private theorem mem_twistedCentralizer_iff_smul_mapOver_eq
-    (hψ : ψ.hom.hom.scalarConj σ = (ψ.hom ≫ (conjIso b).hom).hom) (g : GaloisPoints k H L) :
-    (equiv k H L).symm g ∈ AlgHom.twistedCentralizer (σ : L →ₐ[k] L) ((equiv k H L).symm b) ↔
-      σ • mapOver ψ.hom g = mapOver ψ.hom g := by
-  have h : AlgHom.mapValue (σ : L →ₐ[k] L) ((equiv k H L).symm g) =
-      (equiv k H L).symm (σ • g) := (equiv_symm_smul σ g).symm
-  have hinj : Function.Injective (mapOver ψ.hom) :=
-    Function.LeftInverse.injective (mapOver_inv_mapOver_hom ψ)
-  rw [AlgHom.mem_twistedCentralizer_iff, h, ← map_mul, ← map_mul, EmbeddingLike.apply_eq_iff_eq,
-    smul_mapOver_of_scalarConj_eq hψ, hinj.eq_iff, mul_inv_eq_iff_eq_mul, eq_comm]
-
-/-- The isomorphism of the rational points of `G'` with the twisted centralizer of `b`. -/
-private noncomputable def rationalEquiv
-    (hσ : {x | σ x = x} = Set.range (algebraMap k L))
-    (hψ : ψ.hom.hom.scalarConj σ = (ψ.hom ≫ (conjIso b).hom).hom) :
-    WithConv (G →ₐ[k] k) ≃*
-      AlgHom.twistedCentralizer (σ : L →ₐ[k] L) ((equiv k H L).symm b) :=
-  .ofBijective
-    (((equiv k H L).symm.toMonoidHom.comp
-      ((mapOver ψ.inv).comp (ofRational k G L))).codRestrict _ fun x ↦
-        (mem_twistedCentralizer_iff_smul_mapOver_eq hψ _).mpr (by
-          rw [MonoidHom.comp_apply, mapOver_hom_mapOver_inv, smul_ofRational]))
-    ⟨(MonoidHom.injective_codRestrict _ _ _).mpr <| (equiv k H L).symm.injective.comp <|
-        (Function.LeftInverse.injective (mapOver_hom_mapOver_inv ψ)).comp
-          (ofRational_injective k G L), fun ⟨g, hg⟩ ↦ by
-      obtain ⟨g, rfl⟩ := (equiv k H L).symm.surjective g
-      obtain ⟨x, hx⟩ := (mem_range_ofRational_iff_smul_eq hσ).mpr
-        ((mem_twistedCentralizer_iff_smul_mapOver_eq hψ g).mp hg)
-      refine ⟨x, Subtype.ext (congrArg (equiv k H L).symm ?_)⟩
-      rw [MonoidHom.comp_apply, hx, mapOver_inv_mapOver_hom]⟩
-
-private theorem coe_rationalEquiv_apply
-    (hσ : {x | σ x = x} = Set.range (algebraMap k L))
-    (hψ : ψ.hom.hom.scalarConj σ = (ψ.hom ≫ (conjIso b).hom).hom) (x : WithConv (G →ₐ[k] k)) :
-    (rationalEquiv hσ hψ x : WithConv (H →ₐ[k] L)) =
-      (equiv k H L).symm (mapOver ψ.inv (ofRational k G L x)) :=
-  (rfl)
-
-private theorem eq_mul_mul_inv_iff_mem_twistedCentralizer (g : GaloisPoints k H L) :
-    b = g * b * (σ • g)⁻¹ ↔
-      (equiv k H L).symm g ∈
-        AlgHom.twistedCentralizer (σ : L →ₐ[k] L) ((equiv k H L).symm b) := by
-  have h : AlgHom.mapValue (σ : L →ₐ[k] L) ((equiv k H L).symm g) =
-      (equiv k H L).symm (σ • g) := (equiv_symm_smul σ g).symm
-  rw [AlgHom.mem_twistedCentralizer_iff, h, ← map_mul, ← map_mul, EmbeddingLike.apply_eq_iff_eq,
-    eq_mul_inv_iff_mul_eq, eq_comm]
-
-end Points
-
 namespace ExtendedPureInnerTwist
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
@@ -129,7 +68,7 @@ theorem smul_mapOver_breveIso (g : GaloisPoints E H (Breve E)) :
     MaxUnramifiedCompletion.frobenius E • mapOver P.breveIso.hom g =
       mapOver P.breveIso.hom
         (P.brevePoint * MaxUnramifiedCompletion.frobenius E • g * P.brevePoint⁻¹) :=
-  smul_mapOver_of_scalarConj_eq P.scalarConj_breveIso g
+  smul_mapOver_hom_of_scalarConj_eq P.scalarConj_breveIso g
 
 /-- **The rational points of `G'` are the `σ`-centralizer of `b`.** For an extended pure inner twist
 `(G', ψ, b)` of `G`, the isomorphism `ψ⁻¹` identifies `G'(E)` with the group
@@ -137,14 +76,14 @@ theorem smul_mapOver_breveIso (g : GaloisPoints E H (Breve E)) :
 noncomputable def rationalPointsEquiv : WithConv (P.form →ₐ[E] E) ≃*
     AlgHom.twistedCentralizer (MaxUnramifiedCompletion.frobenius E : Breve E →ₐ[E] Breve E)
       ((equiv E H (Breve E)).symm P.brevePoint) :=
-  rationalEquiv (fixedPoints_frobenius E) P.scalarConj_breveIso
+  rationalPointsEquivTwistedCentralizer (fixedPoints_frobenius E) P.scalarConj_breveIso
 
 /-- The element of `J_b(E)` corresponding to a rational point `x` of `G'` is `ψ⁻¹(x)`. -/
 @[simp]
 theorem coe_rationalPointsEquiv_apply (x : WithConv (P.form →ₐ[E] E)) :
     (P.rationalPointsEquiv x : WithConv (H →ₐ[E] Breve E)) =
       (equiv E H (Breve E)).symm (mapOver P.breveIso.inv (ofRational E P.form (Breve E) x)) :=
-  coe_rationalEquiv_apply _ _ x
+  coe_rationalPointsEquivTwistedCentralizer_apply _ _ x
 
 /-- The rational point of `G'` corresponding to an element `g` of `J_b(E)` is `ψ(g)`. -/
 @[simp]
@@ -152,38 +91,25 @@ theorem ofRational_rationalPointsEquiv_symm
     (g : AlgHom.twistedCentralizer (MaxUnramifiedCompletion.frobenius E : Breve E →ₐ[E] Breve E)
       ((equiv E H (Breve E)).symm P.brevePoint)) :
     ofRational E P.form (Breve E) (P.rationalPointsEquiv.symm g) =
-      mapOver P.breveIso.hom (equiv E H (Breve E) g) := by
-  obtain ⟨x, rfl⟩ := P.rationalPointsEquiv.surjective g
-  rw [MulEquiv.symm_apply_apply, coe_rationalPointsEquiv_apply, MulEquiv.apply_symm_apply,
-    mapOver_hom_mapOver_inv]
+      mapOver P.breveIso.hom (equiv E H (Breve E) g) :=
+  ofRational_rationalPointsEquivTwistedCentralizer_symm _ _ g
 
 /-- **The automorphisms of an extended pure inner twist** `(G', ψ, b)` are the pairs `(f, g)` with
 `g` in the `σ`-centralizer `J_b(E)`: every such `g` occurs for exactly one automorphism. -/
 noncomputable def autTwistedCentralizerEquiv : Aut P ≃*
     AlgHom.twistedCentralizer (MaxUnramifiedCompletion.frobenius E : Breve E →ₐ[E] Breve E)
-      ((equiv E H (Breve E)).symm P.brevePoint) where
-  toFun e := ⟨(equiv E H (Breve E)).symm (Hom.point e.asIso.hom),
-    (eq_mul_mul_inv_iff_mem_twistedCentralizer _).mp (Hom.brevePoint_eq e.asIso.hom)⟩
-  invFun g := .of ((Groupoid.isoEquivHom P P).symm (homOfPoint (equiv E H (Breve E) g)
-    ((eq_mul_mul_inv_iff_mem_twistedCentralizer _).mpr (by
-      rw [MulEquiv.symm_apply_apply]
-      exact g.property))))
-  left_inv e := by
-    refine Aut.ext (Iso.ext (hom_ext ?_))
-    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point, MulEquiv.apply_symm_apply]
-  right_inv g := by
-    ext1
-    simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point, MulEquiv.symm_apply_apply]
-  map_mul' a b := by
-    ext1
-    simp only [Aut.mul_asIso, Iso.trans_hom, comp_point, map_mul, Subgroup.coe_mul]
+      ((equiv E H (Breve E)).symm P.brevePoint) :=
+  ((fullyFaithfulToKottwitzGroupoid (H := H)).autMulEquivOfFullyFaithful P).trans <|
+    (MonoidHom.TwistedConjGroupoid.fixedSubgroupMulEquivAut _ _).symm.trans <|
+      MulEquiv.subgroupCongr (AlgHom.twistedCentralizer_eq_fixedSubgroup _ _).symm
 
 /-- The element of `J_b(E)` corresponding to an automorphism `(f, g)` is `g`. -/
 @[simp]
 theorem coe_autTwistedCentralizerEquiv_apply (e : Aut P) :
     (P.autTwistedCentralizerEquiv e : WithConv (H →ₐ[E] Breve E)) =
       (equiv E H (Breve E)).symm (Hom.point e.asIso.hom) :=
-  (rfl)
+  (MonoidHom.TwistedConjGroupoid.coe_fixedSubgroupMulEquivAut_symm_apply _ _).trans
+    (conjugator_toKottwitzGroupoid_map _)
 
 /-- The automorphism group of an extended pure inner twist `(G', ψ, b)` is the group `G'(E)`: the
 automorphism `(f, g)` corresponds to `ψ(g)`. -/

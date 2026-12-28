@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.AlgebraicGroup.ExtendedPureInnerTwist.Automorphism
 import TauCeti.Algebra.AlgebraicGroup.ExtendedPureInnerTwist.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.TwistedConj
-import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 
 /-!
 # Examples of extended pure inner twists
@@ -28,25 +26,18 @@ universe u
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
 
-example (u : Eˣ) : Nonempty (ExtendedPureInnerTwist.ofIsCocomm (H := .of E E[T;T⁻¹])
+example (u : Eˣ) : Nonempty (ExtendedPureInnerTwist.ofIsCocomm (E := E) (H := .of E E[T;T⁻¹])
       (GaloisPoints.ofRational E _ (Unramified E) (MultiplicativeGroup.pointsMulEquiv.symm u)) ≅
-        ExtendedPureInnerTwist.trivial (.of E E[T;T⁻¹])) ↔ valuation E u = 1 := by
+        ExtendedPureInnerTwist.trivial) ↔ valuation E u = 1 := by
   -- The class of the twist is the class of `u` in `B(𝔾ₘ)`.
   have hmk : (GaloisPoints.equiv E E[T;T⁻¹] (Breve E)).symm
-      (GaloisPoints.extendScalars E (Unramified E) (Breve E) (.of E E[T;T⁻¹])
+      (GaloisPoints.extendScalars E (Unramified E) (Breve E) (CommHopfAlgCat.of E E[T;T⁻¹])
         (GaloisPoints.ofRational E _ (Unramified E) (MultiplicativeGroup.pointsMulEquiv.symm u))) =
       (MultiplicativeGroup.pointsMulEquiv (R := E)).symm
         (Units.map (algebraMap E (Breve E) : E →* Breve E) u) := by
-    refine WithConv.ofConv_injective (AlgHom.ext fun a ↦ ?_)
-    have h := AlgHom.mapValue_apply (Algebra.ofId E (Breve E))
-      ((MultiplicativeGroup.pointsMulEquiv (R := E)).symm u)
-    rw [MultiplicativeGroup.mapValue_pointsMulEquiv_symm_apply] at h
-    refine (GaloisPoints.equiv_symm_extendScalars_apply (K := Unramified E) (Breve E)
-      (H := .of E E[T;T⁻¹]) _ a).trans ?_
-    refine (congrArg _
-      (GaloisPoints.equiv_symm_ofRational_apply (k := E) (A := E[T;T⁻¹]) _ a)).trans ?_
-    rw [← IsScalarTower.algebraMap_apply]
-    exact (DFunLike.congr_fun (congrArg WithConv.ofConv h) a).symm
+    rw [GaloisPoints.extendScalars_ofRational, GaloisPoints.ofRational_apply,
+      MulEquiv.symm_apply_apply]
+    exact MultiplicativeGroup.mapValue_pointsMulEquiv_symm_apply (Algebra.ofId E (Breve E)) u
   rw [ExtendedPureInnerTwist.nonempty_iso_trivial_iff,
     ExtendedPureInnerTwist.kottwitzClass_ofIsCocomm, hmk,
     ← (MultiplicativeGroup.twistedConjClassesEquiv _).injective.eq_iff,

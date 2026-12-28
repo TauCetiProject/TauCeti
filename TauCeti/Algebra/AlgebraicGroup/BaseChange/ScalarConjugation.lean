@@ -21,9 +21,9 @@ standard semilinear automorphism, `(TauCeti.SemilinearAut.standard H σ).toPoint
 change of a point with values in the ground ring commutes with the scalar automorphisms
 (`TauCeti.AlgHom.pointsBaseChange_smul`).
 
-If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
-extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
-over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
+If the ground ring is the ring of invariants of the scalar automorphisms, for instance over a Galois
+extension of fields, an isomorphism of scalar extensions of free Hopf algebras that is fixed by all
+scalar conjugations is defined over the ground ring (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
 -/
 
 public section
@@ -120,11 +120,12 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
 
 section GaloisDescent
 
-variable {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsInvariant k K (K ≃ₐ[k] K)]
-  {H G : _root_.CommHopfAlgCat.{u} k}
+variable [FaithfulSMul k K] [Algebra.IsInvariant k K (K ≃ₐ[k] K)] [Module.Free k H]
+  [Module.Free k G]
 
-/-- Descent to `k` of an isomorphism between scalar extensions to `K` that is fixed by all scalar
-conjugations, where `k` is the fixed field of `Gal(K/k)`, for instance `K/k` is Galois. -/
+/-- Descent to `k` of an isomorphism between scalar extensions to `K` of free Hopf algebras that is
+fixed by all scalar conjugations, where `k` is the ring of invariants of the automorphisms of `K`,
+for instance `K/k` is a Galois extension of fields. -/
 noncomputable def galoisDescendIso (e : baseChange (K := K) H ≅ baseChange (K := K) G)
     (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) : H ≅ G :=
   _root_.CommHopfAlgCat.isoMk <| (_root_.CommHopfAlgCat.ofIso e).galoisDescend

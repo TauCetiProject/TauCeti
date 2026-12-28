@@ -31,6 +31,7 @@ completion of `K`, with the Frobenius automorphisms of `K` and `L`.
   and `L`.
 * `TauCeti.GaloisPoints.extendScalars_conjIso_hom`: the extension of the inner automorphism of a
   point of `G(K)` is the inner automorphism of its image in `G(L)`.
+* `TauCeti.GaloisPoints.extendScalars_ofRational`: the composite `G(k) → G(K) → G(L)`.
 * `TauCeti.GaloisPoints.mapOver_extendScalars`: compatibility with the maps on points.
 -/
 
@@ -65,16 +66,6 @@ theorem extendScalars_hom_one_tmul (f : baseChange (K := K) H ⟶ baseChange (K 
     BialgHom.comp_apply, BialgHom.comp_apply, baseChangeTowerIso_inv_apply,
     baseChangeMap_apply_tmul, baseChangeTowerIso_hom_one_tmul]
 
-/-- Two morphisms over `L` between extensions from `k` agree if they agree on the elements
-`1 ⊗ a`. -/
-theorem baseChange_hom_ext {f g : baseChange (K := L) H ⟶ baseChange (K := L) G}
-    (h : ∀ a : H, f.hom (1 ⊗ₜ a) = g.hom (1 ⊗ₜ a)) : f = g := by
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  apply (AlgHom.liftEquiv k L H _).symm.injective
-  ext a
-  exact h a
-
 /-- The extension of the identity is the identity. -/
 @[simp]
 theorem extendScalars_id :
@@ -101,13 +92,24 @@ theorem extendScalars_baseChangeMap (f : H ⟶ G) :
     _root_.CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality]
 
 /-- The extension to `L` of an isomorphism over `K`. -/
-@[expose, simps]
 noncomputable def extendScalarsIso (e : baseChange (K := K) H ≅ baseChange (K := K) G) :
     baseChange (K := L) H ≅ baseChange (K := L) G where
   hom := extendScalars L e.hom
   inv := extendScalars L e.inv
   hom_inv_id := by rw [← extendScalars_comp, e.hom_inv_id, extendScalars_id]
   inv_hom_id := by rw [← extendScalars_comp, e.inv_hom_id, extendScalars_id]
+
+/-- The morphism underlying the extension of an isomorphism is the extension of the morphism. -/
+@[simp]
+theorem extendScalarsIso_hom (e : baseChange (K := K) H ≅ baseChange (K := K) G) :
+    (extendScalarsIso L e).hom = extendScalars L e.hom :=
+  (rfl)
+
+/-- The inverse of the extension of an isomorphism is the extension of the inverse. -/
+@[simp]
+theorem extendScalarsIso_inv (e : baseChange (K := K) H ≅ baseChange (K := K) G) :
+    (extendScalarsIso L e).inv = extendScalars L e.inv :=
+  (rfl)
 
 /-- If `σ` is the restriction to `K` of the automorphism `τ` of `L`, then extension of scalars
 intertwines conjugation by `σ` and by `τ`. -/
@@ -124,7 +126,7 @@ theorem scalarConj_extendScalars {σ : K ≃ₐ[k] K} {τ : L ≃ₐ[k] L}
     | add x y hx hy => rw [map_add, ScalarAut.smul_add_tensor, hx, hy, ScalarAut.smul_add_tensor,
         map_add]
   rw [← _root_.CommHopfAlgCat.hom_ofHom ((extendScalars L f).hom.scalarConj τ)]
-  refine congrArg _ (baseChange_hom_ext L fun a ↦ ?_)
+  refine congrArg _ (baseChange_hom_ext fun a ↦ ?_)
   rw [_root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_one_tmul, extendScalars_hom_one_tmul,
     extendScalars_hom_one_tmul, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_one_tmul, key]
 
@@ -133,6 +135,14 @@ end CommHopfAlgCat
 namespace GaloisPoints
 
 open TauCeti.CommHopfAlgCat
+
+section Points
+
+/- The map on points needs neither inverses in the rings nor commutativity of the coordinate Hopf
+algebra. -/
+
+variable {k K : Type*} (L : Type*) [CommSemiring k] [CommSemiring K] [CommSemiring L] [Algebra k K]
+  [Algebra k L] [Algebra K L] [IsScalarTower k K L] {H : Type*} [Semiring H] [HopfAlgebra k H]
 
 variable (k K H) in
 /-- The map `G(K) → G(L)` on the points of an affine group `G = Spec H` over `k`, for a tower
@@ -157,10 +167,18 @@ theorem equiv_symm_extendScalars_apply (g : GaloisPoints k H K) (a : H) :
 
 /-- If `K → L` is injective, then `G(K) → G(L)` is injective. -/
 theorem extendScalars_injective (h : Function.Injective (algebraMap K L)) :
-    Function.Injective (extendScalars k K L H) := fun x y hxy ↦ by
-  ext a
-  apply h
-  rw [← equiv_symm_extendScalars_apply, hxy, equiv_symm_extendScalars_apply]
+    Function.Injective (extendScalars k K L H) :=
+  (equiv k H L).injective.comp <|
+    (AlgHom.mapValue_injective (φ := IsScalarTower.toAlgHom k K L) h).comp
+      (equiv k H K).symm.injective
+
+/-- The composite `G(k) → G(K) → G(L)` is the extension of scalars `G(k) → G(L)`. -/
+@[simp]
+theorem extendScalars_ofRational (x : WithConv (H →ₐ[k] k)) :
+    extendScalars k K L H (ofRational k H K x) = ofRational k H L x := by
+  rw [← (equiv k H L).symm.injective.eq_iff, equiv_symm_extendScalars, ofRational_apply,
+    ofRational_apply, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
+    AlgHom.mapValue_mapValue_ofId]
 
 /-- If `σ` is the restriction to `K` of the automorphism `τ` of `L`, then `G(K) → G(L)` intertwines
 their actions. -/
@@ -170,14 +188,17 @@ theorem smul_extendScalars {σ : K ≃ₐ[k] K} {τ : L ≃ₐ[k] L}
   ext a
   simp [h]
 
-/-- Extension to `L` of the homomorphism `K ⊗[k] H → K` given by a point of `G(K)`. -/
-private theorem baseChangeEquiv_extendScalars_map (g : GaloisPoints k H K) (x : K ⊗[k] H) :
+/-- The homomorphisms `K ⊗[k] H → K` and `L ⊗[k] H → L` given by a point of `G(K)` and by its image
+in `G(L)` are compatible with `K → L`. -/
+theorem baseChangeEquiv_extendScalars_map (g : GaloisPoints k H K) (x : K ⊗[k] H) :
     (baseChangeEquiv k L H (extendScalars k K L H g)).ofConv
         (Algebra.TensorProduct.map (IsScalarTower.toAlgHom k K L) (AlgHom.id k H) x) =
       algebraMap K L ((baseChangeEquiv k K H g).ofConv x) := by
   induction x using TensorProduct.inductionOn with
   | tmul s a => simp
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+
+end Points
 
 /-- The maps on points of a homomorphism over `K` and of its extension to `L` agree on `G(K)`. -/
 @[simp]
@@ -206,10 +227,9 @@ theorem extendScalars_conjIso_hom (g : GaloisPoints k H K) :
       equiv_symm_extendScalars_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
       baseChangeTowerIso_inv_apply]
     simp [p, AlgHom.pointsBaseChange_apply_tmul]
-  have h := _root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp
-    (baseChangeTowerIso k L H).inv (baseChangeEquiv K L _ p)
   rw [CommHopfAlgCat.extendScalars, conjIso_def g, ← conjIso_ofRational, conjIso_def, conjIso_def,
-    ← hp, ← Category.assoc, ← h, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    ← hp, ← _root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp_assoc, Iso.inv_hom_id,
+    Category.comp_id]
 
 end GaloisPoints
 

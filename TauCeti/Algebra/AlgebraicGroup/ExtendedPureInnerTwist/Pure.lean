@@ -21,9 +21,8 @@ by `E^{ur}` gives the extended pure inner twist `(G', ψ, z(σ))`. The point `b 
 since `z` is continuous, `z(σ ^ n) = b σ(b) ⋯ σ^(n-1)(b)` is `1` for some `n > 0`, so the Newton
 morphism of `b` is trivial.
 
-On isomorphism classes this is the map `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)`. This map is injective
-if the Galois action on `G(E^{ur})` is continuous, for instance if `G` is of finite type. So no
-isomorphism classes of pure inner twists are identified.
+On isomorphism classes this is the map `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)`. This map is injective,
+so no isomorphism classes of pure inner twists are identified.
 
 ## Main definitions
 
@@ -31,8 +30,6 @@ isomorphism classes of pure inner twists are identified.
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.KottwitzSet.isBasic_mk_of_twistedNorm_eq_one`: points with
-  trivial norm are basic.
 * `TauCeti.PureInnerTwist.newtonHom_brevePoint_toExtendedPureInnerTwist`: the Newton morphism of
   `z(σ)` is trivial.
 * `TauCeti.PureInnerTwist.kottwitzClass_toExtendedPureInnerTwist`: the class in `B(G)` is the image
@@ -88,17 +85,6 @@ end Points
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-/-- **Points with trivial norm are basic.** If `b σ(b) ⋯ σ^(r-1)(b) = 1` for some `r ≠ 0`, then the
-class of `b` in `B(G)` is basic. -/
-theorem MaxUnramifiedCompletion.KottwitzSet.isBasic_mk_of_twistedNorm_eq_one {H : Type*}
-    [CommRing H] [HopfAlgebra E H] {b : WithConv (H →ₐ[E] Breve E)} {r : ℕ} (hr : r ≠ 0)
-    (hb : (AlgHom.mapValue
-      (MaxUnramifiedCompletion.frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b = 1) :
-    KottwitzSet.IsBasic (.mk _ b : KottwitzSet E H) := by
-  rw [KottwitzSet.isBasic_mk_iff, newtonHom_eq_newtonHom_one_of_twistedNorm_eq_one hr hb,
-    ← KottwitzSet.isBasic_mk_iff]
-  exact KottwitzSet.isBasic_mk_one E H
-
 namespace PureInnerTwist
 
 variable {H : _root_.CommHopfAlgCat.{u} E}
@@ -115,7 +101,6 @@ private theorem exists_twistedNorm_eq_one
   refine ⟨n, hn, ?_⟩
   rw [twistedNorm_eq_extendScalars_apply_pow (fun x ↦ frobenius_coe x), hz (), map_one, map_one]
 
-variable (H) in
 /-- **Pure inner twists as extended pure inner twists.** The functor from pure inner twists of `G`
 split by `E^{ur}` to extended pure inner twists sends `(G', ψ, z)` to `(G', ψ, z(σ))`, for the
 arithmetic Frobenius `σ`, and an isomorphism `(f, g)` to `(f, g)`. -/
@@ -149,24 +134,35 @@ variable (P Q : PureInnerTwist H (Unramified E))
 /-- The group underlying the extended pure inner twist of `(G', ψ, z)` is `G'`. -/
 @[simp]
 theorem toExtendedPureInnerTwist_obj_form :
-    ((toExtendedPureInnerTwist H).obj P).form = P.form :=
+    ((toExtendedPureInnerTwist (H := H)).obj P).form = P.form :=
+  (rfl)
+
+/-- The isomorphism over `E^{ur}` of the extended pure inner twist of `(G', ψ, z)` is `ψ`. -/
+@[simp]
+theorem toExtendedPureInnerTwist_obj_iso :
+    ((toExtendedPureInnerTwist (H := H)).obj P).iso = P.iso :=
+  (rfl)
+
+/-- The point of `G(E^{ur})` of the extended pure inner twist of `(G', ψ, z)` is `z(σ)`. -/
+@[simp]
+theorem toExtendedPureInnerTwist_obj_point :
+    ((toExtendedPureInnerTwist (H := H)).obj P).point = P.cocycle (unramifiedFrobenius E) :=
   (rfl)
 
 /-- The point of `G(Breve E)` of the extended pure inner twist of `(G', ψ, z)` is the image of
 `z(σ)`. -/
 @[simp]
 theorem brevePoint_toExtendedPureInnerTwist :
-    ((toExtendedPureInnerTwist H).obj P).brevePoint =
+    ((toExtendedPureInnerTwist (H := H)).obj P).brevePoint =
       extendScalars E (Unramified E) (Breve E) H (P.cocycle (unramifiedFrobenius E)) := by
-  rw [ExtendedPureInnerTwist.brevePoint_def]
-  rfl
+  rw [ExtendedPureInnerTwist.brevePoint_def, toExtendedPureInnerTwist_obj_point]
 
 variable {P Q} in
 /-- The point of the image of an isomorphism `(f, g)` of pure inner twists is the image of `g` in
 `G(Breve E)`. -/
 @[simp]
 theorem point_toExtendedPureInnerTwist_map (a : P ⟶ Q) :
-    ExtendedPureInnerTwist.Hom.point ((toExtendedPureInnerTwist H).map a) =
+    ExtendedPureInnerTwist.Hom.point ((toExtendedPureInnerTwist (H := H)).map a) =
       extendScalars E (Unramified E) (Breve E) H (Hom.point a) :=
   (rfl)
 
@@ -174,13 +170,13 @@ variable {P Q} in
 /-- The isomorphism over `E` of the image of an isomorphism `(f, g)` of pure inner twists is `f`. -/
 @[simp]
 theorem iso_toExtendedPureInnerTwist_map (a : P ⟶ Q) :
-    ExtendedPureInnerTwist.Hom.iso ((toExtendedPureInnerTwist H).map a) = Hom.iso a :=
+    ExtendedPureInnerTwist.Hom.iso ((toExtendedPureInnerTwist (H := H)).map a) = Hom.iso a :=
   (rfl)
 
 /-- **The Newton morphism of a pure inner twist is trivial**: for a pure inner twist `(G', ψ, z)`,
 the point `z(σ)` has the same Newton morphism as the unit point. -/
 theorem newtonHom_brevePoint_toExtendedPureInnerTwist :
-    newtonHom ((equiv E H (Breve E)).symm ((toExtendedPureInnerTwist H).obj P).brevePoint) =
+    newtonHom ((equiv E H (Breve E)).symm ((toExtendedPureInnerTwist (H := H)).obj P).brevePoint) =
       newtonHom (1 : WithConv (H →ₐ[E] Breve E)) := by
   rw [brevePoint_toExtendedPureInnerTwist]
   obtain ⟨r, hr, h⟩ := exists_twistedNorm_eq_one P.cocycle
@@ -190,18 +186,17 @@ theorem newtonHom_brevePoint_toExtendedPureInnerTwist :
 `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)`. -/
 @[simp]
 theorem kottwitzClass_toExtendedPureInnerTwist :
-    ((toExtendedPureInnerTwist H).obj P).kottwitzClass =
+    ((toExtendedPureInnerTwist (H := H)).obj P).kottwitzClass =
       nonabelianH1ToKottwitzSet E H P.cohomologyClass := by
   rw [cohomologyClass_def, nonabelianH1ToKottwitzSet_mk, ExtendedPureInnerTwist.kottwitzClass_def,
     brevePoint_toExtendedPureInnerTwist, equiv_symm_extendScalars]
 
 variable {P Q} in
 /-- **Two pure inner twists are isomorphic exactly when they are isomorphic as extended pure inner
-twists**, if the Galois action on `G(E^{ur})` is continuous, for instance if `G` is of finite
-type. -/
-theorem nonempty_iso_toExtendedPureInnerTwist_iff
-    [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))] :
-    Nonempty ((toExtendedPureInnerTwist H).obj P ≅ (toExtendedPureInnerTwist H).obj Q) ↔
+twists.** -/
+theorem nonempty_iso_toExtendedPureInnerTwist_iff :
+    Nonempty ((toExtendedPureInnerTwist (H := H)).obj P ≅
+        (toExtendedPureInnerTwist (H := H)).obj Q) ↔
       Nonempty (P ≅ Q) := by
   rw [ExtendedPureInnerTwist.nonempty_iso_iff, kottwitzClass_toExtendedPureInnerTwist,
     kottwitzClass_toExtendedPureInnerTwist, (nonabelianH1ToKottwitzSet_injective E H).eq_iff,
