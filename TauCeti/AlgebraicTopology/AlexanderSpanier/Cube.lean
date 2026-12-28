@@ -16,7 +16,7 @@ import Mathlib.Data.Fintype.Option
 
 Let `Y` be a compact uniform space, for instance a compact metric space, and `N` a finite type with
 `K` elements. Since `Y × [0, 1]^{Option N}` with its boundary is the relative cylinder over
-`(Y × [0, 1]^N, Y × ∂[0, 1]^N)` (`TauCeti.AlexanderSpanier.relativeCylinderBoundary`),
+`(Y × [0, 1]^N, Y × ∂[0, 1]^N)` (`TauCeti.relativeCylinderBoundary`),
 induction on the number `K` of coordinates, using the relative suspension isomorphism
 (`TauCeti.AlexanderSpanier.bijective_relativeCohomologyCup_relativeSuspension`) and the transport
 of shifted cup modules along homotopy equivalences of pairs, here homeomorphisms

@@ -107,14 +107,10 @@ theorem sectionValue_mapAlgHom_inl_eq_jetDualNumber_iff {U : X.Opens} (s : Γ(X,
     rw [mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _
       (Scheme.preimage_eq_top_of_closedPoint_mem _ hU)]
     simp
-  · -- Off `U` both values are `0` by convention: the constant point has the closed point of `φ w`,
-    -- since `Spec 𝕜` has one point.
-    have e : Spec.map (CommRingCat.ofHom (inlAlgHom k 𝕜 𝕜).toRingHom) (closedPoint 𝕜[ε]) =
-        closedPoint 𝕜 := Subsingleton.elim _ _
+  · -- Off `U` both values are `0` by convention: the constant point is supported at `φ w`.
+    have : IsLocalHom (inlAlgHom k 𝕜 𝕜) := ⟨fun _ h ↦ isUnit_inl_iff.1 h⟩
     have h : (mapAlgHom (inlAlgHom k 𝕜 𝕜) (φ w)).val (closedPoint 𝕜[ε]) ∉ U := by
-      rw [mapAlgHom_val]
-      -- `▸` unfolds the composition (`Scheme.Hom.comp_apply`) to rewrite along `e`.
-      exact fun h' ↦ hU (e ▸ h')
+      rwa [mapAlgHom_val_closedPoint]
     rw [Scheme.Hom.sectionValue_of_apply_closedPoint_notMem _ h,
       Scheme.Hom.sectionValue_of_apply_closedPoint_notMem _ hU, inl_zero]
 

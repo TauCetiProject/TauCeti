@@ -9,9 +9,12 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Meromorphic.OrderFiltration
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
+import Mathlib.RingTheory.HahnSeries.Valuation
 import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Multiplication
+import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # The Laurent expansion of a meromorphic germ
@@ -38,6 +41,8 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
   `(z - a)⁻ᴺ h z` with `h` analytic at `a`.
 * `TauCeti.meromorphicGerms.orderTop_laurentSeries`: the Laurent order equals the germ order,
   with both equal to `⊤` for the zero germ.
+* `TauCeti.meromorphicGerms.order_nonneg_of_isRoot`: a meromorphic germ integral over the germs of
+  analytic functions is the germ of an analytic function.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_mul_eq_sum`: each coefficient of a product is a
   finite convolution over the interval determined by lower bounds on the germ orders.
 * `TauCeti.meromorphicGerms.coeff_principalPart_mul`: the negative coefficients of a product
@@ -324,6 +329,17 @@ theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
         PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hua)
     rw [laurentSeries_eq_zpow hu (hfu.mono fun z hz ↦ by simpa only [smul_eq_mul] using hz)]
     simp [orderTop_mul, orderTop_single, hu₀]
+
+/-- A root in the field of meromorphic germs of a monic polynomial whose coefficients have
+nonnegative order has nonnegative order. -/
+theorem order_nonneg_of_isRoot {p : (meromorphicGerms 𝕜 a)[X]} (hp : p.Monic)
+    (hcoeff : ∀ i, 0 ≤ order (p.coeff i)) {φ : meromorphicGerms 𝕜 a} (hφ : p.IsRoot φ) :
+    0 ≤ order φ := by
+  let v := (HahnSeries.addVal ℤ 𝕜).comap (laurentSeries a).toRingHom
+  have hv (ψ : meromorphicGerms 𝕜 a) : v.toValuation ψ ≤ 1 ↔ 0 ≤ order ψ := by
+    rw [← Valuation.mem_integer_iff, AddValuation.mem_integer_toValuation_iff]
+    simp [v, HahnSeries.addVal_apply]
+  exact (hv φ).mp (v.toValuation.le_one_of_root_monic hp (fun i _ ↦ (hv _).mpr (hcoeff i)) hφ)
 
 /-- Order at least `b` means that every earlier Laurent coefficient vanishes. -/
 theorem mem_orderGE_iff_coeff (a : 𝕜) (b : ℤ) (x : meromorphicGerms 𝕜 a) :

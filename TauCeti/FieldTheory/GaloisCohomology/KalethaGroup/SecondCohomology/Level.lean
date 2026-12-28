@@ -74,7 +74,8 @@ theorem explicitCoeff2_levelNorm_bijective :
   let N : H0 (AbsoluteGaloisGroup F)
     (InternalHom (AbsoluteGaloisGroup F) (Level i) (KummerCoeff F i.exponent)) :=
     InternalHom.fixedPointsEquiv.symm (levelNorm i hi)
-  have hN (φ) : ∃ k : ℤ, k • N = φ := by
+  have hN (φ) : φ ∈ AddSubgroup.zmultiples N := by
+    rw [AddSubgroup.mem_zmultiples_iff]
     obtain ⟨k, hk⟩ := exists_zsmul_levelNorm_eq hi (InternalHom.fixedPointsEquiv φ)
     refine ⟨k, Subtype.ext (InternalHom.ext (AddMonoidHom.ext fun x => ?_))⟩
     rw [AddSubgroup.coe_zsmul, InternalHom.toAddMonoidHom_zsmul, smul_apply,
@@ -85,24 +86,17 @@ theorem explicitCoeff2_levelNorm_bijective :
         continuous_of_discreteTopology x := by
     rw [dualityMap2_eq_explicitCoeff2, Equiv.apply_symm_apply]
   refine ⟨(injective_iff_map_eq_zero _).2 fun x h => ?_, fun y => ?_⟩
-  · refine hb.1 (AddMonoidHom.ext fun φ => ?_)
-    obtain ⟨k, rfl⟩ := hN φ
-    rw [map_zsmul, hx, h, zsmul_zero, map_zero, zero_apply]
-  · -- a homomorphism that sends the norm to `y`
-    let e := ClassFieldTheory.explicitH2MuEquivZMod F hn
-    have : IsAddCyclic (H2 (AbsoluteGaloisGroup F) (KummerCoeff F i.exponent)) :=
-      isAddCyclic_of_surjective _ e.symm.surjective
-    have : IsAddCyclic (H0 (AbsoluteGaloisGroup F)
-        (InternalHom (AbsoluteGaloisGroup F) (Level i) (KummerCoeff F i.exponent))) := ⟨N, hN⟩
-    let ψ := addEquivOfAddCyclicCardEq <|
-      (Nat.card_congr InternalHom.fixedPointsEquiv).trans <|
-        (natCard_hom_level_kummerCoeff i dvd_rfl hi).trans <|
-          (Nat.card_zmod _).symm.trans (Nat.card_congr e.toEquiv).symm
-    obtain ⟨k, hk⟩ := hN (ψ.symm y)
-    obtain ⟨x, hx'⟩ := hb.2 (k • ψ.toAddMonoidHom)
-    refine ⟨x, ?_⟩
-    rw [← hx, hx', smul_apply, AddEquiv.coe_toAddMonoidHom, ← map_zsmul, hk,
-      AddEquiv.apply_symm_apply]
+  · apply hb.1
+    exact (AddMonoidHom.eq_iff_eq_on_generator hN _ _).mpr (by rw [hx, h, map_zero, zero_apply])
+  · let e := ClassFieldTheory.explicitH2MuEquivZMod F hn
+    have hcard := (Nat.card_congr InternalHom.fixedPointsEquiv).trans <|
+      (natCard_hom_level_kummerCoeff i dvd_rfl hi).trans <|
+        (Nat.card_zmod _).symm.trans (Nat.card_congr e.toEquiv).symm
+    have hd : addOrderOf y ∣ addOrderOf N := by
+      rw [addOrderOf_eq_card_of_forall_mem_zmultiples hN, hcard]
+      exact addOrderOf_dvd_natCard y
+    obtain ⟨x, hx'⟩ := hb.2 (addMonoidHomOfForallMemZMultiples hN hd)
+    exact ⟨x, by rw [← hx, hx', addMonoidHomOfForallMemZMultiples_apply_gen]⟩
 
 /-- **The invariant of a finite level**: the isomorphism `H²(Γ, u_{E/F,n}) ≃ ℤ/n` for a
 nonarchimedean local field `F` and `n ∣ [E : F]`, the invariant of the norm to `μ_n`. -/

@@ -11,7 +11,6 @@ public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.Probability.Approximation.Poisson.LeCam
-import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -34,12 +33,12 @@ stays positive before time `i + 1`; this event depends only on the pairs before 
 independent of `{Xᵢ ≠ Yᵢ}`. Hence the two events differ with probability at most
 `ε ∑_{s=1}^{k-1} P(the walk of the Yᵢ stays positive before time s)`.
 
-For the offspring laws `Bin(n, p)` and `Po(n p)`, Le Cam's inequality gives a coupling that
-disagrees with probability at most `n p²`. By the walk form of the total progeny of a Galton–Watson
-process, the probability that the walk with independent offspring numbers of law `ν` stays positive
-before time `k` is the probability that the total progeny with offspring law `ν` is at least `k`;
-so the bound below for `Bin(n, p)` and `Po(n p)` is the comparison of the binomial and the Poisson
-total progeny.
+For the offspring laws `Bin(n, p)` and `Po(r)`, Le Cam's inequality gives a coupling that
+disagrees with probability at most `n p² + |n p - r|`. By the walk form of the total progeny of a
+Galton–Watson process, the probability that the walk with independent offspring numbers of law `ν`
+stays positive before time `k` is the probability that the total progeny with offspring law `ν` is
+at least `k`; so the bound below for `Bin(n, p)` and `Po(r)` is the comparison of the binomial and
+the Poisson total progeny.
 
 ## Main results
 
@@ -52,7 +51,8 @@ total progeny.
   i.i.d. offspring numbers of laws `ν` and `ν'`, with the disagreement probability of a coupling
   of `ν` and `ν'` as `ε`.
 * `TauCeti.Probability.abs_infinitePi_binomial_real_forall_lt_one_add_sum_sub_poissonMeasure_le`:
-  the comparison of the walks with offspring laws `Bin(n, p)` and `Po(n p)`, with `ε = n p²`.
+  the comparison of the walks with offspring laws `Bin(n, p)` and `Po(r)`, with
+  `ε = n p² + |n p - r|`.
 
 ## References
 
@@ -65,7 +65,7 @@ total progeny.
 public section
 
 open Finset MeasureTheory ProbabilityTheory
-open scoped ENNReal symmDiff unitInterval
+open scoped ENNReal NNReal symmDiff unitInterval
 
 namespace TauCeti.Probability
 
@@ -211,31 +211,26 @@ theorem abs_infinitePi_real_forall_lt_one_add_sum_sub_le {ν ν' : Measure ℕ}
     sum_congr rfl fun s _ ↦ hmarg measurable_snd hγ.snd_eq s] at h
 
 /-- **Binomial and Poisson exploration walks.** Under the infinite products of copies of
-`Bin(n, p)` and of `Po(n p)`, the probabilities that the exploration walk
+`Bin(n, p)` and of `Po(r)`, the probabilities that the exploration walk
 `1 + x₀ + ⋯ + x_{s-1} - s` of the coordinates stays positive before time `k` differ by at most
-`n p²` times the sum over `1 ≤ s < k` of the probability for `Po(n p)` that the walk stays positive
-before time `s`. -/
+`n p² + |n p - r|` times the sum over `1 ≤ s < k` of the probability for `Po(r)` that the walk
+stays positive before time `s`. For equal means, `r = n p`, the factor is `n p²`. -/
 theorem abs_infinitePi_binomial_real_forall_lt_one_add_sum_sub_poissonMeasure_le (n : ℕ) (p : I)
-    (k : ℕ) :
+    (r : ℝ≥0) (k : ℕ) :
     |(Measure.infinitePi fun _ : ℕ ↦ binomial n p).real
           {x | ∀ s < k, s < 1 + ∑ i ∈ range s, x i} -
-        (Measure.infinitePi fun _ : ℕ ↦ poissonMeasure (n * unitInterval.toNNReal p)).real
+        (Measure.infinitePi fun _ : ℕ ↦ poissonMeasure r).real
           {x | ∀ s < k, s < 1 + ∑ i ∈ range s, x i}| ≤
-      n * (p : ℝ) ^ 2 * ∑ s ∈ Ico 1 k,
-        (Measure.infinitePi fun _ : ℕ ↦ poissonMeasure (n * unitInterval.toNNReal p)).real
-          {x | ∀ r < s, r < 1 + ∑ i ∈ range r, x i} := by
-  -- Le Cam's inequality bounds the total variation distance by `2 n p²`.
-  have hlecam := tvDist_poissonBinomialMeasure_le_two_mul_sum_sq fun _ : Fin n ↦ p
-  simp only [poissonBinomialMeasure_const, Fintype.card_fin, sum_const, card_univ,
-    nsmul_eq_mul] at hlecam
+      (n * (p : ℝ) ^ 2 + |n * (p : ℝ) - r|) * ∑ s ∈ Ico 1 k,
+        (Measure.infinitePi fun _ : ℕ ↦ poissonMeasure r).real
+          {x | ∀ t < s, t < 1 + ∑ i ∈ range t, x i} := by
   -- A maximal coupling disagrees with probability half the total variation distance.
   obtain ⟨γ, hγ, hγne⟩ := (isLeast_measureReal_ne_of_isCoupling
-    (μ := binomial n p) (ν := poissonMeasure (n * unitInterval.toNNReal p))
-    (by simp [measure_univ])).1
+    (μ := binomial n p) (ν := poissonMeasure r) (by simp [measure_univ])).1
   refine (abs_infinitePi_real_forall_lt_one_add_sum_sub_le hγ k).trans ?_
   gcongr
   simp only at hγne
   rw [hγne]
-  linarith
+  linarith [tvDist_binomial_poissonMeasure_le n p r]
 
 end TauCeti.Probability

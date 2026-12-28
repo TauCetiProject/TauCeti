@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Banach-valued Sobolev spaces of arbitrary order
@@ -311,11 +312,9 @@ theorem memWkp_of_forall_mem_closure (hΩ : IsCompact (closure (Ω : Set E)))
     (h : ∀ x ∈ closure (Ω : Set E), ∃ V : Opens E, x ∈ V ∧ MemWkp k p V u μ) :
     MemWkp k p Ω u μ := by
   choose! V hxV hV using h
-  obtain ⟨t, ht⟩ := hΩ.elim_finite_subcover (fun x : closure (Ω : Set E) => (V x : Set E))
-    (fun x => (V x).isOpen) fun x hx => Set.mem_iUnion.2 ⟨⟨x, hx⟩, hxV x hx⟩
-  refine memWkp_of_le_iSup (fun i : t => V i) (fun x hx => ?_) fun i => hV _ i.val.property
-  obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.1 (ht (subset_closure hx))
-  exact Opens.mem_iSup.2 ⟨⟨i, hi⟩, hxi⟩
+  obtain ⟨t, htΩ, ht⟩ := hΩ.exists_finset_subset_iSup_opens hxV
+  exact memWkp_of_le_iSup (fun x : t => V x) (subset_closure.trans ht)
+    fun x => hV x (htΩ x x.property)
 
 /-- **Smooth functions are Sobolev on relatively compact sets.** If `u` is `Cᵏ` on an open
 neighbourhood `U` of the compact closure of `Ω`, then `u ∈ W^{k,p}(Ω; X)` for every `p`, for an

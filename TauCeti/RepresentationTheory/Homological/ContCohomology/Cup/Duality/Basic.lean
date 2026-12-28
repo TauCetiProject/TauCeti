@@ -542,16 +542,11 @@ theorem dualityMap2_eq_explicitDualityPairing02 (b : H2 G M) (φ : H0 G (Interna
 theorem dualityMap2_eq_explicitCoeff2 (x : H2 G M) (φ : H0 G (InternalHom G M N)) :
     dualityMap2 G M N x φ =
       explicitCoeff2 G M (InternalHom.fixedPointsEquiv φ) continuous_of_discreteTopology x := by
-  rw [dualityMap2_eq_explicitDualityPairing02]
-  induction x using QuotientAddGroup.induction_on with
-  | H c =>
-    rw [explicitDualityPairing02_mk, explicitCoeff2_mk]
-    refine congrArg _ (Subtype.ext (funext fun ⟨g, h⟩ => ?_))
-    -- `rw` cannot see this application of `cocyclesMap2`, which is stated along the identity of `G`
-    refine Eq.trans ?_ (cocyclesMap2_apply _ _ _ _ _ _ _ _ c g h).symm
-    dsimp only
-    rw [InternalHom.evalPairing_apply]
-    exact (InternalHom.fixedPointsEquiv_apply φ _).symm
+  rw [dualityMap2_eq_explicitDualityPairing02, explicitDualityPairing02_def, explicitCup02_apply]
+  refine congrArg (fun f => explicitCoeff2 G M f continuous_of_discreteTopology x) ?_
+  apply DistribMulActionHom.ext
+  intro m
+  rw [pairingLeft_apply, InternalHom.evalPairing_apply, InternalHom.fixedPointsEquiv_apply]
 
 end DualityMapTwo
 

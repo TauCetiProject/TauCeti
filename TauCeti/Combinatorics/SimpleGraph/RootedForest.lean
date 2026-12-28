@@ -25,15 +25,16 @@ The matrix-tree theorems count spanning trees and rooted spanning forests of a f
   which `fromEdgeSet F` is acyclic and every vertex is joined in it to exactly one vertex of `R`:
   every component of the forest contains exactly one root.
 
-The forests rooted at a single vertex are the spanning trees; on a nonempty vertex type no forest
-is rooted at the empty set, and the only forest rooted at the whole vertex set is the empty one. On
-`n` vertices a forest rooted at `R` has `n - #R` edges, and conversely a set of `n - #R` edges in
-which every vertex is joined to some vertex of `R` is a forest rooted at `R`. A graph has a
-spanning tree exactly when it is connected, every spanning tree of a graph on `n` vertices has
-`n - 1` edges, a tree is its own only spanning tree, and the number of spanning trees
-is invariant under isomorphism and monotone under adding edges. Deleting an edge `s(a, z)` is a
-bijection from the spanning trees through it onto the forests rooted at `{a, z}`, with inverse
-adding the edge; this is how spanning trees through an edge are counted and weighted.
+The forests rooted at a single vertex are the spanning trees; on a nonempty vertex type no forest is
+rooted at the empty set, and the only forest rooted at the whole vertex set is the empty one. The
+forests rooted at all vertices but one are the single edges at that vertex. On `n` vertices a forest
+rooted at `R` has `n - #R` edges, and conversely a set of `n - #R` edges in which every vertex is
+joined to some vertex of `R` is a forest rooted at `R`. A graph has a spanning tree exactly when it
+is connected, every spanning tree of a graph on `n` vertices has `n - 1` edges, a tree is its own
+only spanning tree, and the number of spanning trees is invariant under isomorphism and monotone
+under adding edges. Deleting an edge `s(a, z)` is a bijection from the spanning trees through it
+onto the forests rooted at `{a, z}`, with inverse adding the edge; this is how spanning trees
+through an edge are counted and weighted.
 
 A forest rooted at two distinct vertices `a` and `z` has two trees, and every other vertex `x` lies
 in exactly one of them. The forests rooted at `{a, z}` with `x` in the tree of `a` are those rooted
@@ -83,6 +84,8 @@ current from `a` to `z` is the expected crossing of the path of a weighted rando
   `n - #R` edges.
 * `SimpleGraph.mem_rootedForests_iff_card`: the forests rooted at `R` are the sets of `n - #R`
   edges in which every vertex is joined to some vertex of `R`.
+* `SimpleGraph.rootedForests_univ_erase`: the forests rooted at all vertices but `x` are the single
+  edges at `x`.
 * `SimpleGraph.numSpanningTrees_pos_iff`, `SimpleGraph.spanningTrees_nonempty_iff`: a graph has a
   spanning tree if and only if it is connected.
 * `SimpleGraph.card_add_one_of_mem_spanningTrees`: a spanning tree of a graph on `n` vertices has
@@ -300,6 +303,32 @@ theorem mem_rootedForests_iff_card [Fintype V] {R : Finset V} {F : Finset (Sym2 
   intro hF
   rw [isAcyclic_and_existsUnique_reachable_iff, edgeSet_fromEdgeSet_of_subset fun e he =>
     mem_edgeFinset.1 (hF he), Set.ncard_coe_finset, Nat.card_eq_fintype_card, and_comm]
+
+/-- **Forests with one vertex that is not a root.** The forests rooted at all vertices but `x` are
+the single edges of `G` at `x`. -/
+theorem rootedForests_univ_erase [Fintype V] [DecidableEq V] (x : V) [Fintype (G.neighborSet x)] :
+    G.rootedForests (univ.erase x) = (G.neighborFinset x).image fun y => {s(x, y)} := by
+  ext F
+  simp only [mem_rootedForests_iff_card, mem_image, mem_neighborFinset, mem_erase, mem_univ,
+    and_true]
+  constructor
+  · rintro ⟨hF, hcard, h⟩
+    rw [card_erase_of_mem (mem_univ x), card_univ] at hcard
+    have := Fintype.card_pos_iff.2 ⟨x⟩
+    obtain ⟨e, rfl⟩ := card_eq_one.1 (show #F = 1 by omega)
+    -- The first edge of a path from `x` to a root is the only edge of the forest.
+    obtain ⟨r, hr, ⟨p⟩⟩ := h x
+    cases p with
+    | nil => exact absurd rfl hr
+    | cons hadj _ =>
+      obtain rfl := mem_singleton.1 (mem_coe.1 ((fromEdgeSet_adj _).1 hadj).1)
+      exact ⟨_, G.mem_edgeSet.1 (mem_edgeFinset.1 (hF (mem_singleton_self _))), rfl⟩
+  · rintro ⟨y, hy, rfl⟩
+    refine ⟨by simpa using hy, ?_, fun v => ?_⟩
+    · rw [card_singleton, add_comm, card_erase_add_one (mem_univ x), card_univ]
+    · rcases eq_or_ne v x with rfl | hv
+      · exact ⟨y, hy.ne', ((fromEdgeSet_adj _).2 ⟨by simp, hy.ne⟩).reachable⟩
+      · exact ⟨v, hv, .rfl⟩
 
 /-- A spanning tree of a graph on `n` vertices has `n - 1` edges. -/
 theorem card_add_one_of_mem_spanningTrees [Fintype V] {T : Finset (Sym2 V)}

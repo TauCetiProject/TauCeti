@@ -216,10 +216,10 @@ reverse Hölder constant `b`:
 
 For `q > 1` and `b ≥ 0`, Gehring's lemma (`TauCeti.exists_setLAverage_rpow_add_le`) improves the
 reverse Hölder inequality with constant `b` in a space of dimension `d` from `L^q` to `L^{q + δ}`
-for every `0 < δ ≤ gehringGain d q b`. The gain is positive (`TauCeti.gehringGain_pos`) and
-decreases as `b` grows (`TauCeti.gehringGain_antitoneOn`). It is a lower bound for the optimal
-gain, which is itself at most `q 4ᵈ / (b - 4ᵈ)` for `b > 4ᵈ`
-(`TauCeti.lt_div_sub_of_forall_setLAverage_rpow_add_le`). -/
+for every `0 < δ ≤ gehringGain d q b`. The gain is positive (`TauCeti.gehringGain_pos`; for
+`b > -1` only when `q > 1`, `TauCeti.gehringGain_pos_iff`) and decreases as `b` grows
+(`TauCeti.gehringGain_antitoneOn`). It is a lower bound for the optimal gain, which is itself at
+most `q 4ᵈ / (b - 4ᵈ)` for `b > 4ᵈ` (`TauCeti.lt_div_sub_of_forall_setLAverage_rpow_add_le`). -/
 noncomputable def gehringGain (d : ℕ) (q b : ℝ) : ℝ :=
   min 1 ((q - 1) * (4 * (b + 1))⁻¹ ^ q / (4 * 4 ^ d * (b + 1)))
 
@@ -239,6 +239,15 @@ theorem gehringGain_pos (d : ℕ) {q b : ℝ} (hq : 1 < q) (hb : -1 < b) : 0 < g
   have : 0 < q - 1 := sub_pos.2 hq
   rw [gehringGain_def]
   exact lt_min one_pos (by positivity)
+
+/-- For `b > -1`, the gain in Gehring's lemma is positive exactly when `q > 1`. -/
+theorem gehringGain_pos_iff {d : ℕ} {q b : ℝ} (hb : -1 < b) : 0 < gehringGain d q b ↔ 1 < q := by
+  refine ⟨fun h ↦ ?_, fun hq ↦ gehringGain_pos d hq hb⟩
+  have hb' : 0 < b + 1 := by linarith
+  rw [gehringGain_def, lt_min_iff] at h
+  by_contra! hq
+  exact h.2.not_ge (div_nonpos_of_nonpos_of_nonneg
+    (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)) (by positivity))
 
 /-- The gain in Gehring's lemma decreases as the reverse Hölder constant grows. -/
 theorem gehringGain_antitoneOn (d : ℕ) {q : ℝ} (hq : 1 < q) :
@@ -727,7 +736,7 @@ private theorem setLAverage_rpow_add_le_of_setLIntegral_le {q δ : ℝ} (hq : 0 
     _ = _ := by ring
 
 /-- Gehring's lemma for measurable functions; see `exists_setLAverage_rpow_add_le`. -/
-private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0)
+private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (b : ℝ≥0)
     (hδ : 0 < δ) (hδb : δ ≤ gehringGain (finrank ℝ E) q b) :
     ∃ C : ℝ≥0, ∀ {g h : E → ℝ≥0∞} {x₀ : E} {R : ℝ},
       0 < R → Measurable g → Measurable h →
@@ -737,6 +746,8 @@ private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (hq : 
       ⨍⁻ x in ball x₀ (R / 2), g x ^ (q + δ) ∂μ ≤
         C * ((⨍⁻ x in ball x₀ R, g x ^ q ∂μ) ^ ((q + δ) / q) +
           ⨍⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ) := by
+  have hq : 1 < q :=
+    (gehringGain_pos_iff (neg_one_lt_zero.trans_le b.coe_nonneg)).1 (hδ.trans_le hδb)
   have hq0 : 0 < q := one_pos.trans hq
   -- The height ratio `ε`, and the constant `C₀` of the absorption lemma for the coefficient
   -- `θ < 1` and the exponent `β = dim E · δ / q`.
@@ -769,7 +780,7 @@ private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (hq : 
       hIg k
   rwa [sub_half] at habs
 
-/-- **Gehring's lemma.** Let `q > 1` and `b ≥ 0`. For every `0 < δ ≤ gehringGain d q b`, where `d`
+/-- **Gehring's lemma.** Let `b ≥ 0`. For every `0 < δ ≤ gehringGain d q b`, where `d`
 is the dimension of `E`, there is a constant `C`, independent of the functions, the centre and the
 radius, with the following property. Let `g` and `h` be nonnegative and a.e. measurable on a ball
 `B(x₀, R)`, and suppose that `g` satisfies the reverse Hölder inequality
@@ -783,7 +794,7 @@ on every ball with `B(y, 2ρ) ⊆ B(x₀, R)`. Then
 No integrability is assumed and the averages are extended-valued. If the integrals of `g ^ q` and
 `h ^ (q + δ)` over `B(x₀, R)` are finite, the right-hand side is finite, so `g` is integrable to the
 higher power `q + δ` on the half ball; otherwise the right-hand side is infinite. -/
-theorem exists_setLAverage_rpow_add_le {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0) (hδ : 0 < δ)
+theorem exists_setLAverage_rpow_add_le {q δ : ℝ} (b : ℝ≥0) (hδ : 0 < δ)
     (hδb : δ ≤ gehringGain (finrank ℝ E) q b) :
     ∃ C : ℝ≥0, ∀ {g h : E → ℝ≥0∞} {x₀ : E} {R : ℝ},
       AEMeasurable g (μ.restrict (ball x₀ R)) →
@@ -794,7 +805,7 @@ theorem exists_setLAverage_rpow_add_le {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0) (
       ⨍⁻ x in ball x₀ (R / 2), g x ^ (q + δ) ∂μ ≤
         C * ((⨍⁻ x in ball x₀ R, g x ^ q ∂μ) ^ ((q + δ) / q) +
           ⨍⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ) := by
-  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_measurable (μ := μ) hq b hδ hδb
+  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_measurable (μ := μ) b hδ hδb
   refine ⟨C, fun {g h x₀ R} hg hh hRH => ?_⟩
   -- For `R ≤ 0` the half ball is empty.
   rcases le_or_gt R 0 with hR | hR
@@ -814,7 +825,7 @@ theorem exists_setLAverage_rpow_add_le {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0) (
   rwa [← hav (ball_subset_ball (by linarith)) (hgp (q + δ)), ← hav subset_rfl (hgp q),
     ← hav subset_rfl (hhp (q + δ))] at key
 
-/-- **Gehring's lemma for a reverse Hölder inequality between two exponents.** Let `0 < s < p`
+/-- **Gehring's lemma for a reverse Hölder inequality between two exponents.** Let `0 < s`
 and `b ≥ 0`. For every `0 < ε ≤ s · gehringGain d (p / s) b`, where `d` is the dimension of `E`,
 there is a constant `C`, independent of the functions, the centre and the radius, with the
 following property. Let `f`
@@ -827,7 +838,7 @@ on every ball with `B(y, 2ρ) ⊆ B(x₀, R)`. Then
 `⨍_{B(x₀, R/2)} f ^ (p + ε) ≤ C ((⨍_{B(x₀, R)} f ^ p) ^ ((p + ε)/p) + ⨍_{B(x₀, R)} φ ^ (p + ε))`.
 
 This is `TauCeti.exists_setLAverage_rpow_add_le` for `f ^ s` at the exponent `p/s > 1`. -/
-theorem exists_setLAverage_rpow_add_le_of_rpow {s p ε : ℝ} (hs : 0 < s) (hsp : s < p) (b : ℝ≥0)
+theorem exists_setLAverage_rpow_add_le_of_rpow {s p ε : ℝ} (hs : 0 < s) (b : ℝ≥0)
     (hε : 0 < ε) (hεb : ε ≤ s * gehringGain (finrank ℝ E) (p / s) b) :
     ∃ C : ℝ≥0, ∀ {f φ : E → ℝ≥0∞} {x₀ : E} {R : ℝ},
       AEMeasurable f (μ.restrict (ball x₀ R)) → AEMeasurable φ (μ.restrict (ball x₀ R)) →
@@ -839,12 +850,15 @@ theorem exists_setLAverage_rpow_add_le_of_rpow {s p ε : ℝ} (hs : 0 < s) (hsp 
         C * ((⨍⁻ x in ball x₀ R, f x ^ p ∂μ) ^ ((p + ε) / p) +
           ⨍⁻ x in ball x₀ R, φ x ^ (p + ε) ∂μ) := by
   set q : ℝ := p / s
-  have hq : 1 < q := (one_lt_div hs).2 hsp
   have hsq : s * q = p := mul_div_cancel₀ _ hs.ne'
   have hδle : ε / s ≤ gehringGain (finrank ℝ E) q b := by
     rw [div_le_iff₀ hs]
     linarith
-  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le (μ := μ) hq b (div_pos hε hs) hδle
+  have hq : 1 < q :=
+    (gehringGain_pos_iff (neg_one_lt_zero.trans_le b.coe_nonneg)).1
+      ((div_pos hε hs).trans_le hδle)
+  have hsp : s < p := (one_lt_div hs).1 hq
+  obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le (μ := μ) b (div_pos hε hs) hδle
   have hexp : s * (q + ε / s) = p + ε := by rw [mul_add, hsq, mul_div_cancel₀ _ hs.ne']
   have hexp' : (q + ε / s) / q = (p + ε) / p := by
     rw [← hexp, ← hsq, mul_div_mul_left _ _ hs.ne']

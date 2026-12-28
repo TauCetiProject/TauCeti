@@ -189,8 +189,7 @@ private theorem map_mul_fromBlocks_one_zero_mul_star_eq (h : Function.Exact ι �
         (e.map (Unitization.starMap ι)).map (Unitization.fstStarAlgHom ℂ A) := by
       ext i j
       simp [Unitization.fstStarAlgHom_apply]
-    rw [h', heW, Matrix.map_mul, Matrix.map_mul, star_map, hW]
-    simp [fromBlocks_map]
+    rw [h', heW, map_mul_fromBlocks_mul_star (one_mem _) (hW.trans fromBlocks_one.symm)]
   calc W.map (Unitization.starMap π) * fromBlocks 1 0 0 0 * star (W.map (Unitization.starMap π))
     _ = (W * fromBlocks 1 0 0 0 * star W).map (Unitization.starMap π) := by
       simp [Matrix.map_mul, star_map, fromBlocks_map, Matrix.map_one]

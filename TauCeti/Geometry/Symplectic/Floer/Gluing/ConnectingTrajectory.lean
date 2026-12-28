@@ -40,7 +40,8 @@ solves the Floer equation almost everywhere.
   This is the existence half of the statement that a broken trajectory is an end of a
   one-dimensional space of trajectories, on which `∂² = 0` for the Floer differential rests. That
   the `G_R` are different up to translation, and that all trajectories near the broken one are
-  among them up to translation, is not proved here.
+  among them up to translation, is proved in `TauCeti.Geometry.Symplectic.Floer.Gluing.End`, when
+  all one-periodic orbits in the compact set are nondegenerate.
 
 Smoothness is elliptic regularity, and the ends are those of `u` and `v` since `ξ` decays. The
 energy is finite because the derivative of `w_R` is bounded
