@@ -76,11 +76,9 @@ theorem toComplex_neg (X : Matrix m n 𝕜) : (-X).toComplex = -X.toComplex :=
 /-- The embedding preserves multiplication by real scalars. -/
 @[simp]
 theorem toComplex_smul (r : ℝ) (X : Matrix m n 𝕜) :
-    (r • X).toComplex = (r : ℂ) • X.toComplex := by
-  ext i j
-  simp only [toComplex_apply, Matrix.smul_apply, RCLike.smul_re, RCLike.smul_im, smul_eq_mul,
-    Complex.ofReal_mul]
-  ring
+    (r • X).toComplex = (r : ℂ) • X.toComplex :=
+  Matrix.map_smulₛₗ (toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap ((↑) : ℝ → ℂ) r
+    (fun a ↦ by rw [map_smul, Complex.coe_smul]) X
 
 /-- On complex matrices the embedding is the identity. -/
 @[simp]

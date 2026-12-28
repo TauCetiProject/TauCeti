@@ -45,8 +45,6 @@ point is strictly accretive, hence invertible. At `T = 0` it is the real logarit
   of any strictly accretive matrix.
 * `Matrix.IsHermitian.tubeLogDet_eq`: on Hermitian matrices it reduces to a real logarithm.
 * `TauCeti.SelfAdjointMatrix.exp_tubeLogDet`: `exp (tubeLogDet (S + iT)) = det (S + iT)`.
-* `TauCeti.SelfAdjointMatrix.tubeLogDet_toComplex`,
-  `TauCeti.SelfAdjointMatrix.tubeLogDet_tubePoint_zero`: `tubeLogDet (S + i0) = log Δ(S)`.
 
 ## References
 
@@ -185,7 +183,8 @@ theorem _root_.Matrix.IsHermitian.tubeLogDet_eq [Fintype n] [DecidableEq n]
   simp [Multiset.map_nsmul, Multiset.sum_nsmul]
 
 /-- On a self-adjoint matrix `S`, read as a complex matrix, `tubeLogDet` is the real logarithm of
-`Re (det S)`. -/
+`Re (det S)`. Together with `tubePoint_zero_right`, this gives `tubeLogDet (S + i0) = log Δ(S)`
+by `simp`. -/
 @[simp]
 theorem tubeLogDet_toComplex [Fintype n] [DecidableEq n]
     (S : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
@@ -193,11 +192,5 @@ theorem tubeLogDet_toComplex [Fintype n] [DecidableEq n]
       (Real.log (RCLike.re (S : Matrix n n 𝕜).det) : ℂ) := by
   rw [(Matrix.IsHermitian.toComplex S.property).tubeLogDet_eq,
     Matrix.IsHermitian.det_toComplex S.property, ofReal_re]
-
-/-- At `T = 0`, `tubeLogDet (S + i0)` is the real logarithm of `Re (det S)`. -/
-theorem tubeLogDet_tubePoint_zero [Fintype n] [DecidableEq n]
-    (S : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
-    tubeLogDet (tubePoint S 0) = (Real.log (RCLike.re (S : Matrix n n 𝕜).det) : ℂ) := by
-  simp
 
 end TauCeti.SelfAdjointMatrix
