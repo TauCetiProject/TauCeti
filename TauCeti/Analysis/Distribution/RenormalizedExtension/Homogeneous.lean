@@ -13,7 +13,6 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Cutoff
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Homogeneous extensions across the origin and the scaling anomaly

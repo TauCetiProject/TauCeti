@@ -89,21 +89,19 @@ theorem IsHomogeneous.product (hS : S.IsHomogeneous s) (hT : T.IsHomogeneous t)
 
 /-- **An obstruction to the product of homogeneous distributions.** Let `S` and `T` be homogeneous
 of degrees `s` and `t` with `s + t = -dim E`, given away from the origin by a smooth function `u`
-and a continuous function `v`, whose product `u v` is homogeneous of degree `-dim E` there. If `S`
-and `T` have no opposite covectors over the origin, then the integral of `u v` over the unit sphere
-vanishes: the product `S T` is a homogeneous extension of `u v`. -/
+and a locally integrable function `v`, whose product `u v` is homogeneous of degree `-dim E` there.
+If `S` and `T` have no opposite covectors over the origin, then the integral of `u v` over the unit
+sphere vanishes: the product `S T` is a homogeneous extension of `u v`. -/
 theorem NoOppositeCovectorsOn.integral_toSphere_mul_eq_zero {u v : E → ℂ}
     (h : NoOppositeCovectorsOn S T {0}) (hS : S.IsHomogeneous s) (hT : T.IsHomogeneous t)
-    (hst : s + t = -finrank ℝ E) (hu : ContDiffOn ℝ ∞ u {0}ᶜ) (hv : ContinuousOn v {0}ᶜ)
+    (hst : s + t = -finrank ℝ E) (hu : ContDiffOn ℝ ∞ u {0}ᶜ)
     (huv : ∀ r : ℝ, 0 < r → ∀ x ≠ 0,
       u (r • x) * v (r • x) = r ^ (-finrank ℝ E : ℝ) • (u x * v x))
-    {Ω' : Opens E} (hΩ' : (Ω' : Set E) = {0}ᶜ)
+    {Ω' : Opens E} (hΩ' : (Ω' : Set E) = {0}ᶜ) (hv : LocallyIntegrableOn v Ω')
     (hSu : (Distribution.restrictCLM S : 𝓓'(Ω', ℂ)) = ofFun Ω' u volume ⊤)
     (hTv : (Distribution.restrictCLM T : 𝓓'(Ω', ℂ)) = ofFun Ω' v volume ⊤) :
     ∫ θ : sphere (0 : E) 1, u θ * v θ ∂(volume : Measure E).toSphere = 0 := by
   have hu' : ContDiffOn ℝ ∞ u Ω' := by rwa [hΩ']
-  have hv' : LocallyIntegrableOn v Ω' :=
-    (hΩ' ▸ hv : ContinuousOn v Ω').locallyIntegrableOn Ω'.isOpen.measurableSet
   -- Away from the origin `S` is smooth, so Hörmander's condition holds everywhere.
   have hall (x : E) : NoOppositeCovectorsOn S T {x} := by
     rcases eq_or_ne x 0 with rfl | hx
@@ -114,13 +112,11 @@ theorem NoOppositeCovectorsOn.integral_toSphere_mul_eq_zero {u v : E → ℂ}
     rw [← Distribution.restrictCLM_apply, hSu,
       ofFun_apply (hu'.continuousOn.locallyIntegrableOn Ω'.isOpen.measurableSet),
       TestFunction.coe_monoCLM_of_le le_rfl le_top]
-  refine (exists_isHomogeneous_restrictCLM_eq_ofFun_iff (n := ⊤)
-    (f := fun x ↦ u x * v x) le_top
-    ((hu.continuousOn.mul hv).locallyIntegrable_norm_smul_of_smul_eq_rpow_smul huv)
-    huv hΩ').1 ⟨S.product T hall, ?_, hst ▸ hS.product hT hall⟩
+  refine (hst ▸ hS.product hT hall).integral_toSphere_eq_zero (f := fun x ↦ u x * v x) huv hΩ'
+    (hv.continuousOn_smul Ω'.isOpen.isLocallyClosed hu'.continuousOn) ?_
   have hres := restrictCLM_product (U := Ω') le_top hall
   simp only [hSu, hTv] at hres
-  rw [hres, ofFun_product_ofFun hu' hv']
+  rw [hres, ofFun_product_ofFun hu' hv]
 
 /-- **A product that needs renormalization.** On a space of dimension `d = α + β` with `α, β > 0`,
 the locally integrable functions `‖x‖ ^ (-α)` and `‖x‖ ^ (-β)` have opposite covectors in their wave
@@ -155,7 +151,8 @@ theorem not_noOppositeCovectorsOn_ofFun_norm_rpow_neg {α β : ℝ} (hα : 0 < �
   have hβd : β < finrank ℝ E := by linarith
   have h0 := h.integral_toSphere_mul_eq_zero (Ω' := ⟨{0}ᶜ, isOpen_compl_singleton⟩)
     (hhom hαd) (hhom hβd)
-    (by linarith) (hsmooth α) (hsmooth β).continuousOn (fun r hr x _ ↦ ?_) rfl
+    (by linarith) (hsmooth α) (fun r hr x _ ↦ ?_) rfl
+    ((hloc hβd).mono_set (subset_univ _))
     (restrictCLM_ofFun le_top (hloc hαd)) (restrictCLM_ofFun le_top (hloc hβd))
   · have hone (θ : sphere (0 : E) 1) :
         ((‖(θ : E)‖ ^ (-α) : ℝ) : ℂ) * ((‖(θ : E)‖ ^ (-β) : ℝ) : ℂ) = 1 := by simp
