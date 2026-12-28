@@ -31,6 +31,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 -- Non-public: coprimality of the entries of a column is used only inside the proof of the induction
 -- principle, to find a unit in the first column over a local ring.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
+-- Non-public: `IsCoprime.isUnit_or_isUnit` picks that unit from the coprimality.
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # The Bruhat decomposition of `GL₂`
@@ -310,11 +312,8 @@ theorem bruhat_induction {P : GL (Fin 2) R → Prop}
   · exact hbig g hc
   -- Otherwise the upper-left entry is a unit, as the first column is coprime, and it is the
   -- lower-left entry of `w * g`.
-  have ha : IsUnit (g 0 0) := by
-    obtain ⟨u, v, huv⟩ := GeneralLinearGroup.isCoprime_col g 0
-    rcases IsLocalRing.isUnit_or_isUnit_of_add_one huv with h | h
-    · exact isUnit_of_mul_isUnit_right h
-    · exact absurd (isUnit_of_mul_isUnit_right h) hc
+  have ha : IsUnit (g 0 0) :=
+    (GeneralLinearGroup.isCoprime_col g 0).isUnit_or_isUnit.resolve_right hc
   have hw : g = GL2WeylElement R * (GL2WeylElement R * g) := by
     rw [← mul_assoc, gl2WeylElement_mul_self, one_mul]
   rw [hw]

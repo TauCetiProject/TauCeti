@@ -105,29 +105,19 @@ theorem weightTwist_scalar (h : ρ.IsHomographic δ) (k : ℤ) (a : Rˣ) :
   rw [weightTwist_apply, ha, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def,
     Units.smul_def]
 
-private theorem weightTwist_inv (h : ρ.IsHomographic δ) (k : ℤ) (g : GL (Fin 2) R) :
-    h.weightTwist k g⁻¹ = ρ g⁻¹ * ↑(h.homographicUnit g ^ k) := by
-  refine left_inv_eq_right_inv (a := h.weightTwist k g) (by rw [← map_mul, inv_mul_cancel, map_one])
-    ?_
-  have hg : ρ g * ρ g⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
-  rw [weightTwist_apply, mul_assoc, ← mul_assoc (ρ g), hg, one_mul, ← Units.val_mul,
-    ← _root_.zpow_add, neg_add_cancel, zpow_zero, Units.val_one]
-
 /-- Conjugation of `δ` is the same for a twist as for the original homomorphism, so `δ` transforms
 by homographies under every twist. -/
 theorem isHomographic_weightTwist (h : ρ.IsHomographic δ) (k : ℤ) :
     (h.weightTwist k).IsHomographic δ where
   conj_mul_homographicDenom g := by
-    have hc : Commute (ρ g * δ * ρ g⁻¹) ↑(h.homographicUnit g ^ k) :=
-      .units_zpow_right (h.val_homographicUnit g ▸ (h.commute_conj g).homographicDenom_right g) k
-    rw [← h.conj_mul_homographicDenom g, weightTwist_inv, weightTwist_apply]
-    congr 1
-    calc
-      _ = ↑(h.homographicUnit g ^ (-k)) * (ρ g * δ * ρ g⁻¹ * ↑(h.homographicUnit g ^ k)) := by
-        simp only [mul_assoc]
-      _ = _ := by
-        rw [hc.eq, ← mul_assoc, ← Units.val_mul, ← _root_.zpow_add, neg_add_cancel, zpow_zero,
-          Units.val_one, one_mul]
+    have hc : Commute ↑(h.homographicUnit g ^ (-k)) (ρ g * δ * ρ g⁻¹) :=
+      .units_zpow_left (h.val_homographicUnit g ▸
+        ((h.commute_conj g).homographicDenom_right g).symm) (-k)
+    -- `ρ g` carries `δ` to its conjugate, which commutes with the powers of `a - c δ`.
+    have hs : SemiconjBy (h.weightTwist k g) δ (ρ g * δ * ρ g⁻¹) := by
+      rw [weightTwist_apply]
+      exact SemiconjBy.mul_left hc (conj_eq_iff_semiconjBy.1 rfl)
+    rw [conj_eq_iff_semiconjBy.2 hs, h.conj_mul_homographicDenom]
 
 @[simp]
 theorem homographicUnit_weightTwist (h : ρ.IsHomographic δ) (k : ℤ) (g : GL (Fin 2) R) :

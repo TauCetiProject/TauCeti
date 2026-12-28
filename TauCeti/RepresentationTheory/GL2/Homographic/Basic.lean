@@ -150,8 +150,8 @@ private theorem conj_mul_homographicDenom_mul {g g' : GL (Fin 2) R}
     (hg' : ρ g' * δ * ρ g'⁻¹ * g'.homographicDenom δ = g' 1 1 • δ - algebraMap R A (g' 0 1)) :
     ρ (g * g') * δ * ρ (g * g')⁻¹ * (g * g').homographicDenom δ =
       (g * g') 1 1 • δ - algebraMap R A ((g * g') 0 1) := by
-  have h : ρ g⁻¹ * ρ g = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
-  have h' : ρ g * ρ g⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
+  have h : ρ g⁻¹ * ρ g = 1 := map_mul_eq_one ρ (inv_mul_cancel g)
+  have h' : ρ g * ρ g⁻¹ = 1 := map_mul_eq_one ρ (mul_inv_cancel g)
   calc
     _ = ρ g * (ρ g' * δ * ρ g'⁻¹ * (ρ g⁻¹ * ρ g) * g'.homographicDenom δ) * ρ g⁻¹ *
         g.homographicDenom δ := by
@@ -193,7 +193,7 @@ def homographicUnit (g : GL (Fin 2) R) : Aˣ where
   inv := ρ g * g⁻¹.homographicDenom δ * ρ g⁻¹
   val_inv := by
     -- Conjugate the cocycle law for `g⁻¹ * g = 1` by `g`.
-    have h₁ : ρ g * ρ g⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
+    have h₁ : ρ g * ρ g⁻¹ = 1 := map_mul_eq_one ρ (mul_inv_cancel g)
     have h₂ := h.homographicDenom_mul g⁻¹ g
     rw [inv_mul_cancel, homographicDenom_one, inv_inv] at h₂
     calc
