@@ -17,6 +17,9 @@ have effective resistance `R(x ↔ y) = 2 / n`
 and towards `y` cancel. It sends the current `1 + (n - 2) / 2 = n / 2` out of `x`, so
 `TauCeti.ElectricalNetwork.effResistance_eq_div` gives `R(x ↔ y) = 1 / (n / 2)`.
 
+Every vertex has weight `n - 1` (`SimpleGraph.weight_unitNetwork_top`), so the total weight is
+`n (n - 1)` (`SimpleGraph.totalWeight_unitNetwork_top`).
+
 For `n = 3` this is the resistance `2/3` between two corners of a triangle with unit sides, two
 resistors `1` and `1 + 1` in parallel.
 -/
@@ -28,6 +31,19 @@ open Finset
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- On `n` vertices, every vertex of the complete graph with unit conductances has weight
+`n - 1`. -/
+theorem weight_unitNetwork_top (x : V) :
+    (⊤ : SimpleGraph V).unitNetwork.weight x = Fintype.card V - 1 := by
+  have : Nonempty V := ⟨x⟩
+  rw [weight_unitNetwork, complete_graph_degree, Nat.cast_pred Fintype.card_pos]
+
+/-- On `n` vertices, the complete graph with unit conductances has total weight `n (n - 1)`. -/
+theorem totalWeight_unitNetwork_top :
+    (⊤ : SimpleGraph V).unitNetwork.totalWeight = Fintype.card V * (Fintype.card V - 1) := by
+  rw [TauCeti.ElectricalNetwork.totalWeight_def, sum_congr rfl fun x _ => weight_unitNetwork_top x]
+  simp [mul_sub]
 
 /-- On the complete graph on `n` vertices with unit conductances, two distinct vertices have
 effective resistance `2 / n`. -/

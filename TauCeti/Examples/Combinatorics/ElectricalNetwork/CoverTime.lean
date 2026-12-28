@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.ElectricalNetwork.CoverTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EffectiveResistance
 import TauCeti.Combinatorics.ElectricalNetwork.Complete
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-import TauCeti.Examples.Combinatorics.ElectricalNetwork.EdgeResistance
 import TauCeti.Probability.MarkovChain.SpanningTreeBound
 
 /-!
@@ -160,26 +159,15 @@ theorem meanCoverTime_noEdge : noEdge.walk.meanCoverTime (Measure.dirac 0) univ 
 /-- **All resistances of the unit 4-cycle are at most `1`.** Two neighbours are joined by a unit
 edge, and two opposite vertices are at resistance `1`. -/
 theorem effResistance_unitSquare_le_one (a b : Fin 4) : unitSquare.effResistance a b ≤ 1 := by
-  have h13 : unitSquare.effResistance 1 3 = 1 := by
-    have hW : ∀ x ∉ ({1, 3} : Set (Fin 4)), unitSquare.HarmonicAt ![1, 2, 1, 0] x := by
-      intro x hx
-      fin_cases x
-      · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
-      · simp at hx
-      · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
-      · simp at hx
-    rw [unitSquare.effResistance_eq_div unitSquare_preconnected hW (by norm_num),
-      Fin.sum_univ_four]
-    norm_num [unitSquare_cond]
   have hadj {a b : Fin 4} (h : unitSquare.cond a b = 1) : unitSquare.effResistance a b ≤ 1 := by
     simpa [h] using unitSquare.cond_mul_effResistance_le_one a b
   fin_cases a <;> fin_cases b
   all_goals first
     | exact (unitSquare.effResistance_self _).trans_le zero_le_one
     | exact effResistance_unitSquare_zero_two.le
-    | exact h13.le
+    | exact effResistance_unitSquare_one_three.le
     | exact (unitSquare.effResistance_comm _ _).trans_le effResistance_unitSquare_zero_two.le
-    | exact (unitSquare.effResistance_comm _ _).trans_le h13.le
+    | exact (unitSquare.effResistance_comm _ _).trans_le effResistance_unitSquare_one_three.le
     | exact hadj (by simp [unitSquare_cond])
 
 /-- **Matthews' upper bound on the unit 4-cycle**: every resistance is at most `1` and `c_G = 8`,
@@ -208,14 +196,6 @@ section Complete
 
 variable {V : Type*} [Fintype V] [DecidableEq V] [MeasurableSpace V] [MeasurableSingletonClass V]
 
-omit [MeasurableSpace V] [MeasurableSingletonClass V] in
-/-- On `n` vertices, the complete graph with unit conductances has total weight `n (n - 1)`. -/
-theorem totalWeight_unitNetwork_top :
-    (⊤ : SimpleGraph V).unitNetwork.totalWeight = Fintype.card V * (Fintype.card V - 1) := by
-  rw [totalWeight_def,
-    sum_congr rfl fun x _ => ElectricalNetworkEdgeResistance.weight_unitNetwork_top x]
-  simp [mul_sub]
-
 /-- **Matthews' upper bound on the complete graph.** On `n` vertices every resistance is at most
 `2 / n` and `c_G = n (n - 1)`, so from every vertex `E_x τ_cov ≤ 2 (n - 1) H_(n - 1)`. -/
 theorem meanCoverTime_unitNetwork_top_le (x : V) :
@@ -231,7 +211,7 @@ theorem meanCoverTime_unitNetwork_top_le (x : V) :
     · exact (SimpleGraph.effResistance_unitNetwork_top hab).le
   refine ((⊤ : SimpleGraph V).unitNetwork.meanCoverTime_dirac_univ_le_totalWeight_mul_mul_harmonic
     (by simp) hr x).trans_eq ?_
-  rw [totalWeight_unitNetwork_top]
+  rw [SimpleGraph.totalWeight_unitNetwork_top]
   congr 1
   field_simp
 
@@ -247,7 +227,7 @@ theorem card_sub_one_le_max_meanCoverTime_unitNetwork_top {x y : V} (hxy : x ≠
   refine le_trans (le_of_eq ?_)
     ((⊤ : SimpleGraph V).unitNetwork.totalWeight_mul_effResistance_div_two_le_max_meanCoverTime
       (mem_univ x) (mem_univ y))
-  rw [totalWeight_unitNetwork_top, SimpleGraph.effResistance_unitNetwork_top hxy]
+  rw [SimpleGraph.totalWeight_unitNetwork_top, SimpleGraph.effResistance_unitNetwork_top hxy]
   congr 1
   field_simp
 

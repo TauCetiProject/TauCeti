@@ -56,7 +56,8 @@ the largest resistance `R_max`, Matthews' upper bound therefore gives
 In the other direction the walk has hit every vertex once it has covered the network, so
 `c_G R(a ↔ b) = E_a τ_b + E_b τ_a ≤ E_a τ_cov + E_b τ_cov`, and the mean cover time from the worse
 of `a` and `b` is at least `c_G R(a ↔ b) / 2`. For two vertices at resistance `R_max` the two bounds
-are within a factor `2 H_(n - 1)` of each other. This is why resistance estimates control cover
+are within a factor `2 H_(n - 1)` of each other. These two bounds through resistance are due to
+Chandra, Raghavan, Ruzzo, Smolensky and Tiwari. This is why resistance estimates control cover
 times, for instance on expanders.
 
 ## Main results
@@ -78,11 +79,15 @@ times, for instance on expanders.
 * R. Aleliunas, R. M. Karp, R. J. Lipton, L. Lovász and C. Rackoff, Random walks, universal
   traversal sequences, and the complexity of maze problems, *20th Annual Symposium on Foundations
   of Computer Science* (1979), 218–223.
+* A. K. Chandra, P. Raghavan, W. L. Ruzzo, R. Smolensky and P. Tiwari, The electrical resistance
+  of a graph captures its commute and cover times, *Computational Complexity* 6 (1996/97),
+  312–340.
 * D. Coppersmith, U. Feige and J. Shearer, Random walks on regular and irregular graphs,
   *SIAM Journal on Discrete Mathematics* 9 (1996), 301–308.
 * P. Matthews, Covering problems for Markov chains, *Annals of Probability* 16 (1988), 1215–1228.
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov chains and mixing times*,
-  second edition, American Mathematical Society, 2017, §11.4, Theorems 11.5 and 11.6.
+  second edition, American Mathematical Society, 2017, §11.2 (Matthews' bounds) and §11.4,
+  Theorems 11.5 and 11.6.
 -/
 
 public section
