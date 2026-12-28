@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Simultaneous rounding against integer vectors spanning saturated sublattices
@@ -27,8 +28,10 @@ with `|y ⬝ᵥ a - w ⬝ᵥ a| < 1` for every `a ∈ A`
 (`TauCeti.exists_forall_abs_intCast_dotProduct_sub_lt_one`). Equivalently, `y ⬝ᵥ a` is `⌊w ⬝ᵥ a⌋`
 or `⌈w ⬝ᵥ a⌉` for every `a ∈ A`.
 
-This is the integrality of the vertices of the polyhedron of `x` with
-`⌊w ⬝ᵥ a⌋ ≤ x ⬝ᵥ a ≤ ⌈w ⬝ᵥ a⌉` for `a ∈ A`. The proof moves `w` along a direction orthogonal to
+In other words, the polyhedron of `x` with `⌊w ⬝ᵥ a⌋ ≤ x ⬝ᵥ a ≤ ⌈w ⬝ᵥ a⌉` for `a ∈ A` contains
+an integer point. This is the kind of integrality enjoyed by polyhedra defined by unimodular
+systems, but the proof here produces the integer point directly, without passing through vertices
+(the polyhedron has none when `A` does not span). It moves `w` along a direction orthogonal to
 those `a` at which `w ⬝ᵥ a` is already an integer until one more value becomes an integer. The
 direction exists because the span of those `a` has a torsion-free quotient, so an `a` at which
 `w ⬝ᵥ a` is not an integer is separated from it by an integer functional. Once all values are
@@ -42,6 +45,13 @@ Without the hypothesis the conclusion fails: for `A = {(1, 1), (1, -1)}`, whose 
 ## Main results
 
 * `TauCeti.exists_forall_abs_intCast_dotProduct_sub_lt_one`: simultaneous rounding.
+
+## References
+
+* A. Schrijver, *Theory of Linear and Integer Programming*, Wiley, 1986, Chapters 19 and 21, for
+  the integrality of polyhedra defined by (totally) unimodular systems. A related result in Tau
+  Ceti is the theorem of Veinott and Dantzig,
+  `Matrix.forall_det_mem_iff_forall_extremePoints_partitionPolyhedron`.
 -/
 
 public section
@@ -53,10 +63,8 @@ namespace TauCeti
 variable {ι K : Type*} [Fintype ι] [Field K]
 
 /-- The pairing of `w : ι → K` with integer vectors, as a `ℤ`-linear map. -/
-private def pairing (w : ι → K) : (ι → ℤ) →ₗ[ℤ] K where
-  toFun a := w ⬝ᵥ (Int.cast ∘ a)
-  map_add' a b := by simp [dotProduct, mul_add, sum_add_distrib]
-  map_smul' n a := by simp [dotProduct, mul_sum, mul_left_comm]
+private def pairing (w : ι → K) : (ι → ℤ) →ₗ[ℤ] K :=
+  dotProductBilin K ℤ w ∘ₗ (Algebra.linearMap ℤ K).compLeft ι
 
 private theorem pairing_apply (w : ι → K) (a : ι → ℤ) : pairing w a = w ⬝ᵥ (Int.cast ∘ a) :=
   rfl
@@ -68,17 +76,9 @@ private theorem pairing_add_smul (w d : ι → K) (t : K) (a : ι → ℤ) :
 /-- If `w` pairs integrally with every vector of `T`, it pairs integrally with their span. -/
 private theorem pairing_mem_range_of_mem_span {w : ι → K} {T : Set (ι → ℤ)}
     (hT : ∀ t ∈ T, pairing w t ∈ Set.range ((↑) : ℤ → K)) {v : ι → ℤ}
-    (hv : v ∈ Submodule.span ℤ T) : pairing w v ∈ Set.range ((↑) : ℤ → K) := by
-  induction hv using Submodule.span_induction with
-  | mem x hx => exact hT x hx
-  | zero => exact ⟨0, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨m, hm⟩ := hx
-    obtain ⟨n, hn⟩ := hy
-    exact ⟨m + n, by simp [hm, hn]⟩
-  | smul n x _ hx =>
-    obtain ⟨m, hm⟩ := hx
-    exact ⟨n * m, by rw [map_smul, ← hm, zsmul_eq_mul, Int.cast_mul]⟩
+    (hv : v ∈ Submodule.span ℤ T) : pairing w v ∈ Set.range ((↑) : ℤ → K) :=
+  Submodule.span_le (p := (LinearMap.range (Algebra.linearMap ℤ K)).comap (pairing w)) |>.mpr
+    hT hv
 
 variable [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
 
@@ -185,7 +185,7 @@ private theorem exists_forall_mem_range {A : Finset (ι → ℤ)}
     push Not at hall
     obtain ⟨a₀, ha₀, hw⟩ := hall
     obtain ⟨w₁, hb, hlt⟩ := exists_lt_card_filter_not_mem_range hA w ha₀ hw
-    obtain ⟨w', hb', hint⟩ := ih _ (h ▸ by convert hlt) w₁ rfl
+    obtain ⟨w', hb', hint⟩ := ih _ (h ▸ hlt) w₁ rfl
     -- `⌊w ⬝ᵥ a⌋ ≤ ⌊w₁ ⬝ᵥ a⌋` and `⌈w₁ ⬝ᵥ a⌉ ≤ ⌈w ⬝ᵥ a⌉`, as `w₁ ⬝ᵥ a` lies between them.
     exact ⟨w', fun a ha ↦ ⟨(Int.cast_le.mpr (Int.le_floor.mpr (hb a ha).1)).trans (hb' a ha).1,
       (hb' a ha).2.trans (Int.cast_le.mpr (Int.ceil_le.mpr (hb a ha).2))⟩, hint⟩
@@ -201,27 +201,15 @@ theorem exists_forall_abs_intCast_dotProduct_sub_lt_one {A : Finset (ι → ℤ)
   classical
   obtain ⟨w', hb, hint⟩ := exists_forall_mem_range hA w
   -- The functional `pairing w'` is integral on the span `p` of `A`, whose quotient is
-  -- projective, so it extends to an integer functional `F` on `ℤ^ι`.
+  -- projective, so it lifts to an integer functional `F` on `ℤ^ι`.
   set p := Submodule.span ℤ (A : Set (ι → ℤ))
   have := hA A subset_rfl
-  have hp (v : p) : pairing w' v ∈ Set.range ((↑) : ℤ → K) :=
-    pairing_mem_range_of_mem_span hint v.property
-  have hfloor (v : p) : (⌊pairing w' v⌋ : K) = pairing w' v := by
-    obtain ⟨z, hz⟩ := hp v
-    rw [← hz, Int.floor_intCast]
-  let g : Module.Dual ℤ p :=
-    { toFun v := ⌊pairing w' v⌋
-      map_add' v u := Int.cast_injective (α := K) <| by
-        rw [Int.cast_add, hfloor, hfloor, hfloor, Submodule.coe_add, map_add]
-      map_smul' n v := Int.cast_injective (α := K) <| by
-        rw [hfloor, RingHom.id_apply, smul_eq_mul, Int.cast_mul, hfloor, Submodule.coe_smul,
-          map_smul, zsmul_eq_mul] }
-  obtain ⟨F, hF⟩ := Submodule.dualRestrict_surjective_of_projective_quotient g
+  obtain ⟨F, hF⟩ := Submodule.exists_forall_apply_eq_of_isComplemented
+    p.isComplemented_of_projective_quotient (j := Algebra.linearMap ℤ K)
+    (FaithfulSMul.algebraMap_injective ℤ K) (g := pairing w')
+    fun v hv ↦ pairing_mem_range_of_mem_span hint hv
   refine ⟨(dotProductEquiv ℤ ι).symm F, fun a ha ↦ ?_⟩
-  have hFa : (F a : K) = pairing w' a := by
-    have := LinearMap.congr_fun hF ⟨a, Submodule.subset_span ha⟩
-    rw [Submodule.dualRestrict_apply] at this
-    simp [this, g, hfloor ⟨a, Submodule.subset_span ha⟩]
+  have hFa : (F a : K) = pairing w' a := hF a (Submodule.subset_span ha)
   rw [← dotProductEquiv_apply_apply, LinearEquiv.apply_symm_apply, hFa, ← pairing_apply,
     abs_sub_lt_iff]
   obtain ⟨h₁, h₂⟩ := hb a ha
