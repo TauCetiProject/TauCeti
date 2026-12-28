@@ -1,0 +1,184 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.RingTheory.Etale.Deformation.Constructions
+import Mathlib.RingTheory.AdicCompletion.Completeness
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
+
+/-!
+# Checks for completions of marked étale deformations
+
+* Over the zero ideal, the completed lift of `D` is `D`.
+* Over the unit ideal, the completed lift is zero.
+* The completion of the split lift `B × B` of `(B ⧸ I) × (B ⧸ I)` is the product of two copies of
+  the completion of `B`. If `I` is a proper ideal, the exchange of the two factors of the reduction
+  lifts to a map of completions which is not the identity.
+* For `B = ℤ[X]` and `I = (X)`, the localization `ℤ[X][1/2]` is a lift of `ℤ[1/2]`. Its completion
+  is `ℤ[1/2]⟦X⟧`. This is larger than `ℤ⟦X⟧[1/2]`: no power of `2` clears the denominators of
+  `∑ Xⁿ / 2ⁿ`. So completing the lift after localizing is not localizing the completion of `ℤ[X]`.
+-/
+
+public section
+
+open scoped Polynomial PowerSeries TensorProduct
+
+namespace TauCeti.Examples.EtaleDeformationCompletion
+
+open EtaleDeformation
+
+section General
+
+variable {B : Type*} [CommRing B]
+
+-- Over the zero ideal, the marking identifies the completed lift of `D` with `D`.
+example {D : Type*} [CommRing D] [Algebra (B ⧸ (⊥ : Ideal B)) D]
+    (L : EtaleDeformation (⊥ : Ideal B) D) :
+    Function.Bijective fun x : L.completion ↦
+      L.completionMarking Submodule.fg_bot (1 ⊗ₜ x) :=
+  (L.completionMarking _).bijective.comp <| Algebra.TensorProduct.includeRight_bijective
+    ⟨(Ideal.Quotient.mk_bijective_iff_eq_bot ⊥).2 rfl |>.1, Ideal.Quotient.mk_surjective⟩
+
+-- Over the unit ideal, the completed lift is zero.
+example {D : Type*} [CommRing D] [Algebra (B ⧸ (⊤ : Ideal B)) D]
+    (L : EtaleDeformation (⊤ : Ideal B) D) : Subsingleton L.completion :=
+  L.subsingleton_completion_iff.2 <|
+    have := Ideal.Quotient.subsingleton_iff.2 (rfl : (⊤ : Ideal B) = ⊤)
+    Module.subsingleton (B ⧸ (⊤ : Ideal B)) D
+
+variable (I : Ideal B)
+
+/-- The completion of the split lift `B × B` is the product of two copies of the completion of
+`B`. -/
+noncomputable def completionSplitEquiv :
+    ((unit I).prod (unit I)).completion ≃ₐ[B] AdicCompletion I B × AdicCompletion I B :=
+  ((unit I).completionProdEquiv (unit I)).trans
+    (AlgEquiv.prodCongr (completionUnitEquiv I) (completionUnitEquiv I))
+
+-- For a proper ideal, the lift of the exchange of the two factors is not the identity.
+example (hI : I.FG) (h : I ≠ ⊤) :
+    ((unit I).prod (unit I)).completionMap ((unit I).prod (unit I)) hI
+        ((AlgHom.snd (B ⧸ I) (B ⧸ I) (B ⧸ I)).prod (AlgHom.fst (B ⧸ I) (B ⧸ I) (B ⧸ I))) ≠
+      AlgHom.id B _ := by
+  intro h'
+  have key := completionProdEquiv_completionMap_swap (unit I) (unit I) hI
+    (((unit I).completionProdEquiv (unit I)).symm (1, 0))
+  rw [h', AlgHom.id_apply, AlgEquiv.apply_symm_apply, Prod.swap_prod_mk, Prod.mk.injEq] at key
+  have := subsingleton_of_zero_eq_one key.1.symm
+  exact h <| Ideal.subsingleton_adicCompletion_iff.1
+    (completionUnitEquiv I).symm.toEquiv.subsingleton
+
+end General
+
+section Localization
+
+variable (E A : Type*) [CommRing E] [Algebra ℤ[X] E] [IsLocalization.Away (2 : ℤ[X]) E]
+  [CommRing A] [IsLocalization.Away (2 : ℤ) A]
+
+include A in
+private theorem isUnit_algebraMap_two : IsUnit (algebraMap ℤ[X] A⟦X⟧ 2) := by
+  have h := (IsLocalization.Away.algebraMap_isUnit (S := A) (2 : ℤ)).map (PowerSeries.C (R := A))
+  rwa [map_ofNat, map_ofNat, ← map_ofNat (algebraMap ℤ[X] A⟦X⟧) 2] at h
+
+/-- The map `ℤ[X][1/2] → ℤ[1/2]⟦X⟧` of `ℤ[X]`-algebras. -/
+private noncomputable def toPowerSeries : E →ₐ[ℤ[X]] A⟦X⟧ :=
+  IsLocalization.liftAlgHom (M := Submonoid.powers (2 : ℤ[X])) (f := Algebra.ofId ℤ[X] A⟦X⟧) <| by
+    rintro ⟨_, n, rfl⟩
+    exact map_pow (algebraMap ℤ[X] A⟦X⟧) 2 n ▸ (isUnit_algebraMap_two A).pow n
+
+omit [IsLocalization.Away (2 : ℤ) A] in
+private theorem algebraMap_X : algebraMap ℤ[X] A⟦X⟧ Polynomial.X = PowerSeries.X := by
+  simp [PowerSeries.algebraMap_apply']
+
+omit [IsLocalization.Away (2 : ℤ) A] in
+private theorem constantCoeff_algebraMap (p : ℤ[X]) :
+    PowerSeries.constantCoeff (algebraMap ℤ[X] A⟦X⟧ p) = algebraMap ℤ A (p.coeff 0) := by
+  simp [PowerSeries.algebraMap_apply', ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+private theorem dvd_of_X_dvd_toPowerSeries (x : E) (hx : PowerSeries.X ∣ toPowerSeries E A x) :
+    algebraMap ℤ[X] E Polynomial.X ∣ x := by
+  obtain ⟨n, p, hp⟩ := IsLocalization.Away.surj (2 : ℤ[X]) x
+  have hu : IsUnit (algebraMap ℤ[X] E 2 ^ n) :=
+    (IsLocalization.Away.algebraMap_isUnit (S := E) (2 : ℤ[X])).pow n
+  rw [← hu.dvd_mul_right, hp]
+  refine map_dvd _ (Polynomial.X_dvd_iff.2 ?_)
+  have h : PowerSeries.X ∣ algebraMap ℤ[X] A⟦X⟧ p := by
+    rw [← (toPowerSeries E A).commutes, ← hp, map_mul]
+    exact hx.mul_right _
+  rw [PowerSeries.X_dvd_iff, constantCoeff_algebraMap] at h
+  exact (injective_iff_map_eq_zero _).1 (IsLocalization.injective A
+    (powers_le_nonZeroDivisors_of_noZeroDivisors (two_ne_zero (α := ℤ)))) _ h
+
+private theorem exists_X_dvd_sub_toPowerSeries (y : A⟦X⟧) :
+    ∃ x : E, PowerSeries.X ∣ y - toPowerSeries E A x := by
+  obtain ⟨n, m, hm⟩ := IsLocalization.Away.surj (2 : ℤ) (PowerSeries.constantCoeff y)
+  obtain ⟨x, hx⟩ := ((IsLocalization.Away.algebraMap_isUnit (S := E) (2 : ℤ[X])).pow n).dvd
+    (a := algebraMap ℤ[X] E (Polynomial.C m))
+  refine ⟨x, ((isUnit_algebraMap_two A).pow n).dvd_mul_right.1 ?_⟩
+  have h : toPowerSeries E A x * algebraMap ℤ[X] A⟦X⟧ 2 ^ n =
+      algebraMap ℤ[X] A⟦X⟧ (Polynomial.C m) := by
+    rw [← (toPowerSeries E A).commutes, ← (toPowerSeries E A).commutes, hx, map_mul, map_pow,
+      mul_comm]
+  rw [sub_mul, h, PowerSeries.X_dvd_iff, map_sub, map_mul, map_pow, constantCoeff_algebraMap,
+    constantCoeff_algebraMap, Polynomial.coeff_C_zero, ← hm, Polynomial.coeff_ofNat_zero, sub_self]
+
+private theorem bijective_liftOfComplete_toPowerSeries {J : Ideal E}
+    (hJ : J = Ideal.span {algebraMap ℤ[X] E Polynomial.X})
+    (h : J.map (toPowerSeries E A : E →+* A⟦X⟧) ≤ Ideal.span {PowerSeries.X}) :
+    Function.Bijective (AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h) := by
+  subst hJ
+  have hX : (toPowerSeries E A : E →+* A⟦X⟧) (algebraMap ℤ[X] E Polynomial.X) = PowerSeries.X :=
+    ((toPowerSeries E A).commutes _).trans (algebraMap_X A)
+  refine AdicCompletion.liftOfComplete_bijective_of_bijective_mod_regular _
+    (by rw [Ideal.map_span, Set.image_singleton, hX]) ?_ (fun x hx ↦ ?_) fun y ↦ ?_
+  · rw [hX]
+    exact isLeftRegular_iff_isRegular.1 fun _ _ ↦ PowerSeries.X_mul_cancel
+  · rw [hX] at hx
+    exact dvd_of_X_dvd_toPowerSeries E A x hx
+  · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+    obtain ⟨x, hx⟩ := exists_X_dvd_sub_toPowerSeries E A y
+    exact ⟨x, (Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 hx)).symm⟩
+
+variable (D : Type*) [CommRing D] [Algebra (ℤ[X] ⧸ Ideal.span {(Polynomial.X : ℤ[X])}) D]
+  [IsLocalization.Away (Ideal.Quotient.mk (Ideal.span {(Polynomial.X : ℤ[X])}) 2) D]
+
+/-- The completion of the lift `ℤ[X][1/2]` along `(X)` is `ℤ[1/2]⟦X⟧`. -/
+noncomputable def completionAwayEquiv :
+    (away (I := Ideal.span {Polynomial.X}) (2 : ℤ[X]) E D).completion ≃ₐ[ℤ[X]] A⟦X⟧ :=
+  have h : ((Ideal.span {Polynomial.X}).map (algebraMap ℤ[X] E)).map
+      (toPowerSeries E A : E →+* A⟦X⟧) ≤ Ideal.span {PowerSeries.X} := by
+    rw [Ideal.map_map, (toPowerSeries E A).comp_algebraMap, Ideal.map_span, Set.image_singleton,
+      algebraMap_X]
+  AlgEquiv.ofBijective
+    { AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h with
+      commutes' := fun p ↦ (AdicCompletion.liftOfComplete_algebraMap _ h _).trans
+        ((toPowerSeries E A).commutes p) }
+    (bijective_liftOfComplete_toPowerSeries E A
+      (by rw [Ideal.map_span, Set.image_singleton]) h)
+
+-- No power of `2` moves `∑ Xⁿ / 2ⁿ` into `ℤ⟦X⟧`: this element of the completed lift is not in the
+-- localization `ℤ⟦X⟧[1/2]` of the completion of `ℤ[X]`.
+example (N : ℕ) (g : ℤ⟦X⟧) :
+    2 ^ N * PowerSeries.mk (fun n ↦ (IsLocalization.Away.invSelf (2 : ℤ) : A) ^ n) ≠
+      PowerSeries.map (algebraMap ℤ A) g := by
+  intro h
+  have h2 : (2 : A) * IsLocalization.Away.invSelf (2 : ℤ) = 1 := by
+    simpa using IsLocalization.Away.mul_invSelf (S := A) (2 : ℤ)
+  -- Compare the coefficients of `X ^ (N + 1)`.
+  have h' := congrArg (2 * PowerSeries.coeff (N + 1) ·) h
+  rw [← map_ofNat (PowerSeries.C (R := A)) 2, ← map_pow] at h'
+  simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mk, PowerSeries.coeff_map] at h'
+  rw [← mul_assoc, ← pow_succ', ← mul_pow, h2, one_pow, ← map_ofNat (algebraMap ℤ A) 2, ← map_mul,
+    ← map_one (algebraMap ℤ A)] at h'
+  have : (1 : ℤ) = 2 * PowerSeries.coeff (N + 1) g := IsLocalization.injective A
+    (powers_le_nonZeroDivisors_of_noZeroDivisors (two_ne_zero (α := ℤ))) h'
+  omega
+
+end Localization
+
+end TauCeti.Examples.EtaleDeformationCompletion

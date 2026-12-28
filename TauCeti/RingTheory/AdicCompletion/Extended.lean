@@ -7,11 +7,15 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.LinearAlgebra.Submodule.Quotient
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+public import TauCeti.RingTheory.Ideal.Maps
 
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
 # Module adic completion vs. completion along an extended ideal
@@ -42,6 +46,10 @@ Noetherian or finite-generation hypotheses. This bridges module-level exactness 
   `I'` contained in the extension of `I`.
 * `AdicCompletion.mapₐ_surjective`: surjectivity of `AdicCompletion.mapₐ f hf` when `f` is
   surjective modulo `I'` and `I' ≤ I.map f`.
+* `AdicCompletion.quotientTensorEquiv`: if `I` is finitely generated and `K` is an ideal of `R`
+  containing a power of `I`, then `S` and its completion along the extended ideal have the same base
+  change to `R ⧸ K`. This inverts the base change of the completion map and is compatible with
+  enlarging `K` (`AdicCompletion.factorₐ_quotientTensorEquiv`).
 
 ## References
 
@@ -242,5 +250,91 @@ theorem mapₐ_surjective {I : Ideal S} {I' : Ideal S'} (f : S →ₐ[R] S') (hf
   exact hcomp ▸ (mapAlgebraMapLinearEquiv I S' S').surjective.comp hmap
 
 end Algebra
+
+section QuotientTensor
+
+open scoped TensorProduct
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {I K K' : Ideal R}
+
+/-- For a finitely generated ideal `I` of `R` and an ideal `K` containing a power of `I`, the map
+from an `R`-algebra `S` to its completion along `I S` becomes bijective after base change to
+`R ⧸ K`. -/
+theorem lTensor_quotient_toAlgHom_bijective (fg : I.FG) (hK : ∃ n : ℕ, I ^ n ≤ K) :
+    Function.Bijective (Algebra.TensorProduct.lTensor (S := R ⧸ K) (R ⧸ K)
+      (IsScalarTower.toAlgHom R S (AdicCompletion (I.map (algebraMap R S)) S))) := by
+  obtain ⟨n, hn⟩ := hK
+  -- Read the map on the quotients of `S` and of its completion by the extensions of `K`.
+  have hmap := Ideal.map_map (I := K) (algebraMap R S)
+    (algebraMap S (AdicCompletion (I.map (algebraMap R S)) S))
+  rw [← IsScalarTower.algebraMap_eq] at hmap
+  have h := Ideal.quotientMap_bijective_of_eq hmap (h₂ := Ideal.map_le_iff_le_comap.1 hmap.le)
+    (quotientMap_algebraMap_bijective_of_pow_le (fg.map (algebraMap R S)) (n := n)
+      (by rw [← Ideal.map_pow]; exact Ideal.map_mono hn))
+  let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor S K
+  let e' := Algebra.TensorProduct.quotIdealMapEquivQuotTensor
+    (AdicCompletion (I.map (algebraMap R S)) S) K
+  refine (Function.Bijective.of_comp_iff _ e.bijective).1 ?_
+  convert e'.bijective.comp h using 1
+  funext x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp [e, e', -Ideal.Quotient.mk_algebraMap]
+
+/-- For a finitely generated ideal `I` of `R` and an ideal `K` containing a power of `I`, an
+`R`-algebra `S` and its completion along `I S` have the same base change to `R ⧸ K`. The inverse is
+the base change of the completion map. For `K = I ^ n` this identifies the reductions modulo `I ^ n`
+of the completion and of `S`, as algebras over `R ⧸ I ^ n`. -/
+noncomputable def quotientTensorEquiv (fg : I.FG) (hK : ∃ n : ℕ, I ^ n ≤ K) :
+    (R ⧸ K) ⊗[R] AdicCompletion (I.map (algebraMap R S)) S ≃ₐ[R ⧸ K] (R ⧸ K) ⊗[R] S :=
+  (AlgEquiv.ofBijective _ (lTensor_quotient_toAlgHom_bijective fg hK)).symm
+
+/-- The inverse of `quotientTensorEquiv` is the base change of the completion map. -/
+@[simp]
+theorem quotientTensorEquiv_symm_tmul (fg : I.FG) (hK : ∃ n : ℕ, I ^ n ≤ K) (a : R ⧸ K) (x : S) :
+    (quotientTensorEquiv fg hK).symm (a ⊗ₜ x) =
+      a ⊗ₜ algebraMap S (AdicCompletion (I.map (algebraMap R S)) S) x := by
+  simp [quotientTensorEquiv]
+
+/-- On the image of `S`, `quotientTensorEquiv` is the identity. -/
+@[simp]
+theorem quotientTensorEquiv_tmul_algebraMap (fg : I.FG) (hK : ∃ n : ℕ, I ^ n ≤ K) (a : R ⧸ K)
+    (x : S) :
+    quotientTensorEquiv fg hK
+      (a ⊗ₜ algebraMap S (AdicCompletion (I.map (algebraMap R S)) S) x) = a ⊗ₜ x := by
+  rw [← quotientTensorEquiv_symm_tmul fg hK, AlgEquiv.apply_symm_apply]
+
+/-- `quotientTensorEquiv` is compatible with the projections `R ⧸ K → R ⧸ K'` for `K ≤ K'`. For
+`K = I ^ n` and `K' = I ^ m` with `m ≤ n` these are the transition maps between the reductions
+modulo the powers of `I`. -/
+theorem factorₐ_quotientTensorEquiv (fg : I.FG) (hK : ∃ n : ℕ, I ^ n ≤ K) (h : K ≤ K')
+    (t : (R ⧸ K) ⊗[R] AdicCompletion (I.map (algebraMap R S)) S) :
+    Algebra.TensorProduct.map (Ideal.Quotient.factorₐ R h) (AlgHom.id R S)
+        (quotientTensorEquiv fg hK t) =
+      quotientTensorEquiv fg (hK.imp fun _ hn ↦ hn.trans h)
+        (Algebra.TensorProduct.map (Ideal.Quotient.factorₐ R h) (AlgHom.id R _) t) := by
+  obtain ⟨t, rfl⟩ := (quotientTensorEquiv fg hK).symm.surjective t
+  rw [AlgEquiv.apply_symm_apply]
+  induction t using TensorProduct.inductionOn with
+  | tmul a x => simp
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+/-- `quotientTensorEquiv` is natural in the `R`-algebra. -/
+theorem lTensor_quotientTensorEquiv {S' : Type*} [CommRing S'] [Algebra R S'] (fg : I.FG)
+    (hK : ∃ n : ℕ, I ^ n ≤ K) (f : S →ₐ[R] S')
+    (t : (R ⧸ K) ⊗[R] AdicCompletion (I.map (algebraMap R S)) S) :
+    Algebra.TensorProduct.lTensor (S := R ⧸ K) (R ⧸ K) f (quotientTensorEquiv fg hK t) =
+      quotientTensorEquiv fg hK
+        (Algebra.TensorProduct.lTensor (S := R ⧸ K) (R ⧸ K)
+          (mapₐ f (Ideal.map_le_iff_le_comap.1 (Ideal.map_map_algebraMap f I).le)) t) := by
+  obtain ⟨t, rfl⟩ := (quotientTensorEquiv fg hK).symm.surjective t
+  rw [AlgEquiv.apply_symm_apply]
+  induction t using TensorProduct.inductionOn with
+  | tmul a x =>
+    have hf := Ideal.map_le_iff_le_comap.1 (Ideal.map_map_algebraMap f I).le
+    have h : mapₐ f hf (algebraMap S _ x) = algebraMap S' _ (f x) := mapₐ_of f hf x
+    simp [h]
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+end QuotientTensor
 
 end AdicCompletion

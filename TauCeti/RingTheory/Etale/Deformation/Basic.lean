@@ -18,7 +18,8 @@ without changing the lift. The special fibre of such a lift is étale, and conve
 `B ⧸ I`-algebra has a marked étale deformation, for every ideal `I`
 (`TauCeti.EtaleDeformation.nonempty`).
 
-`AlgEquiv.reduceMap` sends maps of lifts to maps of the marked fibres. It preserves
+`AlgEquiv.reduceMap` sends maps of lifts to maps of the marked fibres; it is determined by its
+values on the images of pure tensors (`AlgEquiv.reduceMap_eq_iff`). It preserves
 identities and composition (`AlgEquiv.reduceMap_id` and `AlgEquiv.reduceMap_comp`) and
 transports maps along changes of markings; `AlgEquiv.reduceEquiv` is its version for
 isomorphisms of lifts. This makes it possible to impose compatibility
@@ -112,6 +113,21 @@ theorem reduceMap_apply (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁)
     e₁.reduceMap e₂ f x = e₂ (Algebra.TensorProduct.lTensor (S := A) A f (e₁.symm x)) := by
   rw [reduceMap]
   simp only [arrowCongr_apply, AlgHom.comp_apply, coe_toAlgHom]
+
+/-- The reduction of `f`, transported along the markings, is the map `g` exactly when `g` and `f`
+correspond on the images of pure tensors under the markings. -/
+theorem reduceMap_eq_iff {e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁} {e₂ : A ⊗[B] E₂ ≃ₐ[A] D₂} {f : E₁ →ₐ[B] E₂}
+    {g : D₁ →ₐ[A] D₂} :
+    e₁.reduceMap e₂ f = g ↔ ∀ a x, e₂ (a ⊗ₜ f x) = g (e₁ (a ⊗ₜ x)) := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro rfl a x
+    simp
+  · ext d
+    obtain ⟨t, rfl⟩ := e₁.surjective d
+    rw [reduceMap_apply, symm_apply_apply]
+    induction t using TensorProduct.inductionOn with
+    | tmul a x => simpa using h a x
+    | add t t' ht ht' => simp only [map_add, ht, ht']
 
 /-- With the same marking on both sides, the identity map reduces to the identity. -/
 @[simp]
