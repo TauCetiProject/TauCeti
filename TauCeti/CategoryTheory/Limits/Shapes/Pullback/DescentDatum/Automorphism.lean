@@ -20,8 +20,9 @@ is isomorphic to the original object. For automorphisms the comparison uses the 
 * `DescentDatum.baseAutAction` gives the action on the total space.
 * `CategoryTheory.Over.baseAutAction_baseChange` computes this action for canonical descent.
 * `DescentDatum.descentPullbackIso` identifies the pullback with the original space.
-* `DescentDatum.descentPullbackIso_naturality` and `DescentDatum.descentPullbackIso_cocycle`
-  give naturality and the cocycle for integer powers via `descentPullbackIso_mul`.
+* `DescentDatum.descentPullbackIso_naturality` gives naturality in morphisms of descent data.
+* `DescentDatum.descentPullbackIso_mul` gives the composition law for arbitrary endomorphisms.
+* `DescentDatum.descentPullbackIso_cocycle` gives the cocycle for integer powers of an automorphism.
 
 ## References
 
@@ -98,7 +99,7 @@ theorem _root_.CategoryTheory.Over.baseAutAction_baseChange (Z : Over S)
     ((baseChange p Z).baseAutAction a).asIso.hom =
       pullback.map Z.hom p Z.hom p (𝟙 _) a.asIso.hom.left (𝟙 _) (by simp)
         (by rw [Category.comp_id]; exact (Over.w a.asIso.hom).symm) :=
-  Z.baseEndAction_baseChange (Aut.toEnd a)
+  ((baseChange p Z).baseAutAction_hom a).trans (Z.baseEndAction_baseChange (Aut.toEnd a))
 
 variable {D} in
 /-- Morphisms of descent data commute with forward transport. -/
@@ -164,8 +165,7 @@ theorem descentPullbackIso_zpow (a : Aut (Over.mk p)) (n : ℤ) :
       pullback.snd _ _ ≫ ((D.baseAutAction a) ^ (-n)).asIso.hom := by
   rw [zpow_neg, ← map_zpow, ← map_inv, descentPullbackIso_hom]
 
-/-- The comparison commutes with family morphisms and automorphisms that respect
-the descent data. -/
+/-- For a fixed base endomorphism `a`, the comparison is natural in morphisms of descent data. -/
 theorem descentPullbackIso_naturality {E : DescentDatum p Y} (f : Hom D E)
     (a : End (Over.mk p)) :
     pullback.map a.asHom.left X.hom a.asHom.left Y.hom
@@ -213,8 +213,7 @@ theorem descentPullbackIso_cocycle (a : Aut (Over.mk p)) (m n : ℤ) :
   -- The underlying map of `Aut.toEnd x` is definitionally `x.asIso.hom`.
   exact D.descentPullbackIso_comp (Aut.toEnd (a ^ m)) (Aut.toEnd (a ^ n))
     (Aut.toEnd (a ^ (m + n))) (by
-      change (a ^ m).asIso.hom.left ≫ (a ^ n).asIso.hom.left = (a ^ (m + n)).asIso.hom.left
-      rw [add_comm, zpow_add, Aut.mul_asIso, Iso.trans_hom, Over.comp_left])
+      rw [← Over.comp_left, ← End.mul_asHom, ← map_mul, ← zpow_add, add_comm n m])
 
 end
 
