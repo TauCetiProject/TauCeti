@@ -25,7 +25,10 @@ The character uses `derivationLieAlgebra.restrictCenter` and the existing
 derivation is needed for this algebraic calculation. For continuous derivations on topological
 algebras, `DerivationExtension.discreteShortComplex` supplies the corresponding extension in
 the category of discrete modules. The character deformation depends only on the continuous
-outer class, through `ContinuousOuterDerivation.restrictCenter`.
+outer class, through `ContinuousOuterDerivation.restrictCenter`. For a morphism `θ` of Lie–Rinehart
+algebras to the continuous outer derivations, the motion along a derivation which represents `θ x`
+is given by the action of `x` on the coefficient algebra
+(`LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq`).
 
 ## References
 
@@ -152,6 +155,20 @@ theorem center_smul_eq_iff :
     rw [center_smul δ χ hχ]
     simp [h]
 
+/-- If the self-extension `E_δ(M)` of a module with strict character `χ` splits, then the
+infinitesimal motion `χ ∘ δ` of the character acts by zero on `M`. -/
+theorem restrictCenter_smul_eq_zero_of_section {s : M →ₗ[A] DerivationExtension δ M}
+    (hs : sndHom δ M ∘ₗ s = LinearMap.id) (z : Subalgebra.center R A) (v : M) :
+    χ (restrictCenter R A δ z) • v = 0 := by
+  have hsnd : (s v).snd = v := by simpa using LinearMap.congr_fun hs v
+  -- `z - χ z` acts by zero on `M`, hence also on the image of the section
+  let w := z - algebraMap R _ (χ z)
+  have hw : χ w = 0 := by simp [w]
+  have hδ : restrictCenter R A δ w = restrictCenter R A δ z := by simp [w]
+  have h : (w : A) • s v = 0 := by rw [← map_smul, hχ, hw, zero_smul, map_zero]
+  rw [center_smul δ χ hχ] at h
+  simpa [hw, hsnd, hδ] using congrArg fst h
+
 /-- With faithful scalar action, staying in the strict character fiber is equivalent to the
 dual-number character being the constant lift of `χ`. -/
 theorem center_smul_eq_iff_characterDeformation_eq [FaithfulSMul R M] :
@@ -166,3 +183,27 @@ theorem center_smul_eq_iff_characterDeformation_eq [FaithfulSMul R M] :
 end DerivationExtension
 
 end TauCeti
+
+namespace LieRinehartAlgebra.Hom
+
+open TauCeti
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **The first-order motion of a central character along `θ x`**: let `θ` be a morphism of
+Lie–Rinehart algebras to the continuous outer derivations of `A`, over a homomorphism `σ` from `C`
+to the center. For every derivation `D` which represents `θ x`, the motion of the character `χ`
+along `D` is `f ↦ χ (σ (x f))` on `C`. -/
+theorem snd_characterDeformation_of_mkQ_eq {R A C T : Type*} [CommRing R] [Ring A] [Algebra R A]
+    [TopologicalSpace A] [IsTopologicalAddGroup A] [ContinuousConstSMul R A]
+    [SeparatelyContinuousMul A] [CommRing C] [Algebra R C] [LieRing T] [Module C T]
+    [LieRingModule T C] [LieAlgebra R T] {σ : C →ₐ[R] Subalgebra.center R A}
+    {θ : LieRinehartAlgebra.Hom σ T (ContinuousOuterDerivation R A)} {x : T}
+    {D : continuousDerivationLieAlgebra R A}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation R A) = θ x)
+    (χ : Subalgebra.center R A →ₐ[R] R) (f : C) :
+    TrivSqZeroExt.snd (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra R A) χ
+      (σ f)) = χ (σ ⁅x, f⁆) := by
+  rw [derivationLieAlgebra.snd_characterDeformation, restrictCenter_of_mkQ_eq hD]
+
+end LieRinehartAlgebra.Hom
