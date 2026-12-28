@@ -104,6 +104,16 @@ theorem frameSystem_carrier_subset_generalPositionSystem_carrier (p : ℕ) :
     (frameSystem R m).carrier p ⊆ (generalPositionSystem R m).carrier p :=
   fun A hA _ _ _ hs ↦ submatrix_mem_unimodularFrames (by simpa using hA) hs
 
+/-- If the columns of `A` other than the `i`-th are in general position, any choice of at most
+`card m` columns which misses the `i`-th is a frame. -/
+private theorem submatrix_mem_unimodularFrames_of_forall_ne {A : Matrix m (Fin (p + 1)) R}
+    {i : Fin (p + 1)} (hA : A.submatrix id i.succAbove ∈ (generalPositionSystem R m).carrier p)
+    {r : ℕ} (hr : r ≤ Fintype.card m) {s : Fin r → Fin (p + 1)} (hs : Function.Injective s)
+    (hi : ∀ j, s j ≠ i) : A.submatrix id s ∈ unimodularFrames R m (Fin r) := by
+  choose t ht using fun j ↦ Fin.exists_succAbove_eq (hi j)
+  obtain rfl : i.succAbove ∘ t = s := funext ht
+  exact hA hr t hs.of_comp
+
 /-- More than `card m` vectors of `Rᵐ` are in general position as soon as they are after deleting
 any one of them. -/
 theorem mem_generalPositionSystem_carrier_succ_iff (hp : Fintype.card m ≤ p)
@@ -117,9 +127,7 @@ theorem mem_generalPositionSystem_carrier_succ_iff (hp : Fintype.card m ≤ p)
     have := Fintype.card_le_of_surjective s hsurj
     simp only [Fintype.card_fin] at this
     omega
-  choose t ht using fun j ↦ Fin.exists_succAbove_eq (hi j)
-  obtain rfl : i.succAbove ∘ t = s := funext ht
-  exact h i hr t hs.of_comp
+  exact submatrix_mem_unimodularFrames_of_forall_ne (h i) hr hs hi
 
 end Ring
 
@@ -140,10 +148,8 @@ private theorem of_vecCons_mem_generalPositionSystem_carrier {R : Type*} [Ring R
     exact h hr s hs j hj
   · -- the choice consists of columns of `A`
     push Not at h0
-    convert hA hr (fun i ↦ (s i).pred (h0 i)) fun a b hab ↦ hs (Fin.pred_inj.1 hab) using 1
-    ext a b
-    obtain ⟨c, hc⟩ := Fin.exists_succ_eq.2 (h0 b)
-    simp [← hc]
+    refine submatrix_mem_unimodularFrames_of_forall_ne ?_ hr hs h0
+    rwa [submatrix_zero_succAbove_of_vecCons]
 
 /-- Vectors of `Rᵐ` in general position **have common extensions** if any finitely many tuples in
 general position with the same number of entries admit a common vector `v` which prepends to each of
@@ -174,18 +180,17 @@ instance HasGeneralPositionVector.of_finite_maximalSpectrum {R : Type*} [CommRin
       fun r hr s hs j hj ↦ ?_⟩
     obtain _ | r := r
     · exact j.elim0
-    have ht0 (i : Fin r) : s (j.succAbove i) ≠ 0 := fun h ↦ j.succAbove_ne i (hs (h.trans hj.symm))
-    let t (i : Fin r) : Fin p := (s (j.succAbove i)).pred (ht0 i)
-    have ht : Function.Injective t := fun a b hab ↦
-      Fin.succAbove_right_injective (hs (Fin.pred_inj.1 hab))
-    convert submatrix_mem_unimodularFrames (hv ⟨⟨A, hA⟩, ⟨r, hr⟩, t, ht⟩)
+    -- the other columns chosen are the columns `t` of `A`
+    choose t ht using fun i ↦ Fin.exists_succ_eq.2 fun h : s (j.succAbove i) = 0 ↦
+      j.succAbove_ne i (hs (h.trans hj.symm))
+    have ht' : Function.Injective t := .of_comp (f := Fin.succ) <| by
+      simpa only [Function.comp_def, ht] using hs.comp Fin.succAbove_right_injective
+    convert submatrix_mem_unimodularFrames (hv ⟨⟨A, hA⟩, ⟨r, hr⟩, t, ht'⟩)
       j.cycleRange.injective using 1
     ext a b
     cases b using Fin.succAboveCases j with
     | x => simp [hj]
-    | p b =>
-      obtain ⟨c, hc⟩ := Fin.exists_succ_eq.2 (ht0 b)
-      simp [t, ← hc]
+    | p b => simp [← ht]
 
 /-- Vectors of `Fᵐ` in general position have common extensions over every infinite field `F`. -/
 instance HasGeneralPositionVector.of_infinite_field {F : Type*} [Field F] [Infinite F] {m : Type*}
