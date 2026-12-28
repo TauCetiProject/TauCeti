@@ -128,8 +128,7 @@ theorem height_crtClass {e : C(I, ℝ)} (h : ∀ s, e 0 ≤ e s) :
 (`TauCeti.codingMin`). -/
 theorem diam_crtClass (e : C(I, ℝ)) :
     (crtClass e).forgetRoot.toGHSpace.diam = 2 * ⨆ p : I × I, codingDist e p.1 p.2 := by
-  simp only [crtClass_def, diam_codedTreeClass, codingDist_smul zero_le_two,
-    Real.mul_iSup_of_nonneg zero_le_two]
+  rw [crtClass_def, diam_codedTreeClass, iSup_codingDist_smul zero_le_two]
 
 /-- The class of `T_{2e}` is a `12`-Lipschitz function of `e`, for the uniform norm. -/
 theorem lipschitzWith_crtClass : LipschitzWith 12 crtClass := by

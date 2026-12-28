@@ -19,12 +19,16 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 /-!
 # Checks: tightness through martingale approximations
 
-These examples check `TauCeti.Cadlag.isTightMeasureSet_map_of_isMartingaleApproximable`.
+These examples check `TauCeti.Cadlag.isTightMeasureSet_map_of_isMartingaleApproximable` and its
+joint forms for finitely and countably many functions.
 
 * The forms with an algebra of functions: if every function of a subalgebra `A` of the bounded
   continuous functions is a uniform limit of functions `g` for which the processes `g (X i)` are
-  martingale approximable, then the laws of `f (X i)` are tight for every `f ∈ A`. The conditions
-  are stated with suprema over the family and, for a sequence, with upper limits.
+  martingale approximable, then the laws of `f (X i)` are tight for every `f ∈ A`, and so are those
+  of `(f 0, …, f (k - 1)) (X i)` in `ℝ^k` and of `(f 0, f 1, …) (X i)` in `ℕ → ℝ`, for `f j ∈ A`.
+  For a single function, the conditions are stated with suprema over the family and, for a sequence,
+  with upper limits. For several functions they are stated along the cofinite filter, which covers
+  both.
 * Lines with random starting points: for `X i t = ξ i + t`, the laws of `f (X i)` are tight for
   every bounded `C¹` function `f` with bounded derivative, whatever the random variables `ξ i`. Here
   the approximation is exact and `p = ∞`. For `ξ i = i` the paths `X i` escape to infinity, so their
@@ -77,6 +81,24 @@ example {Ω : ℕ → Type*} {m : ∀ n, MeasurableSpace (Ω n)} {F : ∀ n, Fil
       ⟨Y, Z, p, hp, .of_forall hY, hYε, hZ⟩)
   rw [← Nat.cofinite_eq_atTop] at hA'
   exact isTightMeasureSet_map_of_isMartingaleApproximable hX (hA' hf) (hA' (pow_mem hf 2))
+
+-- The joint form for an algebra of functions, for `k` functions and for a sequence of functions.
+-- The conditions along the cofinite filter follow from those uniform in the index, and for a
+-- sequence of paths they are the conditions on upper limits.
+example {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {F : ∀ i, Filtration ℝ≥0 (m i)}
+    {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {X : ∀ i, Ω i → Cadlag E}
+    (hX : ∀ i, Adapted (F i) fun t ω ↦ X i ω t) (A : Subalgebra ℝ (E →ᵇ ℝ))
+    (hA : (A : Set (E →ᵇ ℝ)) ⊆
+      closure {g | IsMartingaleApproximable F μ (fun i t ω ↦ g (X i ω t)) cofinite}) :
+    (∀ (k : ℕ) (f : Fin k → E →ᵇ ℝ), (∀ j, f j ∈ A) →
+      IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ map (fun e j ↦ f j e) (X i ω))) ∧
+    ∀ f : ℕ → E →ᵇ ℝ, (∀ j, f j ∈ A) →
+      letI : MetricSpace (ℕ → ℝ) := PiCountable.metricSpace
+      IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ map (fun e j ↦ f j e) (X i ω)) :=
+  ⟨fun _ _ hf ↦ isTightMeasureSet_map_pi_of_isMartingaleApproximable hX (fun j ↦ hA (hf j))
+    fun j ↦ hA (pow_mem (hf j) 2),
+  fun _ hf ↦ isTightMeasureSet_map_piCountable_of_isMartingaleApproximable hX (fun j ↦ hA (hf j))
+    fun j ↦ hA (pow_mem (hf j) 2)⟩
 
 end Algebra
 

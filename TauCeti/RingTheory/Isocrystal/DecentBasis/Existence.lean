@@ -15,7 +15,6 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
@@ -180,10 +179,9 @@ theorem exists_hasNewtonSlopes [FiniteDimensional L V]
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π)
     {Φ : V →ₛₗ[σ] V} (hΦ : Injective Φ) {n : ℕ} (hn : finrank L V = n) :
     ∃ s : Fin n → ℚ, Φ.HasNewtonSlopes (algebraMap O L π) s := by
-  obtain ⟨e, he⟩ := (finBasisOfFinrankEq L V hn).exists_forall_mem_of_span_eq_top
-    (span_iterate_eq_zpow_smul_eq_top hσ hf hφ hπ hφπ hΦ)
-  choose r c hr he using he
-  exact ⟨_, hasNewtonSlopes_of_forall_iterate_eq (by rw [hσ, hφπ]) e hr he⟩
+  subst hn
+  exact exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top (by rw [hσ, hφπ])
+    ((iSup_slopeSpace Φ _).trans (span_iterate_eq_zpow_smul_eq_top hσ hf hφ hπ hφπ hΦ))
 
 /-- **The Newton vector of an isocrystal.** Let `O` be a complete discrete valuation ring with
 algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of `O` which

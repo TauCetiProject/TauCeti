@@ -18,11 +18,13 @@ interesting events of a random graph process on `n` vertices happen at times of 
 
 For `0 < a` the projection is eventually inactive
 (`TauCeti.RandomGraph.eventually_coe_logTime`), so eventually
-`n * logTime a b n = a log n + b` (`TauCeti.RandomGraph.eventually_natCast_mul_logTime`).
+`n * logTime a b n = a log n + b` (`TauCeti.RandomGraph.eventually_natCast_mul_logTime`), and
+`n * logTime a b n - a log n` tends to `b`
+(`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_mul_log`).
 
 The coefficient `a = 1` is critical. As `n → ∞`, the difference `n * logTime a b n - log n` tends to
 `-∞` for `a < 1` (`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_log_atBot`), to `b` for
-`a = 1` (`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_one_sub_log`) and to `∞` for `1 < a`
+`a = 1` (by the previous limit) and to `∞` for `1 < a`
 (`TauCeti.RandomGraph.tendsto_natCast_mul_logTime_sub_log_atTop`).
 -/
 
@@ -71,6 +73,13 @@ theorem eventually_natCast_mul_logTime {a : ℝ} (ha : 0 < a) (b : ℝ) :
   filter_upwards [eventually_coe_logTime ha b, eventually_gt_atTop 0] with n h hn
   rw [h, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn.ne')]
 
+/-- For a positive coefficient of `log n`, `n * logTime a b n - a log n` tends to `b`. -/
+theorem tendsto_natCast_mul_logTime_sub_mul_log {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    Tendsto (fun n : ℕ => (n : ℝ) * logTime a b n - a * log n) atTop (𝓝 b) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_natCast_mul_logTime ha b] with n h
+  rw [h, add_sub_cancel_left]
+
 /-- Below the critical coefficient, `a < 1`, `n * logTime a b n - log n` tends to `-∞`. -/
 theorem tendsto_natCast_mul_logTime_sub_log_atBot {a : ℝ} (ha : a < 1) (b : ℝ) :
     Tendsto (fun n : ℕ => (n : ℝ) * logTime a b n - log n) atTop atBot := by
@@ -88,14 +97,6 @@ theorem tendsto_natCast_mul_logTime_sub_log_atBot {a : ℝ} (ha : a < 1) (b : �
     rw [mul_div_cancel₀ _ hn'.ne']
   rw [sub_le_iff_le_add]
   exact hle.trans (max_le (by linarith) (by linarith))
-
-/-- At the critical coefficient, `n * logTime 1 b n - log n` tends to `b`. -/
-theorem tendsto_natCast_mul_logTime_one_sub_log (b : ℝ) :
-    Tendsto (fun n : ℕ => (n : ℝ) * logTime 1 b n - log n) atTop (𝓝 b) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_natCast_mul_logTime one_pos b] with n h
-  rw [h]
-  ring
 
 /-- Above the critical coefficient, `1 < a`, `n * logTime a b n - log n` tends to `∞`. -/
 theorem tendsto_natCast_mul_logTime_sub_log_atTop {a : ℝ} (ha : 1 < a) (b : ℝ) :

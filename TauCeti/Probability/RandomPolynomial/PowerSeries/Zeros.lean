@@ -8,12 +8,11 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.Probability.RandomPolynomial.PowerSeries
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Series
-import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.Update
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.RandomField.Excursion.KacRice.IndependentLevel
 
@@ -85,14 +84,6 @@ private theorem summable_update_zero {u : ℕ → ℝ} (h : Summable fun k ↦ (
   · simp
   · simp [hk]
 
-/-- The moment condition of the general results on random power series, for centred Gaussian
-coefficients. -/
-private theorem summable_integral_sq_mul (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) (r : ℝ≥0)
-    (hr : (r : ℝ≥0∞) < R) : Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k) := by
-  have hsq (k : ℕ) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
-  simpa only [hsq] using hc r hr
-
 /-- Almost surely the series converges at every `|t| < R`, and its derivative is the sum of the
 termwise derivatives. -/
 private theorem ae_summable_and_hasSum_deriv (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
@@ -100,7 +91,8 @@ private theorem ae_summable_and_hasSum_deriv (ha : ∀ k, HasLaw (a k) (gaussian
     ∀ᵐ ω ∂P, ∀ t : ℝ, ENNReal.ofReal |t| < R → (Summable fun k ↦ a k ω * t ^ k) ∧
       HasSum (fun k ↦ a k ω * (k * t ^ (k - 1))) (deriv (fun x ↦ ∑' k, a k ω * x ^ k) t) := by
   filter_upwards [ae_hasSum_iteratedDeriv_tsum_mul_pow
-    (fun k ↦ (ha k).hasGaussianLaw.memLp_two) (summable_integral_sq_mul ha hc)] with ω hω t ht
+    (fun k ↦ (ha k).hasGaussianLaw.memLp_two) fun r hr ↦
+      (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal ha _).2 (hc r hr)] with ω hω t ht
   exact ⟨by simpa using (hω 0 t ht).summable, by simpa using hω 1 t ht⟩
 
 /-- Under the law of the sequence of coefficients on `ℕ → ℝ`, the power series of almost every
@@ -117,7 +109,8 @@ private theorem ae_map_differentiableAt (ha : ∀ k, HasLaw (a k) (gaussianReal 
         (.of_eval fun k ↦ (ha k).aemeasurable)]
       exact (ha k).map_eq⟩
   filter_upwards [ae_analyticOnNhd_tsum_mul_pow (fun k ↦ (hlaw k).hasGaussianLaw.memLp_two)
-    (summable_integral_sq_mul hlaw hc)] with x hx t ht
+    fun r hr ↦
+      (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal hlaw _).2 (hc r hr)] with x hx t ht
   exact (hx t ht).differentiableAt
 
 /-- The value and the derivative of a Gaussian random power series at a point are jointly Gaussian
@@ -130,13 +123,18 @@ private theorem hasGaussianLaw_and_integral_eq_zero
         (fun ω ↦ (∑' k, a k ω * t ^ k, deriv (fun x ↦ ∑' k, a k ω * x ^ k) t)) P ∧
       ∫ ω, ∑' k, a k ω * t ^ k ∂P = 0 ∧
       ∫ ω, deriv (fun x ↦ ∑' k, a k ω * x ^ k) t ∂P = 0 := by
-  refine ⟨?_, integral_tsum_mul_eq_zero ha hind _, ?_⟩
+  have hG := hind.isGaussianProcess_of_hasGaussianLaw fun k ↦ (ha k).hasGaussianLaw
+  have h0 (k : ℕ) : P[a k] = 0 := (ha k).integral_gaussianReal
+  have hc' (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :=
+    (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal ha _).2 (hc r hr)
+  refine ⟨?_, ?_, ?_⟩
   · simpa only [iteratedDeriv_zero, iteratedDeriv_one] using
-      (isGaussianProcess_iteratedDeriv_randomPowerSeries ha hind hc).hasGaussianLaw_prodMk
+      (hG.iteratedDeriv_tsum_mul_pow hc').hasGaussianLaw_prodMk
         (s := (0, ⟨t, ht⟩)) (t := (1, ⟨t, ht⟩))
-  · rw [← integral_tsum_mul_eq_zero ha hind fun k ↦ k * t ^ (k - 1)]
-    exact integral_congr_ae
-      ((ae_summable_and_hasSum_deriv ha hc).mono fun ω hω ↦ (hω t ht).2.tsum_eq.symm)
+  · simpa only [iteratedDeriv_zero] using
+      hG.integral_iteratedDeriv_tsum_mul_pow (j := 0) (fun k _ ↦ h0 k) hc' ht
+  · simpa only [iteratedDeriv_one] using
+      hG.integral_iteratedDeriv_tsum_mul_pow (j := 1) (fun k _ ↦ h0 k) hc' ht
 
 /-- The covariances of the value and the derivative of the series are those of the series without
 its term of degree `m`, plus those of that term. -/
@@ -267,6 +265,12 @@ private theorem lintegral_encard_zeros_eq_of_pow_ne_zero
   have hX : AEMeasurable (fun ω k ↦ b k ω) P := .of_eval fun k ↦ (hb k).aemeasurable
   have hbG (t : ℝ) (ht : t ∈ B) :=
     hasGaussianLaw_and_integral_eq_zero hb (hind.update_const m 0) hc' (hBR t ht)
+  have hbind : IndepFun (fun ω k ↦ b k ω) (a m) P := by
+    refine (hind.indepFun_update (fun k ↦ (ha k).aemeasurable) m 0).symm.congr
+      (.of_forall fun ω ↦ funext fun k ↦ ?_) .rfl
+    rcases eq_or_ne k m with rfl | hk
+    · simp [b]
+    · simp [b, hk]
   have hdiff := ae_map_differentiableAt hb hc'
   have hderiv (t : ℝ) (ht : t ∈ B) : (fun ω ↦ deriv (fun s ↦ (∑' k, b k ω * s ^ k) / s ^ m) t) =ᵐ[P]
       fun ω ↦ (deriv (fun s ↦ ∑' k, b k ω * s ^ k) t * t ^ m -
@@ -275,8 +279,7 @@ private theorem lintegral_encard_zeros_eq_of_pow_ne_zero
       ((hω t (hBR t ht)).hasDerivAt.fun_div (hasDerivAt_pow m t) (hBm t ht)).deriv
   rw [lintegral_congr_ae ((ae_zeros_eq_zeros_add_div_pow ha hc hBR hBm).mono fun ω hω ↦ by rw [hω]),
     lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal (X := fun ω k ↦ b k ω)
-      (G := fun t x ↦ (∑' k, x k * t ^ k) / t ^ m) hm (ha m) hX
-      (hind.indepFun_update_const (fun k ↦ (ha k).aemeasurable) m 0) (by fun_prop) hB]
+      (G := fun t x ↦ (∑' k, x k * t ^ k) / t ^ m) hm (ha m) hX hbind (by fun_prop) hB]
   · refine setLIntegral_congr_fun hB fun t ht ↦ ?_
     obtain ⟨h00, h01, h11⟩ := covariance_eq_update_zero ha hind hc m (hBR t ht)
     dsimp only
@@ -347,38 +350,6 @@ theorem lintegral_encard_zeros_randomPowerSeries_of_variance_one
     have hr' : (r : ℝ) ^ 2 < 1 := pow_lt_one₀ r.coe_nonneg (by exact_mod_cast hr) two_ne_zero
     simpa [pow_mul] using summable_geometric_of_lt_one (sq_nonneg (r : ℝ)) hr'
 
-/-- The integral of the intensity `1 / (π (1 - t²))` over `[x, y] ⊆ (-1, 1)`. -/
-private theorem setLIntegral_Icc_intensity_of_variance_one {x y : ℝ} (hx : -1 < x) (hxy : x ≤ y)
-    (hy : y < 1) :
-    ∫⁻ t in Icc x y, ENNReal.ofReal (1 / (π * (1 - t ^ 2))) =
-      ENNReal.ofReal (log ((1 - x) * (1 + y) / ((1 + x) * (1 - y))) / (2 * π)) := by
-  have hsub : uIcc x y ⊆ Ioo (-1) 1 := by
-    rw [uIcc_of_le hxy]
-    exact Icc_subset_Ioo hx hy
-  have hpos (t : ℝ) (ht : t ∈ uIcc x y) : 0 < 1 - t ^ 2 :=
-    sub_pos.2 ((sq_lt_one_iff_abs_lt_one t).2 (abs_lt.2 (hsub ht)))
-  have hcont : ContinuousOn (fun t : ℝ ↦ 1 / (π * (1 - t ^ 2))) (uIcc x y) :=
-    continuousOn_const.div (by fun_prop) fun t ht ↦ (mul_pos pi_pos (hpos t ht)).ne'
-  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun t ↦ π⁻¹ * artanh t)
-    (f' := fun t ↦ 1 / (π * (1 - t ^ 2))) (fun t ht ↦ by
-      simpa [mul_comm] using (hasDerivAt_artanh (hsub ht)).const_mul π⁻¹)
-    hcont.intervalIntegrable
-  rw [← restrict_Ioo_eq_restrict_Icc,
-    setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral hxy hcont.intervalIntegrable
-      fun t ht ↦ (one_div_pos.2 (mul_pos pi_pos
-        (hpos t (Icc_subset_uIcc (Ioo_subset_Icc_self ht))))).le,
-    hint, artanh_eq_half_log ⟨hx.le, hxy.trans hy.le⟩,
-    artanh_eq_half_log ⟨hx.le.trans hxy, hy.le⟩]
-  have h₁ : 0 < 1 + x := by linarith
-  have h₂ : 0 < 1 - x := by linarith
-  have h₃ : 0 < 1 + y := by linarith
-  have h₄ : 0 < 1 - y := by linarith
-  rw [log_div h₃.ne' h₄.ne', log_div h₁.ne' h₂.ne', log_div (by positivity) (by positivity),
-    log_mul h₂.ne' h₃.ne', log_mul h₁.ne' h₄.ne']
-  congr 1
-  field_simp
-  ring
-
 /-- **The zeros of the power series with standard normal coefficients in an interval.** Let `a k` be
 independent standard normal variables. For `-1 < x ≤ y < 1` the mean number of zeros of
 `∑' k, a k t ^ k` in `[x, y]` is `(2 π)⁻¹ log ((1 - x) (1 + y) / ((1 + x) (1 - y)))`. -/
@@ -386,9 +357,9 @@ theorem lintegral_encard_zeros_Icc_randomPowerSeries_of_variance_one
     (ha : ∀ k, HasLaw (a k) (gaussianReal 0 1) P) (hind : iIndepFun a P) {x y : ℝ} (hx : -1 < x)
     (hxy : x ≤ y) (hy : y < 1) :
     ∫⁻ ω, {t ∈ Icc x y | ∑' k, a k ω * t ^ k = 0}.encard ∂P =
-      ENNReal.ofReal (log ((1 - x) * (1 + y) / ((1 + x) * (1 - y))) / (2 * π)) := by
+      ENNReal.ofReal ((2 * π)⁻¹ * log ((1 - x) * (1 + y) / ((1 + x) * (1 - y)))) := by
   rw [lintegral_encard_zeros_randomPowerSeries_of_variance_one ha hind measurableSet_Icc
-    (Icc_subset_Ioo hx hy), setLIntegral_Icc_intensity_of_variance_one hx hxy hy]
+    (Icc_subset_Ioo hx hy), setLIntegral_Icc_one_div_pi_mul_one_sub_sq hx hxy hy]
 
 open scoped Nat in
 /-- **The zeros of the power series with variances `1 / k!`.** Let `a k` be independent centred
