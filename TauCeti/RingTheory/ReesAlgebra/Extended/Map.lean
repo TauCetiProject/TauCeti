@@ -176,6 +176,12 @@ noncomputable def specialFiberMap (f : R →+* S) (h : I ≤ J.comap f) :
     rw [← map_tInv f h]
     exact Ideal.span_singleton_le_comap_span_singleton (map f h) (tInv I))
 
+/-- The special-fibre map is the quotient of the extended Rees coefficient map. -/
+theorem specialFiberMap_def (f : R →+* S) (h : I ≤ J.comap f) :
+    specialFiberMap f h = Ideal.quotientMap (Ideal.span {tInv J}) (map f h) (by
+      rw [← map_tInv f h]
+      exact Ideal.span_singleton_le_comap_span_singleton (map f h) (tInv I)) := (rfl)
+
 @[simp]
 theorem specialFiberMap_mk (f : R →+* S) (h : I ≤ J.comap f) (x : I.extendedReesAlgebra) :
     specialFiberMap f h (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (map f h x) :=

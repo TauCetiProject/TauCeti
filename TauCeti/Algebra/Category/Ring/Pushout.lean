@@ -17,9 +17,10 @@ import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.RingHom.Surjective
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.TensorProduct.Pi
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
-# Pushouts in `CommRingCat`: finite products and generation
+# Pushouts in `CommRingCat`: finite products, generation, quotients, and localization
 
 If `Pᵢ = A' ⊗_A Bᵢ` are pushouts in `CommRingCat` along a common map `A → A'`, then `∏ Pᵢ` is the
 pushout of `∏ Bᵢ` along `A → A'` (`TauCeti.isPushout_pi`), so faithful flatness of a map
@@ -31,8 +32,9 @@ then so is `A' → ∏ Pᵢ`. Injectivity follows from faithful flatness. For su
 `A' → Pᵢ` is surjective as a cobase change of the surjection `A → Bᵢ`, and the images in `A'` of
 the idempotents of `A` lifting the unit vectors of `∏ Bᵢ` glue the preimages of the components.
 
-A pushout is generated as a ring by the images of its two components, and the cobase change of
-a localization at a submonoid `M` is the localization at the image of `M`.
+A pushout is generated as a ring by the images of its two components. If an ideal of `B` is the
+extension of an ideal `P` of `A`, the square `A → B`, `A ⧸ P → B ⧸ P B` is also a pushout. The
+cobase change of a localization at a submonoid `M` is the localization at the image of `M`.
 
 ## Main statements
 
@@ -44,6 +46,7 @@ a localization at a submonoid `M` is the localization at the image of `M`.
   ring as a finite product.
 * `CommRingCat.surjective_productMap_of_isPushout`: the tensor product over `ℤ` of the two
   components surjects onto a pushout in `CommRingCat`.
+* `CommRingCat.isPushout_quotient`: the quotient square for an extended ideal is a pushout.
 * `CommRingCat.isLocalization_of_isPushout`: cobase change in `CommRingCat` of a localization.
 -/
 
@@ -170,5 +173,22 @@ theorem isLocalization_of_isPushout {R R' S' T : CommRingCat.{u}} {a : R ⟶ R'}
       ← CommRingCat.hom_comp, h.w, CommRingCat.hom_comp])
   exact (Algebra.isLocalization_iff_isPushout M S').mpr
     (CommRingCat.isPushout_iff_isPushout.mp h)
+
+/-- The quotient square of an algebra map is a pushout when the target ideal is the
+extended ideal and the specified quotient homomorphism agrees on representatives. -/
+theorem isPushout_quotient {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+    (P : Ideal A) (Q : Ideal B) (hQ : P.map (algebraMap A B) = Q)
+    (q : A ⧸ P →+* B ⧸ Q) (hq : ∀ a, q (Ideal.Quotient.mk P a) =
+      Ideal.Quotient.mk Q (algebraMap A B a)) :
+    IsPushout (CommRingCat.ofHom (algebraMap A B)) (CommRingCat.ofHom (Ideal.Quotient.mk P))
+      (CommRingCat.ofHom (Ideal.Quotient.mk Q)) (CommRingCat.ofHom q) := by
+  subst Q
+  have eq : q = algebraMap (A ⧸ P) (B ⧸ P.map (algebraMap A B)) := by
+    apply Ideal.Quotient.ringHom_ext
+    refine RingHom.ext fun a ↦ ?_
+    rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.algebraMap_quotient_map_quotient]
+    exact hq a
+  rw [eq]
+  exact CommRingCat.isPushout_iff_isPushout.mpr (TauCeti.quotient_map_isPushout B P)
 
 end CommRingCat
