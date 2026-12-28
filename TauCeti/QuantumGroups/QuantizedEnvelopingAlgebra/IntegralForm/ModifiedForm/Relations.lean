@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.PositiveBaseChange
-import TauCeti.Algebra.Algebra.Subalgebra.Generators
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Commutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.DividedPower
@@ -124,7 +123,7 @@ theorem positive_mul_idem [IsScalarTower R B B] (μ : X) (u : PositiveBaseChange
     rel.positive μ u * rel.idem μ = rel.positive μ u := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
   · refine (rel.positive μ).apply_mul_eq_of_bot_eq_top ?_ (by simp) u
-    rw [← adjoin_range_positiveDividedE D R, Algebra.adjoin_range_of_isEmpty]
+    rw [← adjoin_range_positiveDividedE D R, Set.range_eq_empty, Algebra.adjoin_empty]
   · simpa using (rel.positive_mul μ u i 0).symm
 
 /-- `u 1_μ` has right weight `μ`, for `u` in the negative half. -/
@@ -133,7 +132,7 @@ theorem negative_mul_idem [IsScalarTower R B B] (μ : X) (u : NegativeBaseChange
     rel.negative μ u * rel.idem μ = rel.negative μ u := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
   · refine (rel.negative μ).apply_mul_eq_of_bot_eq_top ?_ (by simp) u
-    rw [← adjoin_range_negativeDividedF D R, Algebra.adjoin_range_of_isEmpty]
+    rw [← adjoin_range_negativeDividedF D R, Set.range_eq_empty, Algebra.adjoin_empty]
   · simpa using (rel.negative_mul μ u i 0).symm
 
 section Orthogonal

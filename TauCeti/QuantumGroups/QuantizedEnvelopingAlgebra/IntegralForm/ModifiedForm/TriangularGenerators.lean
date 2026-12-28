@@ -215,13 +215,14 @@ theorem toModifiedFormRelations_injective :
   have hN (μ : X) (u : NegativeBaseChange D R) : rel.negPos μ u 1 = rel'.negPos μ u 1 := by
     simpa using congrArg (fun r => r.negative μ u) h
   have hP' : (fun μ => rel.negPos μ 1) = fun μ => rel'.negPos μ 1 := by
-    refine leftFamily_unique (fun p : ι × ℕ => p.2 • D.root p.1) (adjoin_range_positiveDividedE D R)
-      (fun μ => hN μ 1) (fun μ p => ?_) (fun μ p u => rel.negPos_dividedE_mul μ p.1 p.2 u)
+    refine eq_of_apply_one_of_apply_generator (fun p : ι × ℕ => p.2 • D.root p.1)
+      (adjoin_range_positiveDividedE D R) (fun μ => hN μ 1) (fun μ p => ?_)
+      (fun μ p u => rel.negPos_dividedE_mul μ p.1 p.2 u)
       fun μ p u => rel'.negPos_dividedE_mul μ p.1 p.2 u
     have h := hP (μ - p.2 • D.root p.1) (positiveDividedE D R p.1 p.2)
     rwa [posNeg_dividedE_one, posNeg_dividedE_one, sub_add_cancel] at h
   have hN' : (fun μ => rel.posNeg μ 1) = fun μ => rel'.posNeg μ 1 := by
-    refine leftFamily_unique (fun p : ι × ℕ => -(p.2 • D.root p.1))
+    refine eq_of_apply_one_of_apply_generator (fun p : ι × ℕ => -(p.2 • D.root p.1))
       (adjoin_range_negativeDividedF D R) (fun μ => hP μ 1) (fun μ p => ?_)
       (fun μ p u => by simpa using rel.posNeg_dividedF_mul μ p.1 p.2 u)
       fun μ p u => by simpa using rel'.posNeg_dividedF_mul μ p.1 p.2 u
@@ -246,7 +247,7 @@ private theorem positive_mul_of_mem_aux {u : PositiveBaseChange D R}
     (hu : ∀ μ, rel.positive μ u * rel.idem μ = rel.positive μ u) (μ : X) {ν : X}
     {v : PositiveBaseChange D R} (hv : v ∈ (positiveGrading D R).piece ν) :
     rel.positive μ (u * v) = rel.positive (μ + ν) u * rel.positive μ v :=
-  rightFamily_mul (P := rel.positive) (fun p : ι × ℕ => p.2 • D.root p.1)
+  apply_mul_eq_mul_of_mem (P := rel.positive) (fun p : ι × ℕ => p.2 • D.root p.1)
     (adjoin_range_positiveDividedE D R) (positiveGrading D R)
     (fun p => positiveDividedE_mem_positiveGrading p.1 p.2)
     (fun μ u p => rel.positive_mul μ u p.1 p.2) (fun μ => by rw [positive_one, hu]) μ hv
@@ -255,7 +256,7 @@ private theorem negative_mul_of_mem_aux {u : NegativeBaseChange D R}
     (hu : ∀ μ, rel.negative μ u * rel.idem μ = rel.negative μ u) (μ : X) {ν : X}
     {v : NegativeBaseChange D R} (hv : v ∈ (negativeGrading D R).piece ν) :
     rel.negative μ (u * v) = rel.negative (μ + ν) u * rel.negative μ v :=
-  rightFamily_mul (P := rel.negative) (fun p : ι × ℕ => -(p.2 • D.root p.1))
+  apply_mul_eq_mul_of_mem (P := rel.negative) (fun p : ι × ℕ => -(p.2 • D.root p.1))
     (adjoin_range_negativeDividedF D R) (negativeGrading D R)
     (fun p => negativeDividedF_mem_negativeGrading p.1 p.2)
     (fun μ u p => by rw [← sub_eq_add_neg]; exact rel.negative_mul μ u p.1 p.2)
@@ -349,7 +350,7 @@ private theorem exists_idem_mul_negative : ∃ L : X → NegativeBaseChange D R 
       rel.negative (μ + n • D.root i) (negativeDividedF D R i n)) ∧
     ∀ μ i n u, L μ (negativeDividedF D R i n * u) =
       L μ (negativeDividedF D R i n) * L (μ + n • D.root i) u := by
-  obtain ⟨L, hL, hmul⟩ := exists_leftFamily (fun p : ι × ℕ => -(p.2 • D.root p.1))
+  obtain ⟨L, hL, hmul⟩ := exists_apply_mul_eq_mul (fun p : ι × ℕ => -(p.2 • D.root p.1))
     (adjoin_range_negativeDividedF D R) (negativeGrading D R)
     (fun p => negativeDividedF_mem_negativeGrading p.1 p.2) (P := rel.negative)
     (fun μ p => by rw [negative_one, negative_mul_idem])
@@ -366,7 +367,7 @@ private theorem exists_idem_mul_positive : ∃ L : X → PositiveBaseChange D R 
       rel.positive (μ - n • D.root i) (positiveDividedE D R i n)) ∧
     ∀ μ i n u, L μ (positiveDividedE D R i n * u) =
       L μ (positiveDividedE D R i n) * L (μ - n • D.root i) u := by
-  obtain ⟨L, hL, hmul⟩ := exists_leftFamily (fun p : ι × ℕ => p.2 • D.root p.1)
+  obtain ⟨L, hL, hmul⟩ := exists_apply_mul_eq_mul (fun p : ι × ℕ => p.2 • D.root p.1)
     (adjoin_range_positiveDividedE D R) (positiveGrading D R)
     (fun p => positiveDividedE_mem_positiveGrading p.1 p.2) (P := rel.positive)
     (fun μ p => by rw [positive_one, positive_mul_idem])
