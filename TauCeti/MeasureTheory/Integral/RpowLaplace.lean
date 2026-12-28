@@ -38,7 +38,8 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
 ## Main results
 
 * `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi`: the integrand of Euler's integral
-  `∫ t in Ioi 0, t ^ (a - 1) * exp (-(r * t))` is integrable.
+  `∫ t in Ioi 0, t ^ (a - 1) * exp (-(r * t))` is integrable, and
+  `TauCeti.lintegral_rpow_mul_exp_neg_mul_Ioi` evaluates it as a lower integral, for every `r`.
 * `TauCeti.integral_inv_sqrt_mul_exp_neg_mul_Ioi`: the Laplace transform `√(π / c)` of
   `x ^ (-1/2)`.
 * `TauCeti.integral_rpow_mul_exp_neg_div_Ioi`, `TauCeti.integrableOn_rpow_mul_exp_neg_div_Ioi`:
@@ -90,6 +91,25 @@ theorem integrableOn_rpow_mul_exp_neg_mul_Ioi {a r : ℝ} (ha : 0 < a) (hr : 0 <
   refine (integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := a - 1) (by linarith)
     one_pos hr).congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
   simp [neg_mul]
+
+/-- **Euler's integral** as a lower integral: `∫⁻₀^∞ t ^ (a - 1) exp (-r t) dt = Γ(a) r ^ (-a)` for
+`0 < a`, with `r ^ (-a)` computed in `ℝ≥0∞`. For `r ≤ 0` both sides are `∞`. -/
+theorem lintegral_rpow_mul_exp_neg_mul_Ioi {a : ℝ} (ha : 0 < a) (r : ℝ) :
+    ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (a - 1) * exp (-(r * t))) =
+      ENNReal.ofReal (Gamma a) * ENNReal.ofReal r ^ (-a) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ENNReal.ofReal_eq_zero.2 hr, ENNReal.zero_rpow_of_neg (neg_lt_zero.2 ha),
+      ENNReal.mul_top (ENNReal.ofReal_pos.2 (Gamma_pos_of_pos ha)).ne', eq_top_iff,
+      ← lintegral_ofReal_rpow_Ioi (a - 1)]
+    refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ENNReal.ofReal_le_ofReal ?_
+    exact le_mul_of_one_le_right (rpow_nonneg ht.le _)
+      (one_le_exp (neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hr ht.le)))
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_rpow_mul_exp_neg_mul_Ioi ha hr),
+    integral_rpow_mul_exp_neg_mul_Ioi ha hr, ENNReal.ofReal_rpow_of_pos hr,
+    ← ENNReal.ofReal_mul (Gamma_pos_of_pos ha).le, one_div, inv_rpow hr.le, rpow_neg hr.le,
+    mul_comm _ (Gamma a)]
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  positivity
 
 /-- **The Laplace transform of `x ^ (-1/2)`**: `∫₀^∞ (√x)⁻¹ exp (-c x) dx = √(π / c)`. For `c ≤ 0`
 both sides vanish, the left one because its integrand is not integrable. -/
