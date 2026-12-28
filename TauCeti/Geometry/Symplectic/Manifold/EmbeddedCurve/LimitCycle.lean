@@ -67,12 +67,7 @@ open scoped Complex.UnitDisc ContDiff Manifold
 
 namespace TauCeti
 
-/-- The parametrizing Riemann surface of a curve, as a real smooth surface. -/
-local instance instIsManifoldRealCarrierLimitCycle {E : Type} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {I : ModelWithCorners ℝ E E} {X : Type} [TopologicalSpace X]
-    [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
-    (C : EmbeddedPseudoholomorphicCurve J) : IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier :=
-  IsManifold.restrictScalars ℝ C.isManifold
+attribute [local instance] EmbeddedPseudoholomorphicCurve.instIsManifoldRealCarrierNormalTube
 
 namespace IsSectionZeroChargeLimit
 

@@ -77,10 +77,7 @@ namespace EmbeddedPseudoholomorphicCurve
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X]
 
-/-- The parametrizing Riemann surface of a curve, as a real smooth surface. -/
-local instance instIsManifoldRealCarrierThomClass (C : EmbeddedPseudoholomorphicCurve J) :
-    IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier :=
-  IsManifold.restrictScalars ℝ C.isManifold
+attribute [local instance] instIsManifoldRealCarrierNormalTube
 
 variable (C : EmbeddedPseudoholomorphicCurve J) (hE : finrank ℝ E = 4)
 
