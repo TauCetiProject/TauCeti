@@ -235,8 +235,8 @@ private theorem smul_apply_extendByZero_congrLeftₗ_transposeMulHomeomorph (χ 
   have hg' : g'.val = g.valᵀ := GeneralLinearGroup.coe_unop_transposeMulEquiv _ g
   have hS_mul {x : Matrix a (b ⊕ a) A} : (g.valᵀ * x)ᵀ ∈ unimodularFrames A (b ⊕ a) a ↔
       xᵀ ∈ unimodularFrames A (b ⊕ a) a :=
-    ⟨fun h ↦ by simpa [transpose_mul, Matrix.mul_assoc] using mul_units_mem_unimodularFrames h g⁻¹,
-      fun h ↦ by simpa [transpose_mul] using mul_units_mem_unimodularFrames h g⟩
+    by simpa only [transpose_mul, transpose_transpose] using
+      (mul_units_mem_unimodularFrames_iff (A := xᵀ) g)
   -- Pulling back along the homeomorphism is translation by `g' = gᵀ` of the extension by zero.
   have h : ⇑(extendByZero ℂ ℂ hS (congrLeftₗ ℂ ℂ (transposeMulHomeomorph g).symm f)).val =
       fun x ↦ (extendByZero ℂ ℂ hS f).val (g'.val * x) := by
