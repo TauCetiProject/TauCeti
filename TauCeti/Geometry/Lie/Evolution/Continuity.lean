@@ -22,9 +22,9 @@ Lie algebra, `TauCeti.rightEvolution I G a s t` is the value at time `t` of the 
 group equation `g' = dR_g (a t)` with `g s = 1`. It depends continuously on `a` for uniform
 convergence on the interval between `s` and `t` (`TauCeti.tendsto_rightEvolution`). Unlike the
 smooth dependence on parameters (`TauCeti.contMDiff_rightEvolution_param`), this needs no
-convergence of derivatives of `a`: the parameter ranges over an arbitrary topological space, or
-along an arbitrary filter, and the coefficients, each of which is still `C¹`, only have to converge
-uniformly (`TauCeti.continuous_rightEvolution_param`). This is the form needed for the holonomy of
+convergence of derivatives of `a`. For a family of `C¹` curves indexed by a topological space,
+joint continuity in the parameter and time on the segment suffices
+(`TauCeti.continuous_rightEvolution_param`). The filter formulation is used for the holonomy of
 connections which vary in a space of connections.
 
 The proof has two steps.
@@ -58,7 +58,7 @@ global existence. Outside the domain the flow fixes its starting point.
   the quotient of two solutions.
 * `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: on a real Lie
   group with complete model space, the right evolution is continuous in its coefficient and
-  hence in any parameter on which the coefficient depends jointly continuously with time.
+  thus in a parameter if the coefficient is jointly continuous with time on the segment.
 
 ## References
 
@@ -377,18 +377,18 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     _ = δ := by field_simp
 
 /-- **Continuity of the right evolution in a parameter.** If `a x` is a family of `C¹` curves in
-the Lie algebra, indexed by a topological space and jointly continuous in `x` and the time, then
-`x ↦ rightEvolution I G (a x) s t` is continuous. Unlike in
-`TauCeti.contMDiff_rightEvolution_param`, no derivative in the parameter is needed. -/
+the Lie algebra, joint continuity in the parameter and time on `X × [s, t]` (with the endpoints
+in either order) suffices for continuity of `x ↦ rightEvolution I G (a x) s t`. No derivative
+in the parameter is needed. -/
 theorem continuous_rightEvolution_param {X : Type*} [TopologicalSpace X] {a : X → ℝ → E}
-    (ha : ∀ x, ContDiff ℝ 1 (a x)) (hc : Continuous fun p : X × ℝ ↦ a p.1 p.2) (s t : ℝ) :
+    (ha : ∀ x, ContDiff ℝ 1 (a x)) (s t : ℝ) (hc : ContinuousOn a.uncurry (univ ×ˢ uIcc s t)) :
     Continuous fun x ↦ rightEvolution I G (a x) s t := by
   refine continuous_iff_continuousAt.2 fun x₀ ↦
     tendsto_rightEvolution (.of_forall ha) (ha x₀) ?_
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   obtain ⟨v, hv, hvε⟩ := isCompact_uIcc.mem_uniformity_of_prod (f := a) (s := univ) (q := x₀)
-    hc.continuousOn (mem_univ x₀) (Metric.dist_mem_uniformity hε)
+    hc (mem_univ x₀) (Metric.dist_mem_uniformity hε)
   rw [nhdsWithin_univ] at hv
   filter_upwards [hv] with x hx u hu
   rw [dist_comm]
