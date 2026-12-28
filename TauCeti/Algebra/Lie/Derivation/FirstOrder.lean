@@ -248,9 +248,10 @@ theorem map_firstOrderAlgEquiv_apply {g : S →ₐ[k] T} {P : derivationLieAlgeb
     {Q : derivationLieAlgebra T (T ⊗[k] A)}
     (hPQ : ∀ x, Algebra.TensorProduct.map g (AlgHom.id k A) ((P : Module.End S (S ⊗[k] A)) x) =
       (Q : Module.End T (T ⊗[k] A)) (Algebra.TensorProduct.map g (AlgHom.id k A) x))
-    {e : S} (he : e * e = 0) {e' : T} (he' : e' * e' = 0) (hg : g e = e') (x : S ⊗[k] A) :
+    {e : S} (he : e * e = 0) {e' : T} (hg : g e = e') (x : S ⊗[k] A) :
     Algebra.TensorProduct.map g (AlgHom.id k A) (firstOrderAlgEquiv e he P x) =
-      firstOrderAlgEquiv e' he' Q (Algebra.TensorProduct.map g (AlgHom.id k A) x) := by
+      firstOrderAlgEquiv e' (by rw [← hg, ← map_mul, he, map_zero]) Q
+        (Algebra.TensorProduct.map g (AlgHom.id k A) x) := by
   rw [firstOrderAlgEquiv_apply, firstOrderAlgEquiv_apply, map_add, Algebra.smul_def, map_mul, hPQ,
     Algebra.smul_def, ← hg]
   simp [Algebra.TensorProduct.algebraMap_apply]

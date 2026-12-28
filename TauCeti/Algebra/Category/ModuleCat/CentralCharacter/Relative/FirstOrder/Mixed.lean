@@ -76,20 +76,23 @@ fiber of `χ` goes to the fiber of `χ' = χ + e f (χ ∘ ⁅D, E⁆)`. -/
 -- are only type-correct once the functors unfold to restrictions of scalars.
 @[expose] noncomputable def mixedTransport (hD : Continuous (D : Module.End k Λ))
     (hE : Continuous (E : Module.End k Λ)) {χ χ' : Subalgebra.center k Λ →ₐ[k] S}
-    (h : firstOrderCharacter (e * f) (by rw [mul_mul_mul_comm, he, zero_mul]) ⁅D, E⁆ χ = χ') :
+    (h : (restrictCenter k Λ ⁅D, E⁆).firstOrderCharacter (e * f)
+      (by rw [mul_mul_mul_comm, he, zero_mul]) χ = χ') :
     (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory ⥤
       (relativeDiscreteCentralCharacterModules.{w} χ').FullSubcategory :=
   (firstOrderTransport e he hD rfl).functor ⋙ (firstOrderTransport f hf hE rfl).functor ⋙
-    (firstOrderTransport e he hD (firstOrderCharacter_firstOrderCharacter_neg ..)).inverse ⋙
+    (firstOrderTransport e he hD
+      (Derivation.firstOrderCharacter_firstOrderCharacter_neg ..)).inverse ⋙
     (firstOrderTransport f hf hE (by
-      rw [← h, ← firstOrderCharacter_commutator e he D E χ hf,
-        firstOrderCharacter_firstOrderCharacter_neg])).inverse
+      rw [← h, LieHom.map_lie, ← Derivation.firstOrderCharacter_commutator _ _ e he χ hf,
+        Derivation.firstOrderCharacter_firstOrderCharacter_neg])).inverse
 
 variable {hD : Continuous (D : Module.End k Λ)} {hE : Continuous (E : Module.End k Λ)}
   {hD' : Continuous (D' : Module.End k Λ)} {hE' : Continuous (E' : Module.End k Λ)}
   {hD'' : Continuous (D'' : Module.End k Λ)} {hE'' : Continuous (E'' : Module.End k Λ)}
   {χ χ' : Subalgebra.center k Λ →ₐ[k] S}
-  {h : firstOrderCharacter (e * f) (by rw [mul_mul_mul_comm, he, zero_mul]) ⁅D, E⁆ χ = χ'}
+  {h : (restrictCenter k Λ ⁅D, E⁆).firstOrderCharacter (e * f)
+    (by rw [mul_mul_mul_comm, he, zero_mul]) χ = χ'}
 
 /-- The module underlying the mixed transport of `M` is the mixed restriction of `M`. -/
 @[simp]
@@ -129,19 +132,47 @@ noncomputable def mixedTransportIso
       (ModuleCat.restrictScalarsCongr (by rw [baseChange_lie]) ≪≫
         mixedRestrictionIso he hf (baseChange S D) (baseChange S E)))
 
+/-- The map underlying the mixed compositor is that of mixed restrictions, after the identification
+of the scalar extension of `⁅D, E⁆` with the bracket of the scalar extensions. -/
+theorem mixedTransportIso_hom_app_hom
+    (hDE : Continuous ((⁅D, E⁆ : derivationLieAlgebra k Λ) : Module.End k Λ))
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
+    ((mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).hom.app M).hom =
+      (ModuleCat.restrictScalarsCongr (by rw [baseChange_lie])).hom.app M.obj ≫
+        (mixedRestrictionIso he hf (baseChange S D) (baseChange S E)).hom.app M.obj :=
+  (rfl)
+
+/-- The map underlying the inverse mixed compositor is that of mixed restrictions, followed by the
+identification of the bracket of the scalar extensions with the scalar extension of `⁅D, E⁆`. -/
+theorem mixedTransportIso_inv_app_hom
+    (hDE : Continuous ((⁅D, E⁆ : derivationLieAlgebra k Λ) : Module.End k Λ))
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
+    ((mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).inv.app M).hom =
+      (mixedRestrictionIso he hf (baseChange S D) (baseChange S E)).inv.app M.obj ≫
+        (ModuleCat.restrictScalarsCongr (by rw [baseChange_lie])).inv.app M.obj :=
+  (rfl)
+
 /-- The mixed compositor is the identity on elements. -/
 theorem mixedTransportIso_hom_app_hom_hom_apply
     (hDE : Continuous ((⁅D, E⁆ : derivationLieAlgebra k Λ) : Module.End k Λ))
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
-    ((mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).hom.app M).hom.hom m = m :=
-  mixedRestrictionIso_hom_app_apply he hf (baseChange S D) (baseChange S E) M.obj m
+    ((mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).hom.app M).hom.hom m = m := by
+  have h₁ := mixedRestrictionIso_hom_app_apply he hf (baseChange S D) (baseChange S E) M.obj m
+  -- `ModuleCat.restrictScalarsCongr` is the identity on elements, by
+  -- `ModuleCat.restrictScalarsCongr_hom_app`.
+  rw [mixedTransportIso_hom_app_hom]
+  exact h₁
 
 /-- The inverse mixed compositor is the identity on elements. -/
 theorem mixedTransportIso_inv_app_hom_hom_apply
     (hDE : Continuous ((⁅D, E⁆ : derivationLieAlgebra k Λ) : Module.End k Λ))
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
-    ((mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).inv.app M).hom.hom m = m :=
-  mixedRestrictionIso_inv_app_apply he hf (baseChange S D) (baseChange S E) M.obj m
+    ((mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).inv.app M).hom.hom m = m := by
+  have h₁ := mixedRestrictionIso_inv_app_apply he hf (baseChange S D) (baseChange S E) M.obj m
+  -- `ModuleCat.restrictScalarsCongr` is the identity on elements, by
+  -- `ModuleCat.restrictScalarsCongr_inv_app`.
+  rw [mixedTransportIso_inv_app_hom]
+  exact h₁
 
 /-- **The mixed transport depends on the derivations only up to inner derivations.** If
 `D' = D + ad b` and `E' = E + ad c`, the mixed transports of `D, E` and of `D', E'` have the same
@@ -150,7 +181,7 @@ noncomputable def mixedTransportInnerIso (b c : Λ) (hb : D' = D + innerDerivati
     (hc : E' = E + innerDerivation k c) :
     mixedTransport.{w} he hf hD hE h ≅ mixedTransport he hf hD' hE' (χ' := χ') (by
       rw [hb, hc, add_innerDerivation_lie_add_innerDerivation,
-        firstOrderCharacter_add_innerDerivation, h]) :=
+        restrictCenter_add_innerDerivation, h]) :=
   ((relativeDiscreteCentralCharacterModules χ').fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules χ).ι
       (mixedRestrictionInnerIso he hf ((1 : S) ⊗ₜ[k] b) ((1 : S) ⊗ₜ[k] c)
@@ -190,11 +221,13 @@ theorem mixedTransportInnerIso_hom_app_hom_hom_apply
         (h := h) b c hb hc).hom.app M).hom.hom m =
       (1 + (e * f) ⊗ₜ[k] ((D : Module.End k Λ) c - (E : Module.End k Λ) b + ⁅b, c⁆) :
         S ⊗[k] Λ) • m := by
-  rw [← mixedWitness_baseChange]
-  exact (mixedRestrictionInnerIso_hom_app_apply he hf ((1 : S) ⊗ₜ[k] b)
+  have h₁ := mixedRestrictionInnerIso_hom_app_apply he hf ((1 : S) ⊗ₜ[k] b)
     ((1 : S) ⊗ₜ[k] c) (D := baseChange S D) (E := baseChange S E) (D' := baseChange S D')
     (E' := baseChange S E') (baseChange_eq_add_innerDerivation S hb)
-    (baseChange_eq_add_innerDerivation S hc) M.obj m)
+    (baseChange_eq_add_innerDerivation S hc) M.obj m
+  rw [Ring.lie_def, mixedWitness_baseChange] at h₁
+  rw [mixedTransportInnerIso_hom_app_hom]
+  exact h₁
 
 /-- Reversing the comparison of mixed transports negates both witnesses. -/
 theorem mixedTransportInnerIso_symm :
@@ -269,7 +302,9 @@ theorem mixedTransportIso_trans_mixedTransportInnerIso
     (by rw [hb, hc, add_innerDerivation_lie_add_innerDerivation]) M m
   have h₄ := mixedTransportIso_hom_app_hom_hom_apply he hf (hD := hD') (hE := hE') (χ' := χ')
     (h := by rw [hb, hc, add_innerDerivation_lie_add_innerDerivation,
-      firstOrderCharacter_add_innerDerivation, h]) hDE' M
+      restrictCenter_add_innerDerivation, h]) hDE' M
+  -- The components of a composite of isomorphisms are the composites of the components, and these
+  -- are evaluated one after the other, by definition.
   exact ((congrArg ((mixedTransportInnerIso he hf (hD := hD) (hE := hE) (hD' := hD') (hE' := hE')
     (h := h) b c hb hc).hom.app M).hom.hom h₁).trans h₂).trans
       ((h₄ _).trans h₃).symm

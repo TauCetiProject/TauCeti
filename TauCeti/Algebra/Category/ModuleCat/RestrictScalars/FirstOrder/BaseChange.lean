@@ -1,0 +1,232 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.BaseChange
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed
+
+/-!
+# Base change of first-order and mixed restrictions of scalars
+
+Let `k` be a commutative ring, `Λ` a `k`-algebra, `g : R ⟶ S` a morphism of commutative
+`k`-algebras and `e` a square-zero element of `R`. Let `P` and `Q` be derivations of `R ⊗[k] Λ` and
+`S ⊗[k] Λ` which are intertwined by `g ⊗ id`, for example the scalar extensions of a derivation of
+`Λ`. Then base change `M ↦ S ⊗[R] M` along `g` commutes with restriction of scalars along `1 + e P`
+over `R` and `1 + g(e) Q` over `S`, by the identity on tensors. The scalar over `S` is given up to
+an equality.
+
+The same holds for the mixed restrictions of scalars of two derivations and two parameters. That
+comparison is the one for the brackets, through the mixed compositors
+`TauCeti.derivationLieAlgebra.mixedRestrictionIso`. Both comparisons are compatible with changes of
+the derivations by inner derivations. No flatness is assumed.
+
+## Main definitions
+
+* `CommAlgCat.moduleCatBaseChangeCompFirstOrder`: the comparison for `1 + e P`.
+* `CommAlgCat.moduleCatBaseChangeCompMixed`: the comparison for mixed restrictions.
+
+## Main results
+
+* `CommAlgCat.mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed`: compatibility with the mixed
+  compositors.
+* `CommAlgCat.firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder` and
+  `CommAlgCat.mixedRestrictionInnerIso_trans_moduleCatBaseChangeCompMixed`: compatibility with
+  changes of the derivations by inner derivations.
+-/
+
+public section
+
+open CategoryTheory TauCeti TauCeti.derivationLieAlgebra
+open scoped TensorProduct ModuleCat.Algebra
+
+universe w v u
+
+namespace CommAlgCat
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ]
+  {R S : CommAlgCat.{u} k} (g : R ⟶ S)
+
+variable {e f : R} (he : e * e = 0) (hf : f * f = 0) {e' f' : S}
+  (hge : g.hom e = e') (hgf : g.hom f = f')
+  {P P' : derivationLieAlgebra R (R ⊗[k] Λ)} {Q Q' : derivationLieAlgebra S (S ⊗[k] Λ)}
+  (hP : ∀ x, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ)
+      ((P : Module.End R (R ⊗[k] Λ)) x) =
+    (Q : Module.End S (S ⊗[k] Λ)) (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
+  (hP' : ∀ x, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ)
+      ((P' : Module.End R (R ⊗[k] Λ)) x) =
+    (Q' : Module.End S (S ⊗[k] Λ)) (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
+
+/-- Base change commutes with restriction of scalars along first-order automorphisms `1 + e P` over
+`R` and `1 + g(e) Q` over `S`, for derivations `P` and `Q` which are intertwined by `g ⊗ id`. -/
+noncomputable def moduleCatBaseChangeCompFirstOrder :
+    moduleCatBaseChange Λ g ⋙
+        ModuleCat.restrictScalars.{u} (firstOrderAlgEquiv e'
+          (by rw [← hge, ← map_mul, he, map_zero]) Q).toRingHom ≅
+      ModuleCat.restrictScalars.{u} (firstOrderAlgEquiv e he P).toRingHom ⋙
+        moduleCatBaseChange Λ g :=
+  moduleCatBaseChangeCompRestrictScalars (firstOrderAlgEquiv e he P).commutes
+    (firstOrderAlgEquiv e' _ Q).commutes (map_firstOrderAlgEquiv_apply hP he hge)
+
+/-- The comparison sends `s ⊗ m` to `s ⊗ m`. -/
+theorem moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
+    (s : S) (m : M) :
+    ((moduleCatBaseChangeCompFirstOrder g he hge hP).hom.app M).hom
+        (moduleCatBaseChangeTmul Λ g s m) =
+      moduleCatBaseChangeTmul Λ g s
+        (N := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he P).toRingHom).obj M) m :=
+  moduleCatBaseChangeCompRestrictScalars_hom_app_hom_tmul _ _ _ M s m
+
+/-- The inverse comparison sends `s ⊗ m` to `s ⊗ m`. -/
+theorem moduleCatBaseChangeCompFirstOrder_inv_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
+    (s : S) (m : M) :
+    ((moduleCatBaseChangeCompFirstOrder g he hge hP).inv.app M).hom
+        (moduleCatBaseChangeTmul Λ g s
+          (N := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he P).toRingHom).obj M) m) =
+      moduleCatBaseChangeTmul Λ g s m :=
+  moduleCatBaseChangeCompRestrictScalars_inv_app_hom_tmul _ _ _ M s m
+
+/-- The comparison is compatible with changes of the derivations by the inner derivations at `b`
+and at its image under `g ⊗ id`. -/
+theorem firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder {b : R ⊗[k] Λ}
+    {b' : S ⊗[k] Λ} (hb' : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) b = b')
+    (hb : P' = P + innerDerivation R b) (hQ : Q' = Q + innerDerivation S b') :
+    Functor.isoWhiskerLeft (moduleCatBaseChange Λ g)
+        (firstOrderRestrictionInnerIso (by rw [← hge, ← map_mul, he, map_zero]) b' hQ) ≪≫
+        moduleCatBaseChangeCompFirstOrder g he hge
+          (map_apply_of_eq_add_innerDerivation hP hb' hb hQ) =
+      moduleCatBaseChangeCompFirstOrder g he hge hP ≪≫
+        Functor.isoWhiskerRight (firstOrderRestrictionInnerIso he b hb)
+          (moduleCatBaseChange Λ g) := by
+  have hP' := map_apply_of_eq_add_innerDerivation hP hb' hb hQ
+  ext M : 3
+  refine ModuleCat.hom_ext (LinearMap.ext fun x => ?_)
+  induction x using moduleCatBaseChange_obj_inductionOn with
+  | add x y hx hy => exact (map_add _ x y).trans ((congrArg₂ _ hx hy).trans (map_add _ x y).symm)
+  | tmul s m =>
+    have hu : (1 + e' • b' : S ⊗[k] Λ) =
+        Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (1 + e • b) := by
+      rw [map_add, map_one, Algebra.smul_def, Algebra.smul_def, map_mul, hb', ← hge]
+      simp [Algebra.TensorProduct.algebraMap_apply]
+    -- Both composites send `s ⊗ m` to `s ⊗ (1 + e • b) • m`.
+    have h₁ := (firstOrderRestrictionInnerIso_hom_app_apply
+      (by rw [← hge, ← map_mul, he, map_zero]) b' hQ
+      ((moduleCatBaseChange Λ g).obj M) (moduleCatBaseChangeTmul Λ g s m)).trans <|
+        (congrArg (· • moduleCatBaseChangeTmul Λ g s m) hu).trans
+          (tensorProductMap_smul_moduleCatBaseChangeTmul Λ g (1 + e • b) s m)
+    have h₂ := moduleCatBaseChange_map_hom_tmul Λ g
+      ((firstOrderRestrictionInnerIso he b hb).hom.app M) s m
+    let α := (moduleCatBaseChangeCompFirstOrder g he hge hP').hom.app M
+    let β := (moduleCatBaseChange Λ g).map ((firstOrderRestrictionInnerIso he b hb).hom.app M)
+    exact ((congrArg α.hom h₁).trans
+      (moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul g he hge hP' M s _)).trans
+      ((congrArg β.hom
+        (moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul g he hge hP M s m)).trans
+      (h₂.trans (congrArg (moduleCatBaseChangeTmul Λ g s)
+        (firstOrderRestrictionInnerIso_hom_app_apply he b hb M m)))).symm
+
+/-- Base change commutes with the mixed restriction of scalars. The comparison is that for
+the bracket, through the mixed compositors. -/
+noncomputable def moduleCatBaseChangeCompMixed :
+    moduleCatBaseChange Λ g ⋙ mixedRestriction.{u} (e := e') (f := f')
+        (by rw [← hge, ← map_mul, he, map_zero]) (by rw [← hgf, ← map_mul, hf, map_zero]) Q Q' ≅
+      mixedRestriction.{u} he hf P P' ⋙ moduleCatBaseChange Λ g :=
+  Functor.isoWhiskerLeft _ (mixedRestrictionIso _ _ Q Q').symm ≪≫
+    moduleCatBaseChangeCompFirstOrder g (by rw [mul_mul_mul_comm, he, zero_mul])
+      (by rw [map_mul, hge, hgf]) (map_lie_apply hP hP') ≪≫
+    Functor.isoWhiskerRight (mixedRestrictionIso he hf P P') _
+
+/-- **The comparison for mixed restrictions is compatible with the mixed compositors**: under them,
+it is the comparison for the restrictions along the brackets, with parameters `e * f` and
+`e' * f'`. -/
+theorem mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed :
+    Functor.isoWhiskerLeft (moduleCatBaseChange Λ g)
+        (mixedRestrictionIso (e := e') (f := f') (by rw [← hge, ← map_mul, he, map_zero])
+          (by rw [← hgf, ← map_mul, hf, map_zero]) Q Q') ≪≫
+        moduleCatBaseChangeCompMixed g he hf hge hgf hP hP' =
+      moduleCatBaseChangeCompFirstOrder g (by rw [mul_mul_mul_comm, he, zero_mul])
+          (by rw [map_mul, hge, hgf]) (map_lie_apply hP hP') ≪≫
+        Functor.isoWhiskerRight (mixedRestrictionIso he hf P P') (moduleCatBaseChange Λ g) := by
+  rw [moduleCatBaseChangeCompMixed, ← Functor.isoWhiskerLeft_symm, Iso.self_symm_id_assoc]
+
+/-- The comparison for mixed restrictions sends `s ⊗ m` to `s ⊗ m`. -/
+theorem moduleCatBaseChangeCompMixed_hom_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
+    (s : S) (m : M) :
+    ((moduleCatBaseChangeCompMixed g he hf hge hgf hP hP').hom.app M).hom
+        (moduleCatBaseChangeTmul Λ g s m) =
+      moduleCatBaseChangeTmul Λ g s (N := (mixedRestriction he hf P P').obj M) m := by
+  have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
+  have hf' : f' * f' = 0 := by rw [← hgf, ← map_mul, hf, map_zero]
+  -- The two compositors are identities on elements, and the middle comparison is one on tensors.
+  have h₁ := mixedRestrictionIso_inv_app_apply he' hf' Q Q' ((moduleCatBaseChange Λ g).obj M)
+    (moduleCatBaseChangeTmul Λ g s m)
+  have h₂ := moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul g
+    (by rw [mul_mul_mul_comm, he, zero_mul])
+    (show g.hom (e * f) = e' * f' by rw [map_mul, hge, hgf]) (map_lie_apply hP hP') M s m
+  have h₃ := moduleCatBaseChange_map_hom_tmul Λ g ((mixedRestrictionIso he hf P P').hom.app M) s m
+  let α := (moduleCatBaseChangeCompFirstOrder g
+    (by rw [mul_mul_mul_comm, he, zero_mul])
+    (show g.hom (e * f) = e' * f' by rw [map_mul, hge, hgf]) (map_lie_apply hP hP')).hom.app M
+  let β := (moduleCatBaseChange Λ g).map ((mixedRestrictionIso he hf P P').hom.app M)
+  exact (congrArg (fun x => β.hom (α.hom x)) h₁).trans <| (congrArg β.hom h₂).trans <|
+    h₃.trans (congrArg (moduleCatBaseChangeTmul Λ g s)
+      (mixedRestrictionIso_hom_app_apply he hf P P' M m))
+
+/-- The inverse comparison for mixed restrictions sends `s ⊗ m` to `s ⊗ m`. -/
+theorem moduleCatBaseChangeCompMixed_inv_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
+    (s : S) (m : M) :
+    ((moduleCatBaseChangeCompMixed g he hf hge hgf hP hP').inv.app M).hom
+        (moduleCatBaseChangeTmul Λ g s (N := (mixedRestriction he hf P P').obj M) m) =
+      moduleCatBaseChangeTmul Λ g s m := by
+  rw [← moduleCatBaseChangeCompMixed_hom_app_hom_tmul g he hf hge hgf hP hP' M s m]
+  exact ((moduleCatBaseChangeCompMixed g he hf hge hgf hP hP').app M).hom_inv_id_apply _
+
+/-- The comparison for mixed restrictions is compatible with changes of both derivations by the
+inner derivations at `b`, `c` and at their images under `g ⊗ id`. -/
+theorem mixedRestrictionInnerIso_trans_moduleCatBaseChangeCompMixed
+    {P₁ P₁' : derivationLieAlgebra R (R ⊗[k] Λ)} {Q₁ Q₁' : derivationLieAlgebra S (S ⊗[k] Λ)}
+    {b c : R ⊗[k] Λ} {b' c' : S ⊗[k] Λ}
+    (hb' : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) b = b')
+    (hc' : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) c = c')
+    (hb : P₁ = P + innerDerivation R b) (hc : P₁' = P' + innerDerivation R c)
+    (hbQ : Q₁ = Q + innerDerivation S b') (hcQ : Q₁' = Q' + innerDerivation S c') :
+    Functor.isoWhiskerLeft (moduleCatBaseChange Λ g)
+        (mixedRestrictionInnerIso (by rw [← hge, ← map_mul, he, map_zero])
+          (by rw [← hgf, ← map_mul, hf, map_zero]) b' c' hbQ hcQ) ≪≫
+        moduleCatBaseChangeCompMixed g he hf hge hgf
+          (map_apply_of_eq_add_innerDerivation hP hb' hb hbQ)
+          (map_apply_of_eq_add_innerDerivation hP' hc' hc hcQ) =
+      moduleCatBaseChangeCompMixed g he hf hge hgf hP hP' ≪≫
+        Functor.isoWhiskerRight (mixedRestrictionInnerIso he hf b c hb hc)
+          (moduleCatBaseChange Λ g) := by
+  have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
+  have hf' : f' * f' = 0 := by rw [← hgf, ← map_mul, hf, map_zero]
+  -- By definition of `mixedRestrictionInnerIso`, this is the square for the brackets, whose
+  -- witness is `P c - P' b + ⁅b, c⁆`, up to the compositors, which cancel.
+  have hF := firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder g
+    (by rw [mul_mul_mul_comm, he, zero_mul])
+    (show g.hom (e * f) = e' * f' by rw [map_mul, hge, hgf]) (map_lie_apply hP hP')
+    (P' := ⁅P₁, P₁'⁆) (Q' := ⁅Q₁, Q₁'⁆)
+    (b := P.val c - P'.val b + (b * c - c * b)) (b' := Q.val c' - Q'.val b' + (b' * c' - c' * b'))
+    (by simp only [map_add, map_sub, map_mul, hP, hP', hb', hc'])
+    (by rw [hb, hc, add_innerDerivation_lie_add_innerDerivation, Ring.lie_def])
+    (by rw [hbQ, hcQ, add_innerDerivation_lie_add_innerDerivation, Ring.lie_def])
+  rw [← Iso.symm_self_id_assoc (mixedRestrictionIso he' hf' Q Q')
+      (mixedRestrictionInnerIso he' hf' b' c' hbQ hcQ),
+    mixedRestrictionIso_trans_mixedRestrictionInnerIso,
+    ← Iso.symm_self_id_assoc (mixedRestrictionIso he hf P P')
+      (mixedRestrictionInnerIso he hf b c hb hc),
+    mixedRestrictionIso_trans_mixedRestrictionInnerIso]
+  simp only [Ring.lie_def b c, Ring.lie_def b' c']
+  simp only [moduleCatBaseChangeCompMixed, Functor.isoWhiskerLeft_trans,
+    Functor.isoWhiskerRight_trans, ← Functor.isoWhiskerLeft_symm, ← Functor.isoWhiskerRight_symm,
+    Iso.trans_assoc, Iso.self_symm_id_assoc]
+  congr 1
+  simpa only [Iso.trans_assoc] using congrArg (· ≪≫ Functor.isoWhiskerRight
+    (mixedRestrictionIso he hf P₁ P₁') (moduleCatBaseChange Λ g)) hF
+
+end CommAlgCat

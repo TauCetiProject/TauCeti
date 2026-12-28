@@ -79,6 +79,11 @@ where `1 + ε D` is a first-order automorphism.
   derivation at `z` extends to the inner derivation at `1 ⊗ z`.
 * `TauCeti.derivationLieAlgebra.baseChange_injective`: over a faithfully flat coefficient algebra,
   no information is lost.
+* `TauCeti.derivationLieAlgebra.map_baseChange_apply`: along a homomorphism `g` of coefficient
+  algebras, `g ⊗ id` intertwines the two extensions of `D`.
+* `TauCeti.derivationLieAlgebra.map_lie_apply` and
+  `TauCeti.derivationLieAlgebra.map_apply_of_eq_add_innerDerivation`: if `g ⊗ id` intertwines
+  derivations, it intertwines their brackets and their changes by inner derivations.
 -/
 
 public section
@@ -415,6 +420,36 @@ theorem map_baseChange_apply {T : Type*} [CommRing T] [Algebra R T] {S : Type w}
   rw [coe_baseChange, coe_baseChange]
   -- As a linear map, `g ⊗ id` is `g.toLinearMap.rTensor A`.
   exact LinearMap.rTensor_baseChange g x (D : Module.End R A)
+
+/-- If `g ⊗ id` intertwines two pairs of derivations of scalar extensions of `A`, it intertwines
+their brackets. -/
+theorem map_lie_apply {T : Type*} [CommRing T] [Algebra R T] {S : Type w} [CommRing S] [Algebra R S]
+    {g : S →ₐ[R] T} {P P' : derivationLieAlgebra S (S ⊗[R] A)}
+    {Q Q' : derivationLieAlgebra T (T ⊗[R] A)}
+    (hP : ∀ x, Algebra.TensorProduct.map g (AlgHom.id R A) ((P : Module.End S (S ⊗[R] A)) x) =
+      (Q : Module.End T (T ⊗[R] A)) (Algebra.TensorProduct.map g (AlgHom.id R A) x))
+    (hP' : ∀ x, Algebra.TensorProduct.map g (AlgHom.id R A) ((P' : Module.End S (S ⊗[R] A)) x) =
+      (Q' : Module.End T (T ⊗[R] A)) (Algebra.TensorProduct.map g (AlgHom.id R A) x))
+    (x : S ⊗[R] A) :
+    Algebra.TensorProduct.map g (AlgHom.id R A)
+        ((⁅P, P'⁆ : derivationLieAlgebra S (S ⊗[R] A)).val x) =
+      (⁅Q, Q'⁆ : derivationLieAlgebra T (T ⊗[R] A)).val
+        (Algebra.TensorProduct.map g (AlgHom.id R A) x) := by
+  simp only [LieSubalgebra.coe_bracket, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
+    map_sub, hP, hP']
+
+/-- If `g ⊗ id` intertwines `P` with `Q`, it intertwines their changes by the inner derivations at
+`b` and at the image of `b`. -/
+theorem map_apply_of_eq_add_innerDerivation {T : Type*} [CommRing T] [Algebra R T] {S : Type w}
+    [CommRing S] [Algebra R S] {g : S →ₐ[R] T} {P P' : derivationLieAlgebra S (S ⊗[R] A)}
+    {Q Q' : derivationLieAlgebra T (T ⊗[R] A)}
+    (hP : ∀ x, Algebra.TensorProduct.map g (AlgHom.id R A) ((P : Module.End S (S ⊗[R] A)) x) =
+      (Q : Module.End T (T ⊗[R] A)) (Algebra.TensorProduct.map g (AlgHom.id R A) x))
+    {b : S ⊗[R] A} {b' : T ⊗[R] A} (hb : Algebra.TensorProduct.map g (AlgHom.id R A) b = b')
+    (h : P' = P + innerDerivation S b) (h' : Q' = Q + innerDerivation T b') (x : S ⊗[R] A) :
+    Algebra.TensorProduct.map g (AlgHom.id R A) ((P' : Module.End S (S ⊗[R] A)) x) =
+      (Q' : Module.End T (T ⊗[R] A)) (Algebra.TensorProduct.map g (AlgHom.id R A) x) := by
+  simp [h, h', hP, hb, Ring.lie_def]
 
 /-- If two derivations differ by the inner derivation at `z`, their extensions differ by the inner
 derivation at `1 ⊗ z`. -/

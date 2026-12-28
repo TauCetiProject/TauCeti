@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Basic
-public import TauCeti.Algebra.Lie.Derivation.CenterCharacter
+public import TauCeti.Algebra.Lie.Derivation.Center
+public import TauCeti.RingTheory.Derivation.Character
 
 /-!
 # First-order transport between strict character fibers
@@ -23,10 +24,11 @@ not `Z`: on the restriction of scalars of a module `M` in `C(χ)` along `1 + e D
 
 `T(D) : C(χ) ≌ C(χ + e (χ ∘ D))`,
 
-which transports modules along the first-order motion of their central character
-(`TauCeti.derivationLieAlgebra.firstOrderCharacter`). These equivalences are linear over `S`, and up
-to isomorphisms given by the identity of the modules, `T(0)` is the identity and `T(D + E)` is
-`T(D)` followed by `T(E)`.
+which transports modules along the first-order motion of their central character. This is
+`Derivation.firstOrderCharacter` for the restriction of `D` to `Z`
+(`TauCeti.derivationLieAlgebra.restrictCenter`). These equivalences are linear over `S`, and up to
+isomorphisms given by the identity of the modules, `T(0)` is the identity and `T(D + E)` is `T(D)`
+followed by `T(E)`.
 
 The target depends only on the outer class of `D`. If `E = D + ad b`, multiplication by `1 + e ⊗ b`
 is an isomorphism `T(D) ≅ T(E)`. It is indexed by `b`, not only by `ad b`: adding a central element
@@ -80,7 +82,7 @@ variable (e : S) (he : e * e = 0) (D : derivationLieAlgebra k Λ)
 `χ + e (χ ∘ D)`, and detects it. -/
 theorem relativeCentralCharacterModules_restrictScalars_firstOrderAlgEquiv_iff
     {χ : Subalgebra.center k Λ →ₐ[k] S} (M : ModuleCat.{w} (S ⊗[k] Λ)) :
-    relativeCentralCharacterModules (firstOrderCharacter e he D χ)
+    relativeCentralCharacterModules ((restrictCenter k Λ D).firstOrderCharacter e he χ)
         ((ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S D)).toRingHom).obj M) ↔
       relativeCentralCharacterModules χ M := by
   let σ := firstOrderAlgEquiv e he (baseChange S D)
@@ -91,10 +93,10 @@ theorem relativeCentralCharacterModules_restrictScalars_firstOrderAlgEquiv_iff
     rw [firstOrderAlgEquiv_baseChange_one_tmul, add_smul, coe_restrictCenter_apply,
       ← smul_assoc, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   have hr (z : Subalgebra.center k Λ) (m : M) :
-      σ (algebraMap S (S ⊗[k] Λ) (firstOrderCharacter e he D χ z)) • m =
+      σ (algebraMap S (S ⊗[k] Λ) ((restrictCenter k Λ D).firstOrderCharacter e he χ z)) • m =
         χ z • m + (e * χ (restrictCenter k Λ D z)) • m := by
-    rw [AlgEquiv.commutes, algebraMap_smul, firstOrderCharacter_apply, add_smul]
-  have key : relativeCentralCharacterModules (firstOrderCharacter e he D χ)
+    rw [AlgEquiv.commutes, algebraMap_smul, Derivation.firstOrderCharacter_apply, add_smul]
+  have key : relativeCentralCharacterModules ((restrictCenter k Λ D).firstOrderCharacter e he χ)
       ((ModuleCat.restrictScalars σ.toRingHom).obj M) ↔
         ∀ (z : Subalgebra.center k Λ) (m : M), ((1 : S) ⊗ₜ[k] (z : Λ)) • m +
           e • ((1 : S) ⊗ₜ[k] (restrictCenter k Λ D z : Λ)) • m =
@@ -122,6 +124,15 @@ theorem isCoefficientwiseContinuous_firstOrderAlgEquiv_baseChange
   simp only [firstOrderAlgEquiv_baseChange_one_tmul]
   exact (IsCoefficientwiseContinuous.tmul 1 continuous_id).add (.tmul e hD)
 
+/-- The inverse flow `1 - e D` of a continuous derivation is coefficientwise continuous. -/
+theorem isCoefficientwiseContinuous_firstOrderAlgEquiv_baseChange_symm
+    (hD : Continuous (D : Module.End k Λ)) :
+    IsCoefficientwiseContinuous fun l : Λ =>
+      (firstOrderAlgEquiv e he (baseChange S D)).symm ((1 : S) ⊗ₜ[k] l) := by
+  simp only [firstOrderAlgEquiv_baseChange_symm_one_tmul, sub_eq_add_neg,
+    ← TensorProduct.neg_tmul]
+  exact (IsCoefficientwiseContinuous.tmul 1 continuous_id).add (.tmul (-e) hD)
+
 /-- For a continuous derivation `D`, restriction of scalars along `1 + e D` preserves and detects
 discreteness over `Λ`. -/
 theorem relativeDiscreteModules_restrictScalars_firstOrderAlgEquiv_iff
@@ -131,24 +142,21 @@ theorem relativeDiscreteModules_restrictScalars_firstOrderAlgEquiv_iff
       relativeDiscreteModules k Λ S M := by
   refine ⟨fun h => ?_, relativeDiscreteModules_restrictScalars
     (isCoefficientwiseContinuous_firstOrderAlgEquiv_baseChange e he hD)⟩
-  -- Restricting further along the inverse `1 - e D`, which is also continuous, gives back `M`.
-  refine (relativeDiscreteModules k Λ S).prop_of_iso
+  -- Restricting further along the inverse `1 - e D`, which is also continuous, gives back `M`. The
+  -- inverse of the equivalence below is this restriction of scalars, by definition.
+  exact (relativeDiscreteModules k Λ S).prop_of_iso
     ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv
       (firstOrderAlgEquiv e he (baseChange S D)).toRingEquiv).unitIso.app M).symm
-    (relativeDiscreteModules_restrictScalars ?_ h)
-  have hc : IsCoefficientwiseContinuous fun l : Λ =>
-      (firstOrderAlgEquiv e he (baseChange S D)).symm ((1 : S) ⊗ₜ[k] l) := by
-    simp only [firstOrderAlgEquiv_baseChange_symm_one_tmul, sub_eq_add_neg,
-      ← TensorProduct.neg_tmul]
-    exact (IsCoefficientwiseContinuous.tmul 1 continuous_id).add (.tmul (-e) hD)
-  exact hc
+    (relativeDiscreteModules_restrictScalars
+      (σ := (firstOrderAlgEquiv e he (baseChange S D)).symm.toRingHom)
+      (isCoefficientwiseContinuous_firstOrderAlgEquiv_baseChange_symm e he hD) h)
 
 /-- For a continuous derivation `D`, restriction of scalars along `1 + e D` carries exactly the
 strict character fiber of `χ` to that of `χ + e (χ ∘ D)`. -/
 theorem relativeDiscreteCentralCharacterModules_restrictScalars_firstOrderAlgEquiv_iff
     (hD : Continuous (D : Module.End k Λ)) {χ : Subalgebra.center k Λ →ₐ[k] S}
     (M : ModuleCat.{w} (S ⊗[k] Λ)) :
-    relativeDiscreteCentralCharacterModules (firstOrderCharacter e he D χ)
+    relativeDiscreteCentralCharacterModules ((restrictCenter k Λ D).firstOrderCharacter e he χ)
         ((ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S D)).toRingHom).obj M) ↔
       relativeDiscreteCentralCharacterModules χ M := by
   rw [relativeDiscreteCentralCharacterModules_iff, relativeDiscreteCentralCharacterModules_iff,
@@ -163,7 +171,8 @@ equality, so that composites of transports have the expected targets. -/
 -- The body is exposed because the lemmas on the natural transformations between composites of
 -- transports are only type-correct once the functors unfold to restrictions of scalars.
 @[expose] noncomputable def firstOrderTransport (hD : Continuous (D : Module.End k Λ))
-    {χ χ' : Subalgebra.center k Λ →ₐ[k] S} (h : firstOrderCharacter e he D χ = χ') :
+    {χ χ' : Subalgebra.center k Λ →ₐ[k] S}
+    (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ') :
     (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory ≌
       (relativeDiscreteCentralCharacterModules.{w} χ').FullSubcategory :=
   (ModuleCat.restrictScalarsEquivalenceOfRingEquiv
@@ -176,7 +185,7 @@ equality, so that composites of transports have the expected targets. -/
 section Transport
 
 variable (hD : Continuous (D : Module.End k Λ)) {χ χ' : Subalgebra.center k Λ →ₐ[k] S}
-  (h : firstOrderCharacter e he D χ = χ')
+  (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
 
 /-- The module underlying the transport of `M` is the restriction of scalars of `M` along
 `1 + e D`. -/
@@ -242,8 +251,8 @@ variable {E F : derivationLieAlgebra k Λ} {χ χ' χ'' : Subalgebra.center k Λ
 /-- Transport along the zero derivation is isomorphic to the identity, by the identity of the
 underlying modules. -/
 noncomputable def firstOrderTransportZero (χ : Subalgebra.center k Λ →ₐ[k] S) :
-    (firstOrderTransport.{w} e he (D := 0) continuous_const
-      (firstOrderCharacter_zero e he χ)).functor ≅ 𝟭 _ :=
+    (firstOrderTransport.{w} e he (D := (0 : derivationLieAlgebra k Λ)) continuous_const
+      (χ := χ) (χ' := χ) (by rw [map_zero, Derivation.firstOrderCharacter_zero])).functor ≅ 𝟭 _ :=
   ((relativeDiscreteCentralCharacterModules χ).fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules χ).ι
       (ModuleCat.restrictScalarsId' (firstOrderAlgEquiv e he
@@ -269,10 +278,11 @@ the identity of the underlying modules. -/
 noncomputable def firstOrderTransportAdd (hD : Continuous (D : Module.End k Λ))
     (hE : Continuous (E : Module.End k Λ))
     (hDE : Continuous ((D + E : derivationLieAlgebra k Λ) : Module.End k Λ))
-    (h : firstOrderCharacter e he D χ = χ') (h' : firstOrderCharacter e he E χ' = χ'') :
+    (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
+    (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ' = χ'') :
     (firstOrderTransport.{w} e he hDE
-      (show firstOrderCharacter e he (D + E) χ = χ'' by
-        rw [firstOrderCharacter_add, h, h'])).functor ≅
+      (show (restrictCenter k Λ (D + E)).firstOrderCharacter e he χ = χ'' by
+        rw [map_add, Derivation.firstOrderCharacter_add, h, h'])).functor ≅
       (firstOrderTransport e he hD h).functor ⋙ (firstOrderTransport e he hE h').functor :=
   ((relativeDiscreteCentralCharacterModules χ'').fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules χ).ι
@@ -287,7 +297,8 @@ section Add
 
 variable (hD : Continuous (D : Module.End k Λ)) (hE : Continuous (E : Module.End k Λ))
   (hDE : Continuous ((D + E : derivationLieAlgebra k Λ) : Module.End k Λ))
-  (h : firstOrderCharacter e he D χ = χ') (h' : firstOrderCharacter e he E χ' = χ'')
+  (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
+  (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ' = χ'')
   (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj)
 
 /-- The comparison for a sum of derivations is the identity on elements. -/
@@ -307,11 +318,12 @@ transports along `D` and `E` have the same target, and multiplication by `1 + e 
 isomorphism between them. The comparison is indexed by the element `b`, not only by `ad b`: a
 central change of `b` changes it by a central unit. -/
 noncomputable def firstOrderTransportInnerIso (hD : Continuous (D : Module.End k Λ))
-    (hE : Continuous (E : Module.End k Λ)) (h : firstOrderCharacter e he D χ = χ') (b : Λ)
+    (hE : Continuous (E : Module.End k Λ))
+    (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ') (b : Λ)
     (hb : E = D + innerDerivation k b) :
     (firstOrderTransport.{w} e he hD h).functor ≅ (firstOrderTransport e he hE
-      (show firstOrderCharacter e he E χ = χ' by
-        rw [hb, firstOrderCharacter_add_innerDerivation, h])).functor :=
+      (show (restrictCenter k Λ E).firstOrderCharacter e he χ = χ' by
+        rw [hb, restrictCenter_add_innerDerivation, h])).functor :=
   ((relativeDiscreteCentralCharacterModules χ').fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules χ).ι
       (firstOrderRestrictionInnerIso he ((1 : S) ⊗ₜ[k] b)
@@ -320,7 +332,8 @@ noncomputable def firstOrderTransportInnerIso (hD : Continuous (D : Module.End k
 section Inner
 
 variable {hD : Continuous (D : Module.End k Λ)} {hE : Continuous (E : Module.End k Λ)}
-  {hF : Continuous (F : Module.End k Λ)} {h : firstOrderCharacter e he D χ = χ'}
+  {hF : Continuous (F : Module.End k Λ)}
+  {h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ'}
 
 /-- The map underlying the inner comparison is that of restrictions of scalars. -/
 theorem firstOrderTransportInnerIso_hom_app_hom (b : Λ) (hb : E = D + innerDerivation k b)
@@ -336,11 +349,12 @@ theorem firstOrderTransportInnerIso_hom_app_hom_hom_apply (b : Λ)
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
     ((firstOrderTransportInnerIso e he hD hE h b hb).hom.app M).hom.hom m =
       (1 + e ⊗ₜ[k] b : S ⊗[k] Λ) • m := by
-  have := firstOrderRestrictionInnerIso_hom_app_apply he ((1 : S) ⊗ₜ[k] b)
+  have h₁ := firstOrderRestrictionInnerIso_hom_app_apply he ((1 : S) ⊗ₜ[k] b)
     (D := baseChange S D) (E := baseChange S E)
     (baseChange_eq_add_innerDerivation S hb) M.obj m
-  rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at this
-  exact this
+  rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h₁
+  rw [firstOrderTransportInnerIso_hom_app_hom]
+  exact h₁
 
 /-- Reversing the inner comparison negates the witness. -/
 theorem firstOrderTransportInnerIso_symm (b : Λ) (hb : E = D + innerDerivation k b) :

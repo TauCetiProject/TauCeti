@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Basic
-public import TauCeti.Algebra.Lie.Derivation.CenterCharacter
 public import TauCeti.Algebra.Lie.Derivation.OuterCenter
+public import TauCeti.RingTheory.Derivation.Character
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
@@ -75,7 +75,7 @@ numbers, with parameter `ε`. -/
 theorem characterDeformation_eq_firstOrderCharacter (δ : derivationLieAlgebra R A)
     (χ : Subalgebra.center R A →ₐ[R] R) :
     characterDeformation δ χ =
-      firstOrderCharacter DualNumber.eps DualNumber.eps_mul_eps δ
+      (restrictCenter R A δ).firstOrderCharacter DualNumber.eps DualNumber.eps_mul_eps
         ((TrivSqZeroExt.inlAlgHom R R R).comp χ) := by
   ext z <;> simp
 
