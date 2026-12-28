@@ -146,10 +146,6 @@ section PowerSeries
 variable {O M : Type*} [CommRing O] [AddCommGroup M] [Module O⟦X⟧ M] [Module O M]
   [IsScalarTower O O⟦X⟧ M]
 
-/-- Over a domain, the ideal `(X)` of the power series ring is prime. -/
-private theorem isPrime_span_X [IsDomain O] : (Ideal.span {(X : O⟦X⟧)}).IsPrime :=
-  (Ideal.span_singleton_prime X_ne_zero).mpr prime_X
-
 variable [Module.Finite O⟦X⟧ M]
 
 /-- Let `O` be a noetherian domain and `M` a finitely generated `O⟦X⟧`-module. The quotient
@@ -158,17 +154,9 @@ ideal of `M` lies in `(X)`. -/
 theorem rank_quotSMulTop_X_pos_iff [IsDomain O] [IsNoetherianRing O] :
     0 < Module.rank O (QuotSMulTop (X : O⟦X⟧) M) ↔
       0 < Module.rank O⟦X⟧ M ∨ charIdeal O⟦X⟧ M ≤ Ideal.span {X} := by
+  have := Ideal.isPrime_span_singleton_of_prime (prime_X (R := O))
   rw [rank_quotSMulTop_X_eq_rank_quotient]
-  exact rank_quotient_smul_top_pos_iff (𝔭 := ⟨_, isPrime_span_X⟩) height_span_X
-
-/-- For `p ≠ 0` in a domain, no power of `C p` lies in `(X)`: the constant coefficient of
-`C p ^ n` is `p ^ n`. -/
-private theorem disjoint_powers_C_span_X [IsDomain O] {p : O} (hp : p ≠ 0) :
-    Disjoint (Submonoid.powers (C p) : Set O⟦X⟧) (Ideal.span {(X : O⟦X⟧)} : Set O⟦X⟧) := by
-  rw [Set.disjoint_left]
-  rintro _ ⟨n, rfl⟩ hmem
-  rw [SetLike.mem_coe, Ideal.mem_span_singleton, X_dvd_iff] at hmem
-  simp [hp] at hmem
+  exact rank_quotient_smul_top_pos_iff (𝔭 := ⟨_, this⟩) height_span_X
 
 /-- Let `M` be a finitely generated `O⟦X⟧`-module, `f : O → O'` an injective map to a domain and
 `p ∈ O'` nonzero. If the characteristic ideal of `M`, extended along
@@ -182,9 +170,12 @@ theorem rank_quotSMulTop_X_pos_of_map_charIdeal_le_of_injective {O' : Type*} [Co
       (Ideal.span {X}).map (algebraMap O'⟦X⟧ B)) :
     0 < Module.rank O (QuotSMulTop (X : O⟦X⟧) M) := by
   have : IsDomain O := hf.isDomain f
+  have h𝔭 := Ideal.isPrime_span_singleton_of_prime (prime_X (R := O))
+  have := Ideal.isPrime_span_singleton_of_prime (prime_X (R := O'))
   rw [rank_quotSMulTop_X_eq_rank_quotient]
-  exact rank_quotient_smul_top_pos_of_map_charIdeal_le (𝔭 := ⟨_, isPrime_span_X⟩)
-    (h𝔓 := isPrime_span_X) (comap_map_span_X hf) (disjoint_powers_C_span_X hp) hle
+  exact rank_quotient_smul_top_pos_of_map_charIdeal_le (𝔭 := ⟨_, h𝔭⟩) (comap_map_span_X hf)
+    ((Ideal.disjoint_powers_iff_notMem_of_isPrime (C p)).mpr
+      (by simpa [Ideal.mem_span_singleton, X_dvd_iff] using hp)) hle
 
 /-- Let `O` be a domain, `M` a finitely generated `O⟦X⟧`-module and `p ∈ O` nonzero. If the
 characteristic ideal of `M` lies in `(X)` after inverting `p`, then `M ⧸ X M` has positive
@@ -210,9 +201,12 @@ theorem rank_quotSMulTop_X_pos_of_map_charIdeal_baseChange_le {O' : Type*} [Comm
     0 < Module.rank O (QuotSMulTop (X : O⟦X⟧) M) := by
   have hinj := FaithfulSMul.algebraMap_injective O O'
   have : IsDomain O := hinj.isDomain _
+  have h𝔭 := Ideal.isPrime_span_singleton_of_prime (prime_X (R := O))
+  have := Ideal.isPrime_span_singleton_of_prime (prime_X (R := O'))
   rw [rank_quotSMulTop_X_eq_rank_quotient]
-  exact rank_quotient_smul_top_pos_of_map_charIdeal_baseChange_le (𝔭 := ⟨_, isPrime_span_X⟩)
-    (h𝔓 := isPrime_span_X) (comap_map_span_X hinj) (disjoint_powers_C_span_X hp) hle
+  exact rank_quotient_smul_top_pos_of_map_charIdeal_baseChange_le (𝔭 := ⟨_, h𝔭⟩)
+    (comap_map_span_X hinj) ((Ideal.disjoint_powers_iff_notMem_of_isPrime (C p)).mpr
+      (by simpa [Ideal.mem_span_singleton, X_dvd_iff] using hp)) hle
 
 end PowerSeries
 

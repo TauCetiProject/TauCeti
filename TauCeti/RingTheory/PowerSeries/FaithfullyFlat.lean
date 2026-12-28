@@ -13,6 +13,7 @@ import Mathlib.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Flat.AdicComplete
+import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.PowerSeries.Adic.Module
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -83,16 +84,10 @@ variable [IsNoetherianRing R]
 /-- **Extending the coefficients of a power series ring is flat.** For a flat map `R → S` with `R`
 noetherian, `S⟦X⟧` is flat over `R⟦X⟧`. -/
 instance flat_powerSeries [Flat R S] : Flat R⟦X⟧ S⟦X⟧ := by
-  set I := Ideal.span {(X : R⟦X⟧)}
-  set J := I.map (algebraMap R⟦X⟧ S⟦X⟧)
-  have : Flat (R⟦X⟧ ⧸ I) (S⟦X⟧ ⧸ J) := flat_quotient_span_X
   -- Modulo `X`, the map is flat, and `S⟦X⟧` is `X`-adically complete without `X`-torsion.
-  let e : QuotSMulTop (X : R⟦X⟧) S⟦X⟧ ≃ₗ[R⟦X⟧] S⟦X⟧ ⧸ J :=
-    Submodule.quotEquivOfEq _ (J.restrictScalars R⟦X⟧)
-      (by rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map]) ≪≫ₗ
-      Submodule.Quotient.restrictScalarsEquiv R⟦X⟧ J
-  have : Flat (R⟦X⟧ ⧸ I) (QuotSMulTop (X : R⟦X⟧) S⟦X⟧) :=
-    .of_linearEquiv (e.extendScalarsOfSurjective Ideal.Quotient.mk_surjective)
+  have := flat_quotient_span_X (R := R) (S := S)
+  have : Flat (R⟦X⟧ ⧸ Ideal.span {X}) (QuotSMulTop (X : R⟦X⟧) S⟦X⟧) :=
+    Flat.quotSMulTop_of_flat_quotient_map
   have := isAdicComplete_span_X_of_finite_projective R S S⟦X⟧
   exact Flat.of_flat_quotSMulTop_of_isAdicComplete (isSMulRegular_X_of_flat R S S⟦X⟧)
 
@@ -109,8 +104,8 @@ instance faithfullyFlat_powerSeries [FaithfullyFlat R S] : FaithfullyFlat R⟦X�
     rw [Ideal.map_top, Ideal.map_map, hcomm, ← Ideal.map_map] at this
     rw [← Ideal.comap_map_eq_self_of_faithfullyFlat (B := S) (I.map constantCoeff), this,
       Ideal.comap_top]
-  obtain ⟨f, hf, hf1⟩ := (Ideal.mem_map_iff_of_surjective _
-    (fun r ↦ ⟨C r, constantCoeff_C r⟩)).mp (h ▸ Submodule.mem_top : (1 : R) ∈ I.map constantCoeff)
+  obtain ⟨f, hf, hf1⟩ := (Ideal.mem_map_iff_of_surjective _ constantCoeff_surj).mp
+    (h ▸ Submodule.mem_top : (1 : R) ∈ I.map constantCoeff)
   exact Ideal.eq_top_of_isUnit_mem _ hf (isUnit_iff_constantCoeff.mpr (hf1 ▸ isUnit_one))
 
 end PowerSeries
