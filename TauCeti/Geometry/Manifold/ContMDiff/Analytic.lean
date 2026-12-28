@@ -280,7 +280,7 @@ end TauCeti
 /-- **The identity theorem on analytic manifolds.** On a preconnected `C^ω` manifold modelled
 without boundary on a locally connected space, two `C^ω` functions with values in a normed space
 that agree on a neighbourhood of a point are equal. -/
-theorem ContMDiff.eq_of_eventuallyEq [LocallyConnectedSpace E] [IsManifold I ω M]
+theorem ContMDiff.eq_of_eventuallyEq [LocallyConnectedSpace E]
     [PreconnectedSpace M] {f g : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ω f)
     (hg : ContMDiff I 𝓘(𝕜, F) ω g) {x₀ : M} (hfg : f =ᶠ[𝓝 x₀] g) : f = g :=
   funext fun x ↦ TauCeti.eqOn_of_preconnected_of_eventuallyEq_of_contMDiffAt (fun x _ ↦ hf x)

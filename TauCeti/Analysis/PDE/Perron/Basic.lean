@@ -339,7 +339,7 @@ private lemma le_ballLift [Nontrivial E] (hrΩ : closedBall c r ⊆ Ω) (hv : v 
     (hv.1.continuousOn.mono hrΩ) hH hHc (fun y hy => (hHv hy).ge) x
 
 /-- The harmonic lifting of a member of the Perron family is a member of the Perron family. -/
-private lemma ballLift_mem_perronFamily [Nontrivial E] (hΩ : IsOpen Ω)
+private lemma ballLift_mem_perronFamily (hΩ : IsOpen Ω)
     (hrΩ : closedBall c r ⊆ Ω) (hv : v ∈ perronFamily Ω g) :
     ballLift c r v ∈ perronFamily Ω g := by
   classical
