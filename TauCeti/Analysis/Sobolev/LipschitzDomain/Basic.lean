@@ -209,13 +209,13 @@ theorem _root_.LipschitzWith.lt_fst_of_mem_segment [NormedSpace ℝ E] {K : ℝ�
     (hu : u ∈ segment ℝ z w) : γ u.snd < u.fst := by
   rw [segment_eq_image'] at hu
   obtain ⟨t, ⟨ht₀, ht₁⟩, rfl⟩ := hu
-  have hl := hγ.dist_le_mul (z.snd + t • (w.snd - z.snd)) z.snd
-  rw [Real.dist_eq, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht₀] at hl
+  have hl := hγ.le_add_mul (z.snd + t • (w.snd - z.snd)) z.snd
+  rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht₀] at hl
   simp only [WithLp.add_snd, WithLp.smul_snd, WithLp.sub_snd, WithLp.add_fst, WithLp.smul_fst,
     WithLp.sub_fst, smul_eq_mul]
   rcases ht₀.eq_or_lt with ht₀ | ht₀
   · simpa [← ht₀] using hz
-  linarith only [(abs_le.mp hl).2, mul_lt_mul_of_pos_left hw ht₀,
+  linarith only [hl, mul_lt_mul_of_pos_left hw ht₀,
     mul_le_mul_of_nonneg_left hz.le (sub_nonneg.mpr ht₁)]
 
 end TauCeti

@@ -68,9 +68,10 @@ theorem _root_.MeasurableSet.exists_mem_vanishingOn_compl_integral_eq_zero_of_me
     simp only [C, B, ContinuousLinearMap.comp_apply, indicatorConstLpL_apply, mem_vanishingOn_iff]
     exact indicatorConstLp_coeFn_notMem
   have hA := indicatorMultiplication_ae (𝕜 := ℝ) hs f
-  rw [sub_apply, ← hI, map_sub, hC, sub_self]
+  have hint : I (A f - C f) = 0 := by rw [map_sub, hC, sub_self]
+  rw [sub_apply]
   refine ⟨Submodule.sub_mem _ ?_ (vanishingOn_anti (compl_subset_compl.mpr
-    inter_subset_left) hzero), rfl, fun hf ↦ ?_, fun hf ↦ ?_⟩
+    inter_subset_left) hzero), (hI _).symm.trans hint, fun hf ↦ ?_, fun hf ↦ ?_⟩
   · simpa only [compl_compl] using
       indicatorMultiplication_compl_mem_vanishingOn (𝕜 := ℝ) hs.compl f
   · rw [sub_sub_eq_add_sub, add_sub_right_comm]
@@ -80,7 +81,8 @@ theorem _root_.MeasurableSet.exists_mem_vanishingOn_compl_integral_eq_zero_of_me
     filter_upwards [mem_vanishingOn_iff.mp hf, hA, coeFn_sub f (A f)] with x hx ha he hxt
     rw [he, Pi.sub_apply, ha, sub_eq_zero]
     exact (indicator_apply_eq_self.mpr fun hxs ↦ hx (not_or.mpr ⟨hxs, hxt⟩)).symm
-  · rw [← hI, map_sub, map_sub, hC, sub_self, sub_zero, hI, hf]
+  · rw [← hI, map_sub, hint, sub_zero]
+    exact (hI f).trans hf
 
 variable [TopologicalSpace α] [OpensMeasurableSpace α] [μ.IsOpenPosMeasure]
   {ι : Type*} [Fintype ι] {Ω : Set α} {U : ι → Set α}

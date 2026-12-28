@@ -70,10 +70,10 @@ theorem starConvex_inter_preimage_normalCylinder (hc : IsLipschitzChart Ω e γ 
   have htop : γ (e y).snd + K * ‖(e x).snd - (e y).snd‖ < (e x).fst := by
     have hyb := (mem_normalCylinder.mp hyc).2.2
     have hxb := (mem_normalCylinder.mp hx).2.2
-    have hg := hc.lipschitzWith.dist_le_mul (e y).snd 0
-    rw [Real.dist_eq, dist_zero_right] at hg
+    have hg := hc.lipschitzWith.le_add_mul (e y).snd 0
+    rw [dist_zero_right] at hg
     have hd := (norm_sub_le (e x).snd (e y).snd).trans (add_le_add hxb.le hyb.le)
-    linarith only [ht, (abs_le.mp hg).2, mul_le_mul_of_nonneg_left hd K.coe_nonneg,
+    linarith only [ht, hg, mul_le_mul_of_nonneg_left hd K.coe_nonneg,
       mul_le_mul_of_nonneg_left hyb.le K.coe_nonneg]
   exact hc.lipschitzWith.lt_fst_of_mem_segment hbase htop hz
 
@@ -96,13 +96,11 @@ theorem exists_starConvex_inter (hΩ : Ω.IsLipschitzDomain E) {x : F} (hx : x �
     isLipschitzDomain_iff_exists_mem_normalCylinder.mp hΩ x hfr
   obtain ⟨e, γ, a, b, hc, hex⟩ := hc₀.exists_isLipschitzChart_eq_zero hx₀
   have ha := hc.height_pos
-  have hb := hc.radius_pos
-  let r := min b (a / (8 * (K + 1)))
-  have hr : 0 < r := by unfold r; positivity
-  have hkr : 3 * K * r < a / 2 := by
-    have hr' : r ≤ a / (8 * (K + 1)) := min_le_right _ _
-    rw [le_div_iff₀ (by positivity)] at hr'
-    linarith
+  obtain ⟨δ, hδ, hδ'⟩ := exists_pos_mul_lt (half_pos ha) (3 * (K : ℝ))
+  let r := min b δ
+  have hr : 0 < r := lt_min hc.radius_pos hδ
+  have hkr : 3 * K * r < a / 2 :=
+    (mul_le_mul_of_nonneg_left (min_le_right b δ) (by positivity)).trans_lt hδ'
   have hc' := hc.mono ha hr le_rfl (min_le_left _ _)
   let U := e ⁻¹' normalCylinder a r
   have hu : IsOpen U := (isOpen_normalCylinder a r).preimage e.continuous
@@ -136,10 +134,8 @@ theorem exists_finite_cover_starConvex [ProperSpace F] (hΩ : Ω.IsLipschitzDoma
     mem_iUnion.mpr ⟨⟨x, hx⟩, hmem ⟨x, hx⟩⟩
   let f := (Fintype.equivFin s).symm
   refine ⟨_, fun i ↦ Ω ∩ V (f i), ?_, fun i ↦ ⟨hΩ.isOpen.inter (hopen _), hstar _⟩⟩
-  refine Subset.antisymm (iUnion_subset fun _ ↦ inter_subset_left) fun x hx ↦ ?_
-  obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (hs (subset_closure hx))
-  obtain ⟨i, hi⟩ := f.surjective ⟨j, hj⟩
-  exact mem_iUnion.mpr ⟨i, hx, by simpa [hi] using hxj⟩
+  rw [← inter_iUnion, f.surjective.iUnion_comp (fun j : s ↦ V j), iUnion_subtype]
+  exact inter_eq_self_of_subset_left (subset_closure.trans hs)
 
 open MeasureTheory TopologicalSpace
 open scoped ENNReal
