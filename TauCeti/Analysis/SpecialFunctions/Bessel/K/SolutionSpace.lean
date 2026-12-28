@@ -417,25 +417,24 @@ theorem exists_eqOn_mul_sqrt_mul_positiveAxisBesselK_of_deriv_deriv_eq_of_isBigO
   have hc0 : (c : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
   set h : ℝ → ℂ := fun u ↦ u ^ (-(1 / 2) : ℝ) • g (u / c)
   have hh {u : ℝ} (hu : 0 < u) : HasDerivAt h
-      (u ^ (-(1 / 2 + 1) : ℝ) • (-(1 / 2 : ℝ) • g (u / c) + (u / c) • deriv g (u / c))) u := by
-    simpa [h, div_eq_mul_inv] using TauCeti.hasDerivAt_rpow_smul_comp_rpow_smul (1 / 2) 1 c⁻¹ hu
-      (Ψ := g) (hg.differentiableAt (Ioi_mem_nhds (by positivity)))
-  have hh' {u : ℝ} (hu : 0 < u) : HasDerivAt (deriv h) (u ^ (-(1 / 2 + 2) : ℝ) •
+      (u ^ (-(1 / 2) - 1 : ℝ) • (-(1 / 2 : ℝ) • g (u / c) + (u / c) • deriv g (u / c))) u := by
+    simpa [h, div_eq_mul_inv] using TauCeti.hasDerivAt_rpow_smul_comp_rpow_smul (-(1 / 2)) 1 c⁻¹
+      hu.ne' (Ψ := g) (hg.differentiableAt (Ioi_mem_nhds (by positivity))).hasDerivAt.hasFDerivAt
+  have hh' {u : ℝ} (hu : 0 < u) : HasDerivAt (deriv h) (u ^ (-(1 / 2) - 2 : ℝ) •
       ((3 / 4 : ℝ) • g (u / c) + -(u / c) • deriv g (u / c) +
         (u / c) ^ 2 • deriv (deriv g) (u / c))) u := by
-    have hd := TauCeti.hasDerivAt_deriv_rpow_smul_comp_rpow_mul (φ := g) (1 / 2) 1 c⁻¹ hu
-      (eventually_of_mem (Ioi_mem_nhds (by positivity)) fun y hy ↦
-        hg.differentiableAt (Ioi_mem_nhds hy))
-      (hg'.differentiableAt (Ioi_mem_nhds (by positivity)))
+    have hd := TauCeti.hasDerivAt_deriv_rpow_smul_comp_rpow_mul (φ := g) (-(1 / 2)) 1 c⁻¹ hu.ne'
+      (eventually_of_mem (Ioi_mem_nhds hu) fun t (ht : 0 < t) ↦
+        hg.differentiableAt (Ioi_mem_nhds (by positivity)))
+      (hg'.differentiableAt (Ioi_mem_nhds (by positivity))).hasDerivAt
     simp only [Real.rpow_one, ← div_eq_mul_inv] at hd
     exact hd.congr_deriv (by module)
   have hbessel (u : ℝ) (hu : 0 < u) :
       (u : ℂ) ^ 2 * deriv (deriv h) u + u * deriv h u - ((u : ℂ) ^ 2 + ν ^ 2) * h u = 0 := by
     have hu0 : (u : ℂ) ≠ 0 := ofReal_ne_zero.mpr hu.ne'
-    have h1 : u ^ (-(1 / 2 + 1) : ℝ) = u ^ (-(1 / 2) : ℝ) / u := by
-      rw [neg_add', Real.rpow_sub_one hu.ne']
-    have h2 : u ^ (-(1 / 2 + 2) : ℝ) = u ^ (-(1 / 2) : ℝ) / u ^ 2 := by
-      rw [neg_add', Real.rpow_sub hu, Real.rpow_two]
+    have h1 : u ^ (-(1 / 2) - 1 : ℝ) = u ^ (-(1 / 2) : ℝ) / u := Real.rpow_sub_one hu.ne' _
+    have h2 : u ^ (-(1 / 2) - 2 : ℝ) = u ^ (-(1 / 2) : ℝ) / u ^ 2 := by
+      rw [Real.rpow_sub hu, Real.rpow_two]
     rw [(hh' hu).deriv, (hh hu).deriv, hode _ (div_pos hu hc), h1, h2]
     simp only [h, real_smul]
     push_cast
