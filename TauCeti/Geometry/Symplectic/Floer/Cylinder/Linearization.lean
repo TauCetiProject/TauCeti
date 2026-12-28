@@ -61,6 +61,8 @@ gradings.
 
 The declarations are in the namespace `TauCeti.Floer.IsUnitaryCylinderFrame`.
 
+* `memLp_top_floerFrameConformalJetCoeff`: the coefficient field of the linearized operator is
+  essentially bounded.
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff`: the linearized operator is Fredholm. This
   needs `σ` only nondegenerate, not closed.
 * `index_jetOperator_floerFrameConformalJetCoeff`: its index, for arbitrary caps.
@@ -243,6 +245,16 @@ private theorem exists_path_forall_apply_eq :
     hS₀, hS₁, fun z v ↦ ?_⟩
   rw [floerFrameConformalJetCoeff_apply, hS]
   simp [smul_sub, smul_smul, add_assoc]
+
+/-- The coefficient field of the linearized Floer operator along a cylinder between two
+nondegenerate orbits, read in a unitary frame, is essentially bounded. -/
+theorem memLp_top_floerFrameConformalJetCoeff :
+    MemLp (σ.floerFrameConformalJetCoeff cov (fun _ ↦ 1)
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+      fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) ∞ stripMeasure := by
+  obtain ⟨S, S₀, S₁, hSc, hbot, htop, -, -, hM⟩ :=
+    hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ hx₀ hx₁ h₀ h₁
+  exact memLp_jetCoeff_of_tendsto hSc hbot htop (.of_forall hM)
 
 /-- **The linearized Floer operator along a cylinder is Fredholm.** Let `σ` be a nondegenerate
 two-form on `M`, not necessarily closed, let the almost complex structures `J` and the perturbation
