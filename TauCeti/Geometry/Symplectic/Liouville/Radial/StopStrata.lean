@@ -43,7 +43,8 @@ theorem productStop_eq_union (s : Set E) (t : Set F) :
     · exact .inl (.inr (mem_productStop.mpr ⟨h, mem_relativeSkeleton.mpr (.inl hx), ht⟩))
     by_cases hy : y = 0
     · exact .inl (.inl (mem_productStop.mpr ⟨h, hs, mem_relativeSkeleton.mpr (.inl hy)⟩))
-    refine .inr ⟨_, ?_, mixedDirection_normalize h⟩
+    refine .inr ⟨_, ?_, (mixedDirection_normalize x y).trans
+      (normalize_eq_self_of_norm_eq_one h)⟩
     exact ⟨⟨by simp [norm_normalize hx], (mem_relativeSkeleton.mp hs).resolve_left hx⟩,
       ⟨by simp [norm_normalize hy], (mem_relativeSkeleton.mp ht).resolve_left hy⟩, trivial⟩
   · rintro _ ⟨⟨x, y, r⟩, ⟨⟨hx, hs⟩, ⟨hy, ht⟩, -⟩, rfl⟩

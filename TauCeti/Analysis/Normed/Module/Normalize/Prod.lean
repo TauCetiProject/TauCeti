@@ -51,65 +51,50 @@ private theorem exists_mixedDirection_eq_smul (x : E) (y : F) (r : ℝ) :
   have hu := (norm_mixedDirection_eq_one_iff (x, y, r)).mpr h
   rw [mixedDirection_def, norm_normalize_eq_one_iff] at hu
   have hp := norm_pos_iff.mpr hu
-  refine ⟨_, inv_pos.mpr hp, ?_⟩
-  rw [mixedDirection_def, ← Prod.smul_mk]
-  exact (eq_inv_smul_iff₀ hp.ne').mpr (norm_smul_normalize _)
+  exact ⟨_, inv_pos.mpr hp, rfl⟩
 
 /-- The first direction is independent of the second input and relative scale. -/
-@[simp] theorem normalize_fst_mixedDirection {x : E} (hx : ‖x‖ = 1) (y : F) (r : ℝ) :
-    NormedSpace.normalize (mixedDirection (x, y, r)).1 = x := by
+@[simp] theorem normalize_fst_mixedDirection (x : E) (y : F) (r : ℝ) :
+    NormedSpace.normalize (mixedDirection (x, y, r)).1 = NormedSpace.normalize x := by
   obtain ⟨c, hc, he⟩ := exists_mixedDirection_eq_smul x y r
   rw [he]
-  dsimp only
-  rw [normalize_smul_of_pos hc, normalize_eq_self_of_norm_eq_one hx]
+  exact normalize_smul_of_pos hc x
 
-/-- Exponential scaling preserves the second unit direction. -/
-@[simp] theorem normalize_snd_mixedDirection (x : E) {y : F} (hy : ‖y‖ = 1) (r : ℝ) :
-    NormedSpace.normalize (mixedDirection (x, y, r)).2 = y := by
+/-- Exponential scaling preserves the second direction. -/
+@[simp] theorem normalize_snd_mixedDirection (x : E) (y : F) (r : ℝ) :
+    NormedSpace.normalize (mixedDirection (x, y, r)).2 = NormedSpace.normalize y := by
   obtain ⟨c, hc, he⟩ := exists_mixedDirection_eq_smul x y r
   rw [he]
-  dsimp only
-  rw [normalize_smul_of_pos hc, normalize_smul_of_pos (exp_pos r),
-    normalize_eq_self_of_norm_eq_one hy]
+  exact (normalize_smul_of_pos hc _).trans (normalize_smul_of_pos (exp_pos r) y)
 
-/-- On unit inputs the log ratio of the component norms recovers the real coordinate. -/
+/-- On nonzero inputs the relative scale translates the log ratio of the radii. -/
 @[simp] theorem log_norm_div_mixedDirection {x : E} {y : F}
-    (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (r : ℝ) :
-    log (‖(mixedDirection (x, y, r)).2‖ / ‖(mixedDirection (x, y, r)).1‖) = r := by
+    (hx : x ≠ 0) (hy : y ≠ 0) (r : ℝ) :
+    log (‖(mixedDirection (x, y, r)).2‖ / ‖(mixedDirection (x, y, r)).1‖) =
+      r + log (‖y‖ / ‖x‖) := by
   obtain ⟨c, hc, he⟩ := exists_mixedDirection_eq_smul x y r
   simp only [he, norm_smul, Real.norm_of_nonneg hc.le, Real.norm_of_nonneg (exp_pos r).le,
-    hx, hy, mul_one, mul_div_cancel_left₀ _ hc.ne', log_exp]
+    mul_div_mul_left _ _ hc.ne']
+  rw [mul_div_assoc, log_mul (exp_ne_zero r)
+    (div_ne_zero (norm_ne_zero_iff.mpr hy) (norm_ne_zero_iff.mpr hx)), log_exp]
 
-/-- The two directions and the log ratio recover the parameters on the mixed stratum. -/
-theorem mixedDirection_coordinates {x : E} {y : F}
-    (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (r : ℝ) :
-    let p := mixedDirection (x, y, r)
-    (NormedSpace.normalize p.1, NormedSpace.normalize p.2, log (‖p.2‖ / ‖p.1‖)) = (x, y, r) := by
-  exact Prod.ext (normalize_fst_mixedDirection hx y r)
-    (Prod.ext (normalize_snd_mixedDirection x hy r) (log_norm_div_mixedDirection hx hy r))
-
-/-- Normalizing each nonzero component and recording its relative scale loses no
-information on the unit section. -/
-@[simp] theorem mixedDirection_normalize {x : E} {y : F} (h : ‖(x, y)‖ = 1) :
+/-- The two directions and the log ratio reconstruct the normalized pair, even on the axes. -/
+@[simp] theorem mixedDirection_normalize (x : E) (y : F) :
     mixedDirection (NormedSpace.normalize x, NormedSpace.normalize y, log (‖y‖ / ‖x‖)) =
-      (x, y) := by
-  have hp := normalize_eq_self_of_norm_eq_one h
+      NormedSpace.normalize (x, y) := by
   by_cases hx : x = 0
   · subst x
-    have hy : ‖y‖ = 1 := by simpa [Prod.norm_def, max_eq_right (norm_nonneg y)] using h
-    simpa [mixedDirection, normalize_eq_self_of_norm_eq_one hy] using hp
-  by_cases hy : y = 0
-  · subst y
-    have hu : ‖x‖ = 1 := by simpa [Prod.norm_def, max_eq_left (norm_nonneg x)] using h
-    simpa [mixedDirection, normalize_eq_self_of_norm_eq_one hu] using hp
+    have he : NormedSpace.normalize ((0 : E), y) = (0, NormedSpace.normalize y) := by
+      simp [NormedSpace.normalize, Prod.norm_def]
+    simpa [mixedDirection, he] using normalize_normalize ((0 : E), y)
   have hx' := norm_pos_iff.mpr hx
-  have hy' := norm_pos_iff.mpr hy
   have he : Real.exp (log (‖y‖ / ‖x‖)) • NormedSpace.normalize y = ‖x‖⁻¹ • y := by
-    rw [exp_log (div_pos hy' hx'), div_eq_inv_mul, mul_smul, norm_smul_normalize]
-  have hxn : NormedSpace.normalize x = ‖x‖⁻¹ • x :=
-    (eq_inv_smul_iff₀ hx'.ne').mpr (norm_smul_normalize x)
+    by_cases hy : y = 0
+    · simp [hy]
+    rw [exp_log (div_pos (norm_pos_iff.mpr hy) hx'), div_eq_inv_mul, mul_smul,
+      norm_smul_normalize]
   dsimp only [mixedDirection]
-  rw [he, hxn, ← Prod.smul_mk,
-    normalize_smul_of_pos (inv_pos.mpr hx'), hp]
+  rw [he]
+  exact normalize_smul_of_pos (inv_pos.mpr hx') (x, y)
 
 end NormedSpace
