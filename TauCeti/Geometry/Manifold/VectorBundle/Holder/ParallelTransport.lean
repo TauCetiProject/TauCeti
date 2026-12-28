@@ -180,6 +180,27 @@ private theorem norm_coord_sub_le_of_norm_sub_le (A : FiniteBundleAtlas E M F V)
         have h2 : 0 ≤ (C₃ : ℝ) * ((C₂ + 1) * (d * v)) := by positivity
         nlinarith
 
+omit [NormedSpace ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, NormedSpace ℝ (V x)] [VectorBundle ℝ F V] in
+/-- The chart increment bound of `exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE` at
+scale `δ'`, together with a bound `B` on the readings of `u` in chart `i`, makes these readings
+`α`-Hölder on the chart image. -/
+private theorem holderOnWith_coord_of_norm_coord_sub_le (A : FiniteBundleAtlas E M F V)
+    {α : ℝ≥0} (hα : α ≤ 1) {u : ∀ x, V x} {i : Fin A.n} {C κ B : ℝ≥0} {δ' : ℝ} (hδ' : 0 < δ')
+    (h : ∀ y ∈ A.image i, ∀ z ∈ A.image i, dist y z ≤ δ' →
+      ‖A.coord i u y - A.coord i u z‖ ≤
+        C * (κ * dist y z ^ (α : ℝ) + dist y z * ‖A.coord i u y‖))
+    (hB : ∀ y ∈ A.image i, ‖A.coord i u y‖ ≤ B) :
+    HolderOnWith (C * κ + C * B + 2 * B * (min δ' 1).toNNReal ^ (-(α : ℝ))) α (A.coord i u)
+      (A.image i) := by
+  refine HolderOnWith.of_dist_le_add_mul_of_dist_le hα hδ' (fun y hy z hz hyz ↦ ?_)
+    fun y hy z hz ↦ ?_
+  · rw [dist_eq_norm]
+    calc _ ≤ C * (κ * dist y z ^ (α : ℝ) + dist y z * ‖A.coord i u y‖) := h y hy z hz hyz
+      _ ≤ C * (κ * dist y z ^ (α : ℝ) + dist y z * B) := by gcongr; exact hB y hy
+      _ = _ := by push_cast; ring
+  · exact (dist_le_norm_add_norm _ _).trans (by push_cast; linarith [hB y hy, hB z hz])
+
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [ContinuousFiberNorm F V] [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)]
@@ -356,16 +377,8 @@ theorem exists_holderOnWith_coord_of_hasParallelIncrementLE {α : ℝ≥0} (hα 
   obtain ⟨B, hB0, hB⟩ := A.exists_norm_coord_le_of_hasParallelIncrementLE cov hα hδ hu i
   lift B to ℝ≥0 using hB0
   -- Enlarge `κ` to a nonnegative constant.
-  have h' := h α hα u κ.toNNReal κ.toNNReal.coe_nonneg (hu.mono (Real.le_coe_toNNReal κ) le_rfl) i
-  refine ⟨_, HolderOnWith.of_dist_le_add_mul_of_dist_le (K := C * κ.toNNReal) (L := C * B)
-    (D := 2 * B) hα hδ' (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_⟩
-  · rw [dist_eq_norm]
-    refine (h' y hy z hz hyz).trans ?_
-    push_cast
-    rw [mul_add, ← mul_assoc, mul_comm (dist y z), ← mul_assoc]
-    gcongr
-    exact hB y hy
-  · exact (dist_le_norm_add_norm _ _).trans (by push_cast; linarith [hB y hy, hB z hz])
+  exact ⟨_, A.holderOnWith_coord_of_norm_coord_sub_le hα hδ'
+    (h α hα u κ.toNNReal κ.toNNReal.coe_nonneg (hu.mono (Real.le_coe_toNNReal κ) le_rfl) i) hB⟩
 
 /-- **Parallel increments are bounded by the norm of `C^{0,α}(V)`.** For `α ≤ 1` there are `C` and
 a scale `δ > 0` such that every `w ∈ C^{0,α}(V)` has `α`-Hölder parallel increments with constant
@@ -414,16 +427,9 @@ theorem exists_forall_norm_le_of_norm_toSection_le_of_hasParallelIncrementLE {α
     obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
     exact ((hc _ i x hx).1).trans (by gcongr; exact hS x)
   have hH : HolderOnWith (C * κ + C * (c * S) + 2 * (c * S) * R) α
-      (A.coord i (HolderSection.toSection w)) (A.image i) := by
-    refine HolderOnWith.of_dist_le_add_mul_of_dist_le hα hδ' (fun y hy z hz hyz ↦ ?_)
-      fun y hy z hz ↦ ?_
-    · rw [dist_eq_norm]
-      refine (h α hα _ κ κ.coe_nonneg hκ i y hy z hz hyz).trans ?_
-      push_cast
-      rw [mul_add, ← mul_assoc, mul_comm (dist y z), ← mul_assoc]
-      gcongr
-      exact hB y hy
-    · exact (dist_le_norm_add_norm _ _).trans (by push_cast; linarith [hB y hy, hB z hz])
+      (A.coord i (HolderSection.toSection w)) (A.image i) :=
+    A.holderOnWith_coord_of_norm_coord_sub_le hα hδ' (h α hα _ κ κ.coe_nonneg hκ i)
+      fun y hy ↦ by exact_mod_cast hB y hy
   rw [← CkHolderSpaceOn.zeroEquivHolderSpace.norm_map]
   refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := c * S) (by positivity) (fun y ↦ ?_)
     (K := C * κ + C * (c * S) + 2 * (c * S) * R) fun y z ↦ ?_).trans ?_
