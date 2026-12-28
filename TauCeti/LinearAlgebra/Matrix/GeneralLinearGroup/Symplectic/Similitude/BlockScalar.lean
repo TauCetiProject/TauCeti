@@ -189,6 +189,8 @@ theorem blockScalarMatrixFin_injective [NeZero m] :
   (reindexAlgEquiv R R finSumFinEquiv).injective.comp blockScalarMatrix_injective
 
 /-- For `m = 1` the block-scalar matrix `g ⊗ 1` is `g`. -/
+-- Fire before the general `blockScalarMatrixFin_apply`, which writes the matrix in blocks.
+@[simp high]
 theorem blockScalarMatrixFin_fin_one (g : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
     blockScalarMatrixFin 1 g = g := by
   have h₀ : finSumFinEquiv.symm (0 : Fin (1 + 1)) = .inl 0 := by decide

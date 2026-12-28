@@ -124,15 +124,6 @@ theorem inverseTransposeCoordinateIso_inv_mk (y : GeneralLinear.coordinateHopfAl
 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
-/-- The matrix of a point of `Sp₂ₘ` is the matrix of its restriction to `O(GL₂ₘ)`. -/
-private theorem coe_pointsMulEquiv_toConv (φ : coordinateHopfAlgebra R m →ₐ[R] A) :
-    (pointsMulEquiv R m (A := A) (toConv φ) : GL (Fin (m + m)) A) =
-      GeneralLinear.pointsMulEquiv (m + m)
-        (toConv (φ.comp (Ideal.Quotient.mkₐ R (definingHopfIdeal R m).toIdeal))) := by
-  rw [← pointsMulEquiv_coe, CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv]
-  exact congrArg _ (ofConv_injective (AlgHom.ext fun x ↦
-    congrArg φ (CommHopfAlgCat.mkQuotient_apply _ _ x)))
-
 /-- **Inverse transpose on `Sp₂ₘ`, on points.** Precomposing an algebra-valued point of `Sp₂ₘ` with
 the inverse-transpose coordinate automorphism replaces its matrix `g` by `(g⁻¹)ᵀ`. -/
 @[simp]
@@ -142,10 +133,12 @@ theorem coe_pointsMulEquiv_comp_inverseTransposeCoordinateIso
         coordinateHopfAlgebra R m →ₐ[R] coordinateHopfAlgebra R m))) : GL (Fin (m + m)) A) =
       Matrix.GeneralLinearGroup.inverseTranspose
         (pointsMulEquiv R m (A := A) (toConv φ) : GL (Fin (m + m)) A) := by
-  rw [coe_pointsMulEquiv_toConv, coe_pointsMulEquiv_toConv,
-    ← GeneralLinear.pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, ofConv_toConv]
-  exact congrArg _ (ofConv_injective (AlgHom.ext fun x ↦
-    congrArg φ (inverseTransposeCoordinateIso_hom_mk x)))
+  rw [← pointsMulEquiv_comp_coordinateMap, ← pointsMulEquiv_comp_coordinateMap,
+    ← GeneralLinear.pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, ofConv_toConv,
+    coordinateMap_def]
+  refine congrArg _ (ofConv_injective (AlgHom.ext fun x ↦ congrArg φ ?_))
+  exact (congrArg _ (CommHopfAlgCat.mkQuotient_apply _ _ x)).trans
+    ((inverseTransposeCoordinateIso_hom_mk x).trans (CommHopfAlgCat.mkQuotient_apply _ _ _).symm)
 
 /-- **On `Sp₂ₘ`, inner conjugation by a symplectic multiple of `Jₘ` is inverse transpose**:
 `J g J⁻¹ = (g⁻¹)ᵀ` for every symplectic matrix `g`. This applies to `Jₘ` and to `-Jₘ`. -/
@@ -182,9 +175,13 @@ theorem mem_twistedRealPoints_inverseTransposeCoordinateIso_iff
     p ∈ twistedRealPoints (inverseTransposeCoordinateIso ℝ m) ↔
       ((pointsMulEquiv ℝ m (A := ℂ) (toConv p) : GL (Fin (m + m)) ℂ) :
         Matrix (Fin (m + m)) (Fin (m + m)) ℂ) ∈ Matrix.unitaryGroup (Fin (m + m)) ℂ := by
+  have hmk : (coordinateMap ℝ m).hom.toAlgHom =
+      Ideal.Quotient.mkₐ ℝ (definingHopfIdeal ℝ m).toIdeal := by
+    rw [coordinateMap_def]
+    exact AlgHom.ext (CommHopfAlgCat.mkQuotient_apply _ _)
   rw [inverseTransposeCoordinateIso_def,
-    GeneralLinear.mem_twistedRealPoints_inverseTransposeQuotientIso_iff,
-    ← coe_pointsMulEquiv_toConv, mem_unitarySubgroup_GL_iff_mem_unitaryGroup]
+    GeneralLinear.mem_twistedRealPoints_inverseTransposeQuotientIso_iff, ← hmk,
+    pointsMulEquiv_comp_coordinateMap, mem_unitarySubgroup_GL_iff_mem_unitaryGroup]
 
 /-- **Inverse transpose is a Cartan involution of `Sp₂ₘ` over `ℝ`**: its twisted real form is the
 compact group `Sp₂ₘ(ℂ) ∩ U(2m)`. -/

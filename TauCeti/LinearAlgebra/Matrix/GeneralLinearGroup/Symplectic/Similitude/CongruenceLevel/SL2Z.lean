@@ -57,14 +57,6 @@ namespace GSp
 variable {l : Type*} [DecidableEq l] [Fintype l] [Nonempty l] {R : Type*} [CommRing R]
   {N : ℕ} (f : R →+* ZMod N)
 
-omit [Fintype l] in
-/-- A scalar matrix with integer entry `a` reduces along `f : R →+* ZMod N` to the scalar matrix of
-`b` exactly when `a` is `b` modulo `N`. -/
-private theorem map_intCast_smul_one_eq_iff {a : ℤ} {b : ZMod N} :
-    ((a : R) • (1 : Matrix l l R)).map f = b • 1 ↔ (a : ZMod N) = b := by
-  rw [Matrix.map_smul' f _ _ (map_mul f), Matrix.map_one f (map_zero f) (map_one f), map_intCast,
-    smul_one_eq_diagonal, smul_one_eq_diagonal, diagonal_eq_diagonal_iff, forall_const]
-
 /-- **`Γ(f) ∩ SL(2, ℤ) = Γ(N)`**: an element of `SL(2, ℤ)` reduces to the identity along
 `f : R →+* ZMod N` exactly when it lies in Mathlib's principal congruence subgroup of level `N`.
 For `f = PadicInt.toZModPow m` this is `Γ(pᵐ) ∩ SL(2, ℤ) = Γ(pᵐ)`. -/
@@ -73,7 +65,8 @@ theorem comap_ofSL2Z_Gamma : (Gamma l f).comap (ofSL2Z l R) = CongruenceSubgroup
   rw [Subgroup.mem_comap, mem_Gamma_iff, coe_ofSL2Z, CongruenceSubgroup.Gamma_mem,
     ← fromBlocks_one, fromBlocks_map, fromBlocks_inj, ← one_smul (ZMod N) (1 : Matrix l l (ZMod N)),
     ← zero_smul (ZMod N) (1 : Matrix l l (ZMod N))]
-  simp only [map_intCast_smul_one_eq_iff]
+  simp only [smul_one_eq_diagonal, diagonal_map (map_zero f), map_intCast,
+    diagonal_eq_diagonal_iff, forall_const]
 
 /-- **`Γ₁(f) ∩ SL(2, ℤ) = Γ₁(N)`**: an element `(a b; c d)` of `SL(2, ℤ)` reduces to `(1 ∗; 0 1)`
 along `f : R →+* ZMod N` exactly when `a ≡ d ≡ 1` and `c ≡ 0` modulo `N`. -/
@@ -83,7 +76,8 @@ theorem comap_ofSL2Z_Gamma1 :
   rw [Subgroup.mem_comap, mem_Gamma1_iff, coe_ofSL2Z, CongruenceSubgroup.Gamma1_mem,
     ← one_smul (ZMod N) (1 : Matrix l l (ZMod N)), ← zero_smul (ZMod N) (1 : Matrix l l (ZMod N))]
   simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₂₁, toBlocks_fromBlocks₂₂,
-    map_intCast_smul_one_eq_iff]
+    smul_one_eq_diagonal, diagonal_map (map_zero f), map_intCast, diagonal_eq_diagonal_iff,
+    forall_const]
   tauto
 
 /-- **`Γ₀(f) ∩ SL(2, ℤ) = Γ₀(N)`**: an element `(a b; c d)` of `SL(2, ℤ)` reduces to a block
@@ -94,7 +88,9 @@ theorem comap_ofSL2Z_Gamma0 :
   ext γ
   rw [Subgroup.mem_comap, mem_Gamma0_iff, multiplier_ofSL2Z, coe_ofSL2Z,
     CongruenceSubgroup.Gamma0_mem, toBlocks_fromBlocks₂₁, Units.val_one, map_one,
-    and_iff_left rfl, ← zero_smul (ZMod N) (1 : Matrix l l (ZMod N)), map_intCast_smul_one_eq_iff]
+    and_iff_left rfl, ← zero_smul (ZMod N) (1 : Matrix l l (ZMod N)), smul_one_eq_diagonal,
+    smul_one_eq_diagonal, diagonal_map (map_zero f), diagonal_eq_diagonal_iff, forall_const,
+    map_intCast]
 
 -- Fire before the general `mem_Gamma_iff`, `mem_Gamma1_iff` and `mem_Gamma0_iff`, which would
 -- unfold membership into block-matrix equations.
