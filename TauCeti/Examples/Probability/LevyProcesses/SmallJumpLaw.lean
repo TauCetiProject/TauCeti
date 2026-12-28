@@ -23,8 +23,9 @@ moment `t ∫_{|x| ≤ 1} x² dν`. This file evaluates both formulas in two cas
   `exp (t (e^{iu} - 1 - iu))` and second moment `t`: the mark `1` lies on the threshold and is
   counted. If `|a| > 1`, then almost surely `M_t = 0` for all `t`.
 * The measure `ν`, as above, gets additional mass at `0`. Both integrands vanish at `x = 0`, so the
-  law of `M_t` does not change. The additional mass may be infinite, although `N` then almost surely
-  gives infinite mass to every window `(0, t] × ℝ` with `t > 0`.
+  law of `M_t` does not change. The additional mass may be infinite. For example, if `ν = ∞ δ₀`,
+  then for each fixed `t > 0`, almost surely `N` gives infinite mass to the window `(0, t] × ℝ`, and
+  yet `M_t = 0`.
 
 ## References
 
@@ -178,8 +179,8 @@ example (hN : IsPoissonRandomMeasure P N (nnvolume.prod (ν + c • Measure.dira
   rw [charFun_map_compensatedSmallJumps_of_add_smul_dirac_zero hN hν,
     hN'.charFun_map_compensatedSmallJumps hν]
 
-/-- **Infinite mass at `0`.** If `N` has the intensity `Leb ⊗ (∞ δ₀)`, then almost surely it gives
-infinite mass to the window `(0, t] × ℝ` with `t > 0`, and yet `M_t = 0`. -/
+/-- **Infinite mass at `0`.** If `N` has the intensity `Leb ⊗ (∞ δ₀)`, then for each fixed `t > 0`,
+almost surely `N` gives infinite mass to the window `(0, t] × ℝ`, and yet `M_t = 0`. -/
 example (hN : IsPoissonRandomMeasure P N (nnvolume.prod ((∞ : ℝ≥0∞) • Measure.dirac 0)))
     {t : ℝ≥0} (ht : 0 < t) :
     ∀ᵐ ω ∂P, N ω (Ioc 0 t ×ˢ univ) = ∞ ∧
