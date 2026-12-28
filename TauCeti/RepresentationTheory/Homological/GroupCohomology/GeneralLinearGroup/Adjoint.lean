@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -56,11 +57,8 @@ private theorem lowerLeft_eq_zero (t : (ZMod p)ˣ) (ht : (t : ZMod p) = 2)
     rw [hc, ht, ← (one_add_one_eq_two : (1 : ZMod p) + 1 = 2), AddChar.map_add_eq_mul] at h
     exact h.symm
   have hd (X : Matrix (Fin 2) (Fin 2) k) : adRepresentation ρ D X 1 0 = 2 * X 1 0 := by
-    rw [adRepresentation_apply, ← map_inv]
-    unfold D
-    rw [← map_inv]
-    simp only [ρ, val_map_apply, coe_diagonal_apply, diagonal_map (map_zero _),
-      Matrix.mul_diagonal, Matrix.diagonal_mul]
+    unfold ρ D
+    rw [adRepresentation_apply, map_diagGL, coe_diagGL_mul_mul_inv_apply]
     simp [ht, map_ofNat]
   have h := congrArg c he
   simp only [cocycles₁_map_mul, map_add] at h

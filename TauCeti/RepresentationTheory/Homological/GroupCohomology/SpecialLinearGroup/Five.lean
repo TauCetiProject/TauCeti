@@ -288,10 +288,10 @@ theorem H1AdZeroLinearEquiv_H1π (c : cocycles₁ (Rep.of (adZeroRepresentation
   apply LinearMap.equivOfSurjectiveOfKerEq_apply
 
 /-- The exceptional adjoint first cohomology of `SL₂(𝔽₅)` has rank one over every
-nontrivial commutative `𝔽₅`-algebra. -/
-theorem finrank_H1_adZeroRepresentation [Nontrivial k] :
+commutative `𝔽₅`-algebra. -/
+theorem finrank_H1_adZeroRepresentation :
     Module.finrank k (H1 (Rep.of (adZeroRepresentation
       (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))) = 1 := by
-  rw [(H1AdZeroLinearEquiv k).finrank_eq, Module.finrank_self]
+  rw [(H1AdZeroLinearEquiv k).finrank_eq, CommSemiring.finrank_self]
 
 end TauCeti.SLTwoZModFive
