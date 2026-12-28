@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import TauCeti.Analysis.Convex.SupportingChord
 
@@ -21,9 +20,6 @@ By convexity, the real exponential lies below its chord over an interval.
   `x` of the chord of `s ↦ exp (t * s)` through the points `a` and `b`.
 * `Real.exp_mul_le_one_sub_mul`: on `[0, 1]`, `exp (t x) ≤ 1 − x (1 − exp t)`, the chord through
   `0` and `1`.
-* `Real.exp_mul_le_one_add_div_rpow_mul`: for `0 ≤ u ≤ y`, `0 ≤ l` and `t ≤ 1`,
-  `exp (l u) ≤ 1 + (u / y) ^ t (exp (l y) − 1)`, the chord bound through `0` and `y` weakened to a
-  power of order at most one.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 * `Real.mul_le_one_sub_exp_neg_mul`: a bound `ρ x ≤ 1 - exp (-c x)` at `x = a` holds on `[0, a]`.
@@ -73,23 +69,6 @@ theorem exp_mul_le_one_sub_mul {x : ℝ} (hx : x ∈ Set.Icc 0 1) (t : ℝ) :
   have h := exp_mul_le_add_mul zero_lt_one hx t
   norm_num at h
   linarith
-
-/-- For `0 ≤ u ≤ y`, `0 ≤ l` and `t ≤ 1`, `exp (l u) ≤ 1 + (u / y) ^ t (exp (l y) − 1)`. The chord
-bound gives `exp (l u) − 1 ≤ (u / y) (exp (l y) − 1)`, and `u / y ≤ (u / y) ^ t` since
-`u / y ≤ 1`. -/
-theorem exp_mul_le_one_add_div_rpow_mul {l u y t : ℝ} (hl : 0 ≤ l) (hu : 0 ≤ u) (huy : u ≤ y)
-    (ht : t ≤ 1) : exp (l * u) ≤ 1 + (u / y) ^ t * (exp (l * y) - 1) := by
-  rcases (hu.trans huy).eq_or_lt with rfl | hy
-  · simp [le_antisymm huy hu]
-  have ha0 : 0 ≤ u / y := div_nonneg hu hy.le
-  have ha1 : u / y ≤ 1 := div_le_one_of_le₀ huy hy.le
-  have hchord := exp_mul_le_one_sub_mul ⟨ha0, ha1⟩ (l * y)
-  rw [mul_assoc, mul_div_cancel₀ u hy.ne'] at hchord
-  have hexp : 0 ≤ exp (l * y) - 1 := sub_nonneg.2 (one_le_exp (mul_nonneg hl hy.le))
-  calc exp (l * u) ≤ 1 + u / y * (exp (l * y) - 1) := by linarith
-    _ ≤ 1 + (u / y) ^ t * (exp (l * y) - 1) := by
-        gcongr
-        exact self_le_rpow_of_le_one ha0 ha1 ht
 
 /-- Strict convexity of the exponential along a chord from `0`: for `b ≠ 0` and `0 < t < s`,
 `exp (b t) − 1 < (t / s) (exp (b s) − 1)`. -/

@@ -8,8 +8,8 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
-import TauCeti.Analysis.SpecialFunctions.Exp.Chord
-import TauCeti.Data.Real.Truncation
+import TauCeti.Probability.Moments.Poisson.Chernoff
+import TauCeti.Probability.Moments.Poisson.MGF
 
 /-!
 # The Fuk–Nagaev inequality for nonnegative summands
@@ -41,11 +41,14 @@ renewal theorems with infinite mean, are proved.
 
 ## Implementation notes
 
-The proof is the exponential Markov inequality applied to the truncated summands
-`Xᵢ 1{Xᵢ ≤ y}`. By convexity, `e^{λu} - 1 ≤ (u / y)^t (e^{λy} - 1)` for `0 ≤ u ≤ y`, which bounds
-the moment-generating function of a truncated summand by
-`exp ((e^{λy} - 1) E[Xᵢ^t; Xᵢ ≤ y] / y^t)`; the choice `λ = y⁻¹ log (1 + x y^{t-1} / M)`, with `M`
-the sum of the truncated moments, gives the bound.
+The proof is the exponential Markov inequality applied to the variables
+`Yᵢ = (Xᵢ / y)^t 1{Xᵢ ≤ y}`, which take values in `[0, 1]` and have means
+`E[Xᵢ^t; Xᵢ ≤ y] / y^t`. Their sum therefore has the Poisson moment bound
+(`ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc`) with mean `m = M / y^t`, `M` the sum of
+the truncated moments. Since `u ≤ u^t` on `[0, 1]`, on the event the sum of the `Yᵢ` is at least
+`x / y`, and the Poisson Chernoff bound
+`TauCeti.Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le` gives
+`(m y / x)^{x/y} e^{x/y - m} ≤ e^{x/y} (M / (x y^{t-1}))^{x/y}`.
 
 ## References
 
@@ -66,149 +69,85 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- The moment-generating function of a truncated nonnegative variable at `λ ≥ 0` is at most
-`1 + (e^{λy} - 1) E[Z^t; Z ≤ y] / y^t`, for `0 ≤ t ≤ 1`. -/
-private theorem mgf_trunc_le [IsProbabilityMeasure P] {Z : Ω → ℝ≥0} (hZ : AEMeasurable Z P)
-    {l y t : ℝ} (hl : 0 ≤ l) (hy : 0 < y) (ht : t ∈ Icc (0 : ℝ) 1) :
-    mgf (fun ω ↦ Real.truncate y (Z ω)) P l ≤
-      1 + (Real.exp (l * y) - 1) / y ^ t * ∫ ω in {ω | (Z ω : ℝ) ≤ y}, (Z ω : ℝ) ^ t ∂P := by
-  set s : Set Ω := {ω | (Z ω : ℝ) ≤ y}
-  set c : ℝ := (Real.exp (l * y) - 1) / y ^ t
-  have hs : NullMeasurableSet s P :=
-    hZ.nullMeasurable (measurableSet_le measurable_coe_nnreal_real measurable_const)
-  have hZt : AEStronglyMeasurable (fun ω ↦ (Z ω : ℝ) ^ t) P :=
-    (hZ.coe_nnreal_real.pow_const t).aestronglyMeasurable
-  have hind : Integrable (s.indicator fun ω ↦ (Z ω : ℝ) ^ t) P := by
-    refine Integrable.of_bound (hZt.indicator₀ hs) (y ^ t) (ae_of_all _ fun ω ↦ ?_)
-    by_cases hω : ω ∈ s
-    · rw [indicator_of_mem hω, Real.norm_of_nonneg (by positivity)]
-      exact Real.rpow_le_rpow (Z ω).coe_nonneg hω ht.1
-    · rw [indicator_of_notMem hω, norm_zero]; positivity
-  have htr : AEMeasurable (fun ω ↦ Real.truncate y (Z ω)) P :=
-    (Real.measurable_truncate y).comp_aemeasurable hZ.coe_nnreal_real
-  have hexp : Integrable (fun ω ↦ Real.exp (l * Real.truncate y (Z ω))) P :=
-    integrable_exp_mul_of_le l y hl htr
-      (ae_of_all _ fun ω ↦ (le_abs_self _).trans (Real.abs_truncate_le hy.le _))
-  have hpt : ∀ ω, Real.exp (l * Real.truncate y (Z ω)) ≤
-      1 + c * s.indicator (fun ω ↦ (Z ω : ℝ) ^ t) ω := by
-    intro ω
-    by_cases hω : ω ∈ s
-    · have hω' : (Z ω : ℝ) ≤ y := hω
-      rw [indicator_of_mem hω, Real.truncate_of_abs_le (by rwa [NNReal.abs_eq])]
-      calc Real.exp (l * Z ω) ≤ 1 + ((Z ω : ℝ) / y) ^ t * (Real.exp (l * y) - 1) :=
-            Real.exp_mul_le_one_add_div_rpow_mul hl (Z ω).coe_nonneg hω' ht.2
-        _ = 1 + c * (Z ω : ℝ) ^ t := by
-            rw [Real.div_rpow (Z ω).coe_nonneg hy.le]
-            simp only [c]
-            ring
-    · have hω' : y < |(Z ω : ℝ)| := by rwa [NNReal.abs_eq, ← not_le]
-      simp [indicator_of_notMem hω, Real.truncate_of_lt_abs hω']
-  calc mgf (fun ω ↦ Real.truncate y (Z ω)) P l
-      = ∫ ω, Real.exp (l * Real.truncate y (Z ω)) ∂P := by rw [mgf]
-    _ ≤ ∫ ω, (1 + c * s.indicator (fun ω ↦ (Z ω : ℝ) ^ t) ω) ∂P :=
-        integral_mono hexp ((integrable_const _).add (hind.const_mul c)) hpt
-    _ = 1 + c * ∫ ω in s, (Z ω : ℝ) ^ t ∂P := by
-        rw [integral_add (integrable_const _) (hind.const_mul c), integral_const,
-          integral_const_mul, integral_indicator₀ hs]
-        simp
-
-/-- The exponential Markov bound behind the Fuk–Nagaev inequality: for `λ ≥ 0`, the probability
-that the sum is at least `x` while every summand is at most `y` is at most
-`exp (-λ x + (e^{λy} - 1) M / y^t)`, with `M` the sum of the truncated moments of order `t`. -/
-private theorem measureReal_sum_ge_le_exp {X : ι → Ω → ℝ≥0} (hindep : iIndepFun X P)
-    (hX : ∀ i, AEMeasurable (X i) P) (s : Finset ι) {l x y t : ℝ} (hl : 0 ≤ l) (hy : 0 < y)
-    (ht : t ∈ Icc (0 : ℝ) 1) :
-    P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} ≤
-      Real.exp (-l * x + (Real.exp (l * y) - 1) / y ^ t *
-        ∑ i ∈ s, ∫ ω in {ω | (X i ω : ℝ) ≤ y}, (X i ω : ℝ) ^ t ∂P) := by
-  have := hindep.isProbabilityMeasure
-  set Y : ι → Ω → ℝ := fun i ω ↦ Real.truncate y (X i ω)
-  set c : ℝ := (Real.exp (l * y) - 1) / y ^ t
-  have htr : Measurable fun u : ℝ≥0 ↦ Real.truncate y u :=
-    (Real.measurable_truncate y).comp measurable_coe_nnreal_real
-  have hY : ∀ i, AEMeasurable (Y i) P := fun i ↦ htr.comp_aemeasurable (hX i)
-  have hYind : iIndepFun Y P := hindep.comp (fun _ u ↦ Real.truncate y u) fun _ ↦ htr
-  have hsub : {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} ⊆
-      {ω | x ≤ ∑ i ∈ s, Y i ω} := by
-    rintro ω ⟨hsum, hmax⟩
-    refine hsum.trans_eq (Finset.sum_congr rfl fun i hi ↦ ?_)
-    exact (Real.truncate_of_abs_le (by rw [NNReal.abs_eq]; exact hmax i hi)).symm
-  have hint : Integrable (fun ω ↦ Real.exp (l * ∑ i ∈ s, Y i ω)) P :=
-    integrable_exp_mul_of_le l (∑ _i ∈ s, y) hl (Finset.aemeasurable_fun_sum s fun i _ ↦ hY i)
-      (ae_of_all _ fun ω ↦ Finset.sum_le_sum fun i _ ↦
-        (le_abs_self _).trans (Real.abs_truncate_le hy.le _))
-  calc P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y}
-      ≤ P.real {ω | x ≤ ∑ i ∈ s, Y i ω} := measureReal_mono hsub
-    _ ≤ Real.exp (-l * x) * mgf (fun ω ↦ ∑ i ∈ s, Y i ω) P l := measure_ge_le_exp_mul_mgf x hl hint
-    _ = Real.exp (-l * x) * ∏ i ∈ s, mgf (Y i) P l := by
-        rw [← hYind.mgf_sum₀ hY s]
-        congr 2
-        ext ω
-        simp
-    _ ≤ Real.exp (-l * x) *
-          ∏ i ∈ s, Real.exp (c * ∫ ω in {ω | (X i ω : ℝ) ≤ y}, (X i ω : ℝ) ^ t ∂P) := by
-        refine mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun i _ ↦ mgf_nonneg)
-          fun i _ ↦ ?_) (Real.exp_pos _).le
-        exact (mgf_trunc_le (hX i) hl hy ht).trans (by rw [add_comm]; exact Real.add_one_le_exp _)
-    _ = Real.exp (-l * x + c * ∑ i ∈ s, ∫ ω in {ω | (X i ω : ℝ) ≤ y}, (X i ω : ℝ) ^ t ∂P) := by
-        rw [← Real.exp_sum, ← Real.exp_add, Finset.mul_sum]
-
 /-- If `x > 0` and `y ≤ 0`, nonnegative summands never have a sum at least `x` while each is at
 most `y`. -/
 private theorem measureReal_sum_ge_eq_zero_of_nonpos {X : ι → Ω → ℝ≥0} (s : Finset ι) {x y : ℝ}
     (hx : 0 < x) (hy : y ≤ 0) :
     P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} = 0 := by
-  have hempty : {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} = ∅ := by
-    refine eq_empty_of_forall_notMem fun ω ⟨hsum, hmax⟩ ↦ ?_
-    have h : ∑ i ∈ s, (X i ω : ℝ) ≤ ∑ _i ∈ s, (0 : ℝ) :=
-      Finset.sum_le_sum fun i hi ↦ (hmax i hi).trans hy
-    rw [Finset.sum_const_zero] at h
-    linarith
+  have hempty : {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} = ∅ :=
+    eq_empty_of_forall_notMem fun ω ⟨hsum, hmax⟩ ↦
+      hx.not_ge (hsum.trans (Finset.sum_nonpos fun i hi ↦ (hmax i hi).trans hy))
   rw [hempty, measureReal_empty]
 
-/-- The Fuk–Nagaev inequality for `x, y > 0`. -/
+/-- For `t ≥ 0`, the truncated power `(u / y) ^ t 1{u ≤ y}` lies in `[0, 1]`. -/
+private theorem indicator_div_rpow_mem_Icc {y t : ℝ} (ht : 0 ≤ t) (u : ℝ≥0) :
+    {u : ℝ≥0 | (u : ℝ) ≤ y}.indicator (fun u ↦ ((u : ℝ) / y) ^ t) u ∈ Icc (0 : ℝ) 1 := by
+  by_cases hu : (u : ℝ) ≤ y
+  · have hy : 0 ≤ y := u.coe_nonneg.trans hu
+    have hu0 : 0 ≤ (u : ℝ) / y := div_nonneg u.coe_nonneg hy
+    rw [indicator_of_mem hu]
+    exact ⟨Real.rpow_nonneg hu0 t, Real.rpow_le_one hu0 (div_le_one_of_le₀ hu hy) ht⟩
+  · rw [indicator_of_notMem hu]
+    exact ⟨le_rfl, zero_le_one⟩
+
+/-- The Fuk–Nagaev inequality for `x, y > 0`. The variables `(Xᵢ / y) ^ t 1{Xᵢ ≤ y}` take values
+in `[0, 1]`, so their sum has the Poisson moment bound with mean `M / y ^ t`; on the event, this
+sum is at least `x / y`, and the Poisson Chernoff bound applies. -/
 private theorem measureReal_sum_ge_le_fukNagaev_of_pos {X : ι → Ω → ℝ≥0} (hindep : iIndepFun X P)
     (hX : ∀ i, AEMeasurable (X i) P) (s : Finset ι) {x y t : ℝ} (hx : 0 < x) (hy : 0 < y)
     (ht : t ∈ Icc (0 : ℝ) 1) :
     P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} ≤
       Real.exp (x / y) * ((∑ i ∈ s, ∫ ω in {ω | (X i ω : ℝ) ≤ y}, (X i ω : ℝ) ^ t ∂P) /
         (x * y ^ (t - 1))) ^ (x / y) := by
+  have := hindep.isProbabilityMeasure
   set M : ℝ := ∑ i ∈ s, ∫ ω in {ω | (X i ω : ℝ) ≤ y}, (X i ω : ℝ) ^ t ∂P
   have hM : 0 ≤ M :=
     Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ Real.rpow_nonneg (X i ω).coe_nonneg t
-  have hbound := fun l (hl : 0 ≤ l) ↦ measureReal_sum_ge_le_exp hindep hX s hl hy ht (x := x)
-  have hxy : 0 < x * y ^ (t - 1) := mul_pos hx (Real.rpow_pos_of_pos hy _)
-  rcases hM.eq_or_lt with hM0 | hMpos
-  · -- With no truncated mass the event is null: let `λ → ∞` in `exp (-λ x)`.
-    have hlim : Filter.Tendsto (fun l : ℝ ↦ Real.exp (-l * x)) Filter.atTop (nhds 0) :=
-      Real.tendsto_exp_atBot.comp
-        ((Filter.tendsto_neg_atTop_atBot).atBot_mul_const hx)
-    have hle : P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} ≤ 0 :=
-      ge_of_tendsto hlim (Filter.eventually_atTop.2 ⟨0, fun l hl ↦ by
-        simpa [← hM0, M] using hbound l hl⟩)
-    exact hle.trans (by positivity)
-  · set a : ℝ := x * y ^ (t - 1) / M
-    have ha : 0 < a := div_pos hxy hMpos
-    set l : ℝ := Real.log (1 + a) / y
-    have hl : 0 ≤ l := div_nonneg (Real.log_nonneg (by linarith)) hy.le
-    have hly : l * y = Real.log (1 + a) := div_mul_cancel₀ _ hy.ne'
-    have hexp : (Real.exp (l * y) - 1) / y ^ t * M = x / y := by
-      rw [hly, Real.exp_log (by linarith), add_sub_cancel_left]
-      simp only [a]
-      rw [Real.rpow_sub hy, Real.rpow_one]
-      field_simp
-    refine (hbound l hl).trans ?_
-    rw [hexp, add_comm, Real.exp_add]
-    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-    have hpow : Real.exp (-l * x) = ((1 + a)⁻¹) ^ (x / y) := by
-      rw [Real.inv_rpow (by linarith), ← Real.rpow_neg (by linarith),
-        Real.rpow_def_of_pos (by linarith)]
-      congr 1
-      simp only [l]
-      ring
-    have hMa : M / (x * y ^ (t - 1)) = a⁻¹ := by simp only [a, inv_div]
-    rw [hpow, hMa]
-    exact Real.rpow_le_rpow (by positivity) (inv_anti₀ ha (by linarith)) (div_pos hx hy).le
+  have hxy : 0 < x / y := div_pos hx hy
+  have hratio : M / (x * y ^ (t - 1)) = M / y ^ t / (x / y) := by
+    rw [Real.rpow_sub_one hy.ne']
+    field_simp
+  rw [hratio]
+  set S : Set ℝ≥0 := {u : ℝ≥0 | (u : ℝ) ≤ y}
+  set g : ℝ≥0 → ℝ := S.indicator fun u ↦ ((u : ℝ) / y) ^ t
+  have hS : MeasurableSet S := measurableSet_le measurable_coe_nnreal_real measurable_const
+  have hg : Measurable g := ((measurable_coe_nnreal_real.div_const y).pow_const t).indicator hS
+  -- The mean of `g (X i)` is `E[X i ^ t; X i ≤ y] / y ^ t`.
+  have hmean : ∑ i ∈ s, ∫ ω, g (X i ω) ∂P = M / y ^ t := by
+    rw [Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hs : NullMeasurableSet {ω | (X i ω : ℝ) ≤ y} P := (hX i).nullMeasurable hS
+    have hgX : ∀ ω, g (X i ω) =
+        {ω | (X i ω : ℝ) ≤ y}.indicator (fun ω ↦ ((X i ω : ℝ) / y) ^ t) ω := fun _ ↦ rfl
+    simp_rw [hgX]
+    rw [integral_indicator₀ hs, ← integral_div]
+    exact setIntegral_congr_fun₀ hs fun ω _ ↦ Real.div_rpow (X i ω).coe_nonneg hy.le t
+  have hpois := TauCeti.Probability.hasPoissonUpperMGF_iff.1 <|
+    ((hindep.comp (fun _ ↦ g) fun _ ↦ hg).mgf_sum_le_prod_of_mem_Icc
+      (s := s) (fun i _ ↦ hg.comp_aemeasurable (hX i))
+      fun i _ ↦ ae_of_all _ fun ω ↦ indicator_div_rpow_mem_Icc ht.1 (X i ω)).2.1 _ hmean.le
+  -- On the event, `x / y ≤ ∑ Xᵢ / y ≤ ∑ g (Xᵢ)`, since `u ≤ u ^ t` on `[0, 1]`.
+  have hsub : {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} ⊆
+      {ω | x / y ≤ ∑ i ∈ s, g (X i ω)} := by
+    rintro ω ⟨hsum, hmax⟩
+    refine ((div_le_div_iff_of_pos_right hy).2 hsum).trans ?_
+    rw [Finset.sum_div]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    have hu0 : 0 ≤ (X i ω : ℝ) / y := div_nonneg (X i ω).coe_nonneg hy.le
+    rw [show g (X i ω) = ((X i ω : ℝ) / y) ^ t from indicator_of_mem (hmax i hi) _]
+    exact Real.self_le_rpow_of_le_one hu0 (div_le_one_of_le₀ (hmax i hi) hy.le) ht.2
+  refine (measureReal_mono hsub).trans ?_
+  rcases le_or_gt (M / y ^ t) (x / y) with hmx | hmx
+  · -- The Poisson Chernoff bound `(m / a) ^ a e^{a - m} ≤ e^a (m / a) ^ a`, `a = x / y`.
+    refine (TauCeti.Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le
+      (div_nonneg hM (Real.rpow_nonneg hy.le t)) hmx (fun l hl ↦ (hpois l hl).1)
+      fun l hl ↦ (hpois l hl).2).trans ?_
+    rw [mul_comm]
+    gcongr
+    exact sub_le_self _ (div_nonneg hM (Real.rpow_nonneg hy.le t))
+  · -- Otherwise the right side is at least `1`.
+    refine measureReal_le_one.trans (one_le_mul_of_one_le_of_one_le (Real.one_le_exp hxy.le) ?_)
+    exact Real.one_le_rpow ((one_le_div hxy).2 hmx.le) hxy.le
 
 /-- **The Fuk–Nagaev inequality for nonnegative summands.** Let `X i`, `i ∈ s`, be independent
 nonnegative random variables, `x ≥ 0`, `0 ≤ t ≤ 1`, `y` real, and

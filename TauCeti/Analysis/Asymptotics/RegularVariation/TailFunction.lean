@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
+import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
 # The Abelian estimate and truncated moments for a regularly varying tail
@@ -139,9 +140,11 @@ private theorem eventually_integral_rpow_mul_tailFn_le (F : Measure ℝ≥0) [Is
     ∀ᶠ y in atTop, ∫ z in 0..y, z ^ (t - 1) * tailFn F z ≤ 2 / (t - α) * y ^ t * tailFn F y := by
   have hpos := hF.pos_of_antitone (antitone_tailFn F)
   set U : ℝ → ℝ := fun z ↦ z ^ (t - 1) * tailFn F z
+  have hint (x : ℝ) : IntegrableOn U (Ioc 0 x) := by
+    simpa only [U, tailFn_def, mul_comm] using
+      integrableOn_weighted_tail_Ioc (μ := F) (b := x) (fun u : ℝ≥0 ↦ (u : ℝ)) ht
   have hK := ((isRegularlyVarying_rpow (t - 1)).mul hF).tendsto_mul_div_integral (c := 0)
-    ((measurable_id.pow_const _).mul (measurable_tailFn F)) (integrableOn_rpow_mul_tailFn F ht)
-    (by linarith)
+    ((measurable_id.pow_const _).mul (measurable_tailFn F)) hint (by linarith)
   filter_upwards [hK.eventually (lt_mem_nhds (by linarith : (t - α) / 2 < t - 1 + -α + 1)),
     eventually_gt_atTop 0] with y (hlt : (t - α) / 2 < y * U y / ∫ z in 0..y, U z) hy
   have hUy : 0 < y * U y := mul_pos hy (mul_pos (Real.rpow_pos_of_pos hy _) (hpos y))
@@ -184,13 +187,10 @@ theorem exists_setIntegral_rpow_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMea
           · exact (hpos _).le
           · exact le_max_left _ _
   · -- Small `y`: `u ^ t ≤ y ^ t` on `{u ≤ y}`, and the tail at `y` is at least the tail at `y₀`.
-    have hS : MeasurableSet {u : ℝ≥0 | (u : ℝ) ≤ y} :=
-      measurableSet_le measurable_coe_nnreal_real measurable_const
     calc ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂F
         ≤ ∫ _ in {u : ℝ≥0 | (u : ℝ) ≤ y}, y ^ t ∂F :=
-          integral_mono_of_nonneg (ae_of_all _ fun u ↦ Real.rpow_nonneg u.coe_nonneg t)
-            (integrable_const _) ((ae_restrict_iff' hS).2 (ae_of_all _ fun u hu ↦
-              Real.rpow_le_rpow u.coe_nonneg hu ht.le))
+          setIntegral_mono_of_nonneg (fun u _ ↦ Real.rpow_nonneg u.coe_nonneg t)
+            (fun u hu ↦ Real.rpow_le_rpow u.coe_nonneg hu ht.le) (integrable_const _)
       _ ≤ F.real univ * y ^ t := by
           rw [setIntegral_const, smul_eq_mul]
           exact mul_le_mul_of_nonneg_right (measureReal_mono (subset_univ _)) (by positivity)

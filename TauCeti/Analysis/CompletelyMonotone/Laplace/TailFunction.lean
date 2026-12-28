@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.LayerCake
@@ -171,14 +170,6 @@ theorem laplaceTransform_eq_sub_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFi
     integral_const_mul, hint, mul_sub, mul_left_comm, mul_inv_cancel₀ ht.ne', mul_one,
     sub_sub_cancel]
 
-/-- For `t > 0`, `z ↦ z ^ (t - 1) μ((z, ∞))` is integrable on every `(0, x]`. -/
-theorem integrableOn_rpow_mul_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ}
-    (ht : 0 < t) (x : ℝ) : IntegrableOn (fun z ↦ z ^ (t - 1) * tailFn μ z) (Ioc 0 x) :=
-  (intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < t - 1)).1.mul_bdd
-    (measurable_tailFn μ).aestronglyMeasurable (ae_of_all _ fun z ↦ by
-      rw [Real.norm_of_nonneg (tailFn_nonneg μ z)]
-      exact tailFn_le_measureReal_univ μ z)
-
 /-- **The layer-cake bound for a truncated moment.** For a finite measure `μ` on `ℝ≥0`, `t > 0` and
 `y ≥ 0`, `∫_{u ≤ y} u ^ t dμ ≤ t ∫_0^y z ^ (t - 1) μ((z, ∞)) dz`. -/
 theorem setIntegral_rpow_le_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ]
@@ -189,6 +180,9 @@ theorem setIntegral_rpow_le_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFinite
     measurableSet_le measurable_coe_nnreal_real measurable_const
   have hnn : ∀ z, 0 ≤ z → 0 ≤ z ^ (t - 1) * tailFn μ z := fun z hz ↦
     mul_nonneg (Real.rpow_nonneg hz _) (tailFn_nonneg μ z)
+  have hint : IntegrableOn (fun z ↦ z ^ (t - 1) * tailFn μ z) (Ioc 0 y) := by
+    simpa only [tailFn_def, mul_comm] using
+      integrableOn_weighted_tail_Ioc (μ := μ) (b := y) (fun u : ℝ≥0 ↦ (u : ℝ)) ht
   rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun u ↦ Real.rpow_nonneg u.coe_nonneg t)
     (measurable_coe_nnreal_real.pow_const t).aestronglyMeasurable]
   refine ENNReal.toReal_le_of_le_ofReal
@@ -214,7 +208,7 @@ theorem setIntegral_rpow_le_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFinite
           ofReal_measureReal, mul_comm]
     _ = ENNReal.ofReal (t * ∫ z in 0..y, z ^ (t - 1) * tailFn μ z) := by
         rw [ENNReal.ofReal_mul ht.le, intervalIntegral.integral_of_le hy,
-          ofReal_integral_eq_lintegral_ofReal (integrableOn_rpow_mul_tailFn μ ht y)
+          ofReal_integral_eq_lintegral_ofReal hint
             ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun z hz ↦ hnn z hz.1.le)),
           setLIntegral_congr Ioo_ae_eq_Ioc]
 
