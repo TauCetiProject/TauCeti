@@ -474,8 +474,9 @@ incidence scheme for `π = 0` are the zero loci of the transitions of the chain.
 theorem irreducibleComponents_standardChainScheme_zero_one_left (ha : StrictMono a) :
     irreducibleComponents (standardChainScheme O 0 1 a).left =
       Set.range fun i ↦ (standardChainZeroLocus (0 : O) a i : Set _) := by
-  have h := eq_setOf_maximal_isIrreducible_of_isAntichain (Set.finite_range fun i ↦
-      (standardChainZeroLocus (0 : O) a i : Set (standardChainScheme O 0 1 a).left))
+  have h := (locallyFinite_of_finite fun i ↦
+      (standardChainZeroLocus (0 : O) a i : Set (standardChainScheme O 0 1 a).left)).on_range
+    |>.eq_setOf_maximal_isIrreducible_of_isAntichain
     (Set.forall_mem_range.2 fun i ↦ (standardChainZeroLocus (0 : O) a i).isClosed)
     (Set.forall_mem_range.2 fun i ↦ by
       simpa using isIrreducible_biInter_standardChainZeroLocus (O := O) ha

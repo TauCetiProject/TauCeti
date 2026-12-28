@@ -190,7 +190,8 @@ theorem exists_closure_range_eq (c : TowerCover S (V (MonoidHom.id G) S))
         V (MonoidHom.id G) S := by
   let := zariskiTopology (MonoidHom.id G) X
   -- The closures of the finitely many images are closed and cover `V(S)`.
-  obtain ⟨j, hj⟩ := hS.exists_subset_of_subset_iUnion (fun _ ↦ isClosed_closure)
+  obtain ⟨j, hj⟩ := hS.exists_subset_of_subset_iUnion (locallyFinite_of_finite _)
+    (fun _ ↦ isClosed_closure)
     (c.V_eq_iUnion.le.trans (Set.iUnion_mono fun _ ↦ subset_closure))
   exact ⟨j, (closure_minimal (c.range_subset_V j) (isClosed_V S)).antisymm hj⟩
 
