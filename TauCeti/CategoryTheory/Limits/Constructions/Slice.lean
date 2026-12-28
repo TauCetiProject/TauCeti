@@ -13,9 +13,9 @@ public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 Let `F : I ⥤ C` be a diagram and `i₀ : I`. The members of `F` over `i₀` are objects over `F.obj i₀`,
 and form the diagram `Over.post F : Over i₀ ⥤ Over (F.obj i₀)`. This file writes it as an inverse
 system `F.sliceDiagram i₀` indexed by the opposite of the category `(Over i₀)ᵒᵖ`, which is filtered
-when `I` is cofiltered. This is the shape in which descent over a fixed base is stated. A cone `c` of
-`F` gives the cone `c.sliceCone i₀` of `F.sliceDiagram i₀`, and if `I` is cofiltered and `c` is a
-limit cone, then the point of `c` is also the limit of the members over `i₀`.
+when `I` is cofiltered. This is the shape in which descent over a fixed base is stated. A cone `c`
+of `F` gives the cone `c.sliceCone i₀` of `F.sliceDiagram i₀`, and if `I` is cofiltered and `c` is
+a limit cone, then the point of `c` is also the limit of the members over `i₀`.
 
 `F.sliceDiagram i₀` and `c.sliceCone i₀` are abbreviations, so `simp` unfolds them and proves the
 lemmas on their components below by itself; the lemmas are for `rw` and are not tagged `simp`.
