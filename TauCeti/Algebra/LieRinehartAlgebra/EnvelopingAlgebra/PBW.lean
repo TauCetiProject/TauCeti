@@ -50,7 +50,9 @@ naturality reduces the theorem to the free case. Rinehart's own reduction locali
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.pbwAssociatedGradedMap_injective`: the canonical map
   is injective when `L` is projective.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.pbwAssociatedGradedEquiv`: **the
-  Poincaré--Birkhoff--Witt theorem**, the isomorphism `Sym_A(L) ≃ₐ[A] gr V(A, L)`.
+  Poincaré--Birkhoff--Witt theorem**, the isomorphism `Sym_A(L) ≃ₐ[A] gr V(A, L)`. It matches forms
+  of degree `n` with homogeneous elements of degree `n` by
+  `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.pbwAssociatedGradedMap_mem_gradedPiece_iff`.
 * `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.ιLie_injective`: a projective `L` embeds in
   `V(A, L)`; by `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.eq_zero_of_ιLie_mem_range_ιAlg` its
   image meets that of `A` only in zero.
@@ -249,6 +251,28 @@ theorem pbwAssociatedGradedEquiv_symm_symbol_ιLie (x : L) :
     (pbwAssociatedGradedEquiv R A L).symm
       (symbol R A L 1 ⟨ιLie R A L x, ιLie_mem_filtration_one x⟩) = SymmetricAlgebra.ι A L x := by
   rw [AlgEquiv.symm_apply_eq, pbwAssociatedGradedEquiv_apply, pbwAssociatedGradedMap_ι]
+
+variable {R A L} in
+/-- An element of the symmetric algebra is a form of degree `n` exactly when its image in
+`gr V(A, L)` is homogeneous of degree `n`, when `L` is projective over `A`. -/
+@[simp]
+theorem pbwAssociatedGradedMap_mem_gradedPiece_iff {n : ℕ} {s : SymmetricAlgebra A L} :
+    pbwAssociatedGradedMap R A L s ∈ gradedPiece R A L n ↔
+      s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule A L n := by
+  refine ⟨fun hs ↦ ?_, pbwAssociatedGradedMap_mem_gradedPiece⟩
+  rw [← map_homogeneousSubmodule_pbwAssociatedGradedMap] at hs
+  obtain ⟨t, ht, hts⟩ := hs
+  exact pbwAssociatedGradedMap_injective R A L hts ▸ ht
+
+variable {R A L} in
+/-- The inverse of the Poincaré--Birkhoff--Witt isomorphism preserves and reflects degrees. -/
+@[simp]
+theorem pbwAssociatedGradedEquiv_symm_mem_homogeneousSubmodule_iff {n : ℕ}
+    {u : AssociatedGraded R A L} :
+    (pbwAssociatedGradedEquiv R A L).symm u ∈
+      TauCeti.SymmetricAlgebra.homogeneousSubmodule A L n ↔ u ∈ gradedPiece R A L n := by
+  rw [← pbwAssociatedGradedMap_mem_gradedPiece_iff (R := R), ← pbwAssociatedGradedEquiv_apply,
+    AlgEquiv.apply_symm_apply]
 
 /-- An element of `L` whose image in `V(A, L)` lies in the image of `A` is zero, when `L` is
 projective over `A`. -/

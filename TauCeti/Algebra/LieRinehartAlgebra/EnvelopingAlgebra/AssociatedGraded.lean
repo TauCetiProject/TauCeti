@@ -39,6 +39,8 @@ isomorphism when `L` is projective over `A`.
   symmetric algebra, surjective by
   `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.pbwAssociatedGradedMap_surjective` and natural by
   `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.AssociatedGraded.map_pbwAssociatedGradedMap`.
+* `TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.map_homogeneousSubmodule_pbwAssociatedGradedMap`:
+  the image of the forms of degree `n` is the homogeneous part of degree `n`.
 
 ## Implementation notes
 
@@ -182,6 +184,12 @@ theorem AssociatedGraded.equivRees_symbol (p : ℤ) (v : filtration R A L p) :
       laurentCoeffSubalgebra.symbol _ (one_mem_filtration_one R A L) p v :=
   (rfl)
 
+@[simp]
+theorem AssociatedGraded.equivRees_symm_symbol (p : ℤ) (v : filtration R A L p) :
+    (equivRees R A L).symm (laurentCoeffSubalgebra.symbol _ (one_mem_filtration_one R A L) p v) =
+      symbol R A L p v := by
+  rw [RingEquiv.symm_apply_eq, equivRees_symbol]
+
 variable {R A L}
 
 /-- The symbol of degree `p` vanishes exactly on the step of index `p - 1`. -/
@@ -222,6 +230,21 @@ theorem algebraMap_associatedGraded_apply (a : A) :
     algebraMap A (AssociatedGraded R A L) a =
       symbol R A L 0 ⟨ιAlg R A L a, ιAlg_mem_filtration_zero a⟩ :=
   (rfl)
+
+/-- The scalars of `R`, acting through `A`, are those of the quotient of the Rees algebra. -/
+@[simp]
+theorem AssociatedGraded.equivRees_algebraMap_algebraMap (r : R) :
+    equivRees R A L (algebraMap A _ (algebraMap R A r)) = algebraMap R _ r := by
+  have h : (⟨ιAlg R A L (algebraMap R A r), ιAlg_mem_filtration_zero _⟩ : filtration R A L 0) =
+      r • ⟨1, SetLike.GradedOne.one_mem⟩ :=
+    Subtype.ext (by simp [Algebra.algebraMap_eq_smul_one])
+  rw [algebraMap_associatedGraded_apply, equivRees_symbol, h, map_smul,
+    laurentCoeffSubalgebra.symbol_zero_one, ← Algebra.algebraMap_eq_smul_one]
+
+@[simp]
+theorem AssociatedGraded.equivRees_symm_algebraMap (r : R) :
+    (equivRees R A L).symm (algebraMap R _ r) = algebraMap A _ (algebraMap R A r) := by
+  rw [RingEquiv.symm_apply_eq, equivRees_algebraMap_algebraMap]
 
 /-- Two symbols agree if their degrees and their representatives do. -/
 theorem symbol_congr {p q : ℤ} (hpq : p = q) {v : filtration R A L p} {w : filtration R A L q}
@@ -278,6 +301,12 @@ theorem mem_gradedPiece_iff {p : ℤ} {u : AssociatedGraded R A L} :
 theorem symbol_mem_gradedPiece (p : ℤ) (v : filtration R A L p) :
     symbol R A L p v ∈ gradedPiece R A L p :=
   mem_gradedPiece_iff.2 ⟨v, rfl⟩
+
+/-- The homogeneous parts of negative degree vanish. -/
+theorem gradedPiece_eq_bot {p : ℤ} (hp : p < 0) : gradedPiece R A L p = ⊥ := by
+  refine eq_bot_iff.2 fun u hu ↦ ?_
+  obtain ⟨v, rfl⟩ := mem_gradedPiece_iff.1 hu
+  exact (symbol_eq_zero_iff v).2 ((filtration_eq_bot hp).trans_le bot_le v.property)
 
 instance : SetLike.GradedMonoid (gradedPiece R A L) where
   one_mem := symbol_zero_one (R := R) (A := A) (L := L) ▸ symbol_mem_gradedPiece 0 _
@@ -416,37 +445,45 @@ theorem pbwAssociatedGradedMap_mem_gradedPiece {n : ℕ} {s : SymmetricAlgebra A
   exact symbol_mem_gradedPiece _ _
 
 variable (R A L) in
+/-- The homogeneous part of degree `n` of `gr V(A, L)` is the image of the forms of degree `n`, for
+every Lie–Rinehart algebra. -/
+theorem map_homogeneousSubmodule_pbwAssociatedGradedMap (n : ℕ) :
+    (TauCeti.SymmetricAlgebra.homogeneousSubmodule A L n).map
+      (pbwAssociatedGradedMap R A L).toLinearMap = gradedPiece R A L n := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun s hs ↦
+    pbwAssociatedGradedMap_mem_gradedPiece hs) fun u hu ↦ ?_
+  obtain ⟨⟨v, hv⟩, rfl⟩ := mem_gradedPiece_iff.1 hu
+  induction hv using filtration_induction with
+  | zero => exact (map_zero (symbol R A L n)).symm ▸ zero_mem _
+  | add v w hv hw ihv ihw =>
+    exact (map_add (symbol R A L n) ⟨v, hv⟩ ⟨w, hw⟩).symm ▸
+      add_mem (ihv (symbol_mem_gradedPiece _ _)) (ihw (symbol_mem_gradedPiece _ _))
+  | mul_prod a l hl =>
+    obtain hl' | hl' := hl.lt_or_eq
+    · rw [(symbol_eq_zero_iff _).2 (ιAlg_mul_prod_mem_filtration a (by omega))]
+      exact zero_mem _
+    · obtain rfl : l.length = n := by exact_mod_cast hl'
+      refine ⟨a • (l.map (SymmetricAlgebra.ι A L)).prod, Submodule.smul_mem _ a
+        (TauCeti.SymmetricAlgebra.prod_map_ι_mem_homogeneousSubmodule A L l), ?_⟩
+      rw [map_smul, AlgHom.toLinearMap_apply, pbwAssociatedGradedMap_prod_map_ι, smul_symbol]
+
+variable (R A L) in
 /-- The canonical map `Sym_A(L) → gr V(A, L)` is surjective, for every Lie–Rinehart algebra. -/
 theorem pbwAssociatedGradedMap_surjective :
     Function.Surjective (pbwAssociatedGradedMap R A L) := by
   intro u
   rw [← AlgHom.mem_range]
-  -- The range contains the generators of the associated graded algebra.
-  have hA (a : A) : (AssociatedGraded.equivRees R A L).symm (totalSymbol (filtration R A L)
-      (one_mem_filtration_one R A L) 0 (ιAlg R A L a)) ∈ (pbwAssociatedGradedMap R A L).range := by
-    rw [totalSymbol_of_mem _ (ιAlg_mem_filtration_zero a), ← AssociatedGraded.equivRees_symbol,
-      RingEquiv.symm_apply_apply, ← algebraMap_associatedGraded_apply]
-    exact algebraMap_mem _ a
-  suffices h : ∀ w ∈ (⊤ : Subalgebra R _),
-      (AssociatedGraded.equivRees R A L).symm w ∈ (pbwAssociatedGradedMap R A L).range by
-    simpa using h (AssociatedGraded.equivRees R A L u) trivial
-  intro w hw
-  rw [← adjoin_symbols_eq_top] at hw
-  induction hw using Algebra.adjoin_induction with
-  | mem w hw =>
-    obtain ⟨a, rfl⟩ | ⟨x, rfl⟩ := hw
-    · exact hA a
-    · refine ⟨SymmetricAlgebra.ι A L x, ?_⟩
-      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, pbwAssociatedGradedMap_ι,
-        RingEquiv.eq_symm_apply, AssociatedGraded.equivRees_symbol]
-      exact (totalSymbol_of_mem _ _).symm
-  | algebraMap r =>
-    have hr := hA (algebraMap R A r)
-    rwa [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, laurentCoeffSubalgebra.totalSymbol_smul _
-      SetLike.GradedOne.one_mem, laurentCoeffSubalgebra.totalSymbol_zero_one,
-      ← Algebra.algebraMap_eq_smul_one] at hr
-  | add v w _ _ hv hw => rw [map_add]; exact add_mem hv hw
-  | mul v w _ _ hv hw => rw [map_mul]; exact mul_mem hv hw
+  induction u using AssociatedGraded.induction with
+  | add u v hu hv => exact add_mem hu hv
+  | symbol p v =>
+    have hv := symbol_mem_gradedPiece p v
+    obtain hp | hp := lt_or_ge p 0
+    · rw [gradedPiece_eq_bot hp, Submodule.mem_bot] at hv
+      exact hv ▸ zero_mem _
+    · lift p to ℕ using hp
+      rw [← map_homogeneousSubmodule_pbwAssociatedGradedMap] at hv
+      obtain ⟨s, -, hs⟩ := hv
+      exact ⟨s, hs⟩
 
 /-- The canonical map `Sym_A(L) → gr V(A, L)` is natural in the Lie–Rinehart algebra. -/
 theorem AssociatedGraded.map_pbwAssociatedGradedMap {A' L' : Type*} [CommRing A'] [Algebra R A']
