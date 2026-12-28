@@ -249,6 +249,12 @@ theorem toPowerSeries_unop_multiplicativeEGFEquiv (F : multiplicativeSubmonoid K
       (F : PartitionIncidence K).multiplicativeEGF :=
   (rfl)
 
+@[simp]
+theorem multiplicativeEGF_multiplicativeEGFEquiv_symm (φ : (FormalSubstitution K)ᵐᵒᵖ) :
+    (((multiplicativeEGFEquiv K).symm φ : multiplicativeSubmonoid K) :
+      PartitionIncidence K).multiplicativeEGF = φ.unop.toPowerSeries := by
+  rw [← toPowerSeries_unop_multiplicativeEGFEquiv, MulEquiv.apply_symm_apply]
+
 variable (K) in
 /-- **The group law.** Over a `ℚ`-algebra, `F ↦ E_F` restricts to an isomorphism from the group of
 units of the monoid of multiplicative sequences, the sequences with `F_1(⊥, ⊤)` invertible, onto the
@@ -264,6 +270,13 @@ theorem toPowerSeries_unop_unitsMultiplicativeEGFEquiv (u : (multiplicativeSubmo
     (unitsMultiplicativeEGFEquiv K u).unop.toPowerSeries =
       ((u : multiplicativeSubmonoid K) : PartitionIncidence K).multiplicativeEGF := by
   simp [unitsMultiplicativeEGFEquiv]
+
+@[simp]
+theorem multiplicativeEGF_unitsMultiplicativeEGFEquiv_symm (u : (FormalCoordinate K)ᵐᵒᵖ) :
+    ((((unitsMultiplicativeEGFEquiv K).symm u : (multiplicativeSubmonoid K)ˣ) :
+      multiplicativeSubmonoid K) : PartitionIncidence K).multiplicativeEGF =
+      u.unop.toPowerSeries := by
+  rw [← toPowerSeries_unop_unitsMultiplicativeEGFEquiv, MulEquiv.apply_symm_apply]
 
 /-- The exponential series of the zeta functions is `exp X - 1`. -/
 @[simp]
