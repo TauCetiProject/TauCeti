@@ -29,7 +29,7 @@ one is surjective (`TauCeti.MinTensorProduct.map_surjective` with
 remaining inclusion, of the kernel in the image (`TauCeti.CStarAlgebra.isExact_iff`).
 
 For a *split* extension `0 → J → A → Q → 0`, with a star homomorphism `s : Q → A` such that
-`π ∘ s = 1`, no exactness hypothesis is needed: `x - (sπ ⊗ 1) x` comes from `J ⊗min B` for every
+`π ∘ s = 1`, the algebra `B` need not be exact: `x - (sπ ⊗ 1) x` comes from `J ⊗min B` for every
 `x ∈ A ⊗min B` (`TauCeti.MinTensorProduct.sub_map_comp_mem_range`), so the tensored sequences are
 exact for every `B` (`TauCeti.MinTensorProduct.exact_map_id_right`,
 `TauCeti.MinTensorProduct.exact_map_id_left`).
