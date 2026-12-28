@@ -14,6 +14,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Calculus.Deriv.Integrable
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -71,6 +73,10 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
 * `TauCeti.isLittleO_fourier_inv_pow_cocompact`: on `ℝ`, if the derivatives of `g` below order
   `n` are differentiable and those of order at most `n` are integrable, then
   `𝓕 g (u) = o(|u| ^ (-n))` as `u → ±∞`.
+* `ContDiff.one_add_sq_mul_norm_fourier_le`: `(1 + ξ²) ‖𝓕 f ξ‖ ≤ ∫ ‖f‖ + (4π²)⁻¹ ∫ ‖f''‖` for a
+  `C²` function `f` on `ℝ` with `f` and `f''` integrable.
+* `ContDiff.one_add_sq_mul_norm_fourier_le_of_norm_le`: if `‖f t‖` and `‖f'' t‖` are at most
+  `A / (1 + t²)`, then `(1 + ξ²) ‖𝓕 f ξ‖ ≤ (π + 1 / (4π)) A`.
 * `TauCeti.fourier_fderiv_apply`: the Fourier transform of the directional derivative `∂_v f` of an
   integrable differentiable function with integrable derivative is `2πi ⟪w, v⟫ 𝓕 f w`.
 * `TauCeti.integral_exp_smul_eq_fourier`: the integral `∫ exp(-i ⟪v, ξ⟫) f v dv` in angular
@@ -506,6 +512,48 @@ theorem isLittleO_fourier_inv_pow_cocompact {g : ℝ → E} {n : ℕ}
     ((isBigO_refl _ _).congr_left fun u ↦ (mul_one _).symm)).congr' ?_ .rfl
   filter_upwards [(hasBasis_cocompact.mem_iff).2 ⟨{0}, isCompact_singleton, subset_rfl⟩] with u hu
   rw [smul_smul, inv_mul_cancel₀ (pow_ne_zero _ (by simpa [pi_ne_zero] using hu)), one_smul]
+
+section SecondDerivative
+
+open MeasureTheory Real
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {f : ℝ → F}
+
+/-- **Quadratic Fourier decay of `C²` functions.** If `f` is `C²` on the line, and `f` and `f''` are
+integrable, then `(1 + ξ²) ‖𝓕 f ξ‖ ≤ ∫ ‖f‖ + (4π²)⁻¹ ∫ ‖f''‖`. Mathlib's
+`Real.one_add_sq_mul_norm_fourier_le` also assumes `f'` integrable, which is automatic. -/
+theorem _root_.ContDiff.one_add_sq_mul_norm_fourier_le (hf : ContDiff ℝ 2 f) (hfi : Integrable f)
+    (hfi'' : Integrable (iteratedDeriv 2 f)) (ξ : ℝ) :
+    (1 + ξ ^ 2) * ‖𝓕 f ξ‖ ≤ (∫ t, ‖f t‖) + (4 * π ^ 2)⁻¹ * ∫ t, ‖iteratedDeriv 2 f t‖ := by
+  refine Real.one_add_sq_mul_norm_fourier_le hf (fun k hk ↦ ?_) ξ
+  interval_cases k
+  · simpa using hfi
+  · simpa using hf.integrable_deriv_of_integrable_iteratedDeriv_two hfi hfi''
+  · exact hfi''
+
+/-- **Quadratic Fourier decay from pointwise bounds.** If `f` is `C²` on the line, and `‖f t‖` and
+`‖f'' t‖` are at most `A / (1 + t²)` for every `t`, then `(1 + ξ²) ‖𝓕 f ξ‖ ≤ (π + 1 / (4π)) A` for
+every `ξ`. See Kontorovich, Tao et al., *Prime Number Theorem And ...*, Lemma 3.1.7. -/
+theorem _root_.ContDiff.one_add_sq_mul_norm_fourier_le_of_norm_le (hf : ContDiff ℝ 2 f) {A : ℝ}
+    (h₀ : ∀ t, ‖f t‖ ≤ A / (1 + t ^ 2)) (h₂ : ∀ t, ‖iteratedDeriv 2 f t‖ ≤ A / (1 + t ^ 2))
+    (ξ : ℝ) : (1 + ξ ^ 2) * ‖𝓕 f ξ‖ ≤ (π + 1 / (4 * π)) * A := by
+  have hA : Integrable fun t : ℝ ↦ A / (1 + t ^ 2) := by
+    simpa [div_eq_mul_inv] using integrable_inv_one_add_sq.const_mul A
+  have hint : ∫ t : ℝ, A / (1 + t ^ 2) = A * π := by
+    simp [div_eq_mul_inv, integral_const_mul]
+  have hfi : Integrable f := hA.mono' hf.continuous.aestronglyMeasurable (.of_forall h₀)
+  have hfi'' : Integrable (iteratedDeriv 2 f) :=
+    hA.mono' (hf.continuous_iteratedDeriv 2 le_rfl).aestronglyMeasurable (.of_forall h₂)
+  calc (1 + ξ ^ 2) * ‖𝓕 f ξ‖
+      ≤ (∫ t, ‖f t‖) + (4 * π ^ 2)⁻¹ * ∫ t, ‖iteratedDeriv 2 f t‖ :=
+        hf.one_add_sq_mul_norm_fourier_le hfi hfi'' ξ
+    _ ≤ A * π + (4 * π ^ 2)⁻¹ * (A * π) := by
+        rw [← hint]
+        gcongr ?_ + _ * ?_
+        exacts [integral_mono hfi.norm hA h₀, integral_mono hfi''.norm hA h₂]
+    _ = (π + 1 / (4 * π)) * A := by field_simp
+
+end SecondDerivative
 
 section Circle
 
