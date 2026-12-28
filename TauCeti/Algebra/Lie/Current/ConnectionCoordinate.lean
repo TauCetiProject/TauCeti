@@ -59,7 +59,8 @@ public section
 noncomputable section
 
 open Module
-open scoped LaurentSeries TensorProduct
+-- The scoped instance says that a domain of characteristic zero is torsion-free.
+open scoped IsDomain LaurentSeries TensorProduct
 
 namespace TauCeti.CurrentAlgebra
 
@@ -68,14 +69,14 @@ open LaurentCoordinateAlgebra
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-variable {ι K 𝔤 : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤] {ρ : 𝔤}
-  (hρ : DirectSum.IsInternal fun j : ℤ ↦ (LieAlgebra.ad K 𝔤 ρ).eigenspace (j : K))
-  (b : Basis ι K 𝔤) {κ : LinearMap.BilinForm K 𝔤}
-
 /-- **The residue pairing is invariant under changes of coordinate**:
 `Res κ(φ' T_φ y, T_φ z) dt = Res κ(y, z) dt` for an invariant form `κ` and the graded action `T_φ`
-of a formal coordinate. -/
-theorem residueProductPairing_derivativeUnit_smul_gradedCoordChange (hκ : κ.lieInvariant 𝔤)
+of a formal coordinate. Here `K` is a commutative ring which is torsion-free as an abelian group,
+with `K⸨X⸩` flat over `K`, for instance a field of characteristic zero. -/
+theorem residueProductPairing_derivativeUnit_smul_gradedCoordChange {K 𝔤 : Type*} [CommRing K]
+    [HasUniqueDiv K] [Module.Flat K K⸨X⸩] [LieRing 𝔤] [LieAlgebra K 𝔤] {ρ : 𝔤}
+    (hρ : DirectSum.IsInternal fun j : ℤ ↦ (LieAlgebra.ad K 𝔤 ρ).eigenspace (j : K))
+    {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤)
     (φ : FormalCoordinate K) (y z : currentAlgebra K 𝔤) :
     residueProductPairing K 𝔤 κ ((φ.derivativeUnit : K⸨X⸩) • gradedCoordChange hρ φ y)
       (gradedCoordChange hρ φ z) = residueProductPairing K 𝔤 κ y z := by
@@ -88,6 +89,10 @@ theorem residueProductPairing_derivativeUnit_smul_gradedCoordChange (hκ : κ.li
 /-! ### The action on functions -/
 
 section Action
+
+variable {ι K 𝔤 : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤] {ρ : 𝔤}
+  (hρ : DirectSum.IsInternal fun j : ℤ ↦ (LieAlgebra.ad K 𝔤 ρ).eigenspace (j : K))
+  (b : Basis ι K 𝔤) {κ : LinearMap.BilinForm K 𝔤}
 
 variable (hκb : Function.Bijective κ)
 
@@ -184,6 +189,18 @@ theorem functionCoordChange_symm (φ : FormalCoordinate K) :
     (functionCoordChange hρ b hκb φ).symm = functionCoordChange hρ b hκb φ⁻¹ :=
   ContinuousAlgEquiv.ext <| funext fun _ ↦ (rfl)
 
+@[simp]
+theorem functionCoordChange_inv_apply_self (φ : FormalCoordinate K)
+    (g : LaurentCoordinateAlgebra ι K) :
+    functionCoordChange hρ b hκb φ⁻¹ (functionCoordChange hρ b hκb φ g) = g := by
+  rw [← functionCoordChange_symm, ContinuousAlgEquiv.symm_apply_apply]
+
+@[simp]
+theorem functionCoordChange_apply_inv_self (φ : FormalCoordinate K)
+    (g : LaurentCoordinateAlgebra ι K) :
+    functionCoordChange hρ b hκb φ (functionCoordChange hρ b hκb φ⁻¹ g) = g := by
+  rw [← functionCoordChange_symm, ContinuousAlgEquiv.apply_symm_apply]
+
 /-! ### Invariance of the bracket -/
 
 /-- **The action on linear functions**: the linear function `H_x` is carried to the affine function
@@ -198,12 +215,12 @@ theorem functionCoordChange_hamiltonian (hκ : κ.lieInvariant 𝔤) (φ : Forma
   · rw [Subsingleton.elim x 0]
     simp only [map_zero, sub_zero]
   have := Module.End.charZero_of_isInternal_eigenspace_intCast hρ
-  exact ext_of_forall_evalConnection_eq b hκb fun A ↦ by
-    obtain ⟨y, rfl⟩ : ∃ y, gradedCoordChange hρ φ y = x := (gradedCoordChange hρ φ).surjective x
-    rw [← gradedCoordChange_symm, LieEquiv.symm_apply_apply, evalConnection_functionCoordChange,
-      evalConnection_hamiltonian, connectionCoordChange_eq_sub, map_sub, LinearMap.sub_apply,
-      residueProductPairing_derivativeUnit_smul_gradedCoordChange hρ hκ, map_sub, AlgHom.commutes,
-      evalConnection_hamiltonian, Algebra.algebraMap_self_apply]
+  obtain ⟨y, rfl⟩ : ∃ y, gradedCoordChange hρ φ y = x := (gradedCoordChange hρ φ).surjective x
+  refine ext_of_forall_evalConnection_eq b hκb fun A ↦ ?_
+  simp only [evalConnection_functionCoordChange, evalConnection_hamiltonian,
+    connectionCoordChange_eq_sub, gradedCoordChange_inv_apply_self, map_sub, LinearMap.sub_apply,
+    residueProductPairing_derivativeUnit_smul_gradedCoordChange hρ hκ, AlgHom.commutes,
+    Algebra.algebraMap_self_apply]
 
 /-- **The affine Poisson bracket does not depend on the coordinate**: every formal coordinate acts
 on the functions of connections by a Poisson automorphism. -/
@@ -227,21 +244,18 @@ theorem isPoissonHom_functionCoordChange (hκ : κ.lieInvariant 𝔤) (hκs : κ
   obtain ⟨u, rfl⟩ : ∃ u, gradedCoordChange hρ φ u = x := (gradedCoordChange hρ φ).surjective x
   obtain ⟨v, rfl⟩ : ∃ v, gradedCoordChange hρ φ v = y := (gradedCoordChange hρ φ).surjective y
   refine ext_of_forall_evalConnection_eq b hκb fun A ↦ ?_
-  have h := ofDerivation_gradedCoordChange_add_lie hρ φ A u
-  rw [← vectorFieldDerivation_one] at h
-  have hs (z : currentAlgebra K 𝔤) : gradedCoordChange hρ φ⁻¹ (gradedCoordChange hρ φ z) = z := by
-    rw [← gradedCoordChange_symm, LieEquiv.symm_apply_apply]
   -- The scalar terms of the images of linear functions do not contribute to the bracket.
-  have hl (r r' : K) (g g' : LaurentCoordinateAlgebra ι K) :
-      affinePoisson b hκ hκs (g - algebraMap K _ r) (g' - algebraMap K _ r') =
-        affinePoisson b hκ hκs g g' := by
-    rw [map_sub, Derivation.map_algebraMap, sub_zero, ← PoissonBracket.apply_skew, map_sub,
-      Derivation.map_algebraMap, sub_zero, PoissonBracket.apply_skew]
-  rw [AlgEquiv.coe_toAlgHom, ContinuousAlgEquiv.coe_toAlgEquiv,
-    evalConnection_functionCoordChange, evalConnection_affinePoisson_hamiltonian_hamiltonian, h,
-    residueProductPairing_derivativeUnit_smul_gradedCoordChange hρ hκ,
-    functionCoordChange_hamiltonian hρ b hκb hκ, functionCoordChange_hamiltonian hρ b hκb hκ, hs,
-    hs, hl, evalConnection_affinePoisson_hamiltonian_hamiltonian, vectorFieldDerivation_one]
+  have hl : affinePoisson b hκ hκs
+      (functionCoordChange hρ b hκb φ (hamiltonian b (gradedCoordChange hρ φ u)))
+      (functionCoordChange hρ b hκb φ (hamiltonian b (gradedCoordChange hρ φ v))) =
+        affinePoisson b hκ hκs (hamiltonian b u) (hamiltonian b v) := by
+    simp only [functionCoordChange_hamiltonian hρ b hκb hκ, gradedCoordChange_inv_apply_self,
+      map_sub, PoissonBracket.map_algebraMap, Derivation.map_algebraMap, sub_zero]
+  -- Changes of coordinate intertwine the covariant derivatives.
+  simp only [AlgEquiv.coe_toAlgHom, ContinuousAlgEquiv.coe_toAlgEquiv, hl,
+    evalConnection_functionCoordChange, evalConnection_affinePoisson_hamiltonian_hamiltonian,
+    vectorFieldDerivation_one, ofDerivation_gradedCoordChange_add_lie,
+    residueProductPairing_derivativeUnit_smul_gradedCoordChange hρ hκ]
 
 end Action
 

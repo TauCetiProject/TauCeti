@@ -11,10 +11,11 @@ public import TauCeti.RingTheory.LaurentSeries.Substitution.Form
 /-!
 # Changes of coordinate for connections on the punctured disc
 
-Let `𝔤` be a Lie algebra over a field `K` which is the direct sum of the eigenspaces `𝔤_j` of
-`ad ρ` at the integers `j`, for an element `ρ` of `𝔤`. Let `R` be a commutative `K`-algebra. A
-formal coordinate `φ` over `R` pulls back a connection `d/dX + A` on the punctured disc over `R`,
-with `A ∈ R⸨X⸩ ⊗ 𝔤`. Rescaled by the grading, the pullback is `d/dX + A^φ`, where
+Let `𝔤` be a Lie algebra over a commutative ring `K` which is the direct sum of the eigenspaces
+`𝔤_j` of `ad ρ` at the integers `j`, for an element `ρ` of `𝔤`. Let `R` be a commutative
+`K`-algebra such that `R⸨X⸩` is flat over `K`, which is automatic if `K` is a field. A formal
+coordinate `φ` over `R` pulls back a connection `d/dX + A` on the punctured disc over `R`, with
+`A ∈ R⸨X⸩ ⊗ 𝔤`. Rescaled by the grading, the pullback is `d/dX + A^φ`, where
 
 `A^φ = φ' (φ')^ρ (A(φ)) - (φ'' / φ') ρ`.
 
@@ -52,12 +53,15 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti
 
-variable {K 𝔤 R : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤] [CommRing R] [Algebra K R] {ρ : 𝔤}
+variable {K 𝔤 R : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [CommRing R] [Algebra K R]
+  [Module.Flat K R⸨X⸩] {ρ : 𝔤}
   (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K 𝔤 ρ).eigenspace (j : K))
 
 /-! ### The action on currents -/
 
-private theorem map_substAlgEquivRestrictScalars_one (z : R⸨X⸩ ⊗[K] 𝔤) :
+omit [Module.Flat K R⸨X⸩] in
+/-- The substitution of the coordinate `X` is the identity of `R⸨X⸩ ⊗ 𝔤`. -/
+theorem map_substAlgEquivRestrictScalars_one (z : R⸨X⸩ ⊗[K] 𝔤) :
     ExtendScalars.map
       (LaurentSeries.substAlgEquivRestrictScalars K (1 : FormalCoordinate R)).toAlgHom
         LieHom.id z = z := by
@@ -78,7 +82,7 @@ private theorem gradedSubst_mul (φ ψ : FormalCoordinate R) (z : R⸨X⸩ ⊗[K
     gradedSubst hρ (φ * ψ) z = gradedSubst hρ ψ (gradedSubst hρ φ z) := by
   simp only [gradedSubst, gradedPullback_gradedPullback,
     FormalCoordinate.map_substAlgEquivRestrictScalars_derivativeUnit_mul,
-    FormalCoordinate.substAlgEquivRestrictScalars_comp]
+    LaurentSeries.substAlgEquivRestrictScalars_comp]
 
 /-- **The graded action of a formal coordinate on currents**: the Lie automorphism `T_φ` of
 `R⸨X⸩ ⊗ 𝔤` with `f ⊗ x ↦ f(φ) (φ')^j ⊗ x` for `x` in the `j`-eigenspace of `ad ρ`
@@ -121,6 +125,16 @@ theorem gradedCoordChange_symm (φ : FormalCoordinate R) :
     (gradedCoordChange (𝔤 := 𝔤) hρ φ).symm = gradedCoordChange hρ φ⁻¹ :=
   LieEquiv.ext fun _ ↦ (rfl)
 
+@[simp]
+theorem gradedCoordChange_inv_apply_self (φ : FormalCoordinate R) (z : R⸨X⸩ ⊗[K] 𝔤) :
+    gradedCoordChange hρ φ⁻¹ (gradedCoordChange hρ φ z) = z := by
+  rw [← gradedCoordChange_symm, LieEquiv.symm_apply_apply]
+
+@[simp]
+theorem gradedCoordChange_apply_inv_self (φ : FormalCoordinate R) (z : R⸨X⸩ ⊗[K] 𝔤) :
+    gradedCoordChange hρ φ (gradedCoordChange hρ φ⁻¹ z) = z := by
+  rw [← gradedCoordChange_symm, LieEquiv.apply_symm_apply]
+
 /-! ### The action on connections -/
 
 /-- The rescaled pullback of connections along the substitution of `φ`, as a function. -/
@@ -139,7 +153,7 @@ private theorem connectionSubst_mul (φ ψ : FormalCoordinate R) (A : R⸨X⸩ �
     connectionPullback_connectionPullback hρ _ _
       (by simpa using ψ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K),
     FormalCoordinate.map_substAlgEquivRestrictScalars_derivativeUnit_mul,
-    FormalCoordinate.substAlgEquivRestrictScalars_comp]
+    LaurentSeries.substAlgEquivRestrictScalars_comp]
 
 /-- **The change of coordinate of a connection**, `A ↦ A^φ = φ' (φ')^ρ (A(φ)) - (φ'' / φ') ρ`: the
 pullback of `d/dX + A` along the formal coordinate `φ`, rescaled by `(φ')^ρ`. It is
@@ -180,14 +194,24 @@ theorem connectionCoordChange_symm (φ : FormalCoordinate R) :
     (connectionCoordChange hρ φ).symm = connectionCoordChange hρ φ⁻¹ :=
   Equiv.ext fun _ ↦ (rfl)
 
+@[simp]
+theorem connectionCoordChange_inv_apply_self (φ : FormalCoordinate R) (A : R⸨X⸩ ⊗[K] 𝔤) :
+    connectionCoordChange hρ φ⁻¹ (connectionCoordChange hρ φ A) = A := by
+  rw [← connectionCoordChange_symm, Equiv.symm_apply_apply]
+
+@[simp]
+theorem connectionCoordChange_apply_inv_self (φ : FormalCoordinate R) (A : R⸨X⸩ ⊗[K] 𝔤) :
+    connectionCoordChange hρ φ (connectionCoordChange hρ φ⁻¹ A) = A := by
+  rw [← connectionCoordChange_symm, Equiv.apply_symm_apply]
+
 /-- **Naturality of the change of coordinate of a connection in the coefficient ring.** -/
-theorem map_connectionCoordChange {S : Type*} [CommRing S] [Algebra K S] (g : R →ₐ[K] S)
-    (φ : FormalCoordinate R) (A : R⸨X⸩ ⊗[K] 𝔤) :
+theorem map_connectionCoordChange {S : Type*} [CommRing S] [Algebra K S] [Module.Flat K S⸨X⸩]
+    (g : R →ₐ[K] S) (φ : FormalCoordinate R) (A : R⸨X⸩ ⊗[K] 𝔤) :
     ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id (connectionCoordChange hρ φ A) =
       connectionCoordChange hρ (FormalCoordinate.map (g : R →+* S) φ)
         (ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A) := by
   rw [connectionCoordChange_apply, connectionCoordChange_apply,
-    map_connectionPullback hρ (FormalCoordinate.mapAlgHom_comp_substAlgEquivRestrictScalars g φ) _
+    map_connectionPullback hρ (LaurentSeries.mapAlgHom_comp_substAlgEquivRestrictScalars g φ) _
       (relativeLaurentSeriesDerivation_mapAlgHom g), FormalCoordinate.map_mapAlgHom_derivativeUnit]
 
 /-- **Changes of coordinate intertwine covariant derivatives**: the covariant derivative

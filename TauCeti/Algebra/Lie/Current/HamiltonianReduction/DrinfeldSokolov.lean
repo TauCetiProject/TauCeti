@@ -233,8 +233,8 @@ theorem evalConnection_extendSlice {a : S⸨X⸩ ⊗[K] 𝔤}
 theorem restrictSlice_extendSlice (u : LaurentCoordinateAlgebra ν K) :
     restrictSlice c κ f (fun j ↦ (p j : 𝔤)) (extendSlice c hκb t p u) = u := by
   refine ext_of_forall_eval_eq fun q hq ↦ ?_
-  rw [eval_restrictSlice, evalConnection_extendSlice hκb t p (sliceConnection_sub_mem_baseChange f
-    (fun j ↦ t.ker_ad_e_le_layer_zero (p j).property) q)]
+  rw [eval_restrictSlice, evalConnection_extendSlice hκb t p (t.sliceConnection_sub_mem_layer_zero
+    (fun j ↦ (p j).property) q)]
   simp only [t.normalFormCoordinates_sliceConnection]
 
 end Extend
@@ -251,25 +251,13 @@ variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebr
   (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
   [Fintype ν] (p : Basis ν K (ad K 𝔤 e).ker)
 
-variable (b) in
-include hκ hκb in
-/-- **The Drinfeld–Sokolov level set in terms of weights**: `d + A dt` lies in the level set through
-`d + A₀ dt` exactly when `A - A₀` has nonnegative weight for the principal grading. -/
-theorem mem_levelSet_iff_sub_mem_layer_zero {A₀ A : currentAlgebra K 𝔤} :
-    A ∈ levelSet κ (positiveNilradical H b) A₀ ↔
-      A - A₀ ∈ ((LieFiltration.ofEigenspaceAd K
-        ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange K⸨X⸩ := by
-  rw [mem_levelSet_positiveNilradical_iff b hκ
-      (LinearMap.separatingLeft_iff_ker_eq_bot.2 (LinearMap.ker_eq_bot.2 hκb.injective)),
-    ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
-
 /-- **Invariant extensions lie in the normalizer** of the ideal of the level set, so they define
 classes in the Drinfeld–Sokolov reduced algebra. -/
 theorem extendSlice_mem_normalizer (u : LaurentCoordinateAlgebra ν K) :
     extendSlice c hκb t p u ∈ (affinePoisson c hκ hκs).normalizer
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)) := by
   refine (mem_normalizer_levelIdeal_iff_forall_evalFirstOrder c hκb hκ hκs).2 fun A hA x hx ↦ ?_
-  rw [mem_levelSet_iff_sub_mem_layer_zero b hκ hκb] at hA
+  rw [mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective] at hA
   -- Over an algebra with a square-zero element, the first-order variation is a gauge transform.
   have key {R : Type _} [CommRing R] [Algebra K R] (F : DualNumber K →ₐ[K] R) :
       F (evalFirstOrder c κ A (vectorFieldDerivation K 𝔤 1 x + ⁅A, x⁆) (extendSlice c hκb t p u)) =
@@ -325,16 +313,15 @@ theorem restrictSlice_eq_zero_iff {g : LaurentCoordinateAlgebra ι K}
       g ∈ levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ext_of_forall_eval_eq fun q hq ↦ ?_⟩
   · refine (mem_levelIdeal_iff_forall_evalConnection_eq_zero c hκb).2 fun A hA ↦ ?_
-    have hA' := (mem_levelSet_iff_sub_mem_layer_zero b hκ hκb).1 hA
+    have hA' := (mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).1 hA
     -- The value at `A` is the value at the normal form of `A`, which lies in the slice.
     rw [← evalConnection_normalForm_of_mem_normalizer c hκ hκs t hg hA,
       ← t.sliceConnection_normalFormCoordinates _ p hA',
       ← eval_restrictSlice c κ f _ _ (exists_isPoleBound _), h, map_zero]
   · rw [eval_restrictSlice, map_zero]
     exact evalConnection_eq_zero_of_mem_levelIdeal c
-      ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb).2
-        (sliceConnection_sub_mem_baseChange f
-          (fun j ↦ t.ker_ad_e_le_layer_zero (p j).property) q)) h
+      ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).2
+        (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q)) h
 
 /-- Restriction of invariant functions to the slice, as a homomorphism on the reduced algebra. -/
 private def reducedToSlice :
@@ -415,7 +402,7 @@ theorem eval_drinfeldSokolovEquiv {A : currentAlgebra K 𝔤}
   obtain ⟨u, rfl⟩ := (drinfeldSokolovEquiv c hκ hκs hκb t p).symm.surjective x
   rw [ContinuousAlgEquiv.apply_symm_apply, drinfeldSokolovEquiv_symm_apply, evalReduced_mk,
     evalConnection_extendSlice hκb t p
-      ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb).1 hA)]
+      ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).1 hA)]
 
 /-- **The Drinfeld–Sokolov bracket on functions on opers**: the Poisson bracket on the functions of
 the Drinfeld–Sokolov coordinates which corresponds to the reduced bracket

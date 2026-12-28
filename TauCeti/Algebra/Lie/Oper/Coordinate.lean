@@ -61,6 +61,8 @@ and does not derive the factor `(φ')^ρ` from an algebraic group.
 * `IsSl2Triple.operCoordChange hρ φ`: the map `q ↦ q^φ`, a permutation of `R((X)) ⊗ 𝔤`.
 * `IsSl2Triple.operCoordChangeHom hρ`: these maps as a right action of the group of formal
   coordinates on `R((X)) ⊗ ker (ad e)`.
+* `IsSl2Triple.operCoordinatesChange hρ p φ`: the same action on the tuples of coordinates in a
+  basis `p` of `ker (ad e)`, defined over every commutative `K`-algebra `R`.
 
 ## Main results
 
@@ -77,6 +79,13 @@ and does not derive the factor `(φ')^ρ` from an algebraic group.
   comparison with the pullback of connections.
 * `IsSl2Triple.operCoordChange_infinitesimal_apply`: `q ↦ q + ε δ_a q` is the change of coordinate
   along `X + ε a`, `ε² = 0`.
+* `IsSl2Triple.normalFormCoordinates_connectionCoordChange`: the Drinfeld–Sokolov coordinates of the
+  pullback of a connection with coordinates `q` are `q^φ`.
+* `IsSl2Triple.sliceConnection_operCoordinatesChange` and
+  `IsSl2Triple.operCoordinatesChange_apply_of_mem_eigenspace`: comparison of the action on tuples
+  with `IsSl2Triple.operCoordChange`, and the formula in homogeneous coordinates.
+* `IsSl2Triple.operCoordinatesChange_mul` and `IsSl2Triple.map_operCoordinatesChange`: the
+  composition law and naturality for the action on tuples.
 
 ## References
 
@@ -94,6 +103,8 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace IsSl2Triple
 
+section Representatives
+
 variable {K 𝔤 R : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤] [CommRing R] [Algebra K R]
   {h e f : 𝔤} (t : IsSl2Triple h e f)
   (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (j : K))
@@ -109,10 +120,8 @@ private noncomputable def operSubst (φ : FormalCoordinate R) (q : R⸨X⸩ ⊗[
 
 private theorem operSubst_one (q : R⸨X⸩ ⊗[K] 𝔤) :
     t.operSubst hρ (1 : FormalCoordinate R) q = q := by
-  rw [operSubst, FormalCoordinate.derivativeUnit_one, operPullback_one_right]
-  induction q with
-  | add y z hy hz => rw [map_add, hy, hz]
-  | tmul u x => simp
+  rw [operSubst, FormalCoordinate.derivativeUnit_one, operPullback_one_right,
+    map_substAlgEquivRestrictScalars_one]
 
 private theorem operSubst_mul (φ ψ : FormalCoordinate R) (q : R⸨X⸩ ⊗[K] 𝔤) :
     t.operSubst hρ (φ * ψ) q = t.operSubst hρ ψ (t.operSubst hρ φ q) := by
@@ -120,7 +129,7 @@ private theorem operSubst_mul (φ ψ : FormalCoordinate R) (q : R⸨X⸩ ⊗[K] 
     fun b ↦ by
       simpa using ψ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K b,
     FormalCoordinate.map_substAlgEquivRestrictScalars_derivativeUnit_mul,
-    FormalCoordinate.substAlgEquivRestrictScalars_comp]
+    LaurentSeries.substAlgEquivRestrictScalars_comp]
 
 /-- **The change of coordinate of a canonical representative of an oper**,
 `q ↦ q^φ = φ' (φ')^ρ (q(φ)) - (1/2) {φ, X} e`, where `ρ = h / 2`. This is `IsSl2Triple.operPullback`
@@ -204,7 +213,7 @@ theorem map_operCoordChange {S : Type*} [CommRing S] [Algebra K S] [Invertible (
       t.operCoordChange hρ (FormalCoordinate.map (g : R →+* S) φ)
         (ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id q) := by
   rw [operCoordChange_apply, operCoordChange_apply, t.map_operPullback hρ
-    (FormalCoordinate.mapAlgHom_comp_substAlgEquivRestrictScalars g φ) _
+    (LaurentSeries.mapAlgHom_comp_substAlgEquivRestrictScalars g φ) _
     (relativeLaurentSeriesDerivation_mapAlgHom g), FormalCoordinate.map_mapAlgHom_derivativeUnit]
 
 /-! ### Comparison with the pullback of connections -/
@@ -395,5 +404,124 @@ theorem operCoordChange_infinitesimal_apply {ε : R} (hε : ε ^ 2 = 0) {a : R�
       simp [LaurentSeries.substAlgEquiv_infinitesimal_apply hε ha])
     (by rw [LaurentSeries.val_derivativeUnit_infinitesimal hε ha,
       relativeLaurentSeriesDerivation_apply]) q
+
+end Representatives
+
+/-! ### The action on the Drinfeld–Sokolov coordinates -/
+
+section Coordinates
+
+variable {K 𝔤 ν R S : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
+  [FiniteDimensional K 𝔤] [Fintype ν] [CommRing R] [Algebra K R] [CommRing S] [Algebra K S]
+  {h e f : 𝔤} (t : IsSl2Triple h e f)
+  (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (j : K))
+  (p : Module.Basis ν K (ad K 𝔤 e).ker)
+
+/-- **The change of coordinate of the Drinfeld–Sokolov coordinates of an oper**: `q ↦ q^φ`, where
+`q^φ` are the coordinates of the normal form of the pullback of `d/dX + f + ∑ j, q j ⊗ p j` along
+the formal coordinate `φ`. In terms of `IsSl2Triple.operCoordChange` it is characterized by
+`IsSl2Triple.sliceConnection_operCoordinatesChange`. -/
+noncomputable def operCoordinatesChange (φ : FormalCoordinate R) (q : ν → R⸨X⸩) : ν → R⸨X⸩ :=
+  t.normalFormCoordinates (relativeLaurentSeriesDerivation K R) p
+    (connectionCoordChange hρ φ (sliceConnection f (fun j ↦ (p j : 𝔤)) q))
+
+/-- The defining formula of the change of coordinate, by the normal form of the pullback. -/
+theorem operCoordinatesChange_def (φ : FormalCoordinate R) (q : ν → R⸨X⸩) :
+    t.operCoordinatesChange hρ p φ q =
+      t.normalFormCoordinates (relativeLaurentSeriesDerivation K R) p
+        (connectionCoordChange hρ φ (sliceConnection f (fun j ↦ (p j : 𝔤)) q)) :=
+  (rfl)
+
+include t in
+private theorem connectionCoordChange_sliceConnection_sub_mem (φ : FormalCoordinate R)
+    (q : ν → R⸨X⸩) :
+    connectionCoordChange hρ φ (sliceConnection f (fun j ↦ (p j : 𝔤)) q) - 1 ⊗ₜ f ∈
+      ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⸨X⸩ :=
+  t.connectionCoordChange_sub_mem_layer_zero hρ φ
+    (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q)
+
+/-- **The Drinfeld–Sokolov coordinates of a pullback** depend only on those of the connection: if
+`d/dX + a` has coordinates `q`, where `a - f` has nonnegative weight, then its pullback along `φ`
+has coordinates `q^φ`. -/
+theorem normalFormCoordinates_connectionCoordChange (φ : FormalCoordinate R) {a : R⸨X⸩ ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⸨X⸩) :
+    t.normalFormCoordinates (relativeLaurentSeriesDerivation K R) p
+        (connectionCoordChange hρ φ a) =
+      t.operCoordinatesChange hρ p φ
+        (t.normalFormCoordinates (relativeLaurentSeriesDerivation K R) p a) := by
+  -- Both sides are the coordinates of the pullback of the normal form of `d/dX + a`.
+  refine t.normalFormCoordinates_eq _ p ?_
+  rw [operCoordinatesChange_def, t.sliceConnection_normalFormCoordinates _ p
+      (t.connectionCoordChange_sliceConnection_sub_mem hρ p φ _),
+    t.sliceConnection_normalFormCoordinates _ p ha, ← t.normalForm_connectionCoordChange hρ φ a]
+
+/-- **Comparison with the action on canonical representatives**: `f + ∑ j, (q^φ) j ⊗ p j` is
+`f + Q^φ` for `Q = ∑ j, q j ⊗ p j`, where `Q^φ` is `IsSl2Triple.operCoordChange`. -/
+theorem sliceConnection_operCoordinatesChange [Invertible (2 : R)] (φ : FormalCoordinate R)
+    (q : ν → R⸨X⸩) :
+    sliceConnection f (fun j ↦ (p j : 𝔤)) (t.operCoordinatesChange hρ p φ q) =
+      1 ⊗ₜ f + t.operCoordChange hρ φ (∑ j, q j ⊗ₜ (p j : 𝔤)) := by
+  rw [operCoordinatesChange_def, t.sliceConnection_normalFormCoordinates _ p
+      (t.connectionCoordChange_sliceConnection_sub_mem hρ p φ _),
+    sliceConnection_def, t.normalForm_connectionCoordChange_eq_one_tmul_f_add_operCoordChange hρ φ
+      (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)]
+
+/-- **The action in homogeneous coordinates.** Suppose that `p j` is an eigenvector of `ad ρ` with
+eigenvalue `d j`. Then `q j` transforms as a differential of degree `d j + 1`, up to the subtraction
+of `(1/2) {φ, X}` times the `j`-th coordinate of `e`. -/
+theorem operCoordinatesChange_apply_of_mem_eigenspace [Invertible (2 : R)] (φ : FormalCoordinate R)
+    {d : ν → ℤ} (hd : ∀ j, (p j : 𝔤) ∈ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (d j : K))
+    (q : ν → R⸨X⸩) (j : ν) :
+    t.operCoordinatesChange hρ p φ q j = LaurentSeries.substFormEquiv (d j + 1) φ (q j) -
+      p.repr ⟨e, by simp⟩ j • (HahnSeries.C ⅟(2 : R) * φ.schwarzian) := by
+  have he : ∑ j, p.repr ⟨e, by simp⟩ j • (p j : 𝔤) = e := by
+    simpa only [Submodule.coe_sum, Submodule.coe_smul] using
+      congrArg Subtype.val (p.sum_repr ⟨e, by simp⟩)
+  suffices h : t.operCoordinatesChange hρ p φ q = fun j ↦
+      LaurentSeries.substFormEquiv (d j + 1) φ (q j) -
+        p.repr ⟨e, by simp⟩ j • (HahnSeries.C ⅟(2 : R) * φ.schwarzian) from congrFun h j
+  refine sliceConnection_injective f p ?_
+  beta_reduce
+  rw [sliceConnection_operCoordinatesChange, t.operCoordChange_sum_tmul hρ φ _ fun j _ ↦ hd j]
+  simp only [sliceConnection_def, TensorProduct.sub_tmul, Finset.sum_sub_distrib,
+    TensorProduct.smul_tmul, ← TensorProduct.tmul_sum, he]
+
+@[simp]
+theorem operCoordinatesChange_one (q : ν → R⸨X⸩) :
+    t.operCoordinatesChange hρ p (1 : FormalCoordinate R) q = q := by
+  rw [operCoordinatesChange_def, connectionCoordChange_one, Equiv.refl_apply,
+    normalFormCoordinates_sliceConnection]
+
+/-- **Changes of coordinate compose contravariantly**: `q^(φ ∘ ψ) = (q^φ)^ψ`. -/
+@[simp]
+theorem operCoordinatesChange_mul (φ ψ : FormalCoordinate R) (q : ν → R⸨X⸩) :
+    t.operCoordinatesChange hρ p (φ * ψ) q =
+      t.operCoordinatesChange hρ p ψ (t.operCoordinatesChange hρ p φ q) := by
+  rw [operCoordinatesChange_def, connectionCoordChange_mul, Equiv.trans_apply,
+    t.normalFormCoordinates_connectionCoordChange hρ p ψ
+      (t.connectionCoordChange_sliceConnection_sub_mem hρ p φ q),
+    ← operCoordinatesChange_def]
+
+@[simp]
+theorem operCoordinatesChange_inv_apply_self (φ : FormalCoordinate R) (q : ν → R⸨X⸩) :
+    t.operCoordinatesChange hρ p φ⁻¹ (t.operCoordinatesChange hρ p φ q) = q := by
+  rw [← operCoordinatesChange_mul, mul_inv_cancel, operCoordinatesChange_one]
+
+@[simp]
+theorem operCoordinatesChange_apply_inv_self (φ : FormalCoordinate R) (q : ν → R⸨X⸩) :
+    t.operCoordinatesChange hρ p φ (t.operCoordinatesChange hρ p φ⁻¹ q) = q := by
+  rw [← operCoordinatesChange_mul, inv_mul_cancel, operCoordinatesChange_one]
+
+/-- **Naturality of the change of coordinate in the coefficient ring.** -/
+theorem map_operCoordinatesChange (g : R →ₐ[K] S) (φ : FormalCoordinate R) (q : ν → R⸨X⸩) (j : ν) :
+    (t.operCoordinatesChange hρ p φ q j).map g =
+      t.operCoordinatesChange hρ p (FormalCoordinate.map (g : R →+* S) φ)
+        (fun j ↦ (q j).map g) j := by
+  simp only [← HahnSeries.mapAlgHom_apply, operCoordinatesChange_def]
+  rw [← congrFun (t.normalFormCoordinates_map p _ (relativeLaurentSeriesDerivation_mapAlgHom g)
+      (t.connectionCoordChange_sliceConnection_sub_mem hρ p φ q)) j,
+    map_connectionCoordChange, map_sliceConnection]
+
+end Coordinates
 
 end IsSl2Triple

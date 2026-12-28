@@ -206,15 +206,13 @@ theorem isNilpotent_ad_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) {x : B �
 
 /-- **The graded pullback preserves invariant forms.** Let `κ` be an invariant bilinear form on `𝔤`.
 Its extensions of scalars satisfy `κ(T y, T z) = σ(κ(y, z))` for the graded pullback `T` along
-`(σ, v)`, because `κ` pairs `𝔤_i` with `𝔤_j` to zero unless `i + j = 0`. -/
-theorem _root_.LinearMap.BilinForm.lieInvariant.baseChange_gradedPullback [IsDomain K]
+`(σ, v)`, because `κ` pairs `𝔤_i` with `𝔤_j` to zero unless `i + j = 0`. Here `K` is torsion-free as
+an abelian group. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.baseChange_gradedPullback [HasUniqueDiv K]
     {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (σ : B →ₐ[K] B') (v : B'ˣ)
     (y z : B ⊗[K] 𝔤) :
     LinearMap.BilinForm.baseChange B' κ (gradedPullback hρ σ v y) (gradedPullback hρ σ v z) =
       σ (LinearMap.BilinForm.baseChange B κ y z) := by
-  obtain _ | _ := subsingleton_or_nontrivial 𝔤
-  · rw [Subsingleton.elim z 0, map_zero, map_zero, map_zero, map_zero]
-  have := Module.End.charZero_of_isInternal_eigenspace_intCast hρ
   induction y using TensorProduct.inductionOn_iSup hρ.submodule_iSup_eq_top with
   | zero => simp only [map_zero, LinearMap.zero_apply]
   | add y y' hy hy' => simp only [map_add, LinearMap.add_apply, hy, hy']
@@ -227,8 +225,9 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.baseChange_gradedPullback [IsDom
     LinearMap.BilinForm.baseChange_tmul, map_smul, map_mul]
   by_cases hij : i + j = 0
   · rw [mul_mul_mul_comm, ← Units.val_mul, ← zpow_add, hij, zpow_zero, Units.val_one, one_mul]
-  · rw [(hκ.isSkewAdjoint_toEnd ρ).apply_eq_zero_of_mem_genEigenspace
-      (IsSMulRegular.of_ne_zero (by exact_mod_cast hij))
+  · have hreg : IsSMulRegular K ((i : K) + (j : K)) := fun a b hab ↦
+      zsmul_right_injective hij (by simpa [← Int.cast_add, ← zsmul_eq_mul] using hab)
+    rw [(hκ.isSkewAdjoint_toEnd ρ).apply_eq_zero_of_mem_genEigenspace hreg
       (Module.End.mem_genEigenspace_one.2 (Module.End.mem_eigenspace_iff.1 hx))
       (Module.End.mem_genEigenspace_one.2 (Module.End.mem_eigenspace_iff.1 hw)), zero_smul,
       zero_smul]

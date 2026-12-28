@@ -719,6 +719,7 @@ theorem map_stageEval_genericTuple {R : Type*} [CommRing R] [Algebra k R]
 
 variable (ι k) in
 /-- **Evaluation at the generic tuple** over the stage `N` is the projection to this stage. -/
+@[simp]
 theorem eval_genericTuple (N : ℕ) :
     eval (k := k) (genericTuple ι k N) ⟨N, isPoleBound_genericTuple ι k N⟩ = proj N := by
   have h : stageEval (k := k) (genericTuple ι k N) N = AlgHom.id k (Stage ι k N) :=

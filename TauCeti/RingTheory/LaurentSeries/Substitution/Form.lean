@@ -60,9 +60,8 @@ coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
   `(f (φ))' = φ' f'(φ)`, and
   `TauCeti.FormalCoordinate.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars`, the same
   over a base ring of the coefficients.
-* `TauCeti.FormalCoordinate.mapAlgHom_comp_substAlgEquivRestrictScalars` and
-  `TauCeti.FormalCoordinate.map_mapAlgHom_derivativeUnit`: naturality in the coefficients, for
-  algebras over a base ring.
+* `TauCeti.FormalCoordinate.map_mapAlgHom_derivativeUnit`: naturality of the derivative in the
+  coefficients, for algebras over a base ring.
 * `TauCeti.LaurentSeries.substFormEquiv_mul`: the pullback along `φ ∘ ψ` is the pullback along `φ`
   followed by the pullback along `ψ`.
 * `TauCeti.LaurentSeries.substFormEquiv_add_apply_mul`: compatibility with products of forms,
@@ -193,14 +192,6 @@ theorem map_substAlgEquivRestrictScalars_derivativeUnit_mul (φ ψ : FormalCoord
   ext1
   simp
 
-/-- The substitutions of `φ` and then of `ψ` compose to the substitution of `φ ∘ ψ`, as
-homomorphisms of algebras over a base ring `k` of the coefficients. -/
-theorem substAlgEquivRestrictScalars_comp (φ ψ : FormalCoordinate R) :
-    (LaurentSeries.substAlgEquivRestrictScalars k ψ).toAlgHom.comp
-        (LaurentSeries.substAlgEquivRestrictScalars k φ).toAlgHom =
-      (LaurentSeries.substAlgEquivRestrictScalars k (φ * ψ)).toAlgHom :=
-  AlgHom.ext fun u ↦ by simp
-
 variable {k} {S : Type*} [CommRing S] [Algebra k S] (g : R →ₐ[k] S)
 
 /-- Naturality of the derivative of a formal coordinate, for a homomorphism of algebras over a base
@@ -212,17 +203,6 @@ theorem map_mapAlgHom_derivativeUnit (φ : FormalCoordinate R) :
   ext1
   rw [Units.coe_map, MonoidHom.coe_ofClass, ← RingHom.coe_coe, coe_mapAlgHom, Units.coe_map,
     RingHom.coe_toMonoidHom]
-
-/-- Naturality of the substitution of a formal coordinate, for a homomorphism of algebras over a
-base ring `k`. -/
-theorem mapAlgHom_comp_substAlgEquivRestrictScalars (φ : FormalCoordinate R) :
-    (HahnSeries.mapAlgHom g).comp (LaurentSeries.substAlgEquivRestrictScalars k φ).toAlgHom =
-      (LaurentSeries.substAlgEquivRestrictScalars k (map (g : R →+* S) φ)).toAlgHom.comp
-        (HahnSeries.mapAlgHom g) :=
-  AlgHom.ext fun u ↦ by
-    have hmap (u : R⸨X⸩) : HahnSeries.mapAlgHom g u = mapRingHom (g : R →+* S) u := by
-      rw [← coe_mapAlgHom, RingHom.coe_coe]
-    simp [hmap, LaurentSeries.mapRingHom_substAlgEquiv]
 
 end RestrictScalars
 
