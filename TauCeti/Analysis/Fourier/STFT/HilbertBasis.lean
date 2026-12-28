@@ -10,12 +10,12 @@ public import TauCeti.Analysis.Fourier.STFT.Moyal
 import TauCeti.Analysis.Fourier.STFT.Weyl.Kernel
 -- The proof of stft_apply unfolds wignerL2 to cancel the phase-space dilation.
 import all TauCeti.Analysis.Fourier.STFT.Wigner
+import TauCeti.Analysis.FunctionalSpaces.FourierRestriction.FreeEvolution
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.InnerProductSpace.L2.Star
 import TauCeti.MeasureTheory.Function.Lp.Dilation
-import TauCeti.MeasureTheory.Function.Lp.Multiplication.Unimodular
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
@@ -63,18 +63,16 @@ namespace HilbertBasis
 variable {ι κ : Type*}
 
 private def removePhase : K ≃ₗᵢ[ℂ] K :=
-  Lp.mulUnimodularₗᵢ ℂ 2 (fun z : E × E ↦ (Real.fourierChar (-(⟪z.1, z.2⟫_ℝ / 2)) : ℂ))
-    (((continuous_subtypeVal.comp Real.continuous_fourierChar).comp
-      ((continuous_fst.inner continuous_snd).div_const 2).neg).aestronglyMeasurable)
-    (Filter.Eventually.of_forall fun _ ↦ Circle.norm_coe _)
+  freeEvolution (h := fun z : E × E ↦ ⟪z.1, z.2⟫_ℝ / 2)
+    ((continuous_fst.inner continuous_snd).div_const 2).measurable (-1)
 
 private theorem removePhase_ambiguityL2 (f g : H) :
     removePhase (ambiguityL2 f g) = analysis g f := by
   apply Lp.ext
   unfold removePhase
-  refine (Lp.coeFn_mulUnimodularₗᵢ _ _ _).trans ?_
+  refine (coeFn_freeEvolution _ _ _).trans ?_
   filter_upwards [coeFn_ambiguityL2 f g, coeFn_analysis g f] with z hz ha
-  rw [smul_eq_mul, hz, ha, ambiguity_eq_stft, ← mul_assoc, ← Circle.coe_mul,
+  rw [neg_one_mul, smul_eq_mul, hz, ha, ambiguity_eq_stft, ← mul_assoc, ← Circle.coe_mul,
     ← AddChar.map_add_eq_mul, neg_add_cancel, AddChar.map_zero_eq_one, Circle.coe_one, one_mul]
 
 /-- For Hilbert bases `b` and `c` of `L²(E)`, the Hilbert basis of `L²(E × E)` whose vector at

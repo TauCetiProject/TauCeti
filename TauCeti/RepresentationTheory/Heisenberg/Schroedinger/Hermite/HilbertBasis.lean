@@ -14,6 +14,8 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
+-- Reuse the private Fourier representation of the Hermite matrix elements.
+import all TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Hermite.Addition
 
 /-!
 # Completeness of the Hermite matrix elements
@@ -60,17 +62,14 @@ theorem stft_hermiteFunctionLp (m n : ℕ) (w : ℝ × ℝ) :
     stft (hermiteFunctionLp ℂ n) (hermiteFunctionLp ℂ m) w =
       hermiteMatrixElement m n (-w.1) (-(2 * Real.pi * w.2)) 0 := by
   obtain ⟨x, ω⟩ := w
-  rw [stft_eq_fourier, Real.fourier_eq', hermiteMatrixElement_eq_integral]
-  refine integral_congr_ae ?_
+  rw [stft_eq_fourier, hermiteMatrixElement_eq_fourier, neg_mul_neg,
+    inv_mul_cancel_left₀ Real.two_pi_pos.ne', SchwartzMap.fourier_coe]
+  refine Real.fourier_congr_ae ?_ ω
   filter_upwards [coeFn_hermiteFunctionLp (𝕜 := ℂ) m,
     (measurePreserving_sub_right volume x).quasiMeasurePreserving.ae
       (coeFn_hermiteFunctionLp (𝕜 := ℂ) n)] with t ht ht'
-  have hphase : -2 * Real.pi * ⟪t, ω⟫_ℝ = 0 + -(2 * Real.pi * ω) * t := by
-    rw [Real.inner_apply]
-    ring
-  rw [ht, ht', hphase, ← sub_eq_add_neg]
-  simp only [smul_eq_mul, coe_algebraMap, conj_ofReal]
-  ring
+  rw [ht, ht', hermiteProductSchwartz_apply, ← sub_eq_add_neg, ofReal_mul]
+  simp only [coe_algebraMap, conj_ofReal]
 
 /-- The substitution `(x, ω) ↦ (-x, -2πω)` of the plane. -/
 private def planeEquiv : ℝ × ℝ ≃ᵐ ℝ × ℝ :=
