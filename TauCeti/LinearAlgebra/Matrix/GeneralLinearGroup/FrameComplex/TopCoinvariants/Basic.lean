@@ -329,8 +329,8 @@ theorem topFrameClass_mul_sub_topFrameClass (a l : Fin n → Rˣ) (u : Fin n →
   refine (sum_smul_generalPositionCoord_face_eq_zero_iff _ h1 h2 h3).1 ?_
   have h : (topFrameBoundary k R n).hom
       (((generalPositionSystem R (Fin n)).d k (n + 1)).hom (MonoidAlgebra.single B 1)) = 0 := by
-    rw [← Representation.IntertwiningMap.comp_apply, ← Rep.hom_comp, d_comp_topFrameBoundary,
-      Rep.zero_hom, Representation.IntertwiningMap.coe_zero, Pi.zero_apply]
+    rw [← Representation.IntertwiningMap.comp_apply, ← Rep.hom_comp, d_comp_topFrameBoundary]
+    simp
   rw [ColumnSystem.d_hom_single] at h
   have h' := congrArg (Representation.Coinvariants.mk (topFrameHomology k R n).ρ) h
   simpa only [map_sum, map_zsmul, mk_topFrameBoundary_hom_single, one_smul, map_zero] using h'

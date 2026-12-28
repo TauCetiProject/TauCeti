@@ -169,10 +169,7 @@ theorem snocCol_submatrix_castSucc_succAbove (Y : Matrix m (Fin (n + 1)) R) (v :
     (snocCol Y v).submatrix id j.castSucc.succAbove =
       snocCol (Y.submatrix id j.succAbove) v := by
   ext i k
-  have hY : Y.submatrix id j.succAbove i = j.removeNth (Y i) :=
-    funext fun _ ↦ by rw [submatrix_apply, id, Fin.removeNth_apply]
-  rw [submatrix_apply, snocCol, snocCol, of_apply, of_apply, hY, ← Fin.removeNth_castSucc_snoc,
-    Fin.removeNth_apply, id]
+  induction k using Fin.lastCases <;> simp
 
 end SnocCol
 
