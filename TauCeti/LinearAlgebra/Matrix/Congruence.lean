@@ -58,6 +58,8 @@ one factor after the other.
   similitude groups under multiplication and inversion.
 * `Matrix.isUnit_det_transpose_mul_mul`: congruence by an invertible matrix keeps a matrix
   invertible.
+* `Matrix.invertibleMulMulTranspose`: the instance making the congruate `V * F * Vᵀ` invertible
+  when `V` and `F` are.
 * `Matrix.mul_mul_transpose_eq_smul_iff`: for invertible `C` and a unit `r`, `M C Mᵀ = r C`
   exactly when `Mᵀ C⁻¹ M = r C⁻¹`, comparing the row and column conventions for similitudes.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
@@ -220,6 +222,13 @@ theorem mul_mul_mul_transpose_mul_transpose_of_mul_eq_one {n R : Type*} [Fintype
     W * (X * D * Xᵀ) * Wᵀ = D := by
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hW, Matrix.one_mul, Matrix.mul_assoc,
     ← Matrix.transpose_mul, hW, Matrix.transpose_one, Matrix.mul_one]
+
+/-- Congruence by an invertible matrix keeps an invertible matrix invertible: `V * F * Vᵀ` has
+inverse `(⅟V)ᵀ * ⅟F * ⅟V`. -/
+instance invertibleMulMulTranspose {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    (V F : Matrix n n R) [Invertible V] [Invertible F] : Invertible (V * F * Vᵀ) :=
+  letI := invertibleMul V F
+  invertibleMul (V * F) Vᵀ
 
 section Similitude
 

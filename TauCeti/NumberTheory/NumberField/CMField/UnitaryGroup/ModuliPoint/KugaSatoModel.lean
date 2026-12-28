@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Frobenius.Congruence
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Charted
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Polynomial
 public import TauCeti.AlgebraicGeometry.GroupAction.GaloisCovering
-public import TauCeti.AlgebraicGeometry.Morphisms.Projective
+public import TauCeti.AlgebraicGeometry.Morphisms.Projective.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.MarkedReflection
 public import TauCeti.NumberTheory.NumberField.CMField.SafePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint

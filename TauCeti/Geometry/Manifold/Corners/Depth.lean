@@ -489,6 +489,25 @@ theorem depthAt_extend_eq_depth (hn : n ≠ 0) {e : OpenPartialHomeomorph M H}
 
 end Manifold
 
+section Region
+
+variable {ι : Type*} [Fintype ι] {J : ModelWithCorners ℝ (EuclideanSpace ℝ ι) H} {S : Set ι}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {r : WithTop ℕ∞} [IsManifold J r M]
+
+open scoped Classical Finset in
+/-- On a `C^r` manifold, `r ≠ 0`, over a model whose range is cut out by the nonnegativity of the
+coordinates of `S`, the depth of a point `y` of the source of the preferred chart at `x` is the
+number of coordinates of `S` vanishing at its image in that chart, read in the model. -/
+theorem depth_eq_card_filter_chartAt_of_range_eq (hr : r ≠ 0)
+    (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) {x y : M} (hy : y ∈ (chartAt H x).source) :
+    J.depth y = #{i | i ∈ S ∧ J (chartAt H x y) i = 0} := by
+  rw [← depthAt_extend_eq_depth hr (IsManifold.chart_mem_maximalAtlas x) hy,
+    OpenPartialHomeomorph.extend_coe, Function.comp_apply,
+    depthAt_eq_natCard_of_range_eq hJ (mem_range_self _), Nat.card_eq_fintype_card,
+    Fintype.card_subtype]
+
+end Region
+
 section Quadrant
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanQuadrant n) M]

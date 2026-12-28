@@ -64,6 +64,10 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
   Borel subgroup over `k` containing the torus.
 * `TauCeti.AbsoluteRootData.galoisAction_factor`: the action factors through the Galois group of the
   splitting field.
+* `TauCeti.AbsoluteRootData.torusGaloisAction_eq_one_of_split_self`,
+  `TauCeti.AbsoluteRootData.galoisAction_eq_one_of_split` and
+  `TauCeti.AbsoluteRootData.splittingAction_eq_one_of_split`: the actions are trivial if the torus
+  splits over `k`.
 * `TauCeti.AbsoluteRootData.character_rank_zero` and
   `TauCeti.AbsoluteRootData.cocharacter_rank_zero`: if the torus has no nonzero characters, both
   lattices vanish.
@@ -265,19 +269,15 @@ permutes the roots, and it respects the coroots because it normalizes the Weyl g
 theorem weightAction_mem_range_weightHom (σ : Field.absoluteGaloisGroup k) :
     D.weightAction σ ∈ (RootPairing.Equiv.weightHom D.rootDatum).range := by
   have := D.finite_index
-  -- The absolute Weyl group, acting on the weights.
-  let W := (D.torus.absoluteWeylGroup D.isTorus).comap D.characterMulAut
-  have : Finite W := Finite.of_injective
-    (fun w : W ↦ (⟨_, w.property⟩ : D.torus.absoluteWeylGroup D.isTorus)) fun _ _ h ↦
-      Subtype.ext (D.characterMulAut_injective (congrArg Subtype.val h))
   have hσ : D.characterMulAut (D.weightAction σ) = MulDistribMulAction.toMulAut _ _ σ :=
     D.characterMulAut_eq_iff.mpr fun x ↦ by
       rw [characterEquiv_weightAction, CommHopfAlgCat.toMul_smul,
         MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
-  refine RootPairing.mem_range_weightHom_of_conj_mem W (fun i ↦ ?_) (fun w hw ↦ ?_) fun i ↦ ?_
+  refine RootPairing.mem_range_weightHom_of_conj_mem D.characterMulAut_injective
+    (D.torus.absoluteWeylGroup D.isTorus) (fun i ↦ ?_) (fun w hw ↦ ?_) fun i ↦ ?_
   · obtain ⟨w, hw, h⟩ := D.exists_reflection i
-    exact Subgroup.mem_comap.mpr (D.characterMulAut_eq_iff.mpr h ▸ hw)
-  · rw [Subgroup.mem_comap, map_mul, map_mul, map_inv, hσ]
+    exact D.characterMulAut_eq_iff.mpr h ▸ hw
+  · rw [map_mul, map_mul, map_inv, hσ]
     exact D.torus.conj_mem_absoluteWeylGroup D.isTorus σ hw
   · obtain ⟨j, hj⟩ := D.mem_absoluteRoots_iff.mp <|
       (D.torus.smul_mem_absoluteRoots_iff D.isTorus σ).mpr (D.mem_absoluteRoots_iff.mpr ⟨i, rfl⟩)
@@ -394,12 +394,18 @@ theorem ker_torusGaloisAction_le_ker_galoisAction :
   rw [MonoidHom.mem_ker] at hσ ⊢
   exact (D.galoisAction_eq_iff (one_mem _)).mpr ⟨1, one_mem _, by rw [hσ, one_mul]⟩
 
+/-- If the torus of an absolute root datum splits over the ground field, then the absolute Galois
+group acts trivially on the root datum of the torus. -/
+theorem torusGaloisAction_eq_one_of_split_self (h : splitTorusCommHopfAlgProperty k
+    (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.torusGaloisAction = 1 :=
+  MonoidHom.ext fun σ ↦ D.torusGaloisAction_eq_one_of_split (h.baseChange k) fun a ↦ by
+    rw [Field.absoluteGaloisGroup.smul_def, AlgEquiv.commutes]
+
 /-- **The Galois action is trivial if the torus splits over the base field.** -/
 theorem galoisAction_eq_one_of_split (h : splitTorusCommHopfAlgProperty k
     (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.galoisAction = 1 :=
   MonoidHom.ext fun σ ↦ D.ker_torusGaloisAction_le_ker_galoisAction <|
-    D.torusGaloisAction_eq_one_of_split (h.baseChange k) fun a ↦ by
-      rw [Field.absoluteGaloisGroup.smul_def, AlgEquiv.commutes]
+    DFunLike.congr_fun (D.torusGaloisAction_eq_one_of_split_self h) σ
 
 /-! ### Factorization through the splitting field -/
 
@@ -446,6 +452,15 @@ theorem galoisAction_factor : D.galoisAction = D.splittingAction.comp D.restrict
 theorem splittingAction_restrictSplittingField (σ : Field.absoluteGaloisGroup k) :
     D.splittingAction (D.restrictSplittingField σ) = D.galoisAction σ :=
   (DFunLike.congr_fun D.galoisAction_factor σ).symm
+
+/-- If the torus of an absolute root datum splits over the ground field, then the Galois group of
+the chosen splitting field acts trivially on the based root datum. -/
+theorem splittingAction_eq_one_of_split (h : splitTorusCommHopfAlgProperty k
+    (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.splittingAction = 1 := by
+  refine MonoidHom.ext fun τ ↦ ?_
+  obtain ⟨σ, rfl⟩ := D.restrictSplittingField_surjective τ
+  rw [splittingAction_restrictSplittingField, D.galoisAction_eq_one_of_split h, one_apply,
+    one_apply]
 
 /-- The action of the Galois group of the splitting field preserves the base. -/
 theorem splittingAction_mem_basedAut (τ : Gal(D.splittingField/k)) :

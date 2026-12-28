@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 
 import TauCeti.Topology.Covering.BundleMap
+import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation.Continuous
 
 /-!
 # The orientation and double-cover geometry of a Spin structure
@@ -183,7 +184,7 @@ theorem op_negOne_smul_ne_self (s : SpinStructure F E n)
       (nondegenerate_realCliffordForm n 0).ne_zero) • p.snd = p.snd :=
     TotalSpace.mk_inj.1 h
   exact spinGroup.negOne_ne_one (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0).ne_zero
-    (PrincipalBundle.smul_eq_self_iff.1 hfib)
+    (op_smul_eq_self_iff.1 hfib)
 
 /-- Every fibre of `s.toFrame` over its image has cardinality `2`. -/
 @[simp]
@@ -511,21 +512,18 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-- The **orientation of a vector bundle induced by a Spin structure** `s` and a model orientation
 `o` of `EuclideanSpace ℝ (Fin n)`: at each base point `x`, every point of `s.P x` transports `o`
-along its orthonormal frame to the orientation `s.fiberOrientation o x` of `E x`. -/
+along its orthonormal frame to the orientation `s.fiberOrientation o x` of `E x`. This is the
+case of the action of `Spin(n)` in `TauCeti.OrthonormalFrameLift.orientation`. -/
 def orientation (s : SpinStructure F E n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) :
     VectorBundleOrientation F E (Fin n) :=
-  VectorBundleOrientation.ofContinuous (s.fiberOrientation o) <| by
-    rw [(FiberBundle.isQuotientMap_proj
-      (F := realCliffordSpinGroupZero n) (E := s.P)).continuous_iff]
-    exact ((OrthonormalFrameBundle.continuous_toOrientationCover Fact.out o).comp
-      s.continuous_toFrame).congr fun p ↦ s.toOrientationCover_toFrame o p
+  OrthonormalFrameLift.orientation s det_spinToSpecialOrthogonal_pos o
 
 @[simp]
 theorem orientation_apply (s : SpinStructure F E n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
-    s.orientation o x = s.fiberOrientation o x := by
-  rw [orientation, VectorBundleOrientation.coe_ofContinuous]
+    s.orientation o x = s.fiberOrientation o x :=
+  OrthonormalFrameLift.orientation_apply s det_spinToSpecialOrthogonal_pos o x
 
 /-- Every frame in the image of `s.toFrame` is positively oriented for `s.orientation o`. -/
 theorem toFrame_mem_orientedFrames (s : SpinStructure F E n)
@@ -754,7 +752,7 @@ theorem isQuotientCoveringMap_toOrientedFrames (s : SpinStructure F E n)
         have hfib : (k₁ : (realCliffordSpinGroupZero n)ᵐᵒᵖ) • p.snd =
             (k₂ : (realCliffordSpinGroupZero n)ᵐᵒᵖ) • p.snd :=
           TotalSpace.mk_inj.1 h
-        exact Subtype.ext (MulOpposite.unop_injective (PrincipalBundle.smul_eq_smul_iff.1 hfib)) }
+        exact Subtype.ext (IsCancelSMul.right_cancel _ _ _ hfib) }
   refine (isQuotientCoveringMap_iff_isCoveringMap_and (s.toOrientedFrames o) K).2
     ⟨s.isCoveringMap_toOrientedFrames o, s.toOrientedFrames_surjective o, hc, hfree, ?_⟩
   intro p q

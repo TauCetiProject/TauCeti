@@ -63,6 +63,7 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   scalars is the identity.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
+* `Module.Basis.coord_reindex`: the coordinate functionals of a reindexed basis.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
   Kronecker-delta coordinates at indices `j l` is linearly independent.
 * `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: let `b` be a basis indexed by `s` and `t` a
@@ -275,6 +276,14 @@ theorem coord_singleton [Unique ι] (i : ι) : (Basis.singleton ι R).coord i = 
 theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι R M) (e : ι ≃ ι') (e' : ι' ≃ ι'') :
     (b.reindex e).reindex e' = b.reindex (e.trans e') :=
   Basis.eq_of_apply_eq fun _ ↦ by simp
+
+/-- The coordinate functional of a reindexed basis at `i` is the one of the basis at the preimage of
+`i`. -/
+@[simp]
+theorem coord_reindex {κ : Type*} (b : Basis ι R M) (e : ι ≃ κ) (i : κ) :
+    (b.reindex e).coord i = b.coord (e.symm i) := by
+  ext m
+  simp
 
 /-- A family `v : κ → M` whose `k`-th member has the Kronecker-delta coordinates
 `Finsupp.single k 1 l` at the indices `j l` is linearly independent. -/

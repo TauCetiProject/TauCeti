@@ -36,7 +36,10 @@ extension by zero is discontinuous at the other origin.
   forms along an inclusion of open subsets.
 * `TauCeti.compactlySupportedForms.extendByZero_injective` and
   `TauCeti.compactlySupportedForms.mem_range_extendByZero_iff`: it is injective, and its image
-  consists of the compactly supported forms supported in the smaller open subset.
+  consists of the compactly supported forms supported in the smaller open subset. On closed forms
+  it agrees with extension by zero of forms
+  (`TauCeti.compactlySupportedClosedForms.inclusion_extendByZero`), and so it is injective there too
+  (`TauCeti.compactlySupportedClosedForms.extendByZero_injective`).
 * `TauCeti.compactlySupportedForms.exists_sum_extendByZero`: every compactly supported form is
   a finite sum of extensions by zero from an arbitrary open cover.
 * `TauCeti.RoughForm.mpullback_subtypeVal_mpullback_ofTop_symm_extendByZero` and
@@ -53,6 +56,9 @@ extension by zero is discontinuous at the other origin.
   supported de Rham complexes.
 * `TauCeti.compactlySupportedDeRhamCohomology.extendByZero`: the induced map on compactly supported
   de Rham cohomology, computed on classes by `extendByZero_mk`.
+* `TauCeti.compactlySupportedDeRhamCohomology.exists_isCompact_forall_extendByZero_eq_zero`: a
+  class whose extension by zero to `W` vanishes already vanishes on every intermediate open set
+  containing a suitable compact set.
 * `TauCeti.compactlySupportedDeRhamCohomology.exists_sum_extendByZero`: in degree at least the
   model dimension, every class is a finite sum of extensions by zero from an open cover.
 * `TauCeti.compactlySupportedDeRhamCohomology.extendByZeroTop`: extension by zero from an open
@@ -332,6 +338,22 @@ theorem coe_extendByZero {U W : Opens M} (h : U ≤ W) (k : ℕ)
       RoughForm.extendByZero W (φ : SmoothForm I U ℝ k).val :=
   (rfl)
 
+/-- Viewed as a compactly supported form, the extension by zero of a compactly supported closed
+form is its extension by zero as a compactly supported form. -/
+theorem inclusion_extendByZero {U W : Opens M} (h : U ≤ W) (k : ℕ)
+    (φ : compactlySupportedClosedForms I U k) :
+    Submodule.inclusion (compactlySupportedClosedForms_le_compactlySupportedForms I k)
+        (extendByZero h k φ) =
+      compactlySupportedForms.extendByZero h k
+        (Submodule.inclusion (compactlySupportedClosedForms_le_compactlySupportedForms I k) φ) :=
+  (rfl)
+
+/-- Extension by zero of compactly supported closed forms is injective. -/
+theorem extendByZero_injective {U W : Opens M} (h : U ≤ W) (k : ℕ) :
+    Function.Injective (extendByZero (I := I) h k) := fun φ ψ hφψ ↦
+  Submodule.inclusion_injective _ <| compactlySupportedForms.extendByZero_injective h k <| by
+    rw [← inclusion_extendByZero, ← inclusion_extendByZero, hφψ]
+
 end compactlySupportedClosedForms
 
 /-- Viewing a compactly supported form as closed in top degree commutes with extension by zero. -/
@@ -448,6 +470,45 @@ theorem extendByZero_extendByZero {U V W : Opens M} (h₁ : U ≤ V) (h₂ : V �
   rw [extendByZero, extendByZero, extendByZero,
     ← compactlySupportedDeRhamComplex.extendByZero_comp_extendByZero h₁ h₂,
     HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply]
+
+/-- **A class that dies in a larger open set dies near a compact set.** Let `U ≤ W` be open subsets
+of a Hausdorff manifold and let `c ∈ H^k_c(U)` extend by zero to the zero class on `W`. Then there
+is a compact subset `K` of `W` such that `c` already extends by zero to the zero class on every open
+set between `U` and `W` containing `K`: the support of a compactly supported primitive on `W`. -/
+theorem exists_isCompact_forall_extendByZero_eq_zero {U W : Opens M} (h : U ≤ W) {k : ℕ}
+    {c : compactlySupportedDeRhamCohomology I U k} (hc : extendByZero h k c = 0) :
+    ∃ K : Set M, IsCompact K ∧ K ⊆ W ∧
+      ∀ (V : Opens M) (hUV : U ≤ V), V ≤ W → K ⊆ V → extendByZero hUV k c = 0 := by
+  obtain ⟨φ, rfl⟩ := mk_surjective I k c
+  rw [extendByZero_mk, mk_eq_zero_iff] at hc
+  cases k with
+  | zero =>
+    -- In degree zero there are no nonzero exact forms, so `φ = 0`.
+    rw [exactCompactlySupportedForms_zero, Submodule.mem_bot] at hc
+    have hφ : φ = 0 := compactlySupportedClosedForms.extendByZero_injective h 0 <| by
+      rw [map_zero]
+      exact Subtype.ext hc
+    exact ⟨∅, isCompact_empty, Set.empty_subset _, fun V hUV _ _ ↦ by rw [hφ, map_zero, map_zero]⟩
+  | succ k =>
+    rw [exactCompactlySupportedForms_succ, Submodule.mem_map] at hc
+    obtain ⟨ψ, hψ, hdψ⟩ := hc
+    refine ⟨Subtype.val '' _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.val,
+      ((mem_compactlySupportedForms I).1 hψ).image continuous_subtypeVal,
+      Subtype.coe_image_subset _ _, fun V hUV hVW hV ↦ ?_⟩
+    -- The primitive `ψ` is supported in `V`, so it is the extension by zero of a form `χ` on `V`.
+    obtain ⟨χ, hχ⟩ := (compactlySupportedForms.mem_range_extendByZero_iff hVW (φ := ⟨ψ, hψ⟩)).2
+      fun x hx ↦ hV (Set.mem_image_of_mem _ hx)
+    rw [extendByZero_mk, mk_eq_zero_iff, exactCompactlySupportedForms_succ]
+    refine ⟨χ.val, χ.property, ?_⟩
+    have hle := compactlySupportedClosedForms_le_compactlySupportedForms I (M := V) (k + 1)
+    rw [← compactlySupportedForms.coe_mextDerivₗ, ← Submodule.coe_inclusion hle]
+    -- Extension by zero to `W` is injective, and there both sides are `dψ`.
+    refine congrArg Subtype.val (compactlySupportedForms.extendByZero_injective hVW (k + 1) ?_)
+    rw [← compactlySupportedForms.mextDerivₗ_extendByZero, hχ,
+      compactlySupportedClosedForms.inclusion_extendByZero,
+      compactlySupportedForms.extendByZero_extendByZero,
+      ← compactlySupportedClosedForms.inclusion_extendByZero]
+    exact Subtype.ext ((compactlySupportedForms.coe_mextDerivₗ _ _ _).trans hdψ)
 
 /-- Every compactly supported class in degree at least the model dimension is a finite sum of
 classes extended by zero from the members of an arbitrary open cover. -/
@@ -609,6 +670,25 @@ theorem equivOfDiffeomorph_extendByZeroTop (U : Opens M) (k : ℕ)
       extendByZero le_top k x := by
   rw [extendByZeroTop, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
+
+/-- Extending by zero from `U` to `V` and then into `M` is extending by zero from `U` into `M`. -/
+@[simp]
+theorem extendByZeroTop_extendByZero {U V : Opens M} (h : U ≤ V) (k : ℕ)
+    (c : compactlySupportedDeRhamCohomology I U k) :
+    extendByZeroTop V k (extendByZero h k c) = extendByZeroTop U k c :=
+  (equivOfDiffeomorph (Diffeomorph.ofTop ⊤ rfl) k).injective <| by
+    simp only [equivOfDiffeomorph_extendByZeroTop, extendByZero_extendByZero]
+
+/-- **A class that dies in `M` dies near a compact set.** If `c ∈ H^k_c(U)` extends by zero to the
+zero class on `M`, then there is a compact set `K` such that `c` already extends by zero to the zero
+class on every open set containing `U` and `K`. -/
+theorem exists_isCompact_forall_extendByZero_eq_zero_of_extendByZeroTop_eq_zero {U : Opens M}
+    {k : ℕ} {c : compactlySupportedDeRhamCohomology I U k} (hc : extendByZeroTop U k c = 0) :
+    ∃ K : Set M, IsCompact K ∧
+      ∀ (V : Opens M) (hUV : U ≤ V), K ⊆ V → extendByZero hUV k c = 0 := by
+  obtain ⟨K, hK, -, h⟩ := exists_isCompact_forall_extendByZero_eq_zero (le_top : U ≤ ⊤) (c := c)
+    (by rw [← equivOfDiffeomorph_extendByZeroTop, hc, map_zero])
+  exact ⟨K, hK, fun V hUV hKV ↦ h V hUV le_top hKV⟩
 
 /-- Extension by zero into `M` sends the class of a compactly supported closed form on `U` to the
 class of the pullback, along the identification of `M` with the open subset `⊤`, of its extension

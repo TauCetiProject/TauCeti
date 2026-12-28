@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact.Over
 public import TauCeti.CategoryTheory.Filtered.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.OfMap
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Spreading out group schemes along cofiltered limits
@@ -40,6 +43,12 @@ group laws, this spreads out a group law on the base change to `S` of a finitely
 When `H ⟶ G` is a monomorphism, for instance the inclusion of a closed subscheme, this spreads out
 a subgroup of the base change of `G` to `S` which is the base change of a subscheme over a member.
 
+Similarly an isomorphism of group schemes over `S` between the base changes of two group schemes
+over `Dᵢ` descends to an isomorphism of schemes over some member, whose base change to `S` is a
+homomorphism, and which is therefore a homomorphism over some later member. For the presentation of
+the spectrum of a localization `M⁻¹R` as a limit of principal opens this gives an isomorphism over
+`Spec R[1/f]` for some `f ∈ M`.
+
 ## Main results
 
 * `CategoryTheory.Limits.IsLimit.exists_grpObj_overPullback`: a group law on the base change to
@@ -55,6 +64,12 @@ a subgroup of the base change of `G` to `S` which is the base change of a subsch
   change to `S` of a finitely presented scheme `H` over `Dᵢ`, for which the base change of a
   morphism `H ⟶ G` to a monoid object over `Dᵢ` is a homomorphism, is the base change of a group
   law over some `Dⱼ` for which the base change of `H ⟶ G` is a homomorphism.
+* `CategoryTheory.Limits.IsLimit.exists_mapGrp_overPullback_iso`: two group schemes of finite
+  presentation over `Dᵢ` with isomorphic base changes to `S` have isomorphic base changes to some
+  `Dⱼ`.
+* `Submonoid.exists_mapGrp_overPullback_localizationAway_iso`: two group schemes of finite
+  presentation over `Spec R` which are isomorphic over the localization `M⁻¹R` are isomorphic over
+  `R[1/f]` for some `f ∈ M`.
 
 ## References
 
@@ -386,6 +401,44 @@ theorem exists_isMonHom_overPullback_map {i : I} {X Y : Over (D.obj i)} [MonObj 
     (hc.exists_overPullback_map_eq_map _ _ h_one) (hc.exists_overPullback_map_eq_map _ _ h_mul)
   exact ⟨j, g, ((Over.pullback (D.map g)).isMonHom_map_iff_map_eq f).mpr ⟨e_one, e_mul⟩⟩
 
+include hc in
+/-- **Spreading out isomorphisms of group schemes.** Let `S = lim Dⱼ` be a cofiltered limit of
+quasi-compact quasi-separated schemes with affine transition maps, and let `G` and `H` be group
+schemes of finite presentation, quasi-compact and quasi-separated over a member `Dᵢ`. If the base
+changes of `G` and `H` to `S` are isomorphic as group schemes, then so are their base changes to
+some `Dⱼ`. -/
+theorem exists_mapGrp_overPullback_iso {i : I} {G H : Grp (Over (D.obj i))}
+    [LocallyOfFinitePresentation G.X.hom] [QuasiCompact G.X.hom] [QuasiSeparated G.X.hom]
+    [LocallyOfFinitePresentation H.X.hom] [QuasiCompact H.X.hom] [QuasiSeparated H.X.hom]
+    (e : (Over.pullback (c.π.app i)).mapGrp.obj G ≅ (Over.pullback (c.π.app i)).mapGrp.obj H) :
+    ∃ (j : I) (f : j ⟶ i),
+      Nonempty ((Over.pullback (D.map f)).mapGrp.obj G ≅
+        (Over.pullback (D.map f)).mapGrp.obj H) := by
+  let u : (Over.pullback (c.π.app i)).obj G.X ≅ (Over.pullback (c.π.app i)).obj H.X :=
+    (Grp.forget _).mapIso e
+  have : IsMonHom u.hom := e.hom.hom.isMonHom_hom
+  -- The isomorphism descends to an isomorphism `v` of schemes over some `Dⱼ`.
+  obtain ⟨j, f, v, hvu⟩ := hc.exists_overPullback_iso_comp_eq u
+  -- Its base change to `S` is a homomorphism, hence so is its base change to some `Dₖ`.
+  let C := Over.pullbackCompIsoOfEq (c.w f)
+  have : IsMonHom ((Over.pullback (c.π.app j)).map v.hom) := by
+    have hv : (Over.pullback (c.π.app j)).map v.hom =
+        (C.app G.X).hom ≫ u.hom ≫ (C.app H.X).inv := by
+      rw [Iso.app_hom, ← Category.assoc, ← hvu, Category.assoc, ← Iso.app_hom, Iso.hom_inv_id,
+        Category.comp_id]
+    rw [hv]
+    infer_instance
+  have : QuasiCompact ((Over.pullback (D.map f)).obj G.X).hom :=
+    inferInstanceAs (QuasiCompact (pullback.snd G.X.hom (D.map f)))
+  have : LocallyOfFiniteType ((Over.pullback (D.map f)).obj H.X).hom :=
+    inferInstanceAs (LocallyOfFiniteType (pullback.snd H.X.hom (D.map f)))
+  obtain ⟨k, g, hg⟩ := hc.exists_isMonHom_overPullback_map v.hom
+  let w : (Over.pullback (D.map g)).mapGrp.obj ((Over.pullback (D.map f)).mapGrp.obj G) ≅
+      (Over.pullback (D.map g)).mapGrp.obj ((Over.pullback (D.map f)).mapGrp.obj H) :=
+    Grp.mkIso ((Over.pullback (D.map g)).mapIso v) hg.one_hom hg.mul_hom
+  let K := Over.mapGrpPullbackCompOfEq (D.map g) (D.map_comp g f).symm
+  exact ⟨k, g ≫ f, ⟨(K.app G).symm ≪≫ w ≪≫ K.app H⟩⟩
+
 omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] [∀ i, CompactSpace (D.obj i)]
   [∀ i, QuasiSeparatedSpace (D.obj i)] in
 /-- Let `X ×_{Dᵢ} Dⱼ` carry a group law whose base change to the cone point is a given group law,
@@ -410,12 +463,6 @@ private theorem exists_grpObj_isMonHom_of_isMonHom_overPullback_map {i j k : I}
   let G' : GrpObj ((Over.pullback (D.map (h ≫ g))).obj X) := .ofIso (C.app X)
   refine ⟨G', ?_, ?_⟩
   · -- The base change of `f` along `h ≫ g` is that along `g` and `h`, up to the comparisons.
-    have : IsMonHom (M := (Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj G))
-        (C.app G).hom :=
-      NatTrans.isMonHom_app (F := Over.pullback (D.map g) ⋙ Over.pullback (D.map h))
-        (G := Over.pullback (D.map (h ≫ g))) (X := G)
-        (hF := Functor.monObjObj (F := Over.pullback (D.map h)) ((Over.pullback (D.map g)).obj G))
-        (one := η[G]) (mul := μ[G]) C.hom (by simp) (by simp) (by simp) (by simp)
     have e : (Over.pullback (D.map (h ≫ g))).map f =
         (C.app X).inv ≫ (Over.pullback (D.map h)).map ((Over.pullback (D.map g)).map f) ≫
           (C.app G).hom := by
@@ -446,13 +493,6 @@ theorem exists_grpObj_isMonHom_overPullback {i : I} {H G : Over (D.obj i)}
           ((Over.pullbackCompIsoOfEq (c.w g)).hom.app H) := by
   obtain ⟨j, g, T, hT⟩ := hc.exists_grpObj_overPullback H
   let C := Over.pullbackCompIsoOfEq (c.w g)
-  -- The comparison of the two base changes of `G` to `S` is a homomorphism.
-  have hCG : IsMonHom (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj G))
-      (C.app G).hom :=
-    NatTrans.isMonHom_app (F := Over.pullback (D.map g) ⋙ Over.pullback (c.π.app j))
-      (G := Over.pullback (c.π.app i)) (X := G)
-      (hF := Functor.monObjObj (F := Over.pullback (c.π.app j)) ((Over.pullback (D.map g)).obj G))
-      (one := η[G]) (mul := μ[G]) C.hom (by simp) (by simp) (by simp) (by simp)
   -- So the base change to `S` of the base change of `f` to `Dⱼ` is a homomorphism.
   have : IsMonHom ((Over.pullback (c.π.app j)).map ((Over.pullback (D.map g)).map f)) := by
     have e : (Over.pullback (c.π.app j)).map ((Over.pullback (D.map g)).map f) =
@@ -473,3 +513,34 @@ theorem exists_grpObj_isMonHom_overPullback {i : I} {H G : Over (D.obj i)}
 end GrpObj
 
 end CategoryTheory.Limits.IsLimit
+
+/-- **Spreading out isomorphisms of group schemes from a localization.** Let `S` be the localization
+of `R` at a submonoid `M`, and let `G` and `H` be group schemes of finite presentation,
+quasi-compact and quasi-separated over `Spec R`. If the base changes of `G` and `H` to `Spec S` are
+isomorphic as group schemes, then so are their base changes to `Spec R[1/f]` for some `f ∈ M`. -/
+theorem Submonoid.exists_mapGrp_overPullback_localizationAway_iso {R : Type u} [CommRing R]
+    (M : Submonoid R) (S : Type u) [CommRing S] [Algebra R S] [IsLocalization M S]
+    {G H : Grp (Over (Spec (.of R)))}
+    [LocallyOfFinitePresentation G.X.hom] [QuasiCompact G.X.hom] [QuasiSeparated G.X.hom]
+    [LocallyOfFinitePresentation H.X.hom] [QuasiCompact H.X.hom] [QuasiSeparated H.X.hom]
+    (e : (Over.pullback (Spec.algebraMap R S)).mapGrp.obj G ≅
+      (Over.pullback (Spec.algebraMap R S)).mapGrp.obj H) :
+    ∃ f : M, Nonempty
+      ((Over.pullback (Spec.algebraMap R (Localization.Away (f : R)))).mapGrp.obj G ≅
+        (Over.pullback (Spec.algebraMap R (Localization.Away (f : R)))).mapGrp.obj H) := by
+  -- Start from the base changes of `G` and `H` to the member for the empty subset of `M`.
+  let i : (Finset M)ᵒᵖ := .op ∅
+  let a : M.localizationAwaySpecDiagram.obj i ⟶ Spec (.of R) :=
+    Spec.algebraMap R (M.localizationAwayDiagram.obj i.unop)
+  let K := Over.mapGrpPullbackCompOfEq ((M.localizationAwaySpecCone S).π.app i) (a := a)
+    (M.localizationAwaySpecCone_π_app_comp_algebraMap S i)
+  obtain ⟨j, f, ⟨e'⟩⟩ := (M.localizationAwaySpecConeIsLimit S).exists_mapGrp_overPullback_iso
+    (G := (Over.pullback a).mapGrp.obj G) (H := (Over.pullback a).mapGrp.obj H)
+    (K.app G ≪≫ e ≪≫ (K.app H).symm)
+  let K' := Over.mapGrpPullbackCompOfEq (M.localizationAwaySpecDiagram.map f) (a := a)
+    (M.localizationAwaySpecDiagram_map_comp_algebraMap f)
+  obtain ⟨f, -, -, he⟩ := M.exists_localizationAway_of_stage S
+    (fun C _ ↦ Nonempty ((Over.pullback (Spec.algebraMap R C)).mapGrp.obj G ≅
+      (Over.pullback (Spec.algebraMap R C)).mapGrp.obj H)) j
+    ⟨(K'.app G).symm ≪≫ e' ≪≫ K'.app H⟩
+  exact ⟨f, he⟩

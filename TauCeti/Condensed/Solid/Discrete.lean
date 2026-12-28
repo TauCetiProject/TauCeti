@@ -9,7 +9,9 @@ public import Mathlib.Condensed.Discrete.Characterization
 public import TauCeti.Condensed.Free
 public import TauCeti.Condensed.Solid
 public import TauCeti.Condensed.Solid.Free
+public import TauCeti.Topology.DiscreteQuotient
 import TauCeti.Topology.LocallyConstant.Compact
+import TauCeti.Topology.LocallyConstant.Product
 
 /-!
 # Discrete condensed modules are solid
@@ -43,6 +45,8 @@ split surjective. Conversely, a morphism `R[S] ⟶ M` is a locally constant func
   functions.
 * `ModuleCat.isSolid_locallyConstant`, `ModuleCat.isSolid_discrete`,
   `CondensedMod.isSolid_of_isDiscrete`: discrete condensed modules are solid.
+* `TauCeti.exists_profiniteSolid_map_prodMap_comp_eq`: a morphism from `R[S × T]^solid` to a
+  discrete module factors through `R[P × Q]^solid` for finite quotients `P` of `S` and `Q` of `T`.
 * `Condensed.isSolid_profiniteSolid`: the free solid module `R[S]^solid` is solid.
 
 ## References
@@ -234,6 +238,43 @@ theorem locallyConstantIntDual_exists_finset_hom_app_eq_zero
 
 attribute [local instance] discreteTopology_toProfinite_obj
 
+/-- A surjection onto a discrete profinite space has a continuous section. -/
+private theorem exists_section_of_discrete {F : Profinite.{u}} [DiscreteTopology F]
+    (p : S ⟶ F) (hp : Function.Surjective p) : ∃ sec : F ⟶ S, sec ≫ p = 𝟙 F := by
+  let sec : F ⟶ S := ConcreteCategory.ofHom
+    (ContinuousMap.equivFnOfDiscrete.symm (Function.surjInv hp) : C(F, S))
+  refine ⟨sec, ConcreteCategory.hom_ext _ _ fun x ↦ Function.surjInv_eq hp x⟩
+
+/-- Let `g` be a morphism from the measures on `S` to a discrete condensed module that vanishes on
+the measures vanishing on `s`. If every function in `s` is pulled back along a map `p : S ⟶ F` with
+section `sec`, then `g` is the pushforward of measures along `p`, followed by the pushforward along
+`sec` and `g` itself. -/
+private theorem eq_locallyConstantIntDualMap_comp
+    (g : locallyConstantIntDual R S ⟶ (CondensedMod.LocallyConstant.functor R).obj M)
+    {s : Set (LocallyConstant S ℤ)}
+    (hs : ∀ (T : CompHaus.{u}) (μ : LocallyConstant S ℤ →+ LocallyConstant T R),
+      (∀ f ∈ s, μ f = 0) → g.hom.app (op T) μ = 0)
+    {F : Profinite.{u}} {p : S ⟶ F} {sec : F ⟶ S} (hsec : sec ≫ p = 𝟙 F)
+    (hp : ∀ f ∈ s, ∃ φ, LocallyConstant.comap p.hom.hom φ = f) :
+    g = locallyConstantIntDualMap R p ≫ locallyConstantIntDualMap R sec ≫ g := by
+  have hsec' (φ : LocallyConstant F ℤ) :
+      LocallyConstant.comap sec.hom.hom (LocallyConstant.comap p.hom.hom φ) = φ := by
+    ext x
+    exact congrArg φ (ConcreteCategory.congr_hom hsec x)
+  -- Pushing a measure forward to `F` and back along `sec` does not change its values on `s`.
+  have key (T : CompHaus.{u}) (μ : LocallyConstant S ℤ →+ LocallyConstant T R) :
+      homApp g T μ = homApp g T ((locallyConstantIntDualMap R sec).hom.app (op T)
+        ((locallyConstantIntDualMap R p).hom.app (op T) μ)) := by
+    rw [locallyConstantIntDualMap_hom_app_apply, locallyConstantIntDualMap_hom_app_apply,
+      ← sub_eq_zero, ← map_sub]
+    refine (homApp_apply g T _).trans (hs T _ fun f hf ↦ ?_)
+    obtain ⟨φ, rfl⟩ := hp f hf
+    simp [hsec']
+  ext T μ : 4
+  -- `homApp g T` is the component of `g` over `T` (`homApp_apply`), and the component of a
+  -- composite is the composite of the components.
+  exact key T.unop μ
+
 /-- A morphism from the measures on `S` to a discrete condensed module factors through the
 pushforward of measures `locallyConstantIntDualMap R j.hom` along a surjection `j` from `S` onto a
 finite set: it is that pushforward followed by the pushforward along a section `sec` of `j` and the
@@ -245,32 +286,47 @@ private theorem exists_eq_locallyConstantIntDualMap_comp
         g = locallyConstantIntDualMap R j.hom ≫ locallyConstantIntDualMap R sec ≫ g := by
   obtain ⟨s, hs⟩ := locallyConstantIntDual_exists_finset_hom_app_eq_zero g
   obtain ⟨j, hj, hjs⟩ := S.exists_structuredArrow_surjective_forall_comap_eq s
-  let F := FintypeCat.toProfinite.obj j.right
-  let sec : F ⟶ S :=
-    ConcreteCategory.ofHom (⟨Function.surjInv hj, continuous_of_discreteTopology⟩ : C(F, S))
-  have hsec (φ : LocallyConstant F ℤ) :
-      LocallyConstant.comap sec.hom.hom (LocallyConstant.comap j.hom.hom.hom φ) = φ := by
-    ext x
-    exact congrArg φ (Function.surjInv_eq hj x)
-  have hs' (T : CompHaus.{u}) (μ : LocallyConstant S ℤ →+ LocallyConstant T R)
-      (hμ : ∀ f ∈ s, μ f = 0) : homApp g T μ = 0 :=
-    (homApp_apply g T μ).trans (hs T μ hμ)
-  -- Pushing a measure forward to `F` and back along `sec` does not change its values on `s`.
-  have key (T : CompHaus.{u}) (μ : LocallyConstant S ℤ →+ LocallyConstant T R) :
-      homApp g T μ = homApp g T ((locallyConstantIntDualMap R sec).hom.app (op T)
-        ((locallyConstantIntDualMap R j.hom).hom.app (op T) μ)) := by
-    rw [locallyConstantIntDualMap_hom_app_apply, locallyConstantIntDualMap_hom_app_apply,
-      ← sub_eq_zero, ← map_sub]
-    refine hs' T _ fun f hf ↦ ?_
-    obtain ⟨φ, rfl⟩ := hjs f hf
-    simp [hsec]
-  refine ⟨j, sec, ?_, ?_⟩
-  · ext x
-    exact Function.surjInv_eq hj x
-  · ext T μ : 4
-    -- `homApp g T` is the component of `g` over `T` (`homApp_apply`), and the component of a
-    -- composite is the composite of the components.
-    exact key T.unop μ
+  obtain ⟨sec, hsec⟩ := exists_section_of_discrete j.hom hj
+  exact ⟨j, sec, hsec, eq_locallyConstantIntDualMap_comp g hs hsec hjs⟩
+
+/-- A morphism from `R[S × T]^solid` to a discrete condensed module factors through
+`R[P × Q]^solid` for finite discrete quotients `P` of `S` and `Q` of `T`. These
+quotients are finite, so the solidification map `R[P × Q] ⟶ R[P × Q]^solid` is an isomorphism, and
+the morphism is determined by a function on `P × Q`. -/
+theorem exists_profiniteSolid_map_prodMap_comp_eq {T : Profinite.{u}}
+    (g : (profiniteSolid R).obj (Profinite.of (S × T)) ⟶
+      (CondensedMod.LocallyConstant.functor R).obj M) :
+    ∃ (P : DiscreteQuotient S) (Q : DiscreteQuotient T)
+      (h : (profiniteSolid R).obj (Profinite.of (P × Q)) ⟶
+        (CondensedMod.LocallyConstant.functor R).obj M),
+      (profiniteSolid R).map (CompHausLike.ofHom _
+        (P.projContinuousMap.prodMap Q.projContinuousMap)) ≫ h = g := by
+  let e := profiniteSolidIsoLocallyConstantIntDual R (Profinite.of (S × T))
+  -- The morphism only sees finitely many functions `S × T → ℤ`, and these functions factor through
+  -- one product of finite quotients.
+  obtain ⟨s, hs⟩ := locallyConstantIntDual_exists_finset_hom_app_eq_zero (e.inv ≫ g)
+  obtain ⟨P, Q, hPQ⟩ := LocallyConstant.exists_discreteQuotient_prod
+    (fun f : s ↦ (f : LocallyConstant (S × T) ℤ))
+  refine ⟨P, Q, ?_⟩
+  let F := Profinite.of (P × Q)
+  have hp' : ⇑(P.projContinuousMap.prodMap Q.projContinuousMap) = Prod.map P.proj Q.proj :=
+    funext fun x ↦ by simp [ContinuousMap.prodMap_apply]
+  let p : Profinite.of (S × T) ⟶ F := CompHausLike.ofHom _
+    (P.projContinuousMap.prodMap Q.projContinuousMap)
+  have hp : Function.Surjective (P.projContinuousMap.prodMap Q.projContinuousMap) := by
+    rw [hp']
+    exact P.proj_surjective.prodMap Q.proj_surjective
+  obtain ⟨sec, hsec⟩ := exists_section_of_discrete p hp
+  have hg : e.inv ≫ g = locallyConstantIntDualMap R p ≫ locallyConstantIntDualMap R sec ≫
+      e.inv ≫ g := by
+    refine eq_locallyConstantIntDualMap_comp _ hs hsec fun f hf ↦ ?_
+    obtain ⟨φ, hφ⟩ := hPQ ⟨f, hf⟩
+    exact ⟨⟨φ, IsLocallyConstant.of_discrete φ⟩, LocallyConstant.ext fun x ↦
+      (congrArg φ (congrFun hp' x)).trans (congrFun hφ x).symm⟩
+  refine ⟨(profiniteSolidIsoLocallyConstantIntDual R F).hom ≫ locallyConstantIntDualMap R sec ≫
+    e.inv ≫ g, ?_⟩
+  change (profiniteSolid R).map p ≫ _ = g
+  rw [profiniteSolidIsoLocallyConstantIntDual_hom_naturality_assoc, ← hg, Iso.hom_inv_id_assoc]
 
 /-- A morphism from `R[S]^solid` to a discrete condensed module vanishes if it vanishes after
 precomposition with the solidification map `R[S] ⟶ R[S]^solid`. -/

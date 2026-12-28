@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Hadamard
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
@@ -32,8 +34,13 @@ Scott, are necessary conditions for the existence of a scheme with given paramet
 ## Main definitions
 
 * `TauCeti.kreinParam rel E i j k`: the Krein parameter `q^k_ij`.
+* `TauCeti.kreinMatrix rel E i`: the matrix with entry `q^k_ij` in row `k`, column `j`.
 
 ## Main results
+
+* `TauCeti.dualEigenmatrix_mul_kreinMatrix`: the rows of the dual eigenmatrix are common left
+  eigenvectors of the Krein matrices.
+* `TauCeti.commute_kreinMatrix`: the Krein matrices commute pairwise.
 
 * `TauCeti.hadamard_eq_sum_kreinParam`: `E_i ⊙ E_j = |X|⁻¹ ∑_k q^k_ij E_k`.
 * `TauCeti.kreinParam_nonneg`: the Krein conditions `q^k_ij ≥ 0`.
@@ -144,6 +151,38 @@ theorem dualEigenmatrix_apply_mul_dualEigenmatrix_apply (h : IsAssocScheme rel)
   have hn := inv_ne_zero h.natCast_card_ne_zero
   exact mul_left_cancel₀ hn (mul_left_cancel₀ hn he)
 
+/-- The `i`th Krein matrix represents entrywise multiplication by `|X| E_i` in the basis of
+primitive idempotents. Column `j` records the coefficients of the product with `E_j`. -/
+def kreinMatrix (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matrix X X ℝ)
+    (i : Fin (d + 1)) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  of fun k j ↦ kreinParam rel E i j k
+
+omit [DecidableEq X] in
+/-- Row `k`, column `j` of the `i`th Krein matrix is the Krein parameter `q^k_ij`. -/
+@[simp] theorem kreinMatrix_apply (i k j : Fin (d + 1)) :
+    kreinMatrix rel E i k j = kreinParam rel E i j k := by simp [kreinMatrix]
+
+/-- Row `l` of the dual eigenmatrix `Q` is a left eigenvector of the `i`th Krein matrix
+with eigenvalue `Q_li`. -/
+theorem dualEigenmatrix_mul_kreinMatrix (h : IsAssocScheme rel)
+    (hE : IsPrimitiveIdempotents rel E) (i : Fin (d + 1)) :
+    dualEigenmatrix rel E * kreinMatrix rel E i =
+      diagonal (fun l ↦ dualEigenmatrix rel E l i) * dualEigenmatrix rel E := by
+  ext l j
+  rw [Matrix.mul_apply, diagonal_mul]
+  simpa only [kreinMatrix_apply, mul_comm] using
+    (dualEigenmatrix_apply_mul_dualEigenmatrix_apply h hE l i j).symm
+
+/-- The Krein matrices commute since the dual eigenmatrix diagonalizes them simultaneously. -/
+theorem commute_kreinMatrix (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+    (i j : Fin (d + 1)) : Commute (kreinMatrix rel E i) (kreinMatrix rel E j) := by
+  have hi : ((Fintype.card X : ℝ)⁻¹ • eigenmatrix rel E) * dualEigenmatrix rel E = 1 := by
+    rw [Matrix.smul_mul, ← Matrix.mul_smul, eigenmatrix_mul_inv_card_smul_dualEigenmatrix h hE]
+  apply Matrix.mul_right_injective_of_inv _ _ hi
+  have hQ := dualEigenmatrix_mul_kreinMatrix h hE
+  simp only [← Matrix.mul_assoc, hQ]
+  rw [Matrix.mul_assoc, hQ, Matrix.mul_assoc, hQ, (Matrix.commute_diagonal _ _).left_comm]
+
 /-- The entrywise product `E_i ⊙ E_j` acts on the column space of `E_k` as multiplication by
 `|X|⁻¹ q^k_ij`. -/
 theorem hadamard_mul_eq_kreinParam_smul (h : IsAssocScheme rel)
@@ -250,5 +289,42 @@ theorem sum_kreinParam (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel 
   rw [sum_comm, sum_congr rfl fun l _ ↦ hl l]
   simp only [sum_ite_eq', mem_univ, ite_true]
   field_simp [h.natCast_card_ne_zero, hE.trace_ne_zero k]
+
+/-- A Krein parameter vanishes precisely when the pointwise product of any two vectors
+from the first two eigenspaces has zero projection onto the third
+(Godsil, *Association Schemes*, Lemmas 2.4.3 and 2.4.4). -/
+theorem kreinParam_eq_zero_iff (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+    (i j k : Fin (d + 1)) :
+    kreinParam rel E i j k = 0 ↔
+      ∀ u v : X → ℝ, E k *ᵥ ((E i *ᵥ u) * (E j *ᵥ v)) = 0 := by
+  -- The columns of B are all pairwise products of columns of the two projections.
+  let B : Matrix X (X × X) ℝ := of fun x p ↦ E i x p.1 * E j x p.2
+  have gram : B * Bᴴ = E i ⊙ E j := by
+    have proj (l : Fin (d + 1)) : E l * (E l)ᵀ = E l := by
+      rw [hE.transpose_eq_self h l, (hE.complete.idem l).eq]
+    rw [conjTranspose_eq_transpose_of_trivial, ← proj i, ← proj j]
+    exact (Matrix.mul_hadamard_mul (E i) (E i)ᵀ (E j) (E j)ᵀ).symm
+  have vanish : E k * B = 0 ↔ kreinParam rel E i j k = 0 := by
+    rw [← mul_self_mul_conjTranspose_eq_zero, gram,
+      h.mul_comm_of_mem_bmAlgebra (hE.mem_bmAlgebra k)
+        (hadamard_mem_bmAlgebra (hE.mem_bmAlgebra i) (hE.mem_bmAlgebra j)),
+      hadamard_mul_eq_kreinParam_smul h hE]
+    simp [smul_eq_zero, hE.ne_zero, h.natCast_card_ne_zero]
+  rw [← vanish]
+  constructor
+  · intro he u v
+    have hv : B *ᵥ (fun p ↦ u p.1 * v p.2) = (E i *ᵥ u) * (E j *ᵥ v) := by
+      ext x
+      simpa only [B, mulVec, of_apply, Pi.mul_apply, dotProduct] using
+        Matrix.mul_dotProduct_mul (E i x) u (E j x) v
+    rw [← hv, mulVec_mulVec, he, zero_mulVec]
+  · intro he
+    apply Matrix.ext_col
+    intro p
+    have hcol : B.col p = (E i).col p.1 * (E j).col p.2 := by
+      ext x
+      simp [B]
+    rw [col_mul_eq_mulVec_col, hcol, col_zero, Pi.zero_apply]
+    simpa only [mulVec_single_one] using he (Pi.single p.1 1) (Pi.single p.2 1)
 
 end TauCeti

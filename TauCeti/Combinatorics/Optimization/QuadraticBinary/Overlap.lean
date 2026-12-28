@@ -27,6 +27,8 @@ of a configuration with the patterns determine its weight.
   it is `1` on the diagonal when there is at least one site.
 * `TauCeti.posSemidef_spinOverlap`: the overlap matrix is positive semidefinite, being `1/N` times
   the Gram matrix of the spin vectors.
+* `TauCeti.spinOverlap_comp_equiv`, `TauCeti.spinOverlap_xor`: relabelling the sites, and flipping
+  the spins on a fixed set of sites, do not change the overlap.
 * `TauCeti.spin_dotProduct_spin`: the unnormalized overlap `Σ_i σ_i(x) σ_i(y)` is
   `N - 2 d(x, y)`, with `d` the Hamming distance, and
   `TauCeti.abs_spin_dotProduct_sub_spin_dotProduct_le`: the unnormalized overlap with a fixed
@@ -74,6 +76,22 @@ theorem posSemidef_spinOverlap :
     simp [A, spinOverlap_def, dotProduct, Matrix.mul_apply, div_eq_inv_mul]
   rw [h]
   exact (posSemidef_conjTranspose_mul_self A).smul (by positivity)
+
+/-- Relabelling the sites along a bijection does not change the overlap. -/
+@[simp]
+theorem spinOverlap_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι ≃ ι') (x y : ι' → Bool) :
+    spinOverlap (x ∘ e) (y ∘ e) = spinOverlap x y := by
+  have h (z : ι' → Bool) : spin (z ∘ e) = spin z ∘ e := funext (spin_comp z e)
+  simp only [spinOverlap_def, h, comp_equiv_dotProduct_comp_equiv, Fintype.card_congr e]
+
+/-- Flipping the spins at the sites where `ε` is `true` does not change the overlap. -/
+@[simp]
+theorem spinOverlap_xor (ε x y : ι → Bool) :
+    spinOverlap (fun i ↦ xor (ε i) (x i)) (fun i ↦ xor (ε i) (y i)) = spinOverlap x y := by
+  simp only [spinOverlap_def, dotProduct, spin_xor]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mul_mul_mul_comm, spin_mul_spin, one_mul]
 
 /-- The dot product of two spin vectors is the number of sites minus twice the Hamming distance
 of the configurations: agreeing sites contribute `1` and disagreeing sites `-1`. -/

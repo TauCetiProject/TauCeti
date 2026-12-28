@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
+public import TauCeti.RingTheory.DividedPowers.Padic.FontaineThetaReduction
 public import TauCeti.RingTheory.Perfectoid.AMax
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.Perfectoid.FontaineTheta
 import TauCeti.RingTheory.Perfectoid.Untilt
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
@@ -27,9 +26,9 @@ in `A_max`. In particular, `frobeniusTwistHom p ε k` sends `ξ` into `(p)` and 
 `(p ^ (k + 1))` (hence into `(p ^ 3)` once `2 ≤ k`). When `S = PreTilt A p` for a `p`-adically
 complete ring `A` with `¬IsUnit (p : A)` and Fontaine's map `θ : W(A♭) →+* A` surjective with
 `ker θ ≤ (ξ)`, the composite `W(A♭) → A_max → A_max ⧸ factorialDvdPowIdeal (A_max)` factors
-uniquely through `θ` (`AMax.toQuotFactorialDvdPowIdealOfFrobeniusTwist`). If moreover `A` is
-integral perfectoid and `x ↦ x ^ p` is surjective on `A`, then for any `y : A` with `p ∣ y ^ N`
-this quotient map kills `y` whenever `N ≤ p ^ k`.
+uniquely through `θ` (`TauCeti.toQuotFactorialDvdPowIdealOfFontaineTheta`). If
+moreover `A` is integral perfectoid, then for any `y : A` with `p ∣ y ^ N` this quotient map
+kills `y` whenever `N ≤ p ^ k`.
 
 ## Main definitions and results
 
@@ -44,21 +43,16 @@ this quotient map kills `y` whenever `N ≤ p ^ k`.
   `frobeniusTwistHom p ε k`.
 * `TauCeti.Perfectoid.AMax.natCast_pow_dvd_frobeniusTwistHom_mu`: `p ^ (k + 1)` divides the image
   of `μ` under `frobeniusTwistHom p ε k`.
-* `TauCeti.Perfectoid.AMax.toQuotFactorialDvdPowIdealOfFrobeniusTwist`: the induced ring
-  homomorphism `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` factoring through Fontaine's map `θ`,
-  with `toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta`,
-  `toQuotFactorialDvdPowIdealOfFrobeniusTwist_unique`, and
-  `toQuotFactorialDvdPowIdealOfFrobeniusTwist_untilt`.
-* `TauCeti.Perfectoid.AMax.toQuotFactorialDvdPowIdealOfFrobeniusTwist_eq_zero_of_dvd_pow`: for
-  integral perfectoid `A` with surjective `p`-th power map, if `p ∣ y ^ N` and `N ≤ p ^ k`, then
-  `toQuotFactorialDvdPowIdealOfFrobeniusTwist` kills `y`.
+* `toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero_of_dvd_pow` (in the
+  namespace `TauCeti.Perfectoid.AMax`): for integral perfectoid `A`, if `p ∣ y ^ N` and
+  `N ≤ p ^ k`, then the map
+  `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` induced by `frobeniusTwistHom p ε k` kills `y`.
 
 ## Provenance
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/PadicComparison/Crystalline/ComparisonMap.lean` (`New.Variety.integersToPdQuotient`,
-`New.Variety.integersToPdQuotient_untilt`, `New.Variety.exists_crysPeriodAlgebra`).
+`src/Lib/PadicComparison/Crystalline/ComparisonMap.lean` (`New.Variety.exists_crysPeriodAlgebra`).
 -/
 
 public section
@@ -173,80 +167,34 @@ end General
 section FactorialDvdPowQuotient
 
 variable (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (Ideal.span {(p : A)}) A] (ε : PreTilt A p)
+  [IsIntegralPerfectoid p A] (ε : PreTilt A p)
 
-/-- The ring homomorphism `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` induced by
-`frobeniusTwistHom p ε k` via Fontaine's surjection `θ : W(A♭) →+* A`. -/
-noncomputable def toQuotFactorialDvdPowIdealOfFrobeniusTwist (k : ℕ)
-    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
-    (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε}) :
-    A →+* AMax p ε ⧸ TauCeti.factorialDvdPowIdeal (AMax p ε) :=
-  RingHom.liftOfSurjective (WittVector.fontaineTheta A p) hθ_surj
-    ⟨(Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε))).comp
-        (frobeniusTwistHom p ε k), by
-      intro a ha
-      obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp (hker ha)
-      rw [RingHom.mem_ker, RingHom.comp_apply, map_mul]
-      exact TauCeti.mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd
-        (dvd_mul_of_dvd_left (natCast_dvd_frobeniusTwistHom_xi p ε k) _)⟩
-
-/-- `toQuotFactorialDvdPowIdealOfFrobeniusTwist` composed with `fontaineTheta` is
-`frobeniusTwistHom` modulo `factorialDvdPowIdeal`. -/
-@[simp]
-theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta (k : ℕ)
-    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
-    (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
-    (a : WittVector p (PreTilt A p)) :
-    toQuotFactorialDvdPowIdealOfFrobeniusTwist p ε k hθ_surj hker (WittVector.fontaineTheta A p a) =
-      Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε))
-        (frobeniusTwistHom p ε k a) :=
-  RingHom.liftOfSurjective_comp_apply (WittVector.fontaineTheta A p) hθ_surj _ a
-
-/-- Uniqueness of `toQuotFactorialDvdPowIdealOfFrobeniusTwist`: any ring homomorphism out of `A`
-whose precomposition with `fontaineTheta A p` agrees with `frobeniusTwistHom p ε k` modulo
-`factorialDvdPowIdeal` equals `toQuotFactorialDvdPowIdealOfFrobeniusTwist`. -/
-theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_unique (k : ℕ)
-    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
-    (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
-    (g : A →+* AMax p ε ⧸ TauCeti.factorialDvdPowIdeal (AMax p ε))
-    (hg : ∀ a, g (WittVector.fontaineTheta A p a) =
-      Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε))
-        (frobeniusTwistHom p ε k a)) :
-    g = toQuotFactorialDvdPowIdealOfFrobeniusTwist p ε k hθ_surj hker := by
-  ext x
-  obtain ⟨a, rfl⟩ := hθ_surj x
-  rw [hg, toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta]
-
-/-- On an untilt `t♯`, `toQuotFactorialDvdPowIdealOfFrobeniusTwist` evaluates to the class of
-`algebraMap [t] ^ p ^ k`. -/
-@[simp]
-theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_untilt (k : ℕ)
-    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
-    (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
-    (t : PreTilt A p) :
-    toQuotFactorialDvdPowIdealOfFrobeniusTwist p ε k hθ_surj hker t.untilt =
-      Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε))
-        (algebraMap (WittVector p (PreTilt A p)) (AMax p ε) (teichmuller p t) ^ p ^ k) := by
-  rw [← WittVector.fontaineTheta_teichmuller (R := A) (p := p) t,
-    toQuotFactorialDvdPowIdealOfFrobeniusTwist_fontaineTheta, frobeniusTwistHom_teichmuller]
-
-/-- If `A` is integral perfectoid with every element admitting a `p`-th root, `ker θ ≤ (ξ)`, and
-`p ∣ y ^ N` in `A`, then `toQuotFactorialDvdPowIdealOfFrobeniusTwist p ε k` kills `y` whenever
-`N ≤ p ^ k`. -/
-theorem toQuotFactorialDvdPowIdealOfFrobeniusTwist_eq_zero_of_dvd_pow [IsIntegralPerfectoid p A]
+/-- If `A` is integral perfectoid, `ker θ ≤ (ξ)`, and `p ∣ y ^ N` in `A`, then the map
+`A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` induced by `frobeniusTwistHom p ε k` kills `y`
+whenever `N ≤ p ^ k`. -/
+theorem toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero_of_dvd_pow
     (k N : ℕ) (hk : N ≤ p ^ k)
     (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
-    (hroot : Function.Surjective fun x : A ↦ x ^ p)
     {y : A} (hy : (p : A) ∣ y ^ N) :
-    toQuotFactorialDvdPowIdealOfFrobeniusTwist p ε k
-      IsIntegralPerfectoid.surjective_fontaineTheta hker y = 0 := by
-  have hξ₀ : ((xi p ε).coeff 0).untilt ∣ (p : A) :=
-    WittVector.untilt_coeff_zero_dvd_natCast hker hroot
-  obtain ⟨t, rfl⟩ := PreTilt.untilt_surjective hroot y
-  rw [toQuotFactorialDvdPowIdealOfFrobeniusTwist_untilt, ← map_pow, ← map_pow]
+    toQuotFactorialDvdPowIdealOfFontaineTheta p (frobeniusTwistHom p ε k)
+      IsIntegralPerfectoid.surjective_fontaineTheta
+      (ker_fontaineTheta_le_comap_factorialDvdPowIdeal _ hker
+        (natCast_dvd_frobeniusTwistHom_xi p ε k)) y = 0 := by
+  have hξ₀ := IsIntegralPerfectoid.untilt_coeff_zero_dvd_natCast hker
+  -- `y ≡ t♯` modulo `p` for some `t`, and `p` dies in the quotient.
+  obtain ⟨t, hpt⟩ := IsIntegralPerfectoid.exists_natCast_dvd_sub_untilt (p := p) y
+  have hyt : (p : A) ∣ t.untilt ^ N := by
+    simpa only [sub_sub_cancel] using dvd_sub hy (hpt.trans (sub_dvd_pow_sub_pow _ _ N))
+  have hp : (p : AMax p ε ⧸ TauCeti.factorialDvdPowIdeal (AMax p ε)) = 0 := by
+    simpa only [map_natCast] using
+      TauCeti.mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd (dvd_refl (p : AMax p ε))
+  obtain ⟨c, hc⟩ := hpt
+  rw [← sub_add_cancel y t.untilt, hc, map_add, map_mul, map_natCast, hp, zero_mul, zero_add,
+    toQuotFactorialDvdPowIdealOfFontaineTheta_untilt, frobeniusTwistHom_teichmuller, ← map_pow,
+    ← map_pow]
   have hdvd_untilt : ((xi p ε).coeff 0).untilt ∣ (t ^ p ^ k).untilt := by
     rw [map_pow]
-    exact hξ₀.trans (hy.trans (pow_dvd_pow _ hk))
+    exact hξ₀.trans (hyt.trans (pow_dvd_pow _ hk))
   have hdvd : (xi p ε).coeff 0 ∣ t ^ p ^ k :=
     (IsIntegralPerfectoid.dvd_iff_untilt_dvd hξ₀).mpr hdvd_untilt
   exact TauCeti.mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd

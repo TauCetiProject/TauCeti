@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.Plus
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
@@ -44,7 +45,19 @@ an isomorphism exactly when `τ` is an isomorphism at every homology object of `
 The induced functor restricts to the bounded below derived categories because it is
 `t`-exact (`CategoryTheory.Functor.mapDerivedCategoryPlus`). Its inclusion into the original
 derived category commutes with the original derived functor, and it is induced by the map of
-the bounded below homotopy categories after localization.
+the bounded below homotopy categories after localization. Taking homology commutes with it as well
+(`CategoryTheory.Functor.mapDerivedCategoryPlusCompHomologyFunctorIso`).
+
+If a family of exact functors between abelian categories jointly reflects isomorphisms,
+the induced functors on unbounded derived categories do too
+(`CategoryTheory.JointlyReflectIsomorphisms.mapDerivedCategory`).
+
+## References
+
+* Peter Scholze, Étale cohomology of diamonds, Proposition 17.3, p. 97, for the hyperdescent
+  application of joint reflection.
+* The Stacks Project, Tag 0DC7, for unbounded cohomological descent.
+* Mathlib, `JointlyReflectIsomorphisms.isIso_iff` and `DerivedCategory.isIso_iff`.
 
 The bounded below construction is adapted from Paul-Lez/HodgeConjecture, PR 184, commit
 8e2c6e031559b77a70734c30de60f6df95fc7eba,
@@ -190,6 +203,32 @@ instance : F.mapDerivedCategoryPlus.Additive := by
   unfold mapDerivedCategoryPlus
   infer_instance
 
+/-- The homology of the functor induced by an exact functor `F` on bounded below derived
+categories is `F` applied to homology. -/
+noncomputable def mapDerivedCategoryPlusCompHomologyFunctorIso (n : ℤ) :
+    F.mapDerivedCategoryPlus ⋙ DerivedCategory.Plus.homologyFunctor C₂ n ≅
+      DerivedCategory.Plus.homologyFunctor C₁ n ⋙ F :=
+  (associator _ _ _).symm ≪≫ isoWhiskerRight F.mapDerivedCategoryPlusCompι _ ≪≫
+    associator _ _ _ ≪≫ isoWhiskerLeft _ (F.mapDerivedCategoryCompHomologyFunctorIso n) ≪≫
+    (associator _ _ _).symm
+
+/-- The bounded below homology comparison is the unbounded one at the underlying object. -/
+@[simp]
+lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app (n : ℤ)
+    (K : DerivedCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusCompHomologyFunctorIso n).hom.app K =
+      (F.mapDerivedCategoryCompHomologyFunctorIso n).hom.app (DerivedCategory.Plus.ι.obj K) := by
+  simp [mapDerivedCategoryPlusCompHomologyFunctorIso, DerivedCategory.Plus.homologyFunctor]
+
+/-- The inverse bounded below homology comparison is the unbounded one at the underlying
+object. -/
+@[simp]
+lemma mapDerivedCategoryPlusCompHomologyFunctorIso_inv_app (n : ℤ)
+    (K : DerivedCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusCompHomologyFunctorIso n).inv.app K =
+      (F.mapDerivedCategoryCompHomologyFunctorIso n).inv.app (DerivedCategory.Plus.ι.obj K) := by
+  simp [mapDerivedCategoryPlusCompHomologyFunctorIso, DerivedCategory.Plus.homologyFunctor]
+
 /-- The homology of `F.mapDerivedCategory.obj K` vanishes exactly where that of `K` does, for a
 faithful exact functor `F`. -/
 @[simp]
@@ -270,3 +309,20 @@ lemma isIso_mapDerivedCategory_app_Q_obj_iff (τ : F ⟶ G) (L : CochainComplex 
     isIso_Q_map_iff_quasiIso]
 
 end CategoryTheory.NatTrans
+
+namespace CategoryTheory.JointlyReflectIsomorphisms
+
+variable {I : Type*} {D : I → Type*} [∀ i, Category* (D i)] [∀ i, Abelian (D i)]
+  [∀ i, HasDerivedCategory.{w₂} (D i)] {F : ∀ i, C₁ ⥤ D i}
+  [∀ i, (F i).Additive] [∀ i, PreservesFiniteLimits (F i)] [∀ i, PreservesFiniteColimits (F i)]
+
+/-- If a family of exact functors between abelian categories jointly reflects isomorphisms,
+so does the family of induced functors on unbounded derived categories. -/
+lemma mapDerivedCategory (h : JointlyReflectIsomorphisms F) :
+    JointlyReflectIsomorphisms (fun i ↦ (F i).mapDerivedCategory) where
+  isIso f := by
+    refine (DerivedCategory.isIso_iff C₁ f).mpr fun n ↦ (h.isIso_iff _).mpr fun i ↦ ?_
+    exact (NatIso.isIso_map_iff ((F i).mapDerivedCategoryCompHomologyFunctorIso n) f).mp
+      ((DerivedCategory.isIso_iff (D i) ((F i).mapDerivedCategory.map f)).mp inferInstance n)
+
+end CategoryTheory.JointlyReflectIsomorphisms
