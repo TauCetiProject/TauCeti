@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
@@ -44,6 +46,8 @@ identification is not proved here.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_le`,
   `TauCeti.RamifiedWittVector.denseRange_intervalRingRestrict`: restriction is contractive with
   dense image.
+* `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_le_rpow_mul_rpow`: the three circles theorem
+  for `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_self`,
   `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingRestrict`: restriction is
   functorial.
@@ -101,6 +105,42 @@ private theorem apply_apply_eq_of_forall_algebraMap {T T' S G₁ G₂ H₁ H₂ 
   have := intervalRing_ringHom_ext hpow hπ hc hr hs (g := (g₂ : T →+* S).comp (g₁ : B →+* T))
     (h := (h₂ : T' →+* S).comp (h₁ : B →+* T')) (hg₂.comp hg₁) (hh₂.comp hh₁) H
   exact congr($this x)
+
+section Uniformizer
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} {c' r' s' : ℝ} {hpow' : IsPowMul f'}
+  {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1} {hr' : 0 < r'} {hs' : 0 < s'}
+
+local notation "B'" => IntervalRing hpow' hπ' hc' hr' hs'
+
+/-- `O`-algebra maps between interval rings preserve the integer powers of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) (n : ℤ) :
+    g ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
+      ((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n : B'ˣ) : B') :=
+  Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
+
+/-- `O`-algebra maps between interval rings preserve the inverses of the integer powers of the
+uniformizer. This is the simp-normal form of `map_intervalRingUniformizer_zpow` for negated
+exponents. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow_inv {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) (n : ℤ) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n)⁻¹ : B'ˣ) : B') := by
+  simpa only [zpow_neg] using map_intervalRingUniformizer_zpow hpow hπ hc hr hs g (-n)
+
+/-- `O`-algebra maps between interval rings preserve the inverse of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_inv {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs')⁻¹ : B'ˣ) : B') := by
+  simpa only [zpow_one] using map_intervalRingUniformizer_zpow_inv hpow hπ hc hr hs g 1
+
+end Uniformizer
 
 /-! ### Extension of contractive maps -/
 
@@ -292,6 +332,34 @@ theorem intervalRingRestrict_coe_mk' (x : Wᵇ) (m : Submonoid.powers (algebraMa
   obtain ⟨_, n, rfl⟩ := m
   simp only [coe_intervalRingRestrict, intervalRingExtend, Completion.mapAlgHom_coe,
     localizationExtend_mk', AlgHom.id_apply]
+
+/-- **The three circles theorem for `B_[r,s]`**: the norm of the restriction of a function to the
+circle with exponent `t` is log-convex in `t`. -/
+theorem norm_intervalRingRestrict_le_rpow_mul_rpow {t u v a b : ℝ} (hrt : r ≤ t) (hts : t ≤ s)
+    (hru : r ≤ u) (hus : u ≤ s) (hrv : r ≤ v) (hvs : v ≤ s) (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hab : a + b = 1) (ht : a * u + b * v = t) (x : B) :
+    ‖intervalRingRestrict hpow hπ hc hr hs hrt le_rfl hts x‖ ≤
+      ‖intervalRingRestrict hpow hπ hc hr hs hru le_rfl hus x‖ ^ a *
+        ‖intervalRingRestrict hpow hπ hc hr hs hrv le_rfl hvs x‖ ^ b := by
+  induction x using Completion.induction_on with
+  | hp =>
+    refine isClosed_le (by fun_prop) (.mul ?_ ?_)
+    · exact .rpow_const (by fun_prop) fun _ ↦ .inr ha
+    · exact .rpow_const (by fun_prop) fun _ ↦ .inr hb
+  | ih x =>
+    obtain ⟨x, ⟨_, n, rfl⟩, rfl⟩ :=
+      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
+    have hbdd {ρ : ℝ} (hρ : 0 < ρ) := hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property
+      hc.1.le hc.2.le hρ.le
+    have hcn := pow_pos hc.1 n
+    have h0 {ρ : ℝ} := gaussNorm_nonneg (c := c) (ρ := ρ) (apply_nonneg f) (x : W A)
+    simp only [intervalRingRestrict_coe_mk', Completion.norm_coe, IntervalLocalization.norm_mk',
+      max_self]
+    rw [Real.div_rpow h0 hcn.le, Real.div_rpow h0 hcn.le, div_mul_div_comm, ← Real.rpow_add hcn,
+      hab, Real.rpow_one, ← ht]
+    gcongr
+    exact gaussNorm_le_rpow_mul_rpow_of_add_eq_one (apply_nonneg f) hc.1.le (hr.le.trans hru)
+      (hr.le.trans hrv) ha hb hab (hbdd (hr.trans_le hru)) (hbdd (hr.trans_le hrv))
 
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]
