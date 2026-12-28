@@ -165,8 +165,10 @@ theorem eq_iff_eq_zero_of_mem_graph_of_bijective_smulSub {A B : E →ₗ.[R] E} 
     B = A ↔ ∀ x : E, (x, c • x) ∈ B.graph → x = 0 := by
   simp_rw [← mem_ker_subScalar_iff_mem_graph]
   rw [← Submodule.eq_bot_iff, ← ker_smulSub_eq_bot_iff, LinearMap.ker_eq_bot]
-  exact ⟨fun h ↦ h.symm ▸ hc.1, fun h ↦
-    (eq_of_le_of_smul_sub_surjective_of_injective hAB hc.2 h).symm⟩
+  refine ⟨fun h ↦ h.symm ▸ hc.1, fun h ↦ ?_⟩
+  rw [funext (A.smulSub_apply c)] at hc
+  rw [funext (B.smulSub_apply c)] at h
+  exact (eq_of_le_of_smul_sub_surjective_of_injective hAB hc.2 h).symm
 
 end LinearPMap
 
