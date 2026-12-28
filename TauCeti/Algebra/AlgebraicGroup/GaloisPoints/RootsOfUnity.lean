@@ -97,7 +97,7 @@ theorem toUnits_smul (σ : L ≃ₐ[k] L)
 
 /-- The underlying unit of a point of `μ_n` has `n`th power one. -/
 -- `toUnits_apply` already simplifies the left side.
-theorem toUnits_pow (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+theorem toUnits_pow_eq_one (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
     toUnits x ^ n = 1 :=
   (mem_rootsOfUnity n _).mp (rootsOfUnityEquiv k L n x).property
 

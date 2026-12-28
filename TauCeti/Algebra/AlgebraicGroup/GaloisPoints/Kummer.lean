@@ -175,7 +175,7 @@ theorem mk_kummerCocycle_eq_mk_kummerCocycle_iff {α β : Lˣ} {a b : kˣ}
       (u := u) fun σ ↦ congrArg Units.val (hu σ)
     refine ⟨t, Units.map_injective (f := (algebraMap k L).toMonoidHom)
       (algebraMap k L).injective ?_⟩
-    have hz : toUnitsContinuous ζ ^ n = 1 := toUnits_pow ζ
+    have hz : toUnitsContinuous ζ ^ n = 1 := toUnits_pow_eq_one ζ
     calc
       Units.map (algebraMap k L).toMonoidHom (t ^ n) =
           Units.map (algebraMap k L).toMonoidHom t ^ n := map_pow _ _ _
@@ -210,7 +210,7 @@ theorem exists_kummerCocycle_eq
   -- Take values only after proving the equality of units needed for descent.
   obtain ⟨a, ha⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := k) (G := L ≃ₐ[k] L)
     (u := α ^ n) fun σ ↦ congrArg Units.val (show σ • α ^ n = α ^ n from by
-      rw [smul_pow', ← div_eq_one, ← div_pow, hα, toUnits_pow])
+      rw [smul_pow', ← div_eq_one, ← div_pow, hα, toUnits_pow_eq_one])
   refine ⟨a, α, ha.symm, Cocycle.ext fun σ ↦ toUnits_injective ?_⟩
   rw [toUnits_apply, rootsOfUnityEquiv_kummerCocycle, hα]
 
