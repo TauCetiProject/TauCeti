@@ -97,6 +97,7 @@ For estimates on small coefficients see `TauCeti.Geometry.Lie.Evolution.Continui
   right evolution solves the group equation, and every solution is a right translate of it.
 * `TauCeti.rightEvolution_symm`: the inverse law, even over incomplete models.
 * `TauCeti.rightEvolution_mul_rightEvolution`: the cocycle law.
+* `TauCeti.rightEvolution_zero`: the right evolution of the zero curve is constant.
 * `TauCeti.contMDiff_rightEvolution`: smooth dependence on both times.
 * `TauCeti.contMDiff_rightEvolution_param`: smooth dependence on a parameter and both times.
 * `TauCeti.rightEvolution_const`: the right evolution of a constant curve is the exponential.
@@ -215,6 +216,16 @@ theorem rightEvolution_symm :
     timeDependentFlowOf_of_notMem h, one_mul]
 
 end Comparison
+
+/-- The right evolution of the zero curve is constantly `1`. -/
+@[simp]
+theorem rightEvolution_zero [ContMDiffMul I 2 G] (s t : ℝ) :
+    rightEvolution I G (0 : ℝ → E) s t = 1 := by
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
+  exact timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun u ↦ (contDiffAt_const (c := (0 : E))).contMDiffAt_mulRightInvariantVectorField_comp
+      (n := 2) (by norm_num) _)
+    (fun _ ↦ mulRightInvariantVectorField_one (0 : GroupLieAlgebra I G)) s t
 
 end TauCeti
 
