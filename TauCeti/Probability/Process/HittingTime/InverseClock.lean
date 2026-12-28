@@ -52,6 +52,8 @@ On a densely ordered time axis:
 * `IsCadlag.apply_eq_of_hittingAfter_Ioi_eq`, `Continuous.apply_eq_of_hittingAfter_Ioi_eq`:
   `A (T s) = s` for levels `s ≥ A t₀` with `T s ≠ ⊤`, if `A` is continuous, or if `A` is càdlàg and
   does not jump upwards at the time `T s`. The function `A` need not be monotone.
+* `Continuous.apply_untopA_min_hittingAfter_Ioi_eq`: a continuous function has the value `s` at the
+  time `min T' (T s)`, if it exceeds the level `s ≥ A t₀` at some time in `[t₀, T']`.
 * `Monotone.coe_le_hittingAfter_Ioi_apply_iff`: for left-continuous clocks and `t ≥ t₀`, `T (A t)`
   is the end of the interval on which the clock keeps the value `A t`.
 * `Monotone.apply_untopA_hittingAfter_Ioi_apply`, `Continuous.apply_untopA_hittingAfter_Ioi`: let
@@ -129,6 +131,20 @@ theorem Continuous.apply_eq_of_hittingAfter_Ioi_eq [DenselyOrdered ι] [LinearOr
     [OrderClosedTopology α] (hc : Continuous A) (h0 : A t₀ ≤ s)
     (h : hittingAfter A (Ioi s) t₀ = t) : A t = s :=
   hc.isCadlag.apply_eq_of_hittingAfter_Ioi_eq hc.continuousWithinAt.leftLim_eq.ge h0 h
+
+/-- On a densely ordered, conditionally complete time axis, a continuous function `A` which is at
+most `s` at time `t₀` and exceeds `s` at some time in `[t₀, T]` has the value `s` at its first
+passage above `s` after `t₀`, cut off at `T`. -/
+theorem Continuous.apply_untopA_min_hittingAfter_Ioi_eq [Nonempty ι] [DenselyOrdered ι]
+    [LinearOrder α] [OrderClosedTopology α] {T : ι} (hc : Continuous A) (h0 : A t₀ ≤ s)
+    (hex : ∃ u ∈ Icc t₀ T, s < A u) :
+    A (min (T : WithTop ι) (hittingAfter A (Ioi s) t₀)).untopA = s := by
+  obtain ⟨u, hu, hsu⟩ := hex
+  have hT := (hittingAfter_le_of_mem (f := A) (A := Ioi s) hu.1 hsu).trans
+    (WithTop.coe_le_coe.2 hu.2)
+  obtain ⟨v, hv⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hT)
+  rw [min_eq_right hT, ← hv, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
+  exact hc.apply_eq_of_hittingAfter_Ioi_eq h0 hv.symm
 
 end FirstPassage
 
