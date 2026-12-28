@@ -49,10 +49,6 @@ to `1 / (π (1 - t ^ 2))` on `(-1, 1)` and to the constant `1 / π` on `ℝ` res
 over `[x, y] ⊆ (-1, 1)` is `(2 π)⁻¹ log ((1 - x) (1 + y) / ((1 + x) (1 - y)))`
 (`setLIntegral_Icc_one_div_pi_mul_one_sub_sq`).
 
-For general variances `c k` such that `∑ k, c k r ^ (2 k) < ∞` for every `r < R`, and for
-`|s|, |t| < R`, the three covariances are the sums of the series of the covariances of the terms
-(`hasSum_covariance_valueDeriv_randomPowerSeries`).
-
 ## References
 
 * A. Edelman and E. Kostlan, *How many zeros of a random polynomial are real?*, Bull. Amer. Math.
@@ -136,7 +132,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {a : ℕ → �
 
 /-- The covariances of the values and first derivatives of a Gaussian random power series at two
 points `s` and `t`, as the sums of their series. -/
-theorem hasSum_covariance_valueDeriv_randomPowerSeries {c : ℕ → ℝ≥0}
+private theorem hasSum_covariance_iteratedDeriv_zero_one {c : ℕ → ℝ≥0}
     (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P) {R : ℝ≥0∞}
     (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
     {s t : ℝ} (hs : ENNReal.ofReal |s| < R) (ht : ENNReal.ofReal |t| < R) :
@@ -174,7 +170,7 @@ theorem covariance_valueDeriv_randomPowerSeries_of_variance_one
       Summable fun k ↦ ((1 : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) := by
     have hr' : (r : ℝ) ^ 2 < 1 := pow_lt_one₀ r.coe_nonneg (by exact_mod_cast hr) two_ne_zero
     simpa [pow_mul] using summable_geometric_of_lt_one (sq_nonneg (r : ℝ)) hr'
-  obtain ⟨h00, h01, h11⟩ := hasSum_covariance_valueDeriv_randomPowerSeries ha hind hc
+  obtain ⟨h00, h01, h11⟩ := hasSum_covariance_iteratedDeriv_zero_one ha hind hc
     (ENNReal.ofReal_lt_one.mpr hs) (ENNReal.ofReal_lt_one.mpr ht)
   have hst : ‖s * t‖ < 1 := TauCeti.norm_mul_lt_one s t (by rwa [Real.norm_eq_abs])
     (by rw [Real.norm_eq_abs]; exact ht.le)
@@ -276,7 +272,7 @@ theorem covariance_valueDeriv_randomPowerSeries_of_variance_inv_factorial
   have hc (r : ℝ≥0) (_ : (r : ℝ≥0∞) < ⊤) :
       Summable fun k ↦ (((k ! : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) := by
     simpa [pow_mul, div_eq_inv_mul] using Real.summable_pow_div_factorial ((r : ℝ) ^ 2)
-  obtain ⟨h00, h01, h11⟩ := hasSum_covariance_valueDeriv_randomPowerSeries ha hind hc
+  obtain ⟨h00, h01, h11⟩ := hasSum_covariance_iteratedDeriv_zero_one ha hind hc
     ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
   simp only [NNReal.coe_inv, NNReal.coe_natCast] at h00 h01 h11
   refine ⟨h00.unique ?_, h01.unique (hasSum_inv_factorial_mul_pow_mul_natCast_mul_pow_pred s t),

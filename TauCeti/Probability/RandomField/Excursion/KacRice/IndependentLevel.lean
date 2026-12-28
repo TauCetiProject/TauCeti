@@ -10,7 +10,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
@@ -40,8 +39,7 @@ functions, or a random power series, whose coefficient of the constant function 
 of the others.
 
 If the independent summand is `p(t) η` instead, with `p` differentiable and without zeros, one
-divides by `p`. The value and derivative of the quotient are again jointly Gaussian, and the
-intensity is the one computed from the covariances of `p(t) η + G t X` and its derivative.
+divides by `p`. This changes neither the zeros nor the expression for the intensity.
 
 ## Main results
 
@@ -49,10 +47,9 @@ intensity is the one computed from the covariances of `p(t) η + G t X` and its 
   random level.
 * `TauCeti.lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal`: the zeros of a Gaussian function
   on the line with an independent Gaussian summand that does not depend on the point.
-* `ProbabilityTheory.HasGaussianLaw.prodMk_div_deriv_div`: the value and derivative of the quotient
-  of a random function by a deterministic one are jointly Gaussian if those of the function are.
-* `TauCeti.zeroIntensity_add_div`: dividing a random function by a deterministic one does not change
-  the zero intensity.
+* `TauCeti.zeroIntensity_mul`: the Edelman–Kostlan expression, formed from the covariances of the
+  value and the derivative of a random function, does not change when the function is multiplied by
+  a deterministic one.
 
 ## References
 
@@ -188,62 +185,38 @@ theorem lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal {P : Measure Ω} {X
 
 end Gaussian
 
-/-! ### Dividing by a function
+/-! ### Multiplying by a function -/
 
-Let `X` and `Y` be the value and the derivative at a point of a random function, and `p` and `q`
-those of a deterministic function. If `p ≠ 0`, then `X / p` and `(Y * p - X * q) / p ^ 2` are the
-value and the derivative of the quotient. -/
+/-- **The Edelman–Kostlan expression is unchanged by multiplying by a function.** Let `X` and `Y` be
+square-integrable, for instance the value and the derivative at a point of a random function, and
+let `p ≠ 0` and `q` be the value and the derivative there of a deterministic function. Then `p X`
+and `q X + p Y` are the value and the derivative of the product, and the expression
+`(Var X Var Y - cov(X, Y)²) ^ (1/2) / (π Var X)` is the same for both pairs.
 
-section Quotient
-
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : Ω → ℝ}
-
-/-- If the value `X` and the derivative `Y` of a random function at a point are jointly Gaussian,
-then so are the value `X / p` and the derivative `(Y p - X q) / p²` of its quotient by a
-deterministic function with value `p` and derivative `q`. -/
-theorem _root_.ProbabilityTheory.HasGaussianLaw.prodMk_div_deriv_div
-    (h : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P) (p q : ℝ) :
-    HasGaussianLaw (fun ω ↦ (X ω / p, (Y ω * p - X ω * q) / p ^ 2)) P := by
-  let L : ℝ × ℝ →L[ℝ] ℝ × ℝ := (p⁻¹ • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-    ((p ^ 2)⁻¹ • (p • ContinuousLinearMap.snd ℝ ℝ ℝ - q • ContinuousLinearMap.fst ℝ ℝ ℝ))
-  refine (h.map_fun L).congr (.of_forall fun ω ↦ ?_)
-  simp [L, div_eq_inv_mul, mul_comm]
-
-/-- **The zero intensity is unchanged by dividing by a function.** Let `X` and `Y` be the
-square-integrable value and derivative at a point of a random function, and `p ≠ 0` and `q` those of
-a deterministic function. The left side is the zero intensity of the quotient plus an independent
-constant summand of variance `v`, as in `lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal`. The
-right side is the zero intensity of the random function plus `p` times that summand, whose value and
-derivative have variances `Var X + v p²` and `Var Y + v q²` and covariance `cov(X, Y) + v p q`. -/
-theorem zeroIntensity_add_div [IsFiniteMeasure P] (hX : MemLp X 2 P) (hY : MemLp Y 2 P) (v : ℝ)
-    {p : ℝ} (hp : p ≠ 0) (q : ℝ) :
-    √((v + Var[fun ω ↦ X ω / p; P]) * Var[fun ω ↦ (Y ω * p - X ω * q) / p ^ 2; P] -
-          cov[fun ω ↦ X ω / p, fun ω ↦ (Y ω * p - X ω * q) / p ^ 2; P] ^ 2) /
-        (Real.pi * (v + Var[fun ω ↦ X ω / p; P])) =
-      √((Var[X; P] + v * p ^ 2) * (Var[Y; P] + v * q ^ 2) - (cov[X, Y; P] + v * (p * q)) ^ 2) /
-        (Real.pi * (Var[X; P] + v * p ^ 2)) := by
-  have hXq := hX.mul_const q
-  have hYp := hY.mul_const p
-  have hXm := hX.aemeasurable
-  have hYm := hY.aemeasurable
-  rw [← covariance_self (X := fun ω ↦ X ω / p) (by fun_prop),
-    ← covariance_self (X := fun ω ↦ (Y ω * p - X ω * q) / p ^ 2) (by fun_prop),
-    ← covariance_self hXm, ← covariance_self hYm]
-  simp only [covariance_fun_div_left, covariance_fun_div_right]
-  rw [covariance_fun_sub_fun_sub hYp hXq hYp hXq, covariance_fun_sub_right hX hYp hXq]
-  simp only [covariance_mul_const_left, covariance_mul_const_right, covariance_comm Y X]
+This is an identity between covariances. The expression is the intensity of the zeros under further
+hypotheses, such as those of `lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal`, where the value
+and the derivative are jointly Gaussian and centred. -/
+theorem zeroIntensity_mul {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
+    {X Y : Ω → ℝ} (hX : MemLp X 2 P) (hY : MemLp Y 2 P) {p : ℝ} (hp : p ≠ 0) (q : ℝ) :
+    √(cov[fun ω ↦ p * X ω, fun ω ↦ p * X ω; P] *
+            cov[fun ω ↦ q * X ω + p * Y ω, fun ω ↦ q * X ω + p * Y ω; P] -
+          cov[fun ω ↦ p * X ω, fun ω ↦ q * X ω + p * Y ω; P] ^ 2) /
+        (Real.pi * cov[fun ω ↦ p * X ω, fun ω ↦ p * X ω; P]) =
+      √(cov[X, X; P] * cov[Y, Y; P] - cov[X, Y; P] ^ 2) / (Real.pi * cov[X, X; P]) := by
+  have hpX := hX.const_mul p
+  have hqX := hX.const_mul q
+  have hpY := hY.const_mul p
+  have hadd : (fun ω ↦ q * X ω + p * Y ω) = (fun ω ↦ q * X ω) + fun ω ↦ p * Y ω := rfl
+  rw [hadd, covariance_add_left hqX hpY (hqX.add hpY), covariance_add_right hqX hqX hpY,
+    covariance_add_right hpY hqX hpY, covariance_add_right hpX hqX hpY]
+  simp only [covariance_const_mul_left, covariance_const_mul_right, covariance_comm Y X]
   set α := cov[X, X; P]
   set β := cov[X, Y; P]
   set γ := cov[Y, Y; P]
-  have hgram : (v + α / p / p) * ((γ * p * p - β * p * q - β * q * p + α * q * q) /
-        p ^ 2 / p ^ 2) - ((β * p - α * q) / p / p ^ 2) ^ 2 =
-      ((α + v * p ^ 2) * (γ + v * q ^ 2) - (β + v * (p * q)) ^ 2) / (p ^ 2) ^ 2 := by
-    field_simp
-    ring
-  rw [hgram, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq (sq_nonneg p),
-    show v + α / p / p = (α + v * p ^ 2) / p ^ 2 by field_simp; ring, ← mul_div_assoc,
-    div_div_div_cancel_right₀ (pow_ne_zero 2 hp)]
-
-end Quotient
+  rw [show p * (p * α) * (q * (q * α) + p * (q * β) + (q * (p * β) + p * (p * γ))) -
+      (q * (p * α) + p * (p * β)) ^ 2 = (p ^ 2) ^ 2 * (α * γ - β ^ 2) by ring,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (sq_nonneg p),
+    show Real.pi * (p * (p * α)) = p ^ 2 * (Real.pi * α) by ring,
+    mul_div_mul_left _ _ (pow_ne_zero 2 hp)]
 
 end TauCeti
