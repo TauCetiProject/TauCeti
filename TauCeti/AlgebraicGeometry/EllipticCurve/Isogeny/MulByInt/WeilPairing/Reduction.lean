@@ -106,7 +106,7 @@ private theorem residue_weilPairing_of_reducesTo (N : ℕ) [NeZero N] (hN : (N :
   have key' := weilPairing_mul_eq_of_valuation_sub_lt_one (W_κ) N hN hgT' hd hd'
   refine mul_right_cancel₀ (c.isUnit.map (residue O)).ne_zero ?_
   rw [key', ← map_mul]
-  exact congrArg _ (Subtype.ext key)
+  exact congrArg _ (Subtype.ext (by rw [MulMemClass.coe_mul, key]))
 
 /-- **The Weil pairing commutes with good reduction** (Silverman III.8.1 and VII.3.1). Let `F` be
 separably closed with a valuation `v`, let `W` have good reduction at `v`, and let `N` be invertible
@@ -151,13 +151,14 @@ theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
       rw [← map_zsmul, hP, map_zero]
     · simp only [hs₀, Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hP hQ
       exact Point.injOn_reductionHom_torsionBy_of_valuation_eq_one v
-        (v.map_intCast_eq_one_of_intCast_ne_zero_residueField hNκ) hP hQ hPQ
+        (v.map_intCast_eq_one_of_intCast_ne_zero_residueField hNκ)
+        ((Submodule.mem_torsionBy_iff _ _).mpr hP) ((Submodule.mem_torsionBy_iff _ _).mpr hQ) hPQ
     · simp only [Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hP'
       obtain ⟨P, hP⟩ := (W.torsionReduction_bijective v hNκ).2
         ⟨P', (Submodule.mem_torsionBy_iff _ _).mpr hP'⟩
-      exact ⟨P, by
-        rw [Set.Finite.coe_toFinset]; exact (Submodule.mem_torsionBy_iff _ _).mp P.property,
-        by simpa using congrArg Subtype.val hP⟩
+      refine ⟨P, ?_, by simpa using congrArg Subtype.val hP⟩
+      rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq, ← Submodule.mem_torsionBy_iff]
+      exact P.property
   exact residue_weilPairing_of_reducesTo v W N hN S T hgT hgT' hred
 
 end WeierstrassCurve

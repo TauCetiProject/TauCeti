@@ -189,10 +189,11 @@ theorem torsionMapAlong_bijective_of_natCard {N : ℤ} (hN : (N : F) ≠ 0)
     (hF : Nat.card (AddSubgroup.torsionBy W.toAffine.Point N) = N.natAbs ^ 2) :
     Function.Bijective (W.torsionMapAlong f N) := by
   have hN₀ : N ≠ 0 := by rintro rfl; exact hN Int.cast_zero
-  have : Finite (Submodule.torsionBy ℤ (W.map f).toAffine.Point N) :=
-    (W.map f).finite_torsionBy hN₀
-  exact (W.torsionMapAlong_injective f N).bijective_of_nat_card_le
-    (((W.map f).natCard_torsionBy_le_natAbs_sq hN₀).trans_eq hF.symm)
+  have hfin := (W.map f).finite_torsionBy hN₀
+  have hle := ((W.map f).natCard_torsionBy_le_natAbs_sq hN₀).trans_eq hF.symm
+  -- pass from `AddSubgroup.torsionBy` to `Submodule.torsionBy ℤ`
+  simp only [Submodule.mem_toAddSubgroup] at hfin hle
+  exact (W.torsionMapAlong_injective f N).bijective_of_nat_card_le hle
 
 omit [IsSepClosed K] in
 /-- **The `N`-torsion does not grow from a separably closed field `F` to any field `K`**: for `N`

@@ -161,7 +161,7 @@ theorem valuation_xCoord_le_one_of_zsmul_eq_zero {n : ℤ} (hn : v n = 1)
       zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero, h]
   obtain ⟨a, ha⟩ := isInteger_of_eval_ΨSq_eq_zero _ hunit hroot
   rw [xCoord_some, ← ha]
-  exact a.property
+  exact (Valuation.valuationSubring.integers v).map_le_one a
 
 variable [(integralModel v.valuationSubring W).IsElliptic]
   [DecidableEq (ResidueField v.valuationSubring)]
@@ -180,9 +180,10 @@ injective on the `n`-torsion `W(F)[n]`. -/
 theorem injOn_reductionHom_torsionBy_of_valuation_eq_one {n : ℤ} (hn : v n = 1) :
     Set.InjOn (reductionHom v (W := W)) (AddSubgroup.torsionBy W.Point n) := by
   intro P hP Q hQ hPQ
+  rw [SetLike.mem_coe, Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff] at hP hQ
   rw [← sub_eq_zero]
   exact eq_zero_of_reductionHom_eq_zero_of_zsmul_eq_zero v hn (by rw [map_sub, hPQ, sub_self])
-    (sub_mem hP hQ)
+    (by rw [zsmul_sub, hP, hQ, sub_zero])
 
 variable (W) in
 /-- **Reduction on the `n`-torsion**, at good reduction: the restriction of the reduction
@@ -198,8 +199,9 @@ noncomputable def _root_.WeierstrassCurve.torsionReduction (n : ℤ) :
 theorem _root_.WeierstrassCurve.coe_torsionReduction_apply (n : ℤ)
     (P : Submodule.torsionBy ℤ W.Point n) :
     (W.torsionReduction v n P : ((integralModel v.valuationSubring W).map
-      (residue v.valuationSubring)).toAffine.Point) = reductionHom v (P : W.Point) :=
-  TauCeti.coe_torsionByMap_apply _ _ _
+      (residue v.valuationSubring)).toAffine.Point) = reductionHom v (P : W.Point) := by
+  rw [torsionReduction, LinearMap.toAddMonoidHom_coe, TauCeti.coe_torsionByMap_apply,
+    AddMonoidHom.coe_toIntLinearMap]
 
 variable (W) in
 /-- **Reduction is a bijection on the `n`-torsion** over a separably closed field, at good
@@ -212,13 +214,18 @@ theorem _root_.WeierstrassCurve.torsionReduction_bijective [IsSepClosed F] {n : 
   have : W.IsElliptic := baseChange_integralModel_eq v.valuationSubring W ▸ inferInstance
   have hv := v.map_intCast_eq_one_of_intCast_ne_zero_residueField hn
   have hn₀ : n ≠ 0 := fun h ↦ hn (by simp [h])
-  have := ((integralModel v.valuationSubring W).map
+  have hfin := ((integralModel v.valuationSubring W).map
     (residue v.valuationSubring)).finite_torsionBy hn₀
-  refine Function.Injective.bijective_of_nat_card_le (fun P Q hPQ ↦ Subtype.ext ?_)
-    ((natCard_torsionBy_le_natAbs_sq _ hn₀).trans_eq
-      (W.natCard_torsionBy (v.ne_zero_iff.mp (hv ▸ one_ne_zero))).symm)
-  exact injOn_reductionHom_torsionBy_of_valuation_eq_one v hv P.property Q.property
-    (by simpa using congrArg Subtype.val hPQ)
+  have hle := (((integralModel v.valuationSubring W).map
+    (residue v.valuationSubring)).natCard_torsionBy_le_natAbs_sq hn₀).trans_eq
+      (W.natCard_torsionBy (v.ne_zero_iff.mp (hv ▸ one_ne_zero))).symm
+  -- pass from `AddSubgroup.torsionBy` to `Submodule.torsionBy ℤ`
+  simp only [Submodule.mem_toAddSubgroup] at hfin hle
+  refine Function.Injective.bijective_of_nat_card_le ((injective_iff_map_eq_zero _).mpr
+    fun P hP ↦ ZeroMemClass.coe_eq_zero.mp ?_) hle
+  exact eq_zero_of_reductionHom_eq_zero_of_zsmul_eq_zero v hv
+    (by rw [← coe_torsionReduction_apply, hP, ZeroMemClass.coe_zero])
+    ((Submodule.mem_torsionBy_iff _ _).mp P.property)
 
 end Valuation
 
@@ -579,11 +586,12 @@ noncomputable def _root_.WeierstrassCurve.torsionReductionAddEquiv
       exact (mem_kerReduction_iff_reductionHom_eq_zero u C).symm
     rw [heq]
     simpa only [natCast_zsmul] using C.nsmul_kerReduction_bijective u hn
-  -- `torsionReduction` is by definition `torsionByMap` of `ρ`, and the additive and ℤ-linear
-  -- kernels of `ρ` have definitionally equal carriers.
-  exact AddEquiv.ofBijective ((C.baseChange F_u).torsionReduction Valued.v n)
-    (TauCeti.bijective_torsionByMap_of_bijective_ker_smul (n : ℤ) ρ.toIntLinearMap
-      (reductionHom_surjective Valued.v) hker)
+  have hbij : Function.Bijective ((C.baseChange F_u).torsionReduction Valued.v n) := by
+    rw [torsionReduction, LinearMap.toAddMonoidHom_coe]
+    -- the additive and ℤ-linear kernels of `ρ` have definitionally equal carriers
+    exact TauCeti.bijective_torsionByMap_of_bijective_ker_smul (n : ℤ) ρ.toIntLinearMap
+      (reductionHom_surjective Valued.v) hker
+  exact AddEquiv.ofBijective ((C.baseChange F_u).torsionReduction Valued.v n) hbij
 
 /-- The torsion specialization equivalence sends a point to its reduction. -/
 @[simp]
@@ -593,7 +601,7 @@ theorem _root_.WeierstrassCurve.coe_torsionReductionAddEquiv_apply {n : ℕ}
     (C.torsionReductionAddEquiv u hn P :
       ((integralModel R_u (C.baseChange F_u)).map (residue R_u)).toAffine.Point) =
         reductionHom Valued.v (W := (C.baseChange F_u).toAffine) P := by
-  exact WeierstrassCurve.coe_torsionReduction_apply _ _ _
+  simp only [torsionReductionAddEquiv, AddEquiv.ofBijective_apply, coe_torsionReduction_apply]
 
 /-- The inverse torsion specialization equivalence lifts a reduced point to a point with
 that reduction. -/

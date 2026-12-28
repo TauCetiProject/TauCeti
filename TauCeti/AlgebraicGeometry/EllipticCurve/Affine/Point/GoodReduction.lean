@@ -160,7 +160,6 @@ theorem exists_reductionHom_eq_some {P : W.Point} (hP : reductionHom v P ≠ 0) 
     equation_iff_nonsingular.mp (((equation_integralModel_iff v).mpr h.left).map (residue _))
   exact ⟨⟨x, hx⟩, ⟨y, hy⟩, h, h', rfl, reductionHom_some_of_valuation_le_one v h hx h'⟩
 
-
 /-- **Reduction is onto at good reduction** when the valuation ring is Henselian, for instance
 complete: every point of the reduced elliptic curve is the reduction of a point of `W(F)`. -/
 theorem reductionHom_surjective [HenselianLocalRing v.valuationSubring] :

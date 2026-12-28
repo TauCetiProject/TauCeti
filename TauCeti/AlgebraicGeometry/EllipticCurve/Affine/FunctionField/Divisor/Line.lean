@@ -118,7 +118,6 @@ theorem mul_genericY_sub_sub_mul_genericX_sub_ne_zero {μ ν : F} (a b : F) (h :
     map_add, map_mul]
   ring
 
-
 end PolynomialFunction
 
 variable (W : WeierstrassCurve.Affine F) [W.IsElliptic]

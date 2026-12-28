@@ -120,8 +120,8 @@ theorem reducesTo_algebraMap_mk {p : (O)[X][X]}
   have hh0 : h ≠ 0 := by simpa [h] using hp
   have hfin := (Place.finite_setOf_ord_ne_zero (W_κ).isFunctionField h).preimage
     ((Subtype.val_injective.comp (pointEquivDegreeOnePlace (W_κ)).injective).injOn)
-  filter_upwards [hfin.eventually_cofinite_notMem,
-    (Set.finite_singleton 0).eventually_cofinite_notMem] with Q hQ hQ0 P hPQ
+  filter_upwards [hfin.eventually_cofinite_notMem, eventually_cofinite_ne 0] with Q hQ hQ0 P hPQ
+  rw [Set.mem_preimage, Function.comp_apply, Set.mem_ofPred_eq, not_not] at hQ
   subst hPQ
   obtain ⟨x, y, hxy, hxy', rfl, hred⟩ := Point.exists_reductionHom_eq_some v hQ0
   rw [hred] at hQ ⊢
@@ -132,7 +132,7 @@ theorem reducesTo_algebraMap_mk {p : (O)[X][X]}
     rw [← residue_ne_zero_iff_isUnit]
     intro h0
     rw [h0, map_zero, sub_zero] at hval
-    exact hQ ((Place.valuation_lt_one_iff_ord_pos _ hh0).mp hval).ne'
+    exact ((Place.valuation_lt_one_iff_ord_pos _ hh0).mp hval).ne' hQ
   exact ⟨hu.unit, valuation_pointEquivDegreeOnePlace_some_sub_lt_one W hxy
     (p.map (mapRingHom (algebraMap O F))) 1 (by simp) (by simp)
       (by simpa using map_mapRingHom_evalEval (algebraMap O F) p x y), hval⟩
@@ -259,8 +259,8 @@ private theorem lifts_of_chord {x₁ y₁ : F} (h₁ : W.Nonsingular x₁ y₁) 
       .ofPoint 0) := by
   have hg0 := div_ne_zero
     (W.mul_genericY_sub_sub_mul_genericX_sub_ne_zero (x₂ : F) (y₂ : F) (μ := (μ : F)) (ν := (ν : F))
-      (hμν.imp (fun h h0 ↦ h (by rw [show μ = 0 from Subtype.ext h0, map_zero]))
-        fun h h0 ↦ h (by rw [show ν = 0 from Subtype.ext h0, map_zero])))
+      (hμν.imp (fun h h0 ↦ h (by rw [ZeroMemClass.coe_eq_zero.mp h0, map_zero]))
+        fun h h0 ↦ h (by rw [ZeroMemClass.coe_eq_zero.mp h0, map_zero])))
     (sub_ne_zero.mpr (W.genericX_ne_algebraMap (x₃ : F)))
   have hh0 := div_ne_zero
     ((W_κ).mul_genericY_sub_sub_mul_genericX_sub_ne_zero (residue O x₂) (residue O y₂) hμν)
@@ -271,7 +271,8 @@ private theorem lifts_of_chord {x₁ y₁ : F} (h₁ : W.Nonsingular x₁ y₁) 
   · rw [hh _ (Units.val_mk0 hh0)]
     simp only [map_sub, map_add, WeilDivisor.pushforward_ofPoint, map_zero]
     rw [Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
-  · exact (reducesTo_line v ((W_κ).mul_genericY_sub_sub_mul_genericX_sub_ne_zero _ _ hμν)).div
+  · rw [Units.val_mk0, Units.val_mk0]
+    exact (reducesTo_line v ((W_κ).mul_genericY_sub_sub_mul_genericX_sub_ne_zero _ _ hμν)).div
       (reducesTo_genericX_sub v x₃)
 
 -- The divisor `(Q) + (P) - (Q + P) - (O)`, for `Q` with generic reduction and `P` reducing to `O`:
@@ -288,9 +289,10 @@ private theorem lifts_of_generic_of_reductionHom_eq_zero (P Q : W.Point)
   rw [hadd]
   have hx₁ : 1 < v x₁ := by simpa [Point.reductionHom_eq_zero_iff] using hP
   have hy₁ := valuation_x_lt_valuation_y v h₁.left hx₁
-  have hvx : v (x₂ - x₁) = v x₁ := v.map_sub_eq_of_lt_right (x₂.property.trans_lt hx₁)
-  have hvy : v (y₂ - y₁) = v y₁ :=
-    v.map_sub_eq_of_lt_right (y₂.property.trans_lt (hx₁.trans hy₁))
+  have hvx : v (x₂ - x₁) = v x₁ := v.map_sub_eq_of_lt_right
+    (((v.mem_valuationSubring_iff _).mp x₂.property).trans_lt hx₁)
+  have hvy : v (y₂ - y₁) = v y₁ := v.map_sub_eq_of_lt_right
+    (((v.mem_valuationSubring_iff _).mp y₂.property).trans_lt (hx₁.trans hy₁))
   have hx0 : (x₂ : F) - x₁ ≠ 0 := (v.ne_zero_iff).mp (hvx ▸ (zero_lt_one.trans hx₁).ne')
   have hy0 : (y₂ : F) - y₁ ≠ 0 :=
     (v.ne_zero_iff).mp (hvy ▸ (zero_lt_one.trans (hx₁.trans hy₁)).ne')
@@ -373,11 +375,15 @@ theorem exists_principal_eq_pushforward_reducesTo
           (WeilDivisor.pushforward (Point.reductionHom v) D) ∧
       ReducesTo v W g h := by
   let H : AddSubgroup (WeilDivisor W.Point) :=
-    .ofSub {D | Lifts v W D} ⟨0, Lifts.zero v⟩ fun D hD E hE ↦
-      show Lifts v W (D + -E) from sub_eq_add_neg D E ▸ hD.sub hE
+    .ofSub {D | Lifts v W D} ⟨0, Lifts.zero v⟩ fun D hD E hE ↦ by
+      rw [Set.mem_ofPred_eq] at hD hE ⊢
+      rw [← sub_eq_add_neg]
+      exact hD.sub hE
+  -- by definition of `H`
+  have mem_H {D : WeilDivisor W.Point} : D ∈ H ↔ Lifts v W D := Iff.rfl
   suffices hH : ∀ P Q : W.Point, .ofPoint P + .ofPoint Q - .ofPoint (P + Q) - .ofPoint 0 ∈ H by
-    obtain ⟨g, h, hg, hh, hgh⟩ :=
-      WeilDivisor.mem_of_degree_eq_zero_of_linearCombination_eq_zero hH hdeg hsum
+    obtain ⟨g, h, hg, hh, hgh⟩ := mem_H.mp
+      (WeilDivisor.mem_of_degree_eq_zero_of_linearCombination_eq_zero hH hdeg hsum)
     refine ⟨g, h, hg, ?_, hgh⟩
     rw [hh, ← AddMonoidHom.comp_apply, ← WeilDivisor.pushforward_comp]
     -- `(fun P ↦ f P) ∘ r` is `fun P ↦ f (r P)` by definition of composition
@@ -385,7 +391,7 @@ theorem exists_principal_eq_pushforward_reducesTo
   intro P Q
   let r := Point.reductionHom v (W := W)
   by_cases hfin : (Set.range r).Finite
-  · exact lifts_of_finite_range v hfin P Q
+  · exact mem_H.mpr (lifts_of_finite_range v hfin P Q)
   -- choose an auxiliary point `U` whose reduction avoids finitely many points
   obtain ⟨_, ⟨U, rfl⟩, hU'⟩ := (Set.Infinite.sdiff hfin (Set.toFinite
     {0, r P, -r P, r Q - r P, -r Q - r P, r (P + Q), -r (P + Q)})).nonempty
@@ -395,7 +401,7 @@ theorem exists_principal_eq_pushforward_reducesTo
   have key₂ := lifts_of_generic v Q (U + P) (by rwa [map_add, ne_eq, add_eq_zero_iff_eq_neg])
     (by rwa [map_add, ne_eq, ← eq_sub_iff_add_eq]) (by rwa [map_add, ne_eq, ← eq_sub_iff_add_eq])
   have key₃ := lifts_of_generic v (P + Q) U h0 hR hR'
-  convert H.sub_mem (H.add_mem key₁ key₂) key₃ using 1
+  convert H.sub_mem (H.add_mem (mem_H.mpr key₁) (mem_H.mpr key₂)) (mem_H.mpr key₃) using 1
   rw [add_assoc U P Q]
   abel
 
