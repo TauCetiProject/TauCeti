@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Torsion of an integral perfectoid ring and of its tilt

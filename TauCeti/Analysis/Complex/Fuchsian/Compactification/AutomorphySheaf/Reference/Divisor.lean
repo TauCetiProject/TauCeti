@@ -399,10 +399,10 @@ lift `(φ ^ 2 ψ ∘ π) f ^ k`, a global section of weight `2 k`. -/
 theorem comap_mul_ofMeromorphic_sq_eq :
     (compactifiedQuotientUpperHalfPlaneComap Γ φ *
         MeromorphicFunction.ofMeromorphic hr.meromorphicAt) ^ 2 =
-      MeromorphicFunction.ofMeromorphic fun _ ↦ meromorphicAt_of_eventually_mdifferentiableAt
-        (.of_forall (mdifferentiable_meromorphicLift ω hω hω₀
-          fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x))) := by
-  rw [hr.comap_mul_ofMeromorphic_sq ω hΓ hω hω₀, ofMeromorphic_meromorphicLift]
+      MeromorphicFunction.ofMDifferentiable (mdifferentiable_meromorphicLift ω hω hω₀
+        fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)) := by
+  rw [hr.comap_mul_ofMeromorphic_sq ω hΓ hω hω₀,
+    ← MeromorphicFunction.ofMeromorphic_eq_ofMDifferentiable, ofMeromorphic_meromorphicLift]
 
 include hφ in
 /-- Under the bound of `D_k`, `(φ ∘ π) r` has no poles: twice its order is the order of a
@@ -413,9 +413,7 @@ theorem comap_mul_ofMeromorphic_ne_infty (τ : ℍ) :
   have hG := mdifferentiable_meromorphicLift ω hω hω₀
     fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)
   have h0 := MeromorphicFunction.order_nonneg_iff.mpr <|
-    (MeromorphicFunction.ofMeromorphic_apply_of_continuousAt
-      (fun _ ↦ meromorphicAt_of_eventually_mdifferentiableAt (.of_forall hG))
-      (hG τ).continuousAt).trans_ne (OnePoint.coe_ne_infty _)
+    (MeromorphicFunction.ofMDifferentiable_apply hG τ).trans_ne (OnePoint.coe_ne_infty _)
   rw [← hr.comap_mul_ofMeromorphic_sq_eq ω hΓ hω hω₀ hφ, sq, AddValuation.map_mul] at h0
   rw [← MeromorphicFunction.order_nonneg_iff]
   generalize MeromorphicFunction.order τ _ = a at h0 ⊢
@@ -437,14 +435,12 @@ include hφ in
 theorem referenceLift_mul_self :
     hr.referenceLift φ * hr.referenceLift φ =
       meromorphicLift ω hω k (φ ^ 2 * hr.referenceFunction ω hΓ hω) := by
-  have hG := mdifferentiable_meromorphicLift ω hω hω₀
-    fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)
   funext τ
   have h1 := (MeromorphicFunction.coe_finitePart
     (hr.comap_mul_ofMeromorphic_ne_infty ω hΓ hω hω₀ hφ τ)).symm
   have h2 := MeromorphicFunction.mul_apply_of_eq_coe h1 h1
   rw [← sq, hr.comap_mul_ofMeromorphic_sq_eq ω hΓ hω hω₀ hφ,
-    MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _ (hG τ).continuousAt] at h2
+    MeromorphicFunction.ofMDifferentiable_apply] at h2
   exact (OnePoint.coe_injective h2).symm
 
 include hΓ hφ in

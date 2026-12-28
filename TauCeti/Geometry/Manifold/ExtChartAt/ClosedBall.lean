@@ -61,6 +61,8 @@ coordinate expressions converge uniformly near that point together with their de
   follow from the corresponding statements on balls about each point.
 * `TauCeti.tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion`: convergence of the derivatives in
   a chart to limits agreeing with `v` on open sets glues to convergence on their union.
+* `TauCeti.tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_congr`: convergence of the derivatives
+  in a chart on a set passes to every limit with the same germs at the points of the set.
 
 ## References
 
@@ -333,6 +335,20 @@ theorem tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion {ι κ : Type*} {l : 
   rw [hS']
   exact (hd j).congr_right fun y hy ↦ ((eventuallyEq_of_mem ((hS j).mem_nhds hy.1)
     (hv j)).symm.fun_comp (extChartAt I α)).fderiv_eq (𝕜 := 𝕜)
+
+omit [IsManifold I 1 M] in
+/-- Local uniform convergence of the derivatives of maps read in the chart of `M` at `α`, on the
+part of a set `S` where the limit `v` lies in the domain of the chart, passes to every limit `w`
+with the germ of `v` at the points of `S`. -/
+theorem tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_congr {ι : Type*} {l : Filter ι}
+    {S : Set G} {Q : ι → G → M} {v w : G → M} (hwv : ∀ y ∈ S, w =ᶠ[𝓝 y] v) {α : M}
+    (h : TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i))
+      (fderiv 𝕜 (extChartAt I α ∘ v)) l (S ∩ v ⁻¹' (extChartAt I α).source)) :
+    TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i))
+      (fderiv 𝕜 (extChartAt I α ∘ w)) l (S ∩ w ⁻¹' (extChartAt I α).source) :=
+  (h.mono fun y (hy : y ∈ S ∩ w ⁻¹' _) ↦
+    ⟨hy.1, by simpa only [mem_preimage, (hwv y hy.1).eq_of_nhds] using hy.2⟩).congr_right
+    fun y hy ↦ ((hwv y hy.1).fun_comp (extChartAt I α)).fderiv_eq.symm
 
 end TauCeti
 

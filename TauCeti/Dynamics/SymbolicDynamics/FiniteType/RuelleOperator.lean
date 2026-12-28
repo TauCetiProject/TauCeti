@@ -17,6 +17,8 @@ import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.Matrix.Irreducible.PositiveEntries
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Convergence
+import TauCeti.Topology.ContinuousMap.Compact
+import TauCeti.Topology.ContinuousMap.PositiveLinearMap
 
 /-!
 # The Ruelle transfer operator of a one-sided subshift of finite type
@@ -40,9 +42,9 @@ The operator is positive, so the norm of `L^n` is that of the function `L^n 1`
 eigenvalue `r`, then `r > 0` and `c r^n ≤ L^n 1 ≤ C r^n` for some `c, C > 0`
 (`TauCeti.exists_mul_pow_le_ruelleOperator_pow_one`).
 
-For `θ ∈ [0, 1)`, the functions that are Lipschitz for the metric
-`d_θ x y = θ ^ min {k | x k ≠ y k}` are those with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y`
-agree on the first `m` coordinates. They form the submodule `TauCeti.sftLipschitz A θ` of
+For `θ ∈ [0, 1)`, the functions that are Lipschitz for `d_θ x y = θ ^ min {k | x k ≠ y k}`, a metric
+for `0 < θ` and a pseudometric for `θ = 0`, are those with `|f x - f y| ≤ K θ ^ m` whenever `x` and
+`y` agree on the first `m` coordinates. They form the submodule `TauCeti.sftLipschitz A θ` of
 `C(Σ, ℝ)`. If `φ` is in it, then `L` preserves it (`TauCeti.ruelleOperator_mem_sftLipschitz`), with
 the *Lasota–Yorke inequality* (`TauCeti.abs_ruelleOperator_pow_sub_le`)
 
@@ -278,22 +280,17 @@ theorem ruelleOperator_apply_pos {x : sftOneSided A} (hx : ∃ i, A i (x.val 0))
 /-- Pointwise, `|L^n f| ≤ ‖f‖ L^n 1`. -/
 theorem abs_ruelleOperator_pow_apply_le (n : ℕ) (x : sftOneSided A) :
     |(ruelleOperator A φ ^ n) f x| ≤ (ruelleOperator A φ ^ n) 1 x * ‖f‖ := by
-  simp only [ruelleOperator_pow_apply, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun y _ ↦ ?_)
-  rw [abs_mul, abs_of_pos (Real.exp_pos _), one_apply, mul_one]
-  gcongr
-  exact f.norm_coe_le_norm y
+  let P := PositiveContinuousLinearMap.mk₀ (ruelleOperator A φ ^ n)
+    (fun _ h ↦ ruelleOperator_pow_nonneg φ n h)
+  rw [mul_comm]
+  exact P.toPositiveLinearMap.abs_apply_apply_le f x
 
 /-- The norm of the `n`-th iterate of the Ruelle operator is the maximum of `L^n 1`. -/
 theorem norm_ruelleOperator_pow (n : ℕ) :
     ‖ruelleOperator A φ ^ n‖ = ‖(ruelleOperator A φ ^ n) 1‖ := by
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun f ↦ ?_) ?_
-  · refine (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_
-    refine (abs_ruelleOperator_pow_apply_le φ f n x).trans ?_
-    gcongr
-    exact ContinuousMap.apply_le_norm _ x
-  · refine ((ruelleOperator A φ ^ n).le_opNorm 1).trans (mul_le_of_le_one_right (norm_nonneg _) ?_)
-    exact (ContinuousMap.norm_le _ zero_le_one).2 fun x ↦ by simp
+  let P := PositiveContinuousLinearMap.mk₀ (ruelleOperator A φ ^ n)
+    (fun _ h ↦ ruelleOperator_pow_nonneg φ n h)
+  exact P.opNorm_eq_norm_apply_one
 
 /-- The norm of the Ruelle operator is the maximum of `L 1`. -/
 theorem norm_ruelleOperator : ‖ruelleOperator A φ‖ = ‖ruelleOperator A φ 1‖ := by
@@ -342,11 +339,10 @@ theorem exists_mul_pow_le_ruelleOperator_pow_one {h : C(sftOneSided A, ℝ)} {r 
   have hH : 0 < ‖h‖ := hm.trans_le (h.apply_le_norm x₀)
   have hlow : m • (1 : C(sftOneSided A, ℝ)) ≤ h := ContinuousMap.le_def.2 fun x ↦ by
     simpa using hx₀ (mem_univ x)
-  have hupp : h ≤ ‖h‖ • (1 : C(sftOneSided A, ℝ)) := ContinuousMap.le_def.2 fun x ↦ by
-    simpa using h.apply_le_norm x
   refine ⟨m / ‖h‖, ‖h‖ / m, div_pos hm hH, div_pos hH hm, fun n x ↦ ⟨?_, ?_⟩⟩
   · have h1 : r ^ n * h x ≤ ‖h‖ * (ruelleOperator A φ ^ n) 1 x := by
-      simpa [hpow] using ContinuousMap.le_def.1 (ruelleOperator_pow_mono φ n hupp) x
+      simpa [hpow] using
+        ContinuousMap.le_def.1 (ruelleOperator_pow_mono φ n h.le_norm_smul_one) x
     have h2 : m ≤ h x := hx₀ (mem_univ x)
     rw [div_mul_eq_mul_div, div_le_iff₀ hH]
     nlinarith [pow_pos hr n]
@@ -359,7 +355,7 @@ theorem exists_mul_pow_le_ruelleOperator_pow_one {h : C(sftOneSided A, ℝ)} {r 
 /-! ### The Lasota–Yorke inequality -/
 
 /-- **The pointwise Lasota–Yorke inequality.** Let the potential `φ` and the function `f` have
-Lipschitz constants `K` and `M` for the metric `d_θ`, `0 ≤ θ < 1`. If `x` and `x'` have the same
+Lipschitz constants `K` and `M` for `d_θ`, `0 ≤ θ < 1`. If `x` and `x'` have the same
 first symbol (`h0`) and agree on their first `m` coordinates (`hx`), then `L^n f` differs at `x` and
 `x'` by at most `(L^n 1) x (θ^n M + D exp D ‖f‖) θ^m`, where `D = K / (1 - θ)`. The bound involves
 the value of `L^n 1` at `x` rather than its norm, and `h0` is needed only for `m = 0`: without it
@@ -398,7 +394,7 @@ theorem abs_ruelleOperator_pow_sub_le_of_apply_zero_eq {θ K M : ℝ} (hθ₀ : 
     _ = _ := by ring
 
 /-- **The Lasota–Yorke inequality.** Let `0 ≤ θ < 1`, and let the potential `φ` have Lipschitz
-constant `K` for the metric `d_θ`. If `f` has Lipschitz constant `M`, then `L^n f` has Lipschitz
+constant `K` for `d_θ`. If `f` has Lipschitz constant `M`, then `L^n f` has Lipschitz
 constant `C ‖L^n 1‖ (θ^n M + ‖f‖)`, where `C = 2 + D exp D` with `D = K / (1 - θ)` depends only on
 `θ` and `K`. -/
 theorem abs_ruelleOperator_pow_sub_le {θ K M : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ < 1)
@@ -435,7 +431,7 @@ theorem abs_ruelleOperator_pow_sub_le {θ K M : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁
       nlinarith [norm_nonneg f, mul_nonneg h1 hθn]
 
 /-- **The normalized Lasota–Yorke inequality.** Let `0 ≤ θ < 1`, let the potential `φ` have
-Lipschitz constant `K` for the metric `d_θ`, and let `‖L^n 1‖ ≤ C c` with `c > 0`. If `f` has
+Lipschitz constant `K` for `d_θ`, and let `‖L^n 1‖ ≤ C c` with `c > 0`. If `f` has
 Lipschitz constant `M`, then `c⁻¹ L^n f` has Lipschitz constant `(2 + D exp D) C (θ^n M + ‖f‖)`,
 where `D = K / (1 - θ)`. -/
 theorem abs_inv_smul_ruelleOperator_pow_sub_le {θ K M C c : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ < 1)
@@ -459,8 +455,8 @@ theorem abs_inv_smul_ruelleOperator_pow_sub_le {θ K M C c : ℝ} (hθ₀ : 0 �
         gcongr
     _ = _ := by ring
 
-/-- The Ruelle operator of a potential that is Lipschitz for `d_θ` preserves the functions that are
-Lipschitz for `d_θ`. -/
+/-- For `0 ≤ θ`, the Ruelle operator of a potential in `TauCeti.sftLipschitz A θ` preserves
+`TauCeti.sftLipschitz A θ`. -/
 theorem ruelleOperator_mem_sftLipschitz {θ : ℝ} (hθ : 0 ≤ θ) (hφ : φ ∈ sftLipschitz A θ)
     (hf : f ∈ sftLipschitz A θ) : ruelleOperator A φ f ∈ sftLipschitz A θ := by
   rw [mem_sftLipschitz_iff] at hφ hf ⊢

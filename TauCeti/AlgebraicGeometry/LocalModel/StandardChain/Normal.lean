@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.GenericFiber
-import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne
+import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Rank.One
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.SpecialFiber.Normal

@@ -94,7 +94,7 @@ private lemma affine_reduction {P : Prop}
   let := f.preimageOverAffineOpen hV
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hV hM
+      M hV fun x _ ↦ hM x
   have hle := (Scheme.fromSpecResidueField_preimage_eq_top s hs).ge
   let := ((S.fromSpecResidueField s).appLE V ⊤ hle).hom.toAlgebra
   let := fs.preimageOverAffineOpen (isAffineOpen_top _)
@@ -168,7 +168,7 @@ private lemma exists_isFiniteLocallyFree_restrict_higherDirectImage_iff {V : S.O
   let := f.preimageOverAffineOpen hV
   obtain ⟨_, _, _, -, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hV hM
+      M hV fun x _ ↦ hM x
   let e := (f.higherDirectImageSectionsLinearEquiv M q hV).trans
     (cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback (f ⁻¹ᵁ V).ι).obj M) Γ(S, V) q)
   have := hfin q

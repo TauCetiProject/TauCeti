@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RingTheory.Derivation.CyclicVector
+import TauCeti.LinearAlgebra.End.SquareZero
 
 /-!
 # Tensor products, internal Hom and extensions of differential modules
@@ -403,13 +404,12 @@ theorem exists_linearEquiv_extensionMap_iff (hD : IsDifferentialModuleMap R D)
     -- The shear `(w, v) ↦ (w + χ v, v)`, with inverse `(w, v) ↦ (w - χ v, v)`.
     let S : W × V →ₗ[R] W × V := LinearMap.inl R W V ∘ₗ χ ∘ₗ LinearMap.snd R W V
     have hS (x : W × V) : S x = (χ x.2, 0) := rfl
-    refine ⟨LinearEquiv.ofLinearMap (LinearMap.id + S) (LinearMap.id - S) (by ext <;> simp [hS])
-      (by ext <;> simp [hS]), by simp [hS], by simp [hS], fun x ↦ ?_⟩
+    refine ⟨S.idAddEquiv (by ext <;> simp [hS]), by simp [hS], by simp [hS], fun x ↦ ?_⟩
     have := LinearMap.congr_fun hχ x.2
     simp only [homMap_apply, LinearMap.sub_apply, sub_eq_sub_iff_add_eq_add] at this
     ext
-    · simp only [LinearEquiv.coe_ofLinearMap, extensionMap_apply, LinearMap.add_apply,
-        LinearMap.id_coe, id_eq, hS, Prod.fst_add, map_add, map_zero, add_zero]
+    · simp only [LinearMap.idAddEquiv_apply, extensionMap_apply, hS, Prod.fst_add, map_add,
+        map_zero, add_zero]
       rw [add_assoc, add_comm (ψ x.2), this, add_assoc]
     · simp [hS]
 

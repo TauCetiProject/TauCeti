@@ -416,8 +416,8 @@ private theorem pcMem_baireImageSentence_of_equiv {L : Language.{u, v}} [L.IsRel
     (isClopen_setOf_eval (atom R t) true).isOpen.preimage hf
   exact (toStructure_relMap (f x) R t).trans (realize_openBaireSentence hx hopen).symm
 
-/-- A structure `M` lies in the projective class of `baireImageSentence f` exactly when `M` is
-isomorphic to `(f x).toStructure` for some `x : ℕ → ℕ`. -/
+/-- For continuous `f`, a structure `M` lies in the projective class of `baireImageSentence f`
+exactly when `M` is isomorphic to `(f x).toStructure` for some `x : ℕ → ℕ`. -/
 private theorem pcMem_baireImageSentence_iff {L : Language.{u, v}} [L.IsRelational] {V : Type w}
     [∀ n, Countable (L.Relations n)] [Countable V]
     {f : (ℕ → ℕ) → RelationalConfiguration L V} (hf : Continuous f)
@@ -443,40 +443,31 @@ private theorem exists_sentence_separating_of_countable {L : Language.{u, v}} [L
     obtain ⟨θ, rfl⟩ := exists_modelsOf_eq_of_isEmpty hD
     exact ⟨θ, hAD, hBD⟩
   | inr _ =>
-    obtain ⟨X, _, _, f₀, hf₀, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hA
-    obtain ⟨Y, _, _, g₀, hg₀, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hB
-    cases isEmpty_or_nonempty X with
-    | inl _ => exact ⟨⊥, by simp [range_eq_empty], by simp⟩
-    | inr _ =>
-      cases isEmpty_or_nonempty Y with
-      | inl _ => exact ⟨⊤, by simp, by simp [range_eq_empty]⟩
-      | inr _ =>
-        obtain ⟨pX, hpX, hsurjX⟩ := PolishSpace.exists_nat_nat_continuous_surjective X
-        obtain ⟨pY, hpY, hsurjY⟩ := PolishSpace.exists_nat_nat_continuous_surjective Y
-        let f := f₀ ∘ pX
-        let g := g₀ ∘ pY
-        have hf : Continuous f := hf₀.comp hpX
-        have hg : Continuous g := hg₀.comp hpY
-        rw [← hsurjX.range_comp, ← hsurjY.range_comp] at hAB ⊢
-        obtain ⟨θ, h₁, h₂⟩ :=
-          pcSeparation.{u, v, w, 0, w, 0, w, w} (baireImageSentence f) (baireImageSentence g)
-            (fun M _ _ _ hMf hMg => by
-              obtain ⟨x, ⟨ef⟩⟩ := (pcMem_baireImageSentence_iff hf M).1 hMf
-              obtain ⟨y, ⟨eg⟩⟩ := (pcMem_baireImageSentence_iff hg M).1 hMg
-              exact hAB (f x) (mem_range_self x) (g y) (mem_range_self y)
-                (isoSetoid_apply.2 ⟨@Language.Equiv.comp L V M (f x).toStructure _
-                  V (g y).toStructure eg (@Language.Equiv.symm L M V _ (f x).toStructure ef)⟩))
-        refine ⟨θ, ?_, disjoint_left.2 ?_⟩
-        · rintro _ ⟨x, rfl⟩
-          rw [mem_modelsOf]
-          exact @h₁ V (f x).toStructure _
-            ((@pcMem_baireImageSentence_iff L _ V _ _ f hf V (f x).toStructure).2
-              ⟨x, ⟨@Language.Equiv.refl L V (f x).toStructure⟩⟩)
-        · rintro _ ⟨y, rfl⟩ hθ
-          rw [mem_modelsOf] at hθ
-          exact @h₂ V (g y).toStructure _
-            ((@pcMem_baireImageSentence_iff L _ V _ _ g hg V (g y).toStructure).2
-              ⟨y, ⟨@Language.Equiv.refl L V (g y).toStructure⟩⟩) hθ
+    rcases A.eq_empty_or_nonempty with rfl | hA₀
+    · exact ⟨⊥, by simp, by simp⟩
+    rcases B.eq_empty_or_nonempty with rfl | hB₀
+    · exact ⟨⊤, by simp, by simp⟩
+    obtain ⟨f, hf, rfl⟩ := hA.exists_nat_nat_continuous_range_eq hA₀
+    obtain ⟨g, hg, rfl⟩ := hB.exists_nat_nat_continuous_range_eq hB₀
+    obtain ⟨θ, h₁, h₂⟩ :=
+      pcSeparation.{u, v, w, 0, w, 0, w, w} (baireImageSentence f) (baireImageSentence g)
+        (fun M _ _ _ hMf hMg => by
+          obtain ⟨x, ⟨ef⟩⟩ := (pcMem_baireImageSentence_iff hf M).1 hMf
+          obtain ⟨y, ⟨eg⟩⟩ := (pcMem_baireImageSentence_iff hg M).1 hMg
+          exact hAB (f x) (mem_range_self x) (g y) (mem_range_self y)
+            (isoSetoid_apply.2 ⟨@Language.Equiv.comp L V M (f x).toStructure _
+              V (g y).toStructure eg (@Language.Equiv.symm L M V _ (f x).toStructure ef)⟩))
+    refine ⟨θ, ?_, disjoint_left.2 ?_⟩
+    · rintro _ ⟨x, rfl⟩
+      rw [mem_modelsOf]
+      exact @h₁ V (f x).toStructure _
+        ((@pcMem_baireImageSentence_iff L _ V _ _ f hf V (f x).toStructure).2
+          ⟨x, ⟨@Language.Equiv.refl L V (f x).toStructure⟩⟩)
+    · rintro _ ⟨y, rfl⟩ hθ
+      rw [mem_modelsOf] at hθ
+      exact @h₂ V (g y).toStructure _
+        ((@pcMem_baireImageSentence_iff L _ V _ _ g hg V (g y).toStructure).2
+          ⟨y, ⟨@Language.Equiv.refl L V (g y).toStructure⟩⟩) hθ
 
 end BairePC
 

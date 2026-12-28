@@ -438,9 +438,7 @@ lemma map_of (hF : E.IsConflationExact E' F) (x : T ⊡ T) :
 lemma map_of_mk (hF : E.IsConflationExact E' F) {P Q : C} (α : T.obj P ≅ T.obj Q) :
     map F G e hF (of ⟨P, Q, α⟩) =
       of ⟨F.obj P, F.obj Q, (e.app P).symm ≪≫ G.mapIso α ≪≫ e.app Q⟩ :=
-  -- The image triple `(tripleMap F G e).obj (P, α, Q)` is this triple by the definition of
-  -- `tripleMap`.
-  map_of F G e hF _
+  (map_of F G e hF _).trans (congrArg of (CategoricalPullback.map_obj _ _))
 
 /-- The difference maps are natural in commuting squares. -/
 theorem toExactK0_comp_map (hF : E.IsConflationExact E' F) :
@@ -456,7 +454,9 @@ lemma toExactK0_map (hF : E.IsConflationExact E' F) (z : RelativeExactK0 E T) :
 @[simp]
 theorem map_id : map (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) .id =
     AddMonoidHom.id (RelativeExactK0 E T) :=
-  hom_ext fun x ↦ (map_of _ _ _ _ x).trans (of_congr ((RelativeK0.tripleMapId T).app x))
+  -- The transformation of cospans of the identity square is by definition
+  -- `CatCospanTransform.id T T`.
+  hom_ext fun x ↦ (map_of _ _ _ _ x).trans (of_congr ((mapIdIso T T).app x))
 
 /-- **Isomorphic squares induce the same map**: natural isomorphisms `φ : F ≅ F'` and `ψ : G ≅ G'`
 carrying `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'` identify the maps induced by the two
@@ -465,9 +465,11 @@ theorem map_congr {F' : C ⥤ C'} [F'.Additive] {G' : D ⥤ D'} (e' : T ⋙ G' �
     (hF : E.IsConflationExact E' F) (φ : F ≅ F') (ψ : G ≅ G')
     (h : ∀ X, e.hom.app X ≫ T'.map (φ.hom.app X) = ψ.hom.app (T.obj X) ≫ e'.hom.app X) :
     map F G e hF = map F' G' e' (hF.of_iso φ) :=
+  have h' : e.hom ≫ Functor.whiskerRight φ.hom T' = Functor.whiskerLeft T ψ.hom ≫ e'.hom :=
+    NatTrans.ext (funext h)
   hom_ext fun x ↦ by
     rw [map_of, map_of]
-    exact of_congr ((RelativeK0.tripleMapCongr φ ψ h).app x)
+    exact of_congr ((mapIsoOfIso (CatCospanTransform.mkIso φ φ ψ h' h')).app x)
 
 /-- The map induced by a vertically pasted square is the composite of the maps induced by the two
 squares. -/
@@ -482,7 +484,9 @@ theorem map_comp {C'' : Type u₅} [Category.{v₅} C''] [Preadditive C''] [HasZ
         (hF.comp hF') = (map F' G' e' hF').comp (map F G e hF) :=
   hom_ext fun x ↦ by
     rw [AddMonoidHom.comp_apply, map_of, map_of, map_of]
-    exact of_congr ((RelativeK0.tripleMapComp F G e F' G' e').app x)
+    -- The transformation of cospans of the pasted square is the composite of the two
+    -- transformations by definition.
+    exact of_congr ((mapCompIso ⟨F, G, F, ⟨e⟩, ⟨e⟩⟩ ⟨F', G', F', ⟨e'⟩, ⟨e'⟩⟩).app x)
 
 variable [PreservesBiproductsOfShape WalkingPair T] [PreservesBiproductsOfShape WalkingPair T']
 

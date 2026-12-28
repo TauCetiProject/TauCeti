@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CoordTensor.MatMulExponent
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecificLimits.NatPowLe
 
 /-!
@@ -53,6 +54,8 @@ grows. With the ten terms for `⟨2, 2, 3⟩` this gives `12 ^ (ω / 3) ≤ 10`,
 * `TauCeti.CoordTensor.twelve_rpow_matMulExponent_div_three_le_ten`,
   `TauCeti.CoordTensor.matMulExponent_le_three_mul_logb_twelve_ten`: over every commutative
   ring, `12 ^ (ω / 3) ≤ 10`, that is, `ω ≤ 3 log₁₂ 10`.
+* `TauCeti.CoordTensor.matMulExponent_lt_139_div_50`: over every commutative ring, including
+  the trivial ring, the matrix multiplication exponent is less than `2.78`.
 
 ## References
 
@@ -258,5 +261,12 @@ theorem matMulExponent_le_three_mul_logb_twelve_ten (F : Type*) [CommRing F] :
   have := (Real.le_logb_iff_rpow_le (by norm_num) (by norm_num)).2
     (twelve_rpow_matMulExponent_div_three_le_ten F)
   linarith
+
+/-- **Bini, Capovani, Lotti and Romani.** Over every commutative ring, the matrix
+multiplication exponent is strictly less than `2.78`. -/
+theorem matMulExponent_lt_139_div_50 (F : Type*) [CommRing F] :
+    matMulExponent F < 139 / 50 := by
+  simpa only [show (2.78 : ℝ) = 139 / 50 by norm_num] using
+    (matMulExponent_le_three_mul_logb_twelve_ten F).trans_lt three_mul_logb_twelve_ten_lt
 
 end TauCeti.CoordTensor

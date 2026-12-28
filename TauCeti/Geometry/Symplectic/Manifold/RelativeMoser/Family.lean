@@ -149,7 +149,8 @@ theorem exists_opens_mpullback_timeDependentFlowOf_apply_eq (f : SmoothEmbedding
     rw [hX0, SmoothForm.coe_mpullback]
     exact mpullback_apply_eq_zero (hβ₀ t q)
   refine ⟨W, hWO, hfW, X, hX, hX₀, fun s t q ↦ ⟨mem_timeDependentFlowDomain_of_forall_eq_zero
-    (fun u ↦ hX₀ u q) s t, timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by simp))
+    (fun u ↦ hX₀ u q) s t, timeDependentFlowOf_eq_self_of_forall_eq_zero
+      (fun _ ↦ (hX.of_le (by simp)).contMDiffAt)
     (fun u ↦ hX₀ u q) s t⟩, fun s t x hx ↦ ?_⟩
   rw [← hslice t, ← hslice s]
   exact hXσ s t x hx

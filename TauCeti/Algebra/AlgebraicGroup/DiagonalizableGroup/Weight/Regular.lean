@@ -15,10 +15,15 @@ occurs as a weight of the regular comodule of `C` after corestriction along `π`
 coordinate ring of an affine group `G` and `π` presents a closed diagonalizable subgroup `D(X)`,
 this says that every character of `D(X)` is a weight of `D(X)` on the functions on `G`.
 
+The weight submodules of the regular comodule determine `π`, which need not be surjective, because
+`π` sends a vector `c` of weight `x` to `ε(c) • x`.
+
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.weightSpace_regular_ne_bot`: every index occurs as a weight of the
   regular comodule when the coalgebra morphism to `R[X]` is surjective.
+* `TauCeti.DiagonalizableGroup.eq_of_forall_weightSpace_self_eq`: a coalgebra morphism to `R[X]` is
+  determined by its weight submodules in the regular comodule.
 -/
 
 public section
@@ -47,5 +52,22 @@ theorem weightSpace_regular_ne_bot (π : C →ₗc[R] MonoidAlgebra R X)
     simp [Comodule.mem_weightSpace]
   rw [h, Submodule.mem_bot, MonoidAlgebra.single_eq_zero] at hx
   exact one_ne_zero hx
+
+omit [Nontrivial R] in
+/-- **A coalgebra morphism to `R[X]` is determined by the weights of the regular comodule.** For an
+affine group `G`, a homomorphism `D(X) → G` is determined by its weight spaces on the functions on
+`G`. -/
+theorem eq_of_forall_weightSpace_self_eq {π π' : C →ₗc[R] MonoidAlgebra R X}
+    (h : ∀ x, weightSpace C π x = weightSpace C π' x) : π = π' := by
+  let _ := Classical.decEq X
+  ext1 c
+  have hc : c ∈ ⨆ x, weightSpace C π x :=
+    (isInternal_weightSpace C π).submodule_iSup_eq_top ▸ Submodule.mem_top
+  induction hc using Submodule.iSup_induction' with
+  | zero => rw [map_zero, map_zero]
+  | add v w _ _ hv hw => rw [map_add, map_add, hv, hw]
+  | mem x v hv =>
+    rw [map_eq_counit_smul_single_of_mem_weightSpace π hv,
+      map_eq_counit_smul_single_of_mem_weightSpace π' (h x ▸ hv)]
 
 end TauCeti.DiagonalizableGroup

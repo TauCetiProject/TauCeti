@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiveTerm
 public import TauCeti.Topology.Algebra.Group.Profinite.Section
 import TauCeti.GroupTheory.Index.Exact
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The transgression
@@ -63,11 +62,11 @@ g ↦ F (s (g N)) + s (g N) • c ((s (g N))⁻¹ * g)
 is a lift (`TauCeti.ContCohomology.exists_isTransgressionLift_of_section`). Profiniteness or
 discreteness of `G` supplies `s` and `F`. For a profinite group, `TauCeti.exists_continuous_section`
 gives `s` for closed `N`, and the continuous choice of `F` is
-`TauCeti.ContCohomology.exists_continuous_smul_conj_sub_eq_d0`: on a compact group the conjugate of
-`c` by `g` depends on `g` only through a coset of one open subgroup, by uniform local constancy,
-and discreteness of `M` makes a choice on those finitely many cosets continuous; the resulting lift,
-normalised to vanish at `1`, is `TauCeti.ContCohomology.transgressionLift`. For a discrete group
-every section and every choice is continuous
+`TauCeti.ContCohomology.exists_continuous_smul_conj_sub_eq_d0`: for `N` compact and `M` discrete the
+conjugate of `c` by `g` is locally constant in `g`, so a choice depending only on the conjugate is
+continuous; the resulting lift, normalised to vanish at `1`, is
+`TauCeti.ContCohomology.transgressionLift`. For a discrete group every section and every choice is
+continuous
 (`TauCeti.ContCohomology.exists_isTransgressionLift_of_discreteTopology`).
 
 ## Main definitions
@@ -131,9 +130,9 @@ every section and every choice is continuous
 Profiniteness and closedness of `N` are genuine hypotheses for producing a continuous section in a
 non-discrete group: such a section does not exist for an arbitrary topological group (the circle
 `ℝ ⧸ ℤ` has none). Total disconnectedness is used only to produce the section. Besides producing
-the section, compactness is used only to choose the conjugation primitives `F` continuously
-(`TauCeti.ContCohomology.exists_continuous_smul_conj_sub_eq_d0`). Given a continuous section and a
-continuous `F`, no compactness is needed
+the section, compactness, namely that of `N`, is used only to choose the conjugation primitives `F`
+continuously (`TauCeti.ContCohomology.exists_continuous_smul_conj_sub_eq_d0`). Given a continuous
+section and a continuous `F`, no compactness is needed
 (`TauCeti.ContCohomology.exists_isTransgressionLift_of_section`).
 
 ## References
@@ -488,18 +487,18 @@ end Cocycle
 
 section Existence
 
-variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {M : Type v} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction G M] [ContinuousSMul G M] {N : Subgroup G} [N.Normal]
 
 /-- **A continuous choice of conjugation primitives.** Let `N` be a compact normal subgroup of a
-compact group and `c : N → M` a continuous function to a discrete module such that, for each `g`,
-the difference between the conjugate `n ↦ g • c (g⁻¹ n g)` and `c` is the coboundary of some
+topological group and `c : N → M` a continuous function to a discrete module such that, for each
+`g`, the difference between the conjugate `n ↦ g • c (g⁻¹ n g)` and `c` is the coboundary of some
 element. Then those elements can be chosen to depend continuously on `g`.
 
-The conjugate depends on `g` only through a coset of a single open subgroup, by uniform local
-constancy of `(n, g) ↦ g • c (g⁻¹ n g)` on the compact group `N × G`; a choice made on the
-finitely many cosets is continuous. -/
+The conjugate `n ↦ g • c (g⁻¹ n g)`, a function on the compact group `N`, is locally constant in
+`g`, and the element can be chosen as a function of the conjugate
+(`TauCeti.ContCohomology.exists_continuous_d0_eq`). -/
 theorem exists_continuous_smul_conj_sub_eq_d0 (hN : IsCompact (N : Set G)) {c : N → M}
     (hc : Continuous c)
     (h : ∀ g : G, ∃ m : M, ∀ n : N,
@@ -507,29 +506,12 @@ theorem exists_continuous_smul_conj_sub_eq_d0 (hN : IsCompact (N : Set G)) {c : 
     ∃ F : G → M, Continuous F ∧ ∀ (g : G) (n : N),
       g • c (inverseConjugationHom N g n) - c n = ContCohomology.d0 N M (F g) n := by
   have : CompactSpace N := isCompact_iff_compactSpace.mp hN
-  let ψ : N × G → M := fun p => p.2 • c (inverseConjugationHom N p.2 p.1)
-  have hconj : Continuous fun p : N × G => inverseConjugationHom N p.2 p.1 :=
-    continuous_induced_rng.2 <| by
-      simp only [Function.comp_def, inverseConjugationHom_apply]
-      fun_prop
-  have hloc : IsLocallyConstant ψ :=
-    (IsLocallyConstant.iff_continuous ψ).2 (continuous_snd.smul (hc.comp hconj))
-  let V : Subgroup G := (rightTranslationStabilizer ψ).comap (MonoidHom.inr N G)
-  have hV : IsOpen (V : Set G) :=
-    (isOpen_rightTranslationStabilizer hloc).preimage (continuous_const.prodMk continuous_id)
-  have hψV : ∀ (x : G) (v : V) (n : N), ψ (n, x * v) = ψ (n, x) := fun x v n => by
-    simpa using (mem_rightTranslationStabilizer.1 (Subgroup.mem_comap.1 v.property)) (n, x)
-  have : DiscreteTopology (G ⧸ V) := QuotientGroup.discreteTopology hV
-  choose m hm using h
-  refine ⟨fun g => m (g : G ⧸ V).out,
-    (continuous_of_discreteTopology (f := fun q : G ⧸ V => m q.out)).comp
-      QuotientGroup.continuous_mk, fun g n => ?_⟩
-  have hx : (g : G ⧸ V).out⁻¹ * g ∈ V := QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
-  have hψ := hψV (g : G ⧸ V).out ⟨_, hx⟩ n
-  simp only [mul_inv_cancel_left] at hψ
-  beta_reduce
-  rw [← hm _ n]
-  exact congrArg (· - c n) hψ
+  obtain ⟨F, hF, hFc⟩ := exists_continuous_d0_eq (G := N) (M := M)
+    (φ := fun (g : G) (n : N) => g • c (inverseConjugationHom N g n) - c n)
+    ((continuous_fst.smul (hc.comp N.continuous_uncurry_inverseConjugationHom)).sub
+      (hc.comp continuous_snd))
+    fun g => (h g).elim fun m hm => funext hm ▸ d0_mem_B1 m
+  exact ⟨F, hF, fun g n => (congrFun (hFc g) n).symm⟩
 
 end Existence
 
@@ -584,10 +566,8 @@ theorem isTransgressionLift_sectionLift (hs_cont : Continuous s) {c : N → M}
     IsTransgressionLift c (sectionLift s hs F c) where
   continuous := by
     have hsq : Continuous fun g : G => s g := hs_cont.comp QuotientGroup.continuous_mk
-    have hoff : Continuous (sectionOffset s hs) :=
-      continuous_induced_rng.2 <| (hsq.inv.mul continuous_id).congr fun g =>
-        (QuotientGroup.coe_sectionOffset s hs g).symm
-    exact (hF.comp hsq).add (hsq.smul ((mem_Z1_iff.1 hc).1.comp hoff))
+    exact (hF.comp hsq).add (hsq.smul ((mem_Z1_iff.1 hc).1.comp
+      (QuotientGroup.continuous_sectionOffset hs hs_cont.inv)))
   apply_mul g n := by
     simp only [sectionLift, sectionOffset_mul, QuotientGroup.mk_mul_of_mem g n.property,
       (mem_Z1_iff.1 hc).2 (sectionOffset s hs g) n, smul_add, Subgroup.smul_def, smul_smul,
@@ -659,7 +639,7 @@ theorem IsTransgressionLift.exists_explicitResConj1_eq {c : Z1 N M} {f : G → M
   congr 1
   ext n
   simp only [cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply,
-    AddMonoidHom.id_apply, z, (QuotientGroup.eq_one_iff (n : G)).2 n.property, he₁, sub_zero,
+    AddMonoidHom.id_apply, z, QuotientGroup.mk_coe_eq_one n, he₁, sub_zero,
     f₀, hf.apply_coe n]
   abel
 
@@ -689,16 +669,14 @@ theorem exists_isTransgressionLift_of_explicitInfl2_eq_zero
       rw [← this, d1_apply]
       simp only [f₀, smul_sub]
       abel
-  have hmk : ∀ n : N, ((n : G) : G ⧸ N) = 1 := fun n => (QuotientGroup.eq_one_iff
-      (n : G)).2 n.property
   have hlift : IsTransgressionLift (fun n : N => f₀ n) f₀ :=
     IsTransgressionLift.of_d1_apply_eq_zero (hf_cont.sub continuous_const)
       (fun g n => by
-        rw [hd1, hmk, map_one_snd_of_mem_Z2 z.property, ← ha,
+        rw [hd1, QuotientGroup.mk_coe_eq_one, map_one_snd_of_mem_Z2 z.property, ← ha,
             coe_quotient_smul_fixedPoints_addSubgroup,
           coe_smul_fixedPoints_addSubgroup, sub_self])
       (fun n g => by
-        rw [hd1, hmk, map_one_fst_of_mem_Z2 z.property, ← ha,
+        rw [hd1, QuotientGroup.mk_coe_eq_one, map_one_fst_of_mem_Z2 z.property, ← ha,
           ← Subgroup.smul_def, (FixedPoints.mem_addSubgroup N M _).1 a.property n, sub_self])
   refine ⟨⟨_, hlift.mem_Z1⟩, f₀, hlift, ?_⟩
   rw [H2pi_eq_iff, mem_B2_iff']
@@ -830,7 +808,7 @@ end TransgressionOfLifts
 
 section Transgression
 
-variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (M : Type v) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M]
   (N : Subgroup G) [N.Normal]
@@ -942,7 +920,7 @@ theorem transgressionCochain_sub_mem_B2 (hN : IsCompact (N : Set G)) (s s' : G �
       B2 (G ⧸ N) (FixedPoints.addSubgroup N M) :=
   IsTransgressionLift.cocycle_sub_mem_B2 _ _ (H1pi_eq_iff.1 hcc')
 
-variable [TotallyDisconnectedSpace G]
+variable [CompactSpace G] [TotallyDisconnectedSpace G]
 
 /-- **Transgression lifts exist for a profinite group.** A `1`-cocycle on a closed normal subgroup
 of a profinite group, with values in a discrete module, whose class is conjugation-invariant has a

@@ -56,6 +56,8 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
 * `TauCeti.Bialgebra.comul_iterate_leftInvariantDerivation`: the same invariance for its
   iterates.
 * `TauCeti.Bialgebra.iterate_leftInvariantDerivation_apply`: `Dⁿ h = ∑ h₍₁₎ ε(Dⁿ h₍₂₎)`.
+* `TauCeti.Bialgebra.toConv_counit_comp_pow_leftInvariantDerivation`: `ε ∘ Dⁿ` is the `n`-th
+  convolution power of `d`.
 * `TauCeti.Bialgebra.eq_leftInvariantDerivation`: a left-invariant derivation is determined
   by its value at the identity.
 * `BialgHom.map_leftInvariantDerivation`: invariant derivations intertwine a
@@ -217,6 +219,21 @@ theorem counit_iterate_add_leftInvariantDerivation
     Derivation.coeFn_coe]
   rw [Derivation.iterate_sum_smul, map_sum]
   simp only [map_smul, smul_eq_mul, mul_comm]
+
+/-- **Iterates of an invariant vector field are convolution powers at the identity**: the functional
+`ε ∘ Dⁿ` is the `n`-th convolution power of the tangent vector `d = ε ∘ D`. -/
+theorem toConv_counit_comp_pow_leftInvariantDerivation (d : Derivation R H (CounitAlgebra R H R))
+    (n : ℕ) :
+    WithConv.toConv (Coalgebra.counit (R := R) ∘ₗ (leftInvariantDerivation d).toLinearMap ^ n) =
+      WithConv.toConv ((CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap) ^ n := by
+  induction n with
+  | zero => ext h; simp
+  | succ n ih =>
+    rw [pow_succ (WithConv.toConv _), ← ih]
+    ext h
+    have hn := counit_iterate_add_leftInvariantDerivation d h (Coalgebra.Repr.arbitrary R h) n 1
+    rw [(Coalgebra.Repr.arbitrary R h).convMul_apply]
+    simpa [FunLike.coe_pow_eq_iterate] using hn
 
 /-- A left-invariant derivation with value `d` at the identity is the left-invariant
 extension of `d`. -/

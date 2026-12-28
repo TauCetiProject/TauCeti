@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.KrullDimension.Polynomial
@@ -22,7 +23,8 @@ import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 Let `k` be a field and `A = k[x, y]/(y² − x³)` the coordinate ring of the cusp. The ring `A` embeds
 in `k[t]`, so it is geometrically reduced over `k` (`isGeometricallyReduced_cuspRing`), and it is
-finite and free over `k[x]`, so `Spec A` is pure of dimension `1` (`isPureDimensional_cusp`).
+finite and free over `k[x]`, so `Spec A` is pure of dimension `1` (`isPureDimensional_cusp`). It is
+not normal (`not_isNormalScheme_cusp`), as `y / x` is integral over `A` but not in `A`.
 
 ## Surjections from the differentials in characteristic `2`
 
@@ -97,6 +99,10 @@ instance isGeometricallyReduced_cuspRing : Algebra.IsGeometricallyReduced k (Cus
     .of_injective (curveParam k) (param_injective 0 _)
   .of_injective (cuspRingEquiv k).toAlgHom (cuspRingEquiv k).injective
 
+/-- The coordinate ring of the cusp is reduced. -/
+instance isReduced_cuspRing : _root_.IsReduced (CuspRing k) :=
+  Algebra.isReduced_of_isGeometricallyReduced k
+
 /-- The cusp is a curve: it is pure of dimension `1`. -/
 theorem isPureDimensional_cusp : IsPureDimensional 1 (Spec (.of (CuspRing k))) :=
   have : Module.Finite k[X] (CuspRing k) :=
@@ -108,6 +114,11 @@ theorem isPureDimensional_cusp : IsPureDimensional 1 (Spec (.of (CuspRing k))) :
       (by simp : ringKrullDim k[X] = (1 : ℕ))).of_isIntegral_of_isTorsionFree
       (minimalPrimes.finite_of_isNoetherianRing _)
   h
+
+/-- The cusp is not normal. -/
+theorem not_isNormalScheme_cusp : ¬ AlgebraicGeometry.IsNormalScheme (Spec (.of (CuspRing k))) :=
+  fun _ ↦ not_isNormalScheme (0 : k) (by decide : Odd 3) le_rfl <|
+    .of_isOpenImmersion (Spec.map (cuspRingEquiv k).toRingEquiv.toCommRingCatIso.hom)
 
 /-- `x² c = 0` forces `c = 0` on the cusp: the ring is torsion-free over `k[x]`. -/
 theorem eq_zero_of_cuspX_sq_mul_eq_zero {c : CuspRing k} (h : cuspX k ^ 2 * c = 0) : c = 0 := by

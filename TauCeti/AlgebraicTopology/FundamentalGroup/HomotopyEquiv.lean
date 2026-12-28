@@ -21,8 +21,9 @@ from `e.invFun ∘ e.toFun` to the identity.
 More generally, a homotopy retract inclusion is injective on fundamental groups
 (`ContinuousMap.Homotopic.fundamentalGroup_map_injective_of_comp_homotopic_id`), and a homotopy
 retract of a simply connected space is simply connected
-(`ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`); the strict left-inverse case
-is `TauCeti.simplyConnectedSpace_of_leftInverse`.
+(`ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`); the set-level version is
+`IsSimplyConnected.of_homotopyRetract`, and the strict left-inverse case is
+`TauCeti.simplyConnectedSpace_of_leftInverse`.
 
 ## Main declarations
 
@@ -39,6 +40,8 @@ is `TauCeti.simplyConnectedSpace_of_leftInverse`.
   homotopy left inverse is injective on fundamental groups.
 * `ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`: a homotopy retract of a
   simply connected space is simply connected.
+* `IsSimplyConnected.of_homotopyRetract`: a homotopy retract of a simply connected subset of a
+  topological space is simply connected.
 * `TauCeti.simplyConnectedSpace_of_leftInverse`: a retract of a simply connected space is simply
   connected.
 -/
@@ -164,6 +167,20 @@ theorem simplyConnectedSpace_of_comp_homotopic_id {X Y : Type*} [TopologicalSpac
   exact @TauCeti.simplyConnectedSpace_of_subsingleton_fundamentalGroup X _ hpc x₀ hsub
 
 end ContinuousMap.Homotopic
+
+namespace IsSimplyConnected
+
+/-- **A homotopy retract of a simply connected set is simply connected.** Let `s ⊆ t` be subsets
+of a topological space, `r : C(t, s)` a continuous map, and suppose
+`r ∘ inclusion` is homotopic to the identity of `s`. If `t` is simply connected, then so is `s`. -/
+theorem of_homotopyRetract {X : Type*} [TopologicalSpace X] {s t : Set X}
+    (ht : IsSimplyConnected t) (hst : s ⊆ t) {r : C(t, s)}
+    (h : (r.comp (ContinuousMap.inclusion hst)).Homotopic (ContinuousMap.id s)) :
+    IsSimplyConnected s :=
+  @ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id s t _ _
+    ht.simplyConnectedSpace (ContinuousMap.inclusion hst) r h
+
+end IsSimplyConnected
 
 namespace TauCeti
 

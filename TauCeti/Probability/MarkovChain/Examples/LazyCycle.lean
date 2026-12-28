@@ -6,13 +6,20 @@ Authors: Claude Code
 module
 
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.Probability.Distributions.Bernoulli
-public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
+public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
-import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Data.ZMod.Basic
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Kernel.Reversibility
+import TauCeti.Probability.MarkovChain.MeanHittingTime.LinearSystem
 
 /-!
 # The lazy walk on the cycle
@@ -42,9 +49,18 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.cycleWalk_eq_lazyKernel`: `cycleWalk n p` is the lazy version of
   `cycleStep n p`.
 * `TauCeti.Probability.cycleWalk_apply_singleton`: the transition probabilities.
+* `TauCeti.Probability.cycleWalk_real_singleton`: the same, as real numbers, with the forward and
+  backward steps `TauCeti.Probability.cycleWalk_real_singleton_add_one` and
+  `TauCeti.Probability.cycleWalk_real_singleton_sub_one` on at least three states.
+* `TauCeti.Probability.transitionMatrix_cycleWalk`: the transition matrix is circulant.
+* `TauCeti.Probability.transitionMatrix_cycleWalk_mulVec`: one step of the walk on functions.
+* `TauCeti.Probability.conductance_cycleWalk_half`: without drift, every edge of the cycle has
+  weight `1 / (4 n)` under the uniform law.
 * `TauCeti.Probability.cycleWalk_invariant_uniformOn`: the uniform law is stationary.
 * `TauCeti.Probability.cycleStep_invariant_uniformOn`: the non-lazy walk also preserves this law.
 * `TauCeti.Probability.posterior_cycleStep`: reversal replaces the drift parameter by `1 - p`.
+* `TauCeti.Probability.cycleWalk_isReversible_uniformOn`: without drift, the walk is reversible
+  for the uniform law.
 * `TauCeti.Probability.cycleWalk_isReversible_uniformOn_iff`: for `n ≥ 3`, the walk is reversible
   for the uniform law exactly when `p = 1/2`.
 * `TauCeti.Probability.cycleWalkCoupling`: the coupling that moves one walker chosen by a fair
@@ -57,6 +73,13 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.mixingTime_cycleWalk_le`: `t_mix(1/4) ≤ n²`.
 * `TauCeti.Probability.tvToStationary_cycleWalk_eq_zero_of_le_two`: for `n ≤ 2`, `d(t) = 0` for
   every `t ≥ 1`.
+* `TauCeti.Probability.cycleStep_reaches`: the non-lazy walk reaches every state from every state,
+  for every `p`.
+* `TauCeti.Probability.isIrreducible_cycleWalk`: the lazy walk is irreducible, for every drift.
+* `TauCeti.Probability.meanHittingTime_dirac_cycleStep`: with uniform steps, the non-lazy walk has
+  `E_x τ_y = k (n - k)`, where `k = (x - y).val`.
+* `TauCeti.Probability.meanHittingTime_uniformOn_cycleWalk`: with uniform steps, the lazy walk has
+  `E_π τ_y = (n² - 1) / 3` from the uniform law `π`.
 
 ## References
 
@@ -69,7 +92,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory unitInterval
+open MeasureTheory ProbabilityTheory unitInterval Matrix
 open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
@@ -123,6 +146,71 @@ theorem cycleWalk_apply_singleton (p : I) (x y : ZMod n) :
         (if x - 1 = y then (2⁻¹ : ℝ≥0∞) * toNNReal (σ p) else 0) := by
   simp [cycleWalk_apply, bernoulliMeasure_def, Pi.single_apply, eq_comm, add_assoc]
 
+/-- The transition probabilities of the lazy walk on the cycle, as real numbers. As in
+`cycleWalk_apply_singleton`, the three terms are added, so the formula also covers `n ≤ 2`. -/
+theorem cycleWalk_real_singleton (p : I) (x y : ZMod n) :
+    (cycleWalk n p x).real {y} = (if x = y then 2⁻¹ else 0) +
+      (if x + 1 = y then (p : ℝ) / 2 else 0) + (if x - 1 = y then (1 - (p : ℝ)) / 2 else 0) := by
+  have hp (a : ℝ≥0) : (2⁻¹ : ℝ≥0∞) * a ≠ ⊤ := ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top
+  rw [measureReal_def, cycleWalk_apply_singleton]
+  split_ifs <;> simp [ENNReal.toReal_add, hp, div_eq_inv_mul, coe_symm_eq]
+
+/-- On a cycle of at least three states, the lazy walk steps forward with probability `p/2`. -/
+theorem cycleWalk_real_singleton_add_one (hn : 2 < n) (p : I) (x : ZMod n) :
+    (cycleWalk n p x).real {x + 1} = (p : ℝ) / 2 := by
+  have : Fact (2 < n) := ⟨hn⟩
+  have : Fact (1 < n) := ⟨by omega⟩
+  have h₁ := (succ_ne_self x).symm
+  have h₂ := ZMod.sub_one_ne_add_one x
+  rw [cycleWalk_real_singleton]
+  simp [h₁, h₂]
+
+/-- On a cycle of at least three states, the lazy walk steps backward with probability
+`(1 - p)/2`. -/
+theorem cycleWalk_real_singleton_sub_one (hn : 2 < n) (p : I) (x : ZMod n) :
+    (cycleWalk n p x).real {x - 1} = (1 - (p : ℝ)) / 2 := by
+  have : Fact (2 < n) := ⟨hn⟩
+  have : Fact (1 < n) := ⟨by omega⟩
+  have h₁ := (pred_ne_self x).symm
+  have h₂ := (ZMod.sub_one_ne_add_one x).symm
+  rw [cycleWalk_real_singleton]
+  simp [h₁, h₂]
+
+/-- The transition matrix of the lazy walk on the cycle is circulant: its entry at `(x, y)` depends
+only on `x - y`. -/
+theorem transitionMatrix_cycleWalk (p : I) :
+    (cycleWalk n p).transitionMatrix = circulant
+      (Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℝ) + Pi.single 1 ((1 - p) / 2 : ℝ)) := by
+  ext x y
+  have h₀ : x - y = 0 ↔ x = y := sub_eq_zero
+  have h₁ : x - y = -1 ↔ x + 1 = y := by constructor <;> intro h <;> linear_combination h
+  have h₂ : x - y = 1 ↔ x - 1 = y := by constructor <;> intro h <;> linear_combination h
+  rw [Kernel.transitionMatrix_apply, cycleWalk_real_singleton]
+  simp only [circulant_apply, Pi.add_apply, Pi.single_apply, h₀, h₁, h₂]
+
+/-- One step of the lazy walk on the cycle averages a function over the states `x`, `x + 1` and
+`x - 1` with weights `1/2`, `p/2` and `(1 - p)/2`. -/
+theorem transitionMatrix_cycleWalk_mulVec (p : I) (f : ZMod n → ℝ) :
+    (cycleWalk n p).transitionMatrix *ᵥ f =
+      fun x ↦ (f x + p * f (x + 1) + (1 - p) * f (x - 1)) / 2 := by
+  ext x
+  have hsingle (s : ZMod n) (c : ℝ) : (circulant (Pi.single s c) *ᵥ f) x = c * f (x - s) := by
+    simp [mulVec, dotProduct, Pi.single_apply, sub_eq_iff_comm (a := x) (c := s)]
+  rw [transitionMatrix_cycleWalk, circulant_add, circulant_add, add_mulVec, add_mulVec]
+  simp only [Pi.add_apply, hsingle, sub_zero, sub_neg_eq_add]
+  ring
+
+/-- On a cycle of at least three states, every edge of the lazy walk without drift has weight
+`1 / (4 n)` under the uniform law. -/
+theorem conductance_cycleWalk_half (hn : 2 < n) {z w : ZMod n} (hw : w = z + 1 ∨ w = z - 1) :
+    (uniformOn (Set.univ : Set (ZMod n))).real {z} * (cycleWalk n half z).real {w} =
+      1 / (4 * n) := by
+  rcases hw with rfl | rfl
+  · rw [uniformOn_univ_real_singleton, ZMod.card, cycleWalk_real_singleton_add_one hn, coe_half]
+    ring
+  · rw [uniformOn_univ_real_singleton, ZMod.card, cycleWalk_real_singleton_sub_one hn, coe_half]
+    ring
+
 /-- The total mass that a translate `x ↦ x + c` of the cycle sends to a state is `1`. -/
 private theorem sum_dirac_add_apply_singleton (c y : ZMod n) :
     ∑ x : ZMod n, Measure.dirac (x + c) {y} = 1 := by
@@ -158,44 +246,32 @@ backward probabilities. -/
   rw [(cycleStep_invariant_uniformOn p).posterior_uniformOn_apply_singleton]
   simp [bernoulliMeasure_def, Pi.single_apply, sub_eq_iff_eq_add.trans eq_comm, add_comm]
 
+/-- With no drift, that is for `p = 1/2`, the lazy walk on the cycle is reversible for the uniform
+law, for every `n ≥ 1`. -/
+theorem cycleWalk_isReversible_uniformOn {p : I} (hp : (p : ℝ) = 2⁻¹) :
+    (cycleWalk n p).IsReversible (uniformOn (Set.univ : Set (ZMod n))) := by
+  obtain rfl : p = half := Subtype.ext (by rw [hp, coe_half, one_div])
+  rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff,
+    Kernel.isReversible_iff_invariant_and_ae_eq_posterior, posterior_cycleStep, symm_half]
+  exact ⟨cycleStep_invariant_uniformOn half, .rfl⟩
+
 /-- **Reversibility of the lazy walk on the cycle.** Once `n ≥ 3`, the lazy walk on the cycle is
 reversible for the uniform law exactly when it has no drift, that is when `p = 1/2`. For other
 `p` the uniform law is stationary without being reversible. -/
 theorem cycleWalk_isReversible_uniformOn_iff (hn : 3 ≤ n) (p : I) :
     (cycleWalk n p).IsReversible (uniformOn (Set.univ : Set (ZMod n))) ↔ (p : ℝ) = 2⁻¹ := by
-  have hc (x : ZMod n) :
-      uniformOn (Set.univ : Set (ZMod n)) {x} = (Fintype.card (ZMod n) : ℝ≥0∞)⁻¹ := by
-    simp [uniformOn_univ]
-  have h2 : (2 : ZMod n) ≠ 0 := by
-    intro h
-    have h' := (ZMod.natCast_eq_zero_iff 2 n).1 (by exact_mod_cast h)
-    have := Nat.le_of_dvd two_pos h'
-    omega
-  have hpq : (p : ℝ) = 2⁻¹ ↔ toNNReal p = toNNReal (σ p) := by
-    rw [← NNReal.coe_inj, coe_toNNReal, coe_toNNReal, coe_symm_eq]
-    constructor <;> intro h <;> linarith
-  have hstep (x y : ZMod n) : cycleStep n p x {y} =
-      (if x + 1 = y then (toNNReal p : ℝ≥0∞) else 0) +
-        (if x - 1 = y then (toNNReal (σ p) : ℝ≥0∞) else 0) := by
-    simp [bernoulliMeasure_def, Pi.single_apply, eq_comm]
-  rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff,
-    Kernel.isReversible_iff_singleton, hpq]
-  simp only [hc, ENNReal.mul_right_inj (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _))
-    (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 Fintype.card_ne_zero)), hstep]
-  constructor
-  · intro h
-    have h01 := h 0 1
-    have e₁ : (0 : ZMod n) - 1 ≠ 1 := fun h ↦ h2 (by linear_combination -h)
-    have e₂ : (1 : ZMod n) + 1 ≠ 0 := fun h ↦ h2 (by linear_combination h)
-    simp only [e₁, e₂, zero_add, sub_self, ↓reduceIte, add_zero] at h01
-    exact_mod_cast h01
-  · intro h x y
-    have e₁ : x + 1 = y ↔ y - 1 = x := by
-      constructor <;> intro h' <;> linear_combination -h'
-    have e₂ : x - 1 = y ↔ y + 1 = x := by
-      constructor <;> intro h' <;> linear_combination -h'
-    simp only [h, e₁, e₂]
-    ring
+  refine ⟨fun h ↦ ?_, cycleWalk_isReversible_uniformOn⟩
+  -- Detailed balance between the states `0` and `1`: the walk steps from `0` to `1` with
+  -- probability `p/2` and from `1` to `0` with probability `(1 - p)/2`.
+  have h01 := h.measureReal_mul_transitionMatrix 0 1
+  have hstep := cycleWalk_real_singleton_add_one hn p 0
+  have hstep' := cycleWalk_real_singleton_sub_one hn p 1
+  rw [zero_add] at hstep
+  rw [sub_self] at hstep'
+  rw [Kernel.transitionMatrix_apply, Kernel.transitionMatrix_apply, hstep, hstep',
+    uniformOn_univ_real_singleton, uniformOn_univ_real_singleton, ZMod.card,
+    mul_right_inj' (inv_ne_zero (NeZero.ne (n : ℝ)))] at h01
+  linarith
 
 variable (n) in
 /-- The coupling of two lazy walks on the cycle in which, until the walkers meet, a fair coin
@@ -412,5 +488,76 @@ theorem tvToStationary_cycleWalk_eq_zero_of_le_two (hn : n ≤ 2) (p : I) {t : �
     (isMarkovCoupling_cycleWalkCoupling p) fun x y ↦ ?_) Kernel.tvToStationary_nonneg
   rw [pow_succ', Kernel.mul_def, measureReal_def, Kernel.comp_apply' _ _ _ hD]
   simp [hstep]
+
+/-- The nearest-neighbour walk on the cycle reaches every state from every state, whatever the
+probability `p` of a step to `x + 1`; for `p = 0` and `p = 1` it is a rotation. -/
+theorem cycleStep_reaches (p : I) (x y : ZMod n) : (cycleStep n p).Reaches x y := by
+  -- A step `s` that has positive probability at every state can be repeated.
+  have key {s : ZMod n} (hs : ∀ z, cycleStep n p z {z + s} ≠ 0) (k : ℕ) :
+      (cycleStep n p).Reaches x (x + k • s) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [succ_nsmul, ← add_assoc]
+      exact ih.trans (Kernel.reaches_of_pos (pos_iff_ne_zero.2 (hs _)))
+  rcases eq_or_ne p 0 with rfl | hp
+  · have h (z : ZMod n) : cycleStep n 0 z {z + -1} ≠ 0 := by
+      rw [cycleStep_apply, ← sub_eq_add_neg]
+      exact bernoulliMeasure_singleton_right_ne_zero (by simp)
+    simpa using key h (x - y).val
+  · have h (z : ZMod n) : cycleStep n p z {z + 1} ≠ 0 := by
+      rw [cycleStep_apply]
+      exact bernoulliMeasure_singleton_left_ne_zero (unitInterval.pos_iff_ne_zero.2 hp)
+    simpa using key h (y - x).val
+
+/-- The lazy walk on the cycle is irreducible, for every drift. -/
+instance isIrreducible_cycleWalk (p : I) :
+    Kernel.IsIrreducible Measure.count (cycleWalk n p) := by
+  rw [cycleWalk_eq_lazyKernel, Kernel.isIrreducible_lazyKernel_iff]
+  exact Kernel.isIrreducible_count_iff_forall_reaches.2 (cycleStep_reaches p)
+
+/-- **Hitting times on the cycle.** The mean hitting time from `x` to `y` of the nearest-neighbour
+walk on the cycle with uniform steps is `k (n - k)`, where `k` is the residue of `x - y`. -/
+theorem meanHittingTime_dirac_cycleStep {p : I} (hp : (p : ℝ) = 1 / 2) (x y : ZMod n) :
+    (cycleStep n p).meanHittingTime (Measure.dirac x) {y} =
+      ((x - y).val * (n - (x - y).val) : ℕ) := by
+  have hA (z : ZMod n) : ∃ k : ℕ, 0 < (cycleStep n p ^ k) z {y} :=
+    (Kernel.reaches_def z y).1 (cycleStep_reaches p z y)
+  have hsum (h : ZMod n → ℝ) (z : ZMod n) :
+      ∑ w, (cycleStep n p z).real {w} * h w = 1 / 2 * h (z + 1) + 1 / 2 * h (z - 1) := by
+    have hi := integral_bernoulliMeasure (z + 1) (z - 1) p h
+    rw [← cycleStep_apply, integral_fintype Integrable.of_finite] at hi
+    simpa [hp, show (1 : ℝ) - 2⁻¹ = 2⁻¹ by norm_num] using hi
+  have hsol := congrFun ((Kernel.eq_toReal_meanHittingTime_iff hA
+    (h := fun z ↦ (gapPotential (y, z) : ℝ))).2 ⟨by simp, fun z hz ↦ ?_⟩) x
+  · rw [← ENNReal.ofReal_toReal (Kernel.meanHittingTime_dirac_ne_top hA x), ← hsol,
+      ENNReal.ofReal_natCast, gapPotential]
+  · have h := congrArg (Nat.cast (R := ℝ))
+      (gapPotential_add_one_add_gapPotential_sub_one (Ne.symm hz : y ≠ z))
+    rw [hsum]
+    push_cast at h
+    linarith
+
+/-- From the uniform law, the lazy walk on the cycle with uniform steps has mean hitting time
+`(n² - 1) / 3` to every state. -/
+theorem meanHittingTime_uniformOn_cycleWalk {p : I} (hp : (p : ℝ) = 1 / 2) (y : ZMod n) :
+    (cycleWalk n p).meanHittingTime (uniformOn Set.univ) {y} =
+      ENNReal.ofReal (((n : ℝ) ^ 2 - 1) / 3) := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  have hsum : ((n : ℝ) ^ 2 - 1) / 3 =
+      2 * (((∑ x : ZMod n, (x - y).val * (n - (x - y).val) : ℕ) : ℝ) / n) := by
+    rw [ZMod.sum_val_sub_eq_sum_range (fun k ↦ k * (n - k)), Nat.cast_sum,
+      Finset.sum_congr rfl fun k hk ↦ by
+        rw [Nat.cast_mul, Nat.cast_sub (Finset.mem_range.1 hk).le]]
+    simp only [mul_sub, ← sq, Finset.sum_sub_distrib, ← Finset.sum_mul]
+    rw [Finset.sum_range_natCast, Finset.sum_range_natCast_sq, ← mul_div_assoc,
+      eq_div_iff hn.ne']
+    ring
+  simp only [cycleWalk_eq_lazyKernel]
+  rw [Kernel.meanHittingTime_lazyKernel _ (measurableSet_singleton y),
+    Kernel.meanHittingTime_uniformOn_univ, hsum, ENNReal.ofReal_mul zero_le_two,
+    ENNReal.ofReal_ofNat, ENNReal.ofReal_div_of_pos hn, ENNReal.ofReal_natCast,
+    ENNReal.ofReal_natCast, ENNReal.div_eq_inv_mul, Nat.cast_sum, ZMod.card]
+  simp only [meanHittingTime_dirac_cycleStep hp]
 
 end TauCeti.Probability

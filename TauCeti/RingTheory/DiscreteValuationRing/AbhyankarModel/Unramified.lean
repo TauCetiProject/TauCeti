@@ -28,7 +28,7 @@ that of each of these localizations over the Kummer ring. If `A → B` is also e
 of finite type, these localizations are formally unramified over the Kummer ring.
 
 This is the Kummer base-change computation in Abhyankar's lemma for discrete
-valuation rings, Stacks Project, Lemma 15.116.4 (Tag 0BRM). The model has already
+valuation rings, Stacks Project, Lemma 15.117.4 (Tag 0BRM). The model has already
 been identified with the normalization of the root extraction; the results here
 measure its ramification over the new base, rather than over `B`.
 -/
@@ -164,7 +164,7 @@ include hπ hϖ hu he hd in
 /-- Each maximal localization of the Abhyankar model is formally unramified over the Kummer
 root ring `A[π^(1/(ed))]` when `A → B` is essentially of finite type with separable residue
 extension. No invertibility of `d` is required. This is the Kummer-base local computation
-in SGA 1, Exposé X, Lemme 3.6 and Stacks, Lemma 15.116.4 (0BRM). -/
+in SGA 1, Exposé X, Lemme 3.6 and Stacks, Lemma 15.117.4 (0BRM). -/
 theorem formallyUnramified_abhyankarModelKummerHom
     [IsLocalHom (algebraMap A B)] [Algebra.EssFiniteType A B]
     [Algebra.IsSeparable (ResidueField A) (ResidueField B)] :

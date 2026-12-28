@@ -237,7 +237,7 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_capping_plane
   have hX (v : ℂ) (α : M) :=
     (contDiffOn_hamiltonianVectorFieldInChartAt_negativePlanePerturbation hω (hHb q) (hHbs q) v
       α).mono (prod_mono (subset_univ Ω') subset_rfl)
-  exact exists_strictMono_forall_mem_exists_isBubbleTree hω he he_inj hΩ'
+  obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree hω he he_inj hΩ'
     (fun α ↦ (hJ' α).mono (prod_mono (hΩ'D.trans hD'U') subset_rfl)) (hX 1) (hX Complex.I)
     (fun w hw ↦ hJ't w (hΩ'D hw)) (fun _ _ hK ↦ ⟨c, hc, fun w hw ↦ hJ'c w (hΩ'D (hK hw))⟩)
     (fun _ _ hK ↦ ⟨B, fun w hw x ↦ ⟨hBs w (hΩ'D (hK hw)) x, hBt w (hΩ'D (hK hw)) x⟩⟩)
@@ -245,7 +245,8 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_capping_plane
     (fun k ↦ (hω.integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le hq
       hHb (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) hD' hΩ'.measurableSet hΩ'D (hwL k)
       ((hu k).of_le (by simp)) (hE k)).1)
-    hZΩ' (fun z hz ↦ hJ'₀ z (hΩ'D (hZΩ' hz))) hf hm hm₀
+    hZΩ' (fun z hz ↦ hJ'₀ z (hΩ'D (hZΩ' hz))) hf hm hm₀ (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
+  exact ⟨χ, hχ, fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩⟩
 
 /-- **Gromov–Floer compactness at the long-neck end of a capping family in a closed manifold, with
 a bubble tree at every bubbling point.** Under the hypotheses of the energy theorems for the limits

@@ -18,7 +18,8 @@ This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive cou
 `MeasureTheory.Measure.convolutionPower`, using the corresponding convolution operations from
 Mathlib. The lemma `mconvolutionPower_succ_of_not_sfinite` records vanishing when the measure is
 not s-finite.
-Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
+Both powers preserve s-finiteness, finiteness, probability, and being zero or a probability measure.
+The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
 `mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their additive
 counterparts. The masses of sets are supermultiplicative along convolution powers

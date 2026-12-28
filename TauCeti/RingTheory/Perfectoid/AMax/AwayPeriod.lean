@@ -42,6 +42,8 @@ nonzerodivisor of `B⁺_max`, so `B⁺_max → B⁺_max[1/t]` is injective.
 ## Main results
 
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_period`: `φ(t) = p t` in `B⁺_max[1/t]`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_algebraMap_wittVector`: `φ` restricts to the Witt
+  vector Frobenius on `W(S)`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.algebraMap_injective`: `B⁺_max → B⁺_max[1/t]` is injective
   over the tilt of a `p`-adically complete domain in which `p` is not a unit, when `ξ` generates
   the kernel of Fontaine's map and `ε ^ (1 / p)` does not untilt to `1`.
@@ -104,6 +106,24 @@ theorem coe_periodUnit (ε : S) : (periodUnit p ε : BMaxAwayPeriod p ε) =
     algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (toBMaxPlus p ε (bCrisPlusPeriod p ε)) :=
   IsUnit.unit_spec _
 
+/-- Frobenius on `B⁺_max[1/t]` restricts to the Witt vector Frobenius on `W(S)`. -/
+@[simp]
+theorem frobenius_algebraMap_wittVector (ε : S) (a : WittVector p S) :
+    frobenius p ε (algebraMap (WittVector p S) (BMaxAwayPeriod p ε) a) =
+      algebraMap (WittVector p S) (BMaxAwayPeriod p ε) (WittVector.frobenius a) := by
+  rw [IsScalarTower.algebraMap_apply (WittVector p S) (BMaxPlus p ε) (BMaxAwayPeriod p ε),
+    frobenius, bMaxAwayFrobenius_algebraMap, BMaxPlus.frobenius_algebraMap_wittVector,
+    WittVector.frobeniusEquiv_apply, ← IsScalarTower.algebraMap_apply]
+
+/-- The iterates of Frobenius on `B⁺_max[1/t]` restrict to those of the Witt vector Frobenius on
+`W(S)`. -/
+@[simp]
+theorem iterate_frobenius_algebraMap_wittVector (ε : S) (k : ℕ) (a : WittVector p S) :
+    (frobenius p ε)^[k] (algebraMap (WittVector p S) (BMaxAwayPeriod p ε) a) =
+      algebraMap (WittVector p S) (BMaxAwayPeriod p ε) (WittVector.frobenius^[k] a) :=
+  (Function.Semiconj.iterate_right (fun x ↦ (frobenius_algebraMap_wittVector p ε x).symm) k
+    a).symm
+
 /-- Frobenius on `B⁺_max[1/t]` fixes the images of the p-adic integers. -/
 @[simp]
 theorem frobenius_algebraMap_padicInt (ε : S) (c : ℤ_[p]) :
@@ -112,9 +132,7 @@ theorem frobenius_algebraMap_padicInt (ε : S) (c : ℤ_[p]) :
   have h : (WittVector.frobenius (p := p) (R := S)).comp (algebraMap ℤ_[p] (WittVector p S)) =
       algebraMap ℤ_[p] (WittVector p S) := PadicInt.ringHom_eq_of_isHausdorff _ _
   rw [IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p S) (BMaxAwayPeriod p ε),
-    IsScalarTower.algebraMap_apply (WittVector p S) (BMaxPlus p ε) (BMaxAwayPeriod p ε),
-    frobenius, bMaxAwayFrobenius_algebraMap, BMaxPlus.frobenius_algebraMap_wittVector,
-    WittVector.frobeniusEquiv_apply]
+    frobenius_algebraMap_wittVector]
   have hc := RingHom.congr_fun h c
   rw [RingHom.comp_apply] at hc
   rw [hc]

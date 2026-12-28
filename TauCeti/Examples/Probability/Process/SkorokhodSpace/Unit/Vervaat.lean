@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Examples.Topology.ContinuousMap.Vervaat
-import TauCeti.Probability.Process.SkorokhodSpace.Unit.Vervaat
+public import TauCeti.Examples.Topology.ContinuousMap.Vervaat
+public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Vervaat
+
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 
 /-!
 # Examples of Vervaat transforms of càdlàg paths
@@ -16,16 +18,24 @@ the increments `-1, 1, -1`, whose partial sums `0, -1, 0, -1` first reach their 
 `1`, it is the step path of the rotated increments `1, -1, -1`. For the increments `1, -2`, the
 first minimum is at the last index and the transform fixes the path.
 
-Two examples show that hypotheses are needed:
+Three examples show that hypotheses are needed:
 
 * in `TauCeti.CadlagUnit.vervaat_unitStepPath_sum_take`, the scale `B` cannot be negative: with the
   increments `-1, 1` and `B = -1` the transform fixes the path, although the partial sums first
   reach their minimum at the index `1`;
 * in `TauCeti.CadlagUnit.continuousAt_vervaat`, the time at which the path reaches its infimum must
   be unique: the transform is not continuous at the path
-  `TauCeti.Examples.Vervaat.twoValleys 0`, which has two minimum times.
+  `TauCeti.Examples.Vervaat.twoValleys 0`, which has two minimum times;
+* in `MeasureTheory.TendstoInDistribution.cadlagUnit_vervaat`, the Vervaat transform must be
+  continuous at almost every path of the limit: the paths `TauCeti.Examples.Vervaat.twoValleys ε`
+  converge in law to `TauCeti.Examples.Vervaat.twoValleys 0`, but their transforms do not.
+
+The last example is this theorem with explicit conditions on the paths of the limit.
 -/
 
+public section
+
+open Filter Function MeasureTheory Measure TauCeti.Examples.Vervaat Topology
 open scoped NNReal
 
 namespace TauCeti.CadlagUnit
@@ -78,17 +88,48 @@ example : unitStepPath 2 (fun j ↦ ((([-1, 1] : List ℝ).rotate 1).take j).sum
   simp only [unitStepPath_apply_eq_natFloor_coe, hfloor] at this
   norm_num at this
 
-/-- The Vervaat transform is not continuous at a path that reaches its infimum at two times. -/
-example : ¬ ContinuousAt vervaat (ofContinuous (Examples.Vervaat.twoValleys 0)) := by
+/-- As `ε` tends to `0`, the Vervaat transform of `twoValleys ε`, as a càdlàg path, does not tend to
+that of `twoValleys 0`, which reaches its infimum at two times. -/
+theorem _root_.TauCeti.Examples.Vervaat.not_continuousAt_vervaat_ofContinuous_twoValleys :
+    ¬ ContinuousAt (fun ε ↦ vervaat (ofContinuous (twoValleys ε))) 0 := by
   intro h
-  refine Examples.Vervaat.not_continuousAt_vervaat_twoValleys
+  refine not_continuousAt_vervaat_twoValleys
     (isClosedEmbedding_ofContinuous.isInducing.continuousAt_iff.2 ?_)
-  have hv (ε : ℝ) : ofContinuous (Examples.Vervaat.twoValleys ε).vervaat =
-      vervaat (ofContinuous (Examples.Vervaat.twoValleys ε)) :=
-    (vervaat_ofContinuous (by simp [Examples.Vervaat.twoValleys_def])).symm
-  simp only [Function.comp_def, hv]
-  exact h.comp (f := fun ε ↦ ofContinuous (Examples.Vervaat.twoValleys ε))
-    (isClosedEmbedding_ofContinuous.continuous.comp
-      Examples.Vervaat.continuous_twoValleys).continuousAt
+  have hv (ε : ℝ) : ofContinuous (twoValleys ε).vervaat = vervaat (ofContinuous (twoValleys ε)) :=
+    (vervaat_ofContinuous (by simp [twoValleys_def])).symm
+  simpa only [Function.comp_def, hv] using h
+
+/-- The Vervaat transform is not continuous at a path that reaches its infimum at two times. -/
+example : ¬ ContinuousAt vervaat (ofContinuous (twoValleys 0)) := fun h ↦
+  not_continuousAt_vervaat_ofContinuous_twoValleys <| h.comp
+    (f := fun ε ↦ ofContinuous (twoValleys ε))
+    (isClosedEmbedding_ofContinuous.continuous.comp continuous_twoValleys).continuousAt
+
+/-- The nonrandom paths `twoValleys ε` converge in law to `twoValleys 0`, but their Vervaat
+transforms do not converge in law to that of `twoValleys 0`. -/
+example :
+    TendstoInDistribution (fun ε (_ : Unit) ↦ ofContinuous (twoValleys ε)) (𝓝 0)
+        (fun _ ↦ ofContinuous (twoValleys 0)) (fun _ ↦ dirac ()) (dirac ()) ∧
+      ¬ TendstoInDistribution (fun ε (_ : Unit) ↦ vervaat (ofContinuous (twoValleys ε))) (𝓝 0)
+        (fun _ ↦ vervaat (ofContinuous (twoValleys 0))) (fun _ ↦ dirac ()) (dirac ()) :=
+  ⟨tendstoInDistribution_const_iff.2
+      (isClosedEmbedding_ofContinuous.continuous.comp continuous_twoValleys).continuousAt.tendsto,
+    fun h ↦ not_continuousAt_vervaat_ofContinuous_twoValleys
+      (tendstoInDistribution_const_iff.1 h)⟩
+
+/-- Suppose that random càdlàg paths converge in law to `Z`, and that almost every path of `Z` is
+continuous at `1` and reaches its infimum, as a value or as a left limit, at a single time, at which
+it is continuous. Then the Vervaat transforms converge in law to that of `Z`. -/
+example {ι Ω' : Type*} {Ω : ι → Type*} {_ : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {_ : MeasurableSpace Ω'} {μ' : Measure Ω'}
+    [IsProbabilityMeasure μ'] {l : Filter ι} {X : ∀ i, Ω i → CadlagUnit ℝ}
+    {Z : Ω' → CadlagUnit ℝ} (h : TendstoInDistribution X l Z μ μ')
+    (h1 : ∀ᵐ ω ∂μ', ContinuousAt (Z ω) 1)
+    (hZ : ∀ᵐ ω ∂μ', ∃ g, ContinuousAt (Z ω) g ∧
+      ∀ t, min (leftLim (Z ω) t) (Z ω t) = ⨅ s, Z ω s → t = g) :
+    TendstoInDistribution (fun i ω ↦ vervaat (X i ω)) l (fun ω ↦ vervaat (Z ω)) μ μ' := by
+  refine h.cadlagUnit_vervaat ?_
+  filter_upwards [h1, hZ] with ω hω1 ⟨g, hg, hmin⟩
+  exact continuousAt_vervaat hmin hg fun _ ↦ hω1
 
 end TauCeti.CadlagUnit

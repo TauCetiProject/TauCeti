@@ -47,6 +47,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
   `s < -1`.
 * `Real.summable_one_div_nat_add_pow_iff` — `∑ n : ℕ, 1 / (n + a) ^ k` converges exactly when
   `1 < k`; `Real.summable_div_natCast_add_one_pow_three` is the cubic case `∑ c / (n + 1) ^ 3`.
+* `Real.not_summable_div_natCast_add` — the shifted harmonic series `∑ n : ℕ, d / (n + a)` diverges
+  for `d ≠ 0`.
 * `Real.summable_one_div_mul_nat_add_pow_iff` — for `a ≠ 0`, `∑ n : ℕ, 1 / (a n + b) ^ k`
   converges exactly when `1 < k`.
 * `Real.tsum_ofReal_div_two_mul_natCast_add_one_sq_le` — the confidences `δ / (2 (k + 1)²)` of
@@ -88,6 +90,12 @@ theorem summable_one_div_nat_add_pow_iff (a : ℝ) {k : ℕ} :
     rw [abs_of_pos (by linarith [neg_abs_le a]), rpow_natCast]
   rw [summable_congr_atTop heq, summable_one_div_nat_add_rpow]
   norm_cast
+
+/-- The harmonic series shifted by a real number `a`, with constant numerator `d ≠ 0`, diverges. -/
+theorem not_summable_div_natCast_add {d : ℝ} (hd : d ≠ 0) (a : ℝ) :
+    ¬Summable fun n : ℕ ↦ d / ((n : ℝ) + a) := by
+  simpa [div_eq_mul_inv, summable_mul_left_iff hd] using
+    (summable_one_div_nat_add_pow_iff a (k := 1)).not
 
 /-- The reciprocal natural-power series of a real arithmetic progression `a n + b` with `a ≠ 0`
 is summable exactly when its exponent exceeds one. -/

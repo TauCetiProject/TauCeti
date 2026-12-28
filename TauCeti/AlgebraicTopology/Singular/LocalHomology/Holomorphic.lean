@@ -14,13 +14,14 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.ProperExtension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Normal.Transition
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.LinearIndependent.Prod
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.Topology.MetricSpace.ProperSpace
 
 /-!
-# Local indices of holomorphic maps are positive
+# Holomorphic local indices and normal local homology
 
 Let `E` be a finite-dimensional complex normed space, regarded as a real manifold modelled on
 itself and oriented by a homological orientation `o` (`TauCeti.HomologicalOrientation`), used on
@@ -55,6 +56,15 @@ structure there to the standard one has a derivative that is not complex linear 
 structure; such charts fall under the real statement
 `TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_apply_eq_sub`, once the sign of its
 real Jacobian determinant is known.
+
+Suppose `f` is continuous on a neighborhood `U` of `x`, differentiable at `x` with injective
+complex derivative, and `x` is the only point of `U` mapped to `f x`. Then the local homology maps
+of `f` and the matching translation agree in every degree and for every abelian coefficient object.
+For a holomorphic coordinate change preserving the zero-normal plane near `(a, 0)`, the same
+comparison applies to its normal component on any neighborhood `U` of `0` where `0` is the only
+zero of that component, provided the centre `(a, 0)` lies in the chart source. Under the stated
+derivative hypotheses, its local homology map agrees with inclusion. This is the normal-slice
+comparison used for independence of supported classes from the holomorphic normal chart.
 
 ## Proof
 
@@ -103,7 +113,17 @@ preimages.
   `TauCeti.HomologicalOrientation.localIndex_eq_one_of_apply_eq_sub`: a transverse intersection
   counts `1`.
 
-The examples at the end of the file compute the local intersection numbers of the line `w = 0`
+* `TauCeti.localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt`: if `f` is continuous on a
+  neighborhood `U` of `x`, differentiable at `x` with injective complex derivative, and `x` is the
+  only point of `U` mapped to `f x`, then its local homology map agrees with the matching
+  translation.
+* `OpenPartialHomeomorph.localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal`: if a
+  coordinate change preserves the zero-normal plane near `(a, 0)`, satisfies the stated derivative
+  hypotheses, and its normal component has `0` as its only zero on a neighborhood `U` of `0`,
+  provided the centre `(a, 0)` lies in the chart source, then the normal-slice map agrees with
+  inclusion.
+
+The examples in the `Disc` section compute the local intersection numbers of the line `w = 0`
 with the lines `z = 0` and `w = z` (both `1`) and with itself (there is no isolated intersection,
 and the index is `0`). Tangent and critical intersections, such as that of the line `w = 0` with the
 parabola `w = z²`, are computed by orders of vanishing in
@@ -298,17 +318,17 @@ variable {n : ℕ} (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n)
 /-- **Positivity of intersections of holomorphic discs in `ℂ²`.** Let `u₁` and `u₂` be holomorphic
 near `z₀` and `w₀`, meeting at `u₁ z₀ = u₂ w₀` in an isolated point: `u₁ z ≠ u₂ w` for
 `(z, w) ≠ (z₀, w₀)` near `(z₀, w₀)`. Then their local intersection number, the local index at
-`(z₀, w₀)` of the map `F (z, w) = u₁ z - u₂ w`, is positive. -/
+`(z₀, w₀)` of a map `F` which is `(z, w) ↦ u₁ z - u₂ w` near `(z₀, w₀)`, is positive. -/
 theorem localIndex_pos_of_apply_eq_sub (hn : finrank ℝ (ℂ × ℂ) = n) {F : C(ℂ × ℂ, ℂ × ℂ)}
-    {u₁ u₂ : ℂ → ℂ × ℂ} (hF : ∀ p, F p = u₁ p.1 - u₂ p.2) {z₀ w₀ : ℂ} (h₁ : AnalyticAt ℂ u₁ z₀)
-    (h₂ : AnalyticAt ℂ u₂ w₀) (h : u₁ z₀ = u₂ w₀)
+    {u₁ u₂ : ℂ → ℂ × ℂ} {z₀ w₀ : ℂ} (hF : ∀ᶠ p in 𝓝 (z₀, w₀), F p = u₁ p.1 - u₂ p.2)
+    (h₁ : AnalyticAt ℂ u₁ z₀) (h₂ : AnalyticAt ℂ u₂ w₀) (h : u₁ z₀ = u₂ w₀)
     (hiso : ∀ᶠ p in 𝓝[≠] (z₀, w₀), u₁ p.1 ≠ u₂ p.2) : 0 < o.localIndex o F (z₀, w₀) := by
   refine o.localIndex_pos_of_analyticAt hn
     (((h₁.comp analyticAt_fst).sub (h₂.comp analyticAt_snd)).congr
-      (.of_forall fun p ↦ (hF p).symm)) ?_
-  filter_upwards [hiso] with p hp
-  rw [hF p, hF (z₀, w₀), h, sub_self]
-  exact sub_ne_zero.2 hp
+      (hF.mono fun _ hp ↦ hp.symm)) ?_
+  filter_upwards [nhdsWithin_le_nhds hF, hiso] with p hp hp'
+  rw [hp, hF.self_of_nhds, h, sub_self]
+  exact sub_ne_zero.2 hp'
 
 /-- **A transverse intersection of holomorphic discs counts `1`.** If `u₁` and `u₂` have
 derivatives `a` at `z₀` and `b` at `w₀` which are linearly independent over `ℂ`, then the local
@@ -361,3 +381,105 @@ end Disc
 end HomologicalOrientation
 
 end TauCeti
+
+/-! ## Complex normal coordinate changes
+
+If a map is continuous on a neighborhood of its base point, differentiable there with injective
+complex derivative, and the base point is the only point of that neighborhood mapped to its value,
+then its local homology map agrees with translation. For a holomorphic coordinate change preserving
+the zero-normal plane near `(a, 0)`, the normal-slice theorem applies on a neighborhood `U` of `0`
+where `0` is the only zero of the normal component. Only the centre must belong to the chart source,
+under the stated derivative hypotheses. It compares that slice map with inclusion and supplies
+the normal-slice step in the independence of supported classes from the holomorphic normal chart.
+
+Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean).
+-/
+
+universe w v u
+
+open CategoryTheory Limits
+
+namespace TauCeti
+
+variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
+  {E : Type w} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+
+/-- Let `f` be continuous on a neighborhood `U` of `x` and differentiable at `x` with injective
+complex-linear derivative. Given `z = f x`, if `x` is the only point of `U` sent to `f x`, then
+`f` induces the same local homology map into the complement of `z` as the translation
+`y ↦ f x + (y - x)`. -/
+theorem localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt (R : A) {f : E → E}
+    {f' : E →L[ℂ] E} {x z : E} {U : Set E} (hxz : f x = z)
+    (hU : U ∈ 𝓝 x) (hfU : ContinuousOn f U)
+    (hf : HasFDerivAt f (f'.restrictScalars ℝ) x) (hf' : Function.Injective f')
+    (hfx : ∀ y ∈ U, f y = f x → y = x) (k : ℕ) :
+    localHomologyMap R (⟨U.domRestrict f, hfU.domRestrict⟩ : C(U, E))
+        (S := {⟨x, mem_of_mem_nhds hU⟩}) (T := {z}) (by
+          rintro y hy
+          exact Subtype.ext (hfx y y.property (hy.trans hxz.symm))) k =
+      localHomologyMap R (⟨fun y : U ↦ f x + (y - x), by fun_prop⟩ : C(U, E))
+        (S := {⟨x, mem_of_mem_nhds hU⟩}) (T := {z}) (by
+          rintro _ hy
+          exact Subtype.ext <| sub_eq_zero.1 (add_eq_left.1 (hy.trans hxz.symm))) k := by
+  cases hxz
+  have hdet : 0 < (f'.restrictScalars ℝ).det :=
+    LinearMap.det_restrictScalars_pos_iff_injective.2 hf'
+  have h := localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt R hU hfU hf
+    (ne_of_gt hdet) hfx k
+  simpa only [sign_pos hdet, SignType.coe_one, one_zsmul] using h
+
+end TauCeti
+
+namespace OpenPartialHomeomorph
+
+variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
+  {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
+
+/-- Let `e` preserve the zero-normal plane near `(a, 0)`, with `e` complex differentiable at
+`(a, 0)` and `e.symm` differentiable at `e (a, 0)`. On a neighborhood `U` of `0` where `0` is
+the only zero of `y ↦ (e (a, y)).2`, let `g : C(U, N)` satisfy `g y = (e (a, y)).2` for every
+`y : U`. Then `g` induces the same map `Hₖ(U, U ∖ {0}) ⟶ Hₖ(N, N ∖ {0})` as the inclusion
+`U ↪ N`. -/
+theorem localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal
+    (e : OpenPartialHomeomorph (E × N) (E' × N)) (a : E) (R : A)
+    {U : Set N} (hU : U ∈ 𝓝 0) (ha : (a, (0 : N)) ∈ e.source)
+    (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
+    (hslice : ∀ y ∈ U, (e (a, y)).2 = 0 → y = 0)
+    (he : DifferentiableAt ℂ e (a, 0))
+    (hei : DifferentiableAt ℂ e.symm (e (a, 0)))
+    (g : C(U, N)) (hg : ∀ y : U, g y = (e (a, y)).2) (k : ℕ) :
+    TauCeti.localHomologyMap R g (S := {⟨0, mem_of_mem_nhds hU⟩})
+      (T := {(0 : N)}) (by
+      intro y hy
+      exact Subtype.ext (hslice y y.property ((hg y).symm.trans hy))) k =
+      TauCeti.localHomologyMap R (ContinuousMap.subtypeVal U)
+        (S := {⟨0, mem_of_mem_nhds hU⟩}) (T := {(0 : N)}) (by
+          intro y hy
+          exact Subtype.ext hy) k := by
+  have hzero : (e (a, (0 : N))).2 = 0 := (mem_of_mem_nhds hplane).2 rfl
+  have hf := e.hasFDerivAt_snd_apply_prodMk_right ha hplane he hei
+  have hf' : Function.Injective (e.normalFDerivEquiv ha hplane he hei).toContinuousLinearMap :=
+    (e.normalFDerivEquiv ha hplane he hei).toLinearEquiv.injective
+  have hfun : U.domRestrict (fun y : N ↦ (e (a, y)).2) = ⇑g := by
+    ext y
+    exact (hg y).symm
+  have hfU : ContinuousOn (fun y : N ↦ (e (a, y)).2) U :=
+    continuousOn_iff_continuous_domRestrict.mpr (hfun ▸ g.continuous)
+  have h := TauCeti.localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt R
+    hzero hU hfU (hf.restrictScalars ℝ) hf'
+    (fun y hy h ↦ hslice y hy (h.trans hzero)) k
+  have hmap :
+      (⟨U.domRestrict (fun y : N ↦ (e (a, y)).2), hfU.domRestrict⟩ : C(U, N)) = g :=
+    ContinuousMap.coe_injective hfun
+  rw [TauCeti.localHomologyMap_congr R hmap] at h
+  have hlin :
+      (⟨fun y : U ↦ (e (a, (0 : N))).2 + ((y : N) - 0), by fun_prop⟩ : C(U, N)) =
+        ContinuousMap.subtypeVal U := by
+    ext y
+    simp [hzero]
+  rw [TauCeti.localHomologyMap_congr R hlin] at h
+  exact h
+
+end OpenPartialHomeomorph

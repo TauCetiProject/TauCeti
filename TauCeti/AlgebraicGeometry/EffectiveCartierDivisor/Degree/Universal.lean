@@ -46,10 +46,9 @@ theorem universalIdeal_relativeEffectiveCartierDegreeIdealInclusion :
 /-- Pulling back the universal ideal gives the underlying ideal of the classified divisor. -/
 theorem universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion {T : Over S}
     (t : T ⟶ H) :
-    (e.universalIdeal ιCartier).comap ((Over.pullback f).map t).left =
-      (e.homEquiv t).val.val :=
-  (e.universalIdeal_comap ιCartier t).trans
-    (relativeEffectiveCartierDegreeIdealInclusion_app f d _ _)
+    (e.universalIdeal ιCartier).comap (baseChangeMap f t) = (e.homEquiv t).val.val := by
+  rw [baseChangeMap_def, e.universalIdeal_comap ιCartier t,
+    relativeEffectiveCartierDegreeIdealInclusion_app]
 
 /-- The universal ideal is a relative effective Cartier divisor over its parameter scheme. -/
 theorem isRelativeEffectiveCartier_universalIdeal :
@@ -119,7 +118,7 @@ theorem homEquiv_effectiveCartierUniversalProjection_le_ker_graphSection :
       (graphSection e.effectiveCartierUniversalPoint).ker := by
   rw [← e.universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion,
     ← Scheme.IdealSheafData.le_map_iff_comap_le]
-  simp only [Scheme.IdealSheafData.map_ker, graphSection_comp_pullback_map_eq_lift,
+  simp only [Scheme.IdealSheafData.map_ker, graphSection_comp_baseChangeMap_eq_lift,
     lift_effectiveCartierUniversalProjection_effectiveCartierUniversalPoint_left,
     Scheme.IdealSheafData.ker_subschemeι, le_refl]
 

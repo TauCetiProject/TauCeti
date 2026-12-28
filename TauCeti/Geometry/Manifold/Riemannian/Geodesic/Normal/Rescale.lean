@@ -43,7 +43,7 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
-  [I.Boundaryless] [T2Space M]
+  [T2Space M]
 
 /-- Forward implication for normal tangent balls under constant rescaling of `g` by `c > 0`. -/
 private theorem isNormalDomain_ball_rescale_const_of_div {c : ℝ} (hc : 0 < c) {p : M} {r : ℝ}

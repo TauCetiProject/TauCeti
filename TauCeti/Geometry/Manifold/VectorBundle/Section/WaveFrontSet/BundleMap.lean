@@ -12,23 +12,22 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet
 # Smooth bundle maps do not enlarge wave front sets
 
 Let `ϕ x : V₁ x → V₂ x` be a smooth family of fibrewise linear maps between smooth real vector
-bundles over a manifold without boundary modelled on a finite-dimensional real inner product
-space, acting on bundle tests (`TauCeti.BundleTest.mapCLM`) as the local operator
-`ContMDiffSection.mapLinearMap`. For a real functional `T` on the bundle tests of `V₂`, its
-transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of `V₁` satisfies every
-invariant notion of microlocal regularity wherever `T` does
+bundles over a manifold without boundary modelled on a finite-dimensional real inner product space,
+acting on bundle tests (`TauCeti.BundleTest.mapCLM`) as the local operator
+`ContMDiffSection.mapLinearMap`. For a real- or complex-valued functional `T` on the bundle tests of
+`V₂`, its transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of `V₁`
+satisfies every invariant notion of microlocal regularity wherever `T` does
 (`TauCeti.BundleTest.IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap`), so its wave front set
-lies in that of `T` (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap_subset`).
-In particular the contraction `φ ↦ T (φ s)` of `T` with a smooth section `s` of `V₂`
+lies in that of `T` (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap_subset`). In
+particular the contraction `φ ↦ T (φ s)` of `T` with a smooth section `s` of `V₂`
 (`TauCeti.BundleTest.smulSectionDualCLM`) has wave front set in that of `T`
-(`TauCeti.BundleTest.waveFrontSet_smulSectionDualCLM_subset`).
-This extends `TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`, for differential
-operators on manifolds modelled by `𝓘(ℝ, E)`, to bundle maps on any boundaryless model.
-In particular a smooth section `A` of
-the hom bundle `Hom(V, W)` acting on distributional sections
-(`TauCeti.BundleDistribution.mapCLM`) does not enlarge wave front sets:
-`WF(A T) ⊆ WF(T)` (`TauCeti.BundleDistribution.waveFrontSet_mapCLM_subset`). This is the smooth
-multiplication of Hörmander I, §8.1, for bundle maps; multiplication by smooth functions is
+(`TauCeti.BundleTest.waveFrontSet_smulSectionDualCLM_subset`). This extends
+`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`, for differential operators on
+manifolds modelled by `𝓘(ℝ, E)`, to bundle maps on any boundaryless model. In particular a smooth
+section `A` of the hom bundle `Hom(V, W)` acting on distributional sections
+(`TauCeti.BundleDistribution.mapCLM`) does not enlarge wave front sets: `WF(A T) ⊆ WF(T)`
+(`TauCeti.BundleDistribution.waveFrontSet_mapCLM_subset`). This is the smooth multiplication of
+Hörmander I, §8.1, for bundle maps; multiplication by smooth functions is
 `TauCeti.BundleTest.waveFrontSet_smulLeftDualCLM_subset`. The same holds for the `H^s` wave front
 set and the singular support
 (`TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap_subset`,
@@ -85,12 +84,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {ϕ : ∀ x, V₁ x →ₗ[ℝ] V₂ x}
   (hϕ : ContMDiff (I.prod 𝓘(ℝ, F₁)) (I.prod 𝓘(ℝ, F₂)) ∞
     (fun p : TotalSpace F₁ V₁ ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace F₂ V₂)))
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace TauCeti.BundleTest
 
 open Bundle.Trivialization
 
-variable {P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → E → Prop} {T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ}
+variable {P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → E → Prop} {T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜}
   {x : M} {ξ : TangentSpace I x →L[ℝ] ℝ}
 
 include hϕ in
@@ -101,7 +101,7 @@ theorem IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap
     IsMicrolocallyAt P (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x ξ := by
   obtain ⟨c, hc, hcs, hct₁, hct₂, hx, hcomp⟩ :=
-    exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap hϕ x
+    exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (𝕜 := 𝕜) hϕ x
   have hT := (isMicrolocallyAt_iff hP T hc hcs hct₂ hx ξ).1 h
   refine (isMicrolocallyAt_iff hP _ hc hcs hct₁ hx ξ).2 fun v ↦ ?_
   obtain ⟨B, g, hg, hyB, hBt, hB⟩ := hcomp v
@@ -122,7 +122,7 @@ include hϕ in
 /-- **Smooth bundle maps do not enlarge wave front sets.** The wave front set of the transpose
 `T ∘ ϕ` lies in that of `T`, for a functional `T` on the bundle tests of `V₂` and a smooth bundle
 map `ϕ`. -/
-theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     waveFrontSet I (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) ⊆ waveFrontSet I T :=
   fun _ hp ↦ mem_waveFrontSet_iff.2 ⟨(mem_waveFrontSet_iff.1 hp).1, fun h ↦
@@ -132,7 +132,7 @@ theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I 
 `φ ↦ T (φ s)` of a functional `T` on the bundle tests of `V₂` with a smooth section `s` lies in that
 of `T`. -/
 theorem waveFrontSet_smulSectionDualCLM_subset (s : Cₛ^∞⟮I; F₂, V₂⟯)
-    (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+    (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     waveFrontSet I (smulSectionDualCLM s T) ⊆ waveFrontSet I T := by
   rw [smulSectionDualCLM_eq_localOperatorDualCLM]
   exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ T
@@ -146,7 +146,7 @@ include hϕ in
 transpose `T ∘ ϕ` lies in that of `T`, for a functional `T` on the bundle tests of `V₂` and a smooth
 bundle map `ϕ`. -/
 theorem sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap_subset (s : ℝ)
-    (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+    (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     sobolevWaveFrontSet I s (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) ⊆
         sobolevWaveFrontSet I s T :=
@@ -160,7 +160,7 @@ include hϕ in
 `T ∘ ϕ` lies in that of `T`, for a functional `T` on the bundle tests of `V₂` and a smooth bundle
 map `ϕ`. -/
 theorem singularSupport_localOperatorDualCLM_mapLinearMap_subset
-    (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+    (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     singularSupport I (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) ⊆
         singularSupport I T := by
@@ -208,7 +208,7 @@ include hψ hϕψ in
 `ϕ` has a smooth fibrewise right inverse, for instance if `ϕ` is a smooth bundle isomorphism, the
 transpose `T ∘ ϕ` of a functional `T` on the bundle tests of `V₂` has the same wave front set as
 `T`. -/
-theorem waveFrontSet_localOperatorDualCLM_mapLinearMap (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+theorem waveFrontSet_localOperatorDualCLM_mapLinearMap (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     waveFrontSet I (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) = waveFrontSet I T := by
   ext p
@@ -223,7 +223,7 @@ include hψ hϕψ in
 /-- If the smooth bundle map `ϕ` has a smooth fibrewise right inverse, the transpose `T ∘ ϕ` of a
 functional `T` on the bundle tests of `V₂` has the same `H^s` wave front set as `T`. -/
 theorem sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap (s : ℝ)
-    (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+    (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     sobolevWaveFrontSet I s (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) =
         sobolevWaveFrontSet I s T := by
@@ -235,7 +235,7 @@ theorem sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap (s : ℝ)
 include hψ hϕψ in
 /-- If the smooth bundle map `ϕ` has a smooth fibrewise right inverse, the transpose `T ∘ ϕ` of a
 functional `T` on the bundle tests of `V₂` has the same singular support as `T`. -/
-theorem singularSupport_localOperatorDualCLM_mapLinearMap (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+theorem singularSupport_localOperatorDualCLM_mapLinearMap (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     singularSupport I (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) =
         singularSupport I T := by

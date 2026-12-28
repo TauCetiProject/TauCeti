@@ -28,8 +28,10 @@ induces when it is injective or surjective.  The submodule-map facts behind thes
   `M ⧸ J M ≃ N ⧸ J N` for every ideal `J`.
 * `Submodule.iccOrderIsoQuotientOfMapEq`: the interval/quotient correspondence for a
   specified copy of the lower endpoint inside the upper endpoint.
-* `Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype`: a submodule between `p` and `q` is
-  recovered from its image in the quotient of `q` by `p`.
+* `Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype`: the image of a submodule `N` in the
+  quotient of `q` by `p`, pulled back to `q`, is `q ⊓ p ⊔ q ⊓ N`; so a submodule between `p` and
+  `q` is recovered from its image
+  (`Submodule.map_subtype_comap_mkQ_map_mkQ_comap_subtype_of_le`).
 * `Submodule.natCard_comap_mkQ`: the preimage in `M` of a submodule `K` of `M ⧸ N` has `#N · #K`
   elements.
 * `LinearMap.mapSubquotientEquivOfInjective`: an injective linear map identifies the subquotient of
@@ -179,13 +181,32 @@ theorem mem_iccOrderIsoQuotientOfMapEq_symm_apply_iff {p q : Submodule R M}
     (mk_mem_iccOrderIsoQuotientOfMapEq_iff r hr
       ((iccOrderIsoQuotientOfMapEq r hr).symm Q) x).symm
 
+/-- For submodules `p`, `N` and `q` of `M`, the preimage in `q` of the image of `N` in the
+quotient of `q` by `p` is `q ⊓ p ⊔ q ⊓ N`, as a submodule of `M`. -/
+theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype (p N q : Submodule R M) :
+    (((N.comap q.subtype).map (p.comap q.subtype).mkQ).comap (p.comap q.subtype).mkQ).map
+      q.subtype = q ⊓ p ⊔ q ⊓ N := by
+  rw [comap_map_mkQ, map_sup, map_comap_subtype, map_comap_subtype]
+
 /-- For submodules `p ≤ N ≤ q` of `M`, the preimage in `q` of the image of `N` in the quotient of
 `q` by `p` is `N`, as a submodule of `M`. -/
-theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype {p N q : Submodule R M} (hp : p ≤ N)
+theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype_of_le {p N q : Submodule R M} (hp : p ≤ N)
     (hq : N ≤ q) :
     (((N.comap q.subtype).map (p.comap q.subtype).mkQ).comap (p.comap q.subtype).mkQ).map
       q.subtype = N := by
-  rw [comap_map_mkQ, sup_eq_right.mpr (comap_mono hp), map_comap_subtype, inf_eq_right.mpr hq]
+  rw [map_subtype_comap_mkQ_map_mkQ_comap_subtype, inf_eq_right.mpr (hp.trans hq),
+    inf_eq_right.mpr hq, sup_eq_right.mpr hp]
+
+/-- The class of an element `x` of `q` in the quotient of `q` by `p` lies in the image of a
+submodule `N` exactly when `x` lies in `q ⊓ N ⊔ p`. -/
+theorem mk_mem_map_mkQ_comap_subtype_iff {p N q : Submodule R M} (x : q) :
+    (Quotient.mk x : q ⧸ p.comap q.subtype) ∈ (N.comap q.subtype).map (p.comap q.subtype).mkQ ↔
+      (x : M) ∈ q ⊓ N ⊔ p := by
+  rw [← mkQ_apply, ← mem_comap, ← comap_map_eq_of_injective q.injective_subtype (comap _ _),
+    mem_comap, map_subtype_comap_mkQ_map_mkQ_comap_subtype, subtype_apply]
+  -- Both sides are `x ∈ q ⊓ p ⊔ q ⊓ N`, by the modular law, as `x ∈ q`.
+  rw [sup_comm, inf_comm q p, ← sup_inf_assoc_of_le _ (inf_le_left : q ⊓ N ≤ q), mem_inf]
+  exact and_iff_left x.property
 
 /-- The preimage in `M` of a submodule `K` of the quotient `M ⧸ N` has `#N · #K` elements. -/
 theorem natCard_comap_mkQ (N : Submodule R M) (K : Submodule R (M ⧸ N)) :

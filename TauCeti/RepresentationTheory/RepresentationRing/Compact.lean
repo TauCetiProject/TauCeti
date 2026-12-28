@@ -36,6 +36,8 @@ representations with equal restrictions along every `φ i` are equal.
   the character of a virtual continuous representation determines it.
 * `TauCeti.eq_of_forall_contRepRingRes_eq`: restriction along a family of homomorphisms whose
   images meet every conjugacy class detects the representation ring of a compact group.
+* The instance `IsAddTorsionFree (TauCeti.contRepRing 𝕜 G)`: the representation ring of a compact
+  group is torsion-free, since characters take values in a field of characteristic zero.
 
 ## References
 
@@ -77,6 +79,15 @@ theorem repRingCharacter_contRepRingToRepRing_injective :
   obtain ⟨i⟩ := nonempty_fdRepIso_iff.mpr ⟨e⟩
   rw [sub_eq_zero]
   exact SplitK0.of_congr (ObjectProperty.isoMk _ i)
+
+/-- **The representation ring of a compact group is torsion-free.** Over `ℝ` or `ℂ`, a virtual
+continuous representation is determined by its character, a function with values in a field of
+characteristic zero, so `m • x = m • y` with `m ≠ 0` forces `x = y`. In particular an equation
+`2 • b = 2` in the representation ring determines `b = 1`. -/
+instance : IsAddTorsionFree (contRepRing 𝕜 G) :=
+  Function.Injective.isAddTorsionFree
+    ((repRingCharacter 𝕜 G).toAddMonoidHom.comp (contRepRingToRepRing 𝕜 G).toAddMonoidHom)
+    repRingCharacter_contRepRingToRepRing_injective
 
 /-- **Restrictions detect the representation ring of a compact group**, for any family of
 continuous homomorphisms `φ i : H i →ₜ* G` whose images meet every conjugacy class of `G`: two

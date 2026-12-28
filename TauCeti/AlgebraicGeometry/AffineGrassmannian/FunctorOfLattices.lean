@@ -134,6 +134,17 @@ theorem latticeFunctor_map_apply {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     (Λ : (latticeFunctor R n).obj A) : (latticeFunctor R n).map f Λ = latticeMap n f Λ :=
   (rfl)
 
+/-- Base change of lattices along the identity is the identity. -/
+@[simp] theorem latticeMap_id {A : CommAlgCat.{u} R}
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) : latticeMap n (𝟙 A) Λ = Λ :=
+  ConcreteCategory.congr_hom ((latticeFunctor R n).map_id A) Λ
+
+/-- Base change of lattices along a composite is the composite of the base changes. -/
+@[simp] theorem latticeMap_comp {A B C : CommAlgCat.{u} R} (f : A ⟶ B) (g : B ⟶ C)
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    latticeMap n (f ≫ g) Λ = latticeMap n g (latticeMap n f Λ) :=
+  ConcreteCategory.congr_hom ((latticeFunctor R n).map_comp f g) Λ
+
 /-- Base change of lattices commutes with the natural action of Laurent-series matrices.
 Together with the pointwise `MulAction` on `ProjectiveLattice`, this gives the loop matrix group
 its natural action on the lattice functor. -/
@@ -144,12 +155,31 @@ its natural action on the lattice functor. -/
   let := f.hom.toRingHom.toAlgebra
   exact ProjectiveLattice.baseChange_GL_smul (Submonoid.powers (PowerSeries.X : A⟦X⟧)) g Λ
 
+/-- Base change along `f : A → B` of a translate by `g ∈ GLₙ(A⟦X⟧)` is the translate of the base
+change by the image of `g` in `GLₙ(B⟦X⟧)`. -/
+theorem latticeMap_map_algebraMap_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (g : GL (Fin n) A⟦X⟧) (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    latticeMap n f (GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g • Λ) =
+      GeneralLinearGroup.map (algebraMap B⟦X⟧ B⸨X⸩)
+        (GeneralLinearGroup.map (PowerSeries.map f.hom.toRingHom) g) • latticeMap n f Λ := by
+  simp
+
 /-- The standard lattice is preserved by every coefficient map. -/
 @[simp] theorem latticeMap_standard {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
     latticeMap n f (ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n)) =
       ProjectiveLattice.standard B⟦X⟧ B⸨X⸩ (Fin n) := by
   let := f.hom.toRingHom.toAlgebra
   exact ProjectiveLattice.baseChange_standard (Submonoid.powers (PowerSeries.X : A⟦X⟧)) (Fin n)
+
+/-- The lattices `diag(X^a) A⟦X⟧ⁿ` are preserved by every coefficient map. -/
+@[simp] theorem latticeMap_diagonal {A B : CommAlgCat.{u} R} (f : A ⟶ B) (a : Fin n → ℤ) :
+    latticeMap n f (ProjectiveLattice.diagonal a
+        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧))) =
+      ProjectiveLattice.diagonal a
+        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : B⟦X⟧)) := by
+  simp only [← ProjectiveLattice.diagGL_smul_standard, latticeMap_smul, latticeMap_standard,
+    map_diagGL, LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX, map_zpow,
+    LaurentSeries.map_mapRingHom_unitX]
 
 variable (R)
 
