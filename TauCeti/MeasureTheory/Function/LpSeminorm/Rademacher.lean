@@ -13,6 +13,7 @@ import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Data.Fin.Extend
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
@@ -90,6 +91,17 @@ theorem rademacherELpNorm_of_isEmpty [IsEmpty ι] : rademacherELpNorm d p μ = 0
 @[simp]
 theorem rademacherELpNorm_measure_zero : rademacherELpNorm d p 0 = 0 := by
   simp [rademacherELpNorm_def]
+
+/-- If the sum has infinite seminorm, so does its randomization, since the all-positive
+sign vector has positive probability. -/
+theorem rademacherELpNorm_eq_top_of_eLpNorm_sum_eq_top {d : ι → Ω → E} {p : ℝ≥0∞} {μ : Measure Ω}
+    (hp : p ≠ 0) (ht : eLpNorm (fun ω ↦ ∑ i, d i ω) p μ = ∞) :
+    rademacherELpNorm d p μ = ∞ := by
+  by_contra h
+  rw [rademacherELpNorm_def] at h
+  have h1 := ae_iff_of_countable.mp (ae_lt_top_of_eLpNorm_ne_top hp h)
+    (1 : ι → ℤˣ) (Probability.uniformOn_univ_singleton_ne_zero _)
+  simp only [Pi.one_apply, one_smul, ht, lt_self_iff_false] at h1
 
 /-- A uniquely indexed a.e. strongly measurable family has the seminorm of its sole summand. -/
 @[simp]

@@ -54,7 +54,8 @@ theorem RandomBound.with_initial_value_of_martingaleOnCover (h : RandomBound E u
   have hp0 := (zero_lt_one.trans_le hp).ne'
   by_cases ht : eLpNorm (f n) p μ = ∞
   · have hc := h.ne_zero_of_eLpNorm_ne_zero hp0 (ht.trans_ne ENNReal.top_ne_zero)
-    have hR := rademacherELpNorm_jumpDiff_eq_top hp0 ht
+    have hR : rademacherELpNorm (fun i : Fin (n + 1) ↦ jumpDiff f i) p μ = ∞ :=
+      rademacherELpNorm_eq_top_of_eLpNorm_sum_eq_top hp0 (by simpa only [sum_jumpDiff] using ht)
     simp only [hR, ht, ite_self, ENNReal.mul_top hc, le_refl]
   have hfn : MemLp (f n) p μ := (memLp_iff_eLpNorm_of_ne_zero hp0).mpr (lt_top_iff_ne_top.mpr ht)
   obtain ⟨G, -, hd⟩ := hf.exists_lpDifferences_signSymmetrized hp hfn

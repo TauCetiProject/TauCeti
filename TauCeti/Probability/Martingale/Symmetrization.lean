@@ -7,18 +7,13 @@ module
 
 public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
-public import Mathlib.Probability.Martingale.Basic
-import TauCeti.Probability.Independence.CondExp
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
-import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.Process.Adapted
 
 /-!
 # Symmetrizing the initial value of a martingale
 
 Adjoin an independent fair Boolean sign, start the new path at zero, and then follow that
-sign times the original path. The resulting process is a martingale for the filtration that
+sign times the original path. Strong adaptedness is preserved for the filtration that
 reveals the sign together with the original initial information at time one.
 
 The terminal Lᵖ seminorm is preserved. Randomizing the new increments has the same seminorm
@@ -99,18 +94,6 @@ theorem signSymmetrized_succ_sub [AddCommGroup E] [Module ℝ E]
       (if z.2 then (1 : ℝ) else -1) • jumpDiff f n z.1 := by
   cases n <;> simp [smul_sub]
 
-/-- If the terminal seminorm is infinite, the randomized seminorm of all jumps is infinite
-as well, since the all-positive sign vector recovers the terminal value. -/
-theorem rademacherELpNorm_jumpDiff_eq_top [SeminormedAddCommGroup E] [MeasurableSpace Ω]
-    {μ : Measure Ω} {p : ℝ≥0∞} {f : ℕ → Ω → E} {n : ℕ}
-    (hp : p ≠ 0) (ht : eLpNorm (f n) p μ = ∞) :
-    rademacherELpNorm (fun i : Fin (n + 1) ↦ jumpDiff f i) p μ = ∞ := by
-  by_contra h
-  rw [rademacherELpNorm_def] at h
-  have h1 := ae_iff_of_countable.mp (ae_lt_top_of_eLpNorm_ne_top hp h)
-    (1 : Fin (n + 1) → ℤˣ) (Probability.uniformOn_univ_singleton_ne_zero _)
-  simp only [Pi.one_apply, one_smul, sum_jumpDiff, ht, lt_self_iff_false] at h1
-
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace Ω] {μ : Measure Ω} {p : ℝ≥0∞}
 
 /-- Multiplication by the auxiliary fair sign preserves each terminal Lᵖ seminorm.
@@ -178,61 +161,5 @@ theorem _root_.MeasureTheory.StronglyAdapted.signSymmetrized (hf : StronglyAdapt
         (fun b : Bool => if b then (1 : ℝ) else -1)).comp_measurable (comap_measurable _)
     exact (ha.mono le_sup_right).smul
       (((hf n).comp_measurable (comap_measurable _)).mono le_sup_left)
-
-/-- An integrable original value remains integrable after adjoining the independent sign. -/
-theorem integrable_signSymmetrized_succ {n : ℕ} (hf : Integrable (f n) μ) :
-    Integrable (signSymmetrized f (n + 1)) (μ.prod (uniformOn Set.univ)) := by
-  rw [← memLp_one_iff_integrable] at hf ⊢
-  rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
-    eLpNorm_signSymmetrized_succ hf.aestronglyMeasurable]
-  exact hf.eLpNorm_lt_top
-
-variable [CompleteSpace E] [IsProbabilityMeasure μ]
-
-/-- Initial-sign symmetrization turns a martingale on a probability space into a zero-start
-martingale on its product with an independent fair sign. -/
-theorem _root_.MeasureTheory.Martingale.signSymmetrized (hf : Martingale f F μ) :
-    Martingale (signSymmetrized f) F.signSymmetrized (μ.prod (uniformOn Set.univ)) := by
-  let ν : Measure Bool := uniformOn Set.univ
-  let ρ := μ.prod ν
-  let a : Ω × Bool → ℝ := fun z => if z.2 then 1 else -1
-  have ha : StronglyMeasurable[(inferInstance : MeasurableSpace Bool).comap Prod.snd] a :=
-    (StronglyMeasurable.of_discrete : StronglyMeasurable
-      (fun b : Bool => if b then (1 : ℝ) else -1)).comp_measurable (comap_measurable _)
-  have hint (n : ℕ) : Integrable (a • (f n ∘ Prod.fst)) ρ :=
-    integrable_signSymmetrized_succ (hf.integrable n)
-  apply martingale_nat hf.stronglyAdapted.signSymmetrized
-    (fun n => by cases n <;> first | exact integrable_zero _ _ _ | exact hint _)
-  intro n
-  cases n with
-  | zero =>
-    rw [Filtration.signSymmetrized_zero, condExp_bot]
-    have hz : ∫ z, TauCeti.signSymmetrized f 1 z ∂ρ = 0 := by
-      rw [integral_prod _ (integrable_signSymmetrized_succ (hf.integrable 0))]
-      simp only [signSymmetrized_succ, Probability.integral_uniformOn_univ,
-        Fintype.card_bool, Fintype.sum_bool, Bool.false_eq_true, ↓reduceIte,
-        one_smul, neg_smul, add_neg_cancel, smul_zero, integral_zero]
-    exact Filter.Eventually.of_forall fun _ => hz.symm
-  | succ n =>
-    rw [Filtration.signSymmetrized_succ]
-    have hind : Indep ((inferInstance : MeasurableSpace Ω).comap Prod.fst)
-        ((inferInstance : MeasurableSpace Bool).comap Prod.snd) ρ :=
-      indepFun_prod (X := id) (Y := id) measurable_id measurable_id
-    have hb := hind.condExp_sup_eq (MeasurableSpace.comap_mono (F.le n))
-      measurable_fst.comap_le measurable_snd.comap_le
-      (((hf.stronglyAdapted (n + 1)).mono (F.le _)).comp_measurable
-        (comap_measurable _)).aestronglyMeasurable
-    have hc := (measurePreserving_fst (μ := μ) (ν := ν)).condExp_comap (F.le n)
-      ((hf.stronglyAdapted (n + 1)).mono (F.le _)).aestronglyMeasurable
-    have hd := (measurePreserving_fst (μ := μ) (ν := ν)).quasiMeasurePreserving.ae_eq_comp
-      (hf.condExp_ae_eq n.le_succ)
-    have ha' : AEStronglyMeasurable[(F n).comap Prod.fst ⊔
-        (inferInstance : MeasurableSpace Bool).comap Prod.snd] a ρ :=
-      ha.aestronglyMeasurable.mono le_sup_right
-    have hpull := condExp_smul_of_aestronglyMeasurable_left ha' (hint (n + 1))
-      ((measurePreserving_fst (μ := μ) (ν := ν)).integrable_comp_of_integrable
-        (hf.integrable (n + 1)))
-    exact (hpull.trans ((Filter.EventuallyEq.refl (ae ρ) a).smul
-      (hb.trans (hc.trans hd)))).symm
 
 end TauCeti

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
 public import TauCeti.Probability.Martingale.Transform.Basic
 public import TauCeti.MeasureTheory.Function.LpSeminorm.RandomizedContraction
-import TauCeti.Probability.Process.Filtration.Comap
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Prod
 import TauCeti.Probability.Martingale.Difference.OperatorField
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -61,21 +61,22 @@ private theorem RandomBound.predictable_contraction {𝕜 : Type*} [RCLike 𝕜]
   have hp0 := (zero_lt_one.trans_le hp).ne'
   by_cases htop : eLpNorm (f n) p μ = ∞
   · have hc := h.ne_zero_of_eLpNorm_ne_zero hp0 (htop.trans_ne ENNReal.top_ne_zero)
-    have hR := rademacherELpNorm_jumpDiff_eq_top hp0 htop
+    have hR : rademacherELpNorm (fun i : Fin (n + 1) ↦ jumpDiff f i) p μ = ∞ :=
+      rademacherELpNorm_eq_top_of_eLpNorm_sum_eq_top hp0 (by simpa only [sum_jumpDiff] using htop)
     rw [hR, ENNReal.mul_top hK0, ENNReal.mul_top hc]
     exact le_top
   have hfn : MemLp (f n) p μ := (memLp_iff_eLpNorm_of_ne_zero hp0).mpr (lt_top_iff_ne_top.mpr htop)
   obtain ⟨G, hG, hd⟩ := hf.exists_lpDifferences_signSymmetrized hp hfn
   let ρ := μ.prod (uniformOn (Set.univ : Set Bool))
   let d (i : Fin (n + 1)) := signSymmetrized f (i + 1) - signSymmetrized f i
-  obtain ⟨w, hw, ha, hB⟩ :=
-    G.exists_predictable_pullback (uniformOn Set.univ) (F := F) (n := n) (fun i ↦ hG i) hv hb
+  choose! w hw ha hB using fun j hj ↦ (hv j hj).exists_stronglyMeasurable_fst_of_comap_le
+    (uniformOn Set.univ) (hG j) (hb j hj)
   let a (i : Fin (n + 1)) (z : Ω × Bool) := w i z.1
   have ht := hd.clm_apply_of_forall (A := fun i z ↦ ContinuousLinearMap.lsmulReal 𝕜 E (a i z))
     (fun i x ↦ by
       simp only [ContinuousLinearMap.lsmulReal_apply]
-      exact (ha i).smul (stronglyMeasurable_const (b := x))) (fun i ↦ ⟨1, fun x ↦ by
-      filter_upwards [hB i] with z hz
+      exact (ha i i.is_le).smul (stronglyMeasurable_const (b := x))) (fun i ↦ ⟨1, fun x ↦ by
+      filter_upwards [hB i i.is_le] with z hz
       rw [ContinuousLinearMap.lsmulReal_apply, norm_smul]
       exact mul_le_mul_of_nonneg_right hz (norm_nonneg x)⟩)
   simp only [ContinuousLinearMap.lsmulReal_apply] at ht
@@ -95,7 +96,8 @@ private theorem RandomBound.predictable_contraction {𝕜 : Type*} [RCLike 𝕜]
     h.le_of_lpDifferences ht hp hp_top
   have := hd.sigmaFiniteFiltration
   have hcontr := hK d a (fun i ↦ (lpDifferences_iff.mp hd i).2.1.aestronglyMeasurable)
-    (fun i ↦ ((ha i).mono (G.le _)).aestronglyMeasurable) hB
+    (fun i ↦ ((ha i i.is_le).mono (G.le _)).aestronglyMeasurable)
+    (fun i ↦ hB i i.is_le)
   rw [hsum] at hle
   dsimp only [ρ] at hle
   rw [eLpNorm_signSymmetrized_succ hw'] at hle
