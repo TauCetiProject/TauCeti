@@ -113,6 +113,12 @@ theorem waldschmidtGroupTranslate_injective (u : Fin (n + 1) → R) (a : Rˣ) :
   Function.LeftInverse.injective (g := waldschmidtGroupTranslate (-u) ↑a⁻¹)
     (waldschmidtGroupTranslate_neg_inv_waldschmidtGroupTranslate u a)
 
+/-- Translation by `(u, a)`, for a unit `a`, is surjective: every polynomial is the translate of its
+translate by `(-u, a⁻¹)`. -/
+theorem waldschmidtGroupTranslate_surjective (u : Fin (n + 1) → R) (a : Rˣ) :
+    Function.Surjective (waldschmidtGroupTranslate u (a : R)) :=
+  fun F ↦ ⟨waldschmidtGroupTranslate (-u) ↑a⁻¹ F, by simp⟩
+
 /-- The invariant direction commutes with every translation. -/
 theorem waldschmidtDerivation_waldschmidtGroupTranslate (u : Fin (n + 1) → R) (a : R)
     (F : MvPolynomial (Option (Fin (n + 1))) R) :

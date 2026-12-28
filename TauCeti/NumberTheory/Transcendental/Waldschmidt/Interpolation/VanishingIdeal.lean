@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
 import Mathlib.FieldTheory.Separable
+import Mathlib.RingTheory.KrullDimension.Field
+import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.Squarefree
+import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
 # The coset ideals are vanishing ideals
@@ -41,6 +45,10 @@ ideal is the preimage of the ideal `(Y^N - a^N)` of `K[x₁, …, xₑ, Y]` unde
   (`Submodule.isRadical_waldschmidtCosetIdeal`): `X^N - a^N` is then a separable polynomial over
   `K[x₁, …, xₑ]`, hence squarefree in the unique factorization domain `K[x₁, …, xₑ, Y]`.
 
+As the substitution is onto, the quotient by the coset ideal is `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`,
+of dimension at most `e + 1` for `N = 0` and at most `e` for `N ≥ 1`, when `Y^N - a^N` is nonzero
+(`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal_le`): at most the dimension of `U × μ_N`.
+
 Under either of these two hypotheses, over an algebraically closed field the Nullstellensatz
 identifies the coset ideal with the vanishing ideal of its zero locus
 (`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`). Likewise, over such a field, if
@@ -62,6 +70,8 @@ characteristic `p` neither is `(Y^p - a^p) = ((Y - a)^p)`.
 * `Submodule.isPrime_waldschmidtCosetIdeal`: for `N ≤ 1` the coset ideal is prime.
 * `Submodule.isRadical_waldschmidtCosetIdeal`: for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the
   coset ideal is radical.
+* `Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal_le`: the quotient by the coset ideal of
+  `U × μ_N` has dimension at most `dim U + 1` if `N = 0` and `dim U` otherwise.
 * `Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`: over an algebraically closed field,
   for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the coset ideal is the vanishing ideal of its zero
   locus.
@@ -135,6 +145,56 @@ theorem isRadical_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ a ≠
     simp [optionEquivLeft_X_none, optionEquivLeft_C]
   rw [← TauCeti.squarefree_map_iff (optionEquivLeft K (Fin (finrank K U))), he]
   exact hsep.squarefree
+
+/-- **The dimension of a coset.** The quotient by the coset ideal of `U × μ_N` has dimension at
+most that of `U × μ_N`: `dim U + 1` if `N = 0`, and `dim U` otherwise. -/
+theorem ringKrullDim_quotient_waldschmidtCosetIdeal_le (U : Submodule K (Fin (n + 1) → K))
+    (N : ℕ) (u : Fin (n + 1) → K) (a : K) :
+    ringKrullDim (MvPolynomial (Option (Fin (n + 1))) K ⧸ U.waldschmidtCosetIdeal N u a) ≤
+      ((Module.finrank K U + if N = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) := by
+  obtain ⟨Ψ, hΨ, hJ⟩ := TauCeti.exists_waldschmidtCosetIdeal_eq_comap U N u a
+  set S := MvPolynomial (Option (Fin (Module.finrank K U))) K
+  -- The substitution `Ψ` is onto, so the quotient is `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`.
+  have hsurj : Function.Surjective Ψ := fun f ↦ by
+    obtain ⟨D, hD⟩ := f.exists_mem_multiWeightFiltration (TauCeti.waldschmidtWeight _)
+    rw [← hΨ D] at hD
+    obtain ⟨g, -, hg⟩ := hD
+    exact ⟨g, hg⟩
+  set I : Ideal S := Ideal.span {X none ^ N - C (a ^ N)}
+  have hsurj' : Function.Surjective
+      ((Ideal.Quotient.mk I).comp (Ψ : MvPolynomial (Option (Fin (n + 1))) K →+* S)) :=
+    Ideal.Quotient.mk_surjective.comp hsurj
+  have hker : RingHom.ker
+      ((Ideal.Quotient.mk I).comp (Ψ : MvPolynomial (Option (Fin (n + 1))) K →+* S)) =
+      U.waldschmidtCosetIdeal N u a := by
+    rw [hJ, ← RingHom.comap_ker, Ideal.mk_ker]
+  rw [← hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj')]
+  have hS : ringKrullDim S = (Module.finrank K U + 1 : ℕ) := by
+    rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+      zero_add, Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_fin]
+  split_ifs with hN
+  · exact (ringKrullDim_quotient_le I).trans hS.le
+  -- For `N ≥ 1` the polynomial `Y^N - a^N` is nonzero, so it lowers the dimension.
+  have hne : (X none ^ N - C (a ^ N) : S) ≠ 0 := by
+    have he : optionEquivLeft K _ (X none ^ N - C (a ^ N) : S) =
+        Polynomial.X ^ N - Polynomial.C (C (a ^ N)) := by
+      simp [optionEquivLeft_X_none, optionEquivLeft_C]
+    rw [← (optionEquivLeft K _).injective.ne_iff, he, map_zero]
+    exact Polynomial.X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hN) _
+  have hlt : (⊥ : Ideal S) < I := bot_lt_iff_ne_bot.mpr fun h ↦
+    hne (by simpa [I] using h)
+  have hle := TauCeti.ringKrullDim_quotient_add_one_le_of_lt hlt
+  rw [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot S), hS] at hle
+  rw [add_zero]
+  induction h : ringKrullDim (S ⧸ I) using WithBot.recBotCoe with
+  | bot => exact bot_le
+  | coe d =>
+    rw [h] at hle
+    induction d using ENat.recTopCoe with
+    | top => exact absurd hle (by norm_cast)
+    | coe d =>
+      norm_cast at hle
+      exact WithBot.coe_le_coe.mpr (by exact_mod_cast (show d ≤ Module.finrank K U by omega))
 
 variable [IsAlgClosed K]
 
