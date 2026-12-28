@@ -80,6 +80,7 @@ theorem positiveLoopRescale_one :
   simp
 
 /-- Rescaling by `0` takes a loop to the constant loop of its value at `t = 0`. -/
+@[simp]
 theorem positiveLoopRescale_zero :
     positiveLoopRescale k H R 0 =
       (constantPositiveLoop k H R).comp (positiveLoopEvalZero k H R) := by
@@ -161,11 +162,9 @@ private theorem algHom_ext_universalLoop {r s : subgroupAlgebra I →ₐ[k] R}
       AlgHom.mapValue (PowerSeries.mapAlgHom s) (universalLoop I)) : r = s := by
   rw [universalLoop_eq, ← positiveLoopPointsMulEquiv_naturality,
     ← positiveLoopPointsMulEquiv_naturality] at h
-  have h' := (positiveLoopPointsMulEquiv k H R).injective h
-  refine AlgHom.ext fun b ↦ ?_
-  obtain ⟨b, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective _ I b
-  simpa only [AlgHom.mapValue_apply, CommHopfAlgCat.ofConv_universalPoint, ofConv_toConv,
-    AlgHom.comp_apply, BialgHom.coe_toAlgHom] using congr(($h').ofConv b)
+  refine toConv_injective (CommHopfAlgCat.quotientPointsHom_injective _ I (.of k R) ?_)
+  rw [← CommHopfAlgCat.mapValue_universalPoint, ← CommHopfAlgCat.mapValue_universalPoint]
+  exact (positiveLoopPointsMulEquiv k H R).injective h
 
 /-- If `a` is given by the rescaling `u(X t)` of a loop `u` over `B[X]`, then its value at `X = c`
 is given by `u(c t)`. -/

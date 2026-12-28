@@ -278,9 +278,12 @@ private theorem exists_eq_positiveLoopPerm_of_isSepClosed [Finite k]
     (CommAlgCat.ofHom (_root_.FiniteField.frobeniusAlgHom k K)) hg
   rw [CommAlgCat.hom_ofHom] at hF
   obtain ⟨g₀, hg₀⟩ := exists_inv_mul_mapValue_ofId_mem_positiveLoopStabilizer hx hF
-  refine ⟨g₀, constPt_loopGrassmannian_injective (.of k K) ?_⟩
-  beta_reduce
-  rw [constPt_positiveLoopPerm, hg]
+  -- `Gr_G` is a sheaf and `K` is faithfully flat over `k`, so the relation can be checked over `K`.
+  refine ⟨g₀, CommAlgCat.map_injective_of_isSeparated_fpqcTopology
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property).isSeparated
+    (CommAlgCat.ofHom (Algebra.ofId k K))
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance) ?_⟩
+  rw [← constPt_eq_map, ← constPt_eq_map, constPt_positiveLoopPerm, hg]
   exact (positiveLoopPerm_constPt_class_eq_iff x (.of k K) _ _).mpr hg₀
 
 /-- **Descent of a relation `z = g x` to a finite field.** Let `x ∈ LG(k)` be a loop over a finite
