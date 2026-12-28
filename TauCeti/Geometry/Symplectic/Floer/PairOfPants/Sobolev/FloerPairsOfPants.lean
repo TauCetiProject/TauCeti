@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.LocalEstimate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
-import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
@@ -36,15 +35,13 @@ solutions of the Floer equation.
 
 The complex structures `J(z, v z)` along `v` are bounded, and so is their gradient in the
 cylindrical metric, since on the ends `J` depends only on `t` and `x` and the derivatives of `v` are
-bounded. So the coefficients form a Cauchy–Riemann field on `S`
+bounded (`TauCeti.Floer.exists_forall_norm_le_and_norm_fderiv_le_of_forall_positiveEndChart_eq`).
+So the coefficients form a Cauchy–Riemann field on `S`
 (`TauCeti.ConformalSobolev.IsCauchyRiemannField`), the class of first-order operators whose Fredholm
 index on `W^{1,p}_0(S)` does not depend on `p`.
 
 ## Main results
 
-* `TauCeti.Floer.exists_forall_norm_le_and_norm_fderiv_le_of_forall_positiveEndChart_eq`: a family
-  `G(z, x)` which far out on every end depends only on `t` and `x` is bounded, with bounded gradient
-  in the cylindrical metric, along a map with bounded derivatives on the ends.
 * `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants`: the coefficients
   of `D_v` are bounded.
 * `TauCeti.SymplecticForm.isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPairsOfPants`: the
@@ -64,108 +61,7 @@ open Filter Set Function Topology MeasureTheory TauCeti.ThricePuncturedSphere
 open TauCeti.ConformalSobolev TauCeti.Floer
 open scoped ENNReal NNReal Manifold
 
-namespace TauCeti
-
-/-! ### Families of coefficients along a map -/
-
-namespace Floer
-
-variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
-  [NormedSpace ℝ W] {B : Set V}
-
-/-- A one-periodic family `g_t` of maps, `C¹` in `(t, x)`, is bounded with bounded derivative over a
-compact set of `x`. -/
-private theorem exists_forall_norm_le_and_norm_fderiv_uncurry_le {g : ℝ → V → W}
-    (hg : ContDiff ℝ 1 (uncurry g)) (hp : Periodic g 1) (hB : IsCompact B) :
-    ∃ C, ∀ t, ∀ x ∈ B, ‖g t x‖ ≤ C ∧ ‖fderiv ℝ (uncurry g) (t, x)‖ ≤ C := by
-  have hp' : Periodic (uncurry g) ((1, 0) : ℝ × V) := fun p ↦ by simp [uncurry_def, hp p.1]
-  obtain ⟨C₀, hC₀⟩ := (isCompact_Icc.prod hB).exists_bound_of_continuousOn
-    (s := Icc (0 : ℝ) 1 ×ˢ B) hg.continuous.continuousOn
-  obtain ⟨C₁, hC₁⟩ := (isCompact_Icc.prod hB).exists_bound_of_continuousOn
-    (s := Icc (0 : ℝ) 1 ×ˢ B) (hg.continuous_fderiv one_ne_zero).continuousOn
-  refine ⟨max C₀ C₁, fun t x hx ↦ ?_⟩
-  -- Translate `t` by an integer into `[0, 1)`.
-  obtain ⟨m, hm, -⟩ := existsUnique_add_zsmul_mem_Ico one_pos t 0
-  have hmem : (t, x) + m • ((1, 0) : ℝ × V) ∈ Icc (0 : ℝ) 1 ×ˢ B :=
-    ⟨by simpa using Ico_subset_Icc_self hm, by simpa using hx⟩
-  constructor
-  · have h := hC₀ _ hmem
-    rw [(hp'.zsmul m) (t, x)] at h
-    exact h.trans (le_max_left _ _)
-  · have h := hC₁ _ hmem
-    rw [(hp'.zsmul m).fderiv (t, x)] at h
-    exact h.trans (le_max_right _ _)
-
-/-- **Coefficients along a map of the pair of pants are bounded with bounded gradient.** Let
-`G(z, x)` be a `C¹` family over the pair of pants `S = ℂ ∖ {0, 1}`, which beyond `T₀` in the
-positive end chart of every end `r` is `G_r(t, x)`. Let `u` be a `C¹` map of `S` into a compact set,
-with bounded derivatives far out in the positive end charts. Then `z ↦ G(z, u z)` is bounded on `S`,
-and its gradient is bounded in the cylindrical metric. -/
-theorem exists_forall_norm_le_and_norm_fderiv_le_of_forall_positiveEndChart_eq
-    {G : ℝ × ℝ → V → W} {Ge : Puncture → ℝ → V → W} {T₀ : ℝ}
-    (hG : ContDiffOn ℝ 1 (uncurry G) (thricePuncturedSphereReal ×ˢ univ))
-    (hGe : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → G (positiveEndChart r ζ) = Ge r ζ.2) (hB : IsCompact B)
-    {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (huB : MapsTo u thricePuncturedSphereReal B)
-    (hub : ∀ r, ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ C) :
-    ∃ C, ∀ z ∈ thricePuncturedSphereReal, ‖G z (u z)‖ ≤ C ∧
-      ‖fderiv ℝ (fun z ↦ G z (u z)) z‖ ≤ C * √(cylindricalWeight z) := by
-  have hGu : ContDiffOn ℝ 1 (fun z ↦ G z (u z)) thricePuncturedSphereReal :=
-    hG.comp (contDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩
-  have hge (r : Puncture) : ContDiff ℝ 1 (uncurry (Ge r)) :=
-    contDiff_uncurry_of_forall_positiveEndChart_eq hG (hGe r)
-  choose M hM using fun r ↦ exists_forall_norm_le_and_norm_fderiv_uncurry_le (hge r)
-    (periodic_of_forall_positiveEndChart_eq r (hGe r)) hB
-  choose b C hC using hub
-  -- On the ends `G(z, u z)` is `G_r(t, u)`, so the chain rule bounds its derivative.
-  have hend (r : Puncture) : ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 →
-      ‖fderiv ℝ ((fun z ↦ G z (u z)) ∘ positiveEndChart r) ζ‖ ≤ C := by
-    refine ⟨max (b r) (max T₀ 0 + 1), M r * max 1 (C r), fun ζ hζ ↦ ?_⟩
-    have hζ₁ : max T₀ 0 < ζ.1 := (lt_add_one _).trans_le ((le_max_right _ _).trans hζ)
-    have hS : positiveEndChart r ζ ∈ thricePuncturedSphereReal :=
-      positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ₁)
-    have hd : HasFDerivAt (u ∘ positiveEndChart r) (fderiv ℝ (u ∘ positiveEndChart r) ζ) ζ :=
-      (((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).comp ζ
-        (contDiff_positiveEndChart r 1).contDiffAt).differentiableAt one_ne_zero).hasFDerivAt
-    have heq : (fun z ↦ G z (u z)) ∘ positiveEndChart r =ᶠ[𝓝 ζ]
-        fun ζ ↦ uncurry (Ge r) (ζ.2, (u ∘ positiveEndChart r) ζ) := by
-      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-        ((le_max_left T₀ 0).trans_lt hζ₁)] with η hη
-      simp only [comp_apply, hGe r η hη.le, uncurry_apply_pair]
-    have hcomp := (((hge r).differentiable one_ne_zero)
-      (ζ.2, (u ∘ positiveEndChart r) ζ)).hasFDerivAt.comp ζ (hasFDerivAt_snd.prodMk hd)
-    rw [heq.fderiv_eq, ← comp_def (uncurry (Ge r)), hcomp.fderiv]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul (hM r _ _ (huB hS)).2 ?_
-      (norm_nonneg _) ((norm_nonneg _).trans (hM r 0 _ (huB hS)).1))
-    exact (ContinuousLinearMap.opNorm_prod _ _).trans_le (max_le_max
-      (ContinuousLinearMap.norm_snd_le ..) (hC r ζ ((le_max_left _ _).trans hζ)))
-  obtain ⟨C₁, hC₁⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hGu hend
-  -- Below the height `T₀` the values lie over a compact part of `S`.
-  obtain ⟨C₀, hC₀⟩ := (isCompact_preimage_truncation T₀).exists_bound_of_continuousOn
-    (hGu.continuousOn.mono (preimage_truncation_subset_thricePuncturedSphereReal T₀))
-  obtain ⟨C₂, hC₂⟩ := (finite_range M).bddAbove
-  refine ⟨max C₁ (max C₀ C₂), fun z hz ↦ ⟨?_, ?_⟩⟩
-  · refine le_trans ?_ (le_max_right _ _)
-    by_cases hzT : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation T₀
-    · exact (hC₀ z hzT).trans (le_max_left _ _)
-    obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
-    have hzζ : positiveEndChart r (endBandCoord r z) = z :=
-      positiveEndChart_endBandCoord r
-        (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
-    have h := hGe r (endBandCoord r z) (by rw [endBandCoord_apply]; exact hr.le)
-    rw [hzζ] at h
-    rw [h]
-    exact ((hM r _ _ (huB hz)).1.trans (hC₂ ⟨r, rfl⟩)).trans (le_max_right _ _)
-  · have h := hC₁ z hz
-    have hρ := Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hz)
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg hρ.le, inv_mul_le_iff₀ hρ, mul_comm] at h
-    exact h.trans (by gcongr; exact le_max_left _ _)
-
-end Floer
-
-/-! ### The linearized operator of a Floer pair of pants -/
-
-namespace SymplecticForm
+namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
@@ -298,6 +194,4 @@ theorem isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPairsOfPants
       memLp := hM
       apply_eq := .of_forall fun z b d ↦ by simp [floerConformalJetCoeff_apply] }
 
-end SymplecticForm
-
-end TauCeti
+end TauCeti.SymplecticForm

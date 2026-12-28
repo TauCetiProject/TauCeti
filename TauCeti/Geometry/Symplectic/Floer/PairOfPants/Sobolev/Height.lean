@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 import TauCeti.MeasureTheory.Integral.Radial.LogPolar
@@ -50,9 +51,10 @@ if `W^{1,2}_0(S) → L²(S)` is Fredholm, then so is `W^{1,p}_0(S) → Lᵖ(S)`,
 ## Main results
 
 * `TauCeti.Floer.isHeight_cylindricalHeight`: `τ` is a height function.
-* `TauCeti.Floer.isFredholm_and_index_eq_of_isCauchyRiemannField`: the Fredholm index on `W^{1,p}`
-  of the pair of pants is the index on `W^{1,2}`.
-* `TauCeti.Floer.isFredholm_and_index_eq_of_ae_apply_eq`: the same for a constant complex structure.
+* `TauCeti.Floer.isFredholm_and_index_eq_of_isCauchyRiemannField_pairOfPants`: the Fredholm index
+  on `W^{1,p}` of the pair of pants is the index on `W^{1,2}`.
+* `TauCeti.Floer.isFredholm_and_index_eq_of_ae_apply_eq_pairOfPants`: the same for a constant
+  complex structure.
 
 ## References
 
@@ -206,9 +208,8 @@ private theorem exists_hasFDerivAt_norm_le {w : ℂ} (h₀ : w ≠ 0) (h₁ : w 
   have hb := norm_pos_iff.2 (sub_ne_zero.2 h₁)
   have hA : HasFDerivAt (fun w : ℂ ↦ ‖w‖ ^ 2) (2 • innerSL ℝ w) w :=
     (hasStrictFDerivAt_norm_sq w).hasFDerivAt
-  have hB : HasFDerivAt (fun w : ℂ ↦ ‖w - 1‖ ^ 2) (2 • innerSL ℝ (w - 1)) w := by
-    simpa only [Function.comp_def, id_eq, ContinuousLinearMap.comp_id] using
-      (hasStrictFDerivAt_norm_sq (w - 1)).hasFDerivAt.comp w ((hasFDerivAt_id w).sub_const 1)
+  have hB : HasFDerivAt (fun w : ℂ ↦ ‖w - 1‖ ^ 2) (2 • innerSL ℝ (w - 1)) w :=
+    hasFDerivAt_norm_sq_sub 1 w
   set a := ‖w‖
   set b := ‖w - 1‖
   set r := (a ^ 2)⁻¹ + (b ^ 2)⁻¹ with hr
@@ -421,7 +422,7 @@ Cauchy–Riemann field on the pair of pants `S` for the cylindrical metric
 `M` is Fredholm from `W^{1,2}_0(S, V)` to `L²(S, V)`, in the realization by conformal jets, then it
 is Fredholm from `W^{1,p}_0(S, V)` to `Lᵖ(S, V)`, for the norms of the cylindrical metric, with the
 same index. -/
-theorem isFredholm_and_index_eq_of_isCauchyRiemannField {J : ℝ × ℝ → V →L[ℝ] V}
+theorem isFredholm_and_index_eq_of_isCauchyRiemannField_pairOfPants {J : ℝ × ℝ → V →L[ℝ] V}
     (hM : IsCauchyRiemannField thricePuncturedSphereReal cylindricalWeight J M)
     (hp : 2 ≤ p) (hpt : p ≠ ∞) [Fact (1 ≤ p)]
     (hF : ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
@@ -440,7 +441,7 @@ complex structure `J₀`. Let `M` be an essentially bounded field of operators o
 of pants `S` with principal part `∂s + J₀ ∂t`, and `2 ≤ p < ∞`. If its first-order operator is
 Fredholm from `W^{1,2}_0(S, V)` to `L²(S, V)`, then it is Fredholm from `W^{1,p}_0(S, V)` to
 `Lᵖ(S, V)`, with the same index. -/
-theorem isFredholm_and_index_eq_of_ae_apply_eq {J₀ : V →L[ℝ] V} (hJ₀ : J₀ * J₀ = -1)
+theorem isFredholm_and_index_eq_of_ae_apply_eq_pairOfPants {J₀ : V →L[ℝ] V} (hJ₀ : J₀ * J₀ = -1)
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     (hprin : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal, ∀ b d, M z (0, b, d) = b + J₀ d)
     (hp : 2 ≤ p) (hpt : p ≠ ∞) [Fact (1 ≤ p)]
@@ -452,8 +453,8 @@ theorem isFredholm_and_index_eq_of_ae_apply_eq {J₀ : V →L[ℝ] V} (hJ₀ : J
         (W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).index =
         ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
           (H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).index :=
-  isFredholm_and_index_eq_of_isCauchyRiemannField (isCauchyRiemannField_const hJ₀ hM hprin) hp hpt
-    hF
+  isFredholm_and_index_eq_of_isCauchyRiemannField_pairOfPants
+    (isCauchyRiemannField_const hJ₀ hM hprin) hp hpt hF
 
 end Fredholm
 

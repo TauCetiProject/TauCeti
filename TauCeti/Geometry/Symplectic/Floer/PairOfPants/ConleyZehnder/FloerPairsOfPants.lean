@@ -41,7 +41,8 @@ The nonlinear theory of the Floer equation, the charts of its moduli spaces and 
 in `W^{1,p}` with `p > 2`, where sections are continuous. The operator
 `D_v : W^{1,p}_0(S) → Lᵖ(S)` for the cylindrical metric is Fredholm for every `2 ≤ p < ∞`, with the
 same index, since `D_v` is a Cauchy–Riemann operator for structures `J(z, v z)` with bounded
-gradient in the metric (`TauCeti.Floer.isFredholm_and_index_eq_of_isCauchyRiemannField`).
+gradient in the metric
+(`TauCeti.Floer.isFredholm_and_index_eq_of_isCauchyRiemannField_pairOfPants`).
 
 ## Main results
 
@@ -257,7 +258,7 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_of_mem_floerPairsOfPan
     (forall_apply_of_forall_positiveEndChart_eq (B := univ) ω.Compatible
       (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)).tames
   rw [floerConformalSobolevOperator_def] at hF hind
-  obtain ⟨hF', hind'⟩ := isFredholm_and_index_eq_of_isCauchyRiemannField
+  obtain ⟨hF', hind'⟩ := isFredholm_and_index_eq_of_isCauchyRiemannField_pairOfPants
     (ω.isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPairsOfPants hKH hH hB hJet hJeq hL
       hnd hKs hKt hJ hv) hp hpt hF
   rw [floerConformalW1pOperator_def]

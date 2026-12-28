@@ -38,10 +38,11 @@ derivatives of `u` is left.
 The Floer equation near `u` is a smooth equation in the Sobolev space `W^{1,p}` of sections for
 `p > 2`, and its linearization is the operator above from `W^{1,p}_0` to `Lᵖ`, for the norms of the
 cylindrical metric of `S`. In the frame its principal part is `∂s + i ∂t`, so by the exponent
-independence of the Fredholm index on `S` (`TauCeti.Floer.isFredholm_and_index_eq_of_ae_apply_eq`)
-it is Fredholm for every `2 ≤ p < ∞`, with the index of the operator on `W^{1,2}`
-(`isFredholm_W1p_floerFrameConformalJetCoeff_and_index_eq_index` and
-`isFredholm_W1p_floerFrameConformalJetCoeff_and_index_eq`, in the namespace
+independence of the Fredholm index on `S`
+(`TauCeti.Floer.isFredholm_and_index_eq_of_ae_apply_eq_pairOfPants`) it is Fredholm for every
+`2 ≤ p < ∞`, with the index of the operator on `W^{1,2}`
+(`isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_index` and
+`isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq`, in the namespace
 `TauCeti.SmoothTwoForm.IsFloerPairOfPants`).
 
 ## References
@@ -191,7 +192,7 @@ index that does not depend on `p`. Let the data `σ`, `K`, `H_q`, `J`, `J_q`, th
 Floer operator along `u`, read in the frame `χ`, is a Fredholm operator
 `W^{1,p}_0(S, F) → Lᵖ(S, F)` for the norms of the cylindrical metric of `S`, and its index is that
 of the operator `W^{1,2}_0(S, F) → L²(S, F)`. -/
-theorem IsFloerPairOfPants.isFredholm_W1p_floerFrameConformalJetCoeff_and_index_eq_index
+theorem IsFloerPairOfPants.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_index
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (hσ : σ.IsNondegenerate) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
@@ -228,7 +229,7 @@ theorem IsFloerPairOfPants.isFredholm_W1p_floerFrameConformalJetCoeff_and_index_
     D.IsFredholm ∧ D.index =
       ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) C).comp
         (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).index :=
-  isFredholm_and_index_eq_of_ae_apply_eq
+  isFredholm_and_index_eq_of_ae_apply_eq_pairOfPants
     (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self
     (hχJ.memLp_top_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe
       (contMDiff_mk_endStructure hJ hJe)
@@ -335,7 +336,7 @@ situation of `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`, 
 the cylindrical metric of `S`, is Fredholm, and for all cap classes `κ_q` of the orbits its index is
 
 `2 c₁(A) + μ(x_0, κ_0) + μ(x_1, κ_1) - μ(x_∞, κ_∞) - n`. -/
-theorem IsFloerPairOfPants.isFredholm_W1p_floerFrameConformalJetCoeff_and_index_eq
+theorem IsFloerPairOfPants.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u) (hσ : σ.IsSymplectic)
     (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
@@ -384,7 +385,7 @@ theorem IsFloerPairOfPants.isFredholm_W1p_floerFrameConformalJetCoeff_and_index_
           (OrbitCapClass.toSphericalCapClass (κ .one)) -ᵥ
             OrbitCapClass.toSphericalCapClass (κ .inf)) +
         μ .zero + μ .one - μ .inf - Module.finrank ℂ F := by
-  have h := hu.isFredholm_W1p_floerFrameConformalJetCoeff_and_index_eq_index
+  have h := hu.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_index
     hσ.isNondegenerate cov htor hK hKH hH hHs hJ hJt hJe hx hχ hχJ hΘ hχe hp hpt
   exact ⟨h.1, h.2.trans (hu.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc
     cov htor hK hKH hH hHs hJ hJt hJe hx hχ hχJ hΘ hχe κ).2⟩
