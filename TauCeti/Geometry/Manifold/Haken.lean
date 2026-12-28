@@ -97,7 +97,9 @@ section BoundaryHakenPredicate
 /-- A compact connected irreducible 3-manifold is possibly nonorientable Haken when it admits a
 boundary-aware Haken surface embedding. The source type, its manifold structures, and the map are
 existential data, so this predicate records the geometric witness rather than merely asserting an
-incompressible map exists. Orientability is intentionally left as a separate hypothesis. -/
+incompressible map exists. Orientability is intentionally left as a separate hypothesis. For
+nonorientable manifolds the usual definition of a Haken manifold also excludes embedded two-sided
+projective planes; this is not required here. -/
 def IsPossiblyNonorientableHakenThreeManifold (M : Type u) [TopologicalSpace M]
     [ChartedSpace (EuclideanHalfSpace 3) M] : Prop :=
   IsSphereBoundsBall M ∧
