@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ModularForms.AtkinLehner.Gamma1
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 
 import TauCeti.NumberTheory.ModularForms.AtkinLehner.LevelRaise
-import TauCeti.NumberTheory.ModularForms.Fricke.Conjugation
 
 /-!
 # Atkin–Lehner operators on level-one forms raised to level `N`
@@ -22,12 +21,13 @@ level `Γ₁(N)`, are exchanged by `W_Q`:
 W_Q (V₁ f) = Q ^ (k - 1) · V_Q f,        W_Q (V_Q f) = Q⁻¹ · V₁ f.
 ```
 
-Both are the level-raise intertwining relation
-`diag(d, 1) · W = d₁ · (W' · diag(e, 1))` of
+Both are the factorizations `Q = 1 · Q` and `Q = Q · 1` of the relation
+`W_Q (V_d f) = d⁻¹ e ^ (k - 1) · V_e f` for `Q = d e`, which is the level-raise intertwining
+relation `diag(d, 1) · W = d · (W' · diag(e, 1))` of
 `TauCeti/NumberTheory/ModularForms/AtkinLehner/LevelRaise.lean` read at the lower level `1`, where
 the Atkin–Lehner matrix `W'` lies in `SL₂(ℤ)` and fixes `f`. Hence the form
 `g = V₁ f - Q ^ k · V_Q f` of level `Γ₁(N)` has Atkin–Lehner image
-`W_Q g = Q ^ (k - 1) · (V_Q f - V₁ f)`. At `Q = N` these are the Fricke identities of
+`W_Q g = Q ^ (k - 1) · (V_Q f - V₁ f)`. At `Q = N` these give the Fricke identities of
 `TauCeti/NumberTheory/ModularForms/Fricke/LevelOne.lean`.
 
 In Ribet's trace step removing a factor `Γ₀(ℓ)` from the level `N`, `f` is a level-one Eisenstein
@@ -36,6 +36,8 @@ by `ℓ ^ k`, which drives the Atkin–Lehner term of the trace of `F g ^ i` to 
 
 ## Main results
 
+* `TauCeti.atkinLehnerOperatorGamma1_levelRaise_of_levelOne`: for `Q = d e`, `W_Q` sends `V_d f`
+  to `d⁻¹ e ^ (k - 1) · V_e f`.
 * `TauCeti.atkinLehnerOperatorGamma1_levelRaise_one_of_levelOne`,
   `TauCeti.atkinLehnerOperatorGamma1_levelRaise_self_of_levelOne`: `W_Q` sends `V₁ f` to
   `Q ^ (k - 1) · V_Q f` and `V_Q f` to `Q⁻¹ · V₁ f`.
@@ -59,29 +61,38 @@ open scoped MatrixGroups ModularForm Pointwise
 
 namespace TauCeti
 
-variable {N Q : ℕ} {M : Matrix (Fin 2) (Fin 2) ℤ} {k : ℤ}
+variable {N Q : ℕ} {M : Matrix (Fin 2) (Fin 2) ℤ} {k : ℤ} [NeZero Q]
 
-/-- An Atkin–Lehner matrix for the divisor `1` has determinant one, so it acts trivially on a
-level-one form. -/
-private theorem slash_atkinLehnerGL_one_of_levelOne {N₁ : ℕ}
-    {W : Matrix (Fin 2) (Fin 2) ℤ} (hW : IsAtkinLehnerMatrix N₁ 1 W)
+/-- **The Atkin–Lehner operator on level-raises of a level-one form.** For a factorization
+`Q = d e` and a level-one form `f`, `W_Q` sends `V_d f` to `d⁻¹ e ^ (k - 1) · V_e f`. -/
+theorem atkinLehnerOperatorGamma1_levelRaise_of_levelOne {d e : ℕ} [NeZero d] [NeZero e]
+    (hQde : Q = d * e) (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q M)
+    (hd : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • (Gamma1 1).map (mapGL ℝ))
+    (he : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL e)⁻¹ • (Gamma1 1).map (mapGL ℝ))
     (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
-    ⇑f ∣[k] atkinLehnerGL one_pos hW = ⇑f := by
-  let γ : SL(2, ℤ) := ⟨W, by rw [hW.det_eq, Nat.cast_one]⟩
-  have hγ : atkinLehnerGL one_pos hW = mapGL ℝ γ := by
-    refine Units.ext ?_
-    rw [coe_atkinLehnerGL, mapGL_coe_matrix]
-    -- both sides are `W` with its entries cast to `ℝ`
-    rfl
-  rw [hγ]
-  refine SlashInvariantForm.slash_action_eqn f _ ?_
-  rw [Gamma1_one_map_eq_SL]
-  exact ⟨γ, rfl⟩
+    atkinLehnerOperatorGamma1 (NeZero.pos Q) hQN h k (ModularForm.levelRaise d hd f) =
+      ((d : ℂ)⁻¹ * (e : ℂ) ^ (k - 1)) • ModularForm.levelRaise e he f := by
+  obtain ⟨R, hR⟩ := hQN
+  -- the level-raise intertwining relation at lower level `1`
+  obtain ⟨W', hW', hmul⟩ := h.exists_scaleGL_mul_atkinLehnerGL (d₁ := d) (d₂ := 1) (e₁ := e)
+    (Q₁ := 1) (M' := 1) (e₂ := R) (NeZero.pos Q) one_pos (by rw [hQde, mul_one])
+    (by rw [hR]; ring)
+  -- the Atkin–Lehner matrix `W'` of level `1` lies in `SL₂(ℤ)`, so it fixes `f`
+  have hf : ⇑f ∣[k] atkinLehnerGL one_pos hW' = ⇑f := by
+    refine hW'.slash_atkinLehnerGL_one ⇑f fun γ hγ ↦ ?_
+    obtain ⟨γ, -, rfl⟩ := hγ
+    refine SlashInvariantForm.slash_action_eqn f _ ?_
+    rw [Gamma1_one_map_eq_SL]
+    exact ⟨γ, rfl⟩
+  have := h.smul_slash_scaleGL_slash_atkinLehnerGL (NeZero.pos Q) one_pos hW' hmul (k := k) ⇑f
+  simp only [mul_one, hf] at this
+  ext τ
+  rw [coe_atkinLehnerOperatorGamma1, ModularForm.coe_levelRaise, FunLike.coe_smul,
+    ModularForm.coe_levelRaise]
+  exact congrFun this τ
 
-variable [NeZero Q]
-
-/-- **The Atkin–Lehner operator sends `V₁ f` to `Q ^ (k - 1) · V_Q f`** for a level-one form `f`:
-the level-raise intertwining relation at `d = 1`, `e = Q`, with lower level `1`. -/
+/-- **The Atkin–Lehner operator sends `V₁ f` to `Q ^ (k - 1) · V_Q f`** for a level-one form
+`f`. -/
 theorem atkinLehnerOperatorGamma1_levelRaise_one_of_levelOne (hQN : Q ∣ N)
     (h : IsAtkinLehnerMatrix N Q M)
     (h₁ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • (Gamma1 1).map (mapGL ℝ))
@@ -89,19 +100,10 @@ theorem atkinLehnerOperatorGamma1_levelRaise_one_of_levelOne (hQN : Q ∣ N)
     (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
     atkinLehnerOperatorGamma1 (NeZero.pos Q) hQN h k (ModularForm.levelRaise 1 h₁ f) =
       (Q : ℂ) ^ (k - 1) • ModularForm.levelRaise Q hQ f := by
-  obtain ⟨R, hR⟩ := hQN
-  obtain ⟨W', hW', hmul⟩ := h.exists_scaleGL_mul_atkinLehnerGL (d₁ := 1) (d₂ := 1) (e₁ := Q)
-    (Q₁ := 1) (M' := 1) (e₂ := R) (NeZero.pos Q) one_pos (by ring) (by rw [hR]; ring)
-  have := h.smul_slash_scaleGL_slash_atkinLehnerGL (NeZero.pos Q) one_pos hW' hmul (k := k) ⇑f
-  simp only [mul_one, Nat.cast_one, one_zpow, one_smul, inv_one, one_mul,
-    slash_atkinLehnerGL_one_of_levelOne hW' f] at this
-  ext τ
-  rw [coe_atkinLehnerOperatorGamma1, ModularForm.coe_levelRaise, FunLike.coe_smul,
-    ModularForm.coe_levelRaise, Nat.cast_one, one_zpow, one_smul]
-  exact congrFun this τ
+  rw [atkinLehnerOperatorGamma1_levelRaise_of_levelOne (one_mul Q).symm hQN h h₁ hQ f,
+    Nat.cast_one, inv_one, one_mul]
 
-/-- **The Atkin–Lehner operator sends `V_Q f` to `Q⁻¹ · V₁ f`** for a level-one form `f`: the
-level-raise intertwining relation at `d = Q`, `e = 1`, with lower level `1`. -/
+/-- **The Atkin–Lehner operator sends `V_Q f` to `Q⁻¹ · V₁ f`** for a level-one form `f`. -/
 theorem atkinLehnerOperatorGamma1_levelRaise_self_of_levelOne (hQN : Q ∣ N)
     (h : IsAtkinLehnerMatrix N Q M)
     (h₁ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • (Gamma1 1).map (mapGL ℝ))
@@ -109,16 +111,8 @@ theorem atkinLehnerOperatorGamma1_levelRaise_self_of_levelOne (hQN : Q ∣ N)
     (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
     atkinLehnerOperatorGamma1 (NeZero.pos Q) hQN h k (ModularForm.levelRaise Q hQ f) =
       (Q : ℂ)⁻¹ • ModularForm.levelRaise 1 h₁ f := by
-  obtain ⟨R, hR⟩ := hQN
-  obtain ⟨W', hW', hmul⟩ := h.exists_scaleGL_mul_atkinLehnerGL (d₁ := Q) (d₂ := 1) (e₁ := 1)
-    (Q₁ := 1) (M' := 1) (e₂ := R) (NeZero.pos Q) one_pos (by ring) (by rw [hR]; ring)
-  have := h.smul_slash_scaleGL_slash_atkinLehnerGL (NeZero.pos Q) one_pos hW' hmul (k := k) ⇑f
-  simp only [mul_one, Nat.cast_one, one_zpow, one_smul,
-    slash_atkinLehnerGL_one_of_levelOne hW' f] at this
-  ext τ
-  rw [coe_atkinLehnerOperatorGamma1, ModularForm.coe_levelRaise, FunLike.coe_smul,
-    ModularForm.coe_levelRaise, Nat.cast_one, one_zpow, one_smul]
-  exact congrFun this τ
+  rw [atkinLehnerOperatorGamma1_levelRaise_of_levelOne (mul_one Q).symm hQN h hQ h₁ f,
+    Nat.cast_one, one_zpow, mul_one]
 
 /-- **The Atkin–Lehner image of `V₁ f - Q ^ k · V_Q f`** for a level-one form `f` of weight `k`
 is `Q ^ (k - 1) · (V_Q f - V₁ f)`. -/

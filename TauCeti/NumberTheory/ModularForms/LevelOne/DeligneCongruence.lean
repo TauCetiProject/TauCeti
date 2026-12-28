@@ -30,8 +30,9 @@ valuation `-1` for `B_k`. The Eisenstein multiplier `-2k/B_k` therefore has valu
   agree over `ℚ_[p]`.
 * `TauCeti.ModularForm.map_toZMod_eisensteinQExpansionPadic`: the integral series
   reduces to `1` when the multiplier has norm less than one.
-* `TauCeti.ModularForm.exists_natCast_eq_one_and_map_intCast_eq_qExpansion_nsmul_E`: a multiple
-  `D • E_k` with `D ≡ 1` modulo `p` has an integral `q`-expansion congruent to `1` modulo `p`.
+* `TauCeti.ModularForm.exists_natCast_eq_one_and_map_intCast_eq_qExpansion_nsmul_E`: for even
+  `k ≥ 3` whose multiplier has `p`-adic norm less than one, some multiple `D • E_k` with `D ≡ 1`
+  modulo `p` has an integral `q`-expansion congruent to `1` modulo `p`.
 * `ModularForm.qExpansion_mul_restrict_E_and_map_toZMod`: let `f` be a modular form on a
   subgroup `Γ` of the image of `SL(2, ℝ)`, with `Γ.HasDetPlusMinusOne`, `cuspFunction 1 f`
   analytic at zero, and compatible rational and integral expansions `S` and `T`. For even
@@ -216,17 +217,17 @@ theorem map_toZMod_eisensteinQExpansionPadic {k : ℕ}
   apply (map_toZMod_eisensteinQExpansionPadic_eq_one_iff hle).mpr
   rwa [Padic.eq_padicNorm]
 
-/-- **An integral multiple of `E_k` congruent to `1` modulo `p`.** If the Eisenstein multiplier
-`-2k / B_k` has positive `p`-adic valuation, for instance when `p - 1` divides `k`, then some
-natural number `D ≡ 1` modulo `p` makes the `q`-expansion of `D • E_k` integral and congruent to
-`1` modulo `p`. Writing the multiplier as `u / v` in lowest terms, `p` divides `u` and not `v`,
-and `D = m v` for an inverse `m` of `v` modulo `p`: the coefficients of `D • E_k` are `D` and the
-multiples `m u σ_{k - 1}(n)` of `p`. -/
+/-- **An integral multiple of `E_k` congruent to `1` modulo `p`.** For even `k ≥ 3`, if the
+Eisenstein multiplier `-2k / B_k` has positive `p`-adic valuation, for instance when `p - 1`
+divides `k`, then some natural number `D ≡ 1` modulo `p` makes the `q`-expansion of `D • E_k`
+integral and congruent to `1` modulo `p`. -/
 theorem exists_natCast_eq_one_and_map_intCast_eq_qExpansion_nsmul_E {k : ℕ} (hk : 3 ≤ k)
     (he : Even k) (h : ‖(eisensteinMultiplier k : ℚ_[p])‖ < 1) :
     ∃ D : ℕ, (D : ZMod p) = 1 ∧ ∃ H : ℤ⟦X⟧,
       H.map (Int.castRingHom ℂ) = qExpansion 1 (D • E hk) ∧
         H.map (Int.castRingHom (ZMod p)) = 1 := by
+  -- write the multiplier as `c = u / v` in lowest terms and take `D = m v` for an inverse `m` of
+  -- `v` modulo `p`: the coefficients of `D • E_k` are `D` and the multiples `m u σ_{k - 1}(n)`
   set c := eisensteinMultiplier k
   -- the denominator of `c` is prime to `p`, and its numerator is divisible by `p`
   have hden : ‖((c.den : ℕ) : ℚ_[p])‖ = 1 := by
