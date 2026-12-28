@@ -113,9 +113,10 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
   torus point on the root planes, nondegenerate when the point is regular.
 * `TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup`: the Kirillov
   form of a torus point is nondegenerate on the planes of the roots not vanishing at it.
-* `TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`,
-  `TauCeti.IsRootPlaneDecomposition.range_ad_le_biSup`: the image of `ad p` is the sum of the
+* `TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`: the image of `ad p` is the sum of the
   planes of the roots not vanishing at `p`.
+* `TauCeti.IsRootPlaneDecomposition.range_ad_le_biSup`: the image of `ad p` lies in the sum of
+  the planes of the roots not vanishing at `p`.
 * `TauCeti.IsRootPlaneDecomposition.lie_eq_zero_iff_mem_dualAnnihilator_iSup`,
   `TauCeti.IsRootPlaneDecomposition.lie_lie_dual_eq_zero_iff`: a regular element fixes the
   covectors vanishing on the planes, and fixes no nonzero orbit direction there.

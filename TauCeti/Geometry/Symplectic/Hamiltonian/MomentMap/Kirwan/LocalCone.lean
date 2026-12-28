@@ -57,8 +57,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`:
 
 In the namespace `TauCeti.IsRootPlaneDecomposition`:
 
-* `map_nhds_coe_chamberMap_eq`: `μ₊` maps the neighbourhoods of `m` onto the neighbourhoods of `p`
-  in `p + L`. Here `M` need not be connected nor `μ₊` proper.
+* `map_nhds_coe_chamberMap_eq_nhdsWithin_kirwanLocalCone`: `μ₊` maps the neighbourhoods of `m`
+  onto the neighbourhoods of `p` in `p + L`. Here `M` need not be connected nor `μ₊` proper.
 * `eventually_mem_closedChamber_and_apply_mem_range_iff`: near `p`, the set `Δ` is `p + L`.
 * `mem_kirwanLocalCone_iff_exists_pos`: `q ∈ L` if and only if `p + c q ∈ Δ` for some `c > 0`.
 * `kirwanLocalCone_eq_of_apply_eq`, `convex_kirwanLocalCone`: hence `L` does not depend on the point
@@ -292,7 +292,7 @@ Lie group `G` act smoothly on a symplectic manifold `(M, σ)` with equivariant m
 let `μ m = B p` with `p` in the closed chamber, possibly on a wall. Then the chamber map sends the
 neighbourhoods of `m` onto the neighbourhoods of `p` within `p + L`, for `L` the local cone at `m`.
 Neither connectedness of `M` nor properness of the chamber map is needed. -/
-theorem map_nhds_coe_chamberMap_eq (h : σ.IsEquivariantMomentMap μ)
+theorem map_nhds_coe_chamberMap_eq_nhdsWithin_kirwanLocalCone (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsSymplectic) {p : t} (hp : p ∈ closedChamber α X) {m : M} (hm : μ m = B p) :
     map (fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) (𝓝 m) =
       𝓝[{q | q - p ∈ h.kirwanLocalCone hσ B α X p m}] p := by
@@ -411,7 +411,8 @@ theorem eventually_mem_closedChamber_and_apply_mem_range_iff (h : σ.IsEquivaria
   have hfm : f m = p := by
     simp only [f]
     rw [hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX hp hm]
-  have hmap : map f (𝓝 m) = 𝓝[C] p := hD.map_nhds_coe_chamberMap_eq hT hB hsep hF ht hX h hσ hp hm
+  have hmap : map f (𝓝 m) = 𝓝[C] p :=
+    hD.map_nhds_coe_chamberMap_eq_nhdsWithin_kirwanLocalCone hT hB hsep hF ht hX h hσ hp hm
   have hrange : range f = {q : t | q ∈ closedChamber α X ∧ B q ∈ range μ} :=
     hD.range_coe_chamberMap hT hB hsep hF ht hX h.apply_smul
   -- `O` is an open neighbourhood of `m` mapped into `C`, onto the points of `C` near `p`.
@@ -544,7 +545,8 @@ theorem map_nhds_coe_chamberMap_eq_nhdsWithin_range (h : σ.IsEquivariantMomentM
         (𝓝 (g • y)) := by
     rw [← Homeomorph.smul_apply, ← (Homeomorph.smul g).map_nhds_eq y, map_map]
     exact congrArg (map · (𝓝 y)) hsmul.symm
-  refine hmap.trans <| (hD.map_nhds_coe_chamberMap_eq hT hB hsep hF ht hX h hσ hp hg).trans ?_
+  refine hmap.trans <| (hD.map_nhds_coe_chamberMap_eq_nhdsWithin_kirwanLocalCone hT hB hsep hF ht
+    hX h hσ hp hg).trans ?_
   refine nhdsWithin_eq_iff_eventuallyEqSet.2 ?_
   filter_upwards [hD.eventually_mem_closedChamber_and_apply_mem_range_iff hT hB hsep hF ht hX h hσ
     hproper hp hg] with q hq

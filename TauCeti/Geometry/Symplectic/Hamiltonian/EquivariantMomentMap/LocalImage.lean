@@ -72,35 +72,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MulAction G M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M]
   {σ : SmoothTwoForm IM M} {μ : M → Dual ℝ (GroupLieAlgebra I G)}
 
-/-- An equivariant local homeomorphism `Ψ` from a neighbourhood of `p` to a balanced product
-`G ×_K Z`, with `Ψ p = [1, 0]`, gives the slice `s z = Ψ⁻¹ [1, z]` through `p`: every point near `p`
-is moved by `G` to `s z` with `z` near `0`. -/
-private theorem slice_of_openPartialHomeomorph {G X Z : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {K : Subgroup G} [TopologicalSpace Z] [Zero Z] [MulAction K Z]
-    [ContinuousSMul K Z] [TopologicalSpace X] [MulAction G X]
-    (Ψ : OpenPartialHomeomorph X (BalancedProduct K K.RightTranslation Z)) {p : X}
-    (hp : p ∈ Ψ.source) (hΨp : Ψ p = BalancedProduct.mk K (K.toRightTranslation 1) 0)
-    (hΨ : ∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x) :
-    ContinuousAt (fun z ↦ Ψ.symm (BalancedProduct.mk K (K.toRightTranslation 1) z)) 0 ∧
-      Ψ.symm (BalancedProduct.mk K (K.toRightTranslation 1) 0) = p ∧
-      (∀ᶠ z in 𝓝 0, BalancedProduct.mk K (K.toRightTranslation 1) z ∈ Ψ.target) ∧
-      ∀ W ∈ 𝓝 (0 : Z), ∀ᶠ y in 𝓝 p, ∃ g : G, ∃ z ∈ W,
-        g • y = Ψ.symm (BalancedProduct.mk K (K.toRightTranslation 1) z) := by
-  have hc : Continuous (BalancedProduct.mk K (K.toRightTranslation 1) : Z → _) :=
-    BalancedProduct.continuous_mk.comp (continuous_const.prodMk continuous_id)
-  have h0 : BalancedProduct.mk K (K.toRightTranslation 1) (0 : Z) ∈ Ψ.target :=
-    hΨp ▸ Ψ.map_source hp
-  refine ⟨(Ψ.continuousAt_symm h0).comp hc.continuousAt, hΨp ▸ Ψ.left_inv hp,
-    hc.continuousAt.eventually_mem (Ψ.open_target.mem_nhds h0), fun W hW ↦ ?_⟩
-  have h1 := (BalancedProduct.isOpenQuotientMap_mk_toRightTranslation (K := K)
-    (Z := Z)).isOpenMap.image_mem_nhds (x := (1, 0)) (continuous_snd.continuousAt hW)
-  rw [← hΨp] at h1
-  filter_upwards [(Ψ.continuousAt hp).eventually_mem h1, Ψ.open_source.mem_nhds hp]
-    with y ⟨⟨g, z⟩, hzW, hy⟩ hyΨ
-  have hgy : Ψ (g⁻¹ • y) = BalancedProduct.mk K (K.toRightTranslation 1) z := by
-    rw [(hΨ g⁻¹ y hyΨ).2, ← hy, BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel]
-  exact ⟨g⁻¹, z, hzW, hgy ▸ (Ψ.left_inv (hΨ g⁻¹ y hyΨ).1).symm⟩
-
 /-- The slice of the Marle–Guillemin–Sternberg normal form at `p`, for a splitting
 `𝔤 = 𝔤_p ⊕ 𝔪 ⊕ 𝔮` with `𝔤_p ⊕ 𝔪 = 𝔤_{μ(p)}`. It is parametrised by `(a, v) ∈ 𝔪* × V`, and at the
 point of parameter `(a, v)` the moment map is `μ(p)` on `𝔮`, `μ(p) + a` on `𝔪` and `μ(p) + μ_V(v)`
@@ -146,7 +117,8 @@ private theorem IsEquivariantMomentMap.exists_normalForm_slice
   obtain ⟨Φ, hp, hΦp, hΦG, -, hΦμ⟩ :=
     exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticSlice
       h𝔪 h𝔪' h𝔮 hι hrange hσ.isNondegenerate hσG h hσ.isClosed
-  obtain ⟨hs, hs0, hst, hsW⟩ := slice_of_openPartialHomeomorph Φ.toOpenPartialHomeomorph hp hΦp hΦG
+  obtain ⟨hs, hs0, hst, hsW⟩ := BalancedProduct.slice_of_openPartialHomeomorph
+    Φ.toOpenPartialHomeomorph hp hΦp hΦG
   refine ⟨_, hs, hs0, hst.mono fun z hz ↦ ?_, hsW⟩
   -- On the slice `μ = μ(p) + a ∘ P + μ_V(v) ∘ R`, for the projections `P` to `𝔪` and `R` to `𝔤_p`.
   have hμs (ξ : GroupLieAlgebra I G) := DFunLike.congr_fun
