@@ -45,8 +45,9 @@ of the covariance, which contributes the Jacobian `√(det S)` and turns the iso
 form into the one of `S⁻¹`.
 
 The real-valued density is continuous in the observation
-(`continuous_multivariateGaussianPDFReal`). For a positive covariance determinant the shifted
-and scaled density has a positive lower bound on each ball
+(`continuous_multivariateGaussianPDFReal`). For a positive semidefinite covariance parameter it is
+at most its value at the mean (`multivariateGaussianPDFReal_le_apply_mean`). For a positive
+covariance determinant the shifted and scaled density has a positive lower bound on each ball
 (`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`), so a measure that integrates it is
 finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal`).
 
