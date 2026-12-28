@@ -113,8 +113,11 @@ noncomputable def extensionEquivTransporter (f : N →* H) {φ : Multiplicative 
 theorem coe_extensionEquivTransporter_apply (f : N →* H) {φ : Multiplicative ℤ →* MulAut N}
     (F : {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp SemidirectProduct.inl = f}) :
     (f.extensionEquivTransporter F : H) = F.val (SemidirectProduct.inr (ofAdd 1)) := by
-  exact GroupExtension.coe_extensionEquivTransporter_apply (SemidirectProduct.toGroupExtension φ)
-    (SemidirectProduct.rightHom_inr (ofAdd 1)) f F
+  unfold extensionEquivTransporter
+  -- The semidirect projection is the right map of the associated extension.
+  erw [Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+  exact (Equiv.refl_apply _).trans (GroupExtension.coe_extensionEquivTransporter_apply
+    (SemidirectProduct.toGroupExtension φ) (SemidirectProduct.rightHom_inr (ofAdd 1)) f F)
 
 @[simp]
 theorem coe_extensionEquivTransporter_symm_apply (f : N →* H) {φ : Multiplicative ℤ →* MulAut N}
