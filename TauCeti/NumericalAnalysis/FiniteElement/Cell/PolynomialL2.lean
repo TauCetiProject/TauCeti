@@ -10,6 +10,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.BoundedVariation.Simplex
 import TauCeti.Analysis.MvPolynomial.Divergence
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # L² pairings of polynomial vector fields on a simplex
@@ -74,19 +75,15 @@ theorem sum_polynomialL2_le_of_pushforward {v w : Fin d → P}
     EuclideanSpace.euclideanHausdorffMeasure_eq_volume, K.setIntegral_closedInterior_eq,
     closedInterior_refSimplex, smul_eq_mul, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-  rw [← integral_const_mul]
   let V (x : E) : E := WithLp.toLp 2 fun l ↦ polynomialEvalₗ (Fin d) (v l) x
   have hV : Continuous V := (PiLp.continuous_toLp 2 _).comp (continuous_pi fun l ↦
     ((v l).contDiff_polynomialEvalₗ (n := 0)).continuous)
-  have hc := (refSimplex d).isCompact_closedInterior
-  rw [closedInterior_refSimplex] at hc
+  have hV₂ := (refSimplex d).memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
+    hV.continuousOn 2
+  rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume, closedInterior_refSimplex] at hV₂
   simp_rw [he]
-  refine integral_mono
-    (((K.cellJacobian.continuous.comp hV).norm.pow 2).continuousOn.integrableOn_compact
-      (μ := volume) hc)
-    (((hV.norm.pow 2).continuousOn.integrableOn_compact (μ := volume) hc).const_mul _) fun x ↦ ?_
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) ((K.cellJacobian.toContinuousLinearMap.le_opNorm
-    (V x)).trans (mul_le_mul_of_nonneg_right K.norm_cellJacobian_le (norm_nonneg _))) 2
+  exact (memLp_clm_apply_and_integral_norm_sq_le
+    (B := fun _ ↦ K.cellJacobian.toContinuousLinearMap) aestronglyMeasurable_const
+    (Filter.Eventually.of_forall fun _ ↦ K.norm_cellJacobian_le) hV₂).2
 
 end Affine.Simplex
