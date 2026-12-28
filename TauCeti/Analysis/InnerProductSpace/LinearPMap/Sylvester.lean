@@ -331,17 +331,6 @@ private theorem sylvesterEquation_weakIntegralSylvester
   have hR := (hP x).inner (𝕜 := ℂ) ((C.continuous.tendsto _).comp (hQ y))
   exact tendsto_nhds_unique (hL.congr (weak_sylvester_cutoff hA hB C hδ hsep x y)) hR
 
-omit [CompleteSpace F] in
-private theorem disjoint_spectrum_of_spectralSetsSeparated_univ
-    {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F} (hA : IsSelfAdjoint A) {δ : ℝ} (hδ : 0 < δ)
-    (hsep : SpectralSetsSeparated A B Set.univ Set.univ δ) :
-    Disjoint A.spectrum B.spectrum := by
-  refine Set.disjoint_left.2 fun z hzA hzB ↦ ?_
-  obtain ⟨a, rfl⟩ := hA.spectrum_subset_range_ofReal hzA
-  have h := hsep.bound (mem_realSpectrum_iff.2 hzA) trivial (mem_realSpectrum_iff.2 hzB) trivial
-  rw [sub_self, abs_zero] at h
-  exact (not_le_of_gt hδ) h
-
 /-- **Existence and uniqueness for the domain-aware Sylvester equation.** If `A` and `B` are
 self-adjoint partial linear maps on complex Hilbert spaces whose spectra are pairwise separated by
 `δ > 0`, then for every bounded `C : F →L[ℂ] E` there is a unique bounded `X : F →L[ℂ] E` solving
@@ -354,7 +343,7 @@ theorem _root_.IsSelfAdjoint.existsUnique_sylvesterEquation {A : E →ₗ.[ℂ] 
     sylvesterEquation_weakIntegralSylvester hA hB C hδ hsep,
     fun _ hY ↦ hY.eq_of_disjoint_spectrum
       (sylvesterEquation_weakIntegralSylvester hA hB C hδ hsep) hA hB
-      (disjoint_spectrum_of_spectralSetsSeparated_univ hA hδ hsep)⟩
+      (hsep.disjoint_spectrum hA hδ)⟩
 
 /-- **Weak Haagerup–Zsidó integral representation.** Let `U` and `V` be the unitary groups with
 complex generators `i A` and `i B`, whose spectra are pairwise separated by `δ > 0`. Then every

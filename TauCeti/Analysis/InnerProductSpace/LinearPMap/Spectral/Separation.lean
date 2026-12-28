@@ -128,4 +128,17 @@ theorem SpectralSetsSeparated.mono_sets
   intro a ha has' b hb hbt'
   exact h.bound ha (hs has') hb (ht hbt')
 
+/-- If the full real spectra of `A` and `B` are separated by a strictly positive distance and
+`A` is self-adjoint, then the full spectra of `A` and `B` are disjoint. -/
+theorem SpectralSetsSeparated.disjoint_spectrum [CompleteSpace E]
+    {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F} {δ : ℝ}
+    (hsep : SpectralSetsSeparated A B Set.univ Set.univ δ)
+    (hA : IsSelfAdjoint A) (hδ : 0 < δ) :
+    Disjoint A.spectrum B.spectrum := by
+  refine Set.disjoint_left.2 fun z hzA hzB ↦ ?_
+  obtain ⟨a, rfl⟩ := hA.spectrum_subset_range_ofReal hzA
+  have h := hsep.bound (mem_realSpectrum_iff.2 hzA) trivial (mem_realSpectrum_iff.2 hzB) trivial
+  rw [sub_self, abs_zero] at h
+  exact (not_le_of_gt hδ) h
+
 end LinearPMap
