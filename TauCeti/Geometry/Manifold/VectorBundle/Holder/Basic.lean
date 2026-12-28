@@ -76,8 +76,10 @@ section (`TauCeti.HolderSection.toSection`), which is continuous, and differenti
 * `TauCeti.FiniteBundleAtlas.MemHolderSection.of_coord_eq_clm_apply`: a section whose readings are
   fixed linear maps applied to those of a section of class `C^{k,α}`, possibly of another bundle,
   is of class `C^{k,α}`, and `TauCeti.HolderSection.norm_le_mul_norm_of_coord_eq_clm_apply`: its
-  norm is bounded accordingly, and preserved by linear isometries
-  (`TauCeti.HolderSection.norm_eq_of_coord_eq_linearIsometryEquiv_apply`).
+  norm is bounded accordingly.
+* `TauCeti.HolderSection.norm_eq_of_coord_eq_linearIsometryEquiv_apply`: the norm is preserved when
+  the readings are related by linear isometry equivalences and the charts of the second atlas have
+  the same images as the charts of the first under a surjection of the index sets.
 * `TauCeti.FiniteBundleAtlas.MemHolderSection.contMDiff`: sections of class `C^{k,α}` are `Cᵏ`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_subsingleton`: over a manifold of dimension
   zero every section is of class `C^{k,α}`.
@@ -340,23 +342,24 @@ theorem norm_le_mul_norm_of_coord_eq_clm_apply {F' : Type*} [NormedAddCommGroup 
         ((one_mul _).trans_le (norm_component_le w (σ i)))
 
 /-- **Constant isometries of the model fibre, norms.** Let the charts `i` of a finite bundle atlas
-`B` of a bundle `V'` have the same images as the charts `σ i` of `A`, for a bijection `σ`, and let
+`B` of a bundle `V'` have the same images as the charts `σ i` of `A`, for a surjection `σ`, and let
 the reading of `v` in chart `i` be a fixed linear isometry equivalence applied to the reading of
 `w`. Then `‖v‖ = ‖w‖`. -/
 theorem norm_eq_of_coord_eq_linearIsometryEquiv_apply {F' : Type*} [NormedAddCommGroup F']
     [NormedSpace ℝ F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
     [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
     [FiberBundle F' V'] [VectorBundle ℝ F' V'] {B : FiniteBundleAtlas E M F' V'}
-    {w : HolderSection A k α} {v : HolderSection B k α} (σ : Fin B.n ≃ Fin A.n)
-    (hσ : ∀ i, B.image i = A.image (σ i)) (L : Fin B.n → F ≃ₗᵢ[ℝ] F')
+    {w : HolderSection A k α} {v : HolderSection B k α} {σ : Fin B.n → Fin A.n}
+    (hσs : Function.Surjective σ) (hσ : ∀ i, B.image i = A.image (σ i)) (L : Fin B.n → F ≃ₗᵢ[ℝ] F')
     (h : ∀ i, ∀ y ∈ B.image i, B.coord i (toSection v) y = L i (A.coord (σ i) (toSection w) y)) :
     ‖v‖ = ‖w‖ := by
   refine le_antisymm ((norm_le_mul_norm_of_coord_eq_clm_apply σ (fun i ↦ (hσ i).le)
     (fun i ↦ (L i : F →L[ℝ] F')) zero_le_one (fun i u ↦ by simp) h).trans_eq (one_mul _)) ?_
-  refine (norm_le_mul_norm_of_coord_eq_clm_apply σ.symm
-    (fun i ↦ by rw [hσ, σ.apply_symm_apply]) (fun i ↦ ((L (σ.symm i)).symm : F' →L[ℝ] F))
-    zero_le_one (fun i u ↦ by simp) fun i y hy ↦ ?_).trans_eq (one_mul _)
-  rw [h _ y (by rwa [hσ, σ.apply_symm_apply]), σ.apply_symm_apply]
+  obtain ⟨τ, hτ⟩ := hσs.hasRightInverse
+  refine (norm_le_mul_norm_of_coord_eq_clm_apply τ (fun i ↦ by rw [hσ, hτ i])
+    (fun i ↦ ((L (τ i)).symm : F' →L[ℝ] F)) zero_le_one (fun i u ↦ by simp)
+    fun i y hy ↦ ?_).trans_eq (one_mul _)
+  rw [h _ y (by rwa [hσ, hτ i]), hτ i]
   simp
 
 /-- **Joint continuity.** The value `toSection w x` depends jointly continuously on the element `w`

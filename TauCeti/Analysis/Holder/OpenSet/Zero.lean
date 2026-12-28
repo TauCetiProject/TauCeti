@@ -27,7 +27,8 @@ together, for instance to land in `C^{0,α}(Ω)` with `ContinuousLinearMap.compC
   (`TauCeti.CkHolderSpaceOn.zeroEquivHolderSpace_apply`,
   `TauCeti.CkHolderSpaceOn.zeroEquivHolderSpace_symm_apply`).
 * `TauCeti.CkHolderSpaceOn.exists_apply_eq_and_norm_le_of_norm_fderiv_le`: on a convex open set, a
-  bounded function with bounded derivative is `C^{0,α}`, with an explicit bound on its norm.
+  bounded function with bounded derivative is `C^{0,α}` for `α ≤ 1`, with an explicit bound on its
+  norm.
 -/
 
 public noncomputable section

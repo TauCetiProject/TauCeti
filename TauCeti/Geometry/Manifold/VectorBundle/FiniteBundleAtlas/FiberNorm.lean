@@ -26,7 +26,7 @@ open scoped NNReal
 
 namespace TauCeti.FiniteBundleAtlas
 
-variable {E : Type*} [NormedAddCommGroup E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+variable {E : Type*} [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]

@@ -42,8 +42,9 @@ none of these choices.
   characterization of `C^{0,α}` sections.
 * `TauCeti.HolderSection.exists_forall_hasParallelIncrementLE` and
   `TauCeti.HolderSection.exists_norm_le_mul_add_of_hasParallelIncrementLE`: the norm of `C^{0,α}(V)`
-  is equivalent to the supremum of the fibre norms plus the constant in the bound on parallel
-  increments.
+  is equivalent to the supremum of the fibre norms plus the least constant `κ ≥ 0` in the bound
+  `κ ℓ ^ α` on parallel increments along curves of length `ℓ ≤ δ`, for a sufficiently small scale
+  `δ > 0` fixed for all sections.
 
 ## The argument
 
