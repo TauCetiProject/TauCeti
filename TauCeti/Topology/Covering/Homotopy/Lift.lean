@@ -15,13 +15,13 @@ import TauCeti.Topology.Homotopy.OfApplyZero
 # Homotopy lifting with a prescribed initial lift
 
 The endpoint of a lifted homotopy is a lift of the terminal map that is homotopic to the
-prescribed initial lift. For maps from a preconnected domain, a deck transformation relating
-the two possible points of each fiber gives a choice of source lift when the target lift is
-prescribed as well.
+prescribed initial lift. On a preconnected domain, a homotopy between projected maps gives a
+homotopy to a prescribed target lift from either the source lift or its deck translate. This
+uses the hypothesis that for each point in the covering space, every point of its fiber is
+either that point or its image under the prescribed deck transformation.
 
 When two annulus rim maps have homotopic projections in an orientation double cover, one of
 the two lifts of the source projection is homotopic to the chosen target lift.
-The proofs use Mathlib's `IsCoveringMap.liftHomotopy`, `IsCoveringMap.eq_of_comp_eq`, and `deck`.
 
 ## References
 
@@ -38,7 +38,8 @@ universe u v w
 variable {A : Type u} [TopologicalSpace A] {E : Type v} [TopologicalSpace E]
   {X : Type w} [TopologicalSpace X]
 
-/-- A prescribed continuous lift extends through a homotopy to a lift of its other end. -/
+/-- Given a continuous lift of the initial map of a homotopy, there is a continuous lift of the
+terminal map that is homotopic to the initial lift. -/
 theorem exists_homotopic_lift {p : E → X} (hp : IsCoveringMap p)
     {f g : C(A, X)} (hfg : f.Homotopic g) (u : C(A, E)) (hu : p ∘ u = f) :
     ∃ v : C(A, E), p ∘ v = g ∧ u.Homotopic v := by
