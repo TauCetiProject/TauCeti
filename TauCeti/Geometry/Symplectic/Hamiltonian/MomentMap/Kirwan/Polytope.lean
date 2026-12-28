@@ -60,9 +60,10 @@ By Minkowski's theorem (`IsCompact.convexHull_extremePoints`) the compact convex
 convex hull of its extreme points. The finiteness does not use that `M` is connected; for
 disconnected `M` the set `Δ` need not be convex.
 
-The rationality of the polytope with respect to the weight lattice of `T` is proved in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Rational`. The description of its local
-cones is not treated here.
+The local cones of `Δ` are described in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.LocalCone`, and its rationality with
+respect to the weight lattice of `T` is proved in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Rational`.
 
 ## Main results
 
@@ -144,32 +145,23 @@ theorem eventually_add_smul_mem_closedChamber_and_apply_mem_range
   have : ProperSMul G M := properSMul_of_compactSpace G M
   refine Filter.Eventually.and ?_ ?_
   · -- The roots not vanishing at `p` keep their sign, and the others vanish on the whole line.
-    simp only [mem_closedChamber] at hp ⊢
+    simp only [mem_closedChamber (p := p + _)]
     refine Filter.eventually_all.2 fun i ↦ ?_
-    rcases (hp i).eq_or_lt with h0 | h0
-    · refine .of_forall fun s ↦ ?_
-      rcases mul_eq_zero.1 h0.symm with hi | hX
-      · simp [hi, hq i hi]
-      · simp [hX]
-    · have hc : Continuous fun s : ℝ ↦ α i (p + s • q) * α i X := by
-        simp only [map_add, map_smul, smul_eq_mul]
-        fun_prop
-      exact (hc.continuousAt.eventually_const_lt (by simpa using h0)).mono fun _ ↦ le_of_lt
+    by_cases hi : α i p = 0
+    · exact .of_forall fun s ↦ by simp [hi, hq i hi]
+    · have hc : Continuous fun s : ℝ ↦ p + s • q := by fun_prop
+      exact (hc.tendsto' 0 p (by simp)).eventually
+        (eventually_mul_nonneg_of_mem_closedChamber (α i).continuous_of_finiteDimensional hp hi)
   -- `⁅p, 𝔤⁆` is an invariant complement of the stabilizer of `μ m = B p`, and `B q` vanishes on it.
   have hBL := lieInvariant_of_isInvariantForm_adjointRepresentation hB
   have hstab : stabilizer G m ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) :=
     hm ▸ h.stabilizer_le_stabilizer_coadjointRepresentation m
-  let 𝔮 : Subrepresentation ((adjointRepresentation ℝ I G).comp (stabilizer G m).subtype) :=
-    { toSubmodule := LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)
-      apply_mem_toSubmodule := fun g _ hv ↦ by
-        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, adjointRepresentation_apply]
-        exact forall_adjointContinuousLinearMap_mem_range_ad hB hsep p g (hstab g.property) _ hv }
   obtain ⟨s, -, -, hs⟩ := h.exists_continuousAt_apply_eq_add_smul hσ
-    (fun g ↦ h.toIsMomentMap.mpullback_smul_of_mem_connectedComponent hσ.isClosed
-      (PreconnectedSpace.connectedComponent_eq_univ (1 : G) ▸ mem_univ g)) (p := m) (𝔮 := 𝔮)
-    (by rw [hm]; exact hD.isCompl_lieAnnihilator_range_ad hBL hsep p) hqm fun ξ hξ ↦
-      (Submodule.mem_dualAnnihilator _).1 (hD.apply_mem_dualAnnihilator_biSup hBL
-        (s := {i | α i p ≠ 0}) (fun i hi h0 ↦ hi (by simp [h0])) q) ξ (hD.range_ad_eq_biSup p ▸ hξ)
+    (h.toIsMomentMap.mpullback_smul hσ.isClosed) (p := m)
+    (𝔮 := rangeAdSubrepresentation hB hsep p hstab)
+    (by rw [toSubmodule_rangeAdSubrepresentation, hm]
+        exact hD.isCompl_lieAnnihilator_range_ad hBL hsep p) hqm fun ξ hξ ↦
+      hD.apply_eq_zero_of_mem_range_ad hBL p q (mem_rangeAdSubrepresentation_iff.1 hξ)
   filter_upwards [hs] with r hr
   exact ⟨s r, by rw [hr, hm]; simp⟩
 
