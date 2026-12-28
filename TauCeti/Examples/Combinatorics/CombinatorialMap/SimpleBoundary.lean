@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.SimpleBoundary
+public import TauCeti.Dynamics.Ergodic.InducedMap
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.ContourMap
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
@@ -115,26 +116,30 @@ example : (triangle.boundaryVertices (triangle.faceOf 0))ᶜ.ncard = 0 ∧ trian
   rw [Nat.card_fin] at hE
   omega
 
--- The vertex of the dart `0` has the darts `0` and `5`, and its two neighbours have the darts `1`,
--- `2` and `3`, `4`. In the submap on the darts of the edges `{0, 1}` and `{4, 5}`, the rotation
--- exchanges `0` and `5` and fixes `1` and `4`.
-example (h : Set.MapsTo triangle.toLocallyFiniteMap.α {2, 3}ᶜ {2, 3}ᶜ)
-    (d : ({2, 3}ᶜ : Set (Fin 6))) :
-    ((triangle.toLocallyFiniteMap.submap {2, 3}ᶜ h).σ d : Fin 6) = swap 0 5 (d : Fin 6) := by
-  rw [LocallyFiniteMap.coe_submap_σ_apply, toCombinatorialMap_toLocallyFiniteMap, triangle_σ]
+/-- The vertex of the dart `0` has the darts `0` and `5`, and its two neighbours have the darts `1`,
+`2` and `3`, `4`. The first return of the rotation to the darts of the edges `{0, 1}` and `{4, 5}`
+exchanges `0` and `5` and fixes `1` and `4`. -/
+theorem inducedMap_triangle_σ {d : Fin 6} (hd : d ∈ ({2, 3}ᶜ : Set (Fin 6))) :
+    inducedMap triangle.σ {2, 3}ᶜ d = swap 0 5 d := by
+  rw [triangle_σ]
   have hinj := (swap 0 5 * swap 1 2 * swap 3 4 : Perm (Fin 6)).injective
-  have hd : (d : Fin 6) = 0 ∨ (d : Fin 6) = 5 ∨ (d : Fin 6) = 1 ∨ (d : Fin 6) = 4 := by
-    have := d.property
-    generalize (d : Fin 6) = x at this
-    revert x
+  have hd' : d = 0 ∨ d = 5 ∨ d = 1 ∨ d = 4 := by
+    revert d
     decide
-  rcases hd with h | h | h | h <;> rw [h]
+  rcases hd' with rfl | rfl | rfl | rfl
   · exact (inducedMap_of_apply_mem (by decide)).trans (by decide)
   · exact (inducedMap_of_apply_mem (by decide)).trans (by decide)
   -- The rotation sends `1` to `2` and `4` to `3`, which are dropped, and then comes back.
   · exact (hinj.inducedMap_compl_pair_of_apply_eq (by decide) (by decide)).trans (by decide)
   · rw [Set.pair_comm]
     exact (hinj.inducedMap_compl_pair_of_apply_eq (by decide) (by decide)).trans (by decide)
+
+-- This is the rotation of the submap on the darts of these two edges.
+example (h : Set.MapsTo triangle.toLocallyFiniteMap.α {2, 3}ᶜ {2, 3}ᶜ)
+    (d : ({2, 3}ᶜ : Set (Fin 6))) :
+    ((triangle.toLocallyFiniteMap.submap {2, 3}ᶜ h).σ d : Fin 6) = swap 0 5 (d : Fin 6) := by
+  rw [LocallyFiniteMap.coe_submap_σ_apply, toCombinatorialMap_toLocallyFiniteMap,
+    inducedMap_triangle_σ d.property]
 
 -- The darts of these two edges are closed under the edge involution, as the submap requires.
 example : Set.MapsTo triangle.toLocallyFiniteMap.α {2, 3}ᶜ {2, 3}ᶜ := by
