@@ -64,6 +64,8 @@ each orbit is continuous since the base is compact.
 
 ## Main results
 
+* `TauCeti.ContinuousSection.exists_forall_norm_le`: over a compact base, the fibre norms of a
+  continuous section are bounded.
 * `TauCeti.ContinuousSection.norm_apply_le` and `TauCeti.ContinuousSection.norm_le_iff`: the
   characterisation of the sup norm.
 * `TauCeti.ContinuousSection.instCompleteSpace`: completeness for finite-rank bundles.
@@ -240,6 +242,14 @@ variable [CompactSpace B] [ContinuousFiberNorm F E]
 /-- Over a compact base, the fibre norms of a continuous section are bounded. -/
 theorem bddAbove_range_norm (s : ContinuousSection 𝕜 F E) : BddAbove (range fun x ↦ ‖s x‖) :=
   (isCompact_range s.continuous.norm_bundle_of_continuousFiberNorm).bddAbove
+
+omit [NormedAddCommGroup F] [FiberBundle F E] in
+/-- Over a compact base, the fibre norms of a section which is continuous as a map into the total
+space are bounded. -/
+theorem exists_forall_norm_le {s : ∀ x, E x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) :
+    ∃ C ≥ 0, ∀ x, ‖s x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := (isCompact_range hs.norm_bundle_of_continuousFiberNorm).bddAbove
+  exact ⟨max C 0, le_max_right _ _, fun x ↦ (hC (mem_range_self x)).trans (le_max_left _ _)⟩
 
 theorem norm_apply_le (s : ContinuousSection 𝕜 F E) (x : B) : ‖s x‖ ≤ ‖s‖ :=
   le_ciSup s.bddAbove_range_norm x
