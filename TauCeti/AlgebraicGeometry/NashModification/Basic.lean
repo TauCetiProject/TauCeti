@@ -77,6 +77,8 @@ isomorphism if `F` itself is finite locally free of rank `r` on all of `X`.
 * `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: the part of
   `N(X, F, r, U)` over `U` is dense if `U ⟶ N(X, F, r, U)` is dominant, for instance if `U` is
   reduced or its inclusion into `X` is quasi-compact.
+* `AlgebraicGeometry.Scheme.Modules.isSchemeTheoreticallyDominant_preimage_nashModificationToBase`:
+  the part of `N(X, F, r, U)` over an open containing `U` is scheme-theoretically dense.
 * `AlgebraicGeometry.Scheme.Modules.witness_nashModificationToBase` and
   `AlgebraicGeometry.Scheme.Modules.isModification_nashModificationToBase`: if `U` is dense in
   `X` and `U ⟶ N(X, F, r, U)` is dominant, for instance if `U` is also reduced or quasi-compact in
@@ -289,6 +291,36 @@ theorem dense_preimage_nashModificationToBase
   rintro _ ⟨x, rfl⟩
   rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
     toNashModification_nashModificationToBase]
+  exact x.property
+
+/-- The part of the Nash modification `N(X, F, r, U)` over any open containing `U` is
+scheme-theoretically dense. -/
+theorem isSchemeTheoreticallyDominant_preimage_nashModificationToBase {V : X.Opens} (hUV : U ≤ V) :
+    IsSchemeTheoreticallyDominant (nashModificationToBase F r U hF hr ⁻¹ᵁ V).ι := by
+  refine Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
+    (toNashModification F r U hF hr) ?_
+  rintro _ ⟨x, rfl⟩
+  rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+    toNashModification_nashModificationToBase]
+  exact hUV x.property
+
+/-- The part of the Nash modification `N(X, F, r, U)` over `U` is scheme-theoretically dense. So the
+lift `AlgebraicGeometry.Scheme.Modules.nashModificationLift` and the uniqueness of morphisms over
+`X` apply to the Nash modification itself. -/
+instance isSchemeTheoreticallyDominant_preimage_nashModificationToBase_self :
+    IsSchemeTheoreticallyDominant (nashModificationToBase F r U hF hr ⁻¹ᵁ U).ι :=
+  isSchemeTheoreticallyDominant_preimage_nashModificationToBase F r U hF hr le_rfl
+
+/-- If `W` is scheme-theoretically dense in `U`, the part of the Nash modification `N(X, F, r, U)`
+over `W` is scheme-theoretically dense. -/
+theorem isSchemeTheoreticallyDominant_preimage_nashModificationToBase_of_le {W : X.Opens}
+    (hWU : W ≤ U) [IsSchemeTheoreticallyDominant (X.homOfLE hWU)] :
+    IsSchemeTheoreticallyDominant (nashModificationToBase F r U hF hr ⁻¹ᵁ W).ι := by
+  refine Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
+    (X.homOfLE hWU ≫ toNashModification F r U hF hr) ?_
+  rintro _ ⟨x, rfl⟩
+  rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, Category.assoc,
+    toNashModification_nashModificationToBase, X.homOfLE_ι]
   exact x.property
 
 /-- If the open `U` is dense, and reduced or quasi-compact in `X`, it is a modification witness for

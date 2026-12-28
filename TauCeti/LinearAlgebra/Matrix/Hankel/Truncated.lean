@@ -131,20 +131,16 @@ theorem RepresentsUpTo.posDef_or_rank_hankelMatrix_eq {μ : Measure ℝ}
   classical
   refine or_iff_not_imp_left.mpr fun hpd => ?_
   -- a singular section of size `k + 1` has rank `|supp μ| ≤ k`
-  have hlt : (hankelMatrix m (k + 1)).rank < k + 1 := by
-    refine lt_of_le_of_ne ((rank_le_card_width _).trans_eq (Fintype.card_fin _)) fun heq => hpd ?_
-    rw [h.posSemidef_hankelMatrix.posDef_iff_isUnit, ← mulVec_surjective_iff_isUnit,
-      mulVec_surjective_iff_rank_eq_card, heq, Fintype.card_fin]
   have h₁ := h.rank_hankelMatrix_eq_min
-  have hs : μ.support.encard ≤ k := by
-    by_contra! hs
-    rw [min_eq_left (Order.add_one_le_of_lt hs)] at h₁
-    exact hlt.ne (by exact_mod_cast h₁)
+  have hs : μ.support.encard ≤ k := le_of_not_gt fun hs =>
+    hpd (h.posDef_hankelMatrix_iff_le_encard.mpr (Order.add_one_le_of_lt hs))
   rw [min_eq_right (hs.trans le_self_add)] at h₁
   cases k with
   | zero =>
     rw [show (hankelMatrix m 0).rank = 0 by
       simpa using rank_le_card_width (hankelMatrix m 0)]
+    have h₀ := h₁.trans_le hs
+    norm_cast at h₀
     omega
   | succ k =>
     have h₀ := (h.mono (by omega : 2 * k ≤ 2 * (k + 1))).rank_hankelMatrix_eq_min

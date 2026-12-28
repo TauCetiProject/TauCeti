@@ -59,6 +59,9 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
 * `TauCeti.max_lowerBoxDim_le_lowerBoxDim_union`: the lower dimension of a union is at least the
   maximum of the two
   lower dimensions, by monotonicity.
+* `TauCeti.coveringNumber_ne_top_of_le_mul_inv_rpow` and `TauCeti.tsum_minimalCover_rpow_le`: a
+  bound `N(ε, A) ≤ C ε ^ (-d)` at one radius makes the minimal cover finite and bounds
+  `t`-dimensional sums over it by `C * 2 ^ t * ε ^ (t - d)`.
 * `TauCeti.hausdorffMeasure_eq_zero_of_frequently_coveringNumber_le`: if `N(ε, A) ≤ ε ^ (-d)` for
   arbitrarily small `ε`, then `μH[t] A = 0` for every `t > d`.
 * `TauCeti.dimH_le_lowerBoxDim`: the Hausdorff dimension is at most the lower box-counting
@@ -228,13 +231,33 @@ theorem upperBoxDim_singleton (x : X) : upperBoxDim ({x} : Set X) = 0 :=
 theorem lowerBoxDim_singleton (x : X) : lowerBoxDim ({x} : Set X) = 0 :=
   (finite_singleton x).lowerBoxDim_eq_zero
 
-/-- A bound `N(ε, A) ≤ ε ^ (-d)` at a radius `ε > 0` forces the covering number to be finite. -/
-private theorem coveringNumber_ne_top_of_le_inv_rpow {ε d : ℝ≥0} (hε : 0 < ε)
-    (h : (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)) : coveringNumber ε A ≠ ⊤ :=
-  fun hN => by
-    rw [hN, ENat.toENNReal_top, top_le_iff] at h
-    exact ENNReal.rpow_ne_top_of_nonneg d.coe_nonneg
-      (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hε.ne')) h
+/-- A bound `N(ε, A) ≤ C ε ^ (-d)` at a radius `ε > 0`, with a finite constant `C`, forces the
+covering number to be finite. -/
+theorem coveringNumber_ne_top_of_le_mul_inv_rpow {C ε d : ℝ≥0} (hε : 0 < ε)
+    (h : (coveringNumber ε A : ℝ≥0∞) ≤ C * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)) : coveringNumber ε A ≠ ⊤ :=
+  ENat.toENNReal_ne_top.1 <| ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg d.coe_nonneg
+      (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hε.ne')))) h
+
+/-- If `N(ε, A) ≤ C ε ^ (-d)` at a radius `ε > 0`, then numbers `f y ≤ 2 ε`, one for each point `y`
+of a minimal cover of `A`, have `∑ (f y) ^ t ≤ C * 2 ^ t * ε ^ (t - d)` for every `t ≥ 0`. This
+applies to the diameters of the closed balls of radius `ε` about the points of the cover. -/
+theorem tsum_minimalCover_rpow_le {C ε d : ℝ≥0} {t : ℝ} (ht : 0 ≤ t) (hε : 0 < ε)
+    (h : (coveringNumber ε A : ℝ≥0∞) ≤ C * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ))
+    {f : minimalCover ε A → ℝ≥0∞} (hf : ∀ y, f y ≤ 2 * ε) :
+    ∑' y, f y ^ t ≤ C * 2 ^ t * (ε : ℝ≥0∞) ^ (t - d) := by
+  have h0 : (ε : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hε.ne'
+  calc ∑' y, f y ^ t
+      ≤ ∑' _ : minimalCover ε A, (2 * (ε : ℝ≥0∞)) ^ t :=
+        tsum_le_tsum fun y => ENNReal.rpow_le_rpow (hf y) ht
+    _ = coveringNumber ε A * (2 * (ε : ℝ≥0∞)) ^ t := by
+        rw [ENNReal.tsum_const, ENat.card_coe_set_eq,
+          encard_minimalCover (coveringNumber_ne_top_of_le_mul_inv_rpow hε h)]
+    _ ≤ C * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) * (2 * (ε : ℝ≥0∞)) ^ t := by gcongr
+    _ = C * 2 ^ t * (ε : ℝ≥0∞) ^ (t - d) := by
+        rw [ENNReal.rpow_sub _ _ h0 ENNReal.coe_ne_top, ENNReal.mul_rpow_of_nonneg _ _ ht,
+          ENNReal.inv_rpow, div_eq_mul_inv]
+        ring
 
 /-- A set that is not totally bounded has infinite lower box-counting dimension: its covering
 numbers are infinite at every small radius. -/
@@ -253,7 +276,7 @@ theorem lowerBoxDim_eq_top_of_not_totallyBounded (hA : ¬TotallyBounded A) :
   simp only [lowerBoxDim, iInf_eq_top, ENNReal.coe_ne_top, imp_false]
   intro d hd
   obtain ⟨ε, hle, hε⟩ := (hd.and_eventually (Ioo_mem_nhdsGT hε₀)).exists
-  exact coveringNumber_ne_top_of_le_inv_rpow hε.1 hle
+  exact coveringNumber_ne_top_of_le_mul_inv_rpow (C := 1) hε.1 (by simpa using hle)
     (top_unique (hN ▸ coveringNumber_anti hε.2.le))
 
 /-- A set that is not totally bounded has infinite upper box-counting dimension. -/
@@ -413,25 +436,6 @@ section EMetricSpace
 
 variable {X : Type*} [EMetricSpace X]
 
-/-- If `N(ε, A) ≤ ε ^ (-d)` at a radius `ε > 0`, then the closed balls of radius `ε` around the
-points of a minimal cover of `A` have `∑ (diam)^t ≤ 2 ^ t ε ^ (t - d)` for every `t ≥ 0`. -/
-private theorem tsum_ediam_closedEBall_minimalCover_le {A : Set X} {ε d : ℝ≥0} {t : ℝ}
-    (ht : 0 ≤ t) (hε : 0 < ε) (h : (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
-    ∑' i : minimalCover ε A, ediam (closedEBall (i : X) ε) ^ t ≤
-      2 ^ t * (ε : ℝ≥0∞) ^ (t - d) := by
-  have h0 : (ε : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hε.ne'
-  calc ∑' i : minimalCover ε A, ediam (closedEBall (i : X) ε) ^ t
-      ≤ ∑' _ : minimalCover ε A, (2 * (ε : ℝ≥0∞)) ^ t :=
-        tsum_le_tsum fun _ => ENNReal.rpow_le_rpow ediam_closedEBall_le ht
-    _ = coveringNumber ε A * (2 * (ε : ℝ≥0∞)) ^ t := by
-        rw [ENNReal.tsum_const, ENat.card_coe_set_eq,
-          encard_minimalCover (coveringNumber_ne_top_of_le_inv_rpow hε h)]
-    _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) * (2 * (ε : ℝ≥0∞)) ^ t := by gcongr
-    _ = 2 ^ t * (ε : ℝ≥0∞) ^ (t - d) := by
-        rw [ENNReal.rpow_sub _ _ h0 ENNReal.coe_ne_top, ENNReal.mul_rpow_of_nonneg _ _ ht,
-          ENNReal.inv_rpow, div_eq_mul_inv]
-        ring
-
 /-- The covers behind the box-counting dimensions control the Hausdorff measure: if
 `N(ε, A) ≤ ε ^ (-d)` for arbitrarily small `ε > 0`, then `μH[t] A = 0` for every `t > d`. -/
 theorem hausdorffMeasure_eq_zero_of_frequently_coveringNumber_le [MeasurableSpace X]
@@ -465,10 +469,12 @@ theorem hausdorffMeasure_eq_zero_of_frequently_coveringNumber_le [MeasurableSpac
           (Eventually.of_forall fun _ _ => ediam_closedEBall_le)
           (hgood.mono fun ε hε => by
             simpa only [iUnion_coe_set] using isCover_iff_subset_iUnion_closedEBall.1
-              (isCover_minimalCover (coveringNumber_ne_top_of_le_inv_rpow hε.1 hε.2)))
+              (isCover_minimalCover (coveringNumber_ne_top_of_le_mul_inv_rpow (C := 1) hε.1
+                (by simpa using hε.2))))
     _ ≤ liminf (fun ε : ℝ≥0 => 2 ^ t * (ε : ℝ≥0∞) ^ (t - d)) l :=
-        liminf_le_liminf (hgood.mono fun _ hε =>
-          tsum_ediam_closedEBall_minimalCover_le ht.le hε.1 hε.2)
+        liminf_le_liminf (hgood.mono fun _ hε => by
+          simpa using tsum_minimalCover_rpow_le (C := 1) ht.le hε.1 (by simpa using hε.2)
+            fun _ => ediam_closedEBall_le)
     _ = 0 := hlim.liminf_eq
 
 /-- **The Hausdorff dimension is at most the lower box-counting dimension**, in every extended

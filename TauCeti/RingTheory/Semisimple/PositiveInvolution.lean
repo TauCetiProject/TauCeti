@@ -47,6 +47,8 @@ finite-dimensional and semisimple.
 * `TauCeti.PositiveInvolution.isProperStar`: a positive involution is proper.
 * `TauCeti.PositiveInvolution.center_stable`: a positive involution preserves the centre.
 * `TauCeti.PositiveInvolution.centralIdempotent_fixed`: it fixes every central idempotent.
+* `TauCeti.semisimpleReducedTrace_self_mul_star_pos`: the identity involution of an ordered field
+  is positive.
 * `TauCeti.forall_pos_semisimpleReducedTrace_mul_star_iff_forall_pos_trace`: on a
   finite-dimensional algebra over an ordered field `F`, an involution has `Trd_{B/F}(x x*) > 0` for
   all `x ≠ 0` exactly when it has `Tr_{B/F}(L_{x x*}) > 0` for all `x ≠ 0`; the regular trace is a
@@ -91,6 +93,12 @@ theorem isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star
   have := isProperStar_of_forall_pos_mul_star
     (Algebra.semisimpleReducedTrace F R).toAddMonoidHom h
   exact isSemisimpleRing_of_isProperStar R
+
+/-- The identity involution of an ordered field `F` is positive: `Trd_{F/F}(x x*) = x² > 0` for
+`x ≠ 0`. -/
+theorem semisimpleReducedTrace_self_mul_star_pos [Star F] [TrivialStar F] {x : F} (hx : x ≠ 0) :
+    0 < Algebra.semisimpleReducedTrace F F (x * star x) := by
+  simpa [Algebra.trace_self_apply] using mul_self_pos.2 hx
 
 /-- **Positivity for the reduced trace is positivity for the regular trace.** On a
 finite-dimensional algebra over an ordered field `F`, an involution has `Trd_{R/F}(x x*) > 0` for

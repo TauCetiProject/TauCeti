@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Grade
 public import TauCeti.Order.Partition.Setoid
 
+import TauCeti.Order.Grade.MaxChain
 import TauCeti.Order.Partition.Cover
 
 /-!
@@ -21,6 +22,9 @@ gradings.
 
 The number of parts itself is not a grade, since it decreases along refinement.
 
+The ranks of the partition lattices of finitely many finite sets determine the number of elements of
+the maximal chains of their product.
+
 ## Main declarations
 
 * `Finpartition.instGradeMinOrderNat`: the grading of the partitions of a finite set, with
@@ -29,10 +33,18 @@ The number of parts itself is not a grade, since it decreases along refinement.
   `Setoid.grade_eq` its value.
 * `Finpartition.grade_top`, `Setoid.grade_top`: the rank of the partition lattice of `n` points is
   `n - 1`.
+* `IsMaxChain.ncard_eq_of_pi_finpartition`: the maximal chains of a product of partition lattices
+  have one element more than the sum of the ranks of the factors.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, second edition, Example 3.10.4.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, §5.5, the properties of types following
+  Definition 5.5.1, for products of partition lattices.
+* `IsMaxChain.ncard_eq_of_pi_finpartition` follows the statement of `isGradedOfRank_pi_finpartition`
+  in `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructure.lean` by Colin Defant in
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0).
 -/
 
 public section
@@ -78,6 +90,15 @@ theorem grade_top : grade ℕ (⊤ : Finpartition s) = #s - 1 := by
   · rw [grade_eq, parts_top hs.ne_empty, card_singleton]
 
 end Finpartition
+
+/-- Every maximal chain of a finite product of the partition lattices of finite sets `s i` has
+`∑ i, (#(s i) - 1) + 1` elements. The sets may be empty: the empty set has one partition, and its
+summand is `0`. -/
+theorem IsMaxChain.ncard_eq_of_pi_finpartition {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, DecidableEq (α i)] {s : ∀ i, Finset (α i)} {C : Set (∀ i, Finpartition (s i))}
+    (hC : IsMaxChain (· ≤ ·) C) : C.ncard = ∑ i, (#(s i) - 1) + 1 :=
+  hC.ncard_eq_sum_add_one fun i D hD => by
+    rw [hD.ncard_eq_grade_add_one (isGreatest_top_iff.2 hD.top_mem), Finpartition.grade_top]
 
 namespace Setoid
 

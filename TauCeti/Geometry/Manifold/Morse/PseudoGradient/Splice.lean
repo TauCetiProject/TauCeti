@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Reparam
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.Geometry.Manifold.PartitionOfUnity
@@ -28,8 +29,11 @@ used to modify an adapted pseudo-gradient near a regular level.
   the field equal to one of them below the level and to the other above it is adapted
   (`TauCeti.IsAdaptedPseudoGradient.ite_lt`).
 
-On a compact manifold it then compares the flows of two fields `X` and `Y` adapted to the same
-function which agree on one side of a level. Since `f` decreases along the trajectories, a
+On a compact manifold a positive multiple of an adapted pseudo-gradient has the same orbits, run
+with increasing changes of time, so it has the same stable and unstable sets.
+
+The file then compares the flows of two fields `X` and `Y` adapted to the same function on a compact
+manifold which agree on one side of a level. Since `f` decreases along the trajectories, a
 trajectory that starts below the level stays below it. So if `X` and `Y` agree on `{f < c}`, then
 their stable sets have the same points in `{f < c}`, and the points of `{f < c}` have the same
 unstable sets. If they agree on `{c < f}`, the roles of stable and unstable sets are exchanged.
@@ -42,6 +46,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   critical points, is adapted.
 * `exists_mvfderiv_eq_neg_one`: normalization to unit speed on a closed set of regular points.
 * `ite_lt`: splicing along a level.
+* `stableSet_eq_of_eq_smul`, `unstableSet_eq_of_eq_smul`: a positive multiple of the field has the
+  same stable and unstable sets.
 * `flow_eq_of_eq_of_lt`: fields agreeing on `{f < c}` have the same forward flow there.
 * `flow_eq_of_eq_of_gt`: fields agreeing on `{c < f}` have the same backward flow there.
 * `mem_stableSet_iff_of_eq_of_lt`, `unstableSet_eq_of_eq_of_lt`: comparison of stable and unstable
@@ -159,6 +165,41 @@ section Flow
 
 variable [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M]
   (hX : IsAdaptedPseudoGradient f X) (hY : IsAdaptedPseudoGradient f Y) {x y : M}
+
+/-- **The orbits of a positive multiple of the field are the same orbits, reparametrized.** If the
+adapted pseudo-gradient `Y` is the product of `X` with a continuous positive function, then the
+orbit of `y` for `Y` is its orbit for `X` run with an increasing change of time. -/
+theorem exists_orderIso_flow_eq_of_eq_smul {r : M → ℝ} (hr : Continuous r) (hpos : ∀ z, 0 < r z)
+    (hYX : ∀ z, Y z = r z • X z) (y : M) :
+    ∃ ψ : ℝ ≃o ℝ, ψ 0 = 0 ∧ ∀ t, hY.flow t y = hX.flow (ψ t) y := by
+  obtain ⟨C, hC⟩ := (isCompact_range hr).bddAbove
+  have hγ := hX.isMIntegralCurve_flow y
+  obtain ⟨ψ, hψ, hcurve⟩ := hγ.exists_orderIso_isMIntegralCurve_comp (hr.comp hγ.continuous)
+    (fun _ ↦ hpos _) (fun _ ↦ hC (mem_range_self _)) fun _ ↦ hYX _
+  exact ⟨ψ, hψ, fun t ↦ by simpa [hψ] using hY.flow_apply_eq_of_isMIntegralCurve hcurve t⟩
+
+/-- **Rescaling does not change stable sets.** If the adapted pseudo-gradient `Y` is the product of
+`X` with a continuous positive function, every point has the same stable set for both of them. -/
+theorem stableSet_eq_of_eq_smul {r : M → ℝ} (hr : Continuous r) (hpos : ∀ z, 0 < r z)
+    (hYX : ∀ z, Y z = r z • X z) (x : M) : hY.flow.stableSet x = hX.flow.stableSet x := by
+  ext y
+  obtain ⟨ψ, -, hψ⟩ := exists_orderIso_flow_eq_of_eq_smul hX hY hr hpos hYX y
+  rw [Flow.mem_stableSet, Flow.mem_stableSet, tendsto_congr hψ]
+  have h := tendsto_map'_iff (f := fun t ↦ hX.flow t y) (g := ψ) (x := atTop) (y := 𝓝 x)
+  rw [ψ.map_atTop] at h
+  exact h.symm
+
+/-- **Rescaling does not change unstable sets.** If the adapted pseudo-gradient `Y` is the product
+of `X` with a continuous positive function, every point has the same unstable set for both of
+them. -/
+theorem unstableSet_eq_of_eq_smul {r : M → ℝ} (hr : Continuous r) (hpos : ∀ z, 0 < r z)
+    (hYX : ∀ z, Y z = r z • X z) (x : M) : hY.flow.unstableSet x = hX.flow.unstableSet x := by
+  ext y
+  obtain ⟨ψ, -, hψ⟩ := exists_orderIso_flow_eq_of_eq_smul hX hY hr hpos hYX y
+  rw [Flow.mem_unstableSet, Flow.mem_unstableSet, tendsto_congr hψ]
+  have h := tendsto_map'_iff (f := fun t ↦ hX.flow t y) (g := ψ) (x := atBot) (y := 𝓝 x)
+  rw [ψ.map_atBot] at h
+  exact h.symm
 
 /-- **The forward flow below a level depends only on the field there.** If two pseudo-gradients
 adapted to `f` agree on `{f < c}`, their flows agree at nonnegative times on `{f < c}`. -/

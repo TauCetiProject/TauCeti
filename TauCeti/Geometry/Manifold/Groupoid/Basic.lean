@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.FiberProduct.Submersion
 public import TauCeti.Topology.CategoryTheory.Groupoid.Basic
+public import TauCeti.Topology.CategoryTheory.IsomorphismClasses
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
@@ -47,6 +48,8 @@ From these axioms this file derives:
   (`IsLieGroupoid.isOpenMap_source`, `IsLieGroupoid.isOpenMap_target`,
   `IsLieGroupoid.surjective_mfderiv_source`, `IsLieGroupoid.surjective_mfderiv_target`), and
   forgetting smoothness yields a topological groupoid (`IsLieGroupoid.isTopologicalGroupoid`);
+  in particular the projection from the objects to the coarse space of isomorphism classes is an
+  open quotient map (`IsLieGroupoid.isOpenQuotientMap_isomorphismClassesMk`);
 * the unit map is a smooth embedding (`IsLieGroupoid.isSmoothEmbedding_unit`), forcing `C` to be
   second-countable (`IsLieGroupoid.secondCountableTopology_objects`) and bounding the base
   dimension by the arrow dimension when `C` is nonempty (`IsLieGroupoid.finrank_le_finrank`);
@@ -319,6 +322,15 @@ theorem isTopologicalGroupoid : IsTopologicalGroupoid C where
       (fun p _ ↦ transverse_of_isSubmersion_right (by simp)
         (isSubmersion_source (I := I) (J := J) (C := C)) p)
     exact (contMDiff_comp (I := I) (J := J) (C := C)).continuous
+
+include I J in
+/-- The projection from the objects of a Lie groupoid to its coarse space, the quotient by
+isomorphism, is an open quotient map, since source is continuous and target is open. -/
+theorem isOpenQuotientMap_isomorphismClassesMk :
+    IsOpenQuotientMap (Quotient.mk (isIsomorphicSetoid C)) :=
+  let _ : Groupoid C := Groupoid.ofIsGroupoid
+  TauCeti.isOpenQuotientMap_isomorphismClassesMk (contMDiff_source I J C).continuous
+    (isOpenMap_target I J C)
 
 /-! ### Dimension bound and étale characterization -/
 

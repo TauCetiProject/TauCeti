@@ -44,6 +44,8 @@ the glued scheme.
   and of structure sheaves.
 * `TauCeti.AlgebraicGeometry.IsGeometricPushout.isPushout`: a geometric pushout is a pushout of
   schemes.
+* `TauCeti.AlgebraicGeometry.IsGeometricPushout.of_isPullback`: for a cartesian square, the
+  geometric pushout property is independent of the choice of fibre product.
 * `TauCeti.AlgebraicGeometry.IsGeometricPushout.restrict`: the restriction of a geometric pushout
   over an open of `Z`.
 * `TauCeti.AlgebraicGeometry.IsGeometricPushout.of_iSup_eq_top`: a square which is a geometric
@@ -99,6 +101,46 @@ theorem comp_isIso (h : IsGeometricPushout i j f g) {Z' : Scheme.{u}} (e : Z ⟶
     · simp [Scheme.Hom.comp_app]
     · simp
     · simp
+
+variable {W' X' Y' : Scheme.{u}}
+
+/-- Replacing the three schemes over the base by isomorphic schemes preserves a
+geometric pushout. The two compatibility conditions specify the transported arrows. -/
+theorem of_isos_over (h : IsGeometricPushout i j f g)
+    (e : W' ⟶ W) (a : X' ⟶ X) (b : Y' ⟶ Y) [IsIso e] [IsIso a] [IsIso b]
+    {i' : W' ⟶ X'} {j' : W' ⟶ Y'} (hi : i' ≫ a = e ≫ i) (hj : j' ≫ b = e ≫ j) :
+    IsGeometricPushout i' j' (a ≫ f) (b ≫ g) where
+  toCommSq := ⟨by rw [← Category.assoc, hi, Category.assoc, h.w, ← Category.assoc, ← hj,
+    Category.assoc]⟩
+  isPushout_base := h.isPushout_base.of_iso' (asIso e.base) (asIso a.base) (asIso b.base)
+    (Iso.refl _) (Scheme.Hom.base_comp_base_eq_base_comp_base hi.symm)
+    (Scheme.Hom.base_comp_base_eq_base_comp_base hj.symm) (by simp) (by simp)
+  isPullback_app U := by
+    let A := asIso (a.app (f ⁻¹ᵁ U))
+    let B := asIso (b.app (g ⁻¹ᵁ U))
+    have he : i' ⁻¹ᵁ (a ≫ f) ⁻¹ᵁ U = e ⁻¹ᵁ i ⁻¹ᵁ f ⁻¹ᵁ U :=
+      preimage_preimage_eq_of_comp_eq hi.symm (f ⁻¹ᵁ U)
+    have : IsIso (e.appLE _ _ he.le) := by
+      apply (Scheme.Hom.appLE_congr e _ rfl he fun φ ↦ IsIso φ).mpr
+      rw [← Scheme.Hom.app_eq_appLE]
+      infer_instance
+    let E := asIso (e.appLE _ _ he.le)
+    refine (h.isPullback_app U).of_iso (Iso.refl _) A B E ?_ ?_ ?_ ?_
+    · simp [A, Scheme.Hom.comp_app]
+    · simp [B, Scheme.Hom.comp_app]
+    · simp only [E, A, asIso_hom, Scheme.Hom.app_eq_appLE]
+      exact CommSq.appLE_comp_appLE_eq (show CommSq e i' i a from ⟨hi.symm⟩) _ _ _ _ _ _ _ _
+    · simp only [E, B, asIso_hom, Scheme.Hom.app_eq_appLE]
+      exact CommSq.appLE_comp_appLE_eq (show CommSq e j' j b from ⟨hj.symm⟩) _ _ _ _ _ _ _ _
+
+/-- A cartesian square with the same two maps into the target as a cartesian
+geometric pushout is itself a geometric pushout. -/
+theorem of_isPullback (h : IsGeometricPushout i j f g) (hc : IsPullback i j f g)
+    {W' : Scheme.{u}} {i' : W' ⟶ X} {j' : W' ⟶ Y} (hc' : IsPullback i' j' f g) :
+    IsGeometricPushout i' j' f g := by
+  simpa only [Category.id_comp] using
+    h.of_isos_over (hc'.isoIsPullback _ _ hc).hom (𝟙 X) (𝟙 Y)
+      (i' := i') (j' := j') (by simp) (by simp)
 
 /-- **Geometric pushouts restrict to opens.** Over an open `U` of `Z`, the restrictions of the
 four morphisms of a geometric pushout to the inverse images of `U` form a geometric pushout. -/

@@ -48,6 +48,8 @@ spectral maps compose through a locally spectral middle space.
   locally spectral.
 * `TauCeti.IsLocallySpectralSpace.prod`: binary products of locally spectral spaces are locally
   spectral.
+* `TopologicalSpace.IsTopologicalBasis.isLocallySpectralMap`: a continuous map is locally spectral
+  if the inverse image of each target basis member meets each spectral open in a compact set.
 * `TauCeti.IsLocallySpectralMap.of_forall_exists`: local spectrality of a map tested on one cover.
 * `TauCeti.IsLocallySpectralMap.comp`, `Homeomorph.isLocallySpectralMap_comp`,
   `Homeomorph.isLocallySpectralMap_comp_iff`: composition through a locally spectral middle space,
@@ -202,6 +204,21 @@ theorem IsLocallySpectralMap.of_isSpectralMap_restrict {f : X → Y} (hf : Conti
       SpectralSpace U → SpectralSpace V → IsSpectralMap (hUV.restrict f U V)) :
     IsLocallySpectralMap f :=
   ⟨hf, h⟩
+
+/-- A continuous map is locally spectral if the intersection of each spectral open in the
+source with the inverse image of each member of a target basis is compact. -/
+theorem _root_.TopologicalSpace.IsTopologicalBasis.isLocallySpectralMap
+    {f : X → Y} {B : Set (Set Y)}
+    (hB : IsTopologicalBasis B) (hf : Continuous f)
+    (hpre : ∀ (U : Set X), IsOpen U → SpectralSpace U → ∀ b ∈ B, IsCompact (U ∩ f ⁻¹' b)) :
+    IsLocallySpectralMap f := by
+  refine isLocallySpectralMap_iff.mpr ⟨hf, fun U V hUV hUo _ hUs _ ↦ ?_⟩
+  refine isSpectralMap_of_isTopologicalBasis (hB.induced (Subtype.val : V → Y))
+    (hf.restrict hUV) ?_
+  rintro _ ⟨b, hb, rfl⟩
+  rw [← preimage_comp, hUV.restrict_commutes, preimage_comp, Subtype.isCompact_iff,
+    Subtype.image_preimage_coe]
+  exact hpre U hUo hUs b hb
 
 /-- A locally spectral map is continuous. -/
 theorem IsLocallySpectralMap.continuous {f : X → Y} (hf : IsLocallySpectralMap f) : Continuous f :=

@@ -63,13 +63,16 @@ than to `K`.
 * `TauCeti.CurrentAlgebra.ι_ofProd_mul_sub_mul_residuePairing`,
   `TauCeti.CurrentAlgebra.envelopingι_mul_sub_mul_residuePairing`: the commutator relations of the
   currents in `U(ĝ)` and at a fixed central value, with the central term written as a residue.
+* `TauCeti.CurrentAlgebra.lieHom_single_tmul_mul_sub_mul`,
+  `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_lieHom_mul_sub_mul`: the commutators of the modes
+  `x ⊗ tᵐ`, and signed sums of them, under any Lie algebra morphism from `ĝ` to an associative
+  algebra.
 * `TauCeti.CurrentAlgebra.envelopingι_mul_sub_mul_of_mem_orderSubmodule`: the central term vanishes
   for currents whose orders have positive sum.
 * `TauCeti.CurrentAlgebra.envelopingι_single_tmul_mul_sub_mul`: the commutator relations of the
   modes `x ⊗ tᵐ`.
-* `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_envelopingι_mul_sub_mul`,
-  `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul`: signed sums of
-  mode commutators `[x_j, y_{n-j}]` between `0` and `k`.
+* `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul`: weighted signed
+  sums of the mode commutators `[x_l, y_{n-l}]` between `0` and `m`.
 * `TauCeti.CurrentAlgebra.envelopingAction_mul_sub_mul`: the commutator relations for the action
   of the currents on a module.
 * `TauCeti.CurrentAlgebra.envelopingι_injective`: over a field, the currents embed.
@@ -148,6 +151,67 @@ theorem envelopingι_mul_sub_mul_residuePairing (u v : C) :
   rw [envelopingι_mul_sub_mul, twoCocycleOfBilinear_coe, twoCochainOfBilinear_apply_apply,
     LinearEquiv.apply_symm_apply]
 
+section LieHom
+
+variable {Φ hΦ hΦs} {A : Type*} [Ring A] [Algebra R A]
+  (F : ofTwoCocycle (twoCocycleOfBilinear R L Φ hΦ hΦs) →ₗ⁅R⁆ A)
+
+local notation "F[" x ", " m "]" => F (ofProd c (HahnSeries.single m (1 : R) ⊗ₜ[R] x, 0))
+
+/-- **The commutator relations of the modes under a Lie algebra morphism** `F` from the central
+extension to an associative algebra: for the images `xₘ` of the modes `x ⊗ tᵐ`,
+`[xₘ, yₙ] = ⁅x, y⁆ₘ₊ₙ + n δ_{m + n, 0} Φ(x, y) F(K)`. -/
+theorem lieHom_single_tmul_mul_sub_mul (x y : L) (m n : ℤ) :
+    F[x, m] * F[y, n] - F[y, n] * F[x, m] =
+      F[⁅x, y⁆, m + n] + (if m + n = 0 then n * Φ x y else 0) • F (centralElement c) := by
+  have h := congrArg (UniversalEnvelopingAlgebra.lift R F)
+    (ι_ofProd_mul_sub_mul_residuePairing Φ hΦ hΦs (HahnSeries.single m (1 : R) ⊗ₜ[R] x)
+      (HahnSeries.single n (1 : R) ⊗ₜ[R] y))
+  simp only [map_sub, map_mul, map_add, map_smul, UniversalEnvelopingAlgebra.lift_ι_apply,
+    LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single, mul_one,
+    residuePairing_tmul, LaurentSeries.residuePairing_single] at h
+  rw [h]
+  split_ifs <;> simp
+
+/-- The signed sum of `w j • [x_j, y_{n-j}]` between `0` and `k` splits into the linear bracket
+term with coefficient `∑_{0 ≤ j < k} w j - ∑_{k ≤ j < 0} w j` and the central term at `n = 0`
+with coefficient `∑_{0 ≤ j < k} j * w j - ∑_{k ≤ j < 0} j * w j`. -/
+private theorem sum_Ico_sub_sum_Ico_zsmul_lieHom_mul_sub_mul (w : ℤ → ℤ) (x y : L) (k n : ℤ) :
+    ∑ j ∈ Finset.Ico 0 k, w j • (F[x, j] * F[y, n - j] - F[y, n - j] * F[x, j]) -
+        ∑ j ∈ Finset.Ico k 0, w j • (F[x, j] * F[y, n - j] - F[y, n - j] * F[x, j]) =
+      (∑ j ∈ Finset.Ico 0 k, w j - ∑ j ∈ Finset.Ico k 0, w j) • F[⁅x, y⁆, n] -
+        (∑ j ∈ Finset.Ico 0 k, j * w j - ∑ j ∈ Finset.Ico k 0, j * w j) •
+          (if n = 0 then Φ x y else 0) • F (centralElement c) := by
+  have hj (j : ℤ) :
+      w j • (F[x, j] * F[y, n - j] - F[y, n - j] * F[x, j]) =
+        w j • F[⁅x, y⁆, n] -
+          (j * w j) • (if n = 0 then Φ x y else 0) • F (centralElement c) := by
+    rw [lieHom_single_tmul_mul_sub_mul, add_sub_cancel, smul_add]
+    split_ifs with hn
+    · rw [hn, zero_sub]
+      push_cast
+      module
+    · simp
+  simp only [hj, Finset.sum_sub_distrib, ← Finset.sum_smul]
+  rw [sub_sub_sub_comm, ← sub_smul, ← sub_smul]
+
+/-- For the images `xₘ` of the modes `x ⊗ tᵐ` under a Lie algebra morphism `F` from the central
+extension to an associative algebra, the commutators `[x_j, y_{n-j}]` for `0 ≤ j < k`, minus those
+for `k ≤ j < 0`, sum to `k ⁅x, y⁆_n` minus the central term `(k (k - 1) / 2) Φ(x, y) F(K)` at
+`n = 0`, where `k (k - 1) / 2` is computed in `ℤ` before casting to `R`. -/
+theorem sum_Ico_sub_sum_Ico_lieHom_mul_sub_mul (x y : L) (k n : ℤ) :
+    ∑ j ∈ Finset.Ico 0 k, (F[x, j] * F[y, n - j] - F[y, n - j] * F[x, j]) -
+        ∑ j ∈ Finset.Ico k 0, (F[x, j] * F[y, n - j] - F[y, n - j] * F[x, j]) =
+      (k : R) • F[⁅x, y⁆, n] -
+        (if n = 0 then (k * (k - 1) / 2 : ℤ) * Φ x y else 0) • F (centralElement c) := by
+  have h := sum_Ico_sub_sum_Ico_zsmul_lieHom_mul_sub_mul F (fun _ ↦ 1) x y k n
+  simp only [one_smul, Finset.sum_const, nsmul_eq_mul, mul_one,
+    Finset.card_Ico_sub_card_Ico 0 k, sub_zero,
+    Int.eq_ediv_of_mul_eq_right two_ne_zero (Finset.two_mul_sum_Ico_zero_sub_sum_Ico_zero k)] at h
+  rw [h, Int.cast_smul_eq_zsmul, ← Int.cast_smul_eq_zsmul R (_ / _), smul_smul, mul_ite, mul_zero]
+
+end LieHom
+
 variable {Φ hΦ hΦs a} in
 /-- The generators of two currents whose orders sum to a positive integer commute up to the
 generator of their bracket: the central term of the commutator relation vanishes. -/
@@ -167,58 +231,17 @@ theorem envelopingι_single_tmul_mul_sub_mul (x y : L) (m n : ℤ) :
         envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) =
       envelopingι c a (HahnSeries.single (m + n) (1 : R) ⊗ₜ[R] ⁅x, y⁆) +
         algebraMap R UK (if m + n = 0 then a * n * Φ x y else 0) := by
-  rw [envelopingι_mul_sub_mul]
-  simp only [LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single, mul_one,
-    twoCocycleOfBilinear_coe, twoCochainOfBilinear_apply_apply, LinearEquiv.apply_symm_apply,
-    residuePairing_tmul, LaurentSeries.residuePairing_single]
-  split_ifs <;> simp [mul_assoc]
+  simp only [envelopingι_apply]
+  rw [lieHom_single_tmul_mul_sub_mul, CentralQuotient.ι_self, Algebra.algebraMap_eq_smul_one a,
+    smul_smul, Algebra.algebraMap_eq_smul_one]
+  congr 2
+  split_ifs <;> ring
 
 section CommutatorSums
 
 variable {Φ hΦ hΦs a}
 
 local notation "ι[" x ", " m "]" => envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x)
-
-/-- The signed sum of `w j • [x_j, y_{n-j}]` between `0` and `k` splits into the linear bracket
-term with coefficient `∑_{0 ≤ j < k} w j - ∑_{k ≤ j < 0} w j` and the central term at `n = 0`
-with coefficient `∑_{0 ≤ j < k} j * w j - ∑_{k ≤ j < 0} j * w j`. -/
-private theorem sum_Ico_sub_sum_Ico_zsmul_envelopingι_mul_sub_mul_of_fn (w : ℤ → ℤ)
-    (x y : L) (k n : ℤ) :
-    ∑ j ∈ Finset.Ico 0 k, w j • (ι[x, j] * ι[y, n - j] - ι[y, n - j] * ι[x, j]) -
-        ∑ j ∈ Finset.Ico k 0, w j • (ι[x, j] * ι[y, n - j] - ι[y, n - j] * ι[x, j]) =
-      (∑ j ∈ Finset.Ico 0 k, w j - ∑ j ∈ Finset.Ico k 0, w j) • ι[⁅x, y⁆, n] -
-        (∑ j ∈ Finset.Ico 0 k, j * w j - ∑ j ∈ Finset.Ico k 0, j * w j) •
-          algebraMap R UK (if n = 0 then a * Φ x y else 0) := by
-  have hj (j : ℤ) :
-      w j • (ι[x, j] * ι[y, n - j] - ι[y, n - j] * ι[x, j]) =
-        w j • ι[⁅x, y⁆, n] - (j * w j) • algebraMap R UK (if n = 0 then a * Φ x y else 0) := by
-    rw [envelopingι_single_tmul_mul_sub_mul, add_sub_cancel, smul_add]
-    split_ifs with hn
-    · rw [hn, zero_sub, ← map_zsmul, ← map_zsmul, sub_eq_add_neg, ← neg_smul, ← map_zsmul]
-      congr 2
-      simp only [zsmul_eq_mul]
-      push_cast
-      ring
-    · simp
-  simp only [hj, Finset.sum_sub_distrib, ← Finset.sum_smul]
-  rw [sub_sub_sub_comm, ← sub_smul, ← sub_smul]
-
-/-- The commutators `[x_j, y_{n-j}]` for `0 ≤ j < k`, minus those for `k ≤ j < 0`, sum to
-`k ⁅x, y⁆_n` minus the central term `(k (k - 1) / 2) a Φ(x, y)` at `n = 0`, where `k (k - 1) / 2`
-is computed in `ℤ` before casting to `R`. -/
-theorem sum_Ico_sub_sum_Ico_envelopingι_mul_sub_mul (x y : L) (k n : ℤ) :
-    ∑ j ∈ Finset.Ico 0 k, (ι[x, j] * ι[y, n - j] - ι[y, n - j] * ι[x, j]) -
-        ∑ j ∈ Finset.Ico k 0, (ι[x, j] * ι[y, n - j] - ι[y, n - j] * ι[x, j]) =
-      (k : R) • ι[⁅x, y⁆, n] -
-        algebraMap R UK (if n = 0 then (k * (k - 1) / 2 : ℤ) * a * Φ x y else 0) := by
-  have h := sum_Ico_sub_sum_Ico_zsmul_envelopingι_mul_sub_mul_of_fn (Φ := Φ) (hΦ := hΦ)
-    (hΦs := hΦs) (a := a) (fun _ ↦ 1) x y k n
-  simp only [one_smul, Finset.sum_const, nsmul_eq_mul, mul_one,
-    Finset.card_Ico_sub_card_Ico 0 k, sub_zero,
-    Int.eq_ediv_of_mul_eq_right two_ne_zero (Finset.two_mul_sum_Ico_zero_sub_sum_Ico_zero k)] at h
-  rw [h, Int.cast_smul_eq_zsmul]
-  congr 1
-  split_ifs <;> simp [zsmul_eq_mul, mul_assoc]
 
 /-- The signed sum of `(m - l) • [x_l, y_{n-l}]` between `0` and `m` evaluates to
 `(m (m + 1) / 2) ⁅x, y⁆_n` minus the central term `((m ^ 3 - m) / 6) a Φ(x, y)` at `n = 0`, where
@@ -230,14 +253,16 @@ theorem sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul (x y : L) (m n : �
         ι[y, n - l] * ι[x, l]) =
       ((m * (m + 1) / 2 : ℤ) : R) • ι[⁅x, y⁆, n] -
         algebraMap R UK (if n = 0 then ((m ^ 3 - m) / 6 : ℤ) * a * Φ x y else 0) := by
-  simp only [Int.cast_smul_eq_zsmul]
-  rw [sum_Ico_sub_sum_Ico_zsmul_envelopingι_mul_sub_mul_of_fn (fun l ↦ m - l) x y m n,
+  simp only [envelopingι_apply, Int.cast_smul_eq_zsmul]
+  rw [sum_Ico_sub_sum_Ico_zsmul_lieHom_mul_sub_mul _ (fun l ↦ m - l) x y m n,
     Int.eq_ediv_of_mul_eq_right two_ne_zero
       (Finset.two_mul_sum_Ico_zero_sub_sub_sum_Ico_zero_sub m),
     Int.eq_ediv_of_mul_eq_right (by decide : (6 : ℤ) ≠ 0)
-      (Finset.six_mul_sum_Ico_zero_mul_sub_sub_sum_Ico_zero_mul_sub m)]
-  congr 1
-  split_ifs <;> simp [zsmul_eq_mul, mul_assoc]
+      (Finset.six_mul_sum_Ico_zero_mul_sub_sub_sum_Ico_zero_mul_sub m),
+    ← Int.cast_smul_eq_zsmul R (_ / 6), smul_smul, CentralQuotient.ι_self,
+    Algebra.algebraMap_eq_smul_one a, smul_smul, Algebra.algebraMap_eq_smul_one]
+  congr 2
+  split_ifs <;> ring
 
 end CommutatorSums
 

@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
-# Prepending and appending on `Fin`-indexed tensor products
+# Prepending, appending and inserting on `Fin`-indexed tensor products
 
 Prepending an initial factor `M 0` to a tensor product of `n` modules indexed by `Fin n` gives the
 tensor product indexed by `Fin (n + 1)` along `Fin.cons` and `Fin.tail`:
@@ -29,6 +29,9 @@ Symmetrically, `PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.las
 With a further left factor `V`, `PiTensorProduct.lTensorFinSnocEquiv` appends the final factor to
 `V ⊗ ⨂ᵢ M i.castSucc`, `(V ⊗ ⨂ᵢ M i.castSucc) ⊗ M (Fin.last n) ≃ V ⊗ ⨂ᵢ Mᵢ`.
 
+At an arbitrary position `p`, `PiTensorProduct.insertNth` inserts a vector `x : M p` along
+`Fin.insertNth`, bilinearly in `x` and the tensor.
+
 Appending one factor at a time shows that a property of modules which holds for the scalar ring and
 passes to isomorphic modules and to binary tensor products passes to all finite tensor products
 (`PiTensorProduct.module_induction`).
@@ -40,6 +43,7 @@ passes to isomorphic modules and to binary tensor products passes to all finite 
 * `PiTensorProduct.finSnocEquiv`, `PiTensorProduct.finSnoc`: appending a factor at `Fin.last n` to
   a tensor product indexed by `Fin n` to obtain one indexed by `Fin (n + 1)`.
 * `PiTensorProduct.lTensorFinSnocEquiv`: the same, with a further left factor `V`.
+* `PiTensorProduct.insertNth`: inserting a vector at a position `p : Fin (n + 1)`.
 
 ## Main results
 
@@ -53,6 +57,8 @@ passes to isomorphic modules and to binary tensor products passes to all finite 
   `PiTensorProduct.lTensorFinSnocEquiv_symm_tmul_tprod` and
   `PiTensorProduct.lTensorFinSnocEquiv_comp_rTensor_rTensor`: the formula on pure tensors in both
   directions, and naturality in `V`.
+* `PiTensorProduct.insertNth_tprod`, `PiTensorProduct.map_insertNth`: the formula on pure tensors
+  and naturality for inserting at `p`.
 * `PiTensorProduct.module_induction`: a property of modules stable under isomorphisms and binary
   tensor products and true for the scalar ring holds for a finite tensor product if it holds for
   each factor.
@@ -252,6 +258,39 @@ theorem lTensorFinSnocEquiv_comp_rTensor_rTensor {V V' : Type*} [AddCommMonoid V
   refine TensorProduct.ext (TensorProduct.ext (LinearMap.ext fun v => ?_))
   refine PiTensorProduct.ext (MultilinearMap.ext fun m => LinearMap.ext fun x => ?_)
   simp
+
+/-- Inserting `x : M p` as the factor at `p` of a tensor product of the remaining factors
+`M (p.succAbove i)`, as a curried bilinear map. -/
+noncomputable def insertNth (M : Fin (n + 1) → Type v)
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (p : Fin (n + 1)) :
+    M p →ₗ[R] (⨂[R] i : Fin n, M (p.succAbove i)) →ₗ[R] (⨂[R] i, M i) :=
+  lift.toLinearMap ∘ₗ (tprod R (s := M)).curryMid p
+
+/-- Inserting a factor at `p` in a pure tensor inserts it in the family of factors. -/
+@[simp]
+theorem insertNth_tprod (M : Fin (n + 1) → Type v)
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (p : Fin (n + 1)) (x : M p)
+    (m : ∀ i : Fin n, M (p.succAbove i)) :
+    insertNth R M p x (tprod R m) = tprod R (p.insertNth x m) := by
+  simp [insertNth]
+
+/-- `PiTensorProduct.map` commutes with `insertNth`. -/
+@[simp]
+theorem map_insertNth {M : Fin (n + 1) → Type v} {N : Fin (n + 1) → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : Fin (n + 1), M i →ₗ[R] N i) (p : Fin (n + 1)) (x : M p)
+    (z : ⨂[R] i : Fin n, M (p.succAbove i)) :
+    map f (insertNth R M p x z) =
+      insertNth R N p (f p x) (map (fun i : Fin n ↦ f (p.succAbove i)) z) := by
+  have h : map f ∘ₗ insertNth R M p x =
+      insertNth R N p (f p x) ∘ₗ map (fun i : Fin n ↦ f (p.succAbove i)) := by
+    ext m
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, insertNth_tprod, map_tprod]
+    congr 1
+    ext i
+    refine Fin.succAboveCases p ?_ (fun k ↦ ?_) i <;> simp
+  exact LinearMap.congr_fun h z
 
 universe x
 

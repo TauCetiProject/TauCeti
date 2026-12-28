@@ -103,16 +103,15 @@ theorem pairOffDiagTolerance_pos (q : ℕ) {α : ℝ} (hα : 0 < α) {G : ℕ �
   exact lt_min (by positivity) (by positivity)
 
 /-- `pairOffDiagTolerance` never exceeds `1 / 32`. -/
-theorem pairOffDiagTolerance_le_one_div_32 (q : ℕ) (α : ℝ) {G : ℕ → ℝ}
-    (hG : ∀ n, 0 < G n) (t : ℕ) :
+theorem pairOffDiagTolerance_le_one_div_32 (q : ℕ) (α : ℝ) (G : ℕ → ℝ) (t : ℕ) :
     pairOffDiagTolerance q α G t ≤ 1 / 32 := by
   have hq : (1 : ℝ) ≤ (max q 1 : ℕ) := by exact_mod_cast le_max_right q 1
-  have hδ0 : 0 ≤ min (1 / 2) (G t) := le_min (by norm_num) (hG _).le
-  have hδ : min (1 / 2) (G t) ≤ 1 / 2 := min_le_left _ _
+  have hδ : (min (1 / 2) (G t)) ^ 3 ≤ (1 / 2) ^ 3 :=
+    (by decide : Odd 3).pow_le_pow.2 (min_le_left _ _)
   calc pairOffDiagTolerance q α G t
       ≤ (min (1 / 2) (G t)) ^ 3 / (4 * (max q 1 : ℕ)) := min_le_right _ _
     _ ≤ (1 / 2 : ℝ) ^ 3 / (4 * 1) :=
-        div_le_div₀ (by norm_num) (pow_le_pow_left₀ hδ0 hδ 3) (by norm_num) (by linarith)
+        div_le_div₀ (by norm_num) hδ (by norm_num) (by linarith)
     _ = 1 / 32 := by norm_num
 
 /-- Upper bound on the coarse cell count in off-diagonal strong regular approximation starting from
@@ -203,10 +202,9 @@ theorem pairApproximationTolerance_pos (q : ℕ) {α : ℝ} (hα : 0 < α) {F : 
   pairOffDiagTolerance_pos q hα (fun _ ↦ hF _) t
 
 /-- `pairApproximationTolerance` never exceeds `1 / 32`. -/
-theorem pairApproximationTolerance_le_one_div_32 (q : ℕ) (α : ℝ) {F : ℕ → ℝ}
-    (hF : ∀ n, 0 < F n) (t : ℕ) :
+theorem pairApproximationTolerance_le_one_div_32 (q : ℕ) (α : ℝ) (F : ℕ → ℝ) (t : ℕ) :
     pairApproximationTolerance q α F t ≤ 1 / 32 :=
-  pairOffDiagTolerance_le_one_div_32 q α (fun _ ↦ hF _) t
+  pairOffDiagTolerance_le_one_div_32 q α (fun n ↦ F (n + q + 1)) t
 
 /-- Upper bound on the number of cells of the coarse equipartition in strong pair-color
 approximation, starting from an equipartition with `l₀` cells. -/

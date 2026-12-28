@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 
 /-!
@@ -20,7 +21,7 @@ and `IsScalarTower (X.stalkSubring x) X.functionField V` instances on every `k(X
 `stalkSubring` inherits the fraction-field and discrete-valuation-ring instances for
 `stalkSubringOver` from `TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField`. This file also
 shows that regular functions on an open `U` lie in `X.stalkSubring x` for every `x ∈ U`, and
-describes transport along isomorphisms.
+describes pullback along dominant morphisms and transport along isomorphisms.
 
 Membership in the stalk subring and in spans over it defines open loci.
 -/
@@ -110,6 +111,27 @@ theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IrreducibleSpace
   apply (mem_stalkSubring_iff _ _).mpr
   exact ⟨g.stalkMap x b, by rw [← hb, ← g.functionFieldMap_algebraMap_stalk x b]⟩
 
+/-- **Regularity of a rational function can be checked after pullback** along a dominant morphism
+`g : X ⟶ Y` of integral schemes, at a point `x` for which the local ring of `Y` at `g x` is a
+valuation ring. -/
+theorem Hom.functionFieldMap_mem_stalkSubring_iff {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+    (g : X ⟶ Y) [IsDominant g] (x : X) [ValuationRing (Y.presheaf.stalk (g x))]
+    {f : Y.functionField} :
+    g.functionFieldMap f ∈ X.stalkSubring x ↔ f ∈ Y.stalkSubring (g x) := by
+  refine ⟨fun h ↦ ?_, g.functionFieldMap_mem_stalkSubring x⟩
+  obtain ⟨a, ha⟩ := (mem_stalkSubring_iff _ _).1 h
+  rcases ValuationRing.isInteger_or_isInteger (Y.presheaf.stalk (g x)) f with hf | ⟨b, hb⟩
+  · exact (mem_stalkSubring_iff _ _).2 hf
+  rcases eq_or_ne f 0 with rfl | hf₀
+  · exact zero_mem _
+  -- The inverse `b` of `f` is regular at `g x`, and its pullback is a unit at `x`.
+  have hab : g.stalkMap x b * a = 1 :=
+    FaithfulSMul.algebraMap_injective (X.presheaf.stalk x) X.functionField <| by
+      simp [ha, ← g.functionFieldMap_algebraMap_stalk x b, hb, hf₀]
+  obtain ⟨c, hc⟩ := (isUnit_of_map_unit (g.stalkMap x).hom b (.of_mul_eq_one a hab)).exists_left_inv
+  exact (mem_stalkSubring_iff _ _).2 ⟨c, (mul_inv_eq_one₀ hf₀).1 <| by
+    rw [← hb, ← map_mul, hc, map_one]⟩
+
 /-- A scheme isomorphism `e : X ≅ Y` induces `Y.stalkSubring (e.hom x) ≃+* X.stalkSubring x` by
 restricting `e.hom.functionFieldMap`. -/
 noncomputable def stalkSubringEquivOfIso {Y : Scheme.{u}} [IrreducibleSpace Y] (e : X ≅ Y) (x : X) :
@@ -166,6 +188,14 @@ theorem span_stalkSubring_eq_top_of_coheight_eq_zero (X : Scheme.{u})
   have hsur : Function.Surjective (algebraMap (X.stalkSubring x) X.functionField) :=
     fun a ↦ ⟨⟨a, ht ▸ Subring.mem_top a⟩, rfl⟩
   rw [← Submodule.restrictScalars_span _ _ hsur, hs, Submodule.restrictScalars_top]
+
+/-- At a point of coheight zero, every full lattice is the entire ambient module. -/
+theorem fullLattice_eq_top_of_coheight_eq_zero (X : Scheme.{u}) [IrreducibleSpace X]
+    {V : Type*} [AddCommGroup V] [Module X.functionField V] {x : X} (hx : Order.coheight x = 0)
+    (M : Submodule (X.stalkSubring x) V) [M.IsFullLattice X.functionField] : M = ⊤ := by
+  rw [← Submodule.span_eq M]
+  exact X.span_stalkSubring_eq_top_of_coheight_eq_zero hx
+    (Submodule.IsFullLattice.span_eq_top (A := X.functionField) (M := M))
 
 variable {X : Scheme.{u}} [IrreducibleSpace X]
 

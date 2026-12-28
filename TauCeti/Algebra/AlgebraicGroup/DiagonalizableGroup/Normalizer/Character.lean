@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
@@ -28,6 +29,11 @@ elements. Neither smoothness nor finite generation is required.
 The construction transports the restricted conjugation `HopfIdeal.quotientPointConjugation`
 along `HopfIdeal.kerLiftBialgEquiv` and uses `TauCeti.MonoidAlgebra.groupLikeEquiv` to recover the
 character automorphism.
+
+For points with values in any algebra, the predicate `BialgHom.ConjugatesBy` says through which
+endomorphism of `X` a point acts on `D(X)`. By `BialgHom.conjugatesBy_normalizerCharacterHom` a
+rational point `n` of the normalizer acts through the value of `BialgHom.normalizerCharacterHom` at
+`n⁻¹`.
 
 ## References
 
@@ -199,21 +205,26 @@ theorem normalizerCharacterHom_comp (g : normalizerPoints π hπ) :
   intro x
   exact (normalizerCoordinateMap_apply π hπ g x).symm
 
+variable {π} in
+/-- Let `D(X)` be a closed subgroup of `G` over a base with connected spectrum. A rational point `n`
+of its normalizer acts on `D(X)` through the automorphism that `BialgHom.normalizerCharacterHom`
+assigns to `n⁻¹`. The inverse occurs since the value of that map at `g` describes `t ↦ g⁻¹ t g`. -/
+theorem conjugatesBy_normalizerCharacterHom (n : normalizerPoints π hπ) :
+    π.ConjugatesBy (n : WithConv (H →ₐ[R] R)) (normalizerCharacterHom π hπ n⁻¹).toMonoidHom := by
+  have h := normalizerCharacterHom_comp π hπ n⁻¹
+  rw [Subgroup.coe_inv, inv_inv] at h
+  exact conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mpr h
+
 /-- The normalization equation determines the induced character automorphism uniquely. -/
 theorem normalizerCharacterHom_unique (g : normalizerPoints π hπ) (w : X ≃* X)
     (hw : π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))⁻¹) =
       (MonoidAlgebra.domCongr R R w).toAlgHom.comp π.toAlgHom) :
     w = normalizerCharacterHom π hπ g := by
   let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  have he : (MonoidAlgebra.domCongr R R w).toAlgHom =
-      (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom := by
-    apply AlgHom.ext
-    intro y
-    obtain ⟨x, rfl⟩ := hπ y
-    exact AlgHom.congr_fun (hw.symm.trans (normalizerCharacterHom_comp π hπ g)) x
-  ext x
-  apply MonoidAlgebra.single_left_injective (R := R) (M := X) one_ne_zero
-  simpa using AlgHom.congr_fun he (MonoidAlgebra.single x 1)
+  have h := conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mpr hw
+  exact MulEquiv.toMonoidHom_injective <| h.unique hπ <|
+    conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mpr <|
+      normalizerCharacterHom_comp π hπ g
 
 /-- A point satisfying the normalization equation for `w` acts on characters by `w`. -/
 theorem normalizerCharacterHom_of_comp_eq (g : WithConv (H →ₐ[R] R)) (w : X ≃* X)
@@ -247,21 +258,11 @@ theorem inv_mul_mapDomain_mul (g : normalizerPoints π hπ)
       BialgHom.mapDomain π (toConv (DiagonalizableGroup.point
         ((DiagonalizableGroup.charOfPoint t.ofConv).comp
           (normalizerCharacterHom π hπ g).toMonoidHom))) := by
-  have ht : t.ofConv.comp (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom =
-      DiagonalizableGroup.point ((DiagonalizableGroup.charOfPoint t.ofConv).comp
-        (normalizerCharacterHom π hπ g).toMonoidHom) := by
-    apply MonoidAlgebra.algHom_ext
-    · intro x
-      simp
-    · ext
-  have hcomp : (t.ofConv.comp π.toAlgHom).comp
-      (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))⁻¹) =
-        (DiagonalizableGroup.point ((DiagonalizableGroup.charOfPoint t.ofConv).comp
-          (normalizerCharacterHom π hπ g).toMonoidHom)).comp π.toAlgHom := by
-    rw [AlgHom.comp_assoc, normalizerCharacterHom_comp, ← ht, AlgHom.comp_assoc]
-  simpa [BialgHom.mapDomain_apply, hcomp] using
-    (HopfAlgebra.comp_pointConjugationAlgHom_self (g : WithConv (H →ₐ[R] R))⁻¹
-      (BialgHom.mapDomain π t)).symm
+  have h := (conjugatesBy_normalizerCharacterHom hπ g⁻¹).mul_mapDomain t
+  rw [inv_inv, Subgroup.coe_inv] at h
+  rw [h, inv_mul_cancel_right, ← DiagonalizableGroup.pointsMulEquiv_symm_apply,
+    ← DiagonalizableGroup.pointsMulEquiv_apply, ← DiagonalizableGroup.pointsMulEquiv_pointsMap,
+    MulEquiv.symm_apply_apply]
 
 /-- Points of the diagonalizable subgroup act trivially on its character group. -/
 @[simp]

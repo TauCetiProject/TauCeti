@@ -312,7 +312,7 @@ private theorem norm_mfderiv_add_le (h : IsFlowHyperbolicSet I φ Λ) {r T : ℝ
     ‖mfderiv I I (φ (s + T)) x v‖ ≤ Real.exp (-(r * T)) * ‖mfderiv I I (φ s) x v‖ := by
   rw [add_comm, ← norm_mfderiv_mfderiv h.contMDiff]
   exact (S.norm_stable_le _ (h.isInvariant s hx) T hT _
-    (S.map_stable x hx s ▸ Submodule.mem_map_of_mem hv)).trans (by gcongr)
+    (S.mfderiv_mem_stable s hv)).trans (by gcongr)
 
 /-- The time average with weight `e^(2rs)` over `[0, T]` is contracted by `Dφ^t` on the stable
 subspaces, when `Ce^(−κT) ≤ e^(−rT)`. -/
@@ -527,13 +527,13 @@ theorem exists_adaptedMetric (h : IsFlowHyperbolicSet I φ Λ) {r : ℝ} (hr : r
     fun x hx v hv ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hg ⟨x, hx⟩, hg ⟨φ t x, h.isInvariant t hx⟩, S.averagedInner_self_of_mem_stable h _ T hx hv,
       S.averagedInner_self_of_mem_stable h _ T (h.isInvariant t hx)
-        (S.map_stable x hx t ▸ Submodule.mem_map_of_mem hv)]
+        (S.mfderiv_mem_stable t hv)]
     exact S.sqrt_timeInner_mfderiv_le h hT.le hCT ht hx hv
   · -- The unstable subspaces are the stable subspaces of the reversed flow.
     rw [hg ⟨x, hx⟩, hg ⟨φ (-t) x, h.isInvariant (-t) hx⟩,
       S.averagedInner_self_of_mem_unstable h _ T hx hv,
       S.averagedInner_self_of_mem_unstable h _ T (h.isInvariant (-t) hx)
-        (S.map_unstable x hx (-t) ▸ Submodule.mem_map_of_mem hv), ← Flow.coe_reverse_apply]
+        (S.mfderiv_mem_unstable (-t) hv), ← Flow.coe_reverse_apply]
     exact S.reverse.sqrt_timeInner_mfderiv_le h.reverse hT.le
       (by rwa [reverse_C, reverse_rate]) ht hx (by rwa [reverse_stable])
   · rw [hg ⟨x, hx⟩, S.averagedInner_of_mem_stable h _ T (x := ⟨x, hx⟩) hv,

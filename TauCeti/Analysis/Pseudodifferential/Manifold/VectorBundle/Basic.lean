@@ -112,6 +112,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
   `TauCeti.symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq`: an operator
   acting fibrewise by linear maps `Φ x : E x → F x`, and the inverse of such an invertible
   operator, have order `0`.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_dim_eq_zero`: over a manifold of
+  dimension `0`, every properly supported operator has every order.
 * `TauCeti.smul_mem_sectionClassicalPseudodifferentialOperators` and
   `TauCeti.comp_smul_mem_sectionClassicalPseudodifferentialOperators`: multiplying an operator of
   order `m` by a smooth function on either side gives an operator of order `m`.
@@ -647,6 +649,22 @@ theorem coe_entry_apply
     (entry t ψ hψ v t' χ hχ ℓ P).val = sectionEntry t ψ hψ v t' χ hχ ℓ P.val :=
   (rfl)
 
+/-- Cutoffs equal to `1` on the supports of `χ` and `ψ` do not change the entry. -/
+theorem mul_entry_apply_mul {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : EqOn f 1 (tsupport χ)) (hg : EqOn g 1 (tsupport ψ))
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m)
+    (h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    f x * (entry t ψ hψ v t' χ hχ ℓ P).val (g * h) x = (entry t ψ hψ v t' χ hχ ℓ P).val h x := by
+  have hgh : (g * h) • t.cutoffFrameSection ψ hψ v = h • t.cutoffFrameSection ψ hψ v :=
+    ContMDiffSection.ext fun z ↦ by
+      by_cases hz : ψ z = 0
+      · simp [hz]
+      · simp [hg (subset_tsupport _ hz)]
+  rw [coe_entry_apply, sectionEntry_apply, sectionEntry_apply, hgh]
+  by_cases hx : χ x = 0
+  · simp [hx]
+  · simp [hf (subset_tsupport _ hx)]
+
 end sectionClassicalPseudodifferentialOperators
 
 /-- **Inclusion of orders.** A classical pseudodifferential operator between bundles of order
@@ -657,6 +675,16 @@ theorem sectionClassicalPseudodifferentialOperators_le {m' : ℝ} (k : ℕ) (hk 
       sectionClassicalPseudodifferentialOperators m :=
   fun _ hP ↦ ⟨hP.1, fun t _ ψ hψ v t' _ χ hχ ℓ ↦
     classicalPseudodifferentialOperators_le k hk (hP.2 t ψ hψ v t' χ hχ ℓ)⟩
+
+/-- **Dimension zero.** Between bundles over a manifold modelled on `ℝ⁰`, every properly supported
+operator is a classical pseudodifferential operator of every order. This is the bundle form of
+`TauCeti.mem_classicalPseudodifferentialOperators_of_dim_eq_zero`. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_of_dim_eq_zero (hn : n = 0)
+    (hP : IsSectionProperlySupported P) (m : ℝ) :
+    P ∈ sectionClassicalPseudodifferentialOperators m :=
+  ⟨hP, fun t _ ψ hψ v t' _ χ hχ ℓ ↦
+    mem_classicalPseudodifferentialOperators_of_dim_eq_zero hn (hP.sectionEntry t ψ hψ v t' χ hχ ℓ)
+      m⟩
 
 /-- **Differential operators between bundles are classical pseudodifferential operators.** A
 complex-linear operator `P : Γ(E) → Γ(F)` which is a differential operator of order at most `k` in

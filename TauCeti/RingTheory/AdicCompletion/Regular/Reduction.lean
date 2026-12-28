@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
@@ -48,6 +47,8 @@ free of rank `t`, completion kernel `Div(T)`, a lattice `P ≃ ℤ_(p)ᵗ` of li
 
 * `IsSMulRegular.bijective_adicCompletion_map`: a map bijective modulo `r` is bijective on
   completions.
+* `IsSMulRegular.bijective_iff_bijective_lTensor_quotient`: for a complete source and separated
+  target, reduction detects isomorphisms.
 * `IsSMulRegular.injective_of_injective_quotSMulTop_map`,
   `IsSMulRegular.range_inf_iInf_pow_smul_top_eq_bot`: with a Hausdorff source, the lattice of
   lifts is a copy of the source meeting `⋂ₙ rⁿ M` trivially.
@@ -90,6 +91,21 @@ theorem bijective_adicCompletion_map (hf : Bijective (QuotSMulTop.map r f)) :
   · rw [← LinearMap.range_eq_top, LinearMap.range_comp, map_mkQ_eq_top, sup_comm,
       ideal_span_singleton_smul]
     exact QuotSMulTop.map_surjective_iff_range_sup_smul_top_eq_top.mp hf.2
+
+/-- If the source is `(r)`-adically complete and the target is `(r)`-adically separated
+with `r` regular on it, a linear map is bijective exactly when its base change to `R ⧸ (r)`
+is bijective. In particular, no finiteness hypothesis on either module is needed. -/
+theorem bijective_iff_bijective_lTensor_quotient [IsAdicComplete (Ideal.span {r}) N]
+    [IsHausdorff (Ideal.span {r}) M] :
+    Bijective f ↔ Bijective (f.lTensor (R ⧸ Ideal.span {r})) := by
+  refine ⟨fun hf ↦ ((LinearEquiv.ofBijective f hf).lTensor _).bijective, fun hf ↦ ?_⟩
+  have hq := (QuotSMulTop.map_bijective_iff_lTensor r f).mpr hf
+  apply Bijective.of_comp_left _ (AdicCompletion.of_injective (Ideal.span {r}) M)
+  have h : AdicCompletion.of (Ideal.span {r}) M ∘ f =
+      AdicCompletion.map (Ideal.span {r}) f ∘ AdicCompletion.of (Ideal.span {r}) N :=
+    funext fun x ↦ (AdicCompletion.map_of _ f x).symm
+  rw [h]
+  exact (hM.bijective_adicCompletion_map hq).comp (AdicCompletion.of_bijective _ _)
 
 /-- **The lattice of lifts.** If `r` is regular on `M`, `f` is injective modulo `r`, and `N` is
 `(r)`-adically Hausdorff, then `f` is injective. -/
@@ -159,18 +175,14 @@ theorem AdicCompletion.liftOfComplete_bijective_of_bijective_mod_regular {A B : 
     Bijective (AdicCompletion.liftOfComplete f hJ.le) := by
   set F := AdicCompletion.liftOfComplete f hJ.le
   have hF (x : A) : F (algebraMap _ _ x) = f x := AdicCompletion.liftOfComplete_algebraMap f _ x
-  have hfg : (Ideal.span {a}).FG := Submodule.fg_span_singleton a
   have hJ' : J = Ideal.span {F (algebraMap _ _ a)} := by
     rw [hF, ← hJ, Ideal.map_span, Set.image_singleton]
   have : IsHausdorff (Ideal.span {F (algebraMap _ _ a)}) B := hJ' ▸ inferInstance
   rw [hJ'] at hsurj
-  have : IsAdicComplete (Ideal.span {algebraMap A (AdicCompletion (Ideal.span {a}) A) a})
-      (AdicCompletion (Ideal.span {a}) A) := by
-    simpa only [Ideal.map_span, Set.image_singleton] using AdicCompletion.isAdicComplete_self _ hfg
   refine F.bijective_of_bijective_mod_regular (by rwa [hF]) (fun x hx ↦ ?_) fun y ↦ ?_
   · -- Replace `x` by an element of `A` modulo `a`.
-    obtain ⟨z, hz⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow hfg 1 x
-    rw [pow_one, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton] at hz
+    obtain ⟨z, hz⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub x 1
+    rw [pow_one] at hz
     have h : f a ∣ f z := by simpa [hF] using dvd_sub hx (map_dvd F hz)
     exact (dvd_sub_left (map_dvd (algebraMap _ _) (hinj z h))).1 hz
   · obtain ⟨x, hx⟩ := hsurj y

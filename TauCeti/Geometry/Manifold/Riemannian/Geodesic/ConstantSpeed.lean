@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.ConstantSpeed
 
 /-!
 # Constant speed of geodesics
@@ -255,17 +256,14 @@ theorem inner_curveVelocity_maximalGeodesic_self [T2Space M]
     (ht : t ∈ geodesicInterval I M p v) :
     inner ℝ (curveVelocity I (maximalGeodesic I M p v) t)
         (curveVelocity I (maximalGeodesic I M p v) t) = inner ℝ v v := by
-  have hgeo := isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v
-  have hsquared := hgeo.isGeodesicCurveOn.inner_curveVelocityWithin_self_eq
-    isPreconnected_geodesicInterval ht zero_mem_geodesicInterval
-  have ht_nhds := isOpen_geodesicInterval.mem_nhds ht
-  have hzero_nhds := isOpen_geodesicInterval.mem_nhds
-    (zero_mem_geodesicInterval (I := I) (M := M) (p := p) (v := v))
-  rw [curveVelocityWithin_of_mem_nhds ht_nhds,
-    curveVelocityWithin_of_mem_nhds hzero_nhds] at hsquared
-  have hinitial := congrArg (fun z : TangentBundle I M ↦ inner ℝ z.snd z.snd) hgeo.initial_eq
-  rw [curveVelocityWithin_of_mem_nhds hzero_nhds] at hinitial
-  exact hsquared.trans hinitial
+  open ContMDiffNondegenerateMetric in
+  have h := (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+    I M).isMetricCompatible.apply_curveVelocity_maximalGeodesic_self (by simp)
+      (by rwa [← geodesicInterval_eq_geodesicInterval_leviCivitaConnection] :
+        t ∈ (leviCivitaConnection I M).geodesicInterval p v)
+  rwa [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
+    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
+    ← maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection] at h
 
 /-- The speed of a maximal geodesic equals the norm of its initial velocity throughout its
 maximal interval. -/

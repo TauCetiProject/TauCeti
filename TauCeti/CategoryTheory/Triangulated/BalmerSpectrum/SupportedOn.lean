@@ -96,14 +96,28 @@ lemma supportedOn_compl_singleton (P : Spc C) : supportedOn {P}ᶜ = P.asIdeal :
   ext X
   simp
 
+section Functor
+
+variable {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D ℤ]
+  [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Monoidal] [F.CommShift ℤ] [F.IsTriangulated]
+
+/-- Pulling back the ideal supported on `Z` gives the ideal supported on the points
+whose entire fiber under the spectral map lies in `Z`. -/
+lemma inverseImage_supportedOn (Z : Set (Spc D)) :
+    (supportedOn Z).inverseImage F = supportedOn (kernImage (comap F) Z) := by
+  ext X
+  rw [prop_inverseImage_iff, supportedOn_iff, supportedOn_iff, ← preimage_comap_supp]
+  exact Set.preimage_kernImage _ _
+
 /-- A monoidal triangle functor `F` takes the objects supported on `Y` to objects supported on the
 preimage of `Y`. -/
-lemma supportedOn_le_inverseImage {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D]
-    [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] [MonoidalCategory D]
-    (F : C ⥤ D) [F.Monoidal] [F.CommShift ℤ] [F.IsTriangulated] (Y : Set (Spc C)) :
-    supportedOn Y ≤ (supportedOn (comap F ⁻¹' Y)).inverseImage F := fun X hX ↦ by
-  rw [prop_inverseImage_iff, supportedOn_iff, ← preimage_comap_supp]
-  exact preimage_mono hX
+lemma supportedOn_le_inverseImage (Y : Set (Spc C)) :
+    supportedOn Y ≤ (supportedOn (comap F ⁻¹' Y)).inverseImage F := by
+  rw [inverseImage_supportedOn]
+  exact supportedOn_mono (Set.preimage_kernImage.le_u_l Y)
+
+end Functor
 
 /-! ### The support of a class of objects -/
 
@@ -189,6 +203,12 @@ theorem classSupp_supportedOn {Y : Set (Spc C)} (hY : IsOpen[inverseTopology (Sp
   obtain ⟨X, hX⟩ := isOpen_and_isCompact_iff.1 ⟨(hS Z hZ).1.isOpen_compl, (hS Z hZ).2⟩
   obtain rfl := compl_inj_iff.1 hX
   exact supp_subset_classSupp (subset_sUnion_of_mem hZ)
+
+/-- The complement of a quasi-compact open is the support of a class of objects. -/
+theorem exists_classSupp_eq_compl_of_isOpen_of_isCompact (U : Set (Spc C))
+    (hU : IsOpen U) (hc : IsCompact U) : ∃ J : ObjectProperty C, classSupp J = Uᶜ :=
+  ⟨_, classSupp_supportedOn (isOpen_inverseTopology_of_isClosed hU.isClosed_compl
+    (by simpa only [compl_compl] using hc))⟩
 
 /-- For a Thomason subset `Y`, all objects supported on `Y` are supported on `Z` exactly when `Y` is
 contained in `Z`. -/

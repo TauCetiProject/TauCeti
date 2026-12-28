@@ -232,7 +232,8 @@ theorem exists_isCadlag_ae_eq_iff (hX : IsQuasimartingale 𝓕 X P) :
       (.of_forall fun ω ↦ (hcad ω).isRightContinuous) fun s _ ↦ hYX s] with ω hω using (hω t).symm
   · intro h
     obtain ⟨Y, hY, -, hcad, -, -, hYX⟩ := hX.exists_isCadlag_tendstoInMeasure_nhdsGT
-    exact ⟨Y, hX.congr hY fun t ↦ ((hYX t).2 (h t)).symm, hcad, fun t ↦ (hYX t).2 (h t)⟩
+    have hmod (t : ι) : Y t =ᵐ[P] X t := (hYX t).2 (h t)
+    exact ⟨Y, .of_forall_exists_ae_eq hY fun _ ↦ ⟨X, hX, fun s _ ↦ hmod s⟩, hcad, hmod⟩
 
 end IsQuasimartingale
 

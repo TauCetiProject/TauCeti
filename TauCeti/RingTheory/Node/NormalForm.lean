@@ -78,6 +78,11 @@ theorem Z_of_nonneg (q : B) {n : ℤ} (hn : 0 ≤ n) : Z q n = coord q 1 ^ n.nat
     lift q x y hxy (Z q n) = if n < 0 then x ^ n.natAbs else y ^ n.natAbs := by
   rw [Z_def]; split_ifs <;> simp
 
+@[simp] theorem liftAlgHom_Z [CommSemiring R] [Algebra R B] [CommSemiring C] [Algebra R C] {q : B}
+    (φ : B →ₐ[R] C) (x y : C) (hxy : x * y = φ q) (n : ℤ) :
+    liftAlgHom φ x y hxy (Z q n) = if n < 0 then x ^ n.natAbs else y ^ n.natAbs := by
+  rw [Z_def]; split_ifs <;> simp
+
 /-- A mixed monomial `(coord q 0)^a (coord q 1)^b` reduces in `NodeAlgebra B q` to
 `q^{\min(a, b)} Z_{b - a}`. -/
 theorem coord_zero_pow_mul_coord_one_pow (q : B) (a b : ℕ) :

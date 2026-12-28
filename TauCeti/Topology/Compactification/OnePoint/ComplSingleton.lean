@@ -16,11 +16,38 @@ complement `{x₀}` (`TauCeti.notMem_range_complSingleton_iff`). When `K` is com
 Mathlib's `OnePoint.equivOfIsEmbeddingOfRangeEq` identifies `OnePoint {x : K // x ≠ x₀}`
 homeomorphically with `K` by sending `∞` to `x₀` (`TauCeti.onePointComplSingletonHomeomorph`),
 including when `K` is a singleton or `x₀` is isolated.
+
+Conversely, every space `X` is homeomorphic to the complement of `∞` in `OnePoint X`
+(`OnePoint.homeomorphNeInfty`).
 -/
 
 public section
 
 open Topology OnePoint
+
+namespace OnePoint
+
+variable (X : Type*) [TopologicalSpace X]
+
+/-- Every space `X` is homeomorphic to the complement of `∞` in its one-point compactification, by
+the inclusion `x ↦ x`. -/
+noncomputable def homeomorphNeInfty : X ≃ₜ {y : OnePoint X // y ≠ ∞} :=
+  (isOpenEmbedding_coe.isEmbedding.codRestrict {y | y ≠ ∞} coe_ne_infty).toHomeomorphOfSurjective
+    fun ⟨_, hy⟩ ↦ (ne_infty_iff_exists.1 hy).imp fun _ hx ↦ Subtype.ext hx
+
+variable {X}
+
+/-- `homeomorphNeInfty X` sends `x` to `x`. -/
+@[simp]
+theorem coe_homeomorphNeInfty_apply (x : X) : (homeomorphNeInfty X x : OnePoint X) = x := (rfl)
+
+/-- The inverse of `homeomorphNeInfty X` sends a point of `OnePoint X` other than `∞` to itself. -/
+@[simp]
+theorem coe_homeomorphNeInfty_symm_apply (y : {y : OnePoint X // y ≠ ∞}) :
+    ((homeomorphNeInfty X).symm y : OnePoint X) = y := by
+  rw [← coe_homeomorphNeInfty_apply, Homeomorph.apply_symm_apply]
+
+end OnePoint
 
 namespace TauCeti
 

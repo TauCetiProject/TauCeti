@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Constant
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Meromorphic.Rescale
-public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Horizontal
+public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Horizontal.Basic
 
 /-!
 # Analytic and formal horizontal maps between diagonal monomial systems

@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Superlevel
 public import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # The off-diagonal Marcinkiewicz interpolation theorem
@@ -33,6 +34,11 @@ they coincide, and that diagonal case is also
 power. The hypothesis `pᵢ ≤ qᵢ` is what makes the exponent `qᵢ / pᵢ` at least `1` in the
 argument below. Typical applications are the Hardy–Littlewood–Sobolev inequality and other bounds
 `L^p → L^q` with `p < q` for operators that are only known to be of weak type at the endpoints.
+
+The operator `T` need not act on all measurable functions: the hypotheses concern a class `P` of
+functions that contains the truncations `v 1_S` of the given `v`. This may be the class of all
+a.e. measurable functions, or `L^{p₀} ∩ L^{p₁}`, the case treated further in
+`TauCeti.MeasureTheory.Integral.Marcinkiewicz.Intersection`.
 
 ## The argument
 
@@ -335,13 +341,14 @@ theorem lintegral_rpow_le_of_mul_meas_ofReal_lt_le {A : ℝ≥0∞}
 
 section Operator
 
-variable {G : Type*} [MeasurableSpace G] [TopologicalSpace G] [OpensMeasurableSpace G]
-  [ESeminormedAddMonoid G] {T : (α → G) → β → ℝ≥0∞} {v : α → G} {d e t : ℝ}
+variable {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G] {T : (α → G) → β → ℝ≥0∞}
+  {P : (α → G) → Prop} {v : α → G} {d e t : ℝ}
 
 /-- The operator-level truncation argument for off-diagonal Marcinkiewicz interpolation.
 
-Suppose `T` is subadditive, of weak type `(p₀, q₀)` with constant `A₀` and of weak type `(p₁, q₁)`
-with constant `A₁`. Split `v` according to whether its extended norm exceeds a level `a`. If
+Suppose that, on a class `P` of functions containing the truncations `v 1_S`, the operator `T` is
+subadditive, of weak type `(p₀, q₀)` with constant `A₀` and of weak type `(p₁, q₁)` with constant
+`A₁`. Split `v` according to whether its extended norm exceeds a level `a`. If
 `d + e ≤ 1`, then `T v > t` forces the image of the high part to exceed `d * t` or the image of
 the low part to exceed `e * t`, and applying the two weak-type bounds to the two pieces gives
 
@@ -350,56 +357,48 @@ the low part to exceed `e * t`, and applying the two weak-type bounds to the two
 
 Off-diagonal interpolation takes the level `a = c t ^ γ`; the diagonal case is
 `TauCeti.meas_ofReal_lt_le_add_setLIntegral`. -/
-theorem meas_ofReal_lt_le_add_setLIntegral_rpow (hv : AEMeasurable v μ) (ht : 0 < t)
+theorem meas_ofReal_lt_le_add_setLIntegral_rpow (hv : AEMeasurable (‖v ·‖ₑ) μ) (ht : 0 < t)
     (hp₀ : 0 < p₀) (hp₁ : 0 < p₁) (hd : 0 < d) (he : 0 < e) (hde : d + e ≤ 1) (a : ℝ≥0∞)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
-    (hweak₁ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hweak₁ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₁ * ν {y | r < T g y} ≤ A₁ * (∫⁻ x, ‖g x‖ₑ ^ p₁ ∂μ) ^ (q₁ / p₁)) :
     ν {y | ENNReal.ofReal t < T v y} ≤
       A₀ * ENNReal.ofReal (d ^ (-q₀)) * ENNReal.ofReal (t ^ (-q₀)) *
           (∫⁻ x in {x | a < ‖v x‖ₑ}, ‖v x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀) +
         A₁ * ENNReal.ofReal (e ^ (-q₁)) * ENNReal.ofReal (t ^ (-q₁)) *
           (∫⁻ x in {x | ‖v x‖ₑ ≤ a}, ‖v x‖ₑ ^ p₁ ∂μ) ^ (q₁ / p₁) := by
-  set g : α → G := hv.mk v with _
-  have hgmeas : Measurable g := hv.measurable_mk
-  set S : Set α := {x | a < ‖g x‖ₑ} with hSdef
-  have hSmeas : MeasurableSet S := measurableSet_lt measurable_const hgmeas.eNorm
-  set g₁ : α → G := S.indicator v with hg₁def
-  set g₂ : α → G := Sᶜ.indicator v with hg₂def
-  have hg₁meas : AEMeasurable g₁ μ := hv.indicator hSmeas
-  have hg₂meas : AEMeasurable g₂ μ := hv.indicator hSmeas.compl
-  have hTv : T v ≤ᵐ[ν] T g₁ + T g₂ := by
-    have hsplit : g₁ + g₂ = v := by rw [hg₁def, hg₂def, Set.indicator_self_add_compl]
-    rw [← hsplit]
-    exact hadd g₁ g₂ hg₁meas hg₂meas
-  have hS₀ : ∫⁻ x, ‖g₁ x‖ₑ ^ p₀ ∂μ = ∫⁻ x in {x | a < ‖v x‖ₑ}, ‖v x‖ₑ ^ p₀ ∂μ := by
-    rw [lintegral_enorm_rpow_eq_setLIntegral hSmeas Filter.EventuallyEq.rfl hp₀]
-    exact setLIntegral_congr (Filter.Eventually.mono
-      (hv.ae_eq_mk.fun_comp fun z => a < ‖z‖ₑ).symm fun _ h ↦ Iff.of_eq h)
-  have hS₁ : ∫⁻ x, ‖g₂ x‖ₑ ^ p₁ ∂μ = ∫⁻ x in {x | ‖v x‖ₑ ≤ a}, ‖v x‖ₑ ^ p₁ ∂μ := by
-    have hSc : Sᶜ = {x | ‖g x‖ₑ ≤ a} := by
-      ext x
-      simp [hSdef]
-    rw [lintegral_enorm_rpow_eq_setLIntegral hSmeas.compl Filter.EventuallyEq.rfl hp₁, hSc]
-    exact setLIntegral_congr (Filter.Eventually.mono
-      (hv.ae_eq_mk.fun_comp fun z => ‖z‖ₑ ≤ a).symm fun _ h ↦ Iff.of_eq h)
+  set S : Set α := {x | a < ‖v x‖ₑ}
+  have hS : NullMeasurableSet S μ := nullMeasurableSet_lt aemeasurable_const hv
+  have hSc : Sᶜ = {x | ‖v x‖ₑ ≤ a} := by
+    ext x
+    simp [S]
+  have hTv : T v ≤ᵐ[ν] T (S.indicator v) + T (Sᶜ.indicator v) := by
+    simpa only [indicator_self_add_compl] using hadd _ _ (hP S hS) (hP _ hS.compl)
+  have hint {R : Set α} (hR : NullMeasurableSet R μ) {r : ℝ} (hr : 0 < r) :
+      ∫⁻ x, ‖R.indicator v x‖ₑ ^ r ∂μ = ∫⁻ x in R, ‖v x‖ₑ ^ r ∂μ := by
+    simp_rw [eNorm_indicator_rpow R v hr]
+    exact lintegral_indicator₀ hR _
   have hsplit : ∀ (k r : ℝ), 0 < k → ENNReal.ofReal ((k * t) ^ (-r)) =
       ENNReal.ofReal (k ^ (-r)) * ENNReal.ofReal (t ^ (-r)) := fun k r hk => by
     rw [Real.mul_rpow hk.le ht.le, ENNReal.ofReal_mul (Real.rpow_nonneg hk.le _)]
   calc ν {y | ENNReal.ofReal t < T v y}
-      ≤ ν ({y | ENNReal.ofReal (d * t) < T g₁ y} ∪ {y | ENNReal.ofReal (e * t) < T g₂ y}) :=
+      ≤ ν ({y | ENNReal.ofReal (d * t) < T (S.indicator v) y} ∪
+          {y | ENNReal.ofReal (e * t) < T (Sᶜ.indicator v) y}) :=
         measure_mono_ae (setOf_ofReal_lt_ae_le_union ht.le hd.le he.le hde hTv)
-    _ ≤ ν {y | ENNReal.ofReal (d * t) < T g₁ y} + ν {y | ENNReal.ofReal (e * t) < T g₂ y} :=
+    _ ≤ ν {y | ENNReal.ofReal (d * t) < T (S.indicator v) y} +
+          ν {y | ENNReal.ofReal (e * t) < T (Sᶜ.indicator v) y} :=
         measure_union_le _ _
-    _ ≤ ENNReal.ofReal ((d * t) ^ (-q₀)) * (A₀ * (∫⁻ x, ‖g₁ x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀)) +
-          ENNReal.ofReal ((e * t) ^ (-q₁)) * (A₁ * (∫⁻ x, ‖g₂ x‖ₑ ^ p₁ ∂μ) ^ (q₁ / p₁)) :=
-        add_le_add (meas_ofReal_lt_le_of_weak (mul_pos hd ht) (hweak₀ g₁ hg₁meas _))
-          (meas_ofReal_lt_le_of_weak (mul_pos he ht) (hweak₁ g₂ hg₂meas _))
+    _ ≤ ENNReal.ofReal ((d * t) ^ (-q₀)) *
+            (A₀ * (∫⁻ x, ‖S.indicator v x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀)) +
+          ENNReal.ofReal ((e * t) ^ (-q₁)) *
+            (A₁ * (∫⁻ x, ‖Sᶜ.indicator v x‖ₑ ^ p₁ ∂μ) ^ (q₁ / p₁)) :=
+        add_le_add (meas_ofReal_lt_le_of_weak (mul_pos hd ht) (hweak₀ _ (hP S hS) _))
+          (meas_ofReal_lt_le_of_weak (mul_pos he ht) (hweak₁ _ (hP _ hS.compl) _))
     _ = _ := by
-        rw [hS₀, hS₁, hsplit d q₀ hd, hsplit e q₁ he]
+        rw [hint hS hp₀, hint hS.compl hp₁, hSc, hsplit d q₀ hd, hsplit e q₁ he]
         ring
 
 /-- The exponents of off-diagonal interpolation with `p₀ < p₁`: `p` lies strictly between `p₀` and
@@ -458,16 +457,17 @@ theorem ofReal_mul_rpow_div_mul_rpow_eq {pᵢ qᵢ k : ℝ} (hp : 0 < p) (hpᵢ 
 
 /-- Off-diagonal Marcinkiewicz interpolation with `p₀ < p₁`; the general case exchanges the
 endpoints. -/
-private theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_lt (hv : AEMeasurable v μ)
-    (hTv : AEMeasurable (T v) ν) (hpp : p₀ < p₁) (hp₀ : 0 < p₀) (hp₁ : 0 < p₁)
+private theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_lt
+    (hv : AEMeasurable (‖v ·‖ₑ) μ) (hTv : AEMeasurable (T v) ν) (hpp : p₀ < p₁)
+    (hp₀ : 0 < p₀) (hp₁ : 0 < p₁)
     (hpq₀ : p₀ ≤ q₀) (hpq₁ : p₁ ≤ q₁) (hqq : q₀ ≠ q₁)
     {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1) (hp : p⁻¹ = (1 - θ) / p₀ + θ / p₁)
     (hq : q⁻¹ = (1 - θ) / q₀ + θ / q₁) (hd : 0 < d) (he : 0 < e) (hde : d + e ≤ 1)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
-    (hweak₁ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hweak₁ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₁ * ν {y | r < T g y} ≤ A₁ * (∫⁻ x, ‖g x‖ₑ ^ p₁ ∂μ) ^ (q₁ / p₁)) :
     ∫⁻ y, T v y ^ q ∂ν ≤
       (ENNReal.ofReal (q / |q - q₀|) * (A₀ * ENNReal.ofReal (d ^ (-q₀))) +
@@ -487,9 +487,9 @@ private theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_lt (hv : AEMeas
           (A₀ * ENNReal.ofReal (d ^ (-q₀))) * N ^ (q₀ / p₀) +
         ENNReal.ofReal (q * c ^ (q₁ * (p₁ - p) / p₁) / |q - q₁|) *
           (A₁ * ENNReal.ofReal (e ^ (-q₁))) * N ^ (q₁ / p₁) := fun c hc =>
-    lintegral_rpow_le_of_meas_ofReal_lt_le_rpow hv.eNorm hTv hp₀ hlt₀ hlt₁ hpq₀ hpq₁ hγ₀ hγ₁ hc
-      fun t ht => meas_ofReal_lt_le_add_setLIntegral_rpow hv ht hp₀ hp₁ hd he hde _ hadd hweak₀
-        hweak₁
+    lintegral_rpow_le_of_meas_ofReal_lt_le_rpow hv hTv hp₀ hlt₀ hlt₁ hpq₀ hpq₁ hγ₀ hγ₁ hc
+      fun t ht => meas_ofReal_lt_le_add_setLIntegral_rpow hv ht hp₀ hp₁ hd he hde _ hP hadd
+        hweak₀ hweak₁
   by_cases hNfin : N = 0 ∨ N = ∞
   · -- For `N ∈ {0, ∞}` every positive power of `N` is `N ^ (q / p)`, and `c = 1` will do.
     have hpow : ∀ r : ℝ, 0 < r → N ^ r = N ^ (q / p) := fun r hr => by
@@ -508,10 +508,12 @@ private theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_lt (hv : AEMeas
     ofReal_mul_rpow_div_mul_rpow_eq hp0 hp₁ hγ hq0 (abs_nonneg _) _ hγ₁ hN0 hNt]
   ring
 
-/-- **The off-diagonal Marcinkiewicz interpolation theorem.** Let `T` be a subadditive operator of
-weak type `(p₀, q₀)` with constant `A₀` and of weak type `(p₁, q₁)` with constant `A₁`:
+/-- **The off-diagonal Marcinkiewicz interpolation theorem.** Let `P` be a class of functions that
+contains the truncation `v 1_S` for every null-measurable set `S`, such as the a.e. measurable
+functions or, for `v ∈ L^{p₀} ∩ L^{p₁}`, the space `L^{p₀} ∩ L^{p₁}`. Let `T` be subadditive on
+`P`, of weak type `(p₀, q₀)` with constant `A₀` and of weak type `(p₁, q₁)` with constant `A₁`:
 
-`r ^ qᵢ * ν {T g > r} ≤ Aᵢ * (∫⁻ ‖g‖ ^ pᵢ ∂μ) ^ (qᵢ / pᵢ)` for every `g` and every `r`,
+`r ^ qᵢ * ν {T g > r} ≤ Aᵢ * (∫⁻ ‖g‖ ^ pᵢ ∂μ) ^ (qᵢ / pᵢ)` for every `g ∈ P` and every `r`,
 
 with `0 < pᵢ ≤ qᵢ < ∞`, `p₀ ≠ p₁` and `q₀ ≠ q₁`. For `0 < θ < 1` let
 `1 / p = (1 - θ) / p₀ + θ / p₁` and `1 / q = (1 - θ) / q₀ + θ / q₁`. Then `T` is of strong
@@ -521,16 +523,16 @@ type `(p, q)`:
   (∫⁻ ‖v‖ ^ p ∂μ) ^ (q / p)`,
 
 for any splitting parameters `d, e > 0` with `d + e ≤ 1`. -/
-theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow (hv : AEMeasurable v μ)
+theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow (hv : AEMeasurable (‖v ·‖ₑ) μ)
     (hTv : AEMeasurable (T v) ν) (hpp : p₀ ≠ p₁) (hp₀ : 0 < p₀) (hp₁ : 0 < p₁)
     (hpq₀ : p₀ ≤ q₀) (hpq₁ : p₁ ≤ q₁) (hqq : q₀ ≠ q₁)
     {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1) (hp : p⁻¹ = (1 - θ) / p₀ + θ / p₁)
     (hq : q⁻¹ = (1 - θ) / q₀ + θ / q₁) (hd : 0 < d) (he : 0 < e) (hde : d + e ≤ 1)
-    (hadd : ∀ (g h : α → G), AEMeasurable g μ → AEMeasurable h μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hP : ∀ S : Set α, NullMeasurableSet S μ → P (S.indicator v))
+    (hadd : ∀ g h : α → G, P g → P h → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₀ * ν {y | r < T g y} ≤ A₀ * (∫⁻ x, ‖g x‖ₑ ^ p₀ ∂μ) ^ (q₀ / p₀))
-    (hweak₁ : ∀ (g : α → G), AEMeasurable g μ → ∀ r : ℝ≥0∞,
+    (hweak₁ : ∀ g : α → G, P g → ∀ r : ℝ≥0∞,
       r ^ q₁ * ν {y | r < T g y} ≤ A₁ * (∫⁻ x, ‖g x‖ₑ ^ p₁ ∂μ) ^ (q₁ / p₁)) :
     ∫⁻ y, T v y ^ q ∂ν ≤
       (ENNReal.ofReal (q / |q - q₀|) * (A₀ * ENNReal.ofReal (d ^ (-q₀))) +
@@ -538,10 +540,10 @@ theorem lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow (hv : AEMeasurable v μ)
         (∫⁻ x, ‖v x‖ₑ ^ p ∂μ) ^ (q / p) := by
   rcases hpp.lt_or_gt with hpp | hpp
   · exact lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_lt hv hTv hpp hp₀ hp₁ hpq₀ hpq₁ hqq
-      hθ₀ hθ₁ hp hq hd he hde hadd hweak₀ hweak₁
+      hθ₀ hθ₁ hp hq hd he hde hP hadd hweak₀ hweak₁
   · have h := lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_lt hv hTv hpp hp₁ hp₀ hpq₁ hpq₀
       hqq.symm (θ := 1 - θ) (by linarith) (by linarith) (by rw [hp]; ring) (by rw [hq]; ring) he hd
-      (by linarith) hadd hweak₁ hweak₀
+      (by linarith) hP hadd hweak₁ hweak₀
     rwa [add_comm] at h
 
 end Operator

@@ -25,9 +25,9 @@ The main predicate `IsIncompressible` combines a topological embedding with inje
 fundamental-group map at every basepoint.  A continuous retraction supplies both properties, and
 the product inclusion `x ↦ (x, y₀)` is the basic example.
 
-A continuous left inverse `r ∘ i = id` makes `i` incompressible (`isIncompressible_of_leftInverse`);
-the homotopy-retract transfer of fundamental-group injectivity and simple connectivity used in its
-proof is in `TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv`.
+A continuous left inverse `r ∘ i = id` makes `i` incompressible (`isIncompressible_of_leftInverse`).
+The homotopy-retract version of fundamental-group injectivity used here, and the corresponding
+transfer of simple connectivity, are in `TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv`.
 
 The definition follows the standard usage in 3-manifold topology; see A. Hatcher,
 *Algebraic Topology*, §1.2, and W. Jaco, *Lectures on Three-Manifold Topology*, Chapter II.
