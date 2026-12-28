@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.SkewPart
 public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.LieGroup
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Continuous
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # The dimension of the isometry group of a compact Riemannian manifold
@@ -165,30 +166,25 @@ private theorem frameNhd_mem_nhds (p : M) : frameNhd I p ∈ 𝓝 (1 : M ≃ᵢ 
     with g hg hg'
   exact ⟨hg, hg'⟩
 
-/-- The index set of the strictly upper triangular entries of an `n × n` matrix. -/
-private abbrev UpperPairs (n : ℕ) := {x : Fin n × Fin n // x.1 < x.2}
-
-private theorem finrank_upperPairs (n : ℕ) : finrank ℝ (UpperPairs n → ℝ) = n * (n - 1) / 2 := by
-  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_subtype, Fintype.card_product_filter_lt,
-    Fintype.card_fin, Nat.choose_two_right]
-
 /-- The frame coordinates at `k` points take values in a space of dimension
-`k * (n * (n + 1) / 2)`. -/
-private theorem finrank_pi_prod_upperPairs (k : ℕ) :
-    finrank ℝ (Fin k → E × (UpperPairs (finrank ℝ E) → ℝ)) =
+`k * (n * (n + 1) / 2)`: `n` chart coordinates and `n.choose 2` strictly upper triangular entries
+at each point. -/
+private theorem finrank_pi_prod_finStrictUpper (k : ℕ) :
+    finrank ℝ (Fin k → E × (TauCeti.FinStrictUpper (finrank ℝ E) → ℝ)) =
       k * (finrank ℝ E * (finrank ℝ E + 1) / 2) := by
-  rw [Module.finrank_pi_fintype, Module.finrank_prod, finrank_upperPairs, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm (finrank ℝ E) (finrank ℝ E + 1)]
-  have h := Nat.triangle_succ (finrank ℝ E)
-  rw [Nat.add_sub_cancel] at h
-  exact congrArg (k * ·) (h.trans (add_comm _ _)).symm
+  have h := TauCeti.two_mul_card_fin_sum_finStrictUpper (finrank ℝ E)
+  rw [Fintype.card_sum, Fintype.card_fin] at h
+  rw [Module.finrank_pi_fintype, Module.finrank_prod, Module.finrank_fintype_fun_eq_card,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  congr 1
+  omega
 
 variable (I) in
 /-- The frame coordinates of an isometry `g` at `p`, relative to an orthonormal basis `b` of
 `T_p M`: the chart coordinates of `g p`, and the strictly upper triangular entries of the
 skew-adjoint part of the differential of `g` at `p`, read in the tangent trivialization at `p`. -/
 private def frameCoord (p : M) (b : OrthonormalBasis (Fin (finrank ℝ E)) ℝ (TangentSpace I p))
-    (g : M ≃ᵢ M) : E × (UpperPairs (finrank ℝ E) → ℝ) :=
+    (g : M ≃ᵢ M) : E × (TauCeti.FinStrictUpper (finrank ℝ E) → ℝ) :=
   (extChartAt I p (g p), fun ij ↦
     ⟪b ij.val.1, tangentCoord I p g (b ij.val.2)⟫_ℝ -
       ⟪b ij.val.2, tangentCoord I p g (b ij.val.1)⟫_ℝ)
@@ -274,7 +270,7 @@ theorem finrank_le_card_connectedComponents_mul {F : Type*} [NormedAddCommGroup 
   -- Frame coordinates at one point of each component are continuous and injective near `1`.
   let U : Set (M ≃ᵢ M) := ⋂ c, frameNhd I (p c)
   have hU : U ∈ 𝓝 (1 : M ≃ᵢ M) := iInter_mem.2 fun c ↦ frameNhd_mem_nhds (p c)
-  let Φ (g : M ≃ᵢ M) (c : Fin k) : E × (UpperPairs (finrank ℝ E) → ℝ) :=
+  let Φ (g : M ≃ᵢ M) (c : Fin k) : E × (TauCeti.FinStrictUpper (finrank ℝ E) → ℝ) :=
     frameCoord I (p c) (b c) g
   have hΦc : ContinuousOn Φ U := continuousOn_pi.2 fun c ↦
     (continuousOn_frameCoord (p c) (b c)).mono fun g hg ↦ (mem_iInter.1 hg c).1
@@ -299,7 +295,7 @@ theorem finrank_le_card_connectedComponents_mul {F : Type*} [NormedAddCommGroup 
     (hΦc.comp (φ.continuousOn_symm.mono inter_subset_left) fun y hy ↦ interior_subset hy.2)
     fun y hy z hz hyz ↦ φ.symm.injOn hy.1 hz.1
       (hΦi (interior_subset hy.2) (interior_subset hz.2) hyz)
-  rw [finrank_pi_prod_upperPairs] at hle
+  rw [finrank_pi_prod_finStrictUpper] at hle
   rwa [← Nat.card_eq_of_bijective _ hp, Nat.card_eq_fintype_card, Fintype.card_fin]
 
 variable (I) in
