@@ -36,6 +36,8 @@ through the values of functions at connections.
 
 * `TauCeti.CurrentAlgebra.mem_levelIdeal_iff_forall_evalConnection_eq_zero`: the ideal of the level
   set is its vanishing ideal.
+* `TauCeti.CurrentAlgebra.mem_levelIdeal_sup_regularIdeal_iff`: the functions vanishing at the
+  connections on the disc in the level set.
 * `TauCeti.CurrentAlgebra.mem_normalizer_levelIdeal_iff_forall_evalFirstOrder`: the normalizer
   consists of the functions which are invariant on the level set under the infinitesimal gauge
   transformations by `𝔫((t))`.
@@ -129,6 +131,49 @@ theorem mem_levelIdeal_iff_forall_evalConnection_eq_zero (hκb : Function.Biject
       simpa [residueProductPairing_single_tmul_right] using this
   have hpy : p y = ⟨y, hy⟩ := LinearMap.congr_fun hp ⟨y, hy⟩
   simpa [hpy, sub_eq_zero] using LinearMap.congr_fun h y
+
+/-- **The functions vanishing at the regular connections in a level set.** Let `K` be an infinite
+field and let `κ` identify `L` with its dual. A function vanishes at every connection on the disc in
+the level set through `d + A₀ dt` exactly when it is the sum of a function in the ideal of the level
+set and a function in the ideal of regular connections. If the level set contains no connection on
+the disc, then the sum of the two ideals is the whole algebra. The hypothesis on `κ` forces `L` to
+be finite-dimensional. -/
+theorem mem_levelIdeal_sup_regularIdeal_iff (hκb : Function.Bijective κ)
+    {g : LaurentCoordinateAlgebra ι K} :
+    g ∈ levelIdeal b κ 𝔫 A₀ ⊔ regularIdeal ι K ↔
+      ∀ A ∈ levelSet κ 𝔫 A₀, A ∈ orderSubmodule K L 0 → evalConnection b κ A g = 0 := by
+  refine ⟨fun hg A hA hA' ↦ ?_, fun hg ↦ ?_⟩
+  · obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.1 hg
+    rw [map_add, evalConnection_eq_zero_of_mem_levelIdeal b hA hu,
+      evalConnection_eq_zero_of_mem_regularIdeal b hA' hv, add_zero]
+  by_cases hA₀ : ∀ n < 0, ∀ x ∈ 𝔫, κ (coeff K L n A₀) x = 0
+  swap
+  · push Not at hA₀
+    obtain ⟨n, hn, x, hx, hne⟩ := hA₀
+    exact levelIdeal_sup_regularIdeal_eq_top b hn hx hne.isUnit ▸ Submodule.mem_top
+  -- Modulo the ideal of regular connections, `g` is a polynomial `g'` in the `q_(i,j)`, `j ≥ 0`.
+  suffices h : stageLift 0 (proj 0 g) ∈ levelIdeal b κ 𝔫 A₀ by
+    simpa using Submodule.add_mem_sup h (sub_stageLift_proj_mem_regularIdeal g)
+  refine (mem_levelIdeal_iff_forall_evalConnection_eq_zero b hκb).2 fun A hA ↦ ?_
+  -- The value of `g'` at `A` is the value of `g` at the part `A'` of `A` of nonnegative order.
+  let A' := A - ofLoop K L (trunc K L 0 A)
+  have hA' : A' ∈ orderSubmodule K L 0 := sub_ofLoop_trunc_mem_orderSubmodule K L 0 A
+  have hcoeff {n : ℤ} (hn : 0 ≤ n) : coeff K L n A' = coeff K L n A := by
+    simp [A', coeff_ofLoop, toFinsupp_trunc, hn.not_gt]
+  have heval : evalConnection b κ A' =
+      (evalConnection b κ A).comp ((stageLift 0).comp (proj 0)) := by
+    refine algHom_ext_of_proj_eq_zero (N := 0)
+      (fun x hx ↦ evalConnection_eq_zero_of_mem_regularIdeal b hA' (mem_regularIdeal_iff.2 hx))
+      (fun x hx ↦ by simp [hx]) fun i j ↦ ?_
+    rcases lt_or_ge j 0 with hj | hj
+    · simp [evalConnection_eq_zero_of_mem_regularIdeal b hA' (coord_mem_regularIdeal i hj),
+        hj.not_ge]
+    · simp [hcoeff, hj]
+  have h := hg A' (mem_levelSet_iff_forall_coeff.2 fun n x hx ↦ ?_) hA'
+  · simpa [heval] using h
+  · rcases lt_or_ge n 0 with hn | hn
+    · simp [coeff_eq_zero_of_mem_orderSubmodule K L hA' hn, hA₀ n hn x hx]
+    · simpa [hcoeff hn] using mem_levelSet_iff_forall_coeff.1 hA n x hx
 
 /-- **The normalizer consists of the infinitesimally gauge invariant functions.** Over an infinite
 field, and if `κ` identifies `L` with its dual, a function lies in the normalizer of the ideal of

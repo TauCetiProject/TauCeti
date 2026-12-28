@@ -58,15 +58,11 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
   (L : CochainComplex (TopModuleCat.{t} R) ℕ) (e : ∀ n, L.X n ≃ₗ[R] (P ⟶ K.X n))
   (he : ∀ n (x : L.X n), e n x ≫ K.d n (n + 1) = e (n + 1) ((L.d n (n + 1)).hom x))
 
-omit [HasExt.{w} C] in
-include he in
-private lemma equiv_iCycles_comp_d (n : ℕ) (z : L.cycles n) :
-    e n (L.iCycles n z) ≫ K.d n (n + 1) = 0 := by
-  rw [he, HomologicalComplex.d_iCycles_apply, map_zero]
-
 /-- The class in `Extⁿ(P, F)` of a cycle of `L`. -/
 private noncomputable def topCyclesToExt (n : ℕ) : L.cycles n →ₗ[R] Ext.{w} P F n where
-  toFun z := K.extMk ι hι hι' hK (e n (L.iCycles n z)) (equiv_iCycles_comp_d L e he n z)
+  toFun z := K.extMk ι hι hι' hK (e n (L.iCycles n z))
+    (L.iCycles_comp_eq_zero (n := n) (n + 1) (e n).toLinearMap
+      (e (n + 1)).toLinearMap (K.d n (n + 1)) (he n) z)
   map_add' _ _ := by
     simp only [map_add]
     exact K.extMk_add _ _ _ _ _ _ _ _
@@ -83,7 +79,10 @@ private lemma topCyclesToExt_eq_extMk {n : ℕ} (z : L.cycles n) (f : P ⟶ K.X 
 include hP in
 private lemma topCyclesToExt_eq_zero_iff (n : ℕ) (z : L.cycles n) :
     topCyclesToExt ι hι hι' hK L e he n z = 0 ↔ L.homologyπ n z = 0 := by
-  rw [topCyclesToExt_eq_extMk ι hι hι' hK L e he z _ (equiv_iCycles_comp_d L e he n z) rfl]
+  have hcycle : e n (L.iCycles n z) ≫ K.d n (n + 1) = 0 :=
+    L.iCycles_comp_eq_zero (n := n) (n + 1) (e n).toLinearMap
+      (e (n + 1)).toLinearMap (K.d n (n + 1)) (he n) z
+  rw [topCyclesToExt_eq_extMk ι hι hι' hK L e he z _ hcycle rfl]
   cases n with
   | zero =>
     refine (K.extMk_zero_eq_zero_iff _ _ _ _ _ _).trans ?_
@@ -158,7 +157,10 @@ theorem extLinearEquivHomologyOfResolution_comp_mk₀ (n : ℕ) (x : Ext.{w} P F
       e n (L.iCycles n z) ≫ ψ.f n :=
     (congrArg (e' n) (ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i θ n) z)).trans
       (hθ n _).symm
-  rw [topCyclesToExt_eq_extMk ι hι hι' hK L e he z _ (equiv_iCycles_comp_d L e he n z) rfl,
+  have hcycle : e n (L.iCycles n z) ≫ K.d n (n + 1) = 0 :=
+    L.iCycles_comp_eq_zero (n := n) (n + 1) (e n).toLinearMap
+      (e (n + 1)).toLinearMap (K.d n (n + 1)) (he n) z
+  rw [topCyclesToExt_eq_extMk ι hι hι' hK L e he z _ hcycle rfl,
     K.extMk_comp_mk₀ ι hι hι' hK ι' hι₁ hι₁' hK' hψ,
     extLinearEquivHomologyOfResolution_extMk ι' hι₁ hι₁' hK' hP' L' e' he' _ _ _ hz,
     extLinearEquivHomologyOfResolution_extMk ι hι hι' hK hP L e he _ _ z rfl]

@@ -22,9 +22,8 @@ eigenspaces of the same `finrank`
 identified with the `Kᵢ`-invariant vectors of the corresponding eigenspace of `T`
 (`TauCeti.eigenspaceEquivInvariantsInfEigenspace`), and the representation theory, through
 Frobenius reciprocity, is
-`Subgroup.AlmostConjugate.nonempty_linearEquiv_invariants_inf_eigenspace`. That result needs the
-scalar field, the group and the representation to share one universe, so here `𝕜`, `M`, `F` and
-`Q` all live in one universe `Type u`.
+`Subgroup.AlmostConjugate.nonempty_linearEquiv_invariants_inf_eigenspace`. The scalar field `𝕜`,
+the manifold `M`, the target `F` and the group `Q` may lie in different universes.
 
 In Sunada's construction of isospectral manifolds, `T` and `S₁`, `S₂` are the Laplacians of a
 `Q`-invariant Riemannian metric on `M` and of the quotient metrics; that application is
@@ -55,14 +54,12 @@ namespace Subgroup.AlmostConjugate
 
 open TauCeti
 
-universe u
-
-variable {𝕜 : Type u} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type u} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : ℕ∞ω}
-  {Q : Type u} [Group Q] [Finite Q] [MulAction Q M] [ContMDiffConstSMul I n Q M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : ℕ∞ω}
+  {Q : Type*} [Group Q] [Finite Q] [MulAction Q M] [ContMDiffConstSMul I n Q M]
   [ContinuousConstSMul Q M] [T2Space M] [LocallyCompactSpace M] [IsManifold I n M]
   {K₁ K₂ : Subgroup Q} [IsCancelSMul K₁ M] [IsCancelSMul K₂ M]
 

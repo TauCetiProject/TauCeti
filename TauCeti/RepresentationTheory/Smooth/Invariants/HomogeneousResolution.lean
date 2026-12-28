@@ -82,18 +82,22 @@ noncomputable def homogeneousCochainsEquivHom (V : SmoothRep.{max u v t} A G) (n
       (((homogeneousResolutionFunctor.{u, v, max u t} A G).obj V).X n))
 
 /-- The morphism of a homogeneous cochain `x` sends `a` to `a • x`. -/
+@[simp]
 theorem homogeneousCochainsEquivHom_hom_hom_apply (V : SmoothRep.{max u v t} A G) (n : ℕ)
     (x : (TopRep.homogeneousCochains (δ V).obj).X n) (a : ULift.{max v t} A) :
-    (homogeneousCochainsEquivHom.{u, v, t} V n x).hom.hom a =
+    (dsimp% only [CategoryTheory.Functor.mapHomologicalComplex_obj_X]
+      ((homogeneousCochainsEquivHom.{u, v, t} V n x).hom.hom a)) =
       a.down • (x.val : (TopRep.resolutionX (δ V).obj (n + 1)).V) :=
   invariantsEquivTrivialHom_hom_hom_apply.{u, v, max v t} _
     (cochainsEquivInvariants.{u, v, t} V n x) a
 
 /-- The homogeneous cochain of a morphism `f` from the trivial representation is `f 1`. -/
+@[simp]
 theorem coe_homogeneousCochainsEquivHom_symm_apply (V : SmoothRep.{max u v t} A G) (n : ℕ)
     (f : of (trivial A G (ULift.{max v t} A)) ⟶
       ((homogeneousResolutionFunctor.{u, v, max u t} A G).obj V).X n) :
-    ((homogeneousCochainsEquivHom.{u, v, t} V n).symm f).val =
+    (dsimp% only [CategoryTheory.Functor.mapHomologicalComplex_obj_X]
+      (((homogeneousCochainsEquivHom.{u, v, t} V n).symm f).val)) =
       f.hom.hom (⟨1⟩ : ULift.{max v t} A) :=
   -- `cochainsEquivInvariants` is the identity
   coe_invariantsEquivTrivialHom_symm_apply.{u, v, max v t} _ f

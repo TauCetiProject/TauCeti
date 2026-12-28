@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Quiver.Symmetric
 public import TauCeti.KnotTheory.PDCode.ResolvedCircle.Saddle
 public import TauCeti.KnotTheory.PDCode.ResolvedCircle.Transport
 
@@ -19,8 +20,12 @@ Every complete smoothing selects a resolved circle through the mark. This select
 with smoothing equivalences and with the native saddle correspondence towards a state having
 one circle at the changed crossing. Thus a marked circle can be followed through both a merge
 and the reverse correspondence of a split. These are the circle-selection data for the based
-Frobenius action and the reduced complex. No geometric point, mark slide across a crossing, or
-transport through a crossing-changing Reidemeister move is asserted here.
+Frobenius action and the reduced complex.
+
+A mark can move along its strand through a crossing. A slide records the crossing and
+the starting slot, so that even when the incident arcs coincide one can recover the local
+saddle used in comparing the two marked actions. In a resolution the two marks see exactly
+the circles through that crossing.
 
 ## References
 
@@ -372,5 +377,97 @@ theorem resolvedCircle_disjointUnionRight (p : D.Mark) (E : PDCode m)
   simp
 
 end Mark
+
+/-- A directed slide of a mark through a crossing along one strand, in either direction.
+Opposite slots are the two ends of the strand. -/
+@[ext]
+structure MarkSlide (D : PDCode n) (p q : D.Mark) where
+  /-- The crossing traversed by the mark. -/
+  crossing : Fin n
+  /-- The slot at which the slide begins. -/
+  slot : Fin 4
+  /-- The marked arc before the slide. -/
+  source : Mark.onArc D (D.crossing crossing slot) = p
+  /-- The marked arc after the slide. -/
+  target : Mark.onArc D (D.crossing crossing (oppositeCrossingSlot slot)) = q
+
+/-- Marks as the vertices of the quiver of slides. -/
+@[expose] def MarkSlideQuiver (D : PDCode n) := D.Mark
+
+instance (D : PDCode n) : Quiver D.MarkSlideQuiver := ⟨D.MarkSlide⟩
+
+/-- A word of mark slides, composed and reversed by the path operations. -/
+abbrev MarkSlidePath (D : PDCode n) (p q : D.Mark) :=
+  Quiver.Path (V := D.MarkSlideQuiver) p q
+
+namespace MarkSlide
+
+variable {D : PDCode n} {p q : D.Mark}
+
+/-- Traverse the same strand starting at the other end. -/
+def symm (e : D.MarkSlide p q) : D.MarkSlide q p where
+  crossing := e.crossing
+  slot := oppositeCrossingSlot e.slot
+  source := e.target
+  target := by rw [oppositeCrossingSlot_apply_oppositeCrossingSlot, e.source]
+
+@[simp] theorem symm_crossing (e : D.MarkSlide p q) : e.symm.crossing = e.crossing := (rfl)
+
+@[simp] theorem symm_slot (e : D.MarkSlide p q) :
+    e.symm.slot = oppositeCrossingSlot e.slot := (rfl)
+
+@[simp] theorem symm_symm (e : D.MarkSlide p q) : e.symm.symm = e := by
+  ext <;> simp
+
+instance (D : PDCode n) : Quiver.HasInvolutiveReverse D.MarkSlideQuiver where
+  reverse' := symm
+  inv' := symm_symm
+
+@[simp] theorem reverse_eq_symm (e : D.MarkSlide p q) :
+    Quiver.reverse (V := D.MarkSlideQuiver) e = e.symm := (rfl)
+
+/-- The one-letter word traversing this strand. -/
+def toPath (e : D.MarkSlide p q) : D.MarkSlidePath p q :=
+  Quiver.Hom.toPath (V := D.MarkSlideQuiver) e
+
+theorem toPath_def (e : D.MarkSlide p q) :
+    e.toPath = Quiver.Hom.toPath (V := D.MarkSlideQuiver) e := (rfl)
+
+@[simp] theorem reverse_toPath (e : D.MarkSlide p q) :
+    e.toPath.reverse = e.symm.toPath :=
+  Quiver.Path.reverse_toPath (V := D.MarkSlideQuiver) e
+
+/-- In every smoothing, the marked circles at the two ends of a slide are those at slots
+zero and two, in one order or the other. The statement retains multiplicity in a one-circle
+smoothing. -/
+theorem resolvedCircle_pair (e : D.MarkSlide p q) (s : Fin n → Bool) :
+    (p.resolvedCircle s = .inl ⟦D.crossing e.crossing 0⟧ ∧
+      q.resolvedCircle s = .inl ⟦D.crossing e.crossing 2⟧) ∨
+    (p.resolvedCircle s = .inl ⟦D.crossing e.crossing 2⟧ ∧
+      q.resolvedCircle s = .inl ⟦D.crossing e.crossing 0⟧) := by
+  obtain ⟨c, k, rfl, rfl⟩ := e
+  simp only [Mark.resolvedCircle_onArc, Sum.inl.injEq]
+  have key : ∀ (b : Bool) (i : Fin 4),
+      (i = 0 ∧ oppositeCrossingSlot i = 2) ∨ (i = 2 ∧ oppositeCrossingSlot i = 0) ∨
+      (slotSmoothing b i = 0 ∧ slotSmoothing b (oppositeCrossingSlot i) = 2) ∨
+      (slotSmoothing b i = 2 ∧ slotSmoothing b (oppositeCrossingSlot i) = 0) := by
+    simp only [oppositeCrossingSlot_eq_swap_mul_swap]
+    intro b
+    cases b <;> simp only [slotSmoothing_true, slotSmoothing_false] <;> decide
+  have h := CrossingCircle.mk_crossing_slotSmoothing (D := D) (s := s) c
+  rcases key (D.smoothingChoice s c) k with ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩
+  · left; rw [b, a]; exact ⟨rfl, rfl⟩
+  · right; rw [b, a]; exact ⟨rfl, rfl⟩
+  · left; rw [← h k, ← h (oppositeCrossingSlot k), a, b]; exact ⟨rfl, rfl⟩
+  · right; rw [← h k, ← h (oppositeCrossingSlot k), a, b]; exact ⟨rfl, rfl⟩
+
+/-- A slide has distinct marked circles precisely on the two-circle side of a saddle. -/
+theorem resolvedCircle_ne_iff (e : D.MarkSlide p q) (s : Fin n → Bool) :
+    p.resolvedCircle s ≠ q.resolvedCircle s ↔ (D.circlesAt s e.crossing).card = 2 := by
+  rw [D.card_circlesAt_eq_two_iff]
+  rcases e.resolvedCircle_pair s with ⟨hp, hq⟩ | ⟨hp, hq⟩ <;>
+    simp only [hp, hq, ne_eq, Sum.inl.injEq, eq_comm]
+
+end MarkSlide
 
 end TauCeti.PDCode
