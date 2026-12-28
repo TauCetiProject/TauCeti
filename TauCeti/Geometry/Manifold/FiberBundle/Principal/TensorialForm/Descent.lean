@@ -91,7 +91,7 @@ private theorem exists_op_smul_eq_mfderiv_eq
     ∃ (x : X) (g : G) (w : Fin k → TangentSpace IX x), op g • s x = y ∧
       ∀ i, mfderiv IX IB (proj G P ∘ s) x (w i) = mfderiv (IB.prod IG) IB (proj G P) y (v i) := by
   obtain ⟨x, hx, hsub⟩ := hreg (proj G P y)
-  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq hx
+  obtain ⟨g, hg⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hx
   obtain ⟨w, hw⟩ := Classical.skolem.1 fun i ↦ hsub (mfderiv (IB.prod IG) IB (proj G P) y (v i))
   exact ⟨x, g, w, hg, hw⟩
 
@@ -153,8 +153,9 @@ private theorem roughDescent_apply {α : SmoothForm IX X EG k} (hs : ContMDiff I
   have hπ : ContMDiffAt (IB.prod IG) IB ∞ (proj G P) y :=
     ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG y
   -- `s x` and `s (ψ (π y))` lie over the same point, so they differ by an element `a` of `G`.
-  obtain ⟨a, ha⟩ : ∃ a : G, op a • s x = s (ψ (proj G P y)) := exists_op_smul_eq_of_proj_eq <| by
-    rw [hψp.self_of_nhds, ← hx, ManifoldTotalSpace.proj_smul]
+  obtain ⟨a, ha⟩ : ∃ a : G, op a • s x = s (ψ (proj G P y)) :=
+    ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G <| by
+      rw [hψp.self_of_nhds, ← hx, ManifoldTotalSpace.proj_smul]
   have hg : g = a * h y := by
     rw [← ha, smul_smul, ← op_mul] at hh
     exact (op_smul_eq_op_smul_iff.1 (hh.trans hx.symm)).symm
