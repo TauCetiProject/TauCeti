@@ -45,11 +45,11 @@ loops converge to the orbits with slice defects tending to zero:
 same namespace), and its energy over a half-cylinder `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at
 most the energy of `u` over `S`
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le`).
-Its energy over any measurable part `s` of a band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width
+Its energy over any measurable part `s` of a band `(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width
 one is the energy of `u` over `φ'_q(s)`
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`),
-so it is at most the energy of `u` over `S`
-(`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset`).
+so over a part of the open band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` it is at most the energy of `u` over
+`S` (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset`).
 The same holds for the translated ends `z ↦ u(φ'_q(z + (R, 0)))` at every height `R`: they solve
 the Floer equation of the half-cylinder where `z.1 + R > max T₀ 0`
 (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add`), and
@@ -392,13 +392,13 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_cylindrical
 the hypotheses of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`, the energy of
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one is the energy of `u` over `φ'_q(s)`. -/
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one is the energy of `u` over `φ'_q(s)`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset
     {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) =
       ∫⁻ z in positiveEndChart q '' s, ENNReal.ofReal (ω.floerEnergyDensity

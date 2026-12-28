@@ -319,8 +319,8 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants_iff (hp : 2 < p) (hpt :
     tendsto_hamiltonianAction_add_of_mem_floerPairsOfPants hKH hH hB hJeq hL hnd hKs hKt hJ hJt hp
       hpt hv hξ ((Lp.memLp x.val).ae_eq hxξ) husm hxB hfl r
       (tendstoUniformly_continuousValue_comp_positiveEndChart hp hpt x r)
-  have hE := lintegral_floerEnergyDensity_ne_top_of_tendsto_hamiltonianAction hKH hH hJeq
-    (hKs.of_le hle) (hKt.of_le hle) hJt (husm.of_le hle) hxB hfl hact
+  have hE := lintegral_floerEnergyDensity_ne_top_of_tendsto_hamiltonianAction hKH hH
+    (hKs.of_le hle) (hKt.of_le hle) (fun z hz ↦ hJt z hz _ (hxB z hz)) (husm.of_le hle) hfl hact
   exact ⟨_, mem_floerPairsOfPants.2 ⟨husm.of_le hle, hxB, hfl, (ENNReal.ofReal_toReal hE).ge, hact⟩⟩
 
 end FloerPairsOfPants

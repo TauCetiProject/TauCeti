@@ -101,8 +101,17 @@ theorem exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q
   -- The integrals of `‖∂_s u‖²` over the windows in `A × ℝ` are bounded.
   have hdu : ContinuousOn (fun z ↦ fderiv ℝ u z (1, 0)) (A ×ˢ univ) :=
     (hu.continuousOn_fderiv_of_isOpen (hA.prod isOpen_univ) (by simp)).clm_apply continuousOn_const
+  have hAm : MeasurableSet (A ×ˢ (univ : Set ℝ)) := (hA.prod isOpen_univ).measurableSet
+  have hdum : StronglyMeasurable ((A ×ˢ univ).indicator ((fun z ↦ fderiv ℝ u z (1, 0)) - g)) := by
+    classical
+    rw [← piecewise_eq_indicator]
+    refine stronglyMeasurable_of_restrict_of_restrict_compl hAm ?_ ?_
+    · rw [domRestrict_piecewise]
+      exact (hdu.sub hg).domRestrict.stronglyMeasurable
+    · rw [domRestrict_piecewise_compl]
+      exact stronglyMeasurable_const
   obtain ⟨E, hE⟩ := CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le_of_subset hq hqt
-    hA.measurableSet hg hgM (hdu.sub hg) (fun s hs t ↦ by
+    hA.measurableSet (hg.aestronglyMeasurable hAm) hgM hdum (fun s hs t ↦ by
       rw [Pi.sub_apply, Pi.sub_apply, fderiv_add_snd_of_eventually_periodic_snd
         (eventually_of_mem (hA.mem_nhds hs) huper) t]
       exact congrArg (_ - ·) (hgper s hs t)) hug

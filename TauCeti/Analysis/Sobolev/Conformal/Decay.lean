@@ -93,7 +93,8 @@ theorem eq_of_eqOn_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) 
     ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet,
     Lp.coeFn_zero (V × V × V) p (areaMeasure U ρ)] with z h₁ hz h₂
   rw [h₁, orthonormalJet_apply, h0 hz,
-    (h0.eventuallyEq_of_mem (hρ.isWeight.isOpen.mem_nhds hz)).fderiv_eq]
-  exact Eq.trans (by simp) h₂.symm
+    (h0.eventuallyEq_of_mem (hρ.isWeight.isOpen.mem_nhds hz)).fderiv_eq, Submodule.coe_zero,
+    h₂]
+  simp
 
 end TauCeti.ConformalSobolev

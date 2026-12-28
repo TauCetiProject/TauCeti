@@ -246,15 +246,15 @@ theorem contDiffOn_of_mem_floerPairsOfPants {ℓ : ℕ∞}
       isComplexLinearMap_of_mem_floerPairsOfPants hu
 
 /-- **The energy bound for the pair-of-pants perturbation.** Let `K` be the pair-of-pants
-perturbation (`TauCeti.Floer.pairOfPantsPerturbation`) of smooth `1`-periodic Hamiltonians with
-`|H_q| ≤ b_q`, and let the smooth structures `J(z, x)` be tamed by `ω` for `x ∈ B`. Then every Floer
+perturbation (`TauCeti.Floer.pairOfPantsPerturbation`) of `C³` `1`-periodic Hamiltonians with
+`|H_q| ≤ b_q`, and let the `C²` structures `J(z, x)` be tamed by `ω` for `x ∈ B`. Then every Floer
 pair of pants in `B` with finite energy and actions `a_q` at the ends has energy at most
 `∑ q, a_q + ∑ q, b_q`. The `a_q` are read in the positive end charts, so that `a_∞` is minus the
 action of the output orbit. -/
 theorem floerPairsOfPants_pairOfPantsPerturbation_subset (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContDiff ℝ (⊤ : ℕ∞) (uncurry (H q))) {b : Puncture → ℝ}
+    (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) {b : Puncture → ℝ}
     (hb : ∀ q t x, |H q t x| ≤ b q)
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+    (hJ : ContDiffOn ℝ 2
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
     (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x)) (E' : ℝ) :
@@ -262,14 +262,13 @@ theorem floerPairsOfPants_pairOfPantsPerturbation_subset (hH : ∀ q, Periodic (
       ω.floerPairsOfPants (pairOfPantsPerturbation H) J H B (∑ q, a q + ∑ q, b q) a := by
   intro u hu
   have hK (v : ℂ) := contDiffOn_uncurry_pairOfPantsPerturbation hH hHs v
-  have hus := contDiffOn_of_mem_floerPairsOfPants ((hK 1).of_le (by simp))
-    ((hK Complex.I).of_le (by simp)) hJ hu
+  have hus := contDiffOn_of_mem_floerPairsOfPants (ℓ := 2) (hK 1) (hK Complex.I) hJ hu
   refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hu,
     mapsTo_of_mem_floerPairsOfPants hu, fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu, ?_,
     tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩
   -- Read in the end charts, the actions of the loops of `u` along the end `q` tend to `±a_q`.
   have h := ω.lintegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
-    (fun q ↦ (hHs q).of_le (by simp)) hb (hus.of_le (by simp))
+    (fun q ↦ (hHs q).of_le (by norm_num)) hb hus
     (fun z hz ↦ hJt z hz _ (mapsTo_of_mem_floerPairsOfPants hu hz))
     (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) (a := fun q ↦ q.endSign * a q)
     fun q ↦ ?_
