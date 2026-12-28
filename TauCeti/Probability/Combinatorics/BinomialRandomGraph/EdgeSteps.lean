@@ -46,14 +46,14 @@ with `m` edges is equally likely to be the graph at step `m`.
 
 * `TauCeti.RandomGraph.atStep_ncard_edgeSet_atTime`: the graph at time `t`, when it has
   finitely many edges, is the graph at the step given by its number of edges.
-* `TauCeti.RandomGraph.atTime_le_atStep` and `TauCeti.RandomGraph.atStep_le_atTime`: a graph
-  with finitely many edges at time `t` is below the graph at step `m` if it has at most `m` edges,
-  and above it if it has at least `m`.
+* `TauCeti.RandomGraph.atTime_le_atStep` and `TauCeti.RandomGraph.atStep_le_atTime`: the graph
+  at time `t` is below the graph at step `m` if it has at most `m` edges, and above it if it has at
+  least `m`, possibly infinitely many.
 * `TauCeti.RandomGraph.binomialRandom_real_sub_le_clocks_real_setOf_atStep_mem` and
   `TauCeti.RandomGraph.clocks_real_setOf_atStep_mem_le_binomialRandom_real_add`: the probability of
   an increasing property at step `m` is between its probabilities under `G(V, p)` and `G(V, q)`, up
-  to the probabilities that `G(V, p)` has more than `m` edges and `G(V, q)` fewer than `m`. Here
-  `V` is finite; for the upper bound on a countable `V`, see the theorem.
+  to the probabilities that `G(V, p)` has more than `m` edges and `G(V, q)` fewer than `m`. The
+  lower bound is for finite `V`, the upper bound for countable `V`.
 * `TauCeti.RandomGraph.ncard_edgeSet_atStep` and
   `TauCeti.RandomGraph.exists_edgeSet_atStep_succ_eq_insert`: with distinct clocks, step `m` has
   `m` edges, and each step adds one edge.
@@ -191,21 +191,21 @@ theorem exists_atTime_eq_atStep [Finite V] (hU : ∀ e : Sym2 V, ¬ e.IsDiag →
       exact ⟨hmax d hd, (mem_edgeSet_atStep.1 hd).2⟩
 
 /-- If the graph at time `t` has at most `m` edges, then the graph at step `m` contains it. -/
-theorem atTime_le_atStep {t : I} (h : (atTime U t).edgeSet.Finite)
-    (hm : (atTime U t).edgeSet.ncard ≤ m) : atTime U t ≤ atStep U m := by
+theorem atTime_le_atStep {t : I} (hm : (atTime U t).edgeSet.encard ≤ m) :
+    atTime U t ≤ atStep U m := by
+  obtain ⟨h, hm⟩ := encard_le_coe_iff_finite_ncard_le.1 hm
   rw [← atStep_ncard_edgeSet_atTime h]
   exact atStep_le_atStep hm
 
-/-- If the graph at time `t` has finitely many edges, and at least `m` of them, then it contains the
-graph at step `m`. The hypothesis is stated with `Set.ncard`, which is `0` on an infinite edge set,
-so for a graph with infinitely many edges it only allows `m = 0`. -/
-theorem atStep_le_atTime {t : I} (hm : m ≤ (atTime U t).edgeSet.ncard) :
+/-- If the graph at time `t` has at least `m` edges, possibly infinitely many, then it contains the
+graph at step `m`. -/
+theorem atStep_le_atTime {t : I} (hm : m ≤ (atTime U t).edgeSet.encard) :
     atStep U m ≤ atTime U t := by
-  rcases (atTime U t).edgeSet.finite_or_infinite with h | h
-  · rw [← atStep_ncard_edgeSet_atTime h]
-    exact atStep_le_atStep hm
-  · rw [h.ncard, Nat.le_zero] at hm
-    simp [hm]
+  refine edgeSet_subset_edgeSet.1 fun e he => ?_
+  obtain ⟨hlt, hd⟩ := mem_edgeSet_atStep.1 he
+  rw [edgeSet_atTime] at hm ⊢
+  refine ⟨not_lt.1 fun het : t < U e => ?_, hd⟩
+  exact (hlt.trans_le hm).not_ge <| encard_le_encard fun d hd => ⟨hd.2, hd.1.trans_lt het⟩
 
 /-- **Transfer from `G(V, p)` to a fixed number of edges, lower bound.** An increasing property `A`
 holds at step `m` with at least its probability under `G(V, p)`, less the probability that
@@ -217,18 +217,18 @@ theorem binomialRandom_real_sub_le_clocks_real_setOf_atStep_mem [Finite V]
   rw [sub_le_iff_le_add, ← law_atTime, map_measureReal_apply (measurable_atTime p) .of_discrete,
     map_measureReal_apply (measurable_atTime p) .of_discrete]
   exact (measureReal_mono fun U hU => or_iff_not_imp_right.2 fun hm =>
-    hA (atTime_le_atStep (toFinite _) (not_lt.1 hm)) hU).trans (measureReal_union_le _ _)
+    hA (atTime_le_atStep (encard_le_coe_iff_finite_ncard_le.2 ⟨toFinite _, not_lt.1 hm⟩)) hU).trans
+      (measureReal_union_le _ _)
 
 /-- **Transfer from `G(V, p)` to a fixed number of edges, upper bound.** An increasing property `A`
 holds at step `m` with at most its probability under `G(V, p)`, plus the probability that
-`G.edgeSet.ncard < m`. On a finite vertex type this is the probability that `G(V, p)` has fewer than
-`m` edges. In general `Set.ncard` is `0` on an infinite edge set, so for `0 < m` the graphs with
-infinitely many edges count as well; if `V` is infinite and `0 < p`, they have probability one and
-the bound is trivial. -/
+`G(V, p)` has fewer than `m` edges. The edges are counted by `Set.encard`, so that a graph with
+infinitely many edges does not count as having fewer than `m`; on a finite vertex type this is
+`Set.ncard`, by `Set.Finite.cast_ncard_eq`. -/
 theorem clocks_real_setOf_atStep_mem_le_binomialRandom_real_add [Countable V]
     {A : Set (SimpleGraph V)} (hA : IsUpperSet A) (m : ℕ) (p : I) :
     (clocks V).real {U | atStep U m ∈ A} ≤
-      G(V, p).real A + G(V, p).real {G | G.edgeSet.ncard < m} := by
+      G(V, p).real A + G(V, p).real {G | G.edgeSet.encard < m} := by
   rw [← law_atTime]
   refine le_trans ?_ (measureReal_union_le _ _)
   exact ENNReal.toReal_mono (by finiteness) <| (measure_mono fun U hU =>
