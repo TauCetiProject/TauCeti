@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
 import TauCeti.LinearAlgebra.BilinearForm.KulkarniNomizu
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate
-import TauCeti.Topology.Algebra.Module.BilinearForm.NondegeneratePlane
+import TauCeti.LinearAlgebra.BilinearMap.Gram.NondegeneratePlane
 
 /-!
 # Sectional curvature of nondegenerate planes
@@ -29,8 +29,8 @@ is negative when `g` is indefinite on the plane, so it cannot be left out for or
 vectors: on such a plane `g(R(u, v)v, u)` is `-K`. If `∇` is compatible with `g`, then `K(u, v)`
 depends only on the plane.
 
-The nondegenerate planes are dense, so their sectional curvatures determine the curvature tensor of
-a torsion-free connection compatible with `g`; the algebraic statement is
+The sectional curvatures of the nondegenerate planes determine the curvature tensor of a
+torsion-free connection compatible with `g`; the algebraic statement is
 `LinearMap.eq_of_apply_self_eq_of_gramDet_pair_ne_zero`. This file proves the case of constant
 curvature: for such a connection, all nondegenerate planes at `x` have sectional curvature `κ`
 exactly when
@@ -364,8 +364,8 @@ theorem HasSectionalCurvatureAt.curvatureTensor_eq_smul_apply_sub {x : M} {κ : 
     simp only [T, LinearMap.compr₂_apply, LinearMap.compRight_apply,
       LinearMap.comp_apply, hG, ContinuousLinearMap.toBilinForm_apply]
   have key : T = LinearMap.BilinForm.kulkarniNomizu ((κ / 2) • G) G := by
-    refine LinearMap.eq_of_apply_self_eq_of_gramDet_pair_ne_zero (g.nondegenerate x).1
-      (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_)
+    refine LinearMap.eq_of_apply_self_eq_of_gramDet_pair_ne_zero (by norm_num)
+      (g.nondegenerate x).1 (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_)
       (LinearMap.BilinForm.kulkarniNomizu_antisymm_first _ _)
       (LinearMap.BilinForm.kulkarniNomizu_antisymm_last _ _)
       (LinearMap.BilinForm.IsSymm.kulkarniNomizu_cyclic_eq_zero hκG hGs) fun a b hd ↦ ?_
