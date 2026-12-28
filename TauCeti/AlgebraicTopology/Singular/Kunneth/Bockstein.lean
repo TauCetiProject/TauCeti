@@ -203,6 +203,8 @@ theorem singularHomologyKunnethUnitShortComplex_g_singularHomologyBocksteinOfReg
     -- the second map of `smulShortComplex r` on `k` is by definition the ring homomorphism
     -- `Ideal.Quotient.mk (r • ⊤)`
     exact (map_mul (Ideal.Quotient.mk (r • (⊤ : Ideal k))) a b).symm
+  rw [ModuleCat.comp_apply]
+  -- `𝟙_ (ModuleCat k)` is `k` by definition, so `hr` is regularity of `r` on the coefficients
   exact singularHomologyToTor_singularHomologyBocksteinOfRegular X Y hr hr hr hr
     (λ_ (𝟙_ (ModuleCat.{w} k))) _ hc h x y
 

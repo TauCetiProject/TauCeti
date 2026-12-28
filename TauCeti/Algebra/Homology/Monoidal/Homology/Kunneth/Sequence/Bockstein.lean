@@ -255,6 +255,12 @@ theorem exists_homologyToTor_eq_torOneMk_δ {r : R} (hr : IsSMulRegular R r)
     hK.moduleCat_exists_d_eq_of_δ_eq (p + 1) p (by simp) x a' (hu.trans ha'.symm)
   obtain ⟨b, y₀, hb, hy₀, rfl⟩ :=
     hL.moduleCat_exists_d_eq_of_δ_eq (q + 1) q (by simp) y b' (hv.trans hb'.symm)
+  have hsmul (C : ChainComplex (ModuleCat.{u} R) I) (i : I) (c : C.X i) :
+      ((r • 𝟙 C).f i).hom c = r • c := by
+    rw [smul_f_apply, HomologicalComplex.id_f, ModuleCat.hom_smul, LinearMap.smul_apply,
+      ModuleCat.id_apply]
+  dsimp only at ha hb
+  rw [hsmul] at ha hb
   let z := (tensorObj K L).moduleCatCyclesMk (bocksteinChain h a a' b b') m
     ((ComplexShape.down I).next_eq' (by simp)) (d_bocksteinChain h ha hb)
   have hz : (tensorObj K L).iCycles (m + 1) z = bocksteinChain h a a' b b' :=
@@ -275,7 +281,6 @@ theorem exists_homologyToTor_eq_torOneMk_δ {r : R} (hr : IsSMulRegular R r)
       (congrArg₂ (· ⊗ₜ[R] ·) hx₀ hy₀))
   · refine .trans ?_ (Hom.comm_apply σ (m + 1 + 1) (m + 1) _).symm
     refine .trans ?_ (congrArg (σ.f _) (d_tmul_eq_smul_bocksteinChain h ha hb)).symm
-    rw [map_smul, ← hz]
-    exact congrArg (r • ·) (moduleCat_iCycles_cyclesMap_apply _ _ σ z)
+    rw [hsmul, map_smul, ← hz, moduleCat_iCycles_cyclesMap_apply]
 
 end HomologicalComplex
