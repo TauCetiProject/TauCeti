@@ -344,7 +344,7 @@ theorem iwahoriWeylLift_apply (u : kˣ)
 
 /-- The standard lift of an Iwahori–Weyl element is a monomial matrix. -/
 @[simp]
-theorem iwahoriWeylLift_mem_monomialGL {n : ℕ} (u : kˣ)
+theorem _root_.Units.iwahoriWeylLift_mem_monomialGL {n : ℕ} (u : kˣ)
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
     iwahoriWeylLift u w ∈ monomialGL k n := by
   rw [iwahoriWeylLift_apply]

@@ -224,6 +224,26 @@ theorem wreathProductMulEquivMonomialGL_apply [Nontrivial k]
         diagGL_mul_permutationGL_mem_monomialGL d σ⟩ :=
   monomialFactorsToMonomial_apply _
 
+/-- The base inclusion corresponds to a diagonal matrix. -/
+@[simp]
+theorem wreathProductMulEquivMonomialGL_inl [Nontrivial k] (d : Fin n → kˣ) :
+    wreathProductMulEquivMonomialGL (SemidirectProduct.inl d) =
+      ⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ := by
+  rw [show SemidirectProduct.inl d = (⟨d, 1⟩ : WreathProduct kˣ (Fin n)) from rfl,
+    wreathProductMulEquivMonomialGL_apply]
+  apply Subtype.ext
+  simp
+
+/-- The inverse equivalence recovers the diagonal and permutation factors. -/
+@[simp]
+theorem wreathProductMulEquivMonomialGL_symm_apply [Nontrivial k]
+    (d : Fin n → kˣ) (σ : Equiv.Perm (Fin n)) :
+    wreathProductMulEquivMonomialGL.symm
+        ⟨GeneralLinearGroup.diagonal d * permutationGL σ,
+          diagGL_mul_permutationGL_mem_monomialGL d σ⟩ =
+      (⟨d, σ⟩ : WreathProduct kˣ (Fin n)) := by
+  rw [← wreathProductMulEquivMonomialGL_apply, MulEquiv.symm_apply_apply]
+
 end Semiring
 
 section Quotient
@@ -239,6 +259,16 @@ def permutationMonomialGL : Equiv.Perm (Fin n) →* monomialGL k n :=
 theorem coe_permutationMonomialGL (σ : Equiv.Perm (Fin n)) :
     (permutationMonomialGL k n σ : GL (Fin n) k) = permutationGL (k := k) σ :=
   (rfl)
+
+/-- The permutation inclusion corresponds to a permutation matrix. -/
+@[simp]
+theorem wreathProductMulEquivMonomialGL_inr [Nontrivial k] (σ : Equiv.Perm (Fin n)) :
+    wreathProductMulEquivMonomialGL (SemidirectProduct.inr σ) =
+      permutationMonomialGL k n σ := by
+  rw [show SemidirectProduct.inr σ = (⟨1, σ⟩ : WreathProduct kˣ (Fin n)) from rfl,
+    wreathProductMulEquivMonomialGL_apply]
+  apply Subtype.ext
+  simp
 
 /-- The diagonal torus is normal in the monomial subgroup. -/
 instance normal_diagonalTorus_subgroupOf_monomialGL :
@@ -337,8 +367,8 @@ variable (k n) [DivisionSemiring k]
 `n! (q - 1)ⁿ` elements. -/
 theorem natCard_monomialGL :
     Nat.card (monomialGL k n) = n.factorial * (Nat.card k - 1) ^ n := by
-  rw [← Nat.card_congr (Equiv.ofBijective _ (bijective_diagGL_mul_permutationGL (k := k) (n := n))),
-    Nat.card_prod, Nat.card_fun, Nat.card_units, Nat.card_perm, Nat.card_fin]
+  rw [← Nat.card_congr (wreathProductMulEquivMonomialGL (k := k) (n := n)).toEquiv,
+    WreathProduct.card, Nat.card_units, Nat.card_fin]
   exact mul_comm _ _
 
 /-- **The index of the diagonal torus in the monomial subgroup** is `n!`, the number of

@@ -38,7 +38,11 @@ namespace Valuation
 
 open TauCeti TauCeti.GeneralLinear
 
-variable {K : Type*} [Field K] {n : ℕ}
+variable {K : Type*} {n : ℕ}
+
+section Ring
+
+variable [Ring K] [Nontrivial K]
 
 variable (v : Valuation K ℤᵐ⁰)
 
@@ -56,8 +60,8 @@ theorem monomialToIwahoriWeyl_apply (d : Fin n → Kˣ) (σ : Perm (Fin n)) :
         ⟨GeneralLinearGroup.diagonal d * permutationGL σ,
           diagGL_mul_permutationGL_mem_monomialGL d σ⟩ =
       ⟨fun i ↦ Multiplicative.ofAdd (-v.ord (d i : K)), σ⟩ := by
-  rw [← wreathProductMulEquivMonomialGL_apply d σ, monomialToIwahoriWeyl, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
+  rw [monomialToIwahoriWeyl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    wreathProductMulEquivMonomialGL_symm_apply]
   apply SemidirectProduct.ext
   · funext i
     apply Multiplicative.toAdd.injective
@@ -69,30 +73,96 @@ theorem monomialToIwahoriWeyl_apply (d : Fin n → Kˣ) (σ : Perm (Fin n)) :
 theorem monomialToIwahoriWeyl_diagGL (d : Fin n → Kˣ) :
     monomialToIwahoriWeyl v ⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ =
       SemidirectProduct.inl (fun i ↦ Multiplicative.ofAdd (-v.ord (d i : K))) := by
-  have h : (⟨GeneralLinearGroup.diagonal d * permutationGL 1,
-      diagGL_mul_permutationGL_mem_monomialGL d 1⟩ : monomialGL K n) =
-      ⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ := by
-    apply Subtype.ext
-    change GeneralLinearGroup.diagonal d * permutationGL 1 = GeneralLinearGroup.diagonal d
-    rw [map_one, mul_one]
-  rw [← h, monomialToIwahoriWeyl_apply]
-  rfl
+  rw [← wreathProductMulEquivMonomialGL_inl, monomialToIwahoriWeyl, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
+  simp only [SemidirectProduct.ext_iff, funext_iff, WreathProduct.map_left, WreathProduct.map_right,
+    SemidirectProduct.left_inl, SemidirectProduct.right_inl, and_true]
+  intro i
+  apply Multiplicative.toAdd.injective
+  simp [v.ord_def]
 
 /-- The Iwahori–Weyl coordinates of a permutation matrix are a pure permutation. -/
 @[simp]
 theorem monomialToIwahoriWeyl_permutationMonomialGL (σ : Perm (Fin n)) :
     monomialToIwahoriWeyl v (permutationMonomialGL K n σ) = SemidirectProduct.inr σ := by
-  have h : (⟨GeneralLinearGroup.diagonal (1 : Fin n → Kˣ) * permutationGL σ,
-      diagGL_mul_permutationGL_mem_monomialGL 1 σ⟩ : monomialGL K n) =
-      permutationMonomialGL K n σ := by
-    apply Subtype.ext
-    change GeneralLinearGroup.diagonal (1 : Fin n → Kˣ) * permutationGL σ =
-      (permutationMonomialGL K n σ : GL (Fin n) K)
-    rw [coe_permutationMonomialGL, map_one, one_mul]
-  rw [← h, monomialToIwahoriWeyl_apply]
-  refine SemidirectProduct.ext (funext fun i ↦ ?_) rfl
-  change Multiplicative.ofAdd (-v.ord (1 : K)) = 1
+  rw [← wreathProductMulEquivMonomialGL_inr, monomialToIwahoriWeyl, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
+  simp [SemidirectProduct.ext_iff, funext_iff]
+
+private theorem monomialToIwahoriWeyl_diag_zpow_mul_permutationGL (u : Kˣ)
+    (hu : v.ord (u : K) = 1)
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
+    monomialToIwahoriWeyl v
+        ⟨GeneralLinearGroup.diagonal (fun i ↦ u ^ (-(w.left i).toAdd)) * permutationGL w.right,
+          diagGL_mul_permutationGL_mem_monomialGL _ _⟩ = w := by
+  have hchar : v.powChar (Multiplicative.ofAdd 1) u = Multiplicative.ofAdd (-1) := by
+    have hlog : WithZero.log (v (u : K)) = -1 := by
+      simpa only [Valuation.ord_def, neg_eq_iff_eq_neg] using hu
+    rw [v.powChar_apply, hlog]
+    rfl
+  simp only [monomialToIwahoriWeyl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    wreathProductMulEquivMonomialGL_symm_apply, SemidirectProduct.ext_iff, funext_iff,
+    WreathProduct.map_left, WreathProduct.map_right, map_zpow, hchar]
+  simp only [and_true]
+  intro i
+  apply Multiplicative.toAdd.injective
   simp
+
+end Ring
+
+section CommRing
+
+variable [CommRing K] [Nontrivial K] (v : Valuation K ℤᵐ⁰)
+
+/-- For a uniformizer of order one, the standard monomial lift has the prescribed
+Iwahori–Weyl coordinates. -/
+@[simp]
+theorem monomialToIwahoriWeyl_iwahoriWeylLift (u : Kˣ) (hu : v.ord (u : K) = 1)
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
+    monomialToIwahoriWeyl v
+        ⟨iwahoriWeylLift u w, u.iwahoriWeylLift_mem_monomialGL w⟩ = w := by
+  have h : (⟨iwahoriWeylLift u w, u.iwahoriWeylLift_mem_monomialGL w⟩ : monomialGL K n) =
+      ⟨GeneralLinearGroup.diagonal (fun i ↦ u ^ (-(w.left i).toAdd)) * permutationGL w.right,
+        diagGL_mul_permutationGL_mem_monomialGL _ _⟩ :=
+    Subtype.ext (iwahoriWeylLift_apply u w)
+  rw [h]
+  exact monomialToIwahoriWeyl_diag_zpow_mul_permutationGL v u hu w
+
+end CommRing
+
+section DivisionRing
+
+variable [DivisionRing K] (v : Valuation K ℤᵐ⁰)
+
+/-- Over a division ring with normalized discrete valuation the Iwahori–Weyl coordinates are
+surjective. -/
+theorem monomialToIwahoriWeyl_surjective (hv : Function.Surjective v) :
+    Function.Surjective (monomialToIwahoriWeyl (n := n) v) := by
+  obtain ⟨t, ht⟩ := (v.surjective_iff_exists_ord_eq_one).mp hv
+  exact fun w ↦ ⟨_, monomialToIwahoriWeyl_diag_zpow_mul_permutationGL v t ht w⟩
+
+/-- For a normalized discrete valuation on a division ring, the monomial subgroup modulo
+the kernel of the coordinate map is the semidirect product of the translation lattice and the
+permutation group. -/
+noncomputable def monomialQuotientMulEquivIwahoriWeyl (n : ℕ) (hv : Function.Surjective v) :
+    monomialGL K n ⧸ (monomialToIwahoriWeyl (n := n) v).ker ≃*
+      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n) :=
+  QuotientGroup.quotientKerEquivOfSurjective _ (monomialToIwahoriWeyl_surjective v hv)
+
+/-- The quotient equivalence evaluates a normalizer representative by taking its
+Iwahori–Weyl coordinates. -/
+@[simp]
+theorem monomialQuotientMulEquivIwahoriWeyl_mk (hv : Function.Surjective v)
+    (g : monomialGL K n) :
+    monomialQuotientMulEquivIwahoriWeyl v n hv (QuotientGroup.mk g) =
+      monomialToIwahoriWeyl v g :=
+  TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk _ _ g
+
+end DivisionRing
+
+section Field
+
+variable [Field K] (v : Valuation K ℤᵐ⁰)
 
 /-- A monomial matrix lies in the kernel exactly when it is diagonal and all its diagonal
 entries lie in the units of the valuation ring. -/
@@ -114,29 +184,6 @@ theorem mem_ker_monomialToIwahoriWeyl_iff (g : monomialGL K n) :
     obtain ⟨rfl, rfl⟩ := diagGL_mul_permutationGL_inj.mp h'
     exact ⟨funext fun i ↦ by simp [(v.mem_unitGroup_iff_ord_eq_zero (d i)).mp (he i)], rfl⟩
 
-/-- For a uniformizer of order one, the standard monomial lift has the prescribed
-Iwahori–Weyl coordinates. -/
-@[simp]
-theorem monomialToIwahoriWeyl_iwahoriWeylLift (u : Kˣ) (hu : v.ord (u : K) = 1)
-    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
-    monomialToIwahoriWeyl v
-        ⟨iwahoriWeylLift u w, iwahoriWeylLift_mem_monomialGL u w⟩ = w := by
-  let d : Fin n → Kˣ := fun i ↦ u ^ (-(w.left i).toAdd)
-  have h : (⟨iwahoriWeylLift u w, iwahoriWeylLift_mem_monomialGL u w⟩ : monomialGL K n) =
-      ⟨GeneralLinearGroup.diagonal d * permutationGL w.right,
-        diagGL_mul_permutationGL_mem_monomialGL d w.right⟩ :=
-    Subtype.ext (iwahoriWeylLift_apply u w)
-  rw [h, monomialToIwahoriWeyl_apply]
-  refine SemidirectProduct.ext (funext fun i ↦ ?_) rfl
-  simp [d, v.ord_zpow, hu]
-
-/-- Over a field with normalized discrete valuation the Iwahori–Weyl coordinates are
-surjective. -/
-theorem monomialToIwahoriWeyl_surjective (hv : Function.Surjective v) :
-    Function.Surjective (monomialToIwahoriWeyl (n := n) v) := by
-  obtain ⟨t, ht⟩ := (v.surjective_iff_exists_ord_eq_one).mp hv
-  exact fun w ↦ ⟨_, monomialToIwahoriWeyl_iwahoriWeylLift v t ht w⟩
-
 /-- The kernel of the coordinate map is the intersection of the monomial normalizer with
 the Iwahori subgroup. -/
 theorem ker_monomialToIwahoriWeyl (n : ℕ) :
@@ -150,23 +197,6 @@ theorem ker_monomialToIwahoriWeyl (n : ℕ) :
   rw [Subgroup.mem_subgroupOf, diagGL_mul_permutationGL_mem_map_iwahori_iff,
     MonoidHom.mem_ker, monomialToIwahoriWeyl_apply, SemidirectProduct.ext_iff]
   simp [funext_iff, v.mem_unitGroup_iff_ord_eq_zero, and_comm]
-
-/-- The Iwahori–Weyl quotient of the split diagonal normalizer of `GL_n(K)` is the
-semidirect product of the cocharacter lattice and the permutation group. Its kernel
-is identified with the intersection with the Iwahori by `ker_monomialToIwahoriWeyl`. -/
-noncomputable def monomialQuotientMulEquivIwahoriWeyl (n : ℕ) (hv : Function.Surjective v) :
-    monomialGL K n ⧸ (monomialToIwahoriWeyl (n := n) v).ker ≃*
-      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n) :=
-  QuotientGroup.quotientKerEquivOfSurjective _ (monomialToIwahoriWeyl_surjective v hv)
-
-/-- The quotient equivalence evaluates a normalizer representative by taking its
-Iwahori–Weyl coordinates. -/
-@[simp]
-theorem monomialQuotientMulEquivIwahoriWeyl_mk (hv : Function.Surjective v)
-    (g : monomialGL K n) :
-    monomialQuotientMulEquivIwahoriWeyl v n hv (QuotientGroup.mk g) =
-      monomialToIwahoriWeyl v g :=
-  TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk _ _ g
 
 /-- Monomial representatives of the same Iwahori–Weyl element define the same Iwahori
 double coset. -/
@@ -207,5 +237,7 @@ theorem iwahoriWeylToDoubleCoset_monomialToIwahoriWeyl (hv : Function.Surjective
   exact DoubleCoset.mk_eq_of_doubleCoset_eq <|
     doubleCoset_eq_of_monomialToIwahoriWeyl_eq v
       (monomialToIwahoriWeyl_surjective v hv (monomialToIwahoriWeyl v g)).choose_spec
+
+end Field
 
 end Valuation
