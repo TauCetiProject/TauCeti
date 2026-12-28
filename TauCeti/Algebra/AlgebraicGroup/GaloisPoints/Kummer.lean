@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.RootsOfUnity
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Abelian
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 import TauCeti.RingTheory.Invariant.Units
 import TauCeti.Topology.Algebra.GroupAction.Discrete
@@ -193,7 +194,8 @@ theorem mk_kummerCocycle_eq_mk_kummerCocycle_iff {α β : Lˣ} {a b : kˣ}
     have hζ : β / (α * Units.map (algebraMap k L).toMonoidHom t) ∈ rootsOfUnity n L := by
       rw [mem_rootsOfUnity, div_pow, mul_pow, hα, hβ]
       rw [hb, map_mul, map_pow, div_self']
-    refine ⟨_, fun σ ↦ smul_units_map_algebraMap σ t,
+    refine ⟨Units.map (algebraMap k L).toMonoidHom t,
+      fun σ ↦ by rw [RingHom.toMonoidHom_eq_coe, AlgEquiv.smul_units_map_algebraMap],
       (rootsOfUnityEquiv k L n).symm ⟨_, hζ⟩, ?_⟩
     rw [toUnitsContinuous_apply, toUnits_apply, MulEquiv.apply_symm_apply]
     rw [mul_comm _ α]

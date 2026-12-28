@@ -132,12 +132,10 @@ theorem jump_mem_ARITH {X : Set ℕ} (hX : X ∈ ARITH) : X.jump ∈ ARITH := by
     exact Set.turingReducible_jump_jump hn⟩
 
 /-- `X.jump ∈ ARITH` iff `X ∈ ARITH`. -/
-@[simp]
 theorem jump_mem_ARITH_iff {X : Set ℕ} : X.jump ∈ ARITH ↔ X ∈ ARITH :=
   ⟨fun h => mem_ARITH_of_turingReducible h (Set.turingReducible_jump X), jump_mem_ARITH⟩
 
 /-- `X⁽ᵏ⁾ ∈ ARITH` iff `X ∈ ARITH`. -/
-@[simp]
 theorem iterate_jump_mem_ARITH_iff {X : Set ℕ} (k : ℕ) : Set.jump^[k] X ∈ ARITH ↔ X ∈ ARITH :=
   Function.iterate_iff (f := Set.jump) (P := (· ∈ ARITH)) (fun _ => jump_mem_ARITH_iff) k X
 

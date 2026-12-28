@@ -415,6 +415,18 @@ theorem antitone_reverse_neg {β : Type*} [AddCommGroup β] [PartialOrder β]
   simp only [_root_.Flow.reverse_apply, Pi.neg_apply]
   exact neg_le_neg (hanti (neg_le_neg hst))
 
+/-- Reversing time and negating a strict Lyapunov function preserves strict decrease
+along nonconstant orbits. -/
+theorem lt_reverse_neg {β : Type*} [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] {φ : Flow ℝ α} {g : α → β}
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → g (φ t y) < g y)
+    (y : α) (t : ℝ) (ht : 0 < t) (hne : φ.reverse t y ≠ y) :
+    (-g) (φ.reverse t y) < (-g) y := by
+  rw [Pi.neg_apply, Pi.neg_apply, neg_lt_neg_iff, reverse_apply]
+  simpa only [map_apply_map_neg] using hlt (φ (-t) y) t ht (by
+    rw [map_apply_map_neg]
+    exact Ne.symm hne)
+
 /-- Under the identity flow, the stable set of `x` is the singleton `{x}`. -/
 @[simp]
 theorem stableSet_id [T1Space α] (x : α) :
