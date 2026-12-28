@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Smooth.KrullDimension
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.CategoryTheory.Limits.EpiMono
+import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
@@ -63,7 +64,7 @@ subsets of a Jacobson scheme, so they contain closed points.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_toNat_trdeg_functionField`:
   a smooth integral scheme has relative dimension given by its function field;
 * `TauCeti.AlgebraicGeometry.existsUnique_smoothOfRelativeDimension`: a smooth morphism
-  with irreducible source has a unique relative dimension;
+  with connected source has a unique relative dimension;
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_of_smooth_comp_toField`:
   the relative dimension of a smooth map between smooth irreducible schemes over a field
   is the difference of their dimensions;
@@ -219,30 +220,30 @@ theorem smoothOfRelativeDimension_one_of_isFunctionField [X.Over (Spec (.of k))]
 
 end Field
 
-/-- A smooth morphism with irreducible source has a unique relative dimension. -/
+/-- A smooth morphism with connected source has a unique relative dimension. -/
 theorem existsUnique_smoothOfRelativeDimension {X S : Scheme.{u}} (f : X ⟶ S)
-    [Smooth f] [IrreducibleSpace X] :
+    [Smooth f] [ConnectedSpace X] :
     ∃! n : ℕ, SmoothOfRelativeDimension n f := by
+  classical
+  choose U n hx hn using f.exists_smoothOfRelativeDimension_ι_comp_of_smooth
+  have hloc : IsLocallyConstant n := by
+    apply (IsLocallyConstant.iff_exists_open _).mpr
+    intro x
+    refine ⟨U x, (U x).isOpen, hx x, ?_⟩
+    intro y hy
+    have := hn y
+    have := hn x
+    exact f.relativeDimension_eq_of_mem (U := U y) (V := U x) (hx y) hy
   obtain ⟨x⟩ : Nonempty X := inferInstance
-  obtain ⟨U, n, hxU, hnU⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
-  have hU : (U : Set X).Nonempty := ⟨x, hxU⟩
-  have key (y : X) :
-      ∃ V : X.Opens, y ∈ V ∧ SmoothOfRelativeDimension n (V.ι ≫ f) := by
-    obtain ⟨V, m, hyV, hmV⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth y
-    have hV : (V : Set X).Nonempty := ⟨y, hyV⟩
-    obtain ⟨z, hz⟩ := nonempty_preirreducible_inter U.isOpen V.isOpen hU hV
-    have hmn : m = n := by
-      have := hmV
-      have := hnU
-      exact f.relativeDimension_eq_of_mem (n₁ := m) (n₂ := n) (U := V) (V := U) hz.2 hz.1
-    exact ⟨V, hyV, hmn ▸ hmV⟩
-  have hglobal : SmoothOfRelativeDimension n f :=
-    IsZariskiLocalAtSource.of_forall_exists_ι_comp key
-  refine ⟨n, hglobal, ?_⟩
+  have hglobal : SmoothOfRelativeDimension (n x) f := by
+    apply IsZariskiLocalAtSource.of_forall_exists_ι_comp
+    intro y
+    exact ⟨U y, hx y, (hloc.apply_eq_of_preconnectedSpace y x) ▸ hn y⟩
+  refine ⟨n x, hglobal, ?_⟩
   intro m hm
-  have : SmoothOfRelativeDimension n f := hglobal
+  have : SmoothOfRelativeDimension (n x) f := hglobal
   have : SmoothOfRelativeDimension m f := hm
-  exact PureRelativeDimension.unique (d := m) (e := n) f
+  exact PureRelativeDimension.unique (d := m) (e := n x) f
 
 end TauCeti.AlgebraicGeometry
 
