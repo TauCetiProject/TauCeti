@@ -180,12 +180,6 @@ private theorem setIntegral_inv_sub_smul_eq_integral_indicator :
   rw [← integral_indicator (Real.measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
     integral_sub_left_eq_self]
 
-/-- The truncated Hilbert transform in coordinates centred at `x`. -/
-theorem hilbertTruncated_eq_setIntegral_comp_sub (f : ℝ → E) (ε x : ℝ) :
-    hilbertTruncated f ε x = Real.pi⁻¹ • ∫ t in {t : ℝ | ε < |t|}, t⁻¹ • f (x - t) := by
-  rw [hilbertTruncated_def, setIntegral_inv_sub_smul_eq_integral_indicator,
-    integral_indicator (Real.measurableSet_lt_abs ε)]
-
 /-- The truncated integral at `x` converges absolutely if and only if the centred integrand
 `f (x - t) / (π t)` is integrable on `{t | ε < |t|}`. -/
 theorem integrableOn_inv_sub_smul_iff_integrableOn_hilbertKernel :
@@ -198,7 +192,8 @@ theorem integrableOn_inv_sub_smul_iff_integrableOn_hilbertKernel :
 /-- **The centred truncation**: `H^{(ε)} f (x) = ∫_{ε < |t|} f (x - t) / (π t) dt`. -/
 theorem hilbertTruncated_eq_integral_hilbertKernel (f : ℝ → E) (ε x : ℝ) :
     hilbertTruncated f ε x = ∫ t in {t : ℝ | ε < |t|}, (Real.pi * t)⁻¹ • f (x - t) := by
-  rw [hilbertTruncated_eq_setIntegral_comp_sub, ← integral_smul]
+  rw [hilbertTruncated_def, setIntegral_inv_sub_smul_eq_integral_indicator,
+    integral_indicator (Real.measurableSet_lt_abs ε), ← integral_smul]
   simp only [mul_inv, mul_smul]
 
 /-! ### The maximal truncation dominates every truncation -/
@@ -437,10 +432,10 @@ not integrable, and the value `0` is the convention that a non-integrable Bochne
 `0`. -/
 @[simp]
 theorem hilbertTruncated_const (c : E) (ε x : ℝ) : hilbertTruncated (fun _ ↦ c) ε x = 0 := by
-  rw [hilbertTruncated_eq_setIntegral_comp_sub, setIntegral_eq_zero_of_odd, smul_zero]
+  rw [hilbertTruncated_eq_integral_hilbertKernel, setIntegral_eq_zero_of_odd]
   · ext t
     rw [Set.mem_neg, mem_ofPred_eq, mem_ofPred_eq, abs_neg]
-  · exact .of_forall fun t ↦ by rw [inv_neg, neg_smul]
+  · exact .of_forall fun t ↦ by rw [mul_neg, inv_neg, neg_smul]
 
 /-- The truncations of a constant function converge to `0` at every point, since each of them is
 `0` (`hilbertTruncated_const`). For a nonzero constant this value comes only from the convention
