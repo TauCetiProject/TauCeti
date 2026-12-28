@@ -13,6 +13,8 @@ import Mathlib.Data.Sym.Sym2
 
 * `Set.InjOn.union_of_disjoint_image`: a map injective on two sets with disjoint images is
   injective on their union.
+* `Set.InjOn.setOf_exists_mem_eq_apply` and `Set.setOf_exists_mem_eq_empty_of_notMem_image`:
+  the union of a family of sets over a singleton or empty fiber.
 * `Set.MapsTo.preimage_eq_of_mapsTo_compl`: a map sending `s` into `t` and `sᶜ` into `tᶜ` has
   preimage `f ⁻¹' t = s`.
 * `Set.MapsTo.image_eq_of_involutive`: an involution mapping a set into itself maps it onto
@@ -73,6 +75,22 @@ theorem InjOn.union_of_disjoint_image (hs : InjOn f s) (ht : InjOn f t)
     (h : Disjoint (f '' s) (f '' t)) : InjOn f (s ∪ t) :=
   (injOn_union h.of_image).2 ⟨hs, ht, fun _ hx _ hy hxy ↦
     disjoint_left.1 h (mem_image_of_mem f hx) (hxy ▸ mem_image_of_mem f hy)⟩
+
+/-- If `f` is injective on `s` and `a ∈ s`, the union of the sets `A b` over
+the fiber of `f a` in `s` is `A a`. -/
+theorem InjOn.setOf_exists_mem_eq_apply {γ : Type*} (hf : InjOn f s) {a : α}
+    (ha : a ∈ s) (A : α → Set γ) :
+    {z | ∃ b ∈ s, f b = f a ∧ z ∈ A b} = A a := by
+  ext z
+  exact ⟨fun ⟨b, hb, h, hz⟩ ↦ hf hb ha h ▸ hz, fun hz ↦ ⟨a, ha, rfl, hz⟩⟩
+
+/-- If `y` lies outside `f '' s`, the union of the sets `A b` over the fiber of `y`
+in `s` is empty. -/
+theorem setOf_exists_mem_eq_empty_of_notMem_image {γ : Type*} {y : β} (hy : y ∉ f '' s)
+    (A : α → Set γ) : {z | ∃ b ∈ s, f b = y ∧ z ∈ A b} = ∅ := by
+  apply eq_empty_of_forall_notMem
+  rintro z ⟨b, hb, h, _⟩
+  exact hy ⟨b, hb, h⟩
 
 /-- An involution mapping a set into itself maps it onto itself. -/
 theorem MapsTo.image_eq_of_involutive {f : α → α} {s : Set α} (hf : Function.Involutive f)

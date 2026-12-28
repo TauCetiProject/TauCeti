@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Data.Set.Function
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # Translations in lower Lebesgue integrals over groups
@@ -53,6 +55,12 @@ This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 inversion- or negation-invariant measure preserves `lintegral` of almost everywhere measurable
 integrands without requiring `MeasurableInv` or `MeasurableNeg`.
 
+For open sets `U` and `W`, an open map and two s-finite measures,
+`MeasureTheory.lintegral_measure_image_inter_preimage_mul_left_eq_lintegral` reverses
+the order of integration in a family of translated intersections. If the map is
+injective on the first set and the source measure is right invariant,
+`MeasureTheory.lintegral_measure_image_inter_preimage_mul_left` gives the product formula.
+
 ## References
 
 The statement and proof are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
@@ -68,6 +76,65 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
+
+open Set in
+/-- For open sets `U` and `W` and an open map `f`, integrate the measure of the image of
+`U ∩ (g * ·) ⁻¹' W` over `g`. This equals the integral over `y` of the measure of
+all `g` for which this image contains `y`. -/
+@[to_additive
+/-- For open sets `U` and `W` and an open map `f`, integrate the measure of the image of
+`U ∩ (g + ·) ⁻¹' W` over `g`. This equals the integral over `y` of the measure of
+all `g` for which this image contains `y`. -/]
+theorem lintegral_measure_image_inter_preimage_mul_left_eq_lintegral {G X : Type*}
+    [Mul G] [TopologicalSpace G] [ContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
+    [TopologicalSpace X] [SecondCountableTopologyEither G X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] (m : Measure G) [SFinite m] (μ : Measure X) [SFinite μ]
+    {U W : Set G} (f : G → X)
+    (ho : IsOpenMap f) (hU : IsOpen U) (hW : IsOpen W) :
+    (∫⁻ g, μ (f '' (U ∩ (g * ·) ⁻¹' W)) ∂m) =
+      ∫⁻ y, m {g | ∃ u ∈ U, f u = y ∧ g * u ∈ W} ∂μ := by
+  let S := {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W}
+  have hS : IsOpen S := ho.isOpen_exists_mem_mul_mem hU hW
+  have hsec (g : G) : Prod.mk g ⁻¹' S =
+      f '' (U ∩ (g * ·) ⁻¹' W) := by
+    ext y
+    exact ⟨fun ⟨u, hu, hux, hgu⟩ ↦ ⟨u, ⟨hu, hgu⟩, hux⟩,
+      fun ⟨u, ⟨hu, hgu⟩, hux⟩ ↦ ⟨u, hu, hux, hgu⟩⟩
+  have hsec' (y : X) : (fun g ↦ (g, y)) ⁻¹' S = {g | ∃ u ∈ U, f u = y ∧ g * u ∈ W} :=
+    rfl
+  simp_rw [← hsec, ← hsec']
+  rw [← Measure.prod_apply hS.measurableSet, Measure.prod_apply_symm hS.measurableSet]
+
+open Set in
+/-- Let `U` and `W` be open sets. For an open map `f` injective on `U`, integrate the volume of
+`f '' (U ∩ (g * ·) ⁻¹' W)` against a right invariant measure. The result is
+the product of the volumes of `W` and `f '' U`. -/
+@[to_additive
+/-- Let `U` and `W` be open sets. For an open map `f` injective on `U`, integrate the volume of
+`f '' (U ∩ (g + ·) ⁻¹' W)` against a right invariant measure. The result is
+the product of the volumes of `W` and `f '' U`. -/]
+theorem lintegral_measure_image_inter_preimage_mul_left {G X : Type*}
+    [Mul G] [TopologicalSpace G] [ContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
+    [MeasurableMul G] [TopologicalSpace X] [SecondCountableTopologyEither G X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] (m : Measure G) [SFinite m]
+    [m.IsMulRightInvariant] (μ : Measure X) [SFinite μ] {U W : Set G} (f : G → X)
+    (ho : IsOpenMap f) (hU : IsOpen U) (hW : IsOpen W) (hi : InjOn f U) :
+    (∫⁻ g, μ (f '' (U ∩ (g * ·) ⁻¹' W)) ∂m) = m W * μ (f '' U) := by
+  rw [lintegral_measure_image_inter_preimage_mul_left_eq_lintegral m μ _ ho hU hW,
+    ← setLIntegral_const, ← lintegral_indicator (ho U hU).measurableSet]
+  apply lintegral_congr
+  intro y
+  by_cases hy : y ∈ f '' U
+  · rw [indicator_of_mem hy]
+    obtain ⟨u, hu, rfl⟩ := hy
+    have he : {g : G | ∃ a ∈ U, f a = f u ∧ g * a ∈ W} = (· * u) ⁻¹' W :=
+      hi.setOf_exists_mem_eq_apply hu (fun a ↦ (· * a) ⁻¹' W)
+    rw [he]
+    exact (measurePreserving_mul_right m u).measure_preimage hW.measurableSet.nullMeasurableSet
+  rw [indicator_of_notMem hy]
+  have he : {g : G | ∃ u ∈ U, f u = y ∧ g * u ∈ W} = ∅ :=
+    Set.setOf_exists_mem_eq_empty_of_notMem_image hy (fun u ↦ (· * u) ⁻¹' W)
+  rw [he, measure_empty]
 
 /-- **Change of variables `x = b(p) y k⁻¹`, averaged over a measure on the translations.** For a
 left and right invariant s-finite measure `μ` on `G`, a measurable `b : P → G`, a subgroup `K` and

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.LIntegral
+public import TauCeti.MeasureTheory.Group.LIntegral
 
 /-!
 # Measures of images under injective orbit maps
@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Group.LIntegral
 For a measure-preserving action with an open orbit map, we compare
 the volumes of two injective charts. We integrate the volume of the
 orbit image of `U ∩ (g * ·) ⁻¹' W` over the translation parameter `g`.
+Integration in the opposite order measures the set of translations for each point.
 -/
 
 public section
@@ -31,59 +32,37 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (μ : Measure X) [SFinite μ]
   {U W : Set G}
 
-/-- For an open map `f` injective on `U`, integrate the volume of
-`f '' (U ∩ (g * ·) ⁻¹' W)` against a right invariant measure. The result is
-the product of the volumes of `W` and `f '' U`. -/
-@[to_additive
-/-- For an open map `f` injective on `U`, integrate the volume of
-`f '' (U ∩ (g + ·) ⁻¹' W)` against a right invariant measure. The result is
-the product of the volumes of `W` and `f '' U`. -/]
-theorem lintegral_measure_image_inter_preimage_mul_left (f : G → X)
-    (ho : IsOpenMap f) (hU : IsOpen U) (hW : IsOpen W) (hi : InjOn f U) :
-    (∫⁻ g, μ (f '' (U ∩ (g * ·) ⁻¹' W)) ∂m) = m W * μ (f '' U) := by
-  let S := {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W}
-  have hS : IsOpen S := by
-    have he : S = Prod.map id f ''
-        {p : G × G | p.2 ∈ U ∧ p.1 * p.2 ∈ W} := by
-      ext ⟨g, y⟩
-      constructor
-      · rintro ⟨u, hu, rfl, hgu⟩
-        exact ⟨(g, u), ⟨hu, hgu⟩, rfl⟩
-      · rintro ⟨⟨g', u⟩, ⟨hu, hgu⟩, he⟩
-        simp only [Prod.map_apply, id_eq, Prod.mk.injEq] at he
-        obtain ⟨rfl, rfl⟩ := he
-        exact ⟨u, hu, rfl, hgu⟩
-    rw [he]
-    exact IsOpenMap.id.prodMap ho _ ((hU.preimage continuous_snd).inter
-      (hW.preimage (continuous_fst.mul continuous_snd)))
-  have hsec (g : G) : Prod.mk g ⁻¹' S =
-      f '' (U ∩ (g * ·) ⁻¹' W) := by
-    ext y
-    exact ⟨fun ⟨u, hu, hux, hgu⟩ ↦ ⟨u, ⟨hu, hgu⟩, hux⟩,
-      fun ⟨u, ⟨hu, hgu⟩, hux⟩ ↦ ⟨u, hu, hux, hgu⟩⟩
-  simp_rw [← hsec]
-  rw [← Measure.prod_apply hS.measurableSet, Measure.prod_apply_symm hS.measurableSet,
-    ← setLIntegral_const, ← lintegral_indicator (ho U hU).measurableSet]
-  apply lintegral_congr
-  intro y
-  by_cases hy : y ∈ f '' U
-  · rw [indicator_of_mem hy]
-    obtain ⟨u, hu, rfl⟩ := hy
-    have he : ((fun g : G ↦ (g, f u)) ⁻¹' S) = (· * u) ⁻¹' W := by
-      ext g
-      have h := Set.ext_iff.mp (hsec g) (f u)
-      rw [hi.mem_image_iff inter_subset_left hu, mem_inter_iff, and_iff_right hu] at h
-      simp only [mem_preimage] at h ⊢
-      exact h
-    rw [he, measure_preimage_mul_right]
-  rw [indicator_of_notMem hy]
-  have he : (fun g : G ↦ (g, y)) ⁻¹' S = ∅ := by
-    apply eq_empty_of_forall_notMem
-    rintro g ⟨u, hu, he, _⟩
-    exact hy ⟨u, hu, he⟩
-  rw [he, measure_empty]
+variable [MulAction G X] [SMulInvariantMeasure G X μ]
 
-variable [MulAction G X] [m.IsInvInvariant] [SMulInvariantMeasure G X μ]
+section
+
+variable [m.IsMulLeftInvariant]
+
+omit [m.IsMulRightInvariant] in
+/-- Let `m` be left invariant and `μ` invariant under the action. Let `U` and `W` be open.
+Suppose the orbit map is open and injective on `W`. Integrate the measure of translations
+that send some representative in `U` of a given point into `W`. The integral is the
+inverse measure of `U` times the measure of the orbit image of `W`. -/
+theorem lintegral_measure_exists_smul_eq_mul_mem (x : X)
+    (ho : IsOpenMap (fun h : G ↦ h • x)) (hU : IsOpen U) (hW : IsOpen W)
+    (hi : InjOn (fun g : G ↦ g • x) W) :
+    (∫⁻ y, m {g | ∃ u ∈ U, u • x = y ∧ g * u ∈ W} ∂μ) =
+      m.inv U * μ ((fun g : G ↦ g • x) '' W) := by
+  rw [← lintegral_measure_image_inter_preimage_mul_left_eq_lintegral m μ _ ho hU hW,
+    ← lintegral_measure_image_inter_preimage_mul_left m.inv μ _ ho hW hU hi]
+  rw [Measure.inv_def, ← MeasurableEquiv.inv_apply, lintegral_map_equiv]
+  apply lintegral_congr
+  intro g
+  rw [← measure_smul μ g ((fun h : G ↦ h • x) '' (U ∩ (g * ·) ⁻¹' W))]
+  congr 1
+  have he : (g * ·) '' (U ∩ (g * ·) ⁻¹' W) = W ∩ (g⁻¹ * ·) ⁻¹' U := by
+    rw [image_inter_preimage, image_mul_left, inter_comm]
+  rw [MeasurableEquiv.inv_apply, ← he, ← image_smul, image_image, image_image]
+  simp only [mul_smul]
+
+end
+
+variable [m.IsInvInvariant]
 
 /-- Two injective orbit charts at the same point satisfy a cross-multiplied
 volume identity. Each chart volume is multiplied by the parameter measure
@@ -93,17 +72,9 @@ theorem mul_measure_image_smul_eq_mul_measure_image (x : X)
     (hi : InjOn (fun g : G ↦ g • x) U) (hj : InjOn (fun g : G ↦ g • x) W) :
     m W * μ ((fun g : G ↦ g • x) '' U) = m U * μ ((fun g : G ↦ g • x) '' W) := by
   rw [← lintegral_measure_image_inter_preimage_mul_left m μ _ ho hU hW hi,
-    ← lintegral_measure_image_inter_preimage_mul_left m μ _ ho hW hU hj,
-    ← lintegral_inv_eq_self (μ := m)
-      (fun g ↦ μ ((fun h : G ↦ h • x) '' (W ∩ (g * ·) ⁻¹' U)))]
-  apply lintegral_congr
-  intro g
-  rw [← measure_smul μ g ((fun h : G ↦ h • x) '' (U ∩ (g * ·) ⁻¹' W))]
-  congr 1
-  have he : (g * ·) '' (U ∩ (g * ·) ⁻¹' W) = W ∩ (g⁻¹ * ·) ⁻¹' U := by
-    rw [image_inter_preimage, image_mul_left, inter_comm]
-  rw [← he, ← image_smul, image_image, image_image]
-  simp only [mul_smul]
+    lintegral_measure_image_inter_preimage_mul_left_eq_lintegral m μ _ ho hU hW]
+  simpa only [Measure.inv_inv, Measure.inv_eq_self] using
+    lintegral_measure_exists_smul_eq_mul_mem m.inv μ x ho hU hW hj
 
 /-- Let `m` be invariant under right translations and inversion. Suppose that the orbit map
 at `x` is open and that `y` lies in its orbit. If both orbit maps are injective on an open set

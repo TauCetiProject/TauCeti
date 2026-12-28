@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import TauCeti.GroupTheory.GroupAction.Transitive
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import Mathlib.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Algebra.Group.Metrizable
+import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
 # Topological orbit-stabilizer for transitive actions
@@ -46,6 +48,8 @@ topology on `X` for which some orbit map is a quotient map.
   group acting continuously on a Hausdorff Baire space, with the same laws.
 * `TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`: the orbit map of such an action is an open
   quotient map.
+* `TauCeti.secondCountableTopology_of_injOn_smul` gives a countable base for the group if
+  the space has a countable base and an orbit map is injective near the identity.
 * `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
 * `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
   quotient maps onto `X` with the orbit topology.
@@ -165,6 +169,21 @@ theorem isOpenQuotientMap_smul_of_sigmaCompact (b : X) :
     IsOpenQuotientMap fun g : G => g • b :=
   ⟨fun x => exists_smul_eq G b x, continuous_id.smul continuous_const,
     isOpenMap_smul_of_sigmaCompact b⟩
+
+open scoped Topology in
+/-- Suppose a σ-compact topological group acts continuously and transitively on a
+second countable Hausdorff Baire space. If an orbit map is injective on an open
+identity neighborhood, the group is second countable. -/
+theorem secondCountableTopology_of_injOn_smul [SecondCountableTopology X] {V : Set G}
+    (x : X) (hV : IsOpen V) (h1 : 1 ∈ V) (hi : Set.InjOn (fun g : G ↦ g • x) V) :
+    SecondCountableTopology G := by
+  have he := (isOpenMap_smul_of_sigmaCompact (G := G) x).isOpenEmbedding_domRestrict
+    (continuous_id.smul continuous_const).continuousOn hV hi
+  have : SecondCountableTopology V := he.isEmbedding.secondCountableTopology
+  have : (𝓝 (1 : G)).IsCountablyGenerated := by
+    rw [← map_nhds_subtypeVal_eq_nhds h1 (hV.mem_nhds h1)]
+    infer_instance
+  exact IsTopologicalGroup.secondCountableTopology G
 
 end SigmaCompact
 
