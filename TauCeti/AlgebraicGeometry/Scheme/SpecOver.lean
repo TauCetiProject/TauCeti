@@ -74,6 +74,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.isOver_spec`: the structure morphism `X ↘ Spec R` is a morphism over
   `Spec R` (where `Spec R` lies over itself via `AlgebraicGeometry.specOverSpec`).
+* `CategoryTheory.IsPullback.comp_toSpecΓ`: a cartesian square over a morphism
+  `t : T ⟶ Spec R` with `T` affine is cartesian over the corresponding `Spec Γ(T, ⊤) ⟶ Spec R`.
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
@@ -340,6 +342,20 @@ instance isOver_spec (X : Scheme.{u}) (R : Type u) [CommRing R] [X.Over (Spec (.
   comp_over := by simp [specOverSpec_over]
 
 end AlgebraicGeometry.Scheme
+
+/-- For an affine scheme `T` with a morphism `t : T ⟶ Spec R`, a cartesian square over `t` stays
+cartesian when `T` is replaced by the spectrum of its ring of functions, with the `R`-algebra
+structure induced by `t`. -/
+theorem CategoryTheory.IsPullback.comp_toSpecΓ {R : Type u} [CommRing R] {X Y T : Scheme.{u}}
+    [IsAffine T] {a : Y ⟶ X} {p : Y ⟶ T} {f : X ⟶ Spec (.of R)} {t : T ⟶ Spec (.of R)}
+    (H : IsPullback a p f t) :
+    letI := t.sectionsAlgebra ⊤
+    IsPullback a (p ≫ T.toSpecΓ) f (Spec.map (CommRingCat.ofHom (algebraMap R Γ(T, ⊤)))) := by
+  let _ := t.sectionsAlgebra ⊤
+  refine H.of_iso (Iso.refl _) (Iso.refl _) T.isoSpec (Iso.refl _) (by simp)
+    (by simp [Scheme.isoSpec_hom]) (by simp) ?_
+  rw [← t.fromSpec_toSpec (isAffineOpen_top T), IsAffineOpen.fromSpec_top, Iso.hom_inv_id_assoc,
+    Iso.refl_hom, Category.comp_id]
 
 namespace TauCeti.AlgebraicGeometry
 
