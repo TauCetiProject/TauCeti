@@ -57,10 +57,10 @@ def op (F : StrictPseudofunctor B C) : StrictPseudofunctor Bᵒᵖ Cᵒᵖ := .m
   obj a := Opposite.op (F.obj a.unop)
   map f := (F.map f.unop).op
   map₂ η := op2 (F.map₂ η.unop2)
-  map₂_id f := congrArg op2 (F.map₂_id f.unop)
-  map₂_comp η θ := congrArg op2 (F.map₂_comp η.unop2 θ.unop2)
-  map_id a := congrArg Quiver.Hom.op (F.map_id a.unop)
-  map_comp f g := congrArg Quiver.Hom.op (F.map_comp g.unop f.unop)
+  map₂_id f := by simp only [unop2_id, F.map₂_id, op2_id]
+  map₂_comp η θ := by simp only [unop2_comp, F.map₂_comp, op2_comp]
+  map_id a := by simp only [unop_id, F.map_id, op_id]
+  map_comp f g := by simp only [unop_comp, F.map_comp, op_comp]
   map₂_whisker_left f g g' η := by
     simp only [bicategory_whiskerLeft_unop2, F.map₂_whisker_right, F.mapComp_eq_eqToIso,
       eqToIso.hom, eqToIso.inv, op2_comp, op2_eqToHom, op2_whiskerRight]
@@ -81,15 +81,15 @@ def op (F : StrictPseudofunctor B C) : StrictPseudofunctor Bᵒᵖ Cᵒᵖ := .m
 
 @[simp]
 theorem op_obj (F : StrictPseudofunctor B C) (a : Bᵒᵖ) :
-    F.op.obj a = Opposite.op (F.obj a.unop) := rfl
+    F.op.obj a = Opposite.op (F.obj a.unop) := (rfl)
 
 @[simp]
 theorem op_map (F : StrictPseudofunctor B C) {a b : Bᵒᵖ} (f : a ⟶ b) :
-    F.op.map f = (F.map f.unop).op := rfl
+    F.op.map f = (F.map f.unop).op := (rfl)
 
 @[simp]
 theorem op_map₂ (F : StrictPseudofunctor B C) {a b : Bᵒᵖ} {f g : a ⟶ b} (η : f ⟶ g) :
-    F.op.map₂ η = op2 (F.map₂ η.unop2) := rfl
+    F.op.map₂ η = op2 (F.map₂ η.unop2) := (rfl)
 
 /-- The identity comparison of the opposite is the wrapped forward identity comparison. -/
 @[simp]
