@@ -24,7 +24,8 @@ The finite sections are stated for real `wₙ, aₙ ≥ 0`, and the series for a
 `ℝ≥0∞`, where weights `0` and `∞` are allowed. A mean with vanishing total weight is the junk value
 `0` (as is `0 / 0` in `ℝ` and in `ℝ≥0∞`); since it is multiplied by `wₙ = 0`, it does not enter.
 Taking `wₙ = 1` gives Hardy's inequality for finite sections (`TauCeti.sum_range_hardy_le`,
-`TauCeti.sum_range_hardy_rpow_le_mul_sum`).
+`TauCeti.sum_range_hardy_rpow_le_mul_sum`) and for series (`TauCeti.tsum_hardy_lt_real`,
+`TauCeti.tsum_hardy_lt` and `TauCeti.tsum_hardy_le`).
 
 ## Main results
 

@@ -43,9 +43,8 @@ That the constant `(p / (p - 1)) ^ p` is best possible is proved in
 
 The finite sections are the case `wₙ = 1` of Elliott's proof with weights,
 `TauCeti.sum_range_hardy_weighted_rpow_le_mul_sum` and `TauCeti.sum_range_hardy_weighted_le`.
-For the strict inequality for series, normalize `α` by `p / (p - 1)`. The normalized average is
-strictly below `a` at its first nonzero term, making Young's inequality
-(`Real.young_inequality_of_nonneg`) strict there.
+The series bounds likewise follow by taking `wₙ = 1` in `TauCeti.tsum_hardy_weighted_lt_real`,
+`TauCeti.tsum_hardy_weighted_lt` and `TauCeti.tsum_hardy_weighted_le`.
 
 ## References
 
