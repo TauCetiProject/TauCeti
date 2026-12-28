@@ -69,7 +69,7 @@ theorem orderAtInfty_comp_smul_mul_T_zpow {E : Type*} [Norm E] (f : ℍ → E) (
     orderAtInfty_vadd (f := fun τ ↦ f (σ • τ)) (n : ℝ)
 
 /-- Multiplying `σ` on the right by `T ^ n` multiplies the leading coefficient of `f ∘ σ` by
-`exp (2 π i v n)`, where `v` is the order. -/
+`exp (2 π i v n)`, where `v` is the order, read as `0` if it is infinite. -/
 theorem leadingCoeffAtInfty_comp_smul_mul_T_zpow (f : ℍ → ℂ) (σ : SL(2, ℤ)) (n : ℤ) :
     leadingCoeffAtInfty (fun τ ↦ f ((σ * ModularGroup.T ^ n) • τ)) =
       cexp (2 * π * I * (orderAtInfty fun τ ↦ f (σ • τ)).toReal * n) *
@@ -130,7 +130,8 @@ private theorem eventuallyEq_radial (f : ℍ → ℂ) (hc : algebraMap R ℝ (σ
     congrArg f (smul_ofComplex_neg_div_add_mul_I hc hy)
 
 /-- **Radial expansion at a finite cusp.** Let `σ = [a, b; c, d]` with `c ≠ 0`, and suppose that
-`f ∘ σ` is `h`-periodic and meromorphic at `i∞`, of order `v` and with leading coefficient `A`. Then
+`f ∘ σ` is `h`-periodic and meromorphic at `i∞`, of order `v`, read as `0` if the order is `⊤`, and
+with leading coefficient `A`. Then
 `exp (2 π v / (c ^ 2 y)) f (a / c + i y) = A exp (-2 π i v d / c) + O(exp (-2 π / (h c ^ 2 y)))`
 as `y → 0⁺`. -/
 theorem isBigO_exp_mul_radial_sub (hc : algebraMap R ℝ (σ 1 0) ≠ 0) (hh : 0 < h)

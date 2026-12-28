@@ -119,17 +119,16 @@ example : orderAtInfty (fun _ : ℍ ↦ (1 : ℂ)) = 0 := by simp
 
 /-! ### The modular invariant -/
 
-private theorem tendsto_j :
-    Tendsto (fun τ : ℍ ↦ cexp (-(2 * π * I * (-1 : ℝ) * τ)) * j τ) atImInfty (𝓝 1) :=
-  tendsto_qParam_mul_j_atImInfty.congr fun τ ↦ by simp [Periodic.qParam]
-
 /-- The modular invariant has order `-1` at infinity. -/
-theorem orderAtInfty_j : orderAtInfty j = ((-1 : ℝ) : EReal) :=
-  orderAtInfty_eq_of_tendsto_cexp_mul one_ne_zero tendsto_j
+theorem orderAtInfty_j : orderAtInfty j = ((-1 : ℝ) : EReal) := by
+  simpa using (orderAtInfty_eq_coe_div_iff one_pos (by simpa using periodic_j_comp_ofComplex)
+    meromorphicAt_cuspFunction_j (n := -1)).mpr (by simp)
 
 /-- The modular invariant has leading coefficient `1` at `i∞`. -/
-theorem leadingCoeffAtInfty_j : leadingCoeffAtInfty j = 1 :=
-  leadingCoeffAtInfty_eq_of_tendsto_cexp_mul one_ne_zero tendsto_j
+theorem leadingCoeffAtInfty_j : leadingCoeffAtInfty j = 1 := by
+  rw [leadingCoeffAtInfty_eq_leadingCoeff_laurentQExpansion one_pos
+    (by simpa using periodic_j_comp_ofComplex) meromorphicAt_cuspFunction_j,
+    leadingCoeff_laurentQExpansion_j]
 
 private theorem periodic_j_comp_smul (σ : SL(2, ℤ)) :
     Periodic ((fun τ ↦ j (σ • τ)) ∘ ofComplex) (1 : ℝ) := by

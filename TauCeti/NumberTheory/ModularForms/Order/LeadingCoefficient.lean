@@ -44,12 +44,14 @@ replaced by a multiple.
   cusp function and of the Laurent `q`-expansion, in any width.
 * `isBigO_cexp_mul_sub_leadingCoeffAtInfty`: the uniform remainder
   `exp (-2 π i v τ) f τ = a + O(exp (-2 π Im τ / h))`.
-* `isBigO_exp_iff_le_orderAtInfty`: the supremum defining the order is attained.
+* `isBigO_exp_iff_le_orderAtInfty`: for a function meromorphic at the cusp, the supremum defining
+  the order is attained.
 * `orderAtInfty_mul`, `leadingCoeffAtInfty_mul`: orders add and leading coefficients multiply when
-  one factor is meromorphic at the cusp. `orderAtInfty_mul_of_leadingCoeffAtInfty_ne_zero` and
+  one factor is meromorphic at the cusp and, for the order, the other one does not have order `⊥`.
+  `orderAtInfty_mul_of_leadingCoeffAtInfty_ne_zero` and
   `leadingCoeffAtInfty_mul_of_ne_zero` need only that one leading coefficient is not `0`.
-* `orderAtInfty_inv`, `leadingCoeffAtInfty_inv`: the order changes sign under inversion, and the
-  leading coefficient is inverted.
+* `orderAtInfty_inv`, `leadingCoeffAtInfty_inv`: the order of a function with nonzero leading
+  coefficient changes sign under inversion. The leading coefficient of any function is inverted.
 * `min_orderAtInfty_le_orderAtInfty_add`, `orderAtInfty_add_eq_left_of_lt`,
   `leadingCoeffAtInfty_add_eq_left_of_lt`, `orderAtInfty_add_eq_of_eq`,
   `leadingCoeffAtInfty_add_eq_add`: sums, where the order can only increase by cancellation.
@@ -80,7 +82,8 @@ variable {f g : ℍ → ℂ} {h v : ℝ} {a : ℂ}
 open scoped Classical in
 /-- The **leading coefficient at `i∞`** of a function `f` on the upper half-plane: the limit at `i∞`
 of `exp (-2 π i v τ) f τ`, where `v` is the order of `f` at infinity, and `0` if this limit does not
-exist. Like `UpperHalfPlane.orderAtInfty`, it does not refer to a period of `f`. -/
+exist. If the order is `⊤` or `⊥`, then `v` is read as `0`, and the leading coefficient is `0`. Like
+`UpperHalfPlane.orderAtInfty`, it does not refer to a period of `f`. -/
 noncomputable def leadingCoeffAtInfty (f : ℍ → ℂ) : ℂ :=
   if ∃ a, Tendsto (fun τ : ℍ ↦ cexp (-(2 * π * I * (orderAtInfty f).toReal * τ)) * f τ) atImInfty
     (𝓝 a) then valueAtInfty fun τ ↦ cexp (-(2 * π * I * (orderAtInfty f).toReal * τ)) * f τ else 0
@@ -300,6 +303,7 @@ theorem leadingCoeffAtInfty_mul_of_ne_zero (f : ℍ → ℂ) (hg : leadingCoeffA
   · exact key hf hg
 
 /-- Multiplying by a constant multiplies the leading coefficient at `i∞` by that constant. -/
+@[simp]
 theorem leadingCoeffAtInfty_const_mul (c : ℂ) (f : ℍ → ℂ) :
     leadingCoeffAtInfty (fun τ ↦ c * f τ) = c * leadingCoeffAtInfty f := by
   rcases eq_or_ne c 0 with rfl | hc
@@ -316,7 +320,8 @@ theorem leadingCoeffAtInfty_neg (f : ℍ → ℂ) :
 /-! ### The leading coefficient of translates and sums -/
 
 /-- **Leading coefficient of a translate.** Translating a function of order `v` at infinity by a
-real number `x` multiplies its leading coefficient by `exp (2 π i v x)`. By
+real number `x` multiplies its leading coefficient by `exp (2 π i v x)`, where `v` is read as `0` if
+the order is infinite. By
 `UpperHalfPlane.orderAtInfty_vadd` the order does not change. -/
 theorem leadingCoeffAtInfty_vadd (f : ℍ → ℂ) (x : ℝ) :
     leadingCoeffAtInfty (fun τ ↦ f (x +ᵥ τ)) =
@@ -526,7 +531,7 @@ theorem leadingCoeffAtInfty_eq_meromorphicTrailingCoeffAt (hh : 0 < h)
       (tendsto_cexp_mul_trailingCoeff hh hper hf hn.symm)
 
 /-- **Uniform remainder at the cusp.** Let `f` be `h`-periodic and meromorphic at the cusp, of order
-`v` at infinity and with leading coefficient `a`. Then
+`v` at infinity, read as `0` if the order is `⊤`, and with leading coefficient `a`. Then
 `exp (-2 π i v τ) f τ = a + O(exp (-2 π Im τ / h))` as `Im τ → ∞`, uniformly in `Re τ`. -/
 theorem isBigO_cexp_mul_sub_leadingCoeffAtInfty (hh : 0 < h) (hper : Periodic (f ∘ ofComplex) h)
     (hf : MeromorphicAt (cuspFunction h f) 0) :
@@ -606,8 +611,8 @@ theorem isBigO_exp_iff_le_orderAtInfty (hh : 0 < h) (hper : Periodic (f ∘ ofCo
 
 /-! ### Products with a function meromorphic at the cusp -/
 
-/-- The order at infinity of a product is the sum of the orders, as soon as one factor is meromorphic
-at the cusp and the other does not have order `⊥`. -/
+/-- The order at infinity of a product is the sum of the orders, as soon as one factor is
+meromorphic at the cusp and the other does not have order `⊥`. -/
 theorem orderAtInfty_mul (hf : orderAtInfty f ≠ ⊥) (hh : 0 < h) (hper : Periodic (g ∘ ofComplex) h)
     (hg : MeromorphicAt (cuspFunction h g) 0) :
     orderAtInfty (f * g) = orderAtInfty f + orderAtInfty g := by
