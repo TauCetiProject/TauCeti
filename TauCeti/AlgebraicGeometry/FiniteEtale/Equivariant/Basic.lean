@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 /-!
 # Finite étale covers equivariant for an endomorphism of the base

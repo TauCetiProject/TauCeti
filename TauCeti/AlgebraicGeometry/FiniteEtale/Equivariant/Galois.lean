@@ -35,8 +35,12 @@ groups, so these exist for equivariant schemes and are computed on finite étale
 
 ## Main results
 
-* `TauCeti.FiniteEtaleScheme.Equivariant.forget φ` preserves finite limits, finite coproducts and
-  quotients by finite groups, all of which exist.
+* `TauCeti.FiniteEtaleScheme.Equivariant.hasLimitsOfShape`,
+  `TauCeti.FiniteEtaleScheme.Equivariant.preservesLimitsOfShape_forget`,
+  `TauCeti.FiniteEtaleScheme.Equivariant.hasColimitsOfShape` and
+  `TauCeti.FiniteEtaleScheme.Equivariant.preservesColimitsOfShape_forget`: limits and colimits which
+  base change along `φ` preserves exist and are computed on finite étale `S`-schemes. In particular
+  this holds for finite limits, finite coproducts and quotients by finite groups.
 * `TauCeti.FiniteEtaleScheme.Equivariant.epi_iff_surjective`: epimorphisms of equivariant schemes
   are the surjective morphisms.
 * `PreGaloisCategory (TauCeti.FiniteEtaleScheme.Equivariant φ)` for every endomorphism `φ`.
@@ -144,10 +148,14 @@ private instance : (isIsoHom φ).IsClosedUnderLimitsOfShape J := by
   rw [h]
   exact Inserter.isClosedUnderLimitsOfShape_isIso_hom (𝟭 _) (pullback φ)
 
-private instance hasLimitsOfShape : HasLimitsOfShape J (Equivariant φ) :=
+/-- Equivariant finite étale schemes have limits of shape `J` if finite étale `S`-schemes have them
+and base change along `φ` preserves them. -/
+instance hasLimitsOfShape : HasLimitsOfShape J (Equivariant φ) :=
   Adjunction.hasLimitsOfShape_of_equivalence (toInserter φ)
 
-private instance preservesLimitsOfShape_forget : PreservesLimitsOfShape J (forget φ) :=
+/-- Limits of equivariant finite étale schemes which base change along `φ` preserves are computed on
+finite étale `S`-schemes. -/
+instance preservesLimitsOfShape_forget : PreservesLimitsOfShape J (forget φ) :=
   -- `forget φ` is this composite by definition.
   inferInstanceAs (PreservesLimitsOfShape J (toInserter φ ⋙ (isIsoHom φ).ι ⋙ Inserter.proj _ _))
 
@@ -157,10 +165,14 @@ section
 
 variable [HasColimitsOfShape J (FiniteEtaleScheme S)] [PreservesColimitsOfShape J (pullback φ)]
 
-private instance hasColimitsOfShape : HasColimitsOfShape J (Equivariant φ) :=
+/-- Equivariant finite étale schemes have colimits of shape `J` if finite étale `S`-schemes have
+them and base change along `φ` preserves them. -/
+instance hasColimitsOfShape : HasColimitsOfShape J (Equivariant φ) :=
   Adjunction.hasColimitsOfShape_of_equivalence (toInserter φ)
 
-private instance preservesColimitsOfShape_forget : PreservesColimitsOfShape J (forget φ) :=
+/-- Colimits of equivariant finite étale schemes which base change along `φ` preserves are computed
+on finite étale `S`-schemes. -/
+instance preservesColimitsOfShape_forget : PreservesColimitsOfShape J (forget φ) :=
   -- `forget φ` is this composite by definition.
   inferInstanceAs (PreservesColimitsOfShape J (toInserter φ ⋙ (isIsoHom φ).ι ⋙ Inserter.proj _ _))
 
@@ -176,14 +188,6 @@ instance : HasFiniteCoproducts (Equivariant φ) := ⟨fun _ ↦ inferInstance⟩
 /-- Finite coproducts of equivariant finite étale schemes are computed on finite étale
 `S`-schemes. -/
 instance : PreservesFiniteCoproducts (forget φ) := ⟨fun _ ↦ inferInstance⟩
-
-instance {G : Type*} [Group G] [Finite G] : HasColimitsOfShape (SingleObj G) (Equivariant φ) :=
-  inferInstance
-
-/-- Quotients of equivariant finite étale schemes by finite groups are computed on finite étale
-`S`-schemes. -/
-instance {G : Type*} [Group G] [Finite G] : PreservesColimitsOfShape (SingleObj G) (forget φ) :=
-  inferInstance
 
 end Limits
 
