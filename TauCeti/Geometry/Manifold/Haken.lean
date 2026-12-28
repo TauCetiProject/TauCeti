@@ -202,7 +202,10 @@ section Closed
 a closed Haken surface embedding. The source type, its manifold structures, and the map are
 existential data; the witness retains incompressibility, bicollaring, and non-sphericity (with
 local flatness derived from the bicollar). Orientability is intentionally left as a separate
-hypothesis. -/
+hypothesis.
+
+For nonorientable manifolds the usual definition of a Haken manifold also excludes embedded
+two-sided projective planes; this is not required here. -/
 def IsPossiblyNonorientableClosedHakenThreeManifold (M : Type u) [TopologicalSpace M]
     [ChartedSpace (EuclideanSpace ℝ (Fin 3)) M] : Prop :=
   IsSphereBoundsBall M ∧
