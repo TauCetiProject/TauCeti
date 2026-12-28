@@ -87,6 +87,30 @@ theorem relativePicardPresheafBaseChangeIso_hom_app_comp (T : Over S'')
   erw [Category.comp_id] at hc
   simpa only [ConcreteCategory.comp_apply] using ConcreteCategory.congr_hom hc c
 
+/-- Relative Picard pullback along a direct base change followed by the canonical family
+comparison agrees with relative Picard pullback along the two successive base changes. -/
+theorem relativePicardPresheafPullback_tower_app
+    {S S' S'' X : Scheme.{u}} {G : Over S} {f : X ⟶ S}
+    (g : S' ⟶ S) (v : Over.mk f ⟶ G) (h : S'' ⟶ S') (R : Over S'')
+    (x : (relativePicardPresheaf (pullback.fst h (pullback.fst g G.hom))).obj (op R)) :
+    (relativePicardPresheaf f).map ((Over.mapComp h g).inv.app R).op
+      ((relativePicardPresheafBaseChangeIso f (h ≫ g)).hom.app (op R)
+        ((relativePicardPresheafPullback
+          ((Over.pullbackLeftCompIso g h (Over.mk f)).inv ≫
+            Over.pullbackLeftHom h (Over.pullbackLeftHom g v))).app (op R) x)) =
+      (relativePicardPresheafBaseChangeIso f g).hom.app (op ((Over.map h).obj R))
+        ((relativePicardPresheafBaseChangeIso (pullback.fst g f) h).hom.app (op R)
+          ((relativePicardPresheafPullback (Over.pullbackLeftHom h (Over.pullbackLeftHom g v))).app
+            (op R) x)) := by
+  rw [relativePicardPresheafPullback_comp, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  have e : (Over.pullbackLeftCompIso g h (Over.mk f)).inv =
+      (Over.homMk (pullbackRightPullbackFstIso g f h).inv (by simp) :
+        Over.mk (pullback.fst (h ≫ g) f) ⟶ Over.mk (pullback.fst h (pullback.fst g f))) := by
+    apply Over.OverMorphism.ext
+    simp only [Over.pullbackLeftCompIso_inv_left, Over.mk_hom, Over.homMk_left]
+  rw [e]
+  exact relativePicardPresheafBaseChangeIso_hom_app_comp f g h R _
+
 /-- The direct and successive comparisons of the additive relative Picard presheaves agree
 after the same identifications as the multiplicative comparisons. -/
 theorem relativePicardAddPresheafBaseChangeIso_hom_comp :
