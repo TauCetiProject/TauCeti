@@ -52,6 +52,8 @@ evaluation at `ρ` depends only on the conjugacy class of `ρ`.
 
 * `TauCeti.InvariantWordAlgebra.cocycleComparison_ι_apply`: the value on a generator class.
 * `TauCeti.InvariantWordAlgebra.cocycleComparison_map`: naturality in the group `Γ`.
+* `TauCeti.InvariantWordAlgebra.toCocycleInvariants_val_comapOfEq_lift`: the evaluation of a
+  generator class is the value of an invariant function on the crossed cocycles of a free group.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_smul`: gauge invariance of the evaluation.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_map`: naturality in the coefficient algebra.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_comp_map`: naturality in the group `Γ`.
@@ -250,6 +252,20 @@ theorem evalCocycle_ιCocycle (c : CrossedCocycle ((φ R).comp q)) (μ : FreeGro
   -- The restriction `c.comap μ` is a crossed cocycle for the homomorphism `q.comp μ`: the two
   -- actions agree by `MonoidHom.comp_assoc`, which is `rfl`.
   exact cocycleInvariantsMap_apply_eq N φ hφ μ rfl F c _ (CrossedCocycle.comap_apply c μ)
+
+/-- Let `γ` be a tuple in `Γ`, and let `θ` be the homomorphism from the free group to `Q` with the
+values `q (γ i)`. The value of the restriction of `f` at the pullback of `c` to the free group is
+the evaluation of the class of `f` at `γ`. Here `θ` is a variable, so that the pullbacks along
+several tuples with the same image in `Q` are crossed cocycles for the same action. -/
+theorem toCocycleInvariants_val_comapOfEq_lift (c : CrossedCocycle ((φ R).comp q))
+    {γ : Fin n → Γ} {θ : FreeGroup (Fin n) →* Q} (hθ : q.comp (FreeGroup.lift γ) = θ)
+    (f : invariants N φ hφ n) :
+    (toCocycleInvariants N φ hφ θ f).val R
+        (c.comapOfEq (FreeGroup.lift γ) (by rw [MonoidHom.comp_assoc, hθ])) =
+      evalCocycle c (ι N φ hφ q γ f) := by
+  subst hθ
+  rw [CrossedCocycle.comapOfEq_rfl, ← evalCocycle_ιCocycle, ιCocycle_toCocycleInvariants,
+    FreeGroup.lift_comp_of]
 
 /-- Gauge equivalent crossed cocycles give the same evaluation. -/
 @[simp]

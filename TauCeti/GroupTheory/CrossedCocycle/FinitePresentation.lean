@@ -51,6 +51,8 @@ it is of finite type if `Γ` is finitely generated and `B` is of finite type.
 * `TauCeti.crossedCocycleFunctor.finiteType_of_corepresentableBy` and
   `TauCeti.crossedCocycleFunctor.finitePresentation_of_corepresentableBy`: each algebra that
   corepresents the crossed cocycles is of finite type, or finitely presented.
+* `TauCeti.crossedCocycleFunctor.exists_finiteType_corepresentableBy`: for a finitely generated
+  group, an algebra of finite type corepresents the crossed cocycles.
 
 ## References
 
@@ -306,6 +308,20 @@ theorem finiteType_of_corepresentableBy [Group.FG Γ] [Algebra.FiniteType k B] :
   exact .equiv inferInstance <| CommAlgCat.algEquivOfIso <|
     (corepresentableByRelatorQuotient P φ hφ e hf E₀
       (Subgroup.normalClosure_eq_self f.ker).symm).uniqueUpToIso E
+
+variable (φ hφ) in
+omit E in
+/-- **Representability for finitely generated groups.** Let `B` corepresent the points of `P`. If
+`Γ` is finitely generated and `B` is of finite type, then an algebra of finite type corepresents the
+crossed cocycles of `Γ` with values in `P`. -/
+theorem exists_finiteType_corepresentableBy [Group.FG Γ] [Algebra.FiniteType k B] :
+    ∃ A : CommAlgCat.{u} k, Algebra.FiniteType k A ∧
+      Nonempty ((crossedCocycleFunctor P φ hφ).CorepresentableBy A) := by
+  obtain ⟨I, _, f, hf⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.1 ‹Group.FG Γ›
+  let E := corepresentableByRelatorQuotient P φ hφ e hf
+    (corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e)
+    (Subgroup.normalClosure_eq_self f.ker).symm
+  exact ⟨_, finiteType_of_corepresentableBy E e, ⟨E⟩⟩
 
 /-- **The algebra of crossed cocycles is finitely presented.** Let `B` corepresent the points of
 `P`, and let `A` corepresent the crossed cocycles of `Γ` with values in `P`. If the group `Γ` and
