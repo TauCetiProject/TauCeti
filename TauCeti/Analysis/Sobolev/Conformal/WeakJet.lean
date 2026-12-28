@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 public import TauCeti.Analysis.Sobolev.Conformal.WeakDeriv
+import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Interior
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -43,7 +43,7 @@ only, which is how regularity statements which change the exponent are proved.
 
 * `TauCeti.ConformalSobolev.isWeakJet_of_mem_W1p`: elements of `W^{1,p}_0` are weak jets.
 * `TauCeti.ConformalSobolev.IsWeakJet.ae_eq_zero`: a weak jet with vanishing value vanishes.
-* `TauCeti.ConformalSobolev.IsWeakJet.cutoffCoeff`: the Leibniz rule for a smooth function.
+* `TauCeti.ConformalSobolev.IsWeakJet.cutoffCoeff`: the Leibniz rule for a `C¹` function.
 * `TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p_of_isCompact`: weak jets in `Lᵖ` with compact
   support in `U` lie in `W^{1,p}_0`.
 * `TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p_of_exhaustion`: weak jets in `Lᵖ` lie in
@@ -126,12 +126,15 @@ theorem IsWeakJet.ae_eq_zero [CompleteSpace V] (hρ : IsWeight U ρ) (hf : IsWea
   · simpa [jetForm_apply, hs] using congr($h₂ (1, 0))
   · simpa [jetForm_apply, hs] using congr($h₂ (0, 1))
 
-/-- **The Leibniz rule for weak jets.** For a weak jet `f` of `ξ` and a function `χ` smooth on `U`,
-the coefficient field of `χ` applied to `f` is a weak jet of `χ ξ`. -/
+/-- **The Leibniz rule for weak jets.** For a weak jet `f` of `ξ` and a function `χ` that is `C^n`
+on `U` with `n ≠ 0`, the coefficient field of `χ` applied to `f` is a weak jet of `χ ξ`. -/
 theorem IsWeakJet.cutoffCoeff (hρ : IsWeight U ρ) (hf : IsWeakJet hρ.isOpen ρ f)
-    {χ : ℝ × ℝ → ℝ} (hχ : ContDiffOn ℝ (⊤ : ℕ∞) χ U) :
+    {χ : ℝ × ℝ → ℝ} {n : WithTop ℕ∞} (hχ : ContDiffOn ℝ n χ U) (hn : n ≠ 0) :
     IsWeakJet hρ.isOpen ρ fun z ↦ cutoffCoeff V ρ χ z (f z) := by
-  refine ((HasWeakFDerivOn.contDiffOn_smul hf (ψ := χ) hχ).congr_ae
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  refine ((HasWeakFDerivOn.contDiffOn_smul_of_ne_zero hf (ψ := χ) hχ hn).congr_ae
     (.of_forall fun z ↦ by simp)).congr_ae_deriv ?_
   filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet] with z hz
   have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
@@ -292,60 +295,23 @@ theorem IsWeakJet.toLp_mem_W1p_of_isCompact (hρ : IsWeight U ρ) (hf : IsWeakJe
         eLpNorm_congr_ae (((coeFn_jetLp p hρ ⟨_, hmem n⟩).sub hfp.coeFn_toLp).symm)
 
 /-- **Weak jets in `Lᵖ` lie in `W^{1,p}_0` of an exhausted domain.** Let `ρ` be a weight on the open
-set `U` and `χ n` smooth cutoffs with values in `[0, 1]`, compactly supported in `U`, each equal to
-`1` near every point of `U` for all large `n`, with gradients in the metric bounded uniformly:
-`ρ^(-1/2) ‖dχ_n‖ ≤ B` on `U`. For `1 ≤ p < ∞`, the class of a weak jet in `Lᵖ(U, ρ ds dt)` lies in
-`W^{1,p}_0(U, V)`. For `C²` maps this is
+set `U` and `χ n` cutoffs of class `C²` with values in `[0, 1]`, compactly supported in `U`, each
+equal to `1` near every point of `U` for all large `n`, with gradients in the metric bounded
+uniformly: `ρ^(-1/2) ‖dχ_n‖ ≤ B` on `U`. For `1 ≤ p < ∞`, the class of a weak jet in
+`Lᵖ(U, ρ ds dt)` lies in `W^{1,p}_0(U, V)`. For `C²` maps this is
 `TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_exhaustion`. -/
 theorem IsWeakJet.toLp_mem_W1p_of_exhaustion (hρ : IsWeight U ρ) (hf : IsWeakJet hρ.isOpen ρ f)
     (hpt : p ≠ ∞) (hfp : MemLp f p (areaMeasure U ρ)) {χ : ℕ → ℝ × ℝ → ℝ}
-    (hχ : ∀ n, ContDiff ℝ (⊤ : ℕ∞) (χ n)) (hχc : ∀ n, HasCompactSupport (χ n))
+    (hχ : ∀ n, ContDiff ℝ 2 (χ n)) (hχc : ∀ n, HasCompactSupport (χ n))
     (hχU : ∀ n, tsupport (χ n) ⊆ U) (hχ01 : ∀ n z, χ n z ∈ Icc (0 : ℝ) 1)
     (hχ1 : ∀ z ∈ U, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) {B : ℝ}
     (hχB : ∀ n, ∀ z ∈ U, ‖fderiv ℝ (χ n) z‖ ≤ B * √(ρ z)) :
-    hfp.toLp f ∈ W1p V U ρ p := by
-  have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isOpen.measurableSet
-  set B' := max 1 B
-  have hbound (n : ℕ) : ∀ z ∈ U, ‖ConformalSobolev.cutoffCoeff V ρ (χ n) z‖ ≤ 3 * B' :=
-    fun z hz ↦ norm_cutoffCoeff_le
-      ((abs_le.2 ⟨by linarith [(hχ01 n z).1], (hχ01 n z).2⟩).trans (le_max_left _ _))
-      ((hχB n z hz).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.sqrt_nonneg _)))
-  -- The cut-off jets lie in `Lᵖ`, hence in `W^{1,p}_0`.
-  have hm (n : ℕ) : AEStronglyMeasurable (ConformalSobolev.cutoffCoeff V ρ (χ n))
-      (areaMeasure U ρ) :=
-    ((continuousOn_cutoffCoeff hρ.continuousOn hρ.pos (hχ n).continuous.continuousOn
-      ((hχ n).continuous_fderiv (by simp)).continuousOn).aestronglyMeasurable
-        hρ.isOpen.measurableSet).mono_ac areaMeasure_absolutelyContinuous
-  have hmf (n : ℕ) : AEStronglyMeasurable (fun z ↦ ConformalSobolev.cutoffCoeff V ρ (χ n) z (f z))
-      (areaMeasure U ρ) :=
-    isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable
-      ((hm n).prodMk hfp.aestronglyMeasurable)
-  have hmem (n : ℕ) : MemLp (fun z ↦ ConformalSobolev.cutoffCoeff V ρ (χ n) z (f z)) p
-      (areaMeasure U ρ) :=
-    hfp.of_le_mul (c := 3 * B') (hmf n) (hU.mono fun z hz ↦
-      ((ContinuousLinearMap.le_opNorm _ _).trans
-        (mul_le_mul_of_nonneg_right (hbound n z hz) (norm_nonneg _))))
-  have hclosed : IsClosed (W1p V U ρ p : Set (Lp (V × V × V) p (areaMeasure U ρ))) := by
-    rw [coe_W1p p hρ]
-    exact isClosed_closure
-  refine hclosed.mem_of_tendsto (b := atTop) (f := fun n : ℕ ↦ (hmem n).toLp _) ?_
-    (Eventually.of_forall fun n ↦ (hf.cutoffCoeff hρ (hχ n).contDiffOn).toLp_mem_W1p_of_isCompact
-      hρ hpt (hmem n) (hχc n) (hχU n) fun z hz ↦ by
+    hfp.toLp f ∈ W1p V U ρ p :=
+  toLp_mem_W1p_of_forall_cutoffCoeff hρ hpt hfp (fun n ↦ (hχ n).of_le one_le_two) hχ01 hχ1 hχB
+    fun n h ↦ (hf.cutoffCoeff hρ (hχ n).contDiffOn two_ne_zero).toLp_mem_W1p_of_isCompact hρ hpt h
+      (hχc n) (hχU n) fun z hz ↦ by
         rw [cutoffCoeff_of_eventuallyEq (b := 0) (notMem_tsupport_iff_eventuallyEq.1 hz)]
-        simp)
-  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (C := 1) hpt (Eventually.of_forall hmf)
-    (hfp.norm.const_mul (3 * B' + 1)) (Eventually.of_forall fun n ↦ hU.mono fun z hz ↦ ?_)
-    (hU.mono fun z hz ↦ ?_)).congr fun n ↦
-      eLpNorm_congr_ae (((hmem n).coeFn_toLp.sub hfp.coeFn_toLp).symm)
-  · rw [ENNReal.coe_one, one_mul, eNorm_le_iff_norm_le,
-      Real.norm_of_nonneg (by positivity), add_mul, one_mul]
-    exact (norm_sub_le _ _).trans (add_le_add_left ((ContinuousLinearMap.le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_right (hbound n z hz) (norm_nonneg _))) _)
-  · refine tendsto_const_nhds.congr' ((hχ1 z hz).mono fun n hn ↦ ?_)
-    dsimp only
-    rw [cutoffCoeff_of_eventuallyEq hn]
-    simp
+        simp
 
 end Approximation
 

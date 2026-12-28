@@ -176,7 +176,7 @@ theorem IsWeakJet.toLp_mem_W1p {V : Type*} [NormedAddCommGroup V] [NormedSpace �
     (hf : IsWeakJet hρ.isOpen ρ f) (hpt : p ≠ ∞) (hfp : MemLp f p (areaMeasure U ρ)) :
     hfp.toLp f ∈ W1p V U ρ p := by
   obtain ⟨χ, B, h₁, h₂, h₃, h₄, h₅, h₆⟩ := hτ.exists_cutoff hρ.isOpen
-  exact hf.toLp_mem_W1p_of_exhaustion hρ hpt hfp h₁ h₂ h₃ h₄ h₅ h₆
+  exact hf.toLp_mem_W1p_of_exhaustion hρ hpt hfp (fun n ↦ (h₁ n).of_le (by simp)) h₂ h₃ h₄ h₅ h₆
 
 /-! ### Exponential weights -/
 

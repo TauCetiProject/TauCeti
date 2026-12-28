@@ -33,9 +33,8 @@ regularity. This is the conformal counterpart of
   (`TauCeti.ConformalSobolev.integral_smul_add_integral_smul_eq_zero_of_mem_W1p`). Hence `ξ` lies
   in the first-order local Sobolev class `W^{1,p}_loc` of `U`, with its weak derivative locally in
   `Lᵖ` (`TauCeti.ConformalSobolev.memW1pLoc_of_mem_W1p`,
-  `TauCeti.ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p`). The local
-  integrability holds for every field in `Lᵖ(U, ρ ds dt; V × V × V)`
-  (`TauCeti.ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight`).
+  `TauCeti.ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight`, stated for every field in
+  `Lᵖ(U, ρ ds dt; V × V × V)`).
 * **The continuous representative.** For `2 < p < ∞` and a weight of bounded geometry the value
   has the continuous representative `TauCeti.ConformalSobolev.continuousValue p hρ x`, with the
   same weak derivative on `U`
@@ -246,18 +245,6 @@ theorem memLpLoc_fst_smulRight_add_snd_smulRight (hρ : IsWeight U ρ) {f : ℝ 
       (ℝ × ℝ) V (ContinuousLinearMap.snd ℝ ℝ ℝ)))).congr fun z _ ↦ ?_
   ext <;> simp
 
-omit [CompleteSpace V] in
-/-- The weak derivative `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` of an element of `W^{1,p}` of
-a conformal metric is locally `Lᵖ` on `U` for Lebesgue measure. -/
-theorem memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p (hρ : IsWeight U ρ)
-    (x : W1p V U ρ p) :
-    MemLpLoc p U (fun z ↦
-      (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight
-          (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1) +
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-          (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2)) :=
-  memLpLoc_fst_smulRight_add_snd_smulRight hρ (Lp.memLp _)
-
 /-- **`W^{1,p}` of a conformal metric lies in `W^{1,p}_loc` of `U`.** For `1 ≤ p`, the value `ξ`
 of an element `x = (ξ, ξ_s, ξ_t)` of `W^{1,p}_0(U, V)` belongs to the first-order local Sobolev
 class of `U`, with weak derivative `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z`
@@ -268,7 +255,7 @@ theorem memW1pLoc_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) :
       ((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp'
         (Lp.memLp (x : Lp (V × V × V) p (areaMeasure U ρ)))),
     _, hasWeakFDerivOn_of_mem_W1p hρ x,
-    memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ x⟩
+    memLpLoc_fst_smulRight_add_snd_smulRight hρ (Lp.memLp _)⟩
 
 /-! ### The continuous representative -/
 
@@ -296,6 +283,6 @@ theorem memW1pLoc_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (
     MemW1pLoc p ⟨U, hρ.isWeight.isOpen⟩ (continuousValue p hρ x) :=
   memW1pLoc_iff.2 ⟨(continuousValue p hρ x).continuous.memLpLoc, _,
     hasWeakFDerivOn_continuousValue hρ hp hpt x,
-    memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ.isWeight x⟩
+    memLpLoc_fst_smulRight_add_snd_smulRight hρ.isWeight (Lp.memLp _)⟩
 
 end TauCeti.ConformalSobolev

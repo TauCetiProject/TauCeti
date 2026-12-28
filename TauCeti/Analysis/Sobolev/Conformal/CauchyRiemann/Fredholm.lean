@@ -11,7 +11,8 @@ public import TauCeti.Analysis.Sobolev.Conformal.Rellich
 public import TauCeti.Analysis.Sobolev.JetOperator
 import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Analysis.Fredholm.CommonCore
-import TauCeti.Analysis.Fredholm.SemiFredholm
+import TauCeti.Analysis.Normed.Interpolation.Lebesgue
+import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
@@ -146,8 +147,11 @@ theorem IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue [Fact (1 ≤ p)]
       rw [h₂] at h₁
       exact h₁
     · exact hRmono h hx
-  obtain ⟨C, hC, hCb⟩ := exists_norm_le_mul_norm_add_norm_of_disjoint_ker hcl (R n) hdisj
-  exact ⟨K n, sep_subset _ _, hτ.isCompact_abs_le n, C, hC, hCb⟩
+  obtain ⟨_, P, hP, hPb⟩ := D.exists_compact_estimate_of_isClosed_range hcl
+  obtain ⟨C, hC, hCb⟩ := D.exists_norm_le_mul_norm_add_norm_of_compact_estimate hP hPb hdisj
+  exact ⟨K n, sep_subset _ _, hτ.isCompact_abs_le n, C + 1, by positivity, fun x ↦
+    (hCb x).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
+      (add_nonneg (norm_nonneg _) (norm_nonneg _)))⟩
 
 /-- The estimate of
 `TauCeti.ConformalSobolev.IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue` for a first-order
@@ -183,72 +187,6 @@ private theorem IsHeight.exists_eLpNorm_le_of_isFredholm [Fact (1 ≤ p)] (hpt :
 
 end Estimate
 
-/-! ### Pairs of classes of the same function -/
-
-section Pairs
-
-variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {μ : Measure α} {a b : ℝ≥0∞}
-
-variable (E a b μ) in
-/-- The intersection of `L^a` and `L^b`, as the space of pairs of classes of the same function. -/
-private def interLp : Submodule ℝ (Lp E a μ × Lp E b μ) where
-  carrier := {x | (x.1 : α → E) =ᵐ[μ] x.2}
-  zero_mem' := (Lp.coeFn_zero E a μ).trans (Lp.coeFn_zero E b μ).symm
-  add_mem' {x y} hx hy := by
-    refine (Lp.coeFn_add x.1 y.1).trans (EventuallyEq.trans ?_ (Lp.coeFn_add x.2 y.2).symm)
-    exact hx.add hy
-  smul_mem' c x hx := by
-    refine (Lp.coeFn_smul c x.1).trans (EventuallyEq.trans ?_ (Lp.coeFn_smul c x.2).symm)
-    exact hx.const_smul c
-
-private theorem mem_interLp {x : Lp E a μ × Lp E b μ} :
-    x ∈ interLp E μ a b ↔ (x.1 : α → E) =ᵐ[μ] x.2 := Iff.rfl
-
-variable (E a b μ) in
-/-- The class in `L^a` of a function in `L^a` and `L^b`. -/
-private def interLpFst : interLp E μ a b →ₗ[ℝ] Lp E a μ :=
-  LinearMap.fst ℝ (Lp E a μ) (Lp E b μ) ∘ₗ (interLp E μ a b).subtype
-
-variable (E a b μ) in
-/-- The class in `L^b` of a function in `L^a` and `L^b`. -/
-private def interLpSnd : interLp E μ a b →ₗ[ℝ] Lp E b μ :=
-  LinearMap.snd ℝ (Lp E a μ) (Lp E b μ) ∘ₗ (interLp E μ a b).subtype
-
-private theorem interLpFst_ae_eq (x : interLp E μ a b) :
-    (interLpFst E μ a b x : α → E) =ᵐ[μ] interLpSnd E μ a b x := x.property
-
-omit [NormedSpace ℝ E] in
-private theorem exists_ae_eq_simpleFunc (ha : a ≠ ∞) (hb : b ≠ ∞)
-    (s : Lp.simpleFunc E a μ) : ∃ y : Lp E b μ, ((s : Lp E a μ) : α → E) =ᵐ[μ] y := by
-  have h : MemLp (Lp.simpleFunc.toSimpleFunc s) b μ :=
-    (SimpleFunc.memLp_iff hb).2 ((SimpleFunc.memLp_iff ha).1 (Lp.simpleFunc.memLp s))
-  exact ⟨h.toLp _, (Lp.simpleFunc.toSimpleFunc_eq_toFun s).symm.trans h.coeFn_toLp.symm⟩
-
-private theorem denseRange_fst_interLp [Fact (1 ≤ a)] (ha : a ≠ ∞) (hb : b ≠ ∞) :
-    DenseRange (interLpFst E μ a b) := by
-  refine (Lp.simpleFunc.dense ha).mono fun s hs ↦ ?_
-  obtain ⟨y, hy⟩ := exists_ae_eq_simpleFunc ha hb (⟨s, hs⟩ : Lp.simpleFunc E a μ)
-  exact ⟨⟨(s, y), hy⟩, rfl⟩
-
-private theorem denseRange_snd_interLp [Fact (1 ≤ b)] (ha : a ≠ ∞) (hb : b ≠ ∞) :
-    DenseRange (interLpSnd E μ a b) := by
-  refine (Lp.simpleFunc.dense hb).mono fun s hs ↦ ?_
-  obtain ⟨y, hy⟩ := exists_ae_eq_simpleFunc hb ha (⟨s, hs⟩ : Lp.simpleFunc E b μ)
-  exact ⟨⟨(y, s), hy.symm⟩, rfl⟩
-
-private theorem injective_fst_interLp :
-    Function.Injective (interLpFst E μ a b) :=
-  fun x y h ↦ Subtype.ext (Prod.ext h (Lp.ext (((mem_interLp.1 x.property).symm.trans
-    (Lp.ext_iff.1 h)).trans (mem_interLp.1 y.property))))
-
-private theorem injective_snd_interLp :
-    Function.Injective (interLpSnd E μ a b) :=
-  fun x y h ↦ Subtype.ext (Prod.ext (Lp.ext (((mem_interLp.1 x.property).trans
-    (Lp.ext_iff.1 h)).trans (mem_interLp.1 y.property).symm)) h)
-
-end Pairs
-
 /-! ### The operator on `W^{1,2}` and on `W^{1,p}` -/
 
 section CauchyRiemann
@@ -258,7 +196,7 @@ variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {J : ℝ × ℝ →
 
 /-- The jets common to `W^{1,2}_0(U, V)` and `W^{1,p}_0(U, V)`, as pairs of classes. -/
 private def commonW1p [Fact (1 ≤ p)] : Submodule ℝ (W1p V U ρ 2 × W1p V U ρ p) :=
-  (interLp (V × V × V) (areaMeasure U ρ) 2 p).comap
+  (CompatibleCouple.lebesgue ℝ (V × V × V) (areaMeasure U ρ) 2 p).inter.comap
     ((W1p V U ρ 2).subtype.prodMap (W1p V U ρ p).subtype)
 
 variable (V U ρ p) in
@@ -284,7 +222,8 @@ omit [FiniteDimensional ℝ V] in
 private theorem ae_eq_of_commonW1p [Fact (1 ≤ p)]
     (x : CommonW1p V U ρ p) :
     (commonFst x : Lp (V × V × V) 2 (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
-      (commonSnd x : Lp (V × V × V) p (areaMeasure U ρ)) := x.property
+      (commonSnd x : Lp (V × V × V) p (areaMeasure U ρ)) :=
+  CompatibleCouple.mem_lebesgue_inter_iff.1 (Submodule.mem_comap.1 x.property)
 
 omit [FiniteDimensional ℝ V] in
 private theorem injective_commonFst [Fact (1 ≤ p)] :
@@ -302,12 +241,13 @@ private theorem injective_commonSnd [Fact (1 ≤ p)] :
 
 /-- The first-order operator of an essentially bounded coefficient field on common jets. -/
 private def commonOperator [Fact (1 ≤ p)] (hM : MemLp M ∞ (areaMeasure U ρ)) :
-    CommonW1p V U ρ p →ₗ[ℝ] interLp V (areaMeasure U ρ) 2 p :=
+    CommonW1p V U ρ p →ₗ[ℝ]
+      (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).inter :=
   LinearMap.restrict
     (((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL : _ →ₗ[ℝ] _).prodMap
       ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL : _ →ₗ[ℝ] _))
-    fun x hx ↦ mem_interLp.2 (by
-      have hx' := mem_interLp.1 (Submodule.mem_comap.1 hx)
+    fun x hx ↦ CompatibleCouple.mem_lebesgue_inter_iff.2 (by
+      have hx' := CompatibleCouple.mem_lebesgue_inter_iff.1 (Submodule.mem_comap.1 hx)
       filter_upwards [coeFn_jetOperator hM (x.1 : Lp (V × V × V) 2 (areaMeasure U ρ)),
         coeFn_jetOperator hM (x.2 : Lp (V × V × V) p (areaMeasure U ρ)), hx'] with z h₁ h₂ h₃
       exact h₁.trans ((congrArg (M z) h₃).trans h₂.symm))
@@ -344,15 +284,20 @@ private theorem IsCauchyRiemannField.isClosed_range (hM : IsCauchyRiemannField U
 /-- A jet in `W^{1,2}` with image in `Lᵖ` is a common jet. -/
 private theorem IsCauchyRiemannField.exists_commonFst_eq (hM : IsCauchyRiemannField U ρ J M)
     (hρ : HasBoundedGeometry U ρ) (hτ : IsHeight U ρ τ) (hp : 2 ≤ p) (hpt : p ≠ ∞)
-    [Fact (1 ≤ p)] (x : W1p V U ρ 2) (y : interLp V (areaMeasure U ρ) 2 p)
+    [Fact (1 ≤ p)] (x : W1p V U ρ 2)
+    (y : (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).inter)
     (h : (jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL x =
-      interLpFst V (areaMeasure U ρ) 2 p y) : ∃ x₀, commonFst (p := p) x₀ = x := by
+      (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interFst y) :
+    ∃ x₀, commonFst (p := p) x₀ = x := by
   have hx := isWeakJet_of_mem_W1p hρ.isWeight x
   have hg : (fun z ↦ M z ((x : Lp (V × V × V) 2 (areaMeasure U ρ)) z)) =ᵐ[areaMeasure U ρ]
-      interLpSnd V (areaMeasure U ρ) 2 p y :=
-    ((coeFn_jetOperator hM.memLp _).symm.trans (Lp.ext_iff.1 h)).trans (interLpFst_ae_eq y)
+      (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interSnd y :=
+    ((coeFn_jetOperator hM.memLp _).symm.trans (Lp.ext_iff.1 h)).trans (by
+      rw [CompatibleCouple.interFst_apply, CompatibleCouple.interSnd_apply]
+      exact CompatibleCouple.mem_lebesgue_inter_iff.1 y.property)
   have hxp := hM.memLp_of_memLp_two hρ hp hpt hx (Lp.memLp _) ((memLp_congr_ae hg).2 (Lp.memLp _))
-  exact ⟨⟨(x, ⟨hxp.toLp _, hx.toLp_mem_W1p hρ.isWeight hτ hpt hxp⟩), hxp.coeFn_toLp.symm⟩, rfl⟩
+  exact ⟨⟨(x, ⟨hxp.toLp _, hx.toLp_mem_W1p hρ.isWeight hτ hpt hxp⟩),
+    Submodule.mem_comap.2 (CompatibleCouple.mem_lebesgue_inter_iff.2 hxp.coeFn_toLp.symm)⟩, rfl⟩
 
 /-- A jet in `W^{1,p}` with image in `L²` is a common jet. -/
 private theorem exists_commonSnd_eq (hρ : IsWeight U ρ) (hM : MemLp M ∞ (areaMeasure U ρ))
@@ -362,16 +307,20 @@ private theorem exists_commonSnd_eq (hρ : IsWeight U ρ) (hM : MemLp M ∞ (are
       MemLp h 2 (areaMeasure U ρ) → eLpNorm h 2 (areaMeasure U ρ) ≤
         C₂ * (eLpNorm (fun z ↦ M z (h z)) 2 (areaMeasure U ρ) +
           eLpNorm (fun z ↦ (h z).1) 2 ((areaMeasure U ρ).restrict K)))
-    (x : W1p V U ρ p) (y : interLp V (areaMeasure U ρ) 2 p)
+    (x : W1p V U ρ p) (y : (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).inter)
     (h : (jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL x =
-      interLpSnd V (areaMeasure U ρ) 2 p y) : ∃ x₀, commonSnd (p := p) x₀ = x := by
+      (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interSnd y) :
+    ∃ x₀, commonSnd (p := p) x₀ = x := by
   have hx := isWeakJet_of_mem_W1p hρ x
   have hg : (fun z ↦ M z ((x : Lp (V × V × V) p (areaMeasure U ρ)) z)) =ᵐ[areaMeasure U ρ]
-      interLpFst V (areaMeasure U ρ) 2 p y :=
-    ((coeFn_jetOperator hM _).symm.trans (Lp.ext_iff.1 h)).trans (interLpFst_ae_eq y).symm
+      (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interFst y :=
+    ((coeFn_jetOperator hM _).symm.trans (Lp.ext_iff.1 h)).trans (by
+      rw [CompatibleCouple.interFst_apply, CompatibleCouple.interSnd_apply]
+      exact (CompatibleCouple.mem_lebesgue_inter_iff.1 y.property).symm)
   have hx2 := hx.memLp_two_of_memLp hρ hτ hM hC₂ hK hKU hE hp (Lp.memLp _)
     ((memLp_congr_ae hg).2 (Lp.memLp _))
-  exact ⟨⟨(⟨hx2.toLp _, hx.toLp_mem_W1p hρ hτ ENNReal.ofNat_ne_top hx2⟩, x), hx2.coeFn_toLp⟩, rfl⟩
+  exact ⟨⟨(⟨hx2.toLp _, hx.toLp_mem_W1p hρ hτ ENNReal.ofNat_ne_top hx2⟩, x),
+    Submodule.mem_comap.2 (CompatibleCouple.mem_lebesgue_inter_iff.2 hx2.coeFn_toLp)⟩, rfl⟩
 
 /-- **The Fredholm index does not depend on the exponent.** Let `M` be a Cauchy–Riemann field over a
 weight `ρ` of bounded geometry with a height function, and `2 ≤ p < ∞`. If the first-order operator
@@ -388,12 +337,14 @@ theorem IsCauchyRiemannField.isFredholm_and_index_eq (hM : IsCauchyRiemannField 
   obtain ⟨K, hKU, hK, C₂, hC₂, hE⟩ :=
     hτ.exists_eLpNorm_le_of_isFredholm ENNReal.ofNat_ne_top hw hM.memLp hF
   have hcl := hM.isClosed_range hρ hτ hp hpt hKU hK hC₂ hE
+  let C := CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p
+  have hC : C.IsRegular := CompatibleCouple.isRegular_lebesgue ENNReal.ofNat_ne_top hpt
   exact hF.isFredholm_and_index_eq_of_commonCore (T₀ := commonOperator (p := p) hM.memLp)
-    (i₁ := commonFst) (i₂ := commonSnd) (j₁ := interLpFst V (areaMeasure U ρ) 2 p)
-    (j₂ := interLpSnd V (areaMeasure U ρ) 2 p) hcl (fun _ ↦ rfl) injective_commonFst
-    injective_fst_interLp (denseRange_fst_interLp ENNReal.ofNat_ne_top hpt)
-    (hM.exists_commonFst_eq hρ hτ hp hpt) (fun _ ↦ rfl) injective_commonSnd
-    injective_snd_interLp (denseRange_snd_interLp ENNReal.ofNat_ne_top hpt)
+    (i₁ := commonFst) (i₂ := commonSnd) (j₁ := C.interFst) (j₂ := C.interSnd) hcl
+    (fun x ↦ (C.interFst_apply (commonOperator hM.memLp x)).symm) injective_commonFst
+    C.interFst_injective hC.denseRange_interFst (hM.exists_commonFst_eq hρ hτ hp hpt)
+    (fun x ↦ (C.interSnd_apply (commonOperator hM.memLp x)).symm) injective_commonSnd
+    C.interSnd_injective hC.denseRange_interSnd
     (exists_commonSnd_eq hw hM.memLp hτ hp hKU hK hC₂ hE)
 
 end CauchyRiemann

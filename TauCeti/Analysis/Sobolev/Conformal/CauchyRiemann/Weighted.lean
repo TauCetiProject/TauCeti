@@ -176,7 +176,7 @@ theorem IsHeight.exists_eLpNorm_heightWeight_smul_le (hρ : IsWeight U ρ) (hτ 
   have hcw := hτ.contDiffOn_heightWeight δ x
   obtain ⟨hh2, hsub⟩ := memLp_cutoffCoeff_heightWeight hρ hτ (abs_nonneg B₀) hB hδ0 x hfm hwf
   set h : ℝ × ℝ → V × V × V := fun z ↦ cutoffCoeff V ρ w z (f z) with hh
-  have key := hE h (hf.cutoffCoeff hρ hcw) hh2
+  have key := hE h (hf.cutoffCoeff hρ hcw (by simp)) hh2
   set N := eLpNorm (w • f) 2 μ
   have hMh : eLpNorm (fun z ↦ M z (h z)) 2 μ ≤
       eLpNorm (w • fun z ↦ M z (f z)) 2 μ + S * (D * N) := by

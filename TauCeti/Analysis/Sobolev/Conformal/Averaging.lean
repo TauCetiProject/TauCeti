@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Averaging over the balls of a conformal metric of bounded geometry
@@ -48,12 +49,6 @@ open scoped ENNReal
 namespace TauCeti.ConformalSobolev
 
 variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {c C : ℝ}
-
-/-- The Lebesgue measure of a ball of `ℝ × ℝ`, a square of side twice the radius. -/
-private theorem volume_ball_prod (x : ℝ × ℝ) (r : ℝ) :
-    volume (ball x r) = ENNReal.ofReal (2 * r) * ENNReal.ofReal (2 * r) := by
-  rw [← ball_prod_same, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_ball,
-    Real.volume_ball]
 
 /-- The set of pairs `(z, x)` with `x` in the ball of radius `c / √(ρ z)` about `z` is null
 measurable for the area measure. -/
@@ -115,6 +110,7 @@ private theorem ofReal_le_areaMeasure_setOf_mem_ball (hρ : IsWeight U ρ) (hc :
   have hs := Real.sqrt_pos.2 hpos
   have _ := Real.sqrt_pos.2 (mul_pos hC0 hpos)
   set t := c / 2 / √(C * ρ x)
+  have ht0 : 0 ≤ t := by positivity
   have ht : t ≤ c / √(ρ x) := by
     refine div_le_div₀ hc.le (by linarith) hs (Real.sqrt_le_sqrt (by nlinarith))
   have hsub : ball x t ⊆ {z | x ∈ ball z (c / 2 / √(ρ z))} := fun z hz ↦ by
@@ -126,7 +122,7 @@ private theorem ofReal_le_areaMeasure_setOf_mem_ball (hρ : IsWeight U ρ) (hc :
     (hC x hx y (ball_subset_ball ht hy)).1
   rw [areaMeasure_apply measurableSet_ball, hBU]
   calc ENNReal.ofReal (c ^ 2 / C ^ 2) = ENNReal.ofReal (ρ x / C) * volume (ball x t) := by
-        rw [volume_ball_prod, ← ENNReal.ofReal_mul (by positivity),
+        rw [← ofReal_measureReal measure_ball_lt_top.ne, Real.volume_real_ball_prod _ ht0,
           ← ENNReal.ofReal_mul (by positivity)]
         congr 1
         have : √(C * ρ x) ^ 2 = C * ρ x := Real.sq_sqrt (by positivity)
@@ -146,6 +142,7 @@ private theorem areaMeasure_setOf_mem_ball_le (hρ : IsWeight U ρ) (hc : 0 < c)
   have hpos := hρ.pos x hx
   have hs := Real.sqrt_pos.2 hpos
   set t := c * √C / √(ρ x)
+  have ht0 : 0 ≤ t := by positivity
   set K := ball x t ∩ (U \ (U ∩ ρ ⁻¹' Ioi (C * ρ x)))
   have hK : MeasurableSet K := measurableSet_ball.inter (hρ.isOpen.measurableSet.diff
     (hρ.continuousOn.isOpen_inter_preimage hρ.isOpen isOpen_Ioi).measurableSet)
@@ -163,7 +160,7 @@ private theorem areaMeasure_setOf_mem_ball_le (hρ : IsWeight U ρ) (hc : 0 < c)
         exact (restrict_areaMeasure_le_smul_volume hK (fun y hy ↦ not_lt.1 fun h ↦
           hy.2.2 ⟨hy.2.1, h⟩) K).trans (mul_le_mul_right (measure_mono inter_subset_left) _)
     _ = _ := by
-        rw [volume_ball_prod, ← ENNReal.ofReal_mul (by positivity),
+        rw [← ofReal_measureReal measure_ball_lt_top.ne, Real.volume_real_ball_prod _ ht0,
           ← ENNReal.ofReal_mul (by positivity)]
         congr 1
         have h₁ : √(ρ x) ^ 2 = ρ x := Real.sq_sqrt hpos.le
