@@ -31,8 +31,8 @@ Frobenius for the eigenvalue `π`, and estimates for its norm. They are used in
 `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Eigenspace` to show that these series
 are all eigenvectors if `A` is perfect and complete.
 
-The map `Θ` is not additive for the addition of `A`. It is an isometry in the following sense:
-`‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`, and `‖Θ(a)‖` is an increasing function of `f(a)`.
+The map `Θ` is not additive for the addition of `A`. It is an isometry on `{f < 1}` in the following
+sense: if `f(a), f(b) < 1`, then `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`.
 
 ## Main definitions
 
@@ -46,12 +46,12 @@ The map `Θ` is not additive for the addition of `A`. It is an isometry in the f
   Frobenius from `[q r, q s]` to `[r, s]`.
 * `TauCeti.RamifiedWittVector.norm_lubinTateSeries_eq_iSup`: `‖Θ(a)‖` is the supremum of the
   norms of the terms.
-* `TauCeti.RamifiedWittVector.exists_apply_le_of_norm_lubinTateSeries_le`: a bound for `‖Θ(a)‖`
-  gives a uniform bound `m < 1` for `f(a)`.
+* `TauCeti.RamifiedWittVector.exists_apply_le_of_norm_lubinTateSeries_le`: for `f(a) < 1`, a bound
+  for `‖Θ(a)‖` gives a uniform bound `m < 1` for `f(a)`.
 * `TauCeti.RamifiedWittVector.exists_norm_lubinTateSeries_add_sub_sub_le`: a uniform estimate for
   `Θ(a + b) - Θ(a) - Θ(b)`.
 * `TauCeti.RamifiedWittVector.norm_lubinTateSeries_sub_lubinTateSeries`:
-  `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`.
+  `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖` for `f(a), f(b) < 1`.
 * `TauCeti.RamifiedWittVector.lubinTateSeries_injOn`: if `f` is a norm, then `Θ` is injective on
   `{f < 1}`.
 
@@ -231,7 +231,7 @@ theorem lubinTateSeries_pow (a : A) : Θ (a ^ q) = algebraMap O B π * Θ a := b
     rw [hpow a Nat.card_pos]
     exact one_le_pow₀ ha
 
-/-- The series is natural in the coefficient algebra. -/
+/-- For `f(a) < 1` the series `Θ(a)` is natural in the coefficient algebra. -/
 theorem intervalRingMap_lubinTateSeries {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}
     [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} {hpow' : IsPowMul f'}
     {hπ' : algebraMap O A' π = 0} [PerfectRing A' q] {g : A →ₐ[O] A'} (hg : ∀ a, f' (g a) ≤ f a)
@@ -259,7 +259,7 @@ theorem norm_teichmullerMonomial_zpow_powMulEquiv (i : ℤ) (a : A) :
   rw [norm_teichmullerMonomial, hpow.apply_zpow_powMulEquiv Nat.card_pos (apply_nonneg f),
     ← Real.rpow_mul (apply_nonneg f a), ← Real.rpow_mul (apply_nonneg f a), mul_comm r, mul_comm s]
 
-/-- The norm of `Θ(a)` is at least the norm of each term. -/
+/-- For `f(a) < 1` the norm of `Θ(a)` is at least the norm of each term. -/
 theorem norm_teichmullerMonomial_le_norm_lubinTateSeries (ha : f a < 1) (i : ℤ) :
     ‖t i ((ψ ^ (-i)) a)‖ ≤ ‖Θ a‖ := by
   refine ge_of_tendsto (summable_lubinTateSeries hpow hπ hc hr hs ha).hasSum.norm ?_
@@ -282,14 +282,15 @@ theorem norm_lubinTateSeries_eq_iSup (a : A) : ‖Θ a‖ = ⨆ i : ℤ, ‖t i 
   exact le_mul_of_one_le_right (inv_nonneg.2 (pow_nonneg hc.1.le n))
     (le_max_of_le_left (Real.one_le_rpow ha (mul_nonneg hr.le (by positivity))))
 
-/-- The term of index `0` gives a lower bound for the norm of `Θ(a)`. -/
+/-- For `f(a) < 1` the term of index `0` gives a lower bound for the norm of `Θ(a)`. -/
 theorem max_rpow_le_norm_lubinTateSeries (ha : f a < 1) : max (f a ^ r) (f a ^ s) ≤ ‖Θ a‖ := by
   have h := norm_teichmullerMonomial_le_norm_lubinTateSeries (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) ha 0
   rwa [norm_teichmullerMonomial, zpow_zero, one_mul, neg_zero, zpow_zero, MulAut.one_apply] at h
 
 variable (hpow hπ hc hr hs) in
-/-- A bound for the norm of `Θ(a)` gives a uniform bound for `f(a)` which is less than one. -/
+/-- For `f(a) < 1`, a bound for the norm of `Θ(a)` gives a uniform bound for `f(a)` which is less
+than one. -/
 theorem exists_apply_le_of_norm_lubinTateSeries_le (K : ℝ) :
     ∃ m ∈ Set.Ioo (0 : ℝ) 1, ∀ a, f a < 1 → ‖Θ a‖ ≤ K → f a ≤ m := by
   have hc0 := hc.1
@@ -397,7 +398,8 @@ theorem exists_norm_lubinTateSeries_add_sub_sub_le (hpow : IsPowMul f) (hπ : al
     · exact (le_max_left _ _).trans hT
     · exact (le_max_right _ _).trans hT
 
-/-- **`Θ` is an isometry for the differences**: `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`. -/
+/-- **`Θ` is an isometry for the differences**: `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖` if
+`f(a), f(b) < 1`. -/
 theorem norm_lubinTateSeries_sub_lubinTateSeries (ha : f a < 1) (hb : f b < 1) :
     ‖Θ a - Θ b‖ = ‖Θ (a - b)‖ := by
   have hf : IsNonarchimedean f :=

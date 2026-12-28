@@ -64,9 +64,9 @@ These are the local estimates behind height bounds for values of polynomials.
 * `IsNonarchimedean.apply_aeval_le_pow_of_isWeightedHomogeneous`: for a nonarchimedean ring
   seminorm `f` and a weighted homogeneous polynomial `P` of weight `m` whose coefficients have
   seminorm at most `1`, the bounds `f (x i) ≤ D ^ w i` give `f (P(x)) ≤ D ^ m`.
-* `IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous`: if moreover two points
-  `x` and `y` with these bounds satisfy `f (x i - y i) ≤ E * D ^ (w i - 1)`, then
-  `f (P(x) - P(y)) ≤ E * D ^ (m - 1)`.
+* `IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous`: if moreover the
+  weights are positive and two points `x` and `y` with these bounds satisfy
+  `f (x i - y i) ≤ E * D ^ (w i - 1)`, then `f (P(x) - P(y)) ≤ E * D ^ (m - 1)`.
 
 ## References
 

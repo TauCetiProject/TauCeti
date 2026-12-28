@@ -54,10 +54,10 @@ isometric and `π` has norm `c < 1`. Approximate `b` by a finite sum `∑ᵢ π�
 
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_of_mem_frobeniusEigenspace`: an eigenvector
   for the eigenvalue `π` attains its norm on the inner boundary circle.
-* `TauCeti.RamifiedWittVector.bijOn_lubinTateSeries`: `x ↦ Θ(x)` is a bijection from `{f < 1}` to
-  the eigenspace for the eigenvalue `π`.
-* `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: eigenvectors for the
-  eigenvalue `π` extend uniquely to larger annuli.
+* `TauCeti.RamifiedWittVector.bijOn_lubinTateSeries`: if `A` is perfect and complete for the norm
+  `f`, then `x ↦ Θ(x)` is a bijection from `{f < 1}` to the eigenspace for the eigenvalue `π`.
+* `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: for such `A`,
+  eigenvectors for the eigenvalue `π` extend uniquely to larger annuli.
 
 ## References
 
@@ -644,9 +644,10 @@ theorem lubinTateSeries_lubinTateSeriesEquiv_symm
     Θ[hr, q*(hr.trans_le hrs)] ((lubinTateSeriesEquiv hpow hπ hc hr hrs hf).symm b) = b := by
   rw [← coe_lubinTateSeriesEquiv hpow hπ hc hr hrs hf, Equiv.apply_symm_apply]
 
-/-- **Eigenvectors for the eigenvalue `π` extend uniquely to larger annuli.** For the eigenvalue
-`π`, restriction from the eigenspace on the annulus with exponents in `[r, q s]` to the eigenspace
-on a smaller annulus with exponents in `[r', q s']` is bijective. -/
+/-- **Eigenvectors for the eigenvalue `π` extend uniquely to larger annuli.** If `A` is perfect
+and complete for the norm `f`, then for the eigenvalue `π` restriction from the eigenspace on the
+annulus with exponents in `[r, q s]` to the eigenspace on a smaller annulus with exponents in
+`[r', q s']` is bijective. -/
 theorem bijOn_intervalRingRestrict_frobeniusEigenspace
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {r' s' : ℝ}
     (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) :

@@ -514,8 +514,8 @@ theorem apply_coeff_teichmuller_add_sub_sub_le (hf : IsNonarchimedean f)
     · fin_cases i <;> simp [x, y]
     · fin_cases i <;> simpa [x, y, coeff_teichmuller_of_ne_zero _ hk] using by positivity
 
-/-- The terms of the Gauss norm of the defect of additivity `[a + b] - [a] - [b]`. If `A` is perfect
-and `b' ^ (qⁿ) = b`, the first factor is `f(b') ^ ρ`. -/
+/-- The terms of the Gauss norm of the defect of additivity `[a + b] - [a] - [b]`. If `f` is
+power-multiplicative and `b' ^ (qⁿ) = b`, the first factor is `f(b') ^ ρ`. -/
 theorem gaussTerm_teichmuller_add_sub_sub_le {ρ : ℝ} (hf : IsNonarchimedean f)
     (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hc0 : 0 ≤ c) (hρ : 0 ≤ ρ) (a b : A) (n : ℕ) :
     gaussTerm f c ρ (teichmuller (a + b) - teichmuller a - teichmuller b : W A) n ≤
