@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.FGContinuous
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.FiniteWildRamification
 import TauCeti.NumberTheory.Padics.FGContinuous
+import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
@@ -100,13 +101,16 @@ theorem HasExpMonodromy.fgContinuous_inertia [Module.Finite k (Bialgebra.Cotange
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   obtain ⟨hN, U, hU⟩ := (hasExpMonodromy_weilTameCoordinate_iff hℓ T hΦ).1 hc
-  -- On a coset `σ U`, the cocycle is the product of `c σ` and the family `η σ • exp (t u • N)`.
+  -- The restriction of `c` to inertia, a crossed cocycle for the restriction of `η`.
+  let c' : CrossedCocycle ((pointsAction ρ Λ).comp (η.comp (inertiaToWeil K))) :=
+    c.comap (inertiaToWeil K)
+  have hc' (σ) : c' σ = c (inertiaToWeil K σ) := c.comap_apply (inertiaToWeil K) σ
+  simp only [← hc'] at hU ⊢
   refine fgContinuousOnCompacts_iff_fgContinuous.1
-    ((fgContinuousOnCompacts_iff_openSubgroup U).2 fun σ ↦ FGContinuous.fgContinuousOnCompacts ?_)
-  simp only [map_mul, c.apply_mul, hU _ (Subtype.property _)]
-  refine fgContinuous_mul_apply (fun _ ↦ .const _) (fun h ↦ ?_) h
-  simpa using (fgContinuous_nilpotentConeExp_toAdd_smul_apply (inertiaTameCoordinate K hℓ T) hN
-    (((ρ (η (inertiaToWeil K σ)))⁻¹).asIso.hom.hom h)).comp (continuous_subtypeVal (p := (· ∈ U)))
+    (c'.fgContinuousOnCompacts_apply_of_openSubgroup U (fun h ↦ ?_) h)
+  simp only [hU _ (Subtype.property _)]
+  exact ((fgContinuous_nilpotentConeExp_toAdd_smul_apply (inertiaTameCoordinate K hℓ T) hN h).comp
+    continuous_subtypeVal).fgContinuousOnCompacts
 
 /-- **A crossed cocycle with exponential monodromy is continuous on inertia**, for an action of the
 Weil group on the group `G(Λ)` with open kernel. The action need not come from an action on `G`; for
@@ -126,7 +130,7 @@ theorem HasExpMonodromy.fgContinuous_inertia_of_isOpen_ker
     (isOpenEmbedding_inertiaToWeil K).continuous ⟨α.ker, hα⟩).exists_openNormalSubgroup_le
   -- On a coset `σ V = V σ`, the cocycle is the product of the family `exp (t v • N)` and `c σ`.
   refine fgContinuousOnCompacts_iff_fgContinuous.1 ((fgContinuousOnCompacts_iff_openSubgroup
-    V.toOpenSubgroup).2 fun σ ↦ FGContinuous.fgContinuousOnCompacts ?_)
+    V.toOpenSubgroup).2 fun σ ↦ ?_)
   have hσ (v : V.toOpenSubgroup) : c (inertiaToWeil K (σ * v)) =
       nilpotentConeExp (algebraMap ℚ_[ℓ] Λ (inertiaTameCoordinate K hℓ T v).toAdd • N)
         (smul_mem_nilpotentConePoints _ hN) * c (inertiaToWeil K σ) := by
@@ -137,8 +141,9 @@ theorem HasExpMonodromy.fgContinuous_inertia_of_isOpen_ker
     rw [← inv_mul_cancel_right (σ * v.val) σ, map_mul, c.apply_mul, hα, MulAut.one_apply, hU _ hvU]
     simp only [ht]
   simp only [hσ]
-  exact fgContinuous_mul_apply (fun h ↦ (fgContinuous_nilpotentConeExp_toAdd_smul_apply
-    (inertiaTameCoordinate K hℓ T) hN h).comp continuous_subtypeVal) (fun _ ↦ .const _) h
+  exact fgContinuousOnCompacts_mul_apply (fun h ↦
+    ((fgContinuous_nilpotentConeExp_toAdd_smul_apply (inertiaTameCoordinate K hℓ T) hN h).comp
+      continuous_subtypeVal).fgContinuousOnCompacts) (fun _ ↦ .const _) h
 
 variable {Q : Type*} [Group Q] [Finite Q] {η : WeilGroup K →* Q} [Algebra.FiniteType k H]
 

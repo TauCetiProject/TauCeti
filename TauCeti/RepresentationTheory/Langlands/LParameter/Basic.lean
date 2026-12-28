@@ -40,6 +40,8 @@ that the two definitions agree.
 * `TauCeti.CrossedCocycle.isCondensedFamily_iff_of_isOpenEmbedding`: a crossed cocycle is a
   condensed family, as an L-parameter has to be, if and only if its restriction to an open subgroup
   is a condensed family.
+  `TauCeti.CrossedCocycle.fgContinuousOnCompacts_apply_of_openSubgroup` is the main step, for an
+  affine group over another ring than the continuity.
 * `TauCeti.LParameter.semidirectHomEquiv_map` and `TauCeti.LParameter.splittingEquiv_map`: the
   descriptions of L-parameters as lifts and as splittings are natural in `A`.
 * `TauCeti.LParameter.semidirectHomEquiv_smul` and `TauCeti.LParameter.splittingEquiv_smul`: under
@@ -332,6 +334,21 @@ end LParameter
 
 /-! ### Restriction to an open subgroup -/
 
+/-- **The coordinates of a crossed cocycle are FG-continuous on compact subsets if they are so on an
+open subgroup.** The crossed cocycle has values in `G(A)` for an affine group `G` over a commutative
+ring `k`, the group `Γ` acts through an action on `G`, and the continuity is over `R`. -/
+theorem CrossedCocycle.fgContinuousOnCompacts_apply_of_openSubgroup [IsTopologicalRing R]
+    [ContinuousMul Γ] {k : Type*} [CommRing k] {H : _root_.CommHopfAlgCat k} [Algebra k A]
+    {Q : Type*} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q}
+    (c : CrossedCocycle ((pointsAction ρ A).comp η)) (U : OpenSubgroup Γ)
+    (hc : ∀ h : H, FGContinuousOnCompacts R fun u : U ↦ (c u).ofConv h) (h : H) :
+    FGContinuousOnCompacts R fun γ ↦ (c γ).ofConv h := by
+  -- On a coset `γ U`, the cocycle is the product of the point `c γ` and the family `η γ • c`.
+  refine (fgContinuousOnCompacts_iff_openSubgroup U).2 fun γ ↦ ?_
+  simp only [c.apply_mul]
+  refine fgContinuousOnCompacts_mul_apply (fun _ ↦ .const _) (fun h ↦ ?_) h
+  simpa using hc (((ρ (η γ))⁻¹).asIso.hom.hom h)
+
 /-- **A crossed cocycle is a condensed family of points if and only if its restriction to an open
 subgroup is one.** The open subgroup is given by an open embedding `ι : Δ → Γ`. If `η` is
 continuous, this is a criterion for a crossed cocycle to be an L-parameter. -/
@@ -339,18 +356,14 @@ theorem CrossedCocycle.isCondensedFamily_iff_of_isOpenEmbedding [IsTopologicalRi
     [ContinuousMul Γ] {Q : Type*} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q} {ι : Δ →* Γ}
     (hι : IsOpenEmbedding ι) (c : CrossedCocycle ((pointsAction ρ A).comp η)) :
     IsCondensedFamily c ↔ IsCondensedFamily fun δ ↦ c (ι δ) := by
-  refine ⟨fun hc ↦ hc.comp hι.continuous, fun hc ↦ isCondensedFamily_iff.2 fun h ↦ ?_⟩
+  refine ⟨fun hc ↦ hc.comp hι.continuous, fun hc ↦ isCondensedFamily_iff.2 ?_⟩
   let U : OpenSubgroup Γ := ⟨ι.range, hι.isOpen_range⟩
   have hU : IsCondensedFamily fun u : U ↦ c u := by
     let e := hι.isEmbedding.toHomeomorph
     have he (u : U) : ι (e.symm ⟨u, u.property⟩) = u :=
       congrArg Subtype.val (e.apply_symm_apply ⟨u, u.property⟩)
     simpa only [he] using hc.comp (g := fun u : U ↦ e.symm ⟨u, u.property⟩) (by fun_prop)
-  -- On a coset `γ U`, the cocycle is the product of the point `c γ` and the family `η γ • c`.
-  refine (fgContinuousOnCompacts_iff_openSubgroup U).2 fun γ ↦ ?_
-  have h' := (IsCondensedFamily.const (c γ)).mul
-    (hU.pointsAction ρ (IsLocallyConstant.const (η γ)))
-  simpa [c.apply_mul] using isCondensedFamily_iff.1 h' h
+  exact c.fgContinuousOnCompacts_apply_of_openSubgroup U (isCondensedFamily_iff.1 hU)
 
 /-- Let `H` be of finite type and let each element of `A` have an open annihilator in `R`; for
 `R = ℤ_ℓ` this holds if `A` is an `𝔽_ℓ`-algebra. Then every L-parameter of a locally compact group

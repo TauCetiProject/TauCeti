@@ -46,9 +46,9 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
   condensed families on a weakly locally compact space agree on a closed set.
   `TauCeti.isClosed_setOf_eq_of_fgContinuousOnCompacts_apply` is the same for an affine scheme over
   another ring than the continuity.
-* `TauCeti.fgContinuous_mul_apply`: the pointwise product of two families of points with
-  FG-continuous coordinates has FG-continuous coordinates. Here the affine group can be defined over
-  another ring than the continuity.
+* `TauCeti.fgContinuousOnCompacts_mul_apply`: the pointwise product of two families of points whose
+  coordinates are FG-continuous on compact subsets has this property too. Here the affine group can
+  be defined over another ring than the continuity.
 * `TauCeti.IsCondensedFamily.exists_monoidHom_mapDomain_eq`: a condensed homomorphism that lands in
   a closed subgroup on a dense subset does so everywhere.
 * `TauCeti.IsCondensedFamily.pointsAction`: condensed families are stable under a locally constant
@@ -194,14 +194,14 @@ theorem coe_fgContinuousPointsEquiv_symm_apply [IsTopologicalRing R] (S : Type*)
 
 end Algebra
 
-/-- **The pointwise product of two families of points with FG-continuous coordinates has
-FG-continuous coordinates.** The points are those of an affine monoid over a commutative ring `k`
+/-- **The pointwise product of two families of points whose coordinates are FG-continuous on compact
+subsets has this property too.** The points are those of an affine monoid over a commutative ring `k`
 with values in a commutative algebra `A` over `k` and over `R`, and the continuity is over `R`. -/
-theorem fgContinuous_mul_apply [IsTopologicalRing R] {k : Type*} [CommRing k] [Bialgebra k H]
+theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [CommRing k] [Bialgebra k H]
     [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
-    (hx : ∀ h, FGContinuous R fun t ↦ (x t).ofConv h)
-    (hy : ∀ h, FGContinuous R fun t ↦ (y t).ofConv h) (h : H) :
-    FGContinuous R fun t ↦ (x t * y t).ofConv h := by
+    (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
+    (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) (h : H) :
+    FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
   have h' (t : X) : (x t * y t).ofConv h =
       ∑ i ∈ (ℛ k h).index, (x t).ofConv ((ℛ k h).left i) * (y t).ofConv ((ℛ k h).right i) := by
     rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
@@ -228,9 +228,8 @@ theorem mapDomain {K : Type*} [CommRing K] [Bialgebra R K] (hx : IsCondensedFami
 /-- The pointwise product of two condensed families is condensed. -/
 theorem mul [IsTopologicalRing R] (hx : IsCondensedFamily x) (hy : IsCondensedFamily y) :
     IsCondensedFamily fun t ↦ x t * y t :=
-  fun h ↦ fgContinuousOnCompacts_iff.2 fun K hK ↦ fgContinuous_mul_apply
-    (fun h ↦ fgContinuousOnCompacts_iff.1 (hx h) K hK)
-    (fun h ↦ fgContinuousOnCompacts_iff.1 (hy h) K hK) h
+  isCondensedFamily_iff.2 <|
+    fgContinuousOnCompacts_mul_apply (isCondensedFamily_iff.1 hx) (isCondensedFamily_iff.1 hy)
 
 /-- **Condensed homomorphisms that land in a closed subgroup on a dense subset.** Let `f` be a
 surjective homomorphism of coordinate rings, that is, a closed embedding `G → G'` of affine monoids,
