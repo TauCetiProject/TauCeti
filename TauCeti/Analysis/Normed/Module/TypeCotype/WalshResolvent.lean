@@ -133,6 +133,11 @@ theorem resolventConstant_nonneg (p : ℝ) {T : ℝ} (hT : 0 ≤ T) : 0 ≤ reso
   rw [resolventConstant_def]
   positivity
 
+/-- The resolvent constant is positive for a positive type constant. -/
+theorem resolventConstant_pos (p : ℝ) {T : ℝ} (hT : 0 < T) : 0 < resolventConstant p T := by
+  rw [resolventConstant_def]
+  positivity
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The imaginary-axis and sector bounds for the Walsh expansion of `g` in `ℓʳ`, in terms of
@@ -177,11 +182,7 @@ private theorem norm_toLp_le_of_tau_le (hp : 1 < p) (hpr : p ≤ r)
     simp
   have hAg : ∑ S, (#S : ℂ) • v S =
       WithLp.toLp (.ofReal r) (walshMultiplier (fun S ↦ (#S : ℂ)) g) := by
-    simp only [v, ← WithLp.toLp_smul, ← WithLp.toLp_sum]
-    congr 1
-    funext x
-    rw [Finset.sum_apply, walshMultiplier_apply]
-    exact sum_congr rfl fun S _ ↦ smul_comm _ _ _
+    simp only [v, walshMultiplier_eq_sum_smul, WithLp.toLp_sum, WithLp.toLp_smul]
   have hgap (t : ℝ) (ht : 0 ≤ t) : ‖∑ S, v S‖ ≤ 4 * (2 * T) ^ p.conjExponent *
       ‖∑ S, v S + (walshMultiplier (b t)).withLpMap (.ofReal r) (∑ S, v S)‖ := by
     rw [hg, LinearMap.coe_withLpMap, WithLp.map, WithLp.ofLp_toLp, hb, ← WithLp.toLp_add]

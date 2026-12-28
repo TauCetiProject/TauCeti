@@ -79,6 +79,14 @@ noncomputable def walshMultiplier :
 theorem walshMultiplier_apply (b : Finset ι → 𝕜) (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
     walshMultiplier b f x = ∑ S, walsh S x • b S • walshCoeff f S := (rfl)
 
+/-- A Walsh multiplier is the combination of the vector-valued Walsh terms of its argument with the
+values of its symbol as coefficients. -/
+theorem walshMultiplier_eq_sum_smul (b : Finset ι → 𝕜) (f : (ι → ZMod 2) → E) :
+    walshMultiplier b f = ∑ S, b S • fun x ↦ walsh S x • walshCoeff f S := by
+  funext x
+  rw [walshMultiplier_apply, Finset.sum_apply]
+  exact sum_congr rfl fun S _ ↦ smul_comm _ _ _
+
 /-- A Walsh multiplier multiplies the coefficient at `S` by the value of its symbol at `S`. -/
 @[simp] theorem walshCoeff_walshMultiplier (b : Finset ι → 𝕜) (f : (ι → ZMod 2) → E)
     (S : Finset ι) : walshCoeff (walshMultiplier b f) S = b S • walshCoeff f S :=
