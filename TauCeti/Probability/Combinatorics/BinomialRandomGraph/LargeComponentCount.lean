@@ -36,6 +36,8 @@ without the edges that meet `S`, which can only be smaller than in the whole gra
   correlation of large components at two vertices.
 * `SimpleGraph.identDistrib_componentSize_binomialRandom`: the component sizes of any two vertices
   have the same law.
+* `SimpleGraph.integral_card_componentSize_mem`: the mean number of vertices in components whose
+  size lies in a given set.
 * `SimpleGraph.integral_card_le_componentSize`: the mean number of vertices in components with at
   least `k` vertices.
 * `SimpleGraph.variance_card_le_componentSize_le`: the bound on its variance.
@@ -129,19 +131,27 @@ private theorem natCast_card_le_componentSize_eq_sum (k : ℕ) (G : SimpleGraph 
       ∑ w, {G : SimpleGraph V | k ≤ G.componentSize w}.indicator (1 : SimpleGraph V → ℝ) G := by
   simp [Set.indicator_apply, Finset.sum_boole]
 
+/-- **The mean number of vertices in components of given sizes.** On `n` vertices, the mean number
+of vertices of `G(V, p)` in components whose size lies in `s` is `n` times the probability that the
+size of the component of a given vertex `v` lies in `s`. -/
+theorem integral_card_componentSize_mem (v : V) (s : Set ℕ) [DecidablePred (· ∈ s)] :
+    ∫ G, (#{w | G.componentSize w ∈ s} : ℝ) ∂G(V, p) =
+      Fintype.card V * G(V, p).real {G | G.componentSize v ∈ s} := by
+  have h (w : V) : G(V, p).real {G | G.componentSize w ∈ s} =
+      G(V, p).real {G | G.componentSize v ∈ s} :=
+    congrArg ENNReal.toReal
+      ((identDistrib_componentSize_binomialRandom p w v).measure_mem_eq .of_discrete)
+  have hsum := integral_finsetSum_indicator_one G(V, p) univ
+    (A := fun w ↦ {G : SimpleGraph V | G.componentSize w ∈ s}) fun _ _ ↦ .of_discrete
+  simpa [Set.indicator_apply, Finset.sum_boole, h] using hsum
+
 /-- **The mean number of vertices in large components.** On `n` vertices, the mean number of
 vertices of `G(V, p)` in components with at least `k` vertices is `n` times the probability that
 the component of a given vertex `v` has at least `k` vertices. -/
 theorem integral_card_le_componentSize (v : V) (k : ℕ) :
     ∫ G, (#{w | k ≤ G.componentSize w} : ℝ) ∂G(V, p) =
-      Fintype.card V * G(V, p).real {G | k ≤ G.componentSize v} := by
-  simp_rw [natCast_card_le_componentSize_eq_sum]
-  rw [integral_finsetSum_indicator_one _ _ fun _ _ ↦ .of_discrete]
-  have h (w : V) : G(V, p).real {G | k ≤ G.componentSize w} =
-      G(V, p).real {G | k ≤ G.componentSize v} :=
-    congrArg ENNReal.toReal ((identDistrib_componentSize_binomialRandom p w v).measure_mem_eq
-      (s := Set.Ici k) .of_discrete)
-  simp [h]
+      Fintype.card V * G(V, p).real {G | k ≤ G.componentSize v} :=
+  integral_card_componentSize_mem p v (Set.Ici k)
 
 /-- **The variance of the number of vertices in large components.** On `n` vertices, the number of
 vertices of `G(V, p)` in components with at least `k` vertices has variance at most
