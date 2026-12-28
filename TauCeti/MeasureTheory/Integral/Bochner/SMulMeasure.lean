@@ -10,7 +10,7 @@ import Mathlib.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Function.L1Space.HasFiniteIntegral
 
 /-!
-# Integrals for a multiple of a measure
+# Integrals for multiples and sums of measures
 
 For `c ∈ (0, ∞]`, an integral formula for `c • q` gives one for `q`: there is a real `a ≠ 0`
 such that `∫ F ∂(c • q) = V • I` implies `∫ F ∂q = a • I`, together with integrability for `q`
@@ -24,6 +24,9 @@ to the preimage of any measurable subset of the density domain.
 The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
 weighted sum of the integrals of the compositions `g ∘ f k` against `μ`
 (`TauCeti.integral_sum_smul_map`).
+
+Adding to `μ` a measure for which `f` vanishes almost everywhere does not change the integral of
+`f`, whether or not `f` is integrable (`TauCeti.integral_add_measure_of_ae_eq_zero`).
 
 ## References
 
@@ -94,6 +97,16 @@ end Measure
 end MeasureTheory
 
 namespace TauCeti
+
+/-- Adding to `μ` a measure `ν` for which `f` vanishes almost everywhere does not change the
+integral of `f`: `∫ f d(μ + ν) = ∫ f dμ`. The function need not be integrable for `μ`. -/
+theorem integral_add_measure_of_ae_eq_zero {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ ν : Measure X} {f : X → E} (hf : f =ᵐ[ν] 0) :
+    ∫ x, f x ∂(μ + ν) = ∫ x, f x ∂μ := by
+  by_cases hμ : Integrable f μ
+  · rw [integral_add_measure hμ ((integrable_zero X E ν).congr hf.symm),
+      integral_eq_zero_of_ae hf, add_zero]
+  · rw [integral_undef hμ, integral_undef (mt Integrable.left_of_add_measure hμ)]
 
 /-- The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
 weighted sum of the integrals of the compositions `g ∘ f k` against `μ`. -/

@@ -93,6 +93,17 @@ theorem coeFn_restrictValue (K : Set (ℝ × ℝ)) (f : Lp (V × V × V) p (area
   (LpToLpRestrictCLM_coeFn ℝ _ _).trans
     (ae_restrict_of_ae ((ContinuousLinearMap.fst ℝ V (V × V)).coeFn_compLpL f))
 
+/-- The kernel of the restriction of the value to a set is antitone in the set: a jet whose value
+vanishes on a set has vanishing value on every subset. -/
+theorem ker_restrictValue_anti {K L : Set (ℝ × ℝ)} (hKL : K ⊆ L) :
+    (restrictValue V U ρ p L).ker ≤ (restrictValue V U ρ p K).ker := fun f hf ↦ by
+  rw [LinearMap.mem_ker] at hf ⊢
+  have h := coeFn_restrictValue L f
+  rw [ContinuousLinearMap.coe_coe] at hf ⊢
+  rw [hf] at h
+  refine Lp.ext ((coeFn_restrictValue K f).trans (EventuallyEq.trans ?_ (Lp.coeFn_zero _ _ _).symm))
+  exact ae_restrict_of_ae_restrict_of_subset hKL (h.symm.trans (Lp.coeFn_zero _ _ _))
+
 /-! ### Rellich's theorem on compact subsets of `U` -/
 
 /-- The cut-off test sections. If `χ` is a `C²` cutoff with `|χ| ≤ 1` and `‖dχ‖ ≤ C` whose

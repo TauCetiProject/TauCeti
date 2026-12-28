@@ -14,7 +14,6 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
-import TauCeti.LinearAlgebra.Dual.Pi
 
 /-!
 # Products of bilinear forms
@@ -212,17 +211,21 @@ theorem pi_apply (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) (x y : ∀ i, Mᵢ 
     pi B x y = ∑ i, B i (x i) (y i) := by
   simp [pi]
 
+/-- The orthogonal sum of bilinear forms is the orthogonal sum of the family of pairings
+`B i` composed with the projections. -/
+theorem pi_eq_sum_compl₁₂ (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) :
+    pi B = ∑ i, (B i).compl₁₂ (LinearMap.proj i) (LinearMap.proj i) :=
+  LinearMap.ext₂ fun x y ↦ by simp [pi]
+
 /-- Pairing with a vector supported in one factor reads off the form of that factor. -/
 theorem pi_apply_single_left [DecidableEq ι] (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) (i : ι)
     (x : Mᵢ i) (y : ∀ i, Mᵢ i) : pi B (Pi.single i x) y = B i x (y i) := by
-  rw [pi_apply, Fintype.sum_eq_single i fun j hj ↦ by simp [Pi.single_eq_of_ne hj]]
-  simp
+  rw [pi_eq_sum_compl₁₂, LinearMap.sum_compl₁₂_proj_apply_single_left]
 
 /-- Pairing with a vector supported in one factor reads off the form of that factor. -/
 theorem pi_apply_single_right [DecidableEq ι] (B : ∀ i, LinearMap.BilinForm R (Mᵢ i))
     (x : ∀ i, Mᵢ i) (i : ι) (y : Mᵢ i) : pi B x (Pi.single i y) = B i (x i) y := by
-  rw [pi_apply, Fintype.sum_eq_single i fun j hj ↦ by simp [Pi.single_eq_of_ne hj]]
-  simp
+  rw [pi_eq_sum_compl₁₂, LinearMap.sum_compl₁₂_proj_apply_single_right]
 
 /-- The orthogonal sum of a family of bilinear forms determines the family. -/
 theorem pi_injective :
@@ -326,13 +329,9 @@ theorem nondegenerate_pi_iff {B : ∀ i, LinearMap.BilinForm R (Mᵢ i)} :
 
 /-- A finite orthogonal sum of perfect pairings is a perfect pairing. -/
 instance instIsPerfPairPi (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) [∀ i, (B i).IsPerfPair] :
-    (pi B).IsPerfPair where
-  bijective_left :=
-    TauCeti.bijective_of_sum_component_dualPairings (.refl _) (.refl R _)
-      (fun i ↦ .ofBijective _ (IsPerfPair.bijective_left (B i))) _ fun x y ↦ by simp
-  bijective_right :=
-    TauCeti.bijective_of_sum_component_dualPairings (.refl _) (.refl R _)
-      (fun i ↦ .ofBijective _ (IsPerfPair.bijective_right (B i))) _ fun x y ↦ by simp
+    (pi B).IsPerfPair := by
+  rw [pi_eq_sum_compl₁₂]
+  infer_instance
 
 end Pi
 
