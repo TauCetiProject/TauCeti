@@ -22,9 +22,6 @@ for paths whose jumps have size one.
 * For the unit steps at `1` and at `2` there is no common jump and the limit is `0`, although the
   sum over the single cell `(0, 2]` is `1`: only fine grids separate the two jumps.
 
-For `f = g` a simple counting path, the limit is the increment `f t - f s`
-(`TauCeti.Probability.IsSimpleCountingPath.eventually_sum_mul_self_grid_eq`).
-
 ## References
 
 * J. L. Bretagnolle, *Processus à accroissements indépendants*, École d'Été de Probabilités,
@@ -52,16 +49,23 @@ theorem sum_unitStep_mul_self_grid (hs : s < 1) (ht : 1 ≤ t) (n : ℕ) :
           unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) *
         (unitStep 1 (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
           unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) = 1 := by
-  have h := sum_range_sub_mul_self_eq (n := n + 1)
-    (a := fun k : ℕ ↦ unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) fun k _ ↦ ?_
-  · simpa [unitStep_apply, add_tsub_cancel_of_le (hs.le.trans ht), ht, hs.not_ge] using h
-  · have hle : s + ((k : ℝ≥0) / (n + 1)) * (t - s) ≤
+  -- Every increment is `0` or `1`, so it is equal to its square, and the increments telescope.
+  have h (k : ℕ) : (unitStep 1 (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
+        unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) *
+      (unitStep 1 (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
+        unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) =
+      unitStep 1 (s + (((k + 1 : ℕ) : ℝ≥0) / (n + 1)) * (t - s)) -
+        unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s)) := by
+    have hle : s + ((k : ℝ≥0) / (n + 1)) * (t - s) ≤
         s + (((k + 1 : ℕ) : ℝ≥0) / (n + 1)) * (t - s) := by
       gcongr
       exact k.le_succ
-    have h := monotone_unitStep 1 hle
-    simp only [unitStep_apply] at h ⊢
-    split_ifs at h ⊢ <;> first | linarith | simp
+    have hmono := monotone_unitStep 1 hle
+    simp only [unitStep_apply, Nat.cast_succ] at hmono ⊢
+    split_ifs at hmono ⊢ <;> linarith
+  rw [Finset.sum_congr rfl fun k _ ↦ h k,
+    Finset.sum_range_sub fun k : ℕ ↦ unitStep 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))]
+  simp [unitStep_apply, add_tsub_cancel_of_le (hs.le.trans ht), ht, hs.not_ge]
 
 /-- The square of the only jump of the unit step at `1` is `1`. -/
 theorem tsum_jump_unitStep_mul_self (hs : s < 1) (ht : 1 ≤ t) :

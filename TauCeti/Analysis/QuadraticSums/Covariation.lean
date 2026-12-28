@@ -40,8 +40,6 @@ set bounded away from `0` split off independently of the rest of the process.
   grids from `s` to `t` whose mesh tends to zero.
 * `BoundedVariationOn.tendsto_sum_mul_grid`: convergence along the uniform grids
   `s + k (t - s) / (n + 1)`, `k ≤ n + 1`.
-* `TauCeti.sum_range_sub_mul_self_eq`: if every increment of a finite sequence is `0` or `1`, the
-  squared increments add up to the difference of its last and first terms.
 
 ## Implementation notes
 
@@ -338,17 +336,3 @@ theorem tendsto_sum_mul_grid (hfv : BoundedVariationOn f (Icc s t)) (hf : IsCadl
   simpa only [hgrid] using h
 
 end BoundedVariationOn
-
-namespace TauCeti
-
-/-- If every increment `a (i + 1) - a i`, `i < n`, of a sequence in a ring is `0` or `1`, the
-squared increments add up to `a n - a 0`. -/
-theorem sum_range_sub_mul_self_eq {R : Type*} [NonAssocRing R] {a : ℕ → R} {n : ℕ}
-    (h : ∀ i < n, a (i + 1) - a i = 0 ∨ a (i + 1) - a i = 1) :
-    ∑ i ∈ Finset.range n, (a (i + 1) - a i) * (a (i + 1) - a i) = a n - a 0 := by
-  -- Every increment is equal to its square, and the sum of the increments telescopes.
-  rw [← Finset.sum_range_sub]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rcases h i (Finset.mem_range.1 hi) with h | h <;> simp [h]
-
-end TauCeti
