@@ -237,7 +237,7 @@ theorem NatTrans.intHomotopyFiber_id (F : D ⥤ ChainComplex C ℕ) :
   ext φ : 2
   exact intHomotopyFiber.map_id _
 
-@[reassoc]
+@[reassoc, simp]
 theorem NatTrans.intHomotopyFiber_comp {F G H : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) (σ : G ⟶ H) :
     NatTrans.intHomotopyFiber (τ ≫ σ) =
       NatTrans.intHomotopyFiber τ ≫ NatTrans.intHomotopyFiber σ := by
