@@ -219,18 +219,28 @@ theorem toHodgePairScaleTwist_app_alg_apply (t : k) (P : HodgeTatePair p R) (x :
       (F := CommAlgCat.restrictScalarsObj f ((toHodgePair p R ψ).obj P).baseAlg →ₐ[E]
         CommAlgCat.restrictScalarsObj f ((toHodgePair p R ψ).obj (P.twist g)).baseAlg)
       ((toHodgePairScaleTwist ψ f g hg t).app P).alg.hom x = x := by
-  have h : ((TauCeti.CommAlgCat.HodgePair.scaleEnd t).app ((toHodgePair p R ψ).obj P)).alg.hom x =
-      x := by
-    rw [TauCeti.CommAlgCat.HodgePair.scaleEnd_app_alg]
-    rfl
-  exact (congrArg _ h).trans (toHodgePairTwist_app_alg_apply ψ f g hg P x)
+  have h (X : TauCeti.CommAlgCat.HodgePair k) (y : X.baseAlg) :
+      (CommAlgCat.restrictScalarsMap f
+        ((TauCeti.CommAlgCat.HodgePair.scaleEnd t).app X).alg).hom y = y := by
+    rw [CommAlgCat.restrictScalarsMap_hom_apply, TauCeti.CommAlgCat.HodgePair.scaleEnd_app_alg]
+    exact CommAlgCat.id_apply _ y
+  simp only [toHodgePairScaleTwist, NatTrans.comp_app, TauCeti.CommAlgCat.HodgePair.comp_alg,
+    Functor.whiskerRight_app, Functor.whiskerLeft_app, RingHom.hodgePairRestrictScalars_map_alg]
+  -- `x` is given in `P.GenericRing`, which is the source of these maps only up to unfolding, so
+  -- `CommAlgCat.comp_apply` does not apply; the composite is evaluated at `x` by definition
+  exact (congrArg _ (h ((toHodgePair p R ψ).obj P) x)).trans
+    (toHodgePairTwist_app_alg_apply ψ f g hg P x)
 
 /-- `toHodgePairScaleTwist` is the multiplication by the image of `t` on `M`. -/
 -- not `simp`: `twistFunctor_obj` rewrites the types in the left-hand side
 theorem toHodgePairScaleTwist_app_mod_apply (t : k) (P : HodgeTatePair p R)
     (m : ULift.{u} (Fin P.rank) → P.GenericRing) :
     ((toHodgePairScaleTwist ψ f g hg t).app P).mod m = genericScalar ψ t P • m := by
-  rw [genericScalar_def]
+  rw [genericScalar_def, toHodgePairScaleTwist, NatTrans.comp_app]
+  refine (TauCeti.CommAlgCat.HodgePair.comp_mod_apply _ _ _).trans <|
+    (toHodgePairTwist_app_mod_apply ψ f g hg P _).trans ?_
+  refine (LinearMap.congr_fun (f.hodgePairRestrictScalars_map_mod
+    ((TauCeti.CommAlgCat.HodgePair.scaleEnd t).app ((toHodgePair p R ψ).obj P))) m).trans ?_
   -- the image of `t` in the `k`-algebra `T` is by definition that of `ψ t` in `T`
   exact TauCeti.CommAlgCat.HodgePair.scaleEnd_app_mod_apply t ((toHodgePair p R ψ).obj P) m
 

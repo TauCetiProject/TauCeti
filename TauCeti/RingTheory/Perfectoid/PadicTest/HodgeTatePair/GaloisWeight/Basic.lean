@@ -72,7 +72,7 @@ private theorem whiskerRight_pairAlgToGeneric_app_comp_twist (P : HodgeTatePair 
       (Functor.whiskerRight (pairAlgScaleTwist hker hτ g hg ρ f hf ht) N).app P ≫
         (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ)
           (CommAlgCat.restrictScalars f ⋙ N)).app (P.twist g) :=
-  N.map_comp_map_comp_eq
+  N.map_comp_map_comp_eq_of_eq_id
     (pairAlgScaleTwist_app_comp_pairAlgToGeneric_app hker hτ g hg ρ f hf ht P).symm <|
       (congrArg _ (twistForgetTestIso_inv_app g P)).trans (CategoryTheory.Functor.map_id _ _)
 
