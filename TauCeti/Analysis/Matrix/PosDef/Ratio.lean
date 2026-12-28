@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
+public import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Matrix
 import TauCeti.Analysis.Matrix.Hermitian.Congruence
 import TauCeti.Analysis.Matrix.PosDef.Measurable
-import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.Topology.Instances.Matrix
 
@@ -32,6 +31,8 @@ For two positive definite matrices `A` and `B` over `ℝ` or `ℂ`, the ratio
   and `B` the ratio `U` is positive definite, and `1 - U` is the ratio of `B` and `A`.
 * `Matrix.PosDef.betaRatio_selfAdjointConjugate_sqrt`: the ratio of `S ^ (1/2) * U * S ^ (1/2)` to
   the sum `S` is `U`.
+* `Matrix.PosDef.selfAdjointConjugate_sqrt_betaRatio`: if `S = A + B` is positive definite, then
+  `S ^ (1/2) * U * S ^ (1/2) = A`.
 * `TauCeti.SelfAdjointMatrix.measurable_betaRatio`: the ratio is jointly measurable.
 -/
 
@@ -50,13 +51,11 @@ self-adjoint matrix. The inverse square root is Lean's totalized one, which is `
 not positive definite. -/
 def betaRatio (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
     selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) :=
-  Matrix.selfAdjointConjugate ℝ
-    (CFC.sqrt ((A + B : selfAdjoint.submodule ℝ _) : Matrix ι ι 𝕜))⁻¹ A
+  Matrix.relativeHermitianMatrix (A + B : Matrix ι ι 𝕜) A
 
-/-- The defining formula of `betaRatio`, as a congruence. -/
+/-- The defining formula of `betaRatio`: it is `A` relative to the metric `A + B`. -/
 theorem betaRatio_def (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
-    betaRatio A B = Matrix.selfAdjointConjugate ℝ
-      (CFC.sqrt ((A + B : selfAdjoint.submodule ℝ _) : Matrix ι ι 𝕜))⁻¹ A :=
+    betaRatio A B = Matrix.relativeHermitianMatrix (A + B : Matrix ι ι 𝕜) A :=
   (rfl)
 
 /-- The underlying matrix of `betaRatio A B` is `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)`. -/
@@ -64,8 +63,13 @@ theorem betaRatio_def (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
 theorem coe_betaRatio (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
     (betaRatio A B : Matrix ι ι 𝕜) =
       (CFC.sqrt (A + B : Matrix ι ι 𝕜))⁻¹ * A * (CFC.sqrt (A + B : Matrix ι ι 𝕜))⁻¹ := by
-  rw [betaRatio_def, Matrix.coe_selfAdjointConjugate_apply, (Matrix.isHermitian_inv_sqrt _).eq,
-    Submodule.coe_add]
+  rw [betaRatio_def, Matrix.coe_relativeHermitianMatrix, (Matrix.isHermitian_inv_sqrt _).eq]
+
+/-- `betaRatio A B` is the congruence of `A` by `(A + B) ^ (-1/2)`. -/
+theorem betaRatio_eq_selfAdjointConjugate (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    betaRatio A B = Matrix.selfAdjointConjugate ℝ (CFC.sqrt (A + B : Matrix ι ι 𝕜))⁻¹ A :=
+  Subtype.ext <| by
+    rw [coe_betaRatio, Matrix.coe_selfAdjointConjugate_apply, (Matrix.isHermitian_inv_sqrt _).eq]
 
 /-- If `A` and `A + B` are positive definite, then the ratio of `A` and `B` is positive definite. -/
 theorem _root_.Matrix.PosDef.posDef_betaRatio {A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
@@ -89,15 +93,26 @@ theorem _root_.Matrix.PosDef.betaRatio_selfAdjointConjugate_sqrt
     (U : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
     betaRatio (Matrix.selfAdjointConjugate ℝ (CFC.sqrt (S : Matrix ι ι 𝕜)) U)
       (S - Matrix.selfAdjointConjugate ℝ (CFC.sqrt (S : Matrix ι ι 𝕜)) U) = U := by
-  rw [betaRatio_def, add_sub_cancel,
+  rw [betaRatio_eq_selfAdjointConjugate, ← Submodule.coe_add, add_sub_cancel,
     Matrix.selfAdjointConjugate_inv_selfAdjointConjugate hS.isUnit_det_sqrt]
+
+/-- If the sum `S = A + B` is positive definite, then the ratio `U` of `A` and `B` determines `A` as
+`S ^ (1/2) * U * S ^ (1/2)`. -/
+theorem _root_.Matrix.PosDef.selfAdjointConjugate_sqrt_betaRatio
+    {A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)} (hAB : (A + B : Matrix ι ι 𝕜).PosDef) :
+    Matrix.selfAdjointConjugate ℝ (CFC.sqrt (A + B : Matrix ι ι 𝕜)) (betaRatio A B) = A := by
+  have h := Matrix.selfAdjointConjugate_inv_selfAdjointConjugate
+    (Matrix.isUnit_nonsing_inv_det _ hAB.isUnit_det_sqrt) A
+  rwa [Matrix.nonsing_inv_nonsing_inv _ hAB.isUnit_det_sqrt,
+    ← betaRatio_eq_selfAdjointConjugate] at h
 
 /-- The ratio is jointly measurable. -/
 @[fun_prop]
 theorem measurable_betaRatio [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
     Measurable fun p : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ×
-      selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦ betaRatio p.1 p.2 :=
-  Matrix.continuous_selfAdjointConjugate_apply.measurable.comp
+      selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦ betaRatio p.1 p.2 := by
+  simp only [betaRatio_eq_selfAdjointConjugate, ← Submodule.coe_add]
+  exact Matrix.continuous_selfAdjointConjugate_apply.measurable.comp
     ((Matrix.measurable_inv_sqrt.comp
       (measurable_subtypeVal.comp (measurable_fst.add measurable_snd))).prodMk measurable_fst)
 

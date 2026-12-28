@@ -168,16 +168,22 @@ theorem measurePreserving_comp_perm_oneBodyBetaEnsemble (β : ℝ) (w : ℝ → 
   rw [oneBodyBetaEnsemble_def]
   exact measurePreserving_comp_perm_withDensity_pi fun x ↦ by rw [oneBodyBetaWeight_comp_perm]
 
+/-- The beta ensemble has `n!` times the mass of the strictly decreasing chamber. -/
+theorem oneBodyBetaEnsemble_univ_eq_factorial_mul_setOf_strictAnti (β : ℝ) (w : ℝ → ℝ) (n : ℕ) :
+    oneBodyBetaEnsemble β w n univ =
+      n.factorial * oneBodyBetaEnsemble β w n {x | StrictAnti x} := by
+  have h := measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
+    (measurePreserving_comp_perm_oneBodyBetaEnsemble β w n)
+    (ae_injective_oneBodyBetaEnsemble β w n) (S := univ) (fun _ _ ↦ Iff.rfl) Fin.revPerm
+  rwa [univ_inter, setOf_strictMono_comp_revPerm] at h
+
 /-- When the beta ensemble is a probability measure, the strictly decreasing chamber has mass
 `1 / n!`. -/
 theorem oneBodyBetaEnsemble_setOf_strictAnti (β : ℝ) (w : ℝ → ℝ) (n : ℕ)
     [IsProbabilityMeasure (oneBodyBetaEnsemble β w n)] :
-    oneBodyBetaEnsemble β w n {x | StrictAnti x} = (n.factorial : ℝ≥0∞)⁻¹ := by
-  have h := measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
-    (measurePreserving_comp_perm_oneBodyBetaEnsemble β w n)
-    (ae_injective_oneBodyBetaEnsemble β w n) (S := Set.univ) (fun _ _ ↦ Iff.rfl) Fin.revPerm
-  rw [Set.univ_inter, setOf_strictMono_comp_revPerm, measure_univ] at h
-  exact ENNReal.eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact h.symm)
+    oneBodyBetaEnsemble β w n {x | StrictAnti x} = (n.factorial : ℝ≥0∞)⁻¹ :=
+  ENNReal.eq_inv_of_mul_eq_one_left <| by
+    rw [mul_comm, ← oneBodyBetaEnsemble_univ_eq_factorial_mul_setOf_strictAnti, measure_univ]
 
 /-- A permutation-invariant statistic has the same law under the beta ensemble as under `n!` times
 its restriction to the strictly decreasing chamber. -/

@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Beta
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gamma
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Basic
-import TauCeti.Probability.Distributions.MatrixBeta.Basic
 import TauCeti.Probability.Distributions.Wishart.Agreement
 import TauCeti.Probability.Distributions.Wishart.MatrixGamma
 import TauCeti.Probability.RandomMatrices.Ginibre.Density
@@ -25,16 +24,14 @@ measure
 
 on the cone of positive definite matrices (`TauCeti.SelfAdjointMatrix.detExpMeasure`), where `d_* A`
 is the congruence-invariant measure of the cone, `a = n / 2` and `θ = 1 / 2` over `ℝ`, and `a = n`
-and `θ = 1` over `ℂ`. The multiple is the one that makes the law a probability measure. For two
-independent matrices `X` and `Y` with Gram matrices `A` and `B`, it follows that the ratio
-`(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is independent of `A + B`.
+and `θ = 1` over `ℂ`. The multiple is the one that makes the law a probability measure. For the
+Gram matrices `A` and `B` of two independent matrices, the ratio of `A` and `B` is then independent
+of `A + B` by `ProbabilityTheory.HasLaw.indepFun_betaRatio_add`.
 
 ## Main results
 
 * `TauCeti.Probability.exists_map_rowGram_ginibreReal_eq_smul_detExpMeasure` and
   `TauCeti.Probability.exists_hasLaw_rowGram_ginibreReal`: the law of a Gram matrix.
-* `TauCeti.Probability.indepFun_betaRatio_rowGram_add_ginibreReal`: the ratio is independent of the
-  sum.
 
 The complex versions have `ginibreComplex` in place of `ginibreReal`.
 
@@ -55,10 +52,10 @@ open scoped ENNReal Matrix TauCeti.SelfAdjointMatrix
 namespace TauCeti.Probability
 
 open _root_.Matrix (rowGram measurable_rowGram)
-open TauCeti.SelfAdjointMatrix (betaRatio detExpMeasure
+open TauCeti.SelfAdjointMatrix (detExpMeasure
   exists_map_rowGram_withDensity_exp_eq_smul_detExpMeasure)
 
-variable {m n p m₁ m₂ : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+variable {m n : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- **The Gram law of a real Ginibre matrix, up to normalization.** For `m ≤ n` the law of `X * Xᵀ`,
 where `X` is an `m × n` matrix with independent standard Gaussian entries, is a finite multiple of
@@ -82,21 +79,6 @@ theorem exists_hasLaw_rowGram_ginibreReal {Z : Ω → Matrix (Fin m) (Fin n) ℝ
   obtain ⟨c, hc, h⟩ := exists_map_rowGram_ginibreReal_eq_smul_detExpMeasure hmn
   exact ⟨c, hc, HasLaw.fun_comp ⟨measurable_rowGram.aemeasurable, h⟩ hZ⟩
 
-/-- **The ratio of real Gaussian Gram matrices is independent of their sum.** Let `A = X * Xᵀ` and
-`B = Y * Yᵀ`, where `X` and `Y` are independent `p × m₁` and `p × m₂` matrices with independent
-standard Gaussian entries, `p ≤ m₁` and `p ≤ m₂`. Then `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is
-independent of `A + B`. -/
-theorem indepFun_betaRatio_rowGram_add_ginibreReal {X : Ω → Matrix (Fin p) (Fin m₁) ℝ}
-    {Y : Ω → Matrix (Fin p) (Fin m₂) ℝ} (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
-    (hX : HasLaw X (ginibreReal p m₁) P) (hY : HasLaw Y (ginibreReal p m₂) P)
-    (hXY : IndepFun X Y P) :
-    IndepFun (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
-      (fun ω ↦ rowGram (X ω) + rowGram (Y ω)) P := by
-  have := hX.isProbabilityMeasure
-  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
-  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
-  exact hA.indepFun_betaRatio_add hB (hXY.comp measurable_rowGram measurable_rowGram)
-
 /-- **The Gram law of a complex Ginibre matrix, up to normalization.** For `m ≤ n` the law of
 `X * Xᴴ`, where `X` is an `m × n` matrix with independent standard complex Gaussian entries, is a
 finite multiple of `(det A) ^ n * exp (-tr A) d_* A` on the positive definite cone. -/
@@ -118,20 +100,5 @@ theorem exists_hasLaw_rowGram_ginibreComplex {Z : Ω → Matrix (Fin m) (Fin n) 
     ∃ c : ℝ≥0∞, c ≠ ∞ ∧ HasLaw (fun ω ↦ rowGram (Z ω)) (c • detExpMeasure ℂ m n 1) P := by
   obtain ⟨c, hc, h⟩ := exists_map_rowGram_ginibreComplex_eq_smul_detExpMeasure hmn
   exact ⟨c, hc, HasLaw.fun_comp ⟨measurable_rowGram.aemeasurable, h⟩ hZ⟩
-
-/-- **The ratio of complex Gaussian Gram matrices is independent of their sum.** Let `A = X * Xᴴ`
-and `B = Y * Yᴴ`, where `X` and `Y` are independent `p × m₁` and `p × m₂` matrices with independent
-standard complex Gaussian entries, `p ≤ m₁` and `p ≤ m₂`. Then
-`(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is independent of `A + B`. -/
-theorem indepFun_betaRatio_rowGram_add_ginibreComplex {X : Ω → Matrix (Fin p) (Fin m₁) ℂ}
-    {Y : Ω → Matrix (Fin p) (Fin m₂) ℂ} (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
-    (hX : HasLaw X (ginibreComplex p m₁) P) (hY : HasLaw Y (ginibreComplex p m₂) P)
-    (hXY : IndepFun X Y P) :
-    IndepFun (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
-      (fun ω ↦ rowGram (X ω) + rowGram (Y ω)) P := by
-  have := hX.isProbabilityMeasure
-  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
-  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
-  exact hA.indepFun_betaRatio_add hB (hXY.comp measurable_rowGram measurable_rowGram)
 
 end TauCeti.Probability

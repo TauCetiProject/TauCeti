@@ -203,14 +203,6 @@ theorem ae_forall_mem_Ioo_jacobiBetaEnsemble (β a b : ℝ) (n : ℕ) :
     ∀ᵐ x ∂jacobiBetaEnsemble β a b n, ∀ i, x i ∈ Ioo (0 : ℝ) 1 :=
   ae_forall_mem_oneBodyBetaEnsemble fun _ ht ↦ jacobiOneBodyWeight_of_notMem ht
 
-/-- For `β ≥ 0` and `a, b > -1` the Jacobi beta ensemble gives mass `1 / n!` to the strictly
-decreasing chamber. -/
-theorem jacobiBetaEnsemble_setOf_strictAnti (hβ : 0 ≤ β) (ha : -1 < a) (hb : -1 < b) (n : ℕ) :
-    jacobiBetaEnsemble β a b n {x | StrictAnti x} = (n.factorial : ℝ≥0∞)⁻¹ := by
-  have := isProbabilityMeasure_jacobiBetaEnsemble hβ ha hb n
-  rw [jacobiBetaEnsemble_def] at this ⊢
-  exact oneBodyBetaEnsemble_setOf_strictAnti _ _ _
-
 /-- A permutation-invariant statistic has the same law under the Jacobi beta ensemble as under
 `n!` times its restriction to the strictly decreasing chamber. -/
 theorem map_smul_restrict_setOf_strictAnti_jacobiBetaEnsemble (β a b : ℝ) {X : Type*}
