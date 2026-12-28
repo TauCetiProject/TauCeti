@@ -243,6 +243,18 @@ theorem one_tmul_mul_embeddingIdempotent (σ : L →+* K) (ℓ : 𝓞 L) :
     embeddingEval_tmul, one_mul] using
     (embeddingSplittingEquiv hK hd).mul_symm_single_one σ (1 ⊗ₜ[ℤ] ℓ)
 
+/-- In `R ⊗[ℤ] 𝓞 L`, every element `t` acts on the idempotent at `σ` as its evaluation at `σ`. -/
+theorem mul_embeddingIdempotent (σ : L →+* K) (t : R ⊗[ℤ] 𝓞 L) :
+    t * embeddingIdempotent hK hd σ =
+      embeddingEval L K R σ t • embeddingIdempotent hK hd σ := by
+  induction t using TensorProduct.inductionOn with
+  | tmul r ℓ =>
+    have h : r ⊗ₜ[ℤ] ℓ = r • ((1 : R) ⊗ₜ[ℤ] ℓ) := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [h, smul_mul_assoc, one_tmul_mul_embeddingIdempotent, ← Algebra.smul_def, smul_smul,
+      map_smul, embeddingEval_tmul, one_mul, smul_eq_mul]
+  | add s t hs ht => rw [add_mul, hs, ht, map_add, add_smul]
+
 variable {M : Type*} [AddCommMonoid M] [Module R M] [Module (𝓞 L) M] [SMulCommClass (𝓞 L) R M]
 
 /-- The idempotent at `σ` acts on `M` with range `M(σ)`. -/
