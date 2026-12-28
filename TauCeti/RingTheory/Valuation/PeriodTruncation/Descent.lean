@@ -173,15 +173,13 @@ theorem natCard_exactPeriodSolutions_eq_iff_fixedField_le :
   exact forall_congr' fun y => mem_range_mapExactPeriodSolutions f.toRingHom hL hf y
 
 include hf hL in
-/-- When the coordinate field is normal over the base, the kernel field need only admit a
-`K`-embedding into the source. -/
+/-- When the kernel field is normal over the base, it need only admit a `K`-embedding
+into the source. -/
 theorem natCard_exactPeriodSolutions_eq_iff_nonempty_algHom
-    [Normal K
-      (adjoin K (Set.range fun z : u.exactPeriodSolutions p w M × ι => (z.1.val z.2 : F)))] :
+    [Normal K (fixedField (exactPeriodSolutionsPerm (p := p) (w := w) hu hM).ker)] :
     Nat.card (v.exactPeriodSolutions p w L) = Nat.card (u.exactPeriodSolutions p w M) ↔
       Nonempty (fixedField (exactPeriodSolutionsPerm (p := p) (w := w) hu hM).ker →ₐ[K] E) := by
-  rw [natCard_exactPeriodSolutions_eq_iff_fixedField_le hu hM f hf hL,
-    fixedField_ker_exactPeriodSolutionsPerm]
+  rw [natCard_exactPeriodSolutions_eq_iff_fixedField_le hu hM f hf hL]
   constructor
   · exact fun h => ⟨f.equivFieldRange.symm.toAlgHom.comp (inclusion h)⟩
   · rintro ⟨g⟩
