@@ -8,7 +8,6 @@ module
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Tactic.LinearCombination
@@ -43,8 +42,6 @@ entries of `adj N` vanishes.
   mixed determinants do not both vanish.
 * `Matrix.det_of_mulVec_mulVec`: applying a matrix `A` to both rows multiplies the determinant by
   `det A`.
-* `Matrix.exists_det_eq_one_trace_eq_det_of_mulVec_eq_one`: every scalar is the trace of a matrix
-  `A` of determinant one for which `A v` and `v` have determinant one, for some vector `v`.
 * `Matrix.transpose_mulVec_quarterTurn_mulVec`: the transpose of a matrix `A` sends the quarter turn
   of `A v` to `det A` times the quarter turn of `v`.
 * `Matrix.det_sign_smul_fin_two`: scaling a `2 × 2` matrix by the sign of a nonzero element,
@@ -105,14 +102,6 @@ open scoped Matrix in
 theorem det_of_mulVec_mulVec (A : Matrix (Fin 2) (Fin 2) R) (v w : Fin 2 → R) :
     (of ![A *ᵥ v, A *ᵥ w]).det = A.det * (of ![v, w]).det := by
   simpa only [det_fin_two, of_apply, cons_val_zero, cons_val_one] using mulVec_area_fin_two A v w
-
-open scoped Matrix in
-/-- Every element `t` of a commutative ring is the trace of a `2 × 2` matrix `A` of determinant one
-for which some vector `v` is not an eigenvector: the rows `A v` and `v` have determinant one. -/
-theorem exists_det_eq_one_trace_eq_det_of_mulVec_eq_one (t : R) :
-    ∃ (A : Matrix (Fin 2) (Fin 2) R) (v : Fin 2 → R),
-      A.det = 1 ∧ A.trace = t ∧ (of ![A *ᵥ v, v]).det = 1 :=
-  ⟨!![0, 1; -1, t], ![1, 0], by simp, by simp [trace_fin_two], by simp [det_fin_two]⟩
 
 open scoped Matrix in
 /-- For the quarter turn `(-v₁, v₀)` of a vector `v` of the plane, `Aᵀ` sends the quarter turn of

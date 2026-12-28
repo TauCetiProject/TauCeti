@@ -34,6 +34,8 @@ groups keep.
 
 ## Main results
 
+* `TauCeti.projCrossRatio_eq_infty_iff`, `TauCeti.projCrossRatio_eq_zero_iff` and
+  `TauCeti.projCrossRatio_eq_one_iff`: the degenerate values.
 * `TauCeti.projCrossRatio_smul`, `TauCeti.projCrossRatio_mulVec`: invariance under rescaling the
   vectors and under invertible matrices.
 * `TauCeti.projCrossRatio_swap_pairs`, `TauCeti.one_projDiv_projCrossRatio` and
@@ -64,6 +66,29 @@ theorem projCrossRatio_def (u v w z : Fin 2 → F) :
       projDiv (((of ![z, u]).det * (of ![w, v]).det : F) : OnePoint F)
         (((of ![z, v]).det * (of ![w, u]).det : F) : OnePoint F) :=
   (rfl)
+
+/-- The cross-ratio of `u, v, w, z` is `∞` exactly when `z ∥ v` or `w ∥ u`. -/
+theorem projCrossRatio_eq_infty_iff {u v w z : Fin 2 → F} :
+    projCrossRatio u v w z = ∞ ↔ (of ![z, v]).det = 0 ∨ (of ![w, u]).det = 0 := by
+  rw [projCrossRatio_def, coe_projDiv_coe_eq_infty_iff, mul_eq_zero]
+
+/-- A finite cross-ratio of `u, v, w, z` is `0` exactly when `z ∥ u` or `w ∥ v`. -/
+theorem projCrossRatio_eq_zero_iff {u v w z : Fin 2 → F} (hzv : (of ![z, v]).det ≠ 0)
+    (hwu : (of ![w, u]).det ≠ 0) :
+    projCrossRatio u v w z = ((0 : F) : OnePoint F) ↔
+      (of ![z, u]).det = 0 ∨ (of ![w, v]).det = 0 := by
+  have h := mul_ne_zero hzv hwu
+  rw [projCrossRatio_def, coe_projDiv_coe _ h, OnePoint.coe_eq_coe, div_eq_zero_iff,
+    or_iff_left h, mul_eq_zero]
+
+/-- A finite cross-ratio of `u, v, w, z` is `1` exactly when `z ∥ w` or `v ∥ u`. -/
+theorem projCrossRatio_eq_one_iff {u v w z : Fin 2 → F} (hzv : (of ![z, v]).det ≠ 0)
+    (hwu : (of ![w, u]).det ≠ 0) :
+    projCrossRatio u v w z = ((1 : F) : OnePoint F) ↔
+      (of ![z, w]).det = 0 ∨ (of ![v, u]).det = 0 := by
+  have h := mul_ne_zero hzv hwu
+  rw [projCrossRatio_def, coe_projDiv_coe _ h, OnePoint.coe_eq_coe, div_eq_one_iff_eq h, eq_comm,
+    ← sub_eq_zero, det_of_mul_det_of_sub, mul_eq_zero]
 
 /-- On representatives of points of the projective line, with nonzero denominator, the projective
 cross-ratio is the scalar cross-ratio `Projectivization.crossRatio`. -/
@@ -108,7 +133,7 @@ theorem projCrossRatio_swap_pairs (u v w z : Fin 2 → F) :
   congr 2 <;> ring
 
 /-- Exchanging the vectors within both pairs keeps the cross-ratio. -/
-theorem projCrossRatio_swap_swap (u v w z : Fin 2 → F) :
+theorem projCrossRatio_swap_within_pairs (u v w z : Fin 2 → F) :
     projCrossRatio v u z w = projCrossRatio u v w z := by
   rw [projCrossRatio_def, projCrossRatio_def, mul_comm, mul_comm (of ![w, u]).det]
 

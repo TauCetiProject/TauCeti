@@ -42,18 +42,18 @@ theorem qInt_five_golden (hφ : φ ^ 2 = φ + 1) : qInt F (φ - 1) 5 = 0 := by
   simp only [qInt_add_two, zero_add, qInt_one, qInt_zero]
   linear_combination (φ ^ 2 - 3 * φ + 1) * hφ
 
+/-- The conjugate root `1 - φ` satisfies the same equation. -/
+private theorem one_sub_golden (hφ : φ ^ 2 = φ + 1) : (1 - φ) ^ 2 = 1 - φ + 1 := by
+  linear_combination hφ
+
 /-- The quantum integer `[5]` vanishes at `δ = -φ`. -/
 theorem qInt_five_golden' (hφ : φ ^ 2 = φ + 1) : qInt F (-φ) 5 = 0 := by
-  simp only [qInt_add_two, zero_add, qInt_one, qInt_zero]
-  linear_combination (φ ^ 2 + φ - 1) * hφ
+  simpa only [sub_sub_cancel_left] using qInt_five_golden (one_sub_golden hφ)
 
-private theorem ne_zero_and_sub_one_ne_zero (hφ : φ ^ 2 = φ + 1) : φ ≠ 0 ∧ φ - 1 ≠ 0 := by
-  constructor
-  · rintro rfl
-    simp at hφ
-  · intro h
-    obtain rfl : φ = 1 := sub_eq_zero.1 h
-    simp at hφ
+private theorem sub_one_ne_zero_of_golden (hφ : φ ^ 2 = φ + 1) : φ - 1 ≠ 0 := by
+  intro h
+  obtain rfl : φ = 1 := sub_eq_zero.1 h
+  simp at hφ
 
 /-- The eta sum of order five at `δ = φ - 1`. -/
 theorem cyclotomicEtaSum_five_golden (hφ : φ ^ 2 = φ + 1) :
@@ -67,7 +67,7 @@ theorem cyclotomicEtaSum_five_golden (hφ : φ ^ 2 = φ + 1) :
     linear_combination (φ ^ 4 - 5 * φ ^ 3 + 7 * φ ^ 2 - 2 * φ) * hφ
   have hv : projDiv (((φ - 1) ^ 2 - 1 : F) : OnePoint F) (((φ - 1) ^ 2 : F) : OnePoint F) =
       ((-φ : F) : OnePoint F) := by
-    have h0 : (φ - 1) ^ 2 ≠ 0 := pow_ne_zero 2 (ne_zero_and_sub_one_ne_zero hφ).2
+    have h0 : (φ - 1) ^ 2 ≠ 0 := pow_ne_zero 2 (sub_one_ne_zero_of_golden hφ)
     rw [coe_projDiv_coe _ h0, (div_eq_iff h0).2]
     linear_combination φ * hφ
   simp only [cyclotomicEtaSum_def, Finset.sum_range_succ, Finset.sum_range_zero,
@@ -80,22 +80,7 @@ theorem cyclotomicEtaSum_five_golden (hφ : φ ^ 2 = φ + 1) :
 theorem cyclotomicEtaSum_five_golden' (hφ : φ ^ 2 = φ + 1) :
     cyclotomicEtaSum 5 (-φ) =
       of ∞ + 2 • of ((0 : F) : OnePoint F) + 2 • of ((φ - 1 : F) : OnePoint F) := by
-  have h3 : qInt F (-φ) 3 ^ 2 = (-φ) ^ 2 := by
-    simp only [qInt_add_two, zero_add, qInt_one, qInt_zero]
-    linear_combination (φ ^ 2 + φ - 1) * hφ
-  have h4 : qInt F (-φ) 4 ^ 2 = 1 := by
-    simp only [qInt_add_two, zero_add, qInt_one, qInt_zero]
-    linear_combination (φ ^ 4 + φ ^ 3 - 2 * φ ^ 2 - φ + 1) * hφ
-  have hv : projDiv (((-φ) ^ 2 - 1 : F) : OnePoint F) (((-φ) ^ 2 : F) : OnePoint F) =
-      ((φ - 1 : F) : OnePoint F) := by
-    have h0 : (-φ) ^ 2 ≠ 0 := pow_ne_zero 2 (neg_ne_zero.2 (ne_zero_and_sub_one_ne_zero hφ).1)
-    rw [coe_projDiv_coe _ h0, (div_eq_iff h0).2]
-    linear_combination (1 - φ) * hφ
-  simp only [cyclotomicEtaSum_def, Finset.sum_range_succ, Finset.sum_range_zero,
-    cyclotomicEtaArg_zero, cyclotomicEtaArg_one]
-  simp only [cyclotomicEtaArg_def, qInt_two, h3, h4, hv, sub_self,
-    coe_projDiv_coe _ one_ne_zero, div_one]
-  abel
+  simpa only [sub_sub_cancel_left, neg_sub] using cyclotomicEtaSum_five_golden (one_sub_golden hφ)
 
 /-- Doubling the root multiplies the eta element of order five by four. -/
 theorem cyclotomicEta_five_golden (hφ : φ ^ 2 = φ + 1) :

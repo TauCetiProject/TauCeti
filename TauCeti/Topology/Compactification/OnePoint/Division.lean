@@ -89,6 +89,7 @@ theorem map_projDiv {K : Type*} [DivisionRing K] (f : F →+* K) (a b : OnePoint
       · simp [hb, (map_ne_zero f).2 hb]
 
 /-- The quotient `a / b` of elements of `F` is `∞` exactly when `b = 0`. -/
+@[simp]
 theorem coe_projDiv_coe_eq_infty_iff {a b : F} :
     projDiv (a : OnePoint F) (b : OnePoint F) = ∞ ↔ b = 0 := by
   rcases eq_or_ne b 0 with rfl | hb <;> simp [*]

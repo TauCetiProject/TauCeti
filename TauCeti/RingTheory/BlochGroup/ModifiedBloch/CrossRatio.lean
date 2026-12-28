@@ -29,7 +29,7 @@ distinct points the relation already holds in the pre-Bloch group
 
 ## Main results
 
-* `TauCeti.extendedPreBloch.mk_of_projCrossRatio_swap`: exchanging the first two vectors changes
+* `TauCeti.extendedPreBloch.mk_of_projCrossRatio_swap_first_second`: exchanging the first two vectors changes
   the sign of the symbol of the cross-ratio.
 * `TauCeti.extendedPreBloch.mk_projCrossRatio_fiveTerm`: the five-term relation.
 
@@ -76,7 +76,7 @@ theorem projFiveTerm_projCrossRatio (h01 : (Matrix.of ![s₀, s₁]).det ≠ 0)
     projDiv_projCrossRatio_projCrossRatio h20 h21 (Matrix.det_of_ne_zero_or h01 h3),
     projDiv_projCrossRatio_projCrossRatio (swap h21) (swap h01) (Matrix.det_of_ne_zero_or h20 h4),
     projDiv_projCrossRatio_projCrossRatio (swap h20) h01 (Matrix.det_of_ne_zero_or h21 h4),
-    projCrossRatio_swap_swap s₀ s₂, projCrossRatio_swap_swap s₁ s₂]
+    projCrossRatio_swap_within_pairs s₀ s₂, projCrossRatio_swap_within_pairs s₁ s₂]
 
 namespace extendedPreBloch
 
@@ -92,8 +92,7 @@ theorem mk_projCrossRatio_fiveTerm (h01 : (Matrix.of ![s₀, s₁]).det ≠ 0)
         mk F (of (projCrossRatio s₀ s₁ s₃ s₄)) - mk F (of (projCrossRatio s₀ s₂ s₃ s₄)) +
         mk F (of (projCrossRatio s₁ s₂ s₃ s₄)) = 0 := by
   have h := mk_projFiveTerm_of_ne_infty (X := projCrossRatio s₀ s₁ s₂ s₃)
-    (Y := projCrossRatio s₀ s₁ s₂ s₄) (by simpa [projCrossRatio_def,
-      coe_projDiv_coe_eq_infty_iff, h20] using h1)
+    (Y := projCrossRatio s₀ s₁ s₂ s₄) (by simpa [projCrossRatio_eq_infty_iff, h20] using h1)
   simpa only [projFiveTerm_projCrossRatio h01 h20 h21 h3 h4, map_add, map_sub] using h
 
 end extendedPreBloch
@@ -105,7 +104,7 @@ namespace extendedPreBloch
 /-- Exchanging the first two vectors changes the sign of the symbol of the cross-ratio, unless its
 numerator and its denominator both vanish. For `u, v` independent and `w, z` independent the
 hypothesis is `Matrix.det_of_mul_det_of_ne_zero_or`. -/
-theorem mk_of_projCrossRatio_swap {u v w z : Fin 2 → F}
+theorem mk_of_projCrossRatio_swap_first_second {u v w z : Fin 2 → F}
     (h : (Matrix.of ![z, u]).det * (Matrix.of ![w, v]).det ≠ 0 ∨
       (Matrix.of ![z, v]).det * (Matrix.of ![w, u]).det ≠ 0) :
     mk F (of (projCrossRatio v u w z)) = -mk F (of (projCrossRatio u v w z)) := by

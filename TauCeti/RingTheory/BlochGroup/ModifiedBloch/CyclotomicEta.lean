@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.CrossRatio
@@ -14,9 +13,9 @@ import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.BigOperators.ModEq
 import TauCeti.Algebra.Ring.Units
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
+import TauCeti.LinearAlgebra.Matrix.RationalCanonicalFormFinTwo
 import TauCeti.QuantumGroups.QuantumInteger.Exchange
 import TauCeti.QuantumGroups.QuantumInteger.MatrixPower
-import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity
 import Mathlib.RingTheory.Polynomial.Dickson
 
 /-!
@@ -292,9 +291,9 @@ private theorem orbitSymbol_swap_pairs (a b c d : ℕ) :
     orbitSymbol A v c d a b = orbitSymbol A v a b c d := by
   rw [orbitSymbol, projCrossRatio_swap_pairs, orbitSymbol]
 
-private theorem orbitSymbol_swap_swap (a b c d : ℕ) :
+private theorem orbitSymbol_swap_within_pairs (a b c d : ℕ) :
     orbitSymbol A v b a d c = orbitSymbol A v a b c d := by
-  rw [orbitSymbol, projCrossRatio_swap_swap, orbitSymbol]
+  rw [orbitSymbol, projCrossRatio_swap_within_pairs, orbitSymbol]
 
 /-- If `[m] = 0`, then `Aᵐ` is a nonzero scalar, so that a shift of the last index by `m` does not
 move the point of the orbit. By the symmetries of the cross-ratio this holds for every index. -/
@@ -315,8 +314,8 @@ private theorem orbitSymbol_add_left (hA : A.det = 1) {m : ℕ} (hm : qInt F A.t
 
 private theorem orbitSymbol_add_right (hA : A.det = 1) {m : ℕ} (hm : qInt F A.trace m = 0)
     (a b c d : ℕ) : orbitSymbol A v a b (c + m) (d + m) = orbitSymbol A v a b c d := by
-  rw [orbitSymbol_add_fourth hA hm, ← orbitSymbol_swap_swap, orbitSymbol_add_fourth hA hm,
-    orbitSymbol_swap_swap]
+  rw [orbitSymbol_add_fourth hA hm, ← orbitSymbol_swap_within_pairs, orbitSymbol_add_fourth hA hm,
+    orbitSymbol_swap_within_pairs]
 
 /-- The five-term relation makes the orbit sum additive in its first index. -/
 private theorem orbitSum_add_left (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0)
@@ -403,7 +402,7 @@ private theorem nsmul_orbitSum_one_one (hA : A.det = 1) (hv : (Matrix.of ![A *�
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [← orbitSymbol_add hA 1, ← zero_add (k + 1), orbitSymbol_add_left hA hmz, zero_add,
       orbitSymbol, orbitSymbol]
-    refine extendedPreBloch.mk_of_projCrossRatio_swap (det_of_mul_det_of_ne_zero_or ?_ ?_)
+    refine extendedPreBloch.mk_of_projCrossRatio_swap_first_second (det_of_mul_det_of_ne_zero_or ?_ ?_)
     · simpa [det_of_swap v] using hv
     · rw [det_of_swap, neg_ne_zero, add_comm (j + 1) 1, det_of_pow_mulVec_pow_mulVec hA v]
       simpa using hv
@@ -419,6 +418,15 @@ private theorem orbitSum_self (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, v]).
 
 end Orbit
 
+/-- Every element of `F` is the trace of a matrix of determinant one for which some vector is not
+an eigenvector, namely of a companion matrix. -/
+private theorem exists_det_eq_one_trace_eq (δ : F) :
+    ∃ (A : Matrix (Fin 2) (Fin 2) F) (v : Fin 2 → F),
+      A.det = 1 ∧ A.trace = δ ∧ (Matrix.of ![A *ᵥ v, v]).det ≠ 0 := by
+  obtain ⟨v, hv⟩ := exists_det_mulVec_ne_zero_fin_two (companionFinTwo_notMem_range_scalar δ 1)
+  exact ⟨companionFinTwo δ 1, v, det_companionFinTwo δ 1, trace_companionFinTwo δ 1, by
+    rwa [det_of_swap, neg_ne_zero]⟩
+
 /-! ### Torsion and change of root -/
 
 namespace extendedPreBloch
@@ -427,8 +435,7 @@ namespace extendedPreBloch
 quantum integer `[m]` vanishes. -/
 theorem quantumOrder_nsmul_mk_cyclotomicEtaSum {n m : ℕ} {δ : F} (hn : qInt F δ n = 0)
     (hm : quantumOrder δ = m) : m • mk F (cyclotomicEtaSum n δ) = 0 := by
-  obtain ⟨A, v, hA, rfl, hv₁⟩ := exists_det_eq_one_trace_eq_det_of_mulVec_eq_one δ
-  have hv := ne_zero_of_eq_one hv₁
+  obtain ⟨A, v, hA, rfl, hv⟩ := exists_det_eq_one_trace_eq δ
   rw [mk_cyclotomicEtaSum_eq_orbitSum hA hv, nsmul_orbitSum_one_one hA hv hn hm]
 
 /-- If `[n] = 0`, then the class of the eta sum over `k mod n` is killed by `n`. -/
@@ -436,10 +443,9 @@ theorem nsmul_mk_cyclotomicEtaSum {n : ℕ} {δ : F} (hn : qInt F δ n = 0) :
     n • mk F (cyclotomicEtaSum n δ) = 0 := by
   rcases n.eq_zero_or_pos with rfl | hpos
   · exact zero_nsmul _
-  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1
-    ((quantumOrder_le_of_qInt_eq_zero hpos hn).trans_lt (ENat.natCast_lt_top n)).ne
-  obtain ⟨d, rfl⟩ := (qInt_eq_zero_iff_of_quantumOrder_eq hm.symm n).1 hn
-  rw [mul_nsmul, quantumOrder_nsmul_mk_cyclotomicEtaSum hn hm.symm, nsmul_zero]
+  obtain ⟨m, hm⟩ := exists_quantumOrder_eq_of_qInt_eq_zero hpos hn
+  obtain ⟨d, rfl⟩ := (qInt_eq_zero_iff_of_quantumOrder_eq hm n).1 hn
+  rw [mul_nsmul, quantumOrder_nsmul_mk_cyclotomicEtaSum hn hm, nsmul_zero]
 
 /-- The eta sum at `Cₖ(δ)`, with `k` coprime to `n`, through the quantum integers at `δ`. Here `Cₖ`
 is the Chebyshev polynomial with `Cₖ(ζ + ζ⁻¹) = ζᵏ + ζ⁻ᵏ`. -/
@@ -464,11 +470,9 @@ theorem mk_cyclotomicEtaSum_eval_C {n k : ℕ} {δ : F} (hn : qInt F δ n = 0) (
       k ^ 2 • mk F (cyclotomicEtaSum n δ) := by
   rcases n.eq_zero_or_pos with rfl | hpos
   · simp [cyclotomicEtaSum_def]
-  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1
-    ((quantumOrder_le_of_qInt_eq_zero hpos hn).trans_lt (ENat.natCast_lt_top n)).ne
-  obtain ⟨hm0, hmz, hmin⟩ := (quantumOrder_eq_natCast_iff _ _).1 hm.symm
-  obtain ⟨A, v, hA, rfl, hv₁⟩ := exists_det_eq_one_trace_eq_det_of_mulVec_eq_one δ
-  have hv := ne_zero_of_eq_one hv₁
+  obtain ⟨m, hm⟩ := exists_quantumOrder_eq_of_qInt_eq_zero hpos hn
+  obtain ⟨hm0, hmz, hmin⟩ := (quantumOrder_eq_natCast_iff _ _).1 hm
+  obtain ⟨A, v, hA, rfl, hv⟩ := exists_det_eq_one_trace_eq δ
   -- Only the residue `r` of `k` modulo the quantum order `m` matters.
   have hr : qInt F A.trace (k % m) ^ 2 = qInt F A.trace k ^ 2 :=
     (periodic_qInt_sq_of_qInt_eq_zero hmz).map_mod_nat k
@@ -483,7 +487,7 @@ theorem mk_cyclotomicEtaSum_eval_C {n k : ℕ} {δ : F} (hn : qInt F δ n = 0) (
     orbitSum_eq_nsmul hA hv hn h1 hrpos hri, ← mk_cyclotomicEtaSum_eq_orbitSum hA hv, ← mul_nsmul,
     ← sq]
   exact nsmul_eq_nsmul_of_modEq ((Nat.mod_modEq k m).pow 2)
-    (quantumOrder_nsmul_mk_cyclotomicEtaSum hn hm.symm)
+    (quantumOrder_nsmul_mk_cyclotomicEtaSum hn hm)
 
 end extendedPreBloch
 
@@ -543,18 +547,10 @@ section RootOfUnity
 
 variable {K : Type*} [Field K] (f : F →+* K) {n k : ℕ} {ζ : Kˣ} {δ δ' : F}
 
-/-- If `δ ∈ F` becomes `ζ + ζ⁻¹` in an extension field, for a primitive `n`-th root of unity `ζ`
-with `n > 2`, then `[n] = 0` at `δ`, so that the eta element of order `n` at `δ` is defined. -/
-theorem qInt_eq_zero_of_isPrimitiveRoot (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n)
-    (hδ : f δ = ζ + ↑ζ⁻¹) : qInt F δ n = 0 :=
-  f.injective <| by
-    rw [f.map_qInt, hδ, map_zero, hζ.qInt_add_inv_eq_zero_iff hn]
-    exact dvd_mul_left n 2
-
 /-- **Change of root for the eta element.** Let `δ, δ' ∈ F` become `ζ + ζ⁻¹` and `ζᵏ + ζ⁻ᵏ` in an
 extension field, for a unit `ζ` and `k` coprime to `n`. Then the eta element of order `n` at `δ'` is
 `k²` times the one at `δ`. For a primitive `n`-th root of unity `ζ` with `n > 2`, the hypotheses
-`[n] = 0` hold by `TauCeti.qInt_eq_zero_of_isPrimitiveRoot`. -/
+`[n] = 0` hold by `IsPrimitiveRoot.qInt_eq_zero_of_map_eq`. -/
 theorem cyclotomicEta_eq_sq_nsmul (hδ : f δ = ζ + ↑ζ⁻¹) (hδ' : f δ' = ↑(ζ ^ k) + ↑(ζ ^ k)⁻¹)
     (hk : k.Coprime n) (h : qInt F δ n = 0) (h' : qInt F δ' n = 0) :
     cyclotomicEta n δ' h' = k ^ 2 • cyclotomicEta n δ h := by

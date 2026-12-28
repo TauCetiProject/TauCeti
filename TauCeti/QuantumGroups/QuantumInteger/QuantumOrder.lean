@@ -65,16 +65,11 @@ theorem qInt_gcd_eq_zero {δ : R} {m n : ℕ} (hm : qInt R δ m = 0) (hn : qInt 
   | H1 m n _ ih =>
     rw [Nat.gcd_rec]
     refine ih ?_ hm
-    -- As `[r + m] = [m + 1] [r]` with `[m + 1]² = 1`, vanishing descends from `r + m k` to `r`.
-    have hmul (k r : ℕ) (hr : qInt R δ (r + m * k) = 0) : qInt R δ r = 0 := by
-      induction k with
-      | zero => simpa using hr
-      | succ k ihk =>
-        refine ihk ?_
-        rw [Nat.mul_succ, ← add_assoc, qInt_add_of_qInt_eq_zero hm] at hr
-        have := congrArg (qInt R δ (m + 1) * ·) hr
-        simpa [← mul_assoc, ← sq, qInt_add_one_sq_of_qInt_eq_zero hm] using this
-    exact hmul (n / m) (n % m) (by rwa [Nat.mod_add_div])
+    -- With `N = m (n / m)` also `[N] = 0`, so `[n] = [n % m + N] = [N + 1] [n % m]`, `[N + 1]² = 1`.
+    have hN : qInt R δ (m * (n / m)) = 0 := zero_dvd_iff.1 (hm ▸ qInt_dvd_qInt δ (dvd_mul_right m _))
+    rw [← Nat.mod_add_div n m, qInt_add_of_qInt_eq_zero hN] at hn
+    exact (IsUnit.of_pow_eq_one (qInt_add_one_sq_of_qInt_eq_zero hN)
+      two_ne_zero).mul_right_eq_zero.1 hn
 
 /-- If `[n] = 0` and `k` is coprime to `n`, then `[k]` is a unit. -/
 theorem isUnit_qInt_of_coprime {δ : R} {k n : ℕ} (hkn : k.Coprime n) (hn : qInt R δ n = 0) :
@@ -171,6 +166,13 @@ theorem one_lt_quantumOrder [Nontrivial R] (δ : R) : 1 < quantumOrder δ := by
 theorem qInt_eq_zero_of_quantumOrder_eq {δ : R} {n : ℕ} (h : quantumOrder δ = n) :
     qInt R δ n = 0 :=
   ((quantumOrder_eq_natCast_iff δ n).mp h).2.1
+
+/-- If a quantum integer of positive index vanishes, then the quantum order is finite. -/
+theorem exists_quantumOrder_eq_of_qInt_eq_zero {δ : R} {n : ℕ} (hn : 0 < n)
+    (h : qInt R δ n = 0) : ∃ m : ℕ, quantumOrder δ = m :=
+  (ENat.ne_top_iff_exists.1
+    ((quantumOrder_le_of_qInt_eq_zero hn h).trans_lt (ENat.natCast_lt_top n)).ne).imp
+    fun _ ↦ Eq.symm
 
 /-- At a finite quantum order `m`, a quantum integer vanishes exactly at the multiples of `m`. The
 first vanishing index determines every vanishing index. -/

@@ -32,6 +32,8 @@ This file derives from it the dictionary between the vanishing of quantum intege
   `δ = u + u⁻¹` iff `u^(2n) = 1`.
 * `IsPrimitiveRoot.qInt_add_inv_eq_zero_iff`: for a primitive `n`-th root of unity `ζ` with
   `n > 2`, `[k] = 0` at `δ = ζ + ζ⁻¹` iff `n ∣ 2 k`.
+* `IsPrimitiveRoot.qInt_eq_zero_of_map_eq`: `[n] = 0` at every `δ` that an injective ring
+  homomorphism sends to `ζ + ζ⁻¹`, for such a `ζ`.
 * `TauCeti.exists_qInt_eq_zero_iff`: over an algebraically closed field of characteristic zero,
   some `[n]` with `n ≥ 1` vanishes iff `δ = ζ + ζ⁻¹` for a root of unity `ζ ≠ ±1`.
 
@@ -91,6 +93,15 @@ theorem _root_.IsPrimitiveRoot.qInt_add_inv_eq_zero_iff [NoZeroDivisors R] {ζ :
   have h₁ : ζ ≠ 1 := fun h ↦ hζ.ne_one (by omega) h
   have h₂ : ζ ≠ -1 := fun h ↦ hζ.pow_ne_one_of_pos_of_lt two_ne_zero hn (by simp [h])
   rw [TauCeti.qInt_add_inv_eq_zero_iff h₁ h₂, hζ.pow_eq_one_iff_dvd]
+
+/-- If an injective ring homomorphism sends `δ` to `ζ + ζ⁻¹`, for a primitive `n`-th root of unity
+`ζ` with `n > 2`, then `[n] = 0` at `δ`. -/
+theorem _root_.IsPrimitiveRoot.qInt_eq_zero_of_map_eq [NoZeroDivisors R] {S : Type*} [CommRing S]
+    {ζ : Rˣ} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) {f : S →+* R}
+    (hf : Function.Injective f) {δ : S} (hδ : f δ = ζ + ↑ζ⁻¹) : qInt S δ n = 0 :=
+  hf <| by
+    rw [f.map_qInt, hδ, map_zero, hζ.qInt_add_inv_eq_zero_iff hn]
+    exact dvd_mul_left n 2
 
 end Units
 
