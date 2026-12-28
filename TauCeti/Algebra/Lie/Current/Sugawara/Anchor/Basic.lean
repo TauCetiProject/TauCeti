@@ -164,10 +164,10 @@ theorem characterDeformation_comp_sugawaraOperHom_of_mkQ_eq
     rw [LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD,
       apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ]
 
-/-- **Every vector `P_(q_χ)(v)` is a motion of the central character `χ`.** Let `dim L` be nonzero in
-`K`. For every Laurent series `v` there is a continuous differential `ξ` on the space of opers such
-that the first-order motion of `χ` along every derivation which represents `θ ξ`, restricted to the
-functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`. -/
+/-- **Every vector `P_(q_χ)(v)` is a motion of the central character `χ`.** Let `dim L` be nonzero
+in `K`. For every Laurent series `v` there is a continuous differential `ξ` on the space of opers
+such that the first-order motion of `χ` along every derivation which represents `θ ξ`, restricted to
+the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`. -/
 theorem exists_forall_characterDeformation_comp_sugawaraOperHom_eq
     (hL : (Module.finrank K L : K) ≠ 0) (v : K⸨X⸩) :
     ∃ ξ : CompletedDifferential Unit K, ∀ D : continuousDerivationLieAlgebra K Û,
@@ -183,13 +183,11 @@ theorem exists_forall_characterDeformation_comp_sugawaraOperHom_eq
         operLieDeriv v (sugawaraOperCoordinate h χ hχ) := by
     by_cases h3 : (3 : K) = 0
     · -- in characteristic three `q_χ` and the third derivative of `v` vanish, so `P_(q_χ)(v) = 0`
-      have h6 : ((Nat.factorial 3 : ℕ) : K) = 0 := by
-        rw [show Nat.factorial 3 = 2 * 3 by decide, Nat.cast_mul, Nat.cast_ofNat (n := 3), h3,
-          mul_zero]
+      have h6 : (6 : K) = 0 := by linear_combination 2 * h3
       refine ⟨0, ?_⟩
-      rw [smul_zero, operLieDeriv_zero, sugawaraOperCoordinate_eq_zero_of_three_eq_zero h hχ h3,
-        operLieDeriv_def, LaurentSeries.derivative_iterate, ← Nat.cast_smul_eq_nsmul K, h6]
-      simp [LaurentSeries.lieDerivForm_apply]
+      simp [sugawaraOperCoordinate_eq_zero_of_three_eq_zero h hχ h3, operLieDeriv_def,
+        LaurentSeries.lieDerivForm_apply, LaurentSeries.derivative_iterate, Nat.factorial,
+        ← Nat.cast_smul_eq_nsmul K, h6]
     · have : Nontrivial L := Module.nontrivial_of_finrank_pos (R := K)
         (Nat.pos_of_ne_zero fun h0 ↦ hL (by rw [h0, Nat.cast_zero]))
       have h2 := two_mul_ne_zero_of_smul_eq_killingForm h

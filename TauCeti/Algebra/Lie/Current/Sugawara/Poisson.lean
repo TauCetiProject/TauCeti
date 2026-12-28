@@ -54,12 +54,14 @@ which is not used here.
 * `TauCeti.CurrentAlgebra.isPoissonHom_sugawaraOperHom`: the Poisson property of `ψ`.
 * `TauCeti.CurrentAlgebra.exists_characterDeformation_comp_sugawaraOperHom_eq`: the first-order
   motion of a central character along `θ α`.
-* `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder`,
-  `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_of_characterDeformation_comp_eq`: the
-  same for the motion along any derivation of `Û` which acts on the functions on opers as a vector
-  field, respectively as a vector field with values `P_q(v)`.
-* `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_characterDeformation`: the oper of the
-  deformed character is gauge equivalent to the constant deformation.
+* `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder`: the
+  first-order motion of a central character along any derivation `D` of `Û` for which `χ ∘ D`, on
+  the functions on opers, is the derivative at `q_χ` in the direction of a Laurent series.
+* `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_of_characterDeformation_comp_eq`: if the
+  motion of `χ` along a derivation is evaluation at `q_χ + ε P_(q_χ)(v)`, the oper of the deformed
+  character is gauge equivalent to the constant deformation.
+* `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_characterDeformation`: this holds for the
+  motions along `θ α`.
 
 ## References
 
