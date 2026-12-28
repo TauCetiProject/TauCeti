@@ -16,8 +16,9 @@ Let `f` be a Morse function on a closed oriented Riemannian three-manifold `M`. 
 different ways, give two classes of nowhere vanishing vector fields
 (`TauCeti.CancellingBalls.vectorFieldClass`). Both are represented by fields which agree with the
 gradient of `f` outside the balls. So the two representatives agree, and are homotopic, outside the
-balls of `B` and `B'` (`TauCeti.CancellingBalls.nonvanishingHomotopicOn_compl`), and the Poincaré dual in `H₁(M; ℤ)` of the difference of the two classes is carried by every
-open neighbourhood of the closure of the union of these balls
+balls of `B` and `B'` (`TauCeti.CancellingBalls.nonvanishingHomotopicOn_compl`), and the Poincaré
+dual in `H₁(M; ℤ)` of the difference of the two classes is carried by every open neighbourhood of
+the closure of the union of these balls
 (`TauCeti.CancellingBalls.poincareDual_vectorFieldClass_vsub_mem_range`).
 
 Ozsváth and Szabó associate a system of balls with an intersection point `x` of the two tori of a

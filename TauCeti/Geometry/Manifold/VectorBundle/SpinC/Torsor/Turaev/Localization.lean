@@ -24,9 +24,10 @@ where `V` and `W` differ up to homotopy.
   (`TauCeti.VectorFieldClass.singularCohomologyMap_vsub_eq_zero`): the `Spinᶜ` structures of `V` and
   `W` agree there, and the action of `H²` on `Spinᶜ` structures is natural and free.
 * **In homology.** Let `M` have a homological orientation. If `V` and `W` are homotopic through
-  sections without zeros outside a closed set `K`, then the Poincaré dual of `[W] - [V]` lies in the image of `H₁(N; ℤ) → H₁(M; ℤ)` for every
-  open neighbourhood `N` of `K` (`TauCeti.VectorFieldClass.poincareDual_vsub_mem_range`). In
-  particular `[V] = [W]` when the inclusion of `N` is zero on `H₁(-; ℤ)`
+  sections without zeros outside a closed set `K`, then the Poincaré dual of `[W] - [V]` lies in
+  the image of `H₁(N; ℤ) → H₁(M; ℤ)` for every open neighbourhood `N` of `K`
+  (`TauCeti.VectorFieldClass.poincareDual_vsub_mem_range`). In particular `[V] = [W]` when the
+  inclusion of `N` is zero on `H₁(-; ℤ)`
   (`TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl`), as it is for a ball `N`;
   Turaev's homology relation is defined by such changes inside balls.
 
