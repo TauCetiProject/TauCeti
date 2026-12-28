@@ -66,6 +66,7 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
 * `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`; `TauCeti.fractionalIntegral_zero`:
   `I^0 g = 0`, through Mathlib's `Γ(0)⁻¹ = 0`.
+* `TauCeti.fractionalIntegral_of_not_completeSpace`: in an incomplete space `I^μ g = 0`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
   `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`.
 * `TauCeti.fractionalIntegral_cpow`: the complex power rule
@@ -494,6 +495,12 @@ has `Γ(0) = 0` and so `Γ(0)⁻¹ = 0`. -/
 @[simp]
 theorem fractionalIntegral_zero (g : ℝ → E) (x : ℝ) : fractionalIntegral 0 g x = 0 := by
   simp [fractionalIntegral_def]
+
+/-- In an incomplete space every Bochner integral, hence every fractional integral, is `0`. -/
+theorem fractionalIntegral_of_not_completeSpace (hE : ¬CompleteSpace E) (μ : ℝ) (g : ℝ → E) :
+    fractionalIntegral μ g = 0 :=
+  funext fun _ ↦ by
+    simp [fractionalIntegral_def, intervalIntegral, integral_of_not_completeSpace hE]
 
 /-- The fractional integral of a power is a Beta integral:
 `I^μ (t ↦ t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)` for `β > -1`, `μ > 0` and `x > 0`. -/

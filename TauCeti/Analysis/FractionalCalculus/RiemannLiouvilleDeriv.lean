@@ -25,6 +25,7 @@ enters. The definition is meant for `α ≥ 0`; for `α < 0` it reads `D^1 I^(1 
 ## Main results
 
 * `TauCeti.riemannLiouvilleDeriv_of_lt_one`: for `α < 1`, `D^α f = (I^(1 - α) f)'`.
+* `TauCeti.riemannLiouvilleDeriv_of_not_completeSpace`: in an incomplete space `D^α f = 0`.
 * `TauCeti.riemannLiouvilleDeriv_congr`, `TauCeti.riemannLiouvilleDeriv_congr_ae`: at
   `x ∈ (0, T)`, `D^α f` depends only on the values of `f` on `(0, T)`, and only on their class
   almost everywhere on `(0, T]`.
@@ -69,6 +70,12 @@ theorem riemannLiouvilleDeriv_def (α : ℝ) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleDeriv α f x =
       iteratedDeriv (⌊α⌋₊ + 1) (fractionalIntegral (((⌊α⌋₊ + 1 : ℕ) : ℝ) - α) f) x :=
   (rfl)
+
+/-- In an incomplete space every Riemann–Liouville derivative is `0`. -/
+theorem riemannLiouvilleDeriv_of_not_completeSpace (hE : ¬CompleteSpace E) (α : ℝ)
+    (f : ℝ → E) : riemannLiouvilleDeriv α f = 0 :=
+  funext fun _ ↦ by
+    simp [riemannLiouvilleDeriv_def, fractionalIntegral_of_not_completeSpace hE]
 
 /-- Below order `1` the Riemann–Liouville derivative is the derivative of `I^(1 - α) f`. -/
 theorem riemannLiouvilleDeriv_of_lt_one {α : ℝ} (hα : α < 1) (f : ℝ → E) (x : ℝ) :
