@@ -127,7 +127,14 @@ theorem isClosedEmbedding_finiteAdelicPointsExtension :
   AlgHom.isClosedEmbedding_mapValue <| by
     simpa using isClosedEmbedding_finiteAdeleExtension R F B L
 
+/-- The extension map `G(𝔸_{F,f}) → G(𝔸_{L,f})` is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_finiteAdelicPointsExtension :
+    Continuous (finiteAdelicPointsExtension R F B L H) :=
+  (isClosedEmbedding_finiteAdelicPointsExtension R F B L H).continuous
+
 /-- The two maps `G(F) → G(𝔸_{F,f}) → G(𝔸_{L,f})` and `G(F) → G(L) → G(𝔸_{L,f})` agree. -/
+@[simp]
 theorem finiteAdelicPointsExtension_finiteDiagonal (g : WithConv (H →ₐ[F] F)) :
     finiteAdelicPointsExtension R F B L H (finiteDiagonal R F H g) =
       finiteDiagonalOver F B L H (AlgHom.mapValue (Algebra.ofId F L) g) := by

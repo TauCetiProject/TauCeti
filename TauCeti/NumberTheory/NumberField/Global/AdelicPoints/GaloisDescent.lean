@@ -77,6 +77,7 @@ theorem finiteAdelicPointsGaloisAction_apply_apply (s : L ≃ₐ[F] L)
   simp [finiteAdelicPointsGaloisAction]
 
 /-- Every automorphism of `L / F` acts continuously on `G(𝔸_{L,f})`. -/
+@[continuity, fun_prop]
 theorem continuous_finiteAdelicPointsGaloisAction (s : L ≃ₐ[F] L) :
     Continuous (finiteAdelicPointsGaloisAction F L H s) := by
   rw [funext (finiteAdelicPointsGaloisAction_apply s)]
@@ -92,6 +93,7 @@ theorem mapDomain_finiteAdelicPointsGaloisAction {H' : Type*} [Semiring H'] [Bia
   simp only [finiteAdelicPointsGaloisAction_apply, BialgHom.mapDomain_mapValue_apply]
 
 /-- The diagonal `G(L) → G(𝔸_{L,f})` is Galois equivariant. -/
+@[simp]
 theorem finiteAdelicPointsGaloisAction_finiteDiagonalOver (s : L ≃ₐ[F] L)
     (g : WithConv (H →ₐ[F] L)) :
     finiteAdelicPointsGaloisAction F L H s (finiteDiagonalOver F (𝓞 L) L H g) =
