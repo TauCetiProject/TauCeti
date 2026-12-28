@@ -27,6 +27,9 @@ The classifying morphism of a level structure `α` on `X` is obtained by descend
 
 ## Main definitions
 
+* `TauCeti.AlgebraicGeometry.ModuliProblem.IsUniversalOver s q i`: the base change of `q` along
+  `i : O ⟶ M` is universal among the morphisms which identify the points along which `s` has the
+  same pullback.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsCoarseAtlas s q f`: the morphism `q` presents `M`, with
   structure morphism `f`, as the coarse moduli scheme of `𝒫`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsCoarseAtlas.coarseModuliData`: the coarse moduli data
@@ -52,6 +55,26 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B : Scheme.{u}} {P : ModuliProblem B} {V : EllObj B} {M : Scheme.{u}}
 
+/-- Let `s` be a level structure on `V`, and let `q : V.base ⟶ M` and `i : O ⟶ M` be morphisms. The
+morphism `q` is **universal over `i`** if its base change `V.base ×_M O ⟶ O` is universal among the
+morphisms which identify the points along which `s` has the same pullback. For `i = 𝟙 M` this is a
+universal property of `M`, which says that `M` is a quotient of `V.base`. -/
+def IsUniversalOver (s : P.obj (op V)) (q : V.base ⟶ M) {O : Scheme.{u}} (i : O ⟶ M) : Prop :=
+  ∀ ⦃Z : Scheme.{u}⦄ (h : pullback q i ⟶ Z),
+    (∀ {W : EllObj B} (k l : W ⟶ V) (c : W.base ⟶ O) (hk : k.base ≫ q = c ≫ i)
+      (hl : l.base ≫ q = c ≫ i), P.map k.op s = P.map l.op s →
+        pullback.lift k.base c hk ≫ h = pullback.lift l.base c hl ≫ h) →
+    ∃! φ : O ⟶ Z, pullback.snd q i ≫ φ = h
+
+/-- The defining condition of `IsUniversalOver`. -/
+theorem isUniversalOver_iff {s : P.obj (op V)} {q : V.base ⟶ M} {O : Scheme.{u}} {i : O ⟶ M} :
+    IsUniversalOver s q i ↔ ∀ ⦃Z : Scheme.{u}⦄ (h : pullback q i ⟶ Z),
+      (∀ {W : EllObj B} (k l : W ⟶ V) (c : W.base ⟶ O) (hk : k.base ≫ q = c ≫ i)
+        (hl : l.base ≫ q = c ≫ i), P.map k.op s = P.map l.op s →
+          pullback.lift k.base c hk ≫ h = pullback.lift l.base c hl ≫ h) →
+      ∃! φ : O ⟶ Z, pullback.snd q i ≫ φ = h :=
+  Iff.rfl
+
 /-- A **coarse atlas** for the moduli problem `P` over `Ell/B`: an elliptic curve `V` with a level
 structure `s` and a morphism `q` from its base to a `B`-scheme `M`, satisfying conditions which make
 `M` a coarse moduli scheme for `P`. -/
@@ -65,12 +88,7 @@ structure IsCoarseAtlas (s : P.obj (op V)) (q : V.base ⟶ M) (f : M ⟶ B) : Pr
     P.map k.op s = P.map l.op s → k.base ≫ q = l.base ≫ q
   /-- Over every open subscheme `O` of `M`, the morphism `q` is universal among the morphisms which
   identify the points along which `s` has the same pullback. -/
-  existsUnique_comp_eq {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion i]
-    (h : pullback q i ⟶ Z) :
-    (∀ {W : EllObj B} (k l : W ⟶ V) (c : W.base ⟶ O) (hk : k.base ≫ q = c ≫ i)
-      (hl : l.base ≫ q = c ≫ i), P.map k.op s = P.map l.op s →
-        pullback.lift k.base c hk ≫ h = pullback.lift l.base c hl ≫ h) →
-    ∃! φ : O ⟶ Z, pullback.snd q i ≫ φ = h
+  isUniversalOver {O : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion i] : IsUniversalOver s q i
   /-- Points of `M` over algebraically closed fields lift to `V.base`. -/
   exists_comp_eq {K : Type u} [Field K] [IsAlgClosed K] (t : Spec (.of K) ⟶ M) :
     ∃ x : Spec (.of K) ⟶ V.base, x ≫ q = t
@@ -130,6 +148,14 @@ theorem classify_over (X : EllObj B) (α : P.obj (op X)) : h.classify X α ≫ f
     h.isFppfLocallyPullback (fun g α ↦ by rw [h.classify_natural, Category.assoc])
     (fun g _ ↦ g.base_structureMap) (by rw [h.classify_self, h.comp_structureMap])) X) α
 
+/-- A morphism out of `M` is determined by its composite with `q`. -/
+theorem hom_ext {Z : Scheme.{u}} {φ ψ : M ⟶ Z} (hq : q ≫ φ = q ≫ ψ) : φ = ψ := by
+  refine (h.isUniversalOver (𝟙 M) (pullback.fst q (𝟙 M) ≫ q ≫ φ) fun k l c hk hl _ ↦ ?_).unique
+    ?_ ?_
+  · rw [pullback.lift_fst_assoc, pullback.lift_fst_assoc, reassoc_of% hk, reassoc_of% hl]
+  · rw [pullback.condition_assoc, Category.id_comp]
+  · rw [hq, pullback.condition_assoc, Category.id_comp]
+
 /-- The classifying morphisms have the universal property of a coarse moduli scheme over every open
 subscheme of `M`. -/
 theorem existsUnique_classify {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion i]
@@ -164,7 +190,7 @@ theorem existsUnique_classify {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion 
     calc pullback.lift k.base c hk ≫ m = a.base ≫ m := congrArg (· ≫ m) hab.symm
       _ = _ := (hg a (P.map p.op s) (pullback.snd q i) hcO).symm
       _ = _ := hgc has hac _
-  obtain ⟨φ, hφ, hφu⟩ := h.existsUnique_comp_eq i m fun k l c hk hl hkl ↦ by
+  obtain ⟨φ, hφ, hφu⟩ := h.isUniversalOver i m fun k l c hk hl hkl ↦ by
     rw [hm, hm]; exact hgc hkl rfl _
   refine ⟨φ, fun X α c hc ↦ ?_, fun ψ hψ ↦ hφu ψ (hψ (V.baseChangeFunctor.obj _) (P.map p.op s)
     (pullback.snd q i) hcO)⟩

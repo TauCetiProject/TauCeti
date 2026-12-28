@@ -54,6 +54,8 @@ role of the affine invariant quotient.
   arbitrary scheme are determined by their composition with the projection.
 * `TauCeti.AffineInvariantQuotient.existsUnique_desc_of_finite`: the universal property for
   arbitrary target schemes.
+* `TauCeti.AffineInvariantQuotient.existsUnique_specAlgebraMap_comp_eq`: the universal property of
+  `Spec A ⟶ Spec R` for a ring `R ⊆ A` which is the ring of invariants of `A`.
 
 ## References
 
@@ -257,5 +259,24 @@ theorem descOfFinite_eq_desc {X : Scheme.{u}} [IsAffine X] (f : Spec (CommRingCa
     (hf : ∀ g : G, specComap A G g ≫ f = f) :
     descOfFinite f hf = desc f hf :=
   hom_ext_of_finite (by simp)
+
+/-- **The universal property of the spectrum of a ring of invariants.** If a finite group `G` acts
+on `A` with ring of invariants `R ⊆ A`, then every `G`-invariant morphism from `Spec A` to an
+arbitrary scheme factors uniquely through `Spec A ⟶ Spec R`. This is
+`TauCeti.AffineInvariantQuotient.existsUnique_desc_of_finite` for a ring isomorphic to the fixed
+subring. -/
+theorem existsUnique_specAlgebraMap_comp_eq (R : Type u) [CommRing R] [Algebra R A]
+    [SMulCommClass G R A] [Algebra.IsInvariant R A G] [FaithfulSMul R A] {X : Scheme.{u}}
+    (f : Spec (CommRingCat.of A) ⟶ X) (hf : ∀ g : G, specComap A G g ≫ f = f) :
+    ∃! h : Spec (CommRingCat.of R) ⟶ X, Spec.algebraMap R A ≫ h = f := by
+  let i := Spec.map (Algebra.IsInvariant.ringEquivFixedPoints R A G).toCommRingCatIso.hom
+  have hi : projection A G ≫ i = Spec.algebraMap R A := by
+    rw [projection_def, ← Spec.map_comp]
+    exact congrArg Spec.map (CommRingCat.hom_ext
+      (Algebra.IsInvariant.algebraMap_comp_ringEquivFixedPoints R A G))
+  obtain ⟨l, hl, hlu⟩ := existsUnique_desc_of_finite f hf
+  refine ⟨inv i ≫ l, by simpa [← hi] using hl, fun k hk ↦ ?_⟩
+  rw [IsIso.eq_inv_comp]
+  exact hlu _ (by rw [← hk, ← hi, Category.assoc])
 
 end TauCeti.AffineInvariantQuotient

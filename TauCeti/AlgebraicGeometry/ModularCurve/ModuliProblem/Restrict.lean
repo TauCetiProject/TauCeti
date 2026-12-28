@@ -22,6 +22,8 @@ restriction is represented by the base change of `U` (`ModuliProblem.restrictRep
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.restrict P p`: the restriction to `Ell/B'`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.restrictCompIso`: restriction along a composite of two
+  morphisms is the composite of the two restrictions.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.restrict`: relative-representability data of
   the restriction.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.restrictRepresentableBy`: the restriction of a problem
@@ -72,6 +74,28 @@ theorem restrictFibreIso_hom_app (P : ModuliProblem B) (X : EllObj B') (T : (Ove
 theorem restrictFibreIso_inv_app (P : ModuliProblem B) (X : EllObj B') (T : (Over X.base)ᵒᵖ) :
     (P.restrictFibreIso p X).inv.app T =
       P.map ((X.baseChangeFunctorCompMapIso p).hom.app T.unop).op :=
+  (rfl)
+
+/-- Restriction along `p : B' ⟶ B` and then along `q : B'' ⟶ B'` is restriction along their
+composite `r`. -/
+def restrictCompIso (P : ModuliProblem B) {B'' : Scheme.{u}} {q : B'' ⟶ B'} {p : B' ⟶ B}
+    {r : B'' ⟶ B} (h : q ≫ p = r) : (P.restrict p).restrict q ≅ P.restrict r :=
+  Functor.isoWhiskerRight (NatIso.op (EllObj.mapCompIso h)).symm P
+
+/-- The components of `restrictCompIso` are the maps of `P` along the components of
+`EllObj.mapCompIso`, which are identities on bases and on total spaces. -/
+@[simp]
+theorem restrictCompIso_hom_app (P : ModuliProblem B) {B'' : Scheme.{u}} {q : B'' ⟶ B'}
+    {p : B' ⟶ B} {r : B'' ⟶ B} (h : q ≫ p = r) (X : (EllObj B'')ᵒᵖ) :
+    (P.restrictCompIso h).hom.app X = P.map ((EllObj.mapCompIso h).inv.app X.unop).op :=
+  (rfl)
+
+/-- The components of the inverse of `restrictCompIso` are the maps of `P` along the components of
+`EllObj.mapCompIso`, which are identities on bases and on total spaces. -/
+@[simp]
+theorem restrictCompIso_inv_app (P : ModuliProblem B) {B'' : Scheme.{u}} {q : B'' ⟶ B'}
+    {p : B' ⟶ B} {r : B'' ⟶ B} (h : q ≫ p = r) (X : (EllObj B'')ᵒᵖ) :
+    (P.restrictCompIso h).inv.app X = P.map ((EllObj.mapCompIso h).hom.app X.unop).op :=
   (rfl)
 
 /-- The restriction of a relatively representable problem is relatively representable, by the same

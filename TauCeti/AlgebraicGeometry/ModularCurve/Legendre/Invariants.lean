@@ -101,28 +101,9 @@ theorem EllObj.existsUnique_invariant_legendre_desc [Invertible (2 : R)] [IsRedu
   have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := R[X]) (by
     rw [finrank_legendreRing]; decide)
   have : Algebra.IsInvariant R[X] A G := isInvariant_anharmonicGroup R h6
-  let e := TauCeti.Algebra.IsInvariant.ringEquivFixedPoints R[X] A G
-  let i := Spec.map e.toCommRingCatIso.hom
-  let π := AffineInvariantQuotient.projection A G
-  have hπ : π ≫ i = Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) := by
-    dsimp only [π, i]
-    rw [AffineInvariantQuotient.projection_def, ← Spec.map_comp]
-    exact congrArg Spec.map <| CommRingCat.hom_ext
-      (TauCeti.Algebra.IsInvariant.algebraMap_comp_ringEquivFixedPoints R[X] A G)
-  obtain ⟨l, hl, huniq⟩ := AffineInvariantQuotient.existsUnique_desc_of_finite
-    (t L) (fun σ : G ↦ by
-      rw [AffineInvariantQuotient.specComap_def]
-      exact SpecMap_anharmonicGroup_comp_invariant_legendre R t ht σ)
-  refine ⟨inv i ≫ l, ?_, fun k hk ↦ ?_⟩
-  · dsimp only
-    rw [← hπ, Category.assoc, IsIso.hom_inv_id_assoc]
-    exact hl
-  · apply (cancel_epi i).mp
-    rw [IsIso.hom_inv_id_assoc]
-    apply huniq
-    -- The quotient projection is π by definition.
-    change π ≫ i ≫ k = _
-    rwa [← Category.assoc, hπ]
+  exact AffineInvariantQuotient.existsUnique_specAlgebraMap_comp_eq (G := G) R[X] (t L) fun σ ↦ by
+    rw [AffineInvariantQuotient.specComap_def]
+    exact SpecMap_anharmonicGroup_comp_invariant_legendre R t ht σ
 
 /-- Every geometric point of the `u`-line lifts to the Legendre line. -/
 theorem legendre_geometricPoints_surjective
