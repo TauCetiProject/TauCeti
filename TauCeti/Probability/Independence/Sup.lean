@@ -28,6 +28,8 @@ first `j` of the `𝓛 i`, and `𝓛 j` is independent of `ℬ ⊔ ⨆ i < j, �
 
 * `ProbabilityTheory.Indep.sup_left`: if `m₁` is independent of `m` and `m₂` is independent of
   `m₁ ⊔ m`, then `m₁ ⊔ m₂` is independent of `m`.
+* `ProbabilityTheory.IndepFun.prodMk_left`: the same for random variables. If `X` is independent of
+  `Z` and `Y` is independent of `(X, Z)`, then `(X, Y)` is independent of `Z`.
 * `ProbabilityTheory.Indep.sup_sup`: joining two independent pairs from independent blocks.
 * `ProbabilityTheory.iIndep.sup`: joining two independent families, independent of each other,
   index by index.
@@ -67,6 +69,24 @@ theorem Indep.sup_left [IsZeroOrProbabilityMeasure μ] {m₁ m₂ m : Measurable
     -- `b ∈ m₂` is independent of `a ∈ m₁ ⊔ m`
     _ = μ (b ∩ a) * μ c := by rw [(Indep_iff _ _ _).1 h₂ b a hb ha', mul_assoc]
     _ = μ (a ∩ b) * μ c := by rw [Set.inter_comm]
+
+/-- If `X` is independent of `Z` and `Y` is independent of the pair `(X, Z)`, then the pair `(X, Y)`
+is independent of `Z`. -/
+theorem IndepFun.prodMk_left [IsZeroOrProbabilityMeasure μ] {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {X : Ω → α} {Y : Ω → β} {Z : Ω → γ}
+    (hXZ : IndepFun X Z μ) (hY : IndepFun Y (fun ω ↦ (X ω, Z ω)) μ) (hXm : AEMeasurable X μ)
+    (hYm : AEMeasurable Y μ) (hZm : AEMeasurable Z μ) :
+    IndepFun (fun ω ↦ (X ω, Y ω)) Z μ := by
+  -- Pass to measurable versions, whose σ-algebras lie below the ambient one.
+  have hXZ' := (IndepFun_iff_Indep _ _ _).1 (hXZ.congr hXm.ae_eq_mk hZm.ae_eq_mk)
+  have hY' := (IndepFun_iff_Indep _ _ _).1
+    (hY.congr hYm.ae_eq_mk (hXm.ae_eq_mk.prodMk hZm.ae_eq_mk))
+  rw [Prod.instMeasurableSpace, MeasurableSpace.comap_prodMk] at hY'
+  have h := hXZ'.sup_left hY' hXm.measurable_mk.comap_le hYm.measurable_mk.comap_le
+    hZm.measurable_mk.comap_le
+  rw [← MeasurableSpace.comap_prodMk] at h
+  exact ((IndepFun_iff_Indep _ _ _).2 h).congr (hXm.ae_eq_mk.prodMk hYm.ae_eq_mk).symm
+    hZm.ae_eq_mk.symm
 
 /-- If `m₁` is independent of `n₁`, `m₂` is independent of `n₂`, and the two blocks `m₁ ⊔ n₁` and
 `m₂ ⊔ n₂` are independent, then `m₁ ⊔ m₂` is independent of `n₁ ⊔ n₂`. -/

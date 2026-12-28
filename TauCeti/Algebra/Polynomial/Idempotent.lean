@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Ring.Idempotent
 
 /-!
 # Idempotent polynomials
@@ -20,6 +21,8 @@ the preimage of a subset of `Spec R`, so it is empty if it does not meet a given
 
 * `Polynomial.eq_zero_of_isIdempotentElem_of_eval_eq_zero`: an idempotent polynomial with a zero in
   `R` is zero.
+* `Polynomial.eq_one_of_isIdempotentElem_of_eval_eq_one`: an idempotent polynomial with the value
+  one at a point of `R` is one.
 
 ## See also
 
@@ -39,5 +42,11 @@ theorem eq_zero_of_isIdempotentElem_of_eval_eq_zero {p : R[X]} (hp : IsIdempoten
   obtain ⟨n, hn⟩ := finiteMultiplicity_X_sub_C r h0
   rw [← hp.pow_succ_eq n] at hn
   exact hn (pow_dvd_pow_of_dvd (dvd_iff_isRoot.mpr h) _)
+
+/-- An idempotent polynomial with the value one at some point of `R` is one. -/
+theorem eq_one_of_isIdempotentElem_of_eval_eq_one {p : R[X]} (hp : IsIdempotentElem p)
+    {r : R} (h : p.eval r = 1) : p = 1 :=
+  (sub_eq_zero.mp (eq_zero_of_isIdempotentElem_of_eval_eq_zero hp.one_sub (r := r)
+    (by simp [h]))).symm
 
 end Polynomial
