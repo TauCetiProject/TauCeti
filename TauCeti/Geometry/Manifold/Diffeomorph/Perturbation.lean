@@ -348,7 +348,7 @@ theorem exists_diffeomorph_apply_eq_add_smul {c : E} (ρ : ContDiffBump c) {n : 
         rw [mul_one_div, div_lt_one (by positivity)]
         linarith
   exact ⟨hlip.idAddDiffeomorph hlt (ρ.contDiff.smul contDiff_const) (by exact_mod_cast hn),
-    fun x ↦ rfl⟩
+    fun x ↦ by simp only [LipschitzWith.coe_idAddDiffeomorph]⟩
 
 end ContDiffBump
 
