@@ -58,6 +58,7 @@ For the entropy power inequality with both entropies finite, apply Lieb's form w
 
 ## Main statements
 
+* `TauCeti.entropyPower_map_add_right`: the entropy power is translation invariant.
 * `TauCeti.entropyPower_map_smul`: the entropy power of the law of `a X` is `a² N(X)`.
 * `TauCeti.entropyPower_multivariateGaussian`: the entropy power of a Gaussian law.
 * `TauCeti.le_differentialEntropy_conv_map_sqrt`: Lieb's form of the entropy power inequality.
@@ -103,6 +104,12 @@ theorem entropyPower_eq_ofReal {a : ℝ} (h : differentialEntropy μ = a) :
     entropyPower μ = ENNReal.ofReal (exp (2 / Fintype.card ι * a) / (2 * π * exp 1)) := by
   rw [entropyPower_def, h, ← EReal.coe_mul, EReal.exp_coe,
     ENNReal.ofReal_div_of_pos (by positivity)]
+
+/-- **Translation invariance of the entropy power.** The laws of `X` and `X + a` have the same
+entropy power, in every dimension. -/
+theorem entropyPower_map_add_right (a : EuclideanSpace ℝ ι) (μ : Measure (EuclideanSpace ℝ ι)) :
+    entropyPower (μ.map (· + a)) = entropyPower μ := by
+  rw [entropyPower_def, differentialEntropy_map_add_right, entropyPower_def]
 
 section Nonempty
 
@@ -162,16 +169,20 @@ theorem entropyPower_map_smul [IsProbabilityMeasure μ] (a : ℝ) :
       simpa using h (measure_singleton (0 : EuclideanSpace ℝ ι))
     simpa using entropyPower_of_not_absolutelyContinuous h
   · have h0 : (0 : ℝ) ≤ 2 / Fintype.card ι := by positivity
-    have h : ((2 / Fintype.card ι : ℝ) : EReal) *
-        ((1 * (Module.finrank ℝ (EuclideanSpace ℝ ι) * Real.log |a|) : ℝ) : EReal) =
-          (Real.log (a ^ 2) : ℝ) := by
-      rw [← EReal.coe_mul, finrank_euclideanSpace, ← sq_abs a, Real.log_pow]
-      congr 1
+    have hlog : 2 / Fintype.card ι * (Fintype.card ι * Real.log |a|) = Real.log (a ^ 2) := by
+      rw [← sq_abs a, Real.log_pow, Nat.cast_ofNat]
       field_simp
-      norm_num [mul_comm]
-    rw [entropyPower_def, entropyPower_def, differentialEntropy_map_smul μ ha, probReal_univ,
-      EReal.left_distrib_of_nonneg_of_ne_top (EReal.coe_nonneg.2 h0) (EReal.coe_ne_top _),
-      EReal.exp_add, h, EReal.exp_coe, Real.exp_log (by positivity), mul_comm, mul_div_assoc]
+    have hentropy : differentialEntropy (μ.map (a • ·)) =
+        differentialEntropy μ + ((Fintype.card ι * Real.log |a| : ℝ) : EReal) := by
+      simpa using differentialEntropy_map_smul μ ha
+    have hexp : EReal.exp (((2 / Fintype.card ι : ℝ) : EReal) *
+          differentialEntropy (μ.map (a • ·))) =
+        ENNReal.ofReal (a ^ 2) *
+          EReal.exp (((2 / Fintype.card ι : ℝ) : EReal) * differentialEntropy μ) := by
+      rw [hentropy, EReal.left_distrib_of_nonneg_of_ne_top (EReal.coe_nonneg.2 h0)
+        (EReal.coe_ne_top _), EReal.exp_add, ← EReal.coe_mul, hlog, EReal.exp_coe,
+        Real.exp_log (by positivity), mul_comm (ENNReal.ofReal _)]
+    rw [entropyPower_def, entropyPower_def, hexp, mul_div_assoc]
 
 /-- In positive dimension `d` a nondegenerate Gaussian law `N(m, S)` has entropy power
 `(det S)^(1/d)`; for `S = v • 1` this is the variance `v`. -/
@@ -194,14 +205,6 @@ end Nonempty
 /-! ### Lieb's form of the entropy power inequality -/
 
 section Lieb
-
-/-- The law of `a X + b Y`, for independent `X ∼ μ` and `Y ∼ ν` with finite second moments, has a
-finite second moment. -/
-private theorem memLp_id_conv_map_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hμ : MemLp id 2 μ) (hν : MemLp id 2 ν) (a b : ℝ) :
-    MemLp id 2 ((μ.map (a • ·)) ∗ (ν.map (b • ·))) :=
-  Measure.memLp_id_conv (MemLp.id_map (f := (a • ·)) (hμ.const_smul a))
-    (MemLp.id_map (f := (b • ·)) (hν.const_smul b))
 
 variable [DecidableEq ι]
 
@@ -231,7 +234,8 @@ private theorem toReal_differentialEntropy_conv_map_sqrt_le [IsProbabilityMeasur
       (differentialEntropy (((μ.map (√l • ·)) ∗ (ν.map (√(1 - l) • ·))) ∗
         multivariateGaussian 0 (t • 1))).toReal := by
   set ρ := (μ.map (√l • ·)) ∗ (ν.map (√(1 - l) • ·))
-  have hρ : MemLp id 2 ρ := memLp_id_conv_map_smul hμ hν _ _
+  have hρ : MemLp id 2 ρ :=
+    Measure.memLp_id_conv (hμ.id_map_const_smul _) (hν.id_map_const_smul _)
   let H (σ : Measure (EuclideanSpace ℝ ι)) (u : ℝ) : ℝ :=
     (differentialEntropy (σ ∗ multivariateGaussian 0 (u • 1))).toReal
   let f (u : ℝ) : ℝ := H ρ u - (l * H μ u + (1 - l) * H ν u)
@@ -274,8 +278,9 @@ theorem le_differentialEntropy_conv_map_sqrt [IsProbabilityMeasure μ]
     (l : EReal) * differentialEntropy μ + ((1 - l : ℝ) : EReal) * differentialEntropy ν ≤
       differentialEntropy ((μ.map (√l • ·)) ∗ (ν.map (√(1 - l) • ·))) := by
   classical
-  refine ge_of_tendsto (tendsto_differentialEntropy_conv_nhdsGT_zero
-    (memLp_id_conv_map_smul hμ hν _ _)) ?_
+  have hρ : MemLp id 2 ((μ.map (√l • ·)) ∗ (ν.map (√(1 - l) • ·))) :=
+    Measure.memLp_id_conv (hμ.id_map_const_smul _) (hν.id_map_const_smul _)
+  refine ge_of_tendsto (tendsto_differentialEntropy_conv_nhdsGT_zero hρ) ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
   -- The heat flow raises the entropies of `μ` and `ν` and makes all three entropies finite.
   calc (l : EReal) * differentialEntropy μ + ((1 - l : ℝ) : EReal) * differentialEntropy ν
@@ -288,7 +293,7 @@ theorem le_differentialEntropy_conv_map_sqrt [IsProbabilityMeasure μ]
       · exact differentialEntropy_le_conv_left hν IsGaussian.memLp_two_id
     _ ≤ _ := by
       rw [← coe_toReal_differentialEntropy_conv hμ ht, ← coe_toReal_differentialEntropy_conv hν ht,
-        ← coe_toReal_differentialEntropy_conv (memLp_id_conv_map_smul hμ hν _ _) ht]
+        ← coe_toReal_differentialEntropy_conv hρ ht]
       exact_mod_cast toReal_differentialEntropy_conv_map_sqrt_le hμ hν hl₀ hl₁ ht
 
 end Lieb
@@ -336,8 +341,7 @@ private theorem log_exp_add_exp_le_differentialEntropy_conv [IsProbabilityMeasur
     ext1 z
     simp [smul_inv_smul₀ (Real.sqrt_ne_zero'.2 hw)]
   have h := le_differentialEntropy_conv_map_sqrt (l := l)
-    (MemLp.id_map (f := ((√l)⁻¹ • ·)) (hμ.const_smul _))
-    (MemLp.id_map (f := ((√(1 - l))⁻¹ • ·)) (hν.const_smul _)) hl₀.le (sub_pos.1 hl₁).le
+    (hμ.id_map_const_smul (√l)⁻¹) (hν.id_map_const_smul (√(1 - l))⁻¹) hl₀.le (sub_pos.1 hl₁).le
   rw [hid μ hl₀, hid ν hl₁, differentialEntropy_map_sqrt_inv_smul hl₀ ha hxy hl,
     differentialEntropy_map_sqrt_inv_smul hl₁ hb hxy hl', ← EReal.coe_mul, ← EReal.coe_mul,
     ← EReal.coe_add, ← add_mul, add_sub_cancel, one_mul] at h
