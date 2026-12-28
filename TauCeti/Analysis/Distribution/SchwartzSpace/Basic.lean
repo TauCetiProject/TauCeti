@@ -15,6 +15,7 @@ import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Weighted bounds and integrability of Schwartz functions
@@ -43,6 +44,8 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.integrable_mul`: `f x * g x` is integrable for Schwartz functions with values in a
   normed ring.
 * `SchwartzMap.integrable_norm_rpow_mul_norm`: `‖x‖ ^ s ‖f x‖` is integrable for real `s ≥ 0`.
+* `SchwartzMap.ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm`: the first moment
+  `∫ ‖x‖ ‖f x‖` is the lower integral `∫⁻ ‖x‖ₑ ‖f x‖ₑ`.
 * `SchwartzMap.integrable_one_add_norm_sq_rpow_mul_norm`: `(1 + ‖x‖ ^ 2) ^ r ‖f x‖` is integrable
   for every real `r`.
 * `SchwartzMap.integrable_one_add_norm_smul_sq_rpow_mul_norm`: `⟨c x⟩ ^ m ‖f x‖` is integrable
@@ -84,6 +87,9 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `IsOpen.eqOn_of_integral_clm_apply_eq`: two operator families continuous on an open set `U`
   agree there if they have the same integrals against compactly supported Schwartz functions
   supported in `U`.
+* `IsOpen.ae_eq_zero_of_integral_schwartzMap_smul_eq_zero`: a function locally integrable on an open
+  set `U` vanishes almost everywhere in `U` if its integrals against the compactly supported
+  Schwartz functions supported in `U` vanish.
 * `TauCeti.eq_zero_of_forall_integral_apply_eq_zero`: a continuous operator-valued function that
   integrates to zero against every Schwartz function vanishes.
 * `SchwartzMap.closure_range_toLp_eq`: the closure of the Schwartz functions in `Lᵖ` is the
@@ -404,6 +410,17 @@ theorem integrable_norm_rpow_mul_norm (f : 𝓢(E, F)) {s : ℝ} (hs : 0 ≤ s) 
             rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg x)]
             ring_nf
         _ ≤ (1 + ‖x‖ ^ 2) ^ (s / 2) := by gcongr; linarith)
+
+omit [SecondCountableTopology E] in
+/-- The first moment `∫ ‖x‖ ‖f x‖` of a Schwartz function `f`, a real integral, is its lower
+integral `∫⁻ ‖x‖ₑ ‖f x‖ₑ`. -/
+theorem ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm (f : 𝓢(E, F)) :
+    ENNReal.ofReal (∫ x, ‖x‖ * ‖f x‖ ∂μ) = ∫⁻ x, ‖x‖ₑ * ‖f x‖ₑ ∂μ := by
+  have hint : Integrable (fun x ↦ ‖x‖ * ‖f x‖) μ := by
+    simpa only [Real.rpow_one] using f.integrable_norm_rpow_mul_norm (μ := μ) zero_le_one
+  simpa only [ofReal_norm] using
+    TauCeti.MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul hint
+      (.of_forall fun x ↦ norm_nonneg (f x))
 
 omit [SecondCountableTopology E] in
 /-- The norms of the derivatives of a Schwartz function are integrable. -/
@@ -811,6 +828,33 @@ theorem smulLeftCLM_eq_bilinLeftCLM {g : E → 𝕜} (hg : g.HasTemperateGrowth)
     ContinuousLinearMap.lsmul_apply]
 
 end Smul
+
+section FundamentalLemma
+
+variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [CompleteSpace F] [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] [Module 𝕜 F] [IsScalarTower ℝ 𝕜 F]
+
+/-- **Fundamental lemma of the calculus of variations for Schwartz test functions.** If a function
+`f` locally integrable on an open set `U` satisfies `∫ g(x) • f(x) ∂μ = 0` for every compactly
+supported Schwartz function `g` with support in `U`, then `f` vanishes almost everywhere in `U`. The
+test functions take values in a normed algebra `𝕜` over `ℝ` that acts on the values of `f`, for
+instance `𝕜 = ℂ`. -/
+theorem _root_.IsOpen.ae_eq_zero_of_integral_schwartzMap_smul_eq_zero {f : E → F} {U : Set E}
+    (hU : IsOpen U) (hf : LocallyIntegrableOn f U μ)
+    (h : ∀ g : 𝓢(E, 𝕜), HasCompactSupport g → tsupport g ⊆ U → ∫ x, g x • f x ∂μ = 0) :
+    ∀ᵐ x ∂μ, x ∈ U → f x = 0 := by
+  refine hU.ae_eq_zero_of_integral_contDiff_smul_eq_zero hf fun g hg hgc hgU ↦ ?_
+  -- Test against `x ↦ g(x) • 1`, a compactly supported Schwartz function with support in `U`.
+  have hc : HasCompactSupport fun x ↦ g x • (1 : 𝕜) := hgc.smul_right
+  set G : 𝓢(E, 𝕜) := hc.toSchwartzMap (hg.smul contDiff_const)
+  have hG : ⇑G = fun x ↦ g x • (1 : 𝕜) := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  have hGU : tsupport G ⊆ U := by
+    rw [hG]
+    exact (tsupport_smul_subset_left _ _).trans hgU
+  simpa only [hG, smul_assoc, one_smul] using h G (by rwa [hG]) hGU
+
+end FundamentalLemma
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsLocallyFiniteMeasure μ]

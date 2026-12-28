@@ -14,6 +14,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Version
 import TauCeti.Topology.Order.LeftRight
 
@@ -52,6 +53,16 @@ continuous paths, first entrance into a singleton coincides with first entrance 
 corresponding closed half-line when the initial state lies on the opposite side, and a path
 starting in `[a, b]` remains in `[a, b]` up to its first exit from `(a, b)` (so the stopped path
 stays in `[a, b]` thereafter) and hits `{a, b}` when that exit is finite.
+Likewise, a continuous path in a pseudometric space starting in a closed ball lies on the sphere at
+its first exit from the open ball, when that exit is finite.
+
+A continuous path in a pseudometric space which starts at a distance at least `r` from a point stays
+at such a distance up to and including its first entrance into the closed ball of radius `r` about
+that point.
+
+On a densely ordered time axis, a continuous path that starts in the closure of an arbitrary set `D`
+is on the frontier of `D` at its first exit time from `D`, if that time is finite
+(`Continuous.stoppedValue_hittingAfter_compl_mem_frontier`).
 
 Without topology or path-continuity hypotheses, post-composition and negation (including negated
 shifted processes over a `SubtractionCommMonoid`) pull target sets back through preimages,
@@ -303,6 +314,26 @@ theorem Continuous.le_of_le_hittingAfter_Ici [DenselyOrdered ι]
   hX.isLeftContinuous.le_of_le_hittingAfter_Ici_of_covBy
     (fun _ _ h ↦ (not_covBy_of_denselyOrdered h).elim) hat hstart ht
 
+/-- On a densely ordered index, let the path of `X` be continuous with `X a ω` in the closure of
+the set `D`. If the path is outside `D` at some time after `a`, then its position at the first exit
+time from `D` after `a` is on the frontier of `D`. -/
+theorem Continuous.stoppedValue_hittingAfter_compl_mem_frontier [DenselyOrdered ι] [Nonempty ι]
+    [TopologicalSpace E] {X : ι → Ω → E} {ω : Ω} (hX : Continuous (X · ω)) {D : Set E} {a : ι}
+    (ha : X a ω ∈ closure D) (hfinite : Function.hittingAfter (X · ω) Dᶜ a ≠ ⊤) :
+    stoppedValue X (fun ω ↦ Function.hittingAfter (X · ω) Dᶜ a) ω ∈ frontier D := by
+  obtain ⟨r, hr, har, hrD⟩ := hX.isRightContinuous.exists_hittingAfter_eq_and_mem_closure hfinite
+  rw [frontier_eq_closure_inter_closure,
+    stoppedValue_of_eq (τ := fun ω ↦ Function.hittingAfter (X · ω) Dᶜ a) hr]
+  refine ⟨?_, hrD⟩
+  rcases har.eq_or_lt with rfl | har
+  · exact ha
+  have : (𝓝[<] r).NeBot := nhdsLT_neBot_of_exists_lt ⟨a, har⟩
+  refine mem_closure_of_tendsto (hX.continuousWithinAt (s := Iio r) (x := r)) ?_
+  filter_upwards [Ioo_mem_nhdsLT har] with q hq
+  have hqr : (q : WithTop ι) < r := WithTop.coe_lt_coe.2 hq.2
+  exact notMem_compl_iff.1
+    (Function.notMem_of_lt_hittingAfter (f := (X · ω)) hq.1.le (hqr.trans_eq hr.symm))
+
 section OrderedPath
 
 variable [DenselyOrdered ι] {β : Type*} [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β]
@@ -314,6 +345,16 @@ theorem Continuous.ge_of_le_hittingAfter_Iic {a t : ι} {C : β} (hX : Continuou
     (hat : a ≤ t) (hstart : C ≤ X a ω)
     (ht : (t : WithTop ι) ≤ Function.hittingAfter (X · ω) (Set.Iic C) a) : C ≤ X t ω :=
   hX.le_of_le_hittingAfter_Ici (β := βᵒᵈ) hat hstart ht
+
+/-- A continuous path in a pseudometric space which starts at a distance at least `r` from `c` stays
+at such a distance up to and including its first entrance into the closed ball of radius `r` about
+`c`. -/
+theorem Continuous.le_dist_of_le_hittingAfter_closedBall [PseudoMetricSpace E] {Y : ι → Ω → E}
+    {a t : ι} {c : E} {r : ℝ} (hY : Continuous (Y · ω)) (hat : a ≤ t) (hstart : r ≤ dist (Y a ω) c)
+    (ht : (t : WithTop ι) ≤ Function.hittingAfter (Y · ω) (closedBall c r) a) :
+    r ≤ dist (Y t ω) c :=
+  Continuous.ge_of_le_hittingAfter_Iic (X := fun s ω ↦ dist (Y s ω) c)
+    (hY.dist continuous_const) hat hstart ht
 
 /-- A continuous ordered-valued path starting at or below `C` hits `{C}` at the same time as it
 hits `[C, ∞)`. -/
@@ -381,6 +422,24 @@ theorem Continuous.eval_untopA_hittingAfter_compl_Ioo_eq_or_eq [Nonempty ι] {u 
   exact hmem.1.eq_or_lt.imp Eq.symm fun hlt ↦ hmem.2.eq_or_lt.resolve_right (hts ⟨hlt, ·⟩)
 
 end OrderedPath
+
+/-- A continuous path in a pseudometric space which starts at distance at most `r` from `c` is at
+distance exactly `r` from `c` at any finite first exit time from the ball of radius `r` about
+`c`. -/
+theorem Continuous.dist_eval_untopA_hittingAfter_compl_ball [DenselyOrdered ι]
+    [PseudoMetricSpace E] {X : ι → Ω → E} {ω : Ω} {u : ι} {c : E} {r : ℝ}
+    (hX : Continuous (X · ω)) (hstart : dist (X u ω) c ≤ r)
+    (hfin : Function.hittingAfter (X · ω) (ball c r)ᶜ u ≠ ⊤) :
+    dist (X (Function.hittingAfter (X · ω) (ball c r)ᶜ u).untopA ω) c = r := by
+  have hd : Continuous fun t ↦ dist (X t ω) c := hX.dist continuous_const
+  have hball : (ball c r)ᶜ = (dist · c) ⁻¹' Ici r := by ext; simp
+  have h : Function.hittingAfter (X · ω) (ball c r)ᶜ u =
+      Function.hittingAfter (fun t ↦ dist (X t ω) c) {r} u := by
+    rw [hball, hd.hittingAfter_singleton_eq_Ici (X := fun t ω ↦ dist (X t ω) c) hstart]
+    exact (congrFun (hittingAfter_comp X (dist · c) (Ici r) u) ω).symm
+  rw [h] at hfin ⊢
+  exact isClosed_singleton.hittingAfter_mem_set_of_isRightContinuous_of_ne_top
+    (X := fun t ω ↦ dist (X t ω) c) hd.isRightContinuous hfin
 
 namespace MeasureTheory
 

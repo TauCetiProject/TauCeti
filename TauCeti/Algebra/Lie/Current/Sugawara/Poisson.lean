@@ -51,6 +51,8 @@ which is not used here.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.sugawaraCenterHom_coord`: the homomorphism
+  `TauCeti.CurrentAlgebra.sugawaraCenterHom` sends `q_j` to the critical mode `S_{-j-2}`.
 * `TauCeti.CurrentAlgebra.comp_sugawaraOperHom`: `χ ∘ ψ` is evaluation at `q_χ`.
 * `TauCeti.CurrentAlgebra.isPoissonHom_sugawaraOperHom`: the Poisson property of `ψ`.
 * `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom`,
@@ -88,6 +90,22 @@ local notation "Z" => Subalgebra.center K Û
 
 /-! ### The normalized homomorphism to the critical center -/
 
+/-- The homomorphism `TauCeti.CurrentAlgebra.sugawaraCenterHom` sends the coordinate `q_j` to the
+critical Segal--Sugawara mode `S_{-j-2}`. -/
+@[simp]
+theorem sugawaraCenterHom_coord (j : ℤ) :
+    sugawaraCenterHom h (coord () j) = criticalSugawaraMode hΦ hΦs h (-j - 2) :=
+  Subtype.ext (by rw [coe_sugawaraCenterHom_coord, coe_criticalSugawaraMode])
+
+variable {hΦ hΦs} in
+/-- The inverse of `TauCeti.CurrentAlgebra.sugawaraCenterEquiv` sends the critical Segal--Sugawara
+mode `Sₙ` to the coordinate `q_{-n-2}`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_criticalSugawaraMode [Nontrivial L]
+    (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h)) (n : ℤ) :
+    (sugawaraCenterEquiv h hs).symm (criticalSugawaraMode hΦ hΦs h n) = coord () (-n - 2) := by
+  rw [criticalSugawaraMode_def, sugawaraCenterEquiv_symm_sugawaraMode]
+
 /-- The normalized modes `(6 / dim L) S_{-j-2}` tend to zero in the center as `j → -∞`. -/
 private theorem exists_smul_criticalSugawaraMode_mem (V : Set Z) (hV : V ∈ 𝓝 0) :
     ∃ N : ℕ, ∀ _ : Unit, ∀ j < -(N : ℤ),
@@ -100,9 +118,7 @@ private theorem exists_smul_criticalSugawaraMode_mem (V : Set Z) (hV : V ∈ �
     (hc.tendsto' 0 0 (by simp) hV)
   refine ⟨N, fun _ j hj ↦ ?_⟩
   have hmem := hN (show proj N (coord (k := K) () j) = 0 from proj_coord_of_lt () hj)
-  rw [Set.mem_preimage, map_smul] at hmem
-  convert hmem using 2
-  exact Subtype.ext (by simp)
+  rwa [Set.mem_preimage, map_smul, sugawaraCenterHom_coord] at hmem
 
 /-- **The functions on `PGL₂`-opers in the critical center.** At the critical level `2 a Φ = κ_L`,
 the continuous homomorphism from the functions of a Laurent series `q` to the center of `Û` which
@@ -131,8 +147,7 @@ theorem comp_sugawaraOperHom [TopologicalSpace K] [DiscreteTopology K] (χ : Z �
   refine algHom_ext_of_continuous (hχ.comp (continuous_sugawaraOperHom hΦ hΦs h))
     (continuous_eval (exists_isPoleBound _)) fun _ j ↦ ?_
   rw [AlgHom.comp_apply, sugawaraOperHom_coord, AlgHom.map_smul_of_tower, eval_coord,
-    coeff_sugawaraOperCoordinate, smul_eq_mul]
-  exact congrArg _ (congrArg χ (Subtype.ext (coe_criticalSugawaraMode ..)))
+    coeff_sugawaraOperCoordinate, smul_eq_mul, criticalSugawaraMode_def]
 
 /-! ### The Poisson property -/
 
@@ -212,7 +227,7 @@ deformation of `χ` along a derivation representing `θ α` is evaluation at `q_
 private theorem characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder
     {α : (completedCenterPoissonBracket Φ hΦ hΦs a).Cotangent}
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a α) {u : K⸨X⸩}
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a α) {u : K⸨X⸩}
     (hu : ∀ g, χ ⁅α, sugawaraOperHom hΦ hΦs h g⁆ =
       (evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ) (fun _ ↦ u)
         (exists_isPoleBound _) (exists_isPoleBound _) g).snd) :
@@ -232,7 +247,7 @@ restricted to the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`, 
 multiple `-(6 / (a dim L)) ∇f(q_χ)` of the gradient of `f`. -/
 theorem characterDeformation_comp_sugawaraOperHom {f : LaurentCoordinateAlgebra Unit K}
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a
       ((completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f))) :
     (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
         (sugawaraOperHom hΦ hΦs h) =
@@ -255,7 +270,7 @@ theorem exists_characterDeformation_comp_sugawaraOperHom_eq
     (hα : α ∈ Submodule.span Z (Set.range fun f ↦
       (completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f)))
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a α) :
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a α) :
     ∃ v : K⸨X⸩,
       (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
           (sugawaraOperHom hΦ hΦs h) =
@@ -276,7 +291,7 @@ theorem exists_pointGauge_operTangent_eq_characterDeformation
     (hα : α ∈ Submodule.span Z (Set.range fun f ↦
       (completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f)))
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a α) :
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a α) :
     ∃ q : (DualNumber K)⸨X⸩,
       (∀ j, q.coeff j =
         derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ

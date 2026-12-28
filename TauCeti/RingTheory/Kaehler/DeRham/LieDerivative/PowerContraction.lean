@@ -29,8 +29,8 @@ about an operator on cohomology.
 
 Katz's local congruence for the `p`-curvature of the Gauss–Manin connection compares two lifts `P`
 and `Q` of a derivation of `R`. On a form killed by `L_Q`, the term that remains is
-`L_P^{p-1} ι_{P-Q}`. The rule proved here reduces the computation of this term on a product of
-closed forms to its computation on closed `1`-forms.
+`L_P^{p-1} ι_{P-Q}`. The rule proved here reduces the computation of this term, modulo exact
+forms, on a product of closed 1-forms killed by L_Q to its computation on each factor.
 
 ## Main results
 
