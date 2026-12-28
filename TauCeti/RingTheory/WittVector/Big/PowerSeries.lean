@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Big.Teichmuller
-public import TauCeti.RingTheory.PowerSeries.Jet.Basic
+public import TauCeti.RingTheory.PowerSeries.Jet.Expand
 public import Mathlib.RingTheory.PowerSeries.Derivative
 
 import Mathlib.RingTheory.PowerSeries.Inverse
@@ -59,11 +59,14 @@ group law, injectivity and surjectivity follow from the finite ones.
   its reductions
   `TauCeti.BigWitt.jet_powerSeriesEquiv`, its naturality `TauCeti.BigWitt.map_powerSeriesEquiv`
   and the Teichmüller value `TauCeti.BigWitt.powerSeriesEquiv_teichmuller_inv`.
+* `TauCeti.BigWitt.jetExpand_truncatedPowerSeriesEquiv` and
+  `TauCeti.BigWitt.expand_powerSeriesEquiv`: Verschiebung corresponds to substitution of `X ^ n`
+  on truncated and formal power series.
 
 ## References
 
-* L. Hesselholt, *The big de Rham–Witt complex*, arXiv:1006.3125v3, Proposition 1.14 and
-  Addendum 1.16, pp. 14–15.
+* L. Hesselholt, *The big de Rham–Witt complex*, arXiv:1006.3125v3, Proposition 1.14,
+  Addendum 1.16 and Example 1.17, pp. 14–15.
 -/
 
 public section
@@ -515,5 +518,56 @@ corresponds to `(1 - r X)⁻¹`. -/
   rw [coe_powerSeriesEquiv_inv, jet_tprodOneSubCMulXPow_coeff_eq_inv,
     BigWittVector.restrict_teichmuller, truncatedPowerSeriesEquiv_teichmuller_inv, map_sub, map_one,
     map_mul, jet_C, jet_X]
+
+/-! ### Verschiebung as power substitution -/
+
+open BigWittVector in
+private theorem expand_prodOneSubCMulXPow_coeff (N n : ℕ) (hn : n ≠ 0)
+    (x : BigWittVector (TruncationSet.Ioc (N / n)) R) :
+    expand n hn (prodOneSubCMulXPow (N / n) x.coeff) =
+      prodOneSubCMulXPow N
+        (verschiebung n (restrict (TruncationSet.Ioc_div N n).le x)).coeff := by
+  have himage : (Ioc 0 (N / n)).image (n * ·) = {d ∈ Ioc 0 N | n ∣ d} := by
+    apply Finset.coe_injective
+    simpa only [Finset.coe_image, Finset.coe_Ioc, Finset.coe_filter,
+      TruncationSet.Ioc_div, TruncationSet.coe_Ioc,
+      TruncationSet.mem_Ioc, Finset.mem_Ioc] using
+        (TruncationSet.Ioc N).image_mul_coe_div n
+  rw [map_prodOneSubCMulXPow, prodOneSubCMulXPow_eq_prod]
+  -- All factors away from multiples of n are one.
+  rw [← prod_filter_of_ne (s := Ioc 0 N) (p := (n ∣ ·)) (by
+    intro d _ hd
+    by_contra h
+    exact hd (by simp [h])), ← himage, prod_image (mul_right_injective₀ hn).injOn]
+  refine prod_congr rfl fun d hd ↦ ?_
+  have hd' := TruncationSet.mem_Ioc.mpr (mem_Ioc.mp hd)
+  rw [coeff_verschiebung_mul, coeff_restrict_of_mem _ _ ((TruncationSet.Ioc_div N n).ge hd')]
+  simp only [map_sub, map_one, map_mul, expand_C, map_pow, expand_X, pow_mul]
+
+/-- **Verschiebung on truncated series.** Substitution of `X ^ n` through degree `N`
+corresponds to `V_n` on vectors through degree `N / n`. The restriction identifies
+the latter interval with the divided truncation set, even when `n > N`. -/
+@[simp] theorem jetExpand_truncatedPowerSeriesEquiv (N n : ℕ) (hn : n ≠ 0)
+    (x : BigWittVector (TruncationSet.Ioc (N / n)) R) :
+    jetExpand (R := R) n hn (Nat.lt_mul_div_succ N (Nat.pos_of_ne_zero hn))
+        (truncatedPowerSeriesEquiv R (N / n) x).toMul.val =
+      (truncatedPowerSeriesEquiv R N (BigWittVector.verschiebung n
+        (BigWittVector.restrict (TruncationSet.Ioc_div N n).le x))).toMul.val := by
+  refine apply_truncatedPowerSeriesEquiv_of_apply_prod
+    (jetExpand (R := R) n hn (Nat.lt_mul_div_succ N (Nat.pos_of_ne_zero hn))).toRingHom x _ ?_
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, jetExpand_jet,
+    expand_prodOneSubCMulXPow_coeff N]
+
+/-- **Verschiebung on formal series.** Substitution of `X ^ n` corresponds to `V_n`
+on full big Witt vectors. The restriction identifies the full truncation set with
+its quotient by `n`. -/
+@[simp] theorem expand_powerSeriesEquiv (n : ℕ) (hn : n ≠ 0) (x : BigWittVector ⊤ R) :
+    expand n hn ((powerSeriesEquiv R x).toMul.val : R⟦X⟧) =
+      (powerSeriesEquiv R (BigWittVector.verschiebung n
+        (BigWittVector.restrict (TruncationSet.top_div hn).le x))).toMul.val := by
+  refine eq_of_forall_jet_succ_eq fun N ↦ ?_
+  rw [← jetExpand_jet n hn (Nat.lt_mul_div_succ N (Nat.pos_of_ne_zero hn)),
+    jet_powerSeriesEquiv, jet_powerSeriesEquiv, jetExpand_truncatedPowerSeriesEquiv]
+  simp only [BigWittVector.restrict_verschiebung, BigWittVector.restrict_restrict]
 
 end TauCeti.BigWitt
