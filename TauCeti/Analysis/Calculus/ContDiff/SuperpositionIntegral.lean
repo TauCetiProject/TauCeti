@@ -45,10 +45,11 @@ theorem contDiff_integral_mul_comp {n : ℕ∞} {F : E → α →ᵇ X} (hF : Co
   refine contDiff_iff_forall_nat_le.2 fun j hj ↦ contDiff_iff_contDiffAt.2 fun u₀ ↦ ?_
   -- Near `F u₀` the superposition by `G` is a `Cʲ` operator on bounded continuous functions.
   obtain ⟨Θ, hΘ, hΘeq⟩ := exists_contDiffAt_forall_apply_eq
-    (hG.of_le (by exact_mod_cast hj) : ContDiff ℝ j G) (isCompact_closedBall (0 : X)
-      (‖F u₀‖ + 1)) one_pos fun t y hy ↦ mem_closedBall_zero_iff.2 <| by
-        linarith [(F u₀).norm_coe_le_norm t, norm_sub_norm_le y (F u₀ t),
-          (mem_ball_iff_norm.1 hy).le]
+    (hG.of_le (by exact_mod_cast hj) : ContDiff ℝ j G).contDiffOn Filter.univ_mem
+      (isCompact_closedBall (0 : X) (‖F u₀‖ + 1)) one_pos fun t y hy ↦
+        mem_closedBall_zero_iff.2 <| by
+          linarith [(F u₀).norm_coe_le_norm t, norm_sub_norm_le y (F u₀ t),
+            (mem_ball_iff_norm.1 hy).le]
   refine (((integralSMulCLM (F := ℝ) hw).contDiff.contDiffAt.comp _ (hΘ.comp u₀
     (hF.of_le (by exact_mod_cast hj)).contDiffAt))).congr_of_eventuallyEq ?_
   filter_upwards [hF.continuous.continuousAt.eventually (ball_mem_nhds (F u₀) one_pos)] with u hu

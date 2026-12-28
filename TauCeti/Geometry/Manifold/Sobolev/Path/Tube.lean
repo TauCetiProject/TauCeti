@@ -7,11 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 public import TauCeti.Analysis.Sobolev.GraphStep.LineSuperposition
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ExtChartAt.Centered
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Global
-import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Curve
 
 /-!
 # Tubes around paths in a manifold
@@ -23,11 +20,12 @@ near `+∞` (`TauCeti.IsPathTube`). It is a time-dependent chart of `N` around t
 `s ↦ (Θ (s, 0)).2`, which runs from `x` to `y`. The paths in `N` close to this path are then
 described by maps `ξ : ℝ → E`, through `s ↦ (Θ (s, ξ s)).2`.
 
-Every smooth path which is constant near `-∞` and near `+∞` is the core of a tube
+On a Hausdorff, σ-compact smooth manifold without boundary, modelled on a finite-dimensional
+space, every smooth path which is constant near `-∞` and near `+∞` is the core of a tube
 (`TauCeti.exists_isPathTube`). The classical construction trivializes the pullback of the tangent
 bundle and applies the exponential map of a metric. Here a chart at the starting point is
 transported along the path by the flow of a compactly supported time-dependent vector field having
-the path as an integral curve, so no metric is needed.
+the path as an integral curve (`TauCeti.exists_homeomorph_apply_mk_eq`), so no metric is needed.
 
 The change of coordinates between two tubes with the same ends is smooth, stationary near `±∞`, and
 fixes the origin there (`TauCeti.IsPathTube.exists_isStationaryAtEnds_pathTubeTransition`): these
@@ -40,7 +38,8 @@ are the maps whose superposition operators act smoothly on Sobolev paths.
 
 ## Main results
 
-* `TauCeti.exists_isPathTube`: a smooth path constant near `±∞` is the core of a tube.
+* `TauCeti.exists_isPathTube`: on a Hausdorff, σ-compact smooth manifold without boundary, a
+  smooth path constant near `±∞` is the core of a tube.
 * `TauCeti.IsPathTube.contDiffOn_pathTubeTransition`,
   `TauCeti.IsPathTube.exists_isStationaryAtEnds_pathTubeTransition`: the change of coordinates
   between two tubes with the same ends is smooth, stationary near `±∞`, and fixes the origin there.
@@ -105,14 +104,19 @@ theorem symm_apply_mk (h : IsPathTube J x y Θ) {s : ℝ} {n : N} (hn : (s, n) �
   refine Prod.ext ?_ rfl
   rw [← h.fst_apply (Θ.map_target hn), Θ.right_inv hn]
 
+/-- The domain of the change of coordinates `Θ'⁻¹ ∘ Θ` from a tube `Θ`, read in coordinates. -/
+theorem mk_mem_trans_symm_source_iff (h : IsPathTube J x y Θ) {s : ℝ} {v : E} :
+    (s, v) ∈ (Θ.trans Θ'.symm).source ↔ (s, v) ∈ Θ.source ∧ (s, (Θ (s, v)).2) ∈ Θ'.target := by
+  rw [Θ.trans_source, Θ'.symm_source, mem_inter_iff, mem_preimage]
+  exact and_congr_right fun hv ↦ by rw [← h.apply_mk hv]
+
 /-- The change of coordinates between two tubes preserves the time. -/
 theorem trans_symm_apply_mk (h : IsPathTube J x y Θ) (h' : IsPathTube J x y Θ') {s : ℝ} {v : E}
     (hv : (s, v) ∈ (Θ.trans Θ'.symm).source) :
     (Θ.trans Θ'.symm) (s, v) = (s, pathTubeTransition Θ Θ' (s, v)) := by
-  rw [Θ.trans_source, Θ'.symm_source, mem_inter_iff, mem_preimage] at hv
-  have hv' : (s, (Θ (s, v)).2) ∈ Θ'.target := by rw [← h.apply_mk hv.1]; exact hv.2
+  rw [h.mk_mem_trans_symm_source_iff] at hv
   rw [pathTubeTransition, OpenPartialHomeomorph.trans_apply, h.apply_mk hv.1]
-  exact h'.symm_apply_mk hv'
+  exact h'.symm_apply_mk hv.2
 
 /-- The change of coordinates between two tubes is smooth. -/
 theorem contDiffOn_pathTubeTransition (h : IsPathTube J x y Θ) (h' : IsPathTube J x y Θ') :
@@ -134,9 +138,9 @@ private theorem target_and_symm (h : IsPathTube J x y Θ) {a b : ℝ}
     set v := (Θ.symm (s, n)).2
     have hsv : Θ.symm (s, n) = (s, v) := h.symm_apply_mk hn
     have hmem : (s, v) ∈ Θ.source := hsv ▸ Θ.map_target hn
-    have hmem' : (t, v) ∈ Θ.source := by rwa [hs.mk_mem_iff, ← hst, ← hs.mk_mem_iff]
+    have hmem' : (t, v) ∈ Θ.source := (hs.mk_mem_iff_of_clamp_eq hst v).1 hmem
     have hval : Θ (t, v) = (t, n) := by
-      rw [h.apply_mk hmem', hs.apply_mk hmem', ← hst, ← hs.apply_mk hmem, ← hsv, Θ.right_inv hn]
+      rw [h.apply_mk hmem', ← hs.apply_mk_of_clamp_eq hst hmem, ← hsv, Θ.right_inv hn]
     exact ⟨hval ▸ Θ.map_source hmem', by rw [← hval, Θ.left_inv hmem']⟩
   have hidem : max a (min b s) = max a (min b (max a (min b s))) := by have := hs.le; grind
   exact ⟨⟨fun hn ↦ (key hidem hn).1, fun hn ↦ (key hidem.symm hn).1⟩,
@@ -169,8 +173,9 @@ theorem exists_isStationaryAtEnds_pathTubeTransition (h : IsPathTube J x y Θ)
   have hend {c : ℝ} {n : N} (hc : Θ (c, 0) = (c, n)) (hc' : Θ' (c, 0) = (c, n)) :
       (c, (0 : E)) ∈ (Θ.trans Θ'.symm).source ∧ pathTubeTransition Θ Θ' (c, 0) = 0 := by
     constructor
-    · rw [Θ.trans_source, Θ'.symm_source, mem_inter_iff, mem_preimage, hc, ← hc']
-      exact ⟨h.mk_zero_mem c, Θ'.map_source (h'.mk_zero_mem c)⟩
+    · refine h.mk_mem_trans_symm_source_iff.2 ⟨h.mk_zero_mem c, ?_⟩
+      rw [hc, ← hc']
+      exact Θ'.map_source (h'.mk_zero_mem c)
     · rw [pathTubeTransition, OpenPartialHomeomorph.trans_apply, hc, ← hc',
         Θ'.left_inv (h'.mk_zero_mem c)]
   have hval {s : ℝ} {v : E} (hv : (s, v) ∈ Θ.source) :
@@ -178,16 +183,14 @@ theorem exists_isStationaryAtEnds_pathTubeTransition (h : IsPathTube J x y Θ)
     rw [h.apply_mk ((hs.mk_mem_iff s v).1 hv), ← hs.apply_mk hv]
   refine ⟨a, b, ⟨hs.le, fun s v ↦ ?_, fun {s v} hv ↦ ?_, (hend hx hx').1, (hend hy hy').1⟩,
     (hend hx hx').2, (hend hy hy').2⟩
-  · simp only [Θ.trans_source, Θ'.symm_source, mem_inter_iff, mem_preimage]
-    rw [← hs.mk_mem_iff]
+  · rw [h.mk_mem_trans_symm_source_iff, h.mk_mem_trans_symm_source_iff, ← hs.mk_mem_iff]
     refine and_congr_right fun hv ↦ ?_
-    rw [hval hv, h.apply_mk hv]
+    rw [hval hv]
     exact (h'.target_and_symm hs' s _).1
-  · rw [Θ.trans_source, Θ'.symm_source, mem_inter_iff, mem_preimage] at hv
-    have hv' : (s, (Θ (s, v)).2) ∈ Θ'.target := by rw [← h.apply_mk hv.1]; exact hv.2
+  · rw [h.mk_mem_trans_symm_source_iff] at hv
     simp only [pathTubeTransition, OpenPartialHomeomorph.trans_apply]
     rw [hval hv.1, h.apply_mk hv.1]
-    exact (h'.target_and_symm hs' s _).2 hv'
+    exact (h'.target_and_symm hs' s _).2 hv.2
 
 end IsPathTube
 
@@ -198,95 +201,8 @@ section Existence
 variable [FiniteDimensional ℝ E] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N]
   [IsManifold J ∞ N]
 
-/-- A smooth path constant near `±∞` is an integral curve of a smooth compactly supported
-time-dependent vector field, which vanishes for large times. -/
-private theorem exists_velocityField {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞ γ) {a b : ℝ}
-    (ha : ∀ s ≤ a, γ s = γ a) (hb : ∀ s, b ≤ s → γ s = γ b) :
-    ∃ X : ℝ → (n : N) → TangentSpace J n, ∃ K : Set N, IsCompact K ∧ (∀ s, ∀ n ∉ K, X s n = 0) ∧
-      (∀ s, s ≤ a - 1 ∨ b + 1 ≤ s → ∀ n, X s n = 0) ∧
-      ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent ∞
-        (fun p : ℝ × N ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle J N)) ∧
-      ∀ s, HasMFDerivAt 𝓘(ℝ, ℝ) J γ s ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (γ s))) := by
-  -- The velocity of the motion of a single point, extended to the manifold.
-  obtain ⟨X, K, hK, hXK, hX, hXγ⟩ := exists_ambientVelocityField (I := 𝓘(ℝ, PUnit.{1})) (J := J)
-    (M := PUnit.{1}) (n := ⊤) (m := ⊤) (G := fun z : ℝ × PUnit ↦ γ z.1) (hγ.comp contMDiff_fst)
-    (fun t ↦ ⟨(contMDiff_const (c := γ t)).isImmersion_of_injective_mfderiv (by simp)
-      fun _ u v _ ↦ Subsingleton.elim (α := PUnit) u v, .of_subsingleton _⟩)
-    (A := univ) isCompact_univ (a := a) (b := b) (fun t ht _ _ ↦ ha t ht) (fun t ht _ _ ↦ hb t ht)
-    (by simp)
-  -- Cut it off in time; the velocity of the path vanishes where the cutoff differs from one.
-  set χ : ℝ → ℝ := fun s ↦ Real.smoothTransition (s - (a - 1)) * Real.smoothTransition (b + 1 - s)
-  have hχ : ContDiff ℝ ∞ χ := (Real.smoothTransition.contDiff.comp (by fun_prop)).mul
-    (Real.smoothTransition.contDiff.comp (by fun_prop))
-  refine ⟨fun s n ↦ χ s • X s n, K, hK,
-    fun s n hn ↦ (congrArg (χ s • ·) (hXK s n hn)).trans (smul_zero _),
-    fun s hs n ↦ ?_, (hχ.contMDiff.comp contMDiff_fst).smul_totalSpace hX, fun s ↦ ?_⟩
-  · have : χ s = 0 := by
-      rcases hs with hs | hs
-      · simp [χ, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 hs)]
-      · simp [χ, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 hs)]
-    exact (congrArg (· • X s n) this).trans (zero_smul ℝ _)
-  · have hs := hXγ s PUnit.unit (mem_univ _)
-    suffices h : X s (γ s) = χ s • X s (γ s) from
-      hs.congr_mfderiv (congrArg (fun w : E ↦ (1 : ℝ →L[ℝ] ℝ).smulRight w) h)
-    by_cases hmem : a ≤ s ∧ s ≤ b
-    · have : χ s = 1 := by
-        simp only [χ]
-        rw [Real.smoothTransition.one_of_one_le (by linarith),
-          Real.smoothTransition.one_of_one_le (by linarith), one_mul]
-      rw [this, one_smul]
-    · have hzero : mfderiv 𝓘(ℝ, ℝ) J γ s = 0 := by
-        rcases not_and_or.1 hmem with h | h
-        · exact Manifold.mfderiv_eq_zero_of_eqOn_Iic (p := γ a) (fun t ht ↦ ha t ht) (not_le.1 h)
-        · exact Manifold.mfderiv_eq_zero_of_eqOn_Ici (p := γ b) (fun t ht ↦ hb t ht) (not_le.1 h)
-      have h1 := congrArg (fun A : ℝ →L[ℝ] TangentSpace J (γ s) ↦ A 1) (hs.mfderiv.symm.trans hzero)
-      have h2 : X s (γ s) = 0 := (one_smul ℝ _).symm.trans h1
-      rw [h2, smul_zero]
-
-/-- The motion of `N` along a smooth path constant near `±∞`: a smooth family of diffeomorphisms of
-`N`, stationary for `s ≤ a - 1` and for `s ≥ b + 1`, moving the starting point of the path along the
-path. -/
-private theorem exists_homeomorph_apply_mk_eq {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞ γ) {a b : ℝ}
-    (hab : a ≤ b) (ha : ∀ s ≤ a, γ s = γ a) (hb : ∀ s, b ≤ s → γ s = γ b) :
-    ∃ Φ : ℝ × N ≃ₜ ℝ × N, (∀ z, (Φ z).1 = z.1) ∧
-      ContMDiff (𝓘(ℝ, ℝ).prod J) (𝓘(ℝ, ℝ).prod J) ∞ Φ ∧
-      ContMDiff (𝓘(ℝ, ℝ).prod J) (𝓘(ℝ, ℝ).prod J) ∞ Φ.symm ∧
-      (∀ s n, (Φ (s, n)).2 = (Φ (max (a - 1) (min (b + 1) s), n)).2) ∧
-      ∀ s, Φ (s, γ a) = (s, γ s) := by
-  obtain ⟨X, K, hK, hXK, hX₀, hX, hXγ⟩ := exists_velocityField hγ ha hb
-  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
-  have hX₁ := hX.of_le (m := 1) (by simp)
-  have hc := isCompleteVectorField_timeDependentSuspensionField hX₁ hK hXK
-  have hflow := contMDiff_timeDependentFlowOf (n := ⊤) hc (by simp) hX
-  -- The motion is the flow of the field from time `a - 1`.
-  set φ := timeDependentFlowOf X
-  have hφ : ContMDiff (𝓘(ℝ, ℝ).prod J) (𝓘(ℝ, ℝ).prod J) ∞
-      fun z : ℝ × N ↦ (z.1, φ (a - 1) z.1 z.2) :=
-    contMDiff_fst.prodMk (hflow.comp ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd))
-  have hφ' : ContMDiff (𝓘(ℝ, ℝ).prod J) (𝓘(ℝ, ℝ).prod J) ∞
-      fun z : ℝ × N ↦ (z.1, φ z.1 (a - 1) z.2) :=
-    contMDiff_fst.prodMk (hflow.comp ((contMDiff_fst.prodMk contMDiff_const).prodMk contMDiff_snd))
-  refine ⟨⟨⟨_, _, fun z ↦ Prod.ext rfl (timeDependentFlowOf_symm hc hX₁ _ _ _),
-    fun z ↦ Prod.ext rfl (timeDependentFlowOf_symm hc hX₁ _ _ _)⟩, hφ.continuous, hφ'.continuous⟩,
-    fun _ ↦ rfl, hφ, hφ', fun s n ↦ ?_, fun s ↦ Prod.ext rfl ?_⟩
-  · -- The field vanishes for `s ≤ a - 1` and for `s ≥ b + 1`.
-    dsimp only [Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk]
-    rcases le_total s (a - 1) with h | h
-    · rw [min_eq_right (by linarith), max_eq_left h]
-      refine Eq.trans ?_ (timeDependentFlowOf_self X (a - 1) n).symm
-      exact timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero hX₁ _ _ fun u hu ↦
-        hX₀ u (.inl (by rw [uIcc_of_ge h] at hu; exact hu.2)) n
-    rcases le_total s (b + 1) with h' | h'
-    · rw [min_eq_right h', max_eq_right h]
-    · rw [min_eq_left h', max_eq_right (by linarith)]
-      refine (timeDependentFlowOf_trans hc hX₁ (a - 1) (b + 1) s n).symm.trans ?_
-      exact timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero hX₁ _ _ fun u hu ↦
-        hX₀ u (.inr (by rw [uIcc_of_le h'] at hu; exact hu.1)) _
-  · dsimp only [Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk]
-    rw [← ha (a - 1) (by linarith)]
-    exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX₁.contMDiffAt) hXγ _ _
-
-/-- **Tubes exist around every smooth path constant near `±∞`**: such a path is the core
+/-- **Tubes exist around every smooth path constant near `±∞`**: on a Hausdorff, σ-compact smooth
+manifold without boundary, modelled on a finite-dimensional space, such a path is the core
 `s ↦ (Θ (s, 0)).2` of a tube. -/
 theorem exists_isPathTube {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞ γ) {a b : ℝ}
     (ha : ∀ s ≤ a, γ s = γ a) (hb : ∀ s, b ≤ s → γ s = γ b) :

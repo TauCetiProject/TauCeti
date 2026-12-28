@@ -131,8 +131,9 @@ private theorem exists_sobolevPath (h : IsPathTube J x y Θ) {β : SobolevPathSp
       Θ (s, toZeroAtInfty hp ξ s) = (s, β s) := by
   obtain ⟨Θ', ξ', h', hξ'⟩ := β.exists_isPathTube
   have hmem (s : ℝ) : (s, toZeroAtInfty hp ξ' s) ∈ (Θ'.trans Θ.symm).source := by
-    rw [Θ'.trans_source, Θ.symm_source, mem_inter_iff, mem_preimage, (hξ' s).2]
-    exact ⟨(hξ' s).1, hβ s⟩
+    refine h'.mk_mem_trans_symm_source_iff.2 ⟨(hξ' s).1, ?_⟩
+    rw [(hξ' s).2]
+    exact hβ s
   refine ⟨lineSuperposition hp (pathTubeTransition Θ' Θ) ξ', fun s ↦ ?_⟩
   rw [h'.toZeroAtInfty_lineSuperposition_transition h hmem, pathTubeTransition_apply, (hξ' s).2,
     ← h.symm_apply_mk (hβ s)]
@@ -182,12 +183,18 @@ theorem mem_sobolevChart_target (h : IsPathTube J x y Θ) {ξ : SobolevPath p E}
     ξ ∈ (h.sobolevChart hp).target ↔ ∀ s, (s, toZeroAtInfty hp ξ s) ∈ Θ.source :=
   Iff.rfl
 
+/-- On its image, the inverse of the chart of a tube is the path given by a Sobolev path in the
+tube. -/
+private theorem sobolevChart_symm_eq (h : IsPathTube J x y Θ) {ξ : SobolevPath p E}
+    (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ Θ.source) :
+    (h.sobolevChart hp).symm ξ = h.ofSobolevPath hp ξ hξ := by
+  rw [sobolevChart, PartialEquiv.coe_symm_mk, dite_eq_left hξ]
+
 /-- The inverse of the chart of a tube applies the tube along the graph of a Sobolev path. -/
 theorem sobolevChart_symm_apply (h : IsPathTube J x y Θ) {ξ : SobolevPath p E}
     (hξ : ξ ∈ (h.sobolevChart hp).target) (s : ℝ) :
     (h.sobolevChart hp).symm ξ s = (Θ (s, toZeroAtInfty hp ξ s)).2 := by
-  have : (h.sobolevChart hp).symm ξ = h.ofSobolevPath hp ξ hξ := dite_eq_left hξ
-  exact (DFunLike.congr_fun this s).trans (h.ofSobolevPath_apply hp ξ hξ s)
+  rw [h.sobolevChart_symm_eq (h.mem_sobolevChart_target.1 hξ), ofSobolevPath_apply]
 
 /-- The chart of a tube reads a path in the tube, pointwise. -/
 theorem toZeroAtInfty_sobolevChart_apply (h : IsPathTube J x y Θ) {β : SobolevPathSpace J hp x y}
@@ -227,10 +234,10 @@ theorem sobolevChart_symm_trans_source (h : IsPathTube J x y Θ) (h' : IsPathTub
       {ξ | ∀ s, (s, toZeroAtInfty hp ξ s) ∈ (Θ.trans Θ'.symm).source} := by
   ext ξ
   simp only [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff, mem_preimage,
-    mem_sobolevChart_target, mem_sobolevChart_source, Θ.trans_source, Θ'.symm_source,
+    mem_sobolevChart_target, mem_sobolevChart_source, h.mk_mem_trans_symm_source_iff,
     mem_ofPred_eq, forall_and]
   refine and_congr_right fun hξ ↦ forall_congr' fun s ↦ ?_
-  rw [h.sobolevChart_symm_apply (h.mem_sobolevChart_target.2 hξ), ← h.apply_mk (hξ s)]
+  rw [h.sobolevChart_symm_apply (h.mem_sobolevChart_target.2 hξ)]
 
 /-- A change of charts is the superposition operator of the change of coordinates between the
 tubes. -/
@@ -262,7 +269,7 @@ theorem contDiffOn_sobolevChart_symm_trans (h : IsPathTube J x y Θ) (h' : IsPat
   obtain ⟨a, b, hs, ha, hb⟩ := h.exists_isStationaryAtEnds_pathTubeTransition h'
   refine ContDiffOn.congr ?_ (h.eqOn_sobolevChart_symm_trans h')
   rw [h.sobolevChart_symm_trans_source h']
-  exact contDiffOn_infty_lineSuperposition hp hs (Θ.trans Θ'.symm).open_source
+  exact contDiffOn_lineSuperposition hp hs (Θ.trans Θ'.symm).open_source (n := ⊤)
     (h.contDiffOn_pathTubeTransition h') ha hb
 
 end IsPathTube
