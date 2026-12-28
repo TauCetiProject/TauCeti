@@ -48,9 +48,10 @@ theorem eq_of_mul_rescale_eq_mul {R : Type*} [CommRing R] {a : R} {A B F G : R�
       -- In degree `n + 1` only the constant coefficients of `A` and `B` meet a nonzero coefficient.
       have hcoeff (D E : R⟦X⟧) (hE : ∀ j < n + 1, coeff j E = 0) :
           coeff (n + 1) (D * E) = constantCoeff D * coeff (n + 1) E := by
-        rw [mul_comm D, mul_comm (constantCoeff D)]
-        exact MvPowerSeries.coeff_mul_eq_coeff_mul_constantCoeff_of_le_order
-          (order_eq_order (φ := E) ▸ nat_le_order E _ hE) D (Finsupp.degree_single _ _).le
+        rw [mul_comm D, mul_comm (constantCoeff D), constantCoeff_eq,
+          coeff_def (Finsupp.single_eq_same (a := ()) (b := n + 1)),
+          MvPowerSeries.coeff_mul_eq_coeff_mul_constantCoeff_of_le_order
+            ((nat_le_order E _ hE).trans_eq order_eq_order) D (Finsupp.degree_single () _).le]
       have hn := congrArg (coeff (n + 1)) hE
       rw [hcoeff B _ fun j hj ↦ by rw [ih j hj, map_zero],
         hcoeff A _ fun j hj ↦ by rw [coeff_rescale, ih j hj, map_zero, mul_zero],
