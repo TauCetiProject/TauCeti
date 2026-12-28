@@ -34,8 +34,8 @@ the Koszul complex of `Sym V`.
 
 * `CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower`: a thick monoidal class which
   contains the exterior powers of `V` contains its symmetric powers.
-* `TauCeti.FGComoduleCat.tensorThickHull_biproduct_exteriorPower`: the symmetric powers lie in the
-  thick tensor hull of the sum of the exterior powers.
+* `TauCeti.FGComoduleCat.tensorThickHull_biproduct_exteriorPower_symmetricPower`: the symmetric
+  powers lie in the thick tensor hull of the sum of the exterior powers.
 * `TauCeti.FGComoduleCat.exists_forall_tensorThickHull_baseChange_symmetricPower`: one finite
   projective comodule generates the symmetric powers over every coefficient ring.
 
@@ -77,13 +77,14 @@ theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
   let e (m : ℕ) : S m ≅ S m ⊗ E 0 :=
     (ρ_ _).symm ≪≫ whiskerLeftIso _ (exteriorPowerZeroIso R H V).symm
   let d (m k : ℕ) : S m ⊗ E (k + 1) ⟶ S (m + 1) ⊗ E k :=
-    ofHom (Comodule.Hom.koszulDiagonal R H V m k)
-  have hd (m k : ℕ) : ⇑(d m k) = SymmetricAlgebra.koszulDiagonal R V m k :=
-    funext (Comodule.Hom.koszulDiagonal_apply m k)
+    ofHom (Comodule.Hom.symmetricPowerKoszulDifferential R H V m k)
+  have hd (m k : ℕ) : ⇑(d m k) = SymmetricAlgebra.symmetricPowerKoszulDifferential R V m k :=
+    funext (Comodule.Hom.symmetricPowerKoszulDifferential_apply m k)
   refine hP.of_iso (e m) <| hP.of_exact_diagonals (K := fun m k ↦ S m ⊗ E k) (fun m k ↦ ?_)
-    d (fun k ↦ hd 0 k ▸ SymmetricAlgebra.koszulDiagonal_zero_injective k)
-    (fun m ↦ hd m 0 ▸ SymmetricAlgebra.koszulDiagonal_surjective m)
-    (fun m k ↦ hd m (k + 1) ▸ hd (m + 1) k ▸ SymmetricAlgebra.exact_koszulDiagonal m k) ?_
+    d (fun k ↦ hd 0 k ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_injective k)
+    (fun m ↦ hd m 0 ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_surjective m)
+    (fun m k ↦ hd m (k + 1) ▸ hd (m + 1) k ▸
+      SymmetricAlgebra.exact_symmetricPowerKoszulDifferential m k) ?_
     (fun m hm k ↦ ?_) m
   · have : Module.Projective R (S m) :=
       inferInstanceAs (Module.Projective R (SymmetricAlgebra.homogeneousSubmodule R V m))
@@ -95,7 +96,7 @@ theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
 
 /-- If the exterior powers of a finite projective comodule `V` vanish in degrees greater than `n`,
 then all the symmetric powers of `V` lie in the thick tensor hull of `⨁_{k ≤ n} ⋀ᵏ V`. -/
-theorem tensorThickHull_biproduct_exteriorPower {n : ℕ}
+theorem tensorThickHull_biproduct_exteriorPower_symmetricPower {n : ℕ}
     (hn : ∀ k, n < k → Subsingleton (⋀[R]^k V)) (m : ℕ) :
     tensorThickHull (⨁ fun k : Fin (n + 1) ↦ of (R := R) (C := H) (⋀[R]^(k : ℕ) V))
       (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
@@ -123,7 +124,8 @@ theorem exists_forall_tensorThickHull_baseChange_symmetricPower :
     (isProjective_iff _).mpr (inferInstanceAs (Module.Projective R (⋀[R]^k V)))
   exact ⟨_, (isProjective R H).prop_of_isLimit_fan (biproduct.isLimit _)
       fun k : Fin (n + 1) ↦ hE k,
-    fun A _ _ m ↦ tensorThickHull_baseChange A <| tensorThickHull_biproduct_exteriorPower
-      (fun k hk ↦ exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg k (by simpa)) m⟩
+    fun A _ _ m ↦ tensorThickHull_baseChange A <|
+      tensorThickHull_biproduct_exteriorPower_symmetricPower (fun k hk ↦
+        exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg k (by simpa)) m⟩
 
 end TauCeti.FGComoduleCat

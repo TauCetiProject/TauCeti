@@ -19,10 +19,10 @@ commutative `H`-comodule algebra and `ℓ : V → A` a morphism of comodules. Th
 differential `A ⊗ ⋀ᵏ⁺¹ V → A ⊗ ⋀ᵏ V` of `ℓ` (`LinearMap.baseChangeKoszulDifferential`) is a morphism
 of comodules. For `A = Sym V` its components `Symᵐ V ⊗ ⋀ᵏ⁺¹ V → Symᵐ⁺¹ V ⊗ ⋀ᵏ V` are morphisms of
 comodules too. If `V` is flat over `R`, they form exact sequences, see
-`TauCeti.SymmetricAlgebra.exact_koszulDiagonal`. So for `m > 0` the symmetric power `Symᵐ V` has an
-equivariant left resolution by the tensor products `Symᵐ⁻ᵏ V ⊗ ⋀ᵏ V`, `0 < k ≤ m`, of exterior
-powers with lower symmetric powers. This holds also in positive characteristic, where `Symᵐ V` is in
-general not a direct summand of a tensor power.
+`TauCeti.SymmetricAlgebra.exact_symmetricPowerKoszulDifferential`. So for `m > 0` the symmetric
+power `Symᵐ V` has an equivariant left resolution by the tensor products `Symᵐ⁻ᵏ V ⊗ ⋀ᵏ V`,
+`0 < k ≤ m`, of exterior powers with lower symmetric powers. This holds also in positive
+characteristic, where `Symᵐ V` is in general not a direct summand of a tensor power.
 
 The proof is by induction on `k`. Exterior multiplication `V ⊗ ⋀ᵏ V → ⋀ᵏ⁺¹ V` is a morphism of
 comodules, and the differential is determined by
@@ -32,7 +32,8 @@ comodules, and the differential is determined by
 
 * `TauCeti.Comodule.Hom.koszulDifferential`: the Koszul differential of a morphism of comodules from
   `V` to a commutative comodule algebra.
-* `TauCeti.Comodule.Hom.koszulDiagonal`: the graded components for the symmetric algebra.
+* `TauCeti.Comodule.Hom.symmetricPowerKoszulDifferential`: the graded components for the
+  symmetric algebra.
 -/
 
 public section
@@ -209,10 +210,10 @@ attribute [local instance] symmetricAlgebra symmetricPower
 variable (R H V) in
 /-- The component `Symᵐ V ⊗ ⋀ᵏ⁺¹ V → Symᵐ⁺¹ V ⊗ ⋀ᵏ V` of the Koszul differential of the symmetric
 algebra of a comodule, as a comodule morphism. -/
-noncomputable def Hom.koszulDiagonal (m k : ℕ) :
+noncomputable def Hom.symmetricPowerKoszulDifferential (m k : ℕ) :
     Hom R H (SymmetricAlgebra.homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 1) V)
       (SymmetricAlgebra.homogeneousSubmodule R V (m + 1) ⊗[R] ⋀[R]^k V) where
-  toLinearMap := SymmetricAlgebra.koszulDiagonal R V m k
+  toLinearMap := SymmetricAlgebra.symmetricPowerKoszulDifferential R V m k
   map_coact := by
     let i (m k : ℕ) := tensorMap (symmetricPowerSubtype R H V m) (Hom.id R H (⋀[R]^k V))
     let D := koszulDifferential (isRightComoduleAlgebra_symmetricAlgebra R H V)
@@ -226,26 +227,31 @@ noncomputable def Hom.koszulDiagonal (m k : ℕ) :
         (by ext; simp [i])
     · exact LinearMap.ext fun y ↦ by
         simpa [D, i, LinearMap.rTensor_def] using
-          SymmetricAlgebra.subtype_rTensor_koszulDiagonal m k y
+          SymmetricAlgebra.subtype_rTensor_symmetricPowerKoszulDifferential m k y
 
 @[simp]
-theorem Hom.koszulDiagonal_toLinearMap (m k : ℕ) :
-    (koszulDiagonal R H V m k).toLinearMap = SymmetricAlgebra.koszulDiagonal R V m k :=
+theorem Hom.symmetricPowerKoszulDifferential_toLinearMap (m k : ℕ) :
+    (symmetricPowerKoszulDifferential R H V m k).toLinearMap =
+      SymmetricAlgebra.symmetricPowerKoszulDifferential R V m k :=
   (rfl)
 
 @[simp]
-theorem Hom.koszulDiagonal_apply (m k : ℕ)
+theorem Hom.symmetricPowerKoszulDifferential_apply (m k : ℕ)
     (x : SymmetricAlgebra.homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 1) V) :
-    koszulDiagonal R H V m k x = SymmetricAlgebra.koszulDiagonal R V m k x :=
+    symmetricPowerKoszulDifferential R H V m k x =
+      SymmetricAlgebra.symmetricPowerKoszulDifferential R V m k x :=
   (rfl)
 
 -- Not `@[simp]`: `ComoduleCat.ofHom_comp` rewrites the left-hand side to a categorical composite.
 /-- The composite of two consecutive components of the Koszul differential is zero. -/
-theorem Hom.koszulDiagonal_comp_koszulDiagonal (m k : ℕ) :
-    (koszulDiagonal R H V (m + 1) k).comp (koszulDiagonal R H V m (k + 1)) = 0 :=
+theorem Hom.symmetricPowerKoszulDifferential_comp_symmetricPowerKoszulDifferential (m k : ℕ) :
+    (symmetricPowerKoszulDifferential R H V (m + 1) k).comp
+      (symmetricPowerKoszulDifferential R H V m (k + 1)) = 0 :=
   Hom.toLinearMap_injective <| by
-    rw [comp_toLinearMap, koszulDiagonal_toLinearMap, koszulDiagonal_toLinearMap,
-      SymmetricAlgebra.koszulDiagonal_comp_koszulDiagonal, zero_toLinearMap]
+    rw [comp_toLinearMap, symmetricPowerKoszulDifferential_toLinearMap,
+      symmetricPowerKoszulDifferential_toLinearMap,
+      SymmetricAlgebra.symmetricPowerKoszulDifferential_comp_symmetricPowerKoszulDifferential,
+      zero_toLinearMap]
 
 end SymmetricPower
 

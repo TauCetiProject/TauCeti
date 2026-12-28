@@ -20,16 +20,16 @@ flat over `R`, these are exact. They express the symmetric powers by exterior po
 
 ## Main definitions
 
-* `TauCeti.SymmetricAlgebra.koszulDiagonal`: the component
+* `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential`: the component
   `Symᵐ V ⊗ ⋀ᵏ⁺¹ V → Symᵐ⁺¹ V ⊗ ⋀ᵏ V` of the Koszul differential.
 
 ## Main results
 
-* `TauCeti.SymmetricAlgebra.koszulDiagonal_surjective`: `Symᵐ V ⊗ ⋀¹ V → Symᵐ⁺¹ V ⊗ ⋀⁰ V` is
-  surjective.
-* `TauCeti.SymmetricAlgebra.exact_koszulDiagonal`,
-  `TauCeti.SymmetricAlgebra.koszulDiagonal_zero_injective`: for `V` flat, the complexes are exact in
-  the middle and on the left.
+* `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_surjective`:
+  `Symᵐ V ⊗ ⋀¹ V → Symᵐ⁺¹ V ⊗ ⋀⁰ V` is surjective.
+* `TauCeti.SymmetricAlgebra.exact_symmetricPowerKoszulDifferential`,
+  `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_injective`: for `V` flat, the
+  complexes are exact in the middle and on the left.
 
 ## References
 
@@ -73,7 +73,7 @@ private theorem koszulDifferential_incl_mem (m k : ℕ)
 
 variable (R V) in
 /-- The component `Symᵐ V ⊗ ⋀ᵏ⁺¹ V → Symᵐ⁺¹ V ⊗ ⋀ᵏ V` of the Koszul differential of `Sym V`. -/
-noncomputable def koszulDiagonal (m k : ℕ) :
+noncomputable def symmetricPowerKoszulDifferential (m k : ℕ) :
     homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 1) V →ₗ[R]
       homogeneousSubmodule R V (m + 1) ⊗[R] ⋀[R]^k V :=
   LinearMap.codRestrictOfInjective
@@ -81,30 +81,34 @@ noncomputable def koszulDiagonal (m k : ℕ) :
       incl R V m (k + 1)) (incl R V (m + 1) k) (incl_injective _ _)
     (koszulDifferential_incl_mem m k)
 
-/-- The Koszul diagonals are the restrictions of the Koszul differential. -/
+/-- The components are the restrictions of the Koszul differential of `Sym V`. -/
 @[simp]
-theorem subtype_rTensor_koszulDiagonal (m k : ℕ)
+theorem subtype_rTensor_symmetricPowerKoszulDifferential (m k : ℕ)
     (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 1) V) :
-    (homogeneousSubmodule R V (m + 1)).subtype.rTensor _ (koszulDiagonal R V m k y) =
+    (homogeneousSubmodule R V (m + 1)).subtype.rTensor _
+        (symmetricPowerKoszulDifferential R V m k y) =
       (SymmetricAlgebra.ι R V).baseChangeKoszulDifferential k
         ((homogeneousSubmodule R V m).subtype.rTensor _ y) :=
   LinearMap.codRestrictOfInjective_comp_apply _ _ _ _ y
 
-/-- The composite of two consecutive Koszul diagonals is zero, on elements. -/
+/-- The composite of two consecutive components of the Koszul differential is zero, on elements. -/
 @[simp]
-theorem koszulDiagonal_koszulDiagonal (m k : ℕ)
+theorem symmetricPowerKoszulDifferential_symmetricPowerKoszulDifferential (m k : ℕ)
     (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 2) V) :
-    koszulDiagonal R V (m + 1) k (koszulDiagonal R V m (k + 1) y) = 0 :=
+    symmetricPowerKoszulDifferential R V (m + 1) k
+      (symmetricPowerKoszulDifferential R V m (k + 1) y) = 0 :=
   incl_injective _ _ <| by
-    rw [subtype_rTensor_koszulDiagonal, subtype_rTensor_koszulDiagonal, map_zero]
+    rw [subtype_rTensor_symmetricPowerKoszulDifferential,
+      subtype_rTensor_symmetricPowerKoszulDifferential, map_zero]
     exact LinearMap.congr_fun
       ((SymmetricAlgebra.ι R V).baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential k) _
 
-/-- The composite of two consecutive Koszul diagonals is zero. -/
+/-- The composite of two consecutive components of the Koszul differential is zero. -/
 @[simp]
-theorem koszulDiagonal_comp_koszulDiagonal (m k : ℕ) :
-    koszulDiagonal R V (m + 1) k ∘ₗ koszulDiagonal R V m (k + 1) = 0 :=
-  LinearMap.ext (koszulDiagonal_koszulDiagonal m k)
+theorem symmetricPowerKoszulDifferential_comp_symmetricPowerKoszulDifferential (m k : ℕ) :
+    symmetricPowerKoszulDifferential R V (m + 1) k ∘ₗ
+      symmetricPowerKoszulDifferential R V m (k + 1) = 0 :=
+  LinearMap.ext (symmetricPowerKoszulDifferential_symmetricPowerKoszulDifferential m k)
 
 section Exact
 
@@ -112,23 +116,27 @@ variable [Module.Flat R V]
 
 /-- For a flat module `V`, the sequences
 `Symᵐ V ⊗ ⋀ᵏ⁺² V → Symᵐ⁺¹ V ⊗ ⋀ᵏ⁺¹ V → Symᵐ⁺² V ⊗ ⋀ᵏ V` are exact. -/
-theorem exact_koszulDiagonal (m k : ℕ) :
-    Function.Exact (koszulDiagonal R V m (k + 1)) (koszulDiagonal R V (m + 1) k) := by
-  refine fun y ↦ ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ koszulDiagonal_koszulDiagonal m k x⟩
-  rw [← map_eq_zero_iff _ (incl_injective _ _), subtype_rTensor_koszulDiagonal,
+theorem exact_symmetricPowerKoszulDifferential (m k : ℕ) :
+    Function.Exact (symmetricPowerKoszulDifferential R V m (k + 1))
+      (symmetricPowerKoszulDifferential R V (m + 1) k) := by
+  refine fun y ↦ ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸
+    symmetricPowerKoszulDifferential_symmetricPowerKoszulDifferential m k x⟩
+  rw [← map_eq_zero_iff _ (incl_injective _ _), subtype_rTensor_symmetricPowerKoszulDifferential,
     exact_baseChangeKoszulDifferential_symmetricAlgebra k] at hy
   obtain ⟨x, hx⟩ := hy
   -- The component of degree `m` of a primitive is again a primitive.
   obtain ⟨z, hz⟩ := (range_incl (R := R) (V := V) m (k + 2)).ge
     (DirectSum.rTensor_proj_mem_decomposeTensor _ x)
   refine ⟨z, incl_injective _ _ ?_⟩
-  rw [subtype_rTensor_koszulDiagonal, hz, ← LinearMap.rTensor_proj_baseChangeKoszulDifferential
-    (d := 1) _ (ι_mem_homogeneousSubmodule R V), hx, rTensor_proj_incl]
+  rw [subtype_rTensor_symmetricPowerKoszulDifferential, hz,
+    ← LinearMap.rTensor_proj_baseChangeKoszulDifferential (d := 1) _
+      (ι_mem_homogeneousSubmodule R V), hx, rTensor_proj_incl]
 
 /-- For a flat module `V`, the map `Sym⁰ V ⊗ ⋀ᵏ⁺¹ V → Sym¹ V ⊗ ⋀ᵏ V` is injective. -/
-theorem koszulDiagonal_zero_injective (k : ℕ) : Function.Injective (koszulDiagonal R V 0 k) := by
+theorem symmetricPowerKoszulDifferential_zero_injective (k : ℕ) :
+    Function.Injective (symmetricPowerKoszulDifferential R V 0 k) := by
   refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ incl_injective _ _ ?_
-  rw [← map_eq_zero_iff _ (incl_injective _ _), subtype_rTensor_koszulDiagonal,
+  rw [← map_eq_zero_iff _ (incl_injective _ _), subtype_rTensor_symmetricPowerKoszulDifferential,
     exact_baseChangeKoszulDifferential_symmetricAlgebra k] at hy
   obtain ⟨x, hx⟩ := hy
   rw [map_zero, ← rTensor_proj_incl, ← hx]
@@ -138,14 +146,15 @@ theorem koszulDiagonal_zero_injective (k : ℕ) : Function.Injective (koszulDiag
 end Exact
 
 /-- The map `Symᵐ V ⊗ ⋀¹ V → Symᵐ⁺¹ V ⊗ ⋀⁰ V` is surjective. -/
-theorem koszulDiagonal_surjective (m : ℕ) : Function.Surjective (koszulDiagonal R V m 0) := by
+theorem symmetricPowerKoszulDifferential_surjective (m : ℕ) :
+    Function.Surjective (symmetricPowerKoszulDifferential R V m 0) := by
   rw [← LinearMap.range_eq_top, eq_top_iff, ← TensorProduct.span_tmul_eq_top, Submodule.span_le]
   rintro _ ⟨⟨s, hs⟩, x, rfl⟩
   suffices h : s ⊗ₜ[R] x ∈ LinearMap.range
       (((SymmetricAlgebra.ι R V).baseChangeKoszulDifferential 0).restrictScalars R ∘ₗ
         incl R V m 1) by
     obtain ⟨y, hy⟩ := h
-    exact ⟨y, incl_injective _ _ ((subtype_rTensor_koszulDiagonal ..).trans hy)⟩
+    exact ⟨y, incl_injective _ _ ((subtype_rTensor_symmetricPowerKoszulDifferential ..).trans hy)⟩
   rw [homogeneousSubmodule_add] at hs
   induction hs using Submodule.mul_induction_on' with
   | mem_mul_mem a ha b hb =>
