@@ -125,7 +125,8 @@ theorem equivOfPresentation_symm_completionToMax_dp {ξ : I} (hξ : I = span {(�
     periodPDEnvelopeOfIdeal.completionToMax_algebraMap,
     periodPDEnvelopeOfIdeal.toMax_inclusion_dp, equivOfPresentation_symm_algebraMap, map_mul,
     map_mul, map_pow, map_pow,
-    IsScalarTower.algebraMap_apply ℤ_[p] A (periodMaxEnvelopeOfIdeal p I), AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply A P]
+    IsScalarTower.algebraMap_apply ℤ_[p] A (periodMaxEnvelopeOfIdeal p I), AlgEquiv.commutes,
+    ← IsScalarTower.algebraMap_apply A P]
 
 variable {ξ : A} (hξ : I = span {ξ})
 
