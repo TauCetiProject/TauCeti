@@ -229,10 +229,7 @@ theorem RaisesDegree.mul_sub_one [Ring A] [Fintype η] [DecidableEq η] {X Y : M
 blocks of equal degree, ordered by decreasing degree. -/
 theorem raisesDegree_zero_iff_blockTriangular [Zero A] {X : Matrix η η A} :
     RaisesDegree deg 0 X ↔ X.BlockTriangular (OrderDual.toDual ∘ deg) := by
-  simp only [raisesDegree_iff, BlockTriangular, add_zero, Function.comp_apply,
-    OrderDual.toDual_lt_toDual]
-  exact ⟨fun h i j hij ↦ by_contra fun hne ↦ (h i j hne).not_gt hij,
-    fun h i j hne ↦ le_of_not_gt fun hlt ↦ hne (h hlt)⟩
+  rw [raisesDegree_iff_hasWeightShift, hasWeightShift_Ici_zero_iff_blockTriangular]
 
 /-- The inverse of a matrix raising the degree by at least `0` raises it by at least `0`. -/
 theorem RaisesDegree.inv [CommRing A] [Fintype η] [DecidableEq η] {X : Matrix η η A}
@@ -420,13 +417,13 @@ theorem RaisesDegree.mul_sub_add_sub_one [Ring A] [Fintype η] [DecidableEq η]
 theorem blockUnitriangular_iff_raisesDegree_sub_one [AddGroupWithOne A] [DecidableEq η]
     {μ : η → ℤ} {M : Matrix η η A} :
     M.BlockUnitriangular μ ↔ RaisesDegree (fun i ↦ -μ i) 1 (M - 1) := by
-  rw [blockUnitriangular_iff_forall_le, raisesDegree_iff]
-  refine ⟨fun h r s hrs ↦ ?_, fun h r s hrs ↦ ?_⟩
-  · by_contra hnot
-    exact hrs (sub_eq_zero.mpr (h r s (by omega)))
-  · by_contra hne
-    have := h r s (sub_ne_zero.mpr hne)
+  have h : Set.Ici (1 : ℤ) = Set.Ioi 0 := by
+    ext
+    simp only [Set.mem_Ici, Set.mem_Ioi]
     omega
+  rw [raisesDegree_iff_hasWeightShift, h, hasWeightShift_Ioi_zero_iff_blockUnitriangular]
+  simp only [blockUnitriangular_iff_forall_le, Function.comp_apply, OrderDual.toDual_le_toDual,
+    neg_le_neg_iff]
 
 end Matrix
 

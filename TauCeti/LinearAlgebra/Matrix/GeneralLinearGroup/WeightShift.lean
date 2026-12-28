@@ -111,13 +111,8 @@ theorem weightShiftSubgroup_Ici_zero_eq_blockTriangularGroup (w : n → M) :
   have := addRightMono_of_addRightStrictMono M
   have shift (X : Matrix n n R) :
       HasWeightShift w (Set.Ici 0) (X - 1) ↔ X.BlockTriangular (OrderDual.toDual ∘ w) := by
-    rw [← BlockTriangular.sub_iff_left blockTriangular_one]
-    simp only [hasWeightShift_iff, Set.mem_Ici, sub_nonneg, BlockTriangular,
-      Function.comp_apply, OrderDual.toDual_lt_toDual]
-    exact forall₂_congr fun _ _ ↦ by
-      rw [← not_lt]
-      exact ⟨fun h hbad ↦ by_contra fun hne ↦ h hne hbad,
-        fun h hne hbad ↦ hne (h hbad)⟩
+    rw [hasWeightShift_Ici_zero_iff_blockTriangular,
+      BlockTriangular.sub_iff_left blockTriangular_one]
   apply Subgroup.ext
   intro g
   rw [mem_weightShiftSubgroup, shift, shift, mem_blockTriangularGroup_iff]
@@ -131,13 +126,7 @@ theorem weightShiftSubgroup_Ioi_zero_eq_unitriangularSubgroup (w : n → M) :
   apply Subgroup.ext
   intro g
   rw [mem_weightShiftSubgroup_iff_of_subset_Ioi subset_rfl, mem_unitriangularSubgroup,
-    blockUnitriangular_iff_forall_le]
-  simp only [hasWeightShift_iff, Set.mem_Ioi, sub_pos, Matrix.sub_apply, sub_ne_zero,
-    Function.comp_apply, OrderDual.toDual_le_toDual]
-  exact forall₂_congr fun _ _ ↦ by
-    rw [← not_le]
-    exact ⟨fun h hbad ↦ by_contra fun hne ↦ h hne hbad,
-      fun h hne hbad ↦ hne (h hbad)⟩
+    hasWeightShift_Ioi_zero_iff_blockUnitriangular]
 
 end BlockGroups
 

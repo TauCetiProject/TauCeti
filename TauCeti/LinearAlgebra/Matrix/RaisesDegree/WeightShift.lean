@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.Algebra.Order.UpperLower
+public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift.Basic
 import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Algebra.Ring.GeomSum
@@ -24,6 +25,8 @@ moreover an upper set, `g⁻¹ - 1` shifts the weight into `S` whenever `g - 1` 
 
 ## Main results
 
+* Nonnegative shifts characterize block triangularity for the reversed weights. Positive shifts
+  of the difference from the identity characterize block unitriangularity.
 * `Matrix.HasWeightShift.isNilpotent` and `Matrix.HasWeightShift.isNilpotent_of_addLeftMono`:
   a matrix with positive shifts is nilpotent under right strict or left order invariance.
 * `Matrix.HasWeightShift.units_inv_sub_one`: passage to the inverse.
@@ -41,6 +44,26 @@ open scoped Pointwise commutatorElement
 namespace Matrix
 
 variable {n M R : Type*} {w : n → M} {S T : Set M}
+
+/-- Nonnegative weight shifts are equivalent to block triangularity for the reversed weights. -/
+theorem hasWeightShift_Ici_zero_iff_blockTriangular [Zero R] [AddGroup M] [LinearOrder M]
+    [AddRightMono M] {X : Matrix n n R} :
+    HasWeightShift w (Set.Ici 0) X ↔ X.BlockTriangular (OrderDual.toDual ∘ w) := by
+  simp only [hasWeightShift_iff, Set.mem_Ici, sub_nonneg, BlockTriangular,
+    Function.comp_apply, OrderDual.toDual_lt_toDual]
+  exact ⟨fun h i j hij ↦ by_contra fun hne ↦ (h i j hne).not_gt hij,
+    fun h i j hne ↦ le_of_not_gt fun hlt ↦ hne (h hlt)⟩
+
+/-- The difference from the identity has positive weight shifts exactly when the matrix is block
+unitriangular for the reversed weights. -/
+theorem hasWeightShift_Ioi_zero_iff_blockUnitriangular [AddGroupWithOne R] [DecidableEq n]
+    [AddGroup M] [LinearOrder M] [AddRightStrictMono M] {X : Matrix n n R} :
+    HasWeightShift w (Set.Ioi 0) (X - 1) ↔ X.BlockUnitriangular (OrderDual.toDual ∘ w) := by
+  rw [blockUnitriangular_iff_forall_le]
+  simp only [hasWeightShift_iff, Set.mem_Ioi, sub_pos, Matrix.sub_apply, sub_ne_zero,
+    Function.comp_apply, OrderDual.toDual_le_toDual]
+  exact ⟨fun h i j hij ↦ by_contra fun hne ↦ (h i j hne).not_ge hij,
+    fun h i j hne ↦ lt_of_not_ge fun hle ↦ hne (h i j hle)⟩
 
 section Ordered
 
