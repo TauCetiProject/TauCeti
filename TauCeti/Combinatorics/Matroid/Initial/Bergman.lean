@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Matroid.Initial.Flag
 public import TauCeti.Analysis.Convex.Cone.Intrinsic
-public import TauCeti.Algebra.Order.BigOperators.Sum.Chain
+public import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 
 /-!
 # The support of the flag cones of a matroid

@@ -72,10 +72,7 @@ theorem Finset.mem_intrinsicInterior_indicatorCone_iff {α : Type*} {𝓕 : Fins
   rw [indicatorCone_def, image_eq_range, PointedCone.mem_intrinsicInterior_hull_range_iff]
   constructor
   · rintro ⟨b, hb, rfl⟩
-    let c := Function.extend Subtype.val b (0 : Set α → ℝ)
-    have he (F : 𝓕) : c F.val = b F := Subtype.val_injective.extend_apply b _ F
-    refine ⟨c, fun F h ↦ (he ⟨F, h⟩).symm ▸ hb ⟨F, h⟩, ?_⟩
-    rw [← hsum]
-    exact Finset.sum_congr rfl fun F _ ↦ by rw [he F]
+    obtain ⟨c, rfl⟩ := Subtype.val_injective.surjective_comp_right b
+    exact ⟨c, fun F h ↦ hb ⟨F, h⟩, (hsum c).symm⟩
   · rintro ⟨c, hc, rfl⟩
     exact ⟨fun F ↦ c F.val, fun F ↦ hc F.val F.property, hsum c⟩
