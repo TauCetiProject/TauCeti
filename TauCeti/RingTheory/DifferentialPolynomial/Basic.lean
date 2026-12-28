@@ -34,6 +34,8 @@ also differentiate the base coordinates.
   universal property.
 * `TauCeti.DifferentialPolynomial.induction_on_deriv`: induction on differential polynomials.
 * `TauCeti.DifferentialPolynomial.map_lift`: substitution is natural in the differential algebra.
+* `TauCeti.DifferentialPolynomial.lift_injective_of_forall_eq_X`: a criterion for injectivity of
+  substitution.
 -/
 
 public section
@@ -135,6 +137,26 @@ theorem map_lift {C : Type*} [CommSemiring C] [Algebra k C] {E : Derivation k C 
     (hφ : ∀ b, φ (D b) = E (φ b)) (P : DifferentialPolynomial k ι) :
     φ (lift D y P) = lift E (fun j ↦ φ (y j)) P :=
   DFunLike.congr_fun (eq_lift (φ := φ.comp (lift D y)) (by simp [hφ]) (by simp)) P
+
+/-- **A criterion for injectivity of substitution.** Suppose that a homomorphism `φ` of differential
+algebras from `B` to a polynomial algebra maps `yⱼ` to an indeterminate `X (e (j, 0))`, and that the
+derivation of the polynomial algebra maps `X (e (j, n))` to `X (e (j, n + 1))`, for an injective
+family of indices `e`. Then the elements `yⱼ` and their derivatives are algebraically
+independent. -/
+theorem lift_injective_of_forall_eq_X {σ : Type*}
+    {δ : Derivation k (MvPolynomial σ k) (MvPolynomial σ k)} {e : ι × ℕ → σ}
+    (he : Function.Injective e) (hδ : ∀ p, δ (X (e p)) = X (e (p.1, p.2 + 1)))
+    (φ : B →ₐ[k] MvPolynomial σ k) (hφ : ∀ b, φ (D b) = δ (φ b))
+    (hy : ∀ j, φ (y j) = X (e (j, 0))) : Function.Injective (lift D y) := by
+  have hδn (j : ι) (n : ℕ) : δ^[n] (X (e (j, 0))) = X (e (j, n)) := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [Function.iterate_succ_apply', ih, hδ]
+  have h : rename e = φ.comp (lift D y) := algHom_ext fun p ↦ by
+    rw [rename_X, AlgHom.comp_apply, map_lift y φ hφ, lift_X, hy, hδn]
+  refine .of_comp (f := φ) ?_
+  rw [← AlgHom.coe_comp, ← h]
+  exact rename_injective e he
 
 /-- Substituting the indeterminates themselves changes nothing. -/
 @[simp]

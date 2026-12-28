@@ -26,7 +26,7 @@ There are two forms of the identity.
 * If `λ` and `μ` are elements of `k`, the values of the brackets are differential polynomials, and
   `{a_λ ·}` is a derivation. The identity is a formula for the commutator of two such derivations.
 * If `λ` and `μ` are indeterminates, the identity is a formula for the coefficients of `λᵐ μⁿ`.
-  It is the first form over the ring of constants `k[λ][μ]`.
+  It follows from the first form over the ring of constants `k[λ][μ]`, for an arbitrary `H`.
 
 ## Main definitions
 
@@ -37,6 +37,8 @@ There are two forms of the identity.
 * `TauCeti.DifferentialPolynomial.lie_lambdaBracketAt`: the Jacobi identity at constants.
 * `TauCeti.DifferentialPolynomial.coeff_lambdaBracket_jacobi`: the Jacobi identity for the
   coefficients.
+* `TauCeti.DifferentialPolynomial.coeff_lambdaBracket_jacobi_of_lie`: for an arbitrary `H`, the
+  second follows from the first over `k[λ][μ]`.
 * `TauCeti.DifferentialPolynomial.map_lambdaBracketAt`: homomorphisms which preserve λ-brackets
   preserve their values at constants.
 
@@ -185,8 +187,8 @@ private theorem jacobi_X_X (hH : ∀ i j, H i j ∈ Algebra.adjoin k {OreExtensi
   induction a using induction_on_deriv generalizing r with
   | C s => simp
   | X s =>
-    simp only [lambdaBracket_X_X, shifted_lambdaBracket_right H (hH s j),
-      shifted_lambdaBracket_left H (hH s i), hH', map_neg,
+    simp only [lambdaBracket_X_X, pow_zero, one_mul, mul_one,
+      shifted_lambdaBracket_right H (hH s j), shifted_lambdaBracket_left H (hH s i), hH', map_neg,
       LinearMap.neg_apply]
     abel
   | add a c ha hc =>
@@ -216,7 +218,8 @@ private theorem jacobi_X (hH : ∀ i j, H i j ∈ Algebra.adjoin k {OreExtension
   | C s => simp
   | X i =>
     rw [lambdaBracketAt_apply, jacobi_X_X hH hH']
-    simp only [lambdaBracket_X_X, lambdaBracketAt_apply, shifted_lambdaBracket_right H (hH i j)]
+    simp only [lambdaBracket_X_X, pow_zero, one_mul, mul_one, lambdaBracketAt_apply,
+      shifted_lambdaBracket_right H (hH i j)]
     rw [add_comm m l]
     simp
   | add b c hb hc =>
@@ -330,21 +333,29 @@ private theorem sum_support_sum_support {M : Type*} [Zero M] (P : ℕ →₀ M) 
     have h1 : P i ≠ 0 := fun h ↦ h2 (by simp [hQ i h])
     exact ⟨⟨i, j⟩, by simp_all, hne, rfl⟩
 
-/-- **The Jacobi identity for the λ-bracket**, for indeterminates `λ` and `μ`. Comparing the
-coefficients of `λᵐ μⁿ` in `{a_λ {b_μ c}} - {b_μ {a_λ c}} = {{a_λ b}_{λ+μ} c}` gives
+/-- **From constants to coefficients in the Jacobi identity.** For an arbitrary matrix `H`, let the
+Jacobi identity for `a` and `b` hold at the constants `λ` and `μ` after the change of the ring of
+constants from `k` to `k[λ][μ]`. Then it holds for the coefficients, in the form
 `a₍ₘ₎(b₍ₙ₎c) - b₍ₙ₎(a₍ₘ₎c) = ∑_{i+j=m+n} (j choose n) (a₍ᵢ₎b)₍ⱼ₎c`, where `a₍ₙ₎b` is the
 coefficient of `λⁿ` in `{a_λ b}`. -/
-theorem coeff_lambdaBracket_jacobi (hH : ∀ i j, H i j ∈ Algebra.adjoin k {OreExtension.X})
-    (hH' : ∀ i j, formalAdjoint (H i j) = -H j i) (m n : ℕ) (a b c : DifferentialPolynomial k ι) :
+theorem coeff_lambdaBracket_jacobi_of_lie {a b : DifferentialPolynomial k ι}
+    {H' : Matrix ι ι (deriv k[X][X] ι).OperatorRing}
+    (hH' : H' = H.map (map (MvPolynomial.map (Polynomial.C.comp Polynomial.C)) (map_deriv _)))
+    (h : ⁅lambdaBracketAt H' (Polynomial.C Polynomial.X)
+          (MvPolynomial.map (Polynomial.C.comp Polynomial.C) a),
+        lambdaBracketAt H' Polynomial.X (MvPolynomial.map (Polynomial.C.comp Polynomial.C) b)⁆ =
+      lambdaBracketAt H' (Polynomial.C Polynomial.X + Polynomial.X)
+        (lambdaBracketAt H' (Polynomial.C Polynomial.X)
+          (MvPolynomial.map (Polynomial.C.comp Polynomial.C) a)
+          (MvPolynomial.map (Polynomial.C.comp Polynomial.C) b)))
+    (m n : ℕ) (c : DifferentialPolynomial k ι) :
     coeff (lambdaBracket H a (coeff (lambdaBracket H b c) n)) m -
         coeff (lambdaBracket H b (coeff (lambdaBracket H a c) m)) n =
       ∑ p ∈ Finset.antidiagonal (m + n),
         p.2.choose n • coeff (lambdaBracket H (coeff (lambdaBracket H a b) p.1) c) p.2 := by
+  subst hH'
   -- Compare the coefficients of `λᵐ μⁿ` in the identity for the constants `λ` and `μ`.
-  have h := congr($(lie_lambdaBracketAt (H := H.map (map (MvPolynomial.map ψ) (map_deriv ψ)))
-    (fun i j ↦ map_mem_adjoin (hH i j)) (fun i j ↦ by simp [← map_formalAdjoint, hH'])
-    (Polynomial.C Polynomial.X) Polynomial.X (MvPolynomial.map ψ a) (MvPolynomial.map ψ b))
-    (MvPolynomial.map ψ c))
+  replace h := congr($h (MvPolynomial.map ψ c))
   simp only [Derivation.commutator_apply, lambdaBracketAt_map, Finsupp.sum, map_sum, map_smul,
     sum_apply, Derivation.map_smul, smul_apply] at h
   ext d
@@ -362,6 +373,19 @@ theorem coeff_lambdaBracket_jacobi (hH : ∀ i j, H i j ∈ Algebra.adjoin k {Or
     sum_support_sum_support _ _ (hQ b c a) (fun _ q ↦ q.coeff d) (by simp),
     sum_support_sum_support _ _ (hQ a c b) (fun _ q ↦ q.coeff d) (by simp)] at h
   simpa [MvPolynomial.coeff_sum, coeff_def, -nsmul_eq_mul, ← nsmul_eq_mul] using h
+
+/-- **The Jacobi identity for the λ-bracket**, for indeterminates `λ` and `μ`. Comparing the
+coefficients of `λᵐ μⁿ` in `{a_λ {b_μ c}} - {b_μ {a_λ c}} = {{a_λ b}_{λ+μ} c}` gives
+`a₍ₘ₎(b₍ₙ₎c) - b₍ₙ₎(a₍ₘ₎c) = ∑_{i+j=m+n} (j choose n) (a₍ᵢ₎b)₍ⱼ₎c`, where `a₍ₙ₎b` is the
+coefficient of `λⁿ` in `{a_λ b}`. -/
+theorem coeff_lambdaBracket_jacobi (hH : ∀ i j, H i j ∈ Algebra.adjoin k {OreExtension.X})
+    (hH' : ∀ i j, formalAdjoint (H i j) = -H j i) (m n : ℕ) (a b c : DifferentialPolynomial k ι) :
+    coeff (lambdaBracket H a (coeff (lambdaBracket H b c) n)) m -
+        coeff (lambdaBracket H b (coeff (lambdaBracket H a c) m)) n =
+      ∑ p ∈ Finset.antidiagonal (m + n),
+        p.2.choose n • coeff (lambdaBracket H (coeff (lambdaBracket H a b) p.1) c) p.2 :=
+  coeff_lambdaBracket_jacobi_of_lie rfl (lie_lambdaBracketAt (fun i j ↦ map_mem_adjoin (hH i j))
+    (fun i j ↦ by simp [← map_formalAdjoint, hH']) _ _ _ _) m n c
 
 end Coeff
 

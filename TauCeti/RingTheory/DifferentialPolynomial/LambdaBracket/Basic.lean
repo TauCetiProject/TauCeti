@@ -56,7 +56,7 @@ the *master formula* of Barakat, De Sole and Kac.
   `TauCeti.DifferentialPolynomial.lambdaBracket_deriv_right`: sesquilinearity.
 * `TauCeti.DifferentialPolynomial.lambdaBracket_mul_left`,
   `TauCeti.DifferentialPolynomial.lambdaBracket_mul_right`: the Leibniz rules.
-* `TauCeti.DifferentialPolynomial.eq_lambdaBracket`: the bracket is determined by these rules.
+* `TauCeti.DifferentialPolynomial.eq_lambdaBracket_iff`: the bracket is determined by these rules.
 * `TauCeti.DifferentialPolynomial.formalAdjoint_lambdaBracket`: skew-symmetry of the bracket follows
   from skew-symmetry on the indeterminates.
 * `TauCeti.DifferentialPolynomial.map_lambdaBracket`: a homomorphism of differential rings
@@ -154,21 +154,24 @@ theorem lambdaBracket_apply (a b : DifferentialPolynomial k ι) :
       linearization (fun j ↦ formalAdjoint (linearization (fun i ↦ formalAdjoint (H i j)) a)) b :=
   (rfl)
 
-/-- The bracket with an indeterminate on the right. -/
-theorem lambdaBracket_X_right (a : DifferentialPolynomial k ι) (j : ι) :
-    lambdaBracket H a (X (j, 0)) =
-      formalAdjoint (linearization (fun i ↦ formalAdjoint (H i j)) a) := by
-  simp [lambdaBracket_apply]
+/-- The bracket with a derivative `yⱼ⁽ⁿ⁾` of an indeterminate on the right. -/
+theorem lambdaBracket_X_right (a : DifferentialPolynomial k ι) (q : ι × ℕ) :
+    lambdaBracket H a (X q) =
+      OreExtension.X ^ q.2 * formalAdjoint (linearization (fun i ↦ formalAdjoint (H i q.1)) a) := by
+  rw [lambdaBracket_apply, linearization_X]
 
-/-- The bracket with an indeterminate on the left. -/
-theorem lambdaBracket_X_left (i : ι) (b : DifferentialPolynomial k ι) :
-    lambdaBracket H (X (i, 0)) b = linearization (H i) b := by
-  simp [lambdaBracket_apply]
+/-- The bracket with a derivative `yᵢ⁽ᵐ⁾` of an indeterminate on the left. -/
+theorem lambdaBracket_X_left (p : ι × ℕ) (b : DifferentialPolynomial k ι) :
+    lambdaBracket H (X p) b = linearization (H p.1) b * (-OreExtension.X) ^ p.2 := by
+  simp [lambdaBracket_apply, linearization_mul_right]
 
-/-- The bracket of two indeterminates. -/
+/-- The bracket of two derivatives of indeterminates: `{yᵢ⁽ᵐ⁾_λ yⱼ⁽ⁿ⁾} = (λ + ∂)ⁿ (-λ)ᵐ {yᵢ_λ yⱼ}`.
+For `m = n = 0` it is `H i j`. -/
 @[simp]
-theorem lambdaBracket_X_X (i j : ι) : lambdaBracket H (X (i, 0)) (X (j, 0)) = H i j := by
-  simp [lambdaBracket_X_left]
+theorem lambdaBracket_X_X (p q : ι × ℕ) :
+    lambdaBracket H (X p) (X q) =
+      OreExtension.X ^ q.2 * H p.1 q.1 * (-OreExtension.X) ^ p.2 := by
+  rw [lambdaBracket_X_left, linearization_X]
 
 /-- The bracket with a constant on the left vanishes. -/
 @[simp]
@@ -223,7 +226,7 @@ theorem lambdaBracket_mul_left (a b c : DifferentialPolynomial k ι) :
 
 /-- **Uniqueness of the λ-bracket.** A bracket which satisfies sesquilinearity and the Leibniz rules
 is determined by the brackets of the indeterminates. -/
-theorem eq_lambdaBracket {F : DifferentialPolynomial k ι →ₗ[k]
+theorem eq_lambdaBracket_iff {F : DifferentialPolynomial k ι →ₗ[k]
       Derivation k (DifferentialPolynomial k ι) (deriv k ι).OperatorRing}
     (hr : ∀ a b, F a (deriv k ι b) = OreExtension.X * F a b)
     (hl : ∀ a b, F (deriv k ι a) b = -(F a b * OreExtension.X))

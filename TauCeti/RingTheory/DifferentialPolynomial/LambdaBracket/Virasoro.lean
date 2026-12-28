@@ -23,18 +23,24 @@ invertible, then `L = q / (2 c)` satisfies the usual formula
 
 The substitution `q ↦ u² - u'` is a homomorphism from the Virasoro λ-bracket. For the Heisenberg
 λ-bracket in one indeterminate `u` it is injective, and so the Jacobi identity for the Virasoro
-λ-bracket follows from the one for the Heisenberg λ-bracket.
+λ-bracket at constants follows from the one for the Heisenberg λ-bracket. Over the ring of constants
+`k[λ][μ]` this gives the Jacobi identity for the coefficients.
 
 ## Main definitions
 
-* `TauCeti.DifferentialPolynomial.virasoro c`: the matrix of the Virasoro λ-bracket.
+* `TauCeti.DifferentialPolynomial.virasoroMatrix c`: the matrix of the Virasoro λ-bracket. The
+  bracket itself is `lambdaBracket (virasoroMatrix c)`.
 
 ## Main results
 
 * `TauCeti.DifferentialPolynomial.lambdaBracket_sq_sub_deriv`: the bracket of a Miura transform.
-* `TauCeti.DifferentialPolynomial.map_lambdaBracket_virasoro`: the Miura substitution is a
+* `TauCeti.DifferentialPolynomial.map_lambdaBracket_virasoroMatrix`: the Miura substitution is a
   homomorphism of λ-brackets.
-* `TauCeti.DifferentialPolynomial.lie_lambdaBracketAt_virasoro`: the Jacobi identity.
+* `TauCeti.DifferentialPolynomial.formalAdjoint_lambdaBracket_virasoroMatrix`: skew-symmetry.
+* `TauCeti.DifferentialPolynomial.lie_lambdaBracketAt_virasoroMatrix`: the Jacobi identity at
+  constants of `k`.
+* `TauCeti.DifferentialPolynomial.coeff_lambdaBracket_virasoroMatrix_jacobi`: the Jacobi identity
+  for the coefficients.
 * `TauCeti.DifferentialPolynomial.lambdaBracket_screeningKerGen_self`: the brackets of the
   generators `(yᵢ / 2)² - (yᵢ / 2)'` of the kernels of the screening derivations.
 
@@ -51,29 +57,55 @@ noncomputable section
 namespace TauCeti.DifferentialPolynomial
 
 open Derivation.OperatorRing
-open MvPolynomial (C X rename rename_X rename_injective mkDerivation mkDerivation_X)
-open OreExtension (smul_eq_C_mul)
+open MvPolynomial (C X)
+open OreExtension (coeff smul_eq_C_mul)
 
 variable {k ι : Type*} [CommRing k]
 
-/-- **The Virasoro λ-bracket**, given by its matrix, which has one entry
-`{q_λ q} = c (4 q λ + 2 q' - λ³)`. -/
-def virasoro (c : k) : Matrix Unit Unit (deriv k Unit).OperatorRing := fun _ _ ↦
+/-- **The matrix of the Virasoro λ-bracket**, with the single entry
+`{q_λ q} = c (4 q λ + 2 q' - λ³)`. The bracket itself is `lambdaBracket (virasoroMatrix c)`. -/
+def virasoroMatrix (c : k) : Matrix Unit Unit (deriv k Unit).OperatorRing := fun _ _ ↦
   c • (4 • (OreExtension.C (X ((), 0)) * OreExtension.X) + 2 • OreExtension.C (X ((), 1)) -
     OreExtension.X ^ 3)
 
-theorem virasoro_apply (c : k) (i j : Unit) : virasoro c i j =
+theorem virasoroMatrix_apply (c : k) (i j : Unit) : virasoroMatrix c i j =
     c • (4 • (OreExtension.C (X ((), 0)) * OreExtension.X) + 2 • OreExtension.C (X ((), 1)) -
       OreExtension.X ^ 3) :=
   (rfl)
 
 /-- The matrix of the Virasoro λ-bracket is skew-adjoint. -/
-theorem formalAdjoint_virasoro (c : k) (i j : Unit) :
-    formalAdjoint (virasoro c i j) = -virasoro c j i := by
-  simp only [virasoro_apply, map_smul, map_sub, map_add, map_nsmul, formalAdjoint_mul,
+theorem formalAdjoint_virasoroMatrix (c : k) (i j : Unit) :
+    formalAdjoint (virasoroMatrix c i j) = -virasoroMatrix c j i := by
+  simp only [virasoroMatrix_apply, map_smul, map_sub, map_add, map_nsmul, formalAdjoint_mul,
     formalAdjoint_C, formalAdjoint_X, formalAdjoint_pow, neg_mul, X_mul_C, deriv_X,
     Odd.neg_pow (by decide : Odd 3)]
   module
+
+/-- **Skew-symmetry of the Virasoro λ-bracket**: `{b_λ a} = -{a_{-λ-∂} b}`. -/
+theorem formalAdjoint_lambdaBracket_virasoroMatrix (c : k) (a b : DifferentialPolynomial k Unit) :
+    formalAdjoint (lambdaBracket (virasoroMatrix c) a b) =
+      -lambdaBracket (virasoroMatrix c) b a :=
+  formalAdjoint_lambdaBracket (formalAdjoint_virasoroMatrix c) a b
+
+/-- The image of the entry of the Virasoro matrix under a homomorphism `φ` of differential rings
+over a homomorphism `ψ` of the rings of constants. -/
+private theorem map_virasoroMatrix_apply {K κ : Type*} [CommRing K] {ψ : k →+* K}
+    {φ : DifferentialPolynomial k Unit →+* DifferentialPolynomial K κ}
+    (hC : ∀ r, φ (C r) = C (ψ r)) (hφ : ∀ a, φ (deriv k Unit a) = deriv K κ (φ a))
+    (c : k) (i j : Unit) : map φ hφ (virasoroMatrix c i j) =
+      ψ c • (4 • (OreExtension.C (φ (X ((), 0))) * OreExtension.X) +
+        2 • OreExtension.C (φ (X ((), 1))) - OreExtension.X ^ 3) := by
+  simp only [virasoroMatrix_apply, Algebra.smul_def (R := k), Algebra.smul_def (R := K),
+    OreExtension.algebraMap_apply, map_mul, map_sub (map _ _), map_add (map _ _),
+    map_nsmul (map _ _)]
+  simp [-nsmul_eq_mul, hC]
+
+/-- The matrix of the Virasoro λ-bracket is compatible with a change of the ring of constants. -/
+theorem virasoroMatrix_map {K : Type*} [CommRing K] (ψ : k →+* K) (c : k) :
+    (virasoroMatrix c).map (map (MvPolynomial.map ψ) (map_deriv ψ)) = virasoroMatrix (ψ c) := by
+  ext i j : 2
+  rw [Matrix.map_apply, map_virasoroMatrix_apply (MvPolynomial.map_C ψ), MvPolynomial.map_X,
+    MvPolynomial.map_X, virasoroMatrix_apply]
 
 variable {H : Matrix ι ι (deriv k ι).OperatorRing}
 
@@ -94,71 +126,58 @@ theorem lambdaBracket_sq_sub_deriv {c : k} {u : DifferentialPolynomial k ι}
     OreExtension.C_mul, sub_mul, mul_neg]
   module
 
-/-- The elements `yⱼ² - yⱼ'` and their derivatives are algebraically independent. -/
-theorem lift_sq_sub_deriv_injective :
-    Function.Injective (lift (deriv k ι) fun j ↦ X (j, 0) ^ 2 - X (j, 1)) := by
-  -- Adjoin solutions `Tⱼ` of the Riccati equations `δ Tⱼ = Tⱼ² - yⱼ`; then `yⱼ ↦ Tⱼ` is a left
-  -- inverse with values in this extension.
-  let E := MvPolynomial (ι ⊕ ι × ℕ) k
-  let δ : Derivation k E E := mkDerivation k <|
-    Sum.elim (fun j ↦ X (.inl j) ^ 2 - X (.inr (j, 0))) fun p ↦ X (.inr (p.1, p.2 + 1))
-  have hδ (j : ι) : δ (X (.inl j)) = X (.inl j) ^ 2 - X (.inr (j, 0)) := mkDerivation_X _ _ _
-  have hδn (j : ι) (n : ℕ) : δ^[n] (X (.inr (j, 0))) = X (.inr (j, n)) := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [Function.iterate_succ_apply', ih]; exact mkDerivation_X _ _ _
-  let Ψ : DifferentialPolynomial k ι →ₐ[k] E := lift δ fun j ↦ X (.inl j)
-  have hrename : (rename .inr : _ →ₐ[k] E) = lift δ fun j ↦ X (.inr (j, 0)) :=
-    MvPolynomial.algHom_ext fun p ↦ by rw [rename_X, lift_X, hδn]
-  refine .of_comp (f := Ψ) ?_
-  have : Ψ ∘ lift (deriv k ι) (fun j ↦ X (j, 0) ^ 2 - X (j, 1)) = (rename .inr : _ →ₐ[k] E) := by
-    funext P
-    rw [Function.comp_apply, map_lift _ Ψ (lift_deriv _ _), hrename]
-    simp [Ψ, hδ]
-  rw [this]
-  exact rename_injective _ Sum.inr_injective
-
 /-- **The Miura substitution is a homomorphism of λ-brackets.** If `{u_λ u} = c λ`, then the
 substitution `q ↦ u² - u'` maps the Virasoro λ-bracket to the given one. -/
-theorem map_lambdaBracket_virasoro {c : k} {u : DifferentialPolynomial k ι}
+theorem map_lambdaBracket_virasoroMatrix {c : k} {u : DifferentialPolynomial k ι}
     (hu : lambdaBracket H u u = c • OreExtension.X) (a b : DifferentialPolynomial k Unit) :
     map (lift (deriv k ι) fun _ : Unit ↦ u ^ 2 - deriv k ι u).toRingHom
-        (lift_deriv (deriv k ι) _) (lambdaBracket (virasoro c) a b) =
+        (lift_deriv (deriv k ι) _) (lambdaBracket (virasoroMatrix c) a b) =
       lambdaBracket H (lift (deriv k ι) (fun _ ↦ u ^ 2 - deriv k ι u) a)
         (lift (deriv k ι) (fun _ ↦ u ^ 2 - deriv k ι u) b) := by
   refine map_lambdaBracket _ (fun i j ↦ ?_) a b
+  rw [map_virasoroMatrix_apply (ψ := .id k) (MvPolynomial.algHom_C _)]
   simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, lift_X, Function.iterate_zero, id_eq,
-    lambdaBracket_sq_sub_deriv hu, virasoro_apply, Algebra.smul_def (R := k),
-    OreExtension.algebraMap_apply, map_mul, map_sub (map _ _), map_add (map _ _),
-    map_nsmul (map _ _)]
-  simp [-nsmul_eq_mul]
+    Function.iterate_one, lambdaBracket_sq_sub_deriv hu, RingHom.id_apply]
 
 /-- **The Jacobi identity for the Virasoro λ-bracket** at constants `l` and `m`. -/
-theorem lie_lambdaBracketAt_virasoro (c l m : k) (a b : DifferentialPolynomial k Unit) :
-    ⁅lambdaBracketAt (virasoro c) l a, lambdaBracketAt (virasoro c) m b⁆ =
-      lambdaBracketAt (virasoro c) (l + m) (lambdaBracketAt (virasoro c) l a b) := by
+theorem lie_lambdaBracketAt_virasoroMatrix (c l m : k) (a b : DifferentialPolynomial k Unit) :
+    ⁅lambdaBracketAt (virasoroMatrix c) l a, lambdaBracketAt (virasoroMatrix c) m b⁆ =
+      lambdaBracketAt (virasoroMatrix c) (l + m) (lambdaBracketAt (virasoroMatrix c) l a b) := by
   let A : Matrix Unit Unit k := fun _ _ ↦ c
-  have hu : lambdaBracket (heisenberg A) (X ((), 0)) (X ((), 0)) = c • OreExtension.X := by
-    rw [lambdaBracket_X_X, heisenberg_apply]
+  have hu : lambdaBracket (heisenbergMatrix A) (X ((), 0)) (X ((), 0)) = c • OreExtension.X := by
+    rw [lambdaBracket_X_X, heisenbergMatrix_apply, pow_zero, pow_zero, one_mul, mul_one]
   let φ : DifferentialPolynomial k Unit →ₐ[k] DifferentialPolynomial k Unit :=
     lift (deriv k Unit) fun _ ↦ X ((), 0) ^ 2 - deriv k Unit (X ((), 0))
   have hφ : Function.Injective φ := by
     simpa [φ] using lift_sq_sub_deriv_injective (k := k) (ι := Unit)
   have h (l : k) (a b : DifferentialPolynomial k Unit) :
-      φ (lambdaBracketAt (virasoro c) l a b) = lambdaBracketAt (heisenberg A) l (φ a) (φ b) :=
+      φ (lambdaBracketAt (virasoroMatrix c) l a b) =
+        lambdaBracketAt (heisenbergMatrix A) l (φ a) (φ b) :=
     map_lambdaBracketAt (ψ := .id k) (φ := φ.toRingHom) (MvPolynomial.algHom_C _)
       (lift_deriv _ _) (fun i j ↦ by
-        rw [← lambdaBracket_X_X (virasoro c)]
-        exact map_lambdaBracket_virasoro hu _ _) l a b
+        have h := map_lambdaBracket_virasoroMatrix hu (X (i, 0)) (X (j, 0))
+        rwa [lambdaBracket_X_X, pow_zero, pow_zero, one_mul, mul_one] at h) l a b
   refine Derivation.ext fun p ↦ hφ ?_
-  have hJ := congr($(lie_lambdaBracketAt_heisenberg (c := A) rfl l m (φ a) (φ b)) (φ p))
+  have hJ := congr($(lie_lambdaBracketAt_heisenbergMatrix (c := A) rfl l m (φ a) (φ b)) (φ p))
   simpa only [Derivation.commutator_apply, map_sub, h] using hJ
+
+/-- **The Jacobi identity for the coefficients of the Virasoro λ-bracket.** -/
+theorem coeff_lambdaBracket_virasoroMatrix_jacobi (c : k) (m n : ℕ)
+    (a b f : DifferentialPolynomial k Unit) :
+    coeff (lambdaBracket (virasoroMatrix c) a (coeff (lambdaBracket (virasoroMatrix c) b f) n)) m -
+        coeff (lambdaBracket (virasoroMatrix c) b
+          (coeff (lambdaBracket (virasoroMatrix c) a f) m)) n =
+      ∑ p ∈ Finset.antidiagonal (m + n), p.2.choose n •
+        coeff (lambdaBracket (virasoroMatrix c)
+          (coeff (lambdaBracket (virasoroMatrix c) a b) p.1) f) p.2 :=
+  coeff_lambdaBracket_jacobi_of_lie (virasoroMatrix_map _ c).symm
+    (lie_lambdaBracketAt_virasoroMatrix _ _ _ _ _) m n f
 
 /-- For the Heisenberg λ-bracket of a matrix `A`, the generator `q = (yᵢ / 2)² - (yᵢ / 2)'` of the
 kernel of the `i`-th screening derivation satisfies `{q_λ q} = (A i i / 4) (4 q λ + 2 q' - λ³)`. If
 `A i i = 2`, this is `2 q λ + q' - λ³ / 2`. -/
 theorem lambdaBracket_screeningKerGen_self [Invertible (2 : k)] (A : Matrix ι ι k) (i : ι) :
-    lambdaBracket (heisenberg A) (screeningKerGen A i i) (screeningKerGen A i i) =
+    lambdaBracket (heisenbergMatrix A) (screeningKerGen A i i) (screeningKerGen A i i) =
       (⅟2 ^ 2 * A i i) • (4 • (OreExtension.C (screeningKerGen A i i) * OreExtension.X) +
         2 • OreExtension.C (deriv k ι (screeningKerGen A i i)) - OreExtension.X ^ 3) := by
   have h : screeningKerGen A i i = (C ⅟2 * X (i, 0)) ^ 2 - deriv k ι (C ⅟2 * X (i, 0)) := by
@@ -166,7 +185,7 @@ theorem lambdaBracket_screeningKerGen_self [Invertible (2 : k)] (A : Matrix ι �
   rw [h]
   refine lambdaBracket_sq_sub_deriv ?_
   simp only [← MvPolynomial.smul_eq_C_mul, map_smul, Derivation.map_smul, smul_apply,
-    lambdaBracket_X_X, heisenberg_apply, smul_smul]
+    lambdaBracket_X_X, pow_zero, one_mul, mul_one, heisenbergMatrix_apply, smul_smul]
   congr 1
   ring
 
