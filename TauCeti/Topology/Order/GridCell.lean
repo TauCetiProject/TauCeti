@@ -26,6 +26,8 @@ in distinct cells. It also computes the limit of sums over all the cells of the 
 
 ## Main results
 
+* `TauCeti.eventually_exists_mem_of_forall_mem_Ico`: grids of `[a, b]` which contain `b` become fine
+  in `[a, b]` if every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a grid point.
 * `TauCeti.exists_forall_eventually_mem_Ioc`: every time of `J` after `r` eventually lies in a cell
   of the grids.
 * `TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc`: the left endpoint of the cell containing `s` tends
@@ -58,6 +60,22 @@ private theorem eventually_exists_mem_Ico
     (hfine : ∀ s ∈ J, ∀ U ∈ 𝓝[J ∩ Ici s] s, ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U)
     {b c : X} (hb : b ∈ J) (hbc : b < c) : ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c :=
   hfine b hb _ (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hbc))
+
+/-- Let `b` be the last point `u k (N k)` of each grid. If every `[c, d)` with `a ≤ c < d ≤ b`
+eventually contains a grid point, then the grids become fine in `[a, b]`. -/
+theorem eventually_exists_mem_of_forall_mem_Ico {a b : X} (hb : ∀ k, u k (N k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico c d) :
+    ∀ s ∈ Icc a b, ∀ U ∈ 𝓝[Icc a b ∩ Ici s] s, ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U := by
+  intro s hs U hU
+  obtain rfl | hsb := hs.2.eq_or_lt
+  · have hsU : s ∈ U := mem_of_mem_nhdsWithin (mem_inter hs self_mem_Ici) hU
+    exact .of_forall fun k ↦ ⟨N k, le_rfl, (hb k).ge, (hb k).symm ▸ hsU⟩
+  obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
+  obtain ⟨d, hsd, hdV⟩ := (mem_nhdsGE_iff_exists_Ico_subset' hsb).1 (mem_nhdsWithin_of_mem_nhds hV)
+  filter_upwards [hfine s (min d b) hs.1 (lt_min hsd hsb) (min_le_right _ _)]
+    with k ⟨i, hi, hsi, hid⟩
+  exact ⟨i, hi, hsi, hVU ⟨hdV ⟨hsi, hid.trans_le (min_le_left _ _)⟩,
+    ⟨hs.1.trans hsi, hid.le.trans (min_le_right _ _)⟩, hsi⟩⟩
 
 /-- If the grids become fine in `J`, one can choose for every time `s ∈ S` of `J` after `r` a cell
 of each grid which eventually contains `s`. -/
