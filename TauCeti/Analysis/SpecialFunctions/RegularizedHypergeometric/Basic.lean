@@ -127,9 +127,11 @@ with no condition on the lower parameters.
   `Complex.exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem` — if an upper parameter is a
   nonpositive integer `-n`, the series terminates, converges at every `z`, and is a polynomial of
   degree at most `n`.
-* `Complex.sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial` and
-  `Complex.hasSum_regularizedHGFun_neg_natCast_cons_mul_pow` give the coefficients and series
-  of the exponential times a regularized hypergeometric function for multiset parameters.
+* `Complex.sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial` gives the coefficient of `zⁿ`
+  in the Cauchy product of `exp z` and `regularizedHGFun a b (-x * z)` as
+  `regularizedHGFun (-n ::ₘ a) b x / n!` for arbitrary parameter multisets.
+  When `a.card ≤ b.card`, `Complex.hasSum_regularizedHGFun_neg_natCast_cons_mul_pow` shows
+  that the series sums to the product for all complex `x` and `z`.
 * `Complex.prod_map_Gamma_mul_regularizedHGFun_neg_natCast_cons` — off the poles of the lower
   parameters, `Γ(b₁) ⋯ Γ(b_q) · regularizedHGFun ({−m} + a) b z` is the terminating sum
   `∑_{k ≤ m} (−m)ₖ (a)ₖ/((b)ₖ k!) zᵏ`.
@@ -896,8 +898,9 @@ theorem sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial (a b : Multiset 
     Nat.cast_choose ℂ hk, neg_pow x]
   field_simp
 
-/-- The Taylor series of the exponential times a regularized hypergeometric function
-at `-xz` has terminating regularized hypergeometric coefficients. -/
+/-- When `a.card ≤ b.card`, for all complex `x` and `z`,
+`exp z * regularizedHGFun a b (-x * z) = ∑ₙ regularizedHGFun (-n ::ₘ a) b x * zⁿ / n!`.
+The upper parameter `-n` makes each hypergeometric series on the right terminate. -/
 theorem hasSum_regularizedHGFun_neg_natCast_cons_mul_pow {a b : Multiset ℂ}
     (hcard : a.card ≤ b.card) (x z : ℂ) :
     HasSum (fun n : ℕ ↦ regularizedHGFun (-(n : ℂ) ::ₘ a) b x / n ! * z ^ n)
