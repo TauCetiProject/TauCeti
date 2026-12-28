@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.Analysis.PSeries
 import Mathlib.Probability.BorelCantelli
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Independence.Basic
@@ -28,6 +29,9 @@ even on a probability space that is not complete.
 * `ProbabilityTheory.iIndepFun.ae_frequently_sum_sub_mem_of_not_summable`: the second
   Borel–Cantelli lemma for the block sums of an independent family between consecutive members
   of an increasing sequence of finite sets;
+* `ProbabilityTheory.iIndepFun.ae_frequently_sum_sub_mem_of_inv_le_measureReal`: the same when
+  the probabilities are eventually at least `1 / ((j + a) * C)`, the harmonic rate of blocking
+  arguments such as Kolmogorov's proof of the law of the iterated logarithm;
 * `ProbabilityTheory.iIndepFun.summable_measureReal_preimage_iff`: the visit probabilities are
   summable if and only if almost surely only finitely many visits occur.
 -/
@@ -77,6 +81,29 @@ theorem iIndepFun.ae_frequently_sum_sub_mem_of_not_summable {ι Ω E : Type*} [M
     monotone_id).ae_frequently_mem_of_not_summable (fun j ↦ ?_) hs hsum
   simp_rw [id, ← Finset.sum_sdiff_eq_sub (hS j.le_succ)]
   exact Finset.aemeasurable_fun_sum _ fun i _ ↦ hX i
+
+/-- **The second Borel–Cantelli lemma for block sums at a harmonic rate.** Let `X` be an
+independent family and `S 0 ⊆ S 1 ⊆ …` finite sets of indices. If, for some `C > 0` and `a : ℕ`,
+the probability that the block sum `∑ i ∈ S (j + 1), X i - ∑ i ∈ S j, X i` lies in `s j` is
+eventually at least `1 / ((j + a) * C)`, then almost surely infinitely many of these events
+occur, since the harmonic series diverges. -/
+theorem iIndepFun.ae_frequently_sum_sub_mem_of_inv_le_measureReal {ι Ω E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace E] [AddCommGroup E] [MeasurableAdd₂ E] {μ : Measure Ω}
+    {X : ι → Ω → E} (hind : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ)
+    {S : ℕ → Finset ι} (hS : Monotone S) {s : ℕ → Set E} (hs : ∀ j, MeasurableSet (s j))
+    {C : ℝ} (hC : 0 < C) (a : ℕ)
+    (hprob : ∀ᶠ j : ℕ in atTop,
+      (((j : ℝ) + a) * C)⁻¹ ≤ μ.real {ω | ∑ i ∈ S (j + 1), X i ω - ∑ i ∈ S j, X i ω ∈ s j}) :
+    ∀ᵐ ω ∂μ, ∃ᶠ j in atTop, ∑ i ∈ S (j + 1), X i ω - ∑ i ∈ S j, X i ω ∈ s j := by
+  refine hind.ae_frequently_sum_sub_mem_of_not_summable hX hS hs fun h ↦ ?_
+  have hg : Summable fun j : ℕ ↦ (((j : ℝ) + a) * C)⁻¹ := by
+    refine h.of_norm_bounded_eventually_nat ?_
+    filter_upwards [hprob] with j hj
+    rwa [Real.norm_of_nonneg (inv_nonneg.2 (by positivity))]
+  refine Real.not_summable_one_div_natCast ((summable_nat_add_iff a).1 ?_)
+  refine (hg.mul_left C).congr fun j ↦ ?_
+  push_cast
+  field_simp
 
 /-- **Borel–Cantelli for independent observations.** The probabilities of the events
 `X i ∈ s i` are summable if and only if almost surely only finitely many of them occur. -/

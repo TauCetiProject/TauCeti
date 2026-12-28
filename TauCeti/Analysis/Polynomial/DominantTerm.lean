@@ -203,10 +203,7 @@ theorem norm_coeff_mul_pow_le_norm_eval_of_natDegree_lt {K : Type*} [SeminormedR
   · rw [notMem_support_iff.mp hi, zero_mul, norm_zero]
     exact norm_nonneg _
   have hi' := (le_natDegree_of_mem_supp i hi).trans_lt hD
-  rw [eval_eq_sum, sum_def, Finset.sum_subset
-    (show D.support ⊆ Finset.range e from fun j hj ↦
-      Finset.mem_range.2 ((le_natDegree_of_mem_supp j hj).trans_lt hD))
-    (fun j _ hj ↦ by rw [notMem_support_iff.mp hj, zero_mul])]
+  rw [eval_eq_sum_range' hD]
   refine TauCeti.norm_mul_pow_le_norm_sum (inv_pos.mpr hq0) (inv_ne_one.mpr hq1)
     (d := 1) (b := D.coeff) (by rw [one_mul, hx, inv_inv]) ?_ hi'
   intro j _

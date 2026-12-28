@@ -11,10 +11,11 @@ public import TauCeti.Topology.Algebra.IntermediateField
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.RingTheory.Perfectoid.Field
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.NumberTheory.Padics.RingHoms
+import Mathlib.Analysis.Normed.Group.Subgroup
 import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import TauCeti.NumberTheory.Cyclotomic.PadicTower.Expansion
+import TauCeti.RingTheory.Perfection
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.Huber.Normed
@@ -101,62 +102,9 @@ theorem mem_padicCyclotomic_of_pow_eq_one {z : ℂ_[p]} {n : ℕ} (hz : z ^ p ^ 
     z ∈ padicCyclotomic p :=
   cyclotomicTower_le_padicCyclotomic p (mem_cyclotomicTower_of_pow_eq_one hz)
 
-/-- The norm of the completed cyclotomic field is the norm of `ℂ_p`. -/
-private theorem norm_coe (x : padicCyclotomic p) : ‖(x : ℂ_[p])‖ = ‖x‖ := rfl
-
 /-- The completed cyclotomic field is complete for the induced norm. -/
 instance : CompleteSpace (padicCyclotomic p) :=
   (isClosed_padicCyclotomic p).completeSpace_coe
-
-/-- In `ℚ_p(μ_{p^(m+1)})`, with `ζ` a primitive `p ^ (m + 1)`-th root of unity, an element of norm
-at most `1` is congruent modulo `p` to a polynomial in `ζ - 1` with natural coefficients. -/
-private theorem exists_norm_sub_sum_le {m : ℕ} {ζ x : ℂ_[p]}
-    (hζ : IsPrimitiveRoot ζ (p ^ (m + 1)))
-    (hx : x ∈ adjoin ℚ_[p] {y : ℂ_[p] | y ^ p ^ (m + 1) = 1}) (hx1 : ‖x‖ ≤ 1) :
-    ∃ (d : ℕ) (b : ℕ → ℕ), ‖(∑ i ∈ Finset.range d, (b i : ℂ_[p]) * (ζ - 1) ^ i) - x‖ ≤
-      (p : ℝ)⁻¹ := by
-  have hp : p.Prime := Fact.out
-  have hπφ : ‖ζ - 1‖ ^ (p ^ (m + 1)).totient = (p : ℝ)⁻¹ :=
-    PadicComplex.norm_p p ▸ hζ.norm'_sub_one_pow_totient_prime_pow
-  have hπ1 : ‖ζ - 1‖ ≤ 1 :=
-    (pow_le_one_iff_of_nonneg (norm_nonneg _) (Nat.totient_pos.mpr
-      (pow_pos hp.pos (m + 1))).ne').1
-      (hπφ ▸ inv_le_one_of_one_le₀ (mod_cast hp.one_lt.le : (1 : ℝ) ≤ p))
-  have : NeZero (p ^ (m + 1)) := ⟨(pow_pos hp.pos _).ne'⟩
-  obtain ⟨a, rfl⟩ := hζ.exists_sum_smul_sub_one_pow_eq hx
-  have hb : ∀ i, ∃ b : ℕ, i ∈ Finset.range (p ^ (m + 1)).totient →
-      ‖(b : ℚ_[p]) - a i‖ ≤ (p : ℝ)⁻¹ := by
-    intro i
-    by_cases hi : i ∈ Finset.range (p ^ (m + 1)).totient
-    swap
-    · exact ⟨0, fun h ↦ (hi h).elim⟩
-    have ha1 : ‖a i‖ ≤ 1 := norm_le_one_of_norm_sum_smul_pow_le_one hπφ hx1
-      (Finset.mem_range.1 hi)
-    let c : ℤ_[p] := ⟨a i, ha1⟩
-    refine ⟨c.appr 1, fun _ ↦ ?_⟩
-    have := c.norm_sub_appr_le 1
-    rw [PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_natCast, norm_sub_rev] at this
-    exact this.trans_eq (by simp)
-  choose b hb using hb
-  refine ⟨(p ^ (m + 1)).totient, b, ?_⟩
-  rw [← Finset.sum_sub_distrib]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i hi ↦ ?_
-  rw [← map_natCast (algebraMap ℚ_[p] ℂ_[p]), ← Algebra.smul_def, ← sub_smul, norm_smul, norm_pow]
-  exact (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hπ1)).trans (hb i hi)
-
-/-- Modulo `p`, the `p`-th power of `∑ bᵢ (e - 1)ⁱ` with natural `bᵢ` is `∑ bᵢ (e ^ p - 1)ⁱ`. -/
-private theorem mk_sum_sub_one_pow_pow {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)] (e : O)
-    (d : ℕ) (b : ℕ → ℕ) :
-    (Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e - 1) ^ i) : ModP O p) ^ p
-      = Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e ^ p - 1) ^ i) := by
-  rw [← frobenius_def]
-  simp only [map_sum, map_mul, map_pow, map_natCast, map_sub, map_one]
-  simp only [frobenius_def]
-
-/-- `ℂ_p` contains a primitive `pⁿ`-th root of unity. -/
-private theorem exists_isPrimitiveRoot_pow (n : ℕ) : ∃ z : ℂ_[p], IsPrimitiveRoot z (p ^ n) :=
-  have : NeZero (p ^ n) := ⟨(pow_pos (Fact.out : p.Prime).pos n).ne'⟩
-  HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] (p ^ n)
 
 /-- The norms of the completed cyclotomic field accumulate at `1`: take `(ζ - 1)⁻¹` for a primitive
 `p ^ (m + 1)`-th root of unity `ζ` with `m` large. -/
@@ -164,7 +112,8 @@ private theorem exists_one_lt_norm_lt {ε : ℝ} (hε : 1 < ε) :
     ∃ x : padicCyclotomic p, 1 < ‖x‖ ∧ ‖x‖ < ε := by
   have hp : p.Prime := Fact.out
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (p : ℝ) hε
-  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_pow p (m + 1)
+  obtain ⟨ζ, hζ⟩ :=
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] (p ^ (m + 1))
   set φ := (p ^ (m + 1)).totient with hφ
   have hmφ : m ≤ φ := by
     rw [hφ, Nat.totient_prime_pow_succ hp]
@@ -176,10 +125,10 @@ private theorem exists_one_lt_norm_lt {ε : ℝ} (hε : 1 < ε) :
     (one_mem _))⟩, ?_, ?_⟩
   · apply (one_lt_pow_iff_of_nonneg (norm_nonneg _) (Nat.totient_pos.mpr
       (pow_pos hp.pos (m + 1))).ne').1
-    rw [← norm_coe, hn]
+    rw [AddSubgroupClass.coe_norm, hn]
     exact mod_cast hp.one_lt
   · refine lt_of_pow_lt_pow_left₀ φ (zero_le_one.trans hε.le) ?_
-    rw [← norm_coe, hn]
+    rw [AddSubgroupClass.coe_norm, hn]
     exact hm.trans_le (pow_le_pow_right₀ hε.le hmφ)
 
 /-- An integral element of the completed cyclotomic field is congruent modulo `p` to a polynomial
@@ -199,8 +148,9 @@ private theorem exists_norm_sum_pow_sub_le {x : ℂ_[p]} (hx : x ∈ padicCyclot
     exact h.trans (max_le hx1 (hdist.le.trans (inv_le_one_of_one_le₀ hp1.le)))
   obtain ⟨m, hm⟩ := mem_cyclotomicTower_iff.1 hx₀
   -- Pass to level `m + 2`, so that there is a `p`-th root of the generator.
-  obtain ⟨η, hη⟩ := exists_isPrimitiveRoot_pow p (m + 2)
-  obtain ⟨d, b, hb⟩ := exists_norm_sub_sum_le p
+  obtain ⟨η, hη⟩ :=
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] (p ^ (m + 2))
+  obtain ⟨d, b, hb⟩ := IsPrimitiveRoot.exists_norm_sub_sum_le (p := p)
     (hη.pow (pow_pos hp.pos _) (pow_succ' p (m + 1)))
     (monotone_adjoin_pow_eq_one p ℚ_[p] ℂ_[p] m.le_succ hm) hx₀1
   refine ⟨m, d, b, η, hη, ?_⟩
@@ -223,15 +173,16 @@ instance isPerfectoidField_padicCyclotomic : IsPerfectoidField p (padicCyclotomi
   intro q
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
   obtain ⟨m, d, b, η, hη, hb⟩ := exists_norm_sum_pow_sub_le p
-    (x : padicCyclotomic p).property ((norm_coe p _).trans_le ((hle _).1 x.property))
+    (x : padicCyclotomic p).property
+    ((AddSubgroupClass.coe_norm (padicCyclotomic p) x).symm.trans_le ((hle _).1 x.property))
   have hη1 : ‖η‖ = 1 :=
     TauCeti.norm_eq_one_of_pow_eq_one hη.pow_eq_one (pow_pos hp.pos (m + 2)).ne'
   let e : O := ⟨⟨η, mem_padicCyclotomic_of_pow_eq_one p hη.pow_eq_one⟩,
-    (hle _).2 ((norm_coe p _).symm.trans hη1).le⟩
+    (hle _).2 (by rw [AddSubgroupClass.coe_norm]; exact hη1.le)⟩
   refine ⟨Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e - 1) ^ i), ?_⟩
-  refine (mk_sum_sub_one_pow_pow p e d b).trans (Ideal.Quotient.eq.2
+  refine (ModP.mk_sum_sub_one_pow_pow p e d b).trans (Ideal.Quotient.eq.2
     (Ideal.mem_span_singleton.2 (TauCeti.Huber.powerBoundedSubring.dvd_iff_norm_le.2 ?_)))
-  rw [SubringClass.coe_natCast, TauCeti.norm_natCast_p (p := p), ← norm_coe]
+  rw [SubringClass.coe_natCast, TauCeti.norm_natCast_p (p := p), AddSubgroupClass.coe_norm]
   simpa [e] using hb
 
 end TauCeti.Perfectoid
