@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.Multiplier.Nondegenerate
 import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Analysis.CStarAlgebra.MinTensor.Projection
 import TauCeti.Analysis.CStarAlgebra.Multiplier.Idealizer
-import TauCeti.Analysis.CStarAlgebra.Quotient
 
 /-!
 # The factors of a minimal tensor product as multipliers
@@ -51,29 +50,13 @@ open CStarTensorProduct
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- If the ranges of `φ` and `ψ` absorb multiplication on the left, so does that of `φ ⊗ ψ`. -/
-theorem mul_map_mem_range {A' B' : Type*} [NonUnitalCStarAlgebra A'] [NonUnitalCStarAlgebra B']
-    {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B'} (hφ : ∀ x a, x * φ a ∈ Set.range φ)
-    (hψ : ∀ y b, y * ψ b ∈ Set.range ψ) (x : MinTensorProduct A' B') (u : MinTensorProduct A B) :
-    x * map φ ψ u ∈ Set.range (map φ ψ) := by
-  let R := (map φ ψ).range.toNonUnitalSubalgebra.toSubmodule
-  refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le (R := R)
-    (.mul ℂ _ x ∘L ⟨map φ ψ, map_continuous _⟩) (map φ ψ).isClosed_setRange (s := .univ)
-    (t := .univ) (by simp) (by simp) (fun a _ b _ ↦ ?_) u
-  refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le (R := R)
-    ((ContinuousLinearMap.mul ℂ _).flip (map φ ψ (of _ (a ⊗ₜ b)))) (map φ ψ).isClosed_setRange
-    (s := .univ) (t := .univ) (by simp) (by simp) (fun a' _ b' _ ↦ ?_) x
-  obtain ⟨c, hc⟩ := hφ a' a
-  obtain ⟨d, hd⟩ := hψ b' b
-  exact ⟨of _ (c ⊗ₜ d), (map_of_tmul φ ψ c d).trans (by simp [← map_mul, hc, hd])⟩
-
 variable (A B) in
 /-- The star homomorphism `a ↦ a ⊗ 1` from the first factor of `A ⊗min B` to the multiplier
 algebra of `A ⊗min B`. -/
 def includeLeftMultiplier : A →⋆ₙₐ[ℂ] 𝓜(ℂ, MinTensorProduct A B) :=
   ((map (.id ℂ A) (Unitization.inrNonUnitalStarAlgHom ℂ B)).idealToMultiplier
     (map_injective_right Unitization.inr_injective)
-    (mul_map_mem_range (fun x a ↦ ⟨x * a, rfl⟩)
+    (mul_map_mem_range (fun x a ↦ ⟨x * a, by simp⟩)
       fun y b ↦ ⟨_, (Unitization.mul_inr y b).symm⟩)).comp
       (tmulProjection (.one (Unitization ℂ B)))
 
@@ -102,7 +85,7 @@ def includeRightMultiplier : B →⋆ₙₐ[ℂ] 𝓜(ℂ, MinTensorProduct A B)
   ((map (Unitization.inrNonUnitalStarAlgHom ℂ A) (.id ℂ B)).idealToMultiplier
     (map_injective_left Unitization.inr_injective)
     (mul_map_mem_range (fun x a ↦ ⟨_, (Unitization.mul_inr x a).symm⟩)
-      fun y b ↦ ⟨y * b, rfl⟩)).comp
+      fun y b ↦ ⟨y * b, by simp⟩)).comp
       (projectionTmul (.one (Unitization ℂ A)))
 
 /-- `(1 ⊗ b) (a ⊗ b') = a ⊗ b b'`. -/

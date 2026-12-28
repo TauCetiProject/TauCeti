@@ -213,9 +213,8 @@ theorem tensorCompactIndex_ofMul_map_mk_eq_zero (hH : ¬ FiniteDimensional ℂ H
     tensorCompactIndex A hH hp h1 (.ofMul (Units.map (mkUnitalStarAlgHom
       (coeTwoSidedIdeal ℂ (MinTensorProduct A (compactOperatorIdeal ℂ H)))) u)) = 0 := by
   refine (UnitizationKZero.map_tmulProjection_compact_bijective hp h1).injective ?_
-  rw [map_zero]
-  exact (map_tmulProjection_tensorCompactIndexEquiv A hH hp h1 _).trans
-    (indexMap_ofUnits_map_mk_eq_zero u)
+  rw [map_zero, tensorCompactIndex_ofMul, map_tmulProjection_tensorCompactIndexEquiv,
+    indexMap_ofUnits_map_mk_eq_zero]
 
 /-- For a C⋆-algebra `A`, unital or not, and an infinite-dimensional Hilbert space `H`, the
 exponential map of the corona extension of `A ⊗ K(H)`, followed by the stability isomorphism of a
@@ -236,10 +235,10 @@ theorem map_tmulProjection_tensorCompactExponentialEquiv (hH : ¬ FiniteDimensio
     (hp : IsStarProjection p) (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
     (x : UnitizationKZero ℂ (CoronaAlgebra (MinTensorProduct A (compactOperatorIdeal ℂ H)))) :
     UnitizationKOne.map (MinTensorProduct.tmulProjection hp)
-      (tensorCompactExponentialEquiv A hH hp h1 x).toMul = (exponentialMap _ x).toMul :=
-  (UnitizationKOne.compactEquiv_apply hp h1 _).symm.trans <|
-    ((UnitizationKOne.compactEquiv A hp h1).apply_symm_apply _).trans <|
-      congrArg Additive.toMul (exponentialEquiv_apply _ _ x)
+      (tensorCompactExponentialEquiv A hH hp h1 x).toMul = (exponentialMap _ x).toMul := by
+  rw [← UnitizationKOne.compactEquiv_apply hp h1, tensorCompactExponentialEquiv,
+    AddEquiv.trans_apply, exponentialEquiv_apply, MulEquiv.toAdditive_apply_symm_apply,
+    toMul_ofMul, MulEquiv.apply_symm_apply]
 
 /-- The isomorphism `TauCeti.CoronaAlgebra.tensorCompactExponentialEquiv` does not depend on the
 rank-one projection. -/

@@ -328,8 +328,8 @@ noncomputable def ampliationStarAlgHom :
 @[simp]
 theorem ampliationStarAlgHom_apply_apply (T : AdjointableMap A E E)
     (x : hilbertSum A fun _ : ι ↦ E) (i : ι) :
-    ampliationStarAlgHom A ι E T x i = T (x i) :=
-  map_apply _ x i
+    ampliationStarAlgHom A ι E T x i = T (x i) := by
+  simp [ampliationStarAlgHom]
 
 end Ampliation
 
@@ -378,8 +378,8 @@ an adjointable isometry. Its adjoint deletes the first coordinate
 noncomputable def shift : AdjointableMap A (hilbertSum A fun n ↦ E (n + 1)) (hilbertSum A E) :=
   exists_shift.choose
 
-private theorem shift_eq_cons (x : hilbertSum A fun n ↦ E (n + 1)) : shift A E x = cons x :=
-  congrFun exists_shift.choose_spec x
+private theorem shift_eq_cons (x : hilbertSum A fun n ↦ E (n + 1)) : shift A E x = cons x := by
+  rw [shift, exists_shift.choose_spec]
 
 /-- The first coordinate of a shifted sequence is `0`. -/
 @[simp]

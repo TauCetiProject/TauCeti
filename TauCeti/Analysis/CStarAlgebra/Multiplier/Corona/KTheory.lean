@@ -76,8 +76,10 @@ theorem exponentialMap_def :
 theorem indexMap_ofUnits_map_mk_eq_zero (u : 𝓜(ℂ, B)ˣ) :
     indexMap B (.ofMul (UnitizationKOne.ofUnits ℂ _
       (Units.map (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ B)) u))) = 0 := by
-  rw [← UnitizationKOne.map_ofUnits, toNonUnitalStarAlgHom_mkUnitalStarAlgHom]
-  exact DFunLike.congr_fun (UnitizationKOne.indexMap_comp_map_eq_zero coe_injective
-    (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B)) _
+  have h := DFunLike.congr_fun (UnitizationKOne.indexMap_comp_map_eq_zero coe_injective
+    (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B))
+    (.ofMul (UnitizationKOne.ofUnits ℂ _ u))
+  rw [AddMonoidHom.comp_apply, zero_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul] at h
+  rwa [← UnitizationKOne.map_ofUnits, toNonUnitalStarAlgHom_mkUnitalStarAlgHom, indexMap_def]
 
 end TauCeti.CoronaAlgebra
