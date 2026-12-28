@@ -167,7 +167,7 @@ theorem subsingleton_cohomology_fiber_of_isAffineOpen {U : S.Opens} (hU : IsAffi
     (h : ∀ n, Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U))) {s : S} (hs : s ∈ U) (n : ℕ) :
     Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n) := by
   let := f.preimageOverAffineOpen hU
-  obtain ⟨_, _, _, hN, hfin⟩ :=
+  obtain ⟨_, _, _, hN, _⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
       M hU hM
   obtain ⟨p, rfl⟩ : s ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]

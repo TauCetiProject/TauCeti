@@ -180,7 +180,9 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
   -- A point of the kernel is determined by its first component, as `j` is a monomorphism.
   have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel φ.hom.hom).X.hom) := by
     change Finite (𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X)
-    refine Finite.of_injective (fun y ↦ (⟨b y, (c y)⁻¹, ?_⟩ : {b | _})) fun y y' hy ↦ ?_
+    refine Finite.of_injective (β := {b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver |
+      ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver, c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i})
+      (fun y ↦ ⟨b y, (c y)⁻¹, ?_⟩) fun y y' hy ↦ ?_
     · rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left (hbc y)]
     · have h₁ : b y = b y' := congrArg Subtype.val hy
       have h₂ : c y = c y' := by

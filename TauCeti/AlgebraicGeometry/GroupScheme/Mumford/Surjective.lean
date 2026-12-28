@@ -142,7 +142,7 @@ private lemma subsingleton_cohomology_of_forall_pairing_ne {c d : LineBundleClas
     IsPullback.of_hasPullback G.hom G.hom
   have : IsProper (fst G G).left := MorphismProperty.of_isPullback H.flip ‹_›
   have : Flat (fst G G).left := MorphismProperty.of_isPullback H.flip inferInstance
-  have hflat := L.obj.flat_stalk_over_target (fst G G).left
+  have hflat := fun x ↦ L.obj.flat_stalk_over_target (fst G G).left x
   have hfib (s : G.left) (n : ℕ) : Subsingleton (Cohomology
       ((Scheme.Modules.pullback ((fst G G).left.fiberι s)).obj L.obj) n) := by
     refine (fst G G).left.subsingleton_cohomology_fiber_of_notMem L.obj hflat
@@ -182,7 +182,8 @@ theorem exists_pairing_eq_of_mem_ker_mumfordClass {c d : LineBundleClass G.left}
   let F : Set G.left := Set.range fun b : pairingKernel c (𝟙_ (Over (Spec (.of K)))) ↦
     b.val.left (IsLocalRing.closedPoint K)
   have hfib := (snd G G).left.subsingleton_cohomology_fiber_of_finite L.obj
-    (L.obj.flat_stalk_over_target _) (subsingleton_cohomology_of_forall_pairing_ne hd hne hL)
+    (fun x ↦ L.obj.flat_stalk_over_target _ x)
+    (subsingleton_cohomology_of_forall_pairing_ne hd hne hL)
     (Set.finite_range _ : F.Finite) (fun s hs hsF n ↦ by
       have hp := RationalPoint.pointOfClosedPoint_apply s hs (IsLocalRing.closedPoint K)
       rw [← hp]
