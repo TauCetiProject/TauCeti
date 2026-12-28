@@ -73,6 +73,9 @@ works over arbitrary complete nontrivially normed fields when strict differentia
   the differential of `f` at `x`.
 * `TauCeti.ker_mfderiv_eq_of_forall_eq_imp`: two defining maps of a regular level have the same
   tangent kernels along it.
+* `TauCeti.regularLevelOnHomeomorph`: a set cut out by `f x = c` among the points satisfying a
+  predicate `q`, such as membership in an open set or in the interior, is the level of the
+  restriction of `f` to the subtype of `q`, with the same points.
 
 ## References
 
@@ -88,11 +91,41 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
-/-! ### The section-zero data of a regular level -/
+/-! ### Levels cut out among the points of a predicate -/
 
 variable {𝕜 E H M F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [NormedAddCommGroup F]
   {f : M → F} {c : F}
+
+/-- A set cut out by `f x = c` among the points satisfying `q` is the level of the restriction of
+`f` to the subtype of `q`, with the same points. For instance, `q` may be membership in an open
+submanifold `U` or in the interior of `M`. -/
+def regularLevelOnHomeomorph {p q : M → Prop} (hp : ∀ x, p x ↔ q x ∧ f x = c) :
+    {x : M // p x} ≃ₜ {x : Subtype q // f x = c} where
+  toFun x := ⟨⟨x.val, ((hp x).1 x.property).1⟩, ((hp x).1 x.property).2⟩
+  invFun y := ⟨y.val.val, (hp y.val).2 ⟨y.val.property, y.property⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+omit [NormedAddCommGroup F] in
+/-- The identification of the two levels does not move points. -/
+@[simp]
+theorem coe_coe_regularLevelOnHomeomorph_apply {p q : M → Prop}
+    (hp : ∀ x, p x ↔ q x ∧ f x = c) (x : {x : M // p x}) :
+    ((regularLevelOnHomeomorph hp x : Subtype q) : M) = x :=
+  (rfl)
+
+omit [NormedAddCommGroup F] in
+/-- The inverse identification of the two levels does not move points. -/
+@[simp]
+theorem coe_regularLevelOnHomeomorph_symm_apply {p q : M → Prop}
+    (hp : ∀ x, p x ↔ q x ∧ f x = c) (y : {x : Subtype q // f x = c}) :
+    ((regularLevelOnHomeomorph hp).symm y : M) = y :=
+  (rfl)
+
+/-! ### The section-zero data of a regular level -/
 
 namespace RegularLevel
 

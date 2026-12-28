@@ -62,19 +62,6 @@ theorem germ_smul (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) (m : Γ(M, U)) :
       X.presheaf.germ U x hx r • M.presheaf.germ U x hx m :=
   M.val.germ_smul (R := X.presheaf) x U hx r m
 
-private def unitStalkIso (x : X) :
-    AddCommGrpCat.of (X.presheaf.stalk x) ≅
-      (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).stalk x :=
-  preservesColimitIso (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
-    ((OpenNhds.inclusion x).op ⋙ X.presheaf)
-
-private theorem unitStalkIso_hom_germ (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) :
-    (unitStalkIso x).hom (X.presheaf.germ U x hx r) =
-      (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).germ U x hx r :=
-  ConcreteCategory.congr_hom
-    (ι_preservesColimitIso_hom (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
-      ((OpenNhds.inclusion x).op ⋙ X.presheaf) (op (⟨U, hx⟩ : OpenNhds x))) r
-
 /-- The stalk of the structure sheaf as a module is the local ring of the scheme.
 
 Typeclass search does not synthesize the unit presheaf's \`stalkModule\` action in this
@@ -84,23 +71,16 @@ def unitStalkLinearEquiv (x : X) :
       (RingHom.id _) (RingHom.id _) inferInstance inferInstance (X.presheaf.stalk x)
       ((presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).stalk x)
       inferInstance inferInstance inferInstance
-      (stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x) := by
-  letI := stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x
-  have hsmul (a m : X.presheaf.stalk x) :
-      (unitStalkIso x).hom (a • m) = a • (unitStalkIso x).hom m := by
-    obtain ⟨U, hxU, r, rfl⟩ := X.presheaf.exists_germ_eq a
-    obtain ⟨V, hVU, hxV, s, rfl⟩ := X.presheaf.exists_le_germ_eq m hxU
-    rw [← X.presheaf.germ_res_apply (homOfLE hVU) x hxV r, smul_eq_mul, ← map_mul,
-      unitStalkIso_hom_germ, unitStalkIso_hom_germ]
-    exact germ_smul (SheafOfModules.unit X.ringCatSheaf : X.Modules) x V hxV _ s
-  exact (unitStalkIso x).addCommGroupIsoToAddEquiv.toLinearEquiv hsmul
+      (stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x) :=
+  -- `(SheafOfModules.unit _).val` is the unit presheaf of modules by definition
+  PresheafOfModules.unitStalkLinearEquivCommRing x X.presheaf
 
 /-- The unit stalk equivalence sends a ring germ to the same germ in the unit module. -/
 @[simp]
 theorem unitStalkLinearEquiv_germ (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) :
     unitStalkLinearEquiv x (X.presheaf.germ U x hx r) =
       (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).germ U x hx r :=
-  unitStalkIso_hom_germ x U hx r
+  PresheafOfModules.unitStalkLinearEquivCommRing_germ x X.presheaf U hx r
 
 /-- The inverse unit stalk equivalence sends a unit-module germ to the same ring germ. -/
 @[simp]

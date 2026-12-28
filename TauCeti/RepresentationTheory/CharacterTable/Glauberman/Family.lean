@@ -42,11 +42,14 @@ law.
   correspondence, so any two agree on invariant irreducible characters.
 * `TauCeti.IsGlaubermanFamily.exists_sign_mul_apply`: for a cyclic `S`, any such family is read off
   the canonical extension of `χ` to `Γ ⋊ S`, up to one sign.
+* `TauCeti.IsGlaubermanFamily.restrict_pairing_ne_zero`: the image of `χ` under any such family is a
+  constituent of the restriction of `χ` to `C_Γ(S)`.
 
 ## References
 
 * G. Glauberman, *Correspondences of characters for relatively prime operator groups*,
-  Canad. J. Math. 20 (1968), 1465–1488, Theorem 4, p. 1478, and Corollaries 7–8, p. 1479.
+  Canad. J. Math. 20 (1968), 1465–1488, Theorem 4, p. 1478, Corollaries 7–8, p. 1479, and
+  Theorem 5 (d), p. 1480.
 * G. Navarro, *Character Theory and the McKay Conjecture* (2018), Chapter 2, for the formulation of
   uniqueness.
 * B. Späth, C. Vallejo Rodríguez, *Brauer characters and coprime action*, J. Algebra 457 (2016),
@@ -151,21 +154,17 @@ theorem apply_eq_glaubermanCorrespondent (hπ : IsGlaubermanFamily π) {Γ : Typ
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) {χ : Γ → k}
     (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
     π Γ S χ = glaubermanCorrespondent S χ := by
-  induction hn : Nat.card S using Nat.strong_induction_on generalizing S with
-  | ind n ih =>
-    subst hn
-    rcases subsingleton_or_nontrivial S with _ | _
-    · exact hπ.apply_eq_glaubermanCorrespondent_of_isPGroup Nat.prime_two (.of_card (n := 0)
-        (by simp)) hcop hχ
-    obtain ⟨T, hT, hprime⟩ := Group.IsSolvable.exists_normal_index_prime S
-    -- The families agree for `T` by induction, and for `S ⧸ T` by the case of a `p`-group.
-    have hlt : Nat.card T < Nat.card S := by
-      rw [← T.card_mul_index]
-      exact lt_mul_of_one_lt_right Nat.card_pos hprime.one_lt
-    obtain ⟨hχirr, hχinv⟩ := mem_invariantIrreducibleCharacters_iff.1 hχ
-    have hχT : χ ∈ invariantIrreducibleCharacters k T Γ :=
-      mem_invariantIrreducibleCharacters_iff.2 ⟨hχirr, fun t g ↦ hχinv t g⟩
-    have hT := ih _ hlt (hcop.coprime_dvd_right T.card_subgroup_dvd_card) hχT rfl
+  refine Group.IsSolvable.induction_normal_index_prime
+    (motive := fun S _ _ _ ↦ ∀ [MulDistribMulAction S Γ], (Nat.card Γ).Coprime (Nat.card S) →
+      χ ∈ invariantIrreducibleCharacters k S Γ → π Γ S χ = glaubermanCorrespondent S χ)
+    ?_ ?_ S hcop hχ
+  · intro S _ _ _ _ _ hcop hχ
+    exact hπ.apply_eq_glaubermanCorrespondent_of_isPGroup Nat.prime_two (.of_card (n := 0)
+      (by simp)) hcop hχ
+  · -- The families agree for `T` by induction, and for `S ⧸ T` by the case of a `p`-group.
+    intro S _ _ _ T _ hprime ih _ hcop hχ
+    have hT := ih (hcop.coprime_dvd_right T.card_subgroup_dvd_card)
+      (invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup T hχ)
     have hquot := hπ.apply_eq_glaubermanCorrespondent_of_isPGroup hprime
       (.of_card (n := 1) (by rw [← T.index_eq_card, pow_one]))
       (FixedPoints.coprime_natCard_quotient hcop)
@@ -201,6 +200,18 @@ theorem exists_sign_mul_apply (hπ : IsGlaubermanFamily π) {Γ : Type u} {S : T
   rw [hπ.apply_eq_glaubermanCorrespondent hcop hinv,
     glaubermanCorrespondent_eq_cyclicCorrespondent hcop hinv]
   exact hψ.exists_sign_mul_cyclicCorrespondent hcop hχ
+
+/-- **Constituents of the restriction** (Glauberman 1968, Theorem 5 (d), p. 1480): for every
+Glauberman family `π`, `S` solvable of order coprime to `|Γ|` and an `S`-invariant irreducible
+character `χ` of `Γ`, the character `π Γ S χ` occurs in the restriction of `χ` to `C_Γ(S)`. -/
+theorem restrict_pairing_ne_zero (hπ : IsGlaubermanFamily π) {Γ : Type u} {S : Type v} [Group Γ]
+    [Group S] [MulDistribMulAction S Γ] [Finite Γ] [Finite S] [Group.IsSolvable S]
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {χ : Γ → k}
+    (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
+    ∑ᶠ t : FixedPoints.subgroup S Γ, χ t * π Γ S χ t⁻¹ ≠ 0 := by
+  rw [hπ.apply_eq_glaubermanCorrespondent hcop hχ]
+  exact (mem_irreducibleCharactersOver.1
+    (mem_irreducibleCharactersOver_glaubermanCorrespondent hcop hχ)).2
 
 end IsGlaubermanFamily
 

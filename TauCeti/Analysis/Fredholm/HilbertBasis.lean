@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Isometry
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Shift
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Data.Nat.Set
 
 /-!
 # Fredholm shifts along Hilbert bases
@@ -18,14 +20,16 @@ injection of their index types that misses only finitely many indices. The isome
 `b i ↦ c (f i)` of `HilbertBasis.linearIsometryOfOrthonormal` is injective, and its range is the
 orthogonal complement of the finitely many basis vectors `c j` with `j ∉ Set.range f`. So it is a
 Fredholm operator of index `-#(Set.range f)ᶜ`. The unilateral shift `b n ↦ b (n + 1)` of a
-Hilbert basis indexed by `ℕ` is the case of index `-1`; the forward shift on Hardy space in
-`TauCeti.Analysis.Fourier.Hardy.Index` is the case `b = c = hardyBasis`, `f = Nat.succ`.
+Hilbert basis indexed by `ℕ` (`HilbertBasis.unilateralShift`) is the case of index `-1`; for
+`hardyBasis` it is the forward shift on Hardy space in `TauCeti.Analysis.Fourier.Hardy.Index`.
 
 ## Main declarations
 
 * `HilbertBasis.isFredholm_linearIsometryOfOrthonormal_comp`: the isometry `b i ↦ c (f i)` is
   Fredholm when `f` misses finitely many indices.
 * `HilbertBasis.index_linearIsometryOfOrthonormal_comp`: its index is `-#(Set.range f)ᶜ`.
+* `HilbertBasis.isFredholm_unilateralShift`, `HilbertBasis.index_unilateralShift`: the unilateral
+  shift is Fredholm of index `-1`.
 
 ## References
 
@@ -67,5 +71,26 @@ theorem index_linearIsometryOfOrthonormal_comp (hfin : (Set.range f)ᶜ.Finite) 
     (Submodule.quotientEquivOfIsCompl _ _
       (Submodule.isCompl_orthogonal_span_of_finite (hfin.image _)).symm).finrank_eq,
     c.finrank_span_image]
+
+/-! ### The unilateral shift -/
+
+section UnilateralShift
+
+variable (b : HilbertBasis ℕ 𝕜 E)
+
+/-- The unilateral shift is a Fredholm operator. -/
+theorem isFredholm_unilateralShift : b.unilateralShift.IsFredholm := by
+  rw [unilateralShift_def]
+  exact b.isFredholm_linearIsometryOfOrthonormal_comp b Nat.succ_injective
+    (Nat.compl_range_succ ▸ Set.finite_singleton 0)
+
+/-- The unilateral shift has Fredholm index `-1`. -/
+@[simp]
+theorem index_unilateralShift : b.unilateralShift.index = -1 := by
+  rw [unilateralShift_def, b.index_linearIsometryOfOrthonormal_comp b Nat.succ_injective
+    (Nat.compl_range_succ ▸ Set.finite_singleton 0), Nat.compl_range_succ, Set.ncard_singleton,
+    Nat.cast_one]
+
+end UnilateralShift
 
 end HilbertBasis

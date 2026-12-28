@@ -39,6 +39,8 @@ this is the uniqueness of the monodromy operator which makes `r` pure.
 * `Representation.exists_charTwist_prod_gradedPrimitivePart_equiv`: above the centre, a piece of a
   stable monodromy grading is the direct sum of the twist of the piece two degrees higher and the
   primitive part, as a representation.
+* `Representation.exists_apply_eq_of_isMonodromyGrading`: a vector below the centre on which the
+  group acts by scalars is the image under `N` of such a vector.
 * `Representation.exists_equiv_apply_eq_of_isMonodromyGrading`: two endomorphisms rescaled by the
   same character, for which the same stable grading is a monodromy grading, are conjugate by an
   automorphism of the representation.
@@ -85,6 +87,32 @@ theorem exists_charTwist_prod_gradedPrimitivePart_equiv
   have hx := LinearMap.congr_fun (hN g) x.1
   simp only [mul_apply_eq_comp, LinearMap.smul_apply] at hx
   simp [hL, hx]
+
+/-- **Lifting eigenvectors along a monodromy operator.** Let `N` be an endomorphism of a
+representation `ρ` rescaled by a character `χ`, `ρ g * N = χ g • (N * ρ g)`, with a `ρ`-stable
+monodromy grading `G` centred at `c`. Let `z` be a vector of `G (c - (j + 1))`, below the centre, on
+which every `g` acts by a scalar `ψ g`. Then `z = N y` for a vector `y` of `G (c - (j + 1) + 2)` on
+which every `g` acts by `(χ g)⁻¹ * ψ g`. The representation need not be semisimple. -/
+theorem exists_apply_eq_of_isMonodromyGrading
+    (hN : ∀ g, ρ g * N = (χ g : R) • (N * ρ g)) (hρ : ∀ k g, G k ≤ (G k).comap (ρ g))
+    (h : N.IsMonodromyGrading c G) (j : ℕ) {ψ : Γ → R} {z : V} (hz : z ∈ G (c - (j + 1 : ℕ)))
+    (hψ : ∀ g, ρ g z = ψ g • z) :
+    ∃ y ∈ G (c - (j + 1 : ℕ) + 2), N y = z ∧ ∀ g, ρ g y = (((χ g)⁻¹ : Rˣ) * ψ g) • y := by
+  -- The vector `z` is `N ^ (j + 1) x` for a unique `x` in `G (c + (j + 1))`, and `y = N ^ j x`.
+  obtain ⟨x, hx, rfl⟩ := h.le_map_pow (j + 1) hz
+  have hpow (g : Γ) (a : ℕ) : ρ g ((N ^ a) x) = (χ g : R) ^ a • (N ^ a) (ρ g x) := by
+    simpa using LinearMap.congr_fun (TauCeti.mul_pow_of_mul_eq_smul_mul (hN g) a) x
+  have hx' (g : Γ) : (χ g : R) ^ (j + 1) • ρ g x = ψ g • x := by
+    refine h.injOn_pow le_rfl (Submodule.smul_mem _ _ (hρ _ g hx)) (Submodule.smul_mem _ _ hx) ?_
+    rw [map_smul, map_smul, ← hpow, hψ]
+  refine ⟨(N ^ j) x, ?_, ?_, fun g ↦ ?_⟩
+  · convert map_pow_le_of_map_le h.map_le j _ (Submodule.mem_map_of_mem hx) using 2
+    push_cast
+    ring
+  · rw [pow_succ', mul_apply_eq_comp]
+  · have hψ' : ψ g • (N ^ j) x = (χ g : R) ^ (j + 1) • (N ^ j) (ρ g x) := by
+      rw [← map_smul, ← hx', map_smul]
+    rw [mul_smul, hψ', hpow, smul_smul, pow_succ', Units.inv_mul_cancel_left]
 
 /-- **Uniqueness of the monodromy operator with a given equivariant grading.** Let `N` and `N'` be
 endomorphisms of a representation `ρ` on a module of finite length, for instance a

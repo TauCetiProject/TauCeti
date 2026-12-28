@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Syntomic.StandardSyntomic
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.RingTheory.Syntomic.Fiber.Dimension
 
 /-!
@@ -36,6 +38,8 @@ André's lemma, which adjoin roots of monic polynomials to an integral perfectoi
   `R[T, X] ⧸ (ϖX - q)` is standard syntomic of relative dimension one when `q` is nonzero in
   every fibre over a prime containing `ϖ`; `quotient_span_C_mul_X_sub_toMvPolynomial_of_monic`
   is the case of a monic `q`.
+* `TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension.adjoinRoot_of_monic`: adjoining a root of
+  a monic polynomial is standard syntomic of relative dimension zero.
 
 ## References
 
@@ -103,5 +107,17 @@ theorem quotient_span_C_mul_X_sub_toMvPolynomial_of_monic {ϖ : R} {q : Polynomi
     IsStandardSyntomicOfRelativeDimension 1 R
       (MvPolynomial (Fin 2) R ⧸ Ideal.span {C ϖ * X 1 - q.toMvPolynomial 0}) :=
   quotient_span_C_mul_X_sub_toMvPolynomial fun _ _ _ ↦ (hq.map _).ne_zero
+
+/-- Adjoining a root of a monic polynomial is standard syntomic of relative dimension zero. -/
+theorem adjoinRoot_of_monic {q : Polynomial R} (hq : q.Monic) :
+    IsStandardSyntomicOfRelativeDimension 0 R (AdjoinRoot q) := by
+  have := quotient_span_singleton_of_map_ne_zero (n := 0) (g := q.toMvPolynomial 0)
+    fun p _ h ↦ (hq.map (algebraMap R p.ResidueField)).ne_zero <| by
+      simpa [aeval_map_algebraMap, aeval_toMvPolynomial,
+        ← Polynomial.aeval_map_algebraMap p.ResidueField] using
+        congrArg (aeval fun _ ↦ (Polynomial.X : Polynomial p.ResidueField)) h
+  have hq' : uniqueAlgEquiv R (Fin 1) (q.toMvPolynomial 0) = q := by
+    simp [← Polynomial.algebraMap_eq, ← aeval_def, aeval_toMvPolynomial]
+  exact hq' ▸ .of_algEquiv (quotientSpanAlgEquivAdjoinRoot (q.toMvPolynomial (0 : Fin 1)))
 
 end TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension

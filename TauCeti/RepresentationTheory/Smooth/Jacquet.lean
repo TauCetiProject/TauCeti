@@ -35,8 +35,6 @@ instance isSmooth_jacquetRep {R K m V : Type*} [CommRing R] [Ring K] [Topologica
   have : IsSmooth (ρ.comp (GeneralLinearGroup.diagonal (R := K) (n := m))) :=
     IsSmooth.comp TauCeti.continuous_diagGL
   IsSmooth.of_surjective (ρ := ρ.comp (GeneralLinearGroup.diagonal (R := K) (n := m)))
-    ⟨Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype), fun t ↦
-      LinearMap.ext fun v ↦ (ρ.jacquetRep_apply_mk t v).symm⟩
-    (Coinvariants.mk_surjective _)
+    ρ.jacquetRepMk ρ.jacquetRepMk_surjective
 
 end Representation

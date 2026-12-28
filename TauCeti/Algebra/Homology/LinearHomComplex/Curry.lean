@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bifunctor
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
-public import TauCeti.Algebra.Homology.ModuleCat.Tensor
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Basic
 public import Mathlib.Algebra.Homology.HomotopyCategory.KInjective

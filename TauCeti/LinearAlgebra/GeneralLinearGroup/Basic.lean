@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Group.Submonoid.Units
 
 /-!
 # Basic API for the general linear group
@@ -25,6 +28,9 @@ Supplements to `Mathlib.LinearAlgebra.GeneralLinearGroup.Basic`.
   equivalence underlying `h` is conjugation by `h`.
 * `Module.End.units_inv_apply_apply`, `Module.End.units_apply_inv_apply`: a unit of `Module.End R M`
   and its inverse undo each other on vectors.
+* `Subalgebra.map_units_congrLinearEquiv`: conjugating by a linear equivalence `e` carries the
+  units of a subalgebra of `Module.End R M` to the units of its image, a case of
+  `Submonoid.units_map_mulEquiv`.
 -/
 
 public section
@@ -90,3 +96,25 @@ theorem units_apply_inv_apply (a : (Module.End R M)ˣ) (m : M) :
   rw [← _root_.mul_apply_eq_comp, Units.mul_inv, _root_.one_apply_eq_self]
 
 end Module.End
+
+namespace Subalgebra
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N]
+
+/-- Conjugating by a linear equivalence carries the units of a subalgebra to the units of its
+image. -/
+theorem map_units_congrLinearEquiv (C : Subalgebra R (Module.End R M)) (e : M ≃ₗ[R] N) :
+    (C.toSubmonoid.units).map
+        (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom =
+      (C.map (e.conjAlgEquiv R : Module.End R M →ₐ[R] Module.End R N)).toSubmonoid.units := by
+  -- transport along `e` is the map of unit groups induced by conjugation by `e`
+  have h : Units.mapEquiv (e.conjAlgEquiv R : Module.End R M ≃* Module.End R N) =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv e := by
+    -- both send `g` to the endomorphism `e ∘ g ∘ e⁻¹`
+    ext; rfl
+  rw [← h, ← Submonoid.units_map_mulEquiv]
+  -- the underlying submonoid of `C.map f` is `C.toSubmonoid.map f` by definition
+  rfl
+
+end Subalgebra

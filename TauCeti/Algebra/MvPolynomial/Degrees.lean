@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.Polynomial.Basic
+public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
@@ -37,7 +38,7 @@ finitely generated algebra.
 
 For a polynomial whose coefficients are themselves polynomials, bounds on the total degrees of the
 coefficients add under multiplication. Entrywise bounds on matrices of polynomials likewise add
-under matrix multiplication, and give bounds for determinants and adjugates.
+under matrix multiplication, and give bounds for determinants, adjugates and cross products.
 
 Over a semiring without zero divisors the total degree is additive on products of nonzero
 polynomials, so it is invariant under association and defines a degree on classes of associated
@@ -83,6 +84,8 @@ so their total degrees are bounded.
   total degree at most `d` times the size of the matrix.
 * `MvPolynomial.totalDegree_adjugate_apply_le`: the entries of the adjugate of such a matrix have
   total degree at most `d` times one less than the size of the matrix.
+* `MvPolynomial.totalDegree_cross_apply_le`: if the components of `u` and `v` have total degree at
+  most `a` and `b`, then those of `u ⨯₃ v` have total degree at most `a + b`.
 * `MvPolynomial.degreeOf_multiset_prod_le`: the degree of a product of polynomials in a variable is
   at most the sum of their degrees in it.
 * `MvPolynomial.totalDegree_X_sub_X`: the difference of two distinct variables has total degree `1`.
@@ -281,6 +284,22 @@ theorem totalDegree_adjugate_apply_le {R σ ι : Type*} [CommRing R] [Fintype ι
   rw [Matrix.adjugate_apply]
   refine (totalDegree_det_le_sum hrow).trans_eq ?_
   simp [Finset.sum_ite, Finset.filter_ne', Finset.card_erase_of_mem]
+
+open Matrix in
+/-- The components of the cross product of vectors of polynomials of total degree at most `a` and
+`b` have total degree at most `a + b`. -/
+theorem totalDegree_cross_apply_le {σ R : Type*} [CommRing R] {u v : Fin 3 → MvPolynomial σ R}
+    {a b : ℕ} (hu : ∀ i, (u i).totalDegree ≤ a) (hv : ∀ i, (v i).totalDegree ≤ b) (i : Fin 3) :
+    ((u ⨯₃ v) i).totalDegree ≤ a + b := by
+  have key (j k : Fin 3) : (u j * v k - u k * v j).totalDegree ≤ a + b :=
+    (totalDegree_sub _ _).trans (max_le
+      ((totalDegree_mul _ _).trans (add_le_add (hu j) (hv k)))
+      ((totalDegree_mul _ _).trans (add_le_add (hu k) (hv j))))
+  rw [cross_apply]
+  fin_cases i
+  · exact key 1 2
+  · exact key 2 0
+  · exact key 0 1
 
 /-- A linear form `∑ k ∈ s, c k X (f k)` has degree at most one in every variable. -/
 theorem degreeOf_sum_C_mul_X_le {σ R κ : Type*} [CommSemiring R] (s : Finset κ) (c : κ → R)

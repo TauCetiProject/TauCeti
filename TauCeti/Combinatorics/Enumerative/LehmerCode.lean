@@ -44,6 +44,8 @@ For instance the permutation `2 0 1` has code `(2, 0, 0)` and inversion table `(
 * `Equiv.Perm.inversionTable_apply_eq_zero_iff_inv_apply_mem_ltrMaxima`: the zeros of the inversion
   table are the letters at left-to-right maxima. `Equiv.Perm.card_filter_inversionTable_eq_zero` is
   the resulting equality of numbers.
+* `Equiv.Perm.lehmerCode_le_apply`: the entry at `i` of the code of a permutation `σ` of `Fin n` is
+  at most `σ i`.
 * `TauCeti.lehmerCode_standardize`: a word and its standardization have the same code.
 * `TauCeti.lehmerCode_toDual_comp`: reversing the order of the letters of an injective word replaces
   the entry `c` of its Lehmer code at `i` by `n - 1 - i - c`.
@@ -231,6 +233,12 @@ private theorem lehmerCode_permCongr_revPerm (σ : Perm (Fin n)) (i : Fin n) :
     lehmerCode (Fin.revPerm.permCongr σ) i = #{j ∈ Iio i.rev | σ i.rev < σ j} := by
   rw [lehmerCode_apply]
   exact card_equiv Fin.revPerm fun j ↦ by simp
+
+/-- The entry at `i` of the Lehmer code of a permutation `σ` of `Fin n` is at most the letter `σ i`,
+the number of letters smaller than `σ i`. -/
+theorem lehmerCode_le_apply (σ : Perm (Fin n)) (i : Fin n) : lehmerCode σ i ≤ σ i := by
+  rw [lehmerCode_apply, ← Fin.card_Iio]
+  exact card_le_card_of_injOn σ (fun j hj ↦ by simp_all) σ.injective.injOn
 
 /-- Every sequence `a` of natural numbers with `a i ≤ n - 1 - i` is the Lehmer code of exactly one
 permutation of `Fin n`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.UMD.Hilbert
+public import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.DirectSum
 public import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.UMD.Bochner

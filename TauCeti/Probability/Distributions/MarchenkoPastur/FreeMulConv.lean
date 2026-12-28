@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Basic
 public import TauCeti.Probability.FreeProbability.Law.S.Transform
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic

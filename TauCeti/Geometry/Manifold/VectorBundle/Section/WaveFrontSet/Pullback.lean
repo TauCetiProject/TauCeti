@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ComplexValued
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -19,8 +20,9 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 # Pulling scalar distributions back along smooth maps of manifolds
 
 Let `f : X → Y` be a smooth map of manifolds without boundary modelled on finite-dimensional real
-inner product spaces, and let `T` be a scalar distribution on `Y`
-(`TauCeti.BundleDistribution J Y ℝ (Bundle.Trivial Y ℝ)`). The *normal set* of `f` consists of the
+inner product spaces, and let `T` be a scalar distribution on `Y` with values in `ℝ` or in `ℂ`, or
+more generally in a field `𝕜` between them
+(`TauCeti.BundleDistribution J Y ℝ (Bundle.Trivial Y ℝ) 𝕜`). The *normal set* of `f` consists of the
 covectors `(f x, η)` with `η ≠ 0` and `η ∘ D f(x) = 0`. If no covector of the wave front set of `T`
 (`TauCeti.BundleTest.waveFrontSet`) lies in the normal set of `f`, then `T` has a pullback
 `f^* T`, a scalar distribution on `X` (`TauCeti.BundleDistribution.pullback`). This is Hörmander's
@@ -63,7 +65,7 @@ reading at `x` is, on the open set `f.chartPreimage c_x c_(f x)` where the coord
 (`Distribution.pullback`) of the reading of `T` at `f x`
 (`TauCeti.BundleDistribution.restrictCLM_chartReading_pullback`).
 
-Three facts make this a compatible family of real distributions.
+Three facts make this a compatible family of distributions with values in `𝕜`.
 
 * The wave front hypothesis on the manifold gives the Euclidean one for each `κ_x`
   (`TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`): the transpose of the
@@ -79,8 +81,9 @@ Three facts make this a compatible family of real distributions.
   (`Distribution.pullback_eq_pullback_compCLMOfSubmersion`), and this is `σ^* (κ_x^* T_(f x))`
   by the composition with a change of variables in the source
   (`Distribution.pullback_comp_of_surjective`).
-* The readings of a scalar distribution are real, and the Euclidean pullback commutes with
-  complex conjugation (`Distribution.pullback_mapCLM_conj`).
+* The scalar distributions have values in a field `𝕜` between `ℝ` and `ℂ`. For `𝕜 = ℝ` the readings
+  are real, and so are their pullbacks, since the Euclidean pullback commutes with complex
+  conjugation (`Distribution.pullback_mapCLM_conj`); for `𝕜 = ℂ` there is nothing to check.
 
 The readings pair test functions with the preferred frames of the density lines, which read
 densities in the Haar measure `μ_E` of the basis `Module.finBasis ℝ E`
@@ -143,6 +146,9 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   function `g` on `Y`.
 * `TauCeti.BundleDistribution.pullback_sum`: the pullback of a finite sum is the sum of the
   pullbacks.
+* `TauCeti.BundleDistribution.pullback_algebraMap_postcomp`,
+  `TauCeti.BundleDistribution.pullback_conj_postcomp`: the pullback does not depend on the field of
+  values, and commutes with complex conjugation.
 * `TauCeti.BundleDistribution.pullback_congr`: pullbacks of equal scalar distributions are equal,
   whatever the proofs of the wave front condition.
 
@@ -197,6 +203,7 @@ variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace TauCeti.BundleDistribution
 
@@ -204,7 +211,7 @@ namespace TauCeti.BundleDistribution
 source of the preferred chart `c_α` at `α`, the scalar distribution `T` is microlocally smooth at a
 covector `ξ` at `y` exactly when its reading in `c_α` is microlocally smooth at `c_α y` in the
 direction of `ξ` read in the chart. -/
-theorem isMicrolocallySmoothAt_iff_chartReading (T : BundleDistribution J Y ℝ (Trivial Y ℝ))
+theorem isMicrolocallySmoothAt_iff_chartReading (T : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜)
     (α : Y) {y : Y} (hy : y ∈ (scalarDensityChart J α).source) (ξ : TangentSpace J y →L[ℝ] ℝ) :
     BundleTest.IsMicrolocallySmoothAt T y ξ ↔
       (T.chartReading α).IsMicrolocallySmoothAt (scalarDensityChart J α y)
@@ -225,7 +232,7 @@ namespace TauCeti.BundleTest
 /-- **Chart readings inherit microlocal smoothness.** If a scalar distribution `T` is
 microlocally smooth at a covector `ξ` at a point `y` of the preferred chart `c_α` at `α`, then its
 reading in `c_α` is microlocally smooth at `c_α y` in the direction of `ξ` read in `c_α`. -/
-theorem IsMicrolocallySmoothAt.chartReading {T : BundleDistribution J Y ℝ (Trivial Y ℝ)}
+theorem IsMicrolocallySmoothAt.chartReading {T : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜}
     {α y : Y} (hy : y ∈ (scalarDensityChart J α).source) {ξ : TangentSpace J y →L[ℝ] ℝ}
     (h : IsMicrolocallySmoothAt T y ξ) :
     (T.chartReading α).IsMicrolocallySmoothAt (scalarDensityChart J α y)
@@ -237,7 +244,7 @@ theorem IsMicrolocallySmoothAt.chartReading {T : BundleDistribution J Y ℝ (Tri
 the reading of a scalar distribution `T` in the preferred chart `c_α`, then the covector
 `⟪η, ·⟫ ∘ D c_α(y)` at `y`, which the chart reads as `η`, lies in the wave front set of `T`. -/
 theorem mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading
-    {T : BundleDistribution J Y ℝ (Trivial Y ℝ)} {α y : Y}
+    {T : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜} {α y : Y}
     (hy : y ∈ (scalarDensityChart J α).source) {η : E'}
     (hη : (scalarDensityChart J α y, η) ∈ (T.chartReading α).waveFrontSet) :
     TotalSpace.mk y (toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y) ∈
@@ -257,7 +264,7 @@ end TauCeti.BundleTest
 
 namespace TauCeti.BundleDistribution
 
-variable {T : BundleDistribution J Y ℝ (Trivial Y ℝ)}
+variable {T : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜}
 
 section ChartReadings
 
@@ -704,12 +711,14 @@ theorem pullback_chartReading_eq_pullback_chartReading (α : X) (β₁ β₂ : Y
     ← pullback_restrictCLM _ hρt hmapsρ]
   exact pullback_congr_left htarget
 
-/-- The Euclidean pullbacks of the readings of `T` are real distributions. -/
-private theorem mapCLM_conj_pullbackReading (x : X) :
-    mapCLM Complex.conjCLE.toContinuousLinearMap (pullbackReading h x) = pullbackReading h x := by
-  rw [pullbackReading, map_smul, chartPullback, ← pullback_mapCLM_conj]
-  congr 2
-  exact mapCLM_conj_chartReading T (f x)
+/-- The Euclidean pullbacks of the readings of `T` have values in `𝕜`, as `T` does. -/
+private theorem pullbackReading_apply_mem_range (x : X)
+    (φ : 𝓓(f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)), ℝ)) :
+    pullbackReading h x φ ∈ range (algebraMap 𝕜 ℂ) :=
+  apply_mem_range_algebraMap_of_mapCLM_conj (fun h𝕜 ↦ by
+    rw [pullbackReading, map_smul, chartPullback, ← pullback_mapCLM_conj]
+    congr 2
+    exact mapCLM_conj_chartReading h𝕜 T (f x)) φ
 
 end ChartPullback
 
@@ -722,9 +731,9 @@ Then `f^* T` is the scalar distribution on `X` whose reading in the preferred ch
 Euclidean pullback `κ_x^* T_(f x)` of the reading of `T` at `f x`, up to the constant ratio of the
 Haar measures in which the preferred frames of the density lines of `X` and `Y` read densities
 (`TauCeti.BundleDistribution.restrictCLM_chartReading_pullback`). -/
-def pullback : BundleDistribution I X ℝ (Trivial X ℝ) :=
+def pullback : BundleDistribution I X ℝ (Trivial X ℝ) 𝕜 :=
   ofChartReadings (fun _ ↦ f.chartPreimage_le) extChartAt_mem_chartPreimage
-    (mapCLM_conj_pullbackReading h) (isCompatibleChartFamily_pullbackReading h)
+    (pullbackReading_apply_mem_range h) (isCompatibleChartFamily_pullbackReading h)
 
 /-- **The pullback in charts.** On the domain of the coordinate expression
 `κ_x = c_(f x) ∘ f ∘ c_x⁻¹` of `f` in the preferred charts at `x` and `f x`, the reading of `f^* T`
@@ -744,7 +753,7 @@ theorem restrictCLM_chartReading_pullback (x : X) :
             (contMDiffOn_baseSetChart _ (f x)))
           f.mapsTo_chartPreimage (adjoint_fderiv_apply_ne_zero_chartReading h x (f x)) :=
   restrictCLM_chartReading_ofChartReadings (fun _ ↦ f.chartPreimage_le)
-    extChartAt_mem_chartPreimage (mapCLM_conj_pullbackReading h)
+    extChartAt_mem_chartPreimage (pullbackReading_apply_mem_range h)
     (isCompatibleChartFamily_pullbackReading h) x
 
 /-- **The pullback in charts, on a smaller set.** On an open set `W` of the domain of the
@@ -776,7 +785,7 @@ theorem exists_restrictCLM_chartReading_pullback (α : X) {z : E}
     (hz : z ∈ (scalarDensityChart I α).target) :
     ∃ (B : Opens E) (_ : z ∈ B) (hB : B ≤ f.chartPreimage (scalarDensityChart I α)
       (scalarDensityChart J (f ((scalarDensityChart I α).symm z)))),
-      ∀ (T : BundleDistribution J Y ℝ (Trivial Y ℝ)) (h : ∀ p ∈ BundleTest.waveFrontSet J T,
+      ∀ (T : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜) (h : ∀ p ∈ BundleTest.waveFrontSet J T,
         ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0),
         (Distribution.restrictCLM ((T.pullback f h).chartReading α) : 𝓓'(B, ℂ)) =
           ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) /
@@ -837,7 +846,7 @@ theorem exists_restrictCLM_chartReading_pullback (α : X) {z : E}
 reading at every `x` restricts, on the domain of the coordinate expression
 `κ_x = c_(f x) ∘ f ∘ c_x⁻¹` of `f`, to the Euclidean pullback `κ_x^* T_(f x)`, scaled as in
 `TauCeti.BundleDistribution.restrictCLM_chartReading_pullback`. -/
-theorem eq_pullback_iff {S : BundleDistribution I X ℝ (Trivial X ℝ)} :
+theorem eq_pullback_iff {S : BundleDistribution I X ℝ (Trivial X ℝ) 𝕜} :
     S = T.pullback f h ↔ ∀ x, (Distribution.restrictCLM (S.chartReading x) :
         𝓓'(f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)), ℂ)) =
       ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) /
@@ -848,7 +857,7 @@ theorem eq_pullback_iff {S : BundleDistribution I X ℝ (Trivial X ℝ)} :
             (contMDiffOn_baseSetChart _ (f x)))
           f.mapsTo_chartPreimage (adjoint_fderiv_apply_ne_zero_chartReading h x (f x)) :=
   eq_ofChartReadings_iff (fun _ ↦ f.chartPreimage_le) extChartAt_mem_chartPreimage
-    (mapCLM_conj_pullbackReading h) (isCompatibleChartFamily_pullbackReading h)
+    (pullbackReading_apply_mem_range h) (isCompatibleChartFamily_pullbackReading h)
 
 end Pullback
 
@@ -862,7 +871,7 @@ private theorem ofReal_smul_eq_smul {Ω : Opens E} (r : ℝ) (S : 𝓓'(Ω, ℂ)
 
 /-- Pullbacks of equal scalar distributions are equal, whatever the proofs of the wave front
 condition. -/
-theorem pullback_congr {S : BundleDistribution J Y ℝ (Trivial Y ℝ)} (hST : S = T)
+theorem pullback_congr {S : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜} (hST : S = T)
     (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     S.pullback f hS = T.pullback f hT := by
@@ -870,7 +879,7 @@ theorem pullback_congr {S : BundleDistribution J Y ℝ (Trivial Y ℝ)} (hST : S
   rfl
 
 /-- The pullback is additive. -/
-theorem pullback_add {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
+theorem pullback_add {S : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜}
     (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     (S + T).pullback f (fun p hp ↦
@@ -887,22 +896,22 @@ theorem pullback_add {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
       (adjoint_fderiv_apply_ne_zero_chartReading hT x (f x) z hz η)
 
 /-- The pullback is homogeneous. -/
-theorem pullback_smul (a : ℝ)
+theorem pullback_smul (a : 𝕜)
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     (a • T).pullback f (fun p hp ↦
       hT p (mem_of_subset_of_mem (BundleTest.waveFrontSet_smul_subset a T) hp)) =
       a • T.pullback f hT := by
   refine ((eq_pullback_iff (T := a • T) _).2 fun x ↦ ?_).symm
-  rw [chartReading_smul, ofReal_smul_eq_smul, map_smul, restrictCLM_chartReading_pullback,
+  rw [chartReading_smul, Distribution.restrictCLM_smul, restrictCLM_chartReading_pullback,
     Distribution.pullback_congr_left (chartReading_smul a T (f x)), Distribution.pullback_smul,
-    ofReal_smul_eq_smul, smul_comm]
+    smul_comm]
   exact fun z hz η hη ↦ adjoint_fderiv_apply_ne_zero_chartReading hT x (f x) z hz η
     (mem_of_subset_of_mem (Distribution.waveFrontSet_smul_subset _ _) hη)
 
 /-- The pullback of the zero distribution is zero. -/
 @[simp]
 theorem pullback_zero :
-    (0 : BundleDistribution J Y ℝ (Trivial Y ℝ)).pullback f
+    (0 : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜).pullback f
       (fun p hp ↦ absurd (BundleTest.waveFrontSet_zero.subset hp) (notMem_empty p)) = 0 := by
   refine ((eq_pullback_iff _).2 fun x ↦ ?_).symm
   rw [chartReading_zero, map_zero, Distribution.pullback_congr_left (chartReading_zero (f x)),
@@ -925,7 +934,7 @@ theorem pullback_neg
     ((Distribution.waveFrontSet_neg _).subset hη)
 
 /-- The pullback commutes with subtraction. -/
-theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
+theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜}
     (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     (S - T).pullback f (fun p hp ↦
@@ -943,7 +952,7 @@ theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
       (adjoint_fderiv_apply_ne_zero_chartReading hT x (f x) z hz η)
 
 /-- The pullback of a finite sum is the sum of the pullbacks. -/
-theorem pullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution J Y ℝ (Trivial Y ℝ))
+theorem pullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution J Y ℝ (Trivial Y ℝ) 𝕜)
     (hS : ∀ i, ∀ p ∈ BundleTest.waveFrontSet J (S i), ∀ x, f x = p.proj →
       p.snd ∘L mfderiv I J f x ≠ 0) :
     (∑ i ∈ s, S i).pullback f (fun p hp ↦
@@ -985,6 +994,32 @@ theorem pullback_smulLeftDualCLM (g : C^∞⟮J, Y; ℝ⟯)
       (g.contDiffOn_comp_scalarDensityChart_symm (f x))]
   congr 2
   exact (chartReading_smulLeftDualCLM g T (f x)).symm
+
+/-! ### Extension of the values and conjugation -/
+
+/-- **The pullback does not depend on the field of values**: the pullback of `T`, read as a
+complex-valued distribution, is the pullback of `T` read as a complex-valued distribution. -/
+theorem pullback_algebraMap_postcomp
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    pullback (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) f
+        (fun p hp ↦ hT p ((BundleTest.waveFrontSet_algebraMap_postcomp T).subset hp)) =
+      ((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _
+        (T.pullback f hT) := by
+  refine ((eq_pullback_iff _).2 fun x ↦ ?_).symm
+  rw [chartReading_algebraMap_postcomp, restrictCLM_chartReading_pullback,
+    Distribution.pullback_congr_left (chartReading_algebraMap_postcomp (𝕜' := ℂ) T (f x)).symm]
+
+/-- **The pullback commutes with complex conjugation.** -/
+theorem pullback_conj_postcomp {T : BundleDistribution J Y ℝ (Trivial Y ℝ) ℂ}
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    pullback (Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) f
+        (BundleTest.comp_mfderiv_ne_zero_conj_postcomp hT) =
+      Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _
+        (T.pullback f hT) := by
+  refine ((eq_pullback_iff _).2 fun x ↦ ?_).symm
+  rw [chartReading_conj_postcomp, ← Distribution.mapCLM_restrictCLM,
+    restrictCLM_chartReading_pullback, map_smul, ← Distribution.pullback_mapCLM_conj,
+    Distribution.pullback_congr_left (chartReading_conj_postcomp T (f x)).symm]
 
 /-! ### The wave front set of the pullback -/
 
@@ -1121,6 +1156,7 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''
   [FiniteDimensional ℝ E''] [MeasurableSpace E''] [BorelSpace E''] [TopologicalSpace H'']
   {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless] [TopologicalSpace Z] [ChartedSpace H'' Z]
   [T2Space Z] [IsManifold K ∞ Z]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-- If the wave front set of a scalar distribution `T` on `Z` meets neither the normal set of
 `g` nor that of `g ∘ f`, then `g^* T` satisfies the wave front hypothesis for `f`. Under the
@@ -1128,7 +1164,7 @@ additional source assumptions of `TauCeti.BundleDistribution.pullback`, this giv
 `f^* (g^* T)`. -/
 theorem _root_.ContMDiffMap.comp_mfderiv_ne_zero_of_comp_pullback
     (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    {T : BundleDistribution K Z ℝ (Trivial Z ℝ)}
+    {T : BundleDistribution K Z ℝ (Trivial Z ℝ) 𝕜}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
     (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
@@ -1154,6 +1190,7 @@ variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
 
@@ -1161,7 +1198,7 @@ variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
 hypothesis of the pullback along the identity, a submersion
 (`TauCeti.BundleTest.comp_mfderiv_ne_zero_of_surjective`). -/
 @[simp]
-theorem pullback_id (S : BundleDistribution I X ℝ (Trivial X ℝ))
+theorem pullback_id (S : BundleDistribution I X ℝ (Trivial X ℝ) 𝕜)
     (h : ∀ p ∈ BundleTest.waveFrontSet I S, ∀ x, (ContMDiffMap.id : C^∞⟮I, X; I, X⟯) x = p.proj →
       p.snd ∘L mfderiv I I (ContMDiffMap.id : C^∞⟮I, X; I, X⟯) x ≠ 0) :
     S.pullback ContMDiffMap.id h = S := by
@@ -1207,7 +1244,7 @@ set of `f` (`ContMDiffMap.comp_mfderiv_ne_zero_of_comp_pullback`), so that
 Neither map needs to be a submersion. When `f` is a submersion, the condition on `g ∘ f` follows
 from that on `g` (`TauCeti.BundleDistribution.pullback_comp_of_surjective`). -/
 theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    {T : BundleDistribution K Z ℝ (Trivial Z ℝ)}
+    {T : BundleDistribution K Z ℝ (Trivial Z ℝ) 𝕜}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
     (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
@@ -1269,7 +1306,7 @@ along `g ∘ f` of a scalar distribution `T` for which `g^* T` is defined is def
 
 `(g ∘ f)^* T = f^* (g^* T)`. -/
 theorem pullback_comp_of_surjective (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
-    (hfsurj : ∀ x, Surjective (mfderiv I J f x)) {T : BundleDistribution K Z ℝ (Trivial Z ℝ)}
+    (hfsurj : ∀ x, Surjective (mfderiv I J f x)) {T : BundleDistribution K Z ℝ (Trivial Z ℝ) 𝕜}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0) :
     T.pullback (g.comp f) (g.comp_mfderiv_comp_ne_zero_of_surjective f hfsurj hg) =
       (T.pullback g hg).pullback f (BundleTest.comp_mfderiv_ne_zero_of_surjective hfsurj) :=

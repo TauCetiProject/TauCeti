@@ -366,11 +366,14 @@ theorem prod_Gamma_div {m : ℕ} (hm : 0 < m) :
   ring
 
 /-- Gauss's multiplication formula (DLMF 5.5.6, AAR Theorem 1.5.2) for every `s : ℂ`, solved
-for `Γ(ms)`: `Γ(ms) = (2π)^{(1-m)/2} m^{ms - 1/2} ∏_{k<m} Γ(s + k/m)`. -/
-theorem Gamma_natCast_mul {m : ℕ} (hm : 0 < m) (s : ℂ) :
+for `Γ(ms)`: `Γ(ms) = (2π)^{(1-m)/2} m^{ms - 1/2} ∏_{k<m} Γ(s + k/m)`. For `m = 0` both sides are
+`0`, under Mathlib's conventions `Γ(0) = 0` and `0 ^ (-1/2) = 0`. -/
+theorem Gamma_natCast_mul (m : ℕ) (s : ℂ) :
     Gamma (m * s) =
       (2 * π : ℂ) ^ ((1 - m : ℂ) / 2) * (m : ℂ) ^ (m * s - 1 / 2) *
         ∏ k ∈ range m, Gamma (s + k / m) := by
+  rcases m.eq_zero_or_pos with rfl | hm
+  · simp
   have h2π : (2 * π : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
   have hC : (2 * π : ℂ) ^ ((1 - m : ℂ) / 2) * (2 * π : ℂ) ^ ((m - 1 : ℂ) / 2) = 1 := by
@@ -449,11 +452,14 @@ theorem prod_Gamma_add_div {m : ℕ} (hm : 0 < m) (s : ℝ) :
   (Complex.prod_Gamma_add_div_ofReal_iff m s).mpr (Complex.prod_Gamma_add_div hm s)
 
 /-- Gauss's multiplication formula (DLMF 5.5.6, AAR Theorem 1.5.2) for every `s : ℝ`, solved
-for `Γ(ms)`: `Γ(ms) = (2π)^{(1-m)/2} m^{ms - 1/2} ∏_{k<m} Γ(s + k/m)`. -/
-theorem Gamma_natCast_mul {m : ℕ} (hm : 0 < m) (s : ℝ) :
+for `Γ(ms)`: `Γ(ms) = (2π)^{(1-m)/2} m^{ms - 1/2} ∏_{k<m} Γ(s + k/m)`. For `m = 0` both sides are
+`0`, under Mathlib's conventions `Γ(0) = 0` and `0 ^ (-1/2) = 0`. -/
+theorem Gamma_natCast_mul (m : ℕ) (s : ℝ) :
     Gamma (m * s) =
       (2 * π) ^ ((1 - m : ℝ) / 2) * (m : ℝ) ^ (m * s - 1 / 2) *
         ∏ k ∈ range m, Gamma (s + k / m) := by
+  rcases m.eq_zero_or_pos with rfl | hm
+  · norm_num [zero_rpow]
   have h2π : 0 < 2 * π := mul_pos two_pos pi_pos
   have hm0 : (0 : ℝ) < m := Nat.cast_pos.mpr hm
   have hC : (2 * π) ^ ((1 - m : ℝ) / 2) * (2 * π) ^ ((m - 1 : ℝ) / 2) = 1 := by

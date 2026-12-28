@@ -47,6 +47,8 @@ represents `F` (`CategoryTheory.Functor.RepresentableBy.descend`).
 * `TauCeti.AlgebraicGeometry.presheaf_of_isSheaf_of_forall_exists_fppfCover`: the same statement
   for a morphism of sheaves `F ⟶ G` whose target need not be a scheme, tested fppf locally on every
   scheme over `G`.
+* `TauCeti.AlgebraicGeometry.presheaf_of_isPullback_of_isLocallySurjective`: the case where the base
+  change of `F ⟶ G` along one fppf locally surjective morphism `h_U ⟶ G` is representable.
 * `TauCeti.AlgebraicGeometry.presheaf_ι_of_isSheaf_of_fppfCover`: the case of a subsheaf of the
   functor of points of a scheme.
 
@@ -100,14 +102,7 @@ theorem presheaf_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated_of_i
       f := by
   -- The members of the covering assemble into a single morphism `p : ∐ Sᵢ ⟶ S`, the member of
   -- the one-member covering `𝒰.sigma`. Instance search does not see `Scheme.fppfPrecoverage` as
-  -- the precoverage of flat morphisms locally of finite presentation, nor apply Mathlib's locality
-  -- instances to these two properties, so both are supplied by name.
-  have : IsZariskiLocalAtSource (@Flat.{u} ⊓ @LocallyOfFinitePresentation) :=
-    have : IsZariskiLocalAtSource @Flat.{u} :=
-      HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-    have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
-      HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
-    .inf _ _
+  -- the precoverage of flat morphisms locally of finite presentation, so the type of `𝒱` says it.
   let 𝒱 : Scheme.Cover.{u} (Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) S := 𝒰
   let p : ∐ 𝒰.X ⟶ S := Sigma.desc 𝒰.f
   have hp (i : 𝒰.I₀) : Sigma.ι 𝒰.X i ≫ p = 𝒰.f i := Sigma.ι_comp_desc _ _
@@ -180,6 +175,32 @@ theorem presheaf_of_isSheaf_of_forall_exists_fppfCover {P : MorphismProperty Sch
     (hr.isPullback x)
   rw [← e.isoPullback_hom_snd]
   exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h𝒰 i)
+
+/-- **Fppf descent of representability along a locally surjective morphism**
+(cf. Stacks, Lemma 80.5.2 (046J)). Let `P` be as in
+`presheaf_of_isSheaf_of_forall_exists_fppfCover`. Let `f : F ⟶ G` be a morphism of fppf sheaves on
+schemes and `a : h_U ⟶ G` an fppf locally surjective morphism. If the base change of `f` along `a`
+is representable by morphisms of schemes with `P`, then so is `f`. -/
+theorem presheaf_of_isPullback_of_isLocallySurjective {P : MorphismProperty Scheme.{u}}
+    [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
+    (hP : P ≤ (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated :
+      MorphismProperty Scheme.{u}))
+    {F G W : Scheme.{u}ᵒᵖ ⥤ Type u} (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
+    (hG : Presheaf.IsSheaf Scheme.fppfTopology G) {f : F ⟶ G} {U : Scheme.{u}}
+    {a : yoneda.obj U ⟶ G} [Presheaf.IsLocallySurjective Scheme.fppfTopology a]
+    {fst : W ⟶ F} {snd : W ⟶ yoneda.obj U} (h : IsPullback fst snd f a)
+    (hsnd : P.presheaf snd) : P.presheaf f := by
+  refine presheaf_of_isSheaf_of_forall_exists_fppfCover hP hF hG f fun T x ↦ ?_
+  -- On a covering of `T`, the morphism `x` lifts to `U`.
+  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_fppfCover_yoneda_map_comp_eq (a := a) x x
+  refine ⟨𝒰, fun i ↦ ?_⟩
+  obtain ⟨v, -, hv, -⟩ := h𝒰 i
+  have hi : IsPullback (pullback.fst f (yoneda.map (𝒰.f i) ≫ x))
+      (pullback.snd f (yoneda.map (𝒰.f i) ≫ x)) f (yoneda.map v ≫ a) := by
+    rw [hv]
+    exact .of_hasPullback _ _
+  exact P.relative_isStableUnderBaseChange.of_isPullback (.of_right' hi h) hsnd
 
 /-- **Fppf descent of representability.** Let `P` be a property of morphisms of schemes which is
 local on the target, satisfies fppf descent, and implies being locally of finite type, locally
