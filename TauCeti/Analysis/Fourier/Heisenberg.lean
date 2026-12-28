@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
 # Heisenberg's uncertainty inequality
@@ -96,22 +97,6 @@ private theorem lineDerivOp_position (v y : V) (f : 𝓢(V, F)) :
   rw [lineDerivOp_smulLeftCLM f hg, add_apply, add_apply, smul_apply,
     smulLeftCLM_apply_apply (hg.fderiv_apply v), hd]
 
-/-- The phase-Gaussian factor `x ↦ exp (κ ⟪x, z⟫ + β ‖x - y‖²)` has a derivative which, in the
-direction `v`, multiplies it by `κ ⟪v, z⟫ + 2β ⟪x - y, v⟫`. -/
-private theorem hasFDerivAt_cexp_inner_add_norm_sq (κ : ℂ) (β : ℝ) (y z x : V) :
-    ∃ L : V →L[ℝ] ℂ,
-      HasFDerivAt (fun x ↦ Complex.exp (κ * ⟪x, z⟫_ℝ + (β * ‖x - y‖ ^ 2 : ℝ))) L x ∧
-        ∀ v, L v = Complex.exp (κ * ⟪x, z⟫_ℝ + (β * ‖x - y‖ ^ 2 : ℝ)) *
-          (κ * ⟪v, z⟫_ℝ + (2 * β * ⟪x - y, v⟫_ℝ : ℝ)) := by
-  have h1 : HasFDerivAt (fun x : V ↦ ⟪x, z⟫_ℝ) (innerSL ℝ z) x := by
-    simpa [real_inner_comm] using (innerSL ℝ z).hasFDerivAt
-  have h2 := ((hasFDerivAt_id x).sub_const y).norm_sq.const_mul β
-  have h := ((Complex.ofRealCLM.hasFDerivAt.comp x h1).const_mul κ).add
-    (Complex.ofRealCLM.hasFDerivAt.comp x h2)
-  refine ⟨_, h.cexp, fun v ↦ ?_⟩
-  simp [real_inner_comm z v, inner_sub_left]
-  ring
-
 /-- A modulated Gaussian `f(x) = e^{2πi⟪x, z⟫} e^{-B‖x - y‖²} A` satisfies `D f = -2B X f` in
 every direction. -/
 private theorem momentum_eq_of_apply_eq (f : 𝓢(V, H)) {y z : V} {A : H} {B : ℝ}
@@ -129,15 +114,15 @@ private theorem momentum_eq_of_apply_eq (f : 𝓢(V, H)) {y z : V} {A : H} {B : 
     funext x
     rw [hf, hE]
   ext x
-  obtain ⟨L, hL, hLv⟩ := hasFDerivAt_cexp_inner_add_norm_sq (2 * π * Complex.I) (-B) y z x
-  have hd : ∂_{v} f x = L v • A := by
-    rw [lineDerivOp_apply_eq_fderiv, hf', (hL.smul_const A).fderiv]
+  have hL := Complex.hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq (2 * π * Complex.I) (-B) y z x
+  have hd : ∂_{v} f x = fderiv ℝ (fun x ↦
+      Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ + (-B * ‖x - y‖ ^ 2 : ℝ))) x v • A := by
+    rw [lineDerivOp_apply_eq_fderiv, hf', (hL.smul_const A).fderiv, hL.fderiv]
     simp
-  rw [momentum, sub_apply, smul_apply, hd, hLv, smul_apply, position_apply, hf x, hE,
-    ← Complex.coe_smul, smul_smul, smul_smul, smul_smul, ← sub_smul]
+  simp only [momentum, sub_apply, smul_apply, position_apply, hd, hL.fderiv, hf x, hE,
+    ← Complex.coe_smul, smul_smul, ← sub_smul]
   congr 1
-  rw [real_inner_comm z v]
-  push_cast
+  simp [inner_sub_left]
   ring
 
 /-- If `D f = -t X f` in the directions of a basis, then `f` is a modulated Gaussian
@@ -151,18 +136,18 @@ private theorem exists_apply_eq_of_momentum_eq {ι : Type*} (b : Module.Basis ι
   set e : V → ℂ := fun x ↦
     Complex.exp (-(2 * π * Complex.I) * ⟪x, z⟫_ℝ + (t / 2 * ‖x - y‖ ^ 2 : ℝ)) with he
   have hg (x : V) : HasFDerivAt (fun x ↦ e x • f x) (0 : V →L[ℝ] H) x := by
-    obtain ⟨L, hL, hLv⟩ :=
-      hasFDerivAt_cexp_inner_add_norm_sq (-(2 * π * Complex.I)) (t / 2) y z x
+    have hL : HasFDerivAt e _ x :=
+      Complex.hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq (-(2 * π * Complex.I)) (t / 2) y z x
     convert hL.smul (f.differentiableAt (x := x)).hasFDerivAt using 1
+    rw [← hL.fderiv]
     -- The derivative of `e • f` vanishes on the basis, by the hypothesis on `D f`.
-    have hval (i : ι) : e x • fderiv ℝ f x (b i) + L (b i) • f x = 0 := by
+    have hval (i : ι) : e x • fderiv ℝ f x (b i) + fderiv ℝ e x (b i) • f x = 0 := by
       have hi := congrArg (· x) (h i)
       simp only [momentum, position_apply, sub_apply, smul_apply] at hi
-      rw [← lineDerivOp_apply_eq_fderiv, eq_add_of_sub_eq' hi, hLv, real_inner_comm z (b i),
-        ← Complex.coe_smul, he]
-      push_cast
+      rw [← lineDerivOp_apply_eq_fderiv, eq_add_of_sub_eq' hi, hL.fderiv, ← Complex.coe_smul, he]
+      simp [inner_sub_left]
       module
-    exact ContinuousLinearMap.coe_injective (b.ext fun i ↦ by simpa [he] using (hval i).symm)
+    exact ContinuousLinearMap.coe_injective (b.ext fun i ↦ by simpa using (hval i).symm)
   have hconst (x : V) : e x • f x = e y • f y :=
     is_const_of_fderiv_eq_zero (fun x ↦ (hg x).differentiableAt) (fun x ↦ (hg x).fderiv) x y
   refine ⟨e y • f y, fun x ↦ ?_⟩
@@ -306,11 +291,10 @@ private theorem sq_card_mul_integral_norm_sq_eq_of_momentum_eq [CompleteSpace H]
   set X := fun i ↦ (position (b i) y f).toLp 2
   have hN (i : ι) : N = 2 * t * ‖X i‖ ^ 2 := by
     have := norm_sq_mul_integral_norm_sq_eq f (b i) y z
-    rw [toLp_momentum_eq_neg_smul f (h i), inner_smul_right, ← Complex.ofReal_neg,
-      Complex.re_ofReal_mul, ← RCLike.re_to_complex, inner_self_eq_norm_sq, b.orthonormal.1 i,
-      one_pow, one_mul] at this
-    refine this.trans ?_
-    ring
+    simp only [toLp_momentum_eq_neg_smul f (h i), inner_smul_right, inner_self_eq_norm_sq_to_K,
+      b.orthonormal.1 i] at this
+    simp [← Complex.ofReal_pow] at this
+    linarith
   have hB : t ^ 2 * ∑ i, ‖X i‖ ^ 2 = (2 * π) ^ 2 * ∫ ξ, ‖ξ - z‖ ^ 2 * ‖𝓕 f ξ‖ ^ 2 := by
     rw [← sum_norm_toLp_momentum_sq b f z, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -358,8 +342,9 @@ private theorem exists_momentum_eq_of_sq_card_mul_integral_norm_sq_eq [CompleteS
     linarith
   -- `‖t X + D‖² = t² ‖X‖² - t ∫ ‖f‖² + ‖D‖²` in each direction, and these sum to zero.
   have hterm (i : ι) : ‖(t : ℂ) • X i + D i‖ ^ 2 = t ^ 2 * ‖X i‖ ^ 2 - t * N + ‖D i‖ ^ 2 := by
-    rw [norm_add_sq (𝕜 := ℂ), inner_smul_left, Complex.conj_ofReal, RCLike.re_to_complex,
-      Complex.re_ofReal_mul, hXD, norm_smul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+    rw [norm_add_sq (𝕜 := ℂ)]
+    simp only [inner_smul_left, norm_smul, mul_pow]
+    simp [hXD]
     ring
   have hXsum : ∑ i, ‖X i‖ ^ 2 = A := sum_norm_toLp_position_sq b f y
   have hDsum : ∑ i, ‖D i‖ ^ 2 = (2 * π) ^ 2 * B := sum_norm_toLp_momentum_sq b f z
