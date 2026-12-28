@@ -72,6 +72,12 @@ theorem gaussianSectionMass_def (ν : E) (C : Set E) (t : ℝ) :
     gaussianSectionMass ν univ t = 1 := by
   simp [gaussianSectionMass_def]
 
+/-- Enlarging the set increases the Gaussian mass of each transverse section. -/
+@[gcongr] theorem gaussianSectionMass_mono (ν : E) {C D : Set E} (h : C ⊆ D) (t : ℝ) :
+    gaussianSectionMass ν C t ≤ gaussianSectionMass ν D t := by
+  rw [gaussianSectionMass_def, gaussianSectionMass_def]
+  exact measureReal_mono fun _ hy ↦ h hy
+
 variable [BorelSpace E]
 
 /-- Transverse Gaussian section masses of a Borel set are measurable in the base coordinate. -/
@@ -120,12 +126,12 @@ theorem gaussianSectionMass_eq_zero_of_lt_abs (hν : ‖ν‖ = 1)
   rw [gaussianSectionMass_def, hempty, measureReal_empty]
 
 /-- A section through an interior point has positive Gaussian mass. -/
-theorem gaussianSectionMass_pos_of_mem_interior (ht : t • ν ∈ interior C) :
-    0 < gaussianSectionMass ν C t := by
+theorem gaussianSectionMass_pos_of_mem_interior {y : E} (hy : y ∈ (ℝ ∙ ν)ᗮ)
+    (ht : t • ν + y ∈ interior C) : 0 < gaussianSectionMass ν C t := by
   rw [gaussianSectionMass_def, measureReal_pos_iff]
   have ho := (isOpen_interior (s := C)).preimage
     (show Continuous (fun y : (ℝ ∙ ν)ᗮ ↦ t • ν + (y : E)) from by fun_prop)
-  exact (ho.measure_pos (stdGaussian (ℝ ∙ ν)ᗮ) ⟨0, by simpa using ht⟩).trans_le
+  exact (ho.measure_pos (stdGaussian (ℝ ∙ ν)ᗮ) ⟨⟨y, hy⟩, ht⟩).trans_le
     (measure_mono (preimage_mono interior_subset))
 
 /-- For a closed set, a section has mass one precisely if the set contains
@@ -154,7 +160,7 @@ theorem _root_.Convex.gaussianSectionMass_mem_Ioo (hC : Convex ℝ C)
     (hc : IsClosed C) (hν : ‖ν‖ = 1) (hsub : C ⊂ {x | |⟪x, ν⟫| ≤ w})
     (hball : closedBall (0 : E) w ⊆ C) (ht : t ∈ Ioo (-w) w) :
     gaussianSectionMass ν C t ∈ Ioo 0 1 := by
-  refine ⟨gaussianSectionMass_pos_of_mem_interior ?_,
+  refine ⟨gaussianSectionMass_pos_of_mem_interior (Submodule.zero_mem _) ?_,
     hC.gaussianSectionMass_lt_one hc hν hsub (fun s hs ↦ hball ?_) t⟩
   · apply interior_maximal (ball_subset_closedBall.trans hball) isOpen_ball
     simpa [mem_ball, norm_smul, hν, Real.norm_eq_abs] using abs_lt.mpr ht
