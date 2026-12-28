@@ -100,31 +100,40 @@ section Avatar
 variable {G : Type*} [FunLike G ℍ ℂ] [AddCommGroup G] [Module ℂ G] [IsAddApply G]
   [IsSMulApply ℂ G] {P : Submodule ℂ (∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A)}
 
+/-- Taking analytic avatars, as a linear map from a space `P` of weak arithmetic modular forms to a
+space `G` of functions on the upper half plane which contains the avatars of the forms in `P`. -/
+private noncomputable def avatarHom (hP : P ≤ weakArithmeticForms ℂ N k)
+    (h : ∀ f : P, ∃ F : G, ⇑F = analyticAvatar k f.val) : P →ₗ[ℂ] G :=
+  LinearMap.codRestrictOfInjective
+    ((weakFormCarrier (Gamma1 N) k).subtype ∘ₗ (analyticAvatarEquiv N k).toLinearMap ∘ₗ
+      Submodule.inclusion hP)
+    (FunLike.coeLinearMap ℂ G)
+    (by rw [FunLike.coe_coeLinearMap]; exact DFunLike.coe_injective) fun f ↦ by simpa using h f
+
+private theorem coe_avatarHom_apply (hP : P ≤ weakArithmeticForms ℂ N k)
+    (h : ∀ f : P, ∃ F : G, ⇑F = analyticAvatar k f.val) (f : P) :
+    ⇑(avatarHom hP h f) = analyticAvatar k f.val := by
+  rw [← FunLike.coeLinearMap_apply (R := ℂ), avatarHom, LinearMap.codRestrictOfInjective_comp_apply]
+  simp
+
 /-- Taking analytic avatars is an isomorphism from a space `P` of weak arithmetic modular forms to a
 space `G` of functions on the upper half plane, if the avatars of the forms in `P` are the functions
 in `G`. -/
 private noncomputable def avatarEquiv (hP : P ≤ weakArithmeticForms ℂ N k)
     (h : ∀ f : P, ∃ F : G, ⇑F = analyticAvatar k f.val)
     (h' : ∀ F : G, ∃ f : P, analyticAvatar k f.val = F) : P ≃ₗ[ℂ] G :=
-  .ofBijective
-    { toFun := fun f ↦ (h f).choose
-      map_add' := fun f g ↦ DFunLike.coe_injective <| by
-        rw [(h _).choose_spec, FunLike.coe_add, (h f).choose_spec, (h g).choose_spec,
-          Submodule.coe_add, analyticAvatar_add]
-      map_smul' := fun a f ↦ DFunLike.coe_injective <| by
-        rw [(h _).choose_spec, RingHom.id_apply, FunLike.coe_smul, (h f).choose_spec,
-          SetLike.val_smul, analyticAvatar_smul] }
+  .ofBijective (avatarHom hP h)
     ⟨fun f g hfg ↦ Subtype.ext <|
         (mem_weakArithmeticForms.mp (hP f.property)).eq_of_analyticAvatar_eq
-          (mem_weakArithmeticForms.mp (hP g.property)) <|
-            (h f).choose_spec.symm.trans ((congrArg _ hfg).trans (h g).choose_spec),
-      fun F ↦ (h' F).imp fun _ hf ↦ DFunLike.coe_injective ((h _).choose_spec.trans hf)⟩
+          (mem_weakArithmeticForms.mp (hP g.property)) <| by
+            rw [← coe_avatarHom_apply hP h, hfg, coe_avatarHom_apply],
+      fun F ↦ (h' F).imp fun f hf ↦ DFunLike.coe_injective ((coe_avatarHom_apply hP h f).trans hf)⟩
 
 private theorem coe_avatarEquiv_apply (hP : P ≤ weakArithmeticForms ℂ N k)
     (h : ∀ f : P, ∃ F : G, ⇑F = analyticAvatar k f.val)
     (h' : ∀ F : G, ∃ f : P, analyticAvatar k f.val = F) (f : P) :
     ⇑(avatarEquiv hP h h' f) = analyticAvatar k f.val :=
-  (h f).choose_spec
+  coe_avatarHom_apply hP h f
 
 end Avatar
 
@@ -202,7 +211,7 @@ variable (K : Type) [Field K] [CharZero K]
 
 /-- The space of arithmetic modular forms of weight `k` on `Γ₁(N)` over a field of characteristic
 zero is finite dimensional. -/
-theorem arithmeticForms.finite_of_charZero : Module.Finite K (arithmeticForms K N k) := by
+instance arithmeticForms.finite_of_charZero : Module.Finite K (arithmeticForms K N k) := by
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   rw [arithmeticForms.finite_iff ℚ N k K, ← arithmeticForms.finite_iff ℚ N k ℂ]
   exact .equiv (arithmeticFormsEquivModularForm N k).symm
@@ -217,7 +226,7 @@ theorem arithmeticForms.finrank_eq_modularForm :
 
 /-- The space of arithmetic cusp forms of weight `k` on `Γ₁(N)` over a field of characteristic zero
 is finite dimensional. -/
-theorem arithmeticCuspForms.finite_of_charZero : Module.Finite K (arithmeticCuspForms K N k) := by
+instance arithmeticCuspForms.finite_of_charZero : Module.Finite K (arithmeticCuspForms K N k) := by
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   rw [arithmeticCuspForms.finite_iff ℚ N k K, ← arithmeticCuspForms.finite_iff ℚ N k ℂ]
   exact .equiv (arithmeticCuspFormsEquivCuspForm N k).symm

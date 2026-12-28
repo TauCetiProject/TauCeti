@@ -20,7 +20,8 @@ a primitive `N`-th root of unity. This file proves that the value of `f` at it h
 `K`, and is the image of one Laurent series over `K`, the **canonical Tate expansion** of `f`
 (`TauCeti.canonicalTateExpansion`, `TauCeti.mapRingHom_canonicalTateExpansion`).
 
-The canonical Tate expansion commutes with extension of the base field
+The canonical Tate expansion is multiplicative (`TauCeti.canonicalTateExpansion_mul`). It commutes
+with extension of the base field
 (`TauCeti.canonicalTateExpansion_extendScalars`), and its injectivity does not depend on the base
 field (`TauCeti.canonicalTateExpansion_injective_iff`). When it is injective, the forms over an
 extension `K'` which come from `K` are those whose canonical Tate expansion has coefficients in `K`
@@ -143,6 +144,28 @@ theorem mapRingHom_canonicalTateExpansion {L : Type u} [Field L] [Algebra K L] {
   rw [map_canonicalTateMarkedCurveOfRoot] at hL hC
   rw [h L j, ← h _ i, h0, ← hC, ← hL,
     canonicalTateMarkedCurveOfRoot_eq_canonicalTateMarkedCurveOfRoot]
+
+variable (K N) in
+/-- The canonical Tate expansion of the constant form `1` is `1`. -/
+@[simp]
+theorem canonicalTateExpansion_one :
+    canonicalTateExpansion K N 0 ⟨1, SetLike.GradedOne.one_mem⟩ = 1 := by
+  apply HahnSeries.mapRingHom_injective (algebraMap K (CyclotomicField N K)).injective
+  rw [mapRingHom_canonicalTateExpansion (IsCyclotomicExtension.zeta_spec N K _), map_one]
+  simp
+
+/-- The canonical Tate expansion of a product of weak forms is the product of the expansions. -/
+@[simp]
+theorem canonicalTateExpansion_mul {l : ℤ} (f : weakArithmeticForms K N k)
+    (g : weakArithmeticForms K N l) :
+    canonicalTateExpansion K N (k + l)
+      ⟨f.val * g.val, SetLike.mul_mem_graded f.property g.property⟩ =
+        canonicalTateExpansion K N k f * canonicalTateExpansion K N l g := by
+  have hζ := IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K)
+  apply HahnSeries.mapRingHom_injective (algebraMap K (CyclotomicField N K)).injective
+  rw [map_mul, mapRingHom_canonicalTateExpansion hζ, mapRingHom_canonicalTateExpansion hζ,
+    mapRingHom_canonicalTateExpansion hζ]
+  simp
 
 /-- The canonical Tate expansion of an arithmetic modular form has no negative powers of `q`. -/
 theorem IsArithmeticForm.zero_le_orderTop_canonicalTateExpansion {f : weakArithmeticForms K N k}

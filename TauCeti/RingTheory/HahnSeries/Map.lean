@@ -68,8 +68,8 @@ constructions on Laurent series are natural.
   injective coefficient maps.
 * `HahnSeries.mapRingHom_injective`, `HahnSeries.mapRingHom_surjective`,
   `HahnSeries.mapAlgHom_injective`, `HahnSeries.mapAlgHom_surjective`,
-  `HahnSeries.mapLinearMap_injective`, `HahnSeries.mapLinearMap_surjective`: injective and surjective
-  coefficient maps induce injective and surjective maps.
+  `HahnSeries.mapLinearMap_injective`, `HahnSeries.mapLinearMap_surjective`: injective and
+  surjective coefficient maps induce injective and surjective maps.
 * `HahnSeries.map_mapRingHom_algebraMap_mul`: applying a `K`-linear map `A → B` to the
   coefficients is linear over series with coefficients in `K`.
 * `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom_of_apply_coeff_ne_zero`: for an algebra

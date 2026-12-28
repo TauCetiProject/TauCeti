@@ -141,9 +141,11 @@ end Descent
 
 section LiftBaseChange
 
-variable [CommRing R] [CommRing A] [Algebra R A]
-variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-variable {P : Type*} [AddCommGroup P] [Module R P] [Module A P] [IsScalarTower R A P]
+section Semiring
+
+variable [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
 variable {f : M →ₗ[R] N} {g : N →ₗ[R] P}
 
 /-- Let `A` be flat over `R` and `f : M → N` injective. If the `A`-linear extension
@@ -153,6 +155,13 @@ theorem liftBaseChange_comp_injective [Module.Flat R A] (hf : Function.Injective
     Function.Injective ((g ∘ₗ f).liftBaseChange A) := by
   rw [liftBaseChange_comp, coe_comp]
   exact hg.comp (Module.Flat.lTensor_preserves_injective_linearMap f hf)
+
+end Semiring
+
+variable [CommRing R] [CommRing A] [Algebra R A]
+variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {P : Type*} [AddCommGroup P] [Module R P] [Module A P] [IsScalarTower R A P]
+variable {f : M →ₗ[R] N} {g : N →ₗ[R] P}
 
 /-- **Descent of a vector by its image.** Let `A` be faithfully flat over `R`, let `f : M → N` be
 injective, and let `g : N → P` be a map to an `A`-module whose extension `A ⊗[R] N → P` is
