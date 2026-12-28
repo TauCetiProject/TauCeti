@@ -27,7 +27,11 @@ for the derivations built by `Derivation.mk'`, the Leibniz rule implies the vani
 ## Main results
 
 * `AlternatingMap.curryLeft_mem_multiderivations`: fixing the first argument of a
-  multiderivation leaves a multiderivation.
+  multiderivation leaves a multiderivation. Conversely, an alternating map in at least two arguments
+  is a multiderivation when this holds for every first argument
+  (`AlternatingMap.mem_multiderivations_of_curryLeft_mem`).
+* `AlternatingMap.mem_multiderivations_one_of_eq_derivation`: an alternating map in one argument
+  that is a derivation is a multiderivation.
 * `AlternatingMap.mem_multiderivations_of_leibniz`: for an alternating map to a cancellative
   module, the Leibniz rule in one argument implies that it is a multiderivation.
 * `AlternatingMap.restrictScalars_compLinearMap_mem_multiderivations`: an `A`-alternating map
@@ -97,6 +101,14 @@ theorem curryLeft_mem_multiderivations {n : ℕ} {D : A [⋀^Fin (n + 1)]→ₗ[
   simp only [curryLeft_apply_apply, Matrix.vecCons, Fin.cons_update]
   exact mem_multiderivations.1 hD _ i.succ
 
+/-- An alternating map in one argument that is a derivation is a multiderivation. -/
+theorem mem_multiderivations_one_of_eq_derivation {D : A [⋀^Fin 1]→ₗ[R] N} (δ : Derivation R A N)
+    (h : ∀ a, D ![a] = δ a) : D ∈ multiderivations R A N (Fin 1) := by
+  refine mem_multiderivations.2 fun v i ↦ ?_
+  have hv (c : A) : update v i c = ![c] := funext fun j ↦ by
+    rw [Subsingleton.elim j i, update_self, Matrix.cons_val_fin_one]
+  simp only [hv, h, δ.map_one_eq_zero, δ.leibniz, implies_true, and_self]
+
 end Submodule
 
 section Leibniz
@@ -129,6 +141,23 @@ theorem mem_multiderivations_of_leibniz [hι : DecidableEq ι] {D : A [⋀^ι]�
     rw [hswap, h, add_add_add_comm, ← smul_add, ← smul_add, hswap, hswap, smul_zero, smul_zero,
       add_zero]
   exact ⟨by simpa using hleib 1 1, hleib⟩
+
+/-- An alternating map in at least two arguments is a multiderivation when fixing its first argument
+always leaves a multiderivation. -/
+theorem mem_multiderivations_of_curryLeft_mem {n : ℕ} {D : A [⋀^Fin (n + 2)]→ₗ[R] N}
+    (h : ∀ a, D.curryLeft a ∈ multiderivations R A N (Fin (n + 1))) :
+    D ∈ multiderivations R A N (Fin (n + 2)) := by
+  have hleib (v : Fin (n + 2) → A) (a b : A) :
+      D (update v 1 (a * b)) = a • D (update v 1 b) + b • D (update v 1 a) := by
+    have hv (c : A) : D (update v 1 c) = D.curryLeft (v 0) (update (Fin.tail v) 0 c) := by
+      rw [curryLeft_apply_apply, Matrix.vecCons, Fin.cons_update, Fin.cons_self_tail,
+        Fin.succ_zero_eq_one]
+    rw [hv, hv, hv]
+    exact (mem_multiderivations.1 (h (v 0)) (Fin.tail v) 0).2 a b
+  rw [mem_multiderivations]
+  intro inst v i
+  obtain rfl : inst = instDecidableEqFin (n + 2) := Subsingleton.elim _ _
+  exact mem_multiderivations_of_leibniz 1 hleib v i
 
 end Leibniz
 
