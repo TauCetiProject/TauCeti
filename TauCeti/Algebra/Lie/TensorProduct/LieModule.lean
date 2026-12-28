@@ -26,7 +26,7 @@ the swap, it also identifies the homomorphisms `N → Hom(M, P)` with the homomo
 
 * `TensorProduct.LieModule.liftLie_symm_apply`: the inverse of the tensor-hom adjunction sends a
   homomorphism `g` to `m ↦ (n ↦ g (m ⊗ n))`.
-* `TensorProduct.LieModule.tensorComponent_lie`: contracting the right factor of `⁅x, t⁆` against a
+* `LinearMap.tensorComponent_lie`: contracting the right factor of `⁅x, t⁆` against a
   linear functional.
 
 ## References
@@ -80,11 +80,24 @@ theorem liftLie_symm_apply (g : M ⊗[R] N →ₗ⁅R,L⁆ P) (m : M) (n : N) :
 
 /-- Contracting the right factor of `⁅x, t⁆` against a linear functional `φ`: the element `x` acts
 on the contraction of `t`, and `φ` is composed with the action of `x` on the right factor. -/
-theorem tensorComponent_lie (φ : N →ₗ[R] R) (x : L) (t : M ⊗[R] N) :
+theorem _root_.LinearMap.tensorComponent_lie (φ : N →ₗ[R] R) (x : L) (t : M ⊗[R] N) :
     LinearMap.tensorComponent φ ⁅x, t⁆ = ⁅x, LinearMap.tensorComponent φ t⁆ +
       LinearMap.tensorComponent (φ ∘ₗ LieModule.toEnd R L N x) t := by
   induction t using TensorProduct.inductionOn with
   | tmul m n => simp
   | add s t hs ht => simp only [lie_add, map_add, hs, ht]; abel
+
+/-- The diagonal Lie action on the wedge of two module elements. -/
+theorem lie_wedge (z : L) (x y : M) :
+    ⁅z, wedge R x y⁆ = wedge R ⁅z, x⁆ y + wedge R x ⁅z, y⁆ := by
+  simp only [wedge_apply, lie_sub, lie_tmul_right]
+  abel
+
+/-- Bracketing the factors of an antisymmetrized tensor gives twice their bracket. -/
+theorem toModuleHom_wedge (x y : L) :
+    _root_.LieModule.toModuleHom R L L (wedge R x y) = (2 : R) • ⁅x, y⁆ := by
+  rw [wedge_apply, map_sub, _root_.LieModule.toModuleHom_apply,
+    _root_.LieModule.toModuleHom_apply, ← lie_skew x y]
+  module
 
 end TensorProduct.LieModule

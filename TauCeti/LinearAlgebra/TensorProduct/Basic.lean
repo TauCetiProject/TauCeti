@@ -54,6 +54,7 @@ tensor product of two semilinear endomorphisms on pure tensors and on pure tenso
 * `TauCeti.tensorProductMulLeft`: multiply the first two algebra factors in `S ⊗ (S ⊗ M)`.
 * `TauCeti.tensorProductMap_toLinearMap_eq_smul`: for a monoid that acts on `M` by linear maps, the
   map that an element induces on the first factor of a tensor product is its action.
+* `TensorProduct.wedge`: antisymmetrization of pure tensors as a bilinear map.
 * `LinearMap.tensorComponent`: contraction against the right factor of a tensor product.
 * `LinearMap.lTensor_smulRight_apply`: the rank-one endomorphism `u ↦ φ u • n` acting on the
   right factor is contraction against `φ` followed by `· ⊗ n`.
@@ -123,6 +124,32 @@ tensor product of two semilinear endomorphisms on pure tensors and on pure tenso
 -/
 
 public section
+
+open scoped TensorProduct
+
+namespace TensorProduct
+
+variable (R : Type*) {M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- Antisymmetrization of pure tensors as a bilinear map to the tensor square. -/
+def wedge : M →ₗ[R] M →ₗ[R] M ⊗[R] M :=
+  mk R M M - (mk R M M).flip
+
+/-- The wedge is the difference of the two orderings of a pure tensor. -/
+theorem wedge_apply (x y : M) : wedge R x y = x ⊗ₜ[R] y - y ⊗ₜ[R] x :=
+  (rfl)
+
+/-- Swapping the arguments of a wedge negates it. -/
+theorem wedge_swap (x y : M) : wedge R x y = -wedge R y x := by
+  rw [wedge_apply, wedge_apply, neg_sub]
+
+/-- The wedge of an element with itself vanishes. -/
+@[simp]
+theorem wedge_self (x : M) : wedge R x x = 0 := by
+  rw [wedge_apply, sub_self]
+
+end TensorProduct
+
 
 open TensorProduct
 open scoped TensorProduct

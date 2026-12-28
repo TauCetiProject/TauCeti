@@ -77,6 +77,68 @@ open scoped Matrix
 
 namespace TauCeti.CartanRealization.InvariantForm
 
+section PositiveRootCone
+
+variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H]
+  {A : SymmetrizableDatum I} {R : CartanRealization (A.cartan.map (Int.cast : ℤ → K)) H}
+
+/-- On the positive root cone, the symmetrizer-weighted map to the coroot span satisfies
+`αᵢ(t α) = dᵢ α(hᵢ)`. -/
+theorem root_apply_eq_apply_coroot {t : Dual K H →ₗ[K] H}
+    (ht : ∀ i, t (R.root i) = (A.symmetrizer i : K) • R.coroot i) {α : Dual K H}
+    (hα : α ∈ R.posRootCone) (i : I) :
+    R.root i (t α) = A.symmetrizer i * α (R.coroot i) := by
+  rw [R.posRootCone_def] at hα
+  induction hα using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨j, rfl⟩ := hx
+    rw [ht, map_smul, smul_eq_mul, R.root_coroot, R.root_coroot, Matrix.map_apply, Matrix.map_apply]
+    exact_mod_cast congrArg (Int.cast : ℤ → K) (A.symmetrizes j i)
+  | zero => simp
+  | add _ _ _ _ hx hy => simp [hx, hy, mul_add]
+  | smul c _ _ hx => rw [map_nsmul, map_nsmul, hx, LinearMap.smul_apply, mul_smul_comm]
+
+variable [CharZero K]
+
+/-- If a weight of `Q₊` takes nonpositive integral values on the simple coroots and
+`(α, α) = 2 (ρ, α)`, then it is zero. -/
+theorem eq_zero_of_apply_coroot_nonpos {t : Dual K H →ₗ[K] H} {c : Dual K H →ₗ[K] K}
+    (ht : ∀ i, t (R.root i) = (A.symmetrizer i : K) • R.coroot i)
+    (hc : ∀ i, c (R.root i) = 4 * A.symmetrizer i) {α : Dual K H} (hα : α ∈ R.posRootCone)
+    (hneg : ∀ i, ∃ n : ℕ, α (R.coroot i) = -(n : K)) (h : c α = 2 * α (t α)) : α = 0 := by
+  have key : ∃ a b : ℕ, c α = a ∧ α (t α) = -(b : K) ∧ (a = 0 → α = 0) := by
+    clear h
+    suffices ∀ β ∈ R.posRootCone, ∃ a b : ℕ, c β = a ∧ α (t β) = -(b : K) ∧ (a = 0 → β = 0) from
+      this α hα
+    intro β hβ
+    rw [R.posRootCone_def] at hβ
+    induction hβ using Submodule.span_induction with
+    | mem _ hx =>
+      obtain ⟨i, rfl⟩ := hx
+      obtain ⟨n, hn⟩ := hneg i
+      exact ⟨4 * A.symmetrizer i, A.symmetrizer i * n, by simp [hc], by simp [ht, hn],
+        fun h => absurd h (by simp)⟩
+    | zero => exact ⟨0, 0, by simp⟩
+    | add x y _ _ hx hy =>
+      obtain ⟨a, b, h1, h2, h3⟩ := hx
+      obtain ⟨a', b', h1', h2', h3'⟩ := hy
+      refine ⟨a + a', b + b', by simp [h1, h1'], by simp [h2, h2', add_comm], fun h => ?_⟩
+      rw [h3 (by omega), h3' (by omega), add_zero]
+    | smul k x _ hx =>
+      obtain ⟨a, b, h1, h2, h3⟩ := hx
+      refine ⟨k * a, k * b, by simp [map_nsmul, h1], by simp [map_nsmul, h2], fun h => ?_⟩
+      rcases Nat.mul_eq_zero.1 h with rfl | h
+      · simp
+      · rw [h3 h, smul_zero]
+  obtain ⟨a, b, h1, h2, h3⟩ := key
+  refine h3 ?_
+  rw [h1, h2] at h
+  have : ((a + 2 * b : ℕ) : K) = 0 := by push_cast; linear_combination h
+  have := Nat.cast_eq_zero.1 this
+  omega
+
+end PositiveRootCone
+
 section DualForm
 
 section

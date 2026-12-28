@@ -249,6 +249,12 @@ theorem linearIndependent_nat_root : LinearIndependent ℕ R.root :=
 theorem isPointed_posRootCone : R.posRootCone.toAddSubmonoid.IsPointed :=
   fun _ h h' ↦ R.linearIndependent_nat_root.eq_zero_of_mem_natSpan_of_neg_mem h h'
 
+/-- Adding a simple root to a weight in the positive root cone gives a nonzero weight in it. -/
+theorem root_add_mem_posRootCone_and_ne_zero {β : Dual K H} (hβ : β ∈ R.posRootCone) (i : I) :
+    R.root i + β ∈ R.posRootCone ∧ R.root i + β ≠ 0 :=
+  ⟨add_mem (R.root_mem_posRootCone i) hβ, fun h => R.root_linearIndependent.ne_zero i
+    (R.isPointed_posRootCone _ (R.root_mem_posRootCone i) (eq_neg_of_add_eq_zero_right h ▸ hβ))⟩
+
 /-- An element of `Q₊` has only finitely many elements of `Q₊` below it; a weight outside `Q₊`
 has none. -/
 theorem finite_setOf_mem_posRootCone_sub_mem (ν : Dual K H) :

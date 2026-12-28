@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.Lie.KacMoody.Basic
 import TauCeti.Algebra.Lie.Extension.Basic
-import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 import TauCeti.Algebra.Lie.KacMoody.Integrable
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
@@ -16,11 +15,11 @@ import TauCeti.Algebra.Lie.Weights.Eigenvector
 # Derivations of a Kac–Moody algebra into an integrable module
 
 Let `𝔤` be the Kac–Moody algebra `TauCeti.KacMoody.PresentedLieAlgebra R` of a realization of a
-generalized Cartan matrix, and let `M` be a `𝔤`-module on which every `eᵢ` and `fᵢ` acts locally
-nilpotently. This file determines the Lie derivations `D : 𝔤 → M`, that is, the 1-cocycles of `𝔤`
-with values in `M`, by their values on the generators: prescribed values extend to a derivation,
-uniquely, as soon as they are compatible with the Chevalley relations. The Serre relations impose
-no further condition.
+generalized Cartan matrix over a field of characteristic zero. Let `M` be a `𝔤`-module on which
+every `eᵢ` and `fᵢ` acts locally nilpotently. This file determines the Lie derivations `D : 𝔤 → M`
+(1-cocycles of `𝔤` with values in `M`) from their values on the generators. Prescribed values extend
+to a unique derivation as soon as they are compatible with the Chevalley relations. The Serre
+relations impose no further condition.
 
 The reason is that a derivation is a splitting of the semidirect product `𝔤 ⋉ M`. Prescribed values
 satisfying the Chevalley relations lift the generators to `𝔤 ⋉ M`, and there a raising Serre element
@@ -206,10 +205,10 @@ public section
 
 include hdiag hneg hzero hE hF hφ hφE hφF hself hne in
 /-- **Derivations of a Kac–Moody algebra into an integrable module.** Let `M` be a module over the
-Kac–Moody algebra of a generalized Cartan matrix on which every `eᵢ` and `fᵢ` acts locally
-nilpotently. Values on `H` and on the generators `eᵢ`, `fᵢ` satisfying the Leibniz rule on the
-Chevalley relations are those of a unique Lie derivation into `M`; no condition comes from the Serre
-relations. -/
+Kac–Moody algebra of a generalized Cartan matrix over a field of characteristic zero. Suppose every
+`eᵢ` and `fᵢ` acts locally nilpotently on `M`. Prescribed values on `H`, `eᵢ`, and `fᵢ` extend to a
+unique Lie derivation into `M` if they satisfy the Leibniz rule on the Chevalley relations.
+The Serre relations impose no further condition. -/
 theorem existsUnique_lieDerivation :
     ∃! D : LieDerivation K (PresentedLieAlgebra R) M,
       (∀ x, D (cartanElement R x) = φ x) ∧ (∀ i, D (positiveGenerator R i) = E i) ∧

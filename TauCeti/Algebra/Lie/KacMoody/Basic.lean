@@ -218,6 +218,18 @@ theorem lie_cartanElement_negativeGenerator (x : H) (j : I) :
   simpa [add_eq_zero_iff_eq_neg] using
     presentationMk_eq_zero_of_isRelator R (.lie_cartan_negative x j)
 
+/-- The bracket of a raising generator with a Cartan element. -/
+@[simp]
+theorem lie_positiveGenerator_cartanElement (i : I) (h : H) :
+    ⁅positiveGenerator R i, cartanElement R h⁆ = -(R.root i h • positiveGenerator R i) := by
+  rw [← lie_skew, lie_cartanElement_positiveGenerator]
+
+/-- The bracket of a lowering generator with a Cartan element. -/
+@[simp]
+theorem lie_negativeGenerator_cartanElement (i : I) (h : H) :
+    ⁅negativeGenerator R i, cartanElement R h⁆ = R.root i h • negativeGenerator R i := by
+  rw [← lie_skew, lie_cartanElement_negativeGenerator, neg_neg]
+
 /-- The bracket of `eᵢ` and `fᵢ` is the simple coroot `hᵢ`. -/
 @[simp]
 theorem lie_positiveGenerator_negativeGenerator_self (i : I) :
