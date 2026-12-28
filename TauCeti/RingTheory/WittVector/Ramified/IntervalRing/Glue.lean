@@ -161,12 +161,9 @@ private theorem exists_restrict_sub_restrict_eq_coe {δ : ℝ} (hδ : 0 < δ)
 
 /-- **Splitting a function on the overlap of two annuli with a threshold.** Every function `w` on
 the overlap is a difference of functions `y` and `z` on the two annuli, where the threshold `δ > 0`
-controls the norms on the two outer circles: for large `δ`, the function `y` is small on the circle
-with exponent `r`, and for small `δ`, the function `z` is small on the circle with exponent `t`.
-
-For a fraction `x / πᵏ` this is the splitting of the ramified Witt vector `x` into the part whose
-coordinates satisfy `f xₙ ≥ δ ^ q ^ n`, where `q` is the cardinality of the residue field, and the
-rest. -/
+controls the norms on the two outer circles: if `r < s`, then for large `δ` the function `y` is
+small on the circle with exponent `r`, and if `s' < t`, then for small `δ` the function `z` is small
+on the circle with exponent `t`. -/
 theorem exists_intervalRingRestrict_sub_eq_norm_le_rpow {δ : ℝ} (hδ : 0 < δ)
     (w : B[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss']) :
     ∃ (y : B[hr, (hr.trans_le hrs).trans_le hss'])
