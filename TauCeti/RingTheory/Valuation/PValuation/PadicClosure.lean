@@ -49,9 +49,8 @@ that of `V[1/p]`, which is not an `ℓ`-th power, for a prime `ℓ`
 Adjoining an `ℓ`-th root of either keeps the p-rank
 (`TauCeti.IsPValuation.of_comap_eq_of_pow_eq`), so there are p-adic closures `M₁` containing an
 `ℓ`-th root of `y` and `M₂` containing one of `π y`. A `K`-algebra map `M₁ → M₂` would put an
-`ℓ`-th root of `π` into `M₂`, whose value would lie strictly between `|π|` and `1`. But `|π|`
-stays the largest value below `1` in an extension of the same p-rank
-(`TauCeti.IsPValuation.valuation_le_valuation_algebraMap_of_comap_eq`).
+`ℓ`-th root of `π` into `M₂`, which is impossible in an extension of the same p-rank
+(`TauCeti.IsPValuation.pow_ne_algebraMap_of_forall_valuation_le`).
 
 ## Main results
 
@@ -440,19 +439,7 @@ theorem IsPValuation.exists_isPadicallyClosed_isEmpty_algHom (hV : IsPValuation 
   set z := (⟨β₂, hβ₂M⟩ : M₂) / φ ⟨β₁, hβ₁M⟩
   have hz : z ^ ℓ = algebraMap K M₂ π := by
     rw [div_pow, hβ₂', hφβ₁, map_mul, mul_div_assoc, div_self (by simpa using hy0), mul_one]
-  -- Its value lies strictly between `|π|` and `1`, which is impossible.
-  have hle := ValuationSubring.valuation_algebraMap_le_iff h₂V
-  have hπW : W₂.valuation (algebraMap K M₂ π) < 1 := by
-    simpa only [not_le, map_one, Valuation.map_one] using (hle 1 π).not.mpr hπ1.not_ge
-  have hzℓ : W₂.valuation z ^ ℓ = W₂.valuation (algebraMap K M₂ π) := by rw [← map_pow, hz]
-  have hz0 : 0 < W₂.valuation z :=
-    (Valuation.pos_iff _).mpr fun h ↦ hπ0 <| (algebraMap K M₂).injective <| by
-      rw [map_zero, ← hz, h, zero_pow hℓ.ne_zero]
-  have hz1 : W₂.valuation z < 1 :=
-    (pow_lt_one_iff_of_nonneg zero_le hℓ.ne_zero).mp (hzℓ ▸ hπW)
-  have hmax := hV.valuation_le_valuation_algebraMap_of_comap_eq h₂.isPValuation h₂V hπmax hz1
-  rw [← hzℓ] at hmax
-  exact (pow_lt_self_of_lt_one₀ hz0 hz1 hℓ.one_lt).not_ge hmax
+  exact hV.pow_ne_algebraMap_of_forall_valuation_le h₂.isPValuation h₂V hπ0 hπ1 hπmax hℓ.one_lt z hz
 
 /-- **Uniqueness of p-adic closures characterizes `ℤ`-groups** (Prestel–Roquette, Theorem 3.2). Let
 `V` be a p-valuation of p-rank `d`, and `Ω` an algebraically closed field containing `K`. Then the
