@@ -54,6 +54,9 @@ different universes.
   `Function.Exact.restrict_ker_snakeδ` at `ker i₃` and `Function.Exact.snakeδ_mapQ_range` at
   `coker i₁`. It is injective if `i₂` is (`Function.Exact.snakeδ_injective`) and surjective if
   `i₂` is (`Function.Exact.snakeδ_surjective`).
+* `Submodule.mapQConnecting`: the connecting map `ker (V ⧸ p → W ⧸ q) → q ⧸ f(p)` of a linear map
+  `f : V → W` that carries `p` into `q`, given by `f` itself on representatives
+  (`Submodule.mapQConnecting_mk`), with its exactness on both sides.
 * `LinearMap.snakeδ_prodMap_eq_zero`: the connecting map of a direct sum, with split rows,
   vanishes.
 * `LinearMap.finiteDimensional_ker₂_of_finiteDimensional_ker₁₃` and
@@ -219,6 +222,42 @@ theorem LinearMap.snakeδ_prodMap_eq_zero (j₁ : M₁ →ₗ[R] N₁) (j₃ : M
   simp
 
 end CommRing
+
+namespace Submodule
+variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  {p : Submodule R V} {q : Submodule R W} {f : V →ₗ[R] W}
+
+/-- **The connecting map of a map of pairs.** A linear map `f : V → W` carrying `p` into `q` gives a
+map from `0 → p → V → V ⧸ p → 0` to `0 → q → W → W ⧸ q → 0`. Its connecting map
+`ker (V ⧸ p → W ⧸ q) → q ⧸ f(p)` sends the class of `x` to the class of `f x`. -/
+noncomputable def mapQConnecting (h : p ≤ q.comap f) :
+    ker (p.mapQ q f h) →ₗ[R] q ⧸ range (f.restrict h) :=
+  (exact_subtype_mkQ p).snakeδ (exact_subtype_mkQ q) p.mkQ_surjective q.injective_subtype
+    (subtype_comp_restrict h) (mapQ_mkQ p q f).symm
+
+/-- The connecting map sends the class of `x`, which has `f x ∈ q`, to the class of `f x`. -/
+@[simp]
+theorem mapQConnecting_mk (h : p ≤ q.comap f) {x : V}
+    (hx : Quotient.mk x ∈ ker (p.mapQ q f h)) :
+    mapQConnecting h ⟨Quotient.mk x, hx⟩ =
+      Quotient.mk ⟨f x, by rwa [mem_ker, mapQ_apply, Quotient.mk_eq_zero] at hx⟩ :=
+  Exact.snakeδ_apply _ _ _ _ _ _ _ x rfl _ rfl
+
+/-- The kernel of the connecting map consists of the classes of the elements of `ker f`. -/
+theorem exact_restrict_mkQ_mapQConnecting (h : p ≤ q.comap f) :
+    Exact (p.mkQ.restrict (p := ker f) (q := ker (p.mapQ q f h)) fun x hx ↦ by
+      rw [mem_ker, mkQ_apply, mapQ_apply, mem_ker.mp hx, Quotient.mk_zero]) (mapQConnecting h) :=
+  Exact.restrict_ker_snakeδ (exact_subtype_mkQ p) (exact_subtype_mkQ q) p.mkQ_surjective
+    q.injective_subtype (subtype_comp_restrict h) (mapQ_mkQ p q f).symm
+
+/-- The image of the connecting map consists of the classes of the elements of `q ⊓ range f`. -/
+theorem exact_mapQConnecting_mapQ_subtype (h : p ≤ q.comap f) :
+    Exact (mapQConnecting h) ((range (f.restrict h)).mapQ (range f) q.subtype
+      (range_le_comap_range_of_comp_eq (subtype_comp_restrict h))) :=
+  Exact.snakeδ_mapQ_range (exact_subtype_mkQ p) (exact_subtype_mkQ q) p.mkQ_surjective
+    q.injective_subtype (subtype_comp_restrict h) (mapQ_mkQ p q f).symm
+
+end Submodule
 
 namespace LinearMap
 

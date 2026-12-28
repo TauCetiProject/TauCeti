@@ -35,6 +35,7 @@ on `N`.
 
 ## Main declarations
 
+* `submodule_square` gives the naturality square for the inclusion of any stable submodule.
 * `TauCeti.FrobeniusModuleCat.isIso_linearization_quotient`: the quotient by a stable submodule
   has invertible linearization if it is finite flat with `σ`-invariant rank.
 * `TauCeti.FrobeniusModuleCat.stableQuotient` and `stableQuotientπ`: the quotient and
@@ -68,7 +69,8 @@ namespace TauCeti.FrobeniusModuleCat
 variable {S : Type u} [CommRing S] {σ : S →+* S} (M : FrobeniusModuleCat σ)
   {N : Submodule S M.carrier} (hN : ∀ x ∈ N, M.frobenius x ∈ N)
 
-private theorem submodule_square :
+/-- Linearization of the restricted Frobenius commutes with the submodule inclusion. -/
+theorem submodule_square :
     (ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype) ≫ M.linearization.hom =
       (ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S N) (.of S N)).symm
         (M.frobenius.restrict hN) ≫ ModuleCat.ofHom N.subtype := by
