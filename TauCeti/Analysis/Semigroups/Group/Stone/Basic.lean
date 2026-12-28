@@ -95,11 +95,11 @@ theorem _root_.ContinuousLinearMap.norm_exp_comp_le
     rwa [ofBoundedExp_apply, ContinuousLinearMap.norm_restrictScalars] at h
   calc ‖NormedSpace.exp ((s : ℂ) • (Complex.I • A)) ∘L C ∘L
           NormedSpace.exp ((r : ℂ) • (Complex.I • B))‖
-      ≤ ‖NormedSpace.exp ((s : ℂ) • (Complex.I • A))‖ *
-          (‖C‖ * ‖NormedSpace.exp ((r : ℂ) • (Complex.I • B))‖) :=
-        (ContinuousLinearMap.opNorm_comp_le _ _).trans
-          (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
-    _ ≤ 1 * (‖C‖ * 1) := by gcongr
+      ≤ ‖NormedSpace.exp ((s : ℂ) • (Complex.I • A))‖ * ‖C‖ *
+          ‖NormedSpace.exp ((r : ℂ) • (Complex.I • B))‖ := by
+        simpa only [ContinuousLinearMap.comp_assoc] using
+          ContinuousLinearMap.opNorm_comp_comp_le _ _ _
+    _ ≤ 1 * ‖C‖ * 1 := by gcongr
     _ = ‖C‖ := by ring
 
 /-- The complex generator of the bounded exponential group of a self-adjoint operator `A` is

@@ -37,7 +37,7 @@ When `A` is self-adjoint, the domain-aware equation is equivalent to the weak pa
 (`IsSelfAdjoint.sylvesterEquation_iff_forall_inner`).
 
 If measurable sets `s, t ⊆ ℝ` satisfy `SpectralSetsSeparated A B s t δ`, cutting down `A` and `B`
-to the bounded spectral intervals `s ∩ [-n, n]` and `t ∩ [-n, n]` reduces the estimate to the
+to the bounded measurable spectral sets `s ∩ [-n, n]` and `t ∩ [-n, n]` reduces the estimate to the
 bounded pairwise Sylvester bound
 (`ContinuousLinearMap.mul_norm_le_pi_div_two_mul_norm_sylvester_apply`).
 Passing to the strong limit as `n → ∞` yields the spectral-subspace bound
@@ -77,32 +77,6 @@ section SelfAdjoint
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-
-private theorem spectrum_separated_of_toPMap_top_eq_restrict
-    {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
-    {s t s₀ t₀ : Set ℝ} (hs₀ : MeasurableSet s₀) (ht₀ : MeasurableSet t₀)
-    (hss : s₀ ⊆ s) (htt : t₀ ⊆ t) {δ : ℝ} (hsep : SpectralSetsSeparated A B s t δ)
-    {A₀ : ((A.spectralPVM hA).proj s₀ hs₀).range →L[ℂ] ((A.spectralPVM hA).proj s₀ hs₀).range}
-    {B₀ : ((B.spectralPVM hB).proj t₀ ht₀).range →L[ℂ] ((B.spectralPVM hB).proj t₀ ht₀).range}
-    (hA₀ : (A₀ : _ →ₗ[ℂ] _).toPMap ⊤ =
-      A.restrict (hA.isReducing_range_spectralPVM_proj s₀ hs₀).isInvariant.apply_mem)
-    (hB₀ : (B₀ : _ →ₗ[ℂ] _).toPMap ⊤ =
-      B.restrict (hB.isReducing_range_spectralPVM_proj t₀ ht₀).isInvariant.apply_mem) :
-    ∀ z ∈ _root_.spectrum ℂ A₀, ∀ w ∈ _root_.spectrum ℂ B₀, δ ≤ ‖z - w‖ := by
-  intro z hz w hw
-  have hz' : z ∈ _root_.closure (A.spectrum ∩ ((↑) : ℝ → ℂ) '' s) := by
-    have h1 : z ∈ (A₀.toLinearMap.toPMap ⊤).spectrum := by
-      rwa [ContinuousLinearMap.spectrum_toPMap_top]
-    rw [hA₀] at h1
-    exact closure_mono (Set.inter_subset_inter_right _ (Set.image_mono hss))
-      (hA.spectrum_restrict_range_spectralPVM_proj_subset hs₀ h1)
-  have hw' : w ∈ _root_.closure (B.spectrum ∩ ((↑) : ℝ → ℂ) '' t) := by
-    have h1 : w ∈ (B₀.toLinearMap.toPMap ⊤).spectrum := by
-      rwa [ContinuousLinearMap.spectrum_toPMap_top]
-    rw [hB₀] at h1
-    exact closure_mono (Set.inter_subset_inter_right _ (Set.image_mono htt))
-      (hB.spectrum_restrict_range_spectralPVM_proj_subset ht₀ h1)
-  exact hsep.le_norm_sub_of_mem_closure hz' hw'
 
 private theorem sylvester_compress_bounded {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) {X C : F →L[ℂ] E}
@@ -264,40 +238,6 @@ private theorem inner_weakIntegralSylvester_apply
   rw [← (A.spectralPVM hA).inner_integral_star_left, BoundedBorelFunction.star_expSymbol,
     ← ProjValMeasure.expGroup_apply, ← ProjValMeasure.expGroup_apply]
 
-private theorem inner_boundedIntegral_eq_integral_ofBoundedExp
-    {A₀ : E →L[ℂ] E} {B₀ : F →L[ℂ] F} (hA₀ : IsSelfAdjoint A₀) (hB₀ : IsSelfAdjoint B₀)
-    (C₀ : F →L[ℂ] E) (δ : ℝ) (u : E) (v : F) :
-    ⟪u, (∫ t : ℝ, reciprocalKernel (δ * t) •
-      (NormedSpace.exp ((t : ℂ) • (Complex.I • A₀)) ∘L C₀ ∘L
-        NormedSpace.exp (-(t : ℂ) • (Complex.I • B₀)))) v⟫_ℂ =
-      ∫ t : ℝ, reciprocalKernel (δ * t) *
-        ⟪Semigroups.StronglyContinuousGroup.ofBoundedExp A₀ (-t) u,
-          C₀ (Semigroups.StronglyContinuousGroup.ofBoundedExp B₀ (-t) v)⟫_ℂ := by
-  have hint := ContinuousLinearMap.integrable_reciprocalKernel_smul_exp_comp hA₀ hB₀ C₀ δ
-  have hcomm := (((innerSL ℂ u).comp (ContinuousLinearMap.apply ℂ E v)).integral_comp_comm
-    hint).symm
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, innerSL_apply_apply]
-    at hcomm
-  rw [hcomm]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
-    innerSL_apply_apply, _root_.smul_apply, inner_smul_right]
-  congr 1
-  have hBexp (w : F) : NormedSpace.exp (-(t : ℂ) • (Complex.I • B₀)) w =
-      Semigroups.StronglyContinuousGroup.ofBoundedExp B₀ (-t) w := by
-    rw [Semigroups.StronglyContinuousGroup.ofBoundedExp_apply,
-      ContinuousLinearMap.coe_restrictScalars', Complex.ofReal_neg]
-  have hAexp (w : E) : NormedSpace.exp ((t : ℂ) • (Complex.I • A₀)) w =
-      Semigroups.StronglyContinuousGroup.ofBoundedExp A₀ t w := by
-    rw [Semigroups.StronglyContinuousGroup.ofBoundedExp_apply,
-      ContinuousLinearMap.coe_restrictScalars']
-  rw [hAexp, hBexp]
-  have hunit := (Semigroups.StronglyContinuousGroup.isUnitary_ofBoundedExp A₀ hA₀).inner_map_map
-    (-t) u (Semigroups.StronglyContinuousGroup.ofBoundedExp A₀ t
-      (C₀ (Semigroups.StronglyContinuousGroup.ofBoundedExp B₀ (-t) v)))
-  rw [(Semigroups.StronglyContinuousGroup.ofBoundedExp A₀).map_neg_apply_map_apply t] at hunit
-  exact hunit.symm
-
 private theorem integral_ofBoundedExp_eq_inner_weakIntegralSylvester
     {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
     (C : F →L[ℂ] E) (δ : ℝ)
@@ -347,7 +287,8 @@ private theorem weak_sylvester_cutoff
   set xn : U := U.orthogonalProjectionOnto x
   set yn : V := V.orthogonalProjectionOnto y
   have hbridge (u : U) (v : V) :=
-    (inner_boundedIntegral_eq_integral_ofBoundedExp hAₙ_sa hBₙ_sa Cₙ δ u v).trans
+    (ContinuousLinearMap.inner_integral_reciprocalKernel_smul_exp_comp_apply
+      hAₙ_sa hBₙ_sa Cₙ δ u v).trans
       (integral_ofBoundedExp_eq_inner_weakIntegralSylvester hA hB C δ
         (hA.coe_ofBoundedExp_eq_expGroup_apply (hA.isReducing_range_spectralPVM_proj _ hsn) hAₙ)
         (hB.coe_ofBoundedExp_eq_expGroup_apply (hB.isReducing_range_spectralPVM_proj _ hsn) hBₙ)

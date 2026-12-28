@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Order.Filter.Finite
 public import Mathlib.Order.WithBot
 
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Order.SuccPred.Nat
 import TauCeti.Order.SuccPred.IntermediateValue
 
@@ -318,11 +319,9 @@ interval `[-n, n]`. -/
 theorem eventually_mem_Icc_neg_nat {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α]
     [Archimedean α] (r : α) :
     ∀ᶠ n : ℕ in atTop, r ∈ Set.Icc (-(n : α)) n := by
-  obtain ⟨N₁, hN₁⟩ := exists_nat_ge r
-  obtain ⟨N₂, hN₂⟩ := exists_nat_ge (-r)
-  filter_upwards [eventually_ge_atTop (max N₁ N₂)] with n hn
-  refine ⟨neg_le.mp (hN₂.trans (Nat.mono_cast ((le_max_right N₁ N₂).trans hn))),
-    hN₁.trans (Nat.mono_cast ((le_max_left N₁ N₂).trans hn))⟩
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (-r),
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop r] with n hn₁ hn₂
+  exact ⟨neg_le.mp hn₁, hn₂⟩
 
 end TauCeti
 

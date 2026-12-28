@@ -13,6 +13,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Topology.Algebra.Field
 
@@ -327,14 +328,11 @@ theorem _root_.NormedSpace.exp_sum_smul_of_pairwise_mul_eq_zero_of_sum_eq_one
     (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ i ∈ s, e i = 1) (c : ι → 𝕂) :
     exp (∑ i ∈ s, c i • e i) = ∑ i ∈ s, exp (c i) • e i := by
   have hpow (n : ℕ) : (∑ i ∈ s, c i • e i) ^ n = ∑ i ∈ s, c i ^ n • e i := by
-    induction n with
-    | zero => simpa only [pow_zero, one_smul] using h1.symm
-    | succ n ih =>
-      rw [pow_succ, ih, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      rw [smul_mul_assoc,
-        mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one he h1 c hi,
-        smul_smul, pow_succ]
+    have hP := completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one he h1
+    have h := hP.aeval_sum_smul (fun i : s ↦ c i) (Polynomial.X ^ n)
+    simpa only [Polynomial.eval_pow, Polynomial.eval_X, map_pow, Polynomial.aeval_X,
+      Finset.sum_coe_sort s (fun i ↦ c i • e i), Finset.sum_coe_sort s (fun i ↦ c i ^ n • e i)]
+      using h
   have hsum : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (∑ i ∈ s, c i • e i) ^ n)
       (∑ i ∈ s, exp (c i) • e i) := by
     refine (hasSum_sum fun i _ ↦ (exp_series_hasSum_exp' (𝕂 := 𝕂) (c i)).smul_const

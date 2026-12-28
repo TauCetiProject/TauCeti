@@ -87,16 +87,14 @@ theorem SpectralSetsSeparated.le_norm_sub_of_mem_closure
     {z w : 𝕜} (hz : z ∈ _root_.closure (A.spectrum ∩ ((↑) : ℝ → 𝕜) '' s))
     (hw : w ∈ _root_.closure (B.spectrum ∩ ((↑) : ℝ → 𝕜) '' t)) :
     d ≤ ‖z - w‖ := by
-  have hstep1 {z₀ : 𝕜} (hz₀ : z₀ ∈ A.spectrum ∩ ((↑) : ℝ → 𝕜) '' s) : d ≤ ‖z₀ - w‖ := by
-    refine closure_minimal (fun w₀ hw₀ ↦ ?_)
-      (isClosed_le continuous_const (continuous_const.sub continuous_id).norm) hw
-    obtain ⟨hzA, a, has, rfl⟩ := hz₀
-    obtain ⟨hwB, b, hbt, rfl⟩ := hw₀
-    have hab := h.bound (mem_realSpectrum_iff.2 hzA) has (mem_realSpectrum_iff.2 hwB) hbt
-    simpa only [Set.mem_ofPred_eq, Pi.sub_apply, id_eq, ← RCLike.ofReal_sub,
-      RCLike.norm_ofReal] using hab
-  exact closure_minimal (fun z₀ hz₀ ↦ hstep1 hz₀)
-    (isClosed_le continuous_const (continuous_id.sub continuous_const).norm) hz
+  have hmem : ‖z - w‖ ∈ _root_.closure (Set.Ici d) :=
+    map_mem_closure₂ (f := fun z w ↦ ‖z - w‖) ((continuous_fst.sub continuous_snd).norm)
+      hz hw fun z₀ hz₀ w₀ hw₀ ↦ by
+      obtain ⟨hzA, a, has, rfl⟩ := hz₀
+      obtain ⟨hwB, b, hbt, rfl⟩ := hw₀
+      have hab := h.bound (mem_realSpectrum_iff.2 hzA) has (mem_realSpectrum_iff.2 hwB) hbt
+      simpa only [Set.mem_Ici, ← RCLike.ofReal_sub, RCLike.norm_ofReal] using hab
+  rwa [isClosed_Ici.closure_eq] at hmem
 
 /-- Exchanging both operators and their selected spectral sets preserves
 spectral separation. -/

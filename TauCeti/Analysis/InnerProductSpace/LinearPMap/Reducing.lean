@@ -192,10 +192,8 @@ theorem IsReducing.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict
     T (U.orthogonalProjectionOnto x) = U.orthogonalProjectionOnto (A x) := by
   apply Subtype.ext
   rw [coe_apply_of_toPMap_top_eq_restrict hT]
-  have hg := isReducing_iff_starProjection_mem_graph.1 hR _ _ (A.mem_graph x)
-  rw [← Submodule.coe_orthogonalProjectionOnto_apply,
-    ← Submodule.coe_orthogonalProjectionOnto_apply] at hg
-  exact A.mem_graph_snd_inj (A.mem_graph _) hg rfl
+  simpa only [Submodule.coe_orthogonalProjectionOnto_apply] using
+    ((isReducing_iff_intertwines_starProjection.1 hR).apply_eq x).symm
 
 /-- The reduced part of a densely defined partial linear map is densely defined. -/
 theorem IsReducing.dense_restrict_domain (hR : A.IsReducing U) (hA : Dense (A.domain : Set E)) :

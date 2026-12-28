@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Fourier.HaagerupZsido.Basic
 public import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
+public import TauCeti.Analysis.Semigroups.Group.Stone.Basic
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -17,7 +18,6 @@ import TauCeti.Analysis.Fourier.HaagerupZsido.Fourier
 import TauCeti.Analysis.Fourier.HaagerupZsido.Mass
 import TauCeti.Analysis.InnerProductSpace.BorelCalculus.FiniteResolution
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Semigroups.Group.Stone.Basic
 
 /-!
 # The Haagerup–Zsidó integral solution of the bounded Sylvester equation
@@ -118,11 +118,10 @@ private theorem reciprocalKernel_smul_exp_sum_smul_comp {ι κ : Type*}
         simp only [Finset.smul_sum, smul_smul, neg_smul, neg_mul],
       NormedSpace.exp_sum_smul_of_pairwise_mul_eq_zero_of_sum_eq_one hQQ hQ1]
     simp_rw [Complex.exp_eq_exp_ℂ]
-  rw [hAexp, hBexp]
-  ext x
-  simp only [smul_apply, comp_apply, map_sum, map_smul, sum_apply, Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [hAexp, hBexp, ContinuousLinearMap.finsetSum_comp]
+  simp_rw [ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.smul_comp,
+    ContinuousLinearMap.comp_smul, Finset.smul_sum, smul_smul]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   congr 1
   rw [mul_assoc, ← Complex.exp_add, mul_comm (reciprocalKernel v)]
   congr 2
@@ -145,10 +144,9 @@ private theorem sylvester_sum_integral_exp_mul_reciprocalKernel {ι κ : Type*}
   set A := ∑ k ∈ s, (α k : ℂ) • P k
   set B := ∑ l ∈ t, (β l : ℂ) • Q l
   have hC : ∑ i ∈ s, ∑ j ∈ t, P i ∘L C ∘L Q j = C := by
-    ext x
-    have hQx : ∑ j ∈ t, Q j x = x := by rw [← sum_apply, hQ1, one_apply_eq_self]
-    have hPx (z : E) : ∑ i ∈ s, P i z = z := by rw [← sum_apply, hP1, one_apply_eq_self]
-    simp only [sum_apply, comp_apply, ← map_sum, hQx, hPx]
+    simp_rw [← ContinuousLinearMap.comp_finsetSum, hQ1, ContinuousLinearMap.one_def,
+      ContinuousLinearMap.comp_id, ← ContinuousLinearMap.finsetSum_comp, hP1,
+      ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp]
   conv_rhs => rw [← hC, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [map_sum, Finset.smul_sum]
@@ -218,6 +216,42 @@ theorem integrable_reciprocalKernel_smul_exp_comp {A : E →L[ℂ] E} {B : F →
   exact integrable_reciprocalKernel_mul_smul δ hcont.aestronglyMeasurable
     (.of_forall fun t ↦ by
       simpa only [Complex.ofReal_neg] using norm_exp_comp_le hA hB C t (-t))
+
+/-- Weak matrix-element form of the bounded Haagerup–Zsidó integral:
+`⟪u, (∫ k(δ t) • e^{i t A} ∘L C ∘L e^{-i t B}) v⟫ = ∫ k(δ t) ⟪U(-t) u, C (V(-t) v)⟫`. -/
+theorem inner_integral_reciprocalKernel_smul_exp_comp_apply
+    {A : E →L[ℂ] E} {B : F →L[ℂ] F} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
+    (C : F →L[ℂ] E) (δ : ℝ) (u : E) (v : F) :
+    ⟪u, (∫ t : ℝ, reciprocalKernel (δ * t) •
+      (NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∘L C ∘L
+        NormedSpace.exp (-(t : ℂ) • (Complex.I • B)))) v⟫_ℂ =
+      ∫ t : ℝ, reciprocalKernel (δ * t) *
+        ⟪Semigroups.StronglyContinuousGroup.ofBoundedExp A (-t) u,
+          C (Semigroups.StronglyContinuousGroup.ofBoundedExp B (-t) v)⟫_ℂ := by
+  have hint := integrable_reciprocalKernel_smul_exp_comp hA hB C δ
+  have hcomm := (((innerSL ℂ u).comp (ContinuousLinearMap.apply ℂ E v)).integral_comp_comm
+    hint).symm
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, innerSL_apply_apply]
+    at hcomm
+  rw [hcomm]
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    innerSL_apply_apply, _root_.smul_apply, inner_smul_right]
+  congr 1
+  have hBexp (w : F) : NormedSpace.exp (-(t : ℂ) • (Complex.I • B)) w =
+      Semigroups.StronglyContinuousGroup.ofBoundedExp B (-t) w := by
+    rw [Semigroups.StronglyContinuousGroup.ofBoundedExp_apply,
+      ContinuousLinearMap.coe_restrictScalars', Complex.ofReal_neg]
+  have hAexp (w : E) : NormedSpace.exp ((t : ℂ) • (Complex.I • A)) w =
+      Semigroups.StronglyContinuousGroup.ofBoundedExp A t w := by
+    rw [Semigroups.StronglyContinuousGroup.ofBoundedExp_apply,
+      ContinuousLinearMap.coe_restrictScalars']
+  rw [hAexp, hBexp]
+  have hunit := (Semigroups.StronglyContinuousGroup.isUnitary_ofBoundedExp A hA).inner_map_map
+    (-t) u (Semigroups.StronglyContinuousGroup.ofBoundedExp A t
+      (C (Semigroups.StronglyContinuousGroup.ofBoundedExp B (-t) v)))
+  rw [(Semigroups.StronglyContinuousGroup.ofBoundedExp A).map_neg_apply_map_apply t] at hunit
+  exact hunit.symm
 
 /-- Dominated convergence for the Haagerup–Zsidó Sylvester integral along norm-convergent
 sequences of self-adjoint operators. -/
