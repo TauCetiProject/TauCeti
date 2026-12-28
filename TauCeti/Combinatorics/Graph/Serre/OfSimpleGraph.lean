@@ -258,6 +258,19 @@ def Walk.serrePathEquiv (u v : V) : G.Walk u v ≃ G.toSerreGraph.Path u v where
     (G.serrePathToWalk p).length = p.length := by
   rw [← Walk.length_toSerrePath, toSerrePath_serrePathToWalk]
 
+/-- Passing to the Serre graph preserves distances, including the value zero for vertices
+in different components. -/
+@[simp] theorem toSerreGraph_dist (u v : V) : G.toSerreGraph.dist u v = G.dist u v := by
+  have e := (Walk.serrePathEquiv G u v).nonempty_congr
+  by_cases h : G.Reachable u v
+  · obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
+    obtain ⟨q, hq⟩ := SerreGraph.exists_length_eq_dist (e.mp h)
+    exact le_antisymm
+      ((SerreGraph.dist_le_length p.toSerrePath).trans_eq (p.length_toSerrePath.trans hp))
+      ((dist_le (G.serrePathToWalk q)).trans_eq ((G.length_serrePathToWalk q).trans hq))
+  · rw [dist_eq_zero_of_not_reachable h]
+    exact SerreGraph.dist_of_isEmpty (not_nonempty_iff.mp (mt e.mpr h))
+
 /-- The vertices visited by the free reduction of a walk form a sublist of the walk's support. -/
 theorem support_serrePathToWalk_reduce_sublist {u v : V} (p : G.Walk u v) :
     (G.serrePathToWalk (Path.reduce G.toSerreGraph p.toSerrePath)).support.Sublist p.support := by
