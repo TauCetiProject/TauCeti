@@ -40,6 +40,8 @@ complex. In particular `ℚ` has no CM type.
   distinct conjugate, as for an imaginary quadratic field.
 * `TauCeti.CMType.induced Φ₀ f`: the CM type induced along `f : E₀ →+* E` by a CM type `Φ₀` on
   `E₀`, consisting of the embeddings `φ` with `φ ∘ f ∈ Φ₀`.
+* `TauCeti.CMType.flipPair Φ φ`: the CM type obtained from `Φ` by exchanging its choice in the
+  conjugate pair `{φ, star φ}`.
 * `TauCeti.CMType.StarCompCommute E`: every ring endomorphism of `ℂ` commutes with complex
   conjugation on the embeddings of `E`, as on a CM field.
 * The action `σΦ = {σ ∘ φ : φ ∈ Φ}` of `Aut(ℂ)` on the CM types of such an `E`.
@@ -353,18 +355,22 @@ theorem two_mul_ncard_mem (φ : E →+* ℂ) :
     rw [Nat.card_eq_zero_of_infinite, (infinite_setOf_mem φ).ncard, mul_zero]
 
 /-- The CM type obtained from `Φ` by exchanging its choice in the conjugate pair `{φ, star φ}`. -/
-private def flipPair (Φ : CMType E) (φ : E →+* ℂ) : CMType E where
+def flipPair (Φ : CMType E) (φ : E →+* ℂ) : CMType E where
   carrier := {ψ | ψ ∈ Φ ↔ ¬(ψ = φ ∨ ψ = star φ)}
   star_mem_iff' ψ := by
     have h : star ψ = φ ↔ ψ = star φ := by rw [star_eq_iff_star_eq, eq_comm]
     simp only [Set.mem_ofPred_eq, star_mem_iff, h, star_inj]
     tauto
 
-private theorem mem_flipPair {Φ : CMType E} {φ ψ : E →+* ℂ} :
+/-- `ψ ∈ Φ.flipPair φ` agrees with `ψ ∈ Φ` outside the pair `{φ, star φ}` and is its negation on
+the pair. -/
+theorem mem_flipPair {Φ : CMType E} {φ ψ : E →+* ℂ} :
     ψ ∈ flipPair Φ φ ↔ (ψ ∈ Φ ↔ ¬(ψ = φ ∨ ψ = star φ)) :=
   Iff.rfl
 
-private theorem flipPair_flipPair (Φ : CMType E) (φ : E →+* ℂ) :
+/-- Exchanging the choice in the same conjugate pair twice gives back the original CM type. -/
+@[simp]
+theorem flipPair_flipPair (Φ : CMType E) (φ : E →+* ℂ) :
     flipPair (flipPair Φ φ) φ = Φ := by
   ext ψ
   simp only [mem_flipPair]

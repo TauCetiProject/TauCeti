@@ -675,7 +675,8 @@ private theorem exists_dualTorsion {ξ : E}
 `conj ξ = -ξ` and `Im φ(ξ) > 0` for every `φ ∈ Φ`, and let `κ = m ξ` with `m` in the different,
 of odd norm `N(κ)`. Let `r ≥ 3` be odd and a padded norm of `1` and of `β`. Then there is
 `N > 0` whose prime factors divide `r N(κ)` such that every level `𝔑 ≠ 0` divisible by `N`
-carries PEL data of rank `#n` with this `β`, the element `r² ξ` and the padded norm `r`.
+carries PEL data of rank `#n` with this `β`, the element `r² ξ` and the padded norm `r`, for which
+`#T` divides `N(r² κ) ^ #n = (N(κ) (r²) ^ [E : ℚ]) ^ #n`.
 
 The group `T` of the data is the dual of the integral vectors for `ψ_f(r² ξ zᴴ y)`, and it is
 killed by `r² κ`, so `#T` divides the odd number `N(r² κ) ^ #n`. The Lagrangian `Λ` is a subgroup
@@ -694,7 +695,9 @@ theorem exists_forall_dvd_exists_pelData {Φ : CMType E} {φ₀ : Φ} (n : Type 
     (hr_one : HasPadding E r 1) (hr_beta : HasPadding E r β) :
     ∃ N : ℕ, 0 < N ∧ N.primeFactors ⊆ (r * Ideal.absNorm (Ideal.span {κ})).primeFactors ∧
       ∀ 𝔑 : 𝓞 E, 𝔑 ≠ 0 → (N : 𝓞 E) ∣ 𝔑 → ∃ D : PELData E Φ φ₀ n,
-        D.beta = β ∧ D.level = 𝔑 ∧ D.xi = r ^ 2 * ξ ∧ D.paddedNorm = r := by
+        D.beta = β ∧ D.level = 𝔑 ∧ D.xi = r ^ 2 * ξ ∧ D.paddedNorm = r ∧
+          Nat.card D.dualTorsion ∣ (Ideal.absNorm (Ideal.span {κ}) *
+            (r ^ 2) ^ Module.finrank ℤ (𝓞 E)) ^ Fintype.card n := by
   obtain ⟨T, hT, hTκ⟩ := exists_dualTorsion (n := n) hξ_int hm hκ r
   obtain ⟨Λ, hΛ, hΛr⟩ := exists_lagrangian (n := n) hξ hξ_int r
   -- `T` is killed by `r² κ`, so `#T` divides `N(r² κ) ^ #n`
@@ -717,7 +720,7 @@ theorem exists_forall_dvd_exists_pelData {Φ : CMType E} {φ₀ : Φ} (n : Type 
         mem_lagrangian_iff := hΛ, mem_lagrangian_of_nsmul_eq_zero := hΛr, isDegreeBound := hj
         level_smul_eq_zero := fun l y hl hy ↦ ?_, hasPadding_one := hr_one
         hasPadding_beta := hr_beta, map_beta := hβΦ, map_conj_beta_ne := hβφ₀ },
-      rfl, rfl, rfl, rfl⟩⟩
+      rfl, rfl, rfl, rfl, hcard⟩⟩
   · -- the prime factors of `r ^ j #T` divide `r` or `N(r² κ)`
     intro p hp
     obtain ⟨hp, hpN, -⟩ := Nat.mem_primeFactors.mp hp
