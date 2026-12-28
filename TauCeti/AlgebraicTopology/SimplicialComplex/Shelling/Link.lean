@@ -62,8 +62,7 @@ theorem IsShelling.link (h : IsShelling K d F) {σ : Finset ι} (hσ : #σ ≤ d
   exists_card_inter_eq i j hij := by
     obtain ⟨k, hk, hsub, hcard⟩ := h.exists_card_inter_eq hij
     have hσk : σ ⊆ F k := (subset_inter i.property j.property).trans hsub
-    have hinter (s t : Finset ι) : s \ σ ∩ (t \ σ) = (s ∩ t) \ σ := by
-      rw [sdiff_inter_right_comm, ← inter_sdiff_assoc, Finset.sdiff_idem]
+    have hinter (s t : Finset ι) : s \ σ ∩ (t \ σ) = (s ∩ t) \ σ := inf_sdiff.symm
     refine ⟨⟨k, hσk⟩, hk, ?_, ?_⟩
     · rw [hinter]
       exact sdiff_subset_sdiff hsub Subset.rfl

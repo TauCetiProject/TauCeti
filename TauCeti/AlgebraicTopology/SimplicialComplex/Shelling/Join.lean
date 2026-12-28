@@ -40,11 +40,6 @@ namespace PreAbstractSimplicialComplex
 variable {α β κ μ : Type*} [DecidableEq α] [DecidableEq β] [LinearOrder κ] [LinearOrder μ]
   {K : PreAbstractSimplicialComplex α} {L : PreAbstractSimplicialComplex β} {d m n : ℕ}
 
-private theorem disjSum_inter_disjSum (s s' : Finset α) (t t' : Finset β) :
-    s.disjSum t ∩ s'.disjSum t' = (s ∩ s').disjSum (t ∩ t') := by
-  rw [eq_disjSum_iff, toLeft_inter, toRight_inter]
-  simp
-
 /-- The disjoint unions of a facet of `K` and a facet of `L`, in the lexicographic order of a
 shelling of `K` and a shelling of `L`, form a shelling of the join. -/
 theorem IsShelling.join [Nonempty κ] [Nonempty μ] {F : κ → Finset α} {G : μ → Finset β}
@@ -77,19 +72,13 @@ theorem IsShelling.join [Nonempty κ] [Nonempty μ] {F : κ → Finset α} {G : 
       simp only [ofLex_toLex, inter_self, hcard, hF.card_eq]
       omega
 
-/-- A nonvoid complex has a nonempty shelling. -/
-private theorem IsShelling.nonempty {F : κ → Finset α} (hF : IsShelling K d F) (hK : K ≠ ⊥) :
-    Nonempty κ := by
-  obtain ⟨σ, hσ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hK)
-  exact ⟨(hF.exists_subset σ hσ).choose⟩
-
 /-- The join of two nonvoid shellable complexes is shellable. -/
 theorem IsShellable.join (hKm : IsShellable K m) (hLn : IsShellable L n) (hK : K ≠ ⊥)
     (hL : L ≠ ⊥) : IsShellable (join K L) (m + n + 1) := by
   obtain ⟨s, F, hF⟩ := isShellable_iff.mp hKm
   obtain ⟨t, G, hG⟩ := isShellable_iff.mp hLn
-  have := hF.nonempty hK
-  have := hG.nonempty hL
+  have := hF.nonempty_iff.mpr hK
+  have := hG.nonempty_iff.mpr hL
   exact (hF.join hG).isShellable
 
 /-- If the join of `K` and `L` is shellable, so is `K`: it is the link of a facet `t` of `L`. -/

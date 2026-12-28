@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Pure
-import Mathlib.Data.Fintype.Sort
+import Mathlib.Data.Finset.Sort
 
 /-!
 # Shellings of simplicial complexes
@@ -37,10 +37,12 @@ defined with `κ = Fin t`, and any finite linear order may be used to prove it.
 ## Main statements
 
 * `PreAbstractSimplicialComplex.isShelling_succ_iff`: the geometric form of the definition.
-* `PreAbstractSimplicialComplex.isShellable_map_iff`: injective relabelling preserves and reflects
-  shellability.
-* `PreAbstractSimplicialComplex.isShellable_zero_iff`: in dimension `0` the shellable complexes are
-  the finite ones.
+* `PreAbstractSimplicialComplex.isShelling_map_iff`,
+  `PreAbstractSimplicialComplex.isShellable_map_iff`: injective relabelling preserves and reflects
+  shellings and shellability.
+* `PreAbstractSimplicialComplex.isShelling_zero_iff`,
+  `PreAbstractSimplicialComplex.isShellable_zero_iff`: in dimension `0` every order of the vertices
+  is a shelling, and the shellable complexes are the finite pure ones.
 * `PreAbstractSimplicialComplex.isShellable_simplex`,
   `PreAbstractSimplicialComplex.isShelling_simplexBoundary`: a simplex is shellable, and
   every order of the facets of the boundary of a simplex is a shelling.
@@ -105,6 +107,12 @@ theorem mem_range_iff (h : IsShelling K d F) {σ : Finset ι} :
   refine ⟨by rintro ⟨j, rfl⟩; exact ⟨h.mem j, h.card_eq j⟩, fun ⟨hσ, hcard⟩ => ?_⟩
   obtain ⟨j, hj⟩ := h.exists_subset σ hσ
   exact ⟨j, (eq_of_subset_of_card_le hj (by rw [h.card_eq, hcard])).symm⟩
+
+/-- The index type of a shelling is nonempty exactly when the complex is not void. -/
+theorem nonempty_iff (h : IsShelling K d F) : Nonempty κ ↔ K ≠ ⊥ := by
+  refine ⟨fun ⟨j⟩ hK => notMem_bot (hK ▸ h.mem j), fun hK => ?_⟩
+  obtain ⟨σ, hσ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hK)
+  exact ⟨(h.exists_subset σ hσ).choose⟩
 
 /-- Reindexing a shelling along an order isomorphism gives a shelling. -/
 theorem comp_orderIso {κ' : Type*} [LinearOrder κ'] (h : IsShelling K d F) (e : κ' ≃o κ) :
@@ -188,46 +196,59 @@ theorem isShelling_succ_iff :
       exact hk.ne (hinj (eq_of_subset_of_card_le hkj (by rw [(hF k).2, (hF j).2])))
     · exact hcard ▸ card_le_card hτk
 
+/-- **Shellings in dimension zero.** Every order of the vertices is a shelling: a family is a
+shelling of dimension `0` exactly when it lists distinct singletons that cover the complex. -/
+theorem isShelling_zero_iff :
+    IsShelling K 0 F ↔
+      Function.Injective F ∧ (∀ j, F j ∈ K ∧ #(F j) = 1) ∧ ∀ σ ∈ K, ∃ j, σ ⊆ F j := by
+  refine ⟨fun h => ⟨h.injective, fun j => ⟨h.mem j, h.card_eq j⟩, h.exists_subset⟩,
+    fun ⟨hinj, hF, hcov⟩ => ⟨fun j => (hF j).1, fun j => (hF j).2, hcov, fun i j hij =>
+      ⟨i, hij, inter_subset_left, ?_⟩⟩⟩
+  have hne := hinj.ne hij.ne
+  -- Distinct singletons are disjoint.
+  obtain ⟨a, ha⟩ := card_eq_one.mp (hF i).2
+  obtain ⟨b, hb⟩ := card_eq_one.mp (hF j).2
+  rw [ha, hb] at hne ⊢
+  grind
+
 /-- In dimension `0` a complex is shellable exactly when it is pure and has finitely many
 faces. -/
 theorem isShellable_zero_iff : IsShellable K 0 ↔ IsPure K 0 ∧ K.faces.Finite := by
   refine ⟨fun h => ⟨h.isPure, h.finite_faces⟩, fun ⟨hpure, hfin⟩ => ?_⟩
   have := hfin.to_subtype
   obtain ⟨t, ⟨e⟩⟩ := Finite.exists_equiv_fin K.faces
-  have hcard (j : Fin t) : #(e.symm j).val = 1 := le_antisymm (hpure.card_le (e.symm j).property)
+  refine ⟨t, fun j => (e.symm j).val, isShelling_zero_iff.mpr
+    ⟨Subtype.val_injective.comp e.symm.injective, fun j => ⟨(e.symm j).property, ?_⟩,
+      fun σ hσ => ⟨e ⟨σ, hσ⟩, by simp⟩⟩⟩
+  exact le_antisymm (hpure.card_le (e.symm j).property)
     (card_pos.mpr (K.isRelLowerSet_faces (e.symm j).property).1)
-  refine ⟨t, fun j => (e.symm j).val, fun j => (e.symm j).property, hcard,
-    fun σ hσ => ⟨e ⟨σ, hσ⟩, by simp⟩, fun i j hij => ⟨i, hij, inter_subset_left, ?_⟩⟩
-  have hne : (e.symm i).val ≠ (e.symm j).val := fun heq =>
-    hij.ne (e.symm.injective (Subtype.ext heq))
-  -- Distinct singletons are disjoint.
-  obtain ⟨a, ha⟩ := card_eq_one.mp (hcard i)
-  obtain ⟨b, hb⟩ := card_eq_one.mp (hcard j)
-  rw [ha, hb] at hne ⊢
-  grind
+
+/-- For an injective relabelling `f` of the vertices, the images of the members of a family form a
+shelling of the image complex exactly when the family is a shelling. -/
+@[simp]
+theorem isShelling_map_iff {ι' : Type*} [DecidableEq ι'] {f : ι → ι'} (hf : Function.Injective f) :
+    IsShelling (K.map f) d (fun j => (F j).image f) ↔ IsShelling K d F := by
+  have hmem : (∀ j, (F j).image f ∈ K.map f) ↔ ∀ j, F j ∈ K := by
+    simp only [image_mem_map_iff hf]
+  have hcard : (∀ j, #((F j).image f) = d + 1) ↔ ∀ j, #(F j) = d + 1 := by
+    simp only [card_image_of_injective _ hf]
+  have hcov : (∀ τ ∈ K.map f, ∃ j, τ ⊆ (F j).image f) ↔ ∀ σ ∈ K, ∃ j, σ ⊆ F j := by
+    simp [mem_map_iff, image_subset_image_iff hf]
+  have hinter : (∀ ⦃i j⦄, i < j → ∃ k < j, (F i).image f ∩ (F j).image f ⊆ (F k).image f ∧
+      #((F k).image f ∩ (F j).image f) = d) ↔
+      ∀ ⦃i j⦄, i < j → ∃ k < j, F i ∩ F j ⊆ F k ∧ #(F k ∩ F j) = d := by
+    simp only [← image_inter _ _ hf, image_subset_image_iff hf, card_image_of_injective _ hf]
+  exact ⟨fun ⟨h₁, h₂, h₃, h₄⟩ => ⟨hmem.mp h₁, hcard.mp h₂, hcov.mp h₃, hinter.mp h₄⟩,
+    fun ⟨h₁, h₂, h₃, h₄⟩ => ⟨hmem.mpr h₁, hcard.mpr h₂, hcov.mpr h₃, hinter.mpr h₄⟩⟩
 
 /-- Injective relabelling of the vertices preserves and reflects shellability. -/
 @[simp]
 theorem isShellable_map_iff {ι' : Type*} [DecidableEq ι'] {f : ι → ι'} (hf : Function.Injective f) :
     IsShellable (K.map f) d ↔ IsShellable K d := by
-  constructor
-  · rintro ⟨t, G, hG⟩
-    choose F hFK hFG using fun j => mem_map_iff.mp (hG.mem j)
-    obtain rfl : (fun j => (F j).image f) = G := funext hFG
-    refine ⟨t, F, hFK, fun j => ?_, fun σ hσ => ?_, fun i j hij => ?_⟩
-    · simpa [card_image_of_injective _ hf] using hG.card_eq j
-    · simpa [image_subset_image_iff hf] using
-        hG.exists_subset _ (mem_map_iff.mpr ⟨σ, hσ, rfl⟩)
-    · simpa [← image_inter _ _ hf, image_subset_image_iff hf, card_image_of_injective _ hf] using
-        hG.exists_card_inter_eq hij
-  · rintro ⟨t, F, hF⟩
-    refine ⟨t, fun j => (F j).image f, fun j => mem_map_iff.mpr ⟨F j, hF.mem j, rfl⟩, fun j => ?_,
-      fun τ hτ => ?_, fun i j hij => ?_⟩
-    · simpa [card_image_of_injective _ hf] using hF.card_eq j
-    · obtain ⟨σ, hσ, rfl⟩ := mem_map_iff.mp hτ
-      simpa [image_subset_image_iff hf] using hF.exists_subset σ hσ
-    · simpa [← image_inter _ _ hf, image_subset_image_iff hf, card_image_of_injective _ hf] using
-        hF.exists_card_inter_eq hij
+  refine ⟨fun ⟨t, G, hG⟩ => ?_, fun ⟨t, F, hF⟩ => ⟨t, _, (isShelling_map_iff hf).mpr hF⟩⟩
+  choose F _ hFG using fun j => mem_map_iff.mp (hG.mem j)
+  obtain rfl : (fun j => (F j).image f) = G := funext hFG
+  exact ⟨t, F, (isShelling_map_iff hf).mp hG⟩
 
 /-- A simplex is shellable: its only facet is a shelling. -/
 theorem isShellable_simplex {V : Finset ι} (hV : #V = d + 1) : IsShellable (simplex V) d :=
