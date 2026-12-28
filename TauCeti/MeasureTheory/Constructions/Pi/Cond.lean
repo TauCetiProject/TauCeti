@@ -53,7 +53,8 @@ that preserve the event, and the masses of points.
 * `ProbabilityTheory.cond_pi_univ_pi`: a finite product measure conditioned on a box is the product
   of the conditioned factors.
 * `ProbabilityTheory.cond_pi_preimage_eval_singleton`: conditioning a finite product of probability
-  measures on the value `a` of one coordinate has the effect of overwriting that coordinate by `a`.
+  measures on a value `a` of positive mass of one coordinate has the effect of overwriting that
+  coordinate by `a`.
 
 ## Implementation notes
 

@@ -37,7 +37,7 @@ finite sum of probabilities, so that `b₃` can be computed from the joint law.
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory
 
 namespace TauCeti.Probability
 
@@ -63,10 +63,7 @@ theorem integral_abs_condExp_sub_eq_sum (ξ : Measure (ι → Bool)) [IsFiniteMe
       {x | ∀ j : {j // j ∉ N}, x j = y j} := by
     ext x
     simp [funext_iff]
-  have hind : (fun x : ι → Bool ↦ ((x i).toNat : ℝ)) = {x | x i = true}.indicator 1 := by
-    funext x
-    cases hx : x i <;> simp [hx]
-  rw [hset, hind, integral_indicator_one .of_discrete, measureReal_restrict_apply .of_discrete,
+  rw [hset, integral_toNat_apply, measureReal_restrict_apply .of_discrete,
     mul_comm (ξ.real {x | x i = true}), ← Set.ofPred_and]
 
 /-- If `j` is the only index outside `N`, the mean distance between the conditional probability of

@@ -19,8 +19,9 @@ type with one element to `Bool`.
 
 * `MeasureTheory.measureReal_singleton_false`: under a finite measure, the mass at `false` is the
   total mass minus the mass at `true`;
-* `MeasureTheory.probReal_singleton_true_eq_one_sub`: under a probability measure, the mass at
-  `true` is one minus the mass at `false`;
+* `MeasureTheory.probReal_singleton_false_eq_one_sub`,
+  `MeasureTheory.probReal_singleton_true_eq_one_sub`: under a probability measure, the mass at
+  either point is one minus the mass at the other;
 * `MeasureTheory.measureReal_singleton_const_false`,
   `MeasureTheory.probReal_singleton_const_false_eq_one_sub`: the same for the constant maps
   `ι → Bool`, `ι` with one element.
@@ -35,6 +36,11 @@ namespace MeasureTheory
 theorem measureReal_singleton_false {μ : Measure Bool} [IsFiniteMeasure μ] :
     μ.real {false} = μ.real Set.univ - μ.real {true} := by
   rw [← measureReal_compl (measurableSet_singleton true), Bool.compl_singleton, Bool.not_true]
+
+/-- On `Bool`, the mass of a probability measure at `false` is one minus its mass at `true`. -/
+theorem probReal_singleton_false_eq_one_sub {μ : Measure Bool} [IsProbabilityMeasure μ] :
+    μ.real {false} = 1 - μ.real {true} := by
+  rw [measureReal_singleton_false, probReal_univ]
 
 /-- On `Bool`, the mass of a probability measure at `true` is one minus its mass at `false`. -/
 theorem probReal_singleton_true_eq_one_sub {μ : Measure Bool} [IsProbabilityMeasure μ] :

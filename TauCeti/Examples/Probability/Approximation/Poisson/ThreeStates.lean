@@ -8,15 +8,17 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
-import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.Approximation.Poisson.NeighbourhoodDependence
-import TauCeti.Probability.MarkovChain.Cylinder
+import TauCeti.Probability.MarkovChain.Examples.TwoState.ThreeTimes
 
 /-!
 # The terms `b₁`, `b₂` and `b₃` for three states of a Markov chain
 
 The theorem of Arratia, Goldstein and Gordon bounds the distance between the law of a number of
 indicators and the Poisson law with the same mean `λ` by
+`2 ((1 - e^(-λ)) / λ · (b₁ + b₂) + min(1, 1.4 λ^(-1/2)) · b₃)`. The size bound `min(1, λ^(-1/2))` on
+the Stein solution in Ross, Lemma 4.4 (`TauCeti.Probability.abs_poissonSteinSolution_le`), sharpens
+the factor of `b₃`, and this file uses the sharpened bound
 `2 ((1 - e^(-λ)) / λ · (b₁ + b₂) + min(1, λ^(-1/2)) · b₃)`. The term `b₃` measures how far each
 indicator is from being independent of the indicators outside its neighbourhood. This file computes
 the three terms for a family in which `b₃` is small but not zero.
@@ -43,6 +45,8 @@ For `p = 1/10`, `a = 1/10` and `b = 4/5` this gives `λ = 0.321`, `b₁ = 0.0808
 
 * Richard Arratia, Larry Goldstein and Louis Gordon, *Two moments suffice for Poisson
   approximations: the Chen-Stein method*, Annals of Probability 17 (1989), 9-25, Theorem 1.
+* Nathan Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210-293, Lemma 4.4,
+  for the factor `min(1, λ^(-1/2))`.
 -/
 
 public section
@@ -54,6 +58,11 @@ namespace TauCeti.Examples.ThreeStates
 /-- The times `0, 1, 2` at distance at most `1` from the time `i`. -/
 def window (i : Fin 3) : Finset (Fin 3) :=
   Finset.univ.filter fun j ↦ (j : ℕ) ≤ i + 1 ∧ (i : ℕ) ≤ j + 1
+
+/-- The defining equation of `window`. -/
+theorem window_def (i : Fin 3) :
+    window i = Finset.univ.filter fun j : Fin 3 ↦ (j : ℕ) ≤ i + 1 ∧ (i : ℕ) ≤ j + 1 :=
+  (rfl)
 
 /-- Membership in the window of a time. -/
 @[simp]
@@ -69,65 +78,17 @@ private theorem window_two : window 2 = {1, 2} := by decide
 variable {ν : Measure Bool} [IsProbabilityMeasure ν] {a b : unitInterval}
   {ξ : Measure (Fin 3 → Bool)}
 
-/-- The law of the first three states is a probability measure. -/
-private theorem isProbabilityMeasure
-    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
-    IsProbabilityMeasure ξ :=
-  hξ ▸ (Measure.isProbabilityMeasure_map_iff
-    (Measurable.aemeasurable (by fun_prop))).2 inferInstance
-
-/-- The probability of starting at `false`. -/
-private theorem measureReal_false : ν.real {false} = 1 - ν.real {true} := by
-  rw [measureReal_singleton_false, probReal_univ]
-
-omit [IsProbabilityMeasure ν] in
-/-- The probability of a path of three states. -/
-private theorem measureReal_singleton
-    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i)
-    (x : Fin 3 → Bool) :
-    ξ.real {x} = ν.real {x 0} * ((twoStateChain a b (x 0)).real {x 1} *
-      (twoStateChain a b (x 1)).real {x 2}) := by
-  rw [hξ, measureReal_def, markovChainLaw_map_prefix_apply_singleton]
-  simp [Fin.prod_univ_two, measureReal_def]
-
-/-- The probability of an event about three states, as a sum over the paths. -/
-private theorem measureReal_eq_sum
-    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i)
-    (S : Set (Fin 3 → Bool)) [DecidablePred (· ∈ S)] :
-    ξ.real S = ∑ r, ∑ s, ∑ t, if ![r, s, t] ∈ S then
-      ν.real {r} * ((twoStateChain a b r).real {s} * (twoStateChain a b s).real {t}) else 0 := by
-  have := isProbabilityMeasure hξ
-  have hS : S = (({x | x ∈ S} : Finset (Fin 3 → Bool)) : Set (Fin 3 → Bool)) := by simp
-  let e : Bool × Bool × Bool ≃ (Fin 3 → Bool) :=
-    ⟨fun q ↦ ![q.1, q.2.1, q.2.2], fun x ↦ (x 0, x 1, x 2), fun _ ↦ rfl,
-      fun x ↦ by ext i; fin_cases i <;> rfl⟩
-  conv_lhs => rw [hS, ← sum_measureReal_singleton, Finset.sum_filter, ← e.sum_comp]
-  have he (r s t : Bool) : e (r, s, t) = ![r, s, t] := rfl
-  simp only [Fintype.sum_prod_type, measureReal_singleton hξ, he, Matrix.cons_val]
-
-/-- The success probabilities of the three states. -/
+/-- The success probabilities of the three states, in terms of that of the first. -/
 private theorem measureReal_apply
     (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
     ξ.real {x | x 0 = true} = ν.real {true} ∧
       ξ.real {x | x 1 = true} = a + (1 - a - b) * ν.real {true} ∧
       ξ.real {x | x 2 = true} =
         a + (1 - a - b) * (a + (1 - a - b) * ν.real {true}) := by
-  refine ⟨?_, ?_, ?_⟩ <;>
-  · rw [measureReal_eq_sum hξ]
-    simp [measureReal_false]
-    ring
-
-/-- The joint success probabilities of two of the three states. -/
-private theorem measureReal_apply_and_apply
-    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
-    ξ.real {x | x 0 = true ∧ x 1 = true} = ν.real {true} * (1 - b) ∧
-      ξ.real {x | x 1 = true ∧ x 2 = true} = (a + (1 - a - b) * ν.real {true}) * (1 - b) ∧
-      ξ.real {x | x 0 = true ∧ x 2 = true} =
-        ν.real {true} * (a + (1 - a - b) * (1 - b)) := by
-  refine ⟨?_, ?_, ?_⟩ <;>
-  · rw [measureReal_eq_sum hξ]
-    simp [measureReal_false]
-    ring
+  rw [hξ, Measure.markovChainLaw_twoStateChain_map_three_real_zero,
+    Measure.markovChainLaw_twoStateChain_map_three_real_one,
+    Measure.markovChainLaw_twoStateChain_map_three_real_two, probReal_singleton_false_eq_one_sub]
+  exact ⟨rfl, by ring, by ring⟩
 
 /-- **The term `b₃` for three states of a chain.** If the chain starts at `true` with probability
 `p`, enters `true` with probability `a` and leaves it with probability `b`, then `b₃` for the
@@ -138,13 +99,14 @@ theorem sum_integral_abs_condExp_sub_eq
         (fun (x : Fin 3 → Bool) (j : {j // j ∉ window i}) ↦ x j) inferInstance] x -
           ξ.real {x | x i = true}| ∂ξ =
       4 * (ν.real {true} * (1 - ν.real {true})) * (1 - a - b) ^ 2 := by
-  have := isProbabilityMeasure hξ
+  have : IsProbabilityMeasure ξ :=
+    hξ ▸ (Measure.isProbabilityMeasure_map_iff
+      (Measurable.aemeasurable (by fun_prop))).2 inferInstance
   obtain ⟨h0, -, h2⟩ := measureReal_apply hξ
-  obtain ⟨-, -, h02⟩ := measureReal_apply_and_apply hξ
   have hcov : ξ.real {x | x 0 = true ∧ x 2 = true} -
       ξ.real {x | x 0 = true} * ξ.real {x | x 2 = true} =
         ν.real {true} * (1 - ν.real {true}) * (1 - a - b) ^ 2 := by
-    rw [h02, h0, h2]
+    rw [h0, h2, hξ, Measure.markovChainLaw_twoStateChain_map_three_real_zero_and_two]
     ring
   have hnonneg : 0 ≤ ν.real {true} * (1 - ν.real {true}) * (1 - (a : ℝ) - b) ^ 2 :=
     mul_nonneg (mul_nonneg measureReal_nonneg (sub_nonneg.2 measureReal_le_one)) (sq_nonneg _)
@@ -152,7 +114,7 @@ theorem sum_integral_abs_condExp_sub_eq
   have hone : ∫ x, |ξ[fun x ↦ ((x 1).toNat : ℝ) | MeasurableSpace.comap
       (fun (x : Fin 3 → Bool) (j : {j // j ∉ window 1}) ↦ x j) inferInstance] x -
         ξ.real {x | x 1 = true}| ∂ξ = 0 := by
-    have : IsEmpty {j // j ∉ window 1} := 
+    have : IsEmpty {j // j ∉ window 1} :=
       ⟨fun j ↦ j.property ((by decide : ∀ k, k ∈ window 1) j)⟩
     rw [integral_abs_condExp_sub_eq_sum]
     simp
@@ -200,7 +162,13 @@ theorem sum_measureReal_and_eq (hν : ν.real {true} = 1 / 10)
     (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 4 / 5)
     (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
     ∑ i, ∑ j ∈ (window i).erase i, ξ.real {x | x i = true ∧ x j = true} = 0.084 := by
-  obtain ⟨h01, h12, -⟩ := measureReal_apply_and_apply hξ
+  have h01 : ξ.real {x | x 0 = true ∧ x 1 = true} = ν.real {true} * (1 - b) := by
+    rw [hξ, Measure.markovChainLaw_twoStateChain_map_three_real_zero_and_one]
+  have h12 : ξ.real {x | x 1 = true ∧ x 2 = true} =
+      (a + (1 - a - b) * ν.real {true}) * (1 - b) := by
+    rw [hξ, Measure.markovChainLaw_twoStateChain_map_three_real_one_and_two,
+      probReal_singleton_false_eq_one_sub]
+    ring
   have h10 : ξ.real {x | x 1 = true ∧ x 0 = true} = ν.real {true} * (1 - b) := by
     simpa only [and_comm] using h01
   have h21 : ξ.real {x | x 2 = true ∧ x 1 = true} =
@@ -213,8 +181,9 @@ theorem sum_measureReal_and_eq (hν : ν.real {true} = 1 / 10)
     Fin.reduceEq, not_false_eq_true, h01, h10, h12, h21, hν, ha, hb]
   norm_num
 
-/-- For the same chain, the bound of Arratia, Goldstein and Gordon,
-`2 ((1 - e^(-λ)) / λ · (b₁ + b₂) + min(1, λ^(-1/2)) · b₃)`, is `0.289`, to three decimal places. -/
+/-- For the same chain, the bound of Arratia, Goldstein and Gordon with the factor of `b₃` sharpened
+by Ross, Lemma 4.4, `2 ((1 - e^(-λ)) / λ · (b₁ + b₂) + min(1, λ^(-1/2)) · b₃)`, is `0.289`, to three
+decimal places. -/
 theorem abs_bound_sub_lt (hν : ν.real {true} = 1 / 10)
     (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 4 / 5)
     (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :

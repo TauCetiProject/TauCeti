@@ -78,13 +78,14 @@ omit [Fintype ι] in
 /-- Monotone couplings force negative correlation: if some coupling of `ξ` with `ξ` conditioned on
 `xᵢ = true` does not increase the `j`-th indicator, then
 `P(xᵢ = xⱼ = true) ≤ P(xᵢ = true) P(xⱼ = true)`. -/
-theorem measureReal_and_le_mul_of_monotoneCoupling {ξ : Measure (ι → Bool)} [IsFiniteMeasure ξ]
-    {i j : ι} {γ : Measure ((ι → Bool) × (ι → Bool))} (hγ : IsCoupling γ ξ (ξ[|{x | x i = true}]))
+theorem measureReal_and_le_mul_of_monotoneCoupling {ξ : Measure (ι → Bool)} {i j : ι}
+    {γ : Measure ((ι → Bool) × (ι → Bool))} (hγ : IsCoupling γ ξ (ξ[|{x | x i = true}]))
     (hle : ∀ᵐ z ∂γ, z.2 j ≤ z.1 j) :
     ξ.real {x | x i = true ∧ x j = true} ≤
       ξ.real {x | x i = true} * ξ.real {x | x j = true} := by
   have hm (k : ι) : MeasurableSet {x : ι → Bool | x k = true} :=
     measurableSet_eq_fun (measurable_pi_apply k) measurable_const
+  have : IsFiniteMeasure ξ := ⟨by rw [hγ.measure_univ_eq]; exact measure_lt_top _ _⟩
   have : IsFiniteMeasure γ := hγ.isFiniteMeasure
   -- Under the coupling the conditional probability of `xⱼ = true` is at most its probability.
   have hcond : (ξ[|{x | x i = true}]).real {x | x j = true} ≤ ξ.real {x | x j = true} := by

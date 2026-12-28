@@ -22,9 +22,10 @@ of indicators and the Poisson law with the same mean. They assume a coupling of 
 the indicators with its conditioned law given `xᵢ = true`, under which the other indicators do not
 decrease, respectively do not increase. This file checks the two hypotheses on two families.
 
-* For independent indicators, setting the `i`-th indicator to `true` and keeping the others is such
-  a coupling, both increasing and decreasing. The error `Var W - λ + 2 ∑ pᵢ²` of the bound for
-  increasing couplings is `∑ pᵢ²`, so that bound contains the bound of Barbour and Hall.
+* For independent indicators and an index `i` with `pᵢ ≠ 0`, setting the `i`-th indicator to `true`
+  and keeping the others is such a coupling, both increasing and decreasing. The error
+  `Var W - λ + 2 ∑ pᵢ²` of the bound for increasing couplings is `∑ pᵢ²`, so that bound contains the
+  bound of Barbour and Hall.
 * Two equal indicators with probability `1/2` have no decreasing coupling. A decreasing coupling
   makes `xᵢ` and `xⱼ` negatively correlated for every `j ≠ i`
   (`TauCeti.Probability.measureReal_and_le_mul_of_monotoneCoupling`), but two equal indicators are
@@ -48,7 +49,8 @@ decrease, respectively do not increase. This file checks the two hypotheses on t
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
-open TauCeti.RestrictedBoltzmannMachine (parityLaw)
+open TauCeti.RestrictedBoltzmannMachine
+  (parityLaw parityLaw_real_apply parityLaw_real_setOf_eq_true)
 
 namespace TauCeti.Examples.IncreasingCoupling
 
@@ -114,15 +116,6 @@ end Independent
 
 /-! ### Two equal indicators -/
 
-/-- The probability of an event under the law of two equal indicators. -/
-private theorem measureReal_parityLaw (S : Set (Fin 2 → Bool)) [DecidablePred (· ∈ S)] :
-    parityLaw.real S = (if (fun _ ↦ true) ∈ S then 1 / 2 else 0) +
-      if (fun _ ↦ false) ∈ S then 1 / 2 else 0 := by
-  have hS : S = (({x | x ∈ S} : Finset (Fin 2 → Bool)) : Set (Fin 2 → Bool)) := by simp
-  conv_lhs => rw [hS, ← sum_measureReal_singleton, Finset.sum_filter,
-    ← (finTwoArrowEquiv Bool).symm.sum_comp]
-  simp [Fintype.sum_prod_type, Matrix.vecCons_const, Matrix.cons_fin_one]
-
 /-- **Two equal indicators have no decreasing coupling.** The law of two equal indicators with
 probability `1/2` does not satisfy the hypothesis of
 `TauCeti.Probability.tvDist_le_of_monotoneCoupling`, at either index. -/
@@ -133,13 +126,9 @@ theorem not_exists_decreasing_parityLaw (i : Fin 2) :
   rintro ⟨γ, hγ, hle⟩
   obtain ⟨j, hj⟩ := exists_ne i
   have h := measureReal_and_le_mul_of_monotoneCoupling hγ (hle.mono fun z hz ↦ hz j hj)
-  have hone (k : Fin 2) : parityLaw.real {x | x k = true} = 1 / 2 := by
-    rw [measureReal_parityLaw]
-    simp
   have hboth : parityLaw.real {x | x i = true ∧ x j = true} = 1 / 2 := by
-    rw [measureReal_parityLaw]
-    simp
-  rw [hone, hone, hboth] at h
+    simp [parityLaw_real_apply]
+  rw [parityLaw_real_setOf_eq_true, parityLaw_real_setOf_eq_true, hboth] at h
   norm_num at h
 
 end TauCeti.Examples.IncreasingCoupling
