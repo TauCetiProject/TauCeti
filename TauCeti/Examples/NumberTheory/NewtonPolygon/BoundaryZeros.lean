@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.Sequence.Face
 public import TauCeti.NumberTheory.NewtonPolygon.Basic
 public import TauCeti.NumberTheory.Padics.LogGauge
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.ZeroCount
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 /-!
 # Boundary zeros are not determined by the Newton polygon

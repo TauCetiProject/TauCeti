@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import TauCeti.RingTheory.PowerSeries.Entire.GoodZero
 public import TauCeti.RingTheory.PowerSeries.Map
 public import TauCeti.RingTheory.PowerSeries.MulDistinguished
@@ -467,6 +466,8 @@ private theorem IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map [IsUltr
       P.IsMonicOfDegree d ∧ (e : PowerSeries L) * P =
         _root_.PowerSeries.map (algebraMap K L) f := by
   have hd' := hd.map (algebraMap K L) (norm_algebraMap' L)
+  -- `PowerSeries.map φ f` is definitionally `fun t ↦ φ (coeff t f)`, the series that
+  -- `MvPowerSeries.isRestricted_map` shows to be restricted.
   exact hd'.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd'.coeff_ne_zero) hr
     (_root_.MvPowerSeries.isRestricted_map (C := 1) _ (algebraMap K L)
       (fun a ↦ by rw [norm_algebraMap', one_mul]) hfr)

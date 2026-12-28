@@ -132,6 +132,8 @@ theorem map {L : Type*} [NormedField L] (h : IsDiscPreparation r d f P U) (φ : 
   isDistinguished := h.isDistinguished.map φ hφ
   natDegree_eq := by rw [Polynomial.natDegree_map, h.natDegree_eq]
   coeff_zero_eq_one := by rw [Polynomial.coeff_map, h.coeff_zero_eq_one, map_one]
+  -- `PowerSeries.map φ U` is definitionally `fun t ↦ φ (coeff t U)`, the series that
+  -- `MvPowerSeries.isRestricted_map` shows to be restricted.
   isRestricted := _root_.MvPowerSeries.isRestricted_map (C := 1) _ φ
     (fun a ↦ by rw [hφ, one_mul]) h.isRestricted
   constantCoeff_eq_one := by
