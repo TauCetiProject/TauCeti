@@ -90,7 +90,9 @@ generators, such as a mapping cone, are studied in
 ## Main results
 
 * `TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero`: for a left
-  bounded `P` and each number of inputs, the iterated operations of `P` vanish from some length on;
+  bounded `P` and each number of inputs, the iterated operations of `P` vanish from some length on,
+  also as path sums over the pairs of a generator and a cut point
+  (`TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero`);
   so do the sums over cuts
   (`TauCeti.TypeDAStructure.IsLeftBounded.exists_cutSum_ungradedMatrixAct_eq_zero`).
 * `TauCeti.TypeDAStructure.typeABoxAct_apply` and
@@ -377,6 +379,26 @@ theorem cutSum_apply {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ}
         g (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) else 0 :=
   (rfl)
 
+/-- The sums of the zero map over cuts vanish. -/
+@[simp]
+theorem cutSum_zero {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ} (n : ℕ) :
+    P.cutSum (0 : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) n = 0 :=
+  MultilinearMap.ext fun a => by simp [cutSum_apply]
+
+/-- Sums over cuts are additive in the multilinear map. -/
+theorem cutSum_add {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ}
+    (g g' : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) (n : ℕ) :
+    P.cutSum (g + g') n = P.cutSum g n + P.cutSum g' n :=
+  MultilinearMap.ext fun a => by
+    simp only [cutSum_apply, _root_.add_apply, ← sum_add_distrib, ← ite_add_zero]
+
+/-- Sums over cuts commute with scalars in the multilinear map. -/
+theorem cutSum_smul {W : Type*} [AddCommGroup W] [Module R W] {k : ℕ} (c : R)
+    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) (n : ℕ) :
+    P.cutSum (c • g) n = c • P.cutSum g n :=
+  MultilinearMap.ext fun a => by
+    simp only [cutSum_apply, _root_.smul_apply, smul_sum, smul_ite, smul_zero]
+
 /-! ### Matrices along which the twisted differential is finite -/
 
 /-- The upper triangular matrices over `0, …, n` whose diagonal entries are the coefficient matrix
@@ -468,6 +490,25 @@ theorem IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero {P : TypeDASt
   let ⟨K, hK⟩ := P.toTypeD.isBounded_iff.mp (P.isLeftBounded_iff.mp hP)
   ⟨(n + 1) * K, fun f hk a => P.ungradedMatrixAct_eq_zero_of_mem_twistMatrices (hK K le_rfl) hk f
     fun _ => P.blockMatrix_mem_twistMatrices a⟩
+
+/-- **The iterated operations of a left bounded bimodule vanish from some length on**, with the
+paths of cuts and of generators read as paths in `Y × {0, …, n}`: the path sums of a multilinear map
+`f` in `k` variables along the block matrix of `a₁, …, aₙ`, read as a matrix over `B` on
+`Y × {0, …, n}`, vanish for all large `k`, whatever `f` and `a₁, …, aₙ` are. -/
+theorem IsLeftBounded.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero
+    {P : TypeDAStructure dA dB ιB Y} (hP : P.IsLeftBounded) (n : ℕ) :
+    ∃ K, ∀ {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {k : ℕ}
+      (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => B) (M →ₗ[R] M')), K ≤ k →
+      ∀ a : Fin n → A, (ungradedMatrixAct (Y × Fin (n + 1)) k f fun _ =>
+        Matrix.of fun p q => P.blockMatrix a p.2 q.2 p.1 q.1) = 0 := by
+  obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_blockMatrix_eq_zero n
+  refine ⟨K, fun f hk a => LinearMap.ext fun φ => funext fun ⟨y, x⟩ => ?_⟩
+  have hB : (Matrix.of fun x x' => (Matrix.of fun p q : Y × Fin (n + 1) =>
+      P.blockMatrix a p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) = P.blockMatrix a := by
+    ext
+    simp
+  rw [ungradedMatrixAct_prod_apply, hB, hK f hk a]
+  simp only [LinearMap.zero_apply, Pi.zero_apply]
 
 /-- **Sums over cuts into many blocks vanish** for a left bounded bimodule, for each number `n` of
 algebra inputs: the sum over the cuts into `k` blocks of the path sum of a multilinear map `f` in

@@ -65,10 +65,12 @@ count, for the tensor product of `k` elements in place of `m_{k+1}`, bounds `P �
 Nothing in this argument uses the structure equation of `N`: it is an identity of twisted
 differentials of matrix modules, valid for any matrix `Γ` over `A` in place of the coefficient
 matrix of `N` once the evaluations `TauCeti.TypeDAStructure.pathCoeff` of the operations of `P`
-along the paths of `Γ` vanish from some length on
+along the paths of `Γ` vanish from some length on, and either the operations of `M` vanish from some
+arity on, or `P` is left bounded and the path sums along `Γ` vanish from some length on
 (`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`). The block matrix of a
-type `DA` bimodule, which fails the structure equation, is such a matrix; this is how the
-associativity of box tensor products of type `DA` bimodules reduces to this file.
+type `DA` bimodule need not satisfy the structure equation, but the identity applies to it under
+these conditions; this is how the associativity of box tensor products of type `DA` bimodules
+reduces to this file.
 
 ## Main definitions
 
@@ -82,7 +84,10 @@ associativity of box tensor products of type `DA` bimodules reduces to this file
 * `TauCeti.TypeDAStructure.ungradedMatrixAct_sum_pathCoeff`: path sums along these evaluations are
   path sums of sums over cuts.
 * `TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`: associativity for the
-  matrix module of `M ⊠ P` twisted by any matrix over `A`.
+  matrix module of `M ⊠ P` twisted by a matrix `Γ` over `A`, not assumed to satisfy a structure
+  equation, along whose paths the operations of `P` vanish from some length on, when the operations
+  of `M` vanish from some arity on, or `P` is left bounded and the path sums along `Γ` vanish from
+  some length on.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule_apply`: associativity on row
   vectors, for the coefficient matrix of `P ⊠ N`.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule`: associativity,
@@ -487,8 +492,7 @@ private theorem exists_ungradedMatrixAct_cutSum_matrixAct_eq_zero
     rintro ⟨K, hK⟩
     refine ⟨K, K * J + 1, fun k n hkn => ?_⟩
     rcases le_or_gt K k with hk | hk
-    · refine LinearMap.ext fun φ => funext fun z => ?_
-      simp [ungradedMatrixAct_apply, cutSum_apply, Mm.matrixAct_eq_zero_of_act_eq_zero Y (hK k hk)]
+    · rw [Mm.matrixAct_eq_zero_of_act_eq_zero Y (hK k hk), cutSum_zero, map_zero, zero_apply]
     · have := Nat.mul_le_mul_right J hk.le
       exact P.ungradedMatrixAct_cutSum_eq_zero_of_mul_lt Γ _ hJ (by omega)
   rcases hP with hP | hM
@@ -616,8 +620,9 @@ is bounded.** The iterate `δᵏ` of `P ⊠ N` sums, over the paths of `N` and t
 coefficients into `k` blocks, the tensors of the operations of `P` on the blocks. The paths of large
 length contribute nothing as `N` is bounded, and for each of the finitely many other lengths the
 cuts into many blocks contribute nothing as `P` is left bounded. No condition is put on the
-operations of `P` with algebra inputs. For structures bounded by a height on their generators see
-also `TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`. -/
+operations of `P` with algebra inputs. Both hypotheses hold for structures whose coefficients
+strictly increase heights on their generators (`TauCeti.TypeDAStructure.isLeftBounded_of_lt`,
+`TauCeti.TypeDStructure.isBounded_of_lt`). -/
 theorem IsLeftBounded.isBounded_boxTypeD (hP : P.IsLeftBounded) (hN : N.IsBounded)
     (hdB : IsUngradedDGAlgebra dB) (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     (P.boxTypeD N hdB h).IsBounded := by

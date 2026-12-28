@@ -221,23 +221,6 @@ section Module
 variable [CharP R 2] {M : Type*} [AddCommGroup M] [Module R M]
   (Mm : UngradedAInfinityRightModule dA M)
 
-omit [CharP R 2] in
-/-- Read on `W × {0, …, n}`, the block matrix of a left bounded `U` on `d₁, …, dₙ` has no path sums
-from some length on. -/
-private theorem exists_ungradedMatrixAct_of_blockMatrix_eq_zero {U : TypeDAStructure dD dC ιC W}
-    (hU : U.IsLeftBounded) {n : ℕ} (d : Fin n → D) :
-    ∃ L, ∀ k, L ≤ k → ∀ f : MultilinearMap (RingHom.id R) (fun _ : Fin k => C) (M →ₗ[R] M),
-      (ungradedMatrixAct (W × Fin (n + 1)) k f fun _ =>
-        Matrix.of fun p q => U.blockMatrix d p.2 q.2 p.1 q.1) = 0 := by
-  obtain ⟨L, hL⟩ := hU.exists_ungradedMatrixAct_blockMatrix_eq_zero n
-  refine ⟨L, fun k hk f => LinearMap.ext fun φ => funext fun ⟨w, x⟩ => ?_⟩
-  have hB : (Matrix.of fun x x' => (Matrix.of fun (p q : W × Fin (n + 1)) =>
-      U.blockMatrix d p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) = U.blockMatrix d := by
-    ext x x' w w'
-    simp
-  rw [ungradedMatrixAct_prod_apply, hB, hL f hk d]
-  rfl
-
 /-- **Associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)`.** For an `A∞` right module `M` over `A` and type
 `DA` bimodules `^A Q_C` and `^C U_D`, the operations of `Q` vanishing from some arity on, the
 operation `m_{n+1}(·, d₁, …, dₙ)` of the type `A` module `(M ⊠ Q) ⊠ U` is that of `M ⊠ (Q ⊠ U)`,
@@ -263,7 +246,9 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
   rw [UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
     UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
     Q.twistedDifferential_matrix_typeABoxModule_apply _ Mm hQM
-      (hUM.imp_left fun hUl => exists_ungradedMatrixAct_of_blockMatrix_eq_zero hUl d)
+      (hUM.imp_left fun hUl =>
+        let ⟨K, hK⟩ := hUl.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero n
+        ⟨K, fun _ hk f => hK f hk d⟩)
       (J := L) fun len hlen => Q.pathCoeff_eq_zero _ (hL len hlen),
     ← UngradedAInfinityRightModule.twistedDifferential_reindex_apply _
       (Equiv.prodAssoc Z W (Fin (n + 1)))]
