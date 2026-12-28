@@ -172,7 +172,8 @@ theorem range_subset_closure_range_domRestrict {R E F : Type*} [CommRing R]
     [Module R E] [Module R F] [ContinuousSMul R E] [ContinuousSMul R F]
     {T : E →ₗ.[R] F} {S : Submodule R E} (hT : T.HasCore S) :
     Set.range (fun x : T.domain ↦ ((x : E), T x)) ⊆
-      _root_.closure (Set.range fun x : (T.domRestrict S).domain ↦ ((x : E), (T.domRestrict S) x)) := by
+      _root_.closure
+        (Set.range fun x : (T.domRestrict S).domain ↦ ((x : E), (T.domRestrict S) x)) := by
   simpa only [coe_graph_eq_range] using
     hT.graph_subset_of_isClosed isClosed_closure subset_closure
 
