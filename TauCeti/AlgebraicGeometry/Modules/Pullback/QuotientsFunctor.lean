@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.BaseChangeHom
 public import TauCeti.CategoryTheory.Subobject.Basic
+import TauCeti.CategoryTheory.Subobject.Functor
 
 /-!
 # The functor of quotients of the pullbacks of a sheaf of modules
@@ -18,7 +19,7 @@ that is, the epimorphisms `p : g^* E ⟶ M`, up to isomorphism under `g^* E`. If
 with identities and composition, so that it makes the classes of quotients into a contravariant
 functor on schemes over `X`.
 
-The map on representatives uses Chris Birkbeck’s `baseChangeHom` and its composition laws in
+The pullback of a representative is given by Chris Birkbeck’s `baseChangeHom` from
 `TauCeti.AlgebraicGeometry.Sites.Big.BaseChangeHom` (#19073).
 
 As in `Mathlib.CategoryTheory.Subobject.Comma`, the classes of quotients of an object `M` are the
@@ -27,13 +28,17 @@ are not used to represent the classes, because pullback does not preserve monomo
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.Modules.pullbackQuotient`: pullback of classes of quotients, given on
-  representatives by `AlgebraicGeometry.Scheme.Modules.baseChangeHom` after transport.
+* `AlgebraicGeometry.Scheme.Modules.pullbackQuotient`: pullback of classes of quotients along
+  `h`, that is, the map on subobjects of opposite objects induced by `h^*`, transported along
+  `h^* g^* E ≅ g'^* E`.
 * `AlgebraicGeometry.Scheme.Modules.pullbackQuotientsFunctor E`: the functor sending
   `g : T ⟶ X` to the classes of quotients of `g^* E`.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Modules.pullbackQuotient_mk`: the pullback of the class of an
+  epimorphism `p` is the class of `AlgebraicGeometry.Scheme.Modules.baseChangeHom p h`, transported
+  along `g' = h ≫ g`.
 * `AlgebraicGeometry.Scheme.Modules.pullbackQuotient_id` and
   `AlgebraicGeometry.Scheme.Modules.pullbackQuotient_pullbackQuotient`: pullback of classes of
   quotients along identities and composites.
@@ -59,36 +64,27 @@ variable {X T T' T'' : Scheme.{u}} {E : X.Modules} {g : T ⟶ X} {g' : T' ⟶ X}
 
 /-- The **pullback of a class of quotients** of `g^* E` along `h`, for `h ≫ g = g'`: the class of
 `p : g^* E ⟶ M` goes to the class of `g'^* E ≅ h^* g^* E ⟶ h^* M`. -/
-def pullbackQuotient (hg : h ≫ g = g') :
-    Subobject (op ((pullback g).obj E)) → Subobject (op ((pullback g').obj E)) :=
-  Subobject.lift (fun _ p _ ↦ Subobject.mk
-      ((pullbackCongr hg.symm).hom.app E ≫ baseChangeHom p.unop h).op) fun _ _ p q _ _ i hi ↦
-    (Subobject.mk_op_eq_mk_op_iff _ _).mpr ⟨(pullback h).mapIso i.unop.symm, by
-      have hq : p.unop ≫ i.inv.unop = q.unop := by rw [← hi]; simp [← unop_comp]
-      rw [Functor.mapIso_hom, Category.assoc, ← baseChangeHom_comp]
-      simp [hq]⟩
+def pullbackQuotient (hg : h ≫ g = g') (x : Subobject (op ((pullback g).obj E))) :
+    Subobject (op ((pullback g').obj E)) :=
+  (Subobject.map ((pullbackCompIsoOfEq hg).inv.app E).op).obj ((pullback h).op.mapSubobject _ x)
 
 /-- The pullback of the class of a quotient is the class of its pullback. -/
 @[simp]
 theorem pullbackQuotient_mk (hg : h ≫ g = g') {M : T.Modules} (p : (pullback g).obj E ⟶ M)
     [Epi p] : pullbackQuotient hg (Subobject.mk p.op) =
       Subobject.mk ((pullbackCongr hg.symm).hom.app E ≫ baseChangeHom p h).op := by
-  rw [pullbackQuotient, Subobject.lift_mk]
-  simp only [Quiver.Hom.unop_op]
+  subst hg
+  rw [pullbackQuotient, Functor.mapSubobject_mk, Subobject.map_mk]
+  simp [baseChangeHom_def]
 
 /-- Pullback along the identity fixes every class of quotients. -/
 @[simp]
 theorem pullbackQuotient_id (x : Subobject (op ((pullback g).obj E))) :
     pullbackQuotient (Category.id_comp g) x = x := by
   obtain ⟨M, p, _, rfl⟩ := x.exists_mk_op_eq
-  rw [pullbackQuotient_mk]
+  rw [pullbackQuotient, Functor.mapSubobject_mk, Subobject.map_mk]
   refine (Subobject.mk_op_eq_mk_op_iff _ _).mpr ⟨(pullbackId T).app M, ?_⟩
-  have hp : (pullback (𝟙 T)).map p ≫ (pullbackId T).hom.app M =
-      (pullbackId T).hom.app ((pullback g).obj E) ≫ p :=
-    (pullbackId T).hom.naturality p
-  rw [Iso.app_hom, baseChangeHom_def, Category.assoc, Category.assoc, hp]
-  rw [pseudofunctor_right_unitality_app_assoc]
-  simp [pullbackCongr]
+  simp [pullbackCongr_inv_app_comp_pullbackComp_inv_app_id_assoc]
 
 /-- Pulling a class of quotients back along `h` and then along `h'` is pulling it back along
 `h' ≫ h`. -/
@@ -98,18 +94,12 @@ theorem pullbackQuotient_pullbackQuotient (hg : h ≫ g = g') (hg' : h' ≫ g' =
     pullbackQuotient hg' (pullbackQuotient hg x) =
       pullbackQuotient (h := h' ≫ h) (by rw [Category.assoc, hg, hg']) x := by
   obtain ⟨M, p, _, rfl⟩ := x.exists_mk_op_eq
-  simp only [pullbackQuotient_mk]
+  simp only [pullbackQuotient, Functor.mapSubobject_mk, Subobject.map_mk]
   refine (Subobject.mk_op_eq_mk_op_iff _ _).mpr ⟨(pullbackComp h' h).app M, ?_⟩
-  subst hg hg'
-  have hp := baseChangeHom_pullbackComp_inv_app_comp (f' := h) p (𝟙 _) h'
-  simp only [Category.comp_id, baseChangeHom_def] at hp
-  simp only [pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
-    Iso.app_hom, baseChangeHom_def]
-  rw [hp, (pullback h').map_id]
-  -- The comparison targets the composite functor at M, while map_id gives the iterated
-  -- application of the two pullback functors.
-  erw [Category.comp_id ((pullbackComp h' h).inv.app M)]
-  simp only [Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
+  have hp : (pullback h').map ((pullback h).map p) ≫ (pullbackComp h' h).hom.app M =
+      (pullbackComp h' h).hom.app ((pullback g).obj E) ≫ (pullback (h' ≫ h)).map p :=
+    (pullbackComp h' h).hom.naturality p
+  simp [pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp_assoc hg' hg, hp]
 
 variable (E) in
 /-- The **functor of quotients of the pullbacks of `E`**. It sends a scheme `g : T ⟶ X` over `X` to
