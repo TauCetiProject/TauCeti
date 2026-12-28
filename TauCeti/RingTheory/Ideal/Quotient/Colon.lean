@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # Colon ideals and residue classes
@@ -20,7 +23,10 @@ appear (`isAssociatedPrime_iff`).
 
 For an ideal `J` of a commutative ring `B` and `b : B`, multiplication by `b` gives the exact
 sequence `B ⧸ (J : b) → B ⧸ J → B ⧸ (J + (b))`, without regularity of `b`, and its first map is
-injective.
+injective. If `B` is an algebra over a field and `F, F'` are subspaces of `B` with `b F' ⊆ F`,
+counting dimensions along this sequence gives
+
+`dim (F + J + (b)) / (J + (b)) + dim (F' + (J : b)) / (J : b) ≤ dim (F + J) / J`.
 
 ## Main results
 
@@ -30,6 +36,10 @@ injective.
 * `TauCeti.ColonQuotient.mulColon_injective`: this map is injective.
 * `TauCeti.ColonQuotient.exact_mulColon_factorₐ`: the sequence
   `B ⧸ (J : b) → B ⧸ J → B ⧸ (J + (b))` is exact.
+* `TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le`: the dimension
+  count for subspaces `F, F'` with `b F' ⊆ F`.
+* `TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon`: equality, when
+  every element of `F` in `J + (b)` is congruent modulo `J` to `b` times an element of `F'`.
 -/
 
 public section
@@ -99,5 +109,66 @@ theorem exact_mulColon_factorₐ (J : Ideal B) (b : B) :
     have hby : b * y ∈ J ⊔ Ideal.span {b} :=
       Submodule.mem_sup_right (Ideal.mul_mem_right y _ (Ideal.mem_span_singleton_self b))
     exact (Submodule.sub_mem_iff_right _ hby).mp (Submodule.mem_sup_left hy)
+
+section Field
+
+open Module
+
+variable {K A : Type*} [Field K] [CommRing A] [Algebra K A] {I : Ideal A} {b : A}
+  {F F' : Submodule K A}
+
+/-- Rank–nullity for the quotient map `A ⧸ I → A ⧸ (I + (b))` on the image of `F` in `A ⧸ I`. -/
+private theorem finrank_map_sup_span_singleton_add_finrank_inf_ker
+    [FiniteDimensional K (F.map (mkₐ K I).toLinearMap)] :
+    finrank K (F.map (mkₐ K (I ⊔ Ideal.span {b})).toLinearMap) +
+        finrank K ↥(F.map (mkₐ K I).toLinearMap ⊓
+          LinearMap.ker (factorₐ K (le_sup_left : I ≤ I ⊔ Ideal.span {b})).toLinearMap) =
+      finrank K (F.map (mkₐ K I).toLinearMap) := by
+  rw [← factorₐ_comp_mk K (le_sup_left : I ≤ I ⊔ Ideal.span {b}), AlgHom.comp_toLinearMap,
+    Submodule.map_comp]
+  exact LinearMap.finrank_map_add_finrank_inf_ker _ _
+
+/-- If `b F' ⊆ F`, multiplication by `b` maps the image of `F'` in `A ⧸ (I : b)` into the elements
+of the image of `F` in `A ⧸ I` that vanish modulo `I + (b)`. -/
+private theorem map_mulColon_le_inf_ker (hbF : ∀ x ∈ F', b * x ∈ F) :
+    (F'.map (mkₐ K (I.colon {b})).toLinearMap).map (mulColon K I b) ≤
+      F.map (mkₐ K I).toLinearMap ⊓
+        LinearMap.ker (factorₐ K (le_sup_left : I ≤ I ⊔ Ideal.span {b})).toLinearMap := by
+  rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
+  exact ⟨⟨b * y, hbF y hy, by simp⟩, (exact_mulColon_factorₐ K I b _).2 ⟨_, rfl⟩⟩
+
+/-- **Dimension count for a colon ideal.** Let `I` be an ideal of an algebra `A` over a field, let
+`b ∈ A`, and let `F, F'` be subspaces of `A` with `b F' ⊆ F`. Then the dimension of the image of
+`F` modulo `I + (b)` plus that of the image of `F'` modulo `(I : b)` is at most the dimension of
+the image of `F` modulo `I`. No regularity of `b` is assumed. -/
+theorem finrank_map_sup_span_singleton_add_finrank_map_colon_le (hbF : ∀ x ∈ F', b * x ∈ F)
+    [FiniteDimensional K (F.map (mkₐ K I).toLinearMap)] :
+    finrank K (F.map (mkₐ K (I ⊔ Ideal.span {b})).toLinearMap) +
+        finrank K (F'.map (mkₐ K (I.colon {b})).toLinearMap) ≤
+      finrank K (F.map (mkₐ K I).toLinearMap) := by
+  rw [← finrank_map_sup_span_singleton_add_finrank_inf_ker (I := I) (b := b) (F := F),
+    (Submodule.equivMapOfInjective _ (mulColon_injective K I b) _).finrank_eq]
+  exact Nat.add_le_add_left (Submodule.finrank_mono (map_mulColon_le_inf_ker hbF)) _
+
+/-- **Equality in the dimension count for a colon ideal.** In the situation of
+`TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le`, equality holds if
+every element of `F` lying in `I + (b)` is congruent modulo `I` to `b y` for some `y ∈ F'`. -/
+theorem finrank_map_sup_span_singleton_add_finrank_map_colon (hbF : ∀ x ∈ F', b * x ∈ F)
+    (hF : ∀ x ∈ F, x ∈ I ⊔ Ideal.span {b} → ∃ y ∈ F', x - b * y ∈ I)
+    [FiniteDimensional K (F.map (mkₐ K I).toLinearMap)] :
+    finrank K (F.map (mkₐ K (I ⊔ Ideal.span {b})).toLinearMap) +
+        finrank K (F'.map (mkₐ K (I.colon {b})).toLinearMap) =
+      finrank K (F.map (mkₐ K I).toLinearMap) := by
+  have h : (F'.map (mkₐ K (I.colon {b})).toLinearMap).map (mulColon K I b) =
+      F.map (mkₐ K I).toLinearMap ⊓
+        LinearMap.ker (factorₐ K (le_sup_left : I ≤ I ⊔ Ideal.span {b})).toLinearMap := by
+    refine le_antisymm (map_mulColon_le_inf_ker hbF) ?_
+    rintro _ ⟨⟨x, hx, rfl⟩, hker⟩
+    obtain ⟨y, hy, hxy⟩ := hF x hx (by simpa [Ideal.Quotient.eq_zero_iff_mem] using hker)
+    exact ⟨_, ⟨y, hy, rfl⟩, by simpa using (Ideal.Quotient.eq.2 hxy).symm⟩
+  rw [← finrank_map_sup_span_singleton_add_finrank_inf_ker (I := I) (b := b) (F := F), ← h,
+    (Submodule.equivMapOfInjective _ (mulColon_injective K I b) _).finrank_eq]
+
+end Field
 
 end TauCeti.ColonQuotient
