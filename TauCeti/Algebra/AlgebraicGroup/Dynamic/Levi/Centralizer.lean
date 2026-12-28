@@ -22,7 +22,10 @@ The comparison uses all commutative value algebras, including nonreduced ones, a
 neither an injective cocharacter nor smoothness or finite type. Centralizer calculations can
 therefore be used for the represented dynamic Levi without comparing their defining equations
 again. For points with values in a domain it is enough to commute with the values of the cocharacter
-at infinitely many units (`BialgHom.mem_levi_of_infinite_commute_pointsHom`).
+at infinitely many units (`BialgHom.mem_levi_of_infinite_commute_pointsHom`). In particular the
+Levi consists of the points that commute with one value `l(c)`, if `c` has infinite order, and
+multiplying `l(c)` by a central point does not change this
+(`BialgHom.commute_iff_mem_levi_of_isCentralPoint`).
 
 In particular the cocharacter takes its values in its own dynamic Levi
 (`BialgHom.leviCocharacter`), and they are central there
@@ -106,6 +109,24 @@ theorem mem_levi_of_infinite_commute_pointsHom [IsDomain A]
     simpa [AlgHom.mapValue_apply, ψ] using DFunLike.congr_fun (congrArg WithConv.ofConv hc) a
   rw [laurentEval_eq_eval₂] at ha
   simpa [constPoint_apply] using ha
+
+/-- **The centralizer of a value of a cocharacter, up to a central point.** Let the point `s` agree
+with `l(c)` up to a central point, where `c` has infinite order. Then a point with values in the
+same domain commutes with `s` exactly when it lies in the dynamic Levi of `l`. -/
+theorem commute_iff_mem_levi_of_isCentralPoint [IsDomain A] (l : H →ₐc[R] LaurentPolynomial R)
+    {s g : WithConv (H →ₐ[R] A)} {c : Aˣ} (hc : ¬IsOfFinOrder c)
+    (hs : HopfAlgebra.IsCentralPoint (s * (pointsHom A l c)⁻¹)) :
+    Commute g s ↔ g ∈ levi A l := by
+  have key : Commute g s ↔ Commute g (pointsHom A l c) := by
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · simpa using ((hs.commute g).symm.inv_right).mul_right h
+    · simpa using (hs.commute g).symm.mul_right h
+  rw [key]
+  refine ⟨fun h ↦ ?_, fun h ↦ l.commute_pointsHom_of_mem_levi h c⟩
+  refine l.mem_levi_of_infinite_commute_pointsHom (Set.infinite_range_of_injective
+    (injective_zpow_iff_not_isOfFinOrder.mpr hc) |>.mono ?_)
+  rintro _ ⟨n, rfl⟩
+  simpa using h.zpow_right n
 
 /-- **Dynamic Levi subgroups are scheme-theoretic centralizers.** The intersection of the
 opposite dynamic parabolics is cut out by the centralizer ideal of the cocharacter.
