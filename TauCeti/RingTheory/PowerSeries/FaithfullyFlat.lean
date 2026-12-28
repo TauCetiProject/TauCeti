@@ -12,16 +12,16 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.RingHom.Flat
-import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.Flat.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Module
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
-import TauCeti.RingTheory.PowerSeries.Jacobson
 
 /-!
 # Extending the coefficients of a power series ring
 
-Let `R → S` be a flat map of noetherian rings. Then the coefficientwise map `R⟦X⟧ → S⟦X⟧` is flat
-(`PowerSeries.flat_powerSeries`), and it is faithfully flat when `R → S` is
+Let `R → S` be a flat map of commutative rings with `R` noetherian. Then the coefficientwise map
+`R⟦X⟧ → S⟦X⟧` is flat (`PowerSeries.flat_powerSeries`), and it is faithfully flat when `R → S` is
 (`PowerSeries.faithfullyFlat_powerSeries`).
 
 The main example is an extension of discrete valuation rings `O → O'`, such as a finite
@@ -31,22 +31,23 @@ algebras, along which characteristic ideals of finitely generated torsion module
 (`TauCeti.Iwasawa.charIdeal_baseChange`). When `O'` is infinite over `O`, as for `Ô^ur`, the ring
 `O'⟦X⟧` is not the base change `O' ⊗[O] O⟦X⟧`, so flatness does not follow from base change.
 
-Flatness comes from the local criterion for flatness (`Module.Flat.of_flat_quotSMulTop`) applied
-to `X`, which is a nonzerodivisor in the Jacobson radical of `S⟦X⟧`: reducing modulo `X` turns
-`R⟦X⟧ → S⟦X⟧` into the flat map `R → S`. For faithful flatness, a proper ideal of `R⟦X⟧` has
-proper image under the constant coefficient, and this image stays proper in `S`.
+Flatness comes from the local criterion for flatness of adically complete modules
+(`Module.Flat.of_flat_quotSMulTop_of_isAdicComplete`) applied to `X`, which is a nonzerodivisor on
+the `X`-adically complete ring `S⟦X⟧`: reducing modulo `X` turns `R⟦X⟧ → S⟦X⟧` into the flat map
+`R → S`. For faithful flatness, a proper ideal of `R⟦X⟧` has proper image under the constant
+coefficient, and this image stays proper in `S`.
 
 ## Main results
 
-* `PowerSeries.flat_powerSeries`: for a flat map `R → S` of noetherian rings, `S⟦X⟧` is flat over
-  `R⟦X⟧`.
+* `PowerSeries.flat_powerSeries`: for a flat map `R → S` with `R` noetherian, `S⟦X⟧` is flat
+  over `R⟦X⟧`.
 * `PowerSeries.faithfullyFlat_powerSeries`: if moreover `R → S` is faithfully flat, then `S⟦X⟧`
   is faithfully flat over `R⟦X⟧`.
 
 ## References
 
-* [Stacks Project, Lemma 00ML](https://stacks.math.columbia.edu/tag/00ML), the local criterion
-  for flatness.
+* B. Bhatt, M. Morrow, P. Scholze, *Integral `p`-adic Hodge theory*, Publ. Math. IHÉS 128
+  (2018), Remark 4.31, the local criterion for flatness of adically complete modules.
 -/
 
 public section
@@ -77,29 +78,26 @@ private theorem flat_quotient_span_X [Flat R S] :
   exact ((RingHom.Flat.of_bijective eR.bijective).comp
     (RingHom.flat_algebraMap_iff.mpr ‹_›)).comp (RingHom.Flat.of_bijective eS.symm.bijective)
 
-variable [IsNoetherianRing R] [IsNoetherianRing S]
+variable [IsNoetherianRing R]
 
-/-- **Extending the coefficients of a power series ring is flat.** For a flat map `R → S` of
-noetherian rings, `S⟦X⟧` is flat over `R⟦X⟧`. -/
+/-- **Extending the coefficients of a power series ring is flat.** For a flat map `R → S` with `R`
+noetherian, `S⟦X⟧` is flat over `R⟦X⟧`. -/
 instance flat_powerSeries [Flat R S] : Flat R⟦X⟧ S⟦X⟧ := by
   set I := Ideal.span {(X : R⟦X⟧)}
   set J := I.map (algebraMap R⟦X⟧ S⟦X⟧)
   have : Flat (R⟦X⟧ ⧸ I) (S⟦X⟧ ⧸ J) := flat_quotient_span_X
-  -- Modulo `X`, the map is flat, and `X` is a nonzerodivisor in the Jacobson radical of `S⟦X⟧`.
+  -- Modulo `X`, the map is flat, and `S⟦X⟧` is `X`-adically complete without `X`-torsion.
   let e : QuotSMulTop (X : R⟦X⟧) S⟦X⟧ ≃ₗ[R⟦X⟧] S⟦X⟧ ⧸ J :=
     Submodule.quotEquivOfEq _ (J.restrictScalars R⟦X⟧)
       (by rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map]) ≪≫ₗ
       Submodule.Quotient.restrictScalarsEquiv R⟦X⟧ J
   have : Flat (R⟦X⟧ ⧸ I) (QuotSMulTop (X : R⟦X⟧) S⟦X⟧) :=
     .of_linearEquiv (e.extendScalarsOfSurjective Ideal.Quotient.mk_surjective)
-  have hX : algebraMap R⟦X⟧ S⟦X⟧ X = X := by rw [algebraMap_apply'', map_X]
-  have reg : IsSMulRegular S⟦X⟧ (algebraMap R⟦X⟧ S⟦X⟧ X) :=
-    hX ▸ IsLeftRegular.isSMulRegular fun _ _ ↦ X_mul_cancel
-  exact Flat.of_flat_quotSMulTop (S := S⟦X⟧) (hX ▸ mem_jacobson_iff.mpr (by simp))
-    ((isSMulRegular_algebraMap_iff (A := S⟦X⟧)).1 reg)
+  have := isAdicComplete_span_X_of_finite_projective R S S⟦X⟧
+  exact Flat.of_flat_quotSMulTop_of_isAdicComplete (isSMulRegular_X_of_flat R S S⟦X⟧)
 
 /-- **Extending the coefficients of a power series ring is faithfully flat.** For a faithfully
-flat map `R → S` of noetherian rings, `S⟦X⟧` is faithfully flat over `R⟦X⟧`. -/
+flat map `R → S` with `R` noetherian, `S⟦X⟧` is faithfully flat over `R⟦X⟧`. -/
 instance faithfullyFlat_powerSeries [FaithfullyFlat R S] : FaithfullyFlat R⟦X⟧ S⟦X⟧ := by
   refine (FaithfullyFlat.iff_flat_and_ideal_smul_eq_top _ _).mpr ⟨inferInstance, fun I hI ↦ ?_⟩
   rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff] at hI
