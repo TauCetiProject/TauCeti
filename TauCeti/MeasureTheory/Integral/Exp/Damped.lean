@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import Mathlib.Analysis.MellinTransform
 
 /-!
@@ -106,15 +107,8 @@ theorem _root_.MeasureTheory.IntegrableOn.tendsto_setIntegral_Ioi_exp_neg_mul_sm
 theorem integrable_exp_neg_mul_smul_of_le {G : ℝ → E} {σ x : ℝ}
     (hint : Integrable (fun t => Real.exp (-σ * t) • G t) μ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t)
     (hx : σ ≤ x) : Integrable (fun t => Real.exp (-x * t) • G t) μ := by
-  have h := hint.bdd_smul 1 (φ := fun t => Real.exp (-(x - σ) * t))
-    (by fun_prop : Continuous fun t : ℝ => Real.exp (-(x - σ) * t)).aestronglyMeasurable
-    (by
-      filter_upwards [hμ] with t ht
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      simpa using exp_neg_sub_mul_le_of_le hx ht)
-  refine h.congr (.of_forall fun t => ?_)
-  simp only [Pi.smul_apply', smul_smul, ← Real.exp_add]
-  ring_nf
+  simp only [neg_mul] at hint ⊢
+  exact hint.exp_neg_mul_smul_of_le aemeasurable_id hμ hx
 
 /-- The part of a Laplace integral beyond `δ`: if `t ↦ e^{-σt} G(t)` is integrable on `(δ, ∞)`
 for a measure `μ` and `x ≥ σ`, then
@@ -123,15 +117,12 @@ theorem norm_setIntegral_Ioi_exp_neg_mul_smul_le {G : ℝ → E} {σ x δ : ℝ}
     (hint : IntegrableOn (fun t => Real.exp (-σ * t) • G t) (Ioi δ) μ) (hx : σ ≤ x) :
     ‖∫ t in Ioi δ, Real.exp (-x * t) • G t ∂μ‖ ≤
       Real.exp (-(x - σ) * δ) * ∫ t in Ioi δ, ‖Real.exp (-σ * t) • G t‖ ∂μ := by
-  rw [← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hint.norm.const_mul _) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : δ < t)
-  have hsplit : Real.exp (-x * t) = Real.exp (-(x - σ) * t) * Real.exp (-σ * t) := by
-    rw [← Real.exp_add]
-    ring_nf
-  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
-    Real.norm_of_nonneg (Real.exp_pos _).le, hsplit, mul_assoc]
-  exact mul_le_mul_of_nonneg_right (exp_neg_sub_mul_le_of_le hx ht.le) (by positivity)
+  simp only [neg_mul] at hint ⊢
+  have hle : ∀ᵐ t ∂μ.restrict (Ioi δ), 0 + δ ≤ id t :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => by simpa using (le_of_lt ht : δ ≤ t)
+  simpa only [id_eq, sub_zero, zero_add, ← Real.exp_add,
+    show σ * δ + -δ * x = -((x - σ) * δ) by ring] using
+    norm_integral_exp_neg_mul_sub_smul_le hx hle hint.integrable
 
 /-- A function `G` valued in a normed real vector space and locally integrable on `(0, ∞)`,
 with `G(t) = O(t^{s-1})` as `t → 0+` for some

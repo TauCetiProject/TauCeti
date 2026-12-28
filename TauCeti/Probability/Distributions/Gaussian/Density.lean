@@ -82,7 +82,7 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
 * `TauCeti.Probability.multivariateGaussian_eq_withDensity` — the density presentation of the law;
 * `TauCeti.Probability.integral_multivariateGaussianPDFReal_eq_one` — the density integrates to
   `1`, and `TauCeti.Probability.integral_exp_neg_inner_div_two` gives the normalizing constant
-  in Euclidean space and `TauCeti.Probability.integral_exp_neg_dotProduct_mulVec_div_two`
+  in Euclidean space and `Matrix.PosDef.integral_exp_neg_dotProduct_mulVec_div_two`
   gives it in product coordinates;
 * `TauCeti.Probability.multivariateGaussian_eq_tilted` — the law is Lebesgue measure tilted by
   `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`, the Gibbs-measure presentation through which entropies and
@@ -635,7 +635,8 @@ theorem integral_exp_neg_inner_div_two (hS : S.PosDef) (m : EuclideanSpace ℝ �
 open scoped Matrix in
 /-- For a positive definite matrix `H`, the integral of `exp (-(v ⬝ᵥ (H *ᵥ v)) / 2)` over
 `ι → ℝ` equals `(2π)^(d/2) (det H)^(-1/2)`, where `d = Fintype.card ι`. -/
-theorem integral_exp_neg_dotProduct_mulVec_div_two {H : Matrix ι ι ℝ}
+theorem _root_.Matrix.PosDef.integral_exp_neg_dotProduct_mulVec_div_two
+    {H : Matrix ι ι ℝ}
     (hH : H.PosDef) :
     ∫ v : ι → ℝ, exp (-(v ⬝ᵥ (H *ᵥ v) / 2)) =
       (2 * π) ^ ((Fintype.card ι : ℝ) / 2) * H.det ^ (-(1 / 2 : ℝ)) := by

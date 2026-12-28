@@ -24,7 +24,7 @@ Hessian quadratic form `TauCeti.hessianQuadraticForm φ x` in the standard basis
   in the standard basis.
 * `TauCeti.isSymm_hessianMatrix`: the Hessian matrix at a point where `φ` is `C²` is symmetric.
 * `TauCeti.dotProduct_mulVec_hessianMatrix`: `vᵀHv` is the Hessian quadratic form at `v`.
-* `TauCeti.posDef_hessianQuadraticForm_of_posDef_hessianMatrix`: positive definiteness passes
+* `Matrix.PosDef.hessianQuadraticForm`: positive definiteness passes
   from the Hessian matrix to its quadratic form.
 * `TauCeti.isNondegenerateCriticalPoint_iff_det_hessianMatrix_ne_zero`: a `C²` critical point is
   nondegenerate exactly when the Hessian matrix has nonzero determinant.
@@ -81,7 +81,8 @@ theorem dotProduct_mulVec_hessianMatrix (phi : (Fin m → ℝ) → ℝ) (x v : F
     hessianQuadraticForm_apply, ContinuousLinearMap.toBilinForm_apply]
 
 /-- A positive definite Hessian matrix gives a positive definite Hessian quadratic form. -/
-theorem posDef_hessianQuadraticForm_of_posDef_hessianMatrix {phi : (Fin m → ℝ) → ℝ}
+theorem _root_.Matrix.PosDef.hessianQuadraticForm
+    {phi : (Fin m → ℝ) → ℝ}
     {x : Fin m → ℝ} (hH : (hessianMatrix phi x).PosDef) :
     (hessianQuadraticForm phi x).PosDef := by
   intro v hv

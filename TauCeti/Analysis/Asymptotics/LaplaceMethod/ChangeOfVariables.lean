@@ -141,24 +141,6 @@ theorem isBigO_exp_mul_smul_setIntegral_Ici {η x₀ : ℝ} (hpη : ∀ t ∈ Ic
   rw [Real.norm_of_nonneg (Real.exp_pos _).le]
   simpa only [C, neg_mul, mul_right_comm (Real.exp (x₀ * (p a + η)))] using h
 
-/-- If `p(t) ≥ p(a) + η` for `t ≥ b`, `p` is almost everywhere measurable on `[b, ∞)` and
-`t ↦ e^{-x₀ p(t)} q(t)` is integrable there, then so is `t ↦ e^{-x p(t)} q(t)` for `x ≥ x₀`. -/
-private lemma integrableOn_Ici_exp_neg_mul_smul {η x₀ x : ℝ} (hpη : ∀ t ∈ Ici b, p a + η ≤ p t)
-    (hpm : AEMeasurable p (volume.restrict (Ici b)))
-    (hint : IntegrableOn (fun t => Real.exp (-x₀ * p t) • q t) (Ici b)) (hx : x₀ ≤ x) :
-    IntegrableOn (fun t => Real.exp (-x * p t) • q t) (Ici b) := by
-  have hm : AEStronglyMeasurable (fun t => Real.exp (-((x - x₀) * p t)))
-      (volume.restrict (Ici b)) :=
-    (Real.measurable_exp.comp_aemeasurable (hpm.const_mul _).neg).aestronglyMeasurable
-  have hbd : ∀ᵐ t ∂volume.restrict (Ici b),
-      ‖Real.exp (-((x - x₀) * p t))‖ ≤ Real.exp (-((x - x₀) * (p a + η))) :=
-    ae_restrict_of_forall_mem measurableSet_Ici fun t ht => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp, neg_le_neg_iff]
-      exact mul_le_mul_of_nonneg_left (hpη t ht) (sub_nonneg.2 hx)
-  refine IntegrableOn.congr_fun (hint.bdd_smul _ hm hbd) (fun t _ => ?_) measurableSet_Ici
-  simp only [Pi.smul_apply', smul_smul, ← Real.exp_add]
-  rw [show -((x - x₀) * p t) + -x₀ * p t = -x * p t by ring]
-
 end ChangeOfVariables
 
 /-- **Laplace's method, reduced to Watson's lemma** (DLMF §2.3(iii)). Let `a < b` and `η > 0`.
@@ -217,11 +199,15 @@ theorem hasAsymptoticExpansion_laplace_method_of_eq_deriv_smul {q f : ℝ → �
     · simp [indicator_of_notMem hv]
   refine ((hW.add hT).congr_coeff fun s => by simp).congr' ?_
   filter_upwards [eventually_ge_atTop x₀] with x hx
+  have hintx : IntegrableOn (fun t => Real.exp (-x * p t) • q t) (Ici b) := by
+    simp only [neg_mul] at hintb ⊢
+    exact hintb.integrable.exp_neg_mul_smul_of_le hpm
+      (ae_restrict_of_forall_mem measurableSet_Ici hpη) hx
   rw [Pi.add_apply, hind, setIntegral_indicator measurableSet_Ioo,
     inter_eq_right.2 Ioo_subset_Ioi_self, ← Ioo_union_Ici_eq_Ioi hab,
     setIntegral_union ((Iio_disjoint_Ici le_rfl).mono_left Ioo_subset_Iio_self) measurableSet_Ici
       ((integrableOn_Icc_exp_neg_mul_smul hpc hint x).mono_set Ioo_subset_Icc_self)
-      (integrableOn_Ici_exp_neg_mul_smul hpη hpm hintb hx),
+      hintx,
     smul_add, exp_mul_smul_setIntegral_Ioo_eq hab hpc hpd hpos hqf]
 
 end Asymptotics

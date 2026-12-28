@@ -22,7 +22,8 @@ Let `φ` be a real function on a set `U` in a finite-dimensional real normed spa
 `m`, with a minimum at an interior point `x₀` of `U` that is strict in the uniform sense: for every
 `ε > 0` there is `η > 0` with `φ(x) ≥ φ(x₀) + η` for all `x ∈ U` with `‖x - x₀‖ ≥ ε`. Let `φ` be
 almost everywhere strongly measurable on `U` and differentiable at `x₀` with positive definite
-Hessian quadratic form `Q`, and let `A` be continuous at `x₀`. If `e^{-λ₀ φ} A` is integrable on `U`
+Hessian quadratic form `Q`. Let `A` take values in a real Banach space and be continuous at `x₀`.
+If `e^{-λ₀ φ} A` is integrable on `U`
 for one `λ₀`, then, as `λ → ∞` through the reals,
 
 `λ^{m/2} e^{λ φ(x₀)} ∫_U e^{-λ φ(x)} A(x) dx → (∫ e^{-Q(v)/2} dv) A(x₀)`.
@@ -46,7 +47,7 @@ one `λ₀` and uniform strictness of the minimum.
 ## Main results
 
 * `MeasureTheory.Measure.tendsto_rpow_mul_exp_smul_setIntegral_exp_neg_mul`: the leading term
-  for an additive Haar measure on `E` and a vector-valued `A`.
+  for an additive Haar measure on `E` and `A` taking values in a real Banach space.
 * `TauCeti.tendsto_laplace_leadingTerm`: the leading term on `ℝ^m`, with the determinant of the
   Hessian matrix.
 
@@ -112,7 +113,7 @@ private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaa
     rw [norm_smul, norm_of_nonneg (exp_pos _).le, mul_comm, mul_assoc, ← exp_add]
     refine mul_le_mul (hC _ hx) (exp_le_exp.mpr ?_) (exp_pos _).le hC0
     nlinarith [mul_nonneg hσ.le (sq_nonneg (‖v‖ - 1 / 2))]
-  · refine (((tendsto_mul_sub_inv_sqrt_smul_of_posDef hphi hcrit hH v).neg.rexp).smul
+  · refine (((hphi.tendsto_mul_sub_inv_sqrt_smul_of_posDef hcrit hH v).neg.rexp).smul
       (hA.tendsto.comp (hs v))).congr' ?_
     filter_upwards [hs v (ball_mem_nhds x₀ hr)] with lam hx
     rw [indicator_of_mem (mem_preimage.mp hx)]
@@ -121,9 +122,10 @@ private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaa
 /-- **Laplace's method at an interior minimum: the leading term.** Let `x₀` be an interior point
 of the set `U` in a finite-dimensional real normed space, let `phi` be almost everywhere strongly
 measurable on `U` and differentiable at `x₀` with positive definite Hessian quadratic form (which
-includes that `fderiv ℝ phi` is differentiable at `x₀`), and let `A` be continuous at `x₀`.
-Suppose that for every `ε > 0` there is `η > 0` with `phi x₀ + η ≤ phi x` for all `x ∈ U` with
-`ε ≤ ‖x - x₀‖`, and that `exp (-(lam₀ * phi x)) • A x` is integrable on `U` for some `lam₀`. Then
+includes that `fderiv ℝ phi` is differentiable at `x₀`), and let `A` take values in a real
+Banach space and be continuous at `x₀`. Suppose that for every `ε > 0` there is `η > 0` with
+`phi x₀ + η ≤ phi x` for all `x ∈ U` with `ε ≤ ‖x - x₀‖`, and that `exp (-(lam₀ * phi x)) • A x`
+is integrable on `U` for some `lam₀`. Then
 `lam ^ (m / 2) * exp (lam * phi x₀) • ∫ x in U, exp (-(lam * phi x)) • A x` converges to
 `(∫ v, exp (-(Q v / 2))) • A x₀` as `lam → ∞`, where `m` is the dimension and `Q` is the Hessian
 quadratic form of `phi` at `x₀`. -/
@@ -143,16 +145,21 @@ theorem tendsto_rpow_mul_exp_smul_setIntegral_exp_neg_mul [CompleteSpace F] (μ 
     obtain ⟨η, hη, h⟩ := hsep _ (norm_pos_iff.mpr (sub_ne_zero.mpr hne))
     linarith [h x hx le_rfl]
   have hcrit : fderiv ℝ phi x₀ = 0 := IsLocalMin.fderiv_eq_zero (mem_of_superset hx₀ hle)
-  obtain ⟨σ, hσ, hgrowth⟩ := exists_quadratic_growth_of_posDef hphi hcrit hH
+  obtain ⟨σ, hσ, hgrowth⟩ := hphi.exists_quadratic_growth_of_posDef hcrit hH
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.mp (hgrowth.and
     ((hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A x₀‖))).and hx₀))
   have hrU : ball x₀ r ⊆ U := fun x hx => (hball x hx).2.2
-  have hm (lam : ℝ) := aestronglyMeasurable_exp_neg_mul_sub_smul
-    hphiU hint.aestronglyMeasurable lam (phi x₀)
+  have hmA : AEStronglyMeasurable A (μ.restrict U) :=
+    (aestronglyMeasurable_fun_smul_iff₀
+      (continuous_exp.comp_aestronglyMeasurable (hphiU.const_mul lam₀).neg)
+      (.of_forall fun _ => exp_ne_zero _)).mp hint.aestronglyMeasurable
   obtain ⟨η, hη, hfar⟩ := hsep r hr
   have hnear := μ.tendsto_rpow_smul_setIntegral_ball hr hσ hphi hH hA
     (fun x hx => (hball x hx).1) (fun x hx => (hball x hx).2.1.le)
-    fun lam => (hm lam).mono_measure (Measure.restrict_mono hrU le_rfl)
+    fun lam => ((continuous_exp.comp_aestronglyMeasurable
+      ((hphiU.sub (aestronglyMeasurable_const (b := phi x₀))).const_mul lam).neg).smul
+        hmA).mono_measure
+        (Measure.restrict_mono hrU le_rfl)
   -- `U` need not be measurable: the sets where the bounds hold are null measurable
   have hfar' := tendsto_rpow_smul_integral_exp_neg_mul_sub_smul_of_add_le
     (μ := μ.restrict (U \ ball x₀ r)) (A := A) hη
@@ -168,16 +175,12 @@ theorem tendsto_rpow_mul_exp_smul_setIntegral_exp_neg_mul [CompleteSpace F] (μ 
   filter_upwards [eventually_ge_atTop lam₀] with lam hlam
   -- The integrand is integrable on `U` for `lam₀ ≤ lam`, since `phi` is bounded below by `phi x₀`.
   have hintlam : IntegrableOn (fun x => exp (-(lam * (phi x - phi x₀))) • A x) U μ := by
-    refine (hint.norm.const_mul (exp (lam₀ * phi x₀))).mono' (hm lam)
-      (hleU.mono fun x hx => ?_)
-    simpa using norm_exp_neg_mul_sub_smul_le hlam (c := phi x₀) (η := 0)
-      (by simpa using hx : phi x₀ + 0 ≤ phi x) (A x)
+    simp only [TauCeti.exp_neg_mul_sub, mul_smul]
+    exact (hint.integrable.exp_neg_mul_smul_of_le hphiU.aemeasurable hleU hlam).smul
+      (exp (lam * phi x₀))
   rw [← smul_add, ← inter_eq_self_of_subset_right hrU, sdiff_self_inter,
-    integral_inter_add_sdiff measurableSet_ball hintlam, mul_smul, ← integral_smul (exp _)]
-  congr 2
-  funext x
-  rw [smul_smul, ← exp_add]
-  ring_nf
+    integral_inter_add_sdiff measurableSet_ball hintlam]
+  simp only [TauCeti.exp_neg_mul_sub, mul_smul, integral_smul]
 
 end MeasureTheory.Measure
 
@@ -204,9 +207,9 @@ theorem tendsto_laplace_leadingTerm {U : Set (Fin m → ℝ)} {phi : (Fin m → 
       (𝓝 ((((2 * π) ^ ((m : ℝ) / 2) * (hessianMatrix phi x₀).det ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
         A x₀)) := by
   have h := volume.tendsto_rpow_mul_exp_smul_setIntegral_exp_neg_mul hx₀ hphiU hphi hA
-    (posDef_hessianQuadraticForm_of_posDef_hessianMatrix hH) hsep hint
+    hH.hessianQuadraticForm hsep hint
   simp only [← dotProduct_mulVec_hessianMatrix] at h
-  rwa [Probability.integral_exp_neg_dotProduct_mulVec_div_two hH, Fintype.card_fin,
+  rwa [hH.integral_exp_neg_dotProduct_mulVec_div_two, Fintype.card_fin,
     finrank_fin_fun, Complex.real_smul] at h
 
 end TauCeti

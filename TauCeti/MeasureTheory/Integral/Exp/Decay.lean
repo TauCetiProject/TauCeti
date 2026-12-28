@@ -44,7 +44,7 @@ weights `exp (-(λ * (φ x - c)))` and gives exponential decay when the bound ex
 
 ## Main results
 
-* `TauCeti.aestronglyMeasurable_exp_neg_mul_sub_smul`: transfer measurability between weights.
+* `MeasureTheory.Integrable.exp_neg_mul_smul_of_le`: transfer integrability to a larger rate.
 * `TauCeti.norm_integral_exp_neg_mul_sub_smul_le`: bound a shifted integral at a larger rate.
 * `TauCeti.tendsto_rpow_smul_integral_exp_neg_mul_sub_smul_of_add_le`: decay after multiplying
   by any real power of the rate.
@@ -981,19 +981,22 @@ open Real Topology
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- If the phase is a.e. strongly measurable and the integrand is a.e. strongly measurable
-at `lam₀`, the shifted integrand is a.e. strongly measurable for every `lam`. -/
-theorem aestronglyMeasurable_exp_neg_mul_sub_smul
+/-- Increasing the rate of an exponential weight preserves integrability when the phase
+is almost everywhere measurable and bounded below almost everywhere. -/
+theorem _root_.MeasureTheory.Integrable.exp_neg_mul_smul_of_le
     {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {phi : X → ℝ} {A : X → F} {lam₀ : ℝ} (hphi : AEStronglyMeasurable phi μ)
-    (h : AEStronglyMeasurable (fun x => exp (-(lam₀ * phi x)) • A x) μ) (lam c : ℝ) :
-    AEStronglyMeasurable (fun x => exp (-(lam * (phi x - c))) • A x) μ := by
-  have h' := (continuous_exp.comp_aestronglyMeasurable
-    ((hphi.const_mul (lam₀ - lam)).add_const (lam * c))).smul h
-  refine h'.congr (.of_forall fun x => ?_)
-  simp only [Pi.smul_apply', smul_smul, ← exp_add]
-  congr 2
-  ring
+    {phi : X → ℝ} {A : X → F} {lam₀ lam c : ℝ}
+    (hint : Integrable (fun x => exp (-(lam₀ * phi x)) • A x) μ)
+    (hphi : AEMeasurable phi μ) (hle : ∀ᵐ x ∂μ, c ≤ phi x) (hlam : lam₀ ≤ lam) :
+    Integrable (fun x => exp (-(lam * phi x)) • A x) μ := by
+  have hm := (measurable_exp.comp_aemeasurable
+    (hphi.const_mul (-(lam - lam₀)))).aestronglyMeasurable
+  refine (hint.bdd_smul (exp (-(lam - lam₀) * c)) hm ?_).congr (.of_forall fun x => ?_)
+  · filter_upwards [hle] with x hx
+    rw [Function.comp_apply, Real.norm_of_nonneg (exp_pos _).le]
+    exact exp_neg_sub_mul_le_of_le hlam hx
+  · simp only [Pi.smul_apply', Function.comp_apply, smul_smul, ← exp_add]
+    ring_nf
 
 /-- An almost everywhere lower bound on the phase gives a uniform exponential bound
 on the shifted integral in terms of the integrable weight at `lam₀`. -/
