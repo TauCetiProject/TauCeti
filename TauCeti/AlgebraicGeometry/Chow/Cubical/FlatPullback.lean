@@ -83,16 +83,11 @@ lemma pullback_mem_cubicalCycles {m e : ℕ} {j' : ℤ}
     (hj : j + n + e = j' + m) {α : AlgebraicCycle 𝔸(ULift.{u} (Fin n); X) ℤ}
     (hα : α ∈ cubicalCycles X j n) :
     AlgebraicCycle.pullback g α ∈ cubicalCycles Y j' m := by
-  refine mem_cubicalCycles_iff.mpr fun y hy ↦ ?_
-  rw [Function.mem_support, AlgebraicCycle.pullback_apply] at hy
-  obtain ⟨hd, hW⟩ := mem_admissibleCubePoints_iff.mp
-    (mem_cubicalCycles_iff.mp hα (left_ne_zero_of_mul hy))
-  obtain ⟨b, hb, hbj⟩ := mem_pointsOfDimension.mp hd
-  have hg := AlgebraicCycle.isFiberGenericPoint_of_pullbackMultiplicity_ne_zero g
-    (by exact_mod_cast right_ne_zero_of_mul hy)
-  refine mem_admissibleCubePoints_iff.mpr ⟨mem_pointsOfDimension.mpr
-    ⟨b + e, by rw [hdim y hg, hb]; norm_cast, by push_cast; omega⟩, (hadm _ hW).mono ?_⟩
-  exact (Set.mapsTo_singleton.mpr (Set.mem_singleton _)).closure g.continuous
+  refine mem_cubicalCycles_iff.mpr fun y hy ↦ mem_admissibleCubePoints_iff.mpr ?_
+  rw [← hj]
+  exact mem_pointsOfDimension_and_closure_of_mem_support_pullback g hdim
+    (fun _ _ hZ h ↦ (hadm _ hZ).mono h)
+    (fun _ hx ↦ mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp hα hx)) hy
 
 section OverField
 
