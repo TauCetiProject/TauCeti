@@ -65,8 +65,8 @@ nondegenerate form on a finite-dimensional space, by `LinearMap.BilinForm.toDual
 * `Representation.IsPolarization.flip`: the transpose of a polarization is a polarization.
 * `Representation.IsPolarization.smul` and `Representation.IsPolarization.congr`: unit multiples
   of a polarization, and its transport along an equivalence of representations, are polarizations.
-* `Representation.IsPolarization.exists_intertwiningMap_forall_apply_eq`: two forms satisfying the
-  polarization identity differ by an endomorphism commuting with `ρ`.
+* `Representation.IsPolarization.exists_intertwiningMap_forall_apply_eq`: a form satisfying the
+  polarization identity differs from a perfect polarization by an endomorphism commuting with `ρ`.
 * `Representation.IsPolarization.exists_eq_smul_of_isIntertwiningMap`: uniqueness of polarizations
   up to a scalar.
 * `Representation.IsPolarization.exists_mul_self_eq_one_and_flip_eq_smul` and

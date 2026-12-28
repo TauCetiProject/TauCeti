@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Subgroup.Map
-public import TauCeti.Algebra.Module.Equiv.AutCongr
+public import TauCeti.Algebra.Ring.Int.Units.MonoidHom
+public import TauCeti.RepresentationTheory.FormAut
 public import TauCeti.RepresentationTheory.Polarization
 import TauCeti.FieldTheory.IsAlgClosed.SquareRoot
 import TauCeti.LinearAlgebra.JordanChevalley.AdjointPair
@@ -41,7 +41,6 @@ not alternating. Over the real numbers `x y` and `-x y` are not equivalent.
 
 * `Representation.IsConjugateDualForm ρ s b Φ`: `Φ` satisfies the conditions above.
 * `Representation.IsConjugateSelfDual ρ b`: `ρ` is conjugate self-dual of sign `b`.
-* `Representation.formAut ρ Φ`: the group of automorphisms of `ρ` that preserve `Φ`.
 
 ## Main results
 
@@ -64,15 +63,6 @@ public section
 
 open LinearMap (BilinForm)
 
-/-- For a homomorphism `χ` to `{±1}`, the square `s * s` as an element of the kernel. -/
-def MonoidHom.kerMulSelf {L : Type*} [Group L] (χ : L →* ℤˣ) (s : L) : χ.ker :=
-  ⟨s * s, by rw [MonoidHom.mem_ker, map_mul, Int.units_mul_self]⟩
-
-@[simp]
-theorem MonoidHom.coe_kerMulSelf {L : Type*} [Group L] (χ : L →* ℤˣ) (s : L) :
-    (χ.kerMulSelf s : L) = s * s :=
-  (rfl)
-
 namespace Representation
 
 variable {A L V W : Type*} [CommRing A] [Group L] {χ : L →* ℤˣ} [AddCommGroup V] [Module A V]
@@ -94,6 +84,13 @@ def IsConjugateSelfDual (ρ : Representation A χ.ker V) (b : ℤˣ) : Prop :=
 
 variable {ρ : Representation A χ.ker V} {σ : Representation A χ.ker W} {s t : L} {b : ℤˣ}
   {Φ Φ' : BilinForm A V}
+
+/-- A conjugate self-dual representation of sign `b` has, for some `s` with `χ s = -1`, a
+conjugate-dual form of sign `b` relative to `s`, and conversely. -/
+theorem isConjugateSelfDual_def :
+    ρ.IsConjugateSelfDual b ↔
+      ∃ s, χ s = -1 ∧ ∃ Φ : BilinForm A V, ρ.IsConjugateDualForm s b Φ :=
+  Iff.rfl
 
 /-- The invariance of a conjugate-dual form, with the group element on both sides. -/
 theorem isConjugateDualForm_iff :
@@ -243,62 +240,6 @@ end IsConjugateDualForm
 
 end Field
 
-/-! ### The automorphisms preserving a form -/
-
-/-- The group of automorphisms of a representation `ρ` that preserve a bilinear form `Φ`. -/
-def formAut {G : Type*} [Monoid G] (ρ : Representation A G V) (Φ : BilinForm A V) :
-    Subgroup (V ≃ₗ[A] V) where
-  carrier := {e | (∀ g v, e (ρ g v) = ρ g (e v)) ∧ ∀ u v, Φ (e u) (e v) = Φ u v}
-  one_mem' := ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
-  mul_mem' h h' := ⟨fun g v ↦ by simp [h.1, h'.1], fun u v ↦ by simp [h.2, h'.2]⟩
-  inv_mem' {e} h := ⟨fun g v ↦ e.injective (by simp [h.1]), fun u v ↦ by rw [← h.2]; simp⟩
-
-@[simp]
-theorem mem_formAut_iff {G : Type*} [Monoid G] {ρ : Representation A G V} {Φ : BilinForm A V}
-    {e : V ≃ₗ[A] V} :
-    e ∈ ρ.formAut Φ ↔ (∀ g v, e (ρ g v) = ρ g (e v)) ∧ ∀ u v, Φ (e u) (e v) = Φ u v :=
-  Iff.rfl
-
-section FormAutCongr
-
-variable {G : Type*} [Monoid G] {ρ : Representation A G V} {σ : Representation A G W}
-  {Φ : BilinForm A V} {Ψ : BilinForm A W}
-
-private theorem autCongr_mem_formAut (e : ρ.Equiv σ) (he : ∀ u v, Ψ (e u) (e v) = Φ u v)
-    {a : V ≃ₗ[A] V} (ha : a ∈ ρ.formAut Φ) :
-    LinearEquiv.autCongr e.toLinearEquiv a ∈ σ.formAut Ψ := by
-  have hσ (g : G) (w : W) : e.symm (σ g w) = ρ g (e.symm w) :=
-    IntertwiningMap.isIntertwining _ _ e.symm.toIntertwiningMap g w
-  have hρ (g : G) (v : V) : e (ρ g v) = σ g (e v) :=
-    IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g v
-  have ha' (w : W) : LinearEquiv.autCongr e.toLinearEquiv a w = e (a (e.symm w)) :=
-    LinearEquiv.autCongr_apply_apply ..
-  refine ⟨fun g w ↦ ?_, fun u v ↦ ?_⟩
-  · rw [ha', ha', hσ, ha.1, hρ]
-  · rw [ha', ha', he, ha.2, ← he, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-
-/-- An equivalence of representations carrying `Φ` to `Ψ` identifies the groups of automorphisms
-that preserve these forms, by conjugation. -/
-def formAutCongr (e : ρ.Equiv σ) (he : ∀ u v, Ψ (e u) (e v) = Φ u v) :
-    ρ.formAut Φ ≃* σ.formAut Ψ :=
-  TauCeti.Subgroup.congrOfMapEq (LinearEquiv.autCongr e.toLinearEquiv) <| by
-    refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun a ha ↦ autCongr_mem_formAut e he ha)
-      fun b hb ↦ ?_
-    refine ⟨_, autCongr_mem_formAut e.symm (fun u v ↦ by simp [← he]) hb, ?_⟩
-    exact LinearEquiv.ext fun w ↦ by
-      rw [MonoidHom.coe_ofClass, LinearEquiv.autCongr_apply_apply, LinearEquiv.autCongr_apply_apply]
-      exact (e.toLinearEquiv.apply_symm_apply _).trans
-        (congrArg b (e.toLinearEquiv.apply_symm_apply w))
-
-@[simp]
-theorem coe_formAutCongr_apply (e : ρ.Equiv σ) (he : ∀ u v, Ψ (e u) (e v) = Φ u v)
-    (a : ρ.formAut Φ) (w : W) :
-    (formAutCongr e he a : W ≃ₗ[A] W) w = e ((a : V ≃ₗ[A] V) (e.symm w)) := by
-  rw [formAutCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply, LinearEquiv.autCongr_apply_apply]
-  exact congrArg (e <| (a : V ≃ₗ[A] V) ·) (congrFun (Equiv.coe_symm e) w)
-
-end FormAutCongr
-
 /-- **The group of automorphisms does not depend on the form.** Over an algebraically closed field
 of characteristic different from two, the automorphisms of a finite-dimensional representation that
 preserve a conjugate-dual form of sign `b` form a group that does not depend on the form, up to
@@ -308,6 +249,6 @@ theorem IsConjugateDualForm.nonempty_formAut_mulEquiv {k V : Type*} [Field k] [I
     {Φ Φ' : BilinForm k V} (h2 : (2 : k) ≠ 0) (h : ρ.IsConjugateDualForm s b Φ)
     (h' : ρ.IsConjugateDualForm s b Φ') : Nonempty (ρ.formAut Φ' ≃* ρ.formAut Φ) := by
   obtain ⟨e, he⟩ := h.exists_equiv_forall_apply_eq h2 h'
-  exact ⟨formAutCongr e fun u v ↦ (he u v).symm⟩
+  exact ⟨e.formAutCongr fun u v ↦ (he u v).symm⟩
 
 end Representation

@@ -11,8 +11,11 @@ public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
 public import TauCeti.RepresentationTheory.ConjugateSelfDual
 public import TauCeti.RepresentationTheory.OfGL
-import TauCeti.LinearAlgebra.Matrix.BilinearForm.Invariant
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RepresentationTheory.OfGL.ConjugateSelfDual
 
 /-!
 # Parameters of unitary groups and conjugate self-dual representations
@@ -21,15 +24,21 @@ Let `E/F` be a separable quadratic extension of local fields and `N = r + 1`. Th
 the quasi-split unitary group `U_{E/F}(N)` is `GL_N(ℂ)`, and the nontrivial element of `Gal(E/F)`
 acts on it by `θ(g) = Q (g⁻¹)ᵀ Q⁻¹`, where `Q` is the antidiagonal matrix with entries
 `1, -1, 1, …`. Let `L` be the Weil group of `F`, possibly times copies of `SL₂(ℂ)`, let
-`χ : L → {±1}` be the character of `E/F`, and let `L_E` be its kernel. The parameters of the unitary
-group are the homomorphisms `L → GL_N(ℂ) ⋊ {±1}` that lift `χ`, or in other words the crossed
-cocycles of `L` with values in `GL_N(ℂ)`, up to conjugation by `GL_N(ℂ)`.
+`χ : L → {±1}` be the character of `E/F`, and let `L_E` be its kernel. A parameter of the unitary
+group is a homomorphism `L → GL_N(ℂ) ⋊ {±1}` that lifts `χ`, and that is continuous, semisimple on
+the Weil group and algebraic on the copies of `SL₂(ℂ)`. The homomorphisms that lift `χ` are the
+crossed cocycles of `L` with values in `GL_N(ℂ)`.
 
-This file describes them by restriction to `L_E`. Restriction is a bijection from the conjugacy
-classes of parameters to the equivalence classes of `N`-dimensional representations of `L_E` that
-are conjugate self-dual of sign `(-1)^(N-1)`, and the centralizer of a parameter in `GL_N(ℂ)` is the
-group of automorphisms of its restriction that preserve a conjugate-dual form. The group `L` and the
-character `χ` are arbitrary here, and no semisimplicity is needed.
+This file treats the underlying group theory: `L` is any group, `χ` any nontrivial character, and
+all crossed cocycles are considered, up to conjugation by `GL_N`. Continuity is treated in
+`TauCeti.Langlands.UnitaryCocycle.exists_continuous_and_kerHom_eq_iff`. The conditions of
+semisimplicity and algebraicity are not imposed.
+
+Over an algebraically closed field of characteristic different from two, restriction to `L_E` is a
+bijection from the conjugacy classes of crossed cocycles to the equivalence classes of
+`N`-dimensional representations of `L_E` that are conjugate self-dual of sign `(-1)^(N-1)`. The
+centralizer of a crossed cocycle in `GL_N` is the group of automorphisms of its restriction that
+preserve a conjugate-dual form of this sign.
 
 The proof is explicit. Fix `s ∈ L` with `χ(s) = -1`. A crossed cocycle `c` has the bilinear form
 `Φ(u, v) = uᵀ (c(s) Q)⁻¹ v`. The two identities that a crossed cocycle satisfies at `s`,
@@ -47,23 +56,22 @@ algebraically closed field of characteristic different from two.
 * `TauCeti.Langlands.unitaryDualAction`: the action of `{±1}` on `GL_{r+1}(A)`.
 * `TauCeti.Langlands.UnitaryCocycle`: the crossed cocycles for this action and the character `χ`.
 * `TauCeti.Langlands.UnitaryCocycle.form`: the bilinear form `uᵀ (c(s) Q)⁻¹ v`.
-* `TauCeti.Langlands.UnitaryCocycle.stabilizerEquivFormAut`: the centralizer of a parameter as the
-  group of automorphisms that preserve the form.
+* `TauCeti.Langlands.UnitaryCocycle.stabilizerEquivFormAut`: the centralizer of a crossed
+  cocycle as the group of automorphisms that preserve the form.
 
 ## Main results
 
-* `Representation.isConjugateDualForm_toBilin'_inv_iff`: the conditions on a conjugate-dual form in
-  terms of matrices.
 * `TauCeti.Langlands.UnitaryCocycle.existsUnique_kerHom_eq_and_form_eq`: a homomorphism to
   `GL_{r+1}(K)` with a conjugate-dual form of sign `(-1)^r` comes from a unique crossed cocycle.
 * `TauCeti.Langlands.UnitaryCocycle.exists_kerHom_eq_iff` and
-  `TauCeti.Langlands.UnitaryCocycle.exists_continuous_and_kerHom_eq_iff`: which homomorphisms are
-  restrictions of crossed cocycles, and of continuous ones.
+  `TauCeti.Langlands.UnitaryCocycle.exists_continuous_and_kerHom_eq_iff`: for nontrivial `χ`,
+  which homomorphisms are restrictions of crossed cocycles, and of continuous ones.
 * `TauCeti.Langlands.UnitaryCocycle.exists_equiv_ofGL_kerHom` and
   `TauCeti.Langlands.UnitaryCocycle.mem_orbit_iff_nonempty_equiv`: restriction is surjective and
   injective on classes.
-* `TauCeti.Langlands.UnitaryCocycle.nonempty_stabilizer_mulEquiv_formAut`: the centralizer in terms
-  of any representation in the class and any form on it.
+* `TauCeti.Langlands.UnitaryCocycle.nonempty_stabilizer_mulEquiv_formAut`: over an
+  algebraically closed field of characteristic different from two, the centralizer in terms of any
+  representation in the class and any conjugate-dual form of sign `(-1)^r` on it.
 
 ## References
 
@@ -80,44 +88,6 @@ noncomputable section
 open Matrix Matrix.GeneralLinearGroup
 
 open LinearMap (BilinForm)
-
-namespace Representation
-
-variable {A L n : Type*} [CommRing A] [Group L] [Fintype n] [DecidableEq n] {χ : L →* ℤˣ} {s : L}
-  {b : ℤˣ}
-
-/-- **Conjugate-dual forms in matrices.** The form `uᵀ C⁻¹ v` is conjugate-dual of sign `b` for a
-homomorphism `ρ` to `GL_n(A)` if and only if `ρ(s g s⁻¹) C = C (ρ(g)⁻¹)ᵀ` for all `g` and
-`C (C⁻¹)ᵀ = b ρ(s²)`. -/
-theorem isConjugateDualForm_toBilin'_inv_iff {ρ : χ.ker →* GL n A} {C : GL n A} :
-    (ofGL ρ).IsConjugateDualForm s b (Matrix.toBilin' (↑C⁻¹ : Matrix n n A)) ↔
-      (∀ g, ρ (MulAut.conjNormal s g) * C = C * inverseTranspose (ρ g)) ∧
-        (↑(C * inverseTranspose C) : Matrix n n A) = b • (ρ (χ.kerMulSelf s) : Matrix n n A) := by
-  have hnd : (Matrix.toBilin' (↑C⁻¹ : Matrix n n A)).Nondegenerate :=
-    (Matrix.Nondegenerate.of_det_mem_nonZeroDivisors
-      ((Matrix.isUnit_iff_isUnit_det _).mp C⁻¹.isUnit).mem_nonZeroDivisors).toBilin'
-  rw [isConjugateDualForm_iff, and_iff_right hnd]
-  refine and_congr (forall_congr' fun g ↦ ?_) ?_
-  · have h₁ := LinearMap.BilinForm.transpose_mul_toMatrix'_mul_eq_smul_iff
-      (Matrix.toBilin' (↑C⁻¹ : Matrix n n A)) (ρ g) (ρ (MulAut.conjNormal s g)) 1
-    have h₂ := transpose_mul_mul_eq_smul_iff (ρ g) C⁻¹ (ρ (MulAut.conjNormal s g)) 1
-    rw [LinearMap.BilinForm.toMatrix'_toBilin', h₂] at h₁
-    simpa [← Units.val_inj] using h₁.symm
-  · have h (u v : n → A) : (Matrix.toBilin' (↑C⁻¹ : Matrix n n A) v u =
-          b • Matrix.toBilin' (↑C⁻¹ : Matrix n n A) u (ofGL ρ (χ.kerMulSelf s) v)) ↔
-        Matrix.toBilin' (↑(inverseTranspose C) : Matrix n n A) u v =
-          Matrix.toBilin' (b • (↑(C⁻¹ * ρ (χ.kerMulSelf s)) : Matrix n n A)) u v := by
-      refine Eq.congr ?_ ?_
-      · rw [Matrix.toBilin'_apply', Matrix.toBilin'_apply', coe_inverseTranspose,
-          Matrix.dotProduct_mulVec, Matrix.mulVec_transpose, dotProduct_comm]
-      · rcases Int.units_eq_one_or b with rfl | rfl <;>
-          simp [Matrix.toBilin'_apply', Matrix.mulVec_mulVec]
-    simp only [h]
-    rw [← LinearMap.ext_iff₂, Matrix.toBilin'.injective.eq_iff]
-    rw [Units.val_mul, Units.val_mul, ← C.isUnit.mul_right_inj (b := (inverseTranspose C).val),
-      mul_smul_comm, Units.mul_inv_cancel_left]
-
-end Representation
 
 namespace TauCeti.Langlands
 
@@ -142,9 +112,6 @@ theorem unitaryDualAction_neg_one : unitaryDualAction r A (-1) = typeAGraphAutom
 `GL_{r+1}(A) ⋊ {±1}` that lift `χ`. -/
 abbrev UnitaryCocycle (r : ℕ) (A : Type*) [CommRing A] (χ : L →* ℤˣ) : Type _ :=
   CrossedCocycle ((unitaryDualAction r A).comp χ)
-
-private theorem exists_eq_neg_one (hχ : χ ≠ 1) : ∃ s, χ s = -1 :=
-  (DFunLike.ne_iff.mp hχ).imp fun _ ↦ Int.units_ne_iff_eq_neg.mp
 
 namespace UnitaryCocycle
 
@@ -186,8 +153,8 @@ crossed cocycle to the kernel of `χ`. -/
 theorem isConjugateDualForm_form (hs : χ s = -1) (c : UnitaryCocycle r A χ) :
     (ofGL c.kerHom).IsConjugateDualForm s ((-1) ^ r) (c.form s) :=
   isConjugateDualForm_toBilin'_inv_iff.mpr
-    ⟨fun g ↦ (mul_eq_mul_iff _ _ _).mpr (c.kerHom_conjNormal_mul hs g),
-      (coe_eq_smul_iff _ _).mpr (by simpa using c.apply_mul_self hs)⟩
+    ⟨fun g ↦ (mul_eq_mul_iff _ _ _).mpr (by simpa [hs] using c.kerHom_conjNormal_mul s g),
+      (coe_eq_smul_iff _ _).mpr (by simpa [hs] using c.apply_mul s s)⟩
 
 /-- The restriction of a crossed cocycle to the kernel of `χ` is conjugate self-dual of sign
 `(-1)^r`. -/
@@ -211,17 +178,20 @@ theorem form_smul_mulVec (h : GL (Fin (r + 1)) A) (hs : χ s = -1) (c : UnitaryC
     rw [CrossedCocycle.smul_apply, MonoidHom.comp_apply, hs, unitaryDualAction_neg_one,
       typeAGraphAutomorphism_apply]
     group
-  rw [form, hC, form, ← Matrix.mulVecLin_apply, ← Matrix.mulVecLin_apply,
-    ← LinearMap.BilinForm.comp_apply, Matrix.toBilin'_comp, ← coe_inv_inverseTranspose,
-    ← Units.val_mul, ← Units.val_mul]
-  congr 4
-  group
+  -- The Gram matrices `(c(s) Q)⁻¹` and `((h • c)(s) Q)⁻¹` are congruent by `h`.
+  have gram : (h : Matrix (Fin (r + 1)) (Fin (r + 1)) A)ᵀ *
+      (((h • c) s * typeAGraphConjugator r A)⁻¹ : GL (Fin (r + 1)) A) * h =
+        ((c s * typeAGraphConjugator r A)⁻¹ : GL (Fin (r + 1)) A) := by
+    rw [hC, ← coe_inv_inverseTranspose, ← Units.val_mul, ← Units.val_mul]
+    exact congrArg Units.val (by group)
+  rw [form_apply, form_apply, ← gram, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    Matrix.dotProduct_mulVec u, Matrix.vecMul_transpose]
 
 /-- Gauge by `h` conjugates the restriction to the kernel of `χ`, and so `v ↦ h v` is an equivalence
 from the representation of `c` to the representation of `h • c`. -/
 def equivSMul (h : GL (Fin (r + 1)) A) (c : UnitaryCocycle r A χ) :
     (ofGL c.kerHom).Equiv (ofGL (CrossedCocycle.kerHom (h • c))) :=
-  ofGLEquivOfConj h (c.kerHom_smul_apply h)
+  h.ofGLEquivOfConj (c.kerHom_smul_apply h)
 
 @[simp]
 theorem equivSMul_apply (h : GL (Fin (r + 1)) A) (c : UnitaryCocycle r A χ)
@@ -242,41 +212,37 @@ theorem smul_eq_self_iff (hs : χ s = -1) (c : UnitaryCocycle r A χ) (h : GL (F
   · rintro ⟨h₁, h₂⟩
     refine ext_of_form_eq hs (MonoidHom.ext fun g ↦ ?_) (LinearMap.ext₂ fun u v ↦ ?_)
     · rw [CrossedCocycle.kerHom_smul_apply, h₁, mul_inv_cancel_right]
-    · have hh (w : Fin (r + 1) → A) :
-          (h : Matrix _ _ A) *ᵥ ((↑h⁻¹ : Matrix (Fin (r + 1)) (Fin (r + 1)) A) *ᵥ w) = w := by
-        rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
-      rw [← hh u, ← hh v, form_smul_mulVec h hs, h₂]
+    · rw [← mulVec_inv_mulVec h u, ← mulVec_inv_mulVec h v, form_smul_mulVec h hs, h₂]
+
+private theorem generalLinearEquiv_toLin_apply (h : GL (Fin (r + 1)) A) (v : Fin (r + 1) → A) :
+    toLin.trans (LinearMap.GeneralLinearGroup.generalLinearEquiv A (Fin (r + 1) → A)) h v =
+      (h : Matrix _ _ A) *ᵥ v := by
+  rw [MulEquiv.trans_apply, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+    GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply]
 
 /-- **The centralizer of a unitary parameter.** The stabilizer of a crossed cocycle under gauge is
 the group of automorphisms of its restriction to the kernel of `χ` that preserve the form. By
 `TauCeti.CrossedCocycle.stabilizer_eq_comap_centralizer_range` the stabilizer is the centralizer in
-`GL_{r+1}(A)` of the parameter. -/
+`GL_{r+1}(A)` of the homomorphism to `GL_{r+1}(A) ⋊ {±1}` given by `c`. -/
 def stabilizerEquivFormAut (hs : χ s = -1) (c : UnitaryCocycle r A χ) :
     MulAction.stabilizer (GL (Fin (r + 1)) A) c ≃* (ofGL c.kerHom).formAut (c.form s) :=
   TauCeti.Subgroup.congrOfMapEq
     (toLin.trans (LinearMap.GeneralLinearGroup.generalLinearEquiv A (Fin (r + 1) → A))) <| by
-    set e := toLin.trans (LinearMap.GeneralLinearGroup.generalLinearEquiv A (Fin (r + 1) → A))
-    have he (h : GL (Fin (r + 1)) A) (v : Fin (r + 1) → A) : e h v = (h : Matrix _ _ A) *ᵥ v :=
-      (rfl)
-    have hmem (h : GL (Fin (r + 1)) A) :
-        h ∈ MulAction.stabilizer (GL (Fin (r + 1)) A) c ↔
-          e h ∈ (ofGL c.kerHom).formAut (c.form s) := by
-      rw [MulAction.mem_stabilizer_iff, c.smul_eq_self_iff hs, mem_formAut_iff]
-      refine and_congr_left' (forall_congr' fun g ↦ ?_)
-      rw [← Units.val_inj, ← Matrix.mulVecLin_injective.eq_iff, LinearMap.ext_iff]
-      simp [he, Matrix.mulVec_mulVec]
-    ext x
-    obtain ⟨h, rfl⟩ := e.surjective x
-    rw [← hmem]
-    exact Subgroup.mem_map_equiv.trans (by rw [e.symm_apply_apply])
+    refine Subgroup.map_equiv_eq_of_forall_mem_iff _ fun h ↦ ?_
+    rw [MulAction.mem_stabilizer_iff, c.smul_eq_self_iff hs, mem_formAut_iff]
+    simp only [generalLinearEquiv_toLin_apply]
+    refine and_congr_left' (forall_congr' fun g ↦ ?_)
+    rw [← Units.val_inj, Units.val_mul, Units.val_mul, ← Matrix.mulVecLin_comp_mulVecLin_eq_iff,
+      LinearMap.ext_iff]
+    simp
 
 @[simp]
 theorem coe_stabilizerEquivFormAut_apply (hs : χ s = -1) (c : UnitaryCocycle r A χ)
     (h : MulAction.stabilizer (GL (Fin (r + 1)) A) c) (v : Fin (r + 1) → A) :
     (c.stabilizerEquivFormAut hs h : (Fin (r + 1) → A) ≃ₗ[A] (Fin (r + 1) → A)) v =
       ((h : GL (Fin (r + 1)) A) : Matrix _ _ A) *ᵥ v := by
-  rw [stabilizerEquivFormAut, TauCeti.Subgroup.coe_congrOfMapEq_apply]
-  exact Matrix.mulVecLin_apply _ v
+  rw [stabilizerEquivFormAut, TauCeti.Subgroup.coe_congrOfMapEq_apply,
+    generalLinearEquiv_toLin_apply]
 
 section Field
 
@@ -291,9 +257,7 @@ theorem existsUnique_kerHom_eq_and_form_eq (hs : χ s = -1) {ρ : χ.ker →* GL
   -- Write the form as `uᵀ C⁻¹ v`.
   obtain ⟨C, rfl⟩ : ∃ C : GL (Fin (r + 1)) K,
       Matrix.toBilin' (↑C⁻¹ : Matrix (Fin (r + 1)) (Fin (r + 1)) K) = Φ := by
-    have hdet : (LinearMap.BilinForm.toMatrix' Φ).det ≠ 0 := by
-      rw [← LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero, Matrix.toBilin'_toMatrix']
-      exact h.nondegenerate
+    have hdet := LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp h.nondegenerate
     exact ⟨(mkOfDetNeZero _ hdet)⁻¹, by rw [inv_inv]; exact Matrix.toBilin'_toMatrix' Φ⟩
   obtain ⟨a, rfl⟩ : ∃ a, C = a * typeAGraphConjugator r K := ⟨_, (inv_mul_cancel_right C _).symm⟩
   obtain ⟨h₁, h₂⟩ := isConjugateDualForm_toBilin'_inv_iff.mp h
@@ -306,19 +270,20 @@ theorem existsUnique_kerHom_eq_and_form_eq (hs : χ s = -1) {ρ : χ.ker →* GL
   exact ⟨c, ⟨hc, hc'⟩, fun c' hc'' ↦
     ext_of_form_eq hs (hc''.1.trans hc.symm) (hc''.2.trans hc'.symm)⟩
 
-/-- **Restrictions of unitary parameters.** A homomorphism from the kernel of `χ` to `GL_{r+1}(K)`
-is the restriction of a crossed cocycle exactly when it is conjugate self-dual of sign `(-1)^r`. -/
+/-- **Restrictions of unitary parameters.** Let `χ` be nontrivial. A homomorphism from the kernel of
+`χ` to `GL_{r+1}(K)` is the restriction of a crossed cocycle exactly when it is conjugate self-dual
+of sign `(-1)^r`. -/
 theorem exists_kerHom_eq_iff (hχ : χ ≠ 1) {ρ : χ.ker →* GL (Fin (r + 1)) K} :
     (∃ c : UnitaryCocycle r K χ, c.kerHom = ρ) ↔ (ofGL ρ).IsConjugateSelfDual ((-1) ^ r) := by
-  obtain ⟨s, hs⟩ := exists_eq_neg_one hχ
+  obtain ⟨s, hs⟩ := MonoidHom.intUnits_ne_one_iff.mp hχ
   refine ⟨fun ⟨c, hc⟩ ↦ hc ▸ c.isConjugateSelfDual_ofGL_kerHom hs, fun h ↦ ?_⟩
   obtain ⟨Φ, hΦ⟩ := (isConjugateSelfDual_iff_exists hs).mp h
   obtain ⟨c, hc, -⟩ := existsUnique_kerHom_eq_and_form_eq hs hΦ
   exact ⟨c, hc.1⟩
 
-/-- **Continuous parameters.** If the kernel of `χ` is open, a homomorphism from it to `GL_{r+1}(K)`
-is the restriction of a continuous crossed cocycle exactly when it is continuous and conjugate
-self-dual of sign `(-1)^r`. -/
+/-- **Continuous parameters.** If `χ` is nontrivial and its kernel is open, a homomorphism from the
+kernel to `GL_{r+1}(K)` is the restriction of a continuous crossed cocycle exactly when it is
+continuous and conjugate self-dual of sign `(-1)^r`. -/
 theorem exists_continuous_and_kerHom_eq_iff [TopologicalSpace K] [IsTopologicalRing K]
     [TopologicalSpace L] [SeparatelyContinuousMul L] (hχ : χ ≠ 1)
     (hopen : IsOpen (χ.ker : Set L)) {ρ : χ.ker →* GL (Fin (r + 1)) K} :
@@ -333,12 +298,14 @@ theorem exists_continuous_and_kerHom_eq_iff [TopologicalSpace K] [IsTopologicalR
 
 /-- Every conjugate self-dual representation of dimension `r + 1` and sign `(-1)^r` is equivalent to
 the restriction of a crossed cocycle. -/
-theorem exists_equiv_ofGL_kerHom (hχ : χ ≠ 1) {V : Type*} [AddCommGroup V] [Module K V]
+theorem exists_equiv_ofGL_kerHom {V : Type*} [AddCommGroup V] [Module K V]
     (hV : Module.finrank K V = r + 1) {σ : Representation K χ.ker V}
     (hσ : σ.IsConjugateSelfDual ((-1) ^ r)) :
     ∃ c : UnitaryCocycle r K χ, Nonempty (σ.Equiv (ofGL c.kerHom)) := by
   have : FiniteDimensional K V := .of_finrank_pos (by omega)
   obtain ⟨ρ, ⟨e⟩⟩ := exists_equiv_ofGL (Module.finBasisOfFinrankEq K V hV) σ
+  have hχ : χ ≠ 1 := MonoidHom.intUnits_ne_one_iff.mpr <|
+    (isConjugateSelfDual_def.mp hσ).imp fun _ ↦ And.left
   obtain ⟨c, rfl⟩ := (exists_kerHom_eq_iff hχ).mpr (hσ.congr e)
   exact ⟨c, ⟨e⟩⟩
 
@@ -347,19 +314,22 @@ variable [IsAlgClosed K]
 /-- **Unitary parameters are determined by their restrictions.** Over an algebraically closed field
 of characteristic different from two, two crossed cocycles are gauge equivalent exactly when their
 restrictions to the kernel of `χ` are equivalent representations. -/
-theorem mem_orbit_iff_nonempty_equiv (hχ : χ ≠ 1) (h2 : (2 : K) ≠ 0)
-    {c c' : UnitaryCocycle r K χ} :
+theorem mem_orbit_iff_nonempty_equiv (h2 : (2 : K) ≠ 0) {c c' : UnitaryCocycle r K χ} :
     c' ∈ MulAction.orbit (GL (Fin (r + 1)) K) c ↔
       Nonempty ((ofGL c.kerHom).Equiv (ofGL c'.kerHom)) := by
   constructor
   · rintro ⟨h, rfl⟩
     exact ⟨c.equivSMul h⟩
   rintro ⟨e⟩
-  obtain ⟨s, hs⟩ := exists_eq_neg_one hχ
   -- After gauge by the matrix of `e` the restrictions are equal.
   obtain ⟨P, hP, -⟩ := e.exists_mulVec_eq
   have hker : CrossedCocycle.kerHom (P • c) = c'.kerHom :=
     MonoidHom.ext fun g ↦ (c.kerHom_smul_apply P g).trans (hP g).symm
+  by_cases hχ : χ = 1
+  -- If `χ` is trivial, its kernel is all of `L`.
+  · refine ⟨P, CrossedCocycle.ext fun γ ↦ ?_⟩
+    simpa using DFunLike.congr_fun hker ⟨γ, by simp [hχ]⟩
+  obtain ⟨s, hs⟩ := MonoidHom.intUnits_ne_one_iff.mp hχ
   -- The two forms on this representation differ by an automorphism `Q`.
   obtain ⟨e', he'⟩ := (hker ▸ isConjugateDualForm_form hs (P • c)).exists_equiv_forall_apply_eq h2
     (c'.isConjugateDualForm_form hs)
@@ -368,15 +338,13 @@ theorem mem_orbit_iff_nonempty_equiv (hχ : χ ≠ 1) (h2 : (2 : K) ≠ 0)
   refine ext_of_form_eq hs (MonoidHom.ext fun g ↦ ?_) (LinearMap.ext₂ fun u v ↦ ?_)
   · rw [CrossedCocycle.kerHom_smul_apply, hker, inv_inv, mul_assoc,
       eq_mul_inv_iff_mul_eq.mp (hQ g), inv_mul_cancel_left]
-  · have hh (w : Fin (r + 1) → K) :
-        (↑Q⁻¹ : Matrix (Fin (r + 1)) (Fin (r + 1)) K) *ᵥ ((Q : Matrix _ _ K) *ᵥ w) = w := by
-      rw [Matrix.mulVec_mulVec, Units.inv_mul, Matrix.one_mulVec]
-    rw [he', hQ', hQ', ← form_smul_mulVec Q⁻¹ hs (P • c), hh, hh]
+  · rw [he', hQ', hQ', ← form_smul_mulVec Q⁻¹ hs (P • c), inv_mulVec_mulVec, inv_mulVec_mulVec]
 
-/-- **The centralizer in terms of the representation.** Let `σ` be a representation of the kernel of
-`χ` equivalent to the restriction of a crossed cocycle `c`, and let `Φ` be any conjugate-dual form
-of sign `(-1)^r` on `σ`. Then the stabilizer of `c` under gauge is isomorphic to the group of
-automorphisms of `σ` that preserve `Φ`. -/
+/-- **The centralizer in terms of the representation.** Let `K` be an algebraically closed field of
+characteristic different from two. Let `σ` be a representation of the kernel of `χ` equivalent to
+the restriction of a crossed cocycle `c`, and let `Φ` be any conjugate-dual form of sign `(-1)^r`
+on `σ`. Then the stabilizer of `c` under gauge is isomorphic to the group of automorphisms of `σ`
+that preserve `Φ`. -/
 theorem nonempty_stabilizer_mulEquiv_formAut (hs : χ s = -1) (h2 : (2 : K) ≠ 0)
     (c : UnitaryCocycle r K χ) {V : Type*} [AddCommGroup V] [Module K V]
     {σ : Representation K χ.ker V} (e : σ.Equiv (ofGL c.kerHom)) {Φ : BilinForm K V}
@@ -384,7 +352,7 @@ theorem nonempty_stabilizer_mulEquiv_formAut (hs : χ s = -1) (h2 : (2 : K) ≠ 
     Nonempty (MulAction.stabilizer (GL (Fin (r + 1)) K) c ≃* σ.formAut Φ) := by
   obtain ⟨f⟩ := (hΦ.congr e).nonempty_formAut_mulEquiv h2 (c.isConjugateDualForm_form hs)
   exact ⟨((c.stabilizerEquivFormAut hs).trans f).trans
-    (formAutCongr e fun u v ↦ by
+    (e.formAutCongr fun u v ↦ by
       simp only [LinearMap.BilinForm.congr_apply, Equiv.coe_symm,
         Representation.Equiv.symm_apply_apply]).symm⟩
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 import TauCeti.FieldTheory.Minpoly
 
 /-!
@@ -54,10 +55,7 @@ private theorem exists_prod_X_sub_C_dvd_sq_sub_X (h2 : (2 : k) ≠ 0) (s : Multi
       · have hp : p.eval a ≠ 0 := fun hp ↦ hs.1 <| by
           simpa [hf, hp, eq_comm] using congrArg (eval a) hq
         exact ⟨-q.eval a / (2 * p.eval a), by rw [hf]; field_simp; ring⟩
-      · obtain ⟨c, hc⟩ := IsAlgClosed.exists_root
-          (C (f.eval a) * X ^ 2 + C (2 * p.eval a) * X + C (q.eval a))
-          (by rw [degree_quadratic hf]; decide)
-        exact ⟨c, by simpa using hc⟩
+      · exact (splits_quadratic_iff_exists_root hf).mp (IsAlgClosed.splits _)
     obtain ⟨r, hr⟩ := dvd_iff_isRoot.mpr
       (show IsRoot (q + 2 * C c * p + C c ^ 2 * f) a by
         simp only [IsRoot.def, eval_add, eval_mul, eval_pow, eval_C, eval_ofNat]

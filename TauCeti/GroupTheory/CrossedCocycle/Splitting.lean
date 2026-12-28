@@ -35,7 +35,8 @@ cocycle with values in the dual group `H^∨`.
   `GroupExtension.Splitting.toCrossedCocycle`, and `TauCeti.CrossedCocycle.splittingEquiv`, the
   equivalence they define.
 * `TauCeti.CrossedCocycle.kerHom`: the restriction of a crossed cocycle for `β ∘ η` to the kernel of
-  `η`, a homomorphism.
+  `η`, a homomorphism. It is equivariant for conjugation by `Γ`
+  (`TauCeti.CrossedCocycle.kerHom_conjNormal_mul`).
 * `TauCeti.CrossedCocycle.ofKer`: for a split surjection, the extension of an equivariant
   homomorphism from the kernel to the crossed cocycle that is trivial on the chosen section.
 * `TauCeti.CrossedCocycle.instMulActionSemidirectLift`: conjugation on lifts by elements of `H`.
@@ -54,7 +55,8 @@ cocycle with values in the dual group `H^∨`.
 * `TauCeti.CrossedCocycle.toSemidirectHom_smul` and `TauCeti.CrossedCocycle.toSplitting_smul`:
   gauge by `h` conjugates the lift by `SemidirectProduct.inl h`.
 * `TauCeti.CrossedCocycle.stabilizer_eq_comap_centralizer_range`: the stabilizer of a crossed
-  cocycle under gauge is the centralizer of its lift.
+  cocycle under gauge is the centralizer of its lift in `H`, where `H` is embedded in the semidirect
+  product by `SemidirectProduct.inl`.
 * `TauCeti.CrossedCocycle.isConj_toSplitting_iff`: two splittings are conjugate exactly when the
   crossed cocycles are gauge equivalent.
 * `TauCeti.CrossedCocycle.eq_ofKer`: uniqueness of the extension that is trivial on the chosen
@@ -224,7 +226,7 @@ end SemidirectHom
 
 section KerHom
 
-variable {Γ Q : Type*} [Group Γ] [Group Q] {β : Q →* MulAut H} {η : Γ →* Q}
+variable {Γ Q : Type*} [Group Γ] [MulOneClass Q] {β : Q →* MulAut H} {η : Γ →* Q}
 
 /-- The restriction of a crossed cocycle for an action through `η` to the kernel of `η`, which is a
 homomorphism. -/
@@ -241,6 +243,15 @@ theorem kerHom_apply (c : CrossedCocycle (β.comp η)) (n : η.ker) : c.kerHom n
 theorem kerHom_smul_apply (h : H) (c : CrossedCocycle (β.comp η)) (n : η.ker) :
     (h • c).kerHom n = h * c.kerHom n * h⁻¹ := by
   simp [MonoidHom.mem_ker.mp n.property]
+
+/-- **Equivariance of the restriction to the kernel.** The restriction `r` of a crossed cocycle `c`
+satisfies `r(s n s⁻¹) c(s) = c(s) (β(η s) r(n))`. -/
+theorem kerHom_conjNormal_mul (c : CrossedCocycle (β.comp η)) (s : Γ) (n : η.ker) :
+    c.kerHom (MulAut.conjNormal s n) * c s = c s * β (η s) (c.kerHom n) := by
+  have h := c.apply_mul (MulAut.conjNormal s n : η.ker) s
+  rw [MonoidHom.comp_apply, MonoidHom.mem_ker.mp (MulAut.conjNormal s n).property, _root_.map_one,
+    MulAut.one_apply, MulAut.conjNormal_apply, inv_mul_cancel_right, c.apply_mul s n] at h
+  simpa using h.symm
 
 end KerHom
 
