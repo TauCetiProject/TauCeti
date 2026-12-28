@@ -10,7 +10,7 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Contour.Cauchy.Circle
 import TauCeti.Analysis.Contour.Cauchy.SingularitySubtraction
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.Analysis.LaplaceTransform.Fourier
+import TauCeti.Analysis.LaplaceTransform.Uniqueness
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 import TauCeti.MeasureTheory.Integral.Exp.Complex
@@ -98,7 +98,8 @@ theorem hasLaplace_circleIntegral_cexp_mul_smul (F : ℂ → E) {c s : ℂ} {R :
     simp only [smul_smul, ← Complex.exp_add]
     congr 2
     ring
-  have hint := integrable_prod_cexp_neg_sub_mul_smul (continuous_circleMap c R) hre hs hG
+  have hint := integrable_prod_cexp_neg_sub_mul_smul
+    (continuous_circleMap c R).aemeasurable (.of_forall hre) hs hG
   refine .intro ?_ ?_
   · simpa only [hlap] using hint.integral_prod_left
   · rw [integral_congr_ae (.of_forall hlap), hcirc, integral_integral_swap
@@ -123,8 +124,8 @@ theorem ae_eq_sum_circleIntegral_of_hasLaplace (hf : ∀ s : ℂ, x₀ < s.re �
   -- a vertical line to the right of `x₀` and of all the discs
   obtain ⟨x, hx₀, hx⟩ := ((eventually_gt_atTop x₀).and
     (Z.eventually_all.2 fun w _ ↦ eventually_gt_atTop (w.re + r))).exists
-  refine HasLaplace.ae_eq_of_verticalLine (F := F) (x := x) (fun s hs ↦ hf s (hs ▸ hx₀))
-    fun s hs ↦ ?_
+  refine HasLaplace.ae_eq_of_verticalLine (F := F) (x := x) measurableSet_Ioi.nullMeasurableSet
+    (fun s hs ↦ hf s (hs ▸ hx₀)) fun s hs ↦ ?_
   have hsZ : s ∈ (⋃ w ∈ Z, closedBall w r)ᶜ := by
     simp only [mem_compl_iff, mem_iUnion, not_exists]
     intro w hw hsw

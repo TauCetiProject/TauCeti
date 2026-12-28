@@ -9,15 +9,18 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.Fourier.IntegrableUniqueness
+import TauCeti.Analysis.LaplaceTransform.Fourier
 import TauCeti.MeasureTheory.Integral.Exp.Damped
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
 
 /-!
-# Lerch's uniqueness theorem for Laplace integrals
+# Uniqueness of Laplace integrals
 
 Let `f : ℝ → E` take values in a complex Banach space and let `t ↦ e^{-σt} f(t)` be integrable on
 `(0, ∞)`, so that the Laplace integral `F(z) = ∫₀^∞ e^{-zt} f(t) dt` converges absolutely for
@@ -43,8 +46,13 @@ Laplace integrals as `0`.
   large real `s`, then `f = g` almost everywhere on `(0, ∞)`.
 * `TauCeti.eqOn_of_eventually_integral_exp_mul_eq`: the same, with `f = g` everywhere on `(0, ∞)`
   when `f` and `g` are continuous there.
+* `TauCeti.HasLaplace.ae_eq_of_verticalLine`: on any null-measurable set of times, the absolutely
+  convergent Laplace transform on one vertical line determines the function almost everywhere.
 
 ## Implementation notes
+
+The vertical-line criterion follows from Fourier uniqueness applied to the damped functions
+extended by zero. For Lerch's theorem we use the following argument.
 
 The scalar case reduces to the determinacy of a finite measure on `ℝ≥0` by its Laplace transform
 at the natural numbers, `TauCeti.Measure.ext_of_forall_integral_exp_neg_natCast_mul_eq`. For a
@@ -254,5 +262,30 @@ theorem eqOn_of_eventually_integral_exp_mul_eq [CompleteSpace E] {f g : ℝ → 
       ∫ t in Ioi (0 : ℝ), Complex.exp (-(s * t)) • g t) :
     EqOn f g (Ioi 0) :=
   Measure.eqOn_open_of_ae_eq (ae_eq_of_eventually_integral_exp_mul_eq hf hg h) isOpen_Ioi hfc hgc
+
+/-! ### Uniqueness on a vertical line -/
+
+open Complex in
+open scoped FourierTransform Real in
+/-- Two functions with the same absolutely convergent Laplace transform on one vertical line
+over a null-measurable set of times `A` agree almost everywhere on `A`. -/
+theorem HasLaplace.ae_eq_of_verticalLine {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {f g : ℝ → E} {F : ℂ → E} {x : ℝ}
+    {A : Set ℝ} (hA : NullMeasurableSet A)
+    (hf : ∀ s : ℂ, s.re = x → HasLaplace f s (F s) (volume.restrict A))
+    (hg : ∀ s : ℂ, s.re = x → HasLaplace g s (F s) (volume.restrict A)) :
+    f =ᵐ[volume.restrict A] g := by
+  have hi {k : ℝ → E}
+      (hk : ∀ s : ℂ, s.re = x → HasLaplace k s (F s) (volume.restrict A)) :
+      Integrable (A.indicator fun t : ℝ ↦ cexp (-(x : ℂ) * t) • k t) :=
+    (integrable_indicator_iff₀ hA).2 (hk x (ofReal_re x)).integrableOn
+  have hfourier {k : ℝ → E}
+      (hk : ∀ s : ℂ, s.re = x → HasLaplace k s (F s) (volume.restrict A)) (ξ : ℝ) :
+      𝓕 (A.indicator fun t : ℝ ↦ cexp (-(x : ℂ) * t) • k t) ξ = F (x + 2 * π * ξ * I) :=
+    (hk _ (by simp)).fourier_indicator_eq hA
+  have h := (hi hf).ae_eq_of_fourier_eq (hi hg)
+    (funext fun ξ ↦ (hfourier hf ξ).trans (hfourier hg ξ).symm)
+  filter_upwards [ae_restrict_of_ae h, ae_restrict_mem₀ hA] with t ht htA
+  simpa only [indicator_of_mem htA, smul_right_inj (exp_ne_zero _)] using ht
 
 end TauCeti

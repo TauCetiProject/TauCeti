@@ -37,9 +37,9 @@ product integrability when the exponent depends on a parameter.
   `σ < Re s`.
 * `TauCeti.norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp`: the exponential bound and
   `σ < Re s` give the bound `M e^{-(Re s - σ)c} / (Re s - σ)` on the integral over `(c, ∞)`.
-* `TauCeti.integrable_prod_cexp_neg_sub_mul_smul`: for continuous `u` with `Re u(θ) ≤ a < Re s`
-  for all `θ` and `G` integrable on `A`, integrability on `(0, ∞) × A` allows the Laplace integral
-  to be interchanged with the parameter integral of `e^{t u(θ)} • G(θ)`.
+* `TauCeti.integrable_prod_cexp_neg_sub_mul_smul`: for a parameter measure `ν`, an
+  a.e. measurable `u` with `Re u(θ) ≤ a < Re s` almost everywhere and a `ν`-integrable `G` give
+  product integrability of `e^{-(s - u(θ)) t} • G(θ)` for positive times.
 * `TauCeti.integrableOn_cexp_neg_mul_smul_of_isBigO_exp`: the integrand is integrable on
   `[a, ∞)` when `f` is locally integrable there, `f(t) = O(e^{ct})` at infinity, and `c < Re s`.
 * `TauCeti.intervalIntegrable_cexp_neg_mul_smul_iff`: multiplying by `t ↦ exp (-s * t)` preserves
@@ -150,24 +150,28 @@ theorem norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp {f : ℝ → E} {s
     (hb.mono fun _ ht => norm_cexp_neg_mul_smul_le_mul_exp ht)).trans_eq ?_
   rw [integral_const_mul, integral_exp_mul_Ioi hσs, neg_div_neg_eq, mul_div_assoc]
 
-/-- Let `u : ℝ → ℂ` be continuous with `Re u(θ) ≤ a < Re s` for every `θ`, and let `G` be integrable
-on `A`. Then `(t, θ) ↦ e^{-(s - u(θ)) t} • G(θ)` is integrable on `(0, ∞) × A` with respect to
-`(volume.restrict (Ioi 0)).prod (volume.restrict A)`. -/
-theorem integrable_prod_cexp_neg_sub_mul_smul {A : Set ℝ} {u : ℝ → ℂ} {G : ℝ → E}
-    {a : ℝ} {s : ℂ} (hu : Continuous u) (hua : ∀ θ, (u θ).re ≤ a) (hs : a < s.re)
-    (hG : IntegrableOn G A) :
-    Integrable (fun p : ℝ × ℝ ↦ cexp (-(s - u p.2) * p.1) • G p.2)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict A)) := by
+/-- For a measure `ν`, let `u` be a.e. measurable with `Re u(θ) ≤ a < Re s` almost
+everywhere and let `G` be integrable with respect to `ν`. Then `(t, θ) ↦ e^{-(s - u(θ)) t} • G(θ)`
+is integrable with respect to the product of Lebesgue measure on `(0, ∞)` and `ν`. -/
+theorem integrable_prod_cexp_neg_sub_mul_smul {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {u : α → ℂ} {G : α → E} {a : ℝ} {s : ℂ}
+    (hu : AEMeasurable u ν) (hua : ∀ᵐ θ ∂ν, (u θ).re ≤ a) (hs : a < s.re)
+    (hG : Integrable G ν) :
+    Integrable (fun p : ℝ × α ↦ cexp (-(s - u p.2) * p.1) • G p.2)
+      ((volume.restrict (Ioi 0)).prod ν) := by
   have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s.re - a) * t)) (Ioi 0) :=
     integrableOn_exp_mul_Ioi (by linarith) 0
+  have hm : AEMeasurable (fun p : ℝ × α ↦ cexp (-(s - u p.2) * p.1))
+      ((volume.restrict (Ioi 0)).prod ν) :=
+    ((aemeasurable_const.sub hu.comp_snd).neg.mul
+      (Complex.measurable_ofReal.comp measurable_fst).aemeasurable).cexp
   refine (hexp.mul_prod hG.norm).mono'
-    ((Continuous.aestronglyMeasurable (by fun_prop)).smul hG.aestronglyMeasurable.comp_snd) ?_
-  have hmem : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Ioi 0)).prod (volume.restrict A), p.1 ∈ Ioi (0 : ℝ) :=
+    (hm.aestronglyMeasurable.smul hG.aestronglyMeasurable.comp_snd) ?_
+  have hmem : ∀ᵐ p : ℝ × α ∂(volume.restrict (Ioi 0)).prod ν, p.1 ∈ Ioi (0 : ℝ) :=
     Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
-  filter_upwards [hmem] with p (hp : 0 < p.1)
+  filter_upwards [hmem, Measure.quasiMeasurePreserving_snd.ae hua] with p (hp : 0 < p.1) huθ
   rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
   gcongr
-  exact hua p.2
 
 /-- If `f` is locally integrable on `[a, ∞)` and `f(t) = O(e^{ct})` as `t → ∞`, then the Laplace
 integrand `t ↦ e^{-st} f(t)` is integrable on `[a, ∞)` for every `s` with `c < Re s`. This is the
