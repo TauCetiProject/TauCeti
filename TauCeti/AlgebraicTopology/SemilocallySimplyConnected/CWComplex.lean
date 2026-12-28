@@ -66,6 +66,8 @@ instance instSemilocallySimplyConnectedSpaceOfCWComplexUniv {X : Type*} [Topolog
     have : ContractibleSpace (openCell n j) := (openCellHomeomorph n j).symm.contractibleSpace
     have hr : ((ContinuousMap.subtypeVal (openCell n j)).comp r).Nullhomotopic :=
       ((id_nullhomotopic _).comp_left r).comp_right (ContinuousMap.subtypeVal (openCell n j))
+    -- The deformation, restricted along `i` and read in `X`, starts at `u ↦ u` and ends at
+    -- `u ↦ A.radialNeighborhoodRetraction (i u)`: these are the two maps below by definition.
     have hj : (ContinuousMap.subtypeVal U).Homotopic
         ((ContinuousMap.subtypeVal (openCell n j)).comp r) :=
       (ContinuousMap.Homotopic.refl (ContinuousMap.subtypeVal A.radialNeighborhood)).comp

@@ -90,6 +90,7 @@ on `Y`. For a weak homotopy equivalence the hypothesis is
 theorem isEquivalence_pullback {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {f : C(X, Y)}
     (hf : (FundamentalGroupoid.map f).IsEquivalence) :
     (pullback.{u, w, v₁, v₂} (R := R) f).IsEquivalence :=
+  have := hf
   -- `pullback f` is by definition whiskering with `FundamentalGroupoid.map f`.
   inferInstanceAs ((Functor.whiskeringLeft _ _ _).obj (FundamentalGroupoid.map f)).IsEquivalence
 

@@ -114,6 +114,9 @@ private theorem isAcyclicMap_iff_isIso_twistedHomologyMap_of_cwComplex {X Y : To
   -- The universal cover `q : E → Y`, and its base change `F → X` along `f`.
   let q := UniversalCover.projTopHom y₀
   have hq := UniversalCover.isQuotientCoveringMap_projTopHom y₀
+  -- The projections `TopCat.pullbackFst f q` and `TopCat.pullbackSnd f q` are by definition
+  -- `Function.Pullback.fst` and `Function.Pullback.snd` on `f.Pullback q` with the subspace
+  -- topology, so the base change of quotient covering maps applies to them.
   let := hq.pullbackMulAction f
   have hp : IsQuotientCoveringMap (TopCat.pullbackFst f q) (FundamentalGroup Y y₀) :=
     hq.pullback_fst f.hom.continuous
@@ -150,7 +153,8 @@ theorem isAcyclicMap_iff_isIso_twistedHomologyMap_int [PathConnectedSpace Y] (f 
   have hi : i.hom.IsWeakHomotopyEquivalence := MappingPathSpace.isWeakHomotopyEquivalence_incl f
   have he : TopCat.serreFibrations e :=
     (MappingPathSpace.isHurewiczFibration_endpoint.{0} f).mem_serreFibrations
-  have hie : i ≫ e = TopCat.ofHom f := congrArg TopCat.ofHom (MappingPathSpace.endpoint_comp_incl f)
+  have hie : i ≫ e = TopCat.ofHom f := by
+    rw [← TopCat.ofHom_comp, MappingPathSpace.endpoint_comp_incl]
   -- Pull `e` back along a CW approximation `g : Y' → Y`.
   let g := sigmaCWApproximationMap (TopCat.of Y)
   have hg : g.hom.IsWeakHomotopyEquivalence := isWeakHomotopyEquivalence_sigmaCWApproximationMap _
@@ -161,8 +165,7 @@ theorem isAcyclicMap_iff_isIso_twistedHomologyMap_int [PathConnectedSpace Y] (f 
     rw [isAcyclicMap_iff_of_isHomotopyCartesian
       ((CommSq.isHomotopyCartesian_iff _).1
         ((TopCat.isPullback_pullbackSnd_pullbackFst g e).isHomotopyCartesian_of_right he))
-      hg.exists_joined, ← hi.isAcyclicMap.precomp_iff]
-    exact iff_of_eq (congrArg IsAcyclicMap (MappingPathSpace.endpoint_comp_incl f))
+      hg.exists_joined, ← hi.isAcyclicMap.precomp_iff, ← TopCat.hom_comp, hie, TopCat.hom_ofHom]
   have key (L : LocalCoefficientSystem.{u, u, u} (ULift.{u} ℤ) (TopCat.of Y)) (n : ℕ) :
       IsIso (twistedHomologyMap (TopCat.pullbackFst g e) ((pullback g.hom).obj L) n) ↔
         IsIso (twistedHomologyMap (TopCat.ofHom f) L n) := by

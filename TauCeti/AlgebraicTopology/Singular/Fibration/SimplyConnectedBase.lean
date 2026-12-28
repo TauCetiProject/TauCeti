@@ -85,9 +85,8 @@ private theorem epi_singularHomologyMap_preimageMap_of_pair
     Epi (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
       (f.preimageMap hf S)) := by
   have := TopPair.epi_homologyMap_snd_of_epi M (TopCat.Hom.preimagePairMap f hf hST) q hrel'
-    (by rw [TopCat.Hom.preimagePairMap_fst]; exact hT) hrel
-  rw [TopCat.Hom.preimagePairMap_snd] at this
-  exact this
+    (by rwa [TopCat.Hom.preimagePairMap_fst, ← singularHomologyFunctor_obj_map]) hrel
+  rwa [TopCat.Hom.preimagePairMap_snd, ← singularHomologyFunctor_obj_map] at this
 
 /-- If a map `f` over `B` induces an epimorphism on `Hq+1` and an isomorphism on `Hq` over `T`, and
 an isomorphism on `Hq+1` and a monomorphism on `Hq` of the pair of the parts over `S ⊆ T`, it
@@ -102,10 +101,9 @@ private theorem isIso_singularHomologyMap_preimageMap_of_pair
     IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
       (f.preimageMap hf S)) := by
   have := TopPair.isIso_homologyMap_snd_of_isIso M (TopCat.Hom.preimagePairMap f hf hST) q
-    (by rw [TopCat.Hom.preimagePairMap_fst]; exact hT') hrel'
-    (by rw [TopCat.Hom.preimagePairMap_fst]; exact hT) hrel
-  rw [TopCat.Hom.preimagePairMap_snd] at this
-  exact this
+    (by rwa [TopCat.Hom.preimagePairMap_fst, ← singularHomologyFunctor_obj_map]) hrel'
+    (by rwa [TopCat.Hom.preimagePairMap_fst, ← singularHomologyFunctor_obj_map]) hrel
+  rwa [TopCat.Hom.preimagePairMap_snd, ← singularHomologyFunctor_obj_map] at this
 
 /-- Over the whole base, the restriction of `f` to preimages is `f`, as an arrow. -/
 private theorem prop_singularHomologyMap_preimageMap_iff (P : MorphismProperty (ModuleCat.{u} R))
@@ -213,7 +211,8 @@ private theorem isIso_singularHomologyMap_preimageMap_singleton_of_cwComplex
     _root_.TopCat.ofHom (MappingPathFiber.proj (ContinuousMap.id B) b)
   obtain ⟨c, hc⟩ := (MappingPathFiber.nonempty_projFiber_iff (ContinuousMap.id B) b b).2 (.refl b)
   have := isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq hp hp' (ModuleCat.of R R) q hf
-    g (_root_.TopCat.ofHom l.val) (congrArg _root_.TopCat.ofHom l.property) hSne hS c
+    g (_root_.TopCat.ofHom l.val)
+    (by rw [← _root_.TopCat.ofHom_comp, l.property]) hSne hS c
   have hc' : g c = b := (_root_.TopCat.ofHom_apply _ c).trans hc
   rwa [hc'] at this
 
