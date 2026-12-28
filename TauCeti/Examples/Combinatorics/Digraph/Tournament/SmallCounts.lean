@@ -84,7 +84,12 @@ theorem card_isSpanningPath_zmod_three :
 cycle, the rotation `finRotate 3` (`Digraph.isSpanningCycle_finRotate`). -/
 theorem exists_isSpanningCycle_zmod_three :
     ∃ σ, ({ Adj := fun i j => j = i + 1 } : Digraph (ZMod 3)).IsSpanningCycle σ :=
-  ⟨finRotate 3, { isSpanningCycle_finRotate (n := 3) (by decide) with adj := by decide }⟩
+  -- This uses the definitional equality `ZMod 3 = Fin 3` (`ZMod (n + 1)` is defined as
+  -- `Fin (n + 1)`): `finRotate 3` is a permutation of `ZMod 3`, and the `isCycleOn` and
+  -- `nontrivial` fields of `isSpanningCycle_finRotate` transfer unchanged. Only `adj`, which
+  -- compares the rotation with `· + 1` in `ZMod 3`, is checked again here.
+  ⟨(finRotate 3 : Equiv.Perm (ZMod 3)),
+    { isSpanningCycle_finRotate (n := 3) (by decide) with adj := by decide }⟩
 
 /-- The cyclic triangle, on `ZMod 3` with an arc from each `i` to `i + 1`, is strongly
 connected, since it has a spanning cycle. -/
