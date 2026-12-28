@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.ContinuousMap.Bounded.ToContinuousMap
 public import TauCeti.Topology.PathSpace.Moore.Metrizable
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
@@ -110,13 +111,12 @@ theorem continuous_toBoundedContinuousFunction :
 of a length and a path. -/
 private theorem continuous_prodMap_toContinuousMap :
     Continuous fun p : ℝ≥0 × (ℝ≥0 →ᵇ X) ↦ (p.1, p.2.toContinuousMap) :=
-  continuous_fst.prodMk ((ContinuousMap.continuous_of_continuous_uncurry _
-    ContinuousEval.continuous_eval).comp continuous_snd)
+  continuous_fst.prodMk (BoundedContinuousFunction.continuous_toContinuousMap.comp continuous_snd)
 
 /-- Forgetting boundedness is injective on pairs of a length and a path. -/
 private theorem injective_prodMap_toContinuousMap :
     Function.Injective fun p : ℝ≥0 × (ℝ≥0 →ᵇ X) ↦ (p.1, p.2.toContinuousMap) :=
-  Function.injective_id.prodMap fun _ _ h ↦ BoundedContinuousFunction.ext fun t ↦ congr($h t)
+  Function.injective_id.prodMap BoundedContinuousFunction.toContinuousMap_injective
 
 /-- The compact-open path of a Moore path factors through its bounded continuous path. -/
 private theorem comp_length_toBoundedContinuousFunction :
