@@ -10,10 +10,10 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Complementary
 
 /-!
 # Tricomi's function at `b = a`: incomplete Gamma and error functions
@@ -51,7 +51,7 @@ public section
 noncomputable section
 
 open Set
-open scoped Real Topology
+open scoped Real
 
 namespace Complex
 
@@ -93,19 +93,15 @@ theorem kummerU_self (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
 `a` and `w`, with the continuations of both functions. -/
 theorem kummerULog_self (a w : ℂ) :
     kummerULog a a w = exp (exp w) * upperIncompleteGammaLog (1 - a) w := by
-  -- both sides are entire in `w`, and they agree on the strip `|Im w| < π`
+  -- both sides are entire in `w`, and they agree on the real line
   have hL : Differentiable ℂ (kummerULog a a) := by fun_prop
   have hR : Differentiable ℂ fun w => exp (exp w) * upperIncompleteGammaLog (1 - a) w :=
     (by fun_prop : Differentiable ℂ fun w => exp (exp w)).mul
       (differentiable_upperIncompleteGammaLog (1 - a))
-  have hstrip : {u : ℂ | |u.im| < π} ∈ 𝓝 (0 : ℂ) :=
-    (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by simp [Real.pi_pos])
-  refine congrFun (AnalyticOnNhd.eq_of_eventuallyEq (z₀ := 0) (fun u _ => hL.analyticAt u)
-    (fun u _ => hR.analyticAt u) ?_) w
-  filter_upwards [hstrip] with u (hu : |u.im| < π)
-  obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
-  rw [← kummerU_exp a a hu₁ hu₂.le, kummerU_self a (exp_mem_slitPlane_of_abs_im_lt hu),
-    upperIncompleteGammaLog_eq_upperIncompleteGamma_exp _ hu]
+  refine congrFun (hL.eq_of_ofReal_eq hR fun t => ?_) w
+  rw [← kummerU_exp a a (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le]),
+    kummerU_self a (exp_mem_slitPlane_of_abs_im_lt (by simp [Real.pi_pos])),
+    upperIncompleteGammaLog_ofReal]
 
 /-- **DLMF 13.6.8**: `U(½, ½, z²) = √π e^{z²} erfc z` for `Re z > 0`. The condition is needed: at
 `z = -1` the left side is `√π e erfc 1`. -/

@@ -541,7 +541,10 @@ theorem kummerULog_eq_inv_Gamma_mul_rayLaplace {a b w : ℂ} (ha : 0 < a.re) {θ
     kummerULog a b w = (Gamma a)⁻¹ *
       TauCeti.rayLaplace (fun t => t ^ (a - 1) * (1 + t) ^ (b - a - 1)) θ w := by
   set S : Set ℂ := {u | |u.im + θ| < π / 2} with hS
-  have hSo : IsOpen S := isOpen_lt (by fun_prop) continuous_const
+  have hSo : IsOpen S := by
+    simpa [preimage, hS] using
+      (TauCeti.isOpen_setOf_abs_im_lt (π / 2)).preimage
+        (continuous_id.add (continuous_const (y := (θ * I : ℂ))))
   have hSc : IsPreconnected S := by
     simpa [preimage, hS] using
       ((TauCeti.convex_setOf_abs_im_lt (π / 2)).translate_preimage_left (θ * I)).isPreconnected
@@ -562,7 +565,7 @@ theorem kummerULog_eq_inv_Gamma_mul_rayLaplace {a b w : ℂ} (ha : 0 < a.re) {θ
     ring
   refine hL.eqOn_of_preconnected_of_eventuallyEq hR hSc hu₀ ?_ hw
   have h0 : ∀ᶠ u in 𝓝 (-(θ / 2 : ℝ) * I : ℂ), |u.im| < π / 2 :=
-    (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by simpa [abs_div] using hθ2)
+    (TauCeti.isOpen_setOf_abs_im_lt (π / 2)).mem_nhds (by simpa [abs_div] using hθ2)
   filter_upwards [h0, hSo.mem_nhds hu₀] with u hu huS
   obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
   rw [eqOn_rayLaplace_cpow_mul_one_add_cpow a (b - a - 1) hθ (θ' := 0) (by simp [Real.pi_pos])

@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 
 /-!
 # The generalized exponential integral
@@ -111,6 +111,13 @@ def expIntegralELog (p w : ℂ) : ℂ :=
 theorem expIntegralELog_def (p w : ℂ) :
     expIntegralELog p w = cexp ((p - 1) * w) * upperIncompleteGammaLog (1 - p) w := (rfl)
 
+/-- `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`. This is the identity behind the terminant
+DLMF 8.22.1, `F_p(z) = Γ(p)/(2π) E_p(z) = Γ(p)/(2π) z^{p−1} Γ(1 − p, z)`. -/
+theorem cpow_one_sub_mul_expIntegralE (p : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    z ^ (1 - p) * expIntegralE p z = upperIncompleteGamma (1 - p) z := by
+  rw [expIntegralE_def, ← mul_assoc, ← cpow_add _ _ hz, sub_add_sub_cancel', sub_self, cpow_zero,
+    one_mul]
+
 /-! ### Integral representations -/
 
 /-- **DLMF 8.19.2**: `E_p(z) = z^{p−1} ∫_z^∞ e^{−t} t^{−p} dt`, the integral taken along the
@@ -141,8 +148,10 @@ theorem expIntegralE_eq_exp_neg_mul_kummerLaplace (p : ℂ) {z : ℂ} (hz : z �
 theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
     expIntegralE p z = ∫ t in Ioi (1 : ℝ), cexp (-(z * t)) * (t : ℂ) ^ (-p) := by
   have hz0 := slitPlane_ne_zero (Or.inl hz)
-  rw [expIntegralE_def, upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one (1 - p) hz, ← mul_assoc,
-    ← cpow_add _ _ hz0, sub_add_sub_cancel', sub_self, cpow_zero, one_mul, sub_sub_cancel_left]
+  -- multiply by `z^{1−p}`, which turns the left side into `Γ(1 − p, z)`
+  refine mul_left_cancel₀ (cpow_ne_zero_iff.2 (Or.inl hz0) : z ^ (1 - p) ≠ 0) ?_
+  rw [cpow_one_sub_mul_expIntegralE p hz0,
+    upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one _ hz, sub_sub_cancel_left]
 
 /-- **DLMF 8.19.4** (equivalently DLMF 2.11.5): for `Re z > 0` and `Re p > 0`,
 `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt`. This is DLMF 8.6.4
@@ -156,13 +165,6 @@ theorem expIntegralE_eq_mul_integral_div_one_add {p z : ℂ} (hp : 0 < p.re) (hz
     linarith
   rw [expIntegralE_def, upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral ha hz,
     sub_sub_cancel, neg_sub, ← mul_assoc, mul_div_assoc]
-
-/-- `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`. This is the identity behind the terminant
-DLMF 8.22.1, `F_p(z) = Γ(p)/(2π) E_p(z) = Γ(p)/(2π) z^{p−1} Γ(1 − p, z)`. -/
-theorem cpow_one_sub_mul_expIntegralE (p : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    z ^ (1 - p) * expIntegralE p z = upperIncompleteGamma (1 - p) z := by
-  rw [expIntegralE_def, ← mul_assoc, ← cpow_add _ _ hz, sub_add_sub_cancel', sub_self, cpow_zero,
-    one_mul]
 
 /-! ### Recurrence and holomorphy -/
 
