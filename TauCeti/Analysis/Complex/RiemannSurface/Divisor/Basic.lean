@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
+import TauCeti.LinearAlgebra.Finsupp.WeightedPullback
 
 /-!
 # Pullback of divisors on Riemann surfaces
@@ -53,39 +54,25 @@ open AlgebraicGeometry
 variable {X Y Z : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [TopologicalSpace Y]
   [ChartedSpace ℂ Y]
 
-/-- The support of the coefficient function defining divisor pullback is finite. -/
-private theorem finite_support_divisor_pullback (f : FiniteHolomorphicMap X Y)
-    (D : WeilDivisor Y) :
-    (Function.support fun x ↦ (localMultiplicity f x : ℤ) * D (f x)).Finite := by
-  refine (D.support.finite_toSet.preimage' fun y _ ↦ f.finite_fiber y).subset ?_
-  intro x hx
-  have hD : D (f x) ≠ 0 := by
-    intro h
-    exact hx (by simp [h])
-  exact Finsupp.mem_support_iff.mpr hD
+private theorem tendstoCofinite_coe (f : FiniteHolomorphicMap X Y) :
+    Filter.TendstoCofinite (f : X → Y) :=
+  (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr f.finite_fiber
 
 /-- Pullback of a divisor by a finite holomorphic map. The coefficient at `x` is the coefficient
 at `f x`, multiplied by the local multiplicity of `f` at `x`. -/
-def divisorPullback (f : FiniteHolomorphicMap X Y) : WeilDivisor Y →+ WeilDivisor X where
-  toFun D := Finsupp.ofSupportFinite
-    (fun x ↦ (localMultiplicity f x : ℤ) * D (f x))
-    (finite_support_divisor_pullback f D)
-  map_zero' := by
-    apply Finsupp.ext
-    intro x
-    rfl
-  map_add' D E := by
-    apply Finsupp.ext
-    intro x
-    exact mul_add _ _ _
+def divisorPullback (f : FiniteHolomorphicMap X Y) : WeilDivisor Y →+ WeilDivisor X :=
+  letI := tendstoCofinite_coe f
+  (Filter.TendstoCofinite.weightedPullback ℤ (f : X → Y) (localMultiplicity f)).toAddMonoidHom
 
 /-- The coefficient of a pulled-back divisor is the coefficient at the image point multiplied by
 the local multiplicity. -/
 @[simp]
 theorem coeff_divisorPullback (f : FiniteHolomorphicMap X Y) (D : WeilDivisor Y) (x : X) :
     WeilDivisor.coeff (divisorPullback f D) x =
-      (localMultiplicity f x : ℤ) * WeilDivisor.coeff D (f x) :=
-  (rfl)
+      (localMultiplicity f x : ℤ) * WeilDivisor.coeff D (f x) := by
+  have := tendstoCofinite_coe f
+  simpa only [WeilDivisor.coeff_eq_apply, divisorPullback, LinearMap.toAddMonoidHom_coe] using
+    Filter.TendstoCofinite.weightedPullback_apply ℤ (f : X → Y) (localMultiplicity f) D x
 
 /-- Pullback preserves effective divisors. -/
 theorem divisorPullback_nonneg {D : WeilDivisor Y} (hD : 0 ≤ D) (f : FiniteHolomorphicMap X Y) :
@@ -157,13 +144,14 @@ theorem degree_divisorPullback (f : FiniteHolomorphicMap X Y)
     (D : WeilDivisor Y) :
     WeilDivisor.degree (divisorPullback f D) =
       (degree f : ℤ) * WeilDivisor.degree D := by
-  classical
-  induction D using Finsupp.induction with
-  | zero => simp
-  | @single_add y n D _ _ ih =>
-      simp only [map_add, ih, WeilDivisor.single_eq_zsmul_ofPoint, map_zsmul,
-        degree_divisorPullback_ofPoint, WeilDivisor.degree_ofPoint]
-      ring
+  have := tendstoCofinite_coe f
+  have h (y : Y) :
+      Filter.TendstoCofinite.mapDomain (f : X → Y) (localMultiplicity f) y = degree f := by
+    rw [Filter.TendstoCofinite.mapDomain_apply]
+    exact (degree_eq_fiber_sum f y).symm
+  simpa only [WeilDivisor.degree_apply, Finsupp.sum, divisorPullback,
+    LinearMap.toAddMonoidHom_coe] using
+    Filter.TendstoCofinite.sum_weightedPullback ℤ (f : X → Y) (localMultiplicity f) h D
 
 end Compact
 
