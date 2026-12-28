@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Kernel.CondDistrib
+public import TauCeti.Probability.StochasticOrder.UpperSets
 -- Proof-only: the averaging inequality `TauCeti.div_le_add_div_add`.
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Probability.Independence.Basic
@@ -141,14 +142,14 @@ def IsPRDS (μ : Measure Ω) [IsFiniteMeasure μ] (p : Ω → Fin m → ℝ) (I�
     Prop :=
   ∀ i ∈ I₀, ∃ κ : Kernel ℝ (Fin m → ℝ),
     condDistrib p (fun ω ↦ p ω i) μ =ᵐ[μ.map (fun ω ↦ p ω i)] κ ∧
-      ∀ D : Set (Fin m → ℝ), MeasurableSet D → IsUpperSet D → Monotone (fun t ↦ κ t D)
+      ∀ ⦃t t' : ℝ⦄, t ≤ t' → StochasticLE (κ t) (κ t')
 
 /-- Positive regression dependence, unfolded. -/
 theorem isPRDS_iff {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fin m → ℝ}
     {I₀ : Finset (Fin m)} :
     IsPRDS μ p I₀ ↔ ∀ i ∈ I₀, ∃ κ : Kernel ℝ (Fin m → ℝ),
       condDistrib p (fun ω ↦ p ω i) μ =ᵐ[μ.map (fun ω ↦ p ω i)] κ ∧
-        ∀ D : Set (Fin m → ℝ), MeasurableSet D → IsUpperSet D → Monotone (fun t ↦ κ t D) :=
+        ∀ ⦃t t' : ℝ⦄, t ≤ t' → StochasticLE (κ t) (κ t') :=
   Iff.rfl
 
 /-- Independence of each null p-value from the other p-values gives positive regression
@@ -169,7 +170,7 @@ theorem isPRDS_of_indepFun {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fi
   let κ : Kernel ℝ (Fin m → ℝ) := (Kernel.id ×ₖ Kernel.const ℝ (μ.map Y)).map g
   have hκ (t : ℝ) : κ t = (μ.map Y).map fun r ↦ g (t, r) :=
     Kernel.map_id_prod_const_apply (μ.map Y) g hg t
-  refine ⟨κ, ?_, fun D hD hDup t t' htt' ↦ ?_⟩
+  refine ⟨κ, ?_, ?_⟩
   · have := (hind i hi).isZeroOrProbabilityMeasure
     rcases eq_zero_or_isProbabilityMeasure μ with rfl | hμ
     · simp [Filter.EventuallyEq]
@@ -184,10 +185,9 @@ theorem isPRDS_of_indepFun {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fi
       (hasLaw_map hY) (hind i hi).symm hg
     rw [hp_eq] at hae
     filter_upwards [hae] with t ht using ht.trans (hκ t).symm
-  · dsimp only
-    rw [hκ t, hκ t', Measure.map_apply (f := fun r ↦ g (t, r)) (by fun_prop) hD,
-      Measure.map_apply (f := fun r ↦ g (t', r)) (by fun_prop) hD]
-    refine measure_mono fun r hr ↦ hDup (fun j ↦ ?_) hr
+  · intro t t' htt'
+    rw [hκ t, hκ t']
+    refine stochasticLE_map_of_ae_le (by fun_prop) (by fun_prop) (.of_forall fun r j ↦ ?_)
     by_cases h : j = i
     · subst h
       simpa [g] using htt'
@@ -219,11 +219,11 @@ theorem isWPRD_of_isPRDS {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fin 
     refine setLIntegral_mono_ae measurable_const.aemeasurable ?_
     filter_upwards [hκ] with t ht ht'
     rw [← ht]
-    exact le_min (ht ▸ hmono D hD hDup ht') prob_le_one
+    exact le_min (ht ▸ (hmono ht').measure_le hD hDup) prob_le_one
   have hge : c * ν (Set.Ioc u u') ≤ ∫⁻ t in Set.Ioc u u', κ t D ∂ν := by
     rw [← setLIntegral_const]
     exact setLIntegral_mono' measurableSet_Ioc fun t ht ↦
-      (min_le_left _ _).trans (hmono D hD hDup ht.1.le)
+      (min_le_left _ _).trans ((hmono ht.1.le).measure_le hD hDup)
   have hunion := Set.Iic_union_Ioc_eq_Iic huu'
   have hdisj : Disjoint (Set.Iic u) (Set.Ioc u u') := Set.Iic_disjoint_Ioc le_rfl
   have hEu' : ∫⁻ t in Set.Iic u', κ t D ∂ν =
