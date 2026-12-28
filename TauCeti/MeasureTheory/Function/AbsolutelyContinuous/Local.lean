@@ -87,6 +87,17 @@ theorem absolutelyContinuousOnInterval (h : LocallyAbsolutelyContinuousOn f s)
     (hs : s.OrdConnected) (ha : a ∈ s) (hb : b ∈ s) : AbsolutelyContinuousOnInterval f a b :=
   h (hs.uIcc_subset ha hb)
 
+/-- On a right half-line it suffices to check compact intervals in increasing order. -/
+theorem _root_.TauCeti.locallyAbsolutelyContinuousOn_Ioi_iff {c : ℝ} :
+    LocallyAbsolutelyContinuousOn f (Ioi c) ↔
+      ∀ a b : ℝ, c < a → a ≤ b → AbsolutelyContinuousOnInterval f a b := by
+  refine ⟨fun h a b ha hab => h.absolutelyContinuousOnInterval ordConnected_Ioi ha
+    (lt_of_lt_of_le ha hab), ?_⟩
+  intro h a b hab
+  rcases le_total a b with hle | hle
+  · exact h a b (hab left_mem_uIcc) hle
+  · exact (h b a (hab right_mem_uIcc) hle).symm
+
 /-- **Localization.** A function that is locally absolutely continuous on a neighbourhood within `s`
 of every point of `s` is locally absolutely continuous on `s`. -/
 theorem of_forall_exists_mem_nhdsWithin
