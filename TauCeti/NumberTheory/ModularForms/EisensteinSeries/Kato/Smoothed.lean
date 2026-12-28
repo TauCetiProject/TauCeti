@@ -45,9 +45,10 @@ agree, so a single series `TauCeti.EisensteinSeries.smoothedKatoEisensteinE1` re
   with complex scalars.
 * `TauCeti.EisensteinSeries.smoothedKatoEisensteinE_eq` and its analogues: the defining linear
   combinations, with complex scalars.
-* `TauCeti.EisensteinSeries.smoothedKatoEisensteinF2_of_smul_eq` and its analogues: at an index
-  fixed by multiplication by `c`, the smoothing multiplies the series by `c² - c^k`, respectively
-  `c² - c^(2-k)`; in particular `c-F^(2) = (c² - 1) F^(2)`, which is `24 F^(2)` at `c = 5`.
+* `TauCeti.EisensteinSeries.smoothedKatoEisensteinF2_eq_sub_smul_of_smul_eq` and its analogues: at
+  an index fixed by multiplication by `c`, the smoothing multiplies the series by `c² - c^k`,
+  respectively `c² - c^(2-k)`; in particular `c-F^(2) = (c² - 1) F^(2)`, which is `24 F^(2)` at
+  `c = 5`.
 * `TauCeti.EisensteinSeries.coe_smoothedKatoEisensteinE_slash` and its analogues: the
   `SL(2, ℤ)` action on the torsion index through the right action of rows,
   `c-E^(k)_a ∣[k] γ = c-E^(k)_(a γ)`.
@@ -107,7 +108,8 @@ theorem smoothedKatoEisensteinE_eq (c : ℕ) (a : Fin 2 → ZMod N) :
   rw [smoothedKatoEisensteinE, rationalSmoothing_eq_smul_sub, Rat.cast_natCast]
 
 /-- At an index fixed by multiplication by `c`, `c-E^(k)_(α,β) = (c² - c^k) E^(k)_(α,β)`. -/
-theorem smoothedKatoEisensteinE_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N} (h : c • a = a) :
+theorem smoothedKatoEisensteinE_eq_sub_smul_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N}
+    (h : c • a = a) :
     smoothedKatoEisensteinE k hk c a = ((c : ℂ) ^ 2 - (c : ℂ) ^ k) • katoEisensteinE k hk a := by
   rw [smoothedKatoEisensteinE_eq, h, sub_smul]
 
@@ -134,7 +136,8 @@ theorem smoothedKatoEisensteinF_eq (c : ℕ) (a : Fin 2 → ZMod N) :
   rw [smoothedKatoEisensteinF, rationalSmoothing_eq_smul_sub, Rat.cast_natCast]
 
 /-- At an index fixed by multiplication by `c`, `c-F^(k)_(α,β) = (c² - c^(2-k)) F^(k)_(α,β)`. -/
-theorem smoothedKatoEisensteinF_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N} (h : c • a = a) :
+theorem smoothedKatoEisensteinF_eq_sub_smul_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N}
+    (h : c • a = a) :
     smoothedKatoEisensteinF k hk c a =
       ((c : ℂ) ^ 2 - (c : ℂ) ^ (2 - k : ℤ)) • katoEisensteinF k hk a := by
   rw [smoothedKatoEisensteinF_eq, h, sub_smul]
@@ -165,7 +168,8 @@ theorem smoothedKatoEisensteinE1_eq (c : ℕ) (a : Fin 2 → ZMod N) :
   rw [smoothedKatoEisensteinE1, rationalSmoothing_eq_smul_sub, Rat.cast_natCast]
 
 /-- At an index fixed by multiplication by `c`, `c-E^(1)_(α,β) = (c² - c) E^(1)_(α,β)`. -/
-theorem smoothedKatoEisensteinE1_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N} (h : c • a = a) :
+theorem smoothedKatoEisensteinE1_eq_sub_smul_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N}
+    (h : c • a = a) :
     smoothedKatoEisensteinE1 c a = ((c : ℂ) ^ 2 - c) • katoEisensteinE1 a := by
   rw [smoothedKatoEisensteinE1_eq, h, sub_smul]
 
@@ -221,7 +225,8 @@ theorem smoothedKatoEisensteinF2_eq (c : ℕ) (a : Fin 2 → ZMod N) :
 
 /-- At an index fixed by multiplication by `c`, `c-F^(2)_(α,β) = (c² - 1) F^(2)_(α,β)`: `24 F^(2)`
 at `c = 5` and `48 F^(2)` at `c = 7`, the factors of the smoothed Siegel units. -/
-theorem smoothedKatoEisensteinF2_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N} (h : c • a = a) :
+theorem smoothedKatoEisensteinF2_eq_sub_smul_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N}
+    (h : c • a = a) :
     smoothedKatoEisensteinF2 c a = ((c : ℂ) ^ 2 - 1) • katoEisensteinF2 a := by
   rw [smoothedKatoEisensteinF2_eq, h, sub_smul, one_smul]
 
