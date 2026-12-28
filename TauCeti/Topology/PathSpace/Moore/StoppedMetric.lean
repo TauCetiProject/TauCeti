@@ -19,11 +19,13 @@ values. The distance between two states is the difference in lifetimes in absolu
 plus the uniform distance between the constantly extended paths. In particular the
 lifetime distinguishes constant paths with the same spatial value.
 
-We give `TauCeti.MoorePath` this metric over any metric space, retaining its original
-topology. Near any given path the lifetimes are bounded, so uniform convergence on a
-single compact interval controls the entire half-line. Recording the lifetime and
-the bounded continuous function gives a closed embedding, hence completeness for
-complete targets. Polishness follows separately from the compact-open embedding.
+We give `TauCeti.MoorePath` the corresponding pseudometric over any pseudometric space,
+retaining its original topology. Near any given path the lifetimes are bounded, so
+uniform convergence on a single compact interval controls the entire half-line.
+Recording the lifetime and the bounded continuous function gives an embedding with a
+continuous left inverse, hence completeness for complete targets. The embedding is closed
+for Hausdorff targets.
+Polishness follows separately from the compact-open embedding.
 
 ## References
 
@@ -36,66 +38,11 @@ public noncomputable section
 open Filter Topology
 open scoped NNReal BoundedContinuousFunction
 
-namespace ContinuousMap
-
-open TauCeti
-
-variable {X : Type*} [TopologicalSpace X]
-
-/-- Stop a continuous trajectory at time `L`, retaining `L` as its length even if the
-trajectory has already become constant. -/
-def toMoorePath (f : C(ℝ≥0, X)) (L : ℝ≥0) : MoorePath X where
-  toFun t := f (min t L)
-  continuous_toFun := by fun_prop
-  length := L
-  apply_of_length_le' t ht := by simp [min_eq_right ht]
-
-@[simp]
-theorem toMoorePath_apply (f : C(ℝ≥0, X)) (L t : ℝ≥0) :
-    f.toMoorePath L t = f (min t L) := (rfl)
-
-@[simp]
-theorem length_toMoorePath (f : C(ℝ≥0, X)) (L : ℝ≥0) :
-    (f.toMoorePath L).length = L := (rfl)
-
-@[simp]
-theorem source_toMoorePath (f : C(ℝ≥0, X)) (L : ℝ≥0) :
-    (f.toMoorePath L).source = f 0 := by
-  simp [MoorePath.source_def]
-
-@[simp]
-theorem target_toMoorePath (f : C(ℝ≥0, X)) (L : ℝ≥0) :
-    (f.toMoorePath L).target = f L := by
-  simp [MoorePath.target_def]
-
-/-- Stopping is jointly continuous in the trajectory and the stopping time. -/
-@[fun_prop]
-theorem _root_.Continuous.continuousMap_toMoorePath {Y : Type*} [TopologicalSpace Y]
-    {f : Y → C(ℝ≥0, X)} {L : Y → ℝ≥0} (hf : Continuous f) (hL : Continuous L) :
-    Continuous fun y ↦ (f y).toMoorePath (L y) := by
-  rw [MoorePath.continuous_iff]
-  simp only [length_toMoorePath, toMoorePath_apply]
-  exact ⟨hL, by fun_prop⟩
-
-end ContinuousMap
-
 namespace TauCeti.MoorePath
 
 section Topology
 
 variable {X : Type*} [TopologicalSpace X]
-
-@[simp]
-theorem toMoorePath_toContinuousMap (γ : MoorePath X) :
-    γ.toContinuousMap.toMoorePath γ.length = γ :=
-  ext (by simp) fun t ↦ (ContinuousMap.toMoorePath_apply ..).trans (γ.apply_min_length t)
-
-/-- The stopping rule cuts out a closed subspace in the compact-open model. -/
-theorem isClosedEmbedding_length_toContinuousMap [T2Space X] :
-    IsClosedEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap) :=
-  Function.LeftInverse.isClosedEmbedding
-    (f := fun p : ℝ≥0 × C(ℝ≥0, X) ↦ p.2.toMoorePath p.1)
-    toMoorePath_toContinuousMap (by fun_prop) isEmbedding_length_toContinuousMap.continuous
 
 /-- The space of stopped paths in a Polish space is Polish. -/
 instance [PolishSpace X] : PolishSpace (MoorePath X) :=
@@ -106,15 +53,6 @@ instance : MeasurableSpace (MoorePath X) := borel _
 
 instance : BorelSpace (MoorePath X) := ⟨rfl⟩
 
-/-- A stopped path has compact range even though its domain is unbounded. -/
-theorem isCompact_range (γ : MoorePath X) : IsCompact (Set.range γ) := by
-  have h : Set.range γ = γ '' Set.Icc 0 γ.length := by
-    refine Set.Subset.antisymm ?_ (Set.image_subset_range _ _)
-    rintro _ ⟨t, rfl⟩
-    exact ⟨_, ⟨zero_le, min_le_right t γ.length⟩, γ.apply_min_length t⟩
-  rw [h]
-  exact isCompact_Icc.image γ.continuous
-
 end Topology
 
 section Bounded
@@ -124,7 +62,9 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- The constant extension of a Moore path, viewed as a bounded continuous function
 with the uniform distance. -/
 def toBoundedContinuousFunction (γ : MoorePath X) : ℝ≥0 →ᵇ X :=
-  ⟨γ.toContinuousMap, Metric.isBounded_range_iff.mp γ.isCompact_range.isBounded⟩
+  BoundedContinuousFunction.mkOfBound γ.toContinuousMap (Metric.diam (Set.range γ)) fun s t ↦
+    Metric.dist_le_diam_of_mem γ.isCompact_range.isBounded (Set.mem_range_self s)
+      (Set.mem_range_self t)
 
 @[simp]
 theorem toBoundedContinuousFunction_apply (γ : MoorePath X) (t : ℝ≥0) :
@@ -153,36 +93,43 @@ theorem continuous_toBoundedContinuousFunction :
   · rw [γ.apply_of_length_le (hL.le.trans ht), δ.apply_of_length_le (hd.le.trans ht)]
     simpa only [γ.apply_of_length_le hL.le, δ.apply_of_length_le hd.le] using hδ L ⟨zero_le, le_rfl⟩
 
-end Bounded
+private theorem continuous_stop :
+    Continuous fun p : WithLp 1 (ℝ≥0 × (ℝ≥0 →ᵇ X)) ↦ p.snd.toContinuousMap.toMoorePath p.fst := by
+  refine Continuous.continuousMap_toMoorePath ?_ (WithLp.continuous_fst ..)
+  exact ContinuousMap.continuous_of_continuous_uncurry _
+    (((WithLp.continuous_snd ..).comp continuous_fst).eval continuous_snd)
 
-variable {X : Type*} [MetricSpace X]
+private theorem leftInverse_stop :
+    Function.LeftInverse
+      (fun p : WithLp 1 (ℝ≥0 × (ℝ≥0 →ᵇ X)) ↦ p.snd.toContinuousMap.toMoorePath p.fst)
+      (fun γ : MoorePath X ↦ WithLp.toLp 1 (γ.length, γ.toBoundedContinuousFunction)) := by
+  intro γ
+  simp
 
-/-- The length and uniform path coordinates give a closed embedding into their
-sum metric product. This product is complete when `X` is complete. -/
-theorem isClosedEmbedding_length_toBoundedContinuousFunction :
+/-- The length and uniform path coordinates embed Moore paths into their sum metric product. -/
+theorem isEmbedding_length_toBoundedContinuousFunction :
+    IsEmbedding fun γ : MoorePath X ↦
+      WithLp.toLp 1 (γ.length, γ.toBoundedContinuousFunction) :=
+  leftInverse_stop.isEmbedding continuous_stop (by fun_prop)
+
+/-- For a Hausdorff target the image of the length and uniform path coordinates is closed. -/
+theorem isClosedEmbedding_length_toBoundedContinuousFunction [T2Space X] :
     IsClosedEmbedding fun γ : MoorePath X ↦
       WithLp.toLp 1 (γ.length, γ.toBoundedContinuousFunction) := by
-  refine (WithLp.homeomorphProd 1 ℝ≥0 (ℝ≥0 →ᵇ X)).symm.isClosedEmbedding.comp
-    (f := fun γ : MoorePath X ↦ (γ.length, γ.toBoundedContinuousFunction)) ?_
-  let stop := fun p : ℝ≥0 × (ℝ≥0 →ᵇ X) ↦ p.2.toContinuousMap.toMoorePath p.1
-  have hstop : Continuous stop := by
-    refine Continuous.continuousMap_toMoorePath ?_ continuous_fst
-    exact ContinuousMap.continuous_of_continuous_uncurry _
-      ((continuous_snd.comp continuous_fst).eval continuous_snd)
-  refine Function.LeftInverse.isClosedEmbedding (f := stop) ?_ hstop (by fun_prop)
-  intro γ
-  simp [stop]
+  let := MetricSpace.ofT0PseudoMetricSpace X
+  exact leftInverse_stop.isClosedEmbedding continuous_stop
+    isEmbedding_length_toBoundedContinuousFunction.continuous
 
-/-- The stopped-path metric is the sum of the distances in the length and uniform
+/-- The stopped-path pseudometric is the sum of the distances in the length and uniform
 path coordinates. Its topology is the original Moore path topology. -/
-instance : MetricSpace (MoorePath X) :=
-  isClosedEmbedding_length_toBoundedContinuousFunction.isEmbedding.comapMetricSpace _
+instance : PseudoMetricSpace (MoorePath X) :=
+  isEmbedding_length_toBoundedContinuousFunction.comapPseudoMetricSpace
 
 /-- Decompose the metric into its two coordinates. -/
 theorem dist_eq_add_dist (γ δ : MoorePath X) :
     dist γ δ = dist γ.length δ.length +
       dist γ.toBoundedContinuousFunction δ.toBoundedContinuousFunction := by
-  rw [← isClosedEmbedding_length_toBoundedContinuousFunction.isEmbedding.to_isometry.dist_eq,
+  rw [← isEmbedding_length_toBoundedContinuousFunction.to_isometry.dist_eq,
     WithLp.prod_dist_eq_add (by simp)]
   simp
 
@@ -200,25 +147,24 @@ theorem dist_le_iff {γ δ : MoorePath X} {r : ℝ} :
   rw [dist_eq_add_dist, ← le_sub_iff_add_le', BoundedContinuousFunction.dist_le_iff_of_nonempty]
   simp only [toBoundedContinuousFunction_apply, ← le_sub_iff_add_le']
 
-/-- Constant paths retain the full distance between their lengths. -/
-@[simp]
-theorem dist_constOfLength_constOfLength (x y : X) (L M : ℝ≥0) :
-    dist (constOfLength x L) (constOfLength y M) = dist L M + dist x y := by
-  simp [dist_eq]
+/-- Stopping the limit in the complete product gives a limit in the stopped-path space. -/
+instance [CompleteSpace X] : CompleteSpace (MoorePath X) :=
+  CompleteSpace.of_comp_eq_id _ _ leftInverse_stop.comp_eq_id continuous_stop
+    isEmbedding_length_toBoundedContinuousFunction.to_isometry.uniformContinuous
 
-/-- The stopped-path metric is complete for every complete spatial metric. -/
-instance [CompleteSpace X] : CompleteSpace (MoorePath X) := by
-  have h := isClosedEmbedding_length_toBoundedContinuousFunction (X := X)
-  rw [completeSpace_iff_isComplete_range h.isEmbedding.to_isometry.isUniformInducing]
-  exact h.isClosed_range.isComplete
-
-/-- On a compact exploration interval, convergence of histories is uniform in
-exploration time for the stopped-path distance. -/
+/-- On a compact space `K`, convergence in `C(K, MoorePath X)` is equivalent to uniform
+convergence in the stopped-path distance. -/
 theorem tendsto_iff_uniform_dist {K ι : Type*} [TopologicalSpace K] [CompactSpace K]
     {l : Filter ι} {W : ι → C(K, MoorePath X)} {w : C(K, MoorePath X)} :
     Tendsto W l (𝓝 w) ↔ Tendsto (fun i ↦ ⨆ s : K,
       (dist (W i s).length (w s).length + ⨆ t : ℝ≥0, dist (W i s t) (w s t))) l (𝓝 0) := by
   rw [tendsto_iff_dist_tendsto_zero]
   simp only [ContinuousMap.dist_eq_iSup, dist_eq]
+
+end Bounded
+
+/-- For metric targets the stopped-path distance separates Moore paths. -/
+instance {X : Type*} [MetricSpace X] : MetricSpace (MoorePath X) :=
+  isEmbedding_length_toBoundedContinuousFunction.comapMetricSpace _
 
 end TauCeti.MoorePath

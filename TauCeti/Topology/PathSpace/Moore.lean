@@ -40,6 +40,7 @@ parametrized by the unit interval: when `X` is a point, the Moore loops at it fo
 * `TauCeti.MoorePath X`: Moore paths in `X`, with `length`, `source` and `target`.
 * `TauCeti.MoorePath.refl x`: the constant path at `x` of length zero, and
   `TauCeti.MoorePath.constOfLength x L`: the constant path at `x` of length `L`.
+* `ContinuousMap.toMoorePath`: a continuous trajectory stopped at a prescribed length.
 * `TauCeti.MoorePath.trans`: concatenation of two Moore paths with matching endpoints.
 * `TauCeti.MoorePath.symm`: the reversal of a Moore path.
 * `TauCeti.MoorePath.rescale γ ℓ`: the Moore path `γ` reparametrized to the length `ℓ`.
@@ -193,6 +194,65 @@ theorem continuous_source : Continuous (source : MoorePath X → X) :=
 @[fun_prop]
 theorem continuous_target : Continuous (target : MoorePath X → X) :=
   continuous_eval.comp (continuous_id.prodMk continuous_length)
+
+/-! ### Stopping continuous trajectories -/
+
+/-- Stop a continuous trajectory at time `L`, retaining `L` as its length even if the
+trajectory has already become constant. -/
+def _root_.ContinuousMap.toMoorePath (f : C(ℝ≥0, X)) (L : ℝ≥0) : MoorePath X where
+  toFun t := f (min t L)
+  continuous_toFun := by fun_prop
+  length := L
+  apply_of_length_le' t ht := by simp [min_eq_right ht]
+
+@[simp]
+theorem _root_.ContinuousMap.toMoorePath_apply (f : C(ℝ≥0, X)) (L t : ℝ≥0) :
+    f.toMoorePath L t = f (min t L) := (rfl)
+
+@[simp]
+theorem _root_.ContinuousMap.length_toMoorePath (f : C(ℝ≥0, X)) (L : ℝ≥0) :
+    (f.toMoorePath L).length = L := (rfl)
+
+@[simp]
+theorem _root_.ContinuousMap.source_toMoorePath (f : C(ℝ≥0, X)) (L : ℝ≥0) :
+    (f.toMoorePath L).source = f 0 := by
+  simp [MoorePath.source_def]
+
+@[simp]
+theorem _root_.ContinuousMap.target_toMoorePath (f : C(ℝ≥0, X)) (L : ℝ≥0) :
+    (f.toMoorePath L).target = f L := by
+  simp [MoorePath.target_def]
+
+/-- Stopping is jointly continuous in the trajectory and the stopping time. -/
+@[fun_prop]
+theorem _root_.Continuous.continuousMap_toMoorePath
+    {f : Y → C(ℝ≥0, X)} {L : Y → ℝ≥0} (hf : Continuous f) (hL : Continuous L) :
+    Continuous fun y ↦ (f y).toMoorePath (L y) := by
+  rw [MoorePath.continuous_iff]
+  simp only [ContinuousMap.length_toMoorePath, ContinuousMap.toMoorePath_apply]
+  exact ⟨hL, by fun_prop⟩
+
+@[simp]
+theorem toMoorePath_toContinuousMap (γ : MoorePath X) :
+    γ.toContinuousMap.toMoorePath γ.length = γ :=
+  ext (by simp) fun t ↦ (ContinuousMap.toMoorePath_apply ..).trans (γ.apply_min_length t)
+
+/-- For a Hausdorff target, the length and the constantly extended path give a closed
+embedding into the product with the compact-open function space. -/
+theorem isClosedEmbedding_length_toContinuousMap [T2Space X] :
+    Topology.IsClosedEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap) :=
+  Function.LeftInverse.isClosedEmbedding
+    (f := fun p : ℝ≥0 × C(ℝ≥0, X) ↦ p.2.toMoorePath p.1)
+    toMoorePath_toContinuousMap (by fun_prop) isEmbedding_length_toContinuousMap.continuous
+
+/-- A stopped path has compact range even though its domain is unbounded. -/
+theorem isCompact_range (γ : MoorePath X) : IsCompact (Set.range γ) := by
+  have h : Set.range γ = γ '' Set.Icc 0 γ.length := by
+    refine Set.Subset.antisymm ?_ (Set.image_subset_range _ _)
+    rintro _ ⟨t, rfl⟩
+    exact ⟨_, ⟨zero_le, min_le_right t γ.length⟩, γ.apply_min_length t⟩
+  rw [h]
+  exact isCompact_Icc.image γ.continuous
 
 /-! ### Points joined along a Moore path -/
 
