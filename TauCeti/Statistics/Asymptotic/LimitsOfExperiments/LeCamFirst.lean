@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.PositiveTruncation
 public import TauCeti.Probability.Distributions.LogNormal.Basic
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -196,16 +197,13 @@ theorem IsContiguous.exists_eventually_lt_integral_positiveTruncation {Ω : ℕ 
   -- Otherwise there are sets with `P`-mass tending to zero and `Q`-mass at least `1 - c`
   -- along a subsequence `φ`; `κ` is the truncation level used at each index.
   obtain ⟨φ, hφ, hle⟩ := extraction_forall_of_frequently hne
-  set κ : ℕ → ℕ := Function.extend φ id id with hκdef
+  let κ : ℕ → ℕ := Function.extend φ id id
   have hκφ (k : ℕ) : κ (φ k) = k := hφ.injective.extend_apply _ _ k
+  have hid : Tendsto (id : ℕ → ℕ) cofinite atTop := by
+    rw [Nat.cofinite_eq_atTop]
+    exact tendsto_id
   have hκ : Tendsto κ atTop atTop := by
-    refine tendsto_atTop.2 fun m ↦ ?_
-    filter_upwards [eventually_ge_atTop (φ m), eventually_ge_atTop m] with n hn hmn
-    by_cases hex : ∃ k, φ k = n
-    · obtain ⟨k, rfl⟩ := hex
-      rw [hκφ]
-      exact hφ.le_iff_le.1 hn
-    · rwa [hκdef, Function.extend_apply' _ _ _ hex]
+    simpa only [Nat.cofinite_eq_atTop] using hid.extend_cofinite_of_tendsto φ hid
   choose A hA hPA hQA using fun n ↦ exists_measurableSet_one_sub_le (P n) (Q n) (κ n)
   have hP : Tendsto (fun n ↦ (P n).real (A n)) atTop (𝓝 0) := by
     refine squeeze_zero' (.of_forall fun n ↦ measureReal_nonneg) ?_
