@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Asymptotics.SecondOrder
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Rpow
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Steinhaus.Holomorphic
 import TauCeti.RingTheory.Binomial
 
