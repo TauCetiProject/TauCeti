@@ -41,8 +41,8 @@ eigenvectors entering through `wᵀ`.
 
 ## Main results
 
-* `Matrix.exists_eigenvectors_of_analyticOrderAt_det_eq_one`: normalized left and right
-  eigenvectors exist at a simple zero of the determinant.
+* `Matrix.exists_eigenvectors_of_deriv_det_ne_zero`: normalized left and right
+  eigenvectors exist if `F` is differentiable at `μ`, `det F(μ) = 0` and `(det F)'(μ) ≠ 0`.
 * `Matrix.adjugate_eq_deriv_det_smul_vecMulVec`: the adjugate of `F(μ)` is `(det F)'(μ) v wᵀ`.
 * `Matrix.exists_analyticAt_inv_eq_smul_vecMulVec_add`: Keldysh's theorem near one simple
   eigenvalue, for every normalized pair of eigenvectors.
@@ -79,15 +79,14 @@ theorem adjugate_eq_deriv_det_smul_vecMulVec
   rw [deriv_det_eq_trace hF, ht, smul_mul, trace_smul,
     ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hvw, smul_eq_mul, mul_one]
 
-/-- **Normalized eigenvectors at a simple eigenvalue.** If `F` is differentiable at `μ` and
-`det F` has a simple zero there, then there are `v` and `w` with `F(μ) v = 0`, `wᵀ F(μ) = 0` and
-`wᵀ F'(μ) v = 1`. -/
-theorem exists_eigenvectors_of_analyticOrderAt_det_eq_one
+/-- **Normalized eigenvectors at a simple eigenvalue.** If `F` is differentiable at `μ`,
+`det F(μ) = 0` and `(det F)'(μ) ≠ 0`, then there are `v` and `w` with `F(μ) v = 0`, `wᵀ F(μ) = 0`
+and `wᵀ F'(μ) v = 1`. -/
+theorem exists_eigenvectors_of_deriv_det_ne_zero
     (hF : ∀ i j, DifferentiableAt 𝕜 (fun z ↦ F z i j) μ)
-    (hdet : analyticOrderAt (fun z ↦ (F z).det) μ = 1) :
+    (hdet0 : (F μ).det = 0) (hd : deriv (fun z ↦ (F z).det) μ ≠ 0) :
     ∃ v w : n → 𝕜, F μ *ᵥ v = 0 ∧ w ᵥ* F μ = 0 ∧
       w ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ v) = 1 := by
-  obtain ⟨_, hdet0, hd⟩ := TauCeti.analyticOrderAt_eq_one_iff.mp hdet
   rw [deriv_det_eq_trace hF] at hd
   obtain ⟨a, b, hab⟩ : ∃ a b, (F μ).adjugate a b ≠ 0 := by
     by_contra! h
@@ -211,8 +210,9 @@ theorem exists_inv_eq_sum_smul_vecMulVec_star_add {F : ℂ → Matrix n n ℂ} {
         ∀ z ∈ Ω, z ∉ Λ →
           (F z)⁻¹ = ∑ μ ∈ Λ, (z - μ)⁻¹ • vecMulVec (v μ) (star (w μ)) + R z := by
   choose! v w hvw using fun μ (hμ : μ ∈ Λ) ↦
-    exists_eigenvectors_of_analyticOrderAt_det_eq_one
-      (fun i j ↦ (hF i j μ (hΛΩ hμ)).differentiableAt) (hsimple μ hμ)
+    let ⟨_, hdet0, hd⟩ := TauCeti.analyticOrderAt_eq_one_iff.mp (hsimple μ hμ)
+    exists_eigenvectors_of_deriv_det_ne_zero
+      (fun i j ↦ (hF i j μ (hΛΩ hμ)).differentiableAt) hdet0 hd
   refine ⟨v, fun μ ↦ star (w μ), fun μ hμ ↦ by simpa only [star_star] using hvw μ hμ, ?_⟩
   simpa only [star_star] using exists_analyticOnNhd_inv_eq_sum_smul_vecMulVec_add hF hΛ hsimple
     (fun μ hμ ↦ (hvw μ hμ).1) (fun μ hμ ↦ (hvw μ hμ).2.1) fun μ hμ ↦ (hvw μ hμ).2.2
