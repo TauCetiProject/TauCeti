@@ -15,7 +15,9 @@ import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 -- cochain map followed by the cubical identification; the proofs of this file compare cochain maps
 -- built on that description, which stays hidden from consumers.
 import all TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
+import all TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Fibration
 import all TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence
+import all TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing.CochainMap
 
 /-!
 # Brown's theorem in homology
@@ -214,28 +216,13 @@ theorem coefficientCochainComplexMap_comp_fibrationComparisonCochainMap
       M.fibrationComparisonCochainMap p ≫
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom (mapOver h hh)))
           ComplexShape.embeddingDownNat := by
-  have key : M.cocycle.coefficientCochainComplexMap _ _ (fibrationLocalSystemMap R h hh) ≫
-      gradedCochainComplexHom (M.fibrationComparison p'') (M.isHomogeneous_fibrationComparison p'')
-        (fun _ f ↦ (M.fibrationComparison_coefficientDifferential p'' f).symm) =
-        gradedCochainComplexHom (M.fibrationComparison p) (M.isHomogeneous_fibrationComparison p)
-            (fun _ f ↦ (M.fibrationComparison_coefficientDifferential p f).symm) ≫
-          cubicalChainModuleCochainComplexHom (G := H) (G' := H) R (mapOver h hh) := by
-    -- Both sides are graded cochain maps of composite linear maps, which agree by the
-    -- naturality of the comparison on elements.
-    refine (gradedCochainComplexHom_comp _ _ _ _ _ _).symm.trans (Eq.trans ?_
-      (gradedCochainComplexHom_comp _ _ _ _ _ _))
-    congr 1
-    refine LinearMap.ext fun u ↦ ?_
-    simp only [LinearMap.comp_apply]
-    rw [← M.fibrationComparison_mapRange h hh u]
-    congr 1
-    ext x : 1
-    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      LinearMap.restrictScalars_apply]
-    exact fibrationLocalSystemMap_apply R h hh (u x)
-  exact ((reassoc_of% key) _).trans ((congrArg (_ ≫ ·)
-    (cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom _)).trans
-      (Category.assoc _ _ _).symm)
+  -- Both sides pair the coefficients with the chains `g(x)` along `((e, γ), δ) ↦ (h e, γ ⋆ δ)`.
+  exact (coefficientCochainComplexMap_comp_coefficientPairingCochainMap M.cocycle M.comparison_mem
+    M.linearCombination_comparison_m Fiber.appendFromMap_op_smul (Fiber.map h hh)
+    (fibrationLocalSystemMap R h hh) (fibrationLocalSystemMap_apply R h hh) (fun a x y ↦ by
+      rw [ContinuousMap.comp_apply, ContinuousMap.comp_apply, Fiber.appendFromMap_op_smul])
+    (Fiber.mapOver_comp_appendFromMap h hh).symm).trans
+      (coefficientPairingCochainMap_comp_extendMap _ _ _ _ _ _).symm
 
 /-- **Naturality of the fibration comparison to the chains on `E` in maps over `B`.** Let
 `h : E → E''` be a map over `B`, from `p` to `p''`. The comparison of `p''` on the coefficients
