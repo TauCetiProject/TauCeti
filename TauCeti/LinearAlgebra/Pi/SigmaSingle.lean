@@ -56,15 +56,19 @@ theorem linearIndepOn_sigma_single [Fintype κ] {R : Type*} [Semiring R] [∀ k,
     (hf : ∀ k, LinearIndepOn R (f k) (s k)) :
     LinearIndepOn R (fun i : Σ k, ι k ↦ (Pi.single i.1 (f i.1 i.2) : ∀ k, X k))
       (Finset.univ.sigma s : Finset (Σ k, ι k)) := by
-  have hφ : Injective fun i : (Finset.univ.sigma s : Finset (Σ k, ι k)) ↦
-      (⟨i.val.fst, ⟨i.val.snd, (Finset.mem_sigma.mp i.property).2⟩⟩ : Σ k, s k) := by
+  -- An index of the set `Finset.univ.sigma s` is an index `⟨k, i⟩` with `i` in the set `s k`.
+  have hφ : Injective fun i : ((Finset.univ.sigma s : Finset (Σ k, ι k)) : Set (Σ k, ι k)) ↦
+      (⟨i.val.fst, ⟨i.val.snd, Finset.mem_coe.mpr (Finset.mem_sigma.mp i.property).2⟩⟩ :
+        Σ k, (s k : Set (ι k))) := by
     rintro ⟨⟨k, i⟩, hi⟩ ⟨⟨l, j⟩, hj⟩ h
     simp only [Sigma.mk.injEq] at h
     obtain ⟨rfl, h⟩ := h
     simp only [heq_eq_eq, Subtype.mk.injEq] at h
     subst h
     rfl
-  exact (Pi.linearIndependent_single (fun k (i : s k) ↦ f k i) fun k ↦ hf k).comp _ hφ
+  exact linearIndependent_restrict_iff.mp <|
+    (Pi.linearIndependent_single (fun k (i : (s k : Set (ι k))) ↦ f k i)
+      fun k ↦ (hf k).linearIndependent).comp _ hφ
 
 /-- A vector of the additive closure of a family of vectors of the factor `k`, placed in that
 factor, lies in the additive closure of the family on the disjoint union of the index sets. -/

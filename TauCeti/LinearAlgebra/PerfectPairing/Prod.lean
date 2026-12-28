@@ -100,6 +100,7 @@ instance IsPerfPair.sum_compl₁₂_proj (p : ∀ k, Mₖ k →ₗ[R] Nₖ k →
 
 /-- The orthogonal sum of a finite family of pairings pairs a vector of one factor through the
 pairing of that factor. -/
+@[simp↓]
 theorem sum_compl₁₂_proj_apply_single_left [DecidableEq κ] (p : ∀ k, Mₖ k →ₗ[R] Nₖ k →ₗ[R] R)
     (k : κ) (x : Mₖ k) (y : ∀ k, Nₖ k) :
     (∑ m, (p m).compl₁₂ (proj m) (proj m)) (Pi.single k x) y = p k x (y k) := by
@@ -109,6 +110,7 @@ theorem sum_compl₁₂_proj_apply_single_left [DecidableEq κ] (p : ∀ k, Mₖ
 
 /-- The orthogonal sum of a finite family of pairings pairs a vector of one factor of the second
 product through the pairing of that factor. -/
+@[simp↓]
 theorem sum_compl₁₂_proj_apply_single_right [DecidableEq κ] (p : ∀ k, Mₖ k →ₗ[R] Nₖ k →ₗ[R] R)
     (x : ∀ k, Mₖ k) (k : κ) (y : Nₖ k) :
     (∑ m, (p m).compl₁₂ (proj m) (proj m)) x (Pi.single k y) = p k (x k) y := by

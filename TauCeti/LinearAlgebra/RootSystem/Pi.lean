@@ -107,11 +107,13 @@ theorem coe_coroot_pi : ⇑(pi P).coroot = fun i ↦ Pi.single i.1 ((P i.1).coro
   funext (coroot_pi P)
 
 /-- A weight in one factor pairs with a coweight through the pairing of that factor. -/
+@[simp high]
 theorem toLinearMap_pi_single_left (k : κ) (x : M k) (y : ∀ k, N k) :
     (pi P).toLinearMap (Pi.single k x) y = (P k).toLinearMap x (y k) :=
   LinearMap.sum_compl₁₂_proj_apply_single_left _ k x y
 
 /-- A coweight in one factor pairs with a weight through the pairing of that factor. -/
+@[simp high]
 theorem toLinearMap_pi_single_right (k : κ) (x : ∀ k, M k) (y : N k) :
     (pi P).toLinearMap x (Pi.single k y) = (P k).toLinearMap (x k) y :=
   LinearMap.sum_compl₁₂_proj_apply_single_right _ x k y

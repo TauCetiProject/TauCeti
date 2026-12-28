@@ -229,13 +229,46 @@ theorem weightEquiv_piComponentCycleEquiv_symm_apply (x : LinearMap.fixedSubmodu
       rw [Equiv.weightEquiv_apply, piComponentCycleEquiv, Equiv.weightMap_mk'_apply]
   rw [h, LinearEquiv.symm_symm, Equiv.fixedSubmoduleEquivPi_apply]
 
+/-- The weight map of the equivalence of the orthogonal sum with the fold cancels its inverse. -/
+@[simp↓]
+theorem weightMap_piComponentCycleEquiv_weightEquiv_symm
+    (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (F.piComponentCycleEquiv G hC).weightMap ((F.piComponentCycleEquiv G hC).weightEquiv.symm x) =
+      x :=
+  Equiv.weightMap_weightEquiv_symm _ x
+
+/-- The weight equivalence of the orthogonal sum with the fold cancels its inverse. -/
+@[simp↓]
+theorem weightEquiv_piComponentCycleEquiv_apply_symm_apply
+    (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (F.piComponentCycleEquiv G hC).weightEquiv
+      ((F.piComponentCycleEquiv G hC).weightEquiv.symm x) = x :=
+  LinearEquiv.apply_symm_apply _ x
+
 /-- The equivalence of the orthogonal sum with the fold sends the root `u` of the summand `k` to its
 cycle sum. -/
-@[simp]
+@[simp low]
 theorem indexEquiv_piComponentCycleEquiv_apply
     (u : Σ k, (P.componentPairing (C k)).foldedIndices (σ.componentReturn (C k))) :
     (F.piComponentCycleEquiv G hC).indexEquiv u = σ.componentCycleIndex (C u.1) u.2 := by
   rw [piComponentCycleEquiv, Equiv.indexEquiv_mk', Equiv.sigmaFoldedIndicesEquiv_apply]
+
+/-- The inverse of the equivalence of the orthogonal sum with the fold recovers a folded root of the
+return map of `C k` from its image. -/
+@[simp]
+theorem indexEquiv_piComponentCycleEquiv_symm_componentCycleIndex (k : κ)
+    (u : (P.componentPairing (C k)).foldedIndices (σ.componentReturn (C k))) :
+    (F.piComponentCycleEquiv G hC).indexEquiv.symm (σ.componentCycleIndex (C k) u) = ⟨k, u⟩ := by
+  rw [_root_.Equiv.symm_apply_eq, indexEquiv_piComponentCycleEquiv_apply]
+
+/-- The inverse of the equivalence of the orthogonal sum with the fold sends the `σ`-orbit sum of a
+root of `C k` to the orbit sum of that root under the return map of `C k`, in the summand `k`. -/
+@[simp]
+theorem indexEquiv_piComponentCycleEquiv_symm_orbitSum (k : κ) (i : (C k).supp) :
+    (F.piComponentCycleEquiv G hC).indexEquiv.symm ⟨_, P.orbitSum_mem_foldedIndices σ i⟩ =
+      ⟨k, ⟨_, (P.componentPairing (C k)).orbitSum_mem_foldedIndices _ i⟩⟩ := by
+  rw [← Equiv.componentCycleIndex_orbitSum,
+    indexEquiv_piComponentCycleEquiv_symm_componentCycleIndex]
 
 /-- The equivalence of the orthogonal sum with the fold carries the orthogonal sum of the bases of
 the summands to the base of the fold. -/
