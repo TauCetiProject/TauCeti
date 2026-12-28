@@ -126,7 +126,9 @@ moving points lie one on each curve through a side (`Sym.append_mem_pi_iff`). So
 has the boundary conditions `Sym.pi Tα` and `Sym.pi Tβ` of `v`, and by the uniqueness above two
 holomorphic discs in the class of the rectangle with constant coordinates differ by a real
 translation (`TauCeti.exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator`). The
-surjectivity of the linearized operator at `v` is not addressed here.
+surjectivity of the linearized operator at `v` is not addressed here. For maps to `Sym² ℂ` which are
+holomorphic on a neighbourhood of the closed strip, with the asymptotics of convex corners at the
+ends, it is `TauCeti.StripSobolev.IsHolomorphicRectangle.surjective_movingCauchyRiemann`.
 
 ## References
 
