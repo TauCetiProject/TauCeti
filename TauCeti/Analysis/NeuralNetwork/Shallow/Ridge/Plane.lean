@@ -93,21 +93,19 @@ theorem not_denseOnCompacts_ridgeSpan_of_subset_iUnion {ι : Type*} [Finite ι]
   choose v hv hv0 using fun i => Submodule.exists_mem_ne_zero_of_ne_bot (hV i)
   obtain ⟨w, hw⟩ := SeparatingDual.exists_forall_apply_ne_zero (𝕜 := ℝ) v hv0
   -- The alternating sum of the values at the vertices of the parallelepiped spanned by `v`.
-  let L : (E → ℝ) →ₗ[ℝ] ℝ :=
+  let L : (E → ℝ) →L[ℝ] ℝ :=
     ∑ s : Finset ι, (-1 : ℝ) ^ ((Finset.univ : Finset ι).card - s.card) •
-      LinearMap.proj (∑ i ∈ s, v i)
+      ContinuousLinearMap.proj (∑ i ∈ s, v i)
   have hL (g : E → ℝ) :
       L g = ∑ s : Finset ι, (-1) ^ ((Finset.univ : Finset ι).card - s.card) * g (∑ i ∈ s, v i) := by
     simp [L]
-  have hLcont : Continuous L := by
-    simp only [funext hL]
-    fun_prop
   -- It vanishes on ridge functions, which do not change along one of the edges.
   have hker : ridgeSpan Ω ≤ L.ker := by
     refine ridgeSpan_le_iff.mpr fun a ha h _ => ?_
     obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (hΩ ha)
     have haj : ⟪a, v j⟫ = 0 := Submodule.inner_right_of_mem_orthogonal hj (hv j)
-    rw [LinearMap.mem_ker, hL, ← Finset.powerset_univ, ← Finset.insert_erase (Finset.mem_univ j),
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hL, ← Finset.powerset_univ,
+      ← Finset.insert_erase (Finset.mem_univ j),
       Finset.sum_powerset_insert_neg_one_pow_mul (Finset.notMem_erase j _)
         (fun s => h ⟪a, ∑ i ∈ s, v i⟫)]
     refine Finset.sum_eq_zero fun s hs => ?_
@@ -117,10 +115,8 @@ theorem not_denseOnCompacts_ridgeSpan_of_subset_iUnion {ι : Type*} [Finite ι]
   have hexp : L (fun x => Real.exp (w x)) = ∏ i, (Real.exp (w (v i)) - 1) := by
     simp only [sub_eq_add_neg, Fintype.prod_add, Finset.prod_const, Finset.card_compl,
       Finset.card_univ, hL, map_sum, Real.exp_sum, mul_comm]
-  have hEq : Set.EqOn L (fun _ => 0) (ridgeSpan Ω : Set (E → ℝ)) := fun g hg =>
-    LinearMap.mem_ker.mp (hker hg)
   have hzero : L (fun x => Real.exp (w x)) = 0 :=
-    hEq.closure hLcont continuous_const
+    LinearMap.mem_ker.mp <| closure_minimal (SetLike.coe_subset_coe.mpr hker) L.isClosed_ker
       (Set.closureOnCompacts_subset_closure _ (hdense.mem_closureOnCompacts (by fun_prop)))
   rw [hexp, Finset.prod_eq_zero_iff] at hzero
   obtain ⟨i, -, hi⟩ := hzero
