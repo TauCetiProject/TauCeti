@@ -60,6 +60,8 @@ All are in the namespace `AlgebraicGeometry.Scheme.Hom`.
   change `X_S` of a flat scheme `X` over a local ring to a discrete valuation ring `S` local over
   it, if the special fibre of `X` is geometrically reduced, `X_S` is locally Noetherian and the
   generic fibre of `X_S` is normal.
+* `isNormalScheme_genericFiber_of_geometricallyReduced`: the same conclusion for a discrete
+  valuation ring `S` over an arbitrary ring, if all the geometric fibres of `X` are reduced.
 * `isNormalScheme_genericFiber_of_isTranscendentalSeparable`: the same conclusion for `X`
   flat and locally of finite type with geometrically reduced special fibre, from normality of the
   fibre over an intermediate field `K`, if the fraction field of `S` is separable over `K`, not
@@ -134,6 +136,31 @@ theorem isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
       ((range_specialFiberι R toBase).ge (Set.mem_singleton_iff.mpr h)))
   exact ((genericFiberι R K toBase).isDomain_and_isIntegrallyClosed_stalk_iff_of_isOpenImmersion
     y).mpr ⟨inferInstance, inferInstance⟩
+
+/-- **Normality after base change of a family with geometrically reduced fibres.** Let `X` be flat
+over an arbitrary ring `R` with geometrically reduced fibres, let `S` be a discrete valuation ring
+over `R`, and `L` its fraction field. If the base change `X_S` is locally Noetherian and `X_L` is
+normal, then `X_S` is normal. For a local homomorphism `R → S` of local rings only the special fibre
+matters, by `isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber`. -/
+theorem isNormalScheme_genericFiber_of_geometricallyReduced
+    {R : Type u} [CommRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [Flat toBase]
+    [GeometricallyReduced toBase]
+    (S : Type u) [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]
+    [IsLocallyNoetherian (genericFiber R S toBase).left]
+    (L : Type u) [Field L] [Algebra S L] [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L]
+    [IsNormalScheme (genericFiber R L toBase).left] :
+    IsNormalScheme (genericFiber R S toBase).left := by
+  have : IsNormalScheme (genericFiber S L (genericFiber R S toBase).hom).left :=
+    .of_isOpenImmersion (genericFiberTowerIso R S L toBase).hom
+  have : IsReduced (genericFiber R (ResidueField S) toBase).left :=
+    isReduced_pullback_of_geometricallyReduced toBase _
+  have : IsReduced (specialFiber S (genericFiber R S toBase).hom).left :=
+    isReduced_of_isOpenImmersion (genericFiberTowerIso R S (ResidueField S) toBase).hom
+  have : Flat (genericFiber R S toBase).hom := by
+    rw [genericFiber_hom]
+    infer_instance
+  exact isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
+    (genericFiber R S toBase).hom L
 
 section BaseChange
 
