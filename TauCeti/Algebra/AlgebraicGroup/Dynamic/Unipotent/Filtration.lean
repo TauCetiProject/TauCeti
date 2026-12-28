@@ -247,12 +247,9 @@ theorem toAdd_unipotentFiltrationCotangentHom_pointsHom_conj (s : Aˣ)
       (s : A) ^ n • (unipotentFiltrationCotangentHom l hn u).toAdd := by
   refine LinearMap.ext fun c ↦ ?_
   obtain ⟨h, rfl⟩ := TauCeti.Bialgebra.cotangentMap_surjective R H c
-  have hs := congr(($(l.mapValue_laurentEval_conjugate s u.val)).ofConv (conjugationCoeff l n h))
   rw [LinearMap.smul_apply, toAdd_unipotentFiltrationCotangentHom_cotangentMap,
-    toAdd_unipotentFiltrationCotangentHom_cotangentMap, ← hs, conjugationCoeff_apply]
-  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    conjugate_ofConv_coeff_conjugationAlgHom, map_mul, laurentEval_T,
-    AlgHom.apply_laurentPolynomial_C_self]
+    toAdd_unipotentFiltrationCotangentHom_cotangentMap, conjugationCoeff_apply,
+    l.ofConv_pointsHom_mul_mul_inv_coeff]
   simp [mul_comm]
 
 end CommRing

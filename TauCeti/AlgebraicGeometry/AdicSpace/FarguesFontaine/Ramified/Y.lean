@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Perfect
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
-import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
 
 /-!
 # The period domain `𝒴` for ramified Witt vectors, and its Frobenius
@@ -40,6 +40,8 @@ into the second.
 ## Main definitions
 
 * `TauCeti.FarguesFontaine.ramifiedSpaY` : the subset `𝒴` of `Spv (W_π(R))`.
+* `TauCeti.FarguesFontaine.ramifiedSpaYInclusion` : the inclusion of `𝒴` into the adic spectrum, an
+  open embedding (`TauCeti.FarguesFontaine.isOpenEmbedding_ramifiedSpaYInclusion`).
 * `TauCeti.FarguesFontaine.ramifiedFrobeniusHomeomorph` : pullback along Frobenius as a
   self-homeomorphism of `𝒴`, for the `(π, [ϖ])`-adic topology, when `π = 0` in `R` and the `q`-th
   power map of `R` is bijective.
@@ -80,7 +82,7 @@ public section
 
 namespace TauCeti.FarguesFontaine
 
-open IsLocalRing TauCeti.ValuationSpectrum TauCeti.RamifiedWittVector
+open CategoryTheory IsLocalRing Topology TauCeti.ValuationSpectrum TauCeti.RamifiedWittVector
 open scoped NNRat
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
@@ -166,6 +168,29 @@ theorem isOpen_val_preimage_ramifiedSpaY (ϖ : R) :
     simp [basicOpen_self, mem_supp_iff]
   rw [h]
   exact ((isOpen_basicOpen _ _).inter (isOpen_basicOpen _ _)).preimage continuous_subtypeVal
+
+variable (π) in
+/-- `𝒴` is contained in `Spa(W_π(R), W_π(R))`. -/
+theorem ramifiedSpaY_subset_spa (ϖ : R) : ramifiedSpaY π ϖ ⊆ spa (⊤ : Subring (W R)) :=
+  fun v hv ↦ ((mem_ramifiedSpaY_iff ϖ v).mp hv).1
+
+variable (π) in
+/-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))`, as a morphism of topological spaces. -/
+noncomputable def ramifiedSpaYInclusion (ϖ : R) :
+    TopCat.of (ramifiedSpaY π ϖ) ⟶ TopCat.of (spa (⊤ : Subring (W R))) :=
+  TopCat.ofHom (ContinuousMap.inclusion (ramifiedSpaY_subset_spa π ϖ))
+
+/-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))` does not change the underlying valuation. -/
+@[simp]
+theorem ramifiedSpaYInclusion_apply_val (ϖ : R) (y : ramifiedSpaY π ϖ) :
+    (ramifiedSpaYInclusion π ϖ y).val = y.val :=
+  (rfl)
+
+variable (π) in
+/-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))` is an open embedding. -/
+theorem isOpenEmbedding_ramifiedSpaYInclusion (ϖ : R) :
+    IsOpenEmbedding (ramifiedSpaYInclusion π ϖ) :=
+  IsOpenEmbedding.inclusion (ramifiedSpaY_subset_spa π ϖ) (isOpen_val_preimage_ramifiedSpaY π ϖ)
 
 end Definition
 

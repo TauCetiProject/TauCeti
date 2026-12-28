@@ -92,8 +92,12 @@ theorem finite_inter_of_ne (hS : IsEmbeddedPseudoholomorphicImage J S)
 
 /-- **An embedded pseudoholomorphic image contained in another one is equal to it.** -/
 theorem eq_of_subset (hS : IsEmbeddedPseudoholomorphicImage J S)
-    (hT : IsEmbeddedPseudoholomorphicImage J T) (hST : S ⊆ T) : S = T :=
-  (hS.finite_inter_or_eq hT).resolve_left fun h ↦ hS.infinite (by rwa [inter_eq_left.2 hST] at h)
+    (hT : IsEmbeddedPseudoholomorphicImage J T) (hST : S ⊆ T) : S = T := by
+  have hinf := hS.infinite
+  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+  obtain ⟨C', rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
+  exact range_eq_range_of_range_subset_range (C.contMDiff.of_le (by simp)) C.isPseudoholomorphic
+    C.mfderiv_ne_zero (C'.contMDiff.of_le (by simp)) C'.isPseudoholomorphic hST hinf
 
 end IsEmbeddedPseudoholomorphicImage
 
