@@ -81,7 +81,7 @@ theorem minorsIdeal_range_eq_span_det_submatrix (A : Matrix m n R) (p : ℕ) :
       trivial
     have h := TauCeti.det_mem_of_mem_span
       (fun j ↦ Dual.eval R (m → R) (A.col (c j))) hf
-      (I := Ideal.span (Set.range fun rc : (Fin p → m) × (Fin p → n) ↦
+      (P := Ideal.span (Set.range fun rc : (Fin p → m) × (Fin p → n) ↦
         (A.submatrix rc.1 rc.2).det)) ?_
     · have heq : (Matrix.of fun i j ↦
           (Dual.eval R (m → R) (A.col (c j))) (f i)) =

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.Algebra.Polynomial.Eval.SMul
+public import Mathlib.Algebra.Polynomial.GroupRingAction
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
@@ -65,6 +66,9 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 * `Polynomial.taylor_neg_taylor`: the Taylor expansion at `-r` undoes that at `r`, over any ring.
 * `Polynomial.semiconj_taylor_derivative`: the translation `p(X) ↦ p(X + r)` commutes with the
   derivative, over any semiring.
+* `Polynomial.smul_aeval_eq_aeval_taylor`: if `g ℓ = ℓ + r` for the action of a monoid on a
+  semiring over `R`, then `g` acts on `p(ℓ)` through its action on the coefficients of `p` followed
+  by the translation `X ↦ X + r`, over any commutative semiring `R`.
 * `Polynomial.taylor_neg_natCast_mul_taylor_one_prod`: for `P = ∏_{j < m} u(X - j - 1)`, the
   telescoping identity `u(X - m) P(X + 1) = u(X) P(X)`, over a commutative ring.
 * `Polynomial.comp_X_add_one_eq_taylor`, `Polynomial.Monic.taylor`: the shift `f(X + 1)` is
@@ -400,6 +404,16 @@ theorem semiconj_taylor_derivative {R : Type*} [Semiring R] (r : R) :
   simp [add_comm]
   -- in a noncommutative semiring, `a + n * a = a * (n + 1)` needs `Nat.cast_comm`
   simp [mul_add_one, add_comm, Nat.cast_comm]
+
+/-- If `g ℓ = ℓ + r`, then `g` acts on a polynomial expression `f(ℓ)` through its action on the
+coefficients of `f` followed by the translation `X ↦ X + r`. -/
+theorem smul_aeval_eq_aeval_taylor {G B A : Type*} [Monoid G] [CommSemiring B]
+    [MulSemiringAction G B] [Semiring A] [Algebra B A] [MulSemiringAction G A]
+    [SMulDistribClass G B A] {ℓ : A} {g : G} {r : B}
+    (h : g • ℓ = ℓ + algebraMap B A r) (f : B[X]) : g • aeval ℓ f = aeval ℓ (taylor r (g • f)) := by
+  rw [taylor_apply, aeval_comp, map_add, aeval_X, aeval_C, ← h, smul_eq_map]
+  exact map_aeval_eq_aeval_map (φ := MulSemiringAction.toRingHom G B g)
+    (ψ := MulSemiringAction.toRingHom G A g) (RingHom.ext fun b ↦ algebraMap.smul' g b A) f ℓ
 
 variable {R : Type*} [CommRing R]
 
