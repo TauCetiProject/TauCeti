@@ -208,7 +208,8 @@ theorem ofProjectionKZero_unitalEquiv {A : Type*} [Ring A] [StarRing A] [Algebra
 /-- The inclusion `A → A⁺` induces on `K₀` the inclusion of `K₀(A)` in the group `K₀ᵖ(A⁺)` of matrix
 projections over `A⁺`, followed by the identification of `K₀ᵖ(A⁺)` with `K₀(A⁺)`. -/
 @[simp]
-theorem map_inr (x : UnitizationKZero R A) :
+theorem map_inr {R A : Type*} [CommRing R] [StarRing R] [NonUnitalRing A] [StarRing A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A] (x : UnitizationKZero R A) :
     map (Unitization.inrNonUnitalStarAlgHom R A) x =
       ofProjectionKZero R (Unitization R A) (x : ProjectionKZero (Unitization R A)) := by
   have h : (NonUnitalStarRingHom.ofClass
