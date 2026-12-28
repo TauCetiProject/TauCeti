@@ -29,8 +29,8 @@ derivative in `y`, applied to a vector, is continuous in all variables.
 
 ## Main results
 
-* `TauCeti.Manifold.eventually_forall_norm_mfderiv_riemannianExp_bounds`: the bounds hold at all
-  tangent vectors in a neighbourhood of a zero vector in the tangent bundle.
+* `TauCeti.Manifold.eventually_norm_mfderiv_riemannianExp_bounds_tangentBundle`: the bounds hold
+  at all tangent vectors in a neighbourhood of a zero vector in the tangent bundle.
 * `IsCompact.exists_pos_forall_norm_mfderiv_riemannianExp_bounds`: over a compact set of centres,
   one radius serves for the bounds, and tangent vectors shorter than it lie in the domain of the
   exponential map.
@@ -115,10 +115,10 @@ private theorem tendsto_mfderiv_riemannianExp_symmL (p : M) (v : E) :
   filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 h1, hdom] with a ha hv
   exact congrArg (TotalSpace.mk' E (riemannianExp I M a.1 (e.symmL ℝ a.1 a.2))) (hD a ha hv)
 
-/-- The bounds of `eventually_forall_norm_mfderiv_riemannianExp_bounds` in the trivialization `e` of
-the tangent bundle at `p`: they hold at `e_q⁻¹ y` and on every vector `e_q⁻¹ v`, for `(q, y)` near
-`(p, 0)`. -/
-private theorem eventually_forall_norm_mfderiv_riemannianExp_symmL_bounds (p : M) {c : ℝ}
+/-- The bounds of `eventually_norm_mfderiv_riemannianExp_bounds_tangentBundle` in the trivialization
+`e` of the tangent bundle at `p`: they hold at `e_q⁻¹ y` and on every vector `e_q⁻¹ v`, for `(q, y)`
+near `(p, 0)`. -/
+private theorem eventually_norm_mfderiv_riemannianExp_symmL_bounds (p : M) {c : ℝ}
     (hc : 1 < c) :
     let e := trivializationAt E (TangentSpace I) p
     ∀ᶠ a : M × E in 𝓝 (p, 0), ∀ v : E,
@@ -172,7 +172,7 @@ neighbourhood of the zero vector `0_p` in the tangent bundle lie in the domain o
 map, and the derivative of the exponential map at `z` distorts norms by a factor at most `c`. The
 base point of `z` varies here, unlike in
 `TauCeti.Manifold.eventually_norm_mfderiv_riemannianExp_bounds`. -/
-theorem eventually_forall_norm_mfderiv_riemannianExp_bounds (p : M) {c : ℝ} (hc : 1 < c) :
+theorem eventually_norm_mfderiv_riemannianExp_bounds_tangentBundle (p : M) {c : ℝ} (hc : 1 < c) :
     ∀ᶠ z : TangentBundle I M in 𝓝 (zeroSection E (TangentSpace I) p),
       z.snd ∈ expDomain I M z.proj ∧ ∀ w : TangentSpace I z.proj,
         c⁻¹ * ‖w‖ ≤
@@ -186,7 +186,7 @@ theorem eventually_forall_norm_mfderiv_riemannianExp_bounds (p : M) {c : ℝ} (h
     e.continuousOn.continuousAt (e.open_source.mem_nhds (e.mem_source.2 hp))
   filter_upwards [isOpen_setOfPred_mem_expDomain.mem_nhds (zero_mem_expDomain (I := I) p),
     e.open_source.mem_nhds (e.mem_source.2 hp), hec.eventually (hez ▸
-      eventually_forall_norm_mfderiv_riemannianExp_symmL_bounds (I := I) p hc)]
+      eventually_norm_mfderiv_riemannianExp_symmL_bounds (I := I) p hc)]
     with ⟨q, u⟩ hdom hq hs
   refine ⟨hdom, fun w ↦ ?_⟩
   have hq' : q ∈ e.baseSet := e.mem_source.1 hq
@@ -224,5 +224,5 @@ theorem IsCompact.exists_pos_forall_norm_mfderiv_riemannianExp_bounds
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   obtain ⟨r, hr, h⟩ := hK.exists_pos_forall_norm_le_subset_bundle isOpen_interior fun q _ ↦
     mem_interior_iff_mem_nhds.2
-      (TauCeti.Manifold.eventually_forall_norm_mfderiv_riemannianExp_bounds (I := I) q hc)
+      (TauCeti.Manifold.eventually_norm_mfderiv_riemannianExp_bounds_tangentBundle (I := I) q hc)
   exact ⟨r, hr, fun q hq v hv ↦ interior_subset (h q hq v hv.le)⟩

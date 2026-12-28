@@ -59,7 +59,7 @@ theorem eventually_norm_mfderiv_riemannianExp_bounds (p : M) {c : ℝ} (hc : 1 <
       c⁻¹ * ‖w‖ ≤ ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w‖ ∧
       ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w‖ ≤ c * ‖w‖ := by
   filter_upwards [((FiberBundle.continuous_totalSpaceMk E (TangentSpace I) p).tendsto 0).eventually
-    (eventually_forall_norm_mfderiv_riemannianExp_bounds p hc)] with v hv using hv.2
+    (eventually_norm_mfderiv_riemannianExp_bounds_tangentBundle p hc)] with v hv using hv.2
 
 /-- Every point has a normal ball on which the differentials of both the exponential map
 and its inverse logarithm distort norms by at most a prescribed factor greater than one. -/
