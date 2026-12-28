@@ -700,20 +700,6 @@ theorem setLIntegral_bgwLaw_count_degrees {n k : ℕ} (h : k < n) :
   simpa [Function.comp_def] using
     setLIntegral_bgwForestLaw_count_degrees ν (r := 1) (Nat.succ_le_of_lt h)
 
-variable {ν} in
-/-- The number of vertices of `r` independent BGW trees is congruent to `r` modulo the span of the
-offspring law, whenever it is finite. For a span `d = 0`, that is `ν = δ₀`, it is `r`. -/
-theorem modEq_offspringSpan_of_bgwForestLaw_sum_vertexCount_ne_zero {r n : ℕ}
-    (h : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} ≠ 0) :
-    n ≡ r [MOD ν.offspringSpan] := by
-  have hrn : r ≤ n := not_lt.1 (mt (bgwForestLaw_sum_vertexCount_eq_zero_of_lt ν) h)
-  rcases eq_or_ne n 0 with rfl | hn
-  · rw [Nat.le_zero.1 hrn]
-  have hK := natCast_mul_bgwForestLaw_sum_vertexCount ν hrn
-  have hpow : ν.convolutionPower n {n - r} ≠ 0 := fun h0 ↦ by
-    simp [h0, hn, h] at hK
-  exact ((Nat.modEq_iff_dvd' hrn).2 (offspringSpan_dvd_of_convolutionPower_ne_zero hpow)).symm
-
 /-- **The total progeny of a Galton–Watson process and the size of a forest.** The Galton–Watson
 chain started from `r` individuals has total progeny `n` with the probability that `r` independent
 BGW trees have `n` vertices in total. -/
@@ -730,5 +716,14 @@ theorem markovChainLaw_gwKernel_totalProgeny_eq_bgwForestLaw (r n : ℕ) :
   · refine (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n)).1 ?_
     rw [natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq hr,
       natCast_mul_bgwForestLaw_sum_vertexCount ν hr]
+
+variable {ν} in
+/-- The number of vertices of `r` independent BGW trees is congruent to `r` modulo the span of the
+offspring law, whenever it is finite. For a span `d = 0`, that is `ν = δ₀`, it is `r`. -/
+theorem modEq_offspringSpan_of_bgwForestLaw_sum_vertexCount_ne_zero {r n : ℕ}
+    (h : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} ≠ 0) :
+    n ≡ r [MOD ν.offspringSpan] := by
+  rw [← markovChainLaw_gwKernel_totalProgeny_eq_bgwForestLaw] at h
+  exact modEq_offspringSpan_of_markovChainLaw_gwKernel_totalProgeny_ne_zero h
 
 end MeasureTheory.Measure
