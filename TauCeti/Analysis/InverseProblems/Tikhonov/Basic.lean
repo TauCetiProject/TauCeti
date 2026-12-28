@@ -38,11 +38,6 @@ in `α`, and the residual `r = ‖K R_α y - y‖` is at least `‖y‖ - ‖K�
 * `TauCeti.mul_sub_norm_tikhonov_sub_le`: for every real `α`, `α (‖y‖ - r) ≤ ‖K‖² r` for the
   residual `r`.
 * `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system for `α > 0`.
-* `TauCeti.tikhonov_apply_eq_smul_of_adjoint_apply_eq`,
-  `TauCeti.inner_tikhonov_apply_of_adjoint_apply_eq`: for one singular pair `K e = σ g`,
-  `K* g = σ e` and invertible `α I + K* K`, `R_α g = σ / (α + σ²) e` and
-  `⟪e, R_α y⟫ = σ / (α + σ²) ⟪g, y⟫`; `TauCeti.eq_zero_of_isUnit_of_add_sq_eq_zero`: such a
-  pair has `e = 0` if `α + σ² = 0`.
 * `TauCeti.smul_add_adjoint_apply_tikhonov_sub`: the exact-data error `w = R_α K x - x` solves
   `α w + K* K w = -α x` whenever `α I + K* K` is invertible.
 * `ContinuousLinearMap.norm_tikhonov_sub_le_norm`: `‖R_α K x - x‖ ≤ ‖x‖` for `α ≥ 0`.
@@ -345,61 +340,23 @@ theorem smul_add_adjoint_apply_tikhonov_sub {α : ℝ}
   rw [smul_sub, map_sub, map_sub, ← smul_tikhonov_add_adjoint_apply K hA (K x)]
   abel
 
-/-- A singular pair `K e = σ g`, `K* g = σ e` with `α + σ² = 0` has `e = 0` when `α I + K* K` is
-invertible: `e` lies in the kernel of `α I + K* K`, since `K* K e = σ² e`. -/
-theorem eq_zero_of_isUnit_of_add_sq_eq_zero {α σ : ℝ}
-    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) (hασ : α + σ ^ 2 = 0) {e : X}
-    {g : Y} (he : K e = (σ : 𝕜) • g) (hg : adjoint K g = (σ : 𝕜) • e) : e = 0 := by
-  refine (eq_tikhonov_of_smul_add_adjoint_apply_eq K hA ?_).trans (map_zero _)
-  rw [he, map_smul, hg, smul_smul, ← add_smul, map_zero, ← RCLike.ofReal_mul, ← sq,
-    ← RCLike.ofReal_add, hασ, RCLike.ofReal_zero, zero_smul]
-
-/-- **Tikhonov regularization of a singular vector.** If `K e = σ g` and `K* g = σ e`, then
-`R_α g = σ / (α + σ²) e` whenever `α I + K* K` is invertible. (If `α + σ² = 0`, then `e = 0`
-and both sides vanish.) -/
-theorem tikhonov_apply_eq_smul_of_adjoint_apply_eq {α σ : ℝ}
-    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) {e : X} {g : Y}
-    (he : K e = (σ : 𝕜) • g) (hg : adjoint K g = (σ : 𝕜) • e) :
-    tikhonov K α g = ((σ / (α + σ ^ 2) : ℝ) : 𝕜) • e := by
-  by_cases hασ : α + σ ^ 2 = 0
-  · have h0 := eq_zero_of_isUnit_of_add_sq_eq_zero K hA hασ he hg
-    rw [h0, smul_zero] at hg
-    rw [h0, smul_zero, tikhonov_def, comp_apply, hg, map_zero]
-  refine (eq_tikhonov_of_smul_add_adjoint_apply_eq K hA ?_).symm
-  rw [map_smul, map_smul, he, map_smul, hg, smul_smul, smul_smul, smul_smul, ← add_smul]
-  congr 1
-  have hασ' : ((α : 𝕜) + (σ : 𝕜) ^ 2) ≠ 0 := by exact_mod_cast hασ
-  push_cast
-  field_simp
-
-/-- **The Tikhonov filter on one singular pair.** If `K e = σ g` and `K* g = σ e`, then
-`⟪e, R_α y⟫ = σ / (α + σ²) ⟪g, y⟫` whenever `α I + K* K` is invertible. (If `α + σ² = 0`, then
-`e = 0` and both sides vanish.) -/
-theorem inner_tikhonov_apply_of_adjoint_apply_eq {α σ : ℝ}
-    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) {e : X} {g : Y}
-    (he : K e = (σ : 𝕜) • g) (hg : adjoint K g = (σ : 𝕜) • e) (y : Y) :
-    ⟪e, tikhonov K α y⟫_𝕜 = ((σ / (α + σ ^ 2) : ℝ) : 𝕜) * ⟪g, y⟫_𝕜 := by
-  by_cases hασ : α + σ ^ 2 = 0
-  · rw [eq_zero_of_isUnit_of_add_sq_eq_zero K hA hασ he hg, hασ, div_zero, RCLike.ofReal_zero,
-      zero_mul, inner_zero_left]
-  -- Test the normal equation against `e`, using `K* K e = σ² e`.
-  have hi := congrArg (⟪e, ·⟫_𝕜) (smul_tikhonov_add_adjoint_apply K hA y)
-  rw [inner_add_right, inner_smul_right, adjoint_inner_right, adjoint_inner_right, he,
-    inner_smul_left, inner_smul_left, ← adjoint_inner_left K, hg, inner_smul_left,
-    RCLike.conj_ofReal] at hi
-  have hασ' : ((α : 𝕜) + (σ : 𝕜) ^ 2) ≠ 0 := by exact_mod_cast hασ
-  push_cast
-  field_simp
-  linear_combination hi
-
 /-- **The Tikhonov filter.** In a singular system `(σ, e, g)` of `K` and for `α > 0`,
 `R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`. -/
 theorem IsSingularSystem.hasSum_tikhonov {ι : Type*} {K : X →L[𝕜] Y} {σ : ι → ℝ} {e : ι → X}
     {g : ι → Y} (h : IsSingularSystem K σ e g) {α : ℝ} (hα : 0 < α) (y : Y) :
     HasSum (fun i ↦ (((σ i / (α + σ i ^ 2) : ℝ) : 𝕜) * ⟪g i, y⟫_𝕜) • e i) (tikhonov K α y) := by
+  have hx := smul_tikhonov_add_adjoint_apply K
+    (K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα) y
   refine (h.hasSum_inner_smul (tikhonov_apply_mem_orthogonal_ker K α y)).congr_fun fun i ↦ ?_
-  rw [inner_tikhonov_apply_of_adjoint_apply_eq K
-    (K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα) (h.apply_e i) (h.adjoint_apply_g i)]
+  -- The coefficients satisfy `(α + σᵢ²) ⟪eᵢ, x⟫ = σᵢ ⟪gᵢ, y⟫`.
+  have hi := congrArg (⟪e i, ·⟫_𝕜) hx
+  simp only [inner_add_right, inner_smul_right, h.inner_e_adjoint_apply, h.inner_g_apply] at hi
+  have hpos : 0 < α + σ i ^ 2 := by positivity
+  have hne : ((α + σ i ^ 2 : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hpos.ne'
+  congr 1
+  push_cast at hne ⊢
+  field_simp
+  linear_combination -hi
 
 end TauCeti
 

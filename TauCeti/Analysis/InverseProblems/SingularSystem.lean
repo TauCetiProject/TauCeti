@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Gram.RowSum
 
 /-!
 # Singular systems and the Picard criterion
@@ -290,11 +291,9 @@ theorem _root_.ContinuousLinearMap.norm_eq_of_apply_eq_smul_of_adjoint_apply_eq 
     (hg : ContinuousLinearMap.adjoint K g = σ • e) : ‖g‖ = ‖e‖ := by
   -- `σ ‖e‖² = ⟪e, K* g⟫ = ⟪K e, g⟫ = conj σ ‖g‖²`; take norms.
   have h := congrArg norm (ContinuousLinearMap.adjoint_inner_right K e g)
-  rw [hg, he, inner_smul_right, inner_smul_left, inner_self_eq_norm_sq_to_K,
-    inner_self_eq_norm_sq_to_K, norm_mul, norm_mul, RCLike.norm_conj,
-    mul_right_inj' (norm_ne_zero_iff.2 hσ), ← RCLike.ofReal_pow, ← RCLike.ofReal_pow,
-    RCLike.norm_ofReal, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-    abs_of_nonneg (by positivity)] at h
+  rw [hg, he, inner_smul_right, inner_smul_left, norm_mul, norm_mul, RCLike.norm_conj,
+    norm_inner_self_eq_norm_sq, norm_inner_self_eq_norm_sq,
+    mul_right_inj' (norm_ne_zero_iff.2 hσ)] at h
   exact ((sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h).symm
 
 /-- A Schmidt basis `b` of `K`, a Hilbert basis indexed by its own vectors whose images are
