@@ -44,10 +44,11 @@ open FramedBoundaryTorus
 
 namespace SolidTorus
 
-/-- **The meridian meets the `(p, q)` curve `q` times.** On the boundary torus of the solid torus,
-oriented by its framing (`μ · λ = 1`), the meridian `μ` and the class `p μ + q λ` have
-intersection number `q`. For `0 < q` and `p` coprime to `q`, `p μ + q λ` is the fibre class `h` of
-`V(p, q)`, and this says that the multiplicity `μ · h` of the core is `q`. -/
+/-- **The algebraic intersection number of the meridian with the `(p, q)` curve is `q`.** On the
+boundary torus of the solid torus, oriented by its framing (`μ · λ = 1`), the meridian `μ` and the
+class `p μ + q λ` have signed intersection number `q`. For `0 < q` and `p` coprime to `q`,
+`p μ + q λ` is the fibre class `h` of `V(p, q)`, and this says that the multiplicity `μ · h` of the
+core is `q`. -/
 @[simp]
 theorem intersectionForm_basis_zero_torusCurveClass (p q : ℤ) :
     framedBoundaryTorus.basis.orientation.intersectionForm (framedBoundaryTorus.basis 0)
