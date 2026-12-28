@@ -102,6 +102,8 @@ apply to all three ends.
   `TauCeti.Floer.differentiableAt_perturbation_positiveEndChart`: there, at a point of the end,
   each component of the perturbation is a constant multiple of `H_q(t₀)`, so it is differentiable
   in the target point when `H_q(t₀)` is.
+* `TauCeti.Floer.contDiffAt_uncurry_perturbation`: a perturbation is as regular on `S` as its two
+  components in the global coordinate.
 
 ## References
 
@@ -911,6 +913,28 @@ theorem differentiableAt_perturbation_positiveEndChart {K : ℂ → V → ℂ �
       y := by
   simp only [perturbation_positiveEndChart_eq_mul_of_le hKH hζ]
   exact ((hHd _) y).const_mul _
+
+/-- If the components `K(z)(1)` and `K(z)(i)` of a perturbation in the global coordinate are `Cⁿ`
+jointly on `S × X`, then so is `K(z)(v)` for every vector `v`, at the points over `S`. -/
+theorem contDiffAt_uncurry_perturbation {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {K : ℂ → X → ℂ →L[ℝ] ℝ} {n : WithTop ℕ∞}
+    (hKs : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ)) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : X)
+    (v : ℂ) :
+    ContDiffAt ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x) := by
+  have hn : thricePuncturedSphereReal ×ˢ univ ∈ nhds (z, x) :=
+    (isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds ⟨hz, mem_univ x⟩
+  have hv : (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) = fun p ↦
+      v.re • (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) p +
+        v.im • (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) p := by
+    funext p
+    simp only [uncurry, ← map_smul, ← map_add]
+    congr 1
+    simp
+  rw [hv]
+  exact ((hKs.contDiffAt hn).const_smul _).add ((hKt.contDiffAt hn).const_smul _)
 
 /-- **End Hamiltonians read off a perturbation regular on `S` are as regular.** If `K` is
 `H_q(t) dt` beyond `T₀` on the end `q`, with `H_q` of period one in `t`, and the two components of
