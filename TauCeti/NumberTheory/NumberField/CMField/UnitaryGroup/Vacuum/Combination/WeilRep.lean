@@ -121,35 +121,54 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuu
     ⟨ζ q, hR _ (hζ q), fun k ↦ ?_, g • (x + r q), hA _ q.out.property, rfl⟩
   simpa using ((τ k : ℂ →* ℂ).isOfFinOrder (hζ q)).norm_eq_one.le
 
+/-- Let `g` and `d • x` be integral away from `q`, and let `z ∈ Ôⁿ`. Then `g (x + z)` is congruent
+modulo `Ôⁿ` to a vector `y` with `d • y` integral away from `q`: only the components of `z` above
+`q` matter modulo `g⁻¹ Ôⁿ`, so the other ones may be replaced by `0`. -/
+private theorem exists_mem_piIntegralAdeles_forall_mul_smul_add_mem {q : ℕ}
+    {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n {w | (q : 𝓞 E) ∉ w.asIdeal})
+    {d : 𝔸ᶠ[E]} {x z : n → 𝔸ᶠ[E]}
+    (hx : ∀ i, d * x i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal})
+    (hz : z ∈ piIntegralAdeles (𝓞 E) E n) :
+    ∃ w ∈ piIntegralAdeles (𝓞 E) E n,
+      ∀ i, d * (g • (x + z) + w) i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := by
+  obtain ⟨k, hk, hmove⟩ :=
+    finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn hg
+  set S : Set (HeightOneSpectrum (𝓞 E)) := {w | (q : 𝓞 E) ∉ w.asIdeal}
+  set T := S ∪ conjPlace ⁻¹' S
+  rw [← finiteAdelicUnitaryGroup.integralOn_univ] at hk
+  have hw : g • projectPlaces T z ∈ piIntegralAdeles (𝓞 E) E n := by
+    rw [← mem_integralBox_univ, hmove, projectPlaces_mem_integralBox_iff_mem_integralBox_inter,
+      finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn
+        (finiteAdelicUnitaryGroup.integralOn_antitone (Set.subset_univ _) hk),
+      mem_integralBox_iff_forall_mem]
+    exact fun i v _ ↦ mem_integralAdeles.1 (mem_piIntegralAdeles.1 hz i) v
+  refine ⟨-(g • projectPlaces T z), neg_mem hw, ?_⟩
+  have hmem : d • (g • (x + z) + -(g • projectPlaces T z)) ∈ integralBox S := by
+    rw [← sub_eq_add_neg, ← smul_sub, smul_comm d g,
+      finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn hg,
+      mem_integralBox_iff_forall_mem]
+    intro i v hv
+    have hvT : v ∈ T := Or.inl hv
+    have h := mem_sIntegralAdeles.1 (hx i) v hv
+    simpa [hvT, mul_add, mul_sub] using h
+  exact fun i ↦ mem_sIntegralAdeles.2 fun v hv ↦ (mem_integralBox_iff_forall_mem _ _).1 hmem i v hv
+
 /-- **A translate of the vacuum moved by a finite point integral away from `q`.** Let `g` be a
-finite point of the unitary group integral at all places not dividing `q`, and let `d` and `d • x`
-be integral away from `q`. Then `ω_V(1, g) ϱ_f(x)(a • vac)` is a bounded combination in
+finite point of the unitary group integral at all places not dividing `q`, and let `d • x` be
+integral away from `q`. Then `ω_V(1, g) ϱ_f(x)(a • vac)` is a bounded combination in
 `integralAway q`, with denominator `1` and size `1` (under any family of automorphisms `τ` when
 `q = 1`), of the translates `ϱ_f(y)(a • vac)` with `d • y` integral away from `q`. -/
 theorem isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn {κ : Type*} (τ : κ → ℂ ≃+* ℂ)
     {q : ℕ} (hκ : κ → q = 1) {g : finiteAdelicUnitaryGroup E n}
     (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n {w | (q : 𝓞 E) ∉ w.asIdeal})
-    {d : 𝔸ᶠ[E]} (hd : d ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal}) {x : n → 𝔸ᶠ[E]}
+    {d : 𝔸ᶠ[E]} {x : n → 𝔸ᶠ[E]}
     (hx : ∀ i, d * x i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal}) (a : ℂ) :
     IsBoundedCombination (integralAway q) (Complex.autSeminorm ∘ τ)
       (fun y : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s y (a • W.dataVacuum s))
       {y | ∀ i, d * y i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal}} 1 1
       (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
         (W.finHeisenbergOp s x (a • W.dataVacuum s))) := by
-  have hA : ∀ z ∈ piIntegralAdeles (𝓞 E) E n,
-      ∀ i, d * (g • (x + z)) i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := by
-    intro z hz
-    have hmem : d • (g • (x + z)) ∈ integralBox {w | (q : 𝓞 E) ∉ w.asIdeal} := by
-      rw [smul_comm d g, finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn hg,
-        mem_integralBox_iff_forall_mem]
-      intro i v hv
-      have hi : d * (x i + z i) ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := by
-        rw [mul_add]
-        exact add_mem (hx i) (mul_mem hd
-          (integralAdeles_le_sIntegralAdeles (𝓞 E) E _ (mem_piIntegralAdeles.mp hz i)))
-      exact mem_sIntegralAdeles.1 hi v hv
-    intro i
-    exact mem_sIntegralAdeles.2 fun v hv ↦ (mem_integralBox_iff_forall_mem _ _).1 hmem i v hv
   have hden : (1 : ℂ) * (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
       finiteAdelicUnitaryGroup.relIndexLattice g) ∈ integralAway q := by
     rw [one_mul, ← W.inv_finMultiplier_coe_inv, mem_integralAway_iff]
@@ -169,9 +188,18 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn {κ : Type*}
         Set.eq_univ_of_forall fun w ↦ by simpa [hq1] using w.isPrime.one_notMem
       rwa [huniv] at hg
     rw [W.finMultiplier_eq_one_of_mem hg_int, map_one, norm_one]
-  simpa only [one_smul] using
-    W.isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum (s := s) h₄ h₇ τ
-      (fun _ hζ ↦ mem_integralAway_of_isOfFinOrder hζ) g hA a (mul_one _) hden hB
+  have hcomb := W.isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum
+    (s := s) h₄ h₇ τ (fun _ hζ ↦ mem_integralAway_of_isOfFinOrder hζ) g (x := x)
+    (fun z hz ↦ Set.mem_image_of_mem (fun z ↦ g • (x + z)) hz) a (mul_one _) hden hB
+  refine hcomb.of_eq_smul ?_
+  rintro _ ⟨z, hz, rfl⟩
+  -- the translate by `g (x + z)` is a root of unity times one with the required denominators
+  obtain ⟨w, hw, hy⟩ := exists_mem_piIntegralAdeles_forall_mul_smul_add_mem hg hx hz
+  have hζ := W.isOfFinOrder_finHeisenbergOp_scalar (g • (x + z)) w
+  refine ⟨_, mem_integralAway_of_isOfFinOrder hζ, fun i ↦ ?_, _, hy, ?_⟩
+  · simpa using ((τ i : ℂ →* ℂ).isOfFinOrder hζ).norm_eq_one.le
+  · rw [one_smul, (W.finHeisenbergOp s _).map_smul a, (W.finHeisenbergOp s _).map_smul a,
+      W.finHeisenbergOp_dataVacuum_eq_smul_add s _ hw, smul_comm a]
 
 /-- **Finite points carry vacuum combinations to vacuum combinations.** If `F` is a vacuum
 combination of size `B` and all conjugates of the multiplier `Δ_f(g)` have absolute value at most

@@ -21,18 +21,22 @@ factor of `Y`:
 
 * `TauCeti.GlobalNumberFields.ofInfiniteIdele_det_mul_ofFiniteIdele_det_eq_mul`,
 * `TauCeti.GlobalNumberFields.ideleNorm_det_eq_mul`,
-* `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_det_eq_mul`,
-* `TauCeti.adelicUnitaryGroup.norm_map_apply_det_ofFinite_eq_one_complex`: for a character `a` of
-  weight `e`, every complex conjugate `σ(a(det (1, k)))` has absolute value `1`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_det_eq_mul`.
 
-These identities compare theta terms at block points `i(y, y′) g` of an orthogonal sum through the
-characters and idele norms of their determinants.
+These three identities compare theta terms at block points `i(y, y′) g` of an orthogonal sum through
+the characters and idele norms of their determinants.
+
+For an automorphic character `a` of `U(1)` of weight `e` and a finite point `k`, every conjugate
+`σ(a(det (1, k)))` has absolute value `1`
+(`TauCeti.adelicUnitaryGroup.norm_map_apply_det_ofFinite_eq_one_complex`). This bounds the size of
+the characters of a pair of unitary groups in bounded combinations of translates of the vacuum.
 
 ## Attribution
 
-They compute the characters of the large terms in `src/New/Determinant/Exchange/LargeTriple.lean`
-of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). The proofs
+The three factorization identities compute the characters of the large terms in
+`src/New/Determinant/Exchange/LargeTriple.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). Their proofs
 here are independent.
 -/
 

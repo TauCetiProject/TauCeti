@@ -22,14 +22,16 @@ data named by functions modulo an ideal and for the join of two consecutive edge
 into `Hom(V′, V⁻ ⊕ V′′)`:
 
 * For a pair of spaces `(s, s′)` and automorphic characters `a`, `b` of `U(1)` with algebraic
-  infinity types, moving a datum named by a function `Ψ` modulo an ideal `N` (with `g₀ q ∈ N` and
-  `d q ∈ N Ô`) by finite points `(k, k′)` integral away from `q` yields a bounded combination in
-  `integralAway q` of translates `ϱ_f(y) vac` with `conj d · y` integral away from `q`, denominator
-  `N(g₀) ^ #(n′ × n)`, and size `B` when `q = 1`
+  infinity types, consider a datum named by a function `Ψ` modulo an ideal `N ≠ 0`, with values in
+  `integralAway q`, where `g₀ q ∈ N` and `d q ∈ N Ô`. Moving it by finite points `(k, k′)` integral
+  away from `q` yields a bounded combination in `integralAway q` of translates `ϱ_f(y) vac` with
+  `conj d · y` integral away from `q` and denominator `N(g₀) ^ #(n′ × n)`. When `q = 1`, its size is
+  at most any bound `B` for the sums `∑_y ‖τ (Ψ y)‖` over the given automorphisms `τ` of `ℂ`
   (`TauCeti.WeilData.isBoundedCombination_pairWeilRep_ofFinite_schrodingerOp_integralBoxResidueLift`).
-* Consequently, the join of two moved named data along `TauCeti.WeilData.pairFlip` and
-  `TauCeti.WeilData.boxProd` is a bounded combination in `integralAway q` of translates of the
-  vacuum of `Hom(V′, V⁻ ⊕ V′′)` with row denominators `d` on `V⁻` and `conj d` on `V′′`
+* Consequently, for `c ∈ Ôˣ` with `conj c · c = -1`, the join of two such moved data along
+  `TauCeti.WeilData.pairFlip` and `TauCeti.WeilData.boxProd` is a bounded combination in
+  `integralAway q` of translates of the vacuum of `Hom(V′, V⁻ ⊕ V′′)` with row denominators `d` on
+  `V⁻` and `conj d` on `V′′`
   (`TauCeti.WeilData.isBoundedCombination_boxProd_pairFlip_pairWeilRep_ofFinite_schrodingerOp`).
 
 ## Main results
@@ -162,9 +164,6 @@ theorem isBoundedCombination_pairWeilRep_ofFinite_schrodingerOp_integralBoxResid
     simp only [Function.comp_apply, Complex.autSeminorm_apply, pairCharacter_apply, Units.val_mul,
       Units.val_inv_eq_inv_val, map_mul, map_inv₀, norm_mul, norm_inv, ← RingEquiv.coe_toRingHom,
       h1, h2, inv_one, mul_one, le_rfl]
-  have hd_mem : star (d : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} :=
-    integralAdeles_le_sIntegralAdeles (𝓞 E) E _
-      (IsCMField.star_mem_integralAdeles_iff.mpr d.property)
   have hdatum := W.isBoundedCombination_schrodingerOp_dataVacuum (s := pairSigns s' s) τ hc hN hg₀
     hd hΨ hB
   have hmoved :=
@@ -174,16 +173,17 @@ theorem isBoundedCombination_pairWeilRep_ofFinite_schrodingerOp_integralBoxResid
         dsimp only [Function.comp_apply, ContinuousLinearMap.coe_coe]
         simpa only [one_smul] using
           W.isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn (s := pairSigns s' s)
-            h₄ h₇ τ hκ hg_hom hd_mem hy 1
+            h₄ h₇ τ hκ hg_hom hy 1
   rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite]
   exact hmoved.smul hchar_int hchar_size
 
 /-- **Joining two moved named data.** Under the hypotheses of
 `isBoundedCombination_pairWeilRep_ofFinite_schrodingerOp_integralBoxResidueLift` on two consecutive
-edges `V → V′ → V′′` with the same denominator adele `d` and level `q`, the join along `pairFlip`
-and `boxProd` of the two moved named data is a bounded combination in `integralAway q` of the
-translates `ϱ_f(z) vac` on `Hom(V′, V⁻ ⊕ V′′)` with row denominators `d` on `V⁻` and `conj d` on
-`V′′` away from `q`, denominator `N(g₁) ^ #(n′ × n) * N(g₂) ^ #(n′′ × n′)`, and size `B₁ * B₂`
+edges `V → V′ → V′′` with the same denominator adele `d` and level `q`, and for `c ∈ Ôˣ` with
+`conj c · c = -1`, the join along `pairFlip` (which depends on `c`) and `boxProd` of the two moved
+named data is a bounded combination in `integralAway q` of the translates `ϱ_f(z) vac` on
+`Hom(V′, V⁻ ⊕ V′′)` with row denominators `d` on `V⁻` and `conj d` on `V′′` away from `q`,
+denominator `N(g₁) ^ #(n′ × n) * N(g₂) ^ #(n′′ × n′)`, and size `B₁ * B₂`
 (under `τ` when `q = 1`). -/
 theorem isBoundedCombination_boxProd_pairFlip_pairWeilRep_ofFinite_schrodingerOp
     {n' n'' κ : Type*} [Fintype n'] [DecidableEq n'] [Fintype n''] [DecidableEq n'']

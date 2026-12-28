@@ -13,11 +13,11 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.Torsion
 
 Let `E` be a CM field with CM type `Φ` and Weil data `W`, and let `c ∈ Ôˣ` satisfy
 `conj c · c = -1`. For three hermitian spaces `V`, `V′`, `V′′` with signs `s`, `s′`, `s′′` and a
-set `T` of finite places, flipping a translated vacuum `ϱ_f(t₁) vac` on `Hom(V, V′)` via
-`TauCeti.WeilData.pairFlip` and taking its product `TauCeti.WeilData.boxProd` with a translated
-vacuum `ϱ_f(t₂) vac` on `Hom(V′, V′′)` produces a root of unity times a single translated vacuum
-`ϱ_f(z) vac` on `Hom(V′, V⁻ ⊕ V′′)`. If `conj d · t₁` and `conj d · t₂` are integral outside `T`,
-then `z` has row denominators `d` on `V⁻` and `conj d` on `V′′` outside `T`.
+set `T` of finite places stable under conjugation, flipping a translated vacuum `ϱ_f(t₁) vac` on
+`Hom(V, V′)` via `TauCeti.WeilData.pairFlip` and taking its product `TauCeti.WeilData.boxProd`
+with a translated vacuum `ϱ_f(t₂) vac` on `Hom(V′, V′′)` produces a root of unity times a single
+translated vacuum `ϱ_f(z) vac` on `Hom(V′, V⁻ ⊕ V′′)`. If `conj d · t₁` and `conj d · t₂` are
+integral outside `T`, then `z` has row denominators `d` on `V⁻` and `conj d` on `V′′` outside `T`.
 
 ## Main results
 
