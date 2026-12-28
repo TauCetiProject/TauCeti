@@ -35,9 +35,9 @@ the local ring also has enough roots of unity of that order.
 * `TauCeti.exists_pow_eq_of_isRoot_cyclotomic`: when `n` is invertible, a root `ζ` of the
   cyclotomic polynomial `Φ_n` generates all `n`-th roots of unity of the local ring, since its
   residue is a primitive `n`-th root of unity.
-* `TauCeti.aeval_minpoly_eq_zero_of_aeval_residue_eq_zero`: a root of unity of invertible order
-  whose residue is a root of the minimal polynomial of a root of unity is itself a root of that
-  minimal polynomial.
+* `TauCeti.aeval_minpoly_eq_zero_of_aeval_residue_eq_zero`: for `n` invertible in `R`, an `n`-th
+  root of unity of `R` whose residue is a root of the minimal polynomial of another `n`-th root of
+  unity is itself a root of that minimal polynomial.
 
 ## Provenance
 
@@ -128,14 +128,14 @@ theorem aeval_minpoly_eq_zero_of_aeval_residue_eq_zero {A S : Type*} [CommRing A
     aeval ξ (minpoly A ζ) = 0 := by
   have hn0 : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
   have hζA : IsIntegral A ζ := .of_pow hn0 (hζ ▸ isIntegral_one)
-  have hn' : (n : ResidueField R) ≠ 0 := by
-    simpa only [map_natCast] using (residue_ne_zero_iff_isUnit _).2 hn
-  refine aeval_eq_zero_of_dvd_of_aeval_residue_eq_zero (p := X ^ n - 1)
-    (minpoly.isIntegrallyClosed_dvd hζA (by simp [hζ])) ?_ (by simp [hξ]) hres
-  have hξ0 : IsUnit (residue R ξ) := .of_pow_eq_one (by rw [← map_pow, hξ, map_one]) hn0.ne'
-  rw [derivative_sub, derivative_X_pow, derivative_one, sub_zero, map_mul, map_pow, aeval_C,
-    aeval_X, map_natCast]
-  exact mul_ne_zero hn' (pow_ne_zero _ hξ0.ne_zero)
+  have hs : ((X ^ n - 1 : A[X]).map (algebraMap A R)).Separable := by
+    simpa using separable_X_pow_sub_C_unit (1 : Rˣ) hn
+  refine (minpoly.isIntegrallyClosed_dvd hζA (by simp [hζ])).aeval_eq_zero_of_aeval_residue_eq_zero
+    (p := X ^ n - 1) ?_ (by simp [hξ]) hres
+  rw [← aeval_map_algebraMap R, ← derivative_map]
+  exact hs.aeval_derivative_ne_zero (by
+    rw [← ResidueField.algebraMap_eq, aeval_algebraMap_apply]
+    simp [hξ])
 
 end TauCeti
 
