@@ -260,6 +260,14 @@ theorem card_neighbors_of_notMem_vertices_zero {m : ℕ} {x : Plane} (hx : x ∈
     · rw [neighbors_succ_cellMap i haT fun j _ hj ↦ ha₀ (by simp [hj]),
         Finset.card_image_of_injective _ (cellMap_injective i), ih ha ha₀]
 
+/-- Every vertex of level `m` has a neighbour at that level. -/
+theorem card_neighbors_pos {m : ℕ} {x : Plane} (hx : x ∈ vertices m) :
+    0 < (neighbors m x).card := by
+  by_cases hx₀ : x ∈ vertices 0
+  · obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx₀
+    simp [card_neighbors_corner]
+  · simp [card_neighbors_of_notMem_vertices_zero hx hx₀]
+
 /-! ### Sums over neighbours -/
 
 /-- A sum over the neighbours of `x` in the level graph, as a sum over the finite set
@@ -283,6 +291,18 @@ theorem levelNetwork_laplacian_mulVec_eq_sum_neighbors {m : ℕ} (f : Plane → 
   classical
   rw [levelNetwork_laplacian_mulVec_apply,
     sum_filter_mem_edges_eq_sum_neighbors x fun y ↦ f x - f y]
+
+/-- The weight of a vertex in the level network, its total conductance, is `(5/3)^m` times its
+number of neighbours. -/
+@[simp]
+theorem levelNetwork_weight {m : ℕ} (x : ↥(vertices m)) :
+    (levelNetwork m).weight x = (5 / 3) ^ m * (neighbors m x).card := by
+  classical
+  rw [ElectricalNetwork.weight_eq_sum]
+  simp only [levelNetwork_cond]
+  rw [← Finset.sum_filter,
+    sum_filter_mem_edges_eq_sum_neighbors (x : Plane) fun _ ↦ (5 / 3 : ℝ) ^ m, Finset.sum_const,
+    nsmul_eq_mul, mul_comm]
 
 /-! ### Old and new vertices -/
 
