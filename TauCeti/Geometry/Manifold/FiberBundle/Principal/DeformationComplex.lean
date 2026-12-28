@@ -132,14 +132,14 @@ theorem adCovariantExtDeriv_comp_adCovariantDeriv (hA : IsConnectionForm A)
 of a section of the adjoint bundle is closed: `d_A (d_A ξ) = 0`. -/
 theorem adCovariantDeriv_mem_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (ξ : adTensorialForms G P IB IG 0) :
-    adCovariantDeriv hβ hA ξ ∈ LinearMap.ker (adCovariantExtDeriv hβ hA) :=
+    adCovariantDeriv hβ hA ξ ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) :=
   LinearMap.mem_ker.2 (LinearMap.congr_fun (adCovariantExtDeriv_comp_adCovariantDeriv hβ hA hF) ξ)
 
 /-- For a connection with central curvature, in particular for a flat one, the exact tensorial
 one-forms are closed: `im d_A ≤ ker d_A`. -/
 theorem range_adCovariantDeriv_le_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
-    LinearMap.range (adCovariantDeriv hβ hA) ≤ LinearMap.ker (adCovariantExtDeriv hβ hA) :=
+    LinearMap.range (adCovariantDeriv hβ hA) ≤ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) :=
   LinearMap.range_le_ker_iff.2 (adCovariantExtDeriv_comp_adCovariantDeriv hβ hA hF)
 
 /-! ### Gauge naturality -/
@@ -158,14 +158,14 @@ theorem gaugePullback_adCovariantDeriv (hA : IsConnectionForm A) (u : gaugeGroup
     exact mpullback_gaugeCovariantDeriv β _ _ A ξ
 
 /-- **The covariant exterior derivative is gauge natural**:
-`Φ_u^* (d_A b) = d_(Φ_u^* A) (Φ_u^* b)` for a tensorial one-form `b`. -/
-theorem gaugePullback_adCovariantExtDeriv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
-    (b : adTensorialForms G P IB IG 1) :
-    gaugePullback u (adCovariantExtDeriv hβ hA b) =
-      adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u b) :=
+`Φ_u^* (d_A η) = d_(Φ_u^* A) (Φ_u^* η)` for a tensorial form `η` of any degree. -/
+theorem gaugePullback_adCovariantExtDeriv {k : ℕ} (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k) :
+    gaugePullback u (adCovariantExtDeriv hβ hA η) =
+      adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u η) :=
   Subtype.ext <| by
     rw [coe_gaugePullback, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, coe_gaugePullback]
-    exact mpullback_gaugeCovariantExtDeriv β _ _ A b
+    exact mpullback_gaugeCovariantExtDeriv β _ _ A η
 
 omit [IB.Boundaryless] in
 /-- A gauge transformation maps a parallel section of the adjoint bundle for `A` to a parallel one
@@ -180,9 +180,9 @@ theorem gaugePullback_mem_ker_adCovariantDeriv (hA : IsConnectionForm A)
 `Φ_u^* A`: if `d_A b = 0`, then `d_(Φ_u^* A) (Φ_u^* b) = Φ_u^* (d_A b) = 0`. -/
 theorem gaugePullback_mem_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
     (u : gaugeGroup G P IB IG) {b : adTensorialForms G P IB IG 1}
-    (hb : b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (hb : b ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     gaugePullback u b ∈
-      LinearMap.ker (adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property)) := by
+      LinearMap.ker (adCovariantExtDeriv (k := 1) hβ (hA.mpullback_gaugeMap u.property)) := by
   rw [LinearMap.mem_ker, ← gaugePullback_adCovariantExtDeriv hβ hA, LinearMap.mem_ker.1 hb,
     map_zero]
 
@@ -201,9 +201,9 @@ theorem map_gaugePullbackEquiv_ker_adCovariantDeriv (hA : IsConnectionForm A)
 those for `Φ_u^* A`. -/
 theorem map_gaugePullbackEquiv_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
     (u : gaugeGroup G P IB IG) :
-    (LinearMap.ker (adCovariantExtDeriv hβ hA)).map
+    (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).map
         (gaugePullbackEquiv (k := 1) u : adTensorialForms G P IB IG 1 →ₗ[ℝ] _) =
-      LinearMap.ker (adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property)) :=
+      LinearMap.ker (adCovariantExtDeriv (k := 1) hβ (hA.mpullback_gaugeMap u.property)) :=
   LinearEquiv.map_ker_of_intertwine _ (gaugePullbackEquiv u) _ _ fun η ↦ by
     rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantExtDeriv]
 
@@ -229,17 +229,17 @@ tensorial zero-forms. For a connection with central curvature the second are amo
 space of first-order deformations of `A` among the connections with the curvature of `A` modulo the
 infinitesimal gauge action. -/
 abbrev adCohomologyOne (hA : IsConnectionForm A) : Type _ :=
-  LinearMap.ker (adCovariantExtDeriv hβ hA) ⧸
+  LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) ⧸
     (LinearMap.range (adCovariantDeriv hβ hA)).comap
-      (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
+      (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype
 
 /-- A closed tensorial one-form `b` lies in the submodule quotiented out by
 `TauCeti.PrincipalBundle.adCohomologyOne` exactly when it is the covariant derivative `d_A ξ` of
 a section `ξ` of the adjoint bundle. -/
 theorem mem_comap_range_adCovariantDeriv_iff (hA : IsConnectionForm A)
-    {b : LinearMap.ker (adCovariantExtDeriv hβ hA)} :
+    {b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)} :
     b ∈ (LinearMap.range (adCovariantDeriv hβ hA)).comap
-        (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype ↔
+        (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype ↔
       ∃ ξ, adCovariantDeriv hβ hA ξ = b := by
   rw [Submodule.mem_comap, Submodule.subtype_apply, LinearMap.mem_range]
 
@@ -256,10 +256,11 @@ namespace adCohomologyOne
 
 /-- The **class** in `H¹_A(B; ad P)` of a tensorial one-form `b` with `d_A b = 0`. -/
 def mk (hA : IsConnectionForm A) :
-    LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ] adCohomologyOne hβ hA :=
+    LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) →ₗ[ℝ] adCohomologyOne hβ hA :=
   Submodule.mkQ _
 
-theorem mk_apply (hA : IsConnectionForm A) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem mk_apply (hA : IsConnectionForm A)
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     mk hβ hA b = Submodule.Quotient.mk b :=
   (rfl)
 
@@ -270,7 +271,8 @@ theorem mk_surjective (hA : IsConnectionForm A) : Surjective (mk hβ hA) :=
 /-- A closed tensorial one-form has zero class exactly when it is the covariant derivative `d_A ξ`
 of a section `ξ` of the adjoint bundle. -/
 @[simp]
-theorem mk_eq_zero_iff (hA : IsConnectionForm A) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem mk_eq_zero_iff (hA : IsConnectionForm A)
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     mk hβ hA b = 0 ↔ ∃ ξ, adCovariantDeriv hβ hA ξ = b := by
   rw [mk_apply, Submodule.Quotient.mk_eq_zero, mem_comap_range_adCovariantDeriv_iff]
 
@@ -284,7 +286,8 @@ theorem mk_adCovariantDeriv (hA : IsConnectionForm A)
 
 /-- Two closed tensorial one-forms have the same class exactly when they differ by a covariant
 derivative `d_A ξ`. -/
-theorem mk_eq_mk_iff (hA : IsConnectionForm A) (a b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+theorem mk_eq_mk_iff (hA : IsConnectionForm A)
+    (a b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     mk hβ hA a = mk hβ hA b ↔
       ∃ ξ, adCovariantDeriv hβ hA ξ = (a : adTensorialForms G P IB IG 1) - b := by
   rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff, Submodule.coe_sub]
@@ -303,7 +306,7 @@ def gaugeEquiv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) :
 
 @[simp]
 theorem gaugeEquiv_mk (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
-    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     gaugeEquiv hβ hA u (mk hβ hA b) =
       mk hβ (hA.mpullback_gaugeMap u.property)
         ⟨gaugePullback u b, gaugePullback_mem_ker_adCovariantExtDeriv hβ hA u b.property⟩ := by

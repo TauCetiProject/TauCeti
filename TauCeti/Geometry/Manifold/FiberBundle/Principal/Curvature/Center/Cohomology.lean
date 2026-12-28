@@ -381,7 +381,7 @@ theorem mem_adCenterExactForms_iff_adCovariantExtDeriv (hA : IsConnectionForm A)
 `p_𝔷 (d_A b) = d^𝔷 (p_𝔷 b)`: the image of `d_A` lies in the space of the two-forms with exact
 central part, the direction of the central-curvature level. -/
 theorem range_adCovariantExtDeriv_le_comap_adCenterExactForms (hA : IsConnectionForm A) :
-    LinearMap.range (adCovariantExtDeriv hβ hA) ≤
+    LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) ≤
       (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2) := by
   rintro _ ⟨b, rfl⟩
   rw [Submodule.mem_comap, adCenterProjection_adCovariantExtDeriv,
@@ -404,7 +404,8 @@ connection form `A`. -/
 theorem mem_adCenterClosedForms_one_iff (hA : IsConnectionForm A)
     {b : adTensorialForms G P IB IG 1} :
     b ∈ adCenterClosedForms G P IB IG 1 ↔
-      b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA) ∧ adCenterProjection G P IB IG 1 b = b := by
+      b ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) ∧
+        adCenterProjection G P IB IG 1 b = b := by
   rw [mem_adCenterClosedForms, and_comm, LinearMap.mem_ker]
   refine and_congr_left fun hp ↦ ?_
   have h := coe_adCovariantExtDeriv_adCenterProjection hβ hA b
@@ -414,7 +415,7 @@ theorem mem_adCenterClosedForms_one_iff (hA : IsConnectionForm A)
 /-- The central part of a one-form `b` with `d_A b = 0` is a closed central one-form. -/
 theorem adCenterProjection_mem_adCenterClosedForms_one_of_mem_ker
     (hA : IsConnectionForm A) {b : adTensorialForms G P IB IG 1}
-    (hb : b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (hb : b ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     adCenterProjection G P IB IG 1 b ∈ adCenterClosedForms G P IB IG 1 :=
   (mem_adCenterClosedForms_one_iff hβ hA).2
     ⟨by rw [LinearMap.mem_ker, ← adCenterProjection_adCovariantExtDeriv, LinearMap.mem_ker.1 hb,

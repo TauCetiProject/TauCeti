@@ -77,7 +77,7 @@ primitives `h_j`. -/
 theorem exists_eventually_adCovariantDeriv_val_eq (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
-    {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv hβ hA))
+    {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA))
     (b₀ : B) :
     ∃ η : adTensorialForms G P IB IG 0, ∀ᶠ b in 𝓝 b₀, ∀ x, proj G P x = b →
       (adCovariantDeriv hβ hA η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x =

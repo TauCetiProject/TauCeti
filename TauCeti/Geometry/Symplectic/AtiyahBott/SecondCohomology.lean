@@ -116,7 +116,7 @@ well defined since `∫_Σ κ(d_A b, ξ) = 0` for a parallel section `ξ`
 (`TauCeti.PrincipalBundle.integralTopFormₗ_adPairing_adCovariantExtDeriv_eq_zero_of_mem_ker`). -/
 def poincarePairing (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A) :
     adCohomologyTwo hβ hA →ₗ[ℝ] Module.Dual ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) :=
-  (LinearMap.range (adCovariantExtDeriv hβ hA)).liftQ
+  (LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA)).liftQ
     (((adPairing (k := 2) (l := 0) κ hκ).compr₂ (SmoothForm.integralTopFormₗ o)).compl₂
       (LinearMap.ker (adCovariantDeriv hβ hA)).subtype) fun c hc ↦ by
     obtain ⟨b, rfl⟩ := LinearMap.mem_range.1 hc

@@ -155,7 +155,7 @@ variable [T2Space B]
 /-- The horizontal primitives of two closed forms on `Q` whose pullbacks to `P` are related by a
 coefficient map are related by the same coefficient map. -/
 private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r) {T : EH →L[ℝ] EH}
-    {η η' : LinearMap.ker (adCovariantExtDeriv h.lie' h.isConnectionForm')}
+    {η η' : LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie' h.isConnectionForm')}
     (hη : SmoothForm.mpullback _ h.contMDiff η'.val.val =
       SmoothForm.mapCoeff T (SmoothForm.mpullback _ h.contMDiff η.val.val))
     (e : UniversalCover b₀) :
@@ -188,8 +188,8 @@ variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
 
 /-- The extension of closed forms. -/
 private def extendKer (h : IsFlatCompanion β β' A A' f φ N r) :
-    LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm) →ₗ[ℝ]
-      LinearMap.ker (adCovariantExtDeriv h.lie' h.isConnectionForm') :=
+    LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm) →ₗ[ℝ]
+      LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie' h.isConnectionForm') :=
   (extendAdTensorialForms 1 h.contMDiff h.map_op_smul h.map_ad).restrict fun b hb ↦ by
     rw [LinearMap.mem_ker, IsConnectionForm.adCovariantExtDeriv_extendAdTensorialForms h.lie h.lie'
       h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq h.map_ad,
@@ -198,8 +198,8 @@ private def extendKer (h : IsFlatCompanion β β' A A' f φ N r) :
 /-- If `b = r ∘ f^* η`, the period cocycle of the extension `N_* b` is `N ∘ r` applied to the period
 cocycle of `η`. -/
 private theorem periodCocycle_extendKer (h : IsFlatCompanion β β' A A' f φ N r)
-    {η : LinearMap.ker (adCovariantExtDeriv h.lie' h.isConnectionForm')}
-    {b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)}
+    {η : LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie' h.isConnectionForm')}
+    {b : LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm)}
     (hb : b.val = restrictAdTensorialForms 1 h.contMDiff h.map_op_smul h.retract_ad η.val)
     (γ : FundamentalGroup B b₀) :
     IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp _ hx₀ (h.extendKer b) γ =
@@ -249,7 +249,7 @@ include hσ in
 /-- The period map `b ↦ r ∘ c`, where `c` is the period cocycle of the extension `N_* b` of `b` for
 the flat companion. -/
 private def period (h : IsFlatCompanion β β' A A' f φ N r) :
-    LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm) →ₗ[ℝ]
+    LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm) →ₗ[ℝ]
       groupCohomology.cocycles₁ (Rep.of σ) where
   toFun b := ⟨fun γ ↦ r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp _ hx₀
       (h.extendKer b) γ), (groupCohomology.mem_cocycles₁_iff _).2 fun γ δ ↦
@@ -269,7 +269,7 @@ private def period (h : IsFlatCompanion β β' A A' f φ N r) :
     exact (congrArg r (congrFun (groupCohomology.cocycles₁.coe_smul _ _) γ)).trans (map_smul r _ _)
 
 private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
-    (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm))
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm))
     (γ : FundamentalGroup B b₀) :
     h.period hp hx₀ hσ b γ = r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp
       _ hx₀ (h.extendKer b) γ) :=
@@ -277,7 +277,7 @@ private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
 
 /-- The values of the period map on the classes of `C²` loops, in terms of `A` only. -/
 private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
-    (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) {c : ℝ → B}
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm)) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     h.period hp hx₀ hσ b (FundamentalGroup.ofCurve hc.continuous hs ht) =
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
@@ -294,7 +294,7 @@ private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
 
 /-- The period map of a covariant derivative `d_A ξ` is the coboundary of `ξ(x₀)`. -/
 private theorem period_adCovariantDeriv (h : IsFlatCompanion β β' A A' f φ N r)
-    {b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)}
+    {b : LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm)}
     {ξ : adTensorialForms G P IB IG 0} (hξ : adCovariantDeriv h.lie h.isConnectionForm ξ = b) :
     ⇑(h.period hp hx₀ hσ b) =
       (groupCohomology.d₀₁ (Rep.of σ)).hom (evalAdTensorialForms IB IG x₀ ξ) := by
@@ -321,7 +321,7 @@ variable [PathConnectedSpace B]
 /-- The kernel of the period map consists of the covariant derivatives of the sections vanishing at
 `x₀`. -/
 private theorem exists_of_period_eq_zero (h : IsFlatCompanion β β' A A' f φ N r)
-    {b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)}
+    {b : LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm)}
     (hb : h.period hp hx₀ hσ b = 0) :
     ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧ adCovariantDeriv h.lie h.isConnectionForm ξ = b := by
   obtain ⟨ζ, hζ, hζb⟩ := (IsConnectionForm.periodCocycle_eq_zero_iff h.lie' h.isConnectionForm'
@@ -363,7 +363,7 @@ private theorem exists_equiv_cocycles₁ [SigmaCompactSpace B] (h : IsFlatCompan
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     ∃ Ψ : adFramedDeformationSpace h.lie h.isConnectionForm x₀ ≃ₗ[ℝ]
         groupCohomology.cocycles₁ (Rep.of σ),
-      (∀ (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) (c : ℝ → B)
+      (∀ (b : LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm)) (c : ℝ → B)
         (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
         Ψ (adFramedDeformationSpace.mk h.lie h.isConnectionForm x₀ b)
             (FundamentalGroup.ofCurve hc.continuous hs ht) =
@@ -375,7 +375,7 @@ private theorem exists_equiv_cocycles₁ [SigmaCompactSpace B] (h : IsFlatCompan
   let Per := h.period hp hx₀ hσ
   have hPer : ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map
       (adCovariantDeriv h.lie h.isConnectionForm)).comap
-        (LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)).subtype =
+        (LinearMap.ker (adCovariantExtDeriv (k := 1) h.lie h.isConnectionForm)).subtype =
       LinearMap.ker Per := by
     ext b
     rw [LinearMap.mem_ker, ← Submodule.Quotient.mk_eq_zero, ← adFramedDeformationSpace.mk_apply,
@@ -423,7 +423,7 @@ flat companion. -/
 private theorem exists_adFramedDeformationSpace_equiv_cocycles₁ :
     ∃ Ψ : adFramedDeformationSpace hβ hA x₀ ≃ₗ[ℝ]
         groupCohomology.cocycles₁ (Rep.of (adHolonomyRepresentation hβ hA hF x₀ hx₀)),
-      (∀ (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) (c : ℝ → B)
+      (∀ (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) (c : ℝ → B)
         (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (s t : ℝ) (hs : c s = b₀) (ht : c t = b₀),
         Ψ (adFramedDeformationSpace.mk hβ hA x₀ b)
             (FundamentalGroup.ofCurve hc.continuous hs ht) =
@@ -459,7 +459,8 @@ def adFramedDeformationSpaceEquivAdHolonomyCocycles₁ :
 `h` based at `x₀`, the cocycle of the class of a form `b` takes the value `-Ad(h) v`, where `v` is
 the horizontal period of `b` along `c`. -/
 theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve
-    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
+    (b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) {c : ℝ → B}
+    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
     {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
     adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀
         (adFramedDeformationSpace.mk hβ hA x₀ b)

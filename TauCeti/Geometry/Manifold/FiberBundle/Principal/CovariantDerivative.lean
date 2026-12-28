@@ -11,17 +11,19 @@ public import TauCeti.Geometry.Lie.Exponential.MaurerCartan
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Leibniz
+import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.InfinitesimalEquivariance
 
 /-!
 # Covariant derivatives of tensorial forms
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤` and
 bracket `β`. The covariant derivatives `d_A ξ = dξ + [A, ξ]` of a `𝔤`-valued function
-(`TauCeti.gaugeCovariantDeriv`) and `d_A b = db + [A ∧ b]` of a `𝔤`-valued one-form
+(`TauCeti.gaugeCovariantDeriv`) and `d_A α = dα + [A ∧ α]` of a `𝔤`-valued `k`-form
 (`TauCeti.gaugeCovariantExtDeriv`) are defined on the total space. This file shows that they map
 tensorial forms of type `Ad` (`TauCeti.PrincipalBundle.IsAdTensorialForm`) to tensorial forms, so
-that they are the covariant derivatives `Ω⁰(B; ad P) → Ω¹(B; ad P) → Ω²(B; ad P)` of the adjoint
-bundle. For the trivial bundle these are the maps `ξ ↦ d_A ξ` and `b ↦ d_A b` whose interplay
+that they are the covariant derivatives `Ωᵏ(B; ad P) → Ωᵏ⁺¹(B; ad P)` of the adjoint bundle. For
+the trivial bundle and `k = 0, 1` these are the maps `ξ ↦ d_A ξ` and `b ↦ d_A b` whose interplay
 with the Atiyah–Bott form gives the moment map equation of the gauge action.
 
 * **Brackets.** The paired wedge `[η ∧ η']` of two tensorial forms by the bracket is tensorial
@@ -32,13 +34,21 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   (`TauCeti.PrincipalBundle.IsAdTensorialForm.mextDeriv_apply_rightFundamentalVectorField`): along
   the integral curve `u ↦ x · exp(u ζ)` of `ζ♯` it is `Ad(exp(-u ζ)) ξ(x)`, whose velocity at `0`
   is `[-ζ, ξ(x)]`.
+* **Infinitesimal equivariance of forms.** A tensorial `k`-form `η` satisfies
+  `dη(ζ♯, v) = -[ζ, η(v)]`
+  (`TauCeti.PrincipalBundle.IsAdTensorialForm.mextDeriv_apply_vecCons_rightFundamentalVectorField`):
+  the contraction `ι_{ζ♯} η` vanishes, so by Cartan's formula this is the Lie derivative
+  `L_{ζ♯} η = -[ζ, η]`.
 * **The covariant derivative of functions.** Hence `d_A ξ (ζ♯) = -[ζ, ξ] + [A(ζ♯), ξ] = 0`, and
   `d_A ξ` is equivariant because pullbacks and `Ad(g⁻¹)` commute with covariant derivatives
   (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantDeriv`).
-* **The covariant derivative of one-forms.** For a tensorial one-form `b`, `A + b` is a connection
-  form and `F_(A + b) = F_A + d_A b + ½ [b ∧ b]` (`TauCeti.gaugeCurvature_add_smul`). The curvatures
-  and `[b ∧ b]` are tensorial, so `d_A b` is
+* **The covariant derivative of forms.** In the same way
+  `d_A η (ζ♯, v) = -[ζ, η(v)] + [A(ζ♯), η(v)] = 0` for a tensorial `k`-form `η`, and `d_A η` is
+  equivariant, so it is tensorial
   (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`).
+* **The paired Leibniz rule.** For a bilinear form `κ` on `𝔤` invariant under the adjoint action,
+  `d κ(η ∧ η')_B = κ(d_A η ∧ η')_B + (-1)^k κ(η ∧ d_A η')_B` on the base, for a tensorial `k`-form
+  `η` and a tensorial `l`-form `η'` (`TauCeti.PrincipalBundle.mextDerivₗ_adPairing`).
 * **The infinitesimal gauge action.** For a `𝔤`-valued function `ξ` on the total space, the maps
   `x ↦ exp(t ξ(x))` are gauge functions when `ξ` is tensorial
   (`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`, applied to `t • ξ`). The map
@@ -60,7 +70,7 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
 * `TauCeti.PrincipalBundle.adCurvature hβ hA`: the curvature `F_A` as a tensorial two-form.
 * `TauCeti.PrincipalBundle.adCovariantDeriv hβ hA`,
   `TauCeti.PrincipalBundle.adCovariantExtDeriv hβ hA`: the covariant derivatives `d_A` on tensorial
-  zero- and one-forms.
+  zero-forms and on tensorial forms of every degree.
 
 ## Main results
 
@@ -68,9 +78,11 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   tensorial.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.mextDeriv_apply_rightFundamentalVectorField`:
   `dξ(ζ♯) = -[ζ, ξ]` for a tensorial zero-form `ξ`.
+* `TauCeti.PrincipalBundle.IsAdTensorialForm.mextDeriv_apply_vecCons_rightFundamentalVectorField`:
+  `dη(ζ♯, v) = -[ζ, η(v)]` for a tensorial form `η` of any degree.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantDeriv`,
   `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`: the
-  covariant derivatives of tensorial zero- and one-forms are tensorial.
+  covariant derivatives of tensorial forms are tensorial.
 * `TauCeti.PrincipalBundle.adBracket_gaugePullback`: `[Φ_u^* η ∧ Φ_u^* η'] = Φ_u^* [η ∧ η']`.
 * `TauCeti.PrincipalBundle.adCurvature_mpullback_gaugeMap`: the curvature of `Φ_u^* A` is
   `Φ_u^* F_A`.
@@ -78,8 +90,11 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   `F_{A + η} - F_A` is gauge covariant.
 * `TauCeti.PrincipalBundle.adCurvature_add_smul`: the curvature along a line of connections,
   `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`.
+* `TauCeti.PrincipalBundle.mextDerivₗ_adPairing`: the paired Leibniz rule
+  `d κ(η ∧ η')_B = κ(d_A η ∧ η')_B + (-1)^k κ(η ∧ d_A η')_B` on the base, in all degrees.
 * `TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`: the covariant Leibniz rule
-  `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B` for the pairing on the base.
+  `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B` for a one-form `b`, a section `ξ` and a
+  symmetric `κ`.
 * `TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul`,
   `TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul`: the
   infinitesimal gauge action is `d_A ξ` for the right action and `-d_A ξ` for the left action.
@@ -88,6 +103,9 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
   Chapter II, §5 (the exterior covariant derivative of tensorial forms).
+* I. Kolář, P. W. Michor, J. Slovák, *Natural operations in differential geometry*, Springer
+  (1993), §§11.5 and 11.13.
+* D. S. Freed, *Classical Chern–Simons theory, part 1*, Adv. Math. 113 (1995), §1.
 -/
 
 public section
@@ -218,6 +236,46 @@ theorem mextDeriv_apply_rightFundamentalVectorField
     (-ζ) (f x))).trans ((LieAlgebra.ad_apply ℝ (GroupLieAlgebra IG G) _ _).trans
       ((neg_lie _ _).trans (congrArg Neg.neg (hβ _ _).symm)))
 
+/-- **Infinitesimal equivariance of a tensorial form.** The exterior derivative of a tensorial
+`k`-form `η` on a fundamental vector field `ζ♯` and tangent vectors `v` is
+`dη(ζ♯, v) = -[ζ, η(v)]`. -/
+theorem mextDeriv_apply_vecCons_rightFundamentalVectorField
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {k : ℕ}
+    {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k} (hη : IsAdTensorialForm η)
+    (x : ManifoldTotalSpace G P) (ζ : GroupLieAlgebra IG G)
+    (v : Fin k → TangentSpace (IB.prod IG) x) :
+    mextDeriv η.val x (Matrix.vecCons (rightFundamentalVectorField (IB.prod IG) ζ x) v) =
+      -β ζ (η.val x v) := by
+  cases k with
+  | zero =>
+    -- The empty family `v` is `![]` on the left and `0` on the right.
+    have h₁ : mextDeriv η.val x (Matrix.vecCons (rightFundamentalVectorField (IB.prod IG) ζ x) v) =
+        mextDeriv η.val x ![rightFundamentalVectorField (IB.prod IG) ζ x] := by
+      rw [Subsingleton.elim v ![]]
+    have h₂ : η.val x v = η.val x 0 := by rw [Subsingleton.elim v 0]
+    rw [h₁, h₂]
+    exact hη.mextDeriv_apply_rightFundamentalVectorField hβ x ζ
+  | succ k =>
+    -- The contraction `ι_{ζ♯} η` vanishes, as `η` is horizontal.
+    have hι : RoughForm.interior (rightFundamentalVectorField (IB.prod IG) ζ) η.val = 0 := by
+      refine funext fun y ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
+      refine (RoughForm.interior_apply _ η.val y w).trans ?_
+      have h := hη.apply_update_rightFundamentalVectorField y
+        (Matrix.vecCons (rightFundamentalVectorField (IB.prod IG) ζ y) w) 0 ζ
+      exact (congrArg (η.val y) (update_eq_self 0
+        (Matrix.vecCons (rightFundamentalVectorField (IB.prod IG) ζ y) w)).symm).trans h
+    have hV : MDifferentiableAt (IB.prod IG) (IB.prod IG).tangent
+        (fun y ↦ (rightFundamentalVectorField (IB.prod IG) ζ y :
+          TangentBundle (IB.prod IG) (ManifoldTotalSpace G P))) x :=
+      ((contMDiff_rightFundamentalVectorField (n := ∞) (m := 1) (by simp) ζ) x).mdifferentiableAt
+        one_ne_zero
+    -- Cartan's formula: `L_{ζ♯} η = ι_{ζ♯} dη`.
+    have hcartan := mlieDerivForm_eq_interior_mextDeriv_add_apply (η.mdifferentiableAt x) hV
+    rw [hι, mextDeriv_zero, Pi.zero_apply, add_zero] at hcartan
+    exact (RoughForm.interior_apply _ (mextDeriv η.val) x v).symm.trans
+      ((DFunLike.congr_fun hcartan.symm v).trans
+        (mlieDerivForm_rightFundamentalVectorField_apply hβ hη.apply_mfderiv_op_smul x ζ v))
+
 end IsAdTensorialForm
 
 namespace IsConnectionForm
@@ -243,22 +301,28 @@ theorem isAdTensorialForm_gaugeCovariantDeriv
   · rw [mpullback_gaugeCovariantDeriv, hA.mpullback_op_smul, hξ.mpullback_op_smul,
       mapCoeff_gaugeCovariantDeriv β β _ (Lie.adjointContinuousLinearMap_apply_of_eq_lie hβ g⁻¹)]
 
-/-- **The covariant derivative of a tensorial one-form is tensorial**: for a connection form `A`
-and a tensorial one-form `b`, `d_A b = F_(A + b) - F_A - ½ [b ∧ b]` is a combination of tensorial
-two-forms. -/
+/-- **The covariant derivative of a tensorial form is tensorial**: for a connection form `A` and a
+tensorial `k`-form `η`, the form `d_A η = dη + [A ∧ η]` vanishes on vertical vectors, since
+`dη(ζ♯, v) = -[ζ, η(v)]` and `A(ζ♯) = ζ`, and it is equivariant. -/
 theorem isAdTensorialForm_gaugeCovariantExtDeriv
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
-    {b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hb : IsAdTensorialForm b) :
-    IsAdTensorialForm (gaugeCovariantExtDeriv β A b) := by
-  have h := gaugeCurvature_add_smul β (Lie.skew_of_eq_lie hβ) A b 1
-  rw [one_smul, one_smul] at h
-  have hd : gaugeCovariantExtDeriv β A b = gaugeCurvature β (A + b) - gaugeCurvature β A -
-      (1 ^ 2 / 2 : ℝ) • SmoothForm.wedgeWith β b b := by
-    rw [h]
-    abel
-  rw [hd]
-  exact ((((hA.add_isAdTensorialForm hb).isAdTensorialForm_gaugeCurvature hβ).sub
-    (hA.isAdTensorialForm_gaugeCurvature hβ)).sub ((hb.wedgeWith hβ hb).smul _))
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) {k : ℕ}
+    {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k} (hη : IsAdTensorialForm η) :
+    IsAdTensorialForm (gaugeCovariantExtDeriv β A η) := by
+  refine .of_mpullback_op_smul (fun x v i ζ ↦ ?_) fun g ↦ ?_
+  · -- Up to a sign, the fundamental vector is the first argument.
+    -- CHECK: the coercion of `toAlternatingMap` unfolds to that of `(d_A η).val x`.
+    have hi := AlternatingMap.map_insertNth
+      ((gaugeCovariantExtDeriv β A η).val x).toAlternatingMap i
+      (rightFundamentalVectorField (IB.prod IG) ζ x) (Fin.removeNth i v)
+    rw [Fin.insertNth_removeNth] at hi
+    refine hi.trans (smul_eq_zero_of_right _ ?_)
+    refine (gaugeCovariantExtDeriv_val_vecCons β A η
+      (fun w j ↦ hη.apply_update_rightFundamentalVectorField x w j ζ) (Fin.removeNth i v)).trans ?_
+    rw [hη.mextDeriv_apply_vecCons_rightFundamentalVectorField hβ,
+      hA.apply_rightFundamentalVectorField, neg_add_cancel]
+  · rw [mpullback_gaugeCovariantExtDeriv, hA.mpullback_op_smul, hη.mpullback_op_smul,
+      mapCoeff_gaugeCovariantExtDeriv β β _
+        (Lie.adjointContinuousLinearMap_apply_of_eq_lie hβ g⁻¹)]
 
 end IsConnectionForm
 
@@ -325,18 +389,28 @@ theorem adCurvature_add_gaugePullback_sub_adCurvature (hA : IsConnectionForm A)
   rw [map_sub, ← adCurvature_mpullback_gaugeMap, ← adCurvature_mpullback_gaugeMap]
   simp only [coe_gaugePullback, map_add]
 
-/-- The **covariant exterior derivative** `b ↦ d_A b` of a connection form `A` on tensorial
-one-forms. -/
-def adCovariantExtDeriv (hA : IsConnectionForm A) :
-    adTensorialForms G P IB IG 1 →ₗ[ℝ] adTensorialForms G P IB IG 2 :=
-  (gaugeCovariantExtDeriv β A).restrict fun _ hb ↦ mem_adTensorialForms.2
-    (hA.isAdTensorialForm_gaugeCovariantExtDeriv hβ (mem_adTensorialForms.1 hb))
+/-- The **covariant exterior derivative** `η ↦ d_A η` of a connection form `A` on tensorial
+`k`-forms, the `k`-forms with values in the adjoint bundle. -/
+def adCovariantExtDeriv {k : ℕ} (hA : IsConnectionForm A) :
+    adTensorialForms G P IB IG k →ₗ[ℝ] adTensorialForms G P IB IG (k + 1) :=
+  (gaugeCovariantExtDeriv β A).restrict fun _ hη ↦ mem_adTensorialForms.2
+    (hA.isAdTensorialForm_gaugeCovariantExtDeriv hβ (mem_adTensorialForms.1 hη))
 
 @[simp]
-theorem coe_adCovariantExtDeriv (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1) :
-    (adCovariantExtDeriv hβ hA b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2) =
-      gaugeCovariantExtDeriv β A b :=
+theorem coe_adCovariantExtDeriv {k : ℕ} (hA : IsConnectionForm A)
+    (η : adTensorialForms G P IB IG k) :
+    (adCovariantExtDeriv hβ hA η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + 1)) =
+      gaugeCovariantExtDeriv β A η :=
   (rfl)
+
+/-- In degree `0` the covariant exterior derivative on tensorial forms is the covariant derivative
+of sections of the adjoint bundle. -/
+@[simp]
+theorem adCovariantExtDeriv_eq_adCovariantDeriv (hA : IsConnectionForm A) :
+    adCovariantExtDeriv (k := 0) hβ hA = adCovariantDeriv hβ hA :=
+  LinearMap.ext fun ξ ↦ Subtype.ext <| by
+    rw [coe_adCovariantExtDeriv, coe_adCovariantDeriv,
+      gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv]
 
 /-- **The curvature along a line of connections**, as tensorial two-forms:
 `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`. -/
@@ -349,9 +423,45 @@ theorem adCurvature_add_smul (hA : IsConnectionForm A) (b : adTensorialForms G P
     Submodule.coe_smul, coe_adCurvature, coe_adCovariantExtDeriv, coe_adBracket]
   exact gaugeCurvature_add_smul β (Lie.skew_of_eq_lie hβ) A b t
 
+/-- **The paired Leibniz rule on the base.** For a bilinear form `κ` on the Lie algebra invariant
+under the adjoint action, a tensorial `k`-form `η` and a tensorial `l`-form `η'`,
+`d κ(η ∧ η')_B = κ(d_A η ∧ η')_B + (-1)^k κ(η ∧ d_A η')_B`, the terms on the right transported from
+degrees `k + 1 + l` and `k + (l + 1)` to degree `k + l + 1`. It is the descent of the paired Leibniz
+rule `TauCeti.mextDerivₗ_wedgeWith_of_invariant` on the total space. -/
+theorem mextDerivₗ_adPairing {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
+    (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
+      (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
+    (hA : IsConnectionForm A) {k l : ℕ} (η : adTensorialForms G P IB IG k)
+    (η' : adTensorialForms G P IB IG l) :
+    mextDerivₗ IB (k + l) (adPairing κ hκ η η') =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm IB B ℝ q)
+          (show k + 1 + l = k + l + 1 by omega)
+          (adPairing κ hκ (adCovariantExtDeriv hβ hA η) η') +
+        (-1 : ℝ) ^ k • LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm IB B ℝ q)
+          (show k + (l + 1) = k + l + 1 by omega)
+          (adPairing κ hκ η (adCovariantExtDeriv hβ hA η')) := by
+  -- The infinitesimal invariance `κ([a, u], w) + κ(u, [a, w]) = 0` of `κ`.
+  have hκβ (a u w : GroupLieAlgebra IG G) : κ (β a u) w + κ u (β a w) = 0 := by
+    have h : κ (β u a) w = κ u (β a w) := by
+      rw [hβ, hβ]
+      exact Lie.apply_lie_apply_of_adjoint_invariant (b := κ) hκ u a w
+    rw [Lie.skew_of_eq_lie hβ a u, map_neg, _root_.neg_apply, h, neg_add_cancel]
+  -- Pullback to the total space is injective, and turns the pairings into paired wedges.
+  -- CHECK: `isSubmersion_proj` is stated for the unfolded form of `proj G P`.
+  have hinj : Injective (SmoothForm.mpullback (F := ℝ) (k := k + l + 1) (proj G P)
+      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)) :=
+    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).mpullback_injective
+      (ManifoldTotalSpace.proj_surjective G P)
+  refine hinj ?_
+  rw [map_add, map_smul, SmoothForm.mpullback_cast, SmoothForm.mpullback_cast,
+    ← SmoothForm.mextDerivₗ_mpullback, mpullback_proj_adPairing, mpullback_proj_adPairing,
+    mpullback_proj_adPairing, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv]
+  exact mextDerivₗ_wedgeWith_of_invariant β κ hκβ A η η'
+
 /-- **The covariant Leibniz rule on the base**: for a symmetric bilinear form `κ` invariant under
 the adjoint action, `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B`, the descent of the covariant
-Leibniz rule `TauCeti.wedgeWith_gaugeCovariantExtDeriv` on the total space. -/
+Leibniz rule `TauCeti.wedgeWith_gaugeCovariantExtDeriv` on the total space. The rule in all degrees
+is `TauCeti.PrincipalBundle.mextDerivₗ_adPairing`. -/
 theorem adPairing_adCovariantExtDeriv {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
     (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
       (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)

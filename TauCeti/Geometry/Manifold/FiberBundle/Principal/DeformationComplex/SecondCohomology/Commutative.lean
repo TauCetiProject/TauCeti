@@ -120,7 +120,7 @@ private theorem adComponentsTwo_surjective (hB : finrank ℝ EB ≤ 2) :
 
 private theorem ker_adComponentsTwo (hB : finrank ℝ EB ≤ 2) (hA : IsConnectionForm A) :
     LinearMap.ker (adComponentsTwo (G := G) (P := P) (IB := IB) (IG := IG) b hB) =
-      LinearMap.range (adCovariantExtDeriv hβ hA) := by
+      LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) := by
   ext c
   rw [LinearMap.mem_ker, mem_range_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA]
   exact deRhamCohomology.mkComponents_eq_zero_iff (k := 1) b

@@ -100,7 +100,7 @@ surjective**, for any connection form `A`: the closed central two-forms with non
 not covariant derivatives `d_A b`. -/
 theorem range_adCovariantExtDeriv_ne_top_unitaryGroup [Nonempty n] [FiniteDimensional ℝ EB]
     [T2Space B] [CompactSpace B] [ConnectedSpace B] (o : Manifold.Orientation IB B (Fin 2)) :
-    LinearMap.range (adCovariantExtDeriv hβ hA) ≠ ⊤ :=
+    LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA) ≠ ⊤ :=
   have : Nontrivial (Lie.centerSubmodule IU (Matrix.unitaryGroup n ℂ)) :=
     Module.nontrivial_of_finrank_eq_succ finrank_centerSubmodule_unitaryGroup
   have : Nontrivial (deRhamCohomology IB B 2) :=

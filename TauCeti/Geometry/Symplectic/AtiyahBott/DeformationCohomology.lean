@@ -121,7 +121,7 @@ theorem integralTopFormₗ_adPairing_adCovariantExtDeriv (hκs : ∀ u v, κ u v
 `d_A b = 0`, then `Ω(d_A ξ, b) = 0` for every section `ξ` of the adjoint bundle. -/
 theorem atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker (hκs : ∀ u v, κ u v = κ v u)
     (hA : IsConnectionForm A)
-    {b : adTensorialForms G P IB IG 1} (hb : b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA))
+    {b : adTensorialForms G P IB IG 1} (hb : b ∈ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA))
     (ξ : adTensorialForms G P IB IG 0) :
     atiyahBottForm hκ o (adCovariantDeriv hβ hA ξ) b = 0 := by
   have h := integralTopFormₗ_adPairing_adCovariantExtDeriv hκ o hβ hκs hA b ξ
@@ -151,8 +151,8 @@ antisymmetric. -/
 def atiyahBottForm (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A) :
     LinearMap.BilinForm ℝ (adCohomologyOne hβ hA) :=
   ((PrincipalBundle.atiyahBottForm hκ o).compl₁₂
-      (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
-      (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype).liftQ₂ _ _
+      (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype
+      (LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)).subtype).liftQ₂ _ _
     (fun a ha ↦ by
       obtain ⟨ξ, hξ⟩ := (mem_comap_range_adCovariantDeriv_iff hβ hA).1 ha
       refine LinearMap.mem_ker.2 (LinearMap.ext fun b ↦ ?_)
@@ -170,7 +170,7 @@ def atiyahBottForm (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A) :
 `Ω([a], [b]) = Ω(a, b)`. -/
 @[simp]
 theorem atiyahBottForm_mk_mk (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A)
-    (a b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    (a b : LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA)) :
     atiyahBottForm hκ o hβ hκs hA (mk hβ hA a) (mk hβ hA b) =
       PrincipalBundle.atiyahBottForm hκ o (a : adTensorialForms G P IB IG 1) b := by
   rw [mk_apply, mk_apply, atiyahBottForm, LinearMap.liftQ₂_mk, LinearMap.compl₁₂_apply,

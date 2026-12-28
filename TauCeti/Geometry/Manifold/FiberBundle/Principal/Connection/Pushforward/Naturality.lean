@@ -223,9 +223,9 @@ theorem adCovariantDeriv_restrictAdTensorialForms
 
 variable [IB.Boundaryless]
 
-/-- **Extension of tensorial forms commutes with the covariant exterior derivatives of
-one-forms**: `d_{A'} (N_* b) = N_* (d_A b)` when `f^* A' = dφ ∘ A`. -/
-theorem adCovariantExtDeriv_extendAdTensorialForms
+/-- **Extension of tensorial forms commutes with the covariant exterior derivatives**, in every
+degree: `d_{A'} (N_* b) = N_* (d_A b)` when `f^* A' = dφ ∘ A`. -/
+theorem adCovariantExtDeriv_extendAdTensorialForms {k : ℕ}
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hβ' : ∀ a b : GroupLieAlgebra IH H, β' a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (hA' : IsConnectionForm A') (hφ : ContMDiff IG IH ∞ φ)
@@ -234,18 +234,18 @@ theorem adCovariantExtDeriv_extendAdTensorialForms
       SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
     (hN : ∀ g (v : EG), N (Lie.adjointContinuousLinearMap (I := IG) g v) =
       Lie.adjointContinuousLinearMap (I := IH) (φ g) (N v))
-    (b : adTensorialForms G P IB IG 1) :
-    adCovariantExtDeriv hβ' hA' (extendAdTensorialForms 1 hf hfφ hN b) =
-      extendAdTensorialForms 2 hf hfφ hN (adCovariantExtDeriv hβ hA b) :=
+    (b : adTensorialForms G P IB IG k) :
+    adCovariantExtDeriv hβ' hA' (extendAdTensorialForms k hf hfφ hN b) =
+      extendAdTensorialForms (k + 1) hf hfφ hN (adCovariantExtDeriv hβ hA b) :=
   adTensorialForms_ext_of_mpullback_fiberwiseMap hf <| by
     rw [mpullback_extendAdTensorialForms, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv,
       mpullback_gaugeCovariantExtDeriv, mpullback_extendAdTensorialForms,
       mapCoeff_gaugeCovariantExtDeriv_of_forall_apply
         (apply_bracket_eq_bracket_mpullback hβ hβ' hφ hAA' hN)]
 
-/-- **Restriction of tensorial forms commutes with the covariant exterior derivatives of
-one-forms**: `d_A (r ∘ f^* η) = r ∘ f^* (d_{A'} η)` when `f^* A' = dφ ∘ A`. -/
-theorem adCovariantExtDeriv_restrictAdTensorialForms
+/-- **Restriction of tensorial forms commutes with the covariant exterior derivatives**, in every
+degree: `d_A (r ∘ f^* η) = r ∘ f^* (d_{A'} η)` when `f^* A' = dφ ∘ A`. -/
+theorem adCovariantExtDeriv_restrictAdTensorialForms {k : ℕ}
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hβ' : ∀ a b : GroupLieAlgebra IH H, β' a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (hA' : IsConnectionForm A') (hφ : ContMDiff IG IH ∞ φ)
@@ -254,9 +254,9 @@ theorem adCovariantExtDeriv_restrictAdTensorialForms
       SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
     (hr : ∀ g (T : EH), r (Lie.adjointContinuousLinearMap (I := IH) (φ g) T) =
       Lie.adjointContinuousLinearMap (I := IG) g (r T))
-    (η : adTensorialForms H Q IB IH 1) :
-    adCovariantExtDeriv hβ hA (restrictAdTensorialForms 1 hf hfφ hr η) =
-      restrictAdTensorialForms 2 hf hfφ hr (adCovariantExtDeriv hβ' hA' η) :=
+    (η : adTensorialForms H Q IB IH k) :
+    adCovariantExtDeriv hβ hA (restrictAdTensorialForms k hf hfφ hr η) =
+      restrictAdTensorialForms (k + 1) hf hfφ hr (adCovariantExtDeriv hβ' hA' η) :=
   Subtype.ext <| by
     rw [coe_restrictAdTensorialForms, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv,
       coe_restrictAdTensorialForms, mpullback_gaugeCovariantExtDeriv,

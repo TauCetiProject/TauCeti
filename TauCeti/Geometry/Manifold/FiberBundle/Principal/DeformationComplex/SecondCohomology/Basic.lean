@@ -94,9 +94,9 @@ variable {B G : Type*}
 of `d_A`, onto those for `Φ_u^* A`. -/
 theorem map_gaugePullbackEquiv_range_adCovariantExtDeriv (hA : IsConnectionForm A)
     (u : gaugeGroup G P IB IG) :
-    (LinearMap.range (adCovariantExtDeriv hβ hA)).map
+    (LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA)).map
         (gaugePullbackEquiv (k := 2) u : adTensorialForms G P IB IG 2 →ₗ[ℝ] _) =
-      LinearMap.range (adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property)) :=
+      LinearMap.range (adCovariantExtDeriv (k := 1) hβ (hA.mpullback_gaugeMap u.property)) :=
   LinearEquiv.map_range_of_intertwine (gaugePullbackEquiv u) _ _ _ fun b ↦ by
     rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantExtDeriv]
 
@@ -107,7 +107,8 @@ connection that `A` induces on `ad P` is flat and the base is a surface, it is t
 cohomology of the twisted de Rham complex of `ad P`; over a base of higher dimension it is the
 cokernel of the linearised curvature, in which the two-forms need not be closed. -/
 abbrev adCohomologyTwo (hA : IsConnectionForm A) : Type _ :=
-  adTensorialForms G P IB IG 2 ⧸ LinearMap.range (adCovariantExtDeriv hβ hA)
+  -- CHECK: the range lies in degree `1 + 1`, which has to unify with `2` here and downstream.
+  adTensorialForms G P IB IG 2 ⧸ LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA)
 
 /-- The additive group structure of `H²_A(B; ad P)`, the one of a quotient module. Recorded as an
 instance, as for `TauCeti.PrincipalBundle.adCohomologyOne`. -/
