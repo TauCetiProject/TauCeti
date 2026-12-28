@@ -83,7 +83,8 @@ the odd unimodular lattice `I_{1,21}` with its form doubled satisfies them with 
 Artin invariant of a K3 surface is at most `10`. See
 `TauCeti.IntegralLattice.IsSupersingularK3Lattice.le_ten` for the hypothesis needed to conclude
 `σ ≤ 10`. In characteristic `2` the Picard lattices also satisfy `x² ∈ ℤ` for all `x` in the dual
-lattice (they are of type I), which this structure does not require for any `σ`. -/
+lattice (they are of type I). This is automatic here for `σ = 1`, but does not follow from the
+conditions of this structure for `2 ≤ σ ≤ 11`. -/
 structure IsSupersingularK3Lattice (L : IntegralLattice V) (p σ : ℕ) : Prop where
   /-- The lattice is even. -/
   isEven : L.IsEven
