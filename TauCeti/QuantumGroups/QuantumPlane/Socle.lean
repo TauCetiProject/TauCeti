@@ -34,9 +34,9 @@ of `Δ`. For the head of `k ⊗_A V_A(λ)` for a general weight `λ`, see
 * `TauCeti.QuantumPlane.isGreatest_ker_baseChangeWeylLatticeToMonomialLattice`: the kernel of `C` is
   the largest proper submodule of `Δ`. So it is the Jacobson radical of `Δ`
   (`TauCeti.QuantumPlane.ker_baseChangeWeylLatticeToMonomialLattice_eq_jacobson`).
-* `TauCeti.QuantumPlane.ker_baseChangeWeylLatticeToMonomialLattice_eq_baseChangeWeylLatticeRadical`:
-  over every commutative `A`-algebra, the kernel of `C` consists of the vectors whose coefficient at
-  `1 ⊗ b_j` is killed by `[n choose j]_(vᵢ)`, for every `j`.
+* `ker_baseChangeWeylLatticeToMonomialLattice_eq_baseChangeWeylLatticeRadicalOfSubsingleton`,
+  in the same namespace: over every commutative `A`-algebra, the kernel of `C` consists of the
+  vectors whose coefficient at `1 ⊗ b_j` is killed by `[n choose j]_(vᵢ)`, for every `j`.
 * `TauCeti.QuantumPlane.not_isCompl_ker_baseChangeWeylLatticeToMonomialLattice` and
   `TauCeti.QuantumPlane.not_isCompl_range_baseChangeWeylLatticeToMonomialLattice`: the kernel
   of `C` is not a direct summand of `Δ` unless it is `0`, and the image of `C` is not a direct
@@ -150,7 +150,7 @@ theorem range_baseChangeWeylLatticeToMonomialLattice_eq_socle :
 
 /-- The kernel of the scalar extension of `C_n` to a commutative `A`-algebra `R` consists of the
 vectors whose coefficient at `1 ⊗ b_j` is killed by `[n choose j]_(vᵢ)`, for every `j`. -/
-theorem ker_baseChangeWeylLatticeToMonomialLattice_eq_baseChangeWeylLatticeRadical
+theorem ker_baseChangeWeylLatticeToMonomialLattice_eq_baseChangeWeylLatticeRadicalOfSubsingleton
     (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R] :
     let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
     have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
@@ -176,7 +176,7 @@ theorem isGreatest_ker_baseChangeWeylLatticeToMonomialLattice :
       (k ⊗[ℤ[T;T⁻¹]] weylLattice D K (n • ω)) | S ≠ ⊤}
       (LinearMap.ker (baseChangeWeylLatticeToMonomialLattice K hω n k)) := by
   intro _ _
-  rw [ker_baseChangeWeylLatticeToMonomialLattice_eq_baseChangeWeylLatticeRadical]
+  rw [ker_baseChangeWeylLatticeToMonomialLattice_eq_baseChangeWeylLatticeRadicalOfSubsingleton]
   exact isGreatest_baseChangeWeylLatticeRadicalOfSubsingleton _ k
 
 /-- **The kernel of the specialized comparison map `k ⊗ C_n` is the Jacobson radical** of
@@ -187,7 +187,7 @@ theorem ker_baseChangeWeylLatticeToMonomialLattice_eq_jacobson :
     LinearMap.ker (baseChangeWeylLatticeToMonomialLattice K hω n k) =
       Module.jacobson (k ⊗[ℤ[T;T⁻¹]] integralForm D K) (k ⊗[ℤ[T;T⁻¹]] weylLattice D K (n • ω)) := by
   intro _ _
-  rw [ker_baseChangeWeylLatticeToMonomialLattice_eq_baseChangeWeylLatticeRadical,
+  rw [ker_baseChangeWeylLatticeToMonomialLattice_eq_baseChangeWeylLatticeRadicalOfSubsingleton,
     jacobson_baseChange_weylLattice_of_subsingleton]
 
 /-! ### The two extensions do not split -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.BaseChange
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.LinearMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.RingTheory.Jacobson.Module.Largest
@@ -212,21 +213,17 @@ section Radical
 
 local notation "b" => baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn
 
-/-- The coefficient of `u x` at `b_m` is `∑_j x_j c_j`, with `c_j` the coefficient of `u b_j`. -/
-private theorem repr_smul (u : R ⊗[ℤ[T;T⁻¹]] integralForm D K)
-    (x : R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) (m : Fin (n + 1)) :
-    (b).repr (u • x) m = ∑ j, (b).repr x j * (b).repr (u • (b) j) m := by
-  conv_lhs => rw [← (b).sum_repr x, Finset.smul_sum, ← Basis.coord_apply, map_sum]
-  exact Finset.sum_congr rfl fun j _ => by
-    rw [smul_comm, map_smul, Basis.coord_apply, smul_eq_mul]
-
 /-- The coefficient of `Eᵢ^(j) x` at `b_0` is `[n choose j]_(vᵢ)` times that of `x` at `b_j`. -/
 private theorem repr_quantumDividedPower_e_smul_zero (x : R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam)
     (j : Fin (n + 1)) :
     (b).repr (((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := K)
         i j⟩ : integralForm D K)) • x) 0 =
       algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n j) * (b).repr x j := by
-  rw [repr_smul, Finset.sum_eq_single j (fun m _ hm => ?_) (by simp)]
+  have h := (b).repr_apply_eq_sum (b) (Algebra.lsmul R R (R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam)
+    ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := K) i j⟩ :
+      integralForm D K))) x 0
+  simp only [Algebra.lsmul_coe] at h
+  rw [h, Finset.sum_eq_single j (fun m _ hm => ?_) (by simp)]
   · rw [one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasisOfSubsingleton hn R le_rfl,
       Nat.sub_add_cancel j.is_le, map_smul, smul_apply, Basis.repr_self,
       show (⟨j - j, by omega⟩ : Fin (n + 1)) = 0 from Fin.ext (Nat.sub_self _),
@@ -263,7 +260,10 @@ private theorem smul_mem_radicalAux {u : R ⊗[ℤ[T;T⁻¹]] integralForm D K}
     u • x ∈ radicalAux hn R := by
   rw [mem_radicalAux] at hx ⊢
   intro m
-  rw [repr_smul, Finset.mul_sum]
+  have h := (b).repr_apply_eq_sum (b)
+    (Algebra.lsmul R R (R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) u) x m
+  simp only [Algebra.lsmul_coe] at h
+  rw [h, Finset.mul_sum]
   refine Finset.sum_eq_zero fun j _ => ?_
   obtain ⟨c, hc⟩ := hu j m
   rw [mul_left_comm, hc, mul_left_comm, mul_comm ((b).repr x j), hx j, mul_zero]
@@ -281,14 +281,6 @@ private theorem exists_mul_repr_eq {j l : Fin (n + 1)} (m : Fin (n + 1)) {a c : 
       rw [Finsupp.single_eq_same, mul_one, ← map_mul, h, map_mul]⟩
   · exact ⟨0, by rw [Finsupp.single_eq_of_ne hm, mul_zero, mul_zero, zero_mul]⟩
 
-omit [DecidableEq ι] [Subsingleton ι] in
-/-- `[n choose s] [n - s choose r] = [r + s choose r] [n choose r + s]` in `vᵢ`. -/
-private theorem laurentQuantumBinomialAt_mul_sub (N r s : ℕ) :
-    laurentQuantumBinomialAt D i N s * laurentQuantumBinomialAt D i (N - s) r =
-      laurentQuantumBinomialAt D i (r + s) r * laurentQuantumBinomialAt D i N (r + s) := by
-  simp only [laurentQuantumBinomialAt_def, ← map_mul,
-    laurentQuantumBinomial_mul_laurentQuantumBinomial_sub]
-
 private theorem quantumDividedPower_e_smul_mem_radicalAux (r : ℕ)
     {x : R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam} (hx : x ∈ radicalAux hn R) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := K) i r⟩ :
@@ -300,7 +292,7 @@ private theorem quantumDividedPower_e_smul_mem_radicalAux (r : ℕ)
       map_zero, zero_apply, mul_zero, zero_mul]
   · rw [one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasisOfSubsingleton hn R h]
     refine exists_mul_repr_eq hn R m (c := laurentQuantumBinomialAt D i j r) ?_
-    have key := laurentQuantumBinomialAt_mul_sub (D := D) (i := i) n r (j - r)
+    have key := laurentQuantumBinomialAt_mul_laurentQuantumBinomialAt_sub D i n r (j - r)
     rwa [show r + (j - r : ℕ) = j by omega, show n - (j - r : ℕ) = n - j + r by omega] at key
 
 private theorem quantumDividedPower_f_smul_mem_radicalAux (r : ℕ)
@@ -317,7 +309,7 @@ private theorem quantumDividedPower_f_smul_mem_radicalAux (r : ℕ)
     rw [Fin.eta] at hF
     rw [hF]
     refine exists_mul_repr_eq hn R m (c := laurentQuantumBinomialAt D i (n - j) r) ?_
-    have key := laurentQuantumBinomialAt_mul_sub (D := D) (i := i) n r j
+    have key := laurentQuantumBinomialAt_mul_laurentQuantumBinomialAt_sub D i n r j
     rw [add_comm r (j : ℕ)] at key
     exact (mul_comm _ _).trans (key.symm.trans (mul_comm _ _))
 

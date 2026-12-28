@@ -49,6 +49,8 @@ of the symmetric functions.
 
 ## Main results
 
+* `Module.Basis.flip_eq_smul_coord`: if a bilinear map `B` satisfies `B (b i) z = δ_ij a` for all
+  `i`, then `B.flip z = a • b.coord j`.
 * `Module.Basis.weightedToDual_apply`, `Module.Basis.weightedToDual_apply_left`: the basis vectors
   are orthogonal for the weighted form, with `⟨b i, b i⟩ = w i`, and `⟨x, b j⟩ = w j x_j`.
 * `Module.Basis.weightedToDual_apply_eq_finsuppSum`: the weighted form is the weighted dot product
@@ -94,6 +96,15 @@ namespace Module.Basis
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [DecidableEq ι]
   (b : Basis ι R M)
 
+/-! ### Bilinear maps and coordinates -/
+
+/-- **A bilinear map which pairs only `b j` with `z` is a multiple of the coordinate at `b j`**: if
+`B (b i) z` is `a` for `i = j` and `0` otherwise, then `x ↦ B x z` is `a • b.coord j`. -/
+theorem flip_eq_smul_coord {N : Type*} [AddCommMonoid N] [Module R N] (B : M →ₗ[R] N →ₗ[R] R)
+    {z : N} {j : ι} {a : R} (h : ∀ i, B (b i) z = if i = j then a else 0) :
+    B.flip z = a • b.coord j :=
+  b.ext fun i => by simp [h, Finsupp.single_apply, eq_comm (a := j)]
+
 /-! ### The weighted bilinear form of a basis -/
 
 /-- **The weighted bilinear form of a basis**: for weights `w : ι → R`, the bilinear form in which
@@ -107,12 +118,10 @@ noncomputable def weightedToDual (w : ι → R) : LinearMap.BilinForm R M :=
 `b.weightedToDual w x (b j) = w j * b.repr x j`. -/
 theorem weightedToDual_apply_left (w : ι → R) (x : M) (j : ι) :
     b.weightedToDual w x (b j) = w j * b.repr x j := by
-  have h : LinearMap.flip (b.weightedToDual w) (b j) = w j • b.coord j := by
-    refine b.ext fun i => ?_
-    rcases eq_or_ne i j with rfl | h
-    · simp [weightedToDual, toDual_apply]
-    · simp [weightedToDual, toDual_apply, h, h.symm]
-  exact LinearMap.congr_fun h x
+  refine LinearMap.congr_fun (b.flip_eq_smul_coord (b.weightedToDual w) fun i => ?_) x
+  rcases eq_or_ne i j with rfl | h
+  · simp [weightedToDual, toDual_apply]
+  · simp [weightedToDual, toDual_apply, h]
 
 /-- **The basis vectors are orthogonal for the weighted form**, with `⟨b i, b i⟩ = w i`. -/
 @[simp]
