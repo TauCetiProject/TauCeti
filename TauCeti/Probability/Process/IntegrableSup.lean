@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Algebra.Notation.Indicator
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Predictable.Basic
@@ -43,13 +44,12 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   strongly measurable values is integrable at each time.
 * `TauCeti.HasIntegrableSup.neg`, `TauCeti.HasIntegrableSup.const_smul`, and the same for the two
   other conditions: they are preserved by negation and by scalar multiplication.
-* `MeasureTheory.IsStronglyProgressive.hasStronglyMeasurableSupProcess`: on a complete filtration,
-  the running supremum of a progressive process is jointly strongly measurable.
 * `TauCeti.HasIntegrableSup.add`, `TauCeti.HasIntegrableSup.sub`,
   `TauCeti.HasLocallyIntegrableSup.add`, `TauCeti.HasLocallyIntegrableSup.sub`: sums and differences
   of processes with (locally) integrable supremum have (locally) integrable supremum, as soon as
   their running supremum is measurable. This holds for progressive processes on a complete
-  filtration. It is not automatic: if `Y t ω` is `1` for `ω` in a non-measurable set `N` and `-1`
+  filtration, by `MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry_biSup_eNorm_le`. It
+  is not automatic: if `Y t ω` is `1` for `ω` in a non-measurable set `N` and `-1`
   otherwise, then `Y` has the constant running supremum `1`, but that of `1 + Y` is `2 * 1_N`.
 * `TauCeti.HasIntegrableSup.sub_bot`: on a complete filtration, if a progressive process `X` has
   integrable supremum, so does `X - X ⊥`.
@@ -213,7 +213,7 @@ supremum over all times has finite integral. -/
 theorem of_lintegral_iSup_lt_top (hX : HasStronglyMeasurableSupProcess X)
     (h : ∫⁻ ω, ⨆ t, ‖X t ω‖ₑ ∂P < ∞) : HasIntegrableSup X P :=
   .of_lintegral_biSup_lt_top hX fun _ ↦
-    (lintegral_mono fun ω ↦ iSup₂_le fun s _ ↦ le_iSup (‖X · ω‖ₑ) s).trans_lt h
+    (lintegral_mono fun ω ↦ iSup₂_le_iSup (· ≤ _) (‖X · ω‖ₑ)).trans_lt h
 
 /-- A process which does not depend on time and whose value is strongly measurable and integrable
 has integrable supremum. -/
@@ -276,7 +276,7 @@ theorem lintegral_biSup_add_lt_top (hX : HasIntegrableSup X P) (hY : HasIntegrab
 
 /-- The sum of two processes with integrable supremum has integrable supremum, provided its running
 supremum is strongly measurable. For progressive processes on a complete filtration this proviso
-holds by `MeasureTheory.IsStronglyProgressive.hasStronglyMeasurableSupProcess`. -/
+holds by `MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry_biSup_eNorm_le`. -/
 protected theorem add (hX : HasIntegrableSup X P) (hY : HasIntegrableSup Y P)
     (hXY : HasStronglyMeasurableSupProcess (X + Y)) : HasIntegrableSup (X + Y) P :=
   .of_lintegral_biSup_lt_top hXY (hX.lintegral_biSup_add_lt_top hY)
@@ -321,21 +321,18 @@ variable [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] {ℱ : Filtratio
 integrable supremum. The value need not be integrable. -/
 theorem const [SigmaFinite (P.trim (ℱ.le ⊥))] {ξ : Ω → E} (hξ : StronglyMeasurable[ℱ ⊥] ξ) :
     HasLocallyIntegrableSup (fun _ : ι ↦ ξ) ℱ P := by
-  obtain ⟨A, hA, hA_univ⟩ := hξ.exists_spanning_measurableSet_norm_le (ℱ.le ⊥) P
+  obtain ⟨A, hA, hA_univ, hξA⟩ := sigmaIntegrable_def.1 <|
+    hξ.aestronglyMeasurable.sigmaIntegrable (μ := P) (ℱ.le ⊥)
   have hB (n : ℕ) : MeasurableSet[ℱ ⊥] (accumulate A n) :=
-    MeasurableSet.biUnion (to_countable _) fun i _ ↦ (hA i).1
+    MeasurableSet.biUnion (to_countable _) fun i _ ↦ hA i
   refine (isLocalizingSequence_const_top ℱ P).locally_of_indicator hB monotone_accumulate
     (ae_of_all _ fun ω ↦ ?_) fun n ↦ ?_
   · obtain ⟨n, hn⟩ := mem_iUnion.1 (hA_univ.symm ▸ mem_univ ω)
     exact (eventually_ge_atTop n).mono fun m hm ↦ mem_accumulate.2 ⟨n, hm, hn⟩
   simp only [stopIndicator_const_top]
-  have hBξ := (hξ.mono (ℱ.le ⊥)).indicator (ℱ.le ⊥ _ (hB n))
-  refine .const hBξ ((integrable_indicator_iff (ℱ.le ⊥ _ (hB n))).2 ?_)
-  refine IntegrableOn.of_bound ?_ (hξ.mono (ℱ.le ⊥)).aestronglyMeasurable (n : ℝ) ?_
-  · exact measure_biUnion_lt_top (finite_Iic n) fun i _ ↦ (hA i).2.1
-  · refine (ae_restrict_iff' (ℱ.le ⊥ _ (hB n))).2 (ae_of_all _ fun ω hω ↦ ?_)
-    obtain ⟨i, hi, hiω⟩ := mem_accumulate.1 hω
-    exact ((hA i).2.2 ω hiω).trans (mod_cast hi)
+  exact .const ((hξ.mono (ℱ.le ⊥)).indicator (ℱ.le ⊥ _ (hB n))) <|
+    (integrable_indicator_iff (ℱ.le ⊥ _ (hB n))).2 <|
+      (integrableOn_finite_biUnion (finite_Iic n)).2 fun i _ ↦ hξA i
 
 /-- The opposite of a process with locally integrable supremum has locally integrable supremum. -/
 protected theorem neg (hX : HasLocallyIntegrableSup X ℱ P) :
@@ -381,19 +378,6 @@ theorem isStable_hasLocallyIntegrableSup (P : Measure Ω) :
 
 end MeasureTheory.Filtration
 
-/-! ### Progressive processes on a complete filtration -/
-
-/-- For a complete filtration, the running supremum of a strongly progressive process is jointly
-strongly measurable. In particular this holds for adapted processes with right-continuous paths, by
-`MeasureTheory.StronglyAdapted.isStronglyProgressive_of_isRightContinuous`. -/
-theorem MeasureTheory.IsStronglyProgressive.hasStronglyMeasurableSupProcess {ι Ω E : Type*}
-    {mΩ : MeasurableSpace Ω} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-    [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι]
-    [NormedAddCommGroup E] {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
-    (hX : IsStronglyProgressive ℱ X) (P : Measure Ω) [SFinite P]
-    [∀ t, (P.trim (ℱ.le t)).IsComplete] : TauCeti.HasStronglyMeasurableSupProcess X :=
-  hX.stronglyMeasurable_uncurry_biSup_eNorm_le P
-
 /-! ### Operations on processes with locally integrable supremum -/
 
 namespace TauCeti
@@ -424,8 +408,8 @@ theorem hasLocallyIntegrableSup_iff_locally_lintegral_iSup_lt_top
     HasLocallyIntegrableSup X ℱ P ↔
       Locally (fun Z ↦ ∫⁻ ω, ⨆ t, ‖Z t ω‖ₑ ∂P < ∞) ℱ X P := by
   refine ⟨fun h ↦ ?_, fun h ↦ (hasLocallyIntegrableSup_iff_locally_lintegral_biSup_lt_top hX).2 <|
-    h.mono fun Z hZ t ↦ (lintegral_mono fun ω ↦ iSup₂_le fun s _ ↦
-      le_iSup (‖Z · ω‖ₑ) s).trans_lt hZ⟩
+    h.mono fun Z hZ t ↦ (lintegral_mono fun ω ↦
+      iSup₂_le_iSup (· ≤ t) (‖Z · ω‖ₑ)).trans_lt hZ⟩
   -- Stop moreover at deterministic times `T n` increasing to infinity.
   obtain ⟨τ, hτ, hint⟩ := locally_iff_stopIndicator.1 h
   obtain ⟨T, hT_loc, hT⟩ := exists_isLocalizingSequence_const_min_eq ℱ P
@@ -458,7 +442,7 @@ namespace HasLocallyIntegrableSup
 /-- The sum of two processes with locally integrable supremum has locally integrable supremum,
 provided its running supremum is locally strongly measurable. For progressive processes on a
 complete filtration this proviso holds, even without localization, by
-`MeasureTheory.IsStronglyProgressive.hasStronglyMeasurableSupProcess`. -/
+`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry_biSup_eNorm_le`. -/
 protected theorem add (hX : HasLocallyIntegrableSup X ℱ P) (hY : HasLocallyIntegrableSup Y ℱ P)
     (hXY : Locally HasStronglyMeasurableSupProcess ℱ (X + Y) P) :
     HasLocallyIntegrableSup (X + Y) ℱ P :=
@@ -488,7 +472,7 @@ theorem HasIntegrableSup.sub_bot [SFinite P] (hX : HasIntegrableSup X P)
   have h0' : StronglyMeasurable (X ⊥) := h0.mono (ℱ.le ⊥)
   exact hX.sub (.const h0' (hX.integrable h0'.aestronglyMeasurable))
     ((hX_prog.sub (isStronglyPredictable_const_bot h0).isStronglyProgressive)
-      |>.hasStronglyMeasurableSupProcess P)
+      |>.stronglyMeasurable_uncurry_biSup_eNorm_le P)
 
 /-- Let `X` be a strongly progressive process on a complete filtration which is σ-finite at the
 initial time. Then `X` has locally integrable supremum if and only if `X - X ⊥` does: the initial
@@ -502,9 +486,9 @@ theorem hasLocallyIntegrableSup_sub_bot_iff [SigmaFinite (P.trim (ℱ.le ⊥))]
   have h0_prog : IsStronglyProgressive ℱ fun _ : ι ↦ X ⊥ :=
     (isStronglyPredictable_const_bot h0).isStronglyProgressive
   refine ⟨fun h ↦ ?_, fun h ↦ h.sub h0_sup
-    (.of_prop ((hX.sub h0_prog).hasStronglyMeasurableSupProcess P))⟩
+    (.of_prop ((hX.sub h0_prog).stronglyMeasurable_uncurry_biSup_eNorm_le P))⟩
   simpa only [sub_add_cancel] using h.add h0_sup
-    (.of_prop (((hX.sub h0_prog).add h0_prog).hasStronglyMeasurableSupProcess P))
+    (.of_prop (((hX.sub h0_prog).add h0_prog).stronglyMeasurable_uncurry_biSup_eNorm_le P))
 
 end SubBot
 
