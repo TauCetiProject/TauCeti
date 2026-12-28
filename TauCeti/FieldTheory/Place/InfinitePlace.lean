@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.FieldTheory.Place.Completion
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Archimedean
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
 
