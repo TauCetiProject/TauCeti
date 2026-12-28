@@ -32,6 +32,8 @@ computes the effect of a change of base point between two coset spaces.
   equal.
 * `Subgroup.quotientMapₑ_injective`, `Subgroup.quotientMapₑ_surjective`: criteria for the map of
   coset spaces induced by a homomorphism to be injective and surjective.
+* `MonoidHom.surjective_mk_range_symm`: meeting every coset of the range of the other is a symmetric
+  relation between two homomorphisms into `G`.
 * `Subgroup.quotientHomEquivFixedPoints_symm_apply_mk`: the inverse of the evaluation sends a
   fixed point `s` to the map `x H ↦ x • s`.
 * `Subgroup.quotientHomEquivFixedPoints_comp`: the evaluation is natural in `S`.
@@ -86,8 +88,8 @@ theorem quotientMapₑ_mk {G' : Type*} [Group G'] {H' : Subgroup G'} (f : G' →
 
 /-- The induced map of coset spaces is injective when `H'` is the whole preimage of `H`. -/
 theorem quotientMapₑ_injective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
-    (h : H' = H.comap f) : Function.Injective (H.quotientMapₑ f h.le) := by
-  subst h
+    (h : H' ≤ H.comap f) (h' : H.comap f ≤ H') : Function.Injective (H.quotientMapₑ f h) := by
+  obtain rfl := h.antisymm h'
   refine (TauCeti.QuotientGroup.injective_mapComap f H).comp fun x y hxy ↦ ?_
   induction x using QuotientGroup.induction_on
   induction y using QuotientGroup.induction_on
@@ -98,6 +100,16 @@ theorem quotientMapₑ_surjective {G' : Type*} [Group G'] {H' : Subgroup G'} {f 
     (h : H' ≤ H.comap f) (hf : Function.Surjective fun x : G' ↦ (f x : G ⧸ H)) :
     Function.Surjective (H.quotientMapₑ f h) := fun q ↦
   (hf q).imp' _ fun _ hx ↦ (quotientMapₑ_mk f h _).trans hx
+
+/-- Let `f : A →* G` and `g : B →* G`. If `f` meets every left coset of the range of `g`, then `g`
+meets every left coset of the range of `f`: both say that `G` is the product of the two ranges. -/
+theorem _root_.MonoidHom.surjective_mk_range_symm {A B : Type*} [Group A] [Group B] {f : A →* G}
+    {g : B →* G} (h : Function.Surjective fun a : A ↦ (f a : G ⧸ g.range)) :
+    Function.Surjective fun b : B ↦ (g b : G ⧸ f.range) := fun q ↦ by
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  obtain ⟨a, ha⟩ := h (x⁻¹ : G)
+  obtain ⟨b, hb⟩ := QuotientGroup.eq.1 ha
+  exact ⟨b⁻¹, QuotientGroup.eq.2 ⟨a⁻¹, by simp [hb]⟩⟩
 
 /-- Two equivariant maps out of `G ⧸ H` are equal if they agree at the base coset. -/
 @[ext high]

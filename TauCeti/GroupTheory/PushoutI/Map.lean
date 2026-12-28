@@ -178,8 +178,9 @@ theorem map_injective {f : ∀ i, G i →* G' i} {k : H →* H'}
       (fun i g hg => Filter.eventually_pure.2 (mt (hf i g) hg)) hne) hx
 
 /-- **Restriction of an amalgam to a subgroup.** Let `φ i : H →* K i` be injective, let
-homomorphisms `j i : K i →* L` and `c : H →* L` present a group `L` as the amalgamated product of the
-`K i` over `H`, that is, let `PushoutI.lift j c` be bijective, and let `f : L' →* L` be injective. Suppose that `K' i` and `H'` are the preimages of the
+homomorphisms `j i : K i →* L` and `c : H →* L` present a group `L` as the amalgamated product of
+the `K i` over `H`, that is, let `PushoutI.lift j c` be bijective, and let `f : L' →* L` be
+injective. Suppose that `K' i` and `H'` are the preimages of the
 range of `f` in `K i` and in `H`, through homomorphisms `fK i` and `fH`. If the image of `H` meets
 every left coset of the range of `f`, then `L'` is the amalgamated product of the `K' i` over `H'`.
 

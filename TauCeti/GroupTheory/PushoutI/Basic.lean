@@ -141,9 +141,9 @@ theorem base_injective_of_injective_lift (hφ : ∀ i, Function.Injective (φ i)
   have hk : ⇑k = lift f k hf ∘ base φ := funext fun x ↦ (lift_base f k hf x).symm
   exact hk ▸ h.comp (base_injective hφ)
 
-/-- If the maps `φ i : C →* G i` are injective and homomorphisms `f i : G i →* K` induce an injective
-homomorphism of the pushout into a group `K`, then the images of two distinct factors meet exactly in
-the image of the amalgamating group. This is `Monoid.PushoutI.inf_of_range_eq_base_range` for the
+/-- If the maps `φ i : C →* G i` are injective and homomorphisms `f i : G i →* K` induce an
+injective homomorphism of the pushout into a group `K`, then the images of two distinct factors meet
+exactly in the image of the amalgamating group. This is `Monoid.PushoutI.inf_of_range_eq_base_range` for the
 groups that the `f i` present as an amalgam. -/
 theorem range_inf_range_of_injective_lift (hφ : ∀ i, Function.Injective (φ i)) {K : Type*} [Group K]
     {f : ∀ i, G i →* K} {k : C →* K} {hf : ∀ i, (f i).comp (φ i) = k}

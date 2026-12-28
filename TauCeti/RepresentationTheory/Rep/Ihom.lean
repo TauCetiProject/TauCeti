@@ -355,6 +355,8 @@ theorem ihomPrecomp_comp {K : Type*} [Group K] (g : H →* K) {C : Rep.{t} k K} 
     (ψ : B ⟶ res g C) (M : Rep.{t} k K) :
     (g.comp f).ihomPrecomp (φ ≫ (resFunctor f).map ψ) M =
       (resFunctor f).map (g.ihomPrecomp ψ M) ≫ f.ihomPrecomp φ (res g M) :=
+  -- Both sides send `ℓ` to `ℓ ∘ ψ ∘ φ` by definition. The pointwise lemmas do not rewrite the
+  -- composite, as its internal-hom carrier is presented through the bundled representation.
   Rep.hom_ext <| Representation.IntertwiningMap.ext <|
     LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
 
@@ -364,6 +366,7 @@ postcomposition. -/
 theorem map_ihom_map_comp_ihomPrecomp (φ : A ⟶ res f B) {M M' : Rep.{t} k H} (ψ : M ⟶ M') :
     (resFunctor f).map ((Rep.ihom B).map ψ) ≫ f.ihomPrecomp φ M' =
       f.ihomPrecomp φ M ≫ (Rep.ihom A).map ((resFunctor f).map ψ) :=
+  -- Both sides send `ℓ` to `ψ ∘ ℓ ∘ φ` by definition, as in `ihomPrecomp_comp`.
   Rep.hom_ext <| Representation.IntertwiningMap.ext <|
     LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
 

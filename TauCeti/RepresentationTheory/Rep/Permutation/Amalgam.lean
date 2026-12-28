@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.GroupTheory.PushoutI
 public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.RepresentationTheory.Rep.Permutation.Graph
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.PushoutI.Basic
 
 /-!
@@ -32,7 +33,7 @@ invariant under the two factors (`Monoid.PushoutI.exists_sub_eq_of_injective_lif
 
 * `TauCeti.amalgamEndpoint`: the two endpoint maps of the graph of an amalgam.
 * `TauCeti.amalgamVertexMap`: the map of vertices induced by a morphism of amalgams. With the map
-  of edges it is a morphism of graphs (`TauCeti.amalgamEndpoint_apply_edge`).
+  of edges it is a morphism of graphs (`TauCeti.amalgamVertexMap_amalgamEndpoint`).
 
 ## Main results
 
@@ -79,9 +80,8 @@ def amalgamVertexMap {G' : Type*} [Group G'] {K' : Bool → Type*} [∀ b, Group
     {j' : ∀ b, K' b →* G'} (f : G' →* G) {fK : ∀ b, K' b →* K b}
     (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)) :
     (Σ b, G' ⧸ (j' b).range) →ₑ[f] Σ b, G ⧸ (j b).range where
-  toFun := Sigma.map id fun b ↦ (j b).range.quotientMapₑ f <| by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨fK b x, DFunLike.congr_fun (hjf b) x⟩
+  toFun := Sigma.map id fun b ↦
+    (j b).range.quotientMapₑ f (MonoidHom.range_le_comap_range_of_comp_eq (hjf b).symm)
   map_smul' g x := congrArg (Sigma.mk x.1) (map_smulₛₗ _ g x.2)
 
 @[simp]
@@ -94,12 +94,12 @@ theorem amalgamVertexMap_mk {G' : Type*} [Group G'] {K' : Bool → Type*} [∀ b
 /-- A morphism of amalgams induces a morphism of graphs: the map `a` of edges with
 `a (g H') = f g H` and the map `TauCeti.amalgamVertexMap` of vertices commute with the endpoint
 maps. -/
-theorem amalgamEndpoint_apply_edge {G' H' : Type*} [Group G'] [Group H'] {K' : Bool → Type*}
+theorem amalgamVertexMap_amalgamEndpoint {G' H' : Type*} [Group G'] [Group H'] {K' : Bool → Type*}
     [∀ b, Group (K' b)] {φ' : ∀ b, H' →* K' b} {j' : ∀ b, K' b →* G'} {c' : H' →* G'}
     (hjc' : ∀ b, (j' b).comp (φ' b) = c') {f : G' →* G} {fK : ∀ b, K' b →* K b}
     (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)) {a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range}
     (ha : ∀ g : G', a (g : G' ⧸ c'.range) = (f g : G ⧸ c.range)) (b : Bool) (e : G' ⧸ c'.range) :
-    amalgamEndpoint hjc b (a e) = amalgamVertexMap f hjf (amalgamEndpoint hjc' b e) := by
+    amalgamVertexMap f hjf (amalgamEndpoint hjc' b e) = amalgamEndpoint hjc b (a e) := by
   induction e using QuotientGroup.induction_on with | H g => simp [ha]
 
 end Endpoint

@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoria
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tree
 public import TauCeti.RepresentationTheory.Rep.Permutation.Amalgam
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.PushoutI.Basic
 
 /-!
@@ -138,6 +139,7 @@ theorem _root_.Rep.amalgamRes_map (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b
   have h (b : Bool) : map f ψ n ≫ map (j' b) (𝟙 (res (j' b) M')) n =
       map (j b) (𝟙 (res (j b) M)) n ≫ map (fK b) (ψK b) n := by
     rw [← map_comp, ← map_comp]
+    -- Composing with a restricted identity does not change the underlying linear map.
     exact map_congr (hjf b).symm (hψK b).symm n
   exact Prod.ext congr(($(h false)).hom z) congr(($(h true)).hom z)
 
@@ -158,6 +160,7 @@ theorem _root_.Rep.amalgamDiff_map (hj : (j false).comp (φ false) = (j true).co
   have h₀ : map (φ false) (𝟙 (res (φ false) (res (j false) M))) n ≫ map fH ψH n =
       map (fK false) (ψK false) n ≫ map (φ' false) (𝟙 _) n := by
     rw [← map_comp, ← map_comp]
+    -- Composing with a restricted identity does not change the underlying linear map.
     exact map_congr (hφf false) (hψH false).symm n
   have h₁ : map (φ true) (Rep.isIntertwiningMap_res_res M hj).toRes n ≫ map fH ψH n =
       map (fK true) (ψK true) n ≫ map (φ' true) (Rep.isIntertwiningMap_res_res M' hj').toRes n := by
@@ -564,11 +567,11 @@ theorem _root_.Rep.amalgamδ_map (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)
   obtain ⟨w, rfl⟩ := M.map_amalgamEvalBase_surjective (hjc := hjc) n
     (PushoutI.base_injective_of_injective_lift hφ h.injective) z
   -- The morphism of trees, and the morphism of coefficient sequences that it and `ψ` induce.
-  let a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range := c.range.quotientMapₑ f <| by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨fH x, DFunLike.congr_fun hcf x⟩
+  let a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range :=
+    c.range.quotientMapₑ f (MonoidHom.range_le_comap_range_of_comp_eq hcf.symm)
   have ha (g : G') : a (g : G' ⧸ c'.range) = (f g : G ⧸ c.range) := Subgroup.quotientMapₑ_mk f _ g
-  have hab := amalgamEndpoint_apply_edge hjc hjc' hjf ha
+  have hab (b : Bool) (e : G' ⧸ c'.range) :=
+    (amalgamVertexMap_amalgamEndpoint hjc hjc' hjf ha b e).symm
   let Φ := graphCoefficientSequenceRes f a (amalgamVertexMap f hjf) (hab true) (hab false) M ≫
     graphCoefficientSequenceMap k _ _ ψ
   have hτ₁ : Φ.τ₁ = ψ := (congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₁ ..)

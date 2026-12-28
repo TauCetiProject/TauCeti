@@ -43,6 +43,9 @@ in the Lyndon sequence of `Γ'`.
   `TauCeti.groupCohomology.amalgamδ_doubleCosetTerm`: the double-coset maps commute with the
   restrictions to the factors, with the difference of the restrictions to `Δ`, and with the
   connecting maps.
+* `TauCeti.groupCohomology.inv_mul_mul_mem_of_forall_factor`,
+  `TauCeti.groupCohomology.exists_inv_mul_mem_mackeySubgroup_factor`: if the double coset of `s`
+  preserves the diagram, the conditions on `Δ` and `P b` in the second of these theorems hold.
 
 ## References
 
@@ -124,6 +127,36 @@ variable {Γ Γ' Δ Δ' : Subgroup 𝒢} {P P' : Bool → Subgroup 𝒢} (hP : �
   (hP' : ∀ b, P' b ≤ Γ') (hΔ : ∀ b, Δ ≤ P b) (hΔ' : ∀ b, Δ' ≤ P' b)
   (A : Rep.{u} k 𝒢) (n : ℕ) {s : 𝒢}
 
+include hΔ in
+/-- Let `Γ' = P' false ∗_Δ' P' true`. If conjugation by `s⁻¹` sends an element of `P b` that it sends
+into `Γ'` into `P' b`, for both factors, then it sends an element of `Δ ≤ P b` that it sends into
+`Γ'` into `Δ'`: in an amalgam, the amalgamated subgroup is the intersection of the factors. -/
+theorem inv_mul_mul_mem_of_forall_factor
+    (h' : Function.Bijective (PushoutI.lift (φ := fun b ↦ Subgroup.inclusion (hΔ' b))
+      (fun b ↦ Subgroup.inclusion (hP' b))
+      (Subgroup.inclusion ((hΔ' false).trans (hP' false))) fun _ ↦ rfl))
+    (hsP : ∀ b, ∀ x ∈ P b, s⁻¹ * x * s ∈ Γ' → s⁻¹ * x * s ∈ P' b) :
+    ∀ x ∈ Δ, s⁻¹ * x * s ∈ Γ' → s⁻¹ * x * s ∈ Δ' := by
+  intro x hx hxs
+  obtain ⟨d, hd⟩ : (⟨s⁻¹ * x * s, hxs⟩ : Γ') ∈
+      (Subgroup.inclusion ((hΔ' false).trans (hP' false))).range := by
+    rw [← PushoutI.range_inf_range_of_injective_lift
+      (fun b ↦ Subgroup.inclusion_injective (hΔ' b)) h'.injective Bool.false_ne_true]
+    exact ⟨⟨⟨_, hsP false x (hΔ false hx) hxs⟩, rfl⟩, ⟨⟨_, hsP true x (hΔ true hx) hxs⟩, rfl⟩⟩
+  have hd' : (d : 𝒢) = s⁻¹ * x * s := congrArg Subtype.val hd
+  exact hd' ▸ d.property
+
+include hP hΔ in
+/-- If `Γ s Γ' = Δ s Γ'` and conjugation by `s⁻¹` sends an element of `P b` that it sends into `Γ'`
+into `P' b`, then `P b s P' b = Δ s P' b`. -/
+theorem exists_inv_mul_mem_mackeySubgroup_factor (b : Bool)
+    (hsP : ∀ x ∈ P b, s⁻¹ * x * s ∈ Γ' → s⁻¹ * x * s ∈ P' b)
+    (hsΓ : ∀ g ∈ Γ, ∃ x ∈ Δ, x⁻¹ * g ∈ mackeySubgroup s Γ' Γ) :
+    ∀ g ∈ P b, ∃ x ∈ Δ, x⁻¹ * g ∈ mackeySubgroup s (P' b) (P b) := fun g hg ↦ by
+  obtain ⟨x, hx, h⟩ := hsΓ g (hP b hg)
+  have hxg := mul_mem (inv_mem (hΔ b hx)) hg
+  exact ⟨x, hx, mem_mackeySubgroup_iff.2 ⟨hxg, hsP _ hxg (mem_mackeySubgroup_iff.1 h).2⟩⟩
+
 /-- **Double-coset maps commute with the restrictions to the factors**, if conjugation by `s⁻¹`
 sends an element of `P b` that it sends into `Γ'` into `P' b`, and if `Γ s Γ' = P b s Γ'` for both
 `b`. -/
@@ -150,7 +183,9 @@ theorem amalgamRes_doubleCosetTerm [(mackeySubgroup s Γ' Γ).IsFiniteRelIndex �
 conjugation by `s⁻¹` sends an element of `Δ` that it sends into `P' b` into `Δ'`, and
 `P b s P' b = Δ s P' b`. Both conditions hold when the double coset of `s` preserves the diagrams of
 two amalgams `Γ` and `Γ'`, that is, under the hypotheses of
-`TauCeti.groupCohomology.amalgamδ_doubleCosetTerm`. -/
+`TauCeti.groupCohomology.amalgamδ_doubleCosetTerm`: the first by
+`TauCeti.groupCohomology.inv_mul_mul_mem_of_forall_factor`, the second by
+`TauCeti.groupCohomology.exists_inv_mul_mem_mackeySubgroup_factor`. -/
 theorem amalgamDiff_doubleCosetTerm [∀ b, (mackeySubgroup s (P' b) (P b)).IsFiniteRelIndex (P b)]
     [(mackeySubgroup s Δ' Δ).IsFiniteRelIndex Δ]
     (hsΔ : ∀ b, ∀ x ∈ Δ, s⁻¹ * x * s ∈ P' b → s⁻¹ * x * s ∈ Δ')
@@ -194,15 +229,7 @@ theorem amalgamδ_doubleCosetTerm [(mackeySubgroup s Γ' Γ).IsFiniteRelIndex Γ
         (fun b ↦ Subgroup.inclusion_injective (hΔ' b)) h' z) =
       (res Γ.subtype A).amalgamδ n (fun b ↦ Subgroup.inclusion_injective (hΔ b)) h
         (doubleCosetTerm Δ' Δ A s n z) := by
-  -- `Δ'` is the intersection of the two factors of `Γ'`.
-  have hsΔ (x : 𝒢) (hx : x ∈ Δ) (hxs : s⁻¹ * x * s ∈ Γ') : s⁻¹ * x * s ∈ Δ' := by
-    obtain ⟨d, hd⟩ : (⟨s⁻¹ * x * s, hxs⟩ : Γ') ∈
-        (Subgroup.inclusion ((hΔ' false).trans (hP' false))).range := by
-      rw [← PushoutI.range_inf_range_of_injective_lift
-        (fun b ↦ Subgroup.inclusion_injective (hΔ' b)) h'.injective Bool.false_ne_true]
-      exact ⟨⟨⟨_, hsP false x (hΔ false hx) hxs⟩, rfl⟩, ⟨⟨_, hsP true x (hΔ true hx) hxs⟩, rfl⟩⟩
-    have hd' : (d : 𝒢) = s⁻¹ * x * s := congrArg Subtype.val hd
-    exact hd' ▸ d.property
+  have hsΔ := inv_mul_mul_mem_of_forall_factor hP' hΔ hΔ' h' hsP
   rw [doubleCosetTerm_eq, doubleCosetTerm_eq]
   exact Rep.amalgamδ_corestriction_map (res Γ.subtype A) n _ h _ h'
     (fun b ↦ mem_mackeySubgroup_subgroupOf_iff (hP b) (hP' b) (hsP b))

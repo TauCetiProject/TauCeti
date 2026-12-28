@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.FixedSubgroup
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import Mathlib.Tactic.Group
 
 /-!
@@ -119,21 +120,20 @@ theorem surjOn_inv_mul_map_range {T : Type*} [Group T] (ι : T →* H) (f : T �
 /-- The map `hJ ↦ σ(h)J` induced by an endomorphism `σ` on the left cosets of a subgroup `J`
 that it maps into itself. The subgroup need not be normal. -/
 def cosetMap (hJ : J ≤ J.comap σ) : H ⧸ J → H ⧸ J :=
-  TauCeti.QuotientGroup.mapComap σ J ∘ Subgroup.quotientMapOfLE hJ
+  J.quotientMapₑ σ hJ
 
 /-- The map induced by `σ` on left cosets sends the coset of `h` to the coset of `σ h`. -/
 @[simp]
 theorem cosetMap_mk (hJ : J ≤ J.comap σ) (h : H) :
-    σ.cosetMap hJ (h : H ⧸ J) = (σ h : H ⧸ J) := by
-  simp [cosetMap]
+    σ.cosetMap hJ (h : H ⧸ J) = (σ h : H ⧸ J) :=
+  Subgroup.quotientMapₑ_mk σ hJ h
 
 /-- The map induced by `σ` on left cosets intertwines left translation by `g` with left
 translation by `σ g`. -/
 @[simp]
 theorem cosetMap_smul (hJ : J ≤ J.comap σ) (g : H) (q : H ⧸ J) :
-    σ.cosetMap hJ (g • q) = σ g • σ.cosetMap hJ q := by
-  induction q using QuotientGroup.induction_on with
-  | H h => simp [MulAction.Quotient.smul_mk]
+    σ.cosetMap hJ (g • q) = σ g • σ.cosetMap hJ q :=
+  map_smulₛₗ (J.quotientMapₑ σ hJ) g q
 
 variable {σ} in
 /-- An involutive endomorphism `σ` induces an involution on the left cosets of a subgroup that it

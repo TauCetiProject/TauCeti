@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.PushoutI.Lyndon
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction.Naturality
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.GroupTheory.PushoutI.Basic
 import TauCeti.GroupTheory.PushoutI.Map
 
@@ -70,26 +72,6 @@ variable {k G H : Type u} {K : Bool → Type u} [CommRing k] [Group G] [Group H]
   {φS : ∀ b, SH →* SK b} {jS : ∀ b, SK b →* S} {cS : SH →* S}
   {hjcS : ∀ b, (jS b).comp (φS b) = cS}
 
-/-- If `SH` contains the preimage of `S` in `H`, then its image in `S` is the intersection of `S` with
-the image of `H`. -/
-private theorem range_eq_comap_range (hcS : S.subtype.comp cS = c.comp SH.subtype)
-    (hSH : S.comap c ≤ SH) : cS.range = c.range.comap S.subtype := by
-  ext x
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact ⟨y, (DFunLike.congr_fun hcS y).symm⟩
-  · rintro ⟨y, hy⟩
-    have hy' : c y ∈ S := hy ▸ x.property
-    exact ⟨⟨y, hSH hy'⟩, S.subtype_injective ((DFunLike.congr_fun hcS ⟨y, hSH hy'⟩).trans hy)⟩
-
-/-- If `H` meets every coset of `S`, then `S` meets every coset of `H`. -/
-private theorem surjective_subtype_quotient_range
-    (hsurj : Function.Surjective fun x : H ↦ (c x : G ⧸ S)) :
-    Function.Surjective fun g : S ↦ (S.subtype g : G ⧸ c.range) := fun q ↦ by
-  induction q using QuotientGroup.induction_on with | H g => ?_
-  obtain ⟨x, hx⟩ := hsurj ((g⁻¹ : G) : G ⧸ S)
-  exact ⟨⟨g * c x, by simpa using inv_mem (QuotientGroup.eq.1 hx)⟩, QuotientGroup.eq.2 (by simp)⟩
-
 /-- Pullback of cochains along a bijection of the edges that is equivariant for `S ≤ G` induces a
 bijection on the cohomology of `S`. -/
 private theorem map_ihomPrecomp_bijective (M : Rep.{u} k G) (n : ℕ)
@@ -98,16 +80,11 @@ private theorem map_ihomPrecomp_bijective (M : Rep.{u} k G) (n : ℕ)
       (A := res S.subtype ((Rep.ihom (Rep.ofMulAction k G (G ⧸ c.range))).obj M))
       (B := (Rep.ihom (Rep.ofMulAction k S (S ⧸ cS.range))).obj (res S.subtype M))
       (MonoidHom.id S) (S.subtype.ihomPrecomp a.toRepRes M) n) := by
-  have hL : (a.toRepRes (k := k)).hom.toLinearMap =
-      (MonoidAlgebra.mapDomainLinearEquiv k k (Equiv.ofBijective a ha)).toLinearMap := by
-    refine (MonoidAlgebra.basis _ k).ext fun x ↦ ?_
-    rw [MonoidAlgebra.basis_apply]
-    exact (a.toRepRes_hom_single x 1).trans
-      (MonoidAlgebra.mapDomainLinearEquiv_single (R := k) (Equiv.ofBijective a ha) 1 x).symm
-  have ha' : Function.Bijective (a.toRepRes (k := k)).hom := by
-    have h := (MonoidAlgebra.mapDomainLinearEquiv k k (Equiv.ofBijective a ha)).bijective
-    rw [← LinearEquiv.coe_toLinearMap, ← hL] at h
-    exact h
+  have hL : ⇑(a.toRepRes (k := k)).hom = MonoidAlgebra.mapDomain a :=
+    funext (LinearMap.congr_fun a.toRepRes_hom_toLinearMap)
+  have ha' : Function.Bijective (a.toRepRes (k := k)).hom :=
+    hL ▸ ⟨MonoidAlgebra.mapDomain_injective ha.injective,
+      MonoidAlgebra.mapDomain_surjective ha.surjective⟩
   exact map_bijective (f := MonoidHom.id S) Function.bijective_id
     (S.subtype.ihomPrecomp_bijective ha' M) n
 
@@ -129,7 +106,8 @@ private theorem amalgamδ_map_ihomPrecomp (M : Rep.{u} k G) (n : ℕ)
         (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M)) n (n + 1) rfl w := by
   have hjf (b : Bool) : (j b).comp (SK b).subtype = S.subtype.comp (jS b) :=
     MonoidHom.ext fun x ↦ (hjS b x).symm
-  have hab := amalgamEndpoint_apply_edge hjc hjcS hjf ha
+  have hab (b : Bool) (e : S ⧸ cS.range) :=
+    (amalgamVertexMap_amalgamEndpoint hjc hjcS hjf ha b e).symm
   let Φ := graphCoefficientSequenceRes S.subtype a (amalgamVertexMap S.subtype hjf) (hab true)
     (hab false) M
   have hΦ := _root_.groupCohomology.δ_naturality ((Rep.shortExact_res S.subtype).2
@@ -163,10 +141,15 @@ private theorem amalgamδ_corestriction (hφ : ∀ b, Function.Injective (φ b))
       M.amalgamδ n hφ h (corestriction SH (res (φ false) (res (j false) M)) n
         (map (MonoidHom.id SH) ι n y)) := by
   -- The bijection from the edges `S ⧸ SH` of the graph of the amalgam `S` to those of `G`.
-  have hrange := range_eq_comap_range hcS hSH
-  let a := c.range.quotientMapₑ S.subtype hrange.le
-  have ha : Function.Bijective a := ⟨Subgroup.quotientMapₑ_injective hrange,
-    Subgroup.quotientMapₑ_surjective _ (surjective_subtype_quotient_range hsurj)⟩
+  have hle : cS.range ≤ c.range.comap S.subtype := MonoidHom.range_le_comap_range_of_comp_eq hcS
+  have hge : c.range.comap S.subtype ≤ cS.range := by
+    rintro x ⟨y, hy⟩
+    have hyS : y ∈ SH := hSH (show c y ∈ S from hy ▸ x.property)
+    exact ⟨⟨y, hyS⟩, S.subtype_injective ((DFunLike.congr_fun hcS ⟨y, hyS⟩).trans hy)⟩
+  let a := c.range.quotientMapₑ S.subtype hle
+  have ha : Function.Bijective a := ⟨Subgroup.quotientMapₑ_injective hle hge,
+    Subgroup.quotientMapₑ_surjective hle <| MonoidHom.surjective_mk_range_symm <| by
+      rwa [S.range_subtype]⟩
   have ha' (g : S) : a (g : S ⧸ cS.range) = ((g : G) : G ⧸ c.range) :=
     Subgroup.quotientMapₑ_mk S.subtype _ g
   obtain ⟨u, rfl⟩ := (res S.subtype M).map_amalgamEvalBase_surjective (hjc := hjcS) n
