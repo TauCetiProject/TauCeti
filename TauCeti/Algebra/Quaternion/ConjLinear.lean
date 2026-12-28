@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Quaternion
+public import TauCeti.Algebra.Quaternion.ComplexSubfield
 public import Mathlib.Algebra.QuaternionBasis
-public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 
 /-!
@@ -20,16 +19,14 @@ Conversely these two properties suffice, by the universal property of the quater
 
 public noncomputable section
 
-namespace Quaternion
+open Quaternion
+
+namespace TauCeti.Quaternion
 
 open QuaternionAlgebra (Basis)
 open scoped ComplexConjugate
 
 local notation "𝐁" => (Basis.self ℝ : Basis ℍ (-1 : ℝ) 0 (-1))
-
-/-- The second Hamilton generator conjugates complex scalars. -/
-theorem j_mul_ofComplex (z : ℂ) : (𝐁).j * ofComplex z = ofComplex (conj z) * (𝐁).j := by
-  ext <;> simp [coe_ofComplex]
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [Module ℝ V] [IsScalarTower ℝ ℂ V]
 
@@ -47,43 +44,83 @@ private def actionBasis (J : V →ₛₗ[starRingEnd ℂ] V) (hJ : ∀ x, J (J x
     refine LinearMap.ext fun x ↦ ?_
     simp [map_smulₛₗ]
 
-/-- The second generator acts conjugate-linearly on a compatible complex space. -/
+/-- The conjugate-linear operator on `V` given by the second generator of a Hamilton action
+`ρ` whose restriction to complex scalars is the given scalar multiplication. -/
 def conjLinearOfAction (ρ : ℍ →ₐ[ℝ] Module.End ℝ V)
     (hρ : ρ.comp ofComplex = Algebra.lsmul ℝ ℝ V) : V →ₛₗ[starRingEnd ℂ] V where
   toFun := ρ (𝐁).j
   map_add' := map_add _
   map_smul' z x := by
     have hc (w : ℂ) : ρ (ofComplex w) = Algebra.lsmul ℝ ℝ V w := DFunLike.congr_fun hρ w
-    have h := congrArg ρ (j_mul_ofComplex z)
+    have hj : (𝐁).j * ofComplex z = ofComplex (conj z) * (𝐁).j := by
+      rw [Basis.j_self, ← coe_jUnit]
+      exact ((Units.eq_mul_inv_iff_mul_eq _).mp (ofComplex_conjAe z)).symm
+    have h := congrArg ρ hj
     rw [map_mul, map_mul, hc, hc] at h
     exact DFunLike.congr_fun h x
 
 /-- Evaluation of the operator extracted from the action. -/
-@[simp] theorem conjLinearOfAction_apply (ρ : ℍ →ₐ[ℝ] Module.End ℝ V)
+theorem conjLinearOfAction_apply (ρ : ℍ →ₐ[ℝ] Module.End ℝ V)
     (hρ : ρ.comp ofComplex = Algebra.lsmul ℝ ℝ V) (x : V) :
-    conjLinearOfAction ρ hρ x = ρ (𝐁).j x := (rfl)
+    conjLinearOfAction ρ hρ x = ρ ⟨0, 0, 1, 0⟩ x := by
+  rw [← Basis.j_self (R := ℝ)]
+  rfl
 
-/-- A conjugate-linear square root of minus identity defines a left Hamilton action. -/
+/-- The operator extracted from a Hamilton action squares to minus the identity. -/
+@[simp] theorem conjLinearOfAction_conjLinearOfAction (ρ : ℍ →ₐ[ℝ] Module.End ℝ V)
+    (hρ : ρ.comp ofComplex = Algebra.lsmul ℝ ℝ V) (x : V) :
+    conjLinearOfAction ρ hρ (conjLinearOfAction ρ hρ x) = -x := by
+  have h := congrArg ρ (𝐁).j_mul_j
+  rw [map_mul, neg_one_smul, map_neg, map_one, Basis.j_self] at h
+  rw [conjLinearOfAction_apply, conjLinearOfAction_apply]
+  exact DFunLike.congr_fun h x
+
+/-- The left Hamilton action extending complex scalar multiplication in which the second
+generator acts by the conjugate-linear operator `J`. -/
 def actionOfConjLinear (J : V →ₛₗ[starRingEnd ℂ] V) (hJ : ∀ x, J (J x) = -x) :
     ℍ →ₐ[ℝ] Module.End ℝ V :=
   QuaternionAlgebra.lift (actionBasis J hJ)
 
 variable (J : V →ₛₗ[starRingEnd ℂ] V) (hJ : ∀ x, J (J x) = -x)
 
+private theorem actionOfConjLinear_i :
+    actionOfConjLinear J hJ ⟨0, 1, 0, 0⟩ = Algebra.lsmul ℝ ℝ V Complex.I := by
+  simp [actionOfConjLinear, QuaternionAlgebra.lift_apply, Basis.liftHom_apply,
+    Basis.lift, actionBasis]
+
+private theorem actionOfConjLinear_j_end :
+    actionOfConjLinear J hJ ⟨0, 0, 1, 0⟩ =
+      (J.restrictScalarsₛₗ (fun r : ℝ ↦ Complex.conj_ofReal r) : Module.End ℝ V) := by
+  simp [actionOfConjLinear, QuaternionAlgebra.lift_apply, Basis.liftHom_apply,
+    Basis.lift, actionBasis]
+
 /-- The action extends the original complex scalars. -/
 @[simp] theorem actionOfConjLinear_comp_ofComplex :
-    (actionOfConjLinear J hJ).comp ofComplex = Algebra.lsmul ℝ ℝ V :=
-  Complex.algHom_ext
-    (congrArg Basis.i (QuaternionAlgebra.lift.symm_apply_apply (actionBasis J hJ)))
+    (actionOfConjLinear J hJ).comp ofComplex = Algebra.lsmul ℝ ℝ V := by
+  apply Complex.algHom_ext
+  rw [AlgHom.comp_apply, ofComplex_I, actionOfConjLinear_i]
+
+/-- A complex scalar acts by the supplied complex module structure. -/
+@[simp] theorem actionOfConjLinear_coeComplex (z : ℂ) (x : V) :
+    actionOfConjLinear J hJ (z : ℍ) x = z • x := by
+  have h := DFunLike.congr_fun (actionOfConjLinear_comp_ofComplex J hJ) z
+  rw [AlgHom.comp_apply, coe_ofComplex] at h
+  rw [h, Algebra.lsmul_apply]
 
 /-- The second generator acts by the given operator. -/
 @[simp] theorem actionOfConjLinear_j (x : V) :
     actionOfConjLinear J hJ ⟨0, 0, 1, 0⟩ x = J x := by
-  have h : actionOfConjLinear J hJ (𝐁).j =
-      (J.restrictScalarsₛₗ (fun r : ℝ ↦ Complex.conj_ofReal r) : Module.End ℝ V) :=
-    congrArg Basis.j (QuaternionAlgebra.lift.symm_apply_apply (actionBasis J hJ))
-  rw [QuaternionAlgebra.Basis.j_self] at h
-  rw [h, LinearMap.restrictScalarsₛₗ_apply]
+  rw [actionOfConjLinear_j_end, LinearMap.restrictScalarsₛₗ_apply]
+
+/-- Evaluate the action using the two complex coefficients on the left of the generators. -/
+theorem actionOfConjLinear_apply (q : ℍ) (x : V) :
+    actionOfConjLinear J hJ q x = (⟨q.re, q.imI⟩ : ℂ) • x + (⟨q.imJ, q.imK⟩ : ℂ) • J x := by
+  have h : q = ((⟨q.re, q.imI⟩ : ℂ) : ℍ) +
+      ((⟨q.imJ, q.imK⟩ : ℂ) : ℍ) * ⟨0, 0, 1, 0⟩ := by
+    ext <;> simp
+  conv => lhs; rw [h]
+  rw [map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp,
+    actionOfConjLinear_coeComplex, actionOfConjLinear_coeComplex, actionOfConjLinear_j]
 
 variable (V) in
 /-- Compatible left Hamilton actions correspond to conjugate-linear operators squaring to
@@ -91,18 +128,27 @@ minus the identity. No finiteness hypothesis is required. -/
 def actionEquivConjLinear :
     {ρ : ℍ →ₐ[ℝ] Module.End ℝ V // ρ.comp ofComplex = Algebra.lsmul ℝ ℝ V} ≃
       {J : V →ₛₗ[starRingEnd ℂ] V // ∀ x, J (J x) = -x} where
-  toFun ρ := ⟨conjLinearOfAction ρ.val ρ.property, fun x ↦ by
-    have h := congrArg ρ.val (𝐁).j_mul_j
-    rw [map_mul, neg_one_smul, map_neg, map_one] at h
-    exact DFunLike.congr_fun h x⟩
+  toFun ρ := ⟨conjLinearOfAction ρ.val ρ.property,
+    conjLinearOfAction_conjLinearOfAction ρ.val ρ.property⟩
   invFun A := ⟨actionOfConjLinear A.val A.property, actionOfConjLinear_comp_ofComplex _ _⟩
   left_inv ρ := by
     apply Subtype.ext
-    apply Quaternion.hom_ext
-    · exact DFunLike.congr_fun
-        ((actionOfConjLinear_comp_ofComplex _ _).trans ρ.property.symm) Complex.I
-    · exact LinearMap.ext (actionOfConjLinear_j _ _)
-  right_inv A := Subtype.ext (LinearMap.ext (actionOfConjLinear_j A.val A.property))
+    apply _root_.Quaternion.hom_ext
+    · have h := DFunLike.congr_fun
+        ((actionOfConjLinear_comp_ofComplex (conjLinearOfAction ρ.val ρ.property)
+          (conjLinearOfAction_conjLinearOfAction ρ.val ρ.property)).trans ρ.property.symm) Complex.I
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, ofComplex_I] at h
+      rw [Basis.i_self]
+      exact h
+    · rw [Basis.j_self]
+      apply LinearMap.ext
+      intro x
+      rw [actionOfConjLinear_j, conjLinearOfAction_apply]
+  right_inv A := by
+    apply Subtype.ext
+    apply LinearMap.ext
+    intro x
+    rw [conjLinearOfAction_apply, actionOfConjLinear_j]
 
 /-- The forward map reads off the action of the second generator. -/
 @[simp] theorem actionEquivConjLinear_apply
@@ -114,4 +160,4 @@ def actionEquivConjLinear :
     (A : {J : V →ₛₗ[starRingEnd ℂ] V // ∀ x, J (J x) = -x}) :
     ((actionEquivConjLinear V).symm A).val = actionOfConjLinear A.val A.property := (rfl)
 
-end Quaternion
+end TauCeti.Quaternion
