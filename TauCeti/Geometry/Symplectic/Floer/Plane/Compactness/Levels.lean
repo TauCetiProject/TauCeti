@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 
 /-!
 # Breaking PSS planes in a closed manifold converge to a chain of levels along their end
@@ -133,8 +134,7 @@ private theorem periodic_and_floer_Ioi_comp_realChart_positive (hω : ω.IsNonde
         (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
         (fun z ↦ u k (realChart positive.cylindricalEndLift z)) z ≤ E := by
   -- The end structures have period one, since the end lift does.
-  refine ⟨fun t ↦ funext fun x ↦ by
-    rw [← hJ T₀ (t + 1) x le_rfl, ← hJ T₀ t x le_rfl, realChart_cylindricalEndLift_add_one],
+  refine ⟨periodic_endStructure_of_eq fun ζ hζ ↦ funext fun x ↦ hJ ζ.1 ζ.2 x hζ,
     fun u E hu hfl hE0 hE ↦ ?_⟩
   rw [perturbation_eq_positive p H] at hfl hE
   -- The readings `uₖ ∘ ℓ` solve the Floer equation of the end datum `ε H(ε t) dt` on the
