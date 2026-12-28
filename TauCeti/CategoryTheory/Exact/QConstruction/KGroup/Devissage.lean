@@ -20,10 +20,11 @@ of `A` has a finite filtration with factors in the essential image of `F`. By Qu
 theorem, `F` induces a homotopy equivalence `BQ(B) → BQ(A)`, and so isomorphisms `K_n(B) ≃* K_n(A)`
 for all `n ≥ 0`.
 
-The K-groups of `TauCeti.ExactStructure.KGroup` need the objects of the category to form a type in
-`Type (max u v)`, where the morphisms are in `Type v`. The statements are also given for essentially
-small abelian categories in arbitrary universes, and there also for the abelian category of objects
-of `A` with a property `Q`, when only these objects have filtrations as above.
+Quillen's Theorem A, on which the proof rests, is stated for categories with objects in
+`Type (max u v)` and morphisms in `Type v`, so the statements for `TauCeti.ExactStructure.KGroup`
+make this assumption. For `TauCeti.ExactStructure.SmallKGroup` they are given for essentially small
+abelian categories in arbitrary universes, and there also for the abelian category of objects of `A`
+with a property `Q`, when only these objects have filtrations as above.
 
 ## Main definitions
 
