@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Universal
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -446,18 +447,10 @@ theorem universalFloerConformalSection_eq_zero_of_floerOperator_eq_zero
     (huF : ∀ z ∈ U, ω.floerOperator J
       (fun z y ↦ Ks z y + supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q (z, y)) Kt u z = 0) :
     ω.universalFloerConformalSection hρ.isWeight hCU (continuousValue p hρ) J Ks Kt
-      (fun z hz ↦ (hw z hz).continuousAt.continuousWithinAt) c (x, q) = 0 := by
-  have hwc : ContinuousOn w U := fun z hz ↦ (hw z hz).continuousAt.continuousWithinAt
-  have hξ := eqOn_add_continuousValue hρ hp hpt hwc
-    (fun z hz ↦ (hu z hz).continuousAt.continuousWithinAt) hx
-  refine (universalFloerConformalSection_eq_zero_iff hρ.isWeight hCU hwc
-    (fst_ae_eq_continuousValue hρ hp hpt) hJc hGc hwB hJC hJL hG hG'K hKs hc x q).2 ?_
-  filter_upwards [ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet, hx] with z hz hxz
-  have h := congrArg ((√(ρ z))⁻¹ • ·) (huF z hz)
-  rw [floerOperator_eq_add_floerZerothOrder] at h
-  rw [← Pi.add_apply w, hξ hz, hxz, orthonormalJet_apply, fderiv_sub (hu z hz) (hw z hz),
-    floerConformalZerothOrder_def]
-  simpa [smul_add, smul_sub] using h
+      (fun z hz ↦ (hw z hz).continuousAt.continuousWithinAt) c (x, q) = 0 :=
+  (universalFloerConformalSection_eq_zero_iff hρ.isWeight hCU _
+    (fst_ae_eq_continuousValue hρ hp hpt) hJc hGc hwB hJC hJL hG hG'K hKs hc x q).2
+    (ae_floerConformal_add_of_floerOperator_eq_zero hρ hp hpt hw hu huF hx)
 
 /-- **Generic Hamiltonian perturbations are regular.** Let `V` be uniformly convex, let `U` be
 connected with a weight `ρ` of bounded geometry, let `2 < p < ∞`, and let `C ⊆ U × V` be compact.
@@ -593,11 +586,8 @@ private theorem frequently_nhds_zero_of_mem_residual {P : 𝓓_{C}((ℝ × ℝ) 
     (hP : {q | P (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q)} ∈
       residual (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C)) :
     ∃ᶠ h in 𝓝 0, P h :=
-  frequently_iff.2 fun hN ↦ by
-    obtain ⟨q, hq, hqN⟩ := (dense_of_mem_residual hP).inter_nhds_nonempty
-      ((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C).continuous.continuousAt.preimage_mem_nhds
-        (x := 0) (by rwa [map_zero]))
-    exact ⟨_, hqN, hq⟩
+  ((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C).continuous.tendsto' 0 0 (map_zero _)).frequently
+    (mem_closure_iff_frequently.1 (dense_of_mem_residual hP 0))
 
 /-- **One small perturbation for countably many classes of solutions.** Let the data satisfy the
 hypotheses of `mem_residual_setOf_forall_surjective_floerConformalW1pOperator`, in the namespace
