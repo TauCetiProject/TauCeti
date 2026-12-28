@@ -8,9 +8,9 @@ module
 public import TauCeti.Topology.Sheaves.Cech.Functoriality
 public import TauCeti.Topology.Sheaves.Cech.LongExactSequence
 public import TauCeti.Topology.Sheaves.Functors
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.Topology.Sheaves.ConnectedFibers
-import TauCeti.Topology.Sheaves.Exact
-import TauCeti.Topology.Sheaves.Godement.Basic
 
 /-!
 # Čech cohomology of direct and inverse images
@@ -20,25 +20,22 @@ Let `f : X ⟶ Y` be a continuous map. A morphism `α : P ⟶ f_* Q` induces pul
 relates them to the long exact sequence, and gives a criterion for `Hⁿ(Y, f_* G) ⟶ Hⁿ(X, G)` to be
 an isomorphism which does not mention higher direct images.
 
-* **Connecting maps.** On paracompact normal spaces, pullback commutes with the connecting maps of
-  short exact sequences of sheaves of modules
+* **Connecting maps.** Pullback commutes with the connecting maps of short exact sequences of
+  presheaves of modules (`TopCat.Hom.cechCohomologyδ_comp_cechCohomologyPullback_of_presheaf`),
+  and, on paracompact normal spaces, with those of short exact sequences of sheaves of modules
   (`TopCat.Hom.cechCohomologyδ_comp_cechCohomologyPullback`).
+* **Degree zero.** For a sheaf `Q` on `X`, pullback `H⁰(Y, f_* Q) ⟶ H⁰(X, Q)` is an isomorphism, as
+  both sides are the global sections of `Q` (`TopCat.Hom.isIso_cechCohomologyPullback_zero`).
 * **Dimension shifting.** Let `X` and `Y` be compact and normal, and let `C` be a class of sheaves
-  on `X` such that, for every short exact sequence `0 ⟶ G ⟶ E ⟶ Q ⟶ 0` with `G` in `C` and `E`
-  flasque, the sheaf `Q` is in `C` and `f_* E ⟶ f_* Q` is an epimorphism. Then
-  `Hⁿ(Y, f_* G) ⟶ Hⁿ(X, G)` is an isomorphism for all `G` in `C`
-  (`TopCat.Hom.isIso_cechCohomologyPullback_of_forall_shortExact`). In degree `0` this holds for
-  every sheaf. Embed `G` in its Godement sheaf `E`. Then `Hⁿ⁺¹(X, G)` is the cokernel of
-  `Hⁿ(X, E) ⟶ Hⁿ(X, Q)`, and `Hⁿ⁺¹(Y, f_* G)` is that of `Hⁿ(Y, f_* E) ⟶ Hⁿ(Y, f_* Q)`, as `E` and
-  `f_* E` are flasque. So degree `n + 1` for `G` follows from degree `n` for `Q`.
+  on `X` such that every `G` in `C` embeds in a flasque sheaf `E` with quotient `Q` in `C` and
+  `f_* E ⟶ f_* Q` an epimorphism. Then `Hⁿ(Y, f_* G) ⟶ Hⁿ(X, G)` is an isomorphism for all `G` in
+  `C` (`TopCat.Hom.isIso_cechCohomologyPullback_of_forall_shortExact`). Indeed `Hⁿ⁺¹(X, G)` is the
+  cokernel of `Hⁿ(X, E) ⟶ Hⁿ(X, Q)`, and `Hⁿ⁺¹(Y, f_* G)` is that of `Hⁿ(Y, f_* E) ⟶ Hⁿ(Y, f_* Q)`,
+  as `E` and `f_* E` are flasque. So degree `n + 1` for `G` follows from degree `n` for `Q`.
 * **Inverse images.** For a sheaf `F`, the unit `F ⟶ f_* f⁻¹ F` induces
   `Hⁿ(Y, F) ⟶ Hⁿ(X, f⁻¹ F)`. These maps are compatible with composition
   (`TopCat.Hom.cechCohomologyPullback_unit_comp`), and for the identity they are isomorphisms
-  (`TopCat.Hom.isIso_cechCohomologyPullback_id_unit`).
-
-To verify the hypotheses of the criterion for a class `C` defined by a condition on germs, it is
-useful that for a quotient `Q` of a flasque sheaf every germ of `Q` at `x` comes from a germ of
-`f_* Q` at `f x` (`TopCat.Sheaf.stalkPushforward_surjective_of_isFlasque`).
+  (`TopCat.Sheaf.isIso_cechCohomologyPullback_id_unit`).
 
 ## References
 
@@ -55,9 +52,11 @@ noncomputable section
 
 open CategoryTheory Limits Opposite TopologicalSpace TauCeti.CategoryTheory TauCeti.Topology
 
-universe u
+universe u v w
 
 namespace TopCat.Hom
+
+section Modules
 
 variable {X Y : TopCat.{u}} (f : X ⟶ Y) {R : Type u} [Ring R]
 
@@ -66,9 +65,13 @@ section Presheaf
 variable {T : ShortComplex (Y.Presheaf (ModuleCat.{u} R))}
   {S : ShortComplex (X.Presheaf (ModuleCat.{u} R))}
 
-/-- `TopCat.Hom.cechCohomologyδ_comp_cechCohomologyPullback` for short exact sequences of presheaves
-of modules on arbitrary spaces. -/
-private theorem cechCohomologyδ_comp_cechCohomologyPullback_of_presheaf (hT : T.ShortExact)
+/-- **Pullback commutes with the connecting maps, for presheaves.** Let `0 ⟶ T₁ ⟶ T₂ ⟶ T₃ ⟶ 0` and
+`0 ⟶ S₁ ⟶ S₂ ⟶ S₃ ⟶ 0` be short exact sequences of presheaves of modules on `Y` and `X`, and let
+`τᵢ : Tᵢ ⟶ f_* Sᵢ` be morphisms compatible with the maps of the sequences. Then the square of the
+connecting maps `Hⁿ(Y, T₃) ⟶ Hⁿ⁺¹(Y, T₁)` and `Hⁿ(X, S₃) ⟶ Hⁿ⁺¹(X, S₁)` and the pullback maps
+induced by `τ₃` and `τ₁` commutes. -/
+@[reassoc]
+theorem cechCohomologyδ_comp_cechCohomologyPullback_of_presheaf (hT : T.ShortExact)
     (hS : S.ShortExact)
     (τ₁ : T.X₁ ⟶ (TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj S.X₁)
     (τ₂ : T.X₂ ⟶ (TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj S.X₂)
@@ -152,9 +155,9 @@ theorem cechCohomologyδ_comp_cechCohomologyPullback (hT : T.ShortExact) (hS : S
   have : Mono S.f.hom := (sheafToPresheaf _ _).map_mono S.f
   -- the connecting maps are computed on the presheaf cokernels `T₂ / T₁` and `S₂ / S₁`
   have hK : (ShortComplex.mk T.f.hom (cokernel.π T.f.hom) (cokernel.condition _)).ShortExact :=
-    { exact := ShortComplex.exact_cokernel T.f.hom }
+    TauCeti.cokernelSequence_shortExact T.f.hom
   have hK' : (ShortComplex.mk S.f.hom (cokernel.π S.f.hom) (cokernel.condition _)).ShortExact :=
-    { exact := ShortComplex.exact_cokernel S.f.hom }
+    TauCeti.cokernelSequence_shortExact S.f.hom
   let c := cokernel.desc T.f.hom T.g.hom (T.map (sheafToPresheaf _ _)).zero
   let c' := cokernel.desc S.f.hom S.g.hom (S.map (sheafToPresheaf _ _)).zero
   have hc : cokernel.π T.f.hom ≫ c = T.g.hom := cokernel.π_desc _ _ _
@@ -190,107 +193,63 @@ theorem cechCohomologyδ_comp_cechCohomologyPullback (hT : T.ShortExact) (hS : S
 
 end Sheaf
 
+end Modules
+
+section DegreeZero
+
+variable {A : Type v} [Category.{w} A] [Preadditive A] [HasProducts.{u} A] [CategoryWithHomology A]
+  [HasZeroObject A] {X Y : TopCat.{u}} [HasColimitsOfShape (PointOpenCover X) A]
+  [HasColimitsOfShape (PointOpenCover Y) A] (f : X ⟶ Y)
+
+omit [HasZeroObject A] in
 /-- Whether pullback `Hⁿ(Y, P) ⟶ Hⁿ(X, Q)` along `f` is an isomorphism depends on the coefficient
 morphism `P ⟶ f_* Q` only up to isomorphism. -/
-private theorem isIso_cechCohomologyPullback_of_id {n : ℕ} {P : Y.Presheaf (ModuleCat.{u} R)}
-    {Q : X.Presheaf (ModuleCat.{u} R)}
-    (h : IsIso (cechCohomologyPullback f n
-      (𝟙 ((TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q))))
-    (α : P ⟶ (TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q) [IsIso α] :
+private theorem isIso_cechCohomologyPullback_of_id {n : ℕ} {P : Y.Presheaf A} {Q : X.Presheaf A}
+    (h : IsIso (cechCohomologyPullback f n (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q))))
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] :
     IsIso (cechCohomologyPullback f n α) := by
   rw [← Category.comp_id α, ← cechCohomology_map_comp_cechCohomologyPullback]
   infer_instance
 
 /-- The case `α = 𝟙` of `TopCat.Hom.isIso_cechCohomologyPullback_zero`. -/
-private theorem isIso_cechCohomologyPullback_zero_id (Q : X.Sheaf (ModuleCat.{u} R)) :
-    IsIso (cechCohomologyPullback f 0
-      (𝟙 ((TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q.obj))) := by
+private theorem isIso_cechCohomologyPullback_zero_id (Q : X.Sheaf A) :
+    IsIso (cechCohomologyPullback f 0 (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q.obj))) := by
   let U : PointOpenCover Y := default
   let fU : Y → Opens X := fun i ↦ (Opens.map f).obj (U.opens i)
   have hfU : IsOpenCover fU := U.isOpenCover.comap f.hom
   have h₁ := toCechCohomology_app_comp_cechCohomologyPullback f 0
-    (𝟙 ((TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q.obj)) U.opens U.isOpenCover
-  have : IsIso ((toCechCohomology (ModuleCat.{u} R) 0 U.opens U.isOpenCover).app
-      ((TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q.obj)) :=
-    isIso_toCechCohomology_app_zero _ U.opens U.isOpenCover
-      ((TopCat.Sheaf.pushforward (ModuleCat.{u} R) f).obj Q)
-  have h₂ : IsIso ((toCechCohomology (ModuleCat.{u} R) 0 fU hfU).app Q.obj) :=
+    (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q.obj)) U.opens U.isOpenCover
+  have : IsIso ((toCechCohomology A 0 U.opens U.isOpenCover).app
+      ((TopCat.Presheaf.pushforward A f).obj Q.obj)) :=
+    isIso_toCechCohomology_app_zero _ U.opens U.isOpenCover ((TopCat.Sheaf.pushforward A f).obj Q)
+  have h₂ : IsIso ((toCechCohomology A 0 fU hfU).app Q.obj) :=
     isIso_toCechCohomology_app_zero _ fU hfU Q
   -- on a fixed cover, the pullback of Čech complexes along the identity is an isomorphism
   have h₃ : IsIso (Functor.cechComplexPullbackAlong (Opens.map f) U.opens Q.obj
-      (fun _ _ ↦ inferInstance)
-      (𝟙 ((TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q.obj))) :=
+      (fun _ _ ↦ inferInstance) (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q.obj))) :=
     have : IsIso ((cechComplexFunctor U.opens).map
-        (𝟙 ((TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q.obj))) :=
+        (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q.obj))) :=
       Functor.map_isIso _ _
     Functor.isIso_cechComplexPullbackAlong (Opens.map f) U.opens Q.obj _ _
-  have : IsIso ((toCechCohomology (ModuleCat.{u} R) 0 U.opens U.isOpenCover).app _ ≫
-      cechCohomologyPullback f 0
-        (𝟙 ((TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q.obj))) := by
+  have : IsIso ((toCechCohomology A 0 U.opens U.isOpenCover).app _ ≫
+      cechCohomologyPullback f 0 (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q.obj))) := by
     rw [h₁]
     exact IsIso.comp_isIso' inferInstance h₂
-  exact IsIso.of_isIso_comp_left
-    ((toCechCohomology (ModuleCat.{u} R) 0 U.opens U.isOpenCover).app _) _
+  exact IsIso.of_isIso_comp_left ((toCechCohomology A 0 U.opens U.isOpenCover).app _) _
 
 /-- In degree `0`, pullback `H⁰(Y, P) ⟶ H⁰(X, Q)` along any map `f` is an isomorphism for a sheaf
 `Q` and an isomorphism `P ≅ f_* Q`: both sides are the global sections of `Q`. -/
-theorem isIso_cechCohomologyPullback_zero {P : Y.Presheaf (ModuleCat.{u} R)}
-    (Q : X.Sheaf (ModuleCat.{u} R))
-    (α : P ⟶ (TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q.obj) [IsIso α] :
+theorem isIso_cechCohomologyPullback_zero {P : Y.Presheaf A} (Q : X.Sheaf A)
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q.obj) [IsIso α] :
     IsIso (cechCohomologyPullback f 0 α) :=
   isIso_cechCohomologyPullback_of_id f (isIso_cechCohomologyPullback_zero_id f Q) α
 
-section InverseImage
-
-variable {Z : TopCat.{u}}
-
-/-- **Pullback of inverse images along a composite.** Let `g : X ⟶ Y` be a map of spaces over `Z`,
-with structure maps `h` and `f`, and let `F` be a sheaf on `Z`. Then
-`Hⁿ(Z, F) ⟶ Hⁿ(Y, f⁻¹ F) ⟶ Hⁿ(X, h⁻¹ F)` is the pullback map of `h`. -/
-@[reassoc]
-theorem cechCohomologyPullback_unit_comp {g : X ⟶ Y} {f : Y ⟶ Z} {h : X ⟶ Z} (w : g ≫ f = h)
-    (F : Z.Sheaf (ModuleCat.{u} R)) (n : ℕ) :
-    cechCohomologyPullback f n
-        ((TopCat.Sheaf.pullbackPushforwardAdjunction (ModuleCat.{u} R) f).unit.app F).hom ≫
-      cechCohomologyPullback g n (TopCat.Sheaf.pullbackToPushforwardOfCompEq w F).hom =
-    cechCohomologyPullback h n
-      ((TopCat.Sheaf.pullbackPushforwardAdjunction (ModuleCat.{u} R) h).unit.app F).hom := by
-  subst w
-  refine (cechCohomologyPullback_comp g n
-    (TopCat.Sheaf.pullbackToPushforwardOfCompEq (f := g) (g := f) rfl F).hom f
-    ((TopCat.Sheaf.pullbackPushforwardAdjunction (ModuleCat.{u} R) f).unit.app F).hom).symm.trans ?_
-  congr 1
-  refine NatTrans.ext (funext fun U ↦ ?_)
-  refine (_ ≫= Category.comp_id _).trans ?_
-  exact (TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app
-    (f := g) (g := f) rfl F U.unop).trans
-      ((_ ≫= CategoryTheory.Functor.map_id _ _).trans (Category.comp_id _))
-
-/-- Pullback `Hⁿ(X, F) ⟶ Hⁿ(X, (𝟙 X)⁻¹ F)` along the identity is an isomorphism. -/
-theorem isIso_cechCohomologyPullback_id_unit (F : X.Sheaf (ModuleCat.{u} R)) (n : ℕ) :
-    IsIso (cechCohomologyPullback (𝟙 X) n
-      ((TopCat.Sheaf.pullbackPushforwardAdjunction (ModuleCat.{u} R) (𝟙 X)).unit.app F).hom) := by
-  let η := (TopCat.Sheaf.pullbackPushforwardAdjunction (ModuleCat.{u} R) (𝟙 X)).unit.app F
-  let G := ((TopCat.Sheaf.pullback (ModuleCat.{u} R) (𝟙 X)).obj F).obj
-  have : IsIso η := TopCat.Sheaf.isIso_pullbackPushforwardAdjunction_unit_app_of_isClosedMap _ (𝟙 X)
-    IsClosedMap.id (fun x ↦ by simpa using isConnected_singleton (x := x)) F
-  have hη : IsIso η.hom := (sheafToPresheaf _ _).map_isIso η
-  let β : F.obj ⟶ G := η.hom ≫ (TopCat.Presheaf.Pushforward.id G).hom
-  have hβ : IsIso β := IsIso.comp_isIso' hη (TopCat.Presheaf.Pushforward.id G).isIso_hom
-  have h : cechCohomologyPullback (𝟙 X) n η.hom =
-      (cechCohomology X (ModuleCat.{u} R) n).map β := by
-    have := cechCohomology_map_comp_cechCohomologyPullback (𝟙 X) n
-      (TopCat.Presheaf.Pushforward.id G).inv β
-    rw [cechCohomologyPullback_id, Category.comp_id] at this
-    exact (this.trans (congrArg (cechCohomologyPullback (𝟙 X) n) ((Category.assoc _ _ _).trans
-      ((_ ≫= (TopCat.Presheaf.Pushforward.id G).hom_inv_id).trans (Category.comp_id _))))).symm
-  exact h ▸ Functor.map_isIso _ β
-
-end InverseImage
+end DegreeZero
 
 section DimensionShift
 
-variable {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))}
+variable {X Y : TopCat.{u}} (f : X ⟶ Y) {R : Type u} [Ring R]
+  {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))}
   [CompactSpace X] [NormalSpace X] [CompactSpace Y] [NormalSpace Y]
 
 /-- The induction step of `TopCat.Hom.isIso_cechCohomologyPullback_of_forall_shortExact`: if `S.X₂`
@@ -321,9 +280,6 @@ private theorem isIso_cechCohomologyPullback_succ (hS : S.ShortExact)
     · have := isIso_cechCohomologyPullback_zero_id f S.X₂
       infer_instance
     · exact ⟨fun _ _ _ ↦ (isZero_cechCohomology_succ_of_isFlasque S.X₂ n).eq_of_src _ _⟩
-  have hsq := cechCohomologyδ_comp_cechCohomologyPullback f hT hS (𝟙 _) (𝟙 _) (𝟙 _)
-    ((Category.comp_id _).trans (Category.id_comp _).symm)
-    ((Category.comp_id _).trans (Category.id_comp _).symm) n
   let φ : ShortComplex.mk _ _ (hT.cechCohomology_comp_δ n) ⟶
       ShortComplex.mk _ _ (hS.cechCohomology_comp_δ n) :=
     { τ₁ := cechCohomologyPullback f n (𝟙 _)
@@ -331,27 +287,28 @@ private theorem isIso_cechCohomologyPullback_succ (hS : S.ShortExact)
       τ₃ := cechCohomologyPullback f (n + 1) (𝟙 _)
       comm₁₂ := (cechCohomologyPullback_naturality f n _ _ _ S.g.hom
         ((Category.comp_id _).trans (Category.id_comp _).symm)).symm
-      comm₂₃ := hsq.symm }
-  have : Mono φ.τ₃ := ShortComplex.mono_of_epi_of_epi_of_mono φ (hS.cechCohomology_exact₃ n)
-    (inferInstanceAs (Epi (hT.cechCohomologyδ n))) hpull
-    (inferInstanceAs (Mono (cechCohomologyPullback f n (𝟙 _))))
-  have : Epi φ.τ₃ := by
-    have : Epi (hT.cechCohomologyδ n ≫ φ.τ₃) := by
-      rw [show hT.cechCohomologyδ n ≫ φ.τ₃ = φ.τ₂ ≫ hS.cechCohomologyδ n from hsq]
-      exact @epi_comp _ _ _ _ _ φ.τ₂ (inferInstanceAs (Epi (cechCohomologyPullback f n (𝟙 _)))) _ _
-    exact epi_of_epi (hT.cechCohomologyδ n) φ.τ₃
-  exact isIso_of_mono_of_epi φ.τ₃
+      comm₂₃ := (cechCohomologyδ_comp_cechCohomologyPullback f hT hS (𝟙 _) (𝟙 _) (𝟙 _)
+        ((Category.comp_id _).trans (Category.id_comp _).symm)
+        ((Category.comp_id _).trans (Category.id_comp _).symm) n).symm }
+  have : Epi φ.τ₁ := hpull
+  have : IsIso φ.τ₂ := inferInstanceAs (IsIso (cechCohomologyPullback f n (𝟙 _)))
+  have : Epi (ShortComplex.mk _ _ (hT.cechCohomology_comp_δ n)).g :=
+    inferInstanceAs (Epi (hT.cechCohomologyδ n))
+  have : Epi (ShortComplex.mk _ _ (hS.cechCohomology_comp_δ n)).g :=
+    inferInstanceAs (Epi (hS.cechCohomologyδ n))
+  exact ShortComplex.isIso_τ₃_of_epi_of_isIso φ (hS.cechCohomology_exact₃ n)
 
 /-- **Dimension shifting for direct images.** Let `f : X ⟶ Y` be a map of compact normal spaces, and
-let `C` be a class of sheaves of modules on `X` such that, for every short exact sequence
-`0 ⟶ S₁ ⟶ S₂ ⟶ S₃ ⟶ 0` with `S₁` in `C` and `S₂` flasque, the sheaf `S₃` is in `C` and
-`f_* S₂ ⟶ f_* S₃` is an epimorphism. Then for `G` in `C` and an isomorphism `P ≅ f_* G`, pullback
-`Hⁿ(Y, P) ⟶ Hⁿ(X, G)` is an isomorphism in every degree. -/
+let `C` be a class of sheaves of modules on `X` such that every `G` in `C` is the first term of a
+short exact sequence `0 ⟶ G ⟶ E ⟶ Q ⟶ 0` with `E` flasque, `Q` in `C` and `f_* E ⟶ f_* Q` an
+epimorphism. Then for `G` in `C` and an isomorphism `P ≅ f_* G`, pullback `Hⁿ(Y, P) ⟶ Hⁿ(X, G)` is
+an isomorphism in every degree. -/
 theorem isIso_cechCohomologyPullback_of_forall_shortExact
     (C : ObjectProperty (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)))
-    (hC : ∀ S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X)
-      (ModuleCat.{u} R)), S.ShortExact → TopCat.Presheaf.IsFlasque S.X₂.obj → C S.X₁ →
-        C S.X₃ ∧ Epi ((TopCat.Sheaf.pushforward (ModuleCat.{u} R) f).map S.g))
+    (hC : ∀ G, C G → ∃ (E Q : CategoryTheory.Sheaf (Opens.grothendieckTopology X)
+      (ModuleCat.{u} R)) (i : G ⟶ E) (π : E ⟶ Q) (w : i ≫ π = 0),
+        (ShortComplex.mk i π w).ShortExact ∧ TopCat.Presheaf.IsFlasque E.obj ∧ C Q ∧
+          Epi ((TopCat.Sheaf.pushforward (ModuleCat.{u} R) f).map π))
     (n : ℕ) (G : X.Sheaf (ModuleCat.{u} R)) (hG : C G) {P : Y.Presheaf (ModuleCat.{u} R)}
     (α : P ⟶ (TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj G.obj) [IsIso α] :
     IsIso (cechCohomologyPullback f n α) := by
@@ -360,44 +317,74 @@ theorem isIso_cechCohomologyPullback_of_forall_shortExact
   induction n generalizing G with
   | zero => exact isIso_cechCohomologyPullback_zero_id f G
   | succ n ih =>
-    let S := ShortComplex.mk ((toGodement (ModuleCat.{u} R) X).app G) (cokernel.π _)
-      (cokernel.condition _)
-    have hS : S.ShortExact := { exact := ShortComplex.exact_cokernel _ }
-    have hS₂ : TopCat.Presheaf.IsFlasque S.X₂.obj := isFlasque_godement_obj _ _ G
-    obtain ⟨hQ, he⟩ := hC S hS hS₂ hG
-    have := ih _ hQ
-    exact isIso_cechCohomologyPullback_succ f hS he n
+    obtain ⟨E, Q, i, π, w, hS, hE, hQ, he⟩ := hC G hG
+    have := ih Q hQ
+    exact isIso_cechCohomologyPullback_succ (S := ShortComplex.mk i π w) f hS he n
 
 end DimensionShift
+
+section InverseImage
+
+variable {A : Type*} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
+  [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{u} A FA] [HasColimits A]
+  [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
+  [PreservesFilteredColimits (CategoryTheory.forget A)]
+  [(CategoryTheory.forget A).ReflectsIsomorphisms] [Preadditive A] [CategoryWithHomology A]
+  {X Y Z : TopCat.{u}}
+
+/-- **Pullback of inverse images along a composite.** Let `g : X ⟶ Y` be a map of spaces over `Z`,
+with structure maps `h` and `f`, and let `F` be a sheaf on `Z`. Then
+`Hⁿ(Z, F) ⟶ Hⁿ(Y, f⁻¹ F) ⟶ Hⁿ(X, h⁻¹ F)` is the pullback map of `h`. -/
+@[reassoc]
+theorem cechCohomologyPullback_unit_comp {g : X ⟶ Y} {f : Y ⟶ Z} {h : X ⟶ Z} (w : g ≫ f = h)
+    (F : Z.Sheaf A) (n : ℕ) :
+    cechCohomologyPullback f n ((TopCat.Sheaf.pullbackPushforwardAdjunction A f).unit.app F).hom ≫
+      cechCohomologyPullback g n (TopCat.Sheaf.pullbackToPushforwardOfCompEq w F).hom =
+    cechCohomologyPullback h n
+      ((TopCat.Sheaf.pullbackPushforwardAdjunction A h).unit.app F).hom := by
+  subst w
+  refine (cechCohomologyPullback_comp g n
+    (TopCat.Sheaf.pullbackToPushforwardOfCompEq (f := g) (g := f) rfl F).hom f
+    ((TopCat.Sheaf.pullbackPushforwardAdjunction A f).unit.app F).hom).symm.trans ?_
+  congr 1
+  refine NatTrans.ext (funext fun U ↦ ?_)
+  refine (_ ≫= Category.comp_id _).trans ?_
+  exact (TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app
+    (f := g) (g := f) rfl F U.unop).trans
+      ((_ ≫= CategoryTheory.Functor.map_id _ _).trans (Category.comp_id _))
+
+end InverseImage
 
 end TopCat.Hom
 
 namespace TopCat.Sheaf
 
-variable {X Y : TopCat.{u}} (f : X ⟶ Y) {R : Type u} [Ring R]
+variable {A : Type*} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
+  [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{u} A FA] [HasColimits A]
+  [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
+  [PreservesFilteredColimits (CategoryTheory.forget A)]
+  [(CategoryTheory.forget A).ReflectsIsomorphisms] [Preadditive A] [CategoryWithHomology A]
+  {X : TopCat.{u}}
 
-/-- Let `E ⟶ Q` be an epimorphism of sheaves on `X` with `E` flasque, and let `f : X ⟶ Y`. Then
-every germ of `Q` at `x` comes from a germ of `f_* Q` at `f x`: it is the germ of a global
-section. -/
-theorem stalkPushforward_surjective_of_isFlasque
-    {E Q : CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)}
-    (g : E ⟶ Q) [Epi g] [TopCat.Presheaf.IsFlasque E.obj] (x : X) :
-    Function.Surjective (TopCat.Presheaf.stalkPushforward (ModuleCat.{u} R) f Q.obj x) := by
-  intro c
-  obtain ⟨N, hxN, q, rfl⟩ := TopCat.Presheaf.exists_germ_eq Q.obj c
-  obtain ⟨N', -, hxN', hN', e, he⟩ := exists_mem_lift_of_epi (B := Set.univ)
-    (fun V _ x hx ↦ ⟨V, Set.mem_univ _, hx, le_rfl⟩) g q x hxN
-  have := TopCat.Presheaf.IsFlasque.epi (F := E.obj) (homOfLE (le_top : N' ≤ ⊤)).op
-  -- extend the local lift `e` to a global section `e'` of the flasque sheaf `E`
-  obtain ⟨e', rfl⟩ := (ModuleCat.epi_iff_surjective _).1 this e
-  let q' : ToType (Q.obj.obj (op ⊤)) := g.hom.app (op ⊤) e'
-  refine ⟨TopCat.Presheaf.germ ((TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q.obj) ⊤
-    (f x) (Opens.mem_top _) q', ?_⟩
-  refine (ConcreteCategory.congr_hom (TopCat.Presheaf.stalkPushforward_germ (ModuleCat.{u} R) f
-    Q.obj ⊤ x (Opens.mem_top _)) q').trans ?_
-  refine (TopCat.Presheaf.germ_res_apply Q.obj (homOfLE le_top) x hxN' q').symm.trans ?_
-  refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply Q.obj (homOfLE hN') x hxN' q)
-  exact congrArg _ ((ConcreteCategory.congr_hom
-    (g.hom.naturality (homOfLE (le_top : N' ≤ ⊤)).op) e').symm.trans he)
+/-- Pullback `Hⁿ(X, F) ⟶ Hⁿ(X, (𝟙 X)⁻¹ F)` along the identity is an isomorphism. -/
+theorem isIso_cechCohomologyPullback_id_unit (F : X.Sheaf A) (n : ℕ) :
+    IsIso ((𝟙 X : X ⟶ X).cechCohomologyPullback n
+      ((pullbackPushforwardAdjunction A (𝟙 X)).unit.app F).hom) := by
+  let η := (pullbackPushforwardAdjunction A (𝟙 X)).unit.app F
+  let G := ((pullback A (𝟙 X)).obj F).obj
+  have : IsIso η := isIso_pullbackPushforwardAdjunction_unit_app_of_isClosedMap _ (𝟙 X)
+    IsClosedMap.id (fun x ↦ by simpa using isConnected_singleton (x := x)) F
+  have : IsIso η.hom := (sheafToPresheaf _ _).map_isIso η
+  -- up to `𝟙_* G ≅ G`, the coefficient morphism is the isomorphism `η`, and pullback along `𝟙 X`
+  -- with coefficients `G ≅ 𝟙_* G` is the identity
+  have h : η.hom = (η.hom ≫ (TopCat.Presheaf.Pushforward.id G).hom) ≫
+      (TopCat.Presheaf.Pushforward.id G).inv :=
+    ((Category.assoc _ _ _).trans ((_ ≫= (TopCat.Presheaf.Pushforward.id G).hom_inv_id).trans
+      (Category.comp_id _))).symm
+  have : IsIso (η.hom ≫ (TopCat.Presheaf.Pushforward.id G).hom) :=
+    IsIso.comp_isIso' this (TopCat.Presheaf.Pushforward.id G).isIso_hom
+  rw [h, ← TopCat.Hom.cechCohomology_map_comp_cechCohomologyPullback,
+    TopCat.Hom.cechCohomologyPullback_id, Category.comp_id]
+  exact Functor.map_isIso _ _
 
 end TopCat.Sheaf
