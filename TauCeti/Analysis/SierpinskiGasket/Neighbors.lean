@@ -345,6 +345,32 @@ theorem neighbors_succ_wordMap_midpoint {m : ℕ} (w : Fin m → Fin 3) (i : Fin
       exact ⟨fun h ↦ ne.2.2 (corner_injective (wordMap_injective _ h)),
         fun h ↦ hq₁ (h ▸ hV _), fun h ↦ hq₂ (h ▸ hV _)⟩
 
+/-- A sum over the neighbours of a new vertex has four terms: the points listed in
+`neighbors_succ_wordMap_midpoint` are different. -/
+theorem sum_neighbors_succ_wordMap_midpoint {M : Type*} [AddCommMonoid M] {m : ℕ}
+    (w : Fin m → Fin 3) (i : Fin 3) (g : Plane → M) :
+    ∑ y ∈ neighbors (m + 1) (sierpinskiIFS.wordMap (List.ofFn w)
+        (midpoint ℝ (corner (i + 1)) (corner (i + 2)))), g y =
+      g (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+        (g (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2))) +
+        (g (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 2)) (corner i))) +
+        g (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1)))))) := by
+  classical
+  -- The set of the four points has four elements, so no point is repeated.
+  have hcard := card_neighbors_of_notMem_vertices_zero (wordMap_midpoint_mem_vertices_succ w i)
+    fun h ↦ wordMap_midpoint_notMem_vertices w i (monotone_vertices (Nat.zero_le m) h)
+  rw [neighbors_succ_wordMap_midpoint] at hcard ⊢
+  rw [Finset.sum_insert, Finset.sum_insert, Finset.sum_pair]
+  · intro h
+    rw [h, Finset.pair_eq_singleton] at hcard
+    exact absurd (hcard.symm.trans_le Finset.card_le_three) (by norm_num)
+  · intro h
+    rw [Finset.insert_eq_of_mem h] at hcard
+    exact absurd (hcard.symm.trans_le Finset.card_le_three) (by norm_num)
+  · intro h
+    rw [Finset.insert_eq_of_mem h] at hcard
+    exact absurd (hcard.symm.trans_le Finset.card_le_three) (by norm_num)
+
 /-- No two vertices of level `m` are neighbours at level `m + 1`: every edge of level `m + 1` has
 the midpoint of a side of a cell of level `m` as an end. -/
 theorem disjoint_neighbors_succ_vertices {m : ℕ} {x : Plane} (hx : x ∈ vertices m) :
