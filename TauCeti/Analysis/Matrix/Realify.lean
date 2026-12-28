@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Realify
 public import Mathlib.Analysis.Matrix.Order
+import TauCeti.Data.Finset.Sum
 
 /-!
 # Positivity, norms and functional calculus of realified matrices
@@ -38,12 +39,6 @@ namespace Matrix
 
 variable {n : Type*} {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The finite blocks `t ⊕ t` of `n ⊕ n` cover every finite subset. -/
-private theorem exists_subset_range_sumMap_val (s : Finset (n ⊕ n)) :
-    ∃ t : Finset n, (s : Set (n ⊕ n)) ⊆ Set.range (Sum.map ((↑) : t → n) ((↑) : t → n)) := by
-  classical
-  exact ⟨s.toLeft ∪ s.toRight, by rintro (i | i) hi <;> simp_all⟩
-
 /-- Realification preserves and reflects positive semidefiniteness. The index type may be
 infinite. -/
 @[simp]
@@ -54,7 +49,7 @@ theorem posSemidef_realify_iff {A : Matrix n n 𝕜} :
   · -- Compare the finite principal blocks of `A` with the blocks of its realification.
     rw [posSemidef_iff_submatrix_finset (M := A),
       posSemidef_iff_submatrix_of_forall_finset
-        (fun t : Finset n ↦ Sum.map ((↑) : t → n) ((↑) : t → n)) exists_subset_range_sumMap_val]
+        (fun t : Finset n ↦ Sum.map ((↑) : t → n) ((↑) : t → n)) Finset.exists_subset_range_sumMap_val]
     refine forall_congr' fun t ↦ ?_
     rw [← realify_submatrix]
     exact this inferInstance
@@ -88,7 +83,7 @@ theorem posDef_realify_iff {A : Matrix n n 𝕜} :
       posDef_iff_submatrix_of_forall_finset
         (fun t : Finset n ↦ Sum.map ((↑) : t → n) ((↑) : t → n))
         (fun t ↦ Sum.map_injective.2 ⟨Subtype.coe_injective, Subtype.coe_injective⟩)
-        exists_subset_range_sumMap_val]
+        Finset.exists_subset_range_sumMap_val]
     refine forall_congr' fun t ↦ ?_
     rw [← realify_submatrix]
     exact this inferInstance

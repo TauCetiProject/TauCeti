@@ -156,6 +156,7 @@ theorem toBlocks₂₂_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₂₂ 
   toBlocks_fromBlocks₂₂ ..
 
 /-- Realification commutes with taking submatrices. -/
+@[simp]
 theorem realify_submatrix {l' : Type*} (A : Matrix m n 𝕜) (f : l → m) (g : l' → n) :
     (A.submatrix f g).realify = A.realify.submatrix (Sum.map f f) (Sum.map g g) := by
   ext (i | i) (j | j) <;> simp
