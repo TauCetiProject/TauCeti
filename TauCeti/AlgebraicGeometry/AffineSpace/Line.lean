@@ -206,65 +206,67 @@ section Affine
 
 noncomputable section
 
-variable (R : Type u) [CommRing R]
+variable (ι : Type) [Unique ι] (R : Type u) [CommRing R]
 
-/-- Over an affine base, the relative affine line is the spectrum of the polynomial ring. -/
+/-- Over an affine base, the relative affine line, on any index type `ι` with one element, is the
+spectrum of the polynomial ring. -/
 def affineLineOverSpecIso :
-    𝔸(ULift.{u} Unit; Spec (.of R)).asOver (Spec (.of R)) ≅
+    𝔸(ULift.{u} ι; Spec (.of R)).asOver (Spec (.of R)) ≅
       Over.mk (Spec.algebraMap R R[X]) :=
-  (specMvPolynomialIsoAffineSpaceULift R Unit).symm ≪≫
-    overSpecIsoOfAlgEquiv (MvPolynomial.uniqueAlgEquiv R Unit)
+  (specMvPolynomialIsoAffineSpaceULift R ι).symm ≪≫
+    overSpecIsoOfAlgEquiv (MvPolynomial.uniqueAlgEquiv R ι)
 
 /-- The forward comparison uses the spectrum map of the inverse polynomial equivalence. -/
 theorem affineLineOverSpecIso_hom_left :
-    (affineLineOverSpecIso R).hom.left =
-      (SpecIso (ULift.{u} Unit) (.of R)).hom ≫ Spec.map
+    (affineLineOverSpecIso ι R).hom.left =
+      (SpecIso (ULift.{u} ι) (.of R)).hom ≫ Spec.map
         (CommRingCat.ofHom
-          (MvPolynomial.uniqueAlgEquiv R (ULift.{u} Unit)).symm.toRingHom) := by
+          (MvPolynomial.uniqueAlgEquiv R (ULift.{u} ι)).symm.toRingHom) := by
   simp only [affineLineOverSpecIso, Iso.trans_hom, Iso.symm_hom, Over.comp_left,
     specMvPolynomialIsoAffineSpaceULift_inv_left,
     overSpecIsoOfAlgEquiv_hom_left, Over.mk_left]
   -- Compose the underlying scheme maps on the spectra, before returning to the slice.
-  change ((SpecIso (ULift.{u} Unit) (.of R)).hom ≫ Spec.map (CommRingCat.ofHom
-    (MvPolynomial.renameEquiv R (Equiv.ulift.symm : Unit ≃ ULift.{u} Unit)).toRingHom)) ≫
-      Spec.map (CommRingCat.ofHom (MvPolynomial.uniqueAlgEquiv R Unit).symm.toRingHom) = _
+  change ((SpecIso (ULift.{u} ι) (.of R)).hom ≫ Spec.map (CommRingCat.ofHom
+    (MvPolynomial.renameEquiv R (Equiv.ulift.symm : ι ≃ ULift.{u} ι)).toRingHom)) ≫
+      Spec.map (CommRingCat.ofHom (MvPolynomial.uniqueAlgEquiv R ι).symm.toRingHom) = _
   rw [Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-    ← MvPolynomial.renameEquiv_trans_uniqueAlgEquiv (R := R) (Equiv.ulift : ULift.{u} Unit ≃ Unit)]
-  refine congrArg (fun f ↦ (SpecIso (ULift.{u} Unit) (.of R)).hom ≫
+    ← MvPolynomial.renameEquiv_trans_uniqueAlgEquiv (R := R) (Equiv.ulift : ULift.{u} ι ≃ ι)]
+  refine congrArg (fun f ↦ (SpecIso (ULift.{u} ι) (.of R)).hom ≫
     Spec.map (CommRingCat.ofHom f)) (RingHom.ext fun p ↦ ?_)
   rw [RingHom.comp_apply]
   exact (AlgEquiv.symm_trans_apply
-    (MvPolynomial.renameEquiv R (Equiv.ulift : ULift.{u} Unit ≃ Unit))
-    (MvPolynomial.uniqueAlgEquiv R Unit) p).symm
+    (MvPolynomial.renameEquiv R (Equiv.ulift : ULift.{u} ι ≃ ι))
+    (MvPolynomial.uniqueAlgEquiv R ι) p).symm
 
 /-- The inverse comparison uses the spectrum map of the polynomial equivalence. -/
 theorem affineLineOverSpecIso_inv_left :
-    (affineLineOverSpecIso R).inv.left =
-      Spec.map (CommRingCat.ofHom (MvPolynomial.uniqueAlgEquiv R (ULift.{u} Unit)).toRingHom) ≫
-        (SpecIso (ULift.{u} Unit) (.of R)).inv := by
+    (affineLineOverSpecIso ι R).inv.left =
+      Spec.map (CommRingCat.ofHom (MvPolynomial.uniqueAlgEquiv R (ULift.{u} ι)).toRingHom) ≫
+        (SpecIso (ULift.{u} ι) (.of R)).inv := by
   simp only [affineLineOverSpecIso, Iso.trans_inv, Iso.symm_inv, Over.comp_left,
     specMvPolynomialIsoAffineSpaceULift_hom_left,
     overSpecIsoOfAlgEquiv_inv_left, Over.mk_left]
   -- Expose the spectrum maps so their ring maps can be composed.
-  change Spec.map (CommRingCat.ofHom (MvPolynomial.uniqueAlgEquiv R Unit).toRingHom) ≫
+  change Spec.map (CommRingCat.ofHom (MvPolynomial.uniqueAlgEquiv R ι).toRingHom) ≫
     Spec.map (CommRingCat.ofHom (MvPolynomial.renameEquiv R
-      (Equiv.ulift : ULift.{u} Unit ≃ Unit)).toRingHom) ≫ (SpecIso (ULift.{u} Unit) (.of R)).inv = _
+      (Equiv.ulift : ULift.{u} ι ≃ ι)).toRingHom) ≫ (SpecIso (ULift.{u} ι) (.of R)).inv = _
   rw [← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-    ← MvPolynomial.renameEquiv_trans_uniqueAlgEquiv (R := R) (Equiv.ulift : ULift.{u} Unit ≃ Unit)]
+    ← MvPolynomial.renameEquiv_trans_uniqueAlgEquiv (R := R) (Equiv.ulift : ULift.{u} ι ≃ ι)]
   exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f) ≫
-    (SpecIso (ULift.{u} Unit) (.of R)).inv)
-    (AlgEquiv.toRingHom_trans (MvPolynomial.renameEquiv R (Equiv.ulift : ULift.{u} Unit ≃ Unit))
-      (MvPolynomial.uniqueAlgEquiv R Unit)).symm
+    (SpecIso (ULift.{u} ι) (.of R)).inv)
+    (AlgEquiv.toRingHom_trans (MvPolynomial.renameEquiv R (Equiv.ulift : ULift.{u} ι ≃ ι))
+      (MvPolynomial.uniqueAlgEquiv R ι)).symm
 
 /-- The affine-line coordinate pulls back to the polynomial variable in the spectrum model. -/
 @[simp↓]
-theorem affineLineOverSpecIso_inv_left_appTop_coord :
-    (affineLineOverSpecIso R).inv.left.appTop (coord (Spec (.of R)) (ULift.up ())) =
+theorem affineLineOverSpecIso_inv_left_appTop_coord (i : ι) :
+    (affineLineOverSpecIso ι R).inv.left.appTop (coord (Spec (.of R)) (ULift.up i)) =
       (Scheme.ΓSpecIso (.of R[X])).inv Polynomial.X := by
-  let f : Spec (.of R[X]) ⟶ 𝔸(ULift.{u} Unit; Spec (.of R)) := (affineLineOverSpecIso R).inv.left
+  obtain rfl := Unique.eq_default i
+  let f : Spec (.of R[X]) ⟶ 𝔸(ULift.{u} ι; Spec (.of R)) := (affineLineOverSpecIso ι R).inv.left
   have hf : f = Spec.map
-      (CommRingCat.ofHom (MvPolynomial.uniqueAlgEquiv R (ULift.{u} Unit)).toRingHom) ≫
-        (SpecIso (ULift.{u} Unit) (.of R)).inv := affineLineOverSpecIso_inv_left R
+      (CommRingCat.ofHom (MvPolynomial.uniqueAlgEquiv R (ULift.{u} ι)).toRingHom) ≫
+        (SpecIso (ULift.{u} ι) (.of R)).inv := affineLineOverSpecIso_inv_left ι R
   -- The codomain in `hf` is the ambient scheme underlying the slice object.
   change f.appTop _ = _
   rw [hf, Scheme.Hom.comp_appTop, CommRingCat.comp_apply, SpecIso_inv_appTop_coord,
@@ -322,7 +324,7 @@ theorem affineLinePolynomialIso_hom_appTop_X :
 private abbrev ambientComparison :
     pullback (Spec.algebraMap R A) (Spec.algebraMap R R[X]) ⟶
       pullback (Spec.algebraMap R A) (𝔸(ULift Unit; Spec (.of R)) ↘ Spec (.of R)) :=
-  (Over.pullbackLeftMapIso (affineLineOverSpecIso R).symm (Over.mk (Spec.algebraMap R A))).hom
+  (Over.pullbackLeftMapIso (affineLineOverSpecIso Unit R).symm (Over.mk (Spec.algebraMap R A))).hom
 
 private abbrev ambientComparisonToSpec :
     pullback (Spec.algebraMap R A) (Spec.algebraMap R R[X]) ⟶ Spec (.of Γ(Spec (.of A), ⊤)[X]) :=
@@ -339,8 +341,9 @@ private theorem ambientComparison_comp_snd :
       pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R R[X]) ≫
         -- Use the explicit scheme endpoints so the coordinate rewrite applies to the composite.
         (show Spec (.of R[X]) ⟶ 𝔸(ULift Unit; Spec (.of R)) from
-          (affineLineOverSpecIso R).inv.left) :=
-  Over.pullbackLeftMapIso_hom_snd (affineLineOverSpecIso R).symm (Over.mk (Spec.algebraMap R A))
+          (affineLineOverSpecIso Unit R).inv.left) :=
+  Over.pullbackLeftMapIso_hom_snd (affineLineOverSpecIso Unit R).symm
+    (Over.mk (Spec.algebraMap R A))
 
 private theorem affineLinePolynomialComposite_comp_algebraMap :
     affineLineViaSections R A ≫ Spec.algebraMap A A[X] =
@@ -351,19 +354,20 @@ private theorem affineLinePolynomialComposite_comp_algebraMap :
   simp only [affineLineViaSections, ambientComparisonToSpec, Category.assoc]
   rw [SpecMap_polynomial_comp_algebraMap, CommRingCat.ofHom_hom, ← Scheme.isoSpec_Spec_inv,
     affineLineBaseChangeIsoSpec_hom_comp_algebraMap_assoc, hcancel, Category.comp_id]
-  exact Over.pullbackLeftMapIso_hom_fst (affineLineOverSpecIso R).symm T
+  exact Over.pullbackLeftMapIso_hom_fst (affineLineOverSpecIso Unit R).symm T
 
 private theorem affineLinePolynomialComposite_appTop_X :
     (affineLineViaSections R A).appTop ((Scheme.ΓSpecIso (.of A[X])).inv Polynomial.X) =
     (pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R R[X])).appTop
       ((Scheme.ΓSpecIso (.of R[X])).inv Polynomial.X) := by
-  let f : Spec (.of R[X]) ⟶ 𝔸(ULift.{u} Unit; Spec (.of R)) := (affineLineOverSpecIso R).inv.left
+  let f : Spec (.of R[X]) ⟶ 𝔸(ULift.{u} Unit; Spec (.of R)) :=
+    (affineLineOverSpecIso Unit R).inv.left
   trans (pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R R[X]) ≫ f).appTop
     (coord (Spec (.of R)) (ULift.up ()))
   swap
   · rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
     exact congrArg (fun z ↦ (pullback.snd (Spec.algebraMap R A)
-      (Spec.algebraMap R R[X])).appTop z) (affineLineOverSpecIso_inv_left_appTop_coord R)
+      (Spec.algebraMap R R[X])).appTop z) (affineLineOverSpecIso_inv_left_appTop_coord Unit R ())
   rw [← ambientComparison_comp_snd R A]
   let T := Over.mk (Spec.algebraMap R A)
   simp only [affineLineViaSections, ambientComparisonToSpec]
@@ -378,7 +382,7 @@ private theorem affineLinePolynomialComposite_appTop_X :
 and transports coefficients along the affine section isomorphism. -/
 theorem affineLinePolynomialIso_hom_eq :
     (affineLinePolynomialIso R A).hom =
-      ((Over.pullbackLeftMapIso (affineLineOverSpecIso R).symm
+      ((Over.pullbackLeftMapIso (affineLineOverSpecIso Unit R).symm
         (Over.mk (Spec.algebraMap R A))).hom ≫
         (affineLineBaseChangeIsoSpec (Over.mk (Spec.algebraMap R A))).hom) ≫
       Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom (Scheme.ΓSpecIso (.of A)).inv.hom)) := by

@@ -105,7 +105,7 @@ theorem exists_triangulatedEquivalence_of_essImage_eq
   have : NatTrans.CommShift j.hom ℤ := Functor.CommShift.ofIso_compatibility j ℤ
   refine ⟨(P.lift F hF).asEquivalence, isoWhiskerRight j.symm P.ι ≪≫ P.liftCompιIso F hF,
     inferInstance, inferInstance, (P.lift F hF).asEquivalence_isTriangulated, ?_⟩
-  change NatTrans.CommShift (Functor.whiskerRight j.inv P.ι ≫ (P.liftCompιIso F hF).hom) ℤ
+  rw [Iso.trans_hom, isoWhiskerRight_hom, Iso.symm_hom]
   infer_instance
 
 section Map

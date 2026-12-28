@@ -115,4 +115,13 @@ theorem liftEquiv_complexScalarHom (Φ : CMType E) (φ : E →+* ℂ) (z : ℂ)
     rw [realTensorEquiv_apply, RingHom.liftEquiv_star_toRatAlgHom_apply] at h
     simpa only [Complex.conj_conj] using congrArg (conj : ℂ → ℂ) h
 
+/-- The conjugate CM type gives the conjugate action of the complex numbers. -/
+theorem complexScalarHom_star (Φ : CMType E) (z : ℂ) :
+    (star Φ).complexScalarHom z = Φ.complexScalarHom (conj z) := by
+  classical
+  refine Φ.realTensorEquiv.injective (funext fun φ ↦ ?_)
+  rw [realTensorEquiv_complexScalarHom, realTensorEquiv_apply, liftEquiv_complexScalarHom,
+    ite_eq_right]
+  simp
+
 end TauCeti.CMType

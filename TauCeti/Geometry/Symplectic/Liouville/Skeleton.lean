@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Liouville.Completion
+import TauCeti.Dynamics.Flow.OmegaLimit
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.RestPoint
@@ -369,6 +370,43 @@ theorem notMem_liouvilleSkeleton_of_mem_frontier (h : IsLiouvilleCompletion ω �
     (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∈ frontier W) :
     x ∉ liouvilleSkeleton Z :=
   h.notMem_liouvilleSkeleton_of_notMem_interior hZ (disjoint_right.1 disjoint_interior_frontier hx)
+
+/-- The backward Liouville flow carries any compact set into any neighborhood of the
+skeleton for all sufficiently large times, uniformly over the compact set. -/
+theorem eventually_image_flowOf_neg_subset (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {K U : Set M} (hK : IsCompact K)
+    (hU : U ∈ 𝓝ˢ (liouvilleSkeleton Z)) :
+    ∀ᶠ T in atTop, flowOf Z (-T) '' K ⊆ U := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x, -⟩
+  · simp
+  have := h.finiteDimensional x
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
+  have hW : ∀ᶠ t in atTop, MapsTo (ψ.reverse t) K W := by
+    filter_upwards [h.eventually_subset_image_flowOf hZ hK] with t ht
+    rw [funext (hψ t), ψ.image_eq_preimage_symm] at ht
+    rw [funext (ψ.reverse_apply t), mapsTo_iff_subset_preimage]
+    exact ht
+  have hInv : {y | ∀ t, ψ.reverse t y ∈ W} ⊆ interior U := by
+    intro y hy
+    apply subset_interior_iff_mem_nhdsSet.mpr hU
+    refine (h.mem_liouvilleSkeleton_iff hZ).mpr fun t _ ↦ ?_
+    rw [hψ]
+    simpa only [Flow.reverse_apply, neg_neg] using hy (-t)
+  filter_upwards [Flow.eventually_mapsTo_of_isCompact_of_isOpen
+    (fun t ↦ tendsto_atTop_add_const_left _ t tendsto_id) h.isCompact hW isOpen_interior hInv]
+    with t ht
+  rw [funext (hψ (-t)), ← funext (ψ.reverse_apply t)]
+  exact ht.image_subset.trans interior_subset
+
+/-- A nonempty Liouville completion has nonempty skeleton. -/
+theorem liouvilleSkeleton_nonempty [Nonempty M] (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) : (liouvilleSkeleton Z).Nonempty := by
+  obtain ⟨x⟩ := ‹Nonempty M›
+  by_contra! he
+  have hu : ∅ ∈ 𝓝ˢ (liouvilleSkeleton Z) := by simp [he]
+  obtain ⟨T, hT⟩ := (h.eventually_image_flowOf_neg_subset hZ
+    (isCompact_singleton (x := x)) hu).exists
+  exact hT (mem_image_of_mem _ (mem_singleton x))
 
 end IsLiouvilleCompletion
 
