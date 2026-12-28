@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.LevelOneCrossing
 import TauCeti.Probability.Distributions.Geometric.Basic
-import TauCeti.Probability.MarkovChain.HitBefore
 
 /-!
 # The first crossing of the level-one gasket graph in numbers
@@ -31,26 +30,6 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability
 namespace TauCeti.Examples.SierpinskiGasketLevelOneCrossing
 
 open TauCeti SierpinskiGasket
-
-/-- The probability that the walk started at `p₀` first hits `{p₁, p₂}` at time `k + 2` is
-`(1/4) (3/4)^k`. -/
-theorem markovChainLaw_levelNetwork_one_real_hittingAfter_eq_add_two (k : ℕ) :
-    (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).real
-      {ω | Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0 = (k + 2 : ℕ)} =
-        1 / 4 * (3 / 4) ^ k := by
-  have hp : (⟨1 / 4, by norm_num, by norm_num⟩ : unitInterval) ≠ 0 :=
-    fun h ↦ by simpa using congrArg ((↑) : unitInterval → ℝ) h
-  have hk : (fun j : ℕ ↦ ((j + 2 : ℕ) : WithTop ℕ)) ⁻¹' {((k + 2 : ℕ) : WithTop ℕ)} = {k} := by
-    ext j
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Nat.cast_inj]
-    omega
-  have h := congrArg (fun μ : Measure (WithTop ℕ) ↦ μ.real {((k + 2 : ℕ) : WithTop ℕ)})
-    map_hittingAfter_levelNetwork_one_walk
-  rw [map_measureReal_apply (measurable_hittingAfter_coord .of_discrete 0) .of_discrete,
-    map_measureReal_apply (measurable_of_countable _) .of_discrete, hk,
-    geometricMeasure_real_singleton hp] at h
-  refine h.trans ?_
-  norm_num [mul_comm]
 
 /-- The walk takes the least possible time `2` with probability `1/4`. -/
 example : (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).real
