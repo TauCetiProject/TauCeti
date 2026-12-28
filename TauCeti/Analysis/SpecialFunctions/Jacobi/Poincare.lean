@@ -84,6 +84,7 @@ private theorem exists_sq_le_of_memLp_deriv (hα : -1 < α) (hβ : -1 < β)
   have hint := integrable_jacobiMeasure_iff.1 hg'.integrable_sq
   simp only [smul_eq_mul] at hint
   obtain ⟨M₁, hM₁, h₁⟩ := TauCeti.exists_sq_mul_sub_rpow_le (a := 0) (b := 1) hσ
+    (fun t ht ↦ (hg t ⟨by linarith [ht.1], ht.2⟩).continuousAt.continuousWithinAt)
     (fun t ht ↦ hg t ⟨by linarith [ht.1], ht.2⟩)
     (hint.mono_set (Ioo_subset_Ioo_left (by norm_num))) fun t ht ↦ by
       rw [mul_comm]
@@ -91,6 +92,8 @@ private theorem exists_sq_le_of_memLp_deriv (hα : -1 < α) (hβ : -1 < β)
   obtain ⟨M₂, hM₂, h₂⟩ := TauCeti.exists_sq_mul_sub_rpow_le (a := 0) (b := 1) hτ
     (G := fun t ↦ g (-t))
     (G' := fun t ↦ -g' (-t))
+    (fun t ht ↦ ((hg (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩).continuousAt.comp
+      continuousAt_neg).continuousWithinAt)
     (fun t ht ↦ ((hg (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩).comp t
       (hasDerivAt_neg t)).congr_deriv (mul_neg_one _))
     (by

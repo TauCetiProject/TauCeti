@@ -141,7 +141,8 @@ theorem IsWeightedProjection.sub (hp : IsWeightedProjection α β N u p) {v : �
 theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : MemLp u 2 (jacobiMeasure α β))
     (hp : IsWeightedProjection α β N u p) {q : ℝ[X]} (hq : IsWeightedProjection α β N u q) :
     p = q :=
-  (isOrthogonalityMeasure_jacobiMeasure hα hβ).eq_of_integral_sub_mul_eval_eq_zero
+  let hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
+  eq_of_integral_sub_mul_eval_eq_zero hμ.integrable_pow (by simp [hμ.encard_support])
     hu hp.natDegree_le hq.natDegree_le hp.2 hq.2
 
 /-- A square integrable function has exactly one weighted projection of each degree. -/

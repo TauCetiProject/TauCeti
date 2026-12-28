@@ -37,8 +37,8 @@ statements: where `h_k = 0` the polynomial `p_k` vanishes `μ`-almost everywhere
   monic `q` of degree `n`; `eq_monic_of_pairing_eq`: equality forces `q = monic μ n` when the
   support of `μ` has at least `n` points.
 * `TauCeti.OrthogonalPolynomials.exists_partialSum_eq_eval` represents the partial sum by
-  a polynomial with orthogonal residual. For an orthogonality measure,
-  `IsOrthogonalityMeasure.eq_of_integral_sub_mul_eval_eq_zero` gives uniqueness.
+  a polynomial with orthogonal residual. When the support has more than `n` points,
+  `eq_of_integral_sub_mul_eval_eq_zero` gives uniqueness.
 * `TauCeti.OrthogonalPolynomials.integral_sub_partialSum_mul_eval_eq_zero`: the residual
   `f - S_n f` is orthogonal to every polynomial of degree at most `n`.
 * `TauCeti.OrthogonalPolynomials.integral_sq_sub_eval_eq_add`: for `q` of degree at most `n`,
@@ -194,21 +194,24 @@ private theorem integral_sub_partialSum_mul_eval_self
     exact integral_mul_eval_eq_zero_of_pairing_self_eq_zero hint h0 f
   · rw [div_mul_cancel₀ _ h0, sub_self]
 
-/-- For an orthogonality measure and `f ∈ L²(μ)`, two polynomials of degree at most `n` whose
-residuals are orthogonal to all such polynomials coincide. -/
-theorem IsOrthogonalityMeasure.eq_of_integral_sub_mul_eval_eq_zero (hμ : IsOrthogonalityMeasure μ)
+/-- For a measure with finite moments and more than `n` support points, two polynomials of
+degree at most `n` whose residuals against `f ∈ L²(μ)` are orthogonal to all such polynomials
+coincide. -/
+theorem eq_of_integral_sub_mul_eval_eq_zero
+    (hint : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) μ) (hn : (n : ℕ∞) < μ.support.encard)
     (hf : MemLp f 2 μ) {p : ℝ[X]} (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n)
     (hporth : ∀ r : ℝ[X], r.natDegree ≤ n → ∫ x, (f x - p.eval x) * r.eval x ∂μ = 0)
     (hqorth : ∀ r : ℝ[X], r.natDegree ≤ n → ∫ x, (f x - q.eval x) * r.eval x ∂μ = 0) :
     p = q := by
   have hi (r : ℝ[X]) :
       Integrable (fun x ↦ (f x - r.eval x) * (p - q).eval x) μ :=
-    (hf.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)).integrable_mul
-      (hμ.memLp_eval (p := 2) ENNReal.ofNat_ne_top (p - q))
+    (hf.sub (memLp_eval hint ENNReal.ofNat_ne_top r)).integrable_mul
+      (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top (p - q))
   by_contra hne
-  refine (hμ.pairing_self_pos (sub_ne_zero.2 hne)).ne' ?_
   have hd : (p - q).natDegree ≤ n :=
     (natDegree_sub_le _ _).trans (max_le hp hq)
+  refine (pairing_self_pos_of_natDegree_lt hint (sub_ne_zero.2 hne)
+    ((Nat.cast_le.2 hd).trans_lt hn)).ne' ?_
   rw [pairing_def, ← sub_zero (0 : ℝ)]
   nth_rw 1 [← hqorth _ hd]
   rw [← hporth _ hd, ← integral_sub (hi q) (hi p)]
