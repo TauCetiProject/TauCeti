@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Int.Interval
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Detection
 public import TauCeti.Algebra.Polynomial.Laurent.Symmetric
@@ -12,6 +13,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
@@ -61,6 +63,8 @@ classical specialization at `v = 1` at the same time.
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
   with exponents `2j + 1 - n` for `0 ≤ j < n`.
+* `TauCeti.laurentQuantumInteger_two_mul_add_one_eq_sum_Icc`: the balanced expansion
+  `[2n + 1]_v = ∑_{i=-n}^{n} v^(2i)`.
 * `TauCeti.laurentEval_laurentQuantumInteger_of_sq_eq_one`: the value of `[m]_v` at a unit `w` with
   `w² = 1` is `w^(1 - m) m`.
 * `TauCeti.qInt_add_inv_eq_sum`: evaluating this sum at a unit `q` gives the quantum integer
@@ -174,6 +178,12 @@ theorem laurentQuantumInteger_natCast_eq_sum (n : ℕ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simpa only [laurentEval_laurentQuantumInteger hu, map_sum, laurentEval_T,
     Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu n
+
+/-- **The balanced expansion of an odd quantum integer**: `[2n + 1]_v = ∑_{i=-n}^{n} v^(2i)`. -/
+theorem laurentQuantumInteger_two_mul_add_one_eq_sum_Icc (n : ℕ) :
+    laurentQuantumInteger (2 * n + 1) = ∑ i ∈ Finset.Icc (-(n : ℤ)) n, T (2 * i) := by
+  rw [Finset.sum_Icc_neg_natCast_eq_sum_range]
+  convert laurentQuantumInteger_natCast_eq_sum (2 * n + 1) using 3 <;> push_cast <;> ring
 
 /-- At a unit `w` of a ring with `w² = 1`, the quantum integer `[m]` is the product of the unit
 `w^(1 - m)` and `m`. -/
