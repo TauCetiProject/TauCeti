@@ -33,9 +33,9 @@ is assumed.
 Both follow from the rate in the augmented norm, which adds the scaled error
 `(∑_F h_F ‖∇u·n - {∇u_h·n}‖²_F)^{1/2}` of the normal fluxes
 (`TauCeti.SimplicialMesh.exists_sipg_augmented_error_le`). The method is consistent
-(`TauCeti.SimplicialMesh.sipgAction_normalDerivTrace_eq`), so the Strang estimate bounds this
-error by that of a broken polynomial comparison. For the `L²` error, duality pairs it with the
-augmented approximation error of order one of the adjoint solution.
+(`TauCeti.PDE.IsWeakSolutionDirichlet.sipgAction_normalDerivTrace_eq`), so the Strang estimate
+bounds this error by that of a broken polynomial comparison. For the `L²` error, duality pairs it
+with the augmented approximation error of order one of the adjoint solution.
 
 ## References
 
@@ -104,7 +104,7 @@ theorem exists_sipg_augmented_error_le {n k m : ℕ} (hmk : m + 1 ≤ k) (σ : �
   have hE := sipgErrorSq_le (R := 0) (by omega) (htr M hM) hη hg hφ hv.mem
     (fun y hy ↦ by
       rw [hv.sipgForm_eq y hy,
-        M.sipgAction_normalDerivTrace_eq hu w hw, sub_self, zero_mul])
+        hu.sipgAction_normalDerivTrace_eq w hw, sub_self, zero_mul])
     hzk
   have hF := (htr M hM).sipgFluxErrorSq_le hφ (W1p.gradient (u : W1p volume M.domainOpens 2))
     ((M.brokenPoly k).sub_mem hzk hv.mem)
@@ -184,12 +184,12 @@ theorem exists_sipg_L2_rate (hd : 2 ≤ d) (hs : 1 ≤ s) (hsk : s ≤ k) (σ Cr
   have hdual := hv.norm_sub_brokenPolyToLp_le_of_hasAdjointH2Regularity
     (ε := √B * (T n).meshSize) (by omega)
     (fun i a ↦ Lp.memLp ((T n).normalDerivTrace ENNReal.ofNat_ne_top i a w))
-    (fun y _ ↦ (T n).sipgAction_normalDerivTrace_eq hu w hw y)
+    (fun y _ ↦ hu.sipgAction_normalDerivTrace_eq w hw y)
     hreg (by positivity) fun e z y hz hy ↦ by
       obtain ⟨r, hr, hrB⟩ := happ (T n) hcell y (hy ▸ z.property)
       refine ⟨fun i a ↦ (T n).normalDerivTrace ENNReal.ofNat_ne_top i a y,
         fun i a ↦ Lp.memLp _,
-        (T n).sipgAction_normalDerivTrace_eq hz y hy v, r,
+        hz.sipgAction_normalDerivTrace_eq y hy v, r,
         (T n).mem_brokenPoly.mpr fun i ↦
           ((T n).mem_brokenPoly.mp hr i).trans ((Nat.le_add_left 1 m).trans hsk), ?_⟩
       rw [← hy]
