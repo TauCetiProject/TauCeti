@@ -285,6 +285,13 @@ lemma restrictGradedSections_comp {W : X.Opens} (g : W ⟶ V) :
       (A.restrictGradedSections g).comp (A.restrictGradedSections f) :=
   DirectSum.ringHom_ext fun n x ↦ by simp
 
+/-- Restricting a section twice is restricting it along the composite inclusion of opens. -/
+lemma restrictGradedSections_restrictGradedSections {W : X.Opens} (g : W ⟶ V)
+    (x : ⨁ n, Γ(A.X n, U)) :
+    A.restrictGradedSections g (A.restrictGradedSections f x) =
+      A.restrictGradedSections (g ≫ f) x := by
+  rw [restrictGradedSections_comp, RingHom.comp_apply]
+
 /-- Restriction of sections restricts each homogeneous component. -/
 @[simp]
 lemma restrictGradedSections_apply (x : ⨁ n, Γ(A.X n, U))
