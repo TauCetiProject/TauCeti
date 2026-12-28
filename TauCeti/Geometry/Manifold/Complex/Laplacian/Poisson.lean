@@ -13,7 +13,6 @@ import TauCeti.Geometry.Manifold.Complex.FormPowIntegral.Volume
 import TauCeti.Geometry.Manifold.Complex.Laplacian.Kahler
 import TauCeti.Geometry.Manifold.Complex.Laplacian.Kernel
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
-import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
 # The Kähler Poisson equation
@@ -49,21 +48,6 @@ local notation "J" => SmoothAlmostComplexStructure.ofComplexManifold E X
 
 variable [T2Space X] [CompactSpace X]
 
-omit [T2Space X] in
-private theorem formPowIntegral_one_ne_zero [Nonempty X] (hκ : κ.Compatible J) :
-    formPowIntegral κ 1 ≠ 0 := by
-  let _ : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x) :=
-    ⟨hκ.metric.toRiemannianMetric⟩
-  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x) :=
-    Bundle.instIsContMDiffRiemannianBundle hκ.metric
-  let _ : IsContinuousRiemannianBundle E (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-  rw [formPowIntegral_def, hκ.wedgePow_eq_factorial_smul_riemannianVolumeForm]
-  simp only [Pi.one_apply, one_smul]
-  rw [integralTopForm_smul]
-  exact mul_ne_zero (by positivity)
-    (integralTopForm_riemannianVolumeForm_pos (complexManifoldOrientation E X)).ne'
-
 /-- The scalar in the augmented Kähler Poisson equation is minus the mean of the forcing
 with respect to the metric of the operator on a nonempty compact manifold. -/
 theorem eq_neg_mean_of_complexLaplacian_sub_eq [Nonempty X] (hκ : κ.Compatible J) (hdκ : κ.IsClosed)
@@ -72,27 +56,9 @@ theorem eq_neg_mean_of_complexLaplacian_sub_eq [Nonempty X] (hκ : κ.Compatible
     b = -(formPowIntegral κ f / formPowIntegral κ 1) := by
   rw [← funext hb, formPowIntegral_sub κ (hκ.continuous_complexLaplacian hu) continuous_const,
     hκ.formPowIntegral_complexLaplacian_eq_zero hdκ hu]
-  rw [zero_sub, neg_div, neg_neg, div_formPowIntegral_const κ (formPowIntegral_one_ne_zero hκ)]
+  rw [zero_sub, neg_div, neg_neg, div_formPowIntegral_const κ (hκ.formPowIntegral_one_ne_zero)]
 
 variable [PreconnectedSpace X]
-
-omit [T2Space X] in
-/-- On a compact connected Hermitian manifold, two twice continuously differentiable functions
-with the same complex Laplacian and the same integral against a fixed reference top power of
-nonzero volume coincide. -/
-theorem eq_of_complexLaplacian_eq_of_formPowIntegral_eq (hκ : κ.Compatible J)
-    (hκ₀vol : formPowIntegral κ₀ 1 ≠ 0) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u)
-    (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 v) (hΔ : ∀ x, complexLaplacian E κ u x =
-      complexLaplacian E κ v x) (hmean : formPowIntegral κ₀ u = formPowIntegral κ₀ v) : u = v := by
-  obtain ⟨c, hc⟩ := hκ.exists_eq_const_of_complexLaplacian_eq_zero (u := u - v) (hu.sub hv)
-    fun x ↦ by rw [hκ.complexLaplacian_sub (hu x) (hv x), hΔ x, sub_self]
-  have hi := formPowIntegral_sub κ₀ hu.continuous hv.continuous
-  rw [hmean, sub_self] at hi
-  have hconst : formPowIntegral κ₀ (u - v) = 0 := hi
-  rw [hc] at hconst
-  have hc₀ := (div_formPowIntegral_const κ₀ hκ₀vol c).symm
-  rw [hconst, zero_div] at hc₀
-  exact sub_eq_zero.mp (funext fun x ↦ (congrFun hc x).trans hc₀)
 
 /-- On a compact connected Kähler manifold, smooth mean-zero data admit a smooth mean-zero
 solution of the Poisson equation. -/
@@ -141,7 +107,7 @@ theorem existsUnique_complexLaplacian_sub_eq (hκ : κ.Compatible J) (hdκ : κ.
     have h : (1 : X → ℝ) = 0 := funext hX.elim
     apply hκ₀vol
     rw [h, formPowIntegral_zero]
-  have hκvol := formPowIntegral_one_ne_zero hκ
+  have hκvol := hκ.formPowIntegral_one_ne_zero
   let m := formPowIntegral κ f / formPowIntegral κ 1
   have hcenter (ρ : SmoothTwoForm 𝓘(ℝ, E) X) (hρ : formPowIntegral ρ 1 ≠ 0)
       {g : X → ℝ} (hg : Continuous g) :
