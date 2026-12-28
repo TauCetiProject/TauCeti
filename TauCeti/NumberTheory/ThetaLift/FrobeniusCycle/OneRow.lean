@@ -33,9 +33,9 @@ the remaining Schur matrix outside `Q` and the transpose of
 
 ## Main results
 
-* `TauCeti.DualWeylModule.prodSchurMatrix_eq_mul_blockLetterRep`: the multi-place Schur matrix
-  scaled by `(∏ s, c s) ^ a` factors into the remaining Schur matrix outside `Q` and the transpose
-  of `blockLetterRep a (fun s ↦ c s • (z (t s))ᵀ)`.
+* `TauCeti.DualWeylModule.prod_pow_mul_prodSchurMatrix_eq_mul_blockLetterRep`: the multi-place Schur
+  matrix scaled by `(∏ s, c s) ^ a` factors into the remaining Schur matrix outside `Q` and the
+  transpose of `blockLetterRep a (fun s ↦ c s • (z (t s))ᵀ)`.
 
 ## Provenance
 
@@ -146,7 +146,8 @@ theorem oneRowCoordEquivExponentProd_symm_apply_of_not_mem [NeZero N] {Q : Φ �
 `J = oneRowCoordEquivExponentProd`, `(∏ s, c s) ^ a * prodSchurMatrix μ z A B` factors into the
 remaining Schur matrix outside `Q` times the transpose of
 `blockLetterRep a (fun s ↦ c s • (z (t s))ᵀ)`. -/
-theorem prodSchurMatrix_eq_mul_blockLetterRep [Fintype Φ] [NeZero N] {R : Type*} [CommRing R]
+theorem prod_pow_mul_prodSchurMatrix_eq_mul_blockLetterRep [Fintype Φ] [NeZero N] {R : Type*}
+    [CommRing R]
     {Q : Φ → Prop} [DecidablePred Q] (t : ZMod N ≃ Subtype Q)
     (μ : Φ → YoungDiagram) (hμ : ∀ s, μ (t s) = YoungDiagram.rect 1 a)
     (c : ZMod N → R) (z : Φ → Matrix (Fin n) (Fin n) R)

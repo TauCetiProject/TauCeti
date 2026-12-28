@@ -14,7 +14,8 @@ import TauCeti.Data.Fintype.BigOperators
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
-import TauCeti.NumberTheory.NumberField.CMType.SchurMatrix
+import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.SchurMatrix
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.IntegralScalars
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -257,103 +258,6 @@ local notation "𝒪" => RingHom.integralScalarSubring j
 local notation "vOf" => fun τ : InfinitePlace E ↦
   RingHom.padicPrime (RingHom.comp j (ComplexEmbedding.conjugate (Φ.embedding τ))) p
 
-private lemma frobeniusCycle_p_eq_of_not_isUnit {W R : Type*} [CommRing W] [IsLocalRing W]
-    [CommRing R] {p N : ℕ} [Fact p.Prime] (T : FrobeniusCycle W R N)
-    (hp : ¬IsUnit (p : W)) : T.p = p := by
-  have := T.neZero
-  have := T.finite_residueField
-  have hp0 : (p : ResidueField W) = 0 := by
-    rw [← map_natCast (residue W)]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_maximalIdeal _).mpr hp)
-  have hord_dvd : addOrderOf (1 : ResidueField W) ∣ p :=
-    addOrderOf_dvd_of_nsmul_eq_zero (by simpa using hp0)
-  have hord_ne : addOrderOf (1 : ResidueField W) ≠ 1 := fun h ↦
-    (one_ne_zero : (1 : ResidueField W) ≠ 0)
-      (by simpa [h] using addOrderOf_nsmul_eq_zero (1 : ResidueField W))
-  have hord : addOrderOf (1 : ResidueField W) = p :=
-    ((Fact.out : p.Prime).eq_one_or_self_of_dvd _ hord_dvd).resolve_left hord_ne
-  have hdvd_card : p ∣ T.p ^ (T.e * N) := by
-    rw [pow_mul, ← T.card_residueField, ← hord]
-    exact addOrderOf_dvd_natCard _
-  have hdvd : p ∣ T.p := (Fact.out : p.Prime).dvd_of_dvd_pow hdvd_card
-  exact ((Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) T.prime).mp hdvd).symm
-
-omit [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)] in
-private lemma not_isUnit_natCast_of_frobeniusCycle_integralScalarSubring
-    {v : HeightOneSpectrum (𝓞 E)}
-    (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) 𝒪 N) :
-    ¬IsUnit (p : Localization.AtPrime v.asIdeal) := fun hu ↦ by
-  have hp_prime : p.Prime := Fact.out
-  have hnorm_p : ‖j (p : ℂ)‖ = (p : ℝ)⁻¹ := by
-    rw [map_natCast, ← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap, Padic.norm_p, norm_one,
-      mul_one]
-  have hnorm_p_lt : ‖j (p : ℂ)‖ < 1 := by
-    rw [hnorm_p]; exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp_prime.one_lt)
-  have hu' : IsUnit (p : 𝒪) := by simpa only [map_natCast] using hu.map (T.ι 0)
-  have h1 : ‖j (p : ℂ)‖ = 1 := by simpa using j.isUnit_integralScalarSubring_iff.mp hu'
-  linarith
-
-omit [IsCMField E] [DecidableEq (InfinitePlace E)] in
-private lemma irreducible_of_frobeniusCycle_integralScalarSubring
-    {v : HeightOneSpectrum (𝓞 E)}
-    (T : FrobeniusCycle (Localization.AtPrime v.asIdeal) 𝒪 N) :
-    Irreducible (p : Localization.AtPrime v.asIdeal) := by
-  let W := Localization.AtPrime v.asIdeal
-  have hp_prime : p.Prime := Fact.out
-  have hnorm_p : ‖j (p : ℂ)‖ = (p : ℝ)⁻¹ := by
-    rw [map_natCast, ← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap, Padic.norm_p, norm_one,
-      mul_one]
-  have hnorm_p_lt : ‖j (p : ℂ)‖ < 1 := by
-    rw [hnorm_p]; exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp_prime.one_lt)
-  have hnorm_p_pos : 0 < ‖j (p : ℂ)‖ := by
-    rw [hnorm_p]; exact inv_pos.mpr (by exact_mod_cast hp_prime.pos)
-  have hp_not_unit := not_isUnit_natCast_of_frobeniusCycle_integralScalarSubring p j T
-  have hTp : T.p = p := frobeniusCycle_p_eq_of_not_isUnit T hp_not_unit
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible W
-  have hp_ne : (p : W) ≠ 0 := fun h0 ↦ hp_prime.ne_zero (by
-    simpa [map_natCast] using congrArg (algebraMap W E) h0)
-  obtain ⟨k, u, hu⟩ := IsDiscreteValuationRing.associated_pow_irreducible hp_ne hϖ
-  have hnorm_eq (s : ZMod N) : ‖j ((T.ι s ϖ : 𝒪) : ℂ)‖ ^ k = ‖j (p : ℂ)‖ := by
-    have hmap : j (p : ℂ) * j ((T.ι s (u : W) : 𝒪) : ℂ) = j ((T.ι s ϖ : 𝒪) : ℂ) ^ k := by
-      simpa [map_mul, map_pow, map_natCast] using congrArg (fun x : W ↦ j ((T.ι s x : 𝒪) : ℂ)) hu
-    have hu1 : ‖j ((T.ι s (u : W) : 𝒪) : ℂ)‖ = 1 :=
-      j.isUnit_integralScalarSubring_iff.mp (u.isUnit.map (T.ι s))
-    rw [← norm_pow, ← hmap, norm_mul, hu1, mul_one]
-  have hk_ne : k ≠ 0 := fun h0 ↦ hp_not_unit
-    (isUnit_of_mul_isUnit_left (by rw [hu, h0, pow_zero]; exact isUnit_one))
-  have hnorm_01 : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ = ‖j ((T.ι 0 ϖ : 𝒪) : ℂ)‖ :=
-    (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hk_ne).mp ((hnorm_eq 1).trans (hnorm_eq 0).symm)
-  have hnorm_lt_one : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ < 1 := by
-    by_contra! hge; linarith [hnorm_eq 1 ▸ one_le_pow₀ hge]
-  have hnorm_pos : 0 < ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ := by
-    by_contra! hle
-    have h0 : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ = 0 := le_antisymm hle (norm_nonneg _)
-    have : ‖j (p : ℂ)‖ = 0 := by rw [← hnorm_eq 1, h0, zero_pow hk_ne]
-    linarith
-  obtain ⟨c, hc⟩ := T.dvd_ι_add_one_sub_pow 0 ϖ
-  have hdiff_le : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ) - j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e)‖ ≤ ‖j (p : ℂ)‖ := by
-    have hhc : j ((T.ι 1 ϖ : 𝒪) : ℂ) - j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e) =
-        j (p : ℂ) * j (c : ℂ) := by
-      simpa [hTp, map_sub, map_pow, map_mul, map_natCast] using congrArg (fun x : 𝒪 ↦ j (x : ℂ)) hc
-    rw [hhc, norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg _) (RingHom.mem_integralScalarSubring.mp c.property)
-  have hpow_lt : ‖j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e)‖ < ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ := by
-    rw [norm_pow, ← hnorm_01]
-    exact pow_lt_self_of_lt_one₀ hnorm_pos hnorm_lt_one (by linarith [T.five_le_pow])
-  have hle_diff : ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ ≤
-      ‖j ((T.ι 1 ϖ : 𝒪) : ℂ) - j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e)‖ := by
-    have hmax := IsUltrametricDist.norm_add_le_max
-      (j ((T.ι 1 ϖ : 𝒪) : ℂ) - j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e))
-      (j ((T.ι 0 ϖ : 𝒪) : ℂ) ^ (T.p ^ T.e))
-    rw [sub_add_cancel] at hmax
-    exact (le_max_iff.mp hmax).resolve_right (not_le.mpr hpow_lt)
-  have hk_eq : k = 1 := by
-    by_contra hne
-    have hlt : ‖j (p : ℂ)‖ < ‖j ((T.ι 1 ϖ : 𝒪) : ℂ)‖ := by
-      rw [← hnorm_eq 1]; exact pow_lt_self_of_lt_one₀ hnorm_pos hnorm_lt_one (by omega)
-    linarith
-  exact (Associated.symm ⟨u, by simpa [hk_eq] using hu⟩).irreducible hϖ
-
 private lemma exists_extra_matrix_of_edge
     {v : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
     {Q : InfinitePlace E → Prop} [DecidablePred Q]
@@ -372,28 +276,30 @@ private lemma exists_extra_matrix_of_edge
     ∃ M : GL (∀ τ : {τ : InfinitePlace E // ¬Q τ}, BoundedSSYT n (μ τ)) 𝒪,
       prodSchurMatrix (fun τ : {τ : InfinitePlace E // ¬Q τ} ↦ μ τ.val)
           (fun τ ↦ (((X).splitEdgeRationalPart J c hc hv e.1
-            (J.locEdgeCosetSystem c πE r g e.1) e.2 :
+            ((X).locEdgeCosetSystem J c πE r g e.1) e.2 :
               unitaryGroupOf (X).gram).val.val).map
               (ComplexEmbedding.conjugate (Φ.embedding τ.val))) =
         (M : Matrix _ _ 𝒪).map (𝒪).subtype := by
-  refine Φ.exists_prodSchurMatrix_eq_map_of_integral μ p j _ fun τ ↦ ?_
+  refine exists_prodSchurMatrix_eq_map_of_integral p j
+    (fun τ : {τ : InfinitePlace E // ¬Q τ} ↦ ComplexEmbedding.conjugate (Φ.embedding τ.val))
+    (fun τ ↦ μ τ.val) _ fun τ ↦ ?_
   rcases hrem τ.val τ.property with hbot | ⟨hvw, hvw'⟩
   · exact Or.inl hbot
   · by_cases hμτ : μ τ.val = ⊥
     · exact Or.inl hμτ
     · right
       have hrep := (X).rep_mul_ofSplitPlace_eq J c hc hv e.1
-        (J.locEdgeCosetSystem c πE r g e.1) e.2
+        ((X).locEdgeCosetSystem J c πE r g e.1) e.2
       have hproj := congrArg (proj E (Fin n) (vOf τ.val)) hrep
       simp only [map_mul, proj_ofSplitPlace_of_ne hv hvw hvw', mul_one] at hproj
       have hγ_proj : proj E (Fin n) (vOf τ.val) ((X).finiteRationalEmbedding
           ((X).splitEdgeRationalPart J c hc hv e.1
-            (J.locEdgeCosetSystem c πE r g e.1) e.2)) =
+            ((X).locEdgeCosetSystem J c πE r g e.1) e.2)) =
           proj E (Fin n) (vOf τ.val) (c e.1) *
             (proj E (Fin n) (vOf τ.val) ((X).splitEdgeLevelPart J c hc hv e.1
-              (J.locEdgeCosetSystem c πE r g e.1) e.2).val)⁻¹ *
+              ((X).locEdgeCosetSystem J c πE r g e.1) e.2).val)⁻¹ *
             (proj E (Fin n) (vOf τ.val) (c ((X).splitEdgeOrigin J c hv e.1
-              (J.locEdgeCosetSystem c πE r g e.1) e.2)))⁻¹ := by
+              ((X).locEdgeCosetSystem J c πE r g e.1) e.2)))⁻¹ := by
         rw [hproj]; group
       rw [← FramedHermitianSpace.proj_finiteRationalEmbedding_standard, hγ_proj]
       exact mul_mem (mul_mem (mem_integralOn_iff.mp (hc_rem τ.val τ.property hμτ e.1) _ rfl)
@@ -430,7 +336,7 @@ private lemma scaled_prodSchurMatrix_eq_edgeHeckeBlock
     (hextra : ∀ e,
       prodSchurMatrix (fun τ : {τ : InfinitePlace E // ¬Q τ} ↦ μ τ.val)
           (fun τ ↦ (((X).splitEdgeRationalPart J c hc hv e.1
-            (J.locEdgeCosetSystem c
+            ((X).locEdgeCosetSystem J c
               (Units.mk0 (p : E) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)) r g e.1)
             e.2 : unitaryGroupOf (X).gram).val.val).map
               (ComplexEmbedding.conjugate (Φ.embedding τ.val))) =
@@ -445,21 +351,21 @@ private lemma scaled_prodSchurMatrix_eq_edgeHeckeBlock
       extra
     ((p : ℂ) ^ (a * Fintype.card {s : ZMod N // T.isEven s = true})) *
       prodSchurMatrix μ (fun τ ↦ (((X).splitEdgeRationalPart J c hc hv x
-        (J.locEdgeCosetSystem c πE r g x) b :
+        ((X).locEdgeCosetSystem J c πE r g x) b :
           unitaryGroupOf (X).gram).val.val).map
           (ComplexEmbedding.conjugate (Φ.embedding τ))) A B =
     ((C.edgeHeckeBlock T a (x, b) (oneRowCoordEquivExponentProd (n := n) t μ hμ A)
       (oneRowCoordEquivExponentProd (n := n) t μ hμ B) : 𝒪) : ℂ) := by
   let := T.neZero
   intro πE C
-  have hTp : T.p = p := frobeniusCycle_p_eq_of_not_isUnit T hϖ.not_isUnit
+  have hTp : T.p = p := T.p_eq_of_not_isUnit Fact.out hϖ.not_isUnit
   have hpow_eq : ((p : ℂ) ^ (a * Fintype.card {s : ZMod N // T.isEven s = true})) =
       (∏ s : ZMod N, if T.isEven s then (p : ℂ) else 1) ^ a := by
     rw [Fintype.prod_ite_eq_pow_card (f := fun _ ↦ (p : ℂ)) (fun _ _ ↦ rfl), ← pow_mul, mul_comm]
-  rw [hpow_eq, prodSchurMatrix_eq_mul_blockLetterRep t μ hμ, hextra (x, b)]
+  rw [hpow_eq, prod_pow_mul_prodSchurMatrix_eq_mul_blockLetterRep t μ hμ, hextra (x, b)]
   have hγ : GeneralLinearGroup.map (algebraMap (Localization.AtPrime v.asIdeal) E)
       (C.originChange (x, b)) =
-      (((X).splitEdgeRationalPart J c hc hv x (J.locEdgeCosetSystem c πE r g x) b :
+      (((X).splitEdgeRationalPart J c hc hv x ((X).locEdgeCosetSystem J c πE r g x) b :
           unitaryGroupOf (X).gram).val)⁻¹ *
         GeneralLinearGroup.map (algebraMap (Localization.AtPrime v.asIdeal) E) (g b) *
         minusculeDiag (Units.mk0 (T.p : E) (Nat.cast_ne_zero.mpr T.prime.ne_zero)) n r := by
@@ -500,12 +406,12 @@ private lemma coords_smul_splitHeckeOperator_apply_rep
         (c x)).coords A =
       ∑ b : ParahoricCosets (Localization.AtPrime v.asIdeal) n r,
         s * ((X).coefficientRep (Φ.schurWeightRep n μ 0)
-          ((X).splitEdgeRationalPart J c hc hv x (J.locEdgeCosetSystem c πE r g x) b)
-          (F.val.val (c ((X).splitEdgeOrigin J c hv x (J.locEdgeCosetSystem c πE r g x) b)))).coords
-            A := by
+          ((X).splitEdgeRationalPart J c hc hv x ((X).locEdgeCosetSystem J c πE r g x) b)
+          (F.val.val (c ((X).splitEdgeOrigin J c hv x
+            ((X).locEdgeCosetSystem J c πE r g x) b)))).coords A := by
   intro πE _ _
   rw [Submodule.coe_smul, Pi.smul_apply,
-    J.splitHeckeOperator_apply_rep_eq_sum_locEdge c hc hv hJ_sph πE hϖ (by simp [πE]) r g hg
+    (X).splitHeckeOperator_apply_rep_eq_sum_locEdge J c hc hv hJ_sph πE hϖ (by simp [πE]) r g hg
       (Φ.schurWeightRep n μ 0) hcvx,
     WeylCoord.coords_smul, Pi.smul_apply, smul_eq_mul, ← WeylCoord.toCoords_apply, map_sum,
     Finset.sum_apply, Finset.mul_sum]
@@ -558,7 +464,7 @@ theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq
         (f (C.edgeHeckeOperator T a F)).val := by
   let := T.neZero
   intro H J_eq f
-  have hϖ := irreducible_of_frobeniusCycle_integralScalarSubring p j T
+  have hϖ := T.irreducible_natCast_of_integralScalarSubring p j
   let W := Localization.AtPrime v.asIdeal
   let πE : Eˣ := Units.mk0 (p : E) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
   let g : ParahoricCosets W n r → GL (Fin n) W := fun b ↦ b.out
@@ -599,7 +505,7 @@ theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq
   rw [← mul_assoc, Φ.scaled_prodSchurMatrix_eq_edgeHeckeBlock μ p j hv hϖ T t hμ hι hJ_sph
     hJv hc hfree hcv g hg extra hextra x b A B, Subring.coe_mul]
   have horig : C.origin (x, b) =
-      (X).splitEdgeOrigin J c hv x (J.locEdgeCosetSystem c πE r g x) b :=
+      (X).splitEdgeOrigin J c hv x ((X).locEdgeCosetSystem J c πE r g x) b :=
     J.splitEdgeCoordinatesLoc_origin _ _ _ _ _ _ _ _ _ _ _ _ _ _ (x, b)
   congr 1; simp [f, horig, πE]
 

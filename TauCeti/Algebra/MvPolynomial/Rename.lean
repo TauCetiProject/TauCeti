@@ -75,7 +75,7 @@ discarding `X a` and renaming back.
   support of `rename τ P` to that on the support of `P` when `b ∘ τ = a`.
 * `MvPolynomial.apply_eval₂_intCastRingHom_of_comp_eq`: a ring homomorphism moving the points
   along a map of indices carries the value of an integral polynomial to that of its renaming.
-* `MvPolynomial.second_mem_of_coeff_prod_rename_ne_zero`: a product of polynomials renamed into
+* `MvPolynomial.snd_mem_of_coeff_prod_rename_ne_zero`: a product of polynomials renamed into
   disjoint variable blocks `(·, s)` for `s ∈ S` is supported on exponents whose second coordinates
   lie in `S`.
 * `MvPolynomial.coeff_prod_rename_mapDomain`: extracting the coefficient of a sum of disjoint

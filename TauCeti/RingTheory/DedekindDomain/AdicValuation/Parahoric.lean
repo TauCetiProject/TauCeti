@@ -42,11 +42,12 @@ private lemma parahoricSubgroup_eq_comap
     parahoricSubgroup τ (maximalIdeal (Localization.AtPrime w.asIdeal)) =
       (parahoricSubgroup τ (maximalIdeal (w.adicCompletionIntegers K))).comap
         (GeneralLinearGroup.map (w.localizationToCompletionIntegers (K := K))) := by
-  ext g
-  simp only [Subgroup.mem_comap, mem_parahoricSubgroup, GeneralLinearGroup.map_apply]
-  refine forall₂_congr fun a b ↦ imp_congr_right fun _ ↦ ?_
-  rw [mem_maximalIdeal, mem_maximalIdeal, mem_nonunits_iff, mem_nonunits_iff,
-    ← w.algebraMap_localization_adicCompletionIntegers (K := K), isUnit_map_iff]
+  rw [← comap_generalLinearGroupMap_residue_blockTriangularGroup
+      (R := w.adicCompletionIntegers K), Subgroup.comap_comap,
+    ← GeneralLinearGroup.map_comp, comap_generalLinearGroupMap_blockTriangularGroup,
+    ← RingHom.comap_ker, ker_residue,
+    ← w.algebraMap_localization_adicCompletionIntegers (K := K),
+    IsLocalRing.maximalIdeal_comap]
 
 private lemma surjective_mk_map_localizationToCompletionIntegers
     {ι α : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder α] (τ : ι → α) :
@@ -57,15 +58,10 @@ private lemma surjective_mk_map_localizationToCompletionIntegers
   induction q using QuotientGroup.induction_on with | H u =>
   obtain ⟨g, hg⟩ := w.exists_gl_localization_map_residue_eq (K := K) u
   refine ⟨g, QuotientGroup.eq.mpr ?_⟩
-  rw [mem_parahoricSubgroup]
-  intro a b hab
-  have hmul : (((GeneralLinearGroup.map (w.localizationToCompletionIntegers (K := K)) g)⁻¹ * u :
-      GL ι (w.adicCompletionIntegers K)).val.map (residue _)) = 1 := by
-    rw [Units.val_mul, Matrix.map_mul, ← hg, ← Matrix.map_mul, ← Units.val_mul,
-      inv_mul_cancel, Units.val_one, Matrix.map_one _ (map_zero _) (map_one _)]
-  have hne : a ≠ b := fun h ↦ by subst h; exact lt_irrefl _ hab
-  rw [← residue_eq_zero_iff]
-  simpa [Matrix.one_apply_ne hne] using congrFun (congrFun hmul a) b
+  rw [← comap_generalLinearGroupMap_residue_blockTriangularGroup]
+  refine MonoidHom.ker_le_comap _ _ ?_
+  rw [MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
+  exact Units.ext hg
 
 /-- The canonical bijection between the parahoric cosets for `τ : ι → α` over
 `Localization.AtPrime w.asIdeal` and over `w.adicCompletionIntegers K`. -/

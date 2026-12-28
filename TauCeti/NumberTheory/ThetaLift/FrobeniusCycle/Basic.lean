@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
 
@@ -55,6 +56,7 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
 ## Main results
 
 * `TauCeti.FrobeniusCycle.even`: a Frobenius cycle has an even number of letters.
+* `TauCeti.FrobeniusCycle.p_eq_of_not_isUnit`: any prime that is not a unit in `W` equals `T.p`.
 * `TauCeti.FrobeniusCycle.ι_pow_q_pow`: in characteristic `p`, `T.ι s y ^ T.q ^ j = T.ι s y`.
 * `TauCeti.FrobeniusCycle.dvd_ι_of_mem_maximalIdeal`: the letter maps send the maximal ideal
   into `p R`.
@@ -295,6 +297,15 @@ theorem not_isUnit_natCast_p : ¬ IsUnit (T.p : W) := by
     exact dvd_pow_self _ (mul_ne_zero T.e_ne_zero (NeZero.ne N))
   intro h
   exact not_isUnit_prime_of_dvd_card hdvd (by simpa using h.map (residue W))
+
+/-- Any prime `p` that is not a unit in the source local ring `W` equals the cycle prime `T.p`. -/
+theorem p_eq_of_not_isUnit {p : ℕ} (hp : p.Prime) (hnu : ¬ IsUnit (p : W)) : T.p = p := by
+  have : CharP (ResidueField W) T.p :=
+    (IsLocalRing.charP_residueField_iff T.prime).mpr
+      ((mem_maximalIdeal _).mpr T.not_isUnit_natCast_p)
+  have : CharP (ResidueField W) p :=
+    (IsLocalRing.charP_residueField_iff hp).mpr ((mem_maximalIdeal _).mpr hnu)
+  exact CharP.eq (ResidueField W) ‹_› ‹_›
 
 /-- The cycle prime `p` is at most the Frobenius power `P = p ^ e`. -/
 theorem p_le_P : T.p ≤ T.P := by
