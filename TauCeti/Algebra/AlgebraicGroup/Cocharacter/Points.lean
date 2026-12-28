@@ -28,7 +28,8 @@ If each weight space of `l` on a representation lies in the weight space of `l'`
 then the generic points of `l` and `l'` act in the same way on it
 (`BialgHom.endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le`). If this holds on every
 finite representation, and the coordinate ring is projective over the base, then `l = l'`
-(`BialgHom.eq_of_forall_cocharacterWeightSpace_le`).
+(`BialgHom.eq_of_forall_cocharacterWeightSpace_le`). In particular a cocharacter without nonzero
+weights is trivial (`BialgHom.eq_trivialCocharacter_of_forall_cocharacterWeightSpace_eq_bot`).
 
 The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
 (`BialgHom.cocharacterWeightSpace_oppositeCocharacter`).
@@ -94,6 +95,19 @@ theorem cocharacterWeightSpace_oppositeCocharacter {R H : Type*} [CommSemiring R
   refine le_antisymm ?_ (by simpa using hle l (-n))
   simpa using hle l.oppositeCocharacter n
 
+/-- Every vector has weight `0` for the trivial cocharacter. -/
+@[simp]
+theorem cocharacterWeightSpace_trivialCocharacter_zero {R H : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V] :
+    (trivialCocharacter R H).cocharacterWeightSpace V 0 = ⊤ := by
+  refine eq_top_iff.mpr fun v _ ↦ ?_
+  have h : (trivialCocharacter R H).toLinearMap =
+      Algebra.linearMap R (LaurentPolynomial R) ∘ₗ Coalgebra.counit := by
+    ext x : 1
+    simp
+  rw [mem_cocharacterWeightSpace, ← LinearMap.lTensor_def, h, LinearMap.lTensor_comp_apply]
+  simp
+
 section GenericPoint
 
 variable {R H V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
@@ -150,6 +164,20 @@ theorem eq_of_forall_cocharacterWeightSpace_le {R : Type u} {H : Type v} [CommSe
   exact Comodule.eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq _ _
     (endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le R (h M))
     (Comodule.matrixCoefficient_mem_subalgebra φ m)
+
+universe u v in
+/-- **A cocharacter without nonzero weights is trivial.** Let `H` be projective over `R`, for
+example over a field. If `l` has no nonzero weights on the finite representations, then `l` is the
+trivial cocharacter. -/
+theorem eq_trivialCocharacter_of_forall_cocharacterWeightSpace_eq_bot {R : Type u} {H : Type v}
+    [CommSemiring R] [Semiring H] [Bialgebra R H] [Module.Projective R H]
+    {l : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ (M : FGComoduleCat.{u, v, v} R H) (n : ℤ), n ≠ 0 → l.cocharacterWeightSpace M n = ⊥) :
+    l = trivialCocharacter R H :=
+  eq_of_forall_cocharacterWeightSpace_le fun M n ↦ by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · simp [h M n hn]
 
 /-- **The coefficients of the action of the generic point.** For a vector `v`, the coefficient of
 `Tʲ` in `l(T) · (a Tᵏ ⊗ v)` is `a ⊗ p(v)`, with `p` the projection onto the weight space of weight

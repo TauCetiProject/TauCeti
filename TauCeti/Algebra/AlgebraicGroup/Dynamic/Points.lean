@@ -43,9 +43,10 @@ The antipode gives inverses of points and hence conjugation by the generic point
   multiplicative-group points and its generic value, which determines the cocharacter
   (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so do its values at infinitely
   many units (`BialgHom.eq_of_infinite_setOf_pointsHom_eq`) and its value at one unit of infinite
-  order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
-  `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its variable by `u` multiplies it
-  by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
+  order (`BialgHom.eq_of_pointsHom_eq`), and only the trivial cocharacter has finitely many values
+  if there are infinitely many units (`BialgHom.finite_range_pointsHom_iff`). The value of the
+  generic point at a unit `u` is `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its
+  variable by `u` multiplies it by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, compatible with composition
   (`BialgHom.oppositeCocharacter_comp`), with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
@@ -467,6 +468,26 @@ theorem _root_.BialgHom.eq_of_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A]
     (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)).mono ?_
   rintro _ ⟨n, rfl⟩
   rw [Set.mem_ofPred_eq, map_pow, map_pow, h]
+
+/-- **A cocharacter with finitely many values is trivial.** Over a domain `A` containing `R` with
+infinitely many units, only the trivial cocharacter takes finitely many values. -/
+theorem _root_.BialgHom.finite_range_pointsHom_iff {A : Type*} [CommRing A] [IsDomain A]
+    [Algebra R A] [Infinite Aˣ] (hA : Function.Injective (algebraMap R A))
+    {l : H →ₐc[R] LaurentPolynomial R} :
+    (Set.range (pointsHom A l)).Finite ↔ l = trivialCocharacter R H := by
+  refine ⟨fun h ↦ BialgHom.eq_of_infinite_setOf_pointsHom_eq hA ?_, ?_⟩
+  · -- Some value is taken infinitely often. Dividing by one of its arguments gives the value `1`.
+    have := h.to_subtype
+    obtain ⟨⟨_, u, rfl⟩, hu⟩ :=
+      Finite.exists_infinite_fiber (Set.rangeFactorization (pointsHom A l))
+    refine ((Set.infinite_coe_iff.mp hu).image (div_left_injective (b := u)).injOn).mono ?_
+    rintro _ ⟨v, hv, rfl⟩
+    have hv' : pointsHom A l v = pointsHom A l u := congrArg Subtype.val hv
+    beta_reduce
+    rw [Set.mem_ofPred_eq, pointsHom_trivialCocharacter, one_apply, div_eq_mul_inv,
+      map_mul, hv', ← map_mul, mul_inv_cancel, map_one]
+  · rintro rfl
+    exact (Set.finite_singleton 1).subset (by simp)
 
 /-! ### Naturality in the value algebra -/
 

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Basic
 import TauCeti.Algebra.AlgebraicGroup.Center.Connected
 import TauCeti.Algebra.AlgebraicGroup.Center.Finite
 import TauCeti.Algebra.AlgebraicGroup.Center.Descent
+import TauCeti.Algebra.AlgebraicGroup.Center.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # The center of a semisimple group is finite
@@ -21,6 +23,9 @@ Over the algebraic closure, the reduced center is smooth. Its identity component
 connected central subgroup of the ambient semisimple group, hence trivial. Finiteness of
 the component group and of the nilpotent thickening then gives finiteness of the full center;
 finiteness descends to the ground field.
+
+Over an algebraically closed field the points of the scheme-theoretic center are the elements of the
+center of the group of points, so the latter is a finite group.
 
 ## References
 
@@ -62,5 +67,16 @@ theorem moduleFinite_centerCoordinate (hH : semisimpleCommHopfAlgProperty k H) :
   exact moduleFinite_centerCoordinate_of_reducedCenter_identityComponent_eq_augmentation
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
       (reducedCenter_identityComponent_eq_augmentation hH)
+
+/-- **The group of points of a semisimple group has finite center**, over an algebraically closed
+field. -/
+theorem finite_center_points [IsAlgClosed k] (hH : semisimpleCommHopfAlgProperty k H) :
+    Finite (Subgroup.center (WithConv (H →ₐ[k] k))) := by
+  have := hH.moduleFinite_centerCoordinate
+  have : IsReduced H.obj :=
+    let _ := hH.smooth
+    isReduced_of_smooth k H.obj
+  exact .of_equiv _ ((CommHopfAlgCat.centerPointsEquiv H.obj).toEquiv.symm.trans
+    (WithConv.equiv _)).symm
 
 end TauCeti.semisimpleCommHopfAlgProperty
