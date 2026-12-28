@@ -9,15 +9,16 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.Dynamics.RationalMap.Deformation.VectorFieldsAlong.Basic
-import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.RingTheory.Polynomial.Wronskian
+import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!
 # The coboundary of a vector field along a map
@@ -52,12 +53,13 @@ this is how such fields are shown to vanish on the Julia set, where repelling pe
 dense.
 
 A vector field `v(z) ∂/∂z` is *continuous on the sphere* when `v` is continuous and its expression
-`-w² v(1 / w)` in the coordinate `w = 1 / z` at `∞` has a limit `c` as `w → 0`. For such a field
-the coboundary `δ_f v` is a continuous section along `f` on the whole sphere: at a pole `z₀` of
-`f`, its expression `-δ_f v / f²` in the coordinate `1 / ζ` of the target has a limit as
-`z → z₀` (`TauCeti.tendsto_neg_coboundary_div_sq_nhdsNE`); at `z = ∞`, `δ_f v` has a limit when
-`f(∞)` is finite (`TauCeti.tendsto_coboundary_cobounded`) and `-δ_f v / f²` has one when
-`f(∞) = ∞` (`TauCeti.tendsto_neg_coboundary_div_sq_cobounded`). A rational map `f = P / Q`
+`-w² v(1 / w)` in the coordinate `w = 1 / z` at `∞` has a limit `c` as `w → 0`. For such a field,
+the coboundary `δ_f v`, read in the charts at `∞`, has a limit at each pole of `f` and at `∞`,
+provided that `f`, read in the same charts, has a derivative there with a limit: at a pole `z₀`
+of `f`, the expression `-δ_f v / f²` of `δ_f v` in the coordinate `1 / ζ` of the target has a
+limit as `z → z₀` (`TauCeti.tendsto_neg_coboundary_div_sq_nhdsNE`); at `z = ∞`, `δ_f v` has a
+limit when `f(∞)` is finite (`TauCeti.tendsto_coboundary_cobounded`) and `-δ_f v / f²` has one
+when `f(∞) = ∞` (`TauCeti.tendsto_neg_coboundary_div_sq_cobounded`). A rational map `f = P / Q`
 satisfies the hypotheses on `f` at each of its poles and at `∞`. These limits give the growth
 conditions under which a function holomorphic off the poles of `f` is recognized as an element of
 `T_f` (`RatFunc.exists_mem_vectorFieldsAlong_eq_eval_iff`): this is how `δ_f v` is shown to be a
@@ -81,7 +83,8 @@ coefficient `μ`.
   degree at most `2`, `δ_f a` is the restriction of an element of `T_f`.
 * `TauCeti.tendsto_neg_coboundary_div_sq_nhdsNE`, `TauCeti.tendsto_coboundary_cobounded`,
   `TauCeti.tendsto_neg_coboundary_div_sq_cobounded`: for `v` continuous on the sphere, `δ_f v`
-  extends continuously, in the charts at `∞`, to the poles of `f` and to `z = ∞`.
+  read in the charts at `∞` has a limit at each pole of `f` and at `z = ∞`, provided that `f`
+  read in these charts has a derivative there with a limit.
 * `TauCeti.tendsto_neg_coboundary_div_sq_nhdsNE_of_eval_eq_zero`,
   `TauCeti.exists_tendsto_coboundary_cobounded_of_natDegree_le`,
   `TauCeti.exists_tendsto_neg_coboundary_div_sq_cobounded_of_natDegree_lt`: the same for a rational
@@ -267,10 +270,10 @@ A vector field `v(z) ∂/∂z` on `𝕜` reads `-w² v(1 / w) ∂/∂w` in the c
 limit `c` as `w → 0`, the value of the field at `∞` in that coordinate. The coboundary `δ_f v`
 is a section along `f`: at a point `z` with `f(z) = ∞` it is read in the coordinate `1 / ζ` of the
 target, where it becomes `-δ_f v / f²`, and at `z = ∞` in the coordinate `1 / z` of the source.
-If `v` is continuous on the sphere, these expressions have limits: `δ_f v` is a continuous section
-along `f` on the whole sphere. For a general `f`, each statement gives the limit in terms of the
-derivative of `f` read in the relevant coordinates; for a rational map `f = P / Q` these
-hypotheses are discharged at every pole and at `∞`. -/
+If `v` is continuous on the sphere, these expressions have limits at the poles of `f` and at
+`∞`, provided that `f` read in the relevant coordinates has a derivative there with a limit. For
+a general `f`, each statement gives the limit in terms of that derivative; for a rational map
+`f = P / Q` these hypotheses are discharged at every pole and at `∞`. -/
 
 section Sphere
 
@@ -369,40 +372,6 @@ section Rational
 
 variable {P Q : 𝕜[X]} {v : 𝕜 → 𝕜} {c : 𝕜}
 
-/-- Near a point where `B` does not vanish, `A / B` has derivative `W(B, A) / B²`, and this
-derivative is continuous there. -/
-private theorem eventually_hasDerivAt_eval_div_eval {A B : 𝕜[X]} {s₀ : 𝕜} (hB : B.eval s₀ ≠ 0) :
-    (∀ᶠ s in 𝓝 s₀, HasDerivAt (fun s ↦ A.eval s / B.eval s)
-      ((wronskian B A).eval s / B.eval s ^ 2) s) ∧
-      ContinuousAt (fun s ↦ (wronskian B A).eval s / B.eval s ^ 2) s₀ :=
-  ⟨(B.continuous.continuousAt.eventually_ne hB).mono fun _ hs ↦ hasDerivAt_eval_div_eval hs,
-    (wronskian B A).continuous.continuousAt.div (B.continuous.continuousAt.pow 2)
-      (pow_ne_zero 2 hB)⟩
-
-/-- If `A ≠ 0` vanishes at `z₀` and `B` does not, then `A / B` tends to `0` at `z₀` without
-reaching it. -/
-private theorem tendsto_eval_div_eval_nhdsNE {A B : 𝕜[X]} {z₀ : 𝕜} (hA : A ≠ 0)
-    (hAz₀ : A.eval z₀ = 0) (hBz₀ : B.eval z₀ ≠ 0) :
-    Tendsto (fun z ↦ A.eval z / B.eval z) (𝓝[≠] z₀) (𝓝[≠] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · have := ((A.continuous.tendsto z₀).div (B.continuous.tendsto z₀) hBz₀).mono_left
-      (nhdsWithin_le_nhds (s := {z₀}ᶜ))
-    rwa [hAz₀, zero_div] at this
-  · filter_upwards [(eventually_eval_ne_zero_codiscrete hA).filter_mono (nhdsNE_le_codiscrete z₀),
-      (B.continuous.continuousAt.eventually_ne hBz₀).filter_mono nhdsWithin_le_nhds]
-      with z hAz hBz
-    exact div_ne_zero hAz hBz
-
-/-- For `s ≠ 0` and polynomials of degree at most `n`, `A(1 / s) / B(1 / s)` is the quotient of
-the reflected polynomials `X^n A(1 / X)` and `X^n B(1 / X)` at `s`. -/
-private theorem eval_inv_div_eval_inv {A B : 𝕜[X]} {n : ℕ} (hA : A.natDegree ≤ n)
-    (hB : B.natDegree ≤ n) {s : 𝕜} (hs : s ≠ 0) :
-    A.eval s⁻¹ / B.eval s⁻¹ = (A.reflect n).eval s / (B.reflect n).eval s := by
-  let : Invertible s⁻¹ := invertibleOfNonzero (inv_ne_zero hs)
-  have h (p : 𝕜[X]) (hp : p.natDegree ≤ n) : p.eval s⁻¹ = (p.reflect n).eval s * s⁻¹ ^ n := by
-    simpa [eval₂_id, invOf_eq_inv] using (eval₂_reflect_mul_pow (RingHom.id 𝕜) s⁻¹ n p hp).symm
-  rw [h A hA, h B hB, mul_div_mul_right _ _ (pow_ne_zero n (inv_ne_zero hs))]
-
 /-- **Coboundaries of continuous fields at a pole of a rational map.** Let `f = P / Q` with
 `Q ≠ 0`, and let `z₀` be a pole: `Q(z₀) = 0` and `P(z₀) ≠ 0`. If `v` is continuous at `z₀` and the
 field `-w² v(1 / w)` tends to `c` as `w → 0`, then `-δ_f v / f²`, the coboundary read in the
@@ -415,7 +384,8 @@ theorem tendsto_neg_coboundary_div_sq_nhdsNE_of_eval_eq_zero {z₀ : 𝕜} (hQ :
   have hinv : (fun z ↦ (P.eval z / Q.eval z)⁻¹) = fun z ↦ Q.eval z / P.eval z := by
     ext z
     exact inv_div _ _
-  obtain ⟨hd, hcont⟩ := eventually_hasDerivAt_eval_div_eval (A := Q) hPz₀
+  have hd := eventually_hasDerivAt_eval_div_eval (P := Q) hPz₀
+  have hcont := continuousAt_eval_wronskian_div_eval_sq (P := Q) hPz₀
   have hval : (wronskian P Q).eval z₀ / P.eval z₀ ^ 2 = (derivative Q).eval z₀ / P.eval z₀ := by
     rw [wronskian, eval_sub, eval_mul, eval_mul, hQz₀]
     field_simp
@@ -440,7 +410,8 @@ theorem exists_tendsto_coboundary_cobounded_of_natDegree_le (hPQ : P.natDegree �
   -- denominator takes the value `lc Q ≠ 0` at `0`.
   have hQ₀ : (Q.reflect Q.natDegree).eval 0 ≠ 0 := by
     simpa [← coeff_zero_eq_eval_zero, coeff_reflect] using hQ
-  obtain ⟨hd, hcont⟩ := eventually_hasDerivAt_eval_div_eval (A := P.reflect Q.natDegree) hQ₀
+  have hd := eventually_hasDerivAt_eval_div_eval (P := P.reflect Q.natDegree) hQ₀
+  have hcont := continuousAt_eval_wronskian_div_eval_sq (P := P.reflect Q.natDegree) hQ₀
   have hP₀ : (P.reflect Q.natDegree).eval 0 / (Q.reflect Q.natDegree).eval 0 =
       P.coeff Q.natDegree / Q.leadingCoeff := by
     simp [← coeff_zero_eq_eval_zero, coeff_reflect]
@@ -477,7 +448,8 @@ theorem exists_tendsto_neg_coboundary_div_sq_cobounded_of_natDegree_lt
     simpa [← coeff_zero_eq_eval_zero, coeff_reflect, n] using hP
   have hQ₀ : (Q.reflect n).eval 0 = 0 := by
     simpa [← coeff_zero_eq_eval_zero, coeff_reflect] using coeff_eq_zero_of_natDegree_lt hPQ
-  obtain ⟨hd, hcont⟩ := eventually_hasDerivAt_eval_div_eval (A := Q.reflect n) hP₀
+  have hd := eventually_hasDerivAt_eval_div_eval (P := Q.reflect n) hP₀
+  have hcont := continuousAt_eval_wronskian_div_eval_sq (P := Q.reflect n) hP₀
   have hinv (s : 𝕜) (hs : s ≠ 0) : (P.eval s⁻¹ / Q.eval s⁻¹)⁻¹ =
       (Q.reflect n).eval s / (P.reflect n).eval s := by
     rw [inv_div, eval_inv_div_eval_inv hPQ.le le_rfl hs]
