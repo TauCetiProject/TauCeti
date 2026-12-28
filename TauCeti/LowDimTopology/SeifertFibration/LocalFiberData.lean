@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Torus.FirstHomology
 public import TauCeti.LowDimTopology.SolidTorusNeighborhood.Basic
 
-import Mathlib.Algebra.Group.Units.Equiv
-import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Analysis.Complex.RootsOfUnity.Circle
 import TauCeti.Algebra.Group.Coprime
 
 /-!
@@ -27,7 +26,8 @@ positive section class is `σ = a μ + b λ`, so `a q - b p = 1`, then
 
 ## Main results
 
-* `TauCeti.SolidTorus.natCard_fiberStabilizer_of_fst_eq_zero`: the core multiplicity is `q`.
+* `TauCeti.SolidTorus.natCard_fiberStabilizer_of_fst_eq_zero`: the core stabilizer
+  has `Nat.card = |q|`.
 * `TauCeti.SolidTorus.fiberStabilizer_eq_bot_of_fst_ne_zero`: the action is free off the core.
 * `TauCeti.SolidTorus.fiberAction_boundaryInclusion_one_one_eq_torusCurve`: the boundary orbit is
   the native `(p, q)` curve.
@@ -47,121 +47,48 @@ open Set Metric Topology
 
 namespace TauCeti.SolidTorus
 
-/-- The circle action defining the model fibred solid torus `V(p, q)`. -/
-def fiberAction (p q : ℤ) (t : Circle) (x : SolidTorus) : SolidTorus :=
-  (⟨((t ^ p : Circle) : ℂ) * x.1, by
-      rw [mem_closedBall_zero_iff, norm_mul, Circle.norm_coe, one_mul]
-      exact mem_closedBall_zero_iff.mp x.1.property⟩, t ^ q * x.2)
-
-/-- The existing fibre relation on `V(p, q)` is the orbit relation of `fiberAction p q`. -/
-theorem fiberSetoid_iff_exists_fiberAction_eq {p q : ℤ} {x y : SolidTorus} :
-    fiberSetoid p q x y ↔ ∃ t : Circle, fiberAction p q t x = y := by
-  rw [fiberSetoid_iff]
-  constructor
-  · rintro ⟨t, h₁, h₂⟩
-    exact ⟨t, Prod.ext (Subtype.ext h₁) h₂⟩
-  · rintro ⟨t, h⟩
-    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp h
-    exact ⟨t, congrArg Subtype.val h₁, h₂⟩
-
-/-- The defining circle action on `V(p, q)`, bundled as a multiplicative action. -/
-@[instance_reducible]
-def fiberMulAction (p q : ℤ) : MulAction Circle SolidTorus where
-  smul := fiberAction p q
-  one_smul x := by
-    change fiberAction p q 1 x = x
-    apply Prod.ext
-    · apply Subtype.ext
-      simp [fiberAction]
-    · simp [fiberAction]
-  mul_smul s t x := by
-    change fiberAction p q (s * t) x = fiberAction p q s (fiberAction p q t x)
-    apply Prod.ext
-    · apply Subtype.ext
-      simp [fiberAction, mul_zpow, mul_assoc]
-    · simp [fiberAction, mul_zpow, mul_assoc]
-
 /-- The stabilizer of a point of the model fibred solid torus under its defining circle action. -/
 def fiberStabilizer (p q : ℤ) (x : SolidTorus) : Subgroup Circle :=
   letI := fiberMulAction p q
   MulAction.stabilizer Circle x
 
+/-- The stabilizer is Mathlib's stabilizer for the bundled defining action. -/
+theorem fiberStabilizer_def (p q : ℤ) (x : SolidTorus) :
+    letI := fiberMulAction p q
+    fiberStabilizer p q x = MulAction.stabilizer Circle x :=
+  rfl
+
 @[simp]
 theorem mem_fiberStabilizer_iff {p q : ℤ} {x : SolidTorus} {t : Circle} :
     t ∈ fiberStabilizer p q x ↔
       ((t ^ p : Circle) : ℂ) * x.1 = x.1 ∧ t ^ q * x.2 = x.2 := by
-  change fiberAction p q t x = x ↔ _
-  rw [Prod.ext_iff]
-  simp only [fiberAction, Subtype.ext_iff]
+  letI := fiberMulAction p q
+  rw [fiberStabilizer_def, MulAction.mem_stabilizer_iff, fiberMulAction_smul, Prod.ext_iff]
+  simp only [Subtype.ext_iff, coe_fiberAction_fst, fiberAction_snd]
 
 /-- At a core point, the stabilizer is exactly the kernel of the `q`-th power map. -/
 theorem fiberStabilizer_eq_ker_zpow_of_fst_eq_zero {p q : ℤ} {x : SolidTorus}
     (hx : (x.1 : ℂ) = 0) :
     fiberStabilizer p q x = (zpowGroupHom q).ker := by
   ext t
-  rw [mem_fiberStabilizer_iff, MonoidHom.mem_ker]
-  constructor
-  · rintro ⟨_, ht⟩
-    have ht' : t ^ q * x.2 = 1 * x.2 := by simpa using ht
-    exact mul_right_cancel ht'
-  · intro ht
-    change t ^ q = 1 at ht
-    constructor
-    · simp [hx]
-    · rw [ht, one_mul]
-
-private noncomputable def kerZpowEquivRootsOfUnity (q : ℤ) :
-    (zpowGroupHom (α := Circle) q).ker ≃ rootsOfUnity q.natAbs Circle where
-  toFun := fun t =>
-    (⟨toUnits t.val, by
-      rw [mem_rootsOfUnity']
-      change t.val ^ q.natAbs = 1
-      exact pow_natAbs_eq_one.mpr t.property⟩ : rootsOfUnity q.natAbs Circle)
-  invFun := fun t =>
-    (⟨t.val.val, by
-      change t.val.val ^ q = 1
-      apply pow_natAbs_eq_one.mp
-      exact (mem_rootsOfUnity' q.natAbs t.val).mp t.property⟩ :
-      (zpowGroupHom (α := Circle) q).ker)
-  left_inv _ := rfl
-  right_inv t := by
-    apply Subtype.ext
-    apply Units.ext
-    rfl
+  simp [mem_fiberStabilizer_iff, hx, MonoidHom.mem_ker]
 
 /-- The `Nat.card` of a core stabilizer of `V(p, q)` is `|q|`. For `q ≠ 0` this is
 the finite cardinality; for `q = 0` both sides are zero because the stabilizer is infinite. -/
 theorem natCard_fiberStabilizer_of_fst_eq_zero {p q : ℤ} {x : SolidTorus}
     (hx : (x.1 : ℂ) = 0) :
     Nat.card (fiberStabilizer p q x) = q.natAbs := by
-  rw [fiberStabilizer_eq_ker_zpow_of_fst_eq_zero hx]
-  by_cases hq : q = 0
-  · subst q
-    simp [Nat.card_eq_zero_of_infinite]
-  · rw [Nat.card_congr (kerZpowEquivRootsOfUnity q)]
-    let _ : NeZero q.natAbs := ⟨Int.natAbs_ne_zero.mpr hq⟩
-    exact HasEnoughRootsOfUnity.natCard_rootsOfUnity Circle q.natAbs
-
-/-- The core stabilizer cardinal, cast back to the positive integer exponent, is `q`. -/
-theorem natCard_fiberStabilizer_of_fst_eq_zero_intCast {p q : ℤ} (hq : 0 < q)
-    {x : SolidTorus} (hx : (x.1 : ℂ) = 0) :
-    (Nat.card (fiberStabilizer p q x) : ℤ) = q := by
-  rw [natCard_fiberStabilizer_of_fst_eq_zero hx, Int.natCast_natAbs,
-    abs_of_pos hq]
+  rw [fiberStabilizer_eq_ker_zpow_of_fst_eq_zero hx, Circle.natCard_ker_zpowGroupHom]
 
 /-- Away from the core, coprime exponents make the defining circle action free. -/
 theorem fiberStabilizer_eq_bot_of_fst_ne_zero {p q : ℤ} (hpq : IsCoprime p q)
     {x : SolidTorus} (hx : (x.1 : ℂ) ≠ 0) :
     fiberStabilizer p q x = ⊥ := by
-  apply le_antisymm
-  · intro t ht
-    rw [Subgroup.mem_bot]
-    rw [mem_fiberStabilizer_iff] at ht
-    have hp : t ^ p = 1 := Circle.coe_injective
-      (mul_right_cancel₀ hx (by simpa only [Circle.coe_one, one_mul] using ht.1))
-    have hq : t ^ q = 1 := mul_right_cancel (by simpa only [one_mul] using ht.2)
-    exact hpq.eq_of_zpow_eq_zpow (by simpa using hp) (by simpa using hq)
-  · exact bot_le
+  refine (Subgroup.eq_bot_iff_forall _).2 fun t ht ↦ ?_
+  rw [mem_fiberStabilizer_iff] at ht
+  have hp : t ^ p = 1 := Circle.coe_eq_one.mp ((mul_eq_right₀ hx).mp ht.1)
+  have hq : t ^ q = 1 := mul_eq_right.mp ht.2
+  exact hpq.eq_of_zpow_eq_zpow (by simpa using hp) (by simpa using hq)
 
 /-- The boundary action is the coordinatewise `(p, q)` power action. -/
 @[simp]
@@ -170,8 +97,8 @@ theorem fiberAction_boundaryInclusion (p q : ℤ) (t : Circle) (x : Circle × Ci
       boundaryInclusion (t ^ p * x.1, t ^ q * x.2) := by
   apply Prod.ext
   · apply Subtype.ext
-    simp only [fiberAction, coe_boundaryInclusion_fst, Circle.coe_mul]
-  · simp only [fiberAction, boundaryInclusion_snd]
+    simp only [coe_fiberAction_fst, coe_boundaryInclusion_fst, Circle.coe_mul]
+  · simp only [fiberAction_snd, boundaryInclusion_snd]
 
 /-- The oriented boundary orbit through `(1, 1)` is the native `(p, q)` torus curve. -/
 theorem fiberAction_boundaryInclusion_one_one_eq_torusCurve (p q : ℤ) (t : unitInterval) :

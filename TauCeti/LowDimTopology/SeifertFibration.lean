@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Prod
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Module.Ball.Action
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import TauCeti.Analysis.Complex.Circle.Basic
@@ -56,6 +58,9 @@ open subsets of `D² × S¹`, but separation and countability hypotheses are kep
 
 * `TauCeti.IsSeifertFibration.nonempty_homeomorph_circle`: every fibre of a Seifert fibration is
   homeomorphic to a circle.
+* `TauCeti.SolidTorus.fiberMulAction`: the bundled circle action defining the model `V(p, q)`.
+* `TauCeti.SolidTorus.coe_fiberAction_fst` and `TauCeti.SolidTorus.fiberAction_snd`:
+  the coordinate formulas of this action.
 * `TauCeti.SolidTorus.isSeifertFibration_fiberSetoid`: the model `V(p, q)`, for `q ≠ 0`, is Seifert
   fibred.
 * `TauCeti.isSeifertFibration_ker_fst`: for a boundaryless surface `F`, the circles `{x} × S¹`
@@ -123,6 +128,47 @@ def fiberSetoid (p q : ℤ) : Setoid SolidTorus where
 theorem fiberSetoid_iff {p q : ℤ} {a b : SolidTorus} :
     fiberSetoid p q a b ↔ ∃ t : Circle, ((t ^ p : Circle) : ℂ) * a.1 = b.1 ∧ t ^ q * a.2 = b.2 :=
   Iff.rfl
+
+/-- The defining circle action on `V(p, q)`, pulled back from the coordinate actions. -/
+@[expose, instance_reducible]
+noncomputable def fiberMulAction (p q : ℤ) : MulAction Circle SolidTorus :=
+  letI : MulAction Circle (closedBall (0 : ℂ) 1) :=
+    inferInstanceAs (MulAction (sphere (0 : ℂ) 1) (closedBall (0 : ℂ) 1))
+  letI : MulAction Circle (closedBall (0 : ℂ) 1) :=
+    MulAction.compHom _ (zpowGroupHom p)
+  letI : MulAction Circle Circle := MulAction.compHom Circle (zpowGroupHom q)
+  Prod.mulAction
+
+/-- The circle action defining the model fibred solid torus `V(p, q)`. -/
+@[expose]
+noncomputable def fiberAction (p q : ℤ) (t : Circle) (x : SolidTorus) : SolidTorus :=
+  letI := fiberMulAction p q
+  t • x
+
+/-- The first coordinate of the defining action, in the ambient complex plane. -/
+@[simp]
+theorem coe_fiberAction_fst (p q : ℤ) (t : Circle) (x : SolidTorus) :
+    ((fiberAction p q t x).1 : ℂ) = ((t ^ p : Circle) : ℂ) * x.1 :=
+  rfl
+
+/-- The second coordinate of the defining action. -/
+@[simp]
+theorem fiberAction_snd (p q : ℤ) (t : Circle) (x : SolidTorus) :
+    (fiberAction p q t x).2 = t ^ q * x.2 :=
+  rfl
+
+/-- The bundled action computes by `fiberAction`. -/
+@[simp]
+theorem fiberMulAction_smul (p q : ℤ) (t : Circle) (x : SolidTorus) :
+    letI := fiberMulAction p q
+    t • x = fiberAction p q t x :=
+  rfl
+
+/-- The existing fibre relation is the orbit relation of the defining circle action. -/
+theorem fiberSetoid_iff_exists_fiberAction_eq {p q : ℤ} {x y : SolidTorus} :
+    fiberSetoid p q x y ↔ ∃ t : Circle, fiberAction p q t x = y := by
+  simp only [fiberSetoid_iff, Prod.ext_iff, Subtype.ext_iff,
+    coe_fiberAction_fst, fiberAction_snd]
 
 /-- The fibres of `V(0, 1)` are the circles `{z} × S¹` of the product fibration. -/
 @[simp]
