@@ -382,7 +382,7 @@ theorem IsEquiangular.hasEigenvalue_seidelMatrix_neg_inv (hx : IsEquiangular ℝ
 the dimension of its span has exactly two eigenvalues, `-1/α` and `ρ`, then
 `(S + α⁻¹ I)(S - ρ I) = 0`, which makes the Gram matrix `G = I + α S` a multiple of an
 idempotent: `G * G = (1 + α ρ) • G`. -/
-private theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular ℝ x α)
+theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular ℝ x α)
     (h : finrank ℝ (Submodule.span ℝ (Set.range x)) < Fintype.card ι)
     (h2 : {θ : ℝ | Module.End.HasEigenvalue
       (toLin' ((signGraph x).seidelMatrix ℝ)) θ}.ncard = 2) :
