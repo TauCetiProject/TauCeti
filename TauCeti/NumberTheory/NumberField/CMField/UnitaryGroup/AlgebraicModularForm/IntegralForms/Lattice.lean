@@ -33,7 +33,7 @@ values at integral representatives of these classes lie in `𝒪`.
 * `TauCeti.CMType.isFullLattice_integralFormsOfLevel`: the integral forms of an open level are a
   full lattice in the space of forms.
 * `TauCeti.CMType.exists_smul_mem_integralFormsOfLevel_maximal`: every nonzero algebraic modular
-  form of open level `(K, χ)` can be scaled to gauge valuation `0` at `j`.
+  form of level `(K, χ)` can be scaled to gauge valuation `0` at `j`.
 
 ## Attribution
 
@@ -109,16 +109,20 @@ theorem isFullLattice_integralFormsOfLevel
   simp only [f, LinearMap.coe_mk, AddHom.coe_mk, Pi.basisFun_repr,
     RingHom.mem_integralScalarSubring, Submodule.coe_inclusion]
 
-/-- Every nonzero algebraic modular form of an open level `(K, χ)` can be scaled to gauge valuation
-`0` at `j`: there is `c ≠ 0` such that `c • φ` is integral at `j`, and `α • c • φ` is integral at
-`j` only if `‖j α‖ ≤ 1`. -/
+/-- Every nonzero algebraic modular form of level `(K, χ)` can be scaled to gauge valuation `0` at
+`j`: there is `c ≠ 0` such that `c • φ` is integral at `j`, and `α • c • φ` is integral at `j`
+only if `‖j α‖ ≤ 1`. -/
 theorem exists_smul_mem_integralFormsOfLevel_maximal
-    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n)))) (χ : K →* ℂ)
-    {φ : (X).algebraicModularFormsOfLevel ρ K χ} (hφ : φ ≠ 0) :
+    (χ : K →* ℂ) {φ : (X).algebraicModularFormsOfLevel ρ K χ} (hφ : φ ≠ 0) :
     ∃ c : ℂ, c ≠ 0 ∧ c • φ ∈ Φ.integralFormsOfLevel μ e p j K χ ∧
       ∀ α : ℂ, α • c • φ ∈ Φ.integralFormsOfLevel μ e p j K χ → ‖j α‖ ≤ 1 := by
-  have := Φ.isFullLattice_integralFormsOfLevel μ e p j hK χ
-  exact j.exists_smul_mem_fullLattice_maximal (E := (X).algebraicModularFormsOfLevel ρ K χ)
-    (Φ.integralFormsOfLevel μ e p j K χ) hφ
+  obtain ⟨L, hL, hφL⟩ := ((X).mem_algebraicModularForms_iff_exists_isUnitaryLevel ρ).1
+    (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 φ.property).1
+  have := Φ.isFullLattice_integralFormsOfLevel μ e p j hL.isOpen 1
+  obtain ⟨c, hc, hmem, hmax⟩ := j.exists_smul_mem_fullLattice_maximal
+    (E := (X).algebraicModularFormsOfLevel ρ L 1) (Φ.integralFormsOfLevel μ e p j L 1)
+    (x := ⟨φ.val, hφL⟩) (fun h ↦ hφ (Subtype.ext (congrArg Subtype.val h : φ.val = 0)))
+  exact ⟨c, hc, by simpa only [mem_integralFormsOfLevel, Submodule.coe_smul] using hmem,
+    fun α hα ↦ hmax α (by simpa only [mem_integralFormsOfLevel, Submodule.coe_smul] using hα)⟩
 
 end TauCeti.CMType

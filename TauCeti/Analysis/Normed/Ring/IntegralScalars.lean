@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Analysis.Normed.Ring.CoordinateIntegral
 import TauCeti.Algebra.Module.Lattice.ValuationRing
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The integral scalars of a place of a field
@@ -100,15 +101,14 @@ theorem exists_smul_mem_fullLattice_maximal {E : Type*} [AddCommGroup E] [Module
     ∃ c : F, c ≠ 0 ∧ c • x ∈ L ∧ ∀ α : F, α • c • x ∈ L → ‖place α‖ ≤ 1 := by
   obtain ⟨b, hb⟩ := place.exists_basis_coordinateIntegralSubmodule_eq L
   obtain ⟨i₀, hi₀⟩ := Finsupp.ne_iff.mp (b.repr.map_ne_zero_iff.mpr hx)
-  have : Nonempty (Fin (finrank F E)) := ⟨i₀⟩
-  obtain ⟨i, hmax⟩ := _root_.Finite.exists_max fun j : Fin (finrank F E) ↦ ‖place (b.repr x j)‖
-  have hi_pos : 0 < ‖place (b.repr x i)‖ :=
-    lt_of_lt_of_le (norm_pos_iff.mpr (map_ne_zero_iff place place.injective |>.mpr hi₀)) (hmax i₀)
-  have hi_ne : b.repr x i ≠ 0 := fun h ↦ by simp [h] at hi_pos
+  obtain ⟨i, -, hi_ne, hdiv⟩ :=
+    (NormedField.valuation.comap place).valuationSubring.exists_ne_zero_and_div_mem
+      (s := Finset.univ) (g := b.repr x) ⟨i₀, Finset.mem_univ _, hi₀⟩
   refine ⟨(b.repr x i)⁻¹, inv_ne_zero hi_ne, ?_, fun α hα ↦ ?_⟩
   · rw [← hb, TauCeti.mem_coordinateIntegralSubmodule, TauCeti.isCoordinateIntegralAt_def]
     intro j
-    simpa [smul_eq_mul, norm_mul] using (inv_mul_le_one₀ hi_pos).mpr (hmax j)
+    have hj := (Valuation.mem_valuationSubring_iff _ _).mp (hdiv j (Finset.mem_univ j))
+    simpa [← NNReal.coe_le_coe, smul_eq_mul, div_eq_inv_mul, mul_comm] using hj
   · rw [← hb, TauCeti.mem_coordinateIntegralSubmodule, TauCeti.isCoordinateIntegralAt_def] at hα
     simpa [smul_eq_mul, hi_ne] using hα i
 
