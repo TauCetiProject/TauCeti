@@ -192,11 +192,11 @@ theorem hasGaussianLaw_prodMk_fderiv [SecondCountableTopology F] (hX : IsGaussia
   conv_lhs => rw [← b.sum_repr v, map_sum]
   simp [L, f]
 
-/-- **Expectations of the value and the derivative depend continuously on the point.** Let `X`
-be a Gaussian process indexed by a finite-dimensional space, with values in a finite-dimensional
-space, let almost every path of `X` be continuously differentiable on an open set `U`, and let `c` be a continuously differentiable function on `U`. For a continuous real function `g` of
-polynomial growth, the expectation of `g` at the value and the derivative of `c + X` is continuous
-on `U`. -/
+/-- **Expectations of the value and the derivative depend continuously on the point.** Let `X` be a
+Gaussian process indexed by a finite-dimensional space, with values in a finite-dimensional space,
+let almost every path of `X` be continuously differentiable on an open set `U`, and let `c` be a
+continuously differentiable function on `U`. For a continuous real function `g` of polynomial
+growth, the expectation of `g` at the value and the derivative of `c + X` is continuous on `U`. -/
 theorem continuousOn_integral_comp_fderiv [FiniteDimensional ℝ F] (hX : IsGaussianProcess X P)
     {U : Set E} (hU : IsOpen U) (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U) {c : E → F}
     (hc : ContDiffOn ℝ 1 c U) {g : F × (E →L[ℝ] F) → ℝ} (hg : Continuous g) {C : ℝ} {k : ℕ}

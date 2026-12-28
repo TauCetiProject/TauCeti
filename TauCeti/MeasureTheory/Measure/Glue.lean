@@ -87,8 +87,8 @@ theorem restrict_eq_restrict_of_forall_nhds [TopologicalSpace α] [HereditarilyL
 
 /-- **A density read off from local continuous densities.** On a hereditarily Lindelöf space whose
 open sets are measurable, let `μ` be a σ-finite measure that is positive on nonempty open sets, let
-`ν` be any measure, and let every point `x` of a measurable set `s` have an open
-neighbourhood on which `ν` has a continuous density `g` with respect to `μ`, with `g x = f x`. Then
+`ν` be any measure, and let every point `x` of a measurable set `s` have an open neighbourhood on
+which `ν` has a continuous density `g` with respect to `μ`, with `g x = f x`. Then
 `ν s = ∫⁻ x in s, f x ∂μ`. The value `f x` is prescribed only at the point `x` itself, by a density
 that may change with `x`: two densities of the same measure agree `μ`-almost everywhere, because
 `μ` is σ-finite, and so continuous densities agree on overlaps, because `μ` is positive on nonempty

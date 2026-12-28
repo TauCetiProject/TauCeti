@@ -188,10 +188,10 @@ theorem exists_isOpen_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι
 
 /-- **The frame is continuously differentiable.** Let `X` be a Gaussian field on a
 finite-dimensional space, let the covariance matrix `S` of `X t₀` be nonsingular, and let the paths
-of `X` be almost surely continuously differentiable on an open set `V`. If `A t (X t) - X t₀` is independent of `X t₀` for every `t ∈ V`, then `A` is
-continuously differentiable on `V`. Indeed `A t * C t = S`, where `C t` is the cross-covariance
-matrix of `X t` with `X t₀`. This applies to the frame of
-`ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`. -/
+of `X` be almost surely continuously differentiable on an open set `V`. If `A t (X t) - X t₀` is
+independent of `X t₀` for every `t ∈ V`, then `A` is continuously differentiable on `V`. Indeed
+`A t * C t = S`, where `C t` is the cross-covariance matrix of `X t` with `X t₀`. This applies to
+the frame of `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`. -/
 theorem contDiffOn_of_indepFun_apply_sub [FiniteDimensional ℝ E] {X : E → Ω → EuclideanSpace ℝ ι}
     (hX : IsGaussianProcess X P) {t₀ : E} {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S)
     (hSu : IsUnit S) {V : Set E} (hV : IsOpen V) (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) V)
