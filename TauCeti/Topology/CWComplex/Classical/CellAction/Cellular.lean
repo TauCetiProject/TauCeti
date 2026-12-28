@@ -29,6 +29,7 @@ automatic; see `TauCeti.isCellularAction_iff_forall_exists_smul_openCell_eq`.
 
 * `TauCeti.IsCellularAction.smul_openCell`: the action on cells translates open cells, and
   `TauCeti.IsCellularAction.smul_eq_iff` characterizes it by this.
+* `TauCeti.IsCellularAction.smul_mem_openCell_smul`: the same for the points of an open cell.
 * `TauCeti.IsCellularAction.smul_closedCell`: for continuous actions on Hausdorff spaces it also
   translates closed cells.
 * `TauCeti.IsCellularAction.smul_set_eq`: a cellular group action preserves the complex.
@@ -99,7 +100,16 @@ noncomputable def mulAction : MulAction G (Σ n, cell C n) :=
 theorem smul_openCell (g : G) (e : Σ n, cell C n) :
     letI := h.mulAction
     g • openCell e.1 e.2 = openCell (g • e).1 (g • e).2 :=
+  -- `g • e` is by definition the cell chosen from `h g e`.
   (h g e).choose_spec
+
+/-- The translate by `g` of a point of the open cell of `e` lies in the open cell of `g • e`. -/
+@[to_additive /-- The translate by `g` of a point of the open cell of `e` lies in the open cell of
+`g +ᵥ e`. -/]
+theorem smul_mem_openCell_smul (g : G) {e : Σ n, cell C n} {x : X} (hx : x ∈ openCell e.1 e.2) :
+    letI := h.mulAction
+    g • x ∈ openCell (g • e).1 (g • e).2 :=
+  h.smul_openCell g e ▸ smul_mem_smul_set hx
 
 /-- A cellular action by continuous maps on a Hausdorff space translates closed cells. -/
 @[to_additive /-- A cellular additive action by continuous maps on a Hausdorff space translates

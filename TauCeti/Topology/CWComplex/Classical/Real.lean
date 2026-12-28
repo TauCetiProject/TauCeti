@@ -55,8 +55,8 @@ private def realEdgeHomeomorph (k : ℤ) : (Fin 1 → ℝ) ≃ₜ ℝ :=
   (Homeomorph.funUnique (Fin 1) ℝ).trans (affineHomeomorph (1 / 2) (k + 1 / 2) (by norm_num))
 
 private lemma realEdgeHomeomorph_apply (k : ℤ) (x : Fin 1 → ℝ) :
-    realEdgeHomeomorph k x = 1 / 2 * x 0 + (k + 1 / 2) :=
-  rfl
+    realEdgeHomeomorph k x = 1 / 2 * x 0 + (k + 1 / 2) := by
+  simp [realEdgeHomeomorph]
 
 private lemma image_realEdgeHomeomorph_preimage_eval (k : ℤ) (s : Set ℝ) :
     realEdgeHomeomorph k '' (Function.eval default ⁻¹' s) =
@@ -100,8 +100,11 @@ private def realCellMap : (n : ℕ) → RealCell n → PartialEquiv (Fin n → �
   | 1, k => realEdgeMap k
   | _ + 2, i => Empty.elim i
 
-/-! The next three lemmas hold by the definition of `realCellMap`. Later proofs use them instead of
-unfolding it. -/
+/-! The next four lemmas hold by the definitions of `RealCell` and `realCellMap`. Later proofs use
+them instead of unfolding these. -/
+
+private lemma isEmpty_realCell (n : ℕ) : IsEmpty (RealCell (n + 2)) :=
+  inferInstanceAs (IsEmpty Empty)
 
 private lemma realCellMap_zero_apply (k : ℤ) (x : Fin 0 → ℝ) : realCellMap 0 k x = k :=
   rfl
@@ -170,6 +173,7 @@ def realCWComplex : CWComplex (univ : Set ℝ) where
   map := realCellMap
   source_eq
     | 0, _ => by ext x; simp [realCellMap, Subsingleton.elim x 0]
+    -- `realEdgeMap` is built with source `ball 0 1`.
     | 1, _ => rfl
     | _ + 2, i => Empty.elim i
   continuousOn
@@ -203,6 +207,10 @@ def realCWComplex : CWComplex (univ : Set ℝ) where
 
 attribute [local instance] realCWComplex
 
+/-! By the definition of `realCWComplex`, its cells are `RealCell` and its characteristic maps are
+`realCellMap`, and the two indexing equivalences below are the identity. So the lemmas about
+`RealCell` and `realCellMap` above apply to it as they stand. -/
+
 /-- The `0`-cells of the real line are indexed by the integers. -/
 def realCellZeroEquiv : cell (univ : Set ℝ) 0 ≃ ℤ :=
   Equiv.refl ℤ
@@ -215,9 +223,8 @@ def realCellOneEquiv : cell (univ : Set ℝ) 1 ≃ ℤ :=
 @[simp]
 theorem map_zero_realCWComplex (i : cell (univ : Set ℝ) 0) (x : Fin 0 → ℝ) :
     map (C := (univ : Set ℝ)) 0 i x = realCellZeroEquiv i :=
-  (rfl)
+  realCellMap_zero_apply (realCellZeroEquiv i) x
 
--- `realCellOneEquiv` is the identity by definition, and the characteristic maps are `realCellMap`.
 private lemma coe_map_one_realCWComplex (i : cell (univ : Set ℝ) 1) :
     ⇑(map (C := (univ : Set ℝ)) 1 i) = realEdgeHomeomorph (realCellOneEquiv i) :=
   coe_realCellMap_one (realCellOneEquiv i)
@@ -267,10 +274,10 @@ theorem cellFrontier_one_realCWComplex (i : cell (univ : Set ℝ) 1) :
 /-- The real line has no cells of dimension at least `2`. -/
 theorem isEmpty_cell_realCWComplex {n : ℕ} (hn : 2 ≤ n) : IsEmpty (cell (univ : Set ℝ) n) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  exact inferInstanceAs (IsEmpty Empty)
+  exact isEmpty_realCell n
 
 /-- The CW structure on the real line is finite-dimensional. -/
-theorem finiteDimensional_realCWComplex : RelCWComplex.FiniteDimensional (univ : Set ℝ) where
+instance finiteDimensional_realCWComplex : RelCWComplex.FiniteDimensional (univ : Set ℝ) where
   eventually_isEmpty_cell := eventually_atTop.2 ⟨2, fun _ ↦ isEmpty_cell_realCWComplex⟩
 
 end

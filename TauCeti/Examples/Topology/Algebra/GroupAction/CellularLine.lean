@@ -48,8 +48,8 @@ noncomputable def translation (m : ℤ) : AddSubgroup.zmultiples (1 : ℝ) :=
 
 /-- The translation by `m` acts by adding `m`. -/
 @[simp]
-theorem translation_vadd (m : ℤ) (x : ℝ) : translation m +ᵥ x = m + x :=
-  (rfl)
+theorem translation_vadd (m : ℤ) (x : ℝ) : translation m +ᵥ x = m + x := by
+  simp [translation, AddSubgroup.vadd_def]
 
 /-- Every element of the group is the translation by an integer. -/
 theorem translation_surjective : Function.Surjective translation := by

@@ -79,8 +79,7 @@ theorem finite_orbitRelQuotient_of_isCompact [T2Space X] {K : Set X} (hK : IsCom
   obtain ⟨x, hx⟩ := openCell_nonempty e.1 e.2
   obtain ⟨g, k, hk, rfl⟩ := mem_iUnion.1 (hCK (openCell_subset_complex e.1 e.2 hx))
   refine ⟨g⁻¹ • e, ⟨k, hk, ?_⟩, Quotient.sound (MulAction.orbitRel_apply.2 ⟨g⁻¹, rfl⟩)⟩
-  rw [← h.smul_openCell]
-  exact mem_inv_smul_set_iff.2 hx
+  simpa only [inv_smul_smul] using h.smul_mem_openCell_smul g⁻¹ hx
 
 /-- **Cocompact cellular actions.** For a cellular action on a CW complex in a Hausdorff space, the
 complex is the union of the translates of a compact set exactly when there are finitely many orbits
