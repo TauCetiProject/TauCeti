@@ -154,7 +154,8 @@ lemma IsHomotopyColimitCocone.desc_spec {F : J ⥤ C} {c : Cocone F}
   ((h Y).2 τ).choose_spec
 
 /-- The map induced by the image of `f` in the localized diagram category is `f`. -/
-@[simp]
+-- also top-down (`↓`): bottom-up, `simp` first rewrites the Hom map of an identity or a composite
+@[simp, simp↓]
 lemma IsHomotopyColimitCocone.desc_homotopyColimitMap {F : J ⥤ C} {c : Cocone F}
     (h : IsHomotopyColimitCocone W L LJ c) {Y : D} (f : L.obj c.pt ⟶ Y) :
     IsHomotopyColimitCocone.desc W L LJ h (homotopyColimitMap W L LJ c f) = f :=
@@ -175,7 +176,8 @@ lemma IsHomotopyLimitCone.lift_spec {F : J ⥤ C} {c : Cone F}
   ((h Y).2 τ).choose_spec
 
 /-- The map induced by the image of `f` in the localized diagram category is `f`. -/
-@[simp]
+-- also top-down (`↓`): bottom-up, `simp` first rewrites the Hom map of an identity or a composite
+@[simp, simp↓]
 lemma IsHomotopyLimitCone.lift_homotopyLimitMap {F : J ⥤ C} {c : Cone F}
     (h : IsHomotopyLimitCone W L LJ c) {Y : D} (f : Y ⟶ L.obj c.pt) :
     IsHomotopyLimitCone.lift W L LJ h (homotopyLimitMap W L LJ c f) = f :=
@@ -456,10 +458,29 @@ namespace IsHomotopyColimitCocone
 
 variable {F : J ⥤ C} {c c' : Cocone F}
 
+/-- The map induced by the localized legs of the cocone itself is the identity. -/
+@[simp]
+lemma desc_homotopyColimitCoconeι (h : IsHomotopyColimitCocone W L LJ c) :
+    desc W L LJ h (homotopyColimitCoconeι W L LJ c) = 𝟙 (L.obj c.pt) := by
+  rw [← homotopyColimitMap_id, desc_homotopyColimitMap]
+
+/-- The map induced by a composite with the image of `g` is the induced map followed by `g`. -/
+@[simp]
+lemma desc_comp_homotopyConst_map (h : IsHomotopyColimitCocone W L LJ c) {Y Z : D}
+    (τ : LJ.obj F ⟶ (homotopyConst W L LJ).obj Y) (g : Y ⟶ Z) :
+    desc W L LJ h (τ ≫ (homotopyConst W L LJ).map g) = desc W L LJ h τ ≫ g :=
+  (h Z).injective (by rw [desc_spec, homotopyColimitMap_comp, desc_spec])
+
 /-- The canonical map to another cocone, induced by a homotopy-colimit universal property. -/
 def compare (h : IsHomotopyColimitCocone W L LJ c) (d : Cocone F) :
     L.obj c.pt ⟶ L.obj d.pt :=
   desc W L LJ h (homotopyColimitCoconeι W L LJ d)
+
+/-- The canonical comparison of a cocone with itself is the identity. -/
+@[simp]
+lemma compare_self (h : IsHomotopyColimitCocone W L LJ c) :
+    compare W L LJ h c = 𝟙 (L.obj c.pt) :=
+  desc_homotopyColimitCoconeι W L LJ h
 
 /-- The canonical comparison is compatible with the localized cocone legs. -/
 @[reassoc (attr := simp)]
@@ -496,6 +517,14 @@ lemma corepresentableBy_homEquiv_symm_apply (h : IsHomotopyColimitCocone W L LJ 
     (τ : LJ.obj F ⟶ (homotopyConst W L LJ).obj Y) :
     (corepresentableBy W L LJ h).homEquiv.symm τ = desc W L LJ h τ := by
   rw [Equiv.symm_apply_eq, corepresentableBy_homEquiv_apply, desc_spec]
+
+/-- The map induced by the value of the corepresentation at `f` is `f`. -/
+-- top-down (`↓`): bottom-up, `simp` first rewrites the value at an identity or a composite
+@[simp↓]
+lemma desc_corepresentableBy_homEquiv (h : IsHomotopyColimitCocone W L LJ c) {Y : D}
+    (f : L.obj c.pt ⟶ Y) :
+    desc W L LJ h ((corepresentableBy W L LJ h).homEquiv f) = f := by
+  rw [corepresentableBy_homEquiv_apply, desc_homotopyColimitMap]
 
 /-- The canonical isomorphism between the localized points of two homotopy-colimit cocones. -/
 def comparisonIso (h : IsHomotopyColimitCocone W L LJ c)
@@ -677,10 +706,29 @@ namespace IsHomotopyLimitCone
 
 variable {F : J ⥤ C} {c c' : Cone F}
 
+/-- The map induced by the localized legs of the cone itself is the identity. -/
+@[simp]
+lemma lift_homotopyLimitConeπ (h : IsHomotopyLimitCone W L LJ c) :
+    lift W L LJ h (homotopyLimitConeπ W L LJ c) = 𝟙 (L.obj c.pt) := by
+  rw [← homotopyLimitMap_id, lift_homotopyLimitMap]
+
+/-- The map induced by a composite with the image of `g` is `g` followed by the induced map. -/
+@[simp]
+lemma lift_homotopyConst_map_comp (h : IsHomotopyLimitCone W L LJ c) {Y Z : D}
+    (g : Z ⟶ Y) (τ : (homotopyConst W L LJ).obj Y ⟶ LJ.obj F) :
+    lift W L LJ h ((homotopyConst W L LJ).map g ≫ τ) = g ≫ lift W L LJ h τ :=
+  (h Z).injective (by rw [lift_spec, homotopyLimitMap_comp, lift_spec])
+
 /-- The canonical map from another cone, induced by a homotopy-limit universal property. -/
 def compare (h : IsHomotopyLimitCone W L LJ c) (d : Cone F) :
     L.obj d.pt ⟶ L.obj c.pt :=
   lift W L LJ h (homotopyLimitConeπ W L LJ d)
+
+/-- The canonical comparison of a cone with itself is the identity. -/
+@[simp]
+lemma compare_self (h : IsHomotopyLimitCone W L LJ c) :
+    compare W L LJ h c = 𝟙 (L.obj c.pt) :=
+  lift_homotopyLimitConeπ W L LJ h
 
 /-- The canonical comparison is compatible with the localized cone legs. -/
 @[reassoc (attr := simp)]
@@ -714,6 +762,14 @@ lemma representableBy_homEquiv_symm_apply (h : IsHomotopyLimitCone W L LJ c) {Y 
     (τ : (homotopyConst W L LJ).obj Y ⟶ LJ.obj F) :
     (representableBy W L LJ h).homEquiv.symm τ = lift W L LJ h τ := by
   rw [Equiv.symm_apply_eq, representableBy_homEquiv_apply, lift_spec]
+
+/-- The map induced by the value of the representation at `f` is `f`. -/
+-- top-down (`↓`): bottom-up, `simp` first rewrites the value at an identity or a composite
+@[simp↓]
+lemma lift_representableBy_homEquiv (h : IsHomotopyLimitCone W L LJ c) {Y : D}
+    (f : Y ⟶ L.obj c.pt) :
+    lift W L LJ h ((representableBy W L LJ h).homEquiv f) = f := by
+  rw [representableBy_homEquiv_apply, lift_homotopyLimitMap]
 
 /-- The canonical isomorphism between the localized points of two homotopy-limit cones. -/
 def comparisonIso (h : IsHomotopyLimitCone W L LJ c)
