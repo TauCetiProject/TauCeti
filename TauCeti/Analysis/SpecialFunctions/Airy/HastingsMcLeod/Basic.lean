@@ -52,6 +52,14 @@ It closes by two identities. Integrating the derivative of `⟪a_t, f⟫ ⟪a_t,
 `2 u = r² - q²`. Integrating that of `⟪a_t, f⟫ ⟪a_t', g⟫ - ⟪a_t, g⟫ ⟪a_t', f⟫`, by the Airy equation
 `a_t'' = (x + t) a_t`, gives `⟪x a_s, φ⟫ = p r - q u`. Hence `r' = -q²` and `q'' = s q + 2 q³`.
 
+## The integral of `q`
+
+Let `Λ(t) = ∫ₜ^∞ Ai(x) dx`. The function `v = (1 - K_s)⁻¹ (1 - Λ)` on `(s, ∞)` is
+`v(t) = 1 - Λ(t) + ⟪a_t, w⟫`, where `w = (1 - G_s)⁻¹ ∫ₛ^∞ (1 - Λ(t)) a_t dt`
+(`TauCeti.airyPrimitiveSource`). The numbers `x = v(s)` and `y = 1 - ∫ₛ^∞ Ai(t) v(t) dt`, as
+functions of `s`, solve the linear system `x' = q y`, `y' = q x` and tend to `1` as `s → ∞`, so
+`x = y = exp(-∫ₛ^∞ q)`.
+
 ## Main definitions
 
 * `TauCeti.hastingsMcLeod`: the Hastings–McLeod function `q`.
@@ -67,6 +75,9 @@ It closes by two identities. Integrating the derivative of `⟪a_t, f⟫ ⟪a_t,
 * `TauCeti.hasDerivAt_airyResolventDiag`, `TauCeti.airyResolventDiag_eq_integral`: `R_s(s, s)` has
   derivative `-q(s)²` and equals `∫ₛ^∞ q(x)² dx`.
 * `TauCeti.integral_airyResolventDiag`: `∫ₛ^∞ R_x(x, x) dx = ∫ₛ^∞ (x - s) q(x)² dx`.
+* `TauCeti.exp_neg_integral_hastingsMcLeod_eq_add_inner`,
+  `TauCeti.exp_neg_integral_hastingsMcLeod_eq_sub_inner`: two expressions for `exp(-∫ₛ^∞ q)`
+  through the resolvent of the Airy kernel.
 
 ## References
 
@@ -74,8 +85,10 @@ It closes by two identities. Integrating the derivative of `⟪a_t, f⟫ ⟪a_t,
   transcendent and the Korteweg–de Vries equation*, Arch. Rational Mech. Anal. 73 (1980), 31–51.
 * C. A. Tracy and H. Widom, *Level-spacing distributions and the Airy kernel*, Comm. Math. Phys.
   159 (1994), 151–174.
+* C. A. Tracy and H. Widom, *On orthogonal and symplectic matrix ensembles*, Comm. Math. Phys. 177
+  (1996), 727–754.
 * G. W. Anderson, A. Guionnet and O. Zeitouni, *An Introduction to Random Matrices*, Cambridge
-  University Press, 2010, §3.8.
+  University Press, 2010, §3.8 and §3.9.
 -/
 
 public noncomputable section
@@ -589,5 +602,229 @@ theorem airyResolventDiag_pos (s : ℝ) : 0 < airyResolventDiag s := by
   have hx0 : airyResolventDiag x = 0 := le_antisymm ((hanti hsx).trans_eq h0) (hnn x)
   have hmin : IsLocalMin airyResolventDiag x := .of_forall fun y ↦ hx0.trans_le (hnn y)
   exact hx.ne' (by simpa using hmin.hasDerivAt_eq_zero (hasDerivAt_airyResolventDiag x))
+
+/-! ### The integral of `q` -/
+
+/-- `Λ(t) = ∫ₜ^∞ Ai(x) dx`. -/
+local notation "Λ" => fun t : ℝ ↦ ∫ x in Ioi t, Real.airyAi x
+
+/-- The transpose of the Airy transform applied to the primitive `1 - ∫ₜ^∞ Ai = ∫_{-∞}^t Ai` of the
+Airy function: the vector `∫ₛ^∞ (1 - ∫ₜ^∞ Ai(x) dx) a_t dt`. -/
+def airyPrimitiveSource (s : ℝ) : L2₊ :=
+  ∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) • 𝐚 t
+
+/-- The defining formula of `airyPrimitiveSource`. -/
+theorem airyPrimitiveSource_def (s : ℝ) :
+    airyPrimitiveSource s = ∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) • 𝐚 t := (rfl)
+
+private theorem superexp_tail : SuperexponentialDecay Λ := superexponentialDecay_airyAi.integral_Ioi
+
+private theorem superexp_primitive_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {v : ℝ → E} (hv : SuperexponentialDecay v) : SuperexponentialDecay fun t ↦ (1 - Λ t) • v t := by
+  simpa only [sub_smul, one_smul] using hv.sub (superexp_tail.smul hv)
+
+private theorem inner_integral_primitive_smul {v : ℝ → L2₊} (hv : SuperexponentialDecay v) (s : ℝ)
+    (f : L2₊) : ⟪∫ t in Ioi s, (1 - Λ t) • v t, f⟫ = ∫ t in Ioi s, (1 - Λ t) * ⟪v t, f⟫ := by
+  rw [real_inner_comm, ← integral_inner ((superexp_primitive_smul hv).integrableOn_Ioi s)]
+  simp only [real_inner_smul_right, real_inner_comm]
+
+private theorem integrable_primitive_mul_inner {v : ℝ → L2₊} (hv : SuperexponentialDecay v)
+    (s : ℝ) (f : L2₊) :
+    Integrable (fun x ↦ (1 - Λ x) * ⟪v x, f⟫) (volume.restrict (Ioi s)) := by
+  simpa only [real_inner_smul_left] using
+    Integrable.inner_const (𝕜 := ℝ) ((superexp_primitive_smul hv).integrableOn_Ioi s) f
+
+private theorem hasDerivAt_airyPrimitiveSource (s : ℝ) :
+    HasDerivAt airyPrimitiveSource (-((1 - Λ s) • 𝐚 s)) s :=
+  (superexp_primitive_smul superexponentialDecay_airyAi.tailTranslate).hasDerivAt_integral_Ioi s
+
+/-- `w = (1 - G_s)⁻¹ ∫ₛ^∞ (1 - Λ(t)) a_t dt`. -/
+local notation "wᵣ" => fun s ↦ (1 - airyGram s)⁻¹ʳ (airyPrimitiveSource s)
+
+/-- The value `v(s) = 1 - Λ(s) + ⟪a_s, w⟫`. -/
+private def edgeValue (s : ℝ) : ℝ := 1 - Λ s + ⟪𝐚 s, wᵣ s⟫
+
+/-- The number `1 - ∫ₛ^∞ Ai v = 1 - ∫ₛ^∞ (1 - Λ) Ai - ⟪k_s, w⟫`. -/
+private def edgeMean (s : ℝ) : ℝ :=
+  1 - (∫ t in Ioi s, (1 - Λ t) * Real.airyAi t) - ⟪airySource s, wᵣ s⟫
+
+/-- The vector `∫ₛ^∞ v(t) a'_t dt`, the derivative of `w` in the variable of `L²(0, ∞)`. -/
+private def edgeDeriv (s : ℝ) : L2₊ :=
+  (∫ t in Ioi s, (1 - Λ t) • 𝐛 t) + gramDeriv s (wᵣ s)
+
+/-- `⟪a'_t, w⟫ = -⟪a_t, ∫ₛ^∞ v a'⟫ - Ai(t) ∫ₛ^∞ Ai v`. -/
+private theorem inner_deriv_w (s t : ℝ) :
+    ⟪𝐛 t, wᵣ s⟫ = -⟪𝐚 t, edgeDeriv s⟫ - Real.airyAi t * (1 - edgeMean s) := by
+  have ha := superexponentialDecay_airyAi.tailTranslate
+  have hb := superexponentialDecay_deriv_airyAi.tailTranslate
+  have h1 : ⟪𝐛 t, wᵣ s⟫ = ⟪𝐛 t, airyPrimitiveSource s⟫ + ⟪𝐛 t, airyGram s (wᵣ s)⟫ := by
+    rw [← inner_add_right, ← resolvent_eq]
+  have h2 := inner_deriv_airyGram_add s t (wᵣ s)
+  have hint {v : ℝ → L2₊} (hv : SuperexponentialDecay v) (f : L2₊) :
+      Integrable (fun x ↦ (1 - Λ x) * ⟪v x, f⟫) (volume.restrict (Ioi s)) :=
+    integrable_primitive_mul_inner hv s f
+  have h3 : ⟪airyPrimitiveSource s, 𝐛 t⟫ + ⟪∫ x in Ioi s, (1 - Λ x) • 𝐛 x, 𝐚 t⟫ =
+      -(Real.airyAi t * ∫ x in Ioi s, (1 - Λ x) * Real.airyAi x) := by
+    rw [airyPrimitiveSource_def, inner_integral_primitive_smul ha,
+      inner_integral_primitive_smul hb, ← integral_add (hint ha _) (hint hb _),
+      ← integral_const_mul, ← integral_neg]
+    congr with x
+    linear_combination (1 - Λ x) * inner_deriv_add x t
+  rw [edgeDeriv, inner_add_right, edgeMean]
+  rw [real_inner_comm] at h3
+  linear_combination h1 + h2 + h3 - real_inner_comm (𝐚 t) (∫ x in Ioi s, (1 - Λ x) • 𝐛 x)
+
+/-- Integration by parts: pairing `∫ₛ^∞ v a'` with `f` gives `∫ₛ^∞ v ⟪a', f⟫`, the boundary value
+minus `∫ₛ^∞ v' ⟪a, f⟫`. -/
+private theorem inner_edgeDeriv (s : ℝ) (f : L2₊) :
+    ⟪edgeDeriv s, f⟫ = -(edgeValue s * ⟪𝐚 s, f⟫) - ⟪airySource s, f⟫ -
+      ∫ t in Ioi s, ⟪𝐛 t, wᵣ s⟫ * ⟪𝐚 t, f⟫ := by
+  have ha := superexponentialDecay_airyAi.tailTranslate
+  have hb := superexponentialDecay_deriv_airyAi.tailTranslate
+  set w := wᵣ s
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ (1 - Λ t) * ⟪𝐚 t, f⟫ + ⟪𝐚 t, w⟫ * ⟪𝐚 t, f⟫)
+      ((Real.airyAi t * ⟪𝐚 t, f⟫ + ⟪𝐛 t, w⟫ * ⟪𝐚 t, f⟫) +
+        ((1 - Λ t) * ⟪𝐛 t, f⟫ + ⟪𝐚 t, w⟫ * ⟪𝐛 t, f⟫)) t :=
+    ((((superexponentialDecay_airyAi.hasDerivAt_integral_Ioi t).const_sub 1).mul
+      (hasDerivAt_inner_airyAi f t)).add ((hasDerivAt_inner_airyAi w t).mul
+        (hasDerivAt_inner_airyAi f t))).congr_deriv (by ring)
+  have i1 := integrable_airyAi_mul_inner (memLp_tailTranslate_airyAi s) f
+  have i2 := integrable_inner_mul_inner (memLp_deriv s) (memLp_tailTranslate_airyAi s) w f
+  have i3 := integrable_primitive_mul_inner hb s f
+  have i4 := integrable_inner_mul_inner (memLp_tailTranslate_airyAi s) (memLp_deriv s) w f
+  have hl : Tendsto (fun t ↦ (1 - Λ t) * ⟪𝐚 t, f⟫ + ⟪𝐚 t, w⟫ * ⟪𝐚 t, f⟫) atTop (𝓝 0) := by
+    have h0 (f : L2₊) := tendsto_inner ha.tendsto_zero f
+    simpa using ((superexp_tail.tendsto_zero.const_sub 1).mul (h0 f)).add ((h0 w).mul (h0 f))
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := s) (fun t _ ↦ hd t)
+    ((i1.add i2).add (i3.add i4)) hl
+  have h12 := integral_add i1 i2
+  have h34 := integral_add i3 i4
+  have h1234 := integral_add (i1.add i2) (i3.add i4)
+  simp only [Pi.add_apply] at h1234
+  rw [← inner_airySource] at h12
+  rw [← inner_gramDeriv, ← inner_integral_primitive_smul hb] at h34
+  rw [edgeDeriv, inner_add_left, edgeValue, real_inner_comm f (gramDeriv s _)]
+  linear_combination h - h12 - h34 - h1234
+
+/-- The resolvent identity `∫ₛ^∞ v a' = -(v(s) ψ + (1 - ∫ₛ^∞ Ai v) φ)`. -/
+private theorem edgeDeriv_eq (s : ℝ) :
+    edgeDeriv s = -(edgeValue s • (1 - airyGram s)⁻¹ʳ (𝐚 s) +
+      edgeMean s • (1 - airyGram s)⁻¹ʳ (airySource s)) := by
+  have hG : edgeDeriv s - airyGram s (edgeDeriv s) =
+      -(edgeValue s • 𝐚 s + edgeMean s • airySource s) := by
+    refine ext_inner_right ℝ fun f ↦ ?_
+    have h : ∫ t in Ioi s, ⟪𝐛 t, wᵣ s⟫ * ⟪𝐚 t, f⟫ =
+        -⟪airyGram s (edgeDeriv s), f⟫ - (1 - edgeMean s) * ⟪airySource s, f⟫ := by
+      have i1 := (integrable_inner_mul_inner (memLp_tailTranslate_airyAi s)
+        (memLp_tailTranslate_airyAi s) (edgeDeriv s) f).const_mul (-1)
+      have i2 := (integrable_airyAi_mul_inner (memLp_tailTranslate_airyAi s) f).const_mul
+        (1 - edgeMean s)
+      rw [real_inner_comm, inner_airyGram, inner_airySource, ← neg_one_mul, ← integral_const_mul,
+        ← integral_const_mul, ← integral_sub i1 i2]
+      congr with t
+      rw [inner_deriv_w]
+      ring
+    rw [inner_sub_left, inner_edgeDeriv, h, inner_neg_left, inner_add_left, real_inner_smul_left,
+      real_inner_smul_left]
+    ring
+  have h := congrArg ⇑(1 - airyGram s)⁻¹ʳ hG
+  have h1 : (1 - airyGram s)⁻¹ʳ (edgeDeriv s - airyGram s (edgeDeriv s)) = edgeDeriv s :=
+    congr($(Ring.inverse_mul_cancel _ (isUnit_one_sub_airyGram s)) (edgeDeriv s))
+  rw [← h1, h]
+  simp only [map_neg, map_add, map_smul]
+
+private theorem hasDerivAt_w (s : ℝ) : HasDerivAt wᵣ (-edgeValue s • ψᵣ s) s := by
+  refine (hasDerivAt_resolvent (hasDerivAt_airyPrimitiveSource s)).congr_deriv ?_
+  rw [edgeValue, map_neg, map_smul]
+  module
+
+/-- `v(s)' = q(s) (1 - ∫ₛ^∞ Ai v)`. -/
+private theorem hasDerivAt_edgeValue (s : ℝ) :
+    HasDerivAt edgeValue (hastingsMcLeod s * edgeMean s) s := by
+  refine (((superexponentialDecay_airyAi.hasDerivAt_integral_Ioi s).const_sub 1).add
+    (HasDerivAt.inner ℝ (hasDerivAt_tailTranslate_airyAi s) (hasDerivAt_w s))).congr_deriv ?_
+  have hq : hastingsMcLeod s = Real.airyAi s + ⟪𝐚 s, φᵣ s⟫ := rfl
+  rw [real_inner_smul_right, inner_deriv_w s s, edgeDeriv_eq, inner_neg_right, inner_add_right,
+    real_inner_smul_right, real_inner_smul_right]
+  linear_combination -edgeMean s * hq
+
+/-- `(1 - ∫ₛ^∞ Ai v)' = q(s) v(s)`. -/
+private theorem hasDerivAt_edgeMean (s : ℝ) :
+    HasDerivAt edgeMean (hastingsMcLeod s * edgeValue s) s := by
+  have h1 : HasDerivAt (fun s ↦ ∫ t in Ioi s, (1 - Λ t) * Real.airyAi t)
+      (-((1 - Λ s) * Real.airyAi s)) s :=
+    (superexp_primitive_smul superexponentialDecay_airyAi).hasDerivAt_integral_Ioi s
+  refine ((h1.const_sub 1).sub (HasDerivAt.inner ℝ (hasDerivAt_airySource s)
+    (hasDerivAt_w s))).congr_deriv ?_
+  rw [real_inner_smul_right, inner_neg_left, real_inner_smul_left]
+  have hv : edgeValue s = 1 - Λ s + ⟪𝐚 s, wᵣ s⟫ := rfl
+  linear_combination -edgeValue s * hastingsMcLeod_eq s - Real.airyAi s * hv
+
+private theorem tendsto_w : Tendsto wᵣ atTop (𝓝 0) := by
+  have h := (isBoundedBilinearMap_apply (𝕜 := ℝ) (E := L2₊) (F := L2₊)).continuous.tendsto (1, 0)
+  have h0 : Tendsto airyPrimitiveSource atTop (𝓝 0) := tendsto_integral_Ioi_zero tendsto_id
+  simpa [Function.comp_def] using h.comp (tendsto_resolvent.prodMk_nhds h0)
+
+private theorem tendsto_edgeValue : Tendsto edgeValue atTop (𝓝 1) := by
+  unfold edgeValue
+  simpa using (superexp_tail.tendsto_zero.const_sub 1).add
+    (superexponentialDecay_airyAi.tailTranslate.tendsto_zero.inner (𝕜 := ℝ) tendsto_w)
+
+private theorem tendsto_edgeMean : Tendsto edgeMean atTop (𝓝 1) := by
+  have h0 : Tendsto airySource atTop (𝓝 0) := tendsto_integral_Ioi_zero tendsto_id
+  have h1 : Tendsto (fun s ↦ ∫ t in Ioi s, (1 - Λ t) * Real.airyAi t) atTop (𝓝 0) :=
+    tendsto_integral_Ioi_zero tendsto_id
+  unfold edgeMean
+  simpa using (h1.const_sub 1).sub (h0.inner (𝕜 := ℝ) tendsto_w)
+
+/-- The integral `∫ₛ^∞ q(x) dx` of the Hastings–McLeod function has derivative `-q(s)`. -/
+theorem hasDerivAt_integral_hastingsMcLeod (s : ℝ) :
+    HasDerivAt (fun s ↦ ∫ x in Ioi s, hastingsMcLeod x) (-hastingsMcLeod s) s :=
+  superexponentialDecay_hastingsMcLeod.hasDerivAt_integral_Ioi s
+
+private theorem edgeValue_eq_and_edgeMean_eq (s : ℝ) :
+    edgeValue s = Real.exp (-∫ x in Ioi s, hastingsMcLeod x) ∧
+      edgeMean s = Real.exp (-∫ x in Ioi s, hastingsMcLeod x) := by
+  have hq := hasDerivAt_integral_hastingsMcLeod
+  have hq0 := superexponentialDecay_hastingsMcLeod.integral_Ioi.tendsto_zero
+  -- `(x + y) exp(∫ q)` and `(x - y) exp(-∫ q)` are constant for the system `x' = q y`, `y' = q x`.
+  have hconst {f : ℝ → ℝ} {c : ℝ} (hd : ∀ s, HasDerivAt f 0 s) (hl : Tendsto f atTop (𝓝 c)) :
+      f s = c :=
+    have h := is_const_of_deriv_eq_zero (fun s ↦ (hd s).differentiableAt) fun s ↦ (hd s).deriv
+    tendsto_nhds_unique (tendsto_const_nhds.congr fun t ↦ h s t) hl
+  have hl1 := (tendsto_edgeValue.add tendsto_edgeMean).mul
+    ((Real.continuous_exp.tendsto 0).comp hq0)
+  have hl2 := (tendsto_edgeValue.sub tendsto_edgeMean).mul
+    ((Real.continuous_exp.tendsto (-0)).comp hq0.neg)
+  rw [one_add_one_eq_two, Real.exp_zero, mul_one] at hl1
+  rw [sub_self, zero_mul] at hl2
+  have h1 : (edgeValue s + edgeMean s) * Real.exp (∫ x in Ioi s, hastingsMcLeod x) = 2 :=
+    hconst (fun s ↦ (((hasDerivAt_edgeValue s).add (hasDerivAt_edgeMean s)).mul
+      (hq s).exp).congr_deriv (by simp only [Pi.add_apply]; ring)) hl1
+  have h2 : (edgeValue s - edgeMean s) * Real.exp (-∫ x in Ioi s, hastingsMcLeod x) = 0 :=
+    hconst (fun s ↦ (((hasDerivAt_edgeValue s).sub (hasDerivAt_edgeMean s)).mul
+      (hq s).neg.exp).congr_deriv (by simp only [Pi.sub_apply, Pi.neg_apply]; ring)) hl2
+  have h2' : edgeValue s = edgeMean s :=
+    sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_right (Real.exp_ne_zero _))
+  rw [← h2'] at h1 ⊢
+  rw [and_self, Real.exp_neg]
+  exact eq_inv_of_mul_eq_one_left (by linarith)
+
+/-- **The exponential of the integral of the Hastings–McLeod function** is the value at `s` of the
+function `(1 - K_s)⁻¹ (1 - Λ)`, where `K_s` is the Airy kernel on `L²(s, ∞)` and
+`Λ(t) = ∫ₜ^∞ Ai(x) dx`. -/
+theorem exp_neg_integral_hastingsMcLeod_eq_add_inner (s : ℝ) :
+    Real.exp (-∫ x in Ioi s, hastingsMcLeod x) = 1 - (∫ x in Ioi s, Real.airyAi x) +
+      ⟪tailTranslate Real.airyAi s, (1 - airyGram s)⁻¹ʳ (airyPrimitiveSource s)⟫ :=
+  (edgeValue_eq_and_edgeMean_eq s).1.symm
+
+/-- **The exponential of the integral of the Hastings–McLeod function** is
+`1 - ⟪Ai, (1 - K_s)⁻¹ (1 - Λ)⟫`, where `K_s` is the Airy kernel on `L²(s, ∞)` and
+`Λ(t) = ∫ₜ^∞ Ai(x) dx`. -/
+theorem exp_neg_integral_hastingsMcLeod_eq_sub_inner (s : ℝ) :
+    Real.exp (-∫ x in Ioi s, hastingsMcLeod x) =
+      1 - (∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) * Real.airyAi t) -
+        ⟪airySource s, (1 - airyGram s)⁻¹ʳ (airyPrimitiveSource s)⟫ :=
+  (edgeValue_eq_and_edgeMean_eq s).2.symm
 
 end TauCeti

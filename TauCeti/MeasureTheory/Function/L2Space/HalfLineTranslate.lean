@@ -39,6 +39,11 @@ this curve, and the differential equation of `f` becomes one for the curve.
   tends to `0` at `∞`.
 * `TauCeti.SuperexponentialDecay.hasDerivAt_tailTranslate`: the curve `t ↦ f(· + t)` has derivative
   `t ↦ f'(· + t)` in `L²(0, ∞)`.
+* `TauCeti.tailTranslate_comp_add_const`, `TauCeti.SuperexponentialDecay.tailTranslate_sub`,
+  `TauCeti.SuperexponentialDecay.tailTranslate_const_mul`: the curve of a translate, of a
+  difference and of a multiple.
+* `TauCeti.SuperexponentialDecay.integral_Ioi_tailTranslate`: the integral of the curve over
+  `(s, ∞)` is the translate by `s` of `x ↦ ∫ₓ^∞ f`.
 -/
 
 public section
@@ -67,6 +72,15 @@ theorem tailTranslate_of_not_memLp
     (h : ¬MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0))) : tailTranslate f t = 0 :=
   dite_eq_right h
 
+/-- Translating the function `f` by `b` translates its curve in `L²(0, ∞)` by `b`. -/
+theorem tailTranslate_comp_add_const (f : ℝ → ℝ) (b t : ℝ) :
+    tailTranslate (fun x ↦ f (x + b)) t = tailTranslate f (t + b) := by
+  have h : (fun x ↦ f (x + t + b)) = fun x ↦ f (x + (t + b)) := funext fun x ↦ by rw [add_assoc]
+  by_cases hm : MemLp (fun x ↦ f (x + t + b)) 2 (volume.restrict (Ioi 0))
+  · rw [tailTranslate_of_memLp hm, tailTranslate_of_memLp (h ▸ hm)]
+    exact MemLp.toLp_congr _ _ (.of_forall (congr_fun h))
+  · rw [tailTranslate_of_not_memLp hm, tailTranslate_of_not_memLp (h ▸ hm)]
+
 namespace SuperexponentialDecay
 
 /-- The translate of a superexponentially decaying function is the class of `x ↦ f (x + t)`. -/
@@ -87,6 +101,20 @@ theorem inner_tailTranslate (hf : SuperexponentialDecay f) (t : ℝ)
     ⟪tailTranslate f t, h⟫ = ∫ x in Ioi 0, f (x + t) * h x := by
   rw [hf.tailTranslate_eq_toLp, L2.toLp_inner_of_ae_eq _ .rfl]
   simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+
+/-- The translate of a difference of superexponentially decaying functions. -/
+theorem tailTranslate_sub (hf : SuperexponentialDecay f) (hg : SuperexponentialDecay g) (t : ℝ) :
+    tailTranslate (fun x ↦ f x - g x) t = tailTranslate f t - tailTranslate g t := by
+  rw [(hf.sub hg).tailTranslate_eq_toLp, hf.tailTranslate_eq_toLp, hg.tailTranslate_eq_toLp,
+    ← MemLp.toLp_sub]
+  rfl
+
+/-- The translate of a multiple of a superexponentially decaying function. -/
+theorem tailTranslate_const_mul (hf : SuperexponentialDecay f) (c t : ℝ) :
+    tailTranslate (fun x ↦ c * f x) t = c • tailTranslate f t := by
+  have h : SuperexponentialDecay fun x ↦ c * f x := hf.const_smul c
+  rw [h.tailTranslate_eq_toLp, hf.tailTranslate_eq_toLp, ← MemLp.toLp_const_smul]
+  rfl
 
 /-- The inner product of two translates. -/
 theorem inner_tailTranslate_tailTranslate (hf : SuperexponentialDecay f)
@@ -171,6 +199,21 @@ theorem hasDerivAt_tailTranslate (hf : SuperexponentialDecay f) (hf' : Superexpo
   rw [Pi.smul_apply, Pi.sub_apply, norm_smul, norm_inv]
   exact inv_mul_le_of_le_mul₀ (norm_nonneg _) ((norm_nonneg _).trans (hle' t (sub_one_lt t).le))
     (hmv.trans_eq (mul_comm _ _))
+
+/-- The integral of the curve `t ↦ f(· + t)` over `(s, ∞)` is the translate by `s` of the tail
+integral `x ↦ ∫ₓ^∞ f`. -/
+theorem integral_Ioi_tailTranslate (hf : SuperexponentialDecay f) (s : ℝ) :
+    ∫ t in Ioi s, TauCeti.tailTranslate f t =
+      TauCeti.tailTranslate (fun x ↦ ∫ y in Ioi x, f y) s := by
+  have hd (x : ℝ) : HasDerivAt (fun x ↦ ∫ y in Ioi x, f y) (-1 * f x) x := by
+    rw [neg_one_mul]
+    exact hf.hasDerivAt_integral_Ioi x
+  have hneg : SuperexponentialDecay fun x ↦ -1 * f x := hf.const_smul (-1 : ℝ)
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := s)
+    (fun t _ ↦ hf.integral_Ioi.hasDerivAt_tailTranslate hneg hd t)
+    (hneg.tailTranslate.integrableOn_Ioi s) hf.integral_Ioi.tailTranslate.tendsto_zero
+  simp only [hf.tailTranslate_const_mul, neg_one_smul] at h
+  rwa [integral_neg, zero_sub, neg_inj] at h
 
 end SuperexponentialDecay
 

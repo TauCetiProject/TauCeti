@@ -39,6 +39,8 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
 ## Main results
 
 * `TauCeti.integral_skewHermiteFunction_mul_meanPrimitive`: skew-orthogonality.
+* `TauCeti.integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero`: `ε φ₂ₘ` is orthogonal to
+  `φ₀, …, φ₂ₘ₋₁`.
 * `TauCeti.isPfaffianProjectionKernel_skewHermiteKernel`: the kernel is a Pfaffian projection
   kernel.
 * `TauCeti.skewHermiteKernel_apply_zero_one` and its companions: the entries of the kernel.
@@ -138,6 +140,40 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
     rw [dilatedHermiteFunction_two_mul_neg, meanPrimitive_apply_neg (c := 1) fun y ↦ by
       rw [dilatedHermiteFunction_two_mul_neg, one_mul]]
     ring
+
+/-- For even `n` the mean primitive of `φₙ` is orthogonal to `φ₀, …, φₙ₋₁`. For `φ₀` this is the
+parity of the Hermite functions, and the ladder relation and `ε φ' = φ` propagate it. -/
+theorem integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero (hc : 0 < c) {i : ℕ}
+    (hi : i < 2 * m) :
+    ∫ x, dilatedHermiteFunction c i x * meanPrimitive (dilatedHermiteFunction c (2 * m)) x = 0 := by
+  have hint (j : ℕ) : Integrable fun x ↦ dilatedHermiteFunction c j x *
+      meanPrimitive (dilatedHermiteFunction c (2 * m)) x :=
+    (integrable_dilatedHermiteFunction c j).mul_bdd
+      (continuous_meanPrimitive (integrable_dilatedHermiteFunction c _)).aestronglyMeasurable
+      (.of_forall fun x ↦ abs_meanPrimitive_le (integrable_dilatedHermiteFunction c _) x)
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+    rcases i with _ | i
+    · refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
+      rw [← mul_zero 2, dilatedHermiteFunction_two_mul_neg, meanPrimitive_apply_neg (c := 1)
+        fun y ↦ by rw [dilatedHermiteFunction_two_mul_neg, one_mul]]
+      ring
+    · have h := integral_mul_meanPrimitive (integrable_deriv_dilatedHermiteFunction c i)
+        (integrable_dilatedHermiteFunction c (2 * m))
+      rw [meanPrimitive_deriv_dilatedHermiteFunction,
+        integral_dilatedHermiteFunction_mul_dilatedHermiteFunction hc, ite_eq_right (by omega),
+        neg_zero] at h
+      simp only [deriv_dilatedHermiteFunction, sub_mul, mul_assoc] at h
+      simp only [← mul_assoc c] at h
+      rw [integral_sub ((hint _).const_mul _) ((hint _).const_mul _), integral_const_mul,
+        integral_const_mul] at h
+      have h0 : c * √((i : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (i - 1) x *
+          meanPrimitive (dilatedHermiteFunction c (2 * m)) x = 0 := by
+        rcases Nat.eq_zero_or_pos i with rfl | hi0
+        · simp
+        · rw [ih (i - 1) (by omega) (by omega), mul_zero]
+      rw [h0, zero_sub, neg_eq_zero] at h
+      exact (mul_eq_zero.1 h).resolve_left (by positivity)
 
 /-! ### The matrix kernel -/
 

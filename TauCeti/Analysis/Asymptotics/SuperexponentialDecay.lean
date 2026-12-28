@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Superexponentially decaying functions on the real line
@@ -31,6 +34,8 @@ multiplication by the coordinate, and the integrability it gives on half-lines `
 * `TauCeti.SuperexponentialDecay.memLp`, `TauCeti.SuperexponentialDecay.integrableOn_Ioi`: a
   superexponentially decaying function lies in every `Lᵖ(s, ∞)` with `p ≠ 0`; in particular it is
   integrable on `(s, ∞)`.
+* `TauCeti.SuperexponentialDecay.integral_Ioi`: the tail integral `t ↦ ∫ₜ^∞ f` of a
+  superexponentially decaying function decays superexponentially.
 -/
 
 public section
@@ -108,6 +113,18 @@ theorem mul {φ ψ : ℝ → R} (hφ : SuperexponentialDecay φ) (hψ : Superexp
 
 end Module
 
+/-- A continuous bilinear map applied to a continuous function which is bounded at `∞` and to a
+superexponentially decaying one decays superexponentially. -/
+theorem clm_apply₂ {𝕜 V G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace 𝕜 E]
+    (hf : SuperexponentialDecay f) (B : V →L[𝕜] E →L[𝕜] G) {v : ℝ → V} (hv : Continuous v)
+    (hO : v =O[atTop] fun _ ↦ (1 : ℝ)) : SuperexponentialDecay fun x ↦ B (v x) (f x) := by
+  refine hf.of_isBigO ((B.continuous.comp hv).clm_apply hf.continuous) ?_
+  obtain ⟨C, hC⟩ := hO.bound
+  refine .of_bound (‖B‖ * C) (hC.mono fun x hx ↦ ?_)
+  rw [norm_one, mul_one] at hx
+  exact (B.le_opNorm₂ _ _).trans (by gcongr)
+
 /-- Multiplication by the coordinate preserves superexponential decay. -/
 theorem id_smul [NormedSpace ℝ E] (hf : SuperexponentialDecay f) :
     SuperexponentialDecay fun x ↦ x • f x := by
@@ -126,6 +143,16 @@ theorem comp_add_const (hf : SuperexponentialDecay f) (t : ℝ) :
   refine h.trans (.of_bound (Real.exp (-(k * t))) (.of_forall fun x ↦ le_of_eq ?_))
   simp only [Function.comp_apply, id_eq, Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
   ring_nf
+
+/-- Every dilate of a superexponentially decaying function by a positive factor decays
+superexponentially. -/
+theorem comp_const_mul (hf : SuperexponentialDecay f) {c : ℝ} (hc : 0 < c) :
+    SuperexponentialDecay fun x ↦ f (c * x) := by
+  refine ⟨hf.continuous.comp (by fun_prop), fun k ↦ ?_⟩
+  have h := (hf.isBigO (k / c)).comp_tendsto (tendsto_id.const_mul_atTop hc)
+  refine h.congr_right fun x ↦ ?_
+  simp only [Function.comp_apply, id_eq]
+  field_simp
 
 /-- The norm of a superexponentially decaying function is at most `C e^{-kx}` on every half-line
 `[s, ∞)`. -/
@@ -151,6 +178,33 @@ theorem memLp (hf : SuperexponentialDecay f) (s : ℝ) {p : ℝ≥0∞} (hp : p 
 /-- A superexponentially decaying function is integrable on every half-line `(s, ∞)`. -/
 theorem integrableOn_Ioi (hf : SuperexponentialDecay f) (s : ℝ) : IntegrableOn f (Ioi s) :=
   memLp_one_iff_integrable.1 (hf.memLp s one_ne_zero)
+
+/-- The tail integral of a superexponentially decaying function has derivative `-f`. -/
+theorem hasDerivAt_integral_Ioi [NormedSpace ℝ E] [CompleteSpace E] (hf : SuperexponentialDecay f)
+    (t : ℝ) : HasDerivAt (fun t ↦ ∫ x in Ioi t, f x) (-f t) t :=
+  (hf.integrableOn_Ioi (t - 1)).hasDerivAt_integral_Ioi hf.continuous.continuousAt (sub_one_lt t)
+
+/-- The tail integral of a superexponentially decaying function decays superexponentially. -/
+theorem integral_Ioi [NormedSpace ℝ E] [CompleteSpace E] (hf : SuperexponentialDecay f) :
+    SuperexponentialDecay fun t ↦ ∫ x in Ioi t, f x := by
+  refine .intro (continuous_iff_continuousAt.2 fun t ↦ (hf.hasDerivAt_integral_Ioi t).continuousAt)
+    fun k ↦ ?_
+  have hk : 0 < max k 1 := lt_max_of_lt_right one_pos
+  obtain ⟨C, hC, hle⟩ := hf.exists_norm_le (max k 1) 0
+  refine .of_bound (C * (1 / max k 1)) ((eventually_ge_atTop 0).mono fun t ht ↦ ?_)
+  have hexp : IntegrableOn (fun x ↦ Real.exp (-(max k 1 * x))) (Ioi t) := by
+    simpa only [neg_mul] using exp_neg_integrableOn_Ioi t hk
+  calc ‖∫ x in Ioi t, f x‖ ≤ ∫ x in Ioi t, C * Real.exp (-(max k 1 * x)) :=
+        norm_integral_le_of_norm_le (hexp.const_mul C)
+          (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hle x (ht.trans hx.le))
+    _ = C * (1 / max k 1) * Real.exp (-(max k 1 * t)) := by
+        simp only [← neg_mul]
+        rw [integral_const_mul, integral_exp_mul_Ioi (neg_neg_of_pos hk)]
+        ring
+    _ ≤ C * (1 / max k 1) * ‖Real.exp (-(k * t))‖ := by
+        rw [Real.norm_eq_abs, Real.abs_exp]
+        gcongr
+        exact le_max_left k 1
 
 end SuperexponentialDecay
 

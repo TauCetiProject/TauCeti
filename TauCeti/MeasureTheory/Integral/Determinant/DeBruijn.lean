@@ -12,7 +12,9 @@ public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Permutation
 import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
-# De Bruijn's integration formula for paired columns
+# De Bruijn's integration formulas
+
+## Paired columns
 
 Let `φ i`, `ψ i`, for `i < 2 N`, be functions on a sigma-finite measure space. For points
 `x 0, …, x (N - 1)`, consider the determinant of size `2 N` whose row `i` is
@@ -25,10 +27,19 @@ products is needed, not that of the single products `φ i * ψ k`. With `ψ i` t
 this is the integral that turns the partition function of a symplectic random matrix ensemble into
 a Pfaffian, as Andréief's identity turns that of a unitary ensemble into a determinant.
 
+## A determinant times a Pfaffian
+
+For functions `φ i`, `i < 2 N`, and an antisymmetric kernel `S`, the integral over `2 N` points of
+`det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 N)!` times the Pfaffian of the matrix of the double
+integrals `∫∫ φ i x * S x y * φ k y`. With `S x y = sign (y - x)`, this is the integral that turns
+the partition function of an orthogonal random matrix ensemble into a Pfaffian.
+
 ## Main results
 
 * `MeasureTheory.integrable_det_fromCols_interleave`: the determinant is integrable.
-* `MeasureTheory.integral_det_fromCols_interleave`: de Bruijn's formula.
+* `MeasureTheory.integral_det_fromCols_interleave`: de Bruijn's formula for paired columns.
+* `MeasureTheory.integral_det_mul_pfaffian`: de Bruijn's formula for a determinant times a
+  Pfaffian.
 
 ## References
 
@@ -98,5 +109,95 @@ theorem integral_det_fromCols_interleave
     φ (σ (finSumFinInterleaveEquiv N (.inl j))) y * ψ (σ (finSumFinInterleaveEquiv N (.inr j))) y -
       φ (σ (finSumFinInterleaveEquiv N (.inr j))) y * ψ (σ (finSumFinInterleaveEquiv N (.inl j))) y]
   simp only [hA, of_apply]
+
+/-! ### A determinant times a Pfaffian -/
+
+/-- The points `x 0, …, x (2 N - 1)` as the `N` pairs `(x (2 j), x (2 j + 1))`. -/
+private theorem measurePreserving_pairs (N : ℕ) :
+    MeasurePreserving (fun (x : Fin (2 * N) → E) (j : Fin N) ↦
+      (x (finSumFinInterleaveEquiv N (.inl j)), x (finSumFinInterleaveEquiv N (.inr j))))
+      (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ.prod μ) :=
+  ((measurePreserving_arrowProdEquivProdArrow E E (Fin N) (fun _ ↦ μ) fun _ ↦ μ).symm.comp
+    (measurePreserving_sumPiEquivProdPi fun _ : Fin N ⊕ Fin N ↦ μ)).comp
+      (measurePreserving_piCongrLeft (fun _ ↦ μ) (finSumFinInterleaveEquiv N)).symm
+
+omit [MeasurableSpace E] in
+/-- Up to the factor `2 ^ N * N!`, the product of a determinant and a Pfaffian is a sum over the
+relabellings of the points of products over the pairs of points. -/
+private theorem two_pow_mul_det_mul_pfaffian (φ : Fin (2 * N) → E → 𝕜) {S : E → E → 𝕜}
+    (hS : ∀ x y, S y x = -S x y) (x : Fin (2 * N) → E) :
+    2 ^ N * N.factorial * ((of fun i j ↦ φ i (x j)).det * (of fun i j ↦ S (x i) (x j)).pfaffian) =
+      ∑ σ : Equiv.Perm (Fin (2 * N)), ∑ τ : Equiv.Perm (Fin (2 * N)), ((τ.sign : ℤ) : 𝕜) * ∏ j,
+        (φ (τ (finSumFinInterleaveEquiv N (.inl j))) (x (σ (finSumFinInterleaveEquiv N (.inl j)))) *
+          S (x (σ (finSumFinInterleaveEquiv N (.inl j))))
+            (x (σ (finSumFinInterleaveEquiv N (.inr j)))) *
+          φ (τ (finSumFinInterleaveEquiv N (.inr j)))
+            (x (σ (finSumFinInterleaveEquiv N (.inr j))))) := by
+  have hSt : (of fun i j ↦ S (x i) (x j))ᵀ = -of fun i j ↦ S (x i) (x j) := by
+    ext i j
+    exact hS _ _
+  rw [mul_left_comm, ← sum_sign_mul_prod_eq_two_pow_mul_factorial_mul_pfaffian hSt, Finset.mul_sum]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  -- The sign of `σ` turns the determinant into that at the relabelled points.
+  rw [← mul_assoc, mul_comm (det _), ← det_permute', det_apply', sum_mul]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  rw [mul_assoc, ← (finSumFinInterleaveEquiv N).prod_comp, Fintype.prod_sum_type,
+    ← prod_mul_distrib, ← prod_mul_distrib]
+  refine congrArg _ (prod_congr rfl fun j _ ↦ ?_)
+  simp only [submatrix_apply, of_apply, id]
+  ring
+
+/-- **De Bruijn's formula for a determinant times a Pfaffian.** Let `S` be antisymmetric and let
+the products `φ i x * S x y * φ k y` be integrable. Then the integral over `x : Fin (2 * N) → E` of
+`det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 * N)!` times the Pfaffian of the matrix of the
+integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`. -/
+theorem integral_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x = -S x y)
+    (h : ∀ i k, Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ)) :
+    ∫ x : Fin (2 * N) → E, (of fun i j ↦ φ i (x j)).det * (of fun i j ↦ S (x i) (x j)).pfaffian
+        ∂Measure.pi (fun _ ↦ μ) =
+      (2 * N).factorial *
+        (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ).pfaffian := by
+  set A : Matrix (Fin (2 * N)) (Fin (2 * N)) 𝕜 :=
+    of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ with hA
+  have hAt : Aᵀ = -A := by
+    ext i k
+    simp only [hA, transpose_apply, Matrix.neg_apply, of_apply]
+    rw [← integral_prod_swap, ← integral_neg]
+    refine integral_congr_ae (.of_forall fun p ↦ ?_)
+    simp only [Prod.fst_swap, Prod.snd_swap, hS p.1 p.2]
+    ring
+  let F (τ : Equiv.Perm (Fin (2 * N))) (y : Fin N → E × E) : 𝕜 :=
+    ∏ j, (φ (τ (finSumFinInterleaveEquiv N (.inl j))) (y j).1 * S (y j).1 (y j).2 *
+      φ (τ (finSumFinInterleaveEquiv N (.inr j))) (y j).2)
+  have hF (τ) : Integrable (F τ) (Measure.pi fun _ ↦ μ.prod μ) :=
+    Integrable.fintype_prod fun j ↦ h _ _
+  have hmp (σ : Equiv.Perm (Fin (2 * N))) :=
+    (measurePreserving_pairs (μ := μ) N).comp
+      (measurePreserving_piCongrLeft (fun _ ↦ μ) σ).symm
+  have hterm (σ τ : Equiv.Perm (Fin (2 * N))) :
+      ∫ x : Fin (2 * N) → E, F τ (fun j ↦ (x (σ (finSumFinInterleaveEquiv N (.inl j))),
+        x (σ (finSumFinInterleaveEquiv N (.inr j))))) ∂Measure.pi (fun _ ↦ μ) =
+      ∏ j, A (τ (finSumFinInterleaveEquiv N (.inl j)))
+        (τ (finSumFinInterleaveEquiv N (.inr j))) := by
+    have hF' := (hF τ).aestronglyMeasurable
+    rw [← (hmp σ).map_eq] at hF'
+    refine ((integral_map (hmp σ).aemeasurable hF').symm.trans (by rw [(hmp σ).map_eq])).trans ?_
+    exact integral_fintype_prod_eq_prod fun j (p : E × E) ↦
+      φ (τ (finSumFinInterleaveEquiv N (.inl j))) p.1 * S p.1 p.2 *
+        φ (τ (finSumFinInterleaveEquiv N (.inr j))) p.2
+  have hc : (2 ^ N * N.factorial : 𝕜) ≠ 0 := by positivity
+  refine mul_left_cancel₀ hc ?_
+  rw [← integral_const_mul, mul_left_comm,
+    ← sum_sign_mul_prod_eq_two_pow_mul_factorial_mul_pfaffian hAt]
+  simp only [two_pow_mul_det_mul_pfaffian φ hS]
+  have hint (σ τ : Equiv.Perm (Fin (2 * N))) : Integrable (fun x : Fin (2 * N) → E ↦
+      ((τ.sign : ℤ) : 𝕜) * F τ fun j ↦ (x (σ (finSumFinInterleaveEquiv N (.inl j))),
+        x (σ (finSumFinInterleaveEquiv N (.inr j))))) (Measure.pi fun _ ↦ μ) :=
+    ((hmp σ).integrable_comp_of_integrable (hF τ)).const_mul _
+  refine (integral_finsetSum _ fun σ _ ↦ integrable_finsetSum _ fun τ _ ↦ hint σ τ).trans ?_
+  have hσ (σ : Equiv.Perm (Fin (2 * N))) := (integral_finsetSum univ fun τ _ ↦ hint σ τ).trans
+    (sum_congr rfl fun τ _ ↦ (integral_const_mul _ _).trans (congrArg _ (hterm σ τ)))
+  refine (sum_congr rfl fun σ _ ↦ hσ σ).trans ?_
+  rw [sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
 
 end MeasureTheory
