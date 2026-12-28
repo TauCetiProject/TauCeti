@@ -7,14 +7,9 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.CellSeminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 
@@ -40,7 +35,7 @@ by bubbles in pressure reconstruction for commuting Raviart–Thomas projections
 
 public section
 
-open MeasureTheory Metric Set
+open MeasureTheory Set
 
 namespace TauCeti.SimplicialMesh
 
@@ -107,83 +102,6 @@ private theorem abs_sub_le_sum_of_nodalSelection (hM : M.HasConnectedStars)
     _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
       (fun a ha ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x, hi, (Finset.mem_filter.mp ha).2⟩)
       (fun a _ _ ↦ mul_nonneg (by norm_num) (hw a))
-
--- Convert the nodal scaling on one cell to the square root of the mass of a touching cell.
-private theorem exists_cellDiam_rpow_le_mul_sqrt_volume (hd : 2 ≤ d) (σ : ℝ) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ M : SimplicialMesh d,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
-      ∀ {i j : Fin M.numCells},
-        ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
-        (M.cell i).cellDiam ^ ((d : ℝ) / 2) ≤
-          B * √(volume.real (M.cell j).closedInterior) := by
-  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := d) σ
-  let V := volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)
-  have hV : 0 < V := measureReal_ball_pos volume _ one_pos
-  have _hk := zero_le_one.trans hκ
-  refine ⟨(κ * |σ| * 2) ^ ((d : ℝ) / 2) / √V, by positivity, fun M hσ hM i j hij ↦ ?_⟩
-  have hdiam : (M.cell i).cellDiam ≤ κ * |σ| * 2 * (M.cell j).inradius := by
-    rw [mul_assoc _ 2, ← Affine.Simplex.cellInball_def, mul_assoc]
-    apply (hcmp M hσ hM (.inr hd) hij).trans
-    gcongr
-    exact (hσ j).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (M.cell j).cellInball_pos.le)
-  have hball := ((M.cell j).ball_incenter_inradius_subset_interior
-    (M.affineSpan_cell_eq_top j)).trans (M.cell j).interior_subset_closedInterior
-  have hvol := Real.sqrt_le_sqrt
-    (measureReal_mono (μ := volume) hball (M.cell j).isCompact_closedInterior.measure_lt_top.ne)
-  rw [Measure.sqrt_addHaar_real_ball _ _ (M.cell j).inradius_pos,
-    finrank_euclideanSpace_fin] at hvol
-  apply (Real.rpow_le_rpow (M.cell i).cellDiam_nonneg hdiam (by positivity :
-    0 ≤ (d : ℝ) / 2)).trans
-  rw [Real.mul_rpow (by positivity) (M.cell j).inradius_pos.le, div_mul_eq_mul_div]
-  rw [le_div_iff₀ (Real.sqrt_pos.mpr hV), mul_assoc]
-  exact mul_le_mul_of_nonneg_left hvol (by positivity)
-
-open scoped Classical in
-/-- A nodal estimate by sums over touching cells gives a weighted L² estimate for the scaled
-cell seminorms. The comparison constant for the weights is local, so weights may vary globally
-on a graded mesh. The Lagrange function being estimated may itself depend on the cell. -/
-theorem exists_sum_mul_cellSeminorm_sq_le_of_abs_le_sum {k : ℕ} (hk : 0 < k)
-    (hd : 2 ≤ d) (σ A : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
-      ∀ w y : Fin M.numCells → ℝ, (∀ i, 0 ≤ w i) → (∀ i, 0 ≤ y i) →
-      (∀ i j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
-        w i ≤ A * w j) →
-      ∀ v : Fin M.numCells → M.lagrangeSpace k,
-      (∀ i x, x ∈ M.globalNodes k → x ∈ (M.cell i).closedInterior →
-        |(v i).val x| ≤
-          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, y j) →
-      ∑ i, (w i * M.cellSeminorm i (M.lagrangeEquivW1p k 2 (v i)).val) ^ 2 ≤
-        C * ∑ j, volume.real (M.cell j).closedInterior * (w j * y j) ^ 2 := by
-  obtain ⟨B, _, hscale⟩ := exists_cellDiam_rpow_le_mul_sqrt_volume hd σ
-  obtain ⟨D, hD, hnode⟩ := exists_cellSeminorm_lagrangeEquivW1p_le (d := d) (p := 2) hk σ
-  let N : ℝ := ((d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ : ℕ)
-  refine ⟨(A * D * B) ^ 2 * (N * N), by unfold N; positivity,
-    fun M hσ hM w y hw hy hcmp v hv ↦ ?_⟩
-  let z := fun j ↦ √(volume.real (M.cell j).closedInterior) * (w j * y j)
-  let X := fun i ↦ w i * M.cellSeminorm i (M.lagrangeEquivW1p k 2 (v i)).val
-  have hlocal (i) : X i ≤ A * D * B *
-      ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, z j := by
-    have hi := hnode M i (hσ i) (v i) (hv i)
-    rw [ENNReal.toReal_ofNat] at hi
-    apply (mul_le_mul_of_nonneg_left hi (hw i)).trans
-    simp only [Finset.mul_sum]
-    refine Finset.sum_le_sum fun j hj ↦ ?_
-    have hij := (Finset.mem_filter.mp hj).2
-    have h := hscale M hσ hM hij
-    calc
-      _ ≤ A * w j * (D * (B * √(volume.real (M.cell j).closedInterior)) * y j) := by
-        have := (M.cell i).cellDiam_nonneg
-        have := hy j
-        exact mul_le_mul (hcmp i j hij) (by gcongr) (by positivity)
-          ((hw i).trans (hcmp i j hij))
-      _ = _ := by unfold z; ring
-  have h := M.sum_rpow_le_of_le_sum_inter_nonempty hσ
-    (fun i ↦ mul_nonneg (hw i) (apply_nonneg _ _))
-    (fun j ↦ mul_nonneg (Real.sqrt_nonneg _) (mul_nonneg (hw j) (hy j)))
-    (r := 2) one_le_two hlocal
-  simpa only [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one, X, z, N,
-    mul_pow, Real.sq_sqrt (measureReal_nonneg)] using h
 
 -- Apply the weighted patch estimate to the difference from the constant on each cell.
 private theorem exists_sum_sq_cellSeminorm_sub_const_le (hd : 2 ≤ d) (σ : ℝ) :
@@ -254,12 +172,16 @@ theorem exists_cellAverageSmoothing (hd : 2 ≤ d) (σ : ℝ) :
   obtain ⟨D, _, herr⟩ := exists_sum_sq_cellSeminorm_sub_const_le hd σ
   refine ⟨max C D, hC.trans (le_max_left _ _), fun M hσ hM ↦ ?_⟩
   obtain ⟨T, hT⟩ := M.exists_nodalSelection
-  let S := ((M.lagrangeSubmoduleW1p 1 M.domainOpens 2).subtype.comp
-    ((M.lagrangeEquivW1p 1 2).toLinearMap.comp T)).codRestrict
-      (W1p0 volume M.domainOpens 2) fun m ↦
-        M.coe_lagrangeEquivW1p_mem_w1p0Submodule (by norm_num) (T m) (hT m).1
-  refine ⟨S, fun m ↦ ⟨M.mem_lagrangeSubmoduleW1p0_iff.mpr
-    (M.lagrangeEquivW1p 1 2 (T m)).property, ?_, ?_⟩⟩
+  let F := (M.lagrangeSubmoduleW1p 1 M.domainOpens 2).subtype.comp
+    ((M.lagrangeEquivW1p 1 2).toLinearMap.comp T)
+  have hF (m) : F m = (M.lagrangeEquivW1p 1 2 (T m)).val := by
+    simp only [F, LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
+  have h₀ (m) : F m ∈ W1p0 volume M.domainOpens 2 := by
+    rw [hF]
+    exact M.coe_lagrangeEquivW1p_mem_w1p0Submodule (by norm_num) (T m) (hT m).1
+  refine ⟨F.codRestrict _ h₀, fun m ↦ ?_⟩
+  rw [M.mem_lagrangeSubmoduleW1p0_iff, LinearMap.codRestrict_apply, hF]
+  refine ⟨(M.lagrangeEquivW1p 1 2 (T m)).property, ?_, ?_⟩
   · have ht := hpatch M hσ hM (fun _ ↦ 1) (fun j ↦ |m j|) (fun _ ↦ zero_le_one)
       (fun _ ↦ abs_nonneg _) (fun _ _ _ ↦ by simp) (fun _ ↦ T m) (fun i x hx hi ↦ by
         by_cases h : x ∈ frontier M.domain
@@ -277,45 +199,6 @@ theorem exists_cellAverageSmoothing (hd : 2 ≤ d) (σ : ℝ) :
     exact (M.cell i).norm_value_le_cellSeminorm _
   · exact (herr M hσ hM m (T m) (hT m).1 (hT m).2).trans
       (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity))
-
--- Separate the within-cell fluctuation from the error in smoothing the means.
-omit [NeZero d] in
-private theorem lpNorm_sub_value_div_cellDiam_sq_le (i : Fin M.numCells)
-    (q : Lp ℝ 2 (volume.restrict M.domainOpens)) (u : W1p volume M.domainOpens 2) (c : ℝ) :
-    (lpNorm (q - W1p.value u : Lp ℝ 2 (volume.restrict M.domainOpens)) 2
-        (volume.restrict (M.cell i).closedInterior) / (M.cell i).cellDiam) ^ 2 ≤
-      2 * (((M.cell i).cellDiam ^ 2)⁻¹ *
-        (∫ x in (M.cell i).closedInterior, (q x - c) ^ 2) +
-        (M.cellSeminorm i (u - W1p.const c) / (M.cell i).cellDiam) ^ 2) := by
-  let K := M.cell i
-  let ν := volume.restrict K.closedInterior
-  have hq := (Lp.memLp q).mono_measure
-    ((Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
-      M.restrict_domainOpens.symm)
-  have : IsFiniteMeasure ν :=
-    isFiniteMeasure_restrict.mpr K.isCompact_closedInterior.measure_lt_top.ne
-  have hc : MemLp (fun _ ↦ c) 2 ν := memLp_const c
-  have he : lpNorm (⇑(W1p.value u) - fun _ ↦ c) 2 ν ≤ M.cellSeminorm i (u - W1p.const c) := by
-    rw [cellSeminorm_apply]
-    apply le_trans _ (K.norm_value_le_cellSeminorm _)
-    rw [Lp.norm_eq_lpNorm_of_ae_eq (W1p.value_restrictL_ae _ _), K.coe_cellOpen,
-      ← K.convex_closedInterior.restrict_eq_restrict_interior volume]
-    apply le_of_eq
-    apply lpNorm_congr_ae
-    apply M.ae_restrict_domainOpens_iff.mp _ i
-    rw [map_sub]
-    exact ((Lp.coeFn_sub _ _).trans (Filter.EventuallyEq.rfl.sub (W1p.value_const_ae c))).symm
-  have hf : lpNorm (⇑q - fun _ ↦ c) 2 ν ^ 2 = ∫ x in K.closedInterior, (q x - c) ^ 2 := by
-    simpa only [Nat.cast_ofNat, Pi.sub_apply, Real.norm_eq_abs, sq_abs] using
-      lpNorm_natCast_pow_eq_integral_norm_pow (hq.sub hc).aestronglyMeasurable (n := 2) two_ne_zero
-  rw [lpNorm_congr_ae (M.ae_restrict_domainOpens_iff.mp (Lp.coeFn_sub q (W1p.value u)) i)]
-  have ht := lpNorm_sub_le_lpNorm_sub_add_lpNorm_sub (h := ⇑(W1p.value u)) hq hc one_le_two
-  rw [lpNorm_sub_comm (fun _ ↦ c)] at ht
-  have h := div_le_div_of_nonneg_right (ht.trans (add_le_add_right he _)) K.cellDiam_nonneg
-  rw [add_div] at h
-  refine (pow_le_pow_left₀ (div_nonneg lpNorm_nonneg K.cellDiam_nonneg) h 2).trans
-    (add_sq_le.trans_eq ?_)
-  rw [div_pow, hf, inv_mul_eq_div]
 
 /-- **Smoothing L² pressures.** A continuous linear map into the Dirichlet piecewise affine
 space is uniformly bounded in L², with gradient controlled by jumps of cell averages. The error

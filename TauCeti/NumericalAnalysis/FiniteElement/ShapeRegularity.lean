@@ -12,6 +12,8 @@ import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Local consequences of shape regularity
@@ -217,5 +219,38 @@ theorem exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (σ : ℝ) :
   · exact le_mul_of_one_le_left (M.cell i).cellDiam_nonneg (le_max_right _ _)
   · exact (M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty hd hσ hM hij).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell j).cellDiam_nonneg)
+
+open MeasureTheory in
+/-- On a shape-regular mesh with connected stars in dimension at least two, the diameter of
+a cell raised to the power `d / 2` is bounded by a uniform multiple of the square root of
+the volume of any touching cell. -/
+theorem exists_cellDiam_rpow_le_mul_sqrt_volume (hd : 2 ≤ d) (σ : ℝ) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ {i j : Fin M.numCells},
+        ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        (M.cell i).cellDiam ^ ((d : ℝ) / 2) ≤
+          B * √(volume.real (M.cell j).closedInterior) := by
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := d) σ
+  let V := volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)
+  have hV : 0 < V := measureReal_ball_pos volume _ one_pos
+  have _hk := zero_le_one.trans hκ
+  refine ⟨(κ * |σ| * 2) ^ ((d : ℝ) / 2) / √V, by positivity, fun M hσ hM i j hij ↦ ?_⟩
+  have hdiam : (M.cell i).cellDiam ≤ κ * |σ| * 2 * (M.cell j).inradius := by
+    rw [mul_assoc _ 2, ← Affine.Simplex.cellInball_def, mul_assoc]
+    apply (hcmp M hσ hM (.inr hd) hij).trans
+    gcongr
+    exact (hσ j).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (M.cell j).cellInball_pos.le)
+  have hball := ((M.cell j).ball_incenter_inradius_subset_interior
+    (M.affineSpan_cell_eq_top j)).trans (M.cell j).interior_subset_closedInterior
+  have hvol := Real.sqrt_le_sqrt
+    (measureReal_mono (μ := volume) hball (M.cell j).isCompact_closedInterior.measure_lt_top.ne)
+  rw [Measure.sqrt_addHaar_real_ball _ _ (M.cell j).inradius_pos,
+    finrank_euclideanSpace_fin] at hvol
+  apply (Real.rpow_le_rpow (M.cell i).cellDiam_nonneg hdiam (by positivity :
+    0 ≤ (d : ℝ) / 2)).trans
+  rw [Real.mul_rpow (by positivity) (M.cell j).inradius_pos.le, div_mul_eq_mul_div]
+  rw [le_div_iff₀ (Real.sqrt_pos.mpr hV), mul_assoc]
+  exact mul_le_mul_of_nonneg_left hvol (by positivity)
 
 end TauCeti.SimplicialMesh
