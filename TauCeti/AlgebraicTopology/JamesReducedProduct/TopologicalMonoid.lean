@@ -14,8 +14,8 @@ import TauCeti.Topology.Separation.Quotient
 # The James reduced product of a CW complex with countably many cells is a topological monoid
 
 The multiplication of the James reduced product `J X` is continuous on the compactly generated
-product `k(J X × J X)` (`TauCeti.JamesReducedProduct.continuous_mul_compactlyGenerated`), so `J X`
-is a topological monoid as soon as the product topology of `J X × J X` is compactly generated.
+product `k(J X × J X)` (it is an instance of `TauCeti.KContinuousMul`), so `J X` is a topological
+monoid as soon as the product topology of `J X × J X` is compactly generated.
 This file shows that it is when `X` is a Hausdorff `k_ω`-space: the union of an increasing sequence
 of compact subsets `A n` carrying the topology coherent with them. A Hausdorff CW complex with
 countably many cells is such a space (`TauCeti.exists_isCoherentWith_monotone_isCompact`), so its
@@ -238,7 +238,7 @@ theorem continuousMul_of_isCoherentWith [T2Space X] (hAc : IsCoherentWith (range
       have := isCompact_iff_compactSpace.1 ((hKK n).prod (hKK n))
       have := (Homeomorph.Set.prod (K n) (K n)).symm.t2Space
       inferInstance
-  exact continuousMul_of_uCompactlyGeneratedSpace_prod
+  exact KContinuousMul.continuousMul
 
 /-- **The James reduced product of a Hausdorff CW complex with countably many cells is a
 topological monoid**: its multiplication is continuous for the product topology of `J X × J X`. -/

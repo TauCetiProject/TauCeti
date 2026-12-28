@@ -48,6 +48,8 @@ The computation on points rests on the functoriality of the base change comparis
   two morphisms to `G(k, E)` on classified quotients.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isClosedImmersion_grassmannianToPullback`: the morphism
   `G(k, F) ⟶ X ×_S G(k, E)` is a closed immersion.
+* `AlgebraicGeometry.Scheme.Modules.Hom.isPullback_grassmannianPullbackHom`: for an isomorphism
+  `p : f^* E ⟶ F`, the Grassmannian `G(k, F)` is the base change `X ×_S G(k, E)`.
 
 ## References
 
@@ -237,5 +239,25 @@ instance isClosedImmersion_grassmannianToPullback :
     IsClosedImmersion (p.grassmannianToPullback k) := by
   rw [grassmannianToPullback_eq_grassmannianComap_comp]
   infer_instance
+
+end AlgebraicGeometry.Scheme.Modules.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules.Hom
+
+variable {X S : Scheme.{u}} {f : X ⟶ S} {E : S.Modules} [E.IsQuasicoherent] {F : X.Modules}
+  [F.IsQuasicoherent] (p : (Modules.pullback f).obj E ⟶ F) [IsIso p] (k : ℕ)
+
+/-- **Base change of the relative Grassmannian along an isomorphism.** For an isomorphism
+`p : f^* E ⟶ F` with `f : X ⟶ S`, the Grassmannian `G(k, F)` is the fibre product
+`X ×_S G(k, E)`, through `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianPullbackHom`. -/
+theorem isPullback_grassmannianPullbackHom :
+    IsPullback (grassmannianToBase F k) (p.grassmannianPullbackHom k) f
+      (grassmannianToBase E k) := by
+  have h₁ : IsPullback (p.grassmannianComap k) (grassmannianToBase F k)
+      (grassmannianToBase _ k) (𝟙 X) :=
+    .of_horiz_isIso ⟨by rw [Category.comp_id, grassmannianComap_toBase]⟩
+  rw [grassmannianPullbackHom_def]
+  simpa only [Category.id_comp] using
+    (h₁.paste_horiz (f.isPullback_pullbackGrassmannianHom E k).flip).flip
 
 end AlgebraicGeometry.Scheme.Modules.Hom

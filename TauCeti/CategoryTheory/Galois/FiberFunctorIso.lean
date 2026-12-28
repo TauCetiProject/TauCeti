@@ -38,6 +38,8 @@ to the case of the morphism universe of `C` along the equivalence `FintypeCat.uS
 
 ## Main results
 
+* `CategoryTheory.PreGaloisCategory.FiberFunctor.galoisCategory`: a pre-Galois category with a fibre
+  functor is a Galois category.
 * `CategoryTheory.PreGaloisCategory.FiberFunctor.bijective_app`: a natural transformation
   between fibre functors is bijective on every fibre.
 * `CategoryTheory.PreGaloisCategory.FiberFunctor.isIso`: every natural transformation between
@@ -66,13 +68,18 @@ variable {C : Type u₁} [Category.{u₂} C] [PreGaloisCategory C]
 
 namespace FiberFunctor
 
+/-- **A pre-Galois category with a fibre functor is a Galois category**, for fibre functors valued
+in finite types of any universe. -/
+theorem galoisCategory (F : C ⥤ FintypeCat.{w}) [FiberFunctor F] : GaloisCategory C :=
+  ⟨⟨F ⋙ FintypeCat.uSwitch.{w, u₂}, inferInstance⟩⟩
+
 section Bijective
 
 variable {F G : C ⥤ FintypeCat.{w}} [FiberFunctor F] [FiberFunctor G]
 
 /-- **A natural transformation between fibre functors is bijective on every fibre.** -/
 theorem bijective_app (η : F ⟶ G) (X : C) : Function.Bijective (η.app X) := by
-  have : GaloisCategory C := ⟨⟨F ⋙ FintypeCat.uSwitch.{w, u₂}, inferInstance⟩⟩
+  have := galoisCategory F
   have nat {Y Z : C} (f : Y ⟶ Z) (y : F.obj Y) : η.app Z (F.map f y) = G.map f (η.app Y y) :=
     congr($(η.naturality f) y)
   constructor
@@ -108,7 +115,7 @@ section Existence
 is pro-represented by its pointed Galois objects. -/
 private theorem nonempty_hom_aux (F G : C ⥤ FintypeCat.{u₂}) [FiberFunctor F] [FiberFunctor G] :
     Nonempty (F ⟶ G) := by
-  have : GaloisCategory C := ⟨⟨F, inferInstance⟩⟩
+  have := galoisCategory F
   -- By the pro-Coyoneda lemma, a natural transformation `F ⟶ G` is a compatible family of
   -- points of `G` on the pointed Galois objects of `F`; these fibres are finite and nonempty.
   let D := PointedGaloisObject.incl F ⋙ (G ⋙ FintypeCat.incl) ⋙ uliftFunctor.{u₁}
