@@ -271,6 +271,14 @@ theorem lift_mapRightDualIso (X : S.PresentedRigid R) :
   (CategoryTheory.Quotient.lift_mapRightDualIso _ _ X).trans
     (FreeRigid.lift_mapRightDualIso fo fc X.as)
 
+/-- The bidual comparison of `lift fo fc h` is the identity since the lift preserves chosen
+right duals strictly. -/
+@[simp]
+theorem lift_mapDoubleRightDualIso (X : S.PresentedRigid R) :
+    (lift fo fc h).mapDoubleRightDualIso X = Iso.refl _ :=
+  (CategoryTheory.Quotient.lift_mapDoubleRightDualIso _ _ X).trans
+    (FreeRigid.lift_mapDoubleRightDualIso fo fc X.as)
+
 /-- The comparison between the image of the chosen left dual under `lift fo fc h` and the chosen
 left dual of the image is the identity: `lift fo fc h` preserves chosen left duals on the
 nose. -/

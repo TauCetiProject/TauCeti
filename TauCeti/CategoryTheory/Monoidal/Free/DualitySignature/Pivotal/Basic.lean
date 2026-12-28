@@ -395,13 +395,7 @@ theorem lift_mapDoubleRightDualIso (X : S.FreePivotal) :
       eqToIso ((lift_obj_rightDual fo fc Xᘁ).trans
         (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))) := by
   unfold lift
-  have h := CategoryTheory.Quotient.lift_mapDoubleRightDualIso_obj
-    (r := HomRel.MonoidalClosure (Relations (S := S))) (rigidLift fo fc)
-    (fun _ _ _ _ h ↦ HomRel.MonoidalClosure.map_eq
-      (fun _ _ _ _ hr ↦ rigidLift_map_relations fo fc hr) h) X.as
-  exact h.trans
-    (FreeRigid.lift_mapDoubleRightDualIso (S := S.withPivotalCoupons)
-      fo (interpretCoupon fo fc) X.as)
+  exact PresentedRigid.lift_mapDoubleRightDualIso ..
 
 /-- The lift takes right-dual evaluation to right-dual evaluation in the target. -/
 @[simp]
@@ -414,6 +408,7 @@ theorem lift_map_evaluation_rightDual (X : S.FreePivotal) :
   unfold lift
   refine (PresentedRigid.lift_map_evaluation_rightDual (R := Relations (S := S)) fo
     (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) X).trans ?_
+  -- The lift preserves tensor and unit objects and the right dual definitionally.
   change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
 
@@ -428,6 +423,7 @@ theorem lift_map_coevaluation_rightDual (X : S.FreePivotal) :
   unfold lift
   refine (PresentedRigid.lift_map_coevaluation_rightDual (R := Relations (S := S)) fo
     (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) X).trans ?_
+  -- The lift preserves tensor and unit objects and the right dual definitionally.
   change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
 
@@ -442,6 +438,7 @@ theorem lift_map_evaluation_leftDual (X : S.FreePivotal) :
   unfold lift
   refine (PresentedRigid.lift_map_evaluation_leftDual (R := Relations (S := S)) fo
     (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) X).trans ?_
+  -- The lift preserves tensor and unit objects and the left dual definitionally.
   change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
 
@@ -456,6 +453,7 @@ theorem lift_map_coevaluation_leftDual (X : S.FreePivotal) :
   unfold lift
   refine (PresentedRigid.lift_map_coevaluation_leftDual (R := Relations (S := S)) fo
     (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) X).trans ?_
+  -- The lift preserves tensor and unit objects and the left dual definitionally.
   change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
 
@@ -471,6 +469,7 @@ theorem lift_map {X Y : S.withPivotalCoupons.FreeRigid} (f : X ⟶ Y) :
             (interpretCoupon fo fc) Y).trans (lift_obj fo fc Y).symm) :=
   (PresentedRigid.lift_map (R := Relations (S := S)) fo (interpretCoupon fo fc)
     (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) f).trans
+    -- Both lifts evaluate the same formal object definitionally, so the transports are identities.
     ((Category.id_comp _).symm.trans (congrArg (𝟙 _ ≫ ·) (Category.comp_id _).symm))
 
 /-- The extension takes the original coupon to its assigned morphism. -/
