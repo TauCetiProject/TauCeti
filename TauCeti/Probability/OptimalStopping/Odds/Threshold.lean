@@ -45,6 +45,8 @@ winning when no later trial succeeds, or goes on to trial `i + 1`.
   largest index satisfying the condition, and the condition fails above it.
 * `TauCeti.oneSuccessProb_max_oddsThreshold`: the backward-induction equation for the value of
   the stopping problem started at trial `i`.
+* `TauCeti.oneSuccessProb_le_oneSuccessProb_oddsThreshold`: among the rules that stop on the first
+  success from a fixed trial `k` on, the one from the odds threshold wins most often.
 
 ## References
 
@@ -203,5 +205,48 @@ theorem oneSuccessProb_max_oddsThreshold (hp : ∀ j < n, 0 ≤ p j ∧ p j ≤ 
       max_eq_left (oneSuccessProb_lt_prod_of_oddsThreshold_lt (by omega)).le,
       oneSuccessProb_of_lt hi]
     ring
+
+
+/-- **The odds threshold is the best starting trial.** For success probabilities in `[0, 1]`, the
+probability `oneSuccessProb p k n` of exactly one success among trials `k, …, n - 1`, which is the
+winning probability of the rule that stops on the first success from trial `k` on, is largest at
+`k = oddsThreshold p n`. -/
+theorem oneSuccessProb_le_oneSuccessProb_oddsThreshold (hp : ∀ j < n, 0 ≤ p j ∧ p j ≤ 1) (k : ℕ) :
+    oneSuccessProb p k n ≤ oneSuccessProb p (oddsThreshold p n) n := by
+  -- `V i` is the value of the stopping problem started at trial `i`.
+  set V : ℕ → ℝ := fun i ↦ oneSuccessProb p (max i (oddsThreshold p n)) n with hV
+  have hbellman {i : ℕ} (hi : i < n) := oneSuccessProb_max_oddsThreshold hp hi
+  -- The value can only decrease as trials pass.
+  have hanti {i : ℕ} (hi : i ≤ n) : V i ≤ V 0 := by
+    induction i with
+    | zero => exact le_rfl
+    | succ i ih =>
+      refine le_trans ?_ (ih (by omega))
+      have h := hbellman (i := i) (by omega)
+      simp only [hV]
+      nlinarith [le_max_right (∏ j ∈ Ico (i + 1) n, (1 - p j))
+        (oneSuccessProb p (max (i + 1) (oddsThreshold p n)) n), (hp i (by omega)).1]
+  -- Starting at trial `i` does at most as well as the value, by backward induction.
+  have hle (d : ℕ) (hd : d ≤ n) : oneSuccessProb p (n - d) n ≤ V (n - d) := by
+    induction d with
+    | zero => simp [hV]
+    | succ d ih =>
+      have hi : n - (d + 1) < n := by omega
+      have h := hbellman hi
+      rw [show n - (d + 1) + 1 = n - d by omega] at h
+      simp only [hV] at ih ⊢
+      rw [h, oneSuccessProb_of_lt hi, show n - (d + 1) + 1 = n - d by omega]
+      have := ih (by omega)
+      nlinarith [le_max_left (∏ j ∈ Ico (n - d) n, (1 - p j))
+        (oneSuccessProb p (max (n - d) (oddsThreshold p n)) n),
+        le_max_right (∏ j ∈ Ico (n - d) n, (1 - p j))
+        (oneSuccessProb p (max (n - d) (oddsThreshold p n)) n), (hp _ hi).1, (hp _ hi).2]
+  rcases lt_or_ge k n with hk | hk
+  · have h := (hle (n - k) (by omega)).trans (hanti (by omega))
+    rw [Nat.sub_sub_self hk.le] at h
+    simpa only [hV, Nat.zero_max] using h
+  · rw [oneSuccessProb_of_le hk]
+    exact oneSuccessProb_nonneg (fun j hj ↦ (hp j (mem_Ico.1 hj).2).1)
+      fun j hj ↦ (hp j (mem_Ico.1 hj).2).2
 
 end TauCeti

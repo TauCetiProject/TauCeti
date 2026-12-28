@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.OptimalThreshold
+public import TauCeti.Probability.OptimalStopping.Odds.Threshold
 public import TauCeti.Probability.OptimalStopping.Secretary.ThresholdRule
 import TauCeti.Probability.OptimalStopping.Odds.Optimality
 
@@ -25,6 +26,8 @@ even when the whole rank is observed at each step. The increments of
 
 * For `n ≥ 1`, `TauCeti.isGreatest_thresholdWinProb` gives the maximum over thresholds in
   `[1, n]` and `TauCeti.isLeast_secretaryThreshold` identifies the first to attain it.
+* `TauCeti.secretaryValue_eq_oneSuccessProb_oddsThreshold`: the value is that of the odds problem
+  with success probabilities `1 / (j + 1)`.
 * `TauCeti.secretary_isGreatest` gives the maximum expected reward over stopping times of the
   rank filtration that stop before `n` everywhere, for `n ≥ 1`.
 * `TauCeti.integral_stoppedValue_thresholdRule_secretaryThreshold` evaluates the expected
@@ -114,6 +117,27 @@ theorem isGreatest_thresholdWinProb (hn : n ≠ 0) :
   rintro _ ⟨r, hr, rfl⟩
   exact isMaxOn_iff.mp (isMaxOn_Icc_of_mono_anti (strictMonoOn_thresholdWinProb n).monotoneOn
     (antitoneOn_thresholdWinProb n)) r hr
+
+/-- **The secretary problem as an odds problem.** The value of the secretary problem with `n`
+candidates is the value of Bruss's odds problem for trials of success probabilities `1 / (j + 1)`,
+the probabilities that candidate `j` is relatively best: the probability of exactly one success
+from the odds threshold on. -/
+theorem secretaryValue_eq_oneSuccessProb_oddsThreshold (n : ℕ) :
+    secretaryValue n = oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹)
+      (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) n) n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hp (j : ℕ) (_ : j < n) : 0 ≤ ((j : ℝ) + 1)⁻¹ ∧ ((j : ℝ) + 1)⁻¹ ≤ 1 :=
+    ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩
+  refine le_antisymm ?_ ?_
+  · -- The least optimal threshold rule starts at trial `secretaryThreshold n - 1`.
+    rw [secretaryValue_def, ← Nat.sub_add_cancel (one_le_secretaryThreshold n),
+      thresholdWinProb_add_one_eq_oneSuccessProb]
+    exact oneSuccessProb_le_oneSuccessProb_oddsThreshold hp _
+  · -- The odds rule is the threshold rule with threshold `oddsThreshold + 1`.
+    rw [← thresholdWinProb_add_one_eq_oneSuccessProb]
+    exact (isGreatest_thresholdWinProb hn).2
+      ⟨_, ⟨Nat.le_add_left 1 _, Nat.lt_iff_add_one_le.mp (oddsThreshold_lt hn)⟩, rfl⟩
 
 section StoppingTimes
 
