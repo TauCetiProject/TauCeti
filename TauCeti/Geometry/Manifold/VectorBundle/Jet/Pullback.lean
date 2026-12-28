@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Jet.FirstJet
 public import TauCeti.Geometry.Manifold.VectorBundle.Jet.OpenRestriction
 public import TauCeti.Geometry.Manifold.VectorBundle.Jet.Symbol
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.FiberBundle.Pullback
 
@@ -347,32 +348,7 @@ private theorem writtenLocalInverse_extChartAt {x : N} (hf : IsLocalDiffeomorphA
   simp only [writtenLocalInverse, Function.comp_apply, extChartAt_to_inv,
     hf.localInverse_left_inv hf.localInverse_mem_target]
 
-omit [J.Boundaryless] [ContinuousMapClass K N M] [IsManifold I r M] [IsManifold J r N] in
-/-- The local inverse of `f` written in charts is `C^r` at the image of `f x`. -/
-private theorem contDiffAt_writtenLocalInverse {x : N} (hf : IsLocalDiffeomorphAt J I r f x) :
-    ContDiffAt 𝕜 r (writtenLocalInverse hf) (extChartAt I (f x) (f x)) := by
-  have h := hf.contMDiffAt_localInverse.contDiffAt_writtenInExtChartAt
-  rwa [writtenInExtChartAt, hf.localInverse_left_inv hf.localInverse_mem_target] at h
-
-omit [J.Boundaryless] [ContinuousMapClass K N M] [IsManifold I r M] [IsManifold J r N] in
-/-- Near the image of `f x`, the local inverse of `f` written in charts is a right inverse of `f`
-written in charts. -/
-private theorem writtenInExtChartAt_comp_writtenLocalInverse {x : N}
-    (hf : IsLocalDiffeomorphAt J I r f x) :
-    writtenInExtChartAt J I x f ∘ writtenLocalInverse hf =ᶠ[𝓝 (extChartAt I (f x) (f x))] id := by
-  have ht : Tendsto (extChartAt I (f x)).symm (𝓝 (extChartAt I (f x) (f x))) (𝓝 (f x)) := by
-    simpa only [ContinuousAt, extChartAt_to_inv] using continuousAt_extChartAt_symm (I := I) (f x)
-  have hsource : ∀ᶠ y in 𝓝 (f x), hf.localInverse y ∈ (extChartAt J x).source :=
-    hf.continuousAt_localInverse.preimage_mem_nhds (by
-      rw [hf.localInverse_left_inv hf.localInverse_mem_target]
-      exact extChartAt_source_mem_nhds x)
-  filter_upwards [extChartAt_target_mem_nhds (I := I) (f x), ht.eventually hsource,
-    ht.eventually hf.localInverse_eventuallyEq_right] with z hz hzx hzf
-  simp only [Function.comp_apply, id_eq] at hzf
-  simp only [writtenInExtChartAt, writtenLocalInverse, Function.comp_apply, id_eq,
-    (extChartAt J x).left_inv hzx, hzf, (extChartAt I (f x)).right_inv hz]
-
-omit [I.Boundaryless] [IsManifold I r M] [IsManifold J r N] in
+omit [I.Boundaryless] [ContinuousMapClass K N M] [IsManifold I r M] [IsManifold J r N] in
 /-- Near the image of `x`, the local inverse of `f` written in charts is a left inverse of `f`
 written in charts. -/
 private theorem writtenLocalInverse_comp_writtenInExtChartAt {x : N}
@@ -380,13 +356,9 @@ private theorem writtenLocalInverse_comp_writtenInExtChartAt {x : N}
     writtenLocalInverse hf ∘ writtenInExtChartAt J I x f =ᶠ[𝓝 (extChartAt J x x)] id := by
   have ht : Tendsto (extChartAt J x).symm (𝓝 (extChartAt J x x)) (𝓝 x) := by
     simpa only [ContinuousAt, extChartAt_to_inv] using continuousAt_extChartAt_symm (I := J) x
-  have hsource : ∀ᶠ y in 𝓝 x, f y ∈ (extChartAt I (f x)).source :=
-    (map_continuous f).continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds (f x))
-  filter_upwards [extChartAt_target_mem_nhds (I := J) x, ht.eventually hsource,
-    ht.eventually hf.localInverse_eventuallyEq_left] with z hz hzx hzf
-  simp only [Function.comp_apply, id_eq] at hzf
-  simp only [writtenInExtChartAt, writtenLocalInverse, Function.comp_apply, id_eq,
-    (extChartAt I (f x)).left_inv hzx, hzf, (extChartAt J x).right_inv hz]
+  filter_upwards [ht.eventually hf.extChartAt_comp_localInverse_eventuallyEq,
+    extChartAt_target_mem_nhds (I := J) x] with z hz hz'
+  exact hz.trans ((extChartAt J x).right_inv hz')
 
 variable (I J F r) (f)
 
@@ -399,19 +371,23 @@ def pullbackEquiv {x : N} (hf : IsLocalDiffeomorphAt J I r f x) :
   have hc := hf.contMDiffAt.contDiffAt_writtenInExtChartAt
   have hx := writtenInExtChartAt_apply_extChartAt (I := J) (I' := I) (f := f)
     (mem_extChartAt_source (I := J) x)
+  have hd : ContDiffAt 𝕜 r (writtenLocalInverse hf) (extChartAt I (f x) (f x)) :=
+    hf.contDiffAt_extChartAt_comp_localInverse
   ContinuousLinearEquiv.ofContinuousLinearMap (pullbackMap I J F r f x)
     (symmetricJetCoordChange r (writtenLocalInverse hf) (fun _ ↦ ContinuousLinearMap.id 𝕜 F)
       (extChartAt I (f x) (f x)))
     (ContinuousLinearMap.ext fun A ↦ by
       have h := symmetricJetCoordChange_apply_of_comp_eventuallyEq_id
-        (by rw [hx]; exact contDiffAt_writtenLocalInverse hf) hc
+        (by rw [hx]; exact hd) hc
         (writtenLocalInverse_comp_writtenInExtChartAt hf) A
       rw [hx] at h
       exact h)
     (ContinuousLinearMap.ext fun A ↦ by
       have h := symmetricJetCoordChange_apply_of_comp_eventuallyEq_id
-        (by rw [writtenLocalInverse_extChartAt]; exact hc) (contDiffAt_writtenLocalInverse hf)
-        (writtenInExtChartAt_comp_writtenLocalInverse hf) A
+        (by rw [writtenLocalInverse_extChartAt]; exact hc) hd
+        (hf.extChartAt_comp_comp_localInverse_eventuallyEq :
+          writtenInExtChartAt J I x f ∘ writtenLocalInverse hf =ᶠ[𝓝 (extChartAt I (f x) (f x))] id)
+        A
       rw [writtenLocalInverse_extChartAt] at h
       exact h)
 
