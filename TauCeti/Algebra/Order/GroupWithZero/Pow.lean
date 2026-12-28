@@ -40,6 +40,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 
 * `TauCeti.pow_le_pow_iff_of_mul_eq`: `x ^ m ≤ y ^ n ↔ x ^ m' ≤ y ^ n'` when the exponent pairs
   `(m, n)` and `(m', n')` are proportional.
+* `TauCeti.mul_lt_pow_of_pow_le`: if `a < 1`, `w < p` and `0 < a ^ w`, then
+  `m ^ p ≤ (a ^ w) ^ (p - 1)` implies `a * m < a ^ w`.
 * `TauCeti.exists_forall_pow_le_pow_and_forall_lt_pow_lt_pow`: in a finite linearly ordered family
   of nonnegative `c i` with weights `d i ≠ 0`, there is a first index at which `c i ^ (1 / d i)` is
   largest.
@@ -80,6 +82,23 @@ theorem pow_le_pow_iff_of_mul_eq {M₀ : Type*} [MonoidWithZero M₀] [LinearOrd
         (pow_le_pow_iff_left₀ (pow_nonneg hx _) (pow_nonneg hy _) hc).symm
     _ ↔ (x ^ m') ^ c' ≤ (y ^ n') ^ c' := by simp only [← pow_mul, hm, hn]
     _ ↔ x ^ m' ≤ y ^ n' := pow_le_pow_iff_left₀ (pow_nonneg hx _) (pow_nonneg hy _) hc'
+
+/-- For `a < 1` and `w < p`, a bound on the `p`-th power of `m` gives a strict bound on
+`a * m`, since `a ^ p < a ^ w` when `a` is positive. -/
+theorem mul_lt_pow_of_pow_le {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
+    {a m : Γ₀} {p w : ℕ} (ha : a < 1) (hw : w < p) (hpos : 0 < a ^ w)
+    (hm : m ^ p ≤ (a ^ w) ^ (p - 1)) : a * m < a ^ w := by
+  rcases eq_or_ne a 0 with h0 | h0
+  · rw [h0, zero_mul]
+    exact h0 ▸ hpos
+  refine lt_of_pow_lt_pow_left₀ p zero_le ?_
+  rw [mul_pow]
+  calc
+    _ ≤ a ^ p * (a ^ w) ^ (p - 1) := mul_le_mul' le_rfl hm
+    _ < a ^ w * (a ^ w) ^ (p - 1) :=
+      mul_lt_mul_of_pos_right (pow_lt_pow_right_of_lt_one₀ (pos_iff_ne_zero.mpr h0) ha hw)
+        (pow_pos hpos _)
+    _ = _ := by rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ p)]
 
 /-- **The first largest normalised value.** Let `c i ≥ 0` be a nonempty finite family in a linearly
 ordered monoid with zero, with a linearly ordered index set, and let `d i ≠ 0` be natural numbers.

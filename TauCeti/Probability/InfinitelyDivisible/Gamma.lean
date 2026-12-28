@@ -9,7 +9,7 @@ public import Mathlib.Probability.Distributions.Gamma
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.InfinitelyDivisible.LaplaceExponent
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
+import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Exp
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.InfinitelyDivisible.Existence

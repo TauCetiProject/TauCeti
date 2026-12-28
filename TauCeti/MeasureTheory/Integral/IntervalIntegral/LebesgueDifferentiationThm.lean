@@ -27,7 +27,8 @@ Stating it for `ℝ≥0∞`-valued densities avoids choosing a real representati
 bounds a distance from above, as for the metric derivative of a curve.
 
 The Bochner form also shows that a locally integrable function on the line whose integrals over all
-bounded intervals vanish is zero almost everywhere, and gives the same statement on a half-line for
+bounded intervals vanish is zero almost everywhere. The same holds on every order-connected set `I`,
+bounded or not, for the integrals between two points of `I`, and in particular on a half-line for
 integrals from its endpoint.
 
 It also records the pointwise form: at a Lebesgue point of an interval-integrable function the
@@ -48,6 +49,9 @@ primitive is differentiable.
   integrable function with vanishing interval integrals is zero almost everywhere.
 * `MeasureTheory.ae_hasDerivAt_integral_Ioi`: if `f` is interval integrable on `[a, T]` for every
   `T ≥ a`, then `x ↦ ∫ u in a..x, f u` has derivative `f t` at almost every `t > a`.
+* `Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a function whose integrals
+  between any two points of an order-connected set `I` exist and vanish is zero almost everywhere
+  on `I`.
 * `MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero`: a function that is
   interval integrable on `[a, T]` for every `T ≥ a` and whose integrals `∫ t in a..T, f t` all
   vanish is zero almost everywhere on `(a, ∞)`.
@@ -161,14 +165,29 @@ theorem _root_.MeasureTheory.ae_hasDerivAt_integral_Ioi
   obtain ⟨n, hn⟩ := exists_nat_ge (t - a)
   exact ht n (mem_uIcc_of_le (le_of_lt hat) (by linarith)) a left_mem_uIcc
 
+/-- Let `I ⊆ ℝ` be order-connected and let `f : ℝ → E` be interval integrable between any two points
+of `I`. If `∫ s in u..t, f s = 0` for all `u, t ∈ I`, then `f` is zero almost everywhere on `I`. -/
+theorem _root_.Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {I : Set ℝ}
+    (hI : I.OrdConnected) {f : ℝ → E} (hf : ∀ u ∈ I, ∀ t ∈ I, IntervalIntegrable f volume u t)
+    (h : ∀ u ∈ I, ∀ t ∈ I, ∫ s in u..t, f s = 0) : ∀ᵐ t ∂volume.restrict I, f t = 0 := by
+  refine ae_restrict_of_ae_restrict_inter_Ioo fun a b ha hb _ ↦ ?_
+  rw [ae_restrict_iff' (hI.measurableSet.inter measurableSet_Ioo)]
+  filter_upwards [(hf a ha b hb).ae_hasDerivAt_integral] with t ht hat
+  refine (ht (Icc_subset_uIcc (Ioo_subset_Icc_self hat.2)) a left_mem_uIcc).unique
+    ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
+  filter_upwards [Ioo_mem_nhds hat.2.1 hat.2.2] with s hs
+    using h a ha s (hI.out ha hb (Ioo_subset_Icc_self hs))
+
 /-- If `f : ℝ → E` is interval integrable on `[a, T]` and `∫ t in a..T, f t = 0` for every `T ≥ a`,
 then `f` is zero almost everywhere on `(a, ∞)`. -/
 theorem _root_.MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a : ℝ}
     (hf : ∀ T, a ≤ T → IntervalIntegrable f volume a T)
     (h : ∀ T, a ≤ T → ∫ t in a..T, f t = 0) : ∀ᵐ t ∂volume.restrict (Ioi a), f t = 0 := by
-  filter_upwards [ae_hasDerivAt_integral_Ioi hf, ae_restrict_mem measurableSet_Ioi] with t ht hat
-  refine ht.unique ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
-  filter_upwards [Ioi_mem_nhds hat] with u hu using h u (le_of_lt hu)
+  refine ae_restrict_of_ae_restrict_of_subset Ioi_subset_Ici_self
+    (ordConnected_Ici.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+      (fun u hu t ht ↦ (hf u hu).symm.trans (hf t ht)) fun u hu t ht ↦ ?_)
+  rw [← intervalIntegral.integral_interval_sub_left (hf t ht) (hf u hu), h t ht, h u hu, sub_zero]
 
 end TauCeti
