@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingFor
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
@@ -52,67 +51,6 @@ open TauCeti.AlgebraicGeometry TauCeti.AutomorphicBundles
 
 namespace TauCeti.SchemePointTopology
 
-/-- Around every point, two line bundles have nowhere vanishing sections over a common open. -/
-private theorem exists_nonvanishingLocus_eq_and_eq {X : Scheme.{0}} (M N : X.Modules)
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N] (x : X) :
-    ∃ (O : X.Opens) (σ : Γ(M, O)) (τ : Γ(N, O)), x ∈ O ∧ M.nonvanishingLocus σ = O ∧
-      N.nonvanishingLocus τ = O := by
-  obtain ⟨O₁, t₁, h₁⟩ := Scheme.Modules.exists_mem_trivialization M x
-  obtain ⟨O₂, t₂, h₂⟩ := Scheme.Modules.exists_mem_trivialization N x
-  let i : O₁ ⊓ O₂ ⟶ O₁ := homOfLE inf_le_left
-  let j : O₁ ⊓ O₂ ⟶ O₂ := homOfLE inf_le_right
-  exact ⟨O₁ ⊓ O₂, M.presheaf.map i.op (Scheme.Modules.trivializationGenerator M t₁),
-    N.presheaf.map j.op (Scheme.Modules.trivializationGenerator N t₂), ⟨h₁, h₂⟩,
-    Scheme.Modules.nonvanishingLocus_map_eq i
-      (Scheme.Modules.nonvanishingLocus_trivializationGenerator t₁),
-    Scheme.Modules.nonvanishingLocus_map_eq j
-      (Scheme.Modules.nonvanishingLocus_trivializationGenerator t₂)⟩
-
-namespace AnalyticTrivialization
-
-variable {k : Type} [CommRing k] [Algebra k ℂ] {X : Scheme.{0}} {f : X ⟶ Spec (.of k)}
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {φ : V → Points (R := ℂ) f}
-  {M N : X.Modules} [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
-  [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
-
-/-- **Values of products of sections.** For holomorphic trivializations `T₁` of `M`, `T₂` of `N` and
-`T` of `M ⊗ N` along `φ` and every parameter `z`, the values at `z` of the products `s ⊗ t` of
-sections defined at `φ z` are one multiple of the products of the values of `s` and `t`. -/
-theorem exists_value_tmulRight_eq_mul (T : AnalyticTrivialization (M ⊗ N) φ)
-    (T₁ : AnalyticTrivialization M φ) (T₂ : AnalyticTrivialization N φ) (z : V) :
-    ∃ c : ℂ, ∀ {U : X.Opens} (s : Γ(M, U)) (t : Γ(N, U)), (φ z).val (closedPoint ℂ) ∈ U →
-      T.value (Scheme.Modules.tmulRight M t s) z = c * (T₁.value s z * T₂.value t z) := by
-  obtain ⟨O, σ, τ, hO, hσ, hτ⟩ :=
-    exists_nonvanishingLocus_eq_and_eq M N ((φ z).val (closedPoint ℂ))
-  have hσ₀ : T₁.value σ z ≠ 0 :=
-    T₁.value_ne_zero_of_mem_nonvanishingLocus σ (by rw [hσ]; exact hO)
-  have hτ₀ : T₂.value τ z ≠ 0 :=
-    T₂.value_ne_zero_of_mem_nonvanishingLocus τ (by rw [hτ]; exact hO)
-  refine ⟨T.value (Scheme.Modules.tmulRight M τ σ) z / (T₁.value σ z * T₂.value τ z),
-    fun {U} s t hU ↦ ?_⟩
-  let i : U ⊓ O ⟶ U := homOfLE inf_le_left
-  let j : U ⊓ O ⟶ O := homOfLE inf_le_right
-  have hW : (φ z).val (closedPoint ℂ) ∈ U ⊓ O := ⟨hU, hO⟩
-  -- Near `φ z`, the sections `s` and `t` are multiples of `σ` and `τ`.
-  obtain ⟨r, hr⟩ := Scheme.Modules.exists_smul_map_eq_of_le_nonvanishingLocus
-    (s := σ) (inf_le_right.trans hσ.ge) j (M.presheaf.map i.op s)
-  obtain ⟨r', hr'⟩ := Scheme.Modules.exists_smul_map_eq_of_le_nonvanishingLocus
-    (s := τ) (inf_le_right.trans hτ.ge) j (N.presheaf.map i.op t)
-  have e₁ : T₁.value s z = (φ z).val.sectionValue r * T₁.value σ z := by
-    rw [← T₁.value_res i s hW, ← hr, T₁.value_smul, T₁.value_res j σ hW]
-  have e₂ : T₂.value t z = (φ z).val.sectionValue r' * T₂.value τ z := by
-    rw [← T₂.value_res i t hW, ← hr', T₂.value_smul, T₂.value_res j τ hW]
-  have e₃ : T.value (Scheme.Modules.tmulRight M t s) z = (φ z).val.sectionValue r' *
-      ((φ z).val.sectionValue r * T.value (Scheme.Modules.tmulRight M τ σ) z) := by
-    rw [← T.value_res i _ hW, Scheme.Modules.map_tmulRight, ← hr, ← hr',
-      Scheme.Modules.tmulRight_smul, LinearMap.map_smul, T.value_smul, T.value_smul,
-      ← Scheme.Modules.map_tmulRight, T.value_res j _ hW]
-  rw [e₁, e₂, e₃, div_mul_eq_mul_div, eq_div_iff (mul_ne_zero hσ₀ hτ₀)]
-  ring
-
-end AnalyticTrivialization
-
 namespace IsUniformization
 
 variable {k : Type} [CommRing k] [Algebra k ℂ] {A : Over (Spec (.of k))} [GrpObj A]
@@ -139,11 +77,11 @@ theorem lineBundleForm_tensorObj (M N : A.left.Modules)
     (w := fun p z ↦ T₁.value p.2.1 z * T₂.value p.2.2 z)
     (fun p z hz ↦ (T₁.analyticAt_value p.2.1 hz).mul (T₂.analyticAt_value p.2.2 hz))
     (fun z ↦ ?_) (fun z ↦ ?_) hJ fun l p z _ ↦ ?_
-  · obtain ⟨O, σ, τ, hO, hσ, hτ⟩ :=
-      exists_nonvanishingLocus_eq_and_eq M N ((e z).toMul.val (closedPoint ℂ))
+  · obtain ⟨O, σ, τ, hσ, hτ⟩ :=
+      Scheme.Modules.exists_mem_nonvanishingLocus_and_mem M N ((e z).toMul.val (closedPoint ℂ))
     refine ⟨⟨O, σ, τ⟩, ?_⟩
-    rw [Scheme.Modules.nonvanishingLocus_tmulRight, hσ, hτ, inf_idem]
-    exact hO
+    rw [Scheme.Modules.nonvanishingLocus_tmulRight]
+    exact ⟨hσ, hτ⟩
   · obtain ⟨c, hc⟩ := T.exists_value_tmulRight_eq_mul T₁ T₂ z
     exact ⟨c, fun p hp ↦ hc p.2.1 p.2.2 hp⟩
   · rw [hT₁, hT₂, AutomorphyFactor.mul_apply, Units.val_mul]

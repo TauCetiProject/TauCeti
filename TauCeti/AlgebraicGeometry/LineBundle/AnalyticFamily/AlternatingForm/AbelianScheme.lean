@@ -25,7 +25,9 @@ complex torus `ℂᵍ / Λ`.
   `TauCeti.AlgebraicGeometry.AbelianScheme.lineBundleForm_tensorPow`: additivity.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.lineBundleForm_pullback`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.lineBundleForm_pullback_inv`: pull-backs.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.isRiemannForm_lineBundleForm`: positivity.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isRiemannForm_lineBundleForm`: positivity;
+  `TauCeti.AlgebraicGeometry.AbelianScheme.lineBundleForm_ne_zero`: the form of an ample line bundle
+  is not zero in positive relative dimension.
 
 ## References
 
@@ -97,5 +99,15 @@ theorem isRiemannForm_lineBundleForm {N : InvertibleSheaf A.toOver.left}
   have : GeometricallyIntegral A.toOver.hom := A.toAbelianVariety.geometricallyIntegral
   rw [lineBundleForm_def]
   exact A.isUniformization_uniformization.isRiemannForm_lineBundleForm_of_isAmple _ hN
+
+/-- In positive relative dimension, the form of an ample line bundle is not zero. In particular the
+structure sheaf, whose form is zero, is not ample. -/
+theorem lineBundleForm_ne_zero {N : InvertibleSheaf A.toOver.left}
+    (hN : (LineBundleClass.mk N).IsAmple)
+    (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ) ≠ 0) : A.lineBundleForm N.obj ≠ 0 := by
+  refine fun h0 ↦ hA (A.periodLattice_eq_bot_iff.1 ((Submodule.eq_bot_iff _).2 fun x hx ↦ ?_))
+  have hinj := (A.isRiemannForm_lineBundleForm hN).injective_neg
+  rw [h0] at hinj
+  exact congrArg Subtype.val (hinj (a₁ := ⟨x, hx⟩) (a₂ := 0) (by simp))
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

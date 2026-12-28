@@ -74,6 +74,7 @@ private theorem toSpecΓ_comp_specMap_appTop {k : Type} [CommRing k] {X : Scheme
     (f : X ⟶ Spec (.of k)) :
     X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom
       ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom) = f := by
+  -- `CommRingCat.ofHom g.hom` is `g` by definition.
   change X.toSpecΓ ≫ Spec.map ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop) = f
   rw [Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality, Category.assoc,
     toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
@@ -111,14 +112,13 @@ theorem lineBundleForm_eq_alternatingForm_of_thetaCoords {M : A.left.Modules}
     let a : M.nonvanishingLocus (s j) ⟶ ⊤ := homOfLE le_top
     obtain ⟨r, hr⟩ := Scheme.Modules.exists_smul_map_eq_of_le_nonvanishingLocus
       (s := s j) le_rfl a (M.presheaf.map a.op (s i))
-    have e₁ : T.value (s i) z = (e z).toMul.val.sectionValue r * T.value (s j) z := by
-      rw [← T.value_res a (s i) hj, ← hr, T.value_smul, T.value_res a (s j) hj]
+    have e₁ : T.value (s i) z = (e z).toMul.val.sectionValue r * T.value (s j) z :=
+      T.value_eq_sectionValue_mul a a hr hj
     have e₂ : θ z i = (e z).toMul.val.sectionValue r * θ z j := by
       have := congrArg (Scheme.ΓSpecIso (.of ℂ)).hom
         ((hθ.isHomogeneousCoordinates z).apply_eq_appLE_mul hW.ge hr.symm)
       rw [Scheme.Hom.sectionValue_of_preimage_eq_top _ hW]
       simpa using this
-    change T.value (s i) z = T.value (s j) z / θ z j * θ z i
     rw [e₁, e₂, div_mul_eq_mul_div, eq_div_iff hθj]
     ring
   · rw [AppellHumbertData.coe_automorphyFactor_apply, toAdd_ofAdd]
