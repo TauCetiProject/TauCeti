@@ -38,10 +38,12 @@ in terms of the monodromy matrix
   `TauCeti.hillDiscriminant_ofReal_im`: it is real for real `λ`.
 * `TauCeti.IsHillSolution.hillMonodromy_mulVec`: `M` maps the Cauchy data of a solution at `0` to
   its Cauchy data at `π`.
-* `TauCeti.exists_hillSolution_forall_add_pi_eq_mul_iff`: a nontrivial solution with
-  `w(x + π) = ρ w(x)` exists iff `ρ² - Δ ρ + 1 = 0`; `TauCeti.exists_hillFloquet_iff` (Floquet's
-  theorem, DLMF 28.29.7–28.29.9): a nontrivial solution with `w(x + π) = e^{iπν} w(x)` exists iff
-  `2 cos πν = Δ(λ)`.
+* `TauCeti.exists_hillSolution_pi_eq_mul_iff`: for any continuous `Q`, a nontrivial solution
+  whose Cauchy data at `π` are `ρ` times those at `0` exists iff `ρ² - Δ ρ + 1 = 0`;
+  `TauCeti.exists_hillSolution_forall_add_pi_eq_mul_iff`: for `π`-periodic `Q`, a nontrivial
+  solution with `w(x + π) = ρ w(x)` exists iff `ρ² - Δ ρ + 1 = 0`;
+  `TauCeti.exists_hillFloquet_iff` (Floquet's theorem, DLMF 28.29.7–28.29.9): a nontrivial
+  solution with `w(x + π) = e^{iπν} w(x)` exists iff `2 cos πν = Δ(λ)`.
 * `Function.forall_add_eq_cexp_mul_iff_exists_periodic`: the Floquet solutions are exactly the
   solutions of the form `e^{iνx} P(x)` with `P` `π`-periodic (DLMF 28.29.10).
 * `TauCeti.exists_hillFloquet_pair`: for `ν ∉ ℤ` with `2 cos πν = Δ(λ)` the Floquet solutions for
@@ -196,31 +198,42 @@ theorem IsHillSolution.forall_add_pi_eq_mul_iff_mulVec (hQ : Continuous Q)
   rw [hw.forall_add_eq_mul_iff hQ hper, hw.hillMonodromy_mulVec hQ]
   simp [Matrix.smul_cons]
 
+/-- **Multipliers of the monodromy matrix.** For continuous `Q`, there is a nontrivial solution
+whose Cauchy data at `π` are `ρ` times its Cauchy data at `0` iff `ρ² - Δ(λ) ρ + 1 = 0`. No
+periodicity of `Q` is needed; for `π`-periodic `Q` such a solution satisfies `w(x + π) = ρ w(x)`
+(`TauCeti.exists_hillSolution_forall_add_pi_eq_mul_iff`). -/
+theorem exists_hillSolution_pi_eq_mul_iff (hQ : Continuous Q) (lam ρ : ℂ) :
+    (∃ w, IsHillSolution Q lam w ∧ w ≠ 0 ∧ w π = ρ * w 0 ∧ deriv w π = ρ * deriv w 0) ↔
+      ρ ^ 2 - hillDiscriminant Q lam * ρ + 1 = 0 := by
+  rw [← det_hillMonodromy_sub_smul hQ, ← exists_mulVec_eq_zero_iff]
+  constructor
+  · rintro ⟨w, hw, hw0, h₀, h₁⟩
+    refine ⟨![w 0, deriv w 0], fun h ↦ hw0 ((hw.eq_zero_iff hQ).2 ?_), ?_⟩
+    · simpa using h
+    · rw [sub_mulVec, hw.hillMonodromy_mulVec hQ, h₀, h₁, smul_mulVec, one_mulVec]
+      simp [Matrix.smul_cons]
+  · rintro ⟨d, hd0, hd⟩
+    set w := d 0 • hillWI Q lam + d 1 • hillWII Q lam
+    have hs : IsHillSolution Q lam w := ((isHillSolution_hillWI Q lam).smul (d 0)).add
+      ((isHillSolution_hillWII Q lam).smul (d 1))
+    have hdata : ![w 0, deriv w 0] = d := by
+      ext i
+      fin_cases i <;> simp [w, hillWI_zero hQ, deriv_smul_hillWI_add_smul_hillWII_zero hQ]
+    rw [← hdata, sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero, hs.hillMonodromy_mulVec hQ]
+      at hd
+    refine ⟨w, hs, fun h ↦ hd0 ?_, by simpa using congrFun hd 0, by simpa using congrFun hd 1⟩
+    rw [← hdata, h]
+    simp
+
 /-- **Multipliers of Hill's equation.** For a continuous `π`-periodic potential, there is a
 nontrivial solution with `w(x + π) = ρ w(x)` iff `ρ² - Δ(λ) ρ + 1 = 0`. -/
 theorem exists_hillSolution_forall_add_pi_eq_mul_iff (hQ : Continuous Q)
     (hper : Function.Periodic Q π) (lam ρ : ℂ) :
     (∃ w, IsHillSolution Q lam w ∧ w ≠ 0 ∧ ∀ x, w (x + π) = ρ * w x) ↔
       ρ ^ 2 - hillDiscriminant Q lam * ρ + 1 = 0 := by
-  rw [← det_hillMonodromy_sub_smul hQ, ← exists_mulVec_eq_zero_iff]
-  constructor
-  · rintro ⟨w, hw, hw0, hm⟩
-    refine ⟨![w 0, deriv w 0], fun h ↦ hw0 ((hw.eq_zero_iff hQ).2 ?_), ?_⟩
-    · simpa using h
-    · rw [sub_mulVec, (hw.forall_add_pi_eq_mul_iff_mulVec hQ hper ρ).1 hm, smul_mulVec,
-        one_mulVec, sub_self]
-  · rintro ⟨d, hd0, hd⟩
-    have hs := ((isHillSolution_hillWI Q lam).smul (d 0)).add
-      ((isHillSolution_hillWII Q lam).smul (d 1))
-    have hdata : ![(d 0 • hillWI Q lam + d 1 • hillWII Q lam) 0,
-        deriv (d 0 • hillWI Q lam + d 1 • hillWII Q lam) 0] = d := by
-      ext i
-      fin_cases i <;> simp [hillWI_zero hQ, deriv_smul_hillWI_add_smul_hillWII_zero hQ]
-    refine ⟨_, hs, fun h ↦ hd0 ?_, (hs.forall_add_pi_eq_mul_iff_mulVec hQ hper ρ).2 ?_⟩
-    · rw [← hdata, h]
-      simp
-    · rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hd
-      rwa [hdata]
+  rw [← exists_hillSolution_pi_eq_mul_iff hQ]
+  exact exists_congr fun w ↦ and_congr_right fun hw ↦ and_congr_right fun _ ↦
+    hw.forall_add_eq_mul_iff hQ hper ρ
 
 /-- **Floquet's theorem** (DLMF 28.29.7–28.29.9). For a continuous `π`-periodic potential and
 `ν : ℂ`, Hill's equation has a nontrivial solution with `w(x + π) = e^{iπν} w(x)` iff
