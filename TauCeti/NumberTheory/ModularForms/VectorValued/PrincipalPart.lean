@@ -32,7 +32,8 @@ index formula are not proved.
   the complex basis and its principal-part coordinates.
 * `gaugeCoeff_X_pow_smul`: the shift of the lowest gauged Laurent coefficient.
 * `polynomialFundamentalBasis`: the degree-zero preimages form a basis over `ℂ[X]`.
-* `fundamentalMatrix`, `coe_eq_fundamentalMatrix_mulVec`: reconstruction from that basis.
+* `fundamentalMatrix`, `fundamentalMatrix_def`, `fundamentalMatrix_col`: the basis frame matrix.
+* `coe_eq_fundamentalMatrix_mulVec_iff`: polynomial coordinates characterize reconstruction.
 
 ## References
 
@@ -319,22 +320,56 @@ theorem polynomialFundamentalBasis_apply (j : ι) :
 def fundamentalMatrix (τ : ℍ) : Matrix ι ι ℂ :=
   frameMatrix (fun j ↦ (principalPartBasis hη hbij ⟨j, 0⟩ : vectorWeakForms w ρ).val) τ
 
+/-- The fundamental matrix is the frame matrix of the degree-zero principal-part preimages. -/
+theorem fundamentalMatrix_def (τ : ℍ) :
+    fundamentalMatrix hη hbij τ =
+      frameMatrix (fun j ↦ (principalPartBasis hη hbij ⟨j, 0⟩).val) τ := (rfl)
+
+/-- A column of the fundamental matrix is the corresponding principal-part preimage. -/
+@[simp]
+theorem fundamentalMatrix_col (τ : ℍ) (j : ι) :
+    (fundamentalMatrix hη hbij τ).col j = (principalPartBasis hη hbij ⟨j, 0⟩).val τ := by
+  rw [fundamentalMatrix_def, frameMatrix_col]
+
 /-- An entry of the fundamental matrix is the corresponding degree-zero basis component. -/
 @[simp] theorem fundamentalMatrix_apply (τ : ℍ) (i j : ι) :
     fundamentalMatrix hη hbij τ i j = (principalPartBasis hη hbij ⟨j, 0⟩).val τ i := by
-  simp only [fundamentalMatrix, frameMatrix_apply]
+  rw [fundamentalMatrix_def, frameMatrix_apply]
+
+/-- A polynomial expansion in the fundamental matrix characterizes the basis coordinates. -/
+theorem coe_eq_fundamentalMatrix_mulVec_iff (F : vectorWeakForms w ρ)
+    (p : ι → Polynomial ℂ) :
+    (∀ τ, F.val τ = fundamentalMatrix hη hbij τ *ᵥ fun j ↦
+      Polynomial.aeval (ModularForm.j τ) (p j)) ↔
+      ⇑((polynomialFundamentalBasis hη hbij).repr F) = p := by
+  have hsum (τ : ℍ) :
+      (∑ j, p j • polynomialFundamentalBasis hη hbij j : vectorWeakForms w ρ).val τ =
+        fundamentalMatrix hη hbij τ *ᵥ fun j ↦ Polynomial.aeval (ModularForm.j τ) (p j) := by
+    funext i
+    simp only [Submodule.coe_sum, coe_smul_polynomial, polynomialFundamentalBasis_apply,
+      Finset.sum_apply, Pi.smul_apply, smul_eq_mul, fundamentalMatrix_apply, mulVec, dotProduct]
+    exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+  constructor
+  · intro h
+    have hF : F = ∑ j, p j • polynomialFundamentalBasis hη hbij j :=
+      Subtype.ext <| funext fun τ ↦ (h τ).trans (hsum τ).symm
+    rw [hF]
+    exact (polynomialFundamentalBasis hη hbij).repr_sum_self p
+  · intro hp τ
+    have hcoord (j : ι) : (polynomialFundamentalBasis hη hbij).repr F j = p j :=
+      congrFun hp j
+    have hF : F = ∑ j, p j • polynomialFundamentalBasis hη hbij j := by
+      simpa only [hcoord] using ((polynomialFundamentalBasis hη hbij).sum_repr F).symm
+    exact (congrArg (fun G : vectorWeakForms w ρ ↦ G.val τ) hF).trans (hsum τ)
 
 /-- **Every weak form is `Ξ p(J)`.** With `p` the coordinates of `F` in
 `polynomialFundamentalBasis`, `F(τ) = Ξ(τ) p(j(τ))` at every point of the upper half-plane,
 including the elliptic points. -/
 theorem coe_eq_fundamentalMatrix_mulVec (F : vectorWeakForms w ρ) (τ : ℍ) :
     F.val τ = fundamentalMatrix hη hbij τ *ᵥ fun j ↦
-      Polynomial.aeval (ModularForm.j τ) ((polynomialFundamentalBasis hη hbij).repr F j) := by
-  conv_lhs => rw [← (polynomialFundamentalBasis hη hbij).sum_repr F, Submodule.coe_sum]
-  funext i
-  simp only [coe_smul_polynomial, polynomialFundamentalBasis_apply, Finset.sum_apply, Pi.smul_apply,
-    smul_eq_mul, fundamentalMatrix, frameMatrix_apply, mulVec, dotProduct]
-  exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+      Polynomial.aeval (ModularForm.j τ) ((polynomialFundamentalBasis hη hbij).repr F j) :=
+  (coe_eq_fundamentalMatrix_mulVec_iff hη hbij F
+    (fun j ↦ (polynomialFundamentalBasis hη hbij).repr F j)).mpr rfl τ
 
 end Generation
 
