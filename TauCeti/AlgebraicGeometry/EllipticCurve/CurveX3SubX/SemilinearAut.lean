@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX.CharThree
-public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.SemilinearAut
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Twist.Cocycle
+import TauCeti.FieldTheory.Finite.GaloisField
 
 /-!
 # The group `G₂₄` of `y² = x³ - x` over `𝔽₉`
@@ -19,13 +20,15 @@ permuted by `Gal(𝔽₉/𝔽₃)` acting on their coefficients, and the semidir
 
 with product `(α, σ) (β, τ) = (α * σ(β), σ τ)`, is a group of order `24`. The Frobenius `x ↦ x³`
 fixes `r ∈ 𝔽₃` and sends a fourth root of unity `u` to `u³ = u⁻¹`, so it acts on `Aut(C₉)` by
-`(u, r, 0, 0) ↦ (u⁻¹, r, 0, 0)`. In particular it carries `(ι, 0, 0, 0)`, where `ι² = -1`, to
-`(-ι, 0, 0, 0)`, and `G₂₄` is not commutative.
+`(u, r, 0, 0) ↦ (u⁻¹, r, 0, 0)`, as it does over every algebraic extension of `𝔽₃`. In particular
+it carries `(ι, 0, 0, 0)`, where `ι² = -1`, to `(-ι, 0, 0, 0)`, and `G₂₄` is not commutative.
 
-Through `WeierstrassCurve.semilinearAutToFormalGroup`, `(α, σ) ↦ (α̂, σ)` embeds `G₂₄` in the
-group of semilinear automorphisms of the formal group `Ê_{C₉}`, the extended Morava stabilizer group
-`𝔾(𝔽₉, Ê_{C₉})` of the height-two formal group of `C₉`
-(`WeierstrassCurve.semilinearAutToFormalGroup_injective`). This is the finite group whose
+Through `WeierstrassCurve.semilinearAutToFormalGroupSemilinearAutGroup` (in
+`TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.SemilinearAut`), `(α, σ) ↦ (α̂, σ)` embeds
+`G₂₄` in the group of semilinear automorphisms of the formal group `Ê_{C₉}`, the extended Morava
+stabilizer group `𝔾(𝔽₉, Ê_{C₉})` of the height-two formal group of `C₉`
+(`WeierstrassCurve.semilinearAutToFormalGroupSemilinearAutGroup_injective`). This is the finite
+group whose
 homotopy fixed points on the Morava `E`-theory of `(𝔽₉, Ê_{C₉})` give the `K(2)`-localization of
 topological modular forms at the prime `3`.
 
@@ -36,8 +39,9 @@ topological modular forms at the prime `3`.
 ## Main results
 
 * `TauCeti.CurveX3SubX.card_G₂₄`: `G₂₄` has order `24`.
-* `TauCeti.CurveX3SubX.frobenius_smul_autCoeff`: the Frobenius acts on `Aut(C₉)` by
-  `(u, r, 0, 0) ↦ (u⁻¹, r, 0, 0)`.
+* `TauCeti.CurveX3SubX.frobenius_smul_autCoeff`: over an algebraic extension `L` of `𝔽₃`, the
+  Frobenius acts on the automorphisms of `y² = x³ - x` over `L` by
+  `(u, r, 0, 0) ↦ (u⁻¹, r, 0, 0)`; for `L = 𝔽₉` this is its action on `Aut(C₉)`.
 * `TauCeti.CurveX3SubX.exists_mul_ne_mul_G₂₄`: `G₂₄` is not commutative.
 
 ## References
@@ -62,12 +66,6 @@ their coefficients. It has order `24` (`TauCeti.CurveX3SubX.card_G₂₄`). -/
 abbrev G₂₄ : Type :=
   (curve (ZMod 3)).SemilinearAut (GaloisField 3 2)
 
-/-- The base change of `y² = x³ - x` along an algebra is `y² = x³ - x`. -/
-@[simp]
-theorem baseChange_curve (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] :
-    (curve R).baseChange S = curve S :=
-  map_curve _
-
 /-- **`G₂₄` has order `24`**: `Aut(C₉)` has twelve elements and `Gal(𝔽₉/𝔽₃)` has two. -/
 theorem card_G₂₄ : Nat.card G₂₄ = 24 := by
   have h : Nat.card ((curve (ZMod 3)).AutCoeff (GaloisField 3 2)) = 12 := by
@@ -75,26 +73,32 @@ theorem card_G₂₄ : Nat.card G₂₄ = 24 := by
       baseChange_curve, card_autGroup_curve_galoisField_three_two]
   rw [SemidirectProduct.card, h, IsGalois.card_aut_eq_finrank, GaloisField.finrank 3 two_ne_zero]
 
-/-- An element of `Aut(C₉)`, the automorphism group of the base change of `y² = x³ - x` from `𝔽₃`
-to `𝔽₉`, is an automorphism of `y² = x³ - x` over `𝔽₉`. -/
-private lemma autCoeff_mem (a : (curve (ZMod 3)).AutCoeff (GaloisField 3 2)) :
-    (((curve (ZMod 3)).autCoeffEquiv _).symm a).val ∈ (curve (GaloisField 3 2)).autGroup := by
-  simpa using (((curve (ZMod 3)).autCoeffEquiv (GaloisField 3 2)).symm a).property
+section Frobenius
 
-/-- **The Frobenius acts on `Aut(C₉)` by inverting the scaling**: it sends the automorphism
-`(u, r, 0, 0)` to `(u⁻¹, r, 0, 0)`, since `u³ = u⁻¹` for a fourth root of unity `u` and `r³ = r`
-for `r ∈ 𝔽₃`. -/
-theorem frobenius_smul_autCoeff (a : (curve (ZMod 3)).AutCoeff (GaloisField 3 2)) :
-    (((curve (ZMod 3)).autCoeffEquiv _).symm
-        (FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod 3) (GaloisField 3 2) • a)).val =
-      ⟨(((curve (ZMod 3)).autCoeffEquiv _).symm a).val.u⁻¹,
-        (((curve (ZMod 3)).autCoeffEquiv _).symm a).val.r, 0, 0⟩ := by
+variable {L : Type*} [Field L] [Algebra (ZMod 3) L]
+
+/-- An automorphism of the base change of `y² = x³ - x` from `𝔽₃` to `L` is an automorphism of
+`y² = x³ - x` over `L`. -/
+private lemma autCoeff_mem (a : (curve (ZMod 3)).AutCoeff L) :
+    (((curve (ZMod 3)).autCoeffEquiv L).symm a).val ∈ (curve L).autGroup := by
+  simpa using (((curve (ZMod 3)).autCoeffEquiv L).symm a).property
+
+/-- **The Frobenius acts on the automorphisms of `y² = x³ - x` by inverting the scaling**: over an
+algebraic extension `L` of `𝔽₃`, it sends the automorphism `(u, r, 0, 0)` to `(u⁻¹, r, 0, 0)`,
+since `u³ = u⁻¹` for a fourth root of unity `u` and `r³ = r` for `r ∈ 𝔽₃`. For `L = 𝔽₉` this is
+the action of `Gal(𝔽₉/𝔽₃)` on `Aut(C₉)`. -/
+theorem frobenius_smul_autCoeff [Algebra.IsAlgebraic (ZMod 3) L]
+    (a : (curve (ZMod 3)).AutCoeff L) :
+    (((curve (ZMod 3)).autCoeffEquiv L).symm
+        (FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod 3) L • a)).val =
+      ⟨(((curve (ZMod 3)).autCoeffEquiv L).symm a).val.u⁻¹,
+        (((curve (ZMod 3)).autCoeffEquiv L).symm a).val.r, 0, 0⟩ := by
+  have : CharP L 3 := charP_of_injective_algebraMap' (ZMod 3) 3
   obtain ⟨hu, hr, hs, ht⟩ := mem_autGroup_curve_iff_of_char_three.mp (autCoeff_mem a)
-  have hfrob (x : GaloisField 3 2) :
-      FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod 3) (GaloisField 3 2) x = x ^ 3 := by
+  have hfrob (x : L) : FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod 3) L x = x ^ 3 := by
     rw [FiniteField.coe_frobeniusAlgEquivOfAlgebraic, ZMod.card]
   rw [autCoeffEquiv_symm_smul]
-  generalize (((curve (ZMod 3)).autCoeffEquiv (GaloisField 3 2)).symm a).val = C at hu hr hs ht ⊢
+  generalize (((curve (ZMod 3)).autCoeffEquiv L).symm a).val = C at hu hr hs ht ⊢
   refine VariableChange.ext (Units.ext ?_) ?_ ?_ ?_
   · have h : C.u ^ 3 = C.u⁻¹ := eq_inv_of_mul_eq_one_left (by rw [← pow_succ, hu])
     simp [hfrob, ← h]
@@ -102,10 +106,12 @@ theorem frobenius_smul_autCoeff (a : (curve (ZMod 3)).AutCoeff (GaloisField 3 2)
   · simp [hs]
   · simp [ht]
 
+end Frobenius
+
 /-- **`G₂₄` is not commutative**: the Frobenius does not commute with the automorphism
 `(ι, 0, 0, 0)` of `C₉`, where `ι² = -1`, which it conjugates to `(-ι, 0, 0, 0)`. -/
 theorem exists_mul_ne_mul_G₂₄ : ∃ g h : G₂₄, g * h ≠ h * g := by
-  obtain ⟨ι, hι⟩ := isSquare_neg_one_galoisField_three_two
+  obtain ⟨ι, hι⟩ := FiniteField.isSquare_neg_one_galoisField_three_two
   have hι0 : ι ≠ 0 := by
     rintro rfl
     simp at hι

@@ -32,16 +32,19 @@ Morava `E`-theory.
 
 * `WeierstrassCurve.autGroupToFormalCoordinate`: the homomorphism `α ↦ α̂` from the automorphism
   group of `W` to the formal coordinates.
-* `WeierstrassCurve.SemilinearAut W L`: the group `Aut(W_L) ⋊ Gal(L/K)`.
-* `WeierstrassCurve.semilinearAutToFormalGroup`: the homomorphism `(α, σ) ↦ (α̂, σ)` from
-  `Aut(W_L) ⋊ Gal(L/K)` to the semilinear automorphisms of the formal group of `W_L`.
+* `WeierstrassCurve.semilinearAutToFormalGroupSemilinearAutGroup`: the homomorphism
+  `(α, σ) ↦ (α̂, σ)` from `Aut(W_L) ⋊ Gal(L/K)` (`WeierstrassCurve.SemilinearAut W L`) to the
+  semilinear automorphisms of the formal group of `W_L`.
 
 ## Main results
 
 * `WeierstrassCurve.autGroupToFormalCoordinate_injective` and
-  `WeierstrassCurve.semilinearAutToFormalGroup_injective`: both homomorphisms are injective.
+  `WeierstrassCurve.semilinearAutToFormalGroupSemilinearAutGroup_injective`: both homomorphisms
+  are injective.
 * `WeierstrassCurve.autGroupToFormalCoordinate_smul_formalGroup`: `α̂` fixes the formal group law
   of `W`.
+* `WeierstrassCurve.map_formalGroup_baseChange`: base change of the formal group of `W_A` along
+  an algebra homomorphism `A → B` is the formal group of `W_B`.
 
 ## Implementation notes
 
@@ -83,8 +86,8 @@ theorem autGroupToFormalCoordinate_apply (α : W.autGroup) :
     W.autGroupToFormalCoordinate α = (α.val.formalCoordinate W)⁻¹ :=
   (rfl)
 
-/-- The automorphism `α ↦ α̂` of the formal group is faithful: an automorphism of `W` inducing the
-identity on the formal group is the identity. -/
+/-- The homomorphism `α ↦ α̂` from `Aut(W)` to the formal coordinates is injective: an
+automorphism of `W` inducing the identity on the formal group is the identity. -/
 theorem autGroupToFormalCoordinate_injective : Function.Injective W.autGroupToFormalCoordinate :=
   (injective_iff_map_eq_one _).mpr fun _ h ↦ Subtype.ext <|
     VariableChange.formalCoordinate_eq_one_iff.mp (inv_eq_one.mp h)
@@ -97,82 +100,81 @@ theorem autGroupToFormalCoordinate_smul_formalGroup (α : W.autGroup) :
   have hα : α.val • W = W := α.property
   rw [autGroupToFormalCoordinate_apply, ← VariableChange.formalGroup_smul, hα]
 
+/-- The base change `σ^* Ê_{W_A}` of the formal group of `W_A` along an `R`-algebra homomorphism
+`σ : A → B` is `Ê_{W_B}`, since `W` is defined over `R`. -/
+theorem map_formalGroup_baseChange {A B : Type*} [CommRing A] [CommRing B] [Algebra R A]
+    [Algebra R B] (σ : A →ₐ[R] B) :
+    (formalGroup (W.baseChange A)).map (σ : A →+* B) = formalGroup (W.baseChange B) := by
+  rw [← map_formalGroup, map_baseChange]
+
 end CommRing
 
 section Galois
 
-variable {K : Type*} [Field K] (W : WeierstrassCurve K) (L : Type*) [Field L] [Algebra K L]
+variable {K : Type*} [Field K] (W : WeierstrassCurve K) {L : Type*} [Field L] [Algebra K L]
 
-/-- The group `Aut(W_L) ⋊ Gal(L/K)` of `K`-semilinear automorphisms of a Weierstrass curve `W`
-over `K` after base change to `L`, where `Gal(L/K)` acts on `Aut(W_L)` by applying `σ` to the
-coefficients of a change of variables (`WeierstrassCurve.autCoeffEquiv_symm_smul`). The product
-is `(α, σ) (β, τ) = (α * σ(β), σ τ)`. -/
-abbrev SemilinearAut : Type _ :=
-  W.AutCoeff L ⋊[MulDistribMulAction.toMulAut Gal(L/K) (W.AutCoeff L)] Gal(L/K)
-
-variable {L}
+/-- `MulSemiringAction.toRingAut` sends `σ ∈ Gal(L/K)` to `σ` itself, viewed as a ring
+automorphism. -/
+private lemma coe_toRingAut (σ : Gal(L/K)) :
+    ((MulSemiringAction.toRingAut Gal(L/K) L σ : RingAut L) : L →+* L) = (σ : L →+* L) :=
+  RingHom.ext fun x ↦ AlgEquiv.smul_def σ x
 
 /-- The coordinate change induced by an automorphism of `W` over `L` commutes with the Galois
 action on coefficients. -/
-theorem autGroupToFormalCoordinate_symm_smul (σ : Gal(L/K)) (α : W.AutCoeff L) :
+theorem autGroupToFormalCoordinate_autCoeffEquiv_symm_smul (σ : Gal(L/K)) (α : W.AutCoeff L) :
     (W.baseChange L).autGroupToFormalCoordinate ((W.autCoeffEquiv L).symm (σ • α)) =
       FormalCoordinate.map (σ : L →+* L)
         ((W.baseChange L).autGroupToFormalCoordinate ((W.autCoeffEquiv L).symm α)) := by
-  have hW : (W.baseChange L).map (σ : L →+* L) = W.baseChange L :=
-    map_baseChange (W := W) σ.toAlgHom
+  have hW : (W.baseChange L).map (σ : L →+* L) = W.baseChange L := by
+    simpa only [AlgEquiv.toAlgHom_toRingHom] using W.map_baseChange (σ : L →ₐ[K] L)
   rw [autGroupToFormalCoordinate_apply, autGroupToFormalCoordinate_apply, map_inv,
     ← VariableChange.map_formalCoordinate, hW, autCoeffEquiv_symm_smul]
-
-/-- The base change `σ^* Ê_{W_L}` of the formal group of `W_L` along `σ ∈ Gal(L/K)` is
-`Ê_{W_L}`, since `W` is defined over `K`. -/
-theorem map_formalGroup_baseChange (σ : Gal(L/K)) :
-    (formalGroup (W.baseChange L)).map (σ : L →+* L) = formalGroup (W.baseChange L) := by
-  rw [← map_formalGroup]
-  exact congrArg formalGroup (map_baseChange (W := W) σ.toAlgHom)
 
 variable (L)
 
 /-- **`K`-semilinear automorphisms of `W_L` act on its formal group.** The homomorphism
 `(α, σ) ↦ (α̂, σ)` from `Aut(W_L) ⋊ Gal(L/K)` to the group of semilinear automorphisms of the
 formal group `Ê_{W_L}`, where `α̂` is the automorphism of `Ê_{W_L}` induced by `α`
-(`WeierstrassCurve.autGroupToFormalCoordinate`). -/
-def semilinearAutToFormalGroup :
-    W.SemilinearAut L →* (formalGroup (W.baseChange L)).semilinearAutGroup where
-  toFun g := ⟨⟨(W.baseChange L).autGroupToFormalCoordinate ((W.autCoeffEquiv L).symm g.left),
-      MulSemiringAction.toRingAut Gal(L/K) L g.right⟩, by
-    rw [FormalGroup.mem_semilinearAutGroup_iff]
-    exact (congrArg _ (map_formalGroup_baseChange W g.right)).trans
-      (autGroupToFormalCoordinate_smul_formalGroup _ _)⟩
-  map_one' := Subtype.ext <| SemidirectProduct.ext (by simp) (map_one _)
-  map_mul' g h := Subtype.ext <| SemidirectProduct.ext (by
-    simp only [Subgroup.coe_mul, SemidirectProduct.mul_left, MulDistribMulAction.toMulAut_apply,
-      MulDistribMulAction.toMulEquiv_apply, map_mul, autGroupToFormalCoordinate_symm_smul,
-      FormalCoordinate.mapRingAut_apply]
-    -- `MulSemiringAction.toRingAut` sends `σ` to `σ` itself, viewed as a ring automorphism.
-    rfl) (map_mul _ _ _)
+(`WeierstrassCurve.autGroupToFormalCoordinate`). It is the map of semidirect products given by
+`α ↦ α̂` and `σ ↦ σ`, which lands in the stabilizer of `Ê_{W_L}`. -/
+def semilinearAutToFormalGroupSemilinearAutGroup :
+    W.SemilinearAut L →* (formalGroup (W.baseChange L)).semilinearAutGroup :=
+  (SemidirectProduct.map
+    ((W.baseChange L).autGroupToFormalCoordinate.comp (W.autCoeffEquiv L).symm.toMonoidHom)
+    (MulSemiringAction.toRingAut Gal(L/K) L) fun σ ↦ MonoidHom.ext fun α ↦ by
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+        MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+        FormalCoordinate.mapRingAut_apply, coe_toRingAut,
+        autGroupToFormalCoordinate_autCoeffEquiv_symm_smul]).codRestrict _
+    fun g ↦ FormalGroup.mem_semilinearAutGroup_iff.mpr <| by
+      rw [SemidirectProduct.map_right, coe_toRingAut, ← AlgEquiv.toAlgHom_toRingHom,
+        map_formalGroup_baseChange]
+      exact autGroupToFormalCoordinate_smul_formalGroup _ _
 
 @[simp]
-theorem semilinearAutToFormalGroup_apply_left (g : W.SemilinearAut L) :
-    (W.semilinearAutToFormalGroup L g).val.left =
+theorem semilinearAutToFormalGroupSemilinearAutGroup_apply_left (g : W.SemilinearAut L) :
+    (W.semilinearAutToFormalGroupSemilinearAutGroup L g).val.left =
       (W.baseChange L).autGroupToFormalCoordinate ((W.autCoeffEquiv L).symm g.left) :=
   (rfl)
 
 @[simp]
-theorem semilinearAutToFormalGroup_apply_right (g : W.SemilinearAut L) :
-    (W.semilinearAutToFormalGroup L g).val.right = MulSemiringAction.toRingAut Gal(L/K) L g.right :=
+theorem semilinearAutToFormalGroupSemilinearAutGroup_apply_right (g : W.SemilinearAut L) :
+    (W.semilinearAutToFormalGroupSemilinearAutGroup L g).val.right =
+      MulSemiringAction.toRingAut Gal(L/K) L g.right :=
   (rfl)
 
 /-- **`Aut(W_L) ⋊ Gal(L/K)` embeds in the semilinear automorphisms of the formal group of `W_L`**:
 an element `(α, σ)` acting trivially on `L` and on the formal group is the identity. -/
-theorem semilinearAutToFormalGroup_injective :
-    Function.Injective (W.semilinearAutToFormalGroup L) := by
+theorem semilinearAutToFormalGroupSemilinearAutGroup_injective :
+    Function.Injective (W.semilinearAutToFormalGroupSemilinearAutGroup L) := by
   intro g h hgh
   have hl := congrArg (fun x ↦ x.val.left) hgh
-  have hr := congrArg (fun x ↦ x.val.right) hgh
-  simp only [semilinearAutToFormalGroup_apply_left, semilinearAutToFormalGroup_apply_right] at hl hr
-  refine SemidirectProduct.ext ((W.autCoeffEquiv L).symm.injective
-    ((W.baseChange L).autGroupToFormalCoordinate_injective hl)) ?_
-  exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun hr x
+  have hr := congrArg (fun x ↦ ((x.val.right : RingAut L) : L →+* L)) hgh
+  simp only [semilinearAutToFormalGroupSemilinearAutGroup_apply_left,
+    semilinearAutToFormalGroupSemilinearAutGroup_apply_right, coe_toRingAut] at hl hr
+  exact SemidirectProduct.ext ((W.autCoeffEquiv L).symm.injective
+    ((W.baseChange L).autGroupToFormalCoordinate_injective hl))
+    (AlgEquiv.ext (RingHom.congr_fun hr))
 
 end Galois
 

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Aut
-public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
+public import TauCeti.RingTheory.PowerSeries.Coordinate.RingAut
+import TauCeti.Algebra.Ring.Aut
 import TauCeti.RingTheory.FormalGroup.BaseChange
 
 /-!
@@ -29,10 +29,9 @@ semidirect product `FormalCoordinate R ⋊ RingAut R`, which acts on formal grou
 
 ## Main definitions
 
-* `TauCeti.FormalCoordinate.mapRingAut`: the action of `RingAut R` on formal coordinates by base
-  change of coefficients.
-* `TauCeti.SemilinearFormalCoordinate R`: the group `FormalCoordinate R ⋊ RingAut R` of semilinear
-  coordinate changes, acting on `FormalGroup R` by `(φ, σ) • F = φ • F.map σ`.
+* The action of the group `TauCeti.SemilinearFormalCoordinate R = FormalCoordinate R ⋊ RingAut R`
+  of semilinear coordinate changes (from `TauCeti.RingTheory.PowerSeries.Coordinate.RingAut`) on
+  `FormalGroup R`, by `(φ, σ) • F = φ • F.map σ`.
 * `FormalGroup.semilinearAutGroup F`: the stabilizer of `F` under this action, the group of
   semilinear automorphisms of `F`.
 * `FormalGroup.semilinearAutGroupEquivSigma`: the semilinear automorphisms of `F` are exactly the
@@ -52,55 +51,26 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R]
 
-namespace FormalCoordinate
-
-variable (R) in
-/-- Ring automorphisms of `R` act on formal coordinates over `R` by applying the automorphism to
-every coefficient. -/
-def mapRingAut : RingAut R →* MulAut (FormalCoordinate R) where
-  toFun σ := (map (σ : R →+* R)).toMulEquiv (map (σ.symm : R →+* R))
-    (MonoidHom.ext fun φ ↦ by simp [← map_comp])
-    (MonoidHom.ext fun φ ↦ by simp [← map_comp])
-  map_one' := MulEquiv.ext fun φ ↦ DFunLike.congr_fun (map_id (R := R)) φ
-  map_mul' σ τ := MulEquiv.ext fun φ ↦ (map_comp (τ : R →+* R) (σ : R →+* R) φ)
-
-/-- The automorphism of formal coordinates given by `σ` is base change along `σ`. -/
-@[simp]
-theorem mapRingAut_apply (σ : RingAut R) (φ : FormalCoordinate R) :
-    mapRingAut R σ φ = map (σ : R →+* R) φ :=
-  (rfl)
-
-end FormalCoordinate
-
-variable (R) in
-/-- The group of semilinear formal coordinate changes over `R`: the semidirect product
-`FormalCoordinate R ⋊ RingAut R`, with product `(φ, σ) (ψ, τ) = (φ ∘ σ(ψ), σ τ)`, where `σ(ψ)`
-applies `σ` to the coefficients of `ψ`. It acts on formal group laws over `R` by
-`(φ, σ) • F = φ • F.map σ`. -/
-abbrev SemilinearFormalCoordinate : Type _ :=
-  FormalCoordinate R ⋊[FormalCoordinate.mapRingAut R] RingAut R
-
 /-- Semilinear coordinate changes act on formal group laws: `(φ, σ)` first applies `σ` to the
 coefficients and then changes the coordinate by `φ`. -/
-instance : MulAction (SemilinearFormalCoordinate R) (FormalGroup R) where
+instance : SMul (SemilinearFormalCoordinate R) (FormalGroup R) where
   smul g F := g.left • F.map (g.right : R →+* R)
-  one_smul F := by
-    -- The components of the identity are `1` and the identity ring automorphism, whose
-    -- underlying ring homomorphism is `RingHom.id R` by definition.
-    change (1 : FormalCoordinate R) • F.map (RingHom.id R) = F
-    rw [FormalGroup.map_id, one_smul]
-  mul_smul g h F := by
-    -- Unfold the action and the product of the semidirect product into components; the ring
-    -- homomorphism underlying a product of ring automorphisms is their composite by definition.
-    change (g.left * FormalCoordinate.map (g.right : R →+* R) h.left) •
-        F.map ((g.right : R →+* R).comp (h.right : R →+* R)) =
-      g.left • (h.left • F.map (h.right : R →+* R)).map (g.right : R →+* R)
-    rw [FormalGroup.map_smul, FormalGroup.map_comp, mul_smul]
 
 /-- The action of a semilinear coordinate change `(φ, σ)` on `F` is `φ • F.map σ`. -/
 theorem SemilinearFormalCoordinate.smul_def (g : SemilinearFormalCoordinate R)
     (F : FormalGroup R) : g • F = g.left • F.map (g.right : R →+* R) :=
   (rfl)
+
+/-- The action of semilinear coordinate changes on formal group laws is a group action. -/
+instance : MulAction (SemilinearFormalCoordinate R) (FormalGroup R) where
+  one_smul F := by
+    rw [SemilinearFormalCoordinate.smul_def, SemidirectProduct.one_left,
+      SemidirectProduct.one_right, RingAut.toRingHom_one, FormalGroup.map_id, one_smul]
+  mul_smul g h F := by
+    rw [SemilinearFormalCoordinate.smul_def, SemilinearFormalCoordinate.smul_def,
+      SemilinearFormalCoordinate.smul_def, SemidirectProduct.mul_left,
+      SemidirectProduct.mul_right, FormalCoordinate.mapRingAut_apply, RingAut.toRingHom_mul,
+      FormalGroup.map_smul, FormalGroup.map_comp, mul_smul]
 
 end TauCeti
 
@@ -147,5 +117,21 @@ theorem semilinearAutGroupEquivSigma_apply_snd_toHom_toPowerSeries (F : FormalGr
     (g : F.semilinearAutGroup) :
     (F.semilinearAutGroupEquivSigma g).snd.toHom.toPowerSeries = g.val.left.toPowerSeries := by
   simp [semilinearAutGroupEquivSigma, PowerSeries.subst_X g.val.left.hasSubst]
+
+/-- The semilinear automorphism built from a pair `(σ, f : σ^* F ≅ F)` has the forward series of
+`f` as its coordinate change. -/
+@[simp]
+theorem semilinearAutGroupEquivSigma_symm_apply_left (F : FormalGroup R)
+    (e : Σ σ : RingAut R, FormalGroupIso (F.map (σ : R →+* R)) F) :
+    (F.semilinearAutGroupEquivSigma.symm e).val.left = e.snd.toFormalCoordinate :=
+  (rfl)
+
+/-- The semilinear automorphism built from a pair `(σ, f : σ^* F ≅ F)` has `σ` as its ring
+automorphism. -/
+@[simp]
+theorem semilinearAutGroupEquivSigma_symm_apply_right (F : FormalGroup R)
+    (e : Σ σ : RingAut R, FormalGroupIso (F.map (σ : R →+* R)) F) :
+    (F.semilinearAutGroupEquivSigma.symm e).val.right = e.fst :=
+  (rfl)
 
 end FormalGroup
