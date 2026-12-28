@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
-public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 
 /-!
 # The maximum mean discrepancy against transport costs and total variation
@@ -64,9 +64,8 @@ theorem kernelMeanEmbedding_sub_eq_integral (hk : Matrix.PosSemidef k) {μ ν : 
     (hμ : Integrable hk.kolmogorovFeature μ) (hν : Integrable hk.kolmogorovFeature ν) :
     hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν =
       ∫ z, (hk.kolmogorovFeature z.1 - hk.kolmogorovFeature z.2) ∂π := by
-  rw [integral_sub (hπ.integrable_comp_fst hμ) (hπ.integrable_comp_snd hν),
-    hπ.integral_comp_fst hμ.aestronglyMeasurable, hπ.integral_comp_snd hν.aestronglyMeasurable,
-    kernelMeanEmbedding_def, kernelMeanEmbedding_def]
+  rw [kernelMeanEmbedding_def, kernelMeanEmbedding_def]
+  exact hπ.integral_sub_integral_eq hμ hν
 
 /-- **The MMD is bounded by coupling costs.** For every coupling `π` of `μ` and `ν` and a feature
 map integrable for both, `MMD(μ, ν) ≤ ∫ ‖Φ x - Φ y‖ dπ(x, y)`. -/
@@ -85,28 +84,8 @@ theorem ofReal_mmd_le_mul_wassersteinEDist [PseudoEMetricSpace X] (hk : Matrix.P
     (hν : Integrable hk.kolmogorovFeature ν) {L : ℝ≥0}
     (hL : LipschitzWith L hk.kolmogorovFeature) :
     ENNReal.ofReal (hk.mmd μ ν) ≤ L * TauCeti.wassersteinEDist 1 μ ν := by
-  rcases eq_or_ne L 0 with rfl | hL₀
-  · -- A `0`-Lipschitz feature map is constant, and two measures of equal mass embed alike.
-    obtain ⟨c, hΦ⟩ := Function.isConst_iff_exists_eq_const.mp ((LipschitzWith.zero_iff _).mp hL)
-    have h0 : hk.mmd μ ν = 0 := by
-      rw [mmd_def, kernelMeanEmbedding_def, kernelMeanEmbedding_def, hΦ]
-      simp [Function.const_apply, Measure.real, hμν]
-    simp [h0]
-  have hL₀' : (L : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr hL₀
-  -- For every coupling, the MMD is at most `L` times its `L¹` transport cost.
-  have hπ : ∀ π, TauCeti.IsCoupling π μ ν →
-      ENNReal.ofReal (hk.mmd μ ν) ≤ L * eLpNorm (fun z : X × X ↦ edist z.1 z.2) 1 π := by
-    intro π hπ
-    refine le_trans ?_ (mul_le_mul_right (lintegral_eNorm_le_eLpNorm_one
-      (μ := π) (f := fun z : X × X ↦ edist z.1 z.2)) (L : ℝ≥0∞))
-    rw [mmd_def, hk.kernelMeanEmbedding_sub_eq_integral hπ hμ hν, ofReal_norm,
-      ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun z ↦ ?_)
-    rw [← eDist_eq_eNorm_sub, eNorm_eq_self]
-    exact hL.edist_le_mul z.1 z.2
-  rw [← ENNReal.mul_div_cancel hL₀' ENNReal.coe_ne_top (b := ENNReal.ofReal (hk.mmd μ ν))]
-  gcongr
-  exact TauCeti.le_wassersteinEDist fun π hπ' ↦ ENNReal.div_le_of_le_mul' (hπ π hπ')
+  rw [mmd_def, kernelMeanEmbedding_def, kernelMeanEmbedding_def]
+  exact TauCeti.ofReal_norm_integral_sub_integral_le_mul_wassersteinEDist_one hL hμν hμ hν
 
 /-- **The MMD is bounded by total variation.** For finite measures `μ`, `ν`, a feature map almost
 everywhere strongly measurable for both, and a kernel with `k x x ≤ C` almost everywhere for both,
