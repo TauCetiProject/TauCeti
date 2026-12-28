@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import Mathlib.Basic.Real.Sign
-import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Basic.Real.Sign
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Affine changes of variable for the Hilbert transform
@@ -46,25 +44,22 @@ theorem hilbertTruncated_comp_mul_add (f : ℝ → E) (a b ε x : ℝ) :
       Real.sign a • hilbertTruncated f (|a| * ε) (a * x + b) := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp
-  set G : ℝ → E := {z : ℝ | |a| * ε < |a * x + b - z|}.indicator fun z ↦ (a * x + b - z)⁻¹ • f z
-    with hG
-  have h (y : ℝ) : {y : ℝ | ε < |x - y|}.indicator (fun y ↦ (x - y)⁻¹ • f (a * y + b)) y =
-      a • G (a * y + b) := by
-    have hsub : a * x + b - (a * y + b) = a * (x - y) := by ring
-    simp only [hG, indicator, mem_ofPred_eq, hsub, abs_mul, mul_lt_mul_iff_right₀ (abs_pos.2 ha)]
-    split_ifs
-    · rw [smul_smul, mul_inv, mul_inv_cancel_left₀ ha]
-    · rw [smul_zero]
+  have hsub (y : ℝ) : a * x + b - (b + a • y) = a * (x - y) := by
+    rw [smul_eq_mul, add_comm b, add_sub_add_right_eq_sub, mul_sub]
+  have hpre : (fun y : ℝ ↦ b + a • y) ⁻¹' {z | |a| * ε < |a * x + b - z|} =
+      {y | ε < |x - y|} := by
+    ext y
+    simp only [mem_preimage, mem_ofPred_eq, hsub, abs_mul, mul_lt_mul_iff_right₀ (abs_pos.2 ha)]
+  have h (y : ℝ) : (x - y)⁻¹ • f (a * y + b) =
+      a • ((a * x + b - (b + a • y))⁻¹ • f (b + a • y)) := by
+    rw [hsub, smul_smul, mul_inv, mul_inv_cancel_left₀ ha, smul_eq_mul, add_comm b]
   have hsign : a * |a⁻¹| = Real.sign a := by
     rw [abs_inv, ← div_eq_mul_inv, div_eq_iff (abs_ne_zero.2 ha), mul_comm, Real.abs_mul_sign]
-  have hind : hilbertTruncated (fun t ↦ f (a * t + b)) ε x =
-      π⁻¹ • ∫ y, a • G (a * y + b) := by
-    rw [hilbertTruncated_def, ← integral_indicator (Real.measurableSet_lt_abs_sub ε x),
-      integral_congr_ae (.of_forall h)]
-  have hsub : ∫ y, G (a * y + b) = |a⁻¹| • ∫ z, G z := by
-    rw [Measure.integral_comp_mul_left (fun y ↦ G (y + b)) a, integral_add_right_eq_self]
-  rw [hind, integral_smul, hsub, smul_smul a, hsign, smul_comm]
-  rw [hG, integral_indicator (Real.measurableSet_lt_abs_sub _ _), hilbertTruncated_def]
+  have hchange := Measure.setIntegral_comp_add_smul volume
+    (fun z ↦ (a * x + b - z)⁻¹ • f z) b a {z | |a| * ε < |a * x + b - z|}
+  rw [hpre, Module.finrank_self, pow_one] at hchange
+  rw [hilbertTruncated_def, hilbertTruncated_def, funext h, integral_smul, hchange,
+    smul_smul a, hsign, smul_comm]
 
 /-- **Affine changes of variable.** For `a ≠ 0`, the function `f (a · + b)` has the principal value
 `sign a • L` at `x` exactly when `f` has the principal value `L` at `a x + b`. -/

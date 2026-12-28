@@ -9,11 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
-import TauCeti.MeasureTheory.Function.Lp.InvKernel
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -54,8 +55,7 @@ odd difference of `f` around `x`:
 
 (`TauCeti.hilbertTruncated_eq_integral_Ioi`). When this odd difference, divided by `t`, is
 integrable on `(0, ∞)`, the principal value exists and is the same integral from `0`
-(`TauCeti.hasHilbertTransformAt_of_integrableOn_Ioi`). For `f ∈ Lᵖ`, `1 ≤ p < ∞`, integrability
-on some interval `(0, δ)` suffices (`TauCeti.hasHilbertTransformAt_of_integrableOn_Ioo`).
+(`TauCeti.hasHilbertTransformAt_of_integrableOn_Ioi`).
 
 ## References
 
@@ -168,7 +168,7 @@ private theorem indicator_inv_sub_smul_eq :
   ext y
   simp only [indicator_apply, mem_ofPred_eq, sub_sub_cancel]
 
-private theorem integrableOn_inv_sub_smul_iff_indicator :
+private theorem integrableOn_inv_sub_smul_iff :
     IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} ↔
       Integrable ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) := by
   rw [← integrable_indicator_iff (Real.measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
@@ -179,13 +179,6 @@ private theorem setIntegral_inv_sub_smul_eq_integral_indicator :
       ∫ t, ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) t := by
   rw [← integral_indicator (Real.measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
     integral_sub_left_eq_self]
-
-/-- Absolute convergence of the truncation in coordinates centred at `x`. -/
-theorem integrableOn_inv_sub_smul_iff :
-    IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} ↔
-      IntegrableOn (fun t ↦ t⁻¹ • f (x - t)) {t : ℝ | ε < |t|} := by
-  rw [integrableOn_inv_sub_smul_iff_indicator,
-    integrable_indicator_iff (Real.measurableSet_lt_abs ε)]
 
 /-- The truncated Hilbert transform in coordinates centred at `x`. -/
 theorem hilbertTruncated_eq_setIntegral_comp_sub (f : ℝ → E) (ε x : ℝ) :
@@ -199,6 +192,7 @@ theorem integrableOn_inv_sub_smul_iff_integrableOn_hilbertKernel :
     IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} ↔
       IntegrableOn (fun t ↦ (Real.pi * t)⁻¹ • f (x - t)) {t : ℝ | ε < |t|} := by
   simp only [integrableOn_inv_sub_smul_iff, mul_inv, mul_smul]
+  rw [integrable_indicator_iff (Real.measurableSet_lt_abs ε)]
   exact (integrable_smul_iff (inv_ne_zero Real.pi_ne_zero) _).symm
 
 /-- **The centred truncation**: `H^{(ε)} f (x) = ∫_{ε < |t|} f (x - t) / (π t) dt`. -/
@@ -503,8 +497,12 @@ end ContinuousLinearMap
 theorem integrableOn_inv_sub_smul_of_memLp {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hf : MemLp f p) (x : ℝ) (hε : 0 < ε) :
     IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} := by
-  refine integrableOn_inv_sub_smul_iff.2 (MemLp.integrableOn_inv_smul ?_ hp hp' hε)
-  exact hf.comp_measurePreserving (Measure.measurePreserving_sub_left volume x)
+  have : p.HolderConjugate p.conjExponent := ENNReal.HolderConjugate.conjExponent hp
+  have hq : 1 < p.conjExponent := (ENNReal.HolderConjugate.lt_top_iff_one_lt p _).1 hp'.lt_top
+  have hconv := ConvolutionExists.of_memLp_memLp (L := ContinuousLinearMap.lsmul ℝ ℝ)
+    (memLp_indicator_inv_of_one_lt hε hq) hf x
+  refine integrableOn_inv_sub_smul_iff.2 (hconv.integrable.congr (.of_forall fun t ↦ ?_))
+  simp [indicator_apply, ite_smul]
 
 /-! ### Folding the truncation -/
 
@@ -523,7 +521,7 @@ private theorem indicator_inv_smul_comp_sub_add_comp_neg {t : ℝ} (ht : ε < |t
 theorem integrableOn_Ioi_inv_smul_sub
     (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
     IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioi ε) := by
-  have hG := integrableOn_inv_sub_smul_iff_indicator.1 hf
+  have hG := integrableOn_inv_sub_smul_iff.1 hf
   refine ((hG.add hG.comp_neg).integrableOn (s := Ioi ε)).congr_fun (fun t (ht : ε < t) ↦ ?_)
     measurableSet_Ioi
   rw [Pi.add_apply, indicator_inv_smul_comp_sub_add_comp_neg (ht.trans_le (le_abs_self t))]
@@ -534,7 +532,7 @@ theorem hilbertTruncated_eq_integral_Ioi (hε : 0 ≤ ε)
     (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
     hilbertTruncated f ε x = Real.pi⁻¹ • ∫ t in Ioi ε, t⁻¹ • (f (x - t) - f (x + t)) := by
   rw [hilbertTruncated_def, setIntegral_inv_sub_smul_eq_integral_indicator,
-    integral_eq_setIntegral_Ioi_add_comp_neg (integrableOn_inv_sub_smul_iff_indicator.1 hf),
+    integral_eq_setIntegral_Ioi_add_comp_neg (integrableOn_inv_sub_smul_iff.1 hf),
     setIntegral_congr_fun measurableSet_Ioi (g := (Ioi ε).indicator
       fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) fun t (ht : 0 < t) ↦ ?_,
     setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, max_eq_right hε]
@@ -562,23 +560,5 @@ theorem hasHilbertTransformAt_of_integrableOn_Ioi
   filter_upwards [self_mem_nhdsWithin, hf] with ε (hε : 0 < ε) hfε
   rw [hilbertTruncated_eq_integral_Ioi hε.le hfε,
     Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Ioi, max_eq_left hε.le]
-
-/-- **A local Dini criterion.** If `f ∈ Lᵖ`, `1 ≤ p < ∞`, and the odd difference of `f` around
-`x`, divided by `t`, is integrable on `(0, δ)` for some `δ > 0`, then the principal value exists
-at `x` and is `π⁻¹ ∫_0^∞ (f(x - t) - f(x + t)) / t dt`: away from `0` the odd difference is
-integrable against `1 / t` by the absolute convergence of the truncations. -/
-theorem hasHilbertTransformAt_of_integrableOn_Ioo {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (hf : MemLp f p) {δ : ℝ} (hδ : 0 < δ)
-    (h : IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioo 0 δ)) :
-    HasHilbertTransformAt f
-      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (f (x - t) - f (x + t))) x := by
-  have hf' : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
-    fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp hp hp' hf x hε
-  refine hasHilbertTransformAt_of_integrableOn_Ioi (eventually_nhdsWithin_of_forall hf') ?_
-  refine (h.union (integrableOn_Ioi_inv_smul_sub (hf' _ (half_pos hδ)))).mono_set
-    fun t (ht : 0 < t) ↦ ?_
-  rcases lt_or_ge t δ with htδ | htδ
-  · exact Or.inl ⟨ht, htδ⟩
-  · exact Or.inr (show δ / 2 < t by linarith)
 
 end TauCeti
