@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.ComplexAnalyticSpace.Analytification
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
+public import TauCeti.AlgebraicGeometry.Scheme.Stratification.Dimension
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
@@ -59,7 +60,15 @@ the complex points of `X` carrying their classical topology.
 * `TauCeti.complexSchemeAnalytification.range_comparison_base`: the image of `φ_X` is the set of
   closed points of `X`.
 
+The algebraic smooth closed filtration of any closed support pulls back to an analytic
+filtration. The image of the analytification of each smooth stratum is the difference of
+successive supports, closed in the complement of the next term. The algebraic dimension bound
+gives a termination bound on the analytic filtration.
+
 ## References
+
+* [HodgeConjecture, SingularClosedFiltration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Cycle/Component/SingularClosedFiltration.lean#L285-L323)
+
 
 * A. Grothendieck, *Revêtements étales et groupe fondamental (SGA 1)*, Exposé XII,
   Théorème et définition 1.1 and its proof.
@@ -342,6 +351,132 @@ theorem complexPointHomeomorph_apply (x : (complexSchemeAnalytification.obj X).o
 /-- The analytification of a separated complex scheme is Hausdorff. -/
 instance t2Space [IsSeparated X.obj.hom] : T2Space (complexSchemeAnalytification.obj X).obj.left :=
   t2Space_of_isSeparated (f := X.obj.hom) _ bijective_comp_comparison
+
+
+/-! ### Smooth strata of a closed support -/
+
+open TopologicalSpace Topology
+
+variable (X : LocallyOfFiniteTypeComplexScheme.{u})
+
+/-- The analytic closed support at step `n` is the inverse image of the algebraic smooth
+closed filtration under the comparison with the scheme. -/
+@[expose] def smoothClosedFiltration (S : Closeds X.obj.left) (n : ℕ) :
+    Closeds (complexSchemeAnalytification.obj X).obj.left :=
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  (X.obj.hom.smoothClosedFiltration S n).preimage (comparison X).left.base.hom.continuous
+
+/-- The first support consists of the analytic points lying over the given closed set. -/
+@[simp] theorem coe_smoothClosedFiltration_zero (S : Closeds X.obj.left) :
+    (smoothClosedFiltration X S 0 : Set (complexSchemeAnalytification.obj X).obj.left) =
+      (comparison X).left.base ⁻¹' (S : Set X.obj.left) := by
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  change (comparison X).left.base ⁻¹' (X.obj.hom.smoothClosedFiltration S 0 : Set X.obj.left) = _
+  rw [Scheme.Hom.smoothClosedFiltration_zero]
+
+/-- Taking inverse images preserves the decreasing order of the filtration. -/
+theorem smoothClosedFiltration_antitone (S : Closeds X.obj.left) :
+    Antitone (smoothClosedFiltration X S) := by
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  exact fun _ _ h _ hx ↦ X.obj.hom.smoothClosedFiltration_antitone S h hx
+
+/-- A dimension bound on the algebraic support gives a termination bound on its analytic
+filtration, without a quasi-compactness hypothesis. -/
+theorem smoothClosedFiltration_eq_bot_of_topologicalKrullDim_lt
+    {S : Closeds X.obj.left} {n : ℕ} (h : topologicalKrullDim (S : Set X.obj.left) < n) :
+    smoothClosedFiltration X S n = ⊥ := by
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  apply SetLike.coe_injective
+  change (comparison X).left.base ⁻¹' (X.obj.hom.smoothClosedFiltration S n : Set X.obj.left) = ∅
+  let : PerfectField (ULift.{u} ℂ) := PerfectField.of_ringEquiv ULift.ringEquiv.symm
+  rw [X.obj.hom.smoothClosedFiltration_eq_bot_of_topologicalKrullDim_lt h]
+  exact Set.preimage_empty
+
+/-- On a Noetherian scheme the analytic filtration terminates. -/
+theorem exists_smoothClosedFiltration_eq_bot [NoetherianSpace X.obj.left]
+    (S : Closeds X.obj.left) : ∃ n, smoothClosedFiltration X S n = ⊥ := by
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  let : PerfectField (ULift.{u} ℂ) := PerfectField.of_ringEquiv ULift.ringEquiv.symm
+  obtain ⟨n, hn⟩ := X.obj.hom.exists_smoothClosedFiltration_eq_bot S
+  refine ⟨n, SetLike.coe_injective ?_⟩
+  change (comparison X).left.base ⁻¹' (X.obj.hom.smoothClosedFiltration S n : Set X.obj.left) = ∅
+  rw [hn]
+  exact Set.preimage_empty
+
+/-- The smooth reduced stratum at a closed support, viewed as a complex scheme. -/
+@[expose] def smoothStratum (S : Closeds X.obj.left) : LocallyOfFiniteTypeComplexScheme.{u} :=
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  ⟨Over.mk (X.obj.hom.smoothStratumι S ≫ X.obj.hom),
+    inferInstanceAs (LocallyOfFiniteType (X.obj.hom.smoothStratumι S ≫ X.obj.hom))⟩
+
+/-- The canonical stratum immersion over the complex base. -/
+def smoothStratumι (S : Closeds X.obj.left) : smoothStratum X S ⟶ X :=
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  ObjectProperty.homMk (Over.homMk (X.obj.hom.smoothStratumι S) rfl)
+
+/-- The stratum has smooth structure morphism. -/
+instance (S : Closeds X.obj.left) : Smooth (smoothStratum X S).obj.hom := by
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  exact inferInstanceAs (Smooth (X.obj.hom.smoothStratumι S ≫ X.obj.hom))
+
+/-- The stratum immersion is locally closed. -/
+instance (S : Closeds X.obj.left) : IsImmersion (smoothStratumι X S).hom.left := by
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  exact inferInstanceAs (IsImmersion (X.obj.hom.smoothStratumι S))
+
+/-- The image of the analytic stratum immersion is the difference of successive supports.
+This uses the closed-point image of the algebraic stratum and naturality of comparison. -/
+theorem range_smoothStratumι (S : Closeds X.obj.left) (n : ℕ) :
+    letI : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+    Set.range (complexSchemeAnalytification.map
+      (smoothStratumι X (X.obj.hom.smoothClosedFiltration S n))).hom.left.base =
+      (smoothClosedFiltration X S n : Set (complexSchemeAnalytification.obj X).obj.left) \
+        (smoothClosedFiltration X S (n + 1) : Set _) := by
+  let : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  let T := X.obj.hom.smoothClosedFiltration S n
+  let j := smoothStratumι X T
+  have : JacobsonSpace X.obj.left := LocallyOfFiniteType.jacobsonSpace X.obj.hom
+  have : LocallyOfFiniteType j.hom.left := by
+    change LocallyOfFiniteType (X.obj.hom.smoothStratumι T)
+    infer_instance
+  have he (x : (complexSchemeAnalytification.obj (smoothStratum X T)).obj.left) :
+      (comparison X).left.base ((complexSchemeAnalytification.map j).hom.left.base x) =
+        j.hom.left ((comparison (smoothStratum X T)).left.base x) :=
+    congrArg (fun f ↦ f.left.base x) (map_comp_comparison j)
+  have hr : Set.range j.hom.left =
+      (T : Set X.obj.left) \ (X.obj.hom.smoothClosedFiltration S (n + 1) : Set X.obj.left) :=
+    X.obj.hom.range_smoothStratumι_smoothClosedFiltration S n
+  ext x
+  change x ∈ Set.range (complexSchemeAnalytification.map j).hom.left.base ↔
+    (comparison X).left.base x ∈ (T : Set X.obj.left) \
+      (X.obj.hom.smoothClosedFiltration S (n + 1) : Set X.obj.left)
+  rw [← hr]
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨_, (he y).symm⟩
+  · intro hx
+    have hc := (range_comparison_base (X := X)).le ⟨x, rfl⟩
+    obtain ⟨y, hy, hyx⟩ := (j.hom.left.image_closedPoints_eq_range_inter_closedPoints).ge
+      ⟨hx, hc⟩
+    obtain ⟨z, rfl⟩ := (range_comparison_base (X := smoothStratum X T)).ge hy
+    exact ⟨z, (comparison_base_injective (X := X)) ((he z).trans hyx)⟩
+
+/-- Inside the complement of the next support, the stratum is relatively closed. -/
+theorem isClosed_smoothStratum_in_complement (S : Closeds X.obj.left) (n : ℕ) :
+    letI : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+    let U : Set (complexSchemeAnalytification.obj X).obj.left :=
+      (smoothClosedFiltration X S (n + 1) : Set _)ᶜ
+    IsClosed (Subtype.val ⁻¹' Set.range (complexSchemeAnalytification.map
+      (smoothStratumι X (X.obj.hom.smoothClosedFiltration S n))).hom.left.base : Set U) := by
+  dsimp only
+  rw [range_smoothStratumι]
+  let A : Set (complexSchemeAnalytification.obj X).obj.left := smoothClosedFiltration X S n
+  let B : Set (complexSchemeAnalytification.obj X).obj.left := smoothClosedFiltration X S (n + 1)
+  have h : (Subtype.val ⁻¹' (A \ B) : Set ↥(Bᶜ)) = (Subtype.val ⁻¹' A : Set ↥(Bᶜ)) :=
+    Set.ext fun x ↦ ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.property⟩⟩
+  change IsClosed (Subtype.val ⁻¹' (A \ B) : Set ↥(Bᶜ))
+  rw [h]
+  exact (smoothClosedFiltration X S n).isClosed.preimage continuous_subtypeVal
 
 end complexSchemeAnalytification
 
