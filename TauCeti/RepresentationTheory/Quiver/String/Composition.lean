@@ -56,7 +56,7 @@ theorem through_congr {p q : Position w × Position w''}
     (fun _ _ he => propext (through_step C D he))) h)
 
 /-- Outer cuts matched through a common middle cut form a pair in an admissible component. -/
-theorem through_admissible {p : Position w × Position w''} (h : Through C D p) :
+theorem isAdmissible_of_through {p : Position w × Position w''} (h : Through C D p) :
     IsAdmissible (Quot.mk MatchingStep p) := by
   apply isAdmissible_iff.mpr
   intro q hq
@@ -75,7 +75,7 @@ theorem through_admissible {p : Position w × Position w''} (h : Through C D p) 
 theorem exists_composite (hw : w.IsReduced) (hw'' : w''.IsReduced)
     {p : Position w × Position w''} (h : Through C D p) :
     ∃ E : AdmissibleComponent w w'', ∀ q, Quot.mk MatchingStep q = E.val ↔ Through C D q := by
-  refine ⟨⟨Quot.mk MatchingStep p, through_admissible C D h⟩, ?_⟩
+  refine ⟨⟨Quot.mk MatchingStep p, isAdmissible_of_through C D h⟩, ?_⟩
   intro q
   refine ⟨fun he => (through_congr C D he).mpr h, ?_⟩
   obtain ⟨y, hy, hz⟩ := (through_iff C D).mp h
@@ -109,7 +109,7 @@ variable (hw : IsString I w) (hw' : IsString I w') (hw'' : IsString I w'')
 
 /-- Whenever the two middle intervals meet, the product is the graph map of
 the component through any common position. -/
-theorem graphMap_comp_of_intersection (C : Position.AdmissibleComponent w w')
+theorem exists_graphMap_comp_eq_of_through (C : Position.AdmissibleComponent w w')
     (D : Position.AdmissibleComponent w' w'') {p : Position w × Position w''}
     (h : Position.Through C D p) :
     ∃ E : Position.AdmissibleComponent w w'', Quot.mk Position.MatchingStep p = E.val ∧
@@ -120,7 +120,7 @@ theorem graphMap_comp_of_intersection (C : Position.AdmissibleComponent w w')
     (fun x z => he (x, z))⟩
 
 /-- Graph maps are closed under composition up to zero. -/
-theorem graphMap_comp (C : Position.AdmissibleComponent w w')
+theorem graphMap_comp_eq_zero_or_exists (C : Position.AdmissibleComponent w w')
     (D : Position.AdmissibleComponent w' w'') :
     (graphMapBasis hm hle hw' hw'' D).comp (graphMapBasis hm hle hw hw' C) = 0 ∨
       ∃ E : Position.AdmissibleComponent w w'',
@@ -128,7 +128,7 @@ theorem graphMap_comp (C : Position.AdmissibleComponent w w')
           graphMapBasis hm hle hw hw'' E := by
   by_cases h : ∃ p, Position.Through C D p
   · obtain ⟨p, hp⟩ := h
-    obtain ⟨E, -, he⟩ := graphMap_comp_of_intersection hm hle hw hw' hw'' C D hp
+    obtain ⟨E, -, he⟩ := exists_graphMap_comp_eq_of_through hm hle hw hw' hw'' C D hp
     exact Or.inr ⟨E, he⟩
   · exact Or.inl (graphMap_comp_of_disjoint hm hle hw hw' hw'' C D h)
 

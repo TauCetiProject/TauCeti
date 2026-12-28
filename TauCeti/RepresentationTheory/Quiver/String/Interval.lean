@@ -46,8 +46,8 @@ private theorem orient (h : SymmGen MatchingStep p q) : Forward p q ∨ Forward 
   have h' : q.1.left.length = p.1.left.length + 1 ∨
       p.1.left.length = q.1.left.length + 1 := by
     rcases h with h | h <;> obtain ⟨_, _, _, he, -⟩ := matchingStep_iff.mp h
-    · exact he.left_length_eq
-    · exact or_comm.mp (he.left_length_eq)
+    · exact he.left_length_eq_or_eq
+    · exact or_comm.mp he.left_length_eq_or_eq
   exact Or.imp (fun e => ⟨h, e⟩) (fun e => ⟨SymmGen.symm h, e⟩) h'
 
 private theorem forward_le (h : ReflTransGen Forward p q) :

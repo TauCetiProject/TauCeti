@@ -94,7 +94,7 @@ theorem Step.asymm {n : Q} {f : m ⟶ n} (h : Step e x y) (g : Step f y x) : Fal
   · exact h.toPath_asymm g
 
 /-- The prefix lengths of adjacent cuts differ by one in either orientation. -/
-theorem Step.left_length_eq (h : Step e x y) :
+theorem Step.left_length_eq_or_eq (h : Step e x y) :
     y.left.length = x.left.length + 1 ∨ x.left.length = y.left.length + 1 := by
   rcases h with h | h
   · exact Or.inl (h.left_length_eq.trans
