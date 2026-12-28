@@ -243,8 +243,7 @@ theorem isTemlyakov_of_le_of_le {p : ℝ≥0} {C₁ C₂ : ℝ} (hC₁ : 0 < C�
     linarith
   have key (Λ : Finset ι) {M : ℝ} (hM : 0 ≤ M) :
       M * (#Λ : ℝ) ^ (1 / p : ℝ) = (∑ _i ∈ Λ, M ^ (p : ℝ)) ^ (1 / p : ℝ) := by
-    rw [sum_const, nsmul_eq_mul, Real.mul_rpow (by positivity) (by positivity), one_div,
-      Real.rpow_rpow_inv hM hp.ne', mul_comm]
+    rw [Real.Lp_const_of_nonneg Λ hM hp.ne', mul_comm]
   refine isTemlyakov_iff.2 ⟨C₁, |C₂|, hC₁, fun Λ a M ↦ ⟨fun hM ↦ ?_, fun hM ↦ ?_⟩⟩
   · obtain rfl | ⟨i, hi⟩ := Λ.eq_empty_or_nonempty
     · simp [Real.zero_rpow, hp.ne']

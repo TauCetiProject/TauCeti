@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Analysis.Approximation.ApproximationScheme.ApproxError
 public import TauCeti.Analysis.Normed.Module.Bases.Temlyakov
 public import TauCeti.Analysis.Normed.Module.Bases.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
@@ -140,16 +141,6 @@ theorem nTermError_nonneg : 0 ≤ nTermError 𝕜 e N f :=
 theorem nTermError_le_norm_sub (hg : g ∈ nTermSet 𝕜 e N) : nTermError 𝕜 e N f ≤ ‖f - g‖ :=
   (infDist_le_dist_of_mem hg).trans_eq (dist_eq_norm f g)
 
-/-- A lower bound for every approximation error bounds the best error from below. -/
-theorem le_nTermError_iff {r : ℝ} :
-    r ≤ nTermError 𝕜 e N f ↔ ∀ g ∈ nTermSet 𝕜 e N, r ≤ ‖f - g‖ := by
-  simp only [nTermError_def, le_infDist nTermSet_nonempty, dist_eq_norm]
-
-/-- The best error is strictly below a threshold exactly when some approximant achieves it. -/
-theorem nTermError_lt_iff {r : ℝ} :
-    nTermError 𝕜 e N f < r ↔ ∃ g ∈ nTermSet 𝕜 e N, ‖f - g‖ < r := by
-  simp only [nTermError_def, infDist_lt_iff nTermSet_nonempty, dist_eq_norm]
-
 /-- The error of best approximation by no terms is the norm. -/
 @[simp]
 theorem nTermError_zero_left : nTermError 𝕜 e 0 f = ‖f‖ := by
@@ -164,12 +155,75 @@ theorem nTermError_eq_zero_of_mem (hg : g ∈ nTermSet 𝕜 e N) : nTermError �
 theorem nTermError_zero_right : nTermError 𝕜 e N 0 = 0 :=
   nTermError_eq_zero_of_mem zero_mem_nTermSet
 
-variable (𝕜 e f) in
-/-- The error of best `N`-term approximation decreases with `N`. -/
-theorem nTermError_antitone : Antitone fun N ↦ nTermError 𝕜 e N f := fun _ _ hNM ↦
-  infDist_le_infDist_of_subset (nTermSet_mono 𝕜 e hNM) nTermSet_nonempty
-
 end NTermError
+
+section Scheme
+
+variable {ι 𝕜 E : Type*} [NormedField 𝕜]
+
+section
+
+variable [AddCommGroup E] [Module 𝕜 E] (q : QuasiENorm 𝕜 E) (e : ι → E)
+  (he : ∀ i, e i ∈ q.finiteSubmodule)
+
+/-- Approximation by sums of at most `N` terms from a family of finite quasi-norm. -/
+def QuasiENorm.nTermScheme : ApproximationScheme q where
+  level := nTermSet 𝕜 e
+  monotone_level := nTermSet_mono 𝕜 e
+  level_zero := nTermSet_zero
+  level_subset_finiteSubmodule := by
+    rintro n x ⟨s, _, a, rfl⟩
+    exact q.finiteSubmodule.sum_mem fun i _ ↦ q.finiteSubmodule.smul_mem (a i) (he i)
+  smul_mem c := smul_mem_nTermSet c
+  add_mem := add_mem_nTermSet
+
+/-- The levels of the scheme are the sets of `N`-term sums. -/
+@[simp]
+theorem QuasiENorm.nTermScheme_level (N : ℕ) :
+    (q.nTermScheme e he).level N = nTermSet 𝕜 e N := (rfl)
+
+end
+
+variable [SeminormedAddCommGroup E] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+variable (𝕜) (e : ι → E)
+
+/-- The extended error of the scheme agrees with the real best approximation error. -/
+theorem ofReal_nTermError (N : ℕ) (f : E) :
+    ENNReal.ofReal (nTermError 𝕜 e N f) = ((QuasiENorm.ofENorm 𝕜 E).nTermScheme e
+      (by simp [QuasiENorm.mem_finiteSubmodule])).approxError N f := by
+  rw [ApproximationScheme.approxError_ofENorm, QuasiENorm.nTermScheme_level, nTermError_def,
+    infDist, ENNReal.ofReal_toReal (infEDist_ne_top nTermSet_nonempty)]
+
+variable {𝕜}
+
+/-- Best approximation error is absolutely homogeneous. -/
+@[simp]
+theorem nTermError_smul (N : ℕ) (c : 𝕜) (f : E) :
+    nTermError 𝕜 e N (c • f) = ‖c‖ * nTermError 𝕜 e N f := by
+  rw [← ENNReal.ofReal_eq_ofReal_iff nTermError_nonneg
+      (mul_nonneg (norm_nonneg _) nTermError_nonneg),
+    ENNReal.ofReal_mul (norm_nonneg _), ofReal_nTermError, ofReal_nTermError,
+    ApproximationScheme.approxError_smul, ofReal_norm]
+
+variable (𝕜)
+
+/-- Negation preserves best approximation error. -/
+@[simp]
+theorem nTermError_neg (N : ℕ) (f : E) : nTermError 𝕜 e N (-f) = nTermError 𝕜 e N f := by
+  rw [← ENNReal.ofReal_eq_ofReal_iff nTermError_nonneg nTermError_nonneg,
+    ofReal_nTermError, ofReal_nTermError, ApproximationScheme.approxError_neg]
+
+/-- Best approximation errors are subadditive when the term budgets are added. -/
+theorem nTermError_add_le (M N : ℕ) (f g : E) :
+    nTermError 𝕜 e (M + N) (f + g) ≤ nTermError 𝕜 e M f + nTermError 𝕜 e N g := by
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg nTermError_nonneg nTermError_nonneg),
+    ENNReal.ofReal_add nTermError_nonneg nTermError_nonneg, ofReal_nTermError,
+    ofReal_nTermError, ofReal_nTermError]
+  simpa only [QuasiENorm.K_ofENorm, ENNReal.coe_one, one_mul] using
+    ((QuasiENorm.ofENorm 𝕜 E).nTermScheme e
+      (by simp [QuasiENorm.mem_finiteSubmodule])).approxError_add_le M N f g
+
+end Scheme
 
 end TauCeti
 
@@ -226,11 +280,9 @@ theorem coeffNorm_smul (hτ : 0 < τ) (c : 𝕜) (f : E) :
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), one_div, ENNReal.rpow_rpow_inv hτ.ne']
 
 /-- The coefficient quasi-norm satisfies a quasi-triangle inequality, even for infinite values. -/
-theorem exists_coeffNorm_add_le (hτ : 0 < τ) :
-    ∃ C : ℝ≥0, ∀ f g : E, b.coeffNorm τ (f + g) ≤
-      C * (b.coeffNorm τ f + b.coeffNorm τ g) := by
-  refine ⟨(ENNReal.LpAddConst (ENNReal.ofReal τ)).toNNReal, fun f g ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (ENNReal.LpAddConst_lt_top _).ne]
+theorem coeffNorm_add_le (hτ : 0 < τ) (f g : E) :
+    b.coeffNorm τ (f + g) ≤ ENNReal.LpAddConst (ENNReal.ofReal τ) *
+      (b.coeffNorm τ f + b.coeffNorm τ g) := by
   let u := fun (f : E) i ↦ ‖b.coord i f‖ₑ
   have h : b.coeffNorm τ (f + g) ≤ (∑' i, (u f i + u g i) ^ τ) ^ (1 / τ) := by
     refine ENNReal.rpow_le_rpow (tsum_le_tsum fun i ↦ ?_) (by positivity)
@@ -247,6 +299,26 @@ theorem exists_coeffNorm_add_le (hτ : 0 < τ) :
   simpa only [ENNReal.toReal_ofReal hτ.le, one_div, coeffNorm_def, u] using
     ENNReal.rpow_add_le_mul_rpow_add_rpow'' (p := ENNReal.ofReal τ)
       (∑' i, u f i ^ τ) (∑' i, u g i ^ τ)
+
+/-- For exponents at least one the coefficient norm satisfies the triangle inequality. -/
+theorem coeffNorm_add_le_of_one_le (hτ : 1 ≤ τ) (f g : E) :
+    b.coeffNorm τ (f + g) ≤ b.coeffNorm τ f + b.coeffNorm τ g := by
+  simpa only [ENNReal.LpAddConst_of_one_le (by simpa using ENNReal.ofReal_le_ofReal hτ :
+    1 ≤ ENNReal.ofReal τ), one_mul] using b.coeffNorm_add_le (zero_lt_one.trans_le hτ) f g
+
+/-- The extended coefficient quasi-norm bundled for use with approximation spaces. -/
+noncomputable def coeffQuasiENorm (hτ : 0 < τ) : QuasiENorm 𝕜 E where
+  toFun := b.coeffNorm τ
+  map_smul' := b.coeffNorm_smul hτ
+  exists_add_le' := by
+    refine ⟨(ENNReal.LpAddConst (ENNReal.ofReal τ)).toNNReal, fun f g ↦ ?_⟩
+    rw [ENNReal.coe_toNNReal (ENNReal.LpAddConst_lt_top _).ne]
+    exact b.coeffNorm_add_le hτ f g
+
+/-- Evaluation of the bundled coefficient quasi-norm. -/
+@[simp]
+theorem coeffQuasiENorm_apply (hτ : 0 < τ) (f : E) :
+    b.coeffQuasiENorm hτ f = b.coeffNorm τ f := (rfl)
 
 /-- A finite sum of `τ`-th powers of norms of coefficients is at most the `τ`-th power of their
 `ℓ^τ` quasi-norm, if the latter is finite. -/
