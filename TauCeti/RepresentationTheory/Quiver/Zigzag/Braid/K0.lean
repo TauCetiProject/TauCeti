@@ -165,6 +165,16 @@ def zigzagBraidK0Action :
     (zigzagAlgebraGradedProjectiveClassBasis k G).equivFun.symm).toMonoidHom.comp
       (G.deformedReflectionRepresentation (LaurentPolynomial.isUnit_T 1).unit)
 
+/-- In vertex-projective coordinates the entire braid action is the deformed representation
+at the Laurent indeterminate. -/
+theorem equivFun_zigzagBraidK0Action (b : ArtinGroup G.coxeterMatrix)
+    (x : LaurentK0.{max u w} (gradedFiniteProjectiveModulesExactStructure A)) :
+    (zigzagAlgebraGradedProjectiveClassBasis k G).equivFun (zigzagBraidK0Action k G b x) =
+      G.deformedReflectionRepresentation (LaurentPolynomial.isUnit_T 1).unit b
+        ((zigzagAlgebraGradedProjectiveClassBasis k G).equivFun x) := by
+  simp only [zigzagBraidK0Action, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    LinearEquiv.autCongr_apply_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
+
 /-- The standard generator at `i` acts by the deformed reflection at `q` in vertex-projective
 coordinates. -/
 theorem zigzagBraidK0Action_gen_apply (i : V)
@@ -173,9 +183,8 @@ theorem zigzagBraidK0Action_gen_apply (i : V)
       (zigzagAlgebraGradedProjectiveClassBasis k G).equivFun.symm
         (G.deformedReflection (LaurentPolynomial.isUnit_T 1).unit i
           ((zigzagAlgebraGradedProjectiveClassBasis k G).equivFun x)) := by
-  rw [zigzagBraidK0Action, MonoidHom.comp_apply,
-    SimpleGraph.deformedReflectionRepresentation_gen, MulEquiv.coe_toMonoidHom,
-    LinearEquiv.autCongr_apply_apply, LinearEquiv.symm_symm]
+  rw [LinearEquiv.eq_symm_apply, equivFun_zigzagBraidK0Action,
+    SimpleGraph.deformedReflectionRepresentation_gen]
 
 /-- **The braid complex acts on `K₀^gr(proj Z)` by its Euler class**: the standard generator at
 `i` sends `[P_j]` to `[Z ⊗_Z P_j] - [U_i ⊗_Z P_j]`, the Euler class of `B_i ⊗_Z P_j`, whose

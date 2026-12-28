@@ -48,7 +48,7 @@ reproved through the Mayer–Vietoris sequence.
 
 ## References
 
-* [The Stacks Project, Lemma 33.44.14](https://stacks.math.columbia.edu/tag/0B5X).
+* [The Stacks Project, Lemma 33.44.16](https://stacks.math.columbia.edu/tag/0B5X).
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Chapter IV, Corollary 3.3.
 -/
 

@@ -15,6 +15,7 @@ public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.Sober
@@ -80,6 +81,9 @@ fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over 
   a closed set missing the generic point is finite.
 * `TauCeti.AlgebraicGeometry.Scheme.isOpen_insert_of_genericPoint_mem`: on such a scheme, adding a
   point to a nonempty open set gives an open set.
+* `AlgebraicGeometry.Scheme.Hom.exists_dense_preimage_le_of_preimage_genericPoint_subset`: for a
+  quasi-compact morphism to an irreducible scheme, an open neighbourhood of the generic fibre
+  contains the preimage of a dense open.
 * `TauCeti.AlgebraicGeometry.Scheme.eq_bot_of_genericPoint_notMem`: on an irreducible scheme, an
   open missing the generic point is empty.
 * `TauCeti.AlgebraicGeometry.Scheme.subsingleton_of_genericPoint_notMem` and
@@ -275,6 +279,27 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_image_compl_of_preimage_gener
     (hcl _ U.isOpen.isClosed_compl)
   rintro ⟨x, hx, e⟩
   exact hx (h (Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr e)))
+
+open CategoryTheory in
+/-- **An open neighbourhood of the generic fibre contains the fibres over a dense open.** Let `f` be
+quasi-compact with irreducible target `X`. If an open `W` contains the fibre over the generic point
+of `X`, then it contains the preimage of a dense open subset of `X`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_dense_preimage_le_of_preimage_genericPoint_subset
+    {Y : Scheme.{u}} (f : Y ⟶ X) [QuasiCompact f]
+    {W : Y.Opens} (hW : f ⁻¹' {genericPoint X} ⊆ W) :
+    ∃ U : X.Opens, Dense (U : Set X) ∧ f ⁻¹ᵁ U ≤ W := by
+  let i := (Scheme.IdealSheafData.vanishingIdeal W.compl).subschemeι
+  have hη : genericPoint X ∉ closure (Set.range (i ≫ f)) := fun h ↦ by
+    obtain ⟨z, hz⟩ := (i ≫ f).exists_specializes_of_mem_closure_range h
+    have hz' : i z ∉ W :=
+      (Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_compl_iff W _).mp ⟨z, rfl⟩
+    exact hz' (hW (hz.antisymm (genericPoint_specializes _)).eq)
+  refine ⟨⟨(closure (Set.range (i ≫ f)))ᶜ, isClosed_closure.isOpen_compl⟩,
+    isClosed_closure.isOpen_compl.dense ⟨_, hη⟩, fun x hx ↦ ?_⟩
+  by_contra hxW
+  obtain ⟨z, rfl⟩ :=
+    (Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_compl_iff W _).mpr hxW
+  exact hx (subset_closure ⟨z, rfl⟩)
 
 /-- On an irreducible scheme, an open which does not contain the generic point is empty: the
 generic point generizes every point, so it lies in every nonempty open. -/

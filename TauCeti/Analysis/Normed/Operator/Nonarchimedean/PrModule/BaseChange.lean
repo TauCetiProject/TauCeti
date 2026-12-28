@@ -189,7 +189,7 @@ open CompletedTensor
 
 section Algebraic
 
-variable {R S : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+variable {R S : Type*} [CommRing R] [TopologicalSpace R]
   [CommRing S] [TopologicalSpace S] [IsTopologicalRing S] [Algebra R S]
   {M₁ M₂ M₃ N₁ N₂ N₃ : Type*}
   [AddCommGroup M₁] [Module R M₁] [TopologicalSpace M₁]
