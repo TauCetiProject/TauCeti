@@ -34,8 +34,8 @@ gives the local comparisons at `x'`:
 * if `𝒪_{X, x}` is a discrete valuation ring and `𝒪_{X', x'}` is Noetherian, then `𝒪_{X', x'}`
   is a discrete valuation ring in which a uniformizer at `x` stays a uniformizer
   (`CategoryTheory.IsPullback.exists_isDiscreteValuationRing_stalk_of_field`);
-* orders of vanishing are preserved: `ord_{x'}(π^* f) = ord_x(f)`
-  (`CategoryTheory.IsPullback.addVal_stalkMap_of_field`);
+* if `𝒪_{X, x}` and `𝒪_{X', x'}` are both discrete valuation rings, orders of vanishing are
+  preserved: `ord_{x'}(π^* f) = ord_x(f)` (`CategoryTheory.IsPullback.addVal_stalkMap_of_field`);
 * `π` has ramification index one at `x'`, with no condition on the local rings
   (`CategoryTheory.IsPullback.ramificationIdxAt_eq_one_of_field`).
 
@@ -47,10 +47,11 @@ index at `x'` as `f` at `x`, with no flatness assumption on `f'`
 `AlgebraicGeometry.Scheme.Pullback.ofPointTensor_surjective` in
 `TauCeti.AlgebraicGeometry.Pullback.Carrier`.
 
-The separability hypothesis cannot be dropped. Over an imperfect `K` of characteristic `ℓ`, with
-`a ∈ K` not an `ℓ`-th power, the closed point `t ^ ℓ = a` of the affine line has local ring a
-discrete valuation ring with uniformizer `t ^ ℓ - a`, but over `K' = K(a ^ (1 / ℓ))` that function
-becomes `(t - a ^ (1 / ℓ)) ^ ℓ`, of order `ℓ` at the unique point above.
+The reducedness hypothesis cannot be dropped in general. Over an imperfect `K` of characteristic
+`ℓ`, with `a ∈ K` not an `ℓ`-th power, the closed point `t ^ ℓ = a` of the affine line has local
+ring a discrete valuation ring with uniformizer `t ^ ℓ - a`, but over `K' = K(a ^ (1 / ℓ))`, where
+`K' ⊗[K] κ(x) = K'[t] ⧸ (t - a ^ (1 / ℓ)) ^ ℓ` is not reduced, that function becomes
+`(t - a ^ (1 / ℓ)) ^ ℓ`, of order `ℓ` at the unique point above.
 
 The proof works on an affine open `U` around `x`: affine base change identifies `Γ(X', π⁻¹ U)` with
 `Γ(X, U) ⊗[K] K'`, and the ring-theoretic statement is
@@ -85,9 +86,8 @@ theorem map_maximalIdeal_stalkMap_eq_of_field (x' : X')
     (maximalIdeal (X.presheaf.stalk (π x'))).map (π.stalkMap x').hom =
       maximalIdeal (X'.presheaf.stalk x') := by
   -- an affine open `U` around `π x'`, and its preimage, an affine open around `x'`
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (π x')) isOpen_univ
-  replace hU : IsAffineOpen U := hU
+  obtain ⟨U, hU, hxU, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (π x'))
   have : IsAffineHom π := MorphismProperty.of_isPullback hX.flip inferInstance
   have hV : IsAffineOpen (π ⁻¹ᵁ U) := hU.preimage π
   have hx' : x' ∈ π ⁻¹ᵁ U := hxU

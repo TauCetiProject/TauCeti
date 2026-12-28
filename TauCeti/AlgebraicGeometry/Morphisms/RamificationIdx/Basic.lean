@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.RamificationInertia.QuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.RingTheory.Length
 
@@ -147,10 +148,8 @@ theorem ramificationIdxAt_comp_of_map_maximalIdeal_eq {Z : Scheme.{u}} (g : Y �
   rw [h] at hcomp
   let := (f.stalkMap x).hom.toAlgebra
   let := ((f ≫ g).stalkMap x).hom.toAlgebra
-  have : IsLocalHom (algebraMap (Y.presheaf.stalk (f x)) (X.presheaf.stalk x)) :=
-    inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
-  have : IsLocalHom (algebraMap (Z.presheaf.stalk ((f ≫ g) x)) (X.presheaf.stalk x)) :=
-    inferInstanceAs (IsLocalHom ((f ≫ g).stalkMap x).hom)
+  have := f.isLocalHom_stalkMap_toAlgebra x
+  have := (f ≫ g).isLocalHom_stalkMap_toAlgebra x
   -- both indices are lengths of quotients of `𝒪_{X, x}`, by ideals that agree by `hcomp`
   rw [ramificationIdxAt_def, ramificationIdxAt_def,
     TauCeti.IsLocalRing.ramificationIdx_maximalIdeal,
@@ -195,8 +194,7 @@ theorem ramificationIdxAt_eq_one_of_map_maximalIdeal_eq (x : X)
     (h : (maximalIdeal (Y.presheaf.stalk (f x))).map (f.stalkMap x).hom =
       maximalIdeal (X.presheaf.stalk x)) : f.ramificationIdxAt x = 1 := by
   let := (f.stalkMap x).hom.toAlgebra
-  have : IsLocalHom (algebraMap (Y.presheaf.stalk (f x)) (X.presheaf.stalk x)) :=
-    inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
+  have := f.isLocalHom_stalkMap_toAlgebra x
   have hmap : (maximalIdeal (Y.presheaf.stalk (f x))).map
       (algebraMap _ (X.presheaf.stalk x)) = maximalIdeal (X.presheaf.stalk x) := h
   rw [ramificationIdxAt_def, TauCeti.IsLocalRing.ramificationIdx_maximalIdeal, hmap,
