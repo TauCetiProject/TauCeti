@@ -42,7 +42,7 @@ once `I ⊗[R] (B ⧸ (g)) → R ⊗[R] (B ⧸ (g))` is injective for every fini
 * `Module.Flat.quotient_span_singleton_of_lTensor_mulLeft_injective`: the statement above.
 * `Module.Flat.quotient_span_singleton_of_forall_mul_mem_map`: the same conclusion when `g` is a
   nonzerodivisor modulo `I B` for every finitely generated ideal `I`, as `B ⧸ I B` is
-  `(R ⧸ I) ⊗[R] B`.
+  `(R ⧸ I) ⊗[R] B` (`Ideal.isSMulRegular_quotient_mk_iff_one_tmul`).
 * `Module.Flat.lTensor_mulLeft_injective_of_quotient_span_singleton`: flatness of `B ⧸ (g)`
   makes multiplication by a regular `g` stay injective after tensoring with any module.
 * `Module.Flat.isSMulRegular_one_tmul_of_quotient_span_singleton`: after any algebra base change
@@ -142,6 +142,18 @@ theorem quotient_span_singleton_of_lTensor_mulLeft_injective [Flat R B] (g : B)
     (fun y ↦ by simp [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton', mul_comm])
     Ideal.Quotient.mk_surjective hg
 
+/-- Let `I` be an ideal of `R` and `g ∈ B`. The class of `g` is a nonzerodivisor on `B ⧸ I B`
+exactly when `1 ⊗ g` is a nonzerodivisor on `(R ⧸ I) ⊗[R] B`, as `B ⧸ I B ≃ (R ⧸ I) ⊗[R] B`
+sends the class of `g` to `1 ⊗ g`. -/
+theorem _root_.Ideal.isSMulRegular_quotient_mk_iff_one_tmul (I : Ideal R) (g : B) :
+    IsSMulRegular (B ⧸ I.map (algebraMap R B)) (Ideal.Quotient.mk (I.map (algebraMap R B)) g) ↔
+      IsSMulRegular ((R ⧸ I) ⊗[R] B) ((1 : R ⧸ I) ⊗ₜ[R] g) := by
+  let e := ((Algebra.TensorProduct.quotIdealMapEquivTensorQuot B I).restrictScalars R).trans
+    (Algebra.TensorProduct.comm R B (R ⧸ I))
+  have he : e (Ideal.Quotient.mk (I.map (algebraMap R B)) g) = (1 : R ⧸ I) ⊗ₜ[R] g := by
+    simp [e, Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk]
+  rw [← he, TauCeti.isSMulRegular_map_iff]
+
 /-- **A flat algebra modulo an element regular modulo each extended ideal is flat.** Let `B` be a
 flat `R`-algebra and `g ∈ B`. If `g` is a nonzerodivisor on `B ⧸ I B` for every finitely
 generated ideal `I` of `R`, then `B ⧸ (g)` is a flat `R`-module. -/
@@ -150,15 +162,8 @@ theorem quotient_span_singleton_of_forall_mul_mem_map [Flat R B] (g : B)
       g * x ∈ I.map (algebraMap R B) → x ∈ I.map (algebraMap R B)) :
     Flat R (B ⧸ Ideal.span {g}) := by
   refine quotient_span_singleton_of_lTensor_mulLeft_injective g fun I hI ↦ ?_
-  rw [← Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective]
-  -- `B ⧸ I B ≃ (R ⧸ I) ⊗[R] B` carries the class of `g` to `1 ⊗ g`.
-  let e : B ⧸ I.map (algebraMap R B) ≃+* (R ⧸ I) ⊗[R] B :=
-    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot B I).toRingEquiv.trans
-      (Algebra.TensorProduct.comm R B (R ⧸ I)).toRingEquiv
-  have he : e (Ideal.Quotient.mk _ g) = 1 ⊗ₜ g := by
-    simp only [e, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
-      Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk, Algebra.TensorProduct.comm_tmul]
-  rw [← he, TauCeti.isSMulRegular_map_iff, ← Ideal.Quotient.algebraMap_eq,
+  rw [← Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective,
+    ← I.isSMulRegular_quotient_mk_iff_one_tmul, ← Ideal.Quotient.algebraMap_eq,
     isSMulRegular_algebraMap_iff, isSMulRegular_quotient_iff_mem_of_smul_mem]
   exact hg hI
 

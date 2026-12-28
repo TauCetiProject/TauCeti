@@ -33,7 +33,9 @@ nonzerodivisor on the local ring `B_q ⧸ p B_q` of the fibre at `q`. Then `b` i
 on `B_g`, with `B_g ⧸ (b)` flat over `A`, for some `g ∉ q`. Geometrically: the zero locus of `b`
 is an effective Cartier divisor near `q` which is flat over `Spec A`. Stacks applies it repeatedly
 at a Cohen–Macaulay point of a fibre, cutting a flat family down to one that is quasi-finite there
-(Lemma 37.23.5 (0570)), to refine fppf coverings by quasi-finite ones (Lemma 37.23.7 (0572)).
+(Lemma 37.23.5 (0570)). This gives, through every point of a flat finitely presented family, a
+flat, locally quasi-finite slice (Lemma 37.23.7 (0572)), which is how Stacks, Lemma 37.48.1
+(0DET), refines an arbitrary fppf covering by one with locally quasi-finite members.
 
 The fibre ring `κ(p) ⊗[A] B` is noetherian, so the kernel of multiplication by `b` on it is
 finitely generated; it vanishes at `q`, so a single element outside `q` annihilates it
@@ -214,18 +216,8 @@ theorem exists_notMem_forall_smul_eq_zero_of_isSMulRegular {A B : Type*} [CommRi
     ∃ t ∉ q, ∀ y : B ⊗[A] p.ResidueField, b • y = 0 → t • y = 0 := by
   -- The prime `Q` of the fibre ring `κ(p) ⊗[A] B` over `q`.
   obtain ⟨Q, _, rfl⟩ := p.exists_isPrime_comap_includeRight_eq q
-  set q := Q.comap ((includeRight : B →ₐ[A] p.Fiber B) : B →+* p.Fiber B)
-  let Bq := Localization.AtPrime q
-  let := Localization.AtPrime.algebraOfLiesOver p q
   -- `1 ⊗ b` is a nonzerodivisor on `(κ(p) ⊗[A] B)_Q ≃ B_q ⧸ p B_q`.
-  let e := (Fiber.localizationAlgEquivQuotient p Q).toRingEquiv
-  have he : e (algebraMap (p.Fiber B) _ ((1 : p.ResidueField) ⊗ₜ[A] b)) =
-      Ideal.Quotient.mk _ (algebraMap B Bq b) := by
-    simp [e, Bq, q, Fiber.localizationAlgEquivQuotient, ← Ideal.Quotient.mk_algebraMap]
-  have hloc : IsSMulRegular (Localization.AtPrime Q)
-      (algebraMap (p.Fiber B) (Localization.AtPrime Q) ((1 : p.ResidueField) ⊗ₜ[A] b)) := by
-    refine (TauCeti.isSMulRegular_map_iff e _).mp ?_
-    rwa [he, ← Ideal.Quotient.algebraMap_eq, isSMulRegular_algebraMap_iff]
+  have hloc := (Fiber.isSMulRegular_algebraMap_one_tmul_iff p Q b).mpr h
   -- The fibre ring is noetherian, so a single `s ∉ Q` kills everything `1 ⊗ b` kills.
   have : IsNoetherianRing (p.Fiber B) := Algebra.FiniteType.isNoetherianRing p.ResidueField _
   obtain ⟨s, hsQ, -, hs⟩ := exists_notMem_smul_le_span_singleton_of_map_eq (P := Q)
