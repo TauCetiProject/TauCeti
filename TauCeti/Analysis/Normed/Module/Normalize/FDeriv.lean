@@ -71,7 +71,7 @@ theorem ker_fderiv_normalize {x : E} (hd : DifferentiableAt ℝ (‖·‖) x) :
       rcases subsingleton_or_nontrivial E with hE | hE
       · simp [Subsingleton.elim h 0]
       · exact absurd hd (not_differentiableAt_norm_zero E)
-    have hh0 : fderiv ℝ normalize x h = 0 := hh
+    have hh0 : fderiv ℝ normalize x h = 0 := LinearMap.mem_ker.mp hh
     have hN : DifferentiableAt ℝ (normalize : E → E) x :=
       (hd.inv (norm_ne_zero_iff.mpr hx)).smul differentiableAt_id
     -- Differentiating `v = ‖v‖ • normalize v` at `x`.

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 import TauCeti.Analysis.Convex.Radial.Projection
@@ -63,34 +62,17 @@ namespace AffineBasis
 variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (b : AffineBasis (Fin (n + 2)) ℝ E)
 
-/-- The point of the frontier of the simplex spanned by `b` with barycentric coordinates `x` has
-coordinates `x`. -/
-private theorem coord_sum_smul (x : Realization (standardSuccSimplexBoundary n))
-    (i : Fin (n + 2)) :
-    b.coord i (∑ j, x.val j • b j) = x.val i := by
-  have hsum : ∑ j, x.val j = 1 :=
-    Realization.sum_eq_one_of_support_subset _ x (Finset.subset_univ _)
-  rw [← Finset.affineCombination_eq_linear_combination _ _ _ hsum]
-  exact b.coord_apply_combination_of_mem (Finset.mem_univ i) hsum
-
 /-- The point `∑ i, x i • b i` with barycentric coordinates `x` in `|∂Δⁿ⁺¹|` lies on the frontier
 of the simplex spanned by `b`. -/
 theorem sum_smul_mem_frontier_convexHull (x : Realization (standardSuccSimplexBoundary n)) :
     ∑ j, x.val j • b j ∈ frontier (convexHull ℝ (range b)) := by
   rw [mem_frontier_convexHull_iff]
-  simp only [coord_sum_smul]
+  simp only [← linearExtension_eq_sum, coord_linearExtension]
   -- The coordinate vector of a point of `|∂Δⁿ⁺¹|` has a vanishing coordinate.
   have hx : (x.val : Fin (n + 2) → ℝ) ∈ range fun y : Realization (standardSuccSimplexBoundary n) =>
       (y.val : Fin (n + 2) → ℝ) := mem_range_self x
   rw [range_realization_coe_standardSuccSimplexBoundary] at hx
   exact ⟨Realization.nonneg _ x, hx.2⟩
-
-/-- The linear extension of `b` over `|∂Δⁿ⁺¹|` sends the point with barycentric coordinates `x` to
-`∑ i, x i • b i`. -/
-private theorem linearExtension_eq_sum (x : Realization (standardSuccSimplexBoundary n)) :
-    (standardSuccSimplexBoundary n).linearExtension b x = ∑ j, x.val j • b j := by
-  rw [linearExtension_apply, Finsupp.linearCombination_apply_of_mem_supported ℝ (s := .univ)
-    (by simp)]
 
 variable {b}
 
@@ -130,7 +112,8 @@ private theorem injective_radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ (
     eq_of_sameRay h0 (sum_smul_mem_frontier_convexHull b x) (sum_smul_mem_frontier_convexHull b y)
       (NormedSpace.SameRay.of_normalize_eq hxy')
   refine Subtype.ext (Finsupp.ext fun i => ?_)
-  rw [← coord_sum_smul b x i, ← coord_sum_smul b y i, heq]
+  rw [← coord_linearExtension b x i, ← coord_linearExtension b y i, linearExtension_eq_sum,
+    linearExtension_eq_sum, heq]
 
 private theorem surjective_radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ (range b))) :
     Surjective (radialMap h0) := by
@@ -158,9 +141,9 @@ private theorem surjective_radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ 
   rw [coe_radialMap, hxq]
   -- `q` is a positive multiple of `u`, so it has the same normalization.
   have hray : SameRay ℝ q u := by
-    have hq' : q = (gauge ((0 + ·) ⁻¹' convexHull ℝ (range b)) (u - 0))⁻¹ • (u - 0) :=
-      by simpa using TauCeti.frontierRadialProjection_sub (convexHull ℝ (range b)) 0 u
-    rw [hq', sub_zero]
+    have hq' : q = (gauge (convexHull ℝ (range b)) u)⁻¹ • u := by
+      simpa using TauCeti.frontierRadialProjection_sub (convexHull ℝ (range b)) 0 u
+    rw [hq']
     exact SameRay.sameRay_nonneg_smul_left u (inv_nonneg.mpr (gauge_nonneg _))
   rw [(NormedSpace.sameRay_iff_normalize_eq_of_ne (ne_zero_of_mem_frontier h0 hq) hu0).mp hray,
     NormedSpace.normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp hu)]

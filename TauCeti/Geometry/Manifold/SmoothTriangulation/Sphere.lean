@@ -104,11 +104,12 @@ theorem isSmoothTriangulation_realizationBoundaryHomeomorphSphere :
     funext y
     have hsum : Fintype.linearCombination ℝ p (fun a => y.val a) =
         ∑ i, (faceInclusion _ σ y).val i • b i := by
-      rw [Fintype.linearCombination_apply, ← linearExtension_faceInclusion, linearExtension_apply,
-        Finsupp.linearCombination_apply_of_mem_supported ℝ (s := .univ) (by simp)]
+      rw [Fintype.linearCombination_apply, ← linearExtension_faceInclusion,
+        linearExtension_eq_sum]
     -- The point lies on the frontier of the simplex, which misses the interior point `0`.
-    have hne : Fintype.linearCombination ℝ p (fun a => y.val a) ≠ 0 := hsum ▸ fun h =>
-      (sum_smul_mem_frontier_convexHull b (faceInclusion _ σ y)).2 (h.symm ▸ h0)
+    have hne : Fintype.linearCombination ℝ p (fun a => y.val a) ≠ 0 := by
+      rw [hsum]
+      exact fun h => (sum_smul_mem_frontier_convexHull b (faceInclusion _ σ y)).2 (h ▸ h0)
     refine Subtype.ext ?_
     rw [comp_apply, coe_realizationBoundaryHomeomorphSphere_apply,
       TauCeti.coe_sphereDirection_of_ne_zero _ hne, hsum]
