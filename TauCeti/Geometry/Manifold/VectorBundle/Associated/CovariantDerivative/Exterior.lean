@@ -296,6 +296,18 @@ theorem adTensorialOneFormsEquivSection_apply_mfderiv (b : adTensorialForms G P 
   exact congrArg _ (funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl)
 
 /-- The section of a tensorial one-form `b` evaluates the projection `dπ v` of a tangent vector `v`
+of the total space at `z` as `[p, b(v)]`, for a point `z` which is only propositionally the point
+`p` of the fibre over `x`. -/
+theorem adTensorialOneFormsEquivSection_apply_mfderiv_of_eq (b : adTensorialForms G P IB IG 1)
+    {x : B} (p : P x) {z : ManifoldTotalSpace G P}
+    (hz : z = ManifoldTotalSpace.homeomorph G P ⟨x, p⟩) (v : TangentSpace (IB.prod IG) z) :
+    adTensorialOneFormsEquivSection b x
+        (mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) z v) =
+      mk G p (AdjointModule.of (I := IG) (G := G) (b.val.val z ![v])) := by
+  subst hz
+  exact adTensorialOneFormsEquivSection_apply_mfderiv b p v
+
+/-- The section of a tensorial one-form `b` evaluates the projection `dπ v` of a tangent vector `v`
 of the total space at `y` as `[y, b(v)]`: the form of
 `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_apply_mfderiv` at a point `y` which is not
 given as a point of a fibre. -/
@@ -304,11 +316,9 @@ theorem adTensorialOneFormsEquivSection_proj_apply_mfderiv (b : adTensorialForms
     adTensorialOneFormsEquivSection b (ManifoldTotalSpace.proj G P y)
         (mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) y v) =
       mk G ((ManifoldTotalSpace.homeomorph G P).symm y).snd
-        (AdjointModule.of (I := IG) (G := G) (b.val.val y ![v])) := by
-  have h := adTensorialOneFormsEquivSection_apply_mfderiv b
-    ((ManifoldTotalSpace.homeomorph G P).symm y).snd
-  rw [Homeomorph.apply_symm_apply] at h
-  exact h v
+        (AdjointModule.of (I := IG) (G := G) (b.val.val y ![v])) :=
+  adTensorialOneFormsEquivSection_apply_mfderiv_of_eq b _
+    ((ManifoldTotalSpace.homeomorph G P).apply_symm_apply y).symm v
 
 /-- The one-form on the base underlying the section of a tensorial one-form `b` is the
 `ad(P)`-valued form of `b`. -/
