@@ -22,10 +22,11 @@ import TauCeti.Analysis.Convex.Function.Basic
 /-!
 # Limits and continuous extensions of convex functions
 
-A pointwise limit, on a set `s`, of functions that are eventually convex on `s` is convex on `s`.
-This is the closedness of the set of convex functions (`isClosed_setOfPred_convexOn`) applied to
-functions that are only known to converge on `s`. In particular, a pointwise summable series of
-convex functions is convex (`TauCeti.convexOn_tsum`).
+A pointwise limit, on a set `s`, of functions that are eventually convex on `s` is convex on `s`
+(`TauCeti.convexOn_of_tendsto`). More generally, on a convex set `s`, the functions may be convex on
+sets that vary, provided each point of `s` eventually belongs to them
+(`TauCeti.convexOn_of_tendsto_of_forall_eventually_mem`). In particular, a pointwise summable series
+of convex functions is convex (`TauCeti.convexOn_tsum`).
 
 The pointwise maximum of a compact, upper semicontinuous family of convex functions is convex
 (`IsCompact.convexOn_iSup`).
@@ -105,19 +106,24 @@ variable {𝕜 α β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [PartialOrd
   [TopologicalSpace β] [OrderClosedTopology β] [AddCommMonoid α] [AddCommMonoid β]
   [SMul 𝕜 α] [SMul 𝕜 β] [ContinuousConstSMul 𝕜 β] [ContinuousAdd β]
 
+/-- **A pointwise limit of convex functions on varying domains is convex.** Let each point of a
+convex set `s` eventually belong to `S i`. If the functions `F i` are eventually convex on `S i` and
+converge to `f` at every point of `s`, then `f` is convex on `s`. -/
+theorem convexOn_of_tendsto_of_forall_eventually_mem {l : Filter ι} [l.NeBot] {F : ι → α → β}
+    {f : α → β} {S : ι → Set α} {s : Set α} (hs : Convex 𝕜 s) (hS : ∀ x ∈ s, ∀ᶠ i in l, x ∈ S i)
+    (hF : ∀ᶠ i in l, ConvexOn 𝕜 (S i) (F i))
+    (hf : ∀ x ∈ s, Tendsto (fun i => F i x) l (𝓝 (f x))) : ConvexOn 𝕜 s f := by
+  refine ⟨hs, fun x hx y hy a b ha hb hab => le_of_tendsto_of_tendsto (hf _ (hs hx hy ha hb hab))
+    (((hf x hx).const_smul a).add ((hf y hy).const_smul b)) ?_⟩
+  filter_upwards [hF, hS x hx, hS y hy] with i hi hxi hyi using hi.2 hxi hyi ha hb hab
+
 /-- **A pointwise limit of convex functions is convex.** If the functions `F i` are eventually
 convex on `s` and converge to `f` at every point of `s`, then `f` is convex on `s`. -/
 theorem convexOn_of_tendsto {l : Filter ι} [l.NeBot] {F : ι → α → β} {f : α → β} {s : Set α}
     (hF : ∀ᶠ i in l, ConvexOn 𝕜 s (F i))
-    (hf : ∀ x ∈ s, Tendsto (fun i => F i x) l (𝓝 (f x))) : ConvexOn 𝕜 s f := by
-  classical
-  -- Replace `F i` by `f` off `s`; the modified functions converge to `f` everywhere.
-  have hlim : Tendsto (fun i => s.piecewise (F i) f) l (𝓝 f) := tendsto_pi_nhds.2 fun x => by
-    by_cases hx : x ∈ s
-    · simpa only [s.piecewise_eq_of_mem _ _ hx] using hf x hx
-    · simpa only [s.piecewise_eq_of_notMem _ _ hx] using tendsto_const_nhds
-  exact isClosed_setOfPred_convexOn.mem_of_tendsto hlim
-    (hF.mono fun i hi => hi.congr fun x hx => (s.piecewise_eq_of_mem _ _ hx).symm)
+    (hf : ∀ x ∈ s, Tendsto (fun i => F i x) l (𝓝 (f x))) : ConvexOn 𝕜 s f :=
+  convexOn_of_tendsto_of_forall_eventually_mem hF.exists.choose_spec.1
+    (fun _ hx => .of_forall fun _ => hx) hF hf
 
 section Tsum
 

@@ -7,11 +7,17 @@ module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 public import TauCeti.Analysis.Convex.Function.Topology
+public import TauCeti.Topology.Sets.OuterInnerLimit
+public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Extrema
 import Mathlib.MeasureTheory.Measure.Portmanteau
+import TauCeti.Analysis.Convex.Caratheodory
+import TauCeti.Analysis.Convex.KuratowskiLimit
+import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.Regular
+import TauCeti.MeasureTheory.Measure.Vague
 
 /-!
 # Weak continuity of the Monge–Ampère measure
@@ -24,7 +30,8 @@ Let `Ω` be an open subset of a finite-dimensional real inner product space `E`,
 * for a compact `K ⊆ Ω`, `limsup MA_{F k}(K) ≤ MA_u(K)`;
 * for an open `U ⊆ Ω`, `MA_u(U) ≤ liminf MA_{F k}(U)`;
 * consequently, `MA_{F k}(s) → MA_u(s)` for every bounded `s` with closure inside `Ω` and
-  `MA_u(frontier s) = 0`.
+  `MA_u(frontier s) = 0`, and `∫ f ∂MA_{F k} → ∫ f ∂MA_u` for every continuous `f` with compact
+  support in `Ω`.
 
 The measures are taken with respect to any measure `μ` absolutely continuous with respect to an
 additive Haar measure (outer regular for the bounds on compact sets), so the weighted measures
@@ -49,11 +56,21 @@ the increasing union of bounded open sets with closure inside `U`.
 The convergence on continuity sets then follows from both bounds by Mathlib's
 `MeasureTheory.tendsto_measure_of_le_liminf_measure_of_limsup_measure_le`.
 
+The convergence of integrals (`TauCeti.tendsto_integral_mongeAmpereMeasure`) allows the domains to
+vary as well: `F k` need only be convex on a set `Ωs k`, provided `Ω` is convex and each of its
+points is a limit of points of the `Ωs k`. The support of `f` has a convex open neighbourhood
+relatively compact in `Ω`, which the convex sets `Ωs k` eventually contain
+(`TauCeti.eventually_subset_interior_of_subset_interior_innerLimit`), and the Monge–Ampère measure
+is local.
+
 ## Main statements
 
 * `TauCeti.limsup_mongeAmpereMeasure_le` — the bound on compact sets;
 * `TauCeti.mongeAmpereMeasure_le_liminf` — the bound on open sets;
 * `TauCeti.tendsto_mongeAmpereMeasure` — convergence on relatively compact continuity sets;
+* `TauCeti.tendsto_integral_mongeAmpereMeasure` — vague convergence, for domains that may vary;
+* `TauCeti.mongeAmpereMeasure_ite_eq_of_forall_integral_eq` — `MA_u` is determined by its integrals
+  of continuous functions with compact support in the interior of the domain;
 * `TauCeti.mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn` — identification of `MA_u` with a
   finite measure that the `MA_{F k}` approximate on thickenings of compact sets, without excess
   mass.
@@ -72,7 +89,7 @@ namespace TauCeti
 
 open MeasureTheory Measure Set Filter Metric
 
-open scoped Topology ENNReal
+open scoped Topology ENNReal CompactlySupported
 
 variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {Ω : Set E} {l : Filter ι} {F : ι → E → ℝ} {u : E → ℝ}
@@ -281,6 +298,113 @@ theorem tendsto_mongeAmpereMeasure [μ.OuterRegular] (hμ : μ ≪ ν) (hΩ : Is
     (mongeAmpereMeasure_le_liminf μ hμ hΩ hF hFu isOpen_interior
       (interior_subset.trans (subset_closure.trans hsΩ)))
     (limsup_mongeAmpereMeasure_le μ hμ hΩ hF hFu hsb.isCompact_closure hsΩ)
+
+/-- Vague convergence of the Monge–Ampère measures on a fixed open set; see
+`tendsto_integral_mongeAmpereMeasure` for domains that vary. -/
+private theorem tendsto_integral_mongeAmpereMeasure_of_convexOn [IsFiniteMeasureOnCompacts μ]
+    (hΩ : IsOpen Ω) (hF : ∀ᶠ k in l, ConvexOn ℝ Ω (F k)) (hFu : TendstoLocallyUniformlyOn F u l Ω)
+    (f : C_c(E, ℝ)) (hf : tsupport f ⊆ Ω) :
+    Tendsto (fun k => ∫ x, f x ∂mongeAmpereMeasure μ
+        (fun x => if x ∈ Ω then (F k x : EReal) else ⊤)) l
+      (𝓝 (∫ x, f x ∂mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤))) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  by_cases hμ : μ ≪ (addHaar : Measure E)
+  swap
+  · simp only [mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ]
+    exact tendsto_const_nhds
+  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF fun x hx => hFu.tendsto_at hx
+  set M := mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤)
+  have : SigmaFinite M := sigmaFinite_mongeAmpereMeasure μ _
+  -- Some thickening of the support is relatively compact in `Ω` and has an `M`-null frontier.
+  have hK := f.hasCompactSupport.isCompact
+  obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ hf
+  obtain ⟨r, ⟨hr, hrδ⟩, hfr⟩ := exists_null_frontier_thickening M (tsupport f) hδ
+  have hrc : closure (thickening r (tsupport f)) ⊆ cthickening r (tsupport f) :=
+    closure_thickening_subset_cthickening r _
+  have hrK : IsCompact (closure (thickening r (tsupport f))) :=
+    hK.cthickening.of_isClosed_subset isClosed_closure hrc
+  have hrΩ : closure (thickening r (tsupport f)) ⊆ Ω :=
+    hrc.trans ((cthickening_mono hrδ.le _).trans hδΩ)
+  have hfin : M (closure (thickening r (tsupport f))) < ∞ := mongeAmpereMeasure_lt_top μ
+    (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot hμ hrK
+      (by rwa [setOf_ite_ne_top, hΩ.interior_eq])
+  refine tendsto_integral_of_forall_isOpen_le_liminf_of_support_subset isOpen_thickening
+    ((measure_mono subset_closure).trans_lt hfin).ne
+    (fun G hG hGU => mongeAmpereMeasure_le_liminf μ hμ hΩ hF hFu hG
+      (hGU.trans (subset_closure.trans hrΩ))) ?_
+    f.toBoundedContinuousFunction ((subset_tsupport f).trans (self_subset_thickening hr _))
+  calc _ ≤ _ := limsup_le_limsup (.of_forall fun k => measure_mono subset_closure)
+    _ ≤ M (closure (thickening r (tsupport f))) :=
+      limsup_mongeAmpereMeasure_le μ hμ hΩ hF hFu hrK hrΩ
+    _ = _ := measure_closure_of_null_frontier hfr
+
+/-- **Vague continuity of the Monge–Ampère measure, for varying domains.** Let `Ω` be open and
+convex, and let each point of `Ω` be a limit of points of the sets `Ωs k`
+(`Ω ⊆ TauCeti.innerLimit l Ωs`). Suppose that the `F k` are eventually convex on `Ωs k` and that
+`F k → u` locally uniformly on `Ω`. For every continuous function `f` with compact support in `Ω`,
+`∫ f ∂MA_{F k} → ∫ f ∂MA_u`, for the Monge–Ampère measures of `F k` (extended by `⊤` off `Ωs k`) and
+`u` (extended by `⊤` off `Ω`) with respect to a measure `μ` finite on compact sets. -/
+theorem tendsto_integral_mongeAmpereMeasure [IsFiniteMeasureOnCompacts μ]
+    {Ωs : ι → Set E} [∀ k, DecidablePred (· ∈ Ωs k)] (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hΩs : Ω ⊆ innerLimit l Ωs) (hF : ∀ᶠ k in l, ConvexOn ℝ (Ωs k) (F k))
+    (hFu : TendstoLocallyUniformlyOn F u l Ω) (f : C_c(E, ℝ)) (hf : tsupport f ⊆ Ω) :
+    Tendsto (fun k => ∫ x, f x ∂mongeAmpereMeasure μ
+        (fun x => if x ∈ Ωs k then (F k x : EReal) else ⊤)) l
+      (𝓝 (∫ x, f x ∂mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤))) := by
+  classical
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hsub {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ Ω) : ∀ᶠ k in l, K ⊆ Ωs k :=
+    (eventually_subset_interior_of_subset_interior_innerLimit (hF.mono fun _ h => h.1) hK
+      (hKΩ.trans (hΩ.subset_interior_iff.2 hΩs))).mono fun _ h => h.trans interior_subset
+  have hu : ConvexOn ℝ Ω u :=
+    convexOn_of_tendsto_of_subset_innerLimit hΩ hΩc hΩs hF fun x hx => hFu.tendsto_at hx
+  -- Localize to a convex open neighbourhood `U` of the support that is relatively compact in `Ω`.
+  have hK := f.hasCompactSupport.isCompact.convexHull (𝕜 := ℝ)
+  obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ (convexHull_min hf hΩc)
+  set U := thickening δ (convexHull ℝ (tsupport f))
+  have hUc : Convex ℝ U := (convex_convexHull ℝ _).thickening δ
+  have hUΩ : U ⊆ Ω := (thickening_subset_cthickening _ _).trans hδΩ
+  have hfU : tsupport f ⊆ U := (subset_convexHull ℝ _).trans (self_subset_thickening hδ _)
+  have hUs : ∀ᶠ k in l, U ⊆ Ωs k :=
+    (hsub hK.cthickening hδΩ).mono fun _ => (thickening_subset_cthickening _ _).trans
+  have key {S : Set E} [DecidablePred (· ∈ S)] {v : E → ℝ} (hv : ConvexOn ℝ S v) (hUS : U ⊆ S) :
+      ∫ x, f x ∂mongeAmpereMeasure μ (fun x => if x ∈ U then (v x : EReal) else ⊤) =
+        ∫ x, f x ∂mongeAmpereMeasure μ (fun x => if x ∈ S then (v x : EReal) else ⊤) := by
+    rw [mongeAmpereMeasure_ite_eq_restrict μ isOpen_thickening hUc hUS hv]
+    exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx =>
+      image_eq_zero_of_notMem_tsupport fun h => hx (hfU h)
+  rw [← key hu hUΩ]
+  refine (tendsto_integral_mongeAmpereMeasure_of_convexOn μ isOpen_thickening ?_ (hFu.mono hUΩ)
+    f hfU).congr' ?_
+  · filter_upwards [hF, hUs] with k hk hUk using hk.subset hUk hUc
+  · filter_upwards [hF, hUs] with k hk hUk using key hk hUk
+
+/-- **A Monge–Ampère measure is determined by its integrals of test functions.** Let `μ` be finite
+on compact sets, and let `u` and `v` be real functions, not necessarily convex. If the Monge–Ampère
+measures of `u` and `v` (extended by `⊤` off `Ω`) give the same integral to every continuous
+function with compact support in the interior of `Ω`, then they are equal. -/
+theorem mongeAmpereMeasure_ite_eq_of_forall_integral_eq [IsFiniteMeasureOnCompacts μ] {v : E → ℝ}
+    (h : ∀ f : C_c(E, ℝ), tsupport f ⊆ interior Ω →
+      ∫ x, f x ∂mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) =
+        ∫ x, f x ∂mongeAmpereMeasure μ (fun x => if x ∈ Ω then (v x : EReal) else ⊤)) :
+    mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) =
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (v x : EReal) else ⊤) := by
+  have h0 (v : E → ℝ) : mongeAmpereMeasure μ
+      (fun x => if x ∈ Ω then (v x : EReal) else ⊤) (interior Ω)ᶜ = 0 := by
+    simpa only [setOf_ite_ne_top] using mongeAmpereMeasure_compl_interior μ
+      (f := fun x => if x ∈ Ω then (v x : EReal) else ⊤)
+  have hfin (v : E → ℝ) (K : Set E) (hK : IsCompact K) (hKΩ : K ⊆ interior Ω) :
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (v x : EReal) else ⊤) K < ∞ := by
+    by_cases hv : mongeAmpereMeasure μ (fun x => if x ∈ Ω then (v x : EReal) else ⊤) = 0
+    · simp [hv]
+    have hμ : μ ≪ (addHaar : Measure E) := not_not.1 fun hμ =>
+      hv (mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ)
+    exact mongeAmpereMeasure_lt_top μ (convexOn_iff_convex_epigraph_ite.1
+      (μ.convexOn_of_mongeAmpereMeasure_ne_zero hv)) ite_ne_bot hμ hK (by rwa [setOf_ite_ne_top])
+  exact ext_of_integral_eq_on_compactlySupported_of_isOpen isOpen_interior (h0 u) (h0 v) (hfin u)
+    (hfin v) h
 
 /-- **Identification of the limit measure.** Let `F k → u` locally uniformly on an open set `Ω`,
 where the `F k` are eventually convex on `Ω`, and let `ρ` be a finite measure carried by `Ω`.

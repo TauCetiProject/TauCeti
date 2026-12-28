@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Topology.MetricSpace.Reach
 public import TauCeti.Topology.Sets.OuterInnerLimit
 
@@ -26,6 +27,8 @@ distance `⊤` from every point and empty sets and empty limits need no separate
   `TauCeti.mem_outerLimit_iff_liminf_infEDist_eq_zero`).
   The upper limit of `infEDist x (C i)` is at most the distance from `x` to the inner limit
   (`TauCeti.limsup_infEDist_le_infEDist_innerLimit`).
+* A compact subset of the inner limit eventually lies in any given thickening of the sets `C i`
+  (`TauCeti.eventually_subset_thickening_of_subset_innerLimit`).
 * **Distance functions.** In a proper metric space, the sets `C i` converge to a closed set `D`
   exactly when `infEDist x (C i)` tends to `infEDist x D` for every `x`
   (`TauCeti.isKuratowskiLimit_iff_tendsto_infEDist`). The converse half holds in every extended
@@ -90,6 +93,22 @@ theorem limsup_infEDist_le_infEDist_innerLimit (x : X) :
   filter_upwards [hy'.eventually (gt_mem_nhds hr)] with i hi
   exact infEDist_le_infEDist_add_edist.trans_lt hi
 
+/-- **Compact subsets of the inner limit are approached uniformly.** For every `ε > 0`, a compact
+subset of the inner limit of `C` eventually lies in the open `ε`-neighbourhood of `C i`. -/
+theorem eventually_subset_thickening_of_subset_innerLimit {K : Set X} (hK : IsCompact K)
+    (hKC : K ⊆ innerLimit l C) {ε : ℝ} (hε : 0 < ε) : ∀ᶠ i in l, K ⊆ thickening ε (C i) := by
+  have hε2 : 0 < ENNReal.ofReal ε / 2 := ENNReal.half_pos (ENNReal.ofReal_pos.2 hε).ne'
+  refine hK.induction_on (p := fun s => ∀ᶠ i in l, s ⊆ thickening ε (C i))
+    (.of_forall fun _ => empty_subset _) (fun s t hst ht => ht.mono fun _ => hst.trans)
+    (fun s t hs ht => by filter_upwards [hs, ht] with i using union_subset) fun x hx => ?_
+  -- Once `C i` meets the ball of radius `ε / 2` about `x`, that ball lies in the thickening.
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds (eball_mem_nhds x hε2), ?_⟩
+  filter_upwards [mem_innerLimit_iff.1 (hKC hx) _ (eball_mem_nhds x hε2)]
+    with i ⟨y, hy, hyx⟩ z hz
+  refine mem_thickening_iff_infEDist_lt.2 ((infEDist_le_edist_of_mem hy).trans_lt ?_)
+  exact (edist_triangle_right z y x).trans_lt
+    ((ENNReal.add_lt_add hz hyx).trans_eq (ENNReal.add_halves _))
+
 /-- **Converging distance functions give a Kuratowski limit.** If `D` is closed and, for every
 `x`, the distance from `x` to `C i` tends to the distance from `x` to `D`, then `C i` converges to
 `D` in the sense of Kuratowski. -/
@@ -149,31 +168,21 @@ theorem IsKuratowskiLimit.tendsto_hausdorffEDist (h : IsKuratowskiLimit l C D) {
     let ⟨_, ⟨y, hyC, hyU⟩, hi⟩ := ((h.eventually_inter_nonempty x hx U hU).and hCK).exists
     ⟨y, hyU, hi hyC⟩
   refine ENNReal.nhds_zero_basis.tendsto_right_iff.2 fun ε hε => ?_
-  obtain ⟨δ, hδ, hδε⟩ := exists_between hε
-  have hδ2 : 0 < δ / 2 := ENNReal.half_pos hδ.ne'
-  -- The compact set `D` is covered by finitely many balls of radius `δ / 2` about points of `D`,
-  -- each of which `C i` eventually meets.
-  obtain ⟨t, htD, ht, hDt⟩ := EMetric.totallyBounded_iff'.1
-    (hK.closure.of_isClosed_subset h.isClosed hDK).totallyBounded _ hδ2
-  have hmeet : ∀ᶠ i in l, ∀ y ∈ t, (C i ∩ eball y (δ / 2)).Nonempty :=
-    (eventually_all_finite ht).2 fun y hy =>
-      h.eventually_inter_nonempty y (htD hy) _ (eball_mem_nhds y hδ2)
+  obtain ⟨δ, -, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
+  -- The compact set `D` eventually lies in the `δ`-thickening of `C i`.
+  have hDC := eventually_subset_thickening_of_subset_innerLimit
+    (hK.closure.of_isClosed_subset h.isClosed hDK) h.innerLimit_eq.ge (ENNReal.ofReal_pos.1 hδ)
   -- The points of `closure K` at distance at least `δ` from `D` form a compact set
   -- disjoint from `D`, which `C i` eventually misses.
   obtain ⟨U, hU, hCU⟩ := h.exists_mem_nhdsSet_eventually_disjoint
     (hK.closure.inter_right (isClosed_le continuous_const continuous_infEDist))
     (disjoint_left.2 fun y hy hyD =>
       hδ.ne' (nonpos_iff_eq_zero.1 (hy.2.trans_eq (infEDist_zero_of_mem hyD))))
-  filter_upwards [hmeet, hCU, hCK] with i hi hiU hiK
-  refine (hausdorffEDist_le_of_mem_edist (fun y hy => ?_) fun x hx => ?_).trans_lt hδε
-  · have hyδ : infEDist y D < δ := not_le.1 fun hyδ => disjoint_left.1 hiU hy
-      (subset_of_mem_nhdsSet hU ⟨subset_closure (hiK hy), hyδ⟩)
-    obtain ⟨z, hz, hyz⟩ := infEDist_lt_iff.1 hyδ
-    exact ⟨z, hz, hyz.le⟩
-  · obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hDt hx)
-    obtain ⟨z, hzC, hzy⟩ := hi y hy
-    refine ⟨z, hzC, ((edist_triangle x y z).trans ?_).trans_eq (ENNReal.add_halves δ)⟩
-    exact add_le_add (mem_eball.1 hxy).le (mem_eball'.1 hzy).le
+  filter_upwards [hDC, hCU, hCK] with i hi hiU hiK
+  refine (hausdorffEDist_le_of_infEDist (fun y hy => ?_) fun x hx =>
+    (mem_thickening_iff_infEDist_lt.1 (hi hx)).le).trans_lt hδε
+  exact (not_le.1 fun hyδ => disjoint_left.1 hiU hy
+    (subset_of_mem_nhdsSet hU ⟨subset_closure (hiK hy), hyδ⟩)).le
 
 /-- **Pompeiu–Hausdorff criterion.** If the sets `C i` eventually lie in a compact set `K`, for
 instance in a bounded set of a proper metric space, then `C i` converges to a closed set `D` in
