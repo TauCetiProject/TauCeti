@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Covering.Deck
 public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.Proper.Basic
@@ -64,20 +65,15 @@ variable {D : PureDatum} {K K' : Subgroup D.FiniteAdelicPoints}
 
 /-! ### The action of `K / K'` -/
 
-/-- If `K'` is normal in `K`, then conjugation by `k ∈ K` preserves `K'` and its complement. -/
-private theorem mul_mul_inv_mem_iff (hK : K' ≤ K) [hn : (K'.subgroupOf K).Normal]
-    {k : D.FiniteAdelicPoints} (hk : k ∈ K) {k' : D.FiniteAdelicPoints} :
-    k * k' * k⁻¹ ∈ K' ↔ k' ∈ K' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ hn.conj_mem ⟨k', hK h⟩ h ⟨k, hk⟩⟩
-  simpa [mul_assoc] using Subgroup.mem_subgroupOf.1 (hn.conj_mem ⟨_, hK h⟩ h ⟨k, hk⟩⁻¹)
-
 /-- Right translation by the inverse of `k ∈ K` is a homeomorphism of `Sh_{K'}(G, X)` over
 `Sh_K(G, X)` when `K'` is normal in `K`. -/
 private def levelActionAux (hK : K' ≤ K) [(K'.subgroupOf K).Normal] :
     K →* deck (levelMap (D := D) hK) where
   toFun k :=
-    ⟨rightTranslationHomeomorph (k : D.FiniteAdelicPoints)⁻¹ fun _ ↦ by
-      rw [inv_inv, mul_mul_inv_mem_iff hK k.property],
+    ⟨rightTranslationHomeomorph (k : D.FiniteAdelicPoints)⁻¹ fun x ↦ by
+      rw [inv_inv]
+      exact (Subgroup.mem_normalizer_iff.1
+        (Subgroup.le_normalizer_of_normal_subgroupOf hK k.property) x).symm,
       deck.mem_iff.2 <| by ext x a; simp [mk_mul_of_mem x a (inv_mem k.property)]⟩
   map_one' := by ext s; cases s; simp
   map_mul' k l := by ext s; cases s; simp [mul_assoc]
@@ -127,8 +123,8 @@ def levelActionQuotientHomeomorph (hK : K' ≤ K) [(K'.subgroupOf K).Normal] :
         C(AnalyticPoints D K', AnalyticPoints D K)) :=
     (isOpenQuotientMap_levelMap hK).isQuotientMap
   (Homeomorph.Quotient.congrRight fun s t ↦ by
-      change (∃ σ : (levelAction hK).range, σ • t = s) ↔ levelMap hK s = levelMap hK t
-      rw [levelMap_eq_levelMap_iff_exists_levelAction]
+      rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Setoid.ker_def, ContinuousMap.coe_mk,
+        levelMap_eq_levelMap_iff_exists_levelAction]
       simp [Subgroup.smul_def]).trans hf.homeomorph
 
 /-- The orbit-space homeomorphism sends the orbit of `s` to the image of `s` in `Sh_K(G, X)`. -/
@@ -170,21 +166,19 @@ theorem ncard_preimage_levelMap_le (hK : K' ≤ K) [K'.IsFiniteRelIndex K]
   rw [preimage_levelMap_mk, ← Set.image_univ, Subgroup.relIndex, Subgroup.index]
   exact (Set.ncard_image_le Set.finite_univ).trans (Set.ncard_univ _).le
 
-/-- A normal change of level of finite index is a closed map: the saturation of a closed set is a
-finite union of translates of it. -/
+/-- A normal change of level of finite index is a closed map: the target is the orbit space of a
+finite group, and the orbit map of a finite group is closed. -/
 private theorem isClosedMap_levelMap_of_normal (hK : K' ≤ K) [(K'.subgroupOf K).Normal]
     [K'.IsFiniteRelIndex K] : IsClosedMap (levelMap (D := D) hK) := by
-  intro C hC
-  rw [← (isOpenQuotientMap_levelMap hK).isQuotientMap.isClosed_preimage]
-  convert isClosed_iUnion_of_finite fun σ : K ⧸ K'.subgroupOf K ↦
-    ((levelAction hK σ : AnalyticPoints D K' ≃ₜ AnalyticPoints D K').isClosedMap C hC)
-  ext t
-  simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion]
-  refine ⟨fun ⟨s, hs, hst⟩ ↦ ?_, fun ⟨σ, s, hs, hst⟩ ↦ ⟨s, hs, ?_⟩⟩
-  · obtain ⟨σ, rfl⟩ := (levelMap_eq_levelMap_iff_exists_levelAction hK).1 hst.symm
-    exact ⟨σ, s, hs, rfl⟩
-  · rw [← hst]
-    exact (levelMap_levelAction_smul hK σ s).symm
+  -- With the discrete topology, the finite image of `K / K'` is compact and acts continuously.
+  let : TopologicalSpace (levelAction (D := D) hK).range := ⊥
+  have : DiscreteTopology (levelAction (D := D) hK).range := ⟨rfl⟩
+  have : Finite (levelAction (D := D) hK).range := Set.finite_range (levelAction hK)
+  have : ContinuousSMul (levelAction (D := D) hK).range (AnalyticPoints D K') :=
+    ⟨continuous_prod_of_discrete_left.2 fun σ ↦
+      (Homeomorph.smul (σ : deck (levelMap hK))).continuous⟩
+  convert (levelActionQuotientHomeomorph hK).isClosedMap.comp MulAction.isClosedMap_quotient using 1
+  exact funext fun s ↦ (levelActionQuotientHomeomorph_mk hK s).symm
 
 /-- **A change of level is a closed map.** If `K'` has finite index in `K`, then
 `Sh_{K'}(G, X) → Sh_K(G, X)` is closed. -/
