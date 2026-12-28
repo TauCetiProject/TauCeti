@@ -70,6 +70,12 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
   `H_{(1-t)a+tb} ≤ H_a^(1-t) H_b^t` for `a, b ≥ 0` and `0 ≤ t ≤ 1`, if `a, b ≤ 1` or `P ≪ Q`.
 * `TauCeti.convexOn_log_toReal_hellingerIntegral`: for σ-finite measures that are not mutually
   singular, its logarithm is convex on the set of real orders at which it is finite.
+* `TauCeti.haveLebesgueDecomposition_of_hellingerIntegral_ne_zero_ne_top`: whenever the Hellinger
+  integral is neither `0` nor `∞`, both `P` and `Q` have a Lebesgue decomposition with respect to
+  `P + Q`.
+* `TauCeti.measure_le_hellingerIntegral_rpow_mul_rpow_of_ne_zero_ne_top`,
+  `TauCeti.measure_le_hellingerIntegral_rpow_mul_rpow`: Hölder inequality bound
+  `P A ≤ hellingerIntegral α P Q ^ (1 / α) * Q A ^ ((α - 1) / α)` for `1 ≤ α`.
 
 ## References
 
@@ -573,5 +579,361 @@ theorem hellingerIntegral_eq_one_iff {P Q : Measure X} [IsProbabilityMeasure P]
           one_add_ofReal_mul_measure_univ P Q hα1.le]
     filter_upwards [hae, P.rnDeriv_lt_top (P + Q), Q.rnDeriv_lt_top (P + Q)] with x hx hp hq
     exact (ENNReal.ofReal_mul_eq_rpow_mul_rpow_one_sub_add_iff hα1 hp.ne hq.ne).mp hx
+
+/-- A countable union of sets on each of which `P` is σ-finite still carries a σ-finite
+restriction of `P`. -/
+private lemma sigmaFinite_restrict_iUnion {P : Measure X} {E : ℕ → Set X}
+    (hE : ∀ k, SigmaFinite (P.restrict (E k))) :
+    SigmaFinite (P.restrict (⋃ k, E k)) := by
+  let F : ℕ × ℕ → Set X := fun p ↦
+    toMeasurable P (spanningSets (P.restrict (E p.fst)) p.snd ∩ E p.fst)
+  let U : Set X := ⋃ p, F p
+  have hUm : MeasurableSet U := MeasurableSet.iUnion fun _ ↦ measurableSet_toMeasurable _ _
+  let S : Set (Set X) := {Uᶜ} ∪ Set.range F
+  refine Measure.sigmaFinite_of_countable (S := S)
+    ((Set.countable_singleton _).union (Set.countable_range _)) ?_ ?_
+  · rintro s (rfl | ⟨⟨k, m⟩, rfl⟩)
+    · have hsub : ⋃ j, E j ⊆ U := iUnion_subset fun j x hxj ↦ by
+        obtain ⟨m, hxm⟩ := mem_iUnion.mp (iUnion_spanningSets (P.restrict (E j)) ▸ mem_univ x)
+        exact mem_iUnion.mpr ⟨(j, m), subset_toMeasurable _ _ ⟨hxm, hxj⟩⟩
+      have hdisj : Uᶜ ∩ ⋃ j, E j = ∅ :=
+        Set.disjoint_iff_inter_eq_empty.mp (disjoint_compl_left_iff_subset.mpr hsub)
+      rw [Measure.restrict_apply hUm.compl, hdisj, measure_empty]
+      exact ENNReal.zero_lt_top
+    · refine (Measure.restrict_apply_le _ _).trans_lt ?_
+      rw [measure_toMeasurable, ← Measure.restrict_apply (measurableSet_spanningSets _ _)]
+      exact measure_spanningSets_lt_top (P.restrict (E k)) m
+  · ext x
+    simp only [mem_sUnion, mem_univ, iff_true, S, mem_union, mem_singleton_iff, mem_range]
+    by_cases hx : x ∈ U
+    · obtain ⟨p, hxp⟩ := mem_iUnion.mp hx
+      exact ⟨_, .inr ⟨p, rfl⟩, hxp⟩
+    · exact ⟨_, .inl rfl, hx⟩
+
+/-- Inside a set `S` of finite `Q`-measure, there is a measurable subset `E ⊆ S` on which `P` is
+σ-finite and outside which every finite-`P`-measure measurable subset is `Q`-null. -/
+private lemma exists_measurableSet_sigmaFinite_restrict_of_ne_top {P Q : Measure X} {S : Set X}
+    (hQS : Q S ≠ ∞) :
+    ∃ E, MeasurableSet E ∧ E ⊆ S ∧ SigmaFinite (P.restrict E) ∧
+      ∀ B, MeasurableSet B → B ⊆ S \ E → P B ≠ ∞ → Q B = 0 := by
+  let ℳ : Set (Set X) := {E | MeasurableSet E ∧ E ⊆ S ∧ SigmaFinite (P.restrict E)}
+  let c : ℝ≥0∞ := ⨆ E : ℳ, Q E.val
+  have hc : c ≠ ∞ := ne_top_of_le_ne_top hQS (iSup_le fun E ↦ measure_mono E.property.right.left)
+  have happrox (k : ℕ) : ∃ E : ℳ, c ≤ Q E.val + ((k : ℝ≥0∞) + 1)⁻¹ := by
+    rcases eq_or_ne c 0 with hc0 | hc0
+    · exact ⟨⟨∅, MeasurableSet.empty, empty_subset _,
+        by rw [Measure.restrict_empty]; infer_instance⟩, by simp [hc0]⟩
+    · obtain ⟨E, hE⟩ := lt_iSup_iff.mp (ENNReal.sub_lt_self hc hc0
+        (b := ((k : ℝ≥0∞) + 1)⁻¹) (ENNReal.inv_ne_zero.mpr (by finiteness)))
+      exact ⟨E, tsub_le_iff_right.mp hE.le⟩
+  choose A hA using happrox
+  set E := ⋃ k, (A k).val
+  have hEm : MeasurableSet E := MeasurableSet.iUnion fun k ↦ (A k).property.left
+  have hEsub : E ⊆ S := iUnion_subset fun k ↦ (A k).property.right.left
+  have hEσ : SigmaFinite (P.restrict E) :=
+    sigmaFinite_restrict_iUnion fun k ↦ (A k).property.right.right
+  have hQE : Q E = c := by
+    refine le_antisymm (le_iSup (fun F : ℳ ↦ Q F.val) ⟨E, hEm, hEsub, hEσ⟩) ?_
+    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+    obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt (ENNReal.coe_ne_zero.mpr hε.ne')
+    exact (hA k).trans (add_le_add (measure_mono (subset_iUnion (fun j ↦ (A j).val) k))
+      ((ENNReal.inv_le_inv.mpr le_self_add).trans hk.le))
+  refine ⟨E, hEm, hEsub, hEσ, fun B hBm hBsub hPB ↦ ?_⟩
+  have hdisj : Disjoint E B := disjoint_left.mpr fun _ hxE hxB ↦ (hBsub hxB).right hxE
+  have : IsFiniteMeasure (P.restrict B) := isFiniteMeasure_restrict.mpr hPB
+  have hEBσ : SigmaFinite (P.restrict (E ∪ B)) :=
+    Measure.sigmaFinite_of_le (P.restrict E + P.restrict B) (Measure.restrict_union_le E B)
+  have hle : Q (E ∪ B) ≤ c := le_iSup (fun F : ℳ ↦ Q F.val)
+    ⟨E ∪ B, hEm.union hBm, union_subset hEsub (hBsub.trans sdiff_subset), hEBσ⟩
+  rw [measure_union hdisj hBm, hQE] at hle
+  exact le_antisymm ((ENNReal.add_le_add_iff_left hc).mp (by simpa using hle)) zero_le
+
+/-- For σ-finite `Q` and an arbitrary measure `P`, there is a measurable set `E` on which `P` is
+σ-finite and outside which every measurable set of positive `Q`-measure has infinite `P`-measure. -/
+private lemma exists_measurableSet_sigmaFinite_restrict {P Q : Measure X} [SigmaFinite Q] :
+    ∃ E, MeasurableSet E ∧ SigmaFinite (P.restrict E) ∧
+      ∀ B, MeasurableSet B → B ⊆ Eᶜ → Q B ≠ 0 → P B = ∞ := by
+  have hex (n : ℕ) := exists_measurableSet_sigmaFinite_restrict_of_ne_top (P := P)
+    (measure_spanningSets_lt_top Q n).ne
+  choose E hEm _ hEσ hEnull using hex
+  refine ⟨⋃ n, E n, MeasurableSet.iUnion hEm, sigmaFinite_restrict_iUnion hEσ, ?_⟩
+  intro B hBm hBsub hQB
+  by_contra hPB
+  apply hQB
+  have hB_eq : B = ⋃ n, B ∩ spanningSets Q n := by
+    rw [← inter_iUnion, iUnion_spanningSets, inter_univ]
+  rw [hB_eq]
+  refine measure_iUnion_null fun n ↦ hEnull n (B ∩ spanningSets Q n)
+    (hBm.inter (measurableSet_spanningSets Q n)) ?_
+    (ne_top_of_le_ne_top hPB (measure_mono inter_subset_left))
+  rintro x ⟨hxB, hxS⟩
+  exact ⟨hxS, fun hxE ↦ hBsub hxB (mem_iUnion.mpr ⟨n, hxE⟩)⟩
+
+/-- Whenever `Q` is σ-finite, any measure `P` has a Lebesgue decomposition with respect to
+`P + Q`. -/
+private lemma haveLebesgueDecomposition_add_of_sigmaFinite_right {P Q : Measure X} [SigmaFinite Q] :
+    P.HaveLebesgueDecomposition (P + Q) := by
+  obtain ⟨E, hEm, hEσ, hEinf⟩ := exists_measurableSet_sigmaFinite_restrict (P := P) (Q := Q)
+  have hEPQ : SigmaFinite ((P + Q).restrict E) := by
+    rw [Measure.restrict_add]
+    infer_instance
+  let f : X → ℝ≥0∞ := (P.restrict E).rnDeriv ((P + Q).restrict E)
+  have hf_eq : ((P + Q).restrict E).withDensity f = P.restrict E :=
+    Measure.withDensity_rnDeriv_eq _ _ ((Measure.absolutelyContinuous_self_add P Q).restrict E)
+  let g : X → ℝ≥0∞ := E.indicator f + Eᶜ.indicator 1
+  have hgm : Measurable g :=
+    ((Measure.measurable_rnDeriv _ _).indicator hEm).add (measurable_const.indicator hEm.compl)
+  refine ⟨⟨(0, g), hgm, .zero_left, ?_⟩⟩
+  rw [zero_add]
+  ext s hs
+  rw [withDensity_apply _ hs]
+  dsimp only [g, Pi.add_apply]
+  rw [lintegral_add_left ((Measure.measurable_rnDeriv _ _).indicator hEm),
+    setLIntegral_indicator hEm, setLIntegral_indicator hEm.compl,
+    inter_comm E s, ← Measure.restrict_restrict hs,
+    ← withDensity_apply _ hs, hf_eq, Measure.restrict_apply hs,
+    inter_comm Eᶜ s]
+  simp only [Pi.one_apply, setLIntegral_one]
+  have hcompl : (P + Q) (s ∩ Eᶜ) = P (s ∩ Eᶜ) := by
+    by_cases hQ0 : Q (s ∩ Eᶜ) = 0
+    · simp [hQ0]
+    · simp [hEinf (s ∩ Eᶜ) (hs.inter hEm.compl) inter_subset_right hQ0]
+  rw [hcompl, ← sdiff_eq, measure_inter_add_sdiff s hEm]
+
+/-- If `Q` is σ-finite and `E` is a maximal σ-finite region of `P` with `Q Eᶜ ≠ 0`, then `Q` fails
+to have a Lebesgue decomposition with respect to `P + Q`. -/
+private lemma not_haveLebesgueDecomposition_add_of_compl_ne_zero {P Q : Measure X} [SigmaFinite Q]
+    {E : Set X} (hEm : MeasurableSet E)
+    (hEinf : ∀ B, MeasurableSet B → B ⊆ Eᶜ → Q B ≠ 0 → P B = ∞) (hQEc : Q Eᶜ ≠ 0) :
+    ¬ Q.HaveLebesgueDecomposition (P + Q) := by
+  intro hQdec
+  have hQ_eq : (P + Q).withDensity (Q.rnDeriv (P + Q)) = Q :=
+    Measure.withDensity_rnDeriv_eq Q (P + Q) (Measure.absolutelyContinuous_add_self P Q)
+  obtain ⟨n, hn⟩ : ∃ n, Q (Eᶜ ∩ spanningSets Q n) ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    exact hQEc (by rw [← inter_univ Eᶜ, ← iUnion_spanningSets Q, inter_iUnion]; exact
+      measure_iUnion_null hall)
+  set C := Eᶜ ∩ spanningSets Q n
+  have hCm : MeasurableSet C := hEm.compl.inter (measurableSet_spanningSets Q n)
+  have hCfin : Q C ≠ ∞ := ne_top_of_le_ne_top (measure_spanningSets_lt_top Q n).ne
+    (measure_mono inter_subset_right)
+  let q := Q.rnDeriv (P + Q)
+  have hzero : Q (C ∩ {x | q x = 0}) = 0 := by
+    have hm : MeasurableSet (C ∩ {x | q x = 0}) :=
+      hCm.inter (measurableSet_eq_fun (Q.measurable_rnDeriv (P + Q)) measurable_const)
+    rw [← hQ_eq, withDensity_apply _ hm]
+    exact setLIntegral_eq_zero hm fun _ hx ↦ hx.right
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, Q (C ∩ {x | ((m : ℝ≥0∞) + 1)⁻¹ ≤ q x}) ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    apply hn
+    have hsub : C ⊆ (C ∩ {x | q x = 0}) ∪ ⋃ m : ℕ, C ∩ {x | ((m : ℝ≥0∞) + 1)⁻¹ ≤ q x} := by
+      intro x hxC
+      rcases eq_or_ne (q x) 0 with hq0 | hq0
+      · exact .inl ⟨hxC, hq0⟩
+      · obtain ⟨m, hm⟩ := ENNReal.exists_inv_nat_lt hq0
+        exact .inr (mem_iUnion.mpr ⟨m, hxC, (ENNReal.inv_le_inv.mpr le_self_add).trans hm.le⟩)
+    exact measure_mono_null hsub (measure_union_null hzero (measure_iUnion_null hall))
+  set D := C ∩ {x | ((m : ℝ≥0∞) + 1)⁻¹ ≤ q x}
+  have hDm : MeasurableSet D :=
+    hCm.inter (measurableSet_le measurable_const (Q.measurable_rnDeriv _))
+  have hPtop : P D = ∞ := hEinf D hDm (inter_subset_left.trans inter_subset_left) hm
+  have hQtop : Q D = ∞ := by
+    rw [← hQ_eq, withDensity_apply _ hDm]
+    have hlow : ((m : ℝ≥0∞) + 1)⁻¹ * (P + Q) D ≤ ∫⁻ x in D, q x ∂(P + Q) := by
+      rw [← setLIntegral_const]
+      exact setLIntegral_mono_ae (Q.measurable_rnDeriv _).aemeasurable
+        (Filter.Eventually.of_forall fun _ hx ↦ hx.right)
+    have hPQtop : (P + Q) D = ∞ := by simp [hPtop]
+    rw [hPQtop, ENNReal.mul_top (ENNReal.inv_ne_zero.mpr (by finiteness))] at hlow
+    exact top_unique hlow
+  exact hCfin (top_unique (hQtop ▸ measure_mono inter_subset_left))
+
+/-- If `P` has a Lebesgue decomposition with respect to `P + Q`, then `hellingerIntegral 1 P Q`
+equals `P univ`. -/
+private lemma hellingerIntegral_one_of_haveLebesgueDecomposition {P Q : Measure X}
+    [P.HaveLebesgueDecomposition (P + Q)] : hellingerIntegral 1 P Q = P univ := by
+  simp only [hellingerIntegral_def, ENNReal.rpow_one, sub_self, ENNReal.rpow_zero, mul_one]
+  exact Measure.lintegral_rnDeriv (Measure.absolutelyContinuous_self_add P Q)
+
+/-- Whenever `hellingerIntegral α P Q` is neither `0` nor `∞`, `P` has a Lebesgue decomposition
+with respect to `P + Q`. -/
+private lemma haveLebesgueDecomposition_left_of_hellingerIntegral_ne_zero_ne_top {P Q : Measure X}
+    {α : ℝ} (h0 : hellingerIntegral α P Q ≠ 0) (htop : hellingerIntegral α P Q ≠ ∞) :
+    P.HaveLebesgueDecomposition (P + Q) := by
+  rcases lt_trichotomy α 0 with hneg | rfl | hpos
+  · by_contra hP
+    apply h0
+    have hH : hellingerIntegral α P Q = ∫⁻ x, ∞ * Q.rnDeriv (P + Q) x ^ (1 - α) ∂(P + Q) := by
+      rw [hellingerIntegral_def, Measure.rnDeriv_of_not_haveLebesgueDecomposition hP]
+      simp [ENNReal.zero_rpow_of_neg hneg]
+    rw [hH] at htop ⊢
+    have hm : Measurable fun x ↦ ∞ * Q.rnDeriv (P + Q) x ^ (1 - α) :=
+      measurable_const.mul ((Q.measurable_rnDeriv _).pow_const _)
+    refine (lintegral_eq_zero_iff hm).mpr ?_
+    filter_upwards [ae_lt_top hm htop] with x hx
+    by_cases hq : Q.rnDeriv (P + Q) x ^ (1 - α) = 0
+    · simp [hq]
+    · exfalso
+      rw [ENNReal.top_mul hq] at hx
+      exact hx.ne rfl
+  · have hQ : Q.HaveLebesgueDecomposition (P + Q) := by
+      by_contra h
+      apply h0
+      rw [hellingerIntegral_def, Measure.rnDeriv_of_not_haveLebesgueDecomposition h]
+      simp
+    have hQeq : hellingerIntegral 0 P Q = Q univ := by
+      rw [← sub_self 1, hellingerIntegral_one_sub]
+      have : Q.HaveLebesgueDecomposition (Q + P) := by rwa [add_comm]
+      exact hellingerIntegral_one_of_haveLebesgueDecomposition
+    have : IsFiniteMeasure Q := ⟨hQeq ▸ htop.lt_top⟩
+    exact haveLebesgueDecomposition_add_of_sigmaFinite_right
+  · by_contra hP
+    apply h0
+    rw [hellingerIntegral_def, Measure.rnDeriv_of_not_haveLebesgueDecomposition hP]
+    simp [ENNReal.zero_rpow_of_pos hpos]
+
+/-- Whenever `hellingerIntegral α P Q` is neither `0` nor `∞`, both `P` and `Q` have a Lebesgue
+decomposition with respect to `P + Q`. -/
+theorem haveLebesgueDecomposition_of_hellingerIntegral_ne_zero_ne_top {P Q : Measure X} {α : ℝ}
+    (h0 : hellingerIntegral α P Q ≠ 0) (htop : hellingerIntegral α P Q ≠ ∞) :
+    P.HaveLebesgueDecomposition (P + Q) ∧ Q.HaveLebesgueDecomposition (P + Q) := by
+  refine ⟨haveLebesgueDecomposition_left_of_hellingerIntegral_ne_zero_ne_top h0 htop, ?_⟩
+  rw [← sub_sub_cancel 1 α, hellingerIntegral_one_sub] at h0 htop
+  have hQ := haveLebesgueDecomposition_left_of_hellingerIntegral_ne_zero_ne_top h0 htop
+  rwa [add_comm Q P] at hQ
+
+/-- Pointwise factorization of `p` through `p ^ α * q ^ (1 - α)` and `q` for `1 ≤ α`, when
+`q < ∞` and the Hellinger integrand is finite. -/
+private lemma eq_rpow_mul_rpow_of_mul_lt_top {α : ℝ} (hα : 1 ≤ α) {p q : ℝ≥0∞}
+    (hq : q < ∞) (hH : p ^ α * q ^ (1 - α) < ∞) :
+    p = (p ^ α * q ^ (1 - α)) ^ (1 / α) * q ^ ((α - 1) / α) := by
+  rcases hα.eq_or_lt with rfl | hα
+  · simp
+  have hα0 : 0 < α := zero_lt_one.trans hα
+  by_cases hq0 : q = 0
+  · have hp0 : p = 0 := by
+      by_contra hp
+      have hpα : p ^ α ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hp, hα0.not_gt]
+      rw [hq0, ENNReal.zero_rpow_of_neg (sub_neg.mpr hα), ENNReal.mul_top hpα] at hH
+      exact hH.ne rfl
+    rw [hp0, hq0, ENNReal.zero_rpow_of_pos (div_pos (sub_pos.mpr hα) hα0), mul_zero]
+  · rw [one_div, show (α - 1) / α = 1 - α⁻¹ by field_simp [hα0.ne'],
+      ENNReal.rpow_mul_rpow_one_sub_rpow_inv_mul_rpow _ hq0 hq.ne hα0.ne']
+
+/-- Hölder's inequality for a finite nonzero Hellinger integral, without any σ-finiteness or
+absolute continuity hypothesis: for `1 ≤ α` and any set `A`,
+`P A ≤ hellingerIntegral α P Q ^ (1 / α) * Q A ^ ((α - 1) / α)`. -/
+theorem measure_le_hellingerIntegral_rpow_mul_rpow_of_ne_zero_ne_top {P Q : Measure X} {α : ℝ}
+    (hα : 1 ≤ α) (h0 : hellingerIntegral α P Q ≠ 0) (htop : hellingerIntegral α P Q ≠ ∞)
+    (A : Set X) :
+    P A ≤ hellingerIntegral α P Q ^ (1 / α) * Q A ^ ((α - 1) / α) := by
+  obtain ⟨hP, hQ⟩ := haveLebesgueDecomposition_of_hellingerIntegral_ne_zero_ne_top h0 htop
+  rcases hα.eq_or_lt with rfl | hα
+  · simpa [hellingerIntegral_one_of_haveLebesgueDecomposition] using measure_mono (subset_univ A)
+  have hα0 : 0 < α := zero_lt_one.trans hα
+  have hα1 : 0 < α - 1 := sub_pos.mpr hα
+  by_cases hQA : Q A = ∞
+  · rw [hQA, ENNReal.top_rpow_of_pos (div_pos hα1 hα0),
+      ENNReal.mul_top (ENNReal.rpow_pos (pos_iff_ne_zero.mpr h0) htop).ne']
+    exact le_top
+  set B := toMeasurable Q A
+  have hB : MeasurableSet B := measurableSet_toMeasurable Q A
+  have hq_int : ∫⁻ x in B, Q.rnDeriv (P + Q) x ∂(P + Q) = Q A :=
+    (Measure.setLIntegral_rnDeriv' (Measure.absolutelyContinuous_add_self P Q) hB).trans
+      (measure_toMeasurable A)
+  have hfg : ∀ᵐ x ∂((P + Q).restrict B), P.rnDeriv (P + Q) x =
+      (P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α)) ^ (1 / α) *
+        Q.rnDeriv (P + Q) x ^ ((α - 1) / α) := by
+    filter_upwards [ae_lt_top (Q.measurable_rnDeriv _) (hq_int.symm ▸ hQA),
+      ae_restrict_of_ae (ae_lt_top (measurable_rnDeriv_rpow_mul_rpow α P Q _) htop)]
+      with x hqx hHx
+    exact eq_rpow_mul_rpow_of_mul_lt_top hα.le hqx hHx
+  calc P A
+      ≤ P B := measure_mono (subset_toMeasurable Q A)
+    _ = ∫⁻ x in B, P.rnDeriv (P + Q) x ∂(P + Q) :=
+        (Measure.setLIntegral_rnDeriv' (Measure.absolutelyContinuous_self_add P Q) hB).symm
+    _ = ∫⁻ x in B, (P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α)) ^ (1 / α) *
+          Q.rnDeriv (P + Q) x ^ ((α - 1) / α) ∂(P + Q) := lintegral_congr_ae hfg
+    _ ≤ (∫⁻ x in B, P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α) ∂(P + Q)) ^ (1 / α) *
+          (∫⁻ x in B, Q.rnDeriv (P + Q) x ∂(P + Q)) ^ ((α - 1) / α) :=
+        ENNReal.lintegral_mul_norm_pow_le
+          (measurable_rnDeriv_rpow_mul_rpow α P Q _).aemeasurable
+          (Q.measurable_rnDeriv _).aemeasurable
+          (one_div_nonneg.mpr hα0.le) (div_nonneg hα1.le hα0.le)
+          (by field_simp [hα0.ne']; ring)
+    _ ≤ hellingerIntegral α P Q ^ (1 / α) * Q A ^ ((α - 1) / α) := by
+        rw [hq_int]
+        exact mul_le_mul_of_nonneg_right
+          (ENNReal.rpow_le_rpow (setLIntegral_le_lintegral B _) (one_div_nonneg.mpr hα0.le))
+          zero_le
+
+/-- If `P` has a Lebesgue decomposition with respect to `P + Q` while `Q` does not, then
+`hellingerIntegral α P Q = ∞` for every `1 ≤ α`. -/
+private lemma hellingerIntegral_eq_top_of_not_haveLebesgueDecomposition_right {P Q : Measure X}
+    [P.HaveLebesgueDecomposition (P + Q)] (hQ : ¬ Q.HaveLebesgueDecomposition (P + Q))
+    {α : ℝ} (hα : 1 ≤ α) : hellingerIntegral α P Q = ∞ := by
+  have hP0 : P univ ≠ 0 := by
+    intro h0
+    apply hQ
+    rw [Measure.measure_univ_eq_zero.mp h0, zero_add]
+    exact ⟨⟨(0, 1), measurable_const, .zero_left, by simp⟩⟩
+  rcases hα.eq_or_lt with rfl | hα
+  · rw [hellingerIntegral_one_of_haveLebesgueDecomposition]
+    by_contra hfin
+    have : IsFiniteMeasure P := ⟨lt_top_iff_ne_top.mpr hfin⟩
+    have hQ' : Q.HaveLebesgueDecomposition (Q + P) :=
+      haveLebesgueDecomposition_add_of_sigmaFinite_right
+    rw [add_comm] at hQ'
+    exact hQ hQ'
+  have hα0 : 0 < α := zero_lt_one.trans hα
+  rw [hellingerIntegral_def, Measure.rnDeriv_of_not_haveLebesgueDecomposition hQ]
+  have hpos : (P + Q) {x | P.rnDeriv (P + Q) x ≠ 0} ≠ 0 := by
+    intro hnull
+    apply hP0
+    rw [← Measure.lintegral_rnDeriv (Measure.absolutelyContinuous_self_add P Q)]
+    exact (lintegral_eq_zero_iff (P.measurable_rnDeriv _)).mpr hnull
+  have hge : ∞ * (P + Q) {x | P.rnDeriv (P + Q) x ≠ 0} ≤
+      ∫⁻ x, P.rnDeriv (P + Q) x ^ α * (0 : ℝ≥0∞) ^ (1 - α) ∂(P + Q) := by
+    rw [← setLIntegral_const]
+    refine (setLIntegral_mono_ae (by fun_prop) (Filter.Eventually.of_forall fun x hx ↦ ?_)).trans
+      (setLIntegral_le_lintegral _ _)
+    have hpα : P.rnDeriv (P + Q) x ^ α ≠ 0 := by
+      simp [ENNReal.rpow_eq_zero_iff, mem_ofPred_eq.mp hx, hα0.not_gt]
+    rw [ENNReal.zero_rpow_of_neg (sub_neg.mpr hα), ENNReal.mul_top hpα]
+  rw [ENNReal.top_mul hpos] at hge
+  exact top_unique hge
+
+/-- Hölder's inequality gives `P(A) ≤ H_α(P, Q)^(1/α) · Q(A)^((α - 1)/α)` for every set `A`,
+whenever `Q` is σ-finite, `1 ≤ α`, and `P ≪ Q`. -/
+theorem measure_le_hellingerIntegral_rpow_mul_rpow {P Q : Measure X} [SigmaFinite Q]
+    {α : ℝ} (hα : 1 ≤ α) (hPQ : P ≪ Q) (A : Set X) :
+    P A ≤ hellingerIntegral α P Q ^ (1 / α) * Q A ^ ((α - 1) / α) := by
+  have hPdec : P.HaveLebesgueDecomposition (P + Q) :=
+    haveLebesgueDecomposition_add_of_sigmaFinite_right
+  rcases hα.eq_or_lt with rfl | hα
+  · simpa [hellingerIntegral_one_of_haveLebesgueDecomposition] using measure_mono (subset_univ A)
+  have hα0 : 0 < α := zero_lt_one.trans hα
+  have hα1 : 0 < α - 1 := sub_pos.mpr hα
+  by_cases htop : hellingerIntegral α P Q = ∞
+  · by_cases hQA : Q A = 0
+    · simp [hPQ hQA]
+    · rw [htop, ENNReal.top_rpow_of_pos (one_div_pos.mpr hα0),
+        ENNReal.top_mul (ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.mpr hQA)
+          (div_nonneg hα1.le hα0.le)).ne']
+      exact le_top
+  by_cases h0 : hellingerIntegral α P Q = 0
+  · obtain ⟨E, hEm, hEσ, hEinf⟩ := exists_measurableSet_sigmaFinite_restrict (P := P) (Q := Q)
+    have hQEc : Q Eᶜ = 0 := by
+      by_contra hQne
+      have hQndec := not_haveLebesgueDecomposition_add_of_compl_ne_zero hEm hEinf hQne
+      exact htop (hellingerIntegral_eq_top_of_not_haveLebesgueDecomposition_right hQndec hα.le)
+    have hPσ : SigmaFinite P := by
+      rw [← Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr (hPQ hQEc))]
+      exact hEσ
+    have hP0 : P = 0 := (hellingerIntegral_eq_zero_iff_of_one_le hα.le).mp h0
+    simp [hP0]
+  exact measure_le_hellingerIntegral_rpow_mul_rpow_of_ne_zero_ne_top hα.le h0 htop A
 
 end TauCeti

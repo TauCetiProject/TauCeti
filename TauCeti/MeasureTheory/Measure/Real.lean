@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -38,6 +39,9 @@ at most the total mass divided by the size of the family.
   measures on any family of sets are bounded above;
 * `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
   nonzero constant passes to real-valued measures when each summand is finite;
+* `MeasureTheory.Measure.measureReal_le_rpow_of_measure_le` — a power bound
+  `P A ≤ (ENNReal.ofReal c * Q A) ^ θ` passes to real-valued measures when `0 ≤ c`, `0 ≤ θ`,
+  and `Q A ≠ ∞`;
 * `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
   measures of a finite family gives a bound on the real measure of its union;
 * `MeasureTheory.Measure.sum_measureReal_sub_le_measureReal_iInter` — the first Bonferroni
@@ -152,6 +156,19 @@ theorem measureReal_le_sum_div_of_le {Ω ι : Type*} [MeasurableSpace Ω]
     P.real s ≤ (∑ i ∈ I, P.real (t i)) / c.toReal := by
   simpa only [ENNReal.toReal_div, ENNReal.toReal_sum ht, measureReal_def] using
     ENNReal.toReal_mono (ENNReal.div_ne_top (ENNReal.sum_ne_top.mpr ht) hc) h
+
+/-- A bound `P A ≤ (ENNReal.ofReal c * Q A) ^ θ` in `ℝ≥0∞` passes to real-valued measures
+when `0 ≤ c`, `0 ≤ θ`, and `Q A ≠ ∞`. -/
+theorem measureReal_le_rpow_of_measure_le {Ω : Type*} [MeasurableSpace Ω] {P Q : Measure Ω}
+    {c θ : ℝ} {A : Set Ω} (hc : 0 ≤ c) (hθ : 0 ≤ θ) (hQA : Q A ≠ ∞ := by finiteness)
+    (h : P A ≤ (ENNReal.ofReal c * Q A) ^ θ) :
+    P.real A ≤ (c * Q.real A) ^ θ := by
+  have hrhs : (ENNReal.ofReal c * Q A) ^ θ ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg hθ (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hQA)
+  calc P.real A = (P A).toReal := measureReal_def P A
+    _ ≤ ((ENNReal.ofReal c * Q A) ^ θ).toReal := ENNReal.toReal_mono hrhs h
+    _ = (c * Q.real A) ^ θ := by
+      rw [← ENNReal.toReal_rpow, ENNReal.toReal_mul, ENNReal.toReal_ofReal hc, ← measureReal_def]
 
 /-- On a finite space with measurable singletons, the real mass of a set under a finite measure is
 the sum of the masses of its points: `μ s = ∑ x, 𝟙_s x μ {x}`. -/

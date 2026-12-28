@@ -80,9 +80,7 @@ theorem renyiDiv_ne_top_iff_of_one_lt [NeZero P] (hα : 1 < α) :
   have hpos := zero_lt_one.trans hα
   constructor
   · intro h
-    have hac : P ≪ Q := by
-      by_contra hn
-      exact h (renyiDiv_eq_top_of_not_absolutelyContinuous hα hn)
+    have hac : P ≪ Q := absolutelyContinuous_of_renyiDiv_ne_top hα h
     refine ⟨hac, ?_⟩
     have hfin := (renyiDiv_ne_top_iff.mp h).2
     rw [hellingerIntegral_eq_lintegral_exp_llr hpos hac] at hfin

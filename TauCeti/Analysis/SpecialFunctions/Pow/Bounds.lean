@@ -189,6 +189,8 @@ a bound on a product of ordered successive minima bounds each minimum.
   `Real.rpow_add_mul_rpow_sub_one_mul_sub_lt_rpow`, and
   `Real.rpow_le_rpow_add_mul_rpow_sub_one_mul_sub`: convex and concave tangent-line inequalities
   for `u ↦ u ^ p`.
+* `Real.rpow_le_max_rpow_rpow_sub_one_mul`: `u ^ p ≤ max (v ^ p) (v ^ (p - 1) * u)` for
+  `0 ≤ p ≤ 1`, `0 ≤ u` and `0 < v`.
 * `Real.rpow_le_rpow_add_rpow_sub_one_mul`: `u ^ p ≤ v ^ p + v ^ (p - 1) * u` for `0 ≤ p ≤ 1`,
   `0 ≤ u` and `0 < v`.
 * `Real.one_sub_rpow_add_rpow_pos`: `0 < (1 - t) ^ r + t ^ r` for `t ∈ [0, 1]`.
@@ -519,6 +521,18 @@ theorem rpow_le_rpow_add_mul_rpow_sub_one_mul_sub {p u v : ℝ} (hp₀ : 0 ≤ p
   rw [rpow_sub_one hv.ne']
   calc u ^ p ≤ (1 + p * ((u - v) / v)) * v ^ p := h
     _ = v ^ p + p * (v ^ p / v) * (u - v) := by field_simp
+
+/-- **Comparing a power with a linear function at a scale, maximum form.** For `0 ≤ p ≤ 1`,
+`0 ≤ u` and `0 < v`, the power `u ^ p` is at most `max (v ^ p) (v ^ (p - 1) * u)`. -/
+theorem rpow_le_max_rpow_rpow_sub_one_mul {p u v : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (hu : 0 ≤ u)
+    (hv : 0 < v) : u ^ p ≤ max (v ^ p) (v ^ (p - 1) * u) := by
+  rcases le_or_gt u v with huv | huv
+  · exact le_max_of_le_left (rpow_le_rpow hu huv hp₀)
+  · refine le_max_of_le_right ?_
+    have hu0 : 0 < u := hv.trans huv
+    calc u ^ p = u ^ (p - 1) * u := by rw [← rpow_add_one hu0.ne', sub_add_cancel]
+      _ ≤ v ^ (p - 1) * u := mul_le_mul_of_nonneg_right
+          (rpow_le_rpow_of_nonpos hv huv.le (sub_nonpos.mpr hp₁)) hu
 
 /-- **Comparing a power with a linear function at a scale.** For `0 ≤ p ≤ 1` and `0 < v`, the power
 `u ^ p` is at most `v ^ p + v ^ (p - 1) * u`. -/
