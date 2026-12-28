@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Connected
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Euclidean.PlaneProjection.Dimension
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
 import TauCeti.Topology.MetricSpace.HausdorffDimension
@@ -38,8 +38,7 @@ endpoints gives the same bound for the slopes of all nonvertical segments in `K`
 (`TauCeti.dimH_setOf_graph_mem_le`). A nonvertical unit vector is, up to sign, a differentiable
 function of its slope, and only two unit vectors are vertical.
 
-Closedness of `K` makes `S` closed, hence a countable union of compact sets, to which Marstrand's
-theorem applies.
+Closedness of `K` makes `S` closed, hence σ-compact, as Marstrand's theorem requires.
 
 ## Main results
 
@@ -69,38 +68,35 @@ variable {K : Set (EuclideanSpace ℝ (Fin 2))}
 /-- The case of `dimH_setOf_graph_mem_le` for a fixed interval `[c, d]`. -/
 private theorem dimH_setOf_forall_mem_Icc_graph_mem_le (hK : IsClosed K) {c d : ℝ} (hcd : c < d) :
     dimH {a : ℝ | ∃ b, ∀ x ∈ Icc c d, !₂[x, a * x + b] ∈ K} ≤ dimH K - 1 := by
-  -- the closed set `S` of lines contained in `K` over `[c, d]`, and its compact pieces
+  -- the closed set `S` of lines contained in `K` over `[c, d]`
   let S : Set (EuclideanSpace ℝ (Fin 2)) := {q | ∀ x ∈ Icc c d, !₂[x, q 0 * x + q 1] ∈ K}
   have hS : IsClosed S := by
     simp only [S, ofPred_forall]
     exact isClosed_biInter fun x _ => hK.preimage (by fun_prop)
   have hcover : {a : ℝ | ∃ b, ∀ x ∈ Icc c d, !₂[x, a * x + b] ∈ K} ⊆
-      ⋃ n : ℕ, planeLineProj 0 '' (S ∩ closedBall 0 n) := by
+      planeLineProj 0 '' S := by
     rintro a ⟨b, hb⟩
-    obtain ⟨n, hn⟩ := exists_nat_ge ‖(!₂[a, b] : EuclideanSpace ℝ (Fin 2))‖
-    exact mem_iUnion.2 ⟨n, !₂[a, b], ⟨by simpa [S] using hb, by simpa using hn⟩, by simp⟩
-  refine (dimH_mono hcover).trans ((dimH_iUnion _).trans_le (iSup_le fun n => ?_))
-  have hQ : IsCompact (S ∩ closedBall 0 n) := (isCompact_closedBall _ _).inter_left hS
+    exact ⟨!₂[a, b], by simpa [S] using hb, by simp⟩
+  have hSσ : IsSigmaCompact S := isSigmaCompact_univ.of_isClosed_subset hS (subset_univ S)
   -- some `x ∈ [c, d]` is good for both the projection theorem and the slicing theorem
   have hslice := ae_dimH_inter_preimage_le (0 : Fin 2) (μ := volume) (C := 2) (α := 1)
     (fun x r => by simp [Real.volume_closedBall, ENNReal.ofReal_mul]) K
   obtain ⟨x, hx, hproj, hxK⟩ : ∃ x ∈ Icc c d,
-      dimH ((fun q : EuclideanSpace ℝ (Fin 2) => q 0 * x + q 1) '' (S ∩ closedBall 0 n)) =
-        min (dimH (S ∩ closedBall 0 n)) 1 ∧
+      dimH ((fun q : EuclideanSpace ℝ (Fin 2) => q 0 * x + q 1) '' S) = min (dimH S) 1 ∧
       dimH (K ∩ (fun p : EuclideanSpace ℝ (Fin 2) => p 0) ⁻¹' {x}) ≤ dimH K - 1 := by
     have hpos : volume (Icc c d) ≠ 0 := by simpa using hcd
     obtain ⟨x, hx⟩ := ((frequently_ae_mem_iff.2 hpos).and_eventually
-      ((ae_dimH_image_mul_add_eq hQ).and hslice)).exists
+      ((ae_dimH_image_mul_add_eq hSσ).and hslice)).exists
     exact ⟨x, hx.1, hx.2.1, by simpa using hx.2.2⟩
-  calc dimH (planeLineProj 0 '' (S ∩ closedBall 0 n))
-      ≤ min (dimH (S ∩ closedBall 0 n)) 1 := dimH_image_planeLineProj_le _ _
-    _ = dimH ((fun q : EuclideanSpace ℝ (Fin 2) => q 0 * x + q 1) '' (S ∩ closedBall 0 n)) :=
-        hproj.symm
+  calc dimH {a : ℝ | ∃ b, ∀ x ∈ Icc c d, !₂[x, a * x + b] ∈ K}
+      ≤ dimH (planeLineProj 0 '' S) := dimH_mono hcover
+    _ ≤ min (dimH S) 1 := dimH_image_planeLineProj_le _ _
+    _ = dimH ((fun q : EuclideanSpace ℝ (Fin 2) => q 0 * x + q 1) '' S) := hproj.symm
     _ ≤ dimH (planeLineProj (π / 2) ''
           (K ∩ (fun p : EuclideanSpace ℝ (Fin 2) => p 0) ⁻¹' {x})) := by
         refine dimH_mono ?_
         rintro _ ⟨q, hq, rfl⟩
-        exact ⟨!₂[x, q 0 * x + q 1], ⟨hq.1 x hx, by simp⟩, by simp⟩
+        exact ⟨!₂[x, q 0 * x + q 1], ⟨hq x hx, by simp⟩, by simp⟩
     _ ≤ dimH (K ∩ (fun p : EuclideanSpace ℝ (Fin 2) => p 0) ⁻¹' {x}) :=
         (dimH_image_planeLineProj_le _ _).trans (min_le_left _ _)
     _ ≤ dimH K - 1 := hxK
@@ -172,11 +168,7 @@ private theorem dimH_le_dimH_image_slope {E : Set (EuclideanSpace ℝ (Fin 2))}
   have hg : Differentiable ℝ g := by
     have hv : Differentiable ℝ fun a : ℝ => (!₂[1, a] : EuclideanSpace ℝ (Fin 2)) :=
       differentiable_euclidean.2 fun i => by fin_cases i <;> simp
-    have hr : Differentiable ℝ fun a : ℝ => (√(1 + a ^ 2))⁻¹ := fun a => by
-      have h : 1 + a ^ 2 ≠ 0 := by positivity
-      have h' : √(1 + a ^ 2) ≠ 0 := by positivity
-      fun_prop (disch := assumption)
-    exact hr.smul hv
+    exact ((contDiff_id.inv_sqrt_one_add_sq (n := 1)).differentiable one_ne_zero).smul hv
   have hcover : E ⊆ g '' A ∪ (fun a => -g a) '' A ∪ {!₂[0, 1], !₂[0, -1]} := by
     intro e he
     by_cases h0 : e 0 = 0
@@ -206,9 +198,8 @@ theorem one_add_dimH_le_dimH_of_segment_subset (hK : IsClosed K)
     obtain ⟨e, he⟩ := hne
     obtain ⟨p, t, ht, hp⟩ := hseg e he
     have he0 : e ≠ 0 := norm_ne_zero_iff.1 (by simp [hnorm e he])
-    exact ((convex_segment p (p + t • e)).isPreconnected.one_le_dimH
-      ⟨p, left_mem_segment ℝ _ _, p + t • e, right_mem_segment ℝ _ _, by simp [ht.ne', he0]⟩).trans
-        (dimH_mono hp)
+    have hpe : p ≠ p + t • e := by simp [ht.ne', he0]
+    exact (Real.dimH_segment hpe).ge.trans (dimH_mono hp)
   have hslope : dimH E ≤ dimH K - 1 := by
     refine (dimH_le_dimH_image_slope hnorm).trans ((dimH_mono ?_).trans
       (dimH_setOf_graph_mem_le hK))

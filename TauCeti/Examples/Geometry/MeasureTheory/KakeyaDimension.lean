@@ -21,10 +21,11 @@ import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CantorSet
 
 * There is a compact set in the plane that has zero area, contains a unit segment in every
   direction, and has Hausdorff dimension `2`.
-* The bound `1 + dimH E ≤ dimH K` is sharp for a set `E` of directions of fractional dimension: the
-  union of the radial segments from `(cos φ, sin φ)` to `2 (cos φ, sin φ)`, where the angle `φ` runs
-  over the middle-thirds Cantor set, has dimension `1 + log 2 / log 3`, and its directions form a
-  set of dimension `log 2 / log 3`.
+* The bound `1 + dimH E ≤ dimH K` is sharp for a set `E` of directions of fractional dimension:
+  there are a set `E` of unit vectors of dimension `log 2 / log 3` and a compact set `K` containing
+  the segment from `e` to `2 e` for every `e ∈ E`, with `dimH K = 1 + dimH E`. The example used in
+  the proof takes for `E` the unit vectors whose angles lie in the middle-thirds Cantor set, and
+  for `K` the union of these segments.
 * The bound fails for `E = ∅` and `K = ∅`.
 -/
 
@@ -80,8 +81,10 @@ private theorem dimH_image_unitVec_cantorSet :
   exact ⟨_, mem_image_of_mem _ h, by
     simpa [unitVec] using Real.arcsin_sin (hφ h).1.le (hφ h).2.le⟩
 
-/-- The bound `1 + dimH E ≤ dimH K` is attained by the radial segments from the circle of radius `1`
-to the circle of radius `2` whose angles lie in the middle-thirds Cantor set. -/
+/-- There are a set `E` of unit vectors of dimension `log 2 / log 3` and a compact set `K` in the
+plane containing the segment from `e` to `2 e` for every `e ∈ E`, with `dimH K = 1 + dimH E`. So the
+bound `1 + dimH E ≤ dimH K` is sharp. The example used in the proof consists of the unit vectors
+whose angles lie in the middle-thirds Cantor set and the union of these segments. -/
 theorem exists_segment_subset_dimH_eq_one_add :
     ∃ (E K : Set (EuclideanSpace ℝ (Fin 2))), IsCompact K ∧ E ⊆ sphere 0 1 ∧
       (∀ e ∈ E, segment ℝ e (e + (1 : ℝ) • e) ⊆ K) ∧
