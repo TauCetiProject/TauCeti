@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.FactorialRatio
 public import TauCeti.FieldTheory.RatFunc.BivariateShift
 import TauCeti.Algebra.MvPolynomial.Degrees
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Proper hypergeometric terms and their shift ratios
@@ -62,7 +63,9 @@ negative `t`.
 
 A prior formalization of the data and of the cocycle identity is in B. Braams, `lean-COMB`
 (<https://github.com/bjbraams/lean-COMB>), files `COMB/Hypergeometric/ProperHypergeometric.lean`
-and `COMB/Hypergeometric/ShiftRatio.lean`.
+and `COMB/Hypergeometric/ShiftRatio.lean`. The proof of
+`TauCeti.RatFunc₂.shift_zero_one_shift_one_zero_mul_div` is adapted from the same repository,
+file `COMB/Hypergeometric/Telescoper.lean`.
 -/
 
 public section
@@ -291,6 +294,20 @@ theorem shiftRatio_add [CharZero K] (F : ProperHypergeometricTerm K) (s t s' t' 
       RatFunc₂.shift s t (F.shiftRatio s' t') * F.shiftRatio s t :=
   F.shiftRatio_add_of_forall fun abc _ ↦ factorialShiftRatio_add abc s t s' t'
 
+/-- In characteristic zero, the shift in `k` of a shift ratio:
+`ρ(j, i)(n, k + 1) ρ(0, 1) = ρ(j, i + 1)`. -/
+@[simp]
+theorem shift_zero_one_shiftRatio_mul [CharZero K] (F : ProperHypergeometricTerm K) (j i : ℕ) :
+    RatFunc₂.shift 0 1 (F.shiftRatio j i) * F.shiftRatio 0 1 = F.shiftRatio j (i + 1) := by
+  simpa [add_comm] using (F.shiftRatio_add 0 1 j i).symm
+
+/-- In characteristic zero, the shift in `n` of a shift ratio:
+`ρ(j, i)(n + 1, k) ρ(1, 0) = ρ(j + 1, i)`. -/
+@[simp]
+theorem shift_one_zero_shiftRatio_mul [CharZero K] (F : ProperHypergeometricTerm K) (j i : ℕ) :
+    RatFunc₂.shift 1 0 (F.shiftRatio j i) * F.shiftRatio 1 0 = F.shiftRatio (j + 1) i := by
+  simpa [add_comm] using (F.shiftRatio_add 1 0 j i).symm
+
 /-- In characteristic zero, the shift ratio `ρ(s, t)` vanishes exactly when `P = 0`, or when
 `z = 0` and `t ≠ 0`. -/
 @[simp]
@@ -340,5 +357,29 @@ theorem shiftRatio_eq_prod {F : ProperHypergeometricTerm K} (hF : F.poly ≠ 0) 
 end IsDomain
 
 end ProperHypergeometricTerm
+
+namespace RatFunc₂
+
+variable {K : Type*} [CommRing K] [IsDomain K]
+
+/-- For compatible shift quotients `u` and `v`, if `h(n, k + 1) v = h`, then
+`h(n + 1, k) u / h` is invariant under `k ↦ k + 1`. -/
+theorem shift_zero_one_shift_one_zero_mul_div {u v h : RatFunc₂ K}
+    (huv : shift 0 1 u * v = shift 1 0 v * u) (hh : shift 0 1 h * v = h) :
+    shift 0 1 (shift 1 0 h * u / h) = shift 1 0 h * u / h := by
+  rcases eq_or_ne h 0 with rfl | h0
+  · simp
+  have hA : shift 0 1 h ≠ 0 := fun hA ↦ h0 (by rw [← hh, hA, zero_mul])
+  have hcomm : shift 0 1 (shift 1 0 h) =
+      shift 1 0 (shift 0 1 h) := by
+    rw [shift_shift, shift_shift, add_comm (0 : ℤ), add_comm (1 : ℤ)]
+  have e1 := congrArg (shift 1 0) hh
+  rw [map_mul] at e1
+  rw [map_div₀, map_mul, hcomm, div_eq_div_iff hA h0, ← e1]
+  linear_combination (-(shift 1 0 (shift 0 1 h) *
+      shift 0 1 u)) * hh +
+    shift 1 0 (shift 0 1 h) * shift 0 1 h * huv
+
+end RatFunc₂
 
 end TauCeti

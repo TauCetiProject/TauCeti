@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.SisterCeline
 import Mathlib.Algebra.BigOperators.Module
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Zeilberger's theorem: telescopers of proper hypergeometric terms
@@ -20,7 +19,8 @@ with `G = R F`.
 
 A nonzero `k`-free annihilating operator `L = ∑_{i ≤ I, j ≤ J} c_{ij}(n) Nʲ Kⁱ`, as provided by
 Sister Celine's theorem, yields a telescoper. Write `L = A(N) + (K - 1) B(N, K)` with
-`A(N) = L(N, 1)`. If `A ≠ 0`, then `A(N) F = G(n, k + 1) - G(n, k)` with `G = -B F`. If `A = 0`,
+`A(N) = L(N, 1)`. If `A ≠ 0`, the proof takes `aⱼ = ∑ᵢ c_{ij}` and the certificate
+`R = -∑_{i, j} c_{ij}(n) ∑_{i' < i} ρ(j, i')`, so `G = -B F`. If `A = 0`,
 then `L = (K - 1) L'`, and `h = L' F / F` satisfies `h(n, k + 1) ρ(0, 1) = h`. If `h = 0`, the
 operator `L'` is an annihilator of lower degree in `K`. Otherwise the quotient
 `h(n + 1, k) ρ(1, 0) / h` is invariant under `k ↦ k + 1`, hence a quotient `p(n) / q(n)` of
@@ -29,16 +29,11 @@ Induction on the degree in `K` concludes.
 
 ## Main results
 
-* `TauCeti.ProperHypergeometricTerm.exists_telescoper_of_sum_ne_zero`: the telescoper
-  `A(N)`, `R = -B F / F`, of an annihilating operator with `A = L(N, 1) ≠ 0`.
+* `TauCeti.ProperHypergeometricTerm.exists_telescoper_of_sum_ne_zero`: a telescoper of order
+  at most `J` exists when `L(N, 1) ≠ 0` in characteristic zero.
 * `TauCeti.ProperHypergeometricTerm.exists_telescoper_of_annihilator`: in characteristic zero, a
   nonzero `k`-free annihilating operator with `I` shifts in `k` and `J` shifts in `n` yields a
   telescoper of order at most `I + J`.
-* `TauCeti.ProperHypergeometricTerm.shift_zero_one_shiftRatio_mul`,
-  `TauCeti.ProperHypergeometricTerm.shift_one_zero_shiftRatio_mul`: the cocycle identity for a unit
-  step in `k` or in `n`, and
-  `TauCeti.ProperHypergeometricTerm.shift_zero_one_shift_one_zero_mul_div`: the `n`-shift quotient
-  of a solution of `h(n, k + 1) ρ(0, 1) = h` is invariant under `k ↦ k + 1`.
 * `TauCeti.ProperHypergeometricTerm.exists_telescoper`: *Zeilberger's theorem*, in characteristic
   zero every proper hypergeometric term has a telescoper.
 
@@ -63,22 +58,8 @@ namespace ProperHypergeometricTerm
 
 variable {K : Type*} [CommRing K] [IsDomain K]
 
-/-- In characteristic zero, the shift in `k` of a shift ratio:
-`ρ(j, i)(n, k + 1) ρ(0, 1) = ρ(j, i + 1)`. -/
-theorem shift_zero_one_shiftRatio_mul [CharZero K] (F : ProperHypergeometricTerm K) (j i : ℕ) :
-    RatFunc₂.shift 0 1 (F.shiftRatio j i) * F.shiftRatio 0 1 = F.shiftRatio j (i + 1) := by
-  simpa [add_comm] using (F.shiftRatio_add 0 1 j i).symm
-
-/-- In characteristic zero, the shift in `n` of a shift ratio:
-`ρ(j, i)(n + 1, k) ρ(1, 0) = ρ(j + 1, i)`. -/
-theorem shift_one_zero_shiftRatio_mul [CharZero K] (F : ProperHypergeometricTerm K) (j i : ℕ) :
-    RatFunc₂.shift 1 0 (F.shiftRatio j i) * F.shiftRatio 1 0 = F.shiftRatio (j + 1) i := by
-  simpa [add_comm] using (F.shiftRatio_add 1 0 j i).symm
-
-/-- **Telescoper from an annihilating operator with `L(N, 1) ≠ 0`.** If
-`∑_{i ≤ I, j ≤ J} c_{ij}(n) ρ(j, i) = 0` and `aⱼ = ∑ᵢ c_{ij}` is not identically zero for
-`j ≤ J`, then `∑ⱼ aⱼ(n) ρ(j, 0) = R(n, k + 1) ρ(0, 1) - R(n, k)` with
-`R = -∑_{i, j} c_{ij}(n) ∑_{i' < i} ρ(j, i')`: a telescoper of order at most `J`. -/
+/-- In characteristic zero, if `L` annihilates `F`, has degree at most `J` in `N` and satisfies
+`L(N, 1) ≠ 0`, then `F` has a telescoper of order at most `J`. -/
 theorem exists_telescoper_of_sum_ne_zero [CharZero K] (F : ProperHypergeometricTerm K)
     (I J : ℕ) (c : ℕ → ℕ → Polynomial K) (hc : ∃ j ≤ J, ∑ i ∈ range (I + 1), c i j ≠ 0)
     (hL : ∑ i ∈ range (I + 1), ∑ j ∈ range (J + 1),
@@ -105,25 +86,6 @@ theorem exists_telescoper_of_sum_ne_zero [CharZero K] (F : ProperHypergeometricT
         simp only [map_neg, map_sum, map_mul, RatFunc₂.shift_zero_polyN, neg_mul, sum_mul,
           mul_assoc, shift_zero_one_shiftRatio_mul, mul_sub, sum_sub_distrib]
         ring
-
-/-- The `n`-shift quotient `h(n + 1, k) ρ(1, 0) / h` of a solution `h` of
-`h(n, k + 1) ρ(0, 1) = h` is invariant under `k ↦ k + 1`. -/
-theorem shift_zero_one_shift_one_zero_mul_div (F : ProperHypergeometricTerm K) {h : RatFunc₂ K}
-    (hh : RatFunc₂.shift 0 1 h * F.shiftRatio 0 1 = h) :
-    RatFunc₂.shift 0 1 (RatFunc₂.shift 1 0 h * F.shiftRatio 1 0 / h) =
-      RatFunc₂.shift 1 0 h * F.shiftRatio 1 0 / h := by
-  rcases eq_or_ne h 0 with rfl | h0
-  · simp
-  have hA : RatFunc₂.shift 0 1 h ≠ 0 := fun hA ↦ h0 (by rw [← hh, hA, zero_mul])
-  have hcomm : RatFunc₂.shift 0 1 (RatFunc₂.shift 1 0 h) =
-      RatFunc₂.shift 1 0 (RatFunc₂.shift 0 1 h) := by
-    rw [RatFunc₂.shift_shift, RatFunc₂.shift_shift, add_comm (0 : ℤ), add_comm (1 : ℤ)]
-  have e1 := congrArg (RatFunc₂.shift 1 0) hh
-  rw [map_mul] at e1
-  rw [map_div₀, map_mul, hcomm, div_eq_div_iff hA h0, ← e1]
-  linear_combination (-(RatFunc₂.shift 1 0 (RatFunc₂.shift 0 1 h) *
-      RatFunc₂.shift 0 1 (F.shiftRatio 1 0))) * hh +
-    RatFunc₂.shift 1 0 (RatFunc₂.shift 0 1 h) * RatFunc₂.shift 0 1 h * F.shiftRatio_compat
 
 /-- The coefficients `c'_{ij} = -∑_{i' ≤ i} c_{i'j}` of the quotient `L'` of an operator
 `L = ∑ c_{ij}(n) Nʲ Kⁱ` with `L(N, 1) = 0` by `K - 1`. -/
@@ -184,12 +146,11 @@ private theorem sum_ite_eq_zero_comp_mul_shiftRatio [CharZero K]
       RatFunc₂.shift 1 0 (∑ j ∈ range (J + 1), RatFunc₂.polyN (c j) * F.shiftRatio j i) *
         F.shiftRatio 1 0 := by
   rw [sum_range_succ']
-  simp [map_sum, sum_mul, mul_assoc, shift_one_zero_shiftRatio_mul]
+  simp [map_sum, sum_mul, mul_assoc]
 
-/-- Multiplication of `L' = ∑_{i ≤ I, j ≤ J} c'_{ij}(n) Nʲ Kⁱ` by `q(n) N - p(n)`, where
-`h = ∑ c'_{ij}(n) ρ(j, i)` is a nonzero solution of `h(n, k + 1) ρ(0, 1) = h` and
-`h(n + 1, k) ρ(1, 0) / h = p(n) / q(n)`: the product is a nonzero annihilator of `F`, still with
-`I` shifts in `k`. -/
+/-- If `h = L'F / F` is nonzero and satisfies `h(n, k + 1) ρ(0, 1) = h`, where `L'` has
+degrees at most `I` in `K` and `J` in `N`, then `F` has a nonzero annihilator of degrees at most
+`I` in `K` and `J + 1` in `N`. -/
 private theorem exists_annihilator_mul [CharZero K] (F : ProperHypergeometricTerm K)
     (I J : ℕ) (c' : ℕ → ℕ → Polynomial K) {h : RatFunc₂ K}
     (hdef : h = ∑ i ∈ range (I + 1), ∑ j ∈ range (J + 1),
@@ -209,7 +170,7 @@ private theorem exists_annihilator_mul [CharZero K] (F : ProperHypergeometricTer
       map_zero, zero_mul]
   have hρ : F.shiftRatio 1 0 ≠ 0 := F.shiftRatio_ne_zero hF (Or.inr rfl)
   obtain ⟨p, q, hq, he⟩ := RatFunc₂.exists_eq_polyN_div_of_shift_eq
-    (F.shift_zero_one_shift_one_zero_mul_div hh)
+    (RatFunc₂.shift_zero_one_shift_one_zero_mul_div F.shiftRatio_compat hh)
   have hq' : RatFunc₂.polyN q ≠ 0 := (map_ne_zero_iff _ RatFunc₂.polyN_injective).2 hq
   have hp : p ≠ 0 := by
     rintro rfl
