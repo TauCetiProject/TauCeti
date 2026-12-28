@@ -84,8 +84,10 @@ form of the vector equation. The last two are conclusions of
 `TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero` and
 `TauCeti.SeibergWitten.norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero`. The lower
 and upper density bounds for the measure `μ`, which is the energy of the solution in the
-application, are hypotheses here. The curvature of `M` and of the reference connection is bounded
-because `M` is compact.
+application, are hypotheses here; `TauCeti.SeibergWitten.`
+`exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isCompatibleOrientation` derives
+them on a closed symplectic four-manifold. The curvature of `M` and of the reference connection is
+bounded because `M` is compact.
 
 ## Main results
 

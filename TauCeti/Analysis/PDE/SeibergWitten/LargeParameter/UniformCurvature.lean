@@ -35,8 +35,11 @@ This uses the exact coefficient `1 / (4 √2)` of the refined bound.
 The refined bound is proved for solutions by
 `TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le`, under its own
 hypotheses: `|χ|² ≤ 2`, the vector equation, and a lower and an upper density bound for a measure
-`μ`. This file does not prove those density bounds, so it does not yet give the Hermitian curvature
-theorem for solutions.
+`μ`. On a closed symplectic four-manifold the density bounds follow from Taubes's monotonicity
+inequality, and
+`TauCeti.SeibergWitten.`
+`exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isCompatibleOrientation` proves the
+refined bound from the coarse estimates of the solution instead.
 
 ## Main results
 
