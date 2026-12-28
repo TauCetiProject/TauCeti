@@ -74,8 +74,8 @@ theorem yonedaMonObj_map_hom_apply (M : C) [MonObj M] {X Y : Cᵒᵖ} (φ : X �
   rfl
 
 /-- The unit-valued point from a monoid object to a monoid object is a monoid homomorphism. -/
-@[to_additive /-- The zero-valued point from an additive monoid object to an additive monoid object is
-an additive monoid homomorphism. -/]
+@[to_additive /-- The zero-valued point from an additive monoid object to an additive monoid object
+is an additive monoid homomorphism. -/]
 instance instIsMonHomOne (X Y : C) [MonObj X] [MonObj Y] : IsMonHom (1 : X ⟶ Y) := by
   rw [Hom.one_def]
   infer_instance
