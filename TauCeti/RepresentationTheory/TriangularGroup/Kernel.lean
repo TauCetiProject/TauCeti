@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.RepresentationTheory.TriangularGroup
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -55,6 +56,8 @@ Klimyk–Vilenkin's survey (Chapter 4, §1.4 (14)–(17), p. 206) states the sam
 
 ## Main results
 
+* `TauCeti.integrableOn_triangularKernel_integrand`: for `Re σ = 0`, `a ≠ 0` and
+  `0 < Re w < Re z < 1` the kernel integrands converge absolutely.
 * `TauCeti.triangularKernel_neg_eq_zero`: `K_{ε,-ε}(g) = 0` when `ε a ≥ 0`.
 * `TauCeti.triangularKernel_one`: the kernels of the identity vanish.
 * `TauCeti.triangularKernel_reflect`: replacing `(a, d)` by `(-a, -d)` exchanges the sign indices.
@@ -108,6 +111,36 @@ theorem triangularKernel_def (σ ω : ℂ) (ε η : ℤˣ) (w z : ℂ) (g : Tria
       (∫ x in {x : ℝ | 0 < x ∧ 0 < η * (Real.exp g.τ * (ε * x) + g.a)},
         (x : ℂ) ^ (w - 1) * triangularCocycle σ ω g (ε * x) *
           ((|Real.exp g.τ * (ε * x) + g.a| : ℝ) : ℂ) ^ (-z)) / (2 * π * I) := (rfl)
+
+/-- **Convergence of the kernel integrals.** For `Re σ = 0`, `a ≠ 0` and `0 < Re w < Re z < 1`,
+the integrand `x^{w - 1} e^{ωτ + σ(dεx + b)} |e^τ εx + a|^{-z}` of the kernels `K_{εη}(w, z; g)` is
+absolutely integrable on the whole half-line `x > 0`, hence on the domain of each of them. These
+conditions are the common domain of convergence of the four kernels (Vilenkin–Klimyk, Vol. 1,
+§5.1.3, p. 210). -/
+theorem integrableOn_triangularKernel_integrand {σ : ℂ} (hσ : σ.re = 0) (ω : ℂ) (ε : ℤˣ)
+    {w z : ℂ} (hw : 0 < w.re) (hwz : w.re < z.re) (hz : z.re < 1) {g : TriangularGroup}
+    (ha : g.a ≠ 0) :
+    IntegrableOn (fun x : ℝ ↦ (x : ℂ) ^ (w - 1) * triangularCocycle σ ω g (ε * x) *
+      ((|Real.exp g.τ * (ε * x) + g.a| : ℝ) : ℂ) ^ (-z)) (Ioi 0) := by
+  set α : ℝ := Real.exp g.τ * ε with hα
+  have hα0 : α ≠ 0 := mul_ne_zero (Real.exp_pos _).ne' (Int.cast_units_ne_zero ε)
+  -- `|α x + a| = |α| |x + a / α|`, with the constant `|α|^{-z}` in front
+  have hfac (x : ℝ) : ((|Real.exp g.τ * (ε * x) + g.a| : ℝ) : ℂ) ^ (-z) =
+      ((|α| : ℝ) : ℂ) ^ (-z) * ((|x + g.a / α| : ℝ) : ℂ) ^ (-z) := by
+    rw [← ofReal_mul_cpow (abs_nonneg _), ← ofReal_mul, ← abs_mul]
+    congr 3
+    field_simp
+    rw [hα]
+    ring
+  have hbase := (integrableOn_cpow_mul_abs_add_cpow hw hwz hz (div_ne_zero ha hα0)).const_mul
+    (((|α| : ℝ) : ℂ) ^ (-z))
+  -- the multiplier has the constant modulus `e^{Re ω τ}` when `Re σ = 0`
+  refine IntegrableOn.congr_fun (Integrable.mul_bdd (c := Real.exp (ω.re * g.τ))
+    (g := fun x : ℝ ↦ triangularCocycle σ ω g (ε * x)) hbase
+    (Continuous.aestronglyMeasurable (by simp only [triangularCocycle_def]; fun_prop))
+    (ae_of_all _ fun x ↦ by simp [norm_triangularCocycle, hσ])) (fun x _ ↦ ?_) measurableSet_Ioi
+  rw [hfac]
+  ring
 
 /-- The kernels with opposite sign indices vanish when `ε a ≥ 0`: then `e^τ εx + a` has the sign
 `ε` (or vanishes) for every `x > 0`, so the domain of integration of `K_{ε,-ε}(g)` is empty. -/

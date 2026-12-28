@@ -106,9 +106,9 @@ def dualCoefficientMap (φ : F ⟶ G) (a : O) (i : ℕ) :
 precomposition `Hom(G, Ωᵈ_{Y/O}) ⟶ Hom(F, Ωᵈ_{Y/O})` with `φ`. -/
 theorem dualCoefficientMap_apply (φ : F ⟶ G) (a : O) (i : ℕ) (x) :
     dualCoefficientMap d φ a i x =
-      (cohomologyFunctor Y i).map
-        (scalarQuotientMap ((pre φ).app (differentialForms O (Y ↘ Spec (.of O)) d)) _) x :=
-  cohomologyMapBaseLinear_apply ..
+      cohomologyMap
+        (scalarQuotientMap ((pre φ).app (differentialForms O (Y ↘ Spec (.of O)) d)) _) i x :=
+  congrFun (coe_cohomologyMapBaseLinear ..) x
 
 @[simp]
 theorem dualCoefficientMap_id (a : O) (i : ℕ) :
@@ -120,6 +120,12 @@ theorem dualCoefficientMap_comp (φ : F ⟶ G) (ψ : G ⟶ H) (a : O) (i : ℕ) 
     dualCoefficientMap d (φ ≫ ψ) a i =
       dualCoefficientMap d φ a i ∘ₗ dualCoefficientMap d ψ a i := by
   simp [dualCoefficientMap, cohomologyMapBaseLinear_comp]
+
+/-- `dualCoefficientMap_comp` evaluated at a class: `Hⁱ((φ ≫ ψ)^∨) x = Hⁱ(φ^∨) (Hⁱ(ψ^∨) x)`. -/
+theorem dualCoefficientMap_comp_apply (φ : F ⟶ G) (ψ : G ⟶ H) (a : O) (i : ℕ) (x) :
+    dualCoefficientMap d (φ ≫ ψ) a i x =
+      dualCoefficientMap d φ a i (dualCoefficientMap d ψ a i x) := by
+  rw [dualCoefficientMap_comp, LinearMap.comp_apply]
 
 /-- A morphism `φ : F ⟶ G` of coefficient sheaves induces the `O`-linear map
 `H_i(Y, F ⊗ O/(a)) → H_i(Y, G ⊗ O/(a))`, the Matlis dual of `dualCoefficientMap`. -/

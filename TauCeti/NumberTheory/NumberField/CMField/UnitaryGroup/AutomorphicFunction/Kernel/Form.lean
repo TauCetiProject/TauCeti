@@ -10,14 +10,12 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicF
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Product
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKernel
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
-import TauCeti.Algebra.Group.Units.Countable
-import TauCeti.Data.Matrix.Countable
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.MeasurableConvolution
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
-import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The automorphic kernel as a form
@@ -35,6 +33,9 @@ open, and `v` of level `K` it is `vol(K) v(x)`.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.infiniteConv_partialKernel`,
+  `TauCeti.FramedHermitianSpace.continuous_partialKernel`: over any set of rational points, the
+  partial kernel, as a function of its first point, is fixed by `R(e)` and continuous.
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_eq_partialKernel` and
   `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_conj_eq_partialKernel`: the kernel is
   a form in the first variable if `φ` is left invariant, and its conjugate is one in the second
@@ -73,6 +74,47 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)] {μ : Measure (infiniteAdelicUnitaryGroup E s)}
   [μ.IsMulLeftInvariant] {e : infiniteAdelicUnitaryGroup E s → ℂ} {B : ℕ}
 
+omit [μ.IsMulLeftInvariant] in
+/-- Let `e` be an idempotent kernel with `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, and let `φ` be
+bounded with compact support. The partial kernel of `e ⊗ φ` over any set `Z` of rational points,
+as a function of its first point, is fixed by `R(e)`. -/
+theorem infiniteConv_partialKernel (he : IsIdempotentKernel e μ)
+    (hB : 4 * Fintype.card ι ^ 2 < B) (h_decay : ∃ C : ℝ, ∀ z, ‖e z‖ * size z ^ B ≤ C)
+    {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
+    (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) (Z : Set (unitaryGroupOf V.gram))
+    (h : adelicUnitaryGroup E s) :
+    infiniteConv μ e (V.partialKernel e φ Z · h) = (V.partialKernel e φ Z · h) := funext fun g ↦ by
+  obtain ⟨C, -, hC⟩ := V.exists_tsum_norm_kernelTerm_le hB h_decay hφc hφb
+  rw [infiniteConv_apply]
+  refine V.integral_mul_partialKernel he.continuous.measurable he.integrable.hasFiniteIntegral
+    he.integral_mul_inv_mul φ (C := ENNReal.ofReal
+      (C * V.height h ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2)))
+    ENNReal.ofReal_ne_top fun y ↦ ?_
+  simp only [← ofReal_norm]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) (hC _ _ _).1]
+  exact ENNReal.ofReal_le_ofReal (hC _ _ _).2
+
+/-- Let `e` be an idempotent kernel with `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, and let `φ`
+have compact support and be left invariant under an open subgroup `K` of `G_f`. The partial kernel
+of `e ⊗ φ` over any set `Z` of rational points, as a function of its first point, is
+continuous. -/
+theorem continuous_partialKernel (he : IsIdempotentKernel e μ)
+    (hB : 4 * Fintype.card ι ^ 2 < B) (h_decay : ∃ C : ℝ, ∀ z, ‖e z‖ * size z ^ B ≤ C)
+    (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) {φ : finiteAdelicUnitaryGroup E ι → ℂ}
+    (hφc : HasCompactSupport φ) (hφK : ∀ u ∈ K, ∀ y, φ (u * y) = φ y)
+    (Z : Set (unitaryGroupOf V.gram)) (h : adelicUnitaryGroup E s) :
+    Continuous (V.partialKernel e φ Z · h) := by
+  borelize ↥(adelicUnitaryGroup E s)
+  have := he.isLocallyFiniteMeasure
+  have hφ : Continuous φ := (K.isLocallyConstant_of_forall_mul_eq hφK).continuous
+  have hφb := hφc.exists_bound_of_continuous hφ
+  obtain ⟨C, -, hC⟩ := V.exists_tsum_norm_kernelTerm_le hB h_decay hφc hφb
+  rw [← V.infiniteConv_partialKernel he hB h_decay hφc hφb Z h]
+  exact continuous_infiniteConv_of_measurable he.integrable
+    (V.measurable_partialKernel he.continuous hφ Z h)
+    (fun g ↦ V.norm_partialKernel_le (hC Z g h)) K
+    fun u hu g ↦ V.partialKernel_mul_ofFinite e (hφK _ (inv_mem hu)) Z g h
+
 /-- **The kernel is a form in the first variable.** Let `e` be an idempotent kernel with
 `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, and let `φ` have compact support and be left invariant
 under an open subgroup `K` of `G_f`. For every `x`, the kernel of `e ⊗ φ` at `(g, x)`, as a function
@@ -85,30 +127,9 @@ theorem exists_mem_formsOfTypeOfLevel_eq_partialKernel (he : IsIdempotentKernel 
     ∃ F ∈ V.formsOfTypeOfLevel μ e K, ∀ g, F g = V.partialKernel e φ Set.univ g x := by
   borelize ↥(adelicUnitaryGroup E s)
   have := he.isLocallyFiniteMeasure
-  -- `φ` is constant on the open sets `K y`
-  have hφ : Continuous φ := ((IsLocallyConstant.iff_eventually_eq φ).2 fun y ↦ by
-    filter_upwards [(continuous_mul_const y⁻¹).continuousAt.preimage_mem_nhds
-      (by simpa using K.mem_nhds_one)] with z hz
-    simpa using hφK _ hz y).continuous
-  obtain ⟨C₀, -, hC₀⟩ := V.exists_tsum_norm_kernelTerm_le hB h_decay hφc
-    (hφc.exists_bound_of_continuous hφ)
-  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ g,
-      Summable (fun γ ↦ ‖V.kernelTerm e φ (Set.univ.indicator 1) g γ x‖) ∧
-        ∑' γ, ‖V.kernelTerm e φ (Set.univ.indicator 1) g γ x‖ ≤ C :=
-    ⟨_, fun g ↦ hC₀ Set.univ g x⟩
-  have h_meas (γ : unitaryGroupOf V.gram) :
-      Measurable fun g ↦ V.kernelTerm e φ (Set.univ.indicator 1) g γ x := by
-    simp only [kernelTerm_def]
-    have := he.continuous
-    have := continuous_infinitePart (E := E) s
-    have := continuous_finitePart (E := E) s
-    exact Continuous.measurable (by fun_prop)
-  have hF : Measurable fun g ↦ V.partialKernel e φ Set.univ g x := by
-    simp only [partialKernel_def]
-    fun_prop
-  have h_bound (g) : ‖V.partialKernel e φ Set.univ g x‖ ≤ C := by
-    rw [partialKernel_def]
-    exact (norm_tsum_le_tsum_norm (hC g).1).trans (hC g).2
+  have hφ : Continuous φ := (K.isLocallyConstant_of_forall_mul_eq hφK).continuous
+  have hφb := hφc.exists_bound_of_continuous hφ
+  obtain ⟨C, -, hC⟩ := V.exists_tsum_norm_kernelTerm_le hB h_decay hφc hφb
   have hΓ (γ) (hγ : γ ∈ V.rationalPoints) (g) :
       V.partialKernel e φ Set.univ (γ * g) x = V.partialKernel e φ Set.univ g x := by
     rw [rationalPoints_def] at hγ
@@ -117,14 +138,10 @@ theorem exists_mem_formsOfTypeOfLevel_eq_partialKernel (he : IsIdempotentKernel 
   have hK (u) (hu : u ∈ K) (g) :
       V.partialKernel e φ Set.univ (g * ofFinite E s u) x = V.partialKernel e φ Set.univ g x :=
     V.partialKernel_mul_ofFinite e (hφK _ (inv_mem hu)) _ g x
-  refine ⟨_, infiniteConvOfMeasurable_mem_formsOfTypeOfLevel he hF h_bound hΓ K hK, fun g ↦ ?_⟩
-  -- convolution with `e` reproduces the kernel, whose terms have a sum bounded in `g`
-  rw [coe_infiniteConvOfMeasurable, infiniteConv_apply]
-  refine V.integral_mul_partialKernel he.continuous.measurable he.integrable.hasFiniteIntegral
-    he.integral_mul_inv_mul φ (ENNReal.ofReal_ne_top (r := C)) fun h ↦ ?_
-  simp only [← ofReal_norm]
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) (hC _).1]
-  exact ENNReal.ofReal_le_ofReal (hC _).2
+  refine ⟨_, infiniteConvOfMeasurable_mem_formsOfTypeOfLevel he
+    (V.measurable_partialKernel he.continuous hφ _ x)
+    (fun g ↦ V.norm_partialKernel_le (hC Set.univ g x)) hΓ K hK, fun g ↦ ?_⟩
+  rw [coe_infiniteConvOfMeasurable, V.infiniteConv_partialKernel he hB h_decay hφc hφb]
 
 /-- **The conjugate of the kernel is a form in the second variable.** Let `e` be an idempotent
 kernel with `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, and let `φ` have compact support and be

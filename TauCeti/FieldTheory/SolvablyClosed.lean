@@ -182,6 +182,12 @@ namespace IsSolvablyClosed
 
 variable {k : Type*} [Field k] [IsSolvablyClosed k]
 
+/-- A field isomorphic to a solvably closed field is solvably closed. -/
+theorem of_ringEquiv {K : Type*} [Field K] (e : k ≃+* K) : IsSolvablyClosed K :=
+  ⟨fun p hp _ ↦ by
+    simpa [Polynomial.map_map] using (splits_codomain (f := (e.symm : K →+* k)) p hp).map
+      (e : k →+* K)⟩
+
 /-- In a solvably closed field, every element has an `n`-th root for every `n` invertible in the
 field. -/
 theorem exists_pow_nat_eq (x : k) (n : ℕ) [hn : NeZero (n : k)] : ∃ z, z ^ n = x := by

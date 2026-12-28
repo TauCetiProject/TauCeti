@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.LFunction.Basic
 import Mathlib.NumberTheory.LSeries.Injectivity
+import TauCeti.AlgebraicGeometry.EllipticCurve.LFunction.Summable
 
 /-!
 # Nonvanishing of the `L`-function of a Weierstrass curve at `s = 1`
@@ -48,6 +49,8 @@ statement about that choice.
 * `WeierstrassCurve.lNonvanishingAtOne_iff_apply_one_ne_zero` and
   `WeierstrassCurve.lNonvanishingAtOne_iff_analyticOrderAt_eq_zero`: the predicate read on a given
   entire continuation, as nonvanishing and as order of vanishing zero.
+* `WeierstrassCurve.lNonvanishingAtOne_iff_exists_analyticOrderNatAt_eq_zero` characterizes
+  nonvanishing by the existence of an entire continuation of analytic rank zero.
 * `WeierstrassCurve.LNonvanishingAtOne.hasEntireExtension`: the coefficients have an entire
   extension.
 * `WeierstrassCurve.LNonvanishingAtOne.apply_one_ne_zero_of_isContinuationOn`: every analytic
@@ -146,6 +149,26 @@ theorem lNonvanishingAtOne_iff_analyticOrderAt_eq_zero {F : ℂ → ℂ} (hF : D
     (hFW : ∀ s : ℂ, 3 / 2 < s.re → F s = W.LSeries s) :
     W.LNonvanishingAtOne ↔ analyticOrderAt F 1 = 0 := by
   rw [lNonvanishingAtOne_iff_apply_one_ne_zero hF hFW, (hF.analyticAt 1).analyticOrderAt_eq_zero]
+
+/-- Nonvanishing at one is equivalent to the existence of an entire continuation of analytic
+rank zero. Although `analyticOrderNatAt` also returns zero at points of infinite order, an
+entire continuation of this `L`-series cannot have infinite order at `1`. -/
+theorem lNonvanishingAtOne_iff_exists_analyticOrderNatAt_eq_zero :
+    W.LNonvanishingAtOne ↔ ∃ F : ℂ → ℂ,
+      LSeries.IsContinuationOn ((↑) ∘ W.LFunction) F Set.univ ∧ analyticOrderNatAt F 1 = 0 := by
+  constructor
+  · intro h
+    obtain ⟨F, hF⟩ := h.hasEntireExtension.exists_isContinuationOn_univ
+    refine ⟨F, hF, ((hF.analyticOnNhd 1 (Set.mem_univ _)).analyticOrderNatAt_eq_zero).mpr ?_⟩
+    exact Or.inl (h.apply_one_ne_zero_of_isContinuationOn hF (Set.mem_univ _))
+  · rintro ⟨F, hF, h₀⟩
+    have hdiff := Complex.analyticOnNhd_univ_iff_differentiable.mp hF.analyticOnNhd
+    have hseries (s : ℂ) (hs : 3 / 2 < s.re) : F s = W.LSeries s :=
+      hF.eq_LSeries (Set.mem_univ _) (W.abscissaOfAbsConv_LFunction_le.trans_lt
+        (EReal.coe_lt_coe_iff.mpr hs))
+    rw [lNonvanishingAtOne_iff_analyticOrderAt_eq_zero hdiff hseries]
+    rw [analyticOrderNatAt, ENat.toNat_eq_zero] at h₀
+    exact h₀.resolve_right (W.analyticOrderAt_ne_top_of_isContinuationOn hF (Set.mem_univ _))
 
 /-- Weierstrass curves with the same `L`-function, possibly over different number fields, have
 `L`-functions that vanish or not at `s = 1` together. -/

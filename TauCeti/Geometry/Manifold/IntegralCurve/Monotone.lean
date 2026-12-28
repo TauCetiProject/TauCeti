@@ -259,6 +259,18 @@ end IsMIntegralCurveOn
 
 namespace IsMIntegralCurveAt
 
+/-- **Exponential scaling determines the derivative along the field.** If a map `g` is
+differentiable at `γ t₀` and scales exponentially at rate `a` along a local integral curve
+`γ` of `v` near `t₀`, then `dg(v) = a • g` at that point. -/
+theorem mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : M → F} {t₀ a : ℝ} (hγ : IsMIntegralCurveAt γ v t₀)
+    (hg : MDifferentiableAt I 𝓘(ℝ, F) g (γ t₀))
+    (heq : g ∘ γ =ᶠ[𝓝 t₀] fun t ↦ Real.exp (a * (t - t₀)) • g (γ t₀)) :
+    mvfderiv I g (γ t₀) (v (γ t₀)) = a • g (γ t₀) := by
+  have hd := TauCeti.Manifold.hasDerivAt_comp_curve hg hγ.hasMFDerivAt
+  refine hd.unique (HasDerivAt.congr_of_eventuallyEq ?_ heq)
+  simpa using (((hasDerivAt_id' t₀).sub_const t₀).const_mul a).exp.smul_const (g (γ t₀))
+
 /-- **A map constant along an integral curve annihilates the field.** If `g : M → N` is
 differentiable at `γ t₀` and constant along a local integral curve `γ` of `v` near `t₀`, then
 `dg(v) = 0` at `γ t₀`: the velocity of a curve staying in one fibre of `g` is vertical. -/

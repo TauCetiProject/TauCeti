@@ -28,8 +28,12 @@ Mathlib's `Language ι`; they are identified by `FreeMonoid.toList` and `FreeMon
 
 * `TauCeti.WordSeries.support_add_le`, `TauCeti.WordSeries.support_mul_le`: the support of a sum or
   product is contained in the union or concatenation of the supports.
+* `TauCeti.WordSeries.support_add`, `TauCeti.WordSeries.support_mul`: these inclusions are
+  equalities when coefficients cannot cancel.
 * `TauCeti.WordSeries.support_ofLanguage`: if `1 ≠ 0` in the coefficients, a language is the support
   of its characteristic series.
+* `TauCeti.WordSeries.ofLanguage_support_eq_self_iff`: a series is the characteristic series of its
+  support if and only if its coefficients are `0` or `1`.
 
 ## References
 
@@ -110,6 +114,13 @@ theorem support_add_le [AddCommMonoid R] (f g : WordSeries ι R) :
   contrapose hl
   simp_all [Language.mem_add]
 
+/-- If a sum of coefficients only vanishes when both summands do, the support of a sum is the union
+of the supports. -/
+@[simp] theorem support_add [AddCommMonoid R] [Subsingleton (AddUnits R)] (f g : WordSeries ι R) :
+    support (f + g) = support f + support g := by
+  ext l
+  simp [Language.mem_add, imp_iff_not_or]
+
 @[simp] theorem support_neg [AddCommGroup R] (f : WordSeries ι R) : support (-f) = support f := by
   ext l
   simp
@@ -138,6 +149,33 @@ theorem support_mul_le [Semiring R] (f g : WordSeries ι R) :
   · simpa using left_ne_zero_of_mul hne
   · simpa using right_ne_zero_of_mul hne
   · simp [← FreeMonoid.toList_mul, Finset.mem_mulAntidiagonal.mp hp]
+
+/-- If a sum of coefficients only vanishes when both summands do, and a product only when one of the
+factors does, the support of a product is the concatenation of the supports. -/
+@[simp] theorem support_mul [Semiring R] [Subsingleton (AddUnits R)] [NoZeroDivisors R]
+    (f g : WordSeries ι R) : support (f * g) = support f * support g := by
+  refine le_antisymm (support_mul_le f g) (Language.le_def.mpr fun l hl => ?_)
+  obtain ⟨u, hu, v, hv, rfl⟩ := Language.mem_mul.mp hl
+  rw [mem_support, coeff_mul, Ne, Finset.sum_eq_zero_iff]
+  exact fun h => mul_ne_zero (mem_support.mp hu) (mem_support.mp hv)
+    (h (.ofList u, .ofList v) (by simp))
+
+/-- The support of a product of a list is contained in the concatenation of the supports. -/
+theorem support_list_prod_le [Semiring R] (l : List (WordSeries ι R)) :
+    support l.prod ≤ (l.map support).prod := by
+  classical
+  induction l with
+  | nil => exact Language.le_def.mpr fun l hl => by simp_all [FreeMonoid.ext_iff]
+  | cons f l ih =>
+    rw [List.prod_cons, List.map_cons, List.prod_cons]
+    exact (support_mul_le f l.prod).trans (by gcongr)
+
+/-- If `1 ≠ 0` in the coefficients, a sum of coefficients only vanishes when both summands do, and
+a product only when one of the factors does, the support of a product of a list is the concatenation
+of the supports. -/
+@[simp] theorem support_list_prod [Semiring R] [Nontrivial R] [Subsingleton (AddUnits R)]
+    [NoZeroDivisors R] (l : List (WordSeries ι R)) : support l.prod = (l.map support).prod := by
+  induction l <;> simp_all
 
 end Support
 
@@ -183,11 +221,27 @@ theorem ofLanguage_injective [NeZero (1 : R)] :
     Function.Injective (ofLanguage R : Language ι → WordSeries ι R) :=
   Function.LeftInverse.injective support_ofLanguage
 
+/-- A series is the characteristic series of its support if and only if each of its coefficients is
+`0` or `1`. -/
+@[simp] theorem ofLanguage_support_eq_self_iff {f : WordSeries ι R} :
+    ofLanguage R (support f) = f ↔ ∀ w, coeff w f = 0 ∨ coeff w f = 1 := by
+  rw [WordSeries.ext_iff]
+  refine forall_congr' fun w => ?_
+  by_cases h : coeff w f = 0 <;> simp [h, eq_comm]
+
 end OfLanguage
 
 /-- The characteristic series of the language containing only the empty word is `1`. -/
 @[simp] theorem ofLanguage_one [Semiring R] : ofLanguage R (1 : Language ι) = 1 := by
   rw [← Language.singleton_nil, ofLanguage_singleton, FreeMonoid.ofList_nil, monomial_one_eq_C,
     map_one]
+
+/-- A ring homomorphism between the coefficients sends the characteristic series of a language to
+its characteristic series. -/
+@[simp] theorem map_ofLanguage {S : Type*} [Semiring R] [Semiring S] (φ : R →+* S)
+    (L : Language ι) : map φ (ofLanguage R L) = ofLanguage S L := by
+  classical
+  ext
+  simp [apply_ite φ]
 
 end TauCeti.WordSeries

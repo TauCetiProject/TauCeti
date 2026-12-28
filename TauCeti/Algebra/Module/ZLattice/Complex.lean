@@ -153,9 +153,7 @@ variable [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology L'] [IsZLatti
 /-- The zero submodule `0 M` has index `0`, that is infinite index, in a lattice `L'`. -/
 private theorem relIndex_zero_smul (M : Submodule ℤ ℂ) :
     ((0 : ℂ) • M).toAddSubgroup.relIndex L'.toAddSubgroup = 0 := by
-  have : Nontrivial L' := Module.nontrivial_of_finrank_pos (R := ℤ) (by
-    rw [ZLattice.rank ℝ L', Complex.finrank_real_complex]
-    norm_num)
+  have : Nontrivial L' := Submodule.nontrivial_iff_ne_bot.2 (IsZLattice.ne_bot ℝ L')
   have : Infinite L' := Module.Free.infinite ℤ L'
   have h0 : (0 : ℂ) • M = ⊥ := by
     ext

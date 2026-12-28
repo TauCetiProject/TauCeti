@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.Sites.Perfect
 public import TauCeti.RingTheory.Perfect.TensorProduct
 public import TauCeti.RingTheory.WittVector.Units
+import Mathlib.CategoryTheory.Sites.Subsheaf
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.Algebra.Module.ProjectiveLattice.Pi
@@ -19,6 +20,7 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Pi
 import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.CategoryTheory.Subfunctor.Basic
 
 /-!
 # Fpqc descent for Witt vector lattices
@@ -50,6 +52,10 @@ perfect affine schemes for which the ring map is injective.
 * `TauCeti.AffineGrassmannian.existsUnique_perfectWittLatticeFunctor_map_eq`: the same descent, for
   the values of the functor `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor`.
 * `TauCeti.AffineGrassmannian.isSheaf_perfectWittLatticeFunctor`: the functor is an fpqc sheaf.
+* `TauCeti.AffineGrassmannian.map_mem_determinantWittLatticeSubfunctor_iff`,
+  `TauCeti.AffineGrassmannian.isSheaf_determinantWittLatticeSubfunctor`: base change along an
+  injective map reflects the property to have determinant `p ^ N`, and the lattices of determinant
+  `p ^ N` form an fpqc sheaf.
 
 ## References
 
@@ -175,8 +181,6 @@ theorem existsUnique_forall_awayNatCastBaseChange_map_eq [CharP R p] [PerfectRin
       ∀ k, Λ₀.awayNatCastBaseChange (WittVector.map (algebraMap R (B k))) = Λ k := by
   have : CharP (∀ k, B k) p :=
     charP_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R (∀ k, B k)) p
-  have : PerfectRing (∀ k, B k) p :=
-    ⟨Function.Bijective.piMap fun k ↦ PerfectRing.bijective_frobenius⟩
   obtain ⟨Λ', hΛ', hunique⟩ := ProjectiveLattice.existsUnique_forall_awayNatCastBaseChange_eq
     (WittVector.bijective_pi_map (p := p) (f := Pi.evalRingHom B) Function.bijective_id) Λ
   obtain ⟨Λ₀, hΛ₀, hunique₀⟩ := existsUnique_awayNatCastBaseChange_map_eq (R := R) Λ'
@@ -219,13 +223,13 @@ theorem existsUnique_perfectWittLatticeFunctor_map_eq {κ : Type*} [_root_.Finit
     ∃! Λ₀, ∀ k, (perfectWittLatticeFunctor p n).map (f k) Λ₀ = Λ k := by
   classical
   let := fun k ↦ (f k).hom.hom.toAlgebra
-  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp A.property
+  have hAp := (isPerfectFpAlgebra_iff.mp A.property).1
   rcases subsingleton_or_nontrivial A.obj with hA | hA
   · -- Over the zero ring there is exactly one lattice.
     have (k : κ) : Subsingleton (B k).obj := (algebraMap A.obj (B k).obj).codomain_trivial
     exact ⟨default, fun k ↦ Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩
   have : Module.FaithfullyFlat A.obj (∀ k, (B k).obj) := (faithfullyFlat_pi_iff_module _).mp hf
-  have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
+  have : CharP A.obj p := A.property.charP_of_nontrivial
   have (k : κ) : PerfectRing (B k).obj p := (isPerfectFpAlgebra_iff.mp (B k).property).1
   -- The rings `B k ⊗[A] B l` are perfect, so the hypothesis applies to them.
   let C (k l : κ) : (isPerfectFpAlgebra.{u} p).FullSubcategory :=
@@ -252,5 +256,49 @@ theorem isSheaf_perfectWittLatticeFunctor :
   intro Λ hΛ
   exact existsUnique_perfectWittLatticeFunctor_map_eq f hf Λ fun k l C g₁ g₂ hg ↦
     hΛ k l (op C) g₁.op g₂.op (congrArg Quiver.Hom.op hg)
+
+/-- **Having determinant `p ^ N` is reflected along injective maps** of perfect rings. -/
+theorem map_mem_determinantWittLatticeSubfunctor_iff {N : ℕ}
+    {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : A ⟶ B)
+    (hf : Function.Injective f.hom.hom) {Λ : (perfectWittLatticeFunctor p n).obj A} :
+    (perfectWittLatticeFunctor p n).map f Λ ∈ (determinantWittLatticeSubfunctor p n N).obj B ↔
+      Λ ∈ (determinantWittLatticeSubfunctor p n N).obj A := by
+  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp A.property
+  rw [perfectWittLatticeFunctor_map_apply, mem_determinantWittLatticeSubfunctor,
+    mem_determinantWittLatticeSubfunctor]
+  exact ProjectiveLattice.hasDeterminant_natCast_pow_awayNatCastBaseChange_iff
+    (WittVector.map f.hom.hom) fun _ ↦ (WittVector.natCast_dvd_map_iff hA0 hf).mp
+
+variable (p n) in
+/-- **The lattices of determinant `p ^ N` form an fpqc sheaf** on perfect affine schemes: a lattice
+over `W(A)` has determinant `p ^ N` as soon as this holds locally on `A`. -/
+theorem isSheaf_determinantWittLatticeSubfunctor (N : ℕ) :
+    Presieve.IsSheaf (perfectFpqcTopology.{u} p)
+      (unopUnop _ ⋙ (determinantWittLatticeSubfunctor p n N).toFunctor) := by
+  refine Presieve.isSheaf_iso _ (Subfunctor.whiskerLeftToFunctorIso _ _).symm ?_
+  rw [Subfunctor.isSheaf_iff _ (isSheaf_perfectWittLatticeFunctor p n)]
+  rintro ⟨⟨A⟩⟩ Λ hΛ
+  obtain ⟨m, B, f, hf, hB⟩ := mem_perfectFpqcTopology_iff.mp hΛ
+  -- The product `P` of the `B i` is perfect, `A → P` is injective and `W(P)` is the product of the
+  -- `W(B i)`.
+  let P : (isPerfectFpAlgebra.{u} p).FullSubcategory :=
+    ⟨.of (∀ i, (B i).obj), .pi fun i ↦ (B i).property⟩
+  let g : A ⟶ P := ObjectProperty.homMk (CommRingCat.ofHom (RingHom.pi fun i ↦ (f i).hom.hom))
+  rw [Subfunctor.mem_whiskerLeft_obj_iff]
+  refine (map_mem_determinantWittLatticeSubfunctor_iff g hf.injective).mp ?_
+  rw [perfectWittLatticeFunctor_map_apply, mem_determinantWittLatticeSubfunctor,
+    ProjectiveLattice.hasDeterminant_iff_forall_awayNatCastBaseChange
+      (WittVector.bijective_pi_map (p := p) (f := Pi.evalRingHom fun i ↦ (B i).obj)
+        Function.bijective_id)]
+  intro i
+  -- The component of `W(g)` at `i` is `W(f i)`, and the map of `unopUnop _ ⋙ F` along the opposite
+  -- of `f i` is by definition the map of `F` along `f i`.
+  have hg : (Pi.evalRingHom (fun i ↦ (B i).obj) i).comp g.hom.hom = (f i).hom.hom :=
+    RingHom.ext fun _ ↦ rfl
+  have hi : (perfectWittLatticeFunctor p n).map (f i) Λ ∈
+      (determinantWittLatticeSubfunctor p n N).obj (B i) :=
+    (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).mp (hB i)
+  rw [perfectWittLatticeFunctor_map_apply, mem_determinantWittLatticeSubfunctor] at hi
+  rwa [awayNatCastBaseChange_map_comp, hg, map_pow, map_natCast]
 
 end TauCeti.AffineGrassmannian

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Order.Grade
 public import TauCeti.Order.Sum.Cover
+import TauCeti.Order.Grade.Height
 
 /-!
 # Gradings of disjoint and ordinal sums
@@ -23,6 +24,12 @@ minimal element of `β` covers every maximal element of `α`. The second is ensu
 `α` is nonempty, then minimal elements of the sum have grade `0` (`Sum.Lex.gradeMinOrder`); for
 empty `α` the minimal elements of the sum are those of `β`, whose grade in the sum is `m + 1`.
 
+A natural-number grading with minimal elements in grade `0` is unique. So if `α ⊕ₗ β` has any such
+grading, its grades are given by the same formulas (`Sum.Lex.grade_inl_eq_grade`,
+`Sum.Lex.grade_inr_of_isMax`), with no chain condition on `α`. In particular, if also `β` is
+nonempty and graded with minimal elements in grade `0`, all maximal elements of `α` have the same
+grade.
+
 ## Main definitions
 
 * `Sum.gradeOrder`, `Sum.gradeMinOrder`, `Sum.gradeMaxOrder`, `Sum.gradeBoundedOrder`: the grading
@@ -34,6 +41,11 @@ empty `α` the minimal elements of the sum are those of `β`, whose grade in the
 * `Sum.Lex.grade_eq_add_of_isMax`: if all maximal elements of `α` have grade `m`, those of `β` have
   grade `n` and `β` is nonempty, then those of the ordinal sum, graded by `Sum.Lex.gradeOrder`, have
   grade `m + 1 + n`.
+* `Sum.Lex.grade_inl_eq_grade`: if `α` and `α ⊕ₗ β` are graded by `ℕ` with minimal elements in grade
+  `0`, then the elements of `α` keep their grade in `α ⊕ₗ β`.
+* `Sum.Lex.grade_inr_of_isMax`: if `α`, `β` and `α ⊕ₗ β` are graded by `ℕ` with minimal elements in
+  grade `0` and `a` is a maximal element of `α`, then the grade of an element of `β` goes up by
+  `grade ℕ a + 1` in `α ⊕ₗ β`.
 
 ## References
 
@@ -165,6 +177,45 @@ abbrev gradeMinOrder [Nonempty α] [GradeMinOrder ℕ α] [GradeMinOrder ℕ β]
     obtain ⟨a | b, rfl⟩ := toLex.surjective x
     · exact (isMin_inl_iff.1 hx).grade ℕ
     · exact absurd (isMin_inr_iff.1 hx).1 (not_isEmpty_of_nonempty α)
+
+section AnyGrading
+
+variable {α β : Type*} [Preorder α] [Preorder β] [GradeMinOrder ℕ α] [GradeMinOrder ℕ (α ⊕ₗ β)]
+
+/-- Let `α` and the ordinal sum `α ⊕ₗ β` be graded by `ℕ` with minimal elements in grade zero. Then
+the elements of `α` keep their grade in `α ⊕ₗ β`. -/
+@[simp]
+theorem grade_inl_eq_grade (a : α) : grade ℕ (toLex (inl a) : α ⊕ₗ β) = grade ℕ a :=
+  GradeMinOrder.grade_eq_grade
+    (.liftRight (fun a : α ↦ (toLex (inl a) : α ⊕ₗ β)) inl_strictMono
+      (fun _ _ ↦ inl_covBy_inl_iff.2) fun _ ↦ isMin_inl_iff.2) _ a
+
+/-- Let `α`, `β` and the ordinal sum `α ⊕ₗ β` be graded by `ℕ` with minimal elements in grade zero,
+and let `a` be a maximal element of `α`. Then the grade in `α ⊕ₗ β` of an element of `β` is its
+grade in `β` plus `grade ℕ a + 1`. -/
+theorem grade_inr_of_isMax [GradeMinOrder ℕ β] {a : α} (ha : IsMax a) (b : β) :
+    grade ℕ (toLex (inr b) : α ⊕ₗ β) = grade ℕ a + 1 + grade ℕ b := by
+  have hlt (b : β) : grade ℕ a < grade ℕ (toLex (inr b) : α ⊕ₗ β) := by
+    simpa using grade_strictMono (𝕆 := ℕ) (inl_lt_inr a b)
+  -- subtracting `grade ℕ a + 1` from the grades of the ordinal sum gives a grading of `β`
+  have hg : grade ℕ (toLex (inr b) : α ⊕ₗ β) - (grade ℕ a + 1) = grade ℕ b :=
+    GradeMinOrder.grade_eq_grade
+      { grade := fun b ↦ grade ℕ (toLex (inr b) : α ⊕ₗ β) - (grade ℕ a + 1)
+        grade_strictMono := fun b c h ↦
+          Nat.sub_lt_sub_right (hlt b) (grade_strictMono (inr_lt_inr_iff.2 h))
+        covBy_grade := fun b c h ↦ by
+          have hbc := (inr_covBy_inr_iff (α := α).2 h).grade_eq_add_one
+          have hb := hlt b
+          rw [Nat.covBy_iff_add_one_eq]
+          omega
+        isMin_grade := fun b h ↦ by
+          have hab := (inl_covBy_inr_iff.2 ⟨ha, h⟩).grade_eq_add_one
+          rw [grade_inl_eq_grade] at hab
+          simp [hab] } _ b
+  have hb := hlt b
+  omega
+
+end AnyGrading
 
 end Lex
 

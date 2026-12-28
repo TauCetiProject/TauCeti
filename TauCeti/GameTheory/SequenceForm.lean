@@ -14,8 +14,9 @@ A tree-form sequential decision process has finitely many decision points `j : J
 finitely many actions `A j`. Each decision point is reached through a *sequence*, the last
 decision point and action that lead to it, given by a map `parent : J → Option (Σ j, A j)`, where
 `none` is the empty sequence at the start of the process. Several decision points may share a
-parent; between them the process makes an observation. A rank `ρ : J → ℕ` that increases from
-each decision point to the decision points following it makes the process a forest.
+parent; between them the process makes an observation. A rank `ρ : J → ℕ` that increases from each
+decision point to the decision points following it makes the process a forest. The process is called
+a *forest* below when it has such a rank; the theorems that need it take it as a hypothesis.
 
 A strategy of the player is recorded by its *sequence form* `x : Option (Σ j, A j) → ℝ`, the
 probability with which the player plays all the actions of each sequence. This turns the
@@ -30,19 +31,22 @@ player's expected utility into a linear function of the strategy.
 
 ## Main results
 
-* `TauCeti.exists_isSequenceForm`, `TauCeti.IsSequenceForm.unique`: every family of weights has
-  a unique sequence form.
-* `TauCeti.mem_sequenceFormPolytope_iff`: Kuhn's theorem in sequence form. The points of the
-  sequence-form polytope are exactly the sequence forms of the behavioral strategies, the
-  families of weights `b` with each `b j` in the probability simplex.
+* `TauCeti.exists_isSequenceForm`, `TauCeti.IsSequenceForm.unique`: for a forest, every family of
+  weights has a unique sequence form.
+* `TauCeti.mem_sequenceFormPolytope_iff`: Kuhn's theorem in sequence form. For a forest in which
+  every decision point has an action, the points of the sequence-form polytope are exactly the
+  sequence forms of the behavioral strategies, the families of weights `b` with each `b j` in the
+  probability simplex.
 * `TauCeti.sequenceFormPolytope_subset_Icc`, `TauCeti.isCompact_sequenceFormPolytope`,
-  `TauCeti.convex_sequenceFormPolytope`, `TauCeti.sequenceFormPolytope_nonempty`: the polytope
-  is a nonempty compact convex subset of `[0, 1]^(sequences)`.
-* `TauCeti.exists_isBestResponseValue`: the best-response values exist for every utility.
-* `TauCeti.isGreatest_linear_bestResponse`: the maximum of the linear function
-  `x ↦ ∑ s, ℓ s * x s` over the sequence-form polytope is `ℓ none` plus the sum, over the first
-  decision points, of their best values; it is attained at the sequence form of a pure strategy
-  playing a best action at every decision point
+  `TauCeti.convex_sequenceFormPolytope`, `TauCeti.sequenceFormPolytope_nonempty`: for a forest, the
+  polytope is a compact convex subset of `[0, 1]^(sequences)`, nonempty when every decision point
+  has an action.
+* `TauCeti.exists_isBestResponseValue`: for a forest, the best-response values exist for every
+  utility.
+* `TauCeti.isGreatest_linear_bestResponse`: for a forest in which every decision point has an
+  action, the maximum of the linear function `x ↦ ∑ s, ℓ s * x s` over the sequence-form polytope is
+  `ℓ none` plus the sum, over the first decision points, of their best values; it is attained at the
+  sequence form of a pure strategy playing a best action at every decision point
   (`TauCeti.IsSequenceForm.sum_mul_eq_of_isBestResponseValue`).
 
 ## References
@@ -117,7 +121,7 @@ theorem sequence_induction (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ
   rcases s with _ | ⟨j, a⟩
   exacts [empty, step j a (hparent j)]
 
-/-- Every family of weights has a sequence form. -/
+/-- For a forest, every family of weights has a sequence form. -/
 theorem exists_isSequenceForm (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j)
     (b : ∀ j, A j → ℝ) : ∃ x, IsSequenceForm parent b x := by
   -- `y j` is the value of the sequence form at the sequence `parent j` leading to `j`.
@@ -134,14 +138,14 @@ theorem exists_isSequenceForm (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ →
   refine ⟨fun s ↦ s.elim 1 fun s ↦ y s.1 * b s.1 s.2, rfl, fun j a ↦ ?_⟩
   simp [← hy]
 
-/-- The sequence form of a family of weights is unique. -/
+/-- For a forest, the sequence form of a family of weights is unique. -/
 theorem IsSequenceForm.unique (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j)
     {b : ∀ j, A j → ℝ} {x y : Option (Σ j, A j) → ℝ} (hx : IsSequenceForm parent b x)
     (hy : IsSequenceForm parent b y) : x = y :=
   funext fun s ↦ sequence_induction hρ (by rw [hx.apply_none, hy.apply_none])
     (fun j a h ↦ by rw [hx.apply_some, hy.apply_some, h]) s
 
-/-- The sequence form of nonnegative weights is nonnegative. -/
+/-- For a forest, the sequence form of nonnegative weights is nonnegative. -/
 theorem IsSequenceForm.nonneg (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j)
     {b : ∀ j, A j → ℝ} {x : Option (Σ j, A j) → ℝ} (hx : IsSequenceForm parent b x)
     (hb : ∀ j a, 0 ≤ b j a) (s : Option (Σ j, A j)) : 0 ≤ x s :=
@@ -150,7 +154,7 @@ theorem IsSequenceForm.nonneg (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ →
 
 variable [∀ j, Fintype (A j)]
 
-/-- The sequence form of a behavioral strategy lies in the sequence-form polytope. -/
+/-- For a forest, the sequence form of a behavioral strategy lies in the sequence-form polytope. -/
 theorem IsSequenceForm.mem_sequenceFormPolytope
     (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) {b : ∀ j, A j → ℝ}
     {x : Option (Σ j, A j) → ℝ} (hx : IsSequenceForm parent b x)
@@ -160,8 +164,8 @@ theorem IsSequenceForm.mem_sequenceFormPolytope
   refine ⟨hx.apply_none, hx.nonneg hρ fun j ↦ (hb' j).1, fun j ↦ ?_⟩
   simp_rw [hx.apply_some, ← mul_sum, (hb' j).2, mul_one]
 
-/-- Every point of the sequence-form polytope is the sequence form of some behavioral
-strategy. -/
+/-- If every decision point has an action, every point of the sequence-form polytope is the sequence
+form of some behavioral strategy. -/
 theorem exists_isSequenceForm_of_mem_sequenceFormPolytope [∀ j, Nonempty (A j)]
     {x : Option (Σ j, A j) → ℝ} (hx : x ∈ sequenceFormPolytope parent) :
     ∃ b : ∀ j, A j → ℝ, (∀ j, b j ∈ Set.range fun p : StdSimplex ℝ (A j) ↦ ⇑p.weights) ∧
@@ -186,8 +190,9 @@ theorem exists_isSequenceForm_of_mem_sequenceFormPolytope [∀ j, Nonempty (A j)
       rw [hj0, zero_mul]
       exact (sum_eq_zero_iff_of_nonneg fun a _ ↦ hx0 _).1 ((hxsum j).trans hj0) a (mem_univ a)
 
-/-- **Kuhn's theorem in sequence form**: the points of the sequence-form polytope are exactly
-the sequence forms of the behavioral strategies. -/
+/-- **Kuhn's theorem in sequence form**: for a forest in which every decision point has an action,
+the points of the sequence-form polytope are exactly the sequence forms of the behavioral
+strategies. -/
 theorem mem_sequenceFormPolytope_iff [∀ j, Nonempty (A j)]
     (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) {x : Option (Σ j, A j) → ℝ} :
     x ∈ sequenceFormPolytope parent ↔
@@ -196,7 +201,7 @@ theorem mem_sequenceFormPolytope_iff [∀ j, Nonempty (A j)]
   ⟨exists_isSequenceForm_of_mem_sequenceFormPolytope, fun ⟨_, hb, hx⟩ ↦
     hx.mem_sequenceFormPolytope hρ hb⟩
 
-/-- The values of a point of the sequence-form polytope lie in `[0, 1]`. -/
+/-- For a forest, the values of a point of the sequence-form polytope lie in `[0, 1]`. -/
 theorem sequenceFormPolytope_subset_Icc
     (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) :
     sequenceFormPolytope parent ⊆ Set.Icc 0 1 := by
@@ -222,7 +227,7 @@ theorem isClosed_sequenceFormPolytope : IsClosed (sequenceFormPolytope parent) :
       (continuous_finsetSum _ fun a _ ↦ continuous_apply _) (continuous_apply _)
   exact h1.inter (h2.inter h3)
 
-/-- The sequence-form polytope is compact. -/
+/-- For a forest, the sequence-form polytope is compact. -/
 theorem isCompact_sequenceFormPolytope
     (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) :
     IsCompact (sequenceFormPolytope parent) :=
@@ -237,7 +242,7 @@ theorem convex_sequenceFormPolytope : Convex ℝ (sequenceFormPolytope parent) :
   · simpa using add_nonneg (mul_nonneg hs (hx0 u)) (mul_nonneg ht (hy0 u))
   · simp [sum_add_distrib, ← mul_sum, hxsum, hysum]
 
-/-- The sequence-form polytope is nonempty. -/
+/-- For a forest, the sequence-form polytope is nonempty when every decision point has an action. -/
 theorem sequenceFormPolytope_nonempty [∀ j, Nonempty (A j)]
     (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) :
     (sequenceFormPolytope parent).Nonempty := by
@@ -266,7 +271,7 @@ theorem isBestResponseValue_iff {ℓ : Option (Σ j, A j) → ℝ} {W : (Σ j, A
       ∀ s : Σ j, A j, W s = ℓ (some s) + ∑ j' with parent j' = some s, ⨆ a', W ⟨j', a'⟩ :=
   Iff.rfl
 
-/-- The best-response values exist for every utility vector. -/
+/-- For a forest, the best-response values exist for every utility vector. -/
 theorem exists_isBestResponseValue (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j)
     (ℓ : Option (Σ j, A j) → ℝ) : ∃ W, IsBestResponseValue parent ℓ W := by
   -- The recursion goes up the rank, which is bounded by `N`.
@@ -340,9 +345,9 @@ theorem IsSequenceForm.sum_mul_eq_of_isBestResponseValue {ℓ : Option (Σ j, A 
   rw [hx.apply_none, mul_one] at this
   linarith
 
-/-- **Best response in sequence form**: the maximum of the linear function `x ↦ ∑ s, ℓ s * x s`
-over the sequence-form polytope is `ℓ none` plus the sum, over the first decision points, of
-their best values. -/
+/-- **Best response in sequence form**: for a forest in which every decision point has an action,
+the maximum of the linear function `x ↦ ∑ s, ℓ s * x s` over the sequence-form polytope is `ℓ none`
+plus the sum, over the first decision points, of their best values. -/
 theorem isGreatest_linear_bestResponse [∀ j, Nonempty (A j)]
     (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) {ℓ : Option (Σ j, A j) → ℝ}
     {W : (Σ j, A j) → ℝ} (hW : IsBestResponseValue parent ℓ W) :

@@ -78,6 +78,8 @@ submodule.
 
 ## Main results
 
+* `Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero`: a finite family
+  with individual annihilators in a submonoid admits a common annihilator in it.
 * `AddSubgroup.le_torsionBy_natCard`: a subgroup `H` is contained in the `Nat.card H`-torsion
   subgroup.
 * `TauCeti.Submodule.torsionBy_zero`, `TauCeti.AddSubgroup.torsionBy_zero`: the `0`-torsion of
@@ -105,9 +107,13 @@ submodule.
 * `Module.IsTorsion.of_injective`, `Module.IsTorsion.of_surjective`, `Module.IsTorsion.prod`,
   `Module.IsTorsion.pi`: submodules, linear images, and binary and finite dependent products of
   torsion modules are torsion.
+* `Module.IsTorsion.subsingleton_of_isTorsionFree`: a module over a ring that is both torsion and
+  torsion-free is trivial.
 * `TauCeti.isTorsion_pi_self_iff`: over a nontrivial ring `R`, the free module `ι → R` is torsion
   exactly when `ι` is empty.
 * `LinearEquiv.isTorsion'_iff`: being `S`-torsion is invariant under linear equivalences.
+* `LinearEquiv.smul_eq_zero_of_smul_eq_zero`: implications `s • y = 0 → t • y = 0` transfer along
+  linear equivalences.
 * `RingHom.mapsTo_torsion'_powers`: a ring map `φ` sends `f`-power torsion to `φ f`-power
   torsion.
 * `IsSMulRegular.torsion'_powers_eq_bot`: a module on which `a` acts injectively has no `a`-power
@@ -162,6 +168,20 @@ submodule.
 -/
 
 public section
+
+/-- If each member of a finite family is annihilated by some element of a
+submonoid, one element of the submonoid annihilates the entire family. -/
+theorem Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero
+    {R ι : Type*} [CommMonoid R] {N : ι → Type*} [∀ i, Zero (N i)] [∀ i, MulAction R (N i)]
+    (S : Submonoid R) (t : Finset ι)
+    (h : ∀ i ∈ t, ∃ s ∈ S, ∀ z : N i, s • z = 0) :
+    ∃ s ∈ S, ∀ i ∈ t, ∀ z : N i, s • z = 0 := by
+  classical
+  choose! r hr he using h
+  refine ⟨∏ i ∈ t, r i, S.prod_mem hr, ?_⟩
+  intro i hi z
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem r hi
+  rw [hc, mul_smul, he i hi]
 
 namespace TauCeti
 
@@ -612,6 +632,15 @@ theorem pi {ι : Type*} [Finite ι] {P : ι → Type*} [∀ i, AddCommMonoid (P 
 
 end Module.IsTorsion
 
+/-- A module over a ring that is both torsion and torsion-free is trivial. -/
+theorem Module.IsTorsion.subsingleton_of_isTorsionFree {R M : Type*} [Ring R]
+    [AddCommMonoid M] [Module R M] [Module.IsTorsionFree R M] (h : Module.IsTorsion R M) :
+    Subsingleton M := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨a, ha⟩ := @h x
+  rwa [Submonoid.smul_def, (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right]
+    at ha
+
 /-- An element `r` of a commutative ring `R` acts by zero on `R ⧸ (r)`. -/
 theorem Module.isTorsionBy_quotient_span_singleton {R : Type*} [CommRing R] (r : R) :
     Module.IsTorsionBy R (R ⧸ Ideal.span {r}) r :=
@@ -641,6 +670,17 @@ theorem isTorsion'_iff {R M N : Type*} [Semiring R] [AddCommMonoid M] [AddCommMo
     simpa [Submonoid.smul_def] using congrArg e ha,
   fun h x ↦ (@h (e x)).imp fun _ ha ↦ by
     simpa [Submonoid.smul_def] using congrArg e.symm ha⟩
+
+/-- Implications between annihilation by two scalars transfer along a linear equivalence: if
+`s • y = 0` implies `t • y = 0` for every `y : P`, then the same implication holds for every
+`y : Q`. With `s = r ^ n` and `t = r ^ k`, this transfers a bound on power torsion. -/
+theorem smul_eq_zero_of_smul_eq_zero {R : Type*} [Semiring R] {s t : R}
+    {P Q : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (e : P ≃ₗ[R] Q) (h : ∀ y : P, s • y = 0 → t • y = 0) {y : Q}
+    (hy : s • y = 0) : t • y = 0 :=
+  e.symm.injective <| by
+    rw [map_smul, map_zero]
+    exact h _ (by rw [← map_smul, hy, map_zero])
 
 end LinearEquiv
 

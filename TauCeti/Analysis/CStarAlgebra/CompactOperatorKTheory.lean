@@ -282,8 +282,6 @@ instance subsingleton_unitizationKOne_compact :
     rw [h, UnitizationKOne.map_zero_eq_one] at h1
     exact ⟨fun x y ↦ (DFunLike.congr_fun h1 x).symm.trans (DFunLike.congr_fun h1 y)⟩
   obtain ⟨x, hx⟩ := exists_norm_eq H zero_le_one
-  have : Subsingleton (UnitizationKOne ℂ ℂ) :=
-    (UnitizationKOne.unitalEquiv ℂ ℂ).injective.subsingleton
   exact (UnitizationKOne.map_smulProjection_compact_bijective
     (isStarProjection_compactRankOne_self hx)
     (finrank_range_compactRankOne_self ℂ hx)).surjective.subsingleton

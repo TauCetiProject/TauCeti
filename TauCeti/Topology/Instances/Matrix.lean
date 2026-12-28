@@ -47,7 +47,8 @@ matrix-valued and a vector-valued function (`ContinuousOn.matrix_mulVec`). The V
 varies continuously with its nodes (`Continuous.matrix_vandermonde`).
 
 Matrices whose entries are continuous functions are equal when their values at every point are
-(`Matrix.ext_map_evalRingHom`).
+(`Matrix.ext_map_evalRingHom`), and these values depend continuously on the point
+(`Matrix.continuous_map_evalRingHom`).
 
 The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
 space near a point of continuity, again without a matrix norm
@@ -195,6 +196,12 @@ theorem ext_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemi
     [TopologicalSpace A] [IsTopologicalSemiring A] {M N : Matrix m n C(X, A)}
     (h : ∀ x, M.map (FunLike.evalRingHom _ x) = N.map (FunLike.evalRingHom _ x)) : M = N :=
   Matrix.ext fun i j ↦ ContinuousMap.ext fun x ↦ by simpa using congr_fun₂ (h x) i j
+
+/-- The value at `x` of a matrix of continuous functions depends continuously on `x`. -/
+theorem continuous_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemiring A]
+    [TopologicalSpace A] [IsTopologicalSemiring A] (M : Matrix m n C(X, A)) :
+    Continuous fun x ↦ M.map (FunLike.evalRingHom C(X, A) x) :=
+  continuous_matrix fun i j ↦ by simpa using (M i j).continuous
 
 /-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
 single column of a matrix as a vector. -/

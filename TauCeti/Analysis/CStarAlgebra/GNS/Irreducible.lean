@@ -16,7 +16,9 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Pure
 
 Let `φ` be a state of a possibly nonunital C⋆-algebra `A`. The GNS representation of `φ` is
 irreducible exactly when `φ` is pure, that is, an extreme point of the state space
-(`TauCeti.isIrreducible_gnsNonUnitalStarAlgHom_iff_mem_extremePoints_stateSpace`).
+(`TauCeti.isIrreducible_gnsNonUnitalStarAlgHom_iff_mem_extremePoints_stateSpace`, with the two
+implications `TauCeti.isIrreducible_gnsNonUnitalStarAlgHom_of_mem_extremePoints_stateSpace` and
+`TauCeti.mem_extremePoints_stateSpace_of_isIrreducible_gnsNonUnitalStarAlgHom`).
 
 Both conditions say that the commutant of the representation consists of the scalars: for purity
 this is `TauCeti.mem_extremePoints_stateSpace_iff_centralizer`, and for irreducibility it is Schur's
@@ -50,11 +52,23 @@ instance nontrivial_gns_toPositiveLinearMap (φ : stateSpace A) :
   exact zero_ne_one h₁
 
 /-- **A state is pure exactly when its GNS representation is irreducible** (Blackadar II.6.4.8). -/
-theorem isIrreducible_gnsNonUnitalStarAlgHom_iff_mem_extremePoints_stateSpace (φ : stateSpace A) :
+theorem isIrreducible_gnsNonUnitalStarAlgHom_iff_mem_extremePoints_stateSpace {φ : stateSpace A} :
     (StateSpace.toPositiveLinearMap φ).gnsNonUnitalStarAlgHom.IsIrreducible ↔
       (φ : WeakDual ℂ A) ∈ (stateSpace A).extremePoints ℝ := by
   rw [mem_extremePoints_stateSpace_iff_centralizer,
     (PositiveLinearMap.isNondegenerate_gnsNonUnitalStarAlgHom
       _).isIrreducible_iff_centralizer_range]
+
+/-- **The GNS representation of a pure state is irreducible** (Blackadar II.6.4.8). -/
+theorem isIrreducible_gnsNonUnitalStarAlgHom_of_mem_extremePoints_stateSpace {φ : stateSpace A}
+    (hφ : (φ : WeakDual ℂ A) ∈ (stateSpace A).extremePoints ℝ) :
+    (StateSpace.toPositiveLinearMap φ).gnsNonUnitalStarAlgHom.IsIrreducible :=
+  isIrreducible_gnsNonUnitalStarAlgHom_iff_mem_extremePoints_stateSpace.2 hφ
+
+/-- **A state with irreducible GNS representation is pure** (Blackadar II.6.4.8). -/
+theorem mem_extremePoints_stateSpace_of_isIrreducible_gnsNonUnitalStarAlgHom {φ : stateSpace A}
+    (hφ : (StateSpace.toPositiveLinearMap φ).gnsNonUnitalStarAlgHom.IsIrreducible) :
+    (φ : WeakDual ℂ A) ∈ (stateSpace A).extremePoints ℝ :=
+  isIrreducible_gnsNonUnitalStarAlgHom_iff_mem_extremePoints_stateSpace.1 hφ
 
 end TauCeti

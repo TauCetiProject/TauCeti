@@ -15,23 +15,27 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 /-!
 # Finite-horizon Stieltjes vector measures
 
-A bounded-variation path on a closed interval in a densely ordered space with compact intervals
-is extended constantly at both ends before forming its native derivative vector measure and
-restricting it to `(a,b]`.
-This gives a finite-horizon Stieltjes measure without making assumptions on the path outside the
-interval. The initial time never carries an atom because of the restriction to `(a,b]`, while a
-jump at the terminal time is retained. Right continuity within the horizon yields the usual
-increment formulas, and identifies the variation measure on a subinterval `(c,d]` with the
-variation of the path on `[c,d]`. For a path right-continuous at the initial time the restriction
-loses no mass, so the measure is then the whole-line Stieltjes measure of the constant extension.
-These are the endpoint conventions for pathwise finite-variation integration.
+A bounded-variation path on a closed interval of a linear order with compact closed intervals and a
+second-countable order topology is extended constantly at both ends before forming its Stieltjes
+vector measure and restricting it to `(a,b]`. The order may have gaps, so `ℕ` and finite chains are
+covered together with `ℝ≥0` and `ℝ`. This gives a finite-horizon Stieltjes measure without making
+assumptions on the path outside the interval. The initial time never carries an atom because of the
+restriction to `(a,b]`, while a jump at the terminal time is retained.
+
+Right continuity within the horizon yields the usual increment formulas, and identifies the
+variation measure on a subinterval `(c,d]` with the variation of the path on `[c,d]`. At a time
+`x ∈ (a,b]` where the path is right-continuous within the horizon, the atom is `f x - f y` if `x`
+has a predecessor `y`, and `f x - f.leftLim x` otherwise. For a path right-continuous at the initial
+time the restriction loses no mass, so the measure is then the whole-line Stieltjes measure of the
+constant extension. These are the endpoint conventions for pathwise finite-variation integration.
 
 An increasing-part decomposition identifies this signed measure with the difference of the
 parts' restricted Stieltjes measures, even if the parts have infinite mass on the whole line.
 For BV paths in a complete normed group with strongly measurable evaluations within the
 horizon, evaluation of the finite-horizon vector measure on any fixed set is strongly measurable.
 
-The construction uses Mathlib's `BoundedVariationOn.vectorMeasure` and `Set.IccExtend`.
+The construction uses `BoundedVariationOn.stieltjesMeasure`, which is Mathlib's
+`BoundedVariationOn.vectorMeasure` when the order is dense, and `Set.IccExtend`.
 
 ## References
 
@@ -77,21 +81,21 @@ theorem MeasureTheory.VectorMeasure.ext_of_restrict_Ioc
 
 namespace BoundedVariationOn
 
-variable [DenselyOrdered α] [CompactIccSpace α]
+variable [CompactIccSpace α]
   {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
   {f g : α → E} {a b c d x : α}
 
-/-- The finite-horizon Stieltjes measure of a BV path: the derivative of its constant
-extension restricted to `(a,b]`. Right continuity within the horizon is needed for its
-increment formulas, not its definition. -/
+/-- The finite-horizon Stieltjes measure of a BV path: the Stieltjes vector measure of its
+constant extension, restricted to `(a,b]`. The order may have gaps. Right continuity within the
+horizon is needed for its increment formulas, not its definition. -/
 def vectorMeasureIcc (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b) :
     VectorMeasure α E :=
-  ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf).vectorMeasure.restrict (Ioc a b)
+  ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf).stieltjesMeasure.restrict (Ioc a b)
 
-/-- Unfolding formula for the finite-horizon derivative measure. -/
+/-- Unfolding formula for the finite-horizon Stieltjes measure. -/
 theorem vectorMeasureIcc_def (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b) :
     hf.vectorMeasureIcc hab =
-      ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf).vectorMeasure.restrict (Ioc a b) :=
+      ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf).stieltjesMeasure.restrict (Ioc a b) :=
   (rfl)
 
 /-- On subintervals of the horizon a right-continuous BV path has its usual Stieltjes increments. -/
@@ -103,7 +107,7 @@ theorem vectorMeasureIcc_Ioc (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ 
   have hF := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
   rw [vectorMeasureIcc_def,
     VectorMeasure.restrict_eq_self _ measurableSet_Ioc measurableSet_Ioc
-      (Ioc_subset_Ioc hc.1 hd.2), hF.vectorMeasure_Ioc hcd,
+      (Ioc_subset_Ioc hc.1 hd.2), hF.stieltjesMeasure_Ioc hcd,
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfd)).rightLim_eq,
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfc)).rightLim_eq,
     IccExtend_of_mem hab _ hd, IccExtend_of_mem hab _ hc]
@@ -116,26 +120,39 @@ instance isFiniteMeasure_variation_vectorMeasureIcc
   rw [vectorMeasureIcc_def]
   infer_instance
 
-/-- At a time in `(a,b]` where the path is right-continuous within the horizon, the atom is
-its jump from the left. This continuity is automatic at `b`. The unrestricted left limit is
-legitimate because a left neighborhood of this time lies inside the horizon. -/
-@[simp]
-theorem vectorMeasureIcc_singleton (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b)
-    (hfr : ContinuousWithinAt f (Icc x b) x) (hx : x ∈ Ioc a b) :
+/-- At a time `x` in `(a,b]` with a predecessor `y`, where the path is right-continuous within the
+horizon, the atom is the increment `f x - f y`. On `ℕ` every atom has this form. -/
+theorem vectorMeasureIcc_singleton_of_covBy (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b)
+    (hfr : ContinuousWithinAt f (Icc x b) x) (hx : x ∈ Ioc a b) {y : α} (hyx : y ⋖ x) :
+    hf.vectorMeasureIcc hab {x} = f x - f y := by
+  -- The path is right-continuous at `y`, which is isolated from the right.
+  have hfy : ContinuousWithinAt f (Icc y b) y := by
+    refine (continuousWithinAt_Ioi_iff_Ici.1 ?_).mono Icc_subset_Ici_self
+    simp [ContinuousWithinAt, hyx.nhdsGT]
+  rw [← hyx.Ioc_eq, hf.vectorMeasureIcc_Ioc hab hfy hfr ⟨hyx.le_of_lt hx.1, hyx.le.trans hx.2⟩
+    ⟨hx.1.le, hx.2⟩ hyx.le]
+
+/-- At a time in `(a,b]` without a predecessor, where the path is right-continuous within the
+horizon, the atom is its jump from the left. This continuity is automatic at `b`, and every time
+has no predecessor when the order is dense. The unrestricted left limit is legitimate because a
+left neighborhood of this time lies inside the horizon. -/
+theorem vectorMeasureIcc_singleton_of_forall_not_covBy (hf : BoundedVariationOn f (Icc a b))
+    (hab : a ≤ b) (hfr : ContinuousWithinAt f (Icc x b) x) (hx : x ∈ Ioc a b)
+    (hx' : ∀ y, ¬ y ⋖ x) :
     hf.vectorMeasureIcc hab {x} = f x - f.leftLim x := by
   have hF := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
+  have hbot : ¬ IsBot x := fun h ↦ (h a).not_gt hx.1
   have heq : Set.IccExtend hab (f ∘ Subtype.val) =ᶠ[𝓝[<] x] f := by
     filter_upwards [self_mem_nhdsWithin,
       nhdsWithin_le_nhds (Ioi_mem_nhds hx.1)] with y hy hya
     simp [IccExtend_of_mem hab _ ⟨hya.le, hy.le.trans hx.2⟩]
-  have : (𝓝[<] x).NeBot := by
-    rw [← mem_closure_iff_nhdsWithin_neBot, closure_Iio' ⟨a, hx.1⟩]
-    exact self_mem_Iic
+  have : (𝓝[<] x).NeBot := neBot_iff.2 fun h ↦
+    (nhdsLT_eq_bot_iff.1 h).elim hbot fun ⟨y, hy⟩ ↦ hx' y hy
   have hlim : (Set.IccExtend hab (f ∘ Subtype.val)).leftLim x = f.leftLim x :=
     (leftLim_eq_of_tendsto ((hF.tendsto_leftLim x).congr' heq)).symm
   rw [vectorMeasureIcc_def,
     VectorMeasure.restrict_eq_self _ measurableSet_Ioc (measurableSet_singleton x)
-      (singleton_subset_iff.mpr hx), hF.vectorMeasure_singleton,
+      (singleton_subset_iff.mpr hx), hF.stieltjesMeasure_singleton_of_forall_not_covBy hbot hx',
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfr)).rightLim_eq, hlim,
     IccExtend_of_mem hab _ ⟨hx.1.le, hx.2⟩]
   rfl
@@ -217,37 +234,28 @@ theorem vectorMeasureIcc_restrict_Ioc (hf : BoundedVariationOn f (Icc a b)) (hab
 /-- On a subinterval `(c,d]` of the horizon, the variation measure of the finite-horizon
 Stieltjes measure is the variation of the path on `[c,d]`, provided the path is right-continuous
 within the horizon at every point of `[c,d]`. This is the finite-horizon form of
-`BoundedVariationOn.variation_vectorMeasure_Ioc`. -/
+`BoundedVariationOn.variation_stieltjesMeasure_Ioc`. -/
 theorem variation_vectorMeasureIcc_Ioc (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b)
     (hfr : ∀ x ∈ Icc c d, ContinuousWithinAt f (Icc x b) x) (hac : a ≤ c) (hdb : d ≤ b) :
     (hf.vectorMeasureIcc hab).variation (Ioc c d) = eVariationOn f (Icc c d) := by
-  rcases le_or_gt d c with hdc | hcd
-  · rw [Ioc_eq_empty_of_le hdc, measure_empty,
-      eVariationOn.subsingleton f (subsingleton_Icc_of_ge hdc)]
   have hF := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
-  have hcont (x : α) (hx : x ∈ Icc c d) :
-      ContinuousWithinAt (IccExtend hab (f ∘ Subtype.val)) (Ici x) x :=
-    TauCeti.continuousWithinAt_IccExtend_Ici hab fun _ ↦ hfr x hx
-  have heq : EqOn (IccExtend hab (f ∘ Subtype.val)) f (Icc c d) := fun x hx ↦ by
-    simp [IccExtend_of_mem hab _ ⟨hac.trans hx.1, hx.2.trans hdb⟩]
   rw [vectorMeasureIcc_def, VectorMeasure.variation_restrict measurableSet_Ioc,
     Measure.restrict_apply measurableSet_Ioc, inter_eq_left.mpr (Ioc_subset_Ioc hac hdb),
-    hF.variation_vectorMeasure_Ioc,
-    eVariationOn.eq_of_eqOn fun x hx ↦ (hcont x (Ioc_subset_Icc_self hx)).rightLim_eq,
-    eVariationOn.eVariationOn_Ioc_eq_Icc_of_continuousWithinAt (hcont c (left_mem_Icc.mpr hcd.le)),
-    eVariationOn.eq_of_eqOn heq]
+    hF.variation_stieltjesMeasure_Ioc]
+  refine eVariationOn.eq_of_eqOn fun x hx ↦ ?_
+  rw [(TauCeti.continuousWithinAt_IccExtend_Ici hab fun _ ↦ hfr x hx).rightLim_eq,
+    IccExtend_of_mem hab _ ⟨hac.trans hx.1, hx.2.trans hdb⟩]
+  rfl
 
 /-- For a path right-continuous within the horizon at the initial time, restricting to `(a,b]`
 loses no mass: the finite-horizon measure is the whole-line Stieltjes measure of the constant
 extension of the path. -/
-theorem vectorMeasureIcc_eq_vectorMeasure_IccExtend (hf : BoundedVariationOn f (Icc a b))
+theorem vectorMeasureIcc_eq_stieltjesMeasure_IccExtend (hf : BoundedVariationOn f (Icc a b))
     (hab : a ≤ b) (hfa : ContinuousWithinAt f (Icc a b) a) :
     hf.vectorMeasureIcc hab =
-      ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf).vectorMeasure := by
+      ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf).stieltjesMeasure := by
   set F := IccExtend hab (f ∘ Subtype.val) with hFdef
   have hF : BoundedVariationOn F univ := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
-  have hFa (y : α) (hy : y ≤ a) : F y = f a := by simp [hFdef, IccExtend_of_le_left hab _ hy]
-  have hFb (y : α) (hy : b ≤ y) : F y = f b := by simp [hFdef, IccExtend_of_right_le hab _ hy]
   -- Outside the open horizon the constant extension is right-continuous.
   have hrl (y : α) (hy : y ∉ Ioo a b) : F.rightLim y = F y := by
     refine (TauCeti.continuousWithinAt_IccExtend_Ici hab fun hy' ↦ ?_).rightLim_eq
@@ -255,28 +263,33 @@ theorem vectorMeasureIcc_eq_vectorMeasure_IccExtend (hf : BoundedVariationOn f (
       by_contra hne
       exact hy ⟨lt_of_le_of_ne hy'.1 (Ne.symm hne), hy'.2⟩
     exact hfa
-  have : Nonempty α := ⟨a⟩
-  have hbot : limUnder atBot F = f a :=
-    (tendsto_const_nhds.congr' ((eventually_le_atBot a).mono fun y hy ↦
-      (hFa y hy).symm)).limUnder_eq
-  have htop : limUnder atTop F = f b :=
-    (tendsto_const_nhds.congr' ((eventually_ge_atTop b).mono fun y hy ↦
-      (hFb y hy).symm)).limUnder_eq
-  have hra : F.rightLim a = f a := by rw [hrl a (fun h ↦ h.1.false), hFa a le_rfl]
-  have hrb : F.rightLim b = f b := by rw [hrl b (fun h ↦ h.2.false), hFb b le_rfl]
-  have hIoc : hF.vectorMeasure (Ioc a b) = f b - f a := by rw [hF.vectorMeasure_Ioc hab, hrb, hra]
+  have hFa (y : α) (hy : y ≤ a) : F.rightLim y = f a := by
+    rw [hrl y fun h ↦ hy.not_gt h.1]
+    simp [hFdef, IccExtend_of_le_left hab _ hy]
+  have hFb (y : α) (hy : b ≤ y) : F.rightLim y = f b := by
+    rw [hrl y fun h ↦ hy.not_gt h.2]
+    simp [hFdef, IccExtend_of_right_le hab _ hy]
   rw [vectorMeasureIcc_def]
-  refine VectorMeasure.ext_of_Iic (fun x ↦ ?_) ?_
-  · rw [VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Iic, hF.vectorMeasure_Iic,
-      hbot]
-    rcases le_or_gt x a with hxa | hax
-    · rw [(Iic_disjoint_Ioc hxa).inter_eq, VectorMeasure.empty,
-        hrl x (fun h ↦ (hxa.trans_lt h.1).false), hFa x hxa, sub_self]
-    rcases le_or_gt x b with hxb | hbx
-    · rw [Iic_inter_Ioc_of_le hxb, hF.vectorMeasure_Ioc hax.le, hra]
-    · rw [inter_eq_right.mpr fun y (hy : y ∈ Ioc a b) ↦ hy.2.trans hbx.le, hIoc,
-        hrl x (fun h ↦ (hbx.trans h.2).false), hFb x hbx.le]
-  · rw [VectorMeasure.restrict_apply_univ, hIoc, hF.vectorMeasure_univ, htop, hbot]
+  refine hF.eq_stieltjesMeasure_of_apply_Ioc (fun c d hcd ↦ ?_) fun x hx ↦ ?_
+  · rw [VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioc, Ioc_inter_Ioc]
+    rcases le_total b c with hbc | hcb
+    · rw [Ioc_eq_empty_of_le ((min_le_right d b).trans (hbc.trans (le_max_left c a))),
+        VectorMeasure.empty, hFb c hbc, hFb d (hbc.trans hcd), sub_self]
+    rcases le_total d a with hda | had
+    · rw [Ioc_eq_empty_of_le ((min_le_left d b).trans (hda.trans (le_max_right c a))),
+        VectorMeasure.empty, hFa c (hcd.trans hda), hFa d hda, sub_self]
+    have hmax : F.rightLim (max c a) = F.rightLim c := by
+      rcases le_total c a with h | h
+      · rw [max_eq_right h, hFa a le_rfl, hFa c h]
+      · rw [max_eq_left h]
+    have hmin : F.rightLim (min d b) = F.rightLim d := by
+      rcases le_total d b with h | h
+      · rw [min_eq_left h]
+      · rw [min_eq_right h, hFb b le_rfl, hFb d h]
+    rw [hF.stieltjesMeasure_Ioc (max_le (le_min hcd hcb) (le_min had hab)), hmax, hmin]
+  · rw [VectorMeasure.restrict_apply _ measurableSet_Ioc (measurableSet_singleton x),
+      singleton_inter_eq_empty.2 fun h : x ∈ Ioc a b ↦ (hx a).not_gt h.1, VectorMeasure.empty,
+      hrl x fun h ↦ (hx a).not_gt h.1, sub_self]
 
 /-- On a zero-length horizon the measure is zero. -/
 @[simp]
@@ -301,8 +314,8 @@ theorem vectorMeasureIcc_eq_toSignedMeasure_sub
     (p q : StieltjesFunction α)
     (hpq : ∀ x ∈ Icc a b, f x - f a = (p x - p a) - (q x - q a)) :
     hf.vectorMeasureIcc hab =
-      (p.measure.restrict (Ioc a b)).toSignedMeasure -
-        (q.measure.restrict (Ioc a b)).toSignedMeasure := by
+      (p.toMeasure.restrict (Ioc a b)).toSignedMeasure -
+        (q.toMeasure.restrict (Ioc a b)).toSignedMeasure := by
   have hfr (x : α) (hx : x ∈ Icc a b) : ContinuousWithinAt f (Icc x b) x := by
     have h := (((p.right_continuous x).sub (q.right_continuous x)).add_const
       (f a - p a + q a)).mono (Icc_subset_Ici_self : Icc x b ⊆ Ici x)
@@ -329,7 +342,7 @@ theorem stronglyMeasurable_vectorMeasureIcc_apply {Ω : Type*} [MeasurableSpace 
   by_cases hs : MeasurableSet s
   · simp only [vectorMeasureIcc_def,
       VectorMeasure.restrict_apply _ measurableSet_Ioc hs]
-    exact stronglyMeasurable_vectorMeasure_apply
+    exact stronglyMeasurable_stieltjesMeasure_apply
       (fun t => hX (projIcc a b hab t) (projIcc a b hab t).property)
       (fun ω => (TauCeti.boundedVariationOn_IccExtend_iff hab).2 (hv ω)) (s ∩ Ioc a b)
   · simp only [VectorMeasure.not_measurable _ hs]

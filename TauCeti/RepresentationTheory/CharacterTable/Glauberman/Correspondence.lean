@@ -10,6 +10,7 @@ import Mathlib.GroupTheory.Nilpotent
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Constituent
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Independence
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Transitivity
@@ -44,9 +45,11 @@ of `χ` for `S`. These two properties determine the correspondence; see
 * `TauCeti.glaubermanCorrespondent_eq_cyclicCorrespondent` and
   `TauCeti.glaubermanCorrespondent_apply_of_smul_eq`: the cases of a cyclic `S` and of the trivial
   action.
+* `TauCeti.mem_irreducibleCharactersOver_glaubermanCorrespondent`: `χ*` is a constituent of `χ|_C`.
 * `TauCeti.not_dvd_restrict_pairing_iff_eq_glaubermanCorrespondent` and
   `TauCeti.existsUnique_restrict_pairing_not_dvd`: for a `p`-group `S`, exactly one irreducible
-  constituent of `χ|_C` has multiplicity prime to `p`, namely `χ*`.
+  constituent of `χ|_C` has multiplicity prime to `p`, namely `χ*`, and every multiplicity prime to
+  `p` is `±1` modulo `p`.
 * `TauCeti.glaubermanCorrespondent_mem_invariantIrreducibleCharacters` and
   `TauCeti.glaubermanCorrespondent_glaubermanCorrespondent`: compatibility with a normal subgroup.
 * `TauCeti.glaubermanCorrespondent_comp_mulEquiv_apply`: compatibility with isomorphisms of `Γ`
@@ -57,7 +60,7 @@ of `χ` for `S`. These two properties determine the correspondence; see
 
 * G. Glauberman, *Correspondences of characters for relatively prime operator groups*,
   Canad. J. Math. 20 (1968), 1465–1488, Theorem 4, p. 1478, Corollaries 7–8, p. 1479, and
-  Theorem 5 (a), p. 1480.
+  Theorem 5 (a), (d), p. 1480.
 * I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 13.
 -/
 
@@ -171,6 +174,17 @@ theorem glaubermanCorrespondent_apply_of_smul_eq (hcop : (Nat.card Γ).Coprime (
     (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ') x,
     s.glaubermanLift_glaubermanCorrespondent hcop hχ']
 
+/-- **The correspondent is a constituent of the restriction** (Glauberman 1968, Theorem 5 (d),
+p. 1480): for `S` solvable of order coprime to `|Γ|` and an `S`-invariant irreducible character `χ`
+of `Γ`, the correspondent `χ*` occurs in `χ|_{C_Γ(S)}`, that is, `χ` lies over `χ*`. -/
+theorem mem_irreducibleCharactersOver_glaubermanCorrespondent
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
+    χ ∈ irreducibleCharactersOver k (FixedPoints.subgroup S Γ) (glaubermanCorrespondent S χ) := by
+  obtain ⟨s⟩ := nonempty_groupCompositionSeries (G := S)
+  have h := s.glaubermanLift_mem_irreducibleCharactersOver hcop
+    (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ)
+  rwa [s.glaubermanLift_glaubermanCorrespondent hcop hχ] at h
+
 section PGroup
 
 variable {p : ℕ} [Fact p.Prime]
@@ -224,23 +238,6 @@ theorem exists_restrict_pairing_glaubermanCorrespondent_not_dvd (hS : IsPGroup p
   exact ⟨m, (not_dvd_restrict_pairing_iff_eq_glaubermanCorrespondent hS hcop hχ hmem hm).2 rfl, hm⟩
 
 omit [Group.IsSolvable S] in
-/-- **The `p`-group case** (Glauberman 1968, Theorem 4 (a) with Corollary 8): for a `p`-group `S`
-acting on `Γ` with coprime orders and an `S`-invariant irreducible character `χ` of `Γ`, exactly one
-irreducible character of `C_Γ(S)` has multiplicity prime to `p` in `χ|_{C_Γ(S)}`. It is `χ*`
-(`TauCeti.not_dvd_restrict_pairing_iff_eq_glaubermanCorrespondent`). -/
-theorem existsUnique_restrict_pairing_not_dvd (hS : IsPGroup p S)
-    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
-    ∃! μ : FixedPoints.subgroup S Γ → k,
-      μ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ) ∧
-      ∃ m : ℕ, ¬ p ∣ m ∧ (Nat.card (FixedPoints.subgroup S Γ) : k)⁻¹ *
-        ∑ᶠ t : FixedPoints.subgroup S Γ, χ t * μ t⁻¹ = m := by
-  have := hS.isNilpotent
-  obtain ⟨s⟩ := nonempty_groupCompositionSeries (G := S)
-  have h := s.glaubermanLift_existsUnique_restrict_pairing_not_dvd hS hcop
-    (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ)
-  rwa [s.glaubermanLift_glaubermanCorrespondent hcop hχ] at h
-
-omit [Group.IsSolvable S] in
 /-- For a `p`-group `S`, a multiplicity prime to `p` in the restriction of an `S`-invariant
 irreducible character of `Γ` to `C_Γ(S)` is `±1` modulo `p` (Glauberman 1968, Theorem 4 (a)). -/
 theorem restrict_pairing_modEq_one_or_neg_one (hS : IsPGroup p S)
@@ -256,6 +253,29 @@ theorem restrict_pairing_modEq_one_or_neg_one (hS : IsPGroup p S)
   have hμχ := (not_dvd_restrict_pairing_iff_eq_glaubermanCorrespondent hS hcop hχ hμ hm).1 hpm
   rw [ite_eq_left hμχ] at hn
   rcases Int.units_eq_one_or ε with rfl | rfl <;> [left; right] <;> simp [hn, Int.ModEq]
+
+omit [Group.IsSolvable S] in
+/-- **The `p`-group case** (Glauberman 1968, Theorem 4 (a) with Corollary 8): for a `p`-group `S`
+acting on `Γ` with coprime orders and an `S`-invariant irreducible character `χ` of `Γ`, exactly one
+irreducible character of `C_Γ(S)` has multiplicity prime to `p` in `χ|_{C_Γ(S)}`, namely `χ*`
+(`TauCeti.not_dvd_restrict_pairing_iff_eq_glaubermanCorrespondent`), and every multiplicity prime to
+`p` is `±1` modulo `p` (`TauCeti.restrict_pairing_modEq_one_or_neg_one`). -/
+theorem existsUnique_restrict_pairing_not_dvd (hS : IsPGroup p S)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
+    (∃! μ : FixedPoints.subgroup S Γ → k,
+      μ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ) ∧
+      ∃ m : ℕ, ¬ p ∣ m ∧ (Nat.card (FixedPoints.subgroup S Γ) : k)⁻¹ *
+        ∑ᶠ t : FixedPoints.subgroup S Γ, χ t * μ t⁻¹ = m) ∧
+    ∀ μ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ), ∀ m : ℕ,
+      (Nat.card (FixedPoints.subgroup S Γ) : k)⁻¹ *
+        ∑ᶠ t : FixedPoints.subgroup S Γ, χ t * μ t⁻¹ = m →
+      ¬ p ∣ m → m ≡ 1 [ZMOD p] ∨ m ≡ -1 [ZMOD p] := by
+  refine ⟨?_, fun _ hμ _ ↦ restrict_pairing_modEq_one_or_neg_one hS hcop hχ hμ⟩
+  have := hS.isNilpotent
+  obtain ⟨s⟩ := nonempty_groupCompositionSeries (G := S)
+  have h := s.glaubermanLift_existsUnique_restrict_pairing_not_dvd hS hcop
+    (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ)
+  rwa [s.glaubermanLift_glaubermanCorrespondent hcop hχ] at h
 
 end PGroup
 

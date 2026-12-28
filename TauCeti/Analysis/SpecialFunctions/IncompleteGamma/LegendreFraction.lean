@@ -534,15 +534,8 @@ private theorem legendreModel_succ_sub_isEquivalent {z : ℂ} (hz : z ∈ slitPl
   have hx_pos (k : ℕ) : 0 < x k := sub_pos.2 (Real.sqrt_lt_sqrt (Nat.cast_nonneg k) (by linarith))
   have hsx : Tendsto (fun k : ℕ => Real.sqrt k * x k) atTop (𝓝 (1 / 2)) :=
     Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt.comp tendsto_natCast_atTop_atTop
-  have hinv : Tendsto (fun k : ℕ => (Real.sqrt k)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  have hx : Tendsto x atTop (𝓝 0) := by
-    have := hsx.mul hinv
-    rw [mul_zero] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with k hk
-    have : Real.sqrt k ≠ 0 := Real.sqrt_ne_zero'.mpr (by positivity)
-    field_simp
+  have hx : Tendsto x atTop (𝓝 0) :=
+    Real.tendsto_sqrt_add_one_sub_sqrt.comp tendsto_natCast_atTop_atTop
   -- `u k = 4 √z (√(k + 1) - √k) → 0` through nonzero values, so `(e^{u k} - 1) / u k → 1`.
   set u : ℕ → ℂ := fun k => 4 * s * (x k : ℂ)
   have hu : Tendsto u atTop (𝓝[≠] 0) := by

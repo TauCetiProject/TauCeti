@@ -52,6 +52,8 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
   `(X - 1) ^ natDegree P`.
 * `TauCeti.weilPower_mul`, `TauCeti.weilPower_weilPower`: Weil powers are multiplicative in `P`
   and compose by multiplying exponents.
+* `TauCeti.weilPowerSum_mul`, `TauCeti.weilPowerSum_multiset_prod`: power sums turn products into
+  sums.
 * `TauCeti.dvd_expand_weilPower`: `P(X)` divides `P⁽ʳ⁾(X ^ r)`.
 * `TauCeti.weilPower_monic_one`: every Weil power of the polynomial `1` is `1`.
 * `TauCeti.aroots_weilPower`, `TauCeti.weilPowerSum_eq`: over an algebraically closed field the
@@ -200,6 +202,11 @@ theorem weilPower_monic_one (r : ℕ) : weilPower (monic_one (R := R)) r = 1 :=
   eq_one_of_monic_natDegree_zero (monic_weilPower _ r) (by
     rw [natDegree_weilPower, natDegree_one])
 
+/-- The power sums of the polynomial `1`, which has no roots, vanish. -/
+@[simp]
+theorem weilPowerSum_monic_one (r : ℕ) : weilPowerSum (monic_one (R := R)) r = 0 := by
+  rw [weilPowerSum_eq_neg_nextCoeff, weilPower_monic_one, ← C_1, nextCoeff_C_eq_zero, neg_zero]
+
 /-- The `r`-th Weil power of `P` is its Tschirnhaus transform by `X ^ r`. -/
 theorem weilPower_eq_tschirnhausPolynomial (hP : P.Monic) (r : ℕ) :
     weilPower hP r = tschirnhausPolynomial P (X ^ r) :=
@@ -242,6 +249,18 @@ theorem weilPowerSum_mul {Q : R[X]} (hP : P.Monic) (hQ : Q.Monic) (r : ℕ) :
     weilPowerSum (hP.mul hQ) r = weilPowerSum hP r + weilPowerSum hQ r := by
   rw [weilPowerSum_eq_trace, weilPowerSum_eq_trace, weilPowerSum_eq_trace,
     AdjoinRoot.trace_root_pow_mul hP hQ]
+
+/-- The power sum of a product of monic polynomials over a multiset is the sum of their power
+sums. -/
+theorem weilPowerSum_multiset_prod {ι : Type*} (s : Multiset ι) {f : ι → R[X]}
+    (hf : ∀ i, (f i).Monic) (r : ℕ) :
+    weilPowerSum (monic_multiset_prod_of_monic s f fun i _ ↦ hf i) r =
+      (s.map fun i ↦ weilPowerSum (hf i) r).sum := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons i s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
+    rw [weilPowerSum_mul (hf i) (monic_multiset_prod_of_monic s f fun i _ ↦ hf i), ih]
 
 /-- **Base change of Weil powers.** Mapping the `r`-th Weil power of `P` along a ring
 homomorphism `f` gives the `r`-th Weil power of the image of `P`. -/

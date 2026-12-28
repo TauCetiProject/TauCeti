@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
@@ -46,6 +47,8 @@ fields and global functions over a field.
 * `left_apply_eq_iff_comp_eq`: two sections, as morphisms from the unit of `Over S`, meet at a point
   of `S` exactly when they agree over its residue field; over a field, sections which meet are equal
   (`left_apply_eq_iff_eq`).
+* `eq_iff_forall_left_apply_eq`: sections over a reduced base are equal exactly when they
+  meet everywhere.
 * `left_apply_eq_iff_of_isPullback`: a section of a base change meets the base change of a section
   `y` at a point exactly when its image in the original scheme lies on `y`.
 * `disjoint_range_left_iff`: two sections have disjoint images exactly when they meet nowhere.
@@ -311,6 +314,15 @@ theorem left_apply_eq_iff_comp_eq (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
     -- `x.left` starts at `(𝟙_ (Over S)).left`, which is `S` by definition of the slice category
     exact h.trans (iff_of_eq (congrArg₂ (· = ·) (congrArg x.left hp) (congrArg y.left hp)))
   exact h.symm.trans ⟨fun h ↦ Over.OverMorphism.ext h, fun h ↦ congrArg (·.left) h⟩
+
+/-- **Sections over a reduced base are determined by their values at points.** -/
+theorem eq_iff_forall_left_apply_eq [IsReduced S] {x y : 𝟙_ (Over S) ⟶ G} :
+    x = y ↔ ∀ s : S, x.left s = y.left s := by
+  refine ⟨fun h _ ↦ by rw [h], fun h ↦ ?_⟩
+  -- `x.left` and `y.left` start at `(𝟙_ (Over S)).left`, which is `S` by definition of the slice
+  -- category
+  exact Over.OverMorphism.ext (ext_of_forall_fromSpecResidueField_eq (X := S) fun s ↦
+    congrArg Over.Hom.left ((left_apply_eq_iff_comp_eq x y s).mp (h s)))
 
 /-- **A section of a base change meets a base-changed section where its image does.** Let `G'` be
 the base change of `G` along `f : S' ⟶ S`, with projection `g`, and let the section `y'` of `G'` lie

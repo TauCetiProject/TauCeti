@@ -11,7 +11,6 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -562,25 +561,42 @@ theorem _root_.Filter.EventuallyEq.kuranishiCoefficient
 
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- For a smooth map `κ` all of whose Hadamard factors are invertible (in particular all of whose
-derivatives `Dκ(y) = Φ(y, y)` are), the Kuranishi amplitude of a smooth coefficient is smooth. -/
-theorem contDiff_kuranishiCoefficient {κ : CoordinateSpace n → CoordinateSpace n}
+derivatives `Dκ(y) = Φ(y, y)` are), the Kuranishi amplitude of every coefficient `f` has the form
+`c(q) f(θ(q))` for a smooth weight `c` and a smooth substitution `θ` depending only on `κ` and
+`ψ`. -/
+theorem exists_contDiff_forall_kuranishiCoefficient_eq {κ : CoordinateSpace n → CoordinateSpace n}
     (hκ : ContDiff ℝ ∞ κ) (hκΦ : ∀ x y, IsUnit (hadamardFactor κ y x)) {ψ : CoordinateSpace n → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
-    (hf : ContDiff ℝ ∞ f) : ContDiff ℝ ∞ (kuranishiCoefficient κ ψ f) := by
+    (hψ : ContDiff ℝ ∞ ψ) :
+    ∃ (c : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n → ℝ)
+      (θ : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n →
+        CoordinateSpace n × CoordinateSpace n), ContDiff ℝ ∞ c ∧ ContDiff ℝ ∞ θ ∧
+      ∀ f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
+        kuranishiCoefficient κ ψ f = fun q ↦ c q • f (θ q) := by
   -- The frequency map `N(x, y) = (Φ(x, y)⁻¹)*` is smooth, hence so is the weight.
   have hN : ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦
       ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ w.2 w.1)) :=
     contDiff_iff_contDiffAt.2 fun w ↦ (((ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp
-      (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκΦ _ _)).adjoint
+      (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκΦ _ _)).clm_adjoint
   have hw := ((hψ.comp contDiff_snd).mul_abs_det
     ((hκ.fderiv_right (m := ∞) (by simp)).comp contDiff_snd) fun w _ ↦
       by simpa using hκΦ w.2 w.2).mul_abs_det hN fun w _ ↦
     ContinuousLinearMap.isUnit_adjoint_iff.2 (hκΦ _ _).ringInverse
   have hp : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
       (p.1, p.2.1) := by fun_prop
-  convert (hw.comp hp).smul (hf.comp ((hκ.comp contDiff_fst).prodMk
-    ((hN.comp hp).clm_apply (contDiff_snd.comp contDiff_snd)))) using 1
+  refine ⟨_, _, hw.comp hp, (hκ.comp contDiff_fst).prodMk
+    ((hN.comp hp).clm_apply (contDiff_snd.comp contDiff_snd)), fun f ↦ ?_⟩
   exact funext fun ⟨x', y, η⟩ ↦ by simp [mul_assoc]
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- For a smooth map `κ` all of whose Hadamard factors are invertible (in particular all of whose
+derivatives `Dκ(y) = Φ(y, y)` are), the Kuranishi amplitude of a smooth coefficient is smooth. -/
+theorem contDiff_kuranishiCoefficient {κ : CoordinateSpace n → CoordinateSpace n}
+    (hκ : ContDiff ℝ ∞ κ) (hκΦ : ∀ x y, IsUnit (hadamardFactor κ y x)) {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hf : ContDiff ℝ ∞ f) : ContDiff ℝ ∞ (kuranishiCoefficient κ ψ f) := by
+  obtain ⟨c, θ, hc, hθ, h⟩ :=
+    exists_contDiff_forall_kuranishiCoefficient_eq (V := V) (W := W) hκ hκΦ hψ
+  exact h f ▸ hc.smul (hf.comp hθ)
 
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- **The amplitude of a change of coordinates near the diagonal.** Let `a` vanish at positions
@@ -818,7 +834,7 @@ private theorem exists_cutoff_eq_adjoint_ringInverse_hadamardFactor_family {P : 
   -- The frequency map `M = (Φ⁻¹)*` on the compact set where `(x, p) ∈ supp φ` and `y ∈ L`.
   obtain ⟨M, hM, -, -, -, hMS⟩ := ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact (n := ⊤)
     (f := fun w ↦ ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor (κ w.2) w.1.2 w.1.1)))
-    (fun w hw ↦ (hΦs.contDiffAt.inverse hw).adjoint.contDiffWithinAt)
+    (fun w hw ↦ (hΦs.contDiffAt.inverse hw).clm_adjoint.contDiffWithinAt)
     ((hφc.prod hL).image he) (Units.isOpen.preimage hΦs.continuous)
     (by rintro _ ⟨s, hs, rfl⟩; exact (hUΦ _ _ _ hs.1 hs.2).1)
   exact ⟨φ, L, M, hφ, hφc, fun p hp x hx ↦ hφ1 ⟨(κ p x, p), ⟨hx, hp⟩, by simp⟩, hψL, hM,

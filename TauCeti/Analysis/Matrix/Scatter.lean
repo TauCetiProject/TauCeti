@@ -21,6 +21,9 @@ and is symmetric and positive semidefinite. The uncentered, normalized analogue 
 `TauCeti.scatterMatrix_eq_sum_sub` expresses scatter using uncentered outer products and the
 sample mean. `TauCeti.sum_euclideanQuadForm_sub` centers a sum of quadratic forms at that mean;
 this identity is used in Gaussian maximum likelihood estimation.
+`TauCeti.scatterMatrix_sub_finiteMean_fiber` identifies the sum of the scatter matrices of the
+groups of a sample, its within-group scatter matrix, with the scatter matrix of the sample centred
+at its group means.
 
 `TauCeti.scatterMatrix_eq_sum_scatterMatrix_fiber_add_sum_vecMulVec` splits the scatter matrix of
 a sample divided into groups into the within-group scatter, the sum of the scatter matrices of the
@@ -155,6 +158,15 @@ theorem scatterMatrix_eq_sum_sub (x : ι → EuclideanSpace ℝ d) :
   have h := sum_vecMulVec_sub_eq_scatterMatrix_add x 0
   simp only [sub_zero] at h
   exact eq_sub_of_add_eq h.symm
+
+/-- **The within-group scatter matrix.** For a sample split into groups, the fibres of a map
+`g`, the sum of the scatter matrices of the groups is the scatter matrix of the sample centred at
+its group means, `∑ᵢ (xᵢ - m_{g i}) (xᵢ - m_{g i})ᵀ`. -/
+theorem scatterMatrix_sub_finiteMean_fiber {κ : Type*} [Fintype κ] [DecidableEq κ] (g : ι → κ)
+    (x : ι → EuclideanSpace ℝ d) :
+    scatterMatrix (fun i ↦ x i - finiteMean ℝ fun j : {j // g j = g i} ↦ x j) =
+      ∑ k, scatterMatrix fun i : {i // g i = k} ↦ x i := by
+  simp only [scatterMatrix_def, centeredScatter_sub_finiteMean_fiber, map_sum]
 
 /-- The scatter matrix of a sample of at most one point is zero. -/
 @[simp]

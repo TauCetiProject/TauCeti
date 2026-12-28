@@ -119,7 +119,8 @@ theorem eval₂_linearizedFlowAlong (hσ : σ.IsClosed)
     exact eval₂_mfderiv_timeDependentFlowOf_of_isHamiltonianVectorField (fun u _ ↦ hXH u) hσ
       (fun u _ ↦ hH u) (hX.of_le one_le_two)
       (mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 t) a b
-  exact h _ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt (hX.of_le one_le_two) hγ 0 t)
+  exact h _ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ (hX.of_le one_le_two).contMDiffAt) hγ 0 t)
 
 /-- **The linearized Hamiltonian flow along the loop of an orbit preserves the form.** Under the
 hypotheses of `TauCeti.SmoothTwoForm.eval₂_linearizedFlowAlong`, along the loop of a contractible

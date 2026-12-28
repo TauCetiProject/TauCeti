@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Normed.Ring.CompatibleNorm
 
 /-!
 # A compatible norm without multiplicative small units
@@ -21,8 +22,8 @@ multiplicatively: testing against its inverse gives a contradiction.
 Consequently the new norm is not Tate, even when the original topology is Tate.
 This distinguishes existence of a topologically nilpotent unit from exact norm scaling.
 
-The construction uses Mathlib's `RingNorm.toNormedRing` and
-`MetricSpace.replaceUniformity`; no alternate carrier or global norm instance is introduced.
+The construction uses `RingNorm.toNormedRingOfUniformity`; no alternate carrier or global norm
+instance is introduced.
 -/
 
 public section
@@ -124,9 +125,7 @@ This is explicit data, not a global instance. -/
 @[instance_reducible]
 noncomputable def maxSquareNormedRing (R : Type*) [NormedRing R] [IsUltrametricDist R] :
     NormedRing R :=
-  { (maxSquareRingNorm R).toNormedRing with
-    toMetricSpace := (maxSquareRingNorm R).toNormedRing.toMetricSpace.replaceUniformity
-      (uniformity_maxSquareRingNorm (R := R)) }
+  (maxSquareRingNorm R).toNormedRingOfUniformity uniformity_maxSquareRingNorm
 
 /-- The compatible normed ring has the specified maximum-square norm. -/
 @[simp]

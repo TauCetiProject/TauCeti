@@ -102,7 +102,8 @@ theorem one_le_norm_of_mem_twoZTimesZ {x : E[2]} (hx : x ∈ twoZTimesZ) (hx0 : 
 theorem successiveMin_twoZTimesZ :
     ZLattice.successiveMin twoZTimesZ (ConvexBody.closedUnitBall E[2]) ⟨0, by simp⟩ = 1 := by
   have h : 0 < finrank ℝ E[2] := by simp
-  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm twoZTimesZ h
+  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm twoZTimesZ
+    (twoZTimesZ.ne_bot_iff.2 ⟨_, single_one_mem_twoZTimesZ, by simp⟩) h
     fun _ hx hx0 ↦ one_le_norm_of_mem_twoZTimesZ hx hx0)
   simpa using ZLattice.firstMinimum_le_norm twoZTimesZ h single_one_mem_twoZTimesZ
     (by simp)

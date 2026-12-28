@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.Algebra.Algebra.Subalgebra.Span
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Base change of Picard groups

@@ -45,6 +45,17 @@ def Power (n : ℕ) (i j : ι) : SemimoduleCat.{max u v} R :=
 
 namespace Power
 
+section
+
+variable {S : Type*} [CommRing S] {W : ι → ι → Type v}
+  [∀ i j, AddCommMonoid (W i j)] [∀ i j, Module S (W i j)]
+
+/-- The semimodule of composable tensors admits subtraction over a ring. -/
+instance instAddCommGroup {n : ℕ} {i j : ι} : AddCommGroup (Power S W n i j) :=
+  Module.addCommMonoidToAddCommGroup S
+
+end
+
 /-- Split off the last arrow, grouping terms by the vertex where it starts. -/
 def stepEquiv (n : ℕ) (i j : ι) :
     Power R V (n + 1) i j ≃ₗ[R] ⨁ x, V x j ⊗[R] Power R V n i x :=
@@ -118,6 +129,33 @@ theorem step_ext {f g : Power R V (n + 1) i j →ₗ[R] P}
   | zero => simp
   | cons x a b => exact h x a b
   | add _ _ hx hy => rw [map_add, map_add, hx, hy]
+
+/-- Adjoin a first arrow, leaving each successive last arrow in place. -/
+def prepend {x : ι} : ∀ (n : ℕ) (j : ι),
+    V i x →ₗ[R] Power R V n x j →ₗ[R] Power R V (n + 1) i j
+  | 0, _ => ((step R x).flip.comp (arrow R).toLinearMap).compl₂ (arrow R).symm.toLinearMap
+  | n + 1, _ =>
+    { toFun := fun a => lift fun y => (step R y).compl₂ (prepend n y a)
+      map_add' := by
+        intro a b
+        apply step_ext
+        intros
+        simp
+      map_smul' := by
+        intro r a
+        apply step_ext
+        intros
+        simp }
+
+@[simp]
+theorem prepend_arrow {x : ι} (a : V i x) (b : V x j) :
+    prepend 0 j a (arrow R b) = step R x b (arrow R a) := by
+  simp [prepend]
+
+@[simp]
+theorem prepend_step {x y : ι} (a : V i x) (b : V y j) (t : Power R V n x y) :
+    prepend (n + 1) j a (step R y b t) = step R y b (prepend n y a t) := by
+  simp [prepend]
 
 /-- A composable string of arrows before imposing multilinearity. -/
 inductive Word (V : ι → ι → Type v) : ℕ → ι → ι → Type (max u v)

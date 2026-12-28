@@ -46,6 +46,8 @@ old subspace, without imposing a nebentypus condition.
   again old.
 * `TauCeti.atkinLehnerOperatorGamma1Cusp_mem_cuspFormsOld`: for an arbitrary cusp form on
   `Γ₁(N)`, its image under any choice of the operator `W_Q` is old whenever it is old.
+* `TauCeti.atkinLehnerOperatorGamma1Cusp_restrict`: `W_Q g = Q ^ (k - 1) χ₀(u) V_Q g` for `g` of
+  level `N / Q` and nebentypus `χ₀`, when `W₁₁ ≡ u` modulo `N / Q`.
 
 ## References
 
@@ -290,5 +292,41 @@ theorem atkinLehnerOperatorGamma1Cusp_mem_cuspFormsOld [NeZero N]
         (by rw [hN]; ring) hR' (by rw [hd, one_mul]) hMne hdvd g
 
 end OldSpace
+
+/-! ### `W_Q` on forms of level `N / Q` -/
+
+/-- **`W_Q` on a form of level `N / Q`**: if the lower-right entry of the Atkin–Lehner matrix `W`
+for `Q` is a unit `u` modulo `N / Q`, then `W_Q` sends a cusp form `g ∈ S_k(Γ₁(N / Q), χ₀)`, read
+at level `N`, to `Q ^ (k - 1) χ₀(u) V_Q g`. Under the Atkin–Li normalization `u = 1` this is
+`Q ^ (k - 1) V_Q g`; under Ribet's normalization `u = Q` it is `Q ^ (k - 1) χ₀(Q) V_Q g`. -/
+theorem atkinLehnerOperatorGamma1Cusp_restrict {W : Matrix (Fin 2) (Fin 2) ℤ} (hQ : 0 < Q)
+    (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q W) {u : (ZMod (N / Q))ˣ}
+    (hW : ((W 1 1 : ℤ) : ZMod (N / Q)) = u)
+    {χ₀ : (ZMod (N / Q))ˣ →* ℂˣ} {g : CuspForm ((Gamma1 (N / Q)).map (mapGL ℝ)) k}
+    (hg : g ∈ cuspFormCharSpace k χ₀) :
+    haveI : NeZero Q := ⟨hQ.ne'⟩
+    atkinLehnerOperatorGamma1Cusp hQ hQN h k
+        (CuspForm.restrict (Gamma1_map_le_Gamma1_map_of_dvd (Nat.div_dvd_of_dvd hQN)) g) =
+      ((Q : ℂ) ^ (k - 1) * ↑(χ₀ u)) •
+        CuspForm.levelRaise Q
+          (Gamma1_map_le_conjAct_scaleGL_of_dvd (dvd_of_eq (Nat.mul_div_cancel' hQN))) g := by
+  have : NeZero Q := ⟨hQ.ne'⟩
+  obtain ⟨γ, hγ, h11, hGL⟩ := h.exists_mem_Gamma0_mapGL_mul_scaleGL_eq_atkinLehnerGL hQ hQN
+  have hlabel : (Gamma0Map (N / Q)).toHomUnits ⟨γ, hγ⟩ = u :=
+    Units.ext (by
+      rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply, h11]
+      exact hW)
+  -- `W = γ diag(Q, 1)` and `g ∣ γ = χ₀(u) g`
+  have hslash :
+      (g : ℍ → ℂ) ∣[k] atkinLehnerGL hQ h = (χ₀ u : ℂ) • ((g : ℍ → ℂ) ∣[k] scaleGL Q) := by
+    rw [← hGL, SlashAction.slash_mul,
+      (mem_cuspFormCharSpace_iff_nebentypus k χ₀ g).mp hg ⟨γ, hγ⟩, hlabel,
+      ModularForm.smul_slash_of_det_pos k val_det_scaleGL_pos]
+  -- the normalization `Q ^ (1 - k)` of `V_Q` cancels against `Q ^ (k - 1)`
+  have hscalar : (Q : ℂ) ^ (k - 1) * (Q : ℂ) ^ (1 - k) = 1 := by
+    rw [← zpow_add₀ (Nat.cast_ne_zero.mpr hQ.ne'), show k - 1 + (1 - k) = 0 by ring, zpow_zero]
+  refine DFunLike.coe_injective ?_
+  rw [coe_atkinLehnerOperatorGamma1Cusp, CuspForm.coe_restrict, hslash, FunLike.coe_smul,
+    CuspForm.coe_levelRaise, smul_smul, mul_right_comm, hscalar, one_mul]
 
 end TauCeti

@@ -8,10 +8,8 @@ module
 public import Mathlib.RingTheory.FractionalIdeal.Basic
 public import TauCeti.Algebra.Quaternion.Discriminant
 public import TauCeti.NumberTheory.Quaternion.Order.Basic
-import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
-import TauCeti.LinearAlgebra.Basis.ToMatrix
 
 /-!
 # The trace discriminant of a lattice in a quaternion algebra
@@ -66,7 +64,8 @@ quaternion algebras preserve it in characteristic other than two.
 * J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288 (2021), §15.2, in particular
   15.2.2 (the discriminant of a lattice), 15.2.9 (invariance), 15.2.10 (the standard order),
   15.2.14 (fractional ideals) and 15.2.15 (the index).
-* The index law follows Tau Ceti's `Subring.regularDiscr_eq_relIndex_sq_mul`.
+* The index law is that of Gram determinants of bilinear forms,
+  `LinearMap.BilinForm.gramDet_comp_eq_relIndex_sq_mul`.
 -/
 
 public section
@@ -89,14 +88,9 @@ theorem discr_eq_relIndex_sq_mul (h : I ≤ J) (bI : Basis ι ℤ I) (bJ : Basis
     discr (fun i => (bI i : ℍ[K,c₁,c₂,c₃])) =
       (I.toAddSubgroup.relIndex J.toAddSubgroup : K) ^ 2 *
         discr fun i => (bJ i : ℍ[K,c₁,c₂,c₃]) := by
-  set P := bJ.toMatrix fun i => (⟨bI i, h (bI i).property⟩ : J)
-  -- Mathlib's index formula, with `bJ.det` unfolded to the determinant of `P`
-  have hidx : I.toAddSubgroup.relIndex J.toAddSubgroup = P.det.natAbs := by
-    rw [AddSubgroup.relIndex_eq_natAbs_det _ _ h bI bJ]
-    exact congrArg Int.natAbs (bJ.det_apply _)
-  have hsq : ((P.det.natAbs : ℕ) : K) ^ 2 = algebraMap ℤ K P.det ^ 2 := by
-    rw [← Int.cast_natCast, ← Int.cast_pow, Int.natAbs_sq, eq_intCast, Int.cast_pow]
-  rw [funext (coe_basis_eq_sum_toMatrix_smul h bI bJ), discr_sum_smul, hidx, hsq]
+  rw [discr_eq_gramDet, discr_eq_gramDet]
+  simpa only [Function.comp_def, Submodule.subtype_apply, Submodule.coe_inclusion] using
+    BilinForm.gramDet_comp_eq_relIndex_sq_mul (reducedTraceForm c₁ c₂ c₃) J.subtype h bI bJ
 
 end Basis
 

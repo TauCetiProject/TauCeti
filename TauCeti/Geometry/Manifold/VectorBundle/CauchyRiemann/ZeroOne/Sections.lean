@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 /-!
 # Smooth sections and forms of a real Cauchy–Riemann operator
 
-The smooth forms of type `(0,1)` on a complex curve form a real submodule. A smooth real
-Cauchy–Riemann operator is a real linear map from smooth sections into this submodule.
+The smooth forms of type `(0,1)` on a complex curve with values in a complex vector bundle form a
+real submodule of the smooth one-forms. It is stable under multiplication by complex numbers, so it
+is a complex vector space. A smooth real Cauchy–Riemann operator is a real linear map from smooth
+sections into this submodule.
 -/
 
 public noncomputable section
@@ -55,6 +58,27 @@ theorem mem_smoothZeroOneSections_iff
   change (∀ x, s x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule x) ↔ _
   simp only [mem_zeroOneFormSubmodule_iff]
 
+namespace smoothZeroOneSections
+
+/-- Complex numbers act on smooth `(0,1)`-forms through the values. -/
+instance instSMulComplex : SMul ℂ (smoothZeroOneSections F V) where
+  smul c η := ⟨c • η.val, mem_smoothZeroOneSections_iff.2 fun x ↦
+    (mem_zeroOneFormSubmodule_iff _ x _).1 (Submodule.smul_mem _ c
+      ((mem_zeroOneFormSubmodule_iff _ x _).2 (mem_smoothZeroOneSections_iff.1 η.property x)))⟩
+
+@[simp]
+theorem val_complex_smul (c : ℂ) (η : smoothZeroOneSections F V) : (c • η).val = c • η.val :=
+  (rfl)
+
+/-- The smooth `(0,1)`-forms with values in a complex vector bundle are a complex vector space. -/
+instance instModuleComplex : Module ℂ (smoothZeroOneSections F V) :=
+  Subtype.val_injective.module ℂ (smoothZeroOneSections F V).subtype.toAddMonoidHom val_complex_smul
+
+instance instIsScalarTowerComplex : IsScalarTower ℝ ℂ (smoothZeroOneSections F V) where
+  smul_assoc r c η := Subtype.ext (smul_assoc r c η.val)
+
+end smoothZeroOneSections
+
 variable {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
@@ -75,6 +99,15 @@ def smoothL : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯ →ₗ[ℝ] smoothZeroOneSectio
 theorem smoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : M) :
     (hD.smoothL hDs s).val x = D s x := by
   simp [smoothL]
+
+/-- A smooth section `s` solves `D s = 0` as an equation of smooth `(0,1)`-forms if and only if it
+does so pointwise. -/
+@[simp]
+theorem smoothL_eq_zero_iff (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) : hD.smoothL hDs s = 0 ↔ D s = 0 := by
+  refine ⟨fun h ↦ funext fun x ↦ ?_, fun h ↦ Subtype.ext (ContMDiffSection.ext fun x ↦ ?_)⟩
+  · rw [← hD.smoothL_apply hDs s x, h, ZeroMemClass.coe_zero, ContMDiffSection.coe_zero,
+      Pi.zero_apply]
+  · rw [smoothL_apply, h, ZeroMemClass.coe_zero, ContMDiffSection.coe_zero, Pi.zero_apply]
 
 end IsRealCauchyRiemannOperator
 
