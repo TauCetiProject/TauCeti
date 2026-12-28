@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Fourier.AddCircle.PositiveApproximation
 import TauCeti.Analysis.Polynomial.Fourier
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 
 /-!
 # Contractive dilations of holomorphic functions on the unit disc
@@ -53,19 +54,17 @@ domination to the disc.
 public section
 
 open MeasureTheory Metric Real Filter
-open scoped Polynomial Nat Topology
+open scoped Polynomial Topology
 
 namespace TauCeti
 
-/-- The circle averages of powers of the partial sums of `exp Q` converge. -/
-private theorem tendsto_circleAverage_norm_expSum_eval_pow (Q : ℂ[X]) (c : ℂ) (j : ℕ) :
+/-- The circle averages of powers of the Taylor polynomials of `exp`, composed with `Q`,
+converge. -/
+private theorem tendsto_circleAverage_norm_eval_trunc_exp_comp_pow (Q : ℂ[X]) (c : ℂ) (j : ℕ) :
     Tendsto (fun n ↦ circleAverage
-        (fun z ↦ ‖(∑ m ∈ Finset.range n, .C (m ! : ℂ)⁻¹ * Q ^ m : ℂ[X]).eval (c * z)‖ ^ j) 0 1)
+        (fun z ↦ ‖((PowerSeries.trunc n (PowerSeries.exp ℂ)).comp Q).eval (c * z)‖ ^ j) 0 1)
       atTop (𝓝 (circleAverage (fun z ↦ exp (j * (Q.eval (c * z)).re)) 0 1)) := by
-  have heval (n : ℕ) (w : ℂ) : (∑ m ∈ Finset.range n, .C (m ! : ℂ)⁻¹ * Q ^ m : ℂ[X]).eval w =
-      ∑ m ∈ Finset.range n, Q.eval w ^ m / m ! := by
-    simp [Polynomial.eval_finsetSum, div_eq_inv_mul]
-  simp only [heval, circleAverage_def]
+  simp only [Polynomial.eval_comp, eval_trunc_exp, circleAverage_def]
   refine Tendsto.const_smul (intervalIntegral.tendsto_integral_filter_of_dominated_convergence
     (fun θ ↦ exp ‖Q.eval (c * circleMap 0 1 θ)‖ ^ j) (.of_forall fun n ↦ ?_)
     (.of_forall fun n ↦ .of_forall fun θ _ ↦ ?_) ?_ (.of_forall fun θ _ ↦ ?_)) _
@@ -86,9 +85,9 @@ private theorem circleAverage_exp_re_eval_mul_le (Q : ℂ[X]) {k : ℕ} {c : ℂ
     (hc : k * ‖c‖ ^ 2 ≤ 1) :
     circleAverage (fun z ↦ exp ((2 * k : ℕ) * (Q.eval (c * z)).re)) 0 1 ≤
       circleAverage (fun z ↦ exp ((2 : ℕ) * (Q.eval z).re)) 0 1 ^ k := by
-  have h := tendsto_circleAverage_norm_expSum_eval_pow Q 1 2
+  have h := tendsto_circleAverage_norm_eval_trunc_exp_comp_pow Q 1 2
   simp only [one_mul] at h
-  exact le_of_tendsto_of_tendsto' (tendsto_circleAverage_norm_expSum_eval_pow Q c (2 * k))
+  exact le_of_tendsto_of_tendsto' (tendsto_circleAverage_norm_eval_trunc_exp_comp_pow Q c (2 * k))
     (h.pow k) fun n ↦ Polynomial.circleAverage_norm_eval_mul_pow_le _ hc
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}

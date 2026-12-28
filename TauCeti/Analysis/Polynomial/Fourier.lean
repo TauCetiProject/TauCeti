@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Polynomial.Fourier
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Analysis.Polynomial.Majorant
 
 /-!
 # Parseval's identity over a range of coefficients, and products of dilated polynomials
@@ -42,36 +43,6 @@ theorem sum_range_sq_norm_coeff_eq_circleAverage (p : ℂ[X]) {N : ℕ}
     exact mem_support_iff.1 hi (hp i (not_lt.1 h))
   · rw [notMem_support_iff.1 hi, norm_zero, sq, mul_zero]
 
-/-- The coefficients of `P (a z) R (b z)`: Cauchy–Schwarz against the binomial weights
-`‖a‖ ^ (2 i) ‖b‖ ^ (2 j)`, whose sum over `i + j = n` is at most `(‖a‖ ^ 2 + ‖b‖ ^ 2) ^ n`. -/
-private theorem norm_sq_coeff_mul_comp_le (P R : ℂ[X]) {a b : ℂ} (hab : ‖a‖ ^ 2 + ‖b‖ ^ 2 ≤ 1)
-    (n : ℕ) :
-    ‖(P.comp (.C a * .X) * R.comp (.C b * .X)).coeff n‖ ^ 2 ≤
-      ∑ x ∈ antidiagonal n, ‖P.coeff x.1‖ ^ 2 * ‖R.coeff x.2‖ ^ 2 := by
-  have hbinom : ∑ x ∈ antidiagonal n, (‖a‖ ^ x.1 * ‖b‖ ^ x.2) ^ 2 ≤ 1 := by
-    refine le_trans ?_ (pow_le_one₀ (n := n) (by positivity) hab)
-    rw [(Commute.all _ _).add_pow']
-    refine sum_le_sum fun x hx ↦ ?_
-    have hchoose : (1 : ℝ) ≤ n.choose x.1 := by
-      exact_mod_cast Nat.choose_pos (by have := mem_antidiagonal.1 hx; omega)
-    rw [nsmul_eq_mul, mul_pow, pow_right_comm _ x.1 2, pow_right_comm _ x.2 2]
-    exact le_mul_of_one_le_left (by positivity) hchoose
-  calc ‖(P.comp (.C a * .X) * R.comp (.C b * .X)).coeff n‖ ^ 2
-      ≤ (∑ x ∈ antidiagonal n,
-          (‖a‖ ^ x.1 * ‖b‖ ^ x.2) * (‖P.coeff x.1‖ * ‖R.coeff x.2‖)) ^ 2 := by
-        gcongr
-        rw [coeff_mul]
-        refine (norm_sum_le _ _).trans_eq (sum_congr rfl fun x _ ↦ ?_)
-        rw [comp_C_mul_X_coeff, comp_C_mul_X_coeff]
-        simp only [norm_mul, norm_pow]
-        ring
-    _ ≤ (∑ x ∈ antidiagonal n, (‖a‖ ^ x.1 * ‖b‖ ^ x.2) ^ 2) *
-          ∑ x ∈ antidiagonal n, (‖P.coeff x.1‖ * ‖R.coeff x.2‖) ^ 2 :=
-        sum_mul_sq_le_sq_mul_sq _ _ _
-    _ ≤ _ := by
-        simp only [mul_pow (‖P.coeff _‖)]
-        exact mul_le_of_le_one_left (by positivity) hbinom
-
 /-- **Contractive products of dilated polynomials.** If `‖a‖ ^ 2 + ‖b‖ ^ 2 ≤ 1`, then the mean of
 `‖P (a z) R (b z)‖ ^ 2` over the unit circle is at most the product of the means of
 `‖P z‖ ^ 2` and `‖R z‖ ^ 2`. -/
@@ -90,7 +61,8 @@ theorem circleAverage_norm_sq_eval_mul_eval_le (P R : ℂ[X]) {a b : ℂ}
   rw [hS, ← S.sum_range_sq_norm_coeff_eq_circleAverage (hN S (by grind)),
     ← P.sum_range_sq_norm_coeff_eq_circleAverage (hN P (by grind)),
     ← R.sum_range_sq_norm_coeff_eq_circleAverage (hN R (by grind)), sum_mul_sum]
-  refine (sum_le_sum fun n _ ↦ norm_sq_coeff_mul_comp_le P R hab n).trans ?_
+  refine (sum_le_sum fun n _ ↦ (norm_sq_coeff_comp_mul_comp_le P R a b n).trans
+    (mul_le_of_le_one_left (by positivity) (pow_le_one₀ (by positivity) hab))).trans ?_
   rw [Finset.Nat.sum_range_sum_antidiagonal fun i j ↦ ‖P.coeff i‖ ^ 2 * ‖R.coeff j‖ ^ 2]
   exact sum_le_sum fun i _ ↦ sum_le_sum_of_subset_of_nonneg
     (range_subset_range.2 (Nat.sub_le N i)) fun _ _ _ ↦ by positivity
