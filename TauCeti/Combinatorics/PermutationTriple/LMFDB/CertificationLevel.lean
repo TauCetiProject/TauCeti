@@ -14,9 +14,9 @@ public import TauCeti.Combinatorics.PermutationTriple.LMFDB.PassportRecord.Basic
 A row of the LMFDB tables of Belyi passports or Belyi maps stores many fields, and they are not all
 certified in the same way. This file classifies every field of
 `TauCeti.PermutationTriple.LMFDB.PassportRecord` and of
-`TauCeti.PermutationTriple.LMFDB.BelyiRecord`, which reproduce selected columns of a passport row
-and of a map row, into exactly one `TauCeti.PermutationTriple.LMFDB.CertificationLevel`, so that no
-consumer reads more into a record than it asserts:
+`TauCeti.PermutationTriple.LMFDB.BelyiRecord`, which reproduces selected columns of a map row, into
+exactly one `TauCeti.PermutationTriple.LMFDB.CertificationLevel`, so that no consumer reads more
+into a record than it asserts:
 
 * an *intrinsic theorem* is a value determined by the passport alone;
 * a *finite certificate* is checked against finite data supplied with the row;
@@ -114,8 +114,9 @@ inductive CertificationLevel : Type
 
 namespace PassportRecord
 
-/-- The stored fields of a row of the LMFDB table of Belyi passports. The stored search orders
-`a_s`, `b_s`, `c_s` form the single field `sortedAbc`. -/
+/-- The stored fields of a `PassportRecord`: the columns of the LMFDB table of Belyi passports,
+except the row identifier `id` and the older label `BelyiDB_plabel`. The stored search orders `a_s`,
+`b_s`, `c_s` form the single field `sortedAbc`. -/
 inductive StoredField : Type
   /-- `plabel`, the passport label. No value is certified; label semantics are separate. -/
   | plabel
