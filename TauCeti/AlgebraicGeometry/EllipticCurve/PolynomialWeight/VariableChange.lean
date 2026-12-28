@@ -57,6 +57,8 @@ variables over `R[t]` one of *weight at most `d`*
 * `WeierstrassCurve.VariableChange.HasWeightAtMost.reflect_mul`,
   `WeierstrassCurve.VariableChange.HasWeightAtMost.reflect_inv`: passing to the chart at infinity
   respects composition and inversion.
+* `WeierstrassCurve.VariableChange.HasWeightAtMost.map_toLaurent_reflect`: the chart at infinity
+  of a change of variables, read in the Laurent polynomials `R[T, T⁻¹]`.
 * `WeierstrassCurve.HasWeightAtMost.reflect_smul`: the change of variables commutes with passing
   to the chart at infinity.
 * `WeierstrassCurve.VariableChange.HasWeightAtMost.of_smul`: over a domain, a change of variables
@@ -105,6 +107,7 @@ theorem hasWeightAtMost_iff {V : VariableChange R[X]} {d : ℕ} :
   ⟨fun ⟨hu, hr, hs, ht⟩ ↦ ⟨hu, hr, hs, ht⟩, fun ⟨hu, hr, hs, ht⟩ ↦ ⟨hu, hr, hs, ht⟩⟩
 
 /-- The identity change of variables has weight at most `d`. -/
+@[simp]
 theorem hasWeightAtMost_one {d : ℕ} : (1 : VariableChange R[X]).HasWeightAtMost d :=
   ⟨one_mem _, by simp [one_def], by simp [one_def], by simp [one_def]⟩
 
@@ -228,6 +231,27 @@ theorem HasWeightAtMost.reflect_inv {V : VariableChange R[X]} {d : ℕ}
     (hV : V.HasWeightAtMost d) : V⁻¹.reflect d = (V.reflect d)⁻¹ :=
   eq_inv_of_mul_eq_one_left <| by rw [← hV.inv.reflect_mul hV, inv_mul_cancel, reflect_one]
 
+open LaurentPolynomial in
+/-- The gluing of the two charts: in the Laurent polynomials `R[T, T⁻¹]`, the chart at infinity
+of a change of variables of weight at most `d` is obtained from the affine chart by the
+substitution `T ↦ T⁻¹` conjugated by the change of variables `U` with `u = T^(-d)` and the
+translation parameters `r`, `s`, `t` all zero, the one that carries the affine chart of a
+Weierstrass equation to its chart at infinity
+(`WeierstrassCurve.HasWeightAtMost.map_toLaurent_reflect`). -/
+theorem HasWeightAtMost.map_toLaurent_reflect {V : VariableChange R[X]} {d : ℕ}
+    (hV : V.HasWeightAtMost d) :
+    (V.reflect d).map toLaurent =
+      (⟨unitOfInvertible (T (-d)), 0, 0, 0⟩ : VariableChange R[T;T⁻¹]) *
+        (V.map toLaurent).map (invert (R := R) : R[T;T⁻¹] →+* R[T;T⁻¹]) *
+        (⟨unitOfInvertible (T (-d)), 0, 0, 0⟩ : VariableChange R[T;T⁻¹])⁻¹ := by
+  obtain ⟨a, ha⟩ := hV.exists_coe_u_eq_C
+  rw [eq_mul_inv_iff_mul_eq]
+  refine VariableChange.ext (Units.ext ?_) ?_ ?_ ?_
+  · simp [mul_def, map, ha]
+  · simp [mul_def, map, toLaurent_reflect hV.natDegree_r_le, ha, T_pow]
+  · simp [mul_def, map, toLaurent_reflect hV.natDegree_s_le, ha, T_pow]
+  · simp [mul_def, map, toLaurent_reflect hV.natDegree_t_le, ha, T_pow]
+
 end VariableChange
 
 /-! ### Action on Weierstrass equations of bounded weight -/
@@ -256,20 +280,11 @@ commutes with passing to the chart at infinity: the chart at infinity of `V • 
 infinity of `V` applied to the chart at infinity of `W`. -/
 theorem reflect_smul (hW : W.HasWeightAtMost d) (hV : V.HasWeightAtMost d) :
     (V • W).reflect d = V.reflect d • W.reflect d := by
-  obtain ⟨a, ha⟩ := hV.exists_coe_u_eq_C
   refine map_injective (f := toLaurent) toLaurent_injective ?_
   beta_reduce
   rw [(hW.smul hV).map_toLaurent_reflect, ← map_variableChange, ← map_variableChange,
-    ← map_variableChange, hW.map_toLaurent_reflect, ← mul_smul, ← mul_smul]
-  congr 1
-  refine VariableChange.ext (Units.ext ?_) ?_ ?_ ?_
-  · simp [VariableChange.mul_def, VariableChange.map, ha]
-  · simp [VariableChange.mul_def, VariableChange.map, toLaurent_reflect hV.natDegree_r_le, ha,
-      T_pow]
-  · simp [VariableChange.mul_def, VariableChange.map, toLaurent_reflect hV.natDegree_s_le, ha,
-      T_pow]
-  · simp [VariableChange.mul_def, VariableChange.map, toLaurent_reflect hV.natDegree_t_le, ha,
-      T_pow]
+    ← map_variableChange, hW.map_toLaurent_reflect, ← mul_smul, ← mul_smul,
+    hV.map_toLaurent_reflect, inv_mul_cancel_right]
 
 end HasWeightAtMost
 
