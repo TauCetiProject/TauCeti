@@ -46,10 +46,11 @@ the character of `V` with that of `k[G ⧸ H] ≅ Ind_H^G 1` gives `dim V^H`. Th
 reciprocity for permutation representations in character form. Pairing the permutation character
 of any `G`-set `Y` with that of `G ⧸ H` gives the `Nat.card` of the `H`-orbit space of `Y`.
 
-For finite `X` and finite-dimensional `V`, the pairing gives the dimension of `Hom_G(k[X], V)`,
-not a multiplicity in general. For a simple `V` this dimension is the multiplicity of `V` in the
-semisimple `k[X]` times `dim_k End_G(V)`, so it is the multiplicity only when `End_G(V) = k`,
-for instance over an algebraically closed field.
+For finite `X` and finite-dimensional `V`, the pairing gives the dimension of `Hom_G(k[X], V)`
+cast into `k`, not a multiplicity in general. For a simple `V` this dimension is the multiplicity
+of `V` in the semisimple `k[X]` times `dim_k End_G(V)`. In particular, it equals the multiplicity
+when `End_G(V) = k` (for instance over an algebraically closed field) or when the multiplicity
+is zero.
 
 ## Main statements
 
@@ -129,7 +130,7 @@ theorem sum_character_ofMulAction_mul_character_ofMulAction_eq_card_orbits_mul_c
       Nat.cast_sum]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
     rw [char_ofMulAction, char_ofMulAction, Nat.cast_mul, ← fixedBy_inv Y g]
-    rfl
+    simp only [MulAction.fixedBy, Set.coe_ofPred]
   -- A nonzero orbit count would make the product both inhabited and finite.
   have hcard : Nat.card (orbitRel.Quotient G (X × Y)) = 0 := by
     by_contra hne
@@ -203,7 +204,7 @@ the dimensions of the invariants of the stabilizers `G_ω` in `V`, cast into `k`
 character read as a dimension of invariants.
 
 For a simple `V` the value is the multiplicity of `V` in `k[X]` times `dim_k End_G(V)`, cast into
-`k`; it is the multiplicity itself only when `End_G(V) = k`. -/
+`k`. In particular, when `End_G(V) = k` this is the multiplicity cast into `k`. -/
 theorem characterPairing_ofMulAction_eq_sum_finrank_invariants (X : Type w) [MulAction G X]
     [Fintype X] (hG : IsUnit (Nat.card G : k)) {V : Type*} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] (ρ : Representation k G V) :
@@ -328,7 +329,7 @@ of the character of `V` with the permutation character of `G ⧸ H` is the dimen
 `H`-invariants of `V`, cast into `k`.
 
 For a simple `V` this is the multiplicity of `V` in `k[G ⧸ H]` times `dim_k End_G(V)`, cast into
-`k`; it is the multiplicity itself only when `End_G(V) = k`. -/
+`k`. In particular, when `End_G(V) = k` this is the multiplicity cast into `k`. -/
 theorem characterPairing_ofMulAction_quotient_eq_finrank_invariants (H : Subgroup G)
     (hG : IsUnit (Nat.card G : k)) {V : Type*} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] (ρ : Representation k G V) :
