@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Global
+import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Moving a manifold along a smooth path
@@ -61,48 +60,19 @@ theorem exists_velocityField {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J 
         (fun p : ℝ × N ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle J N)) ∧
       ∀ s, HasMFDerivAt 𝓘(ℝ, ℝ) J γ s ((1 : ℝ →L[ℝ] ℝ).smulRight (X s (γ s))) := by
   -- The velocity of the motion of a single point, extended to the manifold.
-  obtain ⟨X, K, hK, hXK, hX, hXγ⟩ := exists_ambientVelocityField (I := 𝓘(ℝ, PUnit.{1})) (J := J)
-    (M := PUnit.{1}) (n := ⊤) (m := ⊤) (G := fun z : ℝ × PUnit ↦ γ z.1) (hγ.comp contMDiff_fst)
-    (fun t ↦ ⟨(contMDiff_const (c := γ t)).isImmersion_of_injective_mfderiv (by simp)
-      fun _ u v _ ↦ Subsingleton.elim (α := PUnit) u v, .of_subsingleton _⟩)
+  obtain ⟨X, K, hK, hXK, hX₀, hX, hXγ⟩ := exists_ambientVelocityField (I := 𝓘(ℝ, PUnit.{1}))
+    (J := J) (M := PUnit.{1}) (n := ⊤) (m := ⊤) (G := fun z : ℝ × PUnit ↦ γ z.1)
+    (hγ.comp contMDiff_fst) (fun t ↦ isSmoothEmbedding_const_of_subsingleton (by simp) (γ t))
     (A := univ) isCompact_univ (a := a) (b := b) (fun t ht _ _ ↦ ha t ht) (fun t ht _ _ ↦ hb t ht)
     (by simp)
-  -- Cut it off in time; the velocity of the path vanishes where the cutoff differs from one.
-  set χ : ℝ → ℝ := fun s ↦ Real.smoothTransition (s - (a - 1)) * Real.smoothTransition (b + 1 - s)
-  have hχ : ContDiff ℝ ∞ χ := (Real.smoothTransition.contDiff.comp (by fun_prop)).mul
-    (Real.smoothTransition.contDiff.comp (by fun_prop))
-  refine ⟨fun s n ↦ χ s • X s n, K, hK,
-    fun s n hn ↦ (congrArg (χ s • ·) (hXK s n hn)).trans (smul_zero _),
-    fun s hs n ↦ ?_, (hχ.contMDiff.comp contMDiff_fst).smul_totalSpace hX, fun s ↦ ?_⟩
-  · have : χ s = 0 := by
-      rcases hs with hs | hs
-      · simp [χ, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 hs)]
-      · simp [χ, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 hs)]
-    exact (congrArg (· • X s n) this).trans (zero_smul ℝ _)
-  · have hs := hXγ s PUnit.unit (mem_univ _)
-    suffices h : X s (γ s) = χ s • X s (γ s) from
-      hs.congr_mfderiv (congrArg (fun w : E ↦ (1 : ℝ →L[ℝ] ℝ).smulRight w) h)
-    by_cases hmem : a ≤ s ∧ s ≤ b
-    · have : χ s = 1 := by
-        simp only [χ]
-        rw [Real.smoothTransition.one_of_one_le (by linarith),
-          Real.smoothTransition.one_of_one_le (by linarith), one_mul]
-      rw [this, one_smul]
-    · have hzero : mfderiv 𝓘(ℝ, ℝ) J γ s = 0 := by
-        rcases not_and_or.1 hmem with h | h
-        · exact Manifold.mfderiv_eq_zero_of_eqOn_Iic (p := γ a) (fun t ht ↦ ha t ht) (not_le.1 h)
-        · exact Manifold.mfderiv_eq_zero_of_eqOn_Ici (p := γ b) (fun t ht ↦ hb t ht) (not_le.1 h)
-      have h1 := congrArg (fun A : ℝ →L[ℝ] TangentSpace J (γ s) ↦ A 1) (hs.mfderiv.symm.trans hzero)
-      have h2 : X s (γ s) = 0 := (one_smul ℝ _).symm.trans h1
-      rw [h2, smul_zero]
+  exact ⟨X, K, hK, hXK, hX₀, hX, fun s ↦ hXγ s PUnit.unit (mem_univ _)⟩
 
 /-- **The motion of a manifold along a smooth path constant near `±∞`.** In a Hausdorff,
 σ-compact smooth manifold `N` without boundary, modelled on a finite-dimensional space, let `γ` be
 a smooth path which is constant for `s ≤ a` and for `s ≥ b`. Then there is a smooth family
 `n ↦ (Φ (s, n)).2` of diffeomorphisms of `N`, given as a homeomorphism `Φ` of `ℝ × N` preserving
 the time and smooth with its inverse, which is stationary for `s ≤ a - 1` and for `s ≥ b + 1` and
-moves the starting point `γ a` along the path: `Φ (s, γ a) = (s, γ s)`. It is the flow of the
-vector field of `TauCeti.exists_velocityField` from time `a - 1`. -/
+moves the starting point `γ a` along the path: `Φ (s, γ a) = (s, γ s)`. -/
 theorem exists_homeomorph_apply_mk_eq {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞ γ) {a b : ℝ}
     (hab : a ≤ b) (ha : ∀ s ≤ a, γ s = γ a) (hb : ∀ s, b ≤ s → γ s = γ b) :
     ∃ Φ : ℝ × N ≃ₜ ℝ × N, (∀ z, (Φ z).1 = z.1) ∧

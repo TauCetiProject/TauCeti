@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 public import TauCeti.Analysis.Sobolev.GraphStep.LineSuperposition
-import TauCeti.Geometry.Manifold.ExtChartAt.Centered
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Curve
 
 /-!
@@ -212,23 +212,35 @@ theorem exists_isPathTube {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞
     rw [hb s ((le_max_right a b).trans hs), hb _ (le_max_right a b)]
   obtain ⟨Φ, hfst, hΦ, hΦ', hstat, hcore⟩ :=
     exists_homeomorph_apply_mk_eq hγ (le_max_left a b) ha hb'
-  obtain ⟨φ, hγφ, hφ, hφs, hφs'⟩ := exists_openPartialHomeomorph_apply_eq_zero J ∞ (γ a)
+  -- A chart at the starting point, centred there.
+  set φ := (chartAt H (γ a)).extendTrans J (Homeomorph.addRight (-extChartAt J (γ a) (γ a)))
+  have hγφ : γ a ∈ φ.source := by simp [φ]
+  have hφ : φ (γ a) = 0 := by simp [φ]
+  have hφs : ContMDiffOn J 𝓘(ℝ, E) ∞ φ φ.source :=
+    (chartAt H (γ a)).contMDiffOn_extendTrans (IsManifold.chart_mem_maximalAtlas (γ a))
+      (by simpa [Homeomorph.coe_addRight] using (contDiff_id.add contDiff_const).contDiffOn)
+  have hφs' : ContMDiffOn 𝓘(ℝ, E) J ∞ φ.symm φ.target :=
+    (chartAt H (γ a)).contMDiffOn_extendTrans_symm (IsManifold.chart_mem_maximalAtlas (γ a))
+      (by simpa [Homeomorph.addRight_symm, Homeomorph.coe_addRight] using
+        (contDiff_id.add contDiff_const).contDiffOn)
   have hφ₀ : (0 : E) ∈ φ.target := hφ ▸ φ.map_source hγφ
   have hφ' : φ.symm 0 = γ a := by rw [← hφ, φ.left_inv hγφ]
-  -- The tube is a chart at the starting point, moved along the path.
+  -- The tube is this chart, moved along the path.
   set Θ := ((OpenPartialHomeomorph.refl ℝ).prod φ.symm).trans Φ.toOpenPartialHomeomorph with hΘ
   have hmem (z : ℝ × E) : z ∈ Θ.source ↔ z.2 ∈ φ.target := by simp [hΘ]
-  have happly (z : ℝ × E) : Θ z = Φ (z.1, φ.symm z.2) := rfl
+  have hmem' (z : ℝ × N) : z ∈ Θ.target ↔ (Φ.symm z).2 ∈ φ.source := by simp [hΘ]
+  have happly (z : ℝ × E) : Θ z = Φ (z.1, φ.symm z.2) := by simp [hΘ]
+  have happly' (z : ℝ × N) : Θ.symm z = ((Φ.symm z).1, φ (Φ.symm z).2) := by simp [hΘ]
   have hzero (s : ℝ) : Θ (s, 0) = (s, γ s) := by rw [happly, hφ', hcore]
-  refine ⟨Θ, ⟨fun _ ↦ hfst _, ?_, ?_, fun s ↦ (hmem _).2 hφ₀, a - 1, max a b + 1,
-    ⟨by linarith [le_max_left a b], fun s v ↦ by simp only [hmem], fun {s v} _ ↦ hstat s _,
-      (hmem _).2 hφ₀, (hmem _).2 hφ₀⟩, ?_, ?_⟩, hzero⟩
-  · exact hΦ.comp_contMDiffOn (contMDiffOn_fst.prodMk
-      (hφs'.comp contMDiffOn_snd fun z hz ↦ (hmem z).1 hz))
-  · have hmem' (z : ℝ × N) (hz : z ∈ Θ.target) : (Φ.symm z).2 ∈ φ.source := by
-      simpa [hΘ] using hz
-    exact (contMDiff_fst.comp hΦ').contMDiffOn.prodMk
-      (hφs.comp (contMDiff_snd.comp hΦ').contMDiffOn hmem')
+  refine ⟨Θ, ⟨fun {z} _ ↦ by rw [happly, hfst], ?_, ?_, fun s ↦ (hmem _).2 hφ₀, a - 1,
+    max a b + 1, ⟨by linarith [le_max_left a b], fun s v ↦ by simp only [hmem],
+      fun {s v} _ ↦ by simp only [happly]; exact hstat s _, (hmem _).2 hφ₀, (hmem _).2 hφ₀⟩, ?_,
+    ?_⟩, hzero⟩
+  · exact (hΦ.comp_contMDiffOn (contMDiffOn_fst.prodMk
+      (hφs'.comp contMDiffOn_snd fun z hz ↦ (hmem z).1 hz))).congr fun z _ ↦ happly z
+  · exact ((contMDiff_fst.comp hΦ').contMDiffOn.prodMk
+      (hφs.comp (contMDiff_snd.comp hΦ').contMDiffOn fun z hz ↦ (hmem' z).1 hz)).congr
+      fun z _ ↦ happly' z
   · rw [hzero, ha _ (by linarith)]
   · rw [hzero, hb _ (by linarith [le_max_right a b])]
 

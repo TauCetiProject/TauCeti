@@ -129,9 +129,10 @@ private theorem exists_section_eq_velocity {n m : ℕ∞} [IsManifold I n M] {G 
   rfl
 
 /-- A compact part of a motion through smooth embeddings moves along a compactly supported
-smooth ambient vector field. The source need not be compact, and stationarity outside the time
-interval `[a, b]` is required only on `A`. The field is jointly `C^m` in time and space when the
-motion is `C^n`, for every `m` with `m + 1 ≤ n`. -/
+smooth ambient vector field, which vanishes for `t ≤ a - 1` and for `t ≥ b + 1`. The source need
+not be compact, and stationarity outside the time interval `[a, b]` is required only on `A`. The
+field is jointly `C^m` in time and space when the motion is `C^n`, for every `m` with
+`m + 1 ≤ n`. -/
 theorem exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n M] {G : ℝ × M → N}
     (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) J n G)
     (hslice : ∀ t, IsSmoothEmbedding I J n fun x => G (t, x))
@@ -140,7 +141,7 @@ theorem exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n M] {G : ℝ �
     (hb : ∀ t, b ≤ t → ∀ x ∈ A, G (t, x) = G (b, x))
     (hmn : m + 1 ≤ n) :
     ∃ X : ℝ → (y : N) → TangentSpace J y, ∃ K : Set N, IsCompact K ∧
-      (∀ t, ∀ y ∉ K, X t y = 0) ∧
+      (∀ t, ∀ y ∉ K, X t y = 0) ∧ (∀ t, t ≤ a - 1 ∨ b + 1 ≤ t → ∀ y, X t y = 0) ∧
       ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent m
         (fun p : ℝ × N => (⟨p.2, X p.1 p.2⟩ : TangentBundle J N)) ∧
       ∀ t, ∀ x ∈ A, HasMFDerivAt 𝓘(ℝ, ℝ) J (fun s => G (s, x)) t
@@ -150,13 +151,21 @@ theorem exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n M] {G : ℝ �
   let χ : ℝ → ℝ := fun t =>
     Real.smoothTransition (t - (a - 1)) * Real.smoothTransition (b + 1 - t)
   have hχ : ContDiff ℝ m χ := by fun_prop
+  have hχ0 {t : ℝ} (ht : t ≤ a - 1 ∨ b + 1 ≤ t) : χ t = 0 := by
+    rcases ht with ht | ht
+    · simp only [χ, Real.smoothTransition.zero_of_nonpos (by linarith : t - (a - 1) ≤ 0),
+        zero_mul]
+    · simp only [χ, Real.smoothTransition.zero_of_nonpos (by linarith : b + 1 - t ≤ 0),
+        mul_zero]
   let X : ℝ → (y : N) → TangentSpace J y := fun t y => χ t • (Y (t, y)).2
   refine ⟨X, Prod.snd '' closure U, hcU.image continuous_snd,
-    fun t y hy => ?_, ?_, fun t x hx => ?_⟩
+    fun t y hy => ?_, fun t ht y => ?_, ?_, fun t x hx => ?_⟩
   · have hty : (t, y) ∉ U := fun h => hy ⟨(t, y), subset_closure h, rfl⟩
     simp only [X, hYU _ hty]
     -- The spatial part of the zero tangent vector of `ℝ × N` is zero by definition.
     exact smul_eq_zero_of_right _ rfl
+  · simp only [X, hχ0 ht]
+    exact zero_smul ℝ _
   · -- `X` is the spatial part of the smooth section `χ • Y` of the tangent bundle of `ℝ × N`.
     have hZ : ContMDiff (𝓘(ℝ, ℝ).prod J) (𝓘(ℝ, ℝ).prod J).tangent m
         (fun p : ℝ × N => TotalSpace.mk' (ℝ × E') p (χ p.1 • Y p)) :=
@@ -184,13 +193,7 @@ theorem exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n M] {G : ℝ �
         (Manifold.mfderiv_eq_zero_of_eqOn_Ici (fun s hs => hb s hs x hx))]
       exact (smul_zero _).symm
   · simp only [mem_Icc, not_and_or, not_le] at ht
-    have hχ0 : χ t = 0 := by
-      rcases ht with ht | ht
-      · simp only [χ, Real.smoothTransition.zero_of_nonpos (by linarith : t - (a - 1) ≤ 0),
-          zero_mul]
-      · simp only [χ, Real.smoothTransition.zero_of_nonpos (by linarith : b + 1 - t ≤ 0),
-          mul_zero]
-    rw [hχ0, zero_smul,
+    rw [hχ0 (ht.imp le_of_lt le_of_lt), zero_smul,
       ht.elim (fun ht => Manifold.mfderiv_eq_zero_of_eqOn_Iic
         (fun s hs => ha s hs x hx) (by linarith))
         (fun ht => Manifold.mfderiv_eq_zero_of_eqOn_Ici

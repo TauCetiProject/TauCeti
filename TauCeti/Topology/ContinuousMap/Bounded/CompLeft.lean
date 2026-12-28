@@ -10,12 +10,12 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 /-!
 # Composing bounded continuous functions with maps continuous on a set
 
-Let `c : X → Y` be any map into a normed group. For a bounded continuous function `f : α →ᵇ X`, the
-composite `t ↦ c (f t)` is again a bounded continuous function as soon as it is continuous and
-bounded, for instance when `c` is continuous on a compact set containing the values of `f`, or when
-`c` is continuous and bounded on a set containing them. No global hypothesis on `c` is needed.
-`BoundedContinuousFunction.compLeft c` is this composite, as an operator on all of `α →ᵇ X`, taking
-the junk value `0` where the composite is not a bounded continuous function.
+Let `c : X → Y` be any map into a seminormed group. For a bounded continuous function
+`f : α →ᵇ X`, the composite `t ↦ c (f t)` is again a bounded continuous function as soon as it is
+continuous and bounded, for instance when `c` is continuous on a compact set containing the values
+of `f`, or when `c` is continuous and bounded on a set containing them. No global hypothesis on `c`
+is needed. `BoundedContinuousFunction.compLeft c` is this composite, as an operator on all of
+`α →ᵇ X`, taking the junk value `0` where the composite is not a bounded continuous function.
 
 It is the superposition operator `f ↦ c ∘ f` of a map `c` which is only defined, or only smooth, on
 a part of `X`, and its derivatives are studied in
@@ -38,7 +38,7 @@ noncomputable section
 
 namespace BoundedContinuousFunction
 
-variable {α X Y : Type*} [TopologicalSpace α] [PseudoMetricSpace X] [NormedAddCommGroup Y]
+variable {α X Y : Type*} [TopologicalSpace α] [PseudoMetricSpace X] [SeminormedAddCommGroup Y]
 
 open scoped Classical in
 /-- The composite `t ↦ c (f t)` of a map `c` with a bounded continuous function `f`, as a bounded

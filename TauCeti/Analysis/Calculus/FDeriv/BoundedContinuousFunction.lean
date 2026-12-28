@@ -64,10 +64,9 @@ operator into `C^n` dependence of its fixed points on parameters.
 * `BoundedContinuousFunction.contDiffAt_prod_comp_of_uniformContDiffOn`: for a family `H c` of
   maps with a common Lipschitz constant, uniformly `C^n` in `(c, x)`, the parametric superposition
   `(c, f) ↦ H c ∘ f` is jointly `C^n`.
-* `BoundedContinuousFunction.contDiffAt_compLeft`,
-  `BoundedContinuousFunction.exists_contDiffAt_forall_apply_eq`: for `G` of class `C^n` near a
-  compact set, the superposition operator `BoundedContinuousFunction.compLeft G` is `C^n` near a
-  function whose values stay inside this compact set.
+* `BoundedContinuousFunction.contDiffAt_compLeft`: for `G` of class `C^n` near a compact set, the
+  superposition operator `BoundedContinuousFunction.compLeft G` is `C^n` at a function whose values
+  stay a distance `δ > 0` inside this compact set.
 * `BoundedContinuousFunction.exists_contDiff_apply_eq`: for `G` smooth on a product of proper
   spaces and `ρ` continuous with values in a ball, `c ↦ (t ↦ G (c, ρ t))` is a smooth family of
   bounded continuous functions.
@@ -358,19 +357,6 @@ theorem contDiffAt_compLeft {X Y : Type*} [NormedAddCommGroup X] [NormedSpace �
     compLeft_apply_of_isCompact hK (hG.continuousOn.mono (subset_of_mem_nhdsSet hU))
       (fun t ↦ hf₀ t ((dist_coe_le_dist t).trans_lt (mem_ball.1 hf))) t
 
-/-- **Superposition by a `C^n` map near a function with values in a compact set.** If `G` is `C^n`
-on a neighbourhood `U` of a compact set `K` and the values of `f₀` stay a distance `δ > 0` inside
-`K`, then an operator on the bounded continuous functions that is the superposition `f ↦ G ∘ f` on
-the ball of radius `δ` about `f₀` is `C^n` at `f₀`. -/
-theorem exists_contDiffAt_forall_apply_eq {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {G : X → Y} {n : ℕ} {U K : Set X}
-    (hG : ContDiffOn 𝕜 n G U) (hU : U ∈ 𝓝ˢ K) (hK : IsCompact K) {f₀ : α →ᵇ X} {δ : ℝ}
-    (hδ : 0 < δ) (hf₀ : ∀ t, ball (f₀ t) δ ⊆ K) :
-    ∃ Θ : (α →ᵇ X) → α →ᵇ Y, ContDiffAt 𝕜 n Θ f₀ ∧ ∀ f ∈ ball f₀ δ, ∀ t, Θ f t = G (f t) :=
-  ⟨compLeft G, contDiffAt_compLeft hG hU hK hδ hf₀, fun _ hf t ↦
-    compLeft_apply_of_isCompact hK (hG.continuousOn.mono (subset_of_mem_nhdsSet hU))
-      (fun t ↦ hf₀ t ((dist_coe_le_dist t).trans_lt (mem_ball.1 hf))) t⟩
-
 variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [ProperSpace X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [ProperSpace Y] [NormedAddCommGroup Z]
   [NormedSpace 𝕜 Z]
@@ -404,9 +390,9 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
     rw [← dist_eq_norm] at h
     simp only [f₀, BoundedContinuousFunction.coe_ofNormedAddCommGroup] at hp
     linarith [hp.2, hρR t]
-  obtain ⟨Θ, hΘc, hΘ⟩ := exists_contDiffAt_forall_apply_eq
-    (hG.of_le (by exact_mod_cast le_top)).contDiffOn univ_mem
-    ((isCompact_closedBall _ _).prod (isCompact_closedBall _ _)) (by norm_num) hf₀
+  have hK := (isCompact_closedBall c₀ 1).prod (isCompact_closedBall (0 : Y) (R + 1))
+  have hΘc := contDiffAt_compLeft (n := n) (hG.of_le (by exact_mod_cast le_top)).contDiffOn
+    univ_mem hK (by norm_num) hf₀
   -- The affine family `c ↦ (t ↦ (c, ρ t))`.
   set L : X →L[𝕜] α →ᵇ X × Y := constCLM α 𝕜 ∘L .inl 𝕜 X Y
   set ι : X → α →ᵇ X × Y := fun c ↦ f₀ + L (c - c₀)
@@ -421,7 +407,8 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
     calc ‖L (c - c₀)‖ ≤ ‖c - c₀‖ := (norm_le (norm_nonneg _)).2 fun t ↦ by simp [L]
       _ < 1 / 2 := by rw [← dist_eq_norm]; exact mem_ball.1 hc
   ext t
-  rw [Function.comp_apply, hΘ _ hιc t]
+  rw [Function.comp_apply, compLeft_apply_of_isCompact hK hG.continuous.continuousOn
+    (fun t ↦ hf₀ t ((dist_coe_le_dist t).trans_lt (mem_ball.1 hιc))) t]
   simp [ι, L, f₀]
 
 end Family

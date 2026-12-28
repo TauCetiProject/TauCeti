@@ -57,7 +57,8 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {hp : p ≠ (⊤ : ℝ≥0∞)} {x y : N}
 
 /-- The space `P^{1,p}(x, y)` of **Sobolev paths** from `x` to `y` in a manifold: the paths
-`s ↦ (Θ (s, ξ s)).2` for a tube `Θ` from `x` to `y` and `ξ ∈ W^{1,p}(ℝ, E)`. -/
+`s ↦ (Θ (s, ξ s)).2` for a tube `Θ` from `x` to `y` and `ξ ∈ W^{1,p}(ℝ, E)` with graph in the
+domain of `Θ`. -/
 structure SobolevPathSpace (J : ModelWithCorners ℝ E H) (hp : p ≠ (⊤ : ℝ≥0∞)) (x y : N) where
   /-- The underlying path. Use the coercion to a function instead. -/
   toFun : ℝ → N

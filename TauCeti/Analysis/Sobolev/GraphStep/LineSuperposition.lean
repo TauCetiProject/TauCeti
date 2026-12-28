@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction
 import TauCeti.Analysis.Sobolev.GraphStep.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
@@ -22,9 +21,9 @@ import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 Let `ψ : ℝ × F → G` be a map depending on time. The superposition operator `ξ ↦ (s ↦ ψ (s, ξ s))`
 acts on paths `ξ ∈ W^{1,p}(ℝ, F)`, `1 ≤ p < ∞`, read through their continuous representatives
 `TauCeti.WeakDerivStep.toZeroAtInfty`. This file constructs it with values in `W^{1,p}(ℝ, G)` and
-proves that it is smooth, when `ψ` is defined and smooth on an open set `O ⊆ ℝ × F`, is stationary
-for `s ≤ a` and for `s ≥ b`, and sends the zero path to the zero path near `±∞`
-(`TauCeti.IsStationaryAtEnds`).
+proves that it is smooth, when `ψ` is defined and smooth on an open set `O ⊆ ℝ × F` and is
+stationary for `s ≤ a` and for `s ≥ b` (`TauCeti.IsStationaryAtEnds`), and when it sends the zero
+path to the zero path near `±∞`: `ψ (a, 0) = 0` and `ψ (b, 0) = 0`.
 
 These are the coordinate changes between charts on spaces of paths in a manifold: two charts along
 paths with the same ends differ by a time-dependent change of coordinates which is stationary near
@@ -169,8 +168,11 @@ variable [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- On each end, the partial derivative of a stationary map in the time variable vanishes. -/
 theorem fderiv_apply_one_zero (h : IsStationaryAtEnds a b O ψ) {s : ℝ} {v : F}
-    (hs : s ≤ a ∨ b ≤ s) (hv : (s, v) ∈ O) (hψ : DifferentiableAt ℝ ψ (s, v)) :
-    fderiv ℝ ψ (s, v) (1, 0) = 0 := by
+    (hs : s ≤ a ∨ b ≤ s) (hv : (s, v) ∈ O) : fderiv ℝ ψ (s, v) (1, 0) = 0 := by
+  -- Where `ψ` is not differentiable, its derivative is zero by convention.
+  by_cases hψ : DifferentiableAt ℝ ψ (s, v)
+  swap
+  · simp [fderiv_zero_of_not_differentiableAt hψ]
   -- Along the end, `ψ (·, v)` is constant, and an end is a set of unique differentiability.
   have hd : HasDerivAt (fun t : ℝ ↦ ψ (t, v)) (fderiv ℝ ψ (s, v) (1, 0)) s :=
     hψ.hasFDerivAt.comp_hasDerivAt s ((hasDerivAt_id s).prodMk (hasDerivAt_const s v))
@@ -207,7 +209,7 @@ theorem fderiv (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O) (hψ : Differen
     refine ContinuousLinearMap.prod_ext ?_ ?_
     · ext
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply]
-      rw [h.fderiv_apply_one_zero hs' hv hd, h.fderiv_apply_one_zero hm hv' hd']
+      rw [h.fderiv_apply_one_zero hs' hv, h.fderiv_apply_one_zero hm hv']
     · have hsp (t : ℝ) (ht : DifferentiableAt ℝ ψ (t, v)) :
           (_root_.fderiv ℝ ψ (t, v)).comp (.inr ℝ ℝ F) = _root_.fderiv ℝ (fun w ↦ ψ (t, w)) v :=
         (ht.hasFDerivAt.comp v (hasFDerivAt_prodMk_right t v)).fderiv.symm
@@ -534,8 +536,7 @@ private theorem coeFn_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
     · rw [indicator_of_notMem hs, zero_smul]
       have hs' : s ≤ a ∨ b ≤ s := by rw [mem_Icc] at hs; grind
       ext
-      simpa [timeFDeriv] using (h.fderiv_apply_one_zero hs' (hξ s)
-        (hdiff.differentiableAt (hO.mem_nhds (hξ s)))).symm
+      simpa [timeFDeriv] using (h.fderiv_apply_one_zero hs' (hξ s)).symm
   rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, htime]
   ext
   simp [timeFDeriv, spaceFDeriv, ← map_add]
