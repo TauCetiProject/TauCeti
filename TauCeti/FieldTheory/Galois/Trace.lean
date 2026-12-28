@@ -57,9 +57,10 @@ variable (G A : Type*) {B : Type*} [Group G] [CommRing A] [CommRing B] [IsDomain
 
 attribute [local instance] FractionRing.liftAlgebra
 
+omit [Fintype G] in
 /-- The passage to fraction fields in the next two theorems: `B` is finite over `A`, the extension
 of fraction fields is Galois, and `G` is its Galois group, compatibly with the action on `B`. -/
-private theorem fractionRing_aux [IsDomain A] :
+private theorem fractionRing_aux [Finite G] [IsDomain A] :
     Module.Finite A B ∧ IsGalois (FractionRing A) (FractionRing B) ∧
       ∃ e : G ≃ Gal(FractionRing B/FractionRing A), ∀ (g : G) (x : B),
         e g (algebraMap B (FractionRing B) x) = algebraMap B (FractionRing B) (g • x) :=
