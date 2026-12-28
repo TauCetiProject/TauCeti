@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.BoundedVariation.TotalVariation
+public import TauCeti.Analysis.BoundedVariation.OneDimensional.Basic
 public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.Floor
-import TauCeti.Algebra.Order.Floor.Ring
+import Mathlib.MeasureTheory.Integral.IntervalAverage
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Comparison
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.MeasureTheory.Covering.DensityTheorem
@@ -18,6 +19,7 @@ import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 import TauCeti.MeasureTheory.Measure.IntegerSlabs
 import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Variation
+import TauCeti.Order.Interval.Set.RealGrid
 
 /-!
 # Cell averages and piecewise constant reconstructions
@@ -39,7 +41,6 @@ essential variation. Finally the Poincaré inequality on each cell bounds the `L
 
 ## Main definitions
 
-* `TauCeti.essVar u`: the essential variation `|Du|(ℝ)` of `u : ℝ → ℝ`.
 * `TauCeti.cellAverage Δx u₀ j`: the average of `u₀` over `[j Δx, (j + 1) Δx]`.
 * `TauCeti.finiteVolumeReconstruction Δx v`: the function with value `v j` on `[j Δx, (j + 1) Δx)`.
 
@@ -69,10 +70,6 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-/-- The essential variation of `u : ℝ → ℝ`: the total variation of its distributional derivative
-on the whole line, possibly infinite. It depends only on the almost everywhere class of `u`. -/
-noncomputable abbrev essVar (u : ℝ → ℝ) : ℝ≥0∞ := totalVariationOn volume ⊤ u
-
 /-- The average of `u₀` over the cell `[j Δx, (j + 1) Δx]`. -/
 noncomputable def cellAverage (Δx : ℝ) (u₀ : ℝ → ℝ) (j : ℤ) : ℝ :=
   (∫ x in (j * Δx)..((j + 1) * Δx), u₀ x) / Δx
@@ -95,16 +92,17 @@ variable {Δx : ℝ}
 /-- The reconstruction takes the value `v j` on cell `j`. -/
 theorem finiteVolumeReconstruction_of_mem (v : ℤ → ℝ) {x : ℝ} {j : ℤ}
     (hx : x ∈ Ico (j * Δx) ((j + 1) * Δx)) : finiteVolumeReconstruction Δx v x = v j := by
-  -- a nonempty cell has positive width
-  have hΔx : 0 < Δx := by nlinarith [hx.1.trans_lt hx.2]
-  rw [finiteVolumeReconstruction, (floor_div_eq_iff_mem_Ico hΔx).2 hx]
+  rw [← Real.gridCell_eq_Ico] at hx
+  have hΔx := Real.pos_of_mem_gridCell hx
+  rw [finiteVolumeReconstruction, (Real.mem_gridCell_iff_floor hΔx j x).1 hx]
 
 /-- The reconstruction is measurable. -/
 theorem measurable_finiteVolumeReconstruction (Δx : ℝ) (v : ℤ → ℝ) :
     Measurable (finiteVolumeReconstruction Δx v) :=
   (measurable_of_countable v).comp (measurable_id.div_const Δx).floor
 
-/-- The reconstruction is locally integrable: on a compact set it takes finitely many values. -/
+/-- The reconstruction is locally integrable for every mesh width, including zero and
+negative widths. -/
 theorem locallyIntegrable_finiteVolumeReconstruction (Δx : ℝ) (v : ℤ → ℝ) :
     LocallyIntegrable (finiteVolumeReconstruction Δx v) := by
   refine (locallyIntegrable_iff (μ := volume)).2 fun K hK ↦ ?_
@@ -192,20 +190,19 @@ theorem cellAverage_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 �
   simp only [cellAverage_def, div_eq_inv_mul, ← smul_eq_mul,
     intervalIntegral.integral_smul, smul_comm Δx⁻¹ c]
 
-/-- Almost everywhere bounds on the initial data hold at every cell average. -/
-theorem cellAverage_mem_Icc (hΔx : Δx ≠ 0) {u₀ : ℝ → ℝ} (hu₀ : LocallyIntegrable u₀ volume)
-    {m M : ℝ} (h : ∀ᵐ x, u₀ x ∈ Icc m M) (j : ℤ) : cellAverage Δx u₀ j ∈ Icc m M := by
-  have hs : ∀ᵐ s, u₀ (Δx * s + j * Δx) ∈ Icc m M :=
-    ((measurePreserving_add_right volume (j * Δx)).quasiMeasurePreserving.comp
-      (Measure.quasiMeasurePreserving_smul volume hΔx)).ae h
-  have hi : IntervalIntegrable (fun s ↦ u₀ (Δx * s + j * Δx)) volume 0 1 :=
-    hu₀.intervalIntegrable_comp_mul_add _ _ _ _
-  rw [cellAverage_eq_intervalIntegral hΔx]
-  constructor
-  · simpa using intervalIntegral.integral_mono_ae zero_le_one
-      (intervalIntegrable_const (c := m)) hi (hs.mono fun _ hx ↦ hx.1)
-  · simpa using intervalIntegral.integral_mono_ae zero_le_one hi
-      (intervalIntegrable_const (c := M)) (hs.mono fun _ hx ↦ hx.2)
+/-- Almost everywhere bounds on a cell also hold for its average. -/
+theorem cellAverage_mem_Icc (hΔx : Δx ≠ 0) {u₀ : ℝ → ℝ} {j : ℤ}
+    (hu₀ : IntervalIntegrable u₀ volume (j * Δx) ((j + 1) * Δx)) {m M : ℝ}
+    (h : ∀ᵐ x ∂volume.restrict (uIoc (j * Δx) ((j + 1) * Δx)), u₀ x ∈ Icc m M) :
+    cellAverage Δx u₀ j ∈ Icc m M := by
+  have hlen : (j + 1) * Δx - j * Δx = Δx := by ring
+  have havg := interval_average_eq_div u₀ (j * Δx) ((j + 1) * Δx)
+  rw [hlen] at havg
+  rw [cellAverage_def, ← havg]
+  refine (convex_Icc m M).set_average_mem isClosed_Icc ?_ (by finiteness) h
+    (intervalIntegrable_iff.mp hu₀)
+  rw [Real.volume_uIoc, hlen]
+  exact (ENNReal.ofReal_pos.mpr (abs_pos.mpr hΔx)).ne'
 
 /-- A cell average is the average over the open cell. -/
 theorem cellAverage_eq_setAverage (hΔx : 0 < Δx) (u₀ : ℝ → ℝ) (j : ℤ) :
@@ -232,11 +229,12 @@ theorem cellAverage_finiteVolumeReconstruction (hΔx : Δx ≠ 0) (v : ℤ → �
     integral_Ioc_eq_integral_Ioo, setIntegral_congr_fun measurableSet_Ioo hconst]
   simp
 
-/-- For almost every `s`, all the samples `u₀ (Δx s + j Δx)` with `j : ℤ` are Lebesgue values of
-a locally integrable `u₀`, so their grid variation is at most the essential variation. -/
+/-- For almost every `s`, the samples `j ↦ u₀ (Δx s + j Δx)` of a locally integrable `u₀`
+have grid variation at most the essential variation of `u₀`. -/
 theorem ae_gridTV_comp_mul_add_le {u₀ : ℝ → ℝ} (hu₀ : LocallyIntegrable u₀ volume)
     (hΔx : 0 < Δx) : ∀ᵐ s, gridTV (fun j : ℤ ↦ u₀ (Δx * s + j * Δx)) ≤ essVar u₀ := by
   have hae := IsUnifLocDoublingMeasure.ae_tendsto_average_closedBall_norm_sub volume hu₀
+  -- For almost every shift, all the samples are Lebesgue values simultaneously.
   have hall : ∀ᵐ s, ∀ j : ℤ, Tendsto (fun r ↦ ⨍ y in Metric.closedBall (Δx * s + j * Δx) r,
       ‖u₀ y - u₀ (Δx * s + j * Δx)‖) (𝓝[>] 0) (𝓝 0) :=
     ae_all_iff.2 fun j ↦ ((measurePreserving_add_right volume (j * Δx)).quasiMeasurePreserving.comp
@@ -271,28 +269,28 @@ theorem gridTV_cellAverage_le (hΔx : 0 < Δx) {u₀ : ℝ → ℝ} (hu₀ : Loc
     _ = essVar u₀ := by simp
 
 /-- **The projection error.** The piecewise constant reconstruction of the cell averages of a
-locally integrable `u₀` is within `Δx essVar u₀` of `u₀` in `L¹`, by the Poincaré inequality on
-each cell. -/
+locally integrable `u₀` is within `Δx essVar u₀` of `u₀` in `L¹`. -/
 theorem lintegral_finiteVolumeReconstruction_sub_le (hΔx : 0 < Δx) {u₀ : ℝ → ℝ}
     (hu₀ : LocallyIntegrable u₀ volume) :
     ∫⁻ x, ‖finiteVolumeReconstruction Δx (cellAverage Δx u₀) x - u₀ x‖ₑ ≤
       ENNReal.ofReal Δx * essVar u₀ := by
-  have hcell (x : ℝ) (j : ℤ) := floor_div_eq_iff_mem_Ico hΔx (x := x) (j := j)
   have hlen (j : ℤ) : (j + 1) * Δx - j * Δx = Δx := by ring
   -- the open cells, as open sets; `hI` gives their underlying sets
   obtain ⟨I, hI⟩ : ∃ I : ℤ → Opens ℝ, ∀ j, (I j : Set ℝ) = Ioo (j * Δx) ((j + 1) * Δx) :=
     ⟨fun j ↦ ⟨Ioo (j * Δx) ((j + 1) * Δx), isOpen_Ioo⟩, fun _ ↦ rfl⟩
   have hIeq (j : ℤ) : I j = ⟨Ioo (j * Δx) ((j + 1) * Δx), isOpen_Ioo⟩ := Opens.ext (hI j)
-  have hdisj : Pairwise fun i j ↦ Disjoint (I i) (I j) := fun i j hij ↦
-    Opens.coe_disjoint.1 <| Set.disjoint_left.2 fun x hi hj ↦ by
-      rw [hI] at hi hj
-      exact hij (((hcell x i).2 (Ioo_subset_Ico_self hi)).symm.trans
-        ((hcell x j).2 (Ioo_subset_Ico_self hj)))
-  have hcover : ⋃ j : ℤ, Ico (j * Δx) ((j + 1) * Δx) = univ :=
-    eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨_, (hcell x _).1 rfl⟩
-  rw [← setLIntegral_univ, ← hcover, lintegral_iUnion (fun _ ↦ measurableSet_Ico)
-    fun i j hij ↦ Set.disjoint_left.2 fun x hi hj ↦ hij (((hcell x i).2 hi).symm.trans
-      ((hcell x j).2 hj))]
+  have hcells : Pairwise fun i j : ℤ ↦
+      Disjoint (Ico (i * Δx) ((i + 1) * Δx)) (Ico (j * Δx) ((j + 1) * Δx)) := by
+    intro i j hij
+    rw [← Real.gridCell_eq_Ico, ← Real.gridCell_eq_Ico]
+    exact Real.pairwise_disjoint_gridCell Δx hij
+  have hdisj : Pairwise fun i j ↦ Disjoint (I i) (I j) := by
+    intro i j hij
+    rw [← Opens.coe_disjoint, hI, hI]
+    exact (hcells hij).mono Ioo_subset_Ico_self Ioo_subset_Ico_self
+  have hcover : ⋃ j : ℤ, Ico (j * Δx) ((j + 1) * Δx) = univ := by
+    simpa only [Real.gridCell_eq_Ico] using Real.iUnion_gridCell hΔx
+  rw [← setLIntegral_univ, ← hcover, lintegral_iUnion (fun _ ↦ measurableSet_Ico) hcells]
   calc ∑' j : ℤ, ∫⁻ x in Ico (j * Δx) ((j + 1) * Δx),
         ‖finiteVolumeReconstruction Δx (cellAverage Δx u₀) x - u₀ x‖ₑ
       = ∑' j : ℤ, ∫⁻ x in I j, ‖u₀ x - ⨍ y in I j, u₀ y‖ₑ := by

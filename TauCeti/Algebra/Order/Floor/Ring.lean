@@ -81,7 +81,6 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 * `TauCeti.finite_setOf_mem_Icc_natCast_mul_eq_intCast`: for `N ≠ 0`, the points `q` of
   `[a, b]` with `N q` an integer form a finite set.
 * `TauCeti.fract_inv_two`: `{1/2} = 1/2`.
-* `TauCeti.floor_div_eq_iff_mem_Ico`: the half-open cell indexed by `⌊x / δ⌋`.
 * `TauCeti.mem_Icc_mul_floor_div`: `x ∈ [δ ⌊x / δ⌋, δ (⌊x / δ⌋ + 1)]`.
 * `TauCeti.mem_Ioo_mul_floor_div`: for `x ∉ δ ℤ`, `x ∈ (δ ⌊x / δ⌋, δ (⌊x / δ⌋ + 1))`.
 * `TauCeti.ceil_div_eq_floor_div_add_one`: for `x ∉ δ ℤ`, `⌈x / δ⌉ = ⌊x / δ⌋ + 1`.
@@ -370,11 +369,6 @@ variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRin
 @[simp]
 theorem fract_inv_two : Int.fract (2⁻¹ : K) = 2⁻¹ :=
   Int.fract_eq_self.mpr ⟨by positivity, inv_lt_one_of_one_lt₀ one_lt_two⟩
-
-/-- A point lies in cell `j` exactly when `⌊x / δ⌋ = j`. -/
-theorem floor_div_eq_iff_mem_Ico (hδ : 0 < δ) {x : K} {j : ℤ} :
-    ⌊x / δ⌋ = j ↔ x ∈ Set.Ico (j * δ) ((j + 1) * δ) := by
-  rw [Int.floor_eq_iff, le_div_iff₀ hδ, div_lt_iff₀ hδ, Set.mem_Ico]
 
 /-- For a step `δ > 0`, the point `x` lies in the interval `[δ m, δ (m + 1)]` with
 `m = ⌊x / δ⌋`. -/
