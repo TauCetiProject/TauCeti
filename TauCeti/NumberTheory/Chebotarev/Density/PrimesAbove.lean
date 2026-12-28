@@ -14,7 +14,6 @@ import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Chebotarev.Primes.AboveRamifiedPrimes
-import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 
 /-!
@@ -36,9 +35,6 @@ Chebotarev theorem computes; the restrictions of `Gal(M L / L)` to `M` are exact
 
 ## Main results
 
-* `NumberField.Chebotarev.map_restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg`: restriction along
-  a change of base field carries the Frobenius class of a prime `𝔓` to the power `f` of the
-  Frobenius class of the prime below, where `f` is the residue degree of `𝔓` over the smaller base.
 * `NumberField.Chebotarev.hasDirichletDensity_primesAbove_biUnion_frobeniusPrimeSet_mk`: the
   density of the pull-back, for a set of automorphisms closed under conjugation and in a tower of
   fields.
@@ -70,28 +66,6 @@ variable {F K H L : Type*} [Field F] [NumberField F] [Field K] [NumberField K]
   [Field H] [NumberField H] [Field L] [NumberField L]
   [Algebra F K] [Algebra F H] [Algebra F L] [Algebra K L] [Algebra H L]
   [IsScalarTower F K L] [IsScalarTower F H L] [IsGalois F H] [IsGalois K L]
-
-/-- **Frobenius classes along a change of base field.** Let `H / F` and `L / K` be Galois extensions
-of number fields with `H ⊆ L` over `F ⊆ K`, and let `𝔓` be a prime of `K` that is unramified in `L`
-and lies above a prime of `F` that is unramified in `H`. Restriction `Gal(L/K) → Gal(H/F)` carries
-the Frobenius class of `𝔓` to the `f`-th power of the Frobenius class of the prime below, where `f`
-is the residue degree of `𝔓` over `F`. -/
-theorem map_restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg {𝔓 : HeightOneSpectrum (𝓞 K)}
-    {C : ConjClasses Gal(L/K)} {D : ConjClasses Gal(H/F)}
-    (h𝔓 : 𝔓 ∈ frobeniusPrimeSet K L C) (h𝔭 : 𝔓.under (𝓞 F) ∈ frobeniusPrimeSet F H D) :
-    C.map (restrictRestrictAlgEquivMapHom F H K L) = D ^ 𝔓.asIdeal.inertiaDeg (𝓞 F) := by
-  obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
-  obtain ⟨τ, rfl⟩ := ConjClasses.mk_surjective D
-  obtain ⟨⟨Q, hQ, hQ𝔓⟩, hσ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk h𝔓
-  have hQK : Q.under (𝓞 K) = 𝔓.asIdeal := hQ𝔓.over.symm
-  have hQF : (Q.under (𝓞 H)).LiesOver (𝔓.under (𝓞 F)).asIdeal := ⟨by
-    rw [Ideal.under_under, HeightOneSpectrum.under_asIdeal, ← hQK, Ideal.under_under]⟩
-  obtain ⟨γ, hγ⟩ := exists_isArithFrobAt_conj_of_mem_frobeniusPrimeSet_mk h𝔭 (Q.under (𝓞 H))
-  have := isUnramifiedAt_of_mem_frobeniusPrimeSet h𝔭 (Q.under (𝓞 H))
-  have h := restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg (F := F) (H := H) hσ hγ
-  rw [hQK] at h
-  rw [ConjClasses.map_mk, h, ← ConjClasses.mk_pow]
-  exact congrArg (· ^ _) (ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨γ, rfl⟩).symm)
 
 /-- At a prime of residue degree one over `F` at which nothing ramifies, the restriction to `H` of
 its Frobenius class in `L / K` is the Frobenius class in `H / F` of the prime below. -/

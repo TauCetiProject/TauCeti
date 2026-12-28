@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.NumberTheory.NumberField.DirichletDensity
-public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.FieldTheory.IntermediateField.PrimeDegree
@@ -59,8 +59,9 @@ private theorem exists_frobeniusPrimeSet_eq :
     rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj, Set.mem_singleton_iff]
     exact ⟨fun h ↦ e.injective (isConj_iff_eq.mp (e.toMonoidHom.map_isConj h)),
       fun h ↦ h ▸ .refl _⟩
-  · rw [Chebotarev.frobeniusPrimeSet_galEquivZMod_symm_eq_setOf_natCast_absNorm_eq _ 4 (by decide)]
-    rfl
+  · have h3 : ((-1 : (ZMod 4)ˣ) : ZMod 4) = 3 := by decide
+    rw [Chebotarev.frobeniusPrimeSet_galEquivZMod_symm_eq_setOf_natCast_absNorm_eq _ 4 (by decide),
+      h3]
 
 /-- `[ℚ(i) : ℚ] = 2`. -/
 private theorem finrank_adjoin_I : Module.finrank ℚ ℚ⟮Complex.I⟯ = 2 := by
