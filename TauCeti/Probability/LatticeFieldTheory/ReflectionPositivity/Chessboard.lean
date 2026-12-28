@@ -120,7 +120,6 @@ private theorem disagreement_piecewise_add_lt (h : IsEdgeReflection G θ s) {v w
       2 * disagreement G g := by
   let d (g : V → X) (x y : V) : ℕ := if G.Adj x y ∧ g x ≠ g y then 1 else 0
   have hdθ (x y : V) : d g (θ x) (θ y) = if G.Adj x y ∧ g (θ x) ≠ g (θ y) then 1 else 0 := by
-    -- CHECK: the decidability instances still agree after rewriting the condition.
     simp only [d, h.adj_iff]
   have hle (x y : V) : d (s.piecewise g (g ∘ θ)) x y + d (s.piecewise (g ∘ θ) g) x y ≤
       if (x ∈ s ↔ y ∈ s) then d g x y + d g (θ x) (θ y) else 0 := by
@@ -273,8 +272,7 @@ end Combinatorial
 
 section Product
 
-variable [Fintype V] [MeasurableSpace S] {μ : Measure (V → S)} {θ : V → V} {s : Set V}
-  {f : X → S → ℝ}
+variable [Fintype V] {θ : V → V} {s : Set V} {f : X → S → ℝ}
 
 open Classical in
 /-- The product over the half `s` of the functions `f (k v)` of the spins `φ v`. -/
@@ -302,6 +300,24 @@ private theorem halfProd_mul_halfProd_comp (hθ : Function.Involutive θ)
   · rw [ite_eq_right hv, ite_eq_right hv, one_mul, Set.piecewise_eq_of_notMem _ _ _ hv,
       Function.comp_apply]
 
+open Classical in
+private theorem ofReal_halfProd_mul_conj (hθ : Function.Involutive θ)
+    (hs : ∀ x, θ x ∈ s ↔ x ∉ s) (k l : V → X) (φ : V → S) :
+    (halfProd f s k φ : ℂ) * conj (halfProd f s l (φ ∘ θ) : ℂ) =
+      ((∏ v, f (s.piecewise k (l ∘ θ) v) (φ v) : ℝ) : ℂ) := by
+  rw [Complex.conj_ofReal, ← Complex.ofReal_mul, halfProd_mul_halfProd_comp hθ hs]
+
+private theorem dependsOn_halfProd (k : V → X) : DependsOn (fun φ ↦ halfProd f s k φ) s := by
+  classical
+  intro φ ψ h
+  simp only [halfProd]
+  refine prod_congr rfl fun v _ ↦ ?_
+  by_cases hv : v ∈ s
+  · rw [ite_eq_left hv, ite_eq_left hv, h v hv]
+  · rw [ite_eq_right hv, ite_eq_right hv]
+
+variable [MeasurableSpace S] {μ : Measure (V → S)}
+
 private theorem measurable_halfProd (hf : ∀ a, Measurable (f a)) (k : V → X) :
     Measurable fun φ ↦ halfProd f s k φ := by
   classical
@@ -313,15 +329,6 @@ private theorem measurable_halfProd (hf : ∀ a, Measurable (f a)) (k : V → X)
   · simp only [ite_eq_right hv]
     exact measurable_const
 
-private theorem dependsOn_halfProd (k : V → X) : DependsOn (fun φ ↦ halfProd f s k φ) s := by
-  classical
-  intro φ ψ h
-  simp only [halfProd]
-  refine prod_congr rfl fun v _ ↦ ?_
-  by_cases hv : v ∈ s
-  · rw [ite_eq_left hv, ite_eq_left hv, h v hv]
-  · rw [ite_eq_right hv, ite_eq_right hv]
-
 private theorem integrable_prod_comp [IsFiniteMeasure μ] (hf : ∀ a, Measurable (f a)) {C : ℝ}
     (hC : ∀ a t, |f a t| ≤ C) (k : V → X) : Integrable (fun φ ↦ ∏ v, f (k v) (φ v)) μ := by
   refine Integrable.of_bound (Finset.measurable_fun_prod _ fun v _ ↦
@@ -329,13 +336,6 @@ private theorem integrable_prod_comp [IsFiniteMeasure μ] (hf : ∀ a, Measurabl
     (ae_of_all _ fun φ ↦ ?_)
   rw [Real.norm_eq_abs, abs_prod]
   exact prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun v _ ↦ hC _ _
-
-open Classical in
-private theorem ofReal_halfProd_mul_conj (hθ : Function.Involutive θ)
-    (hs : ∀ x, θ x ∈ s ↔ x ∉ s) (k l : V → X) (φ : V → S) :
-    (halfProd f s k φ : ℂ) * conj (halfProd f s l (φ ∘ θ) : ℂ) =
-      ((∏ v, f (s.piecewise k (l ∘ θ) v) (φ v) : ℝ) : ℂ) := by
-  rw [Complex.conj_ofReal, ← Complex.ofReal_mul, halfProd_mul_halfProd_comp hθ hs]
 
 open Classical in
 /-- Reflection positivity for products of functions of a single spin: the Cauchy–Schwarz inequality
@@ -363,7 +363,6 @@ private theorem sq_integral_prod_le [IsFiniteMeasure μ] (hμ : IsReflectionPosi
     (measurable_halfProd hf (g ∘ θ)).complex_ofReal
     (fun φ ψ h ↦ congrArg Complex.ofReal (dependsOn_halfProd (g ∘ θ) h))
     (hint _ _) (hint _ _) (hint _ _)
-  -- CHECK: `simp only` rewrites the integrals in `key`, stated with beta-reduced `f` and `g`.
   simp only [hval, hθθ, Set.piecewise_same, Complex.norm_real, Real.norm_eq_abs,
     Complex.ofReal_re] at key
   exact key
@@ -411,7 +410,6 @@ theorem chessboard (hG : G.Preconnected)
       have hw : w ∈ s := by_contra fun hw ↦ hv (hsep.mpr hw)
       refine ⟨θ, sᶜ, hθ.compl, (Set.mem_compl_iff s v).mpr hv, Set.notMem_compl_iff.mpr hw,
         fun g ↦ ?_⟩
-      -- CHECK: `Set.piecewise_compl` matches the decidability instances chosen here.
       rw [Set.piecewise_compl, Set.piecewise_compl, mul_comm]
       exact hCS g
   · obtain ⟨v⟩ := (inferInstance : Nonempty V)

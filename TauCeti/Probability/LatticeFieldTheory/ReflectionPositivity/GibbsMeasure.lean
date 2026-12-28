@@ -78,9 +78,10 @@ private theorem innerWeight_add_innerWeight_add_crossWeight (hθ : Function.Invo
     innerWeight θ s x y + innerWeight θ s (θ x) (θ y) + crossWeight θ s x y = 1 := by
   have hx := hs x
   have hy := hs y
-  simp only [innerWeight, crossWeight, hθ x, hθ y]
-  -- CHECK: in each case either the membership hypotheses contradict each other or the claim is an
-  -- identity between numerals.
+  have hx' : θ (θ x) ∈ s ↔ x ∈ s := by rw [hθ x]
+  have hy' : θ (θ y) ∈ s ↔ y ∈ s := by rw [hθ y]
+  simp only [innerWeight, crossWeight]
+  -- Either the memberships contradict each other, or the claim is an identity between numerals.
   split_ifs <;> first | (exfalso; tauto) | norm_num
 
 private theorem pairCoupling_map [DecidableEq V] (hθ : Function.Involutive θ)

@@ -63,7 +63,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology
-open scoped ComplexConjugate ComplexOrder Nat
+open scoped ComplexConjugate ComplexOrder
 
 namespace TauCeti.LatticeFieldTheory
 
@@ -117,7 +117,6 @@ theorem IsReflectionPositive.integral_mul_conj_nonneg (h : IsReflectionPositive 
   swap
   · exact (integral_undef hint).ge
   -- Truncate `f` where it is larger than `n`, and let `n` tend to infinity.
-  -- CHECK: membership in `T n` unfolds to the inequality where a proof of one is used as the other.
   let T (n : ℕ) : Set ℂ := {z | ‖z‖ ≤ n}
   let g (n : ℕ) (φ : V → S) : ℂ := (T n).indicator id (f φ)
   have hT (n : ℕ) : MeasurableSet (T n) := measurableSet_le measurable_norm measurable_const
@@ -179,7 +178,6 @@ private theorem norm_sq_le_of_forall_nonneg (hA : 0 ≤ A) (hD : 0 ≤ D)
     simp only [map_mul, Complex.conj_ofReal, Complex.add_re, Complex.mul_re, Complex.mul_im,
       Complex.conj_re, Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im] at ht
     rw [Complex.normSq_apply]
-    -- CHECK: `ht` and the goal agree up to `ring`, so `linarith` closes it.
     linarith
   have hd := discrim_le_zero key
   rw [discrim] at hd
@@ -280,12 +278,14 @@ variable [Fintype V] {ν : V → Measure S} [∀ x, SigmaFinite (ν x)]
 /-- A function on configurations that splits into two conjugate copies of the same function `g`,
 of a common group `Z` of spins and of one of two disjoint groups `Y` of spins with the same law,
 has nonnegative integral against the product measure. -/
-private theorem integral_pi_nonneg_of_split {Z Y : Type*} [Fintype Z] [Fintype Y]
+private theorem integral_pi_nonneg_of_split {Z Y : Type*} [Finite Z] [Finite Y]
     (e : Z ⊕ (Y ⊕ Y) ≃ V) (hν : ∀ y, ν (e (.inr (.inr y))) = ν (e (.inr (.inl y))))
     {G : (V → S) → ℂ} (g : (Z → S) → (Y → S) → ℂ)
     (hG : ∀ φ, G φ = g (fun z ↦ φ (e (.inl z))) (fun y ↦ φ (e (.inr (.inl y)))) *
       conj (g (fun z ↦ φ (e (.inl z))) (fun y ↦ φ (e (.inr (.inr y)))))) :
     0 ≤ ∫ φ, G φ ∂Measure.pi ν := by
+  have := Fintype.ofFinite Z
+  have := Fintype.ofFinite Y
   let E : (V → S) ≃ᵐ (Z → S) × (Y → S) × (Y → S) :=
     ((MeasurableEquiv.piCongrLeft (fun _ : V ↦ S) e).symm.trans
       (MeasurableEquiv.sumPiEquivProdPi fun _ : Z ⊕ (Y ⊕ Y) ↦ S)).trans
@@ -302,14 +302,12 @@ private theorem integral_pi_nonneg_of_split {Z Y : Type*} [Fintype Z] [Fintype Y
       ((Measure.pi fun y ↦ ν (e (.inr (.inl y)))).prod
         (Measure.pi fun y ↦ ν (e (.inr (.inl y))))) := by
     simpa only [hν] using measurePreserving_sumPiEquivProdPi fun i ↦ ν (e (.inr i))
-  -- CHECK: the coercion of the composite equivalence `E` is defeq to the composition of the maps.
   have hE : MeasurePreserving E (Measure.pi ν) ((Measure.pi fun z ↦ ν (e (.inl z))).prod
       ((Measure.pi fun y ↦ ν (e (.inr (.inl y)))).prod
         (Measure.pi fun y ↦ ν (e (.inr (.inl y)))))) :=
     ((MeasurePreserving.id _).prod h3).comp (h2.comp h1)
   have hGE (φ : V → S) : G φ =
       (fun p : (Z → S) × (Y → S) × (Y → S) ↦ g p.1 p.2.1 * conj (g p.1 p.2.2)) (E φ) :=
-    -- CHECK: `E φ` reduces definitionally to the triple of restrictions of `φ`.
     hG φ
   have hGint : ∫ φ, G φ ∂Measure.pi ν = ∫ p : (Z → S) × (Y → S) × (Y → S),
       g p.1 p.2.1 * conj (g p.1 p.2.2) ∂(Measure.pi fun z ↦ ν (e (.inl z))).prod
@@ -324,7 +322,7 @@ private theorem integral_pi_nonneg_of_split {Z Y : Type*} [Fintype Z] [Fintype Y
 `θ x ∉ s`, and the reflections of the latter. -/
 private def splitEquiv (hθ : Function.Involutive θ) (s : Set V) :
     {x // x ∈ s ↔ θ x ∈ s} ⊕ ({x // x ∈ s ∧ θ x ∉ s} ⊕ {x // x ∈ s ∧ θ x ∉ s}) ≃ V :=
-  Equiv.ofBijective (Sum.elim Subtype.val (Sum.elim Subtype.val fun a ↦ θ a.1)) <| by
+  Equiv.ofBijective (Sum.elim Subtype.val (Sum.elim Subtype.val fun a ↦ θ a.val)) <| by
     constructor
     · rintro (⟨x, hx⟩ | ⟨x, hx⟩ | ⟨x, hx⟩) (⟨y, hy⟩ | ⟨y, hy⟩ | ⟨y, hy⟩) h <;>
         simp only [Sum.elim_inl, Sum.elim_inr] at h
@@ -370,28 +368,27 @@ theorem isReflectionPositive_pi (hθ : Function.Involutive θ)
   -- The spins of `s`, read off from the first two groups of the splitting.
   let Ψ (z : {x // x ∈ s ↔ θ x ∈ s} → S) (a : {x // x ∈ s ∧ θ x ∉ s} → S) (x : V) : S :=
     Sum.elim z (Sum.elim a a) (e.symm x)
-  have hinl (z : {x // x ∈ s ↔ θ x ∈ s}) : e (.inl z) = z.1 := rfl
-  have hl (a : {x // x ∈ s ∧ θ x ∉ s}) : e (.inr (.inl a)) = a.1 := rfl
-  have hr (a : {x // x ∈ s ∧ θ x ∉ s}) : e (.inr (.inr a)) = θ a.1 := rfl
+  have hinl (z : {x // x ∈ s ↔ θ x ∈ s}) : e (.inl z) = z.val := rfl
+  have hl (a : {x // x ∈ s ∧ θ x ∉ s}) : e (.inr (.inl a)) = a.val := rfl
+  have hr (a : {x // x ∈ s ∧ θ x ∉ s}) : e (.inr (.inr a)) = θ a.val := rfl
   refine integral_pi_nonneg_of_split e (fun a ↦ ?_) (fun z a ↦ f (Ψ z a)) fun φ ↦ ?_
   · rw [hr, hl]
-    exact hν a.1 a.2.1
+    exact hν a.val a.property.1
   congr 1
   · refine hfs fun x hx ↦ ?_
     obtain ⟨i, rfl⟩ := e.surjective x
     simp only [Ψ, Equiv.symm_apply_apply]
-    -- CHECK: `Sum.elim` reduces on the constructors and `e` on each summand, so `rfl` suffices.
     rcases i with z | a | a
     · rfl
     · rfl
-    · exact absurd hx a.2.2
+    · exact absurd hx a.property.2
   · refine congrArg (starRingEnd ℂ) (hfs fun x hx ↦ ?_)
     obtain ⟨i, rfl⟩ := e.surjective x
     simp only [Ψ, Equiv.symm_apply_apply, Function.comp_apply]
     rcases i with z | a | a
-    · rw [Sum.elim_inl, hinl, hfix z.1 hx (z.2.mp hx)]
+    · rw [Sum.elim_inl, hinl, hfix z.val hx (z.property.mp hx)]
     · rw [Sum.elim_inr, Sum.elim_inl, hl, hr]
-    · exact absurd hx a.2.2
+    · exact absurd hx a.property.2
 
 end Pi
 
@@ -401,11 +398,17 @@ end Pi
 `w(φ) = ∑_k c_k(φ) conj (c_k(φ ∘ θ))`, where the `c_k` are functions of the spins in `s`. A further
 factor `w₀(φ) conj (w₀(φ ∘ θ))` can be absorbed into the `c_k`. -/
 theorem IsReflectionPositive.withDensity_ofReal {κ : Type*} {t : Finset κ} {w : (V → S) → ℝ}
-    {c : κ → (V → S) → ℂ} (h : IsReflectionPositive μ θ s) (hw : Measurable w)
-    (hw0 : ∀ φ, 0 ≤ w φ) (hc : ∀ k ∈ t, Measurable (c k)) (hcs : ∀ k ∈ t, DependsOn (c k) s)
+    {c : κ → (V → S) → ℂ} (h : IsReflectionPositive μ θ s) (hw0 : ∀ φ, 0 ≤ w φ)
+    (hc : ∀ k ∈ t, Measurable (c k)) (hcs : ∀ k ∈ t, DependsOn (c k) s)
     (hint : ∀ k ∈ t, Integrable (fun φ ↦ c k φ * conj (c k (φ ∘ θ))) μ)
     (hwc : ∀ φ, (w φ : ℂ) = ∑ k ∈ t, c k φ * conj (c k (φ ∘ θ))) :
     IsReflectionPositive (μ.withDensity fun φ ↦ ENNReal.ofReal (w φ)) θ s := by
+  have hw : Measurable w := by
+    have hwre : w = fun φ ↦ (∑ k ∈ t, c k φ * conj (c k (φ ∘ θ))).re :=
+      funext fun φ ↦ by rw [← hwc φ, Complex.ofReal_re]
+    rw [hwre]
+    exact Complex.measurable_re.comp
+      (Finset.measurable_fun_sum _ fun k hk ↦ measurable_mul_conj (hc k hk) (hc k hk) θ)
   intro f hf ⟨C, hC⟩ hfs
   have hpt (φ : V → S) : (ENNReal.ofReal (w φ)).toReal • (f φ * conj (f (φ ∘ θ))) =
       ∑ k ∈ t, f φ * c k φ * conj (f (φ ∘ θ) * c k (φ ∘ θ)) := by
@@ -493,6 +496,38 @@ private theorem IsReflectionPositive.integral_mul_pow_nonneg (h : IsReflectionPo
     exact Finset.sum_nonneg fun i _ ↦
       ih (f := fun φ ↦ f φ * (u i φ : ℂ)) (hf.mul (hu i).complex_ofReal) (hgs i) (hgK i) (hgint i)
 
+/-- The exponential series, with division by the factorial. -/
+private theorem hasSum_cexp (z : ℂ) :
+    HasSum (fun k : ℕ ↦ z ^ k / (k.factorial : ℂ)) (Complex.exp z) := by
+  rw [Complex.exp_eq_exp_ℂ]
+  exact NormedSpace.expSeries_div_hasSum_exp z
+
+/-- The power series of the exponential weight `exp (∑_i u_i(φ) u_i(φ ∘ θ))` can be integrated term
+by term, for `u_i` bounded on the support of `f`. -/
+private theorem hasSum_integral_mul_pow (hu : ∀ i, Measurable (u i))
+    (hfK : ∀ φ, f φ ≠ 0 → ∀ i, ‖u i φ‖ ≤ K)
+    (hint : Integrable (fun φ ↦ f φ * conj (f (φ ∘ θ))) μ) :
+    HasSum
+      (fun k : ℕ ↦ ∫ φ, f φ * conj (f (φ ∘ θ)) *
+        ((∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ^ k / (k.factorial : ℂ)) ∂μ)
+      (∫ φ, f φ * conj (f (φ ∘ θ)) * Complex.exp (∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ∂μ) := by
+  have hX := measurable_sum_ofReal_mul hu θ
+  refine hasSum_integral_of_dominated_convergence
+    (fun k φ ↦ ‖f φ * conj (f (φ ∘ θ))‖ * ((∑ _i : ι, K * K) ^ k / (k.factorial : ℝ)))
+    (fun k ↦ hint.aestronglyMeasurable.mul ((hX.pow_const k).div_const _).aestronglyMeasurable)
+    (fun k ↦ ae_of_all _ fun φ ↦ ?_)
+    (ae_of_all _ fun φ ↦ (Real.summable_pow_div_factorial _).mul_left _) ?_
+    (ae_of_all _ fun φ ↦ (hasSum_cexp (∑ i, (u i φ : ℂ) * u i (φ ∘ θ))).mul_left
+      (f φ * conj (f (φ ∘ θ))))
+  · rw [norm_mul, norm_div, norm_pow, Complex.norm_natCast]
+    by_cases h0 : f φ * conj (f (φ ∘ θ)) = 0
+    · rw [h0, norm_zero, zero_mul, zero_mul]
+    · obtain ⟨h1, h2⟩ := ne_zero_of_mul_conj_ne_zero h0
+      have hle := norm_sum_ofReal_mul_le (hfK _ h1) (hfK _ h2)
+      gcongr
+  · simp only [tsum_mul_left]
+    exact hint.norm.mul_const _
+
 /-- The exponential weight `exp (∑_i u_i(φ) u_i(φ ∘ θ))` is reflection positive, for `u_i` bounded
 on the support of `f`: it is the sum of its power series. -/
 private theorem IsReflectionPositive.integral_mul_cexp_nonneg_of_bound
@@ -500,33 +535,11 @@ private theorem IsReflectionPositive.integral_mul_cexp_nonneg_of_bound
     (hf : Measurable f) (hfs : DependsOn f s) (hfK : ∀ φ, f φ ≠ 0 → ∀ i, ‖u i φ‖ ≤ K)
     (hint : Integrable (fun φ ↦ f φ * conj (f (φ ∘ θ))) μ) :
     0 ≤ ∫ φ, f φ * conj (f (φ ∘ θ)) * Complex.exp (∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ∂μ := by
-  have hX := measurable_sum_ofReal_mul hu θ
-  have hsum : HasSum
-      (fun k : ℕ ↦ ∫ φ, f φ * conj (f (φ ∘ θ)) *
-        ((∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ^ k / (k ! : ℂ)) ∂μ)
-      (∫ φ, f φ * conj (f (φ ∘ θ)) * Complex.exp (∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ∂μ) := by
-    refine hasSum_integral_of_dominated_convergence
-      (fun k φ ↦ ‖f φ * conj (f (φ ∘ θ))‖ * ((∑ _i : ι, K * K) ^ k / (k ! : ℝ)))
-      (fun k ↦ hint.aestronglyMeasurable.mul ((hX.pow_const k).div_const _).aestronglyMeasurable)
-      (fun k ↦ ae_of_all _ fun φ ↦ ?_)
-      (ae_of_all _ fun φ ↦ (Real.summable_pow_div_factorial _).mul_left _) ?_
-      (ae_of_all _ fun φ ↦ ?_)
-    · rw [norm_mul, norm_div, norm_pow, Complex.norm_natCast]
-      by_cases h0 : f φ * conj (f (φ ∘ θ)) = 0
-      · rw [h0, norm_zero, zero_mul, zero_mul]
-      · obtain ⟨h1, h2⟩ := ne_zero_of_mul_conj_ne_zero h0
-        have hle := norm_sum_ofReal_mul_le (hfK _ h1) (hfK _ h2)
-        -- CHECK: `gcongr` finds the positivity side goals and closes the main goal with `hle`.
-        gcongr
-    · simp only [tsum_mul_left]
-      exact hint.norm.mul_const _
-    · rw [Complex.exp_eq_exp_ℂ]
-      exact (NormedSpace.expSeries_div_hasSum_exp _).mul_left _
-  refine hsum.nonneg fun k ↦ ?_
+  refine (hasSum_integral_mul_pow hu hfK hint).nonneg fun k ↦ ?_
   have hpt (φ : V → S) : f φ * conj (f (φ ∘ θ)) *
-      ((∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ^ k / (k ! : ℂ)) =
+      ((∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ^ k / (k.factorial : ℂ)) =
         f φ * conj (f (φ ∘ θ)) * (∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ^ k *
-          (((k ! : ℝ)⁻¹ : ℝ) : ℂ) := by
+          (((k.factorial : ℝ)⁻¹ : ℝ) : ℂ) := by
     rw [Complex.ofReal_inv, Complex.ofReal_natCast]
     ring
   rw [integral_congr_ae (ae_of_all _ hpt), integral_mul_const]
