@@ -78,6 +78,8 @@ lemma smul_mem_skeletonLT {C : Set E} [CWComplex C] [T2Space E] [SMul G E]
 
 /-- A continuous translation carrying an open cell onto another also carries the corresponding
 closed cell onto the other closed cell. -/
+@[to_additive /-- A continuous additive translation carrying an open cell onto another also carries
+the corresponding closed cell onto the other closed cell. -/]
 lemma smul_closedCell_of_smul_openCell {C D C' D' : Set E} [RelCWComplex C D] [RelCWComplex C' D']
     [T2Space E] [SMul G E] [ContinuousConstSMul G E] {n m : ℕ} {g : G}
     {i : cell C n} {j : cell C' m}
@@ -90,6 +92,8 @@ lemma smul_closedCell_of_smul_openCell {C D C' D' : Set E} [RelCWComplex C D] [R
 
 /-- If `g` carries `openCell n i` onto some open cell and maps a point of `openCell n i` into
 `openCell m j`, then `g • openCell n i = openCell m j`. -/
+@[to_additive /-- If `g` carries `openCell n i` onto some open cell and maps a point of
+`openCell n i` into `openCell m j`, then `g +ᵥ openCell n i = openCell m j`. -/]
 lemma smul_openCell_eq_of_mem {C D : Set E} [RelCWComplex C D] [SMul G E]
     {n m : ℕ} {i : cell C n} {j : cell C m} {g : G}
     (hcell : ∃ (k : ℕ) (l : cell C k), g • openCell n i = openCell k l)
@@ -110,25 +114,32 @@ variable {C D : Set E} [RelCWComplex C D] [Monoid G] [MulAction G E] {n : ℕ}
 `(C, D)` onto an open `n`-cell, this translation of open cells is an action of `G` on the
 `n`-cells. It is the unique such action, since a cell is determined by its open cell
 (`TauCeti.smul_openCell`). -/
-@[implicit_reducible]
+@[to_additive (attr := implicit_reducible) /-- If an additive monoid `G` acts on `E`
+and carries every open `n`-cell of the relative CW complex `(C, D)` onto an open `n`-cell, this
+translation of open cells is an additive action of `G` on the `n`-cells. It is the unique such
+action, since a cell is determined by its open cell (`TauCeti.vadd_openCell`). -/]
 def cellMulAction : MulAction G (cell C n) :=
   letI : SMul G (cell C n) := ⟨fun g i ↦ (hcell g i).choose⟩
   Function.Injective.mulAction (openCell (C := C) n) (fun _ _ ↦ openCell_congr n)
     fun g i ↦ (hcell g i).choose_spec.symm
 
 /-- **The action on cells translates open cells.** -/
+@[to_additive /-- **The additive action on cells translates open cells.** -/]
 theorem smul_openCell (g : G) (i : cell C n) :
     letI := cellMulAction hcell
     g • openCell n i = openCell n (g • i) :=
   (hcell g i).choose_spec
 
 /-- The translate by `g` of a point of the open cell of `i` lies in the open cell of `g • i`. -/
+@[to_additive /-- The translate by `g` of a point of the open cell of `i` lies in the open cell of
+`g +ᵥ i`. -/]
 theorem smul_mem_openCell_smul (g : G) {i : cell C n} {y : E} (hy : y ∈ openCell n i) :
     letI := cellMulAction hcell
     g • y ∈ openCell n (g • i) :=
   smul_openCell hcell g i ▸ smul_mem_smul_set hy
 
 /-- The action on cells translates closed cells. -/
+@[to_additive /-- The additive action on cells translates closed cells. -/]
 theorem smul_closedCell [T2Space E] [ContinuousConstSMul G E] (g : G) (i : cell C n) :
     letI := cellMulAction hcell
     g • closedCell n i = closedCell n (g • i) :=
