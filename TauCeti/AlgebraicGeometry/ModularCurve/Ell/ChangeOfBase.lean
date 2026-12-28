@@ -35,6 +35,8 @@ of `p`, so it is surjective, flat or quasi-compact when `p` is.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.EllObj.isPullback_pullbackHom_base`: the base of the base change is the
+  fibre product `S ×_B B'`, through the projection.
 * `TauCeti.AlgebraicGeometry.EllObj.essImage_map_iff`: an object `(E/S)` of `Ell/B` lies in the
   essential image of `EllObj.map p` exactly when `S ⟶ B` factors through `p`.
 
@@ -107,6 +109,14 @@ noncomputable def pullbackHom (X : EllObj B) : (map p).obj (X.pullback p) ⟶ X 
 theorem pullbackHom_base (X : EllObj B) :
     (X.pullbackHom p).base = pullback.fst X.structureMap p :=
   baseChangeHom_base X _
+
+/-- On bases, the projection `X.pullbackHom p` exhibits the base of `X.pullback p` as the fibre
+product `S ×_B B'`. -/
+theorem isPullback_pullbackHom_base (X : EllObj B) :
+    IsPullback (X.pullbackHom p).base (X.pullback p).structureMap X.structureMap p := by
+  rw [pullbackHom_base]
+  -- `(X.pullback p).base` is the fibre product, by `pullback_base`
+  exact .of_hasPullback X.structureMap p
 
 /-- On total spaces, the projection `X.pullbackHom p` is the first projection of the fibre
 product `E ×_S (S ×_B B')`. -/
@@ -404,7 +414,8 @@ theorem baseChangeFunctorCompMapIso_hom_app_total (X : EllObj B') (T : Over X.ba
 
 /-- The components of `baseChangeFunctorCompMapIso` lie over the arrows to `X`. -/
 @[reassoc (attr := simp)]
-theorem baseChangeFunctorCompMapIso_hom_app_comp (X : EllObj B') (T : Over X.base) :
+theorem baseChangeFunctorCompMapIso_hom_app_comp_baseChangeFunctorHom (X : EllObj B')
+    (T : Over X.base) :
     (X.baseChangeFunctorCompMapIso p).hom.app T ≫ ((map p).obj X).baseChangeFunctorHom T =
       (map p).map (X.baseChangeFunctorHom T) :=
   -- `(map p).obj X` and `X` have the same curve, by `map_obj_curve`

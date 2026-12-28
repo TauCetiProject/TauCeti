@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Affine
+public import TauCeti.RingTheory.Invariant.BaseChange
 public import TauCeti.RingTheory.Invariant.Localization
 import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.AlgebraicGeometry.Pullbacks
@@ -56,6 +57,9 @@ role of the affine invariant quotient.
   arbitrary target schemes.
 * `TauCeti.AffineInvariantQuotient.existsUnique_specAlgebraMap_comp_eq`: the universal property of
   `Spec A ⟶ Spec R` for a ring `R ⊆ A` which is the ring of invariants of `A`.
+* `TauCeti.AffineInvariantQuotient.existsUnique_specAlgebraMap_tensorProduct_comp_eq`: the universal
+  property of `Spec (S ⊗[R] A) ⟶ Spec S` when `S` is flat over `R` or the order of `G` is invertible
+  in `S`.
 
 ## References
 
@@ -278,5 +282,48 @@ theorem existsUnique_specAlgebraMap_comp_eq (R : Type u) [CommRing R] [Algebra R
   refine ⟨inv i ≫ l, by simpa [← hi] using hl, fun k hk ↦ ?_⟩
   rw [IsIso.eq_inv_comp]
   exact hlu _ (by rw [← hk, ← hi, Category.assoc])
+
+section BaseChange
+
+open TensorProduct
+
+attribute [local instance] Algebra.TensorProduct.rightMulSemiringAction
+
+variable {R S : Type u} [CommRing R] [Algebra R A] [SMulCommClass G R A] [CommRing S] [Algebra R S]
+
+omit [Finite G] in
+/-- The projection `Spec (S ⊗[R] A) ⟶ Spec A` is equivariant, where `G` acts on `S ⊗[R] A` through
+the second factor. -/
+@[reassoc]
+theorem specComap_comp_specMap_includeRight (g : G) :
+    specComap (S ⊗[R] A) G g ≫ Spec.map (CommRingCat.ofHom
+        (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).toRingHom) =
+      Spec.map (CommRingCat.ofHom
+        (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).toRingHom) ≫ specComap A G g := by
+  rw [specComap_def, specComap_def, ← Spec.map_comp, ← Spec.map_comp]
+  exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun a ↦
+    Algebra.TensorProduct.rightMulSemiringAction_smul_tmul g (1 : S) a))
+
+/-- **Base change of the affine invariant quotient.** Let a finite group `G` act on `A` with ring of
+invariants `R ⊆ A`, and let `S` be an `R`-algebra which is flat, or in which the order of `G` is
+invertible. Then every `G`-invariant morphism from `Spec (S ⊗[R] A)` to an arbitrary scheme factors
+uniquely through `Spec (S ⊗[R] A) ⟶ Spec S`. -/
+theorem existsUnique_specAlgebraMap_tensorProduct_comp_eq [Algebra.IsInvariant R A G]
+    [FaithfulSMul R A] (hS : Module.Flat R S ∨ IsUnit (Nat.card G : S)) {X : Scheme.{u}}
+    (f : Spec (.of (S ⊗[R] A)) ⟶ X) (hf : ∀ g : G, specComap (S ⊗[R] A) G g ≫ f = f) :
+    ∃! h : Spec (.of S) ⟶ X, Spec.algebraMap S (S ⊗[R] A) ≫ h = f := by
+  have : Algebra.IsInvariant S (S ⊗[R] A) G := by
+    obtain _ | hS := hS
+    · exact TauCeti.Algebra.IsInvariant.baseChange ..
+    · exact TauCeti.Algebra.IsInvariant.baseChange_of_isUnit_card _ _ _ _ hS
+  have : FaithfulSMul S (S ⊗[R] A) := by
+    obtain _ | hS := hS
+    · exact (faithfulSMul_iff_algebraMap_injective _ _).mpr
+        (Algebra.TensorProduct.includeLeft_injective (S := S)
+          (FaithfulSMul.algebraMap_injective R A))
+    · exact TauCeti.Algebra.IsInvariant.faithfulSMul_baseChange_of_isUnit_card G _ _ _ hS
+  exact existsUnique_specAlgebraMap_comp_eq (G := G) S f hf
+
+end BaseChange
 
 end TauCeti.AffineInvariantQuotient

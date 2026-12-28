@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 import TauCeti.AlgebraicGeometry.Descent.Morphism
-import TauCeti.RingTheory.Invariant.BaseChange
 
 /-!
 # Base change of the quotient by a finite group
@@ -26,8 +25,8 @@ topology of `X/G` (`TauCeti.InvariantQuotient.isBasis_opensRange_chartι`). Over
 `Spec S` of `O` which maps to such a chart, with `A = Γ(X, U)`, the base change is
 `Spec (S ⊗ A) ⟶ Spec S`. Here `S` is the ring of invariants of `S ⊗ A`, because invariants commute
 with flat base change, and with every base change to a ring in which the order of `G` is invertible
-(`TauCeti.RingTheory.Invariant.BaseChange`). The universal property of the affine invariant quotient
-therefore applies.
+(`TauCeti.RingTheory.Invariant.BaseChange`). The affine case is
+`TauCeti.AffineInvariantQuotient.existsUnique_specAlgebraMap_tensorProduct_comp_eq`.
 
 ## References
 
@@ -63,43 +62,6 @@ theorem isBasis_opensRange_chartι (hσ : HasInvariantAffineCover σ) :
 
 attribute [local instance] Algebra.TensorProduct.rightMulSemiringAction
 
-open TensorProduct in
-/-- The affine case: the base change of `Spec A ⟶ Spec Aᴳ` to `Spec S` is the quotient of
-`Spec (S ⊗ A)` by `G` when `S` is flat over `Aᴳ` or the order of `G` is invertible in `S`. -/
-private theorem existsUnique_specAlgebraMap_tensorProduct_comp_eq {A : Type u} [CommRing A]
-    [MulSemiringAction G A] {S : Type u} [CommRing S] [Algebra (FixedPoints.subring A G) S]
-    (hS : Module.Flat (FixedPoints.subring A G) S ∨ IsUnit (Nat.card G : S)) {Z : Scheme.{u}}
-    (f : Spec (.of (S ⊗[FixedPoints.subring A G] A)) ⟶ Z)
-    (hf : ∀ g : G, AffineInvariantQuotient.specComap (S ⊗[FixedPoints.subring A G] A) G g ≫ f = f) :
-    ∃! φ : Spec (.of S) ⟶ Z, Spec.algebraMap S (S ⊗[FixedPoints.subring A G] A) ≫ φ = f := by
-  have : Algebra.IsInvariant S (S ⊗[FixedPoints.subring A G] A) G := by
-    obtain _ | hS := hS
-    · exact TauCeti.Algebra.IsInvariant.baseChange ..
-    · exact TauCeti.Algebra.IsInvariant.baseChange_of_isUnit_card _ _ _ _ hS
-  have : FaithfulSMul S (S ⊗[FixedPoints.subring A G] A) := by
-    obtain _ | hS := hS
-    · exact (faithfulSMul_iff_algebraMap_injective _ _).mpr
-        (Algebra.TensorProduct.includeLeft_injective (S := S) Subtype.val_injective)
-    · exact TauCeti.Algebra.IsInvariant.faithfulSMul_baseChange_of_isUnit_card G _ _ _ hS
-  exact AffineInvariantQuotient.existsUnique_specAlgebraMap_comp_eq (G := G) S f hf
-
-omit [Finite G] in
-open TensorProduct in
-/-- The map `Spec (S ⊗ A) ⟶ Spec A` is equivariant. -/
-private theorem specComap_comp_specMap_includeRight {A : Type u} [CommRing A]
-    [MulSemiringAction G A] {S : Type u} [CommRing S] [Algebra (FixedPoints.subring A G) S]
-    (g : G) :
-    AffineInvariantQuotient.specComap (S ⊗[FixedPoints.subring A G] A) G g ≫
-        Spec.map (CommRingCat.ofHom
-          (Algebra.TensorProduct.includeRight : A →ₐ[FixedPoints.subring A G] S ⊗ A).toRingHom) =
-      Spec.map (CommRingCat.ofHom
-          (Algebra.TensorProduct.includeRight : A →ₐ[FixedPoints.subring A G] S ⊗ A).toRingHom) ≫
-        AffineInvariantQuotient.specComap A G g := by
-  rw [AffineInvariantQuotient.specComap_def, AffineInvariantQuotient.specComap_def,
-    ← Spec.map_comp, ← Spec.map_comp]
-  exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun a ↦
-    Algebra.TensorProduct.rightMulSemiringAction_smul_tmul g (1 : S) a))
-
 /-- The case of an affine scheme `Spec S` over `O` which maps to the chart `Spec Γ(X, U)ᴳ`. -/
 private theorem existsUnique_pullback_snd_comp_eq (hσ : HasInvariantAffineCover σ)
     {X' O Z : Scheme.{u}} {p : X' ⟶ X} {q : X' ⟶ O} {i : O ⟶ quotient σ}
@@ -134,14 +96,14 @@ private theorem existsUnique_pullback_snd_comp_eq (hσ : HasInvariantAffineCover
     rw [← cancel_epi hsq.isoPullback.hom, hsq.isoPullback_hom_snd_assoc,
       hsq.isoPullback_hom_fst_assoc]
   simp only [key]
-  refine existsUnique_specAlgebraMap_tensorProduct_comp_eq (A := A)
+  refine AffineInvariantQuotient.existsUnique_specAlgebraMap_tensorProduct_comp_eq (A := A) (R := R)
     (hS.imp_left fun hψ ↦ RingHom.flat_algebraMap_iff.mp (Flat.SpecMap_iff.mp hψ)) (c' ≫ h)
     fun g ↦ ?_
   have : AffineInvariantQuotient.specComap (TensorProduct R S A) G g ≫ c' = c' ≫ σ' g⁻¹ := by
     refine hp.hom_ext ?_ ?_
     · rw [Category.assoc, Category.assoc, hc'p, hσ', reassoc_of% hc'p,
         ← specComap_fromSpec U.property.1 U.property.2,
-        reassoc_of% specComap_comp_specMap_includeRight]
+        AffineInvariantQuotient.specComap_comp_specMap_includeRight_assoc]
     · rw [Category.assoc, Category.assoc, hσ'q, hc'q,
         AffineInvariantQuotient.specComap_specAlgebraMap_assoc]
   rw [reassoc_of% this, hh]

@@ -500,7 +500,7 @@ theorem exists_isPullback_basicOpen_three_four :
   obtain ⟨C₂, h', h₂⟩ := hloc 4 (by norm_num)
   have hU : (U 3).ι.opensRange ⊔ (U 4).ι.opensRange = ⊤ := by
     rw [Scheme.Opens.opensRange_ι, Scheme.Opens.opensRange_ι]
-    exact B.basicOpen_natCast_sup_basicOpen_natCast (by norm_num)
+    exact B.basicOpen_natCast_sup_basicOpen_natCast_eq_top (by norm_num)
   obtain ⟨C, ι₁, ι₂, H⟩ :=
     CoarseModuliData.exists_isPullback_of_isOpenImmersion _ _ hU C₁ C₂ h₁ h₂
   exact ⟨C, C₁, C₂, ι₁, ι₂, ⟨h, h'⟩, H⟩
@@ -512,7 +512,7 @@ theorem exists_coarseModuliData : ∃ C : CoarseModuliData P, IsAffineHom C.stru
   obtain ⟨C, C₁, C₂, _, _, h, e₁, e₂, -⟩ := exists_isPullback_basicOpen_three_four D hD
   exact ⟨C, (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (P := @IsAffineHom) e₁ e₂ (by
     rw [Scheme.Opens.opensRange_ι, Scheme.Opens.opensRange_ι]
-    exact B.basicOpen_natCast_sup_basicOpen_natCast (by norm_num))).2 h⟩
+    exact B.basicOpen_natCast_sup_basicOpen_natCast_eq_top (by norm_num))).2 h⟩
 
 end ModuliProblem
 

@@ -98,6 +98,26 @@ theorem restrictCompIso_inv_app (P : ModuliProblem B) {B'' : Scheme.{u}} {q : B'
     (P.restrictCompIso h).inv.app X = P.map ((EllObj.mapCompIso h).hom.app X.unop).op :=
   (rfl)
 
+/-- Let `s` be a level structure on `Y`. Pulling it back to the base change of `Y`, and then along
+an arrow `k` of `Ell/B'` to this base change, is pulling it back along the composite of `k` with the
+projection to `Y`. -/
+theorem restrict_map_pullbackHom {X : EllObj B'} {Y : EllObj B} (k : X ⟶ Y.pullback p)
+    (s : P.obj (op Y)) :
+    (P.restrict p).map k.op (P.map (Y.pullbackHom p).op s) =
+      P.map ((EllObj.map p).map k ≫ Y.pullbackHom p).op s := by
+  rw [op_comp, Functor.map_comp_apply]
+  -- `(P.restrict p).map k.op` is `P.map ((EllObj.map p).map k).op` by definition of `restrict`
+  rfl
+
+/-- Let `k` be the arrow to the base change of `Y` which corresponds to an arrow `f` to `Y`. The
+pullback along `k` of the level structure which `s` induces on the base change is the pullback of
+`s` along `f`. -/
+theorem restrict_map_pullbackHomEquiv_symm {X : EllObj B'} {Y : EllObj B}
+    (f : (EllObj.map p).obj X ⟶ Y) (s : P.obj (op Y)) :
+    (P.restrict p).map ((EllObj.pullbackHomEquiv p X Y).symm f).op
+        (P.map (Y.pullbackHom p).op s) = P.map f.op s := by
+  rw [restrict_map_pullbackHom, EllObj.map_pullbackHomEquiv_symm_comp_pullbackHom]
+
 /-- The restriction of a relatively representable problem is relatively representable, by the same
 schemes. -/
 noncomputable def RelRepData.restrict (D : P.RelRepData) : (P.restrict p).RelRepData where

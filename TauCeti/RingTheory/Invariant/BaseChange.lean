@@ -107,13 +107,11 @@ theorem TauCeti.Algebra.IsInvariant.baseChange_of_isUnit_card [Ring B] [Algebra 
       ← tmul_sum, ← hr, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
       RingHom.id_apply, Algebra.algebraMap_eq_smul_one r, smul_tmul]⟩
 
-variable [CommRing B] [Algebra R B] [MulSemiringAction G B] [SMulCommClass G R B]
-  [Algebra.IsInvariant R B G]
-
 include G in
 /-- If `R` is the ring of invariants of a group acting on `B` whose order is invertible in `S`, then
 `S` injects into `S ⊗[R] B`: the trace `B → R` maps `1` to the order of the group. -/
-theorem TauCeti.Algebra.IsInvariant.faithfulSMul_baseChange_of_isUnit_card [FaithfulSMul R B]
+theorem TauCeti.Algebra.IsInvariant.faithfulSMul_baseChange_of_isUnit_card [Ring B] [Algebra R B]
+    [MulSemiringAction G B] [SMulCommClass G R B] [Algebra.IsInvariant R B G] [FaithfulSMul R B]
     (hG : IsUnit (Nat.card G : S)) : FaithfulSMul S (S ⊗[R] B) := by
   rw [faithfulSMul_iff_algebraMap_injective]
   cases subsingleton_or_nontrivial S

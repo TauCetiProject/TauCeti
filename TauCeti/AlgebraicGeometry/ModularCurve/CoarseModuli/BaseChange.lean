@@ -73,29 +73,15 @@ variable {V : EllObj B} {M M' : Scheme.{u}} {s : P.obj (op V)} {q : V.base ⟶ M
   {p : B' ⟶ B} {b : M' ⟶ M} {f' : M' ⟶ B'} {r : (V.pullback p).base ⟶ V.base}
   {q' : (V.pullback p).base ⟶ M'}
 
+/- In this section `r` is the morphism of bases of `V.pullbackHom p`, typed with the base of
+`V.pullback p` in place of the base of its image under `EllObj.map p`. The two are equal by
+`EllObj.map_obj_base`, but `rw` does not identify them. -/
+
 /-- The morphism of bases of the arrow of `Ell/B` attached to an arrow `k` to `V.pullback p`. -/
 private theorem map_comp_pullbackHom_base (hr : (V.pullbackHom p).base = r) {W : EllObj B'}
     (k : W ⟶ V.pullback p) : ((EllObj.map p).map k ≫ V.pullbackHom p).base = k.base ≫ r :=
   -- `(EllObj.map p).obj W` has the same base as `W`, by `EllObj.map_obj_base`
   (EllObj.comp_base _ _).trans (congrArg (k.base ≫ ·) hr)
-
-private theorem restrict_map_pullbackHom {W : EllObj B'} (k : W ⟶ V.pullback p) :
-    (P.restrict p).map k.op (P.map (V.pullbackHom p).op s) =
-      P.map ((EllObj.map p).map k ≫ V.pullbackHom p).op s := by
-  rw [op_comp, Functor.map_comp_apply]
-  -- `(P.restrict p).map k.op` is `P.map ((EllObj.map p).map k).op` by definition of `restrict`
-  rfl
-
-private theorem restrict_map_pullbackHomEquiv_symm {W : EllObj B'} (m : (EllObj.map p).obj W ⟶ V) :
-    (P.restrict p).map ((EllObj.pullbackHomEquiv p W V).symm m).op (P.map (V.pullbackHom p).op s) =
-      P.map m.op s := by
-  rw [restrict_map_pullbackHom, EllObj.map_pullbackHomEquiv_symm_comp_pullbackHom]
-
-private theorem isPullback_pullbackHom_base (hr : (V.pullbackHom p).base = r) :
-    IsPullback r (V.pullback p).structureMap V.structureMap p := by
-  obtain rfl := hr.symm.trans (EllObj.pullbackHom_base p V)
-  -- `(V.pullback p).base` is the fibre product, by `EllObj.pullback_base`
-  exact .of_hasPullback V.structureMap p
 
 /-- If `q` is universal over `i ≫ b`, then its base change `q'` is universal over `i`. -/
 private theorem isUniversalOver_restrict (hq : q ≫ f = V.structureMap)
@@ -106,7 +92,7 @@ private theorem isUniversalOver_restrict (hq : q ≫ f = V.structureMap)
       q' i := by
   refine isUniversalOver_iff.mpr fun Z g hg ↦ ?_
   have hsq : IsPullback r q' q b :=
-    .of_bot (by rw [h₂, hq]; exact isPullback_pullbackHom_base hr) h₁.symm hM
+    .of_bot (by rw [h₂, hq]; exact hr ▸ V.isPullback_pullbackHom_base p) h₁.symm hM
   let E := ((IsPullback.of_hasPullback q' i).flip.paste_vert hsq.flip).flip.isoPullback
   have hE₁ : E.hom ≫ pullback.fst q (i ≫ b) = pullback.fst q' i ≫ r :=
     IsPullback.isoPullback_hom_fst _
@@ -145,8 +131,8 @@ private theorem isUniversalOver_restrict (hq : q ≫ f = V.structureMap)
       exact hm
     · rw [Category.assoc, Category.assoc, h₂, (a m).base_structureMap]
   have hkl' := hg (a k) (a l) c (hac k hk) (hac l hl)
-    ((restrict_map_pullbackHomEquiv_symm (W := W') k).trans
-      (hkl.trans (restrict_map_pullbackHomEquiv_symm (W := W') l).symm))
+    ((restrict_map_pullbackHomEquiv_symm p (X := W') k s).trans
+      (hkl.trans (restrict_map_pullbackHomEquiv_symm p (X := W') l s).symm))
   exact (hlift (har k) hk (hac k hk)).trans (hkl'.trans (hlift (har l) hl (hac l hl)).symm)
 
 /-- Every level structure for the restriction of `P` is fppf locally a pullback of the pullback of
@@ -161,14 +147,15 @@ private theorem isFppfLocallyPullback_restrict {X : EllObj B'} {α : (P.restrict
   let T : Over X.base := Over.mk (𝒰.f j)
   let e := (X.baseChangeFunctorCompMapIso p).hom.app T
   refine ⟨(EllObj.pullbackHomEquiv p _ V).symm (e ≫ k), ?_⟩
-  calc _ = P.map (e ≫ k).op s := restrict_map_pullbackHomEquiv_symm _
+  calc _ = P.map (e ≫ k).op s := restrict_map_pullbackHomEquiv_symm p _ _
     _ = P.map e.op (P.map k.op s) := Functor.map_comp_apply P k.op e.op s
     _ = P.map e.op (P.map (((EllObj.map p).obj X).baseChangeFunctorHom T).op α) :=
       congrArg (P.map e.op) hk
     _ = P.map (e ≫ ((EllObj.map p).obj X).baseChangeFunctorHom T).op α :=
       (Functor.map_comp_apply P _ e.op α).symm
     _ = P.map ((EllObj.map p).map (X.baseChangeFunctorHom T)).op α :=
-      congrArg (fun m ↦ P.map m.op α) (X.baseChangeFunctorCompMapIso_hom_app_comp p T)
+      congrArg (fun m ↦ P.map m.op α)
+        (X.baseChangeFunctorCompMapIso_hom_app_comp_baseChangeFunctorHom p T)
 
 /-- Points `x` and `y` of the base change of `V` with the same image in `M` and in `B'` lift to a
 point of the base change of some `W` with two arrows to `V` along which `s` has the same
@@ -181,11 +168,13 @@ private theorem exists_lifts_restrict (h : IsCoarseAtlas s q f) (hr : (V.pullbac
       (P.restrict p).map k.op (P.map (V.pullbackHom p).op s) =
         (P.restrict p).map l.op (P.map (V.pullbackHom p).op s) ∧
         e ≫ k.base = x ∧ e ≫ l.base = y := by
-  have hV := isPullback_pullbackHom_base hr
+  have hV : IsPullback r (V.pullback p).structureMap V.structureMap p :=
+    hr ▸ V.isPullback_pullbackHom_base p
   obtain ⟨W, k, l, e, hkl, hk, hl⟩ := h.exists_lifts (x := x ≫ r) (y := y ≫ r)
     (by rw [Category.assoc, Category.assoc, hxy])
   obtain ⟨w, hw⟩ : ∃ w : (W.pullback p).base ⟶ W.base, (W.pullbackHom p).base = w := ⟨_, rfl⟩
-  have hW := isPullback_pullbackHom_base hw
+  have hW : IsPullback w (W.pullback p).structureMap W.structureMap p :=
+    hw ▸ W.isPullback_pullbackHom_base p
   let e' := hW.lift e (x ≫ (V.pullback p).structureMap) (by
     rw [← k.base_structureMap, reassoc_of% hk, hV.w, Category.assoc])
   let a (m : W ⟶ V) : W.pullback p ⟶ V.pullback p := (EllObj.pullbackFunctor p).map m
@@ -215,7 +204,8 @@ theorem IsCoarseAtlas.restrict (h : IsCoarseAtlas s q f) (hM : IsPullback b f' f
     IsCoarseAtlas (P := P.restrict p) (V := V.pullback p) (P.map (V.pullbackHom p).op s) q' f' := by
   obtain ⟨r, hr⟩ : ∃ r : (V.pullback p).base ⟶ V.base, (V.pullbackHom p).base = r := ⟨_, rfl⟩
   replace h₁ : q' ≫ b = r ≫ q := h₁.trans (congrArg (· ≫ q) hr)
-  have hV := isPullback_pullbackHom_base hr
+  have hV : IsPullback r (V.pullback p).structureMap V.structureMap p :=
+    hr ▸ V.isPullback_pullbackHom_base p
   exact {
     comp_structureMap := h₂
     isFppfLocallyPullback X α := isFppfLocallyPullback_restrict (h.isFppfLocallyPullback _ α)
@@ -458,7 +448,7 @@ private theorem commutesWithBaseChange_of_flat [Flat p] : CommutesWithBaseChange
   let U (b : Bool) : B'.Opens := B'.basicOpen (N b : Γ(B', ⊤))
   let 𝒰 : B'.OpenCover := B'.openCoverOfIsOpenCover U (by
     rw [TopologicalSpace.IsOpenCover, iSup_bool_eq]
-    exact B'.basicOpen_natCast_sup_basicOpen_natCast (m := 3) (n := 4) (by norm_num))
+    exact B'.basicOpen_natCast_sup_basicOpen_natCast_eq_top (m := 3) (n := 4) (by norm_num))
   refine .of_openCover 𝒰 C C' (fun b ↦ ?_) fun b ↦ ?_
   · exact commutesWithBaseChange_basicOpen (D.restrict p) (hD.restrict p) (N b) (hN b)
   · let p' := p.resLE (B.basicOpen (N b : Γ(B, ⊤))) (U b) (p.preimage_basicOpen_natCast (N b)).ge
@@ -511,7 +501,9 @@ theorem isPullback_baseChangeMap_of_representableBy {U : EllObj B} (R : P.Repres
     rw [← R.homEquiv_eq]
     refine .trans ?_ (ModuliProblem.homEquiv_map_comp_pullbackHom p R e.symm (𝟙 _))
     rw [CategoryTheory.Functor.map_id, Category.id_comp]
-  refine (ModuliProblem.isPullback_pullbackHom_base hr).of_iso
+  have hU : IsPullback r (U.pullback p).structureMap U.structureMap p :=
+    hr ▸ U.isPullback_pullbackHom_base p
+  refine hU.of_iso
     (asIso (C'.classify _ (R'.homEquiv (𝟙 _)))) (asIso (C.classify _ (R.homEquiv (𝟙 _))))
     (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
   · rw [asIso_hom, asIso_hom, C'.classify_baseChangeMap, ← hr]

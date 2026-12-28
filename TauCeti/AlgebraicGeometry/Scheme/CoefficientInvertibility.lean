@@ -122,7 +122,7 @@ theorem natCast_residueField_basicOpen_natCast_ne_zero (x : X.basicOpen (n : Γ(
     (mem_basicOpen_natCast_iff.mp x.property)
 
 /-- For coprime `m` and `n`, the open subschemes on which `m` and `n` are invertible cover `X`. -/
-theorem basicOpen_natCast_sup_basicOpen_natCast {m n : ℕ} (h : m.Coprime n) :
+theorem basicOpen_natCast_sup_basicOpen_natCast_eq_top {m n : ℕ} (h : m.Coprime n) :
     X.basicOpen (m : Γ(X, ⊤)) ⊔ X.basicOpen (n : Γ(X, ⊤)) = ⊤ := by
   refine eq_top_iff.mpr fun x _ ↦ ?_
   by_contra hx
@@ -132,6 +132,8 @@ theorem basicOpen_natCast_sup_basicOpen_natCast {m n : ℕ} (h : m.Coprime n) :
 
 /-- The inverse image of the open subscheme on which `n` is invertible is the open subscheme on
 which `n` is invertible. -/
+-- high priority: the simp lemma `Scheme.preimage_basicOpen` also applies, and leaves `f.app ⊤ n`
+@[simp high]
 theorem Hom.preimage_basicOpen_natCast {X Y : Scheme.{u}} (f : Y ⟶ X) (n : ℕ) :
     f ⁻¹ᵁ X.basicOpen (n : Γ(X, ⊤)) = Y.basicOpen (n : Γ(Y, ⊤)) := by
   rw [Scheme.preimage_basicOpen_top, map_natCast]
