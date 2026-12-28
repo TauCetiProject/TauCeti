@@ -193,6 +193,29 @@ theorem measure_mul_enorm_setAverage_le (μ : Measure α) (f : α → E) (s : Se
     gcongr
     exact enorm_setAverage_le_setLAverage μ f s
 
+section
+open Set
+
+variable {ι : Type*} {u : Set ι} {s : ι → Set α} {μ : Measure α} {f g : α → E}
+
+/-- Replacing a function by its average on each of a countable disjoint family of measurable
+sets does not increase the integral of its extended norm. -/
+theorem lintegral_enorm_le_of_eq_setAverage (hu : u.Countable) (hm : ∀ i ∈ u, MeasurableSet (s i))
+    (hd : u.PairwiseDisjoint s) (hin : ∀ i ∈ u, ∀ x ∈ s i, g x = ⨍ y in s i, f y ∂μ)
+    (hout : ∀ x, (∀ i ∈ u, x ∉ s i) → g x = f x) :
+    ∫⁻ x, ‖g x‖ₑ ∂μ ≤ ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  have hΩ : MeasurableSet (⋃ i ∈ u, s i) := .biUnion hu hm
+  rw [← lintegral_add_compl _ hΩ, ← lintegral_add_compl (fun x ↦ ‖f x‖ₑ) hΩ]
+  refine add_le_add ?_ (setLIntegral_congr_fun hΩ.compl fun x hx ↦ ?_).le
+  · rw [lintegral_biUnion hu hm hd, lintegral_biUnion hu hm hd]
+    refine tsum_le_tsum fun i ↦ ?_
+    rw [setLIntegral_congr_fun (hm i i.property) fun x hx ↦ by rw [hin i i.property x hx],
+      setLIntegral_const, mul_comm]
+    exact measure_mul_enorm_setAverage_le _ _ _
+  · rw [hout x fun i hi hxi ↦ hx (mem_biUnion hi hxi)]
+
+end
+
 omit [NormedSpace ℝ E] in
 /-- The mean of the extended norm of an integrable function over a set is the `ENNReal.ofReal` of
 the mean of its norm. -/
@@ -379,6 +402,16 @@ theorem measure_pos_of_lt_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : �
 theorem mul_measure_le_setLIntegral_of_le_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
     (h : t ≤ ⨍⁻ x in s, f x ∂μ) : t * μ s ≤ ∫⁻ x in s, f x ∂μ :=
   ENNReal.mul_le_of_le_div (by rwa [setLAverage_eq] at h)
+
+/-- A lower bound on the lower average over each of a countable disjoint family of measurable
+sets gives the corresponding integral bound on their union. -/
+theorem mul_measure_biUnion_le_setLIntegral_of_le_setLAverage {ι : Type*} {u : Set ι}
+    {s : ι → Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞} (hu : u.Countable)
+    (hm : ∀ i ∈ u, MeasurableSet (s i)) (hd : u.PairwiseDisjoint s)
+    (h : ∀ i ∈ u, t ≤ ⨍⁻ x in s i, f x ∂μ) :
+    t * μ (⋃ i ∈ u, s i) ≤ ∫⁻ x in ⋃ i ∈ u, s i, f x ∂μ := by
+  rw [measure_biUnion hu hd hm, lintegral_biUnion hu hm hd, ← ENNReal.tsum_mul_left]
+  exact tsum_le_tsum fun i ↦ mul_measure_le_setLIntegral_of_le_setLAverage (h i i.property)
 
 /-- A constant term comes out of the lower average over a set of finite nonzero measure. -/
 theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (f : X → ℝ≥0∞)

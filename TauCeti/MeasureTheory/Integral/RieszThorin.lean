@@ -50,6 +50,11 @@ The bound passes from simple functions to bounded operators between Bochner spac
 common elements: see `ContinuousLinearMap.rieszThorin` in
 `TauCeti.MeasureTheory.Integral.RieszThorin.Bochner`.
 
+An operator given only on `L^{p₀} ∩ L^{p₁}` satisfies the same bound there and, if `p ≥ 1` and the
+target space `Y` is complete, extends to a bounded operator on `Lᵖ`: see
+`LinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm` and `LinearMap.rieszThorinExtension` in
+`TauCeti.MeasureTheory.Integral.RieszThorin.Intersection`.
+
 ## Operators on `L²`
 
 A bounded operator `T` on `L²` with `‖T‖ ≤ M₁` that also satisfies `‖T f‖_∞ ≤ M₀ ‖f‖₁` for

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Op
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 import TauCeti.AlgebraicTopology.Homotopy.Whitehead
-import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Over
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.CostructuredArrow
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.FilteredColimit
 import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Colimit
@@ -25,11 +25,11 @@ have a least or a greatest element; for a category with a terminal or an initial
 without any filteredness and are used here.
 
 The nerve of any category `C` is the colimit, over `c : C`, of the nerves of its slices `Over c`
-(`CategoryTheory.nerve.isColimitOverCocone`). Each slice has a terminal object, so its classifying
-space is contractible, and all the maps between the classifying spaces of the slices are homotopy
-equivalences. When `C` is filtered this is a filtered colimit, so the map `B (Over c) → BC` is a
-weak homotopy equivalence (`SSet.isCoherentCompactApprox_toTop_mapCocone`), and `BC` is contractible
-by Whitehead's theorem.
+(`CategoryTheory.Functor.isColimitNerveCostructuredArrowCocone` for the identity functor). Each
+slice has a terminal object, so its classifying space is contractible, and all the maps between the
+classifying spaces of the slices are homotopy equivalences. When `C` is filtered this is a filtered
+colimit, so the map `B (Over c) → BC` is a weak homotopy equivalence
+(`SSet.isCoherentCompactApprox_toTop_mapCocone`), and `BC` is contractible by Whitehead's theorem.
 
 Filteredness is needed: the nerve of every category is a colimit of nerves of categories with a
 terminal object, but the classifying space of the discrete category on two objects, for instance, is
@@ -63,14 +63,16 @@ private theorem contractibleSpace_classifyingSpace_of_smallCategory (C : Type u)
     [IsFiltered C] : ContractibleSpace (classifyingSpace C) := by
   obtain ⟨c⟩ := IsFiltered.nonempty (C := C)
   -- The classifying spaces of the slices are contractible, as slices have terminal objects.
-  have h : (SSet.toTop.map (nerve.overForget c)).hom.IsWeakHomotopyEquivalence :=
+  have (d : C) : ContractibleSpace (classifyingSpace (CostructuredArrow (𝟭 C) d)) :=
+    CostructuredArrow.mkIdTerminal.contractibleSpace_classifyingSpace
+  have h : (SSet.toTop.map ((𝟭 C).nerveCostructuredArrowProj c)).hom.IsWeakHomotopyEquivalence :=
     (SSet.isCoherentCompactApprox_toTop_mapCocone
-      (nerve.isColimitOverCocone C)).isWeakHomotopyEquivalence_ι_app (j := c) fun d f ↦
-        ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace
-          (X := classifyingSpace (Over c)) (Y := classifyingSpace (Over d)) _
-  have : CWType (classifyingSpace (Over c)) := SSet.cwType_toTop _
+      (𝟭 C).isColimitNerveCostructuredArrowCocone).isWeakHomotopyEquivalence_ι_app (j := c)
+        fun d f ↦ ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace
+          (X := classifyingSpace (CostructuredArrow (𝟭 C) c))
+          (Y := classifyingSpace (CostructuredArrow (𝟭 C) d)) _
+  have : CWType (classifyingSpace (CostructuredArrow (𝟭 C) c)) := SSet.cwType_toTop _
   have : CWType (classifyingSpace C) := SSet.cwType_toTop _
-  have : ContractibleSpace (classifyingSpace (Over c)) := inferInstance
   exact h.homotopyEquiv.symm.contractibleSpace
 
 variable (C : Type u) [Category.{v} C]

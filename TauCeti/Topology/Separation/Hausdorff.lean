@@ -55,6 +55,8 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
 * `TauCeti.eventually_injOn_of_continuousAt`: continuous maps through distinct points stay
   pairwise distinct nearby.
+* `TauCeti.isCompact_biInter`: in a Hausdorff space the intersection of a nonempty family of
+  compact sets is compact.
 * `IsOpen.offDiag`: the off-diagonal of an open set in a Hausdorff space is open.
 * `IsCompact.closure_image`: a map into an R₁ space, continuous on the closure of `s`, sends a set
   `s` with compact closure to a set with compact closure.
@@ -162,6 +164,15 @@ theorem eventually_injOn_of_continuousAt {X Y : Type*} [TopologicalSpace X]
       · exact (((hf w hw).2.ne_iff_eventually_ne (hf w' hw').2).1
           (by rwa [(hf w hw).1, (hf w' hw').1])).mono fun _ h _ ↦ h
   exact h.mono fun z hz w hw w' hw' he ↦ by_contra fun hne ↦ hz w hw w' hw' hne he
+
+/-- In a Hausdorff space the intersection of a nonempty family of compact sets is compact: it is a
+closed subset of any one of them. -/
+theorem isCompact_biInter {X ι : Type*} [TopologicalSpace X] [T2Space X] {s : Set ι}
+    {C : ι → Set X} (hs : s.Nonempty) (hC : ∀ i ∈ s, IsCompact (C i)) :
+    IsCompact (⋂ i ∈ s, C i) := by
+  obtain ⟨i₀, hi₀⟩ := hs
+  exact (hC i₀ hi₀).of_isClosed_subset (isClosed_biInter fun i hi ↦ (hC i hi).isClosed)
+    (Set.biInter_subset_of_mem hi₀)
 
 end TauCeti
 
