@@ -20,7 +20,8 @@ cell need not extend continuously to the closed region: on two triangles that me
 it may have two different limits there. This file shows that the extensions of the cells, with
 values in a Hausdorff space, do fit together when the stars of the mesh are connected
 (`TauCeti.SimplicialMesh.HasConnectedStars.exists_continuousOn_domain_eqOn`): they agree across
-shared facets, whose relative interiors lie in the open region, and any two cells containing a
+shared facets, whose relative interiors lie in the open region
+(`TauCeti.SimplicialMesh.SharesFacet.eqOn_closedInterior_inter`), and any two cells containing a
 point are joined by a chain of cells containing it and sharing facets.
 
 Let `d < r p`, or `p = 1` and `d ≤ r` (`1 ≤ p ≤ ∞`). On a convex cell the continuous representative
@@ -52,6 +53,21 @@ theorem eqOn_closedInterior_inter_domainOpens {X : Type*} [TopologicalSpace X] [
   rw [(M.cell i).closure_cellOpen ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))]
   exact inter_subset_left
 
+/-- Let `f` be continuous on the open mesh domain and agree on two open cells sharing a facet with
+functions `g` and `g'` continuous on the respective closed cells. Then `g` and `g'` agree on the
+intersection of the closed cells, including its points on the frontier of the mesh region. -/
+theorem SharesFacet.eqOn_closedInterior_inter {X : Type*} [TopologicalSpace X] [T2Space X]
+    {f g g' : EuclideanSpace ℝ (Fin d) → X} {i i' : Fin M.numCells} (h : M.SharesFacet i i')
+    (hf : ContinuousOn f M.domainOpens) (hg : ContinuousOn g (M.cell i).closedInterior)
+    (hg' : ContinuousOn g' (M.cell i').closedInterior) (hfg : EqOn f g (M.cell i).cellOpen)
+    (hfg' : EqOn f g' (M.cell i').cellOpen) :
+    EqOn g g' ((M.cell i).closedInterior ∩ (M.cell i').closedInterior) := by
+  have hE : EqOn g g' ((M.cell i).closedInterior ∩ (M.cell i').closedInterior ∩ M.domainOpens) :=
+    fun y hy => (eqOn_closedInterior_inter_domainOpens hf hg hfg ⟨hy.1.1, hy.2⟩).symm.trans
+      (eqOn_closedInterior_inter_domainOpens hf hg' hfg' ⟨hy.1.2, hy.2⟩)
+  exact hE.of_subset_closure (hg.mono inter_subset_left) (hg'.mono inter_subset_right)
+    inter_subset_left h.closedInterior_inter_subset_closure
+
 /-- **Gluing continuous extensions.** On a mesh with connected stars, let `f` be continuous on the
 open mesh domain with values in a Hausdorff space, and let the restriction of `f` to each open cell
 extend to a function `g i` continuous on the closed cell. Then `f` extends to a function continuous
@@ -69,16 +85,12 @@ theorem HasConnectedStars.exists_continuousOn_domain_eqOn (hM : M.HasConnectedSt
   -- On a closed cell, `f` and `g i` agree at the interior points of the region.
   have hin (i : Fin M.numCells) : EqOn f (g i) ((M.cell i).closedInterior ∩ M.domainOpens) :=
     eqOn_closedInterior_inter_domainOpens hf (hg i) (hfg i)
-  -- Hence `g i` and `g j` agree on a shared facet, and throughout each star.
+  -- The functions `g i` and `g j` agree on a shared facet, hence throughout each star.
   have hglue {i j : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)}
       (hi : x ∈ (M.cell i).closedInterior) (hj : x ∈ (M.cell j).closedInterior) :
-      g i x = g j x := by
-    refine hM.eq_of_eq_of_sharesFacet (f := fun i => g i x) (fun a b hab ha hb => ?_) hi hj
-    have hE : EqOn (g a) (g b)
-        ((M.cell a).closedInterior ∩ (M.cell b).closedInterior ∩ M.domainOpens) :=
-      fun y hy => (hin a ⟨hy.1.1, hy.2⟩).symm.trans (hin b ⟨hy.1.2, hy.2⟩)
-    exact hE.of_subset_closure ((hg a).mono inter_subset_left) ((hg b).mono inter_subset_right)
-      inter_subset_left hab.closedInterior_inter_subset_closure ⟨ha, hb⟩
+      g i x = g j x :=
+    hM.eq_of_eq_of_sharesFacet (f := fun i => g i x) (fun a b hab ha hb =>
+      hab.eqOn_closedInterior_inter hf (hg a) (hg b) (hfg a) (hfg b) ⟨ha, hb⟩) hi hj
   let F : EuclideanSpace ℝ (Fin d) → X := fun x =>
     if h : ∃ i, x ∈ (M.cell i).closedInterior then g h.choose x else f x
   have hF (i : Fin M.numCells) : EqOn F (g i) (M.cell i).closedInterior := fun x hx => by

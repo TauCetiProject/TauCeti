@@ -72,17 +72,6 @@ theorem continuousOn_indicator_domainOpens [NeZero d] {M : SimplicialMesh d}
   -- By continuity `g i` represents `f` at all points of the closed cell inside the region.
   have hgf (i : Fin M.numCells) : EqOn f (g i) ((M.cell i).closedInterior ∩ M.domainOpens) :=
     eqOn_closedInterior_inter_domainOpens hf (hg i) (hfg i)
-  -- Zeros pass from a cell to its neighbour: the points of the common facet inside the region,
-  -- where both extensions are `f`, are dense in it.
-  have hstep {a b : Fin M.numCells} (hab : M.SharesFacet a b) {x : EuclideanSpace ℝ (Fin d)}
-      (hxa : x ∈ (M.cell a).closedInterior) (hxb : x ∈ (M.cell b).closedInterior)
-      (h0 : g b x = 0) : g a x = 0 := by
-    have hinside : EqOn (g a) (g b)
-        ((M.cell a).closedInterior ∩ (M.cell b).closedInterior ∩ M.domainOpens) := fun y hy =>
-      (hgf a ⟨hy.1.1, hy.2⟩).symm.trans (hgf b ⟨hy.1.2, hy.2⟩)
-    have heq := hinside.of_subset_closure ((hg a).mono inter_subset_left)
-      ((hg b).mono inter_subset_right) inter_subset_left hab.closedInterior_inter_subset_closure
-    exact (heq ⟨hxa, hxb⟩).trans h0
   refine M.continuousOn_domain fun i => (hg i).congr fun x hx => ?_
   by_cases hxΩ : x ∈ (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))
   · rw [indicator_of_mem hxΩ, hgf i ⟨hx, hxΩ⟩]
@@ -95,7 +84,9 @@ theorem continuousOn_indicator_domainOpens [NeZero d] {M : SimplicialMesh d}
   symm
   induction hchain using Relation.ReflTransGen.head_induction_on with
   | refl => exact hg0 a j hb.closedInterior_subset_frontier hxa
-  | head h _ ih => exact hstep h.1 h.2.1 h.2.2 (ih h.2.2)
+  | @head b c h _ ih =>
+    -- Zeros pass from a cell to its neighbour, because the extensions agree on the common facet.
+    exact (h.1.eqOn_closedInterior_inter hf (hg b) (hg c) (hfg b) (hfg c) h.2).trans (ih h.2.2)
 
 /-- A function continuous on a closed cell and representing there a function of `W^{1,p}_0` of the
 open mesh domain vanishes on the facets of the cell contained in the frontier of the region: it
