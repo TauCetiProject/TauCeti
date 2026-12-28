@@ -389,26 +389,6 @@ private theorem lintegral_le_mul_kernel_of_mem_Ico (hM₀ : 0 < M₀) (hM₁ : 0
     ENNReal.ofReal_ofNat]
   ring
 
-/-- `TauCeti.lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le` with a constant
-factor in the integrand. -/
-private theorem lintegral_lintegral_mul_kernel_mul_le {θ₀ θ₁ : ℝ} (hθ₀ : 0 < θ₀) (hθ₁ : 0 < θ₁)
-    {p p' : ℝ≥0∞} [p.HolderConjugate p'] {f g : ℝ → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g)
-    (c : ℝ≥0∞) :
-    ∫⁻ s, ∫⁻ r, c * (f s * (ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)) * g r))
-        ∂multHaar ∂multHaar ≤
-      c * (ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) * eLpNorm f p multHaar * eLpNorm g p' multHaar) := by
-  have hF : Measurable (Function.uncurry fun s r =>
-      f s * (ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)) * g r)) := by
-    simp only [Function.uncurry_def]
-    fun_prop
-  refine (lintegral_congr fun s => lintegral_const_mul c hF.of_uncurry_left).trans_le ?_
-  have hm : Measurable fun s => ∫⁻ r,
-      f s * (ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)) * g r) ∂multHaar :=
-    hF.lintegral_prod_right'
-  rw [lintegral_const_mul c hm]
-  gcongr
-  exact lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le hθ₀ hθ₁
-
 /-- The case of positive constants of `kMethodENorm_apply_apply_le`. -/
 private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
     (T : A.inter →ₗ[𝕜] B.inter →ₗ[𝕜] C.SumSpace) (hM₀ : 0 < M₀) (hM₁ : 0 < M₁)
@@ -433,7 +413,7 @@ private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
   set g : ℝ → ℝ≥0∞ := fun r => ENNReal.ofReal (r ^ (-θ₁) * B.kFunctional (max r 0) b')
   set κ : ℝ → ℝ → ℝ≥0∞ := fun s r => ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ θ)
   obtain ⟨hf, hfn⟩ := measurable_and_eLpNorm_eq θ₀ p a'
-  obtain ⟨hg, hgn⟩ := measurable_and_eLpNorm_eq θ₁ p' b'
+  obtain ⟨-, hgn⟩ := measurable_and_eLpNorm_eq θ₁ p' b'
   set Cst := 48 * kMethodConst θ 1 * ENNReal.ofReal (M₀ ^ (1 - θ) * M₁ ^ θ)
   set L := ENNReal.ofReal (Real.log 2)
   have hL : L ≠ 0 := by simp [L, Real.log_pos one_lt_two]
@@ -449,8 +429,7 @@ private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
           -- the dyadic squares `[2 ^ j, 2 ^ (j + 1)) × [2 ^ k, 2 ^ (k + 1))` tile `(0, ∞)²`
           have hI (j : ℤ) : Ico (1 * (2 : ℝ) ^ ((1 : ℝ) * j)) (1 * 2 ^ ((1 : ℝ) * j + |1|)) =
               Ico (2 ^ j) (2 ^ (j + 1)) := by
-            simp only [abs_one, one_mul]
-            norm_cast
+            simp only [abs_one, one_mul]; norm_cast
           rw [show L = ENNReal.ofReal (|1| * Real.log 2) by rw [abs_one, one_mul],
             ← ENNReal.tsum_mul_left]
           exact ofReal_mul_tsum_int_le_lintegral_multHaar one_le_two one_pos fun j s hs =>
@@ -458,11 +437,14 @@ private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
               lintegral_le_mul_kernel_of_mem_Ico hM₀ hM₁ hK (da.norm_interFst_le j)
                 (da.zpow_mul_norm_interSnd_le j) (db.norm_interFst_le k)
                 (db.zpow_mul_norm_interSnd_le k) (hI j ▸ hs) (hI k ▸ hr)
-      _ ≤ _ := lintegral_lintegral_mul_kernel_mul_le hθ₀ hθ₁ hf hg Cst
+      _ ≤ _ := by
+          simp only [← mul_assoc Cst]
+          refine (lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le hθ₀ hθ₁).trans_eq
+            (?_ : _ * eLpNorm (fun s => Cst * f s) p multHaar * eLpNorm g p' multHaar = _)
+          rw [eLpNorm_const_mul_ennreal hf.aestronglyMeasurable]; ring
   -- divide by `(log 2)²` and identify the two `L^p(dt / t)` norms as `K`-method norms
   calc C.kMethodENorm θ 1 (T a b) = L⁻¹ * (L⁻¹ * (L * (L * C.kMethodENorm θ 1 (T a b)))) := by
-        rw [← mul_assoc L⁻¹ L, ENNReal.inv_mul_cancel hL ENNReal.ofReal_ne_top, one_mul,
-          ← mul_assoc, ENNReal.inv_mul_cancel hL ENNReal.ofReal_ne_top, one_mul]
+        simp only [← mul_assoc L⁻¹ L, ENNReal.inv_mul_cancel hL ENNReal.ofReal_ne_top, one_mul]
     _ ≤ L⁻¹ * (L⁻¹ * (Cst * (ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) * eLpNorm f p multHaar *
           eLpNorm g p' multHaar))) := by gcongr
     _ = _ := by
