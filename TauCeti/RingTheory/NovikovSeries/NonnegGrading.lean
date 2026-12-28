@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.GradedAlgebra.MulEquiv
 public import TauCeti.RingTheory.NovikovSeries.HomogeneousComponents
 public import TauCeti.RingTheory.NovikovSeries.TopologicalRing
@@ -12,7 +13,8 @@ public import TauCeti.LinearAlgebra.DirectSum.CompleteFiltration
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.GradedObject
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
-import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import TauCeti.RingTheory.GradedAlgebra.Subalgebra
+import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
 # The dense graded algebra of nonnegative Novikov series
@@ -30,8 +32,11 @@ as a dense subalgebra. Its homogeneous multiplication is the convolution of seri
 When the degrees form an additive group, projecting a product gives a convergent
 convolution over the degrees.
 
-There are two descriptions of the completion. As in `NovikovSeries.completionPkg`,
-`nonnegGradedCompletion` packages the universal property for the induced uniformity.
+Both descriptions of the completion work for any degree function, including a shift
+by a generator degree. As in `NovikovSeries.completionPkg`, `nonnegGradedCompletion`
+packages the universal property for the uniformity induced by `DirectSum.coeLinearMap`.
+For additive degrees, `DirectSum.coeLinearMap_eq_coeAlgHom` identifies this map with
+the algebra embedding.
 The linear equivalence `nonnegGradeEquiv` identifies the ring with the concrete
 `TauCeti.filteredDirectSum` of the homogeneous pieces, matching the filtrations and
 the inclusions of the algebraic direct sum. This gives access to truncation by degree
@@ -53,31 +58,42 @@ local notation "Λ" => NovikovSeries R H N
 local notation "Λ₀" => nonnegSubring R N
 
 variable (R N) in
+-- Keep the carrier of nonnegSubring so that the induced grading and restrictions
+-- use the same scalar action and topology as the original subring.
+private def nonnegSubalgebra : Subalgebra R Λ where
+  toSubsemiring := (nonnegSubring R N).toSubsemiring
+  algebraMap_mem' r := by
+    rw [← coe_algebraMap_nonnegSubring]
+    exact (algebraMap R Λ₀ r).property
+
+variable (R N) in
 /-- The degree-`i` part of the nonnegative Novikov ring for a degree function `f`. -/
-def nonnegGradeBy (f : H → ι) (i : ι) : Submodule R Λ₀ :=
-  (gradeBy R N f i).comap
-    ({ (nonnegSubring R N).subtype with
-        commutes' := fun r => coe_algebraMap_nonnegSubring r } : Λ₀ →ₐ[R] Λ).toLinearMap
+def nonnegGradeBy (f : H → ι) : ι → Submodule R Λ₀ :=
+  (nonnegSubalgebra R N).grading (gradeBy R N f)
 
 /-- Membership is measured on the support in the full series ring. -/
 @[simp]
 theorem mem_nonnegGradeBy_iff {f : H → ι} {i : ι} {a : Λ₀} :
     a ∈ nonnegGradeBy R N f i ↔ (a : Λ) ∈ gradeBy R N f i :=
-  Iff.rfl
+  Subalgebra.mem_grading_iff (nonnegSubalgebra R N) (gradeBy R N f)
 
 /-- Each degree cuts out a closed submodule for the period topology. -/
 theorem isClosed_nonnegGradeBy (f : H → ι) (i : ι) :
-    IsClosed (nonnegGradeBy R N f i : Set Λ₀) :=
-  (isClosed_gradeBy f i).preimage continuous_subtypeVal
+    IsClosed (nonnegGradeBy R N f i : Set Λ₀) := by
+  have h : (nonnegGradeBy R N f i : Set Λ₀) = Subtype.val ⁻¹' (gradeBy R N f i : Set Λ) :=
+    Set.ext fun _ => mem_nonnegGradeBy_iff
+  rw [h]
+  exact (isClosed_gradeBy f i).preimage continuous_subtypeVal
 
 /-- The homogeneous submodules are independent, even for a nonadditive degree function. -/
 theorem iSupIndep_nonnegGradeBy (f : H → ι) : iSupIndep (nonnegGradeBy R N f) := by
-  rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
-  intro s v hv hsum i hi
-  apply Subtype.ext
-  exact (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp (iSupIndep_gradeBy f)
-    s (fun j => (v j : Λ)) (fun j hj => mem_nonnegGradeBy_iff.mp (hv j hj))
-    (by rw [← AddSubmonoidClass.coe_finsetSum, hsum, Subring.coe_zero]) i hi
+  let T := (nonnegSubalgebra R N).toSubmodule
+  have h : nonnegGradeBy R N f = fun i => (gradeBy R N f i).comap T.subtype := by
+    ext i a
+    -- Membership in the comap along T.subtype is membership of the underlying series.
+    exact mem_nonnegGradeBy_iff
+  rw [h]
+  exact (iSupIndep_gradeBy f).comap_subtype (S := T)
 
 variable (R N) in
 /-- The external graded object of homogeneous nonnegative series. No internal grading of
@@ -91,15 +107,13 @@ variable [DecidableEq ι]
 
 variable (R N) in
 /-- Continuous projection to degree `i` within the nonnegative subring. -/
-def nonnegGradeProj (f : H → ι) (i : ι) : Λ₀ →L[R] Λ₀ where
-  toFun a := ⟨gradeProj R N f i a, mem_nonnegSubring.mpr (mem_periodFiltration.mp
-    (gradeProj_mem_periodFiltration f i
-      (mem_periodFiltration.mpr (mem_nonnegSubring.mp a.property))))⟩
-  map_add' a b := Subtype.ext (map_add (gradeProj R N f i) (a : Λ) (b : Λ))
-  map_smul' r a := by
-    apply Subtype.ext
-    simp only [RingHom.id_apply, coe_smul_nonnegSubring, map_smul]
-  cont := ((continuous_gradeProj f i).comp continuous_subtypeVal).subtype_mk _
+def nonnegGradeProj (f : H → ι) (i : ι) : Λ₀ →L[R] Λ₀ :=
+  let P : Λ →L[R] Λ := ⟨gradeProj R N f i, continuous_gradeProj f i⟩
+  let T := (nonnegSubalgebra R N).toSubmodule
+  have hT (a : Λ) : a ∈ T ↔ a ∈ periodFiltration R N 0 :=
+    mem_nonnegSubring.trans mem_periodFiltration.symm
+  P.restrict (p := T) (q := T) fun a ha =>
+    (hT _).mpr (gradeProj_mem_periodFiltration f i ((hT a).mp ha))
 
 @[simp]
 theorem coe_nonnegGradeProj (f : H → ι) (i : ι) (a : Λ₀) :
@@ -323,6 +337,103 @@ theorem nonnegGradeEquiv_mem_filtration_iff {a : Λ₀} {n : ℕ} :
 
 end Components
 
+section Completion
+
+variable [DecidableEq ι] (f : H → ι)
+
+/-- Summing a finitely supported family of homogeneous pieces is injective. -/
+theorem coeLinearMap_nonnegGradeBy_injective :
+    Function.Injective (DirectSum.coeLinearMap (nonnegGradeBy R N f)) :=
+  -- The linear coercion is the DFinsupp.lsum of the submodule inclusions.
+  (iSupIndep_nonnegGradeBy (R := R) (N := N) f).dfinsupp_lsum_injective
+
+/-- Finite homogeneous sums are dense in the nonnegative ring for any degree function. -/
+theorem denseRange_coeLinearMap_nonnegGradeBy :
+    DenseRange (DirectSum.coeLinearMap (nonnegGradeBy R N f)) := by
+  rw [DenseRange, ← LinearMap.coe_range, DirectSum.range_coeLinearMap]
+  refine ((dense_iSup_gradeBy (R := R) (N := N) f).preimage
+    isOpen_nonnegSubring.isOpenMap_subtypeVal).mono fun a ha => ?_
+  exact mem_iSup_nonnegGradeBy_iff_finite.mpr (mem_iSup_gradeBy_iff_finite.mp ha)
+
+/-- Under homogeneous decomposition the linear embedding is the inclusion of finitely
+supported families into the energy completion. -/
+@[simp]
+theorem nonnegGradeEquiv_coeLinearMap (x : ⨁ i, nonnegGradeBy R N f i) :
+    nonnegGradeEquiv R N f (DirectSum.coeLinearMap (nonnegGradeBy R N f) x) =
+      FilteredDirectSum.inclusion (nonnegGradeFiltration R N f) x := by
+  classical
+  apply (nonnegGradeEquiv R N f).symm.injective
+  rw [LinearEquiv.symm_apply_apply]
+  apply HasSum.unique _ (hasSum_nonnegGradeEquiv_symm f _)
+  simp only [FilteredDirectSum.inclusion_apply]
+  rw [DirectSum.coeLinearMap_eq_dfinsuppSum, DFinsupp.sum]
+  exact hasSum_sum_of_ne_finset_zero fun i hi => by
+    rw [DFinsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero]
+
+/-- Reconstructing a finitely supported family agrees with the canonical linear map. -/
+@[simp]
+theorem nonnegGradeEquiv_symm_inclusion (x : ⨁ i, nonnegGradeBy R N f i) :
+    (nonnegGradeEquiv R N f).symm (FilteredDirectSum.inclusion (nonnegGradeFiltration R N f) x) =
+      DirectSum.coeLinearMap (nonnegGradeBy R N f) x := by
+  rw [LinearEquiv.symm_apply_eq, nonnegGradeEquiv_coeLinearMap]
+
+/-- Projection of a finite homogeneous sum recovers its indicated coordinate. -/
+@[simp]
+theorem nonnegGradeProj_coeLinearMap (x : ⨁ i, nonnegGradeBy R N f i) (i : ι) :
+    nonnegGradeProj R N f i (DirectSum.coeLinearMap (nonnegGradeBy R N f) x) = x i := by
+  rw [← coe_nonnegGradeEquiv_apply, nonnegGradeEquiv_coeLinearMap,
+    FilteredDirectSum.inclusion_apply]
+
+open UniformSpace
+
+variable (R N) in
+/-- The energy uniformity on the direct sum, induced by summing the homogeneous pieces. -/
+@[instance_reducible]
+def nonnegGradedUniformSpace : UniformSpace (⨁ i, nonnegGradeBy R N f i) :=
+  UniformSpace.comap (DirectSum.coeLinearMap (nonnegGradeBy R N f)) inferInstance
+
+/-- The energy uniformity on the direct sum has a basis of entourages given by pairs
+whose difference lies in `periodIdeal R N C` in every degree for a common real cutoff `C`. -/
+theorem hasBasis_nonnegGradedUniformSpace :
+    (@uniformity _ (nonnegGradedUniformSpace R N f)).HasBasis (fun _ : ℝ => True)
+      fun C => {p | ∀ i, (p.2 i : Λ₀) - (p.1 i : Λ₀) ∈ periodIdeal R N C} := by
+  have heq (x y : ⨁ i, nonnegGradeBy R N f i) (C : ℝ) :
+      (∀ i, (y i : Λ₀) - (x i : Λ₀) ∈ periodIdeal R N C) ↔
+        DirectSum.coeLinearMap (nonnegGradeBy R N f) y -
+          DirectSum.coeLinearMap (nonnegGradeBy R N f) x ∈ periodIdeal R N C := by
+    rw [← forall_nonnegGradeProj_mem_periodIdeal_iff f]
+    simp only [map_sub, nonnegGradeProj_coeLinearMap]
+  simp only [heq]
+  simp only [mem_periodIdeal, AddSubgroupClass.coe_sub]
+  rw [nonnegGradedUniformSpace, uniformity_comap, uniformity_subtype]
+  -- The two preimages evaluate the sum in the subring and then coerce it to the full ring.
+  exact (hasBasis_uniformity.comap _).comap _
+
+/-- The canonical linear map induces the energy uniformity on the graded direct sum. -/
+theorem isUniformInducing_coeLinearMap_nonnegGradeBy :
+    @IsUniformInducing _ _ (nonnegGradedUniformSpace R N f) _
+      (DirectSum.coeLinearMap (nonnegGradeBy R N f)) :=
+  @IsUniformInducing.mk _ _ (nonnegGradedUniformSpace R N f) _ _ rfl
+
+variable (R N) in
+/-- The nonnegative Novikov ring is the separated completion of the graded direct sum
+in its energy uniformity. The structure map is the canonical linear map. -/
+@[expose]
+def nonnegGradedCompletion :
+    @AbstractCompletion (⨁ i, nonnegGradeBy R N f i) (nonnegGradedUniformSpace R N f) :=
+  @AbstractCompletion.mk _ (nonnegGradedUniformSpace R N f) Λ₀
+    (DirectSum.coeLinearMap (nonnegGradeBy R N f)) inferInstance inferInstance inferInstance
+    (isUniformInducing_coeLinearMap_nonnegGradeBy f)
+    (denseRange_coeLinearMap_nonnegGradeBy f)
+
+@[simp]
+theorem nonnegGradedCompletion_coe :
+    @AbstractCompletion.coe _ (nonnegGradedUniformSpace R N f) (nonnegGradedCompletion R N f) =
+      ⇑(DirectSum.coeLinearMap (nonnegGradeBy R N f)) :=
+  rfl
+
+end Completion
+
 section Multiplication
 
 variable [AddMonoid ι] (δ : H →+ ι)
@@ -330,10 +441,8 @@ variable [AddMonoid ι] (δ : H →+ ι)
 /-- Convolution restricts to the nonnegative pieces and adds degrees. The tensor product map
 is `TauCeti.gradedMulMap (nonnegGradeBy R N δ) i j`, with pure tensors evaluated by
 `TauCeti.coe_gradedMulMap_tmul`. -/
-instance nonnegGradeBy.gradedMonoid : SetLike.GradedMonoid (nonnegGradeBy R N δ) where
-  one_mem := mem_nonnegGradeBy_iff.mpr (SetLike.one_mem_graded (gradeBy R N δ))
-  mul_mem _ _ _ _ ha hb := mem_nonnegGradeBy_iff.mpr
-    (SetLike.mul_mem_graded (mem_nonnegGradeBy_iff.mp ha) (mem_nonnegGradeBy_iff.mp hb))
+instance nonnegGradeBy.gradedMonoid : SetLike.GradedMonoid (nonnegGradeBy R N δ) :=
+  inferInstanceAs (SetLike.GradedMonoid ((nonnegSubalgebra R N).grading (gradeBy R N δ)))
 
 variable [DecidableEq ι]
 
@@ -346,98 +455,35 @@ theorem mem_range_coeAlgHom_nonnegGradeBy_iff {a : Λ₀} :
 
 /-- The graded subalgebra is dense in the period topology. -/
 theorem denseRange_coeAlgHom_nonnegGradeBy :
-    DenseRange (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) := fun a => by
-  apply mem_closure_of_tendsto (hasSum_nonnegGradeProj δ a)
-  apply Eventually.of_forall
-  intro s
-  refine ⟨∑ i ∈ s, DirectSum.of (fun j => nonnegGradeBy R N δ j) i
-    ⟨_, nonnegGradeProj_mem_nonnegGradeBy δ i a⟩, ?_⟩
-  simp only [map_sum, DirectSum.coeAlgHom_of]
-
-/-- Under homogeneous decomposition the algebra embedding is the inclusion of finitely
-supported families into the energy completion. -/
-@[simp]
-theorem nonnegGradeEquiv_coeAlgHom (x : ⨁ i, nonnegGradeBy R N δ i) :
-    nonnegGradeEquiv R N δ (DirectSum.coeAlgHom (nonnegGradeBy R N δ) x) =
-      FilteredDirectSum.inclusion (nonnegGradeFiltration R N δ) x := by
-  classical
-  apply (nonnegGradeEquiv R N δ).symm.injective
-  rw [LinearEquiv.symm_apply_apply]
-  apply HasSum.unique _ (hasSum_nonnegGradeEquiv_symm δ _)
-  simp only [FilteredDirectSum.inclusion_apply]
-  rw [← DirectSum.coeLinearMap_eq_coeAlgHom, DirectSum.coeLinearMap_eq_dfinsuppSum, DFinsupp.sum]
-  exact hasSum_sum_of_ne_finset_zero fun i hi => by
-    rw [DFinsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero]
-
-/-- Reconstructing a finitely supported family agrees with the canonical algebra map. -/
-@[simp]
-theorem nonnegGradeEquiv_symm_inclusion (x : ⨁ i, nonnegGradeBy R N δ i) :
-    (nonnegGradeEquiv R N δ).symm (FilteredDirectSum.inclusion (nonnegGradeFiltration R N δ) x) =
-      DirectSum.coeAlgHom (nonnegGradeBy R N δ) x := by
-  rw [LinearEquiv.symm_apply_eq, nonnegGradeEquiv_coeAlgHom]
+    DenseRange (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) := by
+  rw [← funext (DirectSum.coeLinearMap_eq_coeAlgHom (nonnegGradeBy R N δ))]
+  exact denseRange_coeLinearMap_nonnegGradeBy δ
 
 /-- The canonical algebra map from the external direct sum is injective. -/
 theorem coeAlgHom_nonnegGradeBy_injective :
     Function.Injective (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) := by
-  intro x y h
-  simp only [← DirectSum.coeLinearMap_eq_coeAlgHom] at h
-  -- The linear coercion is the DFinsupp.lsum of the submodule inclusions.
-  exact (iSupIndep_nonnegGradeBy (R := R) (N := N) δ).dfinsupp_lsum_injective h
+  rw [← funext (DirectSum.coeLinearMap_eq_coeAlgHom (nonnegGradeBy R N δ))]
+  exact coeLinearMap_nonnegGradeBy_injective δ
 
-/-- Projection of a finite homogeneous sum recovers its indicated coordinate. -/
+/-- The algebra embedding agrees with inclusion into the completed direct sum. -/
+@[simp]
+theorem nonnegGradeEquiv_coeAlgHom (x : ⨁ i, nonnegGradeBy R N δ i) :
+    nonnegGradeEquiv R N δ (DirectSum.coeAlgHom (nonnegGradeBy R N δ) x) =
+      FilteredDirectSum.inclusion (nonnegGradeFiltration R N δ) x := by
+  rw [← DirectSum.coeLinearMap_eq_coeAlgHom, nonnegGradeEquiv_coeLinearMap]
+
+/-- Projection after the algebra embedding recovers the indicated coordinate. -/
 @[simp]
 theorem nonnegGradeProj_coeAlgHom (x : ⨁ i, nonnegGradeBy R N δ i) (i : ι) :
     nonnegGradeProj R N δ i (DirectSum.coeAlgHom (nonnegGradeBy R N δ) x) = x i := by
-  rw [← coe_nonnegGradeEquiv_apply, nonnegGradeEquiv_coeAlgHom,
-    FilteredDirectSum.inclusion_apply]
+  rw [← DirectSum.coeLinearMap_eq_coeAlgHom, nonnegGradeProj_coeLinearMap]
 
-open UniformSpace
-
-variable (R N) in
-/-- The energy uniformity on the direct sum, induced by summing the homogeneous pieces. -/
-@[instance_reducible]
-def nonnegGradedUniformSpace : UniformSpace (⨁ i, nonnegGradeBy R N δ i) :=
-  UniformSpace.comap (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) inferInstance
-
-/-- The energy uniformity on the direct sum has a basis of entourages given by pairs
-whose difference lies in `periodIdeal R N C` in every degree for a common real cutoff `C`. -/
-theorem hasBasis_nonnegGradedUniformSpace :
-    (@uniformity _ (nonnegGradedUniformSpace R N δ)).HasBasis (fun _ : ℝ => True)
-      fun C => {p | ∀ i, (p.2 i : Λ₀) - (p.1 i : Λ₀) ∈ periodIdeal R N C} := by
-  have heq (x y : ⨁ i, nonnegGradeBy R N δ i) (C : ℝ) :
-      (∀ i, (y i : Λ₀) - (x i : Λ₀) ∈ periodIdeal R N C) ↔
-        DirectSum.coeAlgHom (nonnegGradeBy R N δ) y -
-          DirectSum.coeAlgHom (nonnegGradeBy R N δ) x ∈ periodIdeal R N C := by
-    rw [← forall_nonnegGradeProj_mem_periodIdeal_iff δ]
-    simp only [map_sub, nonnegGradeProj_coeAlgHom]
-  simp only [heq]
-  simp only [mem_periodIdeal, AddSubgroupClass.coe_sub]
-  rw [nonnegGradedUniformSpace, uniformity_comap, uniformity_subtype]
-  -- The two preimages evaluate the sum in the subring and then coerce it to the full ring.
-  exact (hasBasis_uniformity.comap _).comap _
-
-/-- The canonical algebra map induces the energy uniformity on the graded direct sum. -/
+/-- The algebra embedding induces the energy uniformity on the graded direct sum. -/
 theorem isUniformInducing_coeAlgHom_nonnegGradeBy :
     @IsUniformInducing _ _ (nonnegGradedUniformSpace R N δ) _
-      (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) :=
-  @IsUniformInducing.mk _ _ (nonnegGradedUniformSpace R N δ) _ _ rfl
-
-variable (R N) in
-/-- The nonnegative Novikov ring is the separated completion of the graded direct sum
-in its energy uniformity. The structure map is the canonical algebra homomorphism. -/
-@[expose]
-def nonnegGradedCompletion :
-    @AbstractCompletion (⨁ i, nonnegGradeBy R N δ i) (nonnegGradedUniformSpace R N δ) :=
-  @AbstractCompletion.mk _ (nonnegGradedUniformSpace R N δ) Λ₀
-    (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) inferInstance inferInstance inferInstance
-    (isUniformInducing_coeAlgHom_nonnegGradeBy δ)
-    (denseRange_coeAlgHom_nonnegGradeBy δ)
-
-@[simp]
-theorem nonnegGradedCompletion_coe :
-    @AbstractCompletion.coe _ (nonnegGradedUniformSpace R N δ) (nonnegGradedCompletion R N δ) =
-      ⇑(DirectSum.coeAlgHom (nonnegGradeBy R N δ)) :=
-  rfl
+      (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) := by
+  rw [← funext (DirectSum.coeLinearMap_eq_coeAlgHom (nonnegGradeBy R N δ))]
+  exact isUniformInducing_coeLinearMap_nonnegGradeBy δ
 
 end Multiplication
 
