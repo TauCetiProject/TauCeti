@@ -7,6 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+import Mathlib.Algebra.Group.MinimalAxioms
+import Mathlib.Algebra.Module.MinimalAxioms
+import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHomAdd
 
 /-!
 # Additive and linear structures on filtered 2-colimits
@@ -36,13 +39,6 @@ variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'
   [∀ {i j : J} (a : i ⟶ j), (F.map a.toLoc).toFunctor.Additive]
   {X Y Z : FilteredTwoColimit F} {k l : J}
 
-private lemma push_add {a : X.stage ⟶ k} {b : Y.stage ⟶ k}
-    (φ ψ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj)
-    (c : k ⟶ l) (ac : X.stage ⟶ l) (bc : Y.stage ⟶ l) (ha : a ≫ c = ac) (hb : b ≫ c = bc) :
-    pushHom (φ + ψ) c ac bc ha hb =
-      pushHom φ c ac bc ha hb + pushHom ψ c ac bc ha hb := by
-  simp only [pushHom_eq, Functor.map_add, Preadditive.add_comp, Preadditive.comp_add]
-
 variable [IsFilteredOrEmpty J]
 
 private lemma add_congr_right (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
@@ -62,7 +58,7 @@ private lemma sum_exists (f g : X ⟶ Y) :
   intro l a' b' φ' ψ' hφ hψ
   obtain ⟨m, c, d, ac, bc, ha, hb, ha', hb', e⟩ := homMk_eq_homMk_iff.mp hφ
   rw [← homMk_pushHom (φ' + ψ') c ac bc ha hb, ← homMk_pushHom (φ + ψ) d ac bc ha' hb',
-    push_add, push_add, e]
+    pushHom_add, pushHom_add, e]
   exact add_congr_right ac bc _ _ _ (by simpa only [homMk_pushHom] using hψ)
 
 private local instance homAdd : Add (X ⟶ Y) where
@@ -98,34 +94,27 @@ private lemma neg_mk (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
     -homMk a b φ = homMk a b (-φ) :=
   liftHom_homMk _ _ _ _ _
 
-/-- The additive group of morphisms obtained by transport to common stages. -/
-@[instance_reducible]
-def homGroup (X Y : FilteredTwoColimit F) : AddCommGroup (X ⟶ Y) where
-  add_assoc f g h := by
-    obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ f g
-    obtain ⟨l, a', b', χ, rfl⟩ := exists_homMk h
-    obtain ⟨m, c, d, ha, hb⟩ := IsFiltered.bowtie a a' b b'
-    rw [← homMk_pushHom φ c _ _ rfl rfl, ← homMk_pushHom ψ c _ _ rfl rfl,
-      ← homMk_pushHom χ d _ _ ha.symm hb.symm]
-    simp only [add_mk, add_assoc]
-  add_comm f g := by
-    obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ f g
-    rw [add_mk, add_mk, add_comm φ ψ]
-  zero_add f := by
-    obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
-    rw [← zero_mk a b, add_mk, zero_add]
-  add_zero f := by
-    obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
-    rw [← zero_mk a b, add_mk, add_zero]
-  neg_add_cancel f := by
-    obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
-    rw [neg_mk, add_mk, neg_add_cancel, zero_mk]
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-
 /-- Addition in the filtered 2-colimit is computed at a common stage. -/
+@[no_expose]
 instance preadditive : Preadditive (FilteredTwoColimit F) where
-  homGroup := homGroup
+  homGroup X Y :=
+    { (AddGroup.ofLeftAxioms
+      (fun f g h ↦ by
+        obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ f g
+        obtain ⟨l, a', b', χ, rfl⟩ := exists_homMk h
+        obtain ⟨m, c, d, ha, hb⟩ := IsFiltered.bowtie a a' b b'
+        rw [← homMk_pushHom φ c _ _ rfl rfl, ← homMk_pushHom ψ c _ _ rfl rfl,
+          ← homMk_pushHom χ d _ _ ha.symm hb.symm]
+        simp only [add_mk, add_assoc])
+      (fun f ↦ by
+        obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
+        rw [← zero_mk a b, add_mk, zero_add])
+      (fun f ↦ by
+        obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
+        rw [neg_mk, add_mk, neg_add_cancel, zero_mk]) : AddGroup (X ⟶ Y)) with
+      add_comm f g := by
+        obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ f g
+        rw [add_mk, add_mk, add_comm φ ψ] }
   add_comp X Y Z f g h := by
     obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ f g
     obtain ⟨l, b', c, χ, rfl⟩ := exists_homMk h
@@ -164,8 +153,8 @@ lemma homMk_neg : homMk a b (-φ) = -homMk a b φ := (neg_mk a b φ).symm
 /-- Each stage functor is additive. -/
 instance additive_ι (j : J) : (ι F j).Additive where
   map_add {U V f g} := by
-    rw [ι_map_eq_homMk (f + g) (𝟙 j), Functor.map_add, homMk_add]
-    rfl
+    rw [ι_map_eq_homMk (f + g) (𝟙 j), Functor.map_add, homMk_add,
+      ι_map_eq_homMk f (𝟙 j), ι_map_eq_homMk g (𝟙 j)]
 
 variable (R : Type*) [Semiring R] [∀ j : J, Linear R (F.obj (.mk j))]
   [∀ {i j : J} (c : i ⟶ j), (F.map c.toLoc).toFunctor.Linear R]
@@ -180,31 +169,23 @@ omit [∀ {i j : J} (a : i ⟶ j), (F.map a.toLoc).toFunctor.Additive] in
 private lemma smul_mk (r : R) : r • homMk a b φ = homMk a b (r • φ) :=
   liftHom_homMk _ _ _ _ _
 
-/-- Scalar multiplication on each group of morphisms is computed at a stage. -/
-@[instance_reducible]
-def homModule (X Y : FilteredTwoColimit F) : Module R (X ⟶ Y) where
-  one_smul f := by
-    obtain ⟨k, i, j, f, rfl⟩ := exists_homMk f
-    rw [smul_mk, one_smul]
-  mul_smul r s f := by
-    obtain ⟨k, i, j, f, rfl⟩ := exists_homMk f
-    rw [smul_mk, smul_mk, smul_mk, mul_smul]
-  smul_zero r := by
-    obtain ⟨k, i, j, _, _⟩ := exists_homMk (0 : X ⟶ Y)
-    rw [← homMk_zero i j, smul_mk, smul_zero]
-  smul_add r f g := by
-    obtain ⟨k, i, j, f, g, rfl, rfl⟩ := exists_homMk₂ f g
-    rw [← homMk_add, smul_mk, smul_add, homMk_add, smul_mk, smul_mk]
-  add_smul r s f := by
-    obtain ⟨k, i, j, f, rfl⟩ := exists_homMk f
-    rw [smul_mk, add_smul, homMk_add, smul_mk, smul_mk]
-  zero_smul f := by
-    obtain ⟨k, i, j, f, rfl⟩ := exists_homMk f
-    rw [smul_mk, zero_smul, homMk_zero]
-
 /-- Linear transition functors make the filtered 2-colimit linear. -/
+@[no_expose]
 instance linear : Linear R (FilteredTwoColimit F) where
-  homModule := homModule R
+  homModule X Y :=
+    Module.ofMinimalAxioms (R := R)
+      (fun r f g ↦ by
+        obtain ⟨k, i, j, f, g, rfl, rfl⟩ := exists_homMk₂ f g
+        rw [← homMk_add, smul_mk, smul_add, homMk_add, smul_mk, smul_mk])
+      (fun r s f ↦ by
+        obtain ⟨k, i, j, f, rfl⟩ := exists_homMk f
+        rw [smul_mk, add_smul, homMk_add, smul_mk, smul_mk])
+      (fun r s f ↦ by
+        obtain ⟨k, i, j, f, rfl⟩ := exists_homMk f
+        rw [smul_mk, smul_mk, smul_mk, mul_smul])
+      (fun f ↦ by
+        obtain ⟨k, i, j, f, rfl⟩ := exists_homMk f
+        rw [smul_mk, one_smul])
   smul_comp X Y Z r f g := by
     obtain ⟨k, i, j, l, f, g, rfl, rfl⟩ := exists_homMk_comp f g
     rw [smul_mk, homMk_comp_homMk, homMk_comp_homMk, smul_mk, Linear.smul_comp]
@@ -222,8 +203,8 @@ lemma homMk_smul (r : R) : homMk a b (r • φ) = r • homMk a b φ :=
 /-- Each stage functor is linear. -/
 instance linear_ι (j : J) : (ι F j).Linear R where
   map_smul {U V} f r := by
-    rw [ι_map_eq_homMk (r • f) (𝟙 j), Functor.map_smul, homMk_smul]
-    rfl
+    rw [ι_map_eq_homMk (r • f) (𝟙 j), Functor.map_smul, homMk_smul,
+      ι_map_eq_homMk f (𝟙 j)]
 
 end
 
