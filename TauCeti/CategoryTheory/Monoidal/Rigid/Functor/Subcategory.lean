@@ -9,16 +9,19 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 
 /-!
-# The inclusion of a full monoidal subcategory preserves the chosen duals
+# Full monoidal subcategories, essential images and duals
 
 Let `P` be a monoidal property of the objects of a rigid category. If `P` is closed under duals, the
 full subcategory on `P` has the duals of the ambient category. Here we show that the comparisons
-between the image of a dual under the inclusion `P.ι` and the dual of the image are identities.
+between the image of a dual under the inclusion `P.ι` and the dual of the image are identities. We
+also show that the objects in the essential image of a strong monoidal functor on a rigid category
+are dualizable.
 
 ## Main results
 
 * `CategoryTheory.ObjectProperty.ι_mapRightDualIso`: the comparison for right duals.
 * `CategoryTheory.ObjectProperty.ι_mapLeftDualIso`: the comparison for left duals.
+* `CategoryTheory.Functor.nonempty_hasRightDual_of_essImage`: the objects in the essential image.
 -/
 
 public section
@@ -59,3 +62,12 @@ theorem ι_mapLeftDualIso [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
     P.ι.whiskerLeft_mapLeftDualIso_hom_evaluation X
 
 end CategoryTheory.ObjectProperty
+
+/-- Let `F` be a strong monoidal functor on a category with right duals. Then every object in the
+essential image of `F` has a right dual. -/
+theorem CategoryTheory.Functor.nonempty_hasRightDual_of_essImage {C D : Type*} [Category* C]
+    [Category* D] [MonoidalCategory C] [MonoidalCategory D] [RightRigidCategory C] (F : C ⥤ D)
+    [F.Monoidal] {Y : D} (hY : F.essImage Y) : Nonempty (HasRightDual Y) := by
+  obtain ⟨X, ⟨e⟩⟩ := hY
+  let := F.mapExactPairing X Xᘁ
+  exact ⟨{ rightDual := F.obj Xᘁ, exact := exactPairingCongrLeft e.symm }⟩
