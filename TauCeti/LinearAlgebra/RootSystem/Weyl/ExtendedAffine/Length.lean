@@ -132,8 +132,8 @@ theorem extendedAffineLength_inclusion_affineWeylGroup (w : P.affineWeylGroup) :
   rw [inclusion_affineWeylGroup_eq_mulEquiv_inl b, extendedAffineLength_mulEquiv,
     SemidirectProduct.left_inl]
 
-/-- Left multiplication by an element `w` of the affine Weyl group multiplies the affine factor by
-`w`. -/
+/-- The length of `w f`, for `w` in the affine Weyl group, is the Coxeter length of the product of
+`w` and the affine factor of `f`. -/
 theorem extendedAffineLength_inclusion_affineWeylGroup_mul (w : P.affineWeylGroup)
     (f : P.extendedAffineWeylGroup) :
     b.extendedAffineLength
@@ -480,7 +480,8 @@ theorem mul_extendedAffineSimple_mul_inv_eq {f : P.extendedAffineWeylGroup} {k l
   rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_extendedAffineSimple,
     coe_extendedAffineSimple, affineSimpleReflection_eq_affineCoreflection,
     affineSimpleReflection_eq_affineCoreflection]
-  refine P.mul_affineCoreflection_mul_inv_eq f.property fun x ↦ ?_
+  refine P.mul_affineCoreflection_mul_inv_eq (P.mem_extendedAffineWeylGroup_iff.mp f.property).1
+    fun x ↦ ?_
   rw [sub_neg_eq_add, sub_neg_eq_add, ← affineSimpleRoot_eq_root'_add,
     ← affineSimpleRoot_eq_root'_add, h]
 

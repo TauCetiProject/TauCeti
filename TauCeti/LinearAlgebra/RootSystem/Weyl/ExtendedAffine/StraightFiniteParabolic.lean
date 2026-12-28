@@ -25,10 +25,11 @@ A set `J` of affine nodes and an element `x` of `W_ext` form a **straight–fini
 * `x` is minimal in `W_J x`, that is, `ℓ(x) < ℓ(sₖ x)` for all `k ∈ J`,
 * `x σ(-) x⁻¹` permutes the reflections `sₖ` with `k ∈ J`, which is written `x σ(J) x⁻¹ = J`.
 
-This file completes the theorem of He and Nie on the reduction of the elements of `W_ext`: every
-element reduces, by `σ`-conjugations with affine simple reflections that do not increase the length,
-to a product `u x` with `u ∈ W_J` for such a pair, and no further reduction lowers the length of
-`u x` (`RootPairing.Base.exists_twistedReduces_isStraightFiniteParabolic`).
+This file proves the irreducible case of the reduction theorem of He and Nie: every element of
+`W_ext` reduces, by `σ`-conjugations with affine simple reflections that do not increase the length,
+to a product `u x` with `u ∈ W_J` for such a pair, and no reduction of `u x` is shorter than `u x`
+(`RootPairing.Base.exists_twistedReduces_isStraightFiniteParabolic`). That `u x` has minimal length
+in its whole `σ`-conjugacy class is not proved here.
 
 For such a pair and `u ∈ W_J` the length is `ℓ(u x) = ℓ(u) + ℓ(x)`, and `u x` has the same
 invariants as `x`: the elements `u x` and `x` have a common twisted norm, hence the same Newton
@@ -354,12 +355,12 @@ theorem map_extendedAffineParabolic : (b.extendedAffineParabolic J).map
       ((MulAut.conj x).toMonoidHom.comp (P.conjExtendedAffineWeylGroup δ).toMonoidHom) =
     b.extendedAffineParabolic J := by
   rw [extendedAffineParabolic_eq_closure, MonoidHom.map_closure]
-  exact congrArg _ h.image_eq
+  simpa [Function.comp_def] using congrArg Subgroup.closure h.image_eq
 
 /-- The map `x σ(-) x⁻¹` maps `W_J` into itself. -/
 theorem mul_conj_mul_inv_mem (hu : u ∈ b.extendedAffineParabolic J) :
-    x * P.conjExtendedAffineWeylGroup δ u * x⁻¹ ∈ b.extendedAffineParabolic J :=
-  h.map_extendedAffineParabolic.le (Subgroup.mem_map_of_mem _ hu)
+    x * P.conjExtendedAffineWeylGroup δ u * x⁻¹ ∈ b.extendedAffineParabolic J := by
+  simpa using h.map_extendedAffineParabolic.le (Subgroup.mem_map_of_mem _ hu)
 
 /-- **The length is additive on `W_J x`**: `ℓ(u x) = ℓ(u) + ℓ(x)` for `u ∈ W_J`. -/
 theorem extendedAffineLength_mul (hu : u ∈ b.extendedAffineParabolic J) :
@@ -372,16 +373,23 @@ theorem extendedAffineLength_mul_conj_mul_inv (hu : u ∈ b.extendedAffineParabo
       b.extendedAffineLength u := by
   -- The map and its inverse permute the generators of `W_J`.
   let φ : MulAut P.extendedAffineWeylGroup := MulAut.conj x * P.conjExtendedAffineWeylGroup δ
+  have hφ (f : P.extendedAffineWeylGroup) :
+      φ f = x * P.conjExtendedAffineWeylGroup δ f * x⁻¹ := by
+    rw [MulAut.mul_apply, MulAut.conj_apply]
+  have himage : φ '' (b.extendedAffineSimple '' J) = b.extendedAffineSimple '' J := by
+    simpa only [hφ] using h.image_eq
+  have hmem := h.mul_conj_mul_inv_mem hu
+  rw [← hφ] at hmem ⊢
   refine le_antisymm (extendedAffineLength_map_le_of_mem_extendedAffineParabolic
     (φ := φ.toMonoidHom) (fun k hk ↦ ?_) hu) ?_
-  · exact image_subset_range _ _ (h.image_eq.subset (mem_image_of_mem _ (mem_image_of_mem _ hk)))
+  · rw [MulEquiv.coe_toMonoidHom]
+    exact image_subset_range _ _ (himage.subset (mem_image_of_mem _ (mem_image_of_mem _ hk)))
   · have hle := extendedAffineLength_map_le_of_mem_extendedAffineParabolic
-      (φ := φ.symm.toMonoidHom) (fun k hk ↦ ?_) (h.mul_conj_mul_inv_mem hu)
-    · exact (congrArg _ (φ.symm_apply_apply u)).ge.trans hle
-    · obtain ⟨f, hf, hfk⟩ := h.image_eq.superset (mem_image_of_mem _ hk)
-      rw [← hfk]
-      exact image_subset_range _ _ (((φ.symm_apply_apply f).symm ▸ hf :
-        φ.symm (φ f) ∈ b.extendedAffineSimple '' J))
+      (φ := φ.symm.toMonoidHom) (fun k hk ↦ ?_) hmem
+    · rwa [MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply] at hle
+    · obtain ⟨f, hf, hfk⟩ := himage.superset (mem_image_of_mem _ hk)
+      rw [← hfk, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
+      exact image_subset_range _ _ hf
 
 /-- **The length is additive on `x W_(σ J)`**: `ℓ(x σ(u)) = ℓ(x) + ℓ(u)` for `u ∈ W_J`. -/
 theorem extendedAffineLength_mul_conj (hu : u ∈ b.extendedAffineParabolic J) :
@@ -541,10 +549,11 @@ theorem exists_twistedReduces_isStraightFiniteParabolic (hδ : δ ∈ b.basedAut
   obtain ⟨u, hu, x, rfl, hx⟩ := b.exists_mem_extendedAffineParabolic_mul_eq J g
   -- As `u` fixes `p` and `h p`, the maps `u x δ` and `x δ` agree at `p`, and the linear part of `u`
   -- fixes the displacement of `p`.
-  have hup : u.val p = p :=
-    extendedAffineParabolic_le_stabilizer (J := J) (fun k (hk : k ∈ J) ↦ hk.1) hu
-  have huhp : u.val (((u * x).val * D) p) = ((u * x).val * D) p :=
-    extendedAffineParabolic_le_stabilizer (J := J) (fun k (hk : k ∈ J) ↦ hk.2) hu
+  have hfix {y : N} (hy : ∀ k ∈ J, b.affineSimpleRoot k y = 0) : u.val y = y := by
+    simpa only [MulAction.mem_stabilizer_iff, Subgroup.smul_def, AffineEquiv.smul_def] using
+      extendedAffineParabolic_le_stabilizer hy hu
+  have hup : u.val p = p := hfix fun _ hk ↦ hk.1
+  have huhp : u.val (((u * x).val * D) p) = ((u * x).val * D) p := hfix fun _ hk ↦ hk.2
   have hmul : (u * x).val * D = u.val * (x.val * D) := by rw [Subgroup.coe_mul, mul_assoc]
   have hxp : (x.val * D) p = ((u * x).val * D) p :=
     u.val.injective <| by

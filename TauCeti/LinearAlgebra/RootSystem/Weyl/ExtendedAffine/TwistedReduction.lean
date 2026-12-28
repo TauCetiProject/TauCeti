@@ -264,17 +264,16 @@ theorem exists_twistedReduces_affineSimpleRoot_apply_nonneg (hδ : δ ∈ b.base
     simp only [AffineEquiv.coe_mul, Function.comp_apply, hsp']
   have hle := hmin _ ⟨hg.conj k (b.extendedAffineLength_twistedConj_le hδ g hp (.inl hneg)), by
     have hs : s ((g.val * D) p) - p = s.linear ((g.val * D) p - p) := by
-      nth_rw 2 [← hsp]
-      exact (s.toAffineMap.linear_apply_vsub _ _).symm
-    have hs' : s⁻¹.linear (s.linear ((g.val * D) p - p)) = (g.val * D) p - p :=
-      s.linear.symm_apply_apply _
+      simpa only [hsp, happ, vsub_eq_sub] using s.conj_apply_vsub_self (g.val * D) p
     rw [hval, happ, hs, AffineEquiv.linear_mul, AffineEquiv.linear_mul, mul_apply_eq_comp,
-      mul_apply_eq_comp, hs', hv]⟩
+      mul_apply_eq_comp, AffineEquiv.inv_def, AffineEquiv.linear_symm, LinearEquiv.symm_apply_apply,
+      hv]⟩
   simp only [hval, happ, s] at hle
   have hdist := P.two_mul_corootForm_affineCoreflection_sub (b.affineSimpleRootIndex k)
     (-b.affineSimpleRoot k 0) ((g.val * D) p) z
   rw [← affineSimpleReflection_eq_affineCoreflection, sub_neg_eq_add, sub_neg_eq_add,
     ← affineSimpleRoot_eq_root'_add, ← affineSimpleRoot_eq_root'_add] at hdist
+  -- The coroots and the coroot form are by definition the roots and the root form of `P.flip`.
   have hpos : 0 < P.CorootForm (P.coroot (b.affineSimpleRootIndex k))
       (P.coroot (b.affineSimpleRootIndex k)) := P.flip.rootForm_posDef _ (P.flip.ne_zero _)
   have := mul_neg_of_pos_of_neg hpos (mul_neg_of_neg_of_pos hneg

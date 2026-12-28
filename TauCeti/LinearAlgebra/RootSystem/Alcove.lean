@@ -700,7 +700,9 @@ private lemma root'_add_mem_closure_range_affineSimpleRoot {x : N} (hx : x ∈ f
     convert S.add_mem (S.add_mem hnone (hcone (b.root_highestRoot_sub_mem_posRootCone (-j))))
       (S.nsmul_mem hone m) using 1
     ext y
-    simp [root']
+    simp only [root', Int.cast_add, Int.cast_natCast, Int.cast_one, indexNeg_neg,
+      root_reflectionPerm, reflection_apply_self, sub_neg_eq_add, map_add, LinearMap.add_apply,
+      nsmul_eq_mul, mul_one, Pi.add_apply, Pi.natCast_apply]
     ring
 
 /-- **The affine roots which are positive on the fundamental alcove are the affine roots which are
