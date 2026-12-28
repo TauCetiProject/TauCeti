@@ -846,15 +846,6 @@ private theorem norm_reRestrict_le : ‖reRestrict T‖ ≤ ‖T‖ :=
             exact abs_re_le_norm _)
       _ ≤ ‖T‖ * ‖g‖ := (le_opNorm _ _).trans_eq (by rw [LinearIsometry.norm_map])
 
-private theorem IsPositiveOnLp.isPositiveOnLp_reRestrict (hT : T.IsPositiveOnLp) :
-    (reRestrict T).IsPositiveOnLp := fun g hg ↦ by
-  filter_upwards [coeFn_reRestrict (T := T) g, hT.ae_nonneg (φ := Lp.ofRealLI 𝕜 p μ g) (by
-    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) g, hg] with s hs hs'
-    rw [hs]
-    exact ofReal_nonneg.2 hs')] with t ht ht'
-  rw [ht]
-  exact (nonneg_iff.1 ht').1
-
 private theorem IsPositiveOnLp.ae_norm_le_reRestrict (hT : T.IsPositiveOnLp) (φ : Lp 𝕜 p μ) :
     ∀ᵐ t ∂ν, ‖T φ t‖ ≤ reRestrict T (Lp.normLp φ) t := by
   filter_upwards [hT.ae_norm_le_re_of_ae_norm_le (Lp.coeFn_ofRealLI_normLp φ).symm.le,
@@ -893,8 +884,8 @@ operator with the same norm. -/
 theorem IsPositiveOnLp.exists_real_restriction (hT : T.IsPositiveOnLp) :
     ∃ D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν, D.IsPositiveOnLp ∧ ‖D‖ = ‖T‖ ∧
       ∀ g, Lp.ofRealLI 𝕜 q ν (D g) = T (Lp.ofRealLI 𝕜 p μ g) := by
-  refine ⟨reRestrict T, hT.isPositiveOnLp_reRestrict, norm_reRestrict_le.antisymm ?_,
-    fun g ↦ Lp.ext ?_⟩
+  refine ⟨reRestrict T, isPositiveOnLp_of_ae_norm_le hT.ae_norm_le_reRestrict,
+    norm_reRestrict_le.antisymm ?_, fun g ↦ Lp.ext ?_⟩
   · exact opNorm_le_bound _ (norm_nonneg _) fun φ ↦
       norm_le_of_ae_norm_le (hT.ae_norm_le_reRestrict φ)
   · have hle := hT.ae_le_of_ae_le (φ := Lp.ofRealLI 𝕜 p μ g)
