@@ -7,21 +7,23 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Orthochronous
+import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 
 /-!
 # Isometries of the Minkowski form in coordinates
 
 An isometry of the Minkowski form on `ℝ × E` preserves the Lorentz form, `t² - ‖x‖²` and the trace
 of bilinear maps against the Minkowski form, and an orthochronous one preserves the open future cone
-`‖x‖ < t`.
+`‖x‖ < t`. In an orthonormal frame `e₀ = (1, 0)`, `fᵢ = (0, bᵢ)`, where the Minkowski form takes the
+values `-1` and `1`, the trace of a bilinear map `B` is `-B(e₀, e₀) + ∑ᵢ B(fᵢ, fᵢ)`.
 
 ## Main results
 
 * `TauCeti.lorentzForm_map_of_mem_isometryGroup`: isometries preserve the Lorentz form.
 * `TauCeti.sq_sub_sq_norm_map_of_mem_isometryGroup`: isometries preserve `t² - ‖x‖²`.
-* `TauCeti.apply_sub_sum_apply_map_of_mem_isometryGroup`: isometries preserve the trace
-  `B(e₀, e₀) - ∑ᵢ B(fᵢ, fᵢ)` of a bilinear map `B` in an orthonormal frame `e₀ = (1, 0)`,
-  `fᵢ = (0, bᵢ)`.
+* `TauCeti.apply_sub_sum_apply_map_of_mem_isometryGroup`: isometries preserve
+  `B(e₀, e₀) - ∑ᵢ B(fᵢ, fᵢ)`, the negative of the trace of a bilinear map `B` against the
+  Minkowski form, in an orthonormal frame `e₀ = (1, 0)`, `fᵢ = (0, bᵢ)`.
 * `TauCeti.norm_snd_lt_fst_map_iff_of_mem_orthochronousSubgroup`: `g v` is in the open future cone
   exactly when `v` is, for an orthochronous isometry `g`.
 -/
@@ -52,8 +54,9 @@ theorem sq_sub_sq_norm_map_of_mem_isometryGroup (g : (minkowskiForm E).isometryG
   rw [minkowskiForm_apply_self, minkowskiForm_apply_self] at h
   linarith
 
-/-- An isometry `g` of the Minkowski form preserves the trace of a bilinear map `B` against the
-Minkowski form: in an orthonormal frame `e₀ = (1, 0)`, `fᵢ = (0, bᵢ)` of `ℝ × E`,
+/-- An isometry `g` of the Minkowski form preserves the negative of the trace of a bilinear map
+`B` against the Minkowski form, which in an orthonormal frame `e₀ = (1, 0)`, `fᵢ = (0, bᵢ)` of
+`ℝ × E` is `B(e₀, e₀) - ∑ᵢ B(fᵢ, fᵢ)`:
 
 `B(g e₀, g e₀) - ∑ᵢ B(g fᵢ, g fᵢ) = B(e₀, e₀) - ∑ᵢ B(fᵢ, fᵢ)`.
 
@@ -65,33 +68,27 @@ theorem apply_sub_sum_apply_map_of_mem_isometryGroup {ι F : Type*} [Fintype ι]
     B ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) (1, 0)) ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) (1, 0)) -
         ∑ i, B ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) (0, b i)) ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) (0, b i)) =
       B (1, 0) (1, 0) - ∑ i, B (0, b i) (0, b i) := by
-  set G : (ℝ × E) ≃ₗ[ℝ] ℝ × E := (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E)
-  -- Expanding the first argument of `B` in the frame `e₀, fᵢ`.
-  have h₁ (x y : ℝ × E) : B x y = -(lorentzForm x (1, 0) • B (1, 0) y -
-      ∑ j, lorentzForm x (0, b j) • B (0, b j) y) := by
-    have h := lorentzForm_smul_sub_sum_eq_neg x b (B.flip y)
-    simp only [LinearMap.flip_apply] at h
-    rw [h, neg_neg]
-  -- Expanding `c` in the frame `g e₀, g fᵢ`, which is again orthonormal.
-  have h₂ (c : ℝ × E) : lorentzForm (G (1, 0)) c • G (1, 0) -
-      ∑ i, lorentzForm (G (0, b i)) c • G (0, b i) = -c := by
-    have hη (a : ℝ × E) : lorentzForm (G a) c = lorentzForm (G.symm c) a := by
-      rw [← lorentzForm_map_of_mem_isometryGroup g (G.symm c) a, lorentzForm_comm,
-        LinearEquiv.apply_symm_apply]
-    have h := lorentzForm_smul_sub_sum_eq_neg (G.symm c) b G.toLinearMap
-    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
-    simp_rw [hη]
-    exact h
-  have h₃ (c : ℝ × E) : B c c = -(lorentzForm (G (1, 0)) c • B c (G (1, 0)) -
-      ∑ i, lorentzForm (G (0, b i)) c • B c (G (0, b i))) := by
-    have h := congrArg (B c) (h₂ c)
-    simp only [map_sub, map_smul, map_sum, map_neg] at h
-    rw [h, neg_neg]
-  rw [h₁ (G (1, 0)), Finset.sum_congr rfl fun i _ ↦ h₁ (G (0, b i)) (G (0, b i)), h₃ (1, 0),
-    Finset.sum_congr rfl fun j _ ↦ h₃ (0, b j)]
-  simp only [Finset.sum_sub_distrib, neg_sub]
-  rw [Finset.sum_comm (f := fun i j ↦ lorentzForm (G (0, b i)) (0, b j) • B (0, b j) (G (0, b i)))]
-  abel
+  have : FiniteDimensional ℝ E := b.toBasis.finiteDimensional_of_finite
+  -- The trace against the Minkowski form, in the orthogonal basis `e₀, fᵢ`, is the negative of
+  -- `C(e₀, e₀) - ∑ᵢ C(fᵢ, fᵢ)`; an isometry preserves it.
+  have hc : (minkowskiForm E).IsOrthoᵢ ((Module.Basis.singleton Unit ℝ).prod b.toBasis) := by
+    rintro (i | i) (j | j) hij <;>
+      simp only [Function.onFun, Module.Basis.prod_apply, minkowskiForm_apply]
+    · exact absurd (Subsingleton.elim i j) fun h ↦ hij (congrArg Sum.inl h)
+    · simp
+    · simp
+    · simpa using b.orthonormal.2 fun h ↦ hij (congrArg Sum.inr h)
+  have htr (C : LinearMap.BilinMap ℝ (ℝ × E) F) :
+      (minkowskiForm E).traceOf nondegenerate_minkowskiForm C =
+        -(C (1, 0) (1, 0) - ∑ i, C (0, b i) (0, b i)) := by
+    rw [LinearMap.BilinForm.traceOf_eq_sum_inv_smul _ _ C _ hc, Fintype.sum_sum_type]
+    simp [Module.Basis.prod_apply, b.orthonormal.1, sub_eq_neg_add]
+  have h := LinearMap.BilinForm.traceOf_eq_of_linearEquiv (minkowskiForm E)
+    (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) nondegenerate_minkowskiForm nondegenerate_minkowskiForm
+    (LinearMap.isometryGroup_map_app _ g) (C := B.compl₁₂ (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E).toLinearMap
+      (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E).toLinearMap) (C' := B) fun _ _ ↦ rfl
+  rw [htr, htr, neg_inj] at h
+  simpa using h.symm
 
 /-- An orthochronous isometry `g` of the Minkowski form preserves the open future cone `‖x‖ < t`:
 the vector `g v` is in the cone exactly when `v` is. -/

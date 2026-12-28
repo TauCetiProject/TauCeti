@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Operator
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Boost
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
 
 /-!
@@ -19,10 +19,11 @@ function `φ` on `ℝ × E` of class `C²` at `g p`,
 
 `P(φ ∘ g)(p) = (Pφ)(g p)`.
 
-The reason is that `Pφ(p)` is the trace of the second derivative `∂²φ(p)` against the Minkowski
-form, `∂²φ(p)(e₀, e₀) - ∑ᵢ ∂²φ(p)(fᵢ, fᵢ)` in an orthonormal frame `e₀ = (1, 0)`, `fᵢ = (0, bᵢ)`
-(`TauCeti.waveOp_curry_eq_sub_sum`), that `∂²(φ ∘ g)(p)(v, w) = ∂²φ(g p)(g v, g w)` since `g` is
-linear, and that an isometry preserves this trace
+The reason is that `Pφ(p)` is the negative of the trace of the second derivative `∂²φ(p)` against
+the Minkowski form: in an orthonormal frame `e₀ = (1, 0)`, `fᵢ = (0, bᵢ)` it is
+`∂²φ(p)(e₀, e₀) - ∑ᵢ ∂²φ(p)(fᵢ, fᵢ)` (`TauCeti.waveOp_curry_eq_sub_sum`), while the trace is
+`-∂²φ(p)(e₀, e₀) + ∑ᵢ ∂²φ(p)(fᵢ, fᵢ)`. Moreover `∂²(φ ∘ g)(p)(v, w) = ∂²φ(g p)(g v, g w)` since
+`g` is linear, and an isometry preserves the trace
 (`TauCeti.apply_sub_sum_apply_map_of_mem_isometryGroup`).
 
 Since the lower-order terms of a semilinear wave equation `Pu = G(u)` act pointwise, composing a
@@ -42,6 +43,8 @@ The Lorentz boosts are `TauCeti.minkowskiBoost σ ξ`, for timelike `(σ, ξ)`, 
 * `TauCeti.waveOp_curry_comp_of_mem_isometryGroup`: `P(φ ∘ g)(p) = (Pφ)(g p)` for an isometry `g`
   of the Minkowski form and `φ` of class `C²` at `g p`.
 * `TauCeti.waveOp_curry_comp_minkowskiBoost`: the same for a Lorentz boost.
+* `TauCeti.eqOn_waveOp_curry_comp_of_mem_isometryGroup`: composing a solution of `Pu = G(u)` on
+  `Ω` with an isometry `g` of the Minkowski form gives a solution on `g⁻¹(Ω)`.
 * `TauCeti.eqOn_waveOp_curry_comp_minkowskiBoost`: the boost of a solution of `Pu = G(u)` on `Ω`
   solves `Pu = G(u)` on the preimage of `Ω`.
 
@@ -71,18 +74,12 @@ theorem waveOp_curry_comp_of_mem_isometryGroup (g : (minkowskiForm E).isometryGr
     waveOp (Function.curry (φ ∘ (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E))) p.1 p.2 =
       waveOp (Function.curry φ) ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) p).1
         ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) p).2 := by
-  set L : ℝ × E →L[ℝ] ℝ × E :=
-    LinearMap.toContinuousLinearMap ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) : ℝ × E →ₗ[ℝ] ℝ × E)
-  have hL : ⇑L = ⇑(g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) := LinearMap.coe_toContinuousLinearMap' _
+  set L : (ℝ × E) ≃L[ℝ] ℝ × E := (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E).toContinuousLinearEquiv
+  have hL : ⇑L = ⇑(g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) := LinearEquiv.coe_toContinuousLinearEquiv' _
   rw [← hL] at hφ ⊢
-  -- The second derivative of `φ ∘ L` is that of `φ` at `L p`, composed with `L` twice.
-  have hD (v w : ℝ × E) :
-      fderiv ℝ (fderiv ℝ (φ ∘ L)) p v w = fderiv ℝ (fderiv ℝ φ) (L p) (L v) (L w) := by
-    rw [fderiv_fderiv_comp_apply hφ L.contDiff.contDiffAt]
-    simp [ContinuousLinearMap.fderiv]
   let b := stdOrthonormalBasis ℝ E
   rw [waveOp_curry_eq_sub_sum b (hφ.comp p L.contDiff.contDiffAt), waveOp_curry_eq_sub_sum b hφ]
-  simp only [hD]
+  simp only [L.fderiv_fderiv_comp_right_apply_apply]
   rw [hL]
   simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
     apply_sub_sum_apply_map_of_mem_isometryGroup g b
@@ -105,10 +102,22 @@ theorem waveOp_curry_comp_minkowskiBoost {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < |
   exact waveOp_curry_comp_of_mem_isometryGroup g hφ
 
 /-- **Lorentz invariance of semilinear wave equations.** Let `G : F → F`, and let `u` be of class
-`C²` at every point of a set `Ω ⊆ ℝ × E` and solve `Pu = G(u)` on `Ω`, where `P = ∂ₜ² - Δ`. For
-timelike `(σ, ξ)`, `‖ξ‖ < |σ|`, the boost `u ∘ Λ`, `Λ = TauCeti.minkowskiBoost σ ξ`, solves
-`P(u ∘ Λ) = G(u ∘ Λ)` on `Λ⁻¹(Ω)`. With `G(z) = -m²z - μ|z|^{p-1}z` this is the Lorentz invariance
-of `∂ₜ²u - Δu + m²u + μ|u|^{p-1}u = 0`. -/
+`C²` at every point of a set `Ω ⊆ ℝ × E` and solve `Pu = G(u)` on `Ω`, where `P = ∂ₜ² - Δ`. For a
+linear isometry `g` of the Minkowski form `-t² + ‖x‖²`, `u ∘ g` solves `P(u ∘ g) = G(u ∘ g)` on
+`g⁻¹(Ω)`. With `G(z) = -m²z - μ|z|^{p-1}z` this is the Lorentz invariance of
+`∂ₜ²u - Δu + m²u + μ|u|^{p-1}u = 0`. -/
+theorem eqOn_waveOp_curry_comp_of_mem_isometryGroup (g : (minkowskiForm E).isometryGroup)
+    {u : ℝ × E → F} {G : F → F} {Ω : Set (ℝ × E)} (hu : ∀ q ∈ Ω, ContDiffAt ℝ 2 u q)
+    (h : EqOn (fun q ↦ waveOp (Function.curry u) q.1 q.2) (G ∘ u) Ω) :
+    EqOn (fun p ↦ waveOp (Function.curry (u ∘ (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E))) p.1 p.2)
+      (G ∘ u ∘ (g : (ℝ × E) ≃ₗ[ℝ] ℝ × E)) ((g : (ℝ × E) ≃ₗ[ℝ] ℝ × E) ⁻¹' Ω) := fun _ hp ↦
+  (waveOp_curry_comp_of_mem_isometryGroup g (hu _ hp)).trans (h hp)
+
+/-- **Lorentz invariance of semilinear wave equations under boosts.** Let `G : F → F`, and let `u`
+be of class `C²` at every point of a set `Ω ⊆ ℝ × E` and solve `Pu = G(u)` on `Ω`, where
+`P = ∂ₜ² - Δ`. For timelike `(σ, ξ)`, `‖ξ‖ < |σ|`, the boost `u ∘ Λ`,
+`Λ = TauCeti.minkowskiBoost σ ξ`, solves `P(u ∘ Λ) = G(u ∘ Λ)` on `Λ⁻¹(Ω)`. This is the special
+case of `TauCeti.eqOn_waveOp_curry_comp_of_mem_isometryGroup` for a boost. -/
 theorem eqOn_waveOp_curry_comp_minkowskiBoost {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < |σ|)
     {u : ℝ × E → F} {G : F → F} {Ω : Set (ℝ × E)} (hu : ∀ q ∈ Ω, ContDiffAt ℝ 2 u q)
     (h : EqOn (fun q ↦ waveOp (Function.curry u) q.1 q.2) (G ∘ u) Ω) :
