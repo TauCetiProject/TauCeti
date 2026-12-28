@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Symm
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf.Iso
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pullback
+import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Functoriality
 
 /-!
 # Base change of projective bundles
@@ -25,7 +26,7 @@ the isomorphism of graded algebras `g^* (Sym E) ≅ Sym (g^* E)`
 (`TauCeti.AlgebraicGeometry.pullbackGradedSymmetricAlgebraIso`) with the projection
 `Proj_X (g^* Sym E) ⟶ Proj_Y (Sym E)` of the base change of relative `Proj`
 (`GradedQuasicoherentAlgebra.relativeProjPullbackHom`), which is cartesian over `g` by
-`GradedQuasicoherentAlgebra.isPullback_relativeProjPullbackHom`.
+`GradedQuasicoherentAlgebra.isPullback_relativeProjMapIso_hom_comp_relativeProjPullbackHom`.
 
 The morphism `P(g^* F) ⟶ P(F)` pulls every twisting sheaf `𝒪(m)` of `P(F)` back to the twisting
 sheaf `𝒪(m)` of `P(g^* F)` (`ProjectiveBundles.projectiveBundle.pullbackHomTwistingSheafIso`), and
@@ -129,16 +130,10 @@ schemes `g : X ⟶ Y` and a quasi-coherent module `F` on `Y`, the square formed 
 `P(g^* F) ⟶ P(F)`, the structure morphisms and `g` is cartesian. -/
 theorem isPullback :
     IsPullback (projection X ((QuasicoherentSheaf.pullback g).obj F).obj) (pullbackHom g F) g
-      (projection Y F.obj) := by
-  have h := (isPullback_relativeProjPullbackHom ((gradedSymmetricAlgebra Y).obj F) g).flip
-  have h₀ : IsPullback (relativeProjPullbackIso g F).hom
-      (projection X ((QuasicoherentSheaf.pullback g).obj F).obj)
-      ((GradedQuasicoherentAlgebra.pullback g).obj
-        ((gradedSymmetricAlgebra Y).obj F)).obj.relativeProjToBase (𝟙 X) :=
-    IsPullback.of_horiz_isIso ⟨by simp⟩
-  have h' := (h₀.paste_horiz h).flip
-  rw [Category.id_comp] at h'
-  exact h'
+      (projection Y F.obj) :=
+  isPullback_relativeProjMapIso_hom_comp_relativeProjPullbackHom g _
+    (B := ((gradedSymmetricAlgebra X).obj ((QuasicoherentSheaf.pullback g).obj F)).obj)
+    ((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F))
 
 /-- The morphism `P(g^* F) ⟶ P(F)` lies over `g : X ⟶ Y`. -/
 @[reassoc (attr := simp)]

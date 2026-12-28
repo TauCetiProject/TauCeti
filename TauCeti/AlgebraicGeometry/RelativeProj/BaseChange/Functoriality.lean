@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.Map
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Functoriality of the base change of relative `Proj`
@@ -21,14 +22,18 @@ base changes around a commutative square.
 * `GradedQuasicoherentAlgebra.relativeProjMap_pullback_map_comp_relativeProjPullbackHom`: for
   `φ : C ⟶ D`, the projections intertwine `Proj_X(g^* D) ⟶ Proj_X(g^* C)` induced by `g^* φ`
   with `Proj_Y(D) ⟶ Proj_Y(C)` induced by `φ`.
+* `isPullback_relativeProjMapIso_hom_comp_relativeProjPullbackHom`: for an isomorphism
+  `e : g^* A ≅ B`, the projection `Proj_X(B) ≅ Proj_X(g^* A) ⟶ Proj_Y(A)` is cartesian over `g`.
 * `relativeProjMap_pullbackCompIsoOfCommSq_hom_comp_relativeProjPullbackHom`:
   for a commutative square `t ≫ r = l ≫ b`, projecting `Proj(l^* b^* A)` to `Proj(A)` through
   `Proj(b^* A)` agrees with projecting it through `Proj(r^* A)`, after the identification
   `t^* r^* A ≅ l^* b^* A` (`GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq`).
 
-Both are checked on the charts `Proj (⨁ n, Γ(Aₙ, U))` over affine opens, where every morphism is
-induced by pullback of sections; the second uses charts over affine opens small enough to lie over
-affine opens of every scheme of the square.
+The first and the last are checked on the charts `Proj (⨁ n, Γ(Aₙ, U))` over affine opens, where
+every morphism is induced by pullback of sections; the last uses charts over affine opens small
+enough to lie over affine opens of every scheme of the square
+(`CategoryTheory.CommSq.isBasis_range_affineOpens_le_preimage`). The second pastes the cartesian
+square of the base change with the isomorphism induced by `e`.
 
 ## References
 
@@ -116,24 +121,24 @@ theorem relativeProjMap_pullback_map_comp_relativeProjPullbackHom
     pullbackGradedSectionsGradedHom_apply]
   exact gradedSectionsMap_pullback_map_pullbackGradedSections g φ hV x
 
-section CommSq
+/-- **Base change of relative `Proj` through an identification of the pulled-back algebra.** For
+a graded algebra `B` on `X` and an isomorphism `e : g^* A ≅ B`, the isomorphism
+`Proj_X(B) ≅ Proj_X(g^* A)` induced by `e`, followed by the projection `Proj_X(g^* A) ⟶ Proj_Y(A)`,
+is cartesian over `g`. -/
+theorem isPullback_relativeProjMapIso_hom_comp_relativeProjPullbackHom
+    (A : GradedQuasicoherentAlgebra Y) {B : CommMon (GradedObject ℕ X.Modules)}
+    [∀ n, (B.X n).IsQuasicoherent] (e : ((pullback g).obj A).obj ≅ B) :
+    IsPullback B.relativeProjToBase
+      ((CommMon.relativeProjMapIso e).hom ≫ relativeProjPullbackHom A g) g
+      A.obj.relativeProjToBase := by
+  have h₀ : IsPullback (CommMon.relativeProjMapIso e).hom B.relativeProjToBase
+      ((pullback g).obj A).obj.relativeProjToBase (𝟙 X) :=
+    IsPullback.of_horiz_isIso
+      ⟨by rw [CommMon.relativeProjMapIso_hom_relativeProjToBase, Category.comp_id]⟩
+  simpa only [Category.id_comp] using
+    (h₀.paste_horiz (isPullback_relativeProjPullbackHom A g).flip).flip
 
-/-- Two morphisms out of a relative `Proj` agree once they agree on the charts over a family of
-affine opens of the base covering it. -/
-private lemma relativeProj_hom_ext_of_forall_mem {X : Scheme.{u}}
-    {A : CommMon (GradedObject ℕ X.Modules)} [∀ n, (A.X n).IsQuasicoherent] {T : Scheme.{u}}
-    {f₁ f₂ : A.relativeProj ⟶ T} (P : X.AffineZariskiSite → Prop)
-    (hP : ∀ x : X, ∃ O, P O ∧ x ∈ O.toOpens)
-    (h : ∀ O, P O → A.relativeProjCover.f O ≫ f₁ = A.relativeProjCover.f O ≫ f₂) :
-    f₁ = f₂ := by
-  refine Scheme.hom_ext_of_forall _ _ fun z ↦ ?_
-  obtain ⟨O, hO, hz⟩ := hP (A.relativeProjToBase z)
-  refine ⟨(A.relativeProjCover.f O).opensRange, ?_, ?_⟩
-  · rw [← CommMon.relativeProjToBase_preimage]
-    exact hz
-  · rw [← cancel_epi (A.relativeProjCover.f O).isoOpensRange.hom,
-      Scheme.Hom.isoOpensRange_hom_ι_assoc, Scheme.Hom.isoOpensRange_hom_ι_assoc]
-    exact h O hO
+section CommSq
 
 variable {X W Z : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
 
@@ -148,25 +153,6 @@ private lemma eqToHom_app_pullbackSectionsLE_eqToHom_app {Q : X.Modules} {M N : 
   subst p₂ p₁
   simp
 
-/-- Every point of `X` lies in an affine open `O` with `t(O) ⊆ V` and `l(O) ⊆ V'` for affine opens
-`V ⊆ Y`, `V' ⊆ W` with `r(V) ⊆ U` and `b(V') ⊆ U` for an affine open `U ⊆ Z`. -/
-private lemma exists_affine_chart_of_commSq (sq : CommSq t l r b) (x : X) :
-    ∃ O : X.AffineZariskiSite, (∃ (U : Z.AffineZariskiSite) (V : Y.AffineZariskiSite)
-      (V' : W.AffineZariskiSite), V.toOpens ≤ r ⁻¹ᵁ U.toOpens ∧
-        V'.toOpens ≤ b ⁻¹ᵁ U.toOpens ∧ O.toOpens ≤ t ⁻¹ᵁ V.toOpens ∧
-          O.toOpens ≤ l ⁻¹ᵁ V'.toOpens) ∧ x ∈ O.toOpens := by
-  obtain ⟨U, hU, hxU, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp Z.isBasis_affineOpens
-    (TopologicalSpace.Opens.mem_top (r (t x)))
-  obtain ⟨_, hV, hxV, hVU⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens
-    ((Scheme.Hom.mem_preimage r).mpr hxU)
-  have hxU' : b (l x) ∈ U := by rwa [← Scheme.Hom.comp_apply, ← sq.w]
-  obtain ⟨_, hV', hxV', hV'U⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp W.isBasis_affineOpens
-    ((Scheme.Hom.mem_preimage b).mpr hxU')
-  obtain ⟨_, hO, hxO, hOV⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
-    (show x ∈ t ⁻¹ᵁ _ ⊓ l ⁻¹ᵁ _ from ⟨hxV, hxV'⟩)
-  exact ⟨⟨_, hO⟩, ⟨⟨U, hU⟩, ⟨_, hV⟩, ⟨_, hV'⟩, hVU, hV'U, hOV.trans inf_le_left,
-    hOV.trans inf_le_right⟩, hxO⟩
-
 /-- **Base change of relative `Proj` along a commutative square.** For a commutative square
 `t ≫ r = l ≫ b` and a graded quasicoherent algebra `A` on `Z`, the two projections from the
 relative `Proj` of the iterated pullbacks of `A` to `Proj_Z(A)` agree, through the identification
@@ -180,7 +166,15 @@ theorem relativeProjMap_pullbackCompIsoOfCommSq_hom_comp_relativeProjPullbackHom
         (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso _ U) ≫
         relativeProjPullbackHom ((pullback r).obj A) t ≫ relativeProjPullbackHom A r =
       relativeProjPullbackHom ((pullback b).obj A) l ≫ relativeProjPullbackHom A b := by
-  refine relativeProj_hom_ext_of_forall_mem _ (exists_affine_chart_of_commSq sq) ?_
+  refine CommMon.relativeProj_hom_ext_of_forall_mem _ (fun O ↦ ∃ (U : Z.AffineZariskiSite)
+    (V : Y.AffineZariskiSite) (V' : W.AffineZariskiSite), V.toOpens ≤ r ⁻¹ᵁ U.toOpens ∧
+      V'.toOpens ≤ b ⁻¹ᵁ U.toOpens ∧ O.toOpens ≤ t ⁻¹ᵁ V.toOpens ∧
+        O.toOpens ≤ l ⁻¹ᵁ V'.toOpens) (fun x ↦ ?_) ?_
+  · obtain ⟨_, ⟨⟨⟨O, V, V', U⟩, hO, hO', hV, hV'⟩, rfl⟩, hx, -⟩ :=
+      TopologicalSpace.Opens.isBasis_iff_nbhd.mp sq.isBasis_range_affineOpens_le_preimage
+        (TopologicalSpace.Opens.mem_top x)
+    exact ⟨⟨O, O.property⟩, ⟨⟨U, U.property⟩, ⟨V, V.property⟩, ⟨V', V'.property⟩, hV, hV', hO,
+      hO'⟩, hx⟩
   rintro O ⟨U, V, V', hV, hV', hO, hO'⟩
   -- The charts are the projective spectra of sections only up to unfolding, so the chart
   -- equations are chained as terms.

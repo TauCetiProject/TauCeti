@@ -35,7 +35,8 @@ cartesian square `g' ≫ f = f' ≫ g` with `g` flat, the pullback along `g` of 
 `L` is the section algebra of `g'^* L`, as graded quasicoherent algebras. This is flat base change
 of graded pushforwards (`GradedQuasicoherentAlgebra.pushforwardBaseChangeIso`) followed by the
 compatibility `g'^* Sym L ≅ Sym (g'^* L)` of symmetric algebras with pullback
-(`pullbackGradedSymmetricAlgebraIso`). The comparison is natural in the invertible sheaf
+(`InvertibleSheaf.pullbackGradedSymmetricAlgebraToQuasicoherentIso`, from
+`pullbackGradedSymmetricAlgebraIso`). The comparison is natural in the invertible sheaf
 (`InvertibleSheaf.sectionAlgebraBaseChangeNatIso`): it intertwines the algebra maps induced by
 morphisms of polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_hom_naturality`).
 
@@ -203,6 +204,26 @@ theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality (f : X ⟶ S) [
 variable {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X}
   [QuasiCompact f] [QuasiSeparated f] [QuasiCompact f'] [QuasiSeparated f']
 
+/-- The comparison `g'^* Sym L ≅ Sym (g'^* L)` of graded symmetric algebras with pullback, for an
+invertible sheaf `L`: `pullbackGradedSymmetricAlgebraIso` for the underlying quasicoherent sheaf,
+followed by the identification of `g'^* L` as a quasicoherent sheaf. -/
+def pullbackGradedSymmetricAlgebraToQuasicoherentIso (g' : X' ⟶ X) (L : InvertibleSheaf X) :
+    (GradedQuasicoherentAlgebra.pullback g').obj
+        ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)) ≅
+      (gradedSymmetricAlgebra X').obj ((toQuasicoherent X').obj ((pullback g').obj L)) :=
+  pullbackGradedSymmetricAlgebraIso g' _ ≪≫
+    (gradedSymmetricAlgebra X').mapIso ((pullbackToQuasicoherentIso g').app L).symm
+
+/-- The comparison `g'^* Sym L ⟶ Sym (g'^* L)` is that of the underlying quasicoherent sheaf,
+followed by the symmetric algebra of the identification of `g'^* L` as a quasicoherent sheaf. -/
+theorem pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom (g' : X' ⟶ X)
+    (L : InvertibleSheaf X) :
+    (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom =
+      (pullbackGradedSymmetricAlgebraIso g' ((toQuasicoherent X).obj L)).hom ≫
+        (gradedSymmetricAlgebra X').map ((pullbackToQuasicoherentIso g').inv.app L) :=
+  -- `Iso.trans_hom`, `Functor.mapIso_hom`, `Iso.symm_hom` and `Iso.app_hom` hold by definition
+  (rfl)
+
 /-- **Flat base change of the section algebra.** For a cartesian square `g' ≫ f = f' ≫ g` with `g`
 flat and `f`, `f'` quasi-compact and quasi-separated, the pullback along `g` of the section algebra
 `⨁ₙ f_* Symⁿ L` is the section algebra `⨁ₙ f'_* Symⁿ (g'^* L)` of the pulled-back invertible sheaf,
@@ -212,8 +233,7 @@ def sectionAlgebraBaseChangeIso (H : IsPullback g' f' f g) [Flat g] (L : Inverti
       (sectionAlgebra f').obj ((pullback g').obj L) :=
   (GradedQuasicoherentAlgebra.pushforwardBaseChangeIso H).app _ ≪≫
     (GradedQuasicoherentAlgebra.pushforward f').mapIso
-      (pullbackGradedSymmetricAlgebraIso g' _ ≪≫ (gradedSymmetricAlgebra X').mapIso
-        ((pullbackToQuasicoherentIso g').app L).symm)
+      (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L)
 
 /-- The flat base change isomorphism of section algebras is the base change morphism of graded
 pushforwards (`GradedQuasicoherentAlgebra.pushforwardBaseChange`), followed by the pushforward of
@@ -226,8 +246,9 @@ theorem sectionAlgebraBaseChangeIso_hom (H : IsPullback g' f' f g) [Flat g]
         (GradedQuasicoherentAlgebra.pushforward f').map
           ((pullbackGradedSymmetricAlgebraIso g' ((toQuasicoherent X).obj L)).hom ≫
             (gradedSymmetricAlgebra X').map ((pullbackToQuasicoherentIso g').inv.app L)) := by
-  rw [← GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom]
-  -- The remaining steps unfold `Iso.trans`, `Iso.app`, `Iso.symm` and `Functor.mapIso`.
+  rw [← GradedQuasicoherentAlgebra.pushforwardBaseChangeIso_hom,
+    ← pullbackGradedSymmetricAlgebraToQuasicoherentIso_hom]
+  -- The remaining steps unfold `Iso.trans`, `Iso.app` and `Functor.mapIso`.
   rfl
 
 /-- Flat base change of section algebras is natural in the invertible sheaf, as an isomorphism

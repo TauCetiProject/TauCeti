@@ -44,6 +44,9 @@ quasi-compact quasi-separated open `f⁻¹ V`, some section of `L` over `f⁻¹ 
 
 * `LineBundleClass.IsRelativelyGloballyGenerated.pullback`: relative
   global generation is preserved by pullback along any morphism.
+* `LineBundleClass.IsRelativelyGloballyGenerated.pullback_of_commSq`: relative global generation
+  is preserved by base change along any commutative square with quasi-compact quasi-separated
+  `f'`.
 * `LineBundleClass.IsRelativelyGloballyGenerated.isGloballyGenerated_pullback_fiberι`: a relatively
   globally generated class is globally generated on every fibre.
 * `LineBundleClass.isRelativelyGloballyGenerated_pullback`: pullbacks
@@ -263,5 +266,32 @@ theorem isRelativelyGloballyGenerated_iff_of_iSup_eq_top {f : X ⟶ S} [QuasiCom
     fun p ↦ p.2.property.image_of_isOpenImmersion _).mpr fun p ↦
       (isGloballyGenerated_pullback_morphismRestrict_preimage_ι_iff _ _).mp
         ((h p.1).isGloballyGenerated_pullback p.2 p.2.property)
+
+/-- **Relative global generation is preserved by base change.** For a commutative square
+`g' ≫ f = f' ≫ g` with `f'` quasi-compact and quasi-separated, the pullback along `g'` of a class
+relatively globally generated for `f` is relatively globally generated for `f'`. Neither flatness
+nor cartesianness is needed: over an affine open `V'` of `S'` lying over an affine open `V` of `S`,
+the restriction of `g'` maps `f'⁻¹ V'` into `f⁻¹ V`, and pullbacks of globally generated classes
+are globally generated. -/
+theorem IsRelativelyGloballyGenerated.pullback_of_commSq {X' S' : Scheme.{u}} {f : X ⟶ S}
+    {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X} [QuasiCompact f'] [QuasiSeparated f']
+    {a : LineBundleClass X} (h : a.IsRelativelyGloballyGenerated f) (w : CommSq g' f' f g) :
+    (LineBundleClass.pullback g' a).IsRelativelyGloballyGenerated f' := by
+  have hcov : ⨆ p : {p : S'.affineOpens × S.affineOpens // (p.1 : S'.Opens) ≤ g ⁻¹ᵁ p.2},
+      (p.val.1 : S'.Opens) = ⊤ := by
+    refine eq_top_iff.mpr fun x _ ↦ ?_
+    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, -⟩ :=
+      S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g x)) isOpen_univ
+    obtain ⟨_, ⟨V', hV', rfl⟩, hxV', hV'V⟩ :=
+      S'.isBasis_affineOpens.exists_subset_of_mem_open hxV (g ⁻¹ᵁ V).isOpen
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨(⟨V', hV'⟩, ⟨V, hV⟩), hV'V⟩, hxV'⟩
+  refine (isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen _ hcov
+    fun p ↦ p.val.1.property).mpr fun ⟨⟨V', V⟩, hV⟩ ↦ ?_
+  have hle : f' ⁻¹ᵁ (V' : S'.Opens) ≤ g' ⁻¹ᵁ f ⁻¹ᵁ (V : S.Opens) := fun x hx ↦ by
+    change (g' ≫ f) x ∈ (V : S.Opens)
+    rw [w.w]
+    exact hV hx
+  have h' := (h.isGloballyGenerated_pullback V V.property).pullback (g'.resLE _ _ hle)
+  rwa [pullback_comp, Scheme.Hom.resLE_comp_ι, ← pullback_comp] at h'
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
