@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliar
 public import TauCeti.NumberTheory.ThetaLift.Clearing.Bound
 import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Size
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Admissible
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.OddClassBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
@@ -40,9 +39,7 @@ It proves:
   `AdmissibleData.isNegligible_factorization_natCard_doubleCosetQuotient`);
 * the `log p`-weighted sum of the clearing bounds and the `U(1)` class-count multiplicities over
   any finite set of natural numbers is at most `D.denominatorBudget`
-  (`AdmissibleData.sum_clearingBound_add_factorization_mul_log_le_denominatorBudget`, and
-  `sum_clearingBound_add_factorization_principalUnitaryLevel_mul_log_le_denominatorBudget`
-  at the principal congruence level `(D.auxiliaryLevelFactor)`).
+  (`AdmissibleData.sum_clearingBound_add_factorization_mul_log_le_denominatorBudget`).
 
 ## Provenance
 
@@ -201,25 +198,26 @@ theorem isNegligible_denominatorError {o : ℕ}
   sum_mul_log_le T _ := D.sum_denominatorError_mul_log_le ho T
 
 private theorem sum_factorization_natCard_doubleCosetQuotient_mul_log_le
-    {K : Subgroup (finiteAdelicUnitaryGroup E Unit)}
-    (hK : principalUnitaryLevel E Unit (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hK : principalUnitaryLevel E ι (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K)
     (S : Finset ℕ) :
     ∑ p ∈ S, ((Nat.card (DoubleCoset.Quotient
-      ((FramedHermitianSpace.standard E Unit).finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup E Unit)) K)).factorization p : ℝ) * log p ≤ (x : ℝ) ^ 30 := by
-  have hn : Fintype.card Unit ≤
+      ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E ι)) K)).factorization p : ℝ) * log p ≤ (x : ℝ) ^ 30 := by
+  have hn : Fintype.card ι ≤
       2 * (3 ^ D.e' + 1 - 2 ^ D.e + 2 ^ D.e * (5 * 3 ^ D.e' + 1)) := by
     have hk := D.three_pow_add_one_sub_two_pow_pos
-    simp only [Fintype.card_unit]
+    simp only [Fintype.card_unique]
     omega
   obtain ⟨hfin, hcard⟩ :=
     D.finite_and_natCard_doubleCosetQuotient_standard_le_exp_of_principalUnitaryLevel_le hn hK
   have : Finite (DoubleCoset.Quotient
-    ((FramedHermitianSpace.standard E Unit).finiteRationalPoints :
-      Set (finiteAdelicUnitaryGroup E Unit)) K) := hfin
+    ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
+      Set (finiteAdelicUnitaryGroup E ι)) K) := hfin
   have hpos : (0 : ℝ) < Nat.card (DoubleCoset.Quotient
-      ((FramedHermitianSpace.standard E Unit).finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup E Unit)) K) :=
+      ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E ι)) K) :=
     Nat.cast_pos.mpr Nat.card_pos
   exact (Nat.sum_factorization_mul_log_le_log _ S).trans
     ((log_le_iff_le_exp hpos).mpr hcard)
@@ -228,21 +226,15 @@ private theorem sum_factorization_natCard_doubleCosetQuotient_mul_log_le
 congruence subgroup of level `(D.auxiliaryLevelFactor * D.πN)` are negligible with exponent `30`
 against `x`. -/
 theorem isNegligible_factorization_natCard_doubleCosetQuotient
-    {K : Subgroup (finiteAdelicUnitaryGroup E Unit)}
-    (hK : principalUnitaryLevel E Unit (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K) :
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hK : principalUnitaryLevel E ι (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K) :
     IsNegligible x 30 (fun ℓ ↦
       ((Nat.card (DoubleCoset.Quotient
-        ((FramedHermitianSpace.standard E Unit).finiteRationalPoints :
-          Set (finiteAdelicUnitaryGroup E Unit)) K)).factorization ℓ : ℝ)) where
+        ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
+          Set (finiteAdelicUnitaryGroup E ι)) K)).factorization ℓ : ℝ)) where
   nonneg _ _ := Nat.cast_nonneg _
   sum_mul_log_le T _ := D.sum_factorization_natCard_doubleCosetQuotient_mul_log_le hK T
-
-private theorem exp_200_le_log_b : exp 200 ≤ log (D.b : ℝ) := by
-  have h64 : (64 : ℝ) ≤ P.constantBound vacuumBound :=
-    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
-  have h200 : (200 : ℝ) ≤ log (log (D.b : ℝ)) := by linarith [D.constant_le]
-  have hlog : (0 : ℝ) < log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
-  exact (exp_le_exp.mpr h200).trans_eq (exp_log hlog)
 
 private theorem clearingBound_clearingParameters_eq (o p : ℕ) :
     (D.clearingParameters o).clearingBound p =
@@ -268,13 +260,14 @@ subgroup of level `(D.auxiliaryLevelFactor * D.πN)`, the `log p`-weighted sum o
 theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : ℕ}
     (ho : o ≤ 2 ^ (4 * (P.d * P.q₁ (22 * D.e) + 5 * 3 ^ D.e' + 3) ^ 27) *
       NumberField.classNumber E)
-    {K : Subgroup (finiteAdelicUnitaryGroup E Unit)}
-    (hK : principalUnitaryLevel E Unit (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hK : principalUnitaryLevel E ι (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K)
     (S : Finset ℕ) :
     ∑ p ∈ S, ((D.clearingParameters o).clearingBound p * log p +
       ((Nat.card (DoubleCoset.Quotient
-        ((FramedHermitianSpace.standard E Unit).finiteRationalPoints :
-          Set (finiteAdelicUnitaryGroup E Unit)) K)).factorization p : ℝ) * log p) ≤
+        ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
+          Set (finiteAdelicUnitaryGroup E ι)) K)).factorization p : ℝ) * log p) ≤
       D.denominatorBudget := by
   have hrhs :
       (Fintype.card (InfinitePlace E) : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 3 /
@@ -285,8 +278,8 @@ theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : �
   exact ThetaLift.sum_clearing_cost_mul_log_le S
     (groupCost := fun p ↦ (D.auxiliaryReductionOrder.factorization p : ℝ))
     (classCost := fun p ↦ ((Nat.card (DoubleCoset.Quotient
-      ((FramedHermitianSpace.standard E Unit).finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup E Unit)) K)).factorization p : ℝ))
+      ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E ι)) K)).factorization p : ℝ))
     (defect := localDefectBound (Fintype.card (InfinitePlace E)) (2 ^ D.e)
       (3 ^ D.e' + 1 - 2 ^ D.e) (D.p₀ * D.p₁) ((3 ^ D.e') ^ 8) D.b)
     (allowance := twistAllowance (Fintype.card (InfinitePlace E)) (3 ^ D.e')
@@ -295,7 +288,7 @@ theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : �
       ((3 ^ D.e') ^ 8) o D.auxiliaryReductionOrder p : ℝ))
     (hx := by exact_mod_cast D.two_le_cutoff)
     (hb := by exact_mod_cast D.pow_x_le_b (by decide : 4010 ≤ 10 ^ 6))
-    (hL := D.exp_200_le_log_b)
+    (hL := D.exp_two_hundred_le_log_b)
     (hf := by exact_mod_cast Fintype.card_pos (α := InfinitePlace E))
     (hm₀ := by positivity)
     (hk₀ := by exact_mod_cast D.three_pow_add_one_sub_two_pow_pos)
@@ -309,24 +302,5 @@ theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : �
     (herr := D.sum_denominatorError_mul_log_le ho S)
     (hGL := D.sum_factorization_auxiliaryReductionOrder_mul_log_le S)
     (hclass := D.sum_factorization_natCard_doubleCosetQuotient_mul_log_le hK S)
-
-/-- **The clearing bounds at the principal congruence level fit the denominator budget.**
-Specializes `sum_clearingBound_add_factorization_mul_log_le_denominatorBudget` to
-`principalUnitaryLevel E Unit (Ideal.span {D.auxiliaryLevelFactor})`. -/
-theorem sum_clearingBound_add_factorization_principalUnitaryLevel_mul_log_le_denominatorBudget
-    {o : ℕ}
-    (ho : o ≤ 2 ^ (4 * (P.d * P.q₁ (22 * D.e) + 5 * 3 ^ D.e' + 3) ^ 27) *
-      NumberField.classNumber E)
-    (S : Finset ℕ) :
-    ∑ p ∈ S, ((D.clearingParameters o).clearingBound p * log p +
-      ((Nat.card (DoubleCoset.Quotient
-        ((FramedHermitianSpace.standard E Unit).finiteRationalPoints :
-          Set (finiteAdelicUnitaryGroup E Unit))
-        (principalUnitaryLevel E Unit (Ideal.span {D.auxiliaryLevelFactor})))).factorization p :
-          ℝ) * log p) ≤
-      D.denominatorBudget :=
-  D.sum_clearingBound_add_factorization_mul_log_le_denominatorBudget ho
-    (principalUnitaryLevel_mono E Unit
-      (Ideal.span_singleton_le_span_singleton.mpr (dvd_mul_right _ _))) S
 
 end TauCeti.OneSidedBound.AdmissibleData
