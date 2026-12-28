@@ -84,8 +84,9 @@ polynomial by this function. -/
 theorem laurentHom_smul (c : C(X, ℂ)) (a : ℤ →₀ (A ⟶ D)) :
     laurentHom (c • a) = c.comp (ContinuousMap.fst : C(X × Circle, X)) • laurentHom a := by
   let P (f : A ⟶ D) := pullbackMap (ContinuousMap.fst : C(X × Circle, X)) f
-  have h₀ (k : ℤ) : circlePow X k • P 0 = 0 := by
-    rw [show P 0 = 0 from (pullbackFunctor ℂ _).map_zero A D]
+  have h₀ (k : ℤ) : circlePow X k • pullbackMap (ContinuousMap.fst : C(X × Circle, X))
+      (0 : A ⟶ D) = 0 := by
+    rw [pullbackMap_zero]
     exact smul_zero (circlePow X k)
   rw [laurentHom_apply, laurentHom_apply, Finsupp.smul_sum, Finsupp.sum_smul_index'
     (h := fun k f ↦ circlePow X k • P f) h₀]
@@ -160,12 +161,12 @@ theorem circlePow_smul_laurentHom (n : ℤ) (a : ℤ →₀ (A ⟶ D)) :
 theorem pullbackMap_laurentHom {X' : Type w} [TopologicalSpace X'] (h : C(X', X))
     (a : ℤ →₀ (A ⟶ D)) :
     pullbackMap (h.prodMap (.id Circle)) (laurentHom a) =
-      laurentHom (a.mapRange (pullbackMap h) ((pullbackFunctor ℂ h).map_zero _ _)) := by
+      laurentHom (a.mapRange (pullbackMap h) (pullbackMap_zero h)) := by
   -- Both sides are maps between the pullbacks of `A` and `D` along `(x', z) ↦ h x'`, which agree
   -- literally by `pullback_comp`.
   refine hom_ext fun ⟨x, z⟩ ↦ ?_
   have hr := fiberMap_laurentHom_eq_sum (a := a.mapRange (pullbackMap h)
-    ((pullbackFunctor ℂ h).map_zero _ _)) Finsupp.support_mapRange x z
+    (pullbackMap_zero h)) Finsupp.support_mapRange x z
   refine (fiberMap_pullbackMap _ _ _).trans <| (fiberMap_laurentHom a (h x) z).trans <|
     Eq.trans ?_ hr.symm
   exact Finset.sum_congr rfl fun k _ ↦

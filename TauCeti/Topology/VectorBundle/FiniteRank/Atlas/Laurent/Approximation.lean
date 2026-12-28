@@ -299,10 +299,12 @@ theorem exists_isIso_laurentHom_of_finiteRankAtlasHomotopic {a₀ a₁ : ℤ →
   have hφ (x t z) : φ.hom.fiberMap ((x, t), z) = σ.hom.fiberMap ((x, z), t) :=
     fiberMap_pullbackMap s σ.hom ((x, t), z)
   let a : ℤ →₀ (A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ⟶ D.pullback .fst) :=
-    a₀.zipWith lineMapHom
-      ((lineMapHom_self _).trans ((pullbackFunctor ℂ _).map_zero _ _)) a₁
-  have ha₀ (k x) : (a k).fiberMap (x, 0) = (a₀ k).fiberMap x := fiberMap_lineMapHom_zero _ _ x
-  have ha₁ (k x) : (a k).fiberMap (x, 1) = (a₁ k).fiberMap x := fiberMap_lineMapHom_one _ _ x
+    a₀.zipWith lineMapHom ((lineMapHom_self _).trans (pullbackMap_zero _)) a₁
+  have ha (k) : a k = lineMapHom (a₀ k) (a₁ k) := Finsupp.zipWith_apply
+  have ha₀ (k x) : (a k).fiberMap (x, 0) = (a₀ k).fiberMap x := by
+    rw [ha, fiberMap_lineMapHom_zero]
+  have ha₁ (k x) : (a k).fiberMap (x, 1) = (a₁ k).fiberMap x := by
+    rw [ha, fiberMap_lineMapHom_one]
   -- Over `(x, t)` the family `laurentHom a` is that of coefficients agreeing with `a` at `t`.
   have hL {t : unitInterval} {c : ℤ →₀ (A ⟶ D)}
       (hc : ∀ k x, (a k).fiberMap (x, t) = (c k).fiberMap x) (x z) :

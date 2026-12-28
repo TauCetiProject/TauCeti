@@ -105,7 +105,7 @@ noncomputable def lineMapHom (f g : A ⟶ D) :
 
 /-- The fibre map of the straight line over `(x, t)` is the point at `t` of the straight line
 between the fibre maps over `x`. -/
-theorem fiberMap_lineMapHom (f g : A ⟶ D) (x : X) (t : unitInterval) :
+@[simp] theorem fiberMap_lineMapHom (f g : A ⟶ D) (x : X) (t : unitInterval) :
     (lineMapHom f g).fiberMap (x, t) =
       AffineMap.lineMap (f.fiberMap x) (g.fiberMap x) (algebraMap ℝ 𝕜 t) := by
   simp only [lineMapHom, AffineMap.lineMap_apply_module', fiberMap_add, fiberMap_smul,
