@@ -19,10 +19,9 @@ a common zero of them in a commutative `R`-algebra `A`. If the Jacobian determin
 not a zero divisor in `A`, then every coordinate of `x` is algebraic over `R`
 (`TauCeti.isAlgebraic_of_aeval_jacobian_mem_nonZeroDivisors`). In particular this holds when the
 determinant is a unit, or when it is nonzero and `A` is a domain. Over a field the coordinates are
-moreover separable when the determinant is a unit
-(`TauCeti.isSeparable_of_isUnit_aeval_jacobian`). The version over a domain applies to equations
-whose coefficients are themselves polynomials, such as those of algebraic power series, without
-passing to fields of fractions first.
+moreover separable (`TauCeti.isSeparable_of_aeval_jacobian_mem_nonZeroDivisors`). The version over
+a domain applies to equations whose coefficients are themselves polynomials, such as those of
+algebraic power series, without passing to fields of fractions first.
 
 ## References
 
@@ -32,7 +31,7 @@ passing to fields of fractions first.
   `EnumerativeCombinatorics/NoncommutativeSeries/Jacobian.lean` of the Axiom formalization of
   Stanley's book, https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, by Colin Defant (Apache-2.0). The proof here instead
-  follows that of `TauCeti.isSeparable_of_isUnit_aeval_jacobian`.
+  follows that of `TauCeti.isSeparable_of_aeval_jacobian_mem_nonZeroDivisors`.
 -/
 
 public section

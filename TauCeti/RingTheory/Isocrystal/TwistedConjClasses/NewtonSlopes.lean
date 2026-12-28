@@ -9,7 +9,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.BigOperators.Expect
 import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.Data.Matrix.ExtendByZero
+import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
+import TauCeti.Logic.Function.Extend
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
@@ -41,6 +44,10 @@ nonarchimedean local field and for the Frobenius of `W(k)[1/p]` with `k` algebra
 
 * `MonoidHom.TwistedConjClasses.HasNewtonSlopes.sum_eq_kottwitzInvariant`: the Newton slopes add up
   to the Kottwitz invariant.
+* `MonoidHom.TwistedConjClasses.HasNewtonSlopes.ord_det_toBlock_le_prefixSum`: if the
+  span of the standard basis vectors at `r` selected indices is stable under `b`, the order of the
+  determinant of the block of `b` at these indices is at most the sum of the `r` largest Newton
+  slopes.
 * `MonoidHom.TwistedConjClasses.HasNewtonSlopes.eq_of_hasNewtonSlopes`: classes with the same Newton
   slopes are equal.
 * `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow`: the class of the diagonal matrix
@@ -197,6 +204,41 @@ theorem HasNewtonSlopes.sum_eq_kottwitzInvariant [Fintype κ] (hvπ : v π = Wit
   rw [← (hasNewtonSlopes_mk.1 h).newtonNumber_eq_sum hv hvπ,
     LinearMap.newtonNumber_eq_neg_log hv _ (Pi.basisFun L ι), toMatrix_basisFun_mulVecSemilinear,
     kottwitzInvariant_mk, Valuation.ord_def]
+
+/-- **Newton slopes and diagonal blocks.** Let `P` select `r` of the indices so that the span of the
+corresponding standard basis vectors is stable under `b`: the entry `(i, j)` of `b` vanishes when
+`P j` holds and `P i` does not. Then the order of the determinant of the block of `b` at the
+selected indices is at most the sum of the `r` largest Newton slopes of `b`. -/
+theorem HasNewtonSlopes.ord_det_toBlock_le_prefixSum (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π = WithZero.exp (-1)) {n : ℕ} {s : Fin n → ℚ} {b : GeneralLinearGroup ι L}
+    (h : (mk (GeneralLinearGroup.map σ) b).HasNewtonSlopes π s) (hs : Antitone s) {P : ι → Prop}
+    [DecidablePred P] (hP : ∀ i j, P j → ¬ P i → b.val i j = 0) :
+    (v.ord (b.val.toBlock P P).det : ℚ) ≤
+      TauCeti.prefixSum (Fintype.card {i // P i}) s := by
+  let f := ExtendByZero.linearMap L L (Subtype.val : {i // P i} → ι)
+  let e : ({i // P i} → L) ≃ₗ[L] LinearMap.range f :=
+    ExtendByZero.linearEquivRange L Subtype.val_injective
+  have hf (x : {i // P i} → L) : f x = extend Subtype.val x 0 :=
+    funext (ExtendByZero.linearMap_apply L L _ x)
+  -- the inclusion of the coordinate subspace commutes with the semilinear maps
+  have hcomm (x : {i // P i} → L) : f ((b.val.toBlock P P).mulVecSemilinear σ x) =
+      b.val.mulVecSemilinear σ (f x) := by
+    rw [mulVecSemilinear_apply, mulVecSemilinear_apply, hf, hf, comp_extend_zero σ (map_zero σ),
+      mulVec_extend_val_zero_of_apply_eq_zero fun i j hi hj ↦ hP i j hj hi]
+  have hW : ∀ y ∈ LinearMap.range f, b.val.mulVecSemilinear σ y ∈ LinearMap.range f := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨_, hcomm x⟩
+  have hle := (hasNewtonSlopes_mk.1 h).newtonNumber_restrict_le_prefixSum hv hvπ hs hW
+  have heq := LinearMap.newtonNumber_congr hv e
+    (Φ := (b.val.toBlock P P).mulVecSemilinear σ) (Ψ := (b.val.mulVecSemilinear σ).restrict hW)
+    fun x ↦ Subtype.ext <| by
+      rw [ExtendByZero.linearEquivRange_apply, hcomm, LinearMap.coe_restrict_apply,
+        ExtendByZero.linearEquivRange_apply]
+  have hord : ((b.val.toBlock P P).mulVecSemilinear σ).newtonNumber v =
+      v.ord (b.val.toBlock P P).det := by
+    rw [LinearMap.newtonNumber_eq_neg_log hv _ (Pi.basisFun L _),
+      toMatrix_basisFun_mulVecSemilinear, Valuation.ord_def]
+  rwa [← heq, hord, ← e.finrank_eq, finrank_fintype_fun_eq_card] at hle
 
 /-- A decreasing tuple of Newton slopes of a class is a Newton vector. -/
 theorem HasNewtonSlopes.isNewtonVector {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)

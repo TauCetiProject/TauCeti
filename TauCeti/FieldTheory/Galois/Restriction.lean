@@ -105,6 +105,8 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.isOpenEmbedding_of_apply_apply_eq`: for an isomorphism `c : Ω' ≃ₐ[F] Ω`, `E' / F` finite
   and `E / F` algebraic, a homomorphism `φ : Gal(Ω'/E') →* Gal(Ω/E)` with `φ g (c x) = c (g x)` is
   an open embedding.
+* `AlgEquiv.range_restrictScalarsHom_mem_nhds_one`: in such a tower, the image of `Gal(M/L)` is a
+  neighbourhood of `1` in `Gal(M/K)`.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
@@ -681,6 +683,13 @@ theorem AlgEquiv.isOpenEmbedding_of_apply_apply_eq {F E E' Ω Ω' : Type*} [Fiel
   refine ⟨hE.of_comp_iff.1 hφ'.isEmbedding, ?_⟩
   rw [← hE.injective.preimage_image (Set.range φ), ← Set.range_comp]
   exact hφ'.isOpen_range.preimage hE.continuous
+
+open scoped Topology in
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is a
+neighbourhood of `1`. -/
+theorem AlgEquiv.range_restrictScalarsHom_mem_nhds_one [FiniteDimensional K L] :
+    Set.range (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)) ∈ 𝓝 1 :=
+  (isOpenEmbedding_restrictScalarsHom K L M).isOpen_range.mem_nhds ⟨1, map_one _⟩
 
 variable [Normal K L]
 

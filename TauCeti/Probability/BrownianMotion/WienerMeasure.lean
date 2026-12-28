@@ -60,6 +60,7 @@ results (`isAEKolmogorovProcess_two_mul`, `exists_continuous_modification`,
   `[0, T]` which agrees with a pre-Brownian motion at each time is a Gaussian process.
 * `TauCeti.IsBrownianOnUnit.hasLaw_eval`: Brownian motion on `[0, 1]` has law `gaussianReal 0 t` at
   time `t`.
+* `TauCeti.IsBrownianOnUnit.ae_eval_zero`: Brownian motion on `[0, 1]` almost surely starts at `0`.
 * `TauCeti.IsBrownianOnUnit.map_eq`: all Brownian motions on `[0, 1]` have the same law on
   `C(I, ℝ)`.
 * `TauCeti.eq_wienerMeasure_iff_isBrownianReal`, `TauCeti.eq_wienerMeasure_iff_isPreBrownianReal`,
@@ -474,6 +475,10 @@ theorem IsBrownianOnUnit.isProbabilityMeasure (hb : IsBrownianOnUnit b P) :
 /-- Brownian motion on `[0, 1]` is an almost everywhere measurable random path. -/
 theorem IsBrownianOnUnit.aemeasurable (hb : IsBrownianOnUnit b P) : AEMeasurable b P :=
   ContinuousMap.aemeasurable_iff_eval.2 hb.1.aemeasurable
+
+/-- Almost every path of a Brownian motion on `[0, 1]` starts at `0`. -/
+theorem IsBrownianOnUnit.ae_eval_zero (hb : IsBrownianOnUnit b P) : ∀ᵐ ω ∂P, b ω 0 = 0 :=
+  HasLaw.ae_eq_of_dirac (by simpa using hb.hasLaw_eval 0)
 
 /-- All Brownian motions on `[0, 1]`, on whatever probability spaces, have the same law on
 `C(I, ℝ)`. -/

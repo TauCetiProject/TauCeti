@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.OrbitBundle
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
-import TauCeti.Geometry.Manifold.GroupAction.Orbit
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 /-!
@@ -702,7 +702,7 @@ theorem surjective_reducedSpaceEmbedding_iff [Nonempty Q] :
     Lie.finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
       BoundarylessManifold.isInteriorPoint
   have hle := Submodule.finrank_le (lieAnnihilator ℝ (GroupLieAlgebra IG G) c).toSubmodule
-  have hGE := finrank_le_of_properSMul_of_isCancelSMul IG G I Q
+  have hGE := IG.finrank_le_of_isCancelSMul G I Q
   have hG : finrank ℝ (GroupLieAlgebra IG G) = finrank ℝ EG := finrank_tangentSpace (1 : G)
   rw [hGc]
   refine ⟨fun he ↦ Submodule.eq_top_of_finrank_eq (by omega), fun ht ↦ ?_⟩
