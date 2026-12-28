@@ -46,8 +46,9 @@ that of the restriction to the arcs of `H`, see `TauCeti.Algebra.Lie.Subalgebra.
 
 ## Main results
 
-* `LieSubalgebra.currentInvariants_eq_range_map`: the invariants on arcs are the image of the arc
-  algebra of `S(L)^L`.
+* `LieSubalgebra.currentInvariants_eq_range_map`,
+  `LieSubalgebra.map_val_lieInvariants_injective`: the invariants on arcs are the image of the arc
+  algebra of `S(L)^L`, which embeds in the arc algebra of `S(L)`.
 * `LieSubalgebra.currentInvariants_dual_eq_range_map`,
   `LieSubalgebra.map_val_lieInvariants_dual_injective`: the same for the functions on `L⟦u⟧`, with
   the arc algebra of `S(L*)^L`.
@@ -202,12 +203,20 @@ theorem currentInvariants_eq_range_map : currentInvariants (lieModuleDerivation 
     (HasseSchmidtAlgebra.map (lieInvariants K L L).val : ArcAlgebra K _ →ₐ[K] _).range :=
   H.injective_and_range_eq.2.symm
 
+include H in
+/-- For a split semisimple Lie algebra `L`, a function on the arcs of the adjoint quotient
+`Spec S(L)^L` is determined by the function that it induces on the arcs of `L*`. -/
+theorem map_val_lieInvariants_injective :
+    Function.Injective
+      (HasseSchmidtAlgebra.map (lieInvariants K L L).val : ArcAlgebra K _ →ₐ[K] _) :=
+  H.injective_and_range_eq.1
+
 /-- **The affine invariant theorem, coordinate-free**, as an isomorphism from the arc algebra of
 `S(L)^L` to the invariants of the formal currents in the arc algebra of `S(L)`: the arc space of the
 adjoint quotient is the quotient of the arc space. -/
 def arcLieInvariantsEquiv :
     ArcAlgebra K (lieInvariants K L L) ≃ₐ[K] currentInvariants (lieModuleDerivation K L L) :=
-  (AlgEquiv.ofInjective _ H.injective_and_range_eq.1).trans
+  (AlgEquiv.ofInjective _ H.map_val_lieInvariants_injective).trans
     (Subalgebra.equivOfEq _ _ H.currentInvariants_eq_range_map.symm)
 
 /-- The isomorphism `LieSubalgebra.arcLieInvariantsEquiv` is induced by the inclusion of `S(L)^L` in
@@ -217,6 +226,14 @@ theorem coe_arcLieInvariantsEquiv_apply (G : ArcAlgebra K (lieInvariants K L L))
     (H.arcLieInvariantsEquiv G : ArcAlgebra K (_root_.SymmetricAlgebra K L)) =
       HasseSchmidtAlgebra.map (lieInvariants K L L).val G := by
   simp [arcLieInvariantsEquiv]
+
+/-- The inverse of `LieSubalgebra.arcLieInvariantsEquiv` writes an invariant as a function which
+comes from the arcs of the adjoint quotient. -/
+@[simp]
+theorem map_val_arcLieInvariantsEquiv_symm (G : currentInvariants (lieModuleDerivation K L L)) :
+    HasseSchmidtAlgebra.map (lieInvariants K L L).val (H.arcLieInvariantsEquiv.symm G) =
+      (G : ArcAlgebra K (_root_.SymmetricAlgebra K L)) := by
+  rw [← H.coe_arcLieInvariantsEquiv_apply, AlgEquiv.apply_symm_apply]
 
 section Generators
 
@@ -249,6 +266,16 @@ theorem coe_mvPolynomialEquivCurrentInvariants_X (p : ι × ℕ) :
       ArcAlgebra K (_root_.SymmetricAlgebra K L)) =
         jetCoord K ⊤ (P p.1 : _root_.SymmetricAlgebra K L) p.2 := by
   simp [coe_mvPolynomialEquivCurrentInvariants_apply]
+
+/-- The inverse of `LieSubalgebra.mvPolynomialEquivCurrentInvariants` writes an invariant as a
+polynomial in the jet coordinates of the `Pᵢ`. -/
+@[simp]
+theorem aeval_mvPolynomialEquivCurrentInvariants_symm
+    (G : currentInvariants (lieModuleDerivation K L L)) :
+    MvPolynomial.aeval (fun p : ι × ℕ ↦ jetCoord K ⊤ (P p.1 : _root_.SymmetricAlgebra K L) p.2)
+        ((H.mvPolynomialEquivCurrentInvariants P hP).symm G) =
+      (G : ArcAlgebra K (_root_.SymmetricAlgebra K L)) := by
+  rw [← H.coe_mvPolynomialEquivCurrentInvariants_apply P hP, AlgEquiv.apply_symm_apply]
 
 variable {P}
 
