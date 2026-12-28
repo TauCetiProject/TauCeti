@@ -9,6 +9,14 @@ public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 /-!
 # The mixed Čech–de Rham identity in every column
+
+`Derivation.deRhamLieDeriv_sum_faces` verifies the component raising Čech degree by one
+in the commutation of the corrected Lie action with the total differential. The face
+values have already been restricted to the common intersection.
+
+The signed correction is the second term of Katz (1972), p. 45, (3.4.1.5).
+For the Katz–Oda construction see Katz–Oda (1968), §3, Theorem 2, as cited in
+the GaussManinAndKatzPCurvature roadmap, §3.3.
 -/
 
 public section
