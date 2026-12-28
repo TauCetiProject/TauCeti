@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
-import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
+import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Existence
 import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 
@@ -41,6 +41,9 @@ nonarchimedean local field and for the Frobenius of `W(k)[1/p]` with `k` algebra
 
 * `MonoidHom.TwistedConjClasses.HasNewtonSlopes.sum_eq_kottwitzInvariant`: the Newton slopes add up
   to the Kottwitz invariant.
+* `MonoidHom.TwistedConjClasses.HasNewtonSlopes.ord_det_toBlock_le_prefixSum`: if `b` is
+  block triangular, the order of the determinant of its leading diagonal block of size `r` is at
+  most the sum of the `r` largest Newton slopes.
 * `MonoidHom.TwistedConjClasses.HasNewtonSlopes.eq_of_hasNewtonSlopes`: classes with the same Newton
   slopes are equal.
 * `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow`: the class of the diagonal matrix
@@ -197,6 +200,48 @@ theorem HasNewtonSlopes.sum_eq_kottwitzInvariant [Fintype κ] (hvπ : v π = Wit
   rw [← (hasNewtonSlopes_mk.1 h).newtonNumber_eq_sum hv hvπ,
     LinearMap.newtonNumber_eq_neg_log hv _ (Pi.basisFun L ι), toMatrix_basisFun_mulVecSemilinear,
     kottwitzInvariant_mk, Valuation.ord_def]
+
+/-- **Newton slopes and diagonal blocks.** Let `P` select `r` of the indices so that the span of the
+corresponding standard basis vectors is stable under `b`: the entry `(i, j)` of `b` vanishes when
+`P j` holds and `P i` does not. Then the order of the determinant of the block of `b` at the
+selected indices is at most the sum of the `r` largest Newton slopes of `b`. -/
+theorem HasNewtonSlopes.ord_det_toBlock_le_prefixSum (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π = WithZero.exp (-1)) {n : ℕ} {s : Fin n → ℚ} {b : GeneralLinearGroup ι L}
+    (h : (mk (GeneralLinearGroup.map σ) b).HasNewtonSlopes π s) (hs : Antitone s) {P : ι → Prop}
+    [DecidablePred P] (hP : ∀ i j, P j → ¬ P i → b.val i j = 0) :
+    (v.ord (b.val.toBlock P P).det : ℚ) ≤
+      TauCeti.prefixSum (Fintype.card {i // P i}) s := by
+  let f : ({i // P i} → L) →ₗ[L] ι → L := ExtendByZero.linearMap L L Subtype.val
+  have hf_apply (x : {i // P i} → L) (i : {i // P i}) : f x i = x i :=
+    Subtype.val_injective.extend_apply x (0 : ι → L) i
+  have hf_apply' (x : {i // P i} → L) {i : ι} (hi : ¬ P i) : f x i = 0 :=
+    extend_apply' x (0 : ι → L) i fun ⟨j, hj⟩ ↦ hi (hj ▸ j.property)
+  have hf : Injective f := fun x y h ↦ funext fun i ↦ by rw [← hf_apply x, h, hf_apply]
+  -- the inclusion of the coordinate subspace commutes with the semilinear maps
+  have hcomm (x : {i // P i} → L) : f ((b.val.toBlock P P).mulVecSemilinear σ x) =
+      b.val.mulVecSemilinear σ (f x) := by
+    have hsum (i : ι) : (b.val.mulVecSemilinear σ (f x)) i =
+        ∑ j : {j // P j}, b.val i j * σ (x j) := by
+      rw [mulVecSemilinear_apply, mulVec, dotProduct, ← Fintype.sum_subtype_add_sum_subtype P,
+        Fintype.sum_eq_zero (fun j : {j // ¬ P j} ↦ _) fun j ↦ by simp [hf_apply' x j.property],
+        add_zero]
+      exact Finset.sum_congr rfl fun j _ ↦ by rw [Function.comp_apply, hf_apply]
+    ext i
+    by_cases hi : P i
+    · rw [hf_apply _ ⟨i, hi⟩, hsum, mulVecSemilinear_apply]
+      simp [mulVec, dotProduct]
+    · rw [hf_apply' _ hi, hsum]
+      exact (Finset.sum_eq_zero fun j _ ↦ by rw [hP i j j.property hi, zero_mul]).symm
+  have hW : ∀ y ∈ LinearMap.range f, b.val.mulVecSemilinear σ y ∈ LinearMap.range f := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨_, hcomm x⟩
+  have hle := (hasNewtonSlopes_mk.1 h).newtonNumber_restrict_le_prefixSum hv hvπ hs hW
+  have heq := LinearMap.newtonNumber_congr hv (LinearEquiv.ofInjective f hf)
+    (Φ := (b.val.toBlock P P).mulVecSemilinear σ) (Ψ := (b.val.mulVecSemilinear σ).restrict hW)
+    fun x ↦ Subtype.ext (by simpa using hcomm x)
+  rwa [← heq, LinearMap.newtonNumber_eq_neg_log hv _ (Pi.basisFun L _),
+    toMatrix_basisFun_mulVecSemilinear, ← Valuation.ord_def,
+    LinearMap.finrank_range_of_inj hf, finrank_fintype_fun_eq_card] at hle
 
 /-- A decreasing tuple of Newton slopes of a class is a Newton vector. -/
 theorem HasNewtonSlopes.isNewtonVector {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
