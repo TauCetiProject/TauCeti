@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.FixedBasis
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
-public import TauCeti.RingTheory.Perfectoid.Padic
 
 /-!
 # The de Rham condition over the completed algebraic closure of ℚₚ

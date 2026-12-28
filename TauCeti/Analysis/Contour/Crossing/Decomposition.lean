@@ -393,7 +393,7 @@ theorem exists_int_windingNumber_eq_add_windingNumber_sub_angle_div_two_pi
     rintro rfl
     exact havoid l ⟨hal.le, by linarith⟩ (fun h => lt_irrefl _ h.1) (by simp [hθ])
   have hab : a ≤ b := by linarith
-  have hE := hγ.exciseCrossing hlu hθ hθ'
+  have hE := hγ.exciseCrossing hθ hθ'
   obtain ⟨k, hk⟩ := hE.absolutelyContinuousOnInterval.exists_int_windingNumber
     (exciseCrossing_closed hal hub hclosed θ θ')
     fun ⟨t, ht, h⟩ => exciseCrossing_ne_center hr θ θ' havoid t ((uIcc_of_le hab) ▸ ht) h
