@@ -24,8 +24,8 @@ proves the three facts on which the construction of the stochastic integral rest
 * Approximating sequences exist, for a finite measure.
 * Along an approximating sequence, almost surely the elementary integrals `W n ●[B] X` converge
   uniformly on each `{t | t < τ_k}`, hence at every time.
-* The limit depends neither on the approximating sequence nor on the control process, up to
-  indistinguishability.
+* For a finite measure, the limit depends neither on the approximating sequence nor on the control
+  process, up to indistinguishability.
 
 The integrator has almost everywhere strongly measurable values and almost surely right-continuous
 paths, and the values of the integrals are in a complete space for the convergence.
@@ -44,13 +44,14 @@ paths, and the values of the integrals are in a complete space for the convergen
 * `ContinuousLinearMap.IsApproxSeq.ae_tendstoUniformlyOn`, `IsApproxSeq.ae_tendsto`: almost sure
   convergence along an approximating sequence.
 * `ContinuousLinearMap.IsControlProcess.ae_eq_of_tendsto_controlNormSq`: if the squared control
-  seminorms at `τ` of `W n - W' n` tend to `0`, then the elementary integrals of `W` and `W'` have
-  the same limits strictly before `τ`.
-* `ContinuousLinearMap.IsControlProcess.indist_of_tendsto_controlNormSq_sub`: the limits agree at
-  all times if `W` and `W'` approximate the same process at stopping times which exhaust the time
-  axis.
-* `ContinuousLinearMap.IsApproxSeq.indist`: the limits along two approximating sequences of the same
-  process, for two control processes, are indistinguishable.
+  seminorms at `τ` of `W n - W' n` tend to `0`, and the elementary integrals of `W` and of `W'` both
+  converge almost surely strictly before `τ`, then almost surely their limits agree there.
+* `ContinuousLinearMap.IsControlProcess.indist_of_tendsto_controlNormSq_sub`: if `W` and `W'`
+  approximate the same process at stopping times which exhaust the time axis, and their
+  elementary integrals both converge almost surely at all times, then the limits are
+  indistinguishable.
+* `ContinuousLinearMap.IsApproxSeq.indist`: for a finite measure, the limits along two approximating
+  sequences of the same process, for two control processes, are indistinguishable.
 
 ## Implementation notes
 
@@ -81,13 +82,117 @@ open scoped ENNReal Topology TauCeti.SimpleProcess
 
 namespace ContinuousLinearMap
 
-variable {ι Ω E F G : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
-  [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
-  {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
+variable {ι Ω E F G : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G]
   {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F} {A A₁ A₂ : ι → Ω → ℝ} {V : ι → Ω → E}
-  {W W' W₁ W₂ : ℕ → SimpleProcess E 𝓕} {Y Y' : ι → Ω → G} {τ : Ω → WithTop ι}
+  {Y Y' : ι → Ω → G} {τ : Ω → WithTop ι}
+
+namespace IsControlProcess
+
+/-! ### Convergence of the elementary integrals -/
+
+section Convergence
+
+variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [MeasurableSpace ι]
+  [BorelSpace ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} {W W' : ℕ → SimpleProcess E 𝓕}
+  (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
+  (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
+
+include hA hX hX_rc
+
+/-- **Almost sure uniform convergence** (Métivier, 24.1). If the squared control seminorms at a
+stopping time `τ` of the increments `W n - W (n + 1)` are at most `C 4⁻ⁿ` with `C < ∞`, then almost
+surely the elementary integrals `W n ●[B] X` converge uniformly on `{t | t < τ}`. -/
+theorem ae_tendstoUniformlyOn_of_controlNormSq_le [CompleteSpace G] (hτ : IsStoppingTime 𝓕 τ)
+    {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (hW : ∀ n, P.controlNormSq A τ (⇑(W n) - ⇑(W (n + 1))) ≤ C * 4⁻¹ ^ n) :
+    ∀ᵐ ω ∂P, TendstoUniformlyOn (fun n t ↦ (W n ●[B] X) t ω)
+      (fun t ↦ limUnder atTop fun n ↦ (W n ●[B] X) t ω) atTop {t | (t : WithTop ι) < τ ω} := by
+  refine ae_tendstoUniformlyOn_limUnder_of_tsum_eLpNorm_iSup_edist_succ_ne_top
+    (Y := fun n ↦ W n ●[B] X) (S := fun ω ↦ {t | (t : WithTop ι) < τ ω}) one_le_two ?_
+  have h_le (n : ℕ) : eLpNorm (fun ω ↦ ⨆ t ∈ {t : ι | (t : WithTop ι) < τ ω},
+      edist ((W n ●[B] X) t ω) ((W (n + 1) ●[B] X) t ω)) 2 P ≤
+        C ^ ((2 : ℕ)⁻¹ : ℝ) * 2⁻¹ ^ n := by
+    have h_pow : ((2⁻¹ : ℝ≥0∞) ^ n) ^ 2 = 4⁻¹ ^ n := by
+      rw [pow_right_comm (2⁻¹ : ℝ≥0∞) n 2, ← ENNReal.inv_pow]
+      norm_num
+    rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow,
+      ENNReal.rpow_inv_natCast_pow two_ne_zero, h_pow]
+    refine le_trans ?_ (hW n)
+    simpa only [eDist_eq_eNorm_sub, SimpleProcess.integral_sub_left, SimpleProcess.coe_sub,
+      Pi.sub_apply] using hA.eLpNorm_iSup_integral_sq_le hX hX_rc (W n - W (n + 1)) hτ
+  refine ne_top_of_le_ne_top ?_ (tsum_le_tsum h_le)
+  rw [ENNReal.tsum_mul_left]
+  exact ENNReal.mul_ne_top (by finiteness) (by simp)
+
+/-- **Uniqueness of the limit** (Métivier, 24.1). If the squared control seminorms at a stopping
+time `τ` of `W n - W' n` tend to `0`, and the elementary integrals `W n ●[B] X` and `W' n ●[B] X`
+converge almost surely to `Y` and `Y'` strictly before `τ`, then almost surely `Y = Y'` strictly
+before `τ`. -/
+theorem ae_eq_of_tendsto_controlNormSq (hτ : IsStoppingTime 𝓕 τ)
+    (hW : Tendsto (fun n ↦ P.controlNormSq A τ (⇑(W n) - ⇑(W' n))) atTop (𝓝 0))
+    (hY : ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < τ ω →
+      Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω)))
+    (hY' : ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < τ ω →
+      Tendsto (fun n ↦ (W' n ●[B] X) t ω) atTop (𝓝 (Y' t ω))) :
+    ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < τ ω → Y t ω = Y' t ω := by
+  let f (n : ℕ) (ω : Ω) : ℝ≥0∞ :=
+    ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖((W n - W' n) ●[B] X) t ω‖ₑ ^ 2
+  have hf (n : ℕ) : AEMeasurable (f n) P :=
+    (W n - W' n).aemeasurable_iSup_lt_eNorm_integral_sq hX hX_rc hτ
+  -- by Fatou's lemma, the lower limit of the maximal functions vanishes
+  have h_zero : ∫⁻ ω, liminf (fun n ↦ f n ω) atTop ∂P = 0 := by
+    refine le_antisymm ((lintegral_liminf_le' hf).trans ?_) zero_le
+    rw [← hW.liminf_eq]
+    refine liminf_le_liminf (.of_forall fun n ↦ ?_)
+    simpa only [SimpleProcess.coe_sub] using hA.lintegral_iSup_le (W n - W' n) hτ
+  filter_upwards [(lintegral_eq_zero_iff' (.liminf hf)).1 h_zero, hY, hY'] with ω hω h h' t ht
+  have h_lim : Tendsto (fun n ↦ ‖((W n - W' n) ●[B] X) t ω‖ₑ ^ 2) atTop
+      (𝓝 (‖Y t ω - Y' t ω‖ₑ ^ 2)) := by
+    simp only [SimpleProcess.integral_sub_left, Pi.sub_apply]
+    exact ((ENNReal.continuous_pow 2).tendsto _).comp ((h t ht).sub (h' t ht)).eNorm
+  have h_le : ‖Y t ω - Y' t ω‖ₑ ^ 2 ≤ 0 := by
+    rw [← h_lim.liminf_eq, ← show liminf (fun n ↦ f n ω) atTop = 0 from hω]
+    exact liminf_le_liminf (.of_forall fun n ↦
+      le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < τ ω) ↦
+        ‖((W n - W' n) ●[B] X) t ω‖ₑ ^ 2) t ht)
+  simpa [sub_eq_zero] using h_le
+
+/-- **Uniqueness of the limit, at all times.** Let `ρ k` be countably many stopping times such that
+almost surely every time `t` is strictly before some `ρ k`. If the squared control seminorms at
+every `ρ k` of `W n - V` and `W' n - V` tend to `0`, and the elementary integrals `W n ●[B] X` and
+`W' n ●[B] X` converge almost surely to `Y` and `Y'`, then `Y` and `Y'` are indistinguishable. -/
+theorem indist_of_tendsto_controlNormSq_sub [CompactIccSpace ι] {κ : Type*} [Countable κ]
+    {ρ : κ → Ω → WithTop ι} (hρ : ∀ k, IsStoppingTime 𝓕 (ρ k))
+    (hρ_lt : ∀ᵐ ω ∂P, ∀ t : ι, ∃ k, (t : WithTop ι) < ρ k ω)
+    (hV : IsStronglyPredictable 𝓕 V)
+    (hW : ∀ k, Tendsto (fun n ↦ P.controlNormSq A (ρ k) (⇑(W n) - V)) atTop (𝓝 0))
+    (hW' : ∀ k, Tendsto (fun n ↦ P.controlNormSq A (ρ k) (⇑(W' n) - V)) atTop (𝓝 0))
+    (hY : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω)))
+    (hY' : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ (W' n ●[B] X) t ω) atTop (𝓝 (Y' t ω))) :
+    Y ≡ᵐ[P] Y' := by
+  have h (k : κ) : ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < ρ k ω → Y t ω = Y' t ω := by
+    refine hA.ae_eq_of_tendsto_controlNormSq hX hX_rc (hρ k) (W := W) (W' := W') ?_
+      (hY.mono fun ω hω t _ ↦ hω t) (hY'.mono fun ω hω t _ ↦ hω t)
+    have h_add := hA.tendsto_controlNormSq_add (hρ k) (U := fun n ↦ ⇑(W n) - V)
+      (V := fun n ↦ V - ⇑(W' n)) (fun n ↦ (W n).isStronglyPredictable.sub hV)
+      (fun n ↦ hV.sub (W' n).isStronglyPredictable) (hW k) <| (hW' k).congr fun n ↦
+        Measure.controlNormSq_congr_eNorm (ae_of_all _ fun ω t _ _ ↦ eNorm_sub_rev _ _)
+    simpa only [sub_add_sub_cancel] using h_add
+  filter_upwards [ae_all_iff.2 h, hρ_lt] with ω hω hω_lt t
+  obtain ⟨k, hk⟩ := hω_lt t
+  exact hω k t hk
+
+end Convergence
+
+end IsControlProcess
+
+/-! ### Definition of approximating sequences -/
+
+variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
+  {W W₁ W₂ : ℕ → SimpleProcess E 𝓕}
 
 /-- An **approximating sequence** of a process `V`, for a control process `A` of `X`: a sequence of
 simple processes `W n` such that, for every level `k`, the squared control seminorm of `W n - V` at
@@ -171,102 +276,9 @@ theorem exists_isApproxSeq [IsFiniteMeasure P] (hA : B.IsControlProcess X A 𝓕
   exact ((W n).isStronglyPredictable.sub hV.isStronglyPredictable).stronglyMeasurable_uncurry.mono
     𝓕.predictable_le_prod
 
-/-! ### Convergence of the elementary integrals -/
-
-section Convergence
-
-variable (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
-  (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
-
-include hA hX hX_rc
-
-/-- **Almost sure uniform convergence** (Métivier, 24.1). If the squared control seminorms at a
-stopping time `τ` of the increments `W n - W (n + 1)` are at most `C 4⁻ⁿ` with `C < ∞`, then almost
-surely the elementary integrals `W n ●[B] X` converge uniformly on `{t | t < τ}`. -/
-theorem ae_tendstoUniformlyOn_of_controlNormSq_le [CompleteSpace G] (hτ : IsStoppingTime 𝓕 τ)
-    {C : ℝ≥0∞} (hC : C ≠ ∞)
-    (hW : ∀ n, P.controlNormSq A τ (⇑(W n) - ⇑(W (n + 1))) ≤ C * 4⁻¹ ^ n) :
-    ∀ᵐ ω ∂P, TendstoUniformlyOn (fun n t ↦ (W n ●[B] X) t ω)
-      (fun t ↦ limUnder atTop fun n ↦ (W n ●[B] X) t ω) atTop {t | (t : WithTop ι) < τ ω} := by
-  refine ae_tendstoUniformlyOn_limUnder_of_tsum_eLpNorm_iSup_edist_succ_ne_top
-    (Y := fun n ↦ W n ●[B] X) (S := fun ω ↦ {t | (t : WithTop ι) < τ ω}) one_le_two ?_
-  have h_le (n : ℕ) : eLpNorm (fun ω ↦ ⨆ t ∈ {t : ι | (t : WithTop ι) < τ ω},
-      edist ((W n ●[B] X) t ω) ((W (n + 1) ●[B] X) t ω)) 2 P ≤
-        C ^ ((2 : ℕ)⁻¹ : ℝ) * 2⁻¹ ^ n := by
-    have h_pow : ((2⁻¹ : ℝ≥0∞) ^ n) ^ 2 = 4⁻¹ ^ n := by
-      rw [pow_right_comm (2⁻¹ : ℝ≥0∞) n 2, ← ENNReal.inv_pow]
-      norm_num
-    rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow,
-      ENNReal.rpow_inv_natCast_pow two_ne_zero, h_pow]
-    refine le_trans ?_ (hW n)
-    simpa only [eDist_eq_eNorm_sub, SimpleProcess.integral_sub_left, SimpleProcess.coe_sub,
-      Pi.sub_apply] using hA.eLpNorm_iSup_integral_sq_le hX hX_rc (W n - W (n + 1)) hτ
-  refine ne_top_of_le_ne_top ?_ (tsum_le_tsum h_le)
-  rw [ENNReal.tsum_mul_left]
-  exact ENNReal.mul_ne_top (by finiteness) (by simp)
-
-/-- **Uniqueness of the limit** (Métivier, 24.1). If the squared control seminorms at a stopping
-time `τ` of `W n - W' n` tend to `0`, and the elementary integrals `W n ●[B] X` and `W' n ●[B] X`
-converge almost surely to `Y` and `Y'` strictly before `τ`, then almost surely `Y = Y'` strictly
-before `τ`. -/
-theorem ae_eq_of_tendsto_controlNormSq (hτ : IsStoppingTime 𝓕 τ)
-    (hW : Tendsto (fun n ↦ P.controlNormSq A τ (⇑(W n) - ⇑(W' n))) atTop (𝓝 0))
-    (hY : ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < τ ω →
-      Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω)))
-    (hY' : ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < τ ω →
-      Tendsto (fun n ↦ (W' n ●[B] X) t ω) atTop (𝓝 (Y' t ω))) :
-    ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < τ ω → Y t ω = Y' t ω := by
-  let f (n : ℕ) (ω : Ω) : ℝ≥0∞ :=
-    ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖((W n - W' n) ●[B] X) t ω‖ₑ ^ 2
-  have hf (n : ℕ) : AEMeasurable (f n) P :=
-    (W n - W' n).aemeasurable_iSup_lt_eNorm_integral_sq hX hX_rc hτ
-  -- by Fatou's lemma, the lower limit of the maximal functions vanishes
-  have h_zero : ∫⁻ ω, liminf (fun n ↦ f n ω) atTop ∂P = 0 := by
-    refine le_antisymm ((lintegral_liminf_le' hf).trans ?_) zero_le
-    rw [← hW.liminf_eq]
-    refine liminf_le_liminf (.of_forall fun n ↦ ?_)
-    simpa only [SimpleProcess.coe_sub] using hA.lintegral_iSup_le (W n - W' n) hτ
-  filter_upwards [(lintegral_eq_zero_iff' (.liminf hf)).1 h_zero, hY, hY'] with ω hω h h' t ht
-  have h_lim : Tendsto (fun n ↦ ‖((W n - W' n) ●[B] X) t ω‖ₑ ^ 2) atTop
-      (𝓝 (‖Y t ω - Y' t ω‖ₑ ^ 2)) := by
-    simp only [SimpleProcess.integral_sub_left, Pi.sub_apply]
-    exact ((ENNReal.continuous_pow 2).tendsto _).comp ((h t ht).sub (h' t ht)).eNorm
-  have h_le : ‖Y t ω - Y' t ω‖ₑ ^ 2 ≤ 0 := by
-    rw [← h_lim.liminf_eq, ← show liminf (fun n ↦ f n ω) atTop = 0 from hω]
-    exact liminf_le_liminf (.of_forall fun n ↦
-      le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < τ ω) ↦
-        ‖((W n - W' n) ●[B] X) t ω‖ₑ ^ 2) t ht)
-  simpa [sub_eq_zero] using h_le
-
-/-- **Uniqueness of the limit, at all times.** Let `ρ k` be countably many stopping times such that
-almost surely every time `t` is strictly before some `ρ k`. If the squared control seminorms at
-every `ρ k` of `W n - V` and `W' n - V` tend to `0`, and the elementary integrals `W n ●[B] X` and
-`W' n ●[B] X` converge almost surely to `Y` and `Y'`, then `Y` and `Y'` are indistinguishable. -/
-theorem indist_of_tendsto_controlNormSq_sub {κ : Type*} [Countable κ] {ρ : κ → Ω → WithTop ι}
-    (hρ : ∀ k, IsStoppingTime 𝓕 (ρ k)) (hρ_lt : ∀ᵐ ω ∂P, ∀ t : ι, ∃ k, (t : WithTop ι) < ρ k ω)
-    (hV : IsStronglyPredictable 𝓕 V)
-    (hW : ∀ k, Tendsto (fun n ↦ P.controlNormSq A (ρ k) (⇑(W n) - V)) atTop (𝓝 0))
-    (hW' : ∀ k, Tendsto (fun n ↦ P.controlNormSq A (ρ k) (⇑(W' n) - V)) atTop (𝓝 0))
-    (hY : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω)))
-    (hY' : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ (W' n ●[B] X) t ω) atTop (𝓝 (Y' t ω))) :
-    Y ≡ᵐ[P] Y' := by
-  have h (k : κ) : ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < ρ k ω → Y t ω = Y' t ω := by
-    refine hA.ae_eq_of_tendsto_controlNormSq hX hX_rc (hρ k) (W := W) (W' := W') ?_
-      (hY.mono fun ω hω t _ ↦ hω t) (hY'.mono fun ω hω t _ ↦ hω t)
-    have h_add := hA.tendsto_controlNormSq_add (hρ k) (U := fun n ↦ ⇑(W n) - V)
-      (V := fun n ↦ V - ⇑(W' n)) (fun n ↦ (W n).isStronglyPredictable.sub hV)
-      (fun n ↦ hV.sub (W' n).isStronglyPredictable) (hW k) <| (hW' k).congr fun n ↦
-        Measure.controlNormSq_congr_eNorm (ae_of_all _ fun ω t _ _ ↦ eNorm_sub_rev _ _)
-    simpa only [sub_add_sub_cancel] using h_add
-  filter_upwards [ae_all_iff.2 h, hρ_lt] with ω hω hω_lt t
-  obtain ⟨k, hk⟩ := hω_lt t
-  exact hω k t hk
-
-end Convergence
-
 end IsControlProcess
 
-/-! ### Approximating sequences -/
+/-! ### Convergence along approximating sequences -/
 
 namespace IsApproxSeq
 
@@ -354,9 +366,9 @@ theorem indist_of_le (h₁ : B.IsApproxSeq X A₁ V W₁ P) (h₂ : B.IsApproxSe
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h₂.tendsto_controlNormSq k)
       (fun _ ↦ zero_le) fun n ↦ Measure.controlNormSq_le_of_le h_le h_meas _
 
-/-- **Independence of the choices** (Métivier, 24.1). The limits of the elementary integrals along
-two approximating sequences of the same process, for any two control processes of the integrator,
-are indistinguishable. -/
+/-- **Independence of the choices** (Métivier, 24.1). For a finite measure, the limits of the
+elementary integrals along two approximating sequences of the same process, for any two control
+processes of the integrator, are indistinguishable. -/
 theorem indist [CompleteSpace G] [IsFiniteMeasure P] (h₁ : B.IsApproxSeq X A₁ V W₁ P)
     (h₂ : B.IsApproxSeq X A₂ V W₂ P)
     (hY : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ (W₁ n ●[B] X) t ω) atTop (𝓝 (Y t ω)))

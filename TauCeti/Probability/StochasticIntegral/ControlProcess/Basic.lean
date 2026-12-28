@@ -405,7 +405,7 @@ theorem eLpNorm_iSup_integral_sq_le (hA : B.IsControlProcess X A 𝓕 P)
 
 section Triangle
 
-variable [CompactIccSpace ι] {τ : Ω → WithTop ι}
+variable [CompactIccSpace ι] {H : Type*} [SeminormedAddCommGroup H] {τ : Ω → WithTop ι}
 
 /-- The Stieltjes measures of the paths of a control process depend measurably on `ω`. -/
 theorem measurable_stieltjesMeasureOfMono (hA : B.IsControlProcess X A 𝓕 P) :
@@ -416,7 +416,7 @@ theorem measurable_stieltjesMeasureOfMono (hA : B.IsControlProcess X A 𝓕 P) :
 /-- The squared control seminorm at a stopping time of a sum of predictable processes is at most
 twice the sum of their squared control seminorms. -/
 theorem controlNormSq_add_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
-    {U V : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) (hV : IsStronglyPredictable 𝓕 V) :
+    {U V : ι → Ω → H} (hU : IsStronglyPredictable 𝓕 U) (hV : IsStronglyPredictable 𝓕 V) :
     P.controlNormSq A τ (U + V) ≤ 2 * P.controlNormSq A τ U + 2 * P.controlNormSq A τ V :=
   P.controlNormSq_add_le hA.measurable_stieltjesMeasureOfMono hτ.measurable'
     (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
@@ -425,7 +425,7 @@ theorem controlNormSq_add_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStopp
 /-- The triangle inequality, with a factor `2`, for the squared control seminorms at a stopping
 time of differences of predictable processes. -/
 theorem controlNormSq_sub_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
-    {U V W : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) (hV : IsStronglyPredictable 𝓕 V)
+    {U V W : ι → Ω → H} (hU : IsStronglyPredictable 𝓕 U) (hV : IsStronglyPredictable 𝓕 V)
     (hW : IsStronglyPredictable 𝓕 W) :
     P.controlNormSq A τ (U - W) ≤
       2 * P.controlNormSq A τ (U - V) + 2 * P.controlNormSq A τ (W - V) :=
@@ -437,7 +437,7 @@ theorem controlNormSq_sub_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStopp
 /-- If the squared control seminorms at a stopping time of the predictable processes `U n` and `V n`
 tend to `0`, then so do those of `U n + V n`. -/
 theorem tendsto_controlNormSq_add (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
-    {κ : Type*} {l : Filter κ} {U V : κ → ι → Ω → E} (hU : ∀ n, IsStronglyPredictable 𝓕 (U n))
+    {κ : Type*} {l : Filter κ} {U V : κ → ι → Ω → H} (hU : ∀ n, IsStronglyPredictable 𝓕 (U n))
     (hV : ∀ n, IsStronglyPredictable 𝓕 (V n))
     (hU_lim : Tendsto (fun n ↦ P.controlNormSq A τ (U n)) l (𝓝 0))
     (hV_lim : Tendsto (fun n ↦ P.controlNormSq A τ (V n)) l (𝓝 0)) :

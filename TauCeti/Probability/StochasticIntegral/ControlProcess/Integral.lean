@@ -27,7 +27,8 @@ up to indistinguishability.
 The definition makes sense for all processes, with the value `0` if `V` has no approximating
 sequence, in particular if `V` is not `X`-integrable. The filtration need not be complete nor
 right-continuous: if `G` is complete, then the integral against a strongly adapted process is
-strongly adapted, and only its paths are right-continuous almost surely.
+strongly adapted. If moreover the paths of `X` are almost surely right-continuous, then so are those
+of the integral.
 
 ## Main definitions
 
@@ -54,13 +55,14 @@ strongly adapted, and only its paths are right-continuous almost surely.
   almost everywhere strongly measurable values, if the integrator does.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_simpleProcess`: the stochastic integral
   extends the elementary integral.
-* `ContinuousLinearMap.IsStochIntegrable.stochIntegral_congr_of_bot_lt`,
+* `MeasureTheory.IsStronglyPredictable.stochIntegral_congr_of_bot_lt`,
   `ContinuousLinearMap.stochIntegral_congr`: the integral depends only on the integrand after `⊥`
   and on the increments of the integrator.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_add`, `stochIntegral_sub`,
-  `IsStochIntegrable.stochIntegral_smul`, `IsStochIntegrable.stochIntegral_neg`: linearity in the
-  integrand. For sums, the integrands are integrable with respect to a common control process; this
-  is the case if one of them is locally bounded (`IsStochIntegrable.stochIntegral_add_of_bddAbove`).
+  `ContinuousLinearMap.stochIntegral_smul`, `stochIntegral_neg`: linearity in the integrand.
+  Homogeneity holds for all integrands. For sums, the integrands are integrable with respect to a
+  common control process; this is the case if one of them is locally bounded
+  (`IsStochIntegrable.stochIntegral_add_of_bddAbove`).
 
 ## References
 
@@ -354,24 +356,25 @@ theorem IsControlProcess.stochIntegral_simpleProcess (hA : B.IsControlProcess X 
 
 /-! ### Dependence on the integrand and on the integrator -/
 
-namespace IsStochIntegrable
-
-/-- The value of the integrand at `⊥` plays no role: a predictable process equal to an
-`X`-integrable process after `⊥` has the same stochastic integral. -/
-theorem stochIntegral_congr_of_bot_lt (hV₁ : B.IsStochIntegrable V₁ X 𝓕 P)
-    (hV₂ : IsStronglyPredictable 𝓕 V₂) (h : ∀ ⦃t⦄, ⊥ < t → ∀ ω, V₁ t ω = V₂ t ω) :
+/-- The value of the integrand at `⊥` plays no role: two predictable processes which are equal after
+`⊥` have the same stochastic integral. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.stochIntegral_congr_of_bot_lt
+    (hV₁ : IsStronglyPredictable 𝓕 V₁) (hV₂ : IsStronglyPredictable 𝓕 V₂)
+    (h : ∀ ⦃t⦄, ⊥ < t → ∀ ω, V₁ t ω = V₂ t ω) :
     B.stochIntegral V₁ X 𝓕 P ≡ᵐ[P] B.stochIntegral V₂ X 𝓕 P := by
-  obtain ⟨A, W, hW⟩ := hV₁.exists_isApproxSeq
-  refine hW.isControlProcess.indist_stochIntegral_of_tendsto hX hX_rc
-    (hW.toIsControlIntegrable.mono hV₂ fun t ht ω ↦ (congrArg _ (h ht ω)).ge)
-    hW.isStoppingTime_controlTime
-    (ae_of_all _ fun ω t ↦ (hW.eventually_lt_controlTime ω t).exists) (W := W) (fun k ↦ ?_)
-    (hW.ae_tendsto_stochIntegral hX hX_rc)
-  refine (hW.tendsto_controlNormSq k).congr fun n ↦ Measure.controlNormSq_congr_eNorm <|
-    ae_of_all _ fun ω t ht _ ↦ ?_
-  simp only [Pi.sub_apply, h ht ω]
-
-end IsStochIntegrable
+  by_cases hV : B.IsStochIntegrable V₁ X 𝓕 P
+  · obtain ⟨A, W, hW⟩ := hV.exists_isApproxSeq
+    refine hW.isControlProcess.indist_stochIntegral_of_tendsto hX hX_rc
+      (hW.toIsControlIntegrable.mono hV₂ fun t ht ω ↦ (congrArg _ (h ht ω)).ge)
+      hW.isStoppingTime_controlTime
+      (ae_of_all _ fun ω t ↦ (hW.eventually_lt_controlTime ω t).exists) (W := W) (fun k ↦ ?_)
+      (hW.ae_tendsto_stochIntegral hX hX_rc)
+    refine (hW.tendsto_controlNormSq k).congr fun n ↦ Measure.controlNormSq_congr_eNorm <|
+      ae_of_all _ fun ω t ht _ ↦ ?_
+    simp only [Pi.sub_apply, h ht ω]
+  · have hV' : ¬ B.IsStochIntegrable V₂ X 𝓕 P := fun h' ↦
+      hV (h'.mono hV₁ fun t ht ω ↦ (congrArg _ (h ht ω)).le)
+    rw [stochIntegral_of_not_isStochIntegrable hV, stochIntegral_of_not_isStochIntegrable hV']
 
 /-- The stochastic integral depends only on the increments of the integrator: if `X - X_⊥` and
 `X' - X'_⊥` are indistinguishable, then so are the integrals against `X` and `X'`. No measurability
@@ -416,38 +419,47 @@ theorem IsControlProcess.stochIntegral_add (hA : B.IsControlProcess X A 𝓕 P)
     simp only [SimpleProcess.integral_add_left, Pi.add_apply]
     exact (hω₁ t).add (hω₂ t)
 
-namespace IsStochIntegrable
-
-/-- **Homogeneity of the stochastic integral** in the integrand. -/
-theorem stochIntegral_smul (hV : B.IsStochIntegrable V X 𝓕 P) (c : ℝ) :
+/-- **Homogeneity of the stochastic integral** in the integrand. No integrability is required. -/
+theorem stochIntegral_smul (c : ℝ) (V : ι → Ω → E) :
     B.stochIntegral (c • V) X 𝓕 P ≡ᵐ[P] c • B.stochIntegral V X 𝓕 P := by
-  obtain ⟨A, W, h⟩ := hV.exists_isApproxSeq
-  refine (h.isControlProcess.indist_stochIntegral_of_tendsto hX hX_rc
-    (h.toIsControlIntegrable.smul c) (W := fun n ↦ c • W n) h.isStoppingTime_controlTime
-    (ae_of_all _ fun ω t ↦ (h.eventually_lt_controlTime ω t).exists) (fun k ↦ ?_) ?_).symm
-  · simp only [SimpleProcess.coe_smul, ← smul_sub, Measure.controlNormSq_smul]
-    simpa using ENNReal.Tendsto.const_mul (a := ‖c‖ₑ ^ 2) (h.tendsto_controlNormSq k)
-      (.inr (by simp))
-  · filter_upwards [h.ae_tendsto_stochIntegral hX hX_rc] with ω hω t
-    simp only [SimpleProcess.integral_smul_left, Pi.smul_apply]
-    exact (hω t).const_smul c
+  have key {U : ι → Ω → E} (hU : B.IsStochIntegrable U X 𝓕 P) (a : ℝ) :
+      B.stochIntegral (a • U) X 𝓕 P ≡ᵐ[P] a • B.stochIntegral U X 𝓕 P := by
+    obtain ⟨A, W, h⟩ := hU.exists_isApproxSeq
+    refine (h.isControlProcess.indist_stochIntegral_of_tendsto hX hX_rc
+      (h.toIsControlIntegrable.smul a) (W := fun n ↦ a • W n) h.isStoppingTime_controlTime
+      (ae_of_all _ fun ω t ↦ (h.eventually_lt_controlTime ω t).exists) (fun k ↦ ?_) ?_).symm
+    · simp only [SimpleProcess.coe_smul, ← smul_sub, Measure.controlNormSq_smul]
+      simpa using ENNReal.Tendsto.const_mul (a := ‖a‖ₑ ^ 2) (h.tendsto_controlNormSq k)
+        (.inr (by simp))
+    · filter_upwards [h.ae_tendsto_stochIntegral hX hX_rc] with ω hω t
+      simp only [SimpleProcess.integral_smul_left, Pi.smul_apply]
+      exact (hω t).const_smul a
+  by_cases hV : B.IsStochIntegrable V X 𝓕 P
+  · exact key hV c
+  rw [stochIntegral_of_not_isStochIntegrable hV, smul_zero]
+  by_cases hcV : B.IsStochIntegrable (c • V) X 𝓕 P
+  · -- then `c = 0`, and the integral of the zero process vanishes
+    obtain rfl : c = 0 := by
+      by_contra hc
+      exact hV (by simpa only [inv_smul_smul₀ hc] using hcV.smul c⁻¹)
+    simpa only [zero_smul] using key hcV 0
+  · rw [stochIntegral_of_not_isStochIntegrable hcV]
 
-/-- The stochastic integral of `-V` is the opposite of the stochastic integral of `V`. -/
-theorem stochIntegral_neg (hV : B.IsStochIntegrable V X 𝓕 P) :
+/-- The stochastic integral of `-V` is the opposite of the stochastic integral of `V`. No
+integrability is required. -/
+theorem stochIntegral_neg (V : ι → Ω → E) :
     B.stochIntegral (-V) X 𝓕 P ≡ᵐ[P] -B.stochIntegral V X 𝓕 P := by
-  simpa only [neg_smul, one_smul] using hV.stochIntegral_smul hX hX_rc (-1)
+  simpa only [neg_smul, one_smul] using stochIntegral_smul (B := B) (𝓕 := 𝓕) hX hX_rc (-1) V
 
 /-- Additivity of the stochastic integral in the integrand, when one of the integrands is
 `X`-integrable and the other is a predictable process whose paths are bounded on each interval
 `[⊥, t]`. -/
-theorem stochIntegral_add_of_bddAbove (hV₁ : B.IsStochIntegrable V₁ X 𝓕 P)
+theorem IsStochIntegrable.stochIntegral_add_of_bddAbove (hV₁ : B.IsStochIntegrable V₁ X 𝓕 P)
     (hV₂ : IsStronglyPredictable 𝓕 V₂) (h : ∀ ω t, BddAbove ((fun s ↦ ‖V₂ s ω‖) '' Iic t)) :
     B.stochIntegral (V₁ + V₂) X 𝓕 P ≡ᵐ[P]
       B.stochIntegral V₁ X 𝓕 P + B.stochIntegral V₂ X 𝓕 P :=
   let ⟨_, hA, h₁⟩ := hV₁
   hA.stochIntegral_add hX hX_rc h₁ (hV₂.isControlIntegrable_of_bddAbove h)
-
-end IsStochIntegrable
 
 /-- The stochastic integral of `V₁ - V₂` is the difference of the stochastic integrals, for
 integrands which are integrable with respect to a common control process. -/
@@ -457,7 +469,7 @@ theorem IsControlProcess.stochIntegral_sub (hA : B.IsControlProcess X A 𝓕 P)
       B.stochIntegral V₁ X 𝓕 P - B.stochIntegral V₂ X 𝓕 P := by
   rw [sub_eq_add_neg, sub_eq_add_neg]
   exact (hA.stochIntegral_add hX hX_rc hV₁ hV₂.neg).trans <|
-    .add .rfl ((hA.isStochIntegrable hV₂).stochIntegral_neg hX hX_rc)
+    .add .rfl (stochIntegral_neg hX hX_rc V₂)
 
 end Characterization
 
