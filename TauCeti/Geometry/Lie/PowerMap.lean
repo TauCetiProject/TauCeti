@@ -199,8 +199,9 @@ theorem eventually_commutatorElement_mem_extChartAt_symm_closedBall
     rw [← closedBall_prod_same]
     exact mk_mem_prod ha hb
   refine ⟨e (m (a, b)), mem_closedBall_iff_norm.mpr ?_, (e).left_inv (hr hab).2⟩
-  have hle := h (a, b) (hr hab).1 (e 1, e 1) (mem_of_mem_nhds hs)
-  simp at hle
+  have hle : ‖e (m (a, b)) - e 1‖ ≤ c * ‖(a, b) - (e 1, e 1)‖ := by
+    -- The approximation bound coerces the nonnegative constant ⟨c, hc.le⟩ back to ℝ.
+    simpa [m] using! h (a, b) (hr hab).1 (e 1, e 1) (mem_of_mem_nhds hs)
   exact hle.trans (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.mp hab) hc.le)
 
 /-- On sufficiently small chart balls every commutator is a single `n`-th power
@@ -211,9 +212,12 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
       ∀ y ∈ (e).symm '' closedBall (e 1) r,
         ∃ z ∈ (e).symm '' closedBall (e 1) r, z ^ n = ⁅x, y⁆ := by
   have hn' := norm_pos_iff.mpr hn
-  let R : ((n : 𝕜) • ContinuousLinearMap.id 𝕜 E).NonlinearRightInverse :=
-    .ofAntilipschitzWith ((lipschitzWith_smul (n : 𝕜)⁻¹).to_rightInverse (inv_smul_smul₀ hn))
-      (MulAction.surjective₀ hn)
+  let T := (n : 𝕜) • ContinuousLinearMap.id 𝕜 E
+  have hanti : AntilipschitzWith ‖(n : 𝕜)‖₊⁻¹ T := by
+    rw [← nnNorm_inv]
+    exact (lipschitzWith_smul (n : 𝕜)⁻¹).to_rightInverse (inv_smul_smul₀ hn)
+  have honto : Function.Surjective T := MulAction.surjective₀ hn
+  let R : T.NonlinearRightInverse := .ofAntilipschitzWith hanti honto
   obtain ⟨s, hs, h⟩ := (I.hasStrictFDerivAt_extChartAt_pow G n).approximates_deriv_on_nhds
     (c := ‖(n : 𝕜)‖₊ / 2) (Or.inr (by simpa using half_pos hn'))
   filter_upwards [eventually_closedBall_subset hs,
@@ -223,9 +227,8 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
   obtain ⟨a, ha, he⟩ := hc x hx y hy
   have hr0 := dist_nonneg.trans (mem_closedBall.mp hx.choose_spec.1)
   have hsurj := h.surjOn_closedBall_of_nonlinearRightInverse R hr0 hr
-  have hR : R.nnNorm = ‖(n : 𝕜)‖₊⁻¹ := by
-    unfold R
-    erw [ContinuousLinearMap.NonlinearRightInverse.ofAntilipschitzWith_nnNorm, nnNorm_inv]
+  have hR : R.nnNorm = ‖(n : 𝕜)‖₊⁻¹ :=
+    ContinuousLinearMap.NonlinearRightInverse.ofAntilipschitzWith_nnNorm hanti honto
   simp only [hR, NNReal.coe_inv, coe_nnNorm, inv_inv, NNReal.coe_div, NNReal.coe_ofNat,
     sub_half, extChartAt_to_inv, one_pow] at hsurj
   obtain ⟨b, hb, hba⟩ := hsurj ha

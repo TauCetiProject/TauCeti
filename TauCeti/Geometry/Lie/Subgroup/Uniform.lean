@@ -110,16 +110,23 @@ theorem isCompactPAdicAnalytic_of_isUltrametricDist [CharZero 𝕜] [Fact p.Prim
 
 end Ultra
 
+include I in
+/-- Over a complete ultrametric field of characteristic zero with `‖p‖ < 1`, a compact
+analytic Lie group has an open normal uniform pro-p subgroup for any model norm. -/
+theorem isCompactPAdicAnalytic_of_norm_lt_one {p : ℕ} [Fact p.Prime] [CompleteSpace 𝕜]
+    [IsUltrametricDist 𝕜] [CharZero 𝕜] [IsTopologicalGroup G] [CompactSpace G]
+    (hlt : ‖(p : 𝕜)‖ < 1) : IsCompactPAdicAnalytic p G := by
+  have := FiniteDimensional.of_locallyCompact_manifold G I
+  -- Use the sup norm as in the change of model for Haar measure in Lie.Haar.LocalField.
+  let f : E ≃L[𝕜] (Fin (Module.finrank 𝕜 E) → 𝕜) := .ofFinrankEq (by simp)
+  exact isCompactPAdicAnalytic_of_isUltrametricDist (I.transContinuousLinearEquiv f) G hlt
+
 /-- A compact analytic Lie group over the p-adics has an open normal uniform pro-p
 subgroup, with the fourth-power convention at 2. The model norm need not be ultrametric. -/
 theorem isCompactPAdicAnalytic {p : ℕ} [Fact p.Prime] {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℚ_[p] V] (J : ModelWithCorners ℚ_[p] V H)
     (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G]
-    [LieGroup J ω G] [IsTopologicalGroup G] [CompactSpace G] : IsCompactPAdicAnalytic p G := by
-  have := FiniteDimensional.of_locallyCompact_manifold G J
-  -- Use the sup norm as in the change of model for Haar measure in Lie.Haar.LocalField.
-  let f : V ≃L[ℚ_[p]] (Fin (Module.finrank ℚ_[p] V) → ℚ_[p]) := .ofFinrankEq (by simp)
-  exact isCompactPAdicAnalytic_of_isUltrametricDist (J.transContinuousLinearEquiv f) G
-    Padic.norm_p_lt_one
+    [LieGroup J ω G] [IsTopologicalGroup G] [CompactSpace G] : IsCompactPAdicAnalytic p G :=
+  J.isCompactPAdicAnalytic_of_norm_lt_one G Padic.norm_p_lt_one
 
 end ModelWithCorners
