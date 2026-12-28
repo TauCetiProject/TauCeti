@@ -58,6 +58,8 @@ the degree is part of this file.
   (`TauCeti.RiemannSurface.localMultiplicity_const`).
 * `TauCeti.RiemannSurface.localMultiplicity_comp_of_eventually_mdifferentiableAt`: it multiplies
   under composition.
+* `TauCeti.RiemannSurface.localMultiplicity_comp_val`: it is unchanged by restriction to an open
+  subset.
 * `TauCeti.RiemannSurface.localMultiplicity_eq_one_iff`: it is `1` exactly when `f` is
   injective near `x`.
 * `TauCeti.RiemannSurface.localMultiplicity_eq_one_iff_isRegularPoint` and
@@ -376,6 +378,16 @@ theorem localMultiplicity_eq_one_iff (hf : ∀ᶠ y in 𝓝 x, MDifferentiableAt
           (c'.open_source.mem_nhds hc'fx)),
       fun z₁ hz₁ z₂ hz₂ h ↦ ?_⟩
     exact c.symm.injOn hz₁.1.1 hz₂.1.1 (hinj hz₁.1.2 hz₂.1.2 (c'.injOn hz₁.2 hz₂.2 h))
+
+/-- Restricting a map holomorphic near a point of an open subset to that subset does not change its
+local multiplicity at the point. -/
+theorem localMultiplicity_comp_val {U : TopologicalSpace.Opens X} {x : U}
+    (hf : ∀ᶠ y in 𝓝 (x : X), MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f y) :
+    localMultiplicity (fun y : U ↦ f y) x = localMultiplicity f x := by
+  have hval : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (Subtype.val : U → X) y :=
+    .of_forall ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero)
+  refine (localMultiplicity_comp_of_eventually_mdifferentiableAt (g := f) hf hval).trans ?_
+  rw [(localMultiplicity_eq_one_iff hval).2 ⟨univ, univ_mem, Subtype.val_injective.injOn⟩, mul_one]
 
 /-- **Multiplicity one means a regular point.** A map holomorphic near `x` has local multiplicity
 `1` at `x` exactly when its complex derivative at `x` is surjective, that is, nonzero. -/

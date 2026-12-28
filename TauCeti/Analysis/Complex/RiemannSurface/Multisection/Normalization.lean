@@ -42,7 +42,8 @@ constant. The surfaces `S_c` are its connected components.
   surface with branches at every point has a normalization, whose maps are locally branches composed
   with holomorphic functions.
 * `TauCeti.RiemannSurface.MultisectionNormalization.card_eq_sum_mult_mul_degree`: the number of
-  points of the multisection is the total degree `∑ c, N_c * deg p_c`.
+  points of the multisection over a point of a connected base is the total degree
+  `∑ c, N_c * deg p_c`.
 
 ## References
 
@@ -75,27 +76,6 @@ section Construction
 
 variable {M E : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [TopologicalSpace E]
   {R : M → Multiset E} {π : E → M} {B : ∀ x, MultisectionBranches R x}
-
-/-- The base coordinate of a branch has the number of sheets as local multiplicity at `0`. -/
-private theorem localMultiplicity_base_zero [IsManifold 𝓘(ℂ) ω M] {x : M} (a : (B x).Branch) :
-    localMultiplicity ((B x).base a) 0 = (B x).sheets a := by
-  have : IsManifold 𝓘(ℂ) 1 M := .of_le (n := ω) le_top
-  have hpow : localMultiplicity (fun t : ℂ ↦ (B x).chart x + t ^ (B x).sheets a) 0 =
-      (B x).sheets a := by
-    refine Eq.trans ?_ (localMultiplicity_pow_zero ((B x).sheets a))
-    simp only [localMultiplicity_eq_analyticOrderNatAt_sub, add_sub_add_left_eq_sub]
-  have h0 : (B x).chart x + 0 ^ (B x).sheets a = (B x).chart x := by
-    rw [zero_pow ((B x).sheets_pos a).ne', add_zero]
-  have hsymm : ∀ᶠ z in 𝓝 ((B x).chart x), MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (B x).chart.symm z := by
-    filter_upwards [(B x).chart.open_target.mem_nhds ((B x).mem_chart_target)] with z hz
-    exact ((contMDiffOn_symm_of_mem_maximalAtlas (B x).chart_mem_maximalAtlas).contMDiffAt
-      ((B x).chart.open_target.mem_nhds hz)).mdifferentiableAt (by simp)
-  have hbase : (B x).base a = (B x).chart.symm ∘ fun t ↦ (B x).chart x + t ^ (B x).sheets a :=
-    funext (base_apply a)
-  rw [hbase, localMultiplicity_comp_of_eventually_mdifferentiableAt (by rwa [h0])
-    (.of_forall fun t ↦ DifferentiableAt.mdifferentiableAt (by fun_prop)), hpow, h0,
-    (localMultiplicity_eq_one_iff hsymm).2 ⟨(B x).chart.target,
-      (B x).chart.open_target.mem_nhds ((B x).mem_chart_target), (B x).chart.symm.injOn⟩, one_mul]
 
 /-! ### The punctures -/
 
@@ -246,6 +226,10 @@ private def endDisc (hR : ∀ y, ∀ e ∈ R y, π e = y) (i : End B T) (w : �
   ⟨(B i.1).disc i.2 (scale q i * w), h.disc_scale_mul_mem hR i w⟩
 
 omit [T2Space M] [T2Space E] in
+private theorem coe_endDisc (hR : ∀ y, ∀ e ∈ R y, π e = y) (i : End B T) (w : 𝔻*) :
+    (h.endDisc hR i w : E) = (B i.1).disc i.2 (scale q i * w) := rfl
+
+omit [T2Space M] [T2Space E] in
 private theorem proj_endDisc (hR : ∀ y, ∀ e ∈ R y, π e = y) (i : End B T) (w : 𝔻*) :
     π (h.endDisc hR i w) = (B i.1).base i.2 (scale q i * w) :=
   proj_disc hR (h.scale_mul_mem_domain i (mem_ball_zero_iff.1 w.property.1))
@@ -257,7 +241,7 @@ private theorem isOpenEmbedding_endDisc (hπ : Continuous π) (hR : ∀ y, ∀ e
     fun w ↦ ?_)
   · refine Continuous.subtype_mk (continuous_iff_continuousAt.2 fun w ↦ ?_) _
     exact ContinuousAt.comp (g := (B i.1).disc i.2) (continuousAt_disc (hdom w)) (by fun_prop)
-  · have := ((B i.1).disc_eq_disc _ _ _ _ (mem_domain.1 (hdom w)) (mem_domain.1 (hdom w'))
+  · have := ((B i.1).eq_and_eq_of_disc_eq _ _ _ _ (mem_domain.1 (hdom w)) (mem_domain.1 (hdom w'))
       (h.scale_mul_ne_zero i w.property.2) (congrArg Subtype.val hw)).2
     exact Subtype.ext (mul_left_cancel₀ (by exact_mod_cast (h.scale_pos i).ne') this)
   · -- both filters have the same image in `E`
@@ -272,7 +256,7 @@ private theorem isOpenEmbedding_endDisc (hπ : Continuous π) (hR : ∀ y, ∀ e
         map ((B i.1).disc i.2) (𝓝 (scale q i * w)) :=
       (map_disc_nhds hπ hR (hdom w) (h.scale_mul_ne_zero i w.property.2)).symm
     rw [h1, ← hmul, map_map, ← hval, map_map]
-    rfl
+    exact congrArg (map · (𝓝 w)) (funext fun w ↦ (h.coe_endDisc hR i w).symm)
 
 omit [T2Space M] [T2Space E] in
 /-- Along an end over `x`, the multigraph tends to the centre of the branch. -/
@@ -309,7 +293,7 @@ private theorem t2Space_filling (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y
       refine disjoint_of_disjoint_of_mem (Set.disjoint_left.2 ?_) range_mem_map range_mem_map
       rintro _ ⟨w, rfl⟩ ⟨w', hw'⟩
       refine hij (Sigma.ext rfl (heq_of_eq ?_))
-      exact ((B x).disc_eq_disc _ _ _ _
+      exact ((B x).eq_and_eq_of_disc_eq _ _ _ _
         (mem_domain.1 (h.scale_mul_mem_domain ⟨x, a⟩ (mem_ball_zero_iff.1 w.property.1)))
         (mem_domain.1 (h.scale_mul_mem_domain ⟨x, a'⟩ (mem_ball_zero_iff.1 w'.property.1)))
         (h.scale_mul_ne_zero ⟨x, a⟩ w.property.2) (congrArg Subtype.val hw').symm).1
@@ -443,6 +427,33 @@ private theorem contMDiffAt_proj_fillingMap_incl (hπ : Continuous π)
   rw [comp_apply, comp_apply, happ, h.fillingMap_incl hR]
   exact ((chartAt ℂ (π e)).left_inv he').symm
 
+omit [IsManifold 𝓘(ℂ) ω M] in
+/-- The scaled coordinate of the chart at the added point of an end vanishes there. -/
+private theorem scale_mul_chartAt_center (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y, π e = y)
+    (i : End B T) :
+    letI := h.chartedSpaceFilling hπ hR
+    (scale q i : ℂ) * chartAt ℂ (center (h.endDisc hR) i) (center _ i) = 0 := by
+  let := (h.isLocalHomeomorph hπ hR).chartedSpaceComap (H := ℂ)
+  exact mul_eq_zero_of_right _
+    (PunctureFilling.chartAt_center_apply_center (h.isOpenEmbedding_endDisc hπ hR) i)
+
+omit [IsManifold 𝓘(ℂ) ω M] in
+/-- Near the added point of an end, the normalizing map is the branch of the end composed with the
+scaled coordinate of the chart there. -/
+private theorem fillingMap_eventuallyEq_center (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y, π e = y)
+    (i : End B T) :
+    letI := h.chartedSpaceFilling hπ hR
+    h.fillingMap hR =ᶠ[𝓝 (center _ i)]
+      (B i.1).disc i.2 ∘ fun s ↦ scale q i * chartAt ℂ (center (h.endDisc hR) i) s := by
+  let := (h.isLocalHomeomorph hπ hR).chartedSpaceComap (H := ℂ)
+  let := h.chartedSpaceFilling hπ hR
+  filter_upwards [(isOpenEmbedding_disc (fun i ↦ (h.isOpenEmbedding_endDisc hπ hR i).continuous)
+    (h.isOpenEmbedding_endDisc hπ hR i)).isOpen_range.mem_nhds ⟨0, disc_zero i⟩]
+  rintro _ ⟨w, rfl⟩
+  have hw : chartAt ℂ (center (h.endDisc hR) i) (disc _ i w) = w :=
+    PunctureFilling.chartAt_center_apply_disc (h.isOpenEmbedding_endDisc hπ hR) i w
+  rw [comp_apply, hw, h.fillingMap_disc hR]
+
 /-- **The local form of the normalizing map.** Near each point, the filled surface is mapped to the
 multigraph by a branch composed with a holomorphic coordinate. -/
 private theorem exists_fillingMap_eventuallyEq (hπ : Continuous π)
@@ -470,20 +481,11 @@ private theorem exists_fillingMap_eventuallyEq (hπ : Continuous π)
       filter_upwards [hψe] with e' he'
       rw [comp_apply, comp_apply, comp_apply, h.fillingMap_incl hR, he']
   | center i =>
-    let := (h.isLocalHomeomorph hπ hR).chartedSpaceComap (H := ℂ)
-    have hch : chartAt ℂ (center (h.endDisc hR) i) (center _ i) = 0 :=
-      PunctureFilling.chartAt_center_apply_center (h.isOpenEmbedding_endDisc hπ hR) i
     refine ⟨i.1, i.2, fun s ↦ scale q i * chartAt ℂ (center (h.endDisc hR) i) s,
       (contDiff_const.mul contDiff_id).contMDiff.contMDiffAt.comp _
         (contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas _)
-          (mem_chart_source ℂ _)), ?_, ?_⟩
-    · simpa only [hch, mul_zero] using zero_mem_domain i.2
-    · filter_upwards [(h.isOpenEmbedding_endDisc hπ hR i |>
-        isOpenEmbedding_disc hc).isOpen_range.mem_nhds ⟨0, disc_zero i⟩]
-      rintro _ ⟨w, rfl⟩
-      have hw : chartAt ℂ (center (h.endDisc hR) i) (disc _ i w) = w :=
-        PunctureFilling.chartAt_center_apply_disc (h.isOpenEmbedding_endDisc hπ hR) i w
-      rw [comp_apply, hw, h.fillingMap_disc hR]
+          (mem_chart_source ℂ _)), ?_, h.fillingMap_eventuallyEq_center hπ hR i⟩
+    simpa only [h.scale_mul_chartAt_center hπ hR i] using zero_mem_domain i.2
 
 omit [IsManifold 𝓘(ℂ) ω M] in
 private theorem continuous_fillingMap (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y, π e = y) :
@@ -533,7 +535,6 @@ private theorem localMultiplicity_center (hπ : Continuous π) (hR : ∀ y, ∀ 
     (i : End B T) :
     letI := h.chartedSpaceFilling hπ hR
     localMultiplicity (π ∘ h.fillingMap hR) (center _ i) = (B i.1).sheets i.2 := by
-  let := (h.isLocalHomeomorph hπ hR).chartedSpaceComap (H := ℂ)
   let := h.chartedSpaceFilling hπ hR
   have : IsManifold 𝓘(ℂ) ω (PunctureFilling (h.endDisc hR)) := h.isManifold_filling hπ hR
   have : IsManifold 𝓘(ℂ) 1 (PunctureFilling (h.endDisc hR)) := .of_le (n := ω) le_top
@@ -549,18 +550,13 @@ private theorem localMultiplicity_center (hπ : Continuous π) (hR : ∀ y, ∀ 
   have hψ1 : localMultiplicity ψ (center (h.endDisc hR) i) = 1 :=
     (localMultiplicity_eq_one_iff hψ).2 ⟨c.source, chart_source_mem_nhds ℂ _,
       fun s hs' s' hs'' hss' ↦ c.injOn hs' hs'' (mul_left_cancel₀ hs hss')⟩
-  have hψ0 : ψ (center (h.endDisc hR) i) = 0 := by
-    have : c (center _ i) = 0 :=
-      PunctureFilling.chartAt_center_apply_center (h.isOpenEmbedding_endDisc hπ hR) i
-    simp only [ψ, this, mul_zero]
+  have hψ0 : ψ (center (h.endDisc hR) i) = 0 := h.scale_mul_chartAt_center hπ hR i
   have hev : π ∘ h.fillingMap hR =ᶠ[𝓝 (center (h.endDisc hR) i)] (B i.1).base i.2 ∘ ψ := by
-    filter_upwards [(isOpenEmbedding_disc (fun i ↦ (h.isOpenEmbedding_endDisc hπ hR i).continuous)
-      (h.isOpenEmbedding_endDisc hπ hR i)).isOpen_range.mem_nhds ⟨0, disc_zero i⟩]
-    rintro _ ⟨w, rfl⟩
-    have hw : c (disc _ i w) = w :=
-      PunctureFilling.chartAt_center_apply_disc (h.isOpenEmbedding_endDisc hπ hR) i w
-    simp only [comp_apply, ψ, hw, h.fillingMap_disc hR]
-    exact proj_disc hR (h.scale_mul_mem_domain i (mem_ball_zero_iff.1 w.property))
+    filter_upwards [h.fillingMap_eventuallyEq_center hπ hR i,
+      hψ.self_of_nhds.continuousAt.preimage_mem_nhds
+        ((isOpen_domain i.2).mem_nhds (hψ0 ▸ zero_mem_domain i.2))] with s hs hd
+    rw [comp_apply, hs]
+    exact proj_disc hR hd
   rw [localMultiplicity_congr hev, localMultiplicity_comp_of_eventually_mdifferentiableAt ?_ hψ,
     hψ1, hψ0, mul_one, localMultiplicity_base_zero]
   rw [hψ0]
@@ -820,66 +816,11 @@ end MultisectionNormalization
 section Component
 
 variable {M : Type u} {E : Type v} [TopologicalSpace M] [ChartedSpace ℂ M] [TopologicalSpace E]
-  {X : Type w} [TopologicalSpace X] [ChartedSpace ℂ X] [CompactSpace X] [LocallyConnectedSpace X]
+  {X : Type w} [TopologicalSpace X] [ChartedSpace ℂ X] [CompactSpace X]
+  [IsManifold 𝓘(ℂ) 1 M] {P : X → M} (hP : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) P)
+  (hne : ∀ s, ¬ EventuallyConst P (𝓝 s))
+include hP hne
 
-private instance (c : ConnectedComponents X) : CompactSpace c.opens :=
-  isCompact_iff_compactSpace.1 (ConnectedComponents.isClopen_opens c).isClosed.isCompact
-
-variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 M] {P : X → M}
-  (hP : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) P)
-include hP
-
-omit [CompactSpace X] in
-private theorem localMultiplicity_comp_val (c : ConnectedComponents X) (s : c.opens) :
-    localMultiplicity (fun s : c.opens ↦ P s) s = localMultiplicity P s := by
-  have hval : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (Subtype.val : c.opens → X) :=
-    (contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero
-  refine (localMultiplicity_comp_of_eventually_mdifferentiableAt (g := P) (.of_forall hP)
-    (.of_forall hval)).trans ?_
-  rw [(localMultiplicity_eq_one_iff (.of_forall hval)).2
-    ⟨univ, univ_mem, Subtype.val_injective.injOn⟩, mul_one]
-
-variable (hne : ∀ s, ¬ EventuallyConst P (𝓝 s))
-include hne
-
-/-- The restriction to a component of a holomorphic map which is constant near no point. -/
-private def componentMap (c : ConnectedComponents X) : FiniteHolomorphicMap c.opens M :=
-  have hmd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun s : c.opens ↦ P s :=
-    hP.comp ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero)
-  have hnec (s : c.opens) : ¬ EventuallyConst (fun s : c.opens ↦ P s) (𝓝 s) := by
-    rw [← localMultiplicity_pos_iff (.of_forall hmd), localMultiplicity_comp_val hP]
-    exact (localMultiplicity_pos_iff (.of_forall hP)).2 (hne s)
-  FiniteHolomorphicMap.ofMDifferentiable hmd (by
-    by_contra! hc
-    obtain ⟨s⟩ := (inferInstance : Nonempty c.opens)
-    exact hnec s ((EventuallyConst.const (P s)).congr (.of_forall fun s' ↦ hc s s')))
-
-private theorem componentMap_apply (c : ConnectedComponents X) (s : c.opens) :
-    componentMap hP hne c s = P s :=
-  congrFun (FiniteHolomorphicMap.coe_ofMDifferentiable _ _) s
-
-omit [TopologicalSpace E] in
-/-- The part of a fibre sum in one component is the fibre sum of the component. -/
-private theorem sum_filter_eq_map_fiberMultiset [DecidableEq (ConnectedComponents X)] {y : M}
-    (hy : (P ⁻¹' {y}).Finite) (F : X → E) (c : ConnectedComponents X) :
-    ∑ s ∈ hy.toFinset with ConnectedComponents.mk s = c,
-        Multiset.replicate (localMultiplicity P s) (F s) =
-      (fiberMultiset (componentMap hP hne c) y).map fun s : c.opens ↦ F s := by
-  have hy' := (componentMap hP hne c).finite_fiber y
-  have hfib : {s ∈ hy.toFinset | ConnectedComponents.mk s = c} =
-      hy'.toFinset.map (Function.Embedding.subtype (· ∈ c.opens)) := by
-    ext s
-    simp only [Finset.mem_filter, Finite.mem_toFinset, Finset.mem_map, mem_preimage,
-      mem_singleton_iff, Function.Embedding.subtype_apply, componentMap_apply]
-    exact ⟨fun hs ↦ ⟨⟨s, ConnectedComponents.mem_opens.2 hs.right⟩, hs.left, rfl⟩,
-      fun ⟨s', hs', hs⟩ ↦ hs ▸ ⟨hs', ConnectedComponents.mem_opens.1 s'.property⟩⟩
-  rw [hfib, Finset.sum_map, fiberMultiset_eq_sum hy', ← Multiset.coe_mapAddMonoidHom, map_sum]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Multiset.coe_mapAddMonoidHom, Multiset.map_replicate,
-    funext (componentMap_apply hP hne c), localMultiplicity_comp_val hP c s]
-  rfl
-
-omit [LocallyConnectedSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- The normalization given by the components of a compact, possibly disconnected, surface. -/
 private def ofSurface [IsManifold 𝓘(ℂ) ω X] [T2Space X] {R : M → Multiset E} {F : X → E}
     (hF : Continuous F) {N : X → ℕ} (hN : IsLocallyConstant N) (hNpos : ∀ s, 0 < N s)
@@ -890,15 +831,14 @@ private def ofSurface [IsManifold 𝓘(ℂ) ω X] [T2Space X] {R : M → Multise
   have : IsManifold 𝓘(ℂ) 1 X := .of_le (n := ω) le_top
   have hmult := LocallyConstant.exists_eq_comp_connectedComponentsMk ⟨N, hN⟩
   have hinjval : Injective fun s : Σ c : ConnectedComponents X, c.opens ↦ (s.snd : X) := by
-    simpa only [comp_def, connectedComponentsSigmaHomeomorph_apply, Sigma.map] using
-      connectedComponentsSigmaHomeomorph.injective.comp <| injective_id.sigma_map
-        (β₂ := fun c ↦ (ConnectedComponents.mk ⁻¹' {c} : Set X))
-        (f₂ := fun c (s : c.opens) ↦ ⟨s, ConnectedComponents.mem_opens.1 s.property⟩)
-        fun _ _ _ hss' ↦ Subtype.ext (Subtype.mk.inj hss')
+    rintro ⟨c, s⟩ ⟨c', s'⟩ h
+    obtain rfl : c = c' := (ConnectedComponents.mem_opens.1 s.property).symm.trans <|
+      (congrArg _ h).trans (ConnectedComponents.mem_opens.1 s'.property)
+    exact congrArg (Sigma.mk c) (Subtype.ext h)
   { Component := ConnectedComponents X
     fintypeComponent := .ofFinite _
     Surface := fun c ↦ c.opens
-    proj := componentMap hP hne
+    proj := .restrictComponent hP hne
     map := fun c s ↦ F s
     mult := hmult.choose
     continuous_map := fun c ↦ hF.comp continuous_subtypeVal
@@ -911,7 +851,8 @@ private def ofSurface [IsManifold 𝓘(ℂ) ω X] [T2Space X] {R : M → Multise
       have hy : (P ⁻¹' {y}).Finite := finite_preimage_singleton hP hne y
       rw [hR y hy, ← Finset.sum_fiberwise _ (ConnectedComponents.mk : X → ConnectedComponents X)]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
-      rw [← sum_filter_eq_map_fiberMultiset hP hne hy F c, Finset.smul_sum]
+      simp only [FiniteHolomorphicMap.coe_restrictComponent, ConnectedComponents.mem_opens,
+        map_fiberMultiset_comp_val c.opens hP hy, Finset.smul_sum]
       refine Finset.sum_congr rfl fun s hs ↦ congrArg (· • _) ?_
       exact (congrFun hmult.choose_spec s).trans
         (congrArg hmult.choose (Finset.mem_filter.1 hs).right)
@@ -949,8 +890,9 @@ theorem exists_multisectionNormalization {M : Type u} {E : Type v} [TopologicalS
     (h.isLocallyConstant_fillingMult hπ hR) (h.fillingMult_pos hR)
     (h.apply_eq_sum_fillingMap hπ hR) ((finite_range (center (h.endDisc hR))).subset
       fun s ⟨s', hss', hs⟩ ↦ h.mem_range_center_of_fillingMap_eq hR hss'.symm hs)
-  refine ⟨𝒩, fun c s ↦ componentMap_apply (h.mdifferentiable_proj_fillingMap hπ hR)
-    (h.not_eventuallyConst_proj_fillingMap hπ hR) c s, fun c s ↦ ?_⟩
+  refine ⟨𝒩, fun c s ↦ congrFun (FiniteHolomorphicMap.coe_restrictComponent
+    (h.mdifferentiable_proj_fillingMap hπ hR) (h.not_eventuallyConst_proj_fillingMap hπ hR) c) s,
+    fun c s ↦ ?_⟩
   obtain ⟨x, a, ψ, hψ, hψs, hev⟩ := h.exists_fillingMap_eventuallyEq hπ hR s.val
   exact ⟨x, a, ψ ∘ Subtype.val, hψ.comp s (contMDiff_subtypeVal (n := ω) s), hψs,
     continuous_subtypeVal.continuousAt.eventually hev⟩

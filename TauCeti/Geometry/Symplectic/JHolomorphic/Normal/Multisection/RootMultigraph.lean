@@ -29,8 +29,8 @@ monic polynomial which a limit of Seiberg–Witten vortices attaches to a multip
 
 The main theorem normalizes the multigraph of the roots globally: it is the image, with
 multiplicities, of finitely many closed connected Riemann surfaces, mapped to the total space by
-`C¹` `J_N`-holomorphic maps, whose projections to `M` are nonconstant holomorphic maps of total
-degree `m`. So no component is contained in a fibre.
+`C¹` `J_N`-holomorphic maps, whose projections to `M` are nonconstant holomorphic maps, of total
+degree `m` when `M` is connected. So no component is contained in a fibre.
 
 As an application, if `V` has negative degree then the only normal multisection of degree `m` is `m`
 times the zero section.
@@ -102,7 +102,7 @@ structure IsNormalMultisection (ν μ : Fin A.n → ℂ → ℂ) (m : ℕ) (R : 
   contDiffOn_esymm : ∀ i, ∀ j ∈ Finset.Icc 1 m,
     ContDiffOn ℝ 1 (fun z ↦ (A.multisectionCoord i R z).esymm j) (A.image i)
   /-- The equation `∂bar b_j + j ν b_j + μ ∑ w, conj w * e_{j-1}(R \ {w}) = 0`. -/
-  conjWirtingerDeriv_esymm_add : ∀ i, ∀ z ∈ A.image i, ∀ j ∈ Finset.Icc 1 m,
+  conjWirtingerDeriv_esymm_add_add_eq_zero : ∀ i, ∀ z ∈ A.image i, ∀ j ∈ Finset.Icc 1 m,
     conjWirtingerDeriv (fun z ↦ (A.multisectionCoord i R z).esymm j) z 1 +
       j * (A.multisectionCoord i R z).esymm j * ν i z +
       ((A.multisectionCoord i R z).map fun w ↦
@@ -126,15 +126,15 @@ theorem isNormalMultisection_singleton_iff {ν μ : Fin A.n → ℂ → ℂ} {s 
     simp [Multiset.esymm_one]
   constructor
   · refine fun h i ↦ ⟨h1 i ▸ h.contDiffOn_esymm i 1 (by simp), fun z hz ↦ ?_⟩
-    have := h.conjWirtingerDeriv_esymm_add i z hz 1 (by simp)
+    have := h.conjWirtingerDeriv_esymm_add_add_eq_zero i z hz 1 (by simp)
     rw [h1 i, congrFun (h1 i) z] at this
-    simpa [Multiset.esymm, mul_comm] using this
+    simpa [Multiset.esymm_one, mul_comm] using this
   · refine fun h ↦ ⟨fun _ ↦ Multiset.card_singleton _, fun i j hj ↦ ?_, fun i z hz j hj ↦ ?_⟩
     · obtain rfl : j = 1 := by simpa using hj
       exact h1 i ▸ (h i).1
     · obtain rfl : j = 1 := by simpa using hj
       rw [h1 i, congrFun (h1 i) z]
-      simpa [Multiset.esymm, mul_comm] using (h i).2 z hz
+      simpa [Multiset.esymm_one, mul_comm] using (h i).2 z hz
 
 /-- Over the image of a chart, the points of a multisection are the images of its coordinates under
 the chart of the total space. -/
@@ -147,17 +147,6 @@ theorem map_mk_eq_map_totalSpaceChart [∀ x, Zero (V x)] {i : Fin A.n} (R : ∀
   have h := A.totalSpaceChart_chart_triv (y := ⟨(A.chart i).symm z, v⟩) (A.symm_mem_dom hz)
   rw [(A.chart i).right_inv (A.image_subset_target_inter_preimage_baseSet i hz).1] at h
   exact h.symm
-
-/-- A bundle chart is injective over the chart image. -/
-private theorem injOn_totalSpaceChart [∀ x, Zero (V x)] (i : Fin A.n) :
-    InjOn (A.totalSpaceChart i) ((A.image i : Set ℂ) ×ˢ univ) := by
-  rintro ⟨z, w⟩ ⟨hz, -⟩ ⟨z', w'⟩ ⟨hz', -⟩ h
-  have h' := congrArg (A.triv i) h
-  rw [A.triv_totalSpaceChart hz, A.triv_totalSpaceChart hz', Prod.mk.injEq] at h'
-  have ht := (A.image_subset_target_inter_preimage_baseSet i hz).1
-  have ht' := (A.image_subset_target_inter_preimage_baseSet i hz').1
-  rw [Prod.mk.injEq]
-  exact ⟨(A.chart i).symm.injOn ht ht' h'.1, h'.2⟩
 
 /-- The conjugate linear form on `ℂ` with value `c` at `1`. -/
 private def conjForm (c : ℂ) : ℂ →L⋆[ℂ] ℂ := c • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ)
@@ -247,7 +236,7 @@ private def multisectionBranchesOfDiscs {x : M} {i : Fin A.n} (hx : x ∈ A.dom 
     rw [map_nsmul, Multiset.coe_mapAddMonoidHom, Multiset.map_map]
     refine congrArg (N a • ·) (Multiset.map_congr rfl fun t ht ↦ ?_)
     rw [Function.comp_apply, (mem_nthRoots (hk a)).1 ht]
-  disc_eq_disc := fun a a' t t' ht ht' h0 heq ↦ hinj a a' t t' ht ht' h0
+  eq_and_eq_of_disc_eq := fun a a' t t' ht ht' h0 heq ↦ hinj a a' t t' ht ht' h0
     (A.injOn_totalSpaceChart i ⟨himg ht, trivial⟩ ⟨himg ht', trivial⟩ heq)
 
 /-- **Local branches of a normal multisection.** At every point of the base, a normal multisection
@@ -281,7 +270,8 @@ private theorem IsNormalMultisection.exists_multisectionBranches
       (fun K _ hK ↦ exists_holderOnWith_conjForm (h.contDiff_coeff i).1 hK)
       (fun K _ hK ↦ exists_holderOnWith_conjForm (h.contDiff_coeff i).2 hK)
       (fun z hz j hj ↦ ContinuousLinearMap.coe_injective (LinearMap.ext_ring (by
-        simpa [conjForm_apply_one] using hR.conjWirtingerDeriv_esymm_add i z (hrU hz) j hj)))
+        simpa [conjForm_apply_one] using
+          hR.conjWirtingerDeriv_esymm_add_add_eq_zero i z (hrU hz) j hj)))
       (mem_ball_self hr)
   simp only [conjForm_apply_one] at hJ
   -- over the disc of radius `min ε r` the branches lie in the discs of parameters of radius `δ`
@@ -304,9 +294,8 @@ private theorem IsNormalMultisection.exists_multisectionBranches
 /-- **The closed normalization of the root multigraph.** Over a closed Riemann surface, a normal
 multisection has a normalization by finitely many closed connected Riemann surfaces, mapped to the
 total space by `C¹` maps which are pseudoholomorphic for the normal model structure and lie over
-nonconstant holomorphic maps to the base. By
-`TauCeti.RiemannSurface.MultisectionNormalization.card_eq_sum_mult_mul_degree`, the total degree of
-these is `m`. -/
+nonconstant holomorphic maps to the base. When `M` is connected, the total degree of these is `m`,
+by `TauCeti.RiemannSurface.MultisectionNormalization.card_eq_sum_mult_mul_degree`. -/
 theorem IsNormalMultisection.exists_normalization [CompactSpace M] [T2Space M]
     (h : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
       IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Analysis.Complex.Polynomial.Basic
+public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.RingTheory.RootsOfUnity.Complex
@@ -44,6 +44,8 @@ multigraph is constructed in
   the multigraph.
 * `TauCeti.RiemannSurface.MultisectionBranches.map_proj_nhdsWithin`: off the centres of the
   branches, the multigraph projects to the base by a local homeomorphism.
+* `TauCeti.RiemannSurface.MultisectionBranches.localMultiplicity_base_zero`: at its centre, the base
+  coordinate of a branch has the number of sheets as local multiplicity.
 * `TauCeti.RiemannSurface.MultisectionBranches.count_disc`: off the centre of a branch, its points
   occur with the multiplicity of the branch.
 * `TauCeti.RiemannSurface.isCompact_multigraph`: over a compact surface, the multigraph is compact.
@@ -71,6 +73,7 @@ variable {M E : Type*}
 /-- The **multigraph of a multisection** `R`: the set of the points which occur in some `R y`. -/
 def multigraph (R : M → Multiset E) : Set E := {e | ∃ y, e ∈ R y}
 
+@[simp]
 theorem mem_multigraph {R : M → Multiset E} {e : E} : e ∈ multigraph R ↔ ∃ y, e ∈ R y :=
   Iff.rfl
 
@@ -120,7 +123,7 @@ structure MultisectionBranches (R : M → Multiset E) (x : M) where
   eq_sum : ∀ s ∈ ball (0 : ℂ) radius, R (chart.symm (chart x + s)) =
     ∑ a, mult a • (nthRoots (sheets a) s).map (disc a)
   /-- The branches are injective and pairwise disjoint off their centres. -/
-  disc_eq_disc : ∀ a a' t t', ‖t ^ sheets a‖ < radius → ‖t' ^ sheets a'‖ < radius → t ≠ 0 →
+  eq_and_eq_of_disc_eq : ∀ a a' t t', ‖t ^ sheets a‖ < radius → ‖t' ^ sheets a'‖ < radius → t ≠ 0 →
     disc a t = disc a' t' → a = a' ∧ t = t'
 
 namespace MultisectionBranches
@@ -139,6 +142,7 @@ def base (a : B.Branch) (t : ℂ) : M :=
 
 variable {B} {a : B.Branch} {t : ℂ}
 
+@[simp]
 theorem mem_domain : t ∈ B.domain a ↔ ‖t ^ B.sheets a‖ < B.radius := Iff.rfl
 
 /-- The base point of a branch, in the chart. -/
@@ -216,7 +220,8 @@ theorem setOf_norm_pow_le_subset_domain (a : B.Branch) {r : ℝ} (hr : r < B.rad
 theorem continuousAt_disc (ht : t ∈ B.domain a) : ContinuousAt (B.disc a) t :=
   (B.continuousOn_disc a).continuousAt ((isOpen_domain a).mem_nhds ht)
 
-/-- Off its centre, a branch is an open embedding into the multigraph. -/
+/-- Off its centre, a branch maps the neighbourhoods of `t` onto the neighbourhoods of its value in
+the multigraph. -/
 theorem map_disc_nhds [T2Space E] (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y, π e = y)
     (ht : t ∈ B.domain a) (h0 : t ≠ 0) :
     map (B.disc a) (𝓝 t) = 𝓝[multigraph R] (B.disc a t) := by
@@ -236,7 +241,7 @@ theorem map_disc_nhds [T2Space E] (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R
   have htC : B.disc a t ∉ ⋃ a', B.disc a' '' K a' := by
     simp only [mem_iUnion, not_exists]
     rintro a' ⟨t', ht', h⟩
-    obtain ⟨rfl, rfl⟩ := B.disc_eq_disc a a' t t' ht (lt_of_le_of_lt ht'.1 hr) h0 h.symm
+    obtain ⟨rfl, rfl⟩ := B.eq_and_eq_of_disc_eq a a' t t' ht (lt_of_le_of_lt ht'.1 hr) h0 h.symm
     exact ht'.2 ⟨rfl, htU⟩
   have hV : π ⁻¹' (B.chart.source ∩ B.chart ⁻¹' ball (B.chart x) r) ∈
       𝓝 (B.disc a t) := by
@@ -315,6 +320,26 @@ end Inverse
 
 /-! ### Multiplicities -/
 
+/-- The base coordinate of a branch has the number of sheets as local multiplicity at `0`. -/
+@[simp]
+theorem localMultiplicity_base_zero [IsManifold 𝓘(ℂ) 1 M] (a : B.Branch) :
+    localMultiplicity (B.base a) 0 = B.sheets a := by
+  have hpow : localMultiplicity (fun t : ℂ ↦ B.chart x + t ^ B.sheets a) 0 = B.sheets a := by
+    refine Eq.trans ?_ (localMultiplicity_pow_zero (B.sheets a))
+    simp only [localMultiplicity_eq_analyticOrderNatAt_sub, add_sub_add_left_eq_sub]
+  have h0 : B.chart x + 0 ^ B.sheets a = B.chart x := by
+    rw [zero_pow (B.sheets_pos a).ne', add_zero]
+  have hsymm : ∀ᶠ z in 𝓝 (B.chart x), MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) B.chart.symm z := by
+    filter_upwards [B.chart.open_target.mem_nhds B.mem_chart_target] with z hz
+    exact ((contMDiffOn_symm_of_mem_maximalAtlas B.chart_mem_maximalAtlas).contMDiffAt
+      (B.chart.open_target.mem_nhds hz)).mdifferentiableAt (by simp)
+  have hbase : B.base a = B.chart.symm ∘ fun t ↦ B.chart x + t ^ B.sheets a :=
+    funext (base_apply a)
+  rw [hbase, localMultiplicity_comp_of_eventually_mdifferentiableAt (by rwa [h0])
+    (.of_forall fun t ↦ DifferentiableAt.mdifferentiableAt (by fun_prop)), hpow, h0,
+    (localMultiplicity_eq_one_iff hsymm).2 ⟨B.chart.target,
+      B.chart.open_target.mem_nhds B.mem_chart_target, B.chart.symm.injOn⟩, one_mul]
+
 /-- The value of the multisection at the centre of its branches. -/
 theorem apply_eq_sum_replicate (B : MultisectionBranches R x) :
     R x = ∑ a, B.mult a • Multiset.replicate (B.sheets a) (B.disc a 0) := by
@@ -338,7 +363,7 @@ theorem count_disc [DecidableEq E] (ht : t ∈ B.domain a) (h0 : t ≠ 0) :
         have h₁0 : t₁ ≠ 0 := by
           rintro rfl
           exact pow_ne_zero _ h0 (h₁ ▸ zero_pow (B.sheets_pos a).ne')
-        exact (B.disc_eq_disc a a t₁ t₂ (h₁ ▸ ht) (h₂ ▸ ht) h₁0 h).2
+        exact (B.eq_and_eq_of_disc_eq a a t₁ t₂ (h₁ ▸ ht) (h₂ ▸ ht) h₁0 h).2
     rw [Multiset.count_nsmul, Multiset.count_eq_one_of_mem h1 (Multiset.mem_map_of_mem _ hmem),
       mul_one]
   · intro a' _ ha'
@@ -346,7 +371,7 @@ theorem count_disc [DecidableEq E] (ht : t ∈ B.domain a) (h0 : t ≠ 0) :
     intro hmem
     obtain ⟨t', ht', h⟩ := Multiset.mem_map.1 hmem
     rw [mem_nthRoots (B.sheets_pos a')] at ht'
-    exact ha' (B.disc_eq_disc a a' t t' ht (ht' ▸ ht) h0 h.symm).1.symm
+    exact ha' (B.eq_and_eq_of_disc_eq a a' t t' ht (ht' ▸ ht) h0 h.symm).1.symm
   · simp
 
 end MultisectionBranches
