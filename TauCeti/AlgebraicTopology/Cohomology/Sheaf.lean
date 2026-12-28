@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
+import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
@@ -18,6 +19,10 @@ public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 import Mathlib.Algebra.Homology.Single
 import TauCeti.Topology.Sheaves.Flasque.Locality
+import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
+import Mathlib.Topology.ShrinkingLemma
+public import Mathlib.Topology.Compactness.Paracompact
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.Algebra.Homology.Single.Kernel
 import TauCeti.AlgebraicTopology.Singular.Relative
@@ -46,17 +51,21 @@ sheaf in degree zero, compatible with the presheaf sheafification units. In degr
 presheaf is the sheaf of arbitrary functions on points with values in the coefficient morphisms,
 so its sheafification is flasque on every space. Compatible raw cochains on a covering sieve have
 a global extension, and every first-plus cochain has a raw representative on the whole open set.
-Hence the first-plus presheaves are flasque. These constructions do not assert higher exactness or
-higher-degree flasqueness of the sheafification on arbitrary spaces.
+Hence the first-plus presheaves are flasque. On a paracompact Hausdorff open, local raw
+representatives of a second-plus section can be made compatible on a refinement. The resulting
+raw cochain represents the section on the entire open. Thus the sheafification unit is surjective
+on such opens, and the sheaf terms are flasque if every open is paracompact and Hausdorff.
 
 ## References
 
 The presheaf complex, its constant-coefficient augmentation, sheafification and surjectivity
-of restrictions and first-plus descent are adapted from Paul-Lez/HodgeConjecture:
+of restrictions and descent through both plus constructions are adapted from
+Paul-Lez/HodgeConjecture:
 
 * [Cochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Sheaf/Cochain.lean)
 * [Degree-zero descent](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainDescent.lean)
 * [CochainFlasque.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainFlasque.lean)
+* [Second-plus lifting](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/SubdivisionCochain.lean#L544-L820)
 -/
 
 public section
@@ -463,18 +472,19 @@ variable [UnivLE.{u, w}]
 
 attribute [local instance] ModuleCat.hasLimitsOfSize
 
+local instance (V : Opens X) : CategoryTheory.Limits.PreservesColimitsOfShape
+    ((Opens.grothendieckTopology X).Cover V)ᵒᵖ (forget (ModuleCat.{w} k)) :=
+  let : CategoryTheory.Limits.PreservesFilteredColimitsOfSize.{u, u}
+      (forget (ModuleCat.{w} k)) :=
+    CategoryTheory.Limits.preservesFilteredColimitsOfSize_of_univLE.{w, w} _
+  CategoryTheory.Limits.PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
+
 /-- Every section of the first plus construction has one raw singular cochain representative
 on the whole open set. -/
 theorem singularCochainPresheafComplex_X_toPlus_surjective (U : Opens X) (n : ℕ) :
     Function.Surjective
       (((Opens.grothendieckTopology X).toPlus
         ((X.singularCochainPresheafComplex R k M).X n)).app (op U)) := by
-  have : CategoryTheory.Limits.PreservesFilteredColimitsOfSize.{u, u}
-      (forget (ModuleCat.{w} k)) :=
-    CategoryTheory.Limits.preservesFilteredColimitsOfSize_of_univLE.{w, w} _
-  have (V : Opens X) : CategoryTheory.Limits.PreservesColimitsOfShape
-      ((Opens.grothendieckTopology X).Cover V)ᵒᵖ (forget (ModuleCat.{w} k)) :=
-    CategoryTheory.Limits.PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
   intro y
   obtain ⟨S, x, rfl⟩ := GrothendieckTopology.Plus.exists_rep y
   obtain ⟨φ, hφ⟩ := X.singularCochainPresheafComplex_X_meq_exists_extension R k M S n x
@@ -499,6 +509,251 @@ instance singularCochainPresheafComplex_X_plus_isFlasque (n : ℕ) :
     exact CategoryTheory.epi_of_epi_fac
       (((Opens.grothendieckTopology X).toPlus
         ((X.singularCochainPresheafComplex R k M).X n)).naturality i).symm
+
+open GrothendieckTopology.Plus
+
+private theorem locally_eq_of_toPlus_eq (P : X.Presheaf (ModuleCat.{w} k))
+    {V : Opens X} (a b : P.obj (op V))
+    (h : ((Opens.grothendieckTopology X).toPlus P).app (op V) a =
+      ((Opens.grothendieckTopology X).toPlus P).app (op V) b)
+    (x : X) (hx : x ∈ V) :
+    ∃ (O : Opens X) (i : O ⟶ V), x ∈ O ∧ P.map i.op a = P.map i.op b := by
+  rw [toPlus_eq_mk, toPlus_eq_mk, eq_mk_iff_exists] at h
+  obtain ⟨S, f, g, he⟩ := h
+  obtain ⟨O, i, hi, ho⟩ := S.property x hx
+  refine ⟨O, i, ho, ?_⟩
+  have h' := congrArg (fun z : Meq P S ↦ z ⟨O, i, hi⟩) he
+  simpa only [Meq.refine_apply, Meq.mk_apply] using h'
+
+private theorem plus_local_agreement (P : X.Presheaf (ModuleCat.{w} k))
+    {U : Opens X} (S : (Opens.grothendieckTopology X).Cover U)
+    (s : Meq ((Opens.grothendieckTopology X).plusObj P) S)
+    (a : ∀ I : S.Arrow, P.obj (op I.Y))
+    (ha : ∀ I, ((Opens.grothendieckTopology X).toPlus P).app (op I.Y) (a I) = s I)
+    (I J : S.Arrow) (x : X) (hx : x ∈ I.Y) (hy : x ∈ J.Y) :
+    ∃ (O : Opens X) (i : O ⟶ I.Y) (j : O ⟶ J.Y), x ∈ O ∧
+      P.map i.op (a I) = P.map j.op (a J) := by
+  let l := Opens.infLELeft I.Y J.Y
+  let r := Opens.infLERight I.Y J.Y
+  let η := (Opens.grothendieckTopology X).toPlus P
+  have h : η.app _ (P.map l.op (a I)) = η.app _ (P.map r.op (a J)) := by
+    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, η.naturality,
+      η.naturality, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ha, ha]
+    exact s.condition (GrothendieckTopology.Cover.Relation.mk'
+      (fst := I) (snd := J) ⟨_, l, r, Subsingleton.elim _ _⟩)
+  obtain ⟨O, i, ho, he⟩ := locally_eq_of_toPlus_eq X k P _ _ h x ⟨hx, hy⟩
+  refine ⟨O, i ≫ l, i ≫ r, ho, ?_⟩
+  simpa only [op_comp, Functor.map_comp, ConcreteCategory.comp_apply] using he
+
+omit [UnivLE.{u, w}] in
+private theorem cover_shrinking {U : Opens X} [ParacompactSpace U] [T2Space U]
+    (S : (Opens.grothendieckTopology X).Cover U) :
+    ∃ V : S.Arrow → Opens U, IsOpenCover V ∧ LocallyFinite (fun i ↦ (V i : Set U)) ∧
+      ∀ i, closure (V i : Set U) ⊆ Subtype.val ⁻¹' (i.Y : Set X) := by
+  let A (i : S.Arrow) : Opens U := (Opens.map U.inclusion').obj i.Y
+  have hA : ⋃ i, (A i : Set U) = Set.univ := Set.iUnion_eq_univ_iff.2 fun x ↦ by
+    obtain ⟨Y, f, hf, hx⟩ := S.property x.val x.property
+    exact ⟨⟨Y, f, hf⟩, hx⟩
+  obtain ⟨V, ho, hc, hf, hv⟩ := precise_refinement (fun i ↦ (A i : Set U))
+    (fun i ↦ (A i).isOpen) hA
+  obtain ⟨W, hw, hwo, hsub⟩ := exists_iUnion_eq_closure_subset ho hf.point_finite hc
+  exact ⟨fun i ↦ ⟨W i, hwo i⟩, IsOpenCover.of_sets hwo hw,
+    hf.subset (fun i ↦ subset_closure.trans (hsub i)), fun i ↦ (hsub i).trans (hv i)⟩
+
+private theorem plus_refinement (P : X.Presheaf (ModuleCat.{w} k))
+    [Subsingleton (P.obj (op ⊥))] {U : Opens X} [ParacompactSpace U] [T2Space U]
+    (S : (Opens.grothendieckTopology X).Cover U)
+    (s : Meq ((Opens.grothendieckTopology X).plusObj P) S)
+    (a : ∀ I : S.Arrow, P.obj (op I.Y))
+    (ha : ∀ I, ((Opens.grothendieckTopology X).toPlus P).app (op I.Y) (a I) = s I) :
+    ∃ (W : TauCeti.Topology.PointOpenCover U) (b : U → S.Arrow)
+      (i : ∀ x, U.isOpenEmbedding.functor.obj (W.opens x) ⟶ (b x).Y),
+      Presheaf.IsCompatible P (fun x ↦ U.isOpenEmbedding.functor.obj (W.opens x))
+        (fun x ↦ P.map (i x).op (a (b x))) := by
+  let F := U.isOpenEmbedding.functor
+  let G : (TopCat.of U).Presheaf (ModuleCat.{w} k) := F.op ⋙ P
+  let A (I : S.Arrow) : Opens U := (Opens.map U.inclusion').obj I.Y
+  let j (I : S.Arrow) : F.obj (A I) ⟶ I.Y :=
+    U.isOpenEmbedding.isOpenMap.adjunction.counit.app I.Y
+  have hbot : F.obj ⊥ = ⊥ := Opens.ext (Set.image_empty _)
+  have : Subsingleton (ToType (G.obj (op ⊥))) := by
+    change Subsingleton (P.obj (op (F.obj ⊥)))
+    rw [hbot]
+    infer_instance
+  let t (I : S.Arrow) := P.map (j I).op (a I)
+  have h (I J : S.Arrow) (x : U) (hx : x ∈ A I) (hy : x ∈ A J) :
+      ∃ (O : Opens U) (hi : O ≤ A I) (hj : O ≤ A J), x ∈ O ∧
+        G.map (homOfLE hi).op (t I) = G.map (homOfLE hj).op (t J) := by
+    obtain ⟨O, i, j', ho, he⟩ := plus_local_agreement X k P S s a ha I J x.val hx hy
+    let V := (Opens.map U.inclusion').obj O
+    let g := U.isOpenEmbedding.isOpenMap.adjunction.counit.app O
+    refine ⟨V, fun _ h ↦ i.le h, fun _ h ↦ j'.le h, ho, ?_⟩
+    exact (P.map_map_apply_eq_map_map_apply _ _ i.op g.op _).trans
+      ((congrArg (P.map g.op) he).trans (P.map_map_apply_eq_map_map_apply _ _ _ _ _))
+  obtain ⟨W, b, hb, hw⟩ := G.exists_isCompatible_refinement_of_locally_eq
+    A (cover_shrinking X S) t h
+  let i (x : U) := F.map (homOfLE (hb x)) ≫ j (b x)
+  refine ⟨W, b, i, fun x y ↦ ?_⟩
+  have e : F.obj (W.opens x) ⊓ F.obj (W.opens y) ≤ F.obj (W.opens x ⊓ W.opens y) := by
+    rintro z ⟨⟨a, ha, rfl⟩, b, hb, he⟩
+    exact ⟨a, ⟨ha, U.isOpenEmbedding.injective he ▸ hb⟩, rfl⟩
+  have hxy := congrArg (P.map (homOfLE e).op) (hw x y)
+  dsimp only [G, Functor.comp_map, Functor.op_map, t] at hxy
+  change P.map (homOfLE e).op (P.map (F.map (Opens.infLELeft _ _)).op
+    (P.map (F.map (homOfLE (hb x))).op (P.map (j (b x)).op (a (b x))))) =
+      P.map (homOfLE e).op (P.map (F.map (Opens.infLERight _ _)).op
+        (P.map (F.map (homOfLE (hb y))).op (P.map (j (b y)).op (a (b y))))) at hxy
+  rw [P.map_map_apply _ _ (i x).op, P.map_map_apply _ _ (i y).op] at hxy
+  rw [P.map_map_apply _ _ (Opens.infLELeft (F.obj (W.opens x)) (F.obj (W.opens y))).op,
+    P.map_map_apply _ _ (Opens.infLERight (F.obj (W.opens x)) (F.obj (W.opens y))).op] at hxy
+  exact hxy
+
+omit [UnivLE.{u, w}] in
+private theorem extend_compatible_on (P : X.Presheaf (ModuleCat.{w} k))
+    {U : Opens X} {ι : Type*} (V : ι → Opens X) (j : ∀ i, V i ⟶ U)
+    (a : ∀ i, P.obj (op (V i))) (ha : Presheaf.IsCompatible P V a)
+    (he : ∀ (S : Presieve U) (x : S.FamilyOfElements (P ⋙ forget _)),
+      x.Compatible → ∃ φ, x.IsAmalgamation φ) :
+    ∃ φ : P.obj (op U), ∀ i, P.map (j i).op φ = a i := by
+  classical
+  let S : Presieve U := fun Y _ ↦ ∃ i, Y ≤ V i
+  let x : S.FamilyOfElements (P ⋙ forget _) := fun Y _ h ↦
+    P.map (homOfLE h.choose_spec).op (a h.choose)
+  have hx : x.Compatible := by
+    intro Y Z T g f _ _ hy hz _
+    let q : T ⟶ V hy.choose ⊓ V hz.choose :=
+      homOfLE (le_inf (g.le.trans hy.choose_spec) (f.le.trans hz.choose_spec))
+    exact (P.map_map_apply_eq_map_map_apply _ _ _ q.op _).trans
+      ((congrArg (P.map q.op) (ha _ _)).trans (P.map_map_apply_eq_map_map_apply _ _ _ _ _))
+  obtain ⟨φ, hφ⟩ := he S x hx
+  refine ⟨φ, fun i ↦ ?_⟩
+  let hi : S (j i) := ⟨i, le_rfl⟩
+  have h := ha hi.choose i
+  let q : V i ⟶ V hi.choose ⊓ V i := homOfLE (le_inf hi.choose_spec le_rfl)
+  refine (hφ (j i) hi).trans ?_
+  exact (P.map_map_apply _ _ _ _).symm.trans
+    ((congrArg (P.map q.op) h).trans (P.map_map_apply _ _ (𝟙 _) _ |>.trans
+      (P.map_apply_eq_self _ _)))
+
+private theorem plus_glue (P : X.Presheaf (ModuleCat.{w} k))
+    {U : Opens X} (S : (Opens.grothendieckTopology X).Cover U)
+    (s : Meq ((Opens.grothendieckTopology X).plusObj P) S)
+    (a : ∀ I : S.Arrow, P.obj (op I.Y))
+    (ha : ∀ I, ((Opens.grothendieckTopology X).toPlus P).app (op I.Y) (a I) = s I)
+    (φ : P.obj (op U)) (hφ : ∀ x : U, ∃ (I : S.Arrow) (V : Opens X)
+      (i : V ⟶ I.Y), x.val ∈ V ∧ P.map (i ≫ I.f).op φ = P.map i.op (a I)) :
+    ∀ I : S.Arrow, ((Opens.grothendieckTopology X).plusObj P).map I.f.op
+      (((Opens.grothendieckTopology X).toPlus P).app (op U) φ) = s I := by
+  intro I
+  let η := (Opens.grothendieckTopology X).toPlus P
+  let Q := (Opens.grothendieckTopology X).plusObj P
+  let y := Q.map I.f.op (η.app (op U) φ)
+  let T : Sieve I.Y :=
+    { arrows := fun _ f ↦ Q.map f.op y = Q.map f.op (s I)
+      downward_closed := by
+        intro V W f hf g
+        rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply,
+          ConcreteCategory.comp_apply, hf] }
+  have hT : T ∈ Opens.grothendieckTopology X I.Y := by
+    intro x hx
+    obtain ⟨J, V, j, hv, he⟩ := hφ ⟨x, I.f.le hx⟩
+    let l := Opens.infLELeft V I.Y
+    let r := Opens.infLERight V I.Y
+    refine ⟨_, r, ?_, hv, hx⟩
+    have hs : Q.map (l ≫ j).op (s J) = Q.map r.op (s I) :=
+      s.condition (GrothendieckTopology.Cover.Relation.mk' (fst := J) (snd := I)
+        ⟨_, l ≫ j, r, Subsingleton.elim _ _⟩)
+    change Q.map r.op y = Q.map r.op (s I)
+    rw [← hs, ← ha J]
+    refine (Q.map_map_apply _ _ (l ≫ (j ≫ J.f)).op _).trans ?_
+    refine (ConcreteCategory.congr_hom (η.naturality (l ≫ (j ≫ J.f)).op) φ).symm.trans ?_
+    refine (congrArg (η.app _) ((P.map_map_apply _ _ _ _).symm.trans
+      (congrArg (P.map l.op) he))).trans ?_
+    exact (congrArg (η.app _) (P.map_map_apply _ _ (l ≫ j).op _)).trans
+      (ConcreteCategory.congr_hom (η.naturality (l ≫ j).op) (a J))
+  exact sep P ⟨T, hT⟩ y (s I) fun A ↦ A.hf
+
+
+omit [UnivLE.{u, w}] in
+private theorem singularCochains_empty_subsingleton (n : ℕ) :
+    Subsingleton (((X.singularCochainPresheafComplex R k M).X n).obj (op ⊥)) := by
+  refine ⟨fun x y ↦ ?_⟩
+  apply (X.singularCochainPresheafSectionEquiv R k M ⊥ n).injective
+  apply (TauCeti.cochainComponentsLinearEquiv k
+    (toSSet.obj ((Opens.toTopCat X).obj ⊥)) R M n).injective
+  funext σ
+  let f := ((Opens.toTopCat X).obj ⊥).toSSetObjEquiv _ σ
+  exact (f (Classical.choice inferInstance)).property.elim
+
+/-- On a paracompact Hausdorff open, every section of the second plus construction is
+represented by a raw cochain. The local representatives from the first plus construction
+are made compatible by refining their cover before extending them to the whole open. -/
+theorem singularCochainPresheafComplex_X_toPlusPlus_surjective
+    (U : Opens X) [ParacompactSpace U] [T2Space U] (n : ℕ) :
+    Function.Surjective
+      (((Opens.grothendieckTopology X).toPlus
+        ((Opens.grothendieckTopology X).plusObj
+          ((X.singularCochainPresheafComplex R k M).X n))).app (op U)) := by
+  classical
+  let P := (X.singularCochainPresheafComplex R k M).X n
+  have : Subsingleton (P.obj (op ⊥)) := singularCochains_empty_subsingleton X R k M n
+  intro y
+  obtain ⟨S, s, rfl⟩ := exists_rep y
+  choose a ha using fun I : S.Arrow ↦
+    X.singularCochainPresheafComplex_X_toPlus_surjective R k M I.Y n (s I)
+  obtain ⟨W, b, i, hw⟩ := plus_refinement X k P S s a ha
+  obtain ⟨φ, hφ⟩ := extend_compatible_on X k P _ (fun x ↦ i x ≫ (b x).f) _ hw
+    (fun T z hz ↦ X.singularCochainPresheafComplex_X_exists_extension R k M T n z hz)
+  refine ⟨((Opens.grothendieckTopology X).toPlus P).app (op U) φ, ?_⟩
+  rw [toPlus_mk S]
+  congr 1
+  apply Meq.ext
+  intro I
+  rw [Meq.mk_apply]
+  apply plus_glue X k P S s a ha φ _ I
+  intro x
+  refine ⟨b x, _, i x, ⟨x, W.mem_opens x, rfl⟩, hφ x⟩
+
+
+variable [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
+
+/-- On a paracompact Hausdorff open, the ordinary sheafification unit is surjective in
+every degree. The comparison with the two plus constructions respects the unit. -/
+theorem singularCochainPresheafComplex_X_toSheafify_surjective
+    (U : Opens X) [ParacompactSpace U] [T2Space U] (n : ℕ) :
+    Function.Surjective
+      ((toSheafify (Opens.grothendieckTopology X)
+        ((X.singularCochainPresheafComplex R k M).X n)).app (op U)) := by
+  let J := Opens.grothendieckTopology X
+  let P := (X.singularCochainPresheafComplex R k M).X n
+  let e := plusPlusIsoSheafify J (ModuleCat.{w} k) P
+  intro y
+  obtain ⟨a, ha⟩ := X.singularCochainPresheafComplex_X_toPlusPlus_surjective R k M U n
+    (e.inv.app (op U) y)
+  obtain ⟨b, hb⟩ := X.singularCochainPresheafComplex_X_toPlus_surjective R k M U n a
+  refine ⟨b, ?_⟩
+  change (toSheafify J P).app _ b = y
+  rw [← toSheafify_plusPlusIsoSheafify_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  have h : (J.toSheafify P).app (op U) b = e.inv.app (op U) y := by
+    change ((J.toPlus P ≫ J.plusMap (J.toPlus P)).app (op U)) b = _
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, GrothendieckTopology.plusMap_toPlus]
+    exact (congrArg ((J.toPlus (J.plusObj P)).app (op U)) hb).trans ha
+  rw [h]
+  exact ConcreteCategory.congr_hom (e.inv_hom_id_app (op U)) y
+
+/-- Singular cochain sheaves are flasque when every open is paracompact and Hausdorff.
+Restriction lifts first to a raw cochain, which extends by the presheaf flasqueness theorem. -/
+theorem singularCochainSheafComplex_X_isFlasque_of_opens_paracompact
+    [T2Space X] (h : ∀ U : Opens X, ParacompactSpace U) (n : ℕ) :
+    Sheaf.IsFlasque ((X.singularCochainSheafComplex R k M).X n) := by
+  let P := (X.singularCochainPresheafComplex R k M).X n
+  let η := toSheafify (Opens.grothendieckTopology X) P
+  change Presheaf.IsFlasque (CategoryTheory.sheafify (Opens.grothendieckTopology X) P)
+  refine ⟨fun {U V} i ↦ ?_⟩
+  have := h V.unop
+  have : Epi (η.app V) := (ModuleCat.epi_iff_surjective _).2
+    (X.singularCochainPresheafComplex_X_toSheafify_surjective R k M V.unop n)
+  exact CategoryTheory.epi_of_epi_fac (η.naturality i).symm
 
 end Plus
 
