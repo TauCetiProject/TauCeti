@@ -18,16 +18,16 @@ Let `r` be a regular element of a commutative ring `k` and let `β` be the Bocks
 `x ∈ Hₚ₊₁(X; k/r)` and `y ∈ H_{q+1}(Y; k/r)`, the class `β (x × y)` of `H_{p+q+1}(X × Y; k)` is in
 general not a sum of cross products. Its image under the map
 `Hₘ₊₁(X × Y; k) ⟶ ⨁_{p + q = m} Tor₁(Hₚ(X; k), H_q(Y; k))` of the Künneth sequence is computed here:
-it is `(-1)^p` times the torsion product `⟨β x, r, β y⟩` of the `r`-torsion classes `β x` and `β y`
-(`ModuleCat.torsionProduct`), in the summand `(p, q)`. No finiteness is assumed of the homology of
+it is `(-1)^p` times Mac Lane's element `⟨β x, r, β y⟩` of `Tor₁` for the `r`-torsion classes `β x`
+and `β y` (`ModuleCat.torOneMk`), in the summand `(p, q)`. No finiteness is assumed of the homology of
 `X` and `Y`.
 
 By `TopCat.range_singularHomologyBocksteinOfRegular` every pair of `r`-torsion classes is of the
-form `β x`, `β y`, so this describes all torsion products of homology classes by Bocksteins.
-If `u ∈ Hₚ(X; k)` and `v ∈ H_q(Y; k)` have annihilators `(ϖ ^ r)` and `(ϖ ^ s)`, for a regular
-element `ϖ`, then with `d = min r s` the classes `ϖ ^ (r - d) • u` and `ϖ ^ (s - d) • v` are killed
-by `ϖ ^ d`, and if they are the Bocksteins of `x` and `y`, then `β (x × y)` maps to a generator of
-`Tor₁(⟨u⟩, ⟨v⟩) ≅ k/ϖ ^ d`.
+form `β x`, `β y`, so this describes all elements `⟨u, r, v⟩` for homology classes by Bocksteins.
+If `u ∈ Hₚ(X; k)` and `v ∈ H_q(Y; k)` have annihilators `(ϖ ^ i)` and `(ϖ ^ j)`, for a regular
+element `ϖ`, then with `d = min i j` the classes `ϖ ^ (i - d) • u` and `ϖ ^ (j - d) • v` are killed
+by `ϖ ^ d`. If they are the Bocksteins `β_d x` and `β_d y` of `ϖ ^ d`, then `β_d (x × y)` maps to a
+generator of `Tor₁(⟨u⟩, ⟨v⟩) ≅ k/ϖ ^ d`.
 
 ## Main results
 
@@ -143,8 +143,8 @@ private lemma tensorHom_chainReduction_comp (μ : M ⊗ N ⟶ P)
 and on the modules `M`, `N` and `P ≅ M ⊗ N`, and let `c : M/r ⊗ N/r ⟶ P/r` be the reduction of
 `μ : M ⊗ N ≅ P`. For `x ∈ Hₚ₊₁(X; M/r)` and `y ∈ H_{q+1}(Y; N/r)`, the map
 `TopCat.singularHomologyToTor` sends the Bockstein of the cross product
-`x × y ∈ H_{p+q+2}(X × Y; P/r)` to `(-1)^p` times the torsion product of the Bocksteins of `x` and
-`y`, in the summand `Tor₁(Hₚ(X; M), H_q(Y; N))`. -/
+`x × y ∈ H_{p+q+2}(X × Y; P/r)` to `(-1)^p` times Mac Lane's element `⟨β x, r, β y⟩`, for the
+Bocksteins `β x` and `β y`, in the summand `Tor₁(Hₚ(X; M), H_q(Y; N))`. -/
 theorem singularHomologyToTor_singularHomologyBocksteinOfRegular (hr : IsSMulRegular k r)
     (hM : IsSMulRegular M r) (hN : IsSMulRegular N r) (hP : IsSMulRegular P r) (μ : M ⊗ N ≅ P)
     (c : ModuleCat.of k (QuotSMulTop r M) ⊗ ModuleCat.of k (QuotSMulTop r N) ⟶
@@ -163,10 +163,10 @@ theorem singularHomologyToTor_singularHomologyBocksteinOfRegular (hr : IsSMulReg
         GradedObject.ιMapBifunctorMapObj (Tor (ModuleCat.{w} k) 1) (fun x ↦ x.1 + x.2)
           (fun p ↦ ((singularHomologyFunctor _ p).obj M).obj X)
           (fun q ↦ ((singularHomologyFunctor _ q).obj N).obj Y) p q m h
-            (ModuleCat.torsionProduct hr _ _
+            (ModuleCat.torOneMk hr _ _
               ⟨_, X.singularHomologyBocksteinOfRegular_mem_torsionBy hM (p + 1) p rfl x⟩
               ⟨_, Y.singularHomologyBocksteinOfRegular_mem_torsionBy hN (q + 1) q rfl y⟩) := by
-  obtain ⟨z, hz, hz'⟩ := exists_homologyToTor_eq_torsionProduct_δ
+  obtain ⟨z, hz, hz'⟩ := exists_homologyToTor_eq_torOneMk_δ
     ((toSSet.obj X).chainComplex M) ((toSSet.obj Y).chainComplex N) hr
     (shortExact_chainReduction X hM) (chainSMul_eq X M r)
     (shortExact_chainReduction Y hN) (chainSMul_eq Y N r)
@@ -215,7 +215,7 @@ variable [∀ V : ModuleCat.{w} k, HasProjectiveDimensionLE V 1] (X Y : TopCat.{
 /-- **The Bockstein of a cross product, through the Künneth `Tor` map**, with coefficients in a
 hereditary commutative ring `k`: for `r` regular on `k`, `x ∈ Hₚ₊₁(X; k/r)` and
 `y ∈ H_{q+1}(Y; k/r)`, the image of `β (x × y)` in `⨁_{p + q = m} Tor₁(Hₚ(X; k), H_q(Y; k))` is
-`(-1)^p` times the torsion product of `β x` and `β y`, in the summand `(p, q)`. -/
+`(-1)^p` times Mac Lane's element `⟨β x, r, β y⟩`, in the summand `(p, q)`. -/
 theorem singularHomologyKunnethUnitShortComplex_g_singularHomologyBocksteinOfRegular {r : k}
     (hr : IsSMulRegular k r) {p q m : ℕ} (h : p + q = m)
     (x : ((singularHomologyFunctor _ (p + 1)).obj
@@ -231,7 +231,7 @@ theorem singularHomologyKunnethUnitShortComplex_g_singularHomologyBocksteinOfReg
         GradedObject.ιMapBifunctorMapObj (Tor (ModuleCat.{w} k) 1) (fun x ↦ x.1 + x.2)
           (fun p ↦ ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
           (fun q ↦ ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).obj Y) p q m h
-            (ModuleCat.torsionProduct hr _ _
+            (ModuleCat.torOneMk hr _ _
               ⟨_, X.singularHomologyBocksteinOfRegular_mem_torsionBy (M := 𝟙_ _) hr (p + 1) p rfl x⟩
               ⟨_, Y.singularHomologyBocksteinOfRegular_mem_torsionBy (M := 𝟙_ _) hr (q + 1) q rfl
                 y⟩) := by
@@ -279,7 +279,7 @@ theorem exists_generator_Tor_eq_singularHomologyBocksteinOfRegular {d a b : k}
               (singularHomologyCrossPairing (𝟙 (X ⊗ Y))
                 (ModuleCat.ofHom (LinearMap.mul' k (QuotSMulTop d k))) (p + 1) (q + 1) (m + 1 + 1)
                   (by lia) (x ⊗ₜ[k] y))) := by
-  obtain ⟨g, hg, hgd, hgm⟩ := ModuleCat.exists_Tor_map_span_singleton_eq_torsionProduct hd ha hb hab
+  obtain ⟨g, hg, hgd, hgm⟩ := ModuleCat.exists_Tor_map_span_singleton_eq_torOneMk hd ha hb hab
     hu hv
     ⟨_, X.singularHomologyBocksteinOfRegular_mem_torsionBy (M := 𝟙_ _) hd _ _ rfl x⟩ hx
     ⟨_, Y.singularHomologyBocksteinOfRegular_mem_torsionBy (M := 𝟙_ _) hd _ _ rfl y⟩ hy
@@ -292,45 +292,45 @@ theorem exists_generator_Tor_eq_singularHomologyBocksteinOfRegular {d a b : k}
       ← hgm]
     simp only [map_zsmul_unit]
 
-/-- **The Künneth `Tor` generator from classes with annihilators `(ϖ ^ r)` and `(ϖ ^ s)`.** Let `ϖ`
-be regular on the hereditary commutative ring `k`, for instance `p` in `ℤ_p`, let `u ∈ Hₚ(X; k)` and
-`v ∈ H_q(Y; k)` have annihilators `(ϖ ^ r)` and `(ϖ ^ s)`, and put `d = min r s`. If
-`x ∈ Hₚ₊₁(X; k/ϖ ^ d)` and `y ∈ H_{q+1}(Y; k/ϖ ^ d)` have Bocksteins `ϖ ^ (r - d) • u` and
-`ϖ ^ (s - d) • v`, then the image of `β (x × y)` in the Künneth `Tor` term is that of a generator
-`g` of `Tor₁(⟨u⟩, ⟨v⟩)` with annihilator `(ϖ ^ d)`. Such `x` and `y` always exist
-(`TopCat.range_singularHomologyBocksteinOfRegular`). -/
+/-- **The Künneth `Tor` generator from classes with annihilators `(ϖ ^ i)` and `(ϖ ^ j)`.** Let `ϖ`
+be regular on the hereditary commutative ring `k`, for instance `ℓ` in `ℤ_ℓ`, let `u ∈ Hₚ(X; k)` and
+`v ∈ H_q(Y; k)` have annihilators `(ϖ ^ i)` and `(ϖ ^ j)`, put `d = min i j`, and let `β_d` be the
+Bockstein of `ϖ ^ d`. If `x ∈ Hₚ₊₁(X; k/ϖ ^ d)` and `y ∈ H_{q+1}(Y; k/ϖ ^ d)` satisfy
+`β_d x = ϖ ^ (i - d) • u` and `β_d y = ϖ ^ (j - d) • v`, then the image of `β_d (x × y)` in the
+Künneth `Tor` term is that of a generator `g` of `Tor₁(⟨u⟩, ⟨v⟩)` with annihilator `(ϖ ^ d)`. Such
+`x` and `y` always exist (`TopCat.range_singularHomologyBocksteinOfRegular`). -/
 theorem exists_generator_Tor_eq_singularHomologyBocksteinPow {ϖ : k}
-    (hϖ : IsSMulRegular k ϖ) {r s p q m : ℕ} (h : p + q = m)
+    (hϖ : IsSMulRegular k ϖ) {i j p q m : ℕ} (h : p + q = m)
     {u : ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).obj X}
     {v : ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).obj Y}
-    (hu : Ideal.torsionOf k _ u = Ideal.span {ϖ ^ r})
-    (hv : Ideal.torsionOf k _ v = Ideal.span {ϖ ^ s})
+    (hu : Ideal.torsionOf k _ u = Ideal.span {ϖ ^ i})
+    (hv : Ideal.torsionOf k _ v = Ideal.span {ϖ ^ j})
     {x : ((singularHomologyFunctor _ (p + 1)).obj
-      (ModuleCat.of.{w} k (QuotSMulTop (ϖ ^ min r s) k))).obj X}
+      (ModuleCat.of.{w} k (QuotSMulTop (ϖ ^ min i j) k))).obj X}
     {y : ((singularHomologyFunctor _ (q + 1)).obj
-      (ModuleCat.of.{w} k (QuotSMulTop (ϖ ^ min r s) k))).obj Y}
-    (hx : singularHomologyBocksteinPow (M := 𝟙_ _) hϖ X (min r s) p x = ϖ ^ (r - min r s) • u)
-    (hy : singularHomologyBocksteinPow (M := 𝟙_ _) hϖ Y (min r s) q y = ϖ ^ (s - min r s) • v) :
+      (ModuleCat.of.{w} k (QuotSMulTop (ϖ ^ min i j) k))).obj Y}
+    (hx : singularHomologyBocksteinPow (M := 𝟙_ _) hϖ X (min i j) p x = ϖ ^ (i - min i j) • u)
+    (hy : singularHomologyBocksteinPow (M := 𝟙_ _) hϖ Y (min i j) q y = ϖ ^ (j - min i j) • v) :
     ∃ g : ((Tor (ModuleCat.{w} k) 1).obj (ModuleCat.of k (span k {u}))).obj
         (ModuleCat.of k (span k {v})),
-      span k {g} = ⊤ ∧ Ideal.torsionOf k _ g = Ideal.span {ϖ ^ min r s} ∧
+      span k {g} = ⊤ ∧ Ideal.torsionOf k _ g = Ideal.span {ϖ ^ min i j} ∧
         GradedObject.ιMapBifunctorMapObj (Tor (ModuleCat.{w} k) 1) (fun x ↦ x.1 + x.2)
           (fun p ↦ ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
           (fun q ↦ ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).obj Y) p q m h
             (((Tor (ModuleCat.{w} k) 1).obj _).map (ModuleCat.ofHom (span k {v}).subtype)
               (((Tor (ModuleCat.{w} k) 1).map (ModuleCat.ofHom (span k {u}).subtype)).app _ g)) =
           (singularHomologyKunnethUnitShortComplex k X Y m).g
-            (singularHomologyBocksteinPow (M := 𝟙_ _) hϖ (X ⊗ Y) (min r s) (m + 1)
+            (singularHomologyBocksteinPow (M := 𝟙_ _) hϖ (X ⊗ Y) (min i j) (m + 1)
               (singularHomologyCrossPairing (𝟙 (X ⊗ Y))
-                (ModuleCat.ofHom (LinearMap.mul' k (QuotSMulTop (ϖ ^ min r s) k))) (p + 1) (q + 1)
+                (ModuleCat.ofHom (LinearMap.mul' k (QuotSMulTop (ϖ ^ min i j) k))) (p + 1) (q + 1)
                   (m + 1 + 1) (by lia) (x ⊗ₜ[k] y))) := by
-  have hab : IsCoprime (ϖ ^ (r - min r s)) (ϖ ^ (s - min r s)) := by
-    rcases le_total r s with hrs | hrs
-    · simpa [hrs] using isCoprime_one_left
-    · simpa [hrs] using isCoprime_one_right
+  have hab : IsCoprime (ϖ ^ (i - min i j)) (ϖ ^ (j - min i j)) := by
+    rcases le_total i j with hij | hij
+    · simpa [hij] using isCoprime_one_left
+    · simpa [hij] using isCoprime_one_right
   exact exists_generator_Tor_eq_singularHomologyBocksteinOfRegular (hϖ.pow _) (hϖ.pow _) (hϖ.pow _)
-    hab h (by rw [hu, ← pow_add, Nat.add_sub_cancel' (min_le_left r s)])
-    (by rw [hv, ← pow_add, Nat.add_sub_cancel' (min_le_right r s)]) hx hy
+    hab h (by rw [hu, ← pow_add, Nat.add_sub_cancel' (min_le_left i j)])
+    (by rw [hv, ← pow_add, Nat.add_sub_cancel' (min_le_right i j)]) hx hy
 
 end Unit
 

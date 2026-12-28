@@ -25,7 +25,7 @@ with `d a = r • a'` and `d b = r • b'`. Then
 `ζ = a' ⊗ b + ε(p + 1) • a ⊗ b'`
 
 is a cycle of `K ⊗ L` with `d (a ⊗ b) = r • ζ`, and `homologyToTor` sends its class to `ε(p)` times
-the torsion product `⟨[a'], r, [b']⟩` (`ModuleCat.torsionProduct`) in the summand
+Mac Lane's element `⟨[a'], r, [b']⟩` (`ModuleCat.torOneMk`) of the summand
 `Tor₁(Hₚ(K), H_q(L))` (`HomologicalComplex.homologyToTor_homologyπ`). Here `ε` are the tensor signs,
 so `ε(p) = (-1)^p` for complexes indexed by `ℕ`.  Indeed `homologyToTor` is determined by the
 projection of `L` onto `L / Z(L)`, which kills the second term of `ζ` and sends the first one to
@@ -34,7 +34,7 @@ projection of `L` onto `L / Z(L)`, which kills the second term of `ζ` and sends
 
 If `K'` and `L'` are the reductions of `K` and `L` modulo `r`, then `a` and `b` reduce to cycles,
 whose classes `x` and `y` have Bocksteins `δ x = [a']` and `δ y = [b']`, and the class of `ζ` is the
-Bockstein of `x × y`. This is `HomologicalComplex.exists_homologyToTor_eq_torsionProduct_δ`, stated
+Bockstein of `x × y`. This is `HomologicalComplex.exists_homologyToTor_eq_torOneMk_δ`, stated
 for the Bockstein homomorphism of any complex `T` that receives a map from `K ⊗ L`; for singular
 homology `T` is the singular chain complex of the product of two spaces.
 
@@ -42,9 +42,9 @@ homology `T` is the singular chain complex of the product of two spaces.
 
 * `HomologicalComplex.homologyToTor_homologyπ`: the value of `homologyToTor` on the class of the
   cycle `ζ`.
-* `HomologicalComplex.exists_homologyToTor_eq_torsionProduct_δ`: the Bockstein of a cross product
-  `x × y` comes from a class of `K ⊗ L` that `homologyToTor` sends to the torsion product of the
-  Bocksteins of `x` and `y`, up to the sign `ε(p)`.
+* `HomologicalComplex.exists_homologyToTor_eq_torOneMk_δ`: the Bockstein of a cross product
+  `x × y` comes from a class of `K ⊗ L` that `homologyToTor` sends to `⟨δ x, r, δ y⟩`, up to the
+  sign `ε(p)`.
 
 ## References
 
@@ -188,8 +188,8 @@ variable (K L : ChainComplex (ModuleCat.{u} R) I) [∀ q, Projective (cokernel (
 /-- **The Künneth `Tor` map on a class with an explicit representative.** Let `a` be a chain of `K`,
 `a'` a cycle of `K` with class `u`, `b` a chain of `L` and `b'` a cycle of `L` with class `v`, such
 that `d b = r • b'` and `r • u = 0`. If `a' ⊗ b + ε(p + 1) • a ⊗ b'` is a cycle, for instance
-because `d a = r • a'`, then `HomologicalComplex.homologyToTor` sends its class to `ε(p)` times the
-torsion product of `u` and `v`, in the summand `Tor₁(Hₚ(K), H_q(L))`. -/
+because `d a = r • a'`, then `HomologicalComplex.homologyToTor` sends its class to `ε(p)` times
+Mac Lane's element `⟨u, r, v⟩`, in the summand `Tor₁(Hₚ(K), H_q(L))`. -/
 theorem homologyToTor_homologyπ {r : R} (hr : IsSMulRegular R r) {p q m : I} (h : p + q = m)
     {a : K.X (p + 1)} {a' : K.cycles p}
     {b : L.X (q + 1)} {b' : L.cycles q} (hb : L.d (q + 1) q b = r • L.iCycles q b')
@@ -205,15 +205,15 @@ theorem homologyToTor_homologyπ {r : R} (hr : IsSMulRegular R r) {p q m : I} (h
       (ComplexShape.down I).ε p •
         GradedObject.ιMapBifunctorMapObj (Tor (ModuleCat.{u} R) 1) (fun x ↦ x.1 + x.2)
           (fun p ↦ K.homology p) (fun q ↦ L.homology q) p q m h
-            (ModuleCat.torsionProduct hr (K.homology p) (L.homology q) u v) := by
+            (ModuleCat.torOneMk hr (K.homology p) (L.homology q) u v) := by
   obtain ⟨x₂, x₁, h₂, h₁, h₃⟩ := exists_presentation_lift L.cyclesComplexShortComplex_shortExact
     L.cyclesComplexShortComplex_X₂ h (L.cyclesMap_cyclesComplexShortComplex_g q) a a' b b' hb z hz
   refine (ModuleCat.mono_iff_injective (homologyTorToHomologyQuotient K L m)).mp inferInstance ?_
   have hl := ConcreteCategory.congr_hom (homologyToTor_comp_homologyTorToHomologyQuotient K L m)
     ((tensorObj K L).homologyπ (m + 1) z)
   have hr' := ConcreteCategory.congr_hom (ι_homologyTorToHomologyQuotient K L p q m h)
-    (ModuleCat.torsionProduct hr (K.homology p) (L.homology q) u v)
-  have ht := ModuleCat.torOneIsoKernel_hom_torsionProduct hr
+    (ModuleCat.torOneMk hr (K.homology p) (L.homology q) u v)
+  have ht := ModuleCat.torOneIsoKernel_hom_torOneMk hr
     (L.homologyPresentation_shortExact (q + 1) q (by simp)) u v (h₂.trans hv) h₁
   refine hl.trans <| h₃.trans ?_
   rw [map_zsmul_unit]
@@ -228,9 +228,9 @@ theorem homologyToTor_homologyπ {r : R} (hr : IsSMulRegular R r) {p q m : I} (h
 multiplication by a regular element `r`, and let `σ : K ⊗ L ⟶ T` and `μ : K' ⊗ L' ⟶ T'` be
 compatible with the projections. For classes `x` of `K'` and `y` of `L'`, the Bockstein of
 `μ (x × y)` is the image under `σ` of a class of `K ⊗ L` that
-`HomologicalComplex.homologyToTor` sends to `ε(p)` times the torsion product of the Bocksteins `u`
-of `x` and `v` of `y`. -/
-theorem exists_homologyToTor_eq_torsionProduct_δ {r : R} (hr : IsSMulRegular R r)
+`HomologicalComplex.homologyToTor` sends to `ε(p)` times Mac Lane's element `⟨u, r, v⟩`, where `u`
+and `v` are the Bocksteins of `x` and `y`. -/
+theorem exists_homologyToTor_eq_torOneMk_δ {r : R} (hr : IsSMulRegular R r)
     {K' L' T T' : ChainComplex (ModuleCat.{u} R) I} {fK : K ⟶ K} {gK : K ⟶ K'} {wK : fK ≫ gK = 0}
     (hK : (ShortComplex.mk fK gK wK).ShortExact) (hfK : fK = r • 𝟙 K)
     {fL : L ⟶ L} {gL : L ⟶ L'} {wL : fL ≫ gL = 0}
@@ -249,7 +249,7 @@ theorem exists_homologyToTor_eq_torsionProduct_δ {r : R} (hr : IsSMulRegular R 
         homologyToTor K L m z = (ComplexShape.down I).ε p •
           GradedObject.ιMapBifunctorMapObj (Tor (ModuleCat.{u} R) 1) (fun x ↦ x.1 + x.2)
             (fun p ↦ K.homology p) (fun q ↦ L.homology q) p q m h
-              (ModuleCat.torsionProduct hr (K.homology p) (L.homology q) u v) := by
+              (ModuleCat.torOneMk hr (K.homology p) (L.homology q) u v) := by
   subst hfK hfL hfT
   obtain ⟨a', ha'⟩ := K.moduleCat_homologyπ_surjective p u
   obtain ⟨b', hb'⟩ := L.moduleCat_homologyπ_surjective q v

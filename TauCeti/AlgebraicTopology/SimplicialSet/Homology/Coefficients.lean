@@ -7,15 +7,12 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
-public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
-public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Rat
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
 /-!
 # Exactness of simplicial chains in the coefficients
@@ -24,9 +21,7 @@ Simplicial chains send a short exact sequence of coefficients to a short exact s
 complexes whenever coproducts in the coefficient category are exact. The construction is Mathlib's
 `SSet.chainComplexFunctor`, whose degree-n object is a coproduct of coefficient objects over
 the n-simplices. Applying the homology long
-exact sequence gives the coefficient connecting homomorphisms, including Bockstein maps. Simplicial
-chains are linear in the coefficients (`SSet.chainComplexFunctor_linear`), so multiplication by a
-scalar on the coefficients induces multiplication by that scalar on chains.
+exact sequence gives the coefficient connecting homomorphisms, including Bockstein maps.
 
 Extension of scalars along a ring map `f : R →+* S` with exact extension of scalars, such as a
 flat one, commutes with homology: `SSet.homologyExtendScalarsIso` identifies the extension of
@@ -63,19 +58,6 @@ lemma map_simplicialChains {C : Type u} [Category.{v} C] [Abelian C]
   rfl
 
 end CategoryTheory.ShortComplex.ShortExact
-
-namespace SSet
-
-/-- Simplicial chains are linear in their coefficient object: a scalar multiple `r • φ` of a
-coefficient map induces `r` times the map induced by `φ`. -/
-instance chainComplexFunctor_linear {C : Type u} [Category.{v} C] [Preadditive C]
-    [HasCoproducts.{w} C] {R : Type*} [Semiring R] [Linear R C] :
-    (chainComplexFunctor.{w} C).Linear R where
-  map_smul φ r := by
-    ext X m x
-    simp [Linear.comp_smul]
-
-end SSet
 
 namespace ModuleCat
 
