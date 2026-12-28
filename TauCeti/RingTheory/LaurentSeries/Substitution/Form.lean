@@ -60,8 +60,6 @@ coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
   `(f (φ))' = φ' f'(φ)`, and
   `TauCeti.FormalCoordinate.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars`, the same
   over a base ring of the coefficients.
-* `TauCeti.FormalCoordinate.map_mapAlgHom_derivativeUnit`: naturality of the derivative in the
-  coefficients, for algebras over a base ring.
 * `TauCeti.LaurentSeries.substFormEquiv_mul`: the pullback along `φ ∘ ψ` is the pullback along `φ`
   followed by the pullback along `ψ`.
 * `TauCeti.LaurentSeries.substFormEquiv_add_apply_mul`: compatibility with products of forms,
@@ -175,36 +173,6 @@ theorem map_derivativeUnit {S : Type*} [CommRing S] (σ : R →+* S) (φ : Forma
     rw [Units.coe_map, RingHom.coe_toMonoidHom, val_derivativeUnit, val_derivativeUnit,
       ← _root_.LaurentSeries.derivative_mapRingHom, toPowerSeries_map, mapRingHom_apply,
       map_ofPowerSeries]
-
-section RestrictScalars
-
--- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
-attribute [local instance 1100] HahnSeries.instAlgebra
-
-variable (k : Type*) [CommRing k] [Algebra k R]
-
-/-- The chain rule `(φ ∘ ψ)' = φ' (ψ) ψ'` for the substitution of `ψ` as a homomorphism of algebras
-over a base ring `k` of the coefficients. -/
-theorem map_substAlgEquivRestrictScalars_derivativeUnit_mul (φ ψ : FormalCoordinate R) :
-    Units.map ((LaurentSeries.substAlgEquivRestrictScalars k ψ).toAlgHom : R⸨X⸩ →* R⸨X⸩)
-        φ.derivativeUnit * ψ.derivativeUnit = (φ * ψ).derivativeUnit := by
-  rw [derivativeUnit_mul]
-  ext1
-  simp
-
-variable {k} {S : Type*} [CommRing S] [Algebra k S] (g : R →ₐ[k] S)
-
-/-- Naturality of the derivative of a formal coordinate, for a homomorphism of algebras over a base
-ring `k`. -/
-theorem map_mapAlgHom_derivativeUnit (φ : FormalCoordinate R) :
-    Units.map ((HahnSeries.mapAlgHom g : R⸨X⸩ →ₐ[k] S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) φ.derivativeUnit =
-      (map (g : R →+* S) φ).derivativeUnit := by
-  rw [← map_derivativeUnit]
-  ext1
-  rw [Units.coe_map, MonoidHom.coe_ofClass, ← RingHom.coe_coe, coe_mapAlgHom, Units.coe_map,
-    RingHom.coe_toMonoidHom]
-
-end RestrictScalars
 
 end FormalCoordinate
 

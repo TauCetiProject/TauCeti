@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Coordinate
 public import TauCeti.Algebra.Lie.Oper.Slice
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Changes of coordinate for opers
@@ -128,8 +129,10 @@ private theorem operSubst_mul (φ ψ : FormalCoordinate R) (q : R⸨X⸩ ⊗[K] 
   rw [operSubst, operSubst, operSubst, t.operPullback_operPullback hρ _ _
     fun b ↦ by
       simpa using ψ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K b,
-    FormalCoordinate.map_substAlgEquivRestrictScalars_derivativeUnit_mul,
-    LaurentSeries.substAlgEquivRestrictScalars_comp]
+    FormalCoordinate.derivativeUnit_mul, LaurentSeries.substAlgEquivRestrictScalars_comp]
+  congr 2
+  ext1
+  simp
 
 /-- **The change of coordinate of a canonical representative of an oper**,
 `q ↦ q^φ = φ' (φ')^ρ (q(φ)) - (1/2) {φ, X} e`, where `ρ = h / 2`. This is `IsSl2Triple.operPullback`
@@ -214,7 +217,10 @@ theorem map_operCoordChange {S : Type*} [CommRing S] [Algebra K S] [Invertible (
         (ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id q) := by
   rw [operCoordChange_apply, operCoordChange_apply, t.map_operPullback hρ
     (LaurentSeries.mapAlgHom_comp_substAlgEquivRestrictScalars g φ) _
-    (relativeLaurentSeriesDerivation_mapAlgHom g), FormalCoordinate.map_mapAlgHom_derivativeUnit]
+    (relativeLaurentSeriesDerivation_mapAlgHom g), ← FormalCoordinate.map_derivativeUnit]
+  congr 1
+  ext1
+  simp [← coe_mapAlgHom]
 
 /-! ### Comparison with the pullback of connections -/
 
@@ -474,9 +480,6 @@ theorem operCoordinatesChange_apply_of_mem_eigenspace [Invertible (2 : R)] (φ :
     (q : ν → R⸨X⸩) (j : ν) :
     t.operCoordinatesChange hρ p φ q j = LaurentSeries.substFormEquiv (d j + 1) φ (q j) -
       p.repr ⟨e, by simp⟩ j • (HahnSeries.C ⅟(2 : R) * φ.schwarzian) := by
-  have he : ∑ j, p.repr ⟨e, by simp⟩ j • (p j : 𝔤) = e := by
-    simpa only [Submodule.coe_sum, Submodule.coe_smul] using
-      congrArg Subtype.val (p.sum_repr ⟨e, by simp⟩)
   suffices h : t.operCoordinatesChange hρ p φ q = fun j ↦
       LaurentSeries.substFormEquiv (d j + 1) φ (q j) -
         p.repr ⟨e, by simp⟩ j • (HahnSeries.C ⅟(2 : R) * φ.schwarzian) from congrFun h j
@@ -484,7 +487,8 @@ theorem operCoordinatesChange_apply_of_mem_eigenspace [Invertible (2 : R)] (φ :
   beta_reduce
   rw [sliceConnection_operCoordinatesChange, t.operCoordChange_sum_tmul hρ φ _ fun j _ ↦ hd j]
   simp only [sliceConnection_def, TensorProduct.sub_tmul, Finset.sum_sub_distrib,
-    TensorProduct.smul_tmul, ← TensorProduct.tmul_sum, he]
+    TensorProduct.smul_tmul, ← TensorProduct.tmul_sum,
+    ← p.eq_sum_repr_smul_of_mem (x := e) (by simp)]
 
 @[simp]
 theorem operCoordinatesChange_one (q : ν → R⸨X⸩) :

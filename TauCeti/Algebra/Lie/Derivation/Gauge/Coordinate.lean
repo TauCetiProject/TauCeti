@@ -81,8 +81,10 @@ private theorem gradedSubst_one (z : R⸨X⸩ ⊗[K] 𝔤) :
 private theorem gradedSubst_mul (φ ψ : FormalCoordinate R) (z : R⸨X⸩ ⊗[K] 𝔤) :
     gradedSubst hρ (φ * ψ) z = gradedSubst hρ ψ (gradedSubst hρ φ z) := by
   simp only [gradedSubst, gradedPullback_gradedPullback,
-    FormalCoordinate.map_substAlgEquivRestrictScalars_derivativeUnit_mul,
-    LaurentSeries.substAlgEquivRestrictScalars_comp]
+    FormalCoordinate.derivativeUnit_mul, LaurentSeries.substAlgEquivRestrictScalars_comp]
+  congr 2
+  ext1
+  simp
 
 /-- **The graded action of a formal coordinate on currents**: the Lie automorphism `T_φ` of
 `R⸨X⸩ ⊗ 𝔤` with `f ⊗ x ↦ f(φ) (φ')^j ⊗ x` for `x` in the `j`-eigenspace of `ad ρ`
@@ -152,8 +154,10 @@ private theorem connectionSubst_mul (φ ψ : FormalCoordinate R) (A : R⸨X⸩ �
   rw [connectionSubst, connectionSubst, connectionSubst,
     connectionPullback_connectionPullback hρ _ _
       (by simpa using ψ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K),
-    FormalCoordinate.map_substAlgEquivRestrictScalars_derivativeUnit_mul,
-    LaurentSeries.substAlgEquivRestrictScalars_comp]
+    FormalCoordinate.derivativeUnit_mul, LaurentSeries.substAlgEquivRestrictScalars_comp]
+  congr 2
+  ext1
+  simp
 
 /-- **The change of coordinate of a connection**, `A ↦ A^φ = φ' (φ')^ρ (A(φ)) - (φ'' / φ') ρ`: the
 pullback of `d/dX + A` along the formal coordinate `φ`, rescaled by `(φ')^ρ`. It is
@@ -212,7 +216,10 @@ theorem map_connectionCoordChange {S : Type*} [CommRing S] [Algebra K S] [Module
         (ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A) := by
   rw [connectionCoordChange_apply, connectionCoordChange_apply,
     map_connectionPullback hρ (LaurentSeries.mapAlgHom_comp_substAlgEquivRestrictScalars g φ) _
-      (relativeLaurentSeriesDerivation_mapAlgHom g), FormalCoordinate.map_mapAlgHom_derivativeUnit]
+      (relativeLaurentSeriesDerivation_mapAlgHom g), ← FormalCoordinate.map_derivativeUnit]
+  congr 1
+  ext1
+  simp [← coe_mapAlgHom]
 
 /-- **Changes of coordinate intertwine covariant derivatives**: the covariant derivative
 `d/dX + [A^φ, ·]`, applied to `T_φ z`, is `φ' T_φ (z' + [A, z])`. -/
