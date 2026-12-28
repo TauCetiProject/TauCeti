@@ -13,7 +13,9 @@ import TauCeti.LinearAlgebra.Submodule.InfSup
 # Traces on spanning and complementary invariant submodules
 
 When two invariant subspaces span a finite-dimensional vector space, the sum of the traces
-on them is the ambient trace plus the trace on their intersection. Over any commutative ring `R`,
+on them is the ambient trace plus the trace on their intersection, and an endomorphism that acts as
+the identity on one member of a spanning family of subspaces and as zero on all others has trace
+equal to that member's dimension. Over any commutative ring `R`,
 when two finite free invariant submodules are complementary, the ambient trace is the sum of the
 traces on the two summands; over an integral domain `R`, on a rank-one invariant line `R ∙ v`
 (`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`.
@@ -26,6 +28,25 @@ namespace LinearMap
 section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- **Trace of a projection onto one summand of a spanning family.** If a family of subspaces
+`W i` spans a finite-dimensional vector space `V` and an endomorphism `f` acts as the identity on
+`W q` and as `0` on `W i` for every `i ≠ q`, then `f` is a projection onto `W q`, so its trace is
+`Module.finrank K (W q)`. -/
+theorem trace_eq_finrank_of_iSup_eq_top {ι : Type*} {W : ι → Submodule K V} {f : V →ₗ[K] V}
+    (q : ι) (hspan : ⨆ i, W i = ⊤)
+    (hq : ∀ x ∈ W q, f x = x) (hzero : ∀ i ≠ q, ∀ x ∈ W i, f x = 0) :
+    trace K V f = (Module.finrank K (W q) : K) := by
+  have hle : (⊤ : Submodule K V) ≤ (W q).comap f := by
+    rw [← hspan]
+    refine iSup_le fun i x hx ↦ ?_
+    by_cases hi : i = q
+    · subst hi
+      rw [Submodule.mem_comap, hq x hx]
+      exact hx
+    · rw [Submodule.mem_comap, hzero i hi x hx]
+      exact zero_mem _
+  exact LinearMap.IsProj.trace (p := W q) ⟨fun _ ↦ hle Submodule.mem_top, hq⟩
 
 /-- **Inclusion-exclusion for traces.** If two invariant subspaces span the whole space,
 the sum of their traces equals the ambient trace plus the trace on their intersection. -/

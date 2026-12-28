@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Continuity of the operator norm on homomorphism bundles
@@ -67,26 +68,20 @@ theorem IsContinuousFiberNorm.eventually_norm_le_and_norm_inCoordinates_comp_le
     (h₂ : IsContinuousFiberNorm F₂ E₂ fun b ↦ normSeminorm ℝ (E₂ b)) (x₀ : B) {r : ℝ}
     (hr : 1 < r) :
     ∀ᶠ x in 𝓝 x₀, ∀ L : E₁ x →L[ℝ] E₂ x,
-      ‖L‖ ≤ r * ‖(trivializationAt F₂ E₂ x₀).symmL ℝ x₀ ∘L
+      ‖L‖ ≤ r ^ 2 * ‖(trivializationAt F₂ E₂ x₀).symmL ℝ x₀ ∘L
         inCoordinates F₁ E₁ F₂ E₂ x₀ x x₀ x L ∘L
-          (trivializationAt F₁ E₁ x₀).continuousLinearMapAt ℝ x₀‖ * r ∧
+          (trivializationAt F₁ E₁ x₀).continuousLinearMapAt ℝ x₀‖ ∧
       ‖(trivializationAt F₂ E₂ x₀).symmL ℝ x₀ ∘L
         inCoordinates F₁ E₁ F₂ E₂ x₀ x x₀ x L ∘L
-          (trivializationAt F₁ E₁ x₀).continuousLinearMapAt ℝ x₀‖ ≤ r * ‖L‖ * r := by
+          (trivializationAt F₁ E₁ x₀).continuousLinearMapAt ℝ x₀‖ ≤ r ^ 2 * ‖L‖ := by
   set e₁ := trivializationAt F₁ E₁ x₀
   set e₂ := trivializationAt F₂ E₂ x₀
   have hx₁₀ : x₀ ∈ e₁.baseSet := mem_baseSet_trivializationAt F₁ E₁ x₀
   have hx₂₀ : x₀ ∈ e₂.baseSet := mem_baseSet_trivializationAt F₂ E₂ x₀
-  filter_upwards [e₁.open_baseSet.mem_nhds hx₁₀, e₂.open_baseSet.mem_nhds hx₂₀,
-    h₁.eventually_le_mul_of_mem e₁ hx₁₀ hr, h₂.eventually_le_mul_of_mem e₂ hx₂₀ hr]
-    with x hx₁ hx₂ hr₁ hr₂ L
-  simp only [coe_normSeminorm] at hr₁ hr₂
-  have hr0 : 0 ≤ r := zero_le_one.trans hr.le
   -- The identifications of the fibres over `x` and `x₀` have norm at most `r`.
-  have ha₁ := e₁.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hr₁ v).2
-  have hb₁ := e₁.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hr₁ v).1
-  have ha₂ := e₂.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hr₂ v).2
-  have hb₂ := e₂.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hr₂ v).1
+  filter_upwards [h₁.eventually_norm_symmL_comp_continuousLinearMapAt_le e₁ hx₁₀ hr,
+    h₂.eventually_norm_symmL_comp_continuousLinearMapAt_le e₂ hx₂₀ hr]
+    with x ⟨hx₁, hb₁, ha₁⟩ ⟨hx₂, hb₂, ha₂⟩ L
   set L' := e₂.symmL ℝ x₀ ∘L inCoordinates F₁ E₁ F₂ E₂ x₀ x x₀ x L ∘L
     e₁.continuousLinearMapAt ℝ x₀
   have hL' : L' = (e₂.symmL ℝ x₀ ∘L e₂.continuousLinearMapAt ℝ x) ∘L L ∘L
@@ -101,10 +96,10 @@ theorem IsContinuousFiberNorm.eventually_norm_le_and_norm_inCoordinates_comp_le
   have key {G₁ G₂ G₃ G₄ : Type _} [NormedAddCommGroup G₁] [NormedSpace ℝ G₁]
       [NormedAddCommGroup G₂] [NormedSpace ℝ G₂] [NormedAddCommGroup G₃] [NormedSpace ℝ G₃]
       [NormedAddCommGroup G₄] [NormedSpace ℝ G₄] (P : G₃ →L[ℝ] G₄) (Q : G₂ →L[ℝ] G₃)
-      (R : G₁ →L[ℝ] G₂) (hP : ‖P‖ ≤ r) (hR : ‖R‖ ≤ r) : ‖P ∘L Q ∘L R‖ ≤ r * ‖Q‖ * r := by
-    refine (opNorm_comp_le _ _).trans ?_
-    rw [mul_assoc]
-    exact mul_le_mul hP ((opNorm_comp_le _ _).trans (by gcongr)) (norm_nonneg _) hr0
+      (R : G₁ →L[ℝ] G₂) (hP : ‖P‖ ≤ r) (hR : ‖R‖ ≤ r) : ‖P ∘L Q ∘L R‖ ≤ r ^ 2 * ‖Q‖ := by
+    calc ‖P ∘L Q ∘L R‖ ≤ r * (‖Q‖ * r) :=
+          (opNorm_comp_le _ _).trans (by gcongr; exact (opNorm_comp_le _ _).trans (by gcongr))
+      _ = r ^ 2 * ‖Q‖ := by ring
   exact ⟨(congrArg norm hL).trans_le (key _ _ _ hb₂ ha₁), hL' ▸ key _ _ _ ha₂ hb₁⟩
 
 /-- **The operator norm on a homomorphism bundle is continuous.** If the norms of the fibres of
@@ -135,24 +130,9 @@ theorem IsContinuousFiberNorm.continuousFiberNorm_hom
       rw [e₁.symmL_continuousLinearMapAt (mem_baseSet_trivializationAt F₁ E₁ x₀),
         e₂.symmL_continuousLinearMapAt (mem_baseSet_trivializationAt F₂ E₂ x₀)]
     exact hval ▸ hG'
-  have hsq (c : ℝ) : Tendsto (fun r : ℝ ↦ r * c * r) (𝓝[>] 1) (𝓝 c) := by
-    have : ContinuousAt (fun r : ℝ ↦ r * c * r) 1 := by fun_prop
-    simpa using this.tendsto.mono_left nhdsWithin_le_nhds
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-  · obtain ⟨r, hra, hr⟩ := (((hsq a).eventually (eventually_lt_nhds ha)).and
-      self_mem_nhdsWithin).exists
-    have hr0 : 0 < r := zero_lt_one.trans hr
-    filter_upwards [hG.eventually (eventually_gt_nhds hra),
-      hπ.eventually (h₁.eventually_norm_le_and_norm_inCoordinates_comp_le h₂ x₀ hr)] with z hz hz'
-    have h := hz.trans_le (hz' z.snd).2
-    exact lt_of_mul_lt_mul_left (lt_of_mul_lt_mul_right h hr0.le) hr0.le
-  · obtain ⟨r, hrb, hr⟩ := (((hsq ‖L₀‖).eventually (eventually_lt_nhds hb)).and
-      self_mem_nhdsWithin).exists
-    have hlim : Tendsto (fun z ↦ r * G z * r) (𝓝 ⟨x₀, L₀⟩) (𝓝 (r * ‖L₀‖ * r)) :=
-      (hG.const_mul r).mul_const r
-    filter_upwards [hlim.eventually (eventually_lt_nhds hrb),
-      hπ.eventually (h₁.eventually_norm_le_and_norm_inCoordinates_comp_le h₂ x₀ hr)] with z hz hz'
-    exact (hz' z.snd).1.trans_lt hz
+  exact tendsto_of_forall_eventually_le_pow_mul 2 hG fun r hr ↦
+    (hπ.eventually (h₁.eventually_norm_le_and_norm_inCoordinates_comp_le h₂ x₀ hr)).mono
+      fun z hz ↦ hz z.snd
 
 /-- For finite-dimensional model fibres and continuous fibre norms on `E₁` and `E₂`, the operator
 norms of the fibres `E₁ x →L[ℝ] E₂ x` vary continuously. -/

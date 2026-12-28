@@ -67,7 +67,9 @@ namespace TauCeti.ContCohomology
 
 open UpperUnitriangularGroup
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {R : Type*} [Ring R] [TopologicalSpace R]
+section
+
+variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ] {R : Type*} [Ring R] [TopologicalSpace R]
   {n : ℕ} {χ : Fin n → Γ → R}
 
 /-! ### From defining systems to matrices -/
@@ -156,7 +158,7 @@ private theorem liftMatrix_apply_castSucc_succ (D : DefiningSystem Γ R n χ) (h
 
 /-! ### From lifts to defining systems -/
 
-omit [Group Γ] in
+omit [Monoid Γ] in
 /-- The defining system formed by the entries away from the diagonal and the corner of a family
 `L g` of upper-unitriangular matrices, whose entries are continuous, which multiply like a
 homomorphism away from the corner, and whose adjacent entries are the inputs. Its entries are
@@ -195,7 +197,7 @@ def DefiningSystem.ofLift [Mul Γ] (hn : 2 ≤ n) (L : Γ → upperUnitriangular
     · exact absurd hij (not_lt.2 h)
     · exact hc ⟨h0, hl⟩
 
-omit [Group Γ] in
+omit [Monoid Γ] in
 /-- The entries of `DefiningSystem.ofLift` strictly above the diagonal and away from the corner
 are those of the lift. -/
 theorem DefiningSystem.ofLift_entry [Mul Γ] (hn : 2 ≤ n)
@@ -270,6 +272,11 @@ theorem DefiningSystem.value_eq_neg_toAdd_cornerFactorSet [NeZero n] (D : Defini
   rw [Finset.mem_Ioo] at hm
   rw [coe_liftMatrix, coe_liftMatrix, liftEntries_apply_of_ne D 0 g hm.1.ne h1,
     liftEntries_apply_of_ne D 0 h hm.2.ne h2]
+
+end
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {R : Type*} [Ring R] [TopologicalSpace R]
+  {n : ℕ} {χ : Fin n → Γ → R}
 
 /-- For a discrete `R`, the homomorphism `D.toQuotientLift` is continuous: its kernel is open. -/
 theorem DefiningSystem.isOpen_ker_toQuotientLift [DiscreteTopology R]

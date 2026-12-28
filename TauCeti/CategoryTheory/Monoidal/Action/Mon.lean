@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Mon
-public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction
+public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Basic
 
 /-!
 # The action on monoid objects

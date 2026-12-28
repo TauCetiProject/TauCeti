@@ -56,7 +56,7 @@ The proof has three steps.
 
 public section
 
-open Finset IncidenceAlgebra OrderDual
+open Finset IncidenceAlgebra OrderDual TauCeti
 
 namespace Setoid
 
@@ -90,7 +90,7 @@ and `c` only. -/
 private theorem mu_bot_top_add_sum_eq_zero [Fintype α] [DecidableEq α] [Nontrivial α]
     [LocallyFiniteOrder (Setoid α)] [DecidableEq (Setoid α)] (b : α) :
     mu ℤ (⊥ : Setoid α) ⊤ +
-      ∑ c ∈ univ.erase b, mu ℤ (ker fun x => if x = b then c else x) ⊤ = 0 := by
+      ∑ c ∈ univ.erase b, mu ℤ (pairSetoid b c) ⊤ = 0 := by
   have he : ¬(⊤ : Setoid α) ≤ ker (· = b) := by
     obtain ⟨c, hc⟩ := exists_ne b
     intro h
@@ -99,24 +99,21 @@ private theorem mu_bot_top_add_sum_eq_zero [Fintype α] [DecidableEq α] [Nontri
     (c := toDual (⊤ : Setoid α)) (d := toDual ⊥) he
   rw [Icc_toDual, filter_map, sum_map] at hW
   simp only [Function.comp_def, Equiv.coe_toEmbedding, mu_toDual] at hW
-  -- The relations `y` with `y ⊓ e = ⊥` are `⊥` and the relations `y c` identifying `b` and `c`.
-  let y : α → Setoid α := fun c => ker fun x => if x = b then c else x
+  -- The relations `y` with `y ⊓ e = ⊥` are `⊥` and the relations `pairSetoid b c`.
   have hset : {x ∈ Icc (⊥ : Setoid α) ⊤ | toDual x ⊔ toDual (ker (· = b)) = toDual ⊥} =
-      insert ⊥ ((univ.erase b).image y) := by
+      insert ⊥ ((univ.erase b).image (pairSetoid b)) := by
     ext z
     have hz : toDual z ⊔ toDual (ker (· = b)) = toDual ⊥ ↔ z ⊓ ker (· = b) = ⊥ := by
       rw [← _root_.toDual_inf, toDual_inj]
     simp only [mem_filter, mem_Icc, bot_le, le_top, and_self, true_and, hz,
-      inf_ker_eq_bot_iff, mem_insert, mem_image, mem_erase, mem_univ, and_true]
-    simp [y, eq_comm]
-  have hbot : ⊥ ∉ (univ.erase b).image y := by
+      inf_ker_eq_bot_iff, ker_ite_eq_pairSetoid, mem_insert, mem_image, mem_erase, mem_univ,
+      and_true, eq_comm (b := z)]
+  have hbot : ⊥ ∉ (univ.erase b).image (pairSetoid b) := by
     simp only [mem_image, mem_erase, mem_univ, and_true, not_exists, not_and]
     intro c hcb h
-    simp only [y] at h
-    have := ker_ite_rel b c
-    rw [h] at this
-    exact hcb (by simpa using this : b = c).symm
-  have hinj : Set.InjOn y (univ.erase b : Finset α) := (ker_ite_injective b).injOn
+    exact hcb (pairSetoid_eq_bot_iff.1 h).symm
+  have hinj : Set.InjOn (pairSetoid b) (univ.erase b : Finset α) :=
+    (pairSetoid_injective b).injOn
   rwa [hset, sum_insert hbot, sum_image hinj] at hW
 
 /-- The integer-valued form of `Setoid.mu_bot_top`, proved by induction on the cardinality. -/
@@ -137,13 +134,14 @@ private theorem mu_bot_top_int {β : Type*} [LocallyFiniteOrder (Setoid β)]
   obtain ⟨b⟩ : Nonempty β := inferInstance
   have := Fintype.ofFinite β
   have hW := mu_bot_top_add_sum_eq_zero b
-  -- `[y c, ⊤]` is the lattice of equivalence relations on the quotient by `y c`, of size `n - 1`.
-  have hterm : ∀ c ∈ univ.erase b, mu ℤ (ker fun x => if x = b then c else x) ⊤ =
+  -- `[pairSetoid b c, ⊤]` is the lattice of equivalence relations on the quotient by
+  -- `pairSetoid b c`, of size `n - 1`.
+  have hterm : ∀ c ∈ univ.erase b, mu ℤ (pairSetoid b c) ⊤ =
       (-1) ^ (n - 2) * ((n - 2).factorial : ℤ) := by
     intro c hc
-    let : LocallyFiniteOrder (Setoid (Quotient (ker fun x => if x = b then c else x))) :=
+    let : LocallyFiniteOrder (Setoid (Quotient (pairSetoid b c))) :=
       LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
-    rw [mu_top_eq_mu_bot_top, ih (n - 1) (by omega) ((card_quotient_ker_ite
+    rw [mu_top_eq_mu_bot_top, ih (n - 1) (by omega) ((card_quotient_pairSetoid
       (mem_erase.1 hc).1).trans (by rw [hn])), Nat.sub_sub]
   rw [sum_congr rfl hterm] at hW
   simp only [sum_const, card_erase_of_mem, mem_univ, card_univ, ← Nat.card_eq_fintype_card, hn,

@@ -39,6 +39,7 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.eq_one_of_mul_eq_one`: a two-sided left factor of the unit ideal is the unit ideal.
   Over a commutative semiring, this implies that the divisor antidiagonal of the unit ideal
   is a singleton.
+* `Ideal.mul_eq_zero_of_mul_eq_bot`: if `I * J = ⊥`, then `x * y = 0` for `x ∈ I` and `y ∈ J`.
 * `Ideal.le_of_sup_eq_top_of_mul_le`: if `L ⊔ B = ⊤` with `L` two-sided and `B * C ≤ L`, then
   `C ≤ L`.
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
@@ -189,6 +190,13 @@ unit ideal. -/
 theorem eq_one_of_mul_eq_one [I.IsTwoSided] (h : I * J = 1) : I = 1 := by
   rw [one_eq_top] at h ⊢
   exact eq_top_mono mul_le_left h
+
+/-- **If the product of two ideals is zero, so is the product of an element of the first and an
+element of the second.** -/
+theorem mul_eq_zero_of_mul_eq_bot (hIJ : I * J = ⊥) {x y : R} (hx : x ∈ I) (hy : y ∈ J) :
+    x * y = 0 := by
+  rw [← mem_bot, ← hIJ]
+  exact mul_mem_mul hx hy
 
 /-- Any left multiple of the `n`-th power of an element of an ideal lies in the `n`-th power of
 the ideal. -/
@@ -351,9 +359,7 @@ theorem natCast_factorial_mem_pow (I : Ideal R) {q : ℕ} (hq : q ≠ 0) (hI : (
 unit: `2 (x - 1) = (x ^ 2 - 1) - (x - 1) ^ 2` vanishes. -/
 theorem eq_one_of_sq_eq_one_of_sub_one_mem {I : Ideal R} (hI : I ^ 2 = ⊥)
     (h2 : IsUnit (2 : R)) {x : R} (hx : x - 1 ∈ I) (hx2 : x ^ 2 = 1) : x = 1 := by
-  have hsq : (x - 1) ^ 2 = 0 := by
-    rw [← mem_bot, ← hI, pow_two, pow_two]
-    exact mul_mem_mul hx hx
+  have hsq : (x - 1) * (x - 1) = 0 := mul_eq_zero_of_mul_eq_bot (pow_two I ▸ hI) hx hx
   apply sub_eq_zero.mp
   apply h2.mul_left_cancel
   linear_combination hx2 - hsq
