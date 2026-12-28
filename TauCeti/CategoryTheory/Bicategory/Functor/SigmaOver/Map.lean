@@ -29,7 +29,7 @@ is.
 * `CategoryTheory.Pseudofunctor.sigmaOver.fullyFaithfulMapFiber`: it is fully faithful on the fibre
   over `T` if `η` is fully faithful on the fibres over all morphisms `T ⟶ S`.
 * `CategoryTheory.Pseudofunctor.sigmaOver.isEquivalence_mapStrongTrans_app`: it is an equivalence on
-  fibres if `η` is.
+  the fibre over `T` if `η` is an equivalence on the fibres over all morphisms `T ⟶ S`.
 -/
 
 public noncomputable section
@@ -482,12 +482,12 @@ instance isEquivalence_mapFiber (T : C)
     essSurj := ⟨fun Y ↦ ⟨⟨Y.base, (appFunctor η (Over.mk Y.base)).objPreimage Y.fiber⟩,
       ⟨(ι F' Y.base).mapIso ((appFunctor η (Over.mk Y.base)).objObjPreimageIso Y.fiber)⟩⟩⟩ }
 
-/-- If `η` is an equivalence on fibres, then so is `mapStrongTrans η`. -/
-instance isEquivalence_mapStrongTrans_app
-    [h : ∀ a : LocallyDiscrete (Over S)ᵒᵖ, (η.app a).toFunctor.IsEquivalence]
-    (T : LocallyDiscrete Cᵒᵖ) : ((mapStrongTrans η).app T).toFunctor.IsEquivalence := by
+/-- If `η` is an equivalence on the fibres over all morphisms `T ⟶ S`, then `mapStrongTrans η` is an
+equivalence on the fibre over `T`. -/
+instance isEquivalence_mapStrongTrans_app (T : LocallyDiscrete Cᵒᵖ)
+    [∀ a : T.as.unop ⟶ S, (appFunctor η (Over.mk a)).IsEquivalence] :
+    ((mapStrongTrans η).app T).toFunctor.IsEquivalence := by
   rw [mapStrongTrans_app_toFunctor]
-  have (a : T.as.unop ⟶ S) : (appFunctor η (Over.mk a)).IsEquivalence := h (.mk (op (Over.mk a)))
   exact isEquivalence_mapFiber η T.as.unop
 
 end CategoryTheory.Pseudofunctor.sigmaOver
