@@ -141,9 +141,8 @@ theorem IsIntegrable.weightSpace_ne_bot_of_irreducibleIntegrable {N : Type*} [Ad
     e_smul_highestVector span_highestVector h hne
   rcases lt_or_ge (D.pairing lam (D.coroot i)) 0 with hneg | hnonneg
   · -- `sᵢλ = λ + kαᵢ` with `k = -⟨λ, hᵢ⟩ > 0`.
-    obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr hneg.le)
-    have hrefl : D.reflection i lam = lam + k • D.root i := by
-      rw [D.reflection_apply, sub_eq_add_neg, ← neg_smul, hk, natCast_zsmul]
+    obtain ⟨k, hk⟩ := Int.exists_eq_neg_ofNat hneg.le
+    have hrefl := D.reflection_of_pairing_eq_neg_natCast hk
     have hk0 : 0 < k := by omega
     have := hN.weightSpace_reflection_ne_bot i (hgen i)
       (step hk0 (hrefl ▸ hint.weightSpace_reflection_ne_bot i (hgen i) h))

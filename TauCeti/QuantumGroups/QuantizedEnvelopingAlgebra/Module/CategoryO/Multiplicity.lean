@@ -11,9 +11,10 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedActi
 import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import TauCeti.Algebra.DirectSum.Module
+import TauCeti.Algebra.DirectSum.Submodule
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.RankNullity
-import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
 # Weight multiplicities and local finiteness in the category `O(U)`
@@ -89,13 +90,11 @@ variable {A : Type*} {Q : A → Type*} [∀ a, AddCommGroup (Q a)] [∀ a, Modul
 /-- The weight space `(⨁ₐ Qₐ)_μ` is the sum of the images of the `(Qₐ)_μ`. -/
 theorem weightSpace_directSum [DecidableEq A] (mu : X) :
     weightSpace D q (⨁ a, Q a) mu = ⨆ a, (weightSpace D q (Q a) mu).map (lof K A Q a) := by
-  classical
-  refine le_antisymm (fun x hx => ?_) (iSup_le fun a => ?_)
-  · rw [← sum_support_of x]
-    exact sum_mem fun a _ => Submodule.mem_iSup_of_mem a ⟨x a,
-      map_mem_weightSpace (component (QuantizedEnvelopingAlgebra D q) A Q a) hx, rfl⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    exact map_mem_weightSpace (lof (QuantizedEnvelopingAlgebra D q) A Q a) hx
+  rw [← TauCeti.DirectSum.piSubmodule_eq_iSup_map_lof]
+  ext x
+  rw [TauCeti.DirectSum.mem_piSubmodule_iff]
+  exact ⟨fun hx a => map_mem_weightSpace (component (QuantizedEnvelopingAlgebra D q) A Q a) hx,
+    fun hx => mem_weightSpace.mpr fun y => DFinsupp.ext fun a => mem_weightSpace.mp (hx a) y⟩
 
 private theorem iSupIndep_map_lof_weightSpace [DecidableEq A] (mu : X) :
     iSupIndep fun a => (weightSpace D q (Q a) mu).map (lof K A Q a) :=
@@ -109,15 +108,10 @@ theorem finite_setOf_weightSpace_ne_bot_of_directSum (mu : X)
     [FiniteDimensional K (weightSpace D q (⨁ a, Q a) mu)] :
     {a | weightSpace D q (Q a) mu ≠ ⊥}.Finite := by
   classical
-  refine (Submodule.finite_ne_bot_of_iSupIndep
-    ((iSupIndep_map_lof_weightSpace (D := D) (q := q) (Q := Q) mu).comap_subtype
-      (S := weightSpace D q (⨁ a, Q a) mu))).subset fun a ha => ?_
-  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp ha
-  refine (Submodule.ne_bot_iff _).mpr
-    ⟨⟨lof K A Q a x, map_mem_weightSpace (lof (QuantizedEnvelopingAlgebra D q) A Q a) hx⟩,
-      ⟨x, hx, rfl⟩, fun h => hx0 (of_injective a ?_)⟩
-  rw [map_zero]
-  exact congrArg Subtype.val h
+  refine ((iSupIndep_map_lof_weightSpace (D := D) (q := q) (Q := Q) mu).finite_ne_bot_of_fg
+    (by rw [← weightSpace_directSum]; exact Submodule.FG.of_finite)).subset fun a ha h => ha ?_
+  exact Submodule.map_injective_of_injective (f := lof K A Q a) (of_injective a)
+    (h.trans (Submodule.map_bot _).symm)
 
 /-- If `M ≃ ⨁ₐ Qₐ` and `M_μ` is finite-dimensional, then `μ` is a weight of only finitely many
 `Qₐ`. -/
