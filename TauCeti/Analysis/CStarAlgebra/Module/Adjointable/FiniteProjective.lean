@@ -326,8 +326,6 @@ theorem
       Module.Finite A E := by
   constructor
   · rintro ⟨n, p, -, ⟨U⟩⟩
-    have : Module.Finite A p.rangeSubmodule := .of_surjective p.rangeRestrict.toCoeffLinearMap
-      (by simpa using p.surjective_rangeRestrict)
     exact .equiv (U.symm.toCoeffLinearEquiv : p.rangeSubmodule ≃ₗ[A] E)
   · intro _
     obtain ⟨n, x, hx⟩ := exists_isParsevalFrame_of_finite (A := A) (E := E)

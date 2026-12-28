@@ -37,6 +37,9 @@ injective, but its range is not dense.
   codomain to a C⋆-submodule containing the image or to the range itself.
 * `TauCeti.AdjointableMap.completeSpace_rangeSubmodule_of_isIdempotentElem`: the range of an
   adjointable idempotent on a complete module is complete.
+* `TauCeti.AdjointableMap.instModuleRangeSubmodule`,
+  `TauCeti.AdjointableMap.instModuleFiniteRangeSubmodule`: over a unital coefficient ring `A`, the
+  range is an `A`-module, finitely generated if the domain is.
 * `TauCeti.AdjointableMap.kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint`,
   `kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule`: kernels are orthogonal complements of the
   ranges of the adjoints.
@@ -179,6 +182,15 @@ noncomputable instance instModuleRangeSubmodule {A E F : Type*} [Ring A] [StarRi
     [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
     (T : AdjointableMap A E F) : Module A T.rangeSubmodule :=
   CStarModule.module A T.rangeSubmodule
+
+/-- Over a unital coefficient ring `A`, the range of an adjointable map out of a finitely generated
+`A`-module is finitely generated. -/
+instance instModuleFiniteRangeSubmodule {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E] [CStarModule A E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F] [Module.Finite A E]
+    (T : AdjointableMap A E F) : Module.Finite A T.rangeSubmodule :=
+  .of_surjective T.rangeRestrict.toCoeffLinearMap (by simpa using T.surjective_rangeRestrict)
 
 end Algebraic
 
