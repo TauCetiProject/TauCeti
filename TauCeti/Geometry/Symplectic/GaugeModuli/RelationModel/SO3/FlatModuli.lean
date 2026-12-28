@@ -9,6 +9,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.Geometry.Lie.Tangent.Bracket
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.CoveringHom
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge.SurfaceGroup
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Image
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Framed
