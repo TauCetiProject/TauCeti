@@ -13,6 +13,7 @@ public import TauCeti.Topology.VectorBundle.Thom.Tube.DiscBundle
 import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
 import TauCeti.Data.Set.Lattice
+import TauCeti.Topology.LocallyFinite.Basic
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 import TauCeti.Topology.VectorBundle.Orientation.ComplexFiber
@@ -515,16 +516,6 @@ theorem isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint {i : ι} (hΦ
   rw [preimage_tubeNormalDisc_iUnion_range_of_disjoint hΦ hΦf hd]
   exact isCompact_singleton
 
-omit [∀ i x, AddCommGroup (N i x)] in
-/-- A point of one of finitely many closed, pairwise disjoint sets `f j (S j)` has an open
-neighbourhood missing the others. -/
-private theorem exists_isOpen_mem_forall_disjoint_range [Finite ι]
-    (hf : ∀ j, IsClosed (range (f j))) (hdf : Pairwise (Disjoint on fun j ↦ range (f j))) {i : ι}
-    (x : S i) : ∃ W : Set Y, IsOpen W ∧ f i x ∈ W ∧ ∀ j ≠ i, Disjoint W (range (f j)) :=
-  ⟨⋂ j ∈ {j | j ≠ i}, (range (f j))ᶜ, (toFinite _).isOpen_biInter fun j _ ↦ (hf j).isOpen_compl,
-    mem_iInter₂.2 fun _ hj ↦ (hdf hj.symm).notMem_of_mem_left (mem_range_self x),
-    fun j hj ↦ subset_compl_iff_disjoint_right.1 (iInter₂_subset j hj)⟩
-
 /-- **Normal discs missing the other cores.** For finitely many closed, pairwise disjoint sets
 `f j (S j)`, a tube `Φ i` around `f i` on an oriented plane bundle has, at every point of its core,
 a positively oriented normal disc missing `f j (S j)` for all `j ≠ i`. -/
@@ -534,7 +525,8 @@ theorem exists_map_orientation_eq_and_disjoint_range_tubeNormalDisc [Finite ι] 
     (hdf : Pairwise (Disjoint on fun j ↦ range (f j))) (x : S i) :
     ∃ φ : ℂ ≃L[ℝ] N i x, Complex.orientation.map (Fin 2) φ.toLinearEquiv = oN x ∧
       ∀ j ≠ i, Disjoint (range ((Φ i).tubeNormalDisc x φ)) (range (f j)) := by
-  obtain ⟨W, hW, hxW, hWd⟩ := exists_isOpen_mem_forall_disjoint_range hf hdf x
+  obtain ⟨W, hW, hxW, hWd⟩ :=
+    (locallyFinite_of_finite _).exists_isOpen_mem_forall_ne_disjoint hf hdf (mem_range_self x)
   obtain ⟨φ, hφ, hφW⟩ :=
     exists_map_orientation_eq_and_range_tubeNormalDisc_subset oN hΦf x hW hxW
   exact ⟨φ, hφ, fun j hj ↦ (hWd j hj).mono_left hφW⟩
@@ -628,7 +620,8 @@ theorem singularCohomology_iUnion_range_ext_relativeCharge [Finite ι]
   -- Every fibre has a frame whose normal disc misses the other cores.
   have hφ (i : ι) (y : S i) : ∃ φ : ℂ ≃L[ℝ] N i y,
       ∀ j ≠ i, Disjoint (range ((Φ i).tubeNormalDisc y φ)) (range (f j)) := by
-    obtain ⟨W, hW, hyW, hWd⟩ := exists_isOpen_mem_forall_disjoint_range hf hdf y
+    obtain ⟨W, hW, hyW, hWd⟩ :=
+      (locallyFinite_of_finite _).exists_isOpen_mem_forall_ne_disjoint hf hdf (mem_range_self y)
     obtain ⟨δ, hδ, hδW⟩ := exists_pos_range_tubeNormalDisc_smulOfNeZero_trans_subset (hΦf i) y
       ((trivializationAt ℂ (N i) y).continuousLinearEquivAt ℝ y
         (FiberBundle.mem_baseSet_trivializationAt' y)).symm hW hyW

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.ThomClass
 public import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge.FirstChernClass
 import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge.RelativeChernClass
+import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
 # The limit cycle of a line bundle on an almost complex four-manifold
@@ -162,16 +163,15 @@ private theorem range_subset_and_pos_or_disjoint_and_eq_zero [Fintype κ]
           (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z σ) ∧ ∃ n > 0,
         limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z σ =
           m i * n := by
-    have hW : IsOpen (⋂ j ∈ {j | j ≠ i}, (range (C j).toFun)ᶜ) :=
-      (toFinite _).isOpen_biInter fun j _ ↦
-        (isCompact_range (C j).continuous).isClosed.isOpen_compl
+    obtain ⟨W, hW, hyW, hWd⟩ :=
+      (locallyFinite_of_finite _).exists_isOpen_mem_forall_ne_disjoint
+        (fun j ↦ (isCompact_range (C j).continuous).isClosed) hC hy
     obtain ⟨σ, hσ, hσ0, hσU, hσnc, hn, u, hu, -, hhol⟩ :=
       (C i).exists_isPseudoholomorphicOn_and_relativeCharge_thomClass_pos hE
-        (by rwa [(C i).coe_toContinuousMap]) (Filter.inter_mem hU (hW.mem_nhds
-          (mem_iInter₂.2 fun j hj ↦ (hC (Ne.symm hj)).notMem_of_mem_left hy)))
+        (by rwa [(C i).coe_toContinuousMap]) (Filter.inter_mem hU (hW.mem_nhds hyW))
     have hσj (j : κ) (hj : j ≠ i) (z : 𝔻) : σ z ∉ range (C j).toContinuousMap := by
       rw [(C j).coe_toContinuousMap]
-      exact mem_iInter₂.1 (hσU (mem_range_self z)).2 j hj
+      exact (hWd j hj).notMem_of_mem_left (hσU (mem_range_self z)).2
     have hσc (j : κ) : IsCompact (σ ⁻¹' range (C j).toContinuousMap) := by
       rcases eq_or_ne j i with rfl | hj
       · exact hσ.isCompact

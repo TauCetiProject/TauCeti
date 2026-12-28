@@ -20,7 +20,7 @@ where `M` has no boundary and dimension `d`. Then the image `f(M)`, read in the 
 near `a`, and every point of `f(M)` near `f a` is the image of a point near `a`.
 
 The local finiteness of the area of a closed set is the hypothesis under which pseudoholomorphic
-discs transverse to the set are constructed, see
+discs through a given point are constructed whose preimage of the set is compact and countable, see
 `TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Disc`.
 -/
 
