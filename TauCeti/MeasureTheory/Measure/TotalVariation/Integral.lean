@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Sub
-import TauCeti.Data.Real.Supremum
+public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Algebra.Order.Group.Bounds
 
 /-!
 # Total variation controls integrals of bounded functions
@@ -130,7 +130,7 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le [IsFiniteMeasu
     (h : μ univ = ν univ) {g : α → ℝ} (hgμ : AEStronglyMeasurable g μ)
     (hgν : AEStronglyMeasurable g ν) {c : ℝ} (hc : ∀ x y, g x - g y ≤ c) :
     |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
-  have hmem := Real.mem_Icc_iInf_of_forall_le_add fun x y ↦ sub_le_iff_le_add'.1 (hc x y)
+  have hmem := TauCeti.mem_Icc_iInf_of_forall_le_add fun x y ↦ sub_le_iff_le_add'.1 (hc x y)
   simpa only [add_sub_cancel_left] using abs_integral_sub_integral_le_mul_tvDist_div_two h
     hgμ hgν (.of_forall hmem) (.of_forall hmem)
 

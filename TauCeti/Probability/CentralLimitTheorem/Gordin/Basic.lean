@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.CentralLimitTheorem.ConditionalVariance
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.MarkovProperty
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.MarkovChain.RatioLimit
 
 /-!
@@ -89,12 +90,10 @@ theorem _root_.MeasureTheory.Measure.condExp_sub_transitionMatrix_mulVec_markovC
     (g : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j) |
       Filtration.piLE j] =ᵐ[markovChainLaw ν κ] 0 := by
-  obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S => |g p.2 - (κ.transitionMatrix *ᵥ g) p.1|
   refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
     (F := fun x y => g y - (κ.transitionMatrix *ᵥ g) x) (measurable_of_finite _)
-    (.of_bound (Measurable.aestronglyMeasurable
-      (by fun_prop (disch := exact measurable_of_finite _))) C
-      (ae_of_all _ fun ω => hC (ω j, ω (j + 1))))).trans (Eventually.of_forall fun ω => ?_)
+    ((memLp_comp_eval_eval (fun p : S × S => g p.2 - (κ.transitionMatrix *ᵥ g) p.1)
+      j (j + 1)).integrable le_rfl)).trans (Eventually.of_forall fun ω => ?_)
   dsimp only
   rw [Pi.zero_apply, integral_sub Integrable.of_finite (integrable_const _), integral_const,
     probReal_univ, one_smul]
@@ -108,13 +107,10 @@ theorem _root_.MeasureTheory.Measure.condExp_sub_transitionMatrix_mulVec_sq_mark
     (g : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j)) ^ 2 |
       Filtration.piLE j] =ᵐ[markovChainLaw ν κ] fun ω => Var[g; κ (ω j)] := by
-  obtain ⟨C, hC⟩ :=
-    Finite.exists_le fun p : S × S => |(g p.2 - (κ.transitionMatrix *ᵥ g) p.1) ^ 2|
   refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
     (F := fun x y => (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2) (measurable_of_finite _)
-    (.of_bound (Measurable.aestronglyMeasurable
-      (by fun_prop (disch := exact measurable_of_finite _))) C
-      (ae_of_all _ fun ω => hC (ω j, ω (j + 1))))).trans (Eventually.of_forall fun ω => ?_)
+    ((memLp_comp_eval_eval (fun p : S × S => (g p.2 - (κ.transitionMatrix *ᵥ g) p.1) ^ 2)
+      j (j + 1)).integrable le_rfl)).trans (Eventually.of_forall fun ω => ?_)
   simp only [variance_eq_integral (measurable_of_finite g).aemeasurable,
     Kernel.transitionMatrix_mulVec]
 

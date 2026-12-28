@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Data.Real.Supremum
+import TauCeti.Algebra.Order.Group.Bounds
 
 /-!
 # Variance bounds for bounded random variables
@@ -38,4 +38,4 @@ theorem TauCeti.variance_le_mul_integral_of_ae_mem_Icc [IsProbabilityMeasure μ]
 everywhere measurable function of oscillation at most `c` is at most `(c / 2) ^ 2`. -/
 theorem AEMeasurable.variance_le_sq_of_abs_sub_le [IsProbabilityMeasure μ] {X : Ω → ℝ} {c : ℝ}
     (hX : AEMeasurable X μ) (hc : ∀ x y, |X x - X y| ≤ c) : Var[X; μ] ≤ (c / 2) ^ 2 := by
-  simpa using variance_le_sq_of_bounded (ae_of_all μ (Real.mem_Icc_iInf_of_abs_sub_le hc)) hX
+  simpa using variance_le_sq_of_bounded (ae_of_all μ (TauCeti.mem_Icc_iInf_of_abs_sub_le hc)) hX

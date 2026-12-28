@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Duality.Attainment
 public import TauCeti.MeasureTheory.OptimalTransport.Duality.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
-import TauCeti.Data.Real.Supremum
+import TauCeti.Algebra.Order.Group.Bounds
 
 /-!
 # Kantorovich–Rubinstein duality
@@ -374,7 +374,7 @@ private theorem exists_boundedLipschitz_shift {X : Type u} [PseudoMetricSpace X]
     simp only [NNReal.coe_one, one_mul] at hlip
     linarith
   let m : ℝ := ⨅ x, φ x
-  have hm (x : X) : φ x ∈ Icc m (m + 2 * R) := Real.mem_Icc_iInf_of_forall_le_add hosc x
+  have hm (x : X) : φ x ∈ Icc m (m + 2 * R) := TauCeti.mem_Icc_iInf_of_forall_le_add hosc x
   let f : X → ℝ := fun x ↦ φ x - (m + R)
   have hflip : LipschitzWith 1 f := LipschitzWith.of_le_add fun x y ↦ by
     have h := hφlip.le_add_mul x y

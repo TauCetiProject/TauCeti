@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.CentralLimitTheorem.Gordin.Basic
 import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Probability.Martingale.Difference.Series
@@ -24,8 +25,6 @@ law of `X j`. This file states these facts for the path law. They need no statio
 
 ## Main results
 
-* `TauCeti.Probability.memLp_comp_eval_eval`: a function of two coordinates of the path is in every
-  `Lᵖ`, for every finite path measure.
 * `ProbabilityTheory.Kernel.integral_sub_transitionMatrix_mulVec_markovChainLaw`: the increments
   have mean zero.
 * `ProbabilityTheory.Kernel.integral_sum_sub_eq_of_poisson`: for a solution of the Poisson equation
@@ -51,15 +50,6 @@ namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
   (κ : Kernel S S) [IsMarkovKernel κ] (ν : Measure S) [IsFiniteMeasure ν]
-
-omit [Fintype S] in
-/-- For a process with values in a finite space, under any finite path measure, every function of
-two coordinates of the path is in every `Lᵖ`. -/
-theorem _root_.TauCeti.Probability.memLp_comp_eval_eval [Finite S] {μ : Measure (ℕ → S)}
-    [IsFiniteMeasure μ] {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞} (F : S × S → E) (i j : ℕ) :
-    MemLp (fun ω : ℕ → S ↦ F (ω i, ω j)) p μ :=
-  MemLp.comp_of_map (f := fun ω : ℕ → S ↦ (ω i, ω j)) (g := F) .of_discrete
-    ((measurable_pi_apply i).prodMk (measurable_pi_apply j)).aemeasurable
 
 /-- The martingale increments `g (X (j + 1)) - (P g) (X j)` of a finite chain have mean zero. -/
 theorem integral_sub_transitionMatrix_mulVec_markovChainLaw (g : S → ℝ) (j : ℕ) :

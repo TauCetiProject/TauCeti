@@ -8,8 +8,9 @@ module
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.Process.Markov.Chain
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.MarkovChain.MartingaleIncrement
 import TauCeti.Probability.MarkovChain.Mixing.PathLaw
 import TauCeti.Probability.MarkovChain.PoissonEquation.Mixing
@@ -119,19 +120,21 @@ theorem integral_sum_sub_sq_le_of_poisson
     refine Finset.sum_le_sum fun j _ ↦ ?_
     have hV (x : S) : Var[g; κ x] ≤ (c / 2) ^ 2 :=
       (measurable_of_finite g).aemeasurable.variance_le_sq_of_abs_sub_le hc
-    have h := (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le
-      (μ := (κ ^ (B + j) : Kernel S S) ∘ₘ ν) (ν := π) (by simp)
-      fun x y ↦ abs_sub_le_of_nonneg_of_le (variance_nonneg g (κ x)) (hV x) (variance_nonneg _ _)
-        (hV y)).trans
-      (mul_le_mul_of_nonneg_left (κ.tvDist_pow_comp_div_two_le_tvToStationary ν) (sq_nonneg _))
+    have h := κ.abs_integral_comp_eval_markovChainLaw_sub_integral_le (π := π) (ν := ν)
+      (measurable_of_finite fun x ↦ Var[g; κ x])
+      (fun x y ↦ abs_sub_le_of_nonneg_of_le (variance_nonneg g (κ x)) (hV x) (variance_nonneg _ _)
+        (hV y)) (B + j)
+    rw [← integral_map (φ := fun ω : ℕ → S ↦ ω (B + j)) (f := fun x ↦ Var[g; κ x])
+      (measurable_pi_apply _).aemeasurable (measurable_of_finite _).aestronglyMeasurable,
+      Measure.markovChainLaw_map_eval] at h
     linarith [(abs_le.1 h).2]
   -- The boundary term `R` is bounded by `c`, so Minkowski's inequality adds `c` to the `L²` norm.
   set R : (ℕ → S) → ℝ := fun ω ↦ g (ω B) - g (ω (B + n))
   have hR : MemLp R 2 μ :=
     memLp_comp_eval_eval (fun p ↦ g p.1 - g p.2) _ _
   have hRc : ∫ ω, R ω ^ 2 ∂μ ≤ c ^ 2 := by
-    refine (integral_mono hR.integrable_sq (integrable_const (c ^ 2)) fun ω ↦
-      sq_le_sq' (abs_le.1 (hc _ _)).1 (abs_le.1 (hc _ _)).2).trans_eq (by simp)
+    simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
+      TauCeti.integral_norm_sq_le_of_ae_bound (μ := μ) (f := R) (.of_forall fun _ ↦ hc _ _)
   have hS (ω : ℕ → S) : ∑ j ∈ range n, (f (ω (B + j)) - m) = (M + R) ω :=
     κ.sum_range_sub_eq_of_poisson hg (fun j ↦ ω (B + j)) n
   have hmink := hM.sqrt_integral_norm_add_sq_le hR

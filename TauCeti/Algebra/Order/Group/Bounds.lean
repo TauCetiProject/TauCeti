@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Order.Bounds.Basic
+public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 
 /-!
 # Bounded perturbations of bounded-range functions in ordered groups
@@ -15,6 +16,9 @@ In an ordered group, if `range f` is bounded below (respectively above) and the 
 `f i / g i` (respectively `g i / f i`) is bounded above, then `range g` is bounded below
 (respectively above). In a linearly ordered commutative group, a uniform bound on `|g i / f i|ₘ`
 therefore preserves both `BddBelow` and `BddAbove` of `Set.range`.
+
+In a conditionally complete lattice-ordered group, a family of bounded oscillation takes values in
+an interval that starts at its infimum.
 
 ## Main results
 
@@ -26,6 +30,8 @@ therefore preserves both `BddBelow` and `BddAbove` of `Set.range`.
   `BddAbove.range_of_mabs_div_le` / `BddAbove.range_of_abs_sub_le`: two-sided uniform bounds
   `|g i / f i|ₘ ≤ c` (additively `|g i - f i| ≤ c`) preserve `BddBelow` and `BddAbove` of
   `Set.range`.
+* `TauCeti.mem_Icc_iInf_of_forall_le_add` and `TauCeti.mem_Icc_iInf_of_abs_sub_le`: a family of
+  oscillation at most `c` takes values in the interval `[⨅ i, f i, (⨅ i, f i) + c]`.
 -/
 
 public section
@@ -81,3 +87,23 @@ theorem BddAbove.range_of_mabs_div_le (hf : BddAbove (range f)) (hfg : ∀ i, |g
   hf.range_of_div_le fun i ↦ (mabs_div_le_iff.1 (hfg i)).1
 
 end LinearOrderedCommGroup
+
+namespace TauCeti
+
+/-- If `f i ≤ f j + c` for all `i` and `j`, then `f` takes values in the interval of length `c` that
+starts at its infimum. -/
+theorem mem_Icc_iInf_of_forall_le_add {α : Type*} [AddCommGroup α]
+    [ConditionallyCompleteLattice α] [IsOrderedAddMonoid α] {ι : Sort*} {f : ι → α} {c : α}
+    (h : ∀ i j, f i ≤ f j + c) (i : ι) : f i ∈ Icc (⨅ j, f j) ((⨅ j, f j) + c) := by
+  have : Nonempty ι := ⟨i⟩
+  exact ⟨ciInf_le ⟨f i - c, forall_mem_range.2 fun j ↦ sub_le_iff_le_add.2 (h i j)⟩ i,
+    sub_le_iff_le_add.1 (le_ciInf fun j ↦ sub_le_iff_le_add.2 (h i j))⟩
+
+/-- A function of oscillation at most `c` takes values in the interval of length `c` that
+starts at its infimum. -/
+theorem mem_Icc_iInf_of_abs_sub_le {α : Type*} [AddCommGroup α]
+    [ConditionallyCompleteLattice α] [IsOrderedAddMonoid α] {ι : Sort*} {f : ι → α} {c : α}
+    (h : ∀ i j, |f i - f j| ≤ c) (i : ι) : f i ∈ Icc (⨅ j, f j) ((⨅ j, f j) + c) :=
+  mem_Icc_iInf_of_forall_le_add (fun i j ↦ sub_le_iff_le_add'.1 ((le_abs_self _).trans (h i j))) i
+
+end TauCeti
