@@ -210,7 +210,7 @@ abbrev IncreasingFlipClass (n : ℕ) : Type :=
 @[simp]
 theorem IncreasingFlipClass.mk_eq_mk_iff {s t : increasingBinaryTrees n} :
     (⟦s⟧ : IncreasingFlipClass n) = ⟦t⟧ ↔ s.val.FlipEquiv t.val :=
-  Quotient.eq.trans flipSetoid_iff
+  Quotient.eq.trans flipSetoid_apply
 
 /-- **Flip classes are increasing (1,2)-trees**: forgetting the distinction between left and right
 children is a bijection from the flip classes of the increasing binary trees labeled by
@@ -220,7 +220,7 @@ noncomputable def flipClassEquivIncreasingOneTwoTrees (n : ℕ) :
   (Quotient.congrRight fun (s t : increasingBinaryTrees (n + 1)) ↦ by
     rw [Setoid.ker_def, Subtype.mk_eq_mk,
       parentFun_eq_parentFun_iff_flipEquiv s.property t.property]
-    exact flipSetoid_iff).trans <|
+    exact flipSetoid_apply).trans <|
     Setoid.quotientKerEquivOfSurjective
       (fun t : increasingBinaryTrees (n + 1) ↦
         (⟨t.val.parentFun, parentFun_mem_increasingOneTwoTrees t.property⟩ :

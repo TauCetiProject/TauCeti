@@ -270,7 +270,7 @@ variable (α) in
 def flipSetoid : Setoid (BinaryTree α) := ⟨FlipEquiv, FlipEquiv.equivalence⟩
 
 @[simp]
-theorem flipSetoid_iff {s t : BinaryTree α} : flipSetoid α s t ↔ s.FlipEquiv t := Iff.rfl
+theorem flipSetoid_apply {s t : BinaryTree α} : flipSetoid α s t ↔ s.FlipEquiv t := Iff.rfl
 
 /-- Only the empty tree is flip equivalent to the empty tree. -/
 @[simp]
