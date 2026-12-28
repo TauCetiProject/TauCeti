@@ -46,7 +46,7 @@ maximal order of the division algebra of invariant `1 / n`.
 
 ## Main results
 
-* `TauCeti.CyclicAlgebraPresentation.coord_coeff_mul`,
+* `TauCeti.CyclicAlgebraPresentation.coord_ι_mul`,
   `TauCeti.CyclicAlgebraPresentation.coord_gen_mul`: left multiplication by `B` and by `Π` in
   coordinates.
 * `TauCeti.CyclicAlgebraPresentation.adjoin_eq_top`: `B` and `Π` generate `D`.
@@ -74,15 +74,15 @@ variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
 structure CyclicAlgebraPresentation (σ : B →ₐ[R] B) (π : R) (n : ℕ) (D : Type*) [Ring D]
     [Algebra R D] where
   /-- The map from the coefficients. -/
-  coeff : B →ₐ[R] D
+  ι : B →ₐ[R] D
   /-- The generator `Π`. -/
   gen : D
   /-- Moving `Π` past a coefficient applies `σ` to it. -/
-  gen_mul_coeff (b : B) : gen * coeff b = coeff (σ b) * gen
+  gen_mul_ι (b : B) : gen * ι b = ι (σ b) * gen
   /-- The `n`th power of `Π` is `π`. -/
   gen_pow : gen ^ n = algebraMap R D π
   /-- The powers `1, Π, …, Π ^ (n - 1)` are a left basis over the coefficients. -/
-  bijective_sum : Function.Bijective fun x : Fin n → B ↦ ∑ j, coeff (x j) * gen ^ (j : ℕ)
+  bijective_sum : Function.Bijective fun x : Fin n → B ↦ ∑ j, ι (x j) * gen ^ (j : ℕ)
 
 namespace CyclicAlgebraPresentation
 
@@ -92,26 +92,26 @@ variable {σ : B →ₐ[R] B} {π : R} {n : ℕ} {D : Type*} [Ring D] [Algebra R
 /-- The coordinates in the left basis `1, Π, …, Π ^ (n - 1)`. -/
 noncomputable def coord : D ≃ₗ[R] (Fin n → B) :=
   (LinearEquiv.ofBijective
-    (∑ j : Fin n, LinearMap.mulRight R (h.gen ^ (j : ℕ)) ∘ₗ h.coeff.toLinearMap ∘ₗ
+    (∑ j : Fin n, LinearMap.mulRight R (h.gen ^ (j : ℕ)) ∘ₗ h.ι.toLinearMap ∘ₗ
       LinearMap.proj j)
     (by convert h.bijective_sum with x; simp)).symm
 
 /-- The element with coordinates `x` is `∑ j, x j Π ^ j`. -/
 @[simp]
 theorem coord_symm_apply (x : Fin n → B) :
-    h.coord.symm x = ∑ j, h.coeff (x j) * h.gen ^ (j : ℕ) := by
+    h.coord.symm x = ∑ j, h.ι (x j) * h.gen ^ (j : ℕ) := by
   simp [coord]
 
 /-- Every element is the combination of the powers of `Π` with its coordinates. -/
-theorem sum_coeff_coord_mul_gen_pow (d : D) :
-    ∑ j, h.coeff (h.coord d j) * h.gen ^ (j : ℕ) = d := by
+theorem sum_ι_coord_mul_gen_pow (d : D) :
+    ∑ j, h.ι (h.coord d j) * h.gen ^ (j : ℕ) = d := by
   rw [← coord_symm_apply, LinearEquiv.symm_apply_apply]
 
 /-- Left multiplication by a coefficient multiplies the coordinates by it. -/
 @[simp]
-theorem coord_coeff_mul (b : B) (d : D) : h.coord (h.coeff b * d) = b • h.coord d := by
+theorem coord_ι_mul (b : B) (d : D) : h.coord (h.ι b * d) = b • h.coord d := by
   rw [← LinearEquiv.eq_symm_apply, coord_symm_apply]
-  conv_lhs => rw [← h.sum_coeff_coord_mul_gen_pow d]
+  conv_lhs => rw [← h.sum_ι_coord_mul_gen_pow d]
   simp [Finset.mul_sum, mul_assoc]
 
 /-- The powers of `Π` are the standard basis in the coordinates. -/
@@ -125,8 +125,8 @@ theorem coord_one [NeZero n] : h.coord 1 = Pi.single 0 1 := by
 
 /-- A coefficient has only the coordinate at the place `0`. -/
 @[simp]
-theorem coord_coeff [NeZero n] (b : B) : h.coord (h.coeff b) = Pi.single 0 b := by
-  simpa [← Pi.single_smul] using h.coord_coeff_mul b 1
+theorem coord_ι [NeZero n] (b : B) : h.coord (h.ι b) = Pi.single 0 b := by
+  simpa [← Pi.single_smul] using h.coord_ι_mul b 1
 
 /-- Left multiplication by `u` on the sums `∑ j, f (x j) * u ^ j`, if `u` satisfies the relations of
 `Π`. -/
@@ -154,19 +154,19 @@ theorem coord_gen_mul [NeZero n] (d : D) (j : Fin n) :
   suffices h.gen * d = h.coord.symm fun j ↦
       (if j = 0 then algebraMap R B π else 1) * σ (h.coord d (j - 1)) by
     rw [this, LinearEquiv.apply_symm_apply]
-  conv_lhs => rw [← h.sum_coeff_coord_mul_gen_pow d]
-  rw [mul_sum_mul_pow h.coeff h.gen h.gen_mul_coeff h.gen_pow, coord_symm_apply]
+  conv_lhs => rw [← h.sum_ι_coord_mul_gen_pow d]
+  rw [mul_sum_mul_pow h.ι h.gen h.gen_mul_ι h.gen_pow, coord_symm_apply]
 
 /-- The coefficients and `Π` generate the algebra. -/
-theorem adjoin_eq_top : Algebra.adjoin R (insert h.gen (Set.range h.coeff)) = ⊤ := by
+theorem adjoin_eq_top : Algebra.adjoin R (insert h.gen (Set.range h.ι)) = ⊤ := by
   refine eq_top_iff.2 fun d _ ↦ ?_
-  rw [← h.sum_coeff_coord_mul_gen_pow d]
+  rw [← h.sum_ι_coord_mul_gen_pow d]
   exact sum_mem fun j _ ↦ mul_mem (Algebra.subset_adjoin (Set.mem_insert_of_mem _ ⟨_, rfl⟩))
     (pow_mem (Algebra.subset_adjoin (Set.mem_insert _ _)) _)
 
 /-- An algebra map out of `D` is determined by its values on the coefficients and on `Π`. -/
 theorem algHom_ext {E : Type*} [Semiring E] [Algebra R E] {f g : D →ₐ[R] E}
-    (hc : f.comp h.coeff = g.comp h.coeff) (hu : f h.gen = g h.gen) : f = g :=
+    (hc : f.comp h.ι = g.comp h.ι) (hu : f h.gen = g h.gen) : f = g :=
   AlgHom.ext_of_adjoin_eq_top h.adjoin_eq_top <| by
     rintro _ (rfl | ⟨b, rfl⟩)
     exacts [hu, DFunLike.congr_fun hc b]
@@ -201,10 +201,10 @@ private theorem liftLinear_mul (d e : D) :
     induction k with
     | zero => simp
     | succ k ih => simp only [pow_succ', mul_assoc, h.liftLinear_gen_mul f u hu hpow, ih]
-  have hcoeff (b : B) (x : D) : h.liftLinear f u (h.coeff b * x) = f b * h.liftLinear f u x := by
+  have hι (b : B) (x : D) : h.liftLinear f u (h.ι b * x) = f b * h.liftLinear f u x := by
     simp [liftLinear_apply, Finset.mul_sum, mul_assoc]
-  conv_lhs => rw [← h.sum_coeff_coord_mul_gen_pow d]
-  simp only [Finset.sum_mul, map_sum, mul_assoc, hcoeff, hgen, liftLinear_apply _ _ _ d]
+  conv_lhs => rw [← h.sum_ι_coord_mul_gen_pow d]
+  simp only [Finset.sum_mul, map_sum, mul_assoc, hι, hgen, liftLinear_apply _ _ _ d]
 
 /-- **The universal property**: an algebra map `f` on the coefficients and an element `u` which
 satisfies the relations of `Π` define an algebra map out of `D`. -/
@@ -217,7 +217,7 @@ theorem lift_apply (d : D) :
   simp [lift, liftLinear_apply]
 
 @[simp]
-theorem lift_coeff (b : B) : h.lift f u hu hpow (h.coeff b) = f b := by
+theorem lift_ι (b : B) : h.lift f u hu hpow (h.ι b) = f b := by
   simp [lift_apply, Pi.single_apply, apply_ite f, ite_mul]
 
 @[simp]
@@ -238,7 +238,7 @@ private theorem eq_of_neZero {d e : D} (H : ∀ _ : NeZero n, d = e) : d = e := 
   · exact H ⟨hn⟩
 
 private theorem coord_symm_coord_eq_lift [NeZero n] (d : D) :
-    h'.coord.symm (h.coord d) = h.lift h'.coeff h'.gen h'.gen_mul_coeff h'.gen_pow d := by
+    h'.coord.symm (h.coord d) = h.lift h'.ι h'.gen h'.gen_mul_ι h'.gen_pow d := by
   rw [coord_symm_apply, lift_apply]
 
 /-- **Uniqueness**: two algebras with presentations for the same `σ`, `π` and `n` are isomorphic, by
@@ -253,7 +253,7 @@ theorem coord_algEquiv (d : D) : h'.coord (h.algEquiv h' d) = h.coord d := by
   simp [algEquiv, -coord_symm_apply]
 
 @[simp]
-theorem algEquiv_coeff (b : B) : h.algEquiv h' (h.coeff b) = h'.coeff b :=
+theorem algEquiv_ι (b : B) : h.algEquiv h' (h.ι b) = h'.ι b :=
   h'.eq_of_neZero fun _ ↦ h'.coord.injective (by simp)
 
 @[simp]
@@ -285,7 +285,7 @@ theorem forall_mulLeft_mem_invtSubmodule_iff {A κ : Type*} [Semiring A] [Algebr
     {b : κ → B} (hb : Algebra.adjoin R (Set.range b) = ⊤) (N : Submodule A (A ⊗[R] D)) :
     (∀ d, N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft R d).baseChange A)) ↔
       N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft R h.gen).baseChange A) ∧
-        ∀ k, N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft R (h.coeff (b k))).baseChange A) := by
+        ∀ k, N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft R (h.ι (b k))).baseChange A) := by
   refine ⟨fun H ↦ ⟨H _, fun _ ↦ H _⟩, fun ⟨hu, hc⟩ d ↦ ?_⟩
   -- the action of `D` on the base change, as an algebra map
   let φ : D →ₐ[R] Module.End A (A ⊗[R] D) :=
@@ -294,13 +294,13 @@ theorem forall_mulLeft_mem_invtSubmodule_iff {A κ : Type*} [Semiring A] [Algebr
   -- left multiplication
   have hφ (d : D) : φ d = (LinearMap.mulLeft R d).baseChange A := rfl
   simp only [← hφ] at hu hc ⊢
-  have htop : Algebra.adjoin R (insert h.gen (h.coeff '' Set.range b)) = ⊤ := by
+  have htop : Algebra.adjoin R (insert h.gen (h.ι '' Set.range b)) = ⊤ := by
     refine eq_top_iff.2 (h.adjoin_eq_top.ge.trans (Algebra.adjoin_le (Set.insert_subset
       (Algebra.subset_adjoin (Set.mem_insert _ _)) ?_)))
     rw [← AlgHom.coe_range, ← Algebra.map_top, ← hb, AlgHom.map_adjoin]
     exact SetLike.coe_subset_coe.2 (Algebra.adjoin_mono (Set.subset_insert _ _))
   refine mem_invtSubmodule_of_mem_adjoin (R := R)
-    (s := φ '' insert h.gen (h.coeff '' Set.range b)) ?_ ?_
+    (s := φ '' insert h.gen (h.ι '' Set.range b)) ?_ ?_
   · rintro _ ⟨_, rfl | ⟨_, ⟨k, rfl⟩, rfl⟩, rfl⟩
     exacts [hu, hc k]
   · rw [← AlgHom.map_adjoin, htop]
@@ -436,7 +436,7 @@ noncomputable def cyclicAlgebra [NeZero n] (hσ : σ ^ n = 1) :
       | succ k ih => rw [pow_succ', mul_assoc]; exact shift_mul_mem σ π n hσ ih
 
 /-- The map from the coefficients to the cyclic algebra. -/
-private noncomputable def cyclicAlgebraCoeff [NeZero n] (hσ : σ ^ n = 1) :
+private noncomputable def cyclicAlgebraι [NeZero n] (hσ : σ ^ n = 1) :
     B →ₐ[R] cyclicAlgebra σ π n hσ :=
   (Algebra.lsmul R R (Fin n → B)).codRestrict _ fun b ↦ by
     have h := lsmul_mul_shift_pow_mem σ π n b 0
@@ -450,15 +450,15 @@ private noncomputable def cyclicAlgebraGen [NeZero n] (hσ : σ ^ n = 1) :
     rwa [Fin.val_zero, pow_zero, map_one, mul_one, mul_one] at h⟩
 
 @[simp]
-private theorem val_cyclicAlgebraCoeff [NeZero n] (hσ : σ ^ n = 1) (b : B) :
-    (cyclicAlgebraCoeff σ π n hσ b).val = Algebra.lsmul R R (Fin n → B) b := rfl
+private theorem val_cyclicAlgebraι [NeZero n] (hσ : σ ^ n = 1) (b : B) :
+    (cyclicAlgebraι σ π n hσ b).val = Algebra.lsmul R R (Fin n → B) b := rfl
 
 @[simp]
 private theorem val_cyclicAlgebraGen [NeZero n] (hσ : σ ^ n = 1) :
     (cyclicAlgebraGen σ π n hσ).val = shift σ π n := rfl
 
 private theorem val_sum_cyclicAlgebra [NeZero n] (hσ : σ ^ n = 1) (x : Fin n → B) :
-    (∑ j, cyclicAlgebraCoeff σ π n hσ (x j) * cyclicAlgebraGen σ π n hσ ^ (j : ℕ) :
+    (∑ j, cyclicAlgebraι σ π n hσ (x j) * cyclicAlgebraGen σ π n hσ ^ (j : ℕ) :
       cyclicAlgebra σ π n hσ).val = lmulSum σ π n x := by
   simp [lmulSum_apply]
 
@@ -466,9 +466,9 @@ private theorem val_sum_cyclicAlgebra [NeZero n] (hσ : σ ^ n = 1) (x : Fin n �
 relations of `TauCeti.CyclicAlgebraPresentation` are consistent as soon as `σ ^ n = 1`. -/
 noncomputable def cyclicAlgebraPresentation [NeZero n] (hσ : σ ^ n = 1) :
     CyclicAlgebraPresentation σ π n (cyclicAlgebra σ π n hσ) where
-  coeff := cyclicAlgebraCoeff σ π n hσ
+  ι := cyclicAlgebraι σ π n hσ
   gen := cyclicAlgebraGen σ π n hσ
-  gen_mul_coeff b := Subtype.ext (by simpa using shift_mul_lsmul σ π n b)
+  gen_mul_ι b := Subtype.ext (by simpa using shift_mul_lsmul σ π n b)
   gen_pow := Subtype.ext (by simpa [Algebra.algebraMap_eq_smul_one] using shift_pow_card σ π n hσ)
   bijective_sum := by
     refine ⟨fun x y hxy ↦ ?_, fun ⟨f, x, hx⟩ ↦

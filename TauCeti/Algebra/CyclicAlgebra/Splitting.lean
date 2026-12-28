@@ -28,7 +28,7 @@ over `B` which are upper triangular modulo `π`.
 
 ## Main results
 
-* `TauCeti.CyclicAlgebraPresentation.splitCoords_mulLeft_coeff`,
+* `TauCeti.CyclicAlgebraPresentation.splitCoords_mulLeft_ι`,
   `TauCeti.CyclicAlgebraPresentation.splitCoords_mulLeft_gen`: the action of the coefficients
   and of `Π` in these coordinates.
 
@@ -74,8 +74,8 @@ theorem splitCoords_tmul (c : B) (d : D) (i k : Fin n) :
 
 /-- **The coefficients act by scalars** on the summands of the splitting: `c` acts on the summand
 `i` as `gⁱ(c)`. -/
-theorem splitCoords_mulLeft_coeff (c : B) (x : B ⊗[R] D) (i : Fin n) :
-    h.splitCoords hg hn ((LinearMap.mulLeft R (h.coeff c)).baseChange B x) i =
+theorem splitCoords_mulLeft_ι (c : B) (x : B ⊗[R] D) (i : Fin n) :
+    h.splitCoords hg hn ((LinearMap.mulLeft R (h.ι c)).baseChange B x) i =
       (g ^ (i : ℕ) • c) • h.splitCoords hg hn x i := by
   induction x with
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy, smul_add]

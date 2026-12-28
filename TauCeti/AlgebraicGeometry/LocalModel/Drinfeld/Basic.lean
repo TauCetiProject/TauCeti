@@ -77,7 +77,7 @@ noncomputable abbrev drinfeldDatum [Module.Finite O O'] [Module.Projective O O']
   src _ := 0
   tgt _ := 0
   trans _ := LinearMap.mulLeft O h.gen
-  act _ k := LinearMap.mulLeft O (h.coeff (b k))
+  act _ k := LinearMap.mulLeft O (h.ι (b k))
   left := Empty.elim
   right := Empty.elim
   form := Empty.elim
@@ -96,7 +96,7 @@ theorem isPoint_drinfeldDatum_iff (hb : Algebra.adjoin O (Set.range b) = ⊤)
     (drinfeldDatum h b).IsPoint N ↔
       ∃ hN : ∀ d, (N 0).toSubmodule ∈
           Module.End.invtSubmodule ((LinearMap.mulLeft O d).baseChange A),
-        quotientDetPoly (N 0) (fun k ↦ LinearMap.mulLeft O (h.coeff (b k))) (fun _ ↦ hN _) =
+        quotientDetPoly (N 0) (fun k ↦ LinearMap.mulLeft O (h.ι (b k))) (fun _ ↦ hN _) =
           MvPolynomial.map (algebraMap O A)
             (LinearMap.projectiveDetPoly fun k ↦ LinearMap.mulLeft O (b k)) := by
   constructor

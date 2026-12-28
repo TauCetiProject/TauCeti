@@ -88,11 +88,11 @@ private def splitAct (g : G) (n : ℕ) (k : κ) (i : Fin n) : Matrix (Fin 1) (Fi
   Matrix.of fun _ _ ↦ g ^ (i : ℕ) • b k
 
 omit [Fintype κ] in
-private theorem splitCoords_mulLeft_coeff (k : κ) (x : O' ⊗[O] D) :
-    splitCoords hg hn h ((LinearMap.mulLeft O (h.coeff (b k))).baseChange O' x) =
+private theorem splitCoords_mulLeft_ι (k : κ) (x : O' ⊗[O] D) :
+    splitCoords hg hn h ((LinearMap.mulLeft O (h.ι (b k))).baseChange O' x) =
       splitAct b g n k • splitCoords hg hn h x := by
   ext i a l
-  simp [splitCoords_apply, h.splitCoords_mulLeft_coeff hg hn, splitAct]
+  simp [splitCoords_apply, h.splitCoords_mulLeft_ι hg hn, splitAct]
 
 private theorem splitCoords_mulLeft_gen (x : O' ⊗[O] D) (i : Fin n) (a : Fin 1) :
     splitCoords hg hn h ((LinearMap.mulLeft O h.gen).baseChange O' x) i a =
@@ -199,7 +199,7 @@ private theorem isPoint_iff (N : Fin 1 → G(n, A ⊗[O'] (O' ⊗[O] D); A)) :
             (P i).toSubmodule) ∧
         isotypicPoint (splitCoords hg hn h) rank_eq P = N 0 := by
   have key := exists_isotypicPoint_eq_iff (A := A) (d := fun _ ↦ 1) (rank_eq (n := n))
-    (splitCoords_mulLeft_coeff hg hn h b) (span_range_splitAct hg hn hb) (N 0)
+    (splitCoords_mulLeft_ι hg hn h b) (span_range_splitAct hg hn hb) (N 0)
   rw [← map_detPoly_eq hg hn h b] at key
   constructor
   · intro H
