@@ -12,10 +12,10 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Tangent
 /-!
 # The Lie algebra of the center in characteristic zero
 
-For a connected affine group of finite type over an algebraically closed field of
-characteristic zero, the Lie algebra of its scheme-theoretic center is the center of its
-Lie algebra. Connectedness ensures that a Lie-central vector is fixed by the whole adjoint
-representation. This identifies the kernel of the differential of the center quotient.
+For a geometrically connected affine group of finite type over a field of characteristic zero, the
+Lie algebra of its scheme-theoretic center is the center of its Lie algebra. Connectedness ensures
+that a Lie-central vector is fixed by the whole adjoint representation. This identifies the kernel
+of the differential of the center quotient.
 
 The two descriptions of adjoint invariants are those of `Center.Tangent` and
 `Tangent.Lie.Adjoint.Fixed`.
@@ -34,15 +34,13 @@ namespace TauCeti.FiniteTypeCommHopfAlgCat
 
 universe u
 
-variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
-variable (H : FiniteTypeCommHopfAlgCat.{u, u} k) [ConnectedSpace (PrimeSpectrum H)]
-
 attribute [local instance] Derivation.adjointComodule
 
-/-- The Lie algebra of the scheme-theoretic center of a connected affine group over an
-algebraically closed field of characteristic zero is the center of the tangent Lie algebra. -/
-@[simp]
-theorem lieSubalgebra_centerDefiningIdeal_eq_center :
+/-- The Lie algebra of the scheme-theoretic center of a geometrically connected affine group over a
+field of characteristic zero is the center of the tangent Lie algebra. -/
+theorem lieSubalgebra_centerDefiningIdeal_eq_center
+    {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) :
     (CommHopfAlgCat.centerDefiningIdeal H.obj).lieSubalgebra (B := k) =
       (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra := by
   apply le_antisymm (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).lieSubalgebra_le_center
@@ -56,7 +54,7 @@ theorem lieSubalgebra_centerDefiningIdeal_eq_center :
     apply e.injective
     simp only [LieHom.map_lie, LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply, map_zero]
     exact hd (e x)
-  have hfixed := (coact_adjointComodule_eq_tmul_one_iff_mem_center H (e.symm d)).mpr hx
+  have hfixed := (coact_adjointComodule_eq_tmul_one_iff_mem_center hH (e.symm d)).mpr hx
   have hmem :=
     (coact_adjointComodule_eq_tmul_one_iff_mem_lieSubalgebra_centerDefiningIdeal
       H.obj (e.symm d)).mp hfixed

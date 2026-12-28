@@ -220,6 +220,12 @@ theorem multiplesDivisor_zero (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     E.multiplesDivisor P 0 = ⊤ := by
   simp [multiplesDivisor]
 
+/-- The divisor of the first `N` multiples of the zero section is the zero section counted `N`
+times. -/
+@[simp]
+theorem multiplesDivisor_one_left (N : ℕ) : E.multiplesDivisor 1 N = E.zero.ker ^ N := by
+  simp [multiplesDivisor, hom_one_left]
+
 /-- **No point has exact order zero over a nonempty base**: the divisor of the first zero multiples
 is empty, and the unit of a group structure on it would be a section of it over `S`. -/
 theorem isEmpty_of_isOfExactOrder_zero {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
@@ -443,8 +449,7 @@ theorem isOfExactOrder_one_iff {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} :
     E.IsOfExactOrder P 1 ↔ P = 1 := by
   refine ⟨fun h ↦ by simpa using h.pow_eq_one, ?_⟩
   rintro rfl
-  have hD : E.multiplesDivisor 1 1 = E.zero.ker := by
-    simp [multiplesDivisor, hom_one_left]
+  have hD : E.multiplesDivisor 1 1 = E.zero.ker := by simp
   let i : Over.mk ((E.multiplesDivisor 1 1).subschemeι ≫ E.structureMap) ⟶
       Over.mk E.structureMap := Over.homMk (E.multiplesDivisor 1 1).subschemeι
   have : IsClosedImmersion i.left :=

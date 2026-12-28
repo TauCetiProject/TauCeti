@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.NonUnitalSubring.Defs
 public import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.LinearAlgebra.Basis.CoordinateSubring
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Span.Unitriangular
 
@@ -44,6 +46,8 @@ supported at smaller rank. If `s j = p j - σ (p j)` with `p j ∈ N`, then
 ## Main results
 
 * `Module.Basis.eq_zero_of_map_eq_self_of_forall_repr_mem`: uniqueness.
+* `Module.Basis.eq_of_map_eq_self_of_sub_mem_smul`: uniqueness over two rings of coefficients, for a
+  map that fixes the basis.
 * `Module.Basis.exists_map_eq_self_of_sub_mem_span_image_apply_lt`: existence.
 * `Module.Basis.map_barInvariant`, `Module.Basis.barInvariant_sub_mem_span`,
   `Module.Basis.repr_barInvariant_sub_mem`: the properties of the `c i`, and
@@ -123,6 +127,31 @@ theorem eq_zero_of_map_eq_self_of_forall_repr_mem
       simp [map_smulₛₗ, hrepr j fun hlt ↦ hlt.not_ge (hmax hj hlt.le),
         Finsupp.single_eq_of_ne hjm.symm]
   rw [← h, hx]
+
+/-- **Uniqueness over two rings of coefficients.** Let `K` be an algebra over the rings `R` and `O`,
+and let `N` be an ideal of `O` such that `0` is the only element of `K` that is fixed by `σ` and
+lies both in the image of `R` and in the image of `N`. Let the `σ`-semilinear map `β` fix the
+vectors of the `K`-basis `b`. If a vector `x` of the `R`-span of `b` is fixed by `β` and congruent
+to `b i` modulo `N` times the `O`-span of `b`, then `x = b i`. -/
+theorem eq_of_map_eq_self_of_sub_mem_smul {ι K E R O : Type*} [Ring K] [AddCommGroup E] [Module K E]
+    [CommRing R] [Algebra R K] [Module R E] [IsScalarTower R K E] [CommSemiring O] [Algebra O K]
+    [Module O E] [IsScalarTower O K E] {σ : K →+* K} {β : E →ₛₗ[σ] E} (b : Basis ι K E)
+    (hb : ∀ i, β (b i) = b i) {N : Ideal O}
+    (hN : ∀ r : R, ∀ p ∈ N, algebraMap R K r = algebraMap O K p →
+      σ (algebraMap R K r) = algebraMap R K r → algebraMap R K r = 0)
+    {x : E} {i : ι} (hx : x ∈ span R (Set.range b)) (hβ : β x = x)
+    (hxi : x - b i ∈ N • span O (Set.range b)) : x = b i := by
+  -- All indices get the same rank: `β` is unitriangular since it fixes the basis.
+  refine sub_eq_zero.mp <| b.eq_zero_of_map_eq_self_of_forall_repr_mem (fun _ ↦ 0) (β := β)
+    (N := {c | (∃ r : R, algebraMap R K r = c) ∧ ∃ p ∈ N, algebraMap O K p = c})
+    (fun j ↦ by simp [hb]) ?_ (by rw [map_sub, hβ, hb]) fun l ↦
+      ⟨(b.mem_span_range_iff_forall_repr_mem _).mp (sub_mem hx (subset_span ⟨i, rfl⟩)) l, ?_⟩
+  · rintro _ ⟨⟨r, rfl⟩, p, hp, hpr⟩
+    exact hN r p hp hpr.symm
+  · obtain ⟨a, ha, hax⟩ := (mem_ideal_smul_span_iff_exists_sum N b _).mp hxi
+    have h := b.repr_linearCombination (a.mapRange (algebraMap O K) (map_zero _))
+    rw [Finsupp.linearCombination_mapRange_algebraMap, Finsupp.linearCombination_apply, hax] at h
+    exact ⟨a l, ha l, by rw [h, Finsupp.mapRange_apply]⟩
 
 /-- **Existence.** Let `β` be unitriangular in the basis `b`, with `β (β (b i)) = b i`, and suppose
 that every `s` with `σ s = -s` is `p - σ p` for some `p ∈ N`. Then for each `i` there is a vector

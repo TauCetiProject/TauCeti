@@ -8,6 +8,8 @@ module
 public import TauCeti.KnotTheory.Grid.Commutation.Move
 public import TauCeti.KnotTheory.Grid.Diagram.Components
 
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+
 /-!
 # Cross-commutations of grid diagrams
 
@@ -179,6 +181,12 @@ theorem ColumnsInterleaving.not_columnsNoninterleaving {a b : Fin n}
     (h : G.ColumnsInterleaving a b) : ¬G.ColumnsNoninterleaving a b :=
   ((columnsInterleaving_iff_not_columnsNoninterleaving G a b).mp h).1
 
+/-- Relabeling columns transports interleaving through the inverse permutation. -/
+@[simp]
+theorem columnsInterleaving_relabelColumns (κ : Equiv.Perm (Fin n)) (a b : Fin n) :
+    (G.relabelColumns κ).ColumnsInterleaving a b ↔ G.ColumnsInterleaving (κ.symm a) (κ.symm b) := by
+  simp only [columnsInterleaving_iff, mem_columnArc, relabelColumns_O_apply, relabelColumns_X_apply]
+
 /-- Exchanging two columns exchanges their roles in the interleaving condition. -/
 @[simp]
 theorem columnsInterleaving_swapColumns (a b : Fin n) :
@@ -225,6 +233,42 @@ in the original diagram. -/
 theorem rowsInterleaving_transpose (a b : Fin n) :
     G.transpose.RowsInterleaving a b ↔ G.ColumnsInterleaving a b := by
   rw [← columnsInterleaving_transpose, transpose_transpose]
+
+/-- Relabeling rows transports interleaving through the inverse permutation. -/
+@[simp]
+theorem rowsInterleaving_relabelRows (ρ : Equiv.Perm (Fin n)) (a b : Fin n) :
+    (G.relabelRows ρ).RowsInterleaving a b ↔ G.RowsInterleaving (ρ.symm a) (ρ.symm b) := by
+  rw [← columnsInterleaving_transpose, relabelRows_transpose, columnsInterleaving_relabelColumns,
+    columnsInterleaving_transpose]
+
+/-- Exchanging the markings preserves alternation of column endpoints. -/
+@[simp]
+theorem columnsInterleaving_swapMarkings (a b : Fin n) :
+    G.swapMarkings.ColumnsInterleaving a b ↔ G.ColumnsInterleaving a b := by
+  simp only [columnsInterleaving_iff, mem_columnArc, swapMarkings_O, swapMarkings_X]
+  tauto
+
+/-- Exchanging the markings preserves alternation of row endpoints. -/
+@[simp]
+theorem rowsInterleaving_swapMarkings (a b : Fin n) :
+    G.swapMarkings.RowsInterleaving a b ↔ G.RowsInterleaving a b := by
+  rw [← columnsInterleaving_transpose, swapMarkings_transpose, columnsInterleaving_swapMarkings,
+    columnsInterleaving_transpose]
+
+/-- Vertical reflection reverses the labels of the interleaving columns. -/
+@[simp]
+theorem columnsInterleaving_mirror (a b : Fin n) :
+    G.mirror.ColumnsInterleaving a b ↔ G.ColumnsInterleaving a.rev b.rev := by
+  rw [mirror_def, columnsInterleaving_relabelColumns, Fin.revPerm_symm, Fin.revPerm_apply,
+    Fin.revPerm_apply]
+
+/-- Vertical reflection preserves alternation of row endpoints. -/
+@[simp]
+theorem rowsInterleaving_mirror (a b : Fin n) :
+    G.mirror.RowsInterleaving a b ↔ G.RowsInterleaving a b := by
+  simp only [← columnsInterleaving_transpose, mirror_def, relabelColumns_transpose,
+    columnsInterleaving_iff, mem_columnArc, relabelRows_O_apply, relabelRows_X_apply,
+    Fin.revPerm_apply, Grid.mem_cIoo_rev_rev, or_comm]
 
 /-- Interleaving of rows is symmetric in the two rows. -/
 theorem rowsInterleaving_comm (a b : Fin n) :

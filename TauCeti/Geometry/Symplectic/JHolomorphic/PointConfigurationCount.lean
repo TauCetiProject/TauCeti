@@ -27,10 +27,12 @@ configuration is a compatible configuration whose images cover every point
 of the point configurations. Without points this is the count of index-zero classes
 (`TauCeti.pointConfigurationCount_of_isEmpty`). The finiteness, area-cutoff and conditional
 comparison statements carry over, and the count does not depend on how the points are labelled
-(`TauCeti.pointConfigurationCount_map_equiv`). If compatible candidates carry disjoint sets of
-points, the components of a point configuration partition the points
-(`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). With at least one point, the count in
-class zero vanishes (`TauCeti.pointConfigurationCount_zero`), and with infinitely many points the
+(`TauCeti.pointConfigurationCount_map_equiv`). A nonzero count comes from a point configuration
+whose components all have nonzero weight
+(`TauCeti.exists_mem_pointConfigurations_of_pointConfigurationCount_ne_zero`). If compatible
+candidates carry disjoint sets of points, the components of a point configuration partition the
+points (`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). With at least one point, the count
+in class zero vanishes (`TauCeti.pointConfigurationCount_zero`), and with infinitely many points the
 count vanishes in every class (`TauCeti.pointConfigurationCount_eq_zero_of_infinite`). With
 finitely many points and finitely many configurations, inclusion–exclusion over the sets of points
 writes the count through the points as an alternating sum of counts without points, over the
@@ -262,6 +264,15 @@ theorem pointConfigurationCount_eq_of_pointConfigurations_eq_singleton {S : ι} 
     pointConfigurationCount r cls pts w s A = w S k := by
   rw [pointConfigurationCount_def, h, finsum_mem_singleton, Finsupp.prod,
     Finsupp.support_single S hk, Finset.prod_singleton, Finsupp.single_eq_same]
+
+/-- A nonzero count through the points comes from a point configuration all of whose components
+have nonzero weight. -/
+theorem exists_mem_pointConfigurations_of_pointConfigurationCount_ne_zero
+    (h : pointConfigurationCount r cls pts w s A ≠ 0) :
+    ∃ l ∈ pointConfigurations r cls pts s A, ∀ c ∈ l.support, w c (l c) ≠ 0 := by
+  rw [pointConfigurationCount_def] at h
+  obtain ⟨l, hl, hw⟩ := exists_ne_zero_of_finsum_mem_ne_zero h
+  exact ⟨l, hl, fun c hc h0 ↦ hw (Finset.prod_eq_zero hc h0)⟩
 
 /-- Without points, the count through the points is the configuration count. -/
 @[simp]

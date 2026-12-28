@@ -42,7 +42,9 @@ corresponding energy, and a cutoff once it is infinite.
 
 ## Main results
 
-* `TauCeti.IsPredictableField.of_measurable`: deterministic measurable fields are predictable.
+* `TauCeti.IsPredictableField.of_measurable`: deterministic measurable fields are predictable, and
+  so are random variables known at the time zero, as fields constant in time and space
+  (`TauCeti.IsPredictableField.of_measurable_zero`).
 * `TauCeti.IsPredictableField.measurable_apply`: a predictable field at the time `s` is known at the
   time `s`.
 * `TauCeti.IsPredictableField.measurable_fieldEnergy`: the energy up to `T` is known at time `T`.
@@ -120,6 +122,12 @@ theorem of_measurable {f : ℝ≥0 → E → ℝ} (hf : Measurable fun z : ℝ�
     IsPredictableField ℱ fun s y _ ↦ f s y := by
   rw [isPredictableField_iff]
   exact hf.comp ((ℱ.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd)
+
+/-- A random variable known at the time zero, constant in time and space, is a predictable field. -/
+theorem of_measurable_zero {F : Ω → ℝ} (hF : Measurable[ℱ 0] F) :
+    IsPredictableField ℱ fun _ (_ : E) ω ↦ F ω :=
+  of_isStronglyPredictable <| isStronglyPredictable_const_bot <| by
+    simpa only [bot_eq_zero] using hF.stronglyMeasurable
 
 /-- The zero field is predictable. -/
 protected theorem zero : IsPredictableField ℱ (0 : ℝ≥0 → E → Ω → ℝ) := by
