@@ -21,7 +21,7 @@ Two checks of `TauCeti.Probability.IsDependencyGraph` and of the variable model
 * **Pairwise independence is not enough.** Let `ε 0, ε 1, ε 2` be independent Rademacher signs and
   let `pairProduct ε i` be the product of the two signs other than `ε i`. The three products are
   pairwise independent (`pairwise_indepFun_pairProduct`), but their product is `1`
-  (`prod_pairProduct`), so the singletons `{i}` are not a dependency graph
+  almost surely (`ae_prod_pairProduct_eq_one`), so the singletons `{i}` are not a dependency graph
   (`not_isDependencyGraph_pairProduct`). The variable model gives the complete graph, because any
   two of the index pairs `{1, 2}`, `{2, 0}`, `{0, 1}` meet (`isDependencyGraph_pairProduct`).
 * **A variable that reads nothing.** In the variable model, an index `i` with `vbl i = ∅` has a
@@ -45,7 +45,7 @@ def pairProduct (ε : Fin 3 → Ω → ℝ) (i : Fin 3) (ω : Ω) : ℝ :=
   ε (i + 1) ω * ε (i + 2) ω
 
 /-- Unfolding `pairProduct`. -/
-theorem pairProduct_apply (i : Fin 3) (ω : Ω) :
+@[simp] theorem pairProduct_apply (i : Fin 3) (ω : Ω) :
     pairProduct ε i ω = ε (i + 1) ω * ε (i + 2) ω :=
   (rfl)
 
@@ -81,7 +81,7 @@ theorem pairwise_indepFun_pairProduct (hε : iIndepFun ε P)
   simpa [X] using h
 
 /-- The product of the three products is `1` almost surely, since each sign occurs twice. -/
-theorem prod_pairProduct (hlaw : ∀ k, HasLaw (ε k) rademacherMeasure P) :
+theorem ae_prod_pairProduct_eq_one (hlaw : ∀ k, HasLaw (ε k) rademacherMeasure P) :
     ∀ᵐ ω ∂P, ∏ i, pairProduct ε i ω = 1 := by
   filter_upwards [ae_all_iff.2 fun k ↦ (hlaw k).ae_sq_eq_one_of_rademacherMeasure] with ω h
   calc ∏ i, pairProduct ε i ω = ∏ i, ε i ω ^ 2 := by
@@ -91,8 +91,9 @@ theorem prod_pairProduct (hlaw : ∀ k, HasLaw (ε k) rademacherMeasure P) :
 
 /-- **Pairwise independence does not make the singletons a dependency graph.** The subfamilies
 with index sets `{0, 1}` and `{2}` are not independent, because the product of the first two
-products is the third, while each has mean zero. -/
-theorem not_isDependencyGraph_pairProduct (hε : iIndepFun ε P)
+products is the third, while each has mean zero. The signs themselves need only be pairwise
+independent. -/
+theorem not_isDependencyGraph_pairProduct (hε : Pairwise fun i j ↦ IndepFun (ε i) (ε j) P)
     (hlaw : ∀ k, HasLaw (ε k) rademacherMeasure P) :
     ¬ IsDependencyGraph P (pairProduct ε) fun i ↦ {i} := by
   intro hN
@@ -105,24 +106,31 @@ theorem not_isDependencyGraph_pairProduct (hε : iIndepFun ε P)
     ((hlaw _).aemeasurable.mul (hlaw _).aemeasurable).aestronglyMeasurable
   have hmul := hind.integral_fun_mul_eq_mul_integral ((hm 0).mul (hm 1)) (hm 2)
   have h1 : ∫ ω, pairProduct ε 0 ω * pairProduct ε 1 ω * pairProduct ε 2 ω ∂P = 1 := by
-    refine integral_eq_const ((prod_pairProduct hlaw).mono fun ω h ↦ ?_)
+    refine integral_eq_const ((ae_prod_pairProduct_eq_one hlaw).mono fun ω h ↦ ?_)
     rwa [Fin.prod_univ_three] at h
   have h2 : ∫ ω, pairProduct ε 2 ω ∂P = 0 := by
-    simpa [pairProduct_apply] using
-      (HasKWiseIndepSigns.of_iIndepFun hε hlaw 2).integral_mul le_rfl (2 + 1) (2 + 2)
+    have hne : (2 + 1 : Fin 3) ≠ 2 + 2 := by decide
+    simp only [pairProduct_apply]
+    rw [(hε hne).integral_fun_mul_eq_mul_integral (hlaw _).aemeasurable.aestronglyMeasurable
+      (hlaw _).aemeasurable.aestronglyMeasurable, (hlaw _).integral_rademacherMeasure, zero_mul]
   rw [h1, h2, mul_zero] at hmul
   exact one_ne_zero hmul
 
 /-- **The variable model gives the complete graph.** Each product reads two of the three signs, and
 any two such pairs of signs meet. -/
-theorem isDependencyGraph_pairProduct (hε : iIndepFun ε P) (hm : ∀ k, Measurable (ε k)) :
+theorem isDependencyGraph_pairProduct (hε : iIndepFun ε P) (hm : ∀ k, AEMeasurable (ε k) P) :
     IsDependencyGraph P (pairProduct ε) fun _ ↦ Finset.univ := by
-  have h := isDependencyGraph_of_measurable ε hm hε (fun i : Fin 3 ↦ {i + 1, i + 2})
-    (pairProduct ε) fun i ↦ ?_
+  -- the variable model for measurable representatives `Z k` of the signs
+  let Z : Fin 3 → Ω → ℝ := fun k ↦ (hm k).mk (ε k)
+  have hZ : iIndepFun Z P := (iIndepFun_congr fun k ↦ (hm k).ae_eq_mk).1 hε
+  refine IsDependencyGraph.congr (X := pairProduct Z) ?_ fun i ↦
+    ((hm (i + 1)).ae_eq_mk.symm.mul (hm (i + 2)).ae_eq_mk.symm)
+  have h := isDependencyGraph_of_measurable Z (fun k ↦ (hm k).measurable_mk) hZ
+    (fun i : Fin 3 ↦ {i + 1, i + 2}) (pairProduct Z) fun i ↦ ?_
   · convert h using 2 with i
     decide +revert
   · have hS (v : Fin 3) (hv : v ∈ ({i + 1, i + 2} : Finset (Fin 3))) :=
-      measurable_blockSigma_of_mem (Z := ε) (Finset.mem_coe.2 hv)
+      measurable_blockSigma_of_mem (Z := Z) (Finset.mem_coe.2 hv)
     have h := (hS (i + 1) (by simp)).mul (hS (i + 2) (by simp))
     rwa [blockSigma_def] at h
 

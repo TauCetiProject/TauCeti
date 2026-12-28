@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.GeneratingFunction
 
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -73,7 +74,12 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
   of a real-valued two-point random variable;
 * `ProbabilityTheory.HasLaw.mgf_bernoulliMeasure` and
-  `ProbabilityTheory.HasLaw.cgf_bernoulliMeasure` compute the real exponential transforms.
+  `ProbabilityTheory.HasLaw.cgf_bernoulliMeasure` compute the real exponential transforms;
+* `ProbabilityTheory.HasLaw.integral_comp_bernoulliMeasure`,
+  `ProbabilityTheory.HasLaw.variance_comp_bernoulliMeasure` and
+  `ProbabilityTheory.HasLaw.memLp_comp_bernoulliMeasure` give the mean, the variance and the
+  integrability at every exponent of a function of a two-point random variable. The central
+  moments are special cases.
 
 ## References
 
@@ -562,5 +568,37 @@ theorem cgf_bernoulliMeasure {X : Ω → ℝ} {p : unitInterval}
     (hX : HasLaw X Ber((1 : ℝ), 0, p) P) (t : ℝ) :
     cgf X P t = Real.log (1 - (p : ℝ) + (p : ℝ) * Real.exp t) := by
   rw [cgf, hX.mgf_bernoulliMeasure]
+
+section Comp
+
+variable {α E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [NormedAddCommGroup E]
+  {X : Ω → α} {x y : α} {p : unitInterval}
+
+/-- The mean of a function `f` of a random variable with the two-point law `Ber(x, y, p)` is
+`p f x + (1 - p) f y`. -/
+theorem integral_comp_bernoulliMeasure [NormedSpace ℝ E] [CompleteSpace E]
+    (hX : HasLaw X Ber(x, y, p) P) (f : α → E) :
+    ∫ ω, f (X ω) ∂P = (p : ℝ) • f x + (1 - p : ℝ) • f y :=
+  (hX.integral_comp (integrable_bernoulliMeasure x y p f).aestronglyMeasurable).trans
+    (integral_bernoulliMeasure x y p f)
+
+/-- The variance of a real function `f` of a random variable with the two-point law `Ber(x, y, p)`
+is `p (1 - p) (f x - f y)²`. -/
+theorem variance_comp_bernoulliMeasure (hX : HasLaw X Ber(x, y, p) P) (f : α → ℝ) :
+    Var[fun ω ↦ f (X ω); P] = p * (1 - p) * (f x - f y) ^ 2 :=
+  (hX.variance_comp (integrable_bernoulliMeasure x y p f).aemeasurable).trans
+    (variance_bernoulliMeasure x y p f)
+
+/-- Every function of a random variable with a two-point law lies in `L^q`, for every exponent
+`q`. -/
+theorem memLp_comp_bernoulliMeasure (hX : HasLaw X Ber(x, y, p) P) (f : α → E) (q : ℝ≥0∞) :
+    MemLp (fun ω ↦ f (X ω)) q P := by
+  refine hX.memLp_fun_comp (.of_bound (integrable_bernoulliMeasure x y p f).aestronglyMeasurable
+    (max ‖f x‖ ‖f y‖) ?_)
+  rw [bernoulliMeasure_def, ae_add_measure_iff]
+  exact ⟨Measure.ae_smul_measure (by simp [ae_dirac_eq]) _,
+    Measure.ae_smul_measure (by simp [ae_dirac_eq]) _⟩
+
+end Comp
 
 end ProbabilityTheory.HasLaw

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rademacher
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Wasserstein distances to Gaussian laws on the real line
@@ -30,6 +32,9 @@ those of Stein's method, are tested. Conversely, weak duality with the `1`-Lipsc
 bounds the distance from `N(0, v)` to any measure `μ` from below by
 `E|X| - ∫ |x| dμ = √(2v/π) - ∫ |x| dμ`.
 
+In the other direction, the triangle inequality through the unit mass at the common mean bounds the
+distance between two laws with the same mean by the sum of their mean absolute deviations.
+
 ## Main results
 
 * `TauCeti.hasFiniteMoment_gaussianReal`: a real Gaussian law has a finite `p`-th moment for every
@@ -39,6 +44,8 @@ bounds the distance from `N(0, v)` to any measure `μ` from below by
   Rademacher law to `N(0, v)` is `E | |X| - 1 |`.
 * `TauCeti.ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal`:
   `√(2v/π) - ∫ |x| dμ ≤ W₁(μ, N(0, v))`.
+* `TauCeti.wassersteinEDist_map_gaussianReal_integral_le`: the law of a square-integrable variable
+  `X` is within `√Var(X) + √(2v/π)` of the Gaussian law `N(E X, v)` with the same mean.
 -/
 
 public section
@@ -95,5 +102,32 @@ theorem ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal (μ : Meas
   have hd := ofReal_integral_sub_integral_le_wassersteinEDist_one hlip hμ.neg
     (Probability.integrable_abs_gaussianReal 0 v).neg
   rwa [integral_neg, integral_neg, Probability.integral_abs_gaussianReal, neg_sub_neg] at hd
+
+/-- The law of a square-integrable random variable `X` is within `√Var(X) + √(2v/π)` of the Gaussian
+law `N(E X, v)` with the same mean, in the `1`-Wasserstein distance: by the triangle inequality
+through the unit mass at `E X`, the distance is at most the sum of the two mean absolute
+deviations. In particular every standardised law is within `1 + √(2/π)` of `N(0, 1)`. -/
+theorem wassersteinEDist_map_gaussianReal_integral_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} (hX : MemLp X 2 P) (v : ℝ≥0) :
+    wassersteinEDist 1 (P.map X) (gaussianReal P[X] v) ≤
+      ENNReal.ofReal (√Var[X; P] + √(2 * v / π)) := by
+  have hXm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
+  have : IsProbabilityMeasure (P.map X) :=
+    (Measure.isProbabilityMeasure_map_iff hXm).2 inferInstance
+  have hint : Integrable (fun ω => |X ω - P[X]|) P :=
+    ((hX.integrable one_le_two).sub (integrable_const _)).abs
+  have h0 : wassersteinEDist 1 (P.map X) (Measure.dirac P[X]) ≤ ENNReal.ofReal √Var[X; P] := by
+    have hd : AEStronglyMeasurable (fun x => edist x P[X]) (P.map X) :=
+      measurable_edist_left.aestronglyMeasurable
+    rw [wassersteinEDist_dirac_right measurable_edist, eLpNorm_one_eq_lintegral_eNorm hd,
+      lintegral_map' (by fun_prop) hXm]
+    refine le_trans (le_of_eq ?_)
+      (ENNReal.ofReal_le_ofReal (integral_abs_sub_integral_le_sqrt_variance hX))
+    rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun ω => abs_nonneg _)]
+    exact lintegral_congr fun ω => by rw [eNorm_eq_self, edist_dist, Real.dist_eq]
+  refine (wassersteinEDist_triangle measurable_edist le_rfl _ (Measure.dirac P[X]) _).trans ?_
+  rw [ENNReal.ofReal_add (Real.sqrt_nonneg _) (Real.sqrt_nonneg _),
+    wassersteinEDist_dirac_gaussianReal]
+  gcongr
 
 end TauCeti

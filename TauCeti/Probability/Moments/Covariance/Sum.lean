@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Bounds between covariances and variances
@@ -24,6 +25,9 @@ and `k ∈ t l`, and its covariance is charged half to `Y k` and half to `Y l`. 
 bound behind normal approximation under local dependence, where `t k` is a neighbourhood of `k`
 outside of which the variables are independent of `Y k`.
 
+For pairwise independent variables with finite fourth moments, the squares are pairwise
+uncorrelated, so `Var (∑ₖ Yₖ²) = ∑ₖ Var (Yₖ²)`.
+
 ## Main results
 
 * `TauCeti.abs_covariance_le_add_variance`: `|cov[X, Y]| ≤ (Var X + Var Y) / 2`;
@@ -31,7 +35,9 @@ outside of which the variables are independent of `Y k`.
 * `TauCeti.variance_sub_le_two_mul_add`: `Var (X - Y) ≤ 2 (Var X + Var Y)`;
 * `TauCeti.variance_sub_sq_covariance_div_nonneg`: `0 ≤ Var Y - cov[X, Y]² / (v + Var X)` for
   `v ≥ 0`;
-* `TauCeti.variance_sum_le_sum_card_mul_variance`: the bound `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`.
+* `TauCeti.variance_sum_le_sum_card_mul_variance`: the bound `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`;
+* `TauCeti.variance_sum_sq_of_pairwise_indepFun`: `Var (∑ₖ Yₖ²) = ∑ₖ Var (Yₖ²)` for pairwise
+  independent `Yₖ`.
 -/
 
 public section
@@ -131,5 +137,17 @@ theorem variance_sum_le_sum_card_mul_variance [IsFiniteMeasure μ] {κ : Type*} 
     _ = ∑ k ∈ s, ((t k).card : ℝ) * Var[Y k; μ] := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **The variance of a sum of squares.** For pairwise independent variables with finite fourth
+moments, the variance of the sum of the squares is the sum of the variances of the squares. -/
+theorem variance_sum_sq_of_pairwise_indepFun {κ : Type*} {s : Finset κ} {Y : κ → Ω → ℝ}
+    (hY : ∀ k ∈ s, MemLp (Y k) 4 μ)
+    (hind : Set.Pairwise ↑s fun k l ↦ IndepFun (Y k) (Y l) μ) :
+    Var[fun ω ↦ ∑ k ∈ s, Y k ω ^ 2; μ] = ∑ k ∈ s, Var[fun ω ↦ Y k ω ^ 2; μ] := by
+  have h := IndepFun.variance_sum (X := fun k ω ↦ Y k ω ^ 2)
+    (fun k hk ↦ by simpa only [sq, Pi.mul_def] using (hY k hk).mul (hY k hk) (r := 2))
+    fun k hk l hl hkl ↦ (hind hk hl hkl).comp (φ := (· ^ 2)) (ψ := (· ^ 2))
+      (by fun_prop) (by fun_prop)
+  rwa [Finset.sum_fn] at h
 
 end TauCeti

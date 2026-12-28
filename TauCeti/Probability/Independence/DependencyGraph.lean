@@ -28,6 +28,8 @@ from the disjoint blocks `⋃_{a ∈ A} vbl a` and `⋃_{b ∈ B} vbl b` of the 
 * `TauCeti.Probability.IsDependencyGraph.indepFun_compl`: each `X i` is independent of the family
   `(X j)_{j ∉ N i}`. This is the independence hypothesis of
   `TauCeti.Probability.wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods`;
+* `TauCeti.Probability.IsDependencyGraph.congr`: the notion depends only on the almost everywhere
+  classes of the variables;
 * `TauCeti.Probability.isDependencyGraph_of_measurable`: the variable model;
 * `TauCeti.Probability.isDependencyGraph_of_measurable_Icc`: functions of sliding windows
   `Y i, …, Y (i + m)` of an independent sequence, with the indices at distance at most `m` as
@@ -82,6 +84,14 @@ theorem indepFun (h : IsDependencyGraph P X N) (A B : Finset ι)
     (hAB : ∀ a ∈ A, ∀ b ∈ B, b ∉ N a) :
     IndepFun (fun ω (a : A) ↦ X a ω) (fun ω (b : B) ↦ X b ω) P :=
   h.2.2 A B hAB
+
+/-- A dependency graph of a family is a dependency graph of every family that agrees with it
+almost everywhere, index by index. -/
+theorem congr {X' : ι → Ω → ℝ} (h : IsDependencyGraph P X N) (hX : ∀ i, X i =ᵐ[P] X' i) :
+    IsDependencyGraph P X' N := by
+  have hae (C : Finset ι) : (fun ω (c : C) ↦ X c ω) =ᵐ[P] fun ω (c : C) ↦ X' c ω :=
+    (ae_all_iff.2 fun c : C ↦ hX c).mono fun _ hω ↦ funext hω
+  exact ⟨h.1, h.2.1, fun A B hAB ↦ (h.indepFun A B hAB).congr (hae A) (hae B)⟩
 
 /-- Each `X i` is independent of the family `(X j)_{j ∉ N i}` of the variables outside its
 neighbourhood. -/
