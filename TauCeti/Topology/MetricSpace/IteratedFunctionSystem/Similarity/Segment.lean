@@ -29,7 +29,7 @@ variable {ι V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpac
   [NormedAddTorsor V P]
 
 /-- A word of midpoint maps sends a segment onto the segment between the images. -/
-theorem image_affineSegment_wordMap_midpointIFS (a : ι → P) (w : List ι) (x y : P) :
+@[simp] theorem image_affineSegment_wordMap_midpointIFS (a : ι → P) (w : List ι) (x y : P) :
     (midpointIFS a).wordMap w '' affineSegment ℝ x y =
       affineSegment ℝ ((midpointIFS a).wordMap w x) ((midpointIFS a).wordMap w y) := by
   induction w with
