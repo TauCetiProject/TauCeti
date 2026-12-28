@@ -87,7 +87,7 @@ theorem measurable_snd_comap_sup [Preorder ι] {γ : Type*} {mγ : MeasurableSpa
 /-- A predictable family through time `n` admits representatives whose pullbacks to a
 product are strongly measurable at the corresponding levels of any filtration containing
 the original past. An almost sure norm bound persists for any auxiliary measure. -/
-theorem exists_predictable_pullback {E : Type*} [SeminormedAddCommGroup E]
+theorem exists_predictable_pullback {E : Type*} [TopologicalSpace E] [Norm E]
     (G : Filtration ℕ (inferInstance : MeasurableSpace (Ω × β))) (ν : Measure β)
     {μ : Measure Ω} {F : Filtration ℕ m} {n : ℕ}
     (hG : ∀ i : Fin (n + 1), (F (i.val - 1)).comap Prod.fst ≤ G i.val)
@@ -97,6 +97,7 @@ theorem exists_predictable_pullback {E : Type*} [SeminormedAddCommGroup E]
       (∀ i : Fin (n + 1), StronglyMeasurable[G i.val] (fun z : Ω × β ↦ w i z.1)) ∧
       ∀ i : Fin (n + 1), ∀ᵐ z ∂μ.prod ν, ‖w i z.1‖ ≤ C := by
   unfold AEStronglyMeasurable at hv
+  have : Nonempty (Ω → E) := ⟨v 0⟩
   choose! w hm hw using hv
   refine ⟨w, hw, ?_, ?_⟩
   · intro i
