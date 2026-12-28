@@ -505,9 +505,7 @@ theorem pullbackContract_comp {U : Type*} [CommRing U] [Algebra k U] [Algebra R 
   induction g using toAlgHom_induction
   let _ : Algebra S U := ((algebraMap T U).comp (algebraMap S T)).toAlgebra
   have _ : IsScalarTower S T U := IsScalarTower.of_algebraMap_eq' rfl
-  have _ : IsScalarTower R S U := IsScalarTower.of_algebraMap_eq fun r ↦ by
-    rw [IsScalarTower.algebraMap_apply S T U, ← IsScalarTower.algebraMap_apply R S T,
-      ← IsScalarTower.algebraMap_apply R T U]
+  have _ : IsScalarTower R S U := .to₁₂₄ R S T U
   have hcomp : (IsScalarTower.toAlgHom R T U).comp (IsScalarTower.toAlgHom R S T) =
       IsScalarTower.toAlgHom R S U :=
     AlgHom.ext fun s ↦ (IsScalarTower.algebraMap_apply S T U s).symm

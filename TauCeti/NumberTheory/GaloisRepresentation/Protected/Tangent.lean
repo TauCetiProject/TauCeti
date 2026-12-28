@@ -39,7 +39,9 @@ unity, or when some arithmetic Frobenius lift acts by a scalar, for instance tri
 * `MonoidHom.IsProtectedAt.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero`:
   `L_v = H¹_ur(K, ad⁰ ρ)`.
 * `MonoidHom.IsProtectedAt.natCard_H0_eq` and `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq`:
-  the sizes of `H⁰(K, ad⁰ ρ)` and `L_v`.
+  the sizes of `H⁰(K, ad⁰ ρ)` and `L_v`, and
+  `MonoidHom.IsProtectedAt.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity`: `H⁰(K, ad⁰ ρ)` has `#k`
+  elements when `μ_p ⊂ K`.
 * `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity` and
   `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq_natCard_of_apply_mem_center`: `L_v` has `#k`
   elements when `μ_p ⊂ K` or when Frobenius acts by a scalar.
@@ -243,11 +245,13 @@ theorem natCard_unramifiedH1_eq [Finite k] [DecidableEq k] :
   have : Finite M := Finite.of_equiv _ ψ.symm.toEquiv
   rw [natCard_unramifiedH1_eq_natCard_H0, h.natCard_H0_eq hc hp h2 hψ]
 
-/-- **The tangent line when `μ_p ⊂ K`.** For `ρ` as in `MonoidHom.IsProtectedAt.natCard_H0_eq` over
-a finite field `k` and `M ≅ ad⁰ ρ`, if `K` contains the `p`-th roots of unity then
-`L_v = H¹_ur(K, M)` has `#k` elements. -/
-theorem natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity [Finite k]
-    [HasEnoughRootsOfUnity K p] : Nat.card (unramifiedH1 K M) = Nat.card k := by
+omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]
+  [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+/-- **The invariants of `ad⁰` at a protected place when `μ_p ⊂ K`.** For `ρ` as in
+`MonoidHom.IsProtectedAt.natCard_H0_eq` and `M ≅ ad⁰ ρ`, if `K` contains the `p`-th roots of
+unity then `H⁰(K, M)` has `#k` elements. -/
+theorem natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity [HasEnoughRootsOfUnity K p] :
+    Nat.card (ContCohomology.H0 (AbsoluteGaloisGroup K) M) = Nat.card k := by
   have hℓp : ¬ ringChar 𝓀[K] ∣ p :=
     (CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hp.symm
   obtain ⟨j, hj⟩ := dvd_natCard_residueField_sub_one (IsLocalRing.isUnit_natCast_iff_not_dvd.2 hℓp)
@@ -255,7 +259,16 @@ theorem natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity [Finite k]
     rw [← Nat.sub_add_cancel Nat.card_pos, hj]
     simp
   classical
-  rw [h.natCard_unramifiedH1_eq hc hp h2 hψ, ite_eq_left hq]
+  rw [h.natCard_H0_eq hc hp h2 hψ, ite_eq_left hq]
+
+/-- **The tangent line when `μ_p ⊂ K`.** For `ρ` as in `MonoidHom.IsProtectedAt.natCard_H0_eq` over
+a finite field `k` and `M ≅ ad⁰ ρ`, if `K` contains the `p`-th roots of unity then
+`L_v = H¹_ur(K, M)` has `#k` elements. -/
+theorem natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity [Finite k]
+    [HasEnoughRootsOfUnity K p] : Nat.card (unramifiedH1 K M) = Nat.card k := by
+  have : Finite M := Finite.of_equiv _ ψ.symm.toEquiv
+  rw [natCard_unramifiedH1_eq_natCard_H0,
+    h.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity hc hp h2 hψ]
 
 /-- **The tangent line when Frobenius is a scalar.** For `ρ` as in
 `MonoidHom.IsProtectedAt.natCard_H0_eq` over a finite field `k` and `M ≅ ad⁰ ρ`, if some arithmetic

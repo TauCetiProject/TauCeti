@@ -211,9 +211,7 @@ theorem Compatible.algebraMap_apply_algebraMap_eq (P : Derivation.couple k R S)
 def Compatible.pullbackDiscrepancy (P : Derivation.couple k R S)
     (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) :
     Derivation R S T :=
-  have : IsScalarTower k S T := IsScalarTower.of_algebraMap_eq fun c ↦ by
-    rw [IsScalarTower.algebraMap_apply k R T, IsScalarTower.algebraMap_apply R S T,
-      ← IsScalarTower.algebraMap_apply k R S]
+  have : IsScalarTower k S T := .to₁₃₄ k R S T
   Derivation.pullbackDiscrepancy P.val.1 Q.val.1 (Compatible.algebraMap_apply_algebraMap_eq P Q h)
 
 /-- Evaluation of `Compatible.pullbackDiscrepancy` on `s : S`. -/

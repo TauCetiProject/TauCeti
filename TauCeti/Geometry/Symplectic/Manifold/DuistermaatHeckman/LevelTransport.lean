@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.LevelTransport
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Equivariant transport of the levels of a moment map
@@ -34,11 +35,11 @@ structures for which their inclusions are smooth embeddings, such as the regular
 
 ## Main results
 
-The result is in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
-
-* `exists_equivariant_diffeomorph_levels`: the levels over the ends of a segment of regular values
-  are equivariantly diffeomorphic, by a diffeomorphism joined to the inclusion by a homotopy along
-  which `μ` moves linearly in `𝔤*`.
+* `TauCeti.compactSpace_level_of_isProperMap`: the levels of a moment map that is proper in `𝔤*`
+  are compact.
+* `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_levels`: the levels over the
+  ends of a segment of regular values are equivariantly diffeomorphic, by a diffeomorphism joined to
+  the inclusion by a homotopy along which `μ` moves linearly in `𝔤*`.
 -/
 
 public section
@@ -49,6 +50,26 @@ open Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
+
+section Level
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {M : Type*} [TopologicalSpace M] {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+
+/-- **A level of a proper moment map is compact.** If the moment map `μ`, read in the continuous
+dual `𝔤*`, is proper, then every level `μ⁻¹(c)` is a compact space. -/
+theorem compactSpace_level_of_isProperMap
+    (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
+    (c : Module.Dual ℝ (GroupLieAlgebra I G)) : CompactSpace {x : M // μ x = c} :=
+  hμp.compactSpace_of_isInducing_of_range_eq Topology.IsEmbedding.subtypeVal.isInducing
+    (y := (LinearMap.toContinuousLinearMap c : StrongDual ℝ E)) <| by
+      rw [Subtype.range_coe_subtype]
+      ext x
+      exact Iff.symm LinearMap.toContinuousLinearMap.injective.eq_iff
+
+end Level
 
 namespace SmoothTwoForm
 
