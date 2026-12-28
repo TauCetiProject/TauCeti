@@ -60,24 +60,23 @@ theorem exists_forall_norm_apply_le_of_map_funSMulₗ [T2Space M] [CompactSpace 
         (X i).contMDiff.continuous).continuousOn
     exact ⟨K, fun x ↦ (le_abs_self _).trans (hK x (mem_univ x))⟩
   choose K hK using hK
-  choose C hC using fun i ↦ hbdd (ofVectorField (X i))
+  choose C hC using fun i ↦ hbdd (metricFlat (X i))
   refine ⟨∑ i, K i * C i, fun a x ↦ ?_⟩
   -- The coefficients `a(Xᵢ)` of `a` in the frame.
   let c (i : Fin N) : C^∞⟮I, M; ℝ⟯ :=
     ⟨fun y ↦ a.val y ![X i y], a.contMDiff_apply_vectorField (X i).contMDiff⟩
   have hc (i : Fin N) (y : M) : c i y = ⟪RoughForm.metricDual a.val y, X i y⟫ :=
     (RoughForm.inner_metricDual _).symm
-  have ha : a = ∑ i, funSMulₗ (c i) (ofVectorField (X i)) := by
+  have ha : a = ∑ i, funSMulₗ (c i) (metricFlat (X i)) := by
     refine Subtype.ext (funext fun y ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-    have hv : v = ![v 0] := (Matrix.vec_single_eq_const (v 0) ▸ funext fun i ↦ by
-      rw [Subsingleton.elim i 0])
+    have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
     simp only [Submodule.coe_sum, Finset.sum_apply, coe_funSMulₗ, _root_.sum_apply,
-      _root_.smul_apply, ofVectorField_apply, hc]
+      _root_.smul_apply, metricFlat_apply, hc]
     conv_lhs => rw [hv, ← RoughForm.inner_metricDual, ← hX y (mem_univ y)
       (RoughForm.metricDual a.val y), sum_inner]
     exact Finset.sum_congr rfl fun i _ ↦ by
       rw [real_inner_smul_left, real_inner_comm (X i y), smul_eq_mul]
-  have hLa : L a x = ∑ i, c i x • L (ofVectorField (X i)) x := by
+  have hLa : L a x = ∑ i, c i x • L (metricFlat (X i)) x := by
     conv_lhs => rw [ha, map_sum, Finset.sum_apply]
     exact Finset.sum_congr rfl fun i _ ↦ hL _ _ _
   rw [hLa, Finset.sum_mul]

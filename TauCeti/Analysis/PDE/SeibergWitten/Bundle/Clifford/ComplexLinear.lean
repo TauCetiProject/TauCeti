@@ -161,14 +161,14 @@ theorem twoFormEquiv_symm_quadraticTwoFormPolarBundle_I_smul_right [FiniteDimens
   have hre : (⟪Complex.I • ψ, φ⟫_ℂ).re = -(⟪φ, ψ⟫_ℂ).im := by
     rw [inner_smul_left, ← inner_conj_symm ψ φ]
     simp [-inner_conj_symm]
+  have hI (z : ℂ) : (starRingEnd ℂ Complex.I * z).re = z.im := by simp
+  have h2I (z w : ℂ) (a : ℝ) : (2 * Complex.I * (z - a * w)).re = -(2 * (z.im - a * w.im)) := by
+    simp [Complex.mul_re, Complex.mul_im]
   rw [inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle, inner_sub_left, real_inner_smul_left,
     real_inner_smul_left, inner_lieMap_left (AlmostComplexStructure.inner_apply_left hJ),
     inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle, s.cliffordRestriction_lieMap_apply hJ hψ,
     hre, inner_smul_left, inner_smul_right, inner_sub_right, inner_smul_right]
-  simp only [Complex.conj_I, neg_mul, Complex.neg_re, Complex.mul_re, Complex.I_re, zero_mul,
-    Complex.I_im, one_mul, zero_sub, neg_neg, Complex.re_ofNat, mul_zero, Complex.im_ofNat,
-    mul_one, sub_self, Complex.sub_re, Complex.ofReal_re, Complex.ofReal_im, sub_zero,
-    Complex.mul_im, add_zero, Complex.sub_im, mul_neg]
+  rw [hI, h2I]
   ring
 
 end TauCeti.SpinCStructure

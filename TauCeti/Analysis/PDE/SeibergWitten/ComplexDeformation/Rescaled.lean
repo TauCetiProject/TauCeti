@@ -23,7 +23,8 @@ target complex structure `J′` along `S`.
 
 * `T_t = S δ_t` (`TauCeti.SeibergWitten.abelianDeformationHomotopy`) starts at `T` and ends at an
   operator that is complex linear from `J₁` to `J_S = S J′ S⁻¹`
-  (`TauCeti.SeibergWitten.deformationTargetEval_abelianDeformationHomotopy_one`).
+  (`TauCeti.SeibergWitten.`
+  `deformationTargetEval_abelianDeformationHomotopy_one_covectorComplexStructure`).
 * On a fibre, `J_S(f, η) = (-2 ⟨ω, η⟩, (f / 4) ω + D_J η / 2)`
   (`TauCeti.SeibergWitten.rescaledDeformationComplexStructure_apply`).
 * On a compact manifold `T_t - T` is bounded, uniformly in `t`: `|T_t a - T a| ≤ C |t| |a|` at every
@@ -181,7 +182,8 @@ theorem abelianDeformationHomotopy_zero :
     deformationTargetRescale_comp_asdDeformationOperator]
 
 /-- **The endpoint of the homotopy is complex linear**: `T₁ (J₁ a) = J_S (T₁ a)` at every point. -/
-theorem deformationTargetEval_abelianDeformationHomotopy_one (a : SmoothForm I M ℝ 1) (x : M) :
+theorem deformationTargetEval_abelianDeformationHomotopy_one_covectorComplexStructure
+    (a : SmoothForm I M ℝ 1) (x : M) :
     deformationTargetEval o x
         (abelianDeformationHomotopy o J hJo 1 (J.covectorComplexStructure a)) =
       (letI := o.fact_finrank_tangentSpace x

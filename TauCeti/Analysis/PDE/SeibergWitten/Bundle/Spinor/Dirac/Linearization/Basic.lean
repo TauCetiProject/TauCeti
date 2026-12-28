@@ -87,8 +87,9 @@ contain first derivatives of `θ` and `φ`. The formula for `D_A⁻ (c(θ♯) (i
   smooth variation is determined by its linearization at `√r u`.
 * `TauCeti.SpinCStructure.mul_integral_norm_sq_le_integral_gaugeAdjoint_add_mul_re_inner`: the `L²`
   estimate holds uniformly when `t Re⟪i ψ, φ⟫`, `t ≥ 0`, is added to the gauge row.
-* `TauCeti.SpinCStructure.exists_forall_eq_zero_of_sq_add_norm_sq_add_norm_sq_le_mul`: injectivity
-  at `√r u` for large `r` persists, uniformly in `t ≥ 0`, under perturbations of order zero that are
+* `TauCeti.SpinCStructure.`
+  `exists_forall_eq_zero_of_gaugeAdjoint_add_mul_re_inner_sqrt_smul_sq_le_mul`: injectivity at
+  `√r u` for large `r` persists, uniformly in `t ≥ 0`, under perturbations of order zero that are
   bounded independently of `r`.
 * `TauCeti.SpinCStructure.gaugeFixedLinearization_add`, `gaugeFixedLinearization_smul`,
   `gaugeFixedLinearization_sub` and the same lemmas for `curvatureRow` and `diracRow`: real
@@ -864,7 +865,7 @@ gauge-fixed linearization at `(A, √r u)`, with `t Re⟪i √r u, φ⟫` added 
 pointwise bound `|gauge row|² + |curvature row|² + |Dirac row|² ≤ C (|θ|² + |φ|²)` is zero. This
 applies when the rows cancel a perturbation of order zero whose size does not grow with `r`. The
 threshold for `r` depends on `C` but not on `t`. -/
-theorem exists_forall_eq_zero_of_sq_add_norm_sq_add_norm_sq_le_mul
+theorem exists_forall_eq_zero_of_gaugeAdjoint_add_mul_re_inner_sqrt_smul_sq_le_mul
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A')
     {u : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hu : Smooth[1] u) (hu₀ : ∀ x, u x ≠ 0) (C : ℝ) :
     ∃ R, ∀ r ≥ R, ∀ t ≥ (0 : ℝ), ∀ (θ : SmoothForm IB B ℝ 1)

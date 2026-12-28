@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.ComplexLinear
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Isomorphism
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor
 
 /-!
@@ -35,7 +34,8 @@ connection `A` on the determinant circle bundle and do not use that the Kähler 
 
 The path is defined for an orientation of `B` with which `j` is compatible. The orientation induced
 by `s_j` is one, when the model frame is positive (`TauCeti.OrthonormalFrameBundle.`
-`isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure`).
+`isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure` in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Orientation`).
 
 ## References
 
@@ -123,39 +123,6 @@ variable {oX : Manifold.Orientation IB B (Fin (2 + 2))}
 variable {JV : AlmostComplexStructure V}
   (hJV : ∀ w, JV (b.repr.symm w) =
     b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
-
-omit [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] [Fact (finrank ℝ V = 4)]
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC] in
-include hJV in
-/-- **The canonical `Spinᶜ` structure induces the orientation of `j`**: if the frame `e` of the
-model is positive for `o`, then `j` is compatible with every orientation of `B` that is induced by
-the canonical `Spinᶜ` structure. -/
-theorem isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure
-    (he : (e.map b.repr.symm).toBasis.orientation = o)
-    (hoX : ∀ x, o[x] = oX.orientationAt x) : j.IsCompatibleOrientation oX := by
-  refine (j.isCompatibleOrientation_iff oX).2 fun x ↦ ?_
-  have p : (unitaryFrameLift (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-    (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF).P x := Classical.arbitrary _
-  let q := canonicalSpinCStructureInl (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-    (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ p
-  let κ := (𝔰).vectorFrame b q
-  have hκ (v w : EuclideanSpace ℝ (Fin 4))
-      (hvw : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v = w) :
-      j x (κ.symm (b.repr.symm v)) = κ.symm (b.repr.symm w) := by
-    refine κ.injective ?_
-    rw [LinearIsometryEquiv.apply_symm_apply, ← hvw, ← hJV,
-      ← κ.apply_symm_apply (b.repr.symm v), LinearIsometryEquiv.symm_apply_apply]
-    refine Eq.trans (congrArg κ ?_)
-      (vectorFrame_canonicalSpinCStructureInl_apply_apply _ _ hJ₀ hF e h₀ h₂ b hJV p _)
-    simp
-  refine ⟨(e.map b.repr.symm).map κ.symm, ?_, ?_, ?_⟩
-  · rw [← hoX x, SpinCStructure.fiberOrientation_map_repr _ q, OrthonormalBasis.toBasis_map,
-      Module.Basis.orientation_map, he]
-  · simpa using hκ _ _ h₀
-  · simpa using hκ _ _ h₂
 
 variable [T2Space B] [SigmaCompactSpace B]
   (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞

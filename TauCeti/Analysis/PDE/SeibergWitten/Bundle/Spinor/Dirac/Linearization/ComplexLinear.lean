@@ -244,7 +244,7 @@ theorem gaugeFixedLinearizationHomotopy_one_covectorComplexStructure_I_smul
     rw [inner_smul_left, inner_smul_right, ← inner_conj_symm (ψ x) (φ x)]
     simp [-inner_conj_symm, ← mul_assoc]
   simp only [gaugeFixedLinearizationHomotopy_apply,
-    SeibergWitten.deformationTargetEval_abelianDeformationHomotopy_one,
+    SeibergWitten.deformationTargetEval_abelianDeformationHomotopy_one_covectorComplexStructure,
     SeibergWitten.rescaledDeformationComplexStructure_apply]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · dsimp only
@@ -329,8 +329,9 @@ theorem exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_eq_ze
         θ = 0 ∧ φ = 0 := by
   obtain ⟨C, hC⟩ :=
     SeibergWitten.exists_forall_norm_abelianDeformationHomotopy_sub_le (I := IB) oX j hjo
-  obtain ⟨R, hR⟩ := s.exists_forall_eq_zero_of_sq_add_norm_sq_add_norm_sq_le_mul hs h₂ hA' hu hu₀
-    (2 * C ^ 2)
+  obtain ⟨R, hR⟩ :=
+    s.exists_forall_eq_zero_of_gaugeAdjoint_add_mul_re_inner_sqrt_smul_sq_le_mul hs h₂ hA' hu hu₀
+      (2 * C ^ 2)
   exact ⟨R, fun r hr t ht θ φ hφ h ↦ hR r hr t ht.1 θ φ hφ fun x ↦
     s.sq_add_norm_sq_add_norm_sq_le_of_gaugeFixedLinearizationHomotopy_eq_zero hs hjo hoX ht
       (hC t θ x) (h x)⟩
