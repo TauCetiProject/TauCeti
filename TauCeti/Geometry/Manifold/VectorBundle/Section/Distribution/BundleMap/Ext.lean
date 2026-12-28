@@ -83,8 +83,9 @@ private theorem sum_precompCLM_cutoffDualFrame_toSpanSingletonSection {y : M}
   · rw [hτ x hx, one_pow, one_smul]
 
 /-- **A distributional section is determined by its contractions** with the smooth sections of the
-dual bundle `V* = Hom(V, ℝ)`. -/
-theorem eq_of_forall_mapCLM_eq {S T : BundleDistribution I M F V}
+dual bundle `V* = Hom(V, ℝ)`. The values may lie in any topological vector space `U`. -/
+theorem eq_of_forall_mapCLM_eq {U : Type} [AddCommGroup U] [Module ℝ U] [TopologicalSpace U]
+    [IsTopologicalAddGroup U] [ContinuousConstSMul ℝ U] {S T : BundleDistribution I M F V U}
     (h : ∀ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
       (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
         (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
