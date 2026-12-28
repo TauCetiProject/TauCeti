@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Asymptotic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.SquareIntegrable
@@ -29,6 +30,9 @@ restriction on the growth of `H₋` and `H₊`. When moreover the one-periodic o
 in `B` are nondegenerate, this file describes the cylinders near the ends, one at a time and along a
 convergent sequence.
 
+* **The data** take all their values on the compact rectangle `[-|R|, |R|] × [0, 1]`, where `R` is
+  the radius beyond which they are cylindrical
+  (`TauCeti.Floer.IsCylindricalNearEnds.exists_mem_Icc_prod_Icc_eq`).
 * **One cylinder.** Beyond the radius of the data it is a Floer half-cylinder of the end data
   (`TauCeti.SymplecticForm.isFloerHalfCylinder_of_mem_floerCylinderSet`). Its loops converge
   uniformly to a one-periodic orbit at each end
@@ -72,6 +76,59 @@ public section
 open Filter Function MeasureTheory Metric Set
 open scoped Topology ENNReal NNReal Manifold
 
+namespace TauCeti.Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+  {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ u : ℝ × ℝ → V}
+
+/-- Floer data of period one in `t` and cylindrical near the ends with radius `R` take all their
+values on the compact rectangle `[-|R|, |R|] × [0, 1]`. -/
+theorem IsCylindricalNearEnds.exists_mem_Icc_prod_Icc_eq
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t)) (z : ℝ × ℝ) :
+    ∃ z' ∈ Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1, J z' = J z ∧ Ks z' = Ks z ∧ Kt z' = Kt z := by
+  obtain ⟨h₁, h₂, h₃⟩ := hcyl.eq_projIcc z.1 z.2
+  refine ⟨(projIcc (-|R|) |R| (neg_le_self (abs_nonneg R)) z.1, Int.fract z.2),
+    ⟨Subtype.coe_prop _, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
+    .trans ?_ h₁.symm, .trans ?_ h₂.symm, .trans ?_ h₃.symm⟩
+  · exact Periodic.apply_fract (f := fun t ↦ J (_, t)) (hJper _) z.2
+  · exact Periodic.apply_fract (f := fun t ↦ Ks (_, t)) (hKsper _) z.2
+  · exact Periodic.apply_fract (f := fun t ↦ Kt (_, t)) (hKtper _) z.2
+
+/-- At a point with `s ≥ R`, a solution of the Floer equation of data cylindrical near the ends
+solves the Floer equation of the positive end, with the same energy density. -/
+theorem IsCylindricalNearEnds.isComplexLinearMap_and_floerEnergyDensity_eq_of_le
+    {ω : SymplecticForm V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀) {z : ℝ × ℝ}
+    (hu : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V)) (hz : R ≤ z.1) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jp z.2 (u z))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z : ℝ × ℝ →ₗ[ℝ] V) ∧
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z = ω.floerEnergyDensity Ks Kt u z := by
+  have hs : (fun _ ↦ 0) = Ks z := (hcyl.hamiltonianS_eq_zero z fun h ↦ h.2.not_ge hz).symm
+  have ht : Hp z.2 = Kt z := (hcyl.hamiltonianT_eq_of_le z hz).symm
+  rw [ω.perturbedFDeriv_congr (Ks' := Ks) (Kt' := Kt) u hs ht,
+    ← hcyl.almostComplex_eq_of_le z hz]
+  exact ⟨hu, ω.floerEnergyDensity_congr_perturbation u hs ht⟩
+
+/-- At a point with `s ≤ -R`, a solution of the Floer equation of data cylindrical near the ends
+solves the Floer equation of the negative end, with the same energy density. -/
+theorem IsCylindricalNearEnds.isComplexLinearMap_and_floerEnergyDensity_eq_of_le_neg
+    {ω : SymplecticForm V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀) {z : ℝ × ℝ}
+    (hu : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V)) (hz : z.1 ≤ -R) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jm z.2 (u z))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z : ℝ × ℝ →ₗ[ℝ] V) ∧
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z = ω.floerEnergyDensity Ks Kt u z := by
+  have hs : (fun _ ↦ 0) = Ks z := (hcyl.hamiltonianS_eq_zero z fun h ↦ h.1.not_ge hz).symm
+  have ht : Hm z.2 = Kt z := (hcyl.hamiltonianT_eq_of_le_neg z hz).symm
+  rw [ω.perturbedFDeriv_congr (Ks' := Ks) (Kt' := Kt) u hs ht,
+    ← hcyl.almostComplex_eq_of_le_neg z hz]
+  exact ⟨hu, ω.floerEnergyDensity_congr_perturbation u hs ht⟩
+
+end TauCeti.Floer
+
 namespace TauCeti.SymplecticForm
 
 open Floer
@@ -93,26 +150,18 @@ density. -/
 private theorem floer_pos (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {z : ℝ × ℝ} (hz : R ≤ z.1) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jp z.2 (u z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z : ℝ × ℝ →ₗ[ℝ] V) ∧
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z = ω.floerEnergyDensity Ks Kt u z := by
-  have hs : (fun _ ↦ 0) = Ks z := (hcyl.hamiltonianS_eq_zero z fun h ↦ h.2.not_ge hz).symm
-  have ht : Hp z.2 = Kt z := (hcyl.hamiltonianT_eq_of_le z hz).symm
-  rw [ω.perturbedFDeriv_congr (Ks' := Ks) (Kt' := Kt) u hs ht,
-    ← hcyl.almostComplex_eq_of_le z hz]
-  exact ⟨isComplexLinearMap_of_mem_floerCylinderSet hu z,
-    ω.floerEnergyDensity_congr_perturbation u hs ht⟩
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z = ω.floerEnergyDensity Ks Kt u z :=
+  hcyl.isComplexLinearMap_and_floerEnergyDensity_eq_of_le
+    (isComplexLinearMap_of_mem_floerCylinderSet hu z) hz
 
 /-- For `s ≤ -R` a cylinder solves the Floer equation of the negative end, with the same energy
 density. -/
 private theorem floer_neg (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {z : ℝ × ℝ} (hz : z.1 ≤ -R) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jm z.2 (u z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z : ℝ × ℝ →ₗ[ℝ] V) ∧
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z = ω.floerEnergyDensity Ks Kt u z := by
-  have hs : (fun _ ↦ 0) = Ks z := (hcyl.hamiltonianS_eq_zero z fun h ↦ h.1.not_ge hz).symm
-  have ht : Hm z.2 = Kt z := (hcyl.hamiltonianT_eq_of_le_neg z hz).symm
-  rw [ω.perturbedFDeriv_congr (Ks' := Ks) (Kt' := Kt) u hs ht,
-    ← hcyl.almostComplex_eq_of_le_neg z hz]
-  exact ⟨isComplexLinearMap_of_mem_floerCylinderSet hu z,
-    ω.floerEnergyDensity_congr_perturbation u hs ht⟩
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z = ω.floerEnergyDensity Ks Kt u z :=
+  hcyl.isComplexLinearMap_and_floerEnergyDensity_eq_of_le_neg
+    (isComplexLinearMap_of_mem_floerCylinderSet hu z) hz
 
 /-- The energy of a cylinder over a part of the positive end is at most `E`. -/
 private theorem setLIntegral_pos_le (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S : Set ℝ}
