@@ -124,7 +124,7 @@ theorem IsRealAnalytic.gaugeIntegrand_contDiff {F : ℍ → ι → ℂ}
     ContDiff ℝ ∞ (gaugeIntegrand B F y) := by
   rw [contDiff_iff_contDiffAt]
   intro x
-  exact ((hF.gaugeIntegrand_contDiffOn_global B).contDiffAt
+  exact ((hF.gaugeIntegrand_contDiffOn_global B).contDiffAt (x := (y, x))
     ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hy, Set.mem_univ x⟩)).uncurry_left
 
 /-- At a fixed positive height, the first horizontal derivative of the gauged integrand is a
@@ -134,7 +134,7 @@ theorem IsRealAnalytic.gaugeHorizontalDerivative_contDiff {F : ℍ → ι → �
     ContDiff ℝ ∞ (gaugeHorizontalDerivative B F y) := by
   rw [contDiff_iff_contDiffAt]
   intro x
-  exact ((hF.gaugeHorizontalDerivative_contDiffOn_global B).contDiffAt
+  exact ((hF.gaugeHorizontalDerivative_contDiffOn_global B).contDiffAt (x := (y, x))
     ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hy, Set.mem_univ x⟩)).uncurry_left
 
 /-- At a fixed positive height, the second horizontal derivative of the gauged integrand is a
@@ -144,7 +144,7 @@ theorem IsRealAnalytic.gaugeHorizontalSecondDerivative_contDiff {F : ℍ → ι 
     ContDiff ℝ ∞ (gaugeHorizontalSecondDerivative B F y) := by
   rw [contDiff_iff_contDiffAt]
   intro x
-  exact ((hF.gaugeHorizontalSecondDerivative_contDiffOn_global B).contDiffAt
+  exact ((hF.gaugeHorizontalSecondDerivative_contDiffOn_global B).contDiffAt (x := (y, x))
     ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hy, Set.mem_univ x⟩)).uncurry_left
 
 /-- At a fixed positive height, the second horizontal derivative of the gauged integrand is a
@@ -252,8 +252,11 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ
   have hr : IntervalIntegrable r MeasureTheory.volume 0 w :=
     (hF.continuous_gaugeKernel_mulVec_horizontalDerivative B hy).intervalIntegrable 0 w
   have hvIntegral : (∫ x in (0 : ℝ)..w, v x) =
-      c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) :=
-    integral_gaugeVelocity_mulVec B _ hgI
+      c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) := by
+    simpa only [v, c, gaugeIntegrand_def] using
+      integral_gaugeVelocity_mulVec B
+        (fun x : ℝ ↦ F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)))
+        (by simpa only [gaugeIntegrand_def] using hgI)
   have hzero : (∫ x in (0 : ℝ)..w, v x + r x) = 0 := by
     -- Split the defining equation into its kernel-velocity and sampled-derivative summands.
     simpa only [gaugeHorizontalDerivative_def, v, r] using
@@ -318,8 +321,11 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
       (2 * (Real.pi : ℂ) * I) • (B *ᵥ ∫ x in (0 : ℝ)..w, g x) :=
     hF.integral_gaugeKernel_mulVec_horizontalDerivative hw hcov n hy
   have haIntegral : (∫ x in (0 : ℝ)..w, a x) =
-      c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) :=
-    integral_gaugeAcceleration_mulVec B _ hgI
+      c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
+    simpa only [a, c, g, gaugeIntegrand_def] using
+      integral_gaugeAcceleration_mulVec B
+        (fun x : ℝ ↦ F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)))
+        (by simpa only [g, gaugeIntegrand_def] using hgI)
   have hqIntegral : (∫ x in (0 : ℝ)..w, q x) =
       -(c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x)) := by
     rw [integral_gaugeVelocity_mulVec B _ (hd.intervalIntegrable 0 w), hdIntegral]
@@ -327,7 +333,6 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
     dsimp [c]
     module
   have hzero : (∫ x in (0 : ℝ)..w, (a x + q x) + (q x + s x)) = 0 := by
-    -- Split the second product rule into acceleration, two cross terms, and the remainder.
     simpa only [gaugeHorizontalSecondDerivative_def, a, q, s] using
       hF.integral_gaugeHorizontalSecondDerivative_eq_zero hw hcov n hy
   rw [intervalIntegral.integral_add
@@ -338,15 +343,13 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
     intervalIntegral.integral_add (hq.intervalIntegrable 0 w)
       (hs.intervalIntegrable 0 w),
     haIntegral, hqIntegral] at hzero
-  -- The public target is the integral of the locally named second-derivative remainder `s`.
   change (∫ x in (0 : ℝ)..w, s x) = _
   calc
     _ = c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
       simp only [add_neg_cancel, zero_add] at hzero
       simpa using eq_neg_of_add_eq_zero_right hzero
     _ = (-(4 * (Real.pi : ℂ) ^ 2)) •
-        (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
-      rw [gaugeScalar_sq]
+        (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by rw [gaugeScalar_sq]
 
 omit [DecidableEq ι] in
 /-- Splitting a continuous four-term vector identity commutes with its period integral. -/
