@@ -41,10 +41,11 @@ spaces, provided that the latter commutes up to compatible homotopies with the i
 
 The pasting laws are stated for homotopy-commutative squares, for strictly commutative squares of
 continuous maps, and for commutative squares in `TopCat`, and the results on cancelling the
-left-hand or upper square for the first two kinds. Homotopy invariance and the results on restrictions are
-stated for strictly commutative squares. The spaces may lie in different universes except in the
-statements for `TopCat`. As an application, homotopy pullback along a composite is iterated homotopy
-pullback (`TauCeti.HomotopyPullback.isWeakHomotopyEquivalence_lift_pasteHoriz_homotopy`).
+left-hand or upper square for the first two kinds. Homotopy invariance and the results on
+restrictions are stated for strictly commutative squares. The spaces may lie in different universes
+except in the statements for `TopCat`. As an application, homotopy pullback along a composite is
+iterated homotopy pullback
+(`TauCeti.HomotopyPullback.isWeakHomotopyEquivalence_lift_pasteHoriz_homotopy`).
 
 ## References
 

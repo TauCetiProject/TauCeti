@@ -463,7 +463,8 @@ theorem _root_.ContinuousMap.isHomotopyCartesian_restrictPreimage_singleton_iff
     IsHomotopyCartesian
         (ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p {b}) ↔
       (MappingPathFiber.ofFiber p b).IsWeakHomotopyEquivalence :=
-  isHomotopyCartesian_iff_of_subsingleton _ (fun b' ↦ b'.property) (MappingPathFiber.ofFiber_val p b)
+  isHomotopyCartesian_iff_of_subsingleton _ (fun b' ↦ b'.property)
+    (MappingPathFiber.ofFiber_val p b)
 
 /-- In a commutative square from `p'` to `p`, let `φ` be the map induced on the fibres over `b'`
 and `h b'`. If the inclusion of the fibre of `p` over `h b'` into the homotopy fibre is a weak
