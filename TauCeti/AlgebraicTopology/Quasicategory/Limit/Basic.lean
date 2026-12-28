@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
 public import TauCeti.AlgebraicTopology.Quasicategory.InitialVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Coslice
+import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
 
 /-!
@@ -108,6 +109,15 @@ lemma of_val_eq {q : K ⟶ C} {d : (slice q) _⦋0⦌} (hc : IsLimit p c)
     (h : (objEquiv c).val = (objEquiv d).val) : IsLimit q d := by
   obtain rfl : p = q := by rw [← (objEquiv c).property, h, (objEquiv d).property]
   rwa [← objEquiv.injective (Subtype.ext h)]
+
+/-- A cone mapping to a limit cone is itself a limit cone if and only if the map on cone points is
+an equivalence. -/
+lemma isLimit_iff_isEquivalence_map_π [Quasicategory C]
+    (hc : IsLimit p c) (e : Edge c' c) :
+    IsLimit p c' ↔ (e.map (π p)).IsEquivalence := by
+  rw [Edge.isEquivalence_map_iff_of_rightFibration]
+  exact ⟨fun hd ↦ hd.isEquivalence hc e, fun he ↦
+    (isLimit_iff _).2 ((isTerminalVertex_iff_of_isEquivalence e he).2 ((isLimit_iff _).1 hc))⟩
 
 end IsLimit
 

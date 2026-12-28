@@ -1,0 +1,55 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+
+/-!
+# Irreducible quotients of a representation
+
+The quotient of a representation by a subrepresentation `σ` is irreducible exactly when `σ` is
+maximal, that is, a coatom of the lattice of subrepresentations. This is the counterpart for
+quotients of `Representation.isIrreducible_toRepresentation_of_isAtom`, and the analogue for
+representations of Mathlib's `isSimpleModule_iff_isCoatom`.
+
+## Main results
+
+* `Subrepresentation.isIrreducible_quotient_iff_isCoatom`: `σ.quotient` is irreducible exactly when
+  `σ` is a coatom.
+-/
+
+public section
+
+namespace Subrepresentation
+
+open Representation
+
+variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V}
+
+/-- **The quotient by a subrepresentation is irreducible exactly when the subrepresentation is
+maximal**, that is, a coatom of the lattice of subrepresentations. -/
+theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
+    σ.quotient.IsIrreducible ↔ IsCoatom σ := by
+  -- `ρ.asModule` is the type `V` with another module structure, and `f` has the values of `σ.mkQ`.
+  let f := IntertwiningMap.equivLinearMapAsModule _ _ σ.mkQ
+  have hmk (v : V) : σ.mkQ v = 0 ↔ v ∈ σ := by
+    rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule]
+  have hf : Function.Surjective f :=
+    (IntertwiningMap.equivLinearMapAsModule_surjective_iff σ.mkQ).2 σ.mkQ_surjective
+  have hker : LinearMap.ker f = σ.asSubmodule := by
+    ext v
+    rw [LinearMap.mem_ker, IntertwiningMap.equivLinearMapAsModule_apply]
+    -- `ρ.asModuleEquiv` is the identity of `V`, and the zero of `σ.quotient.asModule` is the zero
+    -- of the quotient.
+    exact (hmk (ρ.asModuleEquiv v)).trans mem_asSubmodule_iff.symm
+  rw [irreducible_iff_isSimpleModule_asModule,
+    ← (f.quotKerEquivOfSurjective hf).isSimpleModule_iff, isSimpleModule_iff_isCoatom, hker]
+  exact subrepresentationSubmoduleOrderIso.isCoatom_iff σ
+
+end Subrepresentation

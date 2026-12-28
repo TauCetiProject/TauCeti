@@ -42,9 +42,12 @@ Series 5, AMS 1994, Chapter V, Definitions 4.2 and 4.4, pp. 82–83, and of B. S
   `AbsolutelyContinuousOnInterval`;
 * `TauCeti.AbsContStarOn.eVariationStarOn_ne_top`: a function continuous on `[a, b]` and AC* on
   `E ⊆ [a, b]` is VB* on `E`;
+* `TauCeti.AbsContStarOn.isVBGStarOn`, `TauCeti.IsACGStarOn.isVBGStarOn`: AC* and ACG* functions
+  are VBG*;
 * `TauCeti.eVariationStarOn_mono`, `TauCeti.AbsContStarOn.mono`, `TauCeti.IsVBGStarOn.mono`,
   `TauCeti.IsACGStarOn.mono`: the restricted variation is monotone in `E`, and the four classes
   pass to subsets;
+* `TauCeti.IsVBGStarOn.iUnion`: `VBG*` passes to countable unions;
 * `TauCeti.AbsContStarOn.exists_sum_ediam_lt`: the AC* condition for families indexed by an
   arbitrary finite set of indices;
 * `TauCeti.AbsContStarOn.of_ediam_le`: `F` is AC* on `E` if its oscillation on every interval
@@ -141,6 +144,24 @@ theorem IsVBGStarOn.mono (h : IsVBGStarOn F E') (hE : E ⊆ E') : IsVBGStarOn F 
   obtain ⟨S, hS, hS'⟩ := h
   refine ⟨fun n ↦ S n ∩ E, by rw [← iUnion_inter, hS, inter_eq_right.2 hE], fun n ↦ ?_⟩
   exact ne_top_of_le_ne_top (hS' n) (eVariationStarOn_mono inter_subset_left)
+
+/-- **`VBG*` passes to countable unions.** -/
+theorem IsVBGStarOn.iUnion {ι : Type*} [Countable ι] {S : ι → Set ℝ}
+    (h : ∀ i, IsVBGStarOn F (S i)) : IsVBGStarOn F (⋃ i, S i) := by
+  choose T hT hT' using h
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- No family has endpoints in `∅`, except the empty one.
+    rw [iUnion_of_empty]
+    refine .of_eVariationStarOn_ne_top (ne_top_of_le_ne_top ENNReal.zero_ne_top
+      (eVariationStarOn_le_iff.2 fun p hp ↦ ?_))
+    rcases Nat.eq_zero_or_pos p.1 with h0 | h0
+    · simp [h0]
+    · exact absurd (hp.1 0 h0).1 (notMem_empty _)
+  -- Enumerate the countably many pieces `T i n` by `ℕ`.
+  obtain ⟨g, hg⟩ := exists_surjective_nat (ι × ℕ)
+  refine ⟨fun k ↦ T (g k).1 (g k).2, ?_, fun k ↦ hT' _ _⟩
+  rw [hg.iUnion_comp fun q ↦ T q.1 q.2, iUnion_prod']
+  exact iUnion_congr hT
 
 /-- `ACG*` passes to subsets. -/
 theorem IsACGStarOn.mono (h : IsACGStarOn F E') (hE : E ⊆ E') : IsACGStarOn F E := by
@@ -417,5 +438,26 @@ theorem AbsContStarOn.eVariationStarOn_ne_top (hF : ContinuousOn F (Icc a b))
     rw [div_lt_iff₀ hη] at hk₂
     constructor <;> linarith
   · rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
+/-- **`AC*` gives `VBG*`.** A function `AC*` on `E` is `VBG*` on `E`. -/
+theorem AbsContStarOn.isVBGStarOn (h : AbsContStarOn F E) : IsVBGStarOn F E := by
+  obtain ⟨δ, hδ, h'⟩ := h 1 one_pos
+  -- on the part of `E` in each cell `[k η, (k + 1) η)`, `η = δ / 2`, the variation is at most `1`
+  have hη : 0 < δ / 2 := half_pos hδ
+  rw [← inter_univ E, ← iUnion_Ico_zsmul hη, inter_iUnion]
+  refine IsVBGStarOn.iUnion fun k : ℤ ↦ .of_eVariationStarOn_ne_top ?_
+  refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+    (eVariationStarOn_le_iff.2 fun p hp ↦ (h' p (hp.mono inter_subset_left) ?_).le)
+  refine (sum_sub_le_of_pairwiseDisjoint_Ioo (u := k • (δ / 2)) (v := (k + 1) • (δ / 2))
+    (by simp only [zsmul_eq_mul]; push_cast; linarith) (fun i hi ↦ ?_) hp.2).trans_lt
+    (by simp only [zsmul_eq_mul]; push_cast; linarith)
+  obtain ⟨h₁, h₂, h₃⟩ := hp.1 i (Finset.mem_range.1 hi)
+  exact ⟨h₁.2.1, h₃, h₂.2.2.le⟩
+
+/-- **`ACG*` gives `VBG*`.** -/
+theorem IsACGStarOn.isVBGStarOn (h : IsACGStarOn F E) : IsVBGStarOn F E := by
+  obtain ⟨-, S, hS, hS'⟩ := h
+  rw [← hS]
+  exact IsVBGStarOn.iUnion fun n ↦ (hS' n).isVBGStarOn
 
 end TauCeti

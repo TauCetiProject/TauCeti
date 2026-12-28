@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Circle
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Superharmonic
 import TauCeti.Data.EReal.Basic
 
@@ -118,29 +118,18 @@ theorem ESubharmonicOn.tendsto_rescaledBallPoissonIntegral_of_le
     (x : EuclideanSpace ℝ (Fin n)) :
     Tendsto (fun i ↦ rescaledBallPoissonIntegral c R (w i) x) l
       (𝓝 (rescaledBallPoissonIntegral c R (fun y ↦ (u y).toReal) x)) := by
-  -- In dimension zero the unit sphere carries no measure and every Poisson integral vanishes.
-  rcases eq_or_ne n 0 with rfl | hn0
-  · have : (volume : Measure (EuclideanSpace ℝ (Fin 0))).toSphere = 0 :=
-      (Measure.toSphere_eq_zero_iff_finrank _).2 (by simp)
-    simpa [rescaledBallPoissonIntegral_def, ballPoissonIntegral_def, this] using tendsto_const_nhds
   have hs := hu.isSuperharmonicOn_neg hfin
   have hmem (θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : c + R • (θ : _) ∈ sphere c R :=
     add_smul_mem_sphere_one hR.le θ.property
-  -- A point of the open ball where `u` is finite: `u ≠ ⊥` almost everywhere on `U`.
-  obtain ⟨x₀, hx₀, hx₀u⟩ : ∃ x₀ ∈ ball c R, (-u) x₀ ≠ ⊤ := by
-    have : (ae (volume.restrict (ball c R))).NeBot :=
-      ae_restrict_neBot.2 (measure_ball_pos volume c hR).ne'
-    exact (((ae_restrict_mem measurableSet_ball).and (ae_restrict_of_ae_restrict_of_subset
-      (ball_subset_closedBall.trans hUb) (hs.ae_ne_top hU)))).exists
   -- On the sphere `u` is integrable and finite almost everywhere, which gives the domination
   -- `|w i| ≤ |u| + |M|`.
   have hint : Integrable
       (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (u (c + R • (θ : _))).toReal)
       volume.toSphere := by
-    convert (hs.integrable_toReal_sphere_comp_add_smul hn0 hUb hx₀ hx₀u).neg using 1
+    convert (hs.integrable_toReal_sphere_comp_add_smul_of_isOpen hU hR hUb).neg using 1
     ext θ
     simp
-  have hae := hs.ae_ne_top_sphere_comp_add_smul hn0 hUb hx₀ hx₀u
+  have hae := hs.ae_ne_top_sphere_comp_add_smul_of_isOpen hU hR hUb
   refine tendsto_rescaledBallPoissonIntegral_of_dominated (g := w) (g₀ := fun y ↦ (u y).toReal)
     (bound := fun θ ↦ |(u (c + R • (θ : EuclideanSpace ℝ (Fin n)))).toReal| + |M|) hwm ?_
     (hint.abs.add (integrable_const _)) ?_ x

@@ -40,6 +40,10 @@ expressions of the two factors (`TauCeti.IsContinuousBundleMap.externalTensor`).
   `Φ g x ⊗ Ψ h y` (`TauCeti.ExternalTensor.mapIsometry`).
 * `TauCeti.IsometricBundleAction.externalTensor_apply_tmul`: the pair `(g, h)` acts on a pure
   tensor `v ⊗ w` by `Φ g v ⊗ Ψ h w`.
+* `TauCeti.IsometricBundleAction.externalTensor_apply_eq_map` and
+  `TauCeti.IsometricBundleAction.map_linearIsometryEquiv_symm_externalTensor_apply`: the pair
+  `(g, h)` acts on a fibre by the algebraic tensor product `Φ g x ⊗ Ψ h y`, which the tensor
+  product of the inverse fibre maps inverts.
 * `TauCeti.IsometricBundleAction.mapL_apply_eq_externalTensor_apply` and
   `TauCeti.IsometricBundleAction.mapL_apply_eq_externalTensor_inv_apply`: tensor products of fibre
   maps that move sections as the factor actions do, read from points only propositionally equal to
@@ -210,6 +214,41 @@ theorem externalTensor_apply_tmul (Φ : IsometricBundleAction 𝕜 F V G)
     Φ.externalTensor Ψ g p (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W (g⁻¹ • p)) =
       (Φ g.1 p.1 v ⊗ₜ[𝕜] Ψ g.2 p.2 w : ExternalTensor 𝕜 V W p) :=
   ExternalTensor.mapIsometry_tmul ..
+
+/-- The fibre map of the external tensor product of two isometric actions is the algebraic tensor
+product of their fibre maps. -/
+theorem externalTensor_apply_eq_map (Φ : IsometricBundleAction 𝕜 F V G)
+    (Ψ : IsometricBundleAction 𝕜 F' W H) (g : G × H) (p : M × N)
+    (u : ExternalTensor 𝕜 V W (g⁻¹ • p)) :
+    Φ.externalTensor Ψ g p u =
+      (TensorProduct.map (Φ g.1 p.1).toLinearMap (Ψ g.2 p.2).toLinearMap :
+        ExternalTensor 𝕜 V W (g⁻¹ • p) →ₗ[𝕜] ExternalTensor 𝕜 V W p) u := by
+  rw [externalTensor_apply]
+  exact ExternalTensor.mapIsometry_apply (p := (g.1⁻¹ • p.1, g.2⁻¹ • p.2)) (q := p)
+    (Φ g.1 p.1) (Ψ g.2 p.2) u
+
+/-- The algebraic tensor product of the inverses of the fibre maps of `Φ` and `Ψ`
+(`TauCeti.IsometricBundleAction.linearIsometryEquiv`) inverts the fibre map of their external
+tensor product. -/
+theorem map_linearIsometryEquiv_symm_externalTensor_apply (Φ : IsometricBundleAction 𝕜 F V G)
+    (Ψ : IsometricBundleAction 𝕜 F' W H) (g : G × H) (p : M × N)
+    (u : ExternalTensor 𝕜 V W (g⁻¹ • p)) :
+    (TensorProduct.map (Φ.linearIsometryEquiv g.1 p.1).symm.toLinearEquiv.toLinearMap
+        (Ψ.linearIsometryEquiv g.2 p.2).symm.toLinearEquiv.toLinearMap :
+        ExternalTensor 𝕜 V W p →ₗ[𝕜] ExternalTensor 𝕜 V W (g⁻¹ • p))
+      (Φ.externalTensor Ψ g p u) = u := by
+  rw [externalTensor_apply_eq_map]
+  have h₁ : (Φ.linearIsometryEquiv g.1 p.1).symm.toLinearEquiv.toLinearMap ∘ₗ
+      (Φ g.1 p.1).toLinearMap = LinearMap.id :=
+    LinearMap.ext (Φ.linearIsometryEquiv_symm_apply_apply g.1 p.1)
+  have h₂ : (Ψ.linearIsometryEquiv g.2 p.2).symm.toLinearEquiv.toLinearMap ∘ₗ
+      (Ψ g.2 p.2).toLinearMap = LinearMap.id :=
+    LinearMap.ext (Ψ.linearIsometryEquiv_symm_apply_apply g.2 p.2)
+  have h := TensorProduct.map_comp (Φ.linearIsometryEquiv g.1 p.1).symm.toLinearEquiv.toLinearMap
+    (Ψ.linearIsometryEquiv g.2 p.2).symm.toLinearEquiv.toLinearMap (Φ g.1 p.1).toLinearMap
+    (Ψ g.2 p.2).toLinearMap
+  rw [h₁, h₂, TensorProduct.map_id] at h
+  exact (DFunLike.congr_fun h u).symm
 
 section ForallSection
 

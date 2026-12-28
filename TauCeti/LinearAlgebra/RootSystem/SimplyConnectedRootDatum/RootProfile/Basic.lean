@@ -19,7 +19,9 @@ of the pinned root datum. It applies to every valid Dynkin type, including the e
 
 The profile is symmetric, has total mass equal to the rank plus the number of roots, and at the
 zero diagram is concentrated in degree zero. More generally, its sum against any weighting of the
-degrees is computed root by root (`TauCeti.DynkinType.weight_adjointRootProfile`). These
+degrees is computed root by root (`TauCeti.DynkinType.weight_adjointRootProfile`); when the
+roots are listed as a table of positive roots and its negatives, the profile in a positive degree
+counts the rows of the table (`TauCeti.DynkinType.adjointRootProfile_apply_of_pos`). These
 properties are independent of whether the labels are the characteristic of an sl₂ triple. In
 particular, no orbit classification is assumed.
 
@@ -67,6 +69,27 @@ theorem weight_adjointRootProfile {M : Type*} [AddCommMonoid M] (w : ℤ → M)
     Finsupp.weight w (t.adjointRootProfile ht a) =
       t.rank • w 0 + ∑ k : Fin t.numRoots, w (∑ i, t.simpleRootCoefficients ht k i * a i) := by
   simp [adjointRootProfile, Finsupp.weight_single]
+
+/-- **The profile in positive degree, from a table of positive roots.** Suppose the roots of `t`
+are the rows of a table `P` with nonnegative entries and their negatives. At nonnegative labels,
+the profile in a positive degree `m` is the number of rows on which the labels take the value
+`m`. -/
+theorem adjointRootProfile_apply_of_pos {p : ℕ} (P : Fin p → Fin t.rank → ℤ)
+    (hP : ∀ k i, 0 ≤ P k i)
+    (hroots : ∀ f : (Fin t.rank → ℤ) → ℕ, ∑ k, f (t.simpleRootCoefficients ht k) =
+      ∑ k, f (P k) + ∑ k, f (-P k))
+    (a : Fin t.rank → ℕ) {m : ℤ} (hm : 0 < m) :
+    t.adjointRootProfile ht (fun i ↦ (a i : ℤ)) m =
+      (Finset.univ.filter fun k ↦ ∑ i, P k i * a i = m).card := by
+  classical
+  -- On a negative root the labels take a value at most `0`, so never the positive value `m`.
+  have hneg (k : Fin p) : ¬-∑ i, P k i * (a i : ℤ) = m := by
+    have : 0 ≤ ∑ i, P k i * (a i : ℤ) :=
+      Finset.sum_nonneg fun i _ ↦ mul_nonneg (hP k i) (Int.natCast_nonneg (a i))
+    omega
+  rw [adjointRootProfile_apply, ite_eq_right hm.ne', zero_add, Finset.card_filter,
+    hroots fun c ↦ if ∑ i, c i * (a i : ℤ) = m then 1 else 0, Finset.card_filter]
+  simp [hneg]
 
 /-- The zero diagram has the whole adjoint dimension in degree zero. -/
 @[simp]

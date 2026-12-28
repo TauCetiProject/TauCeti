@@ -45,6 +45,8 @@ the standard basis is `A`.
   the semilinear maps with matrices `A` and `B` exactly when `G A = B σ(G)`.
 * `LinearMap.sum_companion_mulVec_smul`: if `Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`, then `Φ` acts on the
   linear combinations of `w, Φ w, …, Φ ^ n w` through the companion matrix with last column `a`.
+* `Matrix.mulVecSemilinear_injective`: the map `x ↦ A σ(x)` is injective if `σ` and multiplication
+  by `A` are.
 -/
 
 public section
@@ -137,6 +139,11 @@ def mulVecSemilinear (A : Matrix m n S) : (n → R) →ₛₗ[σ] (m → S) :=
 theorem mulVecSemilinear_apply (A : Matrix m n S) (x : n → R) :
     A.mulVecSemilinear σ x = A *ᵥ (σ ∘ x) :=
   congrArg (A *ᵥ ·) (funext fun i ↦ σ.toSemilinearMap.compLeftSemilinear_apply x i)
+
+/-- If `σ` and multiplication by `A` are injective, then so is `x ↦ A σ(x)`. -/
+theorem mulVecSemilinear_injective {σ : R →+* S} {A : Matrix m n S} (hσ : Function.Injective σ)
+    (hA : Function.Injective A.mulVec) : Function.Injective (A.mulVecSemilinear σ) :=
+  fun x y hxy ↦ hσ.comp_left (hA (by simpa only [mulVecSemilinear_apply] using hxy))
 
 /-- For the identity homomorphism, `Matrix.mulVecSemilinear` is `Matrix.mulVecLin`. -/
 @[simp]

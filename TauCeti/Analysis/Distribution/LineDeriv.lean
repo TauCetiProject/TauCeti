@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 
 /-!
 # Repeated distributional differentiation
 
 Iterating directional derivatives transfers them to the test function in reverse order with
 one minus sign per derivative. This evaluates repeated derivatives of distributions
-without unfolding the continuous transpose defining the derivative. The file also writes the
+without unfolding the continuous transpose defining the derivative. Directional derivatives of
+a distribution commute (`Distribution.lineDerivOp_comm`), and they all vanish as soon as those
+along a basis do (`Distribution.lineDerivOp_eq_zero_of_basis`). The file also writes the
 Laplacian `laplacianCLM` as a sum of second iterated derivatives along an orthonormal basis.
 -/
 
@@ -47,6 +50,21 @@ theorem iterate_lineDerivOp_apply_apply (T : 𝓓'(Ω, F)) (v : E) (n : ℕ) (φ
     ((lineDerivOp v)^[n] T) φ =
       (-1 : ℝ) ^ n • T ((lineDerivOp v)^[n] φ) := by
   simpa [Function.comp_def] using iteratedLineDerivOp_apply_apply T (fun _ : Fin n => v) φ
+
+/-- Directional derivatives of a distribution commute. -/
+theorem lineDerivOp_comm (T : 𝓓'(Ω, F)) (v w : E) : ∂_{v} (∂_{w} T) = ∂_{w} (∂_{v} T) := by
+  ext φ
+  simp only [lineDerivOp_apply_apply, map_neg, neg_neg, TestFunction.lineDerivOp_comm φ w v]
+
+/-- A distribution whose derivatives along the vectors of a basis vanish has vanishing directional
+derivatives. -/
+theorem lineDerivOp_eq_zero_of_basis {ι : Type*} (b : Module.Basis ι ℝ E) {T : 𝓓'(Ω, F)}
+    (h : ∀ i, ∂_{b i} T = 0) (v : E) : ∂_{v} T = 0 := by
+  let D : E →ₗ[ℝ] 𝓓'(Ω, F) :=
+    { toFun := fun v ↦ ∂_{v} T
+      map_add' := fun v w ↦ lineDerivOp_left_add v w T
+      map_smul' := fun c v ↦ lineDerivOp_left_smul c v T }
+  exact LinearMap.congr_fun (b.ext (f₁ := D) (f₂ := 0) h) v
 
 end Distribution
 

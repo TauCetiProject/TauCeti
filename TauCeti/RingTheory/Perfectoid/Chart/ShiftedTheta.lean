@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Chart.Constants
 public import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 
 import TauCeti.RingTheory.WittVector.FiniteField
@@ -28,6 +29,8 @@ Frobenius-shifted Fontaine map `θ_n = θ ∘ φ⁻ⁿ : W(A♭) → A`
 * `TauCeti.Perfectoid.Chart.exists_sub_smul_eq_frobE_smul_of_dvd`,
   `TauCeti.Perfectoid.Chart.exists_frobE_dvd_sub_of_dvd`:
   lifting `θ_n`-divisibility along a `c.S`-linear map modulo `c.frobE n`.
+* `TauCeti.Perfectoid.Chart.isUnit_algebraMap_fontaineTheta_iterate_frobeniusEquiv_z`:
+  `θ (φ ^ n z)` is a unit of `A[1/p]`.
 * `TauCeti.Perfectoid.Chart.exists_eq_C_mul_of_dvd_fontaineThetaShifted`:
   divisibility of polynomials over `Λ` of degree `< p ^ n * c.e` from `θ_n`-divisibility via
   Weierstrass division (`Chart.existsUnique_frobE_dvd_sub`).
@@ -243,5 +246,19 @@ theorem isIntegralElem_fontaineThetaShifted [IsDomain (PreTilt A p)] (hpA : (p :
   have h : IsIntegral ℤ_[p] (TauCeti.WittVector.fontaineThetaShifted A p n s) :=
     (mem_integralClosure_iff ℤ_[p] A).mp this
   rwa [IsIntegral, RingHom.algebraMap_toAlgebra] at h
+
+/-- `θ (φ ^ n z)` is a unit of `A[1/p]`. -/
+theorem isUnit_algebraMap_fontaineTheta_iterate_frobeniusEquiv_z (n : ℕ) :
+    IsUnit (algebraMap A (Localization.Away (p : A))
+      (fontaineTheta A p ((frobeniusEquiv p (PreTilt A p))^[n] c.z))) := by
+  -- `θ(z) ^ e θ(A(z)) = -p`, and `p` is a unit of `A[1/p]`
+  have h := congrArg (algebraMap A (Localization.Away (p : A)))
+    c.untilt_pow_mul_fontaineTheta_unitSeries
+  rw [map_mul, map_pow, map_neg] at h
+  have hp := (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : A))
+    (p : A)).neg
+  rw [← h] at hp
+  rw [c.z_def, TauCeti.WittVector.fontaineTheta_iterate_frobeniusEquiv_teichmuller, map_pow]
+  exact ((isUnit_pow_iff c.e_ne_zero).mp (isUnit_of_mul_isUnit_left hp)).pow _
 
 end TauCeti.Perfectoid.Chart

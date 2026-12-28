@@ -29,6 +29,8 @@ converge absolutely for every Schwartz `f` when `0 < re s`.
   integrable for `-d < t` and `t + d < r`.
 * `SchwartzMap.integrable_norm_rpow_mul_norm_of_neg_finrank_lt`: `‖x‖ ^ t ‖f x‖` is integrable for
   every Schwartz `f` and `-d < t`.
+* `SchwartzMap.integrable_norm_rpow_smul_of_neg_finrank_lt`: so is the vector-valued function
+  `‖x‖ ^ t • f x`.
 * `SchwartzMap.exists_integral_norm_rpow_mul_norm_le`: `∫ ‖x‖ ^ t ‖f x‖ dμ` is bounded by a
   constant times a finite supremum of Schwartz seminorms of `f`.
 -/
@@ -121,6 +123,27 @@ theorem integrable_norm_rpow_mul_norm_of_neg_finrank_lt (f : 𝓢(E, F)) {t : �
       f.continuous.norm.aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity)]
   exact norm_rpow_mul_norm_le ℝ f t m x
+
+omit [Nontrivial E] in
+/-- For a Schwartz function `f` on a finite-dimensional real normed space of dimension `d` and
+a real `t > -d`, the vector-valued function `‖x‖ ^ t • f x` is integrable for every Haar
+measure. -/
+theorem integrable_norm_rpow_smul_of_neg_finrank_lt (f : 𝓢(E, F)) {t : ℝ}
+    (ht : -(finrank ℝ E : ℝ) < t) :
+    Integrable (fun x ↦ ‖x‖ ^ t • f x) μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In dimension `0`, `t > 0` and the integrand vanishes.
+    have ht₀ : t ≠ 0 := by
+      rw [finrank_zero_of_subsingleton, Nat.cast_zero, neg_zero] at ht
+      exact ht.ne'
+    refine (integrable_zero E F μ).congr (.of_forall fun x ↦ ?_)
+    simp only [Pi.zero_apply]
+    rw [Subsingleton.elim x 0, norm_zero, Real.zero_rpow ht₀, zero_smul]
+  have hmeas : AEStronglyMeasurable (fun x ↦ ‖x‖ ^ t • f x) μ :=
+    (measurable_norm.pow_const t).aestronglyMeasurable.smul f.continuous.aestronglyMeasurable
+  refine (integrable_norm_iff hmeas).1 ?_
+  simpa only [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using
+    f.integrable_norm_rpow_mul_norm_of_neg_finrank_lt μ ht
 
 /-- **Seminorm bound for the singular power weight.** For a real `t > -d`, the integral
 `∫ ‖x‖ ^ t ‖f x‖ dμ` is bounded by a constant times a finite supremum of Schwartz seminorms of

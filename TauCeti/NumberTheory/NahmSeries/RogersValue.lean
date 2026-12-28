@@ -1,0 +1,140 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NahmSeries.Potential
+public import TauCeti.NumberTheory.NahmSeries.PositiveSolution
+
+/-!
+# The Rogers value of a Nahm sum
+
+Let `A` be a positive definite real matrix indexed by a finite type `ι` with `N` elements, and let
+`x` be the positive solution of its unsigned Nahm equations. The *Rogers value* of `A` is
+
+`Λ = ∑ i, R(1 - x i)`,
+
+where `R` is the Rogers dilogarithm on `[0, 1]`, normalised by `R(0) = 0` and `R(1) = π² / 6`. By
+the reflection formula `Λ = N π² / 6 - ∑ i, R(x i)`, so `N π² / 6 - Λ` is the critical value of the
+Nahm potential. The Nahm sum of `A` grows like `exp (Λ / ε)` at `q = exp (-ε)` as `ε → 0⁺`. At
+`q = ζ exp (-ε / m)`, for a primitive `m`-th root of unity `ζ`, the individual terms are bounded by
+a constant multiple of `exp (Λ / (m ε))`. The sum itself can be smaller there, as its terms can
+cancel.
+
+In the literature `Λ` is often written as `∑ i, L(x i)` for the decreasing normalisation
+`L(x) = R(1 - x)`.
+
+## Main definitions
+
+* `TauCeti.nahmRogersValue A`: the Rogers value of `A`.
+
+## Main results
+
+* `TauCeti.nahmRogersValue_add_sum_rogers`: `Λ + ∑ i, R(x i) = N π² / 6`.
+* `TauCeti.nahmRogersValue_nonneg`, `TauCeti.nahmRogersValue_pos`: `Λ ≥ 0`, and `Λ > 0` if there is
+  at least one variable.
+* `TauCeti.card_mul_add_le_nahmRogersValue_add_nahmPotential`: the quadratic lower bound for the
+  Nahm potential in terms of `Λ`.
+* `TauCeti.nahmRogersValue_one`, `TauCeti.nahmRogersValue_two`, `TauCeti.nahmRogersValue_half`: the
+  values for the scalar matrices `1` and `2` and for the `1 × 1` matrix `1 / 2`.
+
+## References
+
+* F. Calegari, S. Garoufalidis, D. Zagier, *Bloch groups, algebraic K-theory, units, and Nahm's
+  Conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023), §7.1, equation (42).
+* M. Vlasenko, S. Zwegers, *Nahm's conjecture: asymptotic computations and counterexamples*,
+  Commun. Number Theory Phys. 5 (2011), Theorem 2.3.
+-/
+
+public section
+
+open Matrix
+open scoped Real goldenRatio
+
+namespace TauCeti
+
+open Polylog
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+
+/-- The *Rogers value* `Λ = ∑ i, R(1 - x i)` of a real matrix `A`, where `x` is the positive
+solution `TauCeti.nahmSolution A` of its unsigned Nahm equations and `R` is the Rogers dilogarithm
+`TauCeti.Polylog.rogers`. -/
+noncomputable def nahmRogersValue (A : Matrix ι ι ℝ) : ℝ :=
+  ∑ i, rogers (1 - nahmSolution A i)
+
+theorem nahmRogersValue_def (A : Matrix ι ι ℝ) :
+    nahmRogersValue A = ∑ i, rogers (1 - nahmSolution A i) :=
+  (rfl)
+
+/-- The Rogers value satisfies `Λ + ∑ i, R(x i) = N π² / 6`, where `N` is the number of
+variables. -/
+theorem nahmRogersValue_add_sum_rogers (A : Matrix ι ι ℝ) :
+    nahmRogersValue A + ∑ i, rogers (nahmSolution A i) = Fintype.card ι * (π ^ 2 / 6) := by
+  rw [nahmRogersValue_def, ← Finset.sum_add_distrib]
+  simp [add_comm (rogers (1 - _)), rogers_add_rogers_one_sub]
+
+theorem nahmRogersValue_nonneg (A : Matrix ι ι ℝ) : 0 ≤ nahmRogersValue A := by
+  rw [nahmRogersValue_def]
+  exact Finset.sum_nonneg fun i _ ↦ (mapsTo_rogers ⟨sub_nonneg.2 (nahmSolution_lt_one A i).le,
+    sub_le_self _ (nahmSolution_nonneg A i)⟩).1
+
+/-- The Rogers value is positive if there is at least one variable. -/
+theorem nahmRogersValue_pos [Nonempty ι] (A : Matrix ι ι ℝ) : 0 < nahmRogersValue A := by
+  rw [nahmRogersValue_def]
+  refine Finset.sum_pos (fun i _ ↦ ?_) Finset.univ_nonempty
+  have hx : 0 < 1 - nahmSolution A i := sub_pos.2 (nahmSolution_lt_one A i)
+  simpa using strictMonoOn_rogers ⟨le_rfl, zero_le_one⟩
+    ⟨hx.le, sub_le_self _ (nahmSolution_nonneg A i)⟩ hx
+
+/-- The Rogers value is invariant under a simultaneous permutation of the rows and columns. -/
+@[simp]
+theorem nahmRogersValue_reindex (e : ι ≃ κ) (A : Matrix ι ι ℝ) :
+    nahmRogersValue (A.submatrix e.symm e.symm) = nahmRogersValue A := by
+  simp only [nahmRogersValue_def, nahmSolution_reindex, Function.comp_apply]
+  exact e.symm.sum_comp fun i ↦ rogers (1 - nahmSolution A i)
+
+/-- **The quadratic lower bound for the Nahm potential** of a symmetric matrix `A` with `N` rows and
+positive solution `x`: `N π² / 6 + (u + log x)ᵀ A (u + log x) / 2 ≤ Λ + V(u)` for every `u` in the
+closed positive orthant. If the Nahm equations of `A` do not have exactly one solution, then this
+holds for the junk values `x = 0` and `log x = 0`. -/
+theorem card_mul_add_le_nahmRogersValue_add_nahmPotential {A : Matrix ι ι ℝ} (hA : A.IsSymm)
+    {u : ι → ℝ} (hu : 0 ≤ u) :
+    Fintype.card ι * (π ^ 2 / 6) + (u + fun i ↦ Real.log (nahmSolution A i)) ⬝ᵥ
+        A *ᵥ (u + fun i ↦ Real.log (nahmSolution A i)) / 2 ≤
+      nahmRogersValue A + nahmPotential A u := by
+  rw [← nahmRogersValue_add_sum_rogers, add_assoc, add_le_add_iff_left]
+  by_cases h : ∃! x, NahmEq A x
+  · exact (nahmEq_nahmSolution_of_existsUnique h).sum_rogers_add_le_nahmPotential hA hu
+  · have h₀ : (u + fun _ ↦ (0 : ℝ)) = u := by
+      ext
+      simp
+    simpa [nahmSolution_of_not_existsUnique h, nahmPotential_def, h₀] using
+      Finset.sum_nonneg fun i _ ↦ dilogExpNeg_nonneg (hu i)
+
+/-! ### Examples -/
+
+/-- For an identity matrix with `N` rows, `Λ = N π² / 12`. -/
+@[simp]
+theorem nahmRogersValue_one [DecidableEq ι] :
+    nahmRogersValue (1 : Matrix ι ι ℝ) = Fintype.card ι * (π ^ 2 / 12) := by
+  rw [nahmRogersValue_def, nahmSolution_one]
+  norm_num [rogers_half]
+
+/-- For the scalar matrix `2` with `N` rows, `Λ = N π² / 15`. -/
+@[simp]
+theorem nahmRogersValue_two [DecidableEq ι] :
+    nahmRogersValue (2 : Matrix ι ι ℝ) = Fintype.card ι * (π ^ 2 / 15) := by
+  have h : rogers (1 - φ⁻¹) = π ^ 2 / 15 := by
+    linarith [rogers_add_rogers_one_sub φ⁻¹, rogers_inv_goldenRatio]
+  simp only [nahmRogersValue_def, nahmSolution_two, h, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul]
+
+/-- For the `1 × 1` matrix `1 / 2`, `Λ = π² / 10`. -/
+theorem nahmRogersValue_half : nahmRogersValue !![(1 / 2 : ℝ)] = π ^ 2 / 10 := by
+  simp only [nahmRogersValue_def, nahmSolution_half, sub_sub_cancel, rogers_inv_goldenRatio,
+    Finset.univ_unique, Finset.sum_const, Finset.card_singleton, one_smul]
+
+end TauCeti

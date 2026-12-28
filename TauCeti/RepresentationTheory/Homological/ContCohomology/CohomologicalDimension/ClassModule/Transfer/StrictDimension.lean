@@ -97,28 +97,17 @@ with `f`. -/
 private theorem charClass_symm_coeffMap_apply {n m : ℕ} (f : ZMod n →+ ZMod m)
     (x : continuousCohomology 1 (ofDiscreteModule ℤ G (ULift.{u} (ZMod n)))) (g : G) :
     Multiplicative.toAdd (Additive.toMul ((charClass G m).symm
-      ((continuousCohomologyFunctor _ _ 1).map
-        (ofDiscreteModuleMap ((AddEquiv.ulift.symm.toAddMonoidHom.comp f).comp
-        AddEquiv.ulift.toAddMonoidHom).toIntLinearMap fun _ _ ↦ rfl) x)) g) =
+      ((continuousCohomologyFunctor _ _ 1).map (zmodCoeffMap G f) x)) g) =
       ULift.up (f (Multiplicative.toAdd (Additive.toMul ((charClass G n).symm x) g)).down) := by
   obtain ⟨χ, rfl⟩ := (charClass G n).surjective x
-  let F : ULift.{u} (ZMod n) →+[G] ULift.{u} (ZMod m) :=
-    { (AddEquiv.ulift.symm.toAddMonoidHom.comp f).comp AddEquiv.ulift.toAddMonoidHom with
-      map_smul' := fun _ _ ↦ rfl }
   have h := explicitH1AddEquivContinuousCohomology_coeffMap G (ULift.{u} (ZMod n))
-    (ULift.{u} (ZMod m)) F ((H1EquivOfSmulEqSelf (G := G) (M := ULift.{u} (ZMod n))
-      fun _ _ ↦ rfl).symm χ)
-  -- `h` states the comparison for the coefficient map of the bundled equivariant map `F`, whose
-  -- underlying additive map is the composite in the statement; restate it in that form.
-  change (continuousCohomologyFunctor _ _ 1).map
-    (ofDiscreteModuleMap ((AddEquiv.ulift.symm.toAddMonoidHom.comp f).comp
-    AddEquiv.ulift.toAddMonoidHom).toIntLinearMap fun _ _ ↦ rfl) (charClass G n χ) = _ at h
+    (ULift.{u} (ZMod m)) (zmodCoeffHom G f) ((H1EquivOfSmulEqSelf (G := G)
+      (M := ULift.{u} (ZMod n)) fun _ _ ↦ rfl).symm χ)
+  rw [← zmodCoeffMap_def] at h
+  -- `charClass G n χ` is the comparison map at the class of `χ`, by definition.
+  change (continuousCohomologyFunctor _ _ 1).map (zmodCoeffMap G f) (charClass G n χ) = _ at h
   rw [h]
   simp [charClass]
-  -- What is left evaluates the bundled `F`, whose value is the composite
-  -- `ULift.up ∘ f ∘ ULift.down` by construction; Mathlib has no `coe_mk` lemma for
-  -- `DistribMulActionHom` to rewrite with.
-  rfl
 
 /-- Pulling the class of a character back along a continuous homomorphism `φ`, with the identity
 of the trivial coefficients, composes the character with `φ`. -/
@@ -230,9 +219,7 @@ theorem zmodChar_eq_one_of_transfer_eq_one (hp : p.Prime)
   have hB {a b : ℕ} [NeZero a] (hab : a * b = p ^ (k + m))
       (x : continuousCohomology 1 (ofDiscreteModule ℤ G (ULift.{u} (ZMod a)))) :
       integralBockstein G (p ^ (k + m)) 1
-        ((continuousCohomologyFunctor _ _ 1).map (ofDiscreteModuleMap
-        ((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom b hab)).comp
-          AddEquiv.ulift.toAddMonoidHom).toIntLinearMap fun _ _ ↦ rfl) x) =
+        ((continuousCohomologyFunctor _ _ 1).map (zmodCoeffMap G (ZMod.mulCastHom b hab)) x) =
         integralBockstein G a 1 x := by
     rw [← ConcreteCategory.comp_apply, integralBockstein_mulCastHom]
   have h₂ := integralBockstein_one_injective G (p ^ (k + m))

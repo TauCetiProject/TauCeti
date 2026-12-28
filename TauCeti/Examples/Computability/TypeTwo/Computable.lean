@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Computability.Halting
 public import TauCeti.Computability.TypeTwo.Computable
+import TauCeti.Examples.Computability.SingleOracle.FiniteUse
+import TauCeti.Examples.Computability.TypeTwo.Basic
 
 /-!
 # Regression examples: Type-2 computability relative to an advice stream
@@ -14,11 +16,14 @@ public import TauCeti.Computability.TypeTwo.Computable
 One program computes every constant map at a stream `a` relative to the advice `a`: on the input
 `n` it reads the join at the even address `2 n`. So the quantifier order of the definition matters:
 if the advice could depend on the input, the advice `F x` would make this program compute every
-map `F`.
+map `F`. With the advice fixed before the input, the zero test is computable relative to no advice.
 
 The advice is needed: the halting stream, `1` at the codes of the programs that halt on `0` and
 `0` elsewhere, is not computable, so the constant map at it is computable relative to the
 advice it provides and is not Type-2 computable.
+
+A program returning `O (2 * O 1 + 1)` at every oracle `O` computes `x ↦ (n ↦ x (x 0))` relative to
+every advice.
 -/
 
 public section
@@ -27,12 +32,25 @@ open TauCeti.Oracle.Single TauCeti.TypeTwo
 
 namespace TauCeti.Examples.TypeTwo
 
-/-- One program computes every constant map at `a` relative to the advice `a`. -/
-theorem exists_forall_computesIn_const : ∃ e : Code, ∀ a : ℕ → ℕ, ComputesIn a e fun _ => a := by
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun n => 2 * n)
-    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp
-  exact ⟨Code.comp Code.oracle c, fun a => computesIn_iff.2 fun x n => by
-    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul]⟩
+-- With advice allowed to depend on the input, one program would compute every map.
+example : ∃ e : Code, ∀ (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ → ℕ), ∃ p : ℕ → ℕ, ∀ n,
+    Code.eval (join p x : ℕ →. ℕ) e n = Part.some (F x n) := by
+  obtain ⟨e, he⟩ := exists_forall_computesIn_const
+  exact ⟨e, fun F x => ⟨F x, computesIn_iff.1 (he (F x)) x⟩⟩
+
+-- With the advice chosen before the input, the zero test is computable relative to no advice.
+open Classical in
+example : ¬ ∃ p, Type2ComputableIn p
+    fun x : ℕ → ℕ => if x = 0 then (fun _ => 0 : ℕ → ℕ) else fun _ => 1 :=
+  fun ⟨_, hp⟩ => not_continuous_zeroTest hp.continuous
+
+-- Reading `x 0` and then `x (x 0)` through the join computes `x ↦ (n ↦ x (x 0))`, by one program
+-- for every advice.
+example : ∃ e : Code, ∀ p, ComputesIn p e fun x _ => x (x 0) := by
+  obtain ⟨e, he⟩ := FiniteUse.exists_forall_eval_eq_apply_two_mul_add_one
+  refine ⟨e, fun p => computesIn_iff.2 fun x n => ?_⟩
+  have h1 : join p x 1 = x 0 := join_two_mul_add_one p x 0
+  rw [(he _ _).1, h1, join_two_mul_add_one]
 
 /-- The constant map at the halting stream is computable relative to that stream as advice, but
 it is not Type-2 computable. -/

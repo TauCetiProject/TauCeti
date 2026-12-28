@@ -281,32 +281,32 @@ theorem mulOfStructure_mul (G : Type*) [Language.group.Structure G] (x y : G) :
     letI : Mul G := mulOfStructure G
     x * y = funMap mulFunc ![x, y] := (rfl)
 
+/-- A group-language structure is `structureOfGroup G` as soon as the operations of `G` are the
+interpretations of its symbols. -/
+theorem structureOfGroup_eq {G : Type*} [S : Language.group.Structure G] [One G] [Inv G] [Mul G]
+    (one : (1 : G) = funMap oneFunc ![]) (inv : ∀ x : G, x⁻¹ = funMap invFunc ![x])
+    (mul : ∀ x y : G, x * y = funMap mulFunc ![x, y]) :
+    structureOfGroup G = S := by
+  apply Language.Structure.ext
+  · funext n f xs
+    cases f
+    · rw [funMap_one, one]
+      exact congrArg _ (Subsingleton.elim _ _)
+    · rw [funMap_inv, inv]
+      exact congrArg _ (funext fun i => by fin_cases i; rfl)
+    · rw [funMap_mul, mul]
+      exact congrArg _ (funext fun i => by fin_cases i <;> rfl)
+  · funext n r xs
+    cases r
+
 /-- Interpreting the operations extracted from a language structure recovers that structure. -/
 theorem structureOfGroup_ofStructure (G : Type*) [Language.group.Structure G] :
     letI : One G := oneOfStructure G
     letI : Inv G := invOfStructure G
     letI : Mul G := mulOfStructure G
-    structureOfGroup G = ‹Language.group.Structure G› := by
-  apply Language.Structure.ext
-  · funext n f xs
-    cases f
-    · rw [@funMap_one G (oneOfStructure G) (invOfStructure G) (mulOfStructure G),
-        oneOfStructure_one G]
-      congr 1
-      exact Subsingleton.elim _ _
-    · rw [@funMap_inv G (oneOfStructure G) (invOfStructure G) (mulOfStructure G),
-        invOfStructure_inv G]
-      congr 1
-      funext i
-      fin_cases i
-      rfl
-    · rw [@funMap_mul G (oneOfStructure G) (invOfStructure G) (mulOfStructure G),
-        mulOfStructure_mul G]
-      congr 1
-      funext i
-      fin_cases i <;> rfl
-  · funext n r xs
-    cases r
+    structureOfGroup G = ‹Language.group.Structure G› :=
+  @structureOfGroup_eq G _ (oneOfStructure G) (invOfStructure G) (mulOfStructure G)
+    (oneOfStructure_one G) (invOfStructure_inv G) (mulOfStructure_mul G)
 
 end Group
 

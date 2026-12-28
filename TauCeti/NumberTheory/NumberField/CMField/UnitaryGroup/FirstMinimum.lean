@@ -381,11 +381,7 @@ theorem height_rationalEmbedding_mul (γ : unitaryGroupOf V.gram) (g : adelicUni
     V.height (V.rationalEmbedding γ * g) = V.height g := by
   -- in the moved space `W = V·g` the point `γ` embeds as `g⁻¹ (x⁻¹ γ x) g`
   set W := MulOpposite.op g • V
-  have hW : MulOpposite.op (W.rationalEmbedding γ) • W =
-      MulOpposite.op (V.rationalEmbedding γ * g) • V := by
-    rw [smul_smul, ← MulOpposite.op_mul, rationalEmbedding_smul, MulOpposite.unop_op,
-      MulAut.conj_apply, inv_inv, ← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul]
-  rw [height_def, height_def, ← hW]
+  rw [height_def, height_def, ← V.op_rationalEmbedding_smul_op_smul g γ]
   exact congrArg (·⁻¹) (W.firstMinimum_smul_rationalEmbedding γ)
 
 

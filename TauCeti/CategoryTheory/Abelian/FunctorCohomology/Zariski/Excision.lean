@@ -40,7 +40,9 @@ We prove that for every coefficient functor `F` with Zariski descent
   `cokernel α` when an epimorphism `π : ℤ[Y] ⟶ N` sends generators from a Zariski-locally top
   subfunctor of `Y` into the range of `α`), and
   `CategoryTheory.isZariskiLocallyZero_kernel_of_factor` (Zariski-local vanishing of `kernel α`
-  when the quotient map to `M(c) ⧸ zariskiLocallyZeroSubgroup ι M c` factors through `α.app c`).
+  when the quotient map to `M(c) ⧸ zariskiLocallyZeroSubgroup ι M c` factors through `α.app c`),
+  with the pointwise forms `CategoryTheory.isZariskiLocallyZero_kernel_of_app_eq_zero` and
+  `CategoryTheory.isZariskiLocallyZero_cokernel_of_mem_range`.
 * `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop`: for a morphism `u : E ⟶ Y` of
   set-valued functors and a subfunctor `U : Subfunctor Y`, if `Subfunctor.range u ⊔ U` and the
   same-class locus `CategoryTheory.Subfunctor.sameClassLocus u U` on the fibre pair
@@ -51,6 +53,9 @@ We prove that for every coefficient functor `F` with Zariski descent
   (`CategoryTheory.Functor.uliftCoeff`), when the raised coefficients have Zariski descent along
   `G ⋙ ι`. This is the form used for functors on a large index category such as Hodge pairs, whose
   natural coefficients and presheaves live one universe too low.
+* `CategoryTheory.isExtEquivFor_uliftCoeff_whiskerRight_ι`: density with raised coefficients:
+  for `U` Zariski-locally everything, `ℤ[U] ⟶ ℤ[Y]` with raised coefficients is an
+  `Ext`-equivalence for every coefficient functor whose raise has Zariski descent.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_relFree_iff_of_isZariskiLocallyTop`:
   excision for `IsFiniteLerayHirsch` along a Zariski-locally bijective map of pairs.
 
@@ -236,6 +241,31 @@ theorem isZariskiLocallyZero_kernel_of_factor {M N : C ⥤ AddCommGrpCat.{w}} (�
       NatTrans.annihilatorSubfunctor_kernel_of_factor α (fun U ↦ U.IsZariskiLocallyTop ι)
         (mem_zariskiLocallyZeroSubgroup_iff ι M c) hfac k
 
+/-- If every section of `M` killed by `α : M ⟶ N` vanishes after inverting some element outside any
+given maximal ideal, then `kernel α` is Zariski-locally zero. -/
+theorem isZariskiLocallyZero_kernel_of_app_eq_zero {M N : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ N)
+    (h : ∀ (c : C) (x : M.obj c), α.app c x = 0 → ∀ m : Ideal (ι.obj c), m.IsMaximal →
+      ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → M.map f x = 0) :
+    IsZariskiLocallyZero ι (kernel α) := fun c k m hm ↦ by
+  obtain ⟨a, ha, hx⟩ := h c ((kernel.ι α).app c k)
+    (NatTrans.app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k) m hm
+  refine ⟨a, ha, fun d f hf ↦ (AddCommGrpCat.mono_iff_injective ((kernel.ι α).app d)).1
+    inferInstance ?_⟩
+  rw [NatTrans.naturality_apply, hx d f hf, map_zero]
+
+/-- If every section of `N` lands in the range of `α : M ⟶ N` after inverting some element outside
+any given maximal ideal, then `cokernel α` is Zariski-locally zero. -/
+theorem isZariskiLocallyZero_cokernel_of_mem_range {M N : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ N)
+    (h : ∀ (c : C) (y : N.obj c) (m : Ideal (ι.obj c)), m.IsMaximal →
+      ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → N.map f y ∈ Set.range (α.app d)) :
+    IsZariskiLocallyZero ι (cokernel α) := fun c s m hm ↦ by
+  obtain ⟨y, rfl⟩ := (AddCommGrpCat.epi_iff_surjective ((cokernel.π α).app c)).1 inferInstance s
+  obtain ⟨a, ha, hy⟩ := h c y m hm
+  refine ⟨a, ha, fun d f hf ↦ ?_⟩
+  obtain ⟨z, hz⟩ := hy d f hf
+  rw [← NatTrans.naturality_apply, ← hz]
+  exact NatTrans.app_apply_eq_zero_of_comp_eq_zero (cokernel.condition α) d z
+
 end ZariskiLocallyZero
 
 section Excision
@@ -402,6 +432,25 @@ theorem isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap {C' : Type u'} [Cat
     rintro _ rfl _
     exact key
   exact key' _ e _
+
+/-- **Density with raised coefficients.** Let `ι` be a functor from `C` to commutative rings and
+`F` a coefficient functor on `C` whose raise to the universe of `C` has Zariski descent along `ι`.
+If a subfunctor `U` of `Y` is Zariski-locally everything, then `ℤ[U] ⟶ ℤ[Y]` with raised
+coefficients is an `Ext`-equivalence for the raised `F`. -/
+theorem isExtEquivFor_uliftCoeff_whiskerRight_ι (ι : C ⥤ CommRingCat.{w'})
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})] {F : C ⥤ AddCommGrpCat.{w}}
+    (hF : HasZariskiDescent.{t} ι ((Functor.uliftCoeff.{max u v} C).obj F))
+    {Y : C ⥤ Type w} {U : Subfunctor Y} (hU : U.IsZariskiLocallyTop ι) :
+    IsExtEquivFor.{t} ((Functor.uliftCoeff.{max u v} C).obj F)
+      ((Functor.uliftCoeff.{max u v} C).map (Functor.whiskerRight U.ι AddCommGrpCat.free)) := by
+  rw [hasZariskiDescent_iff] at hF
+  have h := Subfunctor.IsDenseFor.isExtEquivFor (hF U.ulift.{max u v} hU.ulift)
+  -- `ℤ[U] ⟶ ℤ[Y]` raised is `ℤ[U.ulift] ⟶ ℤ[Y ⋙ uliftFunctor]` up to isomorphisms
+  rw [← IsExtEquivFor.comp_iff_left _
+      (isExtEquivFor_of_isIso (Functor.uliftCoeffFreeIso.{max u v} Y).hom),
+    Subfunctor.uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom,
+    (isExtEquivFor_of_isIso (Subfunctor.uliftCoeffFreeSubIso.{max u v} U).hom).comp_iff_right]
+  exact h
 
 /-- **Excision for the finite Leray–Hirsch property along a Zariski-local isomorphism.** Along a
 functor `g : C' ⥤ C` and a morphism `α : M ⟶ N` whose kernel and cokernel are Zariski-locally zero

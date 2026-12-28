@@ -71,6 +71,8 @@ for this reason.
   jointly cover it, so the corner is compact when both sides are
   (`TauCeti.TopCat.compactSpace_of_isPushout`) and connected when both sides are and the source
   is nonempty (`TauCeti.TopCat.connectedSpace_of_isPushout`).
+* `TauCeti.TopCat.isQuotientMap_sumElim_of_isPushout`: the two maps into the corner of a pushout are
+  jointly a quotient map.
 * `TauCeti.TopCat.secondCountableTopology_of_isPushout`: when both legs are closed embeddings, the
   corner is second countable when both sides are, as the proper image of their disjoint union.
 * `TauCeti.TopCat.range_union_iUnion_range_of_isPushout_sigma`,
@@ -409,6 +411,16 @@ theorem range_union_range_of_isPushout (sq : IsPushout f g i j) :
   obtain ⟨b, rfl⟩ | ⟨c, rfl, -⟩ :=
     Types.eq_or_eq_of_isPushout' ((forget TopCat).map_isPushout sq) p
   exacts [Or.inl ⟨b, rfl⟩, Or.inr ⟨c, rfl⟩]
+
+/-- The two maps into the corner of a pushout square in `TopCat` are jointly a quotient map. -/
+theorem isQuotientMap_sumElim_of_isPushout (sq : IsPushout f g i j) :
+    Topology.IsQuotientMap (Sum.elim i j) := by
+  refine Topology.isQuotientMap_iff_isClosed.2 ⟨fun p ↦ ?_, fun s ↦ ?_⟩
+  · obtain ⟨b, rfl⟩ | ⟨c, rfl⟩ := (range_union_range_of_isPushout sq).symm ▸ Set.mem_univ p
+    exacts [⟨.inl b, rfl⟩, ⟨.inr c, rfl⟩]
+  · rw [isClosed_sum_iff, ← Set.preimage_comp, ← Set.preimage_comp, Sum.elim_comp_inl,
+      Sum.elim_comp_inr]
+    exact isClosed_iff_of_isPushout sq s
 
 /-- The corner of a pushout square in `TopCat` of two compact spaces is compact. -/
 theorem compactSpace_of_isPushout (sq : IsPushout f g i j) [CompactSpace B] [CompactSpace C] :

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import Mathlib.CategoryTheory.Localization.Predicate
+import Mathlib.CategoryTheory.Localization.Equivalence
 import Mathlib.CategoryTheory.Localization.Opposite
 
 /-!
@@ -29,6 +31,9 @@ A localization functor `L : C ⥤ D` preserves terminal objects without any calc
 from the identity of `D` to the constant functor at `L X`, and its naturality determines every
 morphism to `L X`. In particular a localization of a category with a zero object has a zero object.
 
+A localization of an essentially small category is essentially small, again without any calculus of
+fractions: over a small category, the morphisms of `W.Localization` are classes of finite zigzags.
+
 ## Main definitions
 
 * `CategoryTheory.Localization.isTerminalObj`, `CategoryTheory.Localization.isInitialObj`: a
@@ -38,10 +43,16 @@ morphism to `L X`. In particular a localization of a category with a zero object
 ## Main results
 
 * `CategoryTheory.Functor.IsLocalization.of_exists_comp_iso_Q`: the recognition criterion.
+* `CategoryTheory.Functor.IsLocalization.essentiallySmall`: a localization of an essentially
+  `w`-small category is essentially `w`-small.
+* `CategoryTheory.Functor.IsLocalization.isEquivalence_of_le_isomorphisms`: a localization with
+  respect to a class of isomorphisms is an equivalence.
 * `CategoryTheory.Localization.isZero_obj`: a localization functor preserves zero objects.
 -/
 
 public section
+
+universe w
 
 namespace CategoryTheory.Functor.IsLocalization
 
@@ -65,6 +76,27 @@ theorem of_exists_comp_iso_Q (hL : W.IsInvertedBy L)
   obtain ⟨e₂⟩ : Nonempty (G ⋙ F ≅ 𝟭 D) := hR _ _ ⟨(Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight e F ≪≫ eqToIso hF ≪≫ (Functor.rightUnitor _).symm⟩
   exact ⟨hL, (CategoryTheory.Equivalence.mk F G e₁.symm e₂).isEquivalence_functor⟩
+
+/-- A localization functor with respect to a class of isomorphisms is an equivalence. The converse
+is `CategoryTheory.Functor.IsLocalization.of_isEquivalence`. -/
+theorem isEquivalence_of_le_isomorphisms [L.IsLocalization W]
+    (hW : W ≤ MorphismProperty.isomorphisms C) : L.IsEquivalence := by
+  have : (𝟭 C).IsLocalization W := for_id W hW
+  exact isEquivalence_of_iso (Localization.isoUniqFunctor (𝟭 C) L W L L.leftUnitor).symm
+
+/-- **A localization of an essentially small category is essentially small.** -/
+theorem essentiallySmall [L.IsLocalization W] [EssentiallySmall.{w} C] :
+    EssentiallySmall.{w} D := by
+  -- `D` is also a localization of a small model of `C`.
+  let e := equivSmallModel.{w} C
+  have : (e.inverse ⋙ L).IsLocalization (W.map e.functor) :=
+    .of_equivalence_source L W _ _ e
+      (fun _ _ f hf ↦ MorphismProperty.le_isoClosure _ _ (W.map_mem_map e.functor f hf))
+      ((MorphismProperty.IsInvertedBy.map_iff W e.functor (e.inverse ⋙ L)).2 <|
+        (MorphismProperty.IsInvertedBy.iff_of_iso W (e.funInvIdAssoc L)).2
+          (Localization.inverts L W))
+      (e.funInvIdAssoc L)
+  exact .mk' (Localization.equivalenceFromModel (e.inverse ⋙ L) (W.map e.functor)).symm
 
 end CategoryTheory.Functor.IsLocalization
 

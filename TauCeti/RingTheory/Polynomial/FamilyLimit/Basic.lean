@@ -334,6 +334,12 @@ noncomputable def projOfDvd {p : R[X]} (hp : ∃ i, p ∣ g i) :
     PolyFamilyLimit g →ₐ[R] AdjoinRoot p :=
   (AdjoinRoot.algHomOfDvd R (g hp.choose) p hp.choose_spec).comp (proj hp.choose)
 
+/-- `projOfDvd` reduces the coordinate at the chosen index, for any family. -/
+theorem projOfDvd_def {p : R[X]} (hp : ∃ i, p ∣ g i) :
+    projOfDvd hp =
+      (AdjoinRoot.algHomOfDvd R (g hp.choose) p hp.choose_spec).comp (proj hp.choose) :=
+  (rfl)
+
 /-- `projOfDvd` reduces the coordinate at any `i` with `p ∣ g i`. -/
 theorem projOfDvd_eq (hg : Directed (· ∣ ·) g) {p : R[X]} {i : ι} (hi : p ∣ g i) :
     projOfDvd ⟨i, hi⟩ = (AdjoinRoot.algHomOfDvd R (g i) p hi).comp (proj i) :=

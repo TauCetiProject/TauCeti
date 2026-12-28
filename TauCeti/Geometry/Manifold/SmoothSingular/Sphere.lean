@@ -44,6 +44,8 @@ smooth singular homology through the smoothing isomorphism
 * `TauCeti.IsSmoothSphere.smoothHomologyPeriodHom_smoothSingularHomologyIso_inv_squareClass`: the
   period of a closed two-form on the square class of a smooth sphere is its integral over the
   sphere.
+* `TauCeti.sphereIntegralHom_eq_zsmul_smoothHomologyPeriodHom`: the integral of a closed two-form
+  over a class of `π₂(M, x)` is `k` times its period on the Hurewicz class.
 * `TauCeti.exists_addMonoidHom_hurewiczIntHom_eq_sphereIntegralHom`: the integral of a closed
   two-form over spheres factors through the Hurewicz map into `H₂(M; ℤ)`.
 
@@ -316,6 +318,29 @@ end IsSmoothSphere
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M]
 
+/-- **Integrals over spheres are multiples of periods.** Let `k` be an integer such that the square
+class of every generalized loop in the compact boundaryless manifold `M` is `k` times its Hurewicz
+class; a universal such `k` is given by `GenLoop.exists_forall_squareClass_eq_zsmul_hurewicz`. Then
+the integral of a closed `C¹` two-form `φ` over a class `a ∈ π₂(M, x)` is `k` times the period of
+`φ` on the Hurewicz class of `a`, read in smooth singular homology. -/
+theorem sphereIntegralHom_eq_zsmul_smoothHomologyPeriodHom {φ : RoughForm I M F 2}
+    (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0) {k : ℤ}
+    (hk : ∀ (x : M) (p : Ω^ (Fin 2) M x),
+      GenLoop.squareClass p = k • (GenLoop.hurewicz (ModuleCat.of ℤ ℤ) p).hom 1)
+    (x : M) (a : Additive (π_ 2 M x)) :
+    sphereIntegralHom x hφ hdφ a =
+      k • smoothHomologyPeriodHom φ ((smoothSingularHomologyIso I M (ModuleCat.of ℤ ℤ) 2).inv.hom
+        (HomotopyGroup.hurewiczIntHom M x 1 a)) := by
+  obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
+  obtain ⟨v, hv, rfl⟩ := exists_isSmoothSphere (I := I) a
+  rw [HomotopyGroup.hurewiczIntHom_mk, sphereIntegralHom_apply]
+  refine (sphereIntegral_mk hφ hdφ hv).trans ?_
+  rw [← hv.smoothHomologyPeriodHom_smoothSingularHomologyIso_inv_squareClass hφ hdφ, hk]
+  -- `hk` writes the degree `2` as `1 + 1`, so `rw [map_zsmul]` does not see the composite.
+  exact (congrArg (smoothHomologyPeriodHom φ)
+    (map_zsmul (smoothSingularHomologyIso I M (ModuleCat.of ℤ ℤ) 2).inv.hom k _)).trans
+      (map_zsmul (smoothHomologyPeriodHom φ) k _)
+
 /-- **Integrals over spheres factor through the Hurewicz map.** For a closed `C¹` two-form `φ` on
 a compact boundaryless manifold `M`, there is an additive map `P : H₂(M; ℤ) → F` whose value on the
 Hurewicz class of every `a ∈ π₂(M, x)`, at every base point `x`, is the integral of `φ` over `a`.
@@ -334,11 +359,7 @@ theorem exists_addMonoidHom_hurewiczIntHom_eq_sphereIntegralHom {φ : RoughForm 
     (smoothHomologyPeriodHom (R := ℤ) φ).toAddMonoidHom.comp
       (smoothSingularHomologyIso I M (ModuleCat.of ℤ ℤ) 2).inv.hom.toAddMonoidHom
   refine ⟨k • P₀, fun x a ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
-  obtain ⟨v, hv, rfl⟩ := exists_isSmoothSphere (I := I) a
-  rw [HomotopyGroup.hurewiczIntHom_mk, AddMonoidHom.smul_apply, ← map_zsmul, ← hk,
-    sphereIntegralHom_apply]
-  exact (hv.smoothHomologyPeriodHom_smoothSingularHomologyIso_inv_squareClass hφ hdφ).trans
-    (sphereIntegral_mk hφ hdφ hv).symm
+  simp only [P₀, AddMonoidHom.smul_apply]
+  exact (sphereIntegralHom_eq_zsmul_smoothHomologyPeriodHom hφ hdφ (hk M) x a).symm
 
 end TauCeti

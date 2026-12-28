@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.CochainComplex.SingleFunctors
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Mk
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Additive functors on bounded homotopy categories
@@ -39,8 +40,12 @@ identifications `TauCeti.HomotopyCategory.Bounded.mkSingleIsoShift` of shifted s
 
 ## Main results
 
+* `CategoryTheory.Functor.bounded_mapHomologicalComplex_iff`: a faithful functor preserves and
+  reflects boundedness of complexes.
 * `CategoryTheory.Functor.mkMap_comp_mapHomotopyCategoryBoundedMkIso_inv`: naturality of
   `mapHomotopyCategoryBoundedMkIso`.
+* `CategoryTheory.Functor.essImage_mapHomotopyCategoryBounded_comp_ι_quotient_obj_iff`: the
+  essential image of `Kᵇ(C) ⥤ K(D)` in terms of complexes and homotopy equivalences.
 * `CategoryTheory.Functor.ι_map_mapHomotopyCategoryBounded_commShiftIso_hom_app`: the commutation
   with shifts, compared with the one of `F.mapHomotopyCategory`.
 * `CategoryTheory.Functor.mapHomotopyCategoryBoundedSingleFunctorIso_hom_app_comp` and
@@ -74,6 +79,15 @@ theorem bounded_mapHomologicalComplex {K : CochainComplex C ℤ}
   let := ha
   let := hb
   exact (CochainComplex.bounded_iff D _).mpr ⟨a, b, inferInstance, inferInstance⟩
+
+/-- A faithful functor which preserves zero morphisms preserves and reflects boundedness of
+complexes. -/
+@[simp]
+theorem bounded_mapHomologicalComplex_iff [F.Faithful] {K : CochainComplex C ℤ} :
+    CochainComplex.bounded D ((F.mapHomologicalComplex (.up ℤ)).obj K) ↔
+      CochainComplex.bounded C K := by
+  simp only [CochainComplex.bounded_iff_exists_finset_isZero_X, mapHomologicalComplex_obj_X,
+    isZero_obj_iff]
 
 end Complex
 
@@ -254,6 +268,26 @@ noncomputable def mapHomotopyCategoryBoundedQuotientObjIso (K : CochainComplex.B
       (F.mapHomotopyCategoryFactors (.up ℤ)).app K.obj ≪≫
       ((TauCeti.HomotopyCategory.Bounded.quotientCompιIso D).app
         ⟨_, F.bounded_mapHomologicalComplex K.property⟩).symm)
+
+/-- The class in `K(D)` of a complex `V` over `D` lies in the essential image of `Kᵇ(C)` if and only
+if `V` is homotopy equivalent to the termwise image of a complex over `C` with finitely many nonzero
+terms. -/
+theorem essImage_mapHomotopyCategoryBounded_comp_ι_quotient_obj_iff (V : CochainComplex D ℤ) :
+    (F.mapHomotopyCategoryBounded ⋙ TauCeti.HomotopyCategory.Bounded.ι D).essImage
+        ((HomotopyCategory.quotient D (.up ℤ)).obj V) ↔
+      ∃ (L : CochainComplex C ℤ) (s : Finset ℤ), (∀ n, n ∉ s → IsZero (L.X n)) ∧
+        Nonempty (HomotopyEquiv V ((F.mapHomologicalComplex (.up ℤ)).obj L)) := by
+  let α (L : CochainComplex.Bounded C) :=
+    (TauCeti.HomotopyCategory.Bounded.ι D).mapIso (F.mapHomotopyCategoryBoundedQuotientObjIso L) ≪≫
+      (TauCeti.HomotopyCategory.Bounded.quotientCompιIso D).app _
+  constructor
+  · rintro ⟨L, ⟨e⟩⟩
+    obtain ⟨L, rfl⟩ := TauCeti.HomotopyCategory.Bounded.quotient_obj_surjective L
+    obtain ⟨s, hs⟩ := (CochainComplex.bounded_iff_exists_finset_isZero_X C _).1 L.property
+    exact ⟨L.obj, s, hs, ⟨HomotopyCategory.homotopyEquivOfIso (e.symm ≪≫ α L)⟩⟩
+  · rintro ⟨L, s, hs, ⟨e⟩⟩
+    exact ⟨_, ⟨α ⟨L, (CochainComplex.bounded_iff_exists_finset_isZero_X C L).2 ⟨s, hs⟩⟩ ≪≫
+      (HomotopyCategory.isoOfHomotopyEquiv e).symm⟩⟩
 
 end Mk
 

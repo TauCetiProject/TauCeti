@@ -122,7 +122,7 @@ theorem apply_add_dissipation_le_of_forall_mem_moreauYosidaResolvent
   -- The final discrete interval may overshoot `T`; its nonnegative integral can be discarded.
   have hdisc k : φ (U k (N k)) + (P k : EReal) + (G k : EReal) ≤ φ x₀ := by
     have h := apply_add_sum_add_lintegral_descendingSlope_le_of_forall_mem_moreauYosidaResolvent
-      (hτ k) (hU k) (hV k) (N k)
+      (hU k) (hV k) (N k)
     rw [hU0 k] at h
     refine le_trans (add_le_add le_rfl (EReal.coe_ennreal_le_coe_ennreal_iff.2 ?_)) h
     apply lintegral_mono_set

@@ -37,6 +37,7 @@ for the finite families with faithfully flat product.
   faithfully flat.
 * `TauCeti.mem_perfectFpqcTopology_iff`: a sieve covers exactly when it contains a finite family
   with faithfully flat product.
+* `TauCeti.mem_perfectFpqcTopology_of_span_eq_top`: Zariski coverings are fpqc coverings.
 * `TauCeti.isSheaf_perfectFpqcTopology_iff`: the sheaf condition can be checked on finite families
   with faithfully flat product.
 -/
@@ -154,6 +155,26 @@ theorem mem_perfectFpqcTopology_iff [Fact p.Prime]
     exact ⟨.ofArrows (fun i ↦ op (B i)) fun i ↦ (f i).op,
       (ofArrows_mem_perfectFpqcPrecoverage_iff_faithfullyFlat f).mpr hf,
       Presieve.ofArrows_le_iff.mpr hS⟩
+
+/-- **Zariski coverings are fpqc coverings.** If finitely many `f ∈ A` generate the unit ideal, a
+sieve on `op A` containing the localizations `A ⟶ A_f` covers in the fpqc topology on perfect affine
+schemes. -/
+theorem mem_perfectFpqcTopology_of_span_eq_top [Fact p.Prime]
+    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory} {S : Sieve (op A)} (s : Finset A.obj)
+    (hs : Ideal.span (s : Set A.obj) = ⊤)
+    (hS : ∀ f ∈ s, S (Quiver.Hom.op (ObjectProperty.homMk
+      (CommRingCat.ofHom (algebraMap A.obj (Localization.Away f))) :
+        A ⟶ ⟨.of (Localization.Away f), .of_isLocalization (.powers f) A.property⟩))) :
+    S ∈ perfectFpqcTopology p (op A) :=
+  mem_perfectFpqcTopology_iff.mpr ⟨s.card, fun i ↦
+    ⟨.of (Localization.Away (s.equivFin.symm i).val),
+      .of_isLocalization (.powers (s.equivFin.symm i).val) A.property⟩,
+    fun i ↦ ObjectProperty.homMk (CommRingCat.ofHom
+      (algebraMap A.obj (Localization.Away (s.equivFin.symm i).val))),
+    RingHom.FaithfullyFlat.pi_algebraMap_localizationAway (fun i ↦ (s.equivFin.symm i).val) <| by
+      rwa [show Set.range (fun i ↦ (s.equivFin.symm i).val) = s by
+        simpa [Function.comp_def] using s.equivFin.symm.surjective.range_comp Subtype.val],
+    fun i ↦ hS _ (s.equivFin.symm i).property⟩
 
 /-- **Sheaves on perfect affine schemes.** A presheaf on perfect affine schemes is an fpqc sheaf
 exactly when it satisfies the sheaf condition for all finite families `f i : A ⟶ B i` with

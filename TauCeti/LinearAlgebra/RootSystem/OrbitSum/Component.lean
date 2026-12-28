@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.Cycle
 
+import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
+
 /-!
 # The summand of an orbit-sum fold belonging to a component cycle
 
@@ -20,7 +22,8 @@ is nonzero, so this test applies to all folded roots. Distinct orbits may have t
 Over a field of characteristic zero the corresponding coroots act by first projecting to `C`,
 so the Cartan entries are unchanged even though the cycle sum scales the root form. Given both
 based realizations, the inclusion identifies the simple roots in the summand and preserves and
-reflects membership in the positive integral cone.
+reflects membership in the positive integral cone. If the return map of `C` is the identity, the
+Cartan entries between the orbit sums of roots of `C` are the original Cartan entries.
 
 We use the distinct sums of J. R. Stembridge, *Folding by automorphisms* (2008), p. 1.
 The coroot comparison uses `Module.Dual.eq_of_preReflection_mapsTo` on the full folded root set.
@@ -54,13 +57,12 @@ theorem componentCycleProj_root (u : (P.componentPairing C).foldedIndices (σ.co
   · exact congrArg (σ.componentCycleProj C) (Subtype.ext (by simp))
   · exact Subtype.ext (by simp)
 
-/-- A folded root belongs to the cycle of `C` precisely when its projection to `C` is nonzero. -/
-theorem mem_range_componentCycleIndex_iff [NeZero (2 : K)] {v : P.foldedIndices σ} :
+/-- If no orbit sum is zero, a folded root belongs to the cycle of `C` precisely when its projection
+to `C` is nonzero. -/
+theorem mem_range_componentCycleIndex_iff (h0 : 0 ∉ P.foldedIndices σ) {v : P.foldedIndices σ} :
     v ∈ Set.range (σ.componentCycleIndex C) ↔ σ.componentCycleProj C (F.pairing.root v) ≠ 0 := by
-  have hv := F.pairing.ne_zero v
-  rw [Ne, ← Submodule.coe_eq_zero, coe_root] at hv
   rw [Ne, ← Submodule.coe_eq_zero, Equiv.coe_componentCycleProj_apply, coe_root]
-  exact σ.mem_range_componentCycleIndex_iff hv
+  exact σ.mem_range_componentCycleIndex_iff fun hv ↦ h0 (hv ▸ v.prop)
 
 /-- The coroot of a root transported around the cycle acts on the whole fixed space by
 projection followed by the corresponding coroot in the return-map fold. -/
@@ -79,7 +81,8 @@ theorem coroot'_componentCycleIndex [CharZero K]
     refine ⟨σ.componentCycleIndex C (G.pairing.reflectionPerm u w), ?_⟩
     rw [F.componentCycleProj_root G, ← F.componentCycleMap_root G, root_reflectionPerm]
     simp only [reflection_apply, map_sub, map_smul, F.componentCycleMap_root G]
-  · have hz := not_ne_iff.mp (mt F.mem_range_componentCycleIndex_iff.mpr hv)
+  · have hz := not_ne_iff.mp
+      (mt (F.mem_range_componentCycleIndex_iff F.zero_notMem_foldedIndices).mpr hv)
     simp [hz]
 
 /-- The root-row, coroot-column integral pairing is preserved on the cycle summand. -/
@@ -90,6 +93,30 @@ theorem pairingIn_componentCycleIndex [CharZero K]
   apply (FaithfulSMul.algebraMap_injective ℤ K)
   simp only [algebraMap_pairingIn, ← root_coroot'_eq_pairing, F.coroot'_componentCycleIndex G,
     LinearMap.comp_apply, F.componentCycleProj_root G]
+
+/-- **Cartan entries in a cycle with trivial return map.** If the return map of `C` is the identity,
+the Cartan entry in any realization of the fold between the orbit sums of two roots of `C` is their
+Cartan entry in `P`. -/
+theorem pairingIn_orbitSum_of_componentReturn_eq_one [CharZero K] [P.IsCrystallographic]
+    (h1 : σ.componentReturn C = 1) (i j : C.supp) :
+    F.pairing.pairingIn ℤ ⟨_, P.orbitSum_mem_foldedIndices σ i⟩
+        ⟨_, P.orbitSum_mem_foldedIndices σ j⟩ = P.pairingIn ℤ i j := by
+  -- A member of the orbit of a root of `C` lying in `C` is that root, and the other members lie
+  -- in other components, so they are orthogonal to every root of `C`.
+  have key {i : C.supp} {k : ι} (hk : k ∈ P.orbitIndices σ i) {l : C.supp}
+      (hkl : P.componentOf k = P.componentOf l) : k = i :=
+    Equiv.orbitSum_injOn_of_componentReturn_eq_one h1
+      ((C.mem_supp_iff k).mpr (hkl.trans ((C.mem_supp_iff l).mp l.prop))) i.prop
+      (orbitSum_eq_of_mem hk)
+  have hj : (P.orbitIndices σ j : Set ι).Pairwise P.IsOrthogonal :=
+    P.pairwise_isOrthogonal_orbitIndices_of_pairing_eq_zero σ fun k hk hjk ↦
+      by_contra fun h ↦ hjk (key hk (componentOf_eq_of_pairing_ne_zero h).symm).symm
+  rw [F.pairingIn_orbitSum_of_pairwise i hj,
+    Finset.sum_eq_single_of_mem _ (P.self_mem_orbitIndices σ i) fun k hk hki ↦ ?_]
+  apply FaithfulSMul.algebraMap_injective ℤ K
+  rw [algebraMap_pairingIn, map_zero]
+  by_contra h
+  exact hki (key hk (componentOf_eq_of_pairing_ne_zero h))
 
 /-! ### Simple roots and their integral cone -/
 

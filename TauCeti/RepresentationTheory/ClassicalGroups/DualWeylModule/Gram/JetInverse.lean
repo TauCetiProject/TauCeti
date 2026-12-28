@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.P
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 
 /-!
 # The Fock (jet) pairing inverts the Weyl Gram matrix up to the hook number
@@ -56,7 +56,7 @@ Adapted and generalized from `New.weylGram_mul_fockMatrix`, `New.fockPairing_toP
 and `New.fockPairing_toPoly_toPoly` in `src/Lib/GLn/SchurModule/GramMatrix.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), revision
 `72fead1`, formulated here in the semistandard-tableau basis using `gramMatrix`,
-`jetPairingMatrix`, `hookNumber`, and Schur's lemma from `DualWeylModule/UnitaryIrreducible.lean`.
+`jetPairingMatrix`, `hookNumber`, and Schur's lemma from `DualWeylModule/Unitary/Irreducible.lean`.
 
 The hook number as a denominator is adapted from `New.GL.exists_toPoly_eq_hookNumber_smul` in
 `src/Lib/GLn/SchurModule/GramMatrix.lean` of

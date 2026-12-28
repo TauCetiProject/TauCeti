@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Coxeter.Restriction
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.GroupTheory.Perm.SumCongr
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Order.Fin.Basic
 import TauCeti.Data.Fin.PrefixCount.CutPairs
 import TauCeti.Data.Fin.Shuffle
@@ -94,6 +95,9 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
   subgroup of `TauCeti.levelParabolicSet f` is the stabilizer `TauCeti.fiberSubgroup f`.
 * `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`: its minimal coset representatives are the
   permutations strictly increasing on every level set of `f`.
+* `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial`: for any labelling `f`, monotone or
+  not, the number of permutations strictly increasing on every level set of `f`, multiplied by the
+  factorials of the sizes of the level sets, is `n!`.
 * `TauCeti.permCoxeterSystem_length_eq_card_of_isMinimalCosetRep_levelParabolicSet` and
   `TauCeti.card_filter_lt_and_lt_add_permCoxeterSystem_length`: such a representative `w` has
   length `#{(x, y) | f x < f y, w y < w x}`, and the pairs with `f x < f y` kept in order by `w`
@@ -109,6 +113,11 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
   Proposition 2.4.8.
 * M. Geck and G. Pfeiffer, *Characters of Finite Coxeter Groups and Iwahori-Hecke Algebras*,
   OUP (2000), Section 2.1.
+* AxiomMath/EnumerativeCombinatorics, `EnumerativeCombinatorics/Permutation/DescentSet.lean`, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Colin Defant, Apache-2.0): the statement of
+  `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial` follows
+  `card_block_increasing_mul_prod_factorial` there; the proof here is by the factorization along a
+  parabolic subgroup, after sorting the labels.
 -/
 
 public section
@@ -627,6 +636,37 @@ theorem isMinimalCosetRep_levelParabolicSet_iff (hf : Monotone f) {w : Equiv.Per
         (lt_of_isMinimalCosetRep_levelParabolicSet_of_val_eq_succ hw (by simp [c]; omega)
           (hac.symm.trans hfab))
 
+/-- The monotone case of `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial`, in which the
+permutations counted are the minimal coset representatives of the stabilizer of `f`. -/
+private theorem natCard_perm_strictMonoOn_levels_mul_prod_factorial_of_monotone [Fintype α]
+    [DecidableEq α] (hf : Monotone f) :
+    Nat.card {w : Equiv.Perm (Fin n) // ∀ ⦃a b : Fin n⦄, a < b → f a = f b → w a < w b} *
+      ∏ i, (#{a | f a = i}).factorial = n.factorial := by
+  simp only [← isMinimalCosetRep_levelParabolicSet_iff hf]
+  rw [← natCard_fiberSubgroup, ← parabolic_levelParabolicSet_eq_fiberSubgroup hf, ← Nat.card_prod,
+    Nat.card_congr ((permCoxeterSystem n).minimalCosetRepProdParabolicEquiv _), Nat.card_perm,
+    Nat.card_fin]
+
+/-- **The number of permutations increasing on blocks**, with denominators cleared: for a labelling
+`f` of `Fin n`, the permutations strictly increasing on every level set of `f`, multiplied by the
+factorials of the sizes of the level sets, number `n!`. -/
+theorem natCard_perm_strictMonoOn_levels_mul_prod_factorial {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : Fin n → ι) :
+    Nat.card {w : Equiv.Perm (Fin n) // ∀ ⦃a b : Fin n⦄, a < b → f a = f b → w a < w b} *
+      ∏ i, (#{a | f a = i}).factorial = n.factorial := by
+  -- Order the labels and precompose with the stable sort of `f`, making the labelling monotone.
+  let _ : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
+  let s := Tuple.sort f
+  have hs : ∀ ⦃a b⦄, f (s a) = f (s b) → (s a < s b ↔ a < b) := fun a b h ↦ by
+    simpa using not_congr ((Tuple.isStable_iff f s).mp (Tuple.isStable_sort f) h.symm)
+  rw [← natCard_perm_strictMonoOn_levels_mul_prod_factorial_of_monotone (Tuple.monotone_sort f)]
+  congr 1
+  · refine Nat.card_congr ((Equiv.mulRight s).subtypeEquiv fun w ↦ ?_)
+    refine (s.forall_congr fun a ↦ s.forall_congr fun b ↦ ?_).symm
+    simp only [Function.comp_apply, Equiv.coe_mulRight, Equiv.Perm.mul_apply]
+    exact ⟨fun h hab he ↦ h ((hs he).mp hab) he, fun h hab he ↦ h ((hs he).mpr hab) he⟩
+  · simp only [Function.comp_apply, card_filter_comp_perm f]
+
 /-- **The length of a minimal coset representative.** If `w` is a minimal coset representative for
 the stabilizer of a monotone `f`, its inversions are the pairs `x < y` reversed by `w` on which `f`
 differs, so its Coxeter length is the number of pairs with `f x < f y` and `w y < w x`. -/
@@ -737,6 +777,26 @@ theorem isMinimalCosetRep_blockParabolicSet_iff {d : Equiv.Perm (Fin (k + l))} :
   · omega
   · exact h₂ ((Fin.strictMono_natAdd k).lt_iff_lt.mp hab)
 
+/-- An inversion of an `(k, l)`-shuffle consists of a letter of the first block and a letter of the
+second block. -/
+theorem exists_castAdd_natAdd_of_isMinimalCosetRep_blockParabolicSet {u : Equiv.Perm (Fin (k + l))}
+    (hu : (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u)
+    {a b : Fin (k + l)} (hab : a < b) (h : u b < u a) :
+    ∃ a' b', a = Fin.castAdd l a' ∧ b = Fin.natAdd k b' := by
+  obtain ⟨h₁, h₂⟩ := isMinimalCosetRep_blockParabolicSet_iff.mp hu
+  induction a using Fin.addCases with
+  | left a =>
+    induction b using Fin.addCases with
+    | left b => exact absurd (h₁ ((Fin.strictMono_castAdd l).lt_iff_lt.mp hab)) h.not_gt
+    | right b => exact ⟨a, b, rfl, rfl⟩
+  | right a =>
+    induction b using Fin.addCases with
+    | left b =>
+      have := Fin.lt_def.mp hab
+      simp only [Fin.val_natAdd, Fin.val_castAdd] at this
+      omega
+    | right b => exact absurd (h₂ ((Fin.strictMono_natAdd k).lt_iff_lt.mp hab)) h.not_gt
+
 /-- The number of minimal left coset representatives of `S_k × S_l` in `S_(k+l)`,
 equivalently the number of `(k, l)`-shuffles, is the binomial coefficient `(k + l).choose k`. -/
 theorem card_isMinimalCosetRep_blockParabolicSet (k l : ℕ) :
@@ -748,6 +808,39 @@ theorem card_isMinimalCosetRep_blockParabolicSet (k l : ℕ) :
       simpa [mem_finShuffles, Function.comp_def] using
         (isMinimalCosetRep_blockParabolicSet_iff (d := u)))
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, card_finShuffles]
+
+/-- Two shuffles with a singleton last block agree if they send the last letter to the same
+position. -/
+theorem eq_of_isMinimalCosetRep_blockParabolicSet_apply_last {n : ℕ}
+    {u v : Equiv.Perm (Fin (n + 1))}
+    (hu : (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1) u)
+    (hv : (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1) v)
+    (h : u (Fin.last n) = v (Fin.last n)) : u = v := by
+  refine eq_of_isMinimalCosetRep_blockParabolicSet hu hv fun x ↦ ?_
+  have key (w : Equiv.Perm (Fin (n + 1))) :
+      (w.symm x : ℕ) < n ↔ x ≠ w (Fin.last n) := by
+    rw [ne_comm, ne_eq, ← w.eq_symm_apply, Fin.ext_iff, Fin.val_last]
+    have := (w.symm x).isLt
+    omega
+  rw [key, key, h]
+
+/-- An `(n,1)`-shuffle is the product of the ascending suffix beginning at the image of
+the final letter. -/
+theorem wordProd_drop_finRange_eq_of_isMinimalCosetRep {n : ℕ}
+    {u : Equiv.Perm (Fin (n + 1))}
+    (hu : (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1) u) :
+    (permCoxeterSystem (n + 1)).wordProd
+        ((List.finRange (n + 1 - 1)).drop (u (Fin.last n))) = u := by
+  let r := u (Fin.last n)
+  rw [permCoxeterSystem_wordProd_drop_finRange r]
+  have hr := Fin.le_last r
+  refine eq_of_isMinimalCosetRep_blockParabolicSet_apply_last ?_ hu (Fin.cycleIcc_of_last hr)
+  refine isMinimalCosetRep_blockParabolicSet_iff.mpr ⟨?_,
+    fun a b hab ↦ (not_lt_of_ge (Subsingleton.elim a b).ge hab).elim⟩
+  have hmono : StrictMono (Fin.cycleIcc r (Fin.last n) ∘ (Fin.last n).succAbove) := by
+    rw [Fin.cycleIcc_comp_succAbove _ _ hr]
+    exact Fin.strictMono_succAbove _
+  rwa [Fin.succAbove_last] at hmono
 
 /-- **The `(n, 1)`-shuffles.** A minimal coset representative of `S_n × S_1` in `S_(n+1)` either is
 the rotation `finRotate (n + 1)`, which moves the last letter to the front, or fixes the first
@@ -782,13 +875,8 @@ theorem eq_finRotate_or_apply_zero_of_isMinimalCosetRep_blockParabolicSet {n : �
     have := hmono hlt
     simp only [Fin.castAdd, Fin.castLE, Fin.eta, hup] at this
     exact Fin.not_lt_zero _ this
-  refine eq_of_isMinimalCosetRep_blockParabolicSet hu hrot fun x ↦ ?_
-  have key : ∀ σ : Equiv.Perm (Fin (n + 1)), σ (Fin.last n) = 0 →
-      ((σ.symm x : ℕ) < n ↔ x ≠ 0) := fun σ hσ ↦ by
-    rw [← hσ, Ne, ← σ.symm_apply_eq.not, Fin.ext_iff, Fin.val_last]
-    have := (σ.symm x).isLt
-    omega
-  rw [key u hlast, key _ finRotate_last]
+  exact eq_of_isMinimalCosetRep_blockParabolicSet_apply_last hu hrot
+    (hlast.trans finRotate_last.symm)
 
 /-- The `(n, 1)`-shuffles other than the one moving the last letter to the front fix the first
 letter, so they lie in the parabolic subgroup generated by the simple transpositions away from

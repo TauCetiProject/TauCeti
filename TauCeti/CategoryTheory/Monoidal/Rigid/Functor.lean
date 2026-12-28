@@ -62,6 +62,12 @@ A strong monoidal functor `F` *sends a self-duality* `ExactPairing g g` to a sel
 (`TauCeti.SendsSelfDuality`). This is the condition in universal properties of monoidal
 categories presented by self-dual generators.
 
+A strong monoidal functor from a rigid category to a right rigid one preserves epimorphisms
+exactly when it preserves monomorphisms
+(`CategoryTheory.Functor.preservesEpimorphisms_of_preservesMonomorphisms` and
+`CategoryTheory.Functor.preservesMonomorphisms_of_preservesEpimorphisms`). So a left exact tensor
+functor between rigid abelian categories is exact.
+
 The dual transfers are the forward counterparts of Mathlib's
 `CategoryTheory.hasLeftDualOfEquivalence` and `CategoryTheory.hasRightDualOfEquivalence` in
 `Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence`, which pull duals back along a monoidal
@@ -91,6 +97,9 @@ equivalence.
   composites by `CategoryTheory.Functor.mapRightDualIso_id` and
   `CategoryTheory.Functor.mapRightDualIso_comp`; as a mate of the identity it is
   `CategoryTheory.Functor.mapRightDualIso_hom_eq_rightMate`;
+* `CategoryTheory.Functor.preservesEpimorphisms_of_preservesMonomorphisms` and
+  `CategoryTheory.Functor.preservesMonomorphisms_of_preservesEpimorphisms`: from a rigid category
+  to a right rigid one, `F` preserves epimorphisms exactly when it preserves monomorphisms;
 * `CategoryTheory.Functor.rightDualIso_eq_mapIso`: `F` carries the comparison between two right
   duals of `X` to the comparison between right duals of `F.obj X` evaluating through the images;
 * `CategoryTheory.Functor.rightDualIso_tensor_eq_mapIso`: likewise for the comparison between a
@@ -113,7 +122,9 @@ equivalence.
 * `TauCeti.doubleRightDualFunctor_mapRightDualIso`: the comparison is the identity for the double
   right dual functor, so that `CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom` specializes to
   the Freyd–Yetter identity `CategoryTheory.Iso.hom_app_rightDual` for a monoidal natural
-  isomorphism from the identity to the fourth right dual functor;
+  isomorphism from the identity to the fourth right dual functor, and to
+  `CategoryTheory.Iso.hom_app_rightDual_of_doubleRightDual` for one to the double right dual
+  functor;
 * `CategoryTheory.Functor.mapDoubleRightDualIso`: the bidual comparison
   `F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ`, characterized by
   `CategoryTheory.Functor.mapDoubleRightDualIso_hom_whiskerRight_evaluation`, natural by
@@ -360,6 +371,38 @@ theorem mapRightDualIso_inv_naturality {X Y : C} [HasRightDual X] [HasRightDual 
     [HasRightDual (F.obj X)] [HasRightDual (F.obj Y)] (f : X ⟶ Y) :
     (F.map f)ᘁ ≫ (F.mapRightDualIso X).inv = (F.mapRightDualIso Y).inv ≫ F.map (fᘁ) := by
   rw [Iso.comp_inv_eq, Category.assoc, mapRightDualIso_hom_naturality, Iso.inv_hom_id_assoc]
+
+variable (F) in
+/-- **Duality turns preservation of monomorphisms into preservation of epimorphisms.** A strong
+monoidal functor from a rigid category to a right rigid category that preserves monomorphisms also
+preserves epimorphisms. -/
+theorem preservesEpimorphisms_of_preservesMonomorphisms [LeftRigidCategory C]
+    [RightRigidCategory C] [RightRigidCategory D] [F.PreservesMonomorphisms] :
+    F.PreservesEpimorphisms where
+  preserves {X Y} f _ := by
+    have : Mono (fᘁ) := TauCeti.mono_rightAdjointMate f
+    have : Mono ((F.map f)ᘁ) := by
+      have h := (mapRightDualIso_hom_naturality (F := F) f).symm
+      rw [← Iso.eq_inv_comp] at h
+      rw [h]
+      infer_instance
+    exact TauCeti.epi_of_mono_rightAdjointMate (F.map f)
+
+variable (F) in
+/-- A strong monoidal functor from a rigid category to a right rigid category that preserves
+epimorphisms also preserves monomorphisms, dually to
+`CategoryTheory.Functor.preservesEpimorphisms_of_preservesMonomorphisms`. -/
+theorem preservesMonomorphisms_of_preservesEpimorphisms [LeftRigidCategory C]
+    [RightRigidCategory C] [RightRigidCategory D] [F.PreservesEpimorphisms] :
+    F.PreservesMonomorphisms where
+  preserves {X Y} f _ := by
+    have : Epi (fᘁ) := TauCeti.epi_rightAdjointMate f
+    have : Epi ((F.map f)ᘁ) := by
+      have h := (mapRightDualIso_hom_naturality (F := F) f).symm
+      rw [← Iso.eq_inv_comp] at h
+      rw [h]
+      infer_instance
+    exact TauCeti.mono_of_epi_rightAdjointMate (F.map f)
 
 variable (F) in
 /-- A strong monoidal functor carries the comparison `rightDualIso p₁ p₂ : Y₁ ≅ Y₂` between two
@@ -911,6 +954,19 @@ open TauCeti
 universe v u
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+
+/-- **The Freyd–Yetter identity**: a monoidal natural isomorphism `e` from the identity to the
+double right dual functor satisfies `e_{Xᘁ} = (e_X⁻¹)ᘁ`. This is `TauCeti.pivotalIsoApp_rightDual`
+for a category which has only chosen right duals, and the case of
+`CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom` in which both dual comparisons are
+identities, by `CategoryTheory.Functor.mapRightDualIso_id` and
+`TauCeti.doubleRightDualFunctor_mapRightDualIso`. -/
+theorem hom_app_rightDual_of_doubleRightDual (e : 𝟭 C ≅ doubleRightDualFunctor C)
+    [NatTrans.IsMonoidal e.hom] (X : C) : e.hom.app Xᘁ = (e.inv.app X)ᘁ := by
+  have h := e.hom_app_comp_mapRightDualIso_hom X
+  rw [Functor.mapRightDualIso_id, doubleRightDualFunctor_mapRightDualIso] at h
+  -- The identities are those of objects that agree only up to unfolding.
+  exact (Category.comp_id _).symm.trans (h.trans (Category.id_comp _))
 
 /-- **The Freyd–Yetter identity for the fourth dual**: a monoidal natural isomorphism `e` from the
 identity to the fourth right dual functor satisfies `e_{Xᘁ} = (e_X⁻¹)ᘁ`. This is the analogue of

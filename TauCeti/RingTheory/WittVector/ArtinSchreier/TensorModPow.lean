@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import TauCeti.RingTheory.WittVector.Ideal.TensorModPow
+public import TauCeti.RingTheory.WittVector.Ideal.Tensor.ModPow
 public import TauCeti.RingTheory.WittVector.MapEquiv
 
 import TauCeti.RingTheory.TensorProduct.Quotient

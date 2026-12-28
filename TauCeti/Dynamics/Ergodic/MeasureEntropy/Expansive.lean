@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.TwoSidedGenerator
 public import TauCeti.Dynamics.Expansive
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
@@ -27,6 +28,9 @@ and `TauCeti.measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator`.
   `TauCeti.IsExpansive.measureEntropy_eq_partitionEntropyRate`: the entropy formulas for
   countable labels of finite entropy and invariant probability measures.
   The corollaries with suffix `_of_finite` apply to finite labels.
+* `TauCeti.IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy`: if the fibers of
+  a label stay within the expansivity constant for `n` steps, then `n * h_μ(e) ≤ H_μ(ξ)`, since the
+  label generates for `e^n`. This compares entropy with partitions adapted to Bowen balls.
 -/
 
 public section
@@ -102,5 +106,51 @@ theorem IsExpansive.measureEntropy_eq_partitionEntropyRate_of_finite [Finite ι]
     (hξ : Measurable ξ) (hsmall : ∀ x y, ξ x = ξ y → dist x y ≤ δ) :
     measureEntropy μ e = partitionEntropyRate μ e ξ :=
   h.measureEntropy_eq_partitionEntropyRate he hξ (countablePartitionEntropy_ne_top μ ξ) hsmall
+
+/-- **Entropy bound from a label that is small for `n` steps.** For an expansive measurable
+equivalence `e` and an invariant probability `μ`, let `ξ` be a measurable countable label whose
+fibers stay within the expansivity constant during the times `0, …, n - 1`. Then
+`n * h_μ(e) ≤ H_μ(ξ)`: the label generates for `e^n`, whose entropy is `n * h_μ(e)`. -/
+theorem IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy [Countable ι]
+    {e : X ≃ᵐ X} (h : IsExpansive e.toEquiv δ) (he : MeasurePreserving e μ μ) {ξ : X → ι}
+    (hξ : Measurable ξ) {n : ℕ}
+    (hsmall : ∀ x y, ξ x = ξ y → ∀ k < n, dist (e^[k] x) (e^[k] y) ≤ δ) :
+    n * measureEntropy μ e ≤ countablePartitionEntropy μ ξ := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  rcases eq_or_ne (countablePartitionEntropy μ ξ) ∞ with hH | hH
+  · simp [hH]
+  -- The `n`-th power of `e`, as a measurable equivalence.
+  let e' : X ≃ᵐ X :=
+    { toEquiv := e.toEquiv ^ n
+      measurable_toFun := by simpa only [zpow_natCast] using e.measurable_toEquiv_zpow n
+      measurable_invFun := by
+        simpa only [zpow_neg, zpow_natCast, Equiv.Perm.inv_def] using
+          e.measurable_toEquiv_zpow (-n) }
+  have he'_pow : e'.toEquiv = e.toEquiv ^ n := rfl
+  have hcoe : ⇑e' = e^[n] := by
+    rw [← MeasurableEquiv.coe_toEquiv, he'_pow, Equiv.Perm.coe_pow, MeasurableEquiv.coe_toEquiv]
+  have he' : MeasurePreserving e' μ μ := hcoe ▸ he.iterate n
+  have hgen : mX = ⨆ k : ℤ, MeasurableSpace.comap (fun x ↦ ξ ((e'.toEquiv ^ k) x)) ‹_› := by
+    refine measurableSpace_eq_iSup_comap_of_separatesPoints (β := fun _ : ℤ ↦ ι)
+      (fun k ↦ hξ.comp (e'.measurable_toEquiv_zpow k)) fun x y hxy ↦ h.eq_of_forall_dist_le ?_
+    intro m
+    -- Write `m = n * q + r` with `0 ≤ r < n`; the label at time `n * q` controls times up to `n`.
+    have hn' : (0 : ℤ) < n := by exact_mod_cast hn
+    have hr₀ : 0 ≤ m % n := Int.emod_nonneg m hn'.ne'
+    have hrn : (m % n).toNat < n := by
+      have := Int.emod_lt_of_pos m hn'
+      omega
+    have hr : (((m % n).toNat : ℕ) : ℤ) = m % n := Int.toNat_of_nonneg hr₀
+    have hpow : e.toEquiv ^ m = e.toEquiv ^ (m % n).toNat * e'.toEquiv ^ (m / n) := by
+      simp only [he'_pow, ← zpow_natCast, ← zpow_mul, ← zpow_add, hr, Int.emod_add_mul_ediv]
+    rw [hpow, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, Equiv.Perm.coe_pow]
+    exact hsmall _ _ (hxy (m / n)) _ hrn
+  calc (n : ℝ≥0∞) * measureEntropy μ e = measureEntropy μ e' := by
+        rw [hcoe, measureEntropy_iterate he]
+    _ = partitionEntropyRate μ e' ξ :=
+        measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator e' he' hξ hH fun s hs ↦
+          ⟨s, by rwa [← hgen], Filter.Eventually.of_forall fun _ ↦ Iff.rfl⟩
+    _ ≤ countablePartitionEntropy μ ξ := partitionEntropyRate_le μ e' ξ
 
 end TauCeti

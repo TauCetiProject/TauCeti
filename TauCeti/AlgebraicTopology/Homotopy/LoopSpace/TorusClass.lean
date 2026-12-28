@@ -735,7 +735,7 @@ theorem freeLoopTorusClassHom_eq_hurewiczIntHom {x : Q} (β : Ω (Ω Q x) (Path.
       (Eq.trans ?_ (GenLoop.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz ℤ
         (GenLoop.fromDoubleLoop β)).symm)
   rw [htorus, GenLoop.cubicalHurewicz_congr_swap, map_neg,
-    show (-1 : ℤ) ^ (1 * (1 + 1) / 2) = -1 by norm_num, neg_one_smul]
+    show (-1 : ℤ) ^ ((1 + 1) * (1 + 2) / 2) = -1 by norm_num, neg_one_smul]
 
 /-- **The torus class of a sphere read as a loop of based loops is its Hurewicz class.** A class
 `a ∈ π₂(Q, x)` is a loop at the constant loop of based loops at `x`

@@ -77,6 +77,8 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_E_mul`: `p` and `E` are regular modulo `z`.
 * `TauCeti.Perfectoid.Chart.xi_sub_natCast_mul_eq_z_pow_mul`: `ξ - p u = z ^ e A(z) u` when
   `E u = ξ`.
+* `TauCeti.Perfectoid.Chart.exists_z_dvd_xi_sub_natCast_mul`: `z ∣ ξ - p b` for some `b` when `E`
+  is associated to `ξ`.
 
 ## References
 
@@ -379,6 +381,13 @@ theorem xi_sub_natCast_mul_eq_z_pow_mul {ε : PreTilt A p} {u : WittVector p (Pr
     (hu : c.E * u = xi p ε) : xi p ε - p * u = c.z ^ c.e * (c.seriesMap c.unitSeries * u) := by
   rw [← hu, E_def]
   ring
+
+/-- If `E` is associated to `ξ`, then `z` divides `ξ - p b` for some `b ∈ A_inf`. -/
+theorem exists_z_dvd_xi_sub_natCast_mul {ε : PreTilt A p} (hE : Associated c.E (xi p ε)) :
+    ∃ b : WittVector p (PreTilt A p), c.z ∣ xi p ε - p * b := by
+  obtain ⟨u, hu⟩ := hE
+  exact ⟨u, by rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
+               exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _⟩
 
 /-- The power `z ^ e` lies in the ideal `(p, E)` of the ring of the chart. -/
 theorem z_pow_mem_span_natCast_E :

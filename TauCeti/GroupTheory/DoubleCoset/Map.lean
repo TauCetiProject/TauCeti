@@ -24,8 +24,10 @@ a single double coset along a multiplicative map: `DoubleCoset.image_doubleCoset
 image, `DoubleCoset.map_mem_doubleCoset` transports membership when the left and right factors
 map into target sets,
 `DoubleCoset.mem_doubleCoset_image_iff` transports membership along an injective multiplicative
-map, and `DoubleCoset.image_doubleCoset_subgroupOf` and `DoubleCoset.mem_doubleCoset_subgroupOf_iff`
-specialize these to double cosets of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`.
+map, `DoubleCoset.map_mem_doubleCoset_map_iff` does so along a homomorphism whose kernel lies in the
+left subgroup, and `DoubleCoset.image_doubleCoset_subgroupOf` and
+`DoubleCoset.mem_doubleCoset_subgroupOf_iff` specialize these to double cosets
+of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`.
 `Subgroup.mem_doubleCoset_subgroupOf_iff` compares double cosets in a subgroup `P` with
 double cosets in the ambient group.
 
@@ -291,6 +293,14 @@ theorem quotientMap_injective (hH : H'.comap φ = H) (hK : K.map φ = K') :
     refine DoubleCoset.eq.2 ⟨y * b⁻¹ * x⁻¹, ?_, b, hb, by group⟩
     rw [Subgroup.mem_comap, map_mul, map_mul, hy]
     simpa [mul_assoc] using ha
+
+/-- A homomorphism whose kernel lies in `H` reflects membership in double cosets: `φ x` lies in the
+double coset of `φ a` for the images of `H` and `K` exactly when `x` lies in `HaK`. -/
+theorem map_mem_doubleCoset_map_iff (hφ : φ.ker ≤ H) {a x : G} :
+    φ x ∈ doubleCoset (φ a) (H.map φ : Set G') (K.map φ) ↔ x ∈ doubleCoset a (H : Set G) K := by
+  simpa only [quotientMap_apply_mk, DoubleCoset.eq, mem_doubleCoset, SetLike.mem_coe] using
+    (quotientMap_injective (Subgroup.comap_map_eq_self hφ) (K := K) rfl).eq_iff
+      (a := DoubleCoset.mk H K a) (b := DoubleCoset.mk H K x)
 
 open scoped Pointwise in
 /-- The map induced by `φ` is surjective exactly when `G' = H' φ(G) K'`. -/

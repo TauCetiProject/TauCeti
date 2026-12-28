@@ -20,7 +20,9 @@ sets recover the positive-label rectangle masses, and integrating its complement
 negative-label masses. `IsRegressionFunction.integrable_ite_one_sub` establishes integrability
 of conditional error on the feature marginal, and
 `IsRegressionFunction.classificationError_eq_integral` identifies its integral with
-`classificationError`.
+`classificationError`. On a feature set carrying no mass with label `false`, a regression function
+is almost everywhere `1` (`IsRegressionFunction.ae_restrict_eq_one`), and so attains the value `1`
+on the set if the set has positive mass; symmetrically for label `true` and the value `0`.
 
 A finite joint measure admits a regression function, unique almost everywhere for its feature
 marginal. For a finite feature measure and a Markov kernel, the kernel's mass at `true` is a
@@ -119,6 +121,47 @@ theorem IsRegressionFunction.ae_eq (hη : IsRegressionFunction P η)
     (hη' : IsRegressionFunction P η') : η =ᵐ[P.map Prod.fst] η' :=
   hη.integrable.ae_eq_of_forall_setIntegral_eq η η' hη'.integrable
     (fun _ hA _ ↦ (hη.measureReal_prod_true hA).symm.trans (hη'.measureReal_prod_true hA))
+
+/-- On a measurable feature set carrying no mass with label `false`, a regression function is
+`1` almost everywhere for the feature marginal. -/
+theorem IsRegressionFunction.ae_restrict_eq_one (hη : IsRegressionFunction P η) {A : Set X}
+    (hA : MeasurableSet A) (hfalse : P (A ×ˢ {false}) = 0) :
+    ∀ᵐ x ∂(P.map Prod.fst).restrict A, η x = 1 := by
+  have hzero : ∫ x in A, (1 - η x) ∂(P.map Prod.fst) = 0 := by
+    rw [← hη.measureReal_prod_false hA, measureReal_def, hfalse, ENNReal.toReal_zero]
+  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
+    (ae_of_all _ fun x ↦ sub_nonneg.mpr (hη.mem_Icc x).2)
+    ((integrable_const 1).sub hη.integrable).integrableOn).mp hzero
+  filter_upwards [hae] with x hx
+  exact (sub_eq_zero.mp hx).symm
+
+/-- On a measurable feature set carrying no mass with label `true`, a regression function is
+`0` almost everywhere for the feature marginal. -/
+theorem IsRegressionFunction.ae_restrict_eq_zero (hη : IsRegressionFunction P η) {A : Set X}
+    (hA : MeasurableSet A) (htrue : P (A ×ˢ {true}) = 0) :
+    ∀ᵐ x ∂(P.map Prod.fst).restrict A, η x = 0 := by
+  have hzero : ∫ x in A, η x ∂(P.map Prod.fst) = 0 := by
+    rw [← hη.measureReal_prod_true hA, measureReal_def, htrue, ENNReal.toReal_zero]
+  exact (setIntegral_eq_zero_iff_of_nonneg_ae (ae_of_all _ fun x ↦ (hη.mem_Icc x).1)
+    hη.integrable.integrableOn).mp hzero
+
+/-- If a measurable feature set has positive mass with label `true` and no mass with label
+`false`, every regression function takes the value `1` somewhere on it. -/
+theorem IsRegressionFunction.exists_mem_eq_one (hη : IsRegressionFunction P η) {A : Set X}
+    (hA : MeasurableSet A) (htrue : P (A ×ˢ {true}) ≠ 0) (hfalse : P (A ×ˢ {false}) = 0) :
+    ∃ x ∈ A, η x = 1 := by
+  refine Measure.exists_mem_of_measure_ne_zero_of_ae ?_ (hη.ae_restrict_eq_one hA hfalse)
+  rw [Measure.map_apply measurable_fst hA]
+  exact fun h ↦ htrue (measure_mono_null (Set.prod_subset_preimage_fst _ _) h)
+
+/-- If a measurable feature set has positive mass with label `false` and no mass with label
+`true`, every regression function takes the value `0` somewhere on it. -/
+theorem IsRegressionFunction.exists_mem_eq_zero (hη : IsRegressionFunction P η) {A : Set X}
+    (hA : MeasurableSet A) (hfalse : P (A ×ˢ {false}) ≠ 0) (htrue : P (A ×ˢ {true}) = 0) :
+    ∃ x ∈ A, η x = 0 := by
+  refine Measure.exists_mem_of_measure_ne_zero_of_ae ?_ (hη.ae_restrict_eq_zero hA htrue)
+  rw [Measure.map_apply measurable_fst hA]
+  exact fun h ↦ hfalse (measure_mono_null (Set.prod_subset_preimage_fst _ _) h)
 
 /-- The conditional error of an almost everywhere measurable classifier is integrable
 against the feature marginal of a finite joint measure with a regression function. -/

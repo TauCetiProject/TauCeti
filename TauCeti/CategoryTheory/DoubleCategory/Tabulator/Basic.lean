@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Comma
+public import Mathlib.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 
@@ -28,8 +29,10 @@ transformations to the source and target functors (`TauCeti.tabLeft`, `TauCeti.t
 
 Tabulators are bundled with their chosen factorizations, like restrictions and extensions; they
 are extensional in their apex, legs and cell (`Tabulator.ext`) and unique up to unique isomorphism
-compatible with the legs and cells (`Tabulator.uniqueUpToIso`). In a flat pseudo double category
-the legs of a tabulator are jointly monic (`Tabulator.hom_ext_of_isFlat`).
+compatible with the legs and cells (`Tabulator.uniqueUpToIso`). Joint monicity of the legs is
+therefore a property of the loose arrow and not of the chosen tabulator
+(`Tabulator.jointlyMono₂_iff_jointlyMono₂`). In a flat pseudo double category the legs of a
+tabulator are jointly monic (`Tabulator.hom_ext_of_isFlat`, `Tabulator.jointlyMono₂_of_isFlat`).
 
 ## Main declarations
 
@@ -133,6 +136,10 @@ theorem hom_ext_of_isFlat [IsFlat D] {h : D} {u v : h ⟶ T.pt}
     (hl : u ≫ T.left = v ≫ T.left) (hr : u ≫ T.right = v ≫ T.right) : u = v :=
   T.hom_ext hl hr rfl rfl (Subsingleton.elim _ _)
 
+/-- In a flat pseudo double category the legs of a tabulator are jointly monic. -/
+instance jointlyMono₂_of_isFlat [IsFlat D] : JointlyMono₂ T.left T.right :=
+  ⟨fun _ _ _ hl hr => T.hom_ext_of_isFlat hl hr⟩
+
 end Tabulator
 
 /-- A pseudo double category *has tabulators* when every loose arrow has a tabulator. -/
@@ -218,7 +225,7 @@ theorem homEquiv_symm_comp {h' h : D} (k : h' ⟶ h)
 
 /-- The tabulator cell corresponds to the identity of the apex under `Tabulator.homEquiv`. -/
 theorem homEquiv_id : T.homEquiv T.pt (𝟙 T.pt) = T.looseArrowHom := by
-  rw [homEquiv_apply, Functor.map_id, Category.id_comp]
+  rw [homEquiv_apply, (unit D).map_id, Category.id_comp]
 
 /-- A tabulator is a terminal object of the category of costructured arrows from the loose-unit
 functor to `m`. -/
@@ -286,6 +293,18 @@ theorem eq_uniqueUpToIso_hom (T T' : Tabulator m) (u : T.pt ⟶ T'.pt)
     (hl : u ≫ T'.left = T.left) (hr : u ≫ T'.right = T.right)
     (hc : vcomp (unitCell u) T'.cell hl hr = T.cell) : u = (uniqueUpToIso T T').hom :=
   T'.lift_unique T.cell u hl hr hc
+
+/-- Joint monicity of the legs is invariant under the canonical isomorphism between two tabulators
+of the same loose arrow: the legs of one tabulator of `m` are jointly monic iff those of every
+other are. -/
+theorem jointlyMono₂_iff_jointlyMono₂ (T T' : Tabulator m) :
+    JointlyMono₂ T.left T.right ↔ JointlyMono₂ T'.left T'.right := by
+  have key (S S' : Tabulator m) (hS : JointlyMono₂ S.left S.right) :
+      JointlyMono₂ S'.left S'.right := by
+    refine ⟨fun _ f g hl hr => ?_⟩
+    rw [← cancel_mono (uniqueUpToIso S' S).hom]
+    exact hS.right_cancellation _ _ (by simpa using hl) (by simpa using hr)
+  exact ⟨key T T', key T' T⟩
 
 end Tabulator
 

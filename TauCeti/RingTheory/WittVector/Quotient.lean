@@ -36,7 +36,9 @@ Since `W(S) / (p) ≃ S` and perfect rings are reduced, `W(S) / (p)` is reduced
 
 Mathlib's `WittVector.ker_constantCoeff` and `WittVector.quotientPEquiv` assume `CharP R p`, which
 excludes the zero ring. `WittVector.ker_constantCoeff_of_natCast_eq_zero` and
-`WittVector.quotientPEquivOfNatCastEqZero` assume only `(p : R) = 0`, and so include it.
+`WittVector.quotientPEquivOfNatCastEqZero` assume only `(p : R) = 0`, and so include it. An
+injective map `R → S` induces an injection `W(R) / (p) → W(S) / (p)`
+(`WittVector.natCast_dvd_map_iff`).
 
 ## References
 
@@ -107,6 +109,18 @@ theorem ker_constantCoeff_of_natCast_eq_zero (h : (p : R) = 0) [PerfectRing R p]
   · exact Subsingleton.elim _ _
   · have : CharP R p := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
     exact ker_constantCoeff
+
+/-- For a perfect ring `R` with `p = 0`, an injective ring map `f : R → S` reflects divisibility by
+`p` of Witt vectors: `W(R) ⧸ p → W(S) ⧸ p` is injective. -/
+theorem natCast_dvd_map_iff (h : (p : R) = 0) [PerfectRing R p] {S : Type*} [CommRing S]
+    {f : R →+* S} (hf : Function.Injective f) {x : WittVector p R} :
+    (p : WittVector p S) ∣ map f x ↔ (p : WittVector p R) ∣ x := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ by simpa using map_dvd (map f) hx⟩
+  rw [← Ideal.mem_span_singleton, ← ker_constantCoeff_of_natCast_eq_zero h, RingHom.mem_ker]
+  -- The zeroth coordinate of `map f x` is the image of that of `x`, and vanishes as `p = 0` in `S`.
+  have h0 := map_dvd constantCoeff hx
+  rw [map_natCast, ← map_natCast f, h, map_zero, zero_dvd_iff, constantCoeff_apply, map_coeff] at h0
+  exact hf (h0.trans f.map_zero.symm)
 
 /-- For a perfect ring `R` with `p = 0`, possibly zero, `W(R) ⧸ (p) ≃+* R` by the zeroth Witt
 coordinate. For `R` nonzero this is `WittVector.quotientPEquiv`. -/

@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.Radial.Stretch
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
@@ -54,6 +55,12 @@ logarithmic in the plane and a power of the norm otherwise.
 
 ## Main results
 
+* `MeasureTheory.Measure.divergenceKernel_smul_of_pos`: the kernel is positively homogeneous of
+  degree `1 - d`.
+* `MeasureTheory.Measure.contDiffAt_divergenceKernel`,
+  `MeasureTheory.Measure.trace_fderiv_divergenceKernel`: away from the origin the kernel is smooth
+  and pointwise divergence free.
+* `ContDiff.integral_fderiv_apply_divergenceKernel_sub`: `div G(· - x) = δₓ` for any pole `x`.
 * `TauCeti.fderiv_divergenceKernel_apply`: away from the origin, the derivative of the kernel is
   `DG(x) v = (d μ(B(0, 1)))⁻¹ (‖x‖ ^ (-d) v - d ‖x‖ ^ (-d - 2) ⟪x, v⟫ x)`. It is of size
   `‖x‖ ^ (-d)` (`TauCeti.norm_fderiv_divergenceKernel_le`, and
@@ -142,6 +149,14 @@ theorem norm_divergenceKernel_le (μ : Measure E) (x : E) :
     positivity
   · exact (norm_divergenceKernel μ hx).le
 
+/-- The divergence kernel is positively homogeneous of degree `1 - d`. -/
+theorem _root_.MeasureTheory.Measure.divergenceKernel_smul_of_pos (μ : Measure E) {r : ℝ}
+    (hr : 0 < r) (x : E) :
+    divergenceKernel μ (r • x) = r ^ (1 - (finrank ℝ E : ℝ)) • divergenceKernel μ x := by
+  rw [divergenceKernel_apply, divergenceKernel_apply, norm_smul, Real.norm_of_nonneg hr.le,
+    Real.mul_rpow hr.le (norm_nonneg x), sub_eq_neg_add, Real.rpow_add_one hr.ne']
+  module
+
 /-- Off the unit ball the divergence kernel is bounded. -/
 theorem norm_divergenceKernel_le_of_one_le (μ : Measure E) [FiniteDimensional ℝ E] {x : E}
     (hx : 1 ≤ ‖x‖) :
@@ -175,6 +190,47 @@ theorem fderiv_divergenceKernel_apply {x : E} (hx : x ≠ 0) (v : E) :
           ((finrank ℝ E : ℝ) * ‖x‖ ^ (-(finrank ℝ E : ℝ) - 2) * ⟪x, v⟫_ℝ) • x) := by
   rw [(hasFDerivAt_divergenceKernel μ hx).fderiv]
   simp [sub_eq_add_neg, neg_smul, mul_assoc]
+
+variable (μ) in
+/-- Away from the origin the divergence kernel is smooth. -/
+theorem _root_.MeasureTheory.Measure.contDiffAt_divergenceKernel {n : WithTop ℕ∞} {x : E}
+    (hx : x ≠ 0) : ContDiffAt ℝ n (divergenceKernel μ) x := by
+  rw [funext (divergenceKernel_apply μ)]
+  exact ((contDiffAt_norm_rpow_of_ne _ hx).smul contDiffAt_id).const_smul _
+
+variable (μ) in
+/-- The derivative `fderiv` of the divergence kernel at the origin is `0`. In dimension `d ≥ 1`,
+for `μ` an additive Haar measure, the kernel is not differentiable there and this is the junk value
+of `fderiv`; when the normalizing factor `(d μ(B(0, 1)))⁻¹` vanishes, for instance for `d = 0`, the
+kernel is identically zero. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.fderiv_divergenceKernel_zero :
+    fderiv ℝ (divergenceKernel μ) 0 = 0 := by
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hd | hd
+  · have h : divergenceKernel μ = 0 := by ext1; simp [divergenceKernel_apply, hd]
+    rw [h, fderiv_zero, Pi.zero_apply]
+  · -- The kernel is homogeneous of degree `1 - d ≠ 1`.
+    have hd' : (0 : ℝ) < finrank ℝ E := by exact_mod_cast hd
+    rw [← norm_eq_zero, ← norm_iteratedFDeriv_one, iteratedFDeriv_at_zero_eq_zero_of_homogeneous
+      (fun r hr ↦ μ.divergenceKernel_smul_of_pos hr) (by push_cast; linarith), norm_zero]
+
+variable (μ) in
+/-- **The divergence kernel is divergence free off the origin**: the trace of its derivative
+vanishes. The identity also holds at the origin, where `fderiv` is `0`
+(`MeasureTheory.Measure.fderiv_divergenceKernel_zero`). In dimension `d ≥ 1`, for `μ` an additive
+Haar measure, the distributional divergence of the kernel is nevertheless the Dirac mass at the
+origin (`TauCeti.integral_inner_divergenceKernel_gradient`). -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.trace_fderiv_divergenceKernel (x : E) :
+    LinearMap.trace ℝ E (fderiv ℝ (divergenceKernel μ) x : E →ₗ[ℝ] E) = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  rw [(hasFDerivAt_divergenceKernel μ hx).fderiv]
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hd | hd
+  · simp [hd]
+  have := FiniteDimensional.of_finrank_pos hd
+  rw [ContinuousLinearMap.toLinearMap_smul, map_smul, trace_rpow_smul_id_add_smulRight,
+    add_neg_cancel, zero_mul, smul_zero]
 
 /-- Away from the origin the derivative of the divergence kernel is `O(‖x‖ ^ (-d))`:
 `‖DG(x)‖ ≤ (d μ(B(0, 1)))⁻¹ (1 + d) ‖x‖ ^ (-d)`. -/
@@ -274,6 +330,20 @@ theorem integral_inner_divergenceKernel_gradient [Nontrivial E] {φ : E → ℝ}
   simp only [divergenceKernel_apply, inner_gradient_right, conj_trivial, map_smul, smul_eq_mul]
   rw [integral_const_mul, integral_norm_rpow_neg_finrank_mul_fderiv_apply_self hφ hφc]
   field_simp
+
+omit [FiniteDimensional ℝ E] in
+/-- **The divergence of the translated kernel is the Dirac mass at its pole**:
+`∫ Dφ(y) G(y - x) dy = -φ(x)` for every compactly supported `C¹` function `φ`. -/
+theorem _root_.ContDiff.integral_fderiv_apply_divergenceKernel_sub [Nontrivial E] {φ : E → ℝ}
+    (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (x : E) :
+    ∫ y, fderiv ℝ φ y (divergenceKernel μ (y - x)) ∂μ = -φ x := by
+  rcases hφc.eq_zero_or_finiteDimensional ℝ hφ.continuous with rfl | _
+  · simp
+  have h := integral_inner_divergenceKernel_gradient (μ := μ)
+    (hφ.comp (contDiff_id.add (contDiff_const (c := x))))
+    (hφc.comp_homeomorph (Homeomorph.addRight x))
+  rw [← integral_add_right_eq_self _ x]
+  simpa [Function.comp_def, inner_gradient_right, fderiv_comp_add_right] using h
 
 /-- For `-d < s` the field `‖x‖ ^ s • x` has symmetric distributional derivatives. -/
 private theorem integral_fderiv_mul_norm_rpow_mul_inner_comm {s : ℝ}

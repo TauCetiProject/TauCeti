@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
@@ -21,7 +22,11 @@ functionals, need not pass through `WeakDual.toStrongDual` or unfold the type sy
 compatible with the `𝕜`-action.
 
 It also records that, for ordered `E` and `𝕜`, the functionals that are nonnegative on
-nonnegative elements form a weak-* closed set, `WeakDual.isClosed_setOf_map_nonneg`.
+nonnegative elements form a weak-* closed set, `WeakDual.isClosed_setOf_map_nonneg`, and that the
+product functional `φ ⊗ ψ` on `E ⊗[𝕜] F`, evaluated at a fixed tensor, is weak-* continuous in `φ`,
+`WeakDual.continuous_dualDistrib_toStrongDual_tmul`. The difference of two functionals that
+agree at `e` vanishes on the scalar line `𝕜 ∙ e`,
+`WeakDual.span_singleton_le_ker_toStrongDual_sub`.
 -/
 
 public section
@@ -49,5 +54,35 @@ theorem isClosed_setOf_map_nonneg [Preorder 𝕜] [ClosedIciTopology 𝕜] [LE E
   simp only [Set.ofPred_forall]
   exact isClosed_iInter fun a => isClosed_iInter fun _ =>
     isClosed_Ici.preimage (continuous_eval continuous_id a)
+
+open TensorProduct in
+/-- For a linear functional `ψ` on `F` and a tensor `y` in `E ⊗[𝕜] F`, the value at `y` of the
+product functional `φ ⊗ ψ` is weak-* continuous in `φ`. No continuity of `ψ` is needed. -/
+theorem continuous_dualDistrib_toStrongDual_tmul {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
+    (ψ : Module.Dual 𝕜 F) (y : E ⊗[𝕜] F) :
+    Continuous fun φ : WeakDual 𝕜 E ↦
+      dualDistrib 𝕜 E F ((toStrongDual φ : E →ₗ[𝕜] 𝕜) ⊗ₜ ψ) y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul a b =>
+    have h : Continuous fun φ : WeakDual 𝕜 E ↦ ψ b • φ a :=
+      (continuous_eval continuous_id a).const_smul (ψ b)
+    simpa [mul_comm] using h
+  | add x z hx hz =>
+    simp only [map_add]
+    exact hx.add hz
+
+end WeakDual
+
+namespace WeakDual
+
+variable {𝕜 E : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜] [IsTopologicalAddGroup 𝕜]
+  [ContinuousConstSMul 𝕜 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+
+/-- The difference of two continuous functionals that agree at `e` vanishes on the scalar line
+`𝕜 ∙ e`. -/
+theorem span_singleton_le_ker_toStrongDual_sub {e : E} {φ ψ : WeakDual 𝕜 E} (h : φ e = ψ e) :
+    𝕜 ∙ e ≤ (toStrongDual (φ - ψ)).ker := by
+  rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
+  simp [h]
 
 end WeakDual

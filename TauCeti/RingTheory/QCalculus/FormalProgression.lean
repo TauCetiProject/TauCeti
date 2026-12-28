@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import TauCeti.RingTheory.PowerSeries.PiTopology
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.RingTheory.PowerSeries.Inverse

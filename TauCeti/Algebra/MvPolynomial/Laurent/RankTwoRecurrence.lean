@@ -47,11 +47,11 @@ namespace TauCeti.LaurentRing
 variable {D : Type*} [CommSemiring D] [NoZeroDivisors D] [Nontrivial D]
 
 private def rankTwoVec (b c : ℕ) (n : ℕ) : Fin 2 →₀ ℤ :=
-  Finsupp.single 0 (rankTwoDenom b c 1 c n) + Finsupp.single 1 (rankTwoDenom b c 0 1 n)
+  Finsupp.single 0 (rankTwoDenom (b : ℤ) c 1 c n) + Finsupp.single 1 (rankTwoDenom (b : ℤ) c 0 1 n)
 
 private def rankTwoNatVec (b c : ℕ) (n : ℕ) : Fin 2 →₀ ℕ :=
-  Finsupp.single 0 (rankTwoDenom b c 1 c n).toNat +
-    Finsupp.single 1 (rankTwoDenom b c 0 1 n).toNat
+  Finsupp.single 0 (rankTwoDenom (b : ℤ) c 1 c n).toNat +
+    Finsupp.single 1 (rankTwoDenom (b : ℤ) c 0 1 n).toNat
 
 private theorem rankTwoVec_zero (b c : ℕ) : rankTwoVec b c 0 = Finsupp.single 0 1 := by
   ext i
@@ -276,7 +276,8 @@ theorem denominatorVector_and_isUnit_constantCoeff_of_rankTwoRecurrence {b c : �
       X m * X (m + 2) = (u : D) • X (m + 1) ^ (if Even m then b else c) + (v : D) • 1) :
     ∀ n : ℕ, X (n + 2) ≠ 0 ∧
       LaurentRing.denominatorVector (X (n + 2)) =
-        Finsupp.single 0 (rankTwoDenom b c 1 c n) + Finsupp.single 1 (rankTwoDenom b c 0 1 n) ∧
+        Finsupp.single 0 (rankTwoDenom (b : ℤ) c 1 c n) +
+          Finsupp.single 1 (rankTwoDenom (b : ℤ) c 0 1 n) ∧
       IsUnit (MvPolynomial.constantCoeff (LaurentRing.reducedNumerator (X (n + 2))))
   | 0 =>
     have hb : 1 ≤ b := Nat.one_le_iff_ne_zero.mpr fun h0 ↦ by simp [h0] at hbc

@@ -30,6 +30,8 @@ This file develops the coordinate structure of `C₀(I, E)`:
 
 * `ZeroAtInftyContinuousMap.mkOfDiscrete`: a family tending to zero along the cofinite filter as
   an element of `C₀(I, E)`;
+* `ZeroAtInftyContinuousMap.exists_continuousLinearMap_apply_eq`: a bounded family of operators
+  tending to zero pointwise defines a bounded operator into `C₀(ι, F)`.
 * `ZeroAtInftyContinuousMap.single i x`: the coordinate vector supported at `i` with value `x`,
   of norm `‖x‖` (`ZeroAtInftyContinuousMap.norm_single`), so that on an infinite index the
   coordinate vectors with a fixed nonzero value are not norm null
@@ -175,6 +177,25 @@ theorem single_eq_zero_iff {i : I} {b : β} : single i b = 0 ↔ b = 0 :=
   (single_injective i).eq_iff' (single_zero i)
 
 end Zero
+
+open Set in
+/-- A bounded family `f` of continuous linear maps that tends to zero pointwise along the
+cofinite filter defines a bounded operator into `C₀(ι, F)`, sending `y` to the family of values
+`f i y`. -/
+theorem exists_continuousLinearMap_apply_eq {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [TopologicalSpace ι] [DiscreteTopology ι] {f : ι → E →L[𝕜] F}
+    (hf : BddAbove (range fun i ↦ ‖f i‖)) (hf₀ : ∀ y, Tendsto (fun i ↦ f i y) cofinite (𝓝 0)) :
+    ∃ T : E →L[𝕜] C₀(ι, F), ∀ y i, T y i = f i y := by
+  obtain ⟨C, hC⟩ := hf
+  let L : E →ₗ[𝕜] C₀(ι, F) :=
+    { toFun y := mkOfDiscrete (fun i ↦ f i y) (hf₀ y)
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
+  have hL (y : E) (i : ι) : L y i = f i y := by simp [L]
+  refine ⟨L.mkContinuous (max C 0) fun y ↦ (norm_le (by positivity)).2 fun i ↦ ?_, hL⟩
+  rw [hL]
+  exact (f i).le_of_opNorm_le ((hC (mem_range_self i)).trans (le_max_left C 0)) y
 
 /-! ### Prepending a coordinate to a null sequence -/
 

@@ -18,7 +18,7 @@ A diffeomorphism need not carry a given collar `c` of `M` to a given collar `c'`
 do so near the boundary: for every boundary point `x`, the points `φ (c p)` and `c' (φ p.1, p.2)`
 agree for `p` near `(x, 0)`. This is what matters for constructions that depend only on the germ of
 the collar along the boundary, such as the smooth structure on a manifold glued along its boundary.
-The relation is symmetric in `(φ, c, c')` and `(φ⁻¹, c', c)`.
+The relation is preserved by inversion and by composition along a common intermediate collar.
 
 ## Main definitions
 
@@ -33,6 +33,8 @@ The relation is symmetric in `(φ, c, c')` and `(φ⁻¹, c', c)`.
   another carries the second back to the first.
 * `TauCeti.SmoothCollar.eventually_symm_apply_collar`: if a diffeomorphism carries `c` to `c'` near
   the boundary, then its inverse carries `c'` to `c` near the boundary.
+* `TauCeti.SmoothCollar.eventually_trans_apply_collar`: if `φ` carries `c` to `c'` and `ψ` carries
+  `c'` to `c''` near the boundary, then `φ.trans ψ` carries `c` to `c''` near the boundary.
 -/
 
 public section
@@ -118,6 +120,29 @@ theorem eventually_symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar
   filter_upwards [h.continuousAt.eventually (hc (φ.symm.restrictBoundary y))] with p hp
   rw [Diffeomorph.restrictBoundary_symm, Diffeomorph.apply_symm_apply] at hp
   rw [Diffeomorph.restrictBoundary_symm, ← hp, Diffeomorph.symm_apply_apply]
+
+section Composition
+
+variable {M'' : Type*} [TopologicalSpace M''] [ChartedSpace (EuclideanHalfSpace (n + 1)) M'']
+  {c : SmoothCollar n k M} {c' : SmoothCollar n k M'} {c'' : SmoothCollar n k M''}
+  {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'} {ψ : M' ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M''}
+
+/-- Collar compatibility near the boundary is preserved by composition. -/
+theorem eventually_trans_apply_collar
+    (hc : ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+      φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (hc' : ∀ y, ∀ᶠ p in 𝓝 (y, normalIioOpensZero one_pos),
+      ψ (c' p) = c'' (ψ.restrictBoundary p.1, p.2)) (x : (𝓡∂ (n + 1)).boundary M) :
+    ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+      (φ.trans ψ) (c p) = c'' ((φ.trans ψ).restrictBoundary p.1, p.2) := by
+  have h : Continuous fun p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 ↦
+      (φ.restrictBoundary p.1, p.2) :=
+    φ.restrictBoundary.continuous.prodMap continuous_id
+  filter_upwards [hc x, h.continuousAt.eventually (hc' (φ.restrictBoundary x))] with p hp hq
+  simp only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.restrictBoundary_trans,
+    hp, hq]
+
+end Composition
 
 end SmoothCollar
 

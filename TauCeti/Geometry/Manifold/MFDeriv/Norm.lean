@@ -28,6 +28,10 @@ modelled on a Banach space.
 * `TauCeti.apply_le_mfderivNorm_mul`, `TauCeti.mfderivNorm_le_bound`: for compatible continuous
   tangent norms (`TauCeti.IsContinuousTangentNorm`), `‖Df x‖` bounds `Df x`, and it is the least
   such constant.
+* `TauCeti.mfderivNorm_le_mul_mfderivNorm`: tangent norms comparable by factors `a` on the source
+  and `b` on the target give values of `‖Df‖` comparable by the factor `a * b`.
+* `TauCeti.mfderivNorm_comp_of_forall_eq`: postcomposing with norm-preserving linear maps leaves
+  `‖Df‖` unchanged.
 * `TauCeti.mfderivNorm_eq_inCoordinates`, `TauCeti.mfderivNorm_extChartAt_symm`: in charts, `‖Df‖`
   is the operator norm of the chart expression of `Df` for the norms read in the tangent
   trivializations (`TauCeti.chartNorm`).
@@ -112,6 +116,21 @@ theorem mfderivNorm_smul_left (r : ℝ≥0) (x : M) :
 theorem mfderivNorm_smul_right (r : ℝ≥0) (x : M) :
     mfderivNorm ν (fun y ↦ r • ν' y) f Df x = r * mfderivNorm ν ν' f Df x :=
   Seminorm.opNorm_smul_right r
+
+/-- Postcomposing a family `Df` with linear maps `L x` that preserve the target tangent norms
+leaves `‖Df‖` unchanged. -/
+theorem mfderivNorm_comp_of_forall_eq {E'' H'' P : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
+    [TopologicalSpace P] [ChartedSpace H'' P]
+    {ν'' : ∀ z : P, Seminorm ℝ (TangentSpace K z)} {g : N → P}
+    {L : (x : M) → TangentSpace J (f x) →L[ℝ] TangentSpace K (g (f x))}
+    {x : M} (hL : ∀ v, ν'' (g (f x)) (L x v) = ν' (f x) v) :
+    mfderivNorm ν ν'' (g ∘ f) (fun y ↦ (L y).comp (Df y)) x = mfderivNorm ν ν' f Df x := by
+  rw [mfderivNorm_apply, mfderivNorm_apply]
+  have hν'' : (ν'' (g (f x))).comp (L x).toLinearMap = ν' (f x) := Seminorm.ext hL
+  simpa [hν''] using (Seminorm.opNorm_comp_comp (ν := ν x) (ν' := ν'' (g (f x)))
+    (e := LinearMap.id) Function.surjective_id (e' := (L x).toLinearMap)
+    (A' := (Df x).toLinearMap) (A := ((L x).comp (Df x)).toLinearMap) fun _ ↦ rfl).symm
 
 section Chart
 
@@ -237,6 +256,15 @@ theorem apply_le_mfderivNorm_mul (x : M) (v : TangentSpace I x) :
   have hDv : (trivializationAt E' (TangentSpace J) (f x)).symmL ℝ (f x) (T w) = Df x v :=
     (ContinuousLinearMap.symmL_inCoordinates_apply hy (Df x) w).trans (congrArg (Df x) hv)
   simpa only [chartNorm_apply, ContinuousLinearMap.coe_coe, hv, hDv] using hb w
+
+/-- **Comparison.** Let `ν₂` and `ν₂'` be further families of norms on the tangent spaces of `M` and
+`N`. If `ν x ≤ a • ν₂ x` and `ν₂' (f x) ≤ b • ν' (f x)`, then `‖Df x‖` for `ν₂` and `ν₂'` is at most
+`a * b` times `‖Df x‖` for `ν` and `ν'`. Exchanging the two pairs gives the reverse bound. -/
+theorem mfderivNorm_le_mul_mfderivNorm {ν₂ : ∀ x : M, Seminorm ℝ (TangentSpace I x)}
+    {ν₂' : ∀ y : N, Seminorm ℝ (TangentSpace J y)} {a b : ℝ≥0} {x : M} (h : ν x ≤ a • ν₂ x)
+    (h' : ν₂' (f x) ≤ b • ν' (f x)) :
+    mfderivNorm ν₂ ν₂' f Df x ≤ a * b * mfderivNorm ν ν' f Df x :=
+  Seminorm.opNorm_le_mul_opNorm h h' (apply_le_mfderivNorm_mul hν hν' x)
 
 /-- **Continuity for `C¹` maps, at a point.** If `f`, possibly between manifolds with boundary, is
 `C¹` at `x₀`, then the function `x ↦ ‖mfderiv f x‖` is continuous at `x₀`. -/

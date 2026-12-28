@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivativ
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
 
 /-!
-# The deformation complex of a flat connection
+# The deformation complex of a connection with central curvature
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤` and
 bracket `β`. Its covariant derivatives act on the tensorial forms of type `Ad`, the forms on `B`
@@ -22,17 +22,19 @@ gauge group acts on it.
 
 * **The square of the covariant derivative is the curvature.** `d_A (d_A ξ) = [F_A, ξ]` on
   tensorial zero-forms (`TauCeti.PrincipalBundle.adCovariantExtDeriv_adCovariantDeriv`), the
-  descent of `TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv` from the total space. So for a
-  flat connection, `F_A = 0`, the composite vanishes
+  descent of `TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv` from the total space. So when the
+  curvature is central, meaning that every bracket `[F_A(v, w), z]` vanishes, and in particular for
+  a flat connection, the composite vanishes
   (`TauCeti.PrincipalBundle.adCovariantExtDeriv_comp_adCovariantDeriv`) and
   `Ω⁰ → Ω¹ → Ω²` is a complex, the *deformation complex* of `A`. Its degree-zero cohomology is the
   kernel of `d_A`, the parallel sections of `ad P`, which is the Lie algebra of the stabilizer of
   `A` in the gauge group; its first cohomology
   `H¹_A(B; ad P) = ker (d_A : Ω¹ → Ω²) / im (d_A : Ω⁰ → Ω¹)`
   (`TauCeti.PrincipalBundle.adCohomologyOne`) is the space of first-order deformations of `A`
-  inside the flat connections, the velocities `b` with `d/dt F_(A + t b) = d_A b = 0` at `t = 0`
-  (`TauCeti.PrincipalBundle.adCurvature_add_smul`), modulo the tangent space `im d_A` of the gauge
-  orbit.
+  among the connections with the same curvature, the velocities `b` with
+  `d/dt F_(A + t b) = d_A b = 0` at `t = 0` (`TauCeti.PrincipalBundle.adCurvature_add_smul`), modulo
+  the tangent space `im d_A` of the gauge orbit. Central curvature is what is needed for the
+  connection induced on `ad P` to be flat.
 * **Gauge naturality.** For a gauge transformation `u`, pulling back along its automorphism
   `Φ_u : x ↦ x · u(x)` intertwines the covariant derivatives of `A` and of `Φ_u^* A`:
   `Φ_u^* (d_A η) = d_(Φ_u^* A) (Φ_u^* η)`
@@ -55,7 +57,7 @@ gauge group acts on it.
 
 * `TauCeti.PrincipalBundle.adCovariantExtDeriv_adCovariantDeriv`: `d_A (d_A ξ) = [F_A, ξ]`.
 * `TauCeti.PrincipalBundle.adCovariantExtDeriv_comp_adCovariantDeriv`: `d_A ∘ d_A = 0` for a
-  flat connection.
+  connection with central curvature.
 * `TauCeti.PrincipalBundle.gaugePullback_adCovariantDeriv`,
   `TauCeti.PrincipalBundle.gaugePullback_adCovariantExtDeriv`: gauge naturality of the covariant
   derivatives.
@@ -116,26 +118,27 @@ theorem adCovariantExtDeriv_adCovariantDeriv (hA : IsConnectionForm A)
   exact gaugeCovariantExtDeriv_gaugeCovariantDeriv β (Lie.skew_of_eq_lie hβ)
     (Lie.leibniz_of_eq_lie hβ) A ξ
 
-/-- **The deformation complex of a flat connection**: if `F_A = 0`, then `d_A ∘ d_A = 0` on the
-sections of the adjoint bundle. -/
+/-- **The deformation complex of a connection with central curvature**: if every bracket
+`[F_A(v, w), z]` vanishes, in particular if `F_A = 0`, then `d_A ∘ d_A = 0` on the sections of the
+adjoint bundle. -/
 theorem adCovariantExtDeriv_comp_adCovariantDeriv (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) :
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     adCovariantExtDeriv hβ hA ∘ₗ adCovariantDeriv hβ hA = 0 := by
-  have h0 : adCurvature hβ hA = 0 := Subtype.ext (by rw [coe_adCurvature, hF, Submodule.coe_zero])
-  refine LinearMap.ext fun ξ ↦ ?_
-  rw [LinearMap.comp_apply, adCovariantExtDeriv_adCovariantDeriv, h0, map_zero,
-    LinearMap.zero_apply]
+  refine LinearMap.ext fun ξ ↦ Subtype.ext (SmoothBundleForm.ext fun x v ↦ ?_)
+  rw [LinearMap.comp_apply, adCovariantExtDeriv_adCovariantDeriv, coe_adBracket, coe_adCurvature]
+  exact (SmoothForm.wedgeWith_apply_zero_right β _ _ x v).trans (hF x v _)
 
-/-- For a flat connection, the covariant derivative of a section of the adjoint bundle is closed:
-`d_A (d_A ξ) = 0`. -/
+/-- For a connection with central curvature, in particular for a flat one, the covariant derivative
+of a section of the adjoint bundle is closed: `d_A (d_A ξ) = 0`. -/
 theorem adCovariantDeriv_mem_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) (ξ : adTensorialForms G P IB IG 0) :
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (ξ : adTensorialForms G P IB IG 0) :
     adCovariantDeriv hβ hA ξ ∈ LinearMap.ker (adCovariantExtDeriv hβ hA) :=
   LinearMap.mem_ker.2 (LinearMap.congr_fun (adCovariantExtDeriv_comp_adCovariantDeriv hβ hA hF) ξ)
 
-/-- For a flat connection, the exact tensorial one-forms are closed: `im d_A ≤ ker d_A`. -/
+/-- For a connection with central curvature, in particular for a flat one, the exact tensorial
+one-forms are closed: `im d_A ≤ ker d_A`. -/
 theorem range_adCovariantDeriv_le_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) :
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     LinearMap.range (adCovariantDeriv hβ hA) ≤ LinearMap.ker (adCovariantExtDeriv hβ hA) :=
   LinearMap.range_le_ker_iff.2 (adCovariantExtDeriv_comp_adCovariantDeriv hβ hA hF)
 
@@ -221,10 +224,10 @@ end Gauge
 
 /-- The **first cohomology** `H¹_A(B; ad P)` of the deformation complex of a connection form `A`:
 the tensorial one-forms `b` with `d_A b = 0` modulo the covariant derivatives `d_A ξ` of
-tensorial zero-forms. For a flat connection the second are among the first
+tensorial zero-forms. For a connection with central curvature the second are among the first
 (`TauCeti.PrincipalBundle.range_adCovariantDeriv_le_ker_adCovariantExtDeriv`), and this is the
-space of first-order deformations of `A` among flat connections modulo the infinitesimal gauge
-action. -/
+space of first-order deformations of `A` among the connections with the curvature of `A` modulo the
+infinitesimal gauge action. -/
 abbrev adCohomologyOne (hA : IsConnectionForm A) : Type _ :=
   LinearMap.ker (adCovariantExtDeriv hβ hA) ⧸
     (LinearMap.range (adCovariantDeriv hβ hA)).comap
@@ -271,9 +274,10 @@ theorem mk_eq_zero_iff (hA : IsConnectionForm A) (b : LinearMap.ker (adCovariant
     mk hβ hA b = 0 ↔ ∃ ξ, adCovariantDeriv hβ hA ξ = b := by
   rw [mk_apply, Submodule.Quotient.mk_eq_zero, mem_comap_range_adCovariantDeriv_iff]
 
-/-- For a flat connection, the class of a covariant derivative `d_A ξ` is zero. -/
-theorem mk_adCovariantDeriv (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
-    (ξ : adTensorialForms G P IB IG 0) :
+/-- For a connection with central curvature, in particular for a flat one, the class of a covariant
+derivative `d_A ξ` is zero. -/
+theorem mk_adCovariantDeriv (hA : IsConnectionForm A)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (ξ : adTensorialForms G P IB IG 0) :
     mk hβ hA ⟨adCovariantDeriv hβ hA ξ, adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA hF ξ⟩ =
       0 :=
   (mk_eq_zero_iff hβ hA _).2 ⟨ξ, rfl⟩

@@ -8,10 +8,14 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Algebra.Star.Projection.Commute
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
-# Frobenius norms of pairs of orthogonal projections
+# Frobenius norms of orthogonal projections
+
+For `U` with orthonormal columns, `Uᴴ * U = 1`, a matrix `A` splits orthogonally into its
+coordinates `Uᴴ * A` in the range of `U` and the residual `A - U * (Uᴴ * A)`.
 
 For star projections `P` and `Q` (self-adjoint idempotent matrices over `ℝ` or `ℂ`), the squared
 Frobenius norm of `P` is its rank, and the parts `P - Q P` and `Q - Q P`, where the two ranges fail
@@ -22,6 +26,8 @@ left by `P` with that left by a projection `Q` of no larger rank.
 
 ## Main statements
 
+* `Matrix.frobenius_norm_sq_eq_add_of_conjTranspose_mul_self_eq_one`: for `Uᴴ * U = 1`,
+  `‖A‖² = ‖Uᴴ * A‖² + ‖A - U * (Uᴴ * A)‖²`.
 * `IsStarProjection.frobenius_norm_sq_eq_rank`: `‖P‖² = rank P`.
 * `IsStarProjection.frobenius_norm_sub_mul_sq_add_rank`:
   `‖P - Q P‖² + rank Q = ‖Q - Q P‖² + rank P`.
@@ -36,6 +42,15 @@ open scoped Matrix.Norms.Frobenius
 namespace Matrix
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
+
+/-- **Pythagoras for orthonormal columns**: for `U` with `Uᴴ * U = 1`, a matrix `A` splits into
+its coordinates `Uᴴ * A` in the range of `U` and the orthogonal residual `A - U * (Uᴴ * A)`. -/
+theorem frobenius_norm_sq_eq_add_of_conjTranspose_mul_self_eq_one {l : Type*} [Fintype l]
+    [DecidableEq m] {U : Matrix l m 𝕜} (hU : Uᴴ * U = 1) (A : Matrix l n 𝕜) :
+    ‖A‖ ^ 2 = ‖Uᴴ * A‖ ^ 2 + ‖A - U * (Uᴴ * A)‖ ^ 2 := by
+  have h := (U.isStarProjection_mul_conjTranspose_of_conjTranspose_mul_self_eq_one
+    hU).frobenius_norm_sq_eq_add A
+  rwa [Matrix.mul_assoc, frobenius_norm_mul_of_conjTranspose_mul_self_eq_one hU] at h
 
 /-- The squared Frobenius norm of a star projection is its rank. -/
 theorem _root_.IsStarProjection.frobenius_norm_sq_eq_rank {P : Matrix m m 𝕜}

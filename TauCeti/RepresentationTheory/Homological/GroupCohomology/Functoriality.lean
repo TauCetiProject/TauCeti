@@ -36,6 +36,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 
 * `TauCeti.groupCohomology.mapCocycles₁_apply`: the value of a pulled-back `1`-cocycle.
 * `TauCeti.groupCohomology.mapCocycles₂_apply`: the value of a pulled-back `2`-cocycle.
+* `TauCeti.groupCohomology.cocycles₁CompEquiv`: a group isomorphism `G ≃* H` identifies the
+  `1`-cocycles of `H` with those of `G` with values in the restricted representation.
 * `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sub`,
   `TauCeti.groupCohomology.map_id_sum`, `TauCeti.groupCohomology.map_id_nsmul` and
   `TauCeti.groupCohomology.map_id_smul`: the map induced on cohomology is `k`-linear in the
@@ -46,6 +48,10 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   annihilate `Hⁿ(G, A)` in every degree.
 * `TauCeti.groupCohomology.smul_bijective` and `TauCeti.groupCohomology.nsmul_bijective`: a
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
+* `groupCohomology.map_bijective`: a compatible pair of bijections induces a bijection on
+  cohomology in every degree.
+* `groupCohomology.map_zero_injective`: in degree zero a compatible pair `(f, φ)` with `φ` injective
+  induces an injection, whatever `f` is.
 * `groupCohomology.apply_sub_eq_of_d₀₁_eq_mapCocycles₁`: if the restriction of a one-cocycle `F`
   along `f` is the coboundary of `x`, then `ρ (f g) x - x = F (f g)`.
 * `groupCohomology.resNatTrans_app_H1π_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero on a
@@ -65,7 +71,7 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 
 public section
 
-universe u
+universe u v
 
 open CategoryTheory Limits Rep
 
@@ -105,6 +111,40 @@ theorem mapCocycles₂_apply {H : Type u} [Group H] {A : Rep k H} {B : Rep k G}
     (f : G →* H) (φ : res f A ⟶ B) (c : cocycles₂ A) (q : G × G) :
     (mapCocycles₂ f φ c : G × G → B) q = φ.hom (c (f q.1, f q.2)) :=
   (rfl)
+
+/-- **Transport of one-cocycles along a group isomorphism**: precomposition with `e : G ≃* H`
+identifies the one-cocycles of `H` with values in a representation `ρ` with the one-cocycles of `G`
+with values in the restriction of `ρ` along `e`. The coefficients `V` may live in any universe
+containing the one of `k`, `G` and `H`: Mathlib's `groupCohomology.mapCocycles₁` builds the
+cocycles in the category of `k`-modules in the universe of `V`, which must contain the functions
+`G → V`. -/
+noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H) :
+    cocycles₁ (Rep.of ρ) ≃ₗ[k] cocycles₁ (Rep.of (ρ.comp (e : G →* H))) :=
+  LinearEquiv.ofLinearMap (mapCocycles₁ (e : G →* H) (𝟙 _)).hom
+    (mapCocycles₁ (e.symm : H →* G) (Rep.ofHom ⟨LinearMap.id, fun h ↦ by ext v; simp⟩)).hom
+    (LinearMap.ext fun c ↦ cocycles₁_ext fun g ↦ by
+      rw [LinearMap.comp_apply, mapCocycles₁_apply, mapCocycles₁_apply]
+      simp)
+    (LinearMap.ext fun c ↦ cocycles₁_ext fun h ↦ by
+      rw [LinearMap.comp_apply, mapCocycles₁_apply, mapCocycles₁_apply]
+      simp)
+
+/-- The transport of a one-cocycle `c` along `e : G ≃* H` takes the value `c (e g)` at `g`. -/
+@[simp]
+theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H)
+    (c : cocycles₁ (Rep.of ρ)) (g : G) : cocycles₁CompEquiv ρ e c g = c (e g) :=
+  mapCocycles₁_apply (e : G →* H) (𝟙 _) c g
+
+/-- The inverse transport of a one-cocycle `c` along `e : G ≃* H` takes the value `c (e.symm h)`
+at `h`. -/
+@[simp]
+theorem cocycles₁CompEquiv_symm_apply {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H)
+    (c : cocycles₁ (Rep.of (ρ.comp (e : G →* H)))) (h : H) :
+    (cocycles₁CompEquiv ρ e).symm c h = c (e.symm h) :=
+  mapCocycles₁_apply (e.symm : H →* G) _ c h
 
 /-- Inhomogeneous cochains form a `k`-linear functor of the representation. -/
 instance : (cochainsFunctor k G).Linear k where
@@ -192,6 +232,31 @@ namespace groupCohomology
 open TauCeti.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G]
+
+/-- A compatible pair `(f, φ)` consisting of an isomorphism of groups and an isomorphism of
+representations induces a bijection on cohomology in every degree. -/
+theorem map_bijective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} {f : G →* H}
+    (hf : Function.Bijective f) {φ : res f A ⟶ B} (hφ : Function.Bijective φ.hom) (n : ℕ) :
+    Function.Bijective (map f φ n) := by
+  let e := (MulEquiv.ofBijective f hf).symm
+  let e' : A.V ≃ₗ[k] B.V := LinearEquiv.ofBijective φ.hom.toLinearMap hφ
+  have he (h : H) : e'.toLinearMap ∘ₗ A.ρ h = B.ρ (e h) ∘ₗ e'.toLinearMap := by
+    obtain ⟨g, rfl⟩ := hf.surjective h
+    rw [← MulEquiv.ofBijective_apply f hf, MulEquiv.symm_apply_apply]
+    exact LinearMap.ext fun v ↦ Rep.hom_comm_apply φ g v
+  have h : (mapIso e e' he n).hom = map f φ n := (mapIso_hom _ _ _ n).trans <|
+    map_congr (by ext; simp [e]) (by ext; simp [e']) n
+  exact h ▸ (mapIso e e' he n).toLinearEquiv.bijective
+
+/-- In degree zero, a compatible pair `(f, φ)` with `φ` injective induces an injection: on
+invariants it is the restriction of `φ`. No hypothesis on `f` is needed. -/
+theorem map_zero_injective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} (f : G →* H)
+    {φ : res f A ⟶ B} (hφ : Function.Injective φ.hom) : Function.Injective (map f φ 0) := by
+  have : Mono φ.toModuleCatHom := (ModuleCat.mono_iff_injective _).2 hφ
+  have h : Mono (map f φ 0 ≫ (H0Iso B).hom ≫ (shortComplexH0 B).f) := by
+    rw [map_H0Iso_hom_f]
+    exact mono_comp _ _
+  exact (ModuleCat.mono_iff_injective _).1 (mono_of_mono _ ((H0Iso B).hom ≫ (shortComplexH0 B).f))
 
 /-- If `m : ℕ` annihilates every element of the representation `A`, then `m` annihilates
 `Hⁿ(G, A)` in every degree `n`. -/

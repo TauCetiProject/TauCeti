@@ -42,9 +42,15 @@ along the loop, together with its point of the fibre, does not change the holono
 in an open set over which there is a horizontal local section have trivial holonomy
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`).
 
-**Naturality.** A smooth equivariant map `f` between the total spaces of principal `G`-bundles,
-covering a map `h` of the bases, carries the horizontal lifts of `f^* A` to those of `A` along
-`h ∘ γ` (`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_mpullback`), so
+**Naturality.** A smooth map `f` from the total space of `P` to that of a principal `H`-bundle,
+covering a map `h` of the bases and carrying the horizontal vectors of `A` to horizontal vectors
+of `A'`, carries the horizontal lifts of `A` to those of `A'` along `h ∘ γ`
+(`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`); if `f` is
+equivariant along `φ : G →* H`, then `hol^(A')_(f p)(h ∘ γ) = φ (hol^A_p(γ))`
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_apply_of_mfderiv_mem`). In particular a
+smooth equivariant map `f` between the total spaces of principal `G`-bundles carries the
+horizontal lifts of `f^* A` to those of `A` along `h ∘ γ`
+(`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_mpullback`), so
 `hol^(f^* A)_p(γ) = hol^A_(f p)(h ∘ γ)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`). For a gauge transformation
 `Φ_u(x) = x · u(x)` this gives `hol^(Φ_u^* A)_p = u(p)⁻¹ hol^A_p u(p)`
@@ -76,6 +82,10 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
   concatenation of loops and of a reversed loop.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`: loops over a horizontal local
   section have trivial holonomy.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_apply_of_mfderiv_mem`: holonomy along a
+  map of principal bundles which preserves horizontality.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_mem_horizontalDistribution_of_mem_mpullback`:
+  a map `f` of total spaces carries horizontal vectors of `f^* A'` to horizontal vectors of `A'`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap`: naturality and gauge
   covariance.
@@ -341,11 +351,80 @@ section Naturality
 variable {B' : Type*} {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
   {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
   [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B']
-  {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
+
+section Hom
+
+variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH] [CompleteSpace EH]
+  {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+  [Group H] [TopologicalSpace H] [ChartedSpace HH H] [T2Space H] [BoundarylessManifold IH H]
+  [LieGroup IH ∞ H]
+  {Q : B' → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+  [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
+  [ContMDiffFiberBundle ∞ H Q IB' IH]
+  {A' : SmoothForm (IB'.prod IH) (ManifoldTotalSpace H Q) EH 1}
+  {f : ManifoldTotalSpace G P → ManifoldTotalSpace H Q} {h : B → B'}
+
+/-- **Parallel transport along a horizontal map.** Let `f` be a smooth map from the total space of
+`P` to that of a principal `H`-bundle `Q`, covering a map `h` of the bases, which carries the
+horizontal vectors of a connection form `A` on `P` to horizontal vectors of a connection form `A'`
+on `Q`. Then `f` carries the horizontal lift of `γ` for `A` through `p` to the horizontal lift of
+`h ∘ γ` for `A'` through `f p`. -/
+theorem apply_horizontalLift_of_mfderiv_mem (hA : IsConnectionForm A)
+    (hA' : IsConnectionForm A') (hf : ContMDiff (IB.prod IG) (IB'.prod IH) ∞ f)
+    (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
+    (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x,
+      mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x))
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (t : ℝ) :
+    f (horizontalLift A γ s p t) = horizontalLift A' (h ∘ γ) s (f p) t := by
+  -- The base map is smooth, since its composite with the projection is `proj ∘ f`.
+  have hh : ContMDiff IB IB' 2 h :=
+    (ManifoldTotalSpace.contMDiff_comp_proj_iff (F := G) (E := P) (IF := IG)).1
+      (((ManifoldTotalSpace.contMDiff_proj 2 H Q IB' IH).comp (hf.of_le (by simp))).congr
+        fun x ↦ (hfh x).symm)
+  have hd := hA.mdifferentiable_horizontalLift hγ hp
+  have hfd : MDifferentiable (IB.prod IG) (IB'.prod IH) f := hf.mdifferentiable (by simp)
+  have hhor : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A') (f ∘ horizontalLift A γ s p) :=
+    (hA.isHorizontalMap_horizontalLift hγ hp).comp_left (fun _ ↦ hfd _) hd fun _ ↦ hfA _
+  have h' := hA'.eq_horizontalLift (hh.comp hγ) (hfd.comp hd) hhor
+    (fun t ↦ by rw [comp_apply, hfh, hA.proj_horizontalLift hγ hp, comp_apply]) s
+  rw [comp_apply, hA.horizontalLift_self hγ hp] at h'
+  exact congrFun h' t
+
+/-- **Holonomy along a horizontal map.** Let `f` be as in
+`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`, and equivariant
+along a homomorphism `φ : G →* H`. Then the holonomy of `A'` along `h ∘ γ` based at `f p` is the
+image under `φ` of the holonomy of `A` along `γ` based at `p`. -/
+theorem holonomy_apply_of_mfderiv_mem (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IH) ∞ f) {φ : G →* H}
+    (hfφ : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op (φ g) • f x)
+    (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
+    (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x,
+      mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x))
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (hts : γ t = γ s) :
+    holonomy A' (h ∘ γ) s t (f p) = φ (holonomy A γ s t p) := by
+  refine holonomy_eq_of_horizontalLift_eq ?_
+  rw [← hA.apply_horizontalLift_of_mfderiv_mem hA' hf hfh hfA hγ hp,
+    hA.horizontalLift_eq_op_holonomy_smul hγ hp hts, hfφ]
+
+end Hom
+
+variable {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
   [ContMDiffFiberBundle ∞ G Q IB' IG]
   {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
   {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q} {h : B → B'}
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+  [PrincipalBundle G P] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q] in
+/-- A smooth map `f` of total spaces carries the horizontal vectors of the pulled back form
+`f^* A'` to horizontal vectors of `A'`. -/
+theorem mfderiv_mem_horizontalDistribution_of_mem_mpullback
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f) (x : ManifoldTotalSpace G P)
+    (v : TangentSpace (IB.prod IG) x)
+    (hv : v ∈ horizontalDistribution (SmoothForm.mpullback f hf A') x) :
+    mfderiv (IB.prod IG) (IB'.prod IG) f x v ∈ horizontalDistribution A' (f x) := by
+  rwa [mem_horizontalDistribution, SmoothForm.mpullback_apply_one, ← mem_horizontalDistribution]
+    at hv
 
 /-- **Naturality of parallel transport.** Let `f` be a smooth equivariant map from the total space
 of `P` to that of a principal `G`-bundle `Q`, covering a map `h` of the bases, and let `A'` be a
@@ -357,24 +436,9 @@ theorem apply_horizontalLift_mpullback (hA' : IsConnectionForm A')
     (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (t : ℝ) :
     f (horizontalLift (SmoothForm.mpullback f hf A') γ s p t) =
-      horizontalLift A' (h ∘ γ) s (f p) t := by
-  have hA := hA'.mpullback hf hfg
-  -- The base map is smooth, since its composite with the projection is `proj ∘ f`.
-  have hh : ContMDiff IB IB' 2 h :=
-    (ManifoldTotalSpace.contMDiff_comp_proj_iff (F := G) (E := P) (IF := IG)).1
-      (((ManifoldTotalSpace.contMDiff_proj 2 G Q IB' IG).comp (hf.of_le (by simp))).congr
-        fun x ↦ (hfh x).symm)
-  have hd := hA.mdifferentiable_horizontalLift hγ hp
-  have hfd : MDifferentiable (IB.prod IG) (IB'.prod IG) f := hf.mdifferentiable (by simp)
-  have hhor : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A')
-      (f ∘ horizontalLift (SmoothForm.mpullback f hf A') γ s p) :=
-    (hA.isHorizontalMap_horizontalLift hγ hp).comp_left (fun _ ↦ hfd _) hd fun _ v hv ↦ by
-      rwa [mem_horizontalDistribution, SmoothForm.mpullback_apply_one,
-        ← mem_horizontalDistribution] at hv
-  have h' := hA'.eq_horizontalLift (hh.comp hγ) (hfd.comp hd) hhor
-    (fun t ↦ by rw [comp_apply, hfh, hA.proj_horizontalLift hγ hp, comp_apply]) s
-  rw [comp_apply, hA.horizontalLift_self hγ hp] at h'
-  exact congrFun h' t
+      horizontalLift A' (h ∘ γ) s (f p) t :=
+  (hA'.mpullback hf hfg).apply_horizontalLift_of_mfderiv_mem hA' hf hfh
+    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp t
 
 /-- **Naturality of holonomy.** For a smooth equivariant map `f` of total spaces covering a map `h`
 of the bases and a connection form `A'` on the target, the holonomy of the pulled back connection
@@ -385,9 +449,9 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A')
     (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (hts : γ t = γ s) :
     holonomy (SmoothForm.mpullback f hf A') γ s t p = holonomy A' (h ∘ γ) s t (f p) := by
-  refine (holonomy_eq_of_horizontalLift_eq ?_).symm
-  rw [← hA'.apply_horizontalLift_mpullback hf hfg hfh hγ hp,
-    (hA'.mpullback hf hfg).horizontalLift_eq_op_holonomy_smul hγ hp hts, hfg]
+  rw [(hA'.mpullback hf hfg).holonomy_apply_of_mfderiv_mem hA' hf (φ := MonoidHom.id G)
+    (fun g x ↦ by rw [MonoidHom.id_apply, hfg]) hfh
+    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp hts, MonoidHom.id_apply]
 
 end Naturality
 

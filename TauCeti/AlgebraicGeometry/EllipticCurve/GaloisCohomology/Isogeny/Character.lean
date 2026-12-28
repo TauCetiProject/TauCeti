@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.C
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Restriction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Torsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.SubgroupCharacter
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.DiagramIso
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
 
@@ -91,6 +92,13 @@ pair `(W₁, C)`.
 * `TauCeti.Isogeny.kernelCharacter_baseChange_dual`,
   `TauCeti.Isogeny.quotientCharacter_baseChange_dual`: so the characters of the base changes of
   `φ` and of `φ̂` are exchanged.
+* `TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv`: an isomorphism of isogeny diagrams identifies
+  their `n`-torsion kernels over `Kˢ`, `G_K`-equivariantly
+  (`TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv_smul`) and functorially in the diagram
+  isomorphism.
+* `TauCeti.Isogeny.DiagramIso.kernelCharacter_eq`,
+  `TauCeti.Isogeny.DiagramIso.quotientCharacter_eq`: isomorphic prime-degree isogenies have equal
+  kernel and quotient characters.
 
 ## References
 
@@ -443,5 +451,122 @@ theorem quotientCharacter_baseChange_dual :
     φ.kernelCharacter_baseChange hφ hp τ]
 
 end BaseChange
+
+/-! ### Invariance under isomorphisms of isogeny diagrams -/
+
+namespace DiagramIso
+
+variable {W₁' W₂' W₁'' W₂'' : WeierstrassCurve K} [W₁'.IsElliptic] [W₂'.IsElliptic]
+  {φ : Isogeny W₁.toAffine W₂.toAffine} {φ' : Isogeny W₁'.toAffine W₂'.toAffine}
+
+omit hp' in
+/-- The domain isomorphism of `e : DiagramIso φ φ'` maps `ker φ` into `ker φ'` on `n`-torsion
+over `Kˢ`. -/
+private theorem torsionCoeffMap_domIsogeny_mem_kerTorsionCoeff (e : DiagramIso φ φ') {n : ℕ}
+    {P : W₁.TorsionCoeff n} (hP : P ∈ (ofIsogeny φ).kerTorsionCoeff n) :
+    (ofIsogeny e.domIsogeny).torsionCoeffMap n P ∈ (ofIsogeny φ').kerTorsionCoeff n := by
+  rw [Hom.mem_kerTorsionCoeff] at hP ⊢
+  rw [Hom.coe_torsionCoeffMap, ← DistribMulActionHom.comp_apply, ← Hom.pointCoeffMap_comp,
+    Hom.ofIsogeny_comp_ofIsogeny, ← e.codIsogeny_comp, ← Hom.ofIsogeny_comp_ofIsogeny,
+    Hom.pointCoeffMap_comp, DistribMulActionHom.comp_apply, hP, map_zero]
+
+omit hp' in
+/-- **An isomorphism of isogeny diagrams identifies their `n`-torsion kernels**: `e.domIsogeny`
+restricts to an isomorphism `E₁(Kˢ)[n][φ] ≃+ E₁'(Kˢ)[n][φ']` commuting with the Galois action
+(`TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv_smul`). -/
+def kerTorsionCoeffEquiv (e : DiagramIso φ φ') (n : ℕ) :
+    (ofIsogeny φ).kerTorsionCoeff n ≃+ (ofIsogeny φ').kerTorsionCoeff n where
+  toFun P := ⟨(ofIsogeny e.domIsogeny).torsionCoeffMap n P,
+    e.torsionCoeffMap_domIsogeny_mem_kerTorsionCoeff P.property⟩
+  invFun P := ⟨(ofIsogeny e.symm.domIsogeny).torsionCoeffMap n P,
+    e.symm.torsionCoeffMap_domIsogeny_mem_kerTorsionCoeff P.property⟩
+  left_inv P := Subtype.ext <| by
+    dsimp only
+    rw [← AddMonoidHom.comp_apply, ← Hom.torsionCoeffMap_comp, Hom.ofIsogeny_comp_ofIsogeny,
+      e.domIsogeny_symm_comp, ← Hom.id_def, Hom.torsionCoeffMap_id, AddMonoidHom.id_apply]
+  right_inv P := Subtype.ext <| by
+    dsimp only
+    rw [← AddMonoidHom.comp_apply, ← Hom.torsionCoeffMap_comp, Hom.ofIsogeny_comp_ofIsogeny,
+      e.domIsogeny_comp_symm, ← Hom.id_def, Hom.torsionCoeffMap_id, AddMonoidHom.id_apply]
+  map_add' P Q := Subtype.ext (map_add _ _ _)
+
+omit hp' in
+/-- The underlying map of `kerTorsionCoeffEquiv` is `e.domIsogeny` on `n`-torsion. -/
+@[simp]
+theorem coe_kerTorsionCoeffEquiv (e : DiagramIso φ φ') (n : ℕ)
+    (P : (ofIsogeny φ).kerTorsionCoeff n) :
+    (e.kerTorsionCoeffEquiv n P : W₁'.TorsionCoeff n) =
+      (ofIsogeny e.domIsogeny).torsionCoeffMap n P :=
+  (rfl)
+
+omit hp' in
+/-- The underlying map of `(kerTorsionCoeffEquiv e n).symm` is `e.symm.domIsogeny` on
+`n`-torsion. -/
+@[simp]
+theorem coe_kerTorsionCoeffEquiv_symm (e : DiagramIso φ φ') (n : ℕ)
+    (P : (ofIsogeny φ').kerTorsionCoeff n) :
+    ((e.kerTorsionCoeffEquiv n).symm P : W₁.TorsionCoeff n) =
+      (ofIsogeny e.symm.domIsogeny).torsionCoeffMap n P :=
+  (rfl)
+
+omit hp' in
+/-- **The kernel identification `kerTorsionCoeffEquiv` commutes with the Galois action.** -/
+@[simp]
+theorem kerTorsionCoeffEquiv_smul (e : DiagramIso φ φ') (n : ℕ) (σ : AbsoluteGaloisGroup K)
+    (P : (ofIsogeny φ).kerTorsionCoeff n) :
+    e.kerTorsionCoeffEquiv n
+        ⟨σ • (P : W₁.TorsionCoeff n), Hom.smul_mem_kerTorsionCoeff σ P.property⟩ =
+      ⟨σ • (e.kerTorsionCoeffEquiv n P : W₁'.TorsionCoeff n),
+        Hom.smul_mem_kerTorsionCoeff σ (e.kerTorsionCoeffEquiv n P).property⟩ :=
+  Subtype.ext (Hom.torsionCoeffMap_smul σ (P : W₁.TorsionCoeff n))
+
+omit hp' in
+/-- The identity diagram isomorphism acts as the identity on `n`-torsion kernels. -/
+@[simp]
+theorem kerTorsionCoeffEquiv_refl (φ : Isogeny W₁.toAffine W₂.toAffine) (n : ℕ) :
+    (DiagramIso.refl φ).kerTorsionCoeffEquiv n = AddEquiv.refl _ :=
+  AddEquiv.ext fun P ↦ Subtype.ext <| by
+    rw [coe_kerTorsionCoeffEquiv, domIsogeny_refl, ← Hom.id_def, Hom.torsionCoeffMap_id,
+      AddMonoidHom.id_apply, AddEquiv.refl_apply]
+
+omit hp' in
+/-- Inverting a diagram isomorphism inverts the identification of `n`-torsion kernels. -/
+@[simp]
+theorem kerTorsionCoeffEquiv_symm (e : DiagramIso φ φ') (n : ℕ) :
+    e.symm.kerTorsionCoeffEquiv n = (e.kerTorsionCoeffEquiv n).symm :=
+  AddEquiv.ext fun _ ↦ rfl
+
+omit hp' in
+/-- Composing diagram isomorphisms composes the identifications of `n`-torsion kernels. -/
+@[simp]
+theorem kerTorsionCoeffEquiv_trans [W₁''.IsElliptic] [W₂''.IsElliptic]
+    {φ'' : Isogeny W₁''.toAffine W₂''.toAffine}
+    (e₁ : DiagramIso φ φ') (e₂ : DiagramIso φ' φ'') (n : ℕ) :
+    (e₁.trans e₂).kerTorsionCoeffEquiv n =
+      (e₁.kerTorsionCoeffEquiv n).trans (e₂.kerTorsionCoeffEquiv n) :=
+  AddEquiv.ext fun P ↦ Subtype.ext <| by
+    rw [coe_kerTorsionCoeffEquiv, domIsogeny_trans, ← Hom.ofIsogeny_comp_ofIsogeny,
+      Hom.torsionCoeffMap_comp, AddMonoidHom.comp_apply, AddEquiv.trans_apply,
+      coe_kerTorsionCoeffEquiv, coe_kerTorsionCoeffEquiv]
+
+/-- **Isomorphic prime-degree isogenies have the same kernel character.** -/
+theorem kernelCharacter_eq (e : DiagramIso φ φ') (hφ : φ.degree = p) (hp : IsUnit (p : K)) :
+    φ'.kernelCharacter (e.degree_eq.symm.trans hφ) hp = φ.kernelCharacter hφ hp :=
+  MonoidHom.ext fun σ ↦ by
+    rw [kernelCharacter_def, kernelCharacter_def]
+    exact e.domIsogeny.weierstrassCurveKernelCharacter_eq_of_coprime _ _ _ _ _ _
+      (by rw [e.degree_domIsogeny]; exact Nat.coprime_one_left p)
+      (fun _ hP ↦ e.torsionCoeffMap_domIsogeny_mem_kerTorsionCoeff hP) σ
+
+/-- **Isomorphic prime-degree isogenies have the same quotient character.** -/
+theorem quotientCharacter_eq (e : DiagramIso φ φ') (hφ : φ.degree = p) (hp : IsUnit (p : K)) :
+    φ'.quotientCharacter (e.degree_eq.symm.trans hφ) hp = φ.quotientCharacter hφ hp :=
+  MonoidHom.ext fun σ ↦ by
+    rw [quotientCharacter_def, quotientCharacter_def]
+    exact e.domIsogeny.weierstrassCurveQuotientCharacter_eq_of_coprime hp _ _ _ _ _ _
+      (by rw [e.degree_domIsogeny]; exact Nat.coprime_one_left p)
+      (fun _ hP ↦ e.torsionCoeffMap_domIsogeny_mem_kerTorsionCoeff hP) σ
+
+end DiagramIso
 
 end TauCeti.Isogeny

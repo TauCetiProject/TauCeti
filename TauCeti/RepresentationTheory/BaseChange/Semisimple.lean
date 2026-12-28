@@ -9,8 +9,9 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 -- Non-public: the semisimplicity of base change for modules over an algebra, and the action of
--- `L ⊗[k] B` on `L ⊗[k] V`, are used only inside the proof.
+-- `L ⊗[k] B` on `L ⊗[k] V`, are used only inside the proof, as is induction on tensors.
 import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RepresentationTheory.Semisimple.Range
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 import TauCeti.RingTheory.Semisimple.BaseChange
@@ -174,17 +175,10 @@ theorem isSemisimpleRepresentation_baseChange_of_forall_isAtom (ρ : Representat
     exact (f S).isSemisimpleRepresentation_range
   have hV := (isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).mp ‹_›
   refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
-  induction x using TensorProduct.inductionOn with
+  induction x using TensorProduct.inductionOn_iSup hV with
+  | zero => exact zero_mem _
   | add x y hx hy => exact add_mem hx hy
-  | tmul a v =>
-    have hv : v ∈ ⨆ S : {S : Subrepresentation ρ // IsAtom S},
-        (S : Subrepresentation ρ).toSubmodule := hV ▸ Submodule.mem_top
-    rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul']
-    refine Submodule.smul_mem _ a ?_
-    refine Submodule.iSup_induction _ (motive := fun v ↦ (1 : L) ⊗ₜ[k] v ∈ _) hv
-      (fun S v hv ↦ Submodule.mem_iSup_of_mem S ⟨1 ⊗ₜ ⟨v, hv⟩, by simp [f]⟩) (by simp)
-      fun v w hv hw ↦ ?_
-    simpa [TensorProduct.tmul_add] using add_mem hv hw
+  | tmul S a v hv => exact Submodule.mem_iSup_of_mem S ⟨a ⊗ₜ ⟨v, hv⟩, by simp [f]⟩
 
 /-- **Semisimplicity descends along field extensions.** If the extension of scalars of `ρ` to a
 field `L` is semisimple, then `ρ` is semisimple, over any field `k` and in any dimension. -/

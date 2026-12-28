@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Integrals and Fourier coefficients of additive characters
@@ -21,6 +23,9 @@ measure or integrability of `χ` is needed, because the Bochner integral is tota
 
 Testing an absolutely summable character series against the inverse of a character selects all
 terms with that character, including when the coefficients are themselves integrals.
+
+Characters are multiplicative, so the integral of a character against a convolution of measures is
+the product of its integrals.
 
 ## Main results
 
@@ -37,6 +42,8 @@ terms with that character, including when the coefficients are themselves integr
   `f` has a quasi-period `c • f (x + a) = f x` with `(ψ a : ℂ) ≠ c`.
 * `AddChar.prod_setIntegral_mul_eq_single`: a product of integrals of `ψ(t_j w) f_j(w)` over a set
   of mass one in which all but one factor are trivial.
+* `AddChar.integral_conv`, `AddChar.integral_convolutionPower`: the integral of a character against
+  a convolution and against a convolution power.
 
 ## References
 
@@ -214,5 +221,27 @@ theorem prod_setIntegral_mul_eq_single {F : Type*} [Ring F] [MeasurableSpace F] 
     ∏ j, ∫ w in s, (ψ (t j * w) : ℂ) * f j w ∂μ = ∫ w in s, f j₀ w * (ψ (t j₀ * w) : ℂ) ∂μ := by
   rw [Fintype.prod_eq_single j₀ fun j hj ↦ by simp [ht j hj, hf j hj, measureReal_def, hμ]]
   exact integral_congr_ae (Filter.Eventually.of_forall fun w ↦ mul_comm _ _)
+
+section Convolution
+
+variable {M 𝕜 : Type*} [AddMonoid M] [MeasurableSpace M] [MeasurableAdd₂ M] [RCLike 𝕜]
+  {ψ : AddChar M 𝕜}
+
+/-- The integral of a measurable additive character against a convolution of measures is the product
+of its integrals. The character need not be integrable. -/
+protected theorem integral_conv (hψ : Measurable ψ) (μ ν : Measure M) [SFinite μ] [SFinite ν] :
+    ∫ x, ψ x ∂(μ ∗ ν) = (∫ x, ψ x ∂μ) * ∫ x, ψ x ∂ν := by
+  rw [Measure.conv, integral_map measurable_add.aemeasurable hψ.aestronglyMeasurable]
+  simp only [map_add_eq_mul, integral_prod_mul]
+
+/-- The integral of a measurable additive character against a convolution power of a measure is the
+power of its integral. -/
+theorem integral_convolutionPower (hψ : Measurable ψ) (μ : Measure M) [SFinite μ] (t : ℕ) :
+    ∫ x, ψ x ∂(μ.convolutionPower t) = (∫ x, ψ x ∂μ) ^ t := by
+  induction t with
+  | zero => simp [integral_dirac' _ _ hψ.stronglyMeasurable]
+  | succ t ih => rw [Measure.convolutionPower_succ, AddChar.integral_conv hψ, ih, pow_succ]
+
+end Convolution
 
 end AddChar

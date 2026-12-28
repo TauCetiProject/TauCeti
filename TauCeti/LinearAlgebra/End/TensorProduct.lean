@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+public import TauCeti.LinearAlgebra.End.LocallyNilpotent.Commute
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Semisimple
 import Mathlib.Tactic.NoncommRing
@@ -31,10 +33,16 @@ one-sided tensor endomorphism acts componentwise.
   semisimple.
 * `IsNilpotent.tensorProduct_map_sub_one`: `TensorProduct.map f g - 1` is nilpotent when
   `f - 1` and `g - 1` are nilpotent.
+* `IsNilpotent.tensorProduct_map_exp`: for nilpotent `f` and `g`, the tensor product of their
+  exponentials is the exponential of `f ⊗ 1 + 1 ⊗ g`.
 * `Module.End.exists_pow_apply_eq_zero_of_tmul`: an endomorphism of a tensor product is locally
   nilpotent if every pure tensor is killed by one of its powers.
 * `Module.End.iSup_wordKer_lTensor_eq_top`: the family `1 ⊗ f i` is locally nilpotent when the
   family `f i` is.
+* `Module.End.tmul_mem_wordKer_rTensor_add_lTensor`,
+  `Module.End.wordKer_rTensor_add_lTensor_eq_top`: if all composites of length `m` of the family
+  `f` and of length `n` of the family `g` vanish, then so do those of length `m + n - 1` of the
+  family `f i ⊗ 1 + 1 ⊗ g i`.
 * `LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero`: `1 ⊗ u` is locally unipotent when `u` is.
 -/
 
@@ -179,6 +187,23 @@ theorem _root_.IsNilpotent.tensorProduct_map_sub_one {f : _root_.Module.End K V}
   exact Commute.isNilpotent_add (hn_mul.add_left hm_mul)
     (Commute.isNilpotent_add hnm hn hm) hmul
 
+/-- **The exponential of a tensor product**: for nilpotent `f` and `g`, the tensor product of
+`exp f` and `exp g` is the exponential of `f ⊗ 1 + 1 ⊗ g`, since `f ⊗ 1` and `1 ⊗ g` are commuting
+nilpotent endomorphisms. -/
+theorem _root_.IsNilpotent.tensorProduct_map_exp [Module ℚ (_root_.Module.End K V)]
+    [Module ℚ (_root_.Module.End K W)] [Module ℚ (_root_.Module.End K (V ⊗[K] W))]
+    {f : _root_.Module.End K V} {g : _root_.Module.End K W} (hf : IsNilpotent f)
+    (hg : IsNilpotent g) :
+    TensorProduct.map (IsNilpotent.exp f) (IsNilpotent.exp g) =
+      IsNilpotent.exp (f.rTensor W + g.lTensor V) := by
+  rw [IsNilpotent.exp_add_of_commute (Module.End.commute_rTensor_lTensor f g)
+    (hf.map (_root_.Module.End.rTensorAlgHom K V W))
+    (hg.map (_root_.Module.End.lTensorAlgHom K W V)), ← LinearMap.rTensor_comp_lTensor,
+    ← _root_.Module.End.mul_eq_comp]
+  congr 1
+  · exact IsNilpotent.map_exp hf (_root_.Module.End.rTensorAlgHom K V W)
+  · exact IsNilpotent.map_exp hg (_root_.Module.End.lTensorAlgHom K W V)
+
 end CommSemiring
 
 section PerfectField
@@ -245,6 +270,40 @@ theorem _root_.Module.End.iSup_wordKer_lTensor_eq_top (W : Type*) [AddCommMonoid
     obtain ⟨d, hd⟩ := hf x
     exact Submodule.mem_iSup_of_mem d (Module.End.tmul_mem_wordKer_lTensor W hd w)
   | add y z hy hz => exact Submodule.add_mem _ hy hz
+
+/-- If `x` is killed by all composites of `d` members of a family `f`, then `x ⊗ w` is killed by
+all composites of `d` members of the family `f i ⊗ 1`. -/
+theorem _root_.Module.End.tmul_mem_wordKer_rTensor (W : Type*) [AddCommMonoid W] [Module K W]
+    {f : ι → _root_.Module.End K V} {d : ℕ} {x : V} (hx : x ∈ Module.End.wordKer f d) (w : W) :
+    x ⊗ₜ[K] w ∈ Module.End.wordKer (fun i ↦ (f i).rTensor W) d :=
+  Module.End.map_wordKer_le (fun i ↦ (LinearMap.rTensor_comp_flip_mk W (f i) w).symm) d
+    (Submodule.mem_map_of_mem hx)
+
+variable {W : Type*} [AddCommMonoid W] [Module K W] {f : ι → _root_.Module.End K V}
+  {g : ι → _root_.Module.End K W} {m n : ℕ}
+
+/-- **Tensor-product nilpotence bound on pure tensors.** If `x` is killed by all composites of
+length `m` of `f` and `y` by all composites of length `n` of `g`, then `x ⊗ y` is killed by all
+composites of length `m + n - 1` of the family `f i ⊗ 1 + 1 ⊗ g i`. -/
+theorem _root_.Module.End.tmul_mem_wordKer_rTensor_add_lTensor {x : V} {y : W}
+    (hx : x ∈ Module.End.wordKer f m) (hy : y ∈ Module.End.wordKer g n) :
+    x ⊗ₜ[K] y ∈ Module.End.wordKer (fun i ↦ (f i).rTensor W + (g i).lTensor V) (m + n - 1) :=
+  Module.End.wordKer_inf_wordKer_le_wordKer_add_of_commute
+    (fun i j ↦ Module.End.commute_rTensor_lTensor (f i) (g j)) m n
+    ⟨Module.End.tmul_mem_wordKer_rTensor W hx y, Module.End.tmul_mem_wordKer_lTensor V hy x⟩
+
+/-- **Tensor-product nilpotence bound.** If all composites of length `m` of `f` and all composites
+of length `n` of `g` vanish, then so do all composites of length `m + n - 1` of the family
+`f i ⊗ 1 + 1 ⊗ g i`. -/
+theorem _root_.Module.End.wordKer_rTensor_add_lTensor_eq_top (hf : Module.End.wordKer f m = ⊤)
+    (hg : Module.End.wordKer g n = ⊤) :
+    Module.End.wordKer (fun i ↦ (f i).rTensor W + (g i).lTensor V) (m + n - 1) = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun z ↦ ?_
+  induction z using TensorProduct.inductionOn with
+  | tmul x y =>
+    exact Module.End.tmul_mem_wordKer_rTensor_add_lTensor (hf ▸ Submodule.mem_top)
+      (hg ▸ Submodule.mem_top)
+  | add u v hu hv => exact Submodule.add_mem _ hu hv
 
 end WordKer
 

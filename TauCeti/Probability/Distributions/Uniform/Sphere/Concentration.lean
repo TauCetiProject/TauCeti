@@ -125,15 +125,12 @@ private lemma lintegral_exp_mul_integral_chiMeasure_le {g : sphere (0 : E) 1 →
   rw [← hmean]
   exact convexOn_exp.map_integral_le continuous_exp.continuousOn isClosed_univ (by simp) hid hint
 
-/-- The standard Gaussian integral of the cone `x ↦ ‖x‖ g (x / ‖x‖)` over a measurable function
-`g` on the sphere is the chi mean times the uniform spherical integral of `g`. -/
-private lemma integral_stdGaussian_sphereCone {g : sphere (0 : E) 1 → ℝ} (hg : Measurable g) :
+/-- The standard Gaussian integral of the cone `x ↦ ‖x‖ g (x / ‖x‖)` over a function `g` on the
+sphere is the chi mean times the uniform spherical integral of `g`. -/
+private lemma integral_stdGaussian_sphereCone {g : sphere (0 : E) 1 → ℝ} :
     ∫ x, sphereCone g x ∂stdGaussian E =
       (∫ r, r ∂chiMeasure (Module.finrank ℝ E) 1) * ∫ u, g u ∂uniformSphereMeasure E := by
-  have hmeas : AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ sphereCone g u)
-      (uniformSphereMeasure E) := by
-    simpa only [sphereCone_coe] using hg.aestronglyMeasurable
-  rw [integral_stdGaussian_of_posHomog hmeas fun hr x ↦ sphereCone_smul hr.le x, smul_eq_mul]
+  rw [integral_stdGaussian_of_posHomog fun hr x ↦ sphereCone_smul hr.le x, smul_eq_mul]
   simp only [sphereCone_coe]
 
 /-- **Transfer of Gaussian concentration to the sphere.** If the cone `x ↦ ‖x‖ g (x / ‖x‖)` over a
@@ -216,7 +213,7 @@ theorem hasSubgaussianMGF_uniformSphereMeasure_sub_integral (hf : LipschitzWith 
     (hgi.add (integrable_const (∫ v, f v ∂uniformSphereMeasure E))).congr
       (.of_forall fun u ↦ sub_add_cancel _ _)
   have hG0 : ∫ x, TauCeti.sphereCone g x ∂stdGaussian E = 0 := by
-    rw [integral_stdGaussian_sphereCone hgL.continuous.measurable,
+    rw [integral_stdGaussian_sphereCone,
       integral_sub hfi (integrable_const _), integral_const, probReal_univ, one_smul, sub_self,
       mul_zero]
   have hG := hasSubgaussianMGF_stdGaussian_sub_integral <|

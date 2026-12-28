@@ -30,6 +30,12 @@ This file shows that twisting is functorial and that the two opposite twists at 
   `e` is (`TauCeti.contMDiff_signedPointTwistHom`), for any model of `X` over a subfield `𝕜` of `ℂ`:
   the real structure of `TauCeti.signedPointTwistCore.contMDiffVectorBundle_real` (`𝓘(ℝ, ℂ)`) and
   the holomorphic one (`𝓘(ℂ)`).
+* Twisting respects identities, composition and finite sums of fibre maps
+  (`TauCeti.signedPointTwistHom_id`, `TauCeti.signedPointTwistHom_comp`,
+  `TauCeti.signedPointTwistHom_sum`), and the twisted map at `z` is invertible exactly when `e z` is
+  (`TauCeti.isInvertible_signedPointTwistHom_iff`).
+* Multiplication by the canonical section of `𝒪(x)` is a `C^n` bundle map `E → E(x)`
+  (`TauCeti.contMDiff_pointTwistMul`).
 * For fibre isomorphisms the twisted maps are isomorphisms `TauCeti.signedPointTwistEquiv`, which
   respect identities, composition and inverses (`TauCeti.signedPointTwistEquiv_refl`,
   `TauCeti.signedPointTwistEquiv_trans`, `TauCeti.signedPointTwistEquiv_symm`). A family whose
@@ -126,6 +132,28 @@ def signedPointTwistHom (x : X) (s : Bool) (e : ∀ z, E z →L[ℂ] E' z) (z : 
     Trivialization.symmL_apply _ (mem_baseSet_trivializationAt F E z),
     Trivialization.continuousLinearMapAt_apply_of_mem _ _ (mem_baseSet_trivializationAt F' E' z)]
 
+/-- Twisting respects composition of fibre maps. -/
+theorem signedPointTwistHom_comp (x : X) (s : Bool) (e' : ∀ z, E' z →L[ℂ] E'' z)
+    (e : ∀ z, E z →L[ℂ] E' z) (z : X) :
+    signedPointTwistHom F F'' x s (fun z ↦ e' z ∘L e z) z =
+      signedPointTwistHom F' F'' x s e' z ∘L signedPointTwistHom F F' x s e z :=
+  ContinuousLinearMap.inCoordinates_comp (F := F) (F' := F') (F'' := F'') _ _
+    (mem_baseSet_trivializationAt F' E' z)
+
+/-- Twisting respects finite sums of fibre maps. -/
+theorem signedPointTwistHom_sum {ι : Type*} [∀ z, ContinuousAdd (E' z)] (x : X) (s : Bool)
+    (t : Finset ι) (e : ι → ∀ z, E z →L[ℂ] E' z) (z : X) :
+    signedPointTwistHom F F' x s (fun z ↦ ∑ i ∈ t, e i z) z =
+      ∑ i ∈ t, signedPointTwistHom F F' x s (e i) z :=
+  ContinuousLinearMap.inCoordinates_finset_sum (F := F) (F' := F') t (e · z)
+
+/-- The twisted map at `z` is invertible exactly when `e z` is. -/
+@[simp] theorem isInvertible_signedPointTwistHom_iff {x : X} {s : Bool}
+    {e : ∀ z, E z →L[ℂ] E' z} {z : X} :
+    (signedPointTwistHom F F' x s e z).IsInvertible ↔ (e z).IsInvertible :=
+  ContinuousLinearMap.isInvertible_inCoordinates_iff (F := F) (F' := F')
+    (mem_baseSet_trivializationAt F E z) (mem_baseSet_trivializationAt F' E' z)
+
 /-- **The twisted map in every chart.** In every chart `i` of the twists, the twisted map reads as
 `e` in the charts `i.1` of `E` and `E'`: both charts of the twists carry the same scalar, which
 commutes with the complex linear map `e z`. -/
@@ -184,6 +212,13 @@ theorem coe_signedPointTwistEquiv (x : X) (s : Bool) (e : ∀ z, E z ≃L[ℂ] E
   refine (signedPointTwistEquiv_apply (F := F) (F' := F) (E := E) (E' := E) x s _ z w).trans ?_
   exact congrArg Prod.snd
     ((trivializationAt F E z).apply_mk_symm (mem_baseSet_trivializationAt F E z) w)
+
+/-- Twisting the identity fibre maps gives the identity. -/
+@[simp] theorem signedPointTwistHom_id (x : X) (s : Bool) (z : X) :
+    signedPointTwistHom F F x s (fun z ↦ ContinuousLinearMap.id ℂ (E z)) z =
+      ContinuousLinearMap.id ℂ _ :=
+  (coe_signedPointTwistEquiv (F := F) (F' := F) x s (fun z ↦ .refl ℂ (E z)) z).symm.trans
+    (congrArg _ (signedPointTwistEquiv_refl x s z))
 
 /-- Twisting respects composition. -/
 theorem signedPointTwistEquiv_trans (x : X) (s : Bool) (e : ∀ z, E z ≃L[ℂ] E' z)
@@ -344,6 +379,37 @@ def signedPointTwistDiffeomorph (x : X) (s : Bool) (e : ∀ z, E z ≃L[ℂ] E' 
     ContinuousLinearEquiv.coe_restrictScalars'_symm]
 
 end Smooth
+
+/-! ### The map from a bundle to its point twist -/
+
+section Mul
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {E : X → Type*} [∀ z, AddCommGroup (E z)] [∀ z, Module ℂ (E z)]
+  [∀ z, TopologicalSpace (E z)] [TopologicalSpace (TotalSpace F E)]
+  [FiberBundle F E] [VectorBundle ℂ F E]
+
+/-- **Multiplication by the canonical section is a holomorphic bundle map.** The fibre maps
+`TauCeti.pointTwistMul`, which multiply by the canonical section of `𝒪(x)`, form a `C^n` map from
+the total space of `E` to that of `E(x)`, for every `n`. -/
+theorem contMDiff_pointTwistMul {n : ℕ∞ω} [IsManifold 𝓘(ℂ) n X] (x : X) :
+    ContMDiff (𝓘(ℂ).prod 𝓘(ℂ, F)) (𝓘(ℂ).prod 𝓘(ℂ, F)) n fun p : TotalSpace F E ↦
+      TotalSpace.mk' F (E := (pointTwistCore F E x).Fiber) p.proj
+        (pointTwistMul F E x p.proj p.snd) := by
+  classical
+  -- in the charts at `a` the map is multiplication by the scalar `pointTwistFactor`
+  refine contMDiff_bundleMap_of_contMDiffOn_coordinates (E₂ := (pointTwistCore F E x).Fiber)
+    (fun z ↦ pointTwistMul F E x z) fun a ↦
+    ⟨fun z ↦ pointTwistFactor x false (decide (a = x)) z • ContinuousLinearMap.id ℂ F,
+      ((contMDiffOn_pointTwistFactor_false x _).mono fun z hz ↦ ?_).smul contMDiffOn_const,
+      fun z hz v ↦ ?_⟩
+  · have h := mem_signedPointTwistCore_trivializationAt_baseSet.1 hz.2
+    rw [signedPointTwistCore_indexAt] at h
+    exact (mem_signedPointTwistCore_baseSet.1 h).2
+  · rw [signedPointTwistCore_trivializationAt] at hz ⊢
+    exact pointTwistCore_localTriv_pointTwistMul hz.2 v
+
+end Mul
 
 /-! ### Cancellation of opposite twists -/
 

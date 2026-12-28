@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Gaussian.Smooth
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Tilted
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
@@ -45,6 +46,8 @@ exponential tilting `N(0, 1) ↦ N(σ √τ, 1)`
 * `TauCeti.BlackScholes.terminalSpot` — the risk-neutral terminal spot as a function of the
   standard Gaussian coordinate.
 * `TauCeti.BlackScholes.riskNeutralPrice` — the discounted risk-neutral expectation of a payoff.
+* `TauCeti.BlackScholes.riskNeutralPrice_eq_integral_exp` — the same price as a mean over the
+  Gaussian law of the log-return.
 * `TauCeti.BlackScholes.dPlus`, `TauCeti.BlackScholes.dMinus` — the Black–Scholes `d₊`, `d₋`.
 * `TauCeti.BlackScholes.dPlus_neg_volatility` — `d₊` is odd in the volatility.
 * `TauCeti.BlackScholes.mul_gaussianPDFReal_dPlus` — the density identity
@@ -162,6 +165,23 @@ theorem riskNeutralPrice_def (h : ℝ → ℝ) (s r σ τ : ℝ) :
 @[simp]
 theorem riskNeutralPrice_zero (h : ℝ → ℝ) (s r σ : ℝ) : riskNeutralPrice h s r σ 0 = h s := by
   simp [riskNeutralPrice_def]
+
+/-- The risk-neutral price as a discounted mean over the log-return `x = log (S_τ / s)`, whose law
+is Gaussian with mean `(r - σ² / 2) τ` and variance `σ² τ`, replaced by `0` for `τ < 0`. -/
+theorem riskNeutralPrice_eq_integral_exp (h : ℝ → ℝ) (s r σ τ : ℝ) :
+    riskNeutralPrice h s r σ τ = exp (-r * τ) *
+      ∫ x, h (s * exp x) ∂gaussianReal ((r - σ ^ 2 / 2) * τ) (σ ^ 2 * τ).toNNReal := by
+  have hvar : NNReal.mk ((σ * √τ) ^ 2) (sq_nonneg _) * 1 = (σ ^ 2 * τ).toNNReal :=
+    NNReal.eq <| by simp [mul_pow, sq_sqrt', mul_max_of_nonneg _ _ (sq_nonneg σ)]
+  have hmap := TauCeti.Probability.gaussianReal_map_const_add_const_mul 0 1
+    ((r - σ ^ 2 / 2) * τ) (σ * √τ)
+  rw [mul_zero, add_zero, hvar] at hmap
+  simp only [riskNeutralPrice_def, terminalSpot_def, ← hmap]
+  rcases eq_or_ne (σ * √τ) 0 with hc | hc
+  · simp [hc]
+  · have hemb : MeasurableEmbedding fun x ↦ (r - σ ^ 2 / 2) * τ + σ * √τ * x :=
+      (measurableEmbedding_addLeft _).comp (measurableEmbedding_mulLeft₀ hc)
+    rw [hemb.integral_map]
 
 /-- The risk-neutral price of a measurable payoff is a measurable function of the spot. -/
 theorem measurable_riskNeutralPrice {h : ℝ → ℝ} (hh : Measurable h) (r σ τ : ℝ) :

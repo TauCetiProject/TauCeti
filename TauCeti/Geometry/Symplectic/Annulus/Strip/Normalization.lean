@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Const
 import TauCeti.Topology.Instances.Real.Strip
 
 /-!
@@ -46,15 +47,18 @@ structure IsStripImmersion (f : ℝ × ℝ → ℝ × ℝ) : Prop where
   injOn : InjOn f (univ ×ˢ Icc 0 1)
   isInvertible : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ f p).IsInvertible
 
+/-- Maps of the kind `IsStripImmersion` are closed under composition. -/
 theorem IsStripImmersion.comp {f g : ℝ × ℝ → ℝ × ℝ} (hf : IsStripImmersion f)
-    (hg : IsStripImmersion g) (hfd : Differentiable ℝ f) (hgd : Differentiable ℝ g) :
-    IsStripImmersion (f ∘ g) where
+    (hg : IsStripImmersion g) : IsStripImmersion (f ∘ g) where
   add_int p k := by simp only [comp_apply, hg.add_int, hf.add_int]
   mapsTo := hf.mapsTo.comp hg.mapsTo
   injOn := hf.injOn.comp hg.injOn hg.mapsTo
   isInvertible p hp := by
-    rw [fderiv_comp p (hfd _) (hgd p)]
-    exact (hf.isInvertible _ (hg.mapsTo hp)).comp (hg.isInvertible p hp)
+    have hfp := hf.isInvertible _ (hg.mapsTo hp)
+    have hgp := hg.isInvertible p hp
+    rw [fderiv_comp p (differentiableAt_of_isInvertible_fderiv hfp)
+      (differentiableAt_of_isInvertible_fderiv hgp)]
+    exact hfp.comp hgp
 
 /-- A continuous map of the kind `IsStripImmersion` fixing both boundary lines of the strip
 pointwise maps the strip onto itself. -/

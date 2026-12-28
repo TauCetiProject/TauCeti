@@ -151,13 +151,8 @@ theorem mextDerivₗ_chernWeilTransgression [CompleteSpace W] (hA : IsConnection
   have h1 := mpullback_slice_chernWeilPathForm (hβ := hβ) hA hA' f 1
   simp only [sub_zero, one_smul, zero_smul, add_zero] at h0
   simp only [sub_self, zero_smul, one_smul, zero_add] at h1
-  rw [← h0, ← h1]
-  refine Subtype.ext ?_
-  rw [mextDerivₗ_apply, chernWeilTransgression, homotopyOperatorₗ_apply, SmoothForm.coe_mpullback,
-    Submodule.coe_sub, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
-  exact mextDeriv_homotopyOperator_mpullback (k := 2 * k + 1)
-    ((contMDiff_id.prodMap contMDiff_subtypeVal_Icc).of_le (mod_cast le_top))
-    ((chernWeilPathForm hβ hA hA' f).isSmoothForm.of_le (by simp))
+  rw [chernWeilTransgression_def, ← h0, ← h1]
+  exact mextDerivₗ_homotopyOperatorₗ_mpullback _
     ((SmoothForm.isClosed_def _).1 (isClosed_chernWeilPathForm hA hA' f))
 
 /-! ### The Chern–Weil class -/

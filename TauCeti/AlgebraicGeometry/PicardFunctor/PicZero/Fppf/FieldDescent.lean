@@ -62,7 +62,8 @@ theorem isSheaf_relativePicardDegreeZeroFppfSheaf_fpqc_of_field :
   let Fsh : Sheaf (Scheme.fppfTopology.over (Spec (.of k))) (Type (u + 1)) :=
     (sheafCompose _ (forget AddCommGrpCat.{u + 1})).obj (relativePicardDegreeZeroFppfSheaf f)
   have h := (Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget AddCommGrpCat)).mp
-    (isSheaf_relativePicardDegreeZeroFppfSheaf_fpqc_of_surjective_appTop _ t ht hΓ)
+    (isSheaf_relativePicardDegreeZeroFppfSheaf_fpqc_of_hasTrivialRigidifiedAutomorphisms _ t ht
+      (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop _ t ht hΓ))
   apply (Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget AddCommGrpCat)).mpr
   apply (isSheaf_iff_isSheaf_of_type _ _).mpr
   exact g.isSheaf_of_isSheaf_over_map_op_comp Scheme.fpqcTopology Fsh

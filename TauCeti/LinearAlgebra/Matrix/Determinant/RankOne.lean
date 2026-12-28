@@ -20,7 +20,9 @@ The **matrix determinant lemma** in adjugate form,
 any invertibility of `A` (`Matrix.det_add_vecMulVec`); Mathlib's
 `Matrix.det_add_replicateCol_mul_replicateRow` is the version for an invertible `A`. Applied to
 the singular Laplacian of a weighted digraph and the all-ones matrix, it turns the adjugate form of
-the matrix-tree theorem into a single determinant.
+the matrix-tree theorem into a single determinant. Changing a single entry of a matrix is also a
+rank-one perturbation, so a minor containing this entry in its last row and column changes by a
+multiple of the minor without them (`Matrix.det_submatrix_add_single`).
 
 In particular the determinant is affine in the scalar multiplying a rank-one perturbation, even
 when the original matrix is singular and the coefficient ring has zero divisors. This is the
@@ -91,6 +93,24 @@ theorem det_add_vecMulVec (A : Matrix ι ι R) (u v : ι → R) :
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, dotProduct, mulVec, Finset.mul_sum]
   rw [Finset.sum_comm]
   exact congrArg _ <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- Adding `c` to the entry `(a, b)` of a rectangular matrix `A` changes a minor whose last row is
+`a` and whose last column is `b` by `c` times the minor without its last row and column. -/
+theorem det_submatrix_add_single {m n : Type*} [DecidableEq m] [DecidableEq n] (A : Matrix m n R)
+    {a : m} {b : n} (c : R) {k : ℕ} {rows : Fin (k + 1) → m} {cols : Fin (k + 1) → n}
+    (hrows : Function.Injective rows) (hcols : Function.Injective cols)
+    (hr : rows (Fin.last k) = a) (hc : cols (Fin.last k) = b) :
+    ((A + single a b c).submatrix rows cols).det = (A.submatrix rows cols).det +
+      c * (A.submatrix (rows ∘ Fin.castSucc) (cols ∘ Fin.castSucc)).det := by
+  have h : (A + single a b c).submatrix rows cols = A.submatrix rows cols +
+      vecMulVec (Pi.single (Fin.last k) c) (Pi.single (Fin.last k) 1) := by
+    ext i j
+    have hi : a = rows i ↔ i = Fin.last k := by rw [← hr, hrows.eq_iff, eq_comm]
+    have hj : b = cols j ↔ j = Fin.last k := by rw [← hc, hcols.eq_iff, eq_comm]
+    by_cases h : i = Fin.last k <;>
+      simp [single_apply, vecMulVec_apply, Pi.single_apply, hi, hj, hr, h]
+  rw [h, det_add_vecMulVec]
+  simp [adjugate_last_last_eq_det_submatrix_castSucc]
 
 /-- A rank-one perturbation changes the determinant by the weighted sum of determinants
 obtained by replacing each column of `A` by `u`. No invertibility of `A` is required. -/

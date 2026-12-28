@@ -37,7 +37,9 @@ The harmonic numbers are nonnegative (`TauCeti.harmonic_nonneg`) and increase
 (`TauCeti.harmonic_monotone`), and
 `a - b ≤ a * (H_a - H_b)` for all natural `a` and `b`, that is, `H_a - H_b ≥ (a - b) / a` for
 `a > 0` (`TauCeti.natCast_sub_le_mul_harmonic_sub`). The first `n` harmonic numbers sum to
-`n H_n - n` (`TauCeti.sum_range_harmonic`).
+`n H_n - n` (`TauCeti.sum_range_harmonic`), so the differences `H_n - H_i` over `i < n` sum to `n`
+(`TauCeti.sum_range_harmonic_sub_harmonic`), and their squares sum to `2 n - H_n`
+(`TauCeti.sum_range_harmonic_sub_harmonic_sq`).
 
 The alternating binomial sum `∑_{1 ≤ j ≤ n} (−1)^{j−1} C(n, j) / j` equals `H_n`
 (`TauCeti.ratCast_harmonic_eq_sum_range_choose`); this identity is adapted from
@@ -108,6 +110,38 @@ theorem sum_range_harmonic (n : ℕ) :
     push_cast
     field_simp
     ring
+
+/-- The differences `H_n - H_i` over `i < n` sum to `n`: each `1 / (j + 1)` with `j < n` occurs in
+the `j + 1` differences with `i ≤ j`. -/
+theorem sum_range_harmonic_sub_harmonic (n : ℕ) :
+    ∑ i ∈ Finset.range n, (harmonic n - harmonic i) = n := by
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, sum_range_harmonic, nsmul_eq_mul]
+  ring
+
+/-- The squared differences `(H_n - H_i)²` over `i < n` sum to `2 n - H_n`. Since `H_n / n → 0`,
+their mean tends to `2`. -/
+theorem sum_range_harmonic_sub_harmonic_sq (n : ℕ) :
+    ∑ i ∈ Finset.range n, (harmonic n - harmonic i) ^ 2 = 2 * n - harmonic n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h1 : ∑ i ∈ Finset.range (n + 1), (harmonic n - harmonic i) = n := by
+      rw [Finset.sum_range_succ, sum_range_harmonic_sub_harmonic, sub_self, add_zero]
+    have h2 : ∑ i ∈ Finset.range (n + 1), (harmonic n - harmonic i) ^ 2 = 2 * n - harmonic n := by
+      rw [Finset.sum_range_succ, ih, sub_self]
+      ring
+    calc ∑ i ∈ Finset.range (n + 1), (harmonic (n + 1) - harmonic i) ^ 2
+        = ∑ i ∈ Finset.range (n + 1), ((harmonic n - harmonic i) ^ 2 +
+            2 * ((n + 1 : ℕ) : ℚ)⁻¹ * (harmonic n - harmonic i) + (((n + 1 : ℕ) : ℚ)⁻¹) ^ 2) := by
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          rw [harmonic_succ]
+          ring
+      _ = 2 * ((n + 1 : ℕ) : ℚ) - harmonic (n + 1) := by
+          rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, h1, h2,
+            Finset.sum_const, Finset.card_range, nsmul_eq_mul, harmonic_succ]
+          field_simp
+          push_cast
+          ring
 
 /-- For natural numbers `a` and `b`, the difference `H_a - H_b` is at least `(a - b) / a`;
 this is stated without division, so that it also holds for `a = 0`. -/

@@ -120,6 +120,8 @@ and does not prove the identification of the restriction with the shriek map.
   several generators of top index, a class vanishing on the top column has zero component at each.
 * `TauCeti.TwistingCocycle.surjective_topComponentCohomology_of_forall_eq`: on a single generator,
   every class of `H(ℳ)` is a component.
+* `TauCeti.TwistingCocycle.topComponentCohomology_eq_zero_iff_of_forall_eq`: on a single generator,
+  only the zero class has zero component.
 * `TauCeti.TwistingCocycle.coe_topComponentCohomology_congr`: the component at a generator of top
   index does not depend on how the top index is written.
 * `TauCeti.TwistingCocycle.topIndexRestriction_twistedCochainComplexMap`,
@@ -425,6 +427,23 @@ theorem surjective_topComponentCohomology_of_forall_eq (x : {x // ind x = q + 1}
   refine ⟨_, Subtype.ext ((m.topComponentCohomology_homologyπ dM hM hq x f hf).trans ?_)⟩
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
   simp [f]
+
+/-- **On a single generator the component in cohomology is injective.** If `x` is the only
+generator, there are no generators of lower index for a class with zero component to come from, so
+a class vanishes exactly when its component at `x` does. -/
+theorem topComponentCohomology_eq_zero_iff_of_forall_eq (x : {x // ind x = q + 1})
+    (hall : ∀ y : P, y = x) {k : ℤ} (α : (m.twistedCochainComplex dM hM).homology k) :
+    m.topComponentCohomology dM hM hq x k α = 0 ↔ α = 0 := by
+  rw [m.topComponentCohomology_eq_zero_iff dM hM hq x fun y ↦ Subtype.ext (hall y)]
+  refine ⟨fun ⟨β, hβ⟩ ↦ ?_, fun h ↦ h ▸ Submodule.zero_mem _⟩
+  -- Every generator has index `q + 1`, so the stage `F_q` of the index filtration is zero, and so
+  -- is its cohomology.
+  have hZ : IsZero ((m.twistedIndexCochainComplex hM q).homology k) :=
+    (homologyFunctor _ _ k).map_isZero
+      ((m.isZero_twistedIndexFiltrationFunctor_obj _ hM (p := q) fun y ↦ by
+        rw [hall y, x.property]; omega).of_iso (m.twistedIndexFiltrationFunctorObjIso _ hM _).symm)
+  rw [← hβ]
+  exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ β) (hZ.eq_of_src _ 0)
 
 /-- The class in `H(ℳ)` of the component at a generator of top index does not depend on how the
 top index `q + 1` is written: for `q = q'`, the components at the same generator agree. -/

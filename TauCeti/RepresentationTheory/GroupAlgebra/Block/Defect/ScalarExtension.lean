@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.CenterMap
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Class
+public import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.ScalarExtension
 
 /-!
-# Defect classes under scalar extension
+# Defects and defect classes under scalar extension
 
 Let `f : k → k'` be a homomorphism of fields, `G` a finite group, and `f_* : Z(k[G]) → Z(k'[G])`
 the induced map of centres (`MonoidAlgebra.centerMapRingHom G f`). A `k`-algebra homomorphism
@@ -21,10 +23,13 @@ For such `λ'`, the conjugacy class `C` is a defect class of `f_* b` for `λ'` e
 defect class of `b` for `λ`: `f_*` applies `f` to the coefficients in the class-sum basis and sends
 class sums to class sums, so `a_{f_* b}(C) λ'(K_C) = f(a_b(C) λ(K_C))`, and `f` is injective. So
 the defect classes of a block, like its defect groups
-(`TauCeti.isDefectGroup_centerMapRingHom_iff`), do not change under scalar extension.
+(`TauCeti.isDefectGroup_centerMapRingHom_iff`), do not change under scalar extension. Neither does
+its defect (`TauCeti.blockDefect_mapRingHom`), the exponent of `p` in the order of a defect group.
 
 ## Main results
 
+* `TauCeti.blockDefect_mapRingHom`: the defect of `e ∈ R[G]` is invariant under injective scalar
+  extension.
 * `TauCeti.classSumBasis_repr_centerMapRingHom_apply_mul`: the product `a(C) λ(K_C)` for `f_* b`
   and `λ'` is `f` of that for `b` and `λ`, over any commutative semirings.
 * `TauCeti.isDefectClass_centerMapRingHom_iff`: defect classes are invariant under scalar
@@ -36,6 +41,15 @@ public section
 namespace TauCeti
 
 open MonoidAlgebra
+
+/-- **The defect is invariant under scalar extension.** For injective `f : R →+* S`, the image in
+`S[G]` of `e ∈ R[G]` has the defect of `e`, since the two have the same defect groups. -/
+theorem blockDefect_mapRingHom {R S G : Type*} [CommSemiring R] [CommSemiring S] [Group G]
+    {f : R →+* S} (hf : Function.Injective f) (p : ℕ) (e : MonoidAlgebra R G) :
+    blockDefect p (mapRingHom G f e) = blockDefect p e := by
+  have h : IsDefectGroup S p (mapRingHom G f e) = IsDefectGroup R p e :=
+    funext fun _ ↦ propext (isDefectGroup_mapRingHom_iff hf)
+  rw [blockDefect_def, blockDefect_def, h]
 
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
 

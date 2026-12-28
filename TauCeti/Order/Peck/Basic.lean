@@ -43,6 +43,8 @@ bound `R`.
   order is a largest level.
 * `TauCeti.IsPeck.antitoneOn_card_filter_grade_eq`: the rank numbers of a Peck order are antitone
   from the middle level on.
+* `TauCeti.IsPeck.eq_of_forall_grade_le`: a Peck order with an element of grade `0` has its
+  largest grade as rank bound.
 * `Finpartition.IsSymmetricChainDecomposition.isPeck`: an order with a symmetric chain
   decomposition of total rank `R` is Peck with rank bound `R`.
 
@@ -159,6 +161,18 @@ theorem antitoneOn_card_filter_grade_eq :
   rw [← h.rank_symmetric hl, ← h.rank_symmetric (hkl.trans hl)]
   exact h.rank_unimodal (by simp only [Set.mem_Iic]; omega)
     (by simp only [Set.mem_Iic]; omega) (by omega)
+
+/-- The rank bound of a Peck order with an element of grade `0` is its largest grade: if every
+grade is at most `n` and some element has grade `n`, then `R = n`. -/
+theorem eq_of_forall_grade_le {n : ℕ} (hle : ∀ x : α, grade ℕ x ≤ n) {x₀ y₀ : α}
+    (hx₀ : grade ℕ x₀ = n) (hy₀ : grade ℕ y₀ = 0) : R = n := by
+  refine (hx₀ ▸ h.grade_le x₀).antisymm' (not_lt.1 fun hnR ↦ ?_)
+  -- Above `n` the levels are empty, so symmetry empties level `0`, which contains `y₀`.
+  have hsymm := h.rank_symmetric (Nat.zero_le R)
+  rw [Nat.sub_zero, card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ hx ↦ by
+    have := hle x
+    omega)] at hsymm
+  exact (card_pos.2 ⟨y₀, mem_filter.2 ⟨mem_univ _, hy₀⟩⟩).ne' hsymm.symm
 
 end IsPeck
 

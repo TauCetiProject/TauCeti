@@ -8,11 +8,11 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Prestack
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
-public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Separated
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 public import TauCeti.CategoryTheory.Sites.Descent.LocalIsomorphisms
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Basic
@@ -27,8 +27,8 @@ site `Over S` whose sections over an `S`-scheme `h : T ⟶ S` are the isomorphis
 in Mathlib's presheaf of morphisms `Pseudofunctor.presheafHom 𝒪_S M` of the pullback
 pseudofunctor of modules (`CategoryTheory.Pseudofunctor.isomSubfunctor`). For quasi-coherent `M`
 it is a sheaf for every topology `J` coarser than the fpqc topology: the presheaf of morphisms is
-the sheaf `T ↦ Γ(T, h^* M)` (Stacks, Lemma 35.8.1), and being an isomorphism of quasi-coherent
-modules is fpqc local (`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_fpqc`).
+the sheaf `T ↦ Γ(T, h^* M)` (Stacks, Lemma 35.8.1), and being an isomorphism of modules is fpqc
+local (`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_fpqc`).
 
 The units `Γ(T, 𝒪_T)ˣ`, the sections of the sheaf of groups `𝔾_m`
 (`AlgebraicGeometry.Scheme.GmGrp`), act on the frames by `g • φ = φ ∘ g⁻¹`, where a unit acts on
@@ -113,24 +113,23 @@ variable {S : Scheme.{u}} {J : GrothendieckTopology Scheme.{u}}
 variable (M : S.Modules)
 
 variable {M} in
-/-- Being an isomorphism of quasi-coherent modules on the big site is local for every topology
+/-- Being an isomorphism of modules on the big site is local for every topology
 coarser than the fpqc topology: a morphism `h^* N ⟶ h^* M` whose restrictions along a covering
 sieve are isomorphisms is an isomorphism. -/
-lemma isIso_of_mem_sieveOfSection {N : S.Modules} [N.IsQuasicoherent] [M.IsQuasicoherent]
-    (hJ : J ≤ fpqcTopology) {T : Over S} (e : (modulesPseudofunctor.presheafHom N M).obj (op T))
+lemma isIso_of_mem_sieveOfSection {N : S.Modules} (hJ : J ≤ fpqcTopology) {T : Over S}
+    (e : (modulesPseudofunctor.presheafHom N M).obj (op T))
     (he : (modulesPseudofunctor.isomSubfunctor N M).sieveOfSection e ∈ (J.over S) T) :
     IsIso e := by
   rw [GrothendieckTopology.mem_over_iff] at he
   let R := Sieve.overEquiv T ((modulesPseudofunctor.isomSubfunctor N M).sieveOfSection e)
-  refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj N)
-    (N := (pullback T.hom).obj M) e (X := fun i : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g} ↦ i.1)
-    (fun i ↦ i.2.val) (fpqcTopology.superset_covering (fun Y g hg ↦ ?_) (hJ _ he)) fun i ↦ ?_
-  · exact Sieve.ofArrows_mk _ _ (⟨Y, ⟨g, hg⟩⟩ : Σ Y : Scheme.{u}, {g : Y ⟶ T.left // R g})
-  · have hi : IsIso (pullHom (F := modulesPseudofunctor) e i.2.val (i.2.val ≫ T.hom)
-        (i.2.val ≫ T.hom) rfl rfl) :=
-      (Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mp
-        ((Sieve.overEquiv_iff _ i.2.val).mp i.2.property)
-    exact (isIso_pullHom_iff e i.2.val _ _ rfl rfl).mp hi
+  refine Hom.isIso_of_fpqc (M := (pullback T.hom).obj N) (N := (pullback T.hom).obj M) e
+    (fun i : R.arrows.category ↦ i.obj.hom) (by rw [Sieve.ofArrows_category]; exact hJ _ he)
+    fun i ↦ ?_
+  have hi : IsIso (pullHom (F := modulesPseudofunctor) e i.obj.hom (i.obj.hom ≫ T.hom)
+      (i.obj.hom ≫ T.hom) rfl rfl) :=
+    (Pseudofunctor.mem_isomSubfunctor_obj_iff _ _).mp
+      ((Sieve.overEquiv_iff _ i.obj.hom).mp i.property)
+  exact (isIso_pullHom_iff e i.obj.hom _ _ rfl rfl).mp hi
 
 /-- **The frames of a quasi-coherent module form a sheaf.** For a quasi-coherent `𝒪_S`-module `M`,
 the presheaf of isomorphisms `h^* 𝒪_S ≅ h^* M` is a sheaf for every topology coarser than the fpqc
@@ -207,6 +206,14 @@ lemma frameSheafObjEquiv_GmGrpObjEquiv_smul (T : Over S) (u : Γ(T.left, ⊤)ˣ)
         frameSheafObjEquiv M T e := by
   simp only [frameSheafObjEquiv_smul M (op T), unop_op, MulEquiv.symm_apply_apply]
 
+/-- The morphism underlying a frame scaled by a unit is precomposition by its inverse scalar. -/
+lemma frameSheafObjEquiv_GmGrpObjEquiv_smul_hom (T : Over S) (u : Γ(T.left, ⊤)ˣ)
+    (e : (frameSheaf M hJ).obj.obj (op T)) :
+    (frameSheafObjEquiv M T (GmGrpObjEquiv (hJ := hJ) T u • e)).hom =
+      globalSectionsSmul ((pullback T.hom).obj (𝟙_ S.Modules)) ↑u⁻¹ ≫
+        (frameSheafObjEquiv M T e).hom := by
+  rw [frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom]
+
 /-- The restriction maps of the sheaf of frames, read on isomorphisms. -/
 @[simp]
 lemma frameSheafObjEquiv_map_hom {T T' : Over S} (f : T ⟶ T')
@@ -234,8 +241,8 @@ lemma frameSheaf_map_smul {T T' : Over S} (f : T ⟶ T') (g : (GmGrp S J hJ).obj
   obtain ⟨u, rfl⟩ := (GmGrpObjEquiv T').surjective g
   refine (frameSheafObjEquiv M T).injective (Iso.ext ?_)
   rw [GmGrp_map_GmGrpObjEquiv]
-  simp only [frameSheafObjEquiv_GmGrpObjEquiv_smul, frameSheafObjEquiv_map_hom, Iso.trans_hom,
-    asIso_hom, Units.coe_map_inv]
+  simp only [frameSheafObjEquiv_GmGrpObjEquiv_smul_hom, frameSheafObjEquiv_map_hom,
+    Units.coe_map_inv]
   -- The substantive step: restriction commutes with multiplication by a unit.
   exact pullHom_globalSectionsSmul_comp _ _ _ _ _ _ _
 
@@ -244,22 +251,19 @@ differ by a unique unit `g` of `Γ(T, 𝒪_T)`, because the automorphisms of the
 `h^* 𝒪_S ≅ 𝒪_T` are the global units. -/
 lemma existsUnique_smul_eq (T : Over S) (e e' : (frameSheaf M hJ).obj.obj (op T)) :
     ∃! g : (GmGrp S J hJ).obj.obj (op T), g • e = e' := by
-  let A := (pullback T.hom).obj (𝟙_ S.Modules)
-  let v := (unitsGlobalSectionsMulEquivAut A).symm
-    (Aut.of (frameSheafObjEquiv M T e' ≪≫ (frameSheafObjEquiv M T e).symm))
-  have hv : globalSectionsSmul A v =
-      (frameSheafObjEquiv M T e').hom ≫ (frameSheafObjEquiv M T e).inv := by
-    rw [globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm]
-    rfl
+  obtain ⟨v, hv, huniq⟩ := existsUnique_comp_globalSectionsSmul_eq _
+    (frameSheafObjEquiv M T e').symm (frameSheafObjEquiv M T e).symm
   refine ⟨GmGrpObjEquiv T v⁻¹, (frameSheafObjEquiv M T).injective (Iso.ext ?_), fun g hg ↦ ?_⟩
-  · rw [frameSheafObjEquiv_GmGrpObjEquiv_smul]
-    simpa using hv =≫ (frameSheafObjEquiv M T e).hom
+  · rw [frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom, inv_inv]
+    rw [← Iso.eq_comp_inv, ← Iso.inv_comp_eq]
+    exact hv
   · obtain ⟨w, rfl⟩ := (GmGrpObjEquiv T).surjective g
-    have hw : globalSectionsSmul A ↑w⁻¹ =
-        (frameSheafObjEquiv M T e').hom ≫ (frameSheafObjEquiv M T e).inv := by
-      rw [Iso.eq_comp_inv, ← hg, frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom]
-    refine congrArg _ (inv_eq_iff_eq_inv.mp (Units.ext (globalSectionsAction_injective A ?_)))
-    rw [globalSectionsAction_apply, globalSectionsAction_apply, hw, hv]
+    apply congrArg (GmGrpObjEquiv T)
+    apply inv_eq_iff_eq_inv.mp
+    apply huniq
+    simp only [Iso.symm_hom]
+    rw [Iso.inv_comp_eq, Iso.eq_comp_inv, ← hg]
+    simp only [frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom]
 
 /-- The inverse of a restricted frame is the restriction of the inverse. -/
 @[simp]

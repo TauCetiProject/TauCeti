@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 
 /-!
 # The θ-scheme for an abstract parabolic problem
@@ -356,30 +357,17 @@ private theorem existsUnique_mem_and_step [FiniteDimensional ℝ S]
     ∃! w, w ∈ S ∧ ∀ χ ∈ S,
       ⟪ι (w - u), ι χ⟫_ℝ + k * a (θ • w + (1 - θ) • u) χ = k * ⟪g, ι χ⟫_ℝ := by
   simp only [inner_sub_add_mul_apply_eq_iff]
-  -- The left side is an injective map `S → Dual S`; by dimension count it is onto.
-  let B : S →ₗ[ℝ] Module.Dual ℝ S :=
-    ((innerₗ H).compl₁₂ (ι : V →ₗ[ℝ] H) (ι : V →ₗ[ℝ] H) +
-      (k * θ) • ContinuousLinearMap.toLinearMap₁₂ a).domRestrict₁₂ S S
-  let ℓ : Module.Dual ℝ S :=
-    ((innerₗ H (ι u)).comp (ι : V →ₗ[ℝ] H) - (k * (1 - θ)) • (a u : V →ₗ[ℝ] ℝ) +
-      k • (innerₗ H g).comp (ι : V →ₗ[ℝ] H)).domRestrict S
-  have hB (r χ : S) : B r χ = ⟪ι r, ι χ⟫_ℝ + k * θ * a r χ := by
-    simp [B, LinearMap.domRestrict₁₂_apply]
-  have hℓ (χ : S) : ℓ χ = ⟪ι u, ι χ⟫_ℝ - k * (1 - θ) * a u χ + k * ⟪g, ι χ⟫_ℝ := by
-    simp [ℓ]
-  have hinj : Function.Injective B := (injective_iff_map_eq_zero B).2 fun r hr =>
-    Subtype.ext <| hnd r r.property fun χ hχ => by
-      rw [← hB r ⟨χ, hχ⟩, hr, LinearMap.zero_apply]
-  obtain ⟨w, hw⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).1 hinj ℓ
-  refine ⟨w, ⟨w.property, fun χ hχ => ?_⟩, fun w' hw' => ?_⟩
-  · rw [← hB w ⟨χ, hχ⟩, hw, hℓ]
-  · refine sub_eq_zero.1 <| hnd _ (S.sub_mem hw'.1 w.property) fun χ hχ => ?_
-    have h1 := hw'.2 χ hχ
-    have h2 := hB w ⟨χ, hχ⟩
-    rw [hw, hℓ] at h2
-    simp only [map_sub, inner_sub_left, sub_apply]
-    linarith
+  -- The left side is a bilinear form in `(w, χ)` and the right side is linear in `χ`.
+  let B : LinearMap.BilinForm ℝ V :=
+    (innerₗ H).compl₁₂ (ι : V →ₗ[ℝ] H) (ι : V →ₗ[ℝ] H) +
+      (k * θ) • ContinuousLinearMap.toLinearMap₁₂ a
+  let ℓ : V →ₗ[ℝ] ℝ :=
+    (innerₗ H (ι u)).comp (ι : V →ₗ[ℝ] H) - (k * (1 - θ)) • (a u : V →ₗ[ℝ] ℝ) +
+      k • (innerₗ H g).comp (ι : V →ₗ[ℝ] H)
+  have hB (r χ : V) : B r χ = ⟪ι r, ι χ⟫_ℝ + k * θ * a r χ := by simp [B]
+  have hℓ (χ : V) : ℓ χ = ⟪ι u, ι χ⟫_ℝ - k * (1 - θ) * a u χ + k * ⟪g, ι χ⟫_ℝ := by simp [ℓ]
+  simp only [← hB, ← hℓ] at hnd ⊢
+  exact B.existsUnique_mem_forall_apply_eq S hnd ℓ
 
 variable (ι a S) in
 /-- **Unique solvability of the θ-scheme.** On a finite-dimensional trial space `S` on which the
