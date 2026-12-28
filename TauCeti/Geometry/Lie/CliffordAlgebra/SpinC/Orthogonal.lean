@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Orthogonal
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Projection
-import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 
 /-!
@@ -69,6 +68,8 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
   tangent Lie algebras is the one induced by the local diffeomorphism
   (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), on which the generic `Spinᶜ`
   connection form is built.
+* `CliffordAlgebra.spinCGroup.exists_groupLieAlgebraMap_ofCircle_eq`: an element of `spinᶜ(n)`
+  with zero `o(n)`-component is tangent to the central circle.
 * `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_chargeConj_comp_self`,
   `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj`,
   `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_comp_chargeConj`: the differential `dχ` of
@@ -210,6 +211,23 @@ theorem realToOrthogonalProdDetGroupLieAlgebraEquiv_def :
         (realToOrthogonalProdDetSmooth n hQ).toMonoidHom
         (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1) (by simp) :=
   (rfl)
+
+/-- **An element of `spinᶜ(n) ≃ o(n) × u(1)` without rotation part is tangent to the central
+circle** `[1, z]`: it is the image of a tangent vector of the circle under the differential of
+`z ↦ [1, z]`. -/
+theorem exists_groupLieAlgebraMap_ofCircle_eq {ξ : GroupLieAlgebra IC G}
+    (h : (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).1 = 0) :
+    ∃ γ : GroupLieAlgebra (𝓡 1) Circle,
+      ξ = (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC γ := by
+  refine ⟨(2 : ℝ)⁻¹ • (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).2, ?_⟩
+  refine Eq.trans ?_ (groupLieAlgebraEquivOfIsLocalDiffeomorphAt_symm_zero_prod n hQ
+    (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1)
+    (realToOrthogonalProdDetSmooth_ofCircle n hQ) _)
+  refine (ContinuousLinearEquiv.eq_symm_apply _).2 ?_
+  rw [← realToOrthogonalProdDetGroupLieAlgebraEquiv_def]
+  -- The tangent Lie algebra of `O(n) × U(1)` is definitionally its model space, a product: so
+  -- `Prod.ext` applies, and the zero in `h` is the first component of `(0, v)`.
+  exact Prod.ext h rfl
 
 /-- The linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` is the differential at the identity of
 `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
@@ -398,11 +416,8 @@ theorem groupLieAlgebraMap_det_comp_chargeConj :
       invMonoidHom.comp (det (realCliffordForm n 0) hQ) :=
     MonoidHom.ext fun g ↦ det_chargeConj (realCliffordForm n 0) hQ g
   rw [← MonoidHom.groupLieAlgebraMap_comp _ _ hdet (mdifferentiableAt_chargeConj n hQ), hcomp,
-    MonoidHom.groupLieAlgebraMap_comp _ _ hinv hdet]
-  ext ξ
-  rw [ContinuousLinearMap.comp_apply, MonoidHom.groupLieAlgebraMap_apply, coe_invMonoidHom,
-    GroupLieAlgebra.mfderiv_inv_one_apply]
-  simp
+    MonoidHom.groupLieAlgebraMap_comp _ _ hinv hdet, MonoidHom.groupLieAlgebraMap_invMonoidHom,
+    ContinuousLinearMap.neg_comp, ContinuousLinearMap.id_comp]
 
 /-- **Charge conjugation negates the differential of the determinant**, pointwise:
 `d det (dχ ξ) = -d det ξ`. -/

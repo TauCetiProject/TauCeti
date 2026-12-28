@@ -45,6 +45,13 @@ symbol is the transpose of that of `P` at the opposite covector: for every covec
 
 (`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`). This is the
 bundle form of the scalar `TauCeti.classicalPrincipalSymbol_eq_neg_of_forall_integral_mul_eq`.
+If `β` is nondegenerate at `x` as well, `σ_m(Q)(x, ξ)` is therefore bijective exactly when
+`σ_m(P)(x, -ξ)` is (`TauCeti.bijective_sectionClassicalPrincipalSymbol_iff_of_forall_integral_eq`),
+and `Q` is elliptic at `x` exactly when `P` is
+(`TauCeti.isSectionClassicalEllipticAt_iff_of_forall_integral_eq`; everywhere,
+`TauCeti.isSectionClassicalElliptic_iff_of_forall_integral_eq`). These are the bundle forms of the
+scalar `TauCeti.isClassicalEllipticAt_iff_of_forall_integral_mul_eq` and
+`TauCeti.isClassicalElliptic_iff_of_forall_integral_mul_eq`.
 
 Transposes exist on every σ-compact manifold of positive dimension, compact or not, with `μ`
 finite on compact sets: every classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
@@ -54,6 +61,9 @@ which the identity holds for all smooth sections `u` and compactly supported smo
 This is the bundle form of
 `exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_mul_eq`, in the
 namespace `TauCeti`.
+When `β` is nondegenerate as well, an elliptic `P` has an elliptic transpose
+(`IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_forall_isCompact_integral_eq`, in
+the namespace `TauCeti`).
 For properly supported `P` and `Q`, the identity on compactly supported `u` and `v` already gives
 it for all `u` (`TauCeti.integral_eq_of_forall_isCompact_integral_eq`).
 
@@ -342,6 +352,75 @@ theorem apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq
     classicalPrincipalSymbol_sectionPairing_comp_comp_toSpanSingleton hP s hσ x (-ξ)] at h
   simpa only [LinearMap.flip_apply] using h
 
+variable (hβ hβE) in
+include hβ hβE in
+/-- **The principal symbol of a transpose is bijective where that of `P` is, up to reflection.**
+Under the hypotheses of `TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`,
+if moreover `β` is nondegenerate at `x`, the principal symbol `σ_m(Q)(x, ξ)` is bijective exactly
+when `σ_m(P)(x, -ξ)` is, since it is its transpose for the pairings. -/
+theorem bijective_sectionClassicalPrincipalSymbol_iff_of_forall_integral_eq
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [FiniteDimensional ℂ V']
+    [FiniteDimensional ℂ W'] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hβEb : ∀ x, Function.Bijective (βE x))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
+    (hPQ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact u.tsupport → IsCompact v.tsupport →
+        ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ)
+    {x : M} (hβx : Function.Bijective (β x)) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    Function.Bijective (sectionClassicalPrincipalSymbol m Q x ξ) ↔
+      Function.Bijective (sectionClassicalPrincipalSymbol m P x (-ξ)) := by
+  -- The dual map of `σ_m(Q)(x, ξ)` is `σ_m(P)(x, -ξ)`, read through the pairings.
+  have h : (sectionClassicalPrincipalSymbol m Q x ξ).dualMap ∘ βE x =
+      β x ∘ sectionClassicalPrincipalSymbol m P x (-ξ) :=
+    funext fun u ↦ LinearMap.ext fun w ↦
+      apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq hβ hβE hμ hβEb hP hQ hPQ x ξ
+        u w
+  rw [← LinearMap.dualMap_bijective_iff, ← Function.Bijective.of_comp_iff _ (hβEb x), h,
+    Function.Bijective.of_comp_iff' hβx]
+
+variable (hβ hβE) in
+include hβ hβE in
+/-- **The transpose of an elliptic operator is elliptic**, at a point. Under the hypotheses of
+`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`, if moreover `β` is
+nondegenerate at `x`, a properly supported transpose `Q` of a classical pseudodifferential operator
+`P` is elliptic at `x` exactly when `P` is. This is the bundle form of the scalar
+`TauCeti.isClassicalEllipticAt_iff_of_forall_integral_mul_eq`. -/
+theorem isSectionClassicalEllipticAt_iff_of_forall_integral_eq
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [FiniteDimensional ℂ V']
+    [FiniteDimensional ℂ W'] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hβEb : ∀ x, Function.Bijective (βE x))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
+    (hPQ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact u.tsupport → IsCompact v.tsupport →
+        ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ)
+    {x : M} (hβx : Function.Bijective (β x)) :
+    IsSectionClassicalEllipticAt m Q x ↔ IsSectionClassicalEllipticAt m P x := by
+  simp only [isSectionClassicalEllipticAt_iff,
+    bijective_sectionClassicalPrincipalSymbol_iff_of_forall_integral_eq hβ hβE hμ hβEb hP hQ hPQ
+      hβx]
+  exact ⟨fun h ξ hξ ↦ by simpa using h (-ξ) (neg_ne_zero.2 hξ),
+    fun h ξ hξ ↦ h (-ξ) (neg_ne_zero.2 hξ)⟩
+
+variable (hβ hβE) in
+include hβ hβE in
+/-- **The transpose of an elliptic operator is elliptic.** Under the hypotheses of
+`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`, if moreover `β` is
+nondegenerate, a properly supported transpose `Q` of a classical pseudodifferential operator `P`
+is elliptic exactly when `P` is. This is the bundle form of the scalar
+`TauCeti.isClassicalElliptic_iff_of_forall_integral_mul_eq`. -/
+theorem isSectionClassicalElliptic_iff_of_forall_integral_eq
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [FiniteDimensional ℂ V']
+    [FiniteDimensional ℂ W'] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hβEb : ∀ x, Function.Bijective (βE x)) (hβb : ∀ x, Function.Bijective (β x))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
+    (hPQ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact u.tsupport → IsCompact v.tsupport →
+        ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ) :
+    IsSectionClassicalElliptic m Q ↔ IsSectionClassicalElliptic m P := by
+  simp only [isSectionClassicalElliptic_iff]
+  exact forall_congr' fun x ↦
+    isSectionClassicalEllipticAt_iff_of_forall_integral_eq hβ hβE hμ hβEb hP hQ hPQ (hβb x)
+
 /-! ### Existence on a σ-compact manifold -/
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -539,6 +618,32 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_
   exact ⟨Q, mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_eq hβ hβE hμ hβEb hP
     hprop hPQ, fun u v hv ↦ integral_eq_of_forall_isCompact_integral_eq
       (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 hprop hPQ u hv⟩
+
+variable (hβ hβE) in
+include hβ hβE in
+/-- **Elliptic operators have elliptic transposes.** Under the hypotheses of
+`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_integral_eq`, if
+moreover `β` is nondegenerate, every elliptic classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m` has a transpose `Q : Γ(F') → Γ(E')` which is an elliptic classical
+pseudodifferential operator of order `m`. The transpose identity holds for all smooth sections `u`
+and all compactly supported `v`. -/
+theorem IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_forall_isCompact_integral_eq
+    [SigmaCompactSpace M] [NeZero n] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    [FiniteDimensional ℂ V'] [FiniteDimensional ℂ W']
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hβEb : ∀ x, Function.Bijective (βE x)) (hβb : ∀ x, Function.Bijective (β x))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯,
+      Q ∈ sectionClassicalPseudodifferentialOperators m ∧ IsSectionClassicalElliptic m Q ∧
+        ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
+          IsCompact v.tsupport → ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
+  obtain ⟨Q, hQ, hPQ⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_integral_eq hβ hβE hμ
+      hβEb hP
+  exact ⟨Q, hQ, (isSectionClassicalElliptic_iff_of_forall_integral_eq hβ hβE hμ hβEb hβb hP
+    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1 fun u v _ hv ↦ hPQ u v hv).2 hPe,
+    hPQ⟩
 
 end SigmaCompact
 

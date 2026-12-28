@@ -8,11 +8,12 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
-public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 
 import TauCeti.Data.Finset.MulAntidiagonal
+
+import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Derivations of Hahn series
@@ -311,17 +312,8 @@ theorem ofPowerSeries_mapCoeffsPowerSeries {Γ : Type*} [Semiring Γ] [PartialOr
     [IsStrictOrderedRing Γ] (D : Derivation R A A) (f : PowerSeries A) :
     (HahnSeries.ofPowerSeries Γ A f).map D.toLinearMap =
       HahnSeries.ofPowerSeries Γ A (D.mapCoeffsPowerSeries f) := by
-  classical
-  ext k
-  rw [HahnSeries.map_coeff]
-  by_cases hk : k ∈ Set.range (Nat.castOrderEmbedding (α := Γ))
-  · obtain ⟨n, rfl⟩ := hk
-    change D ((HahnSeries.ofPowerSeries Γ A f).coeff (n : Γ)) =
-      (HahnSeries.ofPowerSeries Γ A (D.mapCoeffsPowerSeries f)).coeff (n : Γ)
-    rw [HahnSeries.ofPowerSeries_apply_coeff, HahnSeries.ofPowerSeries_apply_coeff,
-      coeff_mapCoeffsPowerSeries]
-  · rw [HahnSeries.ofPowerSeries_apply, HahnSeries.ofPowerSeries_apply,
-      HahnSeries.embDomain_of_notMem_range hk, HahnSeries.embDomain_of_notMem_range hk]
-    simp
+  rw [HahnSeries.ofPowerSeries_apply, HahnSeries.ofPowerSeries_apply, HahnSeries.map_embDomain]
+  refine congrArg _ (HahnSeries.ext <| funext fun n ↦ ?_)
+  simp
 
 end Derivation

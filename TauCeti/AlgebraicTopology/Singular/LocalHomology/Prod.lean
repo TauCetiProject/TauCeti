@@ -566,10 +566,9 @@ theorem mapsTo_compl_singleton_of_mapsTo_prodSubspace (f : X₁ ⊗ X₂ ⟶ Top
   by_cases hzP : z ∈ (TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ)
   · exact h hzP hfz
   · -- Off the boundary of the product, both coordinates are interior points.
-    obtain ⟨s₁, hs₁⟩ : z.1 ∈ range j₁ := not_not.1 fun hc ↦ hzP (Or.inl
-      ((range_ofSubset_map (B := (range j₁)ᶜ)).symm ▸ hc))
-    obtain ⟨s₂, hs₂⟩ : z.2 ∈ range j₂ := not_not.1 fun hc ↦ hzP (Or.inr
-      ((range_ofSubset_map (B := (range j₂)ᶜ)).symm ▸ hc))
+    rw [prodSubspace_ofSubset] at hzP
+    obtain ⟨s₁, hs₁⟩ : z.1 ∈ range j₁ := not_not.1 fun hc ↦ hzP (Or.inl hc)
+    obtain ⟨s₂, hs₂⟩ : z.2 ∈ range j₂ := not_not.1 fun hc ↦ hzP (Or.inr hc)
     obtain rfl : (s₁, s₂) = r := hf (by
       dsimp only
       rw [hs₁, hs₂]
@@ -590,7 +589,7 @@ theorem mapsTo_prodSubspace_compl_range [T2Space X₁] [T2Space X₂]
     MapsTo f ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
       (range fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2))ᶜ := by
   rintro b hb ⟨r, hr⟩
-  rw [TopPair.prodSubspace, TopPair.range_ofSubset_map, TopPair.range_ofSubset_map] at hb
+  rw [TopPair.prodSubspace_ofSubset] at hb
   let j : N₁ × N₂ → X₁ × X₂ := Prod.map j₁ j₂
   have hj : Continuous j := hj₁.prodMap hj₂
   obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds r

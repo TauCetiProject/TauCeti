@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.GromovProduct
 public import TauCeti.Topology.MetricSpace.Length
+import Mathlib.Topology.Separation.Connected
+import TauCeti.GroupTheory.LambdaTree.MetricSpace
 import TauCeti.Topology.Path.Basic
 import TauCeti.Topology.UnitInterval.Basic
 
@@ -35,6 +37,9 @@ four-point condition satisfied by real trees.
 * `Isometry.dist_apply_of_apply_zero` and `Isometry.range_subset_treeSegment`: in every metric
   space, an isometry `f : [0, d(a, b)] → T` from `a` to `b` sends `s` to the point of
   `treeSegment a b` at distance `s` from `a`.
+* `Set.InjOn.existsUnique_isometry_of_treeSegment`: in a geodesic space, if the points of
+  `treeSegment a b` are determined by their distances to `a`, there is a unique isometry
+  `[0, d(a, b)] → T` from `a` to `b`.
 * `Real.treeSegment_eq_uIcc`: the segments of `ℝ` are the closed intervals.
 * `TauCeti.IsRealTree.range_eq_treeSegment`: the range of the isometry from `a` to `b` is
   `treeSegment a b`.
@@ -46,6 +51,7 @@ four-point condition satisfied by real trees.
 * `TauCeti.IsRealTree.pathConnectedSpace`, `TauCeti.IsRealTree.locallyPathConnectedSpace` and
   `TauCeti.IsRealTree.isGeodesicSpace`. Path connectedness of balls of positive radius follows
   from `TauCeti.IsLengthSpace.isPathConnected_ball`.
+* `TauCeti.IsRealTree.infinite`: a real tree with at least two points is infinite.
 * `TauCeti.RealTree.isPartialOrder_isAncestor`: the ancestral relation is a partial order in every
   metric space.
 * `TauCeti.IsRealTree.existsUnique_treeSegment_inter`: the most recent common ancestor, the unique
@@ -56,6 +62,8 @@ four-point condition satisfied by real trees.
   `(z | w)_x ≥ min ((y | z)_x, (y | w)_x)` for Gromov products.
 * `TauCeti.FourPointCondition.of_isometry`: the four-point condition passes to isometrically
   embedded spaces.
+* `TauCeti.FourPointCondition.dist_le_max_of_mem_treeSegment`: under the four-point condition, a
+  point of `[[a, b]]` is at most as far from any point `y` as the farther of `a` and `b` is.
 * `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: under the four-point
   condition, a preconnected set containing `a` and `b` contains `[[a, b]]`.
 * `TauCeti.IsRealTree.fourPointCondition`: real trees satisfy the four-point condition. Hence a
@@ -212,6 +220,20 @@ theorem _root_.Isometry.range_subset_treeSegment {a b : T} {f : Icc (0 : ℝ) (d
   rw [mem_treeSegment, hf.dist_apply_of_apply_zero hf0, h₂]
   ring
 
+/-- In a geodesic space, if the points of `treeSegment a b` are determined by their distances to
+`a`, then `a` and `b` are joined by a unique isometry from `[0, d(a, b)]`. -/
+theorem _root_.Set.InjOn.existsUnique_isometry_of_treeSegment [IsGeodesicSpace T] {a b : T}
+    (h : InjOn (dist a) (treeSegment a b)) :
+    ∃! f : Icc (0 : ℝ) (dist a b) → T, Isometry f ∧ f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a ∧
+      f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b := by
+  obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment a b
+  obtain ⟨g, hf, hf0, hf1, -⟩ := LambdaMetric.isSegment_ofDist_iff.1
+    (LambdaMetric.isSegment_ofDist_iff_exists_isGeodesicSegment.2 ⟨γ, hγ, rfl⟩)
+  refine ⟨g, ⟨hf, hf0, hf1⟩, fun f ⟨hf', hf0', hf1'⟩ => funext fun s => ?_⟩
+  exact h (hf'.range_subset_treeSegment hf0' hf1' (mem_range_self s))
+    (hf.range_subset_treeSegment hf0 hf1 (mem_range_self s))
+    ((hf'.dist_apply_of_apply_zero hf0' s).trans (hf.dist_apply_of_apply_zero hf0 s).symm)
+
 /-- If `x ∈ [[a, b]]`, then `[[a, x]] ⊆ [[a, b]]`; this holds in every metric space. -/
 theorem treeSegment_subset_treeSegment_right {a b x : T} (hx : x ∈ treeSegment a b) :
     treeSegment a x ⊆ treeSegment a b := fun y hy => by
@@ -329,6 +351,14 @@ private theorem mem_treeSegment_of_dist_lt {a x y c : T} (hc : c ∈ treeSegment
   rcases le_max_iff.1 h4 with h' | h'
   · linarith [dist_nonneg (x := c) (y := y), dist_comm x y, dist_comm a c]
   · linarith [dist_triangle a c y, dist_comm a c, dist_comm a y]
+
+/-- Under the four-point condition, a point `x` of `[[a, b]]` is at most as far from any point `y`
+as the farther of `a` and `b` is. -/
+theorem dist_le_max_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) (y : T) :
+    dist x y ≤ max (dist a y) (dist b y) := by
+  have h4 := h.dist_add_dist_le_max x y a b
+  rw [mem_treeSegment] at hx
+  grind [dist_comm, dist_nonneg]
 
 /-- Under the four-point condition, a preconnected set that contains `a` and `b` contains
 `[[a, b]]`. In particular this holds in a real tree
@@ -582,6 +612,11 @@ theorem pathConnectedSpace : PathConnectedSpace T := by
   have := hT.isGeodesicSpace
   have := hT.nonempty
   exact IsLengthSpace.pathConnectedSpace
+
+/-- A real tree with at least two points is infinite. -/
+protected theorem infinite [Nontrivial T] : Infinite T :=
+  have := hT.pathConnectedSpace
+  PreconnectedSpace.infinite
 
 /-- A real tree is locally path connected. -/
 theorem locallyPathConnectedSpace : LocallyPathConnectedSpace T := by

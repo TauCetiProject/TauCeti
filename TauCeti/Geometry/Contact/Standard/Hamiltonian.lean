@@ -158,9 +158,8 @@ theorem isCompleteVectorField_contactHamiltonianVectorField_standardContactForm_
 theorem flowOf_contactHamiltonianVectorField_standardContactForm_z (t : ℝ) (p : ℝ × ℝ × ℝ) :
     flowOf (standardContactForm.contactHamiltonianVectorField fun q ↦ q.2.2) t p =
       (Real.exp t * p.1, p.2.1, Real.exp t * p.2.2) := by
-  have h := flowOf_eq_of_isMIntegralCurve
-    contMDiff_contactHamiltonianVectorField_standardContactForm_z
-    (isMIntegralCurve_contactHamiltonianVectorField_standardContactForm_z p) t
+  have h := (isMIntegralCurve_contactHamiltonianVectorField_standardContactForm_z p).flowOf_eq
+    (fun _ ↦ contMDiff_contactHamiltonianVectorField_standardContactForm_z _) t
   simpa using h
 
 /-- **The flow of `X_z` rescales the contact form by `eᵗ`.** The time-`t` map

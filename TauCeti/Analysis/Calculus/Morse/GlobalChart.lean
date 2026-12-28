@@ -212,7 +212,7 @@ theorem exists_stableSet_chart (h : IsNondegenerateCriticalPoint f x) {n : ℕ}
         e z ∈ h.contDiffAt.stableLinearSubspace := by
   obtain ⟨e, hxe, -, heC, heCs, heS⟩ := h.exists_stableSet_chart_hasFDerivAt_id hfs hf
   obtain ⟨T, hT⟩ := ((Flow.mem_stableSet.1 hy).eventually (e.open_source.mem_nhds hxe)).exists
-  exact exists_chart_of_isInvariant (contDiff_negativeGradientFlow_apply f hf hfs)
+  exact exists_chart_of_isInvariant (contDiff_negativeGradientFlow_apply f hf (n := n) hfs)
     (Flow.isInvariant_stableSet _ x) heC heCs heS hT
 
 /-- **The unstable set of a Morse critical point is an embedded `C^n` submanifold.** The
@@ -230,7 +230,7 @@ theorem exists_unstableSet_chart (h : IsNondegenerateCriticalPoint f x) {n : ℕ
   obtain ⟨e, hxe, -, heC, heCs, heS⟩ := h.exists_unstableSet_chart_hasFDerivAt_id hfs hf
   obtain ⟨T, hT⟩ :=
     ((Flow.mem_unstableSet.1 hy).eventually (e.open_source.mem_nhds hxe)).exists
-  exact exists_chart_of_isInvariant (contDiff_negativeGradientFlow_apply f hf hfs)
+  exact exists_chart_of_isInvariant (contDiff_negativeGradientFlow_apply f hf (n := n) hfs)
     (Flow.isInvariant_unstableSet _ x) heC heCs heS hT
 
 end IsNondegenerateCriticalPoint

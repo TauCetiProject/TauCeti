@@ -56,7 +56,7 @@ Krull's intersection theorem.
 
 * C. Chevalley, *On the theory of local rings*, Ann. of Math. 44 (1943), Lemma 7.
 * H. Matsumura, *Commutative ring theory*, Exercise 8.7.
-* [Stacks Project, Lemma 90.4.7 (06GZ)](https://stacks.math.columbia.edu/tag/06GZ)
+* [Stacks Project, Lemma 90.4.7 (06SE)](https://stacks.math.columbia.edu/tag/06SE)
 -/
 
 public section

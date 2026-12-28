@@ -8,10 +8,13 @@ module
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # Analyticity of products of principal minors
@@ -28,6 +31,9 @@ If a function `f` of matrices over `𝕜`, with the `L^∞` operator norm, has t
 at `1` and is `diagChar w` times `f 1` along the line `1 + t E_ij` near `t = 0`, then
 `D E_ij = δ_ij w_i • f 1`
 (`HasFDerivAt.apply_single_eq_of_eventually_eq_diagChar`).
+
+Every diagonal character is `1` on the exponential of a strictly block triangular matrix
+(`Matrix.StrictBlockTriangular.diagChar_normedSpace_exp_eq_one`).
 
 ## References
 
@@ -74,6 +80,14 @@ theorem analyticAt_diagChar {f : E → Matrix ι ι 𝕜} {x : E}
     AnalyticAt 𝕜 (fun y ↦ diagChar w (f y)) x := by
   simp only [diagChar_def]
   exact Finset.analyticAt_fun_prod _ fun i _ ↦ (hf i).zpow (hx i)
+
+/-- Every diagonal character is `1` on the exponential of a strictly block triangular matrix, for
+any ring topology on the matrices. -/
+theorem StrictBlockTriangular.diagChar_normedSpace_exp_eq_one {K α : Type*} [Field K] [Algebra ℚ K]
+    [TopologicalSpace (Matrix ι ι K)] [IsTopologicalRing (Matrix ι ι K)] [LinearOrder α]
+    {M : Matrix ι ι K} {b : ι → α} (hM : M.StrictBlockTriangular b) (w : ι → ℤ) :
+    diagChar w (NormedSpace.exp M) = 1 := by
+  simp [diagChar_def, hM.normedSpace_exp_apply_of_le le_rfl]
 
 end Matrix
 
