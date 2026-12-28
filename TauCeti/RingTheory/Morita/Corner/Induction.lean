@@ -52,6 +52,8 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
 
 ## Main results
 
+* `IsIdempotentElem.Induction.includeRight_bijective`: when `φ` is an isomorphism onto the corner
+  ring, `n ↦ e ⊗ n` identifies `N` with the corner of `Be ⊗_A N`.
 * `IsIdempotentElem.Induction.finite` and `IsIdempotentElem.Induction.projective`: induction
   preserves finitely generated modules and projective modules. Projectivity follows by lifting
   maps through surjections on corners and applying the universal property of induction.
@@ -368,6 +370,30 @@ theorem liftEquiv_apply (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q)))
 @[simp]
 theorem coe_liftEquiv_symm_apply (f : he.Induction φ N →ₗ[B] Q) (n : N) :
     (liftEquiv.symm f n : Q) = f (tmul he φ 1 n) := (rfl)
+
+/-- The unit of induction along an isomorphism onto a corner is injective: evaluate the induced
+module in the coinduced one, whose corner is also `N`. -/
+theorem includeRight_injective (hφ : Function.Bijective φ) :
+    Function.Injective (includeRight he φ N) := by
+  let ψ : A ≃+* he.Corner := RingEquiv.ofBijective φ hφ
+  let _ : Module he.Corner N := Module.compHom N (ψ.symm : he.Corner →+* A)
+  let g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ (↥(e • (⊤ : Submodule ℤ B)) →ₗ[he.Corner] N))) :=
+    { toFun n := (he.smulTopCoindEquiv N).symm n
+      map_add' m n := _root_.map_add _ m n
+      map_smul' a n := by
+        rw [← map_smul]
+        congr 1
+        exact congrArg (· • n) (ψ.symm_apply_apply a).symm }
+  intro m n h
+  have h' := congrArg (fun x ↦ lift g x.val) h
+  simp only [coe_includeRight_apply] at h'
+  rw [lift_tmul, lift_tmul, one_smul, one_smul] at h'
+  exact (he.smulTopCoindEquiv N).symm.injective (Subtype.ext h')
+
+/-- **The corner of `Be ⊗_A N` is `N`**, through `n ↦ e ⊗ n`, when `A` is the corner ring. -/
+theorem includeRight_bijective (hφ : Function.Bijective φ) :
+    Function.Bijective (includeRight he φ N) :=
+  ⟨includeRight_injective hφ, includeRight_surjective hφ.2⟩
 
 section Map
 
