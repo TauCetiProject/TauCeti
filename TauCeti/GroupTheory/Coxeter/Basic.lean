@@ -125,6 +125,17 @@ theorem prod_map_alternatingWord (f : B → N) (i i' : B) (m : ℕ) :
     rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩ <;>
       simp [parity_simps, ← pow_succ', ← mul_assoc, add_assoc, Nat.mul_add_div]
 
+/-- Evaluating an even alternating word gives a power of the product of its two letters. -/
+theorem prod_map_alternatingWord_two_mul (f : B → N) (i i' : B) (n : ℕ) :
+    ((CoxeterSystem.alternatingWord i i' (2 * n)).map f).prod = (f i * f i') ^ n := by
+  simp [prod_map_alternatingWord]
+
+/-- An odd alternating word starts with the second letter, followed by complete pairs. -/
+theorem prod_map_alternatingWord_two_mul_add_one (f : B → N) (i i' : B) (n : ℕ) :
+    ((CoxeterSystem.alternatingWord i i' (2 * n + 1)).map f).prod =
+      f i' * (f i * f i') ^ n := by
+  rw [prod_map_alternatingWord_succ, prod_map_alternatingWord_two_mul, mul_pow_mul]
+
 /-- An alternating word of length `2`, evaluated through any family `f`. -/
 theorem prod_map_alternatingWord_two (f : B → N) (i i' : B) :
     ((CoxeterSystem.alternatingWord i i' 2).map f).prod = f i * f i' := by

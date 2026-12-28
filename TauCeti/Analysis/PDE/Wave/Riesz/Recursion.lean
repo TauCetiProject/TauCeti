@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Wave.Riesz.Holomorphy
 public import TauCeti.Analysis.PDE.Wave.Operator
 import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
 import TauCeti.Analysis.Calculus.ContDiff.Puncture
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.SecondDerivative
 import Mathlib.Analysis.Analytic.Uniqueness
@@ -19,7 +18,6 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The recursion `□R(α + 2) = R(α)` for Minkowski Riesz functions
@@ -30,8 +28,8 @@ On Minkowski space `ℝ × E` with `n = dim E ≥ 1`, the Riesz functions `R(α)
 
 `∫ R(α + 2) □φ = ∫ R(α) φ`,
 
-with `□ = ∂ₜ² - Δ` the wave operator `TauCeti.waveOp`. Since both sides are holomorphic in `α`,
-this identity is what continues `α ↦ ∫ R(α) φ` to an entire function by
+with `□ = ∂ₜ² - Δ` the d'Alembertian `TauCeti.dAlembertian`. Since both sides are holomorphic
+in `α`, this identity is what continues `α ↦ ∫ R(α) φ` to an entire function by
 `R(α)[φ] = R(α + 2k)[□ᵏφ]`, and what makes `R(2)` a fundamental solution of `□` once `R(0) = δ₀`
 is known.
 
@@ -50,11 +48,13 @@ All declarations are in the namespace `TauCeti.Minkowski`.
   Lorentz form; that is, `2α ∂_μR(α + 2) = R(α) ∂_μγ` with `γ(t, x) = t² - ‖x‖²`.
 * `integral_rieszFunction_mul_comp_smul`: `∫ R(α)(p) φ(c p) dp = c^{-α} ∫ R(α) φ` for `c > 0` and
   any Haar measure.
+* `mul_integral_rieszFunction_add_two_mul_fderiv`: for `Re α > n + 1`, any Haar measure and a
+  direction `v`, `α ∫ R(α + 2) ∂ᵥφ = ∫ R(α) η(·, v) φ`.
 * `integral_rieszFunction_mul_fderiv_apply_self`: Euler's identity
   `∫ R(α)(p) ∂φ(p) p = -α ∫ R(α) φ` for `n = dim E ≥ 1` and `Re α > n - 1`.
-* `integral_rieszFunction_add_two_mul_waveOp`: the recursion `∫ R(α + 2) □φ = ∫ R(α) φ` for
+* `integral_rieszFunction_add_two_mul_dAlembertian`: the recursion `∫ R(α + 2) □φ = ∫ R(α) φ` for
   `n = dim E ≥ 1` and `Re α > n - 1`.
-* `integral_rieszFunction_add_two_neg_fst_mul_waveOp`: the same recursion for the past Riesz
+* `integral_rieszFunction_add_two_neg_fst_mul_dAlembertian`: the same recursion for the past Riesz
   functions `R₋(α)(t, x) = R(α)(-t, x)`.
 
 ## Implementation notes
@@ -70,7 +70,7 @@ are holomorphic on `Re α > n - 1` by `TauCeti.Minkowski.analyticOnNhd_integral_
 so the identity theorem extends it from `Re α > n + 1` to that half-plane, which avoids the
 singular behaviour of `R(α + 2)` on the cone for smaller `Re α`.
 The past statements follow from the future ones by the time reversal `(t, x) ↦ (-t, x)`, which
-preserves `η`, the measure and, by `TauCeti.waveOp_comp_neg`, the wave operator.
+preserves `η`, the measure and, by `TauCeti.waveOp_comp_neg`, the d'Alembertian.
 
 ## References
 
@@ -228,6 +228,27 @@ theorem integral_rieszFunction_mul_comp_smul {ν : Measure (ℝ × E)} [ν.IsAdd
   push_cast
   ring
 
+/-- **Integration by parts against `R(α + 2)`**: on the half-plane `Re α > n + 1`, where
+`R(α + 2)` is `C¹`, for any Haar measure on Minkowski space, a compactly supported `C¹` function
+`φ` and a direction `v`, `α ∫ R(α + 2) ∂ᵥφ = ∫ R(α) η(·, v) φ`, with `η` the Lorentz form
+`TauCeti.lorentzForm`. -/
+theorem mul_integral_rieszFunction_add_two_mul_fderiv {ν : Measure (ℝ × E)}
+    [ν.IsAddHaarMeasure] {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 < α.re) {φ : ℝ × E → ℂ}
+    (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) (v : ℝ × E) :
+    α * ∫ p, rieszFunction (α + 2) p * fderiv ℝ φ p v ∂ν =
+      ∫ p, rieszFunction α p * ((lorentzForm p v : ℂ) * φ p) ∂ν := by
+  have hα0 : α ≠ 0 := ne_zero_of_re_pos (lt_trans (by positivity) hα)
+  have h := integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport
+    (μ := ν) (ContinuousLinearMap.mul ℝ ℂ) (f := rieszFunction (α + 2)) (g := φ)
+    (fun x _ ↦ (contDiff_rieszFunction_add_two hα).contDiffAt) hφ hc v
+  simp only [ContinuousLinearMap.mul_apply', (hasFDerivAt_rieszFunction_add_two hα _).fderiv,
+    ContinuousLinearMap.smulRight_apply] at h
+  rw [h, ← integral_neg, ← integral_const_mul]
+  congr 1
+  funext p
+  rw [real_smul]
+  field_simp
+
 /-- Integration by parts of `R(α + 2) ∂²φ(v, v)` against the derivative of `R(α + 2)`, for
 `Re α > n + 1` and any Haar measure on Minkowski space. -/
 private theorem integral_rieszFunction_add_two_mul_fderiv_fderiv {ν : Measure (ℝ × E)}
@@ -236,20 +257,14 @@ private theorem integral_rieszFunction_add_two_mul_fderiv_fderiv {ν : Measure (
     (hc : HasCompactSupport φ) (v : ℝ × E) :
     ∫ p, rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p v v ∂ν =
       α⁻¹ * ∫ p, rieszFunction α p * (lorentzForm p v * fderiv ℝ φ p v) ∂ν := by
+  have hα0 : α ≠ 0 := ne_zero_of_re_pos (lt_trans (by positivity) hα)
   have hφ1 : ContDiff ℝ 1 (fderiv ℝ φ) := hφ.fderiv_right (m := 1) (by norm_num)
-  have h := integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport (μ := ν)
-    (ContinuousLinearMap.mul ℝ ℂ) (f := rieszFunction (α + 2)) (g := fun p ↦ fderiv ℝ φ p v)
-    (fun x _ ↦ (contDiff_rieszFunction_add_two hα).contDiffAt) (hφ1.clm_apply contDiff_const)
-    (hc.fderiv_apply (𝕜 := ℝ) v) v
+  have h := mul_integral_rieszFunction_add_two_mul_fderiv (ν := ν) hα
+    (hφ1.clm_apply contDiff_const) (hc.fderiv_apply (𝕜 := ℝ) v) v
   have hfd (p : ℝ × E) : fderiv ℝ (fun q ↦ fderiv ℝ φ q v) p v = fderiv ℝ (fderiv ℝ φ) p v v := by
     simp [(hφ.contDiffAt.hasFDerivAt_fderiv_apply le_rfl v).fderiv]
-  simp only [ContinuousLinearMap.mul_apply', hfd, (hasFDerivAt_rieszFunction_add_two hα _).fderiv,
-    ContinuousLinearMap.smulRight_apply] at h
-  rw [h, ← integral_neg, ← integral_const_mul]
-  congr 1
-  funext p
-  rw [real_smul]
-  field_simp
+  simp only [hfd] at h
+  rw [← h, inv_mul_cancel_left₀ hα0]
 
 variable [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
@@ -334,10 +349,10 @@ theorem integral_rieszFunction_mul_fderiv_apply_self {α : ℂ} (hα : (finrank 
 
 /-- The recursion `∫ R(α + 2) □φ = ∫ R(α) φ` on the half-plane `Re α > n + 1`, where `R(α + 2)` is
 `C¹`: integrate by parts once in each direction and apply Euler's identity. -/
-private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
+private theorem integral_rieszFunction_add_two_mul_dAlembertian_of_lt {α : ℂ}
     (hα : (finrank ℝ E : ℝ) + 1 < α.re) {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ)
     (hc : HasCompactSupport φ) :
-    ∫ p, rieszFunction (α + 2) p * waveOp (Function.curry φ) p.1 p.2 ∂(volume.prod μ) =
+    ∫ p, rieszFunction (α + 2) p * dAlembertian φ p ∂(volume.prod μ) =
       ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
   set ν := (volume : Measure ℝ).prod μ with hν
   let b := stdOrthonormalBasis ℝ E
@@ -356,10 +371,10 @@ private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
       ((by fun_prop : Continuous fun p : ℝ × E ↦ (lorentzForm p v : ℂ)).mul
         ((hφ.continuous_fderiv two_ne_zero).clm_apply continuous_const))
       fun p hp ↦ by simp [fderiv_of_notMem_tsupport ℝ hp]
-  calc ∫ p, rieszFunction (α + 2) p * waveOp (Function.curry φ) p.1 p.2 ∂ν
+  calc ∫ p, rieszFunction (α + 2) p * dAlembertian φ p ∂ν
       = ∫ p, (rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
           ∑ i, rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i)) ∂ν := by
-        simp_rw [fun p : ℝ × E ↦ waveOp_curry_eq_sub_sum b (hφ.contDiffAt (x := p)), mul_sub,
+        simp_rw [fun p : ℝ × E ↦ dAlembertian_eq_sub_sum b (hφ.contDiffAt (x := p)), mul_sub,
           Finset.mul_sum]
     _ = α⁻¹ * ∫ p, rieszFunction α p * (lorentzForm p (1, 0) * fderiv ℝ φ p (1, 0) -
           ∑ i, lorentzForm p (0, b i) * fderiv ℝ φ p (0, b i)) ∂ν := by
@@ -383,25 +398,25 @@ private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
 
 /-- **The recursion of the Riesz functions**, `□R(α + 2) = R(α)` tested against functions: for
 `n = dim E ≥ 1`, `Re α > n - 1` and a compactly supported `C²` function `φ` on Minkowski space
-`ℝ × E`, `∫ R(α + 2) □φ = ∫ R(α) φ`, with `□ = ∂ₜ² - Δ` the wave operator `TauCeti.waveOp` and
-the product of Lebesgue measure in `t` and any Haar measure in `x`. Both sides are holomorphic on
-this half-plane, so it is the starting point of the analytic continuation of `R(α)` by
-`R(α)[φ] = R(α + 2k)[□ᵏφ]`. -/
-theorem integral_rieszFunction_add_two_mul_waveOp {α : ℂ} (hα : (finrank ℝ E : ℝ) - 1 < α.re)
-    {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ) (hc : HasCompactSupport φ) :
-    ∫ p, rieszFunction (α + 2) p * waveOp (Function.curry φ) p.1 p.2 ∂(volume.prod μ) =
+`ℝ × E`, `∫ R(α + 2) □φ = ∫ R(α) φ`, with `□ = ∂ₜ² - Δ` the d'Alembertian
+`TauCeti.dAlembertian` and the product of Lebesgue measure in `t` and any Haar measure in `x`.
+Both sides are holomorphic on this half-plane, so it is the starting point of the analytic
+continuation of `R(α)` by `R(α)[φ] = R(α + 2k)[□ᵏφ]`. -/
+theorem integral_rieszFunction_add_two_mul_dAlembertian {α : ℂ}
+    (hα : (finrank ℝ E : ℝ) - 1 < α.re) {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ)
+    (hc : HasCompactSupport φ) :
+    ∫ p, rieszFunction (α + 2) p * dAlembertian φ p ∂(volume.prod μ) =
       ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
   set n := finrank ℝ E
-  set w : ℝ × E → ℂ := fun p ↦ waveOp (Function.curry φ) p.1 p.2
-  have hwc : Continuous w := (ContDiff.waveOp_curry (k := 0) (by simpa using hφ)).continuous
-  have hws : HasCompactSupport w := hc.waveOp_curry
+  have hwc : Continuous (dAlembertian φ) :=
+    (ContDiff.dAlembertian (k := 0) (by simpa using hφ)).continuous
   -- Both sides are holomorphic on `Re α > n - 1`, and they agree on `Re α > n + 1`.
   have hU : IsPreconnected {α : ℂ | (n : ℝ) - 1 < α.re} :=
     (convex_halfSpace_re_gt _).isPreconnected
-  have hL : AnalyticOnNhd ℂ (fun α ↦ ∫ p, rieszFunction (α + 2) p * w p
+  have hL : AnalyticOnNhd ℂ (fun α ↦ ∫ p, rieszFunction (α + 2) p * dAlembertian φ p
       ∂(volume.prod μ)) {α : ℂ | (n : ℝ) - 1 < α.re} := fun z hz ↦ by
     refine AnalyticAt.comp (f := fun α : ℂ ↦ α + 2) (x := z)
-      (analyticOnNhd_integral_rieszFunction_mul (μ := μ) hwc hws (z + 2) ?_)
+      (analyticOnNhd_integral_rieszFunction_mul (μ := μ) hwc hc.dAlembertian (z + 2) ?_)
       (analyticAt_id.add analyticAt_const)
     simp only [mem_ofPred_eq, add_re, re_ofNat] at hz ⊢
     linarith
@@ -410,33 +425,27 @@ theorem integral_rieszFunction_add_two_mul_waveOp {α : ℂ} (hα : (finrank ℝ
   refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hL hR hU (z₀ := (n : ℂ) + 2)
     (by simp only [mem_ofPred_eq]; linarith) ?_ hα
   filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds hz₀] with z hz
-  exact integral_rieszFunction_add_two_mul_waveOp_of_lt hz hφ hc
+  exact integral_rieszFunction_add_two_mul_dAlembertian_of_lt hz hφ hc
 
 /-- **The recursion of the past Riesz functions**, `□R₋(α + 2) = R₋(α)` tested against
 functions: for `n = dim E ≥ 1`, `Re α > n - 1` and a compactly supported `C²` function `φ` on
 Minkowski space `ℝ × E`, the past Riesz functions `R₋(α)(t, x) = R(α)(-t, x)` satisfy
 `∫ R₋(α + 2) □φ = ∫ R₋(α) φ`. It follows from
-`integral_rieszFunction_add_two_mul_waveOp` by the time reversal `(t, x) ↦ (-t, x)`. -/
-theorem integral_rieszFunction_add_two_neg_fst_mul_waveOp {α : ℂ}
+`integral_rieszFunction_add_two_mul_dAlembertian` by the time reversal `(t, x) ↦ (-t, x)`. -/
+theorem integral_rieszFunction_add_two_neg_fst_mul_dAlembertian {α : ℂ}
     (hα : (finrank ℝ E : ℝ) - 1 < α.re) {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ)
     (hc : HasCompactSupport φ) :
-    ∫ p, rieszFunction (α + 2) (-p.1, p.2) * waveOp (Function.curry φ) p.1 p.2
-        ∂(volume.prod μ) = ∫ p, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ) := by
+    ∫ p, rieszFunction (α + 2) (-p.1, p.2) * dAlembertian φ p ∂(volume.prod μ) =
+      ∫ p, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ) := by
   let e := LinearIsometryEquiv.negFst ℝ ℝ E
-  have he := LinearIsometryEquiv.measurePreserving_negFst (R := ℝ) (volume : Measure ℝ) μ
-  have key := integral_rieszFunction_add_two_mul_waveOp (μ := μ) hα (hφ.comp e.contDiff)
+  have key := integral_rieszFunction_add_two_mul_dAlembertian (μ := μ) hα (hφ.comp e.contDiff)
     (hc.comp_homeomorph e.toHomeomorph)
   have hcurry : Function.curry (φ ∘ e) = fun s ↦ Function.curry φ (-s) := by
     funext s x
     simp [e]
-  have h₁ := he.integral_comp e.toHomeomorph.measurableEmbedding
-    fun p ↦ rieszFunction (α + 2) p * waveOp (Function.curry (φ ∘ e)) p.1 p.2
-  have h₂ := he.integral_comp e.toHomeomorph.measurableEmbedding
-    fun p ↦ rieszFunction α p * (φ ∘ e) p
-  rw [hcurry] at h₁ key
-  simp only [e, Function.comp_apply, LinearIsometryEquiv.negFst_apply, waveOp_comp_neg, neg_neg,
-    Prod.mk.eta] at h₁ h₂ key
-  rw [h₁, key, ← h₂]
+  simp only [dAlembertian_apply, hcurry, waveOp_comp_neg] at key
+  simpa only [integral_rieszFunction_neg_fst_mul, dAlembertian_apply, Function.comp_apply, e,
+    LinearIsometryEquiv.negFst_apply] using key
 
 end Integral
 
