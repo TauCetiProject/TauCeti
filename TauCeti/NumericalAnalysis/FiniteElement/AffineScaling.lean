@@ -22,6 +22,7 @@ import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Integral.FullSimplex
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -443,6 +444,13 @@ theorem setIntegral_closedInterior_eq {G : Type*} [NormedAddCommGroup G] [Normed
   exact LinearMap.integral_image_affine (K.cellJacobian.toLinearEquiv : _ →ₗ[ℝ] _) (K.points 0) g
     (fullSimplex n) volume
 
+/-- The volume of a cell is `|det J_K|` times the volume of the reference simplex. -/
+theorem measureReal_closedInterior_eq :
+    volume.real K.closedInterior =
+      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| *
+        volume.real (fullSimplex n) := by
+  simpa using K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
+
 /-- The integral over a cell of a product of two barycentric coordinates is at least a multiple of
 the volume of the cell, with a positive factor depending only on the dimension. -/
 theorem exists_mul_volume_le_setIntegral_coord_mul_coord (n : ℕ) :
@@ -481,12 +489,9 @@ theorem exists_mul_volume_le_setIntegral_coord_mul_coord (n : ℕ) :
       exact mul_pos (this a) (this b))
   obtain ⟨p, -, hp⟩ := Finset.exists_min_image (Finset.univ : Finset (Fin (n + 1) × Fin (n + 1)))
     (fun p ↦ I p.1 p.2) Finset.univ_nonempty
-  have hV : 0 < volume.real (fullSimplex n) := by
-    simpa using hpos (continuous_const (y := (1 : ℝ))) (fun _ _ ↦ zero_le_one) fun _ _ ↦ one_pos
+  have hV := volume_real_fullSimplex_pos n
   refine ⟨I p.1 p.2 / volume.real (fullSimplex n), div_pos (hI _ _) hV, fun K hK a b ↦ ?_⟩
-  have h1 := K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
-  simp only [setIntegral_const, smul_eq_mul, mul_one] at h1
-  rw [K.setIntegral_closedInterior_eq, h1, smul_eq_mul]
+  rw [K.setIntegral_closedInterior_eq, K.measureReal_closedInterior_eq, smul_eq_mul]
   simp only [K.coord_cellMap hK]
   calc _ = |K.cellJacobian.toContinuousLinearMap.det| * I p.1 p.2 := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left (hp (a, b) (Finset.mem_univ _)) (abs_nonneg _)
@@ -520,13 +525,6 @@ theorem norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_cellMap
   rwa [K.comp_cellJacobian_eq_comp_cellMap, iteratedFDeriv_comp_add_right,
     ← cellMap_eq_cellJacobian_add] at h
 
-/-- The volume of a cell is `|det J_K|` times the volume of the reference simplex. -/
-theorem measureReal_closedInterior_eq :
-    volume.real K.closedInterior =
-      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| *
-        volume.real (fullSimplex n) := by
-  simpa using K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
-
 /-- The size `|K| ^ (1 / n)` of an `n`-simplex `K` of `ℝⁿ`. Under shape regularity it is comparable
 to the diameter (`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`); unlike the diameter, it is
 divided by `2 ^ (1 / n)` by every bisection of the cell. -/
@@ -540,9 +538,7 @@ theorem cellSize_def : K.cellSize = volume.real K.closedInterior ^ (n : ℝ)⁻�
 theorem cellSize_pos : 0 < K.cellSize := by
   refine Real.rpow_pos_of_pos ?_ _
   rw [measureReal_closedInterior_eq]
-  exact mul_pos K.abs_det_cellJacobian_pos (ENNReal.toReal_pos
-    (Measure.measure_pos_of_nonempty_interior _ (nonempty_interior_fullSimplex n)).ne'
-    (isCompact_fullSimplex n).measure_lt_top.ne)
+  exact mul_pos K.abs_det_cellJacobian_pos (volume_real_fullSimplex_pos n)
 
 /-- The size of a cell is nonnegative. -/
 theorem cellSize_nonneg : 0 ≤ K.cellSize :=
@@ -565,9 +561,7 @@ theorem exists_cellSize_le_and_cellDiam_le (n : ℕ) [NeZero n] (σ : ℝ) :
         (K.cellDiam ≤ σ * K.cellInball → K.cellDiam ≤ C * K.cellSize) := by
   have hn : n ≠ 0 := NeZero.ne n
   set V := volume.real (fullSimplex n)
-  have hV : 0 < V := ENNReal.toReal_pos
-    (Measure.measure_pos_of_nonempty_interior _ (nonempty_interior_fullSimplex n)).ne'
-    (isCompact_fullSimplex n).measure_lt_top.ne
+  have hV : 0 < V := volume_real_fullSimplex_pos n
   -- The `n`-th root `t` of the volume of the reference simplex.
   set t := V ^ (n : ℝ)⁻¹
   have _ : 0 < t := Real.rpow_pos_of_pos hV _

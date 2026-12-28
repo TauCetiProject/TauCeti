@@ -132,7 +132,7 @@ theorem normalFluxJump_eq_of_neighbor_eq_some {i j : Fin M.numCells} {a : Fin (d
 variable {M} in
 /-- The normal flux does not jump over a boundary facet. -/
 @[simp]
-theorem normalFluxJump_eq_zero {i : Fin M.numCells} {a : Fin (d + 1)}
+theorem normalFluxJump_of_isBoundaryFacet {i : Fin M.numCells} {a : Fin (d + 1)}
     (h : M.IsBoundaryFacet i a) : M.normalFluxJump D q i a = 0 := by
   rw [normalFluxJump, M.neighbor_eq_none_iff.2 h, Option.elim_none]
 

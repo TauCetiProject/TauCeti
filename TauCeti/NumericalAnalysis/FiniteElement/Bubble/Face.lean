@@ -9,7 +9,6 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
 public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
-import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling

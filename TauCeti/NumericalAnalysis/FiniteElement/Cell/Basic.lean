@@ -549,9 +549,8 @@ theorem memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : 
 Euclidean Hausdorff measure. -/
 theorem euclideanHausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpace ℝ V]
     [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
-    (K : Simplex ℝ P n) : μHE[n] K.closedInterior < ∞ := by
-  rw [euclideanHausdorffMeasure_def, smul_apply]
-  exact ENNReal.mul_lt_top ENNReal.coe_lt_top (K.hausdorffMeasure_closedInterior_lt_top le_rfl)
+    (K : Simplex ℝ P n) : μHE[n] K.closedInterior < ∞ :=
+  euclideanHausdorffMeasure_lt_top_iff.2 (K.hausdorffMeasure_closedInterior_lt_top le_rfl)
 
 /-- The `n`-dimensional measure of a closed `n`-simplex is at most its diameter times the
 `(n - 1)`-dimensional measure of any of its facets. -/

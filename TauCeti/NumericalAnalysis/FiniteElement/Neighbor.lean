@@ -47,7 +47,10 @@ in the sense of counting common vertices iff they are neighbours
 (`TauCeti.SimplicialMesh.sharesFacet_iff_exists_neighborFacet_eq_some`).
 
 The facet patch `TauCeti.SimplicialMesh.facetPatch` of a cell consists of the cell and its
-neighbours. It is the region on which local a posteriori error bounds are stated.
+neighbours. It is the region on which local a posteriori error bounds are stated. Such bounds are
+summed over the mesh using that membership in a facet patch is symmetric
+(`TauCeti.SimplicialMesh.mem_facetPatch_comm`) and that a facet patch has at most `d + 2` cells
+(`TauCeti.SimplicialMesh.card_facetPatch_le`).
 
 ## References
 
@@ -380,6 +383,31 @@ theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :
         (M.cell i).points_notMem_affineSpan_faceOpposite a (closedInterior_subset_affineSpan ?_)⟩
       rw [← M.closedInterior_inter_eq_of_neighborFacet_eq_some h]
       exact ⟨(M.cell i).point_mem_closedInterior a, hm ▸ (M.cell j).point_mem_closedInterior m⟩
+
+/-- The facet patch of a cell consists of the cell and the cells sharing a facet with it. -/
+theorem mem_facetPatch_iff_sharesFacet {i j : Fin M.numCells} :
+    j ∈ M.facetPatch i ↔ j = i ∨ M.SharesFacet i j := by
+  simp [sharesFacet_iff_exists_neighborFacet_eq_some, neighbor_def]
+
+/-- Lying in the facet patch of one another is a symmetric relation between cells. -/
+theorem mem_facetPatch_comm {i j : Fin M.numCells} :
+    j ∈ M.facetPatch i ↔ i ∈ M.facetPatch j := by
+  rw [mem_facetPatch_iff_sharesFacet, mem_facetPatch_iff_sharesFacet, eq_comm]
+  exact or_congr_right ⟨SharesFacet.symm, SharesFacet.symm⟩
+
+/-- A facet patch has at most `d + 2` cells: the cell and one neighbour across each of its `d + 1`
+facets. By symmetry (`TauCeti.SimplicialMesh.mem_facetPatch_comm`) a cell lies in at most `d + 2`
+facet patches. -/
+theorem card_facetPatch_le (i : Fin M.numCells) : (M.facetPatch i).card ≤ d + 2 := by
+  classical
+  have hsub : M.facetPatch i ⊆
+      insert i (Finset.univ.image fun a ↦ (M.neighbor i a).getD i) := fun j hj ↦ by
+    obtain rfl | ⟨a, ha⟩ := M.mem_facetPatch.1 hj
+    · exact Finset.mem_insert_self _ _
+    · exact Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨a, Finset.mem_univ a, by simp [ha]⟩)
+  calc (M.facetPatch i).card ≤ _ := Finset.card_le_card hsub
+    _ ≤ (Finset.univ.image fun a ↦ (M.neighbor i a).getD i).card + 1 := Finset.card_insert_le _ _
+    _ ≤ d + 2 := Nat.add_le_add_right (Finset.card_image_le.trans_eq (by simp)) 1
 
 /-- In dimension one a facet is a point, so any cell containing a point of a facet of another cell
 has that facet. -/

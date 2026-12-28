@@ -579,7 +579,7 @@ private theorem exists_setting_normalFluxJump_le (d : ℕ) [NeZero d] (k : ℕ) 
     add_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) (hO l)
   cases h : M.neighborFacet i b with
   | none =>
-    rw [normalFluxJump_eq_zero D q (M.neighborFacet_eq_none_iff.1 h)]
+    rw [normalFluxJump_of_isBoundaryFacet D q (M.neighborFacet_eq_none_iff.1 h)]
     simp only [map_zero, Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
       integral_zero, mul_zero]
     exact mul_nonneg (by positivity) (Finset.sum_nonneg fun l _ ↦ hterm l)
