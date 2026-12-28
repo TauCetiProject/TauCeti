@@ -157,16 +157,9 @@ theorem neg_fifty_one_lt_discr_of_classNumber_eq_one_of_three_dvd_discr
     rw [UpperHalfPlane.coe_im, im_cmPoint]
     gcongr
     exact_mod_cast (by omega : (51 : ℤ) ≤ -discr K)
-  -- Every row `r` here has `r ∉ ℤ²`, so `g_r(τ) ≠ 0`.
+  -- Every row `r` here has second coordinate `1/3` or `2/3`, so `g_r(τ) ≠ 0`.
   have hne {r : Fin 2 → ℝ} (hr : r 1 = 1 / 3 ∨ r 1 = 2 / 3) : siegelFunction r τ ≠ 0 :=
-    siegelFunction_ne_zero (fun s hs ↦ by
-      have h1 : r 1 = s 1 := congrFun hs 1
-      have h3 : ((3 * s 1 : ℤ) : ℝ) = 1 ∨ ((3 * s 1 : ℤ) : ℝ) = 2 := by
-        push_cast
-        rcases hr with hr | hr
-        exacts [.inl (by linarith), .inr (by linarith)]
-      norm_cast at h3
-      omega) (UpperHalfPlane.im_pos τ)
+    siegelFunction_ne_zero_of_apply_eq_third hr (UpperHalfPlane.im_pos τ)
   obtain ⟨x, hx⟩ :=
     exists_map_eq_prod_siegelFunction_third_pow_twelve_of_classNumber_eq_one hK h h3 φ
   refine (one_le_norm_of_map_eq_pow hcard hx ?_ (by norm_num)).not_gt ?_
