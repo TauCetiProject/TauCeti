@@ -71,7 +71,6 @@ variable {F : Type*} [Field F] [Finite F]
 a list of pairs `(gᵢ, eᵢ)`, with the `gᵢ` pairwise distinct, every exponent `eᵢ` positive and every
 `gᵢ` certified irreducible by Rabin's conditions, such that `f = C c * ∏ᵢ gᵢ ^ eᵢ`. Repeated
 factors are recorded by their exponents. -/
-@[ext]
 structure FiniteFieldFactorPresentation (f : F[X]) where
   /-- The scalar `c`, which is the leading coefficient of `f`. -/
   scalar : F
@@ -170,6 +169,17 @@ particular any two presentations of the same polynomial have the same scalar. -/
 theorem scalar_eq_leadingCoeff : P.scalar = f.leadingCoeff := by
   conv_rhs => rw [P.eq_C_mul_prod]
   rw [leadingCoeff_mul, leadingCoeff_C, P.monic_prod.leadingCoeff, mul_one]
+
+/-- Two factor presentations of the same polynomial are equal as soon as their factor lists are:
+the scalars agree by `scalar_eq_leadingCoeff`. -/
+@[ext]
+theorem ext {P Q : FiniteFieldFactorPresentation f} (h : P.factors = Q.factors) : P = Q := by
+  have hs : P.scalar = Q.scalar := by rw [P.scalar_eq_leadingCoeff, Q.scalar_eq_leadingCoeff]
+  cases P
+  cases Q
+  cases hs
+  cases h
+  rfl
 
 /-- **Soundness of finite-field factor presentations**: the presented factors, repeated with
 their exponents, are the normalized irreducible factors of the presented polynomial. -/
