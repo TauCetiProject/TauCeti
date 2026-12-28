@@ -607,6 +607,43 @@ theorem continuous_twistedSection [∀ x, TopologicalSpace (E x)] [TopologicalSp
   exact (h₁.tmul_section (𝕜 := ℂ) h₂).congr fun y ↦ congrArg (TotalSpace.mk (y.1, y.2.proj))
     (twistedSection_eq ρ hρ hα y.1 y.2.snd).symm
 
+include hα in
+/-- **Local frames of `pr_X^* E ⊗ U`.** Let `p` be a local section of `P`, continuous at `b`, and
+`e` a local section of `pr_X^* E`, continuous and nonzero at `q = (x, b)`. Then `e ⊗ [x, p, 1]` is
+continuous and nonzero at `q`, and if `α x (p b) = c • e q`, the section of `pr_X^* E ⊗ U` given by
+`α` is `c` times this frame at `q`. -/
+theorem continuousAt_tmul_mk_and_ne_zero_and_twistedSection_eq_smul
+    [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+    [VectorBundle ℂ F E] {p : ∀ b, P b} {e : ∀ q : X × B, E q.1} {q : X × B} {c : ℂ}
+    (hp : ContinuousAt (fun b ↦ TotalSpace.mk' G b (p b)) q.2)
+    (he : ContinuousAt (fun q : X × B ↦ TotalSpace.mk' F q.1 (e q)) q) (he₀ : e q ≠ 0)
+    (hαe : α q.1 (p q.2) = c • e q) :
+    ContinuousAt (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℂ F ℂ)
+      (E := fun q ↦ (⇑(ContinuousMap.fst : C(X × B, X)) *ᵖ E) q ⊗[ℂ] UniversalLine P ρ hρ q) q
+      ((e q : (⇑(ContinuousMap.fst : C(X × B, X)) *ᵖ E) q) ⊗ₜ[ℂ] mk ρ hρ q.1 (p q.2) 1)) q ∧
+    (e q : (⇑(ContinuousMap.fst : C(X × B, X)) *ᵖ E) q) ⊗ₜ[ℂ] mk ρ hρ q.1 (p q.2) 1 ≠ 0 ∧
+    twistedSection ρ hρ α q =
+      c • ((e q : (⇑(ContinuousMap.fst : C(X × B, X)) *ᵖ E) q) ⊗ₜ[ℂ] mk ρ hρ q.1 (p q.2) 1) := by
+  have (x : X) : IsTopologicalAddGroup (E x) := VectorBundle.isTopologicalAddGroup ℂ F E x
+  have (x : X) : ContinuousSMul ℂ (E x) := VectorBundle.continuousSMul ℂ F E x
+  refine ⟨?_, tmul_ne_zero he₀ ((mk_eq_zero_iff ρ hρ q.1 (p q.2) 1).not.2 one_ne_zero), ?_⟩
+  · have h₁ : ContinuousAt (fun q : X × B ↦
+        TotalSpace.mk' F (E := ⇑(ContinuousMap.fst : C(X × B, X)) *ᵖ E) q (e q)) q :=
+      (inducing_pullbackTotalSpaceEmbedding F E _).continuousAt_iff.2 (continuousAt_id.prodMk he)
+    have hmk : Continuous fun y : X × TotalSpace G P ↦ TotalSpace.mk' ℂ (E := UniversalLine P ρ hρ)
+        (y.1, y.2.proj) (mk ρ hρ y.1 y.2.snd 1) :=
+      continuous_totalSpaceMk_mk hρ (p := fun y : X × TotalSpace G P ↦ y.2.snd) continuous_fst
+        continuous_snd continuous_const
+    have h₂ : ContinuousAt (fun q : X × B ↦ TotalSpace.mk' ℂ (E := UniversalLine P ρ hρ) q
+        (mk ρ hρ q.1 (p q.2) 1)) q :=
+      hmk.continuousAt.comp (f := fun q : X × B ↦ (q.1, TotalSpace.mk' G q.2 (p q.2)))
+        (continuousAt_fst.prodMk (hp.comp continuousAt_snd))
+    exact h₁.tmul_section (𝕜 := ℂ) (E₂ := UniversalLine P ρ hρ) (b := fun q ↦ q)
+      (w := fun q ↦ mk ρ hρ q.1 (p q.2) 1) h₂
+  · refine (twistedSection_eq ρ hρ hα q.1 (p q.2)).trans ?_
+    rw [hαe]
+    exact (TensorProduct.smul_tmul' _ _ _).symm
+
 end Section
 
 end UniversalLine

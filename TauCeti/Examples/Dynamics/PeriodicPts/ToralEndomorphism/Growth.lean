@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism.Growth
 import Mathlib.Data.Int.NatAbs
 import TauCeti.Analysis.Matrix.Charpoly.Roots
-import TauCeti.Analysis.SpecificLimits.LogOneSubPow
+import TauCeti.Analysis.SpecificLimits.Log.OneSubPow
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
 
 /-!

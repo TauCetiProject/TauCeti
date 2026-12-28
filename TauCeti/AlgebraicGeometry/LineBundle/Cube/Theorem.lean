@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.UnionOfSlices
 import TauCeti.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
 import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
@@ -22,10 +23,12 @@ import TauCeti.AlgebraicGeometry.LineBundle.Fiber.ClosedSubscheme
 import TauCeti.AlgebraicGeometry.LineBundle.GeometricPushout
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -331,6 +334,52 @@ private theorem eq_one_of_slices_of_isLocalRing {R : CommRingCat.{u}} [IsLocalRi
     (hg₁.trans hι)
 
 include H hsX hsXb hsB hsBx hx₀ hb₀ in
+private theorem pullback_fromSpecStalk_eq_one_of_slices {T : Scheme.{u}} {t : T ⟶ Spec (.of K)}
+    {r : Q ⟶ T} (HQ : IsPullback q r (pX ≫ f) t) (c : LineBundleClass Q)
+    (hcX : pullback (Limits.pullback.fst q sX) c = 1)
+    (hcB : pullback (Limits.pullback.fst q sB) c = 1) (s : T)
+    (hc : pullback (r.fiberι s) c = 1) :
+    pullback (Limits.pullback.fst r (T.fromSpecStalk s)) c = 1 := by
+  have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have := GeometricallyIntegral.comp_of_isPullback H
+  have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
+  have : GeometricallyIntegral r := MorphismProperty.of_isPullback HQ inferInstance
+  have Hσ := IsPullback.of_hasPullback r (T.fromSpecStalk s)
+  refine eq_one_of_slices_of_isLocalRing H hsX hsXb hsB hsBx hx₀ hb₀
+    (R := T.presheaf.stalk s) (t := T.fromSpecStalk s ≫ t) (Hσ.paste_horiz HQ) _ ?_ ?_ ?_
+  · exact pullback_fst_comp_pullback_eq_one hcX _
+  · exact pullback_fst_comp_pullback_eq_one hcB _
+  · refine (pullback_fiberι_pullback_eq_one_iff c r Hσ _).2 ?_
+    have : T.fromSpecStalk s (IsLocalRing.closedPoint (T.presheaf.stalk s)) = s :=
+      Scheme.fromSpecStalk_closedPoint
+    rwa [this]
+
+include H hsX hsXb hsB hsBx hx₀ hb₀ in
+/-- On a product of two pointed proper geometrically integral schemes, a class over an
+arbitrary test scheme is trivial if its two axis restrictions and all its residue fibres
+are trivial. -/
+theorem eq_one_of_isPullback_of_slices_of_forall_fiber {T : Scheme.{u}} {t : T ⟶ Spec (.of K)}
+    {r : Q ⟶ T} (HQ : IsPullback q r (pX ≫ f) t) (c : LineBundleClass Q)
+    (hcX : pullback (Limits.pullback.fst q sX) c = 1)
+    (hcB : pullback (Limits.pullback.fst q sB) c = 1)
+    (hc : ∀ s, pullback (r.fiberι s) c = 1) : c = 1 := by
+  have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have := GeometricallyIntegral.comp_of_isPullback H
+  have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
+  have : IsIso (pX ≫ f).appTop :=
+    (pX ≫ f).isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
+  let e := HQ.lift (t ≫ x₀ ≫ sX) (𝟙 T)
+    (by simp only [Category.assoc, reassoc_of% hsX, hx₀, Category.comp_id, Category.id_comp])
+  refine eq_one_of_forall_pullback_fromSpecStalk_eq_one (e := e) (HQ.lift_snd _ _ _) (fun V ↦ ?_) c
+    (fun s ↦ pullback_fromSpecStalk_eq_one_of_slices H hsX hsXb hsB hsBx hx₀ hb₀ HQ c hcX hcB
+      s (hc s)) ?_
+  · have := isIso_app_of_isPullback_of_isIso_appTop HQ V
+    exact (ConcreteCategory.bijective_of_isIso (r.app V)).2
+  · apply pullback_eq_one_of_comp_eq hcX (x := t ≫ x₀)
+    dsimp only [e]
+    rw [HQ.lift_fst, Category.assoc]
+
+include H hsX hsXb hsB hsBx hx₀ hb₀ in
 /-- **The theorem of the cube** (relative form, over cartesian squares). Let `X` and `B` be proper
 and geometrically integral over a field `K`, with rational points `x₀` and `b₀`, let
 `P = X ×_K B`, with slices `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)`, and let `T` be a connected
@@ -344,25 +393,11 @@ theorem eq_one_of_isPullback_of_slices {T : Scheme.{u}} [PreconnectedSpace T] {t
     (hc : pullback (r.fiberι t₀) c = 1) : c = 1 := by
   have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
   have := GeometricallyIntegral.comp_of_isPullback H
-  have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
-  have : GeometricallyIntegral r := MorphismProperty.of_isPullback HQ inferInstance
-  have : IsIso (pX ≫ f).appTop :=
-    (pX ≫ f).isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
-  refine eq_one_of_pullback_fiberι_eq_one HQ (e := HQ.lift (t ≫ x₀ ≫ sX) (𝟙 T)
-    (by simp only [Category.assoc, reassoc_of% hsX, hx₀, Category.comp_id, Category.id_comp]))
-    (HQ.lift_snd _ _ _) (fun V ↦ ?_) c (fun s hs ↦ ?_) hc ?_
-  · have := isIso_app_of_isPullback_of_isIso_appTop HQ V
-    exact (ConcreteCategory.bijective_of_isIso (r.app V)).2
-  · have Hσ := IsPullback.of_hasPullback r (T.fromSpecStalk s)
-    refine eq_one_of_slices_of_isLocalRing H hsX hsXb hsB hsBx hx₀ hb₀
-      (R := T.presheaf.stalk s) (t := T.fromSpecStalk s ≫ t) (Hσ.paste_horiz HQ) _ ?_ ?_ ?_
-    · exact pullback_fst_comp_pullback_eq_one hcX _
-    · exact pullback_fst_comp_pullback_eq_one hcB _
-    · refine (pullback_fiberι_pullback_eq_one_iff c r Hσ _).2 ?_
-      have : T.fromSpecStalk s (IsLocalRing.closedPoint (T.presheaf.stalk s)) = s :=
-        Scheme.fromSpecStalk_closedPoint
-      rwa [this]
-  · exact pullback_eq_one_of_comp_eq hcX (x := t ≫ x₀) (by rw [HQ.lift_fst, Category.assoc])
+  have hall : ∀ s, pullback (r.fiberι s) c = 1 := Set.eq_univ_iff_forall.mp
+    ((isClopen_setOf_pullback_fiberι_eq_one HQ c
+      (pullback_fromSpecStalk_eq_one_of_slices H hsX hsXb hsB hsBx hx₀ hb₀ HQ c hcX hcB)).eq_univ
+        ⟨t₀, hc⟩)
+  exact eq_one_of_isPullback_of_slices_of_forall_fiber H hsX hsXb hsB hsBx hx₀ hb₀ HQ c hcX hcB hall
 
 
 /-! ### Products in the category of schemes over `K` -/
@@ -397,22 +432,11 @@ theorem eq_one_of_pullback_slices_eq_one {U V W : Over (Spec (.of K))} [IsProper
   -- The slice over `w₀` is the fibre over its image, up to extension of the residue field.
   have Hw : IsPullback
       (CartesianMonoidalCategory.lift (𝟙 (U ⊗ V)) (toUnit (U ⊗ V) ≫ w₀)).left (U ⊗ V).hom
-      (snd (U ⊗ V) W).left w₀.left := by
-    refine IsPullback.of_right (h₁₂ := (fst (U ⊗ V) W).left) (h₂₂ := W.hom)
-      (v₁₃ := (U ⊗ V).hom) ?_ ?_ HQ
-    · have : IsIso (𝟙 (𝟙_ (Over (Spec (.of K)))).left) := IsIso.id _
-      rw [← Over.comp_left, lift_fst, hpt w₀]
-      exact .of_horiz_isIso ⟨(Category.id_comp _).trans (Category.comp_id (U ⊗ V).hom).symm⟩
-    · rw [← Over.comp_left, lift_snd, Over.comp_left, Over.toUnit_left]
+      (snd (U ⊗ V) W).left w₀.left :=
+    HQ.flip.of_sections (hpt w₀) (by rw [← Over.comp_left, lift_fst, Over.id_left])
+      (by rw [← Over.comp_left, lift_snd, Over.comp_left, Over.toUnit_left])
   -- `pullback_fiberι_pullback_eq_one_iff` below needs `(U ⊗ V) ⊗ W ⟶ W` to be proper and
   -- geometrically integral, which it is as a base change of `U ⊗ V ⟶ Spec K`.
-  have : IsProper (fst U V).left := MorphismProperty.of_isPullback H.flip inferInstance
-  have : IsProper (U ⊗ V).hom := by
-    rw [← Over.w (fst U V)]
-    infer_instance
-  have : GeometricallyIntegral (U ⊗ V).hom := by
-    rw [← Over.w (fst U V)]
-    exact GeometricallyIntegral.comp_of_isPullback H
   have : IsProper (snd (U ⊗ V) W).left := MorphismProperty.of_isPullback HQ inferInstance
   have : GeometricallyIntegral (snd (U ⊗ V) W).left :=
     MorphismProperty.of_isPullback HQ inferInstance
@@ -430,10 +454,11 @@ theorem eq_one_of_pullback_slices_eq_one {U V W : Over (Spec (.of K))} [IsProper
   · rw [hw, pullback_one]
 
 open scoped CategoryTheory.MonObj in
--- Rewrite before `Over.tensorObj_left` unfolds the triple product in the type of `cubeClass`.
+-- Not a simp lemma: `cubeClass_eq_one_of_isReduced` (`Cube/ReducedBase.lean`) is the `@[simp↓]`
+-- form, and covers this case since a field is reduced and Noetherian and every scheme over it is
+-- flat.
 /-- **The cube class of a line bundle is trivial** on every proper geometrically integral monoid
 scheme over a field, in particular on every abelian variety. -/
-@[simp↓]
 theorem cubeClass_eq_one {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
     [GeometricallyIntegral G.hom] (c : LineBundleClass G.left) : cubeClass c = 1 := by
   have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom

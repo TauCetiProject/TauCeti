@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.RamificationInertia.DoubleCoset.Invariant.Basic
-public import TauCeti.NumberTheory.RamificationInertia.HilbertTheory.Unramified
 public import TauCeti.FieldTheory.Galois.FixedField
+public import Mathlib.RingTheory.Unramified.Locus
 import TauCeti.NumberTheory.RamificationInertia.Splitting
+import TauCeti.RingTheory.Invariant.Etale
 import TauCeti.RingTheory.IsGaloisGroup.Dedekind
 
 /-!
@@ -20,14 +21,15 @@ closure of `A` in the fixed field `M ^ H`. A maximal ideal `p` of `A` splits com
 exactly when every decomposition group above `p` is contained in `H`, and is unramified in `C`
 exactly when every inertia group above `p` is contained in `H`.
 
-This criterion includes imperfect residue fields. It specializes the invariant-ring criterion
-`TauCeti.RamificationInertia.isUnramifiedIn_iff_forall_inertia_le`, using the integral-closure
-Galois actions and the finiteness and flatness supplied by a Dedekind base.
+The criterion for unramifiedness includes imperfect residue fields, and holds for every ideal `p` of
+`A`. It specializes the invariant-ring criterion
+`Ideal.isUnramifiedIn_iff_forall_inertia_le_of_isInvariant`: `Gal(M/K)` acts faithfully on the
+domain `B` with invariants `A`, the invariants of `H` are `C`, and `C` is finite over `A`.
 
 The fixed field of `H₁ ⊓ H₂` is the compositum of the fixed fields of `H₁` and `H₂`.
-The subgroup criteria therefore prove that a maximal ideal splits completely, or is unramified,
-in that compositum exactly when it has the corresponding property in both constituents. No
-finiteness or separability assumption on the residue fields is needed.
+The subgroup criteria therefore prove that a maximal ideal splits completely, or an ideal is
+unramified, in that compositum exactly when it has the corresponding property in both
+constituents. No finiteness or separability assumption on the residue fields is needed.
 
 ## Main results
 
@@ -99,11 +101,10 @@ theorem ncard_primesOver_eq_finrank_iff_forall_stabilizer_le_of_isIntegralClosur
       (A := A) (B := B) (G := Gal(M/K)) Q H C]
     exact h Q ⟨inferInstance, inferInstance⟩
 
-/-- A maximal ideal of a Dedekind base is unramified in the integral closure inside `M ^ H`
+/-- An ideal of a Dedekind base is unramified in the integral closure inside `M ^ H`
 exactly when every inertia group above it is contained in `H`. This statement does not assume
 that any residue field is finite or perfect. -/
-theorem isUnramifiedIn_iff_forall_inertia_le_of_isIntegralClosure
-    (p : Ideal A) [p.IsMaximal] :
+theorem isUnramifiedIn_iff_forall_inertia_le_of_isIntegralClosure (p : Ideal A) :
     Algebra.IsUnramifiedIn C p ↔
       ∀ Q ∈ p.primesOver B, Q.inertia Gal(M/K) ≤ H := by
   obtain ⟨_, _, _, _⟩ :=
@@ -113,7 +114,8 @@ theorem isUnramifiedIn_iff_forall_inertia_le_of_isIntegralClosure
     (A := A) (B := B) H C
   obtain ⟨_, _, _⟩ := TauCeti.IsIntegralClosure.isDedekindDomain_and_finite_and_flat_fixedField
     (A := A) (K := K) (M := M) H C
-  exact TauCeti.RamificationInertia.isUnramifiedIn_iff_forall_inertia_le A C H p
+  have : FaithfulSMul Gal(M/K) B := IsGaloisGroup.faithful A
+  exact isUnramifiedIn_iff_forall_inertia_le_of_isInvariant H p
 
 section Compositum
 
@@ -157,10 +159,10 @@ theorem ncard_primesOver_inf_eq_finrank_iff_of_isIntegralClosure
 include K M B H₁ H₂ in
 /-- **Unramifiedness in a compositum over a Dedekind base.** Let `C₁`, `C₂`, and `C₁₂` be
 the integral closures of `A` in `M ^ H₁`, `M ^ H₂`, and `M ^ (H₁ ⊓ H₂)`, respectively.
-Then a maximal ideal of `A` is unramified in `C₁₂` exactly when it is unramified in both
+Then an ideal of `A` is unramified in `C₁₂` exactly when it is unramified in both
 `C₁` and `C₂`. By `Subgroup.fixedField_inf`, the fraction field of `C₁₂` is the compositum
 of the fraction fields of `C₁` and `C₂`. -/
-theorem isUnramifiedIn_inf_iff_of_isIntegralClosure (p : Ideal A) [p.IsMaximal] :
+theorem isUnramifiedIn_inf_iff_of_isIntegralClosure (p : Ideal A) :
     Algebra.IsUnramifiedIn C₁₂ p ↔
       Algebra.IsUnramifiedIn C₁ p ∧ Algebra.IsUnramifiedIn C₂ p := by
   rw [isUnramifiedIn_iff_forall_inertia_le_of_isIntegralClosure

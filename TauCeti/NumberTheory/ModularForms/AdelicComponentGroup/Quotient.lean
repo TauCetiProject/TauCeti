@@ -34,6 +34,8 @@ directions when `Γ_{g,U}` acts properly discontinuously on `ℍ`.
 ## Main results
 
 * `TauCeti.AdelicExamples.GL2.componentGroupPSL_mono`: `U' ≤ U` gives an inclusion of images.
+* `TauCeti.AdelicExamples.GL2.componentGroupPSL_eq_map_sl2zToPSL2R`: if `Γ_{g,U}` comes from
+  `Γ ≤ SL₂(ℤ)`, its image in `PSL₂(ℝ)` is that of `Γ`.
 * `TauCeti.AdelicExamples.GL2.conjAct_smul_componentGroupPSL`: the image of `Γ_{qgu,U}` in
   `PSL₂(ℝ)` is the conjugate of that of `Γ_{g,U}` by the image of `q`.
 * `TauCeti.AdelicExamples.GL2.componentQuotientConjHomeomorph_mk` and
@@ -78,6 +80,23 @@ theorem mem_componentGroupPSL_iff {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ
     x ∈ componentGroupPSL U g ↔
       ∃ γ : GL(2, ℚ)⁺, (γ : GL (Fin 2) ℚ) ∈ componentGroup U g ∧ ratPosToPSL2R γ = x := by
   simp [componentGroupPSL, Subgroup.mem_map, Subgroup.mem_subgroupOf]
+
+/-- If `Γ_{g,U}` is the image in `GL₂(ℚ)` of a subgroup `Γ` of `SL₂(ℤ)`, then its image in
+`PSL₂(ℝ)` is that of `Γ`. -/
+theorem componentGroupPSL_eq_map_sl2zToPSL2R {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
+    {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} {Γ : Subgroup SL(2, ℤ)}
+    (h : componentGroup U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ)) :
+    componentGroupPSL U g = Γ.map sl2zToPSL2R := by
+  ext x
+  rw [mem_componentGroupPSL_iff, Subgroup.mem_map]
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    obtain ⟨δ, hδ, hδγ⟩ := Subgroup.mem_map.1 (h ▸ hγ)
+    exact ⟨δ, hδ, (ratPosToPSL2R_eq_sl2zToPSL2R hδγ.symm).symm⟩
+  · rintro ⟨δ, hδ, rfl⟩
+    have hmem : SpecialLinearGroup.mapGL ℚ δ ∈ componentGroup U g :=
+      h ▸ Subgroup.mem_map_of_mem _ hδ
+    exact ⟨⟨_, componentGroup_le_glpos U g hmem⟩, hmem, ratPosToPSL2R_eq_sl2zToPSL2R rfl⟩
 
 /-- Shrinking `U` shrinks the image of `Γ_{g,U}` in `PSL₂(ℝ)`. -/
 theorem componentGroupPSL_mono {U U' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (h : U' ≤ U)

@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.GroupAction.Closure
 import Mathlib.Dynamics.PeriodicPts.Lemmas
+import Mathlib.GroupTheory.Perm.ClosureSwap
 
 /-!
 # Transpositions and the number of orbits
@@ -54,7 +55,9 @@ the orbit being walked round comes back to its starting point, that is, that `b`
 `σ`. Every point of a finite type is periodic (`Function.Injective.mem_periodicPts`), which is how
 the merging orbit-count steps below supply that. In particular, a transposition of two points on
 two disjoint cycles of a permutation of a finite type merges them into one cycle
-(`Equiv.Perm.IsCycleOn.swap_mul_union`).
+(`Equiv.Perm.IsCycleOn.swap_mul_union`). The cycles of the product are described in this case by
+`TauCeti.sameCycle_swap_mul_iff_of_mem_periodicPts_of_not_sameCycle`, and those that contain neither
+`a` nor `b` do not change (`TauCeti.sameCycle_swap_mul_iff_of_not_sameCycle_of_not_sameCycle`).
 
 ⚠ That periodicity is essential for merging rather than a convenience. For the shift on two
 disjoint copies of `ℤ`, with `a` and `b` the two origins, the product `Equiv.swap a b * σ` cuts
@@ -225,6 +228,33 @@ theorem sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle
     h (SameCycle.symm (⟨(i : ℤ), by simpa using hcon⟩ : σ.SameCycle b a))
   refine SameCycle.symm (⟨(m : ℤ), ?_⟩ : (Equiv.swap a b * σ).SameCycle b a)
   simpa using pow_swap_mul_apply_eq hmpos (fun i hi him => ⟨hna i, hmin i hi him⟩) hmb
+
+/-- **The cycles of `Equiv.swap a b * σ` when `a` and `b` lie in different cycles of `σ`.** If `b`
+is a periodic point of `σ`, they are the cycles of `σ`, with those of `a` and `b` merged. -/
+theorem sameCycle_swap_mul_iff_of_mem_periodicPts_of_not_sameCycle
+    (hb : b ∈ Function.periodicPts (σ : α → α)) (h : ¬ σ.SameCycle a b) :
+    (Equiv.swap a b * σ).SameCycle x y ↔ σ.SameCycle x y ∨
+      (σ.SameCycle x a ∨ σ.SameCycle x b) ∧ (σ.SameCycle y a ∨ σ.SameCycle y b) := by
+  have hab := sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle hb h
+  refine ⟨fun hxy ↦ hxy.sameCycle_or_of_swap_mul, ?_⟩
+  rintro (hxy | ⟨hx | hx, hy | hy⟩)
+  · exact hab.swap_mul_of_sameCycle hxy
+  · exact hab.swap_mul_of_sameCycle (hx.trans hy.symm)
+  · exact ((hab.swap_mul_of_sameCycle hx).trans hab).trans (hab.swap_mul_of_sameCycle hy.symm)
+  · exact ((hab.swap_mul_of_sameCycle hx).trans hab.symm).trans
+      (hab.swap_mul_of_sameCycle hy.symm)
+  · exact hab.swap_mul_of_sameCycle (hx.trans hy.symm)
+
+/-- Multiplying by the transposition of `a` and `b` does not change the cycle of a point `x` that
+lies neither in the cycle of `a` nor in that of `b`. -/
+theorem sameCycle_swap_mul_iff_of_not_sameCycle_of_not_sameCycle (ha : ¬ σ.SameCycle x a)
+    (hb : ¬ σ.SameCycle x b) : (Equiv.swap a b * σ).SameCycle x y ↔ σ.SameCycle x y := by
+  have hσ {z : α} (h : (Equiv.swap a b * σ).SameCycle x z) : σ.SameCycle x z :=
+    h.sameCycle_or_of_swap_mul.resolve_right fun H ↦ H.1.elim ha hb
+  refine ⟨hσ, fun h ↦ ?_⟩
+  -- Conversely, `σ` is obtained from the product by the same multiplication.
+  rw [← Equiv.swap_mul_self_mul a b σ] at h
+  exact h.sameCycle_or_of_swap_mul.resolve_right fun H ↦ H.1.elim (ha ∘ hσ) (hb ∘ hσ)
 
 /-- **Merging two cycles by a transposition.** If `σ` is one cycle on `s` and one cycle on a
 disjoint set `t` of a finite type, then for `a ∈ s` and `b ∈ t` the product `Equiv.swap a b * σ`
@@ -449,11 +479,23 @@ theorem orbitCount_lt_card_of_ne_one [Finite α] (h : σ ≠ 1) : orbitCount σ 
   have hle := (Equiv.swap x (σ x) * σ).orbitCount_le_card
   omega
 
+/-- On an infinite type, a product of transpositions has infinitely many orbits, because it fixes
+all but finitely many points. So its `orbitCount` is `0`. -/
+private theorem orbitCount_list_prod_of_infinite [Infinite α] {L : List (Perm α)}
+    (hL : ∀ g ∈ L, g.IsSwap) : orbitCount L.prod = 0 := by
+  have hfin : (MulAction.fixedBy α L.prod)ᶜ.Finite :=
+    mem_closure_isSwap'.1 (list_prod_mem fun g hg => Subgroup.subset_closure (hL g hg))
+  exact orbitCount_eq_zero_of_infinite_fixedBy (Set.infinite_of_finite_compl hfin)
+
 /-- **No factorization into transpositions is shorter than the reflection length.** Every
 factorization of a permutation into transpositions has at least `Nat.card α - orbitCount` factors,
-because each factor removes at most one orbit from the `Nat.card α` orbits of the identity. -/
-theorem card_le_orbitCount_add_length [Finite α] {L : List (Perm α)} (hL : ∀ g ∈ L, g.IsSwap) :
+because each factor removes at most one orbit from the `Nat.card α` orbits of the identity. For an
+infinite `α` this is trivial, as `Nat.card α = 0`. -/
+theorem card_le_orbitCount_add_length {L : List (Perm α)} (hL : ∀ g ∈ L, g.IsSwap) :
     Nat.card α ≤ orbitCount L.prod + L.length := by
+  cases finite_or_infinite α
+  swap
+  · simp
   induction L with
   | nil => simp
   | cons t L ih =>
@@ -556,10 +598,13 @@ plus twice the number of orbits of the group generated by `L`.
 
 This is the disconnected form of `TauCeti.card_add_orbitCount_le_length_add_two`: each orbit
 of the generated group is one connected component of the transposition graph. -/
-theorem card_add_orbitCount_le_length_add_two_mul_card_orbits [Finite α]
+theorem card_add_orbitCount_le_length_add_two_mul_card_orbits
     {L : List (Perm α)} (hL : ∀ g ∈ L, g.IsSwap) :
     Nat.card α + orbitCount L.prod ≤ L.length +
       2 * Nat.card (MulAction.orbitRel.Quotient (Subgroup.closure {g | g ∈ L}) α) := by
+  cases finite_or_infinite α
+  swap
+  · simp [orbitCount_list_prod_of_infinite hL]
   obtain ⟨π, hbound, hpres⟩ := exists_componentPerm L hL
   have hclosure : Subgroup.closure {g | g ∈ L} ≤ cyclePreservingSubgroup π :=
     Subgroup.closure_le _ |>.mpr hpres
@@ -575,12 +620,26 @@ product of `M`. Then the bound
 
 For the surface of a ribbon graph or permutation triple, such a factor merges two cycles of the
 product without joining two components, and so raises the genus. -/
-theorem card_add_orbitCount_add_two_le_length_add_two_mul_card_orbits [Finite α]
+theorem card_add_orbitCount_add_two_le_length_add_two_mul_card_orbits
     {L M : List (Perm α)} (hL : ∀ g ∈ L, g.IsSwap) (hM : ∀ g ∈ M, g.IsSwap)
     (hab : b ∈ MulAction.orbit (Subgroup.closure {g | g ∈ M}) a) (h : ¬ M.prod.SameCycle a b) :
     Nat.card α + orbitCount (L ++ Equiv.swap a b :: M).prod + 2 ≤
       (L ++ Equiv.swap a b :: M).length + 2 * Nat.card
         (MulAction.orbitRel.Quotient (Subgroup.closure {g | g ∈ L ++ Equiv.swap a b :: M}) α) := by
+  cases finite_or_infinite α
+  swap
+  · have hab' : a ≠ b := fun hab => h (hab ▸ SameCycle.refl _ a)
+    have hM₀ : M ≠ [] := by
+      rintro rfl
+      obtain ⟨⟨g, hg⟩, rfl⟩ := hab
+      have hg1 : g = 1 := by simpa using hg
+      exact hab' (by simp [hg1])
+    have hall : ∀ g ∈ L ++ Equiv.swap a b :: M, g.IsSwap :=
+      List.forall_mem_append.2 ⟨hL, List.forall_mem_cons.2 ⟨⟨a, b, hab', rfl⟩, hM⟩⟩
+    have := List.length_pos_iff.2 hM₀
+    rw [orbitCount_list_prod_of_infinite hall, Nat.card_eq_zero_of_infinite, List.length_append,
+      List.length_cons]
+    omega
   obtain ⟨πM, hboundM, hpresM⟩ := exists_componentPerm M hM
   have hcomp : πM.SameCycle a b := by
     obtain ⟨g, rfl⟩ := hab
@@ -609,10 +668,10 @@ theorem card_add_orbitCount_add_two_le_length_add_two_mul_card_orbits [Finite α
   omega
 
 /-- **Hurwitz's transposition bound.** If a list of transpositions generates a group acting
-transitively on a finite type, its length is at least the number of points plus the number of
-cycles of its product, minus two. Equivalently,
+transitively, its length is at least the number of points plus the number of cycles of its product,
+minus two. Equivalently,
 `Nat.card α + orbitCount L.prod ≤ L.length + 2`. -/
-theorem card_add_orbitCount_le_length_add_two [Finite α]
+theorem card_add_orbitCount_le_length_add_two
     {L : List (Perm α)} (hL : ∀ g ∈ L, g.IsSwap)
     (htrans : MulAction.IsPretransitive (Subgroup.closure {g | g ∈ L}) α) :
     Nat.card α + orbitCount L.prod ≤ L.length + 2 := by

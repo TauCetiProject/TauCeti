@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
@@ -27,7 +30,8 @@ points of `G` over the same test scheme viewed over the old base, through the pu
 adjunction, and shows that this identification is multiplicative. On underlying morphisms, the
 identity, product and inverse of points of the base change project to those of `G`. Base change
 of group schemes preserves finite limits, and affineness, flatness, local finite presentation,
-local finiteness of type and smoothness over the base, and base change of a homomorphism preserves
+local finiteness of type, smoothness, étaleness, finiteness, properness, quasi-compactness and
+quasi-separatedness over the base, and base change of a homomorphism preserves
 being an open immersion. For the open-cover criteria for equality of homomorphisms and for being
 a homomorphism, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` and
 `CategoryTheory.Precoverage.ZeroHypercover.isMonHom_of_pullback` in
@@ -49,6 +53,8 @@ a homomorphism, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` and
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_grpMk_apply_left` and
   `TauCeti.GroupScheme.pullback_one_left_fst`: the first projection of a point, and of the unit
   point, of the base change `(Over.pullback s).obj G` of a group object `G` of `Over X`.
+* `TauCeti.GroupScheme.pullback_mul_left_fst`: the multiplication of the base change of a group
+  object `G` of `Over X` projects to the multiplication of `G`.
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_left` and
   `TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_right`: naturality of the
   identification in the test scheme and in the group scheme.
@@ -57,9 +63,12 @@ a homomorphism, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` and
 * `TauCeti.GroupScheme.isAffineHom_pullback_mapGrp_obj_X_hom`,
   `TauCeti.GroupScheme.locallyOfFiniteType_pullback_mapGrp_obj_X_hom`: base change of group
   schemes preserves affineness and local finiteness of type over the base. The instances
-  `flat_pullback_mapGrp_obj_X_hom`, `locallyOfFinitePresentation_pullback_mapGrp_obj_X_hom` and
-  `smooth_pullback_mapGrp_obj_X_hom` do the same for flatness, local finite presentation and
-  smoothness.
+  `flat_pullback_mapGrp_obj_X_hom`, `locallyOfFinitePresentation_pullback_mapGrp_obj_X_hom`,
+  `smooth_pullback_mapGrp_obj_X_hom`, `etale_pullback_mapGrp_obj_X_hom`,
+  `isFinite_pullback_mapGrp_obj_X_hom`, `isProper_pullback_mapGrp_obj_X_hom`,
+  `quasiCompact_pullback_mapGrp_obj_X_hom` and `quasiSeparated_pullback_mapGrp_obj_X_hom` do the
+  same for flatness, local finite presentation, smoothness, étaleness, finiteness, properness,
+  quasi-compactness and quasi-separatedness.
 * `TauCeti.GroupScheme.isOpenImmersion_pullback_mapGrp_map`: the base change of a homomorphism
   of group schemes that is an open immersion is an open immersion.
 
@@ -239,6 +248,23 @@ theorem pullback_one_left_fst :
   (baseChangePointMulEquiv_grpMk_apply_left s 1).symm.trans
     (congrArg Over.Hom.left (map_one (baseChangePointMulEquiv s (Grp.mk G) (Over.mk t))))
 
+/-- The multiplication of the base change of `G` along `s` projects to the multiplication of `G`:
+on `(G ×_X Y) ×_Y (G ×_X Y)`, it is the product in `G` of the projections of the two factors. -/
+theorem pullback_mul_left_fst :
+    μ[((Over.pullback s).mapGrp.obj (Grp.mk G)).X].left ≫ Limits.pullback.fst G.hom s =
+      Limits.pullback.map _ _ _ _ (Limits.pullback.fst G.hom s) (Limits.pullback.fst G.hom s) s
+        Limits.pullback.condition.symm Limits.pullback.condition.symm ≫ μ[G].left := by
+  have h := pullback_mapGrp_mul_left_fst s (Grp.mk G) _
+    (CartesianMonoidalCategory.fst _ _) (CartesianMonoidalCategory.snd _ _)
+  rw [Hom.mul_def, CartesianMonoidalCategory.lift_fst_snd, Category.id_comp] at h
+  refine h.trans (congrArg (· ≫ μ[G].left) (Limits.pullback.hom_ext ?_ ?_))
+  -- `simp only [Over.fst_left, Limits.pullback.map, Limits.pullback.lift_fst]` does not apply:
+  -- the left side projects from the pullback of `((Over.pullback s).mapGrp.obj (Grp.mk G)).X.hom`,
+  -- which is `Limits.pullback.snd G.hom s` only after unfolding `mapGrp.obj`. The terms below rely
+  -- on that unfolding, and on `Limits.pullback.map` unfolding to `Limits.pullback.lift`.
+  · exact (Limits.pullback.lift_fst _ _ _).trans (Limits.pullback.lift_fst _ _ _).symm
+  · exact (Limits.pullback.lift_snd _ _ _).trans (Limits.pullback.lift_snd _ _ _).symm
+
 end GrpObj
 
 /-- Pullback of group schemes along an arbitrary base morphism preserves finite limits. In
@@ -287,5 +313,32 @@ instance locallyOfFinitePresentation_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G 
 instance smooth_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X)) [Smooth G.X.hom] :
     Smooth ((Over.pullback s).mapGrp.obj G).X.hom :=
   inferInstanceAs (Smooth (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of an étale group scheme over `X` is étale over the new base `Y`. -/
+instance etale_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X)) [Etale G.X.hom] :
+    Etale ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (Etale (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of a finite group scheme over `X` is finite over the new base `Y`. -/
+instance isFinite_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X)) [IsFinite G.X.hom] :
+    IsFinite ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (IsFinite (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of a proper group scheme over `X` is proper over the new base `Y`. -/
+instance isProper_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X)) [IsProper G.X.hom] :
+    IsProper ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (IsProper (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of a quasi-compact group scheme over `X` is quasi-compact over the new base
+`Y`. -/
+instance quasiCompact_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X))
+    [QuasiCompact G.X.hom] : QuasiCompact ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (QuasiCompact (Limits.pullback.snd G.X.hom s))
+
+/-- The base change of a quasi-separated group scheme over `X` is quasi-separated over the new base
+`Y`. -/
+instance quasiSeparated_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X))
+    [QuasiSeparated G.X.hom] : QuasiSeparated ((Over.pullback s).mapGrp.obj G).X.hom :=
+  inferInstanceAs (QuasiSeparated (Limits.pullback.snd G.X.hom s))
 
 end TauCeti.GroupScheme

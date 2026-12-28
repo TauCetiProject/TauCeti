@@ -22,8 +22,9 @@ topology with the J1 topology. Keeping them out of instance search lets applicat
 compatible metric without introducing competing global distance structures.
 
 The neighborhood and convergence characterizations use `j1EDist` directly, so they
-do not depend on a choice of compatible metric. The constant path at a point depends continuously on
-the point (`TauCeti.Cadlag.continuous_const`).
+do not depend on a choice of compatible metric. Two paths are inseparable exactly when their values
+at every time are (`TauCeti.Cadlag.inseparable_iff`). The constant path at a point depends
+continuously on the point (`TauCeti.Cadlag.continuous_const`).
 
 ## References
 
@@ -118,6 +119,13 @@ theorem tendsto_iff_j1EDist_tendsto_zero {ι : Type*} {l : Filter ι}
   let := j1PseudoEMetricSpace (E := E)
   simpa only [edist_j1PseudoEMetricSpace] using
     (tendsto_iff_edist_tendsto_0 (l := l) (f := f) (y := x))
+
+/-- Two paths are inseparable for the J1 topology iff their values at every time are. -/
+theorem inseparable_iff {x y : Cadlag E} : Inseparable x y ↔ ∀ t, Inseparable (x t) (y t) := by
+  let := j1PseudoEMetricSpace (E := E)
+  simp only [EMetric.inseparable_iff, edist_j1PseudoEMetricSpace]
+  exact ⟨edist_eq_zero_of_j1EDist_eq_zero, fun h ↦
+    nonpos_iff_eq_zero.1 (j1EDist_le_of_forall_edist_le fun t ↦ (h t).le)⟩
 
 /-- The constant path at `e` depends J1-continuously on `e`. -/
 protected theorem continuous_const : Continuous (const : E → Cadlag E) :=
