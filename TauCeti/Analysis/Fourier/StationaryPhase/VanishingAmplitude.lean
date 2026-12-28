@@ -262,7 +262,7 @@ private theorem exists_bound_iteratedFDeriv_of_forall_notMem_eq_zero {f : P → 
       hx (hsupp (tsupport_iteratedFDeriv_subset j h)), norm_zero]
     exact hB0
 
-omit [MeasurableSpace E] [BorelSpace E] in
+omit [MeasurableSpace E] [BorelSpace E] [NormedSpace ℝ P] in
 /-- A continuous family of maps that is invertible on `T × {x₀}`, for a compact set `T`, is
 invertible on a tube around it. -/
 private theorem exists_isOpen_ball_forall_isInvertible {M : P × E → E →L[ℝ] E →L[ℝ] ℝ}
