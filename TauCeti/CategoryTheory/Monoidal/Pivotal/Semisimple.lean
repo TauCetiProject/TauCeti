@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Biproduct
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Simple
 public import TauCeti.CategoryTheory.Semisimple.Basic
+import TauCeti.CategoryTheory.Monoidal.Pivotal.SplitSimpleFamily
+import TauCeti.CategoryTheory.Semisimple.DualBasis
 
 /-!
 # Pivotal structures on finite semisimple categories
@@ -99,14 +100,10 @@ include k in
 is spherical if and only if the left and right dimensions of every simple object agree. -/
 theorem sphericalCategory_iff_leftDim_eq_rightDim :
     SphericalCategory C ↔ ∀ (X : C) [Simple X], leftDim X = rightDim X := by
-  refine ⟨fun _ X _ ↦ leftDim_eq_rightDim X, fun h ↦ ⟨fun {X} f ↦ ?_⟩⟩
-  obtain ⟨ι, hι, g, hg, hbg, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
-    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
-  -- Conjugate `f` to an endomorphism of `⨁ g` and compare the traces of its diagonal components,
-  -- which are endomorphisms of simple objects.
-  rw [← leftTrace_conj e, ← rightTrace_conj e, leftTrace_biproduct, rightTrace_biproduct]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [leftTrace_eq_smul_leftDim k, rightTrace_eq_smul_rightDim k, h]
+  have := Abelian.hasFiniteBiproducts (C := C)
+  exact ⟨fun _ X _ ↦ leftDim_eq_rightDim X, fun h ↦
+    (isSplitSimpleFamily_simpleClasses (C := C) k).sphericalCategory_iff_leftDim_eq_rightDim.mpr
+      fun S ↦ h S.repr⟩
 
 end Spherical
 
