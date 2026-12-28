@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Weights.RootSystem
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
@@ -53,6 +54,8 @@ weight-space theory. The transport and finrank identities hold over any commutat
   dimension.
 * `LieSubmodule.toSubmodule_map_weightSpace_incl`: inclusion identifies a submodule's weight space
   with its intersection with the ambient weight space.
+* `LieSubmodule.exists_mem_weightSpace_map_mk'`: a weight vector in `N ⊔ N'` maps to a weight
+  vector of the image of `N'` in the quotient by `N`.
 * `LieSubmodule.finrank_inf_weightSpace`: that intersection has the dimension of the submodule's
   weight space.
 * `LieSubmodule.toSubmodule_map_genWeightSpace_incl`: inclusion identifies a submodule's
@@ -333,6 +336,15 @@ theorem toSubmodule_map_weightSpace_incl (N : LieSubmodule R L M) (χ : H → R)
   congr 1
   ext x
   simp
+
+/-- The image in `M ⧸ N` of a weight vector of `M` lying in `N ⊔ N'` is a weight vector, of the
+same weight, of the image of `N'` in `M ⧸ N`. -/
+theorem exists_mem_weightSpace_map_mk' {N N' : LieSubmodule R L M} {χ : H → R} {x : M}
+    (hx : x ∈ weightSpace M χ) (hxN : x ∈ N ⊔ N') :
+    ∃ y ∈ weightSpace (N'.map (Quotient.mk' N)) χ, (y : M ⧸ N) = Quotient.mk' N x := by
+  rw [← Quotient.comap_map_mk', mem_comap] at hxN
+  exact (toSubmodule_map_weightSpace_incl (N'.map (Quotient.mk' N)) χ).ge
+    ⟨map_weightSpace_le ((Quotient.mk' N).restrictLie H) χ ⟨x, hx, rfl⟩, hxN⟩
 
 /-- The intersection of an ambient weight space with a Lie submodule has the dimension of the
 corresponding weight space in the submodule. -/
