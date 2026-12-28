@@ -51,17 +51,10 @@ variable {R : Type u} [CommRing R] {X Y Z : EllObj (Spec (.of R))} {k : ℕ}
 /-! ### Sections over an object of `Ell/R` as sections over its base in the big site -/
 
 -- For an arrow `f : Y ⟶ X`, sections of `f^* ω_X^{⊗k}` are sections of `ω_Y^{⊗k}`.
-private def bigSectionsEquiv (f : Y ⟶ X) (k : ℕ) :
-    Γ((Scheme.Modules.pullback f.base).obj (X.differentialPower k), ⊤) ≃
+private abbrev bigSectionsEquiv (f : Y ⟶ X) (k : ℕ) :
+    Γ((Scheme.Modules.pullback f.base).obj (X.differentialPower k), ⊤) ≃ₗ[Γ(Y.base, ⊤)]
       Γ(Y.differentialPower k, ⊤) :=
-  .ofBijective ((pullbackTensorPowIsoOfIso f.base f.pullbackDifferentialLineIso k).hom.app ⊤)
-    (ConcreteCategory.bijective_of_isIso _)
-
-private theorem bigSectionsEquiv_apply (f : Y ⟶ X)
-    (s : Γ((Scheme.Modules.pullback f.base).obj (X.differentialPower k), ⊤)) :
-    bigSectionsEquiv f k s =
-      (pullbackTensorPowIsoOfIso f.base f.pullbackDifferentialLineIso k).hom.app ⊤ s :=
-  rfl
+  sectionsLinearEquiv (pullbackTensorPowIsoOfIso f.base f.pullbackDifferentialLineIso k) ⊤
 
 -- Pullback along `g : Z ⟶ Y` is restriction along `g.base` for schemes over the base of `X`.
 private theorem bigSectionsEquiv_bigSectionsRestrictLE (g : Z ⟶ Y) (f : Y ⟶ X) {l : Z ⟶ X}
@@ -71,7 +64,7 @@ private theorem bigSectionsEquiv_bigSectionsRestrictLE (g : Z ⟶ Y) (f : Y ⟶ 
         ((comp_base g f).symm.trans (congrArg Hom.base hl)) ⊤ ⊤ g.base.preimage_top.ge s) =
       g.pullbackDifferentialPower k (bigSectionsEquiv f k s) := by
   subst hl
-  rw [bigSectionsEquiv_apply, bigSectionsEquiv_apply, Hom.pullbackDifferentialPower_apply,
+  rw [sectionsLinearEquiv_apply, sectionsLinearEquiv_apply, Hom.pullbackDifferentialPower_apply,
     bigSectionsRestrictLE_apply, Hom.pullbackDifferentialLineIso_comp]
   -- the morphism of bases of `g ≫ f` is `g.base ≫ f.base` by definition
   have key : ((pullbackComp g.base f.base).hom.app (X.differentialPower k) ≫
@@ -95,9 +88,10 @@ private theorem bigSectionsEquiv_of_final (f : Y ⟶ X)
     (t : Γ((Scheme.Modules.pullback (𝟙 X.base)).obj (X.differentialPower k), ⊤)) :
     bigSectionsEquiv f k (bigSectionsRestrictLE (X.differentialPower k) f.base
         (Category.comp_id _) ⊤ ⊤ f.base.preimage_top.ge t) =
-      f.pullbackDifferentialPower k (((pullbackId X.base).hom.app _).app ⊤ t) := by
-  rw [bigSectionsEquiv_apply, Hom.pullbackDifferentialPower_apply,
-    pullbackSectionsLE_pullbackId_hom_app]
+      f.pullbackDifferentialPower k
+        (sectionsLinearEquiv ((pullbackId X.base).app (X.differentialPower k)) ⊤ t) := by
+  rw [sectionsLinearEquiv_apply, sectionsLinearEquiv_apply, Iso.app_hom,
+    Hom.pullbackDifferentialPower_apply, pullbackSectionsLE_pullbackId_hom_app]
 
 /-! ### Gluing -/
 
@@ -123,12 +117,11 @@ theorem existsUnique_pullbackDifferentialPower_eq (s : ∀ i, Γ((Y i).different
   have hF := (isSheaf_bigPresheaf_comp_forget_fpqcTopology (S := X.base)
     (X.differentialPower k)).isSheafFor_ofArrows_over g hf
   rw [Presieve.isSheafFor_arrows_iff] at hF
-  let e : Γ((Scheme.Modules.pullback (𝟙 X.base)).obj F, ⊤) ≃ Γ(F, ⊤) :=
-    .ofBijective (((pullbackId X.base).app F).hom.app ⊤) (ConcreteCategory.bijective_of_isIso _)
+  let e := (sectionsLinearEquiv ((pullbackId X.base).app F) ⊤).toEquiv
   have he (i : ι) (t : Γ((Scheme.Modules.pullback (𝟙 X.base)).obj F, ⊤)) :
       (f i).pullbackDifferentialPower k (e t) = s i ↔
         bigSectionsRestrict F (g i) t = (bigSectionsEquiv (f i) k).symm (s i) := by
-    rw [Equiv.eq_symm_apply, bigSectionsRestrict_eq_bigSectionsRestrictLE]
+    rw [LinearEquiv.eq_symm_apply, bigSectionsRestrict_eq_bigSectionsRestrictLE]
     exact (Eq.congr_left (bigSectionsEquiv_of_final (f i) t)).symm
   refine (e.existsUnique_congr (q := _) fun {t} ↦ (forall_congr' (he · t)).symm).mp
     (hF (fun i ↦ (bigSectionsEquiv (f i) k).symm (s i)) fun i j Z gi gj hg ↦ ?_)
