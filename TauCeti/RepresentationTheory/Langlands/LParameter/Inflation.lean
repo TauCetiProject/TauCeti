@@ -35,7 +35,7 @@ a hypothesis that it induces the action of `Γ`.
 public section
 
 open CategoryTheory WithConv
-open TauCeti.CommHopfAlgCat (pointsAction pointsAction_mk mapValue_pointsAction)
+open TauCeti.CommHopfAlgCat (pointsAction pointsAction_congr mapValue_pointsAction)
 
 namespace TauCeti.LParameter
 
@@ -52,7 +52,7 @@ normal subgroup `N`. The action `ρ'` of `Γ ⧸ N` induces the action of `Γ`. 
 noncomputable def inflateEquiv :
     CrossedCocycle (pointsAction ρ' A) ≃ {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1} :=
   -- A crossed cocycle that is trivial on `N` is locally constant, so it is an L-parameter.
-  (CrossedCocycle.inflateEquiv (pointsAction_mk (η := (η : Γ →* Q)) hρ A)).trans
+  (CrossedCocycle.inflateEquiv (fun γ ↦ pointsAction_congr (hρ γ) A)).trans
     { toFun c := ⟨⟨c.val, .of_isLocallyConstant <|
         CrossedCocycle.isLocallyConstant_iff_isOpen_ker.2 <| Subgroup.isOpen_mono
           (fun γ hγ ↦ CrossedCocycle.mem_ker.2 (c.property γ hγ)) hN⟩, c.property⟩
@@ -62,7 +62,7 @@ noncomputable def inflateEquiv :
 @[simp]
 theorem toCrossedCocycle_inflateEquiv (d : CrossedCocycle (pointsAction ρ' A)) :
     (inflateEquiv hN hρ d).val.toCrossedCocycle =
-      d.inflate (pointsAction_mk (η := (η : Γ →* Q)) hρ A) := by
+      d.inflate (fun γ ↦ pointsAction_congr (hρ γ) A) := by
   simp [inflateEquiv]
 
 @[simp]
