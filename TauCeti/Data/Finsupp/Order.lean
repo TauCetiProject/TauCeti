@@ -18,7 +18,9 @@ A nonnegative finitely supported function into an ordered additive monoid has to
 exactly when it vanishes (`Finsupp.sum_eq_zero_iff_of_nonneg`). If the monoid is moreover
 cancellative, its total sum equals its value at a single index exactly when all off-index values
 vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). Reindexing along a bijection of indices preserves
-and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`). A sum of single-coordinate
+and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`), and pushing a nonnegative
+function forward along any map does not decrease its value at the image of a point
+(`Finsupp.apply_le_mapDomain_apply`). A sum of single-coordinate
 functions at distinct indices is bounded by a nonnegative finitely supported function exactly when
 each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`). When `0` is the
 least value, a function below a single-coordinate function is itself supported at that coordinate
@@ -113,6 +115,18 @@ theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ 
     0 ≤ equivMapDomain e f ↔ 0 ≤ f := by
   simp only [le_def, FunLike.coe_zero, Pi.zero_apply, equivMapDomain_apply]
   exact (e.forall_congr_left (p := fun i ↦ 0 ≤ f i)).symm
+
+/-- Pushing a nonnegative finitely supported function forward along `f` does not decrease its
+value at any point: the value of `mapDomain f x` at `f a` is the sum of the values of `x` on the
+fibre of `f` through `a`, one of which is `x a`. -/
+theorem apply_le_mapDomain_apply {α β M : Type*} [AddCommMonoid M] [Preorder M]
+    [IsOrderedAddMonoid M] {x : α →₀ M} (hx : 0 ≤ x) (f : α → β) (a : α) :
+    x a ≤ mapDomain f x (f a) := by
+  classical
+  by_cases ha : x a = 0
+  · exact ha ▸ mapDomain_nonneg hx (f a)
+  rw [mapDomain_apply_eq_sum]
+  exact Finset.single_le_sum (fun i _ ↦ hx i) (Finset.mem_filter.2 ⟨mem_support_iff.2 ha, rfl⟩)
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
 theorem sum_eq_zero_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
