@@ -262,14 +262,6 @@ end
 
 section
 
-omit [LinearOrder 𝕜] in
-/-- The rank of a filtered list is the rank of the first summand when the predicate
-holds on that summand and fails on the second. -/
-private theorem rank_filter (P : 𝕜 × 𝕜 → Prop) [DecidablePred P]
-    (hA : ∀ a ∈ A, P a) (hB : ∀ b ∈ B, ¬ P b) :
-    (((A + B).filter P).map Prod.fst).sum = (A.map Prod.fst).sum := by
-  rw [Multiset.filter_add, Multiset.filter_eq_self.2 hA, Multiset.filter_eq_nil.2 hB, add_zero]
-
 variable [IsOrderedRing 𝕜]
 
 /-- At the greatest minimizing slope the rank strictly above it is at most `x`. -/
@@ -278,7 +270,7 @@ private theorem rank_above_le_of_greatest {x μ : 𝕜} (hx : 0 ≤ x)
     (hmax : ∀ p ∈ M, p.2 * x + hnExcess M p.2 = hnPolygon M x → p.2 ≤ μ) :
     ((M.filter fun p ↦ μ < p.2).map Prod.fst).sum ≤ x := by
   obtain ⟨A, B, rfl, hA, hB⟩ := exists_eq_add_forall_lt_and_forall_le M Prod.snd μ
-  rw [rank_filter _ hA fun b hb ↦ not_lt.2 (hB b hb)]
+  rw [filter_add_eq_left_of_forall _ hA fun b hb ↦ not_lt.2 (hB b hb)]
   by_contra! h
   have hA0 : A ≠ 0 := by
     rintro rfl
@@ -295,7 +287,8 @@ private theorem rank_above_le_of_greatest {x μ : 𝕜} (hx : 0 ≤ x)
     exact (isLeast_hnPolygon hx hxM).2 ⟨a.2, rfl⟩
   exact haμ.not_ge (hmax a (Multiset.mem_add.2 (.inl ha)) ((hv.antisymm hμ).trans hmin))
 
-/-- There is a slope `μ` minimizing `t * x + hnExcess M t` such that the pieces of slope
+/-- There is a slope `μ` of a piece of `M` minimizing `t * x + hnExcess M t` such that the
+pieces of slope
 `> μ` have total rank at most `x` and those of slope `≥ μ` have total rank at least `x`. -/
 private theorem exists_minimizing_slope (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
     (hxM : x ≤ (M.map Prod.fst).sum) :
@@ -308,13 +301,13 @@ private theorem exists_minimizing_slope (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
     obtain ⟨p, hp, h⟩ := exists_mem_slope_le hM hx hxM t
     have hp' : p ∈ T := Multiset.mem_filter.2
       ⟨hp, (h.trans_eq ht).antisymm ((isLeast_hnPolygon hx hxM).2 ⟨p.2, rfl⟩)⟩
-    exact fun h0 ↦ by simp [h0] at hp'
+    exact Multiset.ne_zero_iff_exists_mem.2 ⟨p, hp'⟩
   let U := T.filter fun p ↦ ((M.filter fun a ↦ p.2 < a.2).map Prod.fst).sum ≤ x
   have hU : U ≠ 0 := by
     obtain ⟨p, hp, hmax⟩ := Multiset.exists_max_image Prod.snd hT
     have hp' : p ∈ U := Multiset.mem_filter.2 ⟨hp, rank_above_le_of_greatest hx hxM
       (Multiset.mem_filter.1 hp).2 fun q hq h ↦ hmax q (Multiset.mem_filter.2 ⟨hq, h⟩)⟩
-    exact fun h0 ↦ by simp [h0] at hp'
+    exact Multiset.ne_zero_iff_exists_mem.2 ⟨p, hp'⟩
   -- Choose the smallest eligible slope. If the second bound fails, the preceding
   -- slope also minimizes and satisfies the first bound.
   obtain ⟨p, hp, hmin⟩ := Multiset.exists_min_image Prod.snd hU
@@ -326,7 +319,7 @@ private theorem exists_minimizing_slope (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
   rw [add_comm] at hsplit
   simp only [OrderDual.toDual_lt_toDual] at hB
   simp only [OrderDual.toDual_le_toDual] at hA
-  rw [hsplit, rank_filter _ hA fun b hb ↦ (hB b hb).not_ge]
+  rw [hsplit, filter_add_eq_left_of_forall _ hA fun b hb ↦ (hB b hb).not_ge]
   by_contra! h
   have hB0 : B ≠ 0 := by
     rintro rfl
@@ -340,7 +333,7 @@ private theorem exists_minimizing_slope (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
   have hbT : b ∈ T := Multiset.mem_filter.2 ⟨hsplit.symm ▸ Multiset.mem_add.2 (.inr hb),
     (hvb.trans_eq hv).antisymm ((isLeast_hnPolygon hx hxM).2 ⟨b.2, rfl⟩)⟩
   have hbU : b ∈ U := Multiset.mem_filter.2 ⟨hbT, by
-    rw [hsplit, rank_filter _ (fun a ha ↦ hbμ.trans_le (hA a ha)) fun q hq ↦
+    rw [hsplit, filter_add_eq_left_of_forall _ (fun a ha ↦ hbμ.trans_le (hA a ha)) fun q hq ↦
       not_lt.2 (hmax q hq)]
     exact h.le⟩
   exact hbμ.not_ge (hmin b hbU)
@@ -371,8 +364,8 @@ theorem exists_hnPolygon_eq_add_mul (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
     rcases Multiset.mem_add.1 hp₀ with h | h
     · exact (hA _ h).ne' hμ
     · exact (hB _ (by simpa using h)).ne hμ
-  rw [rank_filter _ hA fun b hb ↦ not_lt.2 (hN b hb)] at hAx
-  rw [← Multiset.add_assoc, rank_filter _
+  rw [filter_add_eq_left_of_forall _ hA fun b hb ↦ not_lt.2 (hN b hb)] at hAx
+  rw [← Multiset.add_assoc, filter_add_eq_left_of_forall _
     (fun p hp ↦ (Multiset.mem_add.1 hp).elim (fun h ↦ (hA p h).le) (hE p))
     fun b hb ↦ (hB b hb).not_ge] at hxE
   rw [Multiset.map_add, Multiset.sum_add] at hxE

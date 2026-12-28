@@ -107,6 +107,12 @@ theorem exists_eq_add_forall_lt_and_forall_le {α β : Type*} [LinearOrder β] (
   ⟨s.filter (t < f ·), s.filter (¬t < f ·), (filter_add_not _ s).symm,
     fun _ ha ↦ (mem_filter.1 ha).2, fun _ hb ↦ not_lt.1 (mem_filter.1 hb).2⟩
 
+/-- Filtering `A + B` keeps exactly `A` when the predicate holds on `A` and fails on `B`. -/
+theorem filter_add_eq_left_of_forall {α : Type*} {A B : Multiset α}
+    (P : α → Prop) [DecidablePred P] (hA : ∀ a ∈ A, P a) (hB : ∀ b ∈ B, ¬ P b) :
+    (A + B).filter P = A := by
+  rw [filter_add, filter_eq_self.2 hA, filter_eq_nil.2 hB, add_zero]
+
 /-- A map that fixes a multiset and preserves a predicate on its members also fixes the
 filtered multiset. -/
 theorem map_filter_eq_filter_of_map_eq_self {α : Type*} {s : Multiset α} {f : α → α}

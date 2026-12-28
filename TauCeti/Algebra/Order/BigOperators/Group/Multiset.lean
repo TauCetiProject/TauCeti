@@ -132,8 +132,7 @@ theorem exists_eq_add_cons_and_eq_sum_map_add {α β G : Type*} [LinearOrder β]
       have hM' : M' ≠ 0 := by
         rintro rfl
         exact h.not_ge (by simpa using hxM)
-      obtain ⟨y, rfl⟩ := exists_add_of_le h.le
-      have hy : 0 ≤ y := (add_le_add_iff_left (f a)).mp (by simpa only [add_zero] using h.le)
+      obtain ⟨y, hy, rfl⟩ := exists_nonneg_add_of_le h.le
       obtain ⟨A, B, b, c, rfl, hA, hB, hc, hcb, hxc⟩ := ih M' (lt_cons_self _ _) hM'
         hy ((add_le_add_iff_left (f a)).mp hxM)
       refine ⟨a ::ₘ A, B, b, c, (cons_add _ _ _).symm,
