@@ -89,8 +89,7 @@ theorem mem_posTangentConeAt_feasibleSet_of_fderiv_lt (hx : x ∈ feasibleSet g 
     ext j
     exact hdh j
   -- A curve `c` through `x` with velocity `d` along which the equality constraints vanish.
-  obtain ⟨c, hc0, hc, hch⟩ := hH.exists_hasDerivAt_eventually_mem_preimage_singleton hsurj
-    H'.ker_closedComplemented_of_finiteDimensional_range hd
+  obtain ⟨c, hc0, hc, hch⟩ := hH.exists_hasDerivAt_eventually_mem_preimage_singleton hsurj hd
   -- Each active constraint is negative along `c` just after `0`, since its derivative is.
   have hgact : ∀ i, g i x = 0 → ∀ᶠ t in 𝓝[>] (0 : ℝ), g i (c t) < 0 := by
     intro i hi

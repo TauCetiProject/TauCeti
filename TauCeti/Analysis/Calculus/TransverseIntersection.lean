@@ -161,7 +161,7 @@ private theorem exists_isSliceChart_inter_and_tangentConeAt {n : ℕ∞ω} (hn :
         exact hmem z hz
       · simp only [mem_inter_iff, hz, and_false]
     rw [← tangentConeAt_inter_nhds hU, hsets, tangentConeAt_inter_nhds hU]
-    simpa only [hgy, hker] using hg.tangentConeAt_preimage_singleton hrange hkerC
+    simpa only [hgy, hker] using hg.tangentConeAt_preimage_singleton hrange
 
 /-- **A transverse intersection of embedded submanifolds is an embedded submanifold.** Let
 `C^n` charts `e₁` and `e₂` (`n ≠ 0`), with inverses differentiable at the images of `y`, flatten
@@ -271,7 +271,7 @@ theorem exists_isSliceChart_inter_preimage_zero {n : ℕ∞ω} (hn : n ≠ 0) {S
         (S ∩ g ⁻¹' {0}) := by
   obtain ⟨e₂, hy₂, -, hc₂, hs₂, h₂⟩ :=
     hg.exists_isSliceChart_preimage_zero hg' hker hU hyU hC
-  have hlevel := hg.span_tangentConeAt_preimage_singleton hg' hker
+  have hlevel := hg.span_tangentConeAt_preimage_singleton hg'
   rw [hgy] at hlevel
   rw [← hlevel] at htr hI ⊢
   exact exists_isSliceChart_inter_of_span_tangentConeAt_sup_eq_top hn h₁ h₂ hy₁ hy₂ hc₁
@@ -293,7 +293,7 @@ theorem tangentConeAt_inter_preimage_zero {n : ℕ∞ω} (hn : n ≠ 0) {S : Set
       ((Submodule.span 𝕜 (tangentConeAt 𝕜 S y) ⊓ g'.ker : Submodule 𝕜 E) : Set E) := by
   obtain ⟨e₂, hy₂, -, hc₂, hs₂, h₂⟩ :=
     hg.exists_isSliceChart_preimage_zero hg' hker hU hyU hC
-  have hlevel := hg.span_tangentConeAt_preimage_singleton hg' hker
+  have hlevel := hg.span_tangentConeAt_preimage_singleton hg'
   rw [hgy] at hlevel
   rw [← hlevel] at htr hI ⊢
   exact tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top hn h₁ h₂ hy₁ hy₂ hyS hgy hc₁
