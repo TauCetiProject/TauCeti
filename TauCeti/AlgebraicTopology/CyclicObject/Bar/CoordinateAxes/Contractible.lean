@@ -116,9 +116,9 @@ lemma IsFirstBad.eq_nil {P' S S' : List (CoordinateAxesMonoid ι)} (h : IsFirstB
   | nil => rfl
   | cons p P' =>
     obtain ⟨rfl, rfl⟩ := List.cons.inj e
-    have := h.bad.resolve_left (not_not.2 (h'.short u (by simp)))
-    have hc := h'.chain
-    cases P' <;> simp_all [Separated]
+    obtain ⟨w, hw, hsep⟩ := h.bad.resolve_left (not_not.2 (h'.short u (by simp)))
+    refine absurd ((List.isChain_cons.1 h'.chain).1 w ?_) hsep
+    simpa [List.head?_append] using hw
 
 /-- The first bad entry of a list is unique. -/
 lemma IsFirstBad.eq {P P' S S' : List (CoordinateAxesMonoid ι)} (h : IsFirstBad P u S)
@@ -147,8 +147,7 @@ lemma IsFirstBad.not_isClean {P S : List (CoordinateAxesMonoid ι)} (h : IsFirst
     ¬ IsClean (P ++ u :: S) := by
   intro hc
   obtain ⟨v, hv, h'⟩ := h.bad.resolve_left (not_not.2 (hc.short u (by simp)))
-  have := hc.chain.right_of_append
-  cases S <;> simp_all [Separated]
+  exact h' ((List.isChain_cons.1 hc.chain.right_of_append).1 v hv)
 
 /-- Inserting a first entry `1` keeps a list clean. -/
 lemma IsClean.one_cons {L : List (CoordinateAxesMonoid ι)} (h : IsClean L) : IsClean (1 :: L) :=
@@ -375,10 +374,10 @@ lemma not_isFirstBad_merged {P S : List (CoordinateAxesMonoid ι)} (h : c.merged
 
 /-- The entries of the smaller list are nonzero. -/
 lemma merged_ne_zero : ∀ u ∈ c.merged, u ≠ 0 := by
-  have := c.ne_zero
-  have := c.mul_ne_zero
-  simp only [merged, List.mem_append, List.mem_cons] at *
-  grind
+  have h := c.ne_zero
+  simp only [List.forall_mem_append, List.forall_mem_cons] at h
+  rw [merged, List.forall_mem_append, List.forall_mem_cons]
+  exact ⟨h.1, c.mul_ne_zero, h.2.2.2⟩
 
 /-- The entries of the smaller list after the first one are different from `1`. -/
 lemma merged_tail_ne_one : ∀ u ∈ c.merged.tail, u ≠ 1 := by
@@ -392,8 +391,10 @@ lemma merged_tail_ne_one : ∀ u ∈ c.merged.tail, u ≠ 1 := by
     rw [full] at h
     rw [merged]
     rcases hp : c.pre with - | ⟨p, P⟩ <;> rw [hp] at h <;>
-      simp only [List.nil_append, List.cons_append, List.tail_cons, List.mem_append,
-        List.mem_cons] at h ⊢ <;> grind
+      simp only [List.nil_append, List.cons_append, List.tail_cons, List.forall_mem_append,
+        List.forall_mem_cons] at h ⊢
+    · exact h.2
+    · exact ⟨h.1, hlong, h.2.2.2⟩
 
 /-- If `ω` has two different letters, then every coordinate has product zero with an entry of the
 larger list. -/
@@ -492,18 +493,19 @@ lemma not_inner {P Q : List (CoordinateAxesMonoid ι)} (htop : c.full = P ++ u :
   · cases A with
     | nil => simp [h] at hP
     | cons a A =>
-      obtain ⟨rfl, h'⟩ := List.cons.inj h'
+      obtain ⟨rfl, hQ⟩ := List.cons.inj h'
       have hchain := hf.chain
       rw [h, List.append_assoc] at hchain
-      have hsep : Separated u v := by
-        cases A <;> simp_all
+      have hv : v ∈ (A ++ [c.fst]).head? := by
+        simpa [List.head?_append] using (congrArg List.head? hQ).symm
+      have hsep : Separated u v := (List.isChain_cons.1 hchain.right_of_append).1 v hv
       obtain rfl := hsep.resolve_right huv
       obtain rfl : P = [] := by
         by_contra hP'
         obtain ⟨p, P, rfl⟩ := List.exists_cons_of_ne_nil hP'
         exact hne 1 (by simp [htop]) rfl
       refine not_isFirstBad_merged (c := d) (P := A) (u := c.fst)
-        (S := c.snd :: c.post) (by simpa [hbot] using h') c.isShort_fst
+        (S := c.snd :: c.post) (by simpa [hbot] using hQ) c.isShort_fst
         ⟨by simpa using hchain.tail, fun p hp ↦ hf.short p (by simp [h, hp]), hf.bad⟩
 
 /-- Let `y * s = v * u` be nonzero with `y ≠ 1`, and let `R` contain an entry which has product zero
@@ -541,11 +543,12 @@ lemma rank_lt_of_last_of_fst_ne_one (hω : ω.Nontrivial) (hc : c.fst ≠ 1)
     refine tailRank_cons_cons_lt hd hvu h ?_
     obtain ⟨a, ha⟩ := d.isShort_fst.resolve_left hd
     obtain ⟨r, hr, har⟩ := d.exists_mem_full_X_mul_eq_zero hω a
-    have h₁ := d.mul_ne_zero
-    have h₂ : X a * X a ≠ (0 : CoordinateAxesMonoid ι) := by
-      rw [← pow_two]; exact X_pow_ne_zero a 2
-    rw [hfull] at hr
-    exact ⟨r, by grind, ha ▸ har⟩
+    rw [← ha] at har
+    simp only [hfull, List.mem_cons] at hr
+    rcases hr with rfl | rfl | hr
+    · exact absurd har (by rw [ha, ← pow_two]; exact X_pow_ne_zero a 2)
+    · exact absurd har d.mul_ne_zero
+    · exact ⟨r, hr, har⟩
   -- The first entry `v * u` of the last face is short, so `u = 1`. Hence `c.full` has the first bad
   -- entry of `d.merged`, which is not short.
   have hf := isFirstBad_merged hd
@@ -595,10 +598,7 @@ lemma not_last_of_fst_eq_one (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ �
   obtain ⟨rfl, hv⟩ := List.append_inj' hl rfl
   obtain rfl := List.singleton_inj.1 hv
   cases l with
-  | nil =>
-    subst hword
-    obtain ⟨x, y, hxy, hx, hy⟩ := hω
-    simp_all
+  | nil => exact absurd (Cycle.length_nontrivial hω) (by simp [← hword])
   | cons a m =>
     obtain rfl : b = a := by
       by_contra hba
@@ -644,14 +644,13 @@ lemma exists_eq_merged_of_not_isShort {ω : Cycle ι} {P S : List (CoordinateAxe
   have hX₀ : X i * X i ^ (n + 1) ≠ (0 : CoordinateAxesMonoid ι) := hX ▸ X_pow_ne_zero i _
   refine ⟨⟨P, X i, X i ^ (n + 1), S, ?_, ?_, ?_, .inr ⟨i, rfl⟩, hX₀,
     .inl ⟨X_ne_one i, ?_, h.short⟩⟩, by rw [RepetitionCell.merged, hX]⟩
-  · have := X_ne_zero (ι := ι) i
-    simp only [List.mem_append, List.mem_cons] at h₀ ⊢
-    grind
-  · have := X_ne_one (ι := ι) i
-    rcases P with - | ⟨p, P⟩
+  · simp only [List.forall_mem_append, List.forall_mem_cons] at h₀ ⊢
+    exact ⟨h₀.1, X_ne_zero i, hn, h₀.2.2⟩
+  · rcases P with - | ⟨p, P⟩
     · simpa [hn'] using h₁
-    · simp only [List.cons_append, List.tail_cons, List.mem_append, List.mem_cons] at h₁ ⊢
-      grind
+    · simp only [List.cons_append, List.tail_cons, List.forall_mem_append,
+        List.forall_mem_cons] at h₁ ⊢
+      exact ⟨h₁.1, X_ne_one i, hn', h₁.2.2⟩
   · rw [← entriesWord_mul_cons hX₀, hX, hL]
   · have hc := h.chain
     rw [List.isChain_append_singleton_iff] at hc ⊢

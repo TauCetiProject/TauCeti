@@ -306,11 +306,12 @@ theorem exists_eq_X_pow_of_X_mul_ne_zero {i : ι} {y : CoordinateAxesMonoid ι} 
 theorem mul_mul_ne_zero {a b c : CoordinateAxesMonoid ι} (hab : a * b ≠ 0) (hb : b ≠ 1)
     (hbc : b * c ≠ 0) : a * (b * c) ≠ 0 := by
   obtain ⟨i, n, rfl⟩ := exists_eq_X_pow_succ (right_ne_zero_of_mul hab) hb
-  simp only [mul_ne_zero_iff_forall_mem_word, word.map_mul hbc] at *
-  simp only [word_X_pow, FreeAddMonoid.toList_nsmul, FreeAddMonoid.toList_of,
-    List.flatten_replicate_singleton, List.mem_replicate, FreeAddMonoid.toList_add,
-    List.mem_append] at *
-  grind
+  have hi : i ∈ (word (X i ^ (n + 1))).toList := by simp
+  have hab' := (mul_ne_zero_iff_forall_mem_word.1 hab).2.2
+  have hbc' := (mul_ne_zero_iff_forall_mem_word.1 hbc).2.2
+  refine mul_ne_zero_iff_forall_mem_word.2 ⟨left_ne_zero_of_mul hab, hbc, fun j hj k hk ↦ ?_⟩
+  rw [word.map_mul hbc, FreeAddMonoid.toList_add, List.mem_append] at hk
+  exact hk.elim (hab' j hj k) fun hk ↦ (hab' j hj i hi).trans (hbc' i hi k hk)
 
 end Word
 
