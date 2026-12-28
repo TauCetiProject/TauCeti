@@ -30,13 +30,14 @@ For an order `O` over an integrally closed domain `R` with fraction field `F` th
 In a split algebra the converse holds over a principal ideal domain. For every presentation
 `e : B ≃ M₂(F)` the preimage of `M₂(R)` has trace discriminant `R`: the reduced trace is the matrix
 trace, and the Gram matrix of the trace pairing on the matrix units `E₁₁, E₁₂, E₂₁, E₂₂` is a
-permutation matrix of determinant `-1` (`TauCeti.gramDet_traceBilinForm_single_fin_two`). Over a
+permutation matrix of determinant `-1` (`TauCeti.gramDet_traceBilinForm_single`). Over a
 principal ideal domain the maximal orders of `M₂(F)` are the conjugates `g M₂(R) g⁻¹`
 (`TauCeti.IntegralOrder.isMaximalOrder_iff_exists_eq_map_innerAut_bot_matrix`), so every maximal
 order of `B` is the preimage of `M₂(R)` under some presentation. Hence an order of a split
 quaternion algebra over a principal ideal domain is maximal exactly when its trace discriminant is
-`R`. This is the split local case of the criterion that an order over a Dedekind domain is maximal
-exactly when its reduced discriminant is the discriminant of the algebra.
+`R`. This is the split case, over a principal ideal domain, of the criterion that an order over the
+ring of integers of a number field is maximal exactly when its reduced discriminant is the
+discriminant of the algebra (Voight, 15.5.5).
 
 The splitting hypothesis cannot be dropped: in Hamilton's quaternions `ℍ[ℚ,-1,-1]` the Hurwitz
 order is maximal (`TauCeti.QuaternionAlgebra.isMaximalOrder_hurwitzOrder`) with reduced
@@ -62,7 +63,8 @@ discriminant `4 ℤ`.
 ## References
 
 * J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288 (2021), 15.5.3 (maximality
-  in a split algebra, there over a discrete valuation ring) and §15.6 (trace duals).
+  in a split algebra, there over a discrete valuation ring), 15.5.5 (the maximality criterion over
+  the ring of integers of a number field) and §15.6 (trace duals).
 -/
 
 public section
@@ -178,7 +180,8 @@ theorem latticeDiscr_map_bot_matrix (e : ℍ[F,c₁,c₂,c₃] ≃ₐ[F] Matrix 
       Subalgebra.mem_map.2 ⟨u i,
         (single_mem_matrix (⊥ : Subalgebra R F).zero_mem).2 (⊥ : Subalgebra R F).one_mem, rfl⟩
     have hd : discr (fun i ↦ e.symm (u i)) = -1 := by
-      rw [← gramDet_traceBilinForm_single_fin_two F,
+      rw [show (-1 : F) = (-1) ^ (Fintype.card (Fin 2)).choose 2 by simp,
+        ← gramDet_traceBilinForm_single F,
         ← BilinForm.gramDet_comp_equiv _ _ (finProdFinEquiv (m := 2) (n := 2)).symm,
         discr_eq_gramDet, BilinForm.gramDet_def, BilinForm.gramDet_def]
       congr 1
