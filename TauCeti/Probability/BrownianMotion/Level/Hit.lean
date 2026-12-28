@@ -22,6 +22,7 @@ import TauCeti.Probability.Distributions.Levy.Cdf
 import TauCeti.Probability.Distributions.Levy.Transforms
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Countable
+import TauCeti.Probability.Process.HittingTime.Exit
 
 /-!
 # One-dimensional Brownian level-hitting times and Laplace transforms
@@ -241,18 +242,12 @@ probability that a centred Gaussian variable of variance `t` has absolute value 
 theorem measure_forall_le_ne_eq (hB : IsBrownianReal B P) (t : ℝ≥0) (c : ℝ) :
     P {ω | ∀ s ≤ t, B s ω ≠ c} = gaussianReal 0 t {z | |z| < |c|} := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  -- The level is hit by time `t` exactly when its hitting time, a random variable, is at most `t`.
-  have hhit : NullMeasurableSet {ω | ∃ s ≤ t, B s ω = c} P := by
-    have hτ := hB.aemeasurable_hittingAfter_of_isClosed (s := {c}) isClosed_singleton 0
-    refine (hτ.nullMeasurable (measurableSet_Iic (a := (t : WithTop ℝ≥0)))).congr
-      (eventuallyEqSet_iff.2 ?_)
-    filter_upwards [hB.cont] with ω hc
-    rw [mem_preimage, mem_Iic, isClosed_singleton.hittingAfter_le_iff_of_isRightContinuous (X := B)
-      hc.isRightContinuous]
-    simp
+  have havoid : NullMeasurableSet {ω | ∀ s ≤ t, B s ω ≠ c} P :=
+    (measurableSet_singleton c).compl.nullMeasurableSet_forall_mem
+      (fun s ↦ (hB.integrable_eval s).aestronglyMeasurable) hB.cont measurableSet_Iic
   have hcompl : {ω | ∀ s ≤ t, B s ω ≠ c} = {ω | ∃ s ≤ t, B s ω = c}ᶜ := by ext; simp
   have hcompl' : {z : ℝ | |z| < |c|} = {z | |c| ≤ |z|}ᶜ := by ext; simp
-  rw [hcompl, hcompl', prob_compl_eq_one_sub₀ hhit, hB.measure_exists_le_eq,
+  rw [hcompl, hcompl', prob_compl_eq_one_sub₀ (hcompl ▸ havoid).of_compl, hB.measure_exists_le_eq,
     prob_compl_eq_one_sub (measurableSet_le measurable_const continuous_abs.measurable)]
 
 /-- With positive probability, a real Brownian motion does not take a given value `c ≠ 0` by
