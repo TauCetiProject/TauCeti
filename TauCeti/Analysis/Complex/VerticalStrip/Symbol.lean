@@ -49,7 +49,7 @@ real-linear map, given by a real matrix, and rapid symbols along that of an inje
 
 * `TauCeti.mem_moderateSymbols_iff_exists_norm_le`: a moderate symbol is an entire function
   bounded on each vertical strip by a multiple of `(1 + ‖z‖) ^ k`, for some `k : ℕ`.
-* `MvPolynomial.eVerticalStripSeminorm_eval_le`, `MvPolynomial.eval_mem_moderateSymbols`:
+* `MvPolynomial.eWeightedSupSeminorm_eval_le`, `MvPolynomial.eval_mem_moderateSymbols`:
   polynomials are moderate symbols.
 * `TauCeti.comp_mulVec_mem_moderateSymbols`, `TauCeti.comp_mulVec_mem_rapidSymbols`: moderate
   symbols pull back along real matrices, and rapid symbols along injective ones.
@@ -87,23 +87,16 @@ each vertical strip `‖Re z‖ ≤ M`. They form a unital subalgebra of the fun
 def moderateSymbols (ι : Type*) [Fintype ι] : Subalgebra ℂ ((ι → ℂ) → ℂ) where
   carrier := {μ | Differentiable ℂ μ ∧ ∀ M : ℝ, ∃ r : ℝ, eVerticalStripSeminorm M r μ ≠ ∞}
   mul_mem' {μ ν} hμ hν := by
-    refine ⟨hμ.1.mul hν.1, fun M ↦ ?_⟩
-    obtain ⟨r, hr⟩ := hμ.2 M
-    obtain ⟨s, hs⟩ := hν.2 M
-    exact ⟨r + s, ne_top_of_le_ne_top (ENNReal.mul_ne_top hr hs)
-      (eVerticalStripSeminorm_mul_le M r s μ ν)⟩
+    simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def] at hμ hν ⊢
+    exact ⟨hμ.1.mul hν.1, fun M ↦ exists_eWeightedSupSeminorm_mul_ne_top (hμ.2 M) (hν.2 M)⟩
   add_mem' {μ ν} hμ hν := by
-    refine ⟨hμ.1.add hν.1, fun M ↦ ?_⟩
-    obtain ⟨r, hr⟩ := hμ.2 M
-    obtain ⟨s, hs⟩ := hν.2 M
-    refine ⟨min r s, ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hr, hs⟩) ?_⟩
-    exact (eVerticalStripSeminorm_add_le M _ μ ν).trans (add_le_add
-      (eVerticalStripSeminorm_mono le_rfl (min_le_left r s))
-      (eVerticalStripSeminorm_mono le_rfl (min_le_right r s)))
+    simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def] at hμ hν ⊢
+    exact ⟨hμ.1.add hν.1, fun M ↦ exists_eWeightedSupSeminorm_add_ne_top (hμ.2 M) (hν.2 M)⟩
   algebraMap_mem' c := by
-    refine ⟨differentiable_const c, fun M ↦ ⟨0, ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      ((eVerticalStripSeminorm_le_ofReal_iff (norm_nonneg c)).2 fun z _ ↦ ?_)⟩⟩
-    simp
+    refine ⟨differentiable_const c, fun M ↦
+      ⟨0, ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := ‖c‖)) ?_⟩⟩
+    rw [eVerticalStripSeminorm_def]
+    exact eWeightedSupSeminorm_const_le _ le_rfl c
 
 theorem mem_moderateSymbols_iff :
     μ ∈ moderateSymbols ι ↔
@@ -119,15 +112,8 @@ theorem differentiable_of_mem_moderateSymbols (hμ : μ ∈ moderateSymbols ι) 
 theorem mem_moderateSymbols_iff_exists_norm_le :
     μ ∈ moderateSymbols ι ↔ Differentiable ℂ μ ∧ ∀ M : ℝ, ∃ C : ℝ, ∃ k : ℕ, ∀ z : ι → ℂ,
       ‖fun i ↦ (z i).re‖ ≤ M → ‖μ z‖ ≤ C * (1 + ‖z‖) ^ k := by
-  refine and_congr_right fun _ ↦ forall_congr' fun M ↦ ⟨fun ⟨r, hr⟩ ↦ ?_, fun ⟨C, k, hC⟩ ↦ ?_⟩
-  · -- A finite seminorm with exponent `r` gives the degree `⌈-r⌉₊`, as `-⌈-r⌉₊ ≤ r`.
-    refine ⟨(eVerticalStripSeminorm M r μ).toReal, ⌈-r⌉₊,
-      (eVerticalStripSeminorm_neg_natCast_le_ofReal_iff ENNReal.toReal_nonneg).1 ?_⟩
-    rw [ENNReal.ofReal_toReal hr]
-    exact eVerticalStripSeminorm_mono le_rfl (neg_le.2 (Nat.le_ceil _))
-  · refine ⟨-k, ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      ((eVerticalStripSeminorm_neg_natCast_le_ofReal_iff (le_max_right C 0)).2 fun z hz ↦
-        (hC z hz).trans (by gcongr; exact le_max_left C 0))⟩
+  simp only [mem_moderateSymbols_iff, eVerticalStripSeminorm_def,
+    exists_eWeightedSupSeminorm_ne_top_iff_exists_norm_le, Set.mem_ofPred_eq]
 
 /-- A moderate symbol has a polynomial bound with nonnegative constant on each vertical strip. -/
 theorem exists_norm_le_of_mem_moderateSymbols (hμ : μ ∈ moderateSymbols ι) (M : ℝ) :
@@ -173,18 +159,19 @@ open TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- A polynomial `p` has vertical strip seminorm at most `‖p‖₁` with the exponent `-deg p`, on
-every strip: `‖p z‖ ≤ ‖p‖₁ (1 + ‖z‖) ^ deg p` everywhere. -/
-theorem eVerticalStripSeminorm_eval_le (p : MvPolynomial ι ℂ) (M : ℝ) :
-    eVerticalStripSeminorm M (-p.totalDegree) (fun z ↦ eval z p) ≤ ENNReal.ofReal p.l1Norm :=
-  (eVerticalStripSeminorm_neg_natCast_le_ofReal_iff p.l1Norm_nonneg).2 fun z _ ↦
+/-- A polynomial `p` has weighted sup seminorm at most `‖p‖₁` with the exponent `-deg p`, on
+every set, in particular on every vertical strip: `‖p z‖ ≤ ‖p‖₁ (1 + ‖z‖) ^ deg p` everywhere. -/
+theorem eWeightedSupSeminorm_eval_le (p : MvPolynomial ι ℂ) (S : Set (ι → ℂ)) :
+    eWeightedSupSeminorm S (-p.totalDegree) (fun z ↦ eval z p) ≤ ENNReal.ofReal p.l1Norm :=
+  (eWeightedSupSeminorm_neg_natCast_le_ofReal_iff p.l1Norm_nonneg).2 fun z _ ↦
     p.norm_eval_le_l1Norm_mul_one_add_norm_pow z
 
 /-- Every polynomial is a moderate symbol. -/
 theorem eval_mem_moderateSymbols (p : MvPolynomial ι ℂ) :
     (fun z ↦ eval z p) ∈ moderateSymbols ι :=
   ⟨differentiableOn_univ.mp (AnalyticOnNhd.eval_mvPolynomial p).differentiableOn,
-    fun M ↦ ⟨_, ne_top_of_le_ne_top ENNReal.ofReal_ne_top (p.eVerticalStripSeminorm_eval_le M)⟩⟩
+    fun M ↦ ⟨_, ne_top_of_le_ne_top ENNReal.ofReal_ne_top (by
+      rw [eVerticalStripSeminorm_def]; exact p.eWeightedSupSeminorm_eval_le _)⟩⟩
 
 end MvPolynomial
 
@@ -247,9 +234,9 @@ theorem mul_mem_rapidSymbols (hμ : μ ∈ moderateSymbols ι) (hν : ν ∈ rap
     μ * ν ∈ rapidSymbols ι := by
   refine ⟨hμ.1.mul hν.1, fun M r ↦ ?_⟩
   obtain ⟨s, hs⟩ := hμ.2 M
-  have h := eVerticalStripSeminorm_mul_le M s (r - s) μ ν
-  rw [add_sub_cancel] at h
-  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top hs (hν.2 M (r - s))) h
+  have ht := hν.2 M (r - s)
+  rw [eVerticalStripSeminorm_def] at hs ht ⊢
+  exact eWeightedSupSeminorm_mul_ne_top hs ht
 
 /-- **Translation.** Translating a rapid symbol gives a rapid symbol. -/
 theorem comp_add_mem_rapidSymbols (hμ : μ ∈ rapidSymbols ι) (a : ι → ℂ) :
