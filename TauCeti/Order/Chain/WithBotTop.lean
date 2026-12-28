@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Order.WithBot
+import Mathlib.Order.Hom.WithTopBot
 import TauCeti.Order.Chain.Maximal
 import TauCeti.Order.Interval.Set.Card
 
@@ -31,49 +32,72 @@ open Set TauCeti
 
 variable {α : Type*} [Preorder α]
 
+section Adjoin
+
+variable {β : Type*} [Preorder β] {f : α ↪o β} {t : β}
+
+/-- Let `β` be `α` with one element `t` added that is comparable to every element. The maximal
+chains of `β` are those of `α` with `t` added. -/
+private theorem isMaxChain_iff_of_range_eq_compl (hf : range f = {t}ᶜ)
+    (ht : ∀ x, t ≤ x ∨ x ≤ t) {D : Set β} :
+    IsMaxChain (· ≤ ·) D ↔ t ∈ D ∧ IsMaxChain (· ≤ ·) (f ⁻¹' D) := by
+  have eq_or (x : β) : x = t ∨ ∃ a, f a = x :=
+    or_iff_not_imp_left.mpr fun h => hf.symm.subset h
+  simp only [isMaxChain_le_iff_forall]
+  refine ⟨fun ⟨hD, hmax⟩ => ⟨hmax t fun y _ => ht y, fun x hx y hy _ => ?_, fun x hx => ?_⟩,
+    fun ⟨htD, hC, hmax⟩ => ⟨fun x hx y hy _ => ?_, fun x hx => ?_⟩⟩
+  · simpa using hD.total hx hy
+  · refine hmax _ fun y hy => ?_
+    obtain rfl | ⟨y, rfl⟩ := eq_or y
+    · exact (ht _).symm
+    · simpa using hx y hy
+  · obtain rfl | ⟨x, rfl⟩ := eq_or x
+    · exact ht y
+    obtain rfl | ⟨y, rfl⟩ := eq_or y
+    · exact (ht _).symm
+    · simpa using hC.total hx hy
+  · obtain rfl | ⟨x, rfl⟩ := eq_or x
+    · exact htD
+    · exact hmax x fun y hy => by simpa using hx _ hy
+
+/-- Let `β` be `α` with one element `t` added that is comparable to every element. All maximal
+chains of `β` have `n + 2` elements if and only if all maximal chains of `α` have `n + 1`. -/
+private theorem forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (hf : range f = {t}ᶜ)
+    (ht : ∀ x, t ≤ x ∨ x ≤ t) {n : ℕ} :
+    (∀ D : Set β, IsMaxChain (· ≤ ·) D → D.ncard = n + 2) ↔
+      ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 := by
+  refine ⟨fun h C hC => ?_, fun h D hD => ?_⟩
+  · have hpre : f ⁻¹' insert t (f '' C) = C := by
+      have hne (x : α) : f x ≠ t := hf.subset (mem_range_self x)
+      ext
+      simp [hne]
+    have hcard := h (insert t (f '' C))
+      ((isMaxChain_iff_of_range_eq_compl hf ht).mpr ⟨mem_insert _ _, hpre.symm ▸ hC⟩)
+    have hfin := (finite_of_ncard_ne_zero (hcard.trans_ne (by omega))).preimage f.injective.injOn
+    rw [f.injective.ncard_eq_ncard_preimage_add_one hf (mem_insert _ _) hfin, hpre] at hcard
+    omega
+  · obtain ⟨htD, hC⟩ := (isMaxChain_iff_of_range_eq_compl hf ht).mp hD
+    have hcard := h _ hC
+    have hfin := finite_of_ncard_ne_zero (hcard.trans_ne (by omega))
+    rw [f.injective.ncard_eq_ncard_preimage_add_one hf htD hfin, hcard]
+
+end Adjoin
+
 namespace WithBot
 
 /-- A subset of `WithBot α` is a maximal chain if and only if it contains `⊥` and its elements in
 `α` form a maximal chain. -/
 theorem isMaxChain_iff {D : Set (WithBot α)} :
-    IsMaxChain (· ≤ ·) D ↔ ⊥ ∈ D ∧ IsMaxChain (· ≤ ·) ((↑) ⁻¹' D : Set α) := by
-  refine ⟨fun hD => ⟨hD.bot_mem, isMaxChain_le_iff_forall.mpr ⟨?_, fun x hx => ?_⟩⟩,
-    fun ⟨hbot, hC⟩ => isMaxChain_le_iff_forall.mpr ⟨?_, fun x hx => ?_⟩⟩
-  · exact fun x hx y hy hxy => by
-      simpa using hD.isChain hx hy (WithBot.coe_injective.ne hxy)
-  · refine (isMaxChain_le_iff_forall.mp hD).2 x fun y hy => ?_
-    cases y with
-    | bot => simp
-    | coe y => simpa using hx y hy
-  · intro x hx y hy hxy
-    cases x with
-    | bot => simp
-    | coe x =>
-      cases y with
-      | bot => simp
-      | coe y => simpa using hC.isChain hx hy fun h => hxy (congrArg _ h)
-  · cases x with
-    | bot => exact hbot
-    | coe x => exact (isMaxChain_le_iff_forall.mp hC).2 x fun y hy => by simpa using hx y hy
+    IsMaxChain (· ≤ ·) D ↔ ⊥ ∈ D ∧ IsMaxChain (· ≤ ·) ((↑) ⁻¹' D : Set α) :=
+  isMaxChain_iff_of_range_eq_compl (f := coeOrderHom) (range_coe_eq_compl α) fun _ => .inl bot_le
 
 /-- All maximal chains of `WithBot α` have `n + 2` elements if and only if all maximal chains of `α`
 have `n + 1` elements. -/
 theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
     (∀ D : Set (WithBot α), IsMaxChain (· ≤ ·) D → D.ncard = n + 2) ↔
-      ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 := by
-  refine ⟨fun h C hC => ?_, fun h D hD => ?_⟩
-  · have hpre : ((↑) ⁻¹' insert ⊥ ((↑) '' C : Set (WithBot α)) : Set α) = C := by
-      ext
-      simp
-    have hcard := h (insert ⊥ ((↑) '' C)) (isMaxChain_iff.mpr ⟨mem_insert _ _, hpre.symm ▸ hC⟩)
-    have hfin := (finite_of_ncard_ne_zero (hcard.trans_ne (by omega))).preimage
-      WithBot.coe_injective.injOn
-    rw [ncard_eq_ncard_preimage_coe_add_one (mem_insert _ _) hfin, hpre] at hcard
-    omega
-  · obtain ⟨hbot, hC⟩ := isMaxChain_iff.mp hD
-    have hcard := h _ hC
-    have hfin := finite_of_ncard_ne_zero (hcard.trans_ne (by omega))
-    rw [ncard_eq_ncard_preimage_coe_add_one hbot hfin, hcard]
+      ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 :=
+  forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (f := coeOrderHom) (range_coe_eq_compl α)
+    fun _ => .inl bot_le
 
 end WithBot
 
@@ -82,43 +106,15 @@ namespace WithTop
 /-- A subset of `WithTop α` is a maximal chain if and only if it contains `⊤` and its elements in
 `α` form a maximal chain. -/
 theorem isMaxChain_iff {D : Set (WithTop α)} :
-    IsMaxChain (· ≤ ·) D ↔ ⊤ ∈ D ∧ IsMaxChain (· ≤ ·) ((↑) ⁻¹' D : Set α) := by
-  refine ⟨fun hD => ⟨hD.top_mem, isMaxChain_le_iff_forall.mpr ⟨?_, fun x hx => ?_⟩⟩,
-    fun ⟨htop, hC⟩ => isMaxChain_le_iff_forall.mpr ⟨?_, fun x hx => ?_⟩⟩
-  · exact fun x hx y hy hxy => by
-      simpa using hD.isChain hx hy (WithTop.coe_injective.ne hxy)
-  · refine (isMaxChain_le_iff_forall.mp hD).2 x fun y hy => ?_
-    cases y with
-    | top => simp
-    | coe y => simpa using hx y hy
-  · intro x hx y hy hxy
-    cases x with
-    | top => simp
-    | coe x =>
-      cases y with
-      | top => simp
-      | coe y => simpa using hC.isChain hx hy fun h => hxy (congrArg _ h)
-  · cases x with
-    | top => exact htop
-    | coe x => exact (isMaxChain_le_iff_forall.mp hC).2 x fun y hy => by simpa using hx y hy
+    IsMaxChain (· ≤ ·) D ↔ ⊤ ∈ D ∧ IsMaxChain (· ≤ ·) ((↑) ⁻¹' D : Set α) :=
+  isMaxChain_iff_of_range_eq_compl (f := coeOrderHom) (range_coe_eq_compl α) fun _ => .inr le_top
 
 /-- All maximal chains of `WithTop α` have `n + 2` elements if and only if all maximal chains of `α`
 have `n + 1` elements. -/
 theorem forall_isMaxChain_ncard_eq_iff {n : ℕ} :
     (∀ D : Set (WithTop α), IsMaxChain (· ≤ ·) D → D.ncard = n + 2) ↔
-      ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 := by
-  refine ⟨fun h C hC => ?_, fun h D hD => ?_⟩
-  · have hpre : ((↑) ⁻¹' insert ⊤ ((↑) '' C : Set (WithTop α)) : Set α) = C := by
-      ext
-      simp
-    have hcard := h (insert ⊤ ((↑) '' C)) (isMaxChain_iff.mpr ⟨mem_insert _ _, hpre.symm ▸ hC⟩)
-    have hfin := (finite_of_ncard_ne_zero (hcard.trans_ne (by omega))).preimage
-      WithTop.coe_injective.injOn
-    rw [ncard_eq_ncard_preimage_coe_add_one (mem_insert _ _) hfin, hpre] at hcard
-    omega
-  · obtain ⟨htop, hC⟩ := isMaxChain_iff.mp hD
-    have hcard := h _ hC
-    have hfin := finite_of_ncard_ne_zero (hcard.trans_ne (by omega))
-    rw [ncard_eq_ncard_preimage_coe_add_one htop hfin, hcard]
+      ∀ C : Set α, IsMaxChain (· ≤ ·) C → C.ncard = n + 1 :=
+  forall_isMaxChain_ncard_eq_iff_of_range_eq_compl (f := coeOrderHom) (range_coe_eq_compl α)
+    fun _ => .inr le_top
 
 end WithTop
