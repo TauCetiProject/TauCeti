@@ -110,17 +110,19 @@ variable {h : ι → ℝ} (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z
 
 /-- On `ℂ⁰` the Eisenstein–Kronecker series vanishes (`kroneckerSeries_of_isEmpty`), and so does
 its completion. -/
+@[simp]
 theorem completedKroneckerSeries_of_isEmpty [IsEmpty ι] :
     completedKroneckerSeries h Λ ν z w = 0 := by
   funext s
-  simp [completedKroneckerSeries_def, kroneckerSeries_of_isEmpty]
+  simp [completedKroneckerSeries_def]
 
-/-- Where `Re s > 0`, `π^s Γ(s)⁻¹` undoes the completion `M^ν = π^(-s) Γ(s) K^ν` of the series. -/
-theorem pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries {s : ℂ} (hs : 0 < s.re) :
+/-- Away from the poles `s ∈ -ℕ` of `Γ`, `π^s Γ(s)⁻¹` undoes the completion
+`M^ν = π^(-s) Γ(s) K^ν` of the series. -/
+theorem pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
     (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * completedKroneckerSeries h Λ ν z w s =
       kroneckerSeries h Λ ν z w s := by
   have hpi : (Real.pi : ℂ) ^ s ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))
-  have hG : Gamma s ≠ 0 := Gamma_ne_zero_of_re_pos hs
+  have hG : Gamma s ≠ 0 := Gamma_ne_zero hs
   rw [completedKroneckerSeries_def, cpow_neg]
   field_simp
 

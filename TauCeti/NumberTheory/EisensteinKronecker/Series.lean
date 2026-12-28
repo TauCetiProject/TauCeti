@@ -332,6 +332,7 @@ variable {h : ι → ℝ} (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z
 
 /-- On `ℂ⁰` the only lattice vector is the singular point `-z`, so the Eisenstein–Kronecker series
 vanishes. -/
+@[simp]
 theorem kroneckerSeries_of_isEmpty [IsEmpty ι] : kroneckerSeries h Λ ν z w = 0 := by
   funext s
   have hl (l : Λ) : kroneckerTerm h ν z w s l = 0 := by

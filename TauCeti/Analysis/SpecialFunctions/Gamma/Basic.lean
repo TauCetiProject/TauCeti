@@ -63,6 +63,7 @@ These bounds control the growth of hypergeometric coefficients.
   integers.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
 * `Real.continuous_inv_Gamma` — `s ↦ (Real.Gamma s)⁻¹` is continuous.
+* `Complex.differentiable_const_cpow_mul_inv_Gamma` — `s ↦ a ^ s Γ(s)⁻¹` is entire.
 * `TauCeti.continuous_Gamma_sum_div_prod` — the finite Gamma quotient is jointly continuous on
   positive parameters.
 * `Real.exists_abs_inv_Gamma_le` — `(Real.Gamma s)⁻¹` is bounded on `[a, ∞)`.
@@ -402,6 +403,20 @@ theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
   have heq := congrArg re h
   simp only [neg_re, natCast_re] at heq
   linarith [n.cast_nonneg (α := ℝ)]
+
+/-- The function `s ↦ a ^ s Γ(s)⁻¹` is entire, since `1 / Γ` is. For `a = 0` it vanishes
+identically: `0 ^ s = 0` for `s ≠ 0`, and `Γ(0)⁻¹ = 0`. -/
+theorem differentiable_const_cpow_mul_inv_Gamma (a : ℂ) :
+    Differentiable ℂ fun s : ℂ ↦ a ^ s * (Gamma s)⁻¹ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · have h0 : (fun s : ℂ ↦ (0 : ℂ) ^ s * (Gamma s)⁻¹) = 0 := by
+      funext s
+      rcases eq_or_ne s 0 with rfl | hs
+      · simp [Gamma_zero]
+      · simp [zero_cpow hs]
+    rw [h0]
+    exact differentiable_const 0
+  · exact (differentiable_id.const_cpow (Or.inl ha)).mul differentiable_one_div_Gamma
 
 /-- The points near a complex number off `−ℕ` are off `−ℕ`: the poles of `Γ` are isolated. -/
 theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
