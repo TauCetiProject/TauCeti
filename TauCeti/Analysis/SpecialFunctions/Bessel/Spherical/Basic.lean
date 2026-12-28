@@ -66,7 +66,7 @@ from those for `j_n` and `y_n` through the relations at `iz`.
 * `Complex.sphericalBesselY_eq_besselY`, `Complex.sphericalBesselY_eq_besselJ`: DLMF 10.47.4;
 * `Complex.modifiedSphericalBesselI1_eq_besselI`, `Complex.modifiedSphericalBesselI2_eq_besselI`:
   DLMF 10.47.7 and 10.47.8;
-* `Complex.sphericalBesselY_apply_zero`, `Complex.modifiedSphericalBesselI2_apply_zero`: the junk
+* `Complex.sphericalBesselY_zero_right`, `Complex.modifiedSphericalBesselI2_zero_right`: the junk
   value `0` at `z = 0`;
 * `Complex.sphericalBesselJ_ode`, `Complex.sphericalBesselY_ode`: DLMF 10.47.1;
 * `Complex.modifiedSphericalBesselI1_ode`, `Complex.modifiedSphericalBesselI2_ode`: DLMF 10.47.2;
@@ -146,11 +146,11 @@ theorem modifiedSphericalBesselI2_def (n : ℕ) (z : ℂ) :
       regularizedHGFun 0 {1 / 2 - (n : ℂ)} ((z / 2) ^ 2) := by rfl
 
 /-- `y_n` takes the junk value `0` at its pole `z = 0`. -/
-@[simp] theorem sphericalBesselY_apply_zero (n : ℕ) : sphericalBesselY n 0 = 0 := by
+@[simp] theorem sphericalBesselY_zero_right (n : ℕ) : sphericalBesselY n 0 = 0 := by
   rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega), mul_zero, zero_mul]
 
 /-- `i⁽²⁾_n` takes the junk value `0` at its pole `z = 0`. -/
-@[simp] theorem modifiedSphericalBesselI2_apply_zero (n : ℕ) :
+@[simp] theorem modifiedSphericalBesselI2_zero_right (n : ℕ) :
     modifiedSphericalBesselI2 n 0 = 0 := by
   rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega), mul_zero, zero_mul]
 
