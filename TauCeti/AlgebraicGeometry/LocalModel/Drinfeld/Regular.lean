@@ -20,6 +20,7 @@ import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.SemistableChart
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 import TauCeti.AlgebraicGeometry.SpecialFiber.Normal
 import TauCeti.RingTheory.Flat.NonZeroDivisors
@@ -139,25 +140,18 @@ theorem smooth_pullback_snd_drinfeldDatum_scheme_hom {K : Type u} [CommRing K] [
   obtain ⟨_, f, hf⟩ := exists_isPullback hg hn h hb
   have := (inferInstance : Algebra.IsFiniteEtaleTorsor G O O').faithfullyFlat
   -- the base change to `K ⊗ O'` is a base change of the chain model over `O'`
-  let e : O' →+* K ⊗[O] O' := (Algebra.TensorProduct.includeRight : O' →ₐ[O] K ⊗[O] O')
-  let _ : Algebra O' (K ⊗[O] O') := e.toAlgebra
-  have he : e.comp (algebraMap O O') = (algebraMap K (K ⊗[O] O')).comp (algebraMap O K) :=
-    RingHom.ext fun x ↦ by
-      simp [e, ← IsScalarTower.algebraMap_apply O K (K ⊗[O] O')]
+  let _ : Algebra O' (K ⊗[O] O') := Algebra.TensorProduct.rightAlgebra
   have hsq : Spec.algebraMap O' (K ⊗[O] O') ≫ Spec.algebraMap O O' =
       Spec.algebraMap K (K ⊗[O] O') ≫ Spec.algebraMap O K := by
-    simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    exact congrArg (fun φ ↦ Spec.map (CommRingCat.ofHom φ)) he
+    rw [SpecMap_ofHom_comp (IsScalarTower.algebraMap_eq O O' _).symm,
+      SpecMap_ofHom_comp (IsScalarTower.algebraMap_eq O K _).symm]
   have hbig := (IsPullback.of_hasPullback _ (Spec.algebraMap O' (K ⊗[O] O'))).paste_horiz hf
   rw [hsq] at hbig
-  have hπ' : IsUnit (algebraMap O' (K ⊗[O] O') (algebraMap O O' π)) :=
-    (congrArg IsUnit (RingHom.congr_fun he π)).mpr
-      (hπ.map (algebraMap K (K ⊗[O] O')))
-  have hK := IsPullback.of_hasPullback (drinfeldDatum h b).scheme.hom (Spec.algebraMap O K)
-  let k := hK.lift _ (pullback.snd _ _ ≫ Spec.algebraMap K (K ⊗[O] O'))
-    (hbig.w.trans (Category.assoc _ _ _).symm)
-  have hleft := IsPullback.of_right (h₁₁ := k) (by rwa [hK.lift_fst]) (hK.lift_snd _ _ _) hK
-  exact of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hleft.flip
+  have hπ' : IsUnit (algebraMap O' (K ⊗[O] O') (algebraMap O O' π)) := by
+    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply O K]
+    exact hπ.map _
+  exact of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+    (hbig.of_right' (.of_hasPullback _ _)).flip
     ⟨surjective_and_flat_Spec_algebraMap K (K ⊗[O] O'), inferInstance⟩
     (smooth_pullback_snd_standardChainScheme_hom _ _ hπ' 1)
 

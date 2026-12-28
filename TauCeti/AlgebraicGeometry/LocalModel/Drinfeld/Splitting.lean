@@ -46,7 +46,8 @@ condition the scheme is not flat.
   transitions of the complete chain.
 * `TauCeti.AlgebraicGeometry.isPullback_drinfeldSplittingHom`: the incidence scheme of the complete
   chain over `O'` is the base change of the Drinfeld local model.
-* `TauCeti.AlgebraicGeometry.cancelBaseChange_mem_homEquiv_iff`: the projection on points.
+* `TauCeti.AlgebraicGeometry.cancelBaseChange_mem_homEquiv_iff_of_comp_drinfeldSplittingHom`:
+  the projection on points.
 
 ## References
 
@@ -327,7 +328,8 @@ variable [Module.Finite O O'] [Module.Projective O O'] {b}
 
 /-- **The splitting of the Drinfeld local model.** The projection to the Drinfeld local model over
 `O` from the incidence scheme of the complete periodic lattice chain in `O' ^ n`, in quotient rank
-one. On points it is described by `TauCeti.AlgebraicGeometry.cancelBaseChange_mem_homEquiv_iff`. -/
+one. On points it is described by
+`TauCeti.AlgebraicGeometry.cancelBaseChange_mem_homEquiv_iff_of_comp_drinfeldSplittingHom`. -/
 noncomputable def drinfeldSplittingHom :
     (standardChainScheme O' (algebraMap O O' π) 1 (id : Fin n → Fin n)).left ⟶
       (drinfeldDatum h b).scheme.left :=
@@ -348,8 +350,8 @@ theorem isPullback_drinfeldSplittingHom :
 with values in an `O'`-algebra `A`, given by the submodules `P i` of `A ⊗[O'] O' ^ n`. The submodule
 of `A ⊗[O] D` classified by its projection to the Drinfeld local model consists of the vectors
 whose `i`th splitting coordinate lies in `P i` for every `i`. -/
-theorem cancelBaseChange_mem_homEquiv_iff {A : Type u} [CommRing A] [Algebra O A] [Algebra O' A]
-    [IsScalarTower O O' A]
+theorem cancelBaseChange_mem_homEquiv_iff_of_comp_drinfeldSplittingHom {A : Type u}
+    [CommRing A] [Algebra O A] [Algebra O' A] [IsScalarTower O O' A]
     {x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O' A))) ⟶
       standardChainScheme O' (algebraMap O O' π) 1 (id : Fin n → Fin n)}
     {y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O A))) ⟶ (drinfeldDatum h b).scheme}

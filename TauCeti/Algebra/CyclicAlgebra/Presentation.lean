@@ -193,10 +193,9 @@ private theorem shift_pow_card [NeZero n] (hσ : σ ^ n = 1) : shift σ π n ^ n
   rw [hx, map_sum, map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hj : (shift σ π (m + 1) ^ (m + 1)) (Pi.single j 1) = π • Pi.single j 1 := by
-    rw [← shift_pow_single σ π, ← mul_apply_eq_comp, ← pow_add, add_comm _ (j : ℕ), pow_add,
-      mul_apply_eq_comp, h0, map_smul]
-  rw [shift_pow_smul, hσ, hj, LinearMap.smul_apply, AlgHom.one_apply, one_apply_eq_self,
-    smul_comm]
+    have h := LinearMap.congr_fun (pow_mul_comm (shift σ π (m + 1)) (m + 1) j) (Pi.single 0 1)
+    simpa only [mul_apply_eq_comp, h0, map_smul, shift_pow_single] using h
+  simp [shift_pow_smul, hσ, hj, smul_comm π]
 
 /-- The left multiplication by `∑ j, x j Π ^ j`. -/
 private noncomputable def lmulSum [NeZero n] : (Fin n → B) →ₗ[R] Module.End R (Fin n → B) :=
@@ -217,7 +216,7 @@ private theorem lmulSum_apply_single [NeZero n] (x : Fin n → B) :
 private theorem shift_mul_lsmul [NeZero n] (b : B) :
     shift σ π n * Algebra.lsmul R R (Fin n → B) b =
       Algebra.lsmul R R (Fin n → B) (σ b) * shift σ π n :=
-  LinearMap.ext fun x ↦ shift_smul σ π n b x
+  LinearMap.ext fun x ↦ by simp [shift_smul]
 
 private theorem lsmul_mul_mem [NeZero n] (b : B) {f : Module.End R (Fin n → B)}
     (hf : f ∈ (lmulSum σ π n).range) :
@@ -274,11 +273,18 @@ private noncomputable def cyclicAlgebraUnif [NeZero n] (hσ : σ ^ n = 1) :
     have h := shift_mul_mem σ π n hσ (lsmul_mul_shift_pow_mem σ π n 1 0)
     rwa [Fin.val_zero, pow_zero, map_one, mul_one, mul_one] at h⟩
 
+@[simp]
+private theorem val_cyclicAlgebraCoeff [NeZero n] (hσ : σ ^ n = 1) (b : B) :
+    (cyclicAlgebraCoeff σ π n hσ b).val = Algebra.lsmul R R (Fin n → B) b := rfl
+
+@[simp]
+private theorem val_cyclicAlgebraUnif [NeZero n] (hσ : σ ^ n = 1) :
+    (cyclicAlgebraUnif σ π n hσ).val = shift σ π n := rfl
+
 private theorem val_sum_cyclicAlgebra [NeZero n] (hσ : σ ^ n = 1) (x : Fin n → B) :
     (∑ j, cyclicAlgebraCoeff σ π n hσ (x j) * cyclicAlgebraUnif σ π n hσ ^ (j : ℕ) :
       cyclicAlgebra σ π n hσ).val = lmulSum σ π n x := by
-  rw [lmulSum_apply, AddSubmonoidClass.coe_finsetSum]
-  rfl
+  simp [lmulSum_apply]
 
 /-- The presentation of the cyclic algebra `TauCeti.cyclicAlgebra σ π n hσ`. In particular the
 relations of `TauCeti.CyclicAlgebraPresentation` are consistent as soon as `σ ^ n = 1`. -/
@@ -286,8 +292,8 @@ noncomputable def cyclicAlgebraPresentation [NeZero n] (hσ : σ ^ n = 1) :
     CyclicAlgebraPresentation σ π n (cyclicAlgebra σ π n hσ) where
   coeff := cyclicAlgebraCoeff σ π n hσ
   unif := cyclicAlgebraUnif σ π n hσ
-  unif_mul_coeff b := Subtype.ext (shift_mul_lsmul σ π n b)
-  unif_pow := Subtype.ext (shift_pow_card σ π n hσ)
+  unif_mul_coeff b := Subtype.ext (by simpa using shift_mul_lsmul σ π n b)
+  unif_pow := Subtype.ext (by simpa [Algebra.algebraMap_eq_smul_one] using shift_pow_card σ π n hσ)
   bijective_sum := by
     refine ⟨fun x y hxy ↦ ?_, fun ⟨f, x, hx⟩ ↦
       ⟨x, Subtype.ext ((val_sum_cyclicAlgebra σ π n hσ x).trans hx)⟩⟩

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.CyclicAlgebra.Presentation
 public import TauCeti.RingTheory.Etale.Torsor.GaloisMap
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 
 /-!
 # Splitting a cyclic algebra over its coefficients
@@ -24,8 +23,6 @@ over `B` which are upper triangular modulo `π`.
 
 ## Main definitions
 
-* `TauCeti.Algebra.IsFiniteEtaleTorsor.cyclicGaloisMap`: the Galois isomorphism
-  `B ⊗[R] B ≃ₐ[B] (Fin n → B)`, indexed by the powers of a generator.
 * `TauCeti.CyclicAlgebraPresentation.splitCoords`: the coordinates
   `B ⊗[R] D ≃ₗ[B] (Fin n → Fin n → B)`.
 
@@ -51,17 +48,6 @@ variable {R B D : Type*} [CommRing R] [CommRing B] [Algebra R B] [Ring D] [Algeb
   {G : Type*} [Group G] [Finite G] [MulSemiringAction G B] [SMulCommClass G R B]
   [Algebra.IsFiniteEtaleTorsor G R B] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
   {π : R} {n : ℕ} [NeZero n] (hn : orderOf g = n)
-
-variable (R B) in
-/-- **The Galois isomorphism of a cyclic torsor**, `b ⊗ b' ↦ (i ↦ b * gⁱ • b')` for a generator `g`
-of the group: `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap` indexed by the powers of `g`. -/
-noncomputable def Algebra.IsFiniteEtaleTorsor.cyclicGaloisMap : B ⊗[R] B ≃ₐ[B] (Fin n → B) :=
-  (galoisMap G R B).trans (AlgEquiv.piCongrLeft' B (fun _ ↦ B) (cyclicPowEquiv g hg hn).symm)
-
-@[simp]
-theorem Algebra.IsFiniteEtaleTorsor.cyclicGaloisMap_tmul (b b' : B) (i : Fin n) :
-    cyclicGaloisMap R B hg hn (b ⊗ₜ b') i = b * g ^ (i : ℕ) • b' := by
-  simp [cyclicGaloisMap]
 
 namespace CyclicAlgebraPresentation
 
@@ -107,10 +93,8 @@ theorem splitCoords_mulLeft_unif (x : B ⊗[R] D) (i k : Fin n) :
   | tmul b d =>
     have hpow : g ^ ((i + 1 : Fin n) : ℕ) = g ^ (i : ℕ) * g := by
       rw [← pow_succ, ← pow_mod_orderOf g (i + 1), hn, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
-    rw [LinearMap.baseChange_tmul, LinearMap.mulLeft_apply, splitCoords_tmul, splitCoords_tmul,
-      coord_unif_mul, hpow, mul_smul, sub_sub, MulSemiringAction.toAlgHom_apply, smul_mul']
-    simp only [sub_eq_zero]
-    split_ifs <;> simp [mul_left_comm]
+    by_cases hk : k = i <;>
+      simp [coord_unif_mul, hpow, mul_smul, sub_sub, sub_eq_zero, hk, mul_left_comm]
 
 end CyclicAlgebraPresentation
 
