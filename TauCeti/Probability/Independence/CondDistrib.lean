@@ -66,15 +66,14 @@ theorem _root_.AEMeasurable.condIndepFun_comp_of_condDistrib_eq
   rw [sup_eq_left.2 hle]
   -- On a measurable set of full measure, the conditional probability of `S` given `X` is a
   -- measurable function `k` of `φ ∘ X`.
-  obtain ⟨t, hts, ht, hμt⟩ := exists_measurable_superset_of_null (mem_ae_iff.1 hs)
+  obtain ⟨t, hμt, ht, hts⟩ := Filter.IsMeasurablyGenerated.exists_measurable_subset hs
   let g (ω : Ω) : ℝ := (condDistrib Y X μ (X ω)).real S
   have hg : Measurable g := ((condDistrib Y X μ).measurable_coe hS).ennreal_toReal.comp hX
-  obtain ⟨k, hk, hgk⟩ := hg.exists_measurable_eqOn_comp (hφ.comp hX) ht.compl
+  obtain ⟨k, hk, hgk⟩ := hg.exists_measurable_eqOn_comp (hφ.comp hX) ht
     fun ω hω ω' hω' hωω' ↦ congrArg (fun ν : Measure β ↦ ν.real S) <|
-      h ω (compl_subset_comm.1 hts hω) ω' (compl_subset_comm.1 hts hω') hωω'
-  have hcond : μ⟦Y ⁻¹' S | mγ.comap X⟧ =ᵐ[μ] k ∘ φ ∘ X := by
-    refine (condDistrib_ae_eq_condExp hX hYm hS).symm.trans ?_
-    filter_upwards [compl_mem_ae_iff.2 hμt] with ω hω using hgk hω
+      h ω (hts hω) ω' (hts hω') hωω'
+  have hcond : μ⟦Y ⁻¹' S | mγ.comap X⟧ =ᵐ[μ] k ∘ φ ∘ X :=
+    (condDistrib_ae_eq_condExp hX hYm hS).symm.trans (hgk.eventuallyEq_of_mem hμt)
   exact hcond.trans (TauCeti.MeasureTheory.condExp_ae_eq_of_le_of_condExp_ae_eq hle hX.comap_le
     (hk.comp (comap_measurable (φ ∘ X))).stronglyMeasurable hcond).symm
 
