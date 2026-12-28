@@ -21,9 +21,11 @@ complex with `K⁻ⁿ` in degree `n`, with the same homology in the correspondin
 `(ComplexShape.down α).symm`, which is `ComplexShape.up α`, into `(ComplexShape.up α).symm`,
 which is `ComplexShape.down α`.
 
-More generally, reflection of the indices in any `n`, `i ↦ n - i`, is such an embedding
-(`ComplexShape.embeddingDownUpSub`), along which a cochain complex restricts to the chain complex
-with `Kⁿ⁻ⁱ` in degree `i`.
+More generally, reflection of the indices in any `n`, `i ↦ n - i`, is such a relation-reflecting
+and surjective embedding (`ComplexShape.embeddingDownUpSub`,
+`ComplexShape.embeddingDownUpSub_f_surjective`), along which a cochain complex restricts to the
+chain complex with `Kⁿ⁻ⁱ` in degree `i`. Its case `α = ℤ` gives the inverse of the regrading of
+`ℤ`-indexed chain complexes, `ChainComplex.regradeEquivalence`.
 
 Mathlib's `ComplexShape.embeddingUpIntDownInt` is the case `α = ℤ` of the opposite embedding.
 The general index group covers cyclic gradings such as `ZMod 8`.
@@ -75,5 +77,8 @@ instance (n : α) : (embeddingDownUpSub α n).IsRelIff where
     simp only [down_Rel, up_Rel, embeddingDownUpSub_f] at h ⊢
     rw [← sub_sub_cancel n i, ← sub_sub_cancel n j, ← h]
     abel
+
+lemma embeddingDownUpSub_f_surjective (n : α) : Function.Surjective (embeddingDownUpSub α n).f :=
+  fun i ↦ ⟨n - i, sub_sub_cancel n i⟩
 
 end ComplexShape
