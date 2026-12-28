@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Truncated
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Coordinates
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.Ideal.Span.Pair
 
 /-!
@@ -182,39 +183,28 @@ theorem isAdicComplete_span_algebraMap_self_teichmuller (hπ : algebraMap O A π
 /-- If `π = 0` in `A`, then `W_O(A)` is `π`-adically complete. The `q`-power map of `A` need not be
 surjective. -/
 theorem isAdicComplete_span_algebraMap_self (hπ : algebraMap O A π = 0) :
-    IsAdicComplete (span {algebraMap O (W A) π}) (W A) where
-  toIsHausdorff := IsHausdorff.span_singleton_iff_forall_pow_dvd.2 fun x hx ↦
-    ext_truncate fun k ↦ by
-    obtain ⟨y, rfl⟩ := hx k
-    rw [truncate_algebraMap_self_pow_mul hπ, map_zero]
-  prec' f hf := by
-    have hdvd (n : ℕ) : ∃ z, f (n + 1) - f n = algebraMap O (W A) π ^ n * z := by
-      have h := (hf n.le_succ).symm
-      rwa [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton] at h
-    choose z hz using hdvd
-    -- the first `n` coordinates of `π ^ n x` vanish, so the series
-    -- `y m = ∑ i, π ^ i z (m + i)` can be summed coordinatewise
-    choose y hy using fun m ↦ exists_forall_truncate_eq (π := π)
-      (u := fun k ↦ ∑ i ∈ Finset.range k, algebraMap O (W A) π ^ i * z (m + i)) fun k ↦ by
-        rw [Finset.sum_range_succ, map_add, truncate_algebraMap_self_pow_mul hπ, add_zero]
-    have hstep (m : ℕ) : y m = z m + algebraMap O (W A) π * y (m + 1) := ext_truncate fun k ↦ by
-      rw [hy, map_add, map_mul, hy, ← map_mul, ← map_add, Finset.mul_sum]
-      have h := Finset.sum_range_succ' (fun i ↦ algebraMap O (W A) π ^ i * z (m + i)) k
-      rw [Finset.sum_range_succ] at h
-      replace h := congrArg (truncate k) h
-      rw [map_add, truncate_algebraMap_self_pow_mul hπ, add_zero] at h
-      rw [h, add_comm (z m)]
-      simp only [pow_zero, one_mul, add_zero, pow_succ', mul_assoc, add_assoc, add_comm 1]
-    have hlim (m : ℕ) : f 0 + y 0 = f m + algebraMap O (W A) π ^ m * y m := by
-      induction m with
-      | zero => rw [pow_zero, one_mul]
-      | succ m ih =>
-        rw [ih, hstep m]
-        linear_combination -hz m
-    refine ⟨f 0 + y 0, fun m ↦ SModEq.symm ?_⟩
-    rw [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton, hlim m,
-      add_sub_cancel_left]
-    exact dvd_mul_right _ _
+    IsAdicComplete (span {algebraMap O (W A) π}) (W A) := by
+  have hH : IsHausdorff (span {algebraMap O (W A) π}) (W A) :=
+    IsHausdorff.span_singleton_iff_forall_pow_dvd.2 fun x hx ↦ ext_truncate fun k ↦ by
+      obtain ⟨y, rfl⟩ := hx k
+      rw [truncate_algebraMap_self_pow_mul hπ, map_zero]
+  refine (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton _)).2
+    ⟨isDerivedComplete_span_singleton_iff.2 ⟨telescope_injective_of_isHausdorff, fun z ↦ ?_⟩, hH⟩
+  -- the first `n` coordinates of `π ^ n x` vanish, so the series
+  -- `y m = ∑ i, π ^ i z (m + i)` can be summed coordinatewise
+  choose y hy using fun m ↦ exists_forall_truncate_eq (π := π)
+    (u := fun k ↦ ∑ i ∈ Finset.range k, algebraMap O (W A) π ^ i * z (m + i)) fun k ↦ by
+      rw [Finset.sum_range_succ, map_add, truncate_algebraMap_self_pow_mul hπ, add_zero]
+  refine ⟨y, funext fun m ↦ ?_⟩
+  rw [telescope_apply, sub_eq_iff_eq_add, smul_eq_mul]
+  refine ext_truncate fun k ↦ ?_
+  rw [hy, map_add, map_mul, hy, ← map_mul, ← map_add, Finset.mul_sum]
+  have h := Finset.sum_range_succ' (fun i ↦ algebraMap O (W A) π ^ i * z (m + i)) k
+  rw [Finset.sum_range_succ] at h
+  replace h := congrArg (truncate k) h
+  rw [map_add, truncate_algebraMap_self_pow_mul hπ, add_zero] at h
+  rw [h, add_comm (z m)]
+  simp only [pow_zero, one_mul, add_zero, pow_succ', mul_assoc, add_assoc, add_comm 1]
 
 /-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, the `(π, [ϖ])`-adic topology
 on `W_O(A)` is the product topology of the coordinates, each with the `ϖ`-adic topology. -/

@@ -246,23 +246,21 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
       algebraMap O (W A') π ^ 2 := by
     rw [verschiebung_mul_verschiebung, ← map_mul teichmuller, ← hu, u.mul_inv, map_one,
       verschiebung_one (Subtype.ext (by simpa using hπ)), sq]
-  obtain ⟨p, hp⟩ := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-    ).isUnit.exists_right_inv
-  have hp2 : algebraMap O B π ^ 2 * p ^ 2 = 1 := pow_mul_pow_eq_one 2 hp
-  have hcancel (z : B) : c ^ 2 * ‖p ^ 2 * z‖ = ‖z‖ := by
-    rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, ← mul_assoc, hp2, one_mul]
+  let p := intervalRingUniformizer hpow hπ hc hr hs
+  have hp : algebraMap O B π ^ 2 * (↑p⁻¹ : B) ^ 2 = 1 :=
+    pow_mul_pow_eq_one 2 (by rw [← coe_intervalRingUniformizer hpow hπ hc hr hs, p.mul_inv])
   obtain ⟨y, hy⟩ : ∃ y, ξ = verschiebung (teichmuller (ξ.coeff 1)) +
       (teichmuller (ξ.coeff 0) + (verschiebung ^ 2) y) :=
     ⟨_, by simpa [Finset.sum_range_succ, add_assoc, add_left_comm] using
       (sum_verschiebung_pow_teichmuller_add ξ 2).symm⟩
   rw [hy, map_add]
-  refine isUnit_add_of_mul_eq_one (z := p ^ 2 * toIntervalRing hpow hπ hc hr hs hA'
+  refine isUnit_add_of_mul_eq_one (z := (↑p⁻¹ : B) ^ 2 * toIntervalRing hpow hπ hc hr hs hA'
     (verschiebung (teichmuller ((u⁻¹ : A'ˣ) : A')))) ?_ ?_
   · replace hV := congrArg (toIntervalRing hpow hπ hc hr hs hA') hV
     simp only [map_mul, map_pow, AlgHom.commutes] at hV
-    linear_combination p ^ 2 * hV + hp2
-  · refine lt_of_mul_lt_mul_left ?_ (pow_pos hc.1 2).le
-    rw [mul_assoc, hcancel, mul_one, sq c]
+    linear_combination (↑p⁻¹ : B) ^ 2 * hV + hp
+  · rw [mul_assoc, norm_intervalRingUniformizer_inv_pow_mul, inv_mul_lt_one₀ (pow_pos hc.1 2),
+      sq c]
     refine (norm_mul_le _ _).trans_lt (mul_lt_mul' ?_ ?_ (norm_nonneg _) hc.1)
     · simpa using norm_toIntervalRing_verschiebung_pow_le (hA' := hA') 1 (teichmuller _)
     · rw [map_add]

@@ -13,6 +13,7 @@ import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Ramified.Complete
 import TauCeti.RingTheory.WittVector.Ramified.Jacobson
 
@@ -357,17 +358,12 @@ nonzerodivisor of `A`. -/
 theorem isWeaklyRegular_algebraMap_self {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
     RingTheory.Sequence.IsWeaklyRegular (W A) [algebraMap O (W A) π, ξ] := by
   have hρ := isStrictLift_ghostComponent_zero (π := π) hπ
-  rw [RingTheory.Sequence.isWeaklyRegular_cons_iff,
-    RingTheory.Sequence.isWeaklyRegular_singleton_iff, isSMulRegular_quotSMulTop_iff]
-  refine ⟨(isRegular_iff_mem_nonZeroDivisors.2 hρ.mem_nonZeroDivisors).left.isSMulRegular,
-    fun x y h ↦ ?_⟩
-  simp only [smul_eq_mul] at h
+  refine RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left
+    (isRegular_iff_mem_nonZeroDivisors.2 hρ.mem_nonZeroDivisors).left.isSMulRegular fun x hx ↦ ?_
   -- `W_π(A) ⧸ (π)` is `A`, and the image of `ξ` in it is `ξ_0`
-  have h₀ : ξ.coeff 0 * x.coeff 0 = 0 := by
-    rw [← mul_coeff_zero, ← h, mul_coeff_zero, ← ghostComponent_zero, AlgHom.commutes, hπ, zero_mul]
-  obtain ⟨z, rfl⟩ := hρ.apply_eq_zero_iff.1 <|
-    (ghostComponent_zero x).trans (mem_nonZeroDivisors_iff_left.1 hξ₀ _ h₀)
-  exact Submodule.smul_mem_pointwise_smul z _ ⊤ trivial
+  rw [← hρ.apply_eq_zero_iff, ghostComponent_zero] at hx ⊢
+  rw [mul_coeff_zero] at hx
+  exact mem_nonZeroDivisors_iff_left.1 hξ₀ _ hx
 
 /-- If `π` vanishes in `A`, `A` is perfect and `ξ_0` is a nonzerodivisor of `A`, then `π` is a
 nonzerodivisor of `W_π(A) ⧸ (ξ)`. -/

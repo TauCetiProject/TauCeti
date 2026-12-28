@@ -10,9 +10,12 @@ public import TauCeti.RingTheory.Ideal.Span.Comap
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Distinguished
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitBall
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.WittVector.Ramified.Complete
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -166,18 +169,12 @@ private theorem IsDistinguishedAt.mem_span_pow_of_gaussNorm_le
   have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   refine mem_span_algebraMap_self_teichmuller_pow_of_forall_dvd (Subtype.ext (by simpa using hπ))
     hq fun i hi ↦ h.coeff_zero_pow_dvd hA'' hc hρ ?_
-  have hqi : (0 : ℝ) < (q : ℝ) ^ i := pow_pos (Nat.cast_pos.2 Nat.card_pos) i
-  -- the `i`-th term of the Gauss norm gives `f(wᵢ) ^ (ρ / qⁱ) ≤ c ^ (n + 1 - i)`
-  have hle : f (w.coeff i : A) ^ (ρ / (q : ℝ) ^ i) ≤ c ^ (n + 1 - i) := by
-    have h2 := (hw.gaussTerm_le i).trans hn
-    rw [gaussTerm_def, coeff_map, ← Nat.sub_add_cancel (by omega : i ≤ n + 1), pow_add] at h2
-    exact le_of_mul_le_mul_right h2 (pow_pos hc.1 i)
-  have hcpow : c ^ (n + 1 - i) =
-      (f (ξ.coeff 0 : A) ^ ((n + 1 - i) * q ^ i)) ^ (ρ / (q : ℝ) ^ i) := by
-    rw [← h.map_coeff_zero_rpow, ← Real.rpow_natCast_mul h0.le, ← Real.rpow_mul_natCast h0.le]
-    congr 1
-    push_cast; field_simp
-  rw [hcpow, Real.rpow_le_rpow_iff (apply_nonneg f _) (pow_pos h0 _).le (by positivity)] at hle
+  -- the bound for the `i`-th term of the Gauss norm, in terms of `f(ξ₀) = c ^ ρ⁻¹`
+  have hle := (gaussTerm_le_iff hc.1 hρ (pow_nonneg hc.1.le _) _ i).1 ((hw.gaussTerm_le i).trans hn)
+  have hroot : c ^ ρ⁻¹ = f (ξ.coeff 0 : A) := by
+    rw [← h.map_coeff_zero_rpow, Real.rpow_rpow_inv h0.le hρ.ne']
+  rw [coeff_map, Subalgebra.coe_val, div_eq_mul_inv, ← pow_sub₀ _ hc.1.ne' (by omega : i ≤ n + 1),
+    ← Real.rpow_pow_comm hc.1.le, hroot, ← pow_mul] at hle
   refine hle.trans (pow_le_pow_of_le_one h0.le h1.le ?_)
   rw [Nat.sub_add_comm hi.le, add_mul, one_mul]
   exact Nat.add_le_add_left (Nat.pow_pos Nat.card_pos) _
@@ -311,15 +308,11 @@ private theorem exists_limit
     (Subtype.ext (by simpa using hπ))
   choose w m hwm using fun n ↦ h.exists_eq_of_norm_le (hA' := hA') hA'' hq hρ (hl n)
   -- the sum of the `πⁿ wₙ` converges `π`-adically
-  obtain ⟨v, hv⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem
-    (I := span {algebraMap O (W A') π})
-    (u := fun N ↦ ∑ n ∈ Finset.range N, algebraMap O (W A') π ^ n * w n) fun n ↦ by
-      rw [Finset.sum_range_succ, add_sub_cancel_left, smul_eq_mul, Ideal.mul_top]
-      exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) n)
+  obtain ⟨v, hv⟩ := IsAdicComplete.exists_smodEq_sum_range
+    (Ideal.mem_span_singleton_self (algebraMap O (W A') π)) w
   refine ⟨v, fun N ↦ ∑ n ∈ Finset.range N, m n, fun N ↦ ?_⟩
-  have hvN := hv N
-  rw [smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow] at hvN
-  obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.1 hvN
+  obtain ⟨t, ht⟩ := (sModEq_span_singleton_pow_iff _ _ _ N).1 (hv N)
+  simp only [smul_eq_mul] at ht
   have hlN : l N = ι (∑ n ∈ Finset.range N, algebraMap O (W A') π ^ n * w n) +
       ι ξ * ∑ n ∈ Finset.range N, m n := by
     rw [← sub_zero (l N), ← hl0, ← Finset.sum_range_sub, map_sum, Finset.mul_sum,
@@ -327,7 +320,7 @@ private theorem exists_limit
     exact Finset.sum_congr rfl fun n _ ↦ by rw [hwm, map_mul, map_pow, AlgHom.commutes]
   replace ht := congrArg ι ht
   rw [map_mul, map_pow, AlgHom.commutes, map_sub] at ht
-  exact ⟨t, by linear_combination hlN - ht⟩
+  exact ⟨t, by linear_combination hlN + ht⟩
 
 /-! ### The interval ring modulo a distinguished element
 
@@ -421,13 +414,6 @@ theorem quotientToIntervalRing_mk (x : W A') :
       Ideal.Quotient.mk _ (θ x) := by
   rw [quotientToIntervalRing, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
 
-/-- The structure map of `B_[r,s] ⧸ (ξ)` as an algebra over `W(A⁺) ⧸ (ξ)` is
-`quotientToIntervalRing`. -/
-private theorem algebraMap_quotient_eq (x : W A' ⧸ span {ξ}) :
-    letI := (quotientToIntervalRing hpow hπ hc hr hs hA' ξ).toRingHom.toAlgebra
-    algebraMap _ (B ⧸ span {θ ξ}) x = quotientToIntervalRing hpow hπ hc hr hs hA' ξ x := by
-  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-
 /-- `π` is a unit of `B_[r,s] ⧸ (ξ)`. -/
 private theorem isUnit_algebraMap_self_quotient :
     IsUnit (algebraMap O (B ⧸ span {θ ξ}) π) := by
@@ -494,8 +480,7 @@ theorem isLocalizationAway_quotientToIntervalRing
     IsLocalization.Away (Ideal.Quotient.mk (span {ξ}) (algebraMap O (W A') π))
       (B ⧸ span {θ ξ}) := by
   let := (quotientToIntervalRing hpow hπ hc hr hs hA' ξ).toRingHom.toAlgebra
-  have hmap := algebraMap_quotient_eq (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs)
-    (hA' := hA') (ξ := ξ)
+  have hmap := AlgHom.algebraMap_toAlgebra_apply (quotientToIntervalRing hpow hπ hc hr hs hA' ξ)
   have hself : algebraMap _ (B ⧸ span {θ ξ}) (Ideal.Quotient.mk (span {ξ})
       (algebraMap O (W A') π)) = algebraMap O _ π := by
     rw [hmap, Ideal.Quotient.mk_algebraMap, AlgHom.commutes]
@@ -519,8 +504,7 @@ theorem hasBasis_nhds_zero_quotientToIntervalRing
       (awayNhd (Ideal.Quotient.mk (span {ξ}) (algebraMap O (W A') π))
         (B ⧸ span {θ ξ}) n : Set (B ⧸ span {θ ξ})) := by
   let := (quotientToIntervalRing hpow hπ hc hr hs hA' ξ).toRingHom.toAlgebra
-  have hmap := algebraMap_quotient_eq (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs)
-    (hA' := hA') (ξ := ξ)
+  have hmap := AlgHom.algebraMap_toAlgebra_apply (quotientToIntervalRing hpow hπ hc hr hs hA' ξ)
   have hmk : IsOpenQuotientMap (Ideal.Quotient.mk (span {θ ξ})) :=
     QuotientRing.isOpenQuotientMap_mk _
   rw [← map_zero (Ideal.Quotient.mk (span {θ ξ})), ← hmk.map_nhds_eq]
@@ -577,7 +561,7 @@ private theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective_aux
   refine IsLocalization.bijective
     (.powers (Ideal.Quotient.mk (span {ξ}) (algebraMap O (W A') π))) _ (RingHom.ext fun w ↦ ?_)
   obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective w
-  simp [RingHom.algebraMap_toAlgebra]
+  simp [AlgHom.algebraMap_toAlgebra_apply]
 
 /-- **The quotient by `ξ` does not depend on the annulus**: if `ξ` has exponent `ρ ∈ [r', s']`, then
 restriction induces an isomorphism `B_[r,s] ⧸ (ξ) ≃ B_[r',s'] ⧸ (ξ)`. Here the `q`-power map of `A`

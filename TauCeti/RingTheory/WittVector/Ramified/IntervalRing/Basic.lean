@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.Localization.Completion
 
@@ -501,8 +502,7 @@ theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
     (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ hA' hA'' hϖ h1
   obtain ⟨m, y, hy⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) l
   obtain ⟨n, w, hw⟩ := IsLocalization.Away.surj (teichmuller ϖ : W A') y
-  simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    mapBounded_teichmuller] at hw
+  simp only [AlgHom.algebraMap_toAlgebra_apply, mapBounded_teichmuller] at hw
   rw [← IsScalarTower.algebraMap_apply O Wᵇ L] at hy
   refine ⟨m + n, algebraMap O Wᵇ π ^ n * y, algebraMap O _ π ^ n * teichmuller ϖ ^ m * w, ?_, ?_⟩
   · simp only [map_mul, map_pow, ← hy, ← IsScalarTower.algebraMap_apply O Wᵇ L]
