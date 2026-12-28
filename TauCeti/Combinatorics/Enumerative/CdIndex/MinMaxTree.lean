@@ -52,7 +52,7 @@ a left child has a right child, and the statement for `List` is about a min-max 
 
 For min-max trees and descents:
 
-* `List.dPositions_cdWord_minMaxTree_subset_omegaSet`,
+* `List.IsChain.dPositions_cdWord_minMaxTree_subset_omegaSet`,
   `Function.Injective.dPositions_cdWord_minMaxTree_subset_omegaSet`: if consecutive letters are
   different, the first places of the letters `d` lie in `ω(S)`, where `S` is the descent set. The
   second is for injective functions, such as permutations.
@@ -268,7 +268,8 @@ theorem length_cdWord_minMaxTree (l : List α) :
 /-- For a word `l` in which consecutive letters are different, the first places of the letters `d`
 in the cd-word of its min-max tree lie in `ω(S)`, where `S` is the descent set of `l` with positions
 counted from `1`. -/
-theorem dPositions_cdWord_minMaxTree_subset_omegaSet {l : List α} (hl : l.IsChain (· ≠ ·)) :
+theorem IsChain.dPositions_cdWord_minMaxTree_subset_omegaSet {l : List α}
+    (hl : l.IsChain (· ≠ ·)) :
     l.minMaxTree.cdWord.dPositions ⊆ l.length.omegaSet (descentSubset l.get) := by
   intro q hq
   have hq' := dPositions_subset_Ioo _ hq
@@ -290,4 +291,4 @@ theorem Function.Injective.dPositions_cdWord_minMaxTree_subset_omegaSet {α : Ty
     {n : ℕ} {u : Fin n → α} (hu : Function.Injective u) :
     (List.ofFn u).minMaxTree.cdWord.dPositions ⊆ n.omegaSet (descentSubset u) := by
   simpa only [descentSubset_def, List.descentSet_get_ofFn, List.length_ofFn] using
-    List.dPositions_cdWord_minMaxTree_subset_omegaSet (List.nodup_ofFn.2 hu).isChain
+    (List.nodup_ofFn.2 hu).isChain.dPositions_cdWord_minMaxTree_subset_omegaSet
