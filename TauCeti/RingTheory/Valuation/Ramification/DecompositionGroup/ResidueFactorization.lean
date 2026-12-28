@@ -43,8 +43,7 @@ theorem map_smul_eq_of_mem_inertiaGroup_of_charP (hp : (p : K) ≠ 0) (f : A →
   apply congrArg g
   apply TauCeti.residue_eq_residue_iff.mpr
   apply (A.valuation_lt_one_iff _).mpr
-  change A.valuation (σ • (x : K) - (x : K)) < 1
-  simpa only [pow_one] using IsFrob.valuation_smul_sub_pow_lt_one Γ A
+  simpa only [AddSubgroupClass.coe_sub, pow_one] using IsFrob.valuation_smul_sub_pow_lt_one Γ A
     ((A.mem_inertiaGroup_iff Γ).mp hσ) (x : K) (A.valuation_le_one x)
 
 end ValuationSubring
