@@ -170,18 +170,18 @@ section Frame
 open scoped InnerProductSpace
 
 variable [NormedAddCommGroup W] [InnerProductSpace ℂ W] {T S : Type*} [NormedAddCommGroup T]
-  [InnerProductSpace ℝ T] [NormedAddCommGroup S] [InnerProductSpace ℝ S] {c : T →L[ℝ] S →L[ℝ] S}
-  {κ : S →ₗᵢ[ℝ] W}
+  [NormedAddCommGroup S]
 
 section Module
 
-variable [AddCommGroup M] [Module ℝ M] {Q : QuadraticForm ℝ M}
+variable [NormedSpace ℝ T] [AddCommGroup M] [Module ℝ M] {Q : QuadraticForm ℝ M}
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W} {τ : T → M}
 
 /-- A bilinear map `c` which a map `τ` and an isometry `κ` carry to Clifford multiplication by
 skew-adjoint generators, `κ (c v s) = c(τ v) (κ s)`, is skew-adjoint:
 `⟪c(v) s, t⟫ = -⟪s, c(v) t⟫`. -/
 theorem inner_apply_apply_eq_neg_inner_apply_apply_of_isometry [FiniteDimensional ℂ W]
+    [InnerProductSpace ℝ S] {c : T →L[ℝ] S →L[ℝ] S} {κ : S →ₗᵢ[ℝ] W}
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s)) (v : T) (s t : S) :
     ⟪c v s, t⟫_ℝ = -⟪s, c v t⟫_ℝ := by
@@ -193,20 +193,22 @@ theorem inner_apply_apply_eq_neg_inner_apply_apply_of_isometry [FiniteDimensiona
 /-- A bilinear map `c` which a map `τ` and an isometry `κ` carry to Clifford multiplication,
 `κ (c v s) = c(τ v) (κ s)`, commutes with an endomorphism `J` carried to multiplication by `i`:
 `J (c(v) s) = c(v) (J s)`. -/
-theorem apply_apply_comm_of_isometry {J : S →L[ℝ] S}
+theorem apply_apply_comm_of_isometry [NormedSpace ℝ S] {c : T →L[ℝ] S →L[ℝ] S}
+    {κ : S →ₗᵢ[ℝ] W} {J : S →L[ℝ] S}
     (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J s) = Complex.I • κ s)
     (v : T) (s : S) : J (c v s) = c v (J s) :=
   κ.injective <| by rw [hκJ, hκc, hκc, hκJ, map_smul]
 
 end Module
 
-variable [SeminormedAddCommGroup M] [Module ℝ M] {Q : QuadraticForm ℝ M}
-  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W} {τ : T →ₗᵢ[ℝ] M}
+variable [NormedSpace ℝ S] {κ : S →ₗᵢ[ℝ] W} [SeminormedAddCommGroup M] [Module ℝ M]
+  {Q : QuadraticForm ℝ M} {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
 
 /-- A bilinear map `c` which isometries `τ` and `κ` carry to Clifford multiplication for
 `Q v = -‖v‖²`, `κ (c v s) = c(τ v) (κ s)`, satisfies the Clifford relation
 `c(v) c(v) s = -⟪v, v⟫ s`. -/
-theorem apply_apply_self_eq_neg_inner_smul_of_isometry (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+theorem apply_apply_self_eq_neg_inner_smul_of_isometry [InnerProductSpace ℝ T]
+    {c : T →L[ℝ] S →L[ℝ] S} {τ : T →ₗᵢ[ℝ] M} (hQ : ∀ v, Q v = -‖v‖ ^ 2)
     (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s)) (v : T) (s : S) :
     c v (c v s) = -⟪v, v⟫_ℝ • s :=
   κ.injective <| by
@@ -216,7 +218,8 @@ theorem apply_apply_self_eq_neg_inner_smul_of_isometry (hQ : ∀ v, Q v = -‖v�
 /-- A bilinear map `c` which isometries `τ` and `κ` carry to Clifford multiplication by
 skew-adjoint generators for `Q v = -‖v‖²`, `κ (c v s) = c(τ v) (κ s)`, scales norms by `‖v‖`:
 `‖c(v) s‖ = ‖v‖ ‖s‖`. -/
-theorem norm_apply_apply_of_isometry [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+theorem norm_apply_apply_of_isometry [FiniteDimensional ℂ W] [NormedSpace ℝ T]
+    {c : T →L[ℝ] S →L[ℝ] S} {τ : T →ₗᵢ[ℝ] M} (hQ : ∀ v, Q v = -‖v‖ ^ 2)
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s)) (v : T) (s : S) :
     ‖c v s‖ = ‖v‖ * ‖s‖ := by

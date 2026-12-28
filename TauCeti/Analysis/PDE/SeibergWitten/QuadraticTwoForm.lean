@@ -274,7 +274,7 @@ include hQ in
 `κ (c v s) = c(τ v) (κ s)`, and `J` to multiplication by `i`. For a positive half-spinor `χ₀ = κ s`,
 `⟪s, c(u) c(w) J s⟫ = 4 ⟪q(χ₀), τ u ∧ τ w⟫`. -/
 theorem inner_apply_apply_eq_four_mul_inner_quadraticTwoForm {T S : Type*} [NormedAddCommGroup T]
-    [InnerProductSpace ℝ T] [NormedAddCommGroup S] [InnerProductSpace ℝ S]
+    [NormedSpace ℝ T] [NormedAddCommGroup S] [InnerProductSpace ℝ S]
     {c : T →L[ℝ] S →L[ℝ] S} {J : S →L[ℝ] S} {τ : T → V} {κ : S →ₗᵢ[ℝ] W}
     (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J s) = Complex.I • κ s)
     {s : S} {χ₀ : positiveHalfSpinors o ρ} (hs : κ s = χ₀) (u w : T) :

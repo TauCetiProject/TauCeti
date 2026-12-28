@@ -360,7 +360,8 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     (fun x ↦ (hW x).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity))
       (norm_nonneg _))) hint
   · rw [hF x u w]
-    simp
+    simp only [cliffordTwoForm_apply, AddSubgroupClass.coe_sub, SetLike.val_smul, Pi.sub_apply,
+      Pi.smul_apply, sub_apply, smul_apply, smul_eq_mul]
     ring
   · refine (abs_sub_smul_apply_le hΩω hΩ₂ hr₁ hΛ (hη x u w)).trans ?_
     gcongr ?_ * _ * _ * _
