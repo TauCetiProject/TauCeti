@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Universal
 import TauCeti.Geometry.Symplectic.JHolomorphic.InjectivePointExhaustion
 

@@ -13,8 +13,9 @@ public import TauCeti.Geometry.Symplectic.Nonsqueezing.StandardStructure
 # A squeezing embedding misses the evaluation map of the class-`A` spheres
 
 Gromov's proof of the nonsqueezing theorem runs as follows. Let `f` be a smooth symplectic
-embedding of the ball `B(r) ⊆ ℂᵐ⁺¹` into the cylinder `{z | |z₀| < R}`. For `π R² ≤ a`, the
-inner closed ball of radius `r' < r` is carried by `f` and the chart
+embedding of the ball `B(r) ⊆ ℂᵐ⁺¹` into the cylinder `{z | |z₀| < R}`. Let `π R² ≤ a < π r²`, and
+choose a radius `r'` with `√(a / π) < r' < r`, so that `a < π r'²`. The inner closed ball of radius
+`r'` is carried by `f` and the chart
 `TauCeti.symplecticEmbeddingSphereTorusChart` symplectically into `S²(a) × T`, the product of the
 sphere of area `a` with a torus `T` of large periods. Extending the pushed-forward standard
 structure gives a compatible almost complex structure `J` on `S²(a) × T`. For `J`, and for every
@@ -24,7 +25,7 @@ pseudoholomorphic sphere through the image `q` of the centre has area at least `
 other hand every sphere of the class `A = [S² × pt]`, whose sphere component has degree one, has
 area exactly `a`
 (`TauCeti.integralTopForm_mpullback_smul_fubiniStudyForm_prod_torusSymplecticForm_eq_degree_mul`).
-So if `a < π r²`, no class-`A` sphere passes through `q` for any of these structures.
+Since `a < π r'²`, no class-`A` sphere passes through `q` for any of these structures.
 
 This file proves that statement
 (`TauCeti.exists_compatible_forall_eqOn_notMem_image_eval_degreeOneMarkedSphereModuli`): if

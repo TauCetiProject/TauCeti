@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Relative
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.MinimalArea
 import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Sphere
 import TauCeti.Geometry.Symplectic.JHolomorphic.InjectivePointExhaustion
-import TauCeti.Geometry.Symplectic.Nonsqueezing.ProductCurve
 
 /-!
 # The class-`A` spheres of `S²(a) × T` are transverse relative to a contractible region
@@ -45,9 +44,8 @@ evaluation map which is not onto.
 
 ## Main results
 
-* `TauCeti.isSimpleSphere_of_degree_fst_eq_one`,
-  `TauCeti.isSomewhereInjective_of_degree_fst_eq_one`: class-`A` spheres are simple and somewhere
-  injective, for every tame `J`.
+* `TauCeti.isSomewhereInjective_of_degree_fst_eq_one`: class-`A` spheres are somewhere injective,
+  for every tame `J`.
 * `TauCeti.exists_isInjectivePoint_apply_notMem_of_degree_fst_eq_one`: they have injective points
   outside every closed subset of a contractible open set.
 * `TauCeti.range_sobolevL_sup_span_structureVariations_compl_eq_top_of_degree_fst_eq_one`,
@@ -81,38 +79,6 @@ variable {ι : Type*} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i
   {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)))
     (OnePoint ℂ × ∀ i, AddCircle (p i))}
   {K : Set (OnePoint ℂ × ∀ i, AddCircle (p i))}
-
-/-- **The class-`A` spheres of `S²(a) × T` are simple.** Let `J` be an almost complex structure on
-`S²(a) × T` tamed by the product form `pr₁^*(a • ω_FS) + pr₂^*ω_T`. A smooth `J`-holomorphic sphere
-whose sphere component has degree one does not factor through a holomorphic map of the Riemann
-sphere to itself of degree greater than one. -/
-theorem isSimpleSphere_of_degree_fst_eq_one
-    (hJ : ((a • OnePoint.fubiniStudyForm).prod (torusSymplecticForm p)).Tames J)
-    {u : OnePoint ℂ → OnePoint ℂ × ∀ i, AddCircle (p i)}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ))) ∞ u)
-    (hhol : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
-    (hdeg : degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-      ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-      (Prod.fst ∘ u) = 1) : IsSimpleSphere u := by
-  have hσ := isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm a p
-  -- A sphere all of whose values coincide has sphere component of degree zero.
-  have hne : ∃ z z', u z ≠ u z' := by
-    by_contra! hc
-    have h0 := (degree_eq_zero_of_forall_eq (f := Prod.fst ∘ u) (by simp)
-      fun z z' ↦ congrArg Prod.fst (hc z z')).symm.trans hdeg
-    exact zero_ne_one h0
-  -- The area is `a`, and it is positive, so it is less than twice the minimal area `a`.
-  have harea :=
-    integralTopForm_mpullback_smul_fubiniStudyForm_prod_torusSymplecticForm_eq_degree_mul a hu
-  rw [SmoothForm.coe_mpullback, integralTopForm_mpullback_eq_sphereIntegral hσ hu, hdeg,
-    Int.cast_one, one_mul] at harea
-  have hpos : 0 < a := harea ▸ hJ.sphereIntegral_pos hσ hu hhol fun h ↦
-    hne.elim fun z ⟨z', hz⟩ ↦ hz (h z z')
-  exact SmoothTwoForm.isSimpleSphere_of_sphereIntegral_lt hJ hσ
-    (fun _ ↦ le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm hJ) hu hhol hne
-    (by rw [harea]; linarith)
 
 /-- **The class-`A` spheres of `S²(a) × T` are somewhere injective**, for every almost complex
 structure `J` tamed by the product form `pr₁^*(a • ω_FS) + pr₂^*ω_T`. -/
