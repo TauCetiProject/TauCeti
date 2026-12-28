@@ -34,6 +34,7 @@ Its bundled form `continuousLocalCyclotomicCharacter p K` is the continuous homo
 twisted coefficients `TauCeti.ZModTwist` and the prescription property
 `TauCeti.HasPrescriptionProperty` take. It factors through the topological abelianization as
 `abelianizedLocalCyclotomicCharacter p K`, which is how it is evaluated on Artin symbols.
+It is trivial when `K` has characteristic `p` (`localCyclotomicCharacter_eq_one_of_charP`).
 The character is natural along field extensions (`localCyclotomicCharacter_mapOfAlgebra`,
 `continuousLocalCyclotomicCharacter_comp_mapOfAlgebra`, `localCyclotomicCharacter_map`), so the
 image of `G_L` lies in that of `G_K` for every extension `L/K`
@@ -103,6 +104,20 @@ theorem abelianizedLocalCyclotomicCharacter_mk (σ : Field.absoluteGaloisGroup K
     abelianizedLocalCyclotomicCharacter p K (σ : Field.absoluteGaloisGroupAbelianization K) =
       localCyclotomicCharacter p K σ :=
   TopologicalAbelianization.lift_mk _ σ
+
+/-- In characteristic `p` the `p`-adic cyclotomic character of the absolute Galois group is
+trivial. -/
+theorem localCyclotomicCharacter_eq_one_of_charP [CharP K p] (σ : Field.absoluteGaloisGroup K) :
+    localCyclotomicCharacter p K σ = 1 := by
+  simp
+
+/-- In characteristic `p` the abelianized `p`-adic cyclotomic character is trivial. -/
+@[simp]
+theorem abelianizedLocalCyclotomicCharacter_eq_one_of_charP [CharP K p]
+    (g : Field.absoluteGaloisGroupAbelianization K) :
+    abelianizedLocalCyclotomicCharacter p K g = 1 := by
+  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective g
+  rw [abelianizedLocalCyclotomicCharacter_mk, localCyclotomicCharacter_eq_one_of_charP]
 
 section Naturality
 

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Padic
 import Mathlib.NumberTheory.Cyclotomic.Gal
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
@@ -258,19 +259,6 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap {p : ℕ} [Fact p.Prime] {u
   subst x
   simp [(normalizedValuation_eq_one_iff w).2 hw, normalizedValuation_irreducible hϖ]
 
-/-- In characteristic `p` the `p`-adic cyclotomic character is trivial, because `1` is the only root
-of unity of `p`-power order. -/
-private theorem abelianizedLocalCyclotomicCharacter_eq_one_of_charP (F : Type) [Field F] (p : ℕ)
-    [Fact p.Prime] [CharP F p] (g : Field.absoluteGaloisGroupAbelianization F) :
-    abelianizedLocalCyclotomicCharacter p F g = 1 := by
-  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective g
-  have : CharP (AlgebraicClosure F) p :=
-    charP_of_injective_algebraMap (algebraMap F (AlgebraicClosure F)).injective p
-  rw [abelianizedLocalCyclotomicCharacter_mk, localCyclotomicCharacter_apply]
-  refine cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot p (fun H ↦ ?_) _
-  obtain ⟨ζ, hζ⟩ := H 1
-  exact hζ.neZero'.out (by simp)
-
 /-- **The cyclotomic character of the Artin symbol of a norm.** Let `L/K` be an extension of
 nonarchimedean local fields, not necessarily separable. The absolute Artin symbol of `x ∈ Lˣ` and
 that of its norm `N_{L/K} x` have the same `p`-adic cyclotomic character:
@@ -304,10 +292,9 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_norm (p : ℕ) [Fact p.Prim
   · -- For `p ≠ ℓ` both sides are `q_K ^ (f(L/K) v_L(x))`, since `q_L = q_K ^ f(L/K)`.
     have hcop : p.Coprime (Nat.card 𝓀[K]) := by
       have : CharP 𝒪[K] ℓ := (algebraMap 𝒪[K] K).charP (FaithfulSMul.algebraMap_injective _ _) ℓ
-      let _ := Fintype.ofFinite 𝓀[K]
-      obtain ⟨n, -, hcard⟩ := FiniteField.card 𝓀[K] ℓ
-      rw [Nat.card_eq_fintype_card, hcard]
-      exact .pow_right _ ((Nat.coprime_primes Fact.out Fact.out).2 hpℓ)
+      refine (FiniteField.natCard_coprime_of_natCast_ne_zero fun h ↦ hpℓ ?_).symm
+      exact ((Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).1
+        ((CharP.cast_eq_zero_iff 𝓀[K] ℓ p).1 h)).symm
     let u : ℤ_[p]ˣ := (PadicInt.isUnit_natCast_of_coprime hcop).unit
     have hu : (u : ℤ_[p]) = Nat.card 𝓀[K] := rfl
     rw [abelianizedLocalCyclotomicCharacter_artinMap K hu,
