@@ -56,6 +56,8 @@ its amalgam with that dihedral group along `g = rⁿ`. For `n = 2`, `r² = ⁅r,
   homomorphism of the pushout is injective on every factor and on the amalgamating group.
 * `Monoid.PushoutI.range_inf_range_of_injective_lift`: if moreover the target is a group, the images
   of two distinct factors meet in the image of the amalgamating group.
+* `Monoid.PushoutI.inf_eq_of_injective_lift`: if the amalgam of subgroups `P i` of a group over a
+  common subgroup `Δ` embeds in the group, then `P i ⊓ P j = Δ` for `i ≠ j`.
 * `Monoid.PushoutI.exists_sub_eq_of_injective_lift`: a function on a group containing an amalgam of
   two groups that is invariant under right translation by the amalgamating group is the difference
   of functions invariant under the two factors.
@@ -157,6 +159,19 @@ theorem range_inf_range_of_injective_lift (hφ : ∀ i, Function.Injective (φ i
     rw [← MonoidHom.range_comp]
     exact congrArg _ (MonoidHom.ext fun x ↦ (lift_base f k hf x).symm)
   rw [hof, hof, hbase, ← inf_of_range_eq_base_range hφ hij, Subgroup.map_inf _ _ _ h]
+
+/-- If the amalgam of subgroups `P i ≤ Γ` over a common subgroup `Δ` embeds in `Γ`, then two
+distinct factors `P i` and `P j` meet exactly in `Δ`. -/
+theorem inf_eq_of_injective_lift {K : Type*} [Group K] {Γ Δ : Subgroup K} {P : ι → Subgroup K}
+    (hΔ : ∀ i, Δ ≤ P i) (hP : ∀ i, P i ≤ Γ) (hΔΓ : Δ ≤ Γ)
+    (h : Function.Injective (lift (φ := fun i ↦ Subgroup.inclusion (hΔ i))
+      (fun i ↦ Subgroup.inclusion (hP i)) (Subgroup.inclusion hΔΓ) fun _ ↦ rfl))
+    {i j : ι} (hij : i ≠ j) : P i ⊓ P j = Δ := by
+  have hr := range_inf_range_of_injective_lift (fun i ↦ Subgroup.inclusion_injective (hΔ i)) h hij
+  simp only [Subgroup.inclusion_range] at hr
+  rw [← Subgroup.map_subgroupOf_eq_of_le (inf_le_left.trans (hP i) : P i ⊓ P j ≤ Γ),
+    ← Subgroup.map_subgroupOf_eq_of_le hΔΓ, ← hr]
+  exact congrArg _ (Subgroup.comap_inf _ _ _)
 
 /-- Let homomorphisms `j b : K b →* G`, for `b : Bool`, agree on `H` and induce an injective
 homomorphism of the amalgamated product of `K false` and `K true` over `H` into `G`. A function on

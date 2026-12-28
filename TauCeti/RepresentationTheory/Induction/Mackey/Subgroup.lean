@@ -74,8 +74,8 @@ along which the restriction and induction in each summand of the Mackey decompos
 
 * `TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf`: the stabilizer of `sH` in `K` is the Mackey
   subgroup.
-* `TauCeti.mem_subgroupOf_mackeySubgroup_iff_inclusion`,
-  `TauCeti.surjective_inclusion_mk_mackeySubgroup`,
+* `TauCeti.mem_mackeySubgroup_subgroupOf_iff_inclusion_mem`,
+  `TauCeti.surjective_mk_inclusion_mackeySubgroup`,
   `TauCeti.exists_inv_mul_mem_mackeySubgroup_of_le`: Mackey subgroups of smaller subgroups.
 * `TauCeti.mackeySubgroup_conj`: changing the double-coset representative conjugates the Mackey
   subgroup.
@@ -162,7 +162,7 @@ variable {H' K' : Subgroup G}
 
 /-- If `s⁻¹xs ∈ H'` for every `x ∈ K'` with `s⁻¹xs ∈ H`, then the Mackey subgroup of `H'` and `K'`
 is the preimage in `K'` of that of `H` and `K`. -/
-theorem mem_subgroupOf_mackeySubgroup_iff_inclusion (hK : K' ≤ K) (hH : H' ≤ H)
+theorem mem_mackeySubgroup_subgroupOf_iff_inclusion_mem (hK : K' ≤ K) (hH : H' ≤ H)
     (hs : ∀ x ∈ K', s⁻¹ * x * s ∈ H → s⁻¹ * x * s ∈ H') (x : K') :
     x ∈ (mackeySubgroup s H' K').subgroupOf K' ↔
       Subgroup.inclusion hK x ∈ (mackeySubgroup s H K).subgroupOf K := by
@@ -171,7 +171,7 @@ theorem mem_subgroupOf_mackeySubgroup_iff_inclusion (hK : K' ≤ K) (hH : H' ≤
 
 /-- If `K s H = K' s H` for a subgroup `K' ≤ K`, then `K'` meets every coset of the Mackey subgroup
 in `K`. -/
-theorem surjective_inclusion_mk_mackeySubgroup (hK : K' ≤ K)
+theorem surjective_mk_inclusion_mackeySubgroup (hK : K' ≤ K)
     (hs : ∀ g ∈ K, ∃ x ∈ K', x⁻¹ * g ∈ mackeySubgroup s H K) :
     Function.Surjective fun x : K' ↦
       (Subgroup.inclusion hK x : K ⧸ (mackeySubgroup s H K).subgroupOf K) := fun q ↦ by
