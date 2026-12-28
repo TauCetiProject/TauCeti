@@ -89,7 +89,7 @@ theorem isIso_cechCohomologyPullback_fst (F : Y.Sheaf (ModuleCat.{max u v} R)) (
   have : IsIso ((pullbackPushforwardAdjunction (ModuleCat.{max u v} R) p).unit.app F) := by
     refine isIso_pullbackPushforwardAdjunction_unit_app_of_isClosedMap _ p
       isClosedMap_fst_of_compactSpace (fun y ↦ ?_) F
-    change IsConnected (Prod.fst ⁻¹' ({y} : Set Y) : Set (Y × L))
+    simp only [p, TopCat.hom_ofHom, ContinuousMap.fst_apply]
     rw [← Set.prod_univ]
     exact isConnected_singleton.prod isConnected_univ
   let α : F.obj ⟶ (TopCat.Presheaf.pushforward (ModuleCat.{max u v} R) p).obj

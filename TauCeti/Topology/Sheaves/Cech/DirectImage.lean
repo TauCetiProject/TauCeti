@@ -116,15 +116,11 @@ theorem cechCohomologyδ_comp_cechCohomologyPullback_of_presheaf (hT : T.ShortEx
   have h₃ := toCechCohomology_app_comp_cechCohomologyPullback f (n + 1) τ₁ U.opens U.isOpenCover
   have h₄ := toCechCohomology_app_comp_cechCohomologyPullback f n τ₃ U.opens U.isOpenCover
   rw [toCechCohomology_opens] at h₃ h₄
-  refine (cechCohomologyι_app_δ_assoc PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h)
-    (fun U : PointOpenCover Y ↦ hT.map_of_exact (cechComplexFunctor U.opens)) n U _).trans ?_
-  refine (_ ≫= h₃).trans ?_
-  refine (Category.assoc _ _ _).symm.trans ?_
-  refine (h₁ =≫ _).trans ?_
-  refine (Category.assoc _ _ _).trans ?_
-  refine (_ ≫= h₂).trans ?_
-  refine (Category.assoc _ _ _).symm.trans ?_
-  exact (h₄.symm =≫ _).trans (Category.assoc _ _ _)
+  -- chain `cechCohomologyι_app_δ`, `h₃`, `h₁`, `h₂` and `h₄`; `reassoc_of%` handles associativity
+  exact (cechCohomologyι_app_δ_assoc PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h)
+    (fun U : PointOpenCover Y ↦ hT.map_of_exact (cechComplexFunctor U.opens)) n U _).trans <|
+    (Category.assoc _ _ _).trans <| (_ ≫= h₃).trans <| ((reassoc_of% h₁) _).trans <|
+      (_ ≫= h₂).trans ((reassoc_of% h₄) _).symm
 
 end Presheaf
 
@@ -168,7 +164,7 @@ theorem cechCohomologyδ_comp_cechCohomologyPullback (hT : T.ShortExact) (hS : S
       (τ₂ ≫ (TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).map (cokernel.π S.f.hom)) (by
       rw [← Category.assoc, h₁₂, Category.assoc, ← Functor.map_comp, cokernel.condition]
       ext U : 2
-      exact comp_zero)
+      simp)
   have hκ : cokernel.π T.f.hom ≫ κ =
       τ₂ ≫ (TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).map (cokernel.π S.f.hom) :=
     cokernel.π_desc _ _ _
