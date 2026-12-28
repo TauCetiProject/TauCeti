@@ -9,11 +9,13 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 import TauCeti.Analysis.Convex.Radial.Projection
 import TauCeti.Analysis.Normed.Affine.Simplex
+import TauCeti.Analysis.Normed.Module.Normalize
+import TauCeti.Geometry.Convex.ConvexSpace.Defs
 
 /-!
 # The realization of a simplex boundary
@@ -45,7 +47,9 @@ Topology*, Chapter 2.
   point with barycentric coordinates `x` to the normalization of `∑ i, x i • b i`
   (`AffineBasis.coe_realizationBoundaryHomeomorphSphere_apply`).
 * `AbstractSimplicialComplex.realizationStandardSuccSimplexBoundaryHomeomorphSphere`: its
-  realization is homeomorphic to the unit sphere in `EuclideanSpace ℝ (Fin (n + 1))`.
+  realization is homeomorphic to the unit sphere in `EuclideanSpace ℝ (Fin (n + 1))`, by such a
+  radial projection
+  (`AbstractSimplicialComplex.exists_realizationStandardSuccSimplexBoundaryHomeomorphSphere_eq`).
 -/
 
 public section
@@ -75,10 +79,18 @@ theorem sum_smul_mem_frontier_convexHull (x : Realization (standardSuccSimplexBo
     ∑ j, x.val j • b j ∈ frontier (convexHull ℝ (range b)) := by
   rw [mem_frontier_convexHull_iff]
   simp only [coord_sum_smul]
-  refine ⟨Realization.nonneg _ x, ?_⟩
-  have hsupp := (mem_standardSuccSimplexBoundary_iff.mp (support_mem _ x)).2
-  obtain ⟨i, -, hi⟩ := Finset.exists_of_ssubset hsupp
-  exact ⟨i, Finsupp.notMem_support_iff.mp hi⟩
+  -- The coordinate vector of a point of `|∂Δⁿ⁺¹|` has a vanishing coordinate.
+  have hx : (x.val : Fin (n + 2) → ℝ) ∈ range fun y : Realization (standardSuccSimplexBoundary n) =>
+      (y.val : Fin (n + 2) → ℝ) := mem_range_self x
+  rw [range_realization_coe_standardSuccSimplexBoundary] at hx
+  exact ⟨Realization.nonneg _ x, hx.2⟩
+
+/-- The linear extension of `b` over `|∂Δⁿ⁺¹|` sends the point with barycentric coordinates `x` to
+`∑ i, x i • b i`. -/
+private theorem linearExtension_eq_sum (x : Realization (standardSuccSimplexBoundary n)) :
+    (standardSuccSimplexBoundary n).linearExtension b x = ∑ j, x.val j • b j := by
+  rw [linearExtension_apply, Finsupp.linearCombination_apply_of_mem_supported ℝ (s := .univ)
+    (by simp)]
 
 variable {b}
 
@@ -88,55 +100,36 @@ private theorem ne_zero_of_mem_frontier (h0 : (0 : E) ∈ interior (convexHull �
   rintro rfl
   exact hy.2 h0
 
-/-- The radial projection of the boundary of the simplex spanned by `b` onto the unit sphere. -/
-private def radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ (range b)))
-    (x : Realization (standardSuccSimplexBoundary n)) : sphere (0 : E) 1 :=
-  ⟨NormedSpace.normalize (∑ j, x.val j • b j), mem_sphere_zero_iff_norm.mpr <|
-    NormedSpace.norm_normalize_eq_one_iff.mpr
-      (ne_zero_of_mem_frontier h0 (sum_smul_mem_frontier_convexHull b x))⟩
+/-- The radial projection of the boundary of the simplex spanned by `b` onto the unit sphere: the
+normalization of the linear extension of `b`. -/
+private def radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ (range b))) :
+    C(Realization (standardSuccSimplexBoundary n), sphere (0 : E) 1) :=
+  TauCeti.normalizeToSphere _ (continuous_linearExtension b) fun x => by
+    rw [linearExtension_eq_sum]
+    exact ne_zero_of_mem_frontier h0 (sum_smul_mem_frontier_convexHull b x)
 
 private theorem coe_radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ (range b)))
     (x : Realization (standardSuccSimplexBoundary n)) :
-    (radialMap h0 x : E) = NormedSpace.normalize (∑ j, x.val j • b j) :=
-  (rfl)
+    (radialMap h0 x : E) = NormedSpace.normalize (∑ j, x.val j • b j) := by
+  rw [radialMap, TauCeti.coe_normalizeToSphere_apply, linearExtension_eq_sum]
 
-private theorem continuous_radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ (range b))) :
-    Continuous (radialMap h0) := by
-  have hs : Continuous fun x : Realization (standardSuccSimplexBoundary n) =>
-      ∑ j, x.val j • b j := by
-    have hc (j : Fin (n + 2)) : Continuous fun x : Realization (standardSuccSimplexBoundary n) =>
-        x.val j :=
-      (continuous_apply j).comp (continuous_realization_coe _)
-    fun_prop
-  refine Continuous.subtype_mk ?_ _
-  exact (hs.norm.inv₀ fun x => norm_ne_zero_iff.mpr
-    (ne_zero_of_mem_frontier h0 (sum_smul_mem_frontier_convexHull b x))).smul hs
-
-/-- Two points of the frontier of a bounded convex neighbourhood of the origin on one open ray
-from the origin are equal. -/
+/-- Two points of the frontier of the simplex spanned by `b` on one open ray from the origin are
+equal. -/
 private theorem eq_of_sameRay (h0 : (0 : E) ∈ interior (convexHull ℝ (range b))) {y z : E}
     (hy : y ∈ frontier (convexHull ℝ (range b)))
-    (hz : z ∈ frontier (convexHull ℝ (range b))) (h : SameRay ℝ y z) : y = z := by
-  have hK : Convex ℝ (convexHull ℝ (range b)) := convex_convexHull ℝ _
-  have hp : convexHull ℝ (range b) ∈ 𝓝 (0 : E) := mem_interior_iff_mem_nhds.mp h0
-  obtain ⟨r₁, r₂, hr₁, hr₂, hyz⟩ :=
-    h.exists_pos (ne_zero_of_mem_frontier h0 hy) (ne_zero_of_mem_frontier h0 hz)
-  have key (w : E) (r : ℝ) (hr : 0 < r) (hw : w ∈ frontier (convexHull ℝ (range b))) :
-      TauCeti.frontierRadialProjection (convexHull ℝ (range b)) 0 (r • w) = w := by
-    have := TauCeti.frontierRadialProjection_add_smul (convexHull ℝ (range b)) 0 w hr
-    rw [zero_add, zero_add] at this
-    rw [this, TauCeti.frontierRadialProjection_eq_self_of_mem_frontier hK hp hw]
-  rw [← key y r₁ hr₁ hy, hyz, key z r₂ hr₂ hz]
+    (hz : z ∈ frontier (convexHull ℝ (range b))) (h : SameRay ℝ y z) : y = z :=
+  (convex_convexHull ℝ _).eq_of_sameRay_of_mem_frontier (mem_interior_iff_mem_nhds.mp h0) hy hz
+    (by simpa using h)
 
 private theorem injective_radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ (range b))) :
     Injective (radialMap h0) := by
   intro x y hxy
-  have hfx := sum_smul_mem_frontier_convexHull b x
-  have hfy := sum_smul_mem_frontier_convexHull b y
+  have hxy' := congrArg Subtype.val hxy
+  rw [coe_radialMap, coe_radialMap] at hxy'
   have heq : ∑ j, x.val j • b j = ∑ j, y.val j • b j :=
-    eq_of_sameRay h0 hfx hfy (NormedSpace.SameRay.of_normalize_eq (congrArg Subtype.val hxy))
-  refine injective_realization_coe _ (funext fun i => ?_)
-  change x.val i = y.val i
+    eq_of_sameRay h0 (sum_smul_mem_frontier_convexHull b x) (sum_smul_mem_frontier_convexHull b y)
+      (NormedSpace.SameRay.of_normalize_eq hxy')
+  refine Subtype.ext (Finsupp.ext fun i => ?_)
   rw [← coord_sum_smul b x i, ← coord_sum_smul b y i, heq]
 
 private theorem surjective_radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ (range b))) :
@@ -150,31 +143,19 @@ private theorem surjective_radialMap (h0 : (0 : E) ∈ interior (convexHull ℝ 
   set q := TauCeti.frontierRadialProjection (convexHull ℝ (range b)) 0 u
   have hq : q ∈ frontier (convexHull ℝ (range b)) :=
     TauCeti.frontierRadialProjection_mem_frontier hp hb hu0
-  obtain ⟨hnonneg, i, hi⟩ := (mem_frontier_convexHull_iff b).mp hq
-  -- The barycentric coordinates of `q` give a point of `|∂Δⁿ⁺¹|`.
-  set w : Fin (n + 2) →₀ ℝ := Finsupp.equivFunOnFinite.symm fun j => b.coord j q
-  have hw (j : Fin (n + 2)) : w j = b.coord j q := Finsupp.equivFunOnFinite_symm_apply_apply _ _
-  have hwsum : w.sum (fun _ r => r) = 1 := by
-    rw [Finsupp.sum_fintype w (fun _ r => r) fun _ => rfl]
-    simp only [hw]
-    exact b.sum_coord_apply_eq_one q
-  have hwsupp : w.support ∈ standardSuccSimplexBoundary n := by
-    refine mem_standardSuccSimplexBoundary_iff.mpr ⟨?_, ?_⟩
-    · refine Finsupp.support_nonempty_iff.mpr fun hzero => ?_
-      simp [hzero] at hwsum
-    · refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun heq => ?_⟩
-      have him : i ∈ w.support := heq ▸ Finset.mem_univ i
-      exact Finsupp.mem_support_iff.mp him (by rw [hw, hi])
-  have hwmem : w ∈ (standardGeometricComplex (standardSuccSimplexBoundary n)).space :=
-    TauCeti.mem_standardGeometricComplex_space_iff.mpr
-      ⟨fun j => by rw [hw]; exact hnonneg j, hwsum, hwsupp⟩
-  refine ⟨⟨w, hwmem⟩, Subtype.ext ?_⟩
-  have hwq : ∑ j, w j • b j = q := by
-    simp only [hw]
+  obtain ⟨hnonneg, hi⟩ := (mem_frontier_convexHull_iff b).mp hq
+  -- The barycentric coordinates of `q` are those of a point of `|∂Δⁿ⁺¹|`.
+  have hw : (fun j => b.coord j q) ∈ range fun y : Realization (standardSuccSimplexBoundary n) =>
+      (y.val : Fin (n + 2) → ℝ) := by
+    rw [range_realization_coe_standardSuccSimplexBoundary]
+    exact ⟨Convexity.StdSimplex.mem_range_toFun_comp_weights_iff.mpr
+      ⟨hnonneg, b.sum_coord_apply_eq_one q⟩, hi⟩
+  obtain ⟨x, hx⟩ := hw
+  refine ⟨x, Subtype.ext ?_⟩
+  have hxq : ∑ j, x.val j • b j = q := by
+    simp only [congrFun hx]
     exact b.linear_combination_coord_eq_self q
-  rw [coe_radialMap]
-  dsimp only
-  rw [hwq]
+  rw [coe_radialMap, hxq]
   -- `q` is a positive multiple of `u`, so it has the same normalization.
   have hray : SameRay ℝ q u := by
     have hq' : q = (gauge ((0 + ·) ⁻¹' convexHull ℝ (range b)) (u - 0))⁻¹ • (u - 0) :=
@@ -191,7 +172,7 @@ homeomorphism `|∂Δⁿ⁺¹| ≃ₜ Sⁿ`: a point with barycentric coordinate
 normalization of `∑ i, x i • b i`. -/
 def realizationBoundaryHomeomorphSphere (h0 : (0 : E) ∈ interior (convexHull ℝ (range b))) :
     Realization (standardSuccSimplexBoundary n) ≃ₜ sphere (0 : E) 1 :=
-  (continuous_radialMap h0).homeoOfEquivCompactToT2
+  (radialMap h0).continuous.homeoOfEquivCompactToT2
     (f := Equiv.ofBijective _ ⟨injective_radialMap h0, surjective_radialMap h0⟩)
 
 /-- The radial projection sends the point with barycentric coordinates `x` to the normalization
@@ -215,6 +196,16 @@ noncomputable def realizationStandardSuccSimplexBoundaryHomeomorphSphere (n : �
       sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
   AffineBasis.realizationBoundaryHomeomorphSphere
     (AffineBasis.exists_mem_interior_convexHull (ι := Fin (n + 2)) (by simp) 0).choose_spec
+
+/-- The homeomorphism `realizationStandardSuccSimplexBoundaryHomeomorphSphere n` is the radial
+projection `AffineBasis.realizationBoundaryHomeomorphSphere` of the boundary of a simplex in
+`EuclideanSpace ℝ (Fin (n + 1))` with the origin in its interior. -/
+theorem exists_realizationStandardSuccSimplexBoundaryHomeomorphSphere_eq (n : ℕ) :
+    ∃ (b : AffineBasis (Fin (n + 2)) ℝ (EuclideanSpace ℝ (Fin (n + 1))))
+      (h0 : (0 : EuclideanSpace ℝ (Fin (n + 1))) ∈ interior (convexHull ℝ (range b))),
+      realizationStandardSuccSimplexBoundaryHomeomorphSphere n =
+        AffineBasis.realizationBoundaryHomeomorphSphere h0 :=
+  ⟨_, _, rfl⟩
 
 end AbstractSimplicialComplex
 

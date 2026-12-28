@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 public import Mathlib.Analysis.Normed.Lp.PiLp
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
@@ -34,8 +35,9 @@ basis formed by the vertices, and the statement is the torsor form of Mathlib's
 topologically, with Mathlib's barycentric `Affine.Simplex.interior`. In the same way the frontier
 of the simplex spanned by an affine basis of a real normed space consists of the points with
 nonnegative barycentric coordinates, one of which vanishes
-(`AffineBasis.mem_frontier_convexHull_iff`), and translating an affine basis by its centroid puts
-any given point in the interior of its simplex (`AffineBasis.exists_mem_interior_convexHull`).
+(`AffineBasis.mem_frontier_convexHull_iff`), and any given point lies in the interior of the
+simplex of some affine basis with a prescribed index type
+(`AffineBasis.exists_mem_interior_convexHull`).
 
 ## Main results
 
@@ -178,7 +180,7 @@ end Affine.Simplex
 
 namespace AffineBasis
 
-open Set
+open Set Topology
 
 /-- The frontier of the simplex spanned by an affine basis `b` of a real normed space consists of
 the points with nonnegative barycentric coordinates, one of which vanishes. -/
@@ -192,14 +194,13 @@ theorem mem_frontier_convexHull_iff {ι E : Type*} [Finite ι] [NormedAddCommGro
   exact and_congr_right fun h => exists_congr fun i => (h i).ge_iff_eq'
 
 /-- A finite-dimensional real normed space has an affine basis, indexed by any type with one more
-element than the dimension, whose simplex has a given point `x` in its interior: translate any
-affine basis by the difference of `x` and its centroid. -/
+element than the dimension, whose simplex has a given point `x` in its interior: reindex the basis
+of Mathlib's `exists_mem_interior_convexHull_affineBasis`. -/
 theorem exists_mem_interior_convexHull {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] (h : Fintype.card ι = Module.finrank ℝ E + 1)
     (x : E) : ∃ b : AffineBasis ι ℝ E, x ∈ interior (convexHull ℝ (range b)) := by
-  obtain ⟨b⟩ := exists_affineBasis_of_finiteDimensional (k := ℝ) (P := E) h
-  refine ⟨(x - Finset.univ.centroid ℝ b) +ᵥ b, ?_⟩
-  simpa [convexHull_vadd, interior_vadd, range_add, Pi.vadd_def, mem_vadd_set_iff_neg_vadd_mem]
-    using b.centroid_mem_interior_convexHull
+  obtain ⟨b, hb, -⟩ := exists_mem_interior_convexHull_affineBasis (Filter.univ_mem (f := 𝓝 x))
+  refine ⟨b.reindex (Fintype.equivFinOfCardEq h).symm, ?_⟩
+  simpa [AffineBasis.coe_reindex, EquivLike.range_comp] using hb
 
 end AffineBasis

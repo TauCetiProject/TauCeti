@@ -8,9 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.BoundarySphere
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
-import TauCeti.Analysis.InnerProductSpace.Normalize
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 import TauCeti.Analysis.Normed.Affine.Simplex
-import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.Normed.Module.Normalize.FDeriv
 import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Basis
@@ -45,6 +45,9 @@ tetrahedron. Every unit sphere has such a triangulation
   `|∂Δⁿ⁺¹| ≃ₜ Sⁿ` is an analytic smooth triangulation of the unit sphere.
 * `TauCeti.exists_isSmoothTriangulation_sphere`: the unit sphere of an `(n + 1)`-dimensional
   inner product space has an analytic triangulation by `∂Δⁿ⁺¹`.
+* `TauCeti.isSmoothTriangulation_realizationStandardSuccSimplexBoundaryHomeomorphSphere`: the
+  standard homeomorphism `|∂Δⁿ⁺¹| ≃ₜ Sⁿ` onto the unit sphere of `EuclideanSpace ℝ (Fin (n + 1))`
+  is an analytic smooth triangulation.
 
 ## References
 
@@ -63,31 +66,6 @@ namespace AffineBasis
 
 variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [Fact (finrank ℝ E = n + 1)]
-
-/-- Read in `E`, the direction map `TauCeti.sphereDirection e` has the derivative of `v ↦ v / ‖v‖`:
-a direction its derivative kills is killed by the latter. At the origin both derivatives vanish. -/
-private theorem fderiv_normalize_apply_eq_zero (e : sphere (0 : E) 1) {x h : E}
-    (hh0 : mfderiv 𝓘(ℝ, E) (𝓡 n) (TauCeti.sphereDirection e) x h = 0) :
-    fderiv ℝ NormedSpace.normalize x h = 0 := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · simp [fderiv_normalize_zero]
-  set ρ := TauCeti.sphereDirection e
-  have hρx : MDifferentiableAt 𝓘(ℝ, E) (𝓡 n) ρ x :=
-    (TauCeti.contMDiffAt_sphereDirection (m := 1) e hx0).mdifferentiableAt one_ne_zero
-  have hcoe : MDifferentiableAt (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) (ρ x) :=
-    (contMDiff_coe_sphere (m := 1) (n := n)).mdifferentiableAt one_ne_zero
-  have heq : NormedSpace.normalize =ᶠ[𝓝 x] ((↑) : sphere (0 : E) 1 → E) ∘ ρ :=
-    Filter.eventually_of_mem (isOpen_ne.mem_nhds hx0) fun v hv =>
-      (TauCeti.coe_sphereDirection_of_ne_zero e hv).symm
-  set A := mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) (ρ x)
-  set B := mfderiv 𝓘(ℝ, E) (𝓡 n) ρ x
-  have hcomp : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (((↑) : sphere (0 : E) 1 → E) ∘ ρ) x (A.comp B) :=
-    hcoe.hasMFDerivAt.comp x hρx.hasMFDerivAt
-  have hN : HasFDerivAt (((↑) : sphere (0 : E) 1 → E) ∘ ρ) (fderiv ℝ NormedSpace.normalize x) x :=
-    ((contDiffAt_normalize (n := 1) hx0).differentiableAt one_ne_zero).hasFDerivAt
-      |>.congr_of_eventuallyEq heq.symm
-  refine (DFunLike.congr_fun (hasMFDerivAt_unique hcomp hN.hasMFDerivAt) h).symm.trans ?_
-  exact (congrArg A hh0).trans (map_zero A)
 
 variable {b : AffineBasis (Fin (n + 2)) ℝ E} (h0 : (0 : E) ∈ interior (convexHull ℝ (range b)))
 
@@ -126,11 +104,8 @@ theorem isSmoothTriangulation_realizationBoundaryHomeomorphSphere :
     funext y
     have hsum : Fintype.linearCombination ℝ p (fun a => y.val a) =
         ∑ i, (faceInclusion _ σ y).val i • b i := by
-      rw [Fintype.linearCombination_apply, faceInclusion_val]
-      rw [Finset.sum_coe_sort σ.val fun i => y.val i • b i]
-      refine Finset.sum_subset (Finset.subset_univ _) fun i _ hi => ?_
-      rw [Finsupp.notMem_support_iff.mp fun h => hi (StandardSimplex.support_subset y h),
-        zero_smul]
+      rw [Fintype.linearCombination_apply, ← linearExtension_faceInclusion, linearExtension_apply,
+        Finsupp.linearCombination_apply_of_mem_supported ℝ (s := .univ) (by simp)]
     -- The point lies on the frontier of the simplex, which misses the interior point `0`.
     have hne : Fintype.linearCombination ℝ p (fun a => y.val a) ≠ 0 := hsum ▸ fun h =>
       (sum_smul_mem_frontier_convexHull b (faceInclusion _ σ y)).2 (h.symm ▸ h0)
@@ -144,7 +119,8 @@ theorem isSmoothTriangulation_realizationBoundaryHomeomorphSphere :
     (TauCeti.contMDiffAt_sphereDirection (m := 1) _ hx0).mdifferentiableAt one_ne_zero
   refine ⟨mfderiv 𝓘(ℝ, E) (𝓡 n) ρ x, hρx.hasMFDerivAt.hasMFDerivWithinAt, fun h hh hh0 => ?_⟩
   refine eq_zero_of_fderiv_normalize_apply_eq_zero h0span (convexHull_subset_affineSpan _ hx)
-    ?_ (fderiv_normalize_apply_eq_zero _ hh0)
+    ((contDiffAt_norm ℝ hx0).differentiableAt one_ne_zero) ?_
+    (TauCeti.fderiv_normalize_apply_eq_zero_of_mfderiv_sphereDirection _ hh0)
   rwa [direction_affineSpan]
 
 end AffineBasis
@@ -163,5 +139,15 @@ theorem exists_isSmoothTriangulation_sphere {n : ℕ} {E : Type*} [NormedAddComm
   obtain ⟨b, h0⟩ := AffineBasis.exists_mem_interior_convexHull (ι := Fin (n + 2))
     (by simp [(Fact.out : finrank ℝ E = n + 1)]) (0 : E)
   exact ⟨_, AffineBasis.isSmoothTriangulation_realizationBoundaryHomeomorphSphere h0⟩
+
+open scoped EuclideanSpace in
+/-- The homeomorphism `|∂Δⁿ⁺¹| ≃ₜ Sⁿ` onto the unit sphere of `EuclideanSpace ℝ (Fin (n + 1))`,
+`realizationStandardSuccSimplexBoundaryHomeomorphSphere n`, is an analytic smooth triangulation:
+it is the radial projection of the boundary of a simplex with the origin in its interior. -/
+theorem isSmoothTriangulation_realizationStandardSuccSimplexBoundaryHomeomorphSphere (n : ℕ) :
+    IsSmoothTriangulation (𝓡 n) ω (realizationStandardSuccSimplexBoundaryHomeomorphSphere n) := by
+  obtain ⟨b, h0, he⟩ := exists_realizationStandardSuccSimplexBoundaryHomeomorphSphere_eq n
+  rw [he]
+  exact AffineBasis.isSmoothTriangulation_realizationBoundaryHomeomorphSphere h0
 
 end TauCeti

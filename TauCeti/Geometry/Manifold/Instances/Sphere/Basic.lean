@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import Mathlib.Analysis.Normed.Module.Normalize
-public import TauCeti.Analysis.Normed.Module.Normalize
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
@@ -23,11 +22,14 @@ import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Segment.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.Normalize
+import TauCeti.Analysis.Normed.Module.Normalize.FDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -177,7 +179,9 @@ the chord distance induced by the ambient norm.
   of the unit sphere into the punctured space `E \ {0}` and the radial projection
   `x ↦ x / ‖x‖` back onto the sphere are smooth; `TauCeti.contMDiff_normalize_compl_zero` is the
   radial projection read in `E`, `TauCeti.contMDiffAt_sphereDirection` gives the smoothness of the
-  total direction map `TauCeti.sphereDirection e` away from the origin, and
+  total direction map `TauCeti.sphereDirection e` away from the origin, whose derivative kills only
+  what the derivative of `x ↦ x / ‖x‖` kills
+  (`TauCeti.fderiv_normalize_apply_eq_zero_of_mfderiv_sphereDirection`), and
   `TauCeti.contDiffAt_sphereExtend` pulls back `C^m` regularity along the radial projection to the
   `0`-homogeneous radial extension, and `TauCeti.contDiffAt_sphereCone` to the cone over a map on
   the sphere.
@@ -1184,6 +1188,24 @@ theorem contMDiffAt_sphereDirection (e : sphere (0 : E) 1) {x : E} (hx : x ≠ 0
     (contMDiff_normalize_sphere ⟨x, hxU⟩).congr_of_eventuallyEq <| .of_forall fun y ↦
       Subtype.ext (coe_sphereDirection_of_ne_zero e (mem_puncturedSpace.mp y.property))
   exact contMDiffAt_subtype_iff.mp hcomp
+
+/-- Read in `E`, the direction map `sphereDirection e` has the derivative of `v ↦ v / ‖v‖`: a
+direction its manifold derivative kills is killed by the derivative of the normalization. At the
+origin the latter vanishes. -/
+theorem fderiv_normalize_apply_eq_zero_of_mfderiv_sphereDirection (e : sphere (0 : E) 1)
+    {x h : E} (hh : mfderiv 𝓘(ℝ, E) (𝓡 n) (sphereDirection e) x h = 0) :
+    fderiv ℝ NormedSpace.normalize x h = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have heq : ((↑) : sphere (0 : E) 1 → E) ∘ sphereDirection e =ᶠ[nhds x] NormedSpace.normalize :=
+    Filter.eventually_of_mem (isOpen_ne.mem_nhds hx) fun v hv ↦ coe_sphereDirection_of_ne_zero e hv
+  have h1 := mfderiv_apply_mfderiv_of_eventuallyEq_comp heq
+    ((contMDiff_coe_sphere (m := 1) (n := n)).mdifferentiableAt one_ne_zero)
+    ((contMDiffAt_sphereDirection (m := 1) e hx).mdifferentiableAt one_ne_zero) h
+  have hN : HasFDerivAt NormedSpace.normalize (fderiv ℝ NormedSpace.normalize x) x :=
+    ((NormedSpace.contDiffAt_normalize (n := 1) hx).differentiableAt one_ne_zero).hasFDerivAt
+  rw [hh, map_zero, hN.hasMFDerivAt.mfderiv] at h1
+  exact h1.symm
 
 /-- Away from the origin, `sphereExtend f` inherits `C^m` regularity from `f` at `x / ‖x‖`. -/
 theorem contDiffAt_sphereExtend {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
