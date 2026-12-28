@@ -26,8 +26,9 @@ cyclically to its first minimum. So it can be applied to `B`, which is not a loo
 (`TauCeti.IsBrownianOnUnit.identDistrib_vervaat`). The Vervaat transform is continuous at almost
 every path of `B`. Hence, if random continuous paths converge in law to `B`, then their Vervaat
 transforms converge in law to that of a Brownian bridge. By Donsker's theorem this applies to the
-rescaled polygonal paths of random walks whose steps are independent, identically distributed,
-centred and of variance `1`, without conditioning on their final values.
+rescaled polygonal paths of random walks whose steps are independent, identically distributed and of
+variance `1`, without conditioning on their final values. The steps need not be centred: their mean
+only adds a linear drift to the path, which the transform removes.
 
 ## Main results
 

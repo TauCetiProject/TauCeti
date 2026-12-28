@@ -20,8 +20,9 @@ Let `B` be a Brownian motion on `[0, 1]`.
   `0`. So the term `t (B 1 - B 0)` in the drift-corrected path cannot be dropped.
 * The transform of the drift-corrected path of `B` as a càdlàg path is always `vervaat B`, but
   almost surely the transform of `B` itself as a càdlàg path is not.
-* The Vervaat transforms of the rescaled polygonal paths of a random walk with centred steps of
-  variance `1`, without any conditioning, converge in law to that of a Brownian bridge.
+* The Vervaat transforms of the rescaled polygonal paths of a random walk with steps of variance
+  `1`, without any conditioning, converge in law to that of a Brownian bridge. The steps need not
+  be centred, because the transform removes the linear drift.
 * The tree coded by `2 vervaat B` is the Brownian continuum random tree.
 -/
 
@@ -54,20 +55,33 @@ example (hB : IsBrownianOnUnit B P) :
   exact h1.symm
 
 /-- The Vervaat transforms of the rescaled polygonal paths of a random walk with independent
-identically distributed steps of mean `0` and variance `1` converge in distribution to the Vervaat
-transform of a Brownian bridge. -/
+identically distributed steps of variance `1` converge in distribution to the Vervaat transform of a
+Brownian bridge. The mean `m` of the steps is arbitrary: it adds the linear path `t ↦ √n m t` to the
+polygonal path, and the transform does not see it. -/
 example {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P]
     [IsProbabilityMeasure P'] {b : Ω → C(I, ℝ)} (hb : IsBrownianBridge b P) {ξ : ℕ → Ω' → ℝ}
     (hξ : iIndepFun ξ P') (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P' P')
-    (hmean : P'[ξ 0] = 0) (hvar : Var[ξ 0; P'] = 1) :
+    (hvar : Var[ξ 0; P'] = 1) :
     TendstoInDistribution (fun (n : ℕ) ω ↦ vervaat (interpolate n fun j ↦
         (√n)⁻¹ * ∑ i ∈ Finset.range j, ξ i ω)) atTop (fun ω ↦ vervaat (b ω)) (fun _ ↦ P') P := by
   obtain ⟨Q, hQ⟩ := exists_isBrownianOnUnit
   have := hQ.isProbabilityMeasure
   have hL2 : MemLp (ξ 0) 2 P' :=
     memLp_two_of_variance_ne_zero (hident 0).aemeasurable_fst.aestronglyMeasurable (by simp [hvar])
-  exact hQ.tendstoInDistribution_vervaat hb <| by
-    simpa [hmean, hvar] using hξ.tendstoInDistribution_interpolate_brownian hident hL2 hQ
+  -- Donsker's theorem is about the centred walk, whose drift-corrected path is the same.
+  have h := hQ.tendstoInDistribution_vervaat hb <| by
+    simpa [hvar] using hξ.tendstoInDistribution_interpolate_brownian hident hL2 hQ
+  refine h.congr (fun n ↦ .of_forall fun ω ↦ ?_) (.of_forall fun _ ↦ rfl)
+  beta_reduce
+  rw [← vervaat_driftCorrected, driftCorrected_interpolate,
+    ← vervaat_driftCorrected (interpolate n fun j ↦ (√n)⁻¹ * ∑ i ∈ Finset.range j, ξ i ω),
+    driftCorrected_interpolate]
+  congr 2 with k
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simp only [Finset.range_zero, Finset.sum_empty, Nat.cast_zero]
+    field_simp
+    ring
 
 /-- The class of the tree coded by twice the Vervaat transform of a Brownian motion on `[0, 1]` has
 the law of the Brownian continuum random tree. -/
