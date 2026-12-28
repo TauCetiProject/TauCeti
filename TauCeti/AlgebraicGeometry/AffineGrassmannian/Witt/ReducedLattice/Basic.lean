@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.RingTheory.WittVector.MapEquiv
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Algebra.Module.TransferInstance
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
@@ -17,11 +18,13 @@ import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 Let `p` be a prime and `Λ` a finite projective lattice over the Witt vectors `W(A)` in
 `W(A)[1/p]^ι`. Its *reduction* is the `A`-module `A ⊗[W(A)] Λ`, where `W(A)` acts on `A` through the
 zeroth Witt coordinate; for `A` perfect of characteristic `p` this is `Λ ⧸ pΛ`. It is finite
-projective, and its formation commutes with base change along maps `φ : A →+* A'`: there is a
+projective. Its formation commutes with base change along a map `φ : A →+* A'` for which
+`W(A') → W(A')[1/p]` is injective, for example if `A'` is perfect of characteristic `p`: there is a
 `φ`-semilinear map `A ⊗ Λ → A' ⊗ Λ'` to the reduction of the base change `Λ'` of `Λ`, which exhibits
-its target as the base change of its source. These maps compose. In particular the reductions of a
-lattice over the rings of functions on the affine opens of a scheme are the sections of a vector
-bundle.
+its target as the base change of its source. These maps compose. In particular, given lattices over
+the Witt vectors of the rings of functions on the affine opens of a perfect scheme of characteristic
+`p` which are compatible with restriction, their reductions are the sections of a vector bundle
+(`TauCeti.AffineGrassmannian.reducedLatticeBundle`).
 
 The points of the Witt vector affine Grassmannian and of its Demazure resolutions are lattices and
 chains of lattices. The steps of a chain below a lattice `Λ` are described by quotients of the
@@ -102,8 +105,10 @@ theorem reducedLatticeMap_id
   | add z z' hz hz' => simp only [map_add, hz, hz']
   | tmul b v =>
     rw [reducedLatticeMap_tmul]
-    refine congrArg (b ⊗ₜ ·) (Subtype.ext ((coe_awayNatCastBaseChangeMap _ h v).trans ?_))
-    rw [WittVector.map_id, Localization.coe_compLeft_awayNatCastMap_id, id]
+    refine congrArg (b ⊗ₜ ·) ?_
+    generalize hf : WittVector.map (p := p) (RingHom.id A) = f at h ⊢
+    obtain rfl : f = .id _ := hf.symm.trans (WittVector.map_id A)
+    exact awayNatCastBaseChangeMap_id h v
 
 /-- The maps of reductions compose. -/
 theorem reducedLatticeMap_reducedLatticeMap {φ : A →+* A'} {ψ : A' →+* A''} {χ : A →+* A''}
@@ -121,13 +126,13 @@ theorem reducedLatticeMap_reducedLatticeMap {φ : A →+* A'} {ψ : A' →+* A''
 /-- **Reduction commutes with base change.** Let `Λ'` be the base change of a lattice `Λ` along
 `A → A'`. Then `A ⊗ Λ → A' ⊗ Λ'` is a base change along `A → A'`. The target may be replaced by any
 `A'`-module `M` isomorphic to `A' ⊗ Λ'`, with a compatible `A`-module structure. -/
-theorem isBaseChange_of_eq_reducedLatticeMap [Algebra A A'] {M : Type*} [AddCommGroup M]
+theorem isBaseChange_of_eq_reducedLatticeMap [Algebra A A'] {M : Type*} [AddCommMonoid M]
     [Module A M] [Module A' M] [IsScalarTower A A' M] (e : ReducedLattice Λ' ≃ₗ[A'] M)
     (h : Λ.awayNatCastBaseChange (WittVector.map (algebraMap A A')) = Λ')
     (l : ReducedLattice Λ →ₗ[A] M) (hl : ∀ z, l z = e (reducedLatticeMap (algebraMap A A') h z)) :
     IsBaseChange A' l := by
   -- `W(A) → A → A'` is `W(A) → W(A') → A'`, and `Λ → A ⊗ Λ → M` is `Λ → Λ' → M`.
-  let : Algebra (WittVector p A) (WittVector p A') := (WittVector.map (algebraMap A A')).toAlgebra
+  let := WittVector.mapAlgebra p A A'
   let : Algebra (WittVector p A) A' := ((algebraMap A A').comp WittVector.constantCoeff).toAlgebra
   have : IsScalarTower (WittVector p A) A A' := .of_algebraMap_eq' rfl
   have : IsScalarTower (WittVector p A) (WittVector p A') A' :=
@@ -139,25 +144,26 @@ theorem isBaseChange_of_eq_reducedLatticeMap [Algebra A A'] {M : Type*} [AddComm
   have : IsScalarTower (WittVector p A) A M := .to₁₂₄ _ _ A' _
   have : IsScalarTower (WittVector p A) (WittVector p A') M := .to₁₂₄ _ _ A' _
   let lΛ : Λ.toSubmodule →ₗ[WittVector p A] Λ'.toSubmodule :=
-    { awayNatCastBaseChangeMap _ h with
-      map_smul' w v := (map_smulₛₗ (awayNatCastBaseChangeMap _ h) w v).trans
-        (algebraMap_smul (R := WittVector p A) _ _ _) }
+    (awayNatCastBaseChangeMap _ h).toLinearMapOfCompHom fun w v ↦
+      (algebraMap_smul (WittVector p A') w v).symm
+  have hlΛ (v) : lΛ v = awayNatCastBaseChangeMap _ h v :=
+    congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) v
   let l' : Λ'.toSubmodule →ₗ[WittVector p A'] M :=
     (e.toLinearMap.restrictScalars (WittVector p A')) ∘ₗ TensorProduct.mk _ A' _ 1
   have hl' : IsBaseChange A' l' := .of_equiv e fun _ ↦ rfl
   refine .of_comp (TensorProduct.isBaseChange (WittVector p A) Λ.toSubmodule A) ?_
-  convert (isBaseChange_of_eq_awayNatCastBaseChangeMap h lΛ fun _ ↦ rfl).comp hl' using 1
+  convert (isBaseChange_of_eq_awayNatCastBaseChangeMap h lΛ hlΛ).comp hl' using 1
   ext v
   exact (hl _).trans <| congrArg e <|
-    (reducedLatticeMap_tmul ..).trans (congrArg (· ⊗ₜ _) (algebraMap A A').map_one)
+    (reducedLatticeMap_tmul ..).trans (congrArg₂ (· ⊗ₜ ·) (algebraMap A A').map_one (hlΛ v).symm)
 
 /-- If `φ : A →+* A'` is the localization at a submonoid `S`, then `A ⊗ Λ → A' ⊗ Λ'` is the
 localization of the reduction of `Λ` at `S`. The target may be replaced by any `A`-module `M` with
 an isomorphism from `A' ⊗ Λ'` which is linear over `A`. -/
 theorem isLocalizedModule_of_eq_reducedLatticeMap {φ : A →+* A'} (S : Submonoid A)
     (hφ : letI := φ.toAlgebra; IsLocalization S A')
-    (h : Λ.awayNatCastBaseChange (WittVector.map φ) = Λ') {M : Type*} [AddCommGroup M] [Module A M]
-    (e : ReducedLattice Λ' ≃+ M) (he : ∀ a z, e (φ a • z) = a • e z)
+    (h : Λ.awayNatCastBaseChange (WittVector.map φ) = Λ') {M : Type*} [AddCommMonoid M]
+    [Module A M] (e : ReducedLattice Λ' ≃+ M) (he : ∀ a z, e (φ a • z) = a • e z)
     (l : ReducedLattice Λ →ₗ[A] M) (hl : ∀ z, l z = e (reducedLatticeMap φ h z)) :
     IsLocalizedModule S l := by
   let := φ.toAlgebra

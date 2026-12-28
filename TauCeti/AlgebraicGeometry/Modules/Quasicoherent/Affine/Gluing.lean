@@ -7,9 +7,13 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Gluing
 import TauCeti.AlgebraicGeometry.Modules.Localization
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward.Basic
 
 /-!
@@ -29,6 +33,8 @@ unless one is a basic open of the other.
 * `TauCeti.AffineModuleData.sheaf`: the quasi-coherent module which they define.
 * `TauCeti.AffineModuleData.sectionsEquiv`: its sections over an affine open `U` are the module over
   `U`.
+* `TauCeti.AffineModuleData.lift`: the morphism from a module `E` to `D.sheaf` defined by compatible
+  linear maps from the sections of `E` over the affine opens `U` to the modules `D.obj U`.
 
 ## Main results
 
@@ -37,6 +43,9 @@ unless one is a basic open of the other.
 * `TauCeti.AffineModuleData.sectionsEquiv_map`: this identification is compatible with restriction
   to basic opens.
 * `TauCeti.AffineModuleData.isQuasicoherent_sheaf`: the module is quasi-coherent.
+* `TauCeti.AffineModuleData.sectionsEquiv_lift_app`, `TauCeti.AffineModuleData.hom_ext`: the
+  universal property of `D.sheaf`. The morphism `lift` is given on affine opens by the maps which
+  define it, and a morphism to `D.sheaf` is determined by its values on affine opens.
 
 ## References
 
@@ -84,18 +93,10 @@ variable {X} (D : AffineModuleData X)
 conditions, so it is not a field of `AffineModuleData`. -/
 @[simp]
 theorem res_self (U : X.AffineZariskiSite) (m : D.obj U) : D.res (le_refl U) m = m := by
-  -- The restriction is idempotent, and it is injective because it is the localization at `1`.
-  have h (V : X.AffineZariskiSite) (hV : V = U) (hVU : V ≤ U)
-      (hinj : Function.Injective (D.res hVU)) : Function.Injective (D.res (le_refl U)) := by
-    subst hV
-    exact hinj
-  refine h (U.basicOpen 1) (Subtype.ext X.basicOpen_one) (U.basicOpen_le 1)
-    (fun x y hxy ↦ ?_) (D.res_res (le_refl U) (le_refl U) m)
+  -- Restriction to `D(1)` is injective, since it is the localization at `1`.
   have := D.isLocalizedModule U 1
-  obtain ⟨⟨c, hc⟩, h⟩ :=
-    (IsLocalizedModule.eq_iff_exists (.powers 1) (D.res (U.basicOpen_le 1)).hom).1 hxy
-  obtain rfl : c = 1 := by simpa using hc
-  simpa using h
+  exact IsLocalizedModule.injective_of_isSMulRegular_powers (D.res (U.basicOpen_le 1)).hom
+    (IsSMulRegular.one _) (D.res_res (le_refl U) (U.basicOpen_le 1) m)
 
 /-- The sheaves associated with the modules `D.obj U`, as a gluing datum on the charts of `X`. -/
 private def glueData : ModulesGlueData (specDiagram X) where
@@ -139,15 +140,13 @@ private def toChart (U : X.AffineZariskiSite) :
 /-- The projection to the chart of `U` is bijective on sections over `U`. -/
 private theorem bijective_toChart_app (U : X.AffineZariskiSite) :
     Function.Bijective ((D.toChart U).app U.toOpens) := by
-  have h₁ : Function.Bijective
-      ((D.glueData.pushforwardπ (colimitSpecDiagramIso X).hom U).app U.toOpens) := by
-    refine D.glueData.bijective_pushforwardπ_app _ D.bijective_glueData_map_app ?_
-    intro x hx
-    obtain ⟨y, hy⟩ : (colimitSpecDiagramIso X).hom x ∈ Set.range U.property.fromSpec :=
-      U.property.range_fromSpec ▸ hx
-    have : IsOpenImmersion (colimitSpecDiagramIso X).hom := inferInstance
-    refine ⟨y, (colimitSpecDiagramIso X).hom.isOpenEmbedding.injective ?_⟩
-    exact congr($(ι_colimitSpecDiagramIso_hom U) y).trans hy
+  have hU : (colimitSpecDiagramIso X).hom ⁻¹ᵁ U.toOpens =
+      (colimit.ι (specDiagram X) U).opensRange := by
+    rw [← Scheme.Hom.preimage_image_eq (colimitSpecDiagramIso X).hom
+      (colimit.ι (specDiagram X) U).opensRange, ← Scheme.Hom.opensRange_comp]
+    simp only [ι_colimitSpecDiagramIso_hom]
+    exact congrArg _ U.property.opensRange_fromSpec.symm
+  have h₁ := D.glueData.bijective_pushforwardπ_app _ D.bijective_glueData_map_app hU.le
   have h₂ := ConcreteCategory.bijective_of_isIso
     (((Modules.pushforwardCongr (ι_colimitSpecDiagramIso_hom U)).hom.app
       (tilde (D.obj U))).app U.toOpens)
@@ -218,11 +217,10 @@ instance isQuasicoherent_sheaf : D.sheaf.IsQuasicoherent := by
   let e : Γ(D.sheaf, X.basicOpen f) ≃ₗ[Γ(X, U.toOpens)]
       (ModuleCat.restrictScalars (restrictHom (U.basicOpen_le f)).hom).obj
         (D.obj (U.basicOpen f)) :=
-    { (D.sectionsEquiv (U.basicOpen f)).toAddEquiv with
-      -- On both sides `r` acts through its restriction to `D(f)`, by definition
-      -- (`Scheme.Modules.basicOpen_smul_def`, `ModuleCat.restrictScalars.smul_def`).
-      map_smul' := fun r x ↦
-        (D.sectionsEquiv (U.basicOpen f)).map_smul ((restrictHom (U.basicOpen_le f)).hom r) x }
+    -- On the sections over `D(f)`, `r` acts through its restriction to `D(f)`, by definition
+    -- (`Scheme.Modules.basicOpen_smul_def`).
+    ((ModuleCat.restrictScalars (restrictHom (U.basicOpen_le f)).hom).mapIso
+      (D.sectionsEquiv (U.basicOpen f)).toModuleIso).toLinearEquiv
   have h : D.sheaf.basicOpenRestrict f =
       e.symm.toLinearMap ∘ₗ (D.res (U.basicOpen_le f)).hom ∘ₗ (D.sectionsEquiv U).toLinearMap :=
     LinearMap.ext fun s ↦ e.eq_symm_apply.2 <|
@@ -230,6 +228,64 @@ instance isQuasicoherent_sheaf : D.sheaf.IsQuasicoherent := by
         (D.sectionsEquiv_map (U.basicOpen_le f) s)
   rw [h]
   infer_instance
+
+section Lift
+
+variable {D} {E : X.Modules}
+
+/-- Morphisms into the module defined by `D` are equal if they agree on the sections over the affine
+opens, as maps to the modules `D.obj U`. -/
+theorem hom_ext {f g : E ⟶ D.sheaf} (h : ∀ (U : X.AffineZariskiSite) (s : Γ(E, U.toOpens)),
+    D.sectionsEquiv U (f.app U.toOpens s) = D.sectionsEquiv U (g.app U.toOpens s)) : f = g :=
+  Modules.hom_ext_of_isAffineOpen fun U hU ↦
+    ConcreteCategory.hom_ext _ _ fun s ↦ (D.sectionsEquiv ⟨U, hU⟩).injective (h ⟨U, hU⟩ s)
+
+variable (φ : ∀ U : X.AffineZariskiSite, Γ(E, U.toOpens) →ₗ[Γ(X, U.toOpens)] D.obj U)
+  (hφ : ∀ {U V : X.AffineZariskiSite} (h : V ≤ U) (s : Γ(E, U.toOpens)),
+    φ V (E.presheaf.map (homOfLE (toOpens_mono h)).op s) = D.res h (φ U s))
+
+include hφ in
+/-- Maps `Γ(E, U) → D.obj U` which are compatible with restriction to basic opens are compatible
+with restriction between any two affine opens. -/
+private theorem sectionsEquiv_symm_map {U V : X.affineOpens} (i : V.val ⟶ U.val)
+    (s : Γ(E, U.val)) :
+    (D.sectionsEquiv V).symm (φ V (E.presheaf.map i.op s)) =
+      D.sheaf.presheaf.map i.op ((D.sectionsEquiv U).symm (φ U s)) := by
+  -- Restriction to a basic open is compatible with `φ`.
+  have key {U V : X.AffineZariskiSite} (h : V ≤ U) (s : Γ(E, U.toOpens)) :
+      D.sheaf.presheaf.map (homOfLE (toOpens_mono h)).op ((D.sectionsEquiv U).symm (φ U s)) =
+        (D.sectionsEquiv V).symm (φ V (E.presheaf.map (homOfLE (toOpens_mono h)).op s)) := by
+    rw [LinearEquiv.eq_symm_apply, sectionsEquiv_map D h, LinearEquiv.apply_symm_apply, hφ h]
+  -- The affine open `V` is covered by opens `W` which are basic opens of both `U` and `V`.
+  refine TopCat.Presheaf.IsSheaf.section_ext D.sheaf.isSheaf fun x hx ↦ ?_
+  obtain ⟨f, g, hfg, hxf⟩ :=
+    exists_basicOpen_le_affine_inter U.property V.property x ⟨i.le hx, hx⟩
+  let W : X.AffineZariskiSite := basicOpen V g
+  have hWU : W ≤ U := ⟨f, hfg⟩
+  have hWV : W ≤ V := basicOpen_le V g
+  refine ⟨W.toOpens, toOpens_mono hWV, hfg.le hxf, ?_⟩
+  refine (key hWV _).trans (Eq.trans ?_ ((key hWU s).symm.trans ?_))
+  all_goals rw [← Functor.map_comp_apply, ← op_comp, Subsingleton.elim (_ ≫ i)]
+
+/-- The morphism `E ⟶ D.sheaf` defined by linear maps `Γ(E, U) → D.obj U` for the affine opens `U`
+which are compatible with restriction to basic opens. It is the only morphism with these maps on
+sections (`TauCeti.AffineModuleData.hom_ext`). -/
+def lift : E ⟶ D.sheaf :=
+  -- By definition, a member of `X.AffineZariskiSite` is a member of `X.affineOpens`.
+  SheafOfModules.homOfIsBasis X.isBasis_range_affineOpens
+    (fun U ↦ (D.sectionsEquiv U).symm.toLinearMap ∘ₗ φ U)
+    (fun {_ _} i s ↦ sectionsEquiv_symm_map φ hφ i s)
+
+/-- On sections over an affine open `U`, the morphism `lift φ hφ` is `φ U`. -/
+@[simp]
+theorem sectionsEquiv_lift_app (U : X.AffineZariskiSite) (s : Γ(E, U.toOpens)) :
+    D.sectionsEquiv U ((lift φ hφ).app U.toOpens s) = φ U s :=
+  (D.sectionsEquiv U).eq_symm_apply.1 <|
+    SheafOfModules.homOfIsBasis_app (M := E) (N := D.sheaf) X.isBasis_range_affineOpens
+      (fun U ↦ (D.sectionsEquiv U).symm.toLinearMap ∘ₗ φ U)
+      (fun {_ _} i s ↦ sectionsEquiv_symm_map φ hφ i s) U s
+
+end Lift
 
 end AffineModuleData
 

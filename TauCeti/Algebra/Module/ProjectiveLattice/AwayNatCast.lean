@@ -261,6 +261,15 @@ theorem coe_awayNatCastBaseChangeMap
       (Localization.awayNatCastMap n f).compLeft ι v :=
   congrFun (Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap n f ι) _
 
+/-- The map from a lattice to its base change along the identity is the identity. -/
+@[simp]
+theorem awayNatCastBaseChangeMap_id [FaithfulSMul B (Localization.Away (n : B))]
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    (h : Λ.awayNatCastBaseChange (.id B) = Λ) (v : Λ.toSubmodule) :
+    awayNatCastBaseChangeMap (.id B) h v = v :=
+  Subtype.ext <| (coe_awayNatCastBaseChangeMap _ h v).trans <|
+    congrFun (Localization.coe_compLeft_awayNatCastMap_id n ι) _
+
 /-- The maps from a lattice to its base changes compose. -/
 @[simp]
 theorem awayNatCastBaseChangeMap_comp_awayNatCastBaseChangeMap

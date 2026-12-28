@@ -7,11 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.ReducedLattice.Basic
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Scheme
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Perfect
 public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.RingTheory.WittVector.Units
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineGluing
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Gluing
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!

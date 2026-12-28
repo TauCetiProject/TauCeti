@@ -125,15 +125,14 @@ noncomputable def awayNatCastReductionMap
   (awayNatCastBaseChangeMap f (lattice_awayNatCastBaseChange x).symm).baseChangeₛₗ
     (RingHom.congr_fun h)
 
-/-- `awayNatCastReductionMap` sends `c ⊗ v` to `φ c ⊗ v'`, where `v'` is the coordinatewise image of
-`v`. -/
+/-- `awayNatCastReductionMap` sends `c ⊗ v` to `φ c ⊗ v'`, where `v'` is the image of `v` in the
+base change of the lattice. -/
+@[simp]
 theorem awayNatCastReductionMap_tmul
-    (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) (c : C) (v : x.lattice.toSubmodule)
-    {v' : (x.awayNatCastBaseChange f φ h).lattice.toSubmodule}
-    (hv : (v' : ι → Localization.Away (n : B')) = Localization.awayNatCastMap n f ∘ v) :
-    awayNatCastReductionMap f φ h x (c ⊗ₜ v) = φ c ⊗ₜ v' := by
-  rw [awayNatCastReductionMap, LinearMap.baseChangeₛₗ_tmul]
-  exact congrArg (φ c ⊗ₜ ·) (Subtype.ext ((coe_awayNatCastBaseChangeMap f _ v).trans hv.symm))
+    (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) (c : C) (v : x.lattice.toSubmodule) :
+    awayNatCastReductionMap f φ h x (c ⊗ₜ v) =
+      φ c ⊗ₜ awayNatCastBaseChangeMap f (lattice_awayNatCastBaseChange x).symm v :=
+  LinearMap.baseChangeₛₗ_tmul ..
 
 /-- The trivialization of the base change of `x` sends the image under `φ` of a vector `w` to the
 image of `x.triv w`. -/
@@ -149,7 +148,9 @@ theorem triv_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Away (
       (∀ (c : C) (v : x.lattice.toSubmodule) (v' : (T x).lattice.toSubmodule),
         (v' : ι → Localization.Away (n : B')) = Localization.awayNatCastMap n f ∘ v →
           F (c ⊗ₜ v) = φ c ⊗ₜ v') → (T x).triv (φ ∘ w) = F (x.triv w))
-    (fun _ hK hφ ↦ ?_) _ fun c v _ hv ↦ awayNatCastReductionMap_tmul x c v hv
+    (fun _ hK hφ ↦ ?_) _ fun c v _ hv ↦
+      (awayNatCastReductionMap_tmul x c v).trans <| congrArg (φ c ⊗ₜ ·) <|
+        Subtype.ext ((coe_awayNatCastBaseChangeMap f _ v).trans hv.symm)
   obtain ⟨Λ, e⟩ := x
   rw [baseChange_mk, ← hφ, ← hK]
   intro F hF
@@ -233,10 +234,10 @@ theorem awayNatCastBaseChange_id [FaithfulSMul B (Localization.Away (n : B))]
     induction t with
     | add t t' ht ht' => rw [map_add, map_add, ht, ht']
     | tmul c v =>
-      have hv : (v : ι → Localization.Away (n : B)) ∈
-          (x.awayNatCastBaseChange (.id B) (.id C) rfl).lattice := by simp
-      rw [awayNatCastReductionMap_tmul x c v (v' := ⟨v, hv⟩) (by simp), LinearEquiv.lTensor_tmul]
-      exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
+      rw [awayNatCastReductionMap_tmul, LinearEquiv.lTensor_tmul]
+      refine congrArg (c ⊗ₜ ·) (Subtype.ext ?_)
+      rw [LinearEquiv.coe_ofEq_apply, coe_awayNatCastBaseChangeMap,
+        Localization.coe_compLeft_awayNatCastMap_id, id]
   rw [triv_awayNatCastBaseChange_single, key]
 
 /-- Base change along composites is the composite of base changes. -/
@@ -260,19 +261,11 @@ theorem awayNatCastBaseChange_comp [FaithfulSMul B'' (Localization.Away (n : B''
     induction t with
     | add t t' ht ht' => simp only [map_add, ht, ht']
     | tmul c v =>
-      have hv : Localization.awayNatCastMap n f ∘ v ∈ (x.awayNatCastBaseChange f φ h).lattice := by
-        rw [lattice_awayNatCastBaseChange]
-        exact compLeft_mem_awayNatCastBaseChange f v.property
-      have hv' : Localization.awayNatCastMap n g ∘ Localization.awayNatCastMap n f ∘ v ∈
-          ((x.awayNatCastBaseChange f φ h).awayNatCastBaseChange g ψ h').lattice := by
-        rw [lattice_awayNatCastBaseChange]
-        exact compLeft_mem_awayNatCastBaseChange g hv
-      rw [awayNatCastReductionMap_tmul x c v (v' := ⟨_, hv⟩) rfl,
-        awayNatCastReductionMap_tmul _ _ _ (v' := ⟨_, hv'⟩) rfl,
-        awayNatCastReductionMap_tmul x c v (v' := ⟨_, hl ▸ hv'⟩)
-          (by rw [Localization.awayNatCastMap_comp, RingHom.coe_comp, Function.comp_assoc]),
-        LinearEquiv.lTensor_tmul]
-      exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
+      simp only [awayNatCastReductionMap_tmul, LinearEquiv.lTensor_tmul]
+      refine congrArg (ψ (φ c) ⊗ₜ ·) (Subtype.ext (funext fun i ↦ ?_))
+      simp only [LinearEquiv.coe_ofEq_apply, coe_awayNatCastBaseChangeMap,
+        Localization.awayNatCastMap_comp, RingHom.compLeft_apply, Function.comp_apply,
+        RingHom.comp_apply]
   rw [triv_awayNatCastBaseChange_single, key, triv_awayNatCastBaseChange_single,
     triv_awayNatCastBaseChange_single]
 
