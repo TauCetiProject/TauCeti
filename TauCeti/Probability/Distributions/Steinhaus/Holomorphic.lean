@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.DiffContOnCl
-public import Mathlib.MeasureTheory.Integral.CircleAverage
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
-import TauCeti.Analysis.Complex.DilationContraction
+import Mathlib.Analysis.Normed.Module.Seminorm.Norm
+import TauCeti.Analysis.Complex.UnitDisc.DilationContraction
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
-import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
 # Holomorphic functions of one uniform phase
@@ -29,7 +28,6 @@ independent phases.
 
 ## Main results
 
-* `TauCeti.Probability.integral_phaseLaw_eq_circleAverage`: integrals against the phase law.
 * `DiffContOnCl.eLpNorm_comp_mul_phaseLaw_le`: contractive dilations for integer ratios of the
   exponents.
 
@@ -46,27 +44,6 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Probability
 
-/-- Integration against the uniform phase law is the average over the complex unit circle. -/
-theorem integral_phaseLaw_eq_circleAverage {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (f : ℂ → G) : ∫ z, f z ∂phaseLaw = Real.circleAverage f 0 1 := by
-  have he : MeasurableEmbedding (AddCircle.fourier 1 : AddCircle (1 : ℝ) → ℂ) := by
-    refine ((AddCircle.fourier 1).continuous.isClosedEmbedding fun s t h ↦ ?_).measurableEmbedding
-    simp only [AddCircle.fourier_one] at h
-    exact AddCircle.injective_toCircle one_ne_zero (Subtype.ext h)
-  rw [phaseLaw_def, he.integral_map, ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
-  simp
-
-/-- A function continuous on the closed unit disc is essentially bounded for the uniform phase
-law. -/
-private theorem memLp_phaseLaw_of_continuousOn {E : Type*} [NormedAddCommGroup E] {f : ℂ → E}
-    (hf : ContinuousOn f (closedBall 0 1)) (p : ℝ≥0∞) : MemLp f p phaseLaw := by
-  have hmem : ∀ᵐ z ∂phaseLaw, z ∈ closedBall (0 : ℂ) 1 :=
-    ae_norm_eq_one_phaseLaw.mono fun z hz ↦ by simp [hz]
-  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn hf
-  refine MemLp.of_bound ?_ C (hmem.mono hC)
-  rw [← Measure.restrict_eq_self_of_ae_mem hmem]
-  exact hf.aestronglyMeasurable_of_isCompact (isCompact_closedBall _ _) measurableSet_closedBall
-
 /-- **Contractive dilations of holomorphic functions of a uniform phase.** Let `f` be holomorphic
 on the open unit disc and continuous on its closure, with values in a complex normed space, let
 `k ≥ 1` be a natural number and `k ‖c‖ ^ 2 ≤ 1`. For a uniform phase `z` and every exponent `p`,
@@ -78,11 +55,10 @@ theorem _root_.DiffContOnCl.eLpNorm_comp_mul_phaseLaw_le {E : Type*} [NormedAddC
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
   have hc1 : ‖c‖ ≤ 1 := by nlinarith [norm_nonneg c]
   have hfc := hf.continuousOn_ball
-  have hLp := memLp_phaseLaw_of_continuousOn hfc
-  have hLpc := memLp_phaseLaw_of_continuousOn (f := fun z ↦ f (c * z))
-    (hfc.comp (by fun_prop) fun z hz ↦ by
-      rw [mem_closedBall_zero_iff] at hz ⊢
-      exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hc1).trans hz))
+  have hLp := (hfc.mono sphere_subset_closedBall).memLp_phaseLaw
+  have hLpc := ContinuousOn.memLp_phaseLaw (f := fun z ↦ f (c * z))
+    (hfc.comp (by fun_prop) fun _ hz ↦
+      balanced_closedBall_zero.smul_mem hc1 (sphere_subset_closedBall hz))
   -- The estimate at positive finite exponents is the comparison of circle averages.
   have hmain (r : ℝ≥0) (hr : 0 < r) :
       eLpNorm (fun z ↦ f (c * z)) (k * r) phaseLaw ≤ eLpNorm f r phaseLaw := by

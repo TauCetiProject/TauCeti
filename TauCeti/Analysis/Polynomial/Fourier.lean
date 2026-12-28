@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Polynomial.Fourier
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 
 /-!
 # Parseval's identity over a range of coefficients, and products of dilated polynomials
@@ -21,6 +22,7 @@ by the product of the quadratic means of `P` and `R` whenever `‖a‖ ^ 2 + ‖
 * `Polynomial.sum_range_sq_norm_coeff_eq_circleAverage`: if `p.coeff i = 0` for every `N ≤ i`,
   then `∑ i < N, ‖p.coeff i‖ ^ 2` is the circle average of `‖p z‖ ^ 2` over the unit circle.
 * `Polynomial.circleAverage_norm_sq_eval_mul_eval_le`: the contractive product estimate.
+* `Polynomial.circleAverage_norm_eval_mul_pow_le`: the iterated estimate for a single polynomial.
 -/
 
 public section
@@ -52,8 +54,7 @@ private theorem norm_sq_coeff_mul_comp_le (P R : ℂ[X]) {a b : ℂ} (hab : ‖a
     refine sum_le_sum fun x hx ↦ ?_
     have hchoose : (1 : ℝ) ≤ n.choose x.1 := by
       exact_mod_cast Nat.choose_pos (by have := mem_antidiagonal.1 hx; omega)
-    rw [nsmul_eq_mul, mul_pow, ← pow_mul, ← pow_mul, ← pow_mul, ← pow_mul, mul_comm x.1,
-      mul_comm x.2]
+    rw [nsmul_eq_mul, mul_pow, pow_right_comm _ x.1 2, pow_right_comm _ x.2 2]
     exact le_mul_of_one_le_left (by positivity) hchoose
   calc ‖(P.comp (.C a * .X) * R.comp (.C b * .X)).coeff n‖ ^ 2
       ≤ (∑ x ∈ antidiagonal n,
@@ -88,13 +89,43 @@ theorem circleAverage_norm_sq_eval_mul_eval_le (P R : ℂ[X]) {a b : ℂ}
     coeff_eq_zero_of_natDegree_lt (hT.trans_le hi)
   rw [hS, ← S.sum_range_sq_norm_coeff_eq_circleAverage (hN S (by grind)),
     ← P.sum_range_sq_norm_coeff_eq_circleAverage (hN P (by grind)),
-    ← R.sum_range_sq_norm_coeff_eq_circleAverage (hN R (by grind)), sum_mul_sum,
-    ← sum_product']
+    ← R.sum_range_sq_norm_coeff_eq_circleAverage (hN R (by grind)), sum_mul_sum]
   refine (sum_le_sum fun n _ ↦ norm_sq_coeff_mul_comp_le P R hab n).trans ?_
-  rw [← sum_biUnion fun m _ n _ h ↦ disjoint_left.2 fun x hx hx' ↦
-    h ((mem_antidiagonal.1 hx).symm.trans (mem_antidiagonal.1 hx'))]
-  refine sum_le_sum_of_subset_of_nonneg (fun x hx ↦ ?_) fun _ _ _ ↦ by positivity
-  simp only [mem_biUnion, mem_range, mem_antidiagonal, mem_product] at hx ⊢
-  omega
+  rw [Finset.Nat.sum_range_sum_antidiagonal fun i j ↦ ‖P.coeff i‖ ^ 2 * ‖R.coeff j‖ ^ 2]
+  exact sum_le_sum fun i _ ↦ sum_le_sum_of_subset_of_nonneg
+    (range_subset_range.2 (Nat.sub_le N i)) fun _ _ _ ↦ by positivity
+
+open Real
+
+/-- If `k ‖c‖ ^ 2 ≤ 1`, the mean of `‖P (c z)‖ ^ (2 k)` on the unit circle is at most the
+`k`-th power of the mean of `‖P z‖ ^ 2`. -/
+theorem circleAverage_norm_eval_mul_pow_le (P : ℂ[X]) {k : ℕ} {c : ℂ}
+    (hc : k * ‖c‖ ^ 2 ≤ 1) :
+    circleAverage (fun z ↦ ‖P.eval (c * z)‖ ^ (2 * k)) 0 1 ≤
+      circleAverage (fun z ↦ ‖P.eval z‖ ^ 2) 0 1 ^ k := by
+  induction k generalizing c with
+  | zero => simp [circleAverage_const]
+  | succ k ih =>
+    rcases eq_or_ne k 0 with rfl | hk
+    · simpa [circleAverage_const] using
+        P.circleAverage_norm_sq_eval_mul_eval_le 1 (a := c) (b := 0) (by simpa using hc)
+    have hk' : (0 : ℝ) < k := by positivity
+    -- Split `P (c z) ^ (k + 1)` as `V (√k c z) * P (c z)`, where `V z = P (z / √k) ^ k`.
+    let V : ℂ[X] := P.comp (.C ((√k : ℝ) : ℂ)⁻¹ * .X) ^ k
+    have hV (z : ℂ) : V.eval z = P.eval (((√k : ℝ) : ℂ)⁻¹ * z) ^ k := by simp [V]
+    have hsqrt : ((√k : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (sqrt_pos.2 hk').ne'
+    have hsplit := V.circleAverage_norm_sq_eval_mul_eval_le P (a := (√k : ℝ) * c) (b := c) (by
+      rw [norm_mul, mul_pow, Complex.norm_real, norm_eq_abs, sq_abs, sq_sqrt hk'.le]
+      push_cast at hc
+      linarith)
+    simp only [hV, mul_assoc, inv_mul_cancel_left₀ hsqrt, ← pow_succ, norm_pow, ← pow_mul,
+      mul_comm _ 2] at hsplit
+    refine hsplit.trans ?_
+    rw [pow_succ]
+    gcongr
+    · exact circleAverage_nonneg_of_nonneg fun _ _ ↦ by positivity
+    · refine ih ?_
+      rw [norm_inv, Complex.norm_real, norm_eq_abs, inv_pow, sq_abs, sq_sqrt hk'.le,
+        mul_inv_cancel₀ hk'.ne']
 
 end Polynomial

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.RandomSums.MomentBound.Complex
+import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
 # Exponential square integrability of Rademacher, phase and Gaussian sums
@@ -32,8 +33,8 @@ At `p = 2` and `q = 2k` the even moments of `S` grow factorially, so the exponen
 moment of `S` is bounded by a geometric series in its second moment `v = 𝔼 ‖S‖²`: if `0 ≤ δ` and
 `2e δ v < 1`, then `exp (δ ‖S‖²)` is integrable and `𝔼 exp (δ ‖S‖²) ≤ (1 - 2e δ v)⁻¹`.
 
-For independent uniform phases or standard circular Gaussians in a complex space the even moments
-satisfy the better bound `‖S‖_{2k} ≤ √k ‖S‖₂`
+For independent uniform phases or standard circular Gaussians in a complex seminormed space, the
+even moments satisfy the better bound `‖S‖_{2k} ≤ √k ‖S‖₂`
 (`TauCeti.momentBound_sqrt_natCast_of_isUnitLaw_or_isStandardGaussianLaw`), so `2e` improves to `e`:
 if `0 ≤ δ` and `e δ v < 1`, then `𝔼 exp (δ ‖S‖²) ≤ (1 - e δ v)⁻¹`. The second moment depends only on
 the coefficient law, and we express it through `MeasureTheory.Measure.lawNorm`.
@@ -116,19 +117,16 @@ theorem eLpNorm_sum_smul_properComplexGaussianScalar_le_sqrt_mul [SeminormedAddC
     (fun _ y ↦ by classical exact TauCeti.rademacherMoment_le_sqrt_mul hp hpq y) y
 
 /-- The hypotheses of the exponential square bound for a sum `S = ∑ i, aᵢ xᵢ` with independent
-real coefficients of law `ν`, given hypercontractive moments from `L²`: `S` is a.e. strongly
-measurable, its `L²` norm is `ν.lawNorm 2 x`, and `‖S‖_{2k} ≤ √(2k - 1) ‖S‖₂` for `k ≥ 1`. -/
+real coefficients of law `ν`, given hypercontractive moments from `L²`: its `L²` norm is
+`ν.lawNorm 2 x`, and `‖S‖_{2k} ≤ √(2k - 1) ‖S‖₂` for `k ≥ 1`. -/
 private theorem hypercontractive_sum_smul_of_le [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {ν : Measure ℝ} {a : ι → Ω → ℝ} (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ) (x : ι → E)
     (hS : ∀ q : ℝ, 2 ≤ q → eLpNorm (fun ω ↦ ∑ i, a i ω • x i) (.ofReal q) μ ≤
       ENNReal.ofReal √((q - 1) / (2 - 1)) * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) (.ofReal 2) μ) :
-    AEStronglyMeasurable (fun ω ↦ ∑ i, a i ω • x i) μ ∧
-      eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ = ν.lawNorm 2 x ∧
+    eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ = ν.lawNorm 2 x ∧
       ∀ k : ℕ, 1 ≤ k → eLpNorm (fun ω ↦ ∑ i, a i ω • x i) (2 * k) μ ≤
         ENNReal.ofReal √(2 * k - 1) * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ := by
-  refine ⟨Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (ha i).aemeasurable.aestronglyMeasurable.smul_const (x i),
-    hi.eLpNorm_sum_smul_eq_lawNorm ha 2 x, fun k hk ↦ ?_⟩
+  refine ⟨hi.eLpNorm_sum_smul_eq_lawNorm ha 2 x, fun k hk ↦ ?_⟩
   have hk' : (2 : ℝ) ≤ 2 * k := by
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
@@ -147,18 +145,21 @@ Gaussian coefficients: the random sum is a.e. strongly measurable, has finite `L
 private theorem hypercontractive_sum_smul
     (hν : ν = rademacherMeasure ∨ ν = gaussianReal 0 1) (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (x : ι → E) :
-    AEStronglyMeasurable (fun ω ↦ ∑ i, a i ω • x i) μ ∧
-      eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ = ν.lawNorm 2 x ∧ ν.lawNorm 2 x ≠ ∞ ∧
+    MemLp (fun ω ↦ ∑ i, a i ω • x i) 2 μ ∧
+      eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ = ν.lawNorm 2 x ∧
       ∀ k : ℕ, 1 ≤ k → eLpNorm (fun ω ↦ ∑ i, a i ω • x i) (2 * k) μ ≤
         ENNReal.ofReal √(2 * k - 1) * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ := by
   classical
   rcases hν with rfl | rfl
-  · obtain ⟨hS, h2, hmom⟩ := hypercontractive_sum_smul_of_le hi ha x fun q hq ↦
+  · obtain ⟨h2, hmom⟩ := hypercontractive_sum_smul_of_le hi ha x fun q hq ↦
       hi.eLpNorm_sum_smul_rademacherMeasure_le_sqrt_mul ha one_lt_two hq x
-    exact ⟨hS, h2, by simp [Measure.lawNorm_rademacherMeasure_two], hmom⟩
-  · obtain ⟨hS, h2, hmom⟩ := hypercontractive_sum_smul_of_le hi ha x fun q hq ↦
+    exact ⟨(memLp_iff_eLpNorm_of_pos two_pos).2
+      (by simp [h2, Measure.lawNorm_rademacherMeasure_two]),
+      h2, hmom⟩
+  · obtain ⟨h2, hmom⟩ := hypercontractive_sum_smul_of_le hi ha x fun q hq ↦
       hi.eLpNorm_sum_smul_gaussianReal_le_sqrt_mul ha one_lt_two hq x
-    exact ⟨hS, h2, by simp [Measure.lawNorm_gaussianReal_two], hmom⟩
+    exact ⟨(memLp_iff_eLpNorm_of_pos two_pos).2 (by simp [h2, Measure.lawNorm_gaussianReal_two]),
+      h2, hmom⟩
 
 /-- **Exponential square integrability of Rademacher and Gaussian sums.** If the coefficients
 `aᵢ` are independent with common law `ν`, either the real Rademacher law or the real standard
@@ -170,8 +171,8 @@ theorem integrable_exp_mul_norm_sq_sum_smul
     (hsmall : 2 * exp 1 * δ * (ν.lawNorm 2 x).toReal ^ 2 < 1) :
     Integrable (fun ω ↦ exp (δ * ‖∑ i, a i ω • x i‖ ^ 2)) μ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
-  obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul hν hi ha x
-  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) 1
+  obtain ⟨hS, h2, hmom⟩ := hypercontractive_sum_smul hν hi ha x
+  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one 1
     (by simpa only [ENNReal.coe_one, one_mul] using hmom)
     (by rw [NNReal.coe_one, one_pow, mul_one]; exact h2 ▸ hsmall)
 
@@ -186,8 +187,8 @@ theorem integral_exp_mul_norm_sq_sum_smul_le
     ∫ ω, exp (δ * ‖∑ i, a i ω • x i‖ ^ 2) ∂μ ≤
       (1 - 2 * exp 1 * δ * (ν.lawNorm 2 x).toReal ^ 2)⁻¹ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
-  obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul hν hi ha x
-  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) 1
+  obtain ⟨hS, h2, hmom⟩ := hypercontractive_sum_smul hν hi ha x
+  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul prob_le_one 1
     (by simpa only [ENNReal.coe_one, one_mul] using hmom) hδ
     (by rw [NNReal.coe_one, one_pow, mul_one]; exact h2 ▸ hsmall)
   rwa [NNReal.coe_one, one_pow, mul_one, h2] at h
@@ -212,7 +213,7 @@ end Real
 
 section Complex
 
-variable [NormedAddCommGroup E] [NormedSpace ℂ E] {ν : Measure ℂ} {a : ι → Ω → ℂ}
+variable [SeminormedAddCommGroup E] [NormedSpace ℂ E] {ν : Measure ℂ} {a : ι → Ω → ℂ}
 
 /-- The hypotheses of the exponential square bound for a sum with independent uniform phase or
 standard circular Gaussian coefficients: the random sum is a.e. strongly measurable, has finite
@@ -220,8 +221,8 @@ standard circular Gaussian coefficients: the random sum is a.e. strongly measura
 private theorem hypercontractive_sum_smul_complex
     (hν : ν = phaseLaw ∨ ν = properComplexGaussianScalar) (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (x : ι → E) :
-    AEStronglyMeasurable (fun ω ↦ ∑ i, a i ω • x i) μ ∧
-      eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ = ν.lawNorm 2 x ∧ ν.lawNorm 2 x ≠ ∞ ∧
+    MemLp (fun ω ↦ ∑ i, a i ω • x i) 2 μ ∧
+      eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ = ν.lawNorm 2 x ∧
       ∀ k : ℕ, 1 ≤ k → eLpNorm (fun ω ↦ ∑ i, a i ω • x i) (2 * k) μ ≤
         ENNReal.ofReal √k * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ := by
   have : IsProbabilityMeasure ν := by rcases hν with rfl | rfl <;> infer_instance
@@ -232,9 +233,12 @@ private theorem hypercontractive_sum_smul_complex
     rcases hν with rfl | rfl
     · exact Measure.isUnitLaw_phaseLaw.memLp_id 2
     · exact memLp_id_properComplexGaussianScalar 2 ENNReal.ofNat_ne_top
-  refine ⟨Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (ha i).aemeasurable.aestronglyMeasurable.smul_const (x i),
-    hi.eLpNorm_sum_smul_eq_lawNorm ha 2 x, hL2.lawNorm_ne_top x, fun k hk ↦ ?_⟩
+  have h2 := hi.eLpNorm_sum_smul_eq_lawNorm ha 2 x
+  refine ⟨(memLp_iff_eLpNorm_of_pos two_pos).2 ?_, h2, fun k hk ↦ ?_⟩
+  · let L : E →ₗᵢ[ℂ] SeparationQuotient E :=
+      ⟨(SeparationQuotient.mkCLM ℂ E).toLinearMap, fun x ↦ SeparationQuotient.norm_mk x⟩
+    rw [h2, ← L.lawNorm_comp]
+    exact (hL2.lawNorm_ne_top _).lt_top
   have h := hi.eLpNorm_finsetSum_smul_le_of_momentBound ha
     (TauCeti.momentBound_sqrt_natCast_of_isUnitLaw_or_isStandardGaussianLaw (E := E) hν'
       two_pos (Nat.one_le_iff_ne_zero.1 hk)) x Finset.univ
@@ -251,8 +255,8 @@ theorem integrable_exp_mul_norm_sq_sum_smul_complex
     (hsmall : exp 1 * δ * (ν.lawNorm 2 x).toReal ^ 2 < 1) :
     Integrable (fun ω ↦ exp (δ * ‖∑ i, a i ω • x i‖ ^ 2)) μ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
-  obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul_complex hν hi ha x
-  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_natCast_mul prob_le_one (h2 ▸ hfin) 1
+  obtain ⟨hS, h2, hmom⟩ := hypercontractive_sum_smul_complex hν hi ha x
+  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_natCast_mul prob_le_one 1
     (by simpa only [ENNReal.coe_one, one_mul] using hmom)
     (by rw [NNReal.coe_one, one_pow, mul_one]; exact h2 ▸ hsmall)
 
@@ -267,8 +271,8 @@ theorem integral_exp_mul_norm_sq_sum_smul_complex_le
     ∫ ω, exp (δ * ‖∑ i, a i ω • x i‖ ^ 2) ∂μ ≤
       (1 - exp 1 * δ * (ν.lawNorm 2 x).toReal ^ 2)⁻¹ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
-  obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul_complex hν hi ha x
-  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_natCast_mul prob_le_one (h2 ▸ hfin) 1
+  obtain ⟨hS, h2, hmom⟩ := hypercontractive_sum_smul_complex hν hi ha x
+  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_natCast_mul prob_le_one 1
     (by simpa only [ENNReal.coe_one, one_mul] using hmom) hδ
     (by rw [NNReal.coe_one, one_pow, mul_one]; exact h2 ▸ hsmall)
   rwa [NNReal.coe_one, one_pow, mul_one, h2] at h
