@@ -46,12 +46,9 @@ noncomputable def invariantDifferentialsBaseChangeIso
     (hunit : η[G'].left ≫ p = g ≫ η[G].left) :
     (Scheme.Modules.pullback g).obj (invariantDifferentials G) ≅ invariantDifferentials G' := by
   rw [invariantDifferentials_def G, invariantDifferentials_def G']
-  let i1 := (Scheme.Modules.pullbackComp g η[G].left).app G.hom.relativeDifferentials
-  let i2 := (Scheme.Modules.pullbackCongr hunit.symm).app G.hom.relativeDifferentials
-  let i3 := ((Scheme.Modules.pullbackComp η[G'].left p).app
-    G.hom.relativeDifferentials).symm
-  let i4 := (Scheme.Modules.pullback η[G'].left).mapIso H.relativeDifferentialsBaseChangeIso
-  exact i1 ≪≫ i2 ≪≫ i3 ≪≫ i4
+  exact (Scheme.Modules.pullbackCompIsoOfCommSq ⟨hunit.symm⟩).app
+      G.hom.relativeDifferentials ≪≫
+    (Scheme.Modules.pullback η[G'].left).mapIso H.relativeDifferentialsBaseChangeIso
 
 end
 
