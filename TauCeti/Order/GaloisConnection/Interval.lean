@@ -13,7 +13,8 @@ public import Mathlib.Order.Interval.Set.Basic
 
 The inclusion of a lower interval has infimum with its endpoint as upper adjoint. Dually, supremum
 with an endpoint is left adjoint to the inclusion of the corresponding upper interval. Both
-connections are respectively a Galois coinsertion and insertion.
+connections are respectively a Galois coinsertion and insertion; the latter is obtained from the
+former by order duality.
 
 ## Main definitions
 
@@ -45,14 +46,10 @@ namespace GaloisInsertion
 variable {L : Type*} [SemilatticeSup L]
 
 /-- Supremum with `a` is left adjoint to the inclusion of `Set.Ici a`, and this adjunction is a
-Galois insertion. -/
+Galois insertion. It is the order dual of `GaloisCoinsertion.iicInf`. -/
 def iciSup (a : L) :
     GaloisInsertion (fun x ↦ (⟨x ⊔ a, le_sup_right⟩ : Set.Ici a))
       (Subtype.val : Set.Ici a → L) :=
-  (show GaloisConnection (fun x ↦ (⟨x ⊔ a, le_sup_right⟩ : Set.Ici a))
-      (Subtype.val : Set.Ici a → L) from
-    fun _ y ↦ ⟨fun h ↦ le_sup_left.trans (Subtype.coe_le_coe.mpr h),
-      fun h ↦ Subtype.coe_le_coe.mp (sup_le h y.property)⟩).toGaloisInsertion
-      fun _ ↦ le_sup_left
+  (GaloisCoinsertion.iicInf (OrderDual.toDual a)).dual
 
 end GaloisInsertion
