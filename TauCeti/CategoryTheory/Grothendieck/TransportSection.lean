@@ -9,8 +9,6 @@ public import TauCeti.CategoryTheory.Grothendieck.Basic
 public import TauCeti.CategoryTheory.Grothendieck.Section
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.CategoryTheory.Endomorphism
-import Mathlib.CategoryTheory.CommSq
-import Mathlib.CategoryTheory.Groupoid
 
 /-!
 # Fiberwise transport data and compatible section automorphisms
