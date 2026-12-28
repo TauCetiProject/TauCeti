@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.PGroup
 import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.NakayamaRim
 import TauCeti.RepresentationTheory.Homological.TateCohomology.TrivialityCriterion
 
@@ -29,17 +28,18 @@ cohomologically trivial by the theorem of Nakayama and Rim
 
 By Tate's criterion, `A` is cohomologically trivial as soon as the Tate cohomology of every subgroup
 of prime-power order vanishes in degrees `0` and `1`. This says that every invariant element is a
-norm and that every crossed homomorphism is principal. This file states the resulting vanishing of
-`H¹(G, Hom(X, A))` with these elementary hypotheses and with explicit cocycles, for `ℤ`-modules
-written additively or multiplicatively. The multiplicative form applies to the group `Hom(X, Lˣ)` of
-points of a torus with character group `X`.
+norm and that every crossed homomorphism is principal
+(`TauCeti.TateCohomology.isZero_res_ofDistribMulAction_of_forall_isPGroup`). This file states the
+resulting vanishing of `H¹(G, Hom(X, A))` with these elementary hypotheses and with explicit
+cocycles, for `k`-modules, and for abelian groups written additively or multiplicatively. The
+multiplicative form applies to the group `Hom(X, Lˣ)` of points of a torus with character group `X`.
 
 ## Main results
 
 * `Rep.isZero_res_linHom_of_isZero_res`: linear maps from a lattice into a cohomologically trivial
   module form a cohomologically trivial module.
-* `Rep.isZero_res_ofDistribMulAction_of_forall_isPGroup`: Tate's criterion in degrees zero and one,
-  with explicit norms and cocycles.
+* `TauCeti.exists_linearMap_eq_smul_sub_of_forall_isPGroup`: cocycles with values in the linear maps
+  from a lattice over `k` are coboundaries.
 * `TauCeti.exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup`,
   `TauCeti.exists_monoidHom_eq_inv_mul_smul_of_forall_isPGroup`: cocycles with values in the
   homomorphisms from a finitely generated torsion-free abelian group are coboundaries.
@@ -78,39 +78,20 @@ theorem isZero_res_linHom_of_isZero_res [IsDomain k] [IsPrincipalIdealRing k] [C
     ((tateCohomologyFunctor n).mapIso ((resFunctor S.subtype).mapIso
       (mkIso (Representation.Equiv.dualTensorHom X.ρ A.ρ)).symm))
 
-/-- **The triviality criterion in degrees zero and one, for explicit cocycles.** Let a finite group
-`G` act on a `k`-module `M`. Suppose that for every subgroup `S` of prime-power order each
-`S`-invariant element of `M` is a norm `∑ s • y`, and each crossed homomorphism `S → M` is
-principal. Then the Tate cohomology of `M` vanishes in every degree on every subgroup of `G`. -/
-theorem isZero_res_ofDistribMulAction_of_forall_isPGroup {M : Type u} [AddCommGroup M] [Module k M]
-    [DistribMulAction G M] [SMulCommClass G k M]
-    (h₀ : ∀ (p : ℕ) [Fact p.Prime] (S : Subgroup G) [Fintype S], IsPGroup p S →
-      ∀ x : M, (∀ s : S, s • x = x) → ∃ y : M, ∑ s : S, s • y = x)
-    (h₁ : ∀ (p : ℕ) [Fact p.Prime] (S : Subgroup G), IsPGroup p S →
-      ∀ f : S → M, IsCocycle₁ f → IsCoboundary₁ f)
-    (S : Subgroup G) [Fintype S] (n : ℤ) :
-    IsZero (tateCohomology (res S.subtype (ofDistribMulAction k G M)) n) := by
-  refine TauCeti.TateCohomology.isZero_of_forall_isPGroup _ (q := 0) (fun p _ S _ hS ↦ ?_)
-    (fun p _ S _ hS ↦ ?_) S n
-  · refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun x ↦ ?_)
-    induction x using TauCeti.TateCohomology.H0_induction_on with | h y => ?_
-    rw [TauCeti.TateCohomology.H0π_eq_zero_iff, Submodule.submoduleOf, Submodule.mem_comap]
-    obtain ⟨z, hz⟩ := h₀ p S hS y.val y.property
-    exact ⟨z, (LinearMap.sum_apply _ _ _).trans hz⟩
-  · refine ((TateCohomology.isoGroupCohomology 1).app _).isZero_iff.2 ?_
-    refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun x ↦ ?_)
-    induction x using H1_induction_on with | h f => ?_
-    rw [H1π_eq_zero_iff]
-    obtain ⟨y, hy⟩ := h₁ p S hS f ((mem_cocycles₁_iff f.val).1 f.property)
-    exact ⟨y, funext hy⟩
+end Rep
 
-/-- **Cocycles of linear maps from a lattice.** Let a finite group `G` act on a `k`-module `M` and
-on a finite projective `k`-module `X`. Suppose that for every subgroup `S` of prime-power order each
-`S`-invariant element of `M` is a norm and each crossed homomorphism `S → M` is principal. Then
-every `1`-cocycle of `G` in the linear maps `X → M`, on which `G` acts by conjugation, is a
-coboundary. -/
-theorem exists_linearMap_eq_smul_sub_of_forall_isPGroup [IsDomain k] [IsPrincipalIdealRing k]
-    [CharZero k]
+namespace TauCeti
+
+open _root_.Rep
+
+/-- **Cocycles of linear maps from a lattice.** Let `k` be a principal ideal domain of
+characteristic zero in which every prime number is a unit or generates a maximal ideal, and let a
+finite group `G` act on a `k`-module `M` and on a finite projective `k`-module `X`. Suppose that for
+every subgroup `S` of prime-power order each `S`-invariant element of `M` is a norm `∑ s • y` and
+each crossed homomorphism `S → M` is principal. Then every `1`-cocycle of `G` in the linear maps
+`X → M`, on which `G` acts by conjugation, is a coboundary. -/
+theorem exists_linearMap_eq_smul_sub_of_forall_isPGroup {k G : Type u} [CommRing k] [IsDomain k]
+    [IsPrincipalIdealRing k] [CharZero k] [Group G] [Finite G]
     (hk : ∀ p : ℕ, p.Prime → IsUnit (p : k) ∨ (Ideal.span {(p : k)}).IsMaximal)
     {M X : Type u} [AddCommGroup M] [Module k M] [DistribMulAction G M] [SMulCommClass G k M]
     [AddCommGroup X] [Module k X] [DistribMulAction G X] [SMulCommClass G k X]
@@ -125,18 +106,22 @@ theorem exists_linearMap_eq_smul_sub_of_forall_isPGroup [IsDomain k] [IsPrincipa
   have : Module.Finite k (ofDistribMulAction k G X).V := ‹Module.Finite k X›
   have : Module.Projective k (ofDistribMulAction k G X).V := ‹Module.Projective k X›
   have h := isZero_res_linHom_of_isZero_res hk (ofDistribMulAction k G M)
-    (isZero_res_ofDistribMulAction_of_forall_isPGroup h₀ h₁) (ofDistribMulAction k G X) ⊤ 1
-  replace h := ((TateCohomology.isoGroupCohomology 1).app _).isZero_iff.1 h
+    (TateCohomology.isZero_res_ofDistribMulAction_of_forall_isPGroup h₀ h₁)
+    (ofDistribMulAction k G X) ⊤ 1
+  replace h := ((_root_.TateCohomology.isoGroupCohomology 1).app _).isZero_iff.1 h
+  -- The module of `ofDistribMulAction k G M` is `M` by definition, but it does not unfold to `M`
+  -- reducibly, so `Representation.linHom_apply` cannot rewrite the action on maps `X → M`. We state
+  -- that action once, and the two terms below match the cocycle and coboundary equations with it.
+  have hact (g : G) (f : X →ₗ[k] M) (x : X) :
+      Representation.linHom (ofDistribMulAction k G X).ρ (ofDistribMulAction k G M).ρ g f x =
+        g • f (g⁻¹ • x) := rfl
   have hf : (fun s : (⊤ : Subgroup G) ↦ c s) ∈ cocycles₁ (res (⊤ : Subgroup G).subtype
       (of (Representation.linHom (ofDistribMulAction k G X).ρ (ofDistribMulAction k G M).ρ))) := by
     refine (mem_cocycles₁_iff _).2 fun s t ↦ LinearMap.ext fun x ↦ ?_
-    exact hc s t x
+    exact (hc s t x).trans (congrArg (· + c s x) (hact s (c t) x).symm)
   obtain ⟨b, hb⟩ := (H1π_eq_zero_iff ⟨_, hf⟩).1 ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
-  exact ⟨b, fun g x ↦ (LinearMap.congr_fun (congr_fun hb ⟨g, Subgroup.mem_top g⟩) x).symm⟩
-
-end Rep
-
-namespace TauCeti
+  exact ⟨b, fun g x ↦ (LinearMap.congr_fun (congr_fun hb ⟨g, Subgroup.mem_top g⟩) x).symm.trans
+    (congrArg (· - b x) (hact g b x))⟩
 
 /-- **Cocycles of homomorphisms from a lattice.** Let a finite group `G` act on an abelian group `M`
 and on a finitely generated torsion-free abelian group `X`. Suppose that for every subgroup `S` of
@@ -166,10 +151,9 @@ theorem exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup {G X M : Type u} [Gro
   have : Module.Free ℤ X := Module.free_int_of_isAddTorsionFree X
   have : Module.IsTorsionFree k X := ⟨fun n hn ↦
     smul_right_injective X (r := n.down) fun h ↦ hn.ne_zero (ULift.down_injective h)⟩
-  have : SMulCommClass G k M := ⟨fun g n x ↦ smul_comm g n.down x⟩
-  have : SMulCommClass G k X := ⟨fun g n x ↦ smul_comm g n.down x⟩
+  -- `n : k` acts as the integer `n.down`, by definition (`ULift.smul_def`).
   let l (f : X →+ M) : X →ₗ[k] M := { f with map_smul' := fun n x ↦ map_zsmul f n.down x }
-  obtain ⟨b, hb⟩ := Rep.exists_linearMap_eq_smul_sub_of_forall_isPGroup hk h₀ h₁
+  obtain ⟨b, hb⟩ := exists_linearMap_eq_smul_sub_of_forall_isPGroup hk h₀ h₁
     (fun g ↦ l (c g)) hc
   exact ⟨b.toAddMonoidHom, hb⟩
 
@@ -189,15 +173,17 @@ theorem exists_monoidHom_eq_inv_mul_smul_of_forall_isPGroup {G X M : Type u} [Gr
     ∃ b : X →* M, ∀ g x, c g x = (b x)⁻¹ * g • b (g⁻¹ • x) := by
   have h₀' (p : ℕ) [Fact p.Prime] (S : Subgroup G) [Fintype S] (hS : IsPGroup p S)
       (x : Additive M) (hx : ∀ s : S, s • x = x) : ∃ y : Additive M, ∑ s : S, s • y = x := by
-    obtain ⟨y, hy⟩ := h₀ p S hS x.toMul hx
-    exact ⟨.ofMul y, by rw [← ofMul_toMul x, ← hy, ofMul_prod]; rfl⟩
+    obtain ⟨y, hy⟩ := h₀ p S hS x.toMul fun s ↦ by rw [← Additive.toMul_smul, hx]
+    refine ⟨.ofMul y, ?_⟩
+    simp only [← Additive.ofMul_smul, ← ofMul_prod, hy, ofMul_toMul]
   have h₁' (p : ℕ) [Fact p.Prime] (S : Subgroup G) (hS : IsPGroup p S) (f : S → Additive M)
       (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
-    obtain ⟨y, hy⟩ := h₁ p S hS f hf
-    exact ⟨.ofMul y, hy⟩
+    obtain ⟨y, hy⟩ := h₁ p S hS (fun s ↦ (f s).toMul) fun s t ↦ by
+      simp only [hf s t, toMul_add, Additive.toMul_smul]
+    exact ⟨.ofMul y, fun s ↦ Additive.toMul.injective (by simpa using hy s)⟩
   obtain ⟨b, hb⟩ := exists_addMonoidHom_eq_smul_sub_of_forall_isPGroup h₀' h₁'
-    (fun g ↦ (c g).toAdditive) fun g h x ↦ (hc g h x.toMul).trans (mul_comm _ _)
-  exact ⟨MonoidHom.toAdditive.symm b, fun g x ↦
-    (congrArg Additive.toMul (hb g (.ofMul x))).trans (div_eq_inv_mul _ _)⟩
+    (fun g ↦ (c g).toAdditive) fun g h x ↦ Additive.toMul.injective (by simp [hc, mul_comm])
+  refine ⟨MonoidHom.toAdditive.symm b, fun g x ↦ ?_⟩
+  simpa [div_eq_inv_mul] using congrArg Additive.toMul (hb g (.ofMul x))
 
 end TauCeti

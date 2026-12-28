@@ -19,6 +19,7 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.Invariant
 import TauCeti.RingTheory.DiscreteValuationRing.Norm
 import TauCeti.RingTheory.Invariant.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.RingTheory.Norm.Henselian
 import TauCeti.RingTheory.Norm.NonZeroDivisors
@@ -31,10 +32,10 @@ import TauCeti.RingTheory.Trace.Quotient
 
 Let `A` be a complete discrete valuation ring with algebraically closed residue field, and let `B`
 be a discrete valuation ring with a finite Galois group `G` over `A`. Then `B` is finite and free
-over `A`, and the norm `B → A` is surjective: every element of `A` is a norm. The fraction field of
-the ring of Witt vectors of an algebraically closed field, and the completion of the maximal
-unramified extension of a local field, are typical examples. No hypothesis is made on the residue
-characteristic.
+over `A`, and the norm `B → A` is surjective: every element of `A` is a norm. Typical examples of
+`A` are the ring of Witt vectors of an algebraically closed field of characteristic `p`, and the
+valuation ring of the completion of the maximal unramified extension of a local field. No hypothesis
+is made on the residue characteristic.
 
 The extension is totally ramified, so the norm of a uniformizer `ϖ` of `B` is a uniformizer `π` of
 `A`, and it is enough to reach the units of `A`.
@@ -60,9 +61,10 @@ The indices of the Sylow subgroups have no common divisor.
 
 ## Main results
 
-* `TauCeti.IsDiscreteValuationRing.irreducible_norm_of_isAlgClosed`: the norm of a uniformizer is a
-  uniformizer.
-* `TauCeti.IsDiscreteValuationRing.norm_surjective_of_isAlgClosed`: **the norm is surjective**.
+* `TauCeti.IsDiscreteValuationRing.irreducible_norm_of_isAlgClosed_residueField`: the norm of a
+  uniformizer is a uniformizer.
+* `TauCeti.IsDiscreteValuationRing.norm_surjective_of_isAlgClosed_residueField`: **the norm is
+  surjective**.
 
 ## References
 
@@ -83,11 +85,10 @@ variable {A B : Type*} [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
 variable (A) in
 /-- In a finite free extension of a discrete valuation ring with algebraically closed residue field,
 the norm of a uniformizer is a uniformizer. -/
-theorem irreducible_norm_of_isAlgClosed {ϖ : B} (hϖ : Irreducible ϖ) :
+theorem irreducible_norm_of_isAlgClosed_residueField {ϖ : B} (hϖ : Irreducible ϖ) :
     Irreducible (Algebra.norm A ϖ) := by
   rw [irreducible_norm_iff hϖ, IsLocalRing.inertiaDeg_maximalIdeal]
-  exact (LinearEquiv.ofBijective (Algebra.linearMap (ResidueField A) (ResidueField B))
-    IsAlgClosed.algebraMap_bijective_of_isIntegral).finrank_eq.symm.trans (finrank_self _)
+  exact finrank_of_bijective_algebraMap IsAlgClosed.algebraMap_bijective_of_isIntegral
 
 /-- For a uniformizer `ϖ` of `B` with norm `π`, and every `n`, there is an element `z` in some power
 `𝔪_B ^ m` with `m ≥ n`, whose trace `α π ^ n` and norm `β π ^ n` are divisible by `π ^ n` and not
@@ -98,13 +99,10 @@ private theorem exists_trace_eq_and_norm_eq {ϖ : B} (hϖ : Irreducible ϖ) (n :
       ∃ z ∈ maximalIdeal B ^ m, ∃ α β : A, (IsUnit α ∨ IsUnit β) ∧
         Algebra.trace A B z = α * Algebra.norm A ϖ ^ n ∧
         Algebra.norm A z = β * Algebra.norm A ϖ ^ n := by
-  have hπ := irreducible_norm_of_isAlgClosed A hϖ
+  have hπ := irreducible_norm_of_isAlgClosed_residueField A hϖ
   set π := Algebra.norm A ϖ
-  have memA (k : ℕ) (a : A) : a ∈ maximalIdeal A ^ k ↔ π ^ k ∣ a := by
-    rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-  have memB (k : ℕ) (b : B) : b ∈ maximalIdeal B ^ k ↔ ϖ ^ k ∣ b := by
-    rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-  simp only [memA, memB]
+  simp only [IsLocalRing.mem_maximalIdeal_pow_iff_dvd hπ.maximalIdeal_eq,
+    IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq]
   by_cases hP : ∀ x, ϖ ^ n ∣ x → π ^ (n + 1) ∣ Algebra.trace A B x
   · -- The trace is negligible in this degree, and the norm of `ϖ ^ n` is `π ^ n`.
     obtain ⟨s, hs⟩ := hP _ dvd_rfl
@@ -113,7 +111,8 @@ private theorem exists_trace_eq_and_norm_eq {ϖ : B} (hϖ : Irreducible ϖ) (n :
   · -- Take the largest `m` for which the trace is not negligible on `𝔪_B ^ m`.
     classical
     have hex : ∃ m, ∀ x, ϖ ^ m ∣ x → π ^ (n + 1) ∣ Algebra.trace A B x := by
-      simpa only [memA, memB] using
+      simpa only [IsLocalRing.mem_maximalIdeal_pow_iff_dvd hπ.maximalIdeal_eq,
+        IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq] using
         Algebra.exists_forall_trace_mem_maximalIdeal_pow (R := A) (S := B) (n + 1)
     have hlt : n < Nat.find hex := by
       refine (Nat.lt_find_iff _ _).2 fun k hk h ↦ hP fun x hx ↦ h x ((pow_dvd_pow ϖ hk).trans hx)
@@ -124,9 +123,8 @@ private theorem exists_trace_eq_and_norm_eq {ϖ : B} (hϖ : Irreducible ϖ) (n :
     push Not at hm₀
     obtain ⟨z, hz, hzt⟩ := hm₀
     -- `π z` lies in `𝔪_B ^ (m + 1)`, so `Tr z` is divisible by `π ^ n`, but by no higher power.
-    have hϖπ : ϖ ∣ algebraMap A B π := by
-      rw [← Ideal.mem_span_singleton, ← hϖ.maximalIdeal_eq]
-      exact map_nonunit _ _ hπ.not_isUnit
+    have hϖπ : ϖ ∣ algebraMap A B π :=
+      (IsLocalRing.mem_maximalIdeal_iff_dvd hϖ.maximalIdeal_eq).1 (map_nonunit _ _ hπ.not_isUnit)
     obtain ⟨α, hα⟩ : π ^ n ∣ Algebra.trace A B z := by
       have := hm₁ (π • z) (by rw [Algebra.smul_def, pow_succ']; exact mul_dvd_mul hϖπ hz)
       rw [map_smul, smul_eq_mul, pow_succ'] at this
@@ -134,9 +132,8 @@ private theorem exists_trace_eq_and_norm_eq {ϖ : B} (hϖ : Irreducible ϖ) (n :
     obtain ⟨w, rfl⟩ := hz
     refine ⟨m, by omega, hm₁, ϖ ^ m * w, dvd_mul_right _ _, α, π ^ (m - n) * Algebra.norm A w,
       .inl ?_, by rw [hα, mul_comm], ?_⟩
-    · by_contra hu
-      obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton.1
-        (hπ.maximalIdeal_eq ▸ (mem_maximalIdeal α).2 hu)
+    · refine (IsLocalRing.isUnit_iff_not_dvd hπ.maximalIdeal_eq).2 ?_
+      rintro ⟨s, rfl⟩
       exact hzt ⟨s, by rw [hα]; ring⟩
     · rw [map_mul, map_pow, ← Nat.sub_add_cancel (by omega : n ≤ m), pow_add,
         Nat.add_sub_cancel]
@@ -159,10 +156,10 @@ private theorem exists_norm_one_add_sub_mem (hG : (Nat.card G).Prime) {n : ℕ} 
     rw [add_sub_cancel, Algebra.norm_algebraMap, zero_add, pow_one, ← residue_eq_zero_iff,
       map_sub, map_pow, hv, sub_self]
   obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible B
-  have hπ := irreducible_norm_of_isAlgClosed A hϖ
+  have hπ := irreducible_norm_of_isAlgClosed_residueField A hϖ
   obtain ⟨m, hnm, hm, z, hz, α, β, hαβ, hα, hβ⟩ :=
     exists_trace_eq_and_norm_eq (A := A) hϖ n
-  rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hc
+  rw [IsLocalRing.mem_maximalIdeal_pow_iff_dvd hπ.maximalIdeal_eq] at hc
   obtain ⟨c, rfl⟩ := hc
   -- Solve `β u ^ ℓ + α u = c` in the residue field.
   obtain ⟨u, hu⟩ : ∃ u : A, α * u + β * u ^ finrank A B - c ∈ maximalIdeal A := by
@@ -190,7 +187,7 @@ private theorem norm_surjective_of_forall_isUnit
   rcases eq_or_ne a 0 with rfl | ha
   · exact ⟨0, Algebra.norm_zero⟩
   obtain ⟨n, u, rfl⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha
-    (irreducible_norm_of_isAlgClosed A hϖ)
+    (irreducible_norm_of_isAlgClosed_residueField A hϖ)
   obtain ⟨b, hb⟩ := H u u.isUnit
   exact ⟨b * ϖ ^ n, by rw [map_mul, map_pow, hb]⟩
 
@@ -267,7 +264,7 @@ include G in
 /-- **Surjectivity of the norm.** Let `A` be a complete discrete valuation ring with algebraically
 closed residue field, and `B` a discrete valuation ring with a finite Galois group over `A`. Then
 every element of `A` is the norm of an element of `B`. -/
-theorem norm_surjective_of_isAlgClosed [Finite G] :
+theorem norm_surjective_of_isAlgClosed_residueField [Finite G] :
     Function.Surjective (Algebra.norm A : B → A) := by
   have : Module.Finite A B := Algebra.IsInvariant.moduleFinite A B G
   -- If `A → B` were not injective, `B` would be integral over the residue field of `A`.

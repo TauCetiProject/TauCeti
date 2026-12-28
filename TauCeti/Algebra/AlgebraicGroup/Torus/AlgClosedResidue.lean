@@ -57,9 +57,8 @@ namespace TauCeti
 
 universe u
 
-variable (R : Type*) {K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Field K] [Algebra R K]
-  [IsFractionRing R K]
+variable (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)]
 
 include R in
 /-- **Cocycles in the points of a split torus.** Let `K` be the fraction field of a complete
@@ -67,8 +66,9 @@ discrete valuation ring `R` with algebraically closed residue field, `L/K` a fin
 extension, and `Spec H` an affine group over `K` that splits over `L` and whose group of characters
 over `L` is finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in the
 `L`-points of `Spec H` is a coboundary. -/
-theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver {L H : Type u} [Field L]
-    [Algebra K L] [FiniteDimensional K L] [IsGalois K L] [CommRing H] [HopfAlgebra K H]
+theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver {K : Type*} {L H : Type u}
+    [Field K] [Algebra R K] [IsFractionRing R K] [Field L] [Algebra K L] [FiniteDimensional K L]
+    [IsGalois K L] [CommRing H] [HopfAlgebra K H]
     (hsplit : SplitsOver K L H) [Group.FG (CharacterGroup K L H)]
     [IsMulTorsionFree (CharacterGroup K L H)] (c : Gal(L/K) → WithConv (H →ₐ[K] L))
     (hc : ∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ)) :
@@ -77,8 +77,9 @@ theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver {L H : Type 
   let e := splitPointsMulEquiv L hsplit
   have he (γ : Gal(L/K)) (b : WithConv (H →ₐ[K] L)) (χ : CharacterGroup K L H) :
       e (AlgHom.mapValue (γ : L →ₐ[K] L) b) χ = γ • e b (γ⁻¹ • χ) := by
-    rw [splitPointsMulEquiv_mapValue_algEquiv, MonoidHom.conjComp_apply_apply]
-    rfl
+    have hu (u : Lˣ) : Units.map (γ : L →* L) u = γ • u := Units.ext (by simp)
+    rw [splitPointsMulEquiv_mapValue_algEquiv, MonoidHom.conjComp_apply_apply,
+      MulDistribMulAction.toMulEquiv_symm_apply, hu]
   obtain ⟨b, hb⟩ := exists_monoidHom_units_eq_inv_mul_smul R (fun γ ↦ e (c γ))
     fun γ δ χ ↦ by rw [hc, map_mul, mul_apply, he]
   refine ⟨e.symm b, fun γ ↦ e.injective (MonoidHom.ext fun χ ↦ ?_)⟩
@@ -90,6 +91,7 @@ complete discrete valuation ring `R` with algebraically closed residue field. Fo
 Galois extension `L/K`, which need not split the torus `T`, a map `c : Gal(L/K) → T(L)` with
 `c (γ * δ) = c γ * γ(c δ)` has the form `c γ = b⁻¹ * γ(b)`. -/
 theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField
+    {K : Type u} [Field K] [Algebra R K] [IsFractionRing R K]
     {T : FiniteTypeCommHopfAlgCat.{u, u} K} (hT : torusCommHopfAlgProperty K T)
     {L : Type u} [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
     (c : Gal(L/K) → WithConv (T →ₐ[K] L))
@@ -125,10 +127,6 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_isAlgClosed_resid
       (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
   refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c hc
     (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver R hsplit _ fun γ δ ↦ ?_)
-  rw [map_mul, hc, map_mul]
-  congr 1
-  refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
-  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
-  exact AlgEquiv.restrictNormal_commutes γ L ((c (AlgEquiv.restrictNormalHom L δ)).ofConv x)
+  rw [map_mul, hc, map_mul, GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom]
 
 end TauCeti

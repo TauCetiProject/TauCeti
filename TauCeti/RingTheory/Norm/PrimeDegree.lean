@@ -24,8 +24,8 @@ collect into the trace of an element `y` of `𝔪 ^ (2 m)`, and
 
 `N(1 + x) = 1 + Tr(x) + Tr(y) + N(x)`.
 
-This is the shape in which the norm is computed on the filtration of the units by the powers of
-`1 + 𝔪`.
+This is the shape in which the norm is computed on the filtration of the units of `B` by the
+subgroups `1 + 𝔪 ^ n`.
 
 ## Main results
 

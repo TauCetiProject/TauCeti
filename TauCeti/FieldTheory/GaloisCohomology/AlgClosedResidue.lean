@@ -75,7 +75,7 @@ private theorem norm_surjective_of_isGalois [IsGalois K L] :
   have := IsIntegralClosure.free_of_isAdicComplete R K L (integralClosure R L)
   have := integralClosure.isFractionRing_of_finite_extension K L (A := R)
   have : IsGaloisGroup Gal(L/K) R (integralClosure R L) := .of_isFractionRing _ R _ K L
-  have hR := IsDiscreteValuationRing.norm_surjective_of_isAlgClosed
+  have hR := IsDiscreteValuationRing.norm_surjective_of_isAlgClosed_residueField
     (A := R) (B := integralClosure R L) Gal(L/K)
   intro x
   obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective R x
@@ -123,9 +123,10 @@ section Units
 
 universe u
 
-variable (R : Type*) {K L X : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Field K] [Algebra R K]
-  [IsFractionRing R K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+variable (R : Type*) {K : Type*} {L X : Type u} [CommRing R] [IsDomain R]
+  [IsDiscreteValuationRing R] [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)]
+  [Field K] [Algebra R K] [IsFractionRing R K] [Field L] [Algebra K L] [FiniteDimensional K L]
+  [IsGalois K L]
 
 include R in
 /-- **Cocycles of homomorphisms from a lattice to the units.** Let `K` be the fraction field of a
@@ -142,7 +143,8 @@ theorem exists_monoidHom_units_eq_inv_mul_smul [CommGroup X] [Group.FG X] [IsMul
   -- An element fixed by `S` is a norm from `L` to the fixed field of `S`.
   let F := IntermediateField.fixedField S
   obtain ⟨y, hy⟩ := norm_surjective_of_isAlgClosed_residueField_of_tower R K F L
-    ⟨x, (IntermediateField.mem_fixedField_iff _ _).2 fun s hs ↦ congrArg Units.val (hx ⟨s, hs⟩)⟩
+    ⟨x, (IntermediateField.mem_fixedField_iff _ _).2 fun s hs ↦ by
+      simpa [Subgroup.smul_def] using congrArg Units.val (hx ⟨s, hs⟩)⟩
   have hy' : ∏ s : S, s • y = x :=
     (IsGaloisGroup.algebraMap_norm_eq_prod S F y).symm.trans (congrArg (algebraMap F L) hy)
   have hy₀ : y ≠ 0 := by
