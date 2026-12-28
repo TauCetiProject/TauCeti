@@ -197,6 +197,7 @@ def locallyTrivialClasses : Set (Sheaf.NonabelianH1
 variable {G k g} in
 /-- A class is everywhere locally trivial if and only if its restriction to every completion is
 trivial. -/
+@[simp]
 lemma mem_locallyTrivialClasses_iff {c : Sheaf.NonabelianH1
     (((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).over (Over.mk g))} :
     c ∈ locallyTrivialClasses G k g ↔ ∀ P : Place k F,
@@ -205,7 +206,9 @@ lemma mem_locallyTrivialClasses_iff {c : Sheaf.NonabelianH1
   .rfl
 
 /-- The trivial class is everywhere locally trivial. -/
-@[simp]
+-- High priority, so that `simp` applies this before `mem_locallyTrivialClasses_iff` unfolds the
+-- membership.
+@[simp high]
 lemma one_mem_locallyTrivialClasses : 1 ∈ locallyTrivialClasses.{w} G k g :=
   fun _ ↦ Sheaf.NonabelianH1.restrict_one _ _
 
