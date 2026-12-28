@@ -189,12 +189,8 @@ theorem isSMulRegular_and_flat_quotient_of_forall_pow_mul_mem_map {A B B' : Type
   have hI (I : Ideal A) (hI : I.FG) (x : B')
       (hx : algebraMap B B' b * x ∈ I.map (algebraMap A B')) : x ∈ I.map (algebraMap A B') := by
     rw [IsScalarTower.algebraMap_eq A B B', ← Ideal.map_map] at hx ⊢
-    obtain ⟨y, ⟨_, k, rfl⟩, rfl⟩ := IsLocalization.exists_mk'_eq (Submonoid.powers g) x
-    rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_mem_map_algebraMap_iff] at hx
-    obtain ⟨_, ⟨m, rfl⟩, hm⟩ := hx
-    obtain ⟨n, hn⟩ := h I hI (g ^ m * y) (by rwa [mul_left_comm])
-    rw [IsLocalization.mk'_mem_map_algebraMap_iff]
-    exact ⟨g ^ n * g ^ m, Submonoid.mul_mem _ ⟨n, rfl⟩ ⟨m, rfl⟩, by rwa [mul_assoc]⟩
+    exact Ideal.mem_map_of_algebraMap_mul_mem (Submonoid.powers g)
+      (fun a ha ↦ (h I hI a ha).elim fun n hn ↦ ⟨g ^ n, ⟨n, rfl⟩, hn⟩) hx
   refine ⟨.of_right_eq_zero_of_smul fun x hx ↦ ?_,
     quotient_span_singleton_of_forall_mul_mem_map _ fun I hI' ↦ hI I hI'⟩
   simpa using hI ⊥ Submodule.fg_bot x (by simpa using hx)
