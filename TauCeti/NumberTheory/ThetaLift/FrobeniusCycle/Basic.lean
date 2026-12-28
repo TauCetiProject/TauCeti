@@ -267,6 +267,30 @@ include T in
 theorem two_le_numLetters : 2 ≤ N :=
   Nat.one_lt_of_ne_zero_of_even T.neZero.ne T.even
 
+/-- Half the letters of a Frobenius cycle are even: adding `1` swaps the even and odd letters. -/
+theorem two_mul_card_filter_isEven [NeZero N] :
+    2 * (Finset.univ.filter fun s : ZMod N ↦ T.isEven s = true).card = N := by
+  have hswap : (Finset.univ.filter fun s : ZMod N ↦ T.isEven s = false).card =
+      (Finset.univ.filter fun s : ZMod N ↦ T.isEven s = true).card := by
+    refine Finset.card_bij (fun s _ ↦ s + 1) ?_ (fun _ _ _ _ h ↦ add_right_cancel h) ?_
+    · intro s hs
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
+      rw [T.isEven_add_one, hs, Bool.not_false]
+    · intro s hs
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs
+      refine ⟨s - 1, ?_, sub_add_cancel s 1⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      have h1 := T.isEven_add_one (s - 1)
+      rw [sub_add_cancel, hs] at h1
+      cases h2 : T.isEven (s - 1)
+      · rfl
+      · rw [h2] at h1
+        exact absurd h1 (by decide)
+  have hsum := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset (ZMod N))) (p := fun s ↦ T.isEven s = true)
+  simp only [Bool.not_eq_true, Finset.card_univ, ZMod.card, hswap, ← two_mul] at hsum
+  exact hsum
+
 /-- The parity of every letter is determined by the parity of the letter `0`. The two cycles may
 have different target rings. -/
 theorem isEven_eq_of_isEven_zero_eq {S : Type*} [CommRing S] {T : FrobeniusCycle W R N}
