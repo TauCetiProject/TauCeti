@@ -57,7 +57,7 @@ forward braiding therefore gives the identity. Composing with the hom map of any
 Contributed by Jin-Cheng Guu (jcguu95@gmail.com), aided by Muse Spark and Codex.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory MonoidalCategory BraidedCategory
 
@@ -69,19 +69,6 @@ section Braided
 
 variable {V : Type u} [Category.{v} V] [MonoidalCategory V] [BraidedCategory V]
   {C : Type u₁} [EnrichedCategory V C] {D : Type u₂} [EnrichedCategory V D]
-
-/-- Composition in the tensor product enrichment of tensor products of maps into the two
-factors' hom objects: interchange the domains with `tensorμ`, then compose in each factor. This
-normalizes the enrichment boundary `eComp_tensor_eq` once for every proof below. -/
-@[reassoc]
-private theorem tensorHom_tensorHom_comp_eComp {P₁ Q₁ P₂ Q₂ : V} {x x' x'' : C}
-    {y y' y'' : D} (f₁ : P₁ ⟶ (x ⟶[V] x')) (g₁ : Q₁ ⟶ (y ⟶[V] y'))
-    (f₂ : P₂ ⟶ (x' ⟶[V] x'')) (g₂ : Q₂ ⟶ (y' ⟶[V] y'')) :
-    ((f₁ ⊗ₘ g₁) ⊗ₘ (f₂ ⊗ₘ g₂)) ≫ eComp V ((x, y) : C × D) (x', y') (x'', y'') =
-      tensorμ P₁ Q₁ P₂ Q₂ ≫
-        (((f₁ ⊗ₘ f₂) ≫ eComp V x x' x'') ⊗ₘ ((g₁ ⊗ₘ g₂) ≫ eComp V y y' y'')) := by
-  rw [eComp_tensor_eq]
-  exact (tensorμ_natural_assoc _ _ _ _ _).trans (by rw [tensorHom_comp_tensorHom])
 
 /-- The hom map of `TauCeti.tensorEnrichedSectL`: insert the enriched identity of the fixed second
 coordinate `y` after the inverse right unitor. -/
@@ -98,16 +85,18 @@ def tensorEnrichedSectRMap (x : C) (y y' : D) :
 /-- The inverse right unitor formula for `TauCeti.tensorEnrichedSectLMap`. -/
 theorem tensorEnrichedSectLMap_def (y : D) (x x' : C) :
     tensorEnrichedSectLMap (V := V) y x x' = (ρ_ (x ⟶[V] x')).inv ≫ (x ⟶[V] x') ◁ eId V y :=
-  rfl
+  (rfl)
 
 /-- The inverse left unitor formula for `TauCeti.tensorEnrichedSectRMap`. -/
 theorem tensorEnrichedSectRMap_def (x : C) (y y' : D) :
     tensorEnrichedSectRMap (V := V) x y y' = (λ_ (y ⟶[V] y')).inv ≫ eId V x ▷ (y ⟶[V] y') :=
-  rfl
+  (rfl)
 
 /-- The enriched inclusion `C → C × D` fixing the second coordinate `y`, the enriched analogue of
-`CategoryTheory.Prod.sectL` and the partial functor with fixed object of Kelly's (1.20). -/
-@[simps]
+`CategoryTheory.Prod.sectL` and the partial functor with fixed object of Kelly's (1.20). Its body
+is exposed so that `(tensorEnrichedSectL y).obj x` reduces to `(x, y)` in downstream statements;
+the hom map itself is characterized by `TauCeti.tensorEnrichedSectLMap_def`. -/
+@[expose, simps]
 def tensorEnrichedSectL (y : D) : EnrichedFunctor V C (C × D) where
   obj x := (x, y)
   map := tensorEnrichedSectLMap y
@@ -123,8 +112,10 @@ def tensorEnrichedSectL (y : D) : EnrichedFunctor V C (C × D) where
       Iso.inv_hom_id_assoc, rightUnitor_inv_comp_tensorHom (eComp V x x' x''), id_tensorHom]
 
 /-- The enriched inclusion `D → C × D` fixing the first coordinate `x`, the enriched analogue of
-`CategoryTheory.Prod.sectR` and the partial functor with fixed object of Kelly's (1.20). -/
-@[simps]
+`CategoryTheory.Prod.sectR` and the partial functor with fixed object of Kelly's (1.20). Its body
+is exposed so that `(tensorEnrichedSectR x).obj y` reduces to `(x, y)` in downstream statements;
+the hom map itself is characterized by `TauCeti.tensorEnrichedSectRMap_def`. -/
+@[expose, simps]
 def tensorEnrichedSectR (x : C) : EnrichedFunctor V D (C × D) where
   obj y := (x, y)
   map := tensorEnrichedSectRMap x
