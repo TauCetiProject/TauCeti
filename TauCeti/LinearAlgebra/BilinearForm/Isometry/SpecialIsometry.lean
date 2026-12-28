@@ -9,10 +9,13 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Determinant
 import Mathlib.LinearAlgebra.RootSystem.OfBilinear
-import TauCeti.GroupTheory.Index.Two
 import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.Reflection
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -80,11 +83,8 @@ theorem _root_.LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_
     have hz : z ∈ Subgroup.center B.isometryGroup :=
       Subgroup.mem_center_iff.mpr fun g ↦ Subtype.ext (LinearEquiv.ext fun x ↦ by simp [z])
     have hzdet : B.isometryDet z = -1 := by
-      have h : ((LinearEquiv.neg R : M ≃ₗ[R] M) : M →ₗ[R] M) = (-1 : R) • LinearMap.id := by
-        ext; simp
-      refine Units.ext ?_
-      rw [isometryDet_apply, LinearEquiv.coe_det, h, LinearMap.det_smul, hodd.neg_one_pow]
-      simp
+      rw [isometryDet_apply, LinearEquiv.det_eq_pow_of_forall_eq_smul _ (-1) fun x ↦ by simp [z],
+        hodd.neg_one_pow]
     rw [← inv_mul_cancel_right g z]
     refine mul_mem (Subgroup.mem_sup_left ?_) (Subgroup.mem_sup_right hz)
     rw [mem_specialIsometryWithin_iff, ← isometryDet_apply, map_mul, map_inv, hg, hzdet,
@@ -119,11 +119,19 @@ theorem IsSymm.exists_isometryDet_eq_neg_one [Nontrivial V] (hB : B.IsSymm) :
 form on a nonzero space, in characteristic different from two. -/
 theorem IsSymm.index_specialIsometryWithin [Nontrivial V] (h2 : (2 : K) ≠ 0) (hB : B.IsSymm)
     (hnd : B.Nondegenerate) : B.specialIsometryWithin.index = 2 := by
-  obtain ⟨r, hr⟩ := hB.exists_isometryDet_eq_neg_one
-  refine Subgroup.index_eq_two_of_mul_mem (fun g h hg hh ↦ ?_)
-    ((notMem_specialIsometryWithin_iff h2 hnd.1).mpr hr)
-  rw [notMem_specialIsometryWithin_iff h2 hnd.1] at hg hh
-  rw [mem_specialIsometryWithin_iff, ← isometryDet_apply, map_mul, hg, hh, neg_mul_neg, one_mul]
+  have := invertibleOfNonzero h2
+  have : NeZero (2 : K) := ⟨h2⟩
+  -- The isometry group of `B` is the orthogonal group of the quadratic form `x ↦ B x x`.
+  let e := MulEquiv.subgroupCongr
+    (TauCeti.QuadraticMap.orthogonalGroup_toQuadraticMap_eq_isometryGroup
+      (IsSMulRegular.of_ne_zero h2) hB)
+  have he : B.specialIsometryWithin.comap e.toMonoidHom =
+      QuadraticMap.specialOrthogonalWithin B.toQuadraticMap := by
+    ext g
+    simp [e]
+  rw [← Subgroup.index_comap_of_surjective _ (f := e.toMonoidHom) e.surjective, he]
+  exact TauCeti.QuadraticMap.index_specialOrthogonalWithin
+    ((nondegenerate_toQuadraticMap_iff hB).mpr hnd)
 
 omit [FiniteDimensional K V] in
 /-- In dimension two, an isometry of determinant `-1` of a nondegenerate form is an involution, in

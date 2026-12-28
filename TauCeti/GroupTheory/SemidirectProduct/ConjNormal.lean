@@ -11,7 +11,7 @@ import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct.Graph
 
 /-!
-# Semidirect products with a normal subgroup acting through the ambient group
+# Semidirect products with an action on a normal subgroup through its ambient group
 
 Let `N` be a normal subgroup of a group `K` and let `s : W →* K` be a homomorphism. Then `W` acts on
 `N` by conjugation through `s`, and `(n, w) ↦ n * s w` is a homomorphism `N ⋊ W →* K`. This file
