@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FixedPoints.Involution
+public import TauCeti.Algebra.AlgebraicGroup.FixedPoints.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.FixedPoint
 import TauCeti.Algebra.Polynomial.Laurent.Smooth
 
 /-!
@@ -57,8 +56,7 @@ theorem smoothCommHopfAlgProperty_fixedPoints_antipodeAction (h2 : IsUnit (2 : R
   have hcard : Nat.card (Multiplicative (ZMod 2)) = 2 :=
     (Nat.card_congr (Multiplicative.ofAdd : ZMod 2 ≃ Multiplicative (ZMod 2))).trans
       (Nat.card_zmod 2)
-  rw [fixedPoints, fixedPointsHopfIdeal_def, ← fixedPointHopfIdeal_eq_iSup_equalizerHopfIdeal]
-  exact smooth_quotient_fixedPointHopfIdeal _
+  exact smoothCommHopfAlgProperty_fixedPoints
     ((smoothCommHopfAlgProperty_iff _).mpr (inferInstanceAs (Algebra.Smooth R R[T;T⁻¹])))
     (antipodeAction (_root_.CommHopfAlgCat.of R R[T;T⁻¹])) (by rwa [hcard, Nat.cast_two])
 
