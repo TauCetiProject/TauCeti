@@ -61,6 +61,9 @@ so there is `b'` with `(b', c)_{K, ℓ} = 1` which is not an `ℓ`-th power, and
   divisible by `m` exactly when its image in `μ(K)` is.
 * `TauCeti.SymbolGroup.surjective_nsmul_of_coprime`: `K₂(K)` is `m`-divisible for `m ≠ 0` prime to
   `w`.
+* `TauCeti.SymbolGroup.exists_addEquiv_maxDivisible_prod_rootsOfUnity`: an isomorphism
+  `K₂(K) ≃ Div(K₂(K)) ⊕ μ(K)` that sends `x` in `Div(K₂(K))` to `(x, 0)` and whose second
+  component is `h_K`.
 * `TauCeti.SymbolGroup.nonempty_addEquiv_maxDivisible_prod_zmod`: `K₂(K) ≃ Div(K₂(K)) ⊕ ℤ/w`.
 * `TauCeti.MilnorK.surjective_nsmul_degree_of_isNonarchimedeanLocalField`: `K_nᴹ(K)` is divisible
   for `n ≥ 3`.
@@ -224,18 +227,31 @@ theorem surjective_nsmul_of_coprime {m : ℕ} (hm : m ≠ 0)
   simpa only [nsmulCoprime_apply] using (nsmulCoprime hcard).surjective (normResidueHom K _ x)
 
 variable (K) in
+/-- **The splitting of `K₂` of a local field by the norm-residue map.** There is an isomorphism of
+`K₂(K)` with the direct sum of its maximal divisible subgroup and the group `μ(K)` of roots of unity
+which sends `x` in the maximal divisible subgroup to `(x, 0)` and whose second component is the full
+norm-residue map. The proof chooses a complement of the maximal divisible subgroup; uniqueness of
+the isomorphism, which would follow from that subgroup being torsion-free, is not proved here. -/
+theorem exists_addEquiv_maxDivisible_prod_rootsOfUnity :
+    ∃ e : SymbolGroup K ≃+ AddCommGroup.maxDivisible (SymbolGroup K) ×
+        Additive (rootsOfUnity (Nat.card (CommGroup.torsion Kˣ)) K),
+      (∀ x : AddCommGroup.maxDivisible (SymbolGroup K), e x = (x, 0)) ∧
+        ∀ x, (e x).2 = normResidueHom K _ x :=
+  (AddCommGroup.isDivisible_maxDivisible _).exists_addEquiv_prod_of_ker_eq
+    normResidueHom_surjective (normResidueKernel_def.symm.trans
+      (maxDivisible_eq_normResidueKernel K).symm)
+
+variable (K) in
 /-- **The structure of `K₂` of a local field.** The group `K₂(K)` is noncanonically the direct sum
 of its maximal divisible subgroup and a cyclic group of order `w`, the number of roots of unity of
-`K`. -/
+`K`. The isomorphism of `TauCeti.SymbolGroup.exists_addEquiv_maxDivisible_prod_rootsOfUnity` is tied
+to the norm-residue map. -/
 theorem nonempty_addEquiv_maxDivisible_prod_zmod :
     Nonempty (SymbolGroup K ≃+ AddCommGroup.maxDivisible (SymbolGroup K) ×
       ZMod (Nat.card (CommGroup.torsion Kˣ))) := by
-  obtain ⟨e⟩ := AddCommGroup.nonempty_addEquiv_maxDivisible_prod_quotient (A := SymbolGroup K)
+  obtain ⟨e, -⟩ := exists_addEquiv_maxDivisible_prod_rootsOfUnity K
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (Nat.card (CommGroup.torsion Kˣ))
-  have hD := (maxDivisible_eq_normResidueKernel K).trans normResidueKernel_def
-  exact ⟨e.trans (.prodCongr (.refl _) <| (QuotientAddGroup.quotientAddEquivOfEq hD).trans <|
-    (QuotientAddGroup.quotientKerEquivOfSurjective _ normResidueHom_surjective).trans
-      (hζ.isUnit_unit (NeZero.ne _)).zmodEquivRootsOfUnity.symm)⟩
+  exact ⟨e.trans (.prodCongr (.refl _) (hζ.isUnit_unit (NeZero.ne _)).zmodEquivRootsOfUnity.symm)⟩
 
 end SymbolGroup
 

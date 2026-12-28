@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Localization.Module
+public import Mathlib.RingTheory.Unramified.Locus
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
 public import TauCeti.RingTheory.Derivation.Lie
 import TauCeti.RingTheory.Derivation.Ideal
@@ -63,6 +64,8 @@ at the monic polynomial `X + x`, with `D` acting coefficientwise, and specialize
   `Derivation.Compatible.eq_extendOfIsLocalization`, and
   `Derivation.Compatible.extendOfIsLocalization_trans`: unique extension and transitivity
   for compatible derivation pairs;
+* `Derivation.eq_zero_of_isUnramifiedAt`: at an unramified prime, derivations into a module on
+  which each denominator acts injectively vanish;
 * `Derivation.exists_extendOfIsLocalization_eq_smul`: when `Ω[R⁄k]` is finitely presented over
   `R`, for every derivation `D` of a localization `A` of `R`, there exist `s ∈ S` and a global
   derivation `δ` of `R` whose extension to `A` equals `algebraMap R A s • D`;
@@ -206,6 +209,29 @@ theorem algebraMap_notMem_maximalIdeal_sq (D : Derivation R A A) {Q : Ideal A} [
   exact hf ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ Q _).mp h')
 
 end Extend
+
+/-- If `A` is unramified over `R` at `p`, every `R`-derivation into an `A`-module on which
+elements outside `p` act injectively vanishes. -/
+theorem eq_zero_of_isUnramifiedAt {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [AddCommGroup M] [Module R M] [Module A M] (D : Derivation R A M)
+    (p : Ideal A) [p.IsPrime] [Algebra.IsUnramifiedAt R p]
+    (h : ∀ a ∉ p, Function.Injective (fun m : M ↦ a • m)) : D = 0 := by
+  ext a
+  rw [_root_.zero_apply]
+  let D₀ := D.restrictScalars ℤ
+  have hmap (r : R) : D₀ (algebraMap R A r) = 0 := by simp [D₀]
+  -- Use the action through `A` to lift `D` to Kähler differentials.
+  let : Module R M := Module.compHom M (algebraMap R A)
+  have : IsScalarTower R A M := IsScalarTower.of_compHom R A M
+  let D' : Derivation R A M := D₀.ofMapAlgebraMap hmap
+  have hD : D' a = D a := by simp only [D', D₀, coe_ofMapAlgebraMap, restrictScalars_apply]
+  -- The differential of `a` vanishes after localization, so a denominator annihilates it.
+  have hloc : KaehlerDifferential.map R R A (Localization.AtPrime p)
+      (KaehlerDifferential.D R A a) = 0 := Subsingleton.elim _ _
+  obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff p.primeCompl _).mp hloc
+  refine (h s s.property).eq_iff.mp ?_
+  rw [← hD, ← D'.liftKaehlerDifferential_comp_D a, ← LinearMap.map_smul, ← Submonoid.smul_def, hs,
+    map_zero, smul_zero]
 
 /-- **Transitivity of the extension to localizations.** Extending `D : Derivation k S N₁` to `T₁`,
 composing with a `T₁`-linear map `g : N₁ → N₂`, and extending to `T₂` agrees with extending the

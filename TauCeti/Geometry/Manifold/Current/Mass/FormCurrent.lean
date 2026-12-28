@@ -97,8 +97,7 @@ theorem localMass_formCurrent_le (hF : IsSmoothForm I 0 F) (U : Set M) :
   refine Current.localMass_le_iff.2 fun s hsU hs ↦ ?_
   let K := closure {x | s x ≠ 0}
   set C : ℝ≥0∞ := ((j + l).choose j : ℝ≥0∞)
-  have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) :=
-    (isSmoothForm_def 0 _).2 ((TestForm.formEquiv s).contMDiff.of_le bot_le)
+  have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) := s.isSmoothForm_formEquiv.of_le bot_le
   obtain ⟨f, hfc, hf⟩ := (hF.wedge hζ).exists_continuous_eq_smul_riemannianVolumeForm o
   -- Pointwise, `|f| ≤ (j + l).choose j ‖F‖ ‖ζ‖`, the comass bound for `F ∧ ζ = f vol`.
   have hpt (x : M) : |f x| ≤ (j + l).choose j * ‖F x‖ * ‖TestForm.formEquiv s x‖ := by

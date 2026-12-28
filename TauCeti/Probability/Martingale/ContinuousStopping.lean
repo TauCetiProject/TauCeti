@@ -59,6 +59,9 @@ Without any regularity of the paths,
 processes `1_{⊥ < τ} X^τ` which are martingales by their integrals over the events `A ∩ {s < τ}`
 with `A` in `ℱ_s`.
 
+`TauCeti.Probability.Martingale.ContinuousStopping.Submartingale` contains the corresponding
+inequalities for real submartingales.
+
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,

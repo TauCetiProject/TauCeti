@@ -49,7 +49,10 @@ solution of the unsigned equations of a positive definite integral matrix is non
 ## Main results
 
 * `TauCeti.nahmEq_reindex_iff`, `TauCeti.signedNahmEq_reindex_iff`,
-  `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
+  `TauCeti.nahmDiscriminant_reindex`, `TauCeti.nahmHessian_reindex`: covariance under permutations
+  of the coordinates.
+* `TauCeti.nahmEq_fromBlocks_iff`: the unsigned equations of a block sum are those of the blocks.
+* `TauCeti.nahmHessian_fromBlocks`: the matrix `H` of a block matrix.
 * `TauCeti.nahmDiscriminant_fromBlocks_zero₂₁`: the discriminant of a block triangular matrix is the
   product of the discriminants of the diagonal blocks.
 * `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form, and
@@ -131,6 +134,11 @@ theorem nahmEq_reindex_iff (e : ι ≃ κ) {A : Matrix ι ι ℝ} {x : ι → �
   simp only [nahmEq_iff, Function.comp_apply, submatrix_apply, hprod]
   exact and_congr (e.symm.forall_congr_right (q := fun i ↦ 0 < x i ∧ x i < 1))
     (e.symm.forall_congr_right (q := fun i ↦ 1 - x i = ∏ j, x j ^ A i j))
+
+/-- The unsigned Nahm equations of a block sum are the unsigned Nahm equations of the blocks. -/
+theorem nahmEq_fromBlocks_iff {A : Matrix ι ι ℝ} {D : Matrix κ κ ℝ} {x : ι ⊕ κ → ℝ} :
+    NahmEq (fromBlocks A 0 0 D) x ↔ NahmEq A (x ∘ Sum.inl) ∧ NahmEq D (x ∘ Sum.inr) := by
+  simp [nahmEq_iff, Fintype.prod_sum_type, and_and_and_comm]
 
 /-- With no coordinates the unsigned Nahm equations hold vacuously. -/
 @[simp]
@@ -381,6 +389,27 @@ omit [Fintype ι] in
 theorem nahmHessian_def (A : Matrix ι ι K) (x : ι → K) :
     nahmHessian A x = A + diagonal fun i ↦ x i / (1 - x i) :=
   (rfl)
+
+omit [Fintype ι] in
+/-- The matrix `A + diag (x / (1 - x))` is covariant under a simultaneous permutation of the
+coordinates. -/
+@[simp]
+theorem nahmHessian_reindex {κ : Type*} [DecidableEq κ] (e : ι ≃ κ) (A : Matrix ι ι K)
+    (x : ι → K) :
+    nahmHessian (A.submatrix e.symm e.symm) (x ∘ e.symm) =
+      (nahmHessian A x).submatrix e.symm e.symm := by
+  ext i j
+  simp [nahmHessian_def, diagonal_apply]
+
+omit [Fintype ι] in
+/-- For a block matrix the diagonal term of `A + diag (x / (1 - x))` only changes the diagonal
+blocks. -/
+@[simp]
+theorem nahmHessian_fromBlocks {κ : Type*} [DecidableEq κ] (A : Matrix ι ι K) (B : Matrix ι κ K)
+    (C : Matrix κ ι K) (D : Matrix κ κ K) (x : ι → K) (y : κ → K) :
+    nahmHessian (fromBlocks A B C D) (Sum.elim x y) =
+      fromBlocks (nahmHessian A x) B C (nahmHessian D y) := by
+  ext (i | i) (j | j) <;> simp [nahmHessian_def, diagonal_apply]
 
 /-- Away from `x i = 1`, `det (diag (1 - x) * A + diag x) = (∏ i, (1 - x i)) * det H`. -/
 theorem det_diagonal_one_sub_mul_add_diagonal (A : Matrix ι ι K) {x : ι → K}

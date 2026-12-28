@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Weyl.Integrability
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Isometry
+import TauCeti.Geometry.Manifold.VectorField.Pullback
 
 /-!
 # Conformal curvature tensors under local Riemannian isometries
@@ -95,8 +96,10 @@ theorem derivSchoutenTensor_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : 
       (leviCivitaConnection I M).derivSchoutenTensor x u v w := by
   -- Extend the images of the two tensor arguments, then use the scalar chain rule on their
   -- Schouten pairing. Naturality of the connection identifies the two correction terms.
-  obtain ⟨X, hX, hXu, -⟩ := hf.exists_contMDiff_mpullback_apply_eq u
-  obtain ⟨Y, hY, hYv, -⟩ := hf.exists_contMDiff_mpullback_apply_eq v
+  obtain ⟨X, hX, hXu, -⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) u
+  obtain ⟨Y, hY, hYv, -⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) v
   have hXd := hX.mdifferentiableAt (by simp) (x := f x)
   have hYd := hY.mdifferentiableAt (by simp) (x := f x)
   have hpair : (fun y ↦ (leviCivitaConnection I M).schoutenTensor y
