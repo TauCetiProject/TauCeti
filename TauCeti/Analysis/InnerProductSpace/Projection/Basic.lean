@@ -183,6 +183,21 @@ open scoped InnerProductSpace Matrix
 
 variable {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
+/-- For a mean `μ` in a subspace `L`, the orthogonal projection of `μ + σ • z` onto `L` is
+`μ + σ • P_L z`. -/
+theorem starProjection_add_smul_of_mem {L : Submodule 𝕜 E} [L.HasOrthogonalProjection]
+    {μ : E} (hμ : μ ∈ L) (σ : 𝕜) (z : E) :
+    L.starProjection (μ + σ • z) = μ + σ • L.starProjection z := by
+  rw [map_add, map_smul, L.starProjection_eq_self_iff.2 hμ]
+
+/-- For a mean `μ` in a subspace `L`, the residual `(μ + σ • z) - P_L (μ + σ • z)` equals
+`σ • P_{Lᗮ} z`. -/
+theorem add_smul_sub_starProjection_of_mem {L : Submodule 𝕜 E} [L.HasOrthogonalProjection]
+    {μ : E} (hμ : μ ∈ L) (σ : 𝕜) (z : E) :
+    μ + σ • z - L.starProjection (μ + σ • z) = σ • Lᗮ.starProjection z := by
+  rw [← L.starProjection_orthogonal_val, map_add, map_smul,
+    Lᗮ.starProjection_apply_eq_zero_iff.2 (L.le_orthogonal_orthogonal hμ), zero_add]
+
 /-- Equal subspaces have equal orthogonal projections. This transports `starProjection` along an
 equation of subspaces, where `rw` fails because the `HasOrthogonalProjection` instance depends on
 the subspace. -/

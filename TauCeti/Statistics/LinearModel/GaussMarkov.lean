@@ -220,6 +220,30 @@ theorem covariance_inner_adjoint_isLeastSquares_of_adjoint_apply_eq [IsProbabili
     Submodule.inner_starProjection_left_eq_right, X.range.starProjection_eq_self_iff.2 ⟨g, rfl⟩,
     LinearMap.adjoint_inner_left]
 
+/-- For arbitrary noise covariance, the estimation error is centred with covariance
+transported by the map `T X†` from observations to the parameter space. -/
+theorem isLeastSquares_sub_of_covariance {S : F →ₗ[ℝ] F} (h : IsCenteredWithCovariance ε S P)
+    (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) {T : E →ₗ[ℝ] E}
+    (hT : T ∘ₗ X.adjoint ∘ₗ X = LinearMap.id) :
+    IsCenteredWithCovariance (fun ω ↦ bh ω - β)
+      ((T ∘ₗ X.adjoint) ∘ₗ S ∘ₗ (T ∘ₗ X.adjoint).adjoint) P := by
+  -- The error of the least-squares solution is `T X† ε`.
+  have hbh' : (fun ω ↦ (T ∘ₗ X.adjoint) (ε ω)) =ᵐ[P] fun ω ↦ bh ω - β := by
+    filter_upwards [hbh] with ω hω
+    have hn := LinearMap.isLeastSquares_iff_adjoint_apply.1 hω
+    rw [map_add, ← sub_eq_iff_eq_add', ← map_sub, ← map_sub] at hn
+    rw [LinearMap.comp_apply, ← hn]
+    exact LinearMap.congr_fun hT _
+  exact (h.comp (T ∘ₗ X.adjoint)).congr_ae hbh'
+
+/-- The vector least-squares estimate is unbiased for centred noise with any covariance. -/
+theorem integral_isLeastSquares [IsProbabilityMeasure P] {S : F →ₗ[ℝ] F}
+    (h : IsCenteredWithCovariance ε S P)
+    (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) {T : E →ₗ[ℝ] E}
+    (hT : T ∘ₗ X.adjoint ∘ₗ X = LinearMap.id) :
+    ∫ ω, bh ω ∂P = β :=
+  (h.isLeastSquares_sub_of_covariance hbh hT).integral_eq_of_sub
+
 /-- **The covariance operator of the least-squares solution.** Let `Y = X β + ε` with `ε` white
 noise of variance `σ²`, let `bh` be almost surely a least-squares solution for `Y`, and let `T` be
 the inverse of `X† X`, which exists exactly when `X` is injective. Then `bh - β` is centred with
@@ -229,18 +253,47 @@ theorem isLeastSquares_sub (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMa
     (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) {T : E →ₗ[ℝ] E}
     (hT : T ∘ₗ X.adjoint ∘ₗ X = LinearMap.id) :
     IsCenteredWithCovariance (fun ω ↦ bh ω - β) (σ ^ 2 • T) P := by
-  -- The error of the least-squares solution is `T X† ε`.
-  have hbh' : (fun ω ↦ (T ∘ₗ X.adjoint) (ε ω)) =ᵐ[P] fun ω ↦ bh ω - β := by
-    filter_upwards [hbh] with ω hω
-    have hn := LinearMap.isLeastSquares_iff_adjoint_apply.1 hω
-    rw [map_add, ← sub_eq_iff_eq_add', ← map_sub, ← map_sub] at hn
-    rw [LinearMap.comp_apply, ← hn]
-    exact LinearMap.congr_fun hT _
   -- Its covariance operator is `σ² T X† X T†`, and `X† X T† = 1`.
   have hadj : X.adjoint ∘ₗ X ∘ₗ T.adjoint = LinearMap.id := by
     simpa [LinearMap.adjoint_comp, LinearMap.comp_assoc] using congrArg LinearMap.adjoint hT
   simpa [LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.comp_assoc, hadj] using
-    (h.comp (T ∘ₗ X.adjoint)).congr_ae hbh'
+    h.isLeastSquares_sub_of_covariance hbh hT
+
+/-- The covariance bilinear form of a least-squares solution under second-order white
+noise. No independence or Gaussian assumption is required. -/
+theorem covarianceBilin_isLeastSquares [IsProbabilityMeasure P] [MeasurableSpace E] [BorelSpace E]
+    (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P)
+    (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) {T : E →ₗ[ℝ] E}
+    (hT : T ∘ₗ X.adjoint ∘ₗ X = LinearMap.id) (a b : E) :
+    covarianceBilin (P.map bh) a b = σ ^ 2 * ⟪a, T b⟫ := by
+  simpa only [LinearMap.smul_apply, inner_smul_right] using
+    (h.isLeastSquares_sub hbh hT).covarianceBilin_map_of_sub a b
+
+/-- The explicit inverse-Gram estimator is unbiased for every centred noise covariance. -/
+theorem integral_ringInverse_adjoint [IsProbabilityMeasure P] {S : F →ₗ[ℝ] F}
+    (h : IsCenteredWithCovariance ε S P) (hX : Function.Injective X) (β : E) :
+    ∫ ω, Ring.inverse (X.adjoint ∘ₗ X) (X.adjoint (X β + ε ω)) ∂P = β :=
+  h.integral_isLeastSquares
+    (.of_forall fun ω ↦ LinearMap.isLeastSquares_ringInverse_adjoint hX (X β + ε ω))
+    (LinearMap.ringInverse_adjoint_comp_self_comp hX)
+
+/-- Covariance of any almost-sure least-squares solution for an injective design
+and white noise, expressed using the inverse of the Gram operator. -/
+theorem covarianceBilin_isLeastSquares_ringInverse [IsProbabilityMeasure P]
+    [MeasurableSpace E] [BorelSpace E] (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P)
+    (hX : Function.Injective X) (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω))
+    (a b : E) :
+    covarianceBilin (P.map bh) a b = σ ^ 2 * ⟪a, Ring.inverse (X.adjoint ∘ₗ X) b⟫ :=
+  h.covarianceBilin_isLeastSquares hbh (LinearMap.ringInverse_adjoint_comp_self_comp hX) a b
+
+/-- Covariance of the explicit inverse-Gram estimator under second-order white noise. -/
+theorem covarianceBilin_ringInverse_adjoint [IsProbabilityMeasure P] [MeasurableSpace E]
+    [BorelSpace E] (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P)
+    (hX : Function.Injective X) (β a b : E) :
+    covarianceBilin (P.map fun ω ↦ Ring.inverse (X.adjoint ∘ₗ X) (X.adjoint (X β + ε ω)))
+        a b = σ ^ 2 * ⟪a, Ring.inverse (X.adjoint ∘ₗ X) b⟫ :=
+  h.covarianceBilin_isLeastSquares_ringInverse hX
+    (.of_forall fun ω ↦ LinearMap.isLeastSquares_ringInverse_adjoint hX (X β + ε ω)) a b
 
 end Design
 

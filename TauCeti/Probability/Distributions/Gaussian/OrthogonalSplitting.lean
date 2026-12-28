@@ -11,6 +11,8 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Moments.SecondOrder
 
 /-!
 # Orthogonal splitting of the standard Gaussian measure
@@ -359,3 +361,125 @@ theorem lintegral_eNorm_inner_rpow_stdGaussian {e : E} (he : ‖e‖ = 1) (v : E
 end RCLike
 
 end TauCeti.Probability
+
+/-! ### Affine observations and complementary projections -/
+
+namespace ProbabilityTheory
+
+open TauCeti.Probability
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → F}
+  [MeasurableSpace F] [BorelSpace F]
+
+/-- **Independence of fitted value and residual.** For a standard Gaussian vector `Z`, any
+subspace `L`, any mean `μ : F`, and any real `σ`, the fitted value `P_L (μ + σ • Z)` and the
+residual `(μ + σ • Z) - P_L (μ + σ • Z)` are independent. -/
+theorem HasLaw.indepFun_starProjection_sub_starProjection
+    (hZ : HasLaw Z (stdGaussian F) P) (L : Submodule ℝ F) (μ : F) (σ : ℝ) :
+    IndepFun (fun ω ↦ L.starProjection (μ + σ • Z ω))
+      (fun ω ↦ μ + σ • Z ω - L.starProjection (μ + σ • Z ω)) P := by
+  have h := (hZ.indepFun_orthogonalProjectionOnto_stdGaussian L.isOrtho_orthogonal_right).comp
+    (φ := fun y : L ↦ L.starProjection μ + σ • (y : F))
+    (ψ := fun y : Lᗮ ↦ Lᗮ.starProjection μ + σ • (y : F))
+    (by fun_prop) (by fun_prop)
+  convert h using 2 with ω
+  · simp only [Function.comp_apply, map_add, map_smul, Submodule.starProjection_apply]
+  · rw [← Submodule.starProjection_orthogonal_val]
+    simp only [Function.comp_apply, map_add, map_smul, Submodule.starProjection_apply]
+
+/-- **Independence of fitted value and residual sum of squares.** For a standard Gaussian vector
+`Z`, any subspace `L`, any `μ : F`, and any `σ : ℝ`, the fitted value `P_L (μ + σ • Z)` and the
+residual sum of squares `‖(μ + σ • Z) - P_L (μ + σ • Z)‖²` are independent. -/
+theorem HasLaw.indepFun_starProjection_norm_sub_starProjection_sq
+    (hZ : HasLaw Z (stdGaussian F) P) (L : Submodule ℝ F) (μ : F) (σ : ℝ) :
+    IndepFun (fun ω ↦ L.starProjection (μ + σ • Z ω))
+      (fun ω ↦ ‖μ + σ • Z ω - L.starProjection (μ + σ • Z ω)‖ ^ 2) P :=
+  (hZ.indepFun_starProjection_sub_starProjection L μ σ).comp
+    (φ := id) (ψ := fun y : F ↦ ‖y‖ ^ 2) measurable_id (by fun_prop)
+
+/-- The fitted value `P_L (μ + σ • Z)` has a Gaussian law on `F`. -/
+theorem HasLaw.hasGaussianLaw_starProjection_add_smul
+    (hZ : HasLaw Z (stdGaussian F) P) (L : Submodule ℝ F) (μ : F) (σ : ℝ) :
+    HasGaussianLaw (fun ω ↦ L.starProjection (μ + σ • Z ω)) P := by
+  have h := (hZ.hasGaussianLaw.map_fun (σ • L.starProjection)).add_const (L.starProjection μ)
+  refine h.congr (.of_forall fun ω ↦ ?_)
+  simp [map_add, map_smul, add_comm]
+
+/-- The residual `(μ + σ • Z) - P_L (μ + σ • Z)` has a Gaussian law on `F`. -/
+theorem HasLaw.hasGaussianLaw_sub_starProjection_add_smul
+    (hZ : HasLaw Z (stdGaussian F) P) (L : Submodule ℝ F) (μ : F) (σ : ℝ) :
+    HasGaussianLaw (fun ω ↦ μ + σ • Z ω - L.starProjection (μ + σ • Z ω)) P := by
+  simpa only [Submodule.starProjection_orthogonal_val] using
+    hZ.hasGaussianLaw_starProjection_add_smul Lᗮ μ σ
+
+/-- The fitted value `P_L (μ + σ • Z)` has mean `P_L μ`. When `μ ∈ L`, this equals `μ`. -/
+theorem HasLaw.integral_starProjection_add_smul
+    (hZ : HasLaw Z (stdGaussian F) P) (L : Submodule ℝ F) (μ : F) (σ : ℝ) :
+    ∫ ω, L.starProjection (μ + σ • Z ω) ∂P = L.starProjection μ := by
+  have := hZ.isProbabilityMeasure
+  exact (hZ.isCenteredWithCovariance_smul_stdGaussian σ).integral_starProjection_add L μ
+
+/-- The fitted value `P_L (μ + σ • Z)` has covariance bilinear form
+`(u, v) ↦ σ² ⟪u, P_L v⟫`. -/
+theorem HasLaw.covarianceBilin_starProjection_add_smul
+    (hZ : HasLaw Z (stdGaussian F) P) (L : Submodule ℝ F) (μ : F) (σ : ℝ) (u v : F) :
+    covarianceBilin (P.map fun ω ↦ L.starProjection (μ + σ • Z ω)) u v =
+      σ ^ 2 * ⟪u, L.starProjection v⟫ := by
+  have := hZ.isProbabilityMeasure
+  exact (hZ.isCenteredWithCovariance_smul_stdGaussian σ).covarianceBilin_starProjection_add
+    L μ u v
+
+/-- Every linear functional of an affine standard Gaussian vector is real Gaussian.
+The scale may be negative or zero. -/
+theorem HasLaw.gaussianReal_inner_add_smul (hZ : HasLaw Z (stdGaussian F) P) (μ b : F) (σ : ℝ) :
+    HasLaw (fun ω ↦ ⟪b, μ + σ • Z ω⟫)
+      (gaussianReal ⟪b, μ⟫ (‖σ‖₊ ^ 2 * ‖b‖₊ ^ 2)) P := by
+  have hcoord : HasLaw (fun ω ↦ ⟪Z ω, b⟫)
+      (gaussianReal 0 (‖b‖₊ ^ 2)) P :=
+    (HasLaw.mk (by fun_prop) (map_inner_stdGaussian b)).comp hZ
+  have haff : HasLaw (fun ω ↦ ⟪b, μ⟫ + σ * ⟪Z ω, b⟫)
+      (gaussianReal (⟪b, μ⟫ + σ * 0)
+        (NNReal.mk (σ ^ 2) (sq_nonneg σ) * ‖b‖₊ ^ 2)) P :=
+    (HasLaw.mk (by fun_prop) (gaussianReal_map_const_add_const_mul 0
+      (‖b‖₊ ^ 2) ⟪b, μ⟫ σ)).comp hcoord
+  have hvar : NNReal.mk (σ ^ 2) (sq_nonneg σ) = ‖σ‖₊ ^ 2 := by
+    ext
+    simp
+  rw [mul_zero, add_zero, hvar] at haff
+  refine haff.congr (.of_forall fun ω ↦ ?_)
+  dsimp only
+  rw [inner_add_right, inner_smul_right, real_inner_comm b (Z ω)]
+
+/-- **Gaussian law of a fitted linear functional.** For a standard Gaussian vector `Z`, a
+subspace `L`, vectors `μ, a : F`, and a real `σ`, the fitted functional `⟪a, P_L (μ + σ • Z)⟫`
+has the real Gaussian law `N(⟪a, P_L μ⟫, σ² ‖P_L a‖²)`. -/
+theorem HasLaw.gaussianReal_inner_starProjection_add_smul
+    (hZ : HasLaw Z (stdGaussian F) P) (L : Submodule ℝ F) (μ a : F) (σ : ℝ) :
+    HasLaw (fun ω ↦ ⟪a, L.starProjection (μ + σ • Z ω)⟫)
+      (gaussianReal ⟪a, L.starProjection μ⟫ (‖σ‖₊ ^ 2 * ‖L.starProjection a‖₊ ^ 2)) P := by
+  simpa only [Submodule.inner_starProjection_left_eq_right] using
+    hZ.gaussianReal_inner_add_smul μ (L.starProjection a) σ
+
+/-- **Gaussian law of a fitted linear functional when `μ ∈ L`.** For a standard Gaussian vector
+`Z`, a mean `μ ∈ L`, a vector `a : F`, and a real `σ`, `⟪a, P_L (μ + σ • Z)⟫` has the real
+Gaussian law `N(⟪a, μ⟫, σ² ‖P_L a‖²)`. -/
+theorem HasLaw.gaussianReal_inner_starProjection_add_smul_of_mem
+    (hZ : HasLaw Z (stdGaussian F) P) {L : Submodule ℝ F} {μ : F} (hμ : μ ∈ L)
+    (a : F) (σ : ℝ) :
+    HasLaw (fun ω ↦ ⟪a, L.starProjection (μ + σ • Z ω)⟫)
+      (gaussianReal ⟪a, μ⟫ (‖σ‖₊ ^ 2 * ‖L.starProjection a‖₊ ^ 2)) P := by
+  simpa [L.starProjection_eq_self_iff.2 hμ] using
+    hZ.gaussianReal_inner_starProjection_add_smul L μ a σ
+
+/-- **Independence of a fitted linear functional from `RSS(Y)`.** For a standard Gaussian vector
+`Z`, any subspace `L`, any `μ, a : F`, and any `σ : ℝ`, `⟪a, P_L (μ + σ • Z)⟫` is independent
+of the residual sum of squares `‖(μ + σ • Z) - P_L (μ + σ • Z)‖²`. -/
+theorem HasLaw.indepFun_inner_starProjection_norm_sub_starProjection_sq
+    (hZ : HasLaw Z (stdGaussian F) P) (L : Submodule ℝ F) (μ a : F) (σ : ℝ) :
+    IndepFun (fun ω ↦ ⟪a, L.starProjection (μ + σ • Z ω)⟫)
+      (fun ω ↦ ‖μ + σ • Z ω - L.starProjection (μ + σ • Z ω)‖ ^ 2) P :=
+  (hZ.indepFun_starProjection_norm_sub_starProjection_sq L μ σ).comp
+    (φ := fun y ↦ ⟪a, y⟫) (by fun_prop) measurable_id
+
+end ProbabilityTheory

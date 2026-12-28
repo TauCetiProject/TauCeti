@@ -268,6 +268,31 @@ theorem ae_eq_zero [FiniteDimensional ℝ F] [IsProbabilityMeasure P]
   filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) hint).1 h0] with ω hω
   simpa using hω
 
+/-- If subtracting `m` centres a random vector, its mean is `m`. -/
+theorem integral_eq_of_sub [CompleteSpace F] [IsProbabilityMeasure P] {Y : Ω → F} {m : F}
+    (h : IsCenteredWithCovariance (fun ω ↦ Y ω - m) S P) : ∫ ω, Y ω ∂P = m := by
+  have h0 : ∫ ω, Y ω - m ∂P = 0 := integral_eq_zero_of_forall_integral_inner_eq_zero ℝ _
+    (h.memLp.integrable one_le_two) h.integral_inner
+  have hY : Y = fun ω ↦ (Y ω - m) + m := funext fun ω ↦ (sub_add_cancel (Y ω) m).symm
+  rw [hY, integral_add (h.memLp.integrable one_le_two) (integrable_const m), h0, zero_add]
+  simp
+
+/-- Projecting a shifted centred vector and subtracting the projected shift yields
+the compression of its covariance to the projected coordinates. -/
+theorem starProjection_sub [FiniteDimensional ℝ F] (h : IsCenteredWithCovariance ε S P)
+    (L : Submodule ℝ F) (m : F) :
+    IsCenteredWithCovariance (fun ω ↦ L.starProjection (m + ε ω) - L.starProjection m)
+      (L.starProjection.toLinearMap ∘ₗ S ∘ₗ L.starProjection.toLinearMap) P := by
+  have hs := h.comp L.starProjection.toLinearMap
+  rw [L.starProjection_isSymmetric.adjoint_eq] at hs
+  exact hs.congr_ae (.of_forall fun ω ↦ by simp)
+
+/-- The projected mean depends only on the shift, without any isotropy assumption. -/
+theorem integral_starProjection_add [FiniteDimensional ℝ F] [IsProbabilityMeasure P]
+    (h : IsCenteredWithCovariance ε S P) (L : Submodule ℝ F) (m : F) :
+    ∫ ω, L.starProjection (m + ε ω) ∂P = L.starProjection m :=
+  (h.starProjection_sub L m).integral_eq_of_sub
+
 end IsCenteredWithCovariance
 
 /-! ### Agreement with Mathlib's covariance bilinear form -/
@@ -332,6 +357,30 @@ theorem IsCenteredWithCovariance.eq_covarianceOperator (h : IsCenteredWithCovari
   rw [ContinuousLinearMap.coe_coe, real_inner_comm (covarianceOperator _ v),
     covarianceOperator_inner hmap, integral_map hmeas (by fun_prop), h.integral_inner_mul_inner,
     ← h.isSymmetric, real_inner_comm]
+
+/-- Translating a centred random vector does not change its covariance bilinear form. -/
+theorem IsCenteredWithCovariance.covarianceBilin_map_of_sub [IsProbabilityMeasure P]
+    {Y : Ω → F} {m : F} (h : IsCenteredWithCovariance (fun ω ↦ Y ω - m) S P) (u v : F) :
+    covarianceBilin (P.map Y) u v = ⟪u, S v⟫ := by
+  rcases isCenteredWithCovariance_iff_covarianceBilin.1 h with ⟨hLp, _, hcov⟩
+  have hmeas : AEMeasurable (fun ω ↦ Y ω - m) P := hLp.aestronglyMeasurable.aemeasurable
+  have hmap : P.map Y = (P.map fun ω ↦ Y ω - m).map (fun x ↦ m + x) := by
+    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hmeas]
+    congr 1
+    funext ω
+    simp
+  rw [hmap, covarianceBilin_map_const_add, hcov]
+
+/-- Under white noise the covariance of the fitted value is the scaled projection. -/
+theorem IsCenteredWithCovariance.covarianceBilin_starProjection_add [FiniteDimensional ℝ F]
+    [IsProbabilityMeasure P] {v : ℝ} (h : IsCenteredWithCovariance ε (v • LinearMap.id) P)
+    (L : Submodule ℝ F) (m a b : F) :
+    covarianceBilin (P.map fun ω ↦ L.starProjection (m + ε ω)) a b =
+      v * ⟪a, L.starProjection b⟫ := by
+  simpa only [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul,
+    L.starProjection_toLinearMap_comp_self, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
+    inner_smul_right] using
+    (h.starProjection_sub L m).covarianceBilin_map_of_sub a b
 
 end Measurable
 

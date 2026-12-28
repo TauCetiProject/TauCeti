@@ -194,4 +194,20 @@ theorem HasLaw.norm_sq_starProjection_add_smul_stdGaussian_div_sq
   convert h using 2
   simp [nnNorm_smul, div_eq_inv_mul]
 
+/-- **Chi-squared law of the residual sum of squares.** Let `X` be standard Gaussian, `σ ≠ 0`,
+and `μ ∈ L` for a subspace `L` of dimension `p` in `E` of dimension `n`. Then the scaled residual
+sum of squares `‖(μ + σ • X) - P_L (μ + σ • X)‖² / σ²` has the chi-squared law with `n - p`
+degrees of freedom. When `p = n`, `χ²(0)` is the Dirac mass at `0`. -/
+theorem HasLaw.chiSquared_norm_sub_starProjection_sq_div
+    (hZ : HasLaw X (stdGaussian E) P) {L : Submodule ℝ E} {μ : E}
+    (hμ : μ ∈ L) {σ : ℝ} (hσ : σ ≠ 0) :
+    HasLaw (fun ω ↦ ‖μ + σ • X ω - L.starProjection (μ + σ • X ω)‖ ^ 2 / σ ^ 2)
+      (chiSquaredMeasure (finrank ℝ E - finrank ℝ L)) P := by
+  have h := hZ.norm_sq_starProjection_add_smul_stdGaussian_div_sq Lᗮ μ hσ
+  have hdim : (finrank ℝ Lᗮ : ℝ) = finrank ℝ E - finrank ℝ L := by
+    rw [← L.finrank_add_finrank_orthogonal, Nat.cast_add, add_sub_cancel_left]
+  rw [Lᗮ.starProjection_apply_eq_zero_iff.2 (L.le_orthogonal_orthogonal hμ), nnNorm_zero,
+    zero_div, zero_pow two_ne_zero, noncentralChiSquaredMeasure_zero_noncentrality, hdim] at h
+  simpa only [Submodule.starProjection_orthogonal_val] using h
+
 end ProbabilityTheory
