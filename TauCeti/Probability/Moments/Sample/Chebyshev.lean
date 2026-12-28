@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Moments.Pi
 
 /-!
@@ -52,7 +53,7 @@ of `L²(P)`, infinite for functions that are not square integrable. -/
 theorem IsIndependentIdenticallyDistributed.measure_le_abs_sum_sub_integral_le
     [MeasurableSpace Ω] [MeasurableSpace 𝒵] {μ : Measure Ω} {U : ι → Ω → E}
     (hU : IsIndependentIdenticallyDistributed μ U P)
-    {Z : Ω → 𝒵} (hZ : Measurable Z) (hind : IndepFun Z (fun ω i ↦ U i ω) μ) {G : 𝒵 → E → ℝ}
+    {Z : Ω → 𝒵} (hZ : AEMeasurable Z μ) (hind : IndepFun Z (fun ω i ↦ U i ω) μ) {G : 𝒵 → E → ℝ}
     (hG : Measurable (Function.uncurry G)) {ε : ℝ} (hε : 0 < ε) (η : ℝ≥0) :
     μ {ω | ε ≤ |∑ i, (G (Z ω) (U i ω) - ∫ y, G (Z ω) y ∂P)|} ≤
       μ {ω | η < eLpNorm (G (Z ω)) 2 P} +
@@ -81,11 +82,9 @@ theorem IsIndependentIdenticallyDistributed.measure_le_abs_sum_sub_integral_le
   have hUm : Measurable fun ω i ↦ U i ω := .of_eval hU.measurable
   have hprod : μ ((fun ω ↦ (Z ω, fun i ↦ U i ω)) ⁻¹' A) ≤
       Fintype.card ι * (η : ℝ≥0∞) ^ 2 / ENNReal.ofReal ε ^ 2 := by
-    rw [← Measure.map_apply (hZ.prodMk hUm) hA,
-      hind.map_prod_eq_prod_map_map hZ.aemeasurable hUm.aemeasurable, hU.map_pi,
-      Measure.prod_apply hA]
-    refine (lintegral_mono fun z ↦ ?_).trans_eq ((lintegral_const _).trans (by
-      rw [measure_univ, mul_one]))
+    refine (hind.measure_preimage_prodMk_le_of_forall hZ hUm.aemeasurable hA
+      fun z ↦ ?_).trans_eq (by rw [measure_univ, mul_one])
+    rw [← Measure.map_apply hUm (hA.preimage measurable_prodMk_left), hU.map_pi]
     by_cases hz : eLpNorm (G z) 2 P ≤ η
     · have hs : Prod.mk z ⁻¹' A ⊆ {u | ε ≤ |∑ i, (G z (u i) - ∫ y, G z y ∂P)|} := fun u hu ↦ hu.2
       exact (measure_mono hs).trans

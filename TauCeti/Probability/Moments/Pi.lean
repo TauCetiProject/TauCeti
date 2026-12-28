@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Moments and moment-generating functions of sums under a product measure
@@ -193,10 +194,9 @@ theorem measure_pi_le_abs_sum_sub_integral_le (g : Ω → ℝ) {ε : ℝ} (hε :
   have hvar : ENNReal.ofReal Var[g; ν] ≤ eLpNorm g 2 ν ^ 2 := by
     refine (ENNReal.ofReal_le_ofReal
       (variance_le_expectation_sq hg.aestronglyMeasurable)).trans_eq ?_
-    simp only [Pi.pow_apply]
-    rw [ofReal_integral_eq_lintegral_ofReal hg.integrable_sq (.of_forall fun _ ↦ sq_nonneg _),
-      eLpNorm_two_sq_eq_lintegral hg.aestronglyMeasurable]
-    simp only [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+    rw [eLpNorm_two_sq_eq_lintegral hg.aestronglyMeasurable,
+      ← hg.ofReal_integral_norm_sq_eq_lintegral_enorm]
+    simp only [Pi.pow_apply, Real.norm_eq_abs, sq_abs]
   have h := meas_ge_le_sum_variance_div_sq_pi (μ := fun _ : ι ↦ ν) (fun _ ↦ hg) hε
   rw [Finset.sum_const (Var[g; ν]), Finset.card_univ, nsmul_eq_mul,
     ENNReal.ofReal_div_of_pos (pow_pos hε 2), ENNReal.ofReal_mul (Nat.cast_nonneg _),

@@ -166,7 +166,7 @@ private theorem tendstoInMeasure_fold_sum (hiid : IsIndependentIdenticallyDistri
     have hn' := hiid.precomp (g := fun i : Fin n ↦ (i : ℕ)) Fin.val_injective
     have h := (hn'.precomp (g := fun i : {i : Fin n // (s n).fold i = k} ↦ i.val)
       Subtype.val_injective).measure_le_abs_sum_sub_integral_le
-        (.of_eval fun j ↦ hiid.measurable _)
+        (Measurable.of_eval fun j ↦ hiid.measurable _).aemeasurable
         ((s n).indepFun_training k hn'.iIndepFun fun i ↦ (hn'.measurable i).aemeasurable) (hG n)
         (mul_pos hε hs) η
     refine (measure_mono fun ω hω ↦ ?_).trans (h.trans (add_le_add_right ?_ _))
@@ -184,18 +184,16 @@ private theorem tendstoInMeasure_fold_sum (hiid : IsIndependentIdenticallyDistri
           ≤ n * (η : ℝ≥0∞) ^ 2 / (n * ENNReal.ofReal ε ^ 2) := by gcongr
         _ = (η : ℝ≥0∞) ^ 2 / ENNReal.ofReal ε ^ 2 :=
           ENNReal.mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hn.ne') (ENNReal.natCast_ne_top n)
-  refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
-  -- choose the level `η` so that the second term is at most `δ / 2`
-  obtain ⟨η, hη, hηδ⟩ : ∃ η : ℝ≥0, 0 < η ∧ (η : ℝ≥0∞) ^ 2 / ENNReal.ofReal ε ^ 2 ≤ δ / 2 := by
-    have hε' : ENNReal.ofReal ε ^ 2 ≠ 0 := pow_ne_zero 2 (ENNReal.ofReal_pos.2 hε).ne'
-    obtain ⟨η, hη, h⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1
-      (lt_min one_pos (ENNReal.mul_pos (ENNReal.half_pos hδ.ne').ne' hε'))
-    refine ⟨η, ENNReal.coe_pos.1 hη, ENNReal.div_le_of_le_mul ?_⟩
-    exact (pow_le_of_le_one zero_le (h.le.trans (min_le_left _ _)) two_ne_zero).trans
-      (h.le.trans (min_le_right _ _))
-  filter_upwards [ENNReal.tendsto_nhds_zero.1 (hL2 η hη) (δ / 2) (ENNReal.half_pos hδ.ne'),
-    eventually_gt_atTop 0] with n h₁ hn
-  exact (hbound hε η hn).trans ((add_le_add h₁ hηδ).trans_eq (ENNReal.add_halves δ))
+  refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ tendsto_measure_of_le_ofReal_div_sq_add
+    (ε := ε) (B := fun δ n ↦ μ {ω | (√δ).toNNReal < eLpNorm (G n fun j ↦ W j.val ω) 2 P})
+    (fun δ hδ ↦ hL2 _ (Real.toNNReal_pos.2 (Real.sqrt_pos.2 hδ))) ?_
+  intro δ hδ n
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [hε.not_ge]
+  have hsq : ENNReal.ofReal δ = ENNReal.ofReal (√δ) ^ 2 := by
+    rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt hδ.le]
+  rw [add_comm, ENNReal.ofReal_div_of_pos (pow_pos hε 2), ENNReal.ofReal_pow hε.le, hsq]
+  exact hbound hε (√δ).toNNReal hn
 
 /-- Weighting by the relative size of a fold, which is at most `1`, preserves the condition on the
 bias. -/
@@ -203,12 +201,10 @@ private theorem tendstoInMeasure_card_mul (s : ∀ n, SampleSplit n K) (k : Fin 
     (hb : TendstoInMeasure μ (fun (n : ℕ) ω ↦ √n * b n ω) atTop (fun _ ↦ 0)) :
     TendstoInMeasure μ (fun (n : ℕ) ω ↦
       (√n)⁻¹ * (Fintype.card {i : Fin n // (s n).fold i = k} * b n ω)) atTop (fun _ ↦ 0) := by
-  refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le
-    tendsto_const_nhds (tendstoInMeasure_iff_norm.1 hb ε hε) (fun _ ↦ zero_le)
-    fun n ↦ measure_mono fun ω hω ↦ ?_
-  rw [Set.mem_ofPred_eq] at hω ⊢
-  refine hω.trans ?_
-  simp only [sub_zero, norm_mul, norm_inv, ← mul_assoc]
+  refine TendstoInMeasure.of_norm_le_mul (K := 1) (g := fun n ω ↦ ‖√n * b n ω‖) ?_
+    (.of_forall fun n ↦ .of_forall fun ω ↦ ?_)
+  · simpa only [norm_zero, Pi.zero_def] using hb.uniformContinuous_comp uniformContinuous_norm
+  simp only [one_mul, norm_mul, norm_inv, ← mul_assoc]
   refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
   rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_of_nonneg (Nat.cast_nonneg _)]
   refine inv_mul_le_of_le_mul₀ (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) ?_
