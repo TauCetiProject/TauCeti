@@ -50,6 +50,9 @@ off.
   converse `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_le`.
 * `AlgebraicGeometry.Scheme.Hom.comap_stalkMap_comap_stalkSpecializes_maximalIdeal`: under the
   stalk map of a morphism `f`, the prime of a generization `x` pulls back to that of `f x`.
+* `AlgebraicGeometry.Scheme.Hom.ker_stalkMap_eq_comap_maximalIdeal`: for a morphism `f` from an
+  integral scheme `X`, the kernel of the stalk map at `x` is the prime of the image of the generic
+  point of `X`.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk`: the prime
   of the image in `X` of a point `q` of `Spec 𝒪_{X,x}` is `q` itself.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq`:
@@ -396,5 +399,27 @@ theorem comap_stalkMap_comap_stalkSpecializes_maximalIdeal {X Y : Scheme.{u}} (f
         (Y.presheaf.stalkSpecializes (h.map f.continuous)).hom := by
   rw [Ideal.comap_comap, ← CommRingCat.hom_comp, ← f.stalkSpecializes_stalkMap x x' h,
     CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
+
+/-- For a morphism `f : X ⟶ Y` from an irreducible scheme, the image in the function field of `X` of
+the pullback of a germ `a` at `f x` is the pullback of the specialization of `a` to the image of the
+generic point of `X`. -/
+theorem algebraMap_stalkMap {X Y : Scheme.{u}} [IrreducibleSpace X] (f : X ⟶ Y) (x : X)
+    (a : Y.presheaf.stalk (f x)) :
+    algebraMap _ X.functionField (f.stalkMap x a) = f.stalkMap (genericPoint X)
+      (Y.presheaf.stalkSpecializes ((genericPoint_specializes x).map f.continuous) a) := by
+  rw [RingHom.algebraMap_toAlgebra]
+  exact (f.stalkSpecializes_stalkMap_apply _ _ (genericPoint_specializes x) a).symm
+
+/-- For a morphism `f : X ⟶ Y` from an integral scheme, a germ at `f x` pulls back to zero exactly
+when it is not a unit at the image of the generic point of `X`. -/
+theorem ker_stalkMap_eq_comap_maximalIdeal {X Y : Scheme.{u}} [IsIntegral X] (f : X ⟶ Y) (x : X) :
+    RingHom.ker (f.stalkMap x).hom =
+      (maximalIdeal (Y.presheaf.stalk (f (genericPoint X)))).comap
+        (Y.presheaf.stalkSpecializes ((genericPoint_specializes x).map f.continuous)).hom := by
+  ext a
+  rw [RingHom.mem_ker, Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff,
+    ← isUnit_map_iff (f.stalkMap (genericPoint X)).hom, ← f.algebraMap_stalkMap x a,
+    isUnit_iff_ne_zero (G₀ := X.functionField), not_not,
+    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective _ X.functionField)]
 
 end AlgebraicGeometry.Scheme.Hom

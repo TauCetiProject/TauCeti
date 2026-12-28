@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 
 /-!
@@ -41,6 +43,15 @@ point `w` is the tame symbol of `y` and `x` at `w`, in the convention of `Valuat
   a discrete valuation ring.
 * `AlgebraicGeometry.Scheme.Hom.restrictFunction_inv`: the restriction along `i` commutes with
   inversion.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_eq_div_of_isUnit`: a rational function which is a unit of
+  the local ring at `v` is, at a specialization `z` of `v`, a fraction of germs which are units at
+  `v`.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_eq_div_of_ord_eq_zero`: if the local ring at
+  `v` is a discrete valuation ring, a rational function of order zero at `v` is, at a specialization
+  `z` of `v`, a fraction of germs which are units at `v`.
+* `AlgebraicGeometry.Scheme.Hom.ord_restrictFunction_eq_sub`: the order of the restriction of a
+  rational function which is a fraction of germs, at a point of codimension one of `V` at which the
+  stalk map of `i` is surjective.
 -/
 
 public section
@@ -68,6 +79,43 @@ theorem exists_isUnit_algebraMap_eq_of_ord_eq_zero [IsLocallyNoetherian X] {p : 
     rintro rfl
     exact f.ne_zero (by rw [← ha, map_zero])
   refine ⟨a, (ord_algebraMap_eq_zero_iff_isUnit hp ha0).mp (by rwa [ha]), ha⟩
+
+/-- A rational function which is a unit `u` of the local ring at a generization `v` of `z` is a
+fraction of germs at `z` which are units at `v`. -/
+theorem exists_eq_div_of_isUnit {v z : X} (h : v ⤳ z) {P : Ideal (X.presheaf.stalk z)}
+    (hP : (IsLocalRing.maximalIdeal (X.presheaf.stalk v)).comap
+      (X.presheaf.stalkSpecializes h).hom = P)
+    {f : X.functionField} {u : X.presheaf.stalk v} (hu : IsUnit u)
+    (huf : algebraMap _ X.functionField u = f) :
+    ∃ a b : X.presheaf.stalk z, a ∉ P ∧ b ∉ P ∧
+      f = algebraMap _ X.functionField a / algebraMap _ _ b := by
+  subst hP
+  let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
+  have := isLocalization_stalkSpecializes h
+  obtain ⟨a, b, hab⟩ := IsLocalization.exists_mk'_eq ((IsLocalRing.maximalIdeal
+    (X.presheaf.stalk v)).comap (X.presheaf.stalkSpecializes h).hom).primeCompl u
+  have hbP := Ideal.mem_primeCompl_iff.mp b.property
+  have hb := IsLocalRing.notMem_maximalIdeal.mp hbP
+  have hmul : u * (X.presheaf.stalkSpecializes h).hom b = (X.presheaf.stalkSpecializes h).hom a :=
+    (congrArg (· * _) hab.symm).trans (IsLocalization.mk'_spec _ a b)
+  refine ⟨a, b, IsLocalRing.notMem_maximalIdeal.mpr (hmul ▸ hu.mul hb), hbP, ?_⟩
+  have hb0 : algebraMap (X.presheaf.stalk z) X.functionField b ≠ 0 := by
+    rw [← algebraMap_stalkSpecializes h]
+    exact (hb.map (algebraMap _ X.functionField)).ne_zero
+  rw [eq_div_iff hb0, ← huf, ← algebraMap_stalkSpecializes h, ← map_mul, hmul,
+    algebraMap_stalkSpecializes]
+
+/-- A rational function of order zero at a generization `v` of `z` whose local ring is a discrete
+valuation ring is a fraction of germs at `z` which are units at `v`. -/
+theorem exists_eq_div_of_ord_eq_zero [IsLocallyNoetherian X] {v z : X} (h : v ⤳ z)
+    [IsDiscreteValuationRing (X.presheaf.stalk v)] {P : Ideal (X.presheaf.stalk z)}
+    (hP : (IsLocalRing.maximalIdeal (X.presheaf.stalk v)).comap
+      (X.presheaf.stalkSpecializes h).hom = P)
+    {f : X.functionFieldˣ} (hf : X.ord (f : X.functionField) v = 0) :
+    ∃ a b : X.presheaf.stalk z, a ∉ P ∧ b ∉ P ∧
+      (f : X.functionField) = algebraMap _ X.functionField a / algebraMap _ _ b := by
+  obtain ⟨u, hu, huf⟩ := exists_isUnit_algebraMap_eq_of_ord_eq_zero hf
+  exact exists_eq_div_of_isUnit h hP hu huf
 
 end TauCeti.AlgebraicGeometry.Scheme
 
@@ -170,3 +218,49 @@ theorem restrictFunction_inv (f : X.functionFieldˣ) :
     rw [map_units_inv, IsUnit.unit_spec, hbf, Units.val_inv_eq_inv_val, inv_inv]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+section Restrict
+
+variable {V X : Scheme.{u}} [IsIntegral V] [IsIntegral X] [IsLocallyNoetherian V] (i : V ⟶ X)
+
+/-- **The order of a restricted function through fractions.** Let `i : V ⟶ X` be a morphism of
+integral schemes, `v` the image of the generic point of `V` and `z` the image of a point `w` of
+codimension one in `V` at which the stalk map of `i` is surjective, for instance any such point if
+`i` is the inclusion of an integral closed subscheme. If the rational
+function `f` is the fraction `a / b` of germs at `z` which are units at `v`, then the order of
+`f|_V` at `w` is `ord(a) - ord(b)`, computed in the quotient of `𝒪_{X,z}` by the prime of `v`. -/
+theorem Hom.ord_restrictFunction_eq_sub {v z : X} (h : v ⤳ z) (hv : i (genericPoint V) = v)
+    {w : V} (hz : i w = z) (hs : Function.Surjective (i.stalkMap w)) (hw : coheight w = 1)
+    {P : Ideal (X.presheaf.stalk z)} (hP : (IsLocalRing.maximalIdeal (X.presheaf.stalk v)).comap
+      (X.presheaf.stalkSpecializes h).hom = P)
+    {f : X.functionFieldˣ} {a b : X.presheaf.stalk z} (ha : a ∉ P) (hb : b ∉ P)
+    (hf : (f : X.functionField) = algebraMap _ X.functionField a / algebraMap _ _ b) :
+    V.ord (i.restrictFunction f : V.functionField) w =
+      ((Ring.ord (X.presheaf.stalk z ⧸ P) (Ideal.Quotient.mk P a)).toNat : ℤ) -
+      (Ring.ord (X.presheaf.stalk z ⧸ P) (Ideal.Quotient.mk P b)).toNat := by
+  subst hv hz
+  have hker := i.ker_stalkMap_eq_comap_maximalIdeal w
+  rw [hP] at hker
+  have hunit {c : X.presheaf.stalk (i w)} (hc : c ∉ P) :
+      IsUnit ((X.presheaf.stalkSpecializes h).hom c) :=
+    IsLocalRing.notMem_maximalIdeal.mp (Ideal.mem_comap.not.mp (hP ▸ hc))
+  -- the order at `w` of the restriction of a germ at `i w`
+  have hord (c : X.presheaf.stalk (i w)) := i.ord_algebraMap_stalkMap hs hw hker c
+  simp only [i.algebraMap_stalkMap] at hord
+  let u : (X.presheaf.stalk (i (genericPoint V)))ˣ := (hunit ha).unit * (hunit hb).unit⁻¹
+  have hu : algebraMap _ X.functionField (u : X.presheaf.stalk (i (genericPoint V))) = f := by
+    rw [hf, Units.val_mul, map_mul, map_units_inv, IsUnit.unit_spec, IsUnit.unit_spec,
+      TauCeti.AlgebraicGeometry.Scheme.algebraMap_stalkSpecializes,
+      TauCeti.AlgebraicGeometry.Scheme.algebraMap_stalkSpecializes, div_eq_mul_inv]
+  rw [Hom.restrictFunction_eq u.isUnit hu, ← hord, ← hord, ← ord_div w
+    ((hunit ha).map (i.stalkMap _).hom).ne_zero ((hunit hb).map (i.stalkMap _).hom).ne_zero]
+  congr 1
+  rw [Units.coe_map, IsUnit.unit_spec, Units.val_mul, map_mul, div_eq_mul_inv]
+  congr 1
+  exact map_units_inv _ _
+
+end Restrict
+
+end AlgebraicGeometry.Scheme
