@@ -130,7 +130,7 @@ theorem sphereBicollar_apply [NormedSpace ℝ E] (φ : E → X) (r : ℝ) (q : s
     sphereBicollar φ r q = φ ((r * Real.exp q.2) • (q.1 : E)) :=
   (rfl)
 
-/-- The nonnegative half of the bicollar of the sphere of radius `r` is the part lying in
+/-- The nonnegative half of the bicollar of the sphere of radius `r` is exactly the part lying in
 the exterior of the ball of radius `r`. -/
 theorem preimage_sphereBicollar_ballExterior [NormedSpace ℝ E] (hφ : Function.Injective φ)
     (hr : 0 < r) : sphereBicollar φ r ⁻¹' ballExterior φ r = univ ×ˢ Ici 0 := by

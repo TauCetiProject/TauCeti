@@ -148,7 +148,7 @@ theorem coe_unitBallOpens : (unitBallOpens F : Set F) = ball 0 1 := by
   simp only [coe_openBall, coe_unitBallOpens]
 
 variable {F} in
-/-- A point lies in the open unit ball when its norm is less than `1`, and conversely. -/
+/-- A point lies in the open unit ball exactly when its norm is less than `1`. -/
 @[simp]
 theorem mem_unitBallOpens {v : F} : v ∈ unitBallOpens F ↔ ‖v‖ < 1 := by
   rw [← SetLike.mem_coe, coe_unitBallOpens, mem_ball_zero_iff]
@@ -184,8 +184,7 @@ theorem unitBallOpens_le_ballOpens {E : Type*} [NormedAddCommGroup E] {r : ℝ} 
   simpa only [ballOpens_one] using (ballOpens_mono (E := E) hr)
 
 variable {F} in
-/-- A point lies in the open unit ball, as an open subset, when it lies in `ball 0 1`,
-and conversely. -/
+/-- A point lies in the open unit ball, as an open subset, exactly when it lies in `ball 0 1`. -/
 theorem mem_unitBallOpens_iff_mem_ball {v : F} : v ∈ unitBallOpens F ↔ v ∈ ball 0 1 := by
   rw [← openBall_zero_one, mem_openBall]
 
@@ -224,8 +223,8 @@ theorem frontier_unitBallOpens : frontier (unitBallOpens F : Set F) = sphere 0 1
   rw [coe_unitBallOpens, frontier_ball 0 one_ne_zero]
 
 variable {F} in
-/-- A point of a real normed space lies in the closure of the open unit ball when its norm
-is at most `1`, and conversely. -/
+/-- A point of a real normed space lies in the closure of the open unit ball exactly when its norm
+is at most `1`. -/
 theorem mem_closure_unitBallOpens {v : F} : v ∈ closure (unitBallOpens F : Set F) ↔ ‖v‖ ≤ 1 := by
   rw [closure_unitBallOpens, mem_closedBall_zero_iff]
 
